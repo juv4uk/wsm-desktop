@@ -21,16 +21,34 @@
 program vyshnia_m0;
 
 {$mode objfpc}{$H+}{$X+}
+{ Модулі поза текою програми. Редактор передає цей шлях компілятору для всіх
+  модулів, тож Вишню можна зібрати з її ж редактора клавішею F9. }
+{$UNITPATH ../../tools/pascal}
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
+  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
+  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_editor_host, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
   Failures: LongInt = 0;
   MonkeySteps: LongInt = 3000;     { --selftest-quick робить їх менше: швидка перевірка на хості }
+
+{ Порівнюємо байти, а не локальні кодові сторінки: ці очікувані UTF-8
+  послідовності мають бути однаковими на Linux і Windows. }
+function SameRawBytes(const Actual, Expected: RawByteString): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  if Length(Actual) <> Length(Expected) then
+    Exit;
+  for I := 1 to Length(Actual) do
+    if Ord(Actual[I]) <> Ord(Expected[I]) then
+      Exit;
+  Result := True;
+end;
 
 procedure Check(const Name: string; Cond: Boolean);
 begin
@@ -494,7 +512,7 @@ begin
   Check('програми: після alt+tab меню відповідає активній програмі', Wm.MenuApp = ActiveApp(Wm));
   RunScript('програми: без вікон меню стола', ['k alt+f4', 'k alt+f4', 'k alt+f4'], Wm, Final);
   Check('програми: стіл має лише «Файл» і «Вікно»',
-        (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = 'Вікно') and (Wm.MenuName[2] = '') and (Wm.MenuCount[0] = 1));
+        (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = 'Вікно') and (Wm.MenuName[2] = '') and (Wm.MenuCount[0] = 4));
   RunScript('програми: клік по «Нотатках» міняє меню на їхнє', ['m 30 60', 'd', 'u'], Wm, Final);
   Check('програми: після кліку по «Нотатках» меню Нотаток', Wm.MenuApp = 1);
   ShowMode := False;
@@ -1109,10 +1127,12 @@ begin
   Check('мережа: з fib_trie береться одна локальна адреса без 127.* і без повторів',
         (N = 1) and (A[0] = '10.0.2.15'));
   Check('мережа: порожній текст не дає адрес', NetParseFibTrie('', A) = 0);
-  Check('мережа: назви станів', (NetStateName('up') = 'працює') and (NetStateName('down') = 'вимкнено') and
-        (NetStateName('dormant') = 'невідомо'));
+  Check('мережа: назви станів',
+        SameRawBytes(NetStateName('up'), #$D0#$BF#$D1#$80#$D0#$B0#$D1#$86#$D1#$8E#$D1#$94) and
+        SameRawBytes(NetStateName('down'), #$D0#$B2#$D0#$B8#$D0#$BC#$D0#$BA#$D0#$BD#$D0#$B5#$D0#$BD#$D0#$BE) and
+        SameRawBytes(NetStateName('dormant'), #$D0#$BD#$D0#$B5#$D0#$B2#$D1#$96#$D0#$B4#$D0#$BE#$D0#$BC#$D0#$BE));
   I.Name := 'eth0'; I.State := 'up'; I.Mac := '52:54:00:12:34:56';
-  Check('мережа: рядок інтерфейсу', NetIfaceLine(I) = 'eth0  працює  52:54:00:12:34:56');
+  Check('мережа: рядок інтерфейсу', SameRawBytes(NetIfaceLine(I), 'eth0  ' + #$D0#$BF#$D1#$80#$D0#$B0#$D1#$86#$D1#$8E#$D1#$94 + '  52:54:00:12:34:56'));
   NetRead(Info, 'каталогу-нема-' + IntToStr(GetProcessID), 'файлу-нема');
   Check('мережа: відсутні каталоги не помилка, результат порожній', (Info.Count = 0) and (Info.AddrCount = 0));
   WmInit(Wm, 960, 540);
@@ -1183,6 +1203,73 @@ begin
   Check('доступ: «Закрити» закриває вікно', Wm.AccessId = 0);
   Wm.AccessApply := False;
   AccessFull(AgentProfile);
+end;
+
+{ Годинник і розкладка в доку, видимість дока й сторінка «Док». }
+procedure DockTraySelfTest;
+var
+  Wm: TWm;
+  F: TFrame;
+  Dmg: TRegion;
+  P: TPrefs;
+  X, Ink: LongInt;
+
+  function RowInk(Y0, Y1: LongInt): LongInt;
+  var
+    PX, PY: LongInt;
+  begin
+    Result := 0;
+    for PY := Y0 to Y1 do
+      for PX := 420 to 479 do
+        if FrameGet(F, PX, PY) then
+          Inc(Result);
+  end;
+
+begin
+  DockApply(dockAlways, dockInfoDock, 1);
+  WmInit(Wm, 480, 270);
+  FrameInit(F, 480, 270);
+  Wm.ClockText := '14:05';
+  Dmg := nil;
+  WmDockApply(Wm, Dmg);
+  WmPaintAll(Wm, F);
+  Check('док: типово видно завжди', Wm.DockOpen and Wm.DockPinned);
+  Ink := RowInk(1, 9);
+  Check('док: годинник і розкладка в доку, у стрічці праворуч порожньо', (Ink = 0) and (RowInk(259, 267) > 0));
+
+  Dmg := nil;
+  WmDockToggle(Wm, Dmg);
+  WmPaintAll(Wm, F);
+  Check('док: схований повертає годинник і розкладку в стрічку', (not Wm.DockOpen) and (RowInk(1, 9) > 0));
+  WmDockToggle(Wm, Dmg);
+
+  Dmg := nil;
+  WmPointerDown(Wm, 472, 262, Dmg);
+  Check('док: клац по годиннику відкриває «Дату й час»', Wm.ClockId <> 0);
+  X := 480 - 5 - TextWidth('14:05') - 8 - TextWidth(LayoutName(LayoutCur)) + 2;
+  Ink := LayoutCur;
+  Dmg := nil;
+  WmPointerDown(Wm, X, 262, Dmg);
+  Check('док: клац по розкладці перемикає її', LayoutCur <> Ink);
+  LayoutToggle;
+
+  Dmg := nil;
+  WmDockSettingsOpen(Wm, Dmg);
+  Check('док: сторінка показує поточний вибір', (Wm.DockId <> 0) and (Wm.DockDlg.Ctl[1].Sel = dockAlways) and
+        (Wm.DockDlg.Ctl[3].Sel = dockInfoDock) and DlgChecked(Wm.DockDlg, 4));
+  Wm.DockDlg.Ctl[1].Sel := dockAuto;
+  Wm.DockDlg.Ctl[3].Sel := dockInfoBar;
+  Wm.DockDlg.Result := 1;
+  WmDockSettingsTake(Wm, Dmg);
+  Check('док: «Застосувати» ховає док і просить зберегти',
+        (not Wm.DockPinned) and (DockShow = dockAuto) and (DockInfo = dockInfoBar) and Wm.DockDirty);
+
+  PrefsCollect(P);
+  DockApply(dockAlways, dockInfoDock, 0);
+  Check('док: вибір переживає запис і читання',
+        (SettingsParse(SettingsSerialize(P), P) = '') and (P.DockShow = dockAuto) and (P.DockInfo = dockInfoBar) and
+        (P.DockLayout = 1) and (SettingsParse('dock.show=7', P) <> ''));
+  DockApply(dockAlways, dockInfoDock, 1);
 end;
 
 { Безкінечний стіл (ADR 0020): зсув вікон, перетягування порожнього місця, повернення, показ вікна
@@ -1629,11 +1716,11 @@ begin
   { зоря (ADR 0030) }
   Check('зоря: напрям за зсувом (центр, вісь, діагональ, майже вісь)',
         (StarDirection(5, 5) = -1) and (StarDirection(30, 0) = 0) and (StarDirection(30, -30) = 1) and
-        (StarDirection(0, -30) = 2) and (StarDirection(-30, -30) = 3) and (StarDirection(-30, 0) = 4) and
-        (StarDirection(-30, 30) = 5) and (StarDirection(0, 30) = 6) and (StarDirection(30, 30) = 7) and
-        (StarDirection(30, -5) = 0) and (StarDirection(-5, 30) = 6));
-  Check('зоря: корінь має 4 промені в різних напрямках, підміню «Масштаб» на півночі',
-        (StarItemCount(stMenuRoot) = 4) and (StarFind(stMenuRoot, 2) = 0) and (StarFind(stMenuRoot, 1) = -1) and
+        (StarDirection(0, -30) = -1) and (StarDirection(-30, -30) = 3) and (StarDirection(-30, 0) = 4) and
+        (StarDirection(-30, 30) = 5) and (StarDirection(0, 30) = -1) and (StarDirection(30, 30) = 7) and
+        (StarDirection(30, -5) = 0) and (StarDirection(-5, 30) = -1));
+  Check('зоря: корінь має 4 вуса в різних напрямках, «Масштаб» праворуч угорі',
+        (StarItemCount(stMenuRoot) = 4) and (StarFind(stMenuRoot, 1) = 0) and (StarFind(stMenuRoot, 2) = -1) and
         (StarItem(stMenuRoot, 0).Sub = stMenuZoom));
   Check('зоря: подія «права кнопка» пишеться й читається рядком r',
         (EventToLine(MakeMouse(evMouseMenu, 0, 0)) = 'r') and
@@ -1646,17 +1733,42 @@ begin
   WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
   SX := Wm.StarCX[0];
   SY := Wm.StarCY[0];
-  WmStarMove(Wm, SX, SY - StarRay, Dmg);
+  WmStarMove(Wm, SX + StarTipDX[1], SY + StarTipDY[1], Dmg);
   Check('зоря: промінь «Масштаб» на кінці відкриває підзорю з центром на кінці променя',
-        (Wm.StarLevel = 1) and (Wm.StarMenu[1] = stMenuZoom) and (Wm.StarCX[1] = SX) and (Wm.StarCY[1] = SY - StarRay));
-  WmStarMove(Wm, SX - StarRay, SY - StarRay, Dmg);
+        (Wm.StarLevel = 1) and (Wm.StarMenu[1] = stMenuZoom) and (Wm.StarCX[1] = SX + StarTipDX[1]) and (Wm.StarCY[1] = SY + StarTipDY[1]));
+  WmStarMove(Wm, Wm.StarCX[1] + StarTipDX[3], Wm.StarCY[1] + StarTipDY[3], Dmg);
   Check('зоря: у підзорі ліворуч вибрано «Зблизька»', Wm.StarSel[1] = 0);
   WmStarRelease(Wm, Dmg);
   Check('зоря: відпускання на листку ставить масштаб 0', (not Wm.StarOpen) and (Wm.Zoom = 0));
   WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
-  WmStarMove(Wm, Wm.StarCX[0], Wm.StarCY[0] + StarRay, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0] + StarTipDX[7], Wm.StarCY[0] + StarTipDY[7], Dmg);
   WmStarRelease(Wm, Dmg);
   Check('зоря: «На місце» повертає домашній рівень', (not Wm.StarOpen) and (Wm.Zoom = ZoomHome));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0] - StarEyeDX, Wm.StarCY[0] + StarEyeDY, Dmg);
+  Check('вуса: ліве око під вказівником, жоден вус не вибраний',
+        (Wm.StarEyeOn = seLeft) and (Wm.StarSel[0] = -1));
+  N := Wm.Count;
+  WmStarRelease(Wm, Dmg);
+  Check('вуса: присвята відкриває окреме вікно з точним текстом',
+    (Wm.DedicationId <> 0) and (Wm.Count = N + 1) and
+    (Wm.Win[Wm.Count - 1].Title = 'Присвята Шоколадці') and
+    (Wm.DedicationDlg.Count = 4) and
+    (Wm.DedicationDlg.Ctl[0].Text = 'Присвячується моїй') and
+    (Wm.DedicationDlg.Ctl[1].Text = 'улюбленій кішці') and
+    (Wm.DedicationDlg.Ctl[2].Text = 'Шоколадці.'));
+  Wm.DedicationDlg.Result := 1;
+  WmDedicationTake(Wm, Dmg);
+  Check('вуса: «Гаразд» закриває вікно й очищає його Id',
+    (Wm.DedicationId = 0) and (Wm.Count = N));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0] + StarEyeDX, Wm.StarCY[0] + StarEyeDY, Dmg);
+  WmStarRelease(Wm, Dmg);
+  Check('вуса: праве око відкриває «Кіт каже»',
+    (Wm.WishId <> 0) and (Wm.Count = N + 1) and (Wm.Win[Wm.Count - 1].Title = 'Кіт каже'));
+  Wm.WishDlg.Result := 1;
+  WmWishTake(Wm, Dmg);
+  Check('вуса: «Мур» закриває вікно', (Wm.WishId = 0) and (Wm.Count = N));
   { налаштування: ключі файла }
   PrefsCollect(P);
   Check('налаштування: ключі фону й зерна записуються й відхиляються поза межами',
@@ -1818,7 +1930,7 @@ begin
   SetLength(Dmg, 0);
   WmSettingsOpen(Wm, Dmg);
   Check('налаштування: дев''ятий пункт «Служби»',
-        (Wm.SetDlg.Ctl[1].ItemCount = 11) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
+        (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
   Wm.SetDlg.Ctl[1].Sel := 8;
   Wm.SetDlg.Result := 1;
   WmSettingsTake(Wm, Dmg);
@@ -2543,6 +2655,19 @@ begin
   InstallerAppTake(Wm, Dmg);
 end;
 
+function TestStorageLine(Index: LongInt; out Line: string): Boolean;
+begin
+  Line := '';
+  Result := True;
+  case Index of
+    0: Line := 'Диск 00:03.0: читання';
+    1: Line := 'SATA 00:1f.2: диск 1, читання';
+    2: Line := 'NVMe 00:04.0: диск, читання';
+  else
+    Result := False;
+  end;
+end;
+
 procedure SysInfoSelfTest;
 var
   Info: TSysInfo;
@@ -2608,6 +2733,36 @@ begin
     Wm.SysDlg.Result := 2;
     WmSystemTake(Wm, Dmg);
     Check('сторінка «Система»: «Закрити» закриває вікно', Wm.SysId = 0);
+    { рядок про диск з хука ядра (K6): без хука сторінка не змінюється, з хуком рядок іде другим }
+    Err := SysRead(Root, Info);
+    OsSetStorageHook(@TestStorageLine);
+    try
+      WmSystemShow(Wm, Info, '', Dmg);
+      Check('сторінка «Система»: хук сховища додає рядки про диски одразу після ядра, список не переповнюється',
+            (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 16) and
+            (Pos('ще 12', string(Wm.SysDlg.Ctl[1].Items[15])) > 0) and
+            (Pos('Ядро: ', string(Wm.SysDlg.Ctl[1].Items[0])) = 1) and
+            (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання') and
+            (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання') and
+            (string(Wm.SysDlg.Ctl[1].Items[3]) = 'NVMe 00:04.0: диск, читання'));
+      Wm.SysDlg.Result := 2;
+      WmSystemTake(Wm, Dmg);
+      WmSystemShow(Wm, Info, 'нема файлів', Dmg);
+      Check('сторінка «Система»: диск видно й тоді, коли стану Guix немає (так у ядрі)',
+            (Wm.SysDlg.Ctl[1].ItemCount = 4) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0) and
+            (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання') and
+            (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання') and
+            (string(Wm.SysDlg.Ctl[1].Items[3]) = 'NVMe 00:04.0: диск, читання'));
+      Wm.SysDlg.Result := 2;
+      WmSystemTake(Wm, Dmg);
+    finally
+      OsSetStorageHook(nil);
+    end;
+    WmSystemShow(Wm, Info, '', Dmg);
+    Check('сторінка «Система»: після зняття хука рядка про диск нема',
+          (Wm.SysDlg.Ctl[1].ItemCount = 16) and (Pos('Диск', string(Wm.SysDlg.Ctl[1].Items[1])) = 0));
+    Wm.SysDlg.Result := 2;
+    WmSystemTake(Wm, Dmg);
     Wm.SysRoot := Root;
     WmSystemOpen(Wm, Dmg);
     Check('сторінка «Система»: Open читає з кореня, перший рядок про ядро',
@@ -2622,7 +2777,7 @@ begin
     SetLength(Dmg, 0);
     WmSettingsOpen(Wm, Dmg);
     Check('налаштування: десятий пункт «Система» відкриває сторінку',
-          (Wm.SetDlg.Ctl[1].ItemCount = 11) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
+          (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
     Wm.SetDlg.Ctl[1].Sel := 9;
     Wm.SetDlg.Result := 1;
     WmSettingsTake(Wm, Dmg);
@@ -3474,8 +3629,19 @@ begin
         (Wm.Win[Wm.Count - 1].AppId = AppCommander));
   Check('файли: у заголовку сказано, що файли демонстраційні',
         Pos('демо', Wm.Win[Wm.Count - 1].Title) > 0);
-  Check('файли: меню Командера поставлено', (Wm.Apps[AppCommander].MenuCount[0] = 5) and
-        (Wm.Apps[AppCommander].MenuCount[1] = 2));
+  Check('файли: глобальне меню Командера містить системну power-групу',
+        (Wm.Apps[AppCommander].MenuCount[0] = 11) and
+        (Wm.Apps[AppCommander].MenuItems[0, 5].Text = 'Спорожнити Кошик...') and
+        (Wm.Apps[AppCommander].MenuCount[1] = 2) and
+        (Wm.Apps[AppCommander].MenuName[2] = 'Вікно') and
+        (Wm.Apps[AppCommander].MenuItems[0, 6].Cmd = MiSeparator) and
+        (Wm.Apps[AppCommander].MenuItems[0, 7].Text = 'Перезавантажити') and
+        (Wm.Apps[AppCommander].MenuItems[0, 7].Cmd = MiDisabled) and
+        (Wm.Apps[AppCommander].MenuItems[0, 7].Hint = 'Потрібне ядро') and
+        (Wm.Apps[AppCommander].MenuItems[0, 8].Text = 'Вимкнути') and
+        (Wm.Apps[AppCommander].MenuItems[0, 8].Cmd = MiDisabled) and
+        (Wm.Apps[AppCommander].MenuItems[0, 9].Cmd = MiSeparator) and
+        (Wm.Apps[AppCommander].MenuItems[0, 10].Cmd = cmClose));
   WmPaintAll(Wm, G);
   Check('файли: часткове перемалювання збігається з повним', SameFrames(F, G));
   Press(Ord('e'), modSuper);
@@ -4156,6 +4322,14 @@ begin
     Inc(I);
   end;
 
+  { Host-адаптер існує лише у звичайному процесі; самотести залишаються ізольованими. }
+  if not DoSelfTest then
+  begin
+    InstallerHostBindHardware;
+    EditorHostBind;
+    PackagesHostBind;
+  end;
+
   if UseDesktop then
   begin
     Err := RunDesktop(FbDev, JournalFile, AppPath);
@@ -4185,6 +4359,7 @@ begin
     MouseSelfTest;
     NetSelfTest;
     ClockSelfTest;
+    DockTraySelfTest;
     DeskSelfTest;
     AboutSelfTest;
     GalaxySelfTest;

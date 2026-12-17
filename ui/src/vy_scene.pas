@@ -14,7 +14,7 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs;
+  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs, vy_app, vy_programs;
 
 const
   SceneWidth = 120;
@@ -29,12 +29,17 @@ var
   { Масштаб кадрів сцен: 1 для еталонів, більше для перегляду у справжніх пікселях. }
   SceneScale: LongInt = 1;
 
-{ Назви сцен: empty, rect, desktop, showcase, specimen, cells. }
+{ Назви сцен: empty, rect, desktop, showcase, boot, specimen, cells. }
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 { Створює менеджер із демонстраційними вікнами й малює його в F. }
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
 { Показ із текстом: кадр 960x540, назви вікон і меню шрифтом «Вишнева». }
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);
+{ Стіл, з якого починає жива система: значки й меню, без вікон. Кадр того ж розміру,
+  що й у показу. }
+procedure BuildStartDesktop(var Wm: TWm; var F: TFrame);
+{ Стіл, з яким стартує ядро: чистий стіл зі значками програм, як у живій системі. }
+procedure BuildBootDesktop(var Wm: TWm; var F: TFrame; const Clock: string);
 { Діалог із усіма елементами керування; Dlg лишається за викликачем. }
 procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
 { Вишня Командер на файловій системі в пам'яті. }
@@ -47,6 +52,9 @@ function SampleCommander: TCommander;
 function FilesCommander(out Title: string): TCommander;
 
 implementation
+
+uses
+  vy_actions, vy_actions_system, vy_actions_power_menu;
 
 var
   SceneFs: TMemFs;
@@ -135,6 +143,10 @@ end;
 { Меню програми з трьох списків: Файл, Правка (вимкнені пункти), Вікно. Правка потрібна
   лише програмам, що працюють із текстом; без неї заголовок лишається порожнім. }
 procedure BuildAppMenu(var Wm: TWm; App: LongInt; const Name: string; HasClose, HasEdit: Boolean);
+var
+  P: LongInt;
+  Capability: TPowerCapability;
+  PowerError: TActionError;
 begin
   WmAppSetName(Wm, App, Name);
   WmAppSetMenuName(Wm, App, 0, 'Файл');
@@ -144,6 +156,10 @@ begin
   if HasClose then
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 0, 'Вийти', '', cmQuit);
+  { Та сама системна група є на стартовому столі й у демо-вікнах. }
+  Capability.CanShutdown := False;
+  Capability.CanReboot := False;
+  AppendSystemPowerActions(Wm, App, Capability, PowerError);
   if HasEdit then
   begin
     WmAppSetMenuName(Wm, App, 1, 'Правка');
@@ -161,7 +177,10 @@ begin
   WmAppAddItem(Wm, App, 2, 'Щиток...', '', cmDashboard);
   WmAppAddItem(Wm, App, 2, 'Налаштування...', '', cmSettings);
   WmAppAddItem(Wm, App, 2, 'Стіл на місце', '', cmHomeView);
-  WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);
+  ProgramsRegister;
+  for P := 0 to AppCount - 1 do
+    WmAppAddItem(Wm, App, 2, AppTitle(AppFirstUser + P) + '...', '', CmdLaunch + P);
+  WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);   { лишається останнім }
 end;
 
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);
@@ -178,6 +197,27 @@ begin
   WmAdd(Wm, 96, 48, 170, 100, 5, 'Журнал подій', 2);
   WmAdd(Wm, 160, 22, 140, 84, 3, 'Про систему', 3);
   WmMenuReload(Wm);
+  WmPaintAll(Wm, F);
+end;
+
+procedure BuildStartDesktop(var Wm: TWm; var F: TFrame);
+begin
+  FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
+  WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
+  BuildAppMenu(Wm, 0, 'Стіл', False, False);
+  WmMenuReload(Wm);
+  WmPaintAll(Wm, F);
+end;
+
+procedure BuildBootDesktop(var Wm: TWm; var F: TFrame; const Clock: string);
+var
+  Damage: TRegion;
+begin
+  BuildStartDesktop(Wm, F);
+  Wm.IconsShown := True;
+  Wm.ClockText := Clock;
+  Damage := nil;
+  WmDockApply(Wm, Damage);
   WmPaintAll(Wm, F);
 end;
 
@@ -258,6 +298,11 @@ begin
   if Name = 'showcase' then
   begin
     BuildShowcase(Wm, F);
+    Exit;
+  end;
+  if Name = 'boot' then
+  begin
+    BuildBootDesktop(Wm, F, '12:34');    { час, з яким CI запускає QEMU }
     Exit;
   end;
   if Name = 'commander' then

@@ -17,11 +17,12 @@ unit vy_fm;
 interface
 
 uses
-  SysUtils, vy_frame, vy_text, vy_events;
+  vy_os, vy_frame, vy_text, vy_events;
 
 const
   EntryMax = 256;
   PendMax = 64;
+  TrashLogMax = 256;
   UndoMax = 32;
   UndoItems = 64;
   ViewMax = 65536;       { скільки байтів файла читається для перегляду }
@@ -56,6 +57,8 @@ type
     { Остаточне видалення (порожній каталог або файл); Командер користується ним лише
       для скасування власного створення. }
     function Remove(const P: string): Boolean; virtual; abstract;
+    { Скільки байтів вільно; -1, якщо система цього не знає (тоді місце не перевіряється). }
+    function FreeBytes: Int64; virtual;
   end;
 
   { Файлова система в пам'яті для перевірок. }
@@ -91,7 +94,7 @@ type
     More: Boolean;        { у каталозі більше записів, ніж показано (EntryMax) }
   end;
 
-  TOpKind = (opNone, opCopy, opMove, opDelete, opMkDir);
+  TOpKind = (opNone, opCopy, opMove, opDelete, opMkDir, opEmptyTrash);
 
   TPending = record
     Kind: TOpKind;
@@ -118,6 +121,16 @@ type
     Active: LongInt;
     Pend: TPending;
     LastDone, LastSkipped: LongInt;   { підсумок останньої підтвердженої дії }
+    { Смітник: режим спорожнення (0 лише вручну, 1 коли бракує місця, 2 за межами), межі,
+      скільки прибрано останньою дією й скільки предметів у смітнику перед ручним спорожненням. }
+    TrashMode, TrashMaxMB, TrashMaxItems: LongInt;
+    LastPurged: LongInt;
+    LastPurgedBytes: Int64;
+    TrashCount: LongInt;
+    TrashSeq: LongInt;                { номер останнього видалення: «найстаріше першим» }
+    TrashLogN: LongInt;
+    TrashLogPath: array[0..TrashLogMax - 1] of string;
+    TrashLogSeq: array[0..TrashLogMax - 1] of LongInt;
     UndoStack: array[0..UndoMax - 1] of TUndoBatch;
     UndoN: LongInt;
     { Перегляд файла (лише читання): замість панелей показується текст. }
@@ -146,6 +159,8 @@ type
     function RequestMove: Boolean;
     function RequestDelete: Boolean;
     function RequestMkDir(const Name: string): Boolean;
+    { Спорожнення смітника назавжди; виконується після Confirm і не скасовується. }
+    function RequestEmptyTrash: Boolean;
     procedure Confirm;
     procedure Cancel;
     function Undo: Boolean;
@@ -155,10 +170,21 @@ type
 function JoinPath(const Dir, Name: string): string;
 function ParentPath(const P: string): string;
 function BaseName(const P: string): string;
+{ Тип піктограми для елемента каталогу; розширення визначає лише візуальну категорію. }
+function CommanderEntryIcon(const E: TEntry): LongInt;
+{ Налаштування смітника за замовчуванням для нових Командерів (читає й пише vy_settings). }
+var
+  TrashModePref: LongInt = 1;
+  TrashMaxMBPref: LongInt = 100;
+  TrashMaxItemsPref: LongInt = 0;
+
 { Малює обидві панелі у прямокутнику X,Y,W,H кадру. }
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 
 implementation
+
+uses
+  vy_system_icons, vy_transfer, vy_trash;
 
 function JoinPath(const Dir, Name: string): string;
 var
@@ -402,7 +428,60 @@ function LessEntry(const A, B: TEntry): Boolean;
 begin
   if A.IsDir <> B.IsDir then
     Exit(A.IsDir);
-  Result := LowerCase(A.Name) < LowerCase(B.Name);
+  Result := OsLowerCase(A.Name) < OsLowerCase(B.Name);
+end;
+
+{ Розширення з крапкою; без SysUtils. }
+function DotExt(const Name: string): string;
+var
+  I: LongInt;
+begin
+  for I := Length(Name) downto 1 do
+    if Name[I] = '.' then
+      Exit(Copy(Name, I, Length(Name) - I + 1));
+  Result := '';
+end;
+
+function CommanderEntryIcon(const E: TEntry): LongInt;
+var
+  Ext: string;
+begin
+  if E.IsDir then
+  begin
+    if E.Name = '..' then
+      Exit(SystemIconBack);
+    Exit(SystemIconFolder);
+  end;
+  Ext := OsLowerCase(DotExt(E.Name));
+  if (Ext = '.png') or (Ext = '.jpg') or (Ext = '.jpeg') or
+     (Ext = '.gif') or (Ext = '.bmp') or (Ext = '.webp') or
+     (Ext = '.svg') or (Ext = '.pbm') or (Ext = '.tif') or
+     (Ext = '.tiff') or (Ext = '.ico') or (Ext = '.avif') or
+     (Ext = '.heic') then
+    Exit(SystemIconImage);
+  if (Ext = '.wav') or (Ext = '.mp3') or (Ext = '.flac') or
+     (Ext = '.ogg') or (Ext = '.opus') or (Ext = '.m4a') or
+     (Ext = '.mid') or (Ext = '.aac') or (Ext = '.aif') or
+     (Ext = '.aiff') or (Ext = '.wma') or (Ext = '.ape') or
+     (Ext = '.amr') then
+    Exit(SystemIconAudio);
+  if (Ext = '.mp4') or (Ext = '.mkv') or (Ext = '.webm') or
+     (Ext = '.avi') or (Ext = '.mov') or (Ext = '.mpeg') or
+     (Ext = '.mpg') or (Ext = '.m4v') or (Ext = '.3gp') or
+     (Ext = '.3g2') or (Ext = '.wmv') or (Ext = '.flv') then
+    Exit(SystemIconVideo);
+  if (Ext = '.zip') or (Ext = '.tar') or (Ext = '.gz') or
+     (Ext = '.xz') or (Ext = '.7z') or (Ext = '.rar') or
+     (Ext = '.bz2') or (Ext = '.zst') or (Ext = '.tgz') or
+     (Ext = '.tbz') or (Ext = '.tbz2') or (Ext = '.txz') or
+     (Ext = '.lz') or (Ext = '.lzma') or (Ext = '.lz4') or
+     (Ext = '.br') or (Ext = '.deb') or (Ext = '.rpm') or
+     (Ext = '.pkg') or (Ext = '.apk') or (Ext = '.appimage') then
+    Exit(SystemIconArchive);
+  if (Ext = '.iso') or (Ext = '.img') or (Ext = '.dmg') or
+     (Ext = '.vhd') or (Ext = '.vhdx') or (Ext = '.qcow2') then
+    Exit(SystemIconStorage);
+  Result := SystemIconDocument;
 end;
 
 constructor TCommander.Create(AFs: TFs);
@@ -417,6 +496,11 @@ begin
   Panel[1].Rows := 12;
   UndoN := 0;
   Pend.Kind := opNone;
+  TrashMode := TrashModePref;
+  TrashMaxMB := TrashMaxMBPref;
+  TrashMaxItems := TrashMaxItemsPref;
+  TrashSeq := 0;
+  TrashLogN := 0;
   Reload(0);
   Reload(1);
 end;
@@ -611,7 +695,7 @@ begin
     Exit;
   end;
   if Panel[P].E[Panel[P].Cursor].Size > Length(Raw) then
-    ViewNote := 'показано початок файла: ' + IntToStr(Length(Raw) div 1024) + ' К';
+    ViewNote := 'показано початок файла: ' + OsIntToStr(Length(Raw) div 1024) + ' К';
   N := 0;
   Start := 1;
   for I := 1 to Length(Raw) + 1 do
@@ -731,6 +815,23 @@ begin
   Result := True;
 end;
 
+function TCommander.RequestEmptyTrash: Boolean;
+var
+  L: TTrashList;
+begin
+  Result := False;
+  Pend.Kind := opNone;
+  if Fs.ReadOnly then
+    Exit;
+  if (not TrashScan(Fs, Trash, L)) or (L.N = 0) then
+    Exit;
+  TrashCount := L.N;
+  Pend.N := 0;
+  Pend.Conflicts := 0;
+  Pend.Kind := opEmptyTrash;
+  Result := True;
+end;
+
 function TCommander.RequestMkDir(const Name: string): Boolean;
 begin
   Result := False;
@@ -761,7 +862,7 @@ begin
   K := 1;
   while C.Fs.Exists(Result) do
   begin
-    Result := JoinPath(Dir, Name + '.' + IntToStr(K));
+    Result := JoinPath(Dir, Name + '.' + OsIntToStr(K));
     Inc(K);
   end;
 end;
@@ -782,9 +883,117 @@ begin
   Inc(C.UndoN);
 end;
 
-procedure TCommander.Confirm;
+function TFs.FreeBytes: Int64;
+begin
+  Result := -1;
+end;
+
+function PolicyOf(C: TCommander): TTrashPolicy;
+begin
+  if (C.TrashMode >= 0) and (C.TrashMode <= Ord(High(TTrashMode))) then
+    Result.Mode := TTrashMode(C.TrashMode)
+  else
+    Result.Mode := tpWhenFull;
+  Result.MaxBytes := Int64(C.TrashMaxMB) * 1024 * 1024;
+  Result.MaxItems := C.TrashMaxItems;
+end;
+
+{ Застосовує політику смітника. Повертає True, якщо мету досягнуто. }
+function EnforceTrash(C: TCommander; ProtectSeq: LongInt;
+  Needed, Free: Int64): Boolean;
+var
+  L: TTrashList;
+  I, K, Failed: LongInt;
+  Freed: Int64;
+begin
+  Result := True;
+  if not TrashScan(C.Fs, C.Trash, L) then
+    Exit;
+  K := C.TrashLogN;
+  if K > TrashLogMax then
+    K := TrashLogMax;
+  for I := 0 to K - 1 do
+    TrashSetSeq(L, C.TrashLogPath[I], C.TrashLogSeq[I]);
+  Result := TrashPlan(PolicyOf(C), L, Needed, Free, ProtectSeq);
+  Inc(C.LastPurged, TrashPurge(C.Fs, L, Freed, Failed));
+  C.LastPurgedBytes := C.LastPurgedBytes + Freed;
+end;
+
+function SourcesBytes(C: TCommander): Int64;
 var
   I: LongInt;
+begin
+  Result := 0;
+  for I := 0 to C.Pend.N - 1 do
+    Result := Result + TreeBytes(C.Fs, C.Pend.Src[I]);
+end;
+
+{ Копіювання й перенесення виконуються разом «все або нічого» (vy_transfer):
+  предмети, чиї імена в цілі вже зайняті, пропускаються наперед, як і раніше,
+  решта йде одним пакетом; збій на будь-якому з них прибирає зроблене. }
+procedure ConfirmTransfer(C: TCommander; var B: TUndoBatch);
+var
+  Paths: TTransferPaths;
+  Index: array[0..PendMax - 1] of LongInt;
+  N, I: LongInt;
+  Mode: TTransferMode;
+  R: TTransferReport;
+  Needed, Free: Int64;
+begin
+  N := 0;
+  for I := 0 to C.Pend.N - 1 do
+    if C.Fs.Exists(C.Pend.Dst[I]) then
+      Inc(C.LastSkipped)            { існуюче не перезаписуємо }
+    else
+    begin
+      Paths[N] := C.Pend.Src[I];
+      Index[N] := I;
+      Inc(N);
+    end;
+  if N = 0 then
+    Exit;
+  Needed := 0;
+  Free := -1;
+  if C.Pend.Kind = opCopy then
+  begin
+    Mode := tmCopy;
+    { Копія займає місце: якщо система знає вільне, перевіряємо, а коли бракує —
+      за політикою спорожнюємо смітник (найстаріше першим). }
+    Free := C.Fs.FreeBytes;
+    if Free >= 0 then
+    begin
+      Needed := SourcesBytes(C);
+      if (Needed > Free) and (C.TrashMode = Ord(tpWhenFull)) then
+      begin
+        EnforceTrash(C, 0, Needed, Free);
+        Free := C.Fs.FreeBytes;
+      end;
+    end;
+  end
+  else
+    Mode := tmRename;
+  if Free < 0 then
+    Needed := 0;
+  R := TransferItems(C.Fs, Paths, N, ParentPath(C.Pend.Dst[Index[0]]), Mode,
+    Needed, Free);
+  if (R.Result <> trOk) and (R.Result <> trCommittedLeftovers) then
+  begin
+    Inc(C.LastSkipped, N);          { пакет не виконано, зроблене прибрано }
+    Exit;
+  end;
+  for I := 0 to N - 1 do
+  begin
+    Inc(C.LastDone);
+    B.Item[B.N].Kind := C.Pend.Kind;
+    B.Item[B.N].A := C.Pend.Src[Index[I]];
+    B.Item[B.N].B := C.Pend.Dst[Index[I]];
+    Inc(B.N);
+  end;
+end;
+
+procedure TCommander.Confirm;
+var
+  I, BatchStart: LongInt;
   B: TUndoBatch;
   D: string;
 begin
@@ -798,30 +1007,35 @@ begin
   B.N := 0;
   if Pend.Kind = opNone then
     Exit;
+  LastPurged := 0;
+  LastPurgedBytes := 0;
+  if Pend.Kind = opEmptyTrash then
+  begin
+    LastDone := TrashEmpty(Fs, Trash, LastPurgedBytes, LastSkipped);
+    LastPurged := LastDone;
+    UndoN := 0;               { у відкладених діях були посилання на смітник }
+    Cancel;
+    Reload(0);
+    Reload(1);
+    Exit;
+  end;
   if (Pend.Kind = opDelete) and (not Fs.Exists(Trash)) then
     Fs.MakeDir(Trash);
+  BatchStart := TrashSeq + 1;
+  if (Pend.Kind = opCopy) or (Pend.Kind = opMove) then
+    ConfirmTransfer(Self, B);
   for I := 0 to Pend.N - 1 do
   begin
     case Pend.Kind of
-      opCopy, opMove:
-        if Fs.Exists(Pend.Dst[I]) then
-          Inc(LastSkipped)       { існуюче не перезаписуємо }
-        else if ((Pend.Kind = opCopy) and Fs.Copy(Pend.Src[I], Pend.Dst[I])) or
-                ((Pend.Kind = opMove) and Fs.Move(Pend.Src[I], Pend.Dst[I])) then
-        begin
-          Inc(LastDone);
-          B.Item[B.N].Kind := Pend.Kind;
-          B.Item[B.N].A := Pend.Src[I];
-          B.Item[B.N].B := Pend.Dst[I];
-          Inc(B.N);
-        end
-        else
-          Inc(LastSkipped);
       opDelete:
         begin
           D := UniqueIn(Self, Trash, BaseName(Pend.Src[I]));
           if Fs.Move(Pend.Src[I], D) then
           begin
+            Inc(TrashSeq);
+            TrashLogPath[TrashLogN mod TrashLogMax] := D;
+            TrashLogSeq[TrashLogN mod TrashLogMax] := TrashSeq;
+            Inc(TrashLogN);
             Inc(LastDone);
             B.Item[B.N].Kind := opMove;
             B.Item[B.N].A := Pend.Src[I];
@@ -844,6 +1058,8 @@ begin
           Inc(LastSkipped);
     end;
   end;
+  if (Pend.Kind = opDelete) and (TrashMode = Ord(tpLimit)) then
+    EnforceTrash(Self, BatchStart, 0, -1);   { щойно видалене лишаємо для «Скасувати» }
   PushUndo(Self, B);
   Cancel;
   Reload(0);
@@ -926,20 +1142,19 @@ end;
 function SizeText(N: Int64): string;
 begin
   if N < 1024 then
-    Result := IntToStr(N)
+    Result := OsIntToStr(N)
   else if N < 1024 * 1024 then
-    Result := IntToStr(N div 1024) + ' К'
+    Result := OsIntToStr(N div 1024) + ' К'
   else
-    Result := IntToStr(N div (1024 * 1024)) + ' М';
+    Result := OsIntToStr(N div (1024 * 1024)) + ' М';
 end;
 
 procedure DrawOnePanel(var F: TFrame; X, Y, W, H: LongInt; var P: TPanel; Active: Boolean);
-const
-  RowH = 10;
 var
-  Rows, I, RowY, Idx: LongInt;
+  Rows, I, RowY, Idx, Icon, RowH: LongInt;
   Plus: string;
   S, Sz: string;
+  InverseIcon, UseGlyphs: Boolean;
 begin
   FillRect(F, X, Y, X + W, Y + H, PatWhite);
   FrameRect(F, X, Y, X + W, Y + H, True);
@@ -948,10 +1163,19 @@ begin
     FillRect(F, X + 1, Y + 1, X + W - 1, Y + 10, PatBlack);
   DrawText(F, X + 3, Y + 1, FitText(P.Path, W - 6), not Active);
   HLine(F, X, X + W, Y + 10, True);
-  Rows := (H - 11 - 11) div RowH;
-  if Rows < 1 then
-    Rows := 1;
+
+  { 32×32 гліф використовуємо лише там, де він повністю вміщується.
+    У вузьких або низьких вікнах залишається компактний текстовий режим. }
+  UseGlyphs := (W >= 112) and (H >= 58);
+  if UseGlyphs then
+    RowH := 36
+  else
+    RowH := 10;
+  Rows := (H - 22) div RowH;
+  if Rows < 0 then
+    Rows := 0;
   P.Rows := Rows;
+
   for I := 0 to Rows - 1 do
   begin
     Idx := P.Top + I;
@@ -967,27 +1191,73 @@ begin
       Sz := ''
     else
       Sz := SizeText(P.E[Idx].Size);
+
+    InverseIcon := False;
     if Idx = P.Cursor then
     begin
       if Active then
       begin
         FillRect(F, X + 1, RowY, X + W - 1, RowY + RowH, PatBlack);
-        DrawText(F, X + 3, RowY + 1, FitText(S, W - 8 - TextWidth(Sz)), False);
-        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, False);
+        InverseIcon := UseGlyphs;
+      end
+      else if UseGlyphs then
+        FrameRect(F, X + 1, RowY, X + W - 1, RowY + RowH, True);
+    end;
+
+    if UseGlyphs then
+    begin
+      DrawSystemIcon(F, X + 4, RowY + 2,
+        CommanderEntryIcon(P.E[Idx]), InverseIcon);
+      if Idx = P.Cursor then
+      begin
+        if Active then
+        begin
+          DrawText(F, X + 40, RowY + 14,
+            FitText(S, W - 44 - TextWidth(Sz)), False);
+          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, False);
+        end
+        else
+        begin
+          DrawText(F, X + 40, RowY + 14,
+            FitText(S, W - 44 - TextWidth(Sz)), True);
+          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, True);
+        end;
       end
       else
       begin
-        FrameRect(F, X + 1, RowY, X + W - 1, RowY + RowH, True);
-        DrawText(F, X + 3, RowY + 1, FitText(S, W - 8 - TextWidth(Sz)), True);
-        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+        DrawText(F, X + 40, RowY + 14,
+          FitText(S, W - 44 - TextWidth(Sz)), True);
+        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, True);
       end;
     end
     else
     begin
-      DrawText(F, X + 3, RowY + 1, FitText(S, W - 8 - TextWidth(Sz)), True);
-      DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+      { Компактний режим не малює гліфи за межами доступного місця. }
+      if Idx = P.Cursor then
+      begin
+        if Active then
+        begin
+          DrawText(F, X + 3, RowY + 1,
+            FitText(S, W - 8 - TextWidth(Sz)), False);
+          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, False);
+        end
+        else
+        begin
+          FrameRect(F, X + 1, RowY, X + W - 1, RowY + RowH, True);
+          DrawText(F, X + 3, RowY + 1,
+            FitText(S, W - 8 - TextWidth(Sz)), True);
+          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+        end;
+      end
+      else
+      begin
+        DrawText(F, X + 3, RowY + 1,
+          FitText(S, W - 8 - TextWidth(Sz)), True);
+        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+      end;
     end;
   end;
+
   { нижній рядок: скільки елементів і скільки позначено }
   if P.More then Plus := '+' else Plus := '';
   HLine(F, X, X + W, Y + H - 11, True);
@@ -995,8 +1265,8 @@ begin
   for I := 0 to P.Count - 1 do
     if P.Marked[I] then
       Inc(Idx);
-  DrawText(F, X + 3, Y + H - 10, IntToStr(P.Count) + Plus + ' ел.' +
-    '  позн. ' + IntToStr(Idx), True);
+  DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
+    '  позн. ' + OsIntToStr(Idx), True);
 end;
 
 procedure DrawView(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
@@ -1025,7 +1295,7 @@ begin
   HLine(F, X, X + W, Y + H - 11, True);
   Pos_ := '';
   if Length(C.ViewLine) > 0 then
-    Pos_ := 'рядок ' + IntToStr(C.ViewTop + 1) + ' з ' + IntToStr(Length(C.ViewLine));
+    Pos_ := 'рядок ' + OsIntToStr(C.ViewTop + 1) + ' з ' + OsIntToStr(Length(C.ViewLine));
   if C.ViewNote <> '' then
   begin
     if Pos_ <> '' then

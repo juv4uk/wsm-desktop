@@ -2,6 +2,12 @@
 {
   Ядрова реалізація шару vy_os: без SysUtils і без Classes.
 
+  Коли цей файл збирається: лише під {$IFDEF WSM_KERNEL} у vy_os.pas
+  (рядки 148 і 405). Цей дефайн станом на 2026-12-16 не встановлюється
+  ніде в репозиторії — тобто файл зараз не входить у жодну збірку й не
+  перевіряється ні компілятором, ні самотестами. Це не ознака, що він
+  непотрібний, а ознака, що ядрової збірки ще немає.
+
   Правило цього файлу просте: у `uses` не може бути нічого, крім System.
   Якщо колись знадобиться щось інше — це означає, що шар протік, і
   правити треба API, а не тягнути юніт.
@@ -34,8 +40,12 @@ function ImplLowerCase(const S: string): string;
 function ImplUpperCase(const S: string): string;
 function ImplFormat(const Fmt: string; const Args: array of const): string;
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
+function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
 
+
+procedure ImplSetClockHook(H: TOsClockHook);
+function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
 function ImplTicks: Int64;
 function ImplTicksResult: TOsResult;
 procedure ImplSleep(Ms: LongInt);
@@ -45,6 +55,14 @@ function ImplDirExists(const Path: string): TOsResult;
 function ImplDeleteFile(const Path: string): TOsResult;
 function ImplForceDirs(const Path: string): TOsResult;
 function ImplExtractFileDir(const Path: string): string;
+function ImplExtractFileName(const Path: string): string;
+function ImplGetEnv(const Name: string): string;
+function ImplIncludeTrailingPathDelimiter(const Path: string): string;
+function ImplFindFirst(const Pattern: string; Attr: LongInt;
+  out Rec: TOsSearchRec): TOsResult;
+function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
+procedure ImplFindClose(var Rec: TOsSearchRec);
+
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 
@@ -55,6 +73,9 @@ procedure ImplFileClose(var H: File);
 
 
 implementation
+
+var
+  ClockHook: TOsClockHook = nil;
 
 function IsSpace(C: Char): Boolean;
 begin
@@ -277,7 +298,7 @@ end;
 
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 var
-  I, Sign, Acc: LongInt;
+  I, Sign, Acc, D: LongInt;
   Digits: Boolean;
 begin
   Result := Def;
@@ -294,6 +315,40 @@ begin
     Inc(I);
   if I > Length(S) then
     Exit;
+
+  { Префікс $ або 0x — шістнадцяткове, як у StrToInt з SysUtils.
+    Без цього код літери «$41» не розібрався б у ядрі, хоч на хості
+    розбирається: дві реалізації розійшлися б. }
+  if (S[I] = '$') or ((S[I] = '0') and (I < Length(S)) and
+     ((S[I + 1] = 'x') or (S[I + 1] = 'X'))) then
+  begin
+    if S[I] = '$' then
+      Inc(I)
+    else
+      Inc(I, 2);
+    Acc := 0;
+    Digits := False;
+    while I <= Length(S) do
+    begin
+      if (S[I] >= '0') and (S[I] <= '9') then
+        D := Ord(S[I]) - Ord('0')
+      else if (S[I] >= 'A') and (S[I] <= 'F') then
+        D := Ord(S[I]) - Ord('A') + 10
+      else if (S[I] >= 'a') and (S[I] <= 'f') then
+        D := Ord(S[I]) - Ord('a') + 10
+      else
+        Exit;
+      if Acc > (High(LongInt) - D) div 16 then
+        Exit;
+      Acc := Acc * 16 + D;
+      Digits := True;
+      Inc(I);
+    end;
+    if not Digits then
+      Exit;
+    Result := Sign * Acc;
+    Exit;
+  end;
   Acc := 0;
   Digits := False;
   while I <= Length(S) do
@@ -312,6 +367,16 @@ begin
   Result := Sign * Acc;
 end;
 
+function ImplExtractFileName(const Path: string): string;
+var
+  I: LongInt;
+begin
+  for I := Length(Path) downto 1 do
+    if (Path[I] = '/') or (Path[I] = '\') then
+      Exit(Copy(Path, I + 1, Length(Path) - I));
+  Result := Path;
+end;
+
 function ImplExtractFileDir(const Path: string): string;
 var
   I: LongInt;
@@ -323,6 +388,78 @@ begin
       Result := Copy(Path, 1, I - 1);
       Exit;
     end;
+end;
+
+function ImplFindFirst(const Pattern: string; Attr: LongInt;
+  out Rec: TOsSearchRec): TOsResult;
+begin
+  Rec.Name := '';
+  Rec.Size := 0;
+  Rec.Attr := 0;
+  Rec.Handle := -1;
+  Result := osNotSupported;   { теки прийдуть із K5, #1328 }
+end;
+
+function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
+begin
+  Result := osNotSupported;
+end;
+
+procedure ImplFindClose(var Rec: TOsSearchRec);
+begin
+  Rec.Handle := -1;
+end;
+
+function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
+const
+  HexDigits: array[0..15] of Char = '0123456789ABCDEF';
+var
+  Buf: array[0..15] of Char;
+  N: LongInt;
+  U: LongWord;
+begin
+  U := LongWord(Value);
+  N := 0;
+  repeat
+    Buf[N] := HexDigits[U and $F];
+    U := U shr 4;
+    Inc(N);
+  until (U = 0) and (N >= Digits);
+  SetLength(Result, N);
+  for N := 0 to Length(Result) - 1 do
+    Result[N + 1] := Buf[Length(Result) - 1 - N];
+end;
+
+function ImplGetEnv(const Name: string): string;
+begin
+  { В ядрі оточення немає. Порожній рядок — не помилка: той, хто
+    питає, просто не отримає підказки ззовні. }
+  Result := '';
+end;
+
+function ImplIncludeTrailingPathDelimiter(const Path: string): string;
+begin
+  if Path = '' then
+    Exit('');
+  if (Path[Length(Path)] = '/') or (Path[Length(Path)] = '\\') then
+    Result := Path
+  else
+    Result := Path + '/';
+end;
+
+procedure ImplSetClockHook(H: TOsClockHook);
+begin
+  ClockHook := H;
+end;
+
+function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+begin
+  if Assigned(ClockHook) then
+    Exit(ClockHook(Y, Mo, D, H, Mi, S));
+  { Годинника ще не завели: ядро підставить WsmRtcRead. Нулі тут чесніші
+    за вигадану дату. }
+  Y := 0; Mo := 0; D := 0; H := 0; Mi := 0; S := 0;
+  Result := False;
 end;
 
 end.

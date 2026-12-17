@@ -74,62 +74,15 @@ class H170LinuxLibreOverlayTests(unittest.TestCase):
         self.assertNotIn("firmware-nvidia", code)
         self.assertNotIn("nvidia-kernel", code)
 
-    def test_guix_profile_evaluation_uses_authenticated_codeberg_transport(self) -> None:
-        workflow = (
-            ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
-        ).read_text(encoding="utf-8")
-        self.assertIn("https://codeberg.org/guix/guix.git", workflow)
-        self.assertIn("https://git.guix.gnu.org/guix.git", workflow)
-        self.assertNotIn("--disable-authentication", workflow)
+    def test_legacy_guix_h170_distribution_workflow_is_retired(self) -> None:
+        workflow = ROOT / ".github" / "workflows" / "h170-gp107-release.yml"
+        self.assertFalse(workflow.exists(), "the Guix-based H170 publisher must remain retired")
 
-    def test_profile_workflow_evaluates_without_exporting_binary_artifacts(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml").read_text(
+        active_fpc = (ROOT / ".github" / "workflows" / "fpc-build.yml").read_text(
             encoding="utf-8"
         )
-        self.assertIn("make check-guix-eval", workflow)
-        self.assertIn("WSM_CHANNEL_AUTHENTICATION=NOT_TESTED", workflow)
-        self.assertNotIn("guix archive --export", workflow)
-        self.assertNotIn("guix publish", workflow)
-        self.assertNotIn("actions/upload-artifact", workflow)
-
-    def test_release_workflow_builds_and_publishes_a_verified_recursive_closure(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "h170-gp107-release.yml").read_text(
-            encoding="utf-8"
-        )
-        import yaml
-
-        data = yaml.load(workflow, Loader=yaml.BaseLoader)
-        trigger = data["on"]["push"]
-        self.assertEqual(trigger["branches"], ["main"])
-        self.assertTrue({
-            ".github/workflows/h170-gp107-release.yml",
-            "channels.lock.scm",
-            "wsm/packages/linux-libre.scm",
-            "wsm/packages/patches/linux-libre-h170-nouveau-atomic.patch",
-        }.issubset(set(trigger["paths"])))
-        self.assertIn("Use the GNU Guix project's authenticated Codeberg mirror", workflow)
-        self.assertIn("PACKAGE_EXPR='(@ (wsm packages linux-libre) linux-libre-h170)'", workflow)
-        self.assertIn('DERIVATION_PATH=', workflow)
-        self.assertIn('guix archive --export --recursive "$STORE_PATH"', workflow)
-        self.assertIn('guix gc --requisites "$STORE_PATH"', workflow)
-        self.assertIn('closure.paths.txt', workflow)
-        self.assertIn('linux-libre-h170-source.tar.xz', workflow)
-        self.assertIn('signing-key.pub', workflow)
-        self.assertIn('provenance.json', workflow)
-        self.assertIn('uses: actions/attest@v4', workflow)
-        self.assertIn('gh release create', workflow)
-        self.assertIn('--draft', workflow)
-        self.assertIn('gh release download', workflow)
-        self.assertIn('sha256sum -c SHA256SUMS', workflow)
-        self.assertIn('gh release edit "$TAG" --draft=false', workflow)
-        self.assertLess(
-            workflow.index('gh release download'),
-            workflow.index('gh release edit "$TAG" --draft=false'),
-        )
-        self.assertNotIn('secrets.GUIX_SIGNING_KEY', workflow)
-        self.assertNotIn('actions/upload-artifact', workflow)
-        self.assertIn('No NVIDIA firmware, proprietary driver, Nonguix package, or firmware blob is included.', workflow)
-        self.assertNotIn('channels/compatibility.lock.scm', workflow)
+        self.assertNotIn("guix archive --export", active_fpc)
+        self.assertNotIn("guix time-machine", active_fpc)
 
     def test_documentation_keeps_runtime_and_compute_claims_unproven(self) -> None:
         text = MATRIX.read_text(encoding="utf-8").lower()

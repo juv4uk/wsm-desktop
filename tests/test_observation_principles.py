@@ -1,64 +1,45 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Every verdict has three states, not two.
-
-`unknown ≠ false` is the shared principle across the WSM repositories
-(docs/OBSERVATION-PRINCIPLES.md). The failure it prevents is specific: a check
-that never ran quietly becomes "checked and fine". These tests make that
-impossible to introduce by accident.
-"""
+"""Every native verdict distinguishes an unknown result from a failure."""
 
 from __future__ import annotations
 
-import ast
-import sys
+import json
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-# Modules that produce a verdict and must therefore know about "not run".
-VERDICT_MODULES = [
-    "wsm_install/preflight_env.py",
-    "wsm_install/executor.py",
-    "wsm_install/profile.py",
-]
-
-THIRD_STATE = ("not-run", "not_run", "not-assessed", "not_assessed", "unknown", "unverified")
+VERDICT_SOURCES = (
+    "tools/pascal/wsm_preflight.pas",
+    "tools/pascal/wsm_profile.pas",
+    "tools/pascal/wsm_classify.pas",
+)
+THIRD_STATE = ("not-run", "not-assessed", "unknown", "unverified")
 
 
 class ThirdStateTests(unittest.TestCase):
-    def test_every_verdict_module_knows_a_third_state(self) -> None:
-        for relative in VERDICT_MODULES:
-            text = (ROOT / relative).read_text(encoding="utf-8")
-            with self.subTest(module=relative):
+    def test_native_verdict_sources_keep_a_third_state(self) -> None:
+        for relative in VERDICT_SOURCES:
+            source = (ROOT / relative).read_text(encoding="utf-8").lower()
+            with self.subTest(source=relative):
                 self.assertTrue(
-                    any(state in text for state in THIRD_STATE),
-                    f"{relative} has no third state; 'did not run' would become 'passed'",
+                    any(state in source for state in THIRD_STATE),
+                    f"{relative} collapses missing evidence into a binary verdict",
                 )
 
-    def test_verdicts_do_not_collapse_to_a_boolean(self) -> None:
-        """A `bool` verdict cannot express 'not checked', so it is not allowed here."""
-        offenders: list[str] = []
-        for relative in VERDICT_MODULES:
-            tree = ast.parse((ROOT / relative).read_text(encoding="utf-8"))
-            for node in ast.walk(tree):
-                if isinstance(node, ast.FunctionDef) and node.name in {"verdict", "criterion"}:
-                    returns_bool = any(
-                        isinstance(child, ast.Return)
-                        and isinstance(child.value, ast.Constant)
-                        and isinstance(child.value.value, bool)
-                        for child in ast.walk(node)
-                    )
-                    if returns_bool:
-                        offenders.append(f"{relative}:{node.name}")
-        self.assertEqual(offenders, [], f"boolean verdicts found: {offenders}")
+    def test_preflight_distinguishes_not_run_from_pass(self) -> None:
+        source = (ROOT / "tools/pascal/wsm_preflight.pas").read_text(encoding="utf-8")
+        self.assertIn("'not-run'", source)
+        self.assertIn("AnyNotRun", source)
+        self.assertIn("Overall := 'incomplete'", source)
+
+    def test_profile_reader_does_not_upgrade_unknown_bundle_versions(self) -> None:
+        source = (ROOT / "tools/pascal/wsm_profile.pas").read_text(encoding="utf-8")
+        self.assertIn("unknown bundle version", source.lower())
+        self.assertIn("not-assessed", source)
 
 
 class HardwareUnknownTests(unittest.TestCase):
-    def test_report_schema_allows_unknown_discovery(self) -> None:
-        import json
-
+    def test_historical_hardware_schema_keeps_unknown_discovery(self) -> None:
         schema = json.loads(
             (ROOT / "schemas" / "hardware-report.schema.json").read_text(encoding="utf-8")
         )
@@ -66,10 +47,7 @@ class HardwareUnknownTests(unittest.TestCase):
         self.assertIn("unknown", text)
         self.assertIn("not-run", text)
 
-    def test_profile_evidence_requires_not_assessed(self) -> None:
-        """A bundle claiming nothing is unverified is not evidence."""
-        import json
-
+    def test_profile_evidence_schema_requires_not_assessed(self) -> None:
         schema = json.loads(
             (ROOT / "schemas" / "profile-evidence.schema.json").read_text(encoding="utf-8")
         )

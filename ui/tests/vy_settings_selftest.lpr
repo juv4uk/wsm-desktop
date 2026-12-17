@@ -8,6 +8,7 @@ program vy_settings_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_settings, vy_access;
 
 var
@@ -165,7 +166,7 @@ begin
   CheckRejected('подвійний клік вище межі', 'mouse.double=4', Cfg);
   CheckRejected('швидкість вказівника вище межі', 'mouse.speed=4', Cfg);
   CheckRejected('формат годинника вище межі', 'clock.format=3', Cfg);
-  CheckRejected('режим фону вище межі', 'desk.background=3', Cfg);
+  CheckRejected('режим фону вище межі', 'desk.background=4', Cfg);
   CheckRejected('стиль значків вище межі', 'desk.icons=2', Cfg);
   CheckRejected('нечисловий стиль значків', 'desk.icons=x', Cfg);
   CheckRejected('неприпустимий прапорець негативу', 'desk.negative=2', Cfg);
@@ -225,6 +226,30 @@ begin
         (ErrorText <> '') and (AccessDecide(Decoded.Access, arFiles, True) = adAllow));
   ErrorText := SettingsParse('access.agent.nothing=full' + LineEnding, Decoded);
   Check('невідоме право доступу відхиляє файл', ErrorText <> '');
+
+  { Кошик: режим і межі. }
+  InitPrefs(Cfg);
+  Cfg.TrashMode := 2;
+  Cfg.TrashMaxMB := 250;
+  Cfg.TrashMaxItems := 40;
+  Serialized := SettingsSerialize(Cfg);
+  InitPrefs(Decoded);
+  ErrorText := SettingsParse(Serialized, Decoded);
+  Check('Кошик: режим і межі читаються назад', (ErrorText = '') and
+        (Decoded.TrashMode = 2) and (Decoded.TrashMaxMB = 250) and
+        (Decoded.TrashMaxItems = 40), ErrorText);
+  InitPrefs(Decoded);
+  Check('Кошик: режим поза 0..2 відхилено',
+        SettingsParse('trash.mode=3' + LineEnding, Decoded) <> '');
+  Check('Кошик: мінусова межа відхилена',
+        SettingsParse('trash.max_mb=-1' + LineEnding, Decoded) <> '');
+  Check('Кошик: нечислова межа відхилена',
+        SettingsParse('trash.max_items=багато' + LineEnding, Decoded) <> '');
+  InitPrefs(Decoded);
+  Decoded.TrashMode := 1;
+  ErrorText := SettingsParse('# без ключів смітника' + LineEnding, Decoded);
+  Check('Кошик: відсутні ключі лишають значення', (ErrorText = '') and
+        (Decoded.TrashMode = 1));
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then

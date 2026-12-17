@@ -42,6 +42,18 @@
 
 Не перевірено: повний прогін у GitHub Actions. Збірку маніфесту й `--dry-run` перевірено локально на тому самому lock; публікація потребує запуску workflow на main.
 
+## Кеш bazar
+
+Раннери збирають пакети `bazar`, `vyshnia`, `hodynnyk` і `fpc-3.3.1` (workflow `bazar-cache.yml`), перевіряють кожен встановленням і публікують у гілку `bazar-cache` цього репозиторію: `nix-cache-info`, `<32 nix32>.narinfo`, `nar/<ім'я-версія-7hex>.nar.xz`, `index.txt`. Гілка щоразу замінюється одним комітом, без історії. Narinfo поки **без підпису**: перевіряється лише хеш, походження — ні. Вжиток:
+
+```sh
+base=https://raw.githubusercontent.com/juv4uk/wsm-desktop/bazar-cache
+curl -fsSL $base/index.txt                      # ім'я й narinfo кожного пакета
+curl -fsSL -O $base/nar/ПАКЕТ.nar.xz && xz -d ПАКЕТ.nar.xz
+curl -fsSL -O $base/ХЕШ.narinfo
+bazar install ПАКЕТ.nar --narinfo ХЕШ.narinfo
+```
+
 ## Що не входить до цього потоку
 
 - Цей кеш є H170 Free upstream-only набором: `wsm-tools`, `wsm-live-tools` та Compatibility live tools до нього не входять незалежно від власної ліцензії WSM. Їхні Guix metadata тепер правильно відображають `LicenseRef-VOLNOSTI`; окремий WSM-owned package/channel шлях потребує власних build, closure, trust та release evidence. Це не змінює склад upstream-only набору й не затримує його публікацію.

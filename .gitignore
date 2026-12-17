@@ -21,3 +21,6 @@ __pycache__/
 # Без цього рядка крок "Record exact WSM, Guix and FPC source inputs" падає на
 # власному ж файлі: test -z "$(git status --porcelain)".
 guix-pinned-version.txt
+# ядро: зібрані образи й отримані файли завантажувача
+kernel/out/
+kernel/boot/

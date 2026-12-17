@@ -31,6 +31,11 @@ function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
 function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
 
+{ Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ навпіл.
+  Винесено в interface, бо це єдина частина візуальної частини
+  інсталятора, яку можна перевірити без кадру. }
+function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
+
 implementation
 
 uses

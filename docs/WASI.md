@@ -209,20 +209,21 @@ WSM_WASI}`), а різниця нативного збирання записа�
 
 ## Свідчення як команда
 
-`scripts/wasi_smoke.py` робить третій крок перевірюваним:
+`scripts/wasi-smoke.sh` робить третій крок перевірюваним:
 
 ```sh
 make -C tools/pascal wasi-smoke
 ```
 
-Ціль спершу проганяє `wasi-imports` у режимі `--exact` (модуль мусить мати
-саме оголошені імпорти, а не «не більше»), потім обидві фікстури — UEFI й
-BIOS — через `scripts/wasi_smoke.py`.
+Ціль спершу проганяє `wasi-imports` у режимі `--exact` нативним FPC-парсером
+`tools/pascal/wsm_wasi_imports_check.pas` (модуль мусить мати саме оголошені
+імпорти, а не «не більше»), потім обидві фікстури — UEFI й BIOS — через
+`scripts/wasi-smoke.sh`.
 
 Прямий виклик виглядає так:
 
 ```sh
-python3 scripts/wasi_smoke.py \
+bash scripts/wasi-smoke.sh \
   --module wsm-partition.wasm \
   --expect tools/pascal/expected/wsm-partition-uefi.json \
   --runtime wasmtime --runtime-version 51.0.0 \

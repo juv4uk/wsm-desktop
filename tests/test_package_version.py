@@ -1,11 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The channel package version must follow the release it ships in.
-
-The package said `0.1.0-rc3' while RELEASE-REQUEST.txt asked for rc6. Nobody
-noticed, because nothing compared them. That matters for substitutes: a client
-would download a cache entry labelled with a version the release never had, and
-the two sources of truth would drift further with every release.
-"""
+"""The retained native-tool metadata must not carry an empty placeholder version."""
 
 from __future__ import annotations
 
@@ -14,35 +8,23 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 
 
-def release_tag() -> str:
-    for line in (ROOT / "RELEASE-REQUEST.txt").read_text(encoding="utf-8").splitlines():
-        text = line.strip()
-        if text and not text.startswith("#"):
-            return text
-    raise AssertionError("RELEASE-REQUEST.txt has no active tag")
+class NativePackageVersionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.text = PACKAGE.read_text(encoding="utf-8")
+        match = re.search(r'\(version "([^"]+)"\)', cls.text)
+        if match is None:
+            raise AssertionError("FPC compatibility package has no version")
+        cls.version = match.group(1)
 
+    def test_native_package_version_is_not_a_placeholder(self) -> None:
+        self.assertNotIn("0.0.0", self.version)
 
-def package_version() -> str:
-    text = (ROOT / "wsm" / "packages" / "wsm.scm").read_text(encoding="utf-8")
-    match = re.search(r'\(version "([^"]+)"\)', text)
-    if match is None:
-        raise AssertionError("wsm-tools has no version field")
-    return match.group(1)
-
-
-class PackageVersionTests(unittest.TestCase):
-    def test_the_package_version_matches_the_requested_release(self) -> None:
-        tag = release_tag()
-        version = package_version()
-        self.assertTrue(
-            tag.startswith(version),
-            f"package says {version}, release request asks for {tag}",
-        )
-
-    def test_the_version_is_not_a_placeholder(self) -> None:
-        self.assertNotIn("0.0.0", package_version())
+    def test_legacy_wsm_tools_package_is_absent(self) -> None:
+        self.assertFalse((ROOT / "wsm" / "packages" / "wsm.scm").exists())
 
 
 if __name__ == "__main__":

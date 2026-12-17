@@ -67,6 +67,7 @@ const
   ExitPreflightFail = 1;
   ExitIncomplete = 6;
   ExitUsage = 2;
+  ExitMissingTool = 3;
   ExitTool = 7;
 {$ifdef WSM_WASI}
 { WASI-збирання: запускати нікого не можна, бо в Preview 1 запуску процесів
@@ -224,6 +225,9 @@ var
   P: TProcess;
   I: Integer;
   Bytes: TStringList;
+  Acc: TMemoryStream;
+  Buf: array[0..8191] of Byte;
+  N: LongInt;
 begin
   P := TProcess.Create(nil);
   Bytes := TStringList.Create;
@@ -231,9 +235,32 @@ begin
     P.Executable := SiblingPath(Name);
     for I := Low(Args) to High(Args) do
       P.Parameters.Add(Args[I]);
-    P.Options := [poUsePipes, poStderrToOutPut, poWaitOnExit];
+    { Без poWaitOnExit: читаємо вивід ПОКИ процес працює. Інакше
+      дочірній процес, що виведе більше за буфер каналу (~64 КБ),
+      заблокується на записі, а ми — на очікуванні його завершення.
+      Інсталятор завис би без винятку й без коду виходу. }
+    P.Options := [poUsePipes, poStderrToOutPut];
+    { Без цієї перевірки відсутній сусідній інструмент давав
+      необроблений EProcess і код виходу 0 — тобто виглядав як успіх. }
+    if not FileExists(P.Executable) then
+    begin
+      Output := 'wsm-install: не знайдено інструмент ' + P.Executable;
+      Exit(ExitMissingTool);
+    end;
     P.Execute;
-    Bytes.LoadFromStream(P.Output);
+    Acc := TMemoryStream.Create;
+    try
+      repeat
+        N := P.Output.Read(Buf, SizeOf(Buf));
+        if N > 0 then
+          Acc.Write(Buf, N);
+      until (N = 0) and not P.Running;
+      P.WaitOnExit;
+      Acc.Position := 0;
+      Bytes.LoadFromStream(Acc);
+    finally
+      Acc.Free;
+    end;
     Output := Trim(Bytes.Text);
     Result := P.ExitStatus;
   finally
@@ -269,7 +296,9 @@ begin
       #13: Result := Result + '\r';
     else
       if C < #32 then
-        Result := Result + ' '
+        { Керівний символ у JSON мусить бути екранований, а не
+          замінений пробілом: інакше дані тихо спотворюються. }
+        Result := Result + '\u' + IntToHex(Ord(C), 4)
       else
         Result := Result + C;
     end;
@@ -312,6 +341,7 @@ end;
 {$ifdef WSM_WASI}
 var
   ReportPath, MountPoint, SystemFile, DiskPath, SizeBytes, Firmware, Ack: string;
+  DiskGiven: Boolean;
 begin
   ReportPath := '';
   MountPoint := '/mnt';
@@ -346,6 +376,7 @@ end.
 var
   ReportPath, MountPoint, SystemFile, DiskPath, Firmware, Ack: string;
   SizeBytes: string;
+  DiskGiven: Boolean;
   I: Integer;
   Code: Integer;
   Output: string;
@@ -370,7 +401,7 @@ begin
     else if (ParamStr(I) = '--system-file') and (I < ParamCount) then
     begin SystemFile := ParamStr(I + 1); Inc(I, 2); end
     else if (ParamStr(I) = '--disk') and (I < ParamCount) then
-    begin DiskPath := ParamStr(I + 1); Inc(I, 2); end
+    begin DiskPath := ParamStr(I + 1); DiskGiven := True; Inc(I, 2); end
     else if (ParamStr(I) = '--size') and (I < ParamCount) then
     begin SizeBytes := ParamStr(I + 1); Inc(I, 2); end
     else if (ParamStr(I) = '--firmware') and (I < ParamCount) then
@@ -386,6 +417,40 @@ begin
     end;
   end;
 
+  { Без --report план нема куди писати. Раніше в цьому разі програма
+    йшла далі й падала необробленим винятком. }
+  if ReportPath = '' then
+  begin
+    WriteLn(StdErr, 'usage: wsm-install --report FILE [--mount-point DIR] ',
+                    '[--system-file FILE] [--disk DEV --size BYTES ',
+                    '--firmware uefi|bios --ack DEV]');
+    WriteLn(StdErr, 'wsm-install: --report обовʼязковий');
+    Halt(ExitUsage);
+  end;
+
+  { Значення прапорця не може бути іншим прапорцем: '--report --disk'
+    давало ReportPath = '--disk', і безглуздий шлях ішов далі як ім'я
+    файлу звіту. }
+  if (ReportPath <> '') and (Copy(ReportPath, 1, 2) = '--') then
+  begin
+    WriteLn(StdErr, 'wsm-install: --report потребує шляху, а не прапорця');
+    Halt(ExitUsage);
+  end;
+  if (DiskPath <> '') and (Copy(DiskPath, 1, 2) = '--') then
+  begin
+    WriteLn(StdErr, 'wsm-install: --disk потребує шляху, а не прапорця');
+    Halt(ExitUsage);
+  end;
+
+  { --disk задано, але порожнім: раніше крок розмітки просто не додавався,
+    Overall лишався ok, і програма виходила з кодом 0 — хоча оператор
+    просив розмітку. }
+  if DiskGiven and (DiskPath = '') then
+  begin
+    WriteLn(StdErr, 'wsm-install: --disk задано порожнім');
+    Halt(ExitUsage);
+  end;
+
   { 1. Preflight first: reading hardware on a machine that cannot be installed
        to wastes the operator's time and looks like progress. }
   PreflightCode := RunToolCode('wsm-preflight',
@@ -393,17 +458,18 @@ begin
      '--report', ReportPath], Output);
   Record_('preflight', PreflightCode, Output);
 
-  if PreflightCode = ExitPreflightFail then
+  { Будь-який ненульовий код preflight означає «ставити не можна».
+    Раніше зупиняли лише 1 і 6, а код 2 (usage), 3 (немає інструмента)
+    чи 7 (помилка інструмента) проходили далі — і програма спокійно
+    доходила до розмітки на машині, куди ставити не можна. }
+  if PreflightCode <> 0 then
   begin
-    WriteLn(StdErr, 'wsm-install: preflight failed; nothing else was run');
+    if PreflightCode = ExitIncomplete then
+      WriteLn(StdErr, 'wsm-install: preflight is incomplete, which is not a pass')
+    else
+      WriteLn(StdErr, 'wsm-install: preflight failed; nothing else was run');
     WriteLn(Output);
-    Halt(ExitPreflightFail);
-  end;
-  if PreflightCode = ExitIncomplete then
-  begin
-    WriteLn(StdErr, 'wsm-install: preflight is incomplete, which is not a pass');
-    WriteLn(Output);
-    Halt(ExitIncomplete);
+    Halt(PreflightCode);
   end;
 
   { 2. A supplied report wins over a fresh probe. }

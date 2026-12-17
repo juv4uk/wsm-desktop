@@ -8,6 +8,10 @@
 
 Не використовуйте фізичний диск із цінними даними для експериментів з інсталятором.
 
+## Аудити
+
+- [Статичний аудит репозиторію від 2026-12-16](audit/2026-12-16-static-audit.md) — scope, підтверджені ризики та межі перевірки.
+
 ## Перевірка репозиторію
 
 З кореня репозиторію:
@@ -17,6 +21,29 @@
 Команда запускає автоматичні Python-перевірки, перевірку документації, схем, installer contracts та структурних channel locks. Вона не збирає Guix System, ISO й не запускає QEMU guest.
 
 **Потрібен `fpc`.** Дві підцілі — `check-ui-m0` і `check-ui-font` — збирають самотести ядра UI справжнім Free Pascal. Без компілятора `make check` падає з `fpc: No such file or directory` (код 127) ще до того, як дійде до решти перевірок. Це не очевидно з назви цілі, і саме так релізний прогін втрачав час.
+
+## Кирилиця в самотестах: локальний прогін може брехати
+
+Якщо в середовищі `DefaultSystemCodePage = 0`, кириличні літерали
+перетворюються на `?` **при компіляції**, ще до будь-якого порівняння.
+Тест, який порівнює рядок із модуля з літералом, тоді падає на рівних
+даних — і виглядає як дефект логіки, хоч його немає.
+
+Перевірити просто: надрукувати байти.
+
+```pascal
+for I := 1 to Length(S) do Write(Ord(S[I]), ' ');
+```
+
+Якщо замість `208 178 209` ви бачите `63` — це `?`, і справа не в коді.
+
+**`Format` тут ні до чого.** Я спершу вирішив, що винні `Format` +
+кирилиця — перевірив: `vy_actions_system_selftest` має саме такий
+`Format('Перевірок: %d, провалів: %d')` і працює. Тож проблема не в
+`Format`, а в розбіжності кодових сторінок між модулем і тестом.
+
+**Висновок:** локальний червоний тест із кирилицею — не доказ дефекту.
+Доказ — зелений CI, де кодова сторінка виставлена.
 
 ## Повільні acceptance — лише вручну
 
@@ -114,13 +141,23 @@ The hardware report contract uses JSON Schema Draft 2020-12. The test suite vali
 тому пропущений `(srfi srfi-1)` доїхав до main — файл читається очима, а падає
 на завантаженні.
 
-Зараз `check-guix-eval` (Makefile:120-126) оцінює **чотири** профілі:
-`systems/minimal.scm`, `systems/desktop.scm`, `systems/live.scm` і
-`systems/live-minimal.scm` — кожен через `guix system build --dry-run`.
+Станом на 2026-12-16 `check-guix-eval` (Makefile:107-113) робить таке:
 
-**Не оцінюються:** `systems/live-iso.scm`, `systems/live-compat.scm`,
-`systems/compatibility.scm`, `systems/home.scm`. Твердження про них лишається
-чинним: вони не проходять жодної автоматичної перевірки.
+1. `tests/guix/source-module-evaluation.scm` через `repl` — модулі Scheme
+   завантажуються;
+2. `systems/minimal.scm` — `guix system build --dry-run`;
+3. `systems/desktop.scm` — `guix system build --dry-run`;
+4. `check-compatibility-eval` — окремий lock і `systems/compatibility.scm`
+   через `--dry-run`; це перевірка конфігурації, не побудова нового образу;
+5. `systems/home.scm` — `guix home build --dry-run`.
+
+**Старий `systems/live-compat.scm` прибрано разом із legacy live-ISO шляхом.**
+Новий образ має власний FPC/UEFI entrypoint у `kernel/`; його збірку
+перевіряють окремі FPC та kernel workflows.
+
+Файлів `systems/live.scm` і `systems/live-minimal.scm` у дереві **немає** —
+вони згадувалися в давнішій версії цього документа, і я повторив це без
+перевірки. Не покладайтеся на ці імена.
 
 ``make check-guix-eval` (manual, needs Guix)` закриває це: раннер ставить Guix, авторизує
 ключ підстановок і виконує

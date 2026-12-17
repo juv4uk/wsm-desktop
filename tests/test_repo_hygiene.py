@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(ROOT))
-PYTHON_SECURITY_DIRS = ("scripts", "wsm_install", "wsm_hwcheck", "wsm_perf")
+PYTHON_SECURITY_DIRS = ("scripts",)
 
 PIPE_TO_SHELL = re.compile(
     r"\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+)?(?:bash|sh)\b",
@@ -208,19 +208,6 @@ class ShellSyntaxTests(unittest.TestCase):
                 self.assertEqual(completed.returncode, 0, completed.stderr)
 
 
-class InstallerFrontendTests(unittest.TestCase):
-    """The universal installer must expose three independent frontend modes."""
-
-    def test_installer_document_matches_the_three_mode_product_contract(self) -> None:
-        text = (ROOT / "docs" / "INSTALLER.md").read_text(encoding="utf-8")
-        self.assertIn("Консольний CLI", text)
-        self.assertIn("Псевдографічний TUI", text)
-        self.assertIn("Графічний Calamares", text)
-        self.assertIn("WSM Installer Selector", text)
-        self.assertIn("Основний універсальний Live Installer", text)
-        self.assertIn("Додатковий Minimal Live", text)
-
-
 class DecisionStatusTests(unittest.TestCase):
     """Two ADRs must not both claim to be the accepted answer."""
 
@@ -238,19 +225,11 @@ class DecisionStatusTests(unittest.TestCase):
             f"more than one installer decision claims acceptance: {accepted}",
         )
 
-    def test_adr_0008_cites_the_nixos_precedent(self) -> None:
-        """The whole argument is that NixOS ships Calamares with the same architecture."""
+    def test_adr_0008_is_archived_and_not_an_active_frontend(self) -> None:
         text = (ROOT / "docs" / "decisions" / "0008-calamares-backend-module.md").read_text(encoding="utf-8")
-        self.assertIn("NixOS", text)
-        self.assertIn("installation-cd-graphical-calamares.nix", text)
-        self.assertIn("proposed", text.lower())
-
-    def test_installer_document_states_three_required_modes(self) -> None:
-        text = (ROOT / "docs" / "INSTALLER.md").read_text(encoding="utf-8")
-        self.assertIn("вибір між трьома способами встановлення", text.lower())
-        self.assertIn("графічний calamares", text.lower())
-        self.assertIn("консольний cli", text.lower())
-        self.assertIn("псевдографічний tui", text.lower())
+        self.assertIn("superseded", text.lower())
+        self.assertIn("ADR 0017", text)
+        self.assertIn("FPC", text)
 
 
 class VersionedArtifactTests(unittest.TestCase):
@@ -270,13 +249,13 @@ class VersionedArtifactTests(unittest.TestCase):
                     f"{path.name} does not pin schema or schema_version with a const",
                 )
 
-    def test_runtime_producers_publish_the_schema_version_they_own(self) -> None:
-        sys.path.insert(0, str(SCRIPTS))
-        from measure_baseline import SCHEMA as PERF_SCHEMA
-        from wsm_hwcheck.isa import SCHEMA as CPU_ISA_SCHEMA
+    def test_native_hardware_report_publishes_its_declared_schema_scope(self) -> None:
+        source = (ROOT / "tools" / "pascal" / "wsm_hwcheck.pas").read_text(encoding="utf-8")
+        self.assertIn("SchemaVersion = '1.0.0'", source)
+        self.assertIn('"functional_tests":[]', source)
+        self.assertIn('"scope":"unprivileged-read-only"', source)
+        self.assertIn("PCI identity only; USB, CPU and memory are not collected here", source)
 
-        self.assertEqual(CPU_ISA_SCHEMA, "wsm-cpu-isa/1")
-        self.assertEqual(PERF_SCHEMA, "wsm-perf-baseline/1")
 
 
 if __name__ == "__main__":

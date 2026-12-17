@@ -235,7 +235,14 @@ begin
       ;
     while Proc.Output.Read(Ch, 1) > 0 do
       Raw := Raw + Ch;
+    { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
+    {$IF FPC_FULLVERSION >= 30300}
+    Code := Proc.ExitCode;
+    if (Code = 0) and (Proc.ExitStatus <> 0) then
+      Code := -1;
+    {$ELSE}
     Code := Proc.ExitStatus;
+    {$ENDIF}
     Text := UTF8Decode(Raw);
     Result := Code = 0;
   finally

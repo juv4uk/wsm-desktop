@@ -10,6 +10,7 @@ program ukr_ze_16x16_render;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, ukr_ze_16x16_study;
 
 const

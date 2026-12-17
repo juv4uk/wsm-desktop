@@ -66,7 +66,7 @@ end;
 
 { The collector writes `bound_driver' for built-in drivers that have no module
   symlink. Requiring `module' here would turn every built-in driver into a
-  false unknown - the exact mistake the Python module's comment warns about. }
+  false unknown - the exact mistake this three-state contract prevents. }
 function EvidenceStateFor(Device: TJSONObject): string;
 var
   Discovery, Status, Bound, Candidate: string;
@@ -198,6 +198,35 @@ begin
     Inc(UnknownCount);
 end;
 
+{ Самотест розбору списку категорій. Нічого не читає й не пише. }
+function RunSelfTest: LongInt;
+var
+  Fails: LongInt;
+
+  procedure Check(const Cond: Boolean; const What: string);
+  begin
+    if not Cond then
+    begin
+      Inc(Fails);
+      WriteLn('FAIL ', What);
+    end;
+  end;
+
+begin
+  Fails := 0;
+  Check(CategoryInList('a', 'a|b|c'), 'перша категорія знаходиться');
+  Check(CategoryInList('b', 'a|b|c'), 'середня категорія знаходиться');
+  Check(CategoryInList('c', 'a|b|c'), 'остання категорія знаходиться');
+  Check(not CategoryInList('d', 'a|b|c'), 'відсутня категорія не знаходиться');
+  Check(not CategoryInList('ab', 'a|b'), 'підрядок не вважається категорією');
+  Check(not CategoryInList('a', ''), 'порожній список нічого не містить');
+  Check(CategoryInList('одна', 'одна|дві'), 'кириличні категорії працюють');
+  WriteLn('wsm_classify selftest: ', Fails, ' збоїв');
+  if Fails = 0 then
+    WriteLn('усі перевірки пройдено');
+  Result := Fails;
+end;
+
 var
   Text: TStringList;
   {$ifdef WSM_WASI}
@@ -211,6 +240,10 @@ var
   KnownCount, UnknownCount: Integer;
   I: Integer;
 begin
+  {$ifndef WSM_WASI}
+  if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
+    Halt(RunSelfTest);
+  {$endif}
   Text := TStringList.Create;
   try
     {$ifdef WSM_WASI}
