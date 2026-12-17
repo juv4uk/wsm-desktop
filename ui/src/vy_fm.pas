@@ -986,7 +986,8 @@ begin
   if not TrashScan(C.Fs, C.Trash, L) then
     Exit;
   for I := 0 to C.TrashSeqCache.N - 1 do
-    TrashSetSeq(L, C.TrashSeqCache.E[I].Path.Name, C.TrashSeqCache.E[I].Seq);
+    TrashSetSeq(L, PAnsiChar(C.TrashSeqCache.E[I].Path.Name),
+      Length(C.TrashSeqCache.E[I].Path.Name), C.TrashSeqCache.E[I].Seq);
   Result := TrashPlan(PolicyOf(C), L, Needed, Free, ProtectSeq);
   Inc(C.LastPurged, TrashPurge(C.Fs, L, Freed, Failed));
   C.LastPurgedBytes := C.LastPurgedBytes + Freed;

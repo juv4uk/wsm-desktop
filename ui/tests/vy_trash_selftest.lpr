@@ -152,8 +152,13 @@ begin
   Check('сканування зберігає повний шлях',
     TrashScan(Fs, '/Кошик', L) and (L.N = 1) and
     (L.E[0].Path.Name = LongPath));
-  TrashSetSeq(L, LongPath, 77);
+  TrashSetSeq(L, PAnsiChar(LongPath), Length(LongPath), 77);
   Check('номер послідовності зіставляється з повним шляхом', L.E[0].Seq = 77);
+  L.E[0].Seq := 0;
+  TrashSetSeq(L, PAnsiChar(LongPath), Length(LongPath) - 1, 88);
+  Check('короткий префікс не збігається з повним шляхом', L.E[0].Seq = 0);
+  TrashSetSeq(L, nil, 0, 99);
+  Check('порожній byte-span не змінює послідовність', L.E[0].Seq = 0);
   L.E[0].Purge := True;
   N := TrashPurge(Fs, L, Freed, Failed);
   Check('остаточне видалення використовує повний шлях',
