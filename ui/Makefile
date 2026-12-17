@@ -101,62 +101,81 @@ selftest: build/install-text-selftest \
 	build/settings-selftest
 
 build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
 build/fb-selftest: tests/vy_fb_selftest.lpr src/vy_fb.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fb-selftest tests/vy_fb_selftest.lpr
 
 build/input-selftest: tests/vy_input_selftest.lpr src/vy_input.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/input-selftest tests/vy_input_selftest.lpr
 
 build/hwsysfs-selftest: tests/vy_hw_sysfs_selftest.lpr src/vy_hw_sysfs.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwsysfs-selftest tests/vy_hw_sysfs_selftest.lpr
 
 build/hwprofile-selftest: tests/vy_hw_profile_selftest.lpr src/vy_hw_profile.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwprofile-selftest tests/vy_hw_profile_selftest.lpr
 
 build/galaxy-selftest: tests/vy_galaxy_selftest.lpr src/vy_galaxy.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/galaxy-selftest tests/vy_galaxy_selftest.lpr
 
 build/clock-selftest: tests/vy_clock_selftest.lpr src/vy_clock.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/clock-selftest tests/vy_clock_selftest.lpr
 
 build/cells-selftest: tests/vy_cells_selftest.lpr src/vy_cells.pas src/vy_cp437.inc
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/cells-selftest tests/vy_cells_selftest.lpr
 
 build/layout-selftest: tests/vy_layout_selftest.lpr src/vy_layout.pas src/vy_events.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/layout-selftest tests/vy_layout_selftest.lpr
 
 build/region-selftest: tests/vy_region_selftest.lpr src/vy_region.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/region-selftest tests/vy_region_selftest.lpr
 
 build/ornament-selftest: tests/vy_ornament_selftest.lpr src/vy_ornament.pas src/vy_ornament_data.inc
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/ornament-selftest tests/vy_ornament_selftest.lpr
 
 build/install-selftest: src/vy_install_selftest.lpr
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-selftest src/vy_install_selftest.lpr
 
 build/install-hw-selftest: tests/vy_install_hw_selftest.lpr
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-hw-selftest tests/vy_install_hw_selftest.lpr
 
 build/install-steps-selftest: tests/wsm_install_steps_selftest.lpr
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-steps-selftest tests/wsm_install_steps_selftest.lpr
 
 build/fontdata-selftest: tests/vy_fontdata_selftest.lpr
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fontdata-selftest tests/vy_fontdata_selftest.lpr
 
 build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/settings-selftest tests/vy_settings_selftest.lpr
 
 build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_icons_data.inc src/vy_frame.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/icons-selftest tests/vy_icons_selftest.lpr
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
 
 build/blit-selftest: tests/vy_blit_selftest.lpr src/vy_blit.pas src/vy_frame.pas src/vy_region.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/blit-selftest tests/vy_blit_selftest.lpr
 
 build/ppm-selftest: tests/vy_ppm_selftest.lpr src/vy_ppm.pas src/vy_blit.pas src/vy_frame.pas src/vy_region.pas src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/ppm-selftest tests/vy_ppm_selftest.lpr
 
 clean:
@@ -167,6 +186,7 @@ clean:
 	rm -f *.ppu *.o *.a
 
 build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/plan-selftest tests/vy_install_plan_selftest.lpr
 
 # Храповик шару K3 (#1326): кількість модулів, що тягнуть SysUtils, може
@@ -190,18 +210,22 @@ check-os-layer:
 	echo "OS-LAYER-OK: $$n модулів тягнуть SysUtils (межа $(OS_SYSTEM_UNITS_MAX))"
 
 build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_install_app.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-evidence-selftest tests/vy_install_app_selftest.lpr
 
 build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr
 
 build/wasi-selftest: tests/vy_wasi_selftest.lpr src/vy_wasi.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/wasi-selftest tests/vy_wasi_selftest.lpr
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasi-selftest tests/vy_wasi_selftest.lpr
 
 wasi-selftest: build/wasi-selftest
 	build/wasi-selftest --selftest
 
 build/os-lines-selftest: tests/vy_os_lines_selftest.lpr src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/os-lines-selftest tests/vy_os_lines_selftest.lpr
 
 # Чи можна зібрати стіл Вішні в ядрі. FPC-перевірка не блокує збірку:
@@ -216,12 +240,15 @@ build/wsm-kernel-path-check: ../tools/pascal/wsm_kernel_path_check.pas
 	$(FPC) $(FPCFLAGS) -FUbuild -FEbuild -obuild/wsm-kernel-path-check ../tools/pascal/wsm_kernel_path_check.pas
 
 build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
 
 build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fpc-diag-selftest tests/vy_fpc_diag_selftest.lpr
 
 build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
 
 build/emoji-trunc-selftest: tests/vy_text_emoji_truncate_selftest.lpr src/vy_text.pas src/vy_frame.pas
@@ -238,7 +265,9 @@ build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/packages-selftest tests/vy_packages_selftest.lpr
 
 build/view-selftest: tests/vy_install_view_selftest.lpr src/vy_install_view.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/view-selftest tests/vy_install_view_selftest.lpr
 
 build/install-text-selftest: tests/vy_install_text_selftest.lpr src/vy_install.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-text-selftest tests/vy_install_text_selftest.lpr
