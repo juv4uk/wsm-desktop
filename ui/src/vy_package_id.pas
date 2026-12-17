@@ -23,15 +23,15 @@ const
   PackageIdMax = 63 + 1 + 31 + 1 + 7;
 
 { Чи є Id канонічним ідентифікатором пакета «ім'я-версія-7hex». }
-function PackageIdValid(const Id: string): Boolean;
+function PackageIdValid(const Id: string[PackageIdMax]): Boolean;
 
 { Сегмент імені або версії: непорожній, не з '.', лише [a-z0-9._+-], а з Upper
   ще й [A-Z]. Спільне правило для ID пакета й для ключів картки. }
-function PackageSegmentValid(const S: string; MaxLen: Integer; Upper: Boolean): Boolean;
+function PackageSegmentValid(const S: string[PackageIdMax]; MaxLen: Integer; Upper: Boolean): Boolean;
 
 implementation
 
-function PackageSegmentValid(const S: string; MaxLen: Integer; Upper: Boolean): Boolean;
+function PackageSegmentValid(const S: string[PackageIdMax]; MaxLen: Integer; Upper: Boolean): Boolean;
 var
   I: Integer;
 begin
@@ -41,9 +41,9 @@ begin
       Result := False;
 end;
 
-function PackageIdValid(const Id: string): Boolean;
+function PackageIdValid(const Id: string[PackageIdMax]): Boolean;
 var
-  Name, IdPart, VersionPart, Hash: string;
+  Name, IdPart, VersionPart, Hash: string[PackageIdMax];
   I, Separator: Integer;
 begin
   Result := False;
