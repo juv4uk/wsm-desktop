@@ -17,15 +17,28 @@ unit vy_app;
 interface
 
 uses
+  vy_actions_search,
   vy_region, vy_cells, vy_actions, vy_wm;
 
 const
   AppFirstUser = 8;      { номери програм у TWm.Apps: перші вісім зайняті системою }
   AppUserMax = AppMax - AppFirstUser;
+  AppSearchMax = 64;
   AppActionMax = 32;     { дій у однієї програми }
   CmdLaunch = 300;       { CmdLaunch + P: відкрити програму P }
 
 type
+  TAppSearchHit = record
+    App: LongInt;
+    ActionIndex: LongInt;
+    Score: LongInt;
+  end;
+
+  TAppSearchResult = record
+    Count: LongInt;
+    Hits: array[0..AppSearchMax - 1] of TAppSearchHit;
+  end;
+
   TAppProc = procedure;
   TAppDraw = procedure(var G: TCellGrid);
   { True, якщо програма взяла клавішу (набір тексту, стрілки). Дії з меню сюди не входять. }
@@ -57,9 +70,10 @@ procedure AppSeparator(P: LongInt);
 { Дія йде на вуса (у порядку викликів). Без жодного виклику беруться перші доступні. }
 procedure AppWhisker(P: LongInt; const Id: string);
 
-{ Реєстр дій програми для зовнішніх реєстраторів (системні дії з vy_actions_system).
-  Дія, записана в реєстр повз AppAction, не має заголовка меню й обробника,
-  тому каркас показує її лише після AppActionBind. }
+{ Реєстр дій будь-якого оголошеного застосунку: AppDefine і системного AppAdopt.
+  Спільний пошук читає звідси ідентифікатори, підписи та доступність дій.
+  Зовнішні реєстратори можуть додавати дії; для AppDefine їх треба
+  прив'язати через AppActionBind, перш ніж каркас покаже їх у меню. }
 function AppActionRegistry(P: LongInt): PActionRegistry;
 { Дає вже зареєстрованій ззовні дії заголовок меню й обробник.
   Повертає False і пояснення в AppError, якщо дії нема чи вона вже прив'язана. }
@@ -67,6 +81,17 @@ function AppActionBind(P: LongInt; const Id, Menu: string; Run: TAppProc): Boole
 { Кладе стрічку меню програми у Wm. Для програм AppDefine це робить AppOpen. }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 
+{ Пошук дії в усіх зареєстрованих програмах каркаса.
+
+  Включає AppDefine і AppAdopt. Повертає лише прив'язані до меню дії:
+  незавершені декларації зовнішніх реєстраторів не є командами UI.
+  Порядок — за оцінкою; при рівних оцінках порядок слотів програм
+  і реєстру зберігається, тож результат стабільний між запусками. }
+function AppSearchActions(const Query: string): TAppSearchResult;
+{ Безпечне читання знайденої дії для UI: назва програми, специфікація й команда.
+  Віддає копію, а не mutable pointer до внутрішнього реєстру. }
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: string;
+  out Action: TActionSpec; out Command: LongInt): Boolean;
 { Кількість програм AppDefine; вони мають номери AppFirstUser .. AppFirstUser+AppCount-1. }
 function AppCount: LongInt;
 function AppTitle(P: LongInt): string;
@@ -85,7 +110,7 @@ procedure AppDispatch(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_frame, vy_events, vy_cmd, vy_star;
+  vy_frame, vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu;
 
 type
   TProgram = record
@@ -110,6 +135,77 @@ var
   Programs: array[0..AppMax - 1] of TProgram;   { індекс це AppId }
   Count: LongInt = 0;
   LastError: string[127] = '';
+
+function AppSearchActions(const Query: string): TAppSearchResult;
+var
+  P, I, S, K, ActionIndex: LongInt;
+  Local: TActionSearchResult;
+begin
+  Result.Count := 0;
+  if Query = '' then
+    Exit;
+  { AppAdopt займає системні слоти нижче AppFirstUser, тому не можна
+    виводити діапазон пошуку лише з лічильника AppDefine. }
+  for P := 0 to AppMax - 1 do
+    if Programs[P].Declared then
+    begin
+      Local := ActionSearch(Programs[P].Actions, Query);
+      for I := 0 to Local.Count - 1 do
+      begin
+        ActionIndex := Local.Hits[I].Index;
+        { Зовнішній реєстр може містити ще не прив'язані дії або більше
+          записів, ніж має місць віконний каркас. Вони не є командами UI. }
+        if (ActionIndex < 0) or (ActionIndex >= AppActionMax) then
+          Continue;
+        if Programs[P].Menu[ActionIndex] = '' then
+          Continue;
+        S := Local.Hits[I].Score;
+        { ActionSearch уже знижує оцінку недоступної дії рівно на одиницю.
+          Не штрафуємо вдруге на рівні глобального об'єднання. }
+        { Буфер містить top-N з усіх програм: пізніший кращий збіг має
+          витіснити найгірший ранній, а рівний не порушує порядок слотів. }
+        if (Result.Count = AppSearchMax) and
+           (S <= Result.Hits[AppSearchMax - 1].Score) then
+          Continue;
+        K := Result.Count;
+        if K = AppSearchMax then
+          Dec(K); { вставляємо в останню позицію, відкидаючи колишній мінімум }
+        while (K > 0) and (Result.Hits[K - 1].Score < S) do
+        begin
+          Result.Hits[K] := Result.Hits[K - 1];
+          Dec(K);
+        end;
+        Result.Hits[K].App := P;
+        Result.Hits[K].ActionIndex := ActionIndex;
+        Result.Hits[K].Score := S;
+        if Result.Count < AppSearchMax then
+          Inc(Result.Count);
+      end;
+    end;
+end;
+
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: string;
+  out Action: TActionSpec; out Command: LongInt): Boolean;
+var
+  P, I: LongInt;
+begin
+  Result := False;
+  ProgramName := '';
+  Action := Default(TActionSpec);
+  Command := -1;
+  P := Hit.App;
+  I := Hit.ActionIndex;
+  if (P < 0) or (P >= AppMax) or not Programs[P].Declared then
+    Exit;
+  if (I < 0) or (I >= Programs[P].Actions.Count) or (I >= AppActionMax) then
+    Exit;
+  if Programs[P].Menu[I] = '' then
+    Exit;
+  ProgramName := Programs[P].Name;
+  Action := Programs[P].Actions.Items[I];
+  Command := Programs[P].Cmd[I];
+  Result := True;
+end;
 
 function AppError: string;
 begin
@@ -192,7 +288,15 @@ begin
     Inc(Result);
   Inc(Result);  { нова дія }
   if Menu = 'Файл' then
-    Inc(Result, 2);  { розділювач перед системним пунктом і «Закрити вікно» }
+  begin
+    { Повна системна група резервує риску, дві power-дії, риску й закриття.
+      Якщо програма вже оголосила обидві дії, лишаються лише риска й закриття. }
+    if (ActionRegistryFindId(Programs[P].Actions, SystemActionShutdown) < 0) or
+       (ActionRegistryFindId(Programs[P].Actions, SystemActionReboot) < 0) then
+      Inc(Result, 5)
+    else
+      Inc(Result, 2);
+  end;
 end;
 
 procedure Init(P, Kind: LongInt; const Name: string);
@@ -369,7 +473,9 @@ end;
 function AppActionRegistry(P: LongInt): PActionRegistry;
 begin
   Result := nil;
-  if AppOwns(P) then
+  { Системні програми AppAdopt мають той самий реєстр для глобального пошуку.
+    AppOwns лишається окремою перевіркою для операцій лише користувацьких програм. }
+  if Valid(P) then
     Result := @Programs[P].Actions;
 end;
 
@@ -431,8 +537,10 @@ end;
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 var
   Titles: array[0..MenuTitles - 1] of string[31];
-  N, I, M, App, Cmd: LongInt;
+  N, I, M, App, Cmd, ShutdownIndex, RebootIndex: LongInt;
   Hint: string;
+  Capability: TPowerCapability;
+  PowerError: TActionError;
 begin
   if not Valid(P) then
     Exit;
@@ -471,6 +579,26 @@ begin
       WmAppAddItem(Wm, App, M, Caption, Hint, Cmd);
     end;
   end;
+
+  { Повна системна power-група програми має одне джерело істини й не дублюється.
+    Решта вікон отримує ту саму модель із vy_actions_system у disabled-стані:
+    backend ще не підключено, тому меню не удає, що вимкнення працює. }
+  ShutdownIndex := ActionRegistryFindId(Programs[P].Actions, SystemActionShutdown);
+  RebootIndex := ActionRegistryFindId(Programs[P].Actions, SystemActionReboot);
+  if (ShutdownIndex >= 0) and (RebootIndex >= 0) then
+  begin
+    { програма вже показує обидві системні дії у власній групі }
+  end
+  else if (ShutdownIndex >= 0) or (RebootIndex >= 0) then
+    LastError := 'неповна системна power-група в реєстрі застосунку'
+  else
+  begin
+    Capability.CanShutdown := False;
+    Capability.CanReboot := False;
+    if not AppendSystemPowerActions(Wm, App, Capability, PowerError) then
+      LastError := 'системне меню: ' + PowerError;
+  end;
+
   if Wm.Apps[App].MenuCount[0] > 0 then
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Alt+F4', cmClose);

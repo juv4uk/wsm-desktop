@@ -90,6 +90,9 @@ jobs:
 
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
+          make -C tools/pascal profile-slug-selftest
+          make -C tools/pascal pascal-subset-selftest
+          make -C tools/pascal kistochka-selftest
           make -C tools/pascal profile-problems-selftest
           make -C tools/pascal app-contract-selftest
           make -C tools/pascal artifact-hash-selftest
@@ -126,6 +129,9 @@ jobs:
 
       - name: WASI import parser boundary self-test
         run: make -C tools/pascal wsm-wasi-imports-selftest
+
+      - name: Guix narinfo signing self-test
+        run: make -C tools/pascal bazar-sign-selftest
 
       - name: NAR string encoding self-test
         run: make -C tools/pascal bazar-nar-selftest
