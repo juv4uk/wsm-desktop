@@ -29,11 +29,11 @@ function HasSignatureField(const NarInfoText: RawByteString): Boolean;
   Verified — результат VerifyGuixNarInfoSignatureWithFingerprint.
   Present  — HasSignatureField.
 
-  Якщо підпис перевірився, ключ за визначенням був у довіреній теці:
-  інакше перевірка не пройшла б. Тому Verified → ssValidKnown.
-  Якщо не перевірився, але поле є — ssInvalid: розрізнити «чужий ключ»
-  від «зіпсований підпис» на цьому рівні неможливо, і вгадувати не
-  будемо. Обидва стани дають tlBroken, тобто заборону. }
+  Verified без поля Signature — суперечливі факти, тому ssInvalid.
+  Лише наявне поле разом з успішною перевіркою дає ssValidKnown.
+  Якщо поле є, але перевірка не пройшла — ssInvalid: розрізнити
+  «чужий ключ» від «зіпсований підпис» на цьому рівні неможливо,
+  і вгадувати не будемо. Обидва випадки дають tlBroken, тобто заборону. }
 function SignatureStateOf(Verified, Present: Boolean): TSignatureState;
 
 { Повний перехід: текст narinfo + результат перевірки → рівень довіри. }
@@ -71,11 +71,15 @@ end;
 
 function SignatureStateOf(Verified, Present: Boolean): TSignatureState;
 begin
+  if not Present then
+  begin
+    if Verified then
+      Exit(ssInvalid);
+    Exit(ssAbsent);
+  end;
   if Verified then
     Exit(ssValidKnown);
-  if Present then
-    Exit(ssInvalid);
-  Result := ssAbsent;
+  Result := ssInvalid;
 end;
 
 function TrustOfNarInfo(const NarInfoText: RawByteString;
