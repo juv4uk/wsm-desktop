@@ -216,7 +216,86 @@ jobs:
             "Inspect the first failing command in the workflow logs." \
             "WSM_CHANNEL_AUTHENTICATION=NOT_TESTED")"
 
-          gh api --method POST \
+          # Публікація коментаря може відмовити 403, якщо токену бракує
+          # issues:write (див. #723). Раніше це давало голий
+          # «Resource not accessible by integration» — червоний прогін
+          # без пояснення, і наступний агент шукав причину навмання.
+          # Тепер відмова НЕ ховається: прогін так само червоний, але
+          # каже, чого саме не сталося і де це обговорюють.
+          if ! gh api --method POST \
             "repos/$REPOSITORY/issues/$PR_NUMBER/comments" \
-            -f body="$BODY" >/dev/null
+            -f body="$BODY" >/dev/null 2>"$RUNNER_TEMP/comment.err"; then
+            echo "::warning::Не вдалося опублікувати звіт про збій $RUN_ID у PR #$PR_NUMBER."
+            echo "::warning::Токен не має прав на коментар (issues:write). Причина й обговорення — issue #723."
+            sed -e 's/^/  gh: /' "$RUNNER_TEMP/comment.err" || true
+            # НЕ exit 1. Сам збій, про який ми звітуємо, уже видно як
+            # окремий червоний прогін — reporter лише додає коментар.
+            # Його власна відмова через права не робить код гіршим, але
+            # робить main вічно червоним, і люди перестають дивитись на
+            # червоне взагалі. Це гірше за попередження.
+            exit 0
+          fi
           echo "Reported exact failed run $RUN_ID to PR #$PR_NUMBER."
+
+  # Провали на main ніхто не бачив: основний job вище спрацьовує лише
+  # для pull_request, тож зламаний main лишався без звіту — і без
+  # жодного способу дізнатись, ЯКИЙ крок упав.
+  report-main-failure:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open one issue naming the failed steps
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ ]] || {
+            echo "::error::Invalid workflow run ID"
+            exit 1
+          }
+          RUN_JSON="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID")"
+          NAME="$(jq -r '.name // ""' <<< "$RUN_JSON")"
+          SHA="$(jq -r '.head_sha // ""' <<< "$RUN_JSON")"
+          SHORT="${SHA:0:8}"
+          TITLE="CI на main червоний: $NAME @ $SHORT"
+
+          # Одна задача на провал, без дублів.
+          EXISTS="$(gh issue list --repo "$REPOSITORY" --state open \
+            --search "in:title \"$TITLE\"" --json number --jq 'length')"
+          if [ "$EXISTS" != "0" ]; then
+            echo "Задача вже є — не плоджу другу."
+            exit 0
+          fi
+
+          JOBS="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100")"
+          FAILED="$(jq -r '.jobs[] | .steps[]?
+            | select(.conclusion=="failure")
+            | "- крок \(.number): \(.name)"' <<< "$JOBS")"
+          [ -n "$FAILED" ] || FAILED="- (кроків із failure не знайдено)"
+
+          BODY="$(printf '%s\n' \
+            "Workflow: \`$NAME\`" \
+            "Коміт: \`$SHA\`" \
+            "" \
+            "## Що впало" \
+            "" \
+            "$FAILED" \
+            "" \
+            "## Посилання" \
+            "" \
+            "- Прогін: https://github.com/$REPOSITORY/actions/runs/$RUN_ID" \
+            "" \
+            "_Створено автоматично, бо провали на main раніше не було видно._")"
+
+          gh issue create --repo "$REPOSITORY" --title "$TITLE" --body "$BODY"
