@@ -1903,21 +1903,26 @@ end;
 function Shift(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   Left, Right: TAstNodeId;
-  L, C: TExpr;
+  L, C, R: TExpr;
   Count: LongInt;
-  Wide: Boolean;
+  Wide, Variable, Signed: Boolean;
+  Bits: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
   Left := Tree^.Nodes[Node].FirstChild;
   Right := Tree^.Nodes[Node].LastChild;
-  if (not TryConst(Right, C)) or (C.Cls <> ecS) or (C.Value < 0) or
-     (C.Value > 63) then
+  Variable := not (TryConst(Right, C) and (C.Cls = ecS));
+  Count := 0;
+  if not Variable then
   begin
-    Fail(ceUnsupported, Node);
-    Exit;
+    if (C.Value < 0) or (C.Value > 63) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    Count := LongInt(C.Value);
   end;
-  Count := LongInt(C.Value);
   L := Expression(Left);
   if Failure <> ceNone then
     Exit;
@@ -1926,33 +1931,86 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
+  { Стала без типу набуває найменшого типу, як у FPC. }
+  if L.IsConst and (L.Bits = 0) then
+  begin
+    if (L.Value >= 0) and (L.Value <= $7FFFFFFF) then
+    begin
+      L.TypeId := ttLongInt;
+      L.Bits := 32;
+    end
+    else if (L.Value >= 0) and (L.Value <= $FFFFFFFF) then
+    begin
+      L.TypeId := ttLongWord;
+      L.Bits := 32;
+    end
+    else
+    begin
+      L.TypeId := ttInt64;
+      L.Bits := 64;
+    end;
+  end;
   Wide := L.Bits = 64;
-  if not (Wide or ((L.TypeId = ttLongInt) or (L.TypeId = ttLongWord))) then
+  { Byte і Word, як у FPC, розширюються до 32 біт перед зсувом. Знакові
+    вузькі типи (ShortInt, SmallInt) поки не підтримуємо. }
+  if not Wide then
+  begin
+    if (L.TypeId = ttByte) or (L.TypeId = ttWord) then
+    begin
+      L.TypeId := ttLongInt;
+      L.Bits := 32;
+    end
+    else if not ((L.TypeId = ttLongInt) or (L.TypeId = ttLongWord)) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+  end;
+  Bits := L.Bits;
+  Signed := (not Wide) and (L.TypeId = ttLongInt);
+  if (not Variable) and (Count >= Bits) then
   begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
-  if Count >= L.Bits then
+  if (not Variable) and (Op = Ord(tkShr)) and Signed and (Count = 0) then
   begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
-  if (Op = Ord(tkShr)) and (not Wide) and (L.TypeId = ttLongInt) and
-     (Count = 0) then
+  if Variable then
   begin
-    Fail(ceUnsupported, Node);
-    Exit;
+    Emit($50);                           { push rax: значення }
+    R := Expression(Right);
+    if Failure <> ceNone then
+      Exit;
+    if not ClassIsInt(R.Cls) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    Emit2($89, $C1);                     { mov ecx, eax }
+    Emit($58);                           { pop rax }
   end;
   Result := L;
   Result.TypeId := ttNone;
   Result.IsConst := False;
   if Op = Ord(tkShl) then
   begin
-    Emit3($48, $C1, $E0);                { shl rax, imm8 }
-    Emit(Byte(Count));
+    if Variable then
+    begin
+      { Лічильник зводиться за модулем розрядності, як у FPC на x86-64. }
+      if Wide then Emit($48);
+      Emit2($D3, $E0);                   { shl rax|eax, cl }
+    end
+    else
+    begin
+      Emit3($48, $C1, $E0);              { shl rax, imm8 }
+      Emit(Byte(Count));
+    end;
     if not Wide then
     begin
-      if L.TypeId = ttLongInt then
+      if Signed then
         Emit3($48, $63, $C0)             { movsxd rax, eax }
       else
         Emit2($89, $C0);                 { mov eax, eax }
@@ -1962,8 +2020,16 @@ begin
   begin
     if not Wide then
       Emit2($89, $C0);                   { zero-extend до 32 біт }
-    Emit3($48, $C1, $E8);                { shr rax, imm8 }
-    Emit(Byte(Count));
+    if Variable then
+    begin
+      if Wide then Emit($48);
+      Emit2($D3, $E8);                   { shr rax|eax, cl }
+    end
+    else
+    begin
+      Emit3($48, $C1, $E8);              { shr rax, imm8 }
+      Emit(Byte(Count));
+    end;
     if not Wide then
     begin
       Result.Cls := ecS;
