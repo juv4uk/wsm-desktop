@@ -331,6 +331,36 @@ begin
   Fs.Free;
 end;
 
+procedure TestTrashEmptyBeyondLimit;
+var
+  Fs: TMemFs;
+  C: TCommander;
+  L: TTrashList;
+  I: LongInt;
+begin
+  Fs := TMemFs.Create;
+  Fs.AddDir('/Кошик');
+  for I := 0 to TRASH_MAX_ENTRIES do
+    Fs.AddFile('/Кошик/item' + Format('%.3d', [I]), 1);
+  C := TCommander.Create(Fs);
+  C.TrashSeq := 300;
+  C.TrashSeqCache.N := 1;
+  C.TrashSeqCache.E[0].Path.Name := '/Кошик/item000';
+  C.TrashSeqCache.E[0].Seq := 300;
+
+  Check('запит ручного спорожнення приймає переповнений список',
+    C.RequestEmptyTrash and (C.TrashCount = TRASH_MAX_ENTRIES));
+  C.Confirm;
+  Check('ручне спорожнення проходить усі сторінки понад 256 записів',
+    (C.LastDone = TRASH_MAX_ENTRIES + 1) and (C.LastSkipped = 0) and
+    TrashScan(Fs, C.Trash, L) and (L.N = 0) and (not L.More));
+  Check('кеш послідовностей скидається лише після повного спорожнення',
+    (C.TrashSeqCache.N = 0) and (C.TrashSeq = 300));
+
+  C.Free;
+  Fs.Free;
+end;
+
 procedure TestFsLevel;
 var
   Fs: TSizedFs;
@@ -468,6 +498,7 @@ begin
   TestPlan;
   TestLongPath;
   TestTrashSequenceCache;
+  TestTrashEmptyBeyondLimit;
   TestFsLevel;
   TestCommander;
   WriteLn;

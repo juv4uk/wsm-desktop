@@ -287,18 +287,43 @@ function TrashEmpty(Fs: TFs; const TrashDir: string; out FreedBytes: Int64;
   out Failed: LongInt): LongInt;
 var
   L: TTrashList;
-  I: LongInt;
+  I, PagePurged, PageFailed: LongInt;
+  PageFreed: Int64;
 begin
   Result := 0;
   FreedBytes := 0;
   Failed := 0;
   if Fs.ReadOnly then
     Exit;
-  if not TrashScan(Fs, TrashDir, L) then
-    Exit;
-  for I := 0 to L.N - 1 do
-    L.E[I].Purge := True;
-  Result := TrashPurge(Fs, L, FreedBytes, Failed);
+  while True do
+  begin
+    if not TrashScan(Fs, TrashDir, L) then
+    begin
+      { Не скидаємо кеш послідовностей, якщо наявний Кошик не читається. }
+      if Fs.Exists(TrashDir) then
+        Failed := 1;
+      Exit;
+    end;
+    if L.N = 0 then
+      Exit;
+    for I := 0 to L.N - 1 do
+      L.E[I].Purge := True;
+    PagePurged := TrashPurge(Fs, L, PageFreed, PageFailed);
+    Inc(Result, PagePurged);
+    FreedBytes := FreedBytes + PageFreed;
+    Inc(Failed, PageFailed);
+    { Невдалий запис може лишитися першим у наступному скануванні. }
+    if PageFailed > 0 then
+      Exit;
+    if PagePurged = 0 then
+    begin
+      { Без поступу повторне сканування могло б зациклитися. }
+      Inc(Failed);
+      Exit;
+    end;
+    if not L.More then
+      Exit;
+  end;
 end;
 
 end.
