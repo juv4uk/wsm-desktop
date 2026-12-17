@@ -169,6 +169,128 @@ begin
   Fs.Space := -1;
 end;
 
+procedure TestPathBounds;
+var
+  Utf8_255, Utf8_256, Ascii_255, Ascii_256: string;
+  Root, Prefix, Name, SourcePath, TrashPath: string;
+  I, NameLength: LongInt;
+  Fs: TMemFs;
+  C: TCommander;
+  L: TTrashList;
+begin
+  Ascii_255 := StringOfChar('x', TRASH_PATH_MAX_BYTES);
+  Ascii_256 := StringOfChar('x', TRASH_PATH_MAX_BYTES + 1);
+  Check('trash path accepts exactly 255 ASCII bytes',
+    TrashPathFits(PAnsiChar(Ascii_255), Length(Ascii_255)));
+  Check('trash path refuses 256 ASCII bytes',
+    not TrashPathFits(PAnsiChar(Ascii_256), Length(Ascii_256)));
+
+  Utf8_255 := '';
+  Utf8_256 := '';
+  for I := 1 to 127 do
+  begin
+    Utf8_255 := Utf8_255 + #$D1#$8F;
+    Utf8_256 := Utf8_256 + #$D1#$8F;
+  end;
+  Utf8_255 := Utf8_255 + 'x';
+  Utf8_256 := Utf8_256 + #$D1#$8F;
+  Check('trash path counts UTF-8 bytes, not characters (255 fits)',
+    (Length(Utf8_255) = 255) and
+    TrashPathFits(PAnsiChar(Utf8_255), Length(Utf8_255)));
+  Check('trash path counts UTF-8 bytes, not characters (256 refuses)',
+    (Length(Utf8_256) = 256) and
+    (not TrashPathFits(PAnsiChar(Utf8_256), Length(Utf8_256))));
+
+  Root := '/Кошик';
+  Prefix := Root + '/';
+  Fs := TMemFs.Create;
+  try
+    Fs.AddDir(Root);
+    NameLength := TRASH_PATH_MAX_BYTES - Length(Prefix);
+    Fs.AddFile(Prefix + StringOfChar('a', NameLength), 1);
+    Check('TrashScan accepts an exact 255-byte full path',
+      TrashScan(Fs, Root, L) and (L.N = 1) and
+      (Length(L.E[0].Path) = TRASH_PATH_MAX_BYTES));
+
+    NameLength := TRASH_PATH_MAX_BYTES + 1 - Length(Prefix);
+    Fs.AddFile(Prefix + StringOfChar('b', NameLength), 2);
+    Check('TrashScan refuses an overlong entry and clears partial results',
+      (not TrashScan(Fs, Root, L)) and (L.N = 0));
+  finally
+    Fs.Free;
+  end;
+
+  { A fitting path must move to the trash, be indexed byte-for-byte,
+    and restore through Undo without shortening either name. }
+  Fs := TMemFs.Create;
+  try
+    Fs.AddDir('/Док');
+    NameLength := TRASH_PATH_MAX_BYTES - Length(Prefix);
+    Name := StringOfChar('c', NameLength);
+    SourcePath := JoinPath('/Док', Name);
+    TrashPath := JoinPath(Root, Name);
+    Fs.AddFile(SourcePath, 7);
+    C := TCommander.Create(Fs);
+    try
+      C.TrashMode := Ord(tpLimit);
+      C.GoTo_(0, '/Док');
+      C.Panel[0].Cursor := 1;
+      Check('exact-boundary delete request is accepted', C.RequestDelete);
+      C.Confirm;
+      Check('255-byte trash destination moves without truncation',
+        (not Fs.Exists(SourcePath)) and Fs.Exists(TrashPath) and
+        (C.LastDone = 1) and (C.LastSkipped = 0));
+      Check('bounded trash entry preserves the full destination',
+        TrashScan(Fs, Root, L) and (L.N = 1) and
+        (L.E[0].Path = TrashPath));
+      if C.TrashLogN > 0 then
+      begin
+        TrashSetSeq(L, PAnsiChar(C.TrashLogPath[0]),
+          Length(C.TrashLogPath[0]), C.TrashLogSeq[0]);
+        Check('byte-span sequence lookup matches the complete path',
+          L.E[0].Seq = C.TrashLogSeq[0]);
+      end
+      else
+        Check('byte-span sequence lookup has a log entry', False);
+      Check('Undo restores the complete 255-byte source path',
+        C.Undo and Fs.Exists(SourcePath) and (not Fs.Exists(TrashPath)));
+    finally
+      C.Free;
+    end;
+  finally
+    Fs.Free;
+  end;
+
+  { Overlong destination is refused before Fs.Move. }
+  Fs := TMemFs.Create;
+  try
+    Fs.AddDir('/Док');
+    NameLength := TRASH_PATH_MAX_BYTES + 1 - Length(Prefix);
+    Name := StringOfChar('d', NameLength);
+    SourcePath := JoinPath('/Док', Name);
+    TrashPath := JoinPath(Root, Name);
+    Fs.AddFile(SourcePath, 9);
+    C := TCommander.Create(Fs);
+    try
+      C.GoTo_(0, '/Док');
+      C.Panel[0].Cursor := 1;
+      Check('overlong delete request remains previewable', C.RequestDelete);
+      C.Confirm;
+      Check('overlong delete is refused before the file move',
+        Fs.Exists(SourcePath) and (not Fs.Exists(TrashPath)) and
+        (C.LastDone = 0) and (C.LastSkipped = 1));
+      Check('refusal is explained in the Commander status',
+        C.LastFailText = 'шлях до Кошика задовгий');
+      Check('refused delete publishes no trash log or undo batch',
+        (C.TrashLogN = 0) and (not C.Undo));
+    finally
+      C.Free;
+    end;
+  finally
+    Fs.Free;
+  end;
+end;
+
 procedure MarkAll(C: TCommander; Count: LongInt);
 var
   I: LongInt;
@@ -269,6 +391,7 @@ begin
   WriteLn('== Смітник ==');
   TestPlan;
   TestFsLevel;
+  TestPathBounds;
   TestCommander;
   WriteLn;
   WriteLn('Перевірок: ', Checks, ', провалів: ', Failures);
