@@ -18,7 +18,7 @@ program wsm_fpc_system_build_selftest;
 
 {$mode objfpc}{$H+}
 
-uses SysUtils, Classes;
+uses SysUtils, Classes, wsm_sens_package_model;
 
 var
   Fails, Checks: LongInt;
@@ -143,6 +143,8 @@ begin
   Check('документ каже про відсутність Guix', Has(Doc, 'GNU Guix'));
   Check('документ каже, що Guix і Python не викликаються',
     Has(Doc, 'Guix, Python'));
+
+  Check('SENS package-model FPC reference', RunSelfTest = 0);
 
   WriteLn;
   WriteLn('Перевірок: ', Checks, ', провалів: ', Fails);
