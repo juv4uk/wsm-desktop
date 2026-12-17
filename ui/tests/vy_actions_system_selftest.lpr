@@ -5,7 +5,7 @@ uses SysUtils, vy_actions, vy_actions_system, vy_wm, vy_app, vy_cells,
   vy_actions_power_menu;
 var Fails, Checks: LongInt; R: TActionRegistry; E: TActionError;
     Cap: TPowerCapability;
-    Wm: TWm; A, Before: LongInt;
+    Wm: TWm; A, Before: LongInt; Ok: Boolean;
 
 procedure BlankDraw(var G: TCellGrid); begin end;
 
@@ -63,7 +63,8 @@ begin
   Check('програму оголошено', A >= 0);
   Cap.CanShutdown := False; Cap.CanReboot := False;
   Before := Wm.Apps[A].MenuCount[0];
-  Check('power-дії додано', AppendSystemPowerActions(Wm, A, Cap, E), E);
+  Ok := AppendSystemPowerActions(Wm, A, Cap, E);
+  Check('power-дії додано', Ok);
   Check('у «Файлі» стало більше пунктів',
     Wm.Apps[A].MenuCount[0] > Before);
 
@@ -77,8 +78,8 @@ begin
   WmInit(Wm, 320, 200);
   A := AppDefine('Проба2', 10, 5, @BlankDraw);
   Cap.CanShutdown := True; Cap.CanReboot := True;
-  Check('з можливостями теж додано',
-    AppendSystemPowerActions(Wm, A, Cap, E), E);
+  Ok := AppendSystemPowerActions(Wm, A, Cap, E);
+  Check('з можливостями теж додано', Ok);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
