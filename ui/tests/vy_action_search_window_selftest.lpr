@@ -44,6 +44,21 @@ begin
   CoreHandle(Wm, Reg, MakeKey(Key, Mods), Damage);
 end;
 
+function MenuHasCaption(App, Menu: LongInt; const Caption: string;
+  Command: LongInt): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  if (App < 0) or (App >= AppMax) or
+     (Menu < 0) or (Menu >= MenuTitles) then
+    Exit;
+  for I := 0 to Wm.Apps[App].MenuCount[Menu] - 1 do
+    if (Wm.Apps[App].MenuItems[Menu, I].Text = Caption) and
+       (Wm.Apps[App].MenuItems[Menu, I].Cmd = Command) then
+      Exit(True);
+end;
+
 procedure TypeUk(const PhysicalKeys: string);
 var
   I: LongInt;
@@ -63,8 +78,7 @@ begin
   BuildStartDesktop(Wm, Frame);
 
   Check('стіл має пункт «Знайти дію...» у глобальному меню',
-    (Wm.Apps[0].MenuItems[2, Wm.Apps[0].MenuCount[2] - 1].Text = 'Знайти дію...') and
-    (Wm.Apps[0].MenuItems[2, Wm.Apps[0].MenuCount[2] - 1].Cmd = cmActionSearch));
+    MenuHasCaption(0, 2, 'Знайти дію...', cmActionSearch));
 
   ProgramId := AppDefine('Проба', 2, 2, @BlankDraw);
   Check('тестову програму створено', ProgramId >= AppFirstUser);
@@ -80,9 +94,9 @@ begin
     DlgFieldText(Wm.ActionSearchDlg, 1) = 'знайти');
   Check('глобальний пошук знаходить дію за українським підписом',
     (Wm.ActionSearchCount = 1) and
-    (Pos('Проба: Знайти', Wm.ActionSearchDlg.Ctl[2].Items[0]) = 1));
+    (Pos('Проба: Знайти', Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Items[0]) = 1));
   Check('результат показує затверджене сполучення Ctrl+F',
-    Pos('Ctrl+F', Wm.ActionSearchDlg.Ctl[2].Items[0]) > 0);
+    Pos('Ctrl+F', Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Items[0]) > 0);
 
   SendKey(kEnter, 0);
   Check('Enter закриває пошук', Wm.ActionSearchId = 0);
