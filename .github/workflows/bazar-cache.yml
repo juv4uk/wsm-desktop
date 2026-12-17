@@ -32,7 +32,7 @@ permissions:
 
 concurrency:
   group: bazar-cache-${{ github.event.pull_request.number || github.ref }}
-  # Застарілий запуск скасовується лише в PR: на main перевірка має дійти до кінця.
+  # Застарілий запуск скасовується лише в PR: на main запуски йдуть по черзі й доходять до кінця.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -96,11 +96,21 @@ jobs:
           previous_cache="$RUNNER_TEMP/previous-cache"
           previous_args=()
 
-          git fetch --no-tags origin refs/heads/bazar-cache:refs/remotes/origin/bazar-cache
-          if git cat-file -e refs/remotes/origin/bazar-cache:system.manifest 2>/dev/null; then
+          # Попереднє покоління лежить у cache/ на main (а не в checkout цього запуску, який
+          # міг відстати від бота). Старий шлях, гілка bazar-cache, лишається лише для переходу.
+          git fetch --no-tags --depth=1 origin main
+          have_previous=0
+          if git cat-file -e origin/main:cache/system.manifest 2>/dev/null; then
+            mkdir -p "$previous_cache"
+            git archive origin/main cache | tar -xf - -C "$previous_cache" --strip-components=1
+            have_previous=1
+          elif git fetch --no-tags --depth=1 origin refs/heads/bazar-cache:refs/remotes/origin/bazar-cache 2>/dev/null \
+            && git cat-file -e refs/remotes/origin/bazar-cache:system.manifest 2>/dev/null; then
             mkdir -p "$previous_cache"
             git archive refs/remotes/origin/bazar-cache | tar -xf - -C "$previous_cache"
-
+            have_previous=1
+          fi
+          if [ "$have_previous" = 1 ]; then
             # Preserve old NARs and their narinfo so a previous generation can
             # still be restored even when a package disappeared from new index.txt.
             mkdir -p "$cache/nar" "$cache/generations"
@@ -174,30 +184,46 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   publish:
-    name: Publish the cache to the bazar-cache branch
+    name: Publish the cache to cache/ on main
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
       - uses: actions/download-artifact@v8
         with:
           name: bazar-cache
-          path: cache
-      - name: Replace the branch with the fresh cache
+          path: ${{ runner.temp }}/cache-new
+      - name: Replace cache/ on main with the fresh cache
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cd cache
-          # Один коміт без історії: двійкові файли не накопичуються в репозиторії.
-          git init -q
-          git checkout -q --orphan bazar-cache
-          git add -A
+          # Кеш живе в дереві main (cache/), а не в окремій гілці. Запуски на main
+          # виконуються по черзі (concurrency), тож зміняється лише cache/.
+          rm -rf cache
+          mkdir cache
+          cp -a "$RUNNER_TEMP/cache-new/." cache/
+          generation=$(sed -n 's/^generation=//p' cache/system.manifest)
+          git add -A cache
+          if git diff --cached --quiet; then
+            echo "cache/ не змінився"
+            exit 0
+          fi
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
-            commit -qm "bazar cache from $GITHUB_SHA"
-          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" bazar-cache
+            commit -qm "cache: покоління $generation з $GITHUB_SHA"
+          for attempt in 1 2 3; do
+            if git push -q origin HEAD:main; then
+              exit 0
+            fi
+            git pull -q --rebase origin main
+          done
+          echo "не вдалося запушити cache/ у main" >&2
+          exit 1
       - name: Summarize publication failure
         if: failure()
         run: echo "### Publishing the Bazar cache failed; see the step log." >> "$GITHUB_STEP_SUMMARY"
