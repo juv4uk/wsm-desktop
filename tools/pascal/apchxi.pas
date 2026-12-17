@@ -46,7 +46,7 @@ type
     apchxiSoftSignUpper, apchxiTeUpper, apchxiShchaUpper, apchxiZeUpper,
     apchxiShortIUpper, apchxiKaUpper, apchxiIUpper, apchxiEUpper,
     apchxiGheUpper, apchxiEmUpper, apchxiTseUpper, apchxiCheUpper,
-    apchxiEnUpper, apchxiYaUpper, apchxiKhaLower, apchxiGeLower,
+    apchxiEnUpper, apchxiYaUpper, apchxiKhaLower, apchxiGheWithUpturnLower,
     apchxiYiLower, apchxiColon, apchxiUnderscore, apchxiYeLower,
     apchxiFeLower, apchxiYeryLower, apchxiEsLower, apchxiVeLower,
     apchxiULower, apchxiALower, apchxiPeLower, apchxiErLower,
@@ -54,7 +54,7 @@ type
     apchxiSoftSignLower, apchxiTeLower, apchxiShchaLower, apchxiZeLower,
     apchxiShortILower, apchxiKaLower, apchxiILower, apchxiELower,
     apchxiGheLower, apchxiEmLower, apchxiTseLower, apchxiCheLower,
-    apchxiEnLower, apchxiYaLower, apchxiKhaUpper, apchxiGeUpper,
+    apchxiEnLower, apchxiYaLower, apchxiKhaUpper, apchxiGheWithUpturnUpper,
     apchxiYiUpper, apchxiYeUpper, apchxiDelete
   );
 
@@ -180,7 +180,7 @@ var
 begin
   ACell := 0;
   LetterIndex := Ord(ALetter);
-  if (LetterIndex < 0) or (LetterIndex > High(UpperLetterCells)) then
+  if LetterIndex > High(UpperLetterCells) then
     Exit(False);
 
   if AUpper then
