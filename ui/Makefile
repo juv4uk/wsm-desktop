@@ -24,7 +24,7 @@ BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
 
 SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
 
-.PHONY: all run selftest clean check-kernel-path
+.PHONY: all run selftest wasi-selftest clean check-kernel-path
 
 all: $(EXE)
 
@@ -38,6 +38,7 @@ run: $(EXE)
 selftest: build/install-text-selftest \
 	build/view-selftest \
 	build/oshost-selftest \
+	build/wasi-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
@@ -76,6 +77,7 @@ selftest: build/install-text-selftest \
 	build/packages-selftest --selftest
 	build/view-selftest --selftest
 	build/oshost-selftest --selftest
+	build/wasi-selftest --selftest
 	build/os-lines-selftest --selftest
 	build/blit-selftest --selftest
 	build/ppm-selftest --selftest
@@ -192,6 +194,12 @@ build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_instal
 
 build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr
+
+build/wasi-selftest: tests/vy_wasi_selftest.lpr src/vy_wasi.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/wasi-selftest tests/vy_wasi_selftest.lpr
+
+wasi-selftest: build/wasi-selftest
+	build/wasi-selftest --selftest
 
 build/os-lines-selftest: tests/vy_os_lines_selftest.lpr src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/os-lines-selftest tests/vy_os_lines_selftest.lpr

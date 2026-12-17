@@ -3,11 +3,12 @@
 {
   vy_wasi: хост WASI Preview 1 для рушія vy_wasm (ADR 0016, ADR 0032, етап K4).
 
-  Allowlist збігається з ecosystem-піном (WASI-ECOSYSTEM-PINS.md): рівно чотири імпорти
-  wasi_snapshot_preview1: args_sizes_get, args_get, fd_write (fd 1 = stdout, 2 = stderr),
-  proc_exit. Усе інше (файли, мережа, годинник, випадковість) модулю не видається:
-  екземпляр з таким імпортом не створюється. Вивід збирається в буфери (з лімітом), а не
-  пишеться кудись: куди його показати, вирішує Вишня.
+  Базові імпорти wasi_snapshot_preview1: args_sizes_get, args_get, fd_write
+  (fd 1 = stdout, 2 = stderr), proc_exit. Якщо хост явно видав теку через
+  WasiHostGrantDir, додаються path_open, fd_read, fd_seek і fd_close — лише
+  для файлів усередині цієї теки. Мережа, годинник і випадковість не видаються.
+  Вивід збирається в буфери (з лімітом), а не пишеться кудись: куди його
+  показати, вирішує Вишня.
 
   Без SysUtils і винятків, як і vy_wasm.
 }
@@ -18,7 +19,7 @@ unit vy_wasi;
 interface
 
 uses
-  vy_wasm;
+  vy_wasm, wsm_wasi_sandbox, wsm_wasi_files;
 
 const
   WasiOutCap = 1048576;          { ліміт збору виводу на потік: 1 МіБ }
@@ -29,7 +30,15 @@ type
     Out, Err: AnsiString;
     ExitCode: LongInt;
     Exited: Boolean;
+    { Файли чужої програми: лише в межах теки, виданої карткою.
+      Порожній Root = preopen не видано, і тоді файлів немає взагалі. }
+    Files: TWasiFiles;
   end;
+
+{ Видає чужій програмі теку (preopen). False — якщо це не тека:
+  мовчки видати корінь, якого немає, означало б відкрити шлях до
+  помилки, яку потім шукати в іншому місці. }
+function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
 
 { Резолвер і виклик для WasmInstantiate; Ctx = @TWasiHost. }
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
@@ -43,11 +52,28 @@ function WasiRun(const Bytes: AnsiString; const Args: array of string; Fuel: Int
 
 implementation
 
+uses
+  SysUtils;
+
+function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
+begin
+  Result := DirectoryExists(Dir);
+  if Result then
+    WasiFilesInit(H.Files, Dir);
+end;
+
+type
+  PHost = ^TWasiHost;
+
 const
   IdArgsSizes = 1;
   IdArgsGet = 2;
   IdFdWrite = 3;
   IdProcExit = 4;
+  IdPathOpen = 5;
+  IdFdRead = 6;
+  IdFdClose = 7;
+  IdFdSeek = 8;
   ErrBadF = 8;
   ErrFault = 21;
   ErrNoSpc = 28;
@@ -64,7 +90,22 @@ begin
   else if Name = 'fd_write' then
     Result := IdFdWrite
   else if Name = 'proc_exit' then
-    Result := IdProcExit;
+    Result := IdProcExit
+  { Файлові виклики видаються ЛИШЕ коли картка дала теку. Без preopen
+    path_open і далі не резолвиться — це та сама межа, що й раніше,
+    просто тепер вона залежить від картки, а не від жорсткого списку. }
+  { Недостатньо перевірити, що Root не порожній: локальний record у
+    FPC не обнуляється, тож у неініціалізованому хості там може бути
+    сміття — і файлові виклики резолвились би з безглуздим коренем.
+    Тому вимагаємо, щоб Root був справжньою текою. }
+  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'path_open') then
+    Result := IdPathOpen
+  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_read') then
+    Result := IdFdRead
+  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_close') then
+    Result := IdFdClose
+  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_seek') then
+    Result := IdFdSeek;
 end;
 
 function Le32(V: LongWord): AnsiString;
@@ -77,6 +118,11 @@ function RdLe32(const S: AnsiString): LongWord;
 begin
   Result := LongWord(Byte(S[1])) or (LongWord(Byte(S[2])) shl 8) or
     (LongWord(Byte(S[3])) shl 16) or (LongWord(Byte(S[4])) shl 24);
+end;
+
+function Le64(V: QWord): AnsiString;
+begin
+  Result := Le32(LongWord(V)) + Le32(LongWord(V shr 32));
 end;
 
 function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
@@ -92,6 +138,7 @@ var
   Raw, Data: AnsiString;
   Cnt, Sz: LongWord;
   P, Q: LongWord;
+  NewPosition: Int64;
 begin
   Res := 0;
   Result := wtNone;
@@ -141,6 +188,63 @@ begin
           Inc(P, 4);
           Inc(Q, LongWord(Length(H^.Args[K])) + 1);
         end;
+      end;
+    IdPathOpen:
+      begin
+        if NArgs <> 9 then Exit(wtHost);
+        if not WasmMemRead(I^, LongInt(A[2]), LongInt(A[3]), Raw) then
+        begin Res := ErrFault; Exit; end;
+        K := WasiFileOpen(H^.Files, Raw);
+        if K < 0 then begin Res := LongWord(-K); Exit; end;
+        if not WasmMemWrite(I^, LongInt(A[8]), Le32(LongWord(K))) then
+        begin WasiFileClose(H^.Files, K); Res := ErrFault; Exit; end;
+        Res := 0;
+      end;
+    IdFdRead:
+      begin
+        if NArgs <> 4 then Exit(wtHost);
+        Total := 0;
+        for J := 0 to LongInt(A[2]) - 1 do
+        begin
+          if not WasmMemRead(I^, LongInt(A[1]) + J * 8, 8, Raw) then
+          begin Res := ErrFault; Exit; end;
+          IovPtr := RdLe32(Raw);
+          IovLen := RdLe32(Copy(Raw, 5, 4));
+          if IovLen = 0 then Continue;
+          K := WasiFileRead(H^.Files, LongInt(A[0]), LongInt(IovLen), Data);
+          if K < 0 then begin Res := LongWord(-K); Exit; end;
+          if K = 0 then Break;
+          if not WasmMemWrite(I^, LongInt(IovPtr), Data) then
+          begin Res := ErrFault; Exit; end;
+          Inc(Total, LongWord(K));
+          if LongWord(K) < IovLen then Break;
+        end;
+        if not WasmMemWrite(I^, LongInt(A[3]), Le32(Total)) then
+        begin Res := ErrFault; Exit; end;
+        Res := 0;
+      end;
+    IdFdClose:
+      begin
+        if NArgs <> 1 then Exit(wtHost);
+        K := WasiFileClose(H^.Files, LongInt(A[0]));
+        if K < 0 then Res := LongWord(-K) else Res := 0;
+      end;
+    IdFdSeek:
+      begin
+        if NArgs <> 4 then Exit(wtHost);
+        { Preview 1: offset — це i64 за значенням, а newoffset — адреса
+          восьми байтів у пам'яті гостя. Перевіряємо адресу до зміни
+          позиції, щоб хибний вказівник не мав побічного ефекту. }
+        if not WasmMemRead(I^, LongInt(A[3]), 8, Raw) then
+        begin Res := ErrFault; Exit; end;
+        K := WasiFileSeek(H^.Files, LongInt(A[0]), Int64(A[1]), LongInt(A[2]));
+        if K < 0 then begin Res := LongWord(-K); Exit; end;
+        K := WasiFilePosition(H^.Files, LongInt(A[0]), NewPosition);
+        if K < 0 then begin Res := LongWord(-K); Exit; end;
+        if not WasmMemWrite(I^, LongInt(A[3]), Le64(QWord(NewPosition))) then
+          Res := ErrFault
+        else
+          Res := 0;
       end;
     IdFdWrite:
       begin
