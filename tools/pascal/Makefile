@@ -188,6 +188,10 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 repro-compare: wsm_repro_compare.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-repro-compare wsm_repro_compare.pas
 
+latunka-selftest: latunka.pas latunka_selftest.pas
+	$(FPC) $(FPCFLAGS) -Fu. -olatunka-selftest-bin latunka_selftest.pas
+	./latunka-selftest-bin
+
 latynka-selftest: wsm_latynka.pas
 	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
 	./wsw-latynka --selftest
