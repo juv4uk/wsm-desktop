@@ -5,7 +5,7 @@
 
 > Our own integral system in Free Pascal: the kernel is the interface, and every program is a window.
 
-**Vyshnia** is one system from boot to programs: windows, menus, font, packages and hardware control. No terminal and no window server; the idea is inspired by the first Macintosh, the code and look are ours. GNU Guix remains only as scaffolding.
+**Vyshnia** is one system from boot to programs: windows, menus, font, packages and hardware control. No terminal and no window server; the idea is inspired by the first Macintosh, the code and look are ours. The active stack is the FPC kernel/UI and Bazar; GNU Guix belongs to the previous archived line and is not active build scaffolding or a package-manager dependency.
 
 ## Try it
 
@@ -16,6 +16,8 @@ powershell -File kernel\run-qemu.ps1
 ```
 
 Without a local image the script downloads one from the latest green `main` build (needs a signed-in `gh`). Details: [kernel/README.md](kernel/README.md). The same interface on Windows or Linux without the kernel: [ui/README.md](ui/README.md).
+
+Installation belongs to the Vyshnia FPC windows (`ui/src/vy_install*.pas`, Packages). The current implementation is a safe read-only preview: the production lifecycle and destructive APPLY are not implemented, and physical disks are not modified. See [INSTALLER-UI.md](docs/INSTALLER-UI.md). Former Guix/Calamares/CLI/TUI instructions are retained as [archive material](docs/ROADMAP.md#спадок-guix).
 
 ## State
 
