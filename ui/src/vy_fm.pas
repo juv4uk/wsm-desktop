@@ -203,8 +203,6 @@ function PanelIsEmpty(const P: TPanel): Boolean;
 { Те саме, але з готових значень — щоб підсумок можна було перевірити
   селфтестом, не створюючи файлову систему заради трьох полів. }
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
-
-function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
 { Налаштування смітника за замовчуванням для нових Командерів (читає й пише vy_settings). }
 var
   TrashModePref: LongInt = 1;
