@@ -32,6 +32,8 @@ type
 
 { Публічний низькорівневий API, який використовує чинний CLI self-test. }
 function IsHex(const T: string): Boolean;
+function ValidPackageName(const N: string): Boolean;
+function CreateStageDir(const Parent, Prefix: string): string;
 function ValidInstallId(const Id: string): Boolean;
 procedure RequireRegularInputFile(const Path, Purpose: string);
 procedure RemoveInstalled(const PackageId, Root: string);
