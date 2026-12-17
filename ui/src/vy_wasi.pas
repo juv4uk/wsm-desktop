@@ -93,13 +93,17 @@ begin
   { Файлові виклики видаються ЛИШЕ коли картка дала теку. Без preopen
     path_open і далі не резолвиться — це та сама межа, що й раніше,
     просто тепер вона залежить від картки, а не від жорсткого списку. }
-  else if (PHost(Ctx)^.Files.Root <> '') and (Name = 'path_open') then
+  { Недостатньо перевірити, що Root не порожній: локальний record у
+    FPC не обнуляється, тож у неініціалізованому хості там може бути
+    сміття — і файлові виклики резолвились би з безглуздим коренем.
+    Тому вимагаємо, щоб Root був справжньою текою. }
+  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'path_open') then
     Result := IdPathOpen
-  else if (PHost(Ctx)^.Files.Root <> '') and (Name = 'fd_read') then
+  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_read') then
     Result := IdFdRead
-  else if (PHost(Ctx)^.Files.Root <> '') and (Name = 'fd_close') then
+  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_close') then
     Result := IdFdClose
-  else if (PHost(Ctx)^.Files.Root <> '') and (Name = 'fd_seek') then
+  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_seek') then
     Result := IdFdSeek;
 end;
 
