@@ -861,6 +861,7 @@ begin
   for I := 0 to Pend.N - 1 do
   begin
     case Pend.Kind of
+      opNone: ; { відсікається вище; гілка явна для повноти enum }
       opCopy, opMove:
         if Fs.Exists(Pend.Dst[I]) then
           Inc(LastSkipped)       { існуюче не перезаписуємо }
@@ -917,12 +918,20 @@ begin
   if UndoN = 0 then
     Exit;
   B := UndoStack[UndoN - 1];
+  { Перевіряємо весь batch до першої файлової дії: невідомий або неможливий
+    запис не повинен спричинити частковий Undo чи втрату самого batch. }
+  if (B.N <= 0) or (B.N > UndoItems) then
+    Exit;
+  for I := 0 to B.N - 1 do
+    if not (B.Item[I].Kind in [opMove, opCopy, opMkDir]) then
+      Exit;
   Dec(UndoN);
   for I := B.N - 1 downto 0 do
     case B.Item[I].Kind of
       opMove: Fs.Move(B.Item[I].B, B.Item[I].A);
       opCopy: Fs.Remove(B.Item[I].B);       { копія була створена нами; тека-копія лише порожня }
       opMkDir: Fs.Remove(B.Item[I].B);
+      opDelete, opNone: ; { відхилені попередньою перевіркою }
     end;
   Reload(0);
   Reload(1);
