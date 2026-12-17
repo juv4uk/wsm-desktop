@@ -158,6 +158,8 @@ LongInt subset.
    відмовляє для всього цього); асемблер: `xor reg, reg` (кодується й звіряється байтами).
    Далі: `lea [rip+..]`, `type Byte`, `{$I}`/`{$IFDEF}`, `external name`, `string`/`AnsiString`.
 
+Виміри швидкості проти FPC: [перший](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc.md), [повторний після кроків 4–7](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md).
+
 ## Генератор коду
 
 `kistochka -o ВИХІД ФАЙЛ.pas` пише статичний ELF64 для Linux x86-64 без
