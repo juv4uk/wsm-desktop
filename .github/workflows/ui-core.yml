@@ -291,7 +291,9 @@ jobs:
 
       - name: WASI host self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          { vy_wasi тягне wsm_wasi_sandbox і wsm_wasi_files з tools/pascal,
+            тож шлях до них потрібен явно. }
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
           ui/build/wasi-selftest --selftest
 
