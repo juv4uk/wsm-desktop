@@ -22,6 +22,8 @@ on:
       - "tests/test-bazar-cache.sh"
       - "tests/test-bazar-gc-cli.sh"
       - "tests/test-bazar-build-cli.sh"
+      - "tests/test-bazar-published-cache.sh"
+      - "bazar/**"
   pull_request:
     paths:
       - ".github/workflows/bazar.yml"
@@ -41,6 +43,8 @@ on:
       - "tests/test-bazar-cache.sh"
       - "tests/test-bazar-gc-cli.sh"
       - "tests/test-bazar-build-cli.sh"
+      - "tests/test-bazar-published-cache.sh"
+      - "bazar/**"
   workflow_dispatch:
 
 permissions:
@@ -96,6 +100,9 @@ jobs:
 
       - name: Bazar cache entry
         run: sh tests/test-bazar-cache.sh
+
+      - name: Verify published cache narinfo with a real NAR (#1272)
+        run: bash tests/test-bazar-published-cache.sh
 
       - name: Verify native Nix base32 command
         run: |
