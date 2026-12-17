@@ -17,6 +17,10 @@ interface
 const
   KISTOCHKA_AST_MAX_NODES = 4096;
   KISTOCHKA_AST_NO_NODE = -1;
+  { Модифікатори підпрограми (біти у Value вузла akRoutineDeclaration). }
+  KISTOCHKA_ROUTINE_CDECL = 1;
+  KISTOCHKA_ROUTINE_STDCALL = 2;
+  KISTOCHKA_ROUTINE_INLINE = 4;
   KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
   KISTOCHKA_AST_INTRINSIC_SYMBOL = -2;
 
@@ -43,6 +47,7 @@ type
     akIdentifier,
     akIntegerLiteral,
     akCharacterLiteral,
+    akStringLiteral,
     akBooleanLiteral,
     akNilLiteral,
     akExpression,
