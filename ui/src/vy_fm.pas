@@ -130,8 +130,8 @@ type
     TrashMode, TrashMaxMB, TrashMaxItems: LongInt;
     LastPurged: LongInt;
     LastPurgedBytes: Int64;
-    { Причина останнього НЕВДАЛОГО перенесення, вже словами.
-      Порожній рядок — остання дія вдалася або її ще не було. }
+    { Повідомлення про останню дію, вже словами й повністю.
+      Порожній рядок — сказати нічого не треба. }
     LastFailText: TFmShort;
     TrashCount: LongInt;
     TrashSeq: LongInt;                { номер останнього видалення: «найстаріше першим» }
@@ -185,6 +185,13 @@ function CommanderEntryIcon(const E: TEntry): LongInt;
   екрана не доходили. }
 function FmStatusLine(const C: TCommander): TFmShort;
 
+{ Чи порожня тека на панелі.
+
+  «..» — це запис батьківської теки, а не вміст, тож тека з самим лише
+  «..» порожня. Без цієї різниці людина бачила «1 ел.» і не розуміла,
+  що насправді нічого немає. }
+function PanelIsEmpty(const P: TPanel): Boolean;
+
 { Те саме, але з готових значень — щоб підсумок можна було перевірити
   селфтестом, не створюючи файлову систему заради трьох полів. }
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
@@ -202,10 +209,15 @@ implementation
 uses
   vy_system_icons, vy_transfer, vy_trash;
 
+function PanelIsEmpty(const P: TPanel): Boolean;
+begin
+  Result := (P.Count = 0) or ((P.Count = 1) and (P.E[0].Name = '..'));
+end;
+
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
 begin
   if FailText <> '' then
-    Exit('не вдалося: ' + FailText);
+    Exit(FailText);
   if (Done > 0) or (Skipped > 0) then
   begin
     Result := 'виконано ' + OsIntToStr(Done);
@@ -1013,7 +1025,7 @@ begin
     Needed, Free);
   if (R.Result <> trOk) and (R.Result <> trCommittedLeftovers) then
   begin
-    C.LastFailText := TransferResultName(R.Result);
+    C.LastFailText := 'не вдалося: ' + TransferResultName(R.Result);
     Inc(C.LastSkipped, N);          { пакет не виконано, зроблене прибрано }
     Exit;
   end;
@@ -1302,8 +1314,11 @@ begin
   for I := 0 to P.Count - 1 do
     if P.Marked[I] then
       Inc(Idx);
-  DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
-    '  позн. ' + OsIntToStr(Idx), True);
+  if PanelIsEmpty(P) then
+    DrawText(F, X + 3, Y + H - 10, 'тека порожня', True)
+  else
+    DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
+      '  позн. ' + OsIntToStr(Idx), True);
 end;
 
 procedure DrawView(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);

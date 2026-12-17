@@ -161,8 +161,22 @@ const
   BadException: PChar =
     'program Bad; begin try begin end except end; end.';
 
+  BadIntelAsmBracket: PChar =
+    '{$asmmode intel} program BadAsmBracket;' + #10 +
+    'begin asm mov rax, [rbx end; end.';
+
+  GoodStringType: PChar =
+    'program Good; var Text: string; A: AnsiString; begin end.';
+
+  GoodKernelUnit: PChar =
+    'unit GoodK; interface type TB = type Byte; const C: TB = 1;' + #10 +
+    'procedure Ext; external name ''SYM'';' + #10 +
+    'implementation' + #10 +
+    'var X: LongInt;' + #10 +
+    'initialization' + #10 + '  X := 1;' + #10 + 'end.';
+
   BadManagedString: PChar =
-    'program Bad; var Text: string; begin end.';
+    'program Bad; var Text: WideString; begin end.';
 
   BadDynamicArray: PChar =
     'program Bad; type Bytes = array of Byte; begin end.';
@@ -841,7 +855,8 @@ begin
 
   TestRejected('class is forbidden', BadClass, peForbiddenConstruct);
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
-  TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
+  TestRejected('widestring is forbidden', BadManagedString, peForbiddenConstruct);
+  TestAccepted('string type is parsed (codegen refuses it)', GoodStringType);
   TestAccepted('open array parameter type is parsed (codegen refuses it)', BadDynamicArray);
   TestRejected('empty variable initializer is rejected',
     BadVariableInitializer, peUnexpectedToken);
@@ -853,8 +868,10 @@ begin
     BadIntelAsmModifierWithoutMode, peForbiddenConstruct);
   TestRejected('unsupported Intel opcode is rejected', BadIntelAsmOpcode,
     peUnexpectedToken);
-  TestRejected('memory operands outside the first Intel profile are rejected',
-    BadIntelAsmMemory, peUnexpectedToken);
+  TestAccepted('memory operands are parsed (codegen refuses them)', BadIntelAsmMemory);
+  TestRejected('unterminated memory operand is rejected', BadIntelAsmBracket,
+    peUnexpectedToken);
+  TestAccepted('kernel-style unit with initialization and typed const', GoodKernelUnit);
   TestRejected('unsupported source codepage is rejected', BadCodepage, peLexical);
   TestRejected('unsupported assembler mode is rejected', BadIntelAsmMode, peLexical);
   TestRejected('routine modifier without semicolon is rejected', BadRoutineModifier, peUnexpectedToken);

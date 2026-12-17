@@ -152,13 +152,49 @@ LongInt subset.
 6. ✅ Вбудований асемблер і ціль PE/UEFI: перше зібране Кісточкою ядро (`compat/uefi/k0_hello.pas`: `kistochka -Tuefi -o BOOTX64.EFI`, завантажується в QEMU з OVMF і пише в порт `$E9`; `tests/uefi.sh`, `tests/asm_forms.sh`).
 7. 🔜 Прийняти справжні файли `kernel/src` (поки лише розбір, без коду): `cdecl`/`stdcall`/`inline`
    (кодогенератор відмовляє для перших двох, бо ABI ще нема), рядкові літерали й `#N`, склеювання
-   `'ab'#10`, список зіпсованих регістрів `end ['EAX']`. Розбирається **14/24** файлів `kernel/src`
-   (було 6). Також: типи-підпрограми, параметри `var X` без типу, `public/export name '...'`,
+   `'ab'#10`, список зіпсованих регістрів `end ['EAX']`. Розбирається **23/24** файлів `kernel/src`
+   (було 6; не розбирається лише `wsm.entry.pas` через згенероване `{$I bootloader_config.inc}`). Також: типи-підпрограми, параметри `var X` без типу, `public/export name '...'`,
    `[public, alias: '..']`, `PByte(X)^` і `PHw(X)^.Поле`, відкриті масиви `array of T` (codegen
    відмовляє для всього цього); асемблер: `xor reg, reg` (кодується й звіряється байтами).
-   Далі: `lea [rip+..]`, `type Byte`, `{$I}`/`{$IFDEF}`, `external name`, `string`/`AnsiString`.
+   Далі додано: `T = type Byte`, типізовані константи, `external name`, `string`/`AnsiString`/`UnicodeString`
+   (лише розбір), `initialization`/`finalization`, `(Base+Off)^`, `@PHw(X)^.Поле`, довільний порядок
+   `assembler; nostackframe; public name`, `{$IFDEF CPUX86_64}` (ціль завжди x86-64), в асемблері —
+   пам'ять `[..]`, `qword ptr`, `lea`, `lidt`, `call`, `and`, `jmp Символ` і решта мнемонік ядра; генератор коду
+   відмовляє для всього цього (фікстури `refuse_*`). Далі: `{$I}` з генерованим файлом.
+8. 🔜 Генерація коду для `kernel/src` (крок за кроком, кожне нове звіряється з FPC): крапкові імена модулів
+   (`uses wsm.memmap` ↔ `wsm.memmap.pas`), цілі приведення `LongWord(X)` і сталі `LongWord($..)`, типізовані
+   скалярні `const`, `AnsiChar`/`SizeInt`/`PtrUInt`, `PByte`/`PWord`/`PLongWord`/`PQWord`/`PLongInt`/`PInt64`,
+   індексація `P[i]` і `Inc/Dec(P[, N])` для вказівників (крок за розміром цілі). Фікстури `kernel_constructs`,
+   `kernel_casts`.
+   **Асемблерні підпрограми:** `assembler; nostackframe` із параметрами (до шести скалярів і вказівників
+   за значенням): виклик за System V (rdi, rsi, rdx, rcx, r8, r9; результат у rax, звужений до типу),
+   фікстура `asm_abi`. Інструкції: `add/or/and/sub/xor/cmp` (reg,reg і reg,число зі знаком), `test`,
+   `inc/dec/not/neg`, `push/pop`, `pushfq/popfq`, `movzx`, `jcc` на `@мітки`, `lea reg, [Змінна]` і
+   `[rip + Підпрограма]`, `lidt/lgdt [reg]`, `call`/`jmp Підпрограма`; байти звірено з `objdump` (206 байтів
+   у `asm_forms`).
+   **Пам'ять в асемблері:** `[reg]`, `[reg+зсув]`, `[reg+reg*k+зсув]` (SIB; rsp/r12 і rbp/r13 враховано),
+   `[rip+Змінна]` (як r15/rbp-адреса), розміри `byte/word/dword/qword ptr`. Для `mov`
+   (reg↔пам'ять, пам'ять←число), `add/or/and/sub/xor/cmp`, `inc/dec/not/neg`, `lea`, `movzx`, `lidt/lgdt`;
+   фікстура `asm_memory`, 82 нових байти `asm_forms` звірено з `objdump` (288 разом).
+   **Рядки (`PAnsiChar`):** літерали `'ab'`, `'it''s'`, `'x'#9'y'`, `#10` стають байтами з кінцевим нулем у пулі
+   в кінці образу; звернення — `lea rax,[rip+пул]` (код лишається незалежним від адреси, ELF і UEFI).
+   Літерал передається в `PAnsiChar`-параметр, присвоюється `PAnsiChar`-змінній і результату функції; символьна
+   стала (`Say(#10)`) там, де чекають `PAnsiChar`, — рядок з одного знака. Фікстура `kernel_strings`. Керовані
+   `string`/`AnsiString` (лічильник посилань, купа) поки не підтримані: ядро вживає їх лише в кількох модулях.
+   Далі: зсуви змінною довжиною й для `Byte` (`(B shr 4) * 10`, `V shr (I * 4)`), процедурні типи й непрямий
+   виклик, `Pointer`, `cdecl`, `{$I}` з генерованим файлом.
 
 Виміри швидкості проти FPC: [перший](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc.md), [повторний після кроків 4–7](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md).
+
+## Кісточка у Вишні
+
+У віконному редакторі Pascal меню **«Кісточка»** має команди «Зібрати Кісточкою»
+(Shift+F9) і «Запустити Кісточкою» (Ctrl+Shift+F9). Це той самий конвеєр, що й F9 для FPC:
+збереження, асинхронний процес, панель діагностик із переходом до рядка, запуск результату.
+Збирач `kistochka` викликається з прапорцем `--diag`, який друкує помилки у форматі FPC
+`файл(рядок,стовпець) Error: текст`, тож розбір діагностик спільний. Шукається `WSM_KISTOCHKA`,
+далі `kistochka` у PATH, далі `tools/pascal/kistochka/kistochka` від поточної теки.
+Звичайні F9 і Ctrl+F9 лишаються за FPC.
 
 ## Генератор коду
 

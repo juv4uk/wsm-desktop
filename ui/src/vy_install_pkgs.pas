@@ -25,6 +25,7 @@ type
   TPkgId = string[99];        { ім'я-версія-7hex }
   TPkgText = string[200];     { причина відмови }
   TPkgSize = string[24];      { '425 МіБ' }
+  TPkgPath = string[255];     { тека джерела пакетів }
 
   TPkgItem = record
     Id: TPkgId;

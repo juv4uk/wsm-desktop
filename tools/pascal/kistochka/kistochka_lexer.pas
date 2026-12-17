@@ -18,7 +18,7 @@ type
     tkArray, tkRecord, tkPacked, tkAsm,
     tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod,
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
-    tkBoolean, tkChar, tkPointer, tkPtrUInt,
+    tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType,
     tkTrue, tkFalse, tkNil,
     tkForbidden,
     tkPlus, tkMinus, tkStar, tkSlash,
@@ -58,6 +58,7 @@ type
     ErrorLine: LongInt;
     ErrorColumn: LongInt;
     AsmModeIntel: Boolean;
+    IfDepth: LongInt;          { відкриті {$IFDEF CPUX86_64} }
   end;
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
@@ -77,6 +78,7 @@ begin
   L.ErrorLine := 1;
   L.ErrorColumn := 1;
   L.AsmModeIntel := False;
+  L.IfDepth := 0;
   if (SourceLength < 0) or ((SourceLength > 0) and (Source = nil)) then
   begin
     L.Error := leInvalidSource;
@@ -173,9 +175,10 @@ end;
   Умовна компіляція, include та асемблерні директиви лишаються забороненими. }
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..6] of PChar =
+  Allowed: array[0..8] of PChar =
     ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}',
-     '{$codepage UTF8}', '{$asmmode intel}');
+     '{$codepage UTF8}', '{$asmmode intel}',
+     '{$IFDEF CPUX86_64}', '{$ENDIF}');
 var
   I, J: LongInt;
 begin
@@ -188,6 +191,22 @@ begin
       Exit(True);
   end;
   Result := False;
+end;
+
+{ Єдина ціль Кісточки — x86-64, тож CPUX86_64 завжди визначено, а гілка
+  {$IFDEF CPUX86_64} читається. Інша умовна компіляція лишається забороненою. }
+function DirectiveIs(const L: TLexer; Directive: PChar): Boolean;
+var
+  I: LongInt;
+begin
+  I := 0;
+  while Directive[I] <> #0 do
+  begin
+    if At(L, I) <> Directive[I] then
+      Exit(False);
+    Inc(I);
+  end;
+  Result := True;
 end;
 
 function IsIntelAsmModeDirective(const L: TLexer): Boolean;
@@ -229,10 +248,16 @@ begin
     begin
       if (At(L, 1) = '$') and not IsSupportedDirective(L) then
         SetLexError(L, leCompilerDirective)
+      else if (At(L, 1) = '$') and DirectiveIs(L, '{$ENDIF}') and (L.IfDepth = 0) then
+        SetLexError(L, leCompilerDirective)
       else
       begin
         if IsIntelAsmModeDirective(L) then
           L.AsmModeIntel := True;
+        if DirectiveIs(L, '{$IFDEF CPUX86_64}') then
+          Inc(L.IfDepth)
+        else if DirectiveIs(L, '{$ENDIF}') then
+          Dec(L.IfDepth);
         Advance(L);
         while (L.Offset < L.SourceLength) and (At(L, 0) <> '}') do
           Advance(L);
@@ -354,6 +379,9 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'char') then Result := tkChar
   else if WordIsAt(L, StartAt, WordLength, 'pointer') then Result := tkPointer
   else if WordIsAt(L, StartAt, WordLength, 'ptruint') then Result := tkPtrUInt
+  else if WordIsAt(L, StartAt, WordLength, 'string') or
+    WordIsAt(L, StartAt, WordLength, 'ansistring') or
+    WordIsAt(L, StartAt, WordLength, 'unicodestring') then Result := tkStringType
   else if WordIsAt(L, StartAt, WordLength, 'true') then Result := tkTrue
   else if WordIsAt(L, StartAt, WordLength, 'false') then Result := tkFalse
   else if WordIsAt(L, StartAt, WordLength, 'nil') then Result := tkNil
@@ -375,9 +403,6 @@ begin
     WordIsAt(L, StartAt, WordLength, 'operator') or
     WordIsAt(L, StartAt, WordLength, 'helper') or
     WordIsAt(L, StartAt, WordLength, 'helpers') or
-    WordIsAt(L, StartAt, WordLength, 'string') or
-    WordIsAt(L, StartAt, WordLength, 'ansistring') or
-    WordIsAt(L, StartAt, WordLength, 'unicodestring') or
     WordIsAt(L, StartAt, WordLength, 'widestring') or
     WordIsAt(L, StartAt, WordLength, 'variant') or
     WordIsAt(L, StartAt, WordLength, 'set') or
@@ -639,6 +664,19 @@ begin
     Exit;
   end;
 
+  if (L.Offset >= L.SourceLength) and (L.IfDepth <> 0) then
+  begin
+    SetLexError(L, leCompilerDirective);        { {$IFDEF} без {$ENDIF} }
+    L.IfDepth := 0;
+  end;
+  if L.Error <> leNone then
+  begin
+    Result.Kind := tkInvalid;
+    Result.Offset := L.ErrorOffset;
+    Result.Line := L.ErrorLine;
+    Result.Column := L.ErrorColumn;
+    Exit;
+  end;
   if L.Offset >= L.SourceLength then
   begin
     Result.Kind := tkEof;

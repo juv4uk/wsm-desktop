@@ -1093,6 +1093,13 @@ begin
     Wm.TaskIds[Wm.TaskCount] := Wm.Win[I].Id;
     Inc(Wm.TaskCount);
   end;
+  { Порожній список не пояснював нічого: людина бачила порожню
+    рамку й не знала, чи це збій, чи справді немає вікон. Заглушка
+    не стає справжнім вікном: TaskCount лишається 0, тож «Закрити
+    вікно» на ній нічого не робить. }
+  if Wm.TaskCount = 0 then
+    DlgListAdd(Wm.TaskDlg, 0, '(немає відкритих вікон)');
+
   with Wm.TaskDlg.Ctl[0] do
   begin
     if Sel >= ItemCount then Sel := ItemCount - 1;
@@ -2674,7 +2681,14 @@ begin
         Wm.FmDlg.Focus := 1;
         FmOpenDialog(Wm, Fm, 2, 168, 54, 'Нова тека', Damage);
       end;
-    cmFmUndo: Fm.Undo;
+    cmFmUndo:
+      { Undo повертає Boolean із самого початку — просто ніхто не дивився.
+        Коли скасовувати нічого, команда мовчала, і це виглядало як
+        «нічого не сталося». Тепер кажемо про це в смузі підсумку. }
+      if not Fm.Undo then
+        Fm.LastFailText := 'немає що скасовувати'
+      else
+        Fm.LastFailText := '';
     cmFmSwap: Fm.SwitchPanel;
     cmFmUp: Fm.Up(Fm.Active);
   else

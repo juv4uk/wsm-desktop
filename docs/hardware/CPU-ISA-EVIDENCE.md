@@ -2,9 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХІВНИЙ КОНТРАКТ.** Реалізацію `wsm_hwcheck/isa.py` видалено разом зі старим Python collector-ом 2026-12-16. Активний `tools/pascal/wsm_hwcheck.pas` читає лише PCI identity й не формує CPU ISA evidence. Нижче описано формат/вимоги, а не наявну реалізацію; замінника FPC поки немає.
+> **КОНТРАКТ.** Старий Python-колектор `wsm_hwcheck/isa.py` видалено 2026-12-16; його правила тепер виконує FPC-модуль `tools/pascal/bazar_cpu_isa.pas` (розділ «Поточний статус реалізації»), у hardware report він ще не підключений. Активний `tools/pascal/wsm_hwcheck.pas` читає лише PCI identity й не формує CPU ISA evidence. Нижче описано формат/вимоги, а не наявну реалізацію; замінника FPC поки немає.
 
-- Статус: **контракт-дослідження; активного collector-а немає**
+- Статус: **контракт; є FPC-провайдер `bazar_cpu_isa` із самотестом, у звіт не підключений**
 - Критичний шлях: **ні** — не входить до поточного FPC hardware report
 - Задача: [#148](https://github.com/juv4uk/wsm-desktop/issues/148)
 - Батьківське рішення: [ADR 0007](../decisions/0007-clear-linux-principles.md)
@@ -80,11 +80,24 @@ firmware/build/runtime policy. Тому `highest_supported` у цьому арт
 
 ## Поточний статус реалізації
 
-Попередні команди `python3 -m wsm_hwcheck.isa` видалені. FPC
-`wsm_hwcheck.pas` наразі не читає CPUID/MSR або CPU flags; не використовувати
-його PCI звіт як підставу для `x86-64-v1/v2/v3/v4`. Будь-який ISA рівень
-залишається `NOT_VERIFIED`, доки не буде окремого нативного FPC provider,
-selftest та визначеного джерела OS-exposed feature flags.
+Нативний FPC-провайдер: `tools/pascal/bazar_cpu_isa.pas`
+(`DetectCpuIsaLevelFromText`, `DetectCpuIsaLevel`). Він реалізує правила цього
+контракту: кумулятивні рівні, перетин `flags` усіх блоків `/proc/cpuinfo`,
+відмови `cpuinfo.empty`, `cpuinfo.flags-incomplete`,
+`cpuinfo.processor-block-incomplete`, `cpuinfo.baseline-incomplete`
+(немає спільних `sse2` і `lm`: це невідомо, а не `v1`), `cpuinfo.unreadable`.
+Відповідність ознак: LZCNT це `abm`, OSXSAVE це `xsave` (Linux не експонує
+`osxsave` стабільним ім'ям). Автоматичне читання працює лише на Linux x86-64;
+на іншому оточенні модуль повертає відмову, а не вигаданий рівень.
+
+Перевірка: `make -C tools/pascal bazar-cpu-isa-selftest` (рівні, кожна ознака
+окремо, перетин блоків, відмови, файл). Самотест не доводить поведінку на
+фізичному CPU: він працює на текстових зразках `/proc/cpuinfo`.
+
+Не зроблено (лишається `NOT_VERIFIED`): модуль не підключений до `bazar` і до
+`wsm_hwcheck.pas`; PCI-звіт `wsm_hwcheck.pas` досі не формує ISA-рівень, і
+використовувати його як підставу для `x86-64-v1/v2/v3/v4` не можна. Попередні
+команди `python3 -m wsm_hwcheck.isa` видалені.
 
 ## Як це вплине на профілі WSM
 

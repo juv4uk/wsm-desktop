@@ -383,7 +383,7 @@ begin
       ExpectIdentifier(P);
 
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt,
-    tkInt64, tkBoolean, tkChar, tkPointer, tkPtrUInt:
+    tkInt64, tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType:
       Advance(P);
   else
     SetFailure(P, peExpectedType);
@@ -393,16 +393,27 @@ begin
   Dec(P.Depth);
 end;
 
+{ initialization/finalization — слова секцій модуля, а не імена оголошень. }
+function IsUnitSectionWord(const P: TParser): Boolean;
+begin
+  Result := AsmTokenIsWord(P, P.Current, 'initialization') or
+    AsmTokenIsWord(P, P.Current, 'finalization');
+end;
+
 procedure ParseConstSection(var P: TParser);
 var
   NodeId, PreviousParent, DeclId, DeclPreviousParent: TAstNodeId;
 begin
   AstEnter(P, akConstSection, NodeId, PreviousParent);
   Advance(P);
-  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  while not P.Failed and (P.Current.Kind = tkIdentifier) and
+        not IsUnitSectionWord(P) do
   begin
     AstEnter(P, akConstDeclaration, DeclId, DeclPreviousParent);
     ExpectIdentifier(P);
+    { Типізована константа `C: T = v`: тип стає дочірнім вузлом, кодогенератор відмовляє. }
+    if Accept(P, tkColon) then
+      ParseTypeSpec(P);
     Expect(P, tkEqual);
     ParseExpression(P);
     Expect(P, tkSemicolon);
@@ -417,11 +428,15 @@ var
 begin
   AstEnter(P, akTypeSection, NodeId, PreviousParent);
   Advance(P);
-  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  while not P.Failed and (P.Current.Kind = tkIdentifier) and
+        not IsUnitSectionWord(P) do
   begin
     AstEnter(P, akTypeDeclaration, DeclId, DeclPreviousParent);
     ExpectIdentifier(P);
     Expect(P, tkEqual);
+    { `T = type Byte;` — окремий тип з тим самим представленням. }
+    if P.Current.Kind = tkType then
+      Advance(P);
     ParseTypeSpec(P);
     Expect(P, tkSemicolon);
     AstLeave(P, DeclId, DeclPreviousParent);
@@ -435,7 +450,8 @@ var
 begin
   AstEnter(P, akVarSection, NodeId, PreviousParent);
   Advance(P);
-  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  while not P.Failed and (P.Current.Kind = tkIdentifier) and
+        not IsUnitSectionWord(P) do
   begin
     AstEnter(P, akVariableDeclaration, DeclId, DeclPreviousParent);
     ParseIdentifierList(P);
@@ -550,6 +566,77 @@ begin
     AsmTokenIsWord(P, P.Current, 'rdtscp');
 end;
 
+{ Пам'ятевий операнд Intel: [rax], [rip + Символ], [rbx + 8]. Лише розбір:
+  кодогенератор поки відмовляє для lea/lidt/lgdt. }
+procedure ParseAsmMemoryOperand(var P: TParser; Line: LongInt);
+begin
+  Expect(P, tkLBracket);
+  while not P.Failed and (P.Current.Kind <> tkRBracket) do
+  begin
+    if (P.Current.Line = Line) and
+       (P.Current.Kind in [tkIdentifier, tkInteger, tkPlus, tkMinus, tkStar]) then
+      Advance(P)
+    else
+      SetFailure(P, peUnexpectedToken);
+  end;
+  Expect(P, tkRBracket);
+end;
+
+function IsAsmGenericInstruction(const P: TParser): Boolean;
+begin
+  Result :=
+    AsmTokenIsWord(P, P.Current, 'push') or AsmTokenIsWord(P, P.Current, 'pop') or
+    AsmTokenIsWord(P, P.Current, 'add') or AsmTokenIsWord(P, P.Current, 'sub') or
+    AsmTokenIsWord(P, P.Current, 'or') or AsmTokenIsWord(P, P.Current, 'test') or
+    AsmTokenIsWord(P, P.Current, 'inc') or AsmTokenIsWord(P, P.Current, 'dec') or
+    AsmTokenIsWord(P, P.Current, 'cmp') or AsmTokenIsWord(P, P.Current, 'movzx') or
+    AsmTokenIsWord(P, P.Current, 'movsx') or AsmTokenIsWord(P, P.Current, 'jz') or
+    AsmTokenIsWord(P, P.Current, 'jnz') or AsmTokenIsWord(P, P.Current, 'je') or
+    AsmTokenIsWord(P, P.Current, 'jne') or AsmTokenIsWord(P, P.Current, 'jae') or
+    AsmTokenIsWord(P, P.Current, 'jb') or AsmTokenIsWord(P, P.Current, 'jbe') or
+    AsmTokenIsWord(P, P.Current, 'ja') or AsmTokenIsWord(P, P.Current, 'jl') or
+    AsmTokenIsWord(P, P.Current, 'jg') or AsmTokenIsWord(P, P.Current, 'jle') or
+    AsmTokenIsWord(P, P.Current, 'jge') or AsmTokenIsWord(P, P.Current, 'pushfq') or
+    AsmTokenIsWord(P, P.Current, 'popfq') or AsmTokenIsWord(P, P.Current, 'shl') or
+    AsmTokenIsWord(P, P.Current, 'shr') or AsmTokenIsWord(P, P.Current, 'not') or
+    AsmTokenIsWord(P, P.Current, 'neg') or AsmTokenIsWord(P, P.Current, 'nop');
+end;
+
+{ Один Intel-операнд: [-]число/ім'я, @мітка, [пам'ять], qword ptr [пам'ять]. }
+procedure ParseAsmOperand(var P: TParser; Line: LongInt);
+begin
+  if P.Failed then
+    Exit;
+  if P.Current.Line <> Line then
+  begin
+    SetFailure(P, peUnexpectedToken);
+    Exit;
+  end;
+  if P.Current.Kind = tkMinus then
+    Advance(P);
+  while not P.Failed and (P.Current.Line = Line) and
+    ((P.Current.Kind in [tkByte, tkWord, tkLongWord, tkQWord]) or
+     AsmTokenIsWord(P, P.Current, 'dword') or
+     AsmTokenIsWord(P, P.Current, 'ptr')) do
+    Advance(P);
+  if P.Failed then
+    Exit;
+  if P.Current.Kind = tkLBracket then
+    ParseAsmMemoryOperand(P, Line)
+  else if P.Current.Kind = tkAt then
+  begin
+    Advance(P);
+    if (P.Current.Kind <> tkIdentifier) or (P.Current.Line <> Line) then
+      SetFailure(P, peUnexpectedToken)
+    else
+      Advance(P);
+  end
+  else if IsAsmOperandAtom(P) then
+    Advance(P)
+  else
+    SetFailure(P, peUnexpectedToken);
+end;
+
 procedure ParseAssemblerStatement(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
@@ -584,13 +671,18 @@ begin
          (P.Current.Line = InstructionLine) then
         SetFailure(P, peUnexpectedToken);
     end
-    else if (P.Current.Kind = tkIdentifier) or
-            (P.Current.Kind = tkOut) or (P.Current.Kind = tkXor) then
+    else if (P.Current.Kind = tkIdentifier) or (P.Current.Kind = tkAnd) or
+            (P.Current.Kind = tkOut) or (P.Current.Kind = tkXor) or
+            (P.Current.Kind = tkOr) or (P.Current.Kind = tkShl) or
+            (P.Current.Kind = tkShr) or (P.Current.Kind = tkNot) then
     begin
       if AsmTokenIsWord(P, P.Current, 'jmp') then
       begin
         Advance(P);
-        if (P.Current.Kind <> tkAt) or
+        if (P.Current.Kind = tkIdentifier) and
+           (P.Current.Line = InstructionLine) then
+          Advance(P)             { jmp Символ }
+        else if (P.Current.Kind <> tkAt) or
            (P.Current.Line <> InstructionLine) then
           SetFailure(P, peUnexpectedToken)
         else
@@ -603,18 +695,25 @@ begin
             Advance(P);
         end;
       end
-      else if AsmTokenIsWord(P, P.Current, 'mov') or
-              AsmTokenIsWord(P, P.Current, 'xor') or
-              AsmTokenIsWord(P, P.Current, 'in') or
-              AsmTokenIsWord(P, P.Current, 'out') then
+      else if AsmTokenIsWord(P, P.Current, 'call') then
       begin
-        { First verified Intel operand profile: register/name or immediate,
-          comma, register/name or immediate. No memory or size qualifiers. }
         Advance(P);
-        if not IsAsmOperandAtom(P) or (P.Current.Line <> InstructionLine) then
+        if (P.Current.Kind <> tkIdentifier) or
+           (P.Current.Line <> InstructionLine) then
           SetFailure(P, peUnexpectedToken)
         else
           Advance(P);
+      end
+      else if AsmTokenIsWord(P, P.Current, 'mov') or
+              AsmTokenIsWord(P, P.Current, 'xor') or
+              AsmTokenIsWord(P, P.Current, 'and') or
+              AsmTokenIsWord(P, P.Current, 'in') or
+              AsmTokenIsWord(P, P.Current, 'out') then
+      begin
+        { Intel-операнди: регістр/ім'я, число (в т.ч. від'ємне), [пам'ять],
+          qword ptr [пам'ять]. Кодогенератор приймає вужче й відмовляє решті. }
+        Advance(P);
+        ParseAsmOperand(P, InstructionLine);
         if not P.Failed then
         begin
           if (P.Current.Kind <> tkComma) or
@@ -624,12 +723,39 @@ begin
             Advance(P);
         end;
         if not P.Failed then
+          ParseAsmOperand(P, InstructionLine);
+      end
+      else if AsmTokenIsWord(P, P.Current, 'lea') then
+      begin
+        Advance(P);
+        if not IsAsmOperandAtom(P) or (P.Current.Line <> InstructionLine) then
+          SetFailure(P, peUnexpectedToken)
+        else
+          Advance(P);
+        if not P.Failed then
+          Expect(P, tkComma);
+        if not P.Failed then
+          ParseAsmMemoryOperand(P, InstructionLine);
+      end
+      else if AsmTokenIsWord(P, P.Current, 'lidt') or
+              AsmTokenIsWord(P, P.Current, 'lgdt') then
+      begin
+        Advance(P);
+        ParseAsmMemoryOperand(P, InstructionLine);
+      end
+      else if IsAsmGenericInstruction(P) then
+      begin
+        { Решта мнемонік kernel/src: до двох операндів. }
+        Advance(P);
+        if (P.Current.Line = InstructionLine) and (P.Current.Kind <> tkEnd) then
         begin
-          if not IsAsmOperandAtom(P) or
-             (P.Current.Line <> InstructionLine) then
-            SetFailure(P, peUnexpectedToken)
-          else
+          ParseAsmOperand(P, InstructionLine);
+          if not P.Failed and (P.Current.Kind = tkComma) and
+             (P.Current.Line = InstructionLine) then
+          begin
             Advance(P);
+            ParseAsmOperand(P, InstructionLine);
+          end;
         end;
       end
       else if IsAsmNoOperandInstruction(P) then
@@ -691,7 +817,7 @@ end;
 
 procedure ParseRoutine(var P: TParser; BodyAllowed: Boolean);
 var
-  IsFunction: Boolean;
+  IsFunction, IsExternal: Boolean;
   NodeId, PreviousParent: TAstNodeId;
 begin
   if P.Failed then
@@ -702,6 +828,7 @@ begin
     Exit;
   end;
   Inc(P.Depth);
+  IsExternal := False;
 
   AstEnter(P, akRoutineDeclaration, NodeId, PreviousParent);
   IsFunction := P.Current.Kind = tkFunction;
@@ -723,8 +850,24 @@ begin
      AsmTokenIsWord(P, P.Current, 'inline') or
      AsmTokenIsWord(P, P.Current, 'public') or
      AsmTokenIsWord(P, P.Current, 'export') or
+     AsmTokenIsWord(P, P.Current, 'external') or
+     AsmTokenIsWord(P, P.Current, 'assembler') or
+     AsmTokenIsWord(P, P.Current, 'nostackframe') or
      (P.Current.Kind = tkLBracket)) do
   begin
+    if AsmTokenIsWord(P, P.Current, 'assembler') or
+       AsmTokenIsWord(P, P.Current, 'nostackframe') then
+    begin
+      { Порядок модифікаторів вільний: assembler; nostackframe; public name '..'; }
+      if not P.Lexer.AsmModeIntel then
+        SetFailure(P, peForbiddenConstruct)
+      else
+      begin
+        Advance(P);
+        Expect(P, tkSemicolon);
+      end;
+      Continue;
+    end;
     if P.Current.Kind = tkLBracket then
     begin
       { [public, alias: 'sym']: той самий символ для лінкера. }
@@ -741,6 +884,22 @@ begin
           SetFailure(P, peUnexpectedToken);
       end;
       Expect(P, tkRBracket);
+      Expect(P, tkSemicolon);
+      Continue;
+    end;
+    if AsmTokenIsWord(P, P.Current, 'external') then
+    begin
+      { external name 'sym': підпрограма без тіла, символ дає лінкер. }
+      if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_EXTERNAL;
+      IsExternal := True;
+      Advance(P);
+      if AsmTokenIsWord(P, P.Current, 'name') then
+      begin
+        Advance(P);
+        Expect(P, tkString);
+      end;
       Expect(P, tkSemicolon);
       Continue;
     end;
@@ -790,7 +949,7 @@ begin
     end;
   end;
 
-  if BodyAllowed and not P.Failed then
+  if BodyAllowed and not IsExternal and not P.Failed then
   begin
     if P.Current.Kind = tkAsm then
     begin
@@ -905,6 +1064,13 @@ begin
       begin
         Advance(P);
         ParseDesignator(P);
+        if P.Current.Kind = tkLParen then
+        begin
+          ParseCallArguments(P);
+          while not P.Failed and (P.Current.Kind = tkCaret) do
+            Advance(P);
+          ParseSelectors(P);         { @PHw(X)^.Поле }
+        end;
       end;
 
     tkIdentifier:
@@ -921,7 +1087,7 @@ begin
 
     { Приведення типу LongWord(X) або тип аргументом: High(QWord). }
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
-    tkBoolean, tkChar, tkPointer, tkPtrUInt:
+    tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType:
       begin
         Advance(P);
         if P.Failed then
@@ -949,6 +1115,8 @@ begin
         Advance(P);
         ParseExpression(P);
         Expect(P, tkRParen);
+        while not P.Failed and (P.Current.Kind = tkCaret) do
+          Advance(P);              { (Base + Offset)^ }
       end;
   else
     SetFailure(P, peUnexpectedToken);
@@ -1260,7 +1428,7 @@ end;
 
 procedure ParseUnit(var P: TParser);
 var
-  NodeId, PreviousParent: TAstNodeId;
+  NodeId, PreviousParent, SectionId, SectionParent: TAstNodeId;
 begin
   AstEnter(P, akUnit, NodeId, PreviousParent);
   Expect(P, tkUnit);
@@ -1272,6 +1440,31 @@ begin
   Expect(P, tkImplementation);
   ParseUses(P);
   ParseDeclarations(P, True);
+  { initialization / finalization: послідовності операторів; кодогенератор поки
+    відмовляє для модулів із такими секціями. }
+  while not P.Failed and
+    (AsmTokenIsWord(P, P.Current, 'initialization') or
+     AsmTokenIsWord(P, P.Current, 'finalization')) do
+  begin
+    AstEnter(P, akCompoundStatement, SectionId, SectionParent);
+    Advance(P);
+    while not P.Failed and (P.Current.Kind <> tkEnd) and
+      not AsmTokenIsWord(P, P.Current, 'finalization') do
+    begin
+      if P.Current.Kind = tkSemicolon then
+        Advance(P)
+      else
+      begin
+        ParseStatement(P);
+        if P.Current.Kind = tkSemicolon then
+          Advance(P)
+        else if (not P.Failed) and (P.Current.Kind <> tkEnd) and
+          not AsmTokenIsWord(P, P.Current, 'finalization') then
+          SetFailure(P, peUnexpectedToken);
+      end;
+    end;
+    AstLeave(P, SectionId, SectionParent);
+  end;
   Expect(P, tkEnd);
   Expect(P, tkDot);
   AstLeave(P, NodeId, PreviousParent);

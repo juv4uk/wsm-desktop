@@ -384,7 +384,10 @@ begin
         if P.Failed then
           Exit;
         if P.Current.Kind = tkLParen then
+        begin
           ChildId := ParseCallSuffix(P, ChildId);
+          ChildId := ParseDerefSuffix(P, ChildId);   { @PHw(X)^.Поле }
+        end;
         if P.Failed then
           Exit;
         Result := NewNode(P, akUnaryExpression, Token.Offset,
@@ -405,7 +408,7 @@ begin
       end;
 
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
-    tkBoolean, tkChar, tkPointer, tkPtrUInt:
+    tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType:
       begin
         Result := NewNode(P, akNamedType, Token.Offset,
           TokenEnd(Token), 0, Ord(Token.Kind));
@@ -495,6 +498,7 @@ begin
         P.Arena^.Nodes[Result].StartOffset := OpenToken.Offset + P.BaseOffset;
         P.Arena^.Nodes[Result].EndOffset := TokenEnd(Token) + P.BaseOffset;
         Advance(P);
+        Result := ParseDerefSuffix(P, Result);     { (Base + Offset)^ }
       end;
 
   else
