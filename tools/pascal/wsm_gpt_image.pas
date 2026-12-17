@@ -86,183 +86,6 @@ procedure GptBuildTables(TotalSectors: QWord; const DiskGuid: string;
 
 function GptWriteImage(const Path: string; SizeBytes: Int64; const Seed: string;
   const Entries: TGptEntries; out Err: string): Boolean;
-var
-  Dir, AbsolutePath, BaseName, PartialName: string;
-  Total: QWord;
-  Head, Tail: TBytes;
-{$IFDEF LINUX}
-  ParentFD, StageFD, FD: cint;
-  ParentStat, StageStat, FileStat: Stat;
-  StageVerified, StageFileCreated: Boolean;
-  ErrorText: string;
-{$ENDIF}
-begin
-  Result := False;
-  Err := GptPathRefusal(Path);
-  if Err <> '' then
-    Exit;
-  if (SizeBytes < GptMinImageBytes) or (SizeBytes > GptMaxImageBytes) or
-     ((SizeBytes mod GptSectorSize) <> 0) then
-  begin
-    Err := 'розмір образу має бути кратним 512 і в межах 64 МіБ..1 ТіБ';
-    Exit;
-  end;
-  Total := QWord(SizeBytes) div GptSectorSize;
-  if not GptValidateEntries(Total, Entries, Err) then
-    Exit;
-
-  AbsolutePath := ExpandFileName(Path);
-  Dir := ExtractFileDir(AbsolutePath);
-  BaseName := ExtractFileName(AbsolutePath);
-  if (BaseName = '') or (BaseName = '.') or (BaseName = '..') then
-  begin
-    Err := 'кінцева назва образу некоректна';
-    Exit;
-  end;
-  PartialName := BaseName + '.partial';
-
-{$IFDEF LINUX}
-  ParentFD := -1;
-  StageFD := -1;
-  FD := -1;
-  StageVerified := False;
-  StageFileCreated := False;
-  try
-    { Після open каталог закріплений дескриптором: наступні операції не
-      розв'язують батьківський шлях повторно. }
-    ParentFD := fpOpen(PChar(Dir), O_RDONLY or O_DIRECTORY or O_NOFOLLOW);
-    if ParentFD < 0 then
-    begin
-      Err := 'не вдалося безпечно відкрити каталог призначення, errno=' +
-        IntToStr(fpGetErrno);
-      Exit;
-    end;
-    if fpFStat(ParentFD, ParentStat) <> 0 then
-    begin
-      Err := 'fstat каталогу призначення не вдався, errno=' + IntToStr(fpGetErrno);
-      Exit;
-    end;
-    if not fpS_ISDIR(ParentStat.st_mode) then
-    begin
-      Err := 'каталог призначення не є текою';
-      Exit;
-    end;
-    { У спільній теці без sticky bit інший UID може прибрати або підмінити
-      staging-запис. Такі каталоги відхиляємо до першої зміни. }
-    if ((ParentStat.st_mode and $0012) <> 0) and
-       ((ParentStat.st_mode and $0200) = 0) then
-    begin
-      Err := 'каталог призначення спільно доступний на запис без sticky bit';
-      Exit;
-    end;
-
-    { mkdirat атомарно захоплює назву staging. Файл нижче відкривається
-      відносно дескриптора саме цієї теки, а не через повторний пошук шляху. }
-    if WsmMkdirAt(ParentFD, PChar(PartialName), TMode($1C0)) <> 0 then
-    begin
-      Err := 'не вдалося атомарно створити приватну staging-теку, errno=' +
-        IntToStr(fpGetErrno);
-      Exit;
-    end;
-    StageFD := WsmOpenAt(ParentFD, PChar(PartialName),
-      O_RDONLY or O_DIRECTORY or O_NOFOLLOW, 0);
-    if StageFD < 0 then
-    begin
-      Err := 'не вдалося відкрити staging-дескриптор, errno=' +
-        IntToStr(fpGetErrno);
-      Exit;
-    end;
-    if fpFStat(StageFD, StageStat) <> 0 then
-    begin
-      Err := 'fstat staging-теки не вдався, errno=' + IntToStr(fpGetErrno);
-      Exit;
-    end;
-    if (not fpS_ISDIR(StageStat.st_mode)) or
-       (StageStat.st_uid <> fpGetEUid) or
-       ((StageStat.st_mode and $003F) <> 0) then
-    begin
-      Err := 'staging не належить процесу або доступний іншим користувачам';
-      Exit;
-    end;
-    StageVerified := True;
-
-    GptBuildTables(Total, GptDerivedGuid(Seed, 'disk'), Entries, Head, Tail);
-    FD := WsmOpenAt(StageFD, PChar('image'),
-      O_WRONLY or O_CREAT or O_EXCL or O_NOFOLLOW or O_SYNC, TMode($180));
-    if FD < 0 then
-    begin
-      Err := 'не вдалося ексклюзивно створити файл образу, errno=' +
-        IntToStr(fpGetErrno);
-      Exit;
-    end;
-    StageFileCreated := True;
-    if fpFStat(FD, FileStat) <> 0 then
-    begin
-      Err := 'fstat файла образу не вдався, errno=' + IntToStr(fpGetErrno);
-      Exit;
-    end;
-    if (not fpS_ISREG(FileStat.st_mode)) or
-       (FileStat.st_uid <> fpGetEUid) or (FileStat.st_nlink <> 1) then
-    begin
-      Err := 'відкритий дескриптор не є новим звичайним файлом';
-      Exit;
-    end;
-
-    if not WriteExact(FD, Head, 0, Length(Head), ErrorText) then
-    begin
-      Err := 'запис заголовка: ' + ErrorText;
-      Exit;
-    end;
-    if fpLSeek(FD, TOff(SizeBytes - Length(Tail)), SEEK_SET) < 0 then
-    begin
-      Err := 'перехід до резервної GPT не вдався, errno=' + IntToStr(fpGetErrno);
-      Exit;
-    end;
-    if not WriteExact(FD, Tail, 0, Length(Tail), ErrorText) then
-    begin
-      Err := 'запис резервної GPT: ' + ErrorText;
-      Exit;
-    end;
-
-    if fpClose(FD) <> 0 then
-    begin
-      FD := -1;
-      Err := 'закриття образу не вдалося, errno=' + IntToStr(fpGetErrno);
-      Exit;
-    end;
-    FD := -1;
-
-    { linkat без AT_REPLACE: поява BaseName між початком роботи й публікацією
-      дає EEXIST. Джерело та ціль прив'язані до вже відкритих тек. }
-    if WsmLinkAt(StageFD, PChar('image'), ParentFD, PChar(BaseName), 0) <> 0 then
-    begin
-      Err := 'не вдалося оприлюднити образ без заміни цілі, errno=' +
-        IntToStr(fpGetErrno);
-      Exit;
-    end;
-    Result := True;
-    Err := '';
-  finally
-    if FD >= 0 then
-      fpClose(FD);
-    { Прибираємо лише той запис, який самі створили у перевіреній теці.
-      Якщо openat або fstat відмовили, чужу теку/файл не чіпаємо. }
-    if StageVerified then
-    begin
-      if StageFileCreated then
-        WsmUnlinkAt(StageFD, PChar('image'), 0);
-      WsmUnlinkAt(ParentFD, PChar(PartialName), LinuxAtRemovedir);
-    end;
-    if StageFD >= 0 then
-      fpClose(StageFD);
-    if ParentFD >= 0 then
-      fpClose(ParentFD);
-  end;
-{$ELSE}
-  Err := 'безпечний запис образу поки підтримується лише на Linux';
-{$ENDIF}
-end;
-
 function GptVerifyImage(const Path: string; out Summary: TGptSummary;
   out Err: string): Boolean;
 
@@ -714,13 +537,13 @@ end;
 function GptWriteImage(const Path: string; SizeBytes: Int64; const Seed: string;
   const Entries: TGptEntries; out Err: string): Boolean;
 var
-  PartialDir, PartialFile, Dir: string;
+  Dir, AbsolutePath, BaseName, PartialName: string;
   Total: QWord;
   Head, Tail: TBytes;
 {$IFDEF LINUX}
-  FD: cint;
-  St: Stat;
-  StageCreated: Boolean;
+  ParentFD, StageFD, FD: cint;
+  ParentStat, StageStat, FileStat: Stat;
+  StageVerified, StageFileCreated: Boolean;
   ErrorText: string;
 {$ENDIF}
 begin
@@ -737,44 +560,101 @@ begin
   Total := QWord(SizeBytes) div GptSectorSize;
   if not GptValidateEntries(Total, Entries, Err) then
     Exit;
-  Dir := ExtractFileDir(ExpandFileName(Path));
-  if not DirectoryExists(Dir) then
+
+  AbsolutePath := ExpandFileName(Path);
+  Dir := ExtractFileDir(AbsolutePath);
+  BaseName := ExtractFileName(AbsolutePath);
+  if (BaseName = '') or (BaseName = '.') or (BaseName = '..') then
   begin
-    Err := 'каталог призначення не існує: ' + Dir;
+    Err := 'кінцева назва образу некоректна';
     Exit;
   end;
+  PartialName := BaseName + '.partial';
 
 {$IFDEF LINUX}
-  { 0700 не дає іншому UID замінити файл у staging; 0600 закриває його вміст. }
-  PartialDir := Path + '.partial';
-  PartialFile := IncludeTrailingPathDelimiter(PartialDir) + 'image';
-  if fpMkdir(PChar(PartialDir), TMode($1C0)) <> 0 then
-  begin
-    Err := 'не вдалося атомарно створити приватну теку ' + PartialDir +
-      ', errno=' + IntToStr(fpGetErrno);
-    Exit;
-  end;
-  StageCreated := True;
+  ParentFD := -1;
+  StageFD := -1;
   FD := -1;
+  StageVerified := False;
+  StageFileCreated := False;
   try
-    GptBuildTables(Total, GptDerivedGuid(Seed, 'disk'), Entries, Head, Tail);
-
-    FD := fpOpen(PChar(PartialFile),
-      O_WRONLY or O_CREAT or O_EXCL or O_NOFOLLOW or O_SYNC, TMode($180));
-    if FD < 0 then
+    { Після open каталог закріплений дескриптором: наступні операції не
+      розв'язують батьківський шлях повторно. }
+    ParentFD := fpOpen(PChar(Dir), O_RDONLY or O_DIRECTORY or O_NOFOLLOW);
+    if ParentFD < 0 then
     begin
-      Err := 'не вдалося ексклюзивно відкрити тимчасовий файл, errno=' +
+      Err := 'не вдалося безпечно відкрити каталог призначення, errno=' +
         IntToStr(fpGetErrno);
       Exit;
     end;
-    if fpFStat(FD, St) <> 0 then
+    if fpFStat(ParentFD, ParentStat) <> 0 then
     begin
-      Err := 'fstat тимчасового файла не вдався, errno=' + IntToStr(fpGetErrno);
+      Err := 'fstat каталогу призначення не вдався, errno=' + IntToStr(fpGetErrno);
       Exit;
     end;
-    if (not fpS_ISREG(St.st_mode)) or (St.st_nlink <> 1) then
+    if not fpS_ISDIR(ParentStat.st_mode) then
     begin
-      Err := 'тимчасовий дескриптор не є новим звичайним файлом';
+      Err := 'каталог призначення не є текою';
+      Exit;
+    end;
+    { У спільній теці без sticky bit інший UID може прибрати або підмінити
+      staging-запис. Такі каталоги відхиляємо до першої зміни. }
+    if ((ParentStat.st_mode and $0012) <> 0) and
+       ((ParentStat.st_mode and $0200) = 0) then
+    begin
+      Err := 'каталог призначення спільно доступний на запис без sticky bit';
+      Exit;
+    end;
+
+    { mkdirat атомарно захоплює назву staging. Файл нижче відкривається
+      відносно дескриптора саме цієї теки, а не через повторний пошук шляху. }
+    if WsmMkdirAt(ParentFD, PChar(PartialName), TMode($1C0)) <> 0 then
+    begin
+      Err := 'не вдалося атомарно створити приватну staging-теку, errno=' +
+        IntToStr(fpGetErrno);
+      Exit;
+    end;
+    StageFD := WsmOpenAt(ParentFD, PChar(PartialName),
+      O_RDONLY or O_DIRECTORY or O_NOFOLLOW, 0);
+    if StageFD < 0 then
+    begin
+      Err := 'не вдалося відкрити staging-дескриптор, errno=' +
+        IntToStr(fpGetErrno);
+      Exit;
+    end;
+    if fpFStat(StageFD, StageStat) <> 0 then
+    begin
+      Err := 'fstat staging-теки не вдався, errno=' + IntToStr(fpGetErrno);
+      Exit;
+    end;
+    if (not fpS_ISDIR(StageStat.st_mode)) or
+       (StageStat.st_uid <> fpGetEUid) or
+       ((StageStat.st_mode and $003F) <> 0) then
+    begin
+      Err := 'staging не належить процесу або доступний іншим користувачам';
+      Exit;
+    end;
+    StageVerified := True;
+
+    GptBuildTables(Total, GptDerivedGuid(Seed, 'disk'), Entries, Head, Tail);
+    FD := WsmOpenAt(StageFD, PChar('image'),
+      O_WRONLY or O_CREAT or O_EXCL or O_NOFOLLOW or O_SYNC, TMode($180));
+    if FD < 0 then
+    begin
+      Err := 'не вдалося ексклюзивно створити файл образу, errno=' +
+        IntToStr(fpGetErrno);
+      Exit;
+    end;
+    StageFileCreated := True;
+    if fpFStat(FD, FileStat) <> 0 then
+    begin
+      Err := 'fstat файла образу не вдався, errno=' + IntToStr(fpGetErrno);
+      Exit;
+    end;
+    if (not fpS_ISREG(FileStat.st_mode)) or
+       (FileStat.st_uid <> fpGetEUid) or (FileStat.st_nlink <> 1) then
+    begin
+      Err := 'відкритий дескриптор не є новим звичайним файлом';
       Exit;
     end;
 
@@ -802,10 +682,11 @@ begin
     end;
     FD := -1;
 
-    { link(2) атомарно відмовляє з EEXIST, якщо кінцеве ім'я вже зайняте. }
-    if fpLink(PChar(PartialFile), PChar(Path)) <> 0 then
+    { linkat без AT_REPLACE: поява BaseName між початком роботи й публікацією
+      дає EEXIST. Джерело та ціль прив'язані до вже відкритих тек. }
+    if WsmLinkAt(StageFD, PChar('image'), ParentFD, PChar(BaseName), 0) <> 0 then
     begin
-      Err := 'не вдалося атомарно оприлюднити образ без заміни цілі, errno=' +
+      Err := 'не вдалося оприлюднити образ без заміни цілі, errno=' +
         IntToStr(fpGetErrno);
       Exit;
     end;
@@ -814,11 +695,18 @@ begin
   finally
     if FD >= 0 then
       fpClose(FD);
-    if StageCreated then
+    { Прибираємо лише той запис, який самі створили у перевіреній теці.
+      Якщо openat або fstat відмовили, чужу теку/файл не чіпаємо. }
+    if StageVerified then
     begin
-      fpUnlink(PChar(PartialFile));
-      fpRmdir(PChar(PartialDir));
+      if StageFileCreated then
+        WsmUnlinkAt(StageFD, PChar('image'), 0);
+      WsmUnlinkAt(ParentFD, PChar(PartialName), LinuxAtRemovedir);
     end;
+    if StageFD >= 0 then
+      fpClose(StageFD);
+    if ParentFD >= 0 then
+      fpClose(ParentFD);
   end;
 {$ELSE}
   Err := 'безпечний запис образу поки підтримується лише на Linux';
