@@ -1545,11 +1545,25 @@ begin
   Result := Copy(S, 1, K);
 end;
 
+{ Рядки про диски від ядра (K6, хук шару ОС). Повертає, скільки рядків додано. }
+function SysAddStorage(var Wm: TWm; L: LongInt): LongInt;
+var
+  I: LongInt;
+  S: string;
+begin
+  Result := 0;
+  for I := 0 to OsStorageLines - 1 do
+    if OsStorageLine(I, S) then
+    begin
+      DlgListAdd(Wm.SysDlg, L, FitBytes(S, 44));
+      Inc(Result);
+    end;
+end;
+
 procedure WmSystemShow(var Wm: TWm; const Info: TSysInfo; const Err: string; var Damage: TRegion);
 var
   L, K, N: LongInt;
-  Disk: string;
-  HaveDisk: Boolean;
+  Stor: LongInt;
   A, B, Gn: string;
 begin
   if RaiseIfOpen(Wm, Wm.SysId, Damage) then
@@ -1563,16 +1577,13 @@ begin
   if Err <> '' then
   begin
     DlgListAdd(Wm.SysDlg, L, 'Стан системи недоступний');
-    if OsStorageLine(Disk) then
-      DlgListAdd(Wm.SysDlg, L, FitBytes(Disk, 44));
+    SysAddStorage(Wm, L);
     CutWords(Err, 38, A, B);
   end
   else
   begin
     DlgListAdd(Wm.SysDlg, L, FitBytes('Ядро: ' + string(Info.Kernel), 44));
-    HaveDisk := OsStorageLine(Disk);
-    if HaveDisk then
-      DlgListAdd(Wm.SysDlg, L, FitBytes(Disk, 44));
+    Stor := SysAddStorage(Wm, L);
     if Info.Gen >= 0 then Gn := OsIntToStr(Info.Gen) else Gn := '?';
     DlgListAdd(Wm.SysDlg, L, FitBytes('Покоління: ' + Gn + ' з ' + OsIntToStr(Info.GenCount), 44));
     case Info.Booted of
@@ -1583,10 +1594,9 @@ begin
     end;
     DlgListAdd(Wm.SysDlg, L, 'Пакетів: ' + OsIntToStr(Info.PkgTotal));
     N := Info.PkgCount;
-    { Список вміщує ListMax рядків: рядок про диск забирає місце в переліку пакетів. }
+    { Список вміщує ListMax рядків: рядки про диски забирають місце в переліку пакетів. }
     K := 11;
-    if HaveDisk then
-      K := K - 1;
+    if K > Stor then K := K - Stor else K := 0;
     if N > K then
       N := K;
     for K := 0 to N - 1 do

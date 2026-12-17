@@ -37,44 +37,22 @@ implementation
 
 uses
   wsm.serial,
-  wsm.bootinfo,
-  wsm.memmap,
   wsm_block,
   wsm_dma,
   wsm_dma_x86_64,
-  wsm_pci_mech1,
-  wsm_pci_x86_64,
   wsm_virtio_pci,
   wsm_virtio_blk,
   wsm_virtio_blk_pci,
-  wsm_mmio_map,
-  wsm_virtio_x86_64;
+  wsm.kernel_hw;
 
 const
   PollBudget = 200000000;      { спроб читання used ring; ~сотні мс у гіршому разі }
   ScratchTag = 'WSM-K6 SCRATCH';
   ScratchWritten = 'WSM-K6 SCRATCH WRITTEN';
 
-type
-  PProbe = ^TProbe;
-  TProbe = record
-    Pci: TPciMechanism1Context;
-    PciCpu: TPciX86CriticalState;
-    PciLock: LongWord;
-    DmaMap: TDmaX86MemoryMap;
-    Regions: PByte;
-    RegionCount: QWord;
-    PhysOffset: QWord;
-    Window: TMmioWindow;
-    WindowReady: Boolean;
-    WindowFailed: Boolean;
-  end;
-
 var
-  P: TProbe;
-  { Сторінки, що живуть, поки живе ядро: DMA-арена й три таблиці вікна MMIO. }
+  { Арена DMA: сторінка для кілець і буферів VirtIO, плюс запас на вирівнювання. }
   Arena: array[0..2 * 4096 - 1] of Byte;
-  TablePool: array[0..4 * 4096 - 1] of Byte;
   Transport: TVirtioPciTransport;
   Drv: TVirtioBlkPci;
   Dev: TVirtioBlkDevice;
@@ -93,107 +71,6 @@ begin
   SayHex(B.Device, 2);
   PutC('.');
   SayHex(B.Func, 1);
-end;
-
-{ ---- колбеки: усі приймають Context = @P ---- }
-
-function CbPciRead32(Context: Pointer; const Bdf: TPCIBdf; Offset: Word;
-  out Value: LongWord): Boolean; cdecl;
-begin
-  Result := WsmPciMechanism1Read32(@PProbe(Context)^.Pci, Bdf, Offset, Value);
-end;
-
-function CbPciWrite32(Context: Pointer; const Bdf: TPCIBdf; Offset: Word;
-  Value: LongWord): Boolean; cdecl;
-begin
-  Result := WsmPciMechanism1Write32(@PProbe(Context)^.Pci, Bdf, Offset, Value);
-end;
-
-function CbMmioRead(Context: Pointer; Physical: QWord; Width: Byte;
-  out Value: LongWord): Boolean; cdecl;
-begin
-  Result := WsmVirtioX86MmioRead(@PProbe(Context)^.Window, Physical, Width, Value);
-end;
-
-function CbMmioWrite(Context: Pointer; Physical: QWord; Width: Byte;
-  Value: LongWord): Boolean; cdecl;
-begin
-  Result := WsmVirtioX86MmioWrite(@PProbe(Context)^.Window, Physical, Width, Value);
-end;
-
-{ Діапазон придатний для читання через пряме відображення лише якщо його цілком покриває
-  карта пам'яті завантажувача: завантажувач відображає все до кінця карти. }
-function CbReadable(Context: Pointer; Physical, Length: QWord): Boolean; cdecl;
-var
-  Ov, Cov: Boolean;
-begin
-  Result := WsmMemMapRange(PProbe(Context)^.Regions, PProbe(Context)^.RegionCount,
-    Physical, Length, Ov, Cov) and Cov;
-end;
-
-{ ОЗП (вільна чи зайнята завантажувачем) відображати як MMIO не можна. Невідоме це відмова. }
-function CbIsRam(Context: Pointer; Physical, Length: QWord): Boolean; cdecl;
-var
-  Ov, Cov: Boolean;
-begin
-  if not WsmMemMapRange(PProbe(Context)^.Regions, PProbe(Context)^.RegionCount,
-    Physical, Length, Ov, Cov) then
-    Exit(True);
-  Result := Ov;
-end;
-
-function AlignedPage(Base: PByte): PByte;
-begin
-  Result := PByte((PtrUInt(Base) + 4095) and not PtrUInt(4095));
-end;
-
-{ Вікно MMIO народжується при першому відображенні: на машині без VirtIO до нього не дійде,
-  і таблиці сторінок лишаться як лишив завантажувач. }
-function EnsureWindow: Boolean;
-var
-  Cr3, Pml4Phys, Phys1, Phys2, Phys3: QWord;
-  Tables: PByte;
-  Err: TDmaError;
-  MErr: TMmioError;
-begin
-  if P.WindowReady then
-    Exit(True);
-  if P.WindowFailed then
-    Exit(False);
-  P.WindowFailed := True;
-  Cr3 := WsmPciX86ReadCr3;
-  Pml4Phys := Cr3 and QWord($000FFFFFFFFFF000);
-  if not CbReadable(@P, Pml4Phys, 4096) then
-    Exit(False);
-  Tables := AlignedPage(@TablePool[0]);
-  if not WsmDmaTranslateVirtual(Cr3, QWord(PtrUInt(Tables)), @P.DmaMap,
-    @WsmDmaX86ReadPhysical64, Phys1, Err) then
-    Exit(False);
-  if not WsmDmaTranslateVirtual(Cr3, QWord(PtrUInt(Tables)) + 4096, @P.DmaMap,
-    @WsmDmaX86ReadPhysical64, Phys2, Err) then
-    Exit(False);
-  if not WsmDmaTranslateVirtual(Cr3, QWord(PtrUInt(Tables)) + 8192, @P.DmaMap,
-    @WsmDmaX86ReadPhysical64, Phys3, Err) then
-    Exit(False);
-  if not WsmMmioWindowInit(P.Window, PQWord(PtrUInt(P.PhysOffset + Pml4Phys)),
-    PQWord(Tables), PQWord(Tables + 4096), PQWord(Tables + 8192),
-    Phys1, Phys2, Phys3, @P, @CbIsRam, MErr) then
-    Exit(False);
-  P.WindowReady := True;
-  P.WindowFailed := False;
-  Result := True;
-end;
-
-function CbEnsureMapped(Context: Pointer; Physical, Length: QWord): Boolean; cdecl;
-begin
-  if not EnsureWindow then
-    Exit(False);
-  Result := WsmVirtioX86EnsureMapped(@P.Window, Physical, Length);
-end;
-
-procedure CbFence(Context: Pointer);
-begin
-  WsmVirtioX86Fence(nil);
 end;
 
 procedure SayText(const Payload: TBlockPayload; Len: LongWord);
@@ -226,36 +103,6 @@ begin
     Inc(I);
   end;
   Result := True;
-end;
-
-procedure SetupMemory(BootInfo: Pointer; out Ok: Boolean);
-var
-  Diag: QWord;
-begin
-  Ok := False;
-  FillChar(P, SizeOf(P), 0);
-  if WsmBootInfoReadPhysicalMemoryOffset(BootInfo, P.PhysOffset, Diag) <>
-    WSM_BOOTINFO_STATUS_OK then
-  begin
-    Say('WSM-K6 VIRTIO-BLK status=skip reason=no-physical-offset'#10);
-    Exit;
-  end;
-  if not WsmMemMapRegionsFromBootInfo(PByte(BootInfo), P.Regions, P.RegionCount) then
-  begin
-    Say('WSM-K6 VIRTIO-BLK status=skip reason=no-memory-map'#10);
-    Exit;
-  end;
-  if not WsmDmaX86Init(P.DmaMap, P.PhysOffset, @P, @CbReadable) then
-  begin
-    Say('WSM-K6 VIRTIO-BLK status=skip reason=bad-direct-map'#10);
-    Exit;
-  end;
-  if not WsmPciMechanism1BindX86(P.Pci, @P.PciLock, @P.PciCpu) then
-  begin
-    Say('WSM-K6 VIRTIO-BLK status=skip reason=pci-bind'#10);
-    Exit;
-  end;
-  Ok := True;
 end;
 
 procedure ReadAndReport;
@@ -322,7 +169,7 @@ end;
 
 procedure WsmKernelVirtioBlkProbe(BootInfo: Pointer); cdecl;
 var
-  Ok: Boolean;
+  Reason: PAnsiChar;
   VErr: TVirtioPciError;
   PErr: TVirtioBlkPciError;
   BErr: TVirtioBlkError;
@@ -334,11 +181,16 @@ var
 begin
   WsmBlockInfoReset;
   WsmBlockInfo.State := bpsSkipped;
-  SetupMemory(BootInfo, Ok);
-  if not Ok then
+  Reason := WsmHwSetup(BootInfo);
+  if Reason <> nil then
+  begin
+    Say('WSM-K6 VIRTIO-BLK status=skip reason=');
+    Say(Reason);
+    Say(#10);
     Exit;
+  end;
 
-  if not WsmVirtioPciDiscover(@P, @CbPciRead32, @CbEnsureMapped, Transport, VErr) then
+  if not WsmVirtioPciDiscover(@Hw, @WsmHwPciRead32, @WsmHwEnsureMapped, Transport, VErr) then
   begin
     if VErr = vpeNoDevice then
     begin
@@ -361,7 +213,7 @@ begin
   SayBdf(Transport.Bdf);
   Say(#10);
   Say('WSM-K6 VIRTIO-BLK mmio pml4=');
-  SayDec(P.Window.Pml4Index);
+  SayDec(Hw.Window.Pml4Index);
   Say(' common=0x');
   SayHex64(Transport.CommonCfg.Physical);
   Say(' notify=0x');
@@ -371,8 +223,8 @@ begin
   Say(#10);
 
   { Одна сторінка DMA, доведена обходом таблиць із CR3. }
-  ArenaPage := AlignedPage(@Arena[0]);
-  if not WsmDmaX86ProveSinglePage(P.DmaMap, ArenaPage, DmaProof, DErr) then
+  ArenaPage := WsmHwAlignedPage(@Arena[0]);
+  if not WsmDmaX86ProveSinglePage(Hw.DmaMap, ArenaPage, DmaProof, DErr) then
   begin
     WsmBlockInfo.State := bpsFailed;
     Say('WSM-K6 VIRTIO-BLK status=fail stage=dma err=');
@@ -382,12 +234,12 @@ begin
   end;
 
   FillChar(Env, SizeOf(Env), 0);
-  Env.Context := @P;
-  Env.PciRead32 := @CbPciRead32;
-  Env.PciWrite32 := @CbPciWrite32;
-  Env.MmioRead := @CbMmioRead;
-  Env.MmioWrite := @CbMmioWrite;
-  Env.Fence := @CbFence;
+  Env.Context := @Hw;
+  Env.PciRead32 := @WsmHwPciRead32;
+  Env.PciWrite32 := @WsmHwPciWrite32;
+  Env.MmioRead := @WsmHwMmioRead;
+  Env.MmioWrite := @WsmHwMmioWrite;
+  Env.Fence := @WsmHwFence;
   if not WsmVirtioBlkPciBind(Drv, Env, Transport, PErr) then
   begin
     WsmBlockInfo.State := bpsFailed;
