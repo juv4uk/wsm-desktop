@@ -6,7 +6,7 @@ program vy_app_search_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_actions, vy_app;
+  SysUtils, vy_actions, vy_app, vy_cells;
 
 var
   Failures: LongInt;
@@ -20,7 +20,9 @@ begin
   end;
 end;
 
-procedure BlankDraw; begin end;
+{ TAppDraw = procedure(var G: TCellGrid) — сигнатура мусить збігатися
+  з vy_app.pas:43, інакше компілятор не візьме @BlankDraw. }
+procedure BlankDraw(var G: TCellGrid); begin end;
 procedure NoOp; begin end;
 
 var
