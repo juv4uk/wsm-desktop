@@ -8,7 +8,9 @@
 #   make selftest перевірки відсікання й формату
 
 FPC ?= fpc
-FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
+# -Fu../tools/pascal/kistochka: редактор викликає kistochka_parser
+# напряму (вбудована перевірка синтаксису в буфері, без процесу).
+FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn -Fu../tools/pascal/kistochka
 EXE ?= build/vyshnia-m0
 # Усі модулі src, а не чотири: vyshnia_m0.lpr тягне близько 45 юнітів.
 # З коротким списком правка будь-якого з них не перезбирала бінарник, і
