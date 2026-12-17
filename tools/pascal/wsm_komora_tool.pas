@@ -1,0 +1,191 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{
+  wsm_komora_tool: інженерний інструмент для CI й тестів «Комори» (ADR 0044, P1).
+  Не є програмою користувача (кожна програма системи це вікно, ADR 0015); пише лише
+  у файл-образ, фізичних пристроїв не торкається.
+
+    wsm-komora make FILE       зібрати тестовий образ із трьох поколінь; на stdout
+                               еталонний перелік поточного покоління
+    wsm-komora list FILE       обійти поточний індекс читачем, надрукувати перелік
+    wsm-komora rings FILE      перелік кілець (покоління й імена)
+}
+{$mode objfpc}{$H+}
+program wsm_komora_tool;
+
+uses
+  SysUtils, Classes, wsm_sha256, wsm_komora_types, wsm_komora_read, wsm_komora_build,
+  wsm_komora_walk, wsm_komora_fixture;
+
+const
+  ImageBlocks = 256;
+
+var
+  GFile: TFileStream;
+
+function FileRead(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
+begin
+  Result := False;
+  try
+    GFile.Position := Block * KmBlockSize;
+    Result := GFile.Read(Buf^, KmBlockSize) = KmBlockSize;
+  except
+    Result := False;
+  end;
+end;
+
+function PathRefused(const P: string): Boolean;
+begin
+  Result := (Pos('/dev/', P) = 1) or (Pos('/proc/', P) = 1) or (Pos('/sys/', P) = 1) or
+    (Pos('\\.\', P) = 1) or (Pos('//./', P) = 1) or (P = '');
+end;
+
+function CmdMake(const Path: string): Integer;
+var
+  B: TKomoraBuilder;
+  F: TFileStream;
+  I: Integer;
+  Keys: array of TKmHash;
+  Trees: array of TKbNode;
+  Order: array of Integer;
+  J, K: Integer;
+begin
+  if PathRefused(Path) then
+  begin
+    WriteLn(StdErr, 'komora: відмова: шлях не є файлом-образом');
+    Exit(2);
+  end;
+  if FileExists(Path) then
+  begin
+    WriteLn(StdErr, 'komora: відмова: файл уже існує');
+    Exit(2);
+  end;
+  B := TKomoraBuilder.Create(ImageBlocks);
+  B.IndexFanout := 3;
+  SetLength(Keys, 8);
+  SetLength(Trees, 8);
+  Keys[0] := KbKey(1); Trees[0] := BuildFirstTree;
+  B.AddPackage(Keys[0], Trees[0]);
+  B.Commit('first');
+  for I := 2 to 3 do
+  begin
+    Keys[I - 1] := KbKey(I); Trees[I - 1] := BuildSmallTree(I);
+    B.AddPackage(Keys[I - 1], Trees[I - 1]);
+  end;
+  B.Commit('second');
+  for I := 4 to 8 do
+  begin
+    Keys[I - 1] := KbKey(I); Trees[I - 1] := BuildSmallTree(I);
+    B.AddPackage(Keys[I - 1], Trees[I - 1]);
+  end;
+  B.Commit('third');
+  F := TFileStream.Create(Path, fmCreate);
+  try
+    F.WriteBuffer(B.Image[0], Length(B.Image));
+  finally
+    F.Free;
+  end;
+  { еталон: пакети за зростанням ключа }
+  SetLength(Order, 8);
+  for I := 0 to 7 do Order[I] := I;
+  for I := 1 to 7 do
+  begin
+    K := Order[I];
+    J := I - 1;
+    while (J >= 0) and (CompareByte(Keys[K][0], Keys[Order[J]][0], 32) < 0) do
+    begin
+      Order[J + 1] := Order[J];
+      Dec(J);
+    end;
+    Order[J + 1] := K;
+  end;
+  for I := 0 to 7 do
+  begin
+    WriteLn('pkg ', KbHex(Keys[Order[I]]));
+    Write(KbListing(Trees[Order[I]], ''));
+  end;
+  WriteLn('komora.generation=', B.Generation);
+  WriteLn('komora.blocks=', B.Total);
+  Result := 0;
+end;
+
+function CmdOpen(const Path: string; var V: TKmVolume): Integer;
+var
+  Rc: Integer;
+begin
+  if PathRefused(Path) or (not FileExists(Path)) then
+  begin
+    WriteLn(StdErr, 'komora: нема файла-образу');
+    Exit(2);
+  end;
+  GFile := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  Rc := KmOpen(V, @FileRead, nil, GFile.Size div KmBlockSize);
+  if Rc <> KmOk then
+  begin
+    WriteLn(StdErr, 'komora: не відкрито: ', KmErrorName(Rc));
+    Exit(1);
+  end;
+  Result := 0;
+end;
+
+function CmdList(const Path: string): Integer;
+var
+  V: TKmVolume;
+  Text: string;
+begin
+  Result := CmdOpen(Path, V);
+  if Result <> 0 then Exit;
+  WalkErr := KmOk;
+  Text := WalkIndex(V);
+  if WalkErr <> KmOk then
+  begin
+    WriteLn(StdErr, 'komora: помилка читання: ', KmErrorName(WalkErr));
+    Exit(1);
+  end;
+  Write(Text);
+  WriteLn('komora.generation=', V.Slot.Generation);
+  WriteLn('komora.blocks=', V.DeviceBlocks);
+end;
+
+function CmdRings(const Path: string): Integer;
+var
+  V: TKmVolume;
+  Cnt, I: QWord;
+  R: TKmRingRecord;
+  Rc: Integer;
+begin
+  Result := CmdOpen(Path, V);
+  if Result <> 0 then Exit;
+  Rc := KmRingCount(V, Cnt);
+  if Rc <> KmOk then
+  begin
+    WriteLn(StdErr, 'komora: кільця: ', KmErrorName(Rc));
+    Exit(1);
+  end;
+  for I := 0 to Cnt - 1 do
+  begin
+    Rc := KmRingGet(V, I, R);
+    if Rc <> KmOk then
+    begin
+      WriteLn(StdErr, 'komora: кільце: ', KmErrorName(Rc));
+      Exit(1);
+    end;
+    WriteLn('ring ', R.Generation, ' ', PChar(@R.Name[0]));
+  end;
+end;
+
+begin
+  if ParamCount < 2 then
+  begin
+    WriteLn(StdErr, 'використання: wsm-komora make|list|rings FILE');
+    Halt(2);
+  end;
+  if ParamStr(1) = 'make' then Halt(CmdMake(ParamStr(2)))
+  else if ParamStr(1) = 'list' then Halt(CmdList(ParamStr(2)))
+  else if ParamStr(1) = 'rings' then Halt(CmdRings(ParamStr(2)))
+  else
+  begin
+    WriteLn(StdErr, 'невідома команда');
+    Halt(2);
+  end;
+end.
