@@ -19,37 +19,42 @@ unit vy_actions_package;
 interface
 
 uses
-  vy_actions;
+  vy_actions, vy_package_id;
+
+type
+  { Префікс дій пакета: 'pkg.' + ідентифікатор (до 103) + '.'. }
+  TPackagePrefix = string[127];
 
 const
   PackagePrefix = 'pkg.';
   ReservedPrefix = 'system.';
 
 { Префікс дій пакета: pkg.<id>. }
-function PackageActionPrefix(const PackageId: string): string;
+function PackageActionPrefix(const PackageId: TPackageId): TPackagePrefix;
 
 { Реєструє набір дій пакета. Ідентифікатори переписуються з префіксом.
   Повертає False на першій же відмові; уже зареєстровані до неї дії
   лишаються в реєстрі — відкату немає, і це свідомо: реєстр — не
   транзакція. }
 function RegisterPackageActions(var Registry: TActionRegistry;
-  const PackageId: string; const Specs: array of TActionSpec;
+  const PackageId: TPackageId; const Specs: array of TActionSpec;
   out Error: TActionError): Boolean;
 
 implementation
 
-function PackageActionPrefix(const PackageId: string): string;
+function PackageActionPrefix(const PackageId: TPackageId): TPackagePrefix;
 begin
   Result := PackagePrefix + PackageId + '.';
 end;
 
 function RegisterPackageActions(var Registry: TActionRegistry;
-  const PackageId: string; const Specs: array of TActionSpec;
+  const PackageId: TPackageId; const Specs: array of TActionSpec;
   out Error: TActionError): Boolean;
 var
   i: LongInt;
   Spec: TActionSpec;
-  Prefix, NewId: string;
+  Prefix: TPackagePrefix;
+  NewId: TActionIdentifier;
 begin
   Error := '';
   if PackageId = '' then
