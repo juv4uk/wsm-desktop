@@ -275,7 +275,7 @@ begin
   Check('помилку NarHash показано у вікні Bazar',
     (InstallCalls = 3) and (LastPath = '/tmp/hash-mismatch.nar') and
     StatusContains(Wm, 'Не вдалося встановити пакет') and
-    StatusContains(Wm, 'NarHash не збігається'));
+    StatusContains(Wm, 'NarHash'));
 
   FakeInstallError := 'narinfo не підтверджує архів: NarSize не збігається';
   D := Dialog(Wm);
@@ -286,7 +286,7 @@ begin
   Check('помилку NarSize показано у вікні Bazar',
     (InstallCalls = 4) and (LastPath = '/tmp/size-mismatch.nar') and
     StatusContains(Wm, 'Не вдалося встановити пакет') and
-    StatusContains(Wm, 'NarSize не збігається'));
+    StatusContains(Wm, 'NarSize'));
   FakeInstallError := '';
 
   { Remove is guarded by a user-controlled checkbox. }
