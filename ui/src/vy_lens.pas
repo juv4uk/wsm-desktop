@@ -33,12 +33,18 @@ type
     lkProgram      { що це за програма й чим вона є }
   );
 
+  { Обмежений рядок для значення лінзи. Окремий тип, бо FPC не
+    дозволяє string[63] прямо в параметрі («cannot contain local type
+    definitions»), а тримати в підмножині необмежений string — марно
+    витрачати бюджет. }
+  TLensValue = string[63];
+
   TLensInfo = record
     Kind: TLensKind;
     Title: string[31];
     { Що лінза показує. Заповнює ТОЙ, ХТО ЗНАЄ ДАНІ: інтерфейс не
       тягне юніт інструментів і не знає, звідки взято рядок. }
-    Value: string[63];
+    Value: TLensValue;
     { Чи лінза лише читає. Завжди True — поле є, щоб це було видно
       в структурі, а не тільки в коментарі. }
     ReadOnly: Boolean;
@@ -62,7 +68,7 @@ function LensShows(Subject: TLensSubject): Boolean;
   Порожнє значення не стає «все гаразд»: лінза лишається без вмісту,
   і це видно. }
 function LensWithValue(Subject: TLensSubject;
-  const Value: string): TLensInfo;
+  const Value: TLensValue): TLensInfo;
 
 implementation
 
@@ -100,7 +106,7 @@ begin
 end;
 
 function LensWithValue(Subject: TLensSubject;
-  const Value: string): TLensInfo;
+  const Value: TLensValue): TLensInfo;
 begin
   Result := LensInfo(Subject);
   Result.Value := Value;
