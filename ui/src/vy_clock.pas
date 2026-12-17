@@ -19,29 +19,35 @@ const
   clk24 = 0;
   clk12 = 1;
   clkOff = 2;
-  ClockTextMaxBytes = 31;
+  ClockNumberTextMaxBytes = 11;
+  ClockTimeTextMaxBytes = 8;
+  ClockDateTextMaxBytes = 10;
+  ClockZoneTextMaxBytes = 16;
 
 type
-  { Дата, час і пояс мають скінченну довжину навіть для цілого зсуву LongInt. }
-  TClockText = string[ClockTextMaxBytes];
+  { Число — повний LongInt; час, дата й пояс мають власні межі формату. }
+  TClockNumberText = string[ClockNumberTextMaxBytes];
+  TClockTimeText = string[ClockTimeTextMaxBytes];
+  TClockDateText = string[ClockDateTextMaxBytes];
+  TClockZoneText = string[ClockZoneTextMaxBytes];
 
 var
   ClockFmt: LongInt = 0;
 
 function ClockApply(Fmt: LongInt): Boolean;
 { «14:05», «2:05 PM» або '' для clkOff. }
-function ClockFormat(Hour, Min, Fmt: LongInt): TClockText;
+function ClockFormat(Hour, Min, Fmt: LongInt): TClockTimeText;
 { «2026-12-14» або '' для неіснуючої дати. }
-function ClockDateText(Year, Month, Day: LongInt): TClockText;
+function ClockDateText(Year, Month, Day: LongInt): TClockDateText;
 { «UTC+2», «UTC-3:30», «UTC»: зсув від UTC у хвилинах на схід. }
-function ClockZoneText(OffsetMinEast: LongInt): TClockText;
+function ClockZoneText(OffsetMinEast: LongInt): TClockZoneText;
 { Поточний місцевий час. OffsetMinEast: зсув від UTC у хвилинах на схід. }
 procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
 { Те саме для екрана: у вибраному форматі, дата, час із секундами, пояс. }
-function ClockNowText: TClockText;
-function ClockNowDateText: TClockText;
-function ClockNowTimeLong: TClockText;
-function ClockNowZoneText: TClockText;
+function ClockNowText: TClockTimeText;
+function ClockNowDateText: TClockDateText;
+function ClockNowTimeLong: TClockTimeText;
+function ClockNowZoneText: TClockZoneText;
 
 implementation
 
@@ -60,14 +66,14 @@ function libc_time(T: Pointer): clong; cdecl; external 'c' name 'time';
 function libc_localtime_r(var T: clong; var R: TLibcTm): Pointer; cdecl; external 'c' name 'localtime_r';
 {$ENDIF}
 
-function Two(N: LongInt): TClockText;
+function Two(N: LongInt): TClockNumberText;
 begin
   Result := OsIntToStr(N);
   if Length(Result) < 2 then
     Result := '0' + Result;
 end;
 
-function Four(N: LongInt): TClockText;
+function Four(N: LongInt): TClockNumberText;
 begin
   Result := OsIntToStr(N);
   while Length(Result) < 4 do
@@ -81,7 +87,7 @@ begin
     ClockFmt := Fmt;
 end;
 
-function ClockFormat(Hour, Min, Fmt: LongInt): TClockText;
+function ClockFormat(Hour, Min, Fmt: LongInt): TClockTimeText;
 var
   H: LongInt;
 begin
@@ -124,7 +130,7 @@ begin
   end;
 end;
 
-function ClockDateText(Year, Month, Day: LongInt): TClockText;
+function ClockDateText(Year, Month, Day: LongInt): TClockDateText;
 var
   MaxDay: LongInt;
 begin
@@ -137,7 +143,7 @@ begin
   Result := Four(Year) + '-' + Two(Month) + '-' + Two(Day);
 end;
 
-function ClockZoneText(OffsetMinEast: LongInt): TClockText;
+function ClockZoneText(OffsetMinEast: LongInt): TClockZoneText;
 var
   A: Int64;
 begin
@@ -188,7 +194,7 @@ begin
   OffsetMinEast := 0;
 end;
 
-function ClockNowText: TClockText;
+function ClockNowText: TClockTimeText;
 var
   Y, Mo, D, H, M, S, O: LongInt;
 begin
@@ -196,7 +202,7 @@ begin
   Result := ClockFormat(H, M, ClockFmt);
 end;
 
-function ClockNowDateText: TClockText;
+function ClockNowDateText: TClockDateText;
 var
   Y, Mo, D, H, M, S, O: LongInt;
 begin
@@ -204,15 +210,23 @@ begin
   Result := ClockDateText(Y, Mo, D);
 end;
 
-function ClockNowTimeLong: TClockText;
+function ClockTimeLong(Hour, Min, Sec: LongInt): TClockTimeText;
+begin
+  if (Hour < 0) or (Hour > 23) or (Min < 0) or (Min > 59) or
+     (Sec < 0) or (Sec > 60) then
+    Exit('');
+  Result := Two(Hour) + ':' + Two(Min) + ':' + Two(Sec);
+end;
+
+function ClockNowTimeLong: TClockTimeText;
 var
   Y, Mo, D, H, M, S, O: LongInt;
 begin
   ClockNowParts(Y, Mo, D, H, M, S, O);
-  Result := Two(H) + ':' + Two(M) + ':' + Two(S);
+  Result := ClockTimeLong(H, M, S);
 end;
 
-function ClockNowZoneText: TClockText;
+function ClockNowZoneText: TClockZoneText;
 var
   Y, Mo, D, H, M, S, O: LongInt;
 begin
