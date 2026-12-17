@@ -77,6 +77,8 @@ selftest: build/install-text-selftest \
 	build/editor-selftest --selftest
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
+	build/app-selftest
+	build/diski-selftest --check expected/diski-window.pbm
 	build/packages-selftest --selftest
 	build/view-selftest --selftest
 	build/oshost-selftest --selftest
@@ -174,7 +176,6 @@ build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
 
-
 build/trash-selftest: tests/vy_trash_selftest.lpr src/vy_fm.pas src/vy_trash.pas src/vy_transfer.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/trash-selftest tests/vy_trash_selftest.lpr
@@ -240,6 +241,9 @@ wasi-selftest: build/wasi-selftest
 build/os-lines-selftest: tests/vy_os_lines_selftest.lpr src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/os-lines-selftest tests/vy_os_lines_selftest.lpr
+
+build/diski-selftest: tests/vy_diski_selftest.lpr src/vy_diski.pas src/vy_disk_view.pas src/vy_os.pas src/vy_os_types.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/diski-selftest tests/vy_diski_selftest.lpr
 
 # Чи можна зібрати стіл Вішні в ядрі. FPC-перевірка не блокує збірку:
 # вона міряє відстань до мети й називає перешкоди поіменно. Коли

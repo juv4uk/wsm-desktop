@@ -43,6 +43,7 @@ uses
   wsm.cpu,
   wsm.pci,
   wsm_block,
+  wsm_disk_list,
   wsm_dma,
   wsm_dma_x86_64,
   wsm_nvme,
@@ -60,6 +61,9 @@ var
   Arena: array[0..(WSM_NVME_DMA_PAGES + 1) * 4096 - 1] of Byte;
   Ctrl: TNvmeCtrl;
   Disk: TNvmeDisk;
+  SavedPage: PByte = nil;
+  SavedPhys: QWord = 0;
+  NamePrefix: ShortString = '';
 
 procedure SayHex64(V: QWord);
 begin
@@ -143,6 +147,33 @@ begin
   Result := True;
 end;
 
+{ Вікно «Диски»: контролер відкривається на кожне читання й закривається, як у пробі. }
+function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
+var
+  Err: TNvmeError;
+begin
+  Result := False;
+  if SavedPage = nil then
+    Exit;
+  if not WsmNvmeOpen(Ctrl, SavedPage, SavedPhys, PollBudget, Disk, Err) then
+  begin
+    Say('WSM-K6 NVME DISKREAD open=FAIL err=');
+    SayDec(Ord(Err));
+    Say(' status=');
+    SayDec(Disk.LastStatus);
+    Say(#10);
+    Exit;
+  end;
+  Result := WsmNvmeReadSector(Disk, Lba, Buffer, Err);
+  if not Result then
+  begin
+    Say('WSM-K6 NVME DISKREAD read=FAIL err=');
+    SayDec(Ord(Err));
+    Say(#10);
+  end;
+  WsmNvmeClose(Disk);
+end;
+
 procedure RunActive;
 var
   ArenaPage: PByte;
@@ -163,6 +194,8 @@ begin
     Say(#10);
     Exit;
   end;
+  SavedPage := ArenaPage;
+  SavedPhys := ArenaPhys;
   { Дверні дзвінки лежать за $1000: відображаємо стільки, скільки каже CAP.DSTRD. }
   if not WsmHwEnsureMapped(@Hw, Ctrl.Base, WsmNvmeMapBytes(Ctrl)) then
   begin
@@ -200,6 +233,7 @@ begin
   end;
   Say('WSM-K6 NVME READ=PASS'#10);
   WsmNvmeInfo.ReadOk := True;
+  WsmDiskAdd(NamePrefix, Disk.Sectors, @DiskRead, 0);
   WsmNvmeAsBlockDevice(Disk, Dev);
   if not WsmBlockRead(Dev, 0, Payload, Len, BErr) then
   begin
@@ -293,6 +327,7 @@ begin
     Exit;
   end;
 
+  NamePrefix := 'NVMe ' + WsmHwBdfName(D.Bus, D.Dev, D.Func);
   Virt := IsVirtual;
   Say('WSM-K6 NVME mode=');
   if Virt then
