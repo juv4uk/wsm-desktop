@@ -614,20 +614,20 @@
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_install.pas:142 (EOF(Input)), wsm_install.pas:144 (ReadLn(Input, Line)); stdout wsm_install.pas:291; stderr wsm_install.pas:125; proc_exit wsm_install.pas:129. Рядки 217 (ParamStr(0)), 218 (FileExists), 224 і 228 (TProcess) та 364-378 (ParamCount/ParamStr) лежать у {$else}, тому у WASI-модуль вони не входять і на args_get, path_filestat_get чи запуск процесу не тягнуть. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_install.pas:143 (EOF(Input)), wsm_install.pas:145 (ReadLn(Input, Line)); stdout wsm_install.pas:320; stderr wsm_install.pas:126; proc_exit wsm_install.pas:130. Рядки 218 (ParamStr(0)), 219 (FileExists), 225 і 232 (TProcess) та 395-410 (ParamCount/ParamStr) лежать у {$else}, тому у WASI-модуль вони не входять і на args_get, path_filestat_get чи запуск процесу не тягнуть. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
       "evidence_lines": {
         "stdin": [
-          "wsm_install.pas:142",
-          "wsm_install.pas:144"
+          "wsm_install.pas:143",
+          "wsm_install.pas:145"
         ],
         "stdout": [
-          "wsm_install.pas:291"
+          "wsm_install.pas:320"
         ],
         "stderr": [
-          "wsm_install.pas:125"
+          "wsm_install.pas:126"
         ],
         "proc_exit": [
-          "wsm_install.pas:129"
+          "wsm_install.pas:130"
         ]
       },
       "native_difference": {
@@ -656,22 +656,21 @@
         "tier_reached": null,
         "evidence_lines": {
           "argv": [
-            "wsm_install.pas:217",
-            "wsm_install.pas:364",
-            "wsm_install.pas:366"
+            "wsm_install.pas:218",
+            "wsm_install.pas:395",
+            "wsm_install.pas:397"
           ],
           "stat": [
-            "wsm_install.pas:218"
+            "wsm_install.pas:219"
           ],
           "process_spawn": [
-            "wsm_install.pas:224",
-            "wsm_install.pas:228",
-            "wsm_install.pas:235"
+            "wsm_install.pas:225",
+            "wsm_install.pas:232"
           ]
         },
-        "note": "Нативне збирання розв'язує шлях до сусіднього бінарника через ParamStr(0) і FileExists (wsm_install.pas:217, wsm_install.pas:218), розбирає argv (364-378) і запускає читачі через TProcess (224, 228, P.Execute на 235). Це додає args_get, args_sizes_get і path_filestat_get, а головне — запуск процесу, якого немає ні в witness, ні в collector, тому нативне збирання рівня не сягає. Нативна гілка збережена дослівно: після зняття коментарів і порожніх рядків нативний вигляд нового файлу байт-у-байт збігається з файлом до перетворення — це перевіряє tests/test_wasi_capabilities.py проти замороженої копії tests/fixtures/pascal/wsm_install.before.pas.txt. Рядок uses у нативному збиранні не редагувався (Process лишається там); у WASI-збиранні цього юніта немає взагалі."
+        "note": "Нативне збирання розв'язує шлях до сусіднього бінарника через ParamStr(0) і FileExists (wsm_install.pas:218, wsm_install.pas:219), розбирає argv (395-410) і запускає читачі через TProcess (225, 232). Це додає args_get, args_sizes_get і path_filestat_get, а головне — запуск процесу, якого немає ні в witness, ні в collector, тому нативне збирання рівня не сягає. Нативний вигляд зафіксовано у tests/fixtures/pascal/wsm_install.before.pas.txt після останніх native-виправлень; tests/test_wasi_capabilities.py порівнює його з активною native-конфігурацією, щоб наступна зміна не пройшла непоміченою. Рядок uses у native-збиранні не редагувався (Process лишається там); у WASI-збиранні цього юніта немає взагалі."
       },
-      "change": "Додано {$ifdef WSM_WASI} (wsm_install.pas:57, wsm_install.pas:71, wsm_install.pas:278, wsm_install.pas:312): у WASI-збиранні опції приходять документом «ключ значення» на stdin (ReadOptions, wsm_install.pas:136), план складається з кроків (PlanStep, wsm_install.pas:189) і друкується (EmitPlan, wsm_install.pas:287) з overall=planned, applied:false, executed:false, status=not-executed і полем command із точним argv. Нативні SiblingPath, RunToolCode, Record_, розбір argv і виконання лишилися дослівно в {$else}; кроки плануються в тому самому порядку і з тими самими аргументами, включно з порожніми, що нативне збирання передало б у TProcess.",
+      "change": "Додано {$ifdef WSM_WASI} (wsm_install.pas:57, wsm_install.pas:72, wsm_install.pas:280, wsm_install.pas:307): у WASI-збиранні опції приходять документом «ключ значення» на stdin (ReadOptions, wsm_install.pas:137), план складається з кроків (PlanStep, wsm_install.pas:190) і друкується (EmitPlan, wsm_install.pas:316) з overall=planned, applied:false, executed:false, status=not-executed і полем command із точним argv. Нативні SiblingPath, RunToolCode, Record_, розбір argv і виконання лишилися окремою native-конфігурацією; кроки плануються в тому самому порядку і з тими самими аргументами, включно з порожніми, що нативне збирання передало б у TProcess.",
       "note": "У WASI-збиранні модуль не запускає нікого: він виводить ту саму послідовність команд, яку нативне збирання виконало б, і каже про це явно — overall=planned, applied:false, executed:false, кожен крок not-executed. Це не інсталяція, а план для господаря, який вирішує, чи запускати. Ціна названа вголос: коди виходу читачів не перевіряються (їх немає), тому умови «preflight упав — решта не виконується» виводяться текстом у полі runs_if, але не обчислюються; існування сусідніх бінарників не перевіряється, бо SiblingPath будується на argv[0], а argv у WASI-збиранні не читається — команда виводиться без розв'язаного шляху. Семантичних перевірок модуль не додає: єдина його власна перевірка — код виходу читача, а без запуску її не існує. Константи ExitPreflightFail, ExitIncomplete і ExitTool лишаються оголошеними в обох конфігураціях, бо спільний блок const не редагується заради збереження нативного вигляду; у WASI-збиранні вони ніде не вживаються, і це перевіряє tests/test_wasi_capabilities.py.",
       "no_wasi_equivalent": [
         {
