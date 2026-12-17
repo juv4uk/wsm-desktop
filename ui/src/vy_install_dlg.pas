@@ -563,6 +563,34 @@ begin
   Result := Dlg.Count;
 end;
 
+{ Пакети покоління під згодою: що саме буде встановлено, або чому списку нема. Нічого не показуємо,
+  коли джерело пакетів не підключено (Ev без полів пакетів): старі кадри лишаються без змін. }
+procedure AddPackageLines(var Dlg: TDialog; const Ev: TInstallerEvidence; Y0: LongInt);
+var
+  Y, P: LongInt;
+  Rest: string;
+begin
+  if Ev.PackagesAvailable and (Ev.PackagesSummary <> '') then
+  begin
+    Y := Y0;
+    Rest := Ev.PackagesSummary;
+    while (Rest <> '') and (Y < 200) do
+    begin
+      P := Pos(#10, Rest);
+      if P = 0 then
+        P := Length(Rest) + 1;
+      Lbl(Dlg, 4, Y, ShortText(Copy(Rest, 1, P - 1), 60));
+      Rest := Copy(Rest, P + 1, Length(Rest));
+      Inc(Y, 12);
+    end;
+  end
+  else if Ev.PackagesRefusal <> '' then
+  begin
+    Lbl(Dlg, 4, Y0, 'Пакетів нема:');
+    Lbl(Dlg, 4, Y0 + 12, ShortText(Ev.PackagesRefusal, 100));
+  end;
+end;
+
 function BuildConsent(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
@@ -572,6 +600,7 @@ begin
   Lbl(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
   Lbl(Dlg, 4, 60, ShortText('Відбиток кроку: ' + Ev.ConsentStepDigest, 110));
   Lbl(Dlg, 4, 76, ShortText(SelectedDiskSummary(Hw), 100));
+  AddPackageLines(Dlg, Ev, 92);
   Lbl(Dlg, 4, 212, 'Джерело доказу: згода; FPC її не створює.');
   Result := Dlg.Count;
 end;
