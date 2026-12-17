@@ -37,7 +37,7 @@ type
   end;
   TEntryArray = array of TEntry;
 
-  { Bounded sequence cache. Paths stay in the established dynamic TEntry.Name. }
+  { Обмежений кеш послідовностей. Повні шляхи зберігаються в наявному динамічному полі TEntry.Name. }
   TTrashSeqEntry = record
     Path: TEntry;
     Seq: LongInt;
@@ -1101,7 +1101,7 @@ begin
     LastDone := TrashEmpty(Fs, Trash, LastPurgedBytes, LastSkipped);
     LastPurged := LastDone;
     UndoN := 0;               { у відкладених діях були посилання на смітник }
-    { Preserve sequence numbers for failed removals; clear only after full success. }
+    { Номери невдалих видалень зберігаємо; кеш очищаємо лише після повного успіху. }
     if LastSkipped = 0 then
     begin
       TrashSeqCache.N := 0;
