@@ -55,17 +55,15 @@ begin
       Result[i] := '-';
 end;
 
-{ Шукає посилання на тест у будь-якому workflow-файлі.
-  Лічильник потрібен, щоб відрізнити «не підключено» від порожньої теки. }
-function IsWired(const FileName, Base: string;
-  var WorkflowCount: LongInt; out MatchedWorkflow: string): Boolean;
+{ Читає corpus workflow один раз: кожен тест перевіряється за тим самим набором. }
+function ReadWorkflowCorpus(out WorkflowCount: LongInt): string;
 var
   Info: TSearchRec;
   PatternIndex, rc: LongInt;
   Path, Wf: string;
 begin
-  Result := False;
-  MatchedWorkflow := '';
+  Result := '';
+  WorkflowCount := 0;
   for PatternIndex := Low(WorkflowPatterns) to High(WorkflowPatterns) do
   begin
     rc := FindFirst(WorkflowDir + '/' + WorkflowPatterns[PatternIndex],
@@ -81,14 +79,8 @@ begin
             Path := WorkflowDir + '/' + Info.Name;
             Wf := ReadAll(Path);
             Inc(WorkflowCount);
-            if (Pos(FileName, Wf) > 0) or
-               (Pos(Base, Wf) > 0) or
-               (Pos(Dashed(Base), Wf) > 0) then
-            begin
-              MatchedWorkflow := Path;
-              Result := True;
-              Break;
-            end;
+            if Wf <> '' then
+              Result := Result + #10 + Wf;
           end;
           rc := FindNext(Info);
         end;
@@ -96,13 +88,11 @@ begin
         FindClose(Info);
       end;
     end;
-    if Result then
-      Break;
   end;
 end;
 
 var
-  Base, Missing, MatchedWorkflow: string;
+  Wf, Base, Missing: string;
   Info: TSearchRec;
   rc: LongInt;
   Count, NotWired, D, WorkflowCount: LongInt;
@@ -110,8 +100,14 @@ var
 begin
   Count := 0;
   NotWired := 0;
-  WorkflowCount := 0;
   Missing := '';
+  Wf := ReadWorkflowCorpus(WorkflowCount);
+  if WorkflowCount = 0 then
+  begin
+    WriteLn(StdErr, 'wsm-selftest-coverage: не знайдено YAML workflows у ',
+      WorkflowDir);
+    Halt(2);
+  end;
 
   { Тести лежать не лише в ui/tests: vy_install_selftest.lpr —
     у ui/src. Перевіряємо всі три каталоги. }
@@ -125,7 +121,9 @@ begin
         begin
           Inc(Count);
           Base := Copy(Info.Name, 1, Length(Info.Name) - Length(Suffix));
-          if not IsWired(Info.Name, Base, WorkflowCount, MatchedWorkflow) then
+          if (Pos(Info.Name, Wf) = 0) and
+             (Pos(Base, Wf) = 0) and
+             (Pos(Dashed(Base), Wf) = 0) then
           begin
             WriteLn('  НЕ ПІДКЛЮЧЕНО: ', TestDirs[D], '/', Info.Name);
             Missing := Missing + ' ' + Base;
@@ -143,13 +141,6 @@ begin
   begin
     WriteLn(StdErr, 'wsm-selftest-coverage: не знайдено жодного *', Suffix,
       ' — щось не так із шляхами');
-    Halt(2);
-  end;
-
-  if WorkflowCount = 0 then
-  begin
-    WriteLn(StdErr, 'wsm-selftest-coverage: не знайдено YAML workflows у ',
-      WorkflowDir);
     Halt(2);
   end;
 
