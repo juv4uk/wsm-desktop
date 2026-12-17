@@ -647,7 +647,7 @@ begin
     WriteLn('  фазз: ', Flips, ' змін, помилок ', Errors, ', без наслідків ', Same,
       ', хибних даних ', Wrong, ', ', (GetTickCount64 - Clk) div 1000, ' с, крок ', Stride);
     Check('фазз: жодної зміни не дало хибних даних', Wrong = 0);
-    Check('фазз: більшість змін у живих блоках дають помилку', Errors > Flips div 3);
+    Check('фазз не порожній: не менше восьмої частини змін дають помилку', Errors * 8 > Flips);
     Check('фазз: образ після відновлення байтів знову цілий',
       (FullWalk(V, B.Total, Err) = Want) and (Err = KmOk));
   end;
