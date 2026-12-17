@@ -123,7 +123,8 @@ var
 begin
   ExecutablePath := ExpandFileName(ParamStr(0));
   { Виконуваний файл лежить у tools/pascal/, тому корінь — на один рівень вище. }
-  RootPath := ExpandFileName(ExtractFilePath(ExecutablePath) + '..');
+  RootPath := ExpandFileName(
+    ExtractFilePath(ExecutablePath) + '..' + PathDelim + '..');
   Result := IncludeTrailingPathDelimiter(RootPath);
 end;
 
