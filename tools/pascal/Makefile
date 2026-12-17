@@ -81,6 +81,14 @@ bazar-trust-selftest: bazar_trust_store_selftest.pas bazar_trust_store.pas bazar
 	$(FPC) $(FPCFLAGS) -obazar-trust-selftest bazar_trust_store_selftest.pas
 	./bazar-trust-selftest
 
+bazar-trust-level-selftest: bazar_trust_selftest.pas bazar_trust.pas
+	$(FPC) $(FPCFLAGS) -obazar-trust-level-selftest bazar_trust_selftest.pas
+	./bazar-trust-level-selftest
+
+bazar-trust-bridge-selftest: bazar_trust_bridge_selftest.pas bazar_trust_bridge.pas bazar_trust.pas
+	$(FPC) $(FPCFLAGS) -obazar-trust-bridge-selftest bazar_trust_bridge_selftest.pas
+	./bazar-trust-bridge-selftest
+
 wsm-partition-selftest: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 	./wsm-partition --selftest
