@@ -2,9 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **КОНТРАКТ.** Старий Python-колектор `wsm_hwcheck/isa.py` видалено 2026-12-16; його правила тепер виконує FPC-модуль `tools/pascal/bazar_cpu_isa.pas` (розділ «Поточний статус реалізації»), у hardware report він ще не підключений. Активний `tools/pascal/wsm_hwcheck.pas` читає лише PCI identity й не формує CPU ISA evidence. Нижче описано формат/вимоги, а не наявну реалізацію; замінника FPC поки немає.
+> **КОНТРАКТ.** Старий Python-колектор `wsm_hwcheck/isa.py` видалено 2026-12-16; його правила тепер виконує FPC-модуль `tools/pascal/bazar_cpu_isa.pas` (розділ «Поточний статус реалізації»), його споживає `bazar`, у hardware report він ще не підключений. Активний `tools/pascal/wsm_hwcheck.pas` читає лише PCI identity й не формує CPU ISA evidence. Нижче описано формат/вимоги, а не наявну реалізацію; замінника FPC поки немає.
 
-- Статус: **контракт; є FPC-провайдер `bazar_cpu_isa` із самотестом, у звіт не підключений**
+- Статус: **контракт; є FPC-провайдер `bazar_cpu_isa` із самотестом, його використовує `bazar`; у hardware report не підключений**
 - Критичний шлях: **ні** — не входить до поточного FPC hardware report
 - Задача: [#148](https://github.com/juv4uk/wsm-desktop/issues/148)
 - Батьківське рішення: [ADR 0007](../decisions/0007-clear-linux-principles.md)
@@ -94,7 +94,13 @@ firmware/build/runtime policy. Тому `highest_supported` у цьому арт
 окремо, перетин блоків, відмови, файл). Самотест не доводить поведінку на
 фізичному CPU: він працює на текстових зразках `/proc/cpuinfo`.
 
-Не зроблено (лишається `NOT_VERIFIED`): модуль не підключений до `bazar` і до
+Споживач: `tools/pascal/bazar.pas`. Без `--cpu-level` команди `bazar install` і
+`bazar build` беруть цей рівень (функція `HostCpuLevel`); якщо підтвердити не
+вдалося, лишається `v1`, нічого вище не вгадується. Явний `--cpu-level` (знімок
+`wsm.cpu` цілі) цим не змінюється, але локальна збірка ніколи не йде вище за
+рівень хоста: компілятор тут перевіряє ціль, а не ціль встановлення.
+
+Не зроблено (лишається `NOT_VERIFIED`): модуль не підключений до
 `wsm_hwcheck.pas`; PCI-звіт `wsm_hwcheck.pas` досі не формує ISA-рівень, і
 використовувати його як підставу для `x86-64-v1/v2/v3/v4` не можна. Попередні
 команди `python3 -m wsm_hwcheck.isa` видалені.
