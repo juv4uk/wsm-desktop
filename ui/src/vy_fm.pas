@@ -1017,15 +1017,18 @@ begin
   C.LastPurgedBytes := C.LastPurgedBytes + Freed;
 end;
 
-function SourcesBytes(C: TCommander): Int64;
+function SourcesBytes(C: TCommander; const Paths: TTransferPaths;
+  Count: LongInt): Int64;
 var
   I: LongInt;
   ItemBytes: Int64;
 begin
   Result := 0;
-  for I := 0 to C.Pend.N - 1 do
+  { Рахуємо лише те, що справді піде в TransferItems: конфліктні цілі
+    вже відсіяні, тож їхній невідомий розмір не повинен блокувати копію. }
+  for I := 0 to Count - 1 do
   begin
-    ItemBytes := TreeBytes(C.Fs, C.Pend.Src[I]);
+    ItemBytes := TreeBytes(C.Fs, Paths[I]);
     if ItemBytes < 0 then
       Exit(-1);
     Result := Result + ItemBytes;
@@ -1066,7 +1069,7 @@ begin
     Free := C.Fs.FreeBytes;
     if Free >= 0 then
     begin
-      Needed := SourcesBytes(C);
+      Needed := SourcesBytes(C, Paths, N);
       if Needed < 0 then
       begin
         C.LastFailText := 'розмір джерела невідомий; копіювання відхилено';

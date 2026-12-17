@@ -649,6 +649,47 @@ begin
   Fs.Free;
 end;
 
+
+procedure TestCopyIgnoresUnknownSizeOfSkippedSource;
+var
+  Fs: TTruncatedSizedFs;
+  C: TCommander;
+  I: LongInt;
+begin
+  Fs := TTruncatedSizedFs.Create;
+  Fs.Space := 100000;
+  Fs.AddDir('/Док');
+  Fs.AddDir('/Док/велика');
+  Fs.AddFile('/Док/мала', 1);
+  Fs.AddDir('/Куди');
+  { Ціль для великої теки вже зайнята: її не копіюватимемо. }
+  Fs.AddDir('/Куди/велика');
+  for I := 0 to TRASH_MAX_ENTRIES do
+    Fs.AddFile('/Док/велика/item' + Format('%.3d', [I]), 10);
+
+  C := TCommander.Create(Fs);
+  C.TrashMode := Ord(tpWhenFull);
+  C.GoTo_(0, '/Док');
+  C.GoTo_(1, '/Куди');
+  C.Active := 0;
+  { Каталог і файл позначаються разом; каталог має невідомий розмір,
+    але його ціль уже існує й тому він не входить до копіювання. }
+  C.Panel[0].Cursor := 1;
+  C.ToggleMark(0);
+  C.Panel[0].Cursor := 2;
+  C.ToggleMark(0);
+  Check('вибрано два джерела, одне з конфліктною ціллю',
+    C.RequestCopy and (C.Pend.N = 2) and (C.Pend.Conflicts = 1));
+  C.Confirm;
+  Check('невідомий розмір пропущеної теки не блокує копіювання іншого файла',
+    (C.LastDone = 1) and (C.LastSkipped = 1) and
+    Fs.Exists('/Куди/велика') and Fs.Exists('/Куди/мала') and
+    (C.LastFailText = ''));
+
+  C.Free;
+  Fs.Free;
+end;
+
 procedure TestFsLevel;
 var
   Fs: TSizedFs;
@@ -793,6 +834,7 @@ begin
   TestTrashEmptyFailurePreservesCache;
   TestAutomaticPolicyRequiresCompleteList;
   TestCopyRejectsUnknownSourceSize;
+  TestCopyIgnoresUnknownSizeOfSkippedSource;
   TestFsLevel;
   TestCommander;
   WriteLn;
