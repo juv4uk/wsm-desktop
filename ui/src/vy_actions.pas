@@ -27,6 +27,12 @@ const
   ActionModSuper = 8;
 
 type
+  { Публічні межі тексту моделі: короткі рядки без heap. }
+  TActionIdentifier = string[ActionIdentifierMax];
+  TActionCaption = string[ActionCaptionMax];
+  TActionGroupName = string[ActionGroupMax];
+  TActionReason = string[ActionReasonMax];
+
   TActionContext = (acDesk, acWindow, acIcon, acSelection);
   TActionContexts = set of TActionContext;
 
@@ -39,13 +45,13 @@ type
   end;
 
   TActionSpec = record
-    Identifier: string[ActionIdentifierMax];
-    Caption: string[ActionCaptionMax];
+    Identifier: TActionIdentifier;
+    Caption: TActionCaption;
     Shortcut: TActionShortcut;
     Availability: TActionAvailability;
-    DisabledReason: string[ActionReasonMax];
+    DisabledReason: TActionReason;
     Checked: Boolean;
-    Group: string[ActionGroupMax];
+    Group: TActionGroupName;
     Order: LongInt;
     Contexts: TActionContexts;
   end;
