@@ -37,7 +37,7 @@ begin
   end;
 end;
 
-function Info(Index: LongInt; out Name: TOsDiskName; out Sectors: QWord): Boolean;
+function Info(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
 begin
   Name := '';
   Sectors := 0;
@@ -131,7 +131,7 @@ end;
 var
   Data: TOsSector;
   P, I: LongInt;
-  Name: TOsDiskName;
+  Name: string;
   N: QWord;
   Line: string;
 begin

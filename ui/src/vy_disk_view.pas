@@ -17,10 +17,6 @@ interface
 uses
   vy_os_types;
 
-type
-  { Один рядок вікна має фіксовану межу; шляхи й довільний текст тут не передаються. }
-  TDiskViewLine = string[255];
-
 const
   DiskViewCols = 72;
   DiskViewRows = 21;
@@ -61,7 +57,7 @@ function DiskViewIsLast: Boolean;
 { Звіряє стан з наявними дисками й за потреби читає сектор; викликається перед малюванням. }
 procedure DiskViewRefresh;
 { Рядок вікна Row (0..DiskViewRows - 1), до DiskViewCols клітинок. }
-function DiskViewLine(Row: LongInt): TDiskViewLine;
+function DiskViewLine(Row: LongInt): string;
 
 implementation
 
@@ -83,7 +79,6 @@ var
   бо FPC не дозволяє string[N] безпосередньо в типі повернення. }
 type
   TDiskNum = string[31];
-  TDiskAsciiRow = string[16];
 
 
 function U64(V: QWord): TDiskNum;
@@ -125,7 +120,7 @@ end;
 
 function SectorsOfDisk: QWord;
 var
-  Name: TOsDiskName;
+  Name: string;
   N: QWord;
 begin
   if OsDiskInfo(Disk, Name, N) then Result := N else Result := 0;
@@ -338,7 +333,7 @@ begin
   if Status <> OsDiskOk then Result := Status else Result := Notice;
 end;
 
-function StatusText(Code: LongInt): TDiskViewLine;
+function StatusText(Code: LongInt): string;
 begin
   case Code of
     OsDiskOk: Result := '';
@@ -351,10 +346,10 @@ begin
   end;
 end;
 
-function ByteRow(RowIndex: LongInt): TDiskViewLine;
+function ByteRow(RowIndex: LongInt): string;
 var
   Base, I, B: LongInt;
-  Ascii: TDiskAsciiRow;
+  Ascii: string;
 begin
   Base := Half * 256 + RowIndex * 16;
   Result := Hex(Base, 4) + ': ';
@@ -374,9 +369,9 @@ begin
     Ensure;
 end;
 
-function DiskViewLine(Row: LongInt): TDiskViewLine;
+function DiskViewLine(Row: LongInt): string;
 var
-  Name: TOsDiskName;
+  Name: string;
   Sectors: QWord;
 begin
   Result := '';

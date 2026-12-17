@@ -1,3 +1,4 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Створено tools/pascal/wsm_gen_icons.pas, не правити вручну. '#' чорний, '.' білий, ' ' прозорий. }
 const
   IconArt: array[0..6, 0..31] of string[32] = (

@@ -19,12 +19,8 @@ uses
 
 const
   WSM_DISK_MAX = 8;
-  WSM_DISK_NAME_MAX = 63;
 
 type
-  { Назва диска, яку можна показати у фіксованому рядку вікна. }
-  TWsmDiskName = string[WSM_DISK_NAME_MAX];
-
   { Результат читання через реєстр. }
   TWsmDiskResult = (wdrOk, wdrNone, wdrRange, wdrFail);
 
@@ -32,12 +28,11 @@ type
     (номер порту, нічого). Повертає False, якщо драйвер не прочитав. }
   TWsmDiskReadProc = function(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
 
-{ Додає диск. False, якщо назва порожня чи довша за 63 байти, реєстр повний,
-  секторів нуль або нема процедури читання. }
+{ Додає диск. False, якщо реєстр повний, назва порожня, секторів нуль або нема процедури читання. }
 function WsmDiskAdd(const Name: ShortString; Sectors: QWord; Read: TWsmDiskReadProc;
   Context: PtrUInt): Boolean;
 function WsmDiskCount: LongInt;
-function WsmDiskInfo(Index: LongInt; out Name: TWsmDiskName; out Sectors: QWord): Boolean;
+function WsmDiskInfo(Index: LongInt; out Name: ShortString; out Sectors: QWord): Boolean;
 { Перевіряє індекс і межі, тоді читає. За будь-якої невдачі Buffer заповнений нулями. }
 function WsmDiskRead(Index: LongInt; Lba: QWord; var Buffer: TBlockBuffer): TWsmDiskResult;
 procedure WsmDiskClear;
@@ -46,7 +41,7 @@ implementation
 
 type
   TEntry = record
-    Name: TWsmDiskName;
+    Name: ShortString;
     Sectors: QWord;
     Read: TWsmDiskReadProc;
     Context: PtrUInt;
@@ -59,8 +54,7 @@ var
 function WsmDiskAdd(const Name: ShortString; Sectors: QWord; Read: TWsmDiskReadProc;
   Context: PtrUInt): Boolean;
 begin
-  if (Used >= WSM_DISK_MAX) or (Length(Name) = 0) or
-     (Length(Name) > WSM_DISK_NAME_MAX) or (Sectors = 0) or (not Assigned(Read)) then
+  if (Used >= WSM_DISK_MAX) or (Length(Name) = 0) or (Sectors = 0) or (not Assigned(Read)) then
     Exit(False);
   Entries[Used].Name := Name;
   Entries[Used].Sectors := Sectors;
@@ -75,7 +69,7 @@ begin
   Result := Used;
 end;
 
-function WsmDiskInfo(Index: LongInt; out Name: TWsmDiskName; out Sectors: QWord): Boolean;
+function WsmDiskInfo(Index: LongInt; out Name: ShortString; out Sectors: QWord): Boolean;
 begin
   Name := '';
   Sectors := 0;

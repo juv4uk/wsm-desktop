@@ -36,7 +36,6 @@ const
     безглуздо, а мовчазний '/' по всьому коду — гірше за іменовану
     константу. }
   OS_PATH_DELIM = '/';
-  OS_DISK_NAME_MAX = 63;
 
 type
   { Джерело часу. Ядро не має ні Now, ні DecodeTime — воно читає RTC і
@@ -50,12 +49,9 @@ type
   { Один сектор диска (512 байтів). }
   TOsSector = array[0..511] of Byte;
 
-  { Назва диска — окремий обмежений тип, спільний із реєстром K6. }
-  TOsDiskName = string[OS_DISK_NAME_MAX];
-
   { Диск номер Index (з нуля) для вікна «Диски»: назва й кількість доступних секторів. False означає
     «такого диска нема». Хост лишає nil; ядро підставляє лише диски, які довела проба K6 у VM. }
-  TOsDiskInfoHook = function(Index: LongInt; out Name: TOsDiskName; out Sectors: QWord): Boolean;
+  TOsDiskInfoHook = function(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
   { Читання одного сектора. Лише читання: запису в цьому шарі нема. Повертає OsDiskOk або код помилки. }
   TOsDiskReadHook = function(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
 
