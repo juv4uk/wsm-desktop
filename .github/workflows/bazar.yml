@@ -83,6 +83,8 @@ jobs:
           set -euo pipefail
           make -C tools/pascal bazar
           test -x tools/pascal/bazar
+          make -C tools/pascal bazar-sign
+          test -x tools/pascal/bazar-sign
 
       - name: Run Bazar end-to-end self-test
         run: tools/pascal/bazar test
@@ -114,6 +116,15 @@ jobs:
           make -C tools/pascal bazar-sha256-selftest
           make -C tools/pascal bazar-nar-selftest
 
+      # Рівень довіри пакета: факти → рівень → рішення, і міст між
+      # перевіркою підпису та рішенням. Без цих кроків самотести
+      # існують, але ніхто їх не запускає.
+      - name: Verify package trust level and signature bridge
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-trust-level-selftest
+          make -C tools/pascal bazar-trust-bridge-selftest
+
       - name: Verify package dependencies and narinfo
         run: |
           set -euo pipefail
@@ -127,6 +138,7 @@ jobs:
           set -euo pipefail
           make -C tools/pascal bazar-guix-signature-selftest
           tools/pascal/bazar-guix-signature-selftest
+          make -C tools/pascal bazar-sign-selftest
           timeout 30s make -C tools/pascal bazar-trust-selftest
 
       - name: Compile and run the Bazar Packages window self-test
@@ -143,7 +155,7 @@ jobs:
             echo ""
             echo "- FPC: $(fpc -iV)"
             echo "- CLI and shared package manager: compiled"
-            echo "- NAR, hash, dependency, signature and trust tests: passed"
+            echo "- NAR, hash, dependency, signing, signature and trust tests: passed"
             echo "- Packages window behavior test: passed"
           } >> "$GITHUB_STEP_SUMMARY"
 
