@@ -25,9 +25,9 @@ const
 procedure InstallerAppEvidenceFromHw(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
 
 { Джерело пакетів покоління (лише показ): host підставляє читач перевіреного кешу, ядро нічого. }
-procedure InstallerAppSetPackageProvider(Provider: TPkgProvider);
-{ Зводить звіт провайдера до полів доказів для показу; nil лишає їх порожніми. }
-procedure InstallerAppEvidenceFromPackages(Provider: TPkgProvider; var Ev: TInstallerEvidence);
+procedure InstallerAppSetPackageSource(Source: TPkgSource);
+{ Зводить звіт джерела до полів доказів для показу; nil лишає їх порожніми. }
+procedure InstallerAppEvidenceFromPackages(Source: TPkgSource; var Ev: TInstallerEvidence);
 
 { Докази, які вікно справді отримує: знімок обладнання плюс пакети підключеного провайдера. }
 procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
@@ -52,16 +52,16 @@ var
   Ready: Boolean = False;
   EvKey: string = '';
   AppHwProvider: THwProvider = nil;
-  AppPkgProvider: TPkgProvider = nil;
+  AppPkgSource: TPkgSource = nil;
 
 procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
 begin
   AppHwProvider := Provider;
 end;
 
-procedure InstallerAppSetPackageProvider(Provider: TPkgProvider);
+procedure InstallerAppSetPackageSource(Source: TPkgSource);
 begin
-  AppPkgProvider := Provider;
+  AppPkgSource := Source;
 end;
 
 procedure InstallerAppEvidenceFromHw(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
@@ -103,19 +103,20 @@ end;
 procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
 begin
   InstallerAppEvidenceFromHw(Hw, Ev);
-  InstallerAppEvidenceFromPackages(AppPkgProvider, Ev);
+  InstallerAppEvidenceFromPackages(AppPkgSource, Ev);
 end;
 
-procedure InstallerAppEvidenceFromPackages(Provider: TPkgProvider; var Ev: TInstallerEvidence);
+procedure InstallerAppEvidenceFromPackages(Source: TPkgSource; var Ev: TInstallerEvidence);
 var
   R: TPkgReport;
 begin
   Ev.PackagesAvailable := False;
   Ev.PackagesSummary := '';
   Ev.PackagesRefusal := '';
-  if Provider = nil then
+  if Source = nil then
     Exit;
-  R := PkgNormalize(Provider.Report);
+  Source(R);
+  PkgSettle(R);
   Ev.PackagesAvailable := R.Available;
   Ev.PackagesRefusal := R.Refusal;
   if R.Available then
