@@ -61,6 +61,7 @@ function NextPascalToken(const Source: RawByteString; var Position: LongInt;
 var
   C: Char;
   Start, Depth: LongInt;
+  Closed: Boolean;
   CommentStack: array[0..255] of Byte;
 begin
   if LexerError then
@@ -160,6 +161,7 @@ begin
     { У рядкових літералах Паскаля подвоєний апостроф означає один апостроф. }
     if C = #39 then
     begin
+      Closed := False;
       Inc(Position);
       while Position <= Length(Source) do
       begin
@@ -171,11 +173,18 @@ begin
           else
           begin
             Inc(Position);
+            Closed := True;
             Break;
           end;
         end
         else
           Inc(Position);
+      end;
+      if not Closed then
+      begin
+        LexerError := True;
+        Position := Length(Source) + 1;
+        Exit(False);
       end;
       Continue;
     end;
@@ -594,6 +603,15 @@ begin
   SelfCheck('257-й рівень вкладення відхиляється, а не приховує хвіст файла',
     LexerError and (TestCounts[4] = 0));
   SelfCheck('string-ратчет також відхиляє джерело з переповненим коментарем',
+    (CountUnboundedString(Fixture) = 0) and LexerError);
+
+  Fixture := 'const S = ' + Quote + 'незакритий class string';
+  for k := 0 to MAXK - 1 do
+    TestCounts[k] := 0;
+  CountOtherKeys(Fixture, TestCounts);
+  SelfCheck('незакритий рядковий літерал відхиляє і приховує хвостовий токен',
+    LexerError and (TestCounts[4] = 0));
+  SelfCheck('string-ратчет також відхиляє незакритий рядковий літерал',
     (CountUnboundedString(Fixture) = 0) and LexerError);
 
   WriteLn('Pascal subset lexer: ', SelfChecks, ' checks, ', SelfFailures, ' failures');
