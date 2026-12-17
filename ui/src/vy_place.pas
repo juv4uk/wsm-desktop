@@ -10,6 +10,7 @@
   було перевірити селфтестом.
 }
 unit vy_place;
+{$mode objfpc}{$H+}
 
 interface
 
