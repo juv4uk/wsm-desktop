@@ -150,7 +150,7 @@ var
   Q: ShortString;
 begin
   Result.Count := 0;
-  if Query = '' then
+  if (Query = '') or (Length(Query) > ActionSearchQueryMax) then
     Exit;
   Q := Query;
   for I := 0 to Registry.Count - 1 do
