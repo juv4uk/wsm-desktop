@@ -1,0 +1,6 @@
+program RefuseExportVariable;
+var
+  Top: LongInt; export name 'top_mark';
+begin
+  Top := 1;
+end.
