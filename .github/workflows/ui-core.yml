@@ -165,6 +165,9 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/install-pkgs-selftest ui/tests/vy_install_pkgs_selftest.lpr
           ui/build/install-pkgs-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/install-pkgs-host-selftest ui/tests/vy_install_pkgs_host_selftest.lpr
+          ui/build/install-pkgs-host-selftest --selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/view-selftest ui/tests/vy_install_view_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \

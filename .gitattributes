@@ -6,3 +6,5 @@
 *.iso binary
 *.img binary
 *.qcow2 binary
+# Кеш bazar: байти мають лишатися точними (хеші в narinfo), без нормалізації рядків.
+bazar/** -text
