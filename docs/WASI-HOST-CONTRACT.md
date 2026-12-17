@@ -1,6 +1,6 @@
 # Контракт господаря: пʼять модулів FPC/WASI
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **оголошено з джерела; жоден модуль не збирався і не запускався**
 - Джерело: `tools/pascal/`, конфігурація `-dWSM_WASI` кожного файлу

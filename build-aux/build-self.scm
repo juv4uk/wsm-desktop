@@ -1,4 +1,4 @@
-;;; SPDX-License-Identifier: LicenseRef-Volnist
+;;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;;
 ;;; Self-build script for the WSM Desktop Guix channel.
 ;;;
