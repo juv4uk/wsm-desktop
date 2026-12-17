@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Repository documentation checks."""
 
 import subprocess
@@ -47,6 +47,23 @@ class CanonicalDocumentationLanguageGateTests(unittest.TestCase):
 
     def test_every_canonical_document_passes_the_rule(self) -> None:
         self.assertEqual(check_docs.check_docs_language(), [])
+
+
+class LicenseTranslationMappingTests(unittest.TestCase):
+    """Канонічний текст ліцензії лежить у LICENSE без розширення, і він має лишатися там."""
+
+    def test_license_explainer_maps_to_extensionless_license(self) -> None:
+        self.assertEqual(check_docs.canonical_of(ROOT / "LICENSE.uk.md"), ROOT / "LICENSE")
+        self.assertEqual(check_docs.canonical_of(ROOT / "LICENSE.en.md"), ROOT / "LICENSE")
+
+    def test_other_translations_still_map_to_md(self) -> None:
+        self.assertEqual(
+            check_docs.canonical_of(ROOT / "docs" / "X.uk.md"), ROOT / "docs" / "X.md"
+        )
+        self.assertIsNone(check_docs.canonical_of(ROOT / "README.md"))
+
+    def test_canonical_license_file_exists(self) -> None:
+        self.assertTrue((ROOT / "LICENSE").is_file())
 
 
 class InstallerDocumentationPolicyTests(unittest.TestCase):

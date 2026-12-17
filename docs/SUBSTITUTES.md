@@ -1,11 +1,11 @@
 # H170 Free — субститути Guix
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Workflow: `.github/workflows/substitutes.yml`
 - Маніфест пакетів: `drivers/profiles/h170-free-packages.scm`
 - Lock Guix: `channels.lock.scm` (лише офіційний канал Guix)
-- Стан публікації: workflow налаштований; успішної публікації H170 Free cache поки не зафіксовано
+- Стан публікації: workflow налаштований; успішної публікації кешу поки не зафіксовано (усі попередні запуски були скасовані наступним push)
 - Зберігання: незмінні assets GitHub Release для NAR; GitHub Pages для `.narinfo`, `nix-cache-info` та `signing-key.pub`
 
 ## Перший набір пакетів
@@ -28,9 +28,35 @@
 
 Це відтворювана upstream-основа для H170, а не заява про сертифіковану апаратну сумісність чи оптимізоване ядро. У наборі немає WSM-owned пакетів, входів Nonguix, пропрієтарного NVIDIA-драйвера або firmware blob. Зокрема, цей набір не підтверджує 3D/compute для GTX 1050 Ti.
 
+## Пакети каналу WSM
+
+Усе, що збирають git-раннери з нашого каналу, публікується тим самим потоком: однією підписаною серією NAR у тому ж Release і з тим самим ключем (клієнт авторизує один ключ, а не два). Склад задає `drivers/profiles/wsm-channel-packages.scm`:
+
+- `fpc-trunk`, компілятор, на якому збираються наші програми (без нього клієнт збирав би його сам);
+- шість FPC-інструментів `wsm-*-fpc`;
+- оболонка `vyshnia-m0` і `vyshnia-fp`.
+
+Збирається з тим самим `channels.lock.scm` (офіційний канал Guix з автентифікацією), канал WSM береться з витягнутого дерева через `-L .`, тож перевірка автентифікації не вимикається. Python-пакет `wsm-tools` у кеш не входить (Python у системі не потрібен, питання ліцензії #367 не закрито). Нове в цьому потоці: запуск не скасовується наступним push, бо раніше кожен запуск скасовувався до публікації й кеш не з'явився жодного разу.
+
+Економія: чиста VM кожного запуску не має сховища, тож перед збіркою workflow бере ключ і `.narinfo` з наших Pages і додає їх до джерел підстановок (`--substitute-urls`): те, що вже опубліковане, завантажується, а не збирається. Якщо всі шляхи вже є в кеші, нового Release, ключа й Pages не створюється. Перший запуск збирає все, бо Pages ще порожні.
+
+Не перевірено: повний прогін у GitHub Actions. Збірку маніфесту й `--dry-run` перевірено локально на тому самому lock; публікація потребує запуску workflow на main.
+
+## Кеш bazar
+
+Раннери збирають пакети `bazar`, `vyshnia`, `hodynnyk` і `fpc-3.3.1` (workflow `bazar-cache.yml`), перевіряють кожен встановленням і публікують у гілку `bazar-cache` цього репозиторію: `nix-cache-info`, `<32 nix32>.narinfo`, `nar/<ім'я-версія-7hex>.nar.xz`, `index.txt`. Гілка щоразу замінюється одним комітом, без історії. Narinfo поки **без підпису**: перевіряється лише хеш, походження — ні. Вжиток:
+
+```sh
+base=https://raw.githubusercontent.com/juv4uk/wsm-desktop/bazar-cache
+curl -fsSL $base/index.txt                      # ім'я й narinfo кожного пакета
+curl -fsSL -O $base/nar/ПАКЕТ.nar.xz && xz -d ПАКЕТ.nar.xz
+curl -fsSL -O $base/ХЕШ.narinfo
+bazar install ПАКЕТ.nar --narinfo ХЕШ.narinfo
+```
+
 ## Що не входить до цього потоку
 
-- Цей кеш є H170 Free upstream-only набором: `wsm-tools`, `wsm-live-tools` та Compatibility live tools до нього не входять незалежно від власної ліцензії WSM. Їхні Guix metadata тепер правильно відображають `LicenseRef-Volnist`; окремий WSM-owned package/channel шлях потребує власних build, closure, trust та release evidence. Це не змінює склад upstream-only набору й не затримує його публікацію.
+- Цей кеш є H170 Free upstream-only набором: `wsm-tools`, `wsm-live-tools` та Compatibility live tools до нього не входять незалежно від власної ліцензії WSM. Їхні Guix metadata тепер правильно відображають `LicenseRef-VOLNOSTI`; окремий WSM-owned package/channel шлях потребує власних build, closure, trust та release evidence. Це не змінює склад upstream-only набору й не затримує його публікацію.
 - Прошивка NVIDIA GP107 виключена. Тому issue [#586](https://github.com/juv4uk/wsm-desktop/issues/586) не є передумовою для цього набору.
 - Phase B автентифікації WSM-каналу окремий від цього кешу: результати збираються з офіційного Guix lock, а не з WSM-owned модулів каналу. Phase B лишається обов'язковою перед тим, як просити користувачів довіряти або фіксувати віддалені ревізії WSM-owned каналу, наприклад майбутній пакет `linux-libre-h170`.
 - Nouveau atomic-KMS overlay у PR [#767](https://github.com/juv4uk/wsm-desktop/pull/767) — окремий кандидат. Він має пройти Scheme evaluation на точному lock і повну збірку ядра, перш ніж потрапити до майбутнього маніфесту кешу.

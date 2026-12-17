@@ -1,6 +1,6 @@
 # Доповнення до аудиту upstream-інструментів WSM — 25.11.2026
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **дослідницьке доповнення; не є затвердженим маніфестом**
 - Критичний шлях: **ні** — дослідження не блокує перший preview-образ
