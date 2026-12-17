@@ -151,7 +151,7 @@ const
   OsDiskOff = 4;      { читання дисків недоступне в цій збірці чи режимі }
 
 procedure OsSetDiskHooks(Info: TOsDiskInfoHook; Read: TOsDiskReadHook);
-function OsDiskInfo(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+function OsDiskInfo(Index: LongInt; out Name: TOsDiskName; out Sectors: QWord): Boolean;
 function OsDiskRead(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
 function OsDiskCount: LongInt;
 
@@ -468,7 +468,7 @@ end;
 function OsDiskCount: LongInt;
 var
   N: LongInt;
-  Name: string;
+  Name: TOsDiskName;
   Sectors: QWord;
 begin
   N := 0;
@@ -480,7 +480,7 @@ end;
 { Діапазон перевіряє сам шар, а не хук: хук драйвера не мусить бути єдиним захистом. }
 function OsDiskRead(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
 var
-  Name: string;
+  Name: TOsDiskName;
   Sectors: QWord;
 begin
   FillChar(Data, SizeOf(Data), 0);

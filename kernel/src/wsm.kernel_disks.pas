@@ -27,9 +27,9 @@ uses
   vy_os_types,
   vy_disk_view;
 
-function OsInfo(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+function OsInfo(Index: LongInt; out Name: TOsDiskName; out Sectors: QWord): Boolean;
 var
-  S: ShortString;
+  S: TWsmDiskName;
 begin
   Result := WsmDiskInfo(Index, S, Sectors);
   if Result then
@@ -86,7 +86,8 @@ end;
 procedure WsmKernelDisksReport;
 var
   N, I: LongInt;
-  Name: AnsiString;
+  Name: TOsDiskName;
+  NameText: AnsiString;
   Sectors: QWord;
 begin
   N := OsDiskCount;
@@ -108,7 +109,8 @@ begin
     Say(' sectors=');
     SayDec(Sectors);
     Say(' name=');
-    Say(PAnsiChar(Name));
+    NameText := Name;
+    Say(PAnsiChar(NameText));
     Say(#10);
     { Сектор 0; потім перехід на сектор за межами диска, що має дати помилку у вікні, а не байти. }
     SayView(I);
