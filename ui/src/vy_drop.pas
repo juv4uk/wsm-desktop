@@ -112,13 +112,14 @@ begin
         else if (Target = okProgram) and (Source = okFile) then
           Result := 'відкрити файл програмою'
         else
-          Result := 'покласти ' + ObjectKindName(Source) + ' у ' +
-            ObjectKindName(Target);
+          Result := UTF8String('покласти ') + ObjectKindName(Source) +
+            UTF8String(' у ') + ObjectKindName(Target);
       end;
     dvNeedsConfirm:
-      Result := 'видалити ' + ObjectKindName(Source) + ' — це незворотно';
+      Result := UTF8String('видалити ') + ObjectKindName(Source) +
+        UTF8String(' — це незворотно');
     dvDeny:
-      Result := ObjectKindName(Source) + ' не можна покласти на ' +
+      Result := ObjectKindName(Source) + UTF8String(' не можна покласти на ') +
         ObjectKindName(Target);
   end;
 end;
