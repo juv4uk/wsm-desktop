@@ -107,6 +107,30 @@ begin
   Check('KeyName/ParseKey кругові', Ok and (Key = Ord('a')),
     Format('"%s" → %d', [Name, Key]));
 
+  WriteLn('== Доведені межі текстових значень ==');
+  Check('найдовша назва клавіші не обрізається',
+    KeyName(kBackspace) = 'backspace');
+  Check('назва клавіші вкладається у тип',
+    Length(KeyName(kBackspace)) <= KeyNameMaxBytes);
+  Check('повна комбінація не обрізається',
+    BindingText(kBackspace, modSuper or modCtrl or modAlt or modShift) =
+      'super+ctrl+alt+shift+backspace');
+  Check('повна комбінація вкладається у тип',
+    Length(BindingText(kBackspace,
+      modSuper or modCtrl or modAlt or modShift)) <= BindingTextMaxBytes);
+
+  E := MakeKey(kBackspace, modSuper or modCtrl or modAlt or modShift);
+  Check('рядок клавіатурної події не обрізається',
+    EventToLine(E) = 'k super+ctrl+alt+shift+backspace');
+  Check('рядок клавіатурної події вкладається у тип',
+    Length(EventToLine(E)) <= EventLineMaxBytes);
+
+  E := MakeMouse(evMouseMove, Low(LongInt), High(LongInt));
+  Check('рядок миші не обрізає крайні координати',
+    EventToLine(E) = 'm -2147483648 2147483647');
+  Check('рядок миші вкладається у тип',
+    Length(EventToLine(E)) <= EventLineMaxBytes);
+
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
   if Failures > 0 then
