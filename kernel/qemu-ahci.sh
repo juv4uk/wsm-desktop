@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+#
+# K6: приймальня AHCI (SATA) у QEMU. Завантажує справжній образ ядра (OVMF + TCG)
+# з тимчасовими дисками й перевіряє маркери серіалу та те, що файли дисків не змінились.
+#
+#   bash kernel/qemu-ahci.sh <wsm-k0-uefi.img> <каталог-артефактів> <шлях-до-wsm_k6_disk>
+#
+# Змінні: OVMF_CODE, OVMF_VARS (типово Debian/Ubuntu `ovmf`), QEMU (типово qemu-system-x86_64).
+#
+# Сценарії (кожен це окремий запуск ядра; образ ядра відкрито лише на читання, snapshot):
+#   active     q35 має вбудований AHCI. Образ ядра на порту 0, диск зі кадром WSMB на іншому порту.
+#              Режим active (гіпервізор видно): IDENTIFY і читання сектора 0 на кожному диску,
+#              кадр «WSM-K6 SCRATCH INITIAL» розпізнано, файл диска побайтово той самий.
+#   inventory  те саме, але `-cpu qemu64,-hypervisor`: ядро вважає машину фізичною. Лише огляд
+#              регістрів: жодного IDENTIFY, жодного читання, жодних записів у регістри портів.
+#              Це шлях, яким ядро піде на справжньому H170.
+#   foreign    диск без кадру WSMB: читання проходить, кадру немає, файл не змінився.
+#   absent     машина без AHCI (q35,sata=off, образ ядра на NVMe): status=absent, стіл піднявся.
+#
+# Це доводить поведінку емульованого контролера QEMU, а не фізичного заліза.
+set -euo pipefail
+
+IMAGE="${1:?usage: qemu-ahci.sh IMAGE OUTDIR DISKTOOL}"
+OUT="${2:?usage: qemu-ahci.sh IMAGE OUTDIR DISKTOOL}"
+DISKTOOL="${3:?usage: qemu-ahci.sh IMAGE OUTDIR DISKTOOL}"
+QEMU="${QEMU:-qemu-system-x86_64}"
+OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}"
+OVMF_VARS="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}"
+LIMIT="${K6_TIMEOUT:-120}"
+
+[[ -s "$IMAGE" ]] || { echo "K6-AHCI-QEMU-FAIL: no kernel image: $IMAGE" >&2; exit 1; }
+[[ -x "$DISKTOOL" ]] || { echo "K6-AHCI-QEMU-FAIL: no disk tool: $DISKTOOL" >&2; exit 1; }
+[[ -r "$OVMF_CODE" && -r "$OVMF_VARS" ]] || { echo "K6-AHCI-QEMU-FAIL: OVMF not found" >&2; exit 1; }
+mkdir -p "$OUT"
+failures=0
+
+fail() { echo "FAIL $*"; failures=$((failures + 1)); }
+pass() { echo "PASS $*"; }
+
+# run <сценарій> <файл-диска|-> <cpu> <machine> <boot: ahci|nvme>
+run() {
+  local name="$1" disk="$2" cpu="$3" machine="$4" boot="$5"
+  local log="$OUT/$name.serial.txt" vars="$OUT/$name.vars.fd" pid
+  cp "$OVMF_VARS" "$vars"
+  : > "$log"
+  local args=(-machine "$machine" -accel tcg -cpu "$cpu" -m 1024 -display none -vga std
+    -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
+    -drive "if=pflash,unit=1,format=raw,file=$vars"
+    -serial "file:$log" -no-reboot)
+  if [[ "$boot" == nvme ]]; then
+    args+=(-drive "if=none,id=k6boot,format=raw,file=$IMAGE,snapshot=on"
+      -device "nvme,drive=k6boot,serial=k6boot")
+  else
+    args+=(-drive "format=raw,file=$IMAGE,snapshot=on")
+  fi
+  if [[ "$disk" != "-" ]]; then
+    args+=(-drive "if=none,id=k6disk,format=raw,file=$disk"
+      -device "ide-hd,drive=k6disk,bus=ide.2")
+  fi
+  printf '%q ' "$QEMU" "${args[@]}" > "$OUT/$name.qemu.command"
+  "$QEMU" "${args[@]}" > "$OUT/$name.qemu.stdout" 2> "$OUT/$name.qemu.stderr" &
+  pid=$!
+  local waited=0
+  until grep -aqE 'WSM-K6 AHCI status=(done|absent|skip|fail)' "$log" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1; waited=$((waited + 1))
+    [[ $waited -lt $LIMIT ]] || break
+  done
+  # Дати ядру дописати рядок і піднятися до циклу подій.
+  sleep 3
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  tr -d '\000' < "$log" > "$log.clean" && mv "$log.clean" "$log"
+}
+
+has() { grep -aqE -- "$2" "$OUT/$1.serial.txt"; }
+need() { if has "$1" "$2"; then pass "$1: $3"; else fail "$1: $3 (pattern: $2)"; fi; }
+never() { if has "$1" "$2"; then fail "$1: $3 (unexpected: $2)"; else pass "$1: $3"; fi; }
+
+# ---- active ----
+"$DISKTOOL" make "$OUT/active.disk"
+cp "$OUT/active.disk" "$OUT/active.disk.before"
+run active "$OUT/active.disk" qemu64 q35 ahci
+need active 'WSM-K1 EXCEPTIONS=READY' 'kernel reached exception handlers before the probe'
+need active 'WSM-K6 AHCI mode=active reason=hypervisor' 'hypervisor seen: active mode chosen'
+need active 'WSM-K6 AHCI found pci=00:1f\.2 abar=0x[0-9a-f]{16} vs=0x[0-9a-f]{8} ports=[0-9]+ slots=[0-9]+ s64=[01] ae=[01] sata=2 controllers=1 readonly=1' 'ICH9 AHCI found by class code; two SATA disks seen'
+need active 'WSM-K6 AHCI port=0 det=3 ipm=1 sig=0x00000101 kind=sata' 'port 0: ATA signature'
+need active 'WSM-K6 AHCI port=2 det=3 ipm=1 sig=0x00000101 kind=sata' 'port 2: ATA signature'
+need active 'WSM-K6 AHCI port=0 IDENTIFY=PASS sectors=[0-9]+ model=QEMU HARDDISK' 'IDENTIFY on the boot image port'
+need active 'WSM-K6 AHCI port=2 IDENTIFY=PASS sectors=[0-9]+ model=QEMU HARDDISK' 'IDENTIFY on the scratch port'
+need active 'WSM-K6 AHCI port=0 READ=PASS' 'sector 0 read on the boot image (READ DMA EXT)'
+need active 'WSM-K6 AHCI port=0 FRAME=NONE' 'the boot image sector 0 is not a WSMB frame'
+need active 'WSM-K6 AHCI port=2 READ=PASS' 'sector 0 read on the scratch disk'
+need active 'WSM-K6 AHCI port=2 FRAME=PASS len=22 text=WSM-K6 SCRATCH INITIAL' 'scratch disk carries the expected WSMB frame'
+need active 'WSM-K6 AHCI status=done disks=2 read=2' 'both disks counted'
+need active 'WSM-K6 WINDOW line=SATA 00:1f\.2: диск 2, читання$' 'the line the System window shows names the controller and what was proven'
+need active 'WSM-K1 INPUT=READY' 'kernel continued to the input loop after the probe'
+need active 'WSM-K6 DISKS disk=0 sectors=[0-9]+ name=SATA 00:1f\.2 порт 0$' 'the boot disk is listed for the Disks window'
+need active 'WSM-K6 DISKS disk=1 sectors=[0-9]+ name=SATA 00:1f\.2 порт 2$' 'the scratch disk is listed'
+need active 'WSM-K6 DISKWIN disk=0 sector=1 row=4 text=0000: 45 46 49 20 50 41 52 54' 'the Disks window shows the GPT header (EFI PART) from sector 1'
+need active 'WSM-K6 DISKWIN disk=1 sector=0 row=4 text=0000: 57 53 4D 42 01 00 00 00 16 00 00 00 .*\|WSMB' 'the Disks window shows the WSMB frame of the scratch disk'
+never active 'байтів нема' 'no disk read failed in the Disks window'
+never active 'WSM-EXCEPTION' 'no CPU exception'
+never active 'AHCI port=[0-9]+ (IDENTIFY|READ)=FAIL' 'no failed command'
+cmp -s "$OUT/active.disk" "$OUT/active.disk.before" \
+  && pass "active: scratch disk file is byte-identical (nothing was written)" \
+  || fail "active: scratch disk file changed"
+
+# ---- inventory (ядро вважає машину фізичною) ----
+"$DISKTOOL" make "$OUT/inventory.disk"
+cp "$OUT/inventory.disk" "$OUT/inventory.disk.before"
+run inventory "$OUT/inventory.disk" qemu64,-hypervisor q35 ahci
+need inventory 'WSM-K6 AHCI mode=inventory reason=physical' 'no hypervisor bit: inventory mode chosen'
+need inventory 'WSM-K6 AHCI found pci=00:1f\.2 .* sata=2 controllers=1 readonly=1' 'controller and disks seen by register reads only'
+need inventory 'WSM-K6 AHCI port=0 det=3 ipm=1 sig=0x00000101 kind=sata' 'port 0 described from registers'
+need inventory 'WSM-K6 AHCI port=2 det=3 ipm=1 sig=0x00000101 kind=sata' 'port 2 described from registers'
+need inventory 'WSM-K6 AHCI status=done disks=2 read=0' 'nothing was read'
+need inventory 'WSM-K6 WINDOW line=SATA 00:1f\.2: дисків 2 \(огляд\)$' 'window line says inventory only'
+never inventory 'AHCI port=[0-9]+ (IDENTIFY|READ|FRAME)' 'no command was issued to any disk'
+need inventory 'WSM-K1 INPUT=READY' 'kernel continued after the inventory'
+need inventory 'WSM-K6 DISKS count=0' 'on a physical machine the Disks window has nothing to read'
+never inventory 'WSM-EXCEPTION' 'no CPU exception'
+cmp -s "$OUT/inventory.disk" "$OUT/inventory.disk.before" \
+  && pass "inventory: disk file is byte-identical" || fail "inventory: disk file changed"
+
+# ---- foreign (диск без кадру WSMB) ----
+"$DISKTOOL" make-raw "$OUT/foreign.disk"
+cp "$OUT/foreign.disk" "$OUT/foreign.disk.before"
+run foreign "$OUT/foreign.disk" qemu64 q35 ahci
+need foreign 'WSM-K6 AHCI port=2 READ=PASS' 'raw read of a non-WSM disk'
+need foreign 'WSM-K6 AHCI port=2 FRAME=NONE' 'no WSMB frame reported'
+need foreign 'WSM-K6 AHCI status=done disks=2 read=2' 'disks read, no frame needed'
+cmp -s "$OUT/foreign.disk" "$OUT/foreign.disk.before" \
+  && pass "foreign: disk file is byte-identical" || fail "foreign: disk file changed"
+
+# ---- absent ----
+run absent - qemu64 q35,sata=off nvme
+need absent 'WSM-K6 AHCI status=absent' 'no AHCI controller: reported absent'
+need absent 'WSM-K6 WINDOW line=SATA: контролера немає$' 'window line says there is no SATA controller'
+never absent 'WSM-K6 AHCI (found|mode|port)' 'no controller activity without a controller'
+need absent 'WSM-K1 INPUT=READY' 'kernel continued without a controller'
+
+echo "K6_AHCI_QEMU_FAILURES=$failures"
+if [[ $failures -eq 0 ]]; then
+  echo "K6_QEMU_AHCI=PASS"
+else
+  echo "K6_QEMU_AHCI=FAIL"
+  exit 1
+fi

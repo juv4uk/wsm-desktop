@@ -87,10 +87,10 @@ procedure AppBuildMenu(var Wm: TWm; P: LongInt);
   незавершені декларації зовнішніх реєстраторів не є командами UI.
   Порядок — за оцінкою; при рівних оцінках порядок слотів програм
   і реєстру зберігається, тож результат стабільний між запусками. }
-function AppSearchActions(const Query: string): TAppSearchResult;
+function AppSearchActions(const Query: ShortString): TAppSearchResult;
 { Безпечне читання знайденої дії для UI: назва програми, специфікація й команда.
   Віддає копію, а не mutable pointer до внутрішнього реєстру. }
-function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: string;
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: ShortString;
   out Action: TActionSpec; out Command: LongInt): Boolean;
 { Кількість програм AppDefine; вони мають номери AppFirstUser .. AppFirstUser+AppCount-1. }
 function AppCount: LongInt;
@@ -102,6 +102,10 @@ function AppOwns(App: LongInt): Boolean;
 function AppOpen(var Wm: TWm; P: LongInt; var Damage: TRegion): Boolean;
 { Клавіша для активної програми каркасу: дія з меню або власна клавіша. }
 function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+{ Системне сполучення має перевагу над сполученням активної програми
+  (docs/UI-SHORTCUTS.md). Шукає в реєстрах усіх програм дію групи 'system'
+  з такою клавішею; повертає номер програми або -1. }
+function AppSystemShortcut(Key, Mods: LongInt; out ActionIndex: LongInt): LongInt;
 { Права кнопка в активному вікні програми: вуса з її доступними діями. }
 function AppContextMenu(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
 { Виконує команди програм каркасу з черги віконного менеджера. }
@@ -136,7 +140,26 @@ var
   Count: LongInt = 0;
   LastError: string[127] = '';
 
-function AppSearchActions(const Query: string): TAppSearchResult;
+function AppSystemShortcut(Key, Mods: LongInt; out ActionIndex: LongInt): LongInt;
+var
+  P, I: LongInt;
+begin
+  Result := -1;
+  ActionIndex := -1;
+  for P := AppFirstUser to AppFirstUser + Count - 1 do
+  begin
+    I := ActionRegistryFindShortcut(Programs[P].Actions, Key, Mods);
+    if I < 0 then
+      Continue;
+    if Programs[P].Actions.Items[I].Group <> 'system' then
+      Continue;
+    ActionIndex := I;
+    Result := P;
+    Exit;
+  end;
+end;
+
+function AppSearchActions(const Query: ShortString): TAppSearchResult;
 var
   P, I, S, K, ActionIndex: LongInt;
   Local: TActionSearchResult;
@@ -184,7 +207,7 @@ begin
     end;
 end;
 
-function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: string;
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: ShortString;
   out Action: TActionSpec; out Command: LongInt): Boolean;
 var
   P, I: LongInt;
@@ -668,12 +691,19 @@ end;
 
 function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 var
-  P, I: LongInt;
+  P, I, G: LongInt;
 begin
   Result := False;
   P := ActiveApp(Wm);
   if not AppOwns(P) then
     Exit;
+  { Спершу системне сполучення: воно має перевагу над сполученням програми. }
+  G := AppSystemShortcut(Key, Mods, I);
+  if (G >= 0) and (I >= 0) then
+  begin
+    RunAction(Wm, G, I, Damage);
+    Exit(True);
+  end;
   I := ActionRegistryFindShortcut(Programs[P].Actions, Key, Mods);
   if I >= 0 then
   begin
@@ -693,7 +723,7 @@ var
 begin
   Result := False;
   P := ActiveApp(Wm);
-  Top := ActiveTop(Wm);
+  Top := KeyTop(Wm);
   if (not Valid(P)) or (Top < 0) or (Wm.Win[Top].Kind <> Programs[P].Kind) then
     Exit;
   if (X < Wm.Win[Top].X) or (X >= Wm.Win[Top].X + Wm.Win[Top].W) or

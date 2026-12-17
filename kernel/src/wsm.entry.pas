@@ -24,6 +24,11 @@ uses
   wsm.kernel_input,
   wsm.kernel_irq,
   wsm.rtc,
+  wsm.kernel_virtio,
+  wsm.kernel_ahci,
+  wsm.kernel_nvme,
+  wsm.kernel_disks,
+  wsm_block_info,
   vy_os_types,
   vy_os,
   wsm.input;
@@ -68,6 +73,8 @@ end;
 procedure KMain; cdecl;
 var
   Status: LongInt;
+  StorageLine: AnsiString;
+  StorageIdx: LongInt;
   Event: TWsmInputEvent;
   MovePending: Boolean;
   MoveX, MoveY: LongInt;
@@ -96,6 +103,10 @@ begin
   { Без цього vy_clock у ядрі показував би нулі: шар має джерело часу,
     лише якщо його підставили. }
   OsSetClockHook(@KernelClock);
+  { Вікно «Система» бере рядок про диск звідси: ядро каже лише те, що довела проба K6. }
+  OsSetStorageHook(@WsmStorageLine);
+  { Вікно «Диски» читає сектори лише через реєстр, який наповнюють проби K6 у віртуальній машині. }
+  WsmKernelDisksInstall;
   { Маркер для приймальні. Мало підставити джерело — треба знати, що
     воно ВІДДАЄ. Тому друкуємо те, що прочитали з CMOS: приймальня
     перевірить, що години й хвилини в межах і що це не сміття. }
@@ -148,6 +159,24 @@ begin
   end;
   WsmKernelIrqEnablePs2;
   Say('WSM-K1 INPUT=READY'#10);
+
+  { K6: VirtIO-диск. Після встановлення обробників винятків, щоб збій був видно маркером
+    WSM-EXCEPTION, а не мовчазним перезапуском. Відмова проби не зупиняє ядро. }
+  WsmKernelVirtioBlkProbe(SavedBootInfo);
+  { K6: SATA. На фізичній машині лише огляд регістрів, у віртуальній ще й читання секторів. }
+  WsmKernelAhciProbe(SavedBootInfo);
+  { K6: NVMe. На фізичній машині лише огляд регістрів, у віртуальній ще й читання сектора. }
+  WsmKernelNvmeProbe(SavedBootInfo);
+  { Те, що побачить вікно «Система»: той самий хук, який вона викличе. Приймальня звіряє. }
+  for StorageIdx := 0 to OsStorageLines - 1 do
+  if OsStorageLine(StorageIdx, StorageLine) then
+  begin
+    Say('WSM-K6 WINDOW line=');
+    Say(PAnsiChar(StorageLine));
+    Say(''#10);
+  end;
+  { Те, що покаже вікно «Диски»: ті самі рядки перегляду, що малює програма. }
+  WsmKernelDisksReport;
 
   MovePending := False;
   MoveLogged := 0;

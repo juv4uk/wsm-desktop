@@ -42,6 +42,19 @@ type
     підставляє сюди свій читач. Хост лишає nil і бере системний час. }
   TOsClockHook = function(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
 
+  { Рядок номер Index (з нуля) про сховище для вікна «Система». Хост лишає nil; ядро підставляє те, що
+    справді довело (K6). False означає «нічого сказати»: вікно рядка не показує. }
+  TOsStorageHook = function(Index: LongInt; out Line: string): Boolean;
+
+  { Один сектор диска (512 байтів). }
+  TOsSector = array[0..511] of Byte;
+
+  { Диск номер Index (з нуля) для вікна «Диски»: назва й кількість доступних секторів. False означає
+    «такого диска нема». Хост лишає nil; ядро підставляє лише диски, які довела проба K6 у VM. }
+  TOsDiskInfoHook = function(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+  { Читання одного сектора. Лише читання: запису в цьому шарі нема. Повертає OsDiskOk або код помилки. }
+  TOsDiskReadHook = function(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
+
 type
   TOsSearchRec = record
     Name: string;

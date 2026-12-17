@@ -2,10 +2,12 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХІВ — legacy installer contract (2026-12-16).** Python-модулі `wsm_install/`, runtime launchers і старі frontend-и вилучені. Текст нижче зберігає історичні вимоги, але не описує активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не відновлювати старі шляхи або команди.
+> **АРХІВ / LEGACY — стан 2026-12-17.** Цей документ описує попередню Guix System/Linux-libre, Python та/або Calamares/CLI/TUI лінію. Ці backend-и, runtime й frontend-и не є активним продуктом, build path, package manager або required CI. Увесь текст нижче, включно зі статусами, командами, тестами й вимогами, збережено для історії та provenance; він не є чинною специфікацією й не повинен виконуватися чи відновлюватися.
+>
+> **Актуальна межа:** user-facing інсталятор — вікна FPC «Вишні»; нині це read-only preview без повного production lifecycle та без destructive APPLY на фізичні диски. Див. [INSTALLER-UI.md](INSTALLER-UI.md) та наступні кроки [#1651–#1655](https://github.com/juv4uk/wsm-desktop/issues/1651). Не плутати ці історичні вимоги з чинною реалізацією.
 
 
-- Статус: **read-only preview; APPLY вимкнено**
+- Архівний статус: **Python/Free Vision TUI preview; user-facing frontend видалено**
 - Код: `wsm_install/tui.py` (Python) і `tools/pascal/wsm_tui_fv.pas` (Free Vision)
 - Тести: `tests/test_tui.py`, `tests/test_tui_fv_source.py`
 - Спільний UX-контракт трьох режимів: INSTALLER.md
@@ -40,7 +42,7 @@ TUI дозволяє вибрати диск і firmware mode, перевіри�
 - `ListDisks` читає `/sys/block`, відкидає `loop`, `ram`, `zram`, `sr`, `dm-`, `md` і сортує кандидатів за назвою — ті самі правила, що й у Python-ekвіваленті;
 - план створюється лише сусіднім `wsm-partition` після повторного введення шляху диска; FV-застосунок ніколи не викликає `sgdisk`, `mkfs` чи `mount`;
 - APPLY лишається вимкненим у спільному backend; цей frontend не має жодного прапорця, щоб відкрити його;
-- програма працює тільки з FPC 3.3.1 (`FV_UNICODE` + `cwstring`); Guix 3.2.2 має однобайтові FV-юніти й не може зібрати цей renderer, тому ціль `wsm-tui` винесено з `all` у Makefile. Рецепт цього компілятора в каналі — окрема зміна PR #911; поки він не злитий у `main`, збірку слід вказувати через `make FPC=/path/to/fpc-3.3.1/bin/fpc wsm-tui`;
+- програма працює тільки з FPC 3.3.1 (`FV_UNICODE` + `cwstring`); Guix 3.2.2 має однобайтові FV-юніти й не може зібрати цей renderer, тому ціль `wsm-tui` винесено з `all` у Makefile. Рецепт цього компілятора вже є в каналі як `(wsm packages fpc-trunk)` (PR #911, злито в `main`); збірку вказуємо через `make FPC=/path/to/fpc-3.3.1/bin/fpc wsm-tui`;
 - екранний smoke у pty підтверджує UTF-8 кирилицю, рамки, вибір і появу плану з `executed:false`; це не BIOS/UEFI acceptance і не доказ реального інсталятора.
 
 Перевірка джерела (`tests/test_tui_fv_source.py`) фіксує Unicode-юніти, відсутність прямих руйнівних команд, повторне підтвердження диска й відмову від APPLY. Вона не підміняє інтерактивний smoke на реальному tty.

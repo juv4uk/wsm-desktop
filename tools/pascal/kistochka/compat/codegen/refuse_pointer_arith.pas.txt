@@ -4,5 +4,5 @@ program refuse_pointer_arith;
 var I: LongInt; P: ^LongInt;
 begin
   P := @I;
-  Inc(P);
+  P := P + 1;
 end.

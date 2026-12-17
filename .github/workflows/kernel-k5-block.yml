@@ -75,6 +75,52 @@ jobs:
             -obuild/kernel/wsm-dma-x86-64-selftest \
             kernel/wsm_dma_x86_64_selftest.lpr
           build/kernel/wsm-dma-x86-64-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-mmio-map-selftest \
+            kernel/wsm_mmio_map_selftest.lpr
+          build/kernel/wsm-mmio-map-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-virtio-blk-pci-selftest \
+            kernel/wsm_virtio_blk_pci_selftest.lpr
+          build/kernel/wsm-virtio-blk-pci-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-block-info-selftest \
+            kernel/wsm_block_info_selftest.lpr
+          build/kernel/wsm-block-info-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-ahci-selftest \
+            kernel/wsm_ahci_selftest.lpr
+          build/kernel/wsm-ahci-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-nvme-selftest \
+            kernel/wsm_nvme_selftest.lpr
+          build/kernel/wsm-nvme-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-disk-list-selftest \
+            kernel/wsm_disk_list_selftest.lpr
+          build/kernel/wsm-disk-list-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -Cn kernel/wsm_virtio_x86_64.pas
+
+      - name: Confirm the MMIO accessors and fence are real instructions
+        run: |
+          set -euo pipefail
+          objdump -d build/kernel/wsm_virtio_x86_64.o > build/kernel/wsm_virtio_x86_64.dis
+          grep -Eq 'movzbl[[:space:]]+\(%rdi\),%eax' build/kernel/wsm_virtio_x86_64.dis
+          grep -Eq 'movzwl[[:space:]]+\(%rdi\),%eax' build/kernel/wsm_virtio_x86_64.dis
+          grep -Eq 'mov[[:space:]]+\(%rdi\),%eax' build/kernel/wsm_virtio_x86_64.dis
+          grep -Eq 'mov[[:space:]]+%sil,\(%rdi\)' build/kernel/wsm_virtio_x86_64.dis
+          grep -Eq 'mov[[:space:]]+%si,\(%rdi\)' build/kernel/wsm_virtio_x86_64.dis
+          grep -Eq 'mov[[:space:]]+%esi,\(%rdi\)' build/kernel/wsm_virtio_x86_64.dis
+          grep -Eq 'mfence' build/kernel/wsm_virtio_x86_64.dis
+          echo "WSM_VIRTIO_X86_64_OBJECT_OK"
 
       - name: Confirm the privileged instructions are in the compiled unit
         run: |
@@ -95,7 +141,13 @@ jobs:
             kernel/wsm_block.pas kernel/wsm_virtio_blk.pas \
             kernel/wsm_virtio_pci.pas kernel/wsm_pci_mech1.pas \
             kernel/wsm_pci_x86_64.pas kernel/wsm_dma.pas \
-            kernel/wsm_dma_x86_64.pas; then
+            kernel/wsm_dma_x86_64.pas kernel/wsm_mmio_map.pas \
+            kernel/wsm_virtio_blk_pci.pas kernel/wsm_virtio_x86_64.pas \
+            kernel/src/wsm.kernel_virtio.pas kernel/wsm_block_info.pas \
+            kernel/wsm_ahci.pas kernel/src/wsm.kernel_ahci.pas \
+            kernel/wsm_nvme.pas kernel/src/wsm.kernel_nvme.pas \
+            kernel/wsm_disk_list.pas kernel/src/wsm.kernel_disks.pas \
+            kernel/src/wsm.kernel_hw.pas; then
             echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
           fi
