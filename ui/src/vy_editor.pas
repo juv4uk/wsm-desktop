@@ -573,16 +573,9 @@ var
 begin
   if not AppDeclared(AppEditor) then
     Exit;
-  if Session.Buffer = nil then
-  begin
-    AppEnable(AppEditor, 'editor.undo', False, 'буфера немає');
-    AppEnable(AppEditor, 'editor.redo', False, 'буфера немає');
-    AppEnable(AppEditor, 'editor.save', False, 'буфера немає');
-    Exit;
-  end;
-  CanUndo := Session.Buffer^.OpCount > 0;
-  CanRedo := Session.Buffer^.RedoCount > 0;
-  CanSave := EditModified(Session.Buffer^);
+  CanUndo := Session.Buffer.OpCount > 0;
+  CanRedo := Session.Buffer.RedoCount > 0;
+  CanSave := EditModified(Session.Buffer);
   Busy := Session.BuildBusy;
   AppEnable(AppEditor, 'editor.undo', CanUndo, 'нічого скасовувати');
   AppEnable(AppEditor, 'editor.redo', CanRedo, 'нічого повторювати');
