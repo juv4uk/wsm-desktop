@@ -2,7 +2,11 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: **proposed / policy draft**
+> **АРХІВ / LEGACY — стан 2026-12-17.** Цей документ описує попередню Guix System/Linux-libre, Python та/або Calamares/CLI/TUI лінію. Ці backend-и, runtime й frontend-и не є активним продуктом, build path, package manager або required CI. Увесь текст нижче, включно зі статусами, командами, тестами й вимогами, збережено для історії та provenance; він не є чинною специфікацією й не повинен виконуватися чи відновлюватися.
+>
+> **Актуальна межа:** user-facing інсталятор — вікна FPC «Вишні»; нині це read-only preview без повного production lifecycle та без destructive APPLY на фізичні диски. Див. [INSTALLER-UI.md](INSTALLER-UI.md) та наступні кроки [#1651–#1655](https://github.com/juv4uk/wsm-desktop/issues/1651). Не плутати ці історичні вимоги з чинною реалізацією.
+
+- Архівний статус: **historical policy draft for the previous Linux/Guix live-installer model**
 - Пов'язано: [#3 — hardware preflight](https://github.com/juv4uk/wsm-desktop/issues/3), [#5 — report schema](https://github.com/juv4uk/wsm-desktop/issues/5), [#6 — collector](https://github.com/juv4uk/wsm-desktop/issues/6), [#12 — handoff contract](https://github.com/juv4uk/wsm-desktop/issues/12), [#13 — read-only installer prototype](https://github.com/juv4uk/wsm-desktop/issues/13), [#14 — QEMU harness](https://github.com/juv4uk/wsm-desktop/issues/14), [#16 — driver/runtime firmware evidence](https://github.com/juv4uk/wsm-desktop/issues/16), [#18 — topology](https://github.com/juv4uk/wsm-desktop/issues/18), [#24 — this task](https://github.com/juv4uk/wsm-desktop/issues/24)
 - Вхідна модель: Hardware Evidence Report schema v1.0.0 та inventory-only collector v0.1.0 з PR #9
 

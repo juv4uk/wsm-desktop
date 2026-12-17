@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Купа ядра на хості: вирівнювання, цілісність вмісту під випадковим навантаженням,
-  повторне використання, вичерпання й відмова на подвійному звільненні. }
+  повторне використання, межі вказівників, вичерпання й повторна ініціалізація. }
 program wsm_kheap_selftest;
 
 {$mode objfpc}{$H+}
@@ -10,6 +10,8 @@ uses
 
 var
   Arena: array[0..4 * 1024 * 1024 - 1] of Byte;
+  SmallArena: array[0..30] of Byte;
+  ForeignByte: Byte;
   Checks, Failed: LongInt;
 
 procedure Check(Ok: Boolean; const What: string);
@@ -94,12 +96,37 @@ begin
 
   KHeapInit(@Arena, SizeOf(Arena));
   A := KGetMem(100);
+  Check(KMemSize(A) >= 100, 'живий блок має правильний розмір');
+  Check(KMemSize(@ForeignByte) = 0, 'чужий вказівник відхилено без читання пам’яті');
+  Check(KFreeMem(@ForeignByte) = 0, 'чужий вказівник не потрапляє у free-list');
+  Check(KMemSize(Pointer(1)) = 0, 'малий некоректний вказівник відхилено');
+  Check(KFreeMem(Pointer(1)) = 0, 'малий некоректний вказівник не звільняється');
+  Check(KMemSize(Pointer(PtrUInt(A) + 1)) = 0, 'невирівняний вказівник відхилено');
+  Check(KFreeMem(Pointer(PtrUInt(A) + 1)) = 0, 'невирівняний вказівник не звільняється');
+  Check(KMemSize(Pointer(PtrUInt(A) + 16)) = 0, 'вказівник усередину блока відхилено');
+  Check(KFreeMem(Pointer(PtrUInt(A) + 16)) = 0, 'внутрішню адресу не звільнено');
+  Check(KMemSize(Pointer(PtrUInt(@Arena) + SizeOf(Arena) + 16)) = 0,
+    'вказівник за кінцем арени відхилено');
   Check(KFreeMem(A) >= 100, 'звільнення повертає розмір блока');
   Check(KFreeMem(A) = 0, 'подвійне звільнення відхилено');
   B := KGetMem(100);
   Check(B = A, 'звільнений блок використано знову');
   Check(KGetMem(SizeOf(Arena)) = nil, 'завеликий запит дає nil');
   Check(KFreeMem(nil) = 0, 'звільнення nil');
+
+  KHeapInit(nil, SizeOf(Arena));
+  Check(KGetMem(1) = nil, 'nil-арена залишає купу неактивною');
+  KHeapInit(@Arena, 0);
+  Check(KGetMem(1) = nil, 'нульовий розмір арени відхилено');
+  KHeapInit(@SmallArena, SizeOf(SmallArena));
+  Check(KGetMem(1) = nil, 'арена менш як мінімальний блок відхилена');
+  KHeapInit(Pointer(High(PtrUInt) - 7), 64);
+  Check(KGetMem(1) = nil, 'переповнення адреси арени відхилено');
+
+  KHeapInit(@Arena, SizeOf(Arena));
+  A := KGetMem(100);
+  KHeapInit(@Arena, SizeOf(Arena));
+  Check(KMemSize(A) = 0, 'повторна ініціалізація анулює старі адреси');
 
   KHeapInit(@Arena, SizeOf(Arena));
   N := 0;
