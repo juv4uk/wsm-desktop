@@ -61,6 +61,11 @@ powershell -File kernel\run-qemu.ps1
 Локальний entrypoint — `make fpc-system`; він збирає Pascal tools, host UI та
 UEFI kernel image з явно переданих native й embedded FPC.
 
+Інсталяція належить вікнам «Вишні» (`ui/src/vy_install*.pas`, «Пакети»). Поточна
+реалізація — безпечний preview: повного production lifecycle та destructive
+APPLY ще немає; фізичні диски не змінюються. Межі й перевірений стан: [INSTALLER-UI](docs/INSTALLER-UI.md).
+Попередні Guix/Calamares/CLI/TUI інструкції збережені лише як [архів](docs/ROADMAP.md#спадок-guix).
+
 ## Що працює, а що ні
 
 Перевірено в QEMU (OVMF), **не на фізичному залізі**:
@@ -100,7 +105,8 @@ UEFI kernel image з явно переданих native й embedded FPC.
 - [Реєстр рішень](docs/DECISIONS.md)
 - [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
 - [Апаратний звіт](docs/hardware/HWCHECK.md): FPC read-only PCI report (`make -C tools/pascal wsm-hwcheck`)
-- [Архів попередньої лінії](docs/ROADMAP.md#спадок-guix): історичні інсталятор, канал і pre-release
+- [Поточний інсталятор](docs/INSTALLER-UI.md): FPC-вікна, read-only preview та чіткі межі безпеки.
+- [Архів попередньої лінії](docs/ROADMAP.md#спадок-guix): історичні інсталятор, канал, профілі й pre-release.
 
 ## Стадія
 
