@@ -512,6 +512,7 @@ begin
   Check('програми: після alt+tab меню відповідає активній програмі', Wm.MenuApp = ActiveApp(Wm));
   RunScript('програми: без вікон меню стола', ['k alt+f4', 'k alt+f4', 'k alt+f4'], Wm, Final);
   { Стіл має три меню: «Файл», «Вікно» і «Система» з діями живлення. }
+  WriteLn('ДІАГНОСТИКА: Count=', Wm.Count, ' MenuApp=', Wm.MenuApp, ' M0=', Wm.MenuName[0], ' M1=', Wm.MenuName[1], ' M2=', Wm.MenuName[2], ' M3=', Wm.MenuName[3], ' C0=', Wm.MenuCount[0]);
   Check('програми: стіл має «Файл», «Вікно» і «Система»',
         (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = 'Вікно')
         and (Wm.MenuName[2] = 'Система') and (Wm.MenuName[3] = '') and (Wm.MenuCount[0] = 4));
