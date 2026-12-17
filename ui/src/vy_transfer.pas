@@ -58,6 +58,10 @@ type
     Leftovers: LongInt;   { скільки шляхів не вдалося прибрати }
   end;
 
+  { Результат — скінченна множина повідомлень; максимум ShortString (255 байтів).
+    Шляхи та інші довільні тексти лишаються необмеженими. }
+  TTransferResultText = ShortString;
+
 { NeededBytes — скільки місця потрібно (0, якщо невідомо: перевірку пропущено);
   FreeBytes — скільки вільно. }
 function TransferItems(Fs: TFs; const Sources: TTransferPaths; Count: LongInt;
@@ -65,7 +69,7 @@ function TransferItems(Fs: TFs; const Sources: TTransferPaths; Count: LongInt;
   NeededBytes, FreeBytes: Int64): TTransferReport;
 
 { Зрозуміла назва результату для журналу й підказок. }
-function TransferResultName(R: TTransferResult): string;
+function TransferResultName(R: TTransferResult): TTransferResultText;
 
 { Прибрати дерево, яке створили ми. Повертає False, якщо щось лишилося. }
 function RemoveTree(Fs: TFs; const P: string): Boolean;
@@ -205,7 +209,7 @@ begin
   Result := Report(trOk, Done, -1, 0);
 end;
 
-function TransferResultName(R: TTransferResult): string;
+function TransferResultName(R: TTransferResult): TTransferResultText;
 begin
   case R of
     trOk: Result := 'виконано';
