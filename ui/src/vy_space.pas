@@ -59,6 +59,7 @@ function SpaceCameraZoomAt(var Camera: TSpaceCamera;
 { Консервативна межа похибки для циклу screen -> world -> screen,
   у пікселях. -1 означає некоректний масштаб. }
 function SpaceRoundTripErrorBound(ScaleQ16: LongInt): LongInt;
+function SpaceWorldRoundTripErrorBound(ScaleQ16: LongInt): LongInt;
 
 implementation
 
@@ -209,6 +210,16 @@ begin
     and rounds by <= 1/2 pixel: floor(scale/2 + 1/2). }
   Result := LongInt((Int64(ScaleQ16) + SpaceScaleOne) div
     (2 * Int64(SpaceScaleOne)));
+end;
+
+function SpaceWorldRoundTripErrorBound(ScaleQ16: LongInt): LongInt;
+begin
+  if not SpaceScaleValid(ScaleQ16) then
+    Exit(-1);
+  { forward rounds by <= 1/2 pixel, then inverse scales that error
+    and rounds by <= 1/2 world unit: floor(1/(2*scale) + 1/2). }
+  Result := LongInt((Int64(SpaceScaleOne) + ScaleQ16) div
+    (2 * Int64(ScaleQ16)));
 end;
 
 end.
