@@ -26,6 +26,8 @@ const
   KISTOCHKA_PARAM_UNTYPED = 1;
   { Value вузла akVariableDeclaration: змінна з export/public name. }
   KISTOCHKA_VAR_EXPORT = 1;
+  { Value вузла akArrayType: відкритий масив `array of T`. }
+  KISTOCHKA_ARRAY_OPEN = 1;
   KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
   KISTOCHKA_AST_INTRINSIC_SYMBOL = -2;
 
