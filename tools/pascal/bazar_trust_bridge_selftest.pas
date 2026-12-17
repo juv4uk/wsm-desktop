@@ -37,8 +37,12 @@ begin
     Ord(TrustOfNarInfo(WithSig, False)), Ord(tlBroken));
   Check('без підпису → без підпису',
     Ord(TrustOfNarInfo(NoSig, False)), Ord(tlUnsigned));
-  Check('без підпису, але «перевірено» → довірено (факт сильніший)',
-    Ord(TrustOfNarInfo(NoSig, True)), Ord(tlTrusted));
+  Check('Verified без поля Signature → суперечливий стан',
+    Ord(SignatureStateOf(True, False)), Ord(ssInvalid));
+  Check('без підпису й суперечлива перевірка → зіпсовано',
+    Ord(TrustOfNarInfo(NoSig, True)), Ord(tlBroken));
+  Check('суперечливі факти не дозволяють встановлення',
+    Ord(TrustAllowsInstall(TrustOfNarInfo(NoSig, True))), 0);
   Check('хитрий текст → без підпису',
     Ord(TrustOfNarInfo(Trick, False)), Ord(tlUnsigned));
 
