@@ -103,6 +103,7 @@ const
   MaxFrame = 4194304;
   MaxPoolBytes = 65536;
   MaxPoolFixups = 1024;
+  MaxInitThunks = 256;
 
 type
   TTypeId = (ttNone, ttByte, ttWord, ttLongWord, ttQWord, ttShortInt,
@@ -187,6 +188,9 @@ var
     звернення — lea reg, [rip + пул] з виправленням у кінці. }
   PoolData: array[0..MaxPoolBytes - 1] of Byte;
   PoolLength: LongInt;
+  { Ініціалізатори глобальних змінних: шматки коду, що викликаються на старті. }
+  InitThunk: array[0..MaxInitThunks - 1] of LongInt;
+  InitCount: LongInt;
   PoolFixPosition, PoolFixOffset: array[0..MaxPoolFixups - 1] of LongInt;
   PoolFixCount: LongInt;
   HeaderSize: LongInt = LinuxHeaderSize;
@@ -686,7 +690,9 @@ end;
 function AssignableDesc(D: LongInt; const E: TExpr): Boolean;
 begin
   if IsPointerDesc(D) then
-    AssignableDesc := (E.Cls = ecP) and ((E.Desc = -1) or (E.Desc = D))
+    { Pointer (Target = -1) сумісний з будь-яким вказівником в обидва боки. }
+    AssignableDesc := (E.Cls = ecP) and ((E.Desc = -1) or (E.Desc = D) or
+      (Descs[D].Target = -1) or ((E.Desc >= 0) and (Descs[E.Desc].Target = -1)))
   else
     AssignableDesc := Assignable(ScalarOf(D), E);
 end;
@@ -1210,6 +1216,7 @@ begin
   if TypeByName(Offset, Length) <> ttNone then
     Exit(Ord(TypeByName(Offset, Length)));
   { Стандартні вказівники FPC на скаляри: PByte = ^Byte тощо. }
+  if WordIs(Offset, Length, 'pointer') then Exit(PointerTo(-1, Node));
   if WordIs(Offset, Length, 'pbyte') then Exit(PointerTo(Ord(ttByte), Node));
   if WordIs(Offset, Length, 'pword') then Exit(PointerTo(Ord(ttWord), Node));
   if WordIs(Offset, Length, 'plongword') then Exit(PointerTo(Ord(ttLongWord), Node));
@@ -1508,6 +1515,12 @@ end;
 
 procedure StepDeref(var D: LongInt; Node: TAstNodeId);
 begin
+  if IsPointerDesc(D) and (Descs[D].Target < 0) then
+  begin
+    Fail(ceTypeMismatch, Node);          { Pointer без типу не розіменовується }
+    D := -1;
+    Exit;
+  end;
   if not IsPointerDesc(D) then
   begin
     Fail(ceTypeMismatch, Node);
@@ -2290,6 +2303,59 @@ begin
 end;
 
 { Приведення цілого до цілого типу: T(X). Розширення чи обрізання в rax. }
+{ Ім'я типу-вказівника для приведення PQ(X), Pointer(X), PByte(X); -1, якщо це не він. }
+function CastPointerDesc(Callee: TAstNodeId): LongInt;
+var
+  Offset, Length, Index: LongInt;
+begin
+  CastPointerDesc := -1;
+  if Tree^.Nodes[Callee].Kind <> akIdentifier then
+    Exit;
+  Offset := Tree^.Nodes[Callee].StartOffset;
+  Length := NodeLength(Callee);
+  if WordIs(Offset, Length, 'pointer') then CastPointerDesc := PointerTo(-1, Callee)
+  else if WordIs(Offset, Length, 'pbyte') then CastPointerDesc := PointerTo(Ord(ttByte), Callee)
+  else if WordIs(Offset, Length, 'pword') then CastPointerDesc := PointerTo(Ord(ttWord), Callee)
+  else if WordIs(Offset, Length, 'plongword') or WordIs(Offset, Length, 'pdword') then
+    CastPointerDesc := PointerTo(Ord(ttLongWord), Callee)
+  else if WordIs(Offset, Length, 'pqword') then CastPointerDesc := PointerTo(Ord(ttQWord), Callee)
+  else if WordIs(Offset, Length, 'plongint') then CastPointerDesc := PointerTo(Ord(ttLongInt), Callee)
+  else if WordIs(Offset, Length, 'pint64') then CastPointerDesc := PointerTo(Ord(ttInt64), Callee)
+  else if WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') then
+    CastPointerDesc := PointerTo(Ord(ttChar), Callee)
+  else
+  begin
+    Index := FindUserType(Offset, Length);
+    if (Index >= 0) and (Descs[UserTypes[Index].Desc].Kind = dkPointer) then
+      CastPointerDesc := UserTypes[Index].Desc;
+  end;
+end;
+
+{ Приведення вказівника: з іншого вказівника чи з цілого (адреса). }
+function PointerCast(Node, Callee: TAstNodeId; D: LongInt): TExpr;
+var
+  Argument: TAstNodeId;
+  E: TExpr;
+begin
+  Result := ConstExprOf(ecS, 0);
+  Result.IsConst := False;
+  Argument := Tree^.Nodes[Callee].NextSibling;
+  if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  E := Expression(Argument);
+  if Failure <> ceNone then
+    Exit;
+  if (E.Cls <> ecP) and (E.Cls <> ecS) and (E.Cls <> ecU) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  Result := ExprOfDesc(D);
+end;
+
 function CastExpression(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
 var
   Argument: TAstNodeId;
@@ -2398,6 +2464,8 @@ begin
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
           NodeLength(Callee))) then
           Result := CastExpression(Node, Callee)
+        else if CastPointerDesc(Callee) >= 0 then
+          Result := PointerCast(Node, Callee, CastPointerDesc(Callee))
         else
         begin
           Routine := CalledRoutine(Callee);
@@ -4205,29 +4273,56 @@ begin
 end;
 
 { Секція var: глобальна в програмі, локальна в підпрограмі. }
+function IsTypeNodeKind(Kind: TAstNodeKind): Boolean;
+begin
+  IsTypeNodeKind := (Kind = akNamedType) or (Kind = akPointerType) or
+    (Kind = akProceduralType) or (Kind = akArrayType) or
+    (Kind = akRecordType) or (Kind = akEnumerationType);
+end;
+
 procedure DeclareVariables(Section: TAstNodeId; var FrameSlots: LongInt);
 var
-  Declaration, Child, TypeNode: TAstNodeId;
+  Declaration, Child, TypeNode, InitNode: TAstNodeId;
   Symbol: TSymbol;
-  D, Slots: LongInt;
+  D, Slots, Skip, Start: LongInt;
 begin
   Declaration := Tree^.Nodes[Section].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
-    if Tree^.Nodes[Declaration].Value = KISTOCHKA_VAR_EXPORT then
-    begin
-      Fail(ceUnsupported, Declaration);   { export name: символ для лінкера }
-      Exit;
-    end;
+    { `X: T = значення`: останній нащадок — вираз, а тип перед ним. }
+    InitNode := -1;
     TypeNode := Tree^.Nodes[Declaration].LastChild;
+    if not IsTypeNodeKind(Tree^.Nodes[TypeNode].Kind) then
+    begin
+      InitNode := TypeNode;
+      TypeNode := Tree^.Nodes[Declaration].FirstChild;
+      while (TypeNode >= 0) and (Tree^.Nodes[TypeNode].NextSibling <> InitNode) do
+        TypeNode := Tree^.Nodes[TypeNode].NextSibling;
+      if (TypeNode < 0) or (Current >= 0) then
+      begin
+        Fail(ceUnsupported, Declaration);
+        Exit;
+      end;
+    end;
     D := ResolveType(TypeNode);
     if D < 0 then
     begin
       Fail(ceUnsupported, Declaration);
       Exit;
     end;
+    if (InitNode >= 0) and ((Descs[D].Kind = dkArray) or
+       (Descs[D].Kind = dkRecord)) then
+    begin
+      Fail(ceUnsupported, Declaration);
+      Exit;
+    end;
     Slots := (Descs[D].Size + 7) div 8;
     Child := Tree^.Nodes[Declaration].FirstChild;
+    if (InitNode >= 0) and (Tree^.Nodes[Child].NextSibling <> TypeNode) then
+    begin
+      Fail(ceUnsupported, Declaration);   { ініціалізатор лише для одного імені }
+      Exit;
+    end;
     while (Child >= 0) and (Child <> TypeNode) and (Failure = ceNone) do
     begin
       Symbol := BlankSymbol;
@@ -4252,6 +4347,23 @@ begin
         Symbol.Place := plGlobal;
         Symbol.Displacement := -8 * GlobalSlots;
         AddGlobal(Child, Symbol);
+        if (InitNode >= 0) and (Failure = ceNone) then
+        begin
+          if InitCount >= MaxInitThunks then
+          begin
+            Fail(ceTooLarge, Child);
+            Exit;
+          end;
+          Skip := Jump($E9, 0);
+          Start := Size;
+          ExpressionForDesc(InitNode, D);
+          if Failure = ceNone then
+            StoreTo(Symbol);
+          Emit($C3);                     { ret }
+          Land(Skip);
+          InitThunk[InitCount] := Start;
+          Inc(InitCount);
+        end;
       end;
       Child := Tree^.Nodes[Child].NextSibling;
     end;
@@ -4417,6 +4529,9 @@ begin
       Exit;
     end;
     Operation := Tree^.Nodes[Child].OperatorCode;
+    { out діє як var: передача за посиланням, без перевірки початкового значення. }
+    if Operation = Ord(tkOut) then
+      Operation := Ord(tkVar);
     TypeNode := Tree^.Nodes[Child].LastChild;
     D := ResolveType(TypeNode);
     if (D < 0) or
@@ -4477,7 +4592,7 @@ begin
       Symbol.Desc := D;
       Symbol.Displacement := I;
       Symbol.Place := plFrame;
-      if Operation = Ord(tkVar) then
+      if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) then
         Symbol.Place := plReference;
       Symbol.ReadOnly := Operation = Ord(tkConst);
       AddLocal(Body, Symbol);
@@ -4856,6 +4971,7 @@ begin
   AsmRoutine := False;
   PoolLength := 0;
   PoolFixCount := 0;
+  InitCount := 0;
   InitDescs;
   Current := -1;
   ResultSlot := 0;
@@ -4898,6 +5014,8 @@ begin
     Emit3($48, $81, $EC);        { sub rsp, imm32 }
     EmitNumber(16 * ((8 * GlobalSlots + 15) div 16), 4);
     EmitZeroSlots(plGlobal, GlobalSlots);
+    for M := 0 to InitCount - 1 do
+      JumpBack($E8, 0, InitThunk[M]);    { call ініціалізатора }
     Statement(Main);
     Emit2($31, $C0);
     EmitExit;
