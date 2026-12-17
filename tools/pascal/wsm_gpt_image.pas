@@ -187,7 +187,7 @@ begin
     StageVerified := True;
 
     GptBuildTables(Total, GptDerivedGuid(Seed, 'disk'), Entries, Head, Tail);
-    FD := WsmOpenAt(StageFD, 'image',
+    FD := WsmOpenAt(StageFD, PChar('image'),
       O_WRONLY or O_CREAT or O_EXCL or O_NOFOLLOW or O_SYNC, TMode($180));
     if FD < 0 then
     begin
@@ -234,7 +234,7 @@ begin
 
     { linkat без AT_REPLACE: поява BaseName між початком роботи й публікацією
       дає EEXIST. Джерело та ціль прив'язані до вже відкритих тек. }
-    if WsmLinkAt(StageFD, 'image', ParentFD, PChar(BaseName), 0) <> 0 then
+    if WsmLinkAt(StageFD, PChar('image'), ParentFD, PChar(BaseName), 0) <> 0 then
     begin
       Err := 'не вдалося оприлюднити образ без заміни цілі, errno=' +
         IntToStr(fpGetErrno);
@@ -250,7 +250,7 @@ begin
     if StageVerified then
     begin
       if StageFileCreated then
-        WsmUnlinkAt(StageFD, 'image', 0);
+        WsmUnlinkAt(StageFD, PChar('image'), 0);
       WsmUnlinkAt(ParentFD, PChar(PartialName), LinuxAtRemovedir);
     end;
     if StageFD >= 0 then
