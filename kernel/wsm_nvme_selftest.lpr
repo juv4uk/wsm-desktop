@@ -810,6 +810,9 @@ begin
       AllSame := False;
   end;
   Check('читання: 41 читання поспіль (черга й фаза обходять коло багато разів)', AllSame);
+  Check('читання: контролер і обидві I/O-черги лишаються відкритими',
+    D.Opened and D.IoReady and M.IoSqOn and M.IoCqOn and
+    ((M.Cc and 1) <> 0) and ((M.Csts and 1) <> 0));
   Check('читання: після обходів порушень немає', M.Violations = 0);
   WsmNvmeAsBlockDevice(D, Dev);
   Check('блок: розмір і кількість', (Dev.BlockSize = 512) and (Dev.BlockCount = 64));
