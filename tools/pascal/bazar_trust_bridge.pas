@@ -10,6 +10,8 @@
   FAIL-CLOSED у кожному переході: якщо факт невідомий, рівень не
   підвищується.
 }
+{$mode objfpc}
+
 unit bazar_trust_bridge;
 
 interface
