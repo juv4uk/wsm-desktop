@@ -23,10 +23,10 @@
 # power-група (f1d7c73) працюють із тією самою моделлю vy_actions на string.
 # Ці зміни влилися, коли перевірка на main не доходила до кінця.
 #
-# 2026-12-17 (+8, string): нові самотести vy_lens і vy_star на main (підписи й
-# назви сцен працюють із string моделі vy_actions). Перевищення з'явилося на
-# main до кроку 3 Кісточки: сам код кроку 3 рядків string не додає.
-string=1461
+# 2026-12-17: bounded ShortString contracts in vy_lens and vy_drop restored
+# the original budget after the temporary +8 increase introduced during #1939.
+# Do not raise this limit to mask future managed-string growth.
+string=1453
 array of=76
 try=46
 TStringList=27
