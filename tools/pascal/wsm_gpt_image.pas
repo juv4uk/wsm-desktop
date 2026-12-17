@@ -3,11 +3,14 @@
 {
   Запис і перевірка GPT у ФАЙЛ-ОБРАЗІ (#1653, зріз 1).
 
-  Межа безпеки: модуль ніколи не відкриває блочний пристрій. Шлях під /dev,
-  /proc, /sys, \\.\ відхиляється до будь-якого відкриття; ціль мусить не
-  існувати (навіть як битий символьний зв'язок), бо перезапис не підтримується.
-  Образ спершу пишеться в <шлях>.partial і лише повністю готовий перейменовується
-  на шлях: напівготового образу під справжнім іменем не буває.
+  Межа безпеки Linux-host: запис не відкриває цільовий пристрій. Прямі шляхи
+  під /dev, /proc, /sys та Windows device-подібні шляхи відхиляються.
+  Для запису атомарно створюється приватна тека <шлях>.partial/ (0700), файл
+  відкривається з O_EXCL|O_NOFOLLOW (0600), а тип перевіряється через fstat
+  того самого дескриптора до першого запису. Готовий образ публікується hard-link:
+  операція атомарно відмовляє, якщо кінцева назва вже зайнята; нічого не замінює.
+  Для читання O_NOFOLLOW|O_NONBLOCK і fstat передують будь-якому читанню.
+  На не-Linux хостах запис і перевірка відмовляють, доки немає рівноцінного шляху.
 
   Що пишеться: захисний MBR, основна й резервна таблиці GPT (128 записів по 128
   байтів), CRC32 заголовків і таблиць. Решта образу розріджена (нулі). ФС усередині
@@ -83,7 +86,6 @@ procedure GptBuildTables(TotalSectors: QWord; const DiskGuid: string;
 
 function GptWriteImage(const Path: string; SizeBytes: Int64; const Seed: string;
   const Entries: TGptEntries; out Err: string): Boolean;
-
 function GptVerifyImage(const Path: string; out Summary: TGptSummary;
   out Err: string): Boolean;
 
@@ -91,10 +93,24 @@ implementation
 
 uses
   bazar_sha256
-{$IFDEF UNIX}
+{$IFDEF LINUX}
   , BaseUnix
 {$ENDIF}
   ;
+
+{$IFDEF LINUX}
+const
+  LinuxAtRemovedir = $0200;
+
+function WsmOpenAt(DirFD: cint; Path: PChar; Flags: cint; Mode: cuint): cint;
+  cdecl; external 'c' name 'openat';
+function WsmMkdirAt(DirFD: cint; Path: PChar; Mode: cuint): cint;
+  cdecl; external 'c' name 'mkdirat';
+function WsmLinkAt(OldDirFD: cint; OldPath: PChar; NewDirFD: cint;
+  NewPath: PChar; Flags: cint): cint; cdecl; external 'c' name 'linkat';
+function WsmUnlinkAt(DirFD: cint; Path: PChar; Flags: cint): cint;
+  cdecl; external 'c' name 'unlinkat';
+{$ENDIF}
 
 var
   CrcTable: array[0..255] of LongWord;
@@ -257,30 +273,60 @@ begin
     Exit('шлях веде до пристрою або службової ФС: пишемо лише у звичайні файли-образи');
 end;
 
-{ Існує будь-що під цим іменем (звичайний файл, тека, зв'язок, битий зв'язок). }
-function PathOccupied(const Path: string): Boolean;
-{$IFDEF UNIX}
+{$IFDEF LINUX}
+{ Пишемо через відкритий дескриптор: короткий fpWrite не є повним записом. }
+function WriteExact(FD: cint; const Data: TBytes; Offset, Count: SizeInt;
+  out ErrorText: string): Boolean;
 var
-  St: Stat;
+  Done, Written: SizeInt;
 begin
-  Result := fpLStat(PChar(Path), St) = 0;
+  Result := False;
+  ErrorText := '';
+  if (Offset < 0) or (Count < 0) or (Offset > Length(Data)) or
+     (Count > Length(Data) - Offset) then
+  begin
+    ErrorText := 'неправильний діапазон запису';
+    Exit;
+  end;
+  Done := 0;
+  while Done < Count do
+  begin
+    Written := fpWrite(FD, Data[Offset + Done], TSize(Count - Done));
+    if Written <= 0 then
+    begin
+      ErrorText := 'fpWrite не завершив запис, errno=' + IntToStr(fpGetErrno);
+      Exit;
+    end;
+    Inc(Done, Written);
+  end;
+  Result := True;
 end;
-{$ELSE}
-begin
-  Result := FileExists(Path) or DirectoryExists(Path);
-end;
-{$ENDIF}
 
-function IsRegularFile(const Path: string): Boolean;
-{$IFDEF UNIX}
+{ Читаємо з того самого дескриптора, тип якого перевірено через fstat. }
+function ReadExact(FD: cint; var Data: TBytes; Count: SizeInt;
+  out ErrorText: string): Boolean;
 var
-  St: Stat;
+  Done, ReadCount: SizeInt;
 begin
-  Result := (fpLStat(PChar(Path), St) = 0) and fpS_ISREG(St.st_mode);
-end;
-{$ELSE}
-begin
-  Result := FileExists(Path) and not DirectoryExists(Path);
+  Result := False;
+  ErrorText := '';
+  if (Count < 0) or (Count > Length(Data)) then
+  begin
+    ErrorText := 'неправильний діапазон читання';
+    Exit;
+  end;
+  Done := 0;
+  while Done < Count do
+  begin
+    ReadCount := fpRead(FD, Data[Done], TSize(Count - Done));
+    if ReadCount <= 0 then
+    begin
+      ErrorText := 'fpRead не завершив читання, errno=' + IntToStr(fpGetErrno);
+      Exit;
+    end;
+    Inc(Done, ReadCount);
+  end;
+  Result := True;
 end;
 {$ENDIF}
 
@@ -491,11 +537,15 @@ end;
 function GptWriteImage(const Path: string; SizeBytes: Int64; const Seed: string;
   const Entries: TGptEntries; out Err: string): Boolean;
 var
-  Partial, Dir: string;
+  Dir, AbsolutePath, BaseName, PartialName: string;
   Total: QWord;
   Head, Tail: TBytes;
-  F: TFileStream;
-  Done: Boolean;
+{$IFDEF LINUX}
+  ParentFD, StageFD, FD: cint;
+  ParentStat, StageStat, FileStat: Stat;
+  StageCreated, StageVerified, StageFileCreated: Boolean;
+  ErrorText: string;
+{$ENDIF}
 begin
   Result := False;
   Err := GptPathRefusal(Path);
@@ -510,51 +560,169 @@ begin
   Total := QWord(SizeBytes) div GptSectorSize;
   if not GptValidateEntries(Total, Entries, Err) then
     Exit;
-  Partial := Path + '.partial';
-  if PathOccupied(Path) or PathOccupied(Partial) then
-  begin
-    Err := 'ціль або ' + Partial + ' уже існує: не перезаписую';
-    Exit;
-  end;
-  Dir := ExtractFileDir(ExpandFileName(Path));
-  if not DirectoryExists(Dir) then
-  begin
-    Err := 'каталог призначення не існує: ' + Dir;
-    Exit;
-  end;
 
-  GptBuildTables(Total, GptDerivedGuid(Seed, 'disk'), Entries, Head, Tail);
-  Done := False;
-  F := nil;
-  try
-    try
-      F := TFileStream.Create(Partial, fmCreate);
-      F.WriteBuffer(Head[0], Length(Head));
-      F.Seek(SizeBytes - Length(Tail), soBeginning);
-      F.WriteBuffer(Tail[0], Length(Tail));
-      F.Free;
-      F := nil;
-      if not IsRegularFile(Partial) then
-        raise Exception.Create('створений файл не є звичайним');
-      if not RenameFile(Partial, Path) then
-        raise Exception.Create('не вдалося перейменувати ' + Partial);
-      Done := True;
-    except
-      on E: Exception do
-        Err := 'запис образу: ' + E.Message;
-    end;
-  finally
-    F.Free;
-    if (not Done) and FileExists(Partial) then
-      DeleteFile(Partial);
+  AbsolutePath := ExpandFileName(Path);
+  Dir := ExtractFileDir(AbsolutePath);
+  BaseName := ExtractFileName(AbsolutePath);
+  if (BaseName = '') or (BaseName = '.') or (BaseName = '..') then
+  begin
+    Err := 'кінцева назва образу некоректна';
+    Exit;
   end;
-  Result := Done;
+  PartialName := BaseName + '.partial';
+
+{$IFDEF LINUX}
+  ParentFD := -1;
+  StageFD := -1;
+  FD := -1;
+  StageCreated := False;
+  StageVerified := False;
+  StageFileCreated := False;
+  try
+    { Після open каталог закріплений дескриптором: наступні операції не
+      розв'язують батьківський шлях повторно. }
+    ParentFD := fpOpen(PChar(Dir), O_RDONLY or O_DIRECTORY or O_NOFOLLOW);
+    if ParentFD < 0 then
+    begin
+      Err := 'не вдалося безпечно відкрити каталог призначення, errno=' +
+        IntToStr(fpGetErrno);
+      Exit;
+    end;
+    if fpFStat(ParentFD, ParentStat) <> 0 then
+    begin
+      Err := 'fstat каталогу призначення не вдався, errno=' + IntToStr(fpGetErrno);
+      Exit;
+    end;
+    if not fpS_ISDIR(ParentStat.st_mode) then
+    begin
+      Err := 'каталог призначення не є текою';
+      Exit;
+    end;
+    { У спільній теці без sticky bit інший UID може прибрати або підмінити
+      staging-запис. Такі каталоги відхиляємо до першої зміни. }
+    if ((ParentStat.st_mode and $0012) <> 0) and
+       ((ParentStat.st_mode and $0200) = 0) then
+    begin
+      Err := 'каталог призначення спільно доступний на запис без sticky bit';
+      Exit;
+    end;
+
+    { mkdirat атомарно захоплює назву staging. Файл нижче відкривається
+      відносно дескриптора саме цієї теки, а не через повторний пошук шляху. }
+    if WsmMkdirAt(ParentFD, PChar(PartialName), cuint(&700)) <> 0 then
+    begin
+      Err := 'не вдалося атомарно створити приватну staging-теку, errno=' +
+        IntToStr(fpGetErrno);
+      Exit;
+    end;
+    StageCreated := True;
+    StageFD := WsmOpenAt(ParentFD, PChar(PartialName),
+      O_RDONLY or O_DIRECTORY or O_NOFOLLOW, 0);
+    if StageFD < 0 then
+    begin
+      Err := 'не вдалося відкрити staging-дескриптор, errno=' +
+        IntToStr(fpGetErrno);
+      Exit;
+    end;
+    if fpFStat(StageFD, StageStat) <> 0 then
+    begin
+      Err := 'fstat staging-теки не вдався, errno=' + IntToStr(fpGetErrno);
+      Exit;
+    end;
+    if (not fpS_ISDIR(StageStat.st_mode)) or
+       (StageStat.st_uid <> fpGetEUid) or
+       ((StageStat.st_mode and $003F) <> 0) then
+    begin
+      Err := 'staging не належить процесу або доступний іншим користувачам';
+      Exit;
+    end;
+    StageVerified := True;
+
+    GptBuildTables(Total, GptDerivedGuid(Seed, 'disk'), Entries, Head, Tail);
+    FD := WsmOpenAt(StageFD, PChar('image'),
+      O_WRONLY or O_CREAT or O_EXCL or O_NOFOLLOW or O_SYNC, cuint(&600));
+    if FD < 0 then
+    begin
+      Err := 'не вдалося ексклюзивно створити файл образу, errno=' +
+        IntToStr(fpGetErrno);
+      Exit;
+    end;
+    StageFileCreated := True;
+    if fpFStat(FD, FileStat) <> 0 then
+    begin
+      Err := 'fstat файла образу не вдався, errno=' + IntToStr(fpGetErrno);
+      Exit;
+    end;
+    if (not fpS_ISREG(FileStat.st_mode)) or
+       (FileStat.st_uid <> fpGetEUid) or (FileStat.st_nlink <> 1) then
+    begin
+      Err := 'відкритий дескриптор не є новим звичайним файлом';
+      Exit;
+    end;
+
+    if not WriteExact(FD, Head, 0, Length(Head), ErrorText) then
+    begin
+      Err := 'запис заголовка: ' + ErrorText;
+      Exit;
+    end;
+    if fpLSeek(FD, TOff(SizeBytes - Length(Tail)), SEEK_SET) < 0 then
+    begin
+      Err := 'перехід до резервної GPT не вдався, errno=' + IntToStr(fpGetErrno);
+      Exit;
+    end;
+    if not WriteExact(FD, Tail, 0, Length(Tail), ErrorText) then
+    begin
+      Err := 'запис резервної GPT: ' + ErrorText;
+      Exit;
+    end;
+
+    if fpClose(FD) <> 0 then
+    begin
+      FD := -1;
+      Err := 'закриття образу не вдалося, errno=' + IntToStr(fpGetErrno);
+      Exit;
+    end;
+    FD := -1;
+
+    { linkat без AT_REPLACE: поява BaseName між початком роботи й публікацією
+      дає EEXIST. Джерело та ціль прив'язані до вже відкритих тек. }
+    if WsmLinkAt(StageFD, PChar('image'), ParentFD, PChar(BaseName), 0) <> 0 then
+    begin
+      Err := 'не вдалося оприлюднити образ без заміни цілі, errno=' +
+        IntToStr(fpGetErrno);
+      Exit;
+    end;
+    Result := True;
+    Err := '';
+  finally
+    if FD >= 0 then
+      fpClose(FD);
+    { Прибираємо лише той запис, який самі створили у перевіреній теці.
+      Якщо openat або fstat відмовили, чужу теку/файл не чіпаємо. }
+    if StageVerified and StageFileCreated then
+      WsmUnlinkAt(StageFD, PChar('image'), 0);
+    { У спільному каталозі sticky bit не дозволяє іншому UID підмінити
+      створений нами вузол; AT_REMOVEDIR прибере лише порожню теку. }
+    if StageCreated then
+      WsmUnlinkAt(ParentFD, PChar(PartialName), LinuxAtRemovedir);
+    if StageFD >= 0 then
+      fpClose(StageFD);
+    if ParentFD >= 0 then
+      fpClose(ParentFD);
+  end;
+{$ELSE}
+  Err := 'безпечний запис образу поки підтримується лише на Linux';
+{$ENDIF}
 end;
 
 function GptVerifyImage(const Path: string; out Summary: TGptSummary;
   out Err: string): Boolean;
 var
-  F: TFileStream;
+{$IFDEF LINUX}
+  FD: cint;
+  St: Stat;
+  ErrorText: string;
+{$ENDIF}
   Size: Int64;
   Total: QWord;
   Head, Tail, Hdr, Table, BTable, BHdr: TBytes;
@@ -615,26 +783,38 @@ begin
   SetLength(Summary.Entries, 0);
   if Err <> '' then
     Exit;
-  if not IsRegularFile(Path) then
-  begin
-    Err := 'не звичайний файл: ' + Path;
-    Exit;
-  end;
-  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
+{$IFDEF LINUX}
+  { O_NOFOLLOW зупиняє symlink; O_NONBLOCK не дає зависнути на FIFO.
+    Тип перевіряється на тому самому дескрипторі, з якого читаємо. }
+  FD := fpOpen(PChar(Path), O_RDONLY or O_NOFOLLOW or O_NONBLOCK);
+  if FD < 0 then
+    Exit(Fail('не вдалося безпечно відкрити файл, errno=' + IntToStr(fpGetErrno)));
   try
-    Size := F.Size;
+    if fpFStat(FD, St) <> 0 then
+      Exit(Fail('fstat вхідного файла не вдався, errno=' + IntToStr(fpGetErrno)));
+    if not fpS_ISREG(St.st_mode) then
+      Exit(Fail('вхідний дескриптор не є звичайним файлом'));
+    Size := Int64(St.st_size);
     if (Size < (GptHeadSectors + GptTailSectors + 1) * GptSectorSize) or
        ((Size mod GptSectorSize) <> 0) then
       Exit(Fail('розмір образу некратний 512 або закороткий'));
     Total := QWord(Size) div GptSectorSize;
     SetLength(Head, GptHeadSectors * GptSectorSize);
     SetLength(Tail, GptTailSectors * GptSectorSize);
-    F.ReadBuffer(Head[0], Length(Head));
-    F.Seek(Size - Length(Tail), soBeginning);
-    F.ReadBuffer(Tail[0], Length(Tail));
+    if fpLSeek(FD, 0, SEEK_SET) < 0 then
+      Exit(Fail('перехід до початку образу не вдався, errno=' + IntToStr(fpGetErrno)));
+    if not ReadExact(FD, Head, Length(Head), ErrorText) then
+      Exit(Fail('читання початку образу: ' + ErrorText));
+    if fpLSeek(FD, TOff(Size - Length(Tail)), SEEK_SET) < 0 then
+      Exit(Fail('перехід до резервної GPT не вдався, errno=' + IntToStr(fpGetErrno)));
+    if not ReadExact(FD, Tail, Length(Tail), ErrorText) then
+      Exit(Fail('читання резервної GPT: ' + ErrorText));
   finally
-    F.Free;
+    fpClose(FD);
   end;
+{$ELSE}
+  Exit(Fail('безпечне читання образу поки підтримується лише на Linux'));
+{$ENDIF}
   Summary.TotalSectors := Total;
 
   if (Head[510] <> $55) or (Head[511] <> $AA) then
