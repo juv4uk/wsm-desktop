@@ -1,0 +1,36 @@
+name: Spatial camera contract
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/vy-space.yml'
+      - 'ui/src/vy_space.pas'
+      - 'ui/tests/vy_space_selftest.lpr'
+  pull_request:
+    paths:
+      - '.github/workflows/vy-space.yml'
+      - 'ui/src/vy_space.pas'
+      - 'ui/tests/vy_space_selftest.lpr'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: vy_space self-test (FPC)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Free Pascal 3.3.1
+        uses: ./.github/actions/fpc
+
+      - name: Compile and run spatial camera contract
+        run: |
+          set -euo pipefail
+          mkdir -p ui/build/space
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/space -Fuui/src \
+              -oui/build/space/vy-space-selftest ui/tests/vy_space_selftest.lpr
+          ui/build/space/vy-space-selftest
