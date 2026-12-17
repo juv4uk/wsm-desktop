@@ -2,6 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ / SUPERSEDED — стан 2026-12-17.** Calamares не є активним чи альтернативним frontend-ом. Рішення власника: Calamares не потрібен; поточний user-facing інсталятор — FPC-вікна «Вишні», поки що read-only preview без destructive APPLY. Технічний аналіз нижче збережено лише для provenance; не відновлювати Calamares/Qt/Python jobmodule. Див. [INSTALLER-UI.md](INSTALLER-UI.md) та [ADR 0017](decisions/0017-installer-as-system-module.md).
+
+
 ## Поточна позиція WSM — 2026-11-26
 
 - Calamares не є обраним frontend для поточного WSM minimal-live RC3. Канонічний напрямок першого preview — **read-only CLI/TUI** поверх preflight → plan → typed Guix handoff; Calamares залишається deprioritized/reference-only до окремого рішення.
