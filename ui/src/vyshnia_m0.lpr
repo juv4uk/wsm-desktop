@@ -512,7 +512,7 @@ begin
   Check('програми: після alt+tab меню відповідає активній програмі', Wm.MenuApp = ActiveApp(Wm));
   RunScript('програми: без вікон меню стола', ['k alt+f4', 'k alt+f4', 'k alt+f4'], Wm, Final);
   Check('програми: стіл має лише «Файл» і «Вікно»',
-        (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = 'Вікно') and (Wm.MenuName[2] = '') and (Wm.MenuCount[0] = 1));
+        (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = 'Вікно') and (Wm.MenuName[2] = '') and (Wm.MenuCount[0] = 4));
   RunScript('програми: клік по «Нотатках» міняє меню на їхнє', ['m 30 60', 'd', 'u'], Wm, Final);
   Check('програми: після кліку по «Нотатках» меню Нотаток', Wm.MenuApp = 1);
   ShowMode := False;
@@ -3586,9 +3586,18 @@ begin
         (Wm.Win[Wm.Count - 1].AppId = AppCommander));
   Check('файли: у заголовку сказано, що файли демонстраційні',
         Pos('демо', Wm.Win[Wm.Count - 1].Title) > 0);
-  Check('файли: меню Командера поставлено', (Wm.Apps[AppCommander].MenuCount[0] = 7) and
+  Check('файли: глобальне меню Командера містить системну power-групу',
+        (Wm.Apps[AppCommander].MenuCount[0] = 10) and
         (Wm.Apps[AppCommander].MenuCount[1] = 2) and
-        (Wm.Apps[AppCommander].MenuName[2] = 'Вікно'));
+        (Wm.Apps[AppCommander].MenuName[2] = 'Вікно') and
+        (Wm.Apps[AppCommander].MenuItems[0, 5].Cmd = MiSeparator) and
+        (Wm.Apps[AppCommander].MenuItems[0, 6].Text = 'Перезавантажити') and
+        (Wm.Apps[AppCommander].MenuItems[0, 6].Cmd = MiDisabled) and
+        (Wm.Apps[AppCommander].MenuItems[0, 6].Hint = 'Потрібне ядро') and
+        (Wm.Apps[AppCommander].MenuItems[0, 7].Text = 'Вимкнути') and
+        (Wm.Apps[AppCommander].MenuItems[0, 7].Cmd = MiDisabled) and
+        (Wm.Apps[AppCommander].MenuItems[0, 8].Cmd = MiSeparator) and
+        (Wm.Apps[AppCommander].MenuItems[0, 9].Cmd = cmClose));
   WmPaintAll(Wm, G);
   Check('файли: часткове перемалювання збігається з повним', SameFrames(F, G));
   Press(Ord('e'), modSuper);

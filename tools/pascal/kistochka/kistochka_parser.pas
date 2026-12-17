@@ -222,22 +222,6 @@ begin
   end;
 end;
 
-procedure ParseCaseConstant(var P: TParser);
-begin
-  if P.Failed then
-    Exit;
-  if (P.Current.Kind = tkPlus) or (P.Current.Kind = tkMinus) then
-    Advance(P);
-  if P.Failed then
-    Exit;
-  case P.Current.Kind of
-    tkInteger, tkCharacter, tkTrue, tkFalse, tkIdentifier:
-      Advance(P);
-  else
-    SetFailure(P, peUnexpectedToken);
-  end;
-end;
-
 procedure ParseArrayBounds(var P: TParser);
 begin
   ParseExpression(P);
@@ -427,12 +411,15 @@ begin
     ParseIdentifierList(P);
     Expect(P, tkColon);
     ParseTypeSpec(P);
+    { Global initializers run at startup; local ones run on each
+      routine entry. Preserve each expression as a normal AST child. }
+    if Accept(P, tkEqual) then
+      ParseExpression(P);
     Expect(P, tkSemicolon);
     AstLeave(P, DeclId, DeclPreviousParent);
   end;
   AstLeave(P, NodeId, PreviousParent);
 end;
-
 procedure ParseParameters(var P: TParser);
 var
   ContinueParameters: Boolean;
@@ -457,6 +444,158 @@ begin
       ContinueParameters := False;
   end;
   Expect(P, tkRParen);
+end;
+
+function AsmTokenIsWord(const P: TParser; const Token: TToken;
+  Expected: PChar): Boolean;
+var
+  I, ExpectedLength: LongInt;
+  A, B: Char;
+begin
+  Result := False;
+  ExpectedLength := 0;
+  while Expected[ExpectedLength] <> #0 do
+    Inc(ExpectedLength);
+  if (Token.Length <> ExpectedLength) or
+     (Token.Offset < 0) or
+     (Token.Offset + Token.Length > P.Lexer.SourceLength) then
+    Exit;
+  for I := 0 to ExpectedLength - 1 do
+  begin
+    A := P.Lexer.Source[Token.Offset + I];
+    B := Expected[I];
+    if (A >= 'A') and (A <= 'Z') then
+      A := Chr(Ord(A) + 32);
+    if (B >= 'A') and (B <= 'Z') then
+      B := Chr(Ord(B) + 32);
+    if A <> B then
+      Exit;
+  end;
+  Result := True;
+end;
+
+function IsAsmOperandAtom(const P: TParser): Boolean;
+begin
+  Result := (P.Current.Kind = tkIdentifier) or
+    (P.Current.Kind = tkInteger);
+end;
+
+function IsAsmNoOperandInstruction(const P: TParser): Boolean;
+begin
+  Result :=
+    AsmTokenIsWord(P, P.Current, 'cli') or
+    AsmTokenIsWord(P, P.Current, 'sti') or
+    AsmTokenIsWord(P, P.Current, 'hlt') or
+    AsmTokenIsWord(P, P.Current, 'pause') or
+    AsmTokenIsWord(P, P.Current, 'cld') or
+    AsmTokenIsWord(P, P.Current, 'ret') or
+    AsmTokenIsWord(P, P.Current, 'iretq') or
+    AsmTokenIsWord(P, P.Current, 'cpuid') or
+    AsmTokenIsWord(P, P.Current, 'xgetbv') or
+    AsmTokenIsWord(P, P.Current, 'rdtsc') or
+    AsmTokenIsWord(P, P.Current, 'rdtscp');
+end;
+
+procedure ParseAssemblerStatement(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+  InstructionLine, InstructionCount: LongInt;
+begin
+  AstEnter(P, akAssemblerStatement, NodeId, PreviousParent);
+  Expect(P, tkAsm);
+  InstructionCount := 0;
+
+  while not P.Failed and (P.Current.Kind <> tkEnd) do
+  begin
+    InstructionLine := P.Current.Line;
+
+    { Local labels are deliberately limited to a standalone @name: line. }
+    if P.Current.Kind = tkAt then
+    begin
+      Advance(P);
+      if (P.Current.Kind <> tkIdentifier) or
+         (P.Current.Line <> InstructionLine) then
+        SetFailure(P, peUnexpectedToken)
+      else
+        Advance(P);
+      if not P.Failed then
+      begin
+        if (P.Current.Kind <> tkColon) or
+           (P.Current.Line <> InstructionLine) then
+          SetFailure(P, peUnexpectedToken)
+        else
+          Advance(P);
+      end;
+      if not P.Failed and (P.Current.Kind <> tkEnd) and
+         (P.Current.Line = InstructionLine) then
+        SetFailure(P, peUnexpectedToken);
+    end
+    else if (P.Current.Kind = tkIdentifier) or
+            (P.Current.Kind = tkOut) then
+    begin
+      if AsmTokenIsWord(P, P.Current, 'jmp') then
+      begin
+        Advance(P);
+        if (P.Current.Kind <> tkAt) or
+           (P.Current.Line <> InstructionLine) then
+          SetFailure(P, peUnexpectedToken)
+        else
+        begin
+          Advance(P);
+          if (P.Current.Kind <> tkIdentifier) or
+             (P.Current.Line <> InstructionLine) then
+            SetFailure(P, peUnexpectedToken)
+          else
+            Advance(P);
+        end;
+      end
+      else if AsmTokenIsWord(P, P.Current, 'mov') or
+              AsmTokenIsWord(P, P.Current, 'in') or
+              AsmTokenIsWord(P, P.Current, 'out') then
+      begin
+        { First verified Intel operand profile: register/name or immediate,
+          comma, register/name or immediate. No memory or size qualifiers. }
+        Advance(P);
+        if not IsAsmOperandAtom(P) or (P.Current.Line <> InstructionLine) then
+          SetFailure(P, peUnexpectedToken)
+        else
+          Advance(P);
+        if not P.Failed then
+        begin
+          if (P.Current.Kind <> tkComma) or
+             (P.Current.Line <> InstructionLine) then
+            SetFailure(P, peUnexpectedToken)
+          else
+            Advance(P);
+        end;
+        if not P.Failed then
+        begin
+          if not IsAsmOperandAtom(P) or
+             (P.Current.Line <> InstructionLine) then
+            SetFailure(P, peUnexpectedToken)
+          else
+            Advance(P);
+        end;
+      end
+      else if IsAsmNoOperandInstruction(P) then
+        Advance(P)
+      else
+        SetFailure(P, peUnexpectedToken);
+
+      if not P.Failed and (P.Current.Kind <> tkEnd) and
+         (P.Current.Line = InstructionLine) then
+        SetFailure(P, peUnexpectedToken);
+    end
+    else
+      SetFailure(P, peUnexpectedToken);
+
+    Inc(InstructionCount);
+  end;
+
+  if not P.Failed and (InstructionCount = 0) then
+    SetFailure(P, peExpectedStatement);
+  Expect(P, tkEnd);
+  AstLeave(P, NodeId, PreviousParent);
 end;
 
 procedure ParseCompound(var P: TParser);
@@ -508,11 +647,33 @@ begin
   end;
   Expect(P, tkSemicolon);
 
+  { The first assembler profile admits only explicit FPC procedure modifiers. }
+  while not P.Failed and
+    (AsmTokenIsWord(P, P.Current, 'assembler') or
+     AsmTokenIsWord(P, P.Current, 'nostackframe')) do
+  begin
+    if not P.Lexer.AsmModeIntel then
+      SetFailure(P, peForbiddenConstruct)
+    else
+    begin
+      Advance(P);
+      Expect(P, tkSemicolon);
+    end;
+  end;
+
   if BodyAllowed and not P.Failed then
   begin
-    ParseDeclarations(P, True);
-    ParseCompound(P);
-    Expect(P, tkSemicolon);
+    if P.Current.Kind = tkAsm then
+    begin
+      ParseAssemblerStatement(P);
+      Expect(P, tkSemicolon);
+    end
+    else
+    begin
+      ParseDeclarations(P, True);
+      ParseCompound(P);
+      Expect(P, tkSemicolon);
+    end;
   end;
   AstLeave(P, NodeId, PreviousParent);
   Dec(P.Depth);
@@ -605,7 +766,7 @@ begin
     Exit;
 
   case P.Current.Kind of
-    tkNot:
+    tkNot, tkMinus, tkPlus:
       begin
         Advance(P);
         ParseFactor(P);
@@ -764,7 +925,21 @@ begin
   end;
 end;
 
+{ Кожна гілка case — вузол akCaseArm: мітки (вирази; діапазон a..b — два
+  вирази поспіль, між ними в тексті «..»), а останній нащадок — оператор. }
+procedure ParseCaseLabel(var P: TParser);
+begin
+  ParseExpression(P);
+  if not P.Failed and (P.Current.Kind = tkRange) then
+  begin
+    Advance(P);
+    ParseExpression(P);
+  end;
+end;
+
 procedure ParseCaseStatement(var P: TParser);
+var
+  ArmId, PreviousParent: TAstNodeId;
 begin
   Advance(P);
   ParseExpression(P);
@@ -773,24 +948,16 @@ begin
   while not P.Failed and (P.Current.Kind <> tkEnd) and
     (P.Current.Kind <> tkElse) do
   begin
-    ParseCaseConstant(P);
-    while not P.Failed and (P.Current.Kind = tkRange) do
-    begin
-      Advance(P);
-      ParseCaseConstant(P);
-    end;
+    AstEnter(P, akCaseArm, ArmId, PreviousParent);
+    ParseCaseLabel(P);
     while not P.Failed and (P.Current.Kind = tkComma) do
     begin
       Advance(P);
-      ParseCaseConstant(P);
-      while not P.Failed and (P.Current.Kind = tkRange) do
-      begin
-        Advance(P);
-        ParseCaseConstant(P);
-      end;
+      ParseCaseLabel(P);
     end;
     Expect(P, tkColon);
     ParseStatement(P);
+    AstLeave(P, ArmId, PreviousParent);
     if P.Current.Kind = tkSemicolon then
       Advance(P)
     else if (not P.Failed) and (P.Current.Kind <> tkEnd) and
@@ -815,6 +982,21 @@ begin
   if P.Current.Kind = tkBegin then
   begin
     ParseCompound(P);
+    Exit;
+  end;
+
+  { Empty statement: if X then else ..., while Y do; }
+  if (P.Current.Kind = tkElse) or (P.Current.Kind = tkSemicolon) or
+     (P.Current.Kind = tkEnd) or (P.Current.Kind = tkUntil) then
+  begin
+    AstEnter(P, akEmptyStatement, NodeId, PreviousParent);
+    AstLeave(P, NodeId, PreviousParent);
+    Exit;
+  end;
+
+  if P.Current.Kind = tkAsm then
+  begin
+    ParseAssemblerStatement(P);
     Exit;
   end;
 
