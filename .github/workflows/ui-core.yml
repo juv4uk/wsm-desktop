@@ -51,6 +51,13 @@ jobs:
               ui/tools/vy_actions_system_selftest.lpr
           ui/build/system-actions/vy-actions-system-selftest
 
+      - name: Self-test vy_actions_package_selftest
+        run: |
+          mkdir -p ui/build/package-actions
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/package-actions -Fuui/src \
+              -oui/build/package-actions/vy-actions-package-selftest \
+              ui/tools/vy_actions_package_selftest.lpr
+          ui/build/package-actions/vy-actions-package-selftest
       - name: Action menu self-test
         run: |
           mkdir -p ui/build/actions-menu
