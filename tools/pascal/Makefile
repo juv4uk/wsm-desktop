@@ -86,8 +86,8 @@ wsm-komora-selftest: wsm_komora_selftest.pas wsm_komora_read.pas wsm_komora_buil
 	$(FPC) $(FPCFLAGS) -owsm-komora-selftest wsm_komora_selftest.pas
 	./wsm-komora-selftest
 
-wsm-komora: wsm_komora_tool.pas wsm_komora_read.pas wsm_komora_build.pas wsm_komora_walk.pas wsm_komora_fixture.pas wsm_komora_write.pas wsm_komora_image.pas wsm_komora_types.pas wsm_sha256.pas wsm_gpt_image.pas
-	$(FPC) $(FPCFLAGS) -owsm-komora wsm_komora_tool.pas
+wsm-komora: wsm_komora_tool.pas wsm_komora_read.pas wsm_komora_build.pas wsm_komora_walk.pas wsm_komora_fixture.pas wsm_komora_write.pas wsm_komora_image.pas wsm_komora_types.pas wsm_sha256.pas wsm_gpt_image.pas wsm_komora_cache.pas bazar_source.pas bazar_xz.pas bazar_manifest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -owsm-komora wsm_komora_tool.pas
 
 wsm-komora-write-selftest: wsm_komora_write_selftest.pas wsm_komora_read.pas wsm_komora_build.pas wsm_komora_walk.pas wsm_komora_fixture.pas wsm_komora_write.pas wsm_komora_image.pas wsm_komora_types.pas wsm_sha256.pas wsm_gpt_image.pas
 	$(FPC) $(FPCFLAGS) -owsm-komora-write-selftest wsm_komora_write_selftest.pas
