@@ -48,13 +48,14 @@ type
 
 procedure TrashPolicyDefault(out P: TTrashPolicy);
 
-{ Скільки байтів займає дерево (файл — його розмір). Глибина обмежена. }
+{ Розмір дерева; -1 означає невідомий (обрізаний перелік або межа глибини). }
 function TreeBytes(Fs: TFs; const P: string): Int64;
 
 { Читає верхній рівень смітника. False, якщо смітника нема чи він не читається. }
 function TrashScan(Fs: TFs; const TrashDir: string; out L: TTrashList): Boolean;
 procedure TrashSetSeq(var L: TTrashList; Path: PAnsiChar;
   PathLength: LongInt; Seq: LongInt);
+{ -1, якщо принаймні один розмір невідомий. }
 function TrashBytes(const L: TTrashList): Int64;
 
 { Позначає, що прибрати. NeededBytes/FreeBytes — для tpWhenFull (FreeBytes < 0
@@ -90,30 +91,43 @@ function TreeBytesDepth(Fs: TFs; const P: string; Depth: LongInt): Int64;
 var
   E: TEntryArray;
   I: LongInt;
+  ChildBytes: Int64;
+  More: Boolean;
 begin
   Result := 0;
   if not Fs.Exists(P) then
     Exit;
   if not Fs.IsDir(P) then
   begin
-    { Розмір файла дає лише List батька. }
-    if Fs.List(ParentPath(P), E) then
-      for I := 0 to High(E) do
-        if E[I].Name = BaseName(P) then
-          Exit(E[I].Size);
+    { Розмір файла дає лише List батька; невидимий хвіст означає невідомий розмір. }
+    if not Fs.List(ParentPath(P), E) then
+      Exit(-1);
+    More := Fs.Truncated;
+    for I := 0 to High(E) do
+      if E[I].Name = BaseName(P) then
+        Exit(E[I].Size);
+    if More then
+      Exit(-1);
     Exit;
   end;
   if Depth >= MaxDepth then
-    Exit;
+    Exit(-1);
   if not Fs.List(P, E) then
-    Exit;
+    Exit(-1);
+  { Без cursor API не можна дочитати хвіст, тому не видаємо часткову суму за точну. }
+  More := Fs.Truncated;
+  if More then
+    Exit(-1);
   for I := 0 to High(E) do
     if (E[I].Name <> '..') and (E[I].Name <> '.') then
     begin
       if E[I].IsDir then
-        Result := Result + TreeBytesDepth(Fs, JoinPath(P, E[I].Name), Depth + 1)
+        ChildBytes := TreeBytesDepth(Fs, JoinPath(P, E[I].Name), Depth + 1)
       else
-        Result := Result + E[I].Size;
+        ChildBytes := E[I].Size;
+      if ChildBytes < 0 then
+        Exit(-1);
+      Result := Result + ChildBytes;
     end;
 end;
 
@@ -193,7 +207,11 @@ var
 begin
   Result := 0;
   for I := 0 to L.N - 1 do
+  begin
+    if L.E[I].Path.Size < 0 then
+      Exit(-1);
     Result := Result + L.E[I].Path.Size;
+  end;
 end;
 
 { Найстаріший ще не позначений і не захищений; -1, якщо таких нема. }
@@ -229,6 +247,10 @@ begin
       begin
         if (NeededBytes <= 0) or (FreeBytes < 0) or (NeededBytes <= FreeBytes) then
           Exit(True);
+        { За невідомого розміру не можна чесно обрати найстаріше, що звільнить місце. }
+        for I := 0 to L.N - 1 do
+          if L.E[I].Path.Size < 0 then
+            Exit(False);
         Freed := 0;
         while FreeBytes + Freed < NeededBytes do
         begin
@@ -243,8 +265,15 @@ begin
 
     tpLimit:
       begin
-        Total := TrashBytes(L);
         Items := L.N;
+        if Policy.MaxBytes > 0 then
+        begin
+          Total := TrashBytes(L);
+          if Total < 0 then
+            Exit(False);
+        end
+        else
+          Total := 0;
         Result := True;
         while ((Policy.MaxBytes > 0) and (Total > Policy.MaxBytes)) or
               ((Policy.MaxItems > 0) and (Items > Policy.MaxItems)) do
@@ -256,7 +285,8 @@ begin
             Break;
           end;
           L.E[K].Purge := True;
-          Total := Total - L.E[K].Path.Size;
+          if Policy.MaxBytes > 0 then
+            Total := Total - L.E[K].Path.Size;
           Dec(Items);
         end;
       end;
@@ -279,7 +309,10 @@ begin
       if RemoveTree(Fs, L.E[I].Path.Name) then
       begin
         Inc(Result);
-        FreedBytes := FreedBytes + L.E[I].Path.Size;
+        if L.E[I].Path.Size < 0 then
+          FreedBytes := -1
+        else if FreedBytes >= 0 then
+          FreedBytes := FreedBytes + L.E[I].Path.Size;
       end
       else
         Inc(Failed);
@@ -313,7 +346,10 @@ begin
       L.E[I].Purge := True;
     PagePurged := TrashPurge(Fs, L, PageFreed, PageFailed);
     Inc(Result, PagePurged);
-    FreedBytes := FreedBytes + PageFreed;
+    if PageFreed < 0 then
+      FreedBytes := -1
+    else if FreedBytes >= 0 then
+      FreedBytes := FreedBytes + PageFreed;
     Inc(Failed, PageFailed);
     { Невдалий запис може лишитися першим у наступному скануванні. }
     if PageFailed > 0 then
