@@ -26,7 +26,9 @@
 # 2026-12-17 (+8, string): нові самотести vy_lens і vy_star на main (підписи й
 # назви сцен працюють із string моделі vy_actions). Перевищення з'явилося на
 # main до кроку 3 Кісточки: сам код кроку 3 рядків string не додає.
-string=1411
+# 2026-12-17: vy_drop's four managed-string result declarations were
+# replaced by ShortString; four unbounded string entries are removed.
+string=1407
 array of=76
 try=46
 TStringList=27
