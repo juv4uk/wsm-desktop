@@ -88,6 +88,17 @@ jobs:
       - name: fpc-diagnostics-selftest
         run: make -C tools/pascal fpc-diagnostics-selftest
 
+      - name: Зібрати всю систему одним make fpc-system
+        run: |
+          set -euo pipefail
+          # #1667: ціль існувала, але жоден workflow її не запускав.
+          make fpc-system | tee /tmp/fpc-system.log
+          grep -q '^FPC-SYSTEM=PASS$' /tmp/fpc-system.log
+          test -s build/fpc-system/manifest.txt
+          test -s build/fpc-system/SHA256SUMS
+          test -s build/fpc-system/kernel/wsm-k0-uefi.img
+          sha256sum -c build/fpc-system/SHA256SUMS
+
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
           make -C tools/pascal profile-slug-selftest
