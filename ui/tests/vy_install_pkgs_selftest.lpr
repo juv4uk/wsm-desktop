@@ -28,12 +28,20 @@ begin
   end;
 end;
 
+var
+  GRep: TPkgReport;
+
+procedure SrcGlobal(out R: TPkgReport);
+begin
+  R := GRep;
+end;
+
 function Good: TPkgReport;
 begin
   PkgClear(Result);
   Result.Available := True;
   Result.Generation := 33;
-  SetLength(Result.Items, 3);
+  Result.Count := 3;
   Result.Items[0].Id := 'bazar-0.1.0-cf9ad0f';
   Result.Items[0].Size := 2531696;
   Result.Items[1].Id := 'fpc-3.3.1-a1739be';
@@ -43,8 +51,12 @@ begin
 end;
 
 function Refused(const R: TPkgReport): Boolean;
+var
+  C: TPkgReport;
 begin
-  Result := (not PkgNormalize(R).Available) and (PkgNormalize(R).Refusal <> '');
+  C := R;
+  PkgSettle(C);
+  Result := (not C.Available) and (C.Refusal <> '') and (C.Count = 0);
 end;
 
 function DialogText(const Dlg: TDialog): string;
@@ -72,21 +84,29 @@ end;
 
 procedure TestNormalize;
 var
-  R: TPkgReport;
+  R, C: TPkgReport;
 begin
-  Check('добрий звіт лишається доступним', PkgNormalize(Good).Available and (PkgNormalize(Good).Refusal = ''));
+  C := Good;
+  PkgSettle(C);
+  Check('добрий звіт лишається доступним', C.Available and (C.Refusal = '') and (C.Count = 3));
   PkgClear(R);
   Check('порожній звіт це відмова з причиною', Refused(R));
   R := Good;
   R.Available := False;
-  Check('Available=False без причини отримує причину', PkgNormalize(R).Refusal <> '');
+  C := R;
+  PkgSettle(C);
+  Check('Available=False без причини отримує причину', C.Refusal <> '');
   R.Refusal := 'носій не вставлено';
-  Check('причина провайдера зберігається', PkgNormalize(R).Refusal = 'носій не вставлено');
-  Check('при відмові список очищено', Length(PkgNormalize(R).Items) = 0);
+  C := R;
+  PkgSettle(C);
+  Check('причина джерела зберігається', C.Refusal = 'носій не вставлено');
+  Check('при відмові список очищено', C.Count = 0);
   R := Good; R.Generation := 0;
   Check('покоління 0 відхиляється', Refused(R));
-  R := Good; SetLength(R.Items, 0);
+  R := Good; R.Count := 0;
   Check('Available без пакетів відхиляється', Refused(R));
+  R := Good; R.Count := PkgItemMax + 1;
+  Check('кількість понад ліміт відхиляється', Refused(R));
   R := Good; R.Items[1].Id := '';
   Check('порожній ID відхиляється', Refused(R));
   R := Good; R.Items[1].Id := 'a b-1.0-1234567';
@@ -94,7 +114,7 @@ begin
   R := Good; R.Items[1].Id := 'x' + #10 + 'yyyyyyyy';
   Check('керувальний символ в ID відхиляється', Refused(R));
   R := Good; R.Items[1].Id := 'ab';
-  Check('задовгий/закороткий ID відхиляється', Refused(R));
+  Check('закороткий ID відхиляється', Refused(R));
   R := Good; R.Items[1].Size := 0;
   Check('розмір 0 відхиляється', Refused(R));
   R := Good; R.Items[1].Size := Int64(5) * 1024 * 1024 * 1024;
@@ -125,72 +145,56 @@ begin
   S := PkgSummaryText(Good, 0);
   Check('текст: без рядків лише заголовок', (Pos(#10, S) = 0) and (S <> ''));
   R := Good;
-  SetLength(R.Items, PkgItemMax);
+  R.Count := PkgItemMax;
   for I := 0 to PkgItemMax - 1 do
   begin
     R.Items[I].Id := 'pkg' + IntToStr(1000 + I) + '-1.0-abcdef' + IntToStr(I mod 10);
     R.Items[I].Size := 1000;
   end;
   Check('текст: 256 пакетів проходять', Pos('пакетів 256', PkgSummaryText(R, 3)) > 0);
-  SetLength(R.Items, PkgItemMax + 1);
-  R.Items[PkgItemMax].Id := 'extra-1.0-abcdef0';
-  R.Items[PkgItemMax].Size := 1000;
-  Check('текст: 257 пакетів це відмова', Refused(R));
+  R.Count := PkgItemMax + 1;
+  Check('текст: 257 пакетів це відмова', Refused(R) and (PkgSummaryText(R, 3) = ''));
 end;
 
 procedure TestEvidence;
 var
   Ev: TInstallerEvidence;
-  P: TStaticPkgProvider;
   R: TPkgReport;
 begin
   InstallerEvidenceClear(Ev);
   Check('докази: за замовчуванням пакетів нема', (not Ev.PackagesAvailable) and
     (Ev.PackagesSummary = '') and (Ev.PackagesRefusal = ''));
   InstallerAppEvidenceFromPackages(nil, Ev);
-  Check('докази: без провайдера лишаються порожніми', (not Ev.PackagesAvailable) and
+  Check('докази: без джерела лишаються порожніми', (not Ev.PackagesAvailable) and
     (Ev.PackagesSummary = '') and (Ev.PackagesRefusal = ''));
-  P := TStaticPkgProvider.Create(Good);
-  try
-    InstallerAppEvidenceFromPackages(P, Ev);
-    Check('докази: добрий звіт заповнює показ', Ev.PackagesAvailable and (Ev.PackagesRefusal = '') and
-      (Pos('fpc-3.3.1-a1739be', Ev.PackagesSummary) > 0));
-  finally
-    P.Free;
-  end;
+  GRep := Good;
+  InstallerAppEvidenceFromPackages(@SrcGlobal, Ev);
+  Check('докази: добрий звіт заповнює показ', Ev.PackagesAvailable and (Ev.PackagesRefusal = '') and
+    (Pos('fpc-3.3.1-a1739be', Ev.PackagesSummary) > 0));
   R := Good;
   R.Items[0].Size := 0;
-  P := TStaticPkgProvider.Create(R);
-  try
-    InstallerAppEvidenceFromPackages(P, Ev);
-    Check('докази: недійсний звіт стає відмовою й очищає список', (not Ev.PackagesAvailable) and
-      (Ev.PackagesSummary = '') and (Ev.PackagesRefusal <> ''));
-  finally
-    P.Free;
-  end;
+  GRep := R;
+  InstallerAppEvidenceFromPackages(@SrcGlobal, Ev);
+  Check('докази: недійсний звіт стає відмовою й очищає список', (not Ev.PackagesAvailable) and
+    (Ev.PackagesSummary = '') and (Ev.PackagesRefusal <> ''));
 end;
 
 procedure TestWindowEvidence;
 var
   Ev: TInstallerEvidence;
   Hw: THwSnapshot;
-  P: TStaticPkgProvider;
 begin
   Hw := SyntheticVerified;
-  InstallerAppSetPackageProvider(nil);
+  InstallerAppSetPackageSource(nil);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('вікно: без провайдера докази без пакетів', (not Ev.PackagesAvailable) and (Ev.PackagesSummary = ''));
-  P := TStaticPkgProvider.Create(Good);
-  try
-    InstallerAppSetPackageProvider(P);
-    InstallerAppEvidenceCurrent(Hw, Ev);
-    Check('вікно: докази несуть пакети підключеного провайдера', Ev.PackagesAvailable and
-      (Pos('Покоління 33', Ev.PackagesSummary) = 1));
-    Check('вікно: докази обладнання лишились', Ev.ReportPresent and (Ev.ReportId = Hw.ReportId));
-  finally
-    InstallerAppSetPackageProvider(nil);
-    P.Free;
-  end;
+  Check('вікно: без джерела докази без пакетів', (not Ev.PackagesAvailable) and (Ev.PackagesSummary = ''));
+  GRep := Good;
+  InstallerAppSetPackageSource(@SrcGlobal);
+  InstallerAppEvidenceCurrent(Hw, Ev);
+  Check('вікно: докази несуть пакети підключеного джерела', Ev.PackagesAvailable and
+    (Pos('Покоління 33', Ev.PackagesSummary) = 1));
+  Check('вікно: докази обладнання лишились', Ev.ReportPresent and (Ev.ReportId = Hw.ReportId));
+  InstallerAppSetPackageSource(nil);
   InstallerAppEvidenceCurrent(Hw, Ev);
   Check('вікно: після відключення пакетів знову нема', (not Ev.PackagesAvailable) and (Ev.PackagesSummary = ''));
 end;
@@ -200,7 +204,6 @@ var
   Dlg: TDialog;
   Hw: THwSnapshot;
   Ev: TInstallerEvidence;
-  P: TStaticPkgProvider;
   Base, T: string;
   Allows: Boolean;
 begin
@@ -210,13 +213,9 @@ begin
   Allows := InstallerStepAllowsNext(isConsent, Hw, Ev);
   InstallerBuildStep(Dlg, isConsent, Hw, Ev, 0);
   Base := DialogText(Dlg);
-  Check('діалог: без провайдера нічого про пакети', (Pos('Пакетів нема', Base) = 0) and (Pos('Покоління', Base) = 0));
-  P := TStaticPkgProvider.Create(Good);
-  try
-    InstallerAppEvidenceFromPackages(P, Ev);
-  finally
-    P.Free;
-  end;
+  Check('діалог: без джерела нічого про пакети', (Pos('Пакетів нема', Base) = 0) and (Pos('Покоління', Base) = 0));
+  GRep := Good;
+  InstallerAppEvidenceFromPackages(@SrcGlobal, Ev);
   InstallerBuildStep(Dlg, isConsent, Hw, Ev, 0);
   T := DialogText(Dlg);
   Check('діалог: згода показує покоління', Pos('Покоління 33', T) > 0, T);
