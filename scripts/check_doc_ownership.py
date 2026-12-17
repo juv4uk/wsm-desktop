@@ -40,8 +40,7 @@ TRANSLATION_SUFFIXES = (".uk.md", ".en.md")
 # README-файли всередині дерев коду документують каталог, а не проєкт.
 # Вони не входять у граф докуів і не мусять бути досяжними з README.
 CODE_DIRECTORIES = {"channels", "installer", "profiles", "systems", "schemas",
-                    "tests", "scripts", "agents", "wsm", "wsm_hwcheck",
-                    "wsm_install"}
+                    "tests", "scripts", "agents", "wsm"}
 
 
 def markdown_files(root: Path = ROOT) -> list[Path]:

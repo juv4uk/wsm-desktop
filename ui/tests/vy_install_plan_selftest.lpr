@@ -12,7 +12,7 @@ program vy_install_plan_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_install_plan;
+  SysUtils, vy_install_hw, vy_install_plan;
 
 var
   Failures: Integer = 0;
@@ -71,6 +71,112 @@ var
   WantSelftest: Boolean;
   I: Integer;
 
+procedure TestPreview;
+var
+  Hw: THwSnapshot;
+  Summary, Digest, Err: string;
+  OkSummary, OkDigest: string;
+begin
+  FillChar(Hw, SizeOf(Hw), 0);
+  SetLength(Hw.Disks, 1);
+  Hw.Firmware := 'uefi';
+  Hw.Disks[0].Name := '/dev/nvme0n1';
+  Hw.Disks[0].SizeBytes := Int64(512) * 1024 * 1024 * 1024;
+  Hw.Disks[0].HoldsKnown := True;
+  Hw.Disks[0].HoldsRunning := False;
+
+  { Кожен запобіжник окремо: жоден не має пропустити план далі. }
+  Err := InstallerPlanPreview(Hw, -1, Summary, Digest);
+  Check('без диска плану немає', Err = 'диск не обрано', Err);
+  Check('і зведення порожнє', Summary = '');
+  Err := InstallerPlanPreview(Hw, 5, Summary, Digest);
+  Check('індекс за межею відхилено', Err = 'диск не обрано', Err);
+
+  Hw.Disks[0].Name := '/dev/nvme0n1p1';
+  Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
+  Check('розділ не є цілим пристроєм', Pos('не є цілим', Err) > 0, Err);
+  Hw.Disks[0].Name := '/dev/nvme0n1';
+
+  Hw.Firmware := 'coreboot';
+  Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
+  Check('невідома прошивка відхилена', Pos('прошивка невідома', Err) > 0, Err);
+  Hw.Firmware := 'uefi';
+
+  Hw.Disks[0].HoldsKnown := False;
+  Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
+  Check('невідомо, що на диску — плану немає', Pos('не відомо', Err) > 0, Err);
+  Hw.Disks[0].HoldsKnown := True;
+
+  Hw.Disks[0].HoldsRunning := True;
+  Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
+  Check('диск із робочою системою відхилено', Pos('тримає систему', Err) > 0, Err);
+  Hw.Disks[0].HoldsRunning := False;
+
+  Hw.Disks[0].SizeBytes := Int64(1) * 1024 * 1024 * 1024;
+  Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
+  Check('замалий диск відхилено', Pos('замалий', Err) > 0, Err);
+  Hw.Disks[0].SizeBytes := Int64(512) * 1024 * 1024 * 1024;
+
+  { Придатний диск дає непорожні зведення й відбиток. }
+  Err := InstallerPlanPreview(Hw, 0, OkSummary, OkDigest);
+  Check('придатний диск дає план', Err = '', Err);
+  Check('зведення непорожнє', OkSummary <> '');
+  Check('відбиток непорожній', OkDigest <> '');
+
+  { Той самий диск — той самий відбиток. }
+  Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
+  Check('відбиток стабільний', Digest = OkDigest, Digest + ' / ' + OkDigest);
+end;
+
+procedure TestWholeDevice;
+begin
+  { Цілі пристрої — планувати можна. }
+  Check('/dev/sda — цілий', InstallerPlanWholeDevice('/dev/sda'));
+  Check('/dev/vda — цілий', InstallerPlanWholeDevice('/dev/vda'));
+  Check('/dev/hdb — цілий', InstallerPlanWholeDevice('/dev/hdb'));
+  Check('/dev/nvme0n1 — цілий', InstallerPlanWholeDevice('/dev/nvme0n1'));
+  Check('/dev/mmcblk0 — цілий', InstallerPlanWholeDevice('/dev/mmcblk0'));
+
+  { Розділи й образи — ні. Саме це не дає відформатувати sda1 як диск. }
+  Check('/dev/sda1 — розділ', not InstallerPlanWholeDevice('/dev/sda1'));
+  Check('/dev/nvme0n1p1 — розділ',
+    not InstallerPlanWholeDevice('/dev/nvme0n1p1'));
+  Check('/dev/mmcblk0p1 — розділ',
+    not InstallerPlanWholeDevice('/dev/mmcblk0p1'));
+  Check('/dev/loop0 — образ', not InstallerPlanWholeDevice('/dev/loop0'));
+  Check('/dev/nvme0 — без n', not InstallerPlanWholeDevice('/dev/nvme0'));
+
+  { Сміття не має ставати диском. }
+  Check('порожній шлях', not InstallerPlanWholeDevice(''));
+  Check('без /dev/', not InstallerPlanWholeDevice('sda'));
+  Check('лише /dev/', not InstallerPlanWholeDevice('/dev/'));
+  Check('/dev/sd — закороткий', not InstallerPlanWholeDevice('/dev/sd'));
+  Check('/dev/sd1 — цифра', not InstallerPlanWholeDevice('/dev/sd1'));
+end;
+
+procedure TestFnv1a64;
+begin
+  { Опубліковані вектори FNV-1a 64: порожній рядок, 'a', 'abc'. }
+  Check('порожній рядок', Fnv1a64Text('') = 'fnv1a64:cbf29ce484222325',
+    Fnv1a64Text(''));
+  Check('рядок a', Fnv1a64Text('a') = 'fnv1a64:af63dc4c8601ec8c',
+    Fnv1a64Text('a'));
+  Check('рядок abc', Fnv1a64Text('abc') = 'fnv1a64:e71fa2190541574b',
+    Fnv1a64Text('abc'));
+  { Кирилиця хешується побайтово: 'Вікно' у UTF-8 це 10 байтів. }
+  Check('кирилиця', Fnv1a64Text('Вікно') = 'fnv1a64:74b6204e2075922f',
+    Fnv1a64Text('Вікно'));
+
+  { Формат сталий: префікс і рівно 16 hex-символів. }
+  Check('префікс', Pos('fnv1a64:', Fnv1a64Text('x')) = 1, Fnv1a64Text('x'));
+  Check('довжина 24', Length(Fnv1a64Text('x')) = 24,
+    IntToStr(Length(Fnv1a64Text('x'))));
+
+  { Різні входи дають різні відбитки. }
+  Check('різні входи різняться', Fnv1a64Text('a') <> Fnv1a64Text('b'));
+  Check('порядок важливий', Fnv1a64Text('ab') <> Fnv1a64Text('ba'));
+end;
+
 begin
   WantSelftest := False;
   for I := 1 to ParamCount do
@@ -84,6 +190,9 @@ begin
 
   WriteLn('vy_install_plan: самотест');
   TestWholeDisks;
+  TestPreview;
+  TestWholeDevice;
+  TestFnv1a64;
   TestPartitions;
   TestNotBlockDevice;
   TestBrokenPaths;

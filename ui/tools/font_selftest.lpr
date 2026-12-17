@@ -73,14 +73,14 @@ begin
 end;
 
 function Rejects(const Body: string): Boolean;
+var
+  E: string;
+  G: TGlyphs;
 begin
-  Result := False;
-  try
-    FontParse(Body);
-  except
-    on EFontError do
-      Result := True;
-  end;
+  G := FontParse(Body, E);
+  Result := E <> '';
+  if G <> nil then
+    Result := True;   { ненульовий результат при помилці — теж привід }
 end;
 
 const
@@ -92,11 +92,11 @@ var
   G, H: TGlyph;
   Ok, Distinct: Boolean;
   All: array[0..65] of LongInt;
-  Text: string;
+  Text, ParseErr: string;
   Tmp: TGlyphs;
 begin
   Text := ReadAll(IncludeTrailingPathDelimiter(Root) + 'ui' + PathDelim + 'fonts' + PathDelim + 'vyshneva.txt');
-  Glyphs := FontParse(Text);
+  Glyphs := FontParse(Text, ParseErr);
   Check('згенерований vy_fontdata.pas актуальний',
         FontRender(Glyphs) = ReadAll(IncludeTrailingPathDelimiter(Root) + 'ui' + PathDelim + 'src' + PathDelim + 'vy_fontdata.pas'));
 
@@ -160,7 +160,7 @@ begin
   Check('завелика ширина відхиляється', Rejects('U+0041 A y=0'#10'#########'#10 + Base));
   Check('відсутня літера-заміна відхиляється', Rejects('U+0041 A y=0'#10'#'#10));
   Check('не заголовок відхиляється', Rejects('це не заголовок'#10 + Base));
-  Tmp := FontParse('U+0042 B = U+0041'#10#10'U+0041 A y=0'#10'#'#10 + Base);
+  Tmp := FontParse('U+0042 B = U+0041'#10#10'U+0041 A y=0'#10'#'#10 + Base, ParseErr);
   Check('псевдонім може стояти до своєї літери',
         (FontFind(Tmp, $42) >= 0) and (FontFind(Tmp, $41) >= 0) and
         SameShape(Tmp[FontFind(Tmp, $42)], Tmp[FontFind(Tmp, $41)]));

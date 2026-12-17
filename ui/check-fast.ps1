@@ -51,8 +51,15 @@ try {
         $f = Join-Path $ui 'build\g\font.exe'
         $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\src" "-o$g" "$ui\tests\golden_selftest.lpr" 2>&1
         if ($LASTEXITCODE -ne 0) { $o | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
-        $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\tools" "-o$f" "$ui\tools\font_selftest.lpr" 2>&1
+        $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\tools" "-Fu$ui\src" "-o$f" "$ui\tools\font_selftest.lpr" 2>&1
         if ($LASTEXITCODE -ne 0) { $o | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
+        # Перевіряємо мережеві UTF-8 рядки окремо на Windows: консольна ACP
+        # не повинна змінювати байти, які повертає vy_net.
+        $net = Join-Path $ui 'build\g\net.exe'
+        $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\src" "-o$net" "$ui\tests\vy_net_selftest.lpr" 2>&1
+        if ($LASTEXITCODE -ne 0) { $o | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
+        $out = & $net 2>&1
+        if ($LASTEXITCODE -ne 0) { $out | ForEach-Object { Write-Host $_ }; return $false }
         Remove-Item -Recurse -Force (Join-Path $ui 'build\g\tmp') -ErrorAction SilentlyContinue
         $out = & $g $vy $ui (Join-Path $ui 'build\g\tmp') 2>&1
         if ($LASTEXITCODE -ne 0) { $out | Where-Object { $_ -notmatch '^ok' } | ForEach-Object { Write-Host $_ }; return $false }

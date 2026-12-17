@@ -463,12 +463,99 @@ begin
 end;
 {$endif}
 
+{$ifdef WSM_WASI}
+{$ifdef WSM_SELFTEST}
+{ Самотест чистих функцій WASI-збирання: IsMountPoint бере таблицю монтувань із
+  Facts, CheckIsa — рядок flags звідти ж, тож жодного диска й жодної мережі.
+  Збирається лише ціллю wsm-preflight-selftest (див. tools/pascal/Makefile),
+  яка передає -dWSM_WASI -dWSM_SELFTEST. У жодному з двох збира́нь, що їх
+  описує wasi-capabilities.json, цих рядків немає: WSM_SELFTEST не визначає
+  ні нативне збирання, ні WASI-збирання. }
+function RunSelfTest: LongInt;
+var
+  Fails: LongInt;
+
+  procedure Check(const Cond: Boolean; const What: string);
+  begin
+    if not Cond then
+    begin
+      Inc(Fails);
+      WriteLn('FAIL ', What);
+    end;
+  end;
+
+  { Статус останнього доданого критерію — так само, як його побачить звіт. }
+  function LastStatus: string;
+  begin
+    if Count = 0 then
+      Result := ''
+    else
+      Result := Criteria[Count - 1].Status;
+  end;
+
+begin
+  Fails := 0;
+
+  { IsMountPoint: збігається цілий рядок, а не підрядок; порожній шлях не є
+    точкою монтування; порожня таблиця не містить нічого. }
+  Facts.Mounts := '';
+  Check(not IsMountPoint('/'), 'порожня таблиця монтувань не має точок монтування');
+
+  Facts.Mounts := '/' + MountSeparator;
+  Check(IsMountPoint('/'), 'єдина ціль у таблиці знаходиться');
+  Check(not IsMountPoint('/mnt'), 'цілі, якої немає в таблиці, не знайдено');
+
+  Facts.Mounts := '/mnt/data' + MountSeparator;
+  Check(IsMountPoint('/mnt/data'), 'ціль із підкаталогом знаходиться');
+  Check(not IsMountPoint('/mnt'), 'префікс не вважається точкою монтування');
+
+  Facts.Mounts := '/' + MountSeparator + '/mnt' + MountSeparator
+    + '/home' + MountSeparator;
+  Check(IsMountPoint('/'), 'перша ціль таблиці знаходиться');
+  Check(IsMountPoint('/mnt'), 'середня ціль таблиці знаходиться');
+  Check(IsMountPoint('/home'), 'остання ціль таблиці знаходиться');
+  Check(not IsMountPoint(''), 'порожній шлях не є точкою монтування');
+  Check(not IsMountPoint('/home/'), 'косу риску в кінці не зрізано, точного збігу немає');
+
+  { CheckIsa: без рядка flags перевірка лишається not-run, з lm — pass, без lm —
+    теж not-run: 32-бітну підтримку цей читач не вирішує. }
+  Count := 0;
+  Facts.CpuFlags := '';
+  Facts.CpuFlagsGiven := False;
+  CheckIsa;
+  Check(LastStatus = 'not-run', 'без рядка flags перевірка isa лишається not-run');
+
+  Count := 0;
+  Facts.CpuFlags := 'fpu lm sse2';
+  Facts.CpuFlagsGiven := True;
+  CheckIsa;
+  Check(LastStatus = 'pass', 'lm у рядку flags дає pass');
+
+  Count := 0;
+  Facts.CpuFlags := 'fpu sse2';
+  Facts.CpuFlagsGiven := True;
+  CheckIsa;
+  Check(LastStatus = 'not-run', 'без lm перевірка isa лишається not-run');
+
+  WriteLn('wsm_preflight selftest: ', Fails, ' збоїв');
+  Result := Fails;
+end;
+{$endif}
+{$endif}
+
 var
   MountPoint, SystemFile, ReportPath: string;
   I: Integer;
   Overall: string;
   AnyFail, AnyNotRun: Boolean;
 begin
+  {$ifdef WSM_SELFTEST}
+  { Самотест не має жодного відношення до машини: він не читає ні stdin, ні
+    /proc, тому стоїть перед ReadFacts. Цього рядка немає ні в нативному, ні в
+    WASI-збиранні: WSM_SELFTEST визначає лише ціль wsm-preflight-selftest. }
+  if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
+    Halt(RunSelfTest);
+  {$endif}
   MountPoint := '/mnt';
   SystemFile := 'systems/desktop.scm';
   ReportPath := '';

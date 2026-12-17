@@ -19,6 +19,7 @@ program vy_fontdata_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   vy_fontdata;
 
 var

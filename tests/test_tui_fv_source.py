@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Статичний контракт preview-frontend-а Free Vision.
 
-Renderer сам володіє екраном, тому його неможливо перевірити через FakeScreen,
-як `wsm_install/tui.py`. Ці перевірки фіксують те, що не повинно змінитися:
+Renderer сам володіє екраном, тому його неможливо перевірити через FakeScreen.
+Ці перевірки фіксують те, що не повинно змінитися:
 Unicode-юніти FV, межа лише для читання та типізоване підтвердження.
 Інтерактивний smoke у tty — окремий доказ, який цей файл не заявляє.
 """
@@ -66,10 +66,11 @@ class FreeVisionFrontendTests(unittest.TestCase):
         self.assertIn("Application^.Done", self.text)
         self.assertIn("Halt(0)", self.text)
 
-    def test_ci_skip_is_explicit_and_the_program_name_matches(self) -> None:
+    def test_ci_compiles_it_with_our_compiler(self) -> None:
+        # Раннери мають наш FPC 3.3.1 з Unicode Free Vision: пропуску більше нема.
         workflow = WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('[ "$source" = "tools/pascal/wsm_tui_fv.pas" ]', workflow)
-        self.assertIn("FPC 3.3.1-only", workflow)
+        self.assertNotIn('[ "$source" = "tools/pascal/wsm_tui_fv.pas" ]', workflow)
+        self.assertIn("uses: ./.github/actions/fpc", workflow)
         self.assertIn("program wsm_tui_fv;", self.text)
 
     def test_pipe_read_does_not_seek(self) -> None:

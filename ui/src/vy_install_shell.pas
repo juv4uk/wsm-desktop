@@ -167,7 +167,8 @@ begin
     provider. Nil provider перетворюється на явний стан «звіт відсутній». }
   if Provider = nil then
   begin
-    Initialize(Snapshot);
+    { Initialize чистить лише рядки: числа лишились би сміттям зі стека. }
+    Snapshot := Default(THwSnapshot);
     Snapshot.Report := hrsMissing;
     Snapshot.SelectedDiskIndex := -1;
   end

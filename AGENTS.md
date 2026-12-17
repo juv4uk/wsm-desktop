@@ -17,20 +17,30 @@
 
 # Інструкції для агентів WSM Desktop
 
+Публічне ім'я проєкту — `WSM Desktop` (пряме рішення власника, 2026-12-16). `VOLNOSTI` це **лише назва ліцензії**: не називай нею проєкт у тексті, інтерфейсі, атрибуціях чи метаданих і не «перейменовуй» проєкт. Канонічний ідентифікатор ліцензії — лише `LicenseRef-VOLNOSTI`. Внутрішні простори імен `wsm_*`/`wsm.*`, шляхи, ABI та upstream-ідентифікатори лишаються незмінними до окремої технічної міграції.
+
 Це точка входу для автоматизованих агентів і людей, які працюють у репозиторії. Цей файл не створює паралельного набору правил: канонічні політики залишаються у відповідних документах та acceptance-контрактах.
 
 
+## Куди йде проєкт
+
+Власна система «Вишня» на Free Pascal: власне ядро, ядро і є інтерфейс, кожна програма це вікно, пакети через `bazar`. GNU Guix, KDE, Calamares і Python-інсталятор це попередня лінія або риштування: не розвивай їх, якщо задача прямо цього не просить. Огляд: [README.md](README.md), [архітектура](docs/ARCHITECTURE.md), [дорожня карта](docs/ROADMAP.md).
+
+**Активна лінія CI — FPC + Bazar.** Не додавай workflow/job, який встановлює Guix, запускає `guix-daemon`, `guix time-machine`, `guix system` чи публікує Guix substitutes. Пакетні перевірки мають бути в окремому `bazar.yml`; системна компіляція — у FPC workflows. FPC 3.2.2 допускається тільки як тимчасовий bootstrap; upstream FPC 3.3.1 збирається з commit у `tools/pascal/fpc-trunk.lock` і пакується через Bazar. Парсери/підписні модулі для сумісності з зовнішнім NAR/narinfo не роблять Guix runtime-залежністю.
+
 ## Карта джерел
 
+- [tools/pascal/kistochka/README.md](tools/pascal/kistochka/README.md) — «Кісточка», власний розбір підмножини Pascal: стан і наступна ціль; одна гілка, без паралельних.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — внесок, тестування, exact-head CI, merge policy та мовна політика.
-- [LESSONS-FROM-OMARCHY.md](docs/LESSONS-FROM-OMARCHY.md) — перевірені failure modes із Omarchy та WSM-запобіжники.
+- [LESSONS-FROM-OMARCHY.md](docs/LESSONS-FROM-OMARCHY.md) — перевірені failure modes із Omarchy та наші запобіжники.
+- [Статичний аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md) — підтверджений стан і межі висновків.
 - [docs/REVIEW-2026-11-26.md](docs/REVIEW-2026-11-26.md) — зовнішній огляд стану репозиторію; історичний зріз, не контракт.
 - [docs/ECOSYSTEM-PRINCIPLES.md](docs/ECOSYSTEM-PRINCIPLES.md) — критерії когерентності екосистеми: стек, evidence per claim, `fail safely`, антипатерни, Definition of Done.
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — середовище розробки та Guix bring-up.
 - [docs/WORKSTREAMS.md](docs/WORKSTREAMS.md) — смуги розвитку системи й правила оркестру: хто з агентів у якій смузі, контракти й гарячі точки конфліктів.
 - **Не дублюй роботу.** Перед початком одним рядком перевір, чи така задача вже в роботі: `gh pr list --state all --search "<тема>"`. Якщо є відкритий PR, допиши в нього, а не відкривай новий. Статуси смуг у `docs/WORKSTREAMS.md` не правимо окремими однорядковими PR: код і `gh` показують правду точніше.
 - **Без нового Python.** Рішення власника: Python прибираємо з проєкту. Нових `.py` не додавай (бюджет у `tools/python-budget.txt`, CI падає на перевищенні). Нове пиши на FPC (`tools/pascal`) або в shell. Зняв Python: зменш число в бюджеті.
-- **Працюй глобально.** Не шліфуй окремі літери чи значки: українська «з» закрита (#1259), нових PR про неї не потрібно. Бери задачі з міткою `agent-task` або великі лінії системи (bazar, картка пакета, MCP, кеш Guix, інсталятор).
+- **Працюй глобально.** Не шліфуй окремі літери чи значки: українська «з» закрита (#1259), нових PR про неї не потрібно. Бери задачі з міткою `agent-task` або великі лінії системи (ядро, інтерфейс, bazar, картка пакета, MCP).
 - [agents/skills/](agents/skills/) — task-specific процедури; для installer/provisioning читайте [installer-lifecycle.md](agents/skills/installer-lifecycle.md).
 - [docs/](docs/) — архітектура та прийняті рішення. Зокрема [STATELESS-CONFIGURATION.md](docs/STATELESS-CONFIGURATION.md), [PARTITIONING.md](docs/PARTITIONING.md) і [INSTALLER-HANDOFF.md](docs/INSTALLER-HANDOFF.md) є власниками своїх контрактів.
 - [schemas/](schemas/) і відповідні validators — машинно-читані контракти. Не змінюйте їхню версійну семантику мовчки.
@@ -47,40 +57,75 @@
 
 Конвеєр випуску старого Minimal Live ISO вилучено (рішення власника 2026-12-15: ISO будується інший, [ADR 0032](docs/decisions/0032-fpc-kernel.md)). Нового конвеєра ще нема; до його появи релізів немає. Перед пушем: `make check` (розділ «Перевірки» у [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-### 2. Робота з каналом Guix
+### 2. Робота з каналом Guix (спадок)
 
-- Стан каналу звітує `python3 scripts/check_channel_auth.py .` (`scripts/check_channel_auth.py`; та сама команда в цілі `check-channel-artifacts`). Він друкує, які артефакти присутні, і навмисно не вирішує, чи канал автентифікований.
+Стан каналу звітує read-only shell-команда `sh scripts/check-channel-auth.sh .`; її поведінку перевіряє `tests/test-channel-auth.sh`. Вона показує наявність bootstrap-артефактів і не заявляє криптографічну автентифікацію.
 - Заблоковано на підписі власника: `.guix-authorizations`, підписаний introduction commit і keyring-гілка. Без них канал не можна називати authenticated чи вносити в release lock; агент не вигадує fingerprint, commit або ключ. Порядок кроків, включно з `guix git authenticate`, — [docs/GUIX-CHANNEL.md](docs/GUIX-CHANNEL.md), розділ «Автентифікація каналу».
 
-### 3. Перший hardware profile для машини власника (Gigabyte GA-H170-Gaming 3)
+### 3. Обладнання й профілі
 
-Порядок обов'язковий: каталог профілю не створюють, доки немає звіту `wsm-hwcheck` з native Linux.
+Активний read-only збирач — нативний FPC `tools/pascal/wsm_hwcheck.pas`.
+Його джерело й самотест збираються через `make -C tools/pascal wsm-hwcheck-selftest`;
+повний компіляційний gate — workflow **Free Pascal build**. Старі Python-модулі
+`wsm_hwcheck/`, `wsm_install/` і їхні shell wrappers видалені.
 
-1. Завантажити саму машину в native Linux (не Windows/WSL) і зібрати read-only звіт: `python3 -m wsm_hwcheck --output ./hwcheck-report.json` ([docs/hardware/HWCHECK.md](docs/hardware/HWCHECK.md)).
-2. Лише після цього створити `profiles/hardware/gigabyte/ga-h170-gaming3/` з `profile.scm` на основі `profiles/hardware/template.scm`.
-3. `python3 scripts/draft_profile_evidence.py --report hwcheck-report.json --vendor GIGABYTE --model "GA-H170-Gaming 3" --slug gigabyte/ga-h170-gaming3 --out profiles/hardware/gigabyte/ga-h170-gaming3/evidence.json` (`scripts/draft_profile_evidence.py`). Генератор не створює `profile.scm`, не ставить `pass` і не перезаписує наявні файли.
-4. Додати functional-test logs у `artifacts/` і заповнити `verified_functions`, `known_limitations` та непорожній `not_assessed`.
-5. `python3 scripts/check_profile_evidence.py --dir profiles/hardware` (`scripts/check_profile_evidence.py`) або `make check-profile-evidence` ([Makefile](Makefile)).
+Поточний FPC `wsm-profile` (`tools/pascal/wsm_profile.pas`) перевіряє лише
+обмежений семантичний набір для `wsm-profile-evidence/2`: безпечні відносні
+шляхи, наявність артефактів у native build і мінімум один функціональний
+`pass`. Перевірка SHA-256 делегована, не виконується цим reader-ом. Це **не**
+повний schema/digest validator і не підстава оголошувати профіль прийнятим.
+У `profiles/hardware/` немає прийнятого апаратного профілю; невідоме лишається
+`NOT_VERIFIED`.
 
-Власники теми: [docs/HARDWARE-PROFILE-EVIDENCE.md](docs/HARDWARE-PROFILE-EVIDENCE.md) і [profiles/hardware/README.md](profiles/hardware/README.md).
+### 4. Інсталятор та системні інструменти
 
-### 4. Робота над інсталятором
+Активна реалізація системних інструментів — FPC (`tools/pascal/`) і вікна
+«Вишні» (`ui/src/vy_install*.pas`). Старий Python installer/runtime, Guix
+package `wsm-tools`, runner і shell launchers вилучені; їх не переносити й не
+відновлювати. Ключові власники:
 
-Карта «модуль → гарантія» — реєстр [docs/DECISIONS.md](docs/DECISIONS.md); контракт передавання — [docs/INSTALLER-HANDOFF.md](docs/INSTALLER-HANDOFF.md); обов'язкові фази — [agents/skills/installer-lifecycle.md](agents/skills/installer-lifecycle.md). Правте файл, який володіє гарантією, а не сусідній frontend:
-
-| Файл | Гарантія |
+| FPC-джерело | Межа |
 | --- | --- |
-| `wsm_install/partition.py` | layout як дані; жодного коду, що відкриває блочний пристрій |
-| `wsm_install/install_steps.py` | порядок кроків і таблиця `TRUSTED_TOOLS` з абсолютними шляхами |
-| `wsm_install/executor.py` | preview-only; runner, verifier і subprocess відсутні |
-| `wsm_install/verify.py` | postcondition для кожного дозволеного кроку; невідомий крок лишається `unverified` |
-| `wsm_install/disk_identity.py` | повторна ідентифікація цілі перед destructive-фазою |
-| `wsm_install/consent.py` | згода на крок, прив'язана до плану й digest команди |
-| `wsm_install/journal.py` | append-only журнал із fsync до і після кроку |
-| `wsm_install/profile.py` | єдиний валідатор `evidence.json` |
-| `wsm_install/preflight_env.py` | перевірки середовища до першого кроку |
+| `tools/pascal/wsm_hwcheck.pas` | read-only hardware report |
+| `tools/pascal/wsm_classify.pas` | класифікація з обмеженим рівнем доказу |
+| `tools/pascal/wsm_partition.pas` | план розділів як дані; не пише на диск |
+| `tools/pascal/wsm_preflight.pas` | перевірки середовища до встановлення |
+| `tools/pascal/wsm_profile.pas` | обмежена перевірка profile evidence; digest delegated |
+| `tools/pascal/wsm_install.pas` | FPC CLI frontend; destructive APPLY не дозволяти без окремого приймання |
+| `ui/src/vy_install*.pas` | інтеграція інсталятора у віконну систему |
 
-Наявність інструментів у дереві, яке виконуватиме інсталятор, перевіряє `python3 scripts/check_tool_closure.py --root ROOT` (`scripts/check_tool_closure.py`). Він навмисно не входить у `make check`: шляхи `TRUSTED_TOOLS` сьогодні FHS, а Guix live image не має `/usr`.
+Самотести нативних інструментів: `make -C tools/pascal wsm-hwcheck-selftest
+wsm-classify-selftest wsm-partition-selftest wsm-preflight-selftest`.
+Самотести UI та складання — `make -C ui`. Поки немає окремого ADR і
+QEMU/runtime acceptance, жодна з цих команд не є дозволом на запис фізичного
+диска; APPLY лишається вимкненим.
+
+## Кожна програма це вікно системи
+
+Принцип системи ([ADR 0014](docs/decisions/0014-integral-system.md), [ADR 0015](docs/decisions/0015-no-terminal-gui-managed-system.md)): усе, чим користується людина, є частиною «Вишні» з вікном, меню й діалогами. Термінальних, псевдографічних і «лише командний рядок» програм не пишемо.
+
+- Ядро і є інтерфейс: окремої «системи під віконною оболонкою» нема. Ядро одразу показує «Вишню», а меню, кнопки й програми в ньому мають працювати, а не лише бути намальованими.
+- Задача, яка дає людині нову можливість, готова лише тоді, коли ця можливість доступна з вікна.
+- Командний рядок припустимий тільки для самотестів і збірки; інструкція «відкрийте термінал і виконайте» не є способом користування.
+- Логіку відокремлюйте в модуль, щоб вікно й самотест викликали той самий код.
+
+### Спершу інтерфейс, тоді логіка
+
+Власник (2026-12-16): не писати програму, а потім прикручувати до неї інтерфейс.
+
+1. Почати з того, що людина побачить і зробить: вікно, стани, перелік дій із підписами й скороченнями.
+2. Оголосити дії один раз, щоб вони були в меню, клавішами й у вусах (каркас `ui/src/vy_app.pas`, зразок `ui/src/vy_lichylnyk.pas`, [ADR 0035](docs/decisions/0035-app-framework.md)).
+3. Логіку писати окремим модулем під ці дії: вона отримує дію й віддає стан, а не друкує в консоль.
+4. PR із новою програмою містить вікно, меню, самотест і еталонний кадр. PR лише з логікою без вікна не приймається.
+
+## Перед PR і злиттям
+
+Уроки 2026-12-16: `main` кілька разів червонів від скопійованого рецепта, а десятки PR стали конфліктними.
+
+- Підтягни свіжий `main` у гілку перед відкриттям PR і перед злиттям; зелені checks на старому `main` нічого не доводять.
+- Не зливай, поки checks не завершились зеленими.
+- Новий Makefile-рецепт: запусти саме цю ціль. Перед рядком з `@` не має бути `\`.
+- Не відкривай новий PR, поки твій попередній у тих самих файлах конфліктує: спершу доведи його до злиття.
 
 ## Перед багатокроковою роботою
 
@@ -94,7 +139,7 @@
 
 ## Мова та безпека
 
-Українська — канонічна мова документації й інженерних рішень WSM. Переклади, якщо вони потрібні, зберігаються поруч і не суперечать українському оригіналу.
+Українська — канонічна мова документації й інженерних рішень WSM Desktop. Переклади, якщо вони потрібні, зберігаються поруч і не суперечать українському оригіналу.
 
 Не запускайте APPLY, форматування, repartition, `guix system init` чи інші disk-writing дії на фізичному диску під час розробки. Для інсталяційного acceptance використовуйте disposable QEMU images. Не додавайте відомі паролі, секрети або приватні ключі в образи, source чи журнали. Preflight і звичайний hardware report мають залишатися read-only.
 

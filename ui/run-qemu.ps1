@@ -1,8 +1,13 @@
 ﻿# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# Запуск образа єдиної UI-системи WSM у QEMU на Windows (#948).
+# Запуск «Вишні» в QEMU на Windows.
 #
-#   powershell -File ui\run-qemu.ps1                  # найновіший ui\build\vyshnia-*.qcow2
+#   powershell -File ui\run-qemu.ps1                  # власне ядро (kernel\run-qemu.ps1)
+#   powershell -File ui\run-qemu.ps1 -FullScreen      # те саме на весь екран
+#   powershell -File ui\run-qemu.ps1 -Update          # свіжий образ ядра з CI
+#
+# З -Image запускається старий образ на Guix (спадок, ui/README.md):
+#
 #   powershell -File ui\run-qemu.ps1 -Image D:\vm\vyshnia.qcow2
 #   powershell -File ui\run-qemu.ps1 -Software        # без whpx (програмна емуляція)
 #   powershell -File ui\run-qemu.ps1 -Persist         # зберігати зміни в самому образі
@@ -19,10 +24,20 @@ param(
     [string]$Qemu = '',
     [switch]$Software,
     [switch]$Persist,
+    [switch]$FullScreen,
+    [switch]$Update,
     [string]$Size = '960x540'
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not $Image) {
+    # Система тепер це власне ядро; звичний шлях веде до нього.
+    $kernelArgs = @{ Resolution = $Size; FullScreen = $FullScreen; Update = $Update }
+    if ($Qemu) { $kernelArgs.Qemu = $Qemu }
+    & (Join-Path $PSScriptRoot '..\kernel\run-qemu.ps1') @kernelArgs
+    return
+}
 
 if (-not $Qemu) {
     $cmd = Get-Command qemu-system-x86_64 -ErrorAction SilentlyContinue
@@ -30,13 +45,6 @@ if (-not $Qemu) {
 }
 if (-not (Test-Path $Qemu)) {
     Write-Error "QEMU не знайдено: $Qemu. Встановіть: winget install SoftwareFreedomConservancy.QEMU"
-}
-if (-not $Image) {
-    # беремо найновіший за часом запису: час у назві міг бути в UTC (збірка у WSL), тож за назвою
-    # порядок не завжди правильний
-    $latest = Get-ChildItem (Join-Path $PSScriptRoot 'build') -Filter 'vyshnia-*.qcow2' -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if ($latest) { $Image = $latest.FullName } else { $Image = Join-Path $PSScriptRoot 'build\vyshnia.qcow2' }
 }
 if (-not (Test-Path $Image)) {
     Write-Error "Образ не знайдено: $Image. Див. ui\README.md, як його зібрати."

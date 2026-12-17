@@ -131,9 +131,13 @@ class MakeTargetTests(unittest.TestCase):
         self.assertIn("wasi-smoke:", text)
         self.assertIn("wasmtime --runtime-version 51.0.0", text)
 
-    def test_the_smoke_target_uses_the_witness_tool(self) -> None:
+    def test_the_smoke_target_uses_the_native_shell_witness(self) -> None:
         text = MAKE.read_text(encoding="utf-8")
-        self.assertIn("scripts/wasi_smoke.py", text)
+        self.assertIn("bash ../../scripts/wasi-smoke.sh", text)
+        self.assertIn("--runtime wasmtime --runtime-version 51.0.0", text)
+        self.assertIn("--stdin-text", text)
+        self.assertIn("--expect expected/wsm-partition-uefi.json", text)
+        self.assertNotIn("wasi_smoke.py", text)
 
     def test_both_firmware_paths_are_covered(self) -> None:
         """A fixture for one branch would let the other rot unnoticed."""

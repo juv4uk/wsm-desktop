@@ -2,6 +2,8 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ.** Цей документ описує попередній Python/Calamares/Guix дизайн, а не активну реалізацію. Python runtime, shell wrappers і Calamares path вилучені 2026-12-16. Поточна межа — FPC та вікна «Вишні»; див. [INSTALLER-UI.md](INSTALLER-UI.md). Усі старі команди нижче не виконуються й не є інструкціями для відновлення.
+
 > **Стан на 2026-12-15.** Описаний нижче «контракт трьох frontend-ів» —
 > історичне формулювання. Напрямок змінився: [ADR 0002](decisions/0002-calamares-as-installer.md)
 > переведено в статус **відкладено**, а чинний підхід задають

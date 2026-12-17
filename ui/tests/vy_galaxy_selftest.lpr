@@ -21,6 +21,7 @@ program vy_galaxy_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, Math, vy_galaxy;
 
 var

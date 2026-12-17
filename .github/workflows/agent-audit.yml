@@ -30,11 +30,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - name: Install Free Pascal and FCL JSON
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends fp-compiler-3.2.2 fp-units-fcl
-          test "$(fpc -iV)" = "3.2.2"
+      - name: Install our Free Pascal 3.3.1 package
+        uses: ./.github/actions/fpc
       - name: Compile the audit journal test
         run: |
           mkdir -p ui/build
@@ -50,5 +47,5 @@ jobs:
             echo "### Agent audit journal checks failed"
             echo ""
             echo "The failing compiler/test step and its exact output are in the preceding job logs."
-            echo "Reproduce locally: install FPC 3.2.2 + fp-units-fcl, then compile ui/tests/vy_audit_selftest.lpr."
+            echo "Reproduce locally: use FPC 3.3.1, then compile ui/tests/vy_audit_selftest.lpr."
           } >> "$GITHUB_STEP_SUMMARY"

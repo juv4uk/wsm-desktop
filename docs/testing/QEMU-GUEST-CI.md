@@ -3,13 +3,13 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **ручне acceptance; не запускається в hosted CI**
-- Швидкий CI: `.github/workflows/ci.yml`
+- Hosted checks: `.github/workflows/native-runner-guard.yml` перевіряє межу FPC/Bash на кожен PR та push; FPC/Bazar/WASI/UI workflows виконують відповідні компіляційні перевірки.
 - Ручна команда: `make qemu-acceptance-manual`
 - Суміжний контракт: [INSTALLER-QEMU-HARNESS.md](../INSTALLER-QEMU-HARNESS.md)
 
 ## Межа швидкого CI
 
-Hosted CI навмисно виконує лише Python unit/policy tests, перевірку документації та структурні перевірки двох channel locks. Він не встановлює QEMU, Guix чи пакети ОС, не збирає ISO й не запускає гостьові системи. Звичайний push або PR має завершуватися швидко й не чекати на runtime acceptance.
+Hosted checks розділені за призначенням: native-runner-guard перевіряє всі workflow та shell-helper-и на заборонені runtime-команди, а також запускає Bash-перевірки каналу й source-budget; FPC build перевіряє Pascal-програми й системні шари, Bazar має власне пакувальне самоприймання, WASI та UI — окремі компіляційні перевірки. Hosted runner-и не встановлюють і не запускають Python/AWK. Вони не встановлюють QEMU, не збирають ISO й не запускають гостьові системи; runtime acceptance залишається окремим ручним кроком.
 
 ## Ручне QEMU acceptance
 

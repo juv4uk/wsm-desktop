@@ -8,6 +8,7 @@ program vy_screen_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_screen;
 
 var

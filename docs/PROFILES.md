@@ -147,16 +147,16 @@ Bluetooth-мишу чи клавіатуру **нема як підключит�
 
 ## Два образи, не один з опціями
 
-WSM відрізняється від голого Guix тим, що має давати робочий стіл одразу,
-включно з драйверами. Тому Compatibility — це **окремий продукт-образ**, а не
-прихований прапорець:
+Compatibility — окрема opt-in **системна конфігурація** для оцінювання
+Nonguix/NVIDIA. Вона не є live ISO і не входить до нового FPC kernel image:
+новий шлях завантаження описано в ADR 0032 та реалізовано в `kernel/`.
 
-| Образ | Канали | Що всередині |
+| Конфігурація | Канали | Що описує |
 | --- | --- | --- |
-| Free | лише офіційний Guix | i915/Mesa, NVK, вільні драйвери й firmware |
-| Compatibility | Guix + явно названий Nonguix | те саме плюс NVIDIA, linux-firmware, Killer E2200 |
+| Free | лише офіційний Guix | вільний системний профіль |
+| Compatibility | Guix + явно названий Nonguix | окремий кандидат NVIDIA, який ще потребує перевірок |
 
-Кожен образ має **свій** lock-файл, і кожен перевіряється за своєю політикою:
+Кожна системна конфігурація має **свій** lock-файл і перевіряється за своєю політикою:
 
 ```sh
 python3 scripts/check_channels.py --policy free --lock channels.lock.scm
@@ -173,9 +173,9 @@ python3 scripts/check_channels.py --policy compatibility --lock channels/compati
 introduction. Він **не перевіряє криптографічний підпис конкретного commit**.
 Це окремо робить GNU Guix channel authentication із увімкненою автентифікацією.
 Lock уже присутній у `channels/compatibility.lock.scm`, але сам факт його
-наявності або structural PASS не доводить GPG/channel authentication. До
-release PASS потрібен результат `guix time-machine` для точного lock і
-evaluation `systems/live-compat.scm` у Guix gate.
+наявності або structural PASS не доводить GPG/channel authentication. Для
+окремої Guix-конфігурації оцінюється `systems/compatibility.scm`; це не є
+доказом побудови нового FPC kernel image.
 
 ### Що це означає для lock-файлів
 
@@ -184,7 +184,7 @@ evaluation `systems/live-compat.scm` у Guix gate.
   Compatibility. Структурний checker звіряє URL, commit та introduction, але
   не виконує GPG/channel authentication. До release PASS потрібна окрема
   перевірка через `guix time-machine -C channels/compatibility.lock.scm -- describe -f channels`
-  та evaluation `systems/live-compat.scm` у Guix gate.
+  та evaluation `systems/compatibility.scm` у Guix gate.
 
 ## Що лишається невідомим
 
