@@ -54,8 +54,13 @@
 # необмежений рядок, хоч довжина їхня обмежена числом. Звужено до
 # іменованого TDiskNum = string[31]: 1441 -> 1438.
 #
+# 2026-12-17 (-2, array of): RegisterPackageActions now receives the existing
+# fixed TActionRegistry instead of a borrowed open-array parameter. The open-array
+# signature appeared twice (interface and implementation), so the syntax counter
+# mistook one borrowed view for two dynamic arrays. The real source scan is now 76;
+# no heap-backed dynamic array was removed or hidden by changing the baseline.
 string=1442
-array of=78
+array of=76
 try=46
 TStringList=27
 class=13
