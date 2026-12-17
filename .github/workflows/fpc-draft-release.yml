@@ -26,7 +26,6 @@ concurrency:
 
 jobs:
   draft-release:
-    # A cancelled `workflow_run: completed` has no ISO/QEMU evidence; skip it before validation.
     if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
     name: Перевірити точний ISO/QEMU доказ і створити Draft Release
     runs-on: ubuntu-24.04

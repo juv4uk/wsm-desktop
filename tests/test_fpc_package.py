@@ -276,6 +276,7 @@ class BazarPackageManagerTests(unittest.TestCase):
     BAZAR = ROOT / "tools" / "pascal" / "bazar.pas"
     MANAGER = ROOT / "tools" / "pascal" / "bazar_manager.pas"
     CARD = ROOT / "ui" / "src" / "vy_card.pas"
+    PACKAGE_ID = ROOT / "ui" / "src" / "vy_package_id.pas"
     FPC_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
     def setUp(self) -> None:
@@ -284,24 +285,23 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.manager_text = self.text.split("implementation", 1)[1]
         self.cli_text = self.BAZAR.read_text(encoding="utf-8")
         self.card_text = self.CARD.read_text(encoding="utf-8")
+        self.package_id_text = self.PACKAGE_ID.read_text(encoding="utf-8")
 
     def test_remove_accepts_only_a_canonical_package_id(self) -> None:
         # Bazar delegates to the single package-card ID grammar; it must not
         # carry a second, subtly divergent copy of the same validation rules.
         block = self.text.split("implementation", 1)[1].split("function ValidInstallId", 1)[1].split("procedure RequireRegularInputFile", 1)[0]
-        self.assertIn("Result := CardPackageIdValid(Id);", block)
+        self.assertIn("Result := PackageIdValid(Id);", block)
 
-        grammar = self.card_text.split("function ValidInstallId", 1)[1].split(
-            "function CardPackageIdValid", 1
-        )[0]
-        self.assertIn("Length(Id) > CardPackageIdMax", grammar)
-        self.assertIn("SimpleName(IdPart, 63, False)", grammar)
-        self.assertIn("SimpleName(VersionPart, 31, True)", grammar)
+        grammar = self.package_id_text
+        self.assertIn("Length(Id) > PackageIdMax", grammar)
+        self.assertIn("PackageSegmentValid(IdPart, 63, False)", grammar)
+        self.assertIn("PackageSegmentValid(VersionPart, 31, True)", grammar)
         self.assertIn("Hash[I] in ['0'..'9', 'a'..'f']", grammar)
         card_bridge = self.card_text.split("function CardPackageIdValid", 1)[1].split(
             "function CardParse", 1
         )[0]
-        self.assertIn("Result := ValidInstallId(Id);", card_bridge)
+        self.assertIn("Result := PackageIdValid(Id);", card_bridge)
 
     def test_remove_joins_the_id_to_the_normalized_store_root(self) -> None:
         block = self.manager_text.split("procedure RemoveInstalled", 1)[1].split("function InstalledNarHash", 1)[0]

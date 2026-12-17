@@ -91,6 +91,15 @@ class HonestBoundaryTests(unittest.TestCase):
     def test_a_failed_bundle_exits_non_zero(self) -> None:
         self.assertIn("Halt(5)", self.pas)
 
+    def test_boolean_is_emitted_as_json_not_pascal_text(self) -> None:
+        self.assertIn("Write('{\"ok\":true", self.pas)
+        self.assertIn("Write('{\"ok\":false", self.pas)
+        self.assertNotIn("Write('{\"ok\":', Ok", self.pas)
+
+    def test_problem_messages_are_json_escaped(self) -> None:
+        self.assertIn("JsonEscape(Problems[I])", self.pas)
+        self.assertIn("function JsonEscape", self.pas)
+
     def test_it_uses_the_bundled_json_unit_only(self) -> None:
         self.assertIn("fpjson", self.pas)
         for marker in ("synapse", "superobject", "lazjson"):

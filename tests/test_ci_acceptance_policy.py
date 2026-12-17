@@ -41,8 +41,14 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         self.assertEqual(workflow["on"]["workflow_run"]["types"], ["completed"])
         self.assertEqual(
             workflow["jobs"]["draft-release"]["if"],
-            "${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'cancelled')) }}",
+            "${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}",
         )
+        source_step = next(
+            step for step in workflow["jobs"]["draft-release"]["steps"]
+            if step.get("id") == "source"
+        )
+        self.assertIn('[[ "$conclusion" == "success" ]] || {', source_step["run"])
+        self.assertNotIn('|| "$conclusion" == "cancelled"', source_step["run"])
 
     def test_fpc_preview_release_is_draft_prerelease(self) -> None:
         workflow = yaml.load(

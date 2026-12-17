@@ -1,0 +1,8 @@
+program RefuseCdeclRoutine;
+function Twice(X: LongInt): LongInt; cdecl;
+begin
+  Twice := X + X;
+end;
+begin
+  Halt(Twice(2));
+end.
