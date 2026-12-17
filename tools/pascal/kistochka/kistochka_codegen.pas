@@ -4525,7 +4525,10 @@ var
 begin
   Result := TryConst(Node, E);
   if Result then
+  begin
+    Result := AssignableDesc(ElemDesc, E);
     Exit;
+  end;
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
     Node := Tree^.Nodes[Node].LastChild;
   Result := IsPointerDesc(ElemDesc) and
