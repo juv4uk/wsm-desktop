@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_drop_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage utf8}
 uses SysUtils, vy_drop;
 var Fails, Checks: LongInt;
 
@@ -17,7 +17,7 @@ const
   Kinds: array[0..6] of TObjectKind = (
     okFile, okFolder, okPackage, okProgram, okDevice, okDisk, okTrash);
 var
-  I, J: LongInt;
+  I, J, InvalidOrdinal: LongInt;
   Seen: array[0..6] of string;
   Bad, Dup: Boolean;
 begin
@@ -28,7 +28,7 @@ begin
   for I := 0 to High(Kinds) do
   begin
     Seen[I] := ObjectKindName(Kinds[I]);
-    if (Seen[I] = '') or (Seen[I] = 'невідомий об''єкт') then
+    if (Seen[I] = '') or (Seen[I] = 'невідомий обʼєкт') then
       Bad := True;
   end;
   for I := 0 to High(Kinds) do
@@ -40,8 +40,12 @@ begin
 
   { Невідоме значення мусить чесно називатися невідомим, а не
     порожнім рядком. }
+  { Побудувати позадіапазонне значення під час виконання, щоб компілятор
+    не видавав попередження про сталий вихід enum за межі. }
+  InvalidOrdinal := Ord(High(TObjectKind));
+  Inc(InvalidOrdinal);
   Check('невідомий вид названо чесно',
-    ObjectKindName(TObjectKind(Ord(High(TObjectKind)) + 1)) = 'невідомий об''єкт');
+    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'невідомий обʼєкт');
 end;
 
 begin
