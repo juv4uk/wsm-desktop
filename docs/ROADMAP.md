@@ -22,7 +22,7 @@
 - [ ] Вікно «Пакети»: [#1520](https://github.com/juv4uk/wsm-desktop/issues/1520)
 - [ ] Шрифти, значки й вигляд, які міняються в системі: [#1445](https://github.com/juv4uk/wsm-desktop/issues/1445)–[#1451](https://github.com/juv4uk/wsm-desktop/issues/1451)
 - [ ] Самозбирання компілятором FPC: [#1468](https://github.com/juv4uk/wsm-desktop/issues/1468)
-- [ ] Без Python: [#1335](https://github.com/juv4uk/wsm-desktop/issues/1335)
+- [ ] Без Python в active product/build/CI: [#1335](https://github.com/juv4uk/wsm-desktop/issues/1335)–[#1339](https://github.com/juv4uk/wsm-desktop/issues/1339) (міграція має власні задачі; історичні згадки зберігаються)
 
 ## Інсталятор
 
