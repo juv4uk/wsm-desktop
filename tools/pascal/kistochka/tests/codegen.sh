@@ -26,9 +26,9 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       echo "PASS: frontend прийняв $name; codegen відмовив без ELF"
       ;;
     *)
-      "$fpc" "$@" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.log" 2>&1 ||
+      "$fpc" "$@" -Fu"$fixtures/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.log" 2>&1 ||
         { cat "$work/$name.log"; exit 1; }
-      "$kistochka" -o "$work/$name.k" "$source" ||
+      "$kistochka" -Fu"$fixtures/modules" -o "$work/$name.k" "$source" ||
         { echo "FAIL: Кісточка не зібрала $name"; exit 1; }
       expected=0; "$work/$name.fpc" >/dev/null 2>&1 || expected=$?
       actual=0; "$work/$name.k" >/dev/null 2>&1 || actual=$?
