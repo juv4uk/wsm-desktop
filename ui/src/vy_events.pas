@@ -67,8 +67,17 @@ const
   cmCount = 13;
 
   QueueCap = 256;
+  KeyNameMaxBytes = 9;
+  BindingTextMaxBytes = 30;
+  EventLineMaxBytes = 32;
 
 type
+  { Назва клавіші й комбінація складаються лише зі скінченного словника. }
+  TKeyName = string[KeyNameMaxBytes];
+  TBindingText = string[BindingTextMaxBytes];
+  { Координати події — два LongInt; клавіатурний рядок має префікс «k ». }
+  TEventLine = string[EventLineMaxBytes];
+
   TEvent = record
     Kind: LongInt;   { -1 = нічого (порожній рядок журналу) }
     X, Y: LongInt;
@@ -88,9 +97,9 @@ procedure QueueInit(var Q: TEventQueue);
 function QueuePush(var Q: TEventQueue; const E: TEvent): Boolean;
 function QueuePop(var Q: TEventQueue; out E: TEvent): Boolean;
 
-function KeyName(Key: LongInt): string;
+function KeyName(Key: LongInt): TKeyName;
 function ParseKey(const Name: string; out Key: LongInt): Boolean;
-function BindingText(Key, Mods: LongInt): string;
+function BindingText(Key, Mods: LongInt): TBindingText;
 { "ctrl+w", "alt+tab", "f10". Регістр не має значення, порядок модифікаторів довільний. }
 function ParseBinding(const Spec: string; out Key, Mods: LongInt): Boolean;
 { Чи повторюється клавіша, поки її тримають (ідея таблиці повторів із Lisa): літери, цифри, розділові
@@ -144,7 +153,7 @@ function ClickIsDouble(var T: TClickTracker; X, Y: LongInt; NowMs: Int64): Boole
 function RepApply(DelaySel, RateSel: LongInt): Boolean;
 function RepeatCount(HeldMs: LongInt): LongInt;
 
-function EventToLine(const E: TEvent): string;
+function EventToLine(const E: TEvent): TEventLine;
 { '' якщо рядок прийнято (порожній рядок дає Kind = -1), інакше текст помилки.
   PX, PY це поточна точка вказівника для d і u. }
 function LineToEvent(const Line: string; PX, PY: LongInt; out E: TEvent): string;
@@ -205,7 +214,7 @@ const
      kMinus, kEqual, kLBracket, kRBracket, kSemicolon, kQuote, kGrave, kBackslash,
      kComma, kDot, kSlash);
 
-function KeyName(Key: LongInt): string;
+function KeyName(Key: LongInt): TKeyName;
 begin
   if ((Key >= Ord('a')) and (Key <= Ord('z'))) or ((Key >= Ord('0')) and (Key <= Ord('9'))) then
     Exit(Chr(Key));
@@ -282,7 +291,7 @@ begin
     end;
 end;
 
-function BindingText(Key, Mods: LongInt): string;
+function BindingText(Key, Mods: LongInt): TBindingText;
 begin
   Result := '';
   if (Mods and modSuper) <> 0 then Result := Result + 'super+';
@@ -376,7 +385,7 @@ begin
   Result := 1 + Trunc(RepRateMax * T - (RepRateMax - RepRateStart) * Sc * Ln(1 + T / Sc));
 end;
 
-function EventToLine(const E: TEvent): string;
+function EventToLine(const E: TEvent): TEventLine;
 begin
   case E.Kind of
     evMouseMove: Result := 'm ' + OsIntToStr(E.X) + ' ' + OsIntToStr(E.Y);
