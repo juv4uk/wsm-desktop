@@ -2,7 +2,10 @@
 program vy_drop_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, vy_drop;
-var Fails, Checks: LongInt;
+var
+  Fails, Checks: LongInt;
+  Kind, Source, Target: TObjectKind;
+  NameText, ReasonText: ShortString;
 
 procedure Check(const N: string; C: Boolean);
 begin
@@ -50,9 +53,27 @@ begin
     DropReason(okPackage, okDisk) = 'встановити пакет на диск');
   Check('пояснення видалення містить «незворотно»',
     Pos('незворотно', DropReason(okFile, okTrash)) > 0);
-  Check('пояснення заборони називає обидва',
-    (Pos('пристрій', DropReason(okDevice, okDisk)) > 0) and
-    (Pos('диск', DropReason(okDevice, okDisk)) > 0));
+  Check('пояснення заборони повне',
+    DropReason(okDevice, okDisk) =
+      'пристрій не можна покласти на диск');
+
+  { Усі назви й пояснення повертаються bounded ShortString.
+    Перевіряємо кожний елемент переліку та всі 49 пар. }
+  for Kind := Low(TObjectKind) to High(TObjectKind) do
+  begin
+    NameText := ObjectKindName(Kind);
+    Check('назва обʼєкта bounded (' + IntToStr(Ord(Kind)) + ')',
+      (NameText <> '') and (Length(NameText) <= 255));
+  end;
+
+  for Source := Low(TObjectKind) to High(TObjectKind) do
+    for Target := Low(TObjectKind) to High(TObjectKind) do
+    begin
+      ReasonText := DropReason(Source, Target);
+      Check('пояснення bounded (' + IntToStr(Ord(Source)) + ',' +
+        IntToStr(Ord(Target)) + ')',
+        (ReasonText <> '') and (Length(ReasonText) <= 255));
+    end;
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
