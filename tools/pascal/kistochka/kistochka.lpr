@@ -339,6 +339,10 @@ begin
   begin
     if ParamStr(I) = '--ast' then
       ShowAst := True
+    else if ParamStr(I) = '-Tuefi' then
+      SetCodeTarget(ctUefi)
+    else if ParamStr(I) = '-Tlinux' then
+      SetCodeTarget(ctLinux)
     else if (ParamStr(I) = '-o') and (I < ParamCount) then
     begin
       Inc(I);
@@ -369,7 +373,7 @@ begin
   end;
   if (MainName = '') or (ShowAst and (OutputName <> '')) then
   begin
-    WriteLn('Використання: kistochka [--ast | -o ВИХІД [-Fu ТЕКА]...] ФАЙЛ.pas');
+    WriteLn('Використання: kistochka [--ast | -o ВИХІД [-Tlinux|-Tuefi] [-Fu ТЕКА]...] ФАЙЛ.pas');
     Halt(2);
   end;
 
