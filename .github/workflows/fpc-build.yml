@@ -97,7 +97,7 @@ jobs:
       - name: wasi-sandbox-selftest
         run: make -C tools/pascal wasi-sandbox-selftest
 
-      - name: WASI host fd_seek ABI self-test
+      - name: WASI host file descriptor ABI self-test
         run: make -C ui wasi-selftest
 
       - name: Перевірити контракт Pascal-джерел і самотест
