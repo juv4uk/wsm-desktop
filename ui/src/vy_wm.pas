@@ -41,7 +41,8 @@ const
   cmFmUndo = 204;
   cmFmSwap = 205;
   cmFmUp = 206;
-  cmFmLast = 206;
+  cmFmEmptyTrash = 207;
+  cmFmLast = 207;
   CmdAppBase = 100;   { Cmd >= 100: команда самої програми, система лише доставляє її }
   AppCmdMax = 16;
   AppMax = 16;        { програм із власним меню; 0 це стіл (немає вікон) }
@@ -2482,6 +2483,7 @@ begin
   AppCommand(App, 'fm.delete', 'Файл', 'Видалити', '', cmFmDelete);
   AppCommand(App, 'fm.mkdir', 'Файл', 'Нова тека...', '', cmFmMkDir);
   AppCommand(App, 'fm.undo', 'Файл', 'Скасувати дію', '', cmFmUndo);
+  AppCommand(App, 'fm.empty-trash', 'Файл', 'Спорожнити Кошик...', '', cmFmEmptyTrash);
   AppCommand(App, 'fm.swap', 'Панель', 'Інша панель', '', cmFmSwap);
   AppCommand(App, 'fm.up', 'Панель', 'Нагору', '', cmFmUp);
   AppWhisker(App, 'fm.copy');
@@ -2548,17 +2550,23 @@ begin
     opCopy: begin Verb := 'Копіювати'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
     opMove: begin Verb := 'Перемістити'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
     opDelete: begin Verb := 'Видалити'; Where := 'Вони підуть у Кошик'; end;
+    opEmptyTrash: begin Verb := 'Спорожнити Кошик'; Where := 'Назавжди, скасувати не можна'; end;
   else
     Exit;
   end;
   DlgInit(Wm.FmDlg);
   Wm.FmDlg.CancelCmd := 2;
-  DlgLabel(Wm.FmDlg, 8, 6, Verb + ': ' + FmNum(Fm.Pend.N) + ' елем.?');
+  if Fm.Pend.Kind = opEmptyTrash then
+    DlgLabel(Wm.FmDlg, 8, 6, Verb + ': ' + FmNum(Fm.TrashCount) + ' елем.?')
+  else
+    DlgLabel(Wm.FmDlg, 8, 6, Verb + ': ' + FmNum(Fm.Pend.N) + ' елем.?');
   DlgLabel(Wm.FmDlg, 8, 18, Where);
   if Fm.Pend.Conflicts > 0 then
     DlgLabel(Wm.FmDlg, 8, 30, 'Уже існують, пропущу: ' + FmNum(Fm.Pend.Conflicts))
   else if Fm.Pend.Kind = opDelete then
     DlgLabel(Wm.FmDlg, 8, 30, 'Дію можна скасувати')
+  else if Fm.Pend.Kind = opEmptyTrash then
+    DlgLabel(Wm.FmDlg, 8, 30, 'Видалене зникне остаточно')
   else
     DlgLabel(Wm.FmDlg, 8, 30, 'Існуюче не перезаписується');
   DlgButton(Wm.FmDlg, 20, 46, 60, 'Виконати', 1, False);
@@ -2587,6 +2595,7 @@ begin
     cmFmCopy: if Fm.RequestCopy then FmConfirmDialog(Wm, Fm, Damage);
     cmFmMove: if Fm.RequestMove then FmConfirmDialog(Wm, Fm, Damage);
     cmFmDelete: if Fm.RequestDelete then FmConfirmDialog(Wm, Fm, Damage);
+    cmFmEmptyTrash: if Fm.RequestEmptyTrash then FmConfirmDialog(Wm, Fm, Damage);
     cmFmMkDir:
       begin
         DlgInit(Wm.FmDlg);

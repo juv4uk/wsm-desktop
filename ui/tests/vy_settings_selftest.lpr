@@ -227,6 +227,30 @@ begin
   ErrorText := SettingsParse('access.agent.nothing=full' + LineEnding, Decoded);
   Check('невідоме право доступу відхиляє файл', ErrorText <> '');
 
+  { Кошик: режим і межі. }
+  InitPrefs(Cfg);
+  Cfg.TrashMode := 2;
+  Cfg.TrashMaxMB := 250;
+  Cfg.TrashMaxItems := 40;
+  Serialized := SettingsSerialize(Cfg);
+  InitPrefs(Decoded);
+  ErrorText := SettingsParse(Serialized, Decoded);
+  Check('Кошик: режим і межі читаються назад', (ErrorText = '') and
+        (Decoded.TrashMode = 2) and (Decoded.TrashMaxMB = 250) and
+        (Decoded.TrashMaxItems = 40), ErrorText);
+  InitPrefs(Decoded);
+  Check('Кошик: режим поза 0..2 відхилено',
+        SettingsParse('trash.mode=3' + LineEnding, Decoded) <> '');
+  Check('Кошик: мінусова межа відхилена',
+        SettingsParse('trash.max_mb=-1' + LineEnding, Decoded) <> '');
+  Check('Кошик: нечислова межа відхилена',
+        SettingsParse('trash.max_items=багато' + LineEnding, Decoded) <> '');
+  InitPrefs(Decoded);
+  Decoded.TrashMode := 1;
+  ErrorText := SettingsParse('# без ключів смітника' + LineEnding, Decoded);
+  Check('Кошик: відсутні ключі лишають значення', (ErrorText = '') and
+        (Decoded.TrashMode = 1));
+
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
     Halt(1);
