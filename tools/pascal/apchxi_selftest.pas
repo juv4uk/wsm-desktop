@@ -36,6 +36,7 @@ var
   I, CountsUpper, CountsLower: Integer;
   UpperCell, LowerCell, DecodedIndex: Byte;
   DecodedUpper: Boolean;
+  DecodedLetter: TAPCHXILetter;
 begin
   CountsUpper := 0;
   CountsLower := 0;
@@ -46,6 +47,10 @@ begin
       'uppercase letter coordinate admitted');
     Check(APCHXILetterCell(Byte(I), False, LowerCell),
       'lowercase letter coordinate admitted');
+    Check(APCHXIEncodeLetter(TAPCHXILetter(I), True, UpperCell),
+      'typed uppercase letter coordinate admitted');
+    Check(APCHXIEncodeLetter(TAPCHXILetter(I), False, LowerCell),
+      'typed lowercase letter coordinate admitted');
 
     Check(UpperCell = Byte(I), 'uppercase coordinate equals alphabet index');
     Check(LowerCell = Byte($40 + I), 'lowercase coordinate sets case bit');
@@ -61,6 +66,11 @@ begin
     Check(DecodedIndex = Byte(I), 'lowercase index round-trip');
     Check(not DecodedUpper, 'lowercase flag round-trip');
 
+    Check(APCHXIDecodeLetterId(UpperCell, DecodedLetter, DecodedUpper),
+      'typed letter identity decodes');
+    Check(Ord(DecodedLetter) = I, 'typed letter identity round-trip');
+    Check(DecodedUpper, 'typed uppercase state round-trip');
+
     Inc(CountsUpper);
     Inc(CountsLower);
   end;
@@ -74,6 +84,30 @@ begin
     'digit is not decoded as a letter');
   Check(not APCHXIDecodeLetter($7F, DecodedIndex, DecodedUpper),
     'reserved coordinate is not decoded as a letter');
+end;
+
+procedure TestDigits;
+var
+  I, DecodedDigit: Byte;
+  Cell: Byte;
+begin
+  for I := 0 to 9 do
+  begin
+    Check(APCHXIDigitCell(I, Cell), 'digit coordinate admitted');
+    Check(Cell = Byte(APCHXI_DIGIT_FIRST + I),
+      'digit coordinate follows its ordinal');
+    Check(APCHXIDecodeDigit(Cell, DecodedDigit),
+      'digit coordinate decodes');
+    Check(DecodedDigit = I, 'digit ordinal round-trip');
+  end;
+  Check(not APCHXIDigitCell(10, Cell), 'digit ten is rejected');
+  Check(not APCHXIDecodeDigit(APCHXI_SPACE, DecodedDigit),
+    'space is not decoded as a digit');
+
+  Check(APCHXI_SPACE = $2B, 'space symbol coordinate');
+  Check(APCHXI_LEFT_GUILLEMET = $3F, 'left guillemet coordinate');
+  Check(APCHXI_RIGHT_GUILLEMET = $61, 'right guillemet coordinate');
+  Check(APCHXI_DELETE = $73, 'delete control coordinate');
 end;
 
 procedure TestCoordinateClasses;
@@ -218,6 +252,7 @@ end;
 begin
   WriteLn(APCHXI_VERSION, ' self-test');
   TestAlphabetCoordinates;
+  TestDigits;
   TestCoordinateClasses;
   TestSingleCellPacking;
   TestEightCellPacking;
