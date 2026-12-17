@@ -6,6 +6,7 @@ uses SysUtils, vy_lens;
 var Failures: LongInt;
     S: TLensSubject;
     OkAll: Boolean;
+    Plain, Filled: TLensInfo;
 procedure Check(const N: string; Got, Want: LongInt);
 begin
   if Got <> Want then begin WriteLn('FAIL: ', N, ': ', Got, ' <> ', Want); Inc(Failures); end
@@ -44,6 +45,24 @@ begin
   CheckS('пакет: значення передано', LensWithValue(lsPackage, 'довірено').Value, 'довірено');
   CheckS('пакет: підпис лишився', LensWithValue(lsPackage, 'довірено').Title, 'довіра');
   CheckS('порожнє значення не стає «гаразд»', LensWithValue(lsPackage, '').Value, '');
+
+  { LensWithValue лише вписує значення. Вид, підпис і «лише читає»
+    мусять лишитися тими самими для КОЖНОГО предмета — інакше підпис
+    під лінзою розійдеться з тим, що вона насправді показує. }
+  OkAll := True;
+  for S := Low(TLensSubject) to High(TLensSubject) do
+  begin
+    Plain := LensInfo(S);
+    Filled := LensWithValue(S, 'перевірка');
+    if (Filled.Kind <> Plain.Kind) or
+       (Filled.Title <> Plain.Title) or
+       (Filled.ReadOnly <> Plain.ReadOnly) then
+      OkAll := False;
+    if Filled.Value <> 'перевірка' then
+      OkAll := False;
+  end;
+  Check('значення не змінює вид, підпис і ReadOnly', Ord(OkAll), 1);
+
   CheckS('документ: значення не потрібне', LensWithValue(lsDocument, 'x').Value, 'x');
   Check('документ: лінзи все одно немає', Ord(LensWithValue(lsDocument, 'x').Kind), Ord(lkNone));
   Check('лінза зі значенням лише читає', Ord(LensWithValue(lsDevice, 'b350').ReadOnly), 1);
