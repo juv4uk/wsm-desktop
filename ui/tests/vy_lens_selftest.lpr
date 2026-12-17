@@ -1,0 +1,33 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Самотест моделі лінз: яка лінза до якого об'єкта і чи вона лише читає. }
+program vy_lens_selftest;
+{$mode objfpc}{$H+}
+uses SysUtils, vy_lens;
+var Failures: LongInt;
+procedure Check(const N: string; Got, Want: LongInt);
+begin
+  if Got <> Want then begin WriteLn('FAIL: ', N, ': ', Got, ' <> ', Want); Inc(Failures); end
+  else WriteLn('PASS: ', N);
+end;
+procedure CheckS(const N, Got, Want: string);
+begin
+  if Got <> Want then begin WriteLn('FAIL: ', N, ': "', Got, '" <> "', Want, '"'); Inc(Failures); end
+  else WriteLn('PASS: ', N);
+end;
+begin
+  Failures := 0;
+  Check('пакет → довіра', Ord(LensFor(lsPackage)), Ord(lkTrust));
+  Check('пристрій → залізо', Ord(LensFor(lsDevice)), Ord(lkHardware));
+  Check('програма → програма', Ord(LensFor(lsProgram)), Ord(lkProgram));
+  Check('документ → без лінзи', Ord(LensFor(lsDocument)), Ord(lkNone));
+  Check('порожнє місце → без лінзи', Ord(LensFor(lsNothing)), Ord(lkNone));
+  Check('пакет показує', Ord(LensShows(lsPackage)), 1);
+  Check('документ не показує', Ord(LensShows(lsDocument)), 0);
+  CheckS('підпис довіри', LensInfo(lsPackage).Title, 'довіра');
+  CheckS('підпис заліза', LensInfo(lsDevice).Title, 'залізо');
+  CheckS('без лінзи — без підпису', LensInfo(lsNothing).Title, '');
+  Check('лінза лише читає (пакет)', Ord(LensInfo(lsPackage).ReadOnly), 1);
+  Check('лінза лише читає (пристрій)', Ord(LensInfo(lsDevice).ReadOnly), 1);
+  if Failures > 0 then begin WriteLn('збоїв: ', Failures); Halt(1); end;
+  WriteLn('vy_lens: усі перевірки пройдено');
+end.
