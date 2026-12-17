@@ -166,14 +166,14 @@ begin
   Fs.Free;
 end;
 
-procedure TestTrashSequenceRing;
+procedure TestTrashSequenceCache;
 var
   Fs: TMemFs;
   C: TCommander;
   L: TTrashList;
   I, Purged, Failed, SelectedCount: LongInt;
   Freed: Int64;
-  Ok, FoundOldest, FoundMiddle, FoundNewest, PlanOk: Boolean;
+  Ok, FoundOldest, FoundMiddle, FoundNewest, FoundRepeated, PlanOk: Boolean;
   SelectedPath: string;
 begin
   Fs := TMemFs.Create;
@@ -205,7 +205,7 @@ begin
     C.Confirm;
   Check('ручне спорожнення скидає кеш, але не глобальну послідовність',
     Ok and (C.TrashSeq = 300) and (C.TrashSeqCache.N = 0) and
-    (C.TrashSeqCache.NextSlot = 0) and (not Fs.Exists('/Кошик/seed')));
+    (not Fs.Exists('/Кошик/seed')));
   if not Ok then
   begin
     C.Free;
@@ -216,8 +216,8 @@ begin
   for I := 0 to 256 do
     Fs.AddFile('/Нові/new' + Format('%.3d', [I]), 1);
 
-  { Після спорожнення надходять послідовності 301..557. Кільце мусить
-    замінити саме перший слот, а не слот, обчислений з глобального Seq. }
+  { Після спорожнення надходять послідовності 301..557. Повний кеш
+    має витіснити запис із найменшим Seq, незалежно від фази глобального лічильника. }
   Ok := True;
   for I := 0 to 256 do
   begin
@@ -251,7 +251,7 @@ begin
     FoundNewest := FoundNewest or
       (C.TrashSeqCache.E[I].Path.Name = '/Кошик/new256');
   end;
-  Check('кільце викидає найстаріший запис і зберігає середній та новий',
+  Check('кеш витісняє найстаріший запис і зберігає середній та новий',
     (not FoundOldest) and FoundMiddle and FoundNewest);
 
   { Прибираємо перший предмет так, як це зробив би попередній прохід
@@ -291,6 +291,41 @@ begin
   Check('політика вибирає справді найстаріший живий предмет',
     PlanOk and (SelectedCount = 1) and
     (SelectedPath = '/Кошик/new001'));
+
+  { Повторне видалення після Undo оновлює Seq того самого шляху.
+    Воно має стати новим записом за віком, а не чекати старого слота. }
+  Ok := Fs.Move('/Кошик/new200', '/Нові/new200');
+  if Ok then
+  begin
+    C.GoTo_(0, '/Нові');
+    C.Panel[0].Cursor := 1;
+    Ok := C.RequestDelete;
+    if Ok then
+      C.Confirm;
+  end;
+  Check('повторне видалення оновлює послідовність наявного шляху',
+    Ok and (C.TrashSeq = 558));
+
+  for I := 0 to 200 do
+    Fs.AddFile('/Нові/later' + Format('%.3d', [I]), 1);
+  Ok := True;
+  for I := 0 to 200 do
+  begin
+    C.GoTo_(0, '/Нові');
+    C.Panel[0].Cursor := 1;
+    if not C.RequestDelete then
+    begin
+      Ok := False;
+      Break;
+    end;
+    C.Confirm;
+  end;
+  FoundRepeated := False;
+  for I := 0 to C.TrashSeqCache.N - 1 do
+    FoundRepeated := FoundRepeated or
+      (C.TrashSeqCache.E[I].Path.Name = '/Кошик/new200');
+  Check('повторно видалений шлях не витісняється раніше за старіші записи',
+    Ok and (C.TrashSeq = 759) and FoundRepeated);
 
   C.Free;
   Fs.Free;
@@ -538,7 +573,7 @@ begin
   WriteLn('== Смітник ==');
   TestPlan;
   TestLongPath;
-  TestTrashSequenceRing;
+  TestTrashSequenceCache;
   TestFsLevel;
   TestCommander;
   TestTrashSequenceCache;
