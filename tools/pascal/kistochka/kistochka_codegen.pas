@@ -146,6 +146,8 @@ type
     ResultType: TTypeId;
     ResultDesc: LongInt;
     ParameterCount: LongInt;
+    { assembler; nostackframe: аргументи в rdi, rsi, rdx, rcx, r8, r9 (System V), результат в rax. }
+    IsAsm: Boolean;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
   end;
@@ -1645,9 +1647,36 @@ begin
     Fail(ceTypeMismatch, Node);
 end;
 
+{ Звести rax до розрядності типу T (результат асемблера має сміття вгорі). }
+procedure ExtendRaxTo(T: TTypeId);
+begin
+  case T of
+    ttByte, ttChar, ttBoolean: Emit3($0F, $B6, $C0);   { movzx eax, al }
+    ttWord: Emit3($0F, $B7, $C0);                      { movzx eax, ax }
+    ttLongWord: Emit2($89, $C0);                       { mov eax, eax }
+    ttShortInt: Emit4($48, $0F, $BE, $C0);             { movsx rax, al }
+    ttSmallInt: Emit4($48, $0F, $BF, $C0);             { movsx rax, ax }
+    ttLongInt: Emit3($48, $63, $C0);                   { movsxd rax, eax }
+  end;
+end;
+
+{ Зняти зі стека аргумент Index у регістр System V. }
+procedure EmitPopArgument(Index: LongInt);
+begin
+  case Index of
+    0: Emit($5F);                        { pop rdi }
+    1: Emit($5E);                        { pop rsi }
+    2: Emit($5A);                        { pop rdx }
+    3: Emit($59);                        { pop rcx }
+    4: Emit2($41, $58);                  { pop r8 }
+  else
+    Emit2($41, $59);                     { pop r9 }
+  end;
+end;
+
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
-  Count: LongInt;
+  Count, I: LongInt;
 begin
   Count := 0;
   while (Argument >= 0) and (Failure = ceNone) do
@@ -1667,9 +1696,17 @@ begin
   end;
   if Count <> Routines[Routine].ParameterCount then
     Fail(ceTypeMismatch, Node);
+  if Routines[Routine].IsAsm then
+    for I := Count - 1 downto 0 do
+      EmitPopArgument(I);
   Emit($E8);                             { call rel32 }
   EmitNumber(LongWord(Routines[Routine].Position - (Size + 4)), 4);
-  if Count > 0 then
+  if Routines[Routine].IsAsm then
+  begin
+    if Routines[Routine].IsFunction then
+      ExtendRaxTo(Routines[Routine].ResultType);
+  end
+  else if Count > 0 then
   begin
     Emit3($48, $81, $C4);                { add rsp, imm32 }
     EmitNumber(8 * Count, 4);
@@ -2754,12 +2791,15 @@ const
   MaxAsmFixups = 64;
 
 type
-  TAsmOperandKind = (aoNone, aoRegister, aoImmediate, aoVariable);
+  TAsmOperandKind = (aoNone, aoRegister, aoImmediate, aoVariable,
+    aoMemReg, aoMemVar, aoMemRoutine);
 
   TAsmOperand = record
     Kind: TAsmOperandKind;
     Reg, Bits: LongInt;
     Value: QWord;
+    Negative: Boolean;
+    Routine: LongInt;
     Symbol: TSymbol;
   end;
 
@@ -2829,6 +2869,78 @@ var
     FindLabel := -1;
   end;
 
+  { [reg], [Змінна], [rip + Змінна], [rip + Підпрограма]. Змінні адресуються
+    через r15 чи rbp, тож rip-форма для них — та сама адреса. }
+  procedure ReadMemory(var Op: TAsmOperand);
+  var
+    T, Name: TToken;
+    Slot, Reg, Bits: LongInt;
+    Found: TSymbol;
+    Rip: Boolean;
+  begin
+    Name := LexerNext(Lex);
+    if Name.Kind <> tkIdentifier then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    Rip := Mnemonic(Name, 'rip');
+    if Rip then
+    begin
+      T := LexerNext(Lex);
+      if T.Kind <> tkPlus then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      Name := LexerNext(Lex);
+      if Name.Kind <> tkIdentifier then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+    end;
+    T := LexerNext(Lex);
+    if T.Kind <> tkRBracket then
+    begin
+      Fail(ceUnsupported, Node);               { зміщення поки не підтримані }
+      Exit;
+    end;
+    if (not Rip) and AsmRegister(TokOffset(Name), Name.Length, Reg, Bits) then
+    begin
+      if Bits <> 64 then
+        Fail(ceUnsupported, Node)
+      else
+      begin
+        Op.Kind := aoMemReg;
+        Op.Reg := Reg;
+      end;
+      Exit;
+    end;
+    Slot := FindLocal(TokOffset(Name), Name.Length);
+    if Slot >= 0 then
+      Found := Locals[Slot]
+    else
+    begin
+      Slot := FindGlobal(TokOffset(Name), Name.Length);
+      if Slot >= 0 then
+        Found := Globals[Slot];
+    end;
+    if (Slot >= 0) and not Found.IsConst and (Found.Place <> plReference) then
+    begin
+      Op.Kind := aoMemVar;
+      Op.Symbol := Found;
+    end
+    else
+    begin
+      Op.Routine := FindRoutine(TokOffset(Name), Name.Length);
+      if (Op.Routine >= 0) and Rip then
+        Op.Kind := aoMemRoutine
+      else
+        Fail(ceUnknownName, Node);
+    end;
+  end;
+
   procedure ReadOperand(out Op: TAsmOperand);
   var
     T: TToken;
@@ -2839,8 +2951,34 @@ var
     Op.Reg := 0;
     Op.Bits := 0;
     Op.Value := 0;
+    Op.Negative := False;
+    Op.Routine := -1;
     T := LexerNext(Lex);
-    if T.Kind = tkInteger then
+    { Префікс розміру: qword ptr, dword ptr, word ptr, byte ptr. }
+    while (T.Kind in [tkByte, tkWord, tkLongWord, tkQWord]) or
+          Mnemonic(T, 'dword') or Mnemonic(T, 'ptr') do
+    begin
+      if T.Kind = tkByte then Op.Bits := 8
+      else if T.Kind = tkWord then Op.Bits := 16
+      else if (T.Kind = tkLongWord) or Mnemonic(T, 'dword') then Op.Bits := 32
+      else if T.Kind = tkQWord then Op.Bits := 64;
+      T := LexerNext(Lex);
+    end;
+    if T.Kind = tkMinus then
+    begin
+      T := LexerNext(Lex);
+      if T.Kind <> tkInteger then
+        Fail(ceUnsupported, Node)
+      else
+      begin
+        Op.Kind := aoImmediate;
+        Op.Negative := True;
+        Op.Value := QWord(-Int64(T.NumberValue));
+      end;
+    end
+    else if T.Kind = tkLBracket then
+      ReadMemory(Op)
+    else if T.Kind = tkInteger then
     begin
       Op.Kind := aoImmediate;
       Op.Value := T.NumberValue;
@@ -2918,38 +3056,247 @@ var
     EmitNumber(LongWord(Op.Symbol.Displacement), 4);
   end;
 
-  { xor reg, reg одного розміру (обнулення): 30/31 /r. Решта форм відхиляється. }
-  procedure DoXor;
+  { add/or/and/sub/xor/cmp: reg, reg одного розміру або reg, число.
+    Digit — поле /r групи 80/81/83, Base — код форми «r/m, r» для 8 біт. }
+  procedure DoAlu(Digit, Base: Byte);
   var
     Bits: LongInt;
+    V: Int64;
   begin
     ReadOperand(A);
     ReadComma;
     ReadOperand(B);
     if Failure <> ceNone then
       Exit;
-    if (A.Kind <> aoRegister) or (B.Kind <> aoRegister) then
+    if (A.Kind <> aoRegister) or ((B.Kind <> aoRegister) and
+       (B.Kind <> aoImmediate)) then
     begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
     Bits := A.Bits;
-    if IsProtected(A) then
+    if IsProtected(A) and (Digit <> 7) then
     begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
-    if B.Bits <> Bits then
+    if B.Kind = aoRegister then
     begin
-      Fail(ceTypeMismatch, Node);
+      if B.Bits <> Bits then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+      if Bits = 16 then
+        Emit($66);
+      AsmRex(Bits = 64, B.Reg, A.Reg,
+        AsmNeedsRex(Bits, A.Reg) or AsmNeedsRex(Bits, B.Reg));
+      if Bits = 8 then Emit(Base) else Emit(Base + 1);
+      Emit($C0 or ((B.Reg and 7) shl 3) or (A.Reg and 7));
+      Exit;
+    end;
+    V := Int64(B.Value);
+    if ((not B.Negative) and (((Bits = 8) and (B.Value > $FF)) or
+        ((Bits = 16) and (B.Value > $FFFF)) or
+        ((Bits = 32) and (B.Value > $FFFFFFFF)) or
+        ((Bits = 64) and (B.Value > $7FFFFFFF)))) or
+       (B.Negative and (V < -2147483648)) then
+    begin
+      Fail(ceNumberRange, Node);
       Exit;
     end;
     if Bits = 16 then
       Emit($66);
-    AsmRex(Bits = 64, B.Reg, A.Reg,
-      AsmNeedsRex(Bits, A.Reg) or AsmNeedsRex(Bits, B.Reg));
-    if Bits = 8 then Emit($30) else Emit($31);
+    AsmRex(Bits = 64, 0, A.Reg, AsmNeedsRex(Bits, A.Reg));
+    if Bits = 8 then
+    begin
+      Emit($80);
+      Emit($C0 or (Digit shl 3) or (A.Reg and 7));
+      Emit(Byte(V));
+    end
+    else if (V >= -128) and (V <= 127) then
+    begin
+      Emit($83);
+      Emit($C0 or (Digit shl 3) or (A.Reg and 7));
+      Emit(Byte(V));
+    end
+    else
+    begin
+      Emit($81);
+      Emit($C0 or (Digit shl 3) or (A.Reg and 7));
+      if Bits = 16 then EmitNumber(QWord(V), 2) else EmitNumber(QWord(V), 4);
+    end;
+  end;
+
+  { test reg, reg. }
+  procedure DoTest;
+  begin
+    ReadOperand(A);
+    ReadComma;
+    ReadOperand(B);
+    if Failure <> ceNone then
+      Exit;
+    if (A.Kind <> aoRegister) or (B.Kind <> aoRegister) or (A.Bits <> B.Bits) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if A.Bits = 16 then
+      Emit($66);
+    AsmRex(A.Bits = 64, B.Reg, A.Reg,
+      AsmNeedsRex(A.Bits, A.Reg) or AsmNeedsRex(A.Bits, B.Reg));
+    if A.Bits = 8 then Emit($84) else Emit($85);
     Emit($C0 or ((B.Reg and 7) shl 3) or (A.Reg and 7));
+  end;
+
+  { inc/dec/not/neg reg: FE/FF (/0 /1), F6/F7 (/2 /3). }
+  procedure DoUnary(Short, Long, Digit: Byte);
+  begin
+    ReadOperand(A);
+    if Failure <> ceNone then
+      Exit;
+    if (A.Kind <> aoRegister) or IsProtected(A) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if A.Bits = 16 then
+      Emit($66);
+    AsmRex(A.Bits = 64, 0, A.Reg, AsmNeedsRex(A.Bits, A.Reg));
+    if A.Bits = 8 then Emit(Short) else Emit(Long);
+    Emit($C0 or (Digit shl 3) or (A.Reg and 7));
+  end;
+
+  { push/pop r64. }
+  procedure DoStack(IsPush: Boolean);
+  begin
+    ReadOperand(A);
+    if Failure <> ceNone then
+      Exit;
+    if (A.Kind <> aoRegister) or (A.Bits <> 64) or IsProtected(A) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if A.Reg >= 8 then
+      Emit($41);
+    if IsPush then Emit($50 + (A.Reg and 7)) else Emit($58 + (A.Reg and 7));
+  end;
+
+  { Умовний перехід на @мітку (rel32); мітка може бути й далі в тексті. }
+  procedure DoJcc(Condition: Byte);
+  begin
+    Tok := LexerNext(Lex);
+    Next := LexerNext(Lex);
+    if (Tok.Kind <> tkAt) or (Next.Kind <> tkIdentifier) or
+       (FixCount >= MaxAsmFixups) then
+      Fail(ceUnsupported, Node)
+    else
+    begin
+      Emit2($0F, Condition);
+      FixLabel[FixCount] := TokOffset(Next) * 256 + Next.Length;
+      FixPosition[FixCount] := Size;
+      Inc(FixCount);
+      EmitNumber(0, 4);
+    end;
+  end;
+
+  { movzx reg, reg8|reg16 (на 16/32/64 біт). }
+  procedure DoMovzx;
+  begin
+    ReadOperand(A);
+    ReadComma;
+    ReadOperand(B);
+    if Failure <> ceNone then
+      Exit;
+    if (A.Kind <> aoRegister) or (B.Kind <> aoRegister) or (A.Bits <= B.Bits) or
+       not (B.Bits in [8, 16]) or IsProtected(A) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if A.Bits = 16 then
+      Emit($66);
+    AsmRex(A.Bits = 64, A.Reg, B.Reg, AsmNeedsRex(B.Bits, B.Reg));
+    Emit($0F);
+    if B.Bits = 8 then Emit($B6) else Emit($B7);
+    Emit($C0 or ((A.Reg and 7) shl 3) or (B.Reg and 7));
+  end;
+
+  { Адреса змінної чи підпрограми в rax-подібний регістр: lea reg64, [..]. }
+  procedure DoLea;
+  var
+    BaseReg: LongInt;
+  begin
+    ReadOperand(A);
+    ReadComma;
+    ReadOperand(B);
+    if Failure <> ceNone then
+      Exit;
+    if (A.Kind <> aoRegister) or (A.Bits <> 64) or IsProtected(A) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if B.Kind = aoMemVar then
+    begin
+      if B.Symbol.Place = plGlobal then BaseReg := 15 else BaseReg := 5;
+      AsmRex(True, A.Reg, BaseReg, False);
+      Emit($8D);
+      Emit($80 or ((A.Reg and 7) shl 3) or (BaseReg and 7));
+      EmitNumber(LongWord(B.Symbol.Displacement), 4);
+    end
+    else if B.Kind = aoMemRoutine then
+    begin
+      AsmRex(True, A.Reg, 0, False);
+      Emit($8D);
+      Emit(((A.Reg and 7) shl 3) or 5);          { mod 00, rm 101: rip + disp32 }
+      EmitNumber(LongWord(Routines[B.Routine].Position - (Size + 4)), 4);
+    end
+    else
+      Fail(ceUnsupported, Node);
+  end;
+
+  { lidt/lgdt [reg] або [змінна]. }
+  procedure DoDescriptorTable(Digit: Byte);
+  var
+    BaseReg: LongInt;
+  begin
+    ReadOperand(A);
+    if Failure <> ceNone then
+      Exit;
+    if (A.Kind = aoMemReg) and not (A.Reg in [4, 5, 12, 13]) then
+    begin
+      if A.Reg >= 8 then
+        Emit($41);
+      Emit2($0F, $01);
+      Emit((Digit shl 3) or (A.Reg and 7));
+    end
+    else if A.Kind = aoMemVar then
+    begin
+      if A.Symbol.Place = plGlobal then BaseReg := 15 else BaseReg := 5;
+      AsmRex(False, 0, BaseReg, False);
+      Emit2($0F, $01);
+      Emit($80 or (Digit shl 3) or (BaseReg and 7));
+      EmitNumber(LongWord(A.Symbol.Displacement), 4);
+    end
+    else
+      Fail(ceUnsupported, Node);
+  end;
+
+  { call/jmp на раніше оголошену підпрограму. }
+  procedure DoRoutineTransfer(Opcode: Byte);
+  var
+    Routine: LongInt;
+  begin
+    Routine := FindRoutine(TokOffset(Tok), Tok.Length);
+    if Routine < 0 then
+      Fail(ceUnknownName, Node)
+    else
+    begin
+      Emit(Opcode);
+      EmitNumber(LongWord(Routines[Routine].Position - (Size + 4)), 4);
+    end;
   end;
 
   procedure DoMove;
@@ -3104,8 +3451,11 @@ begin
     else if Mnemonic(Tok, 'jmp') then
     begin
       Tok := LexerNext(Lex);
-      Next := LexerNext(Lex);
-      if (Tok.Kind <> tkAt) or (Next.Kind <> tkIdentifier) or
+      if Tok.Kind <> tkIdentifier then
+        Next := LexerNext(Lex);
+      if Tok.Kind = tkIdentifier then
+        DoRoutineTransfer($E9)
+      else if (Tok.Kind <> tkAt) or (Next.Kind <> tkIdentifier) or
          (FixCount >= MaxAsmFixups) then
         Fail(ceUnsupported, Node)
       else
@@ -3120,8 +3470,42 @@ begin
     end
     else if Mnemonic(Tok, 'mov') then
       DoMove
-    else if Mnemonic(Tok, 'xor') then
-      DoXor
+    else if Mnemonic(Tok, 'xor') then DoAlu(6, $30)
+    else if Mnemonic(Tok, 'add') then DoAlu(0, $00)
+    else if Mnemonic(Tok, 'or') then DoAlu(1, $08)
+    else if Mnemonic(Tok, 'and') then DoAlu(4, $20)
+    else if Mnemonic(Tok, 'sub') then DoAlu(5, $28)
+    else if Mnemonic(Tok, 'cmp') then DoAlu(7, $38)
+    else if Mnemonic(Tok, 'test') then DoTest
+    else if Mnemonic(Tok, 'inc') then DoUnary($FE, $FF, 0)
+    else if Mnemonic(Tok, 'dec') then DoUnary($FE, $FF, 1)
+    else if Mnemonic(Tok, 'not') then DoUnary($F6, $F7, 2)
+    else if Mnemonic(Tok, 'neg') then DoUnary($F6, $F7, 3)
+    else if Mnemonic(Tok, 'push') then DoStack(True)
+    else if Mnemonic(Tok, 'pop') then DoStack(False)
+    else if Mnemonic(Tok, 'pushfq') then Emit($9C)
+    else if Mnemonic(Tok, 'popfq') then Emit($9D)
+    else if Mnemonic(Tok, 'movzx') then DoMovzx
+    else if Mnemonic(Tok, 'lea') then DoLea
+    else if Mnemonic(Tok, 'lidt') then DoDescriptorTable(3)
+    else if Mnemonic(Tok, 'lgdt') then DoDescriptorTable(2)
+    else if Mnemonic(Tok, 'je') or Mnemonic(Tok, 'jz') then DoJcc($84)
+    else if Mnemonic(Tok, 'jne') or Mnemonic(Tok, 'jnz') then DoJcc($85)
+    else if Mnemonic(Tok, 'jb') or Mnemonic(Tok, 'jc') then DoJcc($82)
+    else if Mnemonic(Tok, 'jae') or Mnemonic(Tok, 'jnc') then DoJcc($83)
+    else if Mnemonic(Tok, 'jbe') then DoJcc($86)
+    else if Mnemonic(Tok, 'ja') then DoJcc($87)
+    else if Mnemonic(Tok, 'jl') then DoJcc($8C)
+    else if Mnemonic(Tok, 'jge') then DoJcc($8D)
+    else if Mnemonic(Tok, 'jle') then DoJcc($8E)
+    else if Mnemonic(Tok, 'jg') then DoJcc($8F)
+    else if Mnemonic(Tok, 'js') then DoJcc($88)
+    else if Mnemonic(Tok, 'jns') then DoJcc($89)
+    else if Mnemonic(Tok, 'call') then
+    begin
+      Tok := LexerNext(Lex);
+      DoRoutineTransfer($E8);
+    end
     else if Mnemonic(Tok, 'out') then
       DoPort(True)
     else if Mnemonic(Tok, 'in') then
@@ -3509,6 +3893,7 @@ begin
   Routines[Current].ResultType := ttNone;
   Routines[Current].ResultDesc := 0;
   Routines[Current].ParameterCount := 0;
+  Routines[Current].IsAsm := False;
   Inc(RoutineCount);
   LocalCount := 0;
   LoopCount := 0;
@@ -3621,8 +4006,23 @@ begin
   end;
   if Body < 0 then
     Fail(ceUnsupported, Node);
-  if AsmRoutine and (Routines[Current].ParameterCount <> 0) then
-    Fail(ceUnsupported, Node);
+  if AsmRoutine then
+  begin
+    { Параметри асемблерної підпрограми — лише скаляри й вказівники за значенням,
+      до шести (регістри System V); локальних змінних без рамки нема. }
+    if Routines[Current].ParameterCount > 6 then
+      Fail(ceUnsupported, Node);
+    for I := 0 to Routines[Current].ParameterCount - 1 do
+      if Routines[Current].ByReference[I] or
+         not ((Descs[Routines[Current].ParameterDesc[I]].Kind = dkScalar) or
+              IsPointerDesc(Routines[Current].ParameterDesc[I])) then
+        Fail(ceUnsupported, Node);
+    if FrameSlots > Ord(Routines[Current].IsFunction) then
+      Fail(ceUnsupported, Node);
+    Routines[Current].IsAsm := True;
+    { Імена параметрів в асемблері — регістри, а не змінні рамки. }
+    LocalCount := 0;
+  end;
   if Failure <> ceNone then
     Exit;
 
