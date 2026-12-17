@@ -99,7 +99,13 @@ begin
   end;
 
   H := Default(TWasiHost);
+  Check('path_open: без preopen не видається',
+    WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
+  Check('path_open: неіснуючу теку не видаємо',
+    not WasiHostGrantDir(H, Root + '/missing'));
   Check('fd_seek: хост видав теку', WasiHostGrantDir(H, Root));
+  Check('path_open: після preopen імпорт доступний',
+    WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') >= 0);
   Fd := WasiFileOpen(H.Files, 'seek.txt');
   Check('fd_seek: файл відкрито', Fd >= 3);
   Inst := Default(TWasmInst);
