@@ -14,7 +14,10 @@ interface
 uses
   SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF},
   bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo,
-  bazar_guix_signature, bazar_trust_store, bazar_trust_bridge, vy_card;
+  bazar_guix_signature, bazar_trust_store, bazar_trust_bridge,
+  { vy_card лишається заради картки (TCard, CardParse); граматику ID пакета
+    менеджер бере напряму з vy_package_id. }
+  vy_card, vy_package_id;
 
 const
   HashChars = 7;
@@ -149,8 +152,9 @@ end;
 
 function ValidInstallId(const Id: string): Boolean;
 begin
-  { Не дублюємо граматику: картка й менеджер мають приймати ті самі ID. }
-  Result := CardPackageIdValid(Id);
+  { Не дублюємо граматику: картка, менеджер і маніфест мають приймати ті самі ID.
+    Джерело правила одне — vy_package_id.PackageIdValid. }
+  Result := PackageIdValid(Id);
 end;
 
 { Архіви відкриваємо лише після lstat-перевірки: FIFO не має права зависити install/unpack. }
