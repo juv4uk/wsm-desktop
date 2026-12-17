@@ -19,6 +19,15 @@ type
     function Remove(const P: string): Boolean; override;
   end;
 
+  { Відтворює контракт TRealFs: List віддає EntryMax і повідомляє про хвіст окремо. }
+  TTruncatedFs = class(TMemFs)
+  private
+    FTruncated: Boolean;
+  public
+    function List(const Dir: string; out E: TEntryArray): Boolean; override;
+    function Truncated: Boolean; override;
+  end;
+
 var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
@@ -36,6 +45,19 @@ begin
   Result := inherited Remove(P);
   if Result and (Space >= 0) then
     Space := Space + Size;
+end;
+
+function TTruncatedFs.List(const Dir: string; out E: TEntryArray): Boolean;
+begin
+  Result := inherited List(Dir, E);
+  FTruncated := Result and (Length(E) > EntryMax);
+  if FTruncated then
+    SetLength(E, EntryMax);
+end;
+
+function TTruncatedFs.Truncated: Boolean;
+begin
+  Result := FTruncated;
 end;
 
 procedure Check(const Name: string; Ok: Boolean);
@@ -333,16 +355,19 @@ end;
 
 procedure TestTrashEmptyBeyondLimit;
 var
-  Fs: TMemFs;
+  Fs: TTruncatedFs;
   C: TCommander;
   L: TTrashList;
   I: LongInt;
 begin
-  Fs := TMemFs.Create;
+  Fs := TTruncatedFs.Create;
   Fs.AddDir('/Кошик');
   for I := 0 to TRASH_MAX_ENTRIES do
     Fs.AddFile('/Кошик/item' + Format('%.3d', [I]), 1);
   C := TCommander.Create(Fs);
+  Check('сканер переносить сигнал обрізання файлової системи',
+    TrashScan(Fs, '/Кошик', L) and
+    (L.N = TRASH_MAX_ENTRIES) and L.More);
   C.TrashSeq := 300;
   C.TrashSeqCache.N := 1;
   C.TrashSeqCache.E[0].Path.Name := '/Кошик/item000';

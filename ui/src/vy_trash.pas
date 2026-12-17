@@ -134,6 +134,9 @@ begin
     Exit;
   if not Fs.List(TrashDir, E) then
     Exit;
+  { Реальна файлова система може сама обмежити List до EntryMax;
+    її сигнал мусить продовжити сканування наступною сторінкою. }
+  L.More := Fs.Truncated;
   Result := True;
   for I := 0 to High(E) do
   begin
