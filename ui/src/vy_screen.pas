@@ -14,6 +14,13 @@ unit vy_screen;
 interface
 
 const
+  ScreenLabelMaxBytes = 31;
+
+type
+  { Назви полотен займають до 28 байтів UTF-8; підпис масштабу ще коротший. }
+  TScreenLabel = string[ScreenLabelMaxBytes];
+
+const
   CanvasCount = 3;
   CanvasWidths: array[0..CanvasCount - 1] of LongInt = (480, 960, 1920);
   CanvasHeights: array[0..CanvasCount - 1] of LongInt = (270, 540, 1080);
@@ -23,12 +30,8 @@ const
   ScaleMax = 4;
   ScaleSelCount = ScaleMax + 1;   { Авто, x1 .. x4 }
   ScreenConfirmSeconds = 10;      { скільки секунд людина має, щоб підтвердити новий вигляд }
-  ScreenLabelMaxBytes = 31;
 
 type
-  { Назви полотен займають до 28 байтів UTF-8; підпис масштабу ще коротший. }
-  TScreenLabel = string[ScreenLabelMaxBytes];
-
   TScreenCfg = record
     Canvas: LongInt;     { 0..CanvasCount-1 }
     ScaleSel: LongInt;   { ScaleAuto або 1..ScaleMax }
