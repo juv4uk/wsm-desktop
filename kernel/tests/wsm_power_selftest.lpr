@@ -202,7 +202,7 @@ begin
 
   BuildGood;
   PutByte(DsdtAt + 47, 6);
-  FixChecksum(DsdtAt, 48, 9);
+  { Intentionally do not repair the DSDT checksum: power data must be rejected. }
   Check(ReadPowerInfo(Info), 'bad DSDT does not invalidate ACPI root');
   Check(not Info.ShutdownValid, 'bad DSDT checksum refuses S5');
   Check(Info.ResetValid, 'independent reset register remains available');
