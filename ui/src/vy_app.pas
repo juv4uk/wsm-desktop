@@ -87,10 +87,10 @@ procedure AppBuildMenu(var Wm: TWm; P: LongInt);
   незавершені декларації зовнішніх реєстраторів не є командами UI.
   Порядок — за оцінкою; при рівних оцінках порядок слотів програм
   і реєстру зберігається, тож результат стабільний між запусками. }
-function AppSearchActions(const Query: string): TAppSearchResult;
+function AppSearchActions(const Query: ShortString): TAppSearchResult;
 { Безпечне читання знайденої дії для UI: назва програми, специфікація й команда.
   Віддає копію, а не mutable pointer до внутрішнього реєстру. }
-function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: string;
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: ShortString;
   out Action: TActionSpec; out Command: LongInt): Boolean;
 { Кількість програм AppDefine; вони мають номери AppFirstUser .. AppFirstUser+AppCount-1. }
 function AppCount: LongInt;
@@ -110,7 +110,7 @@ procedure AppDispatch(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_frame, vy_events, vy_cmd, vy_star;
+  vy_frame, vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu;
 
 type
   TProgram = record
@@ -136,7 +136,7 @@ var
   Count: LongInt = 0;
   LastError: string[127] = '';
 
-function AppSearchActions(const Query: string): TAppSearchResult;
+function AppSearchActions(const Query: ShortString): TAppSearchResult;
 var
   P, I, S, K, ActionIndex: LongInt;
   Local: TActionSearchResult;
@@ -184,7 +184,7 @@ begin
     end;
 end;
 
-function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: string;
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: ShortString;
   out Action: TActionSpec; out Command: LongInt): Boolean;
 var
   P, I: LongInt;
@@ -288,7 +288,15 @@ begin
     Inc(Result);
   Inc(Result);  { нова дія }
   if Menu = 'Файл' then
-    Inc(Result, 2);  { розділювач перед системним пунктом і «Закрити вікно» }
+  begin
+    { Повна системна група резервує риску, дві power-дії, риску й закриття.
+      Якщо програма вже оголосила обидві дії, лишаються лише риска й закриття. }
+    if (ActionRegistryFindId(Programs[P].Actions, SystemActionShutdown) < 0) or
+       (ActionRegistryFindId(Programs[P].Actions, SystemActionReboot) < 0) then
+      Inc(Result, 5)
+    else
+      Inc(Result, 2);
+  end;
 end;
 
 procedure Init(P, Kind: LongInt; const Name: string);
@@ -529,8 +537,10 @@ end;
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 var
   Titles: array[0..MenuTitles - 1] of string[31];
-  N, I, M, App, Cmd: LongInt;
+  N, I, M, App, Cmd, ShutdownIndex, RebootIndex: LongInt;
   Hint: string;
+  Capability: TPowerCapability;
+  PowerError: TActionError;
 begin
   if not Valid(P) then
     Exit;
@@ -569,6 +579,26 @@ begin
       WmAppAddItem(Wm, App, M, Caption, Hint, Cmd);
     end;
   end;
+
+  { Повна системна power-група програми має одне джерело істини й не дублюється.
+    Решта вікон отримує ту саму модель із vy_actions_system у disabled-стані:
+    backend ще не підключено, тому меню не удає, що вимкнення працює. }
+  ShutdownIndex := ActionRegistryFindId(Programs[P].Actions, SystemActionShutdown);
+  RebootIndex := ActionRegistryFindId(Programs[P].Actions, SystemActionReboot);
+  if (ShutdownIndex >= 0) and (RebootIndex >= 0) then
+  begin
+    { програма вже показує обидві системні дії у власній групі }
+  end
+  else if (ShutdownIndex >= 0) or (RebootIndex >= 0) then
+    LastError := 'неповна системна power-група в реєстрі застосунку'
+  else
+  begin
+    Capability.CanShutdown := False;
+    Capability.CanReboot := False;
+    if not AppendSystemPowerActions(Wm, App, Capability, PowerError) then
+      LastError := 'системне меню: ' + PowerError;
+  end;
+
   if Wm.Apps[App].MenuCount[0] > 0 then
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Alt+F4', cmClose);
