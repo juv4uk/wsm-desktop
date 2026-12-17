@@ -74,13 +74,45 @@ begin
   Check(Name + ': screen/world round-trip у визначеній межі', Ok);
 end;
 
+procedure TestWorldRoundTripAtScale(ScaleQ16: LongInt; const Name: string);
+var
+  Camera: TSpaceCamera;
+  World, Screen, Back: TSpacePoint;
+  I: LongInt;
+  Bound, ErrorX, ErrorY: Int64;
+  Ok: Boolean;
+begin
+  Camera.WorldOrigin := Point(-33, 27);
+  Camera.ScreenOrigin := Point(120, -80);
+  Camera.ScaleQ16 := ScaleQ16;
+  Bound := SpaceWorldRoundTripErrorBound(ScaleQ16);
+  Ok := Bound >= 0;
+
+  for I := -250 to 250 do
+  begin
+    World := Point(I, -I - 17);
+    if not SpaceWorldToScreen(Camera, World, Screen) then
+      Ok := False
+    else if not SpaceScreenToWorld(Camera, Screen, Back) then
+      Ok := False
+    else
+    begin
+      ErrorX := Abs(Int64(Back.X) - World.X);
+      ErrorY := Abs(Int64(Back.Y) - World.Y);
+      if (ErrorX > Bound) or (ErrorY > Bound) then
+        Ok := False;
+    end;
+  end;
+
+  Check(Name + ': world/screen round-trip у визначеній межі', Ok);
+end;
+
 var
   Camera, Original: TSpaceCamera;
   World, Screen, Back: TSpacePoint;
   AnchorWorld: TSpacePoint;
   AnchorScreen: TSpacePoint;
   OverflowCamera: TSpaceCamera;
-  I: LongInt;
 
 begin
   if (ParamCount <> 1) or (ParamStr(1) <> '--selftest') then
@@ -122,6 +154,11 @@ begin
   TestRoundTripAtScale(SpaceScaleOne, '1x');
   TestRoundTripAtScale(SpaceScaleOne * 4, '4x');
   TestRoundTripAtScale(SpaceScaleMax, '256x');
+  TestWorldRoundTripAtScale(SpaceScaleMin, '1/256x');
+  TestWorldRoundTripAtScale(SpaceScaleOne div 2, '1/2x');
+  TestWorldRoundTripAtScale(SpaceScaleOne, '1x');
+  TestWorldRoundTripAtScale(SpaceScaleOne * 4, '4x');
+  TestWorldRoundTripAtScale(SpaceScaleMax, '256x');
 
   WriteLn('== Відмова без часткового результату ==');
   Camera.ScaleQ16 := SpaceScaleMin - 1;
@@ -148,6 +185,25 @@ begin
     not SpaceWorldToScreen(Camera, Point(High(LongInt), 0), Screen));
   Check('world → screen не змінює результат на відмові',
     SamePoint(Screen, Point(333, 444)));
+
+  { X успішний, Y переповнюється: вихідний запис все одно атомарний. }
+  Camera.ScaleQ16 := SpaceScaleOne;
+  Camera.WorldOrigin := Point(0, 0);
+  Camera.ScreenOrigin := Point(0, High(LongInt));
+  Screen := Point(111, 222);
+  Check('world → screen ловить переповнення другої осі',
+    not SpaceWorldToScreen(Camera, Point(1, 1), Screen));
+  Check('переповнення другої осі не записує успішний X',
+    SamePoint(Screen, Point(111, 222)));
+
+  Camera.ScaleQ16 := SpaceScaleMin;
+  Camera.WorldOrigin := Point(0, 0);
+  Camera.ScreenOrigin := Point(0, 0);
+  World := Point(333, 444);
+  Check('screen → world ловить переповнення другої осі',
+    not SpaceScreenToWorld(Camera, Point(0, High(LongInt)), World));
+  Check('переповнення другої осі не записує успішний X',
+    SamePoint(World, Point(333, 444)));
 
   WriteLn('== Zoom навколо якоря ==');
   Camera.WorldOrigin := Point(17, -23);
@@ -178,6 +234,17 @@ begin
   Check('zoom відхиляє переповнення нового початку екрана',
     not SpaceCameraZoomAt(OverflowCamera, SpaceScaleMax, AnchorScreen));
   Check('переповнений zoom лишає камеру незмінною',
+    SameCamera(OverflowCamera, Original));
+
+  { X-вісь zoom проходить, Y-вісь переповнюється; камера не змінюється. }
+  OverflowCamera.WorldOrigin := Point(0, -2000000000);
+  OverflowCamera.ScreenOrigin := Point(0, Low(LongInt));
+  OverflowCamera.ScaleQ16 := SpaceScaleOne;
+  Original := OverflowCamera;
+  AnchorScreen := Point(0, -147483648);
+  Check('zoom ловить переповнення другої осі',
+    not SpaceCameraZoomAt(OverflowCamera, SpaceScaleMax, AnchorScreen));
+  Check('переповнення другої осі лишає камеру незмінною',
     SameCamera(OverflowCamera, Original));
 
   WriteLn;
