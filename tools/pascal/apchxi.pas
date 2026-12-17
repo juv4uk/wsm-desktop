@@ -9,65 +9,59 @@ const
   APCHXI_VERSION = 'APCHXI/1';
   APCHXI_CELL_BITS = 7;
   APCHXI_COORDINATE_COUNT = 128;
-  APCHXI_ALPHABET_SIZE = 33;
-  APCHXI_UPPER_FIRST = $00;
-  APCHXI_UPPER_LAST = $20;
-  APCHXI_LOWER_FIRST = $40;
-  APCHXI_LOWER_LAST = $60;
-  APCHXI_DIGIT_FIRST = $21;
-  APCHXI_DIGIT_LAST = $2A;
-
-  APCHXI_SPACE = $2B;
-  APCHXI_PERIOD = $2C;
-  APCHXI_COMMA = $2D;
-  APCHXI_COLON = $2E;
-  APCHXI_SEMICOLON = $2F;
-  APCHXI_EXCLAMATION = $30;
-  APCHXI_QUESTION = $31;
-  APCHXI_APOSTROPHE = $32;
-  APCHXI_QUOTATION = $33;
-  APCHXI_LEFT_PAREN = $34;
-  APCHXI_RIGHT_PAREN = $35;
-  APCHXI_HYPHEN = $36;
-  APCHXI_EM_DASH = $37;
-  APCHXI_PLUS = $38;
-  APCHXI_EQUALS = $39;
-  APCHXI_ASTERISK = $3A;
-  APCHXI_SLASH = $3B;
-  APCHXI_BACKSLASH = $3C;
-  APCHXI_PERCENT = $3D;
-  APCHXI_NUMERO = $3E;
-  APCHXI_LEFT_GUILLEMET = $3F;
-
-  APCHXI_RIGHT_GUILLEMET = $61;
-  APCHXI_LEFT_BRACKET = $62;
-  APCHXI_RIGHT_BRACKET = $63;
-  APCHXI_LEFT_BRACE = $64;
-  APCHXI_RIGHT_BRACE = $65;
-  APCHXI_HASH = $66;
-  APCHXI_AMPERSAND = $67;
-  APCHXI_AT = $68;
-  APCHXI_LESS_THAN = $69;
-  APCHXI_GREATER_THAN = $6A;
-  APCHXI_UNDERSCORE = $6B;
-
-  APCHXI_LF = $6C;
-  APCHXI_CR = $6D;
-  APCHXI_TAB = $6E;
-  APCHXI_BACKSPACE = $6F;
-  APCHXI_ESCAPE = $70;
-  APCHXI_FORM_FEED = $71;
-  APCHXI_VERTICAL_TAB = $72;
-  APCHXI_DELETE = $73;
+  APCHXI_MAX_COORDINATE = $7F;
+  APCHXI_LETTER_COUNT = 33;
+  APCHXI_CONTROL_COUNT = 33;
+  APCHXI_DIGIT_COUNT = 10;
+  APCHXI_PUNCTUATION_COUNT = 19;
 
 type
   TAPCHXICells = array of Byte;
   TAPCHXIBytes = array of Byte;
 
+  { The ordinal of every symbol is its exact APCHXI/1 keyboard coordinate.
+    The order mirrors the 128-position UK keyboard projection of SENS D7 v2,
+    but these are APCHXI-owned symbol identities, not SENS domain values. }
+  TAPCHXISymbolId = (
+    apchxiNul, apchxiSoh, apchxiStx, apchxiEtx,
+    apchxiEot, apchxiEnq, apchxiAck, apchxiBell,
+    apchxiBackspace, apchxiHorizontalTab, apchxiLineFeed, apchxiVerticalTab,
+    apchxiFormFeed, apchxiCarriageReturn, apchxiShiftOut, apchxiShiftIn,
+    apchxiDataLinkEscape, apchxiDeviceControl1, apchxiDeviceControl2,
+    apchxiDeviceControl3, apchxiDeviceControl4, apchxiNegativeAcknowledge,
+    apchxiSynchronousIdle, apchxiEndTransmissionBlock, apchxiCancel,
+    apchxiEndOfMedium, apchxiSubstitute, apchxiEscape, apchxiFileSeparator,
+    apchxiGroupSeparator, apchxiRecordSeparator, apchxiUnitSeparator,
+    apchxiSpace, apchxiExclamation, apchxiQuotation, apchxiNumero,
+    apchxiSemicolon, apchxiPercent, apchxiQuestion, apchxiApostrophe,
+    apchxiLeftParenthesis, apchxiRightParenthesis, apchxiAsterisk,
+    apchxiPlus, apchxiBeLower, apchxiHyphen, apchxiYuLower, apchxiPeriod,
+    apchxiDigit0, apchxiDigit1, apchxiDigit2, apchxiDigit3, apchxiDigit4,
+    apchxiDigit5, apchxiDigit6, apchxiDigit7, apchxiDigit8, apchxiDigit9,
+    apchxiZheUpper, apchxiZheLower, apchxiBeUpper, apchxiEquals,
+    apchxiYuUpper, apchxiComma, apchxiHryvnia,
+    apchxiFeUpper, apchxiYeryUpper, apchxiEsUpper, apchxiVeUpper,
+    apchxiUUpper, apchxiAUpper, apchxiPeUpper, apchxiErUpper,
+    apchxiShaUpper, apchxiOUpper, apchxiElUpper, apchxiDeUpper,
+    apchxiSoftSignUpper, apchxiTeUpper, apchxiShchaUpper, apchxiZeUpper,
+    apchxiShortIUpper, apchxiKaUpper, apchxiIUpper, apchxiEUpper,
+    apchxiGheUpper, apchxiEmUpper, apchxiTseUpper, apchxiCheUpper,
+    apchxiEnUpper, apchxiYaUpper, apchxiKhaLower, apchxiGeLower,
+    apchxiYiLower, apchxiColon, apchxiUnderscore, apchxiYeLower,
+    apchxiFeLower, apchxiYeryLower, apchxiEsLower, apchxiVeLower,
+    apchxiULower, apchxiALower, apchxiPeLower, apchxiErLower,
+    apchxiShaLower, apchxiOLower, apchxiElLower, apchxiDeLower,
+    apchxiSoftSignLower, apchxiTeLower, apchxiShchaLower, apchxiZeLower,
+    apchxiShortILower, apchxiKaLower, apchxiILower, apchxiELower,
+    apchxiGheLower, apchxiEmLower, apchxiTseLower, apchxiCheLower,
+    apchxiEnLower, apchxiYaLower, apchxiKhaUpper, apchxiGeUpper,
+    apchxiYiUpper, apchxiYeUpper, apchxiDelete
+  );
+
   TAPCHXILetter = (
     apchxiLetterA, apchxiLetterBe, apchxiLetterVe, apchxiLetterHe,
     apchxiLetterGe, apchxiLetterDe, apchxiLetterE, apchxiLetterYe,
-    apchxiLetterZhe, apchxiLetterZe, apchxiLetterY, apchxiLetterI,
+    apchxiLetterZhe, apchxiLetterZe, apchxiLetterYery, apchxiLetterI,
     apchxiLetterYi, apchxiLetterShortI, apchxiLetterKa, apchxiLetterEl,
     apchxiLetterEm, apchxiLetterEn, apchxiLetterO, apchxiLetterPe,
     apchxiLetterEr, apchxiLetterEs, apchxiLetterTe, apchxiLetterU,
@@ -78,12 +72,11 @@ type
 
   TAPCHXICellKind = (
     apchxiInvalidCell,
-    apchxiUpperLetter,
-    apchxiDigit,
-    apchxiPunctuation,
-    apchxiLowerLetter,
-    apchxiControl,
-    apchxiReserved
+    apchxiControlCell,
+    apchxiPunctuationCell,
+    apchxiDigitCell,
+    apchxiUpperLetterCell,
+    apchxiLowerLetterCell
   );
 
   TAPCHXIStatus = (
@@ -97,31 +90,29 @@ type
 
 function APCHXIClassify(ACell: Byte): TAPCHXICellKind;
 
-{ AIndex follows the canonical 33-letter Ukrainian alphabet order.
-  Uppercase cells are 0x00..0x20; lowercase cells are 0x40..0x60.
-  The low six bits hold the alphabet index; bit 6 is the lowercase flag. }
-function APCHXILetterCell(AIndex: Byte; AUpper: Boolean;
-  out ACell: Byte): Boolean;
+{ APCHXI/1 uses the same 128 keyboard coordinates as the D7 v2 UK layout:
+  numeric coordinate = ASCII key-position value, not an ASCII/Unicode glyph.
+  Every symbol identity has exactly one coordinate and every coordinate has
+  exactly one symbol identity. The renderer resolves SymbolId to APCHXI font. }
+function APCHXISymbolForCell(ACell: Byte;
+  out ASymbol: TAPCHXISymbolId): Boolean;
+function APCHXICellForSymbol(ASymbol: TAPCHXISymbolId): Byte;
 
-function APCHXIDecodeLetter(ACell: Byte; out AIndex: Byte;
-  out AUpper: Boolean): Boolean;
-
+{ Letter indices follow the canonical Ukrainian alphabet order.
+  The coordinate lookup is keyboard-position based, not a contiguous alphabet
+  range. AUpper selects the distinct uppercase/lowercase key-position cell. }
 function APCHXIEncodeLetter(ALetter: TAPCHXILetter; AUpper: Boolean;
   out ACell: Byte): Boolean;
-
-function APCHXIDecodeLetterId(ACell: Byte; out ALetter: TAPCHXILetter;
+function APCHXIDecodeLetter(ACell: Byte; out ALetter: TAPCHXILetter;
   out AUpper: Boolean): Boolean;
 
-function APCHXIDigitCell(ADigit: Byte; out ACell: Byte): Boolean;
+function APCHXIEncodeDigit(ADigit: Byte; out ACell: Byte): Boolean;
 function APCHXIDecodeDigit(ACell: Byte; out ADigit: Byte): Boolean;
 
-{ Packs exact seven-bit cells MSB-first. The exact bit length is returned
-  separately. Cell 0x00 is a valid letter (capital A), not a terminator. }
+{ Dense MSB-first W7 transport. Exact bit length is external to the byte array.
+  0x00 is NUL and 0x7F is DEL, so length must never be inferred from a terminator. }
 function APCHXIPack(const ACells: TAPCHXICells;
   out APacked: TAPCHXIBytes; out ABitLength: QWord): TAPCHXIStatus;
-
-{ Reconstructs cells only when bit length is divisible by seven, byte length
-  is exact, and all unused low bits in the final byte are zero. }
 function APCHXIUnpack(const APacked: TAPCHXIBytes; ABitLength: QWord;
   out ACells: TAPCHXICells): TAPCHXIStatus;
 
@@ -129,109 +120,119 @@ function APCHXIStatusText(AStatus: TAPCHXIStatus): ShortString;
 
 implementation
 
+const
+  UpperLetterCells: array[0..32] of Byte = (
+    $46, $3C, $44, $55, $7C, $4C, $54, $7E, $3A, $50, $42,
+    $53, $7D, $51, $52, $4B, $56, $59, $4A, $47, $48, $43,
+    $4E, $45, $41, $7B, $57, $58, $49, $4F, $4D, $3E, $5A
+  );
+
+  LowerLetterCells: array[0..32] of Byte = (
+    $66, $2C, $64, $75, $5C, $6C, $74, $60, $3B, $70, $62,
+    $73, $5D, $71, $72, $6B, $76, $79, $6A, $67, $68, $63,
+    $6E, $65, $61, $5B, $77, $78, $69, $6F, $6D, $2E, $7A
+  );
+
 function APCHXIClassify(ACell: Byte): TAPCHXICellKind;
+var
+  Letter: TAPCHXILetter;
+  IsUpper: Boolean;
+  Digit: Byte;
 begin
-  if ACell > $7F then
+  if ACell > APCHXI_MAX_COORDINATE then
     Exit(apchxiInvalidCell);
 
-  if ACell <= APCHXI_UPPER_LAST then
-    Exit(apchxiUpperLetter);
+  if (ACell <= $1F) or (ACell = $7F) then
+    Exit(apchxiControlCell);
 
-  if ACell <= $2A then
-    Exit(apchxiDigit);
+  if APCHXIDecodeLetter(ACell, Letter, IsUpper) then
+  begin
+    if IsUpper then
+      Exit(apchxiUpperLetterCell);
+    Exit(apchxiLowerLetterCell);
+  end;
 
-  if ACell <= $3F then
-    Exit(apchxiPunctuation);
+  if APCHXIDecodeDigit(ACell, Digit) then
+    Exit(apchxiDigitCell);
 
-  if ACell <= APCHXI_LOWER_LAST then
-    Exit(apchxiLowerLetter);
-
-  if ACell <= $6B then
-    Exit(apchxiPunctuation);
-
-  if ACell <= $73 then
-    Exit(apchxiControl);
-
-  Result := apchxiReserved;
+  Result := apchxiPunctuationCell;
 end;
 
-function APCHXILetterCell(AIndex: Byte; AUpper: Boolean;
-  out ACell: Byte): Boolean;
+function APCHXISymbolForCell(ACell: Byte;
+  out ASymbol: TAPCHXISymbolId): Boolean;
 begin
-  ACell := 0;
-  if AIndex >= APCHXI_ALPHABET_SIZE then
+  ASymbol := apchxiNul;
+  if ACell > APCHXI_MAX_COORDINATE then
     Exit(False);
-
-  if AUpper then
-    ACell := AIndex
-  else
-    ACell := APCHXI_LOWER_FIRST + AIndex;
-
+  ASymbol := TAPCHXISymbolId(ACell);
   Result := True;
 end;
 
-function APCHXIDecodeLetter(ACell: Byte; out AIndex: Byte;
-  out AUpper: Boolean): Boolean;
+function APCHXICellForSymbol(ASymbol: TAPCHXISymbolId): Byte;
 begin
-  AIndex := 0;
-  AUpper := False;
-
-  if ACell <= APCHXI_UPPER_LAST then
-  begin
-    AIndex := ACell;
-    AUpper := True;
-    Exit(True);
-  end;
-
-  if (ACell >= APCHXI_LOWER_FIRST) and
-    (ACell <= APCHXI_LOWER_LAST) then
-  begin
-    AIndex := ACell - APCHXI_LOWER_FIRST;
-    AUpper := False;
-    Exit(True);
-  end;
-
-  Result := False;
+  Result := Byte(Ord(ASymbol));
 end;
 
 function APCHXIEncodeLetter(ALetter: TAPCHXILetter; AUpper: Boolean;
   out ACell: Byte): Boolean;
+var
+  LetterIndex: SizeInt;
 begin
-  if Ord(ALetter) >= APCHXI_ALPHABET_SIZE then
-  begin
-    ACell := 0;
+  ACell := 0;
+  LetterIndex := Ord(ALetter);
+  if (LetterIndex < 0) or (LetterIndex > High(UpperLetterCells)) then
     Exit(False);
-  end;
-  Result := APCHXILetterCell(Byte(Ord(ALetter)), AUpper, ACell);
+
+  if AUpper then
+    ACell := UpperLetterCells[LetterIndex]
+  else
+    ACell := LowerLetterCells[LetterIndex];
+
+  Result := True;
 end;
 
-function APCHXIDecodeLetterId(ACell: Byte; out ALetter: TAPCHXILetter;
+function APCHXIDecodeLetter(ACell: Byte; out ALetter: TAPCHXILetter;
   out AUpper: Boolean): Boolean;
 var
-  LetterIndex: Byte;
+  I: SizeInt;
 begin
   ALetter := apchxiLetterA;
   AUpper := False;
-  Result := APCHXIDecodeLetter(ACell, LetterIndex, AUpper);
-  if Result then
-    ALetter := TAPCHXILetter(LetterIndex);
+
+  for I := Low(UpperLetterCells) to High(UpperLetterCells) do
+    if ACell = UpperLetterCells[I] then
+    begin
+      ALetter := TAPCHXILetter(I);
+      AUpper := True;
+      Exit(True);
+    end;
+
+  for I := Low(LowerLetterCells) to High(LowerLetterCells) do
+    if ACell = LowerLetterCells[I] then
+    begin
+      ALetter := TAPCHXILetter(I);
+      AUpper := False;
+      Exit(True);
+    end;
+
+  Result := False;
 end;
 
-function APCHXIDigitCell(ADigit: Byte; out ACell: Byte): Boolean;
+function APCHXIEncodeDigit(ADigit: Byte; out ACell: Byte): Boolean;
 begin
   ACell := 0;
   if ADigit > 9 then
     Exit(False);
-  ACell := APCHXI_DIGIT_FIRST + ADigit;
+  ACell := $30 + ADigit;
   Result := True;
 end;
 
 function APCHXIDecodeDigit(ACell: Byte; out ADigit: Byte): Boolean;
 begin
   ADigit := 0;
-  if (ACell < APCHXI_DIGIT_FIRST) or (ACell > APCHXI_DIGIT_LAST) then
+  if (ACell < $30) or (ACell > $39) then
     Exit(False);
-  ADigit := ACell - APCHXI_DIGIT_FIRST;
+  ADigit := ACell - $30;
   Result := True;
 end;
 
@@ -246,7 +247,7 @@ begin
   ABitLength := 0;
 
   for I := 0 to High(ACells) do
-    if ACells[I] > $7F then
+    if ACells[I] > APCHXI_MAX_COORDINATE then
       Exit(apchxiCellOutOfRange);
 
   CellCount := QWord(Length(ACells));
