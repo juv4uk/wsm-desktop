@@ -105,7 +105,7 @@ begin
   CheckRoundTrip('HardG', 'гора', 'gora');
   CheckRoundTrip('SoftG', 'ґанок', 'gganok');
   CheckRoundTrip('SoftGInWord', 'ґудзик', 'ggydzuk');
-  CheckRoundTrip('GAndGg', 'грати ґрати', 'graty ggraty');
+  CheckRoundTrip('GAndGg', 'грати ґрати', 'gratu ggratu');
 
   CheckRoundTrip('J plus O', 'йод район', 'jod rajon');
   CheckRoundTrip('Yotated boundary', 'майя його', 'majja jogo');
@@ -133,7 +133,7 @@ begin
   CheckRoundTrip('Literal tilde', 'тест ~ знак', 'test ~7E znak');
   CheckRoundTrip('Digits punctuation', '№ 42: тест!', '~E2~84~96 42: test!');
 
-  CheckDecode('Soft sign is contextual', 'l''on', 'льon');
+  CheckDecode('Soft sign is contextual', 'l''on', 'льон');
   CheckDecode('Shch longest token', 'Shchyka', 'Щука');
   CheckDecode('Gg longest token', 'Gganok', 'Ґанок');
 
