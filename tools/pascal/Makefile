@@ -40,8 +40,10 @@ wsm-classify: wsm_classify.pas
 wsm-partition: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
-bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_manager.pas ../../ui/src/vy_card.pas
+bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
+bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-sign bazar_sign.pas
 
 # Канонічний маніфест покоління системи Bazar.
 bazar-manifest: bazar_manifest_tool.pas bazar_manifest.pas bazar_nar.pas bazar_sha256.pas bazar_narinfo.pas ../../ui/src/vy_card.pas
@@ -71,10 +73,21 @@ bazar-nar-selftest: bazar_nar_selftest.pas bazar_nar.pas bazar_sha256.pas
 
 bazar-guix-signature-selftest: bazar_guix_signature_selftest.pas bazar_guix_signature.pas bazar_sha256.pas bazar_nar.pas
 	$(FPC) $(FPCFLAGS) -obazar-guix-signature-selftest bazar_guix_signature_selftest.pas
+bazar-sign-selftest: bazar_guix_signature_sign_selftest.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-sign-selftest bazar_guix_signature_sign_selftest.pas
+	./bazar-sign-selftest
 
 bazar-trust-selftest: bazar_trust_store_selftest.pas bazar_trust_store.pas bazar_nar.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-trust-selftest bazar_trust_store_selftest.pas
 	./bazar-trust-selftest
+
+bazar-trust-level-selftest: bazar_trust_selftest.pas bazar_trust.pas
+	$(FPC) $(FPCFLAGS) -obazar-trust-level-selftest bazar_trust_selftest.pas
+	./bazar-trust-level-selftest
+
+bazar-trust-bridge-selftest: bazar_trust_bridge_selftest.pas bazar_trust_bridge.pas bazar_trust.pas
+	$(FPC) $(FPCFLAGS) -obazar-trust-bridge-selftest bazar_trust_bridge_selftest.pas
+	./bazar-trust-bridge-selftest
 
 wsm-partition-selftest: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
@@ -103,11 +116,11 @@ bazar-dependencies-selftest: bazar_dependencies_selftest.pas bazar_dependencies.
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-dependencies-selftest bazar_dependencies_selftest.pas
 	./bazar-dependencies-selftest
 
-bazar-manager-gc-selftest: bazar_manager_gc_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
+bazar-manager-gc-selftest: bazar_manager_gc_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-gc-selftest bazar_manager_gc_selftest.pas
 	./bazar-manager-gc-selftest
 
-bazar-manager-list-selftest: bazar_manager_list_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
+bazar-manager-list-selftest: bazar_manager_list_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-list-selftest bazar_manager_list_selftest.pas
 	./bazar-manager-list-selftest
 
@@ -118,6 +131,9 @@ bazar-narinfo-selftest: bazar_narinfo_selftest.pas bazar_narinfo.pas
 bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_nar.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
+
+repro-compare: wsm_repro_compare.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-repro-compare wsm_repro_compare.pas
 
 latynka-selftest: wsm_latynka.pas
 	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
@@ -344,11 +360,11 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-manifest bazar-manifest-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu
+	rm -f $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-manifest bazar-manifest-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu
 
-.PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
+.PHONY: all bazar-sign wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest clean
 
 # Один запис кешу bazar: narinfo для пакета й перенесення NAR.
 bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas
@@ -357,3 +373,126 @@ bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sh
 wsm-canonical-selftest: wsm_canonical_selftest.pas wsm_canonical.pas
 	$(FPC) $(FPCFLAGS) -owsm-canonical-selftest wsm_canonical_selftest.pas
 	./wsm-canonical-selftest
+
+bazar-narinfo-route-selftest: bazar_narinfo_route_selftest.pas bazar_narinfo_route.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-route-selftest bazar_narinfo_route_selftest.pas
+	./bazar-narinfo-route-selftest
+
+KISTOCHKA_SIZE_FLAGS ?= -CX -XX -Xs
+
+kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
+	mkdir -p ../../build/fpc/kistochka-test
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-symbols-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-resolver-selftest kistochka/kistochka_resolver_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-resolver-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-expression-selftest kistochka/kistochka_expression_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-expression-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-ast-selftest kistochka/kistochka_ast_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-ast-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-lexer-selftest kistochka/kistochka_lexer_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-lexer-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
+	../../build/fpc/kistochka-test/kistochka-selftest
+	@set -eu; \
+	test_dir=$$(mktemp -d); trap 'rm -rf "$$test_dir"' EXIT; \
+	printf '%s\n' 'program Smoke; begin end.' > "$$test_dir/valid.pas"; \
+	../../build/fpc/kistochka-test/kistochka "$$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	printf '%s\n' 'program AstSmoke; var A: LongInt; begin A := LongWord(1 + 2 * 3); end.' > "$$test_dir/ast.pas"; \
+	../../build/fpc/kistochka-test/kistochka --ast "$$test_dir/ast.pas" > "$$test_dir/ast.out"; \
+	grep -Fx 'Kistochka: syntax accepted' "$$test_dir/ast.out"; \
+	grep -F 'AST nodes: ' "$$test_dir/ast.out"; \
+	grep -F 'akProgram' "$$test_dir/ast.out"; \
+	grep -F 'akExpression' "$$test_dir/ast.out"; \
+	grep -F 'akBinaryExpression' "$$test_dir/ast.out"; \
+	grep -F 'akCallExpression' "$$test_dir/ast.out"; \
+	grep -F 'akNamedType' "$$test_dir/ast.out"; \
+	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
+	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
+	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови'; exit 1; }; fi; \
+	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/invalid.out"; \
+	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/missing.pas" > "$$test_dir/missing.out" 2>&1; then \
+	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
+	grep -F 'kistochka: не вдалося відкрити файл' "$$test_dir/missing.out"; \
+	printf 'program CRLF;\r\nbegin\r\n  ?\r\nend.\r\n' > "$$test_dir/crlf.pas"; \
+	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/crlf.pas" > "$$test_dir/crlf.out" 2>&1; then \
+	  echo 'Кісточка прийняла CRLF fixture з помилкою'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код для CRLF fixture'; exit 1; }; fi; \
+	grep -F ', рядок 3, стовпець 3,' "$$test_dir/crlf.out"; \
+	printf '%s' 'program Exact; begin end.' > "$$test_dir/exact.pas"; \
+	exact_size=$$(wc -c < "$$test_dir/exact.pas"); \
+	padding=$$((1048576 - exact_size)); \
+	printf '%*s' "$$padding" '' >> "$$test_dir/exact.pas"; \
+	test "$$(wc -c < "$$test_dir/exact.pas")" -eq 1048576; \
+	../../build/fpc/kistochka-test/kistochka "$$test_dir/exact.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	printf ' ' >> "$$test_dir/exact.pas"; \
+	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/exact.pas" > "$$test_dir/oversize.out" 2>&1; then \
+	  echo 'Кісточка прийняла файл понад 1 MiB'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для файла понад 1 MiB'; exit 1; }; fi; \
+	grep -F 'файл більший за межу 1 MiB' "$$test_dir/oversize.out"; \
+	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/packed_types.pas kistochka/compat/empty_statements.pas kistochka/compat/unary_signs.pas kistochka/compat/initialized_variables.pas; do \
+	  name=$$(basename "$$source" .pas); \
+	  ../../build/fpc/kistochka-test/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
+	  $(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$name" "$$source"; \
+	  "../../build/fpc/kistochka-test/$$name"; \
+	  echo "PASS: Kistochka accepted and FPC compiled/executed $$name"; \
+	done; \
+	excluded=kistochka/compat/excluded_ansistring.pas; \
+	excluded_name=$$(basename "$$excluded" .pas); \
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$excluded_name" "$$excluded"; \
+	"../../build/fpc/kistochka-test/$$excluded_name"; \
+	if ../../build/fpc/kistochka-test/kistochka "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
+	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
+	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
+	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'; \
+	grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' ../../kernel/src/wsm.memmap.pas > "$$test_dir/wsm.memmap.pas"; \
+	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
+	  echo 'У wsm.memmap залишилися недозволені FPC-директиви'; exit 1; \
+	fi; \
+	if output=$$(../../build/fpc/kistochka-test/kistochka "$$test_dir/wsm.memmap.pas" 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.memmap: %s\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
+	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'; \
+	if output=$$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.gop_surface.pas 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.gop_surface: %s\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
+	echo 'PASS: Kistochka accepts wsm.gop_surface.pas with packed record'; \
+	if output=$$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.rtc.pas 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.rtc.pas: %s\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
+	echo 'PASS: Kistochka accepts wsm.rtc.pas with restricted Intel asm'; \
+	if output=$$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.input.pas 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.input.pas: %s\\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\\n' "$$output"; exit "$$rc"; fi; \
+	echo 'PASS: Kistochka accepts initialized-variable kernel unit wsm.input.pas'; \
+	for source in ../../kernel/src/wsm.boot_desktop.pas ../../kernel/src/wsm.scene_bridge.pas; do \
+	  output=$$(../../build/fpc/kistochka-test/kistochka "$$source" 2>&1) || { printf 'Kistochka rejected UTF-8 kernel unit: %s\n' "$$source"; printf '%s\n' "$$output"; exit 1; }; \
+	  [ "$$output" = 'Kistochka: syntax accepted' ] || { printf 'Unexpected Kistochka output for %s: %s\n' "$$source" "$$output"; exit 1; }; \
+	  echo "PASS: Kistochka accepts UTF-8 kernel unit $$source"; \
+	done; \
+	echo 'Kistochka kernel-source corpus:'; \
+	accepted=0; total=0; \
+	for source in ../../kernel/src/*.pas ../../kernel/src/*.lpr; do \
+	  [ -f "$$source" ] || continue; \
+	  total=$$((total + 1)); \
+	  if output=$$(../../build/fpc/kistochka-test/kistochka "$$source" 2>&1); then \
+	    accepted=$$((accepted + 1)); echo "PASS: $$source"; \
+	  else \
+	    echo "NOT_YET: $$source — $$output"; \
+	  fi; \
+	done; \
+	echo "Kistochka kernel-source coverage: $$accepted/$$total"; \
+	test "$$accepted" -ge 6
+
+	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS)
+	sh kistochka/tests/asm_forms.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
+	sh kistochka/tests/uefi.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
+
+fpc-diagnostics-selftest: wsm_fpc_diagnostics.pas wsm_fpc_diagnostics_selftest.pas
+	$(FPC) $(FPCFLAGS) -owsw-fpc-diagnostics-selftest wsm_fpc_diagnostics_selftest.pas
+	./wsw-fpc-diagnostics-selftest
