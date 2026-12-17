@@ -39,7 +39,7 @@ journal або QEMU end-to-end acceptance для встановлення.
 
 ## Джерело пакетів (#1651)
 
-Модуль `tools/pascal/bazar_source.pas` читає теку носія або checkout гілки `bazar-cache`
+Модуль `tools/pascal/bazar_source.pas` читає теку носія або теку `bazar/` у `main` (її публікує CI)
 (`index.txt`, `<nix32>.narinfo`, `nar/<id>.nar` або `nar/<id>.nar.xz`) і перевіряє всі пакети
 маніфеста до першого запису: NarHash/NarSize, прив'язку 7 hex ID до вмісту, `package.card` (якщо є),
 точні залежності й апаратний клас. Розгортання (`BazarSourceDeploy`) іде лише в порожнє сховище, у
