@@ -1,190 +1,119 @@
-# WSM Desktop
+<!-- vyshnia-logo -->
+<h5 align="center"><samp>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;,-.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;,'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.--'.-'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;.&nbsp;&nbsp;\&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;'&nbsp;.&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`---'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;.-~~~~~~~~~~~~~~~~~~~~~-.<br>
+&nbsp;(&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;)<br>
+&nbsp;`-.__.-~~-.__.-~~-.__.--'<br>
+&nbsp;|&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;|<br>
+&nbsp;|=======================|<br>
+&nbsp;|&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;|<br>
+&nbsp;|_______________________|
+</samp></h5>
 
-[![Перевірки репозиторію](https://github.com/juv4uk/wsm-desktop/actions/workflows/checks.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/checks.yml)
-[![Ліцензія: ВОЛЬНІСТЬ](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-%D0%92%D0%9E%D0%9B%D0%AC%D0%9D%D0%86%D0%A1%D0%A2%D0%AC-blue.svg)](LICENSE)
+# WSM Desktop — «Вишня»
 
-> Апаратно-орієнтований десктопний Linux на основі GNU Guix System; Nix/NixOS збережено як відкладений дослідницький напрям.
+[![Збірка FPC](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml)
+[![Bazar](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml)
+[![Native runner guard](https://github.com/juv4uk/wsm-desktop/actions/workflows/native-runner-guard.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/native-runner-guard.yml)
+[![Ліцензія: ВОЛЬНОСТІ](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-%D0%92%D0%9E%D0%9B%D0%AC%D0%9D%D0%9E%D0%A1%D0%A2%D0%86-blue.svg)](LICENSE)
 
-**WSM Desktop** — незалежний апаратно-орієнтований проєкт, мета якого — зручна й відтворювана десктопна система Linux із графічним інсталятором. Його головне призначення — відбирати й інтегрувати перевірені upstream-ядра, драйвери, firmware та апаратні інструменти для конкретних конфігурацій обладнання, роблячи докази сумісності зрозумілими ще до встановлення. GNU Guix System обрано системним backend-ом для першого релізу; Nix/NixOS відкладено, а не відкинуто. Проєкт не об'єднує їхні сховища пакетів і системні менеджери. Власні Guix-модулі WSM поширюватимуться через [окремий GNU Guix channel](docs/GUIX-CHANNEL.md); перший channel release цілиться лише в еталонне обладнання H170.
+> Власна цілісна система на Free Pascal: ядро і є інтерфейс, а кожна програма це вікно.
 
-## Спробувати зараз
-
-Єдина частина цього репозиторію, яка працює вже сьогодні, — апаратний колектор. Інвентаризація використовує sysfs і procfs; додатково колектор читає локальні індекси модулів ядра з `/lib/modules/<kernel>/` і, коли доступно, обмежену діагностику журналу ядра через фіксовані read-only команди `journalctl -k -b` або `dmesg`. Він не змінює block devices, таблиці розділів, файлові системи чи системний стан. За замовчуванням звіт іде в stdout; `--output PATH` записує лише JSON-звіт у явно вказаний файл.
-
-```console
-$ git clone https://github.com/juv4uk/wsm-desktop.git
-$ cd wsm-desktop
-$ python3 -m wsm_hwcheck --compact            # звіт JSON у stdout
-$ python3 -m wsm_hwcheck --output hw.json     # або у файл
-```
-
-Доступний лише для читання **Hardware Preview RC1**: [примітки до релізу](RELEASE-NOTES.md) й [інструкція перевірки на реальному обладнанні](docs/RELEASE-TESTING.md). Він збирає звіт про обладнання та діагностичні плани, не встановлює WSM і не змінює диски. Використовується автентифікований вільний [channel lock](channels.lock.scm).
-
-Звіт валідовується за версіонованою схемою і ставить `unknown` там, де доказів бракує,
-замість того щоб вгадувати:
-
-```console
-$ python3 -m venv .venv
-$ . .venv/bin/activate
-$ python -m pip install 'jsonschema[format]==4.26.0'
-$ python -m wsm_install --preflight --report hw.json --backend guix --dry-run
-```
-
-Команда `wsm_install` друкує діагностичний план для цієї машини. Це чернетка за задумом:
-вона не стає планом встановлення, доки не обрано цільовий диск і не підтверджено
-обов'язкові ролі пристроїв.
-
-> **Статус: pre-alpha.** Повний disk-APPLY та підтримуваний шлях встановлення ще не готові.
-> Репозиторій визначає архітектуру проєкту та основи розробки; колектор вище працює
-> лише на читання і безпечний для запуску.
-
-## Мінімальний live-носій WSM
-
-Компактний [Minimal Live Installer Preview RC3](https://github.com/juv4uk/wsm-desktop/releases/tag/0.1.0-rc3-minimal-live)
-збирається на GitHub runner із `systems/live-minimal.scm` та обмеженням менше
-2 GiB. Він містить власні `wsm-hwcheck`, `wsm-install` і `wsm-install-live`.
-Цей RC дає hardware preflight і перегляд плану; APPLY вимкнено, тому він не
-змінює розділи й не встановлює систему. Деталі — у
-[документації live-релізу](docs/RELEASE-MINIMAL-LIVE.md).
-
-## Реліз 0.1.0-rc1
-
-Перший публічний pre-release — [WSM Desktop 0.1.0-rc1 — Hardware Preview](https://github.com/juv4uk/wsm-desktop/releases/tag/0.1.0-rc1). Це read-only інструменти та відтворюваний вихідний бандл, а не інсталяційний образ: підтримуваного встановлення в ньому немає.
-
-Перевірка цілісності завантаженого:
-
-```sh
-sha256sum -c SHA256SUMS
-python3 -c 'import json; d=json.load(open("release-manifest.json")); n="wsm-desktop-0.1.0-rc1-source.tar.gz"; print(d["source_commit"], d["artifacts"][n]["sha256"])'
-```
-
-Tarball будується з `git archive HEAD | gzip -n -9` з `mtime=0`, тож той самий коміт дає ті самі байти. Повні межі, відомі обмеження й порядок зворотного зв'язку — у [RELEASE-NOTES.md](RELEASE-NOTES.md).
-
-## Стан проєкту
-
-- [x] Ідентичність і межі проєкту
-- [x] Початкова архітектура та політика ліцензування
-- [ ] Подальше дослідження Nix/NixOS (не блокує перший Guix preview)
-- [x] Обрати перший системний backend (GNU Guix; Nix відкладено, див. ADR 0004)
-- [ ] Вибір frontend-а інсталятора та перевірка live-середовища
-- [x] Підготовка Guix handoff-плану (dry-run; без виконання та запису на цільовий диск)
-- [ ] Наскрізне встановлення в QEMU
-- [ ] Тестування сумісності з обладнанням
-- [ ] Перший публічний preview-образ
-
-Milestones і критерії приймання — у [дорожній карті](docs/ROADMAP.md). Frontend інсталятора оцінюється в [issue #10](https://github.com/juv4uk/wsm-desktop/issues/10); Calamares не є зафіксованою залежністю. Напрямок «спершу обладнання, спершу upstream» розкрито в [апаратному preflight](docs/hardware/HWCHECK.md) та [аудиті upstream-інструментів](docs/hardware/UPSTREAM-TOOLING.md). [ADR 0004](docs/decisions/0004-nix-guix-backend-strategy.md) фіксує ратифіковане рішення про backend: перший — GNU Guix, Nix відкладено. Напрямок frontend-а «спершу обладнання» запропоновано в [ADR 0006](docs/decisions/0006-hardware-first-installer-frontend.md); його теж ще не ратифіковано. Поточна оцінка Calamares 3.4.2 — у [docs/CALAMARES-FEASIBILITY.md](docs/CALAMARES-FEASIBILITY.md).
-
-Канонічні issue та документи для кожної теми рішень перелічено в [docs/DECISIONS.md](docs/DECISIONS.md). Загальна картина шарів системи — у [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Технології
-
-| Компонент | Відповідальність |
-| --- | --- |
-| GNU Guix System | Обраний backend першого релізу: декларативна конфігурація системи й керування пакетами |
-| Nix / NixOS | Відкладений backend; лише дослідження, не входить у перший preview-образ |
-| Frontend інсталятора | В оцінці; Calamares — один із кандидатів, не обрана залежність |
-| Адаптер WSM backend | Власна інтеграція між frontend-ом і обраним системним backend-ом |
-| Nonguix (опційно) | Окремо обрані nonfree firmware, драйвери чи інші пакети, коли вони потрібні |
-| QEMU | Безпечне тестування у віртуальній машині перед встановленням на фізичне обладнання |
-
-WSM Desktop не є форком GNU Guix, Nonguix чи Calamares. Ми прагнемо повторно використовувати upstream-проєкти й повертати виправлення в upstream, коли це практично доцільно.
+**«Вишня»** це одна система від завантаження до програм: вікна, меню, шрифт, пакети й керування залізом. Без терміналу й без сервера вікон; задум натхненний першим Macintosh, код і вигляд свої. Чинний інструментарій — Free Pascal Compiler (FPC) та власний пакетний менеджер Bazar. GNU Guix належить до попередньої лінії й більше не є build backend, package manager або залежністю активного CI.
 
 ## Принципи
 
-1. **Придатність до використання за замовчуванням.** Мета — зручна десктопна операційна система, а не демонстрація лише з командного рядка.
-2. **Спершу обладнання.** Сумісність є першорядною системною проблемою. WSM інвентаризує конкретне обладнання та комбінації, фіксує докази для кожного пристрою й функції та чесно повідомляє про невідоме замість того, щоб рекламувати непідтверджену сумісність.
-3. **Повторне використання upstream.** Надавати перевагу підтримуваним upstream-ядрам, драйверам, firmware, інструментам, пакетам і довіреним артефактам збірки. Не перебудовувати й не переписувати те, що вже добре працює. Збирати, патчити чи форкати лише тоді, коли цього вимагає вимірювана потреба сумісності чи інтеграції; загальні виправлення повертати в upstream.
-4. **Відтворюваність за задумом.** Фіксувати ревізії каналів і джерел для релізних збірок, записувати вхідні дані збірки й робити конфігурацію системи придатною до перегляду.
-5. **Спершу вільне програмне забезпечення.** Профіль за замовчуванням не повинен потребувати Nonguix чи nonfree компонентів.
-6. **Явні рішення щодо сумісності.** Опційні nonfree компоненти мають бути чітко ідентифіковані, обґрунтовані апаратними потребами й обрані свідомо.
-7. **Жодної прихованої довіри.** Перевіряти походження джерел, ліцензії, підписи та довіру до підстановок. Ніколи не додавати binary cache чи ключ підпису непомітно.
-8. **Безпечна відмова.** Інсталятор повинен перевірити апаратний звіт і план цілі до запису на диски. Невідомі результати мають бути пояснені; небезпечні або неможливі шляхи встановлення повинні зупинятися до змін на диску.
-9. **Повага до upstream.** Зберігати upstream-повідомлення, ліцензії, торгові марки, процеси безпеки й правила спільнот.
+- **Одна цілісна система.** Ядро і є інтерфейс; програми викликають систему напряму, а не пишуть повідомлень окремому серверу.
+- **Кожна дія з вікна.** Налаштування, пакети, помилки й установка живуть у вікнах, а не в командах, які треба знати.
+- **Залізо відоме наперед.** Система сама читає, що це за комп'ютер, і добирає під нього пакети.
+- **Система збирає сама себе.** Мета: з власних джерел компілятором Free Pascal отримати новий образ.
+- **Чесні докази.** Перевірене у віртуальній машині не вважається перевіреним на залізі.
+- **Чуже лишається чужим.** Нашу ліцензію маємо тільки на нашу роботу.
 
-## Концепція встановлення
+## Спробувати
 
-Цільовий потік встановлення:
+Ядро в QEMU на Windows (типово машина, близька до заліза власника, 960×540):
 
-```text
-Live-середовище
-    |
-    v
-Обраний frontend інсталятора WSM (ще не обрано)
-    |
-    +--> власні сторінки frontend-а для підтриманих задач
-    |
-    +--> конфігурація та preflight, специфічні для WSM
-              |
-              v
-       Адаптер WSM backend (wsm_install/backend_guix.py)
-              |
-              +--> шлях розгортання GNU Guix (обраний, ADR 0004)
-              |
-              +--> шлях розгортання Nix/NixOS (відкладено, не реалізовано)
-              |
-              v
-       встановлена система WSM Desktop
+```powershell
+powershell -File kernel\run-qemu.ps1
 ```
 
-Це проєктна ціль, а не працюючий інсталятор. Адаптер генерує декларацію `operating-system` з підтвердженого плану й повертає argv з allow-list; його запуск ще не реалізовано. Шлях Nix відкладено, а не вилучено, і жодне встановлення не може мати два backend-и.
+Якщо образу ще нема, скрипт візьме його з останньої зеленої збірки `main` (потрібен `gh` з входом); `-Update` бере свіжий. Подробиці: [kernel/README.md](kernel/README.md).
 
-### Власність над backend-ом
+Той самий інтерфейс на Windows чи Linux, без ядра: [ui/README.md](ui/README.md).
 
-Кожна встановлена система WSM повинна мати рівно один backend, відповідальний за конфігурацію та активацію системи. Шляхи Nix/NixOS і Guix є окремими й не повинні обидва намагатися керувати тим самим кореневим файловим середовищем, bootloader-ом чи менеджером служб.
+## Перевірки
 
-Для **Guix backend-а** згенерована конфігурація Guix володіє цільовими файловими системами, обліковими записами користувачів, службами та bootloader-ом. Не можна дозволяти стандартній задачі bootloader-а в Calamares і `guix system init` одночасно встановлювати чи налаштовувати bootloader. Якщо Calamares обрано, його загальний крок створення користувача не можна вважати заміною декларативного `user-account` у Guix.
+- [FPC build](.github/workflows/fpc-build.yml) — ядро, інтерфейс і системні програми.
+- [Bazar](.github/workflows/bazar.yml) — окрема компіляція та самотести пакетного менеджера й вікна «Пакети».
+- [FPC package](.github/workflows/fpc-package.yml) — bootstrap FPC 3.2.2, власна збірка FPC 3.3.1, пакування Bazar, встановлення та перевірка.
+- [FPC WASI build](.github/workflows/fpc-wasi-build.yml) — прямий FPC cross-compiler та byte-exact witness.
 
-Nix/NixOS backend потребує власного проєкту розгортання; він не реалізується повторним використанням команд Guix.
+Наскрізна active-збірка без Guix: [FPC-only build](docs/FPC-ONLY-BUILD.md).
+Статичний аудит цієї лінії: [аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md).
+Локальний entrypoint — `make fpc-system`; він збирає Pascal tools, host UI та
+UEFI kernel image з явно переданих native й embedded FPC.
 
-## Профілі
+## Що працює, а що ні
 
-Проєкт має намір надати два чітко розділені варіанти програмної політики:
+Перевірено в QEMU (OVMF), **не на фізичному залізі**:
 
-- **WSM Free** — лише компоненти, що відповідають політиці вільного програмного забезпечення проєкту.
-- **WSM Compatibility** — явно обрані компоненти поза цією політикою, з розкриттям їхніх ліцензій і умов розповсюдження.
+- ядро на FPC завантажується через UEFI, має власну купу, таймер і переривання;
+- ядро звітує про процесор, пам'ять, ACPI й PCI;
+- віконна система в ядрі та на хості одна (`vy_wm`, `vy_core`): значки, меню, вікна, клавіатурні скорочення;
+- миша й клавіатура PS/2, у віртуальній машині ще й абсолютна миша без захоплення.
 
-Це політичні позначки WSM, а не твердження, що обидва профілі вже реалізовані в Guix. Їхні джерела пакетів і точна поведінка мають визначатися окремо. На шляху Guix Nonguix може розглядатися як опційний незалежний канал; він не схвалений проєктом GNU Guix.
+Ще не працює:
 
-## Структура репозиторію
+- вікна в ядрі ще не мають за собою файлів, мережі чи пакетів і нічого не зберігають;
+- нема драйверів USB, дисків, мережі, звуку й відеокарти;
+- встановити систему на комп'ютер поки неможливо.
 
-```text
-channels/          приклади входів Guix-каналів і пояснення до них
-channels.lock.scm  автентифікований вільний snapshot каналу для релізу
-docs/              архітектура, рішення, етика та настанови з розробки
-installer/         конфігурація Calamares та проєкт інтеграції WSM
-systems/           приклади конфігурацій Guix System
-tests/             тести власних інструментів проєкту
-wsm/               майбутні модулі Guix-каналу проєкту
-```
+Поза ядром (FPC, перевіряється самотестами й у CI): столи, вікна, файловий менеджер, теми, текстовий буфер редактора, пакетний менеджер `bazar` (NAR, SHA-256, підписи, залежності) зі сховищем `/bazar`. `bazar` зроблений на честь Олександра Буханського й натхненний [DeepStyle](docs/HISTORY-DEEPSTYLE.md).
 
-Каталоги отримають реалізацію в міру завершення відповідних проєктних рішень і тестів.
+## Напрям
 
-## Upstream-документація
+| Що | Рішення |
+| --- | --- |
+| Власне ядро на FPC, «Вишня» його частина | [ADR 0032](docs/decisions/0032-fpc-kernel.md) |
+| Цілісна система без сервера вікон | [ADR 0014](docs/decisions/0014-integral-system.md) |
+| Керування лише через інтерфейс, без терміналу | [ADR 0015](docs/decisions/0015-no-terminal-gui-managed-system.md) |
+| Система й пакетний менеджер знають залізо | [ADR 0033](docs/decisions/0033-hardware-oriented-system.md) |
+| Два рівні пакетів | [ADR 0029](docs/decisions/0029-two-level-packages.md) |
 
-Офіційні посилання на Guix, Calamares і Nonguix, які використовує цей проєкт, — у [docs/UPSTREAMS.md](docs/UPSTREAMS.md).
+Напрям задав власник; статуси самих ADR (зокрема `proposed`) змінює тільки він. Система має збирати сама себе компілятором FPC; нового Python не пишемо.
 
-## Розробка
+Долучаєтесь: [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), завдання з міткою [`agent-task`](https://github.com/juv4uk/wsm-desktop/issues?q=is%3Aissue+is%3Aopen+label%3Aagent-task).
 
-Починайте з [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Початковий робочий процес — перевіряти й валідовувати конфігурацію Guix у віртуальній машині. Не тестуйте незавершений інсталятор на диску, дані якого вам потрібні.
+## Документи
 
-## Поточний стан архітектури
+- [Архітектура](docs/ARCHITECTURE.md) і [дорожня карта](docs/ROADMAP.md)
+- [Реєстр рішень](docs/DECISIONS.md)
+- [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
+- [Апаратний звіт](docs/hardware/HWCHECK.md): FPC read-only PCI report (`make -C tools/pascal wsm-hwcheck`)
+- [Архів попередньої лінії](docs/ROADMAP.md#спадок-guix): історичні інсталятор, канал і pre-release
 
-Рішення про backend закрито. [ADR 0004](docs/decisions/0004-nix-guix-backend-strategy.md) ратифіковано 25.11.2026: GNU Guix System — перший і єдиний підтримуваний backend, що узгоджується з уже прийнятим [ADR 0001](docs/decisions/0001-guix-as-system-foundation.md). Експеримент із Nix збережено як дослідження, він поза критичним шляхом. [Issue #2](https://github.com/juv4uk/wsm-desktop/issues/2) відстежує архітектурне рішення Guix-first і відкладення Nix/NixOS; frontend інсталятора залишається окремою темою [#10](https://github.com/juv4uk/wsm-desktop/issues/10). Для першого preview авторитетним backend-ом є лише Guix. Майбутній Nix/NixOS backend потребуватиме окремого ADR, власного незалежного шляху розгортання й окремих доказів; проєкт не об'єднує сховища пакетів та механізми активації.
+## Стадія
 
-## Ліцензування та ідентичність проєкту
+**Стадія проєкту:** pre-alpha, власне ядро в QEMU. Опубліковані pre-release `0.1.0-rc1` (Hardware Preview), `0.1.0-rc2` (live ISO) і `0.1.0-rc3` (три інсталятори) належать до попередньої лінії на Guix. `0.1.0-rc4` описано в [RELEASE-INFO.json](RELEASE-INFO.json) і [RELEASE-NOTES.md](RELEASE-NOTES.md), але **не опубліковано**. Образів для встановлення на комп'ютер нема.
 
-Уся робота, створена для WSM Desktop у цьому репозиторії (код, конфігурації, тести й документація), поширюється під ліцензією **ВОЛЬНІСТЬ**. Див. [LICENSE](LICENSE) і [docs/LICENSING.md](docs/LICENSING.md).
+Англійський переклад: [README.en.md](README.en.md). Канонічною є українська версія.
 
-Сторонні компоненти — GNU Guix, Calamares, Nonguix, Linux, драйвери, firmware — зберігають власні ліцензії. Ця ліцензія їх не змінює і не переліцензовує.
+## Ліцензія та походження
 
----
+Наш підтверджений оригінальний авторський внесок — під **ВОЛЬНОСТЯМИ** ([LICENSE](LICENSE)). Чужий код, upstream, форки, vendor, submodule, залежності, тексти, дані, моделі, ваги та медіа лишаються під своїми ліцензіями, attribution і NOTICE. Кореневий LICENSE не перелицензовує автоматично все дерево.
 
-**Стадія проєкту:** pre-alpha / інтеграція GNU Guix System. Опубліковано три
-pre-release: `0.1.0-rc1` (Hardware Preview), `0.1.0-rc2` (live ISO) і `0.1.0-rc3`
-(три інсталятори). `0.1.0-rc4` описано в [RELEASE-INFO.json](RELEASE-INFO.json) і
-[RELEASE-NOTES.md](RELEASE-NOTES.md), але **не опубліковано**: метадані релізу
-існують раніше за сам реліз.
+Переваги ВОЛЬНОСТІ за задумом: вільне користування, вивчення, зміна та творення нового; взаємність волі; рівність автора й користувача; недопущення влади над наступником; прагнення до більшої свободи й меншої залежності; короткий людський текст. Це цінності, не окремі юридичні гарантії.
 
-**Поточна гарантія:** підтримки виробничого встановлення немає; підтримуваного інсталяційного ISO немає; перевіреного переліку обладнання немає.
+Не називай ВОЛЬНОСТІ MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID. Не домислюй patent grant, warranties, liability, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не застосовуй нератифіковані VEPL/HFL-чернетки. Не змінюй LICENSE/VOLNOST.md без прямого рішення власника.
 
-Англійський переклад цього документа: [README.en.md](README.en.md). Канонічною є українська версія.
+Див. docs/LICENSING.md, REUSE.toml та LICENSES/: LicenseRef-VOLNOSTI застосовувати лише до власних файлів, сторонні package/driver/firmware/SDK та upstream матеріали зберігають свої умови.
+
+Повний алгоритм, переваги та межі: [політика ВОЛЬНОСТІ та авторства](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).

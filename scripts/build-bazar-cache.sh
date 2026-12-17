@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Кеш bazar: наші пакети як NAR.xz із narinfo, перевірені встановленням.
+# Narinfo без підпису: ключа раннер не має.
+#
+# Вжиток: build-bazar-cache.sh ТЕКА-КЕШУ [fpc-3.3.1.nar.xz] [KERNEL_OUT]
+# Потрібен fpc 3.3.1 у PATH; KERNEL_OUT — результат kernel/build-uefi-image.sh.
+set -euo pipefail
+
+# Keep the failing command visible in CI; set -E propagates ERR into functions.
+set -E
+on_error() {
+  local status=$?
+  printf 'Bazar cache: збій у рядку %s (код %s): %s\n' "$1" "$status" "$2" >&2
+  exit "$status"
+}
+trap 'on_error "$LINENO" "$BASH_COMMAND"' ERR
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+rm -rf "$1"; mkdir -p "$1"
+cache=$(cd "$1" && pwd)
+fpc_xz=${2:-}
+kernel_out=${3:-}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$repo"
+
+make -C tools/pascal bazar bazar-cache wsm-gen-vyshneva-theme-selftest FPC=fpc >"$work/make.log" 2>&1 || { cat "$work/make.log" >&2; exit 1; }
+bazar="$repo/tools/pascal/bazar"
+entry="$repo/tools/pascal/bazar-cache"
+selected_packages="$cache/selected-packages.txt"
+: > "$selected_packages"
+
+LAST_PACKAGE_ID=''
+add() { # ІМ'Я-ВЕРСІЯ NAR
+  local id info
+  xz -T0 -6 -c "$2" > "$work/transport.xz"
+  read -r id info < <("$entry" "$2" "$work/transport.xz" "$1" "$cache")
+  LAST_PACKAGE_ID="$id"
+  # Той самий шлях, що й у людини: розпакувати, звірити з narinfo, встановити.
+  xz -dc "$cache/nar/$id.nar.xz" > "$work/$1.nar"
+  "$bazar" install "$work/$1.nar" --root "$work/store" --narinfo "$cache/$info" >&2
+  test -d "$work/store/$id"
+  if grep -Fxq "$id" "$selected_packages"; then
+    echo "повторний ID у виборі пакетів: $id" >&2
+    exit 1
+  fi
+  printf '%s\n' "$id" >> "$selected_packages"
+  rm "$work/$1.nar"
+  printf '%s %s\n' "$id" "$info" >> "$cache/index.txt"
+}
+
+pack() { # ІМ'Я-ВЕРСІЯ ТЕКА
+  "$bazar" pack "$2" "$work/pack.nar" >&2
+  add "$1" "$work/pack.nar"
+  rm "$work/pack.nar"
+}
+
+mkdir -p "$work/bazar/bin" "$work/vyshnia/bin" "$work/units"
+cp "$bazar" "$work/bazar/bin/bazar"
+fpc -Mobjfpc -Sh -O2 -FU"$work/units" -Fuui/src -Fuui/tools -Futools/pascal \
+  -o"$work/vyshnia/bin/vyshnia" ui/src/vyshnia_m0.lpr >"$work/vy.log" 2>&1 || { cat "$work/vy.log" >&2; exit 1; }
+"$work/vyshnia/bin/vyshnia" --selftest >"$work/selftest.log" 2>&1 || { tail -30 "$work/selftest.log" >&2; exit 1; }
+rm -f "$work/vyshnia/bin/"*.o
+
+pack bazar-0.1.0 "$work/bazar"
+pack vyshnia-0.1.0 "$work/vyshnia"
+vyshnia_id="$LAST_PACKAGE_ID"
+theme_pkg="$work/vyshneva-theme"
+theme_root="$theme_pkg/share/vyshnia/themes/vyshneva"
+mkdir -p "$theme_root"
+# package.card and icon.txt stay at the package root. Theme payload belongs
+# under the runtime lookup path consumed by ThemeBazarDirs.
+cp ui/packages/vyshneva-theme/package.card.in "$theme_pkg/package.card.in"
+cp ui/packages/vyshneva-theme/icon.txt "$theme_pkg/icon.txt"
+cp ui/packages/vyshneva-theme/font.txt "$theme_root/font.txt"
+cp ui/packages/vyshneva-theme/theme.conf "$theme_root/theme.conf"
+cp -a ui/packages/vyshneva-theme/icons "$theme_root/icons"
+sed "s/@VYSHNIA_PACKAGE_ID@/$vyshnia_id/g" "$theme_pkg/package.card.in" > "$theme_pkg/package.card"
+rm "$theme_pkg/package.card.in"
+pack vyshneva-theme-0.1.0 "$theme_pkg"
+theme_root="$work/store/$LAST_PACKAGE_ID/share/vyshnia/themes/vyshneva"
+for resource in theme.conf font.txt icons/commander.txt icons/vyshnia.txt; do
+  if [ ! -s "$theme_root/$resource" ]; then
+    echo "Bazar cache: missing installed theme resource: $theme_root/$resource" >&2
+    find "$work/store/$LAST_PACKAGE_ID" -maxdepth 5 -type f -print >&2
+    exit 1
+  fi
+done
+pack hodynnyk-1.0 ui/packages/hodynnyk
+if [ -n "$fpc_xz" ]; then
+  xz -dc "$fpc_xz" > "$work/fpc.nar"
+  add fpc-3.3.1 "$work/fpc.nar"
+fi
+
+if [ -n "$kernel_out" ]; then
+  kernel_out=$(cd "$kernel_out" && pwd)
+  test -s "$kernel_out/kernel-x86_64"
+  test -s "$kernel_out/embedded-bootloader-config.bin"
+  test -s "$repo/kernel/boot/BOOTX64.EFI"
+  mkdir -p "$work/wsm-kernel/EFI/BOOT"
+  cp "$repo/kernel/boot/BOOTX64.EFI" "$work/wsm-kernel/EFI/BOOT/BOOTX64.EFI"
+  cp "$kernel_out/kernel-x86_64" "$work/wsm-kernel/kernel-x86_64"
+  cp "$kernel_out/embedded-bootloader-config.bin" "$work/wsm-kernel/bootloader-config.bin"
+  pack kernel-0.1.0 "$work/wsm-kernel"
+fi
+
+printf 'StoreDir: /bazar\nWantMassQuery: 1\nPriority: 40\n' > "$cache/nix-cache-info"
+# GitHub не приймає в гілку файли від 100 МіБ.
+test -z "$(find "$cache" -type f -size +99M)"
+cat "$cache/index.txt"
