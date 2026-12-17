@@ -14,11 +14,13 @@ const
   DsdtAt = $400;
   BufferSize = $600;
   Pm1aPort = $404;
+  Pm1bPort = $408;
   ResetPort = $CF9;
 
 type
   TFakeIo = record
     Pm1aValue: Word;
+    Pm1bValue: Word;
     Status: Byte;
     Read8Count: LongInt;
     Write8Count: LongInt;
@@ -28,6 +30,8 @@ type
     Write16Count: LongInt;
     LastWrite16Port: Word;
     LastWrite16Value: Word;
+    FirstWrite16Port: Word;
+    FirstWrite16Value: Word;
   end;
 
 var
@@ -156,14 +160,20 @@ end;
 function FakeRead16(Context: Pointer; Port: Word; out Value: Word): Boolean; cdecl;
 begin
   Inc(Fake.Read16Count);
-  Result := Port = Pm1aPort;
+  Result := (Port = Pm1aPort) or (Port = Pm1bPort);
   Value := 0;
-  if Result then Value := Fake.Pm1aValue;
+  if Port = Pm1aPort then Value := Fake.Pm1aValue
+  else if Port = Pm1bPort then Value := Fake.Pm1bValue;
 end;
 
 function FakeWrite16(Context: Pointer; Port: Word; Value: Word): Boolean; cdecl;
 begin
   Inc(Fake.Write16Count);
+  if Fake.Write16Count = 1 then
+  begin
+    Fake.FirstWrite16Port := Port;
+    Fake.FirstWrite16Value := Value;
+  end;
   Fake.LastWrite16Port := Port;
   Fake.LastWrite16Value := Value;
   Result := True;
@@ -230,6 +240,12 @@ begin
   Check(not Info.ShutdownValid, 'duplicate _S5_ is ambiguous');
 
   BuildGood;
+  PutByte(FadtAt + 89, 3);
+  FixChecksum(FadtAt, 196, 9);
+  Check(ReadPowerInfo(Info), 'invalid PM1 width leaves ACPI root readable');
+  Check(not Info.ShutdownValid, 'non-16-bit PM1 control length is rejected');
+
+  BuildGood;
   PutGas(FadtAt + 172, 0, 32, 3, $FEE00000);
   FixChecksum(FadtAt, 196, 9);
   Check(ReadPowerInfo(Info), 'unsupported GAS leaves root readable');
@@ -252,6 +268,21 @@ begin
   Check(Fake.Write16Count = 1, 'PM1a written once');
   Check(Fake.LastWrite16Port = Pm1aPort, 'write targets PM1a');
   Check(Fake.LastWrite16Value = $3401, 'SLP_TYP and SLP_EN preserve SCI_EN');
+
+  BuildGood;
+  PutU32(FadtAt + 68, Pm1bPort);
+  FixChecksum(FadtAt, 196, 9);
+  Check(ReadPowerInfo(Info), 'dual PM1 fixture parses');
+  FillChar(Fake, SizeOf(Fake), 0);
+  Fake.Pm1aValue := $0001;
+  Fake.Pm1bValue := $0001;
+  Io := FakeIo;
+  Check(WsmPowerShutdown(Info, Io, Error), 'dual PM1 S5 command issued');
+  Check(Fake.Write16Count = 2, 'PM1b and PM1a each written once');
+  Check(Fake.FirstWrite16Port = Pm1bPort, 'PM1b is written first');
+  Check(Fake.LastWrite16Port = Pm1aPort, 'PM1a is written last');
+  Check(Fake.FirstWrite16Value = $3401, 'PM1b receives S5 control word');
+  Check(Fake.LastWrite16Value = $3401, 'PM1a receives S5 control word');
 
   FillChar(Fake, SizeOf(Fake), 0);
   Io := FakeIo;

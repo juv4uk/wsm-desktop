@@ -64,7 +64,7 @@ begin
     Error := 'ACPI S5 data is absent or unverified';
     Exit;
   end;
-  if (Info.Pm1aControlPort = 0) or (Info.Pm1ControlLength < 2) or
+  if (Info.Pm1aControlPort = 0) or (Info.Pm1ControlLength <> 2) or
      (Info.SleepTypeA > 7) or (Info.SleepTypeB > 7) then
   begin
     Error := 'ACPI PM1 control fields are outside bounds';
