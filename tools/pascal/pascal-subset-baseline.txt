@@ -35,8 +35,8 @@
 # чотири керовані рядки, яких обмежити не можна: багаторядковий текст підсумку
 # пакетів (PkgSummaryText, interface+implementation), поле доказів PackagesSummary
 # і змінна розбору рядків у BuildConsent. Підсумок понад 255 байтів, тож string[N]
-# не вміщає його. Рахунок тим самим wsm_pascal_subset: 1421.
-string=1421
+# не вміщає його. Рахунок тим самим wsm_pascal_subset: 1426 (+5: вибір збирача Кісточка/FPC у редакторі).
+string=1426
 array of=76
 try=46
 TStringList=27
