@@ -68,6 +68,14 @@ function DecodePascalUAIdentifier(const GeneratedName: RawByteString;
   const Identifiers: TIdentifierMap;
   out SourceName: RawByteString): Boolean;
 
+{ True only for complete ALGO reserved-word tokens. }
+function PascalUaIsKeyword(const Token: RawByteString): Boolean;
+
+{ True when executable source contains Unicode code tokens outside strings,
+  comments, and compiler directives. Plain Pascal with Unicode only in prose
+  and long ASCII identifiers can bypass the ALGO 16-character identifier rule. }
+function PascalUaSourceNeedsProjection(const Source: RawByteString): Boolean;
+
 implementation
 
 type
@@ -486,6 +494,30 @@ begin
   Result := ByteStringStartsWith(Normalized, 'wsmua_');
 end;
 
+function PascalUaIsKeyword(const Token: RawByteString): Boolean;
+var
+  NextAt, ErrorOffset, CharacterCount: SizeInt;
+  Normalized, ParsedToken, ErrorMessage, Replacement: RawByteString;
+  HasCyrillic: Boolean;
+begin
+  Result := False;
+  if Token = '' then Exit;
+  if not ReadIdentifierAt(Token, 1, NextAt, ParsedToken, Normalized,
+      HasCyrillic, CharacterCount, ErrorOffset, ErrorMessage) then Exit;
+  if (NextAt <> Length(Token) + 1) or not HasCyrillic then Exit;
+  if CharacterCount > MaxAlgoIdentifierChars then Exit;
+
+  { The two-word ALGO commands are highlighted as a pair of keyword tokens.
+    The full phrase is collapsed to one FPC token by ProjectPascalUA. }
+  if ByteStringEqualsBytes(Normalized,
+       [$D0, $B2, $D0, $BD, $D0, $B8, $D0, $B7]) or
+     ByteStringEqualsBytes(Normalized,
+       [$D0, $B9, $D1, $82, $D0, $B8]) then
+    Exit(True);
+
+  Result := LookupKeyword(Normalized, Replacement);
+end;
+
 function BuildEncodedIdentifier(const Normalized: RawByteString;
   HasCyrillic: Boolean; out Encoded: RawByteString): Boolean;
 var
@@ -722,6 +754,76 @@ begin
 
   ErrorOffset := StartAt;
   ErrorMessage := 'unterminated parenthesized comment or compiler directive';
+end;
+
+function PascalUaSourceNeedsProjection(const Source: RawByteString): Boolean;
+var
+  I, NextAt, ErrorOffset, ByteCount: SizeInt;
+  ErrorMessage: RawByteString;
+  CodePoint: LongWord;
+  B: Byte;
+begin
+  Result := False;
+  I := 1;
+  while I <= Length(Source) do
+  begin
+    B := Ord(Source[I]);
+
+    { Ignore literals and all Pascal comment forms, including compiler
+      directives. Invalid constructs remain FPC's responsibility. }
+    if B = Ord('''') then
+    begin
+      if not ScanPascalString(Source, I, NextAt, ErrorOffset, ErrorMessage) then
+        Exit(False);
+      I := NextAt;
+      Continue;
+    end;
+
+    if B = Ord('{') then
+    begin
+      if not ScanBraceComment(Source, I, NextAt, ErrorOffset, ErrorMessage) then
+        Exit(False);
+      I := NextAt;
+      Continue;
+    end;
+
+    if (B = Ord('(')) and (I < Length(Source)) and
+       (Source[I + 1] = '*') then
+    begin
+      if not ScanParenComment(Source, I, NextAt, ErrorOffset, ErrorMessage) then
+        Exit(False);
+      I := NextAt;
+      Continue;
+    end;
+
+    if (B = Ord('/')) and (I < Length(Source)) and
+       (Source[I + 1] = '/') then
+    begin
+      Inc(I, 2);
+      while (I <= Length(Source)) and
+            (Source[I] <> #10) and (Source[I] <> #13) do
+        Inc(I);
+      Continue;
+    end;
+
+    if B >= $80 then
+    begin
+      { Only an actual Ukrainian letter selects the ALGO profile. Other
+        Unicode code points and malformed UTF-8 stay with the native FPC
+        parser instead of being rejected by the stricter ALGO grammar. }
+      if DecodeUtf8(Source, I, CodePoint, ByteCount) then
+      begin
+        if IsUkrainianLetter(CodePoint) then
+          Exit(True);
+        Inc(I, ByteCount);
+      end
+      else
+        Inc(I);
+      Continue;
+    end;
+
+    Inc(I);
+  end;
 end;
 
 function TryPhrase(const Source: RawByteString; const FirstWord: RawByteString;

@@ -88,6 +88,18 @@ jobs:
       - name: fpc-diagnostics-selftest
         run: make -C tools/pascal fpc-diagnostics-selftest
 
+      - name: wasi-files-selftest
+        run: make -C tools/pascal wasi-files-selftest
+
+      - name: fpc-system-build-selftest
+        run: make -C tools/pascal fpc-system-build-selftest
+
+      - name: wasi-sandbox-selftest
+        run: make -C tools/pascal wasi-sandbox-selftest
+
+      - name: WASI host fd_seek ABI self-test
+        run: make -C ui wasi-selftest
+
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
           make -C tools/pascal profile-slug-selftest
@@ -126,6 +138,32 @@ jobs:
 
       - name: Bazar system manifest self-test
         run: make -C tools/pascal bazar-manifest-selftest
+
+      - name: Bazar xz reader self-test
+        run: make -C tools/pascal bazar-xz-selftest
+
+      - name: Bazar package source self-test
+        run: make -C tools/pascal bazar-source-selftest
+
+      - name: Bazar install plan self-test
+        run: make -C tools/pascal bazar-install-plan-selftest
+
+      - name: Komora format types self-test (ADR 0044)
+        run: make -C tools/pascal wsm-komora-types-selftest
+
+      - name: GPT image writer and FAT32 ESP self-test (#1653)
+        run: |
+          make -C tools/pascal wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image
+          sh tests/test-gpt-image.sh
+
+      - name: Bazar CPU ISA level self-test
+        run: make -C tools/pascal bazar-cpu-isa-selftest
+
+      - name: Bazar CPU build profile self-test
+        run: make -C tools/pascal bazar-cpu-build-selftest
+
+      - name: H3 CPU hot-loop harness self-test
+        run: make -C tools/pascal wsm-cpu-bench-selftest
 
       - name: WASI import parser boundary self-test
         run: make -C tools/pascal wsm-wasi-imports-selftest
@@ -295,8 +333,10 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/ui-embedded-units"
           mkdir -p "$out"
-          "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh \
+          "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL \
             -Fu"$FPC_RTL" -Fu"$GITHUB_WORKSPACE/ui/src" \
+            -Fu"$GITHUB_WORKSPACE/tools/pascal" \
+            -Fu"$GITHUB_WORKSPACE/tools/pascal/kistochka" \
             -FU"$out" -FE"$out" -Cn -O2 \
             ui/tests/vy_kernel_dependency_compile.lpr \
             >"$RUNNER_TEMP/ui-embedded-compile.txt" 2>&1 || {
@@ -439,6 +479,9 @@ jobs:
       - name: K6 текст про диск для вікна «Система», самотест
         run: build/fpc/wsm_block_info_selftest
 
+      - name: K6 реєстр дисків для вікна «Диски», самотест
+        run: build/fpc/wsm_disk_list_selftest
+
       - name: K6 NVMe, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_nvme_selftest
 
@@ -538,10 +581,10 @@ jobs:
           # Only Ubuntu's signed base repositories are needed for OVMF/QEMU.
           # Runner images may include third-party feeds (e.g. Microsoft) that
           # intermittently return 403 and must not block this isolated job.
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update \
             -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
             -o Dir::Etc::sourceparts="-"
-          scripts/apt-drop-microsoft.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
 
@@ -681,10 +724,10 @@ jobs:
       - name: Install OVMF and QEMU
         run: |
           set -euo pipefail
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update \
             -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
             -o Dir::Etc::sourceparts="-"
-          scripts/apt-drop-microsoft.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86
           qemu-system-x86_64 --version | head -n 1

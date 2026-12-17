@@ -164,12 +164,42 @@ def check_document_language() -> list[str]:
     return errors
 
 
+def check_adr_numbers() -> list[str]:
+    """Два рішення з одним номером — не косметика.
+
+    ADR — це закон проєкту, а посилання «ADR 0042» мусить вказувати в
+    одне місце. 18 грудня 2026 два різні PR принесли по ADR 0042
+    (ратчет і самозбірка); колізію помітили випадково, бо шукали зелені
+    PR. Тут вона ловиться механічно.
+
+    Номер беремо з імені файлу, а не з заголовка: ім'я — це те, на що
+    спираються посилання.
+    """
+    errors: list[str] = []
+    seen: dict[str, Path] = {}
+    for path in sorted((ROOT / "docs" / "decisions").glob("*.md")):
+        name = path.name
+        if not name[:4].isdigit():
+            continue  # REVOKED-* та подібні не мають номера
+        number = name[:4]
+        if number in seen:
+            errors.append(
+                f"номер ADR {number} трапляється двічі: "
+                f"{seen[number].relative_to(ROOT)} і {path.relative_to(ROOT)} — "
+                f"посилання «ADR {number}» стало б двозначним"
+            )
+        else:
+            seen[number] = path
+    return errors
+
+
 def main() -> int:
     errors = (
         check_links()
         + check_research_status()
         + check_document_language()
         + check_docs_language()
+        + check_adr_numbers()
     )
     if errors:
         print("\n".join(errors), file=sys.stderr)
