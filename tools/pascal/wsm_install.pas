@@ -344,7 +344,6 @@ var
   DiskGiven: Boolean;
 begin
   ReportPath := '';
-  DiskGiven := False;
   MountPoint := '/mnt';
   SystemFile := 'systems/desktop.scm';
   DiskPath := '';
