@@ -96,13 +96,13 @@ jobs:
           previous_cache="$RUNNER_TEMP/previous-cache"
           previous_args=()
 
-          # Попереднє покоління лежить у cache/ на main (а не в checkout цього запуску, який
+          # Попереднє покоління лежить у bazar/ на main (а не в checkout цього запуску, який
           # міг відстати від бота). Старий шлях, гілка bazar-cache, лишається лише для переходу.
           git fetch --no-tags --depth=1 origin main
           have_previous=0
-          if git cat-file -e origin/main:cache/system.manifest 2>/dev/null; then
+          if git cat-file -e origin/main:bazar/system.manifest 2>/dev/null; then
             mkdir -p "$previous_cache"
-            git archive origin/main cache | tar -xf - -C "$previous_cache" --strip-components=1
+            git archive origin/main bazar | tar -xf - -C "$previous_cache" --strip-components=1
             have_previous=1
           elif git fetch --no-tags --depth=1 origin refs/heads/bazar-cache:refs/remotes/origin/bazar-cache 2>/dev/null \
             && git cat-file -e refs/remotes/origin/bazar-cache:system.manifest 2>/dev/null; then
@@ -184,7 +184,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   publish:
-    name: Publish the cache to cache/ on main
+    name: Publish the cache to bazar/ on main
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -198,20 +198,20 @@ jobs:
         with:
           name: bazar-cache
           path: ${{ runner.temp }}/cache-new
-      - name: Replace cache/ on main with the fresh cache
+      - name: Replace bazar/ on main with the fresh cache
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Кеш живе в дереві main (cache/), а не в окремій гілці. Запуски на main
-          # виконуються по черзі (concurrency), тож зміняється лише cache/.
-          rm -rf cache
-          mkdir cache
-          cp -a "$RUNNER_TEMP/cache-new/." cache/
-          generation=$(sed -n 's/^generation=//p' cache/system.manifest)
-          git add -A cache
+          # Кеш живе в дереві main (bazar/), а не в окремій гілці. Запуски на main
+          # виконуються по черзі (concurrency), тож зміняється лише bazar/.
+          rm -rf bazar
+          mkdir bazar
+          cp -a "$RUNNER_TEMP/cache-new/." bazar/
+          generation=$(sed -n 's/^generation=//p' bazar/system.manifest)
+          git add -A bazar
           if git diff --cached --quiet; then
-            echo "cache/ не змінився"
+            echo "bazar/ не змінився"
             exit 0
           fi
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
@@ -222,7 +222,7 @@ jobs:
             fi
             git pull -q --rebase origin main
           done
-          echo "не вдалося запушити cache/ у main" >&2
+          echo "не вдалося запушити bazar/ у main" >&2
           exit 1
       - name: Summarize publication failure
         if: failure()
