@@ -976,7 +976,6 @@ begin
   Cache.E[Slot].Path.IsDir := False;
   Cache.E[Slot].Path.Size := 0;
   Cache.E[Slot].Seq := Seq;
-  Cache.E[Slot].Purge := False;
 end;
 
 { Застосовує політику смітника. Повертає True, якщо мету досягнуто. }
