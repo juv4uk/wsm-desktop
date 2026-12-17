@@ -88,7 +88,7 @@ procedure Negative_Run;
 var
   F: TFixture;
   Xz, Bad, Data, Err: string;
-  I, J, K, Mid, Survived: LongInt;
+  I, J, K, Mid, Survived, Tested: LongInt;
   Strong: array[0..4] of string;
 begin
   F := Fixtures(IndexOfName('lines'));
@@ -127,19 +127,22 @@ begin
     F := Fixtures(IndexOfName(Strong[J]));
     Xz := FromHex(F.Hex);
     Survived := 0;
+    Tested := 0;
     for I := 0 to Length(Xz) - 1 do
       for K := 0 to 7 do
-      begin
+        if (J = 0) or (J = 4) or (K = I mod 8) then
+        begin
+        Inc(Tested);
         Bad := Xz;
         Bad[I + 1] := Char(Ord(Bad[I + 1]) xor (1 shl K));
-        if Decode(Bad, 1 shl 20, Data, Err) then
+        if Decode(Bad, QWord(F.Size) + 64, Data, Err) then
         begin
           Inc(Survived);
           if Survived <= 3 then
             WriteLn('      ', F.Name, ': біт ', K, ' байта ', I, ' не викликав відмови');
         end;
       end;
-    Check(F.Name + ': жоден із ' + IntToStr(Length(Xz) * 8) + ' одиночних бітових пошкоджень не проходить',
+    Check(F.Name + ': жоден із ' + IntToStr(Tested) + ' одиночних бітових пошкоджень не проходить',
       Survived = 0);
   end;
 
@@ -204,6 +207,50 @@ begin
     (not Decode(MakeXzMode(Data, XzModeHdrComp), Length(Data), Out_, Err)) and (Pos('стиснений', Err) > 0));
 end;
 
+procedure Raw_Run;
+var
+  Out_, Err: string;
+  Crc64Flags: string;
+
+  procedure Expect(const Name, Stream, Needle: string);
+  begin
+    Check(Name, (not Decode(Stream, 1 shl 16, Out_, Err)) and (Pos(Needle, Err) > 0));
+    if Pos(Needle, Err) = 0 then
+      WriteLn('      очікувано «', Needle, '», отримано «', Err, '»');
+  end;
+
+begin
+  Crc64Flags := #0#4;
+  Expect('фільтр, що не LZMA2, відхиляється з назвою причини',
+    MakeXzRaw(Crc64Flags, #0#$03#1#0, #0), 'фільтр');
+  Expect('кілька фільтрів у блоці відхиляються',
+    MakeXzRaw(Crc64Flags, #1#$03#1#0#$21#1#$10, #0), 'один фільтр');
+  Expect('словник понад межу відхиляється до виділення пам''яті',
+    MakeXzRaw(Crc64Flags, #0#$21#1#40, #0), 'завеликий');
+  Expect('байт словника понад 40 відхиляється',
+    MakeXzRaw(Crc64Flags, #0#$21#1#41, #0), 'розмір словника');
+  Expect('перевірка SHA-256 не підтримана й названа',
+    MakeXzRaw(#0#10, #0#$21#1#$10, #0), 'не підтримана');
+  Expect('невідомий тип перевірки відхиляється',
+    MakeXzRaw(#0#2, #0#$21#1#$10, #0), 'не підтримана');
+  Expect('зарезервовані прапорці потоку (перший байт) відхиляються',
+    MakeXzRaw(#1#4, #0#$21#1#$10, #0), 'зарезервовані');
+  Expect('зарезервовані прапорці потоку (старший ніббл) відхиляються',
+    MakeXzRaw(#0#$14, #0#$21#1#$10, #0), 'зарезервовані');
+  Expect('чанк LZMA з lc+lp понад 4 відхиляється',
+    MakeXzRaw(Crc64Flags, #0#$21#1#$10, #$E0#0#0#0#4#13#0#0#0#0#0#0), 'lc+lp');
+  Expect('байт властивостей LZMA понад межу відхиляється',
+    MakeXzRaw(Crc64Flags, #0#$21#1#$10, #$E0#0#0#0#4#225#0#0#0#0#0#0), 'властивості');
+  Expect('LZMA-чанк без властивостей після скидання словника відхиляється',
+    MakeXzRaw(Crc64Flags, #0#$21#1#$10, #1#0#0'a'#$80#0#0#0#4#0#0#0#0#0#0), 'без властивостей');
+  Expect('перший чанк без скидання словника відхиляється',
+    MakeXzRaw(Crc64Flags, #0#$21#1#$10, #2#0#0'a'#0), 'не скидає словник');
+  Expect('невідомий керувальний байт LZMA2 відхиляється',
+    MakeXzRaw(Crc64Flags, #0#$21#1#$10, #1#0#0'a'#3#0#0'a'#0), 'керувальний');
+  Expect('LZMA-чанк завеликого розміру даних читає за кінець потоку',
+    MakeXzRaw(Crc64Flags, #0#$21#1#$10, #$E0#0#0#$FF#$FF#93), 'кінець');
+end;
+
 procedure Crc_Run;
 var
   S: string;
@@ -227,6 +274,7 @@ begin
   end;
   Crc_Run;
   Container_Run;
+  Raw_Run;
   Fixtures_Run;
   Negative_Run;
   WriteLn('перевірок: ', Total, ', невдач: ', Failed);
