@@ -170,6 +170,56 @@ begin
     (not L.E[0].Purge));
 end;
 
+procedure TestUnknownTreeSize;
+var
+  Fs: TTruncatedFs;
+  L: TTrashList;
+  P: TTrashPolicy;
+  Freed: Int64;
+  Failed, Purged, I: LongInt;
+begin
+  Fs := TTruncatedFs.Create;
+  Fs.AddDir('/Кошик');
+  Fs.AddDir('/Кошик/велика');
+  for I := 0 to TRASH_MAX_ENTRIES do
+    Fs.AddFile('/Кошик/велика/item' + Format('%.3d', [I]), 10);
+  Fs.AddFile('/Кошик/точний', 1);
+
+  Check('сканування зберігає предмети верхнього рівня',
+    TrashScan(Fs, '/Кошик', L) and (L.N = 2) and (not L.More));
+  Check('розмір теки з обрізаним переліком позначено невідомим',
+    L.E[0].Path.Size = -1);
+  Check('сума смітника не видає частковий розмір за точний',
+    TrashBytes(L) = -1);
+
+  P := Policy(tpLimit, 100, 0);
+  Check('byte-limit відмовляє за невідомого розміру',
+    (not TrashPlan(P, L, 0, -1, 0)) and
+    (not L.E[0].Purge) and (not L.E[1].Purge));
+
+  P := Policy(tpWhenFull, 0, 0);
+  Check('when-full не чистить за невідомого розміру',
+    (not TrashPlan(P, L, 100, 0, 0)) and
+    (not L.E[0].Purge) and (not L.E[1].Purge));
+
+  P := Policy(tpLimit, 0, 1);
+  L.E[0].Seq := 1;
+  L.E[1].Seq := 2;
+  Check('item-limit залишається дієвим без потреби в байтах',
+    TrashPlan(P, L, 0, -1, 0) and
+    L.E[0].Purge and (not L.E[1].Purge));
+
+  L.N := 1;
+  L.E[0].Path.Name := '/Кошик/точний';
+  L.E[0].Path.IsDir := False;
+  L.E[0].Path.Size := -1;
+  L.E[0].Purge := True;
+  Purged := TrashPurge(Fs, L, Freed, Failed);
+  Check('звіт про звільнені байти лишається невідомим',
+    (Purged = 1) and (Failed = 0) and (Freed = -1));
+  Fs.Free;
+end;
+
 procedure TestLongPath;
 var
   Fs: TSizedFs;
@@ -647,6 +697,7 @@ end;
 begin
   WriteLn('== Смітник ==');
   TestPlan;
+  TestUnknownTreeSize;
   TestLongPath;
   TestTrashSequenceCache;
   TestTrashEmptyBeyondLimit;
