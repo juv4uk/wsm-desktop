@@ -10,6 +10,16 @@ const
     'файл', 'тека', 'пакет', 'програма', 'пристрій', 'диск', 'кошик'
   );
 
+  ExpectedVerdicts: array[TObjectKind, TObjectKind] of TDropVerdict = (
+    (dvDeny, dvAllow, dvDeny, dvAllow, dvDeny, dvAllow, dvNeedsConfirm),
+    (dvDeny, dvAllow, dvDeny, dvAllow, dvDeny, dvAllow, dvNeedsConfirm),
+    (dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvAllow, dvNeedsConfirm),
+    (dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvNeedsConfirm),
+    (dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny),
+    (dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny),
+    (dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny)
+  );
+
 procedure Check(const N: string; C: Boolean);
 begin
   Inc(Checks);
@@ -21,7 +31,7 @@ end;
   а не з ObjectKindName: тест може виявити обрізання обох API. }
 function ExpectedReason(Source, Target: TObjectKind): string;
 begin
-  case DropVerdict(Source, Target) of
+  case ExpectedVerdicts[Source, Target] of
     dvAllow:
       begin
         if (Target = okDisk) and (Source = okPackage) then
@@ -61,6 +71,10 @@ begin
   for Source := Low(TObjectKind) to High(TObjectKind) do
     for Target := Low(TObjectKind) to High(TObjectKind) do
     begin
+      Check(Format('очікуваний вердикт %d → %d',
+        [Ord(Source), Ord(Target)]),
+        DropVerdict(Source, Target) = ExpectedVerdicts[Source, Target]);
+
       ActualReason := DropReason(Source, Target);
       Expected := ExpectedReason(Source, Target);
       Check(Format('повне пояснення %d → %d', [Ord(Source), Ord(Target)]),
