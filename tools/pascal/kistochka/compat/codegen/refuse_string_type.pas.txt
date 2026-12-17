@@ -1,0 +1,6 @@
+program RefuseStringType;
+var
+  S: string;
+begin
+  Halt(0);
+end.
