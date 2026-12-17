@@ -53,6 +53,46 @@ bazar-manifest-selftest: bazar_manifest_selftest.pas bazar_manifest.pas ../../ui
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manifest-selftest bazar_manifest_selftest.pas
 	./bazar-manifest-selftest
 
+bazar-source-selftest: bazar_source_selftest.pas bazar_source.pas bazar_xz.pas bazar_manifest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_narinfo_render.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-source-selftest bazar_source_selftest.pas
+	./bazar-source-selftest
+
+bazar-xz-selftest: bazar_xz_selftest.pas bazar_xz.pas bazar_xz_fixtures.inc bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-xz-selftest bazar_xz_selftest.pas
+	./bazar-xz-selftest
+
+bazar-source: bazar_source_tool.pas bazar_source.pas bazar_xz.pas bazar_manifest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-source bazar_source_tool.pas
+
+wsm-gpt-image-selftest: wsm_gpt_image_selftest.pas wsm_gpt_image.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsm-gpt-image-selftest wsm_gpt_image_selftest.pas
+	./wsm-gpt-image-selftest
+
+wsm-gpt-image: wsm_gpt_image_tool.pas wsm_gpt_image.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsm-gpt-image wsm_gpt_image_tool.pas
+
+bazar-install-plan-selftest: bazar_install_plan_selftest.pas bazar_install_plan.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-install-plan-selftest bazar_install_plan_selftest.pas
+	./bazar-install-plan-selftest
+
+bazar-cpu-isa-selftest: bazar_cpu_isa_selftest.pas bazar_cpu_isa.pas
+	$(FPC) $(FPCFLAGS) -obazar-cpu-isa-selftest bazar_cpu_isa_selftest.pas
+	./bazar-cpu-isa-selftest
+
+# Блок «реальний компілятор» бере fpc зі змінної FPC або з PATH; без нього SKIP,
+# а WSM_REQUIRE_FPC=1 робить відсутність компілятора помилкою.
+bazar-cpu-build-selftest: bazar_cpu_build_selftest.pas bazar_cpu_build.pas bazar_sha256.pas bazar_nar.pas
+	$(FPC) $(FPCFLAGS) -obazar-cpu-build-selftest bazar_cpu_build_selftest.pas
+	WSM_REQUIRE_FPC=1 FPC=$(FPC) ./bazar-cpu-build-selftest
+
+# H3: збирає baseline (SSE2) і v3 (AVX2) hot-loop з FPC -al, перевіряє машинний код
+# через objdump, запускає v3 лише коли спільний ISA хоста >= v3. Потрібні fpc і objdump.
+wsm-cpu-bench: wsm_cpu_bench.pas wsm_cpu_bench_child.pas bazar_cpu_build.pas bazar_cpu_isa.pas bazar_nar.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsm-cpu-bench wsm_cpu_bench.pas
+
+wsm-cpu-bench-selftest: wsm-cpu-bench
+	./wsm-cpu-bench --selftest --fpc $(FPC)
+
 wsm-profile: wsm_profile.pas
 	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
 
@@ -360,11 +400,11 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-manifest bazar-manifest-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu
+	rm -f $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest bazar-cpu-isa-selftest bazar-cpu-build-selftest wsm-cpu-bench bazar-source-selftest bazar-xz-selftest bazar-source wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu wsm-gpt-image-selftest wsm-gpt-image
 
 .PHONY: all bazar-sign wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest bazar-cpu-isa-selftest bazar-cpu-build-selftest bazar-source-selftest bazar-xz-selftest bazar-source wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest clean
 
 # Один запис кешу bazar: narinfo для пакета й перенесення NAR.
 bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas
@@ -444,11 +484,11 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	excluded_name=$$(basename "$$excluded" .pas); \
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$excluded_name" "$$excluded"; \
 	"../../build/fpc/kistochka-test/$$excluded_name"; \
-	if ../../build/fpc/kistochka-test/kistochka "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
+	if ../../build/fpc/kistochka-test/kistochka -o "$$test_dir/excluded.elf" "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
 	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
-	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
-	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'; \
+	grep -F 'Kistochka: коду не створено' "$$test_dir/excluded.out"; \
+	echo 'PASS: FPC accepts AnsiString; Kistochka parses it but its code generator refuses'; \
 	grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' ../../kernel/src/wsm.memmap.pas > "$$test_dir/wsm.memmap.pas"; \
 	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
 	  echo 'У wsm.memmap залишилися недозволені FPC-директиви'; exit 1; \

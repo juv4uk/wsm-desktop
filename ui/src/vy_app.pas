@@ -102,6 +102,10 @@ function AppOwns(App: LongInt): Boolean;
 function AppOpen(var Wm: TWm; P: LongInt; var Damage: TRegion): Boolean;
 { Клавіша для активної програми каркасу: дія з меню або власна клавіша. }
 function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+{ Системне сполучення має перевагу над сполученням активної програми
+  (docs/UI-SHORTCUTS.md). Шукає в реєстрах усіх програм дію групи 'system'
+  з такою клавішею; повертає номер програми або -1. }
+function AppSystemShortcut(Key, Mods: LongInt; out ActionIndex: LongInt): LongInt;
 { Права кнопка в активному вікні програми: вуса з її доступними діями. }
 function AppContextMenu(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
 { Виконує команди програм каркасу з черги віконного менеджера. }
@@ -135,6 +139,25 @@ var
   Programs: array[0..AppMax - 1] of TProgram;   { індекс це AppId }
   Count: LongInt = 0;
   LastError: string[127] = '';
+
+function AppSystemShortcut(Key, Mods: LongInt; out ActionIndex: LongInt): LongInt;
+var
+  P, I: LongInt;
+begin
+  Result := -1;
+  ActionIndex := -1;
+  for P := AppFirstUser to AppFirstUser + Count - 1 do
+  begin
+    I := ActionRegistryFindShortcut(Programs[P].Actions, Key, Mods);
+    if I < 0 then
+      Continue;
+    if Programs[P].Actions.Items[I].Group <> 'system' then
+      Continue;
+    ActionIndex := I;
+    Result := P;
+    Exit;
+  end;
+end;
 
 function AppSearchActions(const Query: ShortString): TAppSearchResult;
 var
@@ -668,12 +691,19 @@ end;
 
 function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 var
-  P, I: LongInt;
+  P, I, G: LongInt;
 begin
   Result := False;
   P := ActiveApp(Wm);
   if not AppOwns(P) then
     Exit;
+  { Спершу системне сполучення: воно має перевагу над сполученням програми. }
+  G := AppSystemShortcut(Key, Mods, I);
+  if (G >= 0) and (I >= 0) then
+  begin
+    RunAction(Wm, G, I, Damage);
+    Exit(True);
+  end;
   I := ActionRegistryFindShortcut(Programs[P].Actions, Key, Mods);
   if I >= 0 then
   begin
