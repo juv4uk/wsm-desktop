@@ -32,6 +32,9 @@ const
   TitleH = 10;
   MenuTitles = 10;
   DashTitles = 3;     { риски на місці заголовків, поки меню без тексту }
+  AppTaskManager = 1;  { системний AppId диспетчера завдань }
+  cmTaskFocus = 210;   { дія диспетчера: перейти до вибраного вікна }
+  cmTaskCloseSelected = 211; { дія диспетчера: закрити вибране вікно }
   AppCommander = 5;    { номер програми Командера в TWm.Apps }
   AppDeskPackage = 7;  { картка встановленого пакета; одне вікно картки одночасно }
   cmFmCopy = 200;      { команди Вишні Командера; система виконує їх сама }
@@ -238,7 +241,9 @@ function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): B
   прибирає вибране, список оновлюється. Показано всі вікна, крім самого диспетчера й «Уваги».
   Повторне відкриття піднімає наявний. }
 procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
-{ Виконує натиснуту кнопку диспетчера; викликається після кожної події. }
+{ Єдиний виконавець дій, спільний для кнопок діалогу, меню та «вусів». }
+procedure WmTaskCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
+{ Виконує відповідь діалогу й синхронізує доступність команд. }
 procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
 { Меню Вишні Командера для програми App: «Файл» (копіювати, перемістити, видалити, нова тека,
   скасувати дію) і «Панель». Скорочень не призначає: їх узгодить власник. }
@@ -465,7 +470,7 @@ procedure DrawCursor(var F: TFrame; X, Y: LongInt);
 implementation
 
 uses
-  vy_app;   { взаємне використання лише в реалізації: оголошення дій Командера }
+  vy_app, vy_actions;   { каркас програм і спільна модель дій }
 
 
 
@@ -2371,10 +2376,99 @@ begin
     end;
 end;
 
+{ Системний диспетчер також є програмою глобального каркасу.
+  Усі способи виконання (меню, «вуса», кнопки) зводяться до двох команд. }
+function EnsureTaskManagerApp: Boolean;
+var
+  Registry: PActionRegistry;
+begin
+  if AppDeclared(AppTaskManager) then
+  begin
+    { Повторний виклик не приховує неповну попередню реєстрацію. }
+    Registry := AppActionRegistry(AppTaskManager);
+    Result := (Registry <> nil) and
+      (ActionRegistryFindId(Registry^, 'tasks.focus') >= 0) and
+      (ActionRegistryFindId(Registry^, 'tasks.close') >= 0);
+    Exit;
+  end;
+  Result := AppAdopt('Диспетчер завдань', AppTaskManager, 7) = AppTaskManager;
+  if not Result then
+    Exit;
+  Result := AppCommand(AppTaskManager, 'tasks.focus', 'Дія',
+    'Перейти', '', cmTaskFocus);
+  if not Result then
+    Exit;
+  Result := AppCommand(AppTaskManager, 'tasks.close', 'Дія',
+    'Закрити вибране', '', cmTaskCloseSelected);
+  if not Result then
+    Exit;
+  AppWhisker(AppTaskManager, 'tasks.focus');
+  AppWhisker(AppTaskManager, 'tasks.close');
+end;
+
+procedure WmTaskActionsRefresh(var Wm: TWm; var Damage: TRegion);
+var
+  Registry: PActionRegistry;
+  Selected, Changed: Boolean;
+  I: LongInt;
+begin
+  if (Wm.TaskId = 0) or (WinIndexById(Wm, Wm.TaskId) < 0) then
+    Exit;
+  Registry := AppActionRegistry(AppTaskManager);
+  if Registry = nil then
+    Exit;
+  I := Wm.TaskDlg.Ctl[0].Sel;
+  Selected := (I >= 0) and (I < Wm.TaskCount) and
+    (WinIndexById(Wm, Wm.TaskIds[I]) >= 0);
+  Changed := False;
+
+  I := ActionRegistryFindId(Registry^, 'tasks.focus');
+  if I < 0 then Exit;
+  if Selected and (Registry^.Items[I].Availability <> aaEnabled) then
+  begin
+    if not AppEnable(AppTaskManager, 'tasks.focus', True, '') then Exit;
+    Changed := True;
+  end
+  else if (not Selected) and
+          (Registry^.Items[I].Availability <> aaDisabled) then
+  begin
+    if not AppEnable(AppTaskManager, 'tasks.focus', False,
+      'Виберіть вікно у списку') then Exit;
+    Changed := True;
+  end;
+
+  I := ActionRegistryFindId(Registry^, 'tasks.close');
+  if I < 0 then Exit;
+  if Selected and (Registry^.Items[I].Availability <> aaEnabled) then
+  begin
+    if not AppEnable(AppTaskManager, 'tasks.close', True, '') then Exit;
+    Changed := True;
+  end
+  else if (not Selected) and
+          (Registry^.Items[I].Availability <> aaDisabled) then
+  begin
+    if not AppEnable(AppTaskManager, 'tasks.close', False,
+      'Виберіть вікно у списку') then Exit;
+    Changed := True;
+  end;
+
+  if Changed then
+  begin
+    AppBuildMenu(Wm, AppTaskManager);
+    if ActiveApp(Wm) = AppTaskManager then
+    begin
+      WmMenuReload(Wm);
+      RgnAddRect(Damage, MenuBarRect(Wm));
+    end;
+  end;
+end;
+
 procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
 var
   I: LongInt;
 begin
+  if not EnsureTaskManagerApp then
+    Exit;
   I := WinIndexById(Wm, Wm.TaskId);
   if I >= 0 then
   begin
@@ -2382,32 +2476,36 @@ begin
       RestoreWindow(Wm, I, Damage)
     else
       Raise_(Wm, I, Damage);
+    TaskFill(Wm);
+    WmTaskActionsRefresh(Wm, Damage);
     Exit;
   end;
   DlgInit(Wm.TaskDlg);
   Wm.TaskDlg.CancelCmd := 3;
   DlgList(Wm.TaskDlg, 8, 8, 184, 54);          { елемент 0: список }
-  DlgButton(Wm.TaskDlg, 8, 70, 52, 'Перейти', 1, False);
-  DlgButton(Wm.TaskDlg, 64, 70, 80, 'Закрити вікно', 2, False);
+  DlgButton(Wm.TaskDlg, 8, 70, 52, 'Перейти', cmTaskFocus, False);
+  DlgButton(Wm.TaskDlg, 64, 70, 80, 'Закрити вікно', cmTaskCloseSelected, False);
   DlgButton(Wm.TaskDlg, 148, 70, 44, 'Готово', 3, True);
   Wm.TaskDlg.Focus := 0;
   Wm.TaskId := 0;
   if WmAddDialog(Wm, (Wm.ScreenW - 202) div 2, (Wm.ScreenH - 108) div 2, 200, 92,
-                 @Wm.TaskDlg, 'Диспетчер завдань', 0) then
+                 @Wm.TaskDlg, 'Диспетчер завдань', AppTaskManager) then
   begin
     Wm.TaskId := Wm.Win[Wm.Count - 1].Id;
     TaskFill(Wm);
+    AppBuildMenu(Wm, AppTaskManager);
+    WmMenuSync(Wm, Damage);
+    WmTaskActionsRefresh(Wm, Damage);
     RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
     RgnAddRect(Damage, MenuBarRect(Wm));
     if Wm.DockOpen then
       RgnAddRect(Damage, DockRect(Wm));
     if Wm.Count > 1 then
       RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
-    WmMenuSync(Wm, Damage);
   end;
 end;
 
-procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
+procedure WmTaskCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
 var
   I, T, Sel, Id: LongInt;
 begin
@@ -2418,11 +2516,23 @@ begin
     Exit;
   end;
   Sel := Wm.TaskDlg.Ctl[0].Sel;
-  case DlgTakeResult(Wm.TaskDlg) of
-    1:
-      if (Sel >= 0) and (Sel < Wm.TaskCount) then
+  if (Sel < 0) or (Sel >= Wm.TaskCount) then
+  begin
+    WmTaskActionsRefresh(Wm, Damage);
+    Exit;
+  end;
+  Id := Wm.TaskIds[Sel];
+  I := WinIndexById(Wm, Id);
+  if I < 0 then
+  begin
+    TaskFill(Wm);
+    WmTaskActionsRefresh(Wm, Damage);
+    Exit;
+  end;
+
+  case Cmd of
+    cmTaskFocus:
       begin
-        Id := Wm.TaskIds[Sel];
         RemoveWindow(Wm, T, Damage);
         Wm.TaskId := 0;
         I := WinIndexById(Wm, Id);
@@ -2432,22 +2542,44 @@ begin
           else
             Raise_(Wm, I, Damage);
       end;
-    2:
-      if (Sel >= 0) and (Sel < Wm.TaskCount) then
+    cmTaskCloseSelected:
       begin
-        I := WinIndexById(Wm, Wm.TaskIds[Sel]);
-        if I >= 0 then
-          RemoveWindow(Wm, I, Damage);
+        RemoveWindow(Wm, I, Damage);
         T := WinIndexById(Wm, Wm.TaskId);
-        TaskFill(Wm);
         if T >= 0 then
+        begin
+          TaskFill(Wm);
           RgnAddRect(Damage, WinExtent(Wm.Win[T]));
+          WmTaskActionsRefresh(Wm, Damage);
+        end
+        else
+          Wm.TaskId := 0;
       end;
+  end;
+end;
+
+procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
+var
+  T, Command: LongInt;
+begin
+  T := WinIndexById(Wm, Wm.TaskId);
+  if T < 0 then
+  begin
+    Wm.TaskId := 0;
+    Exit;
+  end;
+  Command := DlgTakeResult(Wm.TaskDlg);
+  case Command of
+    cmTaskFocus, cmTaskCloseSelected:
+      WmTaskCommand(Wm, Command, Damage);
     3:
       begin
         RemoveWindow(Wm, T, Damage);
         Wm.TaskId := 0;
       end;
+  else
+    { Подія списку могла змінити виділення; сам список уже актуальний. }
+    WmTaskActionsRefresh(Wm, Damage);
   end;
 end;
 
