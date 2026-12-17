@@ -50,6 +50,11 @@ var
   S, Last: string;
   Dup: Boolean;
 begin
+  { Open-array out parameters are not guaranteed to start empty.
+    Clear every managed element before the duplicate scan reads prior results. }
+  for I := Low(Addrs) to High(Addrs) do
+    Addrs[I] := '';
+
   Result := 0;
   Last := '';
   L := TStringList.Create;
