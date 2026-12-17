@@ -101,6 +101,8 @@ const
   MaxUserTypes = 256;
   MaxAggregate = 1048576;
   MaxFrame = 4194304;
+  MaxPoolBytes = 65536;
+  MaxPoolFixups = 1024;
 
 type
   TTypeId = (ttNone, ttByte, ttWord, ttLongWord, ttQWord, ttShortInt,
@@ -181,6 +183,12 @@ type
   end;
 
 var
+  { Пул рядкових літералів: байти з кінцевим нулем, дописуються після коду;
+    звернення — lea reg, [rip + пул] з виправленням у кінці. }
+  PoolData: array[0..MaxPoolBytes - 1] of Byte;
+  PoolLength: LongInt;
+  PoolFixPosition, PoolFixOffset: array[0..MaxPoolFixups - 1] of LongInt;
+  PoolFixCount: LongInt;
   HeaderSize: LongInt = LinuxHeaderSize;
   Target: TCodeTarget = ctLinux;
   { Підпрограма — чистий асемблер (assembler; nostackframe). }
@@ -1606,10 +1614,137 @@ begin
 end;
 
 { Значення виразу для змінної типу D; воно лишається в rax. }
+{ Додати байти в пул (з кінцевим нулем); повертає зсув або -1. }
+function PoolBegin: LongInt;
+begin
+  PoolBegin := PoolLength;
+end;
+
+procedure PoolByte(Value: Byte; Node: TAstNodeId);
+begin
+  if PoolLength >= MaxPoolBytes then
+    Fail(ceTooLarge, Node)
+  else
+  begin
+    PoolData[PoolLength] := Value;
+    Inc(PoolLength);
+  end;
+end;
+
+{ Розібрати літерал 'ab'#10'cd', #$1B тощо у пул. }
+function PoolAddLiteral(Node: TAstNodeId): LongInt;
+var
+  I, Stop: LongInt;
+  Number: LongInt;
+  C: Char;
+begin
+  PoolAddLiteral := PoolBegin;
+  I := Tree^.Nodes[Node].StartOffset;
+  Stop := Tree^.Nodes[Node].EndOffset;
+  while (I < Stop) and (Failure = ceNone) do
+  begin
+    C := Text[I];
+    if C = '''' then
+    begin
+      Inc(I);
+      while I < Stop do
+      begin
+        if Text[I] = '''' then
+        begin
+          if (I + 1 < Stop) and (Text[I + 1] = '''') then
+          begin
+            PoolByte(39, Node);
+            Inc(I, 2);
+          end
+          else
+          begin
+            Inc(I);
+            Break;
+          end;
+        end
+        else
+        begin
+          PoolByte(Ord(Text[I]), Node);
+          Inc(I);
+        end;
+      end;
+    end
+    else if C = '#' then
+    begin
+      Inc(I);
+      Number := 0;
+      if (I < Stop) and (Text[I] = '$') then
+      begin
+        Inc(I);
+        while (I < Stop) and (Text[I] in ['0'..'9', 'a'..'f', 'A'..'F']) do
+        begin
+          if Text[I] <= '9' then
+            Number := Number * 16 + Ord(Text[I]) - 48
+          else
+            Number := Number * 16 + (Ord(Text[I]) or 32) - 87;
+          Inc(I);
+        end;
+      end
+      else
+        while (I < Stop) and (Text[I] in ['0'..'9']) do
+        begin
+          Number := Number * 10 + Ord(Text[I]) - 48;
+          Inc(I);
+        end;
+      if Number > 255 then
+        Fail(ceNumberRange, Node)
+      else
+        PoolByte(Number, Node);
+    end
+    else
+      Inc(I);                            { пробіл між частинами }
+  end;
+  PoolByte(0, Node);
+end;
+
+{ rax := адреса рядка з пулу. }
+procedure LoadPoolAddress(Offset: LongInt; Node: TAstNodeId);
+begin
+  if PoolFixCount >= MaxPoolFixups then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  Emit3($48, $8D, $05);                  { lea rax, [rip + disp32] }
+  PoolFixPosition[PoolFixCount] := Size;
+  PoolFixOffset[PoolFixCount] := Offset;
+  Inc(PoolFixCount);
+  EmitNumber(0, 4);
+end;
+
+{ Кінець коду: дописати пул і виправити звернення. }
+procedure FlushPool;
+var
+  I, Start: LongInt;
+begin
+  Start := Size;
+  for I := 0 to PoolLength - 1 do
+    Emit(PoolData[I]);
+  for I := 0 to PoolFixCount - 1 do
+    Patch(PoolFixPosition[I], Start + PoolFixOffset[I] - (PoolFixPosition[I] + 4));
+end;
+
 procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
 var
-  E: TExpr;
+  E, Folded: TExpr;
+  Offset: LongInt;
 begin
+  { Символьна стала там, де чекають PAnsiChar: #10 — рядок з одного знака. }
+  if IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar)) and
+     TryConst(Node, Folded) and (Folded.Cls = ecC) then
+  begin
+    Offset := PoolBegin;
+    PoolByte(Byte(Folded.Value), Node);
+    PoolByte(0, Node);
+    if Failure = ceNone then
+      LoadPoolAddress(Offset, Node);
+    Exit;
+  end;
   E := Expression(Node);
   if Failure <> ceNone then
     Exit;
@@ -2210,6 +2345,14 @@ begin
             Result := ExprOfDesc(Routines[Routine].ResultDesc);
           end;
         end;
+      end;
+
+    akStringLiteral:
+      begin
+        Routine := PoolAddLiteral(Node);
+        if Failure = ceNone then
+          LoadPoolAddress(Routine, Node);
+        Result := ExprOfDesc(PointerTo(Ord(ttChar), Node));
       end;
 
     akUnaryExpression:
@@ -4645,6 +4788,8 @@ begin
   FieldCount := 0;
   UserTypeCount := 0;
   AsmRoutine := False;
+  PoolLength := 0;
+  PoolFixCount := 0;
   InitDescs;
   Current := -1;
   ResultSlot := 0;
@@ -4690,6 +4835,7 @@ begin
     Statement(Main);
     Emit2($31, $C0);
     EmitExit;
+    FlushPool;
   end;
 
   if Failure = ceNone then

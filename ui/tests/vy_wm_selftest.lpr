@@ -12,7 +12,7 @@ program vy_wm_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_wm;
+  SysUtils, vy_region, vy_wm;
 
 var
   Failures: Integer = 0;
@@ -32,6 +32,7 @@ end;
 
 var
   Wm: TWm;
+  Damage: TRegion;
   i, Added: LongInt;
   Ok: Boolean;
 
@@ -89,6 +90,15 @@ begin
   WmInit(Wm, 40, 20);
   Check('повторна ініціалізація очищає вікна', Wm.Count = 0,
     Format('%d', [Wm.Count]));
+
+  { Порожній Диспетчер завдань має пояснити, що вікон немає, а не
+    показувати порожню рамку. Заглушка не є вікном: TaskCount = 0,
+    тож «Закрити вікно» на ній нічого не робить. }
+  WriteLn('== Порожній диспетчер завдань ==');
+  WmTaskOpen(Wm, Damage);
+  Check('вікон немає', Wm.TaskCount = 0, '');
+  Check('показано пояснювальний рядок',
+    Wm.TaskDlg.Ctl[0].ItemCount = 1, '');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
