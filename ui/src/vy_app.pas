@@ -17,19 +17,37 @@ unit vy_app;
 interface
 
 uses
+  vy_actions_search,
   vy_region, vy_cells, vy_actions, vy_wm;
 
 const
   AppFirstUser = 8;      { номери програм у TWm.Apps: перші вісім зайняті системою }
   AppUserMax = AppMax - AppFirstUser;
+  AppSearchMax = 64;
   AppActionMax = 32;     { дій у однієї програми }
   CmdLaunch = 300;       { CmdLaunch + P: відкрити програму P }
 
 type
+  TAppSearchHit = record
+    App: LongInt;
+    ActionIndex: LongInt;
+    Score: LongInt;
+  end;
+
+  TAppSearchResult = record
+    Count: LongInt;
+    Hits: array[0..AppSearchMax - 1] of TAppSearchHit;
+  end;
+
   TAppProc = procedure;
   TAppDraw = procedure(var G: TCellGrid);
   { True, якщо програма взяла клавішу (набір тексту, стрілки). Дії з меню сюди не входять. }
   TAppKey = function(Key, Mods: LongInt): Boolean;
+
+{ Реєстр дій програми назовні: системні дії реєструє vy_actions_system,
+  а каркас показує їх у меню після AppActionBind. }
+type
+  PActionRegistry = ^TActionRegistry;
 
 { Нова програма: її номер або -1, якщо місця нема чи назва порожня. }
 function AppDefine(const Name: string; Cols, Rows: LongInt; Draw: TAppDraw): LongInt;
@@ -51,9 +69,29 @@ function AppCommand(P: LongInt; const Id, Menu, Caption, Shortcut: string; Cmd: 
 procedure AppSeparator(P: LongInt);
 { Дія йде на вуса (у порядку викликів). Без жодного виклику беруться перші доступні. }
 procedure AppWhisker(P: LongInt; const Id: string);
+
+{ Реєстр дій будь-якого оголошеного застосунку: AppDefine і системного AppAdopt.
+  Спільний пошук читає звідси ідентифікатори, підписи та доступність дій.
+  Зовнішні реєстратори можуть додавати дії; для AppDefine їх треба
+  прив'язати через AppActionBind, перш ніж каркас покаже їх у меню. }
+function AppActionRegistry(P: LongInt): PActionRegistry;
+{ Дає вже зареєстрованій ззовні дії заголовок меню й обробник.
+  Повертає False і пояснення в AppError, якщо дії нема чи вона вже прив'язана. }
+function AppActionBind(P: LongInt; const Id, Menu: string; Run: TAppProc): Boolean;
 { Кладе стрічку меню програми у Wm. Для програм AppDefine це робить AppOpen. }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 
+{ Пошук дії в усіх зареєстрованих програмах каркаса.
+
+  Включає AppDefine і AppAdopt. Повертає лише прив'язані до меню дії:
+  незавершені декларації зовнішніх реєстраторів не є командами UI.
+  Порядок — за оцінкою; при рівних оцінках порядок слотів програм
+  і реєстру зберігається, тож результат стабільний між запусками. }
+function AppSearchActions(const Query: ShortString): TAppSearchResult;
+{ Безпечне читання знайденої дії для UI: назва програми, специфікація й команда.
+  Віддає копію, а не mutable pointer до внутрішнього реєстру. }
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: ShortString;
+  out Action: TActionSpec; out Command: LongInt): Boolean;
 { Кількість програм AppDefine; вони мають номери AppFirstUser .. AppFirstUser+AppCount-1. }
 function AppCount: LongInt;
 function AppTitle(P: LongInt): string;
@@ -64,6 +102,10 @@ function AppOwns(App: LongInt): Boolean;
 function AppOpen(var Wm: TWm; P: LongInt; var Damage: TRegion): Boolean;
 { Клавіша для активної програми каркасу: дія з меню або власна клавіша. }
 function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+{ Системне сполучення має перевагу над сполученням активної програми
+  (docs/UI-SHORTCUTS.md). Шукає в реєстрах усіх програм дію групи 'system'
+  з такою клавішею; повертає номер програми або -1. }
+function AppSystemShortcut(Key, Mods: LongInt; out ActionIndex: LongInt): LongInt;
 { Права кнопка в активному вікні програми: вуса з її доступними діями. }
 function AppContextMenu(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
 { Виконує команди програм каркасу з черги віконного менеджера. }
@@ -72,7 +114,7 @@ procedure AppDispatch(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_frame, vy_events, vy_cmd, vy_star;
+  vy_frame, vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu;
 
 type
   TProgram = record
@@ -97,6 +139,96 @@ var
   Programs: array[0..AppMax - 1] of TProgram;   { індекс це AppId }
   Count: LongInt = 0;
   LastError: string[127] = '';
+
+function AppSystemShortcut(Key, Mods: LongInt; out ActionIndex: LongInt): LongInt;
+var
+  P, I: LongInt;
+begin
+  Result := -1;
+  ActionIndex := -1;
+  for P := AppFirstUser to AppFirstUser + Count - 1 do
+  begin
+    I := ActionRegistryFindShortcut(Programs[P].Actions, Key, Mods);
+    if I < 0 then
+      Continue;
+    if Programs[P].Actions.Items[I].Group <> 'system' then
+      Continue;
+    ActionIndex := I;
+    Result := P;
+    Exit;
+  end;
+end;
+
+function AppSearchActions(const Query: ShortString): TAppSearchResult;
+var
+  P, I, S, K, ActionIndex: LongInt;
+  Local: TActionSearchResult;
+begin
+  Result.Count := 0;
+  if Query = '' then
+    Exit;
+  { AppAdopt займає системні слоти нижче AppFirstUser, тому не можна
+    виводити діапазон пошуку лише з лічильника AppDefine. }
+  for P := 0 to AppMax - 1 do
+    if Programs[P].Declared then
+    begin
+      Local := ActionSearch(Programs[P].Actions, Query);
+      for I := 0 to Local.Count - 1 do
+      begin
+        ActionIndex := Local.Hits[I].Index;
+        { Зовнішній реєстр може містити ще не прив'язані дії або більше
+          записів, ніж має місць віконний каркас. Вони не є командами UI. }
+        if (ActionIndex < 0) or (ActionIndex >= AppActionMax) then
+          Continue;
+        if Programs[P].Menu[ActionIndex] = '' then
+          Continue;
+        S := Local.Hits[I].Score;
+        { ActionSearch уже знижує оцінку недоступної дії рівно на одиницю.
+          Не штрафуємо вдруге на рівні глобального об'єднання. }
+        { Буфер містить top-N з усіх програм: пізніший кращий збіг має
+          витіснити найгірший ранній, а рівний не порушує порядок слотів. }
+        if (Result.Count = AppSearchMax) and
+           (S <= Result.Hits[AppSearchMax - 1].Score) then
+          Continue;
+        K := Result.Count;
+        if K = AppSearchMax then
+          Dec(K); { вставляємо в останню позицію, відкидаючи колишній мінімум }
+        while (K > 0) and (Result.Hits[K - 1].Score < S) do
+        begin
+          Result.Hits[K] := Result.Hits[K - 1];
+          Dec(K);
+        end;
+        Result.Hits[K].App := P;
+        Result.Hits[K].ActionIndex := ActionIndex;
+        Result.Hits[K].Score := S;
+        if Result.Count < AppSearchMax then
+          Inc(Result.Count);
+      end;
+    end;
+end;
+
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: ShortString;
+  out Action: TActionSpec; out Command: LongInt): Boolean;
+var
+  P, I: LongInt;
+begin
+  Result := False;
+  ProgramName := '';
+  Action := Default(TActionSpec);
+  Command := -1;
+  P := Hit.App;
+  I := Hit.ActionIndex;
+  if (P < 0) or (P >= AppMax) or not Programs[P].Declared then
+    Exit;
+  if (I < 0) or (I >= Programs[P].Actions.Count) or (I >= AppActionMax) then
+    Exit;
+  if Programs[P].Menu[I] = '' then
+    Exit;
+  ProgramName := Programs[P].Name;
+  Action := Programs[P].Actions.Items[I];
+  Command := Programs[P].Cmd[I];
+  Result := True;
+end;
 
 function AppError: string;
 begin
@@ -179,7 +311,15 @@ begin
     Inc(Result);
   Inc(Result);  { нова дія }
   if Menu = 'Файл' then
-    Inc(Result, 2);  { розділювач перед системним пунктом і «Закрити вікно» }
+  begin
+    { Повна системна група резервує риску, дві power-дії, риску й закриття.
+      Якщо програма вже оголосила обидві дії, лишаються лише риска й закриття. }
+    if (ActionRegistryFindId(Programs[P].Actions, SystemActionShutdown) < 0) or
+       (ActionRegistryFindId(Programs[P].Actions, SystemActionReboot) < 0) then
+      Inc(Result, 5)
+    else
+      Inc(Result, 2);
+  end;
 end;
 
 procedure Init(P, Kind: LongInt; const Name: string);
@@ -353,12 +493,77 @@ begin
     LastError := Err;
 end;
 
+function AppActionRegistry(P: LongInt): PActionRegistry;
+begin
+  Result := nil;
+  { Системні програми AppAdopt мають той самий реєстр для глобального пошуку.
+    AppOwns лишається окремою перевіркою для операцій лише користувацьких програм. }
+  if Valid(P) then
+    Result := @Programs[P].Actions;
+end;
+
+function AppActionBind(P: LongInt; const Id, Menu: string; Run: TAppProc): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  LastError := '';
+  if (not AppOwns(P)) or (Menu = '') or (Menu = 'Вікно') or (not Assigned(Run)) then
+  begin
+    LastError := 'прив’язці потрібні програма, власний заголовок меню й обробник';
+    Exit;
+  end;
+  if Length(Menu) > 31 then
+  begin
+    LastError := 'заголовок меню перевищує 31 байт';
+    Exit;
+  end;
+  I := ActionRegistryFindId(Programs[P].Actions, Id);
+  if I < 0 then
+  begin
+    LastError := 'дію не зареєстровано в програмі: ' + Id;
+    Exit;
+  end;
+  if I >= AppActionMax then
+  begin
+    LastError := 'у програмі більше дій, ніж має місця меню';
+    Exit;
+  end;
+  { Масиви меню й обробників каркасу йдуть в одному порядку з реєстром,
+    тому зайняте місце видно по заголовку меню. }
+  if Programs[P].Menu[I] <> '' then
+  begin
+    LastError := 'дію вже прив’язано до меню: ' + Id;
+    Exit;
+  end;
+  if (Menu <> 'Файл') and (not HasMenuTitle(P, Menu)) and
+     (MenuTitleCount(P) >= MenuTitles - 2) then
+  begin
+    LastError := 'забагато заголовків меню: максимум 8, крім «Файл» і «Вікно»';
+    Exit;
+  end;
+  if MenuItemsAfterAppend(P, Menu) > MenuItemMax then
+  begin
+    LastError := 'меню «' + Menu + '» заповнене: максимум 16 пунктів з розділювачами';
+    Exit;
+  end;
+  Programs[P].Run[I] := Run;
+  Programs[P].Menu[I] := Menu;
+  Programs[P].Cmd[I] := CmdAppBase + I;
+  Programs[P].Separated[I] := Programs[P].PendingSeparator;
+  Programs[P].PendingSeparator := False;
+  Programs[P].Changed := True;
+  Result := True;
+end;
+
 { Стрічка: «Файл», далі заголовки програми в порядку оголошення, останнім «Вікно». }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 var
   Titles: array[0..MenuTitles - 1] of string[31];
-  N, I, M, App, Cmd: LongInt;
+  N, I, M, App, Cmd, ShutdownIndex, RebootIndex: LongInt;
   Hint: string;
+  Capability: TPowerCapability;
+  PowerError: TActionError;
 begin
   if not Valid(P) then
     Exit;
@@ -370,6 +575,10 @@ begin
   WmAppSetMenuName(Wm, App, 0, Titles[0]);
   for I := 0 to Programs[P].Actions.Count - 1 do
   begin
+    { Дія в реєстрі без прив'язки (AppActionBind не викликали) не має ні
+      заголовка, ні обробника: краще не показувати її зовсім. }
+    if Programs[P].Menu[I] = '' then
+      Continue;
     M := 0;
     while (M < N) and (Titles[M] <> Programs[P].Menu[I]) do
       Inc(M);
@@ -393,6 +602,26 @@ begin
       WmAppAddItem(Wm, App, M, Caption, Hint, Cmd);
     end;
   end;
+
+  { Повна системна power-група програми має одне джерело істини й не дублюється.
+    Решта вікон отримує ту саму модель із vy_actions_system у disabled-стані:
+    backend ще не підключено, тому меню не удає, що вимкнення працює. }
+  ShutdownIndex := ActionRegistryFindId(Programs[P].Actions, SystemActionShutdown);
+  RebootIndex := ActionRegistryFindId(Programs[P].Actions, SystemActionReboot);
+  if (ShutdownIndex >= 0) and (RebootIndex >= 0) then
+  begin
+    { програма вже показує обидві системні дії у власній групі }
+  end
+  else if (ShutdownIndex >= 0) or (RebootIndex >= 0) then
+    LastError := 'неповна системна power-група в реєстрі застосунку'
+  else
+  begin
+    Capability.CanShutdown := False;
+    Capability.CanReboot := False;
+    if not AppendSystemPowerActions(Wm, App, Capability, PowerError) then
+      LastError := 'системне меню: ' + PowerError;
+  end;
+
   if Wm.Apps[App].MenuCount[0] > 0 then
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Alt+F4', cmClose);
@@ -454,18 +683,27 @@ begin
   if (I < 0) or (I >= Programs[P].Actions.Count) or
      (Programs[P].Actions.Items[I].Availability <> aaEnabled) then
     Exit;
-  Programs[P].Run[I]();
+  { Дія ззовні може бути без обробника: каркас лише доставляє її команді. }
+  if Assigned(Programs[P].Run[I]) then
+    Programs[P].Run[I]();
   Refresh(Wm, P, Damage);
 end;
 
 function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 var
-  P, I: LongInt;
+  P, I, G: LongInt;
 begin
   Result := False;
   P := ActiveApp(Wm);
   if not AppOwns(P) then
     Exit;
+  { Спершу системне сполучення: воно має перевагу над сполученням програми. }
+  G := AppSystemShortcut(Key, Mods, I);
+  if (G >= 0) and (I >= 0) then
+  begin
+    RunAction(Wm, G, I, Damage);
+    Exit(True);
+  end;
   I := ActionRegistryFindShortcut(Programs[P].Actions, Key, Mods);
   if I >= 0 then
   begin
@@ -485,7 +723,7 @@ var
 begin
   Result := False;
   P := ActiveApp(Wm);
-  Top := ActiveTop(Wm);
+  Top := KeyTop(Wm);
   if (not Valid(P)) or (Top < 0) or (Wm.Win[Top].Kind <> Programs[P].Kind) then
     Exit;
   if (X < Wm.Win[Top].X) or (X >= Wm.Win[Top].X + Wm.Win[Top].W) or

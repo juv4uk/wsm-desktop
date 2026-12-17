@@ -1,0 +1,6 @@
+program RefuseInitializedVariables;
+var
+  Counter: LongInt = 7;
+begin
+  Halt(Counter - 7);
+end.
