@@ -148,11 +148,19 @@ jobs:
       - name: Bazar install plan self-test
         run: make -C tools/pascal bazar-install-plan-selftest
 
+      - name: GPT image writer self-test (#1653)
+        run: |
+          make -C tools/pascal wsm-gpt-image-selftest wsm-gpt-image
+          sh tests/test-gpt-image.sh
+
       - name: Bazar CPU ISA level self-test
         run: make -C tools/pascal bazar-cpu-isa-selftest
 
       - name: Bazar CPU build profile self-test
         run: make -C tools/pascal bazar-cpu-build-selftest
+
+      - name: H3 CPU hot-loop harness self-test
+        run: make -C tools/pascal wsm-cpu-bench-selftest
 
       - name: WASI import parser boundary self-test
         run: make -C tools/pascal wsm-wasi-imports-selftest
