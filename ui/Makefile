@@ -219,7 +219,7 @@ build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 
 build/wasi-selftest: tests/vy_wasi_selftest.lpr src/vy_wasi.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
 	mkdir -p build
-	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/wasi-selftest tests/vy_wasi_selftest.lpr
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasi-selftest tests/vy_wasi_selftest.lpr
 
 wasi-selftest: build/wasi-selftest
 	build/wasi-selftest --selftest
