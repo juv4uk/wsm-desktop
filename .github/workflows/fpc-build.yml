@@ -148,6 +148,9 @@ jobs:
       - name: Bazar install plan self-test
         run: make -C tools/pascal bazar-install-plan-selftest
 
+      - name: Komora format types self-test (ADR 0044)
+        run: make -C tools/pascal wsm-komora-types-selftest
+
       - name: GPT image writer and FAT32 ESP self-test (#1653)
         run: |
           make -C tools/pascal wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image
