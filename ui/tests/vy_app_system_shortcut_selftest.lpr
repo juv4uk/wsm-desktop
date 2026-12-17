@@ -6,7 +6,7 @@ program vy_app_system_shortcut_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_actions, vy_app;
+  SysUtils, vy_actions, vy_cells, vy_app;
 
 const
   KeyF10 = 68;
@@ -24,7 +24,7 @@ begin
   end;
 end;
 
-procedure BlankDraw; begin end;
+procedure BlankDraw(var G: TCellGrid); begin end;
 
 var
   Desk, Other, P, I: LongInt;
