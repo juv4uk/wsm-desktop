@@ -299,7 +299,7 @@ end;
 
 function EditorIsActive(const Wm: TWm): Boolean;
 begin
-  Result := (WindowIndex(Wm) >= 0) and (ActiveTop(Wm) = WindowIndex(Wm));
+  Result := (WindowIndex(Wm) >= 0) and (KeyTop(Wm) = WindowIndex(Wm));
 end;
 
 function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
