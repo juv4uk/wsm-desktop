@@ -224,6 +224,8 @@ begin
   WsmNvmeInfo.ReadOk := True;
   if not WsmDiskAdd(NamePrefix, Disk.Sectors, @DiskRead, PtrUInt(@Disk)) then
   begin
+    WsmNvmeInfo.ReadOk := False;
+    WsmNvmeInfo.State := bpsFailed;
     Say('WSM-K6 NVME DISKLIST=FAIL'#10);
     WsmNvmeClose(Disk);
     Exit;
