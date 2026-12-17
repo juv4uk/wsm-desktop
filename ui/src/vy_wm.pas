@@ -2674,7 +2674,14 @@ begin
         Wm.FmDlg.Focus := 1;
         FmOpenDialog(Wm, Fm, 2, 168, 54, 'Нова тека', Damage);
       end;
-    cmFmUndo: Fm.Undo;
+    cmFmUndo:
+      { Undo повертає Boolean із самого початку — просто ніхто не дивився.
+        Коли скасовувати нічого, команда мовчала, і це виглядало як
+        «нічого не сталося». Тепер кажемо про це в смузі підсумку. }
+      if not Fm.Undo then
+        Fm.LastFailText := 'немає що скасовувати'
+      else
+        Fm.LastFailText := '';
     cmFmSwap: Fm.SwitchPanel;
     cmFmUp: Fm.Up(Fm.Active);
   else
