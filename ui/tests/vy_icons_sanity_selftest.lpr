@@ -40,7 +40,10 @@
 program vy_icons_sanity_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+{ Без {$codepage utf8} навмисно: директива перекодовує літерали в кодову
+  сторінку компілятора, і в CI-раннері (локаль C) кирилиця в повідомленнях
+  виходить знаками '?'. Решта самотестів у ui/tests так само без неї, і їхній
+  вивід читається. }
 
 uses
   SysUtils, vy_frame, vy_icons, vy_icons_rhombic;
