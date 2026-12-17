@@ -2,6 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **HISTORICAL / SUPERSEDED FOR ACTIVE ARCHITECTURE (2026-12-17).** This ADR records the accepted foundation of the former Guix System line. It remains valid as historical decision/provenance; it does not define the current FPC kernel + Vyshnia UI + Bazar architecture described in [ADR 0032](0032-fpc-kernel.md). The historical status below is not rewritten.
+
+
 - Статус: прийнято
 - Дата: 2026-11-25
 

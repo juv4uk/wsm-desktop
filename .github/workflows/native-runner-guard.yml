@@ -11,8 +11,7 @@ permissions:
 
 concurrency:
   group: native-runner-guard-${{ github.event.pull_request.number || github.ref }}
-  # Застарілий запуск скасовується лише в PR: на main перевірка має дійти до кінця.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   guard:
@@ -39,6 +38,9 @@ jobs:
 
       - name: Prevent cancellation of active FPC builds
         run: bash tests/test-fpc-build-concurrency.sh
+
+      - name: Verify exact FPC and QEMU release evidence contract
+        run: bash tests/test-fpc-draft-release-contract.sh
 
       - name: Check shell helper syntax
         run: sh -n scripts/check-python-budget.sh scripts/check-channel-auth.sh tests/test-channel-auth.sh

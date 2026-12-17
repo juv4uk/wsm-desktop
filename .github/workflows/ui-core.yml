@@ -58,6 +58,13 @@ jobs:
               -oui/build/package-actions/vy-actions-package-selftest \
               ui/tools/vy_actions_package_selftest.lpr
           ui/build/package-actions/vy-actions-package-selftest
+      - name: Action menu self-test
+        run: |
+          mkdir -p ui/build/actions-menu
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/actions-menu -Fuui/src \
+              -oui/build/actions-menu/vy-actions-menu-selftest \
+              ui/tools/vy_actions_menu_selftest.lpr
+          ui/build/actions-menu/vy-actions-menu-selftest
 
       - name: Verify generated desk icons
         run: |
@@ -122,6 +129,16 @@ jobs:
           mkdir -p ../build
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal -o../build/vyshnia-m0 vyshnia_m0.lpr
 
+      - name: Magic lens model
+        # Модель лінз: яка лінза до якого об'єкта і що вона показує.
+        # Без цього кроку самотест існує, але ніхто його не запускає.
+        run: |
+          mkdir -p ui/build/lens-model
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/lens-model -Fuui/src \
+              -oui/build/lens-model/vy-lens-selftest ui/tests/vy_lens_selftest.lpr
+          ui/build/lens-model/vy-lens-selftest | tee ui/build/lens-model/lens.out
+          grep -q "vy_lens: усі перевірки пройдено" ui/build/lens-model/lens.out
+
       - name: Framebuffer scanout regression
         # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
         run: |
@@ -146,6 +163,18 @@ jobs:
               -oui/build/shell-selftest ui/tests/vy_install_shell_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/dock-selftest ui/tests/vy_dock_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-text-selftest ui/tests/vy_install_text_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-evidence-selftest ui/tests/vy_install_evidence_selftest.lpr
+          ui/build/install-evidence-selftest --selftest
+          ui/build/install-text-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-pkgs-selftest ui/tests/vy_install_pkgs_selftest.lpr
+          ui/build/install-pkgs-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/install-pkgs-host-selftest ui/tests/vy_install_pkgs_host_selftest.lpr
+          ui/build/install-pkgs-host-selftest --selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/view-selftest ui/tests/vy_install_view_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -202,6 +231,9 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/app-selftest ui/tests/vy_app_selftest.lpr
           ui/build/app-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/diski-selftest ui/tests/vy_diski_selftest.lpr
+          ui/build/diski-selftest --check ui/expected/diski-window.pbm
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/golden-selftest ui/tests/golden_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -236,7 +268,7 @@ jobs:
                    vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
-                   vy_os_host vy_os_lines vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics vy_app vy_text_emoji vy_text_emoji_truncate vy_icons_rhombic vy_icons_mask; do
+                   vy_os_host vy_os_lines vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_boot_report vy_drop vy_journal vy_transfer vy_trash vy_editor_build vy_editor_diag_goto vy_text_metrics vy_app vy_desk_app vy_text_emoji vy_text_emoji_truncate vy_icons_rhombic vy_icons_mask vy_icons_sanity vy_actions_search vy_app_search vy_editor_diag_goto vy_editor_actions vy_app_system_shortcut; do
             name="${t//_/-}"
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -274,8 +306,12 @@ jobs:
           ui/build/wasm-selftest --selftest
 
       - name: WASI host self-test
+        # vy_wasi тягне wsm_wasi_sandbox і wsm_wasi_files, а вони лежать
+        # у tools/pascal. Без -Futools/pascal крок падає на «Can't find
+        # unit wsm_wasi_sandbox» — і валить увесь job, хоч решта кроків
+        # проходять.
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
           ui/build/wasi-selftest --selftest
 
