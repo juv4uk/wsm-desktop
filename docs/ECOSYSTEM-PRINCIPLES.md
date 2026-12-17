@@ -1,6 +1,6 @@
 # Принципи екосистеми WSM Desktop для агентів
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **proposed** — не ратифіковано
 - Дата: 2026-11-26
@@ -94,7 +94,7 @@
 - чи дозволяє ліцензія конкретної залежності її заплановане використання й розповсюдження у відповідному профілі;
 - чи збережено upstream copyright, license та notices, а також виконано вимоги щодо source offer і торговельних марок, якщо вони застосовні;
 - чи не додає залежність невільний компонент непомітно та чи відповідає явному поділу WSM Free / WSM Compatibility;
-- чи не змішується власна ліцензія WSM ВОЛЬНІСТЬ (`LicenseRef-Volnist`) із ліцензіями сторонніх компонентів: WSM не переліцензовує upstream-код.
+- чи не змішується власна ліцензія WSM ВОЛЬНОСТІ (`LicenseRef-VOLNOSTI`) із ліцензіями сторонніх компонентів: WSM не переліцензовує upstream-код.
 
 [docs/LICENSING.md](LICENSING.md), [docs/ETHICS.md](ETHICS.md) і [ADR 0003 — free by default](decisions/0003-free-by-default.md) — обов'язкові до прочитання перед будь-яким PR із новою залежністю. GPL-3.0-or-later не є загальною ліцензією WSM і не має механічно нав'язуватися всім залежностям.
 

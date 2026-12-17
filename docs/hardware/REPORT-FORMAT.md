@@ -1,6 +1,6 @@
 # Звіт про апаратні докази WSM, версія 1
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **початкова пропозиція схеми; поточна ревізія 1.1.0**
 - Критичний шлях: **так** — preflight і план інсталятора обидва споживають цю схему
