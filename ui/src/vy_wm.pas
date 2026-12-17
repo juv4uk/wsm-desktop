@@ -1548,6 +1548,8 @@ end;
 procedure WmSystemShow(var Wm: TWm; const Info: TSysInfo; const Err: string; var Damage: TRegion);
 var
   L, K, N: LongInt;
+  Disk: string;
+  HaveDisk: Boolean;
   A, B, Gn: string;
 begin
   if RaiseIfOpen(Wm, Wm.SysId, Damage) then
@@ -1561,11 +1563,16 @@ begin
   if Err <> '' then
   begin
     DlgListAdd(Wm.SysDlg, L, 'Стан системи недоступний');
+    if OsStorageLine(Disk) then
+      DlgListAdd(Wm.SysDlg, L, FitBytes(Disk, 44));
     CutWords(Err, 38, A, B);
   end
   else
   begin
     DlgListAdd(Wm.SysDlg, L, FitBytes('Ядро: ' + string(Info.Kernel), 44));
+    HaveDisk := OsStorageLine(Disk);
+    if HaveDisk then
+      DlgListAdd(Wm.SysDlg, L, FitBytes(Disk, 44));
     if Info.Gen >= 0 then Gn := OsIntToStr(Info.Gen) else Gn := '?';
     DlgListAdd(Wm.SysDlg, L, FitBytes('Покоління: ' + Gn + ' з ' + OsIntToStr(Info.GenCount), 44));
     case Info.Booted of
@@ -1576,8 +1583,12 @@ begin
     end;
     DlgListAdd(Wm.SysDlg, L, 'Пакетів: ' + OsIntToStr(Info.PkgTotal));
     N := Info.PkgCount;
-    if N > 11 then
-      N := 11;
+    { Список вміщує ListMax рядків: рядок про диск забирає місце в переліку пакетів. }
+    K := 11;
+    if HaveDisk then
+      K := K - 1;
+    if N > K then
+      N := K;
     for K := 0 to N - 1 do
       DlgListAdd(Wm.SysDlg, L, FitBytes(string(Info.Pkg[K].Name) + ' ' + string(Info.Pkg[K].Version), 44));
     if Info.PkgTotal > N then
