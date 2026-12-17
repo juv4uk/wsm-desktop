@@ -14,7 +14,6 @@
 unit vy_space;
 {$mode objfpc}{$H+}
 
-{$mode objfpc}{$H+}
 
 interface
 
