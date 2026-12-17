@@ -144,7 +144,7 @@ begin
 end;
 
 function ActionSearch(const Registry: TActionRegistry;
-  const Query: string): TActionSearchResult;
+  const Query: ShortString): TActionSearchResult;
 var
   I, S: LongInt;
 begin
