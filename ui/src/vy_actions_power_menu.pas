@@ -20,7 +20,7 @@ function AppendSystemPowerActions(var Wm: TWm; App: LongInt;
 
 implementation
 
-function ShortReason(const Action: TActionSpec): string;
+function ShortReason(const Action: TActionSpec): ShortString;
 begin
   if Action.DisabledReason = ReasonNoKernel then
     Result := 'Немає ядра'
