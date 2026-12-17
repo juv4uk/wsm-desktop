@@ -12,7 +12,7 @@
 - [x] Меню, значки й клавіатурні скорочення (QEMU): [#1484](https://github.com/juv4uk/wsm-desktop/issues/1484)
 - [ ] K2: фізична пам'ять і сторінки: [#1325](https://github.com/juv4uk/wsm-desktop/issues/1325)
 - [ ] K4: WASM і WASI в ядрі: [#1327](https://github.com/juv4uk/wsm-desktop/issues/1327)
-- [ ] K5: диски, власна файлова система й Bazar store: [#1328](https://github.com/juv4uk/wsm-desktop/issues/1328)
+- [ ] K5: диски, власна файлова система й Bazar store: [#1328](https://github.com/juv4uk/wsm-desktop/issues/1328); вибір ФС для `/bazar`: [дослідження й пропозиція](BAZAR-STORE-FS.md)
 - [ ] K6: драйвери virtio, далі залізо власника (USB, диски, мережа): [#1329](https://github.com/juv4uk/wsm-desktop/issues/1329)
 - [ ] Завантаження на фізичній машині (лише власником)
 
@@ -22,11 +22,15 @@
 - [ ] Вікно «Пакети»: [#1520](https://github.com/juv4uk/wsm-desktop/issues/1520)
 - [ ] Шрифти, значки й вигляд, які міняються в системі: [#1445](https://github.com/juv4uk/wsm-desktop/issues/1445)–[#1451](https://github.com/juv4uk/wsm-desktop/issues/1451)
 - [ ] Самозбирання компілятором FPC: [#1468](https://github.com/juv4uk/wsm-desktop/issues/1468)
-- [ ] Без Python: [#1335](https://github.com/juv4uk/wsm-desktop/issues/1335)
+- [ ] Без Python в active product/build/CI: [#1335](https://github.com/juv4uk/wsm-desktop/issues/1335)–[#1339](https://github.com/juv4uk/wsm-desktop/issues/1339) (міграція має власні задачі; історичні згадки зберігаються)
+
+## Інсталятор
+
+Єдиний user-facing шлях встановлення — віконний модуль «Вишні» на FPC; окремі CLI, TUI й Calamares не є продуктовими frontend-ами. Поточна реалізація — read-only preview, не завершений production installer: немає повного циклу запису образу/перезавантаження/відновлення, а destructive APPLY на фізичні диски вимкнений. Канонічні межі: [INSTALLER-UI.md](INSTALLER-UI.md). Наступні технічні кроки Bazar/плану/образу/QEMU описані в [#1651](https://github.com/juv4uk/wsm-desktop/issues/1651)–[#1655](https://github.com/juv4uk/wsm-desktop/issues/1655); не вважати їх завершеними лише за наявності старих preview-документів.
 
 ## Спадок Guix
 
-Попередня лінія: дистрибутив на GNU Guix System з KDE Plasma та інсталятором. Нового туди не пишемо понад потрібне для риштування. Встановлення на диск у ній не було ввімкнено.
+Попередня лінія: дистрибутив на GNU Guix System поверх linux-libre, KDE Plasma, Shepherd і окремого Python/Calamares/CLI/TUI інсталятора. Це історичний продукт і джерело provenance, а не риштування активної збірки, runtime, package manager або required CI. Нових змін туди не плануємо; файли нижче збережені для історії, не для виконання команд.
 
 - [Інсталятор](INSTALLER.md)
 - [Канал Guix](GUIX-CHANNEL.md)

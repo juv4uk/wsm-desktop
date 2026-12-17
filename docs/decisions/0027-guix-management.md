@@ -2,6 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **ARCHIVE / NOT ACTIVE (2026-12-17).** This proposal concerns management of the former Guix System line. It is not a requirement to add Guix management to Vyshnia. Future package/system generation views belong to the FPC+Bazar model and need their own evidence; retain this ADR as provenance.
+
+
 - Статус: **запропоновано** (`proposed`). Напрям дав власник (2026-12-14: «ми маємо керувати всією системою»), статус змінює він.
 - Дата: 2026-12-14
 - Пов'язане: [ADR 0014](0014-integral-system.md), [ADR 0015](0015-no-terminal-gui-managed-system.md), [ADR 0026](0026-service-control.md), [GUIX-CHANNEL.md](../GUIX-CHANNEL.md)

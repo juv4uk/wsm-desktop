@@ -40,6 +40,7 @@ uses
   wsm.cpu,
   wsm.pci,
   wsm_block,
+  wsm_disk_list,
   wsm_dma,
   wsm_dma_x86_64,
   wsm_ahci,
@@ -56,6 +57,10 @@ var
   Arena: array[0..2 * 4096 - 1] of Byte;
   Hba: TAhciHba;
   Disk: TAhciDisk;
+  { Те, що потрібне, щоб відкрити порт знову, коли вікно «Диски» просить сектор. }
+  SavedPage: PByte = nil;
+  SavedPhys: QWord = 0;
+  NamePrefix: ShortString = '';
 
 procedure SayHex64(V: QWord);
 begin
@@ -149,6 +154,20 @@ begin
     PutC(S[I]);
 end;
 
+{ Вікно «Диски»: порт відкривається на кожне читання й закривається, як у пробі. }
+function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
+var
+  Err: TAhciError;
+begin
+  Result := False;
+  if SavedPage = nil then
+    Exit;
+  if not WsmAhciPortOpen(Hba, LongWord(Context), SavedPage, SavedPhys, PollBudget, Disk, Err) then
+    Exit;
+  Result := WsmAhciReadSector(Disk, Lba, Buffer, Err);
+  WsmAhciPortClose(Disk);
+end;
+
 { Один порт: IDENTIFY, сектор 0, перевірка кадру WSMB. Лише читання. }
 procedure ReadPort(Port: LongWord; ArenaPage: PByte; ArenaPhys: QWord);
 var
@@ -186,6 +205,7 @@ begin
   SayPort(Port);
   Say('READ=PASS'#10);
   Inc(WsmAhciInfo.ReadOk);
+  WsmDiskAdd(NamePrefix + ' порт ' + WsmHwDecName(Port), Disk.Sectors, @DiskRead, Port);
   WsmAhciAsBlockDevice(Disk, Dev);
   if not WsmBlockRead(Dev, 0, Payload, Len, BErr) then
   begin
@@ -224,6 +244,8 @@ begin
     Say(#10);
     Exit;
   end;
+  SavedPage := ArenaPage;
+  SavedPhys := Proof.PhysicalBase;
   if not WsmAhciEnableAhci(Hba, AErr) then
   begin
     WsmAhciInfo.State := bpsFailed;
@@ -311,6 +333,7 @@ begin
     Exit;
   end;
 
+  NamePrefix := 'SATA ' + WsmHwBdfName(D.Bus, D.Dev, D.Func);
   Virt := IsVirtual;
   Say('WSM-K6 AHCI mode=');
   if Virt then

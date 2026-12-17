@@ -35,6 +35,8 @@ const
   EditorCmdBuild = CmdAppBase + 11;
   EditorCmdCancelBuild = CmdAppBase + 12;
   EditorCmdRun = CmdAppBase + 13;
+  EditorCmdBuildK = CmdAppBase + 20;     { «Кісточка → Зібрати» }
+  EditorCmdRunK = CmdAppBase + 21;       { «Кісточка → Зібрати й запустити» }
   EditorDiagMax = 64;
   EditorDiagPaneRows = 8;
   EditorDiagVisible = 5;
@@ -53,6 +55,14 @@ procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorTe
 
 function EditorIsActive(const Wm: TWm): Boolean;
 function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
+
+{ Чи можна закрити КОНКРЕТНЕ вікно Idx.
+
+  Навіщо окремо від EditorCloseAllowed: та перевіряє лише АКТИВНЕ вікно,
+  а хрестик і Диспетчер завдань закривають вікно, яке може бути
+  перекритим або згорнутим. Перевірка мусить бути привʼязана до Idx. }
+function EditorCloseAllowedFor(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean;
 function EditorSupportsPath(const Path: string): Boolean;
 function EditorRequestOpen(var Wm: TWm; const Path: string; var Damage: TRegion): Boolean;
 procedure EditorRequestSave;
@@ -64,6 +74,8 @@ procedure EditorMouseMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure EditorMouseUp;
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 function EditorTakeBuildRequest(out Path: string): Boolean;
+{ True, якщо поточну збірку просили Кісточкою (хост запускає kistochka, не fpc). }
+function EditorBuildUsesKistochka: Boolean;
 function EditorTakeBuildCancel: Boolean;
 procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
@@ -106,6 +118,7 @@ type
     DiagnosticCount, SelectedDiagnostic: LongInt;
     BuildBusy, BuildAfterSave, BuildRequested, BuildCancelRequested: Boolean;
     BuildPath: string;
+    BuildKistochka: Boolean;        { збирати Кісточкою, а не FPC }
     RunAfterBuild, RunRequested, RunBusy, RunStopRequested, ShowOutput: Boolean;
     RunPath: string;
     { Останні рядки виводу програми: рівно стільки, скільки видно в панелі. }
@@ -214,6 +227,8 @@ begin
   AppCommand(E, 'editor.build', 'Файл', 'Зібрати', 'f9', EditorCmdBuild);
   AppCommand(E, 'editor.run', 'Файл', 'Запустити', 'ctrl+f9', EditorCmdRun);
   AppCommand(E, 'editor.stop', 'Файл', 'Зупинити', '', EditorCmdCancelBuild);
+  AppCommand(E, 'editor.kistochka-build', 'Кісточка', 'Зібрати Кісточкою', 'shift+f9', EditorCmdBuildK);
+  AppCommand(E, 'editor.kistochka-run', 'Кісточка', 'Запустити Кісточкою', 'ctrl+shift+f9', EditorCmdRunK);
   AppCommand(E, 'editor.undo', 'Правка', 'Скасувати', 'ctrl+z', EditorCmdUndo);
   AppCommand(E, 'editor.redo', 'Правка', 'Повторити', 'ctrl+y', EditorCmdRedo);
   AppSeparator(E);
@@ -299,18 +314,26 @@ end;
 
 function EditorIsActive(const Wm: TWm): Boolean;
 begin
-  Result := (WindowIndex(Wm) >= 0) and (ActiveTop(Wm) = WindowIndex(Wm));
+  Result := (WindowIndex(Wm) >= 0) and (KeyTop(Wm) = WindowIndex(Wm));
 end;
 
-function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
+function EditorCloseAllowedFor(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean;
 begin
   Result := True;
-  if EditorIsActive(Wm) and EditModified(Session.Buffer) then
+  if (Idx >= 0) and (Idx = WindowIndex(Wm)) and EditModified(Session.Buffer) then
   begin
     Session.Status := 'Незбережені зміни — збережіть файл перед закриттям';
     EditorRefresh(Wm, Damage);
     Result := False;
   end;
+end;
+
+function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
+begin
+  { Тонка обгортка: семантика та сама, що й була — перевіряємо верхнє
+    вікно. Так шлях cmClose у vy_core не доводиться чіпати. }
+  Result := EditorCloseAllowedFor(Wm, KeyTop(Wm), Damage);
 end;
 
 procedure PositionCompare(const A, B: TEditPos; out Before, Equal: Boolean);
@@ -541,6 +564,27 @@ begin
   end;
 end;
 
+{ Стан пунктів меню береться з програми, а не вигадується (#1700): «Скасувати»
+  сіре, коли скасовувати нічого, «Зупинити» — лише під час збирання. Без цього
+  меню показує доступним те, що нічого не зробить. }
+procedure EditorSyncActions;
+var
+  CanUndo, CanRedo, CanSave, Busy: Boolean;
+begin
+  if not AppDeclared(AppEditor) then
+    Exit;
+  CanUndo := Session.Buffer.OpCount > 0;
+  CanRedo := Session.Buffer.RedoCount > 0;
+  CanSave := EditModified(Session.Buffer);
+  Busy := Session.BuildBusy;
+  AppEnable(AppEditor, 'editor.undo', CanUndo, 'нічого скасовувати');
+  AppEnable(AppEditor, 'editor.redo', CanRedo, 'нічого повторювати');
+  AppEnable(AppEditor, 'editor.save', CanSave, 'немає незбережених змін');
+  AppEnable(AppEditor, 'editor.build', not Busy, 'збирання вже йде');
+  AppEnable(AppEditor, 'editor.stop', Busy, 'нічого зупиняти');
+  AppEnable(AppEditor, 'editor.run', not Busy, 'збирання вже йде');
+end;
+
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 var
   I, Row, LineNo, Col, CurCol, CurRow, Idx, InBlock: LongInt;
@@ -557,7 +601,7 @@ begin
   Header := 'Pascal';
   if Session.Path <> '' then
     Header := Header + ' — ' + PathBase(Session.Path);
-  GridText(Session.Grid, 0, 0, FitText(Header, Session.Grid.Cols * CellW), AttrBold);
+  GridText(Session.Grid, 0, 0, FitTextCells(Header, Session.Grid.Cols), AttrBold);
   SourceRows := EditorSourceRows;
   InBlock := 0;
   for I := 0 to Session.TopLine - 1 do
@@ -580,17 +624,17 @@ begin
   GridText(Session.Grid, 0, PaneTop, '────────────────────────────────', AttrDim);
   if Session.ShowOutput then
     GridText(Session.Grid, 0, PaneTop + 1,
-      FitText('Вивід програми, рядків: ' + Num(Session.OutputTotal),
-        Session.Grid.Cols * CellW), AttrBold)
+      FitTextCells('Вивід програми, рядків: ' + Num(Session.OutputTotal),
+        Session.Grid.Cols), AttrBold)
   else
     GridText(Session.Grid, 0, PaneTop + 1,
-      FitText('Збирання, діагностик: ' + Num(Session.DiagnosticCount),
-        Session.Grid.Cols * CellW), AttrBold);
+      FitTextCells('Збирання, діагностик: ' + Num(Session.DiagnosticCount),
+        Session.Grid.Cols), AttrBold);
   if Session.ShowOutput then
   begin
     for I := 0 to Session.OutputCount - 1 do
       GridText(Session.Grid, 0, PaneTop + 2 + I,
-        FitText(Session.Output[I], Session.Grid.Cols * CellW), 0);
+        FitTextCells(Session.Output[I], Session.Grid.Cols), 0);
     VisibleCount := 0;
   end
   else
@@ -611,11 +655,11 @@ begin
     DiagText := LevelText + ' ' + Num(Session.Diagnostics[DiagIndex].Line) + ':' +
       Num(Session.Diagnostics[DiagIndex].Column) + ' ' + Session.Diagnostics[DiagIndex].MessageText;
     if DiagIndex = Session.SelectedDiagnostic then
-      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * CellW), AttrInverse)
+      GridText(Session.Grid, 0, Row, FitTextCells(DiagText, Session.Grid.Cols), AttrInverse)
     else if Session.Diagnostics[DiagIndex].Kind in [fdkError, fdkFatal] then
-      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * CellW), AttrBold)
+      GridText(Session.Grid, 0, Row, FitTextCells(DiagText, Session.Grid.Cols), AttrBold)
     else
-      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * CellW), AttrDim);
+      GridText(Session.Grid, 0, Row, FitTextCells(DiagText, Session.Grid.Cols), AttrDim);
   end;
   Info := '';
   if Session.Path <> '' then
@@ -630,7 +674,7 @@ begin
     Info := Info + '  UTF-8: є зіпсовані байти';
   if Session.Status <> '' then
     Info := Session.Status + '  |  ' + Info;
-  GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitText(Info, Session.Grid.Cols * CellW), 0);
+  GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitTextCells(Info, Session.Grid.Cols), 0);
   { Курсор — інверсна клітинка; якщо стоїть у кінці рядка, показуємо порожню клітинку. }
   CursorLine := Session.Buffer.Cursor.Line;
   CursorByte := Session.Buffer.Cursor.Col;
@@ -651,6 +695,7 @@ begin
   Win := WindowIndex(Wm);
   if Win >= 0 then
     RgnAddRect(Damage, WinExtent(Wm.Win[Win]));
+  EditorSyncActions;
 end;
 
 procedure EditorSetIOHandler(Handler: TEditorIOHandler);
@@ -672,6 +717,11 @@ begin
   if Result then Session.BuildPath := '';
 end;
 
+function EditorBuildUsesKistochka: Boolean;
+begin
+  Result := Session.BuildKistochka;
+end;
+
 function EditorTakeBuildCancel: Boolean;
 begin
   Result := Session.BuildCancelRequested;
@@ -691,7 +741,10 @@ begin
   Session.ShowOutput := False;
   Session.DiagnosticCount := 0;
   Session.SelectedDiagnostic := -1;
-  Session.Status := 'FPC: збирання виконується';
+  if Session.BuildKistochka then
+    Session.Status := 'Кісточка: збирання виконується'
+  else
+    Session.Status := 'FPC: збирання виконується';
   EditorRefresh(Wm, Damage);
 end;
 
@@ -989,7 +1042,7 @@ begin
     EditorCmdOpen:
       Session.Status := 'Відкрийте Pascal-файл у Командері';
     EditorCmdSave: EditorRequestSave;
-    EditorCmdBuild, EditorCmdRun:
+    EditorCmdBuild, EditorCmdRun, EditorCmdBuildK, EditorCmdRunK:
       if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
         Session.Status := 'Збирання вже виконується'
       else if Session.RunBusy or Session.RunRequested then
@@ -998,17 +1051,22 @@ begin
         Session.Status := 'Спершу збережіть файл'
       else if EditModified(Session.Buffer) then
       begin
-        Session.RunAfterBuild := Cmd = EditorCmdRun;
+        Session.BuildKistochka := (Cmd = EditorCmdBuildK) or (Cmd = EditorCmdRunK);
+        Session.RunAfterBuild := (Cmd = EditorCmdRun) or (Cmd = EditorCmdRunK);
         Session.BuildAfterSave := True;
         QueueIO(eioSave, Session.Path);
         Session.Status := 'Зберігаю перед збиранням…';
       end
       else
       begin
-        Session.RunAfterBuild := Cmd = EditorCmdRun;
+        Session.BuildKistochka := (Cmd = EditorCmdBuildK) or (Cmd = EditorCmdRunK);
+        Session.RunAfterBuild := (Cmd = EditorCmdRun) or (Cmd = EditorCmdRunK);
         Session.BuildPath := Session.Path;
         Session.BuildRequested := True;
-        Session.Status := 'Готую запуск FPC…';
+        if Session.BuildKistochka then
+          Session.Status := 'Готую збирання Кісточкою…'
+        else
+          Session.Status := 'Готую запуск FPC…';
       end;
     EditorCmdCancelBuild:
       if Session.RunBusy or Session.RunRequested then
@@ -1023,8 +1081,19 @@ begin
         if not Session.BuildBusy then Session.Status := 'Скасування запиту на збирання…';
       end
       else Session.Status := 'Збирання не виконується';
-    EditorCmdUndo: EditUndo(Session.Buffer);
-    EditorCmdRedo: EditRedo(Session.Buffer);
+    { EditUndo/EditRedo повертають False, коли робити нічого. Результат
+      раніше відкидався, і Ctrl+Z на порожній історії давав повну тишу.
+      Сусідні команди в цьому ж case статус пишуть — тепер і ці. }
+    EditorCmdUndo:
+      if EditUndo(Session.Buffer) then
+        Session.Status := 'Скасовано'
+      else
+        Session.Status := 'Скасовувати нічого';
+    EditorCmdRedo:
+      if EditRedo(Session.Buffer) then
+        Session.Status := 'Повторено'
+      else
+        Session.Status := 'Повторювати нічого';
     EditorCmdCut:
       begin
         if EditHasSelection(Session.Buffer) then
@@ -1174,5 +1243,16 @@ procedure EditorMouseUp;
 begin
   Session.Selecting := False;
 end;
+
+{ Гачок для менеджера вікон. Він не може імпортувати цей юніт (цикл),
+  тому рішення передається покажчиком на функцію. }
+function EditorCloseGuard(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean;
+begin
+  Result := EditorCloseAllowedFor(Wm, Idx, Damage);
+end;
+
+initialization
+  WmSetCloseGuard(@EditorCloseGuard);
 
 end.
