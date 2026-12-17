@@ -129,40 +129,40 @@ var
   S: TOsStringSet;
   R: LongInt;
 begin
-  S := TOsStringSet.Create;
+  OsSetInit(S);
   try
     Check('empty set has Count 0', S.Count = 0, IntToStr(S.Count));
-    Check('IndexOf on empty is -1', S.IndexOf('a') = -1);
+    Check('IndexOf on empty is -1', OsSetIndexOf(S, 'a') = -1);
 
-    R := S.Add('b');
+    R := OsSetAdd(S, 'b');
     Check('first Add returns 0', R = 0, IntToStr(R));
     Check('after one Count is 1', S.Count = 1, IntToStr(S.Count));
-    R := S.Add('b');
+    R := OsSetAdd(S, 'b');
     Check('duplicate Add returns -1', R = -1, IntToStr(R));
     Check('duplicate does not grow Count', S.Count = 1, IntToStr(S.Count));
 
     { Порядок тримається вставкою, а не сортуванням у кінці. }
-    S.Add('a');
-    S.Add('c');
-    Check('ascending order', (S.Get(0) = 'a') and (S.Get(1) = 'b') and (S.Get(2) = 'c'),
-      S.Get(0) + S.Get(1) + S.Get(2));
+    OsSetAdd(S, 'a');
+    OsSetAdd(S, 'c');
+    Check('ascending order', (OsSetGet(S, 0) = 'a') and (OsSetGet(S, 1) = 'b') and (OsSetGet(S, 2) = 'c'),
+      OsSetGet(S, 0) + OsSetGet(S, 1) + OsSetGet(S, 2));
     Check('Count is 3', S.Count = 3, IntToStr(S.Count));
 
-    Check('IndexOf finds a', S.IndexOf('a') = 0, IntToStr(S.IndexOf('a')));
-    Check('IndexOf finds c', S.IndexOf('c') = 2, IntToStr(S.IndexOf('c')));
-    Check('IndexOf missing is -1', S.IndexOf('z') = -1);
+    Check('IndexOf finds a', OsSetIndexOf(S, 'a') = 0, IntToStr(OsSetIndexOf(S, 'a')));
+    Check('IndexOf finds c', OsSetIndexOf(S, 'c') = 2, IntToStr(OsSetIndexOf(S, 'c')));
+    Check('IndexOf missing is -1', OsSetIndexOf(S, 'z') = -1);
 
-    Check('Get out of range is empty', S.Get(-1) = '');
-    Check('Get past end is empty', S.Get(99) = '');
+    Check('Get out of range is empty', OsSetGet(S, -1) = '');
+    Check('Get past end is empty', OsSetGet(S, 99) = '');
 
-    Check('Text one per line', S.Text = 'a' + #10 + 'b' + #10 + 'c' + #10,
-      '"' + S.Text + '"');
+    Check('Text one per line', OsSetText(S) = 'a' + #10 + 'b' + #10 + 'c' + #10,
+      '"' + OsSetText(S) + '"');
 
-    S.Clear;
+    OsSetClear(S);
     Check('Clear resets Count', S.Count = 0, IntToStr(S.Count));
-    Check('after Clear IndexOf is -1', S.IndexOf('a') = -1);
+    Check('after Clear IndexOf is -1', OsSetIndexOf(S, 'a') = -1);
   finally
-    S.Free;
+    
   end;
 end;
 
