@@ -564,6 +564,27 @@ begin
   end;
 end;
 
+{ Стан пунктів меню береться з програми, а не вигадується (#1700): «Скасувати»
+  сіре, коли скасовувати нічого, «Зупинити» — лише під час збирання. Без цього
+  меню показує доступним те, що нічого не зробить. }
+procedure EditorSyncActions;
+var
+  CanUndo, CanRedo, CanSave, Busy: Boolean;
+begin
+  if not AppDeclared(AppEditor) then
+    Exit;
+  CanUndo := Session.Buffer.OpCount > 0;
+  CanRedo := Session.Buffer.RedoCount > 0;
+  CanSave := EditModified(Session.Buffer);
+  Busy := Session.BuildBusy;
+  AppEnable(AppEditor, 'editor.undo', CanUndo, 'нічого скасовувати');
+  AppEnable(AppEditor, 'editor.redo', CanRedo, 'нічого повторювати');
+  AppEnable(AppEditor, 'editor.save', CanSave, 'немає незбережених змін');
+  AppEnable(AppEditor, 'editor.build', not Busy, 'збирання вже йде');
+  AppEnable(AppEditor, 'editor.stop', Busy, 'нічого зупиняти');
+  AppEnable(AppEditor, 'editor.run', not Busy, 'збирання вже йде');
+end;
+
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 var
   I, Row, LineNo, Col, CurCol, CurRow, Idx, InBlock: LongInt;
@@ -674,6 +695,7 @@ begin
   Win := WindowIndex(Wm);
   if Win >= 0 then
     RgnAddRect(Damage, WinExtent(Wm.Win[Win]));
+  EditorSyncActions;
 end;
 
 procedure EditorSetIOHandler(Handler: TEditorIOHandler);
