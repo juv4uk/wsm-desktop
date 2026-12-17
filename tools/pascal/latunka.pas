@@ -231,7 +231,8 @@ begin
     if Maps[I].CodePoint = LowerCP then
     begin
       Token := Maps[I].Token;
-      if IsUpper and (Length(Token) > 0) then
+      { Апостроф як знак м'якості не має регістру. }
+      if IsUpper and (Length(Token) > 0) and (Token[1] <> '''') then
         Token[1] := Chr(Ord(Token[1]) - 32);
       Result := True;
       Exit;
