@@ -301,6 +301,141 @@ begin
   end;
 end;
 
+
+
+{ Активні команди workflow: path-фільтри й коментарі не є доказом запуску. }
+function ExtractWorkflowCommands(const WorkflowText: string): string;
+var
+  LineAt, LineEnd, RunIndent: LongInt;
+  RawLine, LineText, Tail: string;
+begin
+  Result := '';
+  LineAt := 1;
+  while LineAt <= Length(WorkflowText) do
+  begin
+    LineEnd := LineAt;
+    while LineEnd <= Length(WorkflowText) do
+    begin
+      if WorkflowText[LineEnd] = #10 then Break;
+      Inc(LineEnd);
+    end;
+    RawLine := Copy(WorkflowText, LineAt, LineEnd - LineAt);
+    LineText := Trim(RawLine);
+    if Copy(LineText, 1, 4) = 'run:' then
+    begin
+      RunIndent := LeadingSpaces(RawLine);
+      Tail := Trim(Copy(LineText, 5, Length(LineText)));
+      if Tail = '|' then
+      begin
+        if LineEnd > Length(WorkflowText) then Exit;
+        LineAt := LineEnd + 1;
+        while LineAt <= Length(WorkflowText) do
+        begin
+          LineEnd := LineAt;
+          while LineEnd <= Length(WorkflowText) do
+          begin
+            if WorkflowText[LineEnd] = #10 then Break;
+            Inc(LineEnd);
+          end;
+          RawLine := Copy(WorkflowText, LineAt, LineEnd - LineAt);
+          LineText := Trim(RawLine);
+          if LineText <> '' then
+          begin
+            if LeadingSpaces(RawLine) <= RunIndent then Break;
+            if not IsShellComment(LineText) then
+              Result := Result + LineText + LineEnding;
+          end;
+          if LineEnd > Length(WorkflowText) then
+          begin
+            LineAt := Length(WorkflowText) + 1;
+            Break;
+          end;
+          LineAt := LineEnd + 1;
+        end;
+        Continue;
+      end;
+      if (Tail <> '') and (Tail <> '>') and not IsShellComment(Tail) then
+        Result := Result + Tail + LineEnding;
+    end;
+    if LineEnd > Length(WorkflowText) then Break;
+    LineAt := LineEnd + 1;
+  end;
+end;
+
+function CommandLines(const Source: string): string;
+var
+  LineAt, LineEnd: LongInt;
+  LineText: string;
+begin
+  Result := '';
+  LineAt := 1;
+  while LineAt <= Length(Source) do
+  begin
+    LineEnd := LineAt;
+    while LineEnd <= Length(Source) do
+    begin
+      if Source[LineEnd] = #10 then Break;
+      Inc(LineEnd);
+    end;
+    LineText := Trim(Copy(Source, LineAt, LineEnd - LineAt));
+    if (LineText <> '') and not IsShellComment(LineText) then
+      Result := Result + LineText + LineEnding;
+    if LineEnd > Length(Source) then Break;
+    LineAt := LineEnd + 1;
+  end;
+end;
+
+function ReadRunnerCorpus: string;
+const
+  Makefiles: array[0..2] of string =
+    ('Makefile', 'ui/Makefile', 'tools/pascal/Makefile');
+  ScriptDirs: array[0..1] of string = ('tests', 'scripts');
+var
+  Info: TSearchRec;
+  rc, I: LongInt;
+  WorkflowCommands, Path: string;
+begin
+  WorkflowCommands := '';
+  rc := FindFirst('.github/workflows/*.yml', faAnyFile, Info);
+  try
+    while rc = 0 do
+    begin
+      Path := '.github/workflows/' + Info.Name;
+      WorkflowCommands := WorkflowCommands +
+        ExtractWorkflowCommands(ReadAll(Path)) + LineEnding;
+      rc := FindNext(Info);
+    end;
+  finally
+    FindClose(Info);
+  end;
+
+  Result := WorkflowCommands;
+  for I := Low(Makefiles) to High(Makefiles) do
+    Result := Result + CommandLines(ReadAll(Makefiles[I])) + LineEnding;
+
+  for I := Low(ScriptDirs) to High(ScriptDirs) do
+  begin
+    rc := FindFirst(ScriptDirs[I] + '/*.sh', faAnyFile, Info);
+    try
+      while rc = 0 do
+      begin
+        Path := ScriptDirs[I] + '/' + Info.Name;
+        if Pos(Path, WorkflowCommands) > 0 then
+          Result := Result + CommandLines(ReadAll(Path)) + LineEnding;
+        rc := FindNext(Info);
+      end;
+    finally
+      FindClose(Info);
+    end;
+  end;
+end;
+
+function HasRunnerEvidence(const FileName, Base, RunnerText: string): Boolean;
+begin
+  Result := (Pos(FileName, RunnerText) > 0) and
+    ((Pos(Base, RunnerText) > 0) or (Pos(Dashed(Base), RunnerText) > 0));
+end;
+
 procedure RunSelfTest;
 const
   ValidLoop =
@@ -353,6 +488,21 @@ const
     '  done' + LineEnding +
     'run: |' + LineEnding +
     '  if ! timeout 60 "ui/build/all/$name" --selftest; then' + LineEnding;
+
+
+  WorkflowFixture =
+    '  paths:' + LineEnding +
+    '    - ui/tests/vy_fake_selftest.lpr' + LineEnding +
+    '  run: |' + LineEnding +
+    '    # ui/tests/vy_comment_selftest.lpr' + LineEnding +
+    '    fpc -Mobjfpc -o"ui/build/vy-probe-selftest" ui/tests/vy_probe_selftest.lpr' + LineEnding +
+    '    ui/build/vy-probe-selftest --selftest' + LineEnding;
+  ScriptFixture =
+    '# "$HOST_TEST" is not an invocation' + LineEnding +
+    'HOST_TEST="$ROOT/ui/build/vy-packages-host-selftest"' + LineEnding +
+    '"$HOST_TEST" --selftest' + LineEnding;
+var
+  ActiveCommands, ScriptCommands: string;
 begin
   if not WorkflowCoversVyTestGlob(ValidLoop) then
   begin
@@ -384,11 +534,32 @@ begin
     WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL commands across run blocks accepted');
     Halt(1);
   end;
-  WriteLn('WSM-SELFTEST-COVERAGE-SELFTEST-PASS checks=6');
+  ActiveCommands := ExtractWorkflowCommands(WorkflowFixture);
+  if (Pos('vy_fake_selftest', ActiveCommands) > 0) or
+     (Pos('vy_comment_selftest', ActiveCommands) > 0) then
+  begin
+    WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL path filter or comment counted as a runner');
+    Halt(1);
+  end;
+  if (Pos('ui/tests/vy_probe_selftest.lpr', ActiveCommands) = 0) or
+     (Pos('ui/build/vy-probe-selftest --selftest', ActiveCommands) = 0) then
+  begin
+    WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL active workflow commands lost');
+    Halt(1);
+  end;
+  ScriptCommands := CommandLines(ScriptFixture);
+  if (Pos('HOST_TEST=', ScriptCommands) = 0) or
+     (Pos('"$HOST_TEST" --selftest', ScriptCommands) = 0) or
+     (Pos('is not an invocation', ScriptCommands) > 0) then
+  begin
+    WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL script invocation parsing');
+    Halt(1);
+  end;
+  WriteLn('WSM-SELFTEST-COVERAGE-SELFTEST-PASS checks=9');
 end;
 
 var
-  Wf, Base, Missing: string;
+  Wf, RunnerText, Base, Missing: string;
   Info: TSearchRec;
   rc: LongInt;
   Count, NotWired, Orphan, D: LongInt;
@@ -417,7 +588,12 @@ begin
     Halt(2);
   end;
 
-  HasUiTestGlob := WorkflowCoversVyTestGlob(Wf);
+  RunnerText := ReadRunnerCorpus;
+  if RunnerText = '' then
+  begin
+    WriteLn(StdErr, 'wsm-selftest-coverage: не знайдено активних команд запуску');
+    Halt(2);
+  end;
   Count := 0;
   NotWired := 0;
   Missing := '';
@@ -438,7 +614,9 @@ begin
              (Pos(Base, Wf) = 0) and
              (Pos(Dashed(Base), Wf) = 0) and
              not ((TestDirs[D] = 'ui/tests') and
-                  (Copy(Base, 1, 3) = 'vy_') and HasUiTestGlob) then
+                  (Copy(Base, 1, 3) = 'vy_') and
+                  WorkflowCoversVyTestGlob(Wf)) and
+             not HasRunnerEvidence(Info.Name, Base, RunnerText) then
           begin
             WriteLn('  НЕ ПІДКЛЮЧЕНО: ', TestDirs[D], '/', Info.Name);
             Missing := Missing + ' ' + Base;
@@ -474,7 +652,7 @@ begin
   if NotWired > 0 then
   begin
     WriteLn(StdErr, '::error::ці тести не запускаються в CI:', Missing);
-    WriteLn(StdErr, 'Додай їх у ', Workflow, ' — інакше вони мертвий вантаж.');
+    WriteLn(StdErr, 'Додай тест до реального CI-runner: workflow, Makefile або викликаного shell-скрипту.');
     Halt(1);
   end;
 
