@@ -275,10 +275,12 @@ jobs:
           grep -F "$FPC_VERSION" "$RUNNER_TEMP/fpc-embedded/compiler-version.txt"
           echo "FPC_COMPILER=$compiler" >> "$GITHUB_ENV"
           echo "FPC_RTL=$rtl" >> "$GITHUB_ENV"
+          echo "FPC_SOURCE_COMMIT=$FPC_SOURCE_COMMIT" >> "$GITHUB_ENV"
 
       - name: Зібрати всю систему одним make fpc-system
         run: |
           set -euo pipefail
+          : "${FPC_SOURCE_COMMIT:?FPC_SOURCE_COMMIT was not exported from the pinned toolchain step}"
           # #1667: ціль існувала, але жоден workflow її не запускав.
           make fpc-system | tee /tmp/fpc-system.log
           grep -q '^FPC-SYSTEM=PASS$' /tmp/fpc-system.log
