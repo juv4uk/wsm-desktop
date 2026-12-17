@@ -440,7 +440,12 @@ begin
   else if WordIs(Offset, Length, 'integer') then Result := ttLongInt
   else if WordIs(Offset, Length, 'int64') then Result := ttInt64
   else if WordIs(Offset, Length, 'boolean') then Result := ttBoolean
-  else if WordIs(Offset, Length, 'char') then Result := ttChar;
+  else if WordIs(Offset, Length, 'char') then Result := ttChar
+  else if WordIs(Offset, Length, 'ansichar') then Result := ttChar
+  else if WordIs(Offset, Length, 'dword') then Result := ttLongWord
+  else if WordIs(Offset, Length, 'sizeint') then Result := ttInt64
+  else if WordIs(Offset, Length, 'ptrint') then Result := ttInt64
+  else if WordIs(Offset, Length, 'ptruint') then Result := ttQWord;
 end;
 
 { Тип з вузла akNamedType; ttNone, якщо це не простий вбудований тип. }
@@ -1012,6 +1017,26 @@ begin
 end;
 
 { Значення сталого виразу. False — вираз не стала (але й не помилка). }
+{ Значення, обрізане до розрядності типу T з розширенням за його знаком. }
+function WrapToType(T: TTypeId; Value: Int64): Int64;
+begin
+  case T of
+    ttByte, ttChar: WrapToType := Byte(Value);
+    ttWord: WrapToType := Word(Value);
+    ttLongWord: WrapToType := LongWord(Value);
+    ttShortInt: WrapToType := ShortInt(Value);
+    ttSmallInt: WrapToType := SmallInt(Value);
+    ttLongInt: WrapToType := LongInt(Value);
+  else
+    WrapToType := Value;
+  end;
+end;
+
+function IsCastTarget(T: TTypeId): Boolean;
+begin
+  IsCastTarget := (T <> ttNone) and (T <> ttBoolean);
+end;
+
 function TryConst(Node: TAstNodeId; out E: TExpr): Boolean;
 var
   Operand, Callee, Argument: TAstNodeId;
@@ -1137,6 +1162,17 @@ begin
             Exit;
           E := ConstExprOf(ecC, X.Value);
           TryConst := True;
+        end
+        else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
+          NodeLength(Callee))) and TryConst(Argument, X) and
+          ((X.Cls = ecS) or (X.Cls = ecU) or (X.Cls = ecC)) then
+        begin
+          { Приведення сталої: LongWord($564D5868), QWord(1). }
+          E := ExprOfType(TypeByName(Tree^.Nodes[Callee].StartOffset,
+            NodeLength(Callee)));
+          E.IsConst := True;
+          E.Value := WrapToType(E.TypeId, X.Value);
+          TryConst := True;
         end;
       end;
   end;
@@ -1163,6 +1199,16 @@ begin
     Dec(Length);
   if TypeByName(Offset, Length) <> ttNone then
     Exit(Ord(TypeByName(Offset, Length)));
+  { Стандартні вказівники FPC на скаляри: PByte = ^Byte тощо. }
+  if WordIs(Offset, Length, 'pbyte') then Exit(PointerTo(Ord(ttByte), Node));
+  if WordIs(Offset, Length, 'pword') then Exit(PointerTo(Ord(ttWord), Node));
+  if WordIs(Offset, Length, 'plongword') then Exit(PointerTo(Ord(ttLongWord), Node));
+  if WordIs(Offset, Length, 'pdword') then Exit(PointerTo(Ord(ttLongWord), Node));
+  if WordIs(Offset, Length, 'pqword') then Exit(PointerTo(Ord(ttQWord), Node));
+  if WordIs(Offset, Length, 'plongint') then Exit(PointerTo(Ord(ttLongInt), Node));
+  if WordIs(Offset, Length, 'pint64') then Exit(PointerTo(Ord(ttInt64), Node));
+  if WordIs(Offset, Length, 'pansichar') then Exit(PointerTo(Ord(ttChar), Node));
+  if WordIs(Offset, Length, 'pchar') then Exit(PointerTo(Ord(ttChar), Node));
   Index := FindUserType(Offset, Length);
   if Index < 0 then
   begin
@@ -1409,12 +1455,28 @@ end;
 procedure StepIndex(var D: LongInt; IndexNode: TAstNodeId);
 var
   E: TExpr;
+  PointerIndex: Boolean;
+  Elem: LongInt;
+  Lo: Int64;
 begin
-  if (D < 0) or (Descs[D].Kind <> dkArray) then
+  PointerIndex := IsPointerDesc(D) and (Descs[D].Target >= 0);
+  if (D < 0) or ((Descs[D].Kind <> dkArray) and not PointerIndex) then
   begin
     Fail(ceTypeMismatch, IndexNode);
     D := -1;
     Exit;
+  end;
+  if PointerIndex then
+  begin
+    { P[i]: значення вказівника — початок «масиву» з нижньою межею 0. }
+    Emit3($48, $8B, $00);                { mov rax, [rax] }
+    Elem := Descs[D].Target;
+    Lo := 0;
+  end
+  else
+  begin
+    Elem := Descs[D].Elem;
+    Lo := Descs[D].Lo;
   end;
   Emit($50);                             { push rax: початок масиву }
   E := Expression(IndexNode);
@@ -1425,13 +1487,13 @@ begin
     Fail(ceTypeMismatch, IndexNode);
     Exit;
   end;
-  LoadImmediate(2, Descs[D].Lo);         { mov rdx, нижня межа }
+  LoadImmediate(2, Lo);                  { mov rdx, нижня межа }
   Emit3($48, $29, $D0);                  { sub rax, rdx }
-  LoadImmediate(2, Descs[Descs[D].Elem].Size);
+  LoadImmediate(2, Descs[Elem].Size);
   Emit4($48, $0F, $AF, $C2);             { imul rax, rdx }
   Emit($59);                             { pop rcx }
   Emit3($48, $01, $C8);                  { add rax, rcx }
-  D := Descs[D].Elem;
+  D := Elem;
 end;
 
 procedure StepDeref(var D: LongInt; Node: TAstNodeId);
@@ -1485,6 +1547,8 @@ begin
         Child := NextOf(Base);
         while (Child >= 0) and (Failure = ceNone) do
         begin
+          if IsPointerDesc(D) then
+            Writable := True;            { P[i] пише у вказану пам'ять }
           StepIndex(D, Child);
           Child := NextOf(Child);
         end;
@@ -1987,6 +2051,41 @@ begin
   end;
 end;
 
+{ Приведення цілого до цілого типу: T(X). Розширення чи обрізання в rax. }
+function CastExpression(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
+var
+  Argument: TAstNodeId;
+  E: TExpr;
+  T: TTypeId;
+begin
+  Result := ConstExprOf(ecS, 0);
+  Result.IsConst := False;
+  Argument := Tree^.Nodes[Callee].NextSibling;
+  if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  T := TypeByName(Tree^.Nodes[Callee].StartOffset, NodeLength(Callee));
+  E := Expression(Argument);
+  if Failure <> ceNone then
+    Exit;
+  if (E.Cls <> ecS) and (E.Cls <> ecU) and (E.Cls <> ecC) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  case T of
+    ttByte, ttChar: Emit3($0F, $B6, $C0);          { movzx eax, al }
+    ttWord: Emit3($0F, $B7, $C0);                  { movzx eax, ax }
+    ttLongWord: Emit2($89, $C0);                   { mov eax, eax }
+    ttShortInt: Emit4($48, $0F, $BE, $C0);         { movsx rax, al }
+    ttSmallInt: Emit4($48, $0F, $BF, $C0);         { movsx rax, ax }
+    ttLongInt: Emit3($48, $63, $C0);               { movsxd rax, eax }
+  end;
+  Result := ExprOfType(T);
+end;
+
 { Значення лишається в rax. }
 function Expression(Node: TAstNodeId): TExpr;
 var
@@ -2058,6 +2157,9 @@ begin
         Callee := Tree^.Nodes[Node].FirstChild;
         if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') then
           Result := Intrinsic(Node, Callee)
+        else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
+          NodeLength(Callee))) then
+          Result := CastExpression(Node, Callee)
         else
         begin
           Routine := CalledRoutine(Callee);
@@ -2102,7 +2204,7 @@ end;
 procedure IncDec(Node, Callee, Argument: TAstNodeId; Decrement: Boolean);
 var
   Step, Target: TAstNodeId;
-  D: LongInt;
+  D, PtrSize: LongInt;
   Writable: Boolean;
   E: TExpr;
   T: TTypeId;
@@ -2129,8 +2231,16 @@ begin
   Designator(Target, D, Writable);
   if Failure <> ceNone then
     Exit;
-  T := ScalarOf(D);
-  if (not Writable) or (not IsInteger(T)) then
+  PtrSize := 0;
+  if IsPointerDesc(D) and (Descs[D].Target >= 0) then
+  begin
+    { Inc(P) / Inc(P, N) рухає вказівник на розмір цілі. }
+    T := ttInt64;
+    PtrSize := Descs[Descs[D].Target].Size;
+  end
+  else
+    T := ScalarOf(D);
+  if (not Writable) or ((PtrSize = 0) and not IsInteger(T)) then
   begin
     Fail(ceTypeMismatch, Node);
     Exit;
@@ -2148,12 +2258,25 @@ begin
       Fail(ceTypeMismatch, Node);
       Exit;
     end;
+    if PtrSize > 1 then
+    begin
+      Emit3($48, $69, $C0);              { imul rax, rax, розмір цілі }
+      EmitNumber(PtrSize, 4);
+    end;
     Emit3($48, $89, $C2);                { mov rdx, rax }
     Emit($58);                           { pop rax }
     if Decrement then
       Emit3($48, $29, $D0)               { sub rax, rdx }
     else
       Emit3($48, $01, $D0);              { add rax, rdx }
+  end
+  else if PtrSize > 1 then
+  begin
+    if Decrement then
+      Emit2($48, $2D)                    { sub rax, розмір цілі }
+    else
+      Emit2($48, $05);                   { add rax, розмір цілі }
+    EmitNumber(PtrSize, 4);
   end
   else if Decrement then
     Emit4($48, $83, $E8, $01)            { sub rax, 1 }
@@ -3298,13 +3421,29 @@ procedure DeclareConstants(Section: TAstNodeId);
 var
   Declaration, Name, Value: TAstNodeId;
   Symbol: TSymbol;
-  E: TExpr;
+  E, Typed: TExpr;
+  ConstType: TTypeId;
 begin
   Declaration := Tree^.Nodes[Section].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
     Name := Tree^.Nodes[Declaration].FirstChild;
     Value := Tree^.Nodes[Declaration].LastChild;
+    ConstType := ttNone;
+    { Типізована константа `C: T = v` зі скалярним T ({$J-}: лише читання). }
+    if (Name >= 0) and (Value <> Name) and
+       (Tree^.Nodes[Name].NextSibling >= 0) and
+       (Tree^.Nodes[Name].NextSibling <> Value) and
+       (Tree^.Nodes[Tree^.Nodes[Name].NextSibling].NextSibling = Value) then
+    begin
+      ConstType := TypeOfNode(Tree^.Nodes[Name].NextSibling);
+      if ConstType = ttNone then
+      begin
+        Fail(ceUnsupported, Declaration);
+        Exit;
+      end;
+      Tree^.Nodes[Name].NextSibling := Value;     { далі як звичайна стала }
+    end;
     if (Name < 0) or (Value = Name) or
        (Tree^.Nodes[Name].NextSibling <> Value) or
        (Tree^.Nodes[Name].Kind <> akIdentifier) or
@@ -3318,6 +3457,13 @@ begin
       if Failure = ceNone then
         Fail(ceTypeMismatch, Value);
       Exit;
+    end;
+    if ConstType <> ttNone then
+    begin
+      Typed := ExprOfType(ConstType);
+      Typed.IsConst := True;
+      Typed.Value := E.Value;
+      E := Typed;
     end;
     Symbol := BlankSymbol;
     Symbol.IsConst := True;
@@ -3606,7 +3752,7 @@ function NextUsedUnit(Source: PChar; SourceLength: LongInt;
   var Cursor: LongInt; out NameOffset, NameLength: LongInt;
   out Qualified: Boolean): Boolean;
 var
-  Lexer: TLexer;
+  Lexer, Saved: TLexer;
   Token: TToken;
   InUses, Expect: Boolean;
 begin
@@ -3646,11 +3792,23 @@ begin
     begin
       NameOffset := Token.Offset;
       NameLength := Token.Length;
-      Cursor := Token.Offset + Token.Length;
       Expect := False;
-      { Крапка після імені — складене ім'я: не підтримується. }
-      Token := LexerNext(Lexer);
-      Qualified := Token.Kind = tkDot;
+      { Ім'я модуля може бути крапковим: wsm.memmap — один модуль, файл
+        wsm.memmap.pas. }
+      repeat
+        Saved := Lexer;
+        Token := LexerNext(Lexer);
+        if Token.Kind <> tkDot then
+          Break;
+        Token := LexerNext(Lexer);
+        if Token.Kind <> tkIdentifier then
+        begin
+          Qualified := True;
+          Break;
+        end;
+        NameLength := Token.Offset + Token.Length - NameOffset;
+      until False;
+      Cursor := NameOffset + NameLength;
       Exit(True);
     end
     else if InUses and Expect then
@@ -3684,6 +3842,16 @@ begin
       Cursor := 0;
       NameOff := Token.Offset;
       NameLen := Token.Length;
+      { Крапкове ім'я unit: wsm.memmap. }
+      repeat
+        Token := LexerNext(Lexer);
+        if Token.Kind <> tkDot then
+          Break;
+        Token := LexerNext(Lexer);
+        if Token.Kind <> tkIdentifier then
+          Break;
+        NameLen := Token.Offset + Token.Length - NameOff;
+      until False;
       if SameName(PtrInt(Modules[I].Source) + NameOff, NameLen, Offset,
         Length) then
         Exit(True);
