@@ -1,6 +1,6 @@
 # Десктопний профіль і live-образ
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **не зібрано й не перевірено**
 - Критичний шлях: **так** — без цього немає ні образу, ні десктопа

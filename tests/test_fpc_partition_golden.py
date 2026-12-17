@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The FPC planner's output must match the committed reference byte for byte.
 
 Why this exists: `wsm-partition` is the recommended first WASI module, and until now
