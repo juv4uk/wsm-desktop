@@ -92,7 +92,8 @@ jobs:
           build/kernel/wsm-block-info-selftest
           fpc -Mobjfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
-            -c kernel/wsm_virtio_x86_64.pas
+            -Cn kernel/wsm_virtio_x86_64.pas
+          test -s build/kernel/wsm_virtio_x86_64.o
 
       - name: Confirm the MMIO accessors and fence are real instructions
         run: |
