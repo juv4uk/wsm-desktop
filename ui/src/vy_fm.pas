@@ -913,7 +913,8 @@ begin
   if K > TrashLogMax then
     K := TrashLogMax;
   for I := 0 to K - 1 do
-    TrashSetSeq(L, C.TrashLogPath[I], C.TrashLogSeq[I]);
+    TrashSetSeq(L, PAnsiChar(C.TrashLogPath[I]),
+      Length(C.TrashLogPath[I]), C.TrashLogSeq[I]);
   Result := TrashPlan(PolicyOf(C), L, Needed, Free, ProtectSeq);
   Inc(C.LastPurged, TrashPurge(C.Fs, L, Freed, Failed));
   C.LastPurgedBytes := C.LastPurgedBytes + Freed;
@@ -1030,7 +1031,12 @@ begin
       opDelete:
         begin
           D := UniqueIn(Self, Trash, BaseName(Pend.Src[I]));
-          if Fs.Move(Pend.Src[I], D) then
+          { TTrashEntry stores a bounded full path. Refuse before Move so a
+            long path remains at its original location instead of being
+            silently truncated in the trash index. }
+          if not TrashPathFits(PAnsiChar(D), Length(D)) then
+            Inc(LastSkipped)
+          else if Fs.Move(Pend.Src[I], D) then
           begin
             Inc(TrashSeq);
             TrashLogPath[TrashLogN mod TrashLogMax] := D;
