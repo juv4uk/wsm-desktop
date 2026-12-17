@@ -4,7 +4,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХІВ — legacy installer contract (2026-12-16).** Python-модулі `wsm_install/`, runtime launchers і старі frontend-и вилучені. Текст нижче зберігає історичні вимоги, але не описує активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не відновлювати старі шляхи або команди.
+> **ARCHIVE / LEGACY — status 2026-12-17.** This document describes the former Guix System/Linux-libre and Python/Calamares installer line. It is not the active OS, build backend, package manager, runtime or required CI. Commands, configurations and acceptance criteria below are retained only as historical evidence and provenance; do not run them as current instructions or restore the old path.
+>
+> **Current reality:** the active system is the FPC UEFI kernel + Vyshnia UI + Bazar + WASM/WASI. The installer exists only as an FPC GUI preview, without a complete production lifecycle or physical-disk APPLY. See [INSTALLER-UI.md](INSTALLER-UI.md), [FPC-ONLY-BUILD.md](FPC-ONLY-BUILD.md) and [ROADMAP.md](ROADMAP.md).
 
 
 - Status: **consumer-side proposal; producer/schema approval required**
