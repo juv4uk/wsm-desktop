@@ -19,6 +19,22 @@ type
     function Remove(const P: string): Boolean; override;
   end;
 
+  { Відтворює контракт TRealFs: List віддає EntryMax і повідомляє про хвіст окремо. }
+  TTruncatedFs = class(TMemFs)
+  private
+    FTruncated: Boolean;
+  public
+    function List(const Dir: string; out E: TEntryArray): Boolean; override;
+    function Truncated: Boolean; override;
+  end;
+
+  { Відмова одного Remove перевіряє, що часткове спорожнення не губить кеш. }
+  TFailingFs = class(TTruncatedFs)
+  public
+    FailPath: string;
+    function Remove(const P: string): Boolean; override;
+  end;
+
 var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
@@ -36,6 +52,26 @@ begin
   Result := inherited Remove(P);
   if Result and (Space >= 0) then
     Space := Space + Size;
+end;
+
+function TTruncatedFs.List(const Dir: string; out E: TEntryArray): Boolean;
+begin
+  Result := inherited List(Dir, E);
+  FTruncated := Result and (Length(E) > EntryMax);
+  if FTruncated then
+    SetLength(E, EntryMax);
+end;
+
+function TTruncatedFs.Truncated: Boolean;
+begin
+  Result := FTruncated;
+end;
+
+function TFailingFs.Remove(const P: string): Boolean;
+begin
+  if (FailPath <> '') and (P = FailPath) then
+    Exit(False);
+  Result := inherited Remove(P);
 end;
 
 procedure Check(const Name: string; Ok: Boolean);
@@ -58,8 +94,9 @@ begin
   Result.More := False;
   for I := 0 to High(Sizes) do
   begin
-    Result.E[I].Path := '/Кошик/' + IntToStr(I);
-    Result.E[I].Bytes := Sizes[I];
+    Result.E[I].Path.Name := '/Кошик/' + IntToStr(I);
+    Result.E[I].Path.IsDir := False;
+    Result.E[I].Path.Size := Sizes[I];
     Result.E[I].Seq := I + 1;      { 0 найстаріший }
     Result.E[I].Purge := False;
   end;
@@ -131,6 +168,281 @@ begin
   TrashPlan(Policy(tpLimit, 0, 2), L, 0, -1, 0);
   Check('предмет без номера вважається найстарішим', L.E[2].Purge and
     (not L.E[0].Purge));
+end;
+
+procedure TestLongPath;
+var
+  Fs: TSizedFs;
+  L: TTrashList;
+  LongPath: string;
+  Freed: Int64;
+  Failed, N: LongInt;
+begin
+  Fs := TSizedFs.Create;
+  Fs.Space := -1;
+  Fs.AddDir('/Кошик');
+  { Коректна складова шляху POSIX завдовжки 250 байтів робить повний шлях довшим за 255 байтів. }
+  LongPath := '/Кошик/' + StringOfChar('x', 250);
+  Fs.AddFile(LongPath, 13);
+  Check('повний шлях довший за 255 байтів', Length(LongPath) > 255);
+  Check('сканування зберігає повний шлях',
+    TrashScan(Fs, '/Кошик', L) and (L.N = 1) and
+    (L.E[0].Path.Name = LongPath));
+  TrashSetSeq(L, PAnsiChar(LongPath), Length(LongPath), 77);
+  Check('номер послідовності зіставляється з повним шляхом', L.E[0].Seq = 77);
+  L.E[0].Seq := 0;
+  TrashSetSeq(L, PAnsiChar(LongPath), Length(LongPath) - 1, 88);
+  Check('короткий префікс не збігається з повним шляхом', L.E[0].Seq = 0);
+  TrashSetSeq(L, nil, 0, 99);
+  Check('порожній byte-span не змінює послідовність', L.E[0].Seq = 0);
+  L.E[0].Purge := True;
+  N := TrashPurge(Fs, L, Freed, Failed);
+  Check('остаточне видалення використовує повний шлях',
+    (N = 1) and (Freed = 13) and (Failed = 0) and not Fs.Exists(LongPath));
+  Fs.Free;
+end;
+
+procedure TestTrashSequenceCache;
+var
+  Fs: TMemFs;
+  C: TCommander;
+  L: TTrashList;
+  I, Purged, Failed, SelectedCount: LongInt;
+  Freed: Int64;
+  Ok, FoundOldest, FoundMiddle, FoundNewest, FoundRepeated, PlanOk: Boolean;
+  SelectedPath: string;
+begin
+  Fs := TMemFs.Create;
+  Fs.AddDir('/Старі');
+  Fs.AddDir('/Нові');
+  Fs.AddFile('/Старі/seed', 1);
+  C := TCommander.Create(Fs);
+  C.TrashMode := Ord(tpKeep);
+
+  { Одне справжнє видалення створює кеш; 300 моделює довгу попередню
+    історію, щоб після ручного спорожнення глобальний номер не починався з нуля. }
+  C.GoTo_(0, '/Старі');
+  C.Panel[0].Cursor := 1;
+  Ok := C.RequestDelete;
+  if Ok then
+    C.Confirm;
+  Check('підготовка: предмет потрапив у Кошик', Ok and
+    Fs.Exists('/Кошик/seed'));
+  if not Ok then
+  begin
+    C.Free;
+    Fs.Free;
+    Exit;
+  end;
+
+  C.TrashSeq := 300;
+  Ok := C.RequestEmptyTrash;
+  if Ok then
+    C.Confirm;
+  Check('ручне спорожнення скидає кеш, але не глобальну послідовність',
+    Ok and (C.TrashSeq = 300) and (C.TrashSeqCache.N = 0) and
+    (not Fs.Exists('/Кошик/seed')));
+  if not Ok then
+  begin
+    C.Free;
+    Fs.Free;
+    Exit;
+  end;
+
+  for I := 0 to 256 do
+    Fs.AddFile('/Нові/new' + Format('%.3d', [I]), 1);
+
+  { Після спорожнення надходять послідовності 301..557. Повний кеш
+    витісняє найдавніший Seq, а не запис за остачею глобального номера. }
+  Ok := True;
+  for I := 0 to 256 do
+  begin
+    C.GoTo_(0, '/Нові');
+    C.Panel[0].Cursor := 1;
+    if not C.RequestDelete then
+    begin
+      Ok := False;
+      Break;
+    end;
+    C.Confirm;
+  end;
+  Check('після спорожнення прийнято 257 нових видалень',
+    Ok and (C.TrashSeq = 557) and (C.TrashSeqCache.N = TRASH_MAX_ENTRIES));
+  if not Ok then
+  begin
+    C.Free;
+    Fs.Free;
+    Exit;
+  end;
+
+  FoundOldest := False;
+  FoundMiddle := False;
+  FoundNewest := False;
+  for I := 0 to C.TrashSeqCache.N - 1 do
+  begin
+    FoundOldest := FoundOldest or
+      (C.TrashSeqCache.E[I].Path.Name = '/Кошик/new000');
+    FoundMiddle := FoundMiddle or
+      (C.TrashSeqCache.E[I].Path.Name = '/Кошик/new044');
+    FoundNewest := FoundNewest or
+      (C.TrashSeqCache.E[I].Path.Name = '/Кошик/new256');
+  end;
+  Check('кеш витісняє найстаріший запис і зберігає середній та новий',
+    (not FoundOldest) and FoundMiddle and FoundNewest);
+
+  { Прибираємо перший предмет так, як це зробив би попередній прохід
+    політики. Тепер найстарішим серед живих має бути new001. }
+  Ok := TrashScan(Fs, C.Trash, L) and L.More;
+  Purged := 0;
+  Freed := 0;
+  Failed := 0;
+  if Ok then
+  begin
+    for I := 0 to L.N - 1 do
+      if L.E[I].Path.Name = '/Кошик/new000' then
+        L.E[I].Purge := True;
+    Purged := TrashPurge(Fs, L, Freed, Failed);
+  end;
+  Check('підготовка плану: найстаріший предмет прибрано',
+    Ok and (Purged = 1) and (Failed = 0) and
+    (not Fs.Exists('/Кошик/new000')));
+
+  Ok := TrashScan(Fs, C.Trash, L) and (L.N = TRASH_MAX_ENTRIES) and
+    (not L.More);
+  if Ok then
+    for I := 0 to C.TrashSeqCache.N - 1 do
+      TrashSetSeq(L, PAnsiChar(C.TrashSeqCache.E[I].Path.Name),
+        Length(C.TrashSeqCache.E[I].Path.Name), C.TrashSeqCache.E[I].Seq);
+  PlanOk := Ok and TrashPlan(Policy(tpLimit, 0, TRASH_MAX_ENTRIES - 1),
+    L, 0, -1, 0);
+  SelectedPath := '';
+  SelectedCount := 0;
+  if PlanOk then
+    for I := 0 to L.N - 1 do
+      if L.E[I].Purge then
+      begin
+        SelectedPath := L.E[I].Path.Name;
+        Inc(SelectedCount);
+      end;
+  Check('політика вибирає справді найстаріший живий предмет',
+    PlanOk and (SelectedCount = 1) and
+    (SelectedPath = '/Кошик/new001'));
+
+  { Повторне видалення повертає тому самому шляху новий вік. }
+  Ok := Fs.Move('/Кошик/new200', '/Нові/new200');
+  if Ok then
+  begin
+    C.GoTo_(0, '/Нові');
+    C.Panel[0].Cursor := 1;
+    Ok := C.RequestDelete;
+    if Ok then
+      C.Confirm;
+  end;
+  Check('повторне видалення оновлює послідовність наявного шляху',
+    Ok and (C.TrashSeq = 558));
+
+  for I := 0 to 200 do
+    Fs.AddFile('/Нові/later' + Format('%.3d', [I]), 1);
+  Ok := True;
+  for I := 0 to 200 do
+  begin
+    C.GoTo_(0, '/Нові');
+    C.Panel[0].Cursor := 1;
+    if not C.RequestDelete then
+    begin
+      Ok := False;
+      Break;
+    end;
+    C.Confirm;
+  end;
+  FoundRepeated := False;
+  for I := 0 to C.TrashSeqCache.N - 1 do
+    FoundRepeated := FoundRepeated or
+      ((C.TrashSeqCache.E[I].Path.Name = '/Кошик/new200') and
+       (C.TrashSeqCache.E[I].Seq = 558));
+  Check('повторно видалений шлях не витісняється раніше за старіші записи',
+    Ok and (C.TrashSeq = 759) and FoundRepeated);
+
+  C.Free;
+  Fs.Free;
+end;
+
+procedure TestTrashEmptyBeyondLimit;
+var
+  Fs: TTruncatedFs;
+  C: TCommander;
+  L: TTrashList;
+  I: LongInt;
+begin
+  Fs := TTruncatedFs.Create;
+  Fs.AddDir('/Кошик');
+  { Перший запис — каталог: його TreeBytes змінить Truncated після List. }
+  Fs.AddDir('/Кошик/порожня-тека');
+  for I := 0 to TRASH_MAX_ENTRIES - 1 do
+    Fs.AddFile('/Кошик/item' + Format('%.3d', [I]), 1);
+  C := TCommander.Create(Fs);
+  Check('сканер переносить сигнал обрізання файлової системи',
+    TrashScan(Fs, '/Кошик', L) and
+    (L.N = TRASH_MAX_ENTRIES) and L.More);
+  C.TrashSeq := 300;
+  C.TrashSeqCache.N := 1;
+  C.TrashSeqCache.E[0].Path.Name := '/Кошик/item000';
+  C.TrashSeqCache.E[0].Seq := 300;
+
+  Check('запит ручного спорожнення приймає переповнений список',
+    C.RequestEmptyTrash and (C.TrashCount = TRASH_MAX_ENTRIES));
+  C.Confirm;
+  Check('ручне спорожнення проходить усі сторінки понад 256 записів',
+    (C.LastDone = TRASH_MAX_ENTRIES + 1) and (C.LastSkipped = 0) and
+    TrashScan(Fs, C.Trash, L) and (L.N = 0) and (not L.More));
+  Check('кеш послідовностей скидається лише після повного спорожнення',
+    (C.TrashSeqCache.N = 0) and (C.TrashSeq = 300));
+
+  C.Free;
+  Fs.Free;
+end;
+
+procedure TestTrashEmptyFailurePreservesCache;
+var
+  Fs: TFailingFs;
+  C: TCommander;
+  L: TTrashList;
+  I: LongInt;
+  Ok: Boolean;
+begin
+  Fs := TFailingFs.Create;
+  Fs.AddDir('/Кошик');
+  for I := 0 to TRASH_MAX_ENTRIES do
+    Fs.AddFile('/Кошик/item' + Format('%.3d', [I]), 1);
+  Fs.FailPath := '/Кошик/item000';
+
+  C := TCommander.Create(Fs);
+  C.TrashSeq := 300;
+  C.TrashSeqCache.N := 1;
+  C.TrashSeqCache.E[0].Path.Name := Fs.FailPath;
+  C.TrashSeqCache.E[0].Path.IsDir := False;
+  C.TrashSeqCache.E[0].Path.Size := 1;
+  C.TrashSeqCache.E[0].Seq := 300;
+
+  Ok := C.RequestEmptyTrash;
+  Check('часткове спорожнення приймає першу сторінку', Ok and
+    (C.TrashCount = TRASH_MAX_ENTRIES));
+  if Ok then
+    C.Confirm;
+
+  Check('відмова одного Remove зупиняє наступну сторінку',
+    Ok and (C.LastDone = TRASH_MAX_ENTRIES - 1) and
+    (C.LastSkipped = 1) and Fs.Exists(Fs.FailPath) and
+    Fs.Exists('/Кошик/item256'));
+  Check('після часткової відмови кеш зберігає послідовність предмета',
+    (C.TrashSeqCache.N = 1) and
+    (C.TrashSeqCache.E[0].Path.Name = Fs.FailPath) and
+    (C.TrashSeqCache.E[0].Seq = 300) and (C.TrashSeq = 300));
+  Check('після відмови в Кошику лишилися лише невдалий і наступна сторінка',
+    TrashScan(Fs, C.Trash, L) and (L.N = 2) and (not L.More));
+
+  C.Free;
+  Fs.Free;
 end;
 
 procedure TestFsLevel;
@@ -268,6 +580,10 @@ end;
 begin
   WriteLn('== Смітник ==');
   TestPlan;
+  TestLongPath;
+  TestTrashSequenceCache;
+  TestTrashEmptyBeyondLimit;
+  TestTrashEmptyFailurePreservesCache;
   TestFsLevel;
   TestCommander;
   WriteLn;
