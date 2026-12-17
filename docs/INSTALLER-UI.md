@@ -37,6 +37,25 @@ journal або QEMU end-to-end acceptance для встановлення.
 плану чи hardware report. Невідомі поля й непідтверджені можливості лишаються
 `NOT_VERIFIED`; відмова безпечніша за припущення.
 
+## Джерело пакетів (#1651)
+
+Модуль `tools/pascal/bazar_source.pas` читає теку носія або теку `bazar/` у `main` (її публікує CI)
+(`index.txt`, `<nix32>.narinfo`, `nar/<id>.nar` або `nar/<id>.nar.xz`) і перевіряє всі пакети
+маніфеста до першого запису: NarHash/NarSize, прив'язку 7 hex ID до вмісту, `package.card` (якщо є),
+точні залежності й апаратний клас. Розгортання (`BazarSourceDeploy`) іде лише в порожнє сховище, у
+порядку залежностей, і при збої знімає вже поставлене. Це логіка без вікна: вікно інсталятора
+підключає її окремим кроком (#1654), фізичні диски вона не чіпає.
+
+`Compression: xz` розпаковує `tools/pascal/bazar_xz.pas` (LZMA2 на чистому FPC, перевірки
+none/CRC32/CRC64, багатоблокові потоки, межа виводу = NarSize з narinfo, словник до 256 МіБ).
+Розпакований NAR лежить у scratch-теці, яку задає викликач (поза текою-джерелом); після відмови
+вона порожня, після успіху `BazarSourceCleanup` знімає файли. FileHash/FileSize narinfo
+звіряються з самим `.xz`, NarHash/NarSize з розпакованим NAR. Пакет без `package.card` (так
+виглядають пакети кешу: bazar, fpc, kernel…) ставиться як є: без залежностей і клас v1.
+Перевірка вручну: `make -C tools/pascal bazar-source`, далі
+`bazar-source deploy ТЕКА SCRATCH 1 СХОВИЩЕ`: без ID розгортається все покоління з `ТЕКА/system.manifest`
+([ADR 0036](decisions/0036-bazar-system-manifest.md)), з ID лише вибрані пакети з `index.txt`.
+
 ## План установки (#1652)
 
 Модуль `tools/pascal/bazar_install_plan.pas` складає план установки з маніфеста як дані: ціль
@@ -56,6 +75,8 @@ make -C tools/pascal wsm-hwcheck-selftest
 make -C tools/pascal wsm-preflight-selftest
 make -C tools/pascal wsm-classify-selftest
 make -C tools/pascal wsm-partition-selftest
+make -C tools/pascal bazar-source-selftest
+make -C tools/pascal bazar-xz-selftest
 make -C tools/pascal bazar-install-plan-selftest
 ```
 
@@ -76,6 +97,14 @@ Host підставляє читач кешу, ядро поки не підст
 **не змінює** дозвіл на перехід: це лише показ, дозвіл на запис дають план і згода (#1652).
 Самотест: `ui/tests/vy_install_pkgs_selftest.lpr` (ui-core CI). Еталонних кадрів цього кроку ще
 нема: вони потребують сеансу `.replay` з підставленим провайдером, це наступний крок #1654.
+
+**Host-читач.** `ui/src/vy_install_pkgs_host.pas` (поза графом ядра) читає теку з `system.manifest`
+(checkout `bazar/` або носій) і через `BazarSourceSurveyDir` зводить її до звіту. Підключається
+змінною середовища `WSM_BAZAR_SOURCE=ТЕКА` для `vyshnia-m0`; без неї вікно мовчить про пакети.
+Це **огляд**, а не перевірка: звіряються манифест, `index.txt`, narinfo і файл передачі
+(`FileHash`/`FileSize`), але NAR не розпаковується й `NarHash` не звіряється. Повну перевірку
+з розпаковкою робить `BazarSourceVerify` перед розгортанням (для fpc це хвилини), вікно її не
+запускає. Теку читаємо один раз за підключення. Самотест: `ui/tests/vy_install_pkgs_host_selftest.lpr`.
 
 ## Історія
 
