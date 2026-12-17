@@ -38,6 +38,10 @@ type
   TMenuModel = record
     Count: LongInt;
     Entries: array[0..MenuMax - 1] of TMenuEntry;
+    { Пункти, що не влізли в MenuMax. Мовчазне обрізання маскувало б
+      їх: людина бачить 64 пункти й не знає, що решта існує. }
+    Truncated: Boolean;
+    Dropped: LongInt;
   end;
 
 { Текст скорочення: «Ctrl+Shift+A». Порожній рядок, якщо скорочення нема. }
@@ -69,10 +73,19 @@ var
   E: TMenuEntry;
 begin
   Result.Count := 0;
+  Result.Truncated := False;
+  Result.Dropped := 0;
   for I := 0 to Registry.Count - 1 do
   begin
     if not (Context in Registry.Items[I].Contexts) then Continue;
-    if Result.Count >= MenuMax then Break;
+    if Result.Count >= MenuMax then
+    begin
+      { Рахуємо ВСЕ, що відсіяли, а не лише перший: інакше число
+        применшує втрату. }
+      Result.Truncated := True;
+      Inc(Result.Dropped);
+      Continue;
+    end;
 
     E.ActionIndex := I;
     E.Caption := Registry.Items[I].Caption;
