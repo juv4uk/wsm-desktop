@@ -22,7 +22,7 @@ uses
 const
   EntryMax = 256;
   PendMax = 64;
-  TrashLogMax = 256;
+  TRASH_MAX_ENTRIES = 256;
   UndoMax = 32;
   UndoItems = 64;
   ViewMax = 65536;       { скільки байтів файла читається для перегляду }
@@ -36,6 +36,16 @@ type
     Size: Int64;
   end;
   TEntryArray = array of TEntry;
+
+  { Bounded sequence cache. Paths stay in the established dynamic TEntry.Name. }
+  TTrashSeqEntry = record
+    Path: TEntry;
+    Seq: LongInt;
+  end;
+  TTrashSeqCache = record
+    N: LongInt;
+    E: array[0..TRASH_MAX_ENTRIES - 1] of TTrashSeqEntry;
+  end;
 
   { Джерело файлів. Шляхи з '/', корінь '/'. }
   TFs = class
@@ -135,9 +145,7 @@ type
     LastFailText: TFmShort;
     TrashCount: LongInt;
     TrashSeq: LongInt;                { номер останнього видалення: «найстаріше першим» }
-    TrashLogN: LongInt;
-    TrashLogPath: array[0..TrashLogMax - 1] of string;
-    TrashLogSeq: array[0..TrashLogMax - 1] of LongInt;
+    TrashSeqCache: TTrashSeqCache;         { bounded ring; each path remains complete }
     UndoStack: array[0..UndoMax - 1] of TUndoBatch;
     UndoN: LongInt;
     { Перегляд файла (лише читання): замість панелей показується текст. }
@@ -186,10 +194,7 @@ function CommanderEntryIcon(const E: TEntry): LongInt;
 function FmStatusLine(const C: TCommander): TFmShort;
 
 { Чи порожня тека на панелі.
-
-  «..» — це запис батьківської теки, а не вміст, тож тека з самим лише
-  «..» порожня. Без цієї різниці людина бачила «1 ел.» і не розуміла,
-  що насправді нічого немає. }
+  «..» — це запис батьківської теки, а не вміст. }
 function PanelIsEmpty(const P: TPanel): Boolean;
 
 { Те саме, але з готових значень — щоб підсумок можна було перевірити
@@ -547,7 +552,8 @@ begin
   TrashMaxMB := TrashMaxMBPref;
   TrashMaxItems := TrashMaxItemsPref;
   TrashSeq := 0;
-  TrashLogN := 0;
+  TrashSeqCache.N := 0;
+  TrashSeqCache.More := False;
   Reload(0);
   Reload(1);
 end;
@@ -945,22 +951,49 @@ begin
   Result.MaxItems := C.TrashMaxItems;
 end;
 
+procedure RememberTrashSequence(var Cache: TTrashSeqCache;
+  const FullPath: string; Seq: LongInt);
+var
+  I, Slot: LongInt;
+begin
+  if (FullPath = '') or (Seq <= 0) then
+    Exit;
+  for I := 0 to Cache.N - 1 do
+    if Cache.E[I].Path.Name = FullPath then
+    begin
+      Cache.E[I].Seq := Seq;
+      Exit;
+    end;
+
+  if Cache.N < TRASH_MAX_ENTRIES then
+  begin
+    Slot := Cache.N;
+    Inc(Cache.N);
+  end
+  else
+    Slot := (Seq - 1) mod TRASH_MAX_ENTRIES;
+
+  Cache.E[Slot].Path.Name := FullPath;
+  Cache.E[Slot].Path.IsDir := False;
+  Cache.E[Slot].Path.Size := 0;
+  Cache.E[Slot].Seq := Seq;
+  Cache.E[Slot].Purge := False;
+end;
+
 { Застосовує політику смітника. Повертає True, якщо мету досягнуто. }
 function EnforceTrash(C: TCommander; ProtectSeq: LongInt;
   Needed, Free: Int64): Boolean;
 var
   L: TTrashList;
-  I, K, Failed: LongInt;
+  I, Failed: LongInt;
   Freed: Int64;
 begin
   Result := True;
   if not TrashScan(C.Fs, C.Trash, L) then
     Exit;
-  K := C.TrashLogN;
-  if K > TrashLogMax then
-    K := TrashLogMax;
-  for I := 0 to K - 1 do
-    TrashSetSeq(L, C.TrashLogPath[I], C.TrashLogSeq[I]);
+  for I := 0 to C.TrashSeqCache.N - 1 do
+    TrashSetSeq(L, PAnsiChar(C.TrashSeqCache.E[I].Path.Name),
+      Length(C.TrashSeqCache.E[I].Path.Name), C.TrashSeqCache.E[I].Seq);
   Result := TrashPlan(PolicyOf(C), L, Needed, Free, ProtectSeq);
   Inc(C.LastPurged, TrashPurge(C.Fs, L, Freed, Failed));
   C.LastPurgedBytes := C.LastPurgedBytes + Freed;
@@ -1063,6 +1096,12 @@ begin
     LastDone := TrashEmpty(Fs, Trash, LastPurgedBytes, LastSkipped);
     LastPurged := LastDone;
     UndoN := 0;               { у відкладених діях були посилання на смітник }
+    { Preserve sequence numbers for failed removals; clear only after full success. }
+    if LastSkipped = 0 then
+    begin
+      TrashSeqCache.N := 0;
+      TrashSeqCache.More := False;
+    end;
     Cancel;
     Reload(0);
     Reload(1);
@@ -1082,9 +1121,7 @@ begin
           if Fs.Move(Pend.Src[I], D) then
           begin
             Inc(TrashSeq);
-            TrashLogPath[TrashLogN mod TrashLogMax] := D;
-            TrashLogSeq[TrashLogN mod TrashLogMax] := TrashSeq;
-            Inc(TrashLogN);
+            RememberTrashSequence(TrashSeqCache, D, TrashSeq);
             Inc(LastDone);
             B.Item[B.N].Kind := opMove;
             B.Item[B.N].A := Pend.Src[I];
