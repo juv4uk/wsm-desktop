@@ -5,8 +5,9 @@
 
   Базові імпорти wasi_snapshot_preview1: args_sizes_get, args_get, fd_write
   (fd 1 = stdout, 2 = stderr), proc_exit. Якщо хост явно видав теку через
-  WasiHostGrantDir, додаються path_open, fd_read, fd_seek і fd_close — лише
-  для файлів усередині цієї теки. Мережа, годинник і випадковість не видаються.
+  WasiHostGrantDir, додаються path_open, fd_read, fd_seek, fd_tell і fd_close — лише
+  для файлів усередині цієї теки. fd_fdstat_get описує стандартні вихідні
+  потоки та вже відкриті файлові дескриптори; нових шляхів не відкриває.
   Вивід збирається в буфери (з лімітом), а не пишеться кудись: куди його
   показати, вирішує Вишня.
 
@@ -74,6 +75,8 @@ const
   IdFdRead = 6;
   IdFdClose = 7;
   IdFdSeek = 8;
+  IdFdFdstatGet = 9;
+  IdFdTell = 10;
   ErrBadF = 8;
   ErrFault = 21;
   ErrNoSpc = 28;
@@ -91,6 +94,10 @@ begin
     Result := IdFdWrite
   else if Name = 'proc_exit' then
     Result := IdProcExit
+  else if Name = 'fd_fdstat_get' then
+    Result := IdFdFdstatGet
+  else if WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_tell') then
+    Result := IdFdTell
   { Файлові виклики видаються ЛИШЕ коли картка дала теку. Без preopen
     path_open і далі не резолвиться — це та сама межа, що й раніше,
     просто тепер вона залежить від картки, а не від жорсткого списку. }
@@ -98,13 +105,13 @@ begin
     FPC не обнуляється, тож у неініціалізованому хості там може бути
     сміття — і файлові виклики резолвились би з безглуздим коренем.
     Тому вимагаємо, щоб Root був справжньою текою. }
-  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'path_open') then
+  else if WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'path_open') then
     Result := IdPathOpen
-  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_read') then
+  else if WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_read') then
     Result := IdFdRead
-  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_close') then
+  else if WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_close') then
     Result := IdFdClose
-  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_seek') then
+  else if WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_seek') then
     Result := IdFdSeek;
 end;
 
@@ -242,6 +249,46 @@ begin
         K := WasiFilePosition(H^.Files, LongInt(A[0]), NewPosition);
         if K < 0 then begin Res := LongWord(-K); Exit; end;
         if not WasmMemWrite(I^, LongInt(A[3]), Le64(QWord(NewPosition))) then
+          Res := ErrFault
+        else
+          Res := 0;
+      end;
+    IdFdTell:
+      begin
+        if NArgs <> 2 then Exit(wtHost);
+        if A[0] > QWord(High(LongInt)) then
+        begin Res := ErrBadF; Exit; end;
+        if A[1] > QWord(High(LongInt)) then
+        begin Res := ErrFault; Exit; end;
+        K := WasiFilePosition(H^.Files, LongInt(A[0]), NewPosition);
+        if K < 0 then
+          Res := LongWord(-K)
+        else if not WasmMemWrite(I^, LongInt(A[1]), Le64(QWord(NewPosition))) then
+          Res := ErrFault
+        else
+          Res := 0;
+      end;
+    IdFdFdstatGet:
+      begin
+        if NArgs <> 2 then Exit(wtHost);
+        if A[0] > QWord(High(LongInt)) then
+        begin Res := ErrBadF; Exit; end;
+
+        { stdout/stderr — буферизовані символьні потоки хоста. }
+        if (A[0] = 1) or (A[0] = 2) then
+          Data := Char(2) + #0#0#0#0#0#0#0 + Le64(64) + Le64(0)
+        else
+        begin
+          if not WasiFileIsOpen(H^.Files, LongInt(A[0])) then
+          begin Res := ErrBadF; Exit; end;
+          { Відкритий файл є read-only: FD_READ | FD_SEEK | FD_TELL.
+            Не заявляємо права, яких цей хост фактично не виконує. }
+          Data := Char(4) + #0#0#0#0#0#0#0 + Le64(38) + Le64(0);
+        end;
+
+        if A[1] > QWord(High(LongInt)) then
+          Res := ErrFault
+        else if not WasmMemWrite(I^, LongInt(A[1]), Data) then
           Res := ErrFault
         else
           Res := 0;
