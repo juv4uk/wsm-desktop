@@ -987,16 +987,25 @@ end;
 
 procedure PruneTrashSequenceCache(var Cache: TTrashSeqCache; Fs: TFs);
 var
-  I, Kept: LongInt;
+  I, Kept, OldCount: LongInt;
 begin
+  OldCount := Cache.N;
   Kept := 0;
-  for I := 0 to Cache.N - 1 do
+  for I := 0 to OldCount - 1 do
     if Fs.Exists(Cache.E[I].Path.Name) then
     begin
       if Kept <> I then
         Cache.E[Kept] := Cache.E[I];
       Inc(Kept);
     end;
+  { Зменшення N не звільняє рядки у статичному хвості масиву. }
+  for I := Kept to OldCount - 1 do
+  begin
+    Cache.E[I].Path.Name := '';
+    Cache.E[I].Path.IsDir := False;
+    Cache.E[I].Path.Size := 0;
+    Cache.E[I].Seq := 0;
+  end;
   Cache.N := Kept;
 end;
 
