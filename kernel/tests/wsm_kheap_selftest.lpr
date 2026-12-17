@@ -11,6 +11,7 @@ uses
 var
   Arena: array[0..4 * 1024 * 1024 - 1] of Byte;
   SmallArena: array[0..30] of Byte;
+  ReallocArena: array[0..255] of Byte;
   ForeignByte: Byte;
   Checks, Failed: LongInt;
 
@@ -88,11 +89,34 @@ begin
   Check(Good, '20000 випадкових кроків не псують чужого вмісту');
 end;
 
+{ Невдале збільшення не має втрачати старий живий блок. }
+procedure TestFailedRealloc;
+var
+  P, Original, Returned: Pointer;
+begin
+  KHeapInit(@ReallocArena, SizeOf(ReallocArena));
+  P := KGetMem(100);
+  Check(P <> nil, 'realloc: початковий блок виділено');
+  if P = nil then
+    Exit;
+
+  PByte(P)^ := $A5;
+  Original := P;
+  Returned := KReAllocMem(P, 200);
+
+  Check(Returned = Original, 'realloc: при відмові повертається старий вказівник');
+  Check(P = Original, 'realloc: змінна викликувача лишається незмінною');
+  Check(KMemSize(P) >= 100, 'realloc: старий блок лишається живим');
+  Check(PByte(P)^ = $A5, 'realloc: дані старого блока збережено');
+  Check(KFreeMem(P) >= 100, 'realloc: старий блок можна звільнити');
+end;
+
 var
   A, B: Pointer;
   N, M: LongInt;
 begin
   Random_;
+  TestFailedRealloc;
 
   KHeapInit(@Arena, SizeOf(Arena));
   A := KGetMem(100);
