@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
-program constants;
+program named_constants;
 const
   Ten = 10;
   Neg = -Ten;
