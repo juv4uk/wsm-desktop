@@ -2,6 +2,11 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ / LEGACY — стан 2026-12-17.** Конфігурації й QEMU-докази нижче стосуються попереднього GNU Guix System/Linux-libre продукту. Це історичні експерименти/provenance, не активні WSM build targets, не release inputs і не інструкції для встановлення «Вишні». Не запускайте команди цього документа як частину поточного development/CI.
+>
+> Поточний активний шлях: FPC 3.3.1 + UEFI kernel/UI + Bazar. Див. [README](../README.md), [FPC-only build](../docs/FPC-ONLY-BUILD.md) та [ROADMAP](../docs/ROADMAP.md).
+
+
 
 Файл \`minimal.scm\` — мінімальний приклад для перевірки синтаксису, побудови системи та запуску у відокремленій QEMU-віртуальній машині. Це не профіль випуску WSM Desktop, не live-образ і не виробничий інсталятор.
 
