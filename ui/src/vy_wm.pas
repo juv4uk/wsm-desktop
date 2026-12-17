@@ -3130,6 +3130,9 @@ begin
   if not SpaceWorldToScreen(Wm.IconX[I], Wm.IconY[I],
     Wm.ViewX, Wm.ViewY, X0, Y0) then
     Exit;
+  if (X0 > High(LongInt) - IconCellW) or
+     (Y0 > High(LongInt) - IconCellH + 2) then
+    Exit;
   Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
 end;
 
@@ -3172,6 +3175,9 @@ begin
   WorldX := 4 + Int64(Slot div Rows) * IconCellW;
   WorldY := MenuBarH + 8 + Int64(Slot mod Rows) * IconCellH;
   if not SpaceWorldToScreen(WorldX, WorldY, Wm.ViewX, Wm.ViewY, X0, Y0) then
+    Exit;
+  if (X0 > High(LongInt) - IconCellW) or
+     (Y0 > High(LongInt) - IconCellH + 2) then
     Exit;
   Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
 end;
