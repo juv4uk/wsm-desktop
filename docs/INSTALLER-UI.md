@@ -53,7 +53,8 @@ none/CRC32/CRC64, багатоблокові потоки, межа виводу
 звіряються з самим `.xz`, NarHash/NarSize з розпакованим NAR. Пакет без `package.card` (так
 виглядають пакети кешу: bazar, fpc, kernel…) ставиться як є: без залежностей і клас v1.
 Перевірка вручну: `make -C tools/pascal bazar-source`, далі
-`bazar-source deploy ТЕКА SCRATCH 1 СХОВИЩЕ ID...`.
+`bazar-source deploy ТЕКА SCRATCH 1 СХОВИЩЕ`: без ID розгортається все покоління з `ТЕКА/system.manifest`
+([ADR 0036](decisions/0036-bazar-system-manifest.md)), з ID лише вибрані пакети з `index.txt`.
 
 ## Перевірки
 
