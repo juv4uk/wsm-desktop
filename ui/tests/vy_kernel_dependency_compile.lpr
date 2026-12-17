@@ -13,7 +13,8 @@ uses
   vy_run,
   vy_replay,
   vy_install_app,
-  vy_editor;
+  vy_editor,
+  kistochka_parser;   { редактор викликає парсер напряму — без процесу }
 
 begin
 end.

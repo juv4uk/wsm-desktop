@@ -31,6 +31,13 @@ type
     CanReboot: Boolean;
   end;
 
+{ Причина, чому дія недоступна, однакова для обох дій.
+  Хост-режим (жодної можливості) має власну причину: людина бачить одне
+  пояснення, а не два різні для тієї самої відсутності ядра.
+  ReasonNoKernel лишається для випадку, коли можливість є частково: тоді
+  причина стосується саме тієї дії, якої ядро не дає. }
+function SystemActionsReason(const Capability: TPowerCapability): string;
+
 { Реєструє обидві дії. Повертає False, якщо хоч одна не стала. }
 function RegisterSystemActions(var Registry: TActionRegistry;
   const Capability: TPowerCapability; out Error: TActionError): Boolean;
@@ -61,19 +68,29 @@ begin
   Result.Contexts := [acDesk, acWindow];
 end;
 
+function SystemActionsReason(const Capability: TPowerCapability): string;
+begin
+  if (not Capability.CanShutdown) and (not Capability.CanReboot) then
+    Result := ReasonHostMode
+  else
+    Result := ReasonNoKernel;
+end;
+
 function RegisterSystemActions(var Registry: TActionRegistry;
   const Capability: TPowerCapability; out Error: TActionError): Boolean;
 var
   Spec: TActionSpec;
+  Reason: string;
 begin
   Error := '';
+  Reason := SystemActionsReason(Capability);
   Spec := MakeSystemAction(SystemActionReboot, 'Перезавантажити',
-    Capability.CanReboot, ReasonNoKernel, 10);
+    Capability.CanReboot, Reason, 10);
   Result := ActionRegistryRegister(Registry, Spec, Error);
   if not Result then Exit;
 
   Spec := MakeSystemAction(SystemActionShutdown, 'Вимкнути',
-    Capability.CanShutdown, ReasonHostMode, 20);
+    Capability.CanShutdown, Reason, 20);
   Result := ActionRegistryRegister(Registry, Spec, Error);
 end;
 

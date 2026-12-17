@@ -1,0 +1,14 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+program refuse_later_routine;
+
+{$mode objfpc}{$H-}{$J-}
+
+procedure P;
+begin
+  Q
+end;
+procedure Q;
+begin
+end;
+begin
+end.

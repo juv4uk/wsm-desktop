@@ -85,6 +85,14 @@ begin
     'повторний ідентифікатор відхиляється навіть з іншою клавішею');
   Check(Registry.Count = 2, 'відмова через повторний ID атомарна');
 
+  ActionB := BuildAction('editor.unknown-modifier', 'Невідомий модифікатор', 'editor', 35,
+    Ord('z'), ActionModCtrl or 16, True, [acWindow]);
+  Check(not ActionRegistryRegister(Registry, ActionB, Error),
+    'невідомий біт модифікатора відхиляється');
+  Check(Registry.Count = 2, 'відмова через невідомий модифікатор атомарна');
+  Check(ActionRegistryFindShortcut(Registry, Ord('z'), ActionModCtrl or 16) = -1,
+    'пошук не повертає сполучення з невідомим модифікатором');
+
   ActionB := BuildAction('editor.stop', 'Зупинити', 'editor', 40,
     0, 0, False, [acWindow, acSelection]);
   ActionB.Checked := True;

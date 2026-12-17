@@ -24,24 +24,25 @@
 
 ## Куди йде проєкт
 
-Власна система «Вишня» на Free Pascal: власне ядро, ядро і є інтерфейс, кожна програма це вікно, пакети через `bazar`. GNU Guix, KDE, Calamares і Python-інсталятор це попередня лінія або риштування: не розвивай їх, якщо задача прямо цього не просить. Огляд: [README.md](README.md), [архітектура](docs/ARCHITECTURE.md), [дорожня карта](docs/ROADMAP.md).
+Власна система «Вишня» на Free Pascal: власне ядро, ядро і є інтерфейс, кожна програма це вікно, пакети через `bazar`. GNU Guix System/Linux-libre, KDE, Shepherd, Calamares і Python/CLI/TUI-інсталятори — лише історична попередня лінія: не розвивай і не відновлюй її. Огляд: [README.md](README.md), [архітектура](docs/ARCHITECTURE.md), [дорожня карта](docs/ROADMAP.md).
 
 **Активна лінія CI — FPC + Bazar.** Не додавай workflow/job, який встановлює Guix, запускає `guix-daemon`, `guix time-machine`, `guix system` чи публікує Guix substitutes. Пакетні перевірки мають бути в окремому `bazar.yml`; системна компіляція — у FPC workflows. FPC 3.2.2 допускається тільки як тимчасовий bootstrap; upstream FPC 3.3.1 збирається з commit у `tools/pascal/fpc-trunk.lock` і пакується через Bazar. Парсери/підписні модулі для сумісності з зовнішнім NAR/narinfo не роблять Guix runtime-залежністю.
 
 ## Карта джерел
 
+- [tools/pascal/kistochka/README.md](tools/pascal/kistochka/README.md) — «Кісточка», власний розбір підмножини Pascal: стан і наступна ціль; одна гілка, без паралельних.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — внесок, тестування, exact-head CI, merge policy та мовна політика.
 - [LESSONS-FROM-OMARCHY.md](docs/LESSONS-FROM-OMARCHY.md) — перевірені failure modes із Omarchy та наші запобіжники.
 - [Статичний аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md) — підтверджений стан і межі висновків.
 - [docs/REVIEW-2026-11-26.md](docs/REVIEW-2026-11-26.md) — зовнішній огляд стану репозиторію; історичний зріз, не контракт.
 - [docs/ECOSYSTEM-PRINCIPLES.md](docs/ECOSYSTEM-PRINCIPLES.md) — критерії когерентності екосистеми: стек, evidence per claim, `fail safely`, антипатерни, Definition of Done.
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — середовище розробки та Guix bring-up.
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — історичне середовище попередньої Guix-лінії; не є інструкцією зі збирання активної системи.
 - [docs/WORKSTREAMS.md](docs/WORKSTREAMS.md) — смуги розвитку системи й правила оркестру: хто з агентів у якій смузі, контракти й гарячі точки конфліктів.
 - **Не дублюй роботу.** Перед початком одним рядком перевір, чи така задача вже в роботі: `gh pr list --state all --search "<тема>"`. Якщо є відкритий PR, допиши в нього, а не відкривай новий. Статуси смуг у `docs/WORKSTREAMS.md` не правимо окремими однорядковими PR: код і `gh` показують правду точніше.
-- **Без нового Python.** Рішення власника: Python прибираємо з проєкту. Нових `.py` не додавай (бюджет у `tools/python-budget.txt`, CI падає на перевищенні). Нове пиши на FPC (`tools/pascal`) або в shell. Зняв Python: зменш число в бюджеті.
+- **Без нового Python.** Рішення власника: Python прибираємо з активного продуктового/build/CI шляху; не переносимо Guix-only історичні скрипти механічно. Нових `.py` не додавай (бюджет у `tools/python-budget.txt`, CI падає на перевищенні). Нове пиши на FPC (`tools/pascal`) або в shell. План міграції та власники: [#1335](https://github.com/juv4uk/wsm-desktop/issues/1335)–[#1339](https://github.com/juv4uk/wsm-desktop/issues/1339); ці задачі окремі, не дублювати їх у межах документаційного #1656.
 - **Працюй глобально.** Не шліфуй окремі літери чи значки: українська «з» закрита (#1259), нових PR про неї не потрібно. Бери задачі з міткою `agent-task` або великі лінії системи (ядро, інтерфейс, bazar, картка пакета, MCP).
 - [agents/skills/](agents/skills/) — task-specific процедури; для installer/provisioning читайте [installer-lifecycle.md](agents/skills/installer-lifecycle.md).
-- [docs/](docs/) — архітектура та прийняті рішення. Зокрема [STATELESS-CONFIGURATION.md](docs/STATELESS-CONFIGURATION.md), [PARTITIONING.md](docs/PARTITIONING.md) і [INSTALLER-HANDOFF.md](docs/INSTALLER-HANDOFF.md) є власниками своїх контрактів.
+- [docs/](docs/) — архітектура та прийняті рішення. Зокрема [STATELESS-CONFIGURATION.md](docs/STATELESS-CONFIGURATION.md) і [PARTITIONING.md](docs/PARTITIONING.md) володіють своїми контрактами; [INSTALLER-UI.md](docs/INSTALLER-UI.md) є канонічним описом поточного віконного інсталятора. `INSTALLER-HANDOFF.md` — лише архівний Guix-контракт.
 - [schemas/](schemas/) і відповідні validators — машинно-читані контракти. Не змінюйте їхню версійну семантику мовчки.
 
 Не підтримуйте другу копію списку команд, профілів, станів або acceptance-вимог. Інші документи мають посилатися на канонічного власника.
@@ -56,10 +57,10 @@
 
 Конвеєр випуску старого Minimal Live ISO вилучено (рішення власника 2026-12-15: ISO будується інший, [ADR 0032](docs/decisions/0032-fpc-kernel.md)). Нового конвеєра ще нема; до його появи релізів немає. Перед пушем: `make check` (розділ «Перевірки» у [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-### 2. Робота з каналом Guix (спадок)
+### 2. Guix channel: історичний архів, не активна процедура
 
-Стан каналу звітує read-only shell-команда `sh scripts/check-channel-auth.sh .`; її поведінку перевіряє `tests/test-channel-auth.sh`. Вона показує наявність bootstrap-артефактів і не заявляє криптографічну автентифікацію.
-- Заблоковано на підписі власника: `.guix-authorizations`, підписаний introduction commit і keyring-гілка. Без них канал не можна називати authenticated чи вносити в release lock; агент не вигадує fingerprint, commit або ключ. Порядок кроків, включно з `guix git authenticate`, — [docs/GUIX-CHANNEL.md](docs/GUIX-CHANNEL.md), розділ «Автентифікація каналу».
+Guix channel, його bootstrap-файли, signing introduction та release lock належать попередній системній лінії. Їхня наявність або відсутність не змінює активний build path FPC+Bazar. `scripts/check-channel-auth.sh` — лише read-only інвентаризація історичних артефактів; вона не автентифікує канал і не є required CI/release gate.
+- Не виконуйте `guix git authenticate`, не додавайте channel до активного lock і не запускайте `guix time-machine`/`guix system` як частину поточної розробки. Деталі збережені для provenance в [docs/GUIX-CHANNEL.md](docs/GUIX-CHANNEL.md), але цей документ архівний.
 
 ### 3. Обладнання й профілі
 
@@ -90,7 +91,7 @@ package `wsm-tools`, runner і shell launchers вилучені; їх не пе�
 | `tools/pascal/wsm_partition.pas` | план розділів як дані; не пише на диск |
 | `tools/pascal/wsm_preflight.pas` | перевірки середовища до встановлення |
 | `tools/pascal/wsm_profile.pas` | обмежена перевірка profile evidence; digest delegated |
-| `tools/pascal/wsm_install.pas` | FPC CLI frontend; destructive APPLY не дозволяти без окремого приймання |
+| `tools/pascal/wsm_install.pas` | FPC CLI/планувальник для інженерних та CI-перевірок; не є user-facing інсталятором і не отримує права на фізичний APPLY |
 | `ui/src/vy_install*.pas` | інтеграція інсталятора у віконну систему |
 
 Самотести нативних інструментів: `make -C tools/pascal wsm-hwcheck-selftest
@@ -131,7 +132,7 @@ QEMU/runtime acceptance, жодна з цих команд не є дозвол�
 1. Прочитайте CONTRIBUTING.md, пов'язаний issue та відповідний task guide/ADR.
 2. Звірте актуальний `main`, відкриті issue/PR і власника вже заявленої роботи; узгодьте одну canonical гілку та один PR на логічний результат.
 3. Перевірте точні source refs і попередні напрацювання у власних репозиторіях, коли це доречно. Переносьте код або метод лише після перевірки семантики, API/contract, ліцензії й тестів; не переносіть claims без сирих доказів.
-4. Відокремлюйте код, який написано, від того, що реально перевірено. Статичний тест, Guix evaluation/build, QEMU TCG/KVM та фізичне обладнання — різні рівні доказу.
+4. Відокремлюйте код, який написано, від того, що реально перевірено. FPC compile/self-test, host witness, QEMU TCG/KVM та фізичне обладнання — різні рівні доказу; історичний Guix evaluation/build не є доказом активної FPC-системи.
 5. Новий тест має ловити конкретну регресію: він має бути червоним без виправлення та зеленим із ним. Згадка імені файла або рядка у source не є поведінковим coverage; тестуйте справжній компонент, а не stub. Деталі й приклади — у CONTRIBUTING та `tests/`.
 
 Детальні правила тестування, звітності, синхронізації та злиття визначає [CONTRIBUTING.md](CONTRIBUTING.md); не копіюйте їх сюди.
@@ -140,7 +141,7 @@ QEMU/runtime acceptance, жодна з цих команд не є дозвол�
 
 Українська — канонічна мова документації й інженерних рішень WSM Desktop. Переклади, якщо вони потрібні, зберігаються поруч і не суперечать українському оригіналу.
 
-Не запускайте APPLY, форматування, repartition, `guix system init` чи інші disk-writing дії на фізичному диску під час розробки. Для інсталяційного acceptance використовуйте disposable QEMU images. Не додавайте відомі паролі, секрети або приватні ключі в образи, source чи журнали. Preflight і звичайний hardware report мають залишатися read-only.
+Не запускайте APPLY, форматування, repartition або будь-які disk-writing дії на фізичному диску під час розробки. `guix system init` належить лише архівній лінії й не є активною інструкцією. Для майбутнього інсталяційного acceptance використовуйте лише disposable QEMU images. Не додавайте відомі паролі, секрети або приватні ключі в образи, source чи журнали. Preflight і звичайний hardware report мають залишатися read-only.
 
 
 
