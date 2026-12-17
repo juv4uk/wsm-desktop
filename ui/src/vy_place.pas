@@ -10,6 +10,9 @@
   було перевірити селфтестом.
 }
 unit vy_place;
+{$mode objfpc}{$H+}
+
+{$mode objfpc}{$H+}
 
 {$mode objfpc}{$H-}
 

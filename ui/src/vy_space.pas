@@ -12,6 +12,9 @@
   стан НЕ змінюється частково.
 }
 unit vy_space;
+{$mode objfpc}{$H+}
+
+{$mode objfpc}{$H+}
 
 {$mode objfpc}{$H-}
 
