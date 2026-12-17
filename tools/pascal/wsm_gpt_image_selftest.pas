@@ -208,9 +208,22 @@ begin
     not GptVerifyImage(LinkPath, S, Err));
   fpUnlink(PChar(LinkPath));
 
-  { Сторонній файл не можна відкрити через підкладений .partial symlink. }
+  { Кінцева назва, зайнята symlink, не повинна бути замінена hard-link публікацією. }
   Victim := Dir + 'victim.img';
   Check('копія файла-жертви створена', CopyFileTo(Good, Victim));
+  LinkPath := Dir + 'target-link.img';
+  Check('symlink у позиції кінцевої цілі створене',
+    fpSymlink(PChar(Victim), PChar(LinkPath)) = 0);
+  Check('writer відмовляє для symlink-кінцевої цілі',
+    not GptWriteImage(LinkPath, Size, 'seed-target-link', Entries, Err));
+  Check('кінцева symlink-ціль лишилася на місці й дивиться на незмінений файл',
+    FileExists(LinkPath) and
+    SameBytes(ReadAt(LinkPath, 0, 34 * 512), ReadAt(Good, 0, 34 * 512)) and
+    SameBytes(ReadAt(LinkPath, Size - 33 * 512, 33 * 512),
+      ReadAt(Good, Size - 33 * 512, 33 * 512)));
+  fpUnlink(PChar(LinkPath));
+
+  { Сторонній файл не можна відкрити через підкладений .partial symlink. }
   LinkPath := Dir + 'linked.img.partial';
   Check('symlink у позиції staging створене',
     fpSymlink(PChar(Victim), PChar(LinkPath)) = 0);
@@ -424,7 +437,8 @@ begin
   DeleteFile(Good); DeleteFile(Same); DeleteFile(Other);
   DeleteFile(Dir + 'p.img.partial'); DeleteFile(Dir + 'linked.img');
   DeleteFile(Dir + 'linked.img.partial'); DeleteFile(Dir + 'victim.img');
-  DeleteFile(Dir + 'good-link.img'); DeleteFile(Dir + 'trunc.img');
+  DeleteFile(Dir + 'target-link.img'); DeleteFile(Dir + 'good-link.img');
+  DeleteFile(Dir + 'trunc.img');
   DeleteFile(Dir + 'odd2.img'); DeleteFile(Dir + 'zero.img');
   DeleteFile(Dir + 'overlap.img'); DeleteFile(Dir + 'beyond.img');
   DeleteFile(Dir + 'dangling.img');
