@@ -21,10 +21,10 @@ unit vy_space;
 interface
 
 const
-  SpaceFixedOne: Int64 = 65536;       { 1.0 у Q16.16 }
-  SpaceZoomMinQ16: LongInt = 4096;    { 1/16x }
-  SpaceZoomOneQ16: LongInt = 65536;   { 1x }
-  SpaceZoomMaxQ16: LongInt = 1048576; { 16x }
+  SpaceFixedOne = Int64(65536);        { 1.0 у Q16.16 }
+  SpaceZoomMinQ16 = 4096;             { 1/16x }
+  SpaceZoomOneQ16 = 65536;            { 1x }
+  SpaceZoomMaxQ16 = 1048576;          { 16x }
 
 type
   TSpacePoint = record
@@ -62,7 +62,7 @@ function SpaceZoomAt(var View: TSpaceView;
 implementation
 
 const
-  ScaleDenominator: Int64 = 4294967296; { 2^32 }
+  ScaleDenominator = Int64(4294967296); { 2^32 }
 
 function AddInt64(A, B: Int64; out Value: Int64): Boolean;
 begin
