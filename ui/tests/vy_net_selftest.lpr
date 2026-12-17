@@ -44,8 +44,21 @@ var
   Addrs: array[0..7] of string;
   Small: array[0..0] of string;
   Empty: array of string;
-  Count: LongInt;
+  Count, I: LongInt;
+  AllEmpty: Boolean;
 begin
+  { Reuse a previously populated managed output buffer. An empty parse must
+    reset every slot, not leave values from the previous call behind. }
+  for I := Low(Addrs) to High(Addrs) do
+    Addrs[I] := 'stale';
+  Count := NetParseFibTrie('', Addrs);
+  AllEmpty := True;
+  for I := Low(Addrs) to High(Addrs) do
+    if Addrs[I] <> '' then
+      AllEmpty := False;
+  Check('порожній розбір очищає повторно використаний вихідний буфер',
+    (Count = 0) and AllEmpty);
+
   Count := NetParseFibTrie(
     '|-- 192.0.2.10' + LineEnding +
     ' /32 host LOCAL' + LineEnding +
