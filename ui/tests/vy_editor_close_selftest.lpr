@@ -60,7 +60,9 @@ begin
     'незмінений: закрити можна');
 
   { 2. Змінений — не можна. }
-  EditSetText(B^, 'unit Demo;'#10'var X: Integer;'#10'end.'#10);
+  { EditSetText is a load/reset operation; simulate typing as a real edit. }
+  EditEnd(B^, False);
+  EditInsert(B^, 'var X: Integer;'#10);
   Check(EditModified(B^), 'після правки буфер позначено зміненим');
   Check(not EditorCloseAllowedFor(Wm, Idx, Damage),
     'змінений: закрити НЕ можна');
@@ -80,7 +82,8 @@ begin
     'після збереження: закрити можна');
 
   { 5. Головне: хрестик більше не закриває змінений редактор. }
-  EditSetText(B^, 'unit Demo;'#10'var Y: Integer;'#10'end.'#10);
+  EditEnd(B^, False);
+  EditInsert(B^, 'var Y: Integer;'#10);
   Before := Wm.Count;
   ClickClose(Idx);
   Check(Wm.Count = Before, 'хрестик не закрив змінений редактор');
