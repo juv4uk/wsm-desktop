@@ -13,6 +13,7 @@ on:
       - "ui/src/**"
       - "ui/src/vy_packages*.pas"
       - "ui/tests/vy_packages_selftest.lpr"
+      - "ui/tests/bazar_packages_host_selftest.lpr"
       - "ui/Makefile"
       - "scripts/install-fpc-package.sh"
       - "tests/test_fpc_package_installer.sh"
@@ -22,6 +23,8 @@ on:
       - "tests/test-bazar-cache.sh"
       - "tests/test-bazar-gc-cli.sh"
       - "tests/test-bazar-build-cli.sh"
+      - "tests/test-bazar-published-cache.sh"
+      - "bazar/**"
   pull_request:
     paths:
       - ".github/workflows/bazar.yml"
@@ -32,6 +35,7 @@ on:
       - "ui/src/**"
       - "ui/src/vy_packages*.pas"
       - "ui/tests/vy_packages_selftest.lpr"
+      - "ui/tests/bazar_packages_host_selftest.lpr"
       - "ui/Makefile"
       - "scripts/install-fpc-package.sh"
       - "tests/test_fpc_package_installer.sh"
@@ -41,6 +45,8 @@ on:
       - "tests/test-bazar-cache.sh"
       - "tests/test-bazar-gc-cli.sh"
       - "tests/test-bazar-build-cli.sh"
+      - "tests/test-bazar-published-cache.sh"
+      - "bazar/**"
   workflow_dispatch:
 
 permissions:
@@ -96,6 +102,18 @@ jobs:
 
       - name: Bazar cache entry
         run: sh tests/test-bazar-cache.sh
+
+      - name: Compile host-integrated Bazar window self-test (#1272)
+        run: |
+          set -euo pipefail
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUui/build -FEui/build -Fuui/src -Futools/pascal \
+            -oui/build/bazar-packages-host-selftest \
+            ui/tests/bazar_packages_host_selftest.lpr
+
+      - name: Verify published cache narinfo with a real NAR (#1272)
+        run: bash tests/test-bazar-published-cache.sh
 
       - name: Verify native Nix base32 command
         run: |
