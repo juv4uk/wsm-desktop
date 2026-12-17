@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNIST }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест детермінованої геометрії просторової камери (#1942). }
 program vy_space_selftest;
 
