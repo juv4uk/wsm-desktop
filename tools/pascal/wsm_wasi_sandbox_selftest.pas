@@ -35,10 +35,26 @@ begin
   Check('корінь не тека', not ResolveInRoot('/tmp/nonexistent-xyz', 'a', R, W)
     and (W = sbRootMissing));
 
+  { Літера диска. На Linux такого шляху не існує, але пісочниця мусить
+    відмовити ще до будь-якої роботи з диском: інакше на іншій системі
+    той самий запит став би абсолютним. Реалізація це вже робить —
+    тесту не було. }
+  Check('літера диска — відмова',
+    not ResolveInRoot(Root, 'C:\Windows\system32', R, W) and
+    (W = sbAbsolute));
+
   { посилання назовні — відмова }
   fpSymlink('/etc/passwd', PChar(Root + '/link'));
   Check('символьне посилання — відмова',
     not ResolveInRoot(Root, 'link', R, W) and (W = sbSymlink));
+
+  { Посилання ВСЕРЕДИНІ шляху. Перевірка кінцевого компонента його не
+    ловить: «sub/link/x» не закінчується на посилання. Реалізація
+    перевіряє кожен накопичений префікс — цього теж не було. }
+  fpSymlink('/etc', PChar(Root + '/sub/link'));
+  Check('посилання всередині шляху — відмова',
+    not ResolveInRoot(Root, 'sub/link/passwd', R, W) and
+    (W = sbSymlink));
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
