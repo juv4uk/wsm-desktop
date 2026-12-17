@@ -362,7 +362,9 @@ var
 begin
   Fs := TTruncatedFs.Create;
   Fs.AddDir('/Кошик');
-  for I := 0 to TRASH_MAX_ENTRIES do
+  { Перший запис — каталог: його TreeBytes змінить Truncated після List. }
+  Fs.AddDir('/Кошик/порожня-тека');
+  for I := 0 to TRASH_MAX_ENTRIES - 1 do
     Fs.AddFile('/Кошик/item' + Format('%.3d', [I]), 1);
   C := TCommander.Create(Fs);
   Check('сканер переносить сигнал обрізання файлової системи',
