@@ -672,7 +672,7 @@ begin
         SetFailure(P, peUnexpectedToken);
     end
     else if (P.Current.Kind = tkIdentifier) or (P.Current.Kind = tkAnd) or
-            (P.Current.Kind = tkOut) or (P.Current.Kind = tkXor) or
+            (P.Current.Kind = tkOut) or (P.Current.Kind = tkIn) or (P.Current.Kind = tkXor) or
             (P.Current.Kind = tkOr) or (P.Current.Kind = tkShl) or
             (P.Current.Kind = tkShr) or (P.Current.Kind = tkNot) then
     begin
@@ -1189,7 +1189,27 @@ begin
   if not P.Failed then
   begin
     ParseSimpleExpression(P);
-    if not P.Failed and
+    if not P.Failed and (P.Current.Kind = tkIn) then
+    begin
+      { X in [a, b, lo..hi] }
+      Advance(P);
+      Expect(P, tkLBracket);
+      while not P.Failed and (P.Current.Kind <> tkRBracket) do
+      begin
+        ParseSimpleExpression(P);
+        if not P.Failed and (P.Current.Kind = tkRange) then
+        begin
+          Advance(P);
+          ParseSimpleExpression(P);
+        end;
+        if not P.Failed and (P.Current.Kind = tkComma) then
+          Advance(P)
+        else if not P.Failed and (P.Current.Kind <> tkRBracket) then
+          SetFailure(P, peUnexpectedToken);
+      end;
+      Expect(P, tkRBracket);
+    end
+    else if not P.Failed and
       ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
        (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
        (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual)) then
