@@ -27,6 +27,7 @@ uses
   wsm.kernel_virtio,
   wsm.kernel_ahci,
   wsm.kernel_nvme,
+  wsm.kernel_disks,
   wsm_block_info,
   vy_os_types,
   vy_os,
@@ -104,6 +105,8 @@ begin
   OsSetClockHook(@KernelClock);
   { Вікно «Система» бере рядок про диск звідси: ядро каже лише те, що довела проба K6. }
   OsSetStorageHook(@WsmStorageLine);
+  { Вікно «Диски» читає сектори лише через реєстр, який наповнюють проби K6 у віртуальній машині. }
+  WsmKernelDisksInstall;
   { Маркер для приймальні. Мало підставити джерело — треба знати, що
     воно ВІДДАЄ. Тому друкуємо те, що прочитали з CMOS: приймальня
     перевірить, що години й хвилини в межах і що це не сміття. }
@@ -172,6 +175,8 @@ begin
     Say(PAnsiChar(StorageLine));
     Say(''#10);
   end;
+  { Те, що покаже вікно «Диски»: ті самі рядки перегляду, що малює програма. }
+  WsmKernelDisksReport;
 
   MovePending := False;
   MoveLogged := 0;
