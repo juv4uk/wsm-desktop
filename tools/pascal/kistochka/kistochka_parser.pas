@@ -318,11 +318,22 @@ begin
     tkArray:
       begin
         Advance(P);
-        Expect(P, tkLBracket);
-        ParseArrayBounds(P);
-        Expect(P, tkRBracket);
-        Expect(P, tkOf);
-        ParseTypeSpec(P);
+        if P.Current.Kind = tkOf then
+        begin
+          { Відкритий масив `array of T` (параметр): кодогенератор відхиляє. }
+          if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+            P.Ast^.Nodes[NodeId].Value := KISTOCHKA_ARRAY_OPEN;
+          Advance(P);
+          ParseTypeSpec(P);
+        end
+        else
+        begin
+          Expect(P, tkLBracket);
+          ParseArrayBounds(P);
+          Expect(P, tkRBracket);
+          Expect(P, tkOf);
+          ParseTypeSpec(P);
+        end;
       end;
 
     tkRecord:
@@ -574,7 +585,7 @@ begin
         SetFailure(P, peUnexpectedToken);
     end
     else if (P.Current.Kind = tkIdentifier) or
-            (P.Current.Kind = tkOut) then
+            (P.Current.Kind = tkOut) or (P.Current.Kind = tkXor) then
     begin
       if AsmTokenIsWord(P, P.Current, 'jmp') then
       begin
@@ -593,6 +604,7 @@ begin
         end;
       end
       else if AsmTokenIsWord(P, P.Current, 'mov') or
+              AsmTokenIsWord(P, P.Current, 'xor') or
               AsmTokenIsWord(P, P.Current, 'in') or
               AsmTokenIsWord(P, P.Current, 'out') then
       begin
@@ -710,8 +722,28 @@ begin
      AsmTokenIsWord(P, P.Current, 'stdcall') or
      AsmTokenIsWord(P, P.Current, 'inline') or
      AsmTokenIsWord(P, P.Current, 'public') or
-     AsmTokenIsWord(P, P.Current, 'export')) do
+     AsmTokenIsWord(P, P.Current, 'export') or
+     (P.Current.Kind = tkLBracket)) do
   begin
+    if P.Current.Kind = tkLBracket then
+    begin
+      { [public, alias: 'sym']: той самий символ для лінкера. }
+      if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_EXPORT;
+      Advance(P);
+      while not P.Failed and (P.Current.Kind <> tkRBracket) do
+      begin
+        if (P.Current.Kind = tkIdentifier) or (P.Current.Kind = tkString) or
+           (P.Current.Kind = tkComma) or (P.Current.Kind = tkColon) then
+          Advance(P)
+        else
+          SetFailure(P, peUnexpectedToken);
+      end;
+      Expect(P, tkRBracket);
+      Expect(P, tkSemicolon);
+      Continue;
+    end;
     if AsmTokenIsWord(P, P.Current, 'public') or
        AsmTokenIsWord(P, P.Current, 'export') then
     begin
@@ -883,6 +915,7 @@ begin
           ParseCallArguments(P);
           while not P.Failed and (P.Current.Kind = tkCaret) do
             Advance(P);              { PByte(X)^ }
+          ParseSelectors(P);         { PHw(X)^.Поле }
         end;
       end;
 
@@ -898,6 +931,7 @@ begin
           ParseCallArguments(P);
           while not P.Failed and (P.Current.Kind = tkCaret) do
             Advance(P);
+          ParseSelectors(P);
         end
         else if P.Current.Kind <> tkRParen then
           SetFailure(P, peUnexpectedToken);
