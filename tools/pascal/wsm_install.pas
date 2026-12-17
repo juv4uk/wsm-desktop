@@ -343,7 +343,6 @@ var
   ReportPath, MountPoint, SystemFile, DiskPath, SizeBytes, Firmware, Ack: string;
 begin
   ReportPath := '';
-  DiskGiven := False;
   MountPoint := '/mnt';
   SystemFile := 'systems/desktop.scm';
   DiskPath := '';

@@ -275,10 +275,12 @@ jobs:
           grep -F "$FPC_VERSION" "$RUNNER_TEMP/fpc-embedded/compiler-version.txt"
           echo "FPC_COMPILER=$compiler" >> "$GITHUB_ENV"
           echo "FPC_RTL=$rtl" >> "$GITHUB_ENV"
+          echo "FPC_SOURCE_COMMIT=$FPC_SOURCE_COMMIT" >> "$GITHUB_ENV"
 
       - name: Зібрати всю систему одним make fpc-system
         run: |
           set -euo pipefail
+          : "${FPC_SOURCE_COMMIT:?FPC_SOURCE_COMMIT was not exported from the pinned toolchain step}"
           # #1667: ціль існувала, але жоден workflow її не запускав.
           make fpc-system | tee /tmp/fpc-system.log
           grep -q '^FPC-SYSTEM=PASS$' /tmp/fpc-system.log
@@ -312,6 +314,9 @@ jobs:
       - name: Compile Ukrainian Pascal projection with pinned FPC 3.3.1
         run: |
           set -euo pipefail
+          # make fpc-system runs the Pascal clean target, which removes the generated
+          # smoke source. Recreate it after that clean before embedded compilation.
+          make -C tools/pascal wsm-pascal-ua-selftest
           out="$RUNNER_TEMP/pascal-ua-embedded"
           mkdir -p "$out"
           "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh \
