@@ -13,6 +13,7 @@ var
   Wm: TWm;
   Damage: TRegion;
   Path, Err: string;
+  I: LongInt;
   B: PEditBuf;
   Verify: TEditBuf;
   F: TFrame;
@@ -79,6 +80,22 @@ begin
   Check(EditGetText(EditorBuffer^) = 'x', 'Ctrl+A та набір замінюють документ');
   EditorCommand(Wm, EditorCmdUndo, Damage);
   Check(EditGetText(EditorBuffer^) = 'begin', 'undo повертає документ');
+
+  { Скасування й повтор мають називати свій підсумок. Раніше результат
+    EditUndo/EditRedo відкидався, і Ctrl+Z на порожній історії давав
+    повну тишу — людина не знала, чи натиснула взагалі. }
+  { Спустошуємо історію: доки скасування не скаже, що робити нічого. }
+  for I := 1 to 20 do
+    EditorCommand(Wm, EditorCmdUndo, Damage);
+  Check(Pos('нічого', EditorStatusText) > 0,
+    'порожнє скасування називає причину');
+  EditorCommand(Wm, EditorCmdRedo, Damage);
+  Check(Pos('Повторено', EditorStatusText) > 0,
+    'успішний повтор каже про це');
+  for I := 1 to 20 do
+    EditorCommand(Wm, EditorCmdRedo, Damage);
+  Check(Pos('нічого', EditorStatusText) > 0,
+    'порожній повтор називає причину');
 
   Path := IncludeTrailingPathDelimiter(GetTempDir(False)) +
     'vy-editor-' + IntToStr(GetTickCount64) + '.pas';
