@@ -136,7 +136,8 @@ type
     TrashCount: LongInt;
     TrashSeq: LongInt;                { номер останнього видалення: «найстаріше першим» }
     TrashLogN: LongInt;
-    TrashLogPath: array[0..TrashLogMax - 1] of string;
+    { Той самий 255-байтовий формат, що й TTrashEntry.Path у vy_trash. }
+    TrashLogPath: array[0..TrashLogMax - 1] of string[255];
     TrashLogSeq: array[0..TrashLogMax - 1] of LongInt;
     UndoStack: array[0..UndoMax - 1] of TUndoBatch;
     UndoN: LongInt;
