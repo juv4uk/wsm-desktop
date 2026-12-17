@@ -322,7 +322,8 @@ begin
   FoundRepeated := False;
   for I := 0 to C.TrashSeqCache.N - 1 do
     FoundRepeated := FoundRepeated or
-      (C.TrashSeqCache.E[I].Path.Name = '/Кошик/new200');
+      ((C.TrashSeqCache.E[I].Path.Name = '/Кошик/new200') and
+       (C.TrashSeqCache.E[I].Seq = 558));
   Check('повторно видалений шлях не витісняється раніше за старіші записи',
     Ok and (C.TrashSeq = 759) and FoundRepeated);
 
