@@ -138,6 +138,7 @@ var
   E: TEvent;
   Damage: TRegion;
   I, Count, Id, X, Y, Menu: LongInt;
+  StarWasOpen, WhiskerOpened, WhiskerAction: Boolean;
 begin
   { TWsmInputEvent і TEvent мають однакові поля й однакові коди. }
   E.Kind := Event.Kind;
@@ -163,10 +164,19 @@ begin
   end;
   Count := Wm.Count;
   Menu := Wm.MenuSel;
+  StarWasOpen := Wm.StarOpen;
+  WhiskerOpened := False;
+  WhiskerAction := False;
   Damage := nil;
 
   WsmKernelInputHideCursor;
   CoreHandle(Wm, Reg, E, Damage);
+  { Докази фіксуємо як умови переходу моделі, але друкуємо лише після Blit:
+    QEMU acceptance бачить маркер після фактичного малювання нового стану на GOP. }
+  WhiskerOpened := (E.Kind = evMouseMenu) and (not StarWasOpen) and Wm.StarOpen;
+  WhiskerAction := StarWasOpen and (E.Kind = evMouseUp) and
+    (not Wm.StarOpen) and (Wm.FmId <> 0);
+
   { Виходити з ядра нікуди: стіл і є система. }
   Wm.QuitRequested := False;
 
@@ -176,6 +186,13 @@ begin
     for I := 0 to High(Damage) do
       Blit(Damage[I]);
   end;
+
+  { OPEN — right-click відкрив вуса; ACTION — вибрана дія встановила Wm.FmId,
+    тобто саме діалог підтвердження Командера, і він уже намальований на GOP. }
+  if WhiskerOpened then
+    Say('WSM-WM WHISKER OPEN'#10);
+  if WhiskerAction then
+    Say('WSM-WM WHISKER ACTION=PASS'#10);
 
   { Звіт після малювання: позначка в журналі означає, що кадр уже на екрані. }
   if Wm.MenuSel <> Menu then
