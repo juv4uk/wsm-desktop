@@ -507,4 +507,4 @@ wasi-files-selftest: wsm_wasi_files.pas wsm_wasi_files_selftest.pas wsm_wasi_san
 
 fpc-system-build-selftest: wsm_fpc_system_build_selftest.pas wsm_sens_package_model.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-system-build-selftest wsm_fpc_system_build_selftest.pas
-	./wsw-fpc-system-build-selftest
+	cd ../.. && tools/pascal/wsw-fpc-system-build-selftest
