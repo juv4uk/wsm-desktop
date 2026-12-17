@@ -22,8 +22,13 @@
 # 2026-12-17 (+19, string): пошук дій і пункти меню (#1898, #1900) та системна
 # power-група (f1d7c73) працюють із тією самою моделлю vy_actions на string.
 # Ці зміни влилися, коли перевірка на main не доходила до кінця.
-string=1453
+string=1467
 array of=76
 try=46
 TStringList=27
 class=13
+#
+# 2026-12-17: +14 string — новий юніт vy_actions_audit (аудит моделі дій)
+# і його самотест. Усі рядки в ньому — bounded shortstring
+# (string[ActionIdentifierMax], string[ActionAuditTextMax]);
+# ратчет рахує саме слово string, тому число росте.
