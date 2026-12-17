@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Kernel power control (FPC)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kernel/src/wsm.acpi.pas"
+      - "kernel/src/wsm.power.pas"
+      - "kernel/src/wsm.power_x86_64.pas"
+      - "kernel/tests/wsm_power_selftest.lpr"
+      - ".github/workflows/kernel-power.yml"
+  pull_request:
+    paths:
+      - "kernel/src/wsm.acpi.pas"
+      - "kernel/src/wsm.power.pas"
+      - "kernel/src/wsm.power_x86_64.pas"
+      - "kernel/tests/wsm_power_selftest.lpr"
+      - ".github/workflows/kernel-power.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-power-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  power:
+    name: ACPI S5 and x86 power-I/O self-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Free Pascal and binutils
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 binutils
+          test "$(fpc -iV)" = "3.2.2"
+      - name: Compile and run deterministic power witnesses
+        run: |
+          set -euo pipefail
+          mkdir -p build/kernel
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel/src \
+            -obuild/kernel/wsm-power-selftest \
+            kernel/tests/wsm_power_selftest.lpr
+          build/kernel/wsm-power-selftest
+      - name: Verify privileged x86 port instructions
+        run: |
+          set -euo pipefail
+          objdump -d build/kernel/wsm_power_x86_64.o > build/kernel/wsm_power_x86_64.dis
+          grep -Eq '[[:space:]]in[[:space:]]' build/kernel/wsm_power_x86_64.dis
+          grep -Eq '[[:space:]]out[[:space:]]' build/kernel/wsm_power_x86_64.dis
+          echo "WSM_POWER_X86_64_OBJECT_OK"
+      - name: Summarize a power-backend failure
+        if: failure()
+        run: |
+          {
+            echo "### Kernel power control failed"
+            echo "ACPI table parsing, bounded port-I/O witnesses or x86 instruction checks failed."
+            echo "Hosted tests never invoke privileged IN/OUT callbacks."
+          } >> "$GITHUB_STEP_SUMMARY"
