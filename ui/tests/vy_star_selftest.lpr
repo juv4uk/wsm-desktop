@@ -524,6 +524,62 @@ begin
         Dup := True;
   Check('напрямки переходу різні', not Dup);
 end;
+
+procedure TestSubTargets;
+var
+  Menus: array[0..3] of LongInt;
+  K, M, N, Sub: LongInt;
+  It: TStarItem;
+  Ok, Found: Boolean;
+begin
+  { Кожен Sub мусить указувати на РЕАЛЬНЕ меню, а не на вигаданий
+    номер: інакше вус веде в порожнечу, і підменю не відкриється. }
+  Menus[0] := stMenuRoot;
+  Menus[1] := stMenuZoom;
+  Menus[2] := stMenuGo;
+  Menus[3] := stMenuApp;
+
+  Ok := True;
+  for M := 0 to High(Menus) do
+    for K := 0 to StarItemCount(Menus[M]) - 1 do
+    begin
+      Sub := StarItem(Menus[M], K).Sub;
+      if Sub <> -1 then
+      begin
+        Found := False;
+        { Окрема змінна: FPC забороняє присвоювати змінній циклу. }
+        for N := 0 to High(Menus) do
+          if Menus[N] = Sub then
+            Found := True;
+        if not Found then
+          Ok := False;
+      end;
+    end;
+  Check('кожен Sub вказує на наявне меню', Ok);
+
+  { Пункт із підменю не має водночас мати власну дію — інакше
+    незрозуміло, що станеться при натиску. }
+  Ok := True;
+  for M := 0 to High(Menus) do
+    for K := 0 to StarItemCount(Menus[M]) - 1 do
+    begin
+      It := StarItem(Menus[M], K);
+      if (It.Sub <> -1) and (It.Act <> saNone) then
+        Ok := False;
+    end;
+  Check('пункт із підменю не має власної дії', Ok);
+
+  { Зворотне: пункт без підменю мусить мати дію, інакше він мертвий. }
+  Ok := True;
+  for M := 0 to High(Menus) do
+    for K := 0 to StarItemCount(Menus[M]) - 1 do
+    begin
+      It := StarItem(Menus[M], K);
+      if (It.Sub = -1) and (It.Act = saNone) then
+        Ok := False;
+    end;
+  Check('пункт без підменю має дію', Ok);
+end;
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -548,6 +604,7 @@ begin
   TestItemCount;
   TestRootMenu;
   TestItemBounds;
+  TestSubTargets;
   TestZoomAndGoContents;
   TestZoomMenu;
   TestGoMenu;
