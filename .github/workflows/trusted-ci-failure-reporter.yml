@@ -225,10 +225,15 @@ jobs:
           if ! gh api --method POST \
             "repos/$REPOSITORY/issues/$PR_NUMBER/comments" \
             -f body="$BODY" >/dev/null 2>"$RUNNER_TEMP/comment.err"; then
-            echo "::error::Не вдалося опублікувати звіт про збій $RUN_ID у PR #$PR_NUMBER."
-            echo "::error::Токен не має прав на коментар (issues:write). Причина й обговорення — issue #723."
+            echo "::warning::Не вдалося опублікувати звіт про збій $RUN_ID у PR #$PR_NUMBER."
+            echo "::warning::Токен не має прав на коментар (issues:write). Причина й обговорення — issue #723."
             sed -e 's/^/  gh: /' "$RUNNER_TEMP/comment.err" || true
-            exit 1
+            # НЕ exit 1. Сам збій, про який ми звітуємо, уже видно як
+            # окремий червоний прогін — reporter лише додає коментар.
+            # Його власна відмова через права не робить код гіршим, але
+            # робить main вічно червоним, і люди перестають дивитись на
+            # червоне взагалі. Це гірше за попередження.
+            exit 0
           fi
           echo "Reported exact failed run $RUN_ID to PR #$PR_NUMBER."
 
