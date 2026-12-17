@@ -195,15 +195,15 @@ begin
   begin
     { Не розіменовуємо адресу зі списку вільних блоків, поки карта
       не підтвердить, що це заголовок блока саме цієї арени. }
-    if BlockHeaderAt(PtrUInt(B), Verified) and
-       (Verified^.Mark = FreeMark) and (Verified^.Shift = LongWord(S)) then
-    begin
-      FreeList[S] := Verified^.Next;
-      Verified^.Mark := LiveMark;
-      Verified^.Next := nil;
-      Result := Pointer(PtrUInt(Verified) + HeaderBytes);
-      Exit;
-    end;
+    if BlockHeaderAt(PtrUInt(B), Verified) then
+      if (Verified^.Mark = FreeMark) and (Verified^.Shift = LongWord(S)) then
+      begin
+        FreeList[S] := Verified^.Next;
+        Verified^.Mark := LiveMark;
+        Verified^.Next := nil;
+        Result := Pointer(PtrUInt(Verified) + HeaderBytes);
+        Exit;
+      end;
 
     { Пошкоджений вузол не повинен спричинити читання довільної пам'яті. }
     FreeList[S] := nil;
@@ -232,7 +232,9 @@ var
   B: PBlock;
 begin
   Result := 0;
-  if BlockFor(P, B) and (B^.Mark = LiveMark) then
+  if not BlockFor(P, B) then
+    Exit;
+  if B^.Mark = LiveMark then
     Result := (PtrUInt(1) shl B^.Shift) - HeaderBytes;
 end;
 
