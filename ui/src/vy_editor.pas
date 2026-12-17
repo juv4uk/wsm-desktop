@@ -35,6 +35,8 @@ const
   EditorCmdBuild = CmdAppBase + 11;
   EditorCmdCancelBuild = CmdAppBase + 12;
   EditorCmdRun = CmdAppBase + 13;
+  EditorCmdBuildK = CmdAppBase + 20;     { «Кісточка → Зібрати» }
+  EditorCmdRunK = CmdAppBase + 21;       { «Кісточка → Зібрати й запустити» }
   EditorDiagMax = 64;
   EditorDiagPaneRows = 8;
   EditorDiagVisible = 5;
@@ -72,6 +74,8 @@ procedure EditorMouseMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure EditorMouseUp;
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 function EditorTakeBuildRequest(out Path: string): Boolean;
+{ True, якщо поточну збірку просили Кісточкою (хост запускає kistochka, не fpc). }
+function EditorBuildUsesKistochka: Boolean;
 function EditorTakeBuildCancel: Boolean;
 procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
@@ -114,6 +118,7 @@ type
     DiagnosticCount, SelectedDiagnostic: LongInt;
     BuildBusy, BuildAfterSave, BuildRequested, BuildCancelRequested: Boolean;
     BuildPath: string;
+    BuildKistochka: Boolean;        { збирати Кісточкою, а не FPC }
     RunAfterBuild, RunRequested, RunBusy, RunStopRequested, ShowOutput: Boolean;
     RunPath: string;
     { Останні рядки виводу програми: рівно стільки, скільки видно в панелі. }
@@ -222,6 +227,8 @@ begin
   AppCommand(E, 'editor.build', 'Файл', 'Зібрати', 'f9', EditorCmdBuild);
   AppCommand(E, 'editor.run', 'Файл', 'Запустити', 'ctrl+f9', EditorCmdRun);
   AppCommand(E, 'editor.stop', 'Файл', 'Зупинити', '', EditorCmdCancelBuild);
+  AppCommand(E, 'editor.kistochka-build', 'Кісточка', 'Зібрати Кісточкою', 'shift+f9', EditorCmdBuildK);
+  AppCommand(E, 'editor.kistochka-run', 'Кісточка', 'Запустити Кісточкою', 'ctrl+shift+f9', EditorCmdRunK);
   AppCommand(E, 'editor.undo', 'Правка', 'Скасувати', 'ctrl+z', EditorCmdUndo);
   AppCommand(E, 'editor.redo', 'Правка', 'Повторити', 'ctrl+y', EditorCmdRedo);
   AppSeparator(E);
@@ -688,6 +695,11 @@ begin
   if Result then Session.BuildPath := '';
 end;
 
+function EditorBuildUsesKistochka: Boolean;
+begin
+  Result := Session.BuildKistochka;
+end;
+
 function EditorTakeBuildCancel: Boolean;
 begin
   Result := Session.BuildCancelRequested;
@@ -707,7 +719,10 @@ begin
   Session.ShowOutput := False;
   Session.DiagnosticCount := 0;
   Session.SelectedDiagnostic := -1;
-  Session.Status := 'FPC: збирання виконується';
+  if Session.BuildKistochka then
+    Session.Status := 'Кісточка: збирання виконується'
+  else
+    Session.Status := 'FPC: збирання виконується';
   EditorRefresh(Wm, Damage);
 end;
 
@@ -1005,7 +1020,7 @@ begin
     EditorCmdOpen:
       Session.Status := 'Відкрийте Pascal-файл у Командері';
     EditorCmdSave: EditorRequestSave;
-    EditorCmdBuild, EditorCmdRun:
+    EditorCmdBuild, EditorCmdRun, EditorCmdBuildK, EditorCmdRunK:
       if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
         Session.Status := 'Збирання вже виконується'
       else if Session.RunBusy or Session.RunRequested then
@@ -1014,17 +1029,22 @@ begin
         Session.Status := 'Спершу збережіть файл'
       else if EditModified(Session.Buffer) then
       begin
-        Session.RunAfterBuild := Cmd = EditorCmdRun;
+        Session.BuildKistochka := (Cmd = EditorCmdBuildK) or (Cmd = EditorCmdRunK);
+        Session.RunAfterBuild := (Cmd = EditorCmdRun) or (Cmd = EditorCmdRunK);
         Session.BuildAfterSave := True;
         QueueIO(eioSave, Session.Path);
         Session.Status := 'Зберігаю перед збиранням…';
       end
       else
       begin
-        Session.RunAfterBuild := Cmd = EditorCmdRun;
+        Session.BuildKistochka := (Cmd = EditorCmdBuildK) or (Cmd = EditorCmdRunK);
+        Session.RunAfterBuild := (Cmd = EditorCmdRun) or (Cmd = EditorCmdRunK);
         Session.BuildPath := Session.Path;
         Session.BuildRequested := True;
-        Session.Status := 'Готую запуск FPC…';
+        if Session.BuildKistochka then
+          Session.Status := 'Готую збирання Кісточкою…'
+        else
+          Session.Status := 'Готую запуск FPC…';
       end;
     EditorCmdCancelBuild:
       if Session.RunBusy or Session.RunRequested then
