@@ -1,318 +1,254 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{
-  Виконувана оболонка Кісточки.
-
-  Два режими:
-
-    kistochka ФАЙЛ.pas          — розібрати й сказати, чи приймається;
-    kistochka --emit ФАЙЛ.pas   — розібрати, перевірити типи й видати
-                                  текст Pascal на stdout.
-
-  Другий режим і є сенсом існування проєкту: згенерований текст можна
-  скомпілювати СПРАВЖНІМ Free Pascal і порівняти поведінку. Компілятор,
-  який перевіряє себе лише собою, не доводить нічого.
-}
+{ Виконувана оболонка Кісточки: читає файл у фіксований буфер,
+  перевіряє граматику й будує AST. Генерації коду на цьому етапі немає. }
 
 program kistochka;
 
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser, kistochka_ast, kistochka_symbols, kistochka_types,
-  kistochka_codegen, kistochka_backend;
+  {$IFDEF UNIX}BaseUnix,{$ENDIF}
+  kistochka_parser, kistochka_ast, kistochka_codegen;
 
 const
   MaxSourceBytes = 1048576;
-  MaxCodeBytes = 4194304;
 
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
-  TCodeStorage = array[0..MaxCodeBytes - 1] of Char;
 
 var
   Source: TSourceBuffer;
-  Code: TCodeStorage;
-  InputFile: Text;
-  SourceLength, IoCode: LongInt;
-  C: Char;
+  InputFile: File;
+  SourceLength: LongInt;
+  FileBytes: Int64;
+  BytesRead: LongInt;
+  IoCode: LongInt;
   Error: TParseError;
-  Ast: TAst;
-  Symbols: TSymbolTable;
-  Types: TCheckContext;
-  Gen: TCodeGen;
-  Be: TBackend;
-  BBuf: TTextBuffer;
-  Buf: TCodeBuffer;
-  EmitOnly: Boolean;
-  AsmOnly: Boolean;
-  ArgFile: string;
-  Dup, TypeErrors: LongInt;
-  UsesMissing, UsesBad: LongInt;
-  Merged: TSourceBuffer;
-  MergedLen: LongInt;
+  Arena: TAstArena;
+  RootId: TAstNodeId;
+  ShowAst: Boolean;
+  OutputName: ShortString;
+  Image: TImage;
+  ImageLength, CodeOffset: LongInt;
+  CodeError: TCodeError;
+  OutputFile: File;
+  Written: LongInt;
+  FileArgumentIndex: LongInt;
   I: LongInt;
 
-function ReadWholeFile(const Path: string; var Buf: TSourceBuffer;
-  out Len: LongInt): Boolean;
-var
-  F: Text;
-  Ch: Char;
-  R: LongInt;
+procedure WriteNodeKind(Kind: TAstNodeKind);
 begin
-  Len := 0;
-  Assign(F, Path);
+  case Kind of
+    akProgram: Write('akProgram');
+    akUnit: Write('akUnit');
+    akBlock: Write('akBlock');
+    akConstSection: Write('akConstSection');
+    akTypeSection: Write('akTypeSection');
+    akVarSection: Write('akVarSection');
+    akConstDeclaration: Write('akConstDeclaration');
+    akTypeDeclaration: Write('akTypeDeclaration');
+    akVariableDeclaration: Write('akVariableDeclaration');
+    akRoutineDeclaration: Write('akRoutineDeclaration');
+    akParameter: Write('akParameter');
+    akNamedType: Write('akNamedType');
+    akPointerType: Write('akPointerType');
+    akArrayType: Write('akArrayType');
+    akRecordType: Write('akRecordType');
+    akEnumerationType: Write('akEnumerationType');
+    akIdentifier: Write('akIdentifier');
+    akIntegerLiteral: Write('akIntegerLiteral');
+    akCharacterLiteral: Write('akCharacterLiteral');
+    akBooleanLiteral: Write('akBooleanLiteral');
+    akNilLiteral: Write('akNilLiteral');
+    akExpression: Write('akExpression');
+    akUnaryExpression: Write('akUnaryExpression');
+    akBinaryExpression: Write('akBinaryExpression');
+    akCallExpression: Write('akCallExpression');
+    akFieldExpression: Write('akFieldExpression');
+    akIndexExpression: Write('akIndexExpression');
+    akDereferenceExpression: Write('akDereferenceExpression');
+    akAssignment: Write('akAssignment');
+    akCompoundStatement: Write('akCompoundStatement');
+    akIfStatement: Write('akIfStatement');
+    akWhileStatement: Write('akWhileStatement');
+    akForStatement: Write('akForStatement');
+    akRepeatStatement: Write('akRepeatStatement');
+    akCaseStatement: Write('akCaseStatement');
+    akCaseArm: Write('akCaseArm');
+    akEmptyStatement: Write('akEmptyStatement');
+    akAssemblerStatement: Write('akAssemblerStatement');
+  end;
+end;
+
+procedure WriteAst(const Value: TAstArena);
+begin
+  Write('AST nodes: ');
+  WriteLn(Value.Count);
+  for I := 0 to Value.Count - 1 do
+  begin
+    Write('node ');
+    Write(I);
+    Write(' ');
+    WriteNodeKind(Value.Nodes[I].Kind);
+    Write(' span=[');
+    Write(Value.Nodes[I].StartOffset);
+    Write(',');
+    Write(Value.Nodes[I].EndOffset);
+    Write(') parent=');
+    Write(Value.Nodes[I].Parent);
+    Write(' first=');
+    Write(Value.Nodes[I].FirstChild);
+    Write(' last=');
+    Write(Value.Nodes[I].LastChild);
+    Write(' next=');
+    Write(Value.Nodes[I].NextSibling);
+    Write(' value=');
+    Write(Value.Nodes[I].Value);
+    Write(' op=');
+    WriteLn(Value.Nodes[I].OperatorCode);
+  end;
+end;
+
+begin
+  ShowAst := False;
+  OutputName := '';
+  FileArgumentIndex := 1;
+  if (ParamCount = 2) and (ParamStr(1) = '--ast') then
+  begin
+    ShowAst := True;
+    FileArgumentIndex := 2;
+  end
+  else if (ParamCount = 3) and (ParamStr(1) = '-o') then
+  begin
+    OutputName := ParamStr(2);
+    FileArgumentIndex := 3;
+  end
+  else if ParamCount <> 1 then
+  begin
+    WriteLn('Використання: kistochka [--ast | -o ВИХІД] ФАЙЛ.pas');
+    Halt(2);
+  end;
+
+  Assign(InputFile, ParamStr(FileArgumentIndex));
   {$I-}
-  Reset(F);
-  R := IOResult;
+  Reset(InputFile, 1);
+  IoCode := IOResult;
   {$I+}
-  if R <> 0 then
-    Exit(False);
-  while not EOF(F) do
+  if IoCode <> 0 then
   begin
-    if Len >= MaxSourceBytes then
-    begin
-      Close(F);
-      Exit(False);
-    end;
+    Write('kistochka: не вдалося відкрити файл, код I/O = ');
+    WriteLn(IoCode);
+    Halt(2);
+  end;
+
+  {$I-}
+  FileBytes := FileSize(InputFile);
+  IoCode := IOResult;
+  {$I+}
+  if IoCode <> 0 then
+  begin
     {$I-}
-    Read(F, Ch);
-    R := IOResult;
+    Close(InputFile);
     {$I+}
-    if R <> 0 then
-      Break;
-    Buf[Len] := Ch;
-    Inc(Len);
+    Write('kistochka: не вдалося визначити розмір файла, код I/O = ');
+    WriteLn(IoCode);
+    Halt(2);
   end;
-  Close(F);
-  Result := True;
-end;
 
-{ Каталог файла без імені. }
-function DirOf(const Path: string): string;
-var I: LongInt;
-begin
-  I := Length(Path);
-  while (I > 0) and (Path[I] <> '/') do
-    Dec(I);
-  if I = 0 then
-    Result := ''
-  else
-    Result := Copy(Path, 1, I);
-end;
-
-{ Підтягнути оголошення interface усіх «uses». }
-{ Один буфер джерел: джерело юніта дописується в кінець Merged, і
-  зсуви імен стають ГЛОБАЛЬНИМИ. Інакше таблиця символів читала б ім'я
-  юніта з джерела програми — тиха порча замість помилки. }
-procedure ResolveUses(var A: TAst; const MainPath: string;
-  var Merged: TSourceBuffer; var MergedLen: LongInt;
-  out Missing, Bad: LongInt);
-var
-  NameId: TNodeId;
-  N: TNode;
-  UnitName, Path: string;
-  Src: TSourceBuffer;
-  Len, Guard, I, Base, BeforeCount, AfterCount: LongInt;
-  Err: TParseError;
-  Decls, Tail: TNodeId;
-  U: Char;
-begin
-  Missing := 0;
-  Bad := 0;
-  NameId := A.UsesList;
-  Guard := 0;
-  while NameId <> NoNode do
+  if (FileBytes < 0) or (FileBytes > MaxSourceBytes) then
   begin
-    Inc(Guard);
-    if Guard > 64 then
-      Break;
-    N := AstNode(A, NameId);
-    UnitName := '';
-    for Len := 0 to N.NameLen - 1 do
-      UnitName := UnitName + Source[N.NameOff + Len];
-    for I := 1 to Length(UnitName) do
+    {$I-}
+    Close(InputFile);
+    {$I+}
+    WriteLn('kistochka: файл більший за межу 1 MiB або має невідомий розмір');
+    Halt(2);
+  end;
+
+  SourceLength := LongInt(FileBytes);
+  BytesRead := 0;
+  if SourceLength > 0 then
+  begin
+    {$I-}
+    BlockRead(InputFile, Source[0], SourceLength, BytesRead);
+    IoCode := IOResult;
+    {$I+}
+    if (IoCode <> 0) or (BytesRead <> SourceLength) then
     begin
-      U := UnitName[I];
-      if (U >= 'A') and (U <= 'Z') then
-        UnitName[I] := Chr(Ord(U) + 32);
+      {$I-}
+      Close(InputFile);
+      {$I+}
+      Write('kistochka: неповне читання файла, код I/O = ');
+      Write(IoCode);
+      Write(', прочитано байтів ');
+      Write(BytesRead);
+      Write(', очікувалося ');
+      WriteLn(SourceLength);
+      Halt(2);
     end;
-    Path := DirOf(MainPath) + UnitName + '.pas';
-    if not ReadWholeFile(Path, Src, Len) then
+  end;
+
+  {$I-}
+  Close(InputFile);
+  IoCode := IOResult;
+  {$I+}
+  if IoCode <> 0 then
+  begin
+    Write('kistochka: помилка закриття файла, код I/O = ');
+    WriteLn(IoCode);
+    Halt(2);
+  end;
+
+  if ParseSourceWithAst(@Source[0], SourceLength, Arena, RootId, Error) then
+  begin
+    if OutputName <> '' then
     begin
-      Write(StdErr, 'Kistochka: не знайдено юніта ');
-      WriteLn(StdErr, UnitName);
-      Inc(Missing);
-    end
-    else if (MergedLen + Len + 1 > MaxSourceBytes) then
-    begin
-      Write(StdErr, 'Kistochka: забагато джерела для юніта ');
-      WriteLn(StdErr, UnitName);
-      Inc(Bad);
-    end
-    else
-    begin
-      { Джерело юніта — у кінець спільного буфера. }
-      Base := MergedLen;
-      for I := 0 to Len - 1 do
-        Merged[Base + I] := Src[I];
-      Merged[Base + Len] := #0;
-      MergedLen := Base + Len;
-      BeforeCount := AstCount(A);
-      if not ParseUnitInterfaceInto(@Merged[Base], Len, Err, A, Base, Decls) then
-    begin
-        Write(StdErr, 'Kistochka: юніт не розібрано: ');
-        Write(StdErr, UnitName);
-        Write(StdErr, ', код ');
-        Write(StdErr, Ord(Err.Code));
-        Write(StdErr, ', рядок ');
-        Write(StdErr, Err.Line);
-        Write(StdErr, ', стовпець ');
-        WriteLn(StdErr, Err.Column);
-        Inc(Bad);
-      end
-      else
+      if not GenerateElf(@Source[0], SourceLength, Arena, RootId, Image,
+        ImageLength, CodeError, CodeOffset) then
       begin
-        { Зсуви імен нових вузлів робимо глобальними. }
-        if Decls <> NoNode then
-        begin
-          { Контракт юніта — ПЕРЕД оголошеннями програми: інакше його
-            не видно в тілі, яке вже перевірене. }
-          Tail := Decls;
-          while AstNode(A, Tail).Next <> NoNode do
-            Tail := AstNode(A, Tail).Next;
-          A.Nodes[Tail - 1].Next := A.Root;
-          A.Root := Decls;
-        end;
+        Write('Kistochka: коду не створено, причина ');
+        Write(Ord(CodeError));
+        Write(', байт ');
+        WriteLn(CodeOffset);
+        Halt(1);
       end;
+      Assign(OutputFile, OutputName);
+      {$I-}
+      Rewrite(OutputFile, 1);
+      IoCode := IOResult;
+      if IoCode = 0 then
+      begin
+        BlockWrite(OutputFile, Image[0], ImageLength, Written);
+        IoCode := IOResult;
+        Close(OutputFile);
+        if IoCode = 0 then
+          IoCode := IOResult;
+      end;
+      {$I+}
+      if (IoCode <> 0) or (Written <> ImageLength) then
+      begin
+        Write('kistochka: не вдалося записати файл, код I/O = ');
+        WriteLn(IoCode);
+        Halt(2);
+      end;
+      {$IFDEF UNIX}
+      FpChmod(OutputName, &755);
+      {$ENDIF}
+      Halt(0);
     end;
-    NameId := N.Next;
-  end;
-end;
 
-begin
-  EmitOnly := (ParamCount = 2) and (ParamStr(1) = '--emit');
-  AsmOnly := (ParamCount = 2) and (ParamStr(1) = '--asm');
-  if EmitOnly or AsmOnly then
-    ArgFile := ParamStr(2)
-  else if ParamCount = 1 then
-    ArgFile := ParamStr(1)
-  else
-  begin
-    WriteLn('Використання: kistochka ФАЙЛ.pas');
-    WriteLn('              kistochka --emit ФАЙЛ.pas > ВИХІД.pas');
-    Halt(2);
-  end;
-
-  if not ReadWholeFile(ArgFile, Source, SourceLength) then
-  begin
-    WriteLn('kistochka: не вдалося прочитати ', ArgFile);
-    Halt(2);
-  end;
-
-  AstClear(Ast);
-  if not ParseSourceWithAst(@Source[0], SourceLength, Error, Ast) then
-  begin
-    Write('Kistochka: відмова, код помилки ');
-    Write(Ord(Error.Code));
-    Write(', рядок ');
-    Write(Error.Line);
-    Write(', стовпець ');
-    WriteLn(Error.Column);
-    Halt(1);
-  end;
-
-  { «uses»: знайти сусідні .pas і взяти ЛИШЕ їхні interface.
-    Контракт юніта — це його interface; тіла чужих юнітів нам не
-    потрібні й не мають потрапляти в наше дерево. }
-  { Спільний буфер джерел: програма з 0, далі юніти. }
-  for I := 0 to SourceLength - 1 do
-    Merged[I] := Source[I];
-  Merged[SourceLength] := #0;
-  MergedLen := SourceLength;
-  ResolveUses(Ast, ArgFile, Merged, MergedLen, UsesMissing, UsesBad);
-
-  if not (EmitOnly or AsmOnly) then
-  begin
     WriteLn('Kistochka: syntax accepted');
+    if ShowAst then
+      WriteAst(Arena);
     Halt(0);
   end;
 
-  SymInit(Symbols);
-  SymBuildFromAst(Symbols, Ast, @Merged[0], Dup);
-  { Дублікат оголошення — помилка, а не побажання. Раніше лічильник
-    записувався й ніде не читався: «var x: LongInt; var x: Boolean»
-    проходило, перемагало перше, і перевірка типів думала, що x цілий. }
-  if Dup > 0 then
-  begin
-    Write(StdErr, 'Kistochka: повторних оголошень ');
-    WriteLn(StdErr, Dup);
-  end;
-  TypeInit(Types, @Ast, @Symbols, @Merged[0]);
-  TypeErrors := TypeCheckAll(Types);
-  if TypeErrors > 0 then
-  begin
-    Write('Kistochka: типових помилок ');
-    WriteLn(TypeErrors);
-    for I := 0 to TypeErrorCount(Types) - 1 do
-    begin
-      Write('  рядок ');
-      Write(TypeErrorAt(Types, I).Line);
-      Write(', стовпець ');
-      Write(TypeErrorAt(Types, I).Column);
-      Write(': ');
-      WriteLn(TypeErrorCodeName(TypeErrorAt(Types, I).Code));
-    end;
-    Halt(1);
-  end;
-
-  { --asm: власний бекенд, x86-64 без libc. }
-  if AsmOnly then
-  begin
-    BBuf.Text := @Code[0];
-    BBuf.Length := 0;
-    BBuf.Capacity := MaxCodeBytes;
-    BBuf.Overflow := False;
-    Code[0] := #0;
-    BeInit(Be, @Ast, @Source[0], @Symbols, @BBuf);
-    if not BeGenerate(Be) then
-    begin
-      WriteLn('Kistochka: асемблер не вліз у буфер');
-      Halt(1);
-    end;
-    { Попередження — у stderr: stdout несе асемблер, і будь-який
-      зайвий рядок там ламає as («invalid character in mnemonic»). }
-    if BeUnsupported(Be) > 0 then
-    begin
-      Write(StdErr, 'Kistochka: не підтримано вузлів ');
-      WriteLn(StdErr, BeUnsupported(Be));
-    end;
-    I := 0;
-    while (I < MaxCodeBytes) and (Code[I] <> #0) do
-    begin
-      Write(Code[I]);
-      Inc(I);
-    end;
-    Halt(0);
-  end;
-
-  Buf.Text := @Code[0];
-  Buf.Length := 0;
-  Buf.Capacity := MaxCodeBytes;
-  Buf.Overflow := False;
-  Code[0] := #0;
-  CgInit(Gen, @Ast, @Merged[0], @Buf);
-  CgSetOwnLimit(Gen, SourceLength);
-  if not CgGenerate(Gen) then
-  begin
-    WriteLn('Kistochka: вихідний текст не вліз у буфер');
-    Halt(1);
-  end;
-
-  I := 0;
-  while (I < MaxCodeBytes) and (Code[I] <> #0) do
-  begin
-    Write(Code[I]);
-    Inc(I);
-  end;
-  Halt(0);
+  Write('Kistochka: відмова, код помилки ');
+  Write(Ord(Error.Code));
+  Write(', рядок ');
+  Write(Error.Line);
+  Write(', стовпець ');
+  Write(Error.Column);
+  Write(', байт ');
+  WriteLn(Error.Offset);
+  Halt(1);
 end.
