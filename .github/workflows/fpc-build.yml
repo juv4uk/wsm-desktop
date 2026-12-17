@@ -148,6 +148,11 @@ jobs:
       - name: Bazar install plan self-test
         run: make -C tools/pascal bazar-install-plan-selftest
 
+      - name: GPT image writer self-test (#1653)
+        run: |
+          make -C tools/pascal wsm-gpt-image-selftest wsm-gpt-image
+          sh tests/test-gpt-image.sh
+
       - name: Bazar CPU ISA level self-test
         run: make -C tools/pascal bazar-cpu-isa-selftest
 

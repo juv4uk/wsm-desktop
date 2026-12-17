@@ -94,6 +94,10 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 | Керування лише через інтерфейс, без терміналу | [ADR 0015](docs/decisions/0015-no-terminal-gui-managed-system.md) |
 | Система й пакетний менеджер знають залізо | [ADR 0033](docs/decisions/0033-hardware-oriented-system.md) |
 | Два рівні пакетів | [ADR 0029](docs/decisions/0029-two-level-packages.md) |
+| Консоль, serial і recovery — три різні речі | [ADR 0038](docs/decisions/0038-console-serial-recovery.md) |
+| Межі POSIX і WASI в хост-шарі | [ADR 0037](docs/decisions/0037-posix-wasi-boundaries.md) |
+| Коли база підмножини Паскаля може зрости | [ADR 0041](docs/decisions/0041-subset-ratchet-growth.md) |
+| Підмножина Pascal, якою пишемо UI | [PASCAL-SUBSET](docs/PASCAL-SUBSET.md) |
 
 Напрям задав власник; статуси самих ADR (зокрема `proposed`) змінює тільки він. Система має збирати сама себе компілятором FPC; нового Python не пишемо.
 
