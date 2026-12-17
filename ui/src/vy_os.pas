@@ -452,7 +452,7 @@ begin
   DiskReadHook := Read;
 end;
 
-function OsDiskInfo(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+function OsDiskInfo(Index: LongInt; out Name: TOsDiskName; out Sectors: QWord): Boolean;
 begin
   Name := '';
   Sectors := 0;
