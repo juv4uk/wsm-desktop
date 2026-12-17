@@ -154,6 +154,11 @@ jobs:
       - name: Komora format types self-test (ADR 0044)
         run: make -C tools/pascal wsm-komora-types-selftest
 
+      - name: Komora SHA-256, reader self-test and image test (ADR 0044, P1)
+        run: |
+          make -C tools/pascal wsm-sha256-selftest wsm-komora-selftest wsm-komora
+          sh tests/test-komora-image.sh
+
       - name: GPT image writer and FAT32 ESP self-test (#1653)
         run: |
           make -C tools/pascal wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image
