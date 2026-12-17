@@ -1,4 +1,4 @@
-# План збірки Plasma 6.5.5 — обчислено моделлю SENS
+# План залежностей Plasma 6.5.5 — обчислено FPC-еталоном моделі
 
 **Джерело каталогу:** `gnu/packages/kde-plasma.scm` на pinned коміті
 `4e5195be20d9b124df8a8bb69213412236e4668e`.
@@ -42,5 +42,8 @@
 
 ## Що це доводить
 
-Що модель SENS обробляє **справжній** граф залежностей із pinned Guix і дає
-коректний порядок без циклів. Це рівень SOURCE + обчислення, не BUILD.
+FPC 3.3.1 reference implementation обробляє **внутрішній граф Plasma**,
+витягнутий із pinned Guix, і дає порядок без циклів у межах 65 визначень
+та 147 ребер цього файлу. Це не доводить виконання `wsm/sens/kataloh-plasma.lisp`
+у SENS і не є збіркою Plasma. Це рівень SOURCE + FPC reference execution,
+не SENS runtime і не BUILD.
