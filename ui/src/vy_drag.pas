@@ -11,6 +11,8 @@
 }
 unit vy_drag;
 
+{$mode objfpc}{$H-}
+
 interface
 
 uses
