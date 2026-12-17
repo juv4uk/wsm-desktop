@@ -45,8 +45,20 @@ type
     RunsOtherPrograms: Boolean;
   end;
 
+{ Доступ програми до файлів — те, що хост уже перевірив.
+  FPC не парсить JSON: сюди приходить готовий запис. }
+  TProgramAccess = record
+    ReadsFiles: Boolean;
+    WritesFiles: Boolean;
+    SeesHostFiles: Boolean;
+  end;
+
 procedure LensInit(var L: TLens; Kind: TLensKind; const Name: string);
 procedure LensAdd(var L: TLens; Level: TFactLevel; const Text: string);
+
+{ Лінза програми: що вона бачить і чи може змінити. }
+function LensForProgram(const Name: string;
+  const Access: TProgramAccess): TLens;
 
 { Лінза пакета: що він уміє і чого просить. }
 function LensForPackage(const Name: string;
@@ -107,6 +119,25 @@ begin
   L.Facts[L.Count].Level := Level;
   L.Facts[L.Count].Text := Text;
   Inc(L.Count);
+end;
+
+function LensForProgram(const Name: string;
+  const Access: TProgramAccess): TLens;
+begin
+  LensInit(Result, lkProgram, Name);
+
+  if Access.SeesHostFiles then
+    LensAdd(Result, flDanger, 'бачить файли системи, не лише своєї теки')
+  else
+    LensAdd(Result, flSafe, 'бачить лише файли у своїй теці');
+
+  if Access.WritesFiles then
+    LensAdd(Result, flDanger, 'може змінити файли')
+  else
+    LensAdd(Result, flSafe, 'нічого не змінює');
+
+  if not Access.ReadsFiles then
+    LensAdd(Result, flInfo, 'не читає файлів узагалі');
 end;
 
 function LensForPackage(const Name: string;

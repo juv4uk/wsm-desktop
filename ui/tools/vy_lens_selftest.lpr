@@ -2,7 +2,7 @@
 program vy_lens_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, vy_lens;
-var Fails, Checks: LongInt; L: TLens; R: TPackageRights;
+var Fails, Checks: LongInt; L: TLens; R: TPackageRights; A: TProgramAccess;
 
 procedure Check(const N: string; C: Boolean);
 begin
@@ -63,6 +63,23 @@ begin
   R.WritesFiles := True; R.UsesNetwork := False; R.RunsOtherPrograms := False;
   L := LensForPackage('один', R);
   Check('бейдж однієї небезпеки', LensBadge(L) = '1 небезпека');
+
+  { лінза програми }
+  A.ReadsFiles := True; A.WritesFiles := False; A.SeesHostFiles := False;
+  L := LensForProgram('читач', A);
+  Check('програма в теці: без небезпеки', not LensHasDanger(L));
+  Check('програма в теці: два безпечні факти',
+    LensCountLevel(L, flSafe) = 2);
+
+  A.ReadsFiles := True; A.WritesFiles := True; A.SeesHostFiles := True;
+  L := LensForProgram('всеїд', A);
+  Check('бачить хост + пише: дві небезпеки',
+    LensCountLevel(L, flDanger) = 2);
+  Check('бейдж двох небезпек', LensBadge(L) = '2 небезпеки');
+
+  A.ReadsFiles := False; A.WritesFiles := False; A.SeesHostFiles := False;
+  L := LensForProgram('німий', A);
+  Check('не читає — нейтральний факт', LensCountLevel(L, flInfo) = 1);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
