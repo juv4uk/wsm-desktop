@@ -985,6 +985,21 @@ begin
   Cache.E[Slot].Seq := Seq;
 end;
 
+procedure PruneTrashSequenceCache(var Cache: TTrashSeqCache; Fs: TFs);
+var
+  I, Kept: LongInt;
+begin
+  Kept := 0;
+  for I := 0 to Cache.N - 1 do
+    if Fs.Exists(Cache.E[I].Path.Name) then
+    begin
+      if Kept <> I then
+        Cache.E[Kept] := Cache.E[I];
+      Inc(Kept);
+    end;
+  Cache.N := Kept;
+end;
+
 { Застосовує політику смітника. Повертає True, якщо мету досягнуто. }
 function EnforceTrash(C: TCommander; ProtectSeq: LongInt;
   Needed, Free: Int64): Boolean;
@@ -1131,11 +1146,8 @@ begin
     LastDone := TrashEmpty(Fs, Trash, LastPurgedBytes, LastSkipped);
     LastPurged := LastDone;
     UndoN := 0;               { у відкладених діях були посилання на смітник }
-    { Номери невдалих видалень зберігаємо; кеш очищаємо лише після повного успіху. }
-    if LastSkipped = 0 then
-    begin
-      TrashSeqCache.N := 0;
-    end;
+    { Після часткового спорожнення лишаємо номери лише тих шляхів, які ще існують. }
+    PruneTrashSequenceCache(TrashSeqCache, Fs);
     Cancel;
     Reload(0);
     Reload(1);

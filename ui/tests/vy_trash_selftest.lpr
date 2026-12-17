@@ -548,12 +548,16 @@ begin
   Fs.FailPath := '/Кошик/item000';
 
   C := TCommander.Create(Fs);
-  C.TrashSeq := 300;
-  C.TrashSeqCache.N := 1;
-  C.TrashSeqCache.E[0].Path.Name := Fs.FailPath;
-  C.TrashSeqCache.E[0].Path.IsDir := False;
-  C.TrashSeqCache.E[0].Path.Size := 1;
-  C.TrashSeqCache.E[0].Seq := 300;
+  C.TrashSeq := 555;
+  C.TrashSeqCache.N := TRASH_MAX_ENTRIES;
+  for I := 0 to TRASH_MAX_ENTRIES - 1 do
+  begin
+    C.TrashSeqCache.E[I].Path.Name :=
+      '/Кошик/item' + Format('%.3d', [I]);
+    C.TrashSeqCache.E[I].Path.IsDir := False;
+    C.TrashSeqCache.E[I].Path.Size := 1;
+    C.TrashSeqCache.E[I].Seq := 300 + I;
+  end;
 
   Ok := C.RequestEmptyTrash;
   Check('часткове спорожнення приймає першу сторінку', Ok and
@@ -565,10 +569,10 @@ begin
     Ok and (C.LastDone = TRASH_MAX_ENTRIES - 1) and
     (C.LastSkipped = 1) and Fs.Exists(Fs.FailPath) and
     Fs.Exists('/Кошик/item256'));
-  Check('після часткової відмови кеш зберігає послідовність предмета',
+  Check('після часткової відмови кеш прибирає знищені шляхи',
     (C.TrashSeqCache.N = 1) and
     (C.TrashSeqCache.E[0].Path.Name = Fs.FailPath) and
-    (C.TrashSeqCache.E[0].Seq = 300) and (C.TrashSeq = 300));
+    (C.TrashSeqCache.E[0].Seq = 300) and (C.TrashSeq = 555));
   Check('після відмови в Кошику лишилися лише невдалий і наступна сторінка',
     TrashScan(Fs, C.Trash, L) and (L.N = 2) and (not L.More));
 
