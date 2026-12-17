@@ -51,6 +51,7 @@ var
   DecodedLetter: TAPCHXILetter;
   IsUpper: Boolean;
   Symbol: TAPCHXISymbolId;
+  Kind: TAPCHXICellKind;
   Counts: array[TAPCHXICellKind] of Integer;
 begin
   for I := 0 to 32 do
@@ -87,8 +88,8 @@ begin
     Check(DecodedCell = I, 'symbol-to-coordinate round-trip');
   end;
 
-  for I := Low(TAPCHXICellKind) to High(TAPCHXICellKind) do
-    Counts[TAPCHXICellKind(I)] := 0;
+  for Kind := Low(TAPCHXICellKind) to High(TAPCHXICellKind) do
+    Counts[Kind] := 0;
 
   for I := 0 to 127 do
     Inc(Counts[APCHXIClassify(Byte(I))]);
