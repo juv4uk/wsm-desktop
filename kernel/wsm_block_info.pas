@@ -42,8 +42,33 @@ procedure WsmBlockInfoReset;
 { Рядок для вікна. False, коли проби ще не було: вікно тоді нічого не показує. }
 function WsmBlockInfoLine(const Info: TWsmKernelBlockInfo; out Line: string): Boolean;
 
-{ Той самий рядок для знімка WsmBlockInfo; підходить як TOsStorageHook. }
+{ Рядок про VirtIO для знімка WsmBlockInfo (індекс 0 у WsmStorageLine). }
 function WsmBlockInfoStorageLine(out Line: string): Boolean;
+
+type
+  { SATA: що ядро довело про контролер AHCI. Огляд (Inventory) лише читає регістри, тому на
+    справжньому залізі нічого не змінює; читання секторів робиться лише у віртуальній машині. }
+  TWsmAhciInfo = record
+    State: TWsmBlockProbeState;
+    Bus, Dev, Func: Byte;
+    Inventory: Boolean;        { лише огляд, без команд }
+    Ports: Byte;               { реалізованих портів }
+    SataDisks: Byte;           { живих SATA-дисків за сигнатурою }
+    ReadOk: Byte;              { дисків, чий сектор 0 прочитано }
+  end;
+
+var
+  WsmAhciInfo: TWsmAhciInfo;
+
+procedure WsmAhciInfoReset;
+function WsmAhciInfoLine(const Info: TWsmAhciInfo; out Line: string): Boolean;
+
+const
+  { Скільки рядків про сховище може віддати ядро вікну. }
+  WsmStorageLines = 2;
+
+{ Рядок за номером для вікна «Система»: 0 VirtIO, 1 SATA. Підходить як TOsStorageHook. }
+function WsmStorageLine(Index: LongInt; out Line: string): Boolean;
 
 implementation
 
@@ -58,6 +83,16 @@ end;
 function Hex2(V: Byte): string;
 begin
   Result := HexNibble(V shr 4) + HexNibble(V and 15);
+end;
+
+function DecByte(V: Byte): string;
+begin
+  if V >= 100 then
+    Result := Chr(Ord('0') + V div 100) + Chr(Ord('0') + (V div 10) mod 10) + Chr(Ord('0') + V mod 10)
+  else if V >= 10 then
+    Result := Chr(Ord('0') + V div 10) + Chr(Ord('0') + V mod 10)
+  else
+    Result := Chr(Ord('0') + V);
 end;
 
 function Bdf(const Info: TWsmKernelBlockInfo): string;
@@ -98,6 +133,54 @@ end;
 function WsmBlockInfoStorageLine(out Line: string): Boolean;
 begin
   Result := WsmBlockInfoLine(WsmBlockInfo, Line);
+end;
+
+
+procedure WsmAhciInfoReset;
+begin
+  FillChar(WsmAhciInfo, SizeOf(WsmAhciInfo), 0);
+  WsmAhciInfo.State := bpsNotProbed;
+end;
+
+function WsmAhciInfoLine(const Info: TWsmAhciInfo; out Line: string): Boolean;
+var
+  Where: string;
+begin
+  Line := '';
+  Result := True;
+  Where := 'SATA ' + Hex2(Info.Bus) + ':' + Hex2(Info.Dev) + '.' + HexNibble(Info.Func and 7);
+  case Info.State of
+    bpsAbsent:  Line := 'SATA: контролера немає';
+    bpsSkipped: Line := 'SATA: пропущено';
+    bpsFailed:  Line := Where + ': збій';
+    bpsReady:
+      begin
+        if Info.Inventory then
+        begin
+          if Info.SataDisks = 0 then
+            Line := Where + ': дисків нема (огляд)'
+          else
+            Line := Where + ': дисків ' + DecByte(Info.SataDisks) + ' (огляд)';
+        end
+        else if Info.ReadOk = 0 then
+          Line := Where + ': не читається'
+        else
+          Line := Where + ': диск ' + DecByte(Info.ReadOk) + ', читання';
+      end;
+  else
+    Result := False;
+  end;
+end;
+
+function WsmStorageLine(Index: LongInt; out Line: string): Boolean;
+begin
+  Line := '';
+  case Index of
+    0: Result := WsmBlockInfoStorageLine(Line);
+    1: Result := WsmAhciInfoLine(WsmAhciInfo, Line);
+  else
+    Result := False;
+  end;
 end;
 
 end.
