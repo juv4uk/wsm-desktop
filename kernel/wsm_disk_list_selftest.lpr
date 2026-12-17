@@ -33,7 +33,8 @@ end;
 
 var
   B: TBlockBuffer;
-  Name: ShortString;
+  Name: TWsmDiskName;
+  MaxName, TooLongName: ShortString;
   N: QWord;
   I: LongInt;
 begin
@@ -45,6 +46,19 @@ begin
   Check('нуль секторів відхиляється', not WsmDiskAdd('A', 0, @Reader, 0));
   Check('без процедури читання відхиляється', not WsmDiskAdd('A', 5, nil, 0));
   Check('нічого з відхиленого не додалось', WsmDiskCount = 0);
+
+  MaxName := '';
+  for I := 1 to WSM_DISK_NAME_MAX do
+    MaxName := MaxName + 'N';
+  Check('назва на межі 63 байти зберігається без обрізання',
+    WsmDiskAdd(MaxName, 5, @Reader, 0) and
+    WsmDiskInfo(0, Name, N) and
+    (Length(Name) = WSM_DISK_NAME_MAX) and (Name = MaxName));
+  WsmDiskClear;
+  TooLongName := MaxName + 'N';
+  Check('назва понад 63 байти відхиляється',
+    not WsmDiskAdd(TooLongName, 5, @Reader, 0));
+  Check('відхилена назва не потрапляє до реєстру', WsmDiskCount = 0);
 
   Check('додано диск', WsmDiskAdd('SATA 00:1f.2 порт 2', 5, @Reader, 42));
   Check('інформація', WsmDiskInfo(0, Name, N) and (Name = 'SATA 00:1f.2 порт 2') and (N = 5));
