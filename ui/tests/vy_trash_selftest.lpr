@@ -402,6 +402,32 @@ begin
   Fs.Free;
 end;
 
+procedure TestTrashEmptyNestedDirectoryBeyondLimit;
+var
+  Fs: TTruncatedFs;
+  C: TCommander;
+  I: LongInt;
+begin
+  Fs := TTruncatedFs.Create;
+  Fs.AddDir('/Кошик');
+  Fs.AddDir('/Кошик/велика');
+  for I := 0 to TRASH_MAX_ENTRIES do
+    Fs.AddFile('/Кошик/велика/item' + Format('%.3d', [I]), 0);
+
+  C := TCommander.Create(Fs);
+  Check('запит спорожнення бачить вкладену теку', C.RequestEmptyTrash);
+  C.Confirm;
+  Check('вкладене видалення проходить усі сторінки понад EntryMax',
+    (C.LastDone = 1) and (C.LastSkipped = 0) and
+    (not Fs.Exists('/Кошик/велика')));
+  Check('257-й дочірній запис також прибрано',
+    (Fs.Count = 2) and
+    (not Fs.Exists('/Кошик/велика/item256')));
+
+  C.Free;
+  Fs.Free;
+end;
+
 procedure TestTrashEmptyFailurePreservesCache;
 var
   Fs: TFailingFs;
@@ -619,6 +645,7 @@ begin
   TestLongPath;
   TestTrashSequenceCache;
   TestTrashEmptyBeyondLimit;
+  TestTrashEmptyNestedDirectoryBeyondLimit;
   TestTrashEmptyFailurePreservesCache;
   TestAutomaticPolicyRequiresCompleteList;
   TestFsLevel;
