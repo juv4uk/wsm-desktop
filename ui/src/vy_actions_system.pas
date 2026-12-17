@@ -36,7 +36,7 @@ type
   пояснення, а не два різні для тієї самої відсутності ядра.
   ReasonNoKernel лишається для випадку, коли можливість є частково: тоді
   причина стосується саме тієї дії, якої ядро не дає. }
-function SystemActionsReason(const Capability: TPowerCapability): ShortString;
+function SystemActionsReason(const Capability: TPowerCapability): TActionReason;
 
 { Реєструє обидві дії. Повертає False, якщо хоч одна не стала. }
 function RegisterSystemActions(var Registry: TActionRegistry;
@@ -44,8 +44,8 @@ function RegisterSystemActions(var Registry: TActionRegistry;
 
 implementation
 
-function MakeSystemAction(const Id, Caption: ShortString;
-  Available: Boolean; const Reason: ShortString; Order: LongInt): TActionSpec;
+function MakeSystemAction(const Id: TActionIdentifier; const Caption: TActionCaption;
+  Available: Boolean; const Reason: TActionReason; Order: LongInt): TActionSpec;
 begin
   Result.Identifier := Id;
   Result.Caption := Caption;
@@ -68,7 +68,7 @@ begin
   Result.Contexts := [acDesk, acWindow];
 end;
 
-function SystemActionsReason(const Capability: TPowerCapability): ShortString;
+function SystemActionsReason(const Capability: TPowerCapability): TActionReason;
 begin
   if (not Capability.CanShutdown) and (not Capability.CanReboot) then
     Result := ReasonHostMode
@@ -80,7 +80,7 @@ function RegisterSystemActions(var Registry: TActionRegistry;
   const Capability: TPowerCapability; out Error: TActionError): Boolean;
 var
   Spec: TActionSpec;
-  Reason: ShortString;
+  Reason: TActionReason;
 begin
   Error := '';
   Reason := SystemActionsReason(Capability);
