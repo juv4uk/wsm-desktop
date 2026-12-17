@@ -86,6 +86,14 @@ make -C tools/pascal bazar-xz-selftest
 Самотест: `ui/tests/vy_install_pkgs_selftest.lpr` (ui-core CI). Еталонних кадрів цього кроку ще
 нема: вони потребують сеансу `.replay` з підставленим провайдером, це наступний крок #1654.
 
+**Host-читач.** `ui/src/vy_install_pkgs_host.pas` (поза графом ядра) читає теку з `system.manifest`
+(checkout `bazar/` або носій) і через `BazarSourceSurveyDir` зводить її до звіту. Підключається
+змінною середовища `WSM_BAZAR_SOURCE=ТЕКА` для `vyshnia-m0`; без неї вікно мовчить про пакети.
+Це **огляд**, а не перевірка: звіряються манифест, `index.txt`, narinfo і файл передачі
+(`FileHash`/`FileSize`), але NAR не розпаковується й `NarHash` не звіряється. Повну перевірку
+з розпаковкою робить `BazarSourceVerify` перед розгортанням (для fpc це хвилини), вікно її не
+запускає. Теку читаємо один раз за підключення. Самотест: `ui/tests/vy_install_pkgs_host_selftest.lpr`.
+
 ## Історія
 
 Раніше планувались Python-модулі `wsm_install/`, `wsm_hwcheck/`, Guix-пакет

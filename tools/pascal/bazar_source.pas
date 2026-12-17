@@ -63,6 +63,21 @@ function BazarSourceVerify(const Dir: string; const Manifest: TBazarManifest;
 { Знімає розпаковані NAR зі scratch-теки. Саму теку не чіпає: нею володіє викликач. }
 procedure BazarSourceCleanup(const Source: TBazarSource);
 
+{ Швидкий огляд для вікна: нічого не розпаковує й не пише. За манифестом і index.txt перевіряє
+  narinfo (ім'я, StorePath, стиснення, URL), а файл передачі проти FileHash/FileSize. NarHash і
+  вміст NAR тут НЕ перевіряються: це робить BazarSourceVerify перед розгортанням. Sizes це NarSize
+  із narinfo (нестиснений розмір). Ids і Sizes йдуть у порядку манифеста. }
+type
+  TBazarSurveyIds = array of string;
+  TBazarSurveySizes = array of Int64;
+
+function BazarSourceSurvey(const Dir: string; const Manifest: TBazarManifest;
+  out Ids: TBazarSurveyIds; out Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
+
+{ Огляд покоління з ТЕКА/system.manifest: те саме, що BazarSourceSurvey, плюс номер покоління. }
+function BazarSourceSurveyDir(const Dir: string; out Generation: Int64;
+  out Ids: TBazarSurveyIds; out Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
+
 { Розгортає Source у порожнє сховище Root. Installed це кількість встановлених пакетів. }
 function BazarSourceDeploy(const Source: TBazarSource; const Root, TrustedKeysDir: string;
   RequireSignature: Boolean; CpuLevel: Byte; out Installed: LongInt;
@@ -554,6 +569,129 @@ begin
     end;
     NeedIds.Add(Card.Needs[J]);
   end;
+  Result := True;
+end;
+
+function SurveyRun(const Dir: string; const Manifest: TBazarManifest;
+  var Ids: TBazarSurveyIds; var Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
+var
+  D, IndexText, InfoText, InfoName, Err, Id, Ext, Hex: string;
+  F: TFields;
+  I: LongInt;
+  NarSize: Int64;
+  XSize: QWord;
+begin
+  Result := False;
+  ErrorText := '';
+  SetLength(Ids, 0);
+  SetLength(Sizes, 0);
+  if (Manifest.PackageCount < 1) or (Manifest.PackageCount > BazarSourceMax) then
+  begin
+    ErrorText := 'манифест має хибну кількість пакетів';
+    Exit;
+  end;
+  D := IncludeTrailingPathDelimiter(Dir);
+  if not ReadSmall(D + 'index.txt', IndexText, Err) then
+  begin
+    ErrorText := 'index.txt: ' + Err;
+    Exit;
+  end;
+  SetLength(Ids, Manifest.PackageCount);
+  SetLength(Sizes, Manifest.PackageCount);
+  for I := 0 to Manifest.PackageCount - 1 do
+  begin
+    Id := Manifest.Packages[I].Id;
+    if (not IndexLookup(IndexText, Id, InfoName, Err)) or (InfoName <> Manifest.Packages[I].NarInfo) then
+    begin
+      if Err = '' then
+        Err := 'index.txt вказує на інший narinfo, ніж манифест';
+      ErrorText := Id + ': ' + Err;
+      Exit;
+    end;
+    if (not ReadSmall(D + InfoName, InfoText, Err)) or (not ParseFields(InfoText, F, Err)) then
+    begin
+      ErrorText := Id + ': ' + Err;
+      Exit;
+    end;
+    if F.StorePath <> '/bazar/' + Id then
+    begin
+      ErrorText := Id + ': StorePath narinfo не відповідає ID';
+      Exit;
+    end;
+    if (F.Compression <> 'none') and (F.Compression <> 'xz') then
+    begin
+      ErrorText := Id + ': непідтримуване стиснення ' + F.Compression;
+      Exit;
+    end;
+    if F.Compression = 'xz' then
+      Ext := '.nar.xz'
+    else
+      Ext := '.nar';
+    if not SafeUrl(F.Url, Id, Ext) then
+    begin
+      ErrorText := Id + ': URL має бути nar/' + Id + Ext;
+      Exit;
+    end;
+    if (not TryStrToInt64(F.NarSize, NarSize)) or (NarSize < 1) or (NarSize > NarSizeMax) then
+    begin
+      ErrorText := Id + ': NarSize поза межами 1..' + IntToStr(NarSizeMax);
+      Exit;
+    end;
+    if not Sha256OfFile(D + F.Url, Hex, XSize, Err) then
+    begin
+      ErrorText := Id + ': ' + Err;
+      Exit;
+    end;
+    if 'sha256:' + Copy(NarInfoHashNixBase32(Hex), 1, 52) <> F.FileHash then
+    begin
+      ErrorText := Id + ': FileHash narinfo не збігається з файлом передачі';
+      Exit;
+    end;
+    if IntToStr(XSize) <> F.FileSize then
+    begin
+      ErrorText := Id + ': FileSize narinfo не збігається з розміром файла передачі';
+      Exit;
+    end;
+    Ids[I] := Id;
+    Sizes[I] := NarSize;
+  end;
+  Result := True;
+end;
+
+function BazarSourceSurvey(const Dir: string; const Manifest: TBazarManifest;
+  out Ids: TBazarSurveyIds; out Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
+begin
+  Result := SurveyRun(Dir, Manifest, Ids, Sizes, ErrorText);
+  if not Result then
+  begin
+    SetLength(Ids, 0);
+    SetLength(Sizes, 0);
+  end;
+end;
+
+function BazarSourceSurveyDir(const Dir: string; out Generation: Int64;
+  out Ids: TBazarSurveyIds; out Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
+var
+  Text, Err: string;
+  Manifest: TBazarManifest;
+begin
+  Result := False;
+  Generation := 0;
+  SetLength(Ids, 0);
+  SetLength(Sizes, 0);
+  if not ReadSmall(IncludeTrailingPathDelimiter(Dir) + 'system.manifest', Text, Err) then
+  begin
+    ErrorText := 'system.manifest: ' + Err;
+    Exit;
+  end;
+  if not BazarManifestParse(Text, Manifest, Err) then
+  begin
+    ErrorText := 'system.manifest: ' + Err;
+    Exit;
+  end;
+  if not BazarSourceSurvey(Dir, Manifest, Ids, Sizes, ErrorText) then
+    Exit;
+  Generation := Manifest.Generation;
   Result := True;
 end;
 
