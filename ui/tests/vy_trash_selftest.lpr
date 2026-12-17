@@ -58,8 +58,9 @@ begin
   Result.More := False;
   for I := 0 to High(Sizes) do
   begin
-    Result.E[I].Path := '/Кошик/' + IntToStr(I);
-    Result.E[I].Bytes := Sizes[I];
+    Result.E[I].Path.Name := '/Кошик/' + IntToStr(I);
+    Result.E[I].Path.IsDir := False;
+    Result.E[I].Path.Size := Sizes[I];
     Result.E[I].Seq := I + 1;      { 0 найстаріший }
     Result.E[I].Purge := False;
   end;
@@ -131,6 +132,38 @@ begin
   TrashPlan(Policy(tpLimit, 0, 2), L, 0, -1, 0);
   Check('предмет без номера вважається найстарішим', L.E[2].Purge and
     (not L.E[0].Purge));
+end;
+
+procedure TestLongPath;
+var
+  Fs: TSizedFs;
+  L: TTrashList;
+  LongPath: string;
+  Freed: Int64;
+  Failed, N: LongInt;
+begin
+  Fs := TSizedFs.Create;
+  Fs.Space := -1;
+  Fs.AddDir('/Кошик');
+  { A valid 250-byte POSIX component makes the complete path exceed 255 bytes. }
+  LongPath := '/Кошик/' + StringOfChar('x', 250);
+  Fs.AddFile(LongPath, 13);
+  Check('повний шлях довший за 255 байтів', Length(LongPath) > 255);
+  Check('сканування зберігає повний шлях',
+    TrashScan(Fs, '/Кошик', L) and (L.N = 1) and
+    (L.E[0].Path.Name = LongPath));
+  TrashSetSeq(L, PAnsiChar(LongPath), Length(LongPath), 77);
+  Check('номер послідовності зіставляється з повним шляхом', L.E[0].Seq = 77);
+  L.E[0].Seq := 0;
+  TrashSetSeq(L, PAnsiChar(LongPath), Length(LongPath) - 1, 88);
+  Check('короткий префікс не збігається з повним шляхом', L.E[0].Seq = 0);
+  TrashSetSeq(L, nil, 0, 99);
+  Check('порожній byte-span не змінює послідовність', L.E[0].Seq = 0);
+  L.E[0].Purge := True;
+  N := TrashPurge(Fs, L, Freed, Failed);
+  Check('остаточне видалення використовує повний шлях',
+    (N = 1) and (Freed = 13) and (Failed = 0) and not Fs.Exists(LongPath));
+  Fs.Free;
 end;
 
 procedure TestFsLevel;
@@ -268,6 +301,7 @@ end;
 begin
   WriteLn('== Смітник ==');
   TestPlan;
+  TestLongPath;
   TestFsLevel;
   TestCommander;
   WriteLn;
