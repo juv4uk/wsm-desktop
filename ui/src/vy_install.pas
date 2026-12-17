@@ -78,7 +78,7 @@ type
     PlanSummary: string;      { рядки розмітки через #10; лише для показу }
     PackagesAvailable: Boolean; { джерело пакетів дало перевірений звіт; лише для показу }
     PackagesSummary: string;  { рядки через #10: покоління й пакети }
-    PackagesRefusal: string;  { чому списку пакетів нема }
+    PackagesRefusal: string[200]; { чому списку пакетів нема }
     ConsentStepIndex: LongInt;
     ConsentStepPurpose: string;
     ConsentStepDigest: string;
