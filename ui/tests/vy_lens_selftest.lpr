@@ -25,6 +25,17 @@ begin
     WriteLn('PASS: ', N);
 end;
 
+procedure CheckB(const N: string; Passed: Boolean);
+begin
+  if Passed then
+    WriteLn('PASS: ', N)
+  else
+  begin
+    WriteLn('FAIL: ', N);
+    Inc(Failures);
+  end;
+end;
+
 procedure CheckS(const N, Got, Want: string);
 begin
   if Got <> Want then
@@ -86,7 +97,7 @@ begin
   for I := 1 to 31 do
     Utf8_62 := Utf8_62 + #$D0 + #$96;
   Info := LensWithValue(lsPackage, Utf8_62);
-  Check('31 двобайтовий символ (62 байти) прийнято повністю',
+  CheckB('31 двобайтовий символ (62 байти) прийнято повністю',
     (Length(Utf8_62) = 62) and
     (Info.ValueState = lvsPresent) and
     (Length(Info.Value) = 62) and (Info.Value = Utf8_62));
@@ -95,7 +106,7 @@ begin
   for I := 1 to 32 do
     Utf8_64 := Utf8_64 + #$D0 + #$96;
   Info := LensWithValue(lsPackage, Utf8_64);
-  Check('32 двобайтові символи (64 байти) відхилено без обрізання',
+  CheckB('32 двобайтові символи (64 байти) відхилено без обрізання',
     (Length(Utf8_64) = 64) and
     (Info.ValueState = lvsTooLong) and (Info.Value = ''));
 
