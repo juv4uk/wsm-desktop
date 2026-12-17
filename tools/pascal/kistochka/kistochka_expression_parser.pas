@@ -693,7 +693,11 @@ begin
     if not AstAppendChild(Arena, ParentId, Root) then
       SetAstFailure(P);
 
-  if not P.Failed and not AstValidate(Arena) then
+  { Арена спільна з парсером: для виразу всередині дерева (ParentId задано) повну
+    перевірку робить парсер один раз у кінці. Перевірка на кожен вираз була O(n)
+    по всій арені, тобто квадратичною за розміром файла. }
+  if not P.Failed and (ParentId = KISTOCHKA_AST_NO_NODE) and
+     not AstValidate(Arena) then
     SetAstFailure(P);
 
   if P.Failed then
