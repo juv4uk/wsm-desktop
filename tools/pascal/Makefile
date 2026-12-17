@@ -448,11 +448,11 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	excluded_name=$$(basename "$$excluded" .pas); \
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$excluded_name" "$$excluded"; \
 	"../../build/fpc/kistochka-test/$$excluded_name"; \
-	if ../../build/fpc/kistochka-test/kistochka "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
+	if ../../build/fpc/kistochka-test/kistochka -o "$$test_dir/excluded.elf" "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
 	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
-	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
-	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'; \
+	grep -F 'Kistochka: коду не створено' "$$test_dir/excluded.out"; \
+	echo 'PASS: FPC accepts AnsiString; Kistochka parses it but its code generator refuses'; \
 	grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' ../../kernel/src/wsm.memmap.pas > "$$test_dir/wsm.memmap.pas"; \
 	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
 	  echo 'У wsm.memmap залишилися недозволені FPC-директиви'; exit 1; \
