@@ -166,6 +166,7 @@ end;
 function ParseExpression(var P: TExpressionParser): TAstNodeId; forward;
 function ParseFactor(var P: TExpressionParser): TAstNodeId; forward;
 function ParseDesignator(var P: TExpressionParser): TAstNodeId; forward;
+function ParseSelectorsFrom(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId; forward;
 function ParseTermRest(var P: TExpressionParser;
   LeftId: TAstNodeId): TAstNodeId; forward;
 
@@ -236,6 +237,19 @@ begin
   Advance(P);
   if P.Failed then
     Exit;
+  Result := ParseSelectorsFrom(P, BaseId);
+end;
+
+{ Селектори .поле, [індекс], ^ після вже розібраної бази. }
+function ParseSelectorsFrom(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId;
+var
+  NameToken, DotToken, OpenToken, CloseToken, CaretToken: TToken;
+  BaseId, FieldId, IndexId, IndexNodeId: TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if P.Failed then
+    Exit;
+  BaseId := Base;
 
   while not P.Failed do
   begin
@@ -333,6 +347,10 @@ begin
     AppendChild(P, NodeId, Result);
     Result := NodeId;
   end;
+  { PHw(X)^.Поле, PByte(X)[I]: після розіменування селектори тривають. }
+  if (not P.Failed) and ((P.Current.Kind = tkDot) or
+     (P.Current.Kind = tkLBracket)) then
+    Result := ParseSelectorsFrom(P, Result);
 end;
 
 function ParseFactorBody(var P: TExpressionParser): TAstNodeId;

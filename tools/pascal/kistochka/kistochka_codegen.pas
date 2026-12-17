@@ -1331,7 +1331,13 @@ begin
     akNamedType:
       ResolveType := NamedTypeDesc(Node);
     akArrayType:
-      ResolveType := ArrayDesc(Node);
+      if Tree^.Nodes[Node].Value = KISTOCHKA_ARRAY_OPEN then
+      begin
+        Fail(ceUnsupported, Node);          { відкритий масив }
+        ResolveType := -1;
+      end
+      else
+        ResolveType := ArrayDesc(Node);
     akRecordType:
       ResolveType := RecordDesc(Node);
     akPointerType:
@@ -2789,6 +2795,40 @@ var
     EmitNumber(LongWord(Op.Symbol.Displacement), 4);
   end;
 
+  { xor reg, reg одного розміру (обнулення): 30/31 /r. Решта форм відхиляється. }
+  procedure DoXor;
+  var
+    Bits: LongInt;
+  begin
+    ReadOperand(A);
+    ReadComma;
+    ReadOperand(B);
+    if Failure <> ceNone then
+      Exit;
+    if (A.Kind <> aoRegister) or (B.Kind <> aoRegister) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    Bits := A.Bits;
+    if IsProtected(A) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if B.Bits <> Bits then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    if Bits = 16 then
+      Emit($66);
+    AsmRex(Bits = 64, B.Reg, A.Reg,
+      AsmNeedsRex(Bits, A.Reg) or AsmNeedsRex(Bits, B.Reg));
+    if Bits = 8 then Emit($30) else Emit($31);
+    Emit($C0 or ((B.Reg and 7) shl 3) or (A.Reg and 7));
+  end;
+
   procedure DoMove;
   var
     Bits: LongInt;
@@ -2957,6 +2997,8 @@ begin
     end
     else if Mnemonic(Tok, 'mov') then
       DoMove
+    else if Mnemonic(Tok, 'xor') then
+      DoXor
     else if Mnemonic(Tok, 'out') then
       DoPort(True)
     else if Mnemonic(Tok, 'in') then
