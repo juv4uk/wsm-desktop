@@ -341,9 +341,9 @@ end;
 {$ifdef WSM_WASI}
 var
   ReportPath, MountPoint, SystemFile, DiskPath, SizeBytes, Firmware, Ack: string;
+  DiskGiven: Boolean;
 begin
   ReportPath := '';
-  DiskGiven := False;
   MountPoint := '/mnt';
   SystemFile := 'systems/desktop.scm';
   DiskPath := '';
