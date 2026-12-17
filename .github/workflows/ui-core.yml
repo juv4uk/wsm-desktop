@@ -291,7 +291,7 @@ jobs:
 
       - name: WASI host self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
           ui/build/wasi-selftest --selftest
 
