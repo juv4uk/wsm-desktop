@@ -19,24 +19,29 @@ const
   clk24 = 0;
   clk12 = 1;
   clkOff = 2;
+  ClockTextMaxBytes = 31;
+
+type
+  { Дата, час і пояс мають скінченну довжину навіть для цілого зсуву LongInt. }
+  TClockText = string[ClockTextMaxBytes];
 
 var
   ClockFmt: LongInt = 0;
 
 function ClockApply(Fmt: LongInt): Boolean;
 { «14:05», «2:05 PM» або '' для clkOff. }
-function ClockFormat(Hour, Min, Fmt: LongInt): string;
+function ClockFormat(Hour, Min, Fmt: LongInt): TClockText;
 { «2026-12-14» або '' для неіснуючої дати. }
-function ClockDateText(Year, Month, Day: LongInt): string;
+function ClockDateText(Year, Month, Day: LongInt): TClockText;
 { «UTC+2», «UTC-3:30», «UTC»: зсув від UTC у хвилинах на схід. }
-function ClockZoneText(OffsetMinEast: LongInt): string;
+function ClockZoneText(OffsetMinEast: LongInt): TClockText;
 { Поточний місцевий час. OffsetMinEast: зсув від UTC у хвилинах на схід. }
 procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
 { Те саме для екрана: у вибраному форматі, дата, час із секундами, пояс. }
-function ClockNowText: string;
-function ClockNowDateText: string;
-function ClockNowTimeLong: string;
-function ClockNowZoneText: string;
+function ClockNowText: TClockText;
+function ClockNowDateText: TClockText;
+function ClockNowTimeLong: TClockText;
+function ClockNowZoneText: TClockText;
 
 implementation
 
@@ -55,14 +60,14 @@ function libc_time(T: Pointer): clong; cdecl; external 'c' name 'time';
 function libc_localtime_r(var T: clong; var R: TLibcTm): Pointer; cdecl; external 'c' name 'localtime_r';
 {$ENDIF}
 
-function Two(N: LongInt): string;
+function Two(N: LongInt): TClockText;
 begin
   Result := OsIntToStr(N);
   if Length(Result) < 2 then
     Result := '0' + Result;
 end;
 
-function Four(N: LongInt): string;
+function Four(N: LongInt): TClockText;
 begin
   Result := OsIntToStr(N);
   while Length(Result) < 4 do
@@ -76,7 +81,7 @@ begin
     ClockFmt := Fmt;
 end;
 
-function ClockFormat(Hour, Min, Fmt: LongInt): string;
+function ClockFormat(Hour, Min, Fmt: LongInt): TClockText;
 var
   H: LongInt;
 begin
@@ -119,7 +124,7 @@ begin
   end;
 end;
 
-function ClockDateText(Year, Month, Day: LongInt): string;
+function ClockDateText(Year, Month, Day: LongInt): TClockText;
 var
   MaxDay: LongInt;
 begin
@@ -132,7 +137,7 @@ begin
   Result := Four(Year) + '-' + Two(Month) + '-' + Two(Day);
 end;
 
-function ClockZoneText(OffsetMinEast: LongInt): string;
+function ClockZoneText(OffsetMinEast: LongInt): TClockText;
 var
   A: LongInt;
 begin
@@ -180,7 +185,7 @@ begin
   OffsetMinEast := 0;
 end;
 
-function ClockNowText: string;
+function ClockNowText: TClockText;
 var
   Y, Mo, D, H, M, S, O: LongInt;
 begin
@@ -188,7 +193,7 @@ begin
   Result := ClockFormat(H, M, ClockFmt);
 end;
 
-function ClockNowDateText: string;
+function ClockNowDateText: TClockText;
 var
   Y, Mo, D, H, M, S, O: LongInt;
 begin
@@ -196,7 +201,7 @@ begin
   Result := ClockDateText(Y, Mo, D);
 end;
 
-function ClockNowTimeLong: string;
+function ClockNowTimeLong: TClockText;
 var
   Y, Mo, D, H, M, S, O: LongInt;
 begin
@@ -204,7 +209,7 @@ begin
   Result := Two(H) + ':' + Two(M) + ':' + Two(S);
 end;
 
-function ClockNowZoneText: string;
+function ClockNowZoneText: TClockText;
 var
   Y, Mo, D, H, M, S, O: LongInt;
 begin
