@@ -252,6 +252,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ] || exit 1
 
+      - name: FPC package-model reference self-test (not SENS runtime)
+        run: build/fpc/wsm_sens_package_model_selftest --selftest
+
       - name: Installer plan provenance self-test
         run: build/fpc/wsm_validate_plan --selftest
 
