@@ -26,12 +26,17 @@ interface
 uses
   vy_fm;
 
+const
+  TRANSFER_MAX_ITEMS = 64;
+
 type
+  TTransferPaths = array[0..TRANSFER_MAX_ITEMS - 1] of string;
+
   TTransferMode = (tmCopy, tmMove);
 
   TTransferResult = (
     trOk,                 { усе виконано }
-    trNothingToDo,        { порожній набір }
+    trNothingToDo,        { порожній набір або більше за TRANSFER_MAX_ITEMS }
     trReadOnly,           { система лише для читання }
     trSourceMissing,      { одного з джерел нема }
     trTargetMissing,      { цільового каталогу нема або це не каталог }
@@ -53,7 +58,7 @@ type
 
 { NeededBytes — скільки місця потрібно (0, якщо невідомо: перевірку пропущено);
   FreeBytes — скільки вільно. }
-function TransferItems(Fs: TFs; const Sources: array of string;
+function TransferItems(Fs: TFs; const Sources: TTransferPaths; Count: LongInt;
   const DstDir: string; Mode: TTransferMode;
   NeededBytes, FreeBytes: Int64): TTransferReport;
 
@@ -112,15 +117,15 @@ begin
   Result.Leftovers := Left;
 end;
 
-function TransferItems(Fs: TFs; const Sources: array of string;
+function TransferItems(Fs: TFs; const Sources: TTransferPaths; Count: LongInt;
   const DstDir: string; Mode: TTransferMode;
   NeededBytes, FreeBytes: Int64): TTransferReport;
 var
-  Dst: array of string;
+  Dst: TTransferPaths;
   I, J, Done, Left: LongInt;
   Cleaned, Leftover: Boolean;
 begin
-  if Length(Sources) = 0 then
+  if (Count <= 0) or (Count > TRANSFER_MAX_ITEMS) then
     Exit(Report(trNothingToDo, 0, -1, 0));
   if Fs.ReadOnly then
     Exit(Report(trReadOnly, 0, -1, 0));
@@ -128,8 +133,7 @@ begin
     Exit(Report(trTargetMissing, 0, -1, 0));
 
   { 1. План: ніщо не змінюється. }
-  SetLength(Dst, Length(Sources));
-  for I := 0 to High(Sources) do
+  for I := 0 to Count - 1 do
   begin
     if not Fs.Exists(Sources[I]) then
       Exit(Report(trSourceMissing, 0, I, 0));
@@ -147,7 +151,7 @@ begin
 
   { 2–3. Копіювання з відкотом. }
   Done := 0;
-  for I := 0 to High(Sources) do
+  for I := 0 to Count - 1 do
   begin
     if not Fs.Copy(Sources[I], Dst[I]) then
     begin
@@ -170,7 +174,7 @@ begin
   { 4. Усе скопійовано: для перенесення прибираємо джерела. }
   Left := 0;
   if Mode = tmMove then
-    for I := 0 to High(Sources) do
+    for I := 0 to Count - 1 do
     begin
       Leftover := not RemoveTree(Fs, Sources[I]);
       if Leftover then
