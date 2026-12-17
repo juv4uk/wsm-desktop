@@ -40,7 +40,7 @@ wsm-classify: wsm_classify.pas
 wsm-partition: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
-bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_manager.pas ../../ui/src/vy_card.pas
+bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-sign bazar_sign.pas
@@ -116,11 +116,11 @@ bazar-dependencies-selftest: bazar_dependencies_selftest.pas bazar_dependencies.
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-dependencies-selftest bazar_dependencies_selftest.pas
 	./bazar-dependencies-selftest
 
-bazar-manager-gc-selftest: bazar_manager_gc_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
+bazar-manager-gc-selftest: bazar_manager_gc_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-gc-selftest bazar_manager_gc_selftest.pas
 	./bazar-manager-gc-selftest
 
-bazar-manager-list-selftest: bazar_manager_list_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
+bazar-manager-list-selftest: bazar_manager_list_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-list-selftest bazar_manager_list_selftest.pas
 	./bazar-manager-list-selftest
 

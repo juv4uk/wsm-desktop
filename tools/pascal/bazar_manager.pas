@@ -14,7 +14,7 @@ interface
 uses
   SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF},
   bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo,
-  bazar_guix_signature, bazar_trust_store, vy_card;
+  bazar_guix_signature, bazar_trust_store, bazar_trust_bridge, vy_card;
 
 const
   HashChars = 7;
@@ -559,7 +559,7 @@ begin
         raise ENar.Create('narinfo не знайдено: ' + NarInfoPath);
       if not NarInfoMatches(NarInfoText, Hash, QWord(F.Size), NarInfoError) then
         raise ENar.Create('narinfo не підтверджує архів: ' + NarInfoError);
-      if Pos('Signature:', NarInfoText) > 0 then
+      if HasSignatureField(RawByteString(NarInfoText)) then
       begin
         if TrustedKeysDir = '' then
           raise ENar.Create('narinfo має Signature, але --trusted-keys не задано');
