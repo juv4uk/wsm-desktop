@@ -10,7 +10,7 @@
   Повну перевірку з розпаковкою робить BazarSourceVerify перед розгортанням (воно триває хвилини
   для fpc), тому вікно її не запускає.
 
-  Теку читаємо один раз при першому запиті: вікно просить звіт при кожній зміні доказів.
+  Теку читаємо один раз за підключення: вікно просить звіт при кожній зміні доказів.
 }
 unit vy_install_pkgs_host;
 
@@ -18,36 +18,25 @@ unit vy_install_pkgs_host;
 
 interface
 
+uses
+  vy_install_pkgs;
+
 { Підключає читач теки Dir до вікна інсталятора. Порожня Dir нічого не підключає. Тека читається
   один раз при першому запиті; зміна на диску після цього не видна до повторного підключення. }
-procedure InstallerHostBindPackages(const Dir: string);
+procedure InstallerHostBindPackages(const Dir: TPkgPath);
 
 implementation
 
 uses
-  bazar_source, vy_install_pkgs, vy_install_app;
-
-type
-  TCachePkgProvider = class(TPkgProvider)
-  private
-    FDir: string;
-    FDone: Boolean;
-    FReport: TPkgReport;
-  public
-    constructor Create(const ADir: string);
-    function Report: TPkgReport; override;
-  end;
+  bazar_source, vy_install_app;
 
 var
-  Provider: TCachePkgProvider = nil;
+  CacheDir: TPkgPath = '';
+  Done: Boolean = False;
+  Cached: TPkgReport;
 
-constructor TCachePkgProvider.Create(const ADir: string);
-begin
-  inherited Create;
-  FDir := ADir;
-end;
-
-function TCachePkgProvider.Report: TPkgReport;
+{ Теку читаємо один раз за підключення: вікно просить звіт при кожній зміні доказів. }
+procedure ReadCache(out R: TPkgReport);
 var
   Generation: Int64;
   Ids: TBazarSurveyIds;
@@ -55,40 +44,43 @@ var
   Err: string;
   I: LongInt;
 begin
-  if not FDone then
+  if not Done then
   begin
-    FDone := True;
-    PkgClear(FReport);
-    if BazarSourceSurveyDir(FDir, Generation, Ids, Sizes, Err) then
+    Done := True;
+    PkgClear(Cached);
+    if BazarSourceSurveyDir(CacheDir, Generation, Ids, Sizes, Err) then
     begin
-      FReport.Available := True;
-      FReport.Generation := Generation;
-      SetLength(FReport.Items, Length(Ids));
-      for I := 0 to High(Ids) do
+      if Length(Ids) > PkgItemMax then
+        Cached.Refusal := 'у покоління забагато пакетів'
+      else
       begin
-        FReport.Items[I].Id := Ids[I];
-        FReport.Items[I].Size := Sizes[I];
+        Cached.Available := True;
+        Cached.Generation := Generation;
+        Cached.Count := Length(Ids);
+        for I := 0 to High(Ids) do
+        begin
+          Cached.Items[I].Id := Ids[I];
+          Cached.Items[I].Size := Sizes[I];
+        end;
       end;
     end
     else
-      FReport.Refusal := Err;
+      Cached.Refusal := Err;
   end;
-  Result := FReport;
+  R := Cached;
 end;
 
-procedure InstallerHostBindPackages(const Dir: string);
+procedure InstallerHostBindPackages(const Dir: TPkgPath);
 begin
   if Dir = '' then
     Exit;
-  { Повторне підключення замінює читач: новий читач прочитає теку знову. }
-  InstallerAppSetPackageProvider(nil);
-  Provider.Free;
-  Provider := TCachePkgProvider.Create(Dir);
-  InstallerAppSetPackageProvider(Provider);
+  { Повторне підключення читає теку знову. }
+  CacheDir := Dir;
+  Done := False;
+  InstallerAppSetPackageSource(@ReadCache);
 end;
 
 finalization
-  InstallerAppSetPackageProvider(nil);
-  Provider.Free;
+  InstallerAppSetPackageSource(nil);
 
 end.
