@@ -6,7 +6,7 @@ var Fails, Checks: LongInt;
 
 const
   { Еталонні UTF-8 назви всіх варіантів TObjectKind. }
-  ExpectedNames: array[TObjectKind] of ShortString = (
+  ExpectedNames: array[TObjectKind] of string = (
     'файл', 'тека', 'пакет', 'програма', 'пристрій', 'диск', 'кошик'
   );
 
@@ -61,9 +61,9 @@ begin
   begin
     ActualName := ObjectKindName(Kind);
     Check(Format('повна назва виду %d', [Ord(Kind)]),
+      (Length(ExpectedNames[Kind]) <= DropReasonMaxBytes) and
       (ActualName = ExpectedNames[Kind]) and
-      (Length(ActualName) = Length(ExpectedNames[Kind])) and
-      (Length(ActualName) <= 255));
+      (Length(ActualName) = Length(ExpectedNames[Kind])));
   end;
 
   { 7 × 7 = 49 комбінацій. Звіряємо повний текст, не лише його межу:
@@ -78,9 +78,9 @@ begin
       ActualReason := DropReason(Source, Target);
       Expected := ExpectedReason(Source, Target);
       Check(Format('повне пояснення %d → %d', [Ord(Source), Ord(Target)]),
+        (Length(Expected) <= DropReasonMaxBytes) and
         (ActualReason = Expected) and
-        (Length(ActualReason) = Length(Expected)) and
-        (Length(ActualReason) <= 255));
+        (Length(ActualReason) = Length(Expected)));
     end;
 end;
 
