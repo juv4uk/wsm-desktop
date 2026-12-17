@@ -112,16 +112,33 @@ begin
     AppCommand(SystemApp, 'test.settings', 'Система',
       'Відкрити налаштування', '', cmSettings));
   AppBuildMenu(Wm, SystemApp);
-  Check('вікно-власник системної дії відкривається',
-    WmAdd(Wm, 24, 30, 120, 80, 0, 'Панель налаштувань', SystemApp));
-  WmMenuReload(Wm);
 
   SendKey(Ord('p'), modCtrl or modShift);
   Check('повторне відкриття пошуку працює', Wm.ActionSearchId <> 0);
-  Wm.ActionSearchDlg.Ctl[1].Text := 'test.settings';
-  Wm.ActionSearchDlg.Ctl[1].Caret := Length(Wm.ActionSearchDlg.Ctl[1].Text);
+  Wm.ActionSearchDlg.Ctl[ActionSearchFieldControl].Text := 'test.settings';
+  Wm.ActionSearchDlg.Ctl[ActionSearchFieldControl].Caret :=
+    Length(Wm.ActionSearchDlg.Ctl[ActionSearchFieldControl].Text);
   SendKey(kLeft, 0);
-  Check('пошук знаходить системну дію AppAdopt',
+  Check('закрита AppAdopt-програма дає видимий disabled результат',
+    (Wm.ActionSearchCount = 1) and not Wm.ActionSearchEntries[0].Enabled and
+    (Pos('відкрийте програму',
+      Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Items[0]) > 0));
+  SendKey(kEnter, 0);
+  Check('Enter не виконує дію без вікна-власника',
+    (Wm.ActionSearchId <> 0) and (Wm.SetId = 0));
+  SendKey(kEsc, 0);
+  Check('пошук можна скасувати після disabled результату',
+    Wm.ActionSearchId = 0);
+
+  Check('вікно-власник системної дії відкривається',
+    WmAdd(Wm, 24, 30, 120, 80, 0, 'Панель налаштувань', SystemApp));
+  WmMenuReload(Wm);
+  SendKey(Ord('p'), modCtrl or modShift);
+  Wm.ActionSearchDlg.Ctl[ActionSearchFieldControl].Text := 'test.settings';
+  Wm.ActionSearchDlg.Ctl[ActionSearchFieldControl].Caret :=
+    Length(Wm.ActionSearchDlg.Ctl[ActionSearchFieldControl].Text);
+  SendKey(kLeft, 0);
+  Check('відкрита AppAdopt-програма робить дію доступною',
     (Wm.ActionSearchCount = 1) and Wm.ActionSearchEntries[0].Enabled);
   SendKey(kEnter, 0);
   Check('системна дія йде через Core.RunAction',
