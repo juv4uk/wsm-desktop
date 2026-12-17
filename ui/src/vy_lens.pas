@@ -10,10 +10,16 @@
   Головне правило: лінза НЕ ЗМІНЮЄ об'єкт. Вона лише показує. Лінза,
   яка може змінити, — це небезпечна кнопка під виглядом скла.
 }
-{$mode objfpc}{$H-}
 unit vy_lens;
 
+{$mode objfpc}{$H-}
+
 interface
+
+const
+  { Кількість байтів, не символів UTF-8. Довше значення відхиляємо,
+    щоб shortstring не обрізав його посеред символу. }
+  LensValueMax = 63;
 
 type
   { Що саме лежить під лінзою. }
@@ -33,12 +39,20 @@ type
     lkProgram      { що це за програма й чим вона є }
   );
 
+  { Стан значення, переданого джерелом даних. }
+  TLensValueState = (
+    lvsAbsent,     { джерело не передало значення }
+    lvsPresent,    { повне значення прийнято }
+    lvsTooLong     { значення відхилено, обрізання не виконувалось }
+  );
+
   TLensInfo = record
     Kind: TLensKind;
-    Title: string[31];
+    Title: ShortString;
     { Що лінза показує. Заповнює ТОЙ, ХТО ЗНАЄ ДАНІ: інтерфейс не
       тягне юніт інструментів і не знає, звідки взято рядок. }
-    Value: string[63];
+    Value: ShortString;
+    ValueState: TLensValueState;
     { Чи лінза лише читає. Завжди True — поле є, щоб це було видно
       в структурі, а не тільки в коментарі. }
     ReadOnly: Boolean;
@@ -54,15 +68,10 @@ function LensInfo(Subject: TLensSubject): TLensInfo;
 function LensShows(Subject: TLensSubject): Boolean;
 
 { Опис лінзи зі значенням від джерела даних.
-
-  Межа навмисна: сюди приходить ГОТОВИЙ рядок, а не тип із
-  tools/pascal. Інтерфейс не має залежати від інструментів — інакше
-  «ядро й інтерфейс одне ціле» перетворюється на тягар.
-
-  Порожнє значення не стає «все гаразд»: лінза лишається без вмісту,
-  і це видно. }
+  Порожній рядок має стан lvsAbsent. Значення понад LensValueMax
+  байтів має стан lvsTooLong і не копіюється до shortstring. }
 function LensWithValue(Subject: TLensSubject;
-  const Value: string): TLensInfo;
+  const Value: ShortString): TLensInfo;
 
 implementation
 
@@ -84,6 +93,9 @@ end;
 function LensInfo(Subject: TLensSubject): TLensInfo;
 begin
   Result.Kind := LensFor(Subject);
+  Result.Title := '';
+  Result.Value := '';
+  Result.ValueState := lvsAbsent;
   Result.ReadOnly := True;
   case Result.Kind of
     lkTrust:    Result.Title := 'довіра';
@@ -100,10 +112,18 @@ begin
 end;
 
 function LensWithValue(Subject: TLensSubject;
-  const Value: string): TLensInfo;
+  const Value: ShortString): TLensInfo;
 begin
   Result := LensInfo(Subject);
+  if Value = '' then
+    Exit;
+  if Length(Value) > LensValueMax then
+  begin
+    Result.ValueState := lvsTooLong;
+    Exit;
+  end;
   Result.Value := Value;
+  Result.ValueState := lvsPresent;
 end;
 
 end.
