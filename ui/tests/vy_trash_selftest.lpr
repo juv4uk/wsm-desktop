@@ -28,6 +28,12 @@ type
     function Truncated: Boolean; override;
   end;
 
+  TTruncatedSizedFs = class(TTruncatedFs)
+  public
+    Space: Int64;
+    function FreeBytes: Int64; override;
+  end;
+
   { Відмова одного Remove перевіряє, що часткове спорожнення не губить кеш. }
   TFailingFs = class(TTruncatedFs)
   public
@@ -65,6 +71,11 @@ end;
 function TTruncatedFs.Truncated: Boolean;
 begin
   Result := FTruncated;
+end;
+
+function TTruncatedSizedFs.FreeBytes: Int64;
+begin
+  Result := Space;
 end;
 
 function TFailingFs.Remove(const P: string): Boolean;
@@ -562,6 +573,37 @@ begin
   Fs.Free;
 end;
 
+procedure TestCopyRejectsUnknownSourceSize;
+var
+  Fs: TTruncatedSizedFs;
+  C: TCommander;
+  I: LongInt;
+begin
+  Fs := TTruncatedSizedFs.Create;
+  Fs.Space := 100000;
+  Fs.AddDir('/Док');
+  Fs.AddDir('/Док/велика');
+  Fs.AddDir('/Куди');
+  for I := 0 to TRASH_MAX_ENTRIES do
+    Fs.AddFile('/Док/велика/item' + Format('%.3d', [I]), 10);
+
+  C := TCommander.Create(Fs);
+  C.TrashMode := Ord(tpWhenFull);
+  C.GoTo_(0, '/Док');
+  C.GoTo_(1, '/Куди');
+  C.Active := 0;
+  C.Panel[0].Cursor := 0;
+  Check('запит копіювання теки приймається', C.RequestCopy);
+  C.Confirm;
+  Check('копіювання відхиляється за відомого вільного місця й невідомого розміру джерела',
+    (C.LastDone = 0) and (C.LastSkipped = 1) and
+    (not Fs.Exists('/Куди/велика')) and
+    (C.LastFailText = 'розмір джерела невідомий; копіювання відхилено'));
+
+  C.Free;
+  Fs.Free;
+end;
+
 procedure TestFsLevel;
 var
   Fs: TSizedFs;
@@ -704,6 +746,7 @@ begin
   TestTrashEmptyNestedDirectoryBeyondLimit;
   TestTrashEmptyFailurePreservesCache;
   TestAutomaticPolicyRequiresCompleteList;
+  TestCopyRejectsUnknownSourceSize;
   TestFsLevel;
   TestCommander;
   WriteLn;

@@ -1006,6 +1006,13 @@ begin
     TrashSetSeq(L, PAnsiChar(C.TrashSeqCache.E[I].Path.Name),
       Length(C.TrashSeqCache.E[I].Path.Name), C.TrashSeqCache.E[I].Seq);
   Result := TrashPlan(PolicyOf(C), L, Needed, Free, ProtectSeq);
+  if not Result then
+    for I := 0 to L.N - 1 do
+      if L.E[I].Path.Size < 0 then
+      begin
+        C.LastFailText := 'Кошик: невідомий розмір';
+        Break;
+      end;
   Inc(C.LastPurged, TrashPurge(C.Fs, L, Freed, Failed));
   C.LastPurgedBytes := C.LastPurgedBytes + Freed;
 end;
@@ -1013,10 +1020,16 @@ end;
 function SourcesBytes(C: TCommander): Int64;
 var
   I: LongInt;
+  ItemBytes: Int64;
 begin
   Result := 0;
   for I := 0 to C.Pend.N - 1 do
-    Result := Result + TreeBytes(C.Fs, C.Pend.Src[I]);
+  begin
+    ItemBytes := TreeBytes(C.Fs, C.Pend.Src[I]);
+    if ItemBytes < 0 then
+      Exit(-1);
+    Result := Result + ItemBytes;
+  end;
 end;
 
 { Копіювання й перенесення виконуються разом «все або нічого» (vy_transfer):
@@ -1054,6 +1067,12 @@ begin
     if Free >= 0 then
     begin
       Needed := SourcesBytes(C);
+      if Needed < 0 then
+      begin
+        C.LastFailText := 'розмір джерела невідомий; копіювання відхилено';
+        Inc(C.LastSkipped, N);
+        Exit;
+      end;
       if (Needed > Free) and (C.TrashMode = Ord(tpWhenFull)) then
       begin
         EnforceTrash(C, 0, Needed, Free);
