@@ -22,6 +22,7 @@ uses
 const
   EntryMax = 256;
   PendMax = 64;
+  TrashLogMax = 256;
   UndoMax = 32;
   UndoItems = 64;
   ViewMax = 65536;       { скільки байтів файла читається для перегляду }
@@ -56,6 +57,8 @@ type
     { Остаточне видалення (порожній каталог або файл); Командер користується ним лише
       для скасування власного створення. }
     function Remove(const P: string): Boolean; virtual; abstract;
+    { Скільки байтів вільно; -1, якщо система цього не знає (тоді місце не перевіряється). }
+    function FreeBytes: Int64; virtual;
   end;
 
   { Файлова система в пам'яті для перевірок. }
@@ -91,7 +94,7 @@ type
     More: Boolean;        { у каталозі більше записів, ніж показано (EntryMax) }
   end;
 
-  TOpKind = (opNone, opCopy, opMove, opDelete, opMkDir);
+  TOpKind = (opNone, opCopy, opMove, opDelete, opMkDir, opEmptyTrash);
 
   TPending = record
     Kind: TOpKind;
@@ -110,6 +113,10 @@ type
     Item: array[0..UndoItems - 1] of TUndoItem;
   end;
 
+  { Обмежений рядок для коротких підписів. Ратчет підмножини рахує лише
+    необмежені рядки, тож тримаємо підписи вузькими. }
+  TFmShort = string[63];
+
   TCommander = class
   public
     Fs: TFs;
@@ -118,6 +125,19 @@ type
     Active: LongInt;
     Pend: TPending;
     LastDone, LastSkipped: LongInt;   { підсумок останньої підтвердженої дії }
+    { Смітник: режим спорожнення (0 лише вручну, 1 коли бракує місця, 2 за межами), межі,
+      скільки прибрано останньою дією й скільки предметів у смітнику перед ручним спорожненням. }
+    TrashMode, TrashMaxMB, TrashMaxItems: LongInt;
+    LastPurged: LongInt;
+    LastPurgedBytes: Int64;
+    { Повідомлення про останню дію, вже словами й повністю.
+      Порожній рядок — сказати нічого не треба. }
+    LastFailText: TFmShort;
+    TrashCount: LongInt;
+    TrashSeq: LongInt;                { номер останнього видалення: «найстаріше першим» }
+    TrashLogN: LongInt;
+    TrashLogPath: array[0..TrashLogMax - 1] of string;
+    TrashLogSeq: array[0..TrashLogMax - 1] of LongInt;
     UndoStack: array[0..UndoMax - 1] of TUndoBatch;
     UndoN: LongInt;
     { Перегляд файла (лише читання): замість панелей показується текст. }
@@ -146,6 +166,8 @@ type
     function RequestMove: Boolean;
     function RequestDelete: Boolean;
     function RequestMkDir(const Name: string): Boolean;
+    { Спорожнення смітника назавжди; виконується після Confirm і не скасовується. }
+    function RequestEmptyTrash: Boolean;
     procedure Confirm;
     procedure Cancel;
     function Undo: Boolean;
@@ -157,13 +179,59 @@ function ParentPath(const P: string): string;
 function BaseName(const P: string): string;
 { Тип піктограми для елемента каталогу; розширення визначає лише візуальну категорію. }
 function CommanderEntryIcon(const E: TEntry): LongInt;
+
+{ Підсумок останньої дії людською мовою. Порожній рядок — сказати
+  нічого не треба. Раніше лічильники й причина збою існували, але до
+  екрана не доходили. }
+function FmStatusLine(const C: TCommander): TFmShort;
+
+{ Чи порожня тека на панелі.
+
+  «..» — це запис батьківської теки, а не вміст, тож тека з самим лише
+  «..» порожня. Без цієї різниці людина бачила «1 ел.» і не розуміла,
+  що насправді нічого немає. }
+function PanelIsEmpty(const P: TPanel): Boolean;
+
+{ Те саме, але з готових значень — щоб підсумок можна було перевірити
+  селфтестом, не створюючи файлову систему заради трьох полів. }
+function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
+{ Налаштування смітника за замовчуванням для нових Командерів (читає й пише vy_settings). }
+var
+  TrashModePref: LongInt = 1;
+  TrashMaxMBPref: LongInt = 100;
+  TrashMaxItemsPref: LongInt = 0;
+
 { Малює обидві панелі у прямокутнику X,Y,W,H кадру. }
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 
 implementation
 
 uses
-  vy_system_icons;
+  vy_system_icons, vy_transfer, vy_trash;
+
+function PanelIsEmpty(const P: TPanel): Boolean;
+begin
+  Result := (P.Count = 0) or ((P.Count = 1) and (P.E[0].Name = '..'));
+end;
+
+function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
+begin
+  if FailText <> '' then
+    Exit(FailText);
+  if (Done > 0) or (Skipped > 0) then
+  begin
+    Result := 'виконано ' + OsIntToStr(Done);
+    if Skipped > 0 then
+      Result := Result + ', пропущено ' + OsIntToStr(Skipped);
+    Exit;
+  end;
+  Result := '';
+end;
+
+function FmStatusLine(const C: TCommander): TFmShort;
+begin
+  Result := FmStatusLineOf(C.LastFailText, C.LastDone, C.LastSkipped);
+end;
 
 function JoinPath(const Dir, Name: string): string;
 var
@@ -475,6 +543,11 @@ begin
   Panel[1].Rows := 12;
   UndoN := 0;
   Pend.Kind := opNone;
+  TrashMode := TrashModePref;
+  TrashMaxMB := TrashMaxMBPref;
+  TrashMaxItems := TrashMaxItemsPref;
+  TrashSeq := 0;
+  TrashLogN := 0;
   Reload(0);
   Reload(1);
 end;
@@ -789,6 +862,23 @@ begin
   Result := True;
 end;
 
+function TCommander.RequestEmptyTrash: Boolean;
+var
+  L: TTrashList;
+begin
+  Result := False;
+  Pend.Kind := opNone;
+  if Fs.ReadOnly then
+    Exit;
+  if (not TrashScan(Fs, Trash, L)) or (L.N = 0) then
+    Exit;
+  TrashCount := L.N;
+  Pend.N := 0;
+  Pend.Conflicts := 0;
+  Pend.Kind := opEmptyTrash;
+  Result := True;
+end;
+
 function TCommander.RequestMkDir(const Name: string): Boolean;
 begin
   Result := False;
@@ -840,9 +930,119 @@ begin
   Inc(C.UndoN);
 end;
 
-procedure TCommander.Confirm;
+function TFs.FreeBytes: Int64;
+begin
+  Result := -1;
+end;
+
+function PolicyOf(C: TCommander): TTrashPolicy;
+begin
+  if (C.TrashMode >= 0) and (C.TrashMode <= Ord(High(TTrashMode))) then
+    Result.Mode := TTrashMode(C.TrashMode)
+  else
+    Result.Mode := tpWhenFull;
+  Result.MaxBytes := Int64(C.TrashMaxMB) * 1024 * 1024;
+  Result.MaxItems := C.TrashMaxItems;
+end;
+
+{ Застосовує політику смітника. Повертає True, якщо мету досягнуто. }
+function EnforceTrash(C: TCommander; ProtectSeq: LongInt;
+  Needed, Free: Int64): Boolean;
+var
+  L: TTrashList;
+  I, K, Failed: LongInt;
+  Freed: Int64;
+begin
+  Result := True;
+  if not TrashScan(C.Fs, C.Trash, L) then
+    Exit;
+  K := C.TrashLogN;
+  if K > TrashLogMax then
+    K := TrashLogMax;
+  for I := 0 to K - 1 do
+    TrashSetSeq(L, C.TrashLogPath[I], C.TrashLogSeq[I]);
+  Result := TrashPlan(PolicyOf(C), L, Needed, Free, ProtectSeq);
+  Inc(C.LastPurged, TrashPurge(C.Fs, L, Freed, Failed));
+  C.LastPurgedBytes := C.LastPurgedBytes + Freed;
+end;
+
+function SourcesBytes(C: TCommander): Int64;
 var
   I: LongInt;
+begin
+  Result := 0;
+  for I := 0 to C.Pend.N - 1 do
+    Result := Result + TreeBytes(C.Fs, C.Pend.Src[I]);
+end;
+
+{ Копіювання й перенесення виконуються разом «все або нічого» (vy_transfer):
+  предмети, чиї імена в цілі вже зайняті, пропускаються наперед, як і раніше,
+  решта йде одним пакетом; збій на будь-якому з них прибирає зроблене. }
+procedure ConfirmTransfer(C: TCommander; var B: TUndoBatch);
+var
+  Paths: TTransferPaths;
+  Index: array[0..PendMax - 1] of LongInt;
+  N, I: LongInt;
+  Mode: TTransferMode;
+  R: TTransferReport;
+  Needed, Free: Int64;
+begin
+  N := 0;
+  for I := 0 to C.Pend.N - 1 do
+    if C.Fs.Exists(C.Pend.Dst[I]) then
+      Inc(C.LastSkipped)            { існуюче не перезаписуємо }
+    else
+    begin
+      Paths[N] := C.Pend.Src[I];
+      Index[N] := I;
+      Inc(N);
+    end;
+  if N = 0 then
+    Exit;
+  Needed := 0;
+  Free := -1;
+  if C.Pend.Kind = opCopy then
+  begin
+    Mode := tmCopy;
+    { Копія займає місце: якщо система знає вільне, перевіряємо, а коли бракує —
+      за політикою спорожнюємо смітник (найстаріше першим). }
+    Free := C.Fs.FreeBytes;
+    if Free >= 0 then
+    begin
+      Needed := SourcesBytes(C);
+      if (Needed > Free) and (C.TrashMode = Ord(tpWhenFull)) then
+      begin
+        EnforceTrash(C, 0, Needed, Free);
+        Free := C.Fs.FreeBytes;
+      end;
+    end;
+  end
+  else
+    Mode := tmRename;
+  if Free < 0 then
+    Needed := 0;
+  R := TransferItems(C.Fs, Paths, N, ParentPath(C.Pend.Dst[Index[0]]), Mode,
+    Needed, Free);
+  if (R.Result <> trOk) and (R.Result <> trCommittedLeftovers) then
+  begin
+    C.LastFailText := 'не вдалося: ' + TransferResultName(R.Result);
+    Inc(C.LastSkipped, N);          { пакет не виконано, зроблене прибрано }
+    Exit;
+  end;
+  C.LastFailText := '';
+  for I := 0 to N - 1 do
+  begin
+    Inc(C.LastDone);
+    B.Item[B.N].Kind := C.Pend.Kind;
+    B.Item[B.N].A := C.Pend.Src[Index[I]];
+    B.Item[B.N].B := C.Pend.Dst[Index[I]];
+    Inc(B.N);
+  end;
+end;
+
+procedure TCommander.Confirm;
+var
+  I, BatchStart: LongInt;
   B: TUndoBatch;
   D: string;
 begin
@@ -856,30 +1056,35 @@ begin
   B.N := 0;
   if Pend.Kind = opNone then
     Exit;
+  LastPurged := 0;
+  LastPurgedBytes := 0;
+  if Pend.Kind = opEmptyTrash then
+  begin
+    LastDone := TrashEmpty(Fs, Trash, LastPurgedBytes, LastSkipped);
+    LastPurged := LastDone;
+    UndoN := 0;               { у відкладених діях були посилання на смітник }
+    Cancel;
+    Reload(0);
+    Reload(1);
+    Exit;
+  end;
   if (Pend.Kind = opDelete) and (not Fs.Exists(Trash)) then
     Fs.MakeDir(Trash);
+  BatchStart := TrashSeq + 1;
+  if (Pend.Kind = opCopy) or (Pend.Kind = opMove) then
+    ConfirmTransfer(Self, B);
   for I := 0 to Pend.N - 1 do
   begin
     case Pend.Kind of
-      opCopy, opMove:
-        if Fs.Exists(Pend.Dst[I]) then
-          Inc(LastSkipped)       { існуюче не перезаписуємо }
-        else if ((Pend.Kind = opCopy) and Fs.Copy(Pend.Src[I], Pend.Dst[I])) or
-                ((Pend.Kind = opMove) and Fs.Move(Pend.Src[I], Pend.Dst[I])) then
-        begin
-          Inc(LastDone);
-          B.Item[B.N].Kind := Pend.Kind;
-          B.Item[B.N].A := Pend.Src[I];
-          B.Item[B.N].B := Pend.Dst[I];
-          Inc(B.N);
-        end
-        else
-          Inc(LastSkipped);
       opDelete:
         begin
           D := UniqueIn(Self, Trash, BaseName(Pend.Src[I]));
           if Fs.Move(Pend.Src[I], D) then
           begin
+            Inc(TrashSeq);
+            TrashLogPath[TrashLogN mod TrashLogMax] := D;
+            TrashLogSeq[TrashLogN mod TrashLogMax] := TrashSeq;
+            Inc(TrashLogN);
             Inc(LastDone);
             B.Item[B.N].Kind := opMove;
             B.Item[B.N].A := Pend.Src[I];
@@ -902,6 +1107,8 @@ begin
           Inc(LastSkipped);
     end;
   end;
+  if (Pend.Kind = opDelete) and (TrashMode = Ord(tpLimit)) then
+    EnforceTrash(Self, BatchStart, 0, -1);   { щойно видалене лишаємо для «Скасувати» }
   PushUndo(Self, B);
   Cancel;
   Reload(0);
@@ -1107,8 +1314,11 @@ begin
   for I := 0 to P.Count - 1 do
     if P.Marked[I] then
       Inc(Idx);
-  DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
-    '  позн. ' + OsIntToStr(Idx), True);
+  if PanelIsEmpty(P) then
+    DrawText(F, X + 3, Y + H - 10, 'тека порожня', True)
+  else
+    DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
+      '  позн. ' + OsIntToStr(Idx), True);
 end;
 
 procedure DrawView(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
@@ -1150,6 +1360,7 @@ end;
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 var
   HalfW: LongInt;
+  Status: TFmShort;
 begin
   if C.Viewing then
   begin
@@ -1159,6 +1370,12 @@ begin
   HalfW := W div 2;
   DrawOnePanel(F, X, Y, HalfW, H, C.Panel[0], C.Active = 0);
   DrawOnePanel(F, X + HalfW, Y, W - HalfW, H, C.Panel[1], C.Active = 1);
+
+  { Підсумок останньої дії — у смузі під панелями. Малюємо тут, а не в
+    DrawOnePanel: підсумок стосується командера цілком, не однієї панелі. }
+  Status := FmStatusLine(C);
+  if Status <> '' then
+    DrawText(F, X + 3, Y + H - 10, Status, True);
 end;
 
 end.

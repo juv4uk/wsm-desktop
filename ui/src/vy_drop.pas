@@ -16,7 +16,7 @@
 
 unit vy_drop;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage utf8}
 
 interface
 
@@ -31,6 +31,39 @@ function DropVerdict(Source, Target: TObjectKind): TDropVerdict;
 
 { Коротке пояснення зрозумілою мовою — для підказки під курсором. }
 function DropReason(Source, Target: TObjectKind): string;
+
+{ Рішення з урахуванням обставин: ідея з Lisa — ціль підсвічується лише
+  тоді, коли кидок справді можливий, а не лише коли він можливий за видами.
+  Перевірки йдуть від найважливішої: спершу «чому ні», і лише тоді вид. }
+type
+  TDropWhy = (
+    dwOk,              { причин відмовляти нема }
+    dwKindDenied,      { цей вид на цей вид не кладуть }
+    dwIntoSelf,        { тека сама в себе чи у свого нащадка: петля }
+    dwDiskWithOthers,  { диск разом із чимось іншим }
+    dwTargetBusy,      { ціль зараз копіюється або переноситься }
+    dwNoSpace          { на цілі бракує місця }
+  );
+
+  TDropContext = record
+    SourceCount: LongInt;      { скільки предметів кидають разом }
+    HasDisk: Boolean;          { серед них є диск }
+    IntoSelfOrDescendant: Boolean;
+    TargetBusy: Boolean;
+    NeededBlocks: Int64;       { скільки місця потрібно; 0 якщо невідомо }
+    FreeBlocks: Int64;         { скільки вільно; береться до уваги лише при Needed > 0 }
+  end;
+
+{ Контекст для одного предмета: усе нейтральне. }
+procedure DropContextInit(out Context: TDropContext);
+
+{ Чому кидок неможливий (dwOk — можливий). }
+function DropWhy(Source, Target: TObjectKind;
+  const Context: TDropContext): TDropWhy;
+
+{ Підсумкове рішення: те, що й DropVerdict, але dvDeny при будь-якій причині. }
+function DropVerdictIn(Source, Target: TObjectKind;
+  const Context: TDropContext): TDropVerdict;
 
 { Назва виду обʼєкта — для показу й для тестів. }
 function ObjectKindName(K: TObjectKind): string;
@@ -50,7 +83,7 @@ begin
   else
     { Невідомий вид не маскуємо порожнім рядком: підказка під курсором
       мусить чесно сказати, що об'єкт невідомий. }
-    Result := 'невідомий об'єкт';
+    Result := 'невідомий обʼєкт';
   end;
 end;
 
@@ -102,6 +135,42 @@ begin
   Result := dvDeny;
 end;
 
+procedure DropContextInit(out Context: TDropContext);
+begin
+  Context.SourceCount := 1;
+  Context.HasDisk := False;
+  Context.IntoSelfOrDescendant := False;
+  Context.TargetBusy := False;
+  Context.NeededBlocks := 0;
+  Context.FreeBlocks := 0;
+end;
+
+function DropWhy(Source, Target: TObjectKind;
+  const Context: TDropContext): TDropWhy;
+begin
+  if DropVerdict(Source, Target) = dvDeny then
+    Exit(dwKindDenied);
+  if Context.IntoSelfOrDescendant then
+    Exit(dwIntoSelf);
+  if (Context.SourceCount > 1) and (Context.HasDisk or (Source = okDisk)) then
+    Exit(dwDiskWithOthers);
+  if Context.TargetBusy then
+    Exit(dwTargetBusy);
+  { У кошик «місце» не потрібне: це відкладене видалення. }
+  if (Target <> okTrash) and (Context.NeededBlocks > 0) and
+     (Context.NeededBlocks > Context.FreeBlocks) then
+    Exit(dwNoSpace);
+  Result := dwOk;
+end;
+
+function DropVerdictIn(Source, Target: TObjectKind;
+  const Context: TDropContext): TDropVerdict;
+begin
+  if DropWhy(Source, Target, Context) <> dwOk then
+    Exit(dvDeny);
+  Result := DropVerdict(Source, Target);
+end;
+
 function DropReason(Source, Target: TObjectKind): string;
 begin
   case DropVerdict(Source, Target) of
@@ -112,13 +181,14 @@ begin
         else if (Target = okProgram) and (Source = okFile) then
           Result := 'відкрити файл програмою'
         else
-          Result := 'покласти ' + ObjectKindName(Source) + ' у ' +
-            ObjectKindName(Target);
+          Result := UTF8String('покласти ') + ObjectKindName(Source) +
+            UTF8String(' у ') + ObjectKindName(Target);
       end;
     dvNeedsConfirm:
-      Result := 'видалити ' + ObjectKindName(Source) + ' — це незворотно';
+      Result := UTF8String('видалити ') + ObjectKindName(Source) +
+        UTF8String(' — це незворотно');
     dvDeny:
-      Result := ObjectKindName(Source) + ' не можна покласти на ' +
+      Result := ObjectKindName(Source) + UTF8String(' не можна покласти на ') +
         ObjectKindName(Target);
   end;
 end;

@@ -54,6 +54,7 @@ end;
 var
   R: TActionRegistry;
   S: TActionSearchResult;
+  LongQuery: string;
 begin
   Failures := 0;
   ActionRegistryInit(R);
@@ -67,6 +68,9 @@ begin
   { 1. Порожній запит — порожній результат, а не всі дії. }
   S := ActionSearch(R, '');
   Check(S.Count = 0, 'порожній запит → нічого');
+  LongQuery := StringOfChar('x', ActionSearchQueryMax + 1);
+  S := ActionSearch(R, LongQuery);
+  Check(S.Count = 0, 'запит понад 63 символи відхиляється без обрізання');
 
   { 2. Точний збіг з підписом. }
   S := ActionSearch(R, 'Копіювати');

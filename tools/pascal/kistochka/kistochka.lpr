@@ -1,6 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Виконувана оболонка Кісточки: читає файл у фіксований буфер,
-  перевіряє граматику й будує AST. Генерації коду на цьому етапі немає. }
+{ Виконувана оболонка Кісточки: читає файл, перевіряє граматику й будує AST;
+  з -o збирає ELF разом з усіма модулями з uses (шукає їх поруч із програмою
+  та в теках -Fu). }
 
 program kistochka;
 
@@ -15,26 +16,31 @@ const
 
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
+  PSourceBuffer = ^TSourceBuffer;
 
 var
-  Source: TSourceBuffer;
   InputFile: File;
-  SourceLength: LongInt;
   FileBytes: Int64;
   BytesRead: LongInt;
   IoCode: LongInt;
-  Error: TParseError;
-  Arena: TAstArena;
-  RootId: TAstNodeId;
   ShowAst: Boolean;
+  DiagMode: Boolean;          { --diag: повідомлення у форматі FPC «файл(рядок,стовпець) Error: текст» }
   OutputName: ShortString;
+  MainName: ShortString;
   Image: TImage;
-  ImageLength, CodeOffset: LongInt;
+  ImageLength, CodeOffset, CodeModule: LongInt;
   CodeError: TCodeError;
   OutputFile: File;
   Written: LongInt;
-  FileArgumentIndex: LongInt;
-  I: LongInt;
+  I, CodeLine, CodeColumn: LongInt;
+  Modules: TModuleList;
+  ModuleCount: LongInt;
+  ModuleNames: array[0..KISTOCHKA_MAX_MODULES - 1] of ShortString;
+  ModulePaths: array[0..KISTOCHKA_MAX_MODULES - 1] of ShortString;
+  Visiting: array[0..KISTOCHKA_MAX_MODULES - 1] of ShortString;
+  VisitingCount: LongInt;
+  SearchDirs: array[0..15] of ShortString;
+  SearchCount: LongInt;
 
 procedure WriteNodeKind(Kind: TAstNodeKind);
 begin
@@ -109,27 +115,108 @@ begin
   end;
 end;
 
+function LowerText(const Value: ShortString): ShortString;
+var
+  K: LongInt;
 begin
-  ShowAst := False;
-  OutputName := '';
-  FileArgumentIndex := 1;
-  if (ParamCount = 2) and (ParamStr(1) = '--ast') then
-  begin
-    ShowAst := True;
-    FileArgumentIndex := 2;
-  end
-  else if (ParamCount = 3) and (ParamStr(1) = '-o') then
-  begin
-    OutputName := ParamStr(2);
-    FileArgumentIndex := 3;
-  end
-  else if ParamCount <> 1 then
-  begin
-    WriteLn('Використання: kistochka [--ast | -o ВИХІД] ФАЙЛ.pas');
-    Halt(2);
-  end;
+  LowerText := Value;
+  for K := 1 to Length(Value) do
+    if (Value[K] >= 'A') and (Value[K] <= 'Z') then
+      LowerText[K] := Chr(Ord(Value[K]) + 32);
+end;
 
-  Assign(InputFile, ParamStr(FileArgumentIndex));
+function DirectoryOf(const Path: ShortString): ShortString;
+var
+  K: LongInt;
+begin
+  for K := Length(Path) downto 1 do
+    if (Path[K] = '/') or (Path[K] = '\') then
+      Exit(Copy(Path, 1, K));
+  DirectoryOf := '';
+end;
+
+function FileExists(const Path: ShortString): Boolean;
+var
+  Probe: File;
+begin
+  Assign(Probe, Path);
+  {$I-}
+  Reset(Probe, 1);
+  {$I+}
+  FileExists := IOResult = 0;
+  if FileExists then
+  begin
+    {$I-}
+    Close(Probe);
+    {$I+}
+    IoCode := IOResult;
+  end;
+end;
+
+function ParseErrorText(Code: TParseErrorCode): ShortString;
+begin
+  case Code of
+    peLexical: Result := 'лексична помилка (символ, літерал або директива поза підмножиною)';
+    peForbiddenConstruct: Result := 'конструкція поза підмножиною Кісточки';
+    peUnexpectedToken: Result := 'неочікуваний елемент';
+    peExpectedIdentifier: Result := 'очікувався ідентифікатор';
+    peExpectedType: Result := 'очікувався тип';
+    peExpectedStatement: Result := 'очікувався оператор';
+    peTrailingInput: Result := 'зайвий текст після програми';
+    peAstFailure: Result := 'дерево програми завелике (межа вузлів)';
+    peNestingLimit: Result := 'перевищено межу вкладеності';
+  else
+    Result := 'невідома відмова';
+  end;
+end;
+
+function CodeErrorText(Code: TCodeError): ShortString;
+begin
+  case Code of
+    ceNotProgram: Result := 'це не програма: код створюється лише для program';
+    ceUnsupported: Result := 'ця конструкція поки не підтримується генератором коду';
+    ceUnknownName: Result := 'невідоме ім''я';
+    ceDuplicateName: Result := 'ім''я вже оголошено';
+    ceTypeMismatch: Result := 'типи не збігаються';
+    ceNumberRange: Result := 'число поза межами типу';
+    ceTooLarge: Result := 'надто великий зразок (кадр, масив або образ)';
+  else
+    Result := 'код не створено';
+  end;
+end;
+
+{ Рядок і стовпець (з 1) для зсуву в тексті. }
+procedure LineColumnOf(Source: PChar; Length, Offset: LongInt;
+  out Line, Column: LongInt);
+var
+  K: LongInt;
+begin
+  Line := 1;
+  Column := 1;
+  if Offset > Length then
+    Offset := Length;
+  for K := 0 to Offset - 1 do
+    if Source[K] = #10 then
+    begin
+      Inc(Line);
+      Column := 1;
+    end
+    else
+      Inc(Column);
+end;
+
+procedure Stop(const Message: ShortString; Code: LongInt);
+begin
+  WriteLn(Message);
+  Halt(Code);
+end;
+
+{ Читає файл у купу; помилки завершують програму. }
+function ReadSource(const Path: ShortString; out Length: LongInt): PChar;
+var
+  Buffer: PChar;
+begin
+  Assign(InputFile, Path);
   {$I-}
   Reset(InputFile, 1);
   IoCode := IOResult;
@@ -140,7 +227,6 @@ begin
     WriteLn(IoCode);
     Halt(2);
   end;
-
   {$I-}
   FileBytes := FileSize(InputFile);
   IoCode := IOResult;
@@ -154,25 +240,23 @@ begin
     WriteLn(IoCode);
     Halt(2);
   end;
-
   if (FileBytes < 0) or (FileBytes > MaxSourceBytes) then
   begin
     {$I-}
     Close(InputFile);
     {$I+}
-    WriteLn('kistochka: файл більший за межу 1 MiB або має невідомий розмір');
-    Halt(2);
+    Stop('kistochka: файл більший за межу 1 MiB або має невідомий розмір', 2);
   end;
-
-  SourceLength := LongInt(FileBytes);
+  Length := LongInt(FileBytes);
+  GetMem(Buffer, Length + 1);
   BytesRead := 0;
-  if SourceLength > 0 then
+  if Length > 0 then
   begin
     {$I-}
-    BlockRead(InputFile, Source[0], SourceLength, BytesRead);
+    BlockRead(InputFile, Buffer^, Length, BytesRead);
     IoCode := IOResult;
     {$I+}
-    if (IoCode <> 0) or (BytesRead <> SourceLength) then
+    if (IoCode <> 0) or (BytesRead <> Length) then
     begin
       {$I-}
       Close(InputFile);
@@ -182,11 +266,11 @@ begin
       Write(', прочитано байтів ');
       Write(BytesRead);
       Write(', очікувалося ');
-      WriteLn(SourceLength);
+      WriteLn(Length);
       Halt(2);
     end;
   end;
-
+  Buffer[Length] := #0;
   {$I-}
   Close(InputFile);
   IoCode := IOResult;
@@ -197,58 +281,230 @@ begin
     WriteLn(IoCode);
     Halt(2);
   end;
+  ReadSource := Buffer;
+end;
 
-  if ParseSourceWithAst(@Source[0], SourceLength, Arena, RootId, Error) then
+procedure ParseModule(const Path: ShortString; out Module: TModule);
+var
+  Error: TParseError;
+begin
+  Module.Source := ReadSource(Path, Module.SourceLength);
+  New(Module.Arena);
+  if not ParseSourceWithAst(Module.Source, Module.SourceLength, Module.Arena^,
+    Module.Root, Error) then
   begin
-    if OutputName <> '' then
+    if DiagMode then
     begin
-      if not GenerateElf(@Source[0], SourceLength, Arena, RootId, Image,
-        ImageLength, CodeError, CodeOffset) then
-      begin
-        Write('Kistochka: коду не створено, причина ');
-        Write(Ord(CodeError));
-        Write(', байт ');
-        WriteLn(CodeOffset);
-        Halt(1);
-      end;
-      Assign(OutputFile, OutputName);
-      {$I-}
-      Rewrite(OutputFile, 1);
-      IoCode := IOResult;
-      if IoCode = 0 then
-      begin
-        BlockWrite(OutputFile, Image[0], ImageLength, Written);
-        IoCode := IOResult;
-        Close(OutputFile);
-        if IoCode = 0 then
-          IoCode := IOResult;
-      end;
-      {$I+}
-      if (IoCode <> 0) or (Written <> ImageLength) then
-      begin
-        Write('kistochka: не вдалося записати файл, код I/O = ');
-        WriteLn(IoCode);
-        Halt(2);
-      end;
-      {$IFDEF UNIX}
-      FpChmod(OutputName, &755);
-      {$ENDIF}
-      Halt(0);
+      Write(Path, '(', Error.Line, ',', Error.Column, ') Error: ');
+      WriteLn(ParseErrorText(Error.Code));
+      Halt(1);
     end;
+    Write('Kistochka: відмова, код помилки ');
+    Write(Ord(Error.Code));
+    Write(', рядок ');
+    Write(Error.Line);
+    Write(', стовпець ');
+    Write(Error.Column);
+    Write(', байт ');
+    Write(Error.Offset);
+    if ModuleCount + VisitingCount > 0 then
+    begin
+      Write(', файл ');
+      Write(Path);
+    end;
+    WriteLn;
+    Halt(1);
+  end;
+end;
 
+function FindUnitFile(const Name: ShortString): ShortString;
+var
+  K: LongInt;
+  Candidate: ShortString;
+begin
+  for K := 0 to SearchCount - 1 do
+  begin
+    Candidate := SearchDirs[K] + Name + '.pas';
+    if FileExists(Candidate) then
+      Exit(Candidate);
+    Candidate := SearchDirs[K] + LowerText(Name) + '.pas';
+    if FileExists(Candidate) then
+      Exit(Candidate);
+  end;
+  FindUnitFile := '';
+end;
+
+{ Завантажує модуль і, спершу, усе, що він використовує. }
+procedure LoadModule(const Path: ShortString);
+var
+  Module: TModule;
+  Cursor, NameOffset, NameLength, K: LongInt;
+  Qualified: Boolean;
+  Name, UnitPath: ShortString;
+  Known: Boolean;
+begin
+  ParseModule(Path, Module);
+  Visiting[VisitingCount] := Path;
+  Inc(VisitingCount);
+  Cursor := 0;
+  while NextUsedUnit(Module.Source, Module.SourceLength, Cursor, NameOffset,
+    NameLength, Qualified) do
+  begin
+    if Qualified or (NameLength > 60) then
+      Stop('kistochka: некоректне ім''я модуля у uses', 1);
+    SetLength(Name, NameLength);
+    Move(Module.Source[NameOffset], Name[1], NameLength);
+    Known := False;
+    for K := 0 to ModuleCount - 1 do
+      if LowerText(ModuleNames[K]) = LowerText(Name) then
+        Known := True;
+    if Known then
+      Continue;
+    UnitPath := FindUnitFile(Name);
+    if UnitPath = '' then
+    begin
+      Write('kistochka: модуль не знайдено: ');
+      WriteLn(Name);
+      Halt(1);
+    end;
+    for K := 0 to VisitingCount - 1 do
+      if Visiting[K] = UnitPath then
+        Stop('kistochka: цикл між модулями', 1);
+    if ModuleCount >= KISTOCHKA_MAX_MODULES - 1 then
+      Stop('kistochka: забагато модулів', 1);
+    LoadModule(UnitPath);
+  end;
+  Dec(VisitingCount);
+  ModulePaths[ModuleCount] := Path;
+  ModuleNames[ModuleCount] := LowerText(Copy(Path, Length(DirectoryOf(Path)) + 1,
+    Length(Path)));
+  { Ім'я модуля — файл без розширення. }
+  if Pos('.', ModuleNames[ModuleCount]) > 0 then
+    ModuleNames[ModuleCount] := Copy(ModuleNames[ModuleCount], 1,
+      Pos('.', ModuleNames[ModuleCount]) - 1);
+  Modules[ModuleCount] := Module;
+  Inc(ModuleCount);
+end;
+
+begin
+  ShowAst := False;
+  DiagMode := False;
+  OutputName := '';
+  MainName := '';
+  SearchCount := 0;
+  ModuleCount := 0;
+  VisitingCount := 0;
+  I := 1;
+  while I <= ParamCount do
+  begin
+    if ParamStr(I) = '--ast' then
+      ShowAst := True
+    else if ParamStr(I) = '--diag' then
+      DiagMode := True
+    else if ParamStr(I) = '-Tuefi' then
+      SetCodeTarget(ctUefi)
+    else if ParamStr(I) = '-Tlinux' then
+      SetCodeTarget(ctLinux)
+    else if (ParamStr(I) = '-o') and (I < ParamCount) then
+    begin
+      Inc(I);
+      OutputName := ParamStr(I);
+    end
+    else if (Copy(ParamStr(I), 1, 3) = '-Fu') and (SearchCount < 15) then
+    begin
+      if Length(ParamStr(I)) > 3 then
+        SearchDirs[SearchCount] := Copy(ParamStr(I), 4, 250)
+      else if I < ParamCount then
+      begin
+        Inc(I);
+        SearchDirs[SearchCount] := ParamStr(I);
+      end;
+      if (SearchDirs[SearchCount] <> '') and
+         (SearchDirs[SearchCount][Length(SearchDirs[SearchCount])] <> '/') then
+        SearchDirs[SearchCount] := SearchDirs[SearchCount] + '/';
+      Inc(SearchCount);
+    end
+    else if MainName = '' then
+      MainName := ParamStr(I)
+    else
+    begin
+      MainName := '';
+      Break;
+    end;
+    Inc(I);
+  end;
+  if (MainName = '') or (ShowAst and (OutputName <> '')) then
+  begin
+    WriteLn('Використання: kistochka [--diag] [--ast | -o ВИХІД [-Tlinux|-Tuefi] [-Fu ТЕКА]...] ФАЙЛ.pas');
+    Halt(2);
+  end;
+
+  { Тека програми шукається першою. }
+  for I := SearchCount downto 1 do
+    SearchDirs[I] := SearchDirs[I - 1];
+  SearchDirs[0] := DirectoryOf(MainName);
+  Inc(SearchCount);
+
+  if OutputName = '' then
+  begin
+    ModuleCount := 0;
+    ParseModule(MainName, Modules[0]);
     WriteLn('Kistochka: syntax accepted');
     if ShowAst then
-      WriteAst(Arena);
+      WriteAst(Modules[0].Arena^);
     Halt(0);
   end;
 
-  Write('Kistochka: відмова, код помилки ');
-  Write(Ord(Error.Code));
-  Write(', рядок ');
-  Write(Error.Line);
-  Write(', стовпець ');
-  Write(Error.Column);
-  Write(', байт ');
-  WriteLn(Error.Offset);
-  Halt(1);
+  LoadModule(MainName);
+  if not GenerateElfModules(Modules, ModuleCount, Image, ImageLength,
+    CodeError, CodeOffset, CodeModule) then
+  begin
+    if DiagMode then
+    begin
+      if (CodeModule >= 0) and (CodeModule < ModuleCount) then
+      begin
+        LineColumnOf(Modules[CodeModule].Source, Modules[CodeModule].SourceLength,
+          CodeOffset, CodeLine, CodeColumn);
+        Write(ModulePaths[CodeModule], '(', CodeLine, ',', CodeColumn, ') Error: ');
+      end
+      else
+        Write(MainName, '(1,1) Error: ');
+      WriteLn(CodeErrorText(CodeError));
+      Halt(1);
+    end;
+    Write('Kistochka: коду не створено, причина ');
+    Write(Ord(CodeError));
+    Write(', байт ');
+    Write(CodeOffset);
+    if CodeModule < ModuleCount - 1 then
+    begin
+      Write(', модуль ');
+      Write(ModuleNames[CodeModule]);
+    end;
+    WriteLn;
+    Halt(1);
+  end;
+  Assign(OutputFile, OutputName);
+  {$I-}
+  Rewrite(OutputFile, 1);
+  IoCode := IOResult;
+  if IoCode = 0 then
+  begin
+    BlockWrite(OutputFile, Image[0], ImageLength, Written);
+    IoCode := IOResult;
+    Close(OutputFile);
+    if IoCode = 0 then
+      IoCode := IOResult;
+  end;
+  {$I+}
+  if (IoCode <> 0) or (Written <> ImageLength) then
+  begin
+    Write('kistochka: не вдалося записати файл, код I/O = ');
+    WriteLn(IoCode);
+    Halt(2);
+  end;
+  {$IFDEF UNIX}
+  FpChmod(OutputName, &755);
+  {$ENDIF}
+  Halt(0);
 end.

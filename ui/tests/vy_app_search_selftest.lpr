@@ -31,7 +31,7 @@ var
   Registry: PActionRegistry;
   HiddenSpec, FoundSpec: TActionSpec;
   Error: TActionError;
-  ProgramName: string;
+  ProgramName: ShortString;
   CommandId: LongInt;
 begin
   Failures := 0;

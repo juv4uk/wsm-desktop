@@ -37,7 +37,7 @@ type
 
 { Порожній запит дає порожній результат: показати всі дії — це не пошук. }
 function ActionSearch(const Registry: TActionRegistry;
-  const Query: string): TActionSearchResult;
+  const Query: ShortString): TActionSearchResult;
 
 implementation
 
@@ -49,13 +49,13 @@ begin
     Result := C;
 end;
 
-function Fits(const Haystack, Needle: string): Boolean;
+function Fits(const Haystack, Needle: ShortString): Boolean;
 begin
   Result := Length(Needle) <= Length(Haystack);
 end;
 
 { Позиція першого входження без урахування регістру для ASCII; 0 — немає. }
-function FindFold(const Haystack, Needle: string): LongInt;
+function FindFold(const Haystack, Needle: ShortString): LongInt;
 var
   I, J: LongInt;
   Ok: Boolean;
@@ -81,7 +81,7 @@ begin
 end;
 
 { Чи стоїть збіг на початку слова: перед ним пробіл, крапка, дефіс або нічого. }
-function AtWordStart(const Haystack: string; Pos: LongInt): Boolean;
+function AtWordStart(const Haystack: ShortString; Pos: LongInt): Boolean;
 begin
   if Pos <= 1 then
     Result := True
@@ -90,7 +90,7 @@ begin
 end;
 
 { Оцінка одного поля: 0 — не знайдено. }
-function ScoreField(const Value, Query: string; Weight: LongInt): LongInt;
+function ScoreField(const Value, Query: ShortString; Weight: LongInt): LongInt;
 var
   P: LongInt;
 begin
@@ -108,7 +108,7 @@ begin
     Result := Weight;                 { усередині }
 end;
 
-function ScoreAction(const Spec: TActionSpec; const Query: string): LongInt;
+function ScoreAction(const Spec: TActionSpec; const Query: ShortString): LongInt;
 var
   ByCaption, ById: LongInt;
 begin
@@ -144,18 +144,16 @@ begin
 end;
 
 function ActionSearch(const Registry: TActionRegistry;
-  const Query: string): TActionSearchResult;
+  const Query: ShortString): TActionSearchResult;
 var
   I, S: LongInt;
-  Q: string;
 begin
   Result.Count := 0;
-  if Query = '' then
+  if (Query = '') or (Length(Query) > ActionSearchQueryMax) then
     Exit;
-  Q := Query;
   for I := 0 to Registry.Count - 1 do
   begin
-    S := ScoreAction(Registry.Items[I], Q);
+    S := ScoreAction(Registry.Items[I], Query);
     if S > 0 then
       InsertHit(Result, I, S);
   end;

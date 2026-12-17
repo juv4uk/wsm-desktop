@@ -28,6 +28,13 @@ const
   ActionModifierMask = ActionModShift or ActionModCtrl or ActionModAlt or ActionModSuper;
 
 type
+  { Bounded text types keep the shared action model heap-free. }
+  TActionIdentifier = string[ActionIdentifierMax];
+  TActionCaption = string[ActionCaptionMax];
+  TActionGroup = string[ActionGroupMax];
+  TActionReason = string[ActionReasonMax];
+  TActionShortcutText = ShortString;
+
   TActionContext = (acDesk, acWindow, acIcon, acSelection);
   TActionContexts = set of TActionContext;
 
@@ -40,13 +47,13 @@ type
   end;
 
   TActionSpec = record
-    Identifier: string[ActionIdentifierMax];
-    Caption: string[ActionCaptionMax];
+    Identifier: TActionIdentifier;
+    Caption: TActionCaption;
     Shortcut: TActionShortcut;
     Availability: TActionAvailability;
-    DisabledReason: string[ActionReasonMax];
+    DisabledReason: TActionReason;
     Checked: Boolean;
-    Group: string[ActionGroupMax];
+    Group: TActionGroup;
     Order: LongInt;
     Contexts: TActionContexts;
   end;

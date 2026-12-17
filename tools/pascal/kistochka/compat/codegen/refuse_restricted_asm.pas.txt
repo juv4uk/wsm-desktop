@@ -1,9 +1,0 @@
-{$asmmode intel}
-program RefuseRestrictedAsm;
-procedure HaltCpu; assembler; nostackframe;
-asm
-  hlt
-end;
-begin
-  HaltCpu;
-end.

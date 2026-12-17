@@ -26,22 +26,26 @@ const
 type
   TMenuEntry = record
     ActionIndex: LongInt;
-    Caption: string;
-    Group: string;
+    Caption: TActionCaption;
+    Group: TActionGroup;
     Order: LongInt;
     Enabled: Boolean;
     Checked: Boolean;
-    DisabledReason: string;
-    ShortcutText: string;
+    DisabledReason: TActionReason;
+    ShortcutText: TActionShortcutText;
   end;
 
   TMenuModel = record
     Count: LongInt;
     Entries: array[0..MenuMax - 1] of TMenuEntry;
+    { Пункти, що не влізли в MenuMax. Мовчазне обрізання маскувало б
+      їх: людина бачить 64 пункти й не знає, що решта існує. }
+    Truncated: Boolean;
+    Dropped: LongInt;
   end;
 
 { Текст скорочення: «Ctrl+Shift+A». Порожній рядок, якщо скорочення нема. }
-function ShortcutToText(const S: TActionShortcut): string;
+function ShortcutToText(const S: TActionShortcut): TActionShortcutText;
 
 { Пункти меню для контексту, впорядковані за Order. }
 function BuildMenu(const Registry: TActionRegistry;
@@ -49,7 +53,7 @@ function BuildMenu(const Registry: TActionRegistry;
 
 implementation
 
-function ShortcutToText(const S: TActionShortcut): string;
+function ShortcutToText(const S: TActionShortcut): TActionShortcutText;
 begin
   Result := '';
   if not S.Present then Exit;
@@ -69,10 +73,19 @@ var
   E: TMenuEntry;
 begin
   Result.Count := 0;
+  Result.Truncated := False;
+  Result.Dropped := 0;
   for I := 0 to Registry.Count - 1 do
   begin
     if not (Context in Registry.Items[I].Contexts) then Continue;
-    if Result.Count >= MenuMax then Break;
+    if Result.Count >= MenuMax then
+    begin
+      { Рахуємо ВСЕ, що відсіяли, а не лише перший: інакше число
+        применшує втрату. }
+      Result.Truncated := True;
+      Inc(Result.Dropped);
+      Continue;
+    end;
 
     E.ActionIndex := I;
     E.Caption := Registry.Items[I].Caption;

@@ -28,8 +28,8 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_editor_host, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
+  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
+  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_editor_host, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
   Failures: LongInt = 0;
@@ -588,6 +588,37 @@ begin
   FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 3);
   WmPaintAll(Wm, G);
   Check('діалог: у кадрі ×3 вікно має чорні пікселі', FrameGetPhys(G, 111 * 3 + 40 * 3, (70 + 4) * 3));
+end;
+
+{ Ключове вікно окремо від верхнього (ідея Lisa): панель угорі не забирає клавіші й меню. }
+procedure KeyWindowSelfTest;
+var
+  Wm: TWm;
+  D: TRegion;
+  Under, Panel: LongInt;
+begin
+  WmInit(Wm, 200, 120);
+  WmAdd(Wm, 10, 20, 80, 50, 2, 'Основне', 3);
+  WmAdd(Wm, 60, 40, 60, 40, 2, 'Панель', 4);
+  Under := Wm.Win[0].Id;
+  Panel := Wm.Win[1].Id;
+  SetLength(D, 0);
+  Check('ключове: без позначок ключове вікно це верхнє',
+        (KeyTop(Wm) = 1) and (KeyTop(Wm) = ActiveTop(Wm)) and (ActiveApp(Wm) = 4));
+  WmSetNoKey(Wm, Panel, True, D);
+  Check('ключове: панель лишається згори', (ActiveTop(Wm) = 1) and (Wm.Win[1].Id = Panel));
+  Check('ключове: клавіші й меню в нижчого вікна',
+        (KeyTop(Wm) = 0) and (ActiveApp(Wm) = 3));
+  Check('ключове: заголовки обох перемальовано', Length(D) > 0);
+  SetLength(D, 0);
+  WmSetNoKey(Wm, Panel, True, D);
+  Check('ключове: повторна позначка нічого не пошкоджує', Length(D) = 0);
+  WmSetNoKey(Wm, Panel, False, D);
+  Check('ключове: зняття повертає клавіші панелі', (KeyTop(Wm) = 1) and (ActiveApp(Wm) = 4));
+  WmSetNoKey(Wm, Panel, True, D);
+  WmSetNoKey(Wm, Under, True, D);
+  Check('ключове: коли всі без клавіш, ключового нема',
+        (KeyTop(Wm) = -1) and (ActiveApp(Wm) = 0) and (ActiveTop(Wm) = 1));
 end;
 
 { Зміна розміру перетягуванням кута: межі, мінімум, пошкоджена область, діалоги не змінюються. }
@@ -2655,6 +2686,19 @@ begin
   InstallerAppTake(Wm, Dmg);
 end;
 
+function TestStorageLine(Index: LongInt; out Line: string): Boolean;
+begin
+  Line := '';
+  Result := True;
+  case Index of
+    0: Line := 'Диск 00:03.0: читання';
+    1: Line := 'SATA 00:1f.2: диск 1, читання';
+    2: Line := 'NVMe 00:04.0: диск, читання';
+  else
+    Result := False;
+  end;
+end;
+
 procedure SysInfoSelfTest;
 var
   Info: TSysInfo;
@@ -2720,6 +2764,36 @@ begin
     Wm.SysDlg.Result := 2;
     WmSystemTake(Wm, Dmg);
     Check('сторінка «Система»: «Закрити» закриває вікно', Wm.SysId = 0);
+    { рядок про диск з хука ядра (K6): без хука сторінка не змінюється, з хуком рядок іде другим }
+    Err := SysRead(Root, Info);
+    OsSetStorageHook(@TestStorageLine);
+    try
+      WmSystemShow(Wm, Info, '', Dmg);
+      Check('сторінка «Система»: хук сховища додає рядки про диски одразу після ядра, список не переповнюється',
+            (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 16) and
+            (Pos('ще 12', string(Wm.SysDlg.Ctl[1].Items[15])) > 0) and
+            (Pos('Ядро: ', string(Wm.SysDlg.Ctl[1].Items[0])) = 1) and
+            (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання') and
+            (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання') and
+            (string(Wm.SysDlg.Ctl[1].Items[3]) = 'NVMe 00:04.0: диск, читання'));
+      Wm.SysDlg.Result := 2;
+      WmSystemTake(Wm, Dmg);
+      WmSystemShow(Wm, Info, 'нема файлів', Dmg);
+      Check('сторінка «Система»: диск видно й тоді, коли стану Guix немає (так у ядрі)',
+            (Wm.SysDlg.Ctl[1].ItemCount = 4) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0) and
+            (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання') and
+            (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання') and
+            (string(Wm.SysDlg.Ctl[1].Items[3]) = 'NVMe 00:04.0: диск, читання'));
+      Wm.SysDlg.Result := 2;
+      WmSystemTake(Wm, Dmg);
+    finally
+      OsSetStorageHook(nil);
+    end;
+    WmSystemShow(Wm, Info, '', Dmg);
+    Check('сторінка «Система»: після зняття хука рядка про диск нема',
+          (Wm.SysDlg.Ctl[1].ItemCount = 16) and (Pos('Диск', string(Wm.SysDlg.Ctl[1].Items[1])) = 0));
+    Wm.SysDlg.Result := 2;
+    WmSystemTake(Wm, Dmg);
     Wm.SysRoot := Root;
     WmSystemOpen(Wm, Dmg);
     Check('сторінка «Система»: Open читає з кореня, перший рядок про ядро',
@@ -3587,17 +3661,18 @@ begin
   Check('файли: у заголовку сказано, що файли демонстраційні',
         Pos('демо', Wm.Win[Wm.Count - 1].Title) > 0);
   Check('файли: глобальне меню Командера містить системну power-групу',
-        (Wm.Apps[AppCommander].MenuCount[0] = 10) and
+        (Wm.Apps[AppCommander].MenuCount[0] = 11) and
+        (Wm.Apps[AppCommander].MenuItems[0, 5].Text = 'Спорожнити Кошик...') and
         (Wm.Apps[AppCommander].MenuCount[1] = 2) and
         (Wm.Apps[AppCommander].MenuName[2] = 'Вікно') and
-        (Wm.Apps[AppCommander].MenuItems[0, 5].Cmd = MiSeparator) and
-        (Wm.Apps[AppCommander].MenuItems[0, 6].Text = 'Перезавантажити') and
-        (Wm.Apps[AppCommander].MenuItems[0, 6].Cmd = MiDisabled) and
-        (Wm.Apps[AppCommander].MenuItems[0, 6].Hint = 'Потрібне ядро') and
-        (Wm.Apps[AppCommander].MenuItems[0, 7].Text = 'Вимкнути') and
+        (Wm.Apps[AppCommander].MenuItems[0, 6].Cmd = MiSeparator) and
+        (Wm.Apps[AppCommander].MenuItems[0, 7].Text = 'Перезавантажити') and
         (Wm.Apps[AppCommander].MenuItems[0, 7].Cmd = MiDisabled) and
-        (Wm.Apps[AppCommander].MenuItems[0, 8].Cmd = MiSeparator) and
-        (Wm.Apps[AppCommander].MenuItems[0, 9].Cmd = cmClose));
+        (Wm.Apps[AppCommander].MenuItems[0, 7].Hint = 'Потрібне ядро') and
+        (Wm.Apps[AppCommander].MenuItems[0, 8].Text = 'Вимкнути') and
+        (Wm.Apps[AppCommander].MenuItems[0, 8].Cmd = MiDisabled) and
+        (Wm.Apps[AppCommander].MenuItems[0, 9].Cmd = MiSeparator) and
+        (Wm.Apps[AppCommander].MenuItems[0, 10].Cmd = cmClose));
   WmPaintAll(Wm, G);
   Check('файли: часткове перемалювання збігається з повним', SameFrames(F, G));
   Press(Ord('e'), modSuper);
@@ -4282,6 +4357,7 @@ begin
   if not DoSelfTest then
   begin
     InstallerHostBindHardware;
+    InstallerHostBindPackages(GetEnvironmentVariable('WSM_BAZAR_SOURCE'));
     EditorHostBind;
     PackagesHostBind;
   end;
@@ -4306,6 +4382,7 @@ begin
     ScaleSelfTest;
     DialogSelfTest;
     ResizeSelfTest;
+    KeyWindowSelfTest;
     MonkeySelfTest;
     PressMenuSelfTest;
     RegionOracleSelfTest;

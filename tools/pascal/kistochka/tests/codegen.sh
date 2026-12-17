@@ -8,7 +8,12 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 passed=0
 
-for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt; do
+for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas "$fixtures"/modules/*.pas.txt; do
+  # Модулі лежать поруч із програмами, що їх використовують: самі вони не програми.
+  case $source in
+    */modules/*.pas)
+      grep -qiE '^[[:space:]]*program[[:space:]]' "$source" || continue ;;
+  esac
   name=$(basename "$source" .txt); name=${name%.pas}
   case $name in
     refuse_*)

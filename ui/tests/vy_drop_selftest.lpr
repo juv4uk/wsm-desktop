@@ -17,7 +17,7 @@ const
   Kinds: array[0..6] of TObjectKind = (
     okFile, okFolder, okPackage, okProgram, okDevice, okDisk, okTrash);
 var
-  I, J: LongInt;
+  I, J, InvalidOrdinal: LongInt;
   Seen: array[0..6] of string;
   Bad, Dup: Boolean;
 begin
@@ -28,7 +28,7 @@ begin
   for I := 0 to High(Kinds) do
   begin
     Seen[I] := ObjectKindName(Kinds[I]);
-    if (Seen[I] = '') or (Seen[I] = 'невідомий об''єкт') then
+    if (Seen[I] = '') or (Seen[I] = 'невідомий обʼєкт') then
       Bad := True;
   end;
   for I := 0 to High(Kinds) do
@@ -40,13 +40,72 @@ begin
 
   { Невідоме значення мусить чесно називатися невідомим, а не
     порожнім рядком. }
+  { Побудувати позадіапазонне значення під час виконання, щоб компілятор
+    не видавав попередження про сталий вихід enum за межі. }
+  InvalidOrdinal := Ord(High(TObjectKind));
+  Inc(InvalidOrdinal);
   Check('невідомий вид названо чесно',
-    ObjectKindName(TObjectKind(Ord(High(TObjectKind)) + 1)) = 'невідомий об''єкт');
+    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'невідомий обʼєкт');
+end;
+
+procedure TestContext;
+var
+  C: TDropContext;
+begin
+  DropContextInit(C);
+  Check('нейтральний контекст не заважає',
+    (DropWhy(okFile, okFolder, C) = dwOk) and
+    (DropVerdictIn(okFile, okFolder, C) = dvAllow));
+  Check('неприпустимий вид лишається відмовою з причиною «вид»',
+    DropWhy(okPackage, okProgram, C) = dwKindDenied);
+
+  C.IntoSelfOrDescendant := True;
+  Check('тека сама в себе або в нащадка — петля',
+    (DropWhy(okFolder, okFolder, C) = dwIntoSelf) and
+    (DropVerdictIn(okFolder, okFolder, C) = dvDeny));
+
+  DropContextInit(C);
+  C.SourceCount := 3;
+  C.HasDisk := True;
+  Check('диск разом з іншим — відмова',
+    DropWhy(okFile, okFolder, C) = dwDiskWithOthers);
+  C.SourceCount := 1;
+  Check('один диск сам по собі не відмова за цією причиною',
+    DropWhy(okFile, okFolder, C) = dwOk);
+
+  DropContextInit(C);
+  C.TargetBusy := True;
+  Check('ціль, яку саме копіюють, не приймає',
+    DropVerdictIn(okFile, okFolder, C) = dvDeny);
+
+  DropContextInit(C);
+  C.NeededBlocks := 100;
+  C.FreeBlocks := 99;
+  Check('місця бракує на один блок — відмова',
+    DropWhy(okFile, okDisk, C) = dwNoSpace);
+  C.FreeBlocks := 100;
+  Check('місця рівно стільки, скільки треба — можна',
+    DropWhy(okFile, okDisk, C) = dwOk);
+  C.FreeBlocks := 0;
+  Check('у кошик місце не потрібне',
+    DropVerdictIn(okFile, okTrash, C) = dvNeedsConfirm);
+
+  DropContextInit(C);
+  C.IntoSelfOrDescendant := True;
+  C.TargetBusy := True;
+  Check('кілька причин: першою названо петлю',
+    DropWhy(okFolder, okFolder, C) = dwIntoSelf);
+  Check('підтвердження зберігається, коли причин немає',
+    (DropVerdictIn(okFile, okTrash, C) = dvDeny));
+  DropContextInit(C);
+  Check('кошик без причин лишається з підтвердженням',
+    DropVerdictIn(okFile, okTrash, C) = dvNeedsConfirm);
 end;
 
 begin
   Fails := 0; Checks := 0;
   WriteLn('== Кидки між обʼєктами ==');
+  TestContext;
 
   { дозволені }
   Check('пакет на диск — встановити',
@@ -91,7 +150,9 @@ begin
   { назви видів }
   TestObjectKindNames;
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
+  { Без Format: із кирилицею він падає ENoWideStringSupport, і тест
+    помирає ДО підсумку — провали не видно взагалі. }
+  WriteLn('Перевірок: ', Checks, ', провалів: ', Fails);
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
   WriteLn('РЕЗУЛЬТАТ: OK');
 end.
