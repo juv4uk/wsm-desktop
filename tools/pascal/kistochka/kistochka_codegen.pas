@@ -1269,6 +1269,11 @@ begin
       Fail(ceUnsupported, Declaration);
       Exit;
     end;
+    if Tree^.Nodes[Declaration].Value = KISTOCHKA_VAR_EXPORT then
+    begin
+      Fail(ceUnsupported, Declaration);   { export name: символ для лінкера }
+      Exit;
+    end;
     TypeNode := Tree^.Nodes[Declaration].LastChild;
     FieldDesc := ResolveType(TypeNode);
     if FieldDesc < 0 then
@@ -1326,7 +1331,13 @@ begin
     akNamedType:
       ResolveType := NamedTypeDesc(Node);
     akArrayType:
-      ResolveType := ArrayDesc(Node);
+      if Tree^.Nodes[Node].Value = KISTOCHKA_ARRAY_OPEN then
+      begin
+        Fail(ceUnsupported, Node);          { відкритий масив }
+        ResolveType := -1;
+      end
+      else
+        ResolveType := ArrayDesc(Node);
     akRecordType:
       ResolveType := RecordDesc(Node);
     akPointerType:
@@ -2784,6 +2795,40 @@ var
     EmitNumber(LongWord(Op.Symbol.Displacement), 4);
   end;
 
+  { xor reg, reg одного розміру (обнулення): 30/31 /r. Решта форм відхиляється. }
+  procedure DoXor;
+  var
+    Bits: LongInt;
+  begin
+    ReadOperand(A);
+    ReadComma;
+    ReadOperand(B);
+    if Failure <> ceNone then
+      Exit;
+    if (A.Kind <> aoRegister) or (B.Kind <> aoRegister) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    Bits := A.Bits;
+    if IsProtected(A) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if B.Bits <> Bits then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    if Bits = 16 then
+      Emit($66);
+    AsmRex(Bits = 64, B.Reg, A.Reg,
+      AsmNeedsRex(Bits, A.Reg) or AsmNeedsRex(Bits, B.Reg));
+    if Bits = 8 then Emit($30) else Emit($31);
+    Emit($C0 or ((B.Reg and 7) shl 3) or (A.Reg and 7));
+  end;
+
   procedure DoMove;
   var
     Bits: LongInt;
@@ -2952,6 +2997,8 @@ begin
     end
     else if Mnemonic(Tok, 'mov') then
       DoMove
+    else if Mnemonic(Tok, 'xor') then
+      DoXor
     else if Mnemonic(Tok, 'out') then
       DoPort(True)
     else if Mnemonic(Tok, 'in') then
@@ -3160,6 +3207,11 @@ begin
   Declaration := Tree^.Nodes[Section].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
+    if Tree^.Nodes[Declaration].Value = KISTOCHKA_VAR_EXPORT then
+    begin
+      Fail(ceUnsupported, Declaration);   { export name: символ для лінкера }
+      Exit;
+    end;
     TypeNode := Tree^.Nodes[Declaration].LastChild;
     D := ResolveType(TypeNode);
     if D < 0 then
@@ -3317,11 +3369,22 @@ begin
   FrameSlots := 0;
   AsmRoutine := False;
   Body := -1;
+  { cdecl і stdcall приймає парсер, але ABI ще нема: мовчки зібрати
+    власною конвенцією означало б зламати зовнішнього викликача. }
+  if (Tree^.Nodes[Node].Value and
+      (KISTOCHKA_ROUTINE_CDECL or KISTOCHKA_ROUTINE_STDCALL or
+       KISTOCHKA_ROUTINE_EXPORT)) <> 0 then
+    Fail(ceUnsupported, Node);
 
   { Спершу порахувати параметри: від їх кількості залежать зміщення. }
   Child := Tree^.Nodes[Name].NextSibling;
   while (Child >= 0) and (Tree^.Nodes[Child].Kind = akParameter) do
   begin
+    if Tree^.Nodes[Child].Value = KISTOCHKA_PARAM_UNTYPED then
+    begin
+      Fail(ceUnsupported, Child);       { нетипізований параметр }
+      Exit;
+    end;
     Operation := Tree^.Nodes[Child].OperatorCode;
     TypeNode := Tree^.Nodes[Child].LastChild;
     D := ResolveType(TypeNode);
