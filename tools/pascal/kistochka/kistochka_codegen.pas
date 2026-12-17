@@ -381,15 +381,15 @@ begin
   NodeLength := Tree^.Nodes[Node].EndOffset - Tree^.Nodes[Node].StartOffset;
 end;
 
-function WordIs(Offset, Length: LongInt; Word: PChar): Boolean;
+function WordIs(Offset, Length: LongInt; Spelling: PChar): Boolean;
 var
   I: LongInt;
 begin
   WordIs := False;
   for I := 0 to Length - 1 do
-    if (Word[I] = #0) or (LowerChar(Text[Offset + I]) <> Word[I]) then
+    if (Spelling[I] = #0) or (LowerChar(Text[Offset + I]) <> Spelling[I]) then
       Exit;
-  WordIs := Word[Length] = #0;
+  WordIs := Spelling[Length] = #0;
 end;
 
 { Перша лексема після вузла. Дерево не зберігає селектори лівої частини,
@@ -432,12 +432,12 @@ begin
   Address := PtrInt(Text) + Offset;
 end;
 
-function NameIs(Node: TAstNodeId; Word: PChar): Boolean;
+function NameIs(Node: TAstNodeId; Spelling: PChar): Boolean;
 var
   Offset, Length: LongInt;
 begin
   NameSpan(Node, Offset, Length);
-  NameIs := WordIs(Offset, Length, Word);
+  NameIs := WordIs(Offset, Length, Spelling);
 end;
 
 function TypeByName(Offset, Length: LongInt): TTypeId;
@@ -2051,6 +2051,83 @@ begin
   end;
 end;
 
+{ X in [a, b, lo..hi]: елементи — сталі; порівняння з кожним, перехід на «так». }
+function InSet(Node: TAstNodeId): TExpr;
+const
+  MaxHits = 64;
+var
+  Left, SetNode, Item, LowNode, HighNode: TAstNodeId;
+  L, Lo, Hi: TExpr;
+  Hits: array[0..MaxHits - 1] of LongInt;
+  HitCount, Next, Done, I: LongInt;
+begin
+  Result := ExprOfType(ttBoolean);
+  Left := Tree^.Nodes[Node].FirstChild;
+  SetNode := Tree^.Nodes[Node].LastChild;
+  L := Expression(Left);
+  if Failure <> ceNone then
+    Exit;
+  if ((L.Cls <> ecS) and (L.Cls <> ecC) and (L.Cls <> ecU)) or (L.Bits = 64) and
+     (L.Cls = ecU) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  HitCount := 0;
+  Item := Tree^.Nodes[SetNode].FirstChild;
+  while (Item >= 0) and (Failure = ceNone) do
+  begin
+    if (Tree^.Nodes[Item].Kind = akBinaryExpression) and
+       (Tree^.Nodes[Item].OperatorCode = Ord(tkRange)) then
+    begin
+      LowNode := Tree^.Nodes[Item].FirstChild;
+      HighNode := Tree^.Nodes[Item].LastChild;
+    end
+    else
+    begin
+      LowNode := Item;
+      HighNode := Item;
+    end;
+    if not (TryConst(LowNode, Lo) and TryConst(HighNode, Hi)) or
+       (Lo.Value < 0) or (Hi.Value > $7FFFFFFF) or (Lo.Value > Hi.Value) then
+    begin
+      Fail(ceUnsupported, Item);
+      Exit;
+    end;
+    if HitCount >= MaxHits then
+    begin
+      Fail(ceTooLarge, Item);
+      Exit;
+    end;
+    if Lo.Value = Hi.Value then
+    begin
+      Emit2($48, $3D);                   { cmp rax, imm32 }
+      EmitNumber(LongWord(Lo.Value), 4);
+      Hits[HitCount] := Jump($0F, $84);  { je }
+      Inc(HitCount);
+    end
+    else
+    begin
+      Emit2($48, $3D);
+      EmitNumber(LongWord(Lo.Value), 4);
+      Next := Jump($0F, $8C);            { jl далі }
+      Emit2($48, $3D);
+      EmitNumber(LongWord(Hi.Value), 4);
+      Hits[HitCount] := Jump($0F, $8E);  { jle так }
+      Inc(HitCount);
+      Land(Next);
+    end;
+    Item := Tree^.Nodes[Item].NextSibling;
+  end;
+  Emit2($31, $C0);                       { xor eax, eax }
+  Done := Jump($E9, 0);
+  for I := 0 to HitCount - 1 do
+    Land(Hits[I]);
+  Emit($B8);                             { mov eax, 1 }
+  EmitNumber(1, 4);
+  Land(Done);
+end;
+
 function Binary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   Left, Right: TAstNodeId;
@@ -2065,6 +2142,8 @@ begin
   Left := Tree^.Nodes[Node].FirstChild;
   Right := Tree^.Nodes[Node].LastChild;
 
+  if Op = Ord(tkIn) then
+    Exit(InSet(Node));
   if (Op = Ord(tkShl)) or (Op = Ord(tkShr)) then
     Exit(Shift(Node, Op));
 
@@ -3133,9 +3212,9 @@ var
     TokOffset := Base + T.Offset;
   end;
 
-  function Mnemonic(const T: TToken; Word: PChar): Boolean;
+  function Mnemonic(const T: TToken; Spelling: PChar): Boolean;
   begin
-    Mnemonic := WordIs(TokOffset(T), T.Length, Word);
+    Mnemonic := WordIs(TokOffset(T), T.Length, Spelling);
   end;
 
   function FindLabel(Offset, Length: LongInt): LongInt;
