@@ -75,9 +75,15 @@ var
   Notice: LongInt = OsDiskOk;   { разова примітка (сектор за межами), не збій читання }
   Input: string[DiskViewInputMax] = '';
 
-function U64(V: QWord): string;
+{ Обмежений рядок для коротких числових підписів. Іменований тип —
+  бо FPC не дозволяє string[N] безпосередньо в типі повернення. }
+type
+  TDiskNum = string[31];
+
+
+function U64(V: QWord): TDiskNum;
 var
-  S: string;
+  S: TDiskNum;
   D: LongInt;
 begin
   if V = 0 then
@@ -98,7 +104,7 @@ begin
   else Result := Chr(Ord('A') + N - 10);
 end;
 
-function Hex(V: LongInt; Digits: LongInt): string;
+function Hex(V: LongInt; Digits: LongInt): TDiskNum;
 var
   I: LongInt;
 begin
