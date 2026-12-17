@@ -90,6 +90,12 @@ need active 'WSM-K6 NVME status=done read=1' 'probe finished with one disk read'
 need active 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: диск, читання$' 'the line the System window shows names the controller and what was proven'
 need active 'WSM-K6 AHCI status=done disks=1 read=1' 'the AHCI probe still works alongside NVMe'
 need active 'WSM-K1 INPUT=READY' 'kernel continued to the input loop after the probe'
+need active 'WSM-K6 DISKS disk=[0-9] sectors=2048 name=NVMe 00:[0-9a-f]{2}\.0$' 'the NVMe disk is listed for the Disks window'
+need active 'WSM-K6 DISKWIN disk=[0-9] sector=0 row=4 text=0000: 57 53 4D 42 01 00 00 00 16 00 00 00 .*\|WSMB' 'the Disks window shows the WSMB frame header read from the NVMe disk'
+need active 'WSM-K6 DISKWIN disk=0 sector=1 row=4 text=0000: 45 46 49 20 50 41 52 54' 'the Disks window shows the GPT header (EFI PART) from sector 1 of the boot disk'
+need active 'WSM-K6 DISKWIN disk=[0-9] sector=2048 row=3 text=Сектор за межами диска$' 'a sector past the end is refused with a message, not read'
+never active 'байтів нема' 'no disk read failed in the Disks window'
+never active 'NVME DISKREAD' 'no NVMe reopen failure'
 never active 'WSM-EXCEPTION' 'no CPU exception'
 never active 'NVME (IDENTIFY|READ)=FAIL' 'no failed command'
 cmp -s "$OUT/active.disk" "$OUT/active.disk.before" \
@@ -106,6 +112,9 @@ need inventory 'WSM-K6 NVME status=done read=0' 'nothing was read'
 need inventory 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: v1\.[0-9] \(огляд\)$' 'window line says inventory only and shows the version'
 never inventory 'NVME (IDENTIFY|READ|FRAME|CLOSE)' 'no command was issued to the controller'
 need inventory 'WSM-K1 INPUT=READY' 'kernel continued after the inventory'
+need inventory 'WSM-K6 DISKS count=0' 'on a physical machine the Disks window has nothing to read'
+need inventory 'WSM-K6 DISKWIN disk=[-0-9]+ sector=0 row=0 text=Дисків для читання нема$' 'the window says why there are no disks'
+never inventory 'DISKWIN disk=[0-9] ' 'no sector was read'
 never inventory 'WSM-EXCEPTION' 'no CPU exception'
 cmp -s "$OUT/inventory.disk" "$OUT/inventory.disk.before" \
   && pass "inventory: disk file is byte-identical" || fail "inventory: disk file changed"
@@ -128,6 +137,7 @@ need fourk 'WSM-K6 NVME IDENTIFY=FAIL err=18 status=0' 'a 4096-byte sector names
 never fourk 'NVME (READ|FRAME)=' 'no read on a refused namespace'
 need fourk 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: збій$' 'window line reports the failure'
 need fourk 'WSM-K1 INPUT=READY' 'kernel continued after a refused namespace'
+never fourk 'WSM-K6 DISKS disk=[0-9] sectors=[0-9]+ name=NVMe' 'a refused namespace is not offered to the window'
 cmp -s "$OUT/fourk.disk" "$OUT/fourk.disk.before" \
   && pass "fourk: disk file is byte-identical" || fail "fourk: disk file changed"
 
