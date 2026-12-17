@@ -24,6 +24,17 @@ type
     function Remove(const P: string): Boolean; override;
   end;
 
+function Go(Fs: TFs; const Src: array of string; const Dst: string;
+  Mode: TTransferMode; Needed, Free: Int64): TTransferReport;
+var
+  P: TTransferPaths;
+  I: LongInt;
+begin
+  for I := 0 to High(Src) do
+    P[I] := Src[I];
+  Result := TransferItems(Fs, P, Length(Src), Dst, Mode, Needed, Free);
+end;
+
 var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
@@ -77,7 +88,7 @@ var
   R: TTransferReport;
 begin
   Fs := Fresh;
-  R := TransferItems(Fs, ['/src/a.txt', '/src/dir'], '/dst', tmCopy, 0, 0);
+  R := Go(Fs, ['/src/a.txt', '/src/dir'], '/dst', tmCopy, 0, 0);
   Check('копіювання: результат Ok', R.Result = trOk);
   Check('копіювання: обидва предмети в цілі',
     Fs.Exists('/dst/a.txt') and Fs.Exists('/dst/dir/c.txt'));
@@ -86,7 +97,7 @@ begin
   Fs.Free;
 
   Fs := Fresh;
-  R := TransferItems(Fs, ['/src/a.txt', '/src/dir'], '/dst', tmMove, 0, 0);
+  R := Go(Fs, ['/src/a.txt', '/src/dir'], '/dst', tmMove, 0, 0);
   Check('перенесення: результат Ok', (R.Result = trOk) and (R.Done = 2));
   Check('перенесення: джерел нема',
     (not Fs.Exists('/src/a.txt')) and (not Fs.Exists('/src/dir')));
@@ -102,40 +113,40 @@ var
   R: TTransferReport;
 begin
   Fs := Fresh;
-  R := TransferItems(Fs, [], '/dst', tmMove, 0, 0);
+  R := Go(Fs, [], '/dst', tmMove, 0, 0);
   Check('порожній набір', R.Result = trNothingToDo);
-  R := TransferItems(Fs, ['/src/a.txt'], '/нема', tmMove, 0, 0);
+  R := Go(Fs, ['/src/a.txt'], '/нема', tmMove, 0, 0);
   Check('цілі нема', R.Result = trTargetMissing);
-  R := TransferItems(Fs, ['/src/a.txt'], '/src/a.txt', tmMove, 0, 0);
+  R := Go(Fs, ['/src/a.txt'], '/src/a.txt', tmMove, 0, 0);
   Check('ціль не каталог', R.Result = trTargetMissing);
-  R := TransferItems(Fs, ['/src/a.txt', '/src/нема.txt'], '/dst', tmMove, 0, 0);
+  R := Go(Fs, ['/src/a.txt', '/src/нема.txt'], '/dst', tmMove, 0, 0);
   Check('другого джерела нема: відмова до першого копіювання',
     (R.Result = trSourceMissing) and (R.Failed = 1) and
     (not Fs.Exists('/dst/a.txt')) and (Fs.CopyCalls = 0));
   Fs.AddFile('/dst/b.txt', 1);
-  R := TransferItems(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
+  R := Go(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
   Check('ім''я вже є в цілі: нічого не скопійовано',
     (R.Result = trTargetExists) and (R.Failed = 1) and
     (not Fs.Exists('/dst/a.txt')) and Fs.Exists('/src/a.txt'));
   Fs.AddDir('/other');
   Fs.AddFile('/other/a.txt', 5);
-  R := TransferItems(Fs, ['/src/a.txt', '/other/a.txt'], '/dst', tmCopy, 0, 0);
+  R := Go(Fs, ['/src/a.txt', '/other/a.txt'], '/dst', tmCopy, 0, 0);
   Check('два джерела з однаковим іменем', R.Result = trDuplicateName);
-  R := TransferItems(Fs, ['/src'], '/src/dir', tmMove, 0, 0);
+  R := Go(Fs, ['/src'], '/src/dir', tmMove, 0, 0);
   Check('каталог у свого нащадка — петля', R.Result = trIntoSelf);
-  R := TransferItems(Fs, ['/src'], '/src', tmCopy, 0, 0);
+  R := Go(Fs, ['/src'], '/src', tmCopy, 0, 0);
   Check('каталог сам у себе — петля', R.Result = trIntoSelf);
-  R := TransferItems(Fs, ['/src/a.txt'], '/dst', tmCopy, 100, 99);
+  R := Go(Fs, ['/src/a.txt'], '/dst', tmCopy, 100, 99);
   Check('бракує місця на один байт', R.Result = trNoSpace);
   Check('після відмови за місцем нічого не створено',
     (not Fs.Exists('/dst/a.txt')) and (Fs.CopyCalls = 0));
-  R := TransferItems(Fs, ['/src/a.txt'], '/dst', tmCopy, 100, 100);
+  R := Go(Fs, ['/src/a.txt'], '/dst', tmCopy, 100, 100);
   Check('місця рівно стільки, скільки треба', R.Result = trOk);
   Fs.Free;
 
   Fs := Fresh;
   Fs.RO := True;
-  R := TransferItems(Fs, ['/src/a.txt'], '/dst', tmMove, 0, 0);
+  R := Go(Fs, ['/src/a.txt'], '/dst', tmMove, 0, 0);
   Check('система лише для читання', (R.Result = trReadOnly) and
     (Fs.CopyCalls = 0));
   Fs.Free;
@@ -150,7 +161,7 @@ begin
   Fs := Fresh;
   Fs.AddFile('/src/e.txt', 5);
   Fs.FailCopyAt := 3;
-  R := TransferItems(Fs, ['/src/a.txt', '/src/dir', '/src/e.txt'], '/dst',
+  R := Go(Fs, ['/src/a.txt', '/src/dir', '/src/e.txt'], '/dst',
     tmMove, 0, 0);
   Check('збій на третьому: результат «зроблене прибрано»',
     (R.Result = trCopyFailed) and (R.Failed = 2));
@@ -165,7 +176,7 @@ begin
   { Збій на першому: напівготовий предмет теж прибирається. }
   Fs := Fresh;
   Fs.FailCopyAt := 1;
-  R := TransferItems(Fs, ['/src/dir'], '/dst', tmMove, 0, 0);
+  R := Go(Fs, ['/src/dir'], '/dst', tmMove, 0, 0);
   Check('збій на першому: ціль порожня',
     (R.Result = trCopyFailed) and (not Fs.Exists('/dst/dir')) and
     Fs.Exists('/src/dir/c.txt'));
@@ -175,7 +186,7 @@ begin
   Fs := Fresh;
   Fs.AddFile('/dst/mine.txt', 7);
   Fs.FailCopyAt := 2;
-  R := TransferItems(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
+  R := Go(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
   Check('відкіт не зачіпає чужого в цілі',
     (R.Result = trCopyFailed) and Fs.Exists('/dst/mine.txt') and
     (not Fs.Exists('/dst/a.txt')));
@@ -185,7 +196,7 @@ begin
   Fs := Fresh;
   Fs.FailCopyAt := 2;
   Fs.FailRemovePath := '/dst/a.txt';
-  R := TransferItems(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
+  R := Go(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
   Check('не вдалося прибрати частину: окремий результат і лічильник',
     (R.Result = trRollbackIncomplete) and (R.Leftovers = 1));
   Check('при цьому джерела цілі', Fs.Exists('/src/a.txt') and
@@ -201,7 +212,7 @@ begin
   { Усе скопійовано, але джерело не видаляється: дані в цілі є, втрати нема. }
   Fs := Fresh;
   Fs.FailRemovePath := '/src/a.txt';
-  R := TransferItems(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
+  R := Go(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
   Check('джерело не видалилося: «зроблено, лишилося прибрати»',
     (R.Result = trCommittedLeftovers) and (R.Leftovers = 1));
   Check('дані є і в цілі, і в джерелі: нічого не втрачено',
@@ -212,7 +223,7 @@ begin
   { Копіювання не видаляє джерел, тож залишків у ньому не буває. }
   Fs := Fresh;
   Fs.FailRemovePath := '/src/a.txt';
-  R := TransferItems(Fs, ['/src/a.txt'], '/dst', tmCopy, 0, 0);
+  R := Go(Fs, ['/src/a.txt'], '/dst', tmCopy, 0, 0);
   Check('копіювання не торкається джерел', R.Result = trOk);
   Fs.Free;
 end;
