@@ -13,6 +13,8 @@
 }
 unit vy_space;
 
+{$mode objfpc}{$H+}
+
 interface
 
 const
