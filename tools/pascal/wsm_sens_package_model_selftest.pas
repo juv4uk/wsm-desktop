@@ -61,7 +61,20 @@ end;
 
 function EndsWith(const Values: TModelTextArray; const Name: TModelText): Boolean;
 begin
-  Result := (Length(Values) > 0) and (Values[High(Values)] = Name);
+  if Length(Values) = 0 then
+    Exit(False);
+  Result := Values[High(Values)] = Name;
+end;
+
+function ComesBefore(const Values: TModelTextArray;
+  const EarlierName, LaterName: TModelText): Boolean;
+var
+  EarlierIndex, LaterIndex: SizeInt;
+begin
+  EarlierIndex := IndexOf(Values, EarlierName);
+  LaterIndex := IndexOf(Values, LaterName);
+  Result := (EarlierIndex >= 0) and (LaterIndex >= 0) and
+    (EarlierIndex < LaterIndex);
 end;
 
 procedure BuildFixtures(out Catalogue, Cyclic: TModelPackageArray);
@@ -115,8 +128,8 @@ begin
 
   Order := InstallOrder(Catalogue, 'застосунок');
   Check(EndsWith(Order, 'застосунок') and
-    (IndexOf(Order, 'ядро') < IndexOf(Order, 'бібліотека')) and
-    (IndexOf(Order, 'ядро') < IndexOf(Order, 'утиліти')),
+    ComesBefore(Order, 'ядро', 'бібліотека') and
+    ComesBefore(Order, 'ядро', 'утиліти'),
     'dependencies precede dependants');
 
   Check((Length(Order) = 4) and HasNoDuplicates(Order),
@@ -165,7 +178,7 @@ begin
   InstalledVersions[1].Name := 'бібліотека';
   InstalledVersions[1].Version := Integers([2, 1, 0]);
   Plan := MakeUpgradePlan(Catalogue, InstalledVersions, 'застосунок');
-  Check((Length(Plan) = 1) and (Plan[0] = 'ядро'),
+  Check((Length(Plan) = 1) and ContainsName(Plan, 'ядро'),
     'upgrade plan contains only older installed version');
 
   SetLength(InstalledVersions, 1);
@@ -176,7 +189,7 @@ begin
 
   InstalledNames := Texts(['ядро', 'бібліотека', 'утиліти', 'застосунок', 'зайвий']);
   OrphanList := FindOrphans(Catalogue, InstalledNames, 'застосунок');
-  Check((Length(OrphanList) = 1) and (OrphanList[0] = 'зайвий'),
+  Check((Length(OrphanList) = 1) and ContainsName(OrphanList, 'зайвий'),
     'orphan packages are identified');
 
   WriteLn('FPC package-model reference: ', TestsRun, ' checks, ',
