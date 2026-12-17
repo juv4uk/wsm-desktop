@@ -355,16 +355,39 @@ begin
 end;
 
 procedure TestNames;
+const
+  Expected: array[TTransferResult] of string = (
+    'виконано',
+    'нічого переносити',
+    'система лише для читання',
+    'вихідного предмета нема',
+    'цільового каталогу нема',
+    'у цілі вже є предмет із таким іменем',
+    'два предмети мають однакове ім''я',
+    'каталог не можна покласти в себе',
+    'бракує місця',
+    'збій копіювання, зроблене прибрано',
+    'збій копіювання, частину зробленого прибрати не вдалося',
+    'перенесено, але частину джерел прибрати не вдалося'
+  );
 var
   R: TTransferResult;
   Seen: array of string;
   I, J: LongInt;
-  Dup: Boolean;
+  Dup, Exact, FitsBound: Boolean;
 begin
   SetLength(Seen, Ord(High(TTransferResult)) + 1);
   Dup := False;
+  Exact := True;
+  FitsBound := True;
   for R := Low(TTransferResult) to High(TTransferResult) do
+  begin
     Seen[Ord(R)] := TransferResultName(R);
+    if Seen[Ord(R)] <> Expected[R] then
+      Exact := False;
+    if Length(Expected[R]) > TRANSFER_RESULT_LABEL_MAX then
+      FitsBound := False;
+  end;
   for I := 0 to High(Seen) do
   begin
     if (Seen[I] = '') or (Seen[I] = 'невідомий результат') then
@@ -373,6 +396,8 @@ begin
       if Seen[I] = Seen[J] then Dup := True;
   end;
   Check('кожен результат має власну назву', not Dup);
+  Check('фіксовані назви не обрізані новою межею', Exact);
+  Check('усі назви вміщуються у 127 байтів UTF-8', FitsBound);
 end;
 
 begin
