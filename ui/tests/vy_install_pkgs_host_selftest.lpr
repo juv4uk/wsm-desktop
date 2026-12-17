@@ -160,10 +160,13 @@ begin
   InstallerAppEvidenceCurrent(Hw, Ev);
   Check('відсутній NAR: відмова', (not Ev.PackagesAvailable) and (Pos(IdA, Ev.PackagesRefusal) > 0));
 
+  Dir := Work + PathDelim + 'again';
+  MakeCache(Dir, 1, IdA, IdB);
+  InstallerHostBindPackages(Dir);
   InstallerHostBindPackages('');
   InstallerAppEvidenceCurrent(Hw, Ev);
   Check('порожня тека нічого не підключає й не скидає попереднє',
-    (not Ev.PackagesAvailable) and (Ev.PackagesRefusal <> ''));
+    Ev.PackagesAvailable and (Pos('Покоління 1:', Ev.PackagesSummary) = 1), Ev.PackagesRefusal);
 end;
 
 begin
@@ -174,7 +177,7 @@ begin
     TestGood;
     TestBroken;
   finally
-    InstallerAppSetPackageProvider(nil);
+    InstallerAppSetPackageSource(nil);
     RemoveTree(Work);
   end;
   WriteLn(Checks, ' checks, ', Failures, ' failures');
