@@ -46,6 +46,41 @@ begin
   WriteLn('PASS ', Name, ' -> ', Encoded);
 end;
 
+procedure CheckCorpusRoundTrip(const Name: ShortString;
+  const Source: RawByteString);
+var
+  Encoded, Decoded, Reencoded: RawByteString;
+  Status: TLatunkaStatus;
+  I: SizeInt;
+begin
+  Status := LatunkaEncode(Source, Encoded);
+  if Status <> latunkaOK then
+    Fail(Name, 'encode: ' + LatunkaStatusText(Status));
+
+  for I := 1 to Length(Encoded) do
+    if Ord(Encoded[I]) > $7F then
+      Fail(Name, 'encoder produced non-ASCII output');
+
+  Status := LatunkaDecode(Encoded, Decoded);
+  if Status <> latunkaOK then
+    Fail(Name, 'decode: ' + LatunkaStatusText(Status));
+  if Decoded <> Source then
+  begin
+    WriteLn('  source bytes:  ', Length(Source));
+    WriteLn('  decoded bytes: ', Length(Decoded));
+    Fail(Name, 'decoded text differs from source');
+  end;
+
+  Status := LatunkaEncode(Decoded, Reencoded);
+  if Status <> latunkaOK then
+    Fail(Name, 're-encode: ' + LatunkaStatusText(Status));
+  if Reencoded <> Encoded then
+    Fail(Name, 'Latin output is not canonical after decode/encode');
+
+  WriteLn('PASS ', Name, ': source=', Length(Source),
+    ' bytes; ASCII=', Length(Encoded), ' bytes; exact round-trip');
+end;
+
 procedure CheckDecode(const Name: ShortString;
   const Source, Expected: RawByteString);
 var
@@ -132,6 +167,20 @@ begin
     'Kujiv ~E2~80~94 ~4B~79~69~76');
   CheckRoundTrip('Literal tilde', 'тест ~ знак', 'test ~7E znak');
   CheckRoundTrip('Digits punctuation', '№ 42: тест!', '~E2~84~96 42: test!');
+
+  CheckCorpusRoundTrip('Natural Ukrainian prose',
+    'Щоранку Мар''яна відчиняє вікно й дивиться на подвір''я. На ґанку ' +
+    'чекає кіт Шоколад, а біля старої вишні дзижчать бджоли. Після дощу ' +
+    'стежка блищить, у калюжах відбиваються хмари, і сонце поволі ' +
+    'зігріває землю.' + #10 +
+    'У суботу друзі їдуть до Києва: вони беруть книжки, зошит, яблука ' +
+    'та пляшку води. «Не забудь під''їзд і ключі», — нагадує сестра. ' +
+    'На вокзалі оголошують: «Поїзд вирушає о 18:45; посадка триває ' +
+    'ще десять хвилин».' + #10#10 +
+    'Ґанок старої хати прикрашений різьбленими дошками; господар каже, ' +
+    'що щастя — це коли поруч рідні, є час на розмову й можна спокійно ' +
+    'працювати над важливою справою. Він додає: «Знання, уважність і ' +
+    'чесність допомагають знаходити рішення навіть у складних ситуаціях».');
 
   CheckDecode('Soft sign is contextual', 'l''on', 'льон');
   CheckDecode('Shch longest token', 'Shchyka', 'Щука');
