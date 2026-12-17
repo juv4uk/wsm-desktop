@@ -169,6 +169,9 @@ jobs:
       - name: Preflight self-test
         run: make -C tools/pascal wsm-preflight-selftest
 
+      - name: SENS package reference-model self-test (FPC 3.3.1)
+        run: make -C tools/pascal sens-package-model-selftest
+
       - name: Build every program
         run: |
           set -euo pipefail
