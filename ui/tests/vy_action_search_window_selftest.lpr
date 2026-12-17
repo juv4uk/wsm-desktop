@@ -86,12 +86,13 @@ begin
     AppAction(ProgramId, 'sample.find', 'Дія', 'Знайти', 'ctrl+f', @FindActionRun));
 
   { Ctrl+Shift+P відкриває системне вікно; пошук набирається українською
-    через фізичні клавіші p-y-f-q-n-b, що дають «знайти» у ЙЦУКЕН. }
+    через фізичні клавіші p-y-f-q-n-b, що дають «Знайти» у ЙЦУКЕН. }
   SendKey(Ord('p'), modCtrl or modShift);
   Check('Ctrl+Shift+P відкриває пошук', Wm.ActionSearchId <> 0);
-  TypeUk('pyfqnb');
+  SendKey(Ord('p'), modShift); { З }
+  TypeUk('yfqnb');
   Check('українська розкладка дала точний запит',
-    DlgFieldText(Wm.ActionSearchDlg, 1) = 'знайти');
+    DlgFieldText(Wm.ActionSearchDlg, 1) = 'Знайти');
   Check('глобальний пошук знаходить дію за українським підписом',
     (Wm.ActionSearchCount = 1) and
     (Pos('Проба: Знайти', Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Items[0]) = 1));
