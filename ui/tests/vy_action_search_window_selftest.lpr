@@ -101,6 +101,8 @@ begin
 
   SendKey(kEnter, 0);
   Check('Enter закриває пошук', Wm.ActionSearchId = 0);
+  Check('пошук відкриває AppDefine-вікно перед виконанням',
+    WmFindApp(Wm, ProgramId) >= 0);
   Check('Enter виконує дію через AppDispatch', ActionRuns = 1);
 
   { Перевіряємо системний AppAdopt: результат активує вікно-власник і
