@@ -97,6 +97,11 @@ jobs:
           build/kernel/wsm-ahci-selftest
           fpc -Mobjfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-nvme-selftest \
+            kernel/wsm_nvme_selftest.lpr
+          build/kernel/wsm-nvme-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -Cn kernel/wsm_virtio_x86_64.pas
 
       - name: Confirm the MMIO accessors and fence are real instructions
@@ -135,6 +140,7 @@ jobs:
             kernel/wsm_virtio_blk_pci.pas kernel/wsm_virtio_x86_64.pas \
             kernel/src/wsm.kernel_virtio.pas kernel/wsm_block_info.pas \
             kernel/wsm_ahci.pas kernel/src/wsm.kernel_ahci.pas \
+            kernel/wsm_nvme.pas kernel/src/wsm.kernel_nvme.pas \
             kernel/src/wsm.kernel_hw.pas; then
             echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
