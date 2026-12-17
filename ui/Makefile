@@ -35,7 +35,8 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/view-selftest \
+selftest: build/install-text-selftest \
+	build/view-selftest \
 	build/oshost-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
@@ -230,3 +231,6 @@ build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
 
 build/view-selftest: tests/vy_install_view_selftest.lpr src/vy_install_view.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/view-selftest tests/vy_install_view_selftest.lpr
+
+build/install-text-selftest: tests/vy_install_text_selftest.lpr src/vy_install.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-text-selftest tests/vy_install_text_selftest.lpr
