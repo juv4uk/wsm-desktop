@@ -78,6 +78,8 @@ wsm-fat32-selftest: wsm_fat32_selftest.pas wsm_fat32.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsm-fat32-selftest wsm_fat32_selftest.pas
 	./wsm-fat32-selftest
 
+.PHONY: wsm-gpt-image-selftest wsm-fat32-selftest
+
 wsm-gpt-image: wsm_gpt_image_tool.pas wsm_gpt_image.pas wsm_fat32.pas wsm_esp_image.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsm-gpt-image wsm_gpt_image_tool.pas
 bazar-install-plan-selftest: bazar_install_plan_selftest.pas bazar_install_plan.pas bazar_sha256.pas
