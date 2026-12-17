@@ -114,3 +114,41 @@ function MakeXz(const Data: string): string;
 begin
   Result := MakeXzMode(Data, XzModeOk);
 end;
+
+{ Потік із довільними прапорцями потоку, фільтрами блоку (Core після байта прапорців блоку) і
+  сирими LZMA2-чанками. Усі CRC контейнера правильні, тож відмова мусить прийти від самої звірки
+  відповідного поля. Дані блоку не мають бути розпакованими до кінця: тести чекають помилку раніше. }
+function MakeXzRaw(const StreamFlags, Core, Chunks: string): string;
+var
+  BH, Index, Footer: string;
+  Total, Pad, CheckLen: LongInt;
+  C: LongWord;
+  Kind: Byte;
+begin
+  C := XzCrc32(StreamFlags[1], 2, 0);
+  Result := #$FD'7zXZ'#0 + StreamFlags + Le(C, 4);
+  Total := 1 + Length(Core) + 4;
+  Pad := (4 - (Total and 3)) and 3;
+  Inc(Total, Pad);
+  BH := Char(Total div 4 - 1) + Core + StringOfChar(#0, Pad);
+  C := XzCrc32(BH[1], Length(BH), 0);
+  BH := BH + Le(C, 4);
+  Pad := (4 - ((Length(BH) + Length(Chunks)) and 3)) and 3;
+  Kind := Ord(StreamFlags[2]) and $0F;
+  case Kind of
+    1: CheckLen := 4;
+    4: CheckLen := 8;
+    10: CheckLen := 32;
+  else
+    CheckLen := 0;
+  end;
+  Result := Result + BH + Chunks + StringOfChar(#0, Pad) + StringOfChar(#0, CheckLen);
+  Index := #0#1 + Varint(Length(BH) + Length(Chunks) + CheckLen) + Varint(0);
+  while (Length(Index) and 3) <> 0 do
+    Index := Index + #0;
+  C := XzCrc32(Index[1], Length(Index), 0);
+  Index := Index + Le(C, 4);
+  Footer := Le(Length(Index) div 4 - 1, 4) + StreamFlags;
+  C := XzCrc32(Footer[1], 6, 0);
+  Result := Result + Index + Le(C, 4) + Footer + 'YZ';
+end;
