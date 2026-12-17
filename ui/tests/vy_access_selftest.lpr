@@ -133,6 +133,42 @@ begin
         (AgentRightName(arPackages) = 'packages') and (AccessLevelName(alAsk) = 'ask'));
 end;
 
+
+procedure TestHostileInput;
+var
+  P: TAccessProfile;
+  E, T, Line: string;
+  I: LongInt;
+begin
+  AccessFull(P);
+  Check('останній параметр без LF приймається',
+        AccessParse('access.agent.net=none', P, E) and (P.Level[arNet] = alNone), E);
+
+  AccessFull(P);
+  Check('Unicode в імені права відхиляється без зміни профілю',
+        (not AccessParse('access.agent.мережа=none' + #10, P, E)) and
+        (P.Level[arNet] = alFull), E);
+
+  AccessFull(P);
+  Check('NUL в імені права відхиляється без зміни профілю',
+        (not AccessParse('access.agent.' + #0 + 'net=none' + #10, P, E)) and
+        (P.Level[arNet] = alFull), E);
+
+  AccessFull(P);
+  Check('значення права на 65536 байтів відхиляється',
+        (not AccessParse('access.agent.net=' + StringOfChar('x', 65536), P, E)) and
+        (P.Level[arNet] = alFull), E);
+
+  Line := 'access.agent.net=none' + #10;
+  SetLength(T, Length(Line) * 100000);
+  for I := 0 to 99999 do
+    Move(Line[1], T[I * Length(Line) + 1], Length(Line));
+
+  AccessFull(P);
+  Check('100000 повторів права відхиляються атомарно',
+        (not AccessParse(T, P, E)) and (P.Level[arNet] = alFull), E);
+end;
+
 begin
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
   begin
@@ -144,6 +180,7 @@ begin
   TestSelfProtection;
   TestTools;
   TestSettings;
+  TestHostileInput;
   WriteLn;
   WriteLn(Checks - Failures, ' з ', Checks, ' перевірок пройдено');
   if Failures > 0 then
