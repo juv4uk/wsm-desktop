@@ -166,7 +166,7 @@ begin
   Fs.Free;
 end;
 
-procedure TestTrashSequenceRing;
+procedure TestTrashSequenceCache;
 var
   Fs: TMemFs;
   C: TCommander;
@@ -184,7 +184,7 @@ begin
   C.TrashMode := Ord(tpKeep);
 
   { Одне справжнє видалення створює кеш; 300 моделює довгу попередню
-    історію, щоб після ручного спорожнення фаза кільця не була нульовою. }
+    історію, щоб після ручного спорожнення глобальний номер не починався з нуля. }
   C.GoTo_(0, '/Старі');
   C.Panel[0].Cursor := 1;
   Ok := C.RequestDelete;
@@ -216,8 +216,8 @@ begin
   for I := 0 to 256 do
     Fs.AddFile('/Нові/new' + Format('%.3d', [I]), 1);
 
-  { Після спорожнення надходять послідовності 301..557. Кільце мусить
-    замінити саме перший слот, а не слот, обчислений з глобального Seq. }
+  { Після спорожнення надходять послідовності 301..557. Повний кеш
+    витісняє найдавніший Seq, а не запис за остачею глобального номера. }
   Ok := True;
   for I := 0 to 256 do
   begin
@@ -251,7 +251,7 @@ begin
     FoundNewest := FoundNewest or
       (C.TrashSeqCache.E[I].Path.Name = '/Кошик/new256');
   end;
-  Check('кільце викидає найстаріший запис і зберігає середній та новий',
+  Check('кеш витісняє найстаріший запис і зберігає середній та новий',
     (not FoundOldest) and FoundMiddle and FoundNewest);
 
   { Прибираємо перший предмет так, як це зробив би попередній прохід
@@ -466,7 +466,7 @@ begin
   WriteLn('== Смітник ==');
   TestPlan;
   TestLongPath;
-  TestTrashSequenceRing;
+  TestTrashSequenceCache;
   TestFsLevel;
   TestCommander;
   WriteLn;
