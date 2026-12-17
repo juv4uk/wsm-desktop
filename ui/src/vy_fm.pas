@@ -1017,8 +1017,8 @@ begin
     Inc(C.LastSkipped, N);          { пакет не виконано, зроблене прибрано }
     Exit;
   end;
-  for I := 0 to N - 1 do
   C.LastFailText := '';
+  for I := 0 to N - 1 do
   begin
     Inc(C.LastDone);
     B.Item[B.N].Kind := C.Pend.Kind;
