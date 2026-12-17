@@ -128,8 +128,10 @@ begin
   X := Wm.Win[W].X + Wm.Win[W].W div 2;
   Y := Wm.Win[W].Y + Wm.Win[W].H div 2;
   Send(MakeMouse(evMouseMenu, X, Y));
-  Check('вуса редактора: обрані дії', Wm.StarOpen and (StarItemCount(stMenuApp) = 5) and
-    (StarItem(stMenuApp, 0).Text = 'Копіювати') and (StarItem(stMenuApp, 3).Text = 'Зберегти'));
+  { «Зберегти» немає навмисно: файл щойно відкрито, змін немає, і пункт, що
+    нічого не зробить, у вуса не потрапляє (меню збирає лише доступні дії). }
+  Check('вуса редактора: обрані дії', Wm.StarOpen and (StarItemCount(stMenuApp) = 4) and
+    (StarItem(stMenuApp, 0).Text = 'Копіювати') and (StarItem(stMenuApp, 3).Text = 'Зібрати'));
   Send(MakeMouse(evMouseMove, X + StarTipDX[1], Y + StarTipDY[1]));
   Send(MakeMouse(evMouseUp, X + StarTipDX[1], Y + StarTipDY[1]));
   Check('вус редактора ставить його команду в чергу', (Wm.AppCmdN = 1) and
