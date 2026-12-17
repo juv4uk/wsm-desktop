@@ -33,6 +33,8 @@ const
   MenuTitles = 10;
   DashTitles = 3;     { риски на місці заголовків, поки меню без тексту }
   AppTaskManager = 1;  { системний AppId диспетчера завдань }
+  cmActionSearch = 209; { системний пошук дій }
+  ActionSearchDisplayMax = 12;
   cmTaskFocus = 207;   { дія диспетчера: перейти до вибраного вікна }
   cmTaskCloseSelected = 208; { дія диспетчера: закрити вибране вікно }
   AppCommander = 5;    { номер програми Командера в TWm.Apps }
@@ -76,6 +78,11 @@ type
     KeyboardMode: string[31];
     Keyboard: string[7];
     Uptime: string[31];
+  end;
+
+  TActionSearchEntry = record
+    App, ActionIndex, Command: LongInt;
+    Enabled: Boolean;
   end;
 
   TWindow = record
@@ -200,6 +207,11 @@ type
     ConfDlg: TDialog;
     ScreenApply: Boolean; { людина натиснула «Застосувати»: оболонка має перекласти екран }
     ScreenCanvas, ScreenScale: LongInt;   { що обрано: номер полотна й вибір масштабу }
+    ActionSearchId: LongInt; { Id системного вікна пошуку дій або 0 }
+    ActionSearchDlg: TDialog;
+    ActionSearchQuery: string[63];
+    ActionSearchCount: LongInt;
+    ActionSearchEntries: array[0..ActionSearchDisplayMax - 1] of TActionSearchEntry;
     TaskId: LongInt;      { Id вікна диспетчера завдань або 0 }
     TaskDlg: TDialog;     { вміст диспетчера: список вікон і кнопки }
     TaskIds: array[0..15] of LongInt;   { Id вікна для кожного рядка списку }
@@ -240,6 +252,11 @@ function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): B
   вікон. «Перейти» виводить вибране на передній план (згорнуте відновлює), «Закрити вікно»
   прибирає вибране, список оновлюється. Показано всі вікна, крім самого диспетчера й «Уваги».
   Повторне відкриття піднімає наявний. }
+{ Глобальний пошук дій: штатне поле вводу, список і lifecycle системного діалогу. }
+procedure WmActionSearchOpen(var Wm: TWm; var Damage: TRegion);
+{ Забирає пошук після події. True повертає AppId/Command для Core.RunAction або AppDispatch. }
+function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
+  out App, Command: LongInt): Boolean;
 procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
 { Єдиний виконавець дій, спільний для кнопок діалогу, меню та «вусів». }
 procedure WmTaskCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
@@ -579,6 +596,9 @@ begin
   Wm.MouseApply := False;
   Wm.KeyApply := False;
   Wm.ScreenApply := False;
+  Wm.ActionSearchId := 0;
+  Wm.ActionSearchQuery := '';
+  Wm.ActionSearchCount := 0;
   Wm.TaskId := 0;
   Wm.TaskCount := 0;
   Wm.FmId := 0;
