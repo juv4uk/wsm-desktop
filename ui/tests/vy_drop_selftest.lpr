@@ -5,6 +5,7 @@ uses SysUtils, vy_drop;
 var Fails, Checks: LongInt;
 
 const
+  DropReasonMaxBytes = 255;
   { Еталонні UTF-8 назви всіх варіантів TObjectKind. }
   ExpectedNames: array[TObjectKind] of string = (
     'файл', 'тека', 'пакет', 'програма', 'пристрій', 'диск', 'кошик'
