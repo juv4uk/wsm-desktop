@@ -26,6 +26,7 @@ uses
   wsm.rtc,
   wsm.kernel_virtio,
   wsm.kernel_ahci,
+  wsm.kernel_nvme,
   wsm_block_info,
   vy_os_types,
   vy_os,
@@ -161,6 +162,8 @@ begin
   WsmKernelVirtioBlkProbe(SavedBootInfo);
   { K6: SATA. На фізичній машині лише огляд регістрів, у віртуальній ще й читання секторів. }
   WsmKernelAhciProbe(SavedBootInfo);
+  { K6: NVMe. На фізичній машині лише огляд регістрів, у віртуальній ще й читання сектора. }
+  WsmKernelNvmeProbe(SavedBootInfo);
   { Те, що побачить вікно «Система»: той самий хук, який вона викличе. Приймальня звіряє. }
   for StorageIdx := 0 to OsStorageLines - 1 do
   if OsStorageLine(StorageIdx, StorageLine) then

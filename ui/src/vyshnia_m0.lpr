@@ -2662,6 +2662,7 @@ begin
   case Index of
     0: Line := 'Диск 00:03.0: читання';
     1: Line := 'SATA 00:1f.2: диск 1, читання';
+    2: Line := 'NVMe 00:04.0: диск, читання';
   else
     Result := False;
   end;
@@ -2739,17 +2740,19 @@ begin
       WmSystemShow(Wm, Info, '', Dmg);
       Check('сторінка «Система»: хук сховища додає рядки про диски одразу після ядра, список не переповнюється',
             (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 16) and
-            (Pos('ще 11', string(Wm.SysDlg.Ctl[1].Items[15])) > 0) and
+            (Pos('ще 12', string(Wm.SysDlg.Ctl[1].Items[15])) > 0) and
             (Pos('Ядро: ', string(Wm.SysDlg.Ctl[1].Items[0])) = 1) and
             (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання') and
-            (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання'));
+            (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання') and
+            (string(Wm.SysDlg.Ctl[1].Items[3]) = 'NVMe 00:04.0: диск, читання'));
       Wm.SysDlg.Result := 2;
       WmSystemTake(Wm, Dmg);
       WmSystemShow(Wm, Info, 'нема файлів', Dmg);
       Check('сторінка «Система»: диск видно й тоді, коли стану Guix немає (так у ядрі)',
-            (Wm.SysDlg.Ctl[1].ItemCount = 3) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0) and
+            (Wm.SysDlg.Ctl[1].ItemCount = 4) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0) and
             (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання') and
-            (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання'));
+            (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання') and
+            (string(Wm.SysDlg.Ctl[1].Items[3]) = 'NVMe 00:04.0: диск, читання'));
       Wm.SysDlg.Result := 2;
       WmSystemTake(Wm, Dmg);
     finally
