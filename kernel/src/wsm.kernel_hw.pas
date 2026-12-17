@@ -64,6 +64,13 @@ procedure WsmHwFence(Context: Pointer);
 { Сторінка, вирівняна на 4096 усередині буфера. }
 function WsmHwAlignedPage(Base: PByte): PByte;
 
+{ Вмикає memory space і bus mastering (біти 1 і 2 команди PCI) і забороняє INTx (біт 10),
+  бо драйвери працюють опитуванням. Пише слово команди+статусу з нульовою старшою половиною
+  (там статус із бітами «записати одиницю, щоб скинути»). Читає назад і повертає True лише
+  якщо обидва біти стали. Змінює стан пристрою: викликати лише у віртуальній машині або за
+  рішенням власника. }
+function WsmHwEnablePci(Bus, Dev, Func: Byte): Boolean;
+
 implementation
 
 uses
@@ -171,6 +178,26 @@ end;
 procedure WsmHwFence(Context: Pointer);
 begin
   WsmVirtioX86Fence(nil);
+end;
+
+function WsmHwEnablePci(Bus, Dev, Func: Byte): Boolean;
+var
+  Bdf: TPCIBdf;
+  Cmd: LongWord;
+begin
+  Bdf.Bus := Bus;
+  Bdf.Device := Dev;
+  Bdf.Func := Func;
+  if not WsmHwPciRead32(@Hw, Bdf, $04, Cmd) then
+    Exit(False);
+  if (Cmd and $06) <> $06 then
+  begin
+    if not WsmHwPciWrite32(@Hw, Bdf, $04, (Cmd and $0000FFFF) or $0406) then
+      Exit(False);
+    if not WsmHwPciRead32(@Hw, Bdf, $04, Cmd) then
+      Exit(False);
+  end;
+  Result := (Cmd and $06) = $06;
 end;
 
 function WsmHwSetup(BootInfo: Pointer): PAnsiChar;
