@@ -512,7 +512,7 @@ begin
           ValidName := False;
       if ValidName then
       begin
-        Candidate := '"' + Chr(36) + VariableName + '"';
+        Candidate := Chr(36) + VariableName;
         if StartsCommandAtLine(RunnerText, Candidate) then
           Exit(True);
       end;
@@ -637,6 +637,12 @@ const
     '    # ui/tests/vy_comment_selftest.lpr' + LineEnding +
     '    fpc -Mobjfpc -o"ui/build/vy-probe-selftest" ui/tests/vy_probe_selftest.lpr' + LineEnding +
     '    ui/build/vy-probe-selftest --selftest' + LineEnding;
+  ExplicitLoopFixture =
+    '  run: |' + LineEnding +
+    '    for t in vy_probe vy_other; do' + LineEnding +
+    '      fpc -Mobjfpc -o"ui/build/$name-selftest" ui/tests/\${t}_selftest.lpr' + LineEnding +
+    '      ui/build/$name-selftest --selftest' + LineEnding +
+    '    done' + LineEnding;
   ScriptFixture =
     '# "$HOST_TEST" is not an invocation' + LineEnding +
     'HOST_TEST="$ROOT/ui/build/vy-packages-host-selftest"' + LineEnding +
@@ -719,7 +725,12 @@ begin
     WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL variable compile+run not accepted');
     Halt(1);
   end;
-  WriteLn('WSM-SELFTEST-COVERAGE-SELFTEST-PASS checks=12');
+  if not WorkflowRunsExplicitTest(ExplicitLoopFixture, 'vy_probe') then
+  begin
+    WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL explicit UI loop not accepted');
+    Halt(1);
+  end;
+  WriteLn('WSM-SELFTEST-COVERAGE-SELFTEST-PASS checks=13');
 end;
 
 var
