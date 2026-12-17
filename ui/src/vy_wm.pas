@@ -35,6 +35,8 @@ const
   AppTaskManager = 1;  { системний AppId диспетчера завдань }
   cmActionSearch = 209; { системний пошук дій }
   ActionSearchDisplayMax = 12;
+  ActionSearchFieldControl = 1;
+  ActionSearchListControl = 3;
   cmTaskFocus = 207;   { дія диспетчера: перейти до вибраного вікна }
   cmTaskCloseSelected = 208; { дія диспетчера: закрити вибране вікно }
   AppCommander = 5;    { номер програми Командера в TWm.Apps }
@@ -2407,14 +2409,14 @@ var
   Command, I, AppWindow: LongInt;
   Enabled: Boolean;
 begin
-  Query := DlgFieldText(Wm.ActionSearchDlg, 1);
+  Query := DlgFieldText(Wm.ActionSearchDlg, ActionSearchFieldControl);
   if Query = Wm.ActionSearchQuery then
     Exit;
   Wm.ActionSearchQuery := Query;
   Wm.ActionSearchCount := 0;
-  Wm.ActionSearchDlg.Ctl[2].ItemCount := 0;
-  Wm.ActionSearchDlg.Ctl[2].Sel := 0;
-  Wm.ActionSearchDlg.Ctl[2].Top := 0;
+  Wm.ActionSearchDlg.Ctl[ActionSearchListControl].ItemCount := 0;
+  Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Sel := 0;
+  Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Top := 0;
 
   Results := AppSearchActions(Query);
   for I := 0 to Results.Count - 1 do
@@ -2445,7 +2447,7 @@ begin
       EntryText := EntryText + ' — ' + Hint;
     end;
 
-    DlgListAdd(Wm.ActionSearchDlg, 2, Utf8SafeTruncate(EntryText, 47));
+    DlgListAdd(Wm.ActionSearchDlg, ActionSearchListControl, Utf8SafeTruncate(EntryText, 47));
     Wm.ActionSearchEntries[Wm.ActionSearchCount].App := Hit.App;
     Wm.ActionSearchEntries[Wm.ActionSearchCount].ActionIndex := Hit.ActionIndex;
     Wm.ActionSearchEntries[Wm.ActionSearchCount].Command := Command;
@@ -2526,7 +2528,7 @@ begin
   case ButtonCmd of
     1:
       begin
-        Sel := DlgListSel(Wm.ActionSearchDlg, 2);
+        Sel := DlgListSel(Wm.ActionSearchDlg, ActionSearchListControl);
         if (Sel < 0) or (Sel >= Wm.ActionSearchCount) then
           Exit;
         if not Wm.ActionSearchEntries[Sel].Enabled then
