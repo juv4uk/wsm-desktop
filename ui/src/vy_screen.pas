@@ -14,10 +14,17 @@ unit vy_screen;
 interface
 
 const
+  ScreenLabelMaxBytes = 31;
+
+type
+  { Назви полотен займають до 28 байтів UTF-8; підпис масштабу ще коротший. }
+  TScreenLabel = string[ScreenLabelMaxBytes];
+
+const
   CanvasCount = 3;
   CanvasWidths: array[0..CanvasCount - 1] of LongInt = (480, 960, 1920);
   CanvasHeights: array[0..CanvasCount - 1] of LongInt = (270, 540, 1080);
-  CanvasNames: array[0..CanvasCount - 1] of string = (
+  CanvasNames: array[0..CanvasCount - 1] of TScreenLabel = (
     '480 x 270 (крупно)', '960 x 540 (стандарт)', '1920 x 1080 (дрібно)');
   ScaleAuto = 0;       { вибір масштабу: найбільший цілий, що вміщується }
   ScaleMax = 4;
@@ -44,7 +51,7 @@ function ScreenEffectiveScale(const Cfg: TScreenCfg; ScrW, ScrH: LongInt): LongI
 { Скільки секунд лишилось до повернення попереднього вигляду (вгору до цілого); 0, коли час вийшов. }
 function ScreenRevertSeconds(NowMs, DeadlineMs: Int64): LongInt;
 { Підпис вибору масштабу для списку: «Авто», «x1» ... }
-function ScaleSelName(Sel: LongInt): string;
+function ScaleSelName(Sel: LongInt): TScreenLabel;
 
 implementation
 
@@ -104,7 +111,7 @@ begin
   Result := (DeadlineMs - NowMs + 999) div 1000;
 end;
 
-function ScaleSelName(Sel: LongInt): string;
+function ScaleSelName(Sel: LongInt): TScreenLabel;
 begin
   if Sel = ScaleAuto then
     Result := 'Авто'
