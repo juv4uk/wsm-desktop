@@ -2509,6 +2509,7 @@ function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
   out App, Command: LongInt): Boolean;
 var
   I, Sel, ButtonCmd: LongInt;
+  Raised: Boolean;
 begin
   Result := False;
   App := -1;
@@ -2536,7 +2537,15 @@ begin
         Wm.ActionSearchId := 0;
         WmMenuSync(Wm, Damage);
         if WmFindApp(Wm, App) >= 0 then
-          WmRaiseApp(Wm, App, Damage)
+        begin
+          Raised := WmRaiseApp(Wm, App, Damage);
+          if not Raised then
+          begin
+            App := -1;
+            Command := -1;
+            Exit;
+          end;
+        end
         else if not AppOwns(App) then
         begin
           App := -1;
