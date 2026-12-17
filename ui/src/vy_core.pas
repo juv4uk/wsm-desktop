@@ -173,17 +173,17 @@ begin
             EditorHandleKey(Wm, E.Key, E.Mods, Damage);
         end
         else if (E.Key = kEnter) and (E.Mods = 0) and
-                (ActiveTop(Wm) >= 0) and (Wm.Win[ActiveTop(Wm)].Kind = 8) and
-                (Wm.Win[ActiveTop(Wm)].Fm <> nil) and
-                (not Wm.Win[ActiveTop(Wm)].Fm.Viewing) then
+                (KeyTop(Wm) >= 0) and (Wm.Win[KeyTop(Wm)].Kind = 8) and
+                (Wm.Win[KeyTop(Wm)].Fm <> nil) and
+                (not Wm.Win[KeyTop(Wm)].Fm.Viewing) then
         begin
-          PackageIndex := Wm.Win[ActiveTop(Wm)].Fm.Active;
+          PackageIndex := Wm.Win[KeyTop(Wm)].Fm.Active;
           if (PackageIndex >= 0) and (PackageIndex <= 1) and
-             (Wm.Win[ActiveTop(Wm)].Fm.Panel[PackageIndex].Count > 0) and
-             (not Wm.Win[ActiveTop(Wm)].Fm.Panel[PackageIndex].E[
-               Wm.Win[ActiveTop(Wm)].Fm.Panel[PackageIndex].Cursor].IsDir) and
-             EditorSupportsPath(Wm.Win[ActiveTop(Wm)].Fm.CursorPath(PackageIndex)) then
-            EditorRequestOpen(Wm, Wm.Win[ActiveTop(Wm)].Fm.CursorPath(PackageIndex), Damage)
+             (Wm.Win[KeyTop(Wm)].Fm.Panel[PackageIndex].Count > 0) and
+             (not Wm.Win[KeyTop(Wm)].Fm.Panel[PackageIndex].E[
+               Wm.Win[KeyTop(Wm)].Fm.Panel[PackageIndex].Cursor].IsDir) and
+             EditorSupportsPath(Wm.Win[KeyTop(Wm)].Fm.CursorPath(PackageIndex)) then
+            EditorRequestOpen(Wm, Wm.Win[KeyTop(Wm)].Fm.CursorPath(PackageIndex), Damage)
           else
             WmCommanderKey(Wm, E.Key, E.Mods, Damage);
         end
