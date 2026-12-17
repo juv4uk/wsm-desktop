@@ -78,8 +78,12 @@ begin
   WmInit(Wm, 320, 200);
   A := AppDefine('Проба2', 10, 5, @BlankDraw);
   Cap.CanShutdown := True; Cap.CanReboot := True;
+  { З можливостями функція ВІДМОВЛЯЄ: backend не підключено, а
+    показати дію активною означало б обіцяти те, чого система не вміє.
+    Це і є fail-closed — перевіряємо саме відмову, а не додавання. }
   Ok := AppendSystemPowerActions(Wm, A, Cap, E);
-  Check('з можливостями теж додано', Ok);
+  Check('з можливостями відмовляє, бо backend немає', not Ok);
+  Check('причина відмови названа', Pos('backend', E) > 0);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
