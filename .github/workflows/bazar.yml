@@ -97,9 +97,6 @@ jobs:
       - name: Komora format types self-test (FPC 3.2.2)
         run: make -C tools/pascal wsm-komora-types-selftest
 
-      - name: Komora format types self-test (FPC 3.2.2)
-        run: make -C tools/pascal wsm-komora-types-selftest
-
       - name: Compile Bazar and shared package manager
         run: |
           set -euo pipefail
