@@ -202,10 +202,7 @@ function PanelIsEmpty(const P: TPanel): Boolean;
 
 { Те саме, але з готових значень — щоб підсумок можна було перевірити
   селфтестом, не створюючи файлову систему заради трьох полів. }
-function PanelIsEmpty(const P: TPanel): Boolean;
-begin
-  Result := (P.Count = 0) or ((P.Count = 1) and (P.E[0].Name = '..'));
-end;
+function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
 
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
 { Налаштування смітника за замовчуванням для нових Командерів (читає й пише vy_settings). }
@@ -221,6 +218,11 @@ implementation
 
 uses
   vy_system_icons, vy_transfer, vy_trash;
+
+function PanelIsEmpty(const P: TPanel): Boolean;
+begin
+  Result := (P.Count = 0) or ((P.Count = 1) and (P.E[0].Name = '..'));
+end;
 
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
 begin
