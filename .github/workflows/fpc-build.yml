@@ -325,8 +325,10 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/ui-embedded-units"
           mkdir -p "$out"
-          "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh \
+          "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL \
             -Fu"$FPC_RTL" -Fu"$GITHUB_WORKSPACE/ui/src" \
+            -Fu"$GITHUB_WORKSPACE/tools/pascal" \
+            -Fu"$GITHUB_WORKSPACE/tools/pascal/kistochka" \
             -FU"$out" -FE"$out" -Cn -O2 \
             ui/tests/vy_kernel_dependency_compile.lpr \
             >"$RUNNER_TEMP/ui-embedded-compile.txt" 2>&1 || {

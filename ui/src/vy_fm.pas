@@ -185,6 +185,13 @@ function CommanderEntryIcon(const E: TEntry): LongInt;
   екрана не доходили. }
 function FmStatusLine(const C: TCommander): TFmShort;
 
+{ Чи порожня тека на панелі.
+
+  «..» — це запис батьківської теки, а не вміст, тож тека з самим лише
+  «..» порожня. Без цієї різниці людина бачила «1 ел.» і не розуміла,
+  що насправді нічого немає. }
+function PanelIsEmpty(const P: TPanel): Boolean;
+
 { Те саме, але з готових значень — щоб підсумок можна було перевірити
   селфтестом, не створюючи файлову систему заради трьох полів. }
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
@@ -201,6 +208,11 @@ implementation
 
 uses
   vy_system_icons, vy_transfer, vy_trash;
+
+function PanelIsEmpty(const P: TPanel): Boolean;
+begin
+  Result := (P.Count = 0) or ((P.Count = 1) and (P.E[0].Name = '..'));
+end;
 
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
 begin
@@ -1302,8 +1314,11 @@ begin
   for I := 0 to P.Count - 1 do
     if P.Marked[I] then
       Inc(Idx);
-  DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
-    '  позн. ' + OsIntToStr(Idx), True);
+  if PanelIsEmpty(P) then
+    DrawText(F, X + 3, Y + H - 10, 'тека порожня', True)
+  else
+    DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
+      '  позн. ' + OsIntToStr(Idx), True);
 end;
 
 procedure DrawView(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
