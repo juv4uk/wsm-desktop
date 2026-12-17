@@ -96,4 +96,33 @@ fi
 grep -q 'NarSize' "$WORK/bad-size.log" || fail "відмова не назвала поле NarSize"
 pass "підмінений NarSize відхилено до створення сховища з правильною причиною"
 
+# Той самий архів і його sidecar проходять також крізь реальний host-адаптер
+# системного вікна. Це доводить зв'язок narinfo → BazarManager → видимий статус,
+# а не лише окрему поведінку CLI та тестового callback.
+HOST_TEST="$ROOT/ui/build/bazar-packages-host-selftest"
+[[ -x "$HOST_TEST" ]] || fail "немає host-віконного самотесту $HOST_TEST"
+
+GOOD_WINDOW_ROOT="$WORK/window-good-store"
+BAD_HASH_WINDOW_ROOT="$WORK/window-bad-hash-store"
+BAD_SIZE_WINDOW_ROOT="$WORK/window-bad-size-store"
+mkdir -p "$GOOD_WINDOW_ROOT" "$BAD_HASH_WINDOW_ROOT" "$BAD_SIZE_WINDOW_ROOT"
+
+GOOD_WINDOW_NAR="$WORK/window-good.nar"
+BAD_HASH_WINDOW_NAR="$WORK/window-bad-hash.nar"
+BAD_SIZE_WINDOW_NAR="$WORK/window-bad-size.nar"
+cp -- "$NAR" "$GOOD_WINDOW_NAR"
+cp -- "$NAR" "$BAD_HASH_WINDOW_NAR"
+cp -- "$NAR" "$BAD_SIZE_WINDOW_NAR"
+cp -- "$INFO" "$WORK/window-good.narinfo"
+cp -- "$WORK/bad-hash.narinfo" "$WORK/window-bad-hash.narinfo"
+cp -- "$WORK/bad-size.narinfo" "$WORK/window-bad-size.narinfo"
+
+BAZAR_ROOT="$GOOD_WINDOW_ROOT" BAZAR_TRUSTED_KEYS= BAZAR_CPU_LEVEL=v1 \
+  "$HOST_TEST" \
+  "$GOOD_WINDOW_ROOT" "$GOOD_WINDOW_NAR" \
+  "$BAD_HASH_WINDOW_ROOT" "$BAD_HASH_WINDOW_NAR" \
+  "$BAD_SIZE_WINDOW_ROOT" "$BAD_SIZE_WINDOW_NAR" \
+  "$PACKAGE_ID"
+pass "системне вікно прийняло справжній narinfo через host-адаптер і показало обидві відмови"
+
 echo "BAZAR_PUBLISHED_CACHE_OK $PACKAGE_ID"
