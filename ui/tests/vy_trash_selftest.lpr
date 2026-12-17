@@ -28,6 +28,13 @@ type
     function Truncated: Boolean; override;
   end;
 
+  { Відмова одного Remove перевіряє, що часткове спорожнення не губить кеш. }
+  TFailingFs = class(TTruncatedFs)
+  public
+    FailPath: string;
+    function Remove(const P: string): Boolean; override;
+  end;
+
 var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
@@ -58,6 +65,13 @@ end;
 function TTruncatedFs.Truncated: Boolean;
 begin
   Result := FTruncated;
+end;
+
+function TFailingFs.Remove(const P: string): Boolean;
+begin
+  if (FailPath <> '') and (P = FailPath) then
+    Exit(False);
+  Result := inherited Remove(P);
 end;
 
 procedure Check(const Name: string; Ok: Boolean);
@@ -388,6 +402,49 @@ begin
   Fs.Free;
 end;
 
+procedure TestTrashEmptyFailurePreservesCache;
+var
+  Fs: TFailingFs;
+  C: TCommander;
+  L: TTrashList;
+  I: LongInt;
+  Ok: Boolean;
+begin
+  Fs := TFailingFs.Create;
+  Fs.AddDir('/Кошик');
+  for I := 0 to TRASH_MAX_ENTRIES do
+    Fs.AddFile('/Кошик/item' + Format('%.3d', [I]), 1);
+  Fs.FailPath := '/Кошик/item000';
+
+  C := TCommander.Create(Fs);
+  C.TrashSeq := 300;
+  C.TrashSeqCache.N := 1;
+  C.TrashSeqCache.E[0].Path.Name := Fs.FailPath;
+  C.TrashSeqCache.E[0].Path.IsDir := False;
+  C.TrashSeqCache.E[0].Path.Size := 1;
+  C.TrashSeqCache.E[0].Seq := 300;
+
+  Ok := C.RequestEmptyTrash;
+  Check('часткове спорожнення приймає першу сторінку', Ok and
+    (C.TrashCount = TRASH_MAX_ENTRIES));
+  if Ok then
+    C.Confirm;
+
+  Check('відмова одного Remove зупиняє наступну сторінку',
+    Ok and (C.LastDone = TRASH_MAX_ENTRIES - 1) and
+    (C.LastSkipped = 1) and Fs.Exists(Fs.FailPath) and
+    Fs.Exists('/Кошик/item256'));
+  Check('після часткової відмови кеш зберігає послідовність предмета',
+    (C.TrashSeqCache.N = 1) and
+    (C.TrashSeqCache.E[0].Path.Name = Fs.FailPath) and
+    (C.TrashSeqCache.E[0].Seq = 300) and (C.TrashSeq = 300));
+  Check('після відмови в Кошику лишилися лише невдалий і наступна сторінка',
+    TrashScan(Fs, C.Trash, L) and (L.N = 2) and (not L.More));
+
+  C.Free;
+  Fs.Free;
+end;
+
 procedure TestFsLevel;
 var
   Fs: TSizedFs;
@@ -526,6 +583,7 @@ begin
   TestLongPath;
   TestTrashSequenceCache;
   TestTrashEmptyBeyondLimit;
+  TestTrashEmptyFailurePreservesCache;
   TestFsLevel;
   TestCommander;
   WriteLn;
