@@ -217,6 +217,8 @@ begin
   FailRemove := False;
   FakeInstallTrusted := True;
 
+  Check('Bazar має окремий слот від зовнішньої Pascal-програми',
+    AppPackages <> AppPascalRunner);
   Check('Bazar має окремий слот від Інсталятора',
     AppPackages <> AppInstaller);
   Check('Bazar має окремий слот від Командера',
