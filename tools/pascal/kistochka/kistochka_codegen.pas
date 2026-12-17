@@ -4517,6 +4517,80 @@ begin
   end;
 end;
 
+{ Сталий масив `C: array[a..b] of T = (e1, ...)`: статичне сховище в глобальній
+  області (тільки для читання), заповнюється стартовим фрагментом. Локальний
+  сталий масив теж статичний: значення не змінюються між викликами. }
+procedure DeclareConstArray(Name, TypeNode: TAstNodeId; D: LongInt);
+var
+  Symbol: TSymbol;
+  Item: TAstNodeId;
+  ElemDesc, Count, I, Skip, Start, Slots: LongInt;
+  StoreType: TTypeId;
+begin
+  ElemDesc := Descs[D].Elem;
+  Count := Descs[D].Hi - Descs[D].Lo + 1;
+  StoreType := ScalarOf(ElemDesc);
+  if IsPointerDesc(ElemDesc) then
+    StoreType := ttInt64;
+  if (StoreType = ttNone) or (Count < 1) or (InitCount >= MaxInitThunks) then
+  begin
+    Fail(ceUnsupported, Name);
+    Exit;
+  end;
+  { Кількість елементів має збігатися з довжиною масиву. }
+  Item := Tree^.Nodes[TypeNode].NextSibling;
+  I := 0;
+  while Item >= 0 do
+  begin
+    Inc(I);
+    Item := Tree^.Nodes[Item].NextSibling;
+  end;
+  if I <> Count then
+  begin
+    Fail(ceTypeMismatch, Name);
+    Exit;
+  end;
+  if TakenGlobally(Name) and (Current < 0) then
+  begin
+    Fail(ceDuplicateName, Name);
+    Exit;
+  end;
+  Slots := (Descs[D].Size + 7) div 8;
+  Inc(GlobalSlots, Slots);
+  if GlobalSlots * 8 > MaxFrame then
+  begin
+    Fail(ceTooLarge, Name);
+    Exit;
+  end;
+  Symbol := BlankSymbol;
+  Symbol.TypeId := ttNone;
+  Symbol.Desc := D;
+  Symbol.Place := plGlobal;
+  Symbol.Displacement := -8 * GlobalSlots;
+  Symbol.ReadOnly := True;
+  if Current >= 0 then
+    AddLocal(Name, Symbol)
+  else
+    AddGlobal(Name, Symbol);
+  Skip := Jump($E9, 0);
+  Start := Size;
+  Item := Tree^.Nodes[TypeNode].NextSibling;
+  I := 0;
+  while (Item >= 0) and (Failure = ceNone) do
+  begin
+    ExpressionForDesc(Item, ElemDesc);
+    if Failure = ceNone then
+      EmitStore(StoreType, plGlobal,
+        Symbol.Displacement + I * Descs[ElemDesc].Size);
+    Inc(I);
+    Item := Tree^.Nodes[Item].NextSibling;
+  end;
+  Emit($C3);                             { ret }
+  Land(Skip);
+  InitThunk[InitCount] := Start;
+  Inc(InitCount);
+end;
+
 { const-секція: лише сталі без типу, значення яких обчислюється при збиранні. }
 procedure DeclareConstants(Section: TAstNodeId);
 var
@@ -4524,6 +4598,7 @@ var
   Symbol: TSymbol;
   E, Typed: TExpr;
   ConstType: TTypeId;
+  D: LongInt;
 begin
   Declaration := Tree^.Nodes[Section].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
@@ -4531,6 +4606,18 @@ begin
     Name := Tree^.Nodes[Declaration].FirstChild;
     Value := Tree^.Nodes[Declaration].LastChild;
     ConstType := ttNone;
+    { Сталий масив: тип-масив після імені й більше одного виразу. }
+    if (Name >= 0) and (Tree^.Nodes[Name].NextSibling >= 0) and
+       IsTypeNodeKind(Tree^.Nodes[Tree^.Nodes[Name].NextSibling].Kind) then
+    begin
+      D := ResolveType(Tree^.Nodes[Name].NextSibling);
+      if (D >= 0) and (Descs[D].Kind = dkArray) then
+      begin
+        DeclareConstArray(Name, Tree^.Nodes[Name].NextSibling, D);
+        Declaration := Tree^.Nodes[Declaration].NextSibling;
+        Continue;
+      end;
+    end;
     { Типізована константа `C: T = v` зі скалярним T ({$J-}: лише читання). }
     if (Name >= 0) and (Value <> Name) and
        (Tree^.Nodes[Name].NextSibling >= 0) and
