@@ -281,6 +281,7 @@ var
   Fs: TFaultFs;
   C: TCommander;
   I: LongInt;
+  Undone: Boolean;
 begin
   Fs := TFaultFs.Create;
   Fs.AddDir('/Від'); Fs.AddDir('/До');
@@ -326,6 +327,11 @@ begin
      C.LastDone, C.LastSkipped]),
     Fs.Exists('/До/a.txt') and Fs.Exists('/До/c.txt') and (C.LastDone = 2) and
     (C.LastSkipped = 1));
+  Check('Командер: Undo зберіг обидва успішні копіювання',
+    (C.UndoN = 1) and (C.UndoStack[0].N = 2));
+  Undone := C.Undo;
+  Check('Командер: Undo прибирає обидві копії',
+    Undone and (not Fs.Exists('/До/a.txt')) and (not Fs.Exists('/До/c.txt')));
   C.Free;
   Fs.Free;
 end;
