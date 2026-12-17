@@ -44,7 +44,10 @@ run=smoke-app
 hw=v1
 EOF
 # Значок 32x32.
-awk 'BEGIN { for (i = 0; i < 32; i++) { s = ""; for (j = 0; j < 32; j++) s = s "."; print s } }' > "$src/icon.txt"
+row=................................
+: > "$src/icon.txt"
+i=0
+while [ "$i" -lt 32 ]; do printf '%s\n' "$row" >> "$src/icon.txt"; i=$((i + 1)); done
 printf 'program smoke;\nbegin\n  WriteLn(1);\nend.\n' > "$src/smoke.lpr"
 
 # Хеш джерел до збірок: build не має лишати нічого в теці джерел.
