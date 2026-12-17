@@ -1089,8 +1089,12 @@ begin
     LastDone := TrashEmpty(Fs, Trash, LastPurgedBytes, LastSkipped);
     LastPurged := LastDone;
     UndoN := 0;               { у відкладених діях були посилання на смітник }
-    TrashSeqCache.N := 0;
-    TrashSeqCache.More := False;
+    { Preserve sequence numbers for failed removals; clear only after full success. }
+    if LastSkipped = 0 then
+    begin
+      TrashSeqCache.N := 0;
+      TrashSeqCache.More := False;
+    end;
     Cancel;
     Reload(0);
     Reload(1);
