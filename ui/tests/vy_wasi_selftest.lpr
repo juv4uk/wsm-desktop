@@ -147,7 +147,7 @@ var
   Root, FileName: string;
   Contents, Raw: AnsiString;
   Stream: TFileStream;
-  Fd, HostId: LongInt;
+  Fd, HostId, FdTellHostId: LongInt;
   Args: array[0..1] of QWord;
   Res: QWord;
   Trap: TWasmTrap;
@@ -168,6 +168,8 @@ begin
   SetLength(Inst.Mem, 64);
   HostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_fdstat_get');
   Check('fd_fdstat_get є базовим імпортом', HostId > 0);
+  Check('fd_tell без виданої теки не резолвиться',
+    WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
 
   Args[0] := 1;
   Args[1] := 0;
@@ -185,6 +187,8 @@ begin
   Check('хост видає теку', WasiHostGrantDir(H, Root));
   Fd := WasiFileOpen(H.Files, 'stat.txt');
   Check('файл отримує дескриптор', Fd >= 3);
+  FdTellHostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell');
+  Check('fd_tell видано разом із файловою текою', FdTellHostId > 0);
 
   Args[0] := QWord(Fd);
   Args[1] := 16;
@@ -197,6 +201,21 @@ begin
     DecodeLe64(Copy(Raw, 9, 8)) = 38);
   Check('rights_inheriting порожній',
     Copy(Raw, 17, 8) = StringOfChar(#0, 8));
+
+  { У Preview 1 право FD_SEEK включає FD_TELL: відкрита позиція
+    має бути доступна через окремий виклик, а не лише через fd_seek. }
+  Check('fd_tell: файл можна перемістити на позицію 2',
+    WasiFileSeek(H.Files, Fd, 2, 0) = 0);
+  Args[0] := QWord(Fd);
+  Args[1] := 32;
+  Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
+  Check('fd_tell: повертає поточну позицію', (Trap = wtNone) and (Res = 0) and
+    WasmMemRead(Inst, 32, 8, Raw) and (DecodeLe64(Raw) = 2));
+
+  Args[1] := 60;
+  Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
+  Check('fd_tell: хибний вказівник дає EFAULT',
+    (Trap = wtNone) and (Res = 21));
 
   Args[0] := WasiFdMax;
   Args[1] := 16;
@@ -214,6 +233,11 @@ begin
   Args[1] := 16;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
   Check('закритий дескриптор: EBADF', (Trap = wtNone) and (Res = 8));
+  Args[0] := QWord(Fd);
+  Args[1] := 32;
+  Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
+  Check('fd_tell для закритого дескриптора: EBADF',
+    (Trap = wtNone) and (Res = 8));
 
   WasiFilesCloseAll(H.Files);
   DeleteFile(FileName);

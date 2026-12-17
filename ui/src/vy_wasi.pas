@@ -5,7 +5,7 @@
 
   Базові імпорти wasi_snapshot_preview1: args_sizes_get, args_get, fd_write
   (fd 1 = stdout, 2 = stderr), proc_exit. Якщо хост явно видав теку через
-  WasiHostGrantDir, додаються path_open, fd_read, fd_seek і fd_close — лише
+  WasiHostGrantDir, додаються path_open, fd_read, fd_seek, fd_tell і fd_close — лише
   для файлів усередині цієї теки. fd_fdstat_get описує стандартні вихідні
   потоки та вже відкриті файлові дескриптори; нових шляхів не відкриває.
   Вивід збирається в буфери (з лімітом), а не пишеться кудись: куди його
@@ -76,6 +76,7 @@ const
   IdFdClose = 7;
   IdFdSeek = 8;
   IdFdFdstatGet = 9;
+  IdFdTell = 10;
   ErrBadF = 8;
   ErrFault = 21;
   ErrNoSpc = 28;
@@ -95,6 +96,8 @@ begin
     Result := IdProcExit
   else if Name = 'fd_fdstat_get' then
     Result := IdFdFdstatGet
+  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_tell') then
+    Result := IdFdTell
   { Файлові виклики видаються ЛИШЕ коли картка дала теку. Без preopen
     path_open і далі не резолвиться — це та сама межа, що й раніше,
     просто тепер вона залежить від картки, а не від жорсткого списку. }
@@ -246,6 +249,21 @@ begin
         K := WasiFilePosition(H^.Files, LongInt(A[0]), NewPosition);
         if K < 0 then begin Res := LongWord(-K); Exit; end;
         if not WasmMemWrite(I^, LongInt(A[3]), Le64(QWord(NewPosition))) then
+          Res := ErrFault
+        else
+          Res := 0;
+      end;
+    IdFdTell:
+      begin
+        if NArgs <> 2 then Exit(wtHost);
+        if A[0] > QWord(High(LongInt)) then
+        begin Res := ErrBadF; Exit; end;
+        if A[1] > QWord(High(LongInt)) then
+        begin Res := ErrFault; Exit; end;
+        K := WasiFilePosition(H^.Files, LongInt(A[0]), NewPosition);
+        if K < 0 then
+          Res := LongWord(-K)
+        else if not WasmMemWrite(I^, LongInt(A[1]), Le64(QWord(NewPosition))) then
           Res := ErrFault
         else
           Res := 0;
