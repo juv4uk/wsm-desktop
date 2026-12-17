@@ -145,7 +145,7 @@ type
     LastFailText: TFmShort;
     TrashCount: LongInt;
     TrashSeq: LongInt;                { номер останнього видалення: «найстаріше першим» }
-    TrashSeqCache: TTrashSeqCache;         { bounded ring; each path remains complete }
+    TrashSeqCache: TTrashSeqCache;         { кеш 256 найновіших послідовностей; шлях повний }
     UndoStack: array[0..UndoMax - 1] of TUndoBatch;
     UndoN: LongInt;
     { Перегляд файла (лише читання): замість панелей показується текст. }
