@@ -317,7 +317,13 @@ begin
   end;
   Check('повторний запит без збою', C.RequestCopy);
   C.Confirm;
-  Check('Командер: без збою копіюються два, конфлікт пропущено',
+  { Значення в самому підписі: Check друкує лише PASS/FAIL, і без них
+    не видно, ЩО саме розійшлося — файл, LastDone чи LastSkipped. }
+  Check(Format('Командер: без збою копіюються два, конфлікт пропущено'
+    + ' [a=%s c=%s Done=%d Skipped=%d]',
+    [BoolToStr(Fs.Exists('/До/a.txt'), True),
+     BoolToStr(Fs.Exists('/До/c.txt'), True),
+     C.LastDone, C.LastSkipped]),
     Fs.Exists('/До/a.txt') and Fs.Exists('/До/c.txt') and (C.LastDone = 2) and
     (C.LastSkipped = 1));
   C.Free;
