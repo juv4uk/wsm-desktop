@@ -8,14 +8,22 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 passed=0
 
-for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt; do
+for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas "$fixtures"/modules/*.pas.txt; do
+  # Модулі лежать поруч із програмами, що їх використовують: самі вони не програми.
+  case $source in
+    */modules/*.pas)
+      grep -qiE '^[[:space:]]*program[[:space:]]' "$source" || continue ;;
+  esac
   name=$(basename "$source" .txt); name=${name%.pas}
   case $name in
     refuse_*)
+      "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
+        { cat "$work/$name.parse.log"; echo "FAIL: frontend відхилив синтаксичний fixture $name"; exit 1; }
       if "$kistochka" -o "$work/$name.k" "$source" >"$work/$name.log" 2>&1; then
-        echo "FAIL: Кісточка прийняла $name"; exit 1
+        echo "FAIL: backend згенерував ELF для непідтриманого $name"; exit 1
       fi
-      [ ! -e "$work/$name.k" ] || { echo "FAIL: після відмови лишився файл $name"; exit 1; }
+      [ ! -e "$work/$name.k" ] || { echo "FAIL: після codegen-відмови лишився файл $name"; exit 1; }
+      echo "PASS: frontend прийняв $name; codegen відмовив без ELF"
       ;;
     *)
       "$fpc" "$@" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.log" 2>&1 ||
