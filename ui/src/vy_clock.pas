@@ -46,6 +46,7 @@ procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
 { Те саме для екрана: у вибраному форматі, дата, час із секундами, пояс. }
 function ClockNowText: TClockTimeText;
 function ClockNowDateText: TClockDateText;
+function ClockTimeLong(Hour, Min, Sec: LongInt): TClockTimeText;
 function ClockNowTimeLong: TClockTimeText;
 function ClockNowZoneText: TClockZoneText;
 
