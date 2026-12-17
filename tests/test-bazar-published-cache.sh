@@ -83,7 +83,8 @@ if "$BAZAR" install "$NAR" --root "$BAD_HASH_STORE" --narinfo "$WORK/bad-hash.na
   fail "bazar install прийняв підмінений NarHash"
 fi
 [[ ! -e "$BAD_HASH_STORE" ]] || fail "після хибного NarHash було створено сховище"
-pass "підмінений NarHash відхилено до створення сховища"
+grep -q 'NarHash' "$WORK/bad-hash.log" || fail "відмова не назвала поле NarHash"
+pass "підмінений NarHash відхилено до створення сховища з правильною причиною"
 
 sed 's/^NarSize: [0-9][0-9]*$/NarSize: 0/' "$INFO" > "$WORK/bad-size.narinfo"
 grep -Fxq 'NarSize: 0' "$WORK/bad-size.narinfo" || fail "не вдалося підмінити NarSize"
@@ -92,6 +93,7 @@ if "$BAZAR" install "$NAR" --root "$BAD_SIZE_STORE" --narinfo "$WORK/bad-size.na
   fail "bazar install прийняв підмінений NarSize"
 fi
 [[ ! -e "$BAD_SIZE_STORE" ]] || fail "після хибного NarSize було створено сховище"
-pass "підмінений NarSize відхилено до створення сховища"
+grep -q 'NarSize' "$WORK/bad-size.log" || fail "відмова не назвала поле NarSize"
+pass "підмінений NarSize відхилено до створення сховища з правильною причиною"
 
 echo "BAZAR_PUBLISHED_CACHE_OK $PACKAGE_ID"
