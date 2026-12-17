@@ -3,11 +3,12 @@
 {
   vy_wasi: хост WASI Preview 1 для рушія vy_wasm (ADR 0016, ADR 0032, етап K4).
 
-  Allowlist збігається з ecosystem-піном (WASI-ECOSYSTEM-PINS.md): рівно чотири імпорти
-  wasi_snapshot_preview1: args_sizes_get, args_get, fd_write (fd 1 = stdout, 2 = stderr),
-  proc_exit. Усе інше (файли, мережа, годинник, випадковість) модулю не видається:
-  екземпляр з таким імпортом не створюється. Вивід збирається в буфери (з лімітом), а не
-  пишеться кудись: куди його показати, вирішує Вишня.
+  Базові імпорти wasi_snapshot_preview1: args_sizes_get, args_get, fd_write
+  (fd 1 = stdout, 2 = stderr), proc_exit. Якщо хост явно видав теку через
+  WasiHostGrantDir, додаються path_open, fd_read, fd_seek і fd_close — лише
+  для файлів усередині цієї теки. Мережа, годинник і випадковість не видаються.
+  Вивід збирається в буфери (з лімітом), а не пишеться кудись: куди його
+  показати, вирішує Вишня.
 
   Без SysUtils і винятків, як і vy_wasm.
 }
@@ -119,6 +120,11 @@ begin
     (LongWord(Byte(S[3])) shl 16) or (LongWord(Byte(S[4])) shl 24);
 end;
 
+function Le64(V: QWord): AnsiString;
+begin
+  Result := Le32(LongWord(V)) + Le32(LongWord(V shr 32));
+end;
+
 function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
   NArgs: LongInt; out Res: QWord): TWasmTrap;
 type
@@ -132,6 +138,7 @@ var
   Raw, Data: AnsiString;
   Cnt, Sz: LongWord;
   P, Q: LongWord;
+  NewPosition: Int64;
 begin
   Res := 0;
   Result := wtNone;
@@ -225,10 +232,19 @@ begin
     IdFdSeek:
       begin
         if NArgs <> 4 then Exit(wtHost);
-        if not WasmMemRead(I^, LongInt(A[1]), 8, Raw) then
+        { Preview 1: offset — це i64 за значенням, а newoffset — адреса
+          восьми байтів у пам'яті гостя. Перевіряємо адресу до зміни
+          позиції, щоб хибний вказівник не мав побічного ефекту. }
+        if not WasmMemRead(I^, LongInt(A[3]), 8, Raw) then
         begin Res := ErrFault; Exit; end;
-        K := WasiFileSeek(H^.Files, LongInt(A[0]), Int64(RdLe32(Raw)), LongInt(A[2]));
-        if K < 0 then Res := LongWord(-K) else Res := 0;
+        K := WasiFileSeek(H^.Files, LongInt(A[0]), Int64(A[1]), LongInt(A[2]));
+        if K < 0 then begin Res := LongWord(-K); Exit; end;
+        K := WasiFilePosition(H^.Files, LongInt(A[0]), NewPosition);
+        if K < 0 then begin Res := LongWord(-K); Exit; end;
+        if not WasmMemWrite(I^, LongInt(A[3]), Le64(QWord(NewPosition))) then
+          Res := ErrFault
+        else
+          Res := 0;
       end;
     IdFdWrite:
       begin
