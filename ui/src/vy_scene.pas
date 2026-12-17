@@ -53,6 +53,9 @@ function FilesCommander(out Title: string): TCommander;
 
 implementation
 
+uses
+  vy_actions, vy_actions_system, vy_actions_power_menu;
+
 var
   SceneFs: TMemFs;
   SceneFm: TCommander;
@@ -142,6 +145,8 @@ end;
 procedure BuildAppMenu(var Wm: TWm; App: LongInt; const Name: string; HasClose, HasEdit: Boolean);
 var
   P: LongInt;
+  Capability: TPowerCapability;
+  PowerError: TActionError;
 begin
   WmAppSetName(Wm, App, Name);
   WmAppSetMenuName(Wm, App, 0, 'Файл');
@@ -151,6 +156,10 @@ begin
   if HasClose then
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 0, 'Вийти', '', cmQuit);
+  { Та сама системна група є на стартовому столі й у демо-вікнах. }
+  Capability.CanShutdown := False;
+  Capability.CanReboot := False;
+  AppendSystemPowerActions(Wm, App, Capability, PowerError);
   if HasEdit then
   begin
     WmAppSetMenuName(Wm, App, 1, 'Правка');

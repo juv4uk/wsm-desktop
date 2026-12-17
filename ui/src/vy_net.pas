@@ -50,6 +50,8 @@ var
   S, Last: string;
   Dup: Boolean;
 begin
+  for I := Low(Addrs) to High(Addrs) do
+    Addrs[I] := '';
   Result := 0;
   Last := '';
   L := TStringList.Create;

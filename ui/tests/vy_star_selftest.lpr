@@ -351,6 +351,261 @@ begin
     IntToStr(StarZoomLevel[StarZoomCount - 1]));
 end;
 
+
+procedure TestAppMenu;
+var
+  K: LongInt;
+  It: TStarItem;
+  Dirs: array[0..5] of LongInt;
+  Dup: Boolean;
+  I, J: LongInt;
+begin
+  StarAppClear;
+  Check('порожнє меню програм', StarItemCount(stMenuApp) = 0,
+    IntToStr(StarItemCount(stMenuApp)));
+
+  StarAppAdd('Термінал', 101);
+  StarAppAdd('Стол', 102);
+  Check('додано дві дії', StarItemCount(stMenuApp) = 2,
+    IntToStr(StarItemCount(stMenuApp)));
+
+  It := StarItem(stMenuApp, 0);
+  Check('текст першої дії', It.Text = 'Термінал', It.Text);
+  Check('команда першої дії', It.Act = 101, IntToStr(It.Act));
+  Check('підменю немає', It.Sub = -1, IntToStr(It.Sub));
+
+  { Кожна дія сідає на СВІЙ вус: інакше два пункти накладуться і
+    один стане недосяжним. }
+  Dup := False;
+  for K := 0 to StarItemCount(stMenuApp) - 1 do
+    Dirs[K] := StarItem(stMenuApp, K).Dir;
+  for I := 0 to StarItemCount(stMenuApp) - 1 do
+    for J := I + 1 to StarItemCount(stMenuApp) - 1 do
+      if Dirs[I] = Dirs[J] then
+        Dup := True;
+  Check('напрямки різні', not Dup);
+
+  { Шостий вус — межа носика. }
+  StarAppClear;
+  for K := 0 to StarAppMax + 2 do
+    StarAppAdd('Дія ' + IntToStr(K), 200 + K);
+  Check('більше шести не приймається', StarItemCount(stMenuApp) = StarAppMax,
+    IntToStr(StarItemCount(stMenuApp)));
+
+  StarAppClear;
+  Check('очищення скидає меню', StarItemCount(stMenuApp) = 0,
+    IntToStr(StarItemCount(stMenuApp)));
+end;
+
+procedure TestAppFind;
+var
+  K, Idx: LongInt;
+  Ok: Boolean;
+begin
+  { StarFind за напрямком мусить повертати рівно той індекс, чий це
+    вус. Інакше натиск на вус відкриє не ту дію. }
+  StarAppClear;
+  StarAppAdd('Перша', 11);
+  StarAppAdd('Друга', 12);
+  StarAppAdd('Третя', 13);
+
+  Ok := True;
+  for K := 0 to StarItemCount(stMenuApp) - 1 do
+  begin
+    Idx := StarFind(stMenuApp, StarItem(stMenuApp, K).Dir);
+    if Idx <> K then
+      Ok := False;
+  end;
+  Check('кожен вус знаходить свій пункт', Ok);
+
+  { Напрямок, якого в меню немає, не має вказувати на чужий пункт. }
+  Check('вільний вус не знаходиться',
+    StarFind(stMenuApp, 2) = -1, IntToStr(StarFind(stMenuApp, 2)));
+
+  { Порожнє меню: жоден напрямок не знаходиться. }
+  StarAppClear;
+  Check('порожнє меню нічого не знаходить',
+    StarFind(stMenuApp, 1) = -1, IntToStr(StarFind(stMenuApp, 1)));
+end;
+
+procedure TestItemBounds;
+var
+  Menus: array[0..3] of LongInt;
+  M, K, N: LongInt;
+  It: TStarItem;
+  Ok: Boolean;
+begin
+  { StarItem мусить бути безпечним за будь-якого індексу: повертати
+    порожній пункт, а не читати поза масивом і не віддавати половину
+    сусіднього. Обходимо кожне меню з обох боків. }
+  Menus[0] := stMenuRoot;
+  Menus[1] := stMenuZoom;
+  Menus[2] := stMenuGo;
+  Menus[3] := stMenuApp;
+
+  StarAppClear;
+  StarAppAdd('Єдина', 1);
+
+  Ok := True;
+  for M := 0 to High(Menus) do
+  begin
+    N := StarItemCount(Menus[M]);
+    for K := -3 to N + 3 do
+      if (K < 0) or (K >= N) then
+      begin
+        It := StarItem(Menus[M], K);
+        if (It.Text <> '') or (It.Sub <> -1) or (It.Dir <> 0) then
+          Ok := False;
+      end;
+  end;
+  Check('поза межами — порожній пункт у кожному меню', Ok);
+
+  { Невідоме меню теж не має нічого вигадувати. }
+  It := StarItem(99, 0);
+  Check('невідоме меню дає порожній пункт',
+    (It.Text = '') and (It.Sub = -1) and (It.Dir = 0));
+
+  { А в межах — заповнений. }
+  It := StarItem(stMenuRoot, 0);
+  Check('у межах пункт заповнений', It.Text <> '', It.Text);
+
+  StarAppClear;
+end;
+
+procedure TestZoomAndGoContents;
+var
+  K, N: LongInt;
+  It: TStarItem;
+  Ok: Boolean;
+  Dirs: array[0..7] of LongInt;
+  Dup: Boolean;
+  I, J: LongInt;
+begin
+  { Кожен пункт масштабу мусить мати підпис, свій напрямок і код дії
+    saZoom + K. Порожній підпис означав би вус без напису. }
+  N := StarItemCount(stMenuZoom);
+  Check('меню масштабу непорожнє', N > 0, IntToStr(N));
+
+  Ok := True;
+  Dup := False;
+  for K := 0 to N - 1 do
+  begin
+    It := StarItem(stMenuZoom, K);
+    if (It.Text = '') or (It.Act <> saZoom + K) or (It.Sub <> -1) then
+      Ok := False;
+    Dirs[K] := It.Dir;
+  end;
+  Check('кожен пункт масштабу має підпис і свій код', Ok);
+
+  for I := 0 to N - 1 do
+    for J := I + 1 to N - 1 do
+      if Dirs[I] = Dirs[J] then
+        Dup := True;
+  Check('напрямки масштабу різні', not Dup);
+
+  { Те саме для «Перейти до». }
+  N := StarItemCount(stMenuGo);
+  Check('меню переходу непорожнє', N > 0, IntToStr(N));
+
+  Ok := True;
+  Dup := False;
+  for K := 0 to N - 1 do
+  begin
+    It := StarItem(stMenuGo, K);
+    if (It.Text = '') or (It.Act <> saGo + K) or (It.Sub <> -1) then
+      Ok := False;
+    Dirs[K] := It.Dir;
+  end;
+  Check('кожен пункт переходу має підпис і свій код', Ok);
+
+  for I := 0 to N - 1 do
+    for J := I + 1 to N - 1 do
+      if Dirs[I] = Dirs[J] then
+        Dup := True;
+  Check('напрямки переходу різні', not Dup);
+end;
+
+procedure TestSubTargets;
+var
+  Menus: array[0..3] of LongInt;
+  K, M, N, Sub: LongInt;
+  It: TStarItem;
+  Ok, Found: Boolean;
+begin
+  { Кожен Sub мусить указувати на РЕАЛЬНЕ меню, а не на вигаданий
+    номер: інакше вус веде в порожнечу, і підменю не відкриється. }
+  Menus[0] := stMenuRoot;
+  Menus[1] := stMenuZoom;
+  Menus[2] := stMenuGo;
+  Menus[3] := stMenuApp;
+
+  Ok := True;
+  for M := 0 to High(Menus) do
+    for K := 0 to StarItemCount(Menus[M]) - 1 do
+    begin
+      Sub := StarItem(Menus[M], K).Sub;
+      if Sub <> -1 then
+      begin
+        Found := False;
+        { Окрема змінна: FPC забороняє присвоювати змінній циклу. }
+        for N := 0 to High(Menus) do
+          if Menus[N] = Sub then
+            Found := True;
+        if not Found then
+          Ok := False;
+      end;
+    end;
+  Check('кожен Sub вказує на наявне меню', Ok);
+
+  { Пункт із підменю не має водночас мати власну дію — інакше
+    незрозуміло, що станеться при натиску. }
+  Ok := True;
+  for M := 0 to High(Menus) do
+    for K := 0 to StarItemCount(Menus[M]) - 1 do
+    begin
+      It := StarItem(Menus[M], K);
+      if (It.Sub <> -1) and (It.Act <> saNone) then
+        Ok := False;
+    end;
+  Check('пункт із підменю не має власної дії', Ok);
+
+  { Зворотне: пункт без підменю мусить мати дію, інакше він мертвий. }
+  Ok := True;
+  for M := 0 to High(Menus) do
+    for K := 0 to StarItemCount(Menus[M]) - 1 do
+    begin
+      It := StarItem(Menus[M], K);
+      if (It.Sub = -1) and (It.Act = saNone) then
+        Ok := False;
+    end;
+  Check('пункт без підменю має дію', Ok);
+end;
+
+procedure TestEye;
+begin
+  { Очі сидять на (±13, -20) з радіусом 8. Курсор у центрі — ока нема. }
+  Check('центр не в оці', StarEye(0, 0) = 0, IntToStr(StarEye(0, 0)));
+  Check('між очима ока нема', StarEye(0, -20) = 0, IntToStr(StarEye(0, -20)));
+
+  { Точні центри очей. }
+  Check('ліве око', StarEye(-13, -20) = seLeft, IntToStr(StarEye(-13, -20)));
+  Check('праве око', StarEye(13, -20) = seRight, IntToStr(StarEye(13, -20)));
+
+  { Межа ВХОДИТЬ: умова «> R*R», а не «>=». }
+  Check('рівно на межі лівого ока', StarEye(-13 + 8, -20) = seLeft,
+    IntToStr(StarEye(-13 + 8, -20)));
+  Check('за межею на один піксель', StarEye(-13 + 9, -20) = 0,
+    IntToStr(StarEye(-13 + 9, -20)));
+
+  { Симетрія: та сама відстань ліворуч і праворуч дає те саме око. }
+  Check('симетрія по вертикалі', StarEye(-13, -20 - 8) = seLeft,
+    IntToStr(StarEye(-13, -20 - 8)));
+  Check('за вертикальною межею', StarEye(-13, -20 - 9) = 0,
+    IntToStr(StarEye(-13, -20 - 9)));
+
+  { Далеко від носика — жодного ока. }
+  Check('далеко', StarEye(200, 200) = 0, IntToStr(StarEye(200, 200)));
+end;
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -374,12 +629,18 @@ begin
   TestLargeOffsets;
   TestItemCount;
   TestRootMenu;
+  TestItemBounds;
+  TestSubTargets;
+  TestZoomAndGoContents;
   TestZoomMenu;
   TestGoMenu;
   TestItemOutOfRange;
   TestFind;
   TestMenuInvariants;
   TestZoomLevels;
+  TestAppMenu;
+  TestAppFind;
+  TestEye;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then

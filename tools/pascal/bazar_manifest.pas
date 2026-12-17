@@ -46,8 +46,10 @@ function BazarManifestParse(const Text: string; out Manifest: TBazarManifest;
 
 implementation
 
+{ Маніфесту потрібна лише граматика ID пакета, тому беремо vy_package_id:
+  картка пакета (TCard) і її розбір у tools/pascal більше не тягнуться. }
 uses
-  SysUtils, Classes, vy_card;
+  SysUtils, Classes, vy_package_id;
 
 const
   ManifestMaxBytes = 1024 * 1024;
@@ -182,7 +184,7 @@ begin
   end;
   for I := 0 to Manifest.PackageCount - 1 do
   begin
-    if not CardPackageIdValid(Manifest.Packages[I].Id) then
+    if not PackageIdValid(Manifest.Packages[I].Id) then
     begin
       ErrorText := 'некоректний ID пакета: ' + Manifest.Packages[I].Id;
       Exit;
@@ -253,7 +255,7 @@ begin
   end;
   for I := 0 to High(SelectedPackages) do
   begin
-    if not CardPackageIdValid(SelectedPackages[I]) then
+    if not PackageIdValid(SelectedPackages[I]) then
     begin
       ErrorText := 'некоректний ID у списку вибраних пакетів: ' +
         SelectedPackages[I];
@@ -313,7 +315,7 @@ begin
     end;
     Id := Copy(Line, 1, Separator - 1);
     InfoName := Copy(Line, Separator + 1, MaxInt);
-    if not CardPackageIdValid(Id) then
+    if not PackageIdValid(Id) then
     begin
       ErrorText := 'index.txt, рядок ' + IntToStr(LineNo) +
         ': чужий або некоректний ID пакета «' + Id + '»';
@@ -543,7 +545,7 @@ begin
           ErrorText := 'номер package.N повторюється: ' + IntToStr(N);
           Exit;
         end;
-        if not CardPackageIdValid(Value) then
+        if not PackageIdValid(Value) then
         begin
           ErrorText := 'некоректний або чужий ID пакета: ' + Value;
           Exit;
