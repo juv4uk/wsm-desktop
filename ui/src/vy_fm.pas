@@ -1019,8 +1019,8 @@ begin
     Exit;
   end;
   for I := 0 to N - 1 do
-  C.LastFailText := '';
   begin
+    C.LastFailText := '';
     Inc(C.LastDone);
     B.Item[B.N].Kind := C.Pend.Kind;
     B.Item[B.N].A := C.Pend.Src[Index[I]];
@@ -1036,6 +1036,7 @@ var
   D: string;
 begin
   LastDone := 0;
+  LastFailText := '';
   if Fs.ReadOnly then
   begin
     Cancel;      { друга лінія захисту: дії над системою лише для читання не виконуються }
@@ -1068,7 +1069,14 @@ begin
       opDelete:
         begin
           D := UniqueIn(Self, Trash, BaseName(Pend.Src[I]));
-          if Fs.Move(Pend.Src[I], D) then
+          { The trash record stores a bounded full path. Refuse before Move;
+            the original remains in place and no truncated index entry exists. }
+          if not TrashPathFits(PAnsiChar(D), Length(D)) then
+          begin
+            LastFailText := 'шлях до Кошика задовгий';
+            Inc(LastSkipped);
+          end
+          else if Fs.Move(Pend.Src[I], D) then
           begin
             Inc(TrashSeq);
             TrashLogPath[TrashLogN mod TrashLogMax] := D;
