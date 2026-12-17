@@ -197,7 +197,7 @@ begin
   Result := HasCycleVisit(Catalog, Name, Stack, Done);
 end;
 
-function CompareVersions(const A, B: TIntArray): LongInt;
+function CompareVersions(const A, B: array of LongInt): LongInt;
 var
   I, CommonLength: LongInt;
 begin
@@ -221,7 +221,7 @@ begin
   Result := 0;
 end;
 
-function VersionIsOlder(const A, B: TIntArray): Boolean;
+function VersionIsOlder(const A, B: array of LongInt): Boolean;
 begin
   Result := CompareVersions(A, B) < 0;
 end;
