@@ -37,17 +37,14 @@ type
   end;
   TEntryArray = array of TEntry;
 
-  { Trash metadata. TEntry.Name stores the complete path without shortstring
-    truncation; the other TEntry fields carry the size/entry-kind metadata. }
-  TTrashEntry = record
+  { Bounded sequence cache. Paths stay in the established dynamic TEntry.Name. }
+  TTrashSeqEntry = record
     Path: TEntry;
     Seq: LongInt;
-    Purge: Boolean;
   end;
-  TTrashList = record
+  TTrashSeqCache = record
     N: LongInt;
-    More: Boolean;
-    E: array[0..TRASH_MAX_ENTRIES - 1] of TTrashEntry;
+    E: array[0..TRASH_MAX_ENTRIES - 1] of TTrashSeqEntry;
   end;
 
   { Джерело файлів. Шляхи з '/', корінь '/'. }
@@ -148,7 +145,7 @@ type
     LastFailText: TFmShort;
     TrashCount: LongInt;
     TrashSeq: LongInt;                { номер останнього видалення: «найстаріше першим» }
-    TrashSeqCache: TTrashList;         { bounded ring; each path remains complete }
+    TrashSeqCache: TTrashSeqCache;         { bounded ring; each path remains complete }
     UndoStack: array[0..UndoMax - 1] of TUndoBatch;
     UndoN: LongInt;
     { Перегляд файла (лише читання): замість панелей показується текст. }
@@ -954,7 +951,7 @@ begin
   Result.MaxItems := C.TrashMaxItems;
 end;
 
-procedure RememberTrashSequence(var Cache: TTrashList;
+procedure RememberTrashSequence(var Cache: TTrashSeqCache;
   const FullPath: string; Seq: LongInt);
 var
   I, Slot: LongInt;

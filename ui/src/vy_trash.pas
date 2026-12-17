@@ -28,6 +28,18 @@ uses
 type
   TTrashMode = (tpKeep, tpWhenFull, tpLimit);
 
+  { Повний шлях зберігається як звичайний динамічний TEntry.Name. }
+  TTrashEntry = record
+    Path: TEntry;
+    Seq: LongInt;
+    Purge: Boolean;
+  end;
+  TTrashList = record
+    N: LongInt;
+    More: Boolean;
+    E: array[0..TRASH_MAX_ENTRIES - 1] of TTrashEntry;
+  end;
+
   TTrashPolicy = record
     Mode: TTrashMode;
     MaxBytes: Int64;      { tpLimit: 0 — без межі за обсягом }
