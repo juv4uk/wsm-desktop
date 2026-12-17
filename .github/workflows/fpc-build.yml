@@ -145,6 +145,9 @@ jobs:
       - name: Bazar package source self-test
         run: make -C tools/pascal bazar-source-selftest
 
+      - name: Bazar install plan self-test
+        run: make -C tools/pascal bazar-install-plan-selftest
+
       - name: WASI import parser boundary self-test
         run: make -C tools/pascal wsm-wasi-imports-selftest
 
