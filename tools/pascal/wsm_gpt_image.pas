@@ -93,7 +93,7 @@ var
 {$IFDEF LINUX}
   ParentFD, StageFD, FD: cint;
   ParentStat, StageStat, FileStat: Stat;
-  StageCreated: Boolean;
+  StageVerified, StageFileCreated: Boolean;
   ErrorText: string;
 {$ENDIF}
 begin
@@ -125,7 +125,8 @@ begin
   ParentFD := -1;
   StageFD := -1;
   FD := -1;
-  StageCreated := False;
+  StageVerified := False;
+  StageFileCreated := False;
   try
     { Після open каталог закріплений дескриптором: наступні операції не
       розв'язують батьківський шлях повторно. }
@@ -163,7 +164,6 @@ begin
         IntToStr(fpGetErrno);
       Exit;
     end;
-    StageCreated := True;
     StageFD := WsmOpenAt(ParentFD, PChar(PartialName),
       O_RDONLY or O_DIRECTORY or O_NOFOLLOW, 0);
     if StageFD < 0 then
@@ -184,6 +184,7 @@ begin
       Err := 'staging не належить процесу або доступний іншим користувачам';
       Exit;
     end;
+    StageVerified := True;
 
     GptBuildTables(Total, GptDerivedGuid(Seed, 'disk'), Entries, Head, Tail);
     FD := WsmOpenAt(StageFD, 'image',
@@ -194,6 +195,7 @@ begin
         IntToStr(fpGetErrno);
       Exit;
     end;
+    StageFileCreated := True;
     if fpFStat(FD, FileStat) <> 0 then
     begin
       Err := 'fstat файла образу не вдався, errno=' + IntToStr(fpGetErrno);
@@ -243,13 +245,16 @@ begin
   finally
     if FD >= 0 then
       fpClose(FD);
-    if StageFD >= 0 then
+    { Прибираємо лише той запис, який самі створили у перевіреній теці.
+      Якщо openat або fstat відмовили, чужу теку/файл не чіпаємо. }
+    if StageVerified then
     begin
-      WsmUnlinkAt(StageFD, 'image', 0);
-      fpClose(StageFD);
-    end;
-    if StageCreated and (ParentFD >= 0) then
+      if StageFileCreated then
+        WsmUnlinkAt(StageFD, 'image', 0);
       WsmUnlinkAt(ParentFD, PChar(PartialName), LinuxAtRemovedir);
+    end;
+    if StageFD >= 0 then
+      fpClose(StageFD);
     if ParentFD >= 0 then
       fpClose(ParentFD);
   end;
