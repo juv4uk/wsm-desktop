@@ -68,6 +68,7 @@ selftest: build/install-text-selftest \
 	build/fb-selftest \
 	build/icons-selftest \
 	build/fm-selftest \
+	build/trash-selftest \
 	build/plan-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
@@ -91,6 +92,7 @@ selftest: build/install-text-selftest \
 	build/layout-selftest --selftest
 	build/icons-selftest --selftest
 	build/fm-selftest --selftest
+	build/trash-selftest --selftest
 	build/cells-selftest --selftest
 	build/clock-selftest --selftest
 	build/galaxy-selftest --selftest
@@ -173,6 +175,10 @@ build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_icons_
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
+
+build/trash-selftest: tests/vy_trash_selftest.lpr src/vy_fm.pas src/vy_trash.pas src/vy_transfer.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/trash-selftest tests/vy_trash_selftest.lpr
 
 build/blit-selftest: tests/vy_blit_selftest.lpr src/vy_blit.pas src/vy_frame.pas src/vy_region.pas
 	mkdir -p build

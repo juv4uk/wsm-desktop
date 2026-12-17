@@ -28,9 +28,12 @@ uses
 
 const
   TRANSFER_MAX_ITEMS = 64;
+  { Finite transfer result labels are not arbitrary UI text. }
+  TRANSFER_RESULT_LABEL_MAX = 127;
 
 type
   TTransferPaths = array[0..TRANSFER_MAX_ITEMS - 1] of string;
+  TTransferResultLabel = string[TRANSFER_RESULT_LABEL_MAX];
 
   { tmRename: перейменування в межах одного тому (як Fs.Move); швидке, без копій.
     Відкіт це зворотне перейменування. }
@@ -65,7 +68,7 @@ function TransferItems(Fs: TFs; const Sources: TTransferPaths; Count: LongInt;
   NeededBytes, FreeBytes: Int64): TTransferReport;
 
 { Зрозуміла назва результату для журналу й підказок. }
-function TransferResultName(R: TTransferResult): string;
+function TransferResultName(R: TTransferResult): TTransferResultLabel;
 
 { Прибрати дерево, яке створили ми. Повертає False, якщо щось лишилося. }
 function RemoveTree(Fs: TFs; const P: string): Boolean;
@@ -205,7 +208,7 @@ begin
   Result := Report(trOk, Done, -1, 0);
 end;
 
-function TransferResultName(R: TTransferResult): string;
+function TransferResultName(R: TTransferResult): TTransferResultLabel;
 begin
   case R of
     trOk: Result := 'виконано';

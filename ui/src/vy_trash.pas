@@ -25,29 +25,25 @@ interface
 uses
   vy_fm;
 
-const
-  TRASH_MAX_ENTRIES = 256;
-
 type
   TTrashMode = (tpKeep, tpWhenFull, tpLimit);
+
+  { Повний шлях зберігається як звичайний динамічний TEntry.Name. }
+  TTrashEntry = record
+    Path: TEntry;
+    Seq: LongInt;
+    Purge: Boolean;
+  end;
+  TTrashList = record
+    N: LongInt;
+    More: Boolean;
+    E: array[0..TRASH_MAX_ENTRIES - 1] of TTrashEntry;
+  end;
 
   TTrashPolicy = record
     Mode: TTrashMode;
     MaxBytes: Int64;      { tpLimit: 0 — без межі за обсягом }
     MaxItems: LongInt;    { tpLimit: 0 — без межі за числом }
-  end;
-
-  TTrashEntry = record
-    Path: string[255];
-    Bytes: Int64;
-    Seq: LongInt;         { 0 — невідомо (найстаріше) }
-    Purge: Boolean;       { позначено планом }
-  end;
-
-  TTrashList = record
-    N: LongInt;
-    More: Boolean;        { у смітнику більше за TRASH_MAX_ENTRIES }
-    E: array[0..TRASH_MAX_ENTRIES - 1] of TTrashEntry;
   end;
 
 procedure TrashPolicyDefault(out P: TTrashPolicy);
@@ -57,7 +53,8 @@ function TreeBytes(Fs: TFs; const P: string): Int64;
 
 { Читає верхній рівень смітника. False, якщо смітника нема чи він не читається. }
 function TrashScan(Fs: TFs; const TrashDir: string; out L: TTrashList): Boolean;
-procedure TrashSetSeq(var L: TTrashList; const Path: string; Seq: LongInt);
+procedure TrashSetSeq(var L: TTrashList; Path: PAnsiChar;
+  PathLength: LongInt; Seq: LongInt);
 function TrashBytes(const L: TTrashList): Int64;
 
 { Позначає, що прибрати. NeededBytes/FreeBytes — для tpWhenFull (FreeBytes < 0
@@ -147,27 +144,44 @@ begin
       L.More := True;
       Break;
     end;
-    L.E[L.N].Path := JoinPath(TrashDir, E[I].Name);
+    L.E[L.N].Path.Name := JoinPath(TrashDir, E[I].Name);
+    L.E[L.N].Path.IsDir := E[I].IsDir;
     if E[I].IsDir then
-      L.E[L.N].Bytes := TreeBytes(Fs, L.E[L.N].Path)
+      L.E[L.N].Path.Size := TreeBytes(Fs, L.E[L.N].Path.Name)
     else
-      L.E[L.N].Bytes := E[I].Size;
+      L.E[L.N].Path.Size := E[I].Size;
     L.E[L.N].Seq := 0;
     L.E[L.N].Purge := False;
     Inc(L.N);
   end;
 end;
 
-procedure TrashSetSeq(var L: TTrashList; const Path: string; Seq: LongInt);
+procedure TrashSetSeq(var L: TTrashList; Path: PAnsiChar;
+  PathLength: LongInt; Seq: LongInt);
 var
-  I: LongInt;
+  I, J: LongInt;
+  SamePath: Boolean;
 begin
+  { Compare an exact byte span. Do not allocate or truncate a filesystem path. }
+  if (Path = nil) or (PathLength <= 0) then
+    Exit;
   for I := 0 to L.N - 1 do
-    if L.E[I].Path = Path then
+  begin
+    if Length(L.E[I].Path.Name) <> PathLength then
+      Continue;
+    SamePath := True;
+    for J := 0 to PathLength - 1 do
+      if L.E[I].Path.Name[J + 1] <> Path[J] then
+      begin
+        SamePath := False;
+        Break;
+      end;
+    if SamePath then
     begin
       L.E[I].Seq := Seq;
       Exit;
     end;
+  end;
 end;
 
 function TrashBytes(const L: TTrashList): Int64;
@@ -176,7 +190,7 @@ var
 begin
   Result := 0;
   for I := 0 to L.N - 1 do
-    Result := Result + L.E[I].Bytes;
+    Result := Result + L.E[I].Path.Size;
 end;
 
 { Найстаріший ще не позначений і не захищений; -1, якщо таких нема. }
@@ -219,7 +233,7 @@ begin
           if K < 0 then
             Exit(False);            { усе дозволене прибрано, місця все одно мало }
           L.E[K].Purge := True;
-          Freed := Freed + L.E[K].Bytes;
+          Freed := Freed + L.E[K].Path.Size;
         end;
         Result := True;
       end;
@@ -239,7 +253,7 @@ begin
             Break;
           end;
           L.E[K].Purge := True;
-          Total := Total - L.E[K].Bytes;
+          Total := Total - L.E[K].Path.Size;
           Dec(Items);
         end;
       end;
@@ -259,10 +273,10 @@ begin
   for I := 0 to L.N - 1 do
     if L.E[I].Purge then
     begin
-      if RemoveTree(Fs, L.E[I].Path) then
+      if RemoveTree(Fs, L.E[I].Path.Name) then
       begin
         Inc(Result);
-        FreedBytes := FreedBytes + L.E[I].Bytes;
+        FreedBytes := FreedBytes + L.E[I].Path.Size;
       end
       else
         Inc(Failed);
