@@ -28,6 +28,13 @@ type
     function Truncated: Boolean; override;
   end;
 
+  { Exists і завершений List інколи можуть розійтися між двома читаннями. }
+  THiddenEntryFs = class(TMemFs)
+  public
+    HiddenName: string;
+    function List(const Dir: string; out E: TEntryArray): Boolean; override;
+  end;
+
   TTruncatedSizedFs = class(TTruncatedFs)
   public
     Space: Int64;
@@ -71,6 +78,23 @@ end;
 function TTruncatedFs.Truncated: Boolean;
 begin
   Result := FTruncated;
+end;
+
+function THiddenEntryFs.List(const Dir: string; out E: TEntryArray): Boolean;
+var
+  I, J: LongInt;
+begin
+  Result := inherited List(Dir, E);
+  if not Result then
+    Exit;
+  for I := 0 to High(E) do
+    if E[I].Name = HiddenName then
+    begin
+      for J := I to High(E) - 1 do
+        E[J] := E[J + 1];
+      SetLength(E, Length(E) - 1);
+      Break;
+    end;
 end;
 
 function TTruncatedSizedFs.FreeBytes: Int64;
@@ -228,6 +252,26 @@ begin
   Purged := TrashPurge(Fs, L, Freed, Failed);
   Check('звіт про звільнені байти лишається невідомим',
     (Purged = 1) and (Failed = 0) and (Freed = -1));
+  Fs.Free;
+end;
+
+procedure TestExistingFileMissingFromParentList;
+var
+  Fs: THiddenEntryFs;
+  E: TEntryArray;
+begin
+  Fs := THiddenEntryFs.Create;
+  Fs.AddDir('/Кошик');
+  Fs.AddFile('/Кошик/прихований', 73);
+  Fs.HiddenName := 'прихований';
+
+  Check('Exists бачить файл перед повторним читанням списку',
+    Fs.Exists('/Кошик/прихований'));
+  Check('повний List батька не містить запису',
+    Fs.List('/Кошик', E) and (Length(E) = 0) and (not Fs.Truncated));
+  Check('розмір наявного, але не переліченого файла невідомий',
+    TreeBytes(Fs, '/Кошик/прихований') = -1);
+
   Fs.Free;
 end;
 
@@ -741,6 +785,7 @@ begin
   WriteLn('== Смітник ==');
   TestPlan;
   TestUnknownTreeSize;
+  TestExistingFileMissingFromParentList;
   TestLongPath;
   TestTrashSequenceCache;
   TestTrashEmptyBeyondLimit;
