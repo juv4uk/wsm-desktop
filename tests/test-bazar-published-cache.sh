@@ -105,17 +105,23 @@ HOST_TEST="$ROOT/ui/build/bazar-packages-host-selftest"
 GOOD_WINDOW_ROOT="$WORK/window-good-store"
 BAD_HASH_WINDOW_ROOT="$WORK/window-bad-hash-store"
 BAD_SIZE_WINDOW_ROOT="$WORK/window-bad-size-store"
-mkdir -p "$GOOD_WINDOW_ROOT" "$BAD_HASH_WINDOW_ROOT" "$BAD_SIZE_WINDOW_ROOT"
+GOOD_WINDOW_DIR="$WORK/window-good"
+BAD_HASH_WINDOW_DIR="$WORK/window-bad-hash"
+BAD_SIZE_WINDOW_DIR="$WORK/window-bad-size"
+mkdir -p "$GOOD_WINDOW_ROOT" "$BAD_HASH_WINDOW_ROOT" "$BAD_SIZE_WINDOW_ROOT" \
+  "$GOOD_WINDOW_DIR" "$BAD_HASH_WINDOW_DIR" "$BAD_SIZE_WINDOW_DIR"
 
-GOOD_WINDOW_NAR="$WORK/window-good.nar"
-BAD_HASH_WINDOW_NAR="$WORK/window-bad-hash.nar"
-BAD_SIZE_WINDOW_NAR="$WORK/window-bad-size.nar"
+# HostInstall виводить id/version із назви файлу, тому кожна копія зберігає
+# канонічне «id-version.nar», а окремі теки розділяють sidecar-файли.
+GOOD_WINDOW_NAR="$GOOD_WINDOW_DIR/$PACKAGE_STEM.nar"
+BAD_HASH_WINDOW_NAR="$BAD_HASH_WINDOW_DIR/$PACKAGE_STEM.nar"
+BAD_SIZE_WINDOW_NAR="$BAD_SIZE_WINDOW_DIR/$PACKAGE_STEM.nar"
 cp -- "$NAR" "$GOOD_WINDOW_NAR"
 cp -- "$NAR" "$BAD_HASH_WINDOW_NAR"
 cp -- "$NAR" "$BAD_SIZE_WINDOW_NAR"
-cp -- "$INFO" "$WORK/window-good.narinfo"
-cp -- "$WORK/bad-hash.narinfo" "$WORK/window-bad-hash.narinfo"
-cp -- "$WORK/bad-size.narinfo" "$WORK/window-bad-size.narinfo"
+cp -- "$INFO" "$GOOD_WINDOW_DIR/$PACKAGE_STEM.narinfo"
+cp -- "$WORK/bad-hash.narinfo" "$BAD_HASH_WINDOW_DIR/$PACKAGE_STEM.narinfo"
+cp -- "$WORK/bad-size.narinfo" "$BAD_SIZE_WINDOW_DIR/$PACKAGE_STEM.narinfo"
 
 BAZAR_ROOT="$GOOD_WINDOW_ROOT" BAZAR_TRUSTED_KEYS= BAZAR_CPU_LEVEL=v1 \
   "$HOST_TEST" \
