@@ -105,10 +105,60 @@ begin
     (M.Entries[1].Caption = 'Друга за порядком'));
 end;
 
+procedure TestTruncation;
+var
+  R: TActionRegistry;
+  M: TMenuModel;
+  I: LongInt;
+  Id, Cap: string;
+begin
+  { Рівно на межі — не обрізано. }
+  ActionRegistryInit(R);
+  for I := 0 to MenuMax - 1 do
+  begin
+    Id := 'a' + IntToStr(I);
+    Cap := 'Пункт ' + IntToStr(I);
+    AddSpec(R, Id, Cap, I, [acDesk], aaEnabled);
+  end;
+  M := BuildMenu(R, acDesk);
+  Check('рівно MenuMax — усе влізло', M.Count = MenuMax);
+  Check('рівно MenuMax — не обрізано', not M.Truncated);
+  Check('рівно MenuMax — нічого не втрачено', M.Dropped = 0);
+
+  { На один більше — обрізано, і це ВИДНО. Мовчазне обрізання
+    маскувало б пункт: людина бачить меню й не знає, що решта існує. }
+  ActionRegistryInit(R);
+  for I := 0 to MenuMax do
+  begin
+    Id := 'b' + IntToStr(I);
+    Cap := 'Пункт ' + IntToStr(I);
+    AddSpec(R, Id, Cap, I, [acDesk], aaEnabled);
+  end;
+  M := BuildMenu(R, acDesk);
+  Check('понад межу — обрізано', M.Truncated);
+  Check('понад межу — рівно один зайвий', M.Dropped = 1);
+  Check('понад межу — меню повне', M.Count = MenuMax);
+
+  { Відсіяні контекстом НЕ рахуються як втрачені: вони не мали
+    потрапити в це меню взагалі. }
+  ActionRegistryInit(R);
+  for I := 0 to MenuMax - 1 do
+  begin
+    Id := 'c' + IntToStr(I);
+    Cap := 'Пункт ' + IntToStr(I);
+    AddSpec(R, Id, Cap, I, [acDesk], aaEnabled);
+  end;
+  AddSpec(R, 'd', 'Чужий контекст', 1, [acWindow], aaEnabled);
+  M := BuildMenu(R, acDesk);
+  Check('чужий контекст не рахується втратою',
+    (not M.Truncated) and (M.Dropped = 0));
+end;
+
 begin
   WriteLn('== Модель меню дій ==');
   TestShortcutText;
   TestBuildMenu;
+  TestTruncation;
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
