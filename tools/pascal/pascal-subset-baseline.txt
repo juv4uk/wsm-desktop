@@ -38,7 +38,7 @@
 # не вміщає його. Рахунок тим самим wsm_pascal_subset: 1426 (+5: вибір збирача Кісточка/FPC у редакторі).
 # 2026-12-17 (+1, string): параметр Err у host-читачі пакетів (vy_install_pkgs_host),
 # бо BazarSourceSurveyDir повертає причину як string (out-параметр не може бути іншого типу).
-string=1427
+string=1430
 array of=76
 try=46
 TStringList=27
