@@ -476,6 +476,9 @@ jobs:
       - name: K6 текст про диск для вікна «Система», самотест
         run: build/fpc/wsm_block_info_selftest
 
+      - name: K6 реєстр дисків для вікна «Диски», самотест
+        run: build/fpc/wsm_disk_list_selftest
+
       - name: K6 NVMe, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_nvme_selftest
 
