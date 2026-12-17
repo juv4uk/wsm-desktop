@@ -92,6 +92,29 @@ asm
   ret
 end;
 
+{ Третя група: пам'ять [reg+зсув], [reg+reg*k], [rip+Змінна]. Байти йдуть за More. }
+procedure Mem; assembler; nostackframe;
+asm
+  mov rsi, qword ptr [rsp]
+  mov edx, dword ptr [rip + Count]
+  mov dword ptr [rip + Count], ecx
+  mov dword ptr [rdx + rbx*4], eax
+  mov eax, dword ptr [rbx + rdx*4]
+  mov dword ptr [rdi], eax
+  inc qword ptr [rip + Count]
+  lea rbx, [rip + Count]
+  mov al, byte ptr [rbp]
+  mov r10, qword ptr [r13 + 8]
+  mov word ptr [r12 + 300], dx
+  add eax, dword ptr [rsp + 16]
+  cmp qword ptr [r9], -1
+  mov byte ptr [rdi + 1], 7
+  mov dword ptr [rdi], 100000
+  movzx eax, byte ptr [rsi]
+  lidt [rsp]
+  ret
+end;
+
 begin
   Count := 7; Small := 1; Wide := 2; Half := 3;
   asm
