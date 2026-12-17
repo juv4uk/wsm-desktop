@@ -142,6 +142,115 @@ begin
   RemoveDir(Root);
 end;
 
+procedure TestFdFdstatAbi;
+var
+  Root, FileName: string;
+  Contents, Raw: AnsiString;
+  Stream: TFileStream;
+  Fd, HostId, FdTellHostId: LongInt;
+  Args: array[0..1] of QWord;
+  Res: QWord;
+  Trap: TWasmTrap;
+begin
+  Root := '/tmp/vy-wasi-fd-fdstat-selftest';
+  ForceDirectories(Root);
+  FileName := IncludeTrailingPathDelimiter(Root) + 'stat.txt';
+  Contents := 'abc';
+  Stream := TFileStream.Create(FileName, fmCreate);
+  try
+    Stream.WriteBuffer(Contents[1], Length(Contents));
+  finally
+    Stream.Free;
+  end;
+
+  H := Default(TWasiHost);
+  { Запис шляху не видає capability: потрібна ініціалізація всієї таблиці. }
+  H.Files.Root := Root;
+  Check('fd_tell: корінь без WasiFilesInit не видає capability',
+    WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
+  Check('path_open: корінь без WasiFilesInit не видає capability',
+    WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
+  H.Files.Root := '';
+  Inst := Default(TWasmInst);
+  SetLength(Inst.Mem, 64);
+  HostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_fdstat_get');
+  Check('fd_fdstat_get є базовим імпортом', HostId > 0);
+  Check('fd_tell без виданої теки не резолвиться',
+    WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
+
+  Args[0] := 1;
+  Args[1] := 0;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('stdout fdstat: успіх', (Trap = wtNone) and (Res = 0));
+  Check('stdout fdstat: character device і лише FD_WRITE',
+    WasmMemRead(Inst, 0, 24, Raw) and (Length(Raw) = 24) and
+    (Byte(Raw[1]) = 2) and (DecodeLe64(Copy(Raw, 9, 8)) = 64));
+
+  Args[0] := 0;
+  Args[1] := 0;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('stdin без реалізації: EBADF', (Trap = wtNone) and (Res = 8));
+
+  Check('хост видає теку', WasiHostGrantDir(H, Root));
+  Fd := WasiFileOpen(H.Files, 'stat.txt');
+  Check('файл отримує дескриптор', Fd >= 3);
+  FdTellHostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell');
+  Check('fd_tell видано разом із файловою текою', FdTellHostId > 0);
+
+  Args[0] := QWord(Fd);
+  Args[1] := 16;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('файловий fdstat: успіх', (Trap = wtNone) and (Res = 0));
+  Check('filetype regular file та нульове padding',
+    WasmMemRead(Inst, 16, 24, Raw) and (Length(Raw) = 24) and
+    (Byte(Raw[1]) = 4) and (Copy(Raw, 2, 7) = StringOfChar(#0, 7)));
+  Check('rights_base = FD_READ | FD_SEEK | FD_TELL',
+    DecodeLe64(Copy(Raw, 9, 8)) = 38);
+  Check('rights_inheriting порожній',
+    Copy(Raw, 17, 8) = StringOfChar(#0, 8));
+
+  { У Preview 1 право FD_SEEK включає FD_TELL: відкрита позиція
+    має бути доступна через окремий виклик, а не лише через fd_seek. }
+  Check('fd_tell: файл можна перемістити на позицію 2',
+    WasiFileSeek(H.Files, Fd, 2, 0) = 0);
+  Args[0] := QWord(Fd);
+  Args[1] := 32;
+  Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
+  Check('fd_tell: повертає поточну позицію', (Trap = wtNone) and (Res = 0) and
+    WasmMemRead(Inst, 32, 8, Raw) and (DecodeLe64(Raw) = 2));
+
+  Args[1] := 60;
+  Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
+  Check('fd_tell: хибний вказівник дає EFAULT',
+    (Trap = wtNone) and (Res = 21));
+
+  Args[0] := WasiFdMax;
+  Args[1] := 16;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('невідомий дескриптор: EBADF', (Trap = wtNone) and (Res = 8));
+
+  Args[0] := QWord(Fd);
+  Args[1] := 60;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('fdstat за межею лінійної пам’яті: EFAULT',
+    (Trap = wtNone) and (Res = 21));
+
+  Check('закриття файлового дескриптора', WasiFileClose(H.Files, Fd) = 0);
+  Args[0] := QWord(Fd);
+  Args[1] := 16;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('закритий дескриптор: EBADF', (Trap = wtNone) and (Res = 8));
+  Args[0] := QWord(Fd);
+  Args[1] := 32;
+  Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
+  Check('fd_tell для закритого дескриптора: EBADF',
+    (Trap = wtNone) and (Res = 8));
+
+  WasiFilesCloseAll(H.Files);
+  DeleteFile(FileName);
+  RemoveDir(Root);
+end;
+
 begin
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
   begin
@@ -200,6 +309,7 @@ begin
   Check('нескінченний _start зупиняє паливо', Pos('паливо', Err) > 0);
 
   TestFdSeekAbi;
+  TestFdFdstatAbi;
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
