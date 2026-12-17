@@ -11,6 +11,39 @@ begin
   else begin WriteLn('  FAIL  ', N); Inc(Fails); end;
 end;
 
+
+procedure TestObjectKindNames;
+const
+  Kinds: array[0..6] of TObjectKind = (
+    okFile, okFolder, okPackage, okProgram, okDevice, okDisk, okTrash);
+var
+  I, J: LongInt;
+  Seen: array[0..6] of string;
+  Bad, Dup: Boolean;
+begin
+  { Кожен вид мусить мати власну назву: підказка під курсором не має
+    показувати порожнечу або чуже слово. }
+  Bad := False;
+  Dup := False;
+  for I := 0 to High(Kinds) do
+  begin
+    Seen[I] := ObjectKindName(Kinds[I]);
+    if (Seen[I] = '') or (Seen[I] = 'невідомий об''єкт') then
+      Bad := True;
+  end;
+  for I := 0 to High(Kinds) do
+    for J := I + 1 to High(Kinds) do
+      if Seen[I] = Seen[J] then
+        Dup := True;
+  Check('кожен вид має власну назву', not Bad);
+  Check('назви видів різняться', not Dup);
+
+  { Невідоме значення мусить чесно називатися невідомим, а не
+    порожнім рядком. }
+  Check('невідомий вид названо чесно',
+    ObjectKindName(TObjectKind(Ord(High(TObjectKind)) + 1)) = 'невідомий об''єкт');
+end;
+
 begin
   Fails := 0; Checks := 0;
   WriteLn('== Кидки між обʼєктами ==');
@@ -54,6 +87,9 @@ begin
     (Pos('пристрій', DropReason(okDevice, okDisk)) > 0) and
     (Pos('диск', DropReason(okDevice, okDisk)) > 0));
 
+
+  { назви видів }
+  TestObjectKindNames;
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
