@@ -21,6 +21,7 @@ const
   KISTOCHKA_ROUTINE_CDECL = 1;
   KISTOCHKA_ROUTINE_STDCALL = 2;
   KISTOCHKA_ROUTINE_INLINE = 4;
+  KISTOCHKA_ROUTINE_EXTERNAL = 16;    { external name '...': тіла нема }
   KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': символ для лінкера }
   { Value вузла akParameter: параметр без типу (var X, const X, out X). }
   KISTOCHKA_PARAM_UNTYPED = 1;
