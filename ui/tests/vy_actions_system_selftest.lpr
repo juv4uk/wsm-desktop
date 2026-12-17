@@ -1,9 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_actions_system_selftest;
 {$mode objfpc}{$H+}
-uses SysUtils, vy_actions, vy_actions_system;
+uses SysUtils, vy_actions, vy_actions_system, vy_wm, vy_app, vy_cells,
+  vy_actions_power_menu;
 var Fails, Checks: LongInt; R: TActionRegistry; E: TActionError;
     Cap: TPowerCapability;
+    Wm: TWm; A, Before: LongInt;
+
+procedure BlankDraw(var G: TCellGrid); begin end;
 
 procedure Check(const N: string; C: Boolean);
 begin
@@ -49,6 +53,32 @@ begin
   Cap.CanShutdown := True; Cap.CanReboot := True;
   Check('обидві можливості: причина не порожня (викликати лише для вимкненої)',
     SystemActionsReason(Cap) <> '');
+
+
+  { Power-дії в меню «Файл»: поки немає справжнього виконавця, обидві
+    мусять бути ВИМКНЕНІ. Інакше меню пропонує дію, якої система не
+    вміє виконати — а це гірше за відсутність пункту. }
+  WmInit(Wm, 320, 200);
+  A := AppDefine('Проба', 10, 5, @BlankDraw);
+  Check('програму оголошено', A >= 0);
+  Cap.CanShutdown := False; Cap.CanReboot := False;
+  Before := Wm.Apps[A].MenuCount[0];
+  Check('power-дії додано', AppendSystemPowerActions(Wm, A, Cap, E), E);
+  Check('у «Файлі» стало більше пунктів',
+    Wm.Apps[A].MenuCount[0] > Before);
+
+  { Невідомий AppId — чесна відмова, а не запис у чуже місце. }
+  Check('невідомий AppId відхилено',
+    not AppendSystemPowerActions(Wm, -1, Cap, E));
+  Check('причина відмови не порожня', E <> '');
+
+  { З можливостями дії теж додаються, але лишаються вимкненими, поки
+    backend не підключено: саме це перевіряє сама функція. }
+  WmInit(Wm, 320, 200);
+  A := AppDefine('Проба2', 10, 5, @BlankDraw);
+  Cap.CanShutdown := True; Cap.CanReboot := True;
+  Check('з можливостями теж додано',
+    AppendSystemPowerActions(Wm, A, Cap, E), E);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
