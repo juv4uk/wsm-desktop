@@ -4517,6 +4517,27 @@ begin
   end;
 end;
 
+{ Сталість перевіряється до виділення сховища й генерації стартового коду.
+  PChar-літерал — єдиний виняток із TryConst: він живе в пулі рядків. }
+function IsConstArrayElement(Node: TAstNodeId; ElemDesc: LongInt): Boolean;
+var
+  E: TExpr;
+begin
+  Result := TryConst(Node, E);
+  if Result then
+  begin
+    Result := AssignableDesc(ElemDesc, E) or
+      (IsPointerDesc(ElemDesc) and
+       (Descs[ElemDesc].Target = Ord(ttChar)) and (E.Cls = ecC));
+    Exit;
+  end;
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  Result := IsPointerDesc(ElemDesc) and
+    (Descs[ElemDesc].Target = Ord(ttChar)) and
+    (Node >= 0) and (Tree^.Nodes[Node].Kind = akStringLiteral);
+end;
+
 { Сталий масив `C: array[a..b] of T = (e1, ...)`: статичне сховище в глобальній
   області (тільки для читання), заповнюється стартовим фрагментом. Локальний
   сталий масив теж статичний: значення не змінюються між викликами. }
@@ -4543,6 +4564,13 @@ begin
   while Item >= 0 do
   begin
     Inc(I);
+    if not IsConstArrayElement(Item, ElemDesc) then
+    begin
+      { Інакше локальна стала могла б читати параметр з неіснуючого кадру
+        під час запуску програми, ще до першого виклику підпрограми. }
+      Fail(ceTypeMismatch, Item);
+      Exit;
+    end;
     Item := Tree^.Nodes[Item].NextSibling;
   end;
   if I <> Count then
@@ -4578,6 +4606,7 @@ begin
   I := 0;
   while (Item >= 0) and (Failure = ceNone) do
   begin
+    { Попередній прохід уже довів сталість кожного елемента. }
     ExpressionForDesc(Item, ElemDesc);
     if Failure = ceNone then
       EmitStore(StoreType, plGlobal,
