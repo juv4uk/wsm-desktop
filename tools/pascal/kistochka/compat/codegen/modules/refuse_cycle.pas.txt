@@ -1,0 +1,7 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$H-}
+program refuse_cycle;
+uses kmod_cycle_a;
+begin
+  Ping;
+end.

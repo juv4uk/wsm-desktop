@@ -56,6 +56,25 @@ begin
   end;
 end;
 
+{ Скільки разів трапляється 'string[' — обмежений shortstring.
+  CountWord тут не годиться: після '[' стоїть цифра, і перевірка межі
+  слова вважала б це продовженням ідентифікатора. Межа перевіряється
+  лише спереду. }
+function CountBoundedString(const Text: string): LongInt;
+var
+  P, I: LongInt;
+begin
+  Result := 0;
+  P := Pos('string[', Text);
+  while P > 0 do
+  begin
+    if (P = 1) or not (Text[P - 1] in ['a'..'z', 'A'..'Z', '0'..'9', '_']) then
+      Inc(Result);
+    I := P + 7;
+    P := Pos('string[', Text, I);
+  end;
+end;
+
 function CountInFile(const Path: string; var C: TCounts): Boolean;
 var
   F: TStringList;
@@ -77,8 +96,15 @@ begin
       for k := 0 to MAXK - 1 do
       begin
         { Рахуємо входження підрядка; для 'class' відсікаємо
-          'class of' не потрібно — рахуємо як є. }
-        Inc(C[k], CountWord(Low_, LowerCase(Keys[k])));
+          'class of' не потрібно — рахуємо як є.
+
+          Для 'string' віднімаємо обмежені shortstring: 'string[63]' — це
+          стала довжина, а не керований рядок, і саме її підмножина й
+          дозволяє. Інакше ратчет карав би за те, чого вимагає. }
+        if Keys[k] = 'string' then
+          Inc(C[k], CountWord(Low_, 'string') - CountBoundedString(Low_))
+        else
+          Inc(C[k], CountWord(Low_, LowerCase(Keys[k])));
       end;
     end;
   finally

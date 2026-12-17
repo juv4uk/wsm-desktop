@@ -163,7 +163,7 @@ procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 implementation
 
 uses
-  vy_system_icons;
+  vy_system_icons, vy_transfer;
 
 function JoinPath(const Dir, Name: string): string;
 var
@@ -840,6 +840,50 @@ begin
   Inc(C.UndoN);
 end;
 
+{ Копіювання й перенесення виконуються разом «все або нічого» (vy_transfer):
+  предмети, чиї імена в цілі вже зайняті, пропускаються наперед, як і раніше,
+  решта йде одним пакетом; збій на будь-якому з них прибирає зроблене. }
+procedure ConfirmTransfer(C: TCommander; var B: TUndoBatch);
+var
+  Paths: TTransferPaths;
+  Index: array[0..PendMax - 1] of LongInt;
+  N, I: LongInt;
+  Mode: TTransferMode;
+  R: TTransferReport;
+begin
+  N := 0;
+  for I := 0 to C.Pend.N - 1 do
+    if C.Fs.Exists(C.Pend.Dst[I]) then
+      Inc(C.LastSkipped)            { існуюче не перезаписуємо }
+    else
+    begin
+      Paths[N] := C.Pend.Src[I];
+      Index[N] := I;
+      Inc(N);
+    end;
+  if N = 0 then
+    Exit;
+  if C.Pend.Kind = opCopy then
+    Mode := tmCopy
+  else
+    Mode := tmRename;
+  R := TransferItems(C.Fs, Paths, N, ParentPath(C.Pend.Dst[Index[0]]), Mode,
+    0, 0);
+  if (R.Result <> trOk) and (R.Result <> trCommittedLeftovers) then
+  begin
+    Inc(C.LastSkipped, N);          { пакет не виконано, зроблене прибрано }
+    Exit;
+  end;
+  for I := 0 to N - 1 do
+  begin
+    Inc(C.LastDone);
+    B.Item[B.N].Kind := C.Pend.Kind;
+    B.Item[B.N].A := C.Pend.Src[Index[I]];
+    B.Item[B.N].B := C.Pend.Dst[Index[I]];
+    Inc(B.N);
+  end;
+end;
+
 procedure TCommander.Confirm;
 var
   I: LongInt;
@@ -858,23 +902,11 @@ begin
     Exit;
   if (Pend.Kind = opDelete) and (not Fs.Exists(Trash)) then
     Fs.MakeDir(Trash);
+  if (Pend.Kind = opCopy) or (Pend.Kind = opMove) then
+    ConfirmTransfer(Self, B);
   for I := 0 to Pend.N - 1 do
   begin
     case Pend.Kind of
-      opCopy, opMove:
-        if Fs.Exists(Pend.Dst[I]) then
-          Inc(LastSkipped)       { існуюче не перезаписуємо }
-        else if ((Pend.Kind = opCopy) and Fs.Copy(Pend.Src[I], Pend.Dst[I])) or
-                ((Pend.Kind = opMove) and Fs.Move(Pend.Src[I], Pend.Dst[I])) then
-        begin
-          Inc(LastDone);
-          B.Item[B.N].Kind := Pend.Kind;
-          B.Item[B.N].A := Pend.Src[I];
-          B.Item[B.N].B := Pend.Dst[I];
-          Inc(B.N);
-        end
-        else
-          Inc(LastSkipped);
       opDelete:
         begin
           D := UniqueIn(Self, Trash, BaseName(Pend.Src[I]));
