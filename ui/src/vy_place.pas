@@ -12,6 +12,8 @@
 unit vy_place;
 {$mode objfpc}{$H+}
 
+{$mode objfpc}{$H+}
+
 interface
 
 uses
