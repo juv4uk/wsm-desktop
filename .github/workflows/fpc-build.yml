@@ -439,6 +439,9 @@ jobs:
       - name: K6 текст про диск для вікна «Система», самотест
         run: build/fpc/wsm_block_info_selftest
 
+      - name: K6 NVMe, лише читання, самотест на моделі контролера
+        run: build/fpc/wsm_nvme_selftest
+
       - name: K6 AHCI/SATA, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_ahci_selftest
 
@@ -652,7 +655,7 @@ jobs:
           if-no-files-found: warn
 
   k6-virtio-blk:
-    name: K6 VirtIO-blk і AHCI у QEMU (OVMF + TCG, тимчасові диски)
+    name: K6 VirtIO-blk, AHCI і NVMe у QEMU (OVMF + TCG, тимчасові диски)
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -703,6 +706,13 @@ jobs:
           bash kernel/qemu-ahci.sh "$image" "$RUNNER_TEMP/k6-ahci-evidence" \
             "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" | tee "$RUNNER_TEMP/k6-ahci-summary.txt"
 
+      - name: Boot the kernel with a temporary NVMe disk (read-only) and check the markers
+        run: |
+          set -euo pipefail
+          image="$RUNNER_TEMP/k6-kernel/wsm-k0-uefi.img"
+          bash kernel/qemu-nvme.sh "$image" "$RUNNER_TEMP/k6-nvme-evidence" \
+            "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" | tee "$RUNNER_TEMP/k6-nvme-summary.txt"
+
       - name: Upload K6 QEMU evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -711,5 +721,6 @@ jobs:
           path: |
             ${{ runner.temp }}/k6-evidence/
             ${{ runner.temp }}/k6-ahci-evidence/
+            ${{ runner.temp }}/k6-nvme-evidence/
           retention-days: 14
           if-no-files-found: warn

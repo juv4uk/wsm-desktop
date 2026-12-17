@@ -110,29 +110,6 @@ begin
   Result := WsmPciPortRead32(D.Bus, D.Dev, D.Func, Offset);
 end;
 
-{ Вмикає пам'ять і керування шиною лише в active. Пише ціле слово команди+статусу, але старші
-  16 біт (статус із бітами «записати одиницю, щоб скинути») нульові. Перевіряє, що біти стали. }
-function EnablePci(const D: TWsmPciDevice): Boolean;
-var
-  Bdf: TPCIBdf;
-  Cmd: LongWord;
-begin
-  Bdf.Bus := D.Bus;
-  Bdf.Device := D.Dev;
-  Bdf.Func := D.Func;
-  if not WsmHwPciRead32(@Hw, Bdf, $04, Cmd) then
-    Exit(False);
-  if (Cmd and $06) <> $06 then
-  begin
-    { MSE | BME, опитування без INTx. }
-    if not WsmHwPciWrite32(@Hw, Bdf, $04, (Cmd and $0000FFFF) or $0406) then
-      Exit(False);
-    if not WsmHwPciRead32(@Hw, Bdf, $04, Cmd) then
-      Exit(False);
-  end;
-  Result := (Cmd and $06) = $06;
-end;
-
 procedure KindName(K: TAhciPortKind);
 begin
   case K of
@@ -349,7 +326,7 @@ begin
     Say('WSM-K6 AHCI status=skip reason=memory-space-disabled'#10);
     Exit;
   end;
-  if Virt and (not EnablePci(D)) then
+  if Virt and (not WsmHwEnablePci(D.Bus, D.Dev, D.Func)) then
   begin
     WsmAhciInfo.State := bpsFailed;
     Say('WSM-K6 AHCI status=fail stage=pci-enable err=1'#10);
