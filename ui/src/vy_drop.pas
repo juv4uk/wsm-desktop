@@ -30,14 +30,14 @@ type
 function DropVerdict(Source, Target: TObjectKind): TDropVerdict;
 
 { Коротке пояснення зрозумілою мовою — для підказки під курсором. }
-function DropReason(Source, Target: TObjectKind): string;
+function DropReason(Source, Target: TObjectKind): ShortString;
 
 { Назва виду обʼєкта — для показу й для тестів. }
-function ObjectKindName(K: TObjectKind): string;
+function ObjectKindName(K: TObjectKind): ShortString;
 
 implementation
 
-function ObjectKindName(K: TObjectKind): string;
+function ObjectKindName(K: TObjectKind): ShortString;
 begin
   case K of
     okFile: Result := 'файл';
@@ -98,7 +98,7 @@ begin
   Result := dvDeny;
 end;
 
-function DropReason(Source, Target: TObjectKind): string;
+function DropReason(Source, Target: TObjectKind): ShortString;
 begin
   case DropVerdict(Source, Target) of
     dvAllow:
