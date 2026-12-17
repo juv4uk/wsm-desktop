@@ -139,6 +139,9 @@ jobs:
       - name: Bazar system manifest self-test
         run: make -C tools/pascal bazar-manifest-selftest
 
+      - name: Bazar xz reader self-test
+        run: make -C tools/pascal bazar-xz-selftest
+
       - name: Bazar package source self-test
         run: make -C tools/pascal bazar-source-selftest
 

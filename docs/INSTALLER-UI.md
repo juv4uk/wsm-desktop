@@ -39,13 +39,22 @@ journal або QEMU end-to-end acceptance для встановлення.
 
 ## Джерело пакетів (#1651)
 
-Модуль `tools/pascal/bazar_source.pas` читає теку носія (`index.txt`, `<nix32>.narinfo`,
-`nar/<id>.nar` із `Compression: none`) і перевіряє всі пакети манифеста до першого запису:
-NarHash/NarSize, прив'язку 7 hex ID до вмісту, `package.card`, точні залежності й апаратний
-клас. Розгортання (`BazarSourceDeploy`) іде лише в порожнє сховище, у порядку залежностей, і
-при збої знімає вже поставлене. Це логіка без вікна: вікно інсталятора підключає її окремим
-кроком (#1654), фізичні диски вона не чіпає. `Compression: xz` і гілка `bazar-cache` ще не
-підтримані й відхиляються з окремою причиною.
+Модуль `tools/pascal/bazar_source.pas` читає теку носія або checkout гілки `bazar-cache`
+(`index.txt`, `<nix32>.narinfo`, `nar/<id>.nar` або `nar/<id>.nar.xz`) і перевіряє всі пакети
+маніфеста до першого запису: NarHash/NarSize, прив'язку 7 hex ID до вмісту, `package.card` (якщо є),
+точні залежності й апаратний клас. Розгортання (`BazarSourceDeploy`) іде лише в порожнє сховище, у
+порядку залежностей, і при збої знімає вже поставлене. Це логіка без вікна: вікно інсталятора
+підключає її окремим кроком (#1654), фізичні диски вона не чіпає.
+
+`Compression: xz` розпаковує `tools/pascal/bazar_xz.pas` (LZMA2 на чистому FPC, перевірки
+none/CRC32/CRC64, багатоблокові потоки, межа виводу = NarSize з narinfo, словник до 256 МіБ).
+Розпакований NAR лежить у scratch-теці, яку задає викликач (поза текою-джерелом); після відмови
+вона порожня, після успіху `BazarSourceCleanup` знімає файли. FileHash/FileSize narinfo
+звіряються з самим `.xz`, NarHash/NarSize з розпакованим NAR. Пакет без `package.card` (так
+виглядають пакети кешу: bazar, fpc, kernel…) ставиться як є: без залежностей і клас v1.
+Перевірка вручну: `make -C tools/pascal bazar-source`, далі
+`bazar-source deploy ТЕКА SCRATCH 1 СХОВИЩЕ`: без ID розгортається все покоління з `ТЕКА/system.manifest`
+([ADR 0036](decisions/0036-bazar-system-manifest.md)), з ID лише вибрані пакети з `index.txt`.
 
 ## Перевірки
 
@@ -56,6 +65,7 @@ make -C tools/pascal wsm-preflight-selftest
 make -C tools/pascal wsm-classify-selftest
 make -C tools/pascal wsm-partition-selftest
 make -C tools/pascal bazar-source-selftest
+make -C tools/pascal bazar-xz-selftest
 ```
 
 Повну компіляцію Pascal-джерел виконує workflow **Free Pascal build**. Ці самотести
