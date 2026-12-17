@@ -12,7 +12,8 @@
                вимкнена в PCI (MSE = 0), проба пропускається, а не вмикає її.
     active     (віртуальна машина): вмикає пам'ять і керування шиною PCI, вимикає контролер,
                ставить власні черги, робить Identify, створює пару I/O-черг і читає сектор 0.
-               Лише читання; наприкінці черги видаляються, контролер лишається вимкненим.
+               Лише читання; після проби контролер і I/O-черги лишаються відкритими на час
+               роботи ядра, а вікно «Диски» повторно використовує той самий сеанс.
   Запису на носій у цьому коді немає взагалі.
 
   Маркери для приймальні (COM1):
@@ -22,7 +23,7 @@
     WSM-K6 NVME IDENTIFY=FAIL err=N status=N
     WSM-K6 NVME READ=PASS | READ=FAIL err=N status=N
     WSM-K6 NVME FRAME=PASS len=N text=... | FRAME=NONE err=N
-    WSM-K6 NVME CLOSE=PASS
+    WSM-K6 NVME SESSION=READY
     WSM-K6 NVME status=done read=N | absent | skip reason=... | fail stage=... err=N
 }
 unit wsm.kernel_nvme;
@@ -61,8 +62,6 @@ var
   Arena: array[0..(WSM_NVME_DMA_PAGES + 1) * 4096 - 1] of Byte;
   Ctrl: TNvmeCtrl;
   Disk: TNvmeDisk;
-  SavedPage: PByte = nil;
-  SavedPhys: QWord = 0;
   NamePrefix: ShortString = '';
 
 procedure SayHex64(V: QWord);
@@ -147,31 +146,23 @@ begin
   Result := True;
 end;
 
-{ Вікно «Диски»: контролер відкривається на кожне читання й закривається, як у пробі. }
+{ Вікно «Диски» читає через той самий сеанс і пару черг, що вже довели сектор 0. }
 function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
 var
+  D: PNvmeDisk;
   Err: TNvmeError;
 begin
   Result := False;
-  if SavedPage = nil then
+  D := PNvmeDisk(Context);
+  if (D = nil) or (not D^.Opened) or (not D^.IoReady) then
     Exit;
-  if not WsmNvmeOpen(Ctrl, SavedPage, SavedPhys, PollBudget, Disk, Err) then
-  begin
-    Say('WSM-K6 NVME DISKREAD open=FAIL err=');
-    SayDec(Ord(Err));
-    Say(' status=');
-    SayDec(Disk.LastStatus);
-    Say(#10);
-    Exit;
-  end;
-  Result := WsmNvmeReadSector(Disk, Lba, Buffer, Err);
+  Result := WsmNvmeReadSector(D^, Lba, Buffer, Err);
   if not Result then
   begin
     Say('WSM-K6 NVME DISKREAD read=FAIL err=');
     SayDec(Ord(Err));
     Say(#10);
   end;
-  WsmNvmeClose(Disk);
 end;
 
 procedure RunActive;
@@ -194,8 +185,6 @@ begin
     Say(#10);
     Exit;
   end;
-  SavedPage := ArenaPage;
-  SavedPhys := ArenaPhys;
   { Дверні дзвінки лежать за $1000: відображаємо стільки, скільки каже CAP.DSTRD. }
   if not WsmHwEnsureMapped(@Hw, Ctrl.Base, WsmNvmeMapBytes(Ctrl)) then
   begin
@@ -233,7 +222,13 @@ begin
   end;
   Say('WSM-K6 NVME READ=PASS'#10);
   WsmNvmeInfo.ReadOk := True;
-  WsmDiskAdd(NamePrefix, Disk.Sectors, @DiskRead, 0);
+  if not WsmDiskAdd(NamePrefix, Disk.Sectors, @DiskRead, PtrUInt(@Disk)) then
+  begin
+    Say('WSM-K6 NVME DISKLIST=FAIL'#10);
+    WsmNvmeClose(Disk);
+    Exit;
+  end;
+  Say('WSM-K6 NVME SESSION=READY'#10);
   WsmNvmeAsBlockDevice(Disk, Dev);
   if not WsmBlockRead(Dev, 0, Payload, Len, BErr) then
   begin
@@ -249,8 +244,8 @@ begin
     SayText(Payload, Len);
     Say(#10);
   end;
-  WsmNvmeClose(Disk);
-  Say('WSM-K6 NVME CLOSE=PASS'#10);
+  { Контролер лишається відкритим: кожне читання вікна рухає ту саму чергу.
+    Закриття тут змусило б QEMU повторно запускати вже скинутий контролер. }
 end;
 
 procedure WsmKernelNvmeProbe(BootInfo: Pointer); cdecl;
