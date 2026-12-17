@@ -2398,6 +2398,162 @@ end;
 
 { Системний диспетчер також є програмою глобального каркасу.
   Усі способи виконання (меню, «вуса», кнопки) зводяться до двох команд. }
+procedure WmActionSearchRefresh(var Wm: TWm; var Damage: TRegion);
+var
+  Query, ProgramName, EntryText, Hint: string;
+  Results: TAppSearchResult;
+  Spec: TActionSpec;
+  Hit: TAppSearchHit;
+  Command, I, AppWindow: LongInt;
+  Enabled: Boolean;
+begin
+  Query := DlgFieldText(Wm.ActionSearchDlg, 1);
+  if Query = Wm.ActionSearchQuery then
+    Exit;
+  Wm.ActionSearchQuery := Query;
+  Wm.ActionSearchCount := 0;
+  Wm.ActionSearchDlg.Ctl[2].ItemCount := 0;
+  Wm.ActionSearchDlg.Ctl[2].Sel := 0;
+  Wm.ActionSearchDlg.Ctl[2].Top := 0;
+
+  Results := AppSearchActions(Query);
+  for I := 0 to Results.Count - 1 do
+  begin
+    if Wm.ActionSearchCount >= ActionSearchDisplayMax then
+      Break;
+    Hit := Results.Hits[I];
+    if not AppSearchActionInfo(Hit, ProgramName, Spec, Command) then
+      Continue;
+
+    Enabled := Spec.Availability = aaEnabled;
+    AppWindow := WmFindApp(Wm, Hit.App);
+    { AppAdopt actions need a live host window: a command without its
+      owning editor/Commander/Installer window has no valid executor. }
+    if Enabled and (Hit.App < AppFirstUser) and (AppWindow < 0) then
+      Enabled := False;
+
+    EntryText := ProgramName + ': ' + Spec.Caption;
+    if Spec.Shortcut.Present then
+      EntryText := EntryText + ' [' + BindingText(Spec.Shortcut.Key, Spec.Shortcut.Modifiers) + ']';
+    if not Enabled then
+    begin
+      Hint := Spec.DisabledReason;
+      if (Hint = '') and (AppWindow < 0) then
+        Hint := 'відкрийте програму';
+      if Hint = '' then
+        Hint := 'недоступно';
+      EntryText := EntryText + ' — ' + Hint;
+    end;
+
+    DlgListAdd(Wm.ActionSearchDlg, 2, Utf8SafeTruncate(EntryText, 47));
+    Wm.ActionSearchEntries[Wm.ActionSearchCount].App := Hit.App;
+    Wm.ActionSearchEntries[Wm.ActionSearchCount].ActionIndex := Hit.ActionIndex;
+    Wm.ActionSearchEntries[Wm.ActionSearchCount].Command := Command;
+    Wm.ActionSearchEntries[Wm.ActionSearchCount].Enabled := Enabled;
+    Inc(Wm.ActionSearchCount);
+  end;
+
+  if Wm.ActionSearchCount = 0 then
+    if Query = '' then
+      DlgListAdd(Wm.ActionSearchDlg, 2, 'Введіть назву або ID дії')
+    else
+      DlgListAdd(Wm.ActionSearchDlg, 2, 'Нічого не знайдено');
+  AppWindow := WinIndexById(Wm, Wm.ActionSearchId);
+  if AppWindow >= 0 then
+    RgnAddRect(Damage, WinExtent(Wm.Win[AppWindow]));
+end;
+
+procedure WmActionSearchOpen(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.ActionSearchId);
+  if I >= 0 then
+  begin
+    if Wm.Win[I].Minimized then
+      RestoreWindow(Wm, I, Damage)
+    else
+      Raise_(Wm, I, Damage);
+    Exit;
+  end;
+
+  DlgInit(Wm.ActionSearchDlg);
+  Wm.ActionSearchDlg.CancelCmd := 2;
+  DlgLabel(Wm.ActionSearchDlg, 8, 6, 'Назва дії або її ID');
+  DlgField(Wm.ActionSearchDlg, 8, 18, 234, '');
+  DlgLabel(Wm.ActionSearchDlg, 8, 34, 'Результати');
+  DlgList(Wm.ActionSearchDlg, 8, 45, 234, 90);
+  DlgButton(Wm.ActionSearchDlg, 8, 141, 108, 'Виконати', 1, True);
+  DlgButton(Wm.ActionSearchDlg, 124, 141, 118, 'Закрити', 2, False);
+  Wm.ActionSearchDlg.Focus := 1;
+  Wm.ActionSearchId := 0;
+  Wm.ActionSearchQuery := #1; { forces the first empty-query refresh }
+  Wm.ActionSearchCount := 0;
+
+  if WmAddDialog(Wm, (Wm.ScreenW - 250) div 2, (Wm.ScreenH - 174) div 2,
+    250, 166, @Wm.ActionSearchDlg, 'Знайти дію', 0) then
+  begin
+    Wm.ActionSearchId := Wm.Win[Wm.Count - 1].Id;
+    WmActionSearchRefresh(Wm, Damage);
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+  end;
+end;
+
+function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
+  out App, Command: LongInt): Boolean;
+var
+  I, Sel, ButtonCmd: LongInt;
+begin
+  Result := False;
+  App := -1;
+  Command := -1;
+  I := WinIndexById(Wm, Wm.ActionSearchId);
+  if I < 0 then
+  begin
+    Wm.ActionSearchId := 0;
+    Exit;
+  end;
+
+  WmActionSearchRefresh(Wm, Damage);
+  ButtonCmd := DlgTakeResult(Wm.ActionSearchDlg);
+  case ButtonCmd of
+    1:
+      begin
+        Sel := DlgListSel(Wm.ActionSearchDlg, 2);
+        if (Sel < 0) or (Sel >= Wm.ActionSearchCount) then
+          Exit;
+        if not Wm.ActionSearchEntries[Sel].Enabled then
+          Exit;
+        App := Wm.ActionSearchEntries[Sel].App;
+        Command := Wm.ActionSearchEntries[Sel].Command;
+        RemoveWindow(Wm, I, Damage);
+        Wm.ActionSearchId := 0;
+        WmMenuSync(Wm, Damage);
+        if WmFindApp(Wm, App) >= 0 then
+          WmRaiseApp(Wm, App, Damage)
+        else if not AppOwns(App) then
+        begin
+          App := -1;
+          Command := -1;
+          Exit;
+        end;
+        Result := True;
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.ActionSearchId := 0;
+        WmMenuSync(Wm, Damage);
+      end;
+  end;
+end;
+
 function EnsureTaskManagerApp: Boolean;
 var
   Registry: PActionRegistry;
