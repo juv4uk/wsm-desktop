@@ -1,0 +1,360 @@
+Kistochka vs FPC benchmark
+======================================================================
+date: 2026-12-17 06:21:19
+fpc -iV: '3.2.2'  (rc=0)
+N = 20 per measurement, warmup run discarded, wall clock, sequential
+kistochka-bin: /scratch/work/build/kistochka-bin
+fpc: /scratch/work/bin/fpc
+FPC flags for fixtures: -Mobjfpc -O2 -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics
+
+### (c) Kistochka empty run: kistochka-bin (no args)
+cmd: /scratch/work/build/kistochka-bin   cwd: /scratch/work/benchdir
+  run 01:     0.177 ms  exit=2
+  run 02:     0.180 ms  exit=2
+  run 03:     0.165 ms  exit=2
+  run 04:     0.154 ms  exit=2
+  run 05:     0.163 ms  exit=2
+  run 06:     0.153 ms  exit=2
+  run 07:     0.147 ms  exit=2
+  run 08:     0.159 ms  exit=2
+  run 09:     0.173 ms  exit=2
+  run 10:     0.148 ms  exit=2
+  run 11:     0.146 ms  exit=2
+  run 12:     0.158 ms  exit=2
+  run 13:     0.165 ms  exit=2
+  run 14:     0.178 ms  exit=2
+  run 15:     0.160 ms  exit=2
+  run 16:     0.144 ms  exit=2
+  run 17:     0.142 ms  exit=2
+  run 18:     0.136 ms  exit=2
+  run 19:     0.165 ms  exit=2
+  run 20:     0.165 ms  exit=2
+  -> p50=0.160 p90=0.177 min=0.136 max=0.180 ms   exit codes=[2]
+
+### (d) FPC empty run: fpc -iV
+cmd: /scratch/work/bin/fpc -iV   cwd: /scratch/work/benchdir
+  run 01:     1.651 ms  exit=0
+  run 02:     1.692 ms  exit=0
+  run 03:     1.671 ms  exit=0
+  run 04:     1.598 ms  exit=0
+  run 05:     1.898 ms  exit=0
+  run 06:     1.522 ms  exit=0
+  run 07:     1.523 ms  exit=0
+  run 08:     1.526 ms  exit=0
+  run 09:     1.470 ms  exit=0
+  run 10:     1.538 ms  exit=0
+  run 11:     1.480 ms  exit=0
+  run 12:     1.476 ms  exit=0
+  run 13:     1.525 ms  exit=0
+  run 14:     1.490 ms  exit=0
+  run 15:     1.445 ms  exit=0
+  run 16:     1.511 ms  exit=0
+  run 17:     1.495 ms  exit=0
+  run 18:     1.528 ms  exit=0
+  run 19:     1.445 ms  exit=0
+  run 20:     1.443 ms  exit=0
+  -> p50=1.523 p90=1.671 min=1.443 max=1.898 ms   exit codes=[0]
+
+### (a) Kistochka full: kistochka-bin -o /tmp/out.bin divide_by_zero.pas
+cmd: /scratch/work/build/kistochka-bin -o /tmp/out.bin divide_by_zero.pas   cwd: /scratch/work/benchdir
+  run 01:     0.481 ms  exit=0
+  run 02:     0.393 ms  exit=0
+  run 03:     0.387 ms  exit=0
+  run 04:     0.387 ms  exit=0
+  run 05:     0.381 ms  exit=0
+  run 06:     0.437 ms  exit=0
+  run 07:     0.391 ms  exit=0
+  run 08:     0.372 ms  exit=0
+  run 09:     0.415 ms  exit=0
+  run 10:     0.430 ms  exit=0
+  run 11:     0.410 ms  exit=0
+  run 12:     0.406 ms  exit=0
+  run 13:     0.383 ms  exit=0
+  run 14:     0.379 ms  exit=0
+  run 15:     0.371 ms  exit=0
+  run 16:     0.387 ms  exit=0
+  run 17:     0.378 ms  exit=0
+  run 18:     0.371 ms  exit=0
+  run 19:     0.370 ms  exit=0
+  run 20:     0.369 ms  exit=0
+  -> p50=0.387 p90=0.430 min=0.369 max=0.481 ms   exit codes=[0]
+
+### (b) FPC full: fpc -Mobjfpc -O2 -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics -o/tmp/out divide_by_zero.pas
+cmd: /scratch/work/bin/fpc -Mobjfpc -O2 -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics -o/tmp/out divide_by_zero.pas   cwd: /scratch/work/benchdir
+  run 01:    18.020 ms  exit=0
+  run 02:    17.010 ms  exit=0
+  run 03:    22.256 ms  exit=0
+  run 04:    17.097 ms  exit=0
+  run 05:    17.224 ms  exit=0
+  run 06:    17.011 ms  exit=0
+  run 07:    16.943 ms  exit=0
+  run 08:    17.179 ms  exit=0
+  run 09:    17.089 ms  exit=0
+  run 10:    16.986 ms  exit=0
+  run 11:    17.286 ms  exit=0
+  run 12:    17.135 ms  exit=0
+  run 13:    17.008 ms  exit=0
+  run 14:    21.551 ms  exit=0
+  run 15:    17.036 ms  exit=0
+  run 16:    16.821 ms  exit=0
+  run 17:    17.010 ms  exit=0
+  run 18:    16.745 ms  exit=0
+  run 19:    16.716 ms  exit=0
+  run 20:    16.841 ms  exit=0
+  -> p50=17.023 p90=18.020 min=16.716 max=22.256 ms   exit codes=[0]
+  artifacts: /tmp/out.bin=242 bytes, /tmp/out=400992 bytes
+
+### (a) Kistochka full: kistochka-bin -o /tmp/out.bin sizes.pas
+cmd: /scratch/work/build/kistochka-bin -o /tmp/out.bin sizes.pas   cwd: /scratch/work/benchdir
+  run 01:     0.545 ms  exit=0
+  run 02:     0.516 ms  exit=0
+  run 03:     0.511 ms  exit=0
+  run 04:     0.493 ms  exit=0
+  run 05:     0.545 ms  exit=0
+  run 06:     0.510 ms  exit=0
+  run 07:     0.498 ms  exit=0
+  run 08:     0.503 ms  exit=0
+  run 09:     0.492 ms  exit=0
+  run 10:     0.540 ms  exit=0
+  run 11:     0.505 ms  exit=0
+  run 12:     0.477 ms  exit=0
+  run 13:     0.575 ms  exit=0
+  run 14:     0.515 ms  exit=0
+  run 15:     0.519 ms  exit=0
+  run 16:     0.488 ms  exit=0
+  run 17:     0.518 ms  exit=0
+  run 18:     0.528 ms  exit=0
+  run 19:     0.532 ms  exit=0
+  run 20:     0.486 ms  exit=0
+  -> p50=0.513 p90=0.545 min=0.477 max=0.575 ms   exit codes=[0]
+
+### (b) FPC full: fpc -Mobjfpc -O2 -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics -o/tmp/out sizes.pas
+cmd: /scratch/work/bin/fpc -Mobjfpc -O2 -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics -o/tmp/out sizes.pas   cwd: /scratch/work/benchdir
+  run 01:    17.081 ms  exit=0
+  run 02:    16.867 ms  exit=0
+  run 03:    16.933 ms  exit=0
+  run 04:    17.082 ms  exit=0
+  run 05:    16.957 ms  exit=0
+  run 06:    16.982 ms  exit=0
+  run 07:    17.221 ms  exit=0
+  run 08:    20.299 ms  exit=0
+  run 09:    17.102 ms  exit=0
+  run 10:    20.211 ms  exit=0
+  run 11:    17.149 ms  exit=0
+  run 12:    17.162 ms  exit=0
+  run 13:    17.223 ms  exit=0
+  run 14:    16.950 ms  exit=0
+  run 15:    16.917 ms  exit=0
+  run 16:    16.979 ms  exit=0
+  run 17:    16.863 ms  exit=0
+  run 18:    16.992 ms  exit=0
+  run 19:    17.075 ms  exit=0
+  run 20:    16.950 ms  exit=0
+  -> p50=17.034 p90=17.223 min=16.863 max=20.299 ms   exit codes=[0]
+  artifacts: /tmp/out.bin=467 bytes, /tmp/out=400976 bytes
+
+### (a) Kistochka full: kistochka-bin -o /tmp/out.bin wide_compare.pas
+cmd: /scratch/work/build/kistochka-bin -o /tmp/out.bin wide_compare.pas   cwd: /scratch/work/benchdir
+  run 01:     0.503 ms  exit=0
+  run 02:     0.460 ms  exit=0
+  run 03:     0.471 ms  exit=0
+  run 04:     0.471 ms  exit=0
+  run 05:     0.444 ms  exit=0
+  run 06:     0.434 ms  exit=0
+  run 07:     0.495 ms  exit=0
+  run 08:     0.502 ms  exit=0
+  run 09:     0.459 ms  exit=0
+  run 10:     0.431 ms  exit=0
+  run 11:     0.432 ms  exit=0
+  run 12:     0.489 ms  exit=0
+  run 13:     0.454 ms  exit=0
+  run 14:     0.434 ms  exit=0
+  run 15:     0.423 ms  exit=0
+  run 16:     0.573 ms  exit=0
+  run 17:     0.454 ms  exit=0
+  run 18:     0.438 ms  exit=0
+  run 19:     0.417 ms  exit=0
+  run 20:     0.425 ms  exit=0
+  -> p50=0.454 p90=0.502 min=0.417 max=0.573 ms   exit codes=[0]
+
+### (b) FPC full: fpc -Mobjfpc -O2 -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics -o/tmp/out wide_compare.pas
+cmd: /scratch/work/bin/fpc -Mobjfpc -O2 -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics -o/tmp/out wide_compare.pas   cwd: /scratch/work/benchdir
+  run 01:    17.383 ms  exit=0
+  run 02:    16.990 ms  exit=0
+  run 03:    17.179 ms  exit=0
+  run 04:    17.069 ms  exit=0
+  run 05:    16.953 ms  exit=0
+  run 06:    17.238 ms  exit=0
+  run 07:    17.311 ms  exit=0
+  run 08:    17.014 ms  exit=0
+  run 09:    17.056 ms  exit=0
+  run 10:    16.918 ms  exit=0
+  run 11:    16.909 ms  exit=0
+  run 12:    16.935 ms  exit=0
+  run 13:    16.939 ms  exit=0
+  run 14:    16.928 ms  exit=0
+  run 15:    17.031 ms  exit=0
+  run 16:    16.887 ms  exit=0
+  run 17:    16.909 ms  exit=0
+  run 18:    22.004 ms  exit=0
+  run 19:    21.313 ms  exit=0
+  run 20:    18.061 ms  exit=0
+  -> p50=17.022 p90=18.061 min=16.887 max=22.004 ms   exit codes=[0]
+  artifacts: /tmp/out.bin=425 bytes, /tmp/out=401032 bytes
+
+### (a) Kistochka full: kistochka-bin -o /tmp/out.bin arithmetic.pas
+cmd: /scratch/work/build/kistochka-bin -o /tmp/out.bin arithmetic.pas   cwd: /scratch/work/benchdir
+  run 01:     0.572 ms  exit=0
+  run 02:     0.569 ms  exit=0
+  run 03:     0.537 ms  exit=0
+  run 04:     0.588 ms  exit=0
+  run 05:     0.524 ms  exit=0
+  run 06:     0.518 ms  exit=0
+  run 07:     0.522 ms  exit=0
+  run 08:     0.581 ms  exit=0
+  run 09:     0.514 ms  exit=0
+  run 10:     0.504 ms  exit=0
+  run 11:     0.501 ms  exit=0
+  run 12:     0.518 ms  exit=0
+  run 13:     0.546 ms  exit=0
+  run 14:     0.512 ms  exit=0
+  run 15:     0.505 ms  exit=0
+  run 16:     0.575 ms  exit=0
+  run 17:     0.511 ms  exit=0
+  run 18:     0.499 ms  exit=0
+  run 19:     0.501 ms  exit=0
+  run 20:     0.500 ms  exit=0
+  -> p50=0.518 p90=0.575 min=0.499 max=0.588 ms   exit codes=[0]
+
+### (b) FPC full: fpc -Mobjfpc -O2 -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics -o/tmp/out arithmetic.pas
+cmd: /scratch/work/bin/fpc -Mobjfpc -O2 -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics -o/tmp/out arithmetic.pas   cwd: /scratch/work/benchdir
+  run 01:    17.297 ms  exit=0
+  run 02:    17.187 ms  exit=0
+  run 03:    17.148 ms  exit=0
+  run 04:    17.451 ms  exit=0
+  run 05:    17.103 ms  exit=0
+  run 06:    17.161 ms  exit=0
+  run 07:    17.329 ms  exit=0
+  run 08:    19.780 ms  exit=0
+  run 09:    18.593 ms  exit=0
+  run 10:    18.527 ms  exit=0
+  run 11:    20.041 ms  exit=0
+  run 12:    17.390 ms  exit=0
+  run 13:    17.367 ms  exit=0
+  run 14:    17.291 ms  exit=0
+  run 15:    17.429 ms  exit=0
+  run 16:    18.864 ms  exit=0
+  run 17:    18.799 ms  exit=0
+  run 18:    17.348 ms  exit=0
+  run 19:    17.404 ms  exit=0
+  run 20:    17.520 ms  exit=0
+  -> p50=17.397 p90=18.864 min=17.103 max=20.041 ms   exit codes=[0]
+  artifacts: /tmp/out.bin=982 bytes, /tmp/out=405168 bytes
+
+### (a) Kistochka full: kistochka-bin -o /tmp/out.bin branches.pas
+cmd: /scratch/work/build/kistochka-bin -o /tmp/out.bin branches.pas   cwd: /scratch/work/benchdir
+  run 01:     0.502 ms  exit=0
+  run 02:     0.509 ms  exit=0
+  run 03:     0.493 ms  exit=0
+  run 04:     0.510 ms  exit=0
+  run 05:     0.478 ms  exit=0
+  run 06:     0.495 ms  exit=0
+  run 07:     0.485 ms  exit=0
+  run 08:     0.487 ms  exit=0
+  run 09:     0.477 ms  exit=0
+  run 10:     0.706 ms  exit=0
+  run 11:     0.495 ms  exit=0
+  run 12:     0.518 ms  exit=0
+  run 13:     0.469 ms  exit=0
+  run 14:     0.453 ms  exit=0
+  run 15:     0.475 ms  exit=0
+  run 16:     0.430 ms  exit=0
+  run 17:     0.439 ms  exit=0
+  run 18:     0.447 ms  exit=0
+  run 19:     0.483 ms  exit=0
+  run 20:     0.616 ms  exit=0
+  -> p50=0.486 p90=0.518 min=0.430 max=0.706 ms   exit codes=[0]
+
+### (b) FPC full: fpc -Mobjfpc -O2 -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics -o/tmp/out branches.pas
+cmd: /scratch/work/bin/fpc -Mobjfpc -O2 -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas -Fu/scratch/work/fpcroot/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics -o/tmp/out branches.pas   cwd: /scratch/work/benchdir
+  run 01:    17.462 ms  exit=0
+  run 02:    17.268 ms  exit=0
+  run 03:    17.136 ms  exit=0
+  run 04:    24.906 ms  exit=0
+  run 05:    17.309 ms  exit=0
+  run 06:    17.204 ms  exit=0
+  run 07:    17.099 ms  exit=0
+  run 08:    17.063 ms  exit=0
+  run 09:    17.259 ms  exit=0
+  run 10:    19.986 ms  exit=0
+  run 11:    17.344 ms  exit=0
+  run 12:    17.420 ms  exit=0
+  run 13:    17.303 ms  exit=0
+  run 14:    17.229 ms  exit=0
+  run 15:    17.347 ms  exit=0
+  run 16:    17.503 ms  exit=0
+  run 17:    17.308 ms  exit=0
+  run 18:    17.273 ms  exit=0
+  run 19:    17.317 ms  exit=0
+  run 20:    17.240 ms  exit=0
+  -> p50=17.305 p90=17.503 min=17.063 max=24.906 ms   exit codes=[0]
+  artifacts: /tmp/out.bin=498 bytes, /tmp/out=401024 bytes
+
+======================================================================
+SUMMARY (ms)
+startup kistochka p50 = 0.160
+startup fpc       p50 = 1.523
+
+fixture                   K p50    K p90    F p50    F p90   raw x    K net    F net   net x
+--------------------------------------------------------------------------------------------
+divide_by_zero.pas        0.387    0.430   17.023   18.020   44.02    0.227   15.501   68.26
+sizes.pas                 0.513    0.545   17.034   17.223   33.22    0.353   15.511   43.92
+wide_compare.pas          0.454    0.502   17.022   18.061   37.46    0.295   15.500   52.58
+arithmetic.pas            0.518    0.575   17.397   18.864   33.57    0.359   15.874   44.27
+branches.pas              0.486    0.518   17.305   17.503   35.62    0.326   15.783   48.37
+
+fixtures with non-zero exit codes: none
+
+======================================================================
+SUPPLEMENTARY CONTROLS (not part of the main N=20 table)
+======================================================================
+purpose: find out what the "net" numbers are actually made of.
+
+--- fixed overhead floor (20 runs each, p50, same env) ---
+fpc -iV                                       1.52 ms
+ppcx64 -iV                                    1.06 ms
+fpc on EMPTY program (begin end.)            16.63 ms
+kistochka on EMPTY program                    0.26 ms   (rc=1, empty program rejected)
+
+--- single-process spawn costs, 10 runs, p50 ---
+ld --version                                  0.75 ms
+as --version                                  0.78 ms
+kistochka-bin (no args)                       0.14 ms
+fpc -iV                                       1.57 ms
+
+--- scaling: does cost grow with input size? (20 runs, p50) ---
+fixture                    lines      kistochka      fpc
+empty.pas                     2        0.201 ms    16.717 ms
+divide_by_zero.pas           11        0.409 ms    16.900 ms
+records.pas                  ~40        0.848 ms    17.350 ms
+
+derived marginal cost:
+  kistochka : (0.848 - 0.201) / 38 lines = ~0.017 ms per line
+  fpc       : (17.350 - 16.717) / 38 lines = ~0.017 ms per line
+
+--- semantics cross-check ---
+arithmetic.pas compiled by both, both binaries run and exit with code 62.
+kistochka output 982 bytes (raw ELF, no RTL, no linker)
+fpc output      ~401000-405000 bytes (static RTL, linked)
+
+--- environment ---
+fpc obtained by unpacking Debian bookworm debs
+  fp-compiler-3.2.2_3.2.2+dfsg-51_amd64.deb
+  fp-units-rtl-3.2.2_3.2.2+dfsg-51_amd64.deb
+  fp-units-base-3.2.2_3.2.2+dfsg-51_amd64.deb
+into /scratch/work/fpcroot, driver invoked as /scratch/work/bin/fpc
+(symlink to x86_64-linux-gnu-fpc-3.2.2), ppcx64 on PATH.
+kistochka built with:
+  fpc -Mobjfpc -Sh -O2 <all -Fu unit dirs> -Futools/pascal/kistochka \
+      -o/scratch/work/build/kistochka-bin tools/pascal/kistochka/kistochka.lpr
+  -> succeeded, no errors
