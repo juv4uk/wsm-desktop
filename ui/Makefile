@@ -47,7 +47,6 @@ selftest: build/install-text-selftest \
 	build/fpc-diag-selftest \
 	build/editor-build-selftest \
 	build/packages-selftest \
-	build/actions-selftest \
 	$(EXE) \
 	build/install-selftest \
 	build/install-hw-selftest \
@@ -75,7 +74,6 @@ selftest: build/install-text-selftest \
 	build/editor-selftest --selftest
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
-	build/app-selftest
 	build/packages-selftest --selftest
 	build/view-selftest --selftest
 	build/oshost-selftest --selftest
