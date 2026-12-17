@@ -601,6 +601,9 @@ begin
   Header := 'Pascal';
   if Session.Path <> '' then
     Header := Header + ' — ' + PathBase(Session.Path);
+  { Бюджет у КЛІТИНКАХ, а не в пікселях: сітка тримає рівно одну
+    літеру на клітинку, і GridPut мовчки відкидає хвіст за її межами —
+    разом із трикрапкою, яку FitText старанно малював. }
   GridText(Session.Grid, 0, 0, FitTextCells(Header, Session.Grid.Cols), AttrBold);
   SourceRows := EditorSourceRows;
   InBlock := 0;
