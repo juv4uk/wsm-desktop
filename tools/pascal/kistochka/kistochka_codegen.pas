@@ -4542,16 +4542,6 @@ var
   Item: TAstNodeId;
   ElemDesc, Count, I, Skip, Start, Slots: LongInt;
   StoreType: TTypeId;
-  ConstValue: TExpr;
-
-  function IsStringLiteral(Node: TAstNodeId): Boolean;
-  begin
-    while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
-      Node := Tree^.Nodes[Node].LastChild;
-    Result := (Node >= 0) and
-      (Tree^.Nodes[Node].Kind = akStringLiteral);
-  end;
-
 begin
   ElemDesc := Descs[D].Elem;
   Count := Descs[D].Hi - Descs[D].Lo + 1;
@@ -4611,15 +4601,7 @@ begin
   I := 0;
   while (Item >= 0) and (Failure = ceNone) do
   begin
-    { Типізований сталий масив приймає лише сталі вирази. Рядковий літерал
-      для PChar теж сталий, але TryConst не зберігає адресу пулу рядків. }
-    if not TryConst(Item, ConstValue) and
-       not (IsPointerDesc(ElemDesc) and
-            (Descs[ElemDesc].Target = Ord(ttChar)) and IsStringLiteral(Item)) then
-    begin
-      Fail(ceUnsupported, Item);
-      Exit;
-    end;
+    { Попередній прохід уже довів сталість кожного елемента. }
     ExpressionForDesc(Item, ElemDesc);
     if Failure = ceNone then
       EmitStore(StoreType, plGlobal,
