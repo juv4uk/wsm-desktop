@@ -246,6 +246,18 @@ check-kernel-path: build/wsm-kernel-path-check
 	build/wsm-kernel-path-check --selftest
 	@build/wsm-kernel-path-check src vy_scene || true
 
+# ADR 0042: у системному коді немає class. Кісточка збирає записи й процедури;
+# хост-інструменти (tools/) під правило не підпадають. У kernel/ класів 0 назавжди,
+# у ui/src їх не більше бази class-baseline.txt, і база лише зменшується.
+check-no-class:
+	@n=$$(grep -rEh '^[[:space:]]*T[A-Za-z0-9_]*[[:space:]]*=[[:space:]]*class\b' src | wc -l); \
+	b=$$(tr -d '[:space:]' < class-baseline.txt); \
+	echo "class у ui/src: $$n (база $$b)"; \
+	if [ "$$n" -gt "$$b" ]; then echo "::error::класів у ui/src стало більше за базу ($$n > $$b), ADR 0042"; exit 1; fi
+	@if grep -rEq '=[[:space:]]*class\b' ../kernel --include='*.pas' --include='*.lpr'; then \
+	  echo "::error::class у kernel/ заборонено (ADR 0042)"; grep -rEn '=[[:space:]]*class\b' ../kernel --include='*.pas' --include='*.lpr'; exit 1; fi
+	@echo "class у kernel/: 0"
+
 build/wsm-kernel-path-check: ../tools/pascal/wsm_kernel_path_check.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -FUbuild -FEbuild -obuild/wsm-kernel-path-check ../tools/pascal/wsm_kernel_path_check.pas
