@@ -1,6 +1,6 @@
 # Ядро «Вишні»
 
-FPC-ядро, що завантажується з UEFI й одразу показує стіл «Вишні». Рішення: [ADR 0032](../docs/decisions/0032-fpc-kernel.md). Віконна система та сама, що на хості: [одна віконна система](ONE-WM.md). Переривання й введення: [K1](K1-INPUT.md). Диски VirtIO в QEMU: [K6](K6-VIRTIO-BLK.md).
+FPC-ядро, що завантажується з UEFI й одразу показує стіл «Вишні». Рішення: [ADR 0032](../docs/decisions/0032-fpc-kernel.md). Віконна система та сама, що на хості: [одна віконна система](ONE-WM.md). Переривання й введення: [K1](K1-INPUT.md). Диски VirtIO в QEMU: [K6](K6-VIRTIO-BLK.md). Диски SATA (AHCI), лише читання: [K6-AHCI](K6-AHCI.md).
 
 ## Запуск у QEMU (Windows)
 
@@ -17,7 +17,8 @@ powershell -File kernel\run-qemu.ps1
 - є: GOP, власна купа, таймер 1000 Гц, PS/2 і абсолютна миша (`vmmouse`), звіт CPU/пам'яті/ACPI/PCI;
 - є: стіл зі значками й меню, вікна, клавіатурні скорочення (той самий `vy_core`, що на хості);
 - є лише в QEMU: VirtIO-диск (сектор 0: читання, а на scratch-диску запис), див. [K6](K6-VIRTIO-BLK.md); рядок про нього є на сторінці «Система»;
-- нема: USB, фізичних дисків (AHCI, NVMe), мережі, звуку, тому вікна показують «немає» замість даних; налаштування не переживають перезапуск.
+- є лише в QEMU: SATA (AHCI), лише читання: на віртуальній машині `IDENTIFY` і сектор 0, на фізичній лише огляд регістрів, див. [K6-AHCI](K6-AHCI.md); рядок про нього теж на сторінці «Система»;
+- нема: USB, читання фізичних дисків (NVMe; AHCI лише огляд), мережі, звуку, тому вікна показують «немає» замість даних; налаштування не переживають перезапуск.
 
 ## Будова
 
@@ -27,7 +28,7 @@ powershell -File kernel\run-qemu.ps1
 - `wsm.desktop`: місток між `vy_wm` і екраном; кадр 960×540 збільшується в ціле число разів.
 - `wsm.kernel_irq`, `wsm.input`, `wsm.kernel_input`, `wsm.vmmouse`: переривання й введення.
 - `wsm.cpu`, `wsm.memmap`, `wsm.pci`, `wsm.acpi`, `wsm.hwreport`: що за залізо ([ADR 0033](../docs/decisions/0033-hardware-oriented-system.md)).
-- `wsm_block`, `wsm_dma*`, `wsm_pci_*`, `wsm_virtio_*`, `wsm_mmio_map`, `wsm_block_info`, `wsm.kernel_virtio`: блоки, PCI, DMA і VirtIO-диск ([K6](K6-VIRTIO-BLK.md)).
+- `wsm_block`, `wsm_dma*`, `wsm_pci_*`, `wsm_virtio_*`, `wsm_mmio_map`, `wsm_block_info`, `wsm.kernel_virtio`: блоки, PCI, DMA і VirtIO-диск ([K6](K6-VIRTIO-BLK.md)); `wsm_ahci`, `wsm.kernel_ahci`, `wsm.kernel_hw`: SATA ([K6-AHCI](K6-AHCI.md)).
 
 Відмова на старті друкує в COM1 `WSM-K0 FRAME status=fail code=N`: `1` нема придатного framebuffer, `2` GOP-поверхня не пройшла перевірку, `3` екран менший за 960×540.
 
