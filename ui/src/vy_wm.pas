@@ -2457,9 +2457,9 @@ begin
 
   if Wm.ActionSearchCount = 0 then
     if Query = '' then
-      DlgListAdd(Wm.ActionSearchDlg, 2, 'Введіть назву або ID дії')
+      DlgListAdd(Wm.ActionSearchDlg, ActionSearchListControl, 'Введіть назву або ID дії')
     else
-      DlgListAdd(Wm.ActionSearchDlg, 2, 'Нічого не знайдено');
+      DlgListAdd(Wm.ActionSearchDlg, ActionSearchListControl, 'Нічого не знайдено');
   AppWindow := WinIndexById(Wm, Wm.ActionSearchId);
   if AppWindow >= 0 then
     RgnAddRect(Damage, WinExtent(Wm.Win[AppWindow]));
