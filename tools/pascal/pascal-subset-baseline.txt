@@ -38,11 +38,16 @@
 # не вміщає його. Рахунок тим самим wsm_pascal_subset: 1426 (+5: вибір збирача Кісточка/FPC у редакторі).
 # 2026-12-17 (+1, string): параметр Err у host-читачі пакетів (vy_install_pkgs_host),
 # бо BazarSourceSurveyDir повертає причину як string (out-параметр не може бути іншого типу).
-string=1427
+string=1415
 array of=76
 try=46
 TStringList=27
 class=13
+#
+# 2026-12-17 (-2, string): TransferResultName maps a finite enum to 12 fixed
+# UTF-8 labels bounded by string[127]; the longest exact label is 103 bytes.
+# The lexer-aware scanner ignores comments and literals and excludes bounded
+# shortstrings from the same token stream. No arbitrary paths or UI text are bounded.
 #
 # 2026-12-17: рахунок string більше не включає обмежені shortstring
 # ('string[63]'). Їх 49 у ui/src; 1461 - 49 = 1412. Обмежена довжина —
