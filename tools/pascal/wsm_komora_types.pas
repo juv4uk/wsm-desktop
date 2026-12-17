@@ -17,6 +17,9 @@ unit wsm_komora_types;
 
 interface
 
+uses
+  wsm_sha256;
+
 {$IFDEF ENDIAN_BIG}
 {$ERROR Комора: формат little-endian, big-endian хост не підтримується}
 {$ENDIF}
@@ -46,6 +49,9 @@ const
   KmMaxInlineBytes = KmBlockSize - KmFileHeaderSize;   { 3840 }
   KmIndexHeaderSize = 64;
   KmIndexEntrySize = 96;
+  KmRingRecordSize = 128;
+  KmMaxTreeLevels = 8;
+  KmMaxInlineSymlink = KmMaxInlineBytes;
   KmIndexCapacity = (KmBlockSize - KmIndexHeaderSize) div KmIndexEntrySize;   { 42 }
 
   { Вид об'єкта (TKmBlockPtr.Kind, TKmDirEntry.Kind) }
@@ -77,7 +83,7 @@ const
     Ord('D'), Ord('X'), Ord('0'), Ord('1'));
 
 type
-  TKmHash = array[0..KmHashSize - 1] of Byte;
+  TKmHash = TSha256Digest;
 
   { Вказівник блока: адреса, довжина й хеш цілі. Мати вказівник означає мати право
     читати ціль; підробити його не можна, бо хеш перевіряється. 64 байти. }
@@ -151,8 +157,19 @@ type
     TypeFingerprint: TKmHash;      { 24: SHA-256 від опису полів і SizeOf }
     DataBlock: QWord;              { 56 }
     DataBlocks: QWord;             { 64 }
-    Padding: array[0..183] of Byte; { 72: нулі }
+    TreeBlock: QWord;              { 72 }
+    TreeLevels: LongWord;          { 80 }
+    Padding: array[0..171] of Byte; { 84: нулі }
   end;                             { 256 }
+
+  { Запис таблиці кілець (поколінь): 128 байтів. }
+  TKmRingRecord = packed record
+    Generation: QWord;             {  0 }
+    Timestamp: QWord;              {  8: 0 для відтворюваних образів }
+    IndexRoot: TKmBlockPtr;        { 16: корінь індексу цього покоління }
+    Name: array[0..31] of Byte;    { 80: UTF-8, добито нулями }
+    Reserved: array[0..15] of Byte; { 112: нулі }
+  end;                             { 128 }
 
   { Вузол індексу пакетів (COW B+дерево, ключ фіксований 32 байти). }
   TKmIndexHeader = packed record
