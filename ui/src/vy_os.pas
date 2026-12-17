@@ -45,21 +45,27 @@ type
 
     Чому не масив рядків: IndexOf на масиві був би лінійним на кожен
     додаток, а Add у циклі дав би квадрат. }
-  TOsStringSet = class
-  private
-    FItems: array of string;
-    FCount: LongInt;
-    function Find(const S: string; out Index: LongInt): Boolean;
-  public
-    constructor Create;
-    function Add(const S: string): LongInt;   { індекс; -1 якщо вже був }
-    function IndexOf(const S: string): LongInt;
-    function Get(Index: LongInt): string;
-    procedure Clear;
-    property Count: LongInt read FCount;
-    function Text: string;
+  { Множина рядків без класів: запис і звичайні процедури.
+
+    Чому не клас: усе, що потрапляє в образ системи, мусить бути
+    зрозуміле однопрохідному компілятору (ADR 0043). Клас тягне
+    VMT і відкладену генерацію; запис із процедурами — ні.
+
+    Поведінка та сама: порядок збережено, пошук двійковий,
+    Add повертає індекс або -1, якщо рядок уже є. }
+  TOsStringSet = record
+    Items: array of string;
+    Count: LongInt;
   end;
 
+procedure OsSetInit(var S: TOsStringSet);
+function OsSetAdd(var S: TOsStringSet; const V: string): LongInt;
+function OsSetIndexOf(const S: TOsStringSet; const V: string): LongInt;
+function OsSetGet(const S: TOsStringSet; Index: LongInt): string;
+procedure OsSetClear(var S: TOsStringSet);
+function OsSetText(const S: TOsStringSet): string;
+
+type
   { Замінник TFileStream. Інвентар показав увесь ужиток: Create з
     fmOpenRead, потім .Size і .Read — тобто читання файла цілком.
     Тому тут не потік із позицією й пошуком, а «відкрити й прочитати»:
@@ -210,27 +216,24 @@ uses
 
 { --- TOsStringSet --- }
 
-constructor TOsStringSet.Create;
-begin
-  FCount := 0;
-  SetLength(FItems, 0);
-end;
-
-function TOsStringSet.Find(const S: string; out Index: LongInt): Boolean;
+{ Двійковий пошук у відсортованому масиві. Повертає True, якщо
+  знайдено; Index — або позиція знайденого, або місце вставки. }
+function OsSetFind(const S: TOsStringSet; const V: string;
+  out Index: LongInt): Boolean;
 var
   Lo, Hi, Mid: LongInt;
 begin
   Lo := 0;
-  Hi := FCount - 1;
+  Hi := S.Count - 1;
   while Lo <= Hi do
   begin
     Mid := (Lo + Hi) div 2;
-    if FItems[Mid] = S then
+    if S.Items[Mid] = V then
     begin
       Index := Mid;
       Exit(True);
     end;
-    if FItems[Mid] < S then
+    if S.Items[Mid] < V then
       Lo := Mid + 1
     else
       Hi := Mid - 1;
@@ -239,46 +242,52 @@ begin
   Result := False;
 end;
 
-function TOsStringSet.Add(const S: string): LongInt;
+procedure OsSetInit(var S: TOsStringSet);
+begin
+  S.Count := 0;
+  SetLength(S.Items, 0);
+end;
+
+function OsSetAdd(var S: TOsStringSet; const V: string): LongInt;
 var
   At, I: LongInt;
 begin
-  if Find(S, At) then
+  if OsSetFind(S, V, At) then
     Exit(-1);
-  if FCount >= Length(FItems) then
-    SetLength(FItems, Length(FItems) * 2 + 8);
-  for I := FCount downto At + 1 do
-    FItems[I] := FItems[I - 1];
-  FItems[At] := S;
-  Inc(FCount);
+  if S.Count >= Length(S.Items) then
+    SetLength(S.Items, Length(S.Items) * 2 + 8);
+  for I := S.Count downto At + 1 do
+    S.Items[I] := S.Items[I - 1];
+  S.Items[At] := V;
+  Inc(S.Count);
   Result := At;
 end;
 
-function TOsStringSet.IndexOf(const S: string): LongInt;
+function OsSetIndexOf(const S: TOsStringSet; const V: string): LongInt;
 begin
-  if not Find(S, Result) then
+  if not OsSetFind(S, V, Result) then
     Result := -1;
 end;
 
-function TOsStringSet.Get(Index: LongInt): string;
+function OsSetGet(const S: TOsStringSet; Index: LongInt): string;
 begin
-  if (Index < 0) or (Index >= FCount) then
+  if (Index < 0) or (Index >= S.Count) then
     Exit('');
-  Result := FItems[Index];
+  Result := S.Items[Index];
 end;
 
-procedure TOsStringSet.Clear;
+procedure OsSetClear(var S: TOsStringSet);
 begin
-  FCount := 0;
+  S.Count := 0;
 end;
 
-function TOsStringSet.Text: string;
+function OsSetText(const S: TOsStringSet): string;
 var
   I: LongInt;
 begin
   Result := '';
-  for I := 0 to FCount - 1 do
-    Result := Result + FItems[I] + #10;
+  for I := 0 to S.Count - 1 do
+    Result := Result + S.Items[I] + #10;
 end;
 
 { --- TOsFile --- }

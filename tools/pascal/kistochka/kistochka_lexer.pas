@@ -175,10 +175,11 @@ end;
   Умовна компіляція, include та асемблерні директиви лишаються забороненими. }
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..9] of PChar =
+  Allowed: array[0..11] of PChar =
     ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}',
      '{$codepage UTF8}', '{$asmmode intel}',
-     '{$IFDEF CPUX86_64}', '{$IFDEF UNIX}', '{$ENDIF}');
+     '{$IFDEF CPUX86_64}', '{$IFDEF UNIX}', '{$ENDIF}',
+     '{$I-}', '{$I+}');
 var
   I, J: LongInt;
 begin
