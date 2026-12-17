@@ -108,6 +108,32 @@ const
   BadUnterminatedString: PChar =
     'program Bad; begin Say(''abc); end.';
 
+  GoodKernelShapes: PChar =
+    'program Shapes;' + #10 +
+    'type' + #10 +
+    '  PByte = ^Byte;' + #10 +
+    '  TMap = function(Phys: QWord; Len: LongWord): PByte;' + #10 +
+    '  TTick = procedure;' + #10 +
+    'var' + #10 +
+    '  Mark: Pointer; export name ''_top'';' + #10 +
+    'procedure NoLock(var CS);' + #10 + 'begin end;' + #10 +
+    'procedure Hw(Info: Pointer); cdecl; public name ''hw_report'';' + #10 + 'begin end;' + #10 +
+    'function Peek(Q: QWord): Byte;' + #10 +
+    'begin Peek := PByte(Q)^; end;' + #10 +
+    'begin end.';
+
+  GoodMoreKernelShapes: PChar =
+    '{$asmmode intel}' + #10 +
+    'program More;' + #10 +
+    'type PHw = ^THw; THw = record Pci: LongWord; end;' + #10 +
+    'procedure Halt1; [public, alias: ''_halt1''];' + #10 + 'begin end;' + #10 +
+    'procedure Fill(var A: array of LongInt; N: LongInt);' + #10 + 'begin end;' + #10 +
+    'function Read(C: Pointer): LongWord;' + #10 +
+    'begin Read := PHw(C)^.Pci; end;' + #10 +
+    'procedure Z; assembler; nostackframe;' + #10 +
+    'asm' + #10 + '  xor ecx, ecx' + #10 + '  ret' + #10 + 'end;' + #10 +
+    'begin end.';
+
   BadRoutineModifier: PChar =
     'program BadModifier; procedure A; cdecl begin end; begin end.';
 
@@ -805,6 +831,8 @@ begin
   TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
   TestAccepted('cdecl, stdcall and inline routine modifiers', GoodRoutineModifiers);
   TestAccepted('string literals and asm clobber lists', GoodStringLiterals);
+  TestAccepted('procedural types, untyped var, public name, cast dereference', GoodKernelShapes);
+  TestAccepted('alias brackets, open arrays, selectors after cast, xor', GoodMoreKernelShapes);
 
   TestLexRejected('unsigned 64-bit integer overflow is rejected',
     OverflowInteger, leIntegerOverflow);
@@ -814,7 +842,7 @@ begin
   TestRejected('class is forbidden', BadClass, peForbiddenConstruct);
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
-  TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
+  TestAccepted('open array parameter type is parsed (codegen refuses it)', BadDynamicArray);
   TestRejected('empty variable initializer is rejected',
     BadVariableInitializer, peUnexpectedToken);
   TestRejected('packed modifier requires an array or record type',

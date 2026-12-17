@@ -272,6 +272,8 @@ var
   Sel: array of string;
   I: LongInt;
   Scr, Xz1: string;
+  SvIds: TBazarSurveyIds;
+  SvSizes: TBazarSurveySizes;
 begin
   Total := 0;
   Failed := 0;
@@ -522,6 +524,65 @@ begin
       BazarSourceVerify(Fix3.Src, Fix3.Manifest, 1, Scr, Src, Err) and
       BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err) and (Installed = 2) and
       DirectoryExists(Root + PathDelim + Fix3.IdA) and DirectoryExists(Root + PathDelim + Fix3.IdB));
+
+    { --- Швидкий огляд для вікна (BazarSourceSurvey): без розпаковки й запису --- }
+    Fix2 := Build('', False);
+    Check('огляд: добре джерело дає ID і розміри в порядку манифеста',
+      BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err) and (Length(SvIds) = 2) and
+      (Length(SvSizes) = 2) and (SvIds[0] = Fix2.IdA) and (SvIds[1] = Fix2.IdB));
+    Check('огляд: розмір це NarSize файла NAR',
+      (SvSizes[0] = Length(ReadText(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar'))) and
+      (SvSizes[1] = Length(ReadText(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdB + '.nar'))));
+    Scr := NewScratch;
+    Check('огляд нічого не пише в scratch', ScratchFiles(Scr) = 0);
+    ToXz(Fix2.Src, Fix2.IdA, Fix2.InfoA, 0, 0);
+    ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
+    Check('огляд: xz-джерело проходить без розпаковки',
+      BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err) and (SvSizes[0] > 0) and
+      (not FileExists(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar')));
+    Xz1 := ReadText(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdB + '.nar.xz');
+    Xz1[Length(Xz1) div 2] := Chr(Ord(Xz1[Length(Xz1) div 2]) xor 1);
+    WriteText(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdB + '.nar.xz', Xz1);
+    Check('огляд: підмінений .xz відхиляється за FileHash і порожніє',
+      (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('FileHash', Err) > 0) and
+      (Pos(Fix2.IdB, Err) > 0) and (Length(SvIds) = 0) and (Length(SvSizes) = 0));
+
+    Fix2 := Build('', False);
+    DeleteFile(Fix2.Src + PathDelim + Fix2.InfoB);
+    Check('огляд: відсутній narinfo відхиляється',
+      (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos(Fix2.IdB, Err) > 0));
+    Fix2 := Build('', False);
+    DeleteFile(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar');
+    Check('огляд: відсутній файл передачі відхиляється',
+      (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos(Fix2.IdA, Err) > 0));
+    Fix2 := Build('', False);
+    SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'NarSize', '0');
+    Check('огляд: NarSize 0 відхиляється',
+      (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('NarSize', Err) > 0));
+    Fix2 := Build('', False);
+    SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'StorePath', '/bazar/other-1.0-abcdef0');
+    Check('огляд: чужий StorePath відхиляється',
+      (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('StorePath', Err) > 0));
+    Fix2 := Build('', False);
+    SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'NarSize', '5368709121');
+    Check('огляд: NarSize понад 4 GiB відхиляється',
+      (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('NarSize', Err) > 0));
+    Fix2 := Build('', False);
+    SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'FileSize', '1');
+    Check('огляд: хибний FileSize відхиляється',
+      (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('FileSize', Err) > 0));
+    Fix2 := Build('', False);
+    Fix2.Manifest.Packages[0].NarInfo := Fix2.Manifest.Packages[1].NarInfo;
+    Check('огляд: narinfo з манифеста, що не збігається з index.txt, відхиляється',
+      not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err));
+    Fix2 := Build('', False);
+    Fix2.Manifest.PackageCount := 0;
+    Check('огляд: порожній манифест відхиляється',
+      not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err));
+    Fix2 := Build('', False);
+    DeleteFile(Fix2.Src + PathDelim + 'index.txt');
+    Check('огляд: без index.txt відхиляється',
+      (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('index.txt', Err) > 0));
 
     { --- порожній і пошкоджений ввід --- }
     FillChar(M, SizeOf(M), 0);
