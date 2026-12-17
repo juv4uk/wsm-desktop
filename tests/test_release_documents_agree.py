@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The release documents must describe the same release.
 
 Before RC6 the repository held four answers at once: `RELEASE-REQUEST.txt` asked

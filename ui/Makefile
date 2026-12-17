@@ -1,0 +1,236 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+#
+# Ядро єдиної UI-системи WSM, віха M0 (#948). Потрібен лише Free Pascal 3.2+,
+# без LCL і без залежностей від віконної системи.
+#
+#   make          зібрати ui/build/vyshnia-m0
+#   make run      показати еталонну сцену в терміналі
+#   make selftest перевірки відсікання й формату
+
+FPC ?= fpc
+FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
+EXE ?= build/vyshnia-m0
+# Усі модулі src, а не чотири: vyshnia_m0.lpr тягне близько 45 юнітів.
+# З коротким списком правка будь-якого з них не перезбирала бінарник, і
+# 'make run' запускав старий — «збирається одне, запускається інше».
+# .inc теж потрібні: таблиці значків і орнаменту генеруються в них.
+BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
+	../tools/pascal/bazar_nar.pas \
+	../tools/pascal/bazar_sha256.pas \
+	../tools/pascal/bazar_dependencies.pas \
+	../tools/pascal/bazar_narinfo.pas \
+	../tools/pascal/bazar_guix_signature.pas \
+	../tools/pascal/bazar_trust_store.pas
+
+SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
+
+.PHONY: all run selftest clean check-kernel-path
+
+all: $(EXE)
+
+$(EXE): $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -Fu../tools/pascal -o$(EXE) src/vyshnia_m0.lpr
+
+run: $(EXE)
+	$(EXE)
+
+selftest: build/install-text-selftest \
+	build/view-selftest \
+	build/oshost-selftest \
+	build/blit-selftest \
+	build/ppm-selftest \
+	build/install-evidence-selftest \
+	build/editor-selftest \
+	build/fpc-diag-selftest \
+	build/editor-build-selftest \
+	build/packages-selftest \
+	build/actions-selftest \
+	$(EXE) \
+	build/install-selftest \
+	build/install-hw-selftest \
+	build/install-steps-selftest \
+	build/region-selftest \
+	build/ornament-selftest \
+	build/layout-selftest \
+	build/cells-selftest \
+	build/clock-selftest \
+	build/galaxy-selftest \
+	build/hwreport-selftest \
+	build/fontdata-selftest \
+	build/settings-selftest \
+	build/hwprofile-selftest \
+	build/hwsysfs-selftest \
+	build/input-selftest \
+	build/fb-selftest \
+	build/icons-selftest \
+	build/fm-selftest \
+	build/plan-selftest
+	$(EXE) --selftest
+	build/install-selftest --selftest
+	build/install-evidence-selftest --selftest
+	build/editor-selftest --selftest
+	build/fpc-diag-selftest --selftest
+	build/editor-build-selftest --selftest
+	build/app-selftest
+	build/packages-selftest --selftest
+	build/view-selftest --selftest
+	build/oshost-selftest --selftest
+	build/os-lines-selftest --selftest
+	build/blit-selftest --selftest
+	build/ppm-selftest --selftest
+	build/install-hw-selftest --selftest
+	build/region-selftest --selftest
+	build/ornament-selftest --selftest
+	build/layout-selftest --selftest
+	build/icons-selftest --selftest
+	build/fm-selftest --selftest
+	build/cells-selftest --selftest
+	build/clock-selftest --selftest
+	build/galaxy-selftest --selftest
+	build/hwreport-selftest --selftest
+	build/hwprofile-selftest --selftest
+	build/hwsysfs-selftest --selftest
+	build/input-selftest --selftest
+	build/fb-selftest --selftest
+	build/plan-selftest --selftest
+	build/install-steps-selftest --selftest
+	build/fontdata-selftest
+	build/settings-selftest
+
+build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
+build/fb-selftest: tests/vy_fb_selftest.lpr src/vy_fb.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fb-selftest tests/vy_fb_selftest.lpr
+
+build/input-selftest: tests/vy_input_selftest.lpr src/vy_input.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/input-selftest tests/vy_input_selftest.lpr
+
+build/hwsysfs-selftest: tests/vy_hw_sysfs_selftest.lpr src/vy_hw_sysfs.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwsysfs-selftest tests/vy_hw_sysfs_selftest.lpr
+
+build/hwprofile-selftest: tests/vy_hw_profile_selftest.lpr src/vy_hw_profile.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwprofile-selftest tests/vy_hw_profile_selftest.lpr
+
+build/galaxy-selftest: tests/vy_galaxy_selftest.lpr src/vy_galaxy.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/galaxy-selftest tests/vy_galaxy_selftest.lpr
+
+build/clock-selftest: tests/vy_clock_selftest.lpr src/vy_clock.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/clock-selftest tests/vy_clock_selftest.lpr
+
+build/cells-selftest: tests/vy_cells_selftest.lpr src/vy_cells.pas src/vy_cp437.inc
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/cells-selftest tests/vy_cells_selftest.lpr
+
+build/layout-selftest: tests/vy_layout_selftest.lpr src/vy_layout.pas src/vy_events.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/layout-selftest tests/vy_layout_selftest.lpr
+
+build/region-selftest: tests/vy_region_selftest.lpr src/vy_region.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/region-selftest tests/vy_region_selftest.lpr
+
+build/ornament-selftest: tests/vy_ornament_selftest.lpr src/vy_ornament.pas src/vy_ornament_data.inc
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/ornament-selftest tests/vy_ornament_selftest.lpr
+
+build/install-selftest: src/vy_install_selftest.lpr
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-selftest src/vy_install_selftest.lpr
+
+build/install-hw-selftest: tests/vy_install_hw_selftest.lpr
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-hw-selftest tests/vy_install_hw_selftest.lpr
+
+build/install-steps-selftest: tests/wsm_install_steps_selftest.lpr
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-steps-selftest tests/wsm_install_steps_selftest.lpr
+
+build/fontdata-selftest: tests/vy_fontdata_selftest.lpr
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fontdata-selftest tests/vy_fontdata_selftest.lpr
+
+build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/settings-selftest tests/vy_settings_selftest.lpr
+
+build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_icons_data.inc src/vy_frame.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/icons-selftest tests/vy_icons_selftest.lpr
+build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
+
+build/blit-selftest: tests/vy_blit_selftest.lpr src/vy_blit.pas src/vy_frame.pas src/vy_region.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/blit-selftest tests/vy_blit_selftest.lpr
+
+build/ppm-selftest: tests/vy_ppm_selftest.lpr src/vy_ppm.pas src/vy_blit.pas src/vy_frame.pas src/vy_region.pas src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/ppm-selftest tests/vy_ppm_selftest.lpr
+
+clean:
+	rm -rf build
+	# Цілі самотестів компілюють без -FUbuild, тож .ppu і .o сипляться
+	# просто в ui/. Без цього рядка 'make clean' не чистив нічого з них,
+	# і застарілий .ppu лишався після зміни флагів або компілятора.
+	rm -f *.ppu *.o *.a
+
+build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/plan-selftest tests/vy_install_plan_selftest.lpr
+
+# Храповик шару K3 (#1326): кількість модулів, що тягнуть SysUtils, може
+# лише зменшуватись. Без нього наступний PR тихо поверне залежність, і
+# міграція ніколи не завершиться — саме так цей репозиторій уже втрачав
+# роботу.
+# Рахуємо лише справжній uses, а не згадку в коментарі. Раніше тут
+# стояв голий grep -l 'SysUtils', і він зараховував навіть коментар
+# «без SysUtils» у vy_os_kernel.pas — тобто міряв не те, що треба.
+OS_SYSTEM_PAT = ^[[:space:]]*(uses[[:space:]]+)?[A-Za-z0-9_,{}[:space:]]*SysUtils[[:space:]]*[,;]
+OS_SYSTEM_UNITS_MAX = 25
+
+check-os-layer:
+	@n=$$(grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas 2>/dev/null | wc -l); \
+	if [ "$$n" -gt "$(OS_SYSTEM_UNITS_MAX)" ]; then \
+	  echo "OS-LAYER-FAIL: $$n модулів тягнуть SysUtils, межа $(OS_SYSTEM_UNITS_MAX)"; \
+	  grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas | sed 's/^/  /'; \
+	  echo "Замініть на vy_os (див. ../docs/K3-DEPENDENCIES.md)."; \
+	  exit 1; \
+	fi; \
+	echo "OS-LAYER-OK: $$n модулів тягнуть SysUtils (межа $(OS_SYSTEM_UNITS_MAX))"
+
+build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_install_app.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-evidence-selftest tests/vy_install_app_selftest.lpr
+
+build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr
+
+build/os-lines-selftest: tests/vy_os_lines_selftest.lpr src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/os-lines-selftest tests/vy_os_lines_selftest.lpr
+
+# Чи можна зібрати стіл Вішні в ядрі. FPC-перевірка не блокує збірку:
+# вона міряє відстань до мети й називає перешкоди поіменно. Коли
+# список стане порожнім, місток можна кликати з KMain.
+check-kernel-path: build/wsm-kernel-path-check
+	build/wsm-kernel-path-check --selftest
+	@build/wsm-kernel-path-check src vy_scene || true
+
+build/wsm-kernel-path-check: ../tools/pascal/wsm_kernel_path_check.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -FUbuild -FEbuild -obuild/wsm-kernel-path-check ../tools/pascal/wsm_kernel_path_check.pas
+
+build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
+
+build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fpc-diag-selftest tests/vy_fpc_diag_selftest.lpr
+
+build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
+
+build/emoji-trunc-selftest: tests/vy_text_emoji_truncate_selftest.lpr src/vy_text.pas src/vy_frame.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/emoji-trunc-selftest tests/vy_text_emoji_truncate_selftest.lpr
+
+build/emoji-selftest: tests/vy_text_emoji_selftest.lpr src/vy_text.pas src/vy_frame.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/emoji-selftest tests/vy_text_emoji_selftest.lpr
+
+build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
+	src/vy_ctrl.pas src/vy_wm.pas src/vy_scene.pas src/vy_region.pas src/vy_frame.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/packages-selftest tests/vy_packages_selftest.lpr
+
+build/view-selftest: tests/vy_install_view_selftest.lpr src/vy_install_view.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/view-selftest tests/vy_install_view_selftest.lpr
+
+build/install-text-selftest: tests/vy_install_text_selftest.lpr src/vy_install.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-text-selftest tests/vy_install_text_selftest.lpr

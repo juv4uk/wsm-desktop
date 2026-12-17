@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Regression tests for fail-closed Preview 1 import parsing."""
 
 from __future__ import annotations
@@ -214,6 +214,8 @@ class CompareTests(unittest.TestCase):
                               ("wsm-preflight", preflight), ("wsm-install", install)):
             with self.subTest(module=name):
                 self.assertIn("--exact", section)
+                self.assertIn("wsm_wasi_imports_check", section)
+                self.assertNotIn("wasi_imports_check.py", section)
                 self.assertIn(f"--module {name}.wasm", section)
                 self.assertIn(f"--name {name}", section)
 
