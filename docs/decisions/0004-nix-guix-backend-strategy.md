@@ -2,6 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **HISTORICAL / SUPERSEDED FOR ACTIVE ARCHITECTURE (2026-12-17).** `accepted` records the former Guix-first backend decision only. The active product uses the FPC UEFI kernel, Vyshnia UI and Bazar; Guix is not its runtime, build backend, package manager or required CI. Retain this ADR for provenance; do not restore its former backend path.
+
+
 - Статус: **прийнято — перший backend GNU Guix, Nix відкладено**
 - Дата: 2026-11-25 (запропоновано й прийнято)
 - Пов'язане завдання: [#2](https://github.com/juv4uk/wsm-desktop/issues/2)

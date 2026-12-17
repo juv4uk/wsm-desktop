@@ -12,7 +12,7 @@ var
   Checks, Failed: LongInt;
   Wm: TWm;
   Damage: TRegion;
-  Root, SourcePath, FakeCompiler, SlowCompiler, HelloPath: string;
+  Root, SourcePath, FakeCompiler, SlowCompiler, HelloPath, FakeKistochka: string;
   B: PEditBuf;
   WinIndex, GridRows, DiagRow: LongInt;
   StartedAt: QWord;
@@ -173,6 +173,64 @@ begin
   EditorCommand(Wm, EditorCmdCancelBuild, Damage);
   PumpUntilIdle(5000);
   Check(not EditorRunIsBusy, '«Зупинити» завершує програму');
+
+  { Кісточка: той самий конвеєр, інший збирач. Підставний kistochka перевіряє
+    прапорці й віддає діагностику у форматі FPC. }
+  FakeKistochka := IncludeTrailingPathDelimiter(Root) + 'fake-kistochka.sh';
+  WriteExecutable(FakeKistochka,
+    '#!/bin/sh'#10 +
+    'src=""; diag=no; out=no'#10 +
+    'for arg in "$@"; do'#10 +
+    '  case "$arg" in --diag) diag=yes;; -o) out=yes;; esac'#10 +
+    '  src="$arg"'#10 +
+    'done'#10 +
+    'if [ $diag = yes ] && [ $out = yes ]; then'#10 +
+    '  printf "%s\n" "${src}(3,4) Error: підставна помилка Кісточки"'#10 +
+    'else'#10 +
+    '  printf "%s\n" "${src}(1,1) Error: Кісточку запущено без --diag або -o"'#10 +
+    'fi'#10 +
+    'exit 1'#10);
+  EditorHostSetKistochkaPath(FakeKistochka);
+  EditorOpenMemory(Wm, HelloPath,
+    'program Hello;'#10'begin'#10'  Halt(5);'#10'end.', Damage);
+  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'текст для Кісточки збережено');
+  EditorCommand(Wm, EditorCmdBuildK, Damage);
+  EditorPump(Wm, Damage);
+  Check(EditorBuildIsBusy and EditorBuildUsesKistochka, 'збирання Кісточкою запущено, а не FPC');
+  PumpUntilFinished(4000);
+  Check(EditorDiagnosticCount = 1, 'діагностика Кісточки потрапила в спільну панель');
+  EditorHostSetKistochkaPath('');
+  DeleteFile(FakeKistochka);
+
+  { Справжня Кісточка, якщо її збудовано в дереві: збирає й запускає. }
+  if FileExists('tools/pascal/kistochka/kistochka') then
+  begin
+    EditorHostSetKistochkaPath(ExpandFileName('tools/pascal/kistochka/kistochka'));
+    EditorOpenMemory(Wm, HelloPath,
+      'program Hello;'#10'begin'#10'  Halt(5);'#10'end.', Damage);
+    Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'програму для справжньої Кісточки збережено');
+    EditorCommand(Wm, EditorCmdRunK, Damage);
+    PumpUntilIdle(30000);
+    WriteLn('Статус після запуску: ', EditorStatusText);
+    Check((EditorDiagnosticCount = 0) and (not EditorRunIsBusy) and
+      (Pos('5', EditorStatusText) > 0), 'справжня Кісточка зібрала й запустила програму');
+    EditorOpenMemory(Wm, HelloPath,
+      'program Hello;'#10'begin'#10'  X := 1;'#10'end.', Damage);
+    Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'зіпсовану програму збережено');
+    EditorCommand(Wm, EditorCmdBuildK, Damage);
+    PumpUntilIdle(30000);
+    Check(EditorDiagnosticCount = 1, 'помилку Кісточки показано діагностикою рядка');
+    EditorHostSetKistochkaPath('');
+  end;
+
+  { Звичайне «Зібрати» знову вживає FPC. }
+  EditorHostSetCompilerPath(SlowCompiler);
+  EditorCommand(Wm, EditorCmdBuild, Damage);
+  EditorPump(Wm, Damage);
+  Check(EditorBuildIsBusy and (not EditorBuildUsesKistochka), 'звичайне «Зібрати» вживає FPC');
+  EditorCommand(Wm, EditorCmdCancelBuild, Damage);
+  PumpUntilFinished(3000);
+  EditorHostSetCompilerPath('');
 
   { Зібрати саму Вишню з редактора: той самий F9, без жодних прапорців. }
   if FileExists('ui/src/vyshnia_m0.lpr') then

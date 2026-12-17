@@ -24,6 +24,7 @@ var
   BytesRead: LongInt;
   IoCode: LongInt;
   ShowAst: Boolean;
+  DiagMode: Boolean;          { --diag: повідомлення у форматі FPC «файл(рядок,стовпець) Error: текст» }
   OutputName: ShortString;
   MainName: ShortString;
   Image: TImage;
@@ -31,7 +32,7 @@ var
   CodeError: TCodeError;
   OutputFile: File;
   Written: LongInt;
-  I: LongInt;
+  I, CodeLine, CodeColumn: LongInt;
   Modules: TModuleList;
   ModuleCount: LongInt;
   ModuleNames: array[0..KISTOCHKA_MAX_MODULES - 1] of ShortString;
@@ -152,6 +153,58 @@ begin
   end;
 end;
 
+function ParseErrorText(Code: TParseErrorCode): ShortString;
+begin
+  case Code of
+    peLexical: Result := 'лексична помилка (символ, літерал або директива поза підмножиною)';
+    peForbiddenConstruct: Result := 'конструкція поза підмножиною Кісточки';
+    peUnexpectedToken: Result := 'неочікуваний елемент';
+    peExpectedIdentifier: Result := 'очікувався ідентифікатор';
+    peExpectedType: Result := 'очікувався тип';
+    peExpectedStatement: Result := 'очікувався оператор';
+    peTrailingInput: Result := 'зайвий текст після програми';
+    peAstFailure: Result := 'дерево програми завелике (межа вузлів)';
+    peNestingLimit: Result := 'перевищено межу вкладеності';
+  else
+    Result := 'невідома відмова';
+  end;
+end;
+
+function CodeErrorText(Code: TCodeError): ShortString;
+begin
+  case Code of
+    ceNotProgram: Result := 'це не програма: код створюється лише для program';
+    ceUnsupported: Result := 'ця конструкція поки не підтримується генератором коду';
+    ceUnknownName: Result := 'невідоме ім''я';
+    ceDuplicateName: Result := 'ім''я вже оголошено';
+    ceTypeMismatch: Result := 'типи не збігаються';
+    ceNumberRange: Result := 'число поза межами типу';
+    ceTooLarge: Result := 'надто великий зразок (кадр, масив або образ)';
+  else
+    Result := 'код не створено';
+  end;
+end;
+
+{ Рядок і стовпець (з 1) для зсуву в тексті. }
+procedure LineColumnOf(Source: PChar; Length, Offset: LongInt;
+  out Line, Column: LongInt);
+var
+  K: LongInt;
+begin
+  Line := 1;
+  Column := 1;
+  if Offset > Length then
+    Offset := Length;
+  for K := 0 to Offset - 1 do
+    if Source[K] = #10 then
+    begin
+      Inc(Line);
+      Column := 1;
+    end
+    else
+      Inc(Column);
+end;
+
 procedure Stop(const Message: ShortString; Code: LongInt);
 begin
   WriteLn(Message);
@@ -240,6 +293,12 @@ begin
   if not ParseSourceWithAst(Module.Source, Module.SourceLength, Module.Arena^,
     Module.Root, Error) then
   begin
+    if DiagMode then
+    begin
+      Write(Path, '(', Error.Line, ',', Error.Column, ') Error: ');
+      WriteLn(ParseErrorText(Error.Code));
+      Halt(1);
+    end;
     Write('Kistochka: відмова, код помилки ');
     Write(Ord(Error.Code));
     Write(', рядок ');
@@ -292,7 +351,7 @@ begin
     NameLength, Qualified) do
   begin
     if Qualified or (NameLength > 60) then
-      Stop('kistochka: складені імена модулів не підтримуються', 1);
+      Stop('kistochka: некоректне ім''я модуля у uses', 1);
     SetLength(Name, NameLength);
     Move(Module.Source[NameOffset], Name[1], NameLength);
     Known := False;
@@ -329,6 +388,7 @@ end;
 
 begin
   ShowAst := False;
+  DiagMode := False;
   OutputName := '';
   MainName := '';
   SearchCount := 0;
@@ -339,6 +399,8 @@ begin
   begin
     if ParamStr(I) = '--ast' then
       ShowAst := True
+    else if ParamStr(I) = '--diag' then
+      DiagMode := True
     else if ParamStr(I) = '-Tuefi' then
       SetCodeTarget(ctUefi)
     else if ParamStr(I) = '-Tlinux' then
@@ -373,7 +435,7 @@ begin
   end;
   if (MainName = '') or (ShowAst and (OutputName <> '')) then
   begin
-    WriteLn('Використання: kistochka [--ast | -o ВИХІД [-Tlinux|-Tuefi] [-Fu ТЕКА]...] ФАЙЛ.pas');
+    WriteLn('Використання: kistochka [--diag] [--ast | -o ВИХІД [-Tlinux|-Tuefi] [-Fu ТЕКА]...] ФАЙЛ.pas');
     Halt(2);
   end;
 
@@ -397,6 +459,19 @@ begin
   if not GenerateElfModules(Modules, ModuleCount, Image, ImageLength,
     CodeError, CodeOffset, CodeModule) then
   begin
+    if DiagMode then
+    begin
+      if (CodeModule >= 0) and (CodeModule < ModuleCount) then
+      begin
+        LineColumnOf(Modules[CodeModule].Source, Modules[CodeModule].SourceLength,
+          CodeOffset, CodeLine, CodeColumn);
+        Write(ModulePaths[CodeModule], '(', CodeLine, ',', CodeColumn, ') Error: ');
+      end
+      else
+        Write(MainName, '(1,1) Error: ');
+      WriteLn(CodeErrorText(CodeError));
+      Halt(1);
+    end;
     Write('Kistochka: коду не створено, причина ');
     Write(Ord(CodeError));
     Write(', байт ');
