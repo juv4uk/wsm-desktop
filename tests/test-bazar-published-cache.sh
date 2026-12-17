@@ -53,7 +53,9 @@ pass "індекс і narinfo описують $PACKAGE_ID"
 
 WORK=$(mktemp -d)
 trap 'rm -rf -- "$WORK"' EXIT
-NAR="$WORK/$PACKAGE_ID.nar"
+PACKAGE_STEM=${PACKAGE_ID%-???????}
+[[ "$PACKAGE_STEM" == "hodynnyk-1.0" ]] || fail "картка hodynnyk має неочікувані name/version: $PACKAGE_STEM"
+NAR="$WORK/$PACKAGE_STEM.nar"
 xz -t -- "$ARCHIVE"
 xz -dc -- "$ARCHIVE" > "$NAR"
 [[ -s "$NAR" ]] || fail "розпакований NAR порожній"
