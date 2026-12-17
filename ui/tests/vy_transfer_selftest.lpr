@@ -111,10 +111,17 @@ procedure TestPlanRefusals;
 var
   Fs: TFaultFs;
   R: TTransferReport;
+  P: TTransferPaths;
 begin
   Fs := Fresh;
   R := Go(Fs, [], '/dst', tmMove, 0, 0);
   Check('порожній набір', R.Result = trNothingToDo);
+  { Верхня межа набору: більше за TRANSFER_MAX_ITEMS — та сама
+    відмова, що й порожній набір. Без цієї перевірки 65-й предмет
+    або мовчки губився, або переповнював масив. }
+  R := TransferItems(Fs, P, TRANSFER_MAX_ITEMS + 1, '/dst', tmMove, 0, 0);
+  Check('понад межу набору', R.Result = trNothingToDo);
+
   R := Go(Fs, ['/src/a.txt'], '/нема', tmMove, 0, 0);
   Check('цілі нема', R.Result = trTargetMissing);
   R := Go(Fs, ['/src/a.txt'], '/src/a.txt', tmMove, 0, 0);
