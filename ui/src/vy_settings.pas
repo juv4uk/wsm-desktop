@@ -15,7 +15,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter, vy_theme, vy_dock;
+  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter, vy_theme, vy_dock, vy_fm;
 
 const
   SettingsVersion = 1;
@@ -31,6 +31,7 @@ type
     DeskBg, DeskNeg, Seed: LongInt;
     Access: TAccessProfile;                              { доступ агента (MCP) }
     DeskIcons: LongInt;                                  { стиль значків: 0 плоскі, 1 змішаний }
+    TrashMode, TrashMaxMB, TrashMaxItems: LongInt;       { Кошик: 0 вручну, 1 коли бракує місця, 2 за межами }
     EggFirst, EggSeen: LongInt;                          { РРРРММДД: перший запуск і сюрприз }
     Theme: string;                                       { назва теми; '' це вбудована }
     IconX, IconY: array[0..IconCount - 1] of LongInt;   { -1 = початкове місце }
@@ -84,6 +85,9 @@ begin
   P.DeskBg := vy_galaxy.BgMode;
   P.Seed := vy_seed.SeedValue;
   P.DeskIcons := IconStyle;
+  P.TrashMode := vy_fm.TrashModePref;
+  P.TrashMaxMB := vy_fm.TrashMaxMBPref;
+  P.TrashMaxItems := vy_fm.TrashMaxItemsPref;
   P.EggFirst := EggFirstRun;
   P.EggSeen := EggSeenDay;
   P.Theme := ThemeName;
@@ -111,6 +115,9 @@ begin
   BgApply(P.DeskBg, P.DeskNeg = 1);
   SeedApply(P.Seed);
   IconStyleApply(P.DeskIcons);
+  vy_fm.TrashModePref := P.TrashMode;
+  vy_fm.TrashMaxMBPref := P.TrashMaxMB;
+  vy_fm.TrashMaxItemsPref := P.TrashMaxItems;
   EggFirstRun := P.EggFirst;
   EggSeenDay := P.EggSeen;
   ThemeSelect(P.Theme);   { зламана тема лишає вбудовану, причина в ThemeError }
@@ -141,6 +148,9 @@ begin
     'desk.background=' + IntToStr(Cfg.DeskBg) + LineEnding +
     'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding +
     'desk.icons=' + IntToStr(Cfg.DeskIcons) + LineEnding +
+    'trash.mode=' + IntToStr(Cfg.TrashMode) + LineEnding +
+    'trash.max_mb=' + IntToStr(Cfg.TrashMaxMB) + LineEnding +
+    'trash.max_items=' + IntToStr(Cfg.TrashMaxItems) + LineEnding +
     'seed.value=' + IntToStr(Cfg.Seed) + LineEnding +
     'theme.name=' + Cfg.Theme + LineEnding +
     'easter.first=' + IntToStr(Cfg.EggFirst) + LineEnding +
@@ -241,6 +251,27 @@ begin
         if (Err <> 0) or (V < 0) or (V >= DockInfoCount) then
           Exit('рядок ' + IntToStr(I + 1) + ': dock.info поза 0..' + IntToStr(DockInfoCount - 1));
         Tmp.DockInfo := V;
+      end
+      else if Key = 'trash.mode' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 2) then
+          Exit('рядок ' + IntToStr(I + 1) + ': trash.mode поза 0..2');
+        Tmp.TrashMode := V;
+      end
+      else if Key = 'trash.max_mb' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 1000000) then
+          Exit('рядок ' + IntToStr(I + 1) + ': trash.max_mb поза 0..1000000');
+        Tmp.TrashMaxMB := V;
+      end
+      else if Key = 'trash.max_items' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 100000) then
+          Exit('рядок ' + IntToStr(I + 1) + ': trash.max_items поза 0..100000');
+        Tmp.TrashMaxItems := V;
       end
       else if Key = 'dock.layout' then
       begin
