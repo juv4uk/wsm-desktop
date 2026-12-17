@@ -51,6 +51,14 @@ jobs:
               ui/tools/vy_actions_system_selftest.lpr
           ui/build/system-actions/vy-actions-system-selftest
 
+      - name: Lens self-test
+        run: |
+          mkdir -p ui/build/lens
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/lens -Fuui/src \
+              -oui/build/lens/vy-lens-selftest \
+              ui/tools/vy_lens_selftest.lpr
+          ui/build/lens/vy-lens-selftest
+
       - name: Action menu self-test
         run: |
           mkdir -p ui/build/actions-menu
