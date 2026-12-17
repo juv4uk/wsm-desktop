@@ -1,0 +1,9 @@
+{$asmmode intel}
+program RefuseAsmParameters;
+procedure HaltCpu(Code: LongInt); assembler; nostackframe;
+asm
+  hlt
+end;
+begin
+  HaltCpu(1);
+end.

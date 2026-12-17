@@ -4,7 +4,7 @@
   Виділення й звільнення за сталий час; блоки не зливаються й не міняють класу,
   чого UI досить (розміри повторюються).
 
-  Навіщо власна: heapmgr із embedded RTL на 64 біти псує память (найменший блок 16
+  Навіщо власна: heapmgr із embedded RTL на 64 біти псує пам'ять (найменший блок 16
   байтів, а службовий запис вільного блока займає 24).
 
   Без потоків і без замків: з переривань не викликати.
@@ -23,7 +23,7 @@ function KGetMem(Size: PtrUInt): Pointer;
 function KFreeMem(P: Pointer): PtrUInt;
 function KMemSize(P: Pointer): PtrUInt;
 function KReAllocMem(var P: Pointer; Size: PtrUInt): Pointer;
-{ Робить цю купу диспетчером памяті RTL. }
+{ Робить цю купу диспетчером пам'яті RTL. }
 procedure KHeapInstall;
 
 implementation
@@ -45,16 +45,127 @@ type
 
 var
   FreeList: array[MinShift..MaxShift] of PBlock;
-  Cursor, Limit: PtrUInt;
+  { Один біт на кожні 16 байтів арени. Карта зберігається в її початку,
+    поза областю, яку може отримати викликач через KGetMem. }
+  BlockMap: PByte;
+  BlockMapBytes, HeapStart, Cursor, Limit: PtrUInt;
+
+function BlockHeaderAt(Address: PtrUInt; out B: PBlock): Boolean; inline;
+var
+  Delta, BitIndex, ByteIndex, BlockBytes: PtrUInt;
+  Mask: Byte;
+begin
+  Result := False;
+  B := nil;
+
+  if (BlockMap = nil) or (Address < HeapStart) or (Address >= Cursor) then
+    Exit;
+
+  Delta := Address - HeapStart;
+  if (Delta and PtrUInt(15)) <> 0 then
+    Exit;
+
+  BitIndex := Delta shr 4;
+  ByteIndex := BitIndex shr 3;
+  if ByteIndex >= BlockMapBytes then
+    Exit;
+
+  Mask := Byte(1 shl (BitIndex and 7));
+  if (BlockMap[ByteIndex] and Mask) = 0 then
+    Exit;
+
+  { До читання заголовка вже доведено, що Address — межа блока в цій арені. }
+  B := PBlock(Address);
+  if (B^.Shift < MinShift) or (B^.Shift > MaxShift) then
+  begin
+    B := nil;
+    Exit;
+  end;
+
+  BlockBytes := PtrUInt(1) shl B^.Shift;
+  if (BlockBytes > Cursor - Address) or (BlockBytes > Limit - Address) then
+  begin
+    B := nil;
+    Exit;
+  end;
+
+  Result := True;
+end;
+
+function BlockFor(P: Pointer; out B: PBlock): Boolean; inline;
+var
+  Address: PtrUInt;
+begin
+  B := nil;
+  if P = nil then
+    Exit(False);
+
+  Address := PtrUInt(P);
+  if Address < HeaderBytes then
+    Exit(False);
+
+  Result := BlockHeaderAt(Address - HeaderBytes, B);
+end;
 
 procedure KHeapInit(Arena: Pointer; Bytes: PtrUInt);
 var
   S: LongInt;
+  Base, RawLimit, AlignedBase, Available: PtrUInt;
+  MapEnd, DataStart, MapBytes: PtrUInt;
 begin
   for S := MinShift to MaxShift do
     FreeList[S] := nil;
-  Cursor := (PtrUInt(Arena) + 15) and not PtrUInt(15);
-  Limit := PtrUInt(Arena) + Bytes;
+
+  { Спочатку робимо купу неактивною: будь-яка помилка ініціалізації
+    залишає безпечний стан, у якому KGetMem повертає nil. }
+  BlockMap := nil;
+  BlockMapBytes := 0;
+  HeapStart := 0;
+  Cursor := 0;
+  Limit := 0;
+
+  if Arena = nil then
+    Exit;
+
+  Base := PtrUInt(Arena);
+  if Bytes > High(PtrUInt) - Base then
+    Exit;
+  RawLimit := Base + Bytes;
+
+  if Base > High(PtrUInt) - 15 then
+    Exit;
+  AlignedBase := (Base + 15) and not PtrUInt(15);
+  if AlignedBase >= RawLimit then
+    Exit;
+
+  Available := RawLimit - AlignedBase;
+
+  { Кожен біт описує один 16-байтовий слот, отже карта займає
+    приблизно 1/128 обсягу арени. }
+  MapBytes := Available div 128;
+  if (Available mod 128) <> 0 then
+    Inc(MapBytes);
+
+  if (MapBytes = 0) or (MapBytes > PtrUInt(High(SizeInt))) then
+    Exit;
+  if MapBytes > High(PtrUInt) - AlignedBase then
+    Exit;
+  MapEnd := AlignedBase + MapBytes;
+  if MapEnd > High(PtrUInt) - 15 then
+    Exit;
+
+  DataStart := (MapEnd + 15) and not PtrUInt(15);
+  if (DataStart > RawLimit) or
+     (RawLimit - DataStart < (PtrUInt(1) shl MinShift)) then
+    Exit;
+
+  BlockMap := PByte(AlignedBase);
+  BlockMapBytes := MapBytes;
+  FillChar(BlockMap^, SizeInt(BlockMapBytes), 0);
+
+  HeapStart := DataStart;
+  Cursor := DataStart;
+  Limit := RawLimit;
 end;
 
 function ShiftFor(Size: PtrUInt): LongInt;
@@ -64,51 +175,80 @@ begin
     Inc(Result);
 end;
 
-function BlockOf(P: Pointer): PBlock; inline;
-begin
-  Result := PBlock(PtrUInt(P) - HeaderBytes);
-end;
-
 function KGetMem(Size: PtrUInt): Pointer;
 var
   S: LongInt;
-  B: PBlock;
+  B, Verified: PBlock;
+  BlockBytes, BitIndex, ByteIndex: PtrUInt;
+  Mask: Byte;
 begin
   Result := nil;
   if Size > (PtrUInt(1) shl MaxShift) - HeaderBytes then
     Exit;
+
   S := ShiftFor(Size);
+  if (S < MinShift) or (S > MaxShift) then
+    Exit;
+
   B := FreeList[S];
   if B <> nil then
-    FreeList[S] := B^.Next
-  else
   begin
-    if (Cursor > Limit) or (Limit - Cursor < (PtrUInt(1) shl S)) then
-      Exit;
-    B := PBlock(Cursor);
-    Inc(Cursor, PtrUInt(1) shl S);
-    B^.Shift := S;
+    { Не розіменовуємо адресу зі списку вільних блоків, поки карта
+      не підтвердить, що це заголовок блока саме цієї арени. }
+    if BlockHeaderAt(PtrUInt(B), Verified) then
+      if (Verified^.Mark = FreeMark) and (Verified^.Shift = LongWord(S)) then
+      begin
+        FreeList[S] := Verified^.Next;
+        Verified^.Mark := LiveMark;
+        Verified^.Next := nil;
+        Result := Pointer(PtrUInt(Verified) + HeaderBytes);
+        Exit;
+      end;
+
+    { Пошкоджений вузол не повинен спричинити читання довільної пам'яті. }
+    FreeList[S] := nil;
   end;
+
+  BlockBytes := PtrUInt(1) shl S;
+  if (Cursor > Limit) or (Limit - Cursor < BlockBytes) then
+    Exit;
+
+  B := PBlock(Cursor);
+  Inc(Cursor, BlockBytes);
+  B^.Shift := LongWord(S);
   B^.Mark := LiveMark;
   B^.Next := nil;
+
+  BitIndex := (PtrUInt(B) - HeapStart) shr 4;
+  ByteIndex := BitIndex shr 3;
+  Mask := Byte(1 shl (BitIndex and 7));
+  BlockMap[ByteIndex] := BlockMap[ByteIndex] or Mask;
+
   Result := Pointer(PtrUInt(B) + HeaderBytes);
 end;
 
 function KMemSize(P: Pointer): PtrUInt;
+var
+  B: PBlock;
 begin
   Result := 0;
-  if (P <> nil) and (BlockOf(P)^.Mark = LiveMark) then
-    Result := (PtrUInt(1) shl BlockOf(P)^.Shift) - HeaderBytes;
+  if not BlockFor(P, B) then
+    Exit;
+  if B^.Mark = LiveMark then
+    Result := (PtrUInt(1) shl B^.Shift) - HeaderBytes;
 end;
 
 function KFreeMem(P: Pointer): PtrUInt;
 var
   B: PBlock;
 begin
-  Result := KMemSize(P);
-  if Result = 0 then
+  Result := 0;
+  if not BlockFor(P, B) then
     Exit;
-  B := BlockOf(P);
+  if B^.Mark <> LiveMark then
+    Exit;
+
+  Result := (PtrUInt(1) shl B^.Shift) - HeaderBytes;
   B^.Mark := FreeMark;
   B^.Next := FreeList[B^.Shift];
   FreeList[B^.Shift] := B;
@@ -134,7 +274,8 @@ begin
       Fresh := KGetMem(Size);
       if Fresh <> nil then
       begin
-        Move(P^, Fresh^, Old);
+        if Old > 0 then
+          Move(P^, Fresh^, Old);
         KFreeMem(P);
       end;
       P := Fresh;

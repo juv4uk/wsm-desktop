@@ -1,3 +1,4 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_actions_menu_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, vy_actions, vy_actions_menu;

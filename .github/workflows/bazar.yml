@@ -116,6 +116,15 @@ jobs:
           make -C tools/pascal bazar-sha256-selftest
           make -C tools/pascal bazar-nar-selftest
 
+      # Рівень довіри пакета: факти → рівень → рішення, і міст між
+      # перевіркою підпису та рішенням. Без цих кроків самотести
+      # існують, але ніхто їх не запускає.
+      - name: Verify package trust level and signature bridge
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-trust-level-selftest
+          make -C tools/pascal bazar-trust-bridge-selftest
+
       - name: Verify package dependencies and narinfo
         run: |
           set -euo pipefail
