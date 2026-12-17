@@ -503,6 +503,11 @@ begin
   Check('жоден предмет першої чи прихованої сторінки не знищено',
     Fs.Exists('/Кошик/item000') and Fs.Exists('/Кошик/item256'));
 
+  Check('наступна підтверджена дія приймається', C.RequestMkDir('new-dir'));
+  C.Confirm;
+  Check('нова успішна дія прибирає старе попередження',
+    (C.LastFailText = '') and Fs.Exists('/Док/new-dir'));
+
   C.Free;
   Fs.Free;
 end;
