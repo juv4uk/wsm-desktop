@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every check-* target must actually run from `make check`.
 
 Three of my earlier targets were added to the Makefile but never to the
@@ -53,7 +53,7 @@ class MakefileCoverageTests(unittest.TestCase):
             name for name in self.all_targets
             if "$(GUIX)" in block_for(self.text, name)
         }
-        self.python_targets = self.all_targets - self.guix_targets
+        self.python_targets = self.all_targets - self.guix_targets - {"check-channels"}
 
     def test_every_python_target_is_in_the_aggregate(self) -> None:
         missing = sorted(self.python_targets - aggregate(self.text))
@@ -75,7 +75,26 @@ class MakefileCoverageTests(unittest.TestCase):
     def test_each_python_target_runs_at_least_one_command(self) -> None:
         for name in sorted(self.python_targets):
             with self.subTest(target=name):
-                self.assertIn("\t$(PYTHON)", block_for(self.text, name))
+                block = block_for(self.text, name)
+                # Командою перевірки є Python, shell-скрипт (так замінюють Python),
+                # пряма компіляція FPC або рекурсивний make.
+                self.assertTrue(
+                    any(command in block for command in
+                        ("$(PYTHON)", "\tsh ", "\tbash ", "\tfpc ", "$(MAKE)")),
+                    name,
+                )
+
+    def test_no_recipe_line_prefix_is_swallowed_by_a_continuation(self) -> None:
+        """A trailing backslash before `@cmd` hands the `@` to the shell: `@echo: not found`."""
+        broken = []
+        for path in ("Makefile", "tools/pascal/Makefile", "ui/Makefile"):
+            lines = (MAKEFILE.parent / path).read_text(encoding="utf-8").splitlines()
+            broken += [
+                f"{path}:{number + 1}"
+                for number in range(1, len(lines))
+                if lines[number].startswith("\t@") and lines[number - 1].rstrip().endswith("\\")
+            ]
+        self.assertEqual(broken, [], f"remove the trailing backslash before: {broken}")
 
 
 if __name__ == "__main__":

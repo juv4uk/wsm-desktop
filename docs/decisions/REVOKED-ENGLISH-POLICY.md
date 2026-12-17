@@ -1,6 +1,6 @@
 # Скасування рішень, записаних англійською
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **чинне**
 - Дата: 2026-11-28

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """A Guix signing key must round-trip, or the cache is unusable."""
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ NARINFO = (
 )
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class KeyTests(unittest.TestCase):
     def keygen(self, directory: Path) -> tuple[Path, Path]:
         completed = subprocess.run(

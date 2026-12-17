@@ -1,6 +1,9 @@
 # Збирач апаратних доказів WSM для preflight
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
+
+- **Статус:** PCI-only; CPU ISA, повний hardware inventory та functional acceptance залишаються `NOT_VERIFIED`.
+- [English translation](HWCHECK.en.md).
 
 - Статус: **прототип v0.3.0** — збирач доказів лише для читання (read-only), а не сертифікація обладнання, оцінка сумісності чи наскрізний функціональний тест.
 - Критичний шлях: **так** — інсталятор використовує цей звіт перед записом на диск.

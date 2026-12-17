@@ -1,12 +1,11 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  wsm-hwcheck, FPC edition: read PCI identity from sysfs and emit the same
-  report shape the Python collector emits.
+  wsm-hwcheck, native FPC edition: read PCI identity from sysfs and emit a
+  deliberately narrow, read-only hardware report.
 
-  Why Pascal: the Python package dragged three interpreter builds into every
-  consumer's closure (226 MB of a 399 MB store). A native binary needs no
-  interpreter, no site-packages, no schema library — the JSON is written by
-  hand, and the schema check happens in CI where Python already exists.
+  This program has no Python runtime dependency. It does not claim to replace
+  the former broad hardware inventory: the current native scope is PCI identity
+  and available driver binding only.
 
   Scope of this unit: devices only, read-only, no root, no writes. Anything
   that would touch a block device is deliberately absent.
@@ -16,11 +15,14 @@ program wsm_hwcheck;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, BaseUnix;
+  SysUtils, Classes, BaseUnix, DateUtils;
 
 const
   PciDevices = '/sys/bus/pci/devices';
   SchemaVersion = '1.0.0';
+
+var
+  GStamp: string;   { час збирання, той самий у шапці й у доказах пристроїв }
 
 type
   TDevice = record
@@ -92,16 +94,17 @@ begin
   Base := LowerCase(ClassValue);
   if Copy(Base, 1, 2) = '0x' then
     Base := Copy(Base, 3, Length(Base) - 2);
+  { Назви з enum схеми 1.0.0 (так само, як у Python-колекторі). }
   if Copy(Base, 1, 2) = '03' then
-    Result := 'display'
+    Result := 'gpu'
   else if Copy(Base, 1, 2) = '02' then
     Result := 'network'
-  else if Copy(Base, 1, 2) = '01' then
-    Result := 'storage'
   else if Copy(Base, 1, 2) = '04' then
-    Result := 'multimedia'
-  else if Copy(Base, 1, 2) = '0c' then
-    Result := 'serial'
+    Result := 'audio'
+  else if Copy(Base, 1, 2) = '01' then
+    Result := 'storage-controller'
+  else if Copy(Base, 1, 4) = '0c03' then
+    Result := 'usb-controller'
   else
     Result := 'other';
 end;
@@ -188,11 +191,123 @@ begin
     Write(',"driver":{"status":"bound","module":"', JsonEscape(D.Driver), '"}');
   { The Python collector emits these three as explicit unknowns; a native
     reader that invented values here would be worse than one that says so. }
-  Write(',"firmware":{"status":"unknown"}');
+  Write(',"firmware":{"requirement":"unknown","runtime_status":"unknown"}');
   Write(',"functional_tests":[]');
-  Write(',"evidence":[{"source":"', JsonEscape(D.Source),
-        '","summary":"PCI identity and driver binding read from sysfs."}]');
+  Write(',"evidence":[{"kind":"live-observation","source":"', JsonEscape(D.Source),
+        '","observed_at":"', GStamp, '","confidence":"confirmed",',
+        '"summary":"PCI identity and driver binding read from sysfs."}]');
   Write('}');
+end;
+
+{ Обов'язкові поля схеми 1.0.0, які раніше не писались: без них звіт не проходить
+  перевірку споживача. Нічого не вгадується: що не відомо, те «unknown». }
+function ArchitectureName: string;
+begin
+  Result := 'unknown';
+{$IFDEF CPUX86_64}
+  Result := 'x86_64';
+{$endif}
+{$IFDEF CPUAARCH64}
+  Result := 'aarch64';
+{$endif}
+{$IFDEF CPUI386}
+  Result := 'i686';
+{$endif}
+end;
+
+function BootModeName: string;
+begin
+  if DirectoryExists('/sys/firmware/efi') then
+    Result := 'uefi'
+  else if DirectoryExists('/sys/firmware') then
+    Result := 'bios'
+  else
+    Result := 'unknown';
+end;
+
+function ReportIdNow: string;
+begin
+  Result := 'hwcheck-' + FormatDateTime('yyyymmddhhnnss', LocalTimeToUniversal(Now)) +
+    '-' + IntToStr(fpGetPid);
+end;
+
+procedure EmitReportHeader;
+var
+  Kernel: string;
+begin
+  Kernel := ReadTrimmed('/proc/sys/kernel/osrelease');
+  if Kernel = '' then
+    Kernel := 'unknown';
+  Write(',"report_id":"', JsonEscape(ReportIdNow), '"');
+  GStamp := FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss"Z"', LocalTimeToUniversal(Now));
+  Write(',"collected_at":"', GStamp, '"');
+  Write(',"environment":{"architecture":"', ArchitectureName, '","kernel_release":"', JsonEscape(Kernel),
+        '","boot_mode":"', BootModeName, '","virtualization":"unknown"}');
+  Write(',"collectors":[{"name":"wsm-hwcheck","version":"0.1.0-fpc","available":true,',
+        '"scope":"unprivileged-read-only"}]');
+  Write(',"privacy":{"profile":"strict-local","network_upload_performed":false,',
+        '"sensitive_identifiers_included":false,"network_requests_performed":false}');
+end;
+
+{ Самотест чистих функцій: CategoryOf, JsonEscape і ArchitectureName нічого не
+  читають із sysfs і нічого не пишуть, тому їх можна перевірити без PCI-шини,
+  без root і без фікстур. Запуск: ./wsm-hwcheck --selftest; код виходу — кількість
+  збоїв, тож 0 і є зелений результат. }
+function RunSelfTest: LongInt;
+var
+  Fails: LongInt;
+  Arch: string;
+
+  procedure Check(const Cond: Boolean; const What: string);
+  begin
+    if not Cond then
+    begin
+      Inc(Fails);
+      WriteLn('FAIL ', What);
+    end;
+  end;
+
+begin
+  Fails := 0;
+
+  { CategoryOf: клас sysfs 0xCCSShh → назва категорії з enum схеми 1.0.0. }
+  Check(CategoryOf('0x030000') = 'gpu', 'CategoryOf 0x030000 → gpu');
+  Check(CategoryOf('0x020000') = 'network', 'CategoryOf 0x020000 → network');
+  Check(CategoryOf('0x040300') = 'audio', 'CategoryOf 0x040300 → audio');
+  Check(CategoryOf('0x010601') = 'storage-controller',
+        'CategoryOf 0x010601 → storage-controller');
+  Check(CategoryOf('0x0c0330') = 'usb-controller', 'CategoryOf 0x0c0330 → usb-controller');
+  Check(CategoryOf('0x060000') = 'other', 'CategoryOf 0x060000 → other');
+  { Префікс 0x необов'язковий, регістр не має значення, порожній клас — «other». }
+  Check(CategoryOf('030000') = 'gpu', 'CategoryOf без префікса 0x → gpu');
+  Check(CategoryOf('0X0300') = 'gpu', 'CategoryOf у верхньому регістрі → gpu');
+  Check(CategoryOf('') = 'other', 'CategoryOf порожній → other');
+
+  { JsonEscape: лапка й зворотна коса екрануються, керівні символи — у \uXXXX. }
+  Check(JsonEscape('') = '', 'JsonEscape порожній → порожній');
+  Check(JsonEscape('abc') = 'abc', 'JsonEscape не чіпає звичайний текст');
+  Check(JsonEscape('"') = '\"', 'JsonEscape лапка → \"');
+  Check(JsonEscape('\') = '\\', 'JsonEscape зворотна коса → \\');
+  Check(JsonEscape(#8) = '\b', 'JsonEscape #8 → \b');
+  Check(JsonEscape(#9) = '\t', 'JsonEscape #9 → \t');
+  Check(JsonEscape(#10) = '\n', 'JsonEscape #10 → \n');
+  Check(JsonEscape(#12) = '\f', 'JsonEscape #12 → \f');
+  Check(JsonEscape(#13) = '\r', 'JsonEscape #13 → \r');
+  Check(JsonEscape(#1) = '\u0001', 'JsonEscape #1 → \u0001');
+  Check((Length(JsonEscape(#31)) = 6) and (Copy(JsonEscape(#31), 1, 2) = '\u'),
+        'JsonEscape #31 → \uXXXX завдовжки 6');
+  Check(JsonEscape('a"b') = 'a\"b', 'JsonEscape екранує лапку всередині рядка');
+
+  { ArchitectureName: лише з відомого переліку, ніколи не порожній. }
+  Arch := ArchitectureName;
+  Check((Arch = 'x86_64') or (Arch = 'aarch64') or (Arch = 'i686') or (Arch = 'unknown'),
+        'ArchitectureName з відомого переліку, а не порожній: ' + Arch);
+
+  if Fails = 0 then
+    WriteLn('wsm-hwcheck selftest: 0 збоїв, усі перевірки пройдено')
+  else
+    WriteLn('wsm-hwcheck selftest: ', Fails, ' збоїв');
+  Result := Fails;
 end;
 
 var
@@ -201,6 +316,15 @@ var
   Found: Boolean;
   Count: Integer;
 begin
+  { Самотест — окремий режим роботи, тому стоїть перед першою перевіркою аргументів.
+    Умовна компіляція тут обов'язкова: ParamCount/ParamStr потягли б args_get у
+    WASI-збирання, а воно цього імпорту не оголошує — тому гілка лишається
+    нативною. }
+  {$ifndef WSM_WASI}
+  if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
+    Halt(RunSelfTest);
+  {$endif}
+
   if ParamCount > 0 then
   begin
     WriteLn(StdErr, 'usage: wsm-hwcheck');
@@ -214,6 +338,7 @@ begin
   end;
 
   Write('{"schema_version":"', SchemaVersion, '"');
+  EmitReportHeader;
   Write(',"devices":[');
 
   First := True;

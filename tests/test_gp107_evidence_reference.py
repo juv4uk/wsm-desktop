@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """WSM may cite GP107 benchmarks, but only with their provenance and bounds.
 
 The canonical GPU harness and its raw artifacts live in
