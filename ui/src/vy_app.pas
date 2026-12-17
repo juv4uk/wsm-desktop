@@ -693,7 +693,7 @@ var
 begin
   Result := False;
   P := ActiveApp(Wm);
-  Top := ActiveTop(Wm);
+  Top := KeyTop(Wm);
   if (not Valid(P)) or (Top < 0) or (Wm.Win[Top].Kind <> Programs[P].Kind) then
     Exit;
   if (X < Wm.Win[Top].X) or (X >= Wm.Win[Top].X + Wm.Win[Top].W) or
