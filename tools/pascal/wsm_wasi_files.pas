@@ -61,6 +61,10 @@ function WasiFileRead(var F: TWasiFiles; Fd: LongInt; Count: LongInt;
 function WasiFileSeek(var F: TWasiFiles; Fd: LongInt; Offset: Int64;
   Whence: LongInt): LongInt;
 
+{ Повертає поточну позицію відкритого файла. 0 або -errno. }
+function WasiFilePosition(var F: TWasiFiles; Fd: LongInt;
+  out Position: Int64): LongInt;
+
 { Закриває. 0 або -errno. }
 function WasiFileClose(var F: TWasiFiles; Fd: LongInt): LongInt;
 
@@ -160,6 +164,18 @@ begin
   end;
   if (NewPos < 0) or (NewPos > Size) then Exit(-ErrIo);
   F.Entries[Fd].Stream.Position := NewPos;
+  Result := 0;
+end;
+
+function WasiFilePosition(var F: TWasiFiles; Fd: LongInt;
+  out Position: Int64): LongInt;
+begin
+  Position := 0;
+  if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
+  if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) or not F.Entries[Fd].Used
+     or (F.Entries[Fd].Stream = nil) then
+    Exit(-ErrBadf);
+  Position := F.Entries[Fd].Stream.Position;
   Result := 0;
 end;
 
