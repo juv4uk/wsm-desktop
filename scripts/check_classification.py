@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Validate a stored `wsm-hardware-classification/2` summary.
 
 The classifier emits a versioned artifact, so it gets what every other versioned

@@ -1,6 +1,6 @@
 # ADR 0001: GNU Guix System як системна основа
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: прийнято
 - Дата: 2026-11-25

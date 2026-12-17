@@ -1,0 +1,60 @@
+# Інсталятор у системі «Вишня»
+
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
+
+- **Стан:** активна FPC/UI інтеграція; повного production installer lifecycle ще немає.
+- **Власник UI:** `ui/src/vy_install*.pas`.
+- **Власники системних утиліт:** `tools/pascal/wsm_install.pas`, `wsm_preflight.pas`,
+  `wsm_partition.pas`, `wsm_classify.pas`, `wsm_profile.pas`, `wsm_hwcheck.pas`.
+- **Збірка UI:** `make -C ui`; нативні перевірки — `make -C tools/pascal <target>-selftest`.
+- **Destructive APPLY:** вимкнений. Немає дозволу запускати partition, mkfs, mount або
+  запис boot entries на реальний диск.
+
+## Поточний контракт
+
+Інсталятор — системне вікно «Вишні», а не окремий Calamares/Qt/Python frontend.
+UI може показувати стан обладнання, обраний target, preview плану й причини відмови.
+Дані для UI надходять через FPC-модулі; GUI не має самостійно складати shell-рядки,
+відкривати block devices або виконувати системні команди.
+
+| Частина | Активний власник | Межа |
+| --- | --- | --- |
+| Hardware report | `tools/pascal/wsm_hwcheck.pas` | read-only; фізичну підтримку не вигадує |
+| Preflight | `tools/pascal/wsm_preflight.pas` | перевіряє умови до планування |
+| Класифікація | `tools/pascal/wsm_classify.pas` | діагностика; не є дозволом на APPLY |
+| Розкладка | `tools/pascal/wsm_partition.pas` | повертає план як дані; не пише на диск |
+| Profile evidence | `tools/pascal/wsm_profile.pas` | частковий reader; SHA-256 перевірку делеговано |
+| UI | `ui/src/vy_install*.pas` | preview і віконна взаємодія, без writer callback |
+
+## Що ще не реалізовано
+
+FPC profile reader не є повним JSON Schema validator та не перевіряє digest артефактів
+самостійно. Пакет доказів не дає дозволу на виконання Scheme-профілю. Немає
+підтвердженого destructive executor, повного target-bound authorization, recovery
+journal або QEMU end-to-end acceptance для встановлення.
+
+Тому UI не може повідомляти «готово до встановлення» лише на підставі наявності
+плану чи hardware report. Невідомі поля й непідтверджені можливості лишаються
+`NOT_VERIFIED`; відмова безпечніша за припущення.
+
+## Перевірки
+
+```sh
+make -C ui
+make -C tools/pascal wsm-hwcheck-selftest
+make -C tools/pascal wsm-preflight-selftest
+make -C tools/pascal wsm-classify-selftest
+make -C tools/pascal wsm-partition-selftest
+```
+
+Повну компіляцію Pascal-джерел виконує workflow **Free Pascal build**. Ці самотести
+не доводять фізичну сумісність обладнання чи успішне встановлення. Для будь-якого
+майбутнього writer потрібні окреме рішення власника, disposable QEMU image, точна
+ідентичність target і перевірка postconditions. Фізичний диск не є тестовою ціллю.
+
+## Історія
+
+Раніше планувались Python-модулі `wsm_install/`, `wsm_hwcheck/`, Guix-пакет
+`wsm-tools`, shell launchers і Calamares job. Увесь цей runtime видалений.
+Архітектурні нотатки про нього збережені як історія в [INSTALLER.md](INSTALLER.md),
+але старі шляхи не є compatibility API й не повинні відновлюватися.

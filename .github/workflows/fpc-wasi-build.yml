@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 name: FPC WASI build
 
 # Перший справжній WASI-модуль, зібраний Free Pascal.
@@ -40,28 +40,52 @@ jobs:
       - name: Install the pinned host compiler and a WASI runtime
         run: |
           set -euo pipefail
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler binutils curl xz-utils
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils
           fpc -iV
+          mkdir -p build/fpc
+          fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc -FEbuild/fpc \
+            -obuild/fpc/wsm_wasi_imports_check \
+            tools/pascal/wsm_wasi_imports_check.pas
+          build/fpc/wsm_wasi_imports_check --selftest
+          bash tests/test-wasi-smoke.sh
           timeout 180 bash -c 'curl -sSfL https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz -o /tmp/wasmtime.tar.xz' \
             && tar -xJf /tmp/wasmtime.tar.xz -C /tmp \
             && sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime \
             && wasmtime --version
-          test "$(wasmtime --version)" = "wasmtime 51.0.0" || { echo "::error::очікувався Wasmtime 51.0.0"; exit 1; }
+          # `wasmtime --version` друкує не лише номер: «wasmtime 51.0.0 (32656dc48
+          # 2026-11-20)». Порівняння всього рядка відхиляло правильну інсталяцію,
+          # і саме на цьому впав перший прогін за розписом.
+          reported="$(wasmtime --version)"
+          echo "$reported"
+          case "$reported" in
+            "wasmtime 51.0.0"*|"wasmtime-cli 51.0.0"*) ;;
+            *) echo "::error::очікувався Wasmtime 51.0.0, отримано: $reported"; exit 1 ;;
+          esac
 
       - name: Fetch the FPC WASI cross compiler
         run: |
           set -euo pipefail
           # Апстрімовий знімок: 3.3.1 з ppcrosswasm32. Це не «свіжа інсталяція
           # на кожен пуш», а один завантажений інструментарій на прогін.
-          url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
+          url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
           timeout 600 curl -sSfL "$url" -o /tmp/fpc-wasi.tar.gz
           ls -l /tmp/fpc-wasi.tar.gz
           mkdir -p /tmp/fpc-wasi
           tar -xzf /tmp/fpc-wasi.tar.gz -C /tmp/fpc-wasi
           find /tmp/fpc-wasi -name 'ppcrosswasm32' -o -name 'ppcwasm32' | head -5
-          cross="$(find /tmp/fpc-wasi -name 'ppcrosswasm32' -type f | head -1)"
-          test -n "$cross" || { echo "::error::ppcrosswasm32 не знайдено у знімку"; exit 1; }
+          # Шукаємо не лише ppcrosswasm32: апстрім перейменовував
+          # компілятор (ppcwasm32, ppcrosswasm32-wasip1), і жорстка
+          # назва валила тижневий прогін тричі поспіль (#1358).
+          cross="$(find /tmp/fpc-wasi -type f \( -name 'ppcrosswasm32*' -o -name 'ppcwasm32*' \) | head -1)"
+          if [ -z "$cross" ]; then
+            echo "::group::Що насправді лежить у знімку"
+            tar -tzf /tmp/fpc-wasi.tar.gz | grep -E 'wasm|ppc' | head -50 || true
+            echo "::endgroup::"
+            echo "::error::крос-компілятор wasm32 не знайдено у знімку — див. список вище (#1358)"
+            exit 1
+          fi
           chmod +x "$cross"
           echo "PPCROSS=$cross" >> "$GITHUB_ENV"
 
@@ -121,7 +145,7 @@ jobs:
             local manifest_name="$2"
             local module="build/wasi/${program}.wasm"
             test -s "$module" || { echo "::error::відсутній WASI module: $module"; exit 1; }
-            python3 scripts/wasi_imports_check.py \
+            build/fpc/wsm_wasi_imports_check \
               --module "$module" \
               --name "$manifest_name" \
               --manifest tools/pascal/wasi-capabilities.json \
@@ -135,7 +159,7 @@ jobs:
           set -euo pipefail
           # Match the canonical UEFI fixture and the input declared by Makefile.
           WASI_SMOKE_INPUT='--disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ack /dev/nvme0n1'
-          python3 scripts/wasi_smoke.py \
+          bash scripts/wasi-smoke.sh \
             --module build/wasi/wsm_partition.wasm \
             --expect tools/pascal/expected/wsm-partition-uefi.json \
             --runtime wasmtime --runtime-version 51.0.0 \

@@ -2,7 +2,9 @@
 
 *English translation. The canonical document is [HWCHECK.md](HWCHECK.md) (Ukrainian).*
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
+
+- **Status:** PCI-only; CPU ISA, full hardware inventory, and functional acceptance remain `NOT_VERIFIED`.
 
 - Status: **prototype v0.3.0** — read-only evidence collector, not a hardware certification, compatibility score, or end-to-end function test.
 - Critical path: **yes** — the installer consumes this report before it writes to a disk.

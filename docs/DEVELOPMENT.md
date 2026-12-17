@@ -1,12 +1,16 @@
 # Середовище розробки
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 ## Загальні вимоги
 
 Для повної перевірки потрібні GNU Guix, Linux environment та QEMU. Розробляти документацію можна на будь-якій системі, але build/boot/installer tests повинні завершуватися у Linux VM або на окремому тестовому обладнанні.
 
 Не використовуйте фізичний диск із цінними даними для експериментів з інсталятором.
+
+## Аудити
+
+- [Статичний аудит репозиторію від 2026-12-16](audit/2026-12-16-static-audit.md) — scope, підтверджені ризики та межі перевірки.
 
 ## Перевірка репозиторію
 
@@ -15,6 +19,8 @@
     make check
 
 Команда запускає автоматичні Python-перевірки, перевірку документації, схем, installer contracts та структурних channel locks. Вона не збирає Guix System, ISO й не запускає QEMU guest.
+
+**Потрібен `fpc`.** Дві підцілі — `check-ui-m0` і `check-ui-font` — збирають самотести ядра UI справжнім Free Pascal. Без компілятора `make check` падає з `fpc: No such file or directory` (код 127) ще до того, як дійде до решти перевірок. Це не очевидно з назви цілі, і саме так релізний прогін втрачав час.
 
 ## Повільні acceptance — лише вручну
 
@@ -108,9 +114,27 @@ The hardware report contract uses JSON Schema Draft 2020-12. The test suite vali
 
 ## Перевірка Scheme на раннері
 
-`systems/*.scm` ніколи не виконувались: у середовищі розробки немає Guix. Саме
+Історично `systems/*.scm` не виконувались: у середовищі розробки немає Guix. Саме
 тому пропущений `(srfi srfi-1)` доїхав до main — файл читається очима, а падає
 на завантаженні.
+
+Станом на 2026-12-16 `check-guix-eval` (Makefile:107-113) робить таке:
+
+1. `tests/guix/source-module-evaluation.scm` через `repl` — модулі Scheme
+   завантажуються;
+2. `systems/minimal.scm` — `guix system build --dry-run`;
+3. `systems/desktop.scm` — `guix system build --dry-run`;
+4. `check-compatibility-eval` — окремий lock і `systems/compatibility.scm`
+   через `--dry-run`; це перевірка конфігурації, не побудова нового образу;
+5. `systems/home.scm` — `guix home build --dry-run`.
+
+**Старий `systems/live-compat.scm` прибрано разом із legacy live-ISO шляхом.**
+Новий образ має власний FPC/UEFI entrypoint у `kernel/`; його збірку
+перевіряють окремі FPC та kernel workflows.
+
+Файлів `systems/live.scm` і `systems/live-minimal.scm` у дереві **немає** —
+вони згадувалися в давнішій версії цього документа, і я повторив це без
+перевірки. Не покладайтеся на ці імена.
 
 ``make check-guix-eval` (manual, needs Guix)` закриває це: раннер ставить Guix, авторизує
 ключ підстановок і виконує
