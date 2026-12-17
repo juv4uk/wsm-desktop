@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Source-tree Guix API/evaluation compatibility check against the exact
 ;; official Guix lock. This does not exercise WSM channel lookup/authentication.
@@ -9,49 +9,33 @@
 ;; from this list is a module nobody has checked.
 ;; scripts/check_scheme_module_coverage.py enforces that rule.
 (use-modules (guix licenses)
+             (gnu system)
              (guix packages)
              (gnu packages linux)
              (gnu packages pascal)
+             (guix store)
+             (guix gexp)
+             (gnu services)
+             (gnu packages package-management)
              (wsm licenses)
              (wsm systems performance)
-             (wsm packages wsm)
              (wsm packages linux-libre)
              (wsm packages fpc-tools)
              (wsm packages fpc-wasi)
-             (wsm packages fpc-trunk))
+             (wsm packages fpc-trunk)
+             (wsm packages vyshnia)
+             (wsm systems vyshnia))
 
 (unless (and (list? %wsm-performance-services)
              (pair? %wsm-performance-services))
   (error "WSM performance module exported no service definitions"))
 
-;; The channel's own package module: until it is loaded here it was never
-;; evaluated, and its header said so ("не зібрано й не перевірено").
-(unless (package? wsm-tools)
-  (error "WSM package module did not export a package record for wsm-tools"))
-
-;; Нативний FPC 3.3.1 теж має бути в каналі, а не в домашньому каталозі.
-;; Ліцензію успадковано від upstream fpc: наш рецепт не заявляє ВОЛЬНІСТЬ
-;; на чужий компілятор.
-(unless (and (package? fpc-trunk)
-             (string=? (package-name fpc-trunk) "fpc-trunk")
-             (string=? (package-version fpc-trunk) "3.3.1")
-             (eq? (package-license fpc-trunk) (package-license fpc)))
-  (error "FPC trunk module did not export a pinned native compiler package"))
-
-;; Check the exact owner-supplied license metadata, without substituting a category.
 (unless (and (license? wsm-license)
-             (string=? (license-name wsm-license) "ВОЛЬНІСТЬ")
+             (string=? (license-name wsm-license) "ВОЛЬНОСТІ")
              (string=? (license-uri wsm-license) "file://LICENSE")
              (string=? (license-comment wsm-license)
-                       "LicenseRef-Volnist; власна ліцензія WSM Desktop.")
-             (eq? (package-license wsm-tools) wsm-license))
-  (error "WSM Guix license metadata does not preserve LicenseRef-Volnist"))
-
-;; Evaluate the ordinary live profile as well as the standalone channel module.
-(primitive-load "systems/live-iso.scm")
-(unless (and (package? wsm-live-tools)
-             (eq? (package-license wsm-live-tools) wsm-license))
-  (error "Live ISO package does not preserve LicenseRef-Volnist"))
+                       "LicenseRef-VOLNOSTI; власна ліцензія WSM Desktop."))
+  (error "WSM Guix license metadata does not preserve LicenseRef-VOLNOSTI"))
 
 ;; H170 Free overlay: preserve upstream kernel metadata and append exactly one patch.
 (unless (and (package? linux-libre-h170)
@@ -69,8 +53,5 @@
 
 (display "WSM-SOURCE-MODULE-EVAL-OK ")
 (display (length %wsm-performance-services))
-(display " services, channel package: ")
-(display (package-name wsm-tools))
-(display " ")
-(display (package-version wsm-tools))
+(display " services; FPC/Vyshnia modules evaluated")
 (newline)

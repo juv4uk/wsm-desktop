@@ -1,6 +1,6 @@
 # Запуск WSM hardware checker та installer preflight у гостьовій Linux-системі QEMU
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **ручна QEMU runtime-перевірка; не входить у hosted CI**
 - Пов'язано: #3 (hardware preflight), #13 (власний installer CLI), #14 (QEMU integration), #16 (hardware evidence), #64 (bounded serial/stderr capture), #66

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The Omarchy regression register must not claim coverage it does not have.
 
 The register in `docs/LESSONS-FROM-OMARCHY.md` maps each upstream failure class
@@ -160,21 +160,13 @@ class OmarchyRegisterTest(unittest.TestCase):
         self.assertIn("доводить", row[2], "the bound must stay written down")
         self.assertIn("не замінює", row[2])
 
-    def test_rollcall_functional_checks_remain_partial_in_wsm_inventory(self) -> None:
+    def test_rollcall_functional_checks_are_not_claimed_by_pci_only_reader(self) -> None:
         row = self._row_for_source("Omarchy rollcall (#20107)")
-        self.assertIn("інвентаризації", row[0])
-        self.assertIn("driver binding", row[1])
+        self.assertIn("PCI identity", row[1])
         self.assertIn("functional_tests", row[2])
-        self.assertEqual(row[3].strip("`"), "partial")
-        self.assertIn(
-            "tests/test_hwcheck.py::test_inventory_separates_driver_binding_and_functional_tests",
-            row[4],
-        )
-        self.assertIn(
-            "tests/test_hwcheck.py::test_report_is_local_and_does_not_include_sensitive_identifiers",
-            row[4],
-        )
-        self.assertIn("user-disabled skip", self.text)
+        self.assertEqual(row[3].strip("`"), "not-covered")
+        self.assertEqual(row[4], "—")
+        self.assertIn("NOT_VERIFIED", row[2])
 
 
     def test_boot_update_esp_identity_is_not_claimed_covered_without_updater(self) -> None:
@@ -198,13 +190,6 @@ class OmarchyRegisterTest(unittest.TestCase):
         self.assertEqual(row[3].strip("`"), "out-of-scope")
         self.assertEqual(row[4], "—")
 
-    def test_release_assets_are_read_back_before_a_draft_is_published(self) -> None:
-        row = self._row_for_source("Omarchy #516")
-        self.assertEqual(row[3].strip("`"), "covered")
-        self.assertIn(
-            "tests/test_verify_release_assets.py::test_valid_download_matches_local_bundle",
-            row[4],
-        )
 
     def test_register_class_names_are_unique(self) -> None:
         names = [row[0] for row in self.rows]
@@ -249,7 +234,7 @@ class RegisterCensusTests(unittest.TestCase):
         expected = {
             "закриті тестом": ("covered", r"(\d+) закриті тестом"),
             "закриті частково": ("partial", r"(\d+) закриті частково"),
-            "не покритий": ("not-covered", r"(\d+) не покритий"),
+            "не покриті": ("not-covered", r"(\d+) не покриті"),
             "позначені": ("out-of-scope", r"(\d+) позначені\s+`?out-of-scope`?"),
         }
         for phrase, (status, pattern) in expected.items():

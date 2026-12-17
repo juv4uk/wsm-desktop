@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Behavioral parity tests for the Free Pascal PE export reader.
 
 All PE fixtures are generated in memory. No vendor binary is shipped in the
