@@ -64,6 +64,8 @@ WSM-K6 NVME status=done read=N | absent | skip reason=... | fail stage=... err=N
 WSM-K6 WINDOW line=NVMe ...
 ```
 
+Читання секторів з вікна «Диски»: [K6-DISKS](K6-DISKS.md).
+
 ## Межі й `NOT_VERIFIED`
 
 - **Лише читання, лише сектор 0.** Файлової системи й читання довільних секторів із вікна ще нема. Запису в цьому коді немає.
