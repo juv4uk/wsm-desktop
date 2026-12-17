@@ -35,10 +35,10 @@
 # чотири керовані рядки, яких обмежити не можна: багаторядковий текст підсумку
 # пакетів (PkgSummaryText, interface+implementation), поле доказів PackagesSummary
 # і змінна розбору рядків у BuildConsent. Підсумок понад 255 байтів, тож string[N]
-# не вміщає його. Ще +1: параметр Err у host-читачі пакетів, бо BazarSourceSurveyDir
-# повертає причину як string (out-параметр не може бути іншого типу).
-# Рахунок тим самим wsm_pascal_subset: 1422.
-string=1422
+# не вміщає його. Рахунок тим самим wsm_pascal_subset: 1426 (+5: вибір збирача Кісточка/FPC у редакторі).
+# 2026-12-17 (+1, string): параметр Err у host-читачі пакетів (vy_install_pkgs_host),
+# бо BazarSourceSurveyDir повертає причину як string (out-параметр не може бути іншого типу).
+string=1427
 array of=76
 try=46
 TStringList=27
