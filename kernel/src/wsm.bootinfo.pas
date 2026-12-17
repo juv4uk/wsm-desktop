@@ -1,0 +1,152 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.bootinfo.pas; зміни: декодер виміряного GOP BootInfo. }
+unit wsm.bootinfo;
+{$mode objfpc}{$H+}{$J-}
+interface
+type
+  TWsmBootInfoStatus = type Byte;
+  TWsmFramebufferInfo = record
+    Buffer: Pointer; { borrowed UEFI virtual address }
+    ByteLength, Width, Height, Stride: QWord;
+    BytesPerPixel, PixelFormat: Byte;
+  end;
+const
+  WSM_BOOTINFO_STATUS_OK: TWsmBootInfoStatus = 0;
+  WSM_BOOTINFO_STATUS_MISSING: TWsmBootInfoStatus = 1;
+  WSM_BOOTINFO_STATUS_INVALID_TAG: TWsmBootInfoStatus = 2;
+  WSM_BOOTINFO_STATUS_ZERO_OFFSET: TWsmBootInfoStatus = 3;
+  WSM_BOOTINFO_STATUS_FRAMEBUFFER_NONE: TWsmBootInfoStatus = 4;
+  WSM_BOOTINFO_STATUS_FRAMEBUFFER_INVALID_TAG: TWsmBootInfoStatus = 5;
+  WSM_BOOTINFO_STATUS_FRAMEBUFFER_BAD_GEOMETRY: TWsmBootInfoStatus = 6;
+  WSM_BOOTINFO_STATUS_FRAMEBUFFER_BAD_FORMAT: TWsmBootInfoStatus = 7;
+  WSM_BOOTINFO_STATUS_FRAMEBUFFER_SHORT_BUFFER: TWsmBootInfoStatus = 8;
+  WSM_BOOTINFO_STATUS_FRAMEBUFFER_ADDRESS_OVERFLOW: TWsmBootInfoStatus = 9;
+  WSM_BOOTINFO_FRAMEBUFFER_TAG_OFFSET = $18;
+  WSM_BOOTINFO_FRAMEBUFFER_BUFFER_OFFSET = $20;
+  WSM_BOOTINFO_FRAMEBUFFER_BYTE_LENGTH_OFFSET = $28;
+  WSM_BOOTINFO_FRAMEBUFFER_WIDTH_OFFSET = $30;
+  WSM_BOOTINFO_FRAMEBUFFER_HEIGHT_OFFSET = $38;
+  WSM_BOOTINFO_FRAMEBUFFER_PIXEL_FORMAT_OFFSET = $40;
+  WSM_BOOTINFO_FRAMEBUFFER_BYTES_PER_PIXEL_OFFSET = $48;
+  WSM_BOOTINFO_FRAMEBUFFER_STRIDE_OFFSET = $50;
+  WSM_BOOTINFO_PHYSICAL_MEMORY_TAG_OFFSET = $58;
+  WSM_BOOTINFO_PHYSICAL_MEMORY_VALUE_OFFSET = $60;
+  WSM_BOOTINFO_RSDP_TAG_OFFSET = $70;
+  WSM_BOOTINFO_RSDP_VALUE_OFFSET = $78;
+  WSM_BOOTINFO_OPTIONAL_SOME_TAG = 0;
+  WSM_BOOTINFO_OPTIONAL_NONE_TAG = 1;
+function WsmBootInfoReadPhysicalMemoryOffset(
+  BootInfo: Pointer; out PhysicalMemoryOffset: QWord;
+  out DiagnosticValue: QWord
+): TWsmBootInfoStatus; cdecl;
+function WsmBootInfoReadFramebuffer(
+  BootInfo: Pointer; out Framebuffer: TWsmFramebufferInfo;
+  out DiagnosticValue: QWord
+): TWsmBootInfoStatus; cdecl;
+{ Фізична адреса RSDP; False, якщо завантажувач її не дав. }
+function WsmBootInfoReadRsdp(BootInfo: Pointer; out Rsdp: QWord): Boolean;
+implementation
+
+{ Обнулення без RTL: у freestanding-збірці FillChar не вбудовується й не лінкується. }
+procedure WsmZeroBytes(P: Pointer; N: PtrUInt);
+var
+  Idx: PtrUInt;
+begin
+  Idx := 0;
+  while Idx < N do
+  begin
+    PByte(PtrUInt(P) + Idx)^ := 0;
+    Inc(Idx);
+  end;
+end;
+
+
+type TBytePtr = ^Byte;
+function ReadByte(Base: TBytePtr; Offset: PtrUInt): Byte; inline;
+begin Result := (Base + Offset)^; end;
+function ReadUInt32LE(Base: TBytePtr; Offset: PtrUInt): LongWord;
+begin
+  Result := LongWord(ReadByte(Base,Offset)) or
+    (LongWord(ReadByte(Base,Offset+1)) shl 8) or
+    (LongWord(ReadByte(Base,Offset+2)) shl 16) or
+    (LongWord(ReadByte(Base,Offset+3)) shl 24);
+end;
+function ReadUInt64LE(Base: TBytePtr; Offset: PtrUInt): QWord;
+begin
+  Result := QWord(ReadByte(Base,Offset)) or
+    (QWord(ReadByte(Base,Offset+1)) shl 8) or
+    (QWord(ReadByte(Base,Offset+2)) shl 16) or
+    (QWord(ReadByte(Base,Offset+3)) shl 24) or
+    (QWord(ReadByte(Base,Offset+4)) shl 32) or
+    (QWord(ReadByte(Base,Offset+5)) shl 40) or
+    (QWord(ReadByte(Base,Offset+6)) shl 48) or
+    (QWord(ReadByte(Base,Offset+7)) shl 56);
+end;
+function WsmBootInfoReadPhysicalMemoryOffset(
+  BootInfo: Pointer; out PhysicalMemoryOffset: QWord;
+  out DiagnosticValue: QWord
+): TWsmBootInfoStatus; cdecl;
+var Base:TBytePtr; Tag:Byte;
+begin
+  PhysicalMemoryOffset:=0; DiagnosticValue:=0;
+  if BootInfo=nil then Exit(WSM_BOOTINFO_STATUS_MISSING);
+  Base:=TBytePtr(BootInfo);
+  Tag:=ReadByte(Base,WSM_BOOTINFO_PHYSICAL_MEMORY_TAG_OFFSET);
+  if Tag=WSM_BOOTINFO_OPTIONAL_NONE_TAG then Exit(WSM_BOOTINFO_STATUS_OK);
+  if Tag<>WSM_BOOTINFO_OPTIONAL_SOME_TAG then
+  begin DiagnosticValue:=QWord(Tag); Exit(WSM_BOOTINFO_STATUS_INVALID_TAG); end;
+  PhysicalMemoryOffset:=ReadUInt64LE(Base,WSM_BOOTINFO_PHYSICAL_MEMORY_VALUE_OFFSET);
+  if PhysicalMemoryOffset=0 then Exit(WSM_BOOTINFO_STATUS_ZERO_OFFSET);
+  Result:=WSM_BOOTINFO_STATUS_OK;
+end;
+function WsmBootInfoReadRsdp(BootInfo: Pointer; out Rsdp: QWord): Boolean;
+begin
+  Rsdp:=0;
+  if BootInfo=nil then Exit(False);
+  if ReadByte(TBytePtr(BootInfo),WSM_BOOTINFO_RSDP_TAG_OFFSET)<>WSM_BOOTINFO_OPTIONAL_SOME_TAG then Exit(False);
+  Rsdp:=ReadUInt64LE(TBytePtr(BootInfo),WSM_BOOTINFO_RSDP_VALUE_OFFSET);
+  Result:=Rsdp<>0;
+end;
+function WsmBootInfoReadFramebuffer(
+  BootInfo: Pointer; out Framebuffer: TWsmFramebufferInfo;
+  out DiagnosticValue: QWord
+): TWsmBootInfoStatus; cdecl;
+var
+  Base:TBytePtr; Tag,PixelFormatValue:LongWord;
+  Bpp,RowBytes,RequiredBytes,BaseAddress:QWord;
+begin
+  WsmZeroBytes(@Framebuffer,SizeOf(Framebuffer));
+  DiagnosticValue:=0;
+  if BootInfo=nil then Exit(WSM_BOOTINFO_STATUS_MISSING);
+  Base:=TBytePtr(BootInfo);
+  Tag:=ReadUInt32LE(Base,WSM_BOOTINFO_FRAMEBUFFER_TAG_OFFSET);
+  if Tag=1 then Exit(WSM_BOOTINFO_STATUS_FRAMEBUFFER_NONE);
+  if Tag<>0 then begin DiagnosticValue:=Tag; Exit(WSM_BOOTINFO_STATUS_FRAMEBUFFER_INVALID_TAG); end;
+  BaseAddress:=ReadUInt64LE(Base,WSM_BOOTINFO_FRAMEBUFFER_BUFFER_OFFSET);
+  Framebuffer.ByteLength:=ReadUInt64LE(Base,WSM_BOOTINFO_FRAMEBUFFER_BYTE_LENGTH_OFFSET);
+  Framebuffer.Width:=ReadUInt64LE(Base,WSM_BOOTINFO_FRAMEBUFFER_WIDTH_OFFSET);
+  Framebuffer.Height:=ReadUInt64LE(Base,WSM_BOOTINFO_FRAMEBUFFER_HEIGHT_OFFSET);
+  PixelFormatValue:=ReadUInt32LE(Base,WSM_BOOTINFO_FRAMEBUFFER_PIXEL_FORMAT_OFFSET);
+  Bpp:=ReadUInt64LE(Base,WSM_BOOTINFO_FRAMEBUFFER_BYTES_PER_PIXEL_OFFSET);
+  Framebuffer.Stride:=ReadUInt64LE(Base,WSM_BOOTINFO_FRAMEBUFFER_STRIDE_OFFSET);
+  if (BaseAddress=0) or (Framebuffer.Width=0) or (Framebuffer.Height=0) or
+     (Framebuffer.Stride<Framebuffer.Width) or
+     (Framebuffer.Width>QWord(High(LongInt))) or (Framebuffer.Height>QWord(High(LongInt))) then
+  begin DiagnosticValue:=Framebuffer.Width; Exit(WSM_BOOTINFO_STATUS_FRAMEBUFFER_BAD_GEOMETRY); end;
+  if ((Bpp<>3) and (Bpp<>4)) or (PixelFormatValue>1) then
+  begin DiagnosticValue:=Bpp; Exit(WSM_BOOTINFO_STATUS_FRAMEBUFFER_BAD_FORMAT); end;
+  if Framebuffer.Stride>High(QWord) div Bpp then Exit(WSM_BOOTINFO_STATUS_FRAMEBUFFER_ADDRESS_OVERFLOW);
+  RowBytes:=Framebuffer.Stride*Bpp;
+  if Framebuffer.Height>High(QWord) div RowBytes then Exit(WSM_BOOTINFO_STATUS_FRAMEBUFFER_ADDRESS_OVERFLOW);
+  RequiredBytes:=RowBytes*Framebuffer.Height;
+  if Framebuffer.ByteLength<RequiredBytes then
+  begin DiagnosticValue:=Framebuffer.ByteLength; Exit(WSM_BOOTINFO_STATUS_FRAMEBUFFER_SHORT_BUFFER); end;
+  if (RequiredBytes>QWord(High(PtrUInt))) or
+     (BaseAddress>QWord(High(PtrUInt))-RequiredBytes) then
+    Exit(WSM_BOOTINFO_STATUS_FRAMEBUFFER_ADDRESS_OVERFLOW);
+  Framebuffer.Buffer:=Pointer(PtrUInt(BaseAddress));
+  Framebuffer.BytesPerPixel:=Byte(Bpp);
+  Framebuffer.PixelFormat:=Byte(PixelFormatValue);
+  Result:=WSM_BOOTINFO_STATUS_OK;
+end;
+end.
