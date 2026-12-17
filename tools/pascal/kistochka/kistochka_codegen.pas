@@ -2800,6 +2800,9 @@ type
     Value: QWord;
     Negative: Boolean;
     Routine: LongInt;
+    { Пам'ять [Base + Index*Scale + Disp]: Base у Reg, Index = -1, коли нема. }
+    Index, Scale: LongInt;
+    Disp: Int64;
     Symbol: TSymbol;
   end;
 
@@ -2869,76 +2872,143 @@ var
     FindLabel := -1;
   end;
 
-  { [reg], [Змінна], [rip + Змінна], [rip + Підпрограма]. Змінні адресуються
-    через r15 чи rbp, тож rip-форма для них — та сама адреса. }
+  { [reg + reg*scale + зсув], [Змінна + зсув], [rip + Змінна], [rip + Підпрограма].
+    Змінні адресуються через r15 чи rbp, тож rip-форма для них — та сама адреса. }
   procedure ReadMemory(var Op: TAsmOperand);
   var
-    T, Name: TToken;
-    Slot, Reg, Bits: LongInt;
+    T, NameTok: TToken;
+    Slot, Reg, Bits, Sign: LongInt;
     Found: TSymbol;
-    Rip: Boolean;
+    Rip, HasName, Done: Boolean;
+    Base: LongInt;
   begin
-    Name := LexerNext(Lex);
-    if Name.Kind <> tkIdentifier then
-    begin
-      Fail(ceUnsupported, Node);
-      Exit;
-    end;
-    Rip := Mnemonic(Name, 'rip');
-    if Rip then
-    begin
-      T := LexerNext(Lex);
-      if T.Kind <> tkPlus then
-      begin
-        Fail(ceUnsupported, Node);
-        Exit;
-      end;
-      Name := LexerNext(Lex);
-      if Name.Kind <> tkIdentifier then
-      begin
-        Fail(ceUnsupported, Node);
-        Exit;
-      end;
-    end;
+    Rip := False;
+    HasName := False;
+    Done := False;
+    Sign := 1;
+    Base := -1;
     T := LexerNext(Lex);
-    if T.Kind <> tkRBracket then
-    begin
-      Fail(ceUnsupported, Node);               { зміщення поки не підтримані }
-      Exit;
-    end;
-    if (not Rip) and AsmRegister(TokOffset(Name), Name.Length, Reg, Bits) then
-    begin
-      if Bits <> 64 then
-        Fail(ceUnsupported, Node)
+    repeat
+      if T.Kind = tkInteger then
+      begin
+        Op.Disp := Op.Disp + Sign * Int64(T.NumberValue);
+        T := LexerNext(Lex);
+      end
+      else if T.Kind = tkIdentifier then
+      begin
+        if Mnemonic(T, 'rip') then
+        begin
+          Rip := True;
+          T := LexerNext(Lex);
+        end
+        else if AsmRegister(TokOffset(T), T.Length, Reg, Bits) then
+        begin
+          if (Bits <> 64) or (Sign < 0) then
+          begin
+            Fail(ceUnsupported, Node);
+            Exit;
+          end;
+          T := LexerNext(Lex);
+          if T.Kind = tkStar then
+          begin
+            T := LexerNext(Lex);
+            if (T.Kind <> tkInteger) or
+               not ((T.NumberValue = 1) or (T.NumberValue = 2) or
+                    (T.NumberValue = 4) or (T.NumberValue = 8)) or
+               (Op.Index >= 0) or (Reg = 4) then
+            begin
+              Fail(ceUnsupported, Node);
+              Exit;
+            end;
+            Op.Index := Reg;
+            Op.Scale := T.NumberValue;
+            T := LexerNext(Lex);
+          end
+          else if Base < 0 then
+            Base := Reg
+          else if (Op.Index < 0) and (Reg <> 4) then
+          begin
+            Op.Index := Reg;
+            Op.Scale := 1;
+          end
+          else
+          begin
+            Fail(ceUnsupported, Node);
+            Exit;
+          end;
+        end
+        else
+        begin
+          if HasName then
+          begin
+            Fail(ceUnsupported, Node);
+            Exit;
+          end;
+          HasName := True;
+          NameTok := T;
+          T := LexerNext(Lex);
+        end;
+      end
       else
       begin
-        Op.Kind := aoMemReg;
-        Op.Reg := Reg;
+        Fail(ceUnsupported, Node);
+        Exit;
       end;
-      Exit;
-    end;
-    Slot := FindLocal(TokOffset(Name), Name.Length);
-    if Slot >= 0 then
-      Found := Locals[Slot]
-    else
+      if T.Kind = tkRBracket then
+        Done := True
+      else if T.Kind = tkPlus then
+      begin
+        Sign := 1;
+        T := LexerNext(Lex);
+      end
+      else if T.Kind = tkMinus then
+      begin
+        Sign := -1;
+        T := LexerNext(Lex);
+      end
+      else
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+    until Done;
+    if HasName then
     begin
-      Slot := FindGlobal(TokOffset(Name), Name.Length);
+      if (Base >= 0) or (Op.Index >= 0) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      Slot := FindLocal(TokOffset(NameTok), NameTok.Length);
       if Slot >= 0 then
-        Found := Globals[Slot];
-    end;
-    if (Slot >= 0) and not Found.IsConst and (Found.Place <> plReference) then
+        Found := Locals[Slot]
+      else
+      begin
+        Slot := FindGlobal(TokOffset(NameTok), NameTok.Length);
+        if Slot >= 0 then
+          Found := Globals[Slot];
+      end;
+      if (Slot >= 0) and not Found.IsConst and (Found.Place <> plReference) then
+      begin
+        Op.Kind := aoMemVar;
+        Op.Symbol := Found;
+      end
+      else
+      begin
+        Op.Routine := FindRoutine(TokOffset(NameTok), NameTok.Length);
+        if (Op.Routine >= 0) and Rip and (Op.Disp = 0) then
+          Op.Kind := aoMemRoutine
+        else
+          Fail(ceUnknownName, Node);
+      end;
+    end
+    else if Base >= 0 then
     begin
-      Op.Kind := aoMemVar;
-      Op.Symbol := Found;
+      Op.Kind := aoMemReg;
+      Op.Reg := Base;
     end
     else
-    begin
-      Op.Routine := FindRoutine(TokOffset(Name), Name.Length);
-      if (Op.Routine >= 0) and Rip then
-        Op.Kind := aoMemRoutine
-      else
-        Fail(ceUnknownName, Node);
-    end;
+      Fail(ceUnsupported, Node);
   end;
 
   procedure ReadOperand(out Op: TAsmOperand);
@@ -2953,6 +3023,9 @@ var
     Op.Value := 0;
     Op.Negative := False;
     Op.Routine := -1;
+    Op.Index := -1;
+    Op.Scale := 1;
+    Op.Disp := 0;
     T := LexerNext(Lex);
     { Префікс розміру: qword ptr, dword ptr, word ptr, byte ptr. }
     while (T.Kind in [tkByte, tkWord, tkLongWord, tkQWord]) or
@@ -3056,6 +3129,213 @@ var
     EmitNumber(LongWord(Op.Symbol.Displacement), 4);
   end;
 
+  function IsMemory(const Op: TAsmOperand): Boolean;
+  begin
+    IsMemory := (Op.Kind = aoMemReg) or (Op.Kind = aoMemVar);
+  end;
+
+  { База, індекс і повний зсув операнда-пам'яті. Змінні — через r15 чи rbp. }
+  procedure MemParts(const M: TAsmOperand; out BaseReg, IndexReg: LongInt;
+    out Displacement: Int64);
+  begin
+    IndexReg := M.Index;
+    if M.Kind = aoMemVar then
+    begin
+      if M.Symbol.Place = plGlobal then BaseReg := 15 else BaseReg := 5;
+      Displacement := Int64(M.Symbol.Displacement) + M.Disp;
+    end
+    else
+    begin
+      BaseReg := M.Reg;
+      Displacement := M.Disp;
+    end;
+  end;
+
+  { [66] REX для операнда-пам'яті; RegField — регістр у полі reg (або цифра групи). }
+  procedure MemPrefix(Bits, RegField: LongInt; const M: TAsmOperand;
+    ForceRex: Boolean);
+  var
+    BaseReg, IndexReg: LongInt;
+    Displacement: Int64;
+    Value: Byte;
+  begin
+    MemParts(M, BaseReg, IndexReg, Displacement);
+    if Bits = 16 then
+      Emit($66);
+    Value := $40 or ((RegField shr 3) and 1) shl 2;
+    if Bits = 64 then
+      Value := Value or 8;
+    if (IndexReg >= 8) then
+      Value := Value or 2;
+    if BaseReg >= 8 then
+      Value := Value or 1;
+    if (Value <> $40) or ForceRex then
+      Emit(Value);
+  end;
+
+  { ModRM, SIB і зсув. rbp/r13 без зсуву потребують disp8; rsp/r12 — SIB. }
+  procedure MemModRm(RegField: LongInt; const M: TAsmOperand);
+  var
+    BaseReg, IndexReg, ModBits, ScaleBits: LongInt;
+    Displacement: Int64;
+    Wide: Boolean;
+  begin
+    MemParts(M, BaseReg, IndexReg, Displacement);
+    Wide := M.Kind = aoMemVar;
+    if Wide then
+      ModBits := $80
+    else if (Displacement = 0) and ((BaseReg and 7) <> 5) then
+      ModBits := $00
+    else if (Displacement >= -128) and (Displacement <= 127) then
+      ModBits := $40
+    else
+      ModBits := $80;
+    if (IndexReg >= 0) or ((BaseReg and 7) = 4) then
+    begin
+      Emit(ModBits or ((RegField and 7) shl 3) or 4);
+      case M.Scale of
+        2: ScaleBits := 1;
+        4: ScaleBits := 2;
+        8: ScaleBits := 3;
+      else
+        ScaleBits := 0;
+      end;
+      if IndexReg < 0 then
+        IndexReg := 4;
+      Emit((ScaleBits shl 6) or ((IndexReg and 7) shl 3) or (BaseReg and 7));
+    end
+    else
+      Emit(ModBits or ((RegField and 7) shl 3) or (BaseReg and 7));
+    if ModBits = $40 then
+      Emit(Byte(Displacement))
+    else if ModBits = $80 then
+      EmitNumber(QWord(Displacement), 4);
+  end;
+
+  { Розрядність операції з пам'яттю: з регістра, або з префікса `qword ptr`. }
+  function MemoryBits(const M, Other: TAsmOperand): LongInt;
+  begin
+    if Other.Kind = aoRegister then
+      MemoryBits := Other.Bits
+    else
+      MemoryBits := M.Bits;
+  end;
+
+  procedure ImmediateRange(const B: TAsmOperand; Bits: LongInt);
+  begin
+    if ((not B.Negative) and (((Bits = 8) and (B.Value > $FF)) or
+        ((Bits = 16) and (B.Value > $FFFF)) or
+        ((Bits = 32) and (B.Value > $FFFFFFFF)) or
+        ((Bits = 64) and (B.Value > $7FFFFFFF)))) or
+       (B.Negative and (Int64(B.Value) < -2147483648)) then
+      Fail(ceNumberRange, Node);
+  end;
+
+  { mov з пам'яттю: reg<-mem (8A/8B), mem<-reg (88/89), mem<-число (C6/C7 /0). }
+  procedure DoMoveMemory;
+  var
+    Bits: LongInt;
+  begin
+    if (A.Kind = aoRegister) and IsMemory(B) then
+    begin
+      Bits := A.Bits;
+      if ((B.Bits <> 0) and (B.Bits <> Bits)) or IsProtected(A) then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+      MemPrefix(Bits, A.Reg, B, AsmNeedsRex(Bits, A.Reg));
+      if Bits = 8 then Emit($8A) else Emit($8B);
+      MemModRm(A.Reg, B);
+    end
+    else if IsMemory(A) and (B.Kind = aoRegister) then
+    begin
+      Bits := B.Bits;
+      if (A.Bits <> 0) and (A.Bits <> Bits) then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+      MemPrefix(Bits, B.Reg, A, AsmNeedsRex(Bits, B.Reg));
+      if Bits = 8 then Emit($88) else Emit($89);
+      MemModRm(B.Reg, A);
+    end
+    else if IsMemory(A) and (B.Kind = aoImmediate) and (A.Bits <> 0) then
+    begin
+      Bits := A.Bits;
+      ImmediateRange(B, Bits);
+      if Failure <> ceNone then
+        Exit;
+      MemPrefix(Bits, 0, A, False);
+      if Bits = 8 then Emit($C6) else Emit($C7);
+      MemModRm(0, A);
+      if Bits = 64 then EmitNumber(B.Value, 4) else EmitNumber(B.Value, Bits div 8);
+    end
+    else
+      Fail(ceUnsupported, Node);
+  end;
+
+  { add/or/and/sub/xor/cmp з пам'яттю. }
+  procedure DoAluMemory(Digit, Base: Byte);
+  var
+    Bits: LongInt;
+    V: Int64;
+  begin
+    if (A.Kind = aoRegister) and IsMemory(B) then
+    begin
+      Bits := A.Bits;
+      if ((B.Bits <> 0) and (B.Bits <> Bits)) or (IsProtected(A) and (Digit <> 7)) then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+      MemPrefix(Bits, A.Reg, B, AsmNeedsRex(Bits, A.Reg));
+      if Bits = 8 then Emit(Base + 2) else Emit(Base + 3);
+      MemModRm(A.Reg, B);
+    end
+    else if IsMemory(A) and (B.Kind = aoRegister) then
+    begin
+      Bits := B.Bits;
+      if (A.Bits <> 0) and (A.Bits <> Bits) then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+      MemPrefix(Bits, B.Reg, A, AsmNeedsRex(Bits, B.Reg));
+      if Bits = 8 then Emit(Base) else Emit(Base + 1);
+      MemModRm(B.Reg, A);
+    end
+    else if IsMemory(A) and (B.Kind = aoImmediate) and (A.Bits <> 0) then
+    begin
+      Bits := A.Bits;
+      ImmediateRange(B, Bits);
+      if Failure <> ceNone then
+        Exit;
+      V := Int64(B.Value);
+      MemPrefix(Bits, Digit, A, False);
+      if Bits = 8 then
+      begin
+        Emit($80);
+        MemModRm(Digit, A);
+        Emit(Byte(V));
+      end
+      else if (V >= -128) and (V <= 127) then
+      begin
+        Emit($83);
+        MemModRm(Digit, A);
+        Emit(Byte(V));
+      end
+      else
+      begin
+        Emit($81);
+        MemModRm(Digit, A);
+        if Bits = 16 then EmitNumber(QWord(V), 2) else EmitNumber(QWord(V), 4);
+      end;
+    end
+    else
+      Fail(ceUnsupported, Node);
+  end;
+
   { add/or/and/sub/xor/cmp: reg, reg одного розміру або reg, число.
     Digit — поле /r групи 80/81/83, Base — код форми «r/m, r» для 8 біт. }
   procedure DoAlu(Digit, Base: Byte);
@@ -3068,6 +3348,11 @@ var
     ReadOperand(B);
     if Failure <> ceNone then
       Exit;
+    if IsMemory(A) or IsMemory(B) then
+    begin
+      DoAluMemory(Digit, Base);
+      Exit;
+    end;
     if (A.Kind <> aoRegister) or ((B.Kind <> aoRegister) and
        (B.Kind <> aoImmediate)) then
     begin
@@ -3155,6 +3440,13 @@ var
     ReadOperand(A);
     if Failure <> ceNone then
       Exit;
+    if IsMemory(A) and (A.Bits <> 0) then
+    begin
+      MemPrefix(A.Bits, Digit, A, False);
+      if A.Bits = 8 then Emit(Short) else Emit(Long);
+      MemModRm(Digit, A);
+      Exit;
+    end;
     if (A.Kind <> aoRegister) or IsProtected(A) then
     begin
       Fail(ceUnsupported, Node);
@@ -3209,6 +3501,15 @@ var
     ReadOperand(B);
     if Failure <> ceNone then
       Exit;
+    if (A.Kind = aoRegister) and IsMemory(B) and (B.Bits in [8, 16]) and
+       (A.Bits > B.Bits) and not IsProtected(A) then
+    begin
+      MemPrefix(A.Bits, A.Reg, B, False);
+      Emit($0F);
+      if B.Bits = 8 then Emit($B6) else Emit($B7);
+      MemModRm(A.Reg, B);
+      Exit;
+    end;
     if (A.Kind <> aoRegister) or (B.Kind <> aoRegister) or (A.Bits <= B.Bits) or
        not (B.Bits in [8, 16]) or IsProtected(A) then
     begin
@@ -3225,8 +3526,6 @@ var
 
   { Адреса змінної чи підпрограми в rax-подібний регістр: lea reg64, [..]. }
   procedure DoLea;
-  var
-    BaseReg: LongInt;
   begin
     ReadOperand(A);
     ReadComma;
@@ -3238,13 +3537,11 @@ var
       Fail(ceUnsupported, Node);
       Exit;
     end;
-    if B.Kind = aoMemVar then
+    if IsMemory(B) then
     begin
-      if B.Symbol.Place = plGlobal then BaseReg := 15 else BaseReg := 5;
-      AsmRex(True, A.Reg, BaseReg, False);
+      MemPrefix(64, A.Reg, B, False);
       Emit($8D);
-      Emit($80 or ((A.Reg and 7) shl 3) or (BaseReg and 7));
-      EmitNumber(LongWord(B.Symbol.Displacement), 4);
+      MemModRm(A.Reg, B);
     end
     else if B.Kind = aoMemRoutine then
     begin
@@ -3259,26 +3556,15 @@ var
 
   { lidt/lgdt [reg] або [змінна]. }
   procedure DoDescriptorTable(Digit: Byte);
-  var
-    BaseReg: LongInt;
   begin
     ReadOperand(A);
     if Failure <> ceNone then
       Exit;
-    if (A.Kind = aoMemReg) and not (A.Reg in [4, 5, 12, 13]) then
+    if IsMemory(A) then
     begin
-      if A.Reg >= 8 then
-        Emit($41);
+      MemPrefix(32, Digit, A, False);
       Emit2($0F, $01);
-      Emit((Digit shl 3) or (A.Reg and 7));
-    end
-    else if A.Kind = aoMemVar then
-    begin
-      if A.Symbol.Place = plGlobal then BaseReg := 15 else BaseReg := 5;
-      AsmRex(False, 0, BaseReg, False);
-      Emit2($0F, $01);
-      Emit($80 or (Digit shl 3) or (BaseReg and 7));
-      EmitNumber(LongWord(A.Symbol.Displacement), 4);
+      MemModRm(Digit, A);
     end
     else
       Fail(ceUnsupported, Node);
@@ -3308,6 +3594,11 @@ var
     ReadOperand(B);
     if Failure <> ceNone then
       Exit;
+    if IsMemory(A) or IsMemory(B) then
+    begin
+      DoMoveMemory;
+      Exit;
+    end;
     if A.Kind = aoRegister then
     begin
       Bits := A.Bits;
