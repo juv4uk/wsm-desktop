@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Guardrails for optional GPU telemetry and hwmon provider semantics."""
 
 from pathlib import Path

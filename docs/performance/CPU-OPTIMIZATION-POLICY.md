@@ -1,6 +1,6 @@
 # Політика продуктивності та CPU-оптимізацій WSM
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **початкова архітектурна політика; реалізація поетапна**
 - Критичний шлях до Hardware Preview RC1: **ні**

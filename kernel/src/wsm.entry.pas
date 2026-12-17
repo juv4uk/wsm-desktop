@@ -1,0 +1,254 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  H5 (ADR 0033): вхід ядра на вбудованому асемблері FPC замість окремого entry.s.
+  Походження механізму: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/entry.s.
+
+  _start отримує BootInfo в RDI, переходить на власний стек 1 МіБ і викликає KMain.
+  Тут же кладеться в секцію .bootloader-config налаштування завантажувача; його байти
+  генерує build-uefi-image.sh із закріпленого файлу.
+}
+unit wsm.entry;
+
+{$mode objfpc}{$J-}
+{$asmmode intel}
+
+interface
+
+implementation
+
+uses
+  wsm.serial,
+  wsm.hwreport,
+  wsm.runtime,
+  wsm.desktop,
+  wsm.kernel_input,
+  wsm.kernel_irq,
+  wsm.rtc,
+  wsm.kernel_virtio,
+  wsm.kernel_ahci,
+  wsm.kernel_nvme,
+  wsm_block_info,
+  vy_os_types,
+  vy_os,
+  wsm.input;
+
+const
+  StackBytes = 1024 * 1024;
+  BootConfigBytes = 133;
+
+var
+  Stack: array[0..StackBytes - 1] of Byte;
+  SavedBootInfo: Pointer;
+  BootConfig: array[0..BootConfigBytes - 1] of Byte = (
+    {$I bootloader_config.inc}
+  ); public name 'wsm_bootloader_config'; section '.bootloader-config';
+
+procedure Stop;
+begin
+  asm
+    cli
+  @again:
+    hlt
+    jmp @again
+  end;
+end;
+
+{ Міст «шар → RTC». vy_clock питає час через OsClockNow; у ядрі
+  джерело — CMOS. Годинник дає лише години й хвилини, решти немає —
+  тому нулі в Y/Mo/D/S чесні: ядро справді їх не знає. }
+function KernelClock(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+var
+  Hour, Min: LongInt;
+begin
+  Y := 0; Mo := 0; D := 0; H := 0; Mi := 0; S := 0;
+  Result := WsmRtcRead(Hour, Min);
+  if Result then
+  begin
+    H := Hour;
+    Mi := Min;
+  end;
+end;
+
+procedure KMain; cdecl;
+var
+  Status: LongInt;
+  StorageLine: AnsiString;
+  StorageIdx: LongInt;
+  Event: TWsmInputEvent;
+  MovePending: Boolean;
+  MoveX, MoveY: LongInt;
+  ClockSeen: QWord;
+  ClockY, ClockMo, ClockD, ClockH, ClockMi, ClockS: LongInt;
+  MoveLogged: QWord;
+
+  { Рух миші пишемо в порт не частіше ніж раз на 200 тактів (PIT 1000 Гц, тобто 0,2 с): вивід кожного
+    пакета гальмує курсор. Остання позиція завжди доходить. }
+  procedure FlushMove;
+  begin
+    if not MovePending then
+      Exit;
+    MovePending := False;
+    MoveLogged := WsmKernelIrqTicksRead;
+    Say('WSM-K1 MOUSE x=');
+    SayDec(MoveX);
+    Say(' y=');
+    SayDec(MoveY);
+    Say(#10);
+  end;
+
+begin
+  SerialInit;
+  WsmRuntimeInit;
+  { Без цього vy_clock у ядрі показував би нулі: шар має джерело часу,
+    лише якщо його підставили. }
+  OsSetClockHook(@KernelClock);
+  { Вікно «Система» бере рядок про диск звідси: ядро каже лише те, що довела проба K6. }
+  OsSetStorageHook(@WsmStorageLine);
+  { Маркер для приймальні. Мало підставити джерело — треба знати, що
+    воно ВІДДАЄ. Тому друкуємо те, що прочитали з CMOS: приймальня
+    перевірить, що години й хвилини в межах і що це не сміття. }
+  Say('WSM-K1 CLOCK source=rtc');
+  if OsClockNow(ClockY, ClockMo, ClockD, ClockH, ClockMi, ClockS) then
+  begin
+    Say(' hh=');
+    SayDec(QWord(ClockH));
+    Say(' mm=');
+    SayDec(QWord(ClockMi));
+  end
+  else
+    Say(' hh=-1 mm=-1');
+  Say(#10);
+  Status := WsmDesktopInit(SavedBootInfo);
+  if Status <> 0 then
+  begin
+    Say('WSM-K0 FRAME status=fail code=');
+    SayDec(Status);
+    Say(#10);
+    Stop;
+  end;
+
+  { H1 is emitted before the stable K0 success marker. }
+  WsmKernelHwReport(SavedBootInfo);
+  Say('WSM-K0 FRAME status=ok'#10);
+
+  Status := WsmKernelInputInit(SavedBootInfo);
+  if Status <> 0 then
+  begin
+    Say('WSM-K1 FAIL input-init=');
+    SayDec(Status);
+    Say(#10);
+    Stop;
+  end;
+
+  WsmKernelIrqInit;
+  Say('WSM-K1 EXCEPTIONS=READY'#10);
+  if WsmKernelIrqTimerSelfTest = 0 then
+  begin
+    Say('WSM-K1 FAIL timer'#10);
+    Stop;
+  end;
+  Say('WSM-K1 TIMER=PASS'#10);
+
+  if WsmKernelPs2Init = 0 then
+  begin
+    Say('WSM-K1 FAIL ps2-init'#10);
+    Stop;
+  end;
+  WsmKernelIrqEnablePs2;
+  Say('WSM-K1 INPUT=READY'#10);
+
+  { K6: VirtIO-диск. Після встановлення обробників винятків, щоб збій був видно маркером
+    WSM-EXCEPTION, а не мовчазним перезапуском. Відмова проби не зупиняє ядро. }
+  WsmKernelVirtioBlkProbe(SavedBootInfo);
+  { K6: SATA. На фізичній машині лише огляд регістрів, у віртуальній ще й читання секторів. }
+  WsmKernelAhciProbe(SavedBootInfo);
+  { K6: NVMe. На фізичній машині лише огляд регістрів, у віртуальній ще й читання сектора. }
+  WsmKernelNvmeProbe(SavedBootInfo);
+  { Те, що побачить вікно «Система»: той самий хук, який вона викличе. Приймальня звіряє. }
+  for StorageIdx := 0 to OsStorageLines - 1 do
+  if OsStorageLine(StorageIdx, StorageLine) then
+  begin
+    Say('WSM-K6 WINDOW line=');
+    Say(PAnsiChar(StorageLine));
+    Say(''#10);
+  end;
+
+  MovePending := False;
+  MoveLogged := 0;
+  MoveX := 0;
+  MoveY := 0;
+  ClockSeen := 0;
+  asm sti end;
+  while True do
+  begin
+    { Переривання таймера будить цикл щомілісекунди; годинник читаємо раз на секунду. }
+    if WsmKernelIrqTicksRead - ClockSeen >= 1000 then
+    begin
+      ClockSeen := WsmKernelIrqTicksRead;
+      WsmDesktopTick;
+    end;
+    { Перевірка черги з вимкненими перериваннями: sti одразу перед hlt не дає
+      пропустити байт, що прийшов між перевіркою та сном. }
+    asm cli end;
+    if WsmKernelInputPoll(Event) <> 0 then
+    begin
+      asm sti end;
+      WsmDesktopEvent(Event);
+      if Event.Kind <> WSM_EV_MOUSE_MOVE then
+        FlushMove;
+      case Event.Kind of
+        WSM_EV_KEY:
+          Say('WSM-K1 KEY'#10);
+        WSM_EV_MOUSE_MOVE:
+          begin
+            MovePending := True;
+            MoveX := Event.X;
+            MoveY := Event.Y;
+          end;
+        WSM_EV_MOUSE_DOWN:
+          begin
+            Say('WSM-K1 BUTTON'#10);
+            Say('WSM-K1 BUTTON_DOWN'#10);
+          end;
+        WSM_EV_MOUSE_UP:
+          begin
+            Say('WSM-K1 BUTTON'#10);
+            Say('WSM-K1 BUTTON_UP'#10);
+          end;
+        WSM_EV_MOUSE_MENU:
+          Say('WSM-K1 BUTTON_MENU'#10);
+      end;
+      WsmKernelInputDrawCursor;
+      if WsmKernelIrqTicksRead - MoveLogged >= 200 then
+        FlushMove;
+    end
+    else if MovePending and (WsmKernelIrqTicksRead - MoveLogged >= 200) then
+    begin
+      asm sti end;
+      FlushMove;
+    end
+    else
+      asm
+        sti
+        hlt
+      end;
+  end;
+end;
+
+procedure WsmStart; assembler; nostackframe; public name '_start';
+asm
+  cli
+  mov qword ptr [rip + SavedBootInfo], rdi
+  // Не покладаємось на вирівнювання й тривалість стека, з яким прийшли.
+  lea rax, [rip + Stack]
+  add rax, StackBytes
+  and rax, -16
+  mov rsp, rax
+  xor rbp, rbp
+  call KMain
+@hang:
+  hlt
+  jmp @hang
+end;
+
+end.

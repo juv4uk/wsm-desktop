@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # FPC is invoked with -Mobjfpc and -Sh so the unit's {$mode objfpc}{$H+}
 # directives are honoured; without -Sh the H+ (ANSI strings) is ignored and
@@ -14,7 +14,7 @@
 
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
-TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install
+TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install bazar
 
 # wasip1, not `wasi`: the target was renamed upstream in 2025 to leave room for
 # wasip2, and `-T wasi` now fails with "doesn't support target wasm32-wasi".
@@ -27,6 +27,7 @@ WASIFPC ?= ppcrosswasm32
 # keeps argv[1].
 WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -vewn -dWSM_WASI
 WASITARGETS = $(TARGETS:%=%.wasm)
+NARINFO_BINARY = ../../build/fpc/wsm-narinfo-to-release-urls
 
 all: $(TARGETS)
 
@@ -39,6 +40,19 @@ wsm-classify: wsm_classify.pas
 wsm-partition: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
+bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
+bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-sign bazar_sign.pas
+
+# Канонічний маніфест покоління системи Bazar.
+bazar-manifest: bazar_manifest_tool.pas bazar_manifest.pas bazar_nar.pas bazar_sha256.pas bazar_narinfo.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manifest bazar_manifest_tool.pas
+
+bazar-manifest-selftest: bazar_manifest_selftest.pas bazar_manifest.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manifest-selftest bazar_manifest_selftest.pas
+	./bazar-manifest-selftest
+
 wsm-profile: wsm_profile.pas
 	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
 
@@ -47,6 +61,215 @@ wsm-preflight: wsm_preflight.pas
 
 wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
+
+# Локальний звіт про відставання гілки; читає лише наявні Git refs.
+bazar-sha256-selftest: bazar_sha256_selftest.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-sha256-selftest bazar_sha256_selftest.pas
+	./bazar-sha256-selftest
+
+bazar-nar-selftest: bazar_nar_selftest.pas bazar_nar.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-nar-selftest bazar_nar_selftest.pas
+	./bazar-nar-selftest
+
+bazar-guix-signature-selftest: bazar_guix_signature_selftest.pas bazar_guix_signature.pas bazar_sha256.pas bazar_nar.pas
+	$(FPC) $(FPCFLAGS) -obazar-guix-signature-selftest bazar_guix_signature_selftest.pas
+bazar-sign-selftest: bazar_guix_signature_sign_selftest.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-sign-selftest bazar_guix_signature_sign_selftest.pas
+	./bazar-sign-selftest
+
+bazar-trust-selftest: bazar_trust_store_selftest.pas bazar_trust_store.pas bazar_nar.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-trust-selftest bazar_trust_store_selftest.pas
+	./bazar-trust-selftest
+
+bazar-trust-level-selftest: bazar_trust_selftest.pas bazar_trust.pas
+	$(FPC) $(FPCFLAGS) -obazar-trust-level-selftest bazar_trust_selftest.pas
+	./bazar-trust-level-selftest
+
+bazar-trust-bridge-selftest: bazar_trust_bridge_selftest.pas bazar_trust_bridge.pas bazar_trust.pas
+	$(FPC) $(FPCFLAGS) -obazar-trust-bridge-selftest bazar_trust_bridge_selftest.pas
+	./bazar-trust-bridge-selftest
+
+wsm-partition-selftest: wsm_partition.pas
+	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
+	./wsm-partition --selftest
+
+wsm-classify-selftest: wsm_classify.pas
+	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
+	./wsm-classify --selftest
+
+# Самотест чистих функцій wsm-hwcheck (CategoryOf, JsonEscape, ArchitectureName):
+# жодного читання sysfs, тож він проходить і без PCI-шини.
+wsm-hwcheck-selftest: wsm_hwcheck.pas
+	$(FPC) $(FPCFLAGS) -owsm-hwcheck wsm_hwcheck.pas
+	./wsm-hwcheck --selftest
+
+# Самотест чистих функцій WASI-гілки wsm-preflight (IsMountPoint, CheckIsa):
+# жодного читання диска, /proc і середовища. Збирається з -dWSM_WASI, бо
+# перевіряє саме цю гілку, і з -dWSM_SELFTEST — символом, якого не визначає
+# жодне з двох збира́нь, що їх описує wasi-capabilities.json. Тому самотест не
+# додає ні нативній, ні WASI-конфігурації жодного імпорту.
+wsm-preflight-selftest: wsm_preflight.pas
+	$(FPC) $(FPCFLAGS) -dWSM_WASI -dWSM_SELFTEST -owsm-preflight-selftest wsm_preflight.pas
+	./wsm-preflight-selftest --selftest
+
+bazar-dependencies-selftest: bazar_dependencies_selftest.pas bazar_dependencies.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-dependencies-selftest bazar_dependencies_selftest.pas
+	./bazar-dependencies-selftest
+
+bazar-manager-gc-selftest: bazar_manager_gc_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-gc-selftest bazar_manager_gc_selftest.pas
+	./bazar-manager-gc-selftest
+
+bazar-manager-list-selftest: bazar_manager_list_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-list-selftest bazar_manager_list_selftest.pas
+	./bazar-manager-list-selftest
+
+bazar-narinfo-selftest: bazar_narinfo_selftest.pas bazar_narinfo.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-selftest bazar_narinfo_selftest.pas
+	./bazar-narinfo-selftest
+
+bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_nar.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
+	./bazar-narinfo-render-selftest
+
+repro-compare: wsm_repro_compare.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-repro-compare wsm_repro_compare.pas
+
+latynka-selftest: wsm_latynka.pas
+	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
+	./wsw-latynka --selftest
+
+wsm-gen-vyshneva-theme-selftest: wsm_gen_vyshneva_theme.pas
+	$(FPC) $(FPCFLAGS) -owsm-gen-vyshneva-theme wsm_gen_vyshneva_theme.pas
+	./wsm-gen-vyshneva-theme --check
+
+profile-slug-selftest: wsm_profile_slug.pas
+	$(FPC) $(FPCFLAGS) -owsw-profile-slug wsm_profile_slug.pas
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	mkdir -p "$$d/vendor/model"; \
+	printf '{"profile":{"slug":"vendor/model"}}' > "$$d/ok.json"; \
+	printf '{"profile":{"slug":"wrong/slug"}}' > "$$d/bad.json"; \
+	[ -z "$$(./wsw-profile-slug "$$d/ok.json" "$$d/vendor/model" "$$d")" ] || { echo 'збіг slug відхилено'; exit 1; }; \
+	./wsw-profile-slug "$$d/bad.json" "$$d/vendor/model" "$$d" | grep -q 'does not match' || { echo 'розбіжність slug пропущено'; exit 1; }; \
+	./wsw-profile-slug "$$d/ok.json" "$$d/nope" "$$d" | grep -q 'outside the profiles root' || { echo 'неіснуючу теку пропущено'; exit 1; }
+	@echo "slug доказів: 3 випадки пройдено"
+
+pascal-subset-selftest: wsm_pascal_subset.pas
+	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
+	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
+
+profile-problems-selftest: wsm_profile_problems.pas
+	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
+	@set -e; \
+	ok='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"}]}'; \
+	np='{"verified_functions":[{"status":"not-assessed"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"}]}'; \
+	dup='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"a.json","kind":"x"}]}'; \
+	two='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"b.json","kind":"wsm-hwcheck-report"}]}'; \
+	chk() { echo "$$1" > /tmp/pp.json; ./wsw-profile-problems /tmp/pp.json; }; \
+	[ "$$(chk "$$ok")" = "OK" ] || { echo 'валідні докази не прийнято'; exit 1; }; \
+	chk "$$np"  | grep -q 'no function passed' || { echo 'гіпотезу не відхилено'; exit 1; }; \
+	chk "$$dup" | grep -q 'duplicate artifact path' || { echo 'дубль шляху не відхилено'; exit 1; }; \
+	chk "$$two" | grep -q 'exactly one wsm-hwcheck-report' || { echo 'два звіти не відхилено'; exit 1; }; \
+	echo "докази: 4 випадки пройдено"
+
+app-contract-selftest: wsm_app_contract.pas
+	$(FPC) $(FPCFLAGS) -owsw-app-contract wsm_app_contract.pas
+	./wsw-app-contract ../../ui/src app-frame-baseline.txt
+
+artifact-hash-selftest: wsm_artifact_hash.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-artifact-hash wsm_artifact_hash.pas
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	printf 'вміст' > "$$d/a.json"; \
+	h=$$(sha256sum "$$d/a.json" | cut -d' ' -f1); \
+	printf '{"artifacts":[{"path":"a.json","sha256":"%s"}]}' "$$h" > "$$d/ok.json"; \
+	[ "$$(./wsw-artifact-hash "$$d/ok.json" "$$d")" = "OK" ] || { echo 'правильний хеш не прийнято'; exit 1; }; \
+	printf '{"artifacts":[{"path":"a.json","sha256":"%064d"}]}' 0 > "$$d/bad.json"; \
+	./wsw-artifact-hash "$$d/bad.json" "$$d" | grep -q 'sha256 mismatch' || { echo 'підміну не помічено'; exit 1; }; \
+	printf '{"artifacts":[{"path":"nope.json","sha256":"%s"}]}' "$$h" > "$$d/miss.json"; \
+	./wsw-artifact-hash "$$d/miss.json" "$$d" | grep -q 'missing on disk' || { echo 'відсутність не помічено'; exit 1; }; \
+	echo "звірка байтів: 3 випадки пройдено"
+
+safe-path-selftest: wsm_safe_path.pas
+	$(FPC) $(FPCFLAGS) -owsw-safe-path wsm_safe_path.pas
+	@set -e; \
+	[ -z "$$(./wsw-safe-path evidence.json x)" ] || { echo 'безпечний шлях відхилено'; exit 1; }; \
+	[ -z "$$(./wsw-safe-path a/b/c.json x)" ] || { echo 'вкладений шлях відхилено'; exit 1; }; \
+	./wsw-safe-path /etc/passwd x | grep -q 'not a safe' || { echo 'абсолютний шлях пропущено'; exit 1; }; \
+	./wsw-safe-path ../x x | grep -q 'not a safe' || { echo 'траверсал пропущено'; exit 1; }; \
+	./wsw-safe-path a//b x | grep -q 'not a safe' || { echo 'порожня частка пропущена'; exit 1; }; \
+	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo 'хвостовий слеш пропущено'; exit 1; }; \
+	echo "перевірка шляхів: 6 випадків пройдено"
+
+validate-selection-selftest: wsm_validate_selection.pas
+	$(FPC) $(FPCFLAGS) -owsw-validate-selection wsm_validate_selection.pas
+	@set -e; \
+	ok='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	bad='{"disk":"sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	loc='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"u_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	col='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"WSM","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	check() { echo "$$1" > /tmp/sel.json; ./wsw-validate-selection /tmp/sel.json; }; \
+	[ "$$(check "$$ok")" = "OK" ] || { echo 'валідний вибір не пройшов'; exit 1; }; \
+	check "$$bad" | grep -q 'selection.disk' || { echo 'диск не відхилено'; exit 1; }; \
+	check "$$loc" | grep -q 'selection.locale' || { echo 'локаль не відхилено'; exit 1; }; \
+	check "$$col" | grep -q 'selection.label_collision' || { echo 'збіг міток не відхилено'; exit 1; }; \
+	echo "перевірка вибору: 4 випадки пройдено"
+
+build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-build-plan wsm_build_plan.pas
+	for f in ../../tests/fixtures/hardware/*.json; do \
+	  ./wsw-build-plan $$f > /dev/null || exit 1; \
+	done
+	@echo "план складено для всіх фікстур"
+
+summarize-report-selftest: wsm_summarize_report.pas wsm_canonical.pas
+	$(FPC) $(FPCFLAGS) -owsw-summarize-report wsm_summarize_report.pas
+	@echo "звіт: $$(./wsw-summarize-report ../../tests/fixtures/hardware/complete-machine.json | head -1)"
+
+canonical-json-selftest: wsm_canonical_json.pas
+	$(FPC) $(FPCFLAGS) -owsm-canonical-json wsm_canonical_json.pas
+	./wsm-canonical-json --selftest
+
+wsm-pascal-sources: wsm_pascal_sources.pas
+	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
+
+# Українська проєкція ALGO v2.0. Самотест також створює реальний
+# FPC-вхідний файл: перевіряємо не лише текст перекладача, а й компіляцію
+# його результату тим самим FPC, який використовує система.
+wsm-gen-uk-ide: wsm_gen_uk_ide.pas
+	$(FPC) $(FPCFLAGS) -owsm-gen-uk-ide wsm_gen_uk_ide.pas
+
+wsm-uk-ide-selftest: wsm-gen-uk-ide ../../ui/fp/uk-ide.tsv ../../ui/fp/uk-ide.sed
+	./wsm-gen-uk-ide --selftest ../../ui/fp/uk-ide.tsv ../../ui/fp/uk-ide.sed
+
+wsm-pascal-ua-selftest: wsm_pascal_ua_selftest.pas wsm_pascal_ua.pas
+	$(FPC) $(FPCFLAGS) -Fu. -owsm-pascal-ua-selftest wsm_pascal_ua_selftest.pas
+	./wsm-pascal-ua-selftest
+	$(FPC) $(FPCFLAGS) -owsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas
+	./wsm-pascal-ua-smoke
+
+wsm-branch-freshness: wsm_branch_freshness.pas
+	$(FPC) $(FPCFLAGS) -owsm-branch-freshness wsm_branch_freshness.pas
+
+wsm-branch-freshness-selftest: wsm-branch-freshness
+	./wsm-branch-freshness --selftest
+
+# Нативний FPC-перетворювач narinfo для Release assets; без Python і мережі.
+narinfo-tool: $(NARINFO_BINARY)
+
+$(NARINFO_BINARY): wsm_narinfo_to_release_urls.pas
+	mkdir -p ../../build/fpc
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc -o$@ $<
+
+narinfo-selftest: narinfo-tool
+	$(NARINFO_BINARY) --selftest
+
+# FPC parser for WebAssembly Core Module import declarations.
+wsm-wasi-imports-selftest: wsm_wasi_imports_check.pas wasi-capabilities.json
+	mkdir -p ../../build/fpc
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc -o../../build/fpc/wsm_wasi_imports_check wsm_wasi_imports_check.pas
+	../../build/fpc/wsm_wasi_imports_check --selftest
+
+wsm-wasi-imports-check: wsm-wasi-imports-selftest
 
 # Free Vision Unicode target. Only FPC 3.3.1 ships the UDrivers/UViews/UApp
 # units; Guix's 3.2.2 has the single-byte FV units and cannot build this UI.
@@ -72,19 +295,15 @@ WASI_SMOKE_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ac
 
 # Enforce the declaration before running anything: an undeclared import is a
 # defect, and a module that cannot be parsed is a failure - not "no imports".
-wasi-imports: wsm-partition.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-partition.wasm --name wsm-partition \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports: wsm-partition.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-partition.wasm --name wsm-partition --manifest wasi-capabilities.json --exact
 
 # wsm-profile became a witness by taking its evidence bundle on stdin instead of
 # argv[1]; its declared WASI imports are fd_read, fd_write and proc_exit. The
 # declaration is enforced against the module `make wasi` actually produced - a
 # declaration nobody compares is a comment.
-wasi-imports-profile: wsm-profile.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-profile.wasm --name wsm-profile \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports-profile: wsm-profile.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-profile.wasm --name wsm-profile --manifest wasi-capabilities.json --exact
 
 # wsm-preflight became the first collector: it takes PATH, uid, the mount table
 # and the cpuinfo flags on stdin instead of from the environment, geteuid and
@@ -92,10 +311,8 @@ wasi-imports-profile: wsm-profile.wasm
 # proc_exit - a collector's set, not a witness's. The check is exact for the
 # same reason as the others: a module that quietly kept environ_get would import
 # more than the collector allows, and only an exact comparison says so.
-wasi-imports-preflight: wsm-preflight.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-preflight.wasm --name wsm-preflight \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports-preflight: wsm-preflight.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-preflight.wasm --name wsm-preflight --manifest wasi-capabilities.json --exact
 
 # wsm-install was blocked on TProcess, and the honest conversion was not to
 # find a tier that admits a spawn - neither does - but to stop spawning in the
@@ -105,15 +322,13 @@ wasi-imports-preflight: wsm-preflight.wasm
 # check is exact for the same reason as the others: a module that quietly kept
 # args_get, path_filestat_get or the Process unit would import more than the
 # witness tier allows, and only an exact comparison says so.
-wasi-imports-install: wsm-install.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-install.wasm --name wsm-install \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports-install: wsm-install.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-install.wasm --name wsm-install --manifest wasi-capabilities.json --exact
 
 # Every enforced declaration at once. There is still no `wasi-smoke-profile`
 # target: a smoke needs a byte-exact expected fixture, and the only way to obtain
 # one is to run the module in a WASI runtime - which needs ppcrosswasm32, which
-# no runner in this repository has. The input shape is also different from
+# the scheduled FPC runner downloads and installs. The input shape is also different from
 # wsm-partition's (a JSON bundle on stdin, not an options line), so
 # WASI_SMOKE_INPUT is not reusable for it. wsm-preflight's input is a third
 # shape again (a "key value" host facts document), so it has no smoke either.
@@ -125,27 +340,167 @@ wasi-imports-all: wasi-imports wasi-imports-profile wasi-imports-preflight \
 WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios --ack /dev/nvme0n1
 
 # Each WASI build reads exactly one options line from guest stdin. Use the
-# runner's explicit --stdin-text option: piping into the Python process would
+# runner's explicit --stdin-text option: piping into the witness process would
 # feed the runner, not the Wasmtime guest. The runner enforces that stdin and
 # argv are mutually exclusive transports, matching the module's WSM_WASI build.
 wasi-smoke: wasi-smoke-uefi wasi-smoke-bios
 
 wasi-smoke-uefi: wasi-imports
-	python3 ../../scripts/wasi_smoke.py \
+	bash ../../scripts/wasi-smoke.sh \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-uefi.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
 	  --stdin-text "$(WASI_SMOKE_INPUT)"
 
 wasi-smoke-bios: wasi-imports
-	python3 ../../scripts/wasi_smoke.py \
+	bash ../../scripts/wasi-smoke.sh \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-bios.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui *.o *.ppu
+	rm -f $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-manifest bazar-manifest-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu
 
-.PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
-        wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios clean
+.PHONY: all bazar-sign wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
+        wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest clean
+
+# Один запис кешу bazar: narinfo для пакета й перенесення NAR.
+bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-cache bazar_cache.pas
+
+wsm-canonical-selftest: wsm_canonical_selftest.pas wsm_canonical.pas
+	$(FPC) $(FPCFLAGS) -owsm-canonical-selftest wsm_canonical_selftest.pas
+	./wsm-canonical-selftest
+
+bazar-narinfo-route-selftest: bazar_narinfo_route_selftest.pas bazar_narinfo_route.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-route-selftest bazar_narinfo_route_selftest.pas
+	./bazar-narinfo-route-selftest
+
+KISTOCHKA_SIZE_FLAGS ?= -CX -XX -Xs
+
+kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
+	mkdir -p ../../build/fpc/kistochka-test
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-symbols-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-resolver-selftest kistochka/kistochka_resolver_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-resolver-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-expression-selftest kistochka/kistochka_expression_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-expression-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-ast-selftest kistochka/kistochka_ast_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-ast-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-lexer-selftest kistochka/kistochka_lexer_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-lexer-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
+	../../build/fpc/kistochka-test/kistochka-selftest
+	@set -eu; \
+	test_dir=$$(mktemp -d); trap 'rm -rf "$$test_dir"' EXIT; \
+	printf '%s\n' 'program Smoke; begin end.' > "$$test_dir/valid.pas"; \
+	../../build/fpc/kistochka-test/kistochka "$$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	printf '%s\n' 'program AstSmoke; var A: LongInt; begin A := LongWord(1 + 2 * 3); end.' > "$$test_dir/ast.pas"; \
+	../../build/fpc/kistochka-test/kistochka --ast "$$test_dir/ast.pas" > "$$test_dir/ast.out"; \
+	grep -Fx 'Kistochka: syntax accepted' "$$test_dir/ast.out"; \
+	grep -F 'AST nodes: ' "$$test_dir/ast.out"; \
+	grep -F 'akProgram' "$$test_dir/ast.out"; \
+	grep -F 'akExpression' "$$test_dir/ast.out"; \
+	grep -F 'akBinaryExpression' "$$test_dir/ast.out"; \
+	grep -F 'akCallExpression' "$$test_dir/ast.out"; \
+	grep -F 'akNamedType' "$$test_dir/ast.out"; \
+	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
+	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
+	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови'; exit 1; }; fi; \
+	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/invalid.out"; \
+	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/missing.pas" > "$$test_dir/missing.out" 2>&1; then \
+	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
+	grep -F 'kistochka: не вдалося відкрити файл' "$$test_dir/missing.out"; \
+	printf 'program CRLF;\r\nbegin\r\n  ?\r\nend.\r\n' > "$$test_dir/crlf.pas"; \
+	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/crlf.pas" > "$$test_dir/crlf.out" 2>&1; then \
+	  echo 'Кісточка прийняла CRLF fixture з помилкою'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код для CRLF fixture'; exit 1; }; fi; \
+	grep -F ', рядок 3, стовпець 3,' "$$test_dir/crlf.out"; \
+	printf '%s' 'program Exact; begin end.' > "$$test_dir/exact.pas"; \
+	exact_size=$$(wc -c < "$$test_dir/exact.pas"); \
+	padding=$$((1048576 - exact_size)); \
+	printf '%*s' "$$padding" '' >> "$$test_dir/exact.pas"; \
+	test "$$(wc -c < "$$test_dir/exact.pas")" -eq 1048576; \
+	../../build/fpc/kistochka-test/kistochka "$$test_dir/exact.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	printf ' ' >> "$$test_dir/exact.pas"; \
+	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/exact.pas" > "$$test_dir/oversize.out" 2>&1; then \
+	  echo 'Кісточка прийняла файл понад 1 MiB'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для файла понад 1 MiB'; exit 1; }; fi; \
+	grep -F 'файл більший за межу 1 MiB' "$$test_dir/oversize.out"; \
+	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/packed_types.pas kistochka/compat/empty_statements.pas kistochka/compat/unary_signs.pas kistochka/compat/initialized_variables.pas; do \
+	  name=$$(basename "$$source" .pas); \
+	  ../../build/fpc/kistochka-test/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
+	  $(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$name" "$$source"; \
+	  "../../build/fpc/kistochka-test/$$name"; \
+	  echo "PASS: Kistochka accepted and FPC compiled/executed $$name"; \
+	done; \
+	excluded=kistochka/compat/excluded_ansistring.pas; \
+	excluded_name=$$(basename "$$excluded" .pas); \
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$excluded_name" "$$excluded"; \
+	"../../build/fpc/kistochka-test/$$excluded_name"; \
+	if ../../build/fpc/kistochka-test/kistochka "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
+	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
+	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
+	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'; \
+	grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' ../../kernel/src/wsm.memmap.pas > "$$test_dir/wsm.memmap.pas"; \
+	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
+	  echo 'У wsm.memmap залишилися недозволені FPC-директиви'; exit 1; \
+	fi; \
+	if output=$$(../../build/fpc/kistochka-test/kistochka "$$test_dir/wsm.memmap.pas" 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.memmap: %s\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
+	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'; \
+	if output=$$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.gop_surface.pas 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.gop_surface: %s\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
+	echo 'PASS: Kistochka accepts wsm.gop_surface.pas with packed record'; \
+	if output=$$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.rtc.pas 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.rtc.pas: %s\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
+	echo 'PASS: Kistochka accepts wsm.rtc.pas with restricted Intel asm'; \
+	if output=$$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.input.pas 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.input.pas: %s\\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\\n' "$$output"; exit "$$rc"; fi; \
+	echo 'PASS: Kistochka accepts initialized-variable kernel unit wsm.input.pas'; \
+	for source in ../../kernel/src/wsm.boot_desktop.pas ../../kernel/src/wsm.scene_bridge.pas; do \
+	  output=$$(../../build/fpc/kistochka-test/kistochka "$$source" 2>&1) || { printf 'Kistochka rejected UTF-8 kernel unit: %s\n' "$$source"; printf '%s\n' "$$output"; exit 1; }; \
+	  [ "$$output" = 'Kistochka: syntax accepted' ] || { printf 'Unexpected Kistochka output for %s: %s\n' "$$source" "$$output"; exit 1; }; \
+	  echo "PASS: Kistochka accepts UTF-8 kernel unit $$source"; \
+	done; \
+	echo 'Kistochka kernel-source corpus:'; \
+	accepted=0; total=0; \
+	for source in ../../kernel/src/*.pas ../../kernel/src/*.lpr; do \
+	  [ -f "$$source" ] || continue; \
+	  total=$$((total + 1)); \
+	  if output=$$(../../build/fpc/kistochka-test/kistochka "$$source" 2>&1); then \
+	    accepted=$$((accepted + 1)); echo "PASS: $$source"; \
+	  else \
+	    echo "NOT_YET: $$source — $$output"; \
+	  fi; \
+	done; \
+	echo "Kistochka kernel-source coverage: $$accepted/$$total"; \
+	test "$$accepted" -ge 6
+
+	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS)
+	sh kistochka/tests/asm_forms.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
+	sh kistochka/tests/uefi.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
+
+fpc-diagnostics-selftest: wsm_fpc_diagnostics.pas wsm_fpc_diagnostics_selftest.pas
+	$(FPC) $(FPCFLAGS) -owsw-fpc-diagnostics-selftest wsm_fpc_diagnostics_selftest.pas
+	./wsw-fpc-diagnostics-selftest
+
+wasi-sandbox-selftest: wsm_wasi_sandbox.pas wsm_wasi_sandbox_selftest.pas
+	$(FPC) $(FPCFLAGS) -owsw-wasi-sandbox-selftest wsm_wasi_sandbox_selftest.pas
+	./wsw-wasi-sandbox-selftest
+
+wasi-files-selftest: wsm_wasi_files.pas wsm_wasi_files_selftest.pas wsm_wasi_sandbox.pas
+	$(FPC) $(FPCFLAGS) -owsw-wasi-files-selftest wsm_wasi_files_selftest.pas
+	./wsw-wasi-files-selftest
