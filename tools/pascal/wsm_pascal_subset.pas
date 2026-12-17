@@ -448,13 +448,13 @@ begin
   end;
   SelfCheck('ратчет приймає точну межу без зростання',
     RatchetExitCode(RatchetCurrent, RatchetBase) = 0);
-  Inc(RatchetCurrent[0]);
-  SelfCheck('ратчет відхиляє string вище бази ненульовим кодом',
-    RatchetExitCode(RatchetCurrent, RatchetBase) = 1);
-  Dec(RatchetCurrent[0]);
-  Inc(RatchetCurrent[MAXK - 1]);
-  SelfCheck('ратчет відхиляє class вище бази ненульовим кодом',
-    RatchetExitCode(RatchetCurrent, RatchetBase) = 1);
+  for k := 0 to MAXK - 1 do
+  begin
+    Inc(RatchetCurrent[k]);
+    SelfCheck('ратчет відхиляє перевищення: ' + Keys[k],
+      RatchetExitCode(RatchetCurrent, RatchetBase) = 1);
+    Dec(RatchetCurrent[k]);
+  end;
 
   SelfCheck('bounded type після двокрапки виключено',
     (CountBoundedString('var S: string[63];') = 1) and
