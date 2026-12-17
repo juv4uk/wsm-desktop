@@ -41,7 +41,8 @@ function TreeBytes(Fs: TFs; const P: string): Int64;
 
 { Читає верхній рівень смітника. False, якщо смітника нема чи він не читається. }
 function TrashScan(Fs: TFs; const TrashDir: string; out L: TTrashList): Boolean;
-procedure TrashSetSeq(var L: TTrashList; const Path: string; Seq: LongInt);
+procedure TrashSetSeq(var L: TTrashList; Path: PAnsiChar;
+  PathLength: LongInt; Seq: LongInt);
 function TrashBytes(const L: TTrashList): Int64;
 
 { Позначає, що прибрати. NeededBytes/FreeBytes — для tpWhenFull (FreeBytes < 0
@@ -143,16 +144,32 @@ begin
   end;
 end;
 
-procedure TrashSetSeq(var L: TTrashList; const Path: string; Seq: LongInt);
+procedure TrashSetSeq(var L: TTrashList; Path: PAnsiChar;
+  PathLength: LongInt; Seq: LongInt);
 var
-  I: LongInt;
+  I, J: LongInt;
+  SamePath: Boolean;
 begin
+  { Compare an exact byte span. Do not allocate or truncate a filesystem path. }
+  if (Path = nil) or (PathLength <= 0) then
+    Exit;
   for I := 0 to L.N - 1 do
-    if L.E[I].Path.Name = Path then
+  begin
+    if Length(L.E[I].Path.Name) <> PathLength then
+      Continue;
+    SamePath := True;
+    for J := 0 to PathLength - 1 do
+      if L.E[I].Path.Name[J + 1] <> Path[J] then
+      begin
+        SamePath := False;
+        Break;
+      end;
+    if SamePath then
     begin
       L.E[I].Seq := Seq;
       Exit;
     end;
+  end;
 end;
 
 function TrashBytes(const L: TTrashList): Int64;
