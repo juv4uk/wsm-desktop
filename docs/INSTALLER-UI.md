@@ -37,6 +37,17 @@ journal або QEMU end-to-end acceptance для встановлення.
 плану чи hardware report. Невідомі поля й непідтверджені можливості лишаються
 `NOT_VERIFIED`; відмова безпечніша за припущення.
 
+## План установки (#1652)
+
+Модуль `tools/pascal/bazar_install_plan.pas` складає план установки з маніфеста як дані: ціль
+лише файл-образ (блоковий пристрій відхиляється), підтверджені ідентичність цілі, прошивка й
+клас процесора, розкладка, пакети в порядку розгортання, запис kernel-. Однакові входи дають
+байт-ідентичний план із SHA-256. Згода прив'язана до ідентичності цілі й digest плану, фази йдуть
+строго observe, plan, consent, apply, verify, а `InstallPlanMayApply` це єдині ворота перед
+будь-яким записом (#1653). Модуль нічого не відкриває й не пише; вікно підключається в #1654.
+Старий `vy_install_plan` (розкладка для перегляду) лишається, нова логіка його не дублює, а
+користується тими самими розмірами.
+
 ## Перевірки
 
 ```sh
@@ -45,6 +56,7 @@ make -C tools/pascal wsm-hwcheck-selftest
 make -C tools/pascal wsm-preflight-selftest
 make -C tools/pascal wsm-classify-selftest
 make -C tools/pascal wsm-partition-selftest
+make -C tools/pascal bazar-install-plan-selftest
 ```
 
 Повну компіляцію Pascal-джерел виконує workflow **Free Pascal build**. Ці самотести
