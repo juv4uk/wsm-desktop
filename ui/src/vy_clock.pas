@@ -139,16 +139,19 @@ end;
 
 function ClockZoneText(OffsetMinEast: LongInt): TClockText;
 var
-  A: LongInt;
+  A: Int64;
 begin
   if OffsetMinEast = 0 then
     Exit('UTC');
-  A := Abs(OffsetMinEast);
+  { Спершу розширюємо: Abs(Low(LongInt)) не вміщується в LongInt. }
+  A := OffsetMinEast;
+  if A < 0 then
+    A := -A;
   if OffsetMinEast > 0 then
     Result := 'UTC+'
   else
     Result := 'UTC-';
-  Result := Result + OsIntToStr(A div 60);
+  Result := Result + OsIntToStr64(A div 60);
   if A mod 60 <> 0 then
     Result := Result + ':' + Two(A mod 60);
 end;
