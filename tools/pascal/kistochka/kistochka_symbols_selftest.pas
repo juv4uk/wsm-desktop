@@ -187,7 +187,7 @@ begin
     (Declared = 2) and (Duplicates = 0) and (SymCount(Table) = 2));
   Check('AST-built symbol table resolves both names',
     (SymLookup(Table, FindNameOffset('counter'), 7, SourceText) <> NoSymbol) and
-    (SymLookup(Table, FindNameOffset('value'), 5, SourceText) <> NoSymbol));
+    (SymLookup(Table, FindNameOffset('Value'), 5, SourceText) <> NoSymbol));
 end;
 
 procedure TestAstDuplicateDetection;
