@@ -580,6 +580,32 @@ begin
     end;
   Check('пункт без підменю має дію', Ok);
 end;
+
+procedure TestEye;
+begin
+  { Очі сидять на (±13, -20) з радіусом 8. Курсор у центрі — ока нема. }
+  Check('центр не в оці', StarEye(0, 0) = 0, IntToStr(StarEye(0, 0)));
+  Check('між очима ока нема', StarEye(0, -20) = 0, IntToStr(StarEye(0, -20)));
+
+  { Точні центри очей. }
+  Check('ліве око', StarEye(-13, -20) = seLeft, IntToStr(StarEye(-13, -20)));
+  Check('праве око', StarEye(13, -20) = seRight, IntToStr(StarEye(13, -20)));
+
+  { Межа ВХОДИТЬ: умова «> R*R», а не «>=». }
+  Check('рівно на межі лівого ока', StarEye(-13 + 8, -20) = seLeft,
+    IntToStr(StarEye(-13 + 8, -20)));
+  Check('за межею на один піксель', StarEye(-13 + 9, -20) = 0,
+    IntToStr(StarEye(-13 + 9, -20)));
+
+  { Симетрія: та сама відстань ліворуч і праворуч дає те саме око. }
+  Check('симетрія по вертикалі', StarEye(-13, -20 - 8) = seLeft,
+    IntToStr(StarEye(-13, -20 - 8)));
+  Check('за вертикальною межею', StarEye(-13, -20 - 9) = 0,
+    IntToStr(StarEye(-13, -20 - 9)));
+
+  { Далеко від носика — жодного ока. }
+  Check('далеко', StarEye(200, 200) = 0, IntToStr(StarEye(200, 200)));
+end;
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -614,6 +640,7 @@ begin
   TestZoomLevels;
   TestAppMenu;
   TestAppFind;
+  TestEye;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
