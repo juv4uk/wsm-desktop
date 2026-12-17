@@ -28,7 +28,7 @@ begin
   for I := 0 to High(Kinds) do
   begin
     Seen[I] := ObjectKindName(Kinds[I]);
-    if (Seen[I] = '') or (Seen[I] = 'невідомий обʼєкт') then
+    if (Seen[I] = '') or (Seen[I] = 'невідомий об''єкт') then
       Bad := True;
   end;
   for I := 0 to High(Kinds) do
@@ -45,7 +45,7 @@ begin
   InvalidOrdinal := Ord(High(TObjectKind));
   Inc(InvalidOrdinal);
   Check('невідомий вид названо чесно',
-    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'невідомий обʼєкт');
+    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'невідомий об''єкт');
 end;
 
 begin
