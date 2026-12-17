@@ -122,6 +122,17 @@ begin
   Check(not ActionCanRunInContext(ActionB, acDesk),
     'вимкнену дію не можна виконати');
 
+  Index := Ord(aaDisabled) + 1;
+  ActionB := BuildAction('editor.invalid-availability', 'Невідомий стан',
+    'editor', 65, 0, 0, False, [acDesk]);
+  ActionB.Availability := TActionAvailability(Index);
+  Check(not ActionRegistryRegister(Registry, ActionB, Error),
+    'невідомий ordinal стану дії відхиляється');
+  Check(Error = 'невідомий стан дії',
+    'відмова реєстрації пояснює невідомий ordinal');
+  Check(Registry.Count = 4,
+    'невідомий ordinal не змінює реєстр');
+
   Check(ActionRegistrySetState(Registry, 'editor.build', aaDisabled,
     'компілятор недоступний', True, Error),
     'стан дії можна вимкнути з поясненням і позначкою');
@@ -141,6 +152,17 @@ begin
     'дію можна знову увімкнути');
   Check(ActionCanRunInContext(Registry.Items[0], acWindow),
     'увімкнена дія доступна у своєму контексті');
+
+  Index := Ord(aaDisabled) + 1;
+  Check(not ActionRegistrySetState(Registry, 'editor.build',
+    TActionAvailability(Index), '', True, Error),
+    'невідомий ordinal нового стану відхиляється');
+  Check(Error = 'невідомий стан дії',
+    'відмова зміни стану пояснює невідомий ordinal');
+  Check((Registry.Items[0].Availability = aaEnabled) and
+    (Registry.Items[0].DisabledReason = '') and
+    (not Registry.Items[0].Checked),
+    'відмова зі зіпсованим ordinal атомарна');
   Check(not ActionCanRunInContext(Registry.Items[0], acDesk),
     'увімкнена дія не виходить за межі свого контексту');
 
