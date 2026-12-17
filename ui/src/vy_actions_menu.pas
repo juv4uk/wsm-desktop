@@ -26,13 +26,13 @@ const
 type
   TMenuEntry = record
     ActionIndex: LongInt;
-    Caption: string;
-    Group: string;
+    Caption: ShortString;
+    Group: ShortString;
     Order: LongInt;
     Enabled: Boolean;
     Checked: Boolean;
-    DisabledReason: string;
-    ShortcutText: string;
+    DisabledReason: ShortString;
+    ShortcutText: ShortString;
   end;
 
   TMenuModel = record
@@ -41,7 +41,7 @@ type
   end;
 
 { Текст скорочення: «Ctrl+Shift+A». Порожній рядок, якщо скорочення нема. }
-function ShortcutToText(const S: TActionShortcut): string;
+function ShortcutToText(const S: TActionShortcut): ShortString;
 
 { Пункти меню для контексту, впорядковані за Order. }
 function BuildMenu(const Registry: TActionRegistry;
@@ -49,7 +49,7 @@ function BuildMenu(const Registry: TActionRegistry;
 
 implementation
 
-function ShortcutToText(const S: TActionShortcut): string;
+function ShortcutToText(const S: TActionShortcut): ShortString;
 begin
   Result := '';
   if not S.Present then Exit;
