@@ -5,7 +5,7 @@
 program vy_wasi_selftest;
 
 uses
-  vy_wasm, vy_wasi;
+  SysUtils, Classes, vy_wasm, vy_wasi, wsm_wasi_files;
 
 var
   Checks, Failures: LongInt;
@@ -67,6 +67,81 @@ var
   Err: string;
   Good: AnsiString;
 
+function DecodeLe64(const Bytes: AnsiString): QWord;
+var
+  I: LongInt;
+begin
+  Result := 0;
+  if Length(Bytes) <> 8 then Exit;
+  for I := 0 to 7 do
+    Result := Result or (QWord(Byte(Bytes[I + 1])) shl (I * 8));
+end;
+
+procedure TestFdSeekAbi;
+var
+  Root, FileName: string;
+  Contents, Data, Raw: AnsiString;
+  Stream: TFileStream;
+  Fd, HostId, K: LongInt;
+  Args: array[0..3] of QWord;
+  Res: QWord;
+  Trap: TWasmTrap;
+begin
+  Root := '/tmp/vy-wasi-fd-seek-selftest';
+  ForceDirectories(Root);
+  FileName := IncludeTrailingPathDelimiter(Root) + 'seek.txt';
+  Contents := 'abcdef';
+  Stream := TFileStream.Create(FileName, fmCreate);
+  try
+    Stream.WriteBuffer(Contents[1], Length(Contents));
+  finally
+    Stream.Free;
+  end;
+
+  H := Default(TWasiHost);
+  Check('fd_seek: хост видав теку', WasiHostGrantDir(H, Root));
+  Fd := WasiFileOpen(H.Files, 'seek.txt');
+  Check('fd_seek: файл відкрито', Fd >= 3);
+  Inst := Default(TWasmInst);
+  SetLength(Inst.Mem, 64);
+  HostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_seek');
+
+  { fd_seek(fd, offset:i64, whence:i32, newoffset:i32*). Offset 2 —
+    безпосереднє 64-бітне значення, не вказівник на гостьову пам'ять. }
+  Args[0] := QWord(Fd);
+  Args[1] := 2;
+  Args[2] := 0;
+  Args[3] := 16;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 4, Res);
+  Check('fd_seek: абсолютне зміщення прийняте', (Trap = wtNone) and (Res = 0));
+  Check('fd_seek: newoffset записано як i64',
+    WasmMemRead(Inst, 16, 8, Raw) and (DecodeLe64(Raw) = 2));
+
+  { CUR з від'ємним i64 offset перевіряє знакове трактування ABI. }
+  Args[1] := QWord(Int64(-1));
+  Args[2] := 1;
+  Args[3] := 24;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 4, Res);
+  Check('fd_seek: від' + #39 + 'ємне відносне зміщення', (Trap = wtNone) and (Res = 0));
+  Check('fd_seek: повернуто нову позицію 1',
+    WasmMemRead(Inst, 24, 8, Raw) and (DecodeLe64(Raw) = 1));
+
+  { Непридатний вказівник не повинен змінити позицію файла. }
+  Args[1] := 0;
+  Args[2] := 0;
+  Args[3] := 60;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 4, Res);
+  Check('fd_seek: хибний newoffset pointer дає EFAULT',
+    (Trap = wtNone) and (Res = 21));
+  K := WasiFileRead(H.Files, Fd, 1, Data);
+  Check('fd_seek: EFAULT не змінив позицію файла', (K = 1) and (Data = 'b'));
+
+  WasiFileClose(H.Files, Fd);
+  WasiFilesCloseAll(H.Files);
+  DeleteFile(FileName);
+  RemoveDir(Root);
+end;
+
 begin
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
   begin
@@ -123,6 +198,8 @@ begin
     '0A 09 01 07 00 03 40 0C 00 0B 0B');
   Err := WasiRun(Good, [], 5000, Inst, H);
   Check('нескінченний _start зупиняє паливо', Pos('паливо', Err) > 0);
+
+  TestFdSeekAbi;
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then

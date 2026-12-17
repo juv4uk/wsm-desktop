@@ -126,7 +126,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
         )
         self.assertEqual(trigger.get("types"), ["completed"])
         self.assertEqual(reporter.get("permissions"), {})
-        self.assertEqual(set((reporter.get("jobs") or {}).keys()), {"report-failure"})
+        self.assertEqual(set((reporter.get("jobs") or {}).keys()), {"report-failure", "report-main-failure"})
         gate = str(reporter["jobs"]["report-failure"].get("if", ""))
         self.assertIn("refs/heads/main", gate)
         self.assertIn("workflow_run.conclusion", gate)

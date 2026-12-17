@@ -14,7 +14,10 @@ interface
 uses
   SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF},
   bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo,
-  bazar_guix_signature, bazar_trust_store, vy_card;
+  bazar_guix_signature, bazar_trust_store, bazar_trust_bridge,
+  { vy_card лишається заради картки (TCard, CardParse); граматику ID пакета
+    менеджер бере напряму з vy_package_id. }
+  vy_card, vy_package_id;
 
 const
   HashChars = 7;
@@ -32,6 +35,8 @@ type
 
 { Публічний низькорівневий API, який використовує чинний CLI self-test. }
 function IsHex(const T: string): Boolean;
+function ValidPackageName(const N: string): Boolean;
+function CreateStageDir(const Parent, Prefix: string): string;
 function ValidInstallId(const Id: string): Boolean;
 procedure RequireRegularInputFile(const Path, Purpose: string);
 procedure RemoveInstalled(const PackageId, Root: string);
@@ -147,8 +152,9 @@ end;
 
 function ValidInstallId(const Id: string): Boolean;
 begin
-  { Не дублюємо граматику: картка й менеджер мають приймати ті самі ID. }
-  Result := CardPackageIdValid(Id);
+  { Не дублюємо граматику: картка, менеджер і маніфест мають приймати ті самі ID.
+    Джерело правила одне — vy_package_id.PackageIdValid. }
+  Result := PackageIdValid(Id);
 end;
 
 { Архіви відкриваємо лише після lstat-перевірки: FIFO не має права зависити install/unpack. }
@@ -559,7 +565,7 @@ begin
         raise ENar.Create('narinfo не знайдено: ' + NarInfoPath);
       if not NarInfoMatches(NarInfoText, Hash, QWord(F.Size), NarInfoError) then
         raise ENar.Create('narinfo не підтверджує архів: ' + NarInfoError);
-      if Pos('Signature:', NarInfoText) > 0 then
+      if HasSignatureField(RawByteString(NarInfoText)) then
       begin
         if TrustedKeysDir = '' then
           raise ENar.Create('narinfo має Signature, але --trusted-keys не задано');
