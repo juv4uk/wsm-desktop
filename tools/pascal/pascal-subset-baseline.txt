@@ -55,7 +55,7 @@
 # іменованого TDiskNum = string[31]: 1441 -> 1438.
 #
 string=1442
-array of=76
+array of=78
 try=46
 TStringList=27
 class=13
