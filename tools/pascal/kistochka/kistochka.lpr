@@ -351,7 +351,7 @@ begin
     NameLength, Qualified) do
   begin
     if Qualified or (NameLength > 60) then
-      Stop('kistochka: складені імена модулів не підтримуються', 1);
+      Stop('kistochka: некоректне ім''я модуля у uses', 1);
     SetLength(Name, NameLength);
     Move(Module.Source[NameOffset], Name[1], NameLength);
     Known := False;

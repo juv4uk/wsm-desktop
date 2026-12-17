@@ -66,21 +66,23 @@ begin
   EditorBuildOutputLine('demo.pas(6,3) Warning: і так теж', Wm, Damage);
   Check(EditorDiagnosticCount = 2, 'дві діагностики з двох рядків виводу');
 
-  { 2. Клік по першій веде рівно на 3:5. }
+  { FPC нумерує рядки й стовпці з 1, а буфер — з 0: EditorApplyPendingGoto
+    віднімає одиницю. Тому діагностика 3:5 ставить курсор на 2:4. }
+  { 2. Клік по першій веде рівно туди, де сказав компілятор. }
   EditorNavigateTo('demo.pas', 3, 5, Wm, Damage);
-  Check((CursorLine = 3) and (CursorCol = 5), 'перша діагностика → рядок 3, стовпець 5');
+  Check((CursorLine = 2) and (CursorCol = 4), 'перша діагностика 3:5 → курсор 2:4');
 
   { 3. Клік по другій веде на 6:3. }
   EditorNavigateTo('demo.pas', 6, 3, Wm, Damage);
-  Check((CursorLine = 6) and (CursorCol = 3), 'друга діагностика → рядок 6, стовпець 3');
+  Check((CursorLine = 5) and (CursorCol = 2), 'друга діагностика 6:3 → курсор 5:2');
 
   { 4. Порожній шлях означає «той самий файл». }
   EditorNavigateTo('', 2, 1, Wm, Damage);
-  Check((CursorLine = 2) and (CursorCol = 1), 'порожній шлях → поточний файл');
+  Check((CursorLine = 1) and (CursorCol = 0), 'порожній шлях → поточний файл');
 
   { 5. Стовпець за кінцем рядка не виносить курсор за межі буфера. }
   EditorNavigateTo('demo.pas', 2, 999, Wm, Damage);
-  Check(CursorLine = 2, 'стовпець за кінцем рядка лишає курсор у тому ж рядку');
+  Check(CursorLine = 1, 'стовпець за кінцем рядка лишає курсор у тому ж рядку');
 
   { 6. Інший файл при незміненому буфері — це запит на відкриття, а не стрибок. }
   EditorNavigateTo('other.pas', 4, 2, Wm, Damage);
