@@ -15,7 +15,7 @@ unit kistochka_ast;
 interface
 
 const
-  KISTOCHKA_AST_MAX_NODES = 32768;
+  KISTOCHKA_AST_MAX_NODES = 65536;
   KISTOCHKA_AST_NO_NODE = -1;
   { Модифікатори підпрограми (біти у Value вузла akRoutineDeclaration). }
   KISTOCHKA_ROUTINE_CDECL = 1;
