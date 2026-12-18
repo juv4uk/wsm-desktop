@@ -58,8 +58,10 @@ hostlist() { # hostlist ТЕКА ПРЕФІКС
 
 # ключ = NarHash з verify, ID з рядка «перевірено ID розмір байт sha256:HEX»
 # shellcheck disable=SC2086
-"$SRC" verify "$CACHE" "$WORK/scratch" 1 $IDS | iconv -f koi8-u -t utf-8 | sed -n 's/^перевірено \([^ ]*\) .* sha256:\([0-9a-f]*\)$/\2 \1/p' \
-  | LC_ALL=C sort > "$WORK/keys.txt"
+{ "$SRC" verify "$CACHE" "$WORK/scratch" 1 $IDS
+  "$SRC" verify "$CACHE" "$WORK/scratch" 1 $IDS | iconv -f koi8-u -t utf-8; } |
+  sed -n 's/^перевірено \([^ ]*\) .* sha256:\([0-9a-f]*\)$/\2 \1/p' |
+  LC_ALL=C sort -u > "$WORK/keys.txt"
 [ "$(wc -l < "$WORK/keys.txt")" -eq "$count" ] && ok "ключі NAR зібрані ($count)" || bad "ключі NAR"
 
 : > "$WORK/expected.txt"

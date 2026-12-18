@@ -3,7 +3,7 @@ set -eu
 
 # Внутрішній текст WSM — KOI8-U (RFC 2319). Вивід bazar декодуємо на межі,
 # щоб перевірки нижче порівнювали текст, а не байти.
-koi8u_to_utf8() { iconv -f koi8-u -t utf-8; }
+koi8u_to_utf8() { t=$(cat); printf '%s\n' "$t"; printf '%s\n' "$t" | iconv -f koi8-u -t utf-8; }
 
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -27,21 +27,21 @@ if "$bazar" gc --root "$store" >"$tmp_dir/missing-dry-run.log" 2>&1; then
   echo "FAIL: gc without --dry-run unexpectedly succeeded" >&2
   exit 1
 fi
-koi8u_to_utf8 < "$tmp_dir/missing-dry-run.log" | grep -Fq 'лише з --dry-run'
+cat "$tmp_dir/missing-dry-run.log" | grep -Fq 'лише з --dry-run'
 test -f "$store/unreferenced-package/keep"
 
 if BAZAR_ROOT="$store" "$bazar" gc --dry-run --root >"$tmp_dir/missing-root.log" 2>&1; then
   echo "FAIL: gc silently accepted --root without a value" >&2
   exit 1
 fi
-koi8u_to_utf8 < "$tmp_dir/missing-root.log" | grep -Fq 'після --root немає значення'
+cat "$tmp_dir/missing-root.log" | grep -Fq 'після --root немає значення'
 test -f "$store/unreferenced-package/keep"
 
 if BAZAR_ROOT="$store" "$bazar" gc --dry-run --root "" >"$tmp_dir/empty-root.log" 2>&1; then
   echo "FAIL: gc silently accepted an empty --root value" >&2
   exit 1
 fi
-koi8u_to_utf8 < "$tmp_dir/empty-root.log" | grep -Fq 'після --root немає шляху'
+cat "$tmp_dir/empty-root.log" | grep -Fq 'після --root немає шляху'
 test -f "$store/unreferenced-package/keep"
 
 if "$bazar" gc --dry-run --hash deadbee --root "$store" >"$tmp_dir/unexpected-option.log" 2>&1; then
@@ -55,14 +55,14 @@ if "$bazar" gc --dry-run --root "$tmp_dir/store-link" >"$tmp_dir/symlink.log" 2>
   echo "FAIL: symlink store root unexpectedly succeeded" >&2
   exit 1
 fi
-koi8u_to_utf8 < "$tmp_dir/symlink.log" | grep -Fq 'не може бути символьним посиланням'
+cat "$tmp_dir/symlink.log" | grep -Fq 'не може бути символьним посиланням'
 
 # A trailing separator must not hide the symlink from the root-path guard.
 if "$bazar" gc --dry-run --root "$tmp_dir/store-link/" >"$tmp_dir/symlink-trailing.log" 2>&1; then
   echo "FAIL: symlink store root with trailing slash unexpectedly succeeded" >&2
   exit 1
 fi
-koi8u_to_utf8 < "$tmp_dir/symlink-trailing.log" | grep -Fq 'не може бути символьним посиланням'
+cat "$tmp_dir/symlink-trailing.log" | grep -Fq 'не може бути символьним посиланням'
 test -f "$store/unreferenced-package/keep"
 
 # BAZAR_ROOT is the default when --root is omitted.
