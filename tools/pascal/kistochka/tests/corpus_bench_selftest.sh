@@ -1,0 +1,72 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Самотест точності корпусного виміру; FPC не потрібен.
+set -eu
+
+script_dir=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+bench="$script_dir/corpus_bench.sh"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT HUP INT TERM
+mkdir -p "$work/corpus" "$work/high" "$work/fallback"
+: > "$work/corpus/sample.pas"
+
+cat > "$work/kistochka" <<'STUB'
+#!/bin/sh
+exit 0
+STUB
+chmod +x "$work/kistochka"
+
+# Детермінований високоточний годинник: два прогони тривають 0.1 і 0.3 мс.
+cat > "$work/high/date" <<'STUB'
+#!/bin/sh
+[ "${1:-}" = '+%s%N' ] || exit 1
+count=0
+[ ! -f "$FAKE_DATE_STATE" ] || read -r count < "$FAKE_DATE_STATE"
+count=$((count + 1))
+printf '%s\n' "$count" > "$FAKE_DATE_STATE"
+case "$count" in
+  1) offset=0 ;;
+  2) offset=100000 ;;
+  3) offset=200000 ;;
+  4) offset=500000 ;;
+  *) offset=$((500000 + count * 100000)) ;;
+esac
+printf '%s\n' "$((1700000000000000000 + offset))"
+STUB
+chmod +x "$work/high/date"
+FAKE_DATE_STATE="$work/high.state" PATH="$work/high:$PATH" \
+  sh "$bench" "$work/kistochka" "$work/corpus" 2 > "$work/high.out"
+grep -F 'total_median_ns=200000' "$work/high.out" >/dev/null
+grep -F 'sample.pas: 0.200 мс (0.100—0.300 мс)' "$work/high.out" >/dev/null
+grep -F 'time_unit=ns runs=2' "$work/high.out" >/dev/null
+
+# Запасний шлях: обидва точні формати не підтримуються, лишаються секунди.
+cat > "$work/fallback/date" <<'STUB'
+#!/bin/sh
+case "${1:-}" in
+  '+%s%N') echo '1700000000N' ;;
+  '+%s%3N') echo '1700000000000N' ;;
+  '+%s')
+    count=0
+    [ ! -f "$FAKE_DATE_STATE" ] || read -r count < "$FAKE_DATE_STATE"
+    count=$((count + 1))
+    printf '%s\n' "$count" > "$FAKE_DATE_STATE"
+    echo $((1700000000 + count))
+    ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$work/fallback/date"
+FAKE_DATE_STATE="$work/fallback.state" PATH="$work/fallback:$PATH" \
+  sh "$bench" "$work/kistochka" "$work/corpus" 1 > "$work/fallback.out"
+grep -F 'total_median_ns=1000000000' "$work/fallback.out" >/dev/null
+
+if sh "$bench" "$work/kistochka" "$work/corpus" 0 > "$work/invalid.out" 2>&1; then
+  echo 'FAIL: нуль повторів прийнято' >&2
+  exit 1
+else
+  rc=$?
+  [ "$rc" -eq 2 ] || { echo "FAIL: код некоректних повторів $rc" >&2; exit 1; }
+fi
+
+echo 'PASS: corpus benchmark nanosecond precision, even median, fallback clock, and invalid runs'
