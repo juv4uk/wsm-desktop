@@ -2613,6 +2613,7 @@ var
   Skip: LongInt;
   Code: Byte;
   Unsigned: Boolean;
+  ElemSize: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -2656,6 +2657,34 @@ begin
       Fail(ceTypeMismatch, Node);
       Exit;
     end;
+  end;
+
+  { Арифметика вказівників мусить бути ДО перевірки збігу класів:
+    у PByte + 2 ліворуч ecP, праворуч ecS, і перевірка інакше падає. }
+  if (L.Cls = ecP) and
+     ((Op = Ord(tkPlus)) or (Op = Ord(tkMinus))) and
+     ClassIsInt(R.Cls) then
+  begin
+    { FPC масштабує зсув на розмір цільового типу: ^LongInt + 1
+      зсуває на 4 байти, PByte + 1 — на один. Перевірено на еталоні. }
+    ElemSize := 1;
+    if (L.Desc >= 0) and IsPointerDesc(L.Desc) and
+       (Descs[L.Desc].Target >= 0) then
+      ElemSize := Descs[Descs[L.Desc].Target].Size;
+    if ElemSize < 1 then
+      ElemSize := 1;
+    if ElemSize > 1 then
+    begin
+      Emit3($48, $69, $C9);              { imul rcx, rcx, imm32 }
+      EmitNumber(ElemSize, 4);
+    end;
+    if Op = Ord(tkPlus) then
+      Emit3($48, $01, $C8)               { add rax, rcx }
+    else
+      Emit3($48, $29, $C8);              { sub rax, rcx }
+    Result := ExprOfDesc(L.Desc);
+    Result.IsConst := False;
+    Exit;
   end;
 
   if L.Cls <> R.Cls then
