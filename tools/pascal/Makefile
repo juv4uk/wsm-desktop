@@ -495,6 +495,7 @@ kistochka-corpus-bench: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kisto
 kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
 	sh kistochka/tests/grammar-diagrams.sh
+	sh kistochka/tests/ast_names.sh
 	sh kistochka/tests/readme-codegen-refs.sh
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -ogrammar-check kistochka/tests/grammar_check.lpr
 	../../build/fpc/kistochka-test/grammar-check

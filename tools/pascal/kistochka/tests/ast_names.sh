@@ -1,0 +1,41 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Кожен вид вузла AST має назву в WriteNodeKind.
+#
+# Перевірка статична, без збирання й без прогону: властивість стосується
+# тексту двох файлів, а не поведінки бінарника. Спершу я пробував гнати
+# --ast на фікстурі, але дамп не показує всі види (типи й літерали множин
+# у нього не потрапляють), і вартовий падав на власній фікстурі, а не на
+# дефекті. Статична звірка ловить саме те, що треба: пропущену назву.
+
+set -eu
+
+here=$(dirname "$0")
+root=$here/..
+ast=$root/kistochka_ast.pas
+drv=$root/kistochka.lpr
+
+[ -f "$ast" ] || { echo "FAIL: немає $ast"; exit 1; }
+[ -f "$drv" ] || { echo "FAIL: немає $drv"; exit 1; }
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# Значення переліку TAstNodeKind.
+sed -n '/TAstNodeKind = (/,/);/p' "$ast" |
+  tr -d ' ' | tr ',' '\n' | grep '^ak' | sed 's/[;)]//g' | sort -u >"$work/enum.txt"
+
+# Назви, які WriteNodeKind справді друкує.
+sed -n '/procedure WriteNodeKind/,/^end;/p' "$drv" |
+  grep -oE "ak[A-Za-z]+" | sort -u >"$work/named.txt"
+
+[ -s "$work/enum.txt" ] || { echo "FAIL: перелік TAstNodeKind не знайдено"; exit 1; }
+
+missing=$(comm -23 "$work/enum.txt" "$work/named.txt")
+if [ -n "$missing" ]; then
+  echo "FAIL: види вузлів без назви в WriteNodeKind:"
+  echo "$missing" | sed 's/^/  /'
+  exit 1
+fi
+
+echo "AST-NAMES-PASS: $(wc -l <"$work/enum.txt" | tr -d ' ') видів вузлів, усі названі"
