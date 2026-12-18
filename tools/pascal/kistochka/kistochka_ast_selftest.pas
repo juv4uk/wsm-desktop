@@ -165,7 +165,7 @@ begin
   for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
     NodeId := AstNewNode(Arena, akEmptyStatement, 0, 0, 0, 0);
 
-  Check('арена приймає рівно 4096 вузлів',
+  Check('арена приймає рівно KISTOCHKA_AST_MAX_NODES вузлів',
     Arena.Count = KISTOCHKA_AST_MAX_NODES);
   Check('останній допустимий вузол створено',
     NodeId = KISTOCHKA_AST_MAX_NODES - 1);
