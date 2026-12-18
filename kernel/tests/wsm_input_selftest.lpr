@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Ğ¡Ğ°Ğ¼Ğ¾Ñ‚ĞµÑÑ‚ freestanding PS/2 decoder and vy_events-compatible input queue. }
+{ óÁÍÏÔÅÓÔ freestanding PS/2 decoder and vy_events-compatible input queue. }
 program wsm_input_selftest;
 
 {$mode objfpc}{$H+}
@@ -112,7 +112,7 @@ begin
   Check('queue remains readable after overflow', WsmInputPop(E) and (E.Key = Ord('a')));
 
   WriteLn;
-  WriteLn(Format('ĞŸĞµÑ€ĞµĞ²Ñ–Ñ€Ğ¾Ğº: %d, Ğ¿Ñ€Ğ¾Ğ²Ğ°Ğ»Ñ–Ğ²: %d', [Checks, Failures]));
+  WriteLn(Format('ğÅÒÅ×¦ÒÏË: %d, ĞÒÏ×ÁÌ¦×: %d', [Checks, Failures]));
   if Failures <> 0 then Halt(1);
-  WriteLn('Ğ Ğ•Ğ—Ğ£Ğ›Ğ¬Ğ¢ĞĞ¢: OK');
+  WriteLn('òåúõìøôáô: OK');
 end.

@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ п©п╟п╨п╣я┌я√п╡ п©п╬п╨п╬п╩я√п╫п╫я▐ я┐ п╡я√п╨п╫я√ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ (#1654): п╥п╡я√я┌ п©я─п╬п╡п╟п╧п╢п╣я─п╟, п╫п╬я─п╪п╟п╩я√п╥п╟я├я√я▐,
-  я┌п╣п╨я│я┌, п╢п╬п╨п╟п╥п╦ п╧ я│п©я─п╟п╡п╤п╫я√п╧ п╢я√п╟п╩п╬пЁ п╨я─п╬п╨я┐ б╚п≈пЁп╬п╢п╟б╩.
+{ Самотест пакет╕в покол╕ння у в╕кн╕ ╕нсталятора (#1654): зв╕т провайдера, нормал╕зац╕я,
+  текст, докази й справжн╕й д╕алог кроку ~Згода~.
 
-  п≈п╟п©я┐я│п╨: vy_install_pkgs_selftest --selftest }
+  Запуск: vy_install_pkgs_selftest --selftest }
 
 program vy_install_pkgs_selftest;
 
@@ -71,15 +71,15 @@ end;
 
 procedure TestSizes;
 begin
-  Check('я─п╬п╥п╪я√я─: 0 п╠п╟п╧я┌я√п╡', PkgSizeText(0) = '0 п▒');
-  Check('я─п╬п╥п╪я√я─: 1 п╠п╟п╧я┌', PkgSizeText(1) = '1 п▒');
-  Check('я─п╬п╥п╪я√я─: 1023 п╠п╟п╧я┌п╦', PkgSizeText(1023) = '1023 п▒');
-  Check('я─п╬п╥п╪я√я─: 1024 я├п╣ 1 п я√п▒', PkgSizeText(1024) = '1 п я√п▒');
-  Check('я─п╬п╥п╪я√я─: 1025 п╬п╨я─я┐пЁп╩я▌я■я┌я▄я│я▐ п╡пЁп╬я─я┐', PkgSizeText(1025) = '2 п я√п▒');
-  Check('я─п╬п╥п╪я√я─: 1 п°я√п▒', PkgSizeText(1024 * 1024) = '1 п°я√п▒');
-  Check('я─п╬п╥п╪я√я─: 445483000 я├п╣ 425 п°я√п▒', PkgSizeText(445483000) = '425 п°я√п▒');
-  Check('я─п╬п╥п╪я√я─: 1 п⌠я√п▒', PkgSizeText(Int64(1024) * 1024 * 1024) = '1 п⌠я√п▒');
-  Check('я─п╬п╥п╪я√я─: п╡я√п╢Б─≥я■п╪п╫п╣ п╫п╣ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡я√п╢Б─≥я■п╪п╫п╦п╪', PkgSizeText(-5) = '0 п▒');
+  Check('розм╕р: 0 байт╕в', PkgSizeText(0) = '0 Б');
+  Check('розм╕р: 1 байт', PkgSizeText(1) = '1 Б');
+  Check('розм╕р: 1023 байти', PkgSizeText(1023) = '1023 Б');
+  Check('розм╕р: 1024 це 1 К╕Б', PkgSizeText(1024) = '1 К╕Б');
+  Check('розм╕р: 1025 округлю╓ться вгору', PkgSizeText(1025) = '2 К╕Б');
+  Check('розм╕р: 1 М╕Б', PkgSizeText(1024 * 1024) = '1 М╕Б');
+  Check('розм╕р: 445483000 це 425 М╕Б', PkgSizeText(445483000) = '425 М╕Б');
+  Check('розм╕р: 1 Г╕Б', PkgSizeText(Int64(1024) * 1024 * 1024) = '1 Г╕Б');
+  Check('розм╕р: в╕д~╓мне не лиша╓ться в╕д~╓мним', PkgSizeText(-5) = '0 Б');
 end;
 
 procedure TestNormalize;
@@ -88,39 +88,39 @@ var
 begin
   C := Good;
   PkgSettle(C);
-  Check('п╢п╬п╠я─п╦п╧ п╥п╡я√я┌ п╩п╦я┬п╟я■я┌я▄я│я▐ п╢п╬я│я┌я┐п©п╫п╦п╪', C.Available and (C.Refusal = '') and (C.Count = 3));
+  Check('добрий зв╕т лиша╓ться доступним', C.Available and (C.Refusal = '') and (C.Count = 3));
   PkgClear(R);
-  Check('п©п╬я─п╬п╤п╫я√п╧ п╥п╡я√я┌ я├п╣ п╡я√п╢п╪п╬п╡п╟ п╥ п©я─п╦я┤п╦п╫п╬я▌', Refused(R));
+  Check('порожн╕й зв╕т це в╕дмова з причиною', Refused(R));
   R := Good;
   R.Available := False;
   C := R;
   PkgSettle(C);
-  Check('Available=False п╠п╣п╥ п©я─п╦я┤п╦п╫п╦ п╬я┌я─п╦п╪я┐я■ п©я─п╦я┤п╦п╫я┐', C.Refusal <> '');
-  R.Refusal := 'п╫п╬я│я√п╧ п╫п╣ п╡я│я┌п╟п╡п╩п╣п╫п╬';
+  Check('Available=False без причини отриму╓ причину', C.Refusal <> '');
+  R.Refusal := 'нос╕й не вставлено';
   C := R;
   PkgSettle(C);
-  Check('п©я─п╦я┤п╦п╫п╟ п╢п╤п╣я─п╣п╩п╟ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐', C.Refusal = 'п╫п╬я│я√п╧ п╫п╣ п╡я│я┌п╟п╡п╩п╣п╫п╬');
-  Check('п©я─п╦ п╡я√п╢п╪п╬п╡я√ я│п©п╦я│п╬п╨ п╬я┤п╦я┴п╣п╫п╬', C.Count = 0);
+  Check('причина джерела збер╕га╓ться', C.Refusal = 'нос╕й не вставлено');
+  Check('при в╕дмов╕ список очищено', C.Count = 0);
   R := Good; R.Generation := 0;
-  Check('п©п╬п╨п╬п╩я√п╫п╫я▐ 0 п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(R));
+  Check('покол╕ння 0 в╕дхиля╓ться', Refused(R));
   R := Good; R.Count := 0;
-  Check('Available п╠п╣п╥ п©п╟п╨п╣я┌я√п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(R));
+  Check('Available без пакет╕в в╕дхиля╓ться', Refused(R));
   R := Good; R.Count := PkgItemMax + 1;
-  Check('п╨я√п╩я▄п╨я√я│я┌я▄ п©п╬п╫п╟п╢ п╩я√п╪я√я┌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(R));
+  Check('к╕льк╕сть понад л╕м╕т в╕дхиля╓ться', Refused(R));
   R := Good; R.Items[1].Id := '';
-  Check('п©п╬я─п╬п╤п╫я√п╧ ID п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(R));
+  Check('порожн╕й ID в╕дхиля╓ться', Refused(R));
   R := Good; R.Items[1].Id := 'a b-1.0-1234567';
-  Check('п©я─п╬п╠я√п╩ п╡ ID п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(R));
+  Check('проб╕л в ID в╕дхиля╓ться', Refused(R));
   R := Good; R.Items[1].Id := 'x' + #10 + 'yyyyyyyy';
-  Check('п╨п╣я─я┐п╡п╟п╩я▄п╫п╦п╧ я│п╦п╪п╡п╬п╩ п╡ ID п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(R));
+  Check('керувальний символ в ID в╕дхиля╓ться', Refused(R));
   R := Good; R.Items[1].Id := 'ab';
-  Check('п╥п╟п╨п╬я─п╬я┌п╨п╦п╧ ID п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(R));
+  Check('закороткий ID в╕дхиля╓ться', Refused(R));
   R := Good; R.Items[1].Size := 0;
-  Check('я─п╬п╥п╪я√я─ 0 п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(R));
+  Check('розм╕р 0 в╕дхиля╓ться', Refused(R));
   R := Good; R.Items[1].Size := Int64(5) * 1024 * 1024 * 1024;
-  Check('я─п╬п╥п╪я√я─ п©п╬п╫п╟п╢ 4 п⌠я√п▒ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(R));
+  Check('розм╕р понад 4 Г╕Б в╕дхиля╓ться', Refused(R));
   R := Good; R.Items[2].Id := R.Items[0].Id;
-  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ ID п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(R));
+  Check('повторний ID в╕дхиля╓ться', Refused(R));
 end;
 
 procedure TestSummary;
@@ -130,20 +130,20 @@ var
   I: LongInt;
 begin
   S := PkgSummaryText(Good, 7);
-  Check('я┌п╣п╨я│я┌: п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╥ п©п╬п╨п╬п╩я√п╫п╫я▐п╪, п╨я√п╩я▄п╨я√я│я┌я▌ п╧ я│я┐п╪п╬я▌',
-    Pos('п÷п╬п╨п╬п╩я√п╫п╫я▐ 33: п©п╟п╨п╣я┌я√п╡ 3, я─п╟п╥п╬п╪ 432 п°я√п▒', S) = 1, S);
-  Check('я┌п╣п╨я│я┌: п╨п╬п╤п╣п╫ п©п╟п╨п╣я┌ п╬п╨я─п╣п╪п╦п╪ я─я▐п╢п╨п╬п╪',
-    (Pos(#10 + 'bazar-0.1.0-cf9ad0f  3 п°я√п▒', S) > 0) and (Pos(#10 + 'fpc-3.3.1-a1739be  425 п°я√п▒', S) > 0));
-  Check('я┌п╣п╨я│я┌: п©п╬я─я▐п╢п╬п╨ п©п╟п╨п╣я┌я√п╡ я▐п╨ я┐ п╥п╡я√я┌я√', Pos('bazar', S) < Pos('fpc', S));
+  Check('текст: заголовок з покол╕нням, к╕льк╕стю й сумою',
+    Pos('Покол╕ння 33: пакет╕в 3, разом 432 М╕Б', S) = 1, S);
+  Check('текст: кожен пакет окремим рядком',
+    (Pos(#10 + 'bazar-0.1.0-cf9ad0f  3 М╕Б', S) > 0) and (Pos(#10 + 'fpc-3.3.1-a1739be  425 М╕Б', S) > 0));
+  Check('текст: порядок пакет╕в як у зв╕т╕', Pos('bazar', S) < Pos('fpc', S));
   R := Good;
   R.Items[0].Size := 0;
-  Check('я┌п╣п╨я│я┌: п╫п╣п╢я√п╧я│п╫п╦п╧ п╥п╡я√я┌ п╢п╟я■ п©п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌', PkgSummaryText(R, 7) = '');
+  Check('текст: нед╕йсний зв╕т да╓ порожн╕й текст', PkgSummaryText(R, 7) = '');
   PkgClear(R);
-  Check('я┌п╣п╨я│я┌: п©п╬я─п╬п╤п╫я√п╧ п╥п╡я√я┌ п╢п╟я■ п©п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌', PkgSummaryText(R, 7) = '');
+  Check('текст: порожн╕й зв╕т да╓ порожн╕й текст', PkgSummaryText(R, 7) = '');
   S := PkgSummaryText(Good, 1);
-  Check('я┌п╣п╨я│я┌: п╬п╠п╪п╣п╤п╣п╫п╫я▐ я─я▐п╢п╨я√п╡ п╥п╡п╬п╢п╦я┌я▄я│я▐ п╢п╬ б╚я┴п╣ Nб╩', Pos('Б─╕я┴п╣ 2', S) > 0, S);
+  Check('текст: обмеження рядк╕в зводиться до ~ще N~', Pos('...ще 2', S) > 0, S);
   S := PkgSummaryText(Good, 0);
-  Check('я┌п╣п╨я│я┌: п╠п╣п╥ я─я▐п╢п╨я√п╡ п╩п╦я┬п╣ п╥п╟пЁп╬п╩п╬п╡п╬п╨', (Pos(#10, S) = 0) and (S <> ''));
+  Check('текст: без рядк╕в лише заголовок', (Pos(#10, S) = 0) and (S <> ''));
   R := Good;
   R.Count := PkgItemMax;
   for I := 0 to PkgItemMax - 1 do
@@ -151,9 +151,9 @@ begin
     R.Items[I].Id := 'pkg' + IntToStr(1000 + I) + '-1.0-abcdef' + IntToStr(I mod 10);
     R.Items[I].Size := 1000;
   end;
-  Check('я┌п╣п╨я│я┌: 256 п©п╟п╨п╣я┌я√п╡ п©я─п╬я┘п╬п╢я▐я┌я▄', Pos('п©п╟п╨п╣я┌я√п╡ 256', PkgSummaryText(R, 3)) > 0);
+  Check('текст: 256 пакет╕в проходять', Pos('пакет╕в 256', PkgSummaryText(R, 3)) > 0);
   R.Count := PkgItemMax + 1;
-  Check('я┌п╣п╨я│я┌: 257 п©п╟п╨п╣я┌я√п╡ я├п╣ п╡я√п╢п╪п╬п╡п╟', Refused(R) and (PkgSummaryText(R, 3) = ''));
+  Check('текст: 257 пакет╕в це в╕дмова', Refused(R) and (PkgSummaryText(R, 3) = ''));
 end;
 
 procedure TestEvidence;
@@ -162,20 +162,20 @@ var
   R: TPkgReport;
 begin
   InstallerEvidenceClear(Ev);
-  Check('п╢п╬п╨п╟п╥п╦: п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ п©п╟п╨п╣я┌я√п╡ п╫п╣п╪п╟', (not Ev.PackagesAvailable) and
+  Check('докази: за замовчуванням пакет╕в нема', (not Ev.PackagesAvailable) and
     (Ev.PackagesSummary = '') and (Ev.PackagesRefusal = ''));
   InstallerAppEvidenceFromPackages(nil, Ev);
-  Check('п╢п╬п╨п╟п╥п╦: п╠п╣п╥ п╢п╤п╣я─п╣п╩п╟ п╩п╦я┬п╟я▌я┌я▄я│я▐ п©п╬я─п╬п╤п╫я√п╪п╦', (not Ev.PackagesAvailable) and
+  Check('докази: без джерела лишаються порожн╕ми', (not Ev.PackagesAvailable) and
     (Ev.PackagesSummary = '') and (Ev.PackagesRefusal = ''));
   GRep := Good;
   InstallerAppEvidenceFromPackages(@SrcGlobal, Ev);
-  Check('п╢п╬п╨п╟п╥п╦: п╢п╬п╠я─п╦п╧ п╥п╡я√я┌ п╥п╟п©п╬п╡п╫я▌я■ п©п╬п╨п╟п╥', Ev.PackagesAvailable and (Ev.PackagesRefusal = '') and
+  Check('докази: добрий зв╕т заповню╓ показ', Ev.PackagesAvailable and (Ev.PackagesRefusal = '') and
     (Pos('fpc-3.3.1-a1739be', Ev.PackagesSummary) > 0));
   R := Good;
   R.Items[0].Size := 0;
   GRep := R;
   InstallerAppEvidenceFromPackages(@SrcGlobal, Ev);
-  Check('п╢п╬п╨п╟п╥п╦: п╫п╣п╢я√п╧я│п╫п╦п╧ п╥п╡я√я┌ я│я┌п╟я■ п╡я√п╢п╪п╬п╡п╬я▌ п╧ п╬я┤п╦я┴п╟я■ я│п©п╦я│п╬п╨', (not Ev.PackagesAvailable) and
+  Check('докази: нед╕йсний зв╕т ста╓ в╕дмовою й очища╓ список', (not Ev.PackagesAvailable) and
     (Ev.PackagesSummary = '') and (Ev.PackagesRefusal <> ''));
 end;
 
@@ -187,16 +187,16 @@ begin
   Hw := SyntheticVerified;
   InstallerAppSetPackageSource(nil);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('п╡я√п╨п╫п╬: п╠п╣п╥ п╢п╤п╣я─п╣п╩п╟ п╢п╬п╨п╟п╥п╦ п╠п╣п╥ п©п╟п╨п╣я┌я√п╡', (not Ev.PackagesAvailable) and (Ev.PackagesSummary = ''));
+  Check('в╕кно: без джерела докази без пакет╕в', (not Ev.PackagesAvailable) and (Ev.PackagesSummary = ''));
   GRep := Good;
   InstallerAppSetPackageSource(@SrcGlobal);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('п╡я√п╨п╫п╬: п╢п╬п╨п╟п╥п╦ п╫п╣я│я┐я┌я▄ п©п╟п╨п╣я┌п╦ п©я√п╢п╨п╩я▌я┤п╣п╫п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟', Ev.PackagesAvailable and
-    (Pos('п÷п╬п╨п╬п╩я√п╫п╫я▐ 33', Ev.PackagesSummary) = 1));
-  Check('п╡я√п╨п╫п╬: п╢п╬п╨п╟п╥п╦ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╩п╦я┬п╦п╩п╦я│я▄', Ev.ReportPresent and (Ev.ReportId = Hw.ReportId));
+  Check('в╕кно: докази несуть пакети п╕дключеного джерела', Ev.PackagesAvailable and
+    (Pos('Покол╕ння 33', Ev.PackagesSummary) = 1));
+  Check('в╕кно: докази обладнання лишились', Ev.ReportPresent and (Ev.ReportId = Hw.ReportId));
   InstallerAppSetPackageSource(nil);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('п╡я√п╨п╫п╬: п©я√я│п╩я▐ п╡я√п╢п╨п╩я▌я┤п╣п╫п╫я▐ п©п╟п╨п╣я┌я√п╡ п╥п╫п╬п╡я┐ п╫п╣п╪п╟', (not Ev.PackagesAvailable) and (Ev.PackagesSummary = ''));
+  Check('в╕кно: п╕сля в╕дключення пакет╕в знову нема', (not Ev.PackagesAvailable) and (Ev.PackagesSummary = ''));
 end;
 
 procedure TestDialog;
@@ -213,22 +213,22 @@ begin
   Allows := InstallerStepAllowsNext(isConsent, Hw, Ev);
   InstallerBuildStep(Dlg, isConsent, Hw, Ev, 0);
   Base := DialogText(Dlg);
-  Check('п╢я√п╟п╩п╬пЁ: п╠п╣п╥ п╢п╤п╣я─п╣п╩п╟ п╫я√я┤п╬пЁп╬ п©я─п╬ п©п╟п╨п╣я┌п╦', (Pos('п÷п╟п╨п╣я┌я√п╡ п╫п╣п╪п╟', Base) = 0) and (Pos('п÷п╬п╨п╬п╩я√п╫п╫я▐', Base) = 0));
+  Check('д╕алог: без джерела н╕чого про пакети', (Pos('Пакет╕в нема', Base) = 0) and (Pos('Покол╕ння', Base) = 0));
   GRep := Good;
   InstallerAppEvidenceFromPackages(@SrcGlobal, Ev);
   InstallerBuildStep(Dlg, isConsent, Hw, Ev, 0);
   T := DialogText(Dlg);
-  Check('п╢я√п╟п╩п╬пЁ: п╥пЁп╬п╢п╟ п©п╬п╨п╟п╥я┐я■ п©п╬п╨п╬п╩я√п╫п╫я▐', Pos('п÷п╬п╨п╬п╩я√п╫п╫я▐ 33', T) > 0, T);
-  Check('п╢я√п╟п╩п╬пЁ: п╥пЁп╬п╢п╟ п©п╬п╨п╟п╥я┐я■ п©п╟п╨п╣я┌ fpc п╥ я─п╬п╥п╪я√я─п╬п╪', Pos('fpc-3.3.1-a1739be  425 п°я√п▒', T) > 0, T);
-  Check('п╢я√п╟п╩п╬пЁ: я─п╣я┬я┌п╟ п╨я─п╬п╨я┐ п╫п╣ п╥п╫п╦п╨п╩п╟', Pos('п≈пЁп╬п╢п╟ (п©п╣я─п╣пЁп╩я▐п╢', T) > 0);
+  Check('д╕алог: згода показу╓ покол╕ння', Pos('Покол╕ння 33', T) > 0, T);
+  Check('д╕алог: згода показу╓ пакет fpc з розм╕ром', Pos('fpc-3.3.1-a1739be  425 М╕Б', T) > 0, T);
+  Check('д╕алог: решта кроку не зникла', Pos('Згода (перегляд', T) > 0);
   InstallerEvidenceClear(Ev);
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Ev.PackagesRefusal := 'п╫п╬я│я√п╧ п╫п╣ п╡я│я┌п╟п╡п╩п╣п╫п╬';
+  Ev.PackagesRefusal := 'нос╕й не вставлено';
   InstallerBuildStep(Dlg, isConsent, Hw, Ev, 0);
   T := DialogText(Dlg);
-  Check('п╢я√п╟п╩п╬пЁ: п╡я√п╢п╪п╬п╡п╟ п©п╬п╨п╟п╥я┐я■ п©я─п╦я┤п╦п╫я┐ п╥п╟п╪я√я│я┌я▄ я│п©п╦я│п╨я┐', (Pos('п÷п╟п╨п╣я┌я√п╡ п╫п╣п╪п╟', T) > 0) and
-    (Pos('п╫п╬я│я√п╧ п╫п╣ п╡я│я┌п╟п╡п╩п╣п╫п╬', T) > 0) and (Pos('п÷п╬п╨п╬п╩я√п╫п╫я▐', T) = 0), T);
-  Check('п╢я√п╟п╩п╬пЁ: п©п╬п╨п╟п╥ п©п╟п╨п╣я┌я√п╡ п╫п╣ п╥п╪я√п╫я▌я■ п╢п╬п╥п╡я√п╩ п╨я─п╬п╨я┐ б╚п■п╟п╩я√б╩',
+  Check('д╕алог: в╕дмова показу╓ причину зам╕сть списку', (Pos('Пакет╕в нема', T) > 0) and
+    (Pos('нос╕й не вставлено', T) > 0) and (Pos('Покол╕ння', T) = 0), T);
+  Check('д╕алог: показ пакет╕в не зм╕ню╓ дозв╕л кроку ~Дал╕~',
     InstallerStepAllowsNext(isConsent, Hw, Ev) = Allows);
 end;
 
