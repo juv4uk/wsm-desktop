@@ -115,8 +115,9 @@ end;
 var
   SR: TSearchRec;
   Current, Base: TCounts;
+  Seen: array[0..MAXK - 1] of Boolean;
   F: TStringList;
-  k, i, Grew: LongInt;
+  k, i, Grew, DupKeys: LongInt;
   Parts: TStringList;
 begin
   if ParamCount < 2 then
@@ -139,6 +140,8 @@ begin
 
   { Базовий перелік: рядки виду "string=1407". }
   for k := 0 to MAXK - 1 do Base[k] := 0;
+  for k := 0 to MAXK - 1 do Seen[k] := False;
+  DupKeys := 0;
   F := TStringList.Create;
   Parts := TStringList.Create;
   try
@@ -152,7 +155,19 @@ begin
       if Parts.Count = 2 then
         for k := 0 to MAXK - 1 do
           if Parts[0] = Keys[k] then
+          begin
+            { Повтор ключа в базі: друге значення тихо перекриває перше,
+              і ратчет починає міряти не те, що написано вище в файлі.
+              Називаємо вголос — тихої підміни тут бути не має. }
+            if Seen[k] then
+            begin
+              WriteLn('::warning::', Keys[k],
+                ' зустрічається в базі двічі — беру останнє значення');
+              Inc(DupKeys);
+            end;
+            Seen[k] := True;
             Base[k] := StrToIntDef(Parts[1], 0);
+          end;
     end;
   finally
     F.Free; Parts.Free;
