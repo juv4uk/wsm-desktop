@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "wsm" / "packages" / "fpc-tools.scm"
@@ -16,7 +19,7 @@ PACKAGE = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 
 class LeanClosureTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = PACKAGE.read_text(encoding="utf-8")
+        self.text =read_source( PACKAGE)
 
     def test_compatibility_package_builds_native_pascal_tools(self) -> None:
         self.assertIn("(gnu packages pascal)", self.text)
