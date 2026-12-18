@@ -6,6 +6,7 @@
 unit wsm.serial;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 {$asmmode intel}
 
 interface

@@ -8,6 +8,7 @@
 unit wsm.power;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 
 interface
 

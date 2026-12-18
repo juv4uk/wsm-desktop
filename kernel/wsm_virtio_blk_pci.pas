@@ -18,6 +18,7 @@
   src/runtime.s (M2 #82). Код тут новий на FPC, не перенесений.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}
+{$codepage 21866}
 unit wsm_virtio_blk_pci;
 
 interface

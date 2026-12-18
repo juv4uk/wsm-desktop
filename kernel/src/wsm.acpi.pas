@@ -7,6 +7,7 @@
 unit wsm.acpi;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 
 interface
 

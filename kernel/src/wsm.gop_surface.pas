@@ -3,6 +3,7 @@
 unit wsm.gop_surface;
 
 {$mode objfpc}{$H-}{$J-}
+{$codepage 21866}
 
 {
   Borrowed view of the UEFI GOP linear framebuffer.

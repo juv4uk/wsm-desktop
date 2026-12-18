@@ -8,6 +8,7 @@
 unit wsm.kernel_irq;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 {$asmmode intel}
 
 interface

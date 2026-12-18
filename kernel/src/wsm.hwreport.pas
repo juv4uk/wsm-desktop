@@ -6,6 +6,7 @@
 unit wsm.hwreport;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 
 interface
 
