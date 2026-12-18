@@ -28,9 +28,11 @@ make -C tools/pascal bazar-narinfo-selftest >/dev/null \
 out=$(./tools/pascal/bazar-narinfo-selftest) \
   || fail "самотест bazar_narinfo повернув помилку"
 
+# Pascal selftest source is KOI8-U, so only its ASCII machine-readable
+# zero-failure prefix is stable in UTF-8 GitHub Actions logs.
 case $out in
-  *"усі перевірки пройдено"*) : ;;
-  *) fail "самотест не підтвердив успіх: $out" ;;
+  *"bazar_narinfo selftest: 0"*) : ;;
+  *) fail "самотест не підтвердив нуль провалів: $out" ;;
 esac
 
 echo "test-bazar-nix-base32: OK"
