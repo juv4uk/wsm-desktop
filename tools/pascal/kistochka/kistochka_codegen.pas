@@ -3980,20 +3980,44 @@ begin
         Routine := -1;
         if Arg1 >= 0 then
           Routine := CalledRoutine(Arg1);
-        if (Routine < 0) or not Routines[Routine].ResultByRef then
+        if (Routine >= 0) and Routines[Routine].ResultByRef then
+        begin
+          { Для результату-запису окремого слота немає: прихований вказівник
+            на призначення приходить додатковим аргументом, одразу за
+            звичайними (так його читає і FindSymbol, і EmitReturn). }
+          EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount);
+          Emit($50);                   { push адреси призначення }
+          ResultDestPending := True;
+          Invoke(Routine, Arg2, ValueNode);
+          if Failure <> ceNone then
+            Exit;
+        end
+        else if IsDesignatorNode(ValueNode) then
+        begin
+          { Exit(T) для змінної-запису — те саме ціле копіювання, що й
+            R := T: джерело через Designator, призначення — прихований
+            вказівник результату. }
+          EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount);
+          Emit($50);                   { push адреси призначення }
+          Designator(ValueNode, ArgDesc, ArgWritable);
+          if Failure <> ceNone then
+            Exit;
+          if ArgDesc <> Routines[Current].ResultDesc then
+          begin
+            Fail(ceTypeMismatch, ValueNode);
+            Exit;
+          end;
+          Emit3($48, $89, $C6);        { mov rsi, rax: джерело }
+          Emit($5F);                   { pop rdi: призначення }
+          Emit($B9);                   { mov ecx, розмір }
+          EmitNumber(Descs[ArgDesc].Size, 4);
+          Emit2($F3, $A4);             { rep movsb }
+        end
+        else
         begin
           Fail(ceTypeMismatch, Argument);
           Exit;
         end;
-        { Для результату-запису окремого слота немає: прихований вказівник
-          на призначення приходить додатковим аргументом, одразу за
-          звичайними (так його читає і FindSymbol, і EmitReturn). }
-        EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount);
-        Emit($50);                     { push адреси призначення }
-        ResultDestPending := True;
-        Invoke(Routine, Arg2, ValueNode);
-        if Failure <> ceNone then
-          Exit;
       end
       else
       begin
