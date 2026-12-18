@@ -880,10 +880,74 @@ begin
   Result.NumberValue := Value;
 end;
 
+{ Індекс першого байта, що не є частиною валідного UTF-8, або -1.
+  Джерело мусить бути валідним UTF-8, бо саме з нього перекодовується
+  KOI8-U (вказівка власника #2506). Зіпсований байт — це не «сміття в
+  рядку», а зіпсований файл: перекодування дало б хибні байти, тож
+  краще відмовити з позицією.
+  Відхиляємо й те, що забороняє RFC 3629: overlong-форми, сурогати,
+  усе понад U+10FFFF. }
+function FirstBadUtf8Byte(const Source: PChar; SourceLength: LongInt): LongInt;
+var
+  I, Need, K: LongInt;
+  B, MinSecond, MaxSecond: Byte;
+begin
+  I := 0;
+  while I < SourceLength do
+  begin
+    B := Byte(Source[I]);
+    if B < $80 then
+    begin
+      Inc(I);
+      Continue;
+    end
+    else if (B >= $C2) and (B <= $DF) then
+    begin
+      Need := 1; MinSecond := $80; MaxSecond := $BF;
+    end
+    else if (B >= $E0) and (B <= $EF) then
+    begin
+      Need := 2; MinSecond := $80; MaxSecond := $BF;
+      if B = $E0 then MinSecond := $A0;
+      if B = $ED then MaxSecond := $9F;
+    end
+    else if (B >= $F0) and (B <= $F4) then
+    begin
+      Need := 3; MinSecond := $80; MaxSecond := $BF;
+      if B = $F0 then MinSecond := $90;
+      if B = $F4 then MaxSecond := $8F;
+    end
+    else
+    begin
+      FirstBadUtf8Byte := I;
+      Exit;
+    end;
+    if I + Need >= SourceLength then
+    begin
+      FirstBadUtf8Byte := I;
+      Exit;
+    end;
+    B := Byte(Source[I + 1]);
+    if (B < MinSecond) or (B > MaxSecond) then
+    begin
+      FirstBadUtf8Byte := I;
+      Exit;
+    end;
+    for K := 2 to Need do
+      if (Byte(Source[I + K]) < $80) or (Byte(Source[I + K]) > $BF) then
+      begin
+        FirstBadUtf8Byte := I;
+        Exit;
+      end;
+    Inc(I, Need + 1);
+  end;
+  FirstBadUtf8Byte := -1;
+end;
+
 function LexerNext(var L: TLexer): TToken;
 var
   C: Char;
-  StartAt, StartLine, StartColumn: LongInt;
+  StartAt, StartLine, StartColumn, BadByte, K: LongInt;
 begin
   Result.Kind := tkInvalid;
   Result.Offset := L.Offset;
@@ -891,6 +955,31 @@ begin
   Result.Line := L.Line;
   Result.Column := L.Column;
   Result.NumberValue := 0;
+
+  { Джерело перевіряємо один раз, на першому токені. }
+  if (L.Offset = 0) and (L.SourceLength > 0) then
+  begin
+    BadByte := FirstBadUtf8Byte(L.Source, L.SourceLength);
+    if BadByte >= 0 then
+    begin
+      L.Offset := BadByte;
+      L.Line := 1;
+      L.Column := 1;
+      for K := 0 to BadByte - 1 do
+        if L.Source[K] = #10 then
+        begin
+          Inc(L.Line);
+          L.Column := 1;
+        end
+        else
+          Inc(L.Column);
+      SetLexError(L, leBadCharacterLiteral);
+      Result.Offset := L.ErrorOffset;
+      Result.Line := L.ErrorLine;
+      Result.Column := L.ErrorColumn;
+      Exit;
+    end;
+  end;
 
   if L.Error <> leNone then
   begin
