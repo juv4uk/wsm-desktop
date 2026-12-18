@@ -28,8 +28,9 @@ type
 
   TBazarInstalledPackage = record
     Id: string;
-    Title: string;
-    Summary: string;
+    { Internal package-list text is KOI8-U (CP21866); host adapters decode explicitly. }
+    Title: RawByteString;
+    Summary: RawByteString;
   end;
   TBazarInstalledPackages = array of TBazarInstalledPackage;
 
@@ -79,6 +80,33 @@ function BazarManagerGcPreview(const Root: string; out Report,
   ErrorText: string): Boolean;
 
 implementation
+
+uses
+  cpkoi8_u, fpwidestring;
+
+type
+  TKoi8UString = type AnsiString(21866);
+
+{ Convert host/package-card UTF-8 text into the Bazar internal KOI8-U byte form.
+  The Unicode round-trip rejects characters outside the KOI8-U repertoire. }
+function TryEncodeKoi8U(const Value: string; out Encoded: RawByteString): Boolean;
+var
+  Utf8Value: UTF8String;
+  UnicodeValue: UnicodeString;
+  Koi8UValue: TKoi8UString;
+begin
+  Encoded := '';
+  Utf8Value := UTF8String(Value);
+  UnicodeValue := UnicodeString(Utf8Value);
+  Koi8UValue := UnicodeValue;
+  Result := UnicodeString(Koi8UValue) = UnicodeValue;
+  if not Result then
+    Exit;
+  Encoded := Koi8UValue;
+  Result := StringCodePage(Encoded) = 21866;
+  if not Result then
+    Encoded := '';
+end;
 
 { Normalize the package-store path before any operation which can read, write
   or delete package data. A trailing separator must not hide a symlink root. }
@@ -791,7 +819,8 @@ var
   SR: TSearchRec;
   Names: TStringList;
   I, N: LongInt;
-  StoreRoot, Dir, Title, Detail: string;
+  StoreRoot, Dir, Utf8Title, Detail: string;
+  Title, Summary: RawByteString;
 begin
   SetLength(Items, 0);
   Truncated := False;
@@ -836,18 +865,33 @@ begin
       begin
         Items[I].Id := Names[I];
         Dir := StoreRoot + Names[I];
+        Utf8Title := '';
         Title := '';
+        Summary := '';
         try
-          if CheckCard(Dir, Title) then
-            Detail := 'Картка дійсна: ' + Title
+          if CheckCard(Dir, Utf8Title) then
+          begin
+            if not TryEncodeKoi8U(Utf8Title, Title) then
+              raise ENar.Create('назва пакунка не представна в KOI8-U');
+            Detail := 'Картка дійсна: ' + UTF8String(Title);
+          end
           else
             Detail := 'Без package.card';
         except
           on E: Exception do
+          begin
+            Title := '';
             Detail := 'Картка/значок: ' + E.Message;
+          end;
+        end;
+        if not TryEncodeKoi8U(Detail, Summary) then
+        begin
+          { ASCII is present unchanged in every single-byte code page. }
+          Summary := 'KOI8-U summary unavailable';
+          SetCodePage(Summary, 21866, False);
         end;
         Items[I].Title := Title;
-        Items[I].Summary := Detail;
+        Items[I].Summary := Summary;
       end;
       Result := True;
     except
