@@ -41,7 +41,7 @@ type
   TEditBuf = record
     Lines: TEditLines;                { завжди щонайменше один рядок }
     Cursor, Anchor: TEditPos;         { виділення між ними }
-      DefaultCrlf: Boolean;             { кінець для нових рядків }
+    DefaultCrlf: Boolean;             { кінець для нових рядків }
     WantCol: LongInt;                 { бажана байтова колонка для вгору й вниз; -1 нема }
     Ops: array of TEditOp;
     OpCount, RedoCount: LongInt;      { скасовані лежать одразу за OpCount }
@@ -60,7 +60,7 @@ function EditPos(Line, Col: LongInt): TEditPos;
 function EditColumn(const B: TEditBuf; const P: TEditPos): LongInt;
 function EditPosAtColumn(const B: TEditBuf; Line, Column: LongInt): TEditPos;
 
-{ Extend = True тягне виділення, інакше знімає його. Позиція вирівнюється на межу символу. }
+{ Extend = True тягне виділення, інакше знімає його. Позиція обмежується межами байтів. }
 procedure EditMoveTo(var B: TEditBuf; const P: TEditPos; Extend: Boolean);
 procedure EditLeft(var B: TEditBuf; Extend: Boolean);
 procedure EditRight(var B: TEditBuf; Extend: Boolean);
@@ -97,7 +97,7 @@ implementation
 
 { ---- KOI8-U: одна позиція на байт ---- }
 
-{ Межа позиції завжди байтова; UTF-8 continuation bytes не мають особливої ролі. }
+{ Межа позиції завжди байтова; окремі байти не об'єднуються в послідовності. }
 function Snap(const S: string; Col: LongInt): LongInt;
 begin
   if Col < 0 then
@@ -676,7 +676,7 @@ end;
 
 { ---- пошук ---- }
 
-{ Зводить латинські й кириличні великі літери KOI8-U до малих без зміни довжини. }
+{ Зводить великі літери KOI8-U до малих без зміни довжини рядка. }
 function Fold(const S: string): string;
 var
   I, B: LongInt;
