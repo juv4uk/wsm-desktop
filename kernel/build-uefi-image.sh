@@ -11,6 +11,17 @@ fail() { echo "K0-BUILD-FAIL: $1" >&2; exit 1; }
 [[ -x "$COMPILER" ]] || fail "FPC_COMPILER is missing or not executable"
 [[ -d "$RTL_DIR" ]] || fail "FPC_RTL does not point to embedded RTL"
 mkdir -p "$OUT/units" "$OUT/bin"
+# Official FPC KOI8-U source map (CP 21866), pinned to fpc-trunk.lock.
+CODEPAGE_DIR="$OUT/fpc-codepages"
+mkdir -p "$CODEPAGE_DIR"
+KOI8U_MAP="$CODEPAGE_DIR/upstream-koi8-u.txt"
+curl --fail --location --silent --show-error --retry 3 \
+  -o "$KOI8U_MAP" \
+  "https://gitlab.com/freepascal.org/fpc/source/-/raw/9f09d0a4273d3a5430196b8404a32978938af0c1/rtl/ucmaps/koi8-u.txt"
+printf '%s  %s\n' \
+  "854bad6ab67c3644c7b60758cff3d0f30eb54dc45a354c3e5ce470da4015f042" \
+  "$KOI8U_MAP" | sha256sum --check --status || fail "upstream KOI8-U map checksum mismatch"
+cp "$KOI8U_MAP" "$CODEPAGE_DIR/21866.txt"
 cd "$ROOT"
 
 bash "$ROOT/kernel/fetch-bootloader.sh"
@@ -26,10 +37,13 @@ od -An -v -tx1 "$ROOT/kernel/boot/bootloader-config.bin" \
 # -dWSM_KERNEL: каже шару vy_os узяти ядрову реал╕зац╕ю (без SysUtils) ╕
 # прибира╓ з vy_wm усе, що про мережу й служби. Без ц╕╓╖ деф╕н╕ц╕╖
 # збиралася б хостова г╕лка, ╕ перев╕рка шляху до ядра н╕чого не варта.
-"$COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL -Fu"$RTL_DIR" \
-  -Fu"$ROOT/kernel/src" -Fu"$ROOT/kernel" -Fu"$ROOT/ui/src" -Fi"$ROOT/ui/src" -Fi"$OUT/gen" \
-  -FU"$OUT/units" -FE"$OUT/bin" -Cn -O2 -al \
-  "$ROOT/kernel/src/wsm_kernel.lpr" > "$OUT/fpc-compile.txt" 2>&1 || {
+(
+  cd "$CODEPAGE_DIR"
+  "$COMPILER" -Fm21866 -Fc21866 -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL -Fu"$RTL_DIR" \
+    -Fu"$ROOT/kernel/src" -Fu"$ROOT/kernel" -Fu"$ROOT/ui/src" -Fi"$ROOT/ui/src" -Fi"$OUT/gen" \
+    -FU"$OUT/units" -FE"$OUT/bin" -Cn -O2 -al \
+    "$ROOT/kernel/src/wsm_kernel.lpr"
+) > "$OUT/fpc-compile.txt" 2>&1 || {
     cat "$OUT/fpc-compile.txt" >&2
     fail "embedded Pascal kernel compilation failed"
   }

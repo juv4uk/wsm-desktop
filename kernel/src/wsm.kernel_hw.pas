@@ -13,6 +13,7 @@
 unit wsm.kernel_hw;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 
 interface
 

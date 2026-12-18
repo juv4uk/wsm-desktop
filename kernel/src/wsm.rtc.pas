@@ -4,6 +4,7 @@
 unit wsm.rtc;
 
 {$mode objfpc}{$H-}{$J-}{$asmmode intel}
+{$codepage 21866}
 
 interface
 

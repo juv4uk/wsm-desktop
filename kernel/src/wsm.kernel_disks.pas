@@ -11,6 +11,7 @@
 unit wsm.kernel_disks;
 
 {$mode objfpc}{$H+}{$J-}
+{$codepage 21866}
 
 interface
 

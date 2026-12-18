@@ -2,6 +2,7 @@
 { Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.bootinfo.pas; зм╕ни: декодер вим╕ряного GOP BootInfo. }
 unit wsm.bootinfo;
 {$mode objfpc}{$H-}{$J-}
+{$codepage 21866}
 interface
 type
   TWsmBootInfoStatus = type Byte;

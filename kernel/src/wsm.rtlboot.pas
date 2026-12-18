@@ -16,6 +16,7 @@
 unit wsm.rtlboot;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 
 interface
 
