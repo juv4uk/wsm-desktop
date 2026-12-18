@@ -2672,8 +2672,10 @@ end;
 { Ord і Chr. }
 function Intrinsic(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
 var
-  Argument: TAstNodeId;
+  Argument, Inner: TAstNodeId;
   E: TExpr;
+  Symbol: TSymbol;
+  D: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -2683,6 +2685,34 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
+  { Low(X)/High(X) — межі масиву X. Expression на масиві відмовляє
+    (символ має TypeId = ttNone і не є вказівником), тому межі беремо
+    з дескриптора символу, як SizeOf бере Size. Значення кладемо в rax
+    самі: контракт Intrinsic — «значення вже в rax». }
+  if NameIs(Callee, 'low') or NameIs(Callee, 'high') then
+  begin
+    Inner := Argument;
+    while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+      Inner := Tree^.Nodes[Inner].LastChild;
+    D := -1;
+    FillChar(Symbol, SizeOf(Symbol), 0);
+    if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
+       FindSymbol(Inner, Symbol) then
+      D := Symbol.Desc;
+    if (D < 0) or (Descs[D].Kind <> dkArray) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    if NameIs(Callee, 'high') then
+      LoadImmediate(0, Descs[D].Hi)
+    else
+      LoadImmediate(0, Descs[D].Lo);
+    Result := ExprOfType(ttLongInt);
+    Result.IsConst := False;
+    Exit;
+  end;
+
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
@@ -2858,7 +2888,8 @@ begin
     akCallExpression:
       begin
         Callee := Tree^.Nodes[Node].FirstChild;
-        if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') then
+        if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
+           NameIs(Callee, 'low') or NameIs(Callee, 'high') then
           Result := Intrinsic(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
           NodeLength(Callee))) then

@@ -245,6 +245,11 @@ LongInt subset.
    оголошено директиви (`{$asmmode intel}` тощо). Фікстура
    `kernel_const_pchar`.
 
+   **`Low(X)` / `High(X)`:** межі масиву беруться з дескриптора
+   символу, не з обчислення виразу: `Expression` на масиві відмовляє,
+   бо символ має `TypeId = ttNone` і не є вказівником. Фікстура
+   `kernel_low_high` (перевіряє і `array[0..3]`, і `array[2..7]`).
+
 Виміри швидкості проти FPC: [перший](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc.md), [повторний після кроків 4–7](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md).
 
 ## Кісточка у Вишні
