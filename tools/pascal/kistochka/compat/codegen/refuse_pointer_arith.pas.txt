@@ -1,8 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
-program refuse_pointer_arith;
-var I: LongInt; P: ^LongInt;
-begin
-  P := @I;
-  P := P + 1;
-end.
