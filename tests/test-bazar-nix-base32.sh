@@ -25,7 +25,7 @@ fail() {
 make -C tools/pascal bazar-narinfo-selftest >/dev/null \
   || fail "самотест bazar_narinfo не збирається або падає"
 
-out=$(./tools/pascal/bazar-narinfo-selftest) \
+out=$(./tools/pascal/bazar-narinfo-selftest | iconv -f koi8-u -t utf-8) \
   || fail "самотест bazar_narinfo повернув помилку"
 
 case $out in
