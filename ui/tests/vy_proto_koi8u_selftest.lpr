@@ -144,8 +144,11 @@ begin
           Same := False;
     Check('відновлені значення всіх 256 байтів збігаються з джерелом',
       Same);
-    Check('байт NUL зберігається в середині повного набору',
-      Ord(Restored[1]) = 0);
+    if Length(Restored) > 0 then
+      Check('байт NUL зберігається в середині повного набору',
+        Ord(Restored[1]) = 0)
+    else
+      Check('байт NUL зберігається в середині повного набору', False);
     Check('результат KOI8-U також має явну RawByteString межу',
       StringCodePage(Restored) = CP_NONE);
   end;
@@ -169,9 +172,12 @@ begin
   Restored := '';
   Ok := WireUtf8ToKoi8U(PByte(@Wire[1]), Length(Wire), Restored) = kupsOk;
   if Ok then
-    Ok := (Length(Restored) = Length(Source)) and
-      (Ord(Restored[1]) = $A4) and (Ord(Restored[2]) = 0) and
-      (Ord(Restored[3]) = $B4);
+  begin
+    Ok := Length(Restored) = Length(Source);
+    if Ok then
+      Ok := (Ord(Restored[1]) = $A4) and (Ord(Restored[2]) = 0) and
+        (Ord(Restored[3]) = $B4);
+  end;
   Check('внутрішній NUL не обрізає UTF-8 wire або KOI8-U результат', Ok);
 end;
 
