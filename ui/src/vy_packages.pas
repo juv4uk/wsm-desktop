@@ -14,10 +14,17 @@ unit vy_packages;
 interface
 
 uses
-  vy_region, vy_wm, vy_ctrl;
+  vy_region, vy_wm, vy_ctrl, vy_app;
 
 const
-  PackagesCmdOpen = cmFmLast + 1;  { системна команда поза діапазоном команд програм }
+  AppDesktop = 0;                 { меню столу як джерело команд Крони }
+  AppPackages = 2;                { окремий системний слот; 4 належить Pascal runner }
+  PackagesCmdOpen = cmFmLast + 1;  { команда відкриття з меню «Програми» }
+  PackagesCmdInstall = PackagesCmdOpen + 1;
+  PackagesCmdRemove = PackagesCmdOpen + 2;
+  PackagesCmdRefresh = PackagesCmdOpen + 3;
+  PackagesCmdVerify = PackagesCmdOpen + 4;
+  PackagesCmdGcPreview = PackagesCmdOpen + 5;
 
   PackagesActionRefresh = 1;
   PackagesActionInstall = 2;
@@ -64,7 +71,7 @@ function PackagesIsOpen(const Wm: TWm): Boolean;
 implementation
 
 uses
-  vy_text;
+  vy_text, vy_actions;
 
 const
   DialogW = 352;
@@ -88,6 +95,8 @@ var
   PackageRemove: TPackagesRemoveHandler = nil;
   PackageVerify: TPackagesVerifyHandler = nil;
   PackageGc: TPackagesGcHandler = nil;
+  PackageAppReady: Boolean = False;
+  PackageDesktopReady: Boolean = False;
   { One-shot confirmation is bound to the package selected when the checkbox
     was checked. Changing selection invalidates it before any destructive action. }
   RemoveConfirmationPackageId: string = '';
@@ -259,14 +268,124 @@ begin
   PackageGc := GcHandler;
 end;
 
+{ Bazar is an AppAdopt program: its declarations, shortcuts, search result and
+  disabled explanations all come from the single Krona action model. }
+function RegisterPackageApp: Boolean;
+begin
+  Result := False;
+  if not PackageDesktopReady then
+  begin
+    if AppDeclared(AppDesktop) then
+    begin
+      if AppTitle(AppDesktop) <> 'Робочий стіл' then
+      begin
+        PackageStatus := 'Системний слот стола вже має іншого власника.';
+        Exit;
+      end;
+    end
+    else if AppAdopt('Робочий стіл', AppDesktop, 0) < 0 then
+    begin
+      PackageStatus := 'Не вдалося зареєструвати стіл у Кроні: ' + AppError;
+      Exit;
+    end;
+    if not AppCommand(AppDesktop, 'desktop.packages', 'Програми',
+      'Менеджер пакетів...', '', PackagesCmdOpen) then
+    begin
+      PackageStatus := AppError;
+      Exit;
+    end;
+    PackageDesktopReady := True;
+  end;
+
+  if PackageAppReady then
+    Exit(True);
+
+  if AppDeclared(AppPackages) then
+  begin
+    if AppTitle(AppPackages) <> 'Bazar' then
+    begin
+      PackageStatus := 'Системний слот Bazar уже зайнято іншою програмою.';
+      Exit;
+    end;
+  end
+  else if AppAdopt('Bazar', AppPackages, 7) < 0 then
+  begin
+    PackageStatus := 'Не вдалося зареєструвати Bazar у Кроні: ' + AppError;
+    Exit;
+  end;
+
+  if not AppCommand(AppPackages, 'packages.install', 'Пакет',
+    'Встановити', '', PackagesCmdInstall) then
+    PackageStatus := AppError
+  else if not AppCommand(AppPackages, 'packages.remove', 'Пакет',
+    'Вилучити', '', PackagesCmdRemove) then
+    PackageStatus := AppError
+  else
+  begin
+    AppSeparator(AppPackages);
+    if not AppCommand(AppPackages, 'packages.refresh', 'Пакет',
+      'Оновити перелік', '', PackagesCmdRefresh) then
+      PackageStatus := AppError
+    else
+    begin
+      AppSeparator(AppPackages);
+      if not AppCommand(AppPackages, 'packages.verify', 'Перевірка',
+        'Перевірити пакет', '', PackagesCmdVerify) then
+        PackageStatus := AppError
+      else
+      begin
+        AppSeparator(AppPackages);
+        if not AppCommand(AppPackages, 'packages.gc-preview', 'Сховище',
+          'GC: попередній перегляд', '', PackagesCmdGcPreview) then
+          PackageStatus := AppError
+        else
+          PackageAppReady := True;
+      end;
+    end;
+  end;
+  Result := PackageAppReady;
+end;
+
+function SyncPackageAppActions: Boolean;
+begin
+  Result := False;
+  if not PackageAppReady then
+    Exit;
+  if not AppEnable(AppPackages, 'packages.install', Assigned(PackageInstall),
+      'Bazar host backend не підключено') then
+    Exit;
+  if not AppEnable(AppPackages, 'packages.remove', Assigned(PackageRemove),
+      'Bazar host backend не підключено') then
+    Exit;
+  if not AppEnable(AppPackages, 'packages.refresh', Assigned(PackageList),
+      'Читання сховища недоступне в цьому середовищі') then
+    Exit;
+  if not AppEnable(AppPackages, 'packages.verify', Assigned(PackageVerify),
+      'Перевірка пакета недоступна в цьому середовищі') then
+    Exit;
+  if not AppEnable(AppPackages, 'packages.gc-preview', Assigned(PackageGc),
+      'GC недоступний у цьому середовищі') then
+    Exit;
+  Result := True;
+end;
+
 function PackagesRegisterMenu(var Wm: TWm; var Damage: TRegion): Boolean;
 var
-  I: LongInt;
+  I, ActionIndex: LongInt;
+  Action: TActionSpec;
 begin
-  for I := 0 to Wm.Apps[0].MenuCount[2] - 1 do
-    if Wm.Apps[0].MenuItems[2, I].Cmd = PackagesCmdOpen then
+  Result := False;
+  if not RegisterPackageApp or not SyncPackageAppActions then
+    Exit;
+  ActionIndex := AppActionFind(AppDesktop, 'desktop.packages');
+  if (ActionIndex < 0) or not AppActionAt(AppDesktop, ActionIndex, Action) then
+    Exit;
+  if not WmAppSetMenuName(Wm, AppDesktop, 1, 'Програми') then
+    Exit;
+  for I := 0 to Wm.Apps[AppDesktop].MenuCount[1] - 1 do
+    if Wm.Apps[AppDesktop].MenuItems[1, I].Cmd = PackagesCmdOpen then
       Exit(True);
-  Result := WmAppAddItem(Wm, 0, 2, 'Менеджер пакетів...', '',
+  Result := WmAppAddItem(Wm, AppDesktop, 1, Action.Caption, '',
     PackagesCmdOpen);
   if Result then
   begin
@@ -277,21 +396,75 @@ end;
 
 function PackagesCommand(var Wm: TWm; App, Cmd: LongInt;
   var Damage: TRegion): Boolean;
+var
+  Action: LongInt;
 begin
-  Result := (App = 0) and (Cmd = PackagesCmdOpen);
-  if Result then
+  Result := False;
+  if (App = AppDesktop) and (Cmd = PackagesCmdOpen) then
+  begin
     PackagesOpen(Wm, Damage);
+    Exit(True);
+  end;
+  { AppAdopt-команда викликається лише після успішної AppCommandDispatch
+    у спільній черзі vy_run. Обидва входи — меню й кнопка — завершуються
+    одним DlgTakeResult/PackagesTake. }
+  if (App <> AppPackages) or (PackageDialogId = 0) or
+     (DialogIndex(Wm) < 0) then
+    Exit;
+  case Cmd of
+    PackagesCmdInstall:
+      begin
+        if not Assigned(PackageInstall) then Exit;
+        Action := PackagesActionInstall;
+      end;
+    PackagesCmdRemove:
+      begin
+        if not Assigned(PackageRemove) then Exit;
+        Action := PackagesActionRemove;
+      end;
+    PackagesCmdRefresh:
+      begin
+        if not Assigned(PackageList) then Exit;
+        Action := PackagesActionRefresh;
+      end;
+    PackagesCmdVerify:
+      begin
+        if not Assigned(PackageVerify) then Exit;
+        Action := PackagesActionVerify;
+      end;
+    PackagesCmdGcPreview:
+      begin
+        if not Assigned(PackageGc) then Exit;
+        Action := PackagesActionGcPreview;
+      end;
+  else
+    Exit;
+  end;
+  PackageDialog.Result := Action;
+  Result := True;
 end;
 
 procedure PackagesOpen(var Wm: TWm; var Damage: TRegion);
 var
   X, Y: LongInt;
 begin
+  if not RegisterPackageApp then
+  begin
+    PackageStatus := 'Не вдалося підготувати Bazar у Кроні: ' + PackageStatus;
+    Exit;
+  end;
+  if not SyncPackageAppActions then
+  begin
+    PackageStatus := 'Не вдалося оновити дії Bazar: ' + AppError;
+    Exit;
+  end;
+  AppBuildMenu(Wm, AppPackages);
   if PackageDialogId <> 0 then
   begin
     if DialogIndex(Wm) >= 0 then
     begin
       WmRaiseWindow(Wm, PackageDialogId, Damage);
+      WmMenuSync(Wm, Damage);
       Exit;
     end;
     PackageDialogId := 0;
@@ -303,10 +476,10 @@ begin
   if X < 0 then X := 0;
   if Y < MenuBarH + 1 then Y := MenuBarH + 1;
   if WmAddDialog(Wm, X, Y, DialogW, DialogH, @PackageDialog,
-    'Менеджер пакетів Bazar', 0) then
+    'Менеджер пакетів Bazar', AppPackages) then
   begin
     PackageDialogId := Wm.Win[Wm.Count - 1].Id;
-    WmMenuReload(Wm);
+    WmMenuSync(Wm, Damage);
     DamageDialog(Wm, Damage);
     ReloadPackages(Wm, Damage);
   end
