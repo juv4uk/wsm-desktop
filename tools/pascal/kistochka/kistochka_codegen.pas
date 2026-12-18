@@ -458,9 +458,33 @@ procedure NameSpan(Node: TAstNodeId; out Offset, Length: LongInt);
 var
   Lexer: TLexer;
   Token: TToken;
-  Start: LongInt;
+  Start, I: LongInt;
+  C: Char;
 begin
   Start := Tree^.Nodes[Node].StartOffset;
+  { Швидкий шлях: вузол зазвичай починається просто з імені, без дужок.
+    Тоді повний лексер не потрібен — межа імені є пробігом літер імені від
+    Start, і саме такий span повернув би LexerNext: SkipTrivia на літері
+    імені нічого не з'їдає, а ReadIdentifier читає той самий пробіг. Дужки,
+    пробіли й коментарі лишаються на повільному шляху нижче. }
+  if (Text <> nil) and (Start >= 0) and (Start < TextLength) then
+  begin
+    C := Text[Start];
+    if ((C >= 'a') and (C <= 'z')) or ((C >= 'A') and (C <= 'Z')) or
+       (C = '_') then
+    begin
+      I := Start + 1;
+      while (I < TextLength) and
+            (((Text[I] >= 'a') and (Text[I] <= 'z')) or
+             ((Text[I] >= 'A') and (Text[I] <= 'Z')) or
+             ((Text[I] >= '0') and (Text[I] <= '9')) or
+             (Text[I] = '_')) do
+        I := I + 1;
+      Offset := Start;
+      Length := I - Start;
+      Exit;
+    end;
+  end;
   LexerInit(Lexer, Text + Start, TextLength - Start);
   repeat
     Token := LexerNext(Lexer);
