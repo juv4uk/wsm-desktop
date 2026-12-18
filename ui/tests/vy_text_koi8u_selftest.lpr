@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ôÁÂÌÉÃÑ KOI8-U Õ vy_text Ú×¦ÒÑ¤ÔØÓÑ Ú¦ ÛÔÁÔÎÉÍ ÐÁËÅÔÏÍ FPC, Á ÎÅ Ú
-  ÐÅÒÅÐÉÓÁÎÉÍ ÒÕËÁÍÉ ÓÐÉÓËÏÍ: ÄÖÅÒÅÌÏ ¦ÓÔÉÎÉ - RTL unit cpkoi8_u
-  (ËÏÄÏ×Á ÓÔÏÒ¦ÎËÁ 21866, CP21866 / RFC 2319). ñËÝÏ ÔÁÂÌÉÃÑ × vy_text
-  ÒÏÚ¦ÊÄÅÔØÓÑ Ú FPC - ÃÅÊ ÓÁÍÏÔÅÓÔ ÕÐÁÄÅ, ¦ ÍÏ×ÞËÉ ÒÏÚ¦ÊÔÉÓÑ ÎÅ ×ÉÊÄÅ. }
+{ Таблиця KOI8-U у vy_text звіряється зі штатним пакетом FPC, а не з
+  переписаним руками списком: джерело істини - RTL unit cpkoi8_u
+  (кодова сторінка 21866, CP21866 / RFC 2319). Якщо таблиця в vy_text
+  розійдеться з FPC - цей самотест упаде, і мовчки розійтися не вийде. }
 program vy_text_koi8u_selftest;
 
 {$mode objfpc}{$H+}
@@ -24,15 +24,15 @@ end;
 begin
   Fails := 0;
 
-  { îÉÖÎÑ ÐÏÌÏ×ÉÎÁ - ASCII identity, ¦ ÖÏÄÎÏÇÏ ×ÉÎÑÔËÕ. }
+  { Нижня половина - ASCII identity, і жодного винятку. }
   for B := 0 to $7F do
   begin
     Got := Koi8UToUnicode(B);
     if Got <> B then
-      Fail('ASCII identity ÄÌÑ ÂÁÊÔÁ $' + IntToHex(B, 2));
+      Fail('ASCII identity для байта $' + IntToHex(B, 2));
   end;
 
-  { ÷ÅÒÈÎÑ ÐÏÌÏ×ÉÎÁ - Ò¦×ÎÏ ÔÅ, ÝÏ ÄÁ¤ cpkoi8_u Õ FPC. }
+  { Верхня половина - рівно те, що дає cpkoi8_u у FPC. }
   for B := $80 to $FF do
   begin
     S := Chr(B);
@@ -44,20 +44,20 @@ begin
       Expected := -1;
     Got := Koi8UToUnicode(B);
     if Got <> Expected then
-      Fail('ÂÁÊÔ $' + IntToHex(B, 2) + ': vy_text=' + IntToStr(Got) +
+      Fail('байт $' + IntToHex(B, 2) + ': vy_text=' + IntToStr(Got) +
         ', FPC cpkoi8_u=' + IntToStr(Expected));
   end;
 
-  { ðÏÚÁ Ä¦ÁÐÁÚÏÎÕ ÂÁÊÔÁ - ÚÁÍ¦ÎÁ, Á ÎÅ ÓÍ¦ÔÔÑ. }
+  { Поза діапазону байта - заміна, а не сміття. }
   if Koi8UToUnicode(-1) <> $FFFD then
-    Fail('×¦Ä''¤ÍÎÉÊ ÂÁÊÔ ÍÁ¤ ÄÁ×ÁÔÉ U+FFFD');
+    Fail('від''ємний байт має давати U+FFFD');
   if Koi8UToUnicode(256) <> $FFFD then
-    Fail('ÂÁÊÔ 256 ÍÁ¤ ÄÁ×ÁÔÉ U+FFFD');
+    Fail('байт 256 має давати U+FFFD');
 
   if Fails <> 0 then
   begin
-    WriteLn('vy_text KOI8-U selftest: ', Fails, ' ÚÂÏ§×');
+    WriteLn('vy_text KOI8-U selftest: ', Fails, ' збоїв');
     Halt(1);
   end;
-  WriteLn('vy_text KOI8-U selftest: 256 ÂÁÊÔ¦× ÚÂ¦ÇÁÀÔØÓÑ Ú cpkoi8_u (FPC)');
+  WriteLn('vy_text KOI8-U selftest: 256 байтів збігаються з cpkoi8_u (FPC)');
 end.

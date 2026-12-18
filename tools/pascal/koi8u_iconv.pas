@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ðÅÒÅËÏÄÏ×Õ¤ ÔÅËÓÔ ÎÁ ÍÅÖ¦ ÓÉÓÔÅÍÉ: KOI8-U (RFC 2319, CP 21866) <-> UTF-8.
+{ Перекодовує текст на межі системи: KOI8-U (RFC 2319, CP 21866) <-> UTF-8.
 
-  ó×Ï¤§ ÔÁÂÌÉÃ¦ ÔÕÔ ÎÅÍÁ¤ - ÂÅÒÅÍÏ ÛÔÁÔÎÉÊ ÐÁËÅÔ Free Pascal. àÎ¦Ô cpkoi8_u
-  ÒÅ¤ÓÔÒÕ¤ ËÏÄÏ×Õ ÓÔÏÒ¦ÎËÕ 21866, fpwidestring ÓÔÁ×ÉÔØ ÍÅÎÅÄÖÅÒ ÐÅÒÅÔ×ÏÒÅÎØ,
-  ÑËÉÊ ÃÀ ÓÔÏÒ¦ÎËÕ ×Í¦¤, Á ÄÁÌ¦ ÐÒÁÃÀ¤ Ú×ÉÞÁÊÎÅ ÐÅÒÅÔ×ÏÒÅÎÎÑ ÒÑÄË¦×. ôÏÂÔÏ
-  ÔÁÂÌÉÃÑ - ÔÁ, ÝÏ ×ÖÅ ¤ × FPC, Á ÎÅ ×ÌÁÓÎÉÊ ×ÁÒ¦ÁÎÔ ËÏÄÕ×ÁÎÎÑ.
+  Своєї таблиці тут немає — беремо штатний пакет Free Pascal. Юніт cpkoi8_u
+  реєструє кодову сторінку 21866, fpwidestring ставить менеджер перетворень,
+  який цю сторінку вміє, а далі працює звичайне перетворення рядків. Тобто
+  таблиця — та, що вже є в FPC, а не власний варіант кодування.
 
-  íÅÖÁ fail-closed: Ð¦ÓÌÑ ÐÅÒÅËÏÄÕ×ÁÎÎÑ ¦ÎÓÔÒÕÍÅÎÔ ÐÅÒÅ×¦ÒÑ¤ Ú×ÏÒÏÔÎÅ
-  ÐÅÒÅÔ×ÏÒÅÎÎÑ ¦, ÑËÝÏ ×ÏÎÏ ÎÅ ÄÁ¤ ×ÉÈ¦ÄÎÉÈ ÂÁÊÔ¦×, Î¦ÞÏÇÏ ÎÅ ÐÉÛÅ Ê
-  ×ÉÈÏÄÉÔØ Ú ËÏÄÏÍ 2. íÏ×ÞÁÚÎÁ ÚÁÍ¦ÎÁ ÎÁ '?' ÚÁÂÏÒÏÎÅÎÁ: ÓÁÍÅ ×ÏÎÁ ÐÓÕ¤
-  ÕËÒÁ§ÎÓØËÉÊ ÔÅËÓÔ ÎÅÐÏÍ¦ÔÎÏ. }
+  Межа fail-closed: після перекодування інструмент перевіряє зворотне
+  перетворення і, якщо воно не дає вихідних байтів, нічого не пише й
+  виходить з кодом 2. Мовчазна заміна на '?' заборонена: саме вона псує
+  український текст непомітно. }
 program koi8u_iconv;
 
 {$mode objfpc}{$H+}
@@ -21,8 +21,8 @@ const
   KOI8UCodePage = 21866;
 
 type
-  { òÑÄÏË Ú¦ ÓÔÁÌÏÀ ËÏÄÏ×ÏÀ ÓÔÏÒ¦ÎËÏÀ KOI8-U. óÁÍÅ ÔÉÐ, Á ÎÅ ÇÏÌÉÊ
-    AnsiString: ÇÏÌÉÊ ÂÅÒÅ ÓÉÓÔÅÍÕ ÓÔÏÒ¦ÎËÕ Ê ÔÉÈÏ ÐÅÒÅËÏÄÏ×Õ¤ ÎÅ ÔÕÄÉ. }
+  { Рядок зі сталою кодовою сторінкою KOI8-U. Саме тип, а не голий
+    AnsiString: голий бере систему сторінку й тихо перекодовує не туди. }
   TKoi8uString = type AnsiString(KOI8UCodePage);
   TMode = (mNone, mToKoi8u, mToUtf8);
 
@@ -44,7 +44,7 @@ begin
   Assign(F, Path);
   {$I-} Reset(F, 1); {$I+}
   if IOResult <> 0 then
-    Fail('ÎÅ ×ÄÁÌÏÓÑ ×¦ÄËÒÉÔÉ ' + Path);
+    Fail('не вдалося відкрити ' + Path);
   Len := FileSize(F);
   SetLength(Result, Len);
   if Len > 0 then
@@ -63,21 +63,21 @@ begin
   Assign(F, Path);
   {$I-} Rewrite(F, 1); {$I+}
   if IOResult <> 0 then
-    Fail('ÎÅ ×ÄÁÌÏÓÑ ÓÔ×ÏÒÉÔÉ ' + Path);
+    Fail('не вдалося створити ' + Path);
   Len := Length(Data);
   if Len > 0 then
   begin
     BlockWrite(F, Data[1], Len, Written);
     if Written <> Len then
-      Fail('ÚÁÐÉÓ ÏÂ¦Ò×Á×ÓÑ ÎÁ ' + Path);
+      Fail('запис обірвався на ' + Path);
   end;
   Close(F);
 end;
 
-{ ôÉÐÏÇÒÁÆÓØËÁ ÐÕÎËÔÕÁÃ¦Ñ, ÑËÏ§ × KOI8-U ÎÅÍÁ¤: Õ ÎÁÂÏÒ¦ ¤ ÌÉÛÅ ASCII,
-  ËÉÒÉÌÉÃÑ Ê ÐÓÅ×ÄÏÇÒÁÆ¦ËÁ. âÅÚ Ã¦¤§ ÚÁÍ¦ÎÉ ÐÅÒÅËÏÄÕ×ÁÎÎÑ ÐÒÏÓÔÏ
-  ÎÅÍÏÖÌÉ×Å - ÎÁ Î¦Ê ÓÐ¦ÔËÎÕ×ÓÑ ÐÅÒÛÉÊ ÐÒÏÇ¦Î ÐÏ ÑÄÒÕ: 25 ÔÉÒÅ, 40 ÌÁÐÏË
-  ¦ 5 ÓÔÒ¦ÌÏË Õ 15 ÆÁÊÌÁÈ. úÁÍ¦ÎÁ Ñ×ÎÁ Ê ÐÏÒÁÈÏ×ÁÎÁ, ÎÅ ÍÏ×ÞÁÚÎÁ. }
+{ Типографська пунктуація, якої в KOI8-U немає: у наборі є лише ASCII,
+  кирилиця й псевдографіка. Без цієї заміни перекодування просто
+  неможливе — на ній спіткнувся перший прогін по ядру: 25 тире, 40 лапок
+  і 5 стрілок у 15 файлах. Заміна явна й порахована, не мовчазна. }
 function NormalizeForKoi8u(const Source: UnicodeString;
   out Replacements: LongInt): UnicodeString;
 var
@@ -130,11 +130,11 @@ begin
   Koi8u := TKoi8uString(Norm);
   Result := RawByteString(Koi8u);
   if Replaced > 0 then
-    WriteLn(StdErr, 'koi8u-iconv: ÎÏÒÍÁÌ¦ÚÏ×ÁÎÏ ÓÉÍ×ÏÌ¦×: ', Replaced);
-  { Fail-closed: ÖÏÄÅÎ ÓÉÍ×ÏÌ ÎÅ ÍÕÓÉÔØ ÚÁÇÕÂÉÔÉÓÑ. ðÏÒ¦×ÎÀ¤ÍÏ ÔÅËÓÔ, Á ÎÅ
-    ÂÁÊÔÉ: Ð¦ÓÌÑ ÎÏÒÍÁÌ¦ÚÁÃ¦§ ÂÁÊÔÉ ÚÁËÏÎÎÏ ¦ÎÛ¦. }
+    WriteLn(StdErr, 'koi8u-iconv: нормалізовано символів: ', Replaced);
+  { Fail-closed: жоден символ не мусить загубитися. Порівнюємо текст, а не
+    байти: після нормалізації байти законно інші. }
   if UnicodeString(Koi8u) <> Norm then
-    Fail('ÔÅËÓÔ ÎÅ ÐÒÅÄÓÔÁ×ÉÍÏ × KOI8-U ÂÅÚ ×ÔÒÁÔ');
+    Fail('текст не представимо в KOI8-U без втрат');
 end;
 
 function Koi8uToUtf8(const Source: RawByteString): RawByteString;
@@ -148,7 +148,7 @@ begin
   Result := UTF8Encode(Wide);
   Back := RawByteString(TKoi8uString(Wide));
   if not SameBytes(Back, Source) then
-    Fail('×È¦ÄÎ¦ ÂÁÊÔÉ - ÎÅ KOI8-U');
+    Fail('вхідні байти — не KOI8-U');
 end;
 
 procedure ParseArguments;
@@ -171,7 +171,7 @@ begin
   end;
   if (Mode = mNone) or (SourcePath = '') or (TargetPath = '') then
   begin
-    WriteLn(StdErr, '÷ÉËÏÒÉÓÔÁÎÎÑ: koi8u-iconv (--to-koi8u | --to-utf8) ÷è¶ä ÷éè¶ä');
+    WriteLn(StdErr, 'Використання: koi8u-iconv (--to-koi8u | --to-utf8) ВХІД ВИХІД');
     Halt(64);
   end;
 end;
