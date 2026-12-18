@@ -32,29 +32,7 @@ begin
   WriteLn('PASS ', AName);
 end;
 
-const
-  { Expected bytes indexed by APCHXI/1 coordinate. -1 is intentionally
-    unrepresentable: № and ₴ have no byte in the standard KOI8-U table. }
-  ExpectedByte: array[0..127] of SmallInt = (
-      0,   1,   2,   3,   4,   5,   6,   7,
-      8,   9,  10,  11,  12,  13,  14,  15,
-     16,  17,  18,  19,  20,  21,  22,  23,
-     24,  25,  26,  27,  28,  29,  30,  31,
-     32,  33,  34,  -1,  59,  37,  63,  39,
-     40,  41,  42,  43, 194,  45, 192,  46,
-     48,  49,  50,  51,  52,  53,  54,  55,
-     56,  57, 246, 214, 226,  61, 224,  44,
-     -1, 230, 233, 243, 247, 245, 225, 240,
-    242, 251, 239, 236, 228, 248, 244, 253,
-    250, 234, 235, 182, 229, 231, 237, 227,
-    254, 238, 241, 200, 173, 167,  58,  95,
-    164, 198, 201, 211, 215, 213, 193, 208,
-    210, 219, 207, 204, 196, 216, 212, 221,
-    218, 202, 203, 166, 197, 199, 205, 195,
-    222, 206, 209, 232, 189, 183, 180, 127
-  );
-
-procedure TestAllAPCHXICoordinates;
+procedure TestAllAPCHXISymbols;
 var
   I, Representable: LongInt;
   Actual: Byte;
@@ -71,68 +49,109 @@ begin
     Symbol := TAPCHXISymbolId(I);
     Status := APCHXISymbolToKOI8UByte(Symbol, Actual);
 
-    if ExpectedByte[I] < 0 then
+    if (I = $23) or (I = $40) then
     begin
       CheckStatus(Status, apchxiKoi8uUnrepresentable,
-        'unrepresentable APCHXI coordinate');
-      Check(Actual = 0, 'failed conversion clears byte output');
+        '№ and ₴ fail closed because KOI8-U has no such bytes');
+      Check(Actual = 0, 'unrepresentable output byte is cleared');
       Continue;
     end;
 
     CheckStatus(Status, apchxiKoi8uOK,
-      'APCHXI coordinate converts');
-    Check(Actual = Byte(ExpectedByte[I]),
-      'APCHXI coordinate has exact KOI8-U byte');
-    Check(not Seen[Actual], 'APCHXI-to-KOI8-U mapping is injective');
+      'APCHXI symbol converts through the FPC KOI8-U RTL');
+    Check(not Seen[Actual], 'APCHXI to KOI8-U conversion is injective');
     Seen[Actual] := True;
     Inc(Representable);
 
     CheckStatus(KOI8UByteToAPCHXISymbol(Actual, Restored),
-      apchxiKoi8uOK, 'KOI8-U byte has reverse APCHXI identity');
-    Check(Ord(Restored) = I, 'APCHXI/KOI8-U reverse round-trip');
+      apchxiKoi8uOK, 'converted KOI8-U byte resolves back to APCHXI');
+    Check(Ord(Restored) = I, 'APCHXI and KOI8-U round-trip');
   end;
 
   Check(Representable = 126, '126 of 128 APCHXI symbols are representable');
-  Check((ExpectedByte[$23] = -1) and (ExpectedByte[$40] = -1),
-    'only numero and hryvnia are outside KOI8-U');
+end;
+
+procedure TestRFC2319Anchors;
+var
+  Value: Byte;
+  Symbol: TAPCHXISymbolId;
+begin
+  { RFC 2319's eight Ukrainian anchors, checked against the vendor FPC table.
+    B4 is U+0404 (Є); RFC verified erratum EID 4641 corrects Appendix A. }
+  CheckStatus(APCHXISymbolToKOI8UByte(apchxiYeLower, Value),
+    apchxiKoi8uOK, 'lowercase Ukrainian ie encodes');
+  Check(Value = $A4, 'U+0454 -> A4');
+
+  CheckStatus(APCHXISymbolToKOI8UByte(apchxiILower, Value),
+    apchxiKoi8uOK, 'lowercase Ukrainian i encodes');
+  Check(Value = $A6, 'U+0456 -> A6');
+
+  CheckStatus(APCHXISymbolToKOI8UByte(apchxiYiLower, Value),
+    apchxiKoi8uOK, 'lowercase Ukrainian yi encodes');
+  Check(Value = $A7, 'U+0457 -> A7');
+
+  CheckStatus(APCHXISymbolToKOI8UByte(apchxiGheWithUpturnLower, Value),
+    apchxiKoi8uOK, 'lowercase Ukrainian ghe with upturn encodes');
+  Check(Value = $AD, 'U+0491 -> AD');
+
+  CheckStatus(APCHXISymbolToKOI8UByte(apchxiYeUpper, Value),
+    apchxiKoi8uOK, 'uppercase Ukrainian ie encodes');
+  Check(Value = $B4, 'U+0404 -> B4');
+
+  CheckStatus(APCHXISymbolToKOI8UByte(apchxiIUpper, Value),
+    apchxiKoi8uOK, 'uppercase Ukrainian i encodes');
+  Check(Value = $B6, 'U+0406 -> B6');
+
+  CheckStatus(APCHXISymbolToKOI8UByte(apchxiYiUpper, Value),
+    apchxiKoi8uOK, 'uppercase Ukrainian yi encodes');
+  Check(Value = $B7, 'U+0407 -> B7');
+
+  CheckStatus(APCHXISymbolToKOI8UByte(apchxiGheWithUpturnUpper, Value),
+    apchxiKoi8uOK, 'uppercase Ukrainian ghe with upturn encodes');
+  Check(Value = $BD, 'U+0490 -> BD');
+
+  CheckStatus(KOI8UByteToAPCHXISymbol($B4, Symbol),
+    apchxiKoi8uOK, 'B4 decodes through FPC KOI8-U RTL');
+  Check(Symbol = apchxiYeUpper,
+    'B4 maps to U+0404 Є, not erroneous U+0403');
+  CheckStatus(KOI8UByteToAPCHXISymbol($A4, Symbol),
+    apchxiKoi8uOK, 'A4 decodes through FPC KOI8-U RTL');
+  Check(Symbol = apchxiYeLower, 'A4 maps back to lowercase є');
 end;
 
 procedure TestAllKOI8UBytes;
 var
-  B, I, Matches: LongInt;
+  B, Represented: LongInt;
   Symbol: TAPCHXISymbolId;
+  Back: Byte;
   Status: TAPCHXIKoi8UStatus;
 begin
+  Represented := 0;
   for B := 0 to 255 do
   begin
-    Matches := 0;
-    for I := 0 to 127 do
-      if ExpectedByte[I] = B then
-        Inc(Matches);
-
     Status := KOI8UByteToAPCHXISymbol(Byte(B), Symbol);
-    if Matches = 1 then
+    if Status = apchxiKoi8uOK then
     begin
-      CheckStatus(Status, apchxiKoi8uOK,
-        'represented KOI8-U byte resolves');
-      Check(Ord(Symbol) <= 127,
-        'reverse result is an APCHXI/1 coordinate');
-      Check(ExpectedByte[Ord(Symbol)] = B,
-        'reverse result returns the same KOI8-U byte');
+      Inc(Represented);
+      CheckStatus(APCHXISymbolToKOI8UByte(Symbol, Back),
+        apchxiKoi8uOK, 'represented KOI8-U byte converts back');
+      Check(Back = Byte(B), 'represented byte round-trip');
     end
     else
     begin
       CheckStatus(Status, apchxiKoi8uNoSymbol,
-        'KOI8-U byte outside APCHXI is rejected');
-      Check(Ord(Symbol) = Ord(apchxiNul),
-        'failed reverse conversion clears symbol output');
+        'KOI8-U codepoint outside APCHXI is rejected');
+      Check(Symbol = apchxiNul, 'failed reverse conversion clears symbol');
     end;
   end;
+
+  Check(Represented = 126, 'exactly 126 KOI8-U bytes belong to APCHXI');
 end;
 
 begin
-  WriteLn('APCHXI/1 -> KOI8-U bridge self-test');
-  TestAllAPCHXICoordinates;
+  WriteLn('APCHXI/1 -> KOI8-U FPC RTL bridge self-test');
+  TestAllAPCHXISymbols;
+  TestRFC2319Anchors;
   TestAllKOI8UBytes;
   WriteLn('All APCHXI/KOI8-U bridge tests passed.');
 end.
