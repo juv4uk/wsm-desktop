@@ -207,6 +207,65 @@ end;
   Modeswitch advancedrecords лише вмикає синтаксис; якщо файл ним
   скористається, відмова буде на самій конструкції, а не тут.
   Умовна компіляція, include та інші директиви лишаються забороненими. }
+{ Директива кодування джерела. Регістр і написання не важливі, бо FPC
+  приймає codepage utf8, UTF8 і koi8u в будь-якому регістрі.
+  Профіль НЕ перекодовує байти: він лише фіксує, в якому кодуванні
+  джерело вже записано. Цільовий профіль Вишні — стандартний KOI8-U
+  (RFC 2319, IANA MIBenum 2088, CP21866); UTF8 лишається для файлів,
+  які ще не перекодовані. }
+function IsCodepageDirective(const L: TLexer): Boolean;
+const
+  { PChar, а не string: індексація з нуля, як у решті коду. }
+  Prefix: PChar = '{$CODEPAGE';
+  Names: array[0..3] of PChar = ('KOI8U', 'KOI8-U', 'CP21866', 'UTF8');
+var
+  Text: array[0..47] of Char;
+  Count, I, J: LongInt;
+  Upper: Char;
+  Matches: Boolean;
+begin
+  IsCodepageDirective := False;
+  Count := 0;
+  while Count <= 47 do
+  begin
+    Upper := At(L, Count);
+    if Upper = #0 then
+      Exit;
+    if Upper = '}' then
+      Break;
+    if (Upper >= 'a') and (Upper <= 'z') then
+      Upper := Chr(Ord(Upper) - 32);
+    Text[Count] := Upper;
+    Inc(Count);
+  end;
+  if Count > 47 then
+    Exit;
+  J := 0;
+  while Prefix[J] <> #0 do
+  begin
+    if (J >= Count) or (Text[J] <> Prefix[J]) then
+      Exit;
+    Inc(J);
+  end;
+  { Далі — рівно один пробіл і назва профілю до закривної дужки. }
+  for I := Low(Names) to High(Names) do
+  begin
+    J := 0;
+    Matches := True;
+    while Names[I][J] <> #0 do
+    begin
+      if (J + 11 >= Count) or (Text[J + 11] <> Names[I][J]) then
+      begin
+        Matches := False;
+        Break;
+      end;
+      Inc(J);
+    end;
+    if Matches and (J + 11 = Count) then
+      Exit(True);
+  end;
+end;
+
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
   Allowed: array[0..13] of PChar =
@@ -217,6 +276,8 @@ const
 var
   I, J: LongInt;
 begin
+  if IsCodepageDirective(L) then
+    Exit(True);
   for I := Low(Allowed) to High(Allowed) do
   begin
     J := 0;
