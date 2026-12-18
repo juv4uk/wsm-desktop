@@ -5,11 +5,22 @@
 
 program kistochka;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$asmmode intel}
 
 uses
-  {$IFDEF UNIX}BaseUnix,{$ENDIF}
   kistochka_parser, kistochka_ast, kistochka_codegen;
+
+{ Права доступу без BaseUnix: прямий syscall chmod (90 на x86-64).
+  Аргументи вже лежать у rdi (шлях) і rsi (режим), тож тіло — це лише
+  номер виклику. Так драйвер лишається в підмножині, яку Кісточка збирає
+  сама, і не тягне динамічного лінкування. }
+function ChmodSyscall(Path: PChar; Mode: LongWord): LongInt;
+  assembler; nostackframe;
+asm
+  mov rax, 90
+  syscall
+  ret
+end;
 
 const
   MaxSourceBytes = 1048576;
@@ -767,7 +778,7 @@ begin
     Halt(2);
   end;
   {$IFDEF UNIX}
-  FpChmod(OutputName, &755);
+  ChmodSyscall(PChar(@OutputName[1]), &755);
   {$ENDIF}
   Halt(0);
 end.
