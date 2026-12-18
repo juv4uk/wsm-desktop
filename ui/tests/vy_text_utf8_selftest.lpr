@@ -161,12 +161,11 @@ begin
   Check('довжина зрізу дорівнює кількості байтів',
     TextValue.ByteLength = 256);
   AllBytesOk := InitOk;
-  for i := 0 to 255 do
-  begin
-    if (not Koi8UTextByteAt(TextValue, i, ByteValue)) or
-       (ByteValue <> i) or (TextValue.Data[i] <> i) then
-      AllBytesOk := False;
-  end;
+  if InitOk then
+    for i := 0 to 255 do
+      if (not Koi8UTextByteAt(TextValue, i, ByteValue)) or
+         (ByteValue <> i) or (TextValue.Data[i] <> i) then
+        AllBytesOk := False;
   Check('усі байти 00..FF читаються без змін', AllBytesOk);
 
   ByteValue := $FF;
