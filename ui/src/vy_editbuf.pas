@@ -2,10 +2,11 @@
 {
   Текстовий буфер редактора (#1472, ADR 0014): без екрана й без SysUtils, щоб переїхати в ядро.
 
-  Текст це рядки байтів UTF-8. Позиція це номер рядка й зсув у байтах, завжди на межі
-  символу. Байти не перекодовуються: зіпсований байт лишається як є й крокується як один
-  символ. Кожен рядок пам'ятає свій кінець (LF чи CRLF), тож незмінений текст
-  зберігається байт у байт.
+  Текст — байти стандартного KOI8-U (CP 21866). Один байт є однією текстовою
+  позицією: довжина, каретка, виділення й обрізання рахуються в байтах. Буфер
+  не розбирає UTF-8 і не перекодовує вміст. Зовнішні перетворення виконуються
+  окремими адаптерами. Кожен рядок пам'ятає свій кінець (LF або CRLF), тож
+  незмінений текст зберігається байт у байт.
 
   Будь-яка зміна це заміна проміжку (Splice); з неї самої складаються скасування й
   повторення. Набір підряд скасовується словами, а не по літері.
@@ -20,12 +21,16 @@ const
   UndoMax = 10000;
 
 type
+  { Рядок містить уже закодовані байти KOI8-U. Типовий CP не змінюємо глобально. }
+  TKoi8UString = type AnsiString(21866);
+  TEditFoldHandler = function(const S: TKoi8UString): TKoi8UString;
+
   TEditPos = record
     Line, Col: LongInt;   { з нуля; Col у байтах }
   end;
 
   TEditLine = record
-    Text: string;
+    Text: TKoi8UString;
     Crlf: Boolean;        { кінець рядка; в останнього рядка не пишеться }
   end;
 
@@ -42,7 +47,6 @@ type
   TEditBuf = record
     Lines: TEditLines;                { завжди щонайменше один рядок }
     Cursor, Anchor: TEditPos;         { виділення між ними }
-    HasBom: Boolean;
     DefaultCrlf: Boolean;             { кінець для нових рядків }
     WantCol: LongInt;                 { бажана колонка в символах для вгору й вниз; -1 нема }
     Ops: array of TEditOp;
@@ -53,19 +57,19 @@ type
 
 procedure EditInit(out B: TEditBuf);
 { Замінює весь вміст; історію скидає. }
-procedure EditSetText(var B: TEditBuf; const Text: string);
-function EditGetText(const B: TEditBuf): string;
+procedure EditSetText(var B: TEditBuf; const Text: TKoi8UString);
+function EditGetText(const B: TEditBuf): TKoi8UString;
 function EditLineCount(const B: TEditBuf): LongInt;
-function EditLineText(const B: TEditBuf; Line: LongInt): string;
-{ Чи є байти, що не складаються в UTF-8 (щоб попередити людину). }
+function EditLineText(const B: TEditBuf; Line: LongInt): TKoi8UString;
+{ Застарілий сумісний запит: у KOI8-U всі 256 значень байта допустимі. }
 function EditHasBadUtf8(const B: TEditBuf): Boolean;
 
 function EditPos(Line, Col: LongInt): TEditPos;
-{ Колонка в символах (для рядка стану) і назад. }
+{ Колонка у байтах KOI8-U; один байт дорівнює одній позиції. }
 function EditColumn(const B: TEditBuf; const P: TEditPos): LongInt;
 function EditPosAtColumn(const B: TEditBuf; Line, Column: LongInt): TEditPos;
 
-{ Extend = True тягне виділення, інакше знімає його. Позиція вирівнюється на межу символу. }
+{ Extend = True тягне виділення, інакше знімає його. Позиція затискається до меж рядка. }
 procedure EditMoveTo(var B: TEditBuf; const P: TEditPos; Extend: Boolean);
 procedure EditLeft(var B: TEditBuf; Extend: Boolean);
 procedure EditRight(var B: TEditBuf; Extend: Boolean);
@@ -80,12 +84,12 @@ procedure EditDocEnd(var B: TEditBuf; Extend: Boolean);
 procedure EditSelectAll(var B: TEditBuf);
 function EditHasSelection(const B: TEditBuf): Boolean;
 { Виділений текст із кінцями рядків LF. }
-function EditSelectedText(const B: TEditBuf): string;
+function EditSelectedText(const B: TEditBuf): TKoi8UString;
 
 { Вставляє замість виділення. Будь-які кінці рядків стають кінцями цього файла. }
-procedure EditInsert(var B: TEditBuf; const Text: string);
+procedure EditInsert(var B: TEditBuf; const Text: TKoi8UString);
 { Набір з клавіатури: те саме, але кілька літер підряд скасовуються разом. }
-procedure EditType(var B: TEditBuf; const Ch: string);
+procedure EditType(var B: TEditBuf; const Ch: TKoi8UString);
 procedure EditBackspace(var B: TEditBuf);
 procedure EditDelete(var B: TEditBuf);
 function EditUndo(var B: TEditBuf): Boolean;
@@ -96,75 +100,44 @@ procedure EditMarkSaved(var B: TEditBuf);
 
 { Шукає в межах рядка від курсора (або виділення), по колу; знайдене виділяє.
   Без урахування регістру для латиниці й кирилиці, якщо MatchCase = False. }
-function EditFind(var B: TEditBuf; const Needle: string; MatchCase, Backward: Boolean): Boolean;
+function EditFind(var B: TEditBuf; const Needle: TKoi8UString; MatchCase, Backward: Boolean): Boolean;
+{ Під'єднує стандартне згортання регістру зовнішнім RTL-шаром. Nil лишає
+  безпечне ASCII-згортання; для KOI8-U host/kernel bootstrap передає FPC callback. }
+procedure EditSetFoldHandler(Handler: TEditFoldHandler);
 
 implementation
 
-{ ---- UTF-8 ---- }
-
-{ Довжина символу, що починається з байта I (з одиниці); зіпсований байт це 1. }
-function CharLen(const S: string; I: LongInt): LongInt;
 var
-  B, Need, K: LongInt;
-begin
-  B := Ord(S[I]);
-  if (B >= $C2) and (B <= $DF) then Need := 1
-  else if (B >= $E0) and (B <= $EF) then Need := 2
-  else if (B >= $F0) and (B <= $F4) then Need := 3
-  else Exit(1);
-  if I + Need > Length(S) then
-    Exit(1);
-  for K := 1 to Need do
-    if (Ord(S[I + K]) and $C0) <> $80 then
-      Exit(1);
-  Result := Need + 1;
-end;
+  FoldHandler: TEditFoldHandler = nil;
 
-{ Зсув (з нуля) на межу символу не правіше Col. }
-function Snap(const S: string; Col: LongInt): LongInt;
-var
-  N: LongInt;
+{ ---- KOI8-U: один байт — одна позиція ---- }
+
+function Snap(const S: TKoi8UString; Col: LongInt): LongInt;
 begin
   if Col <= 0 then
     Exit(0);
   if Col >= Length(S) then
     Exit(Length(S));
-  { назад щонайбільше на три байти продовження: далі межа певна }
   Result := Col;
-  while (Result > 0) and (Col - Result < 3) and ((Ord(S[Result + 1]) and $C0) = $80) do
-    Dec(Result);
-  N := CharLen(S, Result + 1);
-  if Result + N <= Col then
-    Result := Col;
 end;
 
-function PrevCol(const S: string; Col: LongInt): LongInt;
+function PrevCol(const S: TKoi8UString; Col: LongInt): LongInt;
 begin
-  Result := Snap(S, Col - 1);
+  if Col <= 0 then
+    Exit(0);
+  Result := Col - 1;
 end;
 
-function NextCol(const S: string; Col: LongInt): LongInt;
+function NextCol(const S: TKoi8UString; Col: LongInt): LongInt;
 begin
   if Col >= Length(S) then
     Exit(Length(S));
-  Result := Col + CharLen(S, Col + 1);
+  Result := Col + 1;
 end;
 
 function EditHasBadUtf8(const B: TEditBuf): Boolean;
-var
-  L, I, N: LongInt;
 begin
-  for L := 0 to High(B.Lines) do
-  begin
-    I := 1;
-    while I <= Length(B.Lines[L].Text) do
-    begin
-      N := CharLen(B.Lines[L].Text, I);
-      if (N = 1) and (Ord(B.Lines[L].Text[I]) >= $80) then
-        Exit(True);
-      Inc(I, N);
-    end;
-  end;
+  { У KOI8-U кожне значення 00..FF є повноцінним байтом. }
   Result := False;
 end;
 
@@ -199,38 +172,20 @@ end;
 function EditColumn(const B: TEditBuf; const P: TEditPos): LongInt;
 var
   Q: TEditPos;
-  I: LongInt;
 begin
   Q := Clamp(B, P);
-  Result := 0;
-  I := 0;
-  while I < Q.Col do
-  begin
-    I := NextCol(B.Lines[Q.Line].Text, I);
-    Inc(Result);
-  end;
+  Result := Q.Col;
 end;
 
 function EditPosAtColumn(const B: TEditBuf; Line, Column: LongInt): TEditPos;
-var
-  I: LongInt;
 begin
-  Result := Clamp(B, EditPos(Line, 0));
-  if (Line < 0) or (Line > High(B.Lines)) then
-    Exit;
-  I := 0;
-  while (Column > 0) and (I < Length(B.Lines[Line].Text)) do
-  begin
-    I := NextCol(B.Lines[Line].Text, I);
-    Dec(Column);
-  end;
-  Result.Col := I;
+  Result := Clamp(B, EditPos(Line, Column));
 end;
 
 { ---- розбиття тексту ---- }
 
 { Ділить за LF; CR перед LF це кінець CRLF. Останній шматок кінця не має. }
-function Split(const Text: string): TEditLines;
+function Split(const Text: TKoi8UString): TEditLines;
 var
   I, Start, N, Len: LongInt;
 begin
@@ -258,11 +213,11 @@ begin
 end;
 
 { Складає рядки в один текст; Lf = True ставить усюди LF. Один прохід: великий файл. }
-function Join(const L: TEditLines; Lf: Boolean): string;
+function Join(const L: TEditLines; Lf: Boolean): TKoi8UString;
 var
   I, N, P: LongInt;
 
-  procedure Put(const S: string);
+  procedure Put(const S: TKoi8UString);
   begin
     if S <> '' then
     begin
@@ -318,7 +273,7 @@ end;
 
 procedure Splice(var B: TEditBuf; const A, C: TEditPos; const New: TEditLines);
 var
-  Head, Tail: string;
+  Head, Tail: TKoi8UString;
   TailCrlf: Boolean;
   OldN, NewN, Count, I: LongInt;
 begin
@@ -353,7 +308,7 @@ var
   Op: TEditOp;
   I: LongInt;
   Merge: Boolean;
-  Prev: string;
+  Prev: TKoi8UString;
 begin
   if Same(A, C) and (Length(New) = 1) and (New[0].Text = '') then
     Exit;
@@ -411,25 +366,16 @@ begin
   B.WantCol := -1;
 end;
 
-procedure EditSetText(var B: TEditBuf; const Text: string);
-var
-  Bom: Boolean;
+procedure EditSetText(var B: TEditBuf; const Text: TKoi8UString);
 begin
   EditInit(B);
-  Bom := Copy(Text, 1, 3) = #$EF#$BB#$BF;
-  if Bom then
-    B.Lines := Split(Copy(Text, 4, MaxInt))
-  else
-    B.Lines := Split(Text);
-  B.HasBom := Bom;
+  B.Lines := Split(Text);
   B.DefaultCrlf := (Length(B.Lines) > 1) and B.Lines[0].Crlf;
 end;
 
-function EditGetText(const B: TEditBuf): string;
+function EditGetText(const B: TEditBuf): TKoi8UString;
 begin
   Result := Join(B.Lines, False);
-  if B.HasBom then
-    Result := #$EF#$BB#$BF + Result;
 end;
 
 function EditLineCount(const B: TEditBuf): LongInt;
@@ -437,7 +383,7 @@ begin
   Result := Length(B.Lines);
 end;
 
-function EditLineText(const B: TEditBuf; Line: LongInt): string;
+function EditLineText(const B: TEditBuf; Line: LongInt): TKoi8UString;
 begin
   if (Line < 0) or (Line > High(B.Lines)) then
     Exit('');
@@ -479,7 +425,7 @@ begin
   Result := not Same(B.Cursor, B.Anchor);
 end;
 
-function EditSelectedText(const B: TEditBuf): string;
+function EditSelectedText(const B: TEditBuf): TKoi8UString;
 var
   A, C: TEditPos;
 begin
@@ -560,7 +506,7 @@ end;
 procedure EditHome(var B: TEditBuf; Extend: Boolean);
 var
   I: LongInt;
-  S: string;
+  S: TKoi8UString;
 begin
   { спершу до першого непробільного, вдруге на самий початок }
   S := B.Lines[B.Cursor.Line].Text;
@@ -586,7 +532,7 @@ end;
 procedure EditWordLeft(var B: TEditBuf; Extend: Boolean);
 var
   P: TEditPos;
-  S: string;
+  S: TKoi8UString;
 begin
   P := B.Cursor;
   if P.Col = 0 then
@@ -605,7 +551,7 @@ end;
 procedure EditWordRight(var B: TEditBuf; Extend: Boolean);
 var
   P: TEditPos;
-  S: string;
+  S: TKoi8UString;
 begin
   P := B.Cursor;
   S := B.Lines[P.Line].Text;
@@ -639,7 +585,7 @@ end;
 
 { ---- зміни ---- }
 
-procedure Replace(var B: TEditBuf; const Text: string; Typing: Boolean);
+procedure Replace(var B: TEditBuf; const Text: TKoi8UString; Typing: Boolean);
 var
   A, C: TEditPos;
   New: TEditLines;
@@ -652,12 +598,12 @@ begin
   Change(B, A, C, New, Typing);
 end;
 
-procedure EditInsert(var B: TEditBuf; const Text: string);
+procedure EditInsert(var B: TEditBuf; const Text: TKoi8UString);
 begin
   Replace(B, Text, False);
 end;
 
-procedure EditType(var B: TEditBuf; const Ch: string);
+procedure EditType(var B: TEditBuf; const Ch: TKoi8UString);
 begin
   if Ch <> '' then
     Replace(B, Ch, True);
@@ -739,41 +685,30 @@ end;
 
 { ---- пошук ---- }
 
-{ Малі літери латиниці й кирилиці без зміни довжини в байтах. }
-function Fold(const S: string): string;
-var
-  I, B1, B2, Cp: LongInt;
+procedure EditSetFoldHandler(Handler: TEditFoldHandler);
 begin
-  Result := S;
-  UniqueString(Result);
-  I := 1;
-  while I <= Length(Result) do
-  begin
-    B1 := Ord(Result[I]);
-    if (B1 >= Ord('A')) and (B1 <= Ord('Z')) then
-      Result[I] := Chr(B1 + 32)
-    else if ((B1 = $D0) or (B1 = $D2)) and (I < Length(Result)) then
-    begin
-      B2 := Ord(Result[I + 1]);
-      if (B2 and $C0) = $80 then
-      begin
-        Cp := ((B1 and $1F) shl 6) or (B2 and $3F);
-        if (Cp >= $0410) and (Cp <= $042F) then Inc(Cp, 32)
-        else if (Cp >= $0400) and (Cp <= $040F) then Inc(Cp, 80)
-        else if Cp = $0490 then Cp := $0491;
-        Result[I] := Chr($C0 or (Cp shr 6));
-        Result[I + 1] := Chr($80 or (Cp and $3F));
-        Inc(I);
-      end;
-    end;
-    Inc(I);
-  end;
+  FoldHandler := Handler;
 end;
 
-function EditFind(var B: TEditBuf; const Needle: string; MatchCase, Backward: Boolean): Boolean;
+{ Без RTL callback згортання торкається лише ASCII. Жодних припущень про
+  розміщення кириличних літер у KOI8-U тут немає. }
+function Fold(const S: TKoi8UString): TKoi8UString;
+var
+  I: LongInt;
+begin
+  if Assigned(FoldHandler) then
+    Exit(FoldHandler(S));
+  Result := S;
+  UniqueString(Result);
+  for I := 1 to Length(Result) do
+    if (Result[I] >= 'A') and (Result[I] <= 'Z') then
+      Result[I] := AnsiChar(Ord(Result[I]) + 32);
+end;
+
+function EditFind(var B: TEditBuf; const Needle: TKoi8UString; MatchCase, Backward: Boolean): Boolean;
 var
   A, C, From: TEditPos;
-  N, Hay: string;
+  N, Hay: TKoi8UString;
   Step, Line, Col, Found, P: LongInt;
 begin
   Result := False;
