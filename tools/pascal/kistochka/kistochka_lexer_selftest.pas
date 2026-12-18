@@ -22,6 +22,13 @@ const
   // Q- і R- гасяться: Кісточка не емітить ні перевірок переповнення, ні
   // перевірок діапазону, тож вимкнений стан — це рівно те, що вона робить.
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
+  // Джерела Вишні - байти KOI8-U (RFC 2319). #192=П, #210=Р, #201=И, #207=К,
+  // #215=Л; #128 - псевдографіка, не літера. Директиву кодування перевіряємо
+  // як текст: FPC не знає "codepage KOI8U", тож у фікстурі її тримати не можна.
+  Koi8UIdentSource: PChar = #192#210#201#207#215;
+  Koi8UMixedSource: PChar = 'A'#192#210;
+  Koi8UPseudoSource: PChar = #128;
+  Koi8UCodePageSource: PChar = '{$codepage KOI8U}A';
   LoudChecksSource: PChar = '{$Q+}A';
   RangeChecksSource: PChar = '{$R+}A';
 
@@ -181,6 +188,37 @@ begin
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 end;
 
+{ Літери KOI8-U в іменах: байти $A3..$FF, крім псевдографіки $80..$9F.
+  Набір звірено з кодеком koi8_u (Python), який слідує RFC 2319. }
+procedure TestKoi8UIdentifiers;
+var
+  L: TLexer;
+  Token: TToken;
+begin
+  LexerInit(L, Koi8UIdentSource, 5);
+  Token := LexerNext(L);
+  Check('кирилиця KOI8-U в імені: ціле ім''я одним токеном',
+    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
+    (Token.Offset = 0) and (Token.Length = 5));
+
+  LexerInit(L, Koi8UMixedSource, 3);
+  Token := LexerNext(L);
+  Check('латиниця й кирилиця KOI8-U в одному імені',
+    (Token.Kind = tkIdentifier) and (Token.Offset = 0) and
+    (Token.Length = 3));
+
+  LexerInit(L, Koi8UPseudoSource, 1);
+  Token := LexerNext(L);
+  Check('псевдографіка KOI8-U ($80) не починає ім''я',
+    (Token.Kind = tkInvalid) and (L.Error = leUnexpectedCharacter));
+
+  LexerInit(L, Koi8UCodePageSource, 18);
+  Token := LexerNext(L);
+  Check('{$codepage KOI8U} гаситься, ім''я далі читається',
+    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
+    (Token.Offset = 17) and (Token.Length = 1));
+end;
+
 begin
   TestOperators;
   TestNumbersAndCharacter;
@@ -188,6 +226,7 @@ begin
   TestPositions;
   TestInvalidInput;
   TestDirectives;
+  TestKoi8UIdentifiers;
 
   if Failures <> 0 then
   begin
