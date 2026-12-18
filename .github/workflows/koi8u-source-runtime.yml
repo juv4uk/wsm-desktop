@@ -41,15 +41,32 @@ jobs:
           sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl
           test "$(fpc -iV)" = "3.2.2"
 
+      - name: Load the official FPC KOI8-U source map
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapdir="$RUNNER_TEMP/fpc-koi8u-source-map"
+          mkdir -p "$mapdir"
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://raw.githubusercontent.com/fpc/FPCSource/release_3_2_2/rtl/ucmaps/koi8-u.txt" \
+            --output "$mapdir/21866.txt"
+          entries="$(grep -Ec '^0x[[:xdigit:]]{2}[[:space:]]+0x[[:xdigit:]]{4}[[:space:]]+#' "$mapdir/21866.txt")"
+          test "$entries" -eq 256
+          echo "$mapdir" > "$RUNNER_TEMP/fpc-koi8u-map-dir"
+
       - name: Compile and execute the KOI8-U source file
         shell: bash
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/koi8u-source-3.2.2"
+          mapdir="$(cat "$RUNNER_TEMP/fpc-koi8u-map-dir")"
           mkdir -p "$out"
-          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
-            -o"$out/koi8u_source_runtime" \
-            tools/pascal/tests/koi8u_source_runtime.pas
+          (
+            cd "$mapdir"
+            fpc -Fm21866 -Fc21866 -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
+              -o"$out/koi8u_source_runtime" \
+              "$GITHUB_WORKSPACE/tools/pascal/tests/koi8u_source_runtime.pas"
+          )
           "$out/koi8u_source_runtime" | tee "$out/run.log"
           grep -qx 'KOI8U_SOURCE_RUNTIME_PASS' "$out/run.log"
 
@@ -69,14 +86,31 @@ jobs:
           set -euo pipefail
           test "$(fpc -iV)" = "3.3.1"
 
+      - name: Load the official FPC KOI8-U source map
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapdir="$RUNNER_TEMP/fpc-koi8u-source-map"
+          mkdir -p "$mapdir"
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://raw.githubusercontent.com/fpc/FPCSource/release_3_2_2/rtl/ucmaps/koi8-u.txt" \
+            --output "$mapdir/21866.txt"
+          entries="$(grep -Ec '^0x[[:xdigit:]]{2}[[:space:]]+0x[[:xdigit:]]{4}[[:space:]]+#' "$mapdir/21866.txt")"
+          test "$entries" -eq 256
+          echo "$mapdir" > "$RUNNER_TEMP/fpc-koi8u-map-dir"
+
       - name: Compile and execute the KOI8-U source file
         shell: bash
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/koi8u-source-3.3.1"
+          mapdir="$(cat "$RUNNER_TEMP/fpc-koi8u-map-dir")"
           mkdir -p "$out"
-          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
-            -o"$out/koi8u_source_runtime" \
-            tools/pascal/tests/koi8u_source_runtime.pas
+          (
+            cd "$mapdir"
+            fpc -Fm21866 -Fc21866 -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
+              -o"$out/koi8u_source_runtime" \
+              "$GITHUB_WORKSPACE/tools/pascal/tests/koi8u_source_runtime.pas"
+          )
           "$out/koi8u_source_runtime" | tee "$out/run.log"
           grep -qx 'KOI8U_SOURCE_RUNTIME_PASS' "$out/run.log"
