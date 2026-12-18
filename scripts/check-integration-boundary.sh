@@ -38,26 +38,29 @@ if ! git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
 fi
 
 WORKFLOW_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- .github/workflows)"
+# Перекодування ц╕лого дерева не дода╓ нових команд: рядок, який п╕сля
+# приведення до UTF-8 зб╕га╓ться з вилученим рядком того самого дифу, - це
+# той самий рядок в ╕ншому кодуванн╕, а не нова команда.
+to_utf8() { iconv -f KOI8-U -t UTF-8//TRANSLIT 2>/dev/null || cat; }
+net_added() { # net_added "ДИФ"
+  local added removed
+  added=$(printf '%s\n' "$1" | sed -n '/^+[^+]/s/^+//p' | to_utf8 | sort || true)
+  removed=$(printf '%s\n' "$1" | sed -n '/^-[^-]/s/^-//p' | to_utf8 | sort || true)
+  comm -23 <(printf '%s\n' "$added") <(printf '%s\n' "$removed") || true
+}
 ADDED_WORKFLOW_LINES="$(
-  printf '%s\n' "$WORKFLOW_DIFF" |
-    sed -n '/^+[^+]/s/^+//p' |
+  net_added "$WORKFLOW_DIFF" |
     grep -Ev '^[[:space:]]*#' || true
 )"
 ADDED_WORKFLOWS="$(git diff --diff-filter=A --name-only "$BASE_SHA" "$HEAD_SHA" -- .github/workflows)"
 ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- . \
   ':(exclude)scripts/check-integration-boundary.sh' \
   ':(exclude)tests/test-integration-boundary.sh')"
-ALL_ADDED_LINES="$(
-  printf '%s\n' "$ALL_DIFF" |
-    sed -n '/^+[^+]/s/^+//p'
-)"
+ALL_ADDED_LINES="$(net_added "$ALL_DIFF")"
 RUNNER_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- .github/workflows Makefile ':(glob)**/Makefile' ':(glob)**/*.sh' \
   ':(exclude)tests/test-integration-boundary.sh' \
   ':(exclude)scripts/check-integration-boundary.sh')"
-RUNNER_ADDED_LINES="$(
-  printf '%s\n' "$RUNNER_DIFF" |
-    sed -n '/^+[^+]/s/^+//p'
-)"
+RUNNER_ADDED_LINES="$(net_added "$RUNNER_DIFF")"
 VIOLATIONS=()
 
 # Split executable names in source so this checker can be audited by the runner guard.
