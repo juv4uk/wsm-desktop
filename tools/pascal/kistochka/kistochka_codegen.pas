@@ -3808,7 +3808,7 @@ end;
 
 procedure Call(Node: TAstNodeId);
 var
-  Callee, Argument, Arg1, Arg2, Arg3, ArgInner: TAstNodeId;
+  Callee, Argument, Arg1, Arg2, Arg3, ArgInner, ValueNode: TAstNodeId;
   Routine, ArgDesc: LongInt;
   ArgWritable: Boolean;
   After: TTokenKind;
@@ -3948,8 +3948,53 @@ begin
         Fail(ceUnsupported, Node);
         Exit;
       end;
-      ExpressionForDesc(Argument, Routines[Current].ResultDesc);
-      EmitStore(StoreType(Routines[Current].ResultDesc), plFrame, ResultSlot);
+      { Результат-запис повертається прихованим вказівником, а не регістром:
+        Exit(G), де G теж повертає запис, не можна ані прочитати в rax, ані
+        скопіювати EmitStore. Передаємо G адресу нашого результату — так
+        само, як це робить AssignGeneral. }
+      ValueNode := Argument;
+      while Tree^.Nodes[ValueNode].Kind = akExpression do
+        ValueNode := Tree^.Nodes[ValueNode].LastChild;
+      if Descs[Routines[Current].ResultDesc].Kind = dkRecord then
+      begin
+        { Виклик без дужок приходить як akIdentifier, з дужками — як
+          akCallExpression; у першому разі аргументів немає. }
+        Arg2 := -1;
+        if (ValueNode >= 0) and
+           (Tree^.Nodes[ValueNode].Kind = akCallExpression) then
+        begin
+          Arg1 := Tree^.Nodes[ValueNode].FirstChild;
+          if Arg1 >= 0 then
+            Arg2 := Tree^.Nodes[Arg1].NextSibling;
+        end
+        else if (ValueNode >= 0) and
+                (Tree^.Nodes[ValueNode].Kind = akIdentifier) then
+          Arg1 := ValueNode
+        else
+          Arg1 := -1;
+        Routine := -1;
+        if Arg1 >= 0 then
+          Routine := CalledRoutine(Arg1);
+        if (Routine < 0) or not Routines[Routine].ResultByRef then
+        begin
+          Fail(ceTypeMismatch, Argument);
+          Exit;
+        end;
+        { Для результату-запису окремого слота немає: прихований вказівник
+          на призначення приходить додатковим аргументом, одразу за
+          звичайними (так його читає і FindSymbol, і EmitReturn). }
+        EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount);
+        Emit($50);                     { push адреси призначення }
+        ResultDestPending := True;
+        Invoke(Routine, Arg2, ValueNode);
+        if Failure <> ceNone then
+          Exit;
+      end
+      else
+      begin
+        ExpressionForDesc(Argument, Routines[Current].ResultDesc);
+        EmitStore(StoreType(Routines[Current].ResultDesc), plFrame, ResultSlot);
+      end;
     end;
     if Current >= 0 then
       EmitReturn
@@ -4167,16 +4212,24 @@ begin
     begin
       { Результат-запис із виклику: адреса призначення вже в rax.
         Кладемо її прихованим аргументом і не копіюємо нічого —
-        підпрограма пише просто в призначення. }
+        підпрограма пише просто в призначення. Виклик без дужок
+        приходить як akIdentifier: аргументів тоді немає. }
+      Callee := -1;
       if Tree^.Nodes[ValueNode].Kind = akCallExpression then
+        Callee := Tree^.Nodes[ValueNode].FirstChild
+      else if Tree^.Nodes[ValueNode].Kind = akIdentifier then
+        Callee := ValueNode;
+      if Callee >= 0 then
       begin
-        Callee := Tree^.Nodes[ValueNode].FirstChild;
         Routine := CalledRoutine(Callee);
         if (Routine >= 0) and Routines[Routine].ResultByRef then
         begin
           Emit($50);                     { push адреси призначення }
           ResultDestPending := True;
-          Invoke(Routine, Tree^.Nodes[Callee].NextSibling, ValueNode);
+          if Tree^.Nodes[ValueNode].Kind = akCallExpression then
+            Invoke(Routine, Tree^.Nodes[Callee].NextSibling, ValueNode)
+          else
+            Invoke(Routine, -1, ValueNode);
           Exit;
         end;
       end;
