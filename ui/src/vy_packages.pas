@@ -17,8 +17,9 @@ uses
   vy_region, vy_wm, vy_ctrl, vy_app;
 
 const
-  PackagesCmdOpen = cmFmLast + 1;  { старий вхід запуску зі столу }
+  AppDesktop = 0;                 { меню столу як джерело команд Крони }
   AppPackages = 2;                { окремий системний слот; 4 належить Pascal runner }
+  PackagesCmdOpen = cmFmLast + 1;  { команда відкриття з меню «Програми» }
   PackagesCmdInstall = PackagesCmdOpen + 1;
   PackagesCmdRemove = PackagesCmdOpen + 2;
   PackagesCmdRefresh = PackagesCmdOpen + 3;
@@ -70,7 +71,7 @@ function PackagesIsOpen(const Wm: TWm): Boolean;
 implementation
 
 uses
-  vy_text;
+  vy_text, vy_actions;
 
 const
   DialogW = 352;
@@ -95,6 +96,7 @@ var
   PackageVerify: TPackagesVerifyHandler = nil;
   PackageGc: TPackagesGcHandler = nil;
   PackageAppReady: Boolean = False;
+  PackageDesktopReady: Boolean = False;
   { One-shot confirmation is bound to the package selected when the checkbox
     was checked. Changing selection invalidates it before any destructive action. }
   RemoveConfirmationPackageId: string = '';
@@ -271,6 +273,30 @@ end;
 function RegisterPackageApp: Boolean;
 begin
   Result := False;
+  if not PackageDesktopReady then
+  begin
+    if AppDeclared(AppDesktop) then
+    begin
+      if AppTitle(AppDesktop) <> 'Робочий стіл' then
+      begin
+        PackageStatus := 'Системний слот стола вже має іншого власника.';
+        Exit;
+      end;
+    end
+    else if AppAdopt('Робочий стіл', AppDesktop, 0) < 0 then
+    begin
+      PackageStatus := 'Не вдалося зареєструвати стіл у Кроні: ' + AppError;
+      Exit;
+    end;
+    if not AppCommand(AppDesktop, 'desktop.packages', 'Програми',
+      'Менеджер пакетів...', '', PackagesCmdOpen) then
+    begin
+      PackageStatus := AppError;
+      Exit;
+    end;
+    PackageDesktopReady := True;
+  end;
+
   if PackageAppReady then
     Exit(True);
 
@@ -345,15 +371,21 @@ end;
 
 function PackagesRegisterMenu(var Wm: TWm; var Damage: TRegion): Boolean;
 var
-  I: LongInt;
+  I, ActionIndex: LongInt;
+  Action: TActionSpec;
 begin
   Result := False;
   if not RegisterPackageApp or not SyncPackageAppActions then
     Exit;
-  for I := 0 to Wm.Apps[0].MenuCount[2] - 1 do
-    if Wm.Apps[0].MenuItems[2, I].Cmd = PackagesCmdOpen then
+  ActionIndex := AppActionFind(AppDesktop, 'desktop.packages');
+  if (ActionIndex < 0) or not AppActionAt(AppDesktop, ActionIndex, Action) then
+    Exit;
+  if not WmAppSetMenuName(Wm, AppDesktop, 1, 'Програми') then
+    Exit;
+  for I := 0 to Wm.Apps[AppDesktop].MenuCount[1] - 1 do
+    if Wm.Apps[AppDesktop].MenuItems[1, I].Cmd = PackagesCmdOpen then
       Exit(True);
-  Result := WmAppAddItem(Wm, 0, 2, 'Менеджер пакетів...', '',
+  Result := WmAppAddItem(Wm, AppDesktop, 1, Action.Caption, '',
     PackagesCmdOpen);
   if Result then
   begin
@@ -368,7 +400,7 @@ var
   Action: LongInt;
 begin
   Result := False;
-  if (App = 0) and (Cmd = PackagesCmdOpen) then
+  if (App = AppDesktop) and (Cmd = PackagesCmdOpen) then
   begin
     PackagesOpen(Wm, Damage);
     Exit(True);
