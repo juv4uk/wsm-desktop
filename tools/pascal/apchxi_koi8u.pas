@@ -100,6 +100,7 @@ begin
   { The type carries CP21866, and cpkoi8_u registers the authoritative
     conversion with fpwidestring. Check a decode round-trip so an RTL
     replacement byte (for example '?') can never be mistaken for success. }
+  SetMultiByteConversionCodePage(21866);
   Encoded := TKoi8UString(UnicodeText);
   if (StringCodePage(Encoded) <> 21866) or (Length(Encoded) <> 1) then
     Exit;
