@@ -17,6 +17,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
+
 ROOT = Path(__file__).resolve().parents[1]
 SYSTEMS = ROOT / "systems"
 
@@ -97,7 +101,7 @@ def read_forms(text: str) -> list[str]:
 
 
 def profile(name: str) -> str:
-    return (SYSTEMS / name).read_text(encoding="utf-8")
+    return read_source(SYSTEMS / name)
 
 
 class SchemeReadabilityTests(unittest.TestCase):
@@ -106,7 +110,7 @@ class SchemeReadabilityTests(unittest.TestCase):
         self.assertTrue(files, "no scheme files found")
         for path in files:
             with self.subTest(path=str(path.relative_to(ROOT))):
-                forms = read_forms(path.read_text(encoding="utf-8"))
+                forms = read_forms(read_source(path))
                 self.assertGreaterEqual(len(forms), 1)
 
     def test_truncated_file_is_rejected(self) -> None:
@@ -182,7 +186,7 @@ class SourceResolutionTests(unittest.TestCase):
 
     def test_package_source_excludes_vcs_metadata(self) -> None:
         """Without select? the store copy would embed .git and vary per clone."""
-        text = (ROOT / "wsm" / "packages" / "fpc-tools.scm").read_text(encoding="utf-8")
+        text = read_source(ROOT / "wsm" / "packages" / "fpc-tools.scm")
         self.assertIn("#:select?", text)
         for skipped in ("/.git", "/__pycache__", "/build"):
             with self.subTest(skip=skipped):
@@ -199,7 +203,7 @@ class PerformanceServicesTests(unittest.TestCase):
         self.assertTrue((ROOT / "wsm" / "systems" / "performance.scm").is_file())
 
     def test_zram_uses_zstd_and_no_deprecated_priority(self) -> None:
-        text = (ROOT / "wsm" / "systems" / "performance.scm").read_text(encoding="utf-8")
+        text = read_source(ROOT / "wsm" / "systems" / "performance.scm")
         self.assertIn("(compression-algorithm 'zstd)", text)
         # -1 is deprecated upstream; leaving the field out keeps the default.
         self.assertNotIn("(priority -1)", text)
@@ -239,7 +243,7 @@ class CompatibilityChannelLockTests(unittest.TestCase):
     def test_compat_lock_pins_both_channels(self) -> None:
         import re
 
-        text = (ROOT / "channels" / "compatibility.lock.scm").read_text(encoding="utf-8")
+        text = read_source(ROOT / "channels" / "compatibility.lock.scm")
         names = set(re.findall(r"\(name\s+'(\S+)\)", text))
         commits = re.findall(r'\(commit\s+"([0-9a-f]{40})"\)', text)
         self.assertEqual(names, {"guix", "nonguix"})
@@ -287,7 +291,7 @@ class HomeEnvironmentTests(unittest.TestCase):
     """Sound is a per-user service in Guix; a system-wide attempt gives two stacks."""
 
     def test_home_profile_uses_pipewire(self) -> None:
-        text = (ROOT / "systems" / "home.scm").read_text(encoding="utf-8")
+        text = read_source(ROOT / "systems" / "home.scm")
         self.assertIn("(gnu home services sound)", text)
         self.assertIn("home-pipewire-service-type", text)
 
