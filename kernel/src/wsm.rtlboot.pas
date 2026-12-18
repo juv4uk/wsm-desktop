@@ -100,7 +100,7 @@ begin
     Exit;
   end;
 
-  if CodePage = CP_UTF8 then
+  if (CodePage = CP_UTF8) or (CodePage = CP_NONE) then
   begin
     SetLength(Dest, Len * 3);
     Size := UnicodeToUtf8(PAnsiChar(Pointer(Dest)), Length(Dest) + 1,
@@ -158,7 +158,7 @@ begin
   if Len <= 0 then
     Exit;
 
-  if CodePage = CP_UTF8 then
+  if (CodePage = CP_UTF8) or (CodePage = CP_NONE) then
   begin
     SetLength(Dest, Len);
     Size := Utf8ToUnicode(PUnicodeChar(Pointer(Dest)), Length(Dest) + 1,
