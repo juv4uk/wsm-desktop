@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# ����Ħ����� ����צ��� hosted-runner guard �� ����������� ��������Ҧ��.
+# Поведінкова перевірка hosted-runner guard на ізольованих репозиторіях.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -36,10 +36,6 @@ SH
   cat > "$target/scripts/check-python-budget.sh" <<'SH'
 #!/bin/sh
 set -eu
-
-# KOI8-U: grep у локалі UTF-8 вважає кирилицю двійковим текстом
-# і друкує «binary file matches» замість збігу. C-локаль цього не робить.
-export LC_ALL=C
 budget=$(cat tools/python-budget.txt)
 printf '%s\\n' "$budget"
 SH

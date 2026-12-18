@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  åÌÅÍÅÎÔÉ ËÅÒÕ×ÁÎÎÑ (M3, #948): Ð¦ÄÐÉÓ, ËÎÏÐËÁ, ÐÒÁÐÏÒÅÃØ, ÐÏÌÅ ÔÅËÓÔÕ, ÓÐÉÓÏË ¦ Ä¦ÁÌÏÇ ¦Ú
-  ÎÉÈ. õÓÅ ÍÁÌÀ¤ÔØÓÑ ÐÒÉÍ¦ÔÉ×ÁÍÉ ËÁÄÒÕ, ÔÏÖ Õ ×ÅÌÉËÏÍÕ ËÁÄÒ¦ Ì¦Î¦§ ÔÏÎË¦, Á Ì¦ÔÅÒÉ ÐÌÁ×Î¦.
-  ëÅÒÕ×ÁÎÎÑ ÐÏ×Î¦ÓÔÀ Ú ËÌÁ×¦ÁÔÕÒÉ: Tab ¦ Shift+Tab ÐÅÒÅÈÏÄÑÔØ Í¦Ö ÅÌÅÍÅÎÔÁÍÉ, Enter
-  ÎÁÔÉÓËÁ¤ ËÎÏÐËÕ ÚÁ ÚÁÍÏ×ÞÕ×ÁÎÎÑÍ, Esc ÓËÁÓÏ×Õ¤, ÐÒÏÐÕÓË ÐÅÒÅÍÉËÁ¤ ÐÒÁÐÏÒÅÃØ ÁÂÏ
-  ÎÁÔÉÓËÁ¤ ËÎÏÐËÕ, ÓÔÒ¦ÌËÉ ÒÕÈÁÀÔØ ÓÐÉÓÏË ¦ ËÕÒÓÏÒ Õ ÐÏÌ¦. íÉÛÁ ÒÏÂÉÔØ ÔÅ ÓÁÍÅ ËÌ¦ËÏÍ.
-  ëÏÏÒÄÉÎÁÔÉ ÅÌÅÍÅÎÔ¦× ×¦ÄÌ¦ÞÕÀÔØÓÑ ×¦Ä Ì¦×ÏÇÏ ×ÅÒÈÎØÏÇÏ ËÕÔÁ ×Í¦ÓÔÕ Ä¦ÁÌÏÇÕ.
+  Елементи керування (M3, #948): підпис, кнопка, прапорець, поле тексту, список і діалог із
+  них. Усе малюється примітивами кадру, тож у великому кадрі лінії тонкі, а літери плавні.
+  Керування повністю з клавіатури: Tab і Shift+Tab переходять між елементами, Enter
+  натискає кнопку за замовчуванням, Esc скасовує, пропуск перемикає прапорець або
+  натискає кнопку, стрілки рухають список і курсор у полі. Миша робить те саме кліком.
+  Координати елементів відлічуються від лівого верхнього кута вмісту діалогу.
 }
 unit vy_ctrl;
 
@@ -32,21 +32,21 @@ type
   TControl = record
     Kind: LongInt;
     X, Y, W, H: LongInt;
-    Text: string[63];        { Ð¦ÄÐÉÓ; ÄÌÑ ÐÏÌÑ ÃÅ ÊÏÇÏ ÚÎÁÞÅÎÎÑ }
+    Text: string[63];        { підпис; для поля це його значення }
     Checked: Boolean;
-    IsDefault: Boolean;      { ËÎÏÐËÁ ÚÁ ÚÁÍÏ×ÞÕ×ÁÎÎÑÍ: Enter ÎÁÔÉÓËÁ¤ §§ }
-    Cmd: LongInt;            { ËÎÏÐËÁ: ÝÏ ÐÏ×ÅÒÔÁ¤ ÎÁÔÉÓËÁÎÎÑ }
-    Caret: LongInt;          { ÐÏÌÅ: ÐÏÚÉÃ¦Ñ ËÕÒÓÏÒÁ × ÂÁÊÔÁÈ }
-    Sel, Top: LongInt;       { ÓÐÉÓÏË: ×ÉÂÒÁÎÉÊ ÒÑÄÏË ¦ ÐÅÒÛÉÊ ×ÉÄÉÍÉÊ }
+    IsDefault: Boolean;      { кнопка за замовчуванням: Enter натискає її }
+    Cmd: LongInt;            { кнопка: що повертає натискання }
+    Caret: LongInt;          { поле: позиція курсора в байтах }
+    Sel, Top: LongInt;       { список: вибраний рядок і перший видимий }
     ItemCount: LongInt;
     Items: array[0..ListMax - 1] of string[47];
   end;
 
   TDialog = record
     Count: LongInt;
-    Focus: LongInt;          { ÅÌÅÍÅÎÔ Õ ÆÏËÕÓ¦ ÁÂÏ -1 }
-    Result: LongInt;         { ËÏÍÁÎÄÁ ÎÁÔÉÓÎÕÔÏ§ ËÎÏÐËÉ, -1 ÑËÝÏ ÝÅ Î¦ÞÏÇÏ }
-    CancelCmd: LongInt;      { ÝÏ ÐÏ×ÅÒÔÁ¤ Esc, -1 ÑËÝÏ Esc Î¦ÞÏÇÏ ÎÅ ÒÏÂÉÔØ }
+    Focus: LongInt;          { елемент у фокусі або -1 }
+    Result: LongInt;         { команда натиснутої кнопки, -1 якщо ще нічого }
+    CancelCmd: LongInt;      { що повертає Esc, -1 якщо Esc нічого не робить }
     Ctl: array[0..CtlMax - 1] of TControl;
   end;
   PDialog = ^TDialog;
@@ -60,23 +60,23 @@ function DlgField(var D: TDialog; X, Y, W: LongInt; const Text: string): LongInt
 function DlgList(var D: TDialog; X, Y, W, H: LongInt): LongInt;
 procedure DlgListAdd(var D: TDialog; Index: LongInt; const Item: string);
 
-{ OX, OY: ÄÅ ÎÁ ËÁÄÒ¦ ÌÅÖÉÔØ ÐÏÞÁÔÏË ×Í¦ÓÔÕ Ä¦ÁÌÏÇÕ. Active: ÐÏËÁÚÕ×ÁÔÉ ÆÏËÕÓ. }
+{ OX, OY: де на кадрі лежить початок вмісту діалогу. Active: показувати фокус. }
 procedure DlgPaint(var F: TFrame; OX, OY: LongInt; const D: TDialog; Active: Boolean);
-{ True, ÑËÝÏ Ä¦ÁÌÏÇ ÏÂÒÏÂÉ× ËÌÁ×¦ÛÕ. }
+{ True, якщо діалог обробив клавішу. }
 function DlgKey(var D: TDialog; Key, Mods: LongInt): Boolean;
-{ ëÌ¦Ë Õ ËÏÏÒÄÉÎÁÔÁÈ ×Í¦ÓÔÕ Ä¦ÁÌÏÇÕ; True, ÑËÝÏ ×¦Î ÐÏÔÒÁÐÉ× × ÅÌÅÍÅÎÔ. }
+{ Клік у координатах вмісту діалогу; True, якщо він потрапив в елемент. }
 function DlgClick(var D: TDialog; X, Y: LongInt): Boolean;
-{ ðÏÄ×¦ÊÎÅ ËÌÁÃÁÎÎÑ (Ð¦ÓÌÑ Ú×ÉÞÁÊÎÏÇÏ ËÌÁÃÁÎÎÑ, ÑËÅ ×ÖÅ ×ÉÂÒÁÌÏ ÒÑÄÏË): ÎÁ ÓÐÉÓËÕ ÃÅ ÔÅ ÓÁÍÅ, ÝÏ Enter,
-  ÔÏÂÔÏ ËÎÏÐËÁ ÚÁ ÚÁÍÏ×ÞÕ×ÁÎÎÑÍ. True, ÑËÝÏ ÝÏÓØ ÚÒÏÂÌÅÎÏ. }
+{ Подвійне клацання (після звичайного клацання, яке вже вибрало рядок): на списку це те саме, що Enter,
+  тобто кнопка за замовчуванням. True, якщо щось зроблено. }
 function DlgDouble(var D: TDialog; X, Y: LongInt): Boolean;
-{ úÁÂÉÒÁ¤ ÒÅÚÕÌØÔÁÔ (ËÏÍÁÎÄÕ ËÎÏÐËÉ) ¦ ÓËÉÄÁ¤ ÊÏÇÏ; -1, ÑËÝÏ Î¦ÞÏÇÏ ÎÅ ÎÁÔÉÓÎÕÔÏ. }
+{ Забирає результат (команду кнопки) і скидає його; -1, якщо нічого не натиснуто. }
 function DlgTakeResult(var D: TDialog): LongInt;
-{ úÎÁÞÅÎÎÑ ÐÏÌÑ, ÎÏÍÅÒ ×ÉÂÒÁÎÏÇÏ ÒÑÄËÁ ÓÐÉÓËÕ, ÓÔÁÎ ÐÒÁÐÏÒÃÑ. }
+{ Значення поля, номер вибраного рядка списку, стан прапорця. }
 function DlgFieldText(const D: TDialog; Index: LongInt): string;
 function DlgListSel(const D: TDialog; Index: LongInt): LongInt;
 function DlgChecked(const D: TDialog; Index: LongInt): Boolean;
 function VisibleRows(const C: TControl): LongInt;
-{ ðÏ×ÅÒÔÁ¤ ×ÉÄÉÍÉÊ UTF-8-ÆÒÁÇÍÅÎÔ ÎÁ×ËÏÌÏ ËÁÒÅÔËÉ (ÚÓÕ× ËÁÒÅÔËÉ - Õ ÂÁÊÔÁÈ). }
+{ Повертає видимий UTF-8-фрагмент навколо каретки (зсув каретки — у байтах). }
 procedure DlgFieldViewport(const C: TControl; out FirstByte, ByteCount, CaretX: LongInt);
 
 implementation
@@ -89,7 +89,7 @@ begin
   D.CancelCmd := -1;
 end;
 
-{ îÅ Â¦ÌØÛÅ Max ÂÁÊÔ¦× ¦ ÎÅ ÏÂ¦Ò×ÁÎÉÊ ÐÏÓÅÒÅÄ ÓÉÍ×ÏÌÕ UTF-8 (¦ÎÁËÛÅ ÎÁ ÅËÒÁÎ¦ "[ ]"). }
+{ Не більше Max байтів і не обірваний посеред символу UTF-8 (інакше на екрані «□»). }
 function AddCtl(var D: TDialog; Kind, X, Y, W, H: LongInt; const Text: string): LongInt;
 begin
   if D.Count >= CtlMax then
@@ -160,8 +160,8 @@ begin
     Result := 1;
 end;
 
-{ ïÂÉÒÁ¤ ×ÉÄÉÍÉÊ UTF-8-ÆÒÁÇÍÅÎÔ ÎÁ×ËÏÌÏ ËÁÒÅÔËÉ. íÅÖ¦ ÏÔÒÉÍÕ¤ÍÏ ÔÉÍ ÓÁÍÉÍ
-  ÄÅËÏÄÅÒÏÍ, ÝÏ Ê ÍÁÌÀ×ÁÎÎÑ ÔÅËÓÔÕ; ÖÏÄÅÎ ÂÁÇÁÔÏÂÁÊÔÏ×ÉÊ ÓÉÍ×ÏÌ ÎÅ Ò¦ÖÅÔØÓÑ. }
+{ Обирає видимий UTF-8-фрагмент навколо каретки. Межі отримуємо тим самим
+  декодером, що й малювання тексту; жоден багатобайтовий символ не ріжеться. }
 procedure DlgFieldViewport(const C: TControl; out FirstByte, ByteCount, CaretX: LongInt);
 var
   BytePos: array[0..64] of LongInt;
@@ -198,7 +198,7 @@ begin
       Break;
   end;
 
-  { òÕÈÁ¤ÍÏ Ì¦×ÉÊ ËÒÁÊ, ÄÏËÉ ×ÅÓØ ÐÒÅÆ¦ËÓ ÄÏ ËÁÒÅÔËÉ ×Í¦ÝÁ¤ÔØÓÑ. }
+  { Рухаємо лівий край, доки весь префікс до каретки вміщається. }
   StartChar := CaretChar;
   while StartChar > 0 do
   begin
@@ -208,7 +208,7 @@ begin
     Dec(StartChar);
   end;
 
-  { ÷¦ÌØÎÅ Í¦ÓÃÅ ÚÁÐÏ×ÎÀ¤ÍÏ ÓÉÍ×ÏÌÁÍÉ Ð¦ÓÌÑ ËÁÒÅÔËÉ. }
+  { Вільне місце заповнюємо символами після каретки. }
   EndChar := CaretChar;
   while EndChar < CharCount do
   begin
@@ -223,7 +223,7 @@ begin
   CaretX := TextWidth(Copy(C.Text, FirstByte, BytePos[CaretChar] - FirstByte));
 end;
 
-{ ---- ÍÁÌÀ×ÁÎÎÑ ---- }
+{ ---- малювання ---- }
 
 procedure PaintButton(var F: TFrame; OX, OY: LongInt; const C: TControl; Focused: Boolean);
 var
@@ -332,7 +332,7 @@ begin
     end;
 end;
 
-{ ---- ËÅÒÕ×ÁÎÎÑ ---- }
+{ ---- керування ---- }
 
 procedure MoveFocus(var D: TDialog; Dir: LongInt);
 var
@@ -368,7 +368,7 @@ begin
   if C.Sel >= C.Top + Rows then C.Top := C.Sel - Rows + 1;
 end;
 
-{ óÉÍ×ÏÌ ËÌÁ×¦Û¦ ÄÌÑ ÐÏÌÑ: Ì¦ÔÅÒÉ, ÃÉÆÒÉ, ÐÒÏÐÕÓË, ÒÏÚÄ¦ÌÏ×¦ ÚÎÁËÉ. #0, ÑËÝÏ ÎÅ ÄÒÕËÕ¤ÔØÓÑ. }
+{ Символ клавіші для поля: літери, цифри, пропуск, розділові знаки. #0, якщо не друкується. }
 
 function FieldKey(var C: TControl; Key, Mods: LongInt): Boolean;
 var
@@ -391,7 +391,7 @@ begin
       if C.Caret > 0 then
       begin
         P := C.Caret;
-        { ÕËÒÁ§ÎÓØËÁ Ì¦ÔÅÒÁ ÃÅ Ä×Á ÂÁÊÔÉ: ×ÉÄÁÌÑ¤ÍÏ ×ÓÀ }
+        { українська літера це два байти: видаляємо всю }
         while (P > 1) and ((Ord(C.Text[P]) and $C0) = $80) do
           Dec(P);
         Delete(C.Text, P, C.Caret - P + 1);

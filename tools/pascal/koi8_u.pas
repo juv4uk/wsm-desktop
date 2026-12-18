@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ KOI8-U (RFC 2319, CP21866, IANA MIBenum 2088): ÂÁÊÔ -> ËÏÄÏ×Á ÔÏÞËÁ.
+{ KOI8-U (RFC 2319, CP21866, IANA MIBenum 2088): байт -> кодова точка.
 
-  ôÁÂÌÉÃÀ ×ÚÑÔÏ Ú FPC - Ú ÍÏÄÕÌÑ rtl/charmaps/cpkoi8_u.pas, Á ÎÅ ÎÁÐÉÓÁÎÏ
-  Ú ÇÏÌÏ×É. ÷ÏÎÁ Ú×¦ÒÅÎÁ Ú ¦ÎÛÏÀ ÎÅÚÁÌÅÖÎÏÀ ÒÅÁÌ¦ÚÁÃ¦¤À (ËÏÄÅË koi8_u Õ
-  Python): 0 ÒÏÚÂ¦ÖÎÏÓÔÅÊ ÎÁ ×Ó¦È 256 ÚÎÁÞÅÎÎÑÈ.
+  Таблицю взято з FPC — з модуля rtl/charmaps/cpkoi8_u.pas, а не написано
+  з голови. Вона звірена з іншою незалежною реалізацією (кодек koi8_u у
+  Python): 0 розбіжностей на всіх 256 значеннях.
 
-  îÉÖÎÑ ÐÏÌÏ×ÉÎÁ - ASCII identity. ãÅ ÎÅ "×ÌÁÓÎÉÊ ×ÁÒ¦ÁÎÔ ËÏÄÕ×ÁÎÎÑ", Á
-  ÔÁ ÓÁÍÁ ÔÁÂÌÉÃÑ ÓÔÁÎÄÁÒÔÕ, ÐÅÒÅÎÅÓÅÎÁ Ú ÐÅÒÅ×¦ÒÅÎÏÇÏ ÄÖÅÒÅÌÁ. }
+  Нижня половина — ASCII identity. Це не «власний варіант кодування», а
+  та сама таблиця стандарту, перенесена з перевіреного джерела. }
 unit koi8_u;
 
 {$mode objfpc}{$H-}
@@ -52,17 +52,17 @@ const
     $042C, $042B, $0417, $0428, $042D, $0429, $0427, $042A
   );
 
-{ âÁÊÔ KOI8-U -> ËÏÄÏ×Á ÔÏÞËÁ Unicode. äÌÑ ÂÕÄØ-ÑËÏÇÏ ÂÁÊÔÁ 0..255. }
+{ Байт KOI8-U -> кодова точка Unicode. Для будь-якого байта 0..255. }
 function Koi8uToCodepoint(B: Byte): Word;
 
-{ ëÏÄÏ×Á ÔÏÞËÁ -> ÂÁÊÔ KOI8-U. False, ÑËÝÏ ÓÉÍ×ÏÌÕ × KOI8-U ÎÅÍÁ¤. }
+{ Кодова точка -> байт KOI8-U. False, якщо символу в KOI8-U немає. }
 function CodepointToKoi8u(Cp: Word; out B: Byte): Boolean;
 
-{ íÅÖÁ: ÂÁÊÔÉ KOI8-U -> ÒÑÄÏË UTF-8. óÉÍ×ÏÌ ÐÏÚÁ ÔÁÂÌÉÃÅÀ ÚÁÍ¦ÎÀ¤ÔØÓÑ
-  ÎÁ U+FFFD, ¦ ConversionOk ÓÔÁ¤ False - ÍÏ×ÞÁÚÎÁ ÚÁÍ¦ÎÁ ÚÁÂÏÒÏÎÅÎÁ. }
+{ Межа: байти KOI8-U -> рядок UTF-8. Символ поза таблицею замінюється
+  на U+FFFD, і ConversionOk стає False — мовчазна заміна заборонена. }
 function Koi8uToUtf8(const Src: RawByteString; out ConversionOk: Boolean): RawByteString;
 
-{ íÅÖÁ: ÒÑÄÏË UTF-8 -> ÂÁÊÔÉ KOI8-U. îÅÐÒÉÄÁÔÎÉÊ ÓÉÍ×ÏÌ ÄÁ¤ '?' ¦
+{ Межа: рядок UTF-8 -> байти KOI8-U. Непридатний символ дає '?' і
   ConversionOk := False. }
 function Utf8ToKoi8u(const Src: RawByteString; out ConversionOk: Boolean): RawByteString;
 
