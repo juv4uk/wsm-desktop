@@ -736,12 +736,27 @@ end;
 function ReadIdentifier(var L: TLexer): TToken;
 var
   StartAt, StartLine, StartColumn: LongInt;
+  C: Char;
 begin
   StartAt := L.Offset;
   StartLine := L.Line;
   StartColumn := L.Column;
-  while IsIdentifierPart(At(L, 0)) do
-    Advance(L);
+  { Тіло ідентифікатора — лише літери, цифри й підкреслення, а серед них
+    немає #10 і #13. Тому Advance на такому символі робить рівно «+1 до
+    зсуву, +1 до стовпця», і прямий крок тут нічого не змінює.
+    Натомість зникає другий At і друга перевірка меж на кожен символ:
+    цей цикл — найгарячіше місце лексера (18,5 % часу розбору за gprof).
+    Межі перевіряє умова циклу, а Source = nil дає порожній цикл — так
+    само, як At повертав #0 і IsIdentifierPart його не приймала. }
+  if L.Source <> nil then
+    while L.Offset < L.SourceLength do
+    begin
+      C := L.Source[L.Offset];
+      if not IsIdentifierPart(C) then
+        Break;
+      L.Offset := L.Offset + 1;
+      L.Column := L.Column + 1;
+    end;
   Result := MakeToken(L, KeywordKind(L, StartAt, L.Offset - StartAt),
     StartAt, StartLine, StartColumn);
   if (Result.Kind = tkAsm) and not L.AsmModeIntel then
