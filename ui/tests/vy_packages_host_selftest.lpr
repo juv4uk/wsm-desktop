@@ -3,10 +3,10 @@
 
 program vy_packages_host_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage 21866}
 
 uses
-  SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
+  SysUtils, fpwidestring, cpkoi8_u, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
   vy_packages, vy_packages_host;
 
 var
@@ -16,15 +16,35 @@ var
   Damage: TRegion;
   D: PDialog;
 
-procedure Check(const Name: string; Ok: Boolean);
+type
+  TKoi8UString = type AnsiString(21866);
+
+{ Convert only at this test's UTF-8 host-UI boundary, using stock FPC RTL. }
+function Koi8UToUTF8(const S: TKoi8UString): UTF8String;
+var
+  U: UnicodeString;
+  Back: TKoi8UString;
+  I: SizeInt;
+begin
+  U := UnicodeString(S);
+  Back := TKoi8UString(U);
+  if Length(Back) <> Length(S) then
+    Halt(2);
+  for I := 1 to Length(S) do
+    if Back[I] <> S[I] then
+      Halt(2);
+  Result := UTF8Encode(U);
+end;
+
+procedure Check(const Name: TKoi8UString; Ok: Boolean);
 begin
   Inc(Checks);
   if Ok then
-    WriteLn('  PASS  ', Name)
+    WriteLn('  PASS  ', Koi8UToUTF8(Name))
   else
   begin
     Inc(Failures);
-    WriteLn('  FAIL  ', Name);
+    WriteLn('  FAIL  ', Koi8UToUTF8(Name));
   end;
 end;
 
@@ -35,7 +55,7 @@ begin
   Result := nil;
   for I := 0 to AWindow.Count - 1 do
     if (AWindow.Win[I].Dlg <> nil) and
-       (AWindow.Win[I].Title = 'Менеджер пакет╕в Bazar') then
+       (AWindow.Win[I].Title = Koi8UToUTF8(TKoi8UString('Менеджер пакет╕в Bazar'))) then
       Exit(AWindow.Win[I].Dlg);
 end;
 
@@ -45,12 +65,12 @@ begin
   Result := (D <> nil) and DlgClick(D^, X, Y);
 end;
 
-function StatusContains(var AWindow: TWm; const Needle: string): Boolean;
+function StatusContains(var AWindow: TWm; const Needle: TKoi8UString): Boolean;
 begin
   D := Dialog(AWindow);
   Result := (D <> nil) and
-    ((Pos(Needle, D^.Ctl[13].Text) > 0) or
-     (Pos(Needle, D^.Ctl[14].Text) > 0));
+    ((Pos(Koi8UToUTF8(Needle), D^.Ctl[13].Text) > 0) or
+     (Pos(Koi8UToUTF8(Needle), D^.Ctl[14].Text) > 0));
 end;
 
 procedure InstallThroughWindow(const Root, NarPath: string);
@@ -89,7 +109,7 @@ begin
       StatusContains(Wm, 'Не вдалося встановити пакет'));
   end;
   WriteLn;
-  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Failures);
+  WriteLn('Checks: ', Checks, ', failures: ', Failures);
   if Failures > 0 then
     Halt(1);
 end;
@@ -162,7 +182,7 @@ begin
     not DirectoryExists(IncludeTrailingPathDelimiter(BadSizeRoot) + PackageId));
 
   WriteLn;
-  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Failures);
+  WriteLn('Checks: ', Checks, ', failures: ', Failures);
   if Failures > 0 then
     Halt(1);
 end.
