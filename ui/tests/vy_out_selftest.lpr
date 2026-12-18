@@ -1,22 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п║п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ п╡п╦п╡п╣п╢п╣п╫п╫я▐ п╨п╟п╢я─я┐ (ui/src/vy_out.pas).
+  Самоперев╕рка виведення кадру (ui/src/vy_out.pas).
 
-  WritePbm п©п╦я┬п╣ PBM P4 Б─■ я┌п╬п╧ я│п╟п╪п╦п╧ я└п╬я─п╪п╟я┌, я┴п╬ п╡п╫я┐я┌я─я√я┬п╫я√п╧ п╨п╟п╢я─, я┌п╬п╤
-  я└п╟п╧п╩ п╪п╬п╤п╫п╟ п©п╬я─я√п╡п╫я▐я┌п╦ п╥ п╣я┌п╟п╩п╬п╫п╬п╪ я┤п╣я─п╣п╥ cmp. п°п╬п╢я┐п╩я▄ п╫п╣ п╪п╟п╡ п©п╣я─п╣п╡я√я─п╬п╨.
+  WritePbm пише PBM P4 - той самий формат, що внутр╕шн╕й кадр, тож
+  файл можна пор╕вняти з еталоном через cmp. Модуль не мав перев╕рок.
 
-  п÷п╣я─п╣п╡я√я─я▐я■п╪п╬ я┌п╣, п╫п╟ я┤п╬п╪я┐ п╡п╤п╣ я│п©я√я┌п╨п╫я┐п╩п╦я│я▐ п╡ golden-я┌п╣я│я┌я√:
+  Перев╕ря╓мо те, на чому вже сп╕ткнулися в golden-тест╕:
 
-    - WritePbm п▓п├п■п°п·п▓п⌡п╞п└п╒п╛п║п╞ п©п╣я─п╣п╥п╟п©п╦я│я┐п╡п╟я┌п╦ п╫п╟я▐п╡п╫п╦п╧ я└п╟п╧п╩;
-    - п©я─п╦ п╡я√п╢п╪п╬п╡я√ п╡п╪я√я│я┌ я└п╟п╧п╩я┐ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐;
-    - п╥п╟пЁп╬п╩п╬п╡п╬п╨ я─я√п╡п╫п╬ 'P4' + LF + '<W> <H>' + LF;
-    - я─п╬п╥п╪я√я─ я└п╟п╧п╩я┐ = п╢п╬п╡п╤п╦п╫п╟ п╥п╟пЁп╬п╩п╬п╡п╨п╟ + Length(Bits);
-    - п╠п╟п╧я┌п╦ п╨п╟п╢я─я┐ п©п╦я┬я┐я┌я▄я│я▐ п╢п╬я│п╩я√п╡п╫п╬.
+    - WritePbm В╤ДМОВЛЯ╢ТЬСЯ перезаписувати наявний файл;
+    - при в╕дмов╕ вм╕ст файлу не зм╕ню╓ться;
+    - заголовок р╕вно 'P4' + LF + '<W> <H>' + LF;
+    - розм╕р файлу = довжина заголовка + Length(Bits);
+    - байти кадру пишуться досл╕вно.
 }
 
 program vy_out_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, vy_frame, vy_out;
@@ -88,18 +88,18 @@ begin
 
   FrameInit(F, 8, 4);
   Err := WritePbm(F, Path);
-  Check('я│п╡я√п╤п╦п╧ я└п╟п╧п╩ п©п╦я┬п╣я┌я▄я│я▐ п╠п╣п╥ п©п╬п╪п╦п╩п╨п╦', Err = '', Err);
-  Check('я└п╟п╧п╩ я│я┌п╡п╬я─п╣п╫п╬', FileExists(Path));
+  Check('св╕жий файл пишеться без помилки', Err = '', Err);
+  Check('файл створено', FileExists(Path));
 
   Data := ReadAll(Path);
   Header := 'P4' + #10 + '8 4' + #10;
-  Check('п╥п╟пЁп╬п╩п╬п╡п╬п╨ P4 п╥ я─п╬п╥п╪я√я─п╟п╪п╦',
+  Check('заголовок P4 з розм╕рами',
     Copy(Data, 1, Length(Header)) = Header,
     '"' + Copy(Data, 1, 16) + '"');
 
-  Check('я─п╬п╥п╪я√я─ = п╥п╟пЁп╬п╩п╬п╡п╬п╨ + п╠п╟п╧я┌п╦ п╨п╟п╢я─я┐',
+  Check('розм╕р = заголовок + байти кадру',
     Length(Data) = Length(Header) + Length(F.Bits),
-    Format('%d п©я─п╬я┌п╦ %d', [Length(Data), Length(Header) + Length(F.Bits)]));
+    Format('%d проти %d', [Length(Data), Length(Header) + Length(F.Bits)]));
 
   DeleteFile(Path);
 end;
@@ -112,18 +112,18 @@ var
 begin
   Path := TempPath('exists.pbm');
   DeleteFile(Path);
-  WriteAll(Path, 'п²п∙ п╖п├п÷п░п╒п≤');
+  WriteAll(Path, 'НЕ Ч╤ПАТИ');
 
   FrameInit(F, 4, 4);
   Err := WritePbm(F, Path);
-  Check('п╫п╟я▐п╡п╫п╦п╧ я└п╟п╧п╩ п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я■я┌я▄я│я▐', Err <> '', 'п©п╬п╪п╦п╩п╨п╦ п╫п╣ п╠я┐п╩п╬');
+  Check('наявний файл не перезапису╓ться', Err <> '', 'помилки не було');
 
   After := ReadAll(Path);
-  Before := UTF8Encode('п²п∙ п╖п├п÷п░п╒п≤');
-  { п÷п╬я─я√п╡п╫я▌я■п╪п╬ п╠п╟п╧я┌п╦: п©я√п╢ LANG=C я─я▐п╢п╨п╦ п©п╣я─п╣п╨п╬п╢п╬п╡я┐я▌я┌я▄я│я▐ я√ пЁя┐п╠п╩я▐я┌я▄ п╩я√я┌п╣я─п╦. }
+  Before := UTF8Encode('НЕ Ч╤ПАТИ');
+  { Пор╕вню╓мо байти: п╕д LANG=C рядки перекодовуються ╕ гублять л╕тери. }
   SetCodePage(After, CP_UTF8, False);
   SetCodePage(Before, CP_UTF8, False);
-  Check('п╡п╪я√я│я┌ п╫п╟я▐п╡п╫п╬пЁп╬ я└п╟п╧п╩я┐ п╫п╣ п╥п╪я√п╫п╣п╫п╬', After = Before,
+  Check('вм╕ст наявного файлу не зм╕нено', After = Before,
     '"' + After + '"');
 
   DeleteFile(Path);
@@ -139,13 +139,13 @@ begin
   DeleteFile(Path);
 
   FrameInit(F, 5, 3);
-  { п÷п╬я└п╟я─п╠я┐я■п╪п╬ п╨я√п╩я▄п╨п╟ я┌п╬я┤п╬п╨, я┴п╬п╠ п╠п╟п╧я┌п╦ п╫п╣ п╠я┐п╩п╦ п╡я│я√ п╫я┐п╩я√. }
+  { Пофарбу╓мо к╕лька точок, щоб байти не були вс╕ нул╕. }
   FrameSet(F, 0, 0, True);
   FrameSet(F, 4, 2, True);
   FrameSet(F, 2, 1, True);
 
   Err := WritePbm(F, Path);
-  Check('п╨п╟п╢я─ п╥ я┌п╬я┤п╨п╟п╪п╦ п©п╦я┬п╣я┌я▄я│я▐ п╠п╣п╥ п©п╬п╪п╦п╩п╨п╦', Err = '', Err);
+  Check('кадр з точками пишеться без помилки', Err = '', Err);
 
   Data := ReadAll(Path);
   Header := 'P4' + #10 + '5 3' + #10;
@@ -153,21 +153,21 @@ begin
   for I := 1 to Length(F.Bits) do
     if Ord(Data[Length(Header) + I]) <> F.Bits[I - 1] then
       Inc(Bad);
-  Check('п╠п╟п╧я┌п╦ п╨п╟п╢я─я┐ п╥п╟п©п╦я│п╟п╫я√ п╢п╬я│п╩я√п╡п╫п╬', Bad = 0, IntToStr(Bad));
+  Check('байти кадру записан╕ досл╕вно', Bad = 0, IntToStr(Bad));
 
   DeleteFile(Path);
 end;
 
 begin
-  WriteLn('vy_out: я│п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟');
+  WriteLn('vy_out: самоперев╕рка');
   TestFreshWrite;
   TestRefusesOverwrite;
   TestBitsVerbatim;
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
+    WriteLn('╢ невдач╕');
     Halt(1);
   end;
   WriteLn('WSM_OUT_SELFTEST_OK');

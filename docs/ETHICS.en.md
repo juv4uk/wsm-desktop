@@ -5,7 +5,7 @@
 > English translation. The canonical document is [ETHICS.md](ETHICS.md); in any
 > disagreement the Ukrainian text wins.
 
-## Free software — the default path
+## Free software - the default path
 
 WSM Free is the base profile. It must not depend on Nonguix, proprietary firmware
 or closed drivers.
@@ -13,7 +13,7 @@ or closed drivers.
 The project's aim is not to hide compromises but to give the user accurate
 information so that the choice can be made knowingly.
 
-## Nonguix — a separate optional channel
+## Nonguix - a separate optional channel
 
 Nonguix is an independent community channel for Guix. Its own README states the
 limitations and caveats of nonfree software and asks that the channel not be

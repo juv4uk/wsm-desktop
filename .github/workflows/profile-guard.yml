@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           mkdir -p evidence
           OUT=evidence/profile-guard.txt
-          # Ñ…ÐµÑˆ Ð±ÐµÐ· Ð¿Ð¾Ð²Ð½Ð¾Ñ€ÑÐ´ÐºÐ¾Ð²Ð¸Ñ… ÐºÐ¾Ð¼ÐµÐ½Ñ‚Ð°Ñ€Ñ–Ð²: Ð¿Ñ€Ð°Ð²ÐºÐ° Ñ‚ÐµÐºÑÑ‚Ñƒ ÐºÐ¾Ð¼ÐµÐ½Ñ‚Ð°Ñ€Ñ Ð¿Ñ€Ð¾Ñ„Ñ–Ð»ÑŒ Ð½Ðµ Ð¼Ñ–Ð½ÑÑ”
+          # ÈÅÛ ÂÅÚ ÐÏ×ÎÏÒÑÄËÏ×ÉÈ ËÏÍÅÎÔÁÒ¦×: ÐÒÁ×ËÁ ÔÅËÓÔÕ ËÏÍÅÎÔÁÒÑ ÐÒÏÆ¦ÌØ ÎÅ Í¦ÎÑ¤
           ACTUAL=$(sh scripts/desktop_profile_hash.sh)
           EXPECTED=$(head -1 contracts/desktop-profile.lock)
           {
@@ -41,7 +41,7 @@ jobs:
             echo "expected=$EXPECTED"
             echo "actual=$ACTUAL"
           } >"$OUT"
-          # Ð‘ÐµÐ· awk: Ð±ÐµÑ€ÐµÐ¼Ð¾ Ð¿ÐµÑ€ÑˆÐµ Ð¿Ð¾Ð»Ðµ Ð·Ð°ÑÐ¾Ð±Ð°Ð¼Ð¸ ÑÐ°Ð¼Ð¾Ð³Ð¾ sh.
+          # âÅÚ awk: ÂÅÒÅÍÏ ÐÅÒÛÅ ÐÏÌÅ ÚÁÓÏÂÁÍÉ ÓÁÍÏÇÏ sh.
           SUM="$(sha256sum "$OUT")"
           SUM="${SUM%% *}"
           echo "sha256=$SUM" >>"$OUT"
@@ -62,7 +62,7 @@ jobs:
         run: |
           {
             echo "### Desktop profile guard failed"
-            echo "channels/wsm.scm (Ð±ÐµÐ· ÐºÐ¾Ð¼ÐµÐ½Ñ‚Ð°Ñ€Ñ–Ð²) Ð±Ñ–Ð»ÑŒÑˆÐµ Ð½Ðµ Ð·Ð±Ñ–Ð³Ð°Ñ”Ñ‚ÑŒÑÑ Ð· Ð¿ÐµÑ€ÑˆÐ¸Ð¼ Ñ€ÑÐ´ÐºÐ¾Ð¼ contracts/desktop-profile.lock."
-            echo "Ð¯ÐºÑ‰Ð¾ Ð¿Ñ€Ð¾Ñ„Ñ–Ð»ÑŒ Ð·Ð¼Ñ–Ð½ÐµÐ½Ð¾ Ð½Ð°Ð²Ð¼Ð¸ÑÐ½Ð¾: sh scripts/desktop_profile_hash.sh Ñ– Ð·Ð°Ð¿Ð¸ÑˆÑ–Ñ‚ÑŒ Ñ…ÐµÑˆ Ñƒ lock."
+            echo "channels/wsm.scm (ÂÅÚ ËÏÍÅÎÔÁÒ¦×) Â¦ÌØÛÅ ÎÅ ÚÂ¦ÇÁ¤ÔØÓÑ Ú ÐÅÒÛÉÍ ÒÑÄËÏÍ contracts/desktop-profile.lock."
+            echo "ñËÝÏ ÐÒÏÆ¦ÌØ ÚÍ¦ÎÅÎÏ ÎÁ×ÍÉÓÎÏ: sh scripts/desktop_profile_hash.sh ¦ ÚÁÐÉÛ¦ÔØ ÈÅÛ Õ lock."
             echo "Evidence: the profile-guard artifact of this run, or the step log above."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -27,35 +27,35 @@ end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== п■я√я≈ п©п╟п╨п╣я┌п╟ ==');
+  WriteLn('== Д╕╖ пакета ==');
 
   ActionRegistryInit(R);
-  MkSpec(Specs[0], 'open', 'п▓я√п╢п╨я─п╦я┌п╦ п╡ п©п╟п╨п╣я┌я√');
-  MkSpec(Specs[1], 'close', 'п≈п╟п╨я─п╦я┌п╦ п╡ п©п╟п╨п╣я┌я√');
+  MkSpec(Specs[0], 'open', 'В╕дкрити в пакет╕');
+  MkSpec(Specs[1], 'close', 'Закрити в пакет╕');
 
-  Check('я─п╣я■я│я┌я─п╟я├я√я▐ я┐я│п©я√я┬п╫п╟',
+  Check('ре╓страц╕я усп╕шна',
     RegisterPackageActions(R, 'notes', Specs, E) and (E = ''));
-  Check('п╢я√я▐ п╬я┌я─п╦п╪п╟п╩п╟ п©я─п╣я└я√п╨я│',
+  Check('д╕я отримала преф╕кс',
     ActionRegistryFindId(R, 'pkg.notes.open') >= 0);
-  Check('я√ п╢я─я┐пЁп╟ я┌п╣п╤',
+  Check('╕ друга теж',
     ActionRegistryFindId(R, 'pkg.notes.close') >= 0);
 
-  Check('п©п╬п╡я┌п╬я─п╫п╟ я─п╣я■я│я┌я─п╟я├я√я▐ Б─■ п╡я√п╢п╪п╬п╡п╟',
+  Check('повторна ре╓страц╕я - в╕дмова',
     not RegisterPackageActions(R, 'notes', Specs, E));
-  Check('п╥ п©я─п╦я┤п╦п╫п╬я▌', E <> '');
+  Check('з причиною', E <> '');
 
   ActionRegistryInit(R);
-  Check('п©п╬я─п╬п╤п╫я√п╧ п©п╟п╨п╣я┌ Б─■ п╡я√п╢п╪п╬п╡п╟',
+  Check('порожн╕й пакет - в╕дмова',
     not RegisterPackageActions(R, '', Specs, E));
 
   ActionRegistryInit(R);
-  MkSpec(Specs[0], 'system.shutdown', 'п÷я√п╢п╪я√п╫п╦я┌п╦ я│п╦я│я┌п╣п╪я┐');
-  Check('п╥п╟п╧п╫я▐я┌п╦ system. п╫п╣ п╪п╬п╤п╫п╟',
+  MkSpec(Specs[0], 'system.shutdown', 'П╕дм╕нити систему');
+  Check('зайняти system. не можна',
     not RegisterPackageActions(R, 'evil', Specs, E));
-  Check('я√ п©я─п╦я┤п╦п╫п╟ п╥пЁп╟п╢я┐я■ я│п╦я│я┌п╣п╪я┐', Pos('я│п╦я│я┌п╣п╪', E) > 0);
+  Check('╕ причина згаду╓ систему', Pos('систем', E) > 0);
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Fails]));
-  if Fails > 0 then begin WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL'); Halt(1); end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Fails]));
+  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.
