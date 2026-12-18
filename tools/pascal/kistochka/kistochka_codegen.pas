@@ -1131,14 +1131,14 @@ end;
 
 function IsComparison(Op: LongInt): Boolean; forward;
 
+function SetMaskConst(Node: TAstNodeId; out E: TExpr): Boolean; forward;
+
 function TryConst(Node: TAstNodeId; out E: TExpr): Boolean;
 var
   Operand, Callee, Argument: TAstNodeId;
   L, R, X: TExpr;
   Symbol: TSymbol;
   Op, Offset, Length: LongInt;
-  Mask: Int64;
-  AllConst: Boolean;
 begin
   TryConst := False;
   if (Failure <> ceNone) or (Node < 0) then
@@ -1148,47 +1148,17 @@ begin
     akExpression:
       if Tree^.Nodes[Node].OperatorCode = Ord(tkLBracket) then
       begin
-        { Стала множина [a, b, ...]: бітова маска. }
-        Mask := 0;
-        AllConst := True;
-        Operand := Tree^.Nodes[Node].FirstChild;
-        while Operand >= 0 do
-        begin
-          if TryConst(Operand, L) and (L.Value >= 0) and (L.Value < 32) then
-            Mask := Mask or (Int64(1) shl L.Value)
-          else
-            AllConst := False;
-          Operand := Tree^.Nodes[Operand].NextSibling;
-        end;
-        if AllConst then
-        begin
-          E := ConstExprOf(ecU, Mask);
+        { Стала множина [a, b, lo..hi]: бітова маска. }
+        if SetMaskConst(Node, E) then
           TryConst := True;
-        end;
       end
       else
         TryConst := TryConst(Tree^.Nodes[Node].LastChild, E);
 
     akSetLiteral:
-      begin
-        { Стала множина: бітова маска зі сталих елементів. }
-        Mask := 0;
-        Operand := Tree^.Nodes[Node].FirstChild;
-        AllConst := True;
-        while Operand >= 0 do
-        begin
-          if TryConst(Operand, L) and (L.Value >= 0) and (L.Value < 32) then
-            Mask := Mask or (Int64(1) shl L.Value)
-          else
-            AllConst := False;
-          Operand := Tree^.Nodes[Operand].NextSibling;
-        end;
-        if AllConst then
-        begin
-          E := ConstExprOf(ecU, Mask);
-          TryConst := True;
-        end;
-      end;
+      { Стала множина як значення: та сама бітова маска. }
+      if SetMaskConst(Node, E) then
+        TryConst := True;
 
     akIntegerLiteral:
       begin
@@ -1322,6 +1292,59 @@ begin
         end;
       end;
   end;
+end;
+
+{ Стала множина [a, b, lo..hi] — бітова маска на 32 елементи.
+  Маска невід'ємна й не ширша за LongWord, тому це звичайна ціла стала:
+  саме так її приймає присвоєння у змінну `set of T` (вона ж LongWord).
+  Несталі елементи або елемент поза 0..31 — не згортка, а не помилка:
+  виклик просто поверне False і рішення ухвалить вираз вище. }
+function SetMaskConst(Node: TAstNodeId; out E: TExpr): Boolean;
+var
+  Item, LowNode, HighNode: TAstNodeId;
+  Lo, Hi: TExpr;
+  Mask, Bit: Int64;
+begin
+  SetMaskConst := False;
+  Mask := 0;
+  { Обгортка виразу містить справжнє піддерево останнім нащадком —
+    так само, як це робить Expression. Без цього кроку елементами
+    вважалися б і літерал, і його дубль із парсера виразів. }
+  while (Tree^.Nodes[Node].Kind = akExpression) and
+     (Tree^.Nodes[Node].OperatorCode = Ord(tkLBracket)) and
+     (Tree^.Nodes[Node].LastChild >= 0) and
+     ((Tree^.Nodes[Tree^.Nodes[Node].LastChild].Kind = akSetLiteral) or
+      ((Tree^.Nodes[Tree^.Nodes[Node].LastChild].Kind = akExpression) and
+       (Tree^.Nodes[Tree^.Nodes[Node].LastChild].OperatorCode = Ord(tkLBracket)))) do
+    Node := Tree^.Nodes[Node].LastChild;
+  Item := Tree^.Nodes[Node].FirstChild;
+  while Item >= 0 do
+  begin
+    if (Tree^.Nodes[Item].Kind = akBinaryExpression) and
+       (Tree^.Nodes[Item].OperatorCode = Ord(tkRange)) then
+    begin
+      LowNode := Tree^.Nodes[Item].FirstChild;
+      HighNode := Tree^.Nodes[Item].LastChild;
+    end
+    else
+    begin
+      LowNode := Item;
+      HighNode := Item;
+    end;
+    if not (TryConst(LowNode, Lo) and TryConst(HighNode, Hi)) then
+      Exit;
+    if (Lo.Value < 0) or (Hi.Value > 31) or (Lo.Value > Hi.Value) then
+      Exit;
+    Bit := Lo.Value;
+    while Bit <= Hi.Value do
+    begin
+      Mask := Mask or (Int64(1) shl Bit);
+      Inc(Bit);
+    end;
+    Item := Tree^.Nodes[Item].NextSibling;
+  end;
+  E := ConstExprOf(ecS, Mask);
+  SetMaskConst := True;
 end;
 
 { ---------- вирази ---------- }
@@ -2429,9 +2452,9 @@ const
   MaxHits = 64;
 var
   Left, SetNode, Item, LowNode, HighNode: TAstNodeId;
-  L, Lo, Hi: TExpr;
+  L, R, Lo, Hi: TExpr;
   Hits: array[0..MaxHits - 1] of LongInt;
-  HitCount, Next, Done, I: LongInt;
+  HitCount, Next, Done, I, Skip: LongInt;
 begin
   Result := ExprOfType(ttBoolean);
   Left := Tree^.Nodes[Node].FirstChild;
@@ -2443,6 +2466,33 @@ begin
      (L.Cls = ecU) then
   begin
     Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+
+  { Множина-значення (змінна чи вираз типу set of T): перевіряємо біт у масці.
+    Значення X вже в rax, тож ховаємо його на стеку, поки рахуємо маску. }
+  if not ((Tree^.Nodes[SetNode].Kind = akExpression) and
+     (Tree^.Nodes[SetNode].OperatorCode = Ord(tkLBracket))) then
+  begin
+    Emit($50);                         { push rax: значення X }
+    R := Expression(SetNode);
+    if Failure <> ceNone then
+      Exit;
+    if (R.Cls <> ecS) and (R.Cls <> ecU) then
+    begin
+      Fail(ceTypeMismatch, SetNode);
+      Exit;
+    end;
+    Emit($59);                         { pop rcx: X }
+    Emit3($48, $81, $F9);              { cmp rcx, 32 }
+    EmitNumber(32, 4);
+    Skip := Jump($0F, $83);            { jae: поза множиною }
+    Emit3($48, $D3, $E8);              { shr rax, cl }
+    Emit3($83, $E0, $01);              { and eax, 1 }
+    Done := Jump($E9, 0);
+    Land(Skip);
+    Emit2($31, $C0);                   { xor eax, eax }
+    Land(Done);
     Exit;
   end;
   HitCount := 0;

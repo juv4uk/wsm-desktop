@@ -1099,12 +1099,17 @@ begin
   case P.Current.Kind of
     tkLBracket:
       begin
-        { Конструктор множини: [a, b, c] або []. }
+        { Конструктор множини: [a, b, c], [lo..hi] або []. }
         AstEnter(P, akSetLiteral, NodeId, PreviousParent);
         Advance(P);
         while not P.Failed and (P.Current.Kind <> tkRBracket) do
         begin
           ParseExpression(P);
+          if not P.Failed and (P.Current.Kind = tkRange) then
+          begin
+            Advance(P);
+            ParseExpression(P);
+          end;
           if P.Current.Kind = tkComma then
             Advance(P)
           else if P.Current.Kind <> tkRBracket then
@@ -1251,23 +1256,28 @@ begin
     ParseSimpleExpression(P);
     if not P.Failed and (P.Current.Kind = tkIn) then
     begin
-      { X in [a, b, lo..hi] }
+      { X in [a, b, lo..hi] або X in S (множина-значення). }
       Advance(P);
-      Expect(P, tkLBracket);
-      while not P.Failed and (P.Current.Kind <> tkRBracket) do
+      if P.Current.Kind = tkLBracket then
       begin
-        ParseSimpleExpression(P);
-        if not P.Failed and (P.Current.Kind = tkRange) then
+        Expect(P, tkLBracket);
+        while not P.Failed and (P.Current.Kind <> tkRBracket) do
         begin
-          Advance(P);
           ParseSimpleExpression(P);
+          if not P.Failed and (P.Current.Kind = tkRange) then
+          begin
+            Advance(P);
+            ParseSimpleExpression(P);
+          end;
+          if not P.Failed and (P.Current.Kind = tkComma) then
+            Advance(P)
+          else if not P.Failed and (P.Current.Kind <> tkRBracket) then
+            SetFailure(P, peUnexpectedToken);
         end;
-        if not P.Failed and (P.Current.Kind = tkComma) then
-          Advance(P)
-        else if not P.Failed and (P.Current.Kind <> tkRBracket) then
-          SetFailure(P, peUnexpectedToken);
-      end;
-      Expect(P, tkRBracket);
+        Expect(P, tkRBracket);
+      end
+      else
+        ParseSimpleExpression(P);
     end
     else if not P.Failed and
       ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
