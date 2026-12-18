@@ -45,7 +45,7 @@ else
   rc=$?
   [ "$rc" -eq 2 ] || { echo "FAIL: очікували код 2, отримали $rc"; cat "$work/tail-two.log"; exit 1; }
 fi
-grep -F 'після включень текст більший за межу 1 MiB' "$work/tail-two.log" >/dev/null
+iconv -f KOI8-U -t UTF-8 < "$work/tail-two.log" | grep -F 'після включень текст більший за межу 1 MiB' >/dev/null
 test ! -e "$work/tail-two.elf"
 echo "PASS: перевищення на один байт контрольовано відхилено без ELF"
 
@@ -63,6 +63,6 @@ else
   rc=$?
   [ "$rc" -eq 2 ] || { echo "FAIL: очікували код 2 для довгого імені, отримали $rc"; cat "$work/long-name.log"; exit 1; }
 fi
-grep -F "ім'я включення довше за 255 байтів" "$work/long-name.log" >/dev/null
+iconv -f KOI8-U -t UTF-8 < "$work/long-name.log" | grep -F "ім'я включення довше за 255 байтів" >/dev/null
 test ! -e "$work/long-name.elf"
 echo "PASS: наддовге ім'я include відхилено до запису у ShortString"
