@@ -1878,7 +1878,9 @@ begin
   E := Expression(IndexNode);
   if Failure <> ceNone then
     Exit;
-  if E.Cls <> ecS then
+  { Індекс може бути й беззнаковим: ядро індексує масиви через
+    PtrUInt (wsm.kheap: BlockMap[ByteIndex]). FPC це дозволяє. }
+  if (E.Cls <> ecS) and (E.Cls <> ecU) then
   begin
     Fail(ceTypeMismatch, IndexNode);
     Exit;
