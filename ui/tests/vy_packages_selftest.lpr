@@ -472,6 +472,14 @@ begin
     not AppCommandDispatch(AppPackages, PackagesCmdRefresh));
   Check('відхилене оновлення не викликає host callback',
     ListCalls = BeforeDisabledListCalls);
+  BeforeDisabledInstallCalls := InstallCalls;
+  Check('кнопку вимкненого встановлення не відкидає діалоговий шар',
+    Click(Wm, 10, 151));
+  PackagesTake(Wm, Damage);
+  Check('натискання кнопки перевіряється Кроною до host callback',
+    InstallCalls = BeforeDisabledInstallCalls);
+  Check('кнопка показує централізоване пояснення відмови',
+    StatusContains(Wm, 'Дія недоступна.'));
   Check('діалог без host backend можна закрити', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
   Check('діалог без host backend закрито',
