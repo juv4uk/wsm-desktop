@@ -932,6 +932,11 @@ begin
     Expect(P, tkColon);
     ParseTypeSpec(P);
   end;
+  { `inline` буває й перед крапкою з комою: `function F: Char inline;`. FPC
+    приймає обидві форми, тож приймаємо теж — семантично модифікатор
+    нічого не міняє, кодогенератор його й далі ігнорує. }
+  if not P.Failed and AsmTokenIsWord(P, P.Current, 'inline') then
+    Advance(P);
   Expect(P, tkSemicolon);
 
   { Конвенції виклику й inline: парсер їх приймає й записує, а кодогенератор
