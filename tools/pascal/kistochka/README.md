@@ -234,6 +234,17 @@ LongInt subset.
    `kistochka_ast.pas` (`PAstArena = ^TAstArena`). Фікстура
    `kernel_forward_ptr`.
 
+   **Запис як `const`-параметр:** `At(const L: TLexer; …)` — запис
+   передається за посиланням, як `var`, але писати в нього заборонено.
+   Той самий `const`-параметр можна передати далі в іншу підпрограму;
+   у `var` сталу передати не можна. Фікстури `kernel_const_record`
+   і `kernel_const_forward`.
+
+   **Типізована стала-вказівник:** `const D: PChar = '…'` — рядок
+   живе в пулі, стала тримає на нього вказівник. Саме так у лексері
+   оголошено директиви (`{$asmmode intel}` тощо). Фікстура
+   `kernel_const_pchar`.
+
 Виміри швидкості проти FPC: [перший](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc.md), [повторний після кроків 4–7](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md).
 
 ## Кісточка у Вишні
