@@ -13,12 +13,19 @@ uses
 
 const
   MaxSourceBytes = 1048576;
+  { Пул арен: 16 * 1572880 байт. Купа драйверові не потрібна — арені
+    досить статичного буфера, а New() у підмножині Кісточки немає. Це
+    й прибирає останню стіну саморозбору: New(Module.Arena). }
+  ArenaPoolBytes = 25166080;
 
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
   PSourceBuffer = ^TSourceBuffer;
+  TArenaPool = array[0..ArenaPoolBytes - 1] of Byte;
 
 var
+  ArenaPool: TArenaPool;
+  ArenaUsed: LongInt;
   InputFile: File;
   FileBytes: Int64;
   BytesRead: LongInt;
@@ -284,12 +291,25 @@ begin
   ReadSource := Buffer;
 end;
 
+{ Місце під арену з пулу. AstInit усередині розбору сам її ініціалізує,
+  тому зануляти наперед не треба. }
+function AllocArena: PAstArena;
+begin
+  if ArenaUsed + SizeOf(TAstArena) > ArenaPoolBytes then
+  begin
+    WriteLn('kistochka: арени не влізли в пул, збільш ArenaPoolBytes');
+    Halt(2);
+  end;
+  Result := PAstArena(@ArenaPool[ArenaUsed]);
+  Inc(ArenaUsed, SizeOf(TAstArena));
+end;
+
 procedure ParseModule(const Path: ShortString; out Module: TModule);
 var
   Error: TParseError;
 begin
   Module.Source := ReadSource(Path, Module.SourceLength);
-  New(Module.Arena);
+  Module.Arena := AllocArena;
   if not ParseSourceWithAst(Module.Source, Module.SourceLength, Module.Arena^,
     Module.Root, Error) then
   begin
