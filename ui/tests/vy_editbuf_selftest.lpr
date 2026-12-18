@@ -233,7 +233,7 @@ begin
   Check(B.Cursor.Col = 2, 'графічний байт KOI8-U не вважається літерою');
 
   { пошук }
-  Fresh(#$F7#$C9#$DB#$CE#$D1' '#$C3#$D7#$A6#$D4#$C5#10
+  Fresh(#$F7#$C9#$DB#$CE#$D1' '#$C3#$D7#$A6#$D4#$C5#10 +
     #$D7#$C9#$DB#$CE#$D1' '#$DA#$D2#$A6#$A4#10'END');
   Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, False) and (B.Anchor.Line = 0) and
     (EditSelectedText(B) = #$F7#$C9#$DB#$CE#$D1), 'пошук без регістру KOI8-U');
