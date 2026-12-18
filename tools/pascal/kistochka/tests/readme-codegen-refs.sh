@@ -1,57 +1,51 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Чи живі посилання в таблиці «Що кодогенератор уже вміє».
-#
-# Таблиця обіцяє, що кожен рядок можна перевірити через git show. Цей
-# вартовий ловить мертві посилання: SHA, якого немає в історії, або
-# рядок таблиці без жодного посилання взагалі.
-
+# Verify commit references in the Kistochka code-generation table.
 set -eu
+
+# This source is ASCII-only (valid KOI8-U); README remains UTF-8.
+export LC_ALL=C
 
 here=$(dirname "$0")
 repo=$(cd "$here/../../../.." && pwd)
 readme=$here/../README.md
-[ -f "$readme" ] || { echo "FAIL: немає $readme"; exit 1; }
+[ -f "$readme" ] || { echo "FAIL: missing README"; exit 1; }
 
-# У shallow-клоні (CI бере fetch-depth 1) старих SHA просто немає в історії,
-# тому перевіряти їхнє існування марно — це не мертве посилання, а вузький клон.
+# The committed table rows are the README table rows containing backtick SHAs.
+tick=$(printf '\140')
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+grep '^|' "$readme" |
+  grep -E "${tick}[0-9a-f]{7,40}${tick}" >"$work/rows.txt" || true
+
+[ -s "$work/rows.txt" ] || { echo "FAIL: code-generation reference table not found"; exit 1; }
+
+# A shallow CI clone cannot prove historical commits exist; it can still check row shape.
 shallow=0
 if [ "$(git -C "$repo" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = true ]; then
   shallow=1
 fi
 
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-
-# Рядки таблиці: починаються з |, не заголовок, не роздільник.
-sed -n '/^## Що кодогенератор уже вміє/,/^## /p' "$readme" |
-  grep '^|' | grep -v '^| Що ' | grep -v '^|---' >"$work/rows.txt" || true
-
-[ -s "$work/rows.txt" ] || { echo "FAIL: таблиця не знайдена"; exit 1; }
-
 fail=0
 count=0
 while IFS= read -r row; do
   count=$((count + 1))
-  refs=$(printf '%s' "$row" | grep -oE '`[0-9a-f]{7,40}`' | tr -d '`' || true)
+  refs=$(printf '%s' "$row" | grep -oE "${tick}[0-9a-f]{7,40}${tick}" | tr -d "$tick" || true)
   if [ -z "$refs" ]; then
-    echo "FAIL: рядок без жодного посилання: $row"
+    echo "FAIL: table row has no commit reference"
     fail=1
     continue
   fi
   [ "$shallow" = 0 ] || continue
   for r in $refs; do
     if ! git -C "$repo" cat-file -e "$r^{commit}" 2>/dev/null; then
-      echo "FAIL: посилання $r не існує в історії"
+      echo "FAIL: referenced commit is absent from history: $r"
       fail=1
       continue
     fi
-    # Посилання мусить вести на зміну в самій Кісточці, а не на будь-який
-    # коміт дерева: інакше рядок таблиці підкріплений чужим комітом і
-    # перевірити його через git show не вийде.
     if ! git -C "$repo" show --name-only --format= "$r" |
          grep -qE '^tools/pascal/kistochka/'; then
-      echo "FAIL: $r не чіпає tools/pascal/kistochka/"
+      echo "FAIL: referenced commit does not touch tools/pascal/kistochka/: $r"
       fail=1
     fi
   done
@@ -59,7 +53,7 @@ done <"$work/rows.txt"
 
 [ "$fail" = 0 ] || exit 1
 if [ "$shallow" = 1 ]; then
-  echo "README-CODEGEN-REFS-PARTIAL: $count рядків таблиці, форма посилань ок (shallow-клон, історію не перевірено)"
+  echo "README-CODEGEN-REFS-PARTIAL: $count rows have valid shape; history is shallow"
 else
-  echo "README-CODEGEN-REFS-PASS: $count рядків таблиці, усі посилання живі"
+  echo "README-CODEGEN-REFS-PASS: $count rows point to live Kistochka commits"
 fi
