@@ -38,6 +38,9 @@ const
   KISTOCHKA_MAX_ROUTINES = 256;
   KISTOCHKA_MAX_LOCALS = 256;
   KISTOCHKA_MAX_PARAMETERS = 16;
+  { Скільки аргументів System V передає в регістрах: rdi, rsi, rdx, rcx, r8, r9.
+    Більше — уже стек, а його Кісточка для cdecl не розкладає. }
+  KISTOCHKA_CDECL_MAX_REGISTERS = 6;
   KISTOCHKA_MAX_MODULES = 32;
 
 type
@@ -6199,6 +6202,7 @@ var
   Count, Operation, Open, I: LongInt;
   D: LongInt;
   IsForwardDecl: Boolean;
+  IsCdecl: Boolean;
   ForwardOffset, ForwardLength: LongInt;
 begin
   DeclareRoutineHeader := -1;
@@ -6253,11 +6257,11 @@ begin
   Routines[Current].ParameterCount := 0;
   { Конвенцію виклику заготівка мусить знати до появи тіла: Invoke читає IsAsm. }
   Routines[Current].IsAsm := HasAsmBody(Node);
-  { cdecl і stdcall приймає парсер, але ABI ще нема: мовчки зібрати
-    власною конвенцією означало б зламати зовнішнього викликача. }
+  { stdcall і export лишаються відмовою: це інший ABI або манґлінг імен.
+    cdecl розбираємо нижче, коли вже відомий підпис. }
+  IsCdecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_CDECL) <> 0;
   if (Tree^.Nodes[Node].Value and
-      (KISTOCHKA_ROUTINE_CDECL or KISTOCHKA_ROUTINE_STDCALL or
-       KISTOCHKA_ROUTINE_EXPORT)) <> 0 then
+      (KISTOCHKA_ROUTINE_STDCALL or KISTOCHKA_ROUTINE_EXPORT)) <> 0 then
     Fail(ceUnsupported, Node);
 
   { Спершу порахувати параметри: від їх кількості залежать зміщення. }
@@ -6371,6 +6375,30 @@ begin
     begin
       FrameSlots := 1;
       ResultSlot := -8;
+    end;
+  end;
+  { cdecl — це System V, а Кісточка вже передає аргумент i у rdi, rsi, rdx,
+    rcx, r8, r9 і повертає rax, тобто для скалярних і вказівникових підписів
+    конвенція збігається. Записи за значенням, результат-запис і понад шість
+    параметрів ідуть іншим шляхом, тому там лишаємо відмову. }
+  if IsCdecl then
+  begin
+    if Routines[Current].ParameterCount > KISTOCHKA_CDECL_MAX_REGISTERS then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    for Count := 0 to Routines[Current].ParameterCount - 1 do
+      if (Descs[Routines[Current].ParameterDesc[Count]].Kind = dkRecord) and
+         not Routines[Current].ByReference[Count] then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+    if Routines[Current].ResultByRef then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
     end;
   end;
   DeclareRoutineHeader := Current;
