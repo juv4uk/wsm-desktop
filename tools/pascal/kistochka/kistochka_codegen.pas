@@ -2771,11 +2771,24 @@ begin
   Land(Done);
 end;
 
-{ Вузол — конструктор множини [a, b], можливо загорнутий в обгортку виразу. }
+{ Вузол — конструктор множини [a, b], можливо загорнутий в обгортку виразу.
+
+  Сам конструктор — це akExpression з OperatorCode = tkLBracket; його діти —
+  елементи, тож обхід по LastChild ішов повз нього до останнього елемента і
+  завжди повертав False. Через це згортка TryConst не бачила конструктора і
+  рахувала [kA] + [kB] як 1 + 2: тихо неправильний образ. Індексація сюди не
+  потрапляє — вона має власний вид akIndexExpression. }
 function IsSetLiteralNode(Node: TAstNodeId): Boolean;
 begin
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+  begin
+    if Tree^.Nodes[Node].OperatorCode = Ord(tkLBracket) then
+    begin
+      IsSetLiteralNode := True;
+      Exit;
+    end;
     Node := Tree^.Nodes[Node].LastChild;
+  end;
   IsSetLiteralNode := (Node >= 0) and (Tree^.Nodes[Node].Kind = akSetLiteral);
 end;
 
