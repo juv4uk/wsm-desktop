@@ -17,6 +17,7 @@ form that was never closed.
 from __future__ import annotations
 
 import sys
+import tokenize
 from pathlib import Path
 
 OPENERS = {"(": ")", "[": "]", "{": "}"}
@@ -33,6 +34,33 @@ class Imbalance(Exception):
 
 
 CONFLICT_MARKERS = ("<<<<<<< ", ">>>>>>> ", "||||||| ")
+
+KOI8U_SUFFIXES = {".pas", ".lpr", ".inc", ".pp", ".sh", ".bash"}
+
+
+def read_python_source(path: Path) -> str:
+    """Read a Python source file according to its PEP 263 coding cookie."""
+    with tokenize.open(path) as source:
+        return source.read()
+
+
+def read_scheme_source(path: Path) -> str:
+    """Read Guile source using its explicit coding declaration, or UTF-8 fixtures."""
+    data = path.read_bytes()
+    if b"coding: koi8-u" in data[:500].lower():
+        return data.decode("koi8_u")
+    return data.decode("utf-8")
+
+
+def read_source(path: Path) -> str:
+    """Read repository source by its declared source-code encoding."""
+    if path.suffix == ".py":
+        return read_python_source(path)
+    if path.suffix == ".scm":
+        return read_scheme_source(path)
+    if path.suffix.lower() in KOI8U_SUFFIXES or path.name in {"Makefile", "GNUmakefile"}:
+        return path.read_bytes().decode("koi8_u")
+    return path.read_text(encoding="utf-8")
 
 
 def scan(path: Path, source: str) -> None:
@@ -188,7 +216,7 @@ def main(argv: list[str]) -> int:
     failures = 0
     for path in targets:
         try:
-            scan(path, path.read_text(encoding="utf-8"))
+            scan(path, read_scheme_source(path))
         except Imbalance as problem:
             print(f"SCHEME-SYNTAX-FAIL: {problem}", file=sys.stderr)
             failures += 1
