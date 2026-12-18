@@ -7,6 +7,15 @@
 # Нічого не валить: це вимір, а не перевірка. Друк у ::notice, щоб число
 # було видно в CI, і рядок CORPUS_BENCH для машинного читання.
 #
+# Міряються дві речі на кожен файл: повний прогін (розбір + кодогенерація)
+# і розбір окремо (--ast). Різниця показує, скільки додає саме
+# кодогенерація — без цього розділення не видно, що оптимізувати.
+#
+# Застереження: якщо файл відмовляє в кодогенерації (а таких поки що
+# більшість), різниця «повний мінус розбір» міряє не вартість
+# кодогенерації, а шлях до відмови. Тому різницю від'ємною не показуємо і
+# читаємо її лише для файлів, які справді збираються.
+#
 # Використання: corpus_bench.sh КІСТОЧКА КАТАЛОГ [ПОВТОРІВ]
 
 set -eu
@@ -37,6 +46,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 total_ms=0
+parse_ms=0
 files=0
 accepted=0
 
@@ -60,6 +70,21 @@ for source in "$corpus"/*.pas; do
   done
   [ "$ok" -gt 0 ] && accepted=$((accepted + 1))
   total_ms=$((total_ms + best))
+
+  best_parse=""
+  i=0
+  while [ "$i" -lt "$runs" ]; do
+    start=$(now_ms)
+    "$kistochka" --ast "$source" >"$work/ast" 2>&1 || true
+    end=$(now_ms)
+    ms=$((end - start))
+    if [ -z "$best_parse" ] || [ "$ms" -lt "$best_parse" ]; then
+      best_parse=$ms
+    fi
+    i=$((i + 1))
+  done
+  parse_ms=$((parse_ms + best_parse))
+
   echo "$best $(basename "$source")" >>"$work/times"
 done
 
@@ -74,5 +99,11 @@ sort -rn "$work/times" | head -5 | while read -r ms name; do
   echo "  $name ${ms} мс"
 done
 
-echo "CORPUS_BENCH files=$files accepted=$accepted total_ms=$total_ms runs=$runs"
-echo "::notice title=Кісточка: час на корпусі::$accepted/$files файлів, ${total_ms} мс разом (найкращий із $runs прогонів на файл)"
+codegen_ms=$((total_ms - parse_ms))
+if [ "$codegen_ms" -lt 0 ]; then
+  codegen_ms=0
+fi
+echo "розбір окремо (--ast): ${parse_ms} мс"
+echo "кодогенерація як різниця: ${codegen_ms} мс"
+echo "CORPUS_BENCH files=$files accepted=$accepted total_ms=$total_ms parse_ms=$parse_ms codegen_ms=$codegen_ms runs=$runs"
+echo "::notice title=Кісточка: час на корпусі::$accepted/$files файлів, ${total_ms} мс разом із ${parse_ms} мс на розбір (найкращий із $runs прогонів на файл)"
