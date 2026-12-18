@@ -6115,11 +6115,6 @@ var
   ForwardOffset, ForwardLength: LongInt;
 begin
   DeclareRoutineHeader := -1;
-  if RoutineCount >= KISTOCHKA_MAX_ROUTINES then
-  begin
-    Fail(ceTooLarge, Node);
-    Exit;
-  end;
   Name := Tree^.Nodes[Node].FirstChild;
   if (Name < 0) or (Tree^.Nodes[Name].Kind <> akIdentifier) or
      (TokenAfter(Name) = tkDot) then
@@ -6143,6 +6138,15 @@ begin
     if TakenInModule(Name) then
     begin
       Fail(ceDuplicateName, Name);
+      Exit;
+    end;
+    { Межа перевіряється лише тут, де справді виділяють новий слот:
+      повторний захід у наявну заготівку (прохід тіл після проходу
+      заголовків) нового запису не робить, і відхиляти його означало б
+      втратити юніт із рівно 256 підпрограмами. }
+    if RoutineCount >= KISTOCHKA_MAX_ROUTINES then
+    begin
+      Fail(ceTooLarge, Node);
       Exit;
     end;
     Current := RoutineCount;
