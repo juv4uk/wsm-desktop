@@ -4,7 +4,7 @@
 # sources through the repository's existing FPC cpkoi8_u-based converter.
 set -euo pipefail
 
-tool=\${1:-tools/pascal/koi8u-iconv}
+tool=${1:-tools/pascal/koi8u-iconv}
 if [[ ! -x "$tool" ]]; then
   printf 'KOI8U-SOURCE-FAIL: converter is not executable: %s\n' "$tool" >&2
   exit 2
@@ -19,7 +19,7 @@ mapfile -d '' files < <(git ls-files -z -- '*.py' '*.scm')
 converted=0
 skipped=0
 
-for path in "\${files[@]}"; do
+for path in "${files[@]}"; do
   utf8="$tmp_root/source.utf8"
   koi8="$tmp_root/source.koi8u"
 
@@ -66,7 +66,7 @@ for path in "\${files[@]}"; do
 done
 
 printf 'KOI8U-SOURCE-SUMMARY: converted=%s skipped=%s total=%s\n' \
-  "$converted" "$skipped" "\${#files[@]}"
+  "$converted" "$skipped" "${#files[@]}"
 if [[ -s "$report" ]]; then
   printf '%s\n' 'KOI8U-SOURCE-PROJECTIONS:'
   cat "$report"
