@@ -9,7 +9,8 @@ program vy_diski_selftest;
 
 uses
   cwstring, SysUtils, Classes, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
-  vy_wm, vy_scene, vy_app, vy_os, vy_os_types, vy_disk_view, vy_diski, vy_out;
+  vy_wm, vy_scene, vy_app, vy_actions, vy_os, vy_os_types, vy_disk_view,
+  vy_diski, vy_out;
 
 const
   Sectors0 = 3;
@@ -131,6 +132,7 @@ end;
 var
   Data: TOsSector;
   P, I: LongInt;
+  Action: TActionSpec;
   Name: string;
   N: QWord;
   Line: string;
@@ -291,7 +293,13 @@ begin
   Check('пункт запуску в меню столу', MenuCmd('Диски...') = CmdLaunch + (P - AppFirstUser));
   AppOpen(Wm, P, Dmg);
   Check('є вікно й власне меню', (WmFindApp(Wm, P) >= 0) and (ActiveApp(Wm) = P) and
-    (MenuCmd('Наступний диск') <> -100) and (MenuCmd('Сектор 0') <> -100));
+    (MenuCmd('Наступний диск') <> -100) and (MenuCmd('Сектор 0') <> -100) and
+    (MenuCmd('Прочитати сектор знову') <> -100));
+  I := AppActionFind(P, 'disk.reload');
+  Check('читання сектора належить драйверу block.disks',
+    (I >= 0) and AppActionAt(P, I, Action) and
+    (Action.Source.Kind = askDevice) and
+    (Action.Source.Identifier = 'block.disks'));
   Check('«Сектор 0» вимкнено на нульовому секторі', MenuCmd('Сектор 0') = MiDisabled);
   Check('«Попередній сектор» вимкнено на нулі', MenuCmd('Попередній сектор') = MiDisabled);
   Send(MakeKey(kRight, 0));
@@ -316,6 +324,13 @@ begin
   Send(MakeKey(kLayout, 0));
   Send(MakeMouse(evMouseMove, 5, 200));
   Check('команда меню «Наступний диск» виконується', DiskViewDiskIndex = 0);
+  Calls := 0;
+  WmPostAppCmd(Wm, P, CmdAppBase + I);
+  Send(MakeKey(kLayout, 0));
+  Send(MakeMouse(evMouseMove, 5, 200));
+  Check('команда читання йде до виконавця драйвера',
+    (Calls = 1) and (LastIndex = DiskViewDiskIndex) and
+    (LastLba = DiskViewSectorNumber));
   { --frame ФАЙЛ записує кадр вікна; --check ФАЙЛ звіряє кадр із записаним (еталон ui/expected/diski-window.pbm). }
   if (ParamCount >= 2) and (ParamStr(1) = '--frame') then
   begin

@@ -108,8 +108,9 @@ function AppKronaReadAction(Index: LongInt; out Action: TActionSpec): Boolean;
 { Перевіряє команду AppAdopt через той самий диспетчер Крони перед передачею
   до наявного системного обробника у vy_run. }
 function AppCommandDispatch(P, Cmd: LongInt): Boolean;
-{ Дає вже зареєстрованій ззовні дії заголовок меню й обробник.
-  Повертає False і пояснення в AppError, якщо дії нема чи вона вже прив'язана. }
+{ Дає зареєстрованій дії заголовок меню. Для власної дії програми потрібен Run;
+  зовнішню дію виконує власник джерела Крони, тому Run для неї має бути nil.
+  Повертає False і пояснення в AppError, якщо дія непридатна чи вже прив'язана. }
 function AppActionBind(P: LongInt; const Id, Menu: string; Run: TAppProc): Boolean;
 { Кладе стрічку меню програми у Wm. Для програм AppDefine це робить AppOpen. }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
@@ -827,12 +828,13 @@ end;
 function AppActionBind(P: LongInt; const Id, Menu: string; Run: TAppProc): Boolean;
 var
   I: LongInt;
+  Action: TActionSpec;
 begin
   Result := False;
   LastError := '';
-  if (not AppOwns(P)) or (Menu = '') or (Menu = 'Вікно') or (not Assigned(Run)) then
+  if (not AppOwns(P)) or (Menu = '') or (Menu = 'Вікно') then
   begin
-    LastError := 'прив’язці потрібні програма, власний заголовок меню й обробник';
+    LastError := 'прив’язці потрібні програма й власний заголовок меню';
     Exit;
   end;
   if Length(Menu) > 31 then
@@ -844,6 +846,19 @@ begin
   if I < 0 then
   begin
     LastError := 'дію не зареєстровано в програмі: ' + Id;
+    Exit;
+  end;
+  if not AppActionAt(P, I, Action) then
+  begin
+    LastError := 'не вдалося прочитати дію з Крони: ' + Id;
+    Exit;
+  end;
+  { Зовнішнє джерело має власного виконавця Крони: його дія може
+    бути пунктом меню без локального обробника програми. }
+  if (not Assigned(Run)) and
+     (Action.Source.Kind in [askUnowned, askApplication]) then
+  begin
+    LastError := 'дії програми потрібен власний обробник';
     Exit;
   end;
   if I >= AppActionMax then
