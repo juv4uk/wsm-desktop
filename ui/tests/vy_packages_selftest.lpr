@@ -14,6 +14,7 @@ var
   LastRoot, LastPath, LastPackage: string;
   FailRemove: Boolean;
   FakeInstallTrusted: Boolean;
+  FakeInstallError: string;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -81,6 +82,13 @@ begin
   LastRoot := Root;
   LastPath := NarPath;
   PackageId := 'hello-1.0-abcdef0';
+  if FakeInstallError <> '' then
+  begin
+    SignerName := '';
+    ErrorText := FakeInstallError;
+    Result := prsFailed;
+    Exit;
+  end;
   if FakeInstallTrusted then
     SignerName := 'test-signer'
   else
@@ -176,6 +184,7 @@ begin
   LastPackage := '';
   FailRemove := False;
   FakeInstallTrusted := True;
+  FakeInstallError := '';
 
   BuildStartDesktop(Wm, Frame);
   SetLength(Damage, 0);
@@ -255,6 +264,30 @@ begin
     (InstallCalls = 2) and (LastPath = '/tmp/unsigned-hello.nar') and
     StatusContains(Wm, 'Довіру не підтверджено'));
   FakeInstallTrusted := True;
+
+  { NarInfo verification failures must reach the visible window status. }
+  FakeInstallError := 'narinfo не підтверджує архів: NarHash не збігається';
+  D := Dialog(Wm);
+  D^.Ctl[3].Text := '/tmp/hash-mismatch.nar';
+  Check('клік по встановленню з хибним NarHash прийнято',
+    Click(Wm, 10, 151));
+  PackagesTake(Wm, Damage);
+  Check('помилку NarHash показано у вікні Bazar',
+    (InstallCalls = 3) and (LastPath = '/tmp/hash-mismatch.nar') and
+    StatusContains(Wm, 'Не вдалося встановити пакет') and
+    StatusContains(Wm, 'NarHash'));
+
+  FakeInstallError := 'narinfo не підтверджує архів: NarSize не збігається';
+  D := Dialog(Wm);
+  D^.Ctl[3].Text := '/tmp/size-mismatch.nar';
+  Check('клік по встановленню з хибним NarSize прийнято',
+    Click(Wm, 10, 151));
+  PackagesTake(Wm, Damage);
+  Check('помилку NarSize показано у вікні Bazar',
+    (InstallCalls = 4) and (LastPath = '/tmp/size-mismatch.nar') and
+    StatusContains(Wm, 'Не вдалося встановити пакет') and
+    StatusContains(Wm, 'NarSize'));
+  FakeInstallError := '';
 
   { Remove is guarded by a user-controlled checkbox. }
   D := Dialog(Wm);

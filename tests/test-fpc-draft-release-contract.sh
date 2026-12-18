@@ -58,6 +58,28 @@ grep -Fq 'name: wsm-qemu-iso-acceptance-${{ github.run_id }}' "$BUILD"
 grep -Fq 'iso_artifact="wsm-fpc-iso-$SOURCE_RUN_ID"' "$RELEASE"
 grep -Fq 'qemu_artifact="wsm-qemu-iso-acceptance-$SOURCE_RUN_ID"' "$RELEASE"
 
+# A cancelled source has no build/QEMU evidence and must never enter the release job.
+grep -Fq "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'" "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: manual dispatch must remain limited to main" >&2
+  exit 1
+}
+grep -Fq "github.event.workflow_run.conclusion == 'success')" "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: automatic release must require successful FPC run" >&2
+  exit 1
+}
+if grep -Fq "github.event.workflow_run.conclusion == 'cancelled'" "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: cancelled source must skip the release job" >&2
+  exit 1
+fi
+grep -Fq '[[ "$conclusion" == "success" ]] || {' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: manual/source validation must fail closed on non-success" >&2
+  exit 1
+}
+if grep -Fq '[[ "$conclusion" == "success" || "$conclusion" == "cancelled" ]]' "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: source validation must reject cancelled runs" >&2
+  exit 1
+fi
+
 download_count="$(grep -Fc 'uses: actions/download-artifact@v8' "$RELEASE")"
 if (( download_count < 2 )); then
   echo "DRAFT_RELEASE_CONTRACT_FAIL: ISO and QEMU artifacts must be downloaded separately" >&2

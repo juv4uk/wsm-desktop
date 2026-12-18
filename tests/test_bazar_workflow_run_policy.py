@@ -30,6 +30,10 @@ class BazarJobPolicy(unittest.TestCase):
         self.assertIn("make -C tools/pascal bazar", text)
         self.assertIn("tools/pascal/bazar test", text)
         self.assertIn("tools/pascal/bazar narinfo-test", text)
+        self.assertIn("bash tests/test-bazar-published-cache.sh", text)
+        self.assertIn("Compile host-integrated Bazar window self-test (#1272)", text)
+        self.assertIn("ui/tests/vy_packages_host_selftest.lpr", text)
+        self.assertIn("ui/build/vy-packages-host-selftest", text)
         self.assertIn("make -C tools/pascal bazar-narinfo-render-selftest", text)
         self.assertIn("make -C ui build/packages-selftest", text)
         self.assertIn("ui/build/packages-selftest --selftest", text)
@@ -51,9 +55,12 @@ class BazarJobPolicy(unittest.TestCase):
         text = _text()
         for path in (
             "tools/pascal/bazar*.pas",
+            "bazar/**",
+            "tests/test-bazar-published-cache.sh",
             "tools/pascal/Makefile",
             "ui/src/**",
             "ui/tests/vy_packages_selftest.lpr",
+            "ui/tests/vy_packages_host_selftest.lpr",
             "ui/Makefile",
             "tests/test_bazar_workflow_run_policy.py",
         ):

@@ -4,16 +4,18 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХІВ — legacy installer contract (2026-12-16).** Python-модулі `wsm_install/`, runtime launchers і старі frontend-и вилучені. Текст нижче зберігає історичні вимоги, але не описує активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не відновлювати старі шляхи або команди.
+> **ARCHIVE / LEGACY — status 2026-12-17.** This document describes the former Guix System/Linux-libre, Python and/or Calamares/CLI/TUI line. Those backends, runtimes and frontends are not part of the active product, build path, package manager or required CI. All text below—including statuses, commands, tests and requirements—is retained for history and provenance only; it is not a current specification and must not be executed or restored.
+>
+> **Current boundary:** the only user-facing installer is the FPC Vyshnia window flow. It is currently a read-only preview, without a complete production lifecycle and without destructive APPLY to physical disks. See [INSTALLER-UI.md](INSTALLER-UI.md) and follow-up work [#1651–#1655](https://github.com/juv4uk/wsm-desktop/issues/1651). Do not confuse these historical requirements with the current implementation.
 
 
-- Status: **prototype / dry-run only**
+- Archived status: **Python prototype for the former Guix line / dry-run only**
 - Related: [#12 — handoff contract](https://github.com/juv4uk/wsm-desktop/issues/12), [#13 — preflight prototype](https://github.com/juv4uk/wsm-desktop/issues/13)
 - Hardware input: [report schema v1](hardware/REPORT-FORMAT.md), produced by the read-only collector
 
 ## Purpose
 
-The `wsm-install` prototype validates a local hardware evidence report, presents observed facts, and emits a deterministic draft plan for the sole first-preview backend, GNU Guix System. It does not deploy a system, run deployment commands, open block devices, partition disks, or change bootloader state.
+The `wsm-install` prototype validates a local hardware evidence report, presents observed facts, and emits a deterministic draft plan for the former first-preview backend, GNU Guix System. It does not deploy a system, run deployment commands, open block devices, partition disks, or change bootloader state.
 
 The first increment is CLI-only. It deliberately does not select or embed an installer frontend. A graphical/TUI layer can later consume the same report summary and plan functions.
 

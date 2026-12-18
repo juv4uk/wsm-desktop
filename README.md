@@ -61,6 +61,11 @@ powershell -File kernel\run-qemu.ps1
 Локальний entrypoint — `make fpc-system`; він збирає Pascal tools, host UI та
 UEFI kernel image з явно переданих native й embedded FPC.
 
+Інсталяція належить вікнам «Вишні» (`ui/src/vy_install*.pas`, «Пакети»). Поточна
+реалізація — безпечний preview: повного production lifecycle та destructive
+APPLY ще немає; фізичні диски не змінюються. Межі й перевірений стан: [INSTALLER-UI](docs/INSTALLER-UI.md).
+Попередні Guix/Calamares/CLI/TUI інструкції збережені лише як [архів](docs/ROADMAP.md#спадок-guix).
+
 ## Що працює, а що ні
 
 Перевірено в QEMU (OVMF), **не на фізичному залізі**:
@@ -89,6 +94,10 @@ UEFI kernel image з явно переданих native й embedded FPC.
 | Керування лише через інтерфейс, без терміналу | [ADR 0015](docs/decisions/0015-no-terminal-gui-managed-system.md) |
 | Система й пакетний менеджер знають залізо | [ADR 0033](docs/decisions/0033-hardware-oriented-system.md) |
 | Два рівні пакетів | [ADR 0029](docs/decisions/0029-two-level-packages.md) |
+| Консоль, serial і recovery — три різні речі | [ADR 0038](docs/decisions/0038-console-serial-recovery.md) |
+| Межі POSIX і WASI в хост-шарі | [ADR 0037](docs/decisions/0037-posix-wasi-boundaries.md) |
+| Коли база підмножини Паскаля може зрости | [ADR 0041](docs/decisions/0041-subset-ratchet-growth.md) |
+| Підмножина Pascal, якою пишемо UI | [PASCAL-SUBSET](docs/PASCAL-SUBSET.md) |
 
 Напрям задав власник; статуси самих ADR (зокрема `proposed`) змінює тільки він. Система має збирати сама себе компілятором FPC; нового Python не пишемо.
 
@@ -100,7 +109,8 @@ UEFI kernel image з явно переданих native й embedded FPC.
 - [Реєстр рішень](docs/DECISIONS.md)
 - [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
 - [Апаратний звіт](docs/hardware/HWCHECK.md): FPC read-only PCI report (`make -C tools/pascal wsm-hwcheck`)
-- [Архів попередньої лінії](docs/ROADMAP.md#спадок-guix): історичні інсталятор, канал і pre-release
+- [Поточний інсталятор](docs/INSTALLER-UI.md): FPC-вікна, read-only preview та чіткі межі безпеки.
+- [Архів попередньої лінії](docs/ROADMAP.md#спадок-guix): історичні інсталятор, канал, профілі й pre-release.
 
 ## Стадія
 

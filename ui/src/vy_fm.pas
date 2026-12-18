@@ -113,6 +113,10 @@ type
     Item: array[0..UndoItems - 1] of TUndoItem;
   end;
 
+  { Обмежений рядок для коротких підписів. Ратчет підмножини рахує лише
+    необмежені рядки, тож тримаємо підписи вузькими. }
+  TFmShort = string[63];
+
   TCommander = class
   public
     Fs: TFs;
@@ -126,6 +130,9 @@ type
     TrashMode, TrashMaxMB, TrashMaxItems: LongInt;
     LastPurged: LongInt;
     LastPurgedBytes: Int64;
+    { Повідомлення про останню дію, вже словами й повністю.
+      Порожній рядок — сказати нічого не треба. }
+    LastFailText: TFmShort;
     TrashCount: LongInt;
     TrashSeq: LongInt;                { номер останнього видалення: «найстаріше першим» }
     TrashLogN: LongInt;
@@ -172,6 +179,22 @@ function ParentPath(const P: string): string;
 function BaseName(const P: string): string;
 { Тип піктограми для елемента каталогу; розширення визначає лише візуальну категорію. }
 function CommanderEntryIcon(const E: TEntry): LongInt;
+
+{ Підсумок останньої дії людською мовою. Порожній рядок — сказати
+  нічого не треба. Раніше лічильники й причина збою існували, але до
+  екрана не доходили. }
+function FmStatusLine(const C: TCommander): TFmShort;
+
+{ Чи порожня тека на панелі.
+
+  «..» — це запис батьківської теки, а не вміст, тож тека з самим лише
+  «..» порожня. Без цієї різниці людина бачила «1 ел.» і не розуміла,
+  що насправді нічого немає. }
+function PanelIsEmpty(const P: TPanel): Boolean;
+
+{ Те саме, але з готових значень — щоб підсумок можна було перевірити
+  селфтестом, не створюючи файлову систему заради трьох полів. }
+function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
 { Налаштування смітника за замовчуванням для нових Командерів (читає й пише vy_settings). }
 var
   TrashModePref: LongInt = 1;
@@ -185,6 +208,30 @@ implementation
 
 uses
   vy_system_icons, vy_transfer, vy_trash;
+
+function PanelIsEmpty(const P: TPanel): Boolean;
+begin
+  Result := (P.Count = 0) or ((P.Count = 1) and (P.E[0].Name = '..'));
+end;
+
+function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
+begin
+  if FailText <> '' then
+    Exit(FailText);
+  if (Done > 0) or (Skipped > 0) then
+  begin
+    Result := 'виконано ' + OsIntToStr(Done);
+    if Skipped > 0 then
+      Result := Result + ', пропущено ' + OsIntToStr(Skipped);
+    Exit;
+  end;
+  Result := '';
+end;
+
+function FmStatusLine(const C: TCommander): TFmShort;
+begin
+  Result := FmStatusLineOf(C.LastFailText, C.LastDone, C.LastSkipped);
+end;
 
 function JoinPath(const Dir, Name: string): string;
 var
@@ -978,9 +1025,11 @@ begin
     Needed, Free);
   if (R.Result <> trOk) and (R.Result <> trCommittedLeftovers) then
   begin
+    C.LastFailText := 'не вдалося: ' + TransferResultName(R.Result);
     Inc(C.LastSkipped, N);          { пакет не виконано, зроблене прибрано }
     Exit;
   end;
+  C.LastFailText := '';
   for I := 0 to N - 1 do
   begin
     Inc(C.LastDone);
@@ -1265,8 +1314,11 @@ begin
   for I := 0 to P.Count - 1 do
     if P.Marked[I] then
       Inc(Idx);
-  DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
-    '  позн. ' + OsIntToStr(Idx), True);
+  if PanelIsEmpty(P) then
+    DrawText(F, X + 3, Y + H - 10, 'тека порожня', True)
+  else
+    DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
+      '  позн. ' + OsIntToStr(Idx), True);
 end;
 
 procedure DrawView(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
@@ -1308,6 +1360,7 @@ end;
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 var
   HalfW: LongInt;
+  Status: TFmShort;
 begin
   if C.Viewing then
   begin
@@ -1317,6 +1370,12 @@ begin
   HalfW := W div 2;
   DrawOnePanel(F, X, Y, HalfW, H, C.Panel[0], C.Active = 0);
   DrawOnePanel(F, X + HalfW, Y, W - HalfW, H, C.Panel[1], C.Active = 1);
+
+  { Підсумок останньої дії — у смузі під панелями. Малюємо тут, а не в
+    DrawOnePanel: підсумок стосується командера цілком, не однієї панелі. }
+  Status := FmStatusLine(C);
+  if Status <> '' then
+    DrawText(F, X + 3, Y + H - 10, Status, True);
 end;
 
 end.

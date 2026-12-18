@@ -79,7 +79,7 @@ var
   begin
     I := WmFindApp(Wm, AppFp);
     Result := AppOn and Pr.Alive and (I >= 0) and (Wm.MenuSel < 0) and
-      (ActiveTop(Wm) = I) and not Wm.Win[I].Minimized;
+      (KeyTop(Wm) = I) and not Wm.Win[I].Minimized;
   end;
 
   procedure AppDamage(var Dmg: TRegion);

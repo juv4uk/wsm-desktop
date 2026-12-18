@@ -2,9 +2,13 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ / LEGACY — стан 2026-12-17.** Цей посібник містить процедури bring-up попередньої Guix System/Linux-libre лінії: Guix evaluation/build, канали, live ISO та legacy Python/QEMU helpers. Вони не є поточним середовищем розробки, active build path або required CI; наведені команди не виконувати як інструкції для розробки «Вишні».
+>
+> **Активна система:** FPC 3.3.1 + власне UEFI-ядро/UI + Bazar + WASM/WASI. Канонічний build entrypoint: [FPC-ONLY-BUILD.md](FPC-ONLY-BUILD.md), `make fpc-system`. Для інсталятора використовуйте [INSTALLER-UI.md](INSTALLER-UI.md); він описує лише preview, не production APPLY.
+
 ## Загальні вимоги
 
-Для повної перевірки потрібні GNU Guix, Linux environment та QEMU. Розробляти документацію можна на будь-якій системі, але build/boot/installer tests повинні завершуватися у Linux VM або на окремому тестовому обладнанні.
+У попередній Guix-лінії повні build/boot експерименти потребували Guix, Linux environment та QEMU. Це не є вимогою для активного FPC+Bazar шляху; його збірку описано в `FPC-ONLY-BUILD.md`. Документацію можна перевіряти на будь-якій системі.
 
 Не використовуйте фізичний диск із цінними даними для експериментів з інсталятором.
 
@@ -54,7 +58,7 @@ for I := 1 to Length(S) do Write(Ord(S[I]), ' ');
 
 Для перевірки конкретного ISO використовуйте `python scripts/qemu_boot_smoke.py --iso /absolute/path/to/image.iso`. Деталі й межі доказів — у [ручних QEMU runtime-перевірках](testing/QEMU-GUEST-CI.md).
 
-## Guix bring-up
+## Архівний Guix bring-up (не використовувати для active build)
 
 Перевірте доступність Guix:
 
@@ -83,7 +87,7 @@ for I := 1 to Length(S) do Write(Ord(S[I]), ' ');
 
 Команда guix system vm будує VM-образ/запускний скрипт відповідно до параметрів Guix. Вона не встановлює систему на фізичний диск.
 
-## Guix package manager на наявному GNU/Linux
+## Архів: Guix package manager на наявному GNU/Linux
 
 Коли потрібно встановити **лише package manager GNU Guix** на вже наявний
 foreign GNU/Linux distribution, використовуйте офіційний upstream
