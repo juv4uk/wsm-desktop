@@ -109,6 +109,7 @@ end;
 
 begin
   Failures := 0;
+  TestKoi8UBytePreservation;
 
   { Межа токена перевіряється до запису будь-яких байтів у NAR. }
   Check(NarTokenLengthAllowed(0), 'нульова довжина токена дозволена');
