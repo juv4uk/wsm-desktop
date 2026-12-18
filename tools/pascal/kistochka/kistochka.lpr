@@ -106,6 +106,8 @@ begin
     akEmptyStatement: Write('akEmptyStatement');
     akAssemblerStatement: Write('akAssemblerStatement');
     akTryFinallyStatement: Write('akTryFinallyStatement');
+    akBreakStatement: Write('akBreakStatement');
+    akContinueStatement: Write('akContinueStatement');
   end;
 end;
 
