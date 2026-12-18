@@ -16,11 +16,11 @@ var
   KernelSpecs: array[0..1] of TActionSpec;
   DeviceSpecs: array[0..0] of TActionSpec;
   ServiceSpecs: array[0..0] of TActionSpec;
-  DuplicateSpecs: array[0..1] of TActionSpec;
   Snapshot, Action: TActionSpec;
+  SnapshotRegistry: TActionRegistry;
   Error: TActionError;
   Checks, Failures: LongInt;
-  ActionIndex, LastOwner, LastActionIndex, Calls: LongInt;
+  ActionIndex, RegistryIndex, LastOwner, LastActionIndex, Calls: LongInt;
   ActionsRemoved: LongInt;
   ExecutorRemoved, CallbackAccept: Boolean;
   DispatchResult: TActionDispatchResult;
@@ -101,13 +101,35 @@ begin
     [acDesk, acWindow]);
   KernelSpecs[1] := BuildAction('kernel.input.pause', 'Призупинити ввід',
     [acWindow]);
-  Check('ядро атомарно під''єднує пакет дій і виконавця',
-    Krona.ConnectSource(KernelSource, KernelSpecs, 11,
-      @ExecuteKernel, Error));
+  Check('ядро під''єднує виконавця до оголошення першої дії',
+    Krona.RegisterSource(KernelSource, 11, @ExecuteKernel, Error) and
+    (Krona.ActionCount = 0) and (Krona.SourceActionCount(KernelSource) = 0));
+  Check('повторне під''єднання того самого джерела відхиляється',
+    not Krona.RegisterSource(KernelSource, 11, @ExecuteKernel, Error));
+  Check('дія без під''єднаного джерела відхиляється',
+    not Krona.RegisterAction(AppSource, KernelSpecs[0], Error) and
+    (Krona.ActionCount = 0));
+  Check('перша дія ядра додається окремо до спільного реєстру',
+    Krona.RegisterAction(KernelSource, KernelSpecs[0], Error));
+  Check('друга дія ядра додається без повторної реєстрації виконавця',
+    Krona.RegisterAction(KernelSource, KernelSpecs[1], Error));
   Check('обидві дії ядра з''явилися в одній Кроні',
     (Krona.ActionCount = 2) and
+    (Krona.SourceActionCount(KernelSource) = 2) and
     (Krona.FindAction('kernel.input.resume') = 0) and
     (Krona.FindAction('kernel.input.pause') = 1));
+  Check('локальний індекс джерела зіставляється з індексом спільного реєстру',
+    Krona.ReadSourceAction(KernelSource, 1, Snapshot, RegistryIndex) and
+    (Snapshot.Identifier = 'kernel.input.pause') and (RegistryIndex = 1));
+  Check('джерело отримує копію лише власних дій',
+    Krona.CopySourceActions(KernelSource, SnapshotRegistry) and
+    (SnapshotRegistry.Count = 2) and
+    ActionSourceEqual(SnapshotRegistry.Items[0].Source, KernelSource) and
+    ActionSourceEqual(SnapshotRegistry.Items[1].Source, KernelSource));
+  SnapshotRegistry.Items[0].Caption := 'Підмінений підпис';
+  Check('зміна проєкції не змінює спільний реєстр',
+    Krona.ReadAction(0, Snapshot) and
+    (Snapshot.Caption = KernelSpecs[0].Caption));
 
   DeviceSpecs[0] := BuildAction('device.gp107.display.reset',
     'Скинути дисплей', [acWindow, acIcon]);
@@ -162,28 +184,25 @@ begin
     not Krona.SetActionState(AppSource,
       'device.gp107.display.reset', aaEnabled, '', False, Error));
 
-  DuplicateSpecs[0] := BuildAction('app.editor.open', 'Відкрити',
-    [acWindow]);
-  DuplicateSpecs[1] := BuildAction('app.editor.open', 'Дублікат',
-    [acWindow]);
-  Check('помилковий пакет не під''єднується',
-    not Krona.ConnectSource(AppSource, DuplicateSpecs, 33,
-      @ExecuteApplication, Error));
-  Check('помилковий пакет не лишає ні дій, ні виконавця',
-    (Krona.ActionCount = 3) and
-    (Krona.FindAction('app.editor.open') < 0) and
+  Check('застосунок спершу реєструє виконавця без дій',
+    Krona.RegisterSource(AppSource, 33, @ExecuteApplication, Error));
+  Check('некоректна декларація програми не змінює спільний реєстр',
+    not Krona.RegisterAction(AppSource,
+      BuildAction('app editor open', 'Погана дія', [acWindow]), Error) and
+    (Krona.ActionCount = 3));
+  Check('застосунок оголошує дію пізніше окремою операцією',
+    Krona.RegisterAction(AppSource,
+      BuildAction('app.editor.open', 'Відкрити', [acWindow]), Error));
+  Check('зареєстрована програма виконується через спільну Крону',
     (Krona.Dispatch(AppSource, 'app.editor.open',
-      acWindow, ActionIndex) = adrUnknownAction));
-
-  Check('застосунок під''єднується після виправлення пакета',
-    Krona.ConnectSource(AppSource,
-      [BuildAction('app.editor.open', 'Відкрити', [acWindow])],
-      33, @ExecuteApplication, Error));
+      acWindow, ActionIndex) = adrExecuted) and
+    (LastOwner = 33));
   ServiceSpecs[0] := BuildAction('service.network.connect',
     'Під''єднати мережу', [acDesk, acWindow]);
-  Check('служба під''єднується до тієї самої Крони',
-    Krona.ConnectSource(ServiceSource, ServiceSpecs, 44,
-      @ExecuteService, Error));
+  Check('служба спершу під''єднує виконавця',
+    Krona.RegisterSource(ServiceSource, 44, @ExecuteService, Error));
+  Check('служба додає дію після під''єднання',
+    Krona.RegisterAction(ServiceSource, ServiceSpecs[0], Error));
   Check('ядро, драйвер, програма та служба мають один реєстр',
     (Krona.ActionCount = 5) and
     (Krona.FindAction('service.network.connect') = 4));

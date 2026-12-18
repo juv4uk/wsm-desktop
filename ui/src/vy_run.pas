@@ -20,7 +20,7 @@ function RunDesktop(const Dev, Journal, AppPath: string): string;
 implementation
 
 uses
-  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core, vy_editor, vy_packages, vy_fm,
+  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core, vy_app, vy_editor, vy_packages, vy_fm,
   vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs;
 
 const
@@ -551,6 +551,11 @@ begin
     end;
     { пункти меню програми та її закриття вікном }
     while WmTakeAppCmd(Wm, K, CmdId) do
+    begin
+      { Кожна зареєстрована AppAdopt-команда мусить пройти Крону.
+        Невідоме джерело не отримує перехідного дозволу на виконання. }
+      if AppDeclared(K) and not AppCommandDispatch(K, CmdId) then
+        Continue;
       if K = AppInstaller then
         InstallerAppCommand(Wm, K, CmdId, Damage)
       else if K = AppEditor then
@@ -563,8 +568,9 @@ begin
         else
           EditorCommand(Wm, CmdId, Damage);
       end
-      else if AppOn and (K = AppFp) then
+      else if (not AppDeclared(K)) and AppOn and (K = AppFp) then
         ProcSend(Pr, EvCommand(CmdId - CmdAppBase));
+    end;
     EditorPump(Wm, Damage);
     if AppOn and (WmFindApp(Wm, AppFp) < 0) then
     begin
