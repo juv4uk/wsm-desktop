@@ -94,6 +94,7 @@ begin
     akCaseArm: Write('akCaseArm');
     akEmptyStatement: Write('akEmptyStatement');
     akAssemblerStatement: Write('akAssemblerStatement');
+    akTryFinallyStatement: Write('akTryFinallyStatement');
   end;
 end;
 
