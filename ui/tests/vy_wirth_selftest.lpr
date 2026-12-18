@@ -65,8 +65,27 @@ begin
   Check('множник знає div', HasText(S, '"div"'));
   Check('множник НЕ знає похилого ділення', not HasText(S, '"/"'));
 
+  Check('програма є в таблиці', WirthFind(T, 'програма') <> '');
+  Check('програма знає program', HasText(WirthFind(T, 'програма'), '"program"'));
+  Check('модуль знає interface',
+    HasText(WirthFind(T, 'модуль'), '"interface"'));
+  Check('вживання знає uses', HasText(WirthFind(T, 'вживання'), '"uses"'));
+  Check('оголошення перелічує розділи',
+    HasText(WirthFind(T, 'оголошення'), 'розділ-сталих'));
+  Check('підпрограма знає function',
+    HasText(WirthFind(T, 'підпрограма'), '"function"'));
+  Check('параметри мають дужки',
+    HasText(WirthFind(T, 'параметри'), '"("'));
+  Check('асемблер знає asm', HasText(WirthFind(T, 'асемблер'), '"asm"'));
+  Check('таблиця не переповнена', T.Count <= WirthMaxRules);
+
   Check('невідоме правило дає порожньо', WirthFind(T, 'нема такого') = '');
   Check('if веде до оператора', WirthRuleForKeyword('if') = 'оператор');
+  Check('asm веде до асемблера', WirthRuleForKeyword('asm') = 'асемблер');
+  Check('program веде до програми', WirthRuleForKeyword('program') = 'програма');
+  Check('unit веде до модуля', WirthRuleForKeyword('unit') = 'модуль');
+  Check('procedure веде до підпрограми', WirthRuleForKeyword('procedure') = 'підпрограма');
+  Check('const веде до оголошень', WirthRuleForKeyword('const') = 'оголошення');
   Check('record веде до типу', WirthRuleForKeyword('record') = 'тип');
   Check('div веде до множника', WirthRuleForKeyword('div') = 'множник');
   Check('звичайне слово нікуди не веде', WirthRuleForKeyword('кінь') = '');
