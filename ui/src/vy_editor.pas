@@ -742,8 +742,6 @@ begin
     Num(EditColumn(Session.Buffer, Session.Buffer.Cursor) + 1);
   if EditModified(Session.Buffer) then
     Info := Info + '  *';
-  if EditHasBadUtf8(Session.Buffer) then
-    Info := Info + '  UTF-8: є зіпсовані байти';
   if Session.Status <> '' then
     Info := Session.Status + '  |  ' + Info;
   GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitTextCells(Info, Session.Grid.Cols), 0);

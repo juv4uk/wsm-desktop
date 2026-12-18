@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$codepage koi8-u}
+
 program wsm_wasi_files_selftest;
 {$mode objfpc}{$H+}
 uses
@@ -28,7 +28,8 @@ var
   Inst: TWasmInst;
   Fails, Checks: LongInt;
   Fd, N: LongInt;
-  D, ReadRaw, NRead: AnsiString;
+  D: RawByteString;
+  ReadRaw, NRead: AnsiString;
   RawText: RawByteString;
   Root, ErrText, FileName: string;
   T: TStringList;
@@ -155,6 +156,11 @@ begin
   Check('FPC creates CP21866 string', StringCodePage(Koi8Title) = Koi8uCodePage);
   Check('one byte per Ukrainian letter',
     Length(Koi8Title) = Length(OriginalTitle));
+  Check('KOI8-U uses fewer bytes than UTF-8',
+    Length(Koi8Title) < Length(Utf8Title));
+  WriteLn(Format('Text size: UTF-8=%d bytes; KOI8-U=%d bytes; saved=%d bytes',
+    [Length(Utf8Title), Length(Koi8Title),
+     Length(Utf8Title) - Length(Koi8Title)]));
   Check('explicit UTF-8 boundary round-trips semantically',
     UnicodeString(Utf8Title) = OriginalTitle);
 

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { KOI8-U RFC 2319 letters, checked as Pascal Char values at runtime. }
 { Директиви кодування тут нема╓: FPC (еталон) не зна╓ н╕ "koi8-u", н╕ "KOI8U"
-  i пада╓ Unknown codepage. Л╕терал ╕ пор╕вняння - т╕ сам╕ байти KOI8-U, тож
+  ╕ пада╓ Unknown codepage. Л╕терал ╕ пор╕вняння - т╕ сам╕ байти KOI8-U, тож
   директива н╕чого не дода╓. }
 {$mode objfpc}{$H-}{$J-}
 program kernel_koi8u_runtime;
