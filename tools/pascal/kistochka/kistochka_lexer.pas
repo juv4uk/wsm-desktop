@@ -587,13 +587,14 @@ begin
 end;
 
 function WordIsAt(const L: TLexer; StartAt, WordLength: LongInt;
-  Spelling: PChar): Boolean;
+  ExpectedLength: LongInt; Spelling: PChar): Boolean;
 var
-  I, ExpectedLength: LongInt;
+  I: LongInt;
   A, B: Char;
 begin
   Result := False;
-  if (L.Source = nil) or (WordLength <= 0) or (Spelling = nil) then
+  if (L.Source = nil) or (WordLength <= 0) or (Spelling = nil) or
+     (ExpectedLength <= 0) then
     Exit;
   { Швидка відмова за першою літерою. KeywordKind перебирає близько 80
     варіантів на кожен ідентифікатор; без цієї перевірки кожен із них
@@ -607,9 +608,9 @@ begin
     B := Chr(Ord(B) + 32);
   if A <> B then
     Exit;
-  ExpectedLength := 0;
-  while Spelling[ExpectedLength] <> #0 do
-    ExpectedLength := ExpectedLength + 1;
+  { Довжину літерала передає виклик: раніше вона рахувалася циклом до #0
+    на кожен із 80 кандидатів KeywordKind, тобто на кожен ідентифікатор
+    файла. Стала з місця виклику не може розійтися з літералом. }
   if WordLength <> ExpectedLength then
     Exit;
   for I := 0 to WordLength - 1 do
@@ -639,86 +640,86 @@ begin
     коштувала близько 210 мкс на файл корпусу. Усередині однієї літери
     порядок перевірок збережено, тож результат той самий. }
   case First of
-    'a': if WordIsAt(L, StartAt, WordLength, 'array') then Result := tkArray
-      else if WordIsAt(L, StartAt, WordLength, 'asm') then Result := tkAsm
-      else if WordIsAt(L, StartAt, WordLength, 'and') then Result := tkAnd
-      else if WordIsAt(L, StartAt, WordLength, 'ansistring') then Result := tkStringType;
-    'b': if WordIsAt(L, StartAt, WordLength, 'begin') then Result := tkBegin
-      else if WordIsAt(L, StartAt, WordLength, 'byte') then Result := tkByte
-      else if WordIsAt(L, StartAt, WordLength, 'boolean') then Result := tkBoolean;
-    'c': if WordIsAt(L, StartAt, WordLength, 'const') then Result := tkConst
-      else if WordIsAt(L, StartAt, WordLength, 'case') then Result := tkCase
-      else if WordIsAt(L, StartAt, WordLength, 'char') then Result := tkChar
-      else if WordIsAt(L, StartAt, WordLength, 'class') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'constructor') then Result := tkForbidden;
-    'd': if WordIsAt(L, StartAt, WordLength, 'do') then Result := tkDo
-      else if WordIsAt(L, StartAt, WordLength, 'downto') then Result := tkDownto
-      else if WordIsAt(L, StartAt, WordLength, 'div') then Result := tkDiv
-      else if WordIsAt(L, StartAt, WordLength, 'dynamic') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'destructor') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'dispose') then Result := tkForbidden;
-    'e': if WordIsAt(L, StartAt, WordLength, 'end') then Result := tkEnd
-      else if WordIsAt(L, StartAt, WordLength, 'else') then Result := tkElse
-      else if WordIsAt(L, StartAt, WordLength, 'except') then Result := tkForbidden;
-    'f': if WordIsAt(L, StartAt, WordLength, 'function') then Result := tkFunction
-      else if WordIsAt(L, StartAt, WordLength, 'for') then Result := tkFor
-      else if WordIsAt(L, StartAt, WordLength, 'finally') then Result := tkFinally
-      else if WordIsAt(L, StartAt, WordLength, 'false') then Result := tkFalse;
-    'g': if WordIsAt(L, StartAt, WordLength, 'generic') then Result := tkForbidden;
-    'h': if WordIsAt(L, StartAt, WordLength, 'helper') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'helpers') then Result := tkForbidden;
-    'i': if WordIsAt(L, StartAt, WordLength, 'interface') then Result := tkInterface
-      else if WordIsAt(L, StartAt, WordLength, 'implementation') then Result := tkImplementation
-      else if WordIsAt(L, StartAt, WordLength, 'if') then Result := tkIf
-      else if WordIsAt(L, StartAt, WordLength, 'in') then Result := tkIn
-      else if WordIsAt(L, StartAt, WordLength, 'int64') then Result := tkInt64;
-    'l': if WordIsAt(L, StartAt, WordLength, 'longword') then Result := tkLongWord
-      else if WordIsAt(L, StartAt, WordLength, 'longint') then Result := tkLongInt;
-    'm': if WordIsAt(L, StartAt, WordLength, 'mod') then Result := tkMod;
-    'n': if WordIsAt(L, StartAt, WordLength, 'not') then Result := tkNot
-      else if WordIsAt(L, StartAt, WordLength, 'nil') then Result := tkNil
-      else if WordIsAt(L, StartAt, WordLength, 'new') then Result := tkForbidden;
-    'o': if WordIsAt(L, StartAt, WordLength, 'out') then Result := tkOut
-      else if WordIsAt(L, StartAt, WordLength, 'of') then Result := tkOf
-      else if WordIsAt(L, StartAt, WordLength, 'or') then Result := tkOr
-      else if WordIsAt(L, StartAt, WordLength, 'object') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'overload') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'override') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'operator') then Result := tkForbidden;
-    'p': if WordIsAt(L, StartAt, WordLength, 'program') then Result := tkProgram
-      else if WordIsAt(L, StartAt, WordLength, 'procedure') then Result := tkProcedure
-      else if WordIsAt(L, StartAt, WordLength, 'packed') then Result := tkPacked
-      else if WordIsAt(L, StartAt, WordLength, 'ptrint') then Result := tkInt64
-      else if WordIsAt(L, StartAt, WordLength, 'pointer') then Result := tkPointer
-      else if WordIsAt(L, StartAt, WordLength, 'ptruint') then Result := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 'property') then Result := tkForbidden;
-    'q': if WordIsAt(L, StartAt, WordLength, 'qword') then Result := tkQWord;
-    'r': if WordIsAt(L, StartAt, WordLength, 'repeat') then Result := tkRepeat
-      else if WordIsAt(L, StartAt, WordLength, 'record') then Result := tkRecord
-      else if WordIsAt(L, StartAt, WordLength, 'raise') then Result := tkForbidden;
-    's': if WordIsAt(L, StartAt, WordLength, 'set') then Result := tkSet
-      else if WordIsAt(L, StartAt, WordLength, 'shl') then Result := tkShl
-      else if WordIsAt(L, StartAt, WordLength, 'shr') then Result := tkShr
-      else if WordIsAt(L, StartAt, WordLength, 'sizeint') then Result := tkInt64
-      else if WordIsAt(L, StartAt, WordLength, 'sizeuint') then Result := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 'string') then Result := tkStringType
-      else if WordIsAt(L, StartAt, WordLength, 'specialize') then Result := tkForbidden;
-    't': if WordIsAt(L, StartAt, WordLength, 'type') then Result := tkType
-      else if WordIsAt(L, StartAt, WordLength, 'then') then Result := tkThen
-      else if WordIsAt(L, StartAt, WordLength, 'to') then Result := tkTo
-      else if WordIsAt(L, StartAt, WordLength, 'try') then Result := tkTry
-      else if WordIsAt(L, StartAt, WordLength, 'true') then Result := tkTrue;
-    'u': if WordIsAt(L, StartAt, WordLength, 'unit') then Result := tkUnit
-      else if WordIsAt(L, StartAt, WordLength, 'uses') then Result := tkUses
-      else if WordIsAt(L, StartAt, WordLength, 'until') then Result := tkUntil
-      else if WordIsAt(L, StartAt, WordLength, 'unicodestring') then Result := tkStringType;
-    'v': if WordIsAt(L, StartAt, WordLength, 'var') then Result := tkVar
-      else if WordIsAt(L, StartAt, WordLength, 'virtual') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'variant') then Result := tkForbidden;
-    'w': if WordIsAt(L, StartAt, WordLength, 'while') then Result := tkWhile
-      else if WordIsAt(L, StartAt, WordLength, 'word') then Result := tkWord
-      else if WordIsAt(L, StartAt, WordLength, 'widestring') then Result := tkForbidden;
-    'x': if WordIsAt(L, StartAt, WordLength, 'xor') then Result := tkXor;
+    'a': if WordIsAt(L, StartAt, WordLength, 5, 'array') then Result := tkArray
+      else if WordIsAt(L, StartAt, WordLength, 3, 'asm') then Result := tkAsm
+      else if WordIsAt(L, StartAt, WordLength, 3, 'and') then Result := tkAnd
+      else if WordIsAt(L, StartAt, WordLength, 10, 'ansistring') then Result := tkStringType;
+    'b': if WordIsAt(L, StartAt, WordLength, 5, 'begin') then Result := tkBegin
+      else if WordIsAt(L, StartAt, WordLength, 4, 'byte') then Result := tkByte
+      else if WordIsAt(L, StartAt, WordLength, 7, 'boolean') then Result := tkBoolean;
+    'c': if WordIsAt(L, StartAt, WordLength, 5, 'const') then Result := tkConst
+      else if WordIsAt(L, StartAt, WordLength, 4, 'case') then Result := tkCase
+      else if WordIsAt(L, StartAt, WordLength, 4, 'char') then Result := tkChar
+      else if WordIsAt(L, StartAt, WordLength, 5, 'class') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 11, 'constructor') then Result := tkForbidden;
+    'd': if WordIsAt(L, StartAt, WordLength, 2, 'do') then Result := tkDo
+      else if WordIsAt(L, StartAt, WordLength, 6, 'downto') then Result := tkDownto
+      else if WordIsAt(L, StartAt, WordLength, 3, 'div') then Result := tkDiv
+      else if WordIsAt(L, StartAt, WordLength, 7, 'dynamic') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 10, 'destructor') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 7, 'dispose') then Result := tkForbidden;
+    'e': if WordIsAt(L, StartAt, WordLength, 3, 'end') then Result := tkEnd
+      else if WordIsAt(L, StartAt, WordLength, 4, 'else') then Result := tkElse
+      else if WordIsAt(L, StartAt, WordLength, 6, 'except') then Result := tkForbidden;
+    'f': if WordIsAt(L, StartAt, WordLength, 8, 'function') then Result := tkFunction
+      else if WordIsAt(L, StartAt, WordLength, 3, 'for') then Result := tkFor
+      else if WordIsAt(L, StartAt, WordLength, 7, 'finally') then Result := tkFinally
+      else if WordIsAt(L, StartAt, WordLength, 5, 'false') then Result := tkFalse;
+    'g': if WordIsAt(L, StartAt, WordLength, 7, 'generic') then Result := tkForbidden;
+    'h': if WordIsAt(L, StartAt, WordLength, 6, 'helper') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 7, 'helpers') then Result := tkForbidden;
+    'i': if WordIsAt(L, StartAt, WordLength, 9, 'interface') then Result := tkInterface
+      else if WordIsAt(L, StartAt, WordLength, 14, 'implementation') then Result := tkImplementation
+      else if WordIsAt(L, StartAt, WordLength, 2, 'if') then Result := tkIf
+      else if WordIsAt(L, StartAt, WordLength, 2, 'in') then Result := tkIn
+      else if WordIsAt(L, StartAt, WordLength, 5, 'int64') then Result := tkInt64;
+    'l': if WordIsAt(L, StartAt, WordLength, 8, 'longword') then Result := tkLongWord
+      else if WordIsAt(L, StartAt, WordLength, 7, 'longint') then Result := tkLongInt;
+    'm': if WordIsAt(L, StartAt, WordLength, 3, 'mod') then Result := tkMod;
+    'n': if WordIsAt(L, StartAt, WordLength, 3, 'not') then Result := tkNot
+      else if WordIsAt(L, StartAt, WordLength, 3, 'nil') then Result := tkNil
+      else if WordIsAt(L, StartAt, WordLength, 3, 'new') then Result := tkForbidden;
+    'o': if WordIsAt(L, StartAt, WordLength, 3, 'out') then Result := tkOut
+      else if WordIsAt(L, StartAt, WordLength, 2, 'of') then Result := tkOf
+      else if WordIsAt(L, StartAt, WordLength, 2, 'or') then Result := tkOr
+      else if WordIsAt(L, StartAt, WordLength, 6, 'object') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 8, 'overload') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 8, 'override') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 8, 'operator') then Result := tkForbidden;
+    'p': if WordIsAt(L, StartAt, WordLength, 7, 'program') then Result := tkProgram
+      else if WordIsAt(L, StartAt, WordLength, 9, 'procedure') then Result := tkProcedure
+      else if WordIsAt(L, StartAt, WordLength, 6, 'packed') then Result := tkPacked
+      else if WordIsAt(L, StartAt, WordLength, 6, 'ptrint') then Result := tkInt64
+      else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then Result := tkPointer
+      else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then Result := tkPtrUInt
+      else if WordIsAt(L, StartAt, WordLength, 8, 'property') then Result := tkForbidden;
+    'q': if WordIsAt(L, StartAt, WordLength, 5, 'qword') then Result := tkQWord;
+    'r': if WordIsAt(L, StartAt, WordLength, 6, 'repeat') then Result := tkRepeat
+      else if WordIsAt(L, StartAt, WordLength, 6, 'record') then Result := tkRecord
+      else if WordIsAt(L, StartAt, WordLength, 5, 'raise') then Result := tkForbidden;
+    's': if WordIsAt(L, StartAt, WordLength, 3, 'set') then Result := tkSet
+      else if WordIsAt(L, StartAt, WordLength, 3, 'shl') then Result := tkShl
+      else if WordIsAt(L, StartAt, WordLength, 3, 'shr') then Result := tkShr
+      else if WordIsAt(L, StartAt, WordLength, 7, 'sizeint') then Result := tkInt64
+      else if WordIsAt(L, StartAt, WordLength, 8, 'sizeuint') then Result := tkPtrUInt
+      else if WordIsAt(L, StartAt, WordLength, 6, 'string') then Result := tkStringType
+      else if WordIsAt(L, StartAt, WordLength, 10, 'specialize') then Result := tkForbidden;
+    't': if WordIsAt(L, StartAt, WordLength, 4, 'type') then Result := tkType
+      else if WordIsAt(L, StartAt, WordLength, 4, 'then') then Result := tkThen
+      else if WordIsAt(L, StartAt, WordLength, 2, 'to') then Result := tkTo
+      else if WordIsAt(L, StartAt, WordLength, 3, 'try') then Result := tkTry
+      else if WordIsAt(L, StartAt, WordLength, 4, 'true') then Result := tkTrue;
+    'u': if WordIsAt(L, StartAt, WordLength, 4, 'unit') then Result := tkUnit
+      else if WordIsAt(L, StartAt, WordLength, 4, 'uses') then Result := tkUses
+      else if WordIsAt(L, StartAt, WordLength, 5, 'until') then Result := tkUntil
+      else if WordIsAt(L, StartAt, WordLength, 13, 'unicodestring') then Result := tkStringType;
+    'v': if WordIsAt(L, StartAt, WordLength, 3, 'var') then Result := tkVar
+      else if WordIsAt(L, StartAt, WordLength, 7, 'virtual') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 7, 'variant') then Result := tkForbidden;
+    'w': if WordIsAt(L, StartAt, WordLength, 5, 'while') then Result := tkWhile
+      else if WordIsAt(L, StartAt, WordLength, 4, 'word') then Result := tkWord
+      else if WordIsAt(L, StartAt, WordLength, 10, 'widestring') then Result := tkForbidden;
+    'x': if WordIsAt(L, StartAt, WordLength, 3, 'xor') then Result := tkXor;
   end;
 end;
 
