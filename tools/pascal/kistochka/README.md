@@ -44,6 +44,7 @@ CI, а рядок треба прибрати.
 | `X in S` для множини-змінної й діапазону | `df867783` |
 | `SizeOf(P^)` — розмір цілі вказівника | `888ebbb4` |
 | `FillChar(P^, N, V)` пише в ціль, а не у змінну-вказівник | `30fe966c` |
+| `FillChar(P^, …)` на голому `Pointer` теж пише в ціль | `176d5353` |
 | запис як результат функції | `3e382e1d` |
 | `const`-параметр можна передавати | `d650ff9c` |
 | процедурні типи й непрямий виклик | `890aa20f` |
@@ -408,7 +409,8 @@ LongInt subset.
   `Word`, `LongWord`, `QWord`, `ShortInt`, `SmallInt`, `LongInt`, `Int64`,
   `Boolean`, `Char`; `begin…end`, присвоєння, `if`, `while`, `for … to/downto`,
   `repeat … until`, `case` із діапазонами та `else`, `Halt`, `Inc`, `Dec`,
-  вбудовані `FillChar` (`rep stosb`) і `Move` (`rep movsb`, `kernel_move`);
+  вбудовані `FillChar` (`rep stosb`; і типізований `P^`, і голий `Pointer` —
+  `kernel_fillchar_deref`) і `Move` (`rep movsb`, `kernel_move`);
   `Break` і `Continue` у всіх трьох циклах, зокрема у вкладених (`Continue`
   у `for` переходить до кроку лічильника, у `repeat` — до перевірки умови);
 - вирази `+ - * div mod`, `and or xor not` (над `Boolean` — з коротким
