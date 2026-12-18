@@ -328,9 +328,9 @@ begin
   Result := False;
 end;
 
-{ Conditional directives and supported compiler-directive names are
-  compared without ASCII case. Inactive branches are scanned as Pascal
-  lexical input: strings and comments are opaque to conditional markers. }
+{ Умовні директиви та назви підтриманих директив порівнюються без
+  урахування ASCII-регістру. Невзята гілка сканується лексично:
+  рядки й коментарі непрозорі для розпізнавання умовних директив. }
 function DirectiveIs(const L: TLexer; Directive: PChar): Boolean;
 var
   I: LongInt;
