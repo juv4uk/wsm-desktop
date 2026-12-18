@@ -27,6 +27,7 @@ var
   I: SizeInt;
 begin
   SetMultiByteConversionCodePage(21866);
+  SetMultiByteConversionCodePage(21866);
   U := UnicodeString(S);
   Back := TKoi8UString(U);
   if Length(Back) <> Length(S) then
