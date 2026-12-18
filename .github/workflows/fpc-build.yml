@@ -3,7 +3,7 @@ name: Free Pascal build
 
 # The owner approved Free Pascal as the implementation language for WSM tools
 # (ADR-006 in juv4uk/wsm-os-lisp). Nothing in the development environment can compile
-# Pascal - there is no fpc there and freepascal.org is unreachable - so a Pascal file
+# Pascal Б─■ there is no fpc there and freepascal.org is unreachable Б─■ so a Pascal file
 # that has never been compiled is exactly the kind of artefact this project keeps
 # getting burned by: green tests over source text that a compiler would reject.
 #
@@ -108,7 +108,7 @@ jobs:
       - name: WASI host file descriptor ABI self-test
         run: make -C ui wasi-selftest
 
-      - name: Перев╕рити контракт Pascal-джерел ╕ самотест
+      - name: п÷п╣я─п╣п╡я√я─п╦я┌п╦ п╨п╬п╫я┌я─п╟п╨я┌ Pascal-п╢п╤п╣я─п╣п╩ я√ я│п╟п╪п╬я┌п╣я│я┌
         run: |
           make -C tools/pascal profile-problems-selftest
           make -C tools/pascal app-contract-selftest
@@ -126,27 +126,27 @@ jobs:
       - name: Branch freshness self-test
         run: make -C tools/pascal wsm-branch-freshness-selftest
 
-      - name: Укра╖нська про╓кц╕я ALGO (FPC 3.3.1)
+      - name: пёп╨я─п╟я≈п╫я│я▄п╨п╟ п©я─п╬я■п╨я├я√я▐ ALGO (FPC 3.3.1)
         run: make -C tools/pascal wsm-pascal-ua-selftest
 
-      - name: Укра╖нська про╓кц╕я IDE fp (FPC 3.3.1)
+      - name: пёп╨я─п╟я≈п╫я│я▄п╨п╟ п©я─п╬я■п╨я├я√я▐ IDE fp (FPC 3.3.1)
         run: make -C tools/pascal wsm-uk-ide-selftest
 
       - name: SHA-256 known-answer test
         run: make -C tools/pascal bazar-sha256-selftest
 
-      - name: Перев╕рити ресурсний пакет "Вишнева"
+      - name: п÷п╣я─п╣п╡я√я─п╦я┌п╦ я─п╣я│я┐я─я│п╫п╦п╧ п©п╟п╨п╣я┌ б╚п▓п╦я┬п╫п╣п╡п╟б╩
         run: make -C tools/pascal wsm-gen-vyshneva-theme-selftest
 
-      - name: Власна укра╖нська латинка Latunka
+      - name: п▓п╩п╟я│п╫п╟ я┐п╨я─п╟я≈п╫я│я▄п╨п╟ п╩п╟я┌п╦п╫п╨п╟ Latunka
         run: make -C tools/pascal latunka-selftest
-      - name: Власне 7-б╕тне кодування АПЧХ╤
+      - name: п▓п╩п╟я│п╫п╣ 7-п╠я√я┌п╫п╣ п╨п╬п╢я┐п╡п╟п╫п╫я▐ п░п÷п╖п╔п├
         run: make -C tools/pascal apchxi-selftest
 
-      - name: Проф╕ль текстового подання (типовий KOI8-U, #2506)
+      - name: п÷я─п╬я└я√п╩я▄ я┌п╣п╨я│я┌п╬п╡п╬пЁп╬ п©п╬п╢п╟п╫п╫я▐ (я┌п╦п©п╬п╡п╦п╧ KOI8-U, #2506)
         run: make -C tools/pascal text-profile-selftest
 
-      - name: Укра╖нська латинка за ДСТУ 9112:2021
+      - name: пёп╨я─п╟я≈п╫я│я▄п╨п╟ п╩п╟я┌п╦п╫п╨п╟ п╥п╟ п■п║п╒пё 9112:2021
         run: make -C tools/pascal latynka-selftest
 
       - name: Bazar system manifest self-test
@@ -229,23 +229,23 @@ jobs:
       - name: Build every program
         run: |
           set -euo pipefail
-          # Програма - це файл ╕з ключовим словом `program', а не файл ╕з
-          # певним розширенням. Попередня верс╕я шукала лише *.lpr, тод╕ як у
-          # дерев╕ п'ять *.pas - ╕ крок друкував "No Pascal programs in the
-          # tree yet", тобто зелений результат доводив р╕вно н╕чого.
+          # п÷я─п╬пЁя─п╟п╪п╟ Б─■ я├п╣ я└п╟п╧п╩ я√п╥ п╨п╩я▌я┤п╬п╡п╦п╪ я│п╩п╬п╡п╬п╪ `program', п╟ п╫п╣ я└п╟п╧п╩ я√п╥
+          # п©п╣п╡п╫п╦п╪ я─п╬п╥я┬п╦я─п╣п╫п╫я▐п╪. п÷п╬п©п╣я─п╣п╢п╫я▐ п╡п╣я─я│я√я▐ я┬я┐п╨п╟п╩п╟ п╩п╦я┬п╣ *.lpr, я┌п╬п╢я√ я▐п╨ я┐
+          # п╢п╣я─п╣п╡я√ п©'я▐я┌я▄ *.pas Б─■ я√ п╨я─п╬п╨ п╢я─я┐п╨я┐п╡п╟п╡ б╚No Pascal programs in the
+          # tree yetб╩, я┌п╬п╠я┌п╬ п╥п╣п╩п╣п╫п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌ п╢п╬п╡п╬п╢п╦п╡ я─я√п╡п╫п╬ п╫я√я┤п╬пЁп╬.
           mapfile -t sources < <(git ls-files '*.pas' '*.pp' '*.lpr' | grep -v '^third_party/' || true)
           programs=()
           skipped=()
           specialized=()
           for source in "${sources[@]}"; do
-            # Ц╕ самотести компонують CPL0-прим╕тиви; ╖х збира╓ й ганя╓ K5.
+            # п╕я√ я│п╟п╪п╬я┌п╣я│я┌п╦ п╨п╬п╪п©п╬п╫я┐я▌я┌я▄ CPL0-п©я─п╦п╪я√я┌п╦п╡п╦; я≈я┘ п╥п╠п╦я─п╟я■ п╧ пЁп╟п╫я▐я■ K5.
             case "$source" in
               kernel/wsm_pci_x86_64_selftest.lpr|kernel/wsm_dma_x86_64_selftest.lpr)
                 specialized+=("$source")
                 continue
                 ;;
             esac
-            # Кор╕нь ядра збира╓ться лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
+            # п п╬я─я√п╫я▄ я▐п╢я─п╟ п╥п╠п╦я─п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п╡п╠я┐п╢п╬п╡п╟п╫п╦п╪ FPC: kernel/build-uefi-image.sh п╫п╦п╤я┤п╣.
             if [ "$source" = "kernel/src/wsm_kernel.lpr" ]; then
               skipped+=("$source")
               continue
@@ -255,13 +255,13 @@ jobs:
             fi
           done
           if [ "${#skipped[@]}" -gt 0 ]; then
-            echo " пропущено (кор╕нь ядра): ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
+            echo " п©я─п╬п©я┐я┴п╣п╫п╬ (п╨п╬я─я√п╫я▄ я▐п╢я─п╟): ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ "${#specialized[@]}" -gt 0 ]; then
-            echo " передано спец╕ал╕зованому K5 assemble/link/test gate: ${specialized[*]}" >> "$GITHUB_STEP_SUMMARY"
+            echo " п©п╣я─п╣п╢п╟п╫п╬ я│п©п╣я├я√п╟п╩я√п╥п╬п╡п╟п╫п╬п╪я┐ K5 assemble/link/test gate: ${specialized[*]}" >> "$GITHUB_STEP_SUMMARY"
           fi
-          # Знайдено джерела, але жодно╖ програми - це зламаний ф╕льтр, а не
-          # порожн╓ дерево. Мовчазний зелений тут г╕рший за червоний.
+          # п≈п╫п╟п╧п╢п╣п╫п╬ п╢п╤п╣я─п╣п╩п╟, п╟п╩п╣ п╤п╬п╢п╫п╬я≈ п©я─п╬пЁя─п╟п╪п╦ Б─■ я├п╣ п╥п╩п╟п╪п╟п╫п╦п╧ я└я√п╩я▄я┌я─, п╟ п╫п╣
+          # п©п╬я─п╬п╤п╫я■ п╢п╣я─п╣п╡п╬. п°п╬п╡я┤п╟п╥п╫п╦п╧ п╥п╣п╩п╣п╫п╦п╧ я┌я┐я┌ пЁя√я─я┬п╦п╧ п╥п╟ я┤п╣я─п╡п╬п╫п╦п╧.
           if [ "${#sources[@]}" -gt 0 ] && [ "${#programs[@]}" -eq 0 ]; then
             echo "::error::Pascal sources exist (${#sources[@]}) but none was recognised as a program"
             exit 1
@@ -275,27 +275,27 @@ jobs:
           failed=0
           for program in "${programs[@]}"; do
             echo "::group::fpc $program"
-            # -Fu: каталог модул╕в, бо програма й unit лежать поруч.
-            # -Fuui/src: модул╕ ядра UI (vy_card, vy_access) потр╕бн╕ й програмам з tools/pascal.
+            # -Fu: п╨п╟я┌п╟п╩п╬пЁ п╪п╬п╢я┐п╩я√п╡, п╠п╬ п©я─п╬пЁя─п╟п╪п╟ п╧ unit п╩п╣п╤п╟я┌я▄ п©п╬я─я┐я┤.
+            # -Fuui/src: п╪п╬п╢я┐п╩я√ я▐п╢я─п╟ UI (vy_card, vy_access) п©п╬я┌я─я√п╠п╫я√ п╧ п©я─п╬пЁя─п╟п╪п╟п╪ п╥ tools/pascal.
             if ! fpc -O2 -Mobjfpc -Sh -FUbuild/fpc -FEbuild/fpc \
                  -Fu"$(dirname "$program")" -Fu"$(dirname "$program")/modules" -Fuui/src -Fuui/tools -Fukernel/src -Futools/pascal "$program"; then
               echo "::error::Free Pascal refused to compile $program"
               failed=$((failed + 1))
             fi
-            # Та сама програма, але з -dWSM_WASI: це комп╕лю╓ WASI-г╕лку
-            # нативним комп╕лятором ╕ тим самим перев╕ря╓ ╖╖ синтаксис ╕ типи.
+            # п╒п╟ я│п╟п╪п╟ п©я─п╬пЁя─п╟п╪п╟, п╟п╩п╣ п╥ -dWSM_WASI: я├п╣ п╨п╬п╪п©я√п╩я▌я■ WASI-пЁя√п╩п╨я┐
+            # п╫п╟я┌п╦п╡п╫п╦п╪ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╬п╪ я√ я┌п╦п╪ я│п╟п╪п╦п╪ п©п╣я─п╣п╡я√я─я▐я■ я≈я≈ я│п╦п╫я┌п╟п╨я│п╦я│ я√ я┌п╦п©п╦.
             #
-            # Нав╕що: справжн╓ WASI-збирання потребу╓ ppcrosswasm32, якого в
-            # закр╕пленому пакет╕ нема╓. Без цього кроку друкарська помилка
-            # всередин╕ {$ifdef WSM_WASI} проходить ус╕ тести репозитор╕ю й
-            # виявля╓ться лише тод╕, коли з'явиться крос-комп╕лятор.
+            # п²п╟п╡я√я┴п╬: я│п©я─п╟п╡п╤п╫я■ WASI-п╥п╠п╦я─п╟п╫п╫я▐ п©п╬я┌я─п╣п╠я┐я■ ppcrosswasm32, я▐п╨п╬пЁп╬ п╡
+            # п╥п╟п╨я─я√п©п╩п╣п╫п╬п╪я┐ п©п╟п╨п╣я┌я√ п╫п╣п╪п╟я■. п▒п╣п╥ я├я▄п╬пЁп╬ п╨я─п╬п╨я┐ п╢я─я┐п╨п╟я─я│я▄п╨п╟ п©п╬п╪п╦п╩п╨п╟
+            # п╡я│п╣я─п╣п╢п╦п╫я√ {$ifdef WSM_WASI} п©я─п╬я┘п╬п╢п╦я┌я▄ я┐я│я√ я┌п╣я│я┌п╦ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌ п╧
+            # п╡п╦я▐п╡п╩я▐я■я┌я▄я│я▐ п╩п╦я┬п╣ я┌п╬п╢я√, п╨п╬п╩п╦ п╥'я▐п╡п╦я┌я▄я│я▐ п╨я─п╬я│-п╨п╬п╪п©я√п╩я▐я┌п╬я─.
             #
-            # Г╕лка вжива╓ лише stdin/stdout ╕ Halt, тож на x86_64 вона
-            # комп╕лю╓ться; те, що вона робить п╕д WASI, перев╕ря╓ ╕нший гейт.
+            # п⌠я√п╩п╨п╟ п╡п╤п╦п╡п╟я■ п╩п╦я┬п╣ stdin/stdout я√ Halt, я┌п╬п╤ п╫п╟ x86_64 п╡п╬п╫п╟
+            # п╨п╬п╪п©я√п╩я▌я■я┌я▄я│я▐; я┌п╣, я┴п╬ п╡п╬п╫п╟ я─п╬п╠п╦я┌я▄ п©я√п╢ WASI, п©п╣я─п╣п╡я√я─я▐я■ я√п╫я┬п╦п╧ пЁп╣п╧я┌.
             echo "::group::fpc -dWSM_WASI $program"
             if ! fpc -O2 -Mobjfpc -Sh -dWSM_WASI -FUbuild/fpc-wasi -FEbuild/fpc-wasi \
                  -Fu"$(dirname "$program")" -Fu"$(dirname "$program")/modules" -Fuui/src -Fuui/tools -Fukernel/src -Futools/pascal "$program"; then
-              echo "::error::WASI-г╕лка $program не комп╕лю╓ться нав╕ть нативною"
+              echo "::error::WASI-пЁя√п╩п╨п╟ $program п╫п╣ п╨п╬п╪п©я√п╩я▌я■я┌я▄я│я▐ п╫п╟п╡я√я┌я▄ п╫п╟я┌п╦п╡п╫п╬я▌"
               failed=$((failed + 1))
             fi
             echo "::endgroup::"
@@ -343,11 +343,11 @@ jobs:
           echo "FPC_RTL=$rtl" >> "$GITHUB_ENV"
           echo "FPC_SOURCE_COMMIT=$FPC_SOURCE_COMMIT" >> "$GITHUB_ENV"
 
-      - name: З╕брати всю систему одним make fpc-system
+      - name: п≈я√п╠я─п╟я┌п╦ п╡я│я▌ я│п╦я│я┌п╣п╪я┐ п╬п╢п╫п╦п╪ make fpc-system
         run: |
           set -euo pipefail
           : "${FPC_SOURCE_COMMIT:?FPC_SOURCE_COMMIT was not exported from the pinned toolchain step}"
-          # #1667: ц╕ль ╕снувала, але жоден workflow ╖╖ не запускав.
+          # #1667: я├я√п╩я▄ я√я│п╫я┐п╡п╟п╩п╟, п╟п╩п╣ п╤п╬п╢п╣п╫ workflow я≈я≈ п╫п╣ п╥п╟п©я┐я│п╨п╟п╡.
           make fpc-system | tee /tmp/fpc-system.log
           grep -q '^FPC-SYSTEM=PASS$' /tmp/fpc-system.log
           test -s build/fpc-system/manifest.txt
@@ -438,12 +438,12 @@ jobs:
           if-no-files-found: warn
 
       # Package-specific checks run even if an unrelated Pascal/UI source fails.
-      - name: З╕брати bazar у build/fpc
+      - name: п≈я√п╠я─п╟я┌п╦ bazar я┐ build/fpc
         if: always()
         run: |
           set -euo pipefail
-          # Кроки нижче оч╕кують build/fpc/bazar, але н╕що його не
-          # збирало: Makefile кладе б╕нарник у tools/pascal/bazar.
+          # п я─п╬п╨п╦ п╫п╦п╤я┤п╣ п╬я┤я√п╨я┐я▌я┌я▄ build/fpc/bazar, п╟п╩п╣ п╫я√я┴п╬ п╧п╬пЁп╬ п╫п╣
+          # п╥п╠п╦я─п╟п╩п╬: Makefile п╨п╩п╟п╢п╣ п╠я√п╫п╟я─п╫п╦п╨ я┐ tools/pascal/bazar.
           make -C tools/pascal bazar
           mkdir -p build/fpc
           cp tools/pascal/bazar build/fpc/bazar
@@ -485,7 +485,7 @@ jobs:
           set -euo pipefail
           make -C tools/pascal kistochka-selftest
 
-      - name: Бенчмарк К╕сточки на корпус╕ ядра (вим╕р, не перев╕рка)
+      - name: п▒п╣п╫я┤п╪п╟я─п╨ п я√я│я┌п╬я┤п╨п╦ п╫п╟ п╨п╬я─п©я┐я│я√ я▐п╢я─п╟ (п╡п╦п╪я√я─, п╫п╣ п©п╣я─п╣п╡я√я─п╨п╟)
         run: make -C tools/pascal kistochka-corpus-bench
 
       - name: Bazar narinfo hash/size/signature install self-test
@@ -495,70 +495,70 @@ jobs:
           test -x build/fpc/bazar
           build/fpc/bazar narinfo-test
 
-      - name: Модель зал╕за wsm.cpu, самотест (ADR 0033)
+      - name: п°п╬п╢п╣п╩я▄ п╥п╟п╩я√п╥п╟ wsm.cpu, я│п╟п╪п╬я┌п╣я│я┌ (ADR 0033)
         run: build/fpc/wsm_cpu_selftest
 
-      - name: Перел╕к PCI ╕ карта пам'ят╕, самотест (H1)
+      - name: п÷п╣я─п╣п╩я√п╨ PCI я√ п╨п╟я─я┌п╟ п©п╟п╪'я▐я┌я√, я│п╟п╪п╬я┌п╣я│я┌ (H1)
         run: build/fpc/wsm_hw_enum_selftest
 
-      - name: Розб╕р областей пам'ят╕, самотест
+      - name: п═п╬п╥п╠я√я─ п╬п╠п╩п╟я│я┌п╣п╧ п©п╟п╪'я▐я┌я√, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_memmap_selftest
 
-      - name: K6 в╕дображення MMIO (PCI BAR), самотест
+      - name: K6 п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ MMIO (PCI BAR), я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_mmio_map_selftest
 
-      - name: K6 текст про диск для в╕кна "Система", самотест
+      - name: K6 я┌п╣п╨я│я┌ п©я─п╬ п╢п╦я│п╨ п╢п╩я▐ п╡я√п╨п╫п╟ б╚п║п╦я│я┌п╣п╪п╟б╩, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_block_info_selftest
 
-      - name: K6 ре╓стр диск╕в для в╕кна "Диски", самотест
+      - name: K6 я─п╣я■я│я┌я─ п╢п╦я│п╨я√п╡ п╢п╩я▐ п╡я√п╨п╫п╟ б╚п■п╦я│п╨п╦б╩, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_disk_list_selftest
 
-      - name: K6 NVMe, лише читання, самотест на модел╕ контролера
+      - name: K6 NVMe, п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐, я│п╟п╪п╬я┌п╣я│я┌ п╫п╟ п╪п╬п╢п╣п╩я√ п╨п╬п╫я┌я─п╬п╩п╣я─п╟
         run: build/fpc/wsm_nvme_selftest
 
-      - name: K6 AHCI/SATA, лише читання, самотест на модел╕ контролера
+      - name: K6 AHCI/SATA, п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐, я│п╟п╪п╬я┌п╣я│я┌ п╫п╟ п╪п╬п╢п╣п╩я√ п╨п╬п╫я┌я─п╬п╩п╣я─п╟
         run: build/fpc/wsm_ahci_selftest
 
-      - name: K6 VirtIO 1.0 над PCI для блочного пристрою, самотест
+      - name: K6 VirtIO 1.0 п╫п╟п╢ PCI п╢п╩я▐ п╠п╩п╬я┤п╫п╬пЁп╬ п©я─п╦я│я┌я─п╬я▌, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_virtio_blk_pci_selftest
 
-      - name: Читання RSDP з╕ структури завантажувача, самотест
+      - name: п╖п╦я┌п╟п╫п╫я▐ RSDP п╥я√ я│я┌я─я┐п╨я┌я┐я─п╦ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤п╟, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_bootinfo_selftest
 
-      - name: Адреса конф╕гурац╕йного простору PCI, самотест
+      - name: п░п╢я─п╣я│п╟ п╨п╬п╫я└я√пЁя┐я─п╟я├я√п╧п╫п╬пЁп╬ п©я─п╬я│я┌п╬я─я┐ PCI, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_pci_selftest
 
-      - name: Дв╕йково-десятковий байт CMOS, самотест
+      - name: п■п╡я√п╧п╨п╬п╡п╬-п╢п╣я│я▐я┌п╨п╬п╡п╦п╧ п╠п╟п╧я┌ CMOS, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_rtc_selftest
 
-      - name: Ц╕лочисельний масштаб поверхн╕ GOP, самотест
+      - name: п╕я√п╩п╬я┤п╦я│п╣п╩я▄п╫п╦п╧ п╪п╟я│я┬я┌п╟п╠ п©п╬п╡п╣я─я┘п╫я√ GOP, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_gop_scale_selftest
 
-      - name: Область малювання GOP, самотест
+      - name: п·п╠п╩п╟я│я┌я▄ п╪п╟п╩я▌п╡п╟п╫п╫я▐ GOP, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_gop_clip_selftest
 
-      - name: Запис п╕кселя GOP, самотест
+      - name: п≈п╟п©п╦я│ п©я√п╨я│п╣п╩я▐ GOP, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_gop_pixel_selftest
 
-      - name: Заповнення в╕др╕зка GOP, самотест
+      - name: п≈п╟п©п╬п╡п╫п╣п╫п╫я▐ п╡я√п╢я─я√п╥п╨п╟ GOP, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_gop_span_selftest
 
-      - name: ╤н╕ц╕ал╕зац╕я поверхн╕ GOP, самотест
+      - name: п├п╫я√я├я√п╟п╩я√п╥п╟я├я√я▐ п©п╬п╡п╣я─я┘п╫я√ GOP, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_gop_init_selftest
 
-      - name: Розб╕р ACPI, самотест
+      - name: п═п╬п╥п╠я√я─ ACPI, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_acpi_selftest
 
-      - name: Ст╕л ╕з BootInfo, самотест
+      - name: п║я┌я√п╩ я√п╥ BootInfo, я│п╟п╪п╬я┌п╣я│я┌
         run: build/fpc/wsm_boot_desktop_selftest
 
-      - name: М╕сток "ст╕л В╕шн╕ -> поверхня GOP", самотест (K3)
+      - name: п°я√я│я┌п╬п╨ б╚я│я┌я√п╩ п▓я√я┬п╫я√ Б├▓ п©п╬п╡п╣я─я┘п╫я▐ GOPб╩, я│п╟п╪п╬я┌п╣я│я┌ (K3)
         run: build/fpc/wsm_scene_bridge_selftest
 
-      - name: Самоперев╕рка засобу св╕жост╕ г╕лки
+      - name: п║п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ п╥п╟я│п╬п╠я┐ я│п╡я√п╤п╬я│я┌я√ пЁя√п╩п╨п╦
         run: build/fpc/wsm_branch_freshness --selftest
 
-      - name: Зв╕т про в╕дставання г╕лки
+      - name: п≈п╡я√я┌ п©я─п╬ п╡я√п╢я│я┌п╟п╡п╟п╫п╫я▐ пЁя√п╩п╨п╦
         if: github.event_name == 'pull_request'
         run: |
           set -euo pipefail
@@ -729,7 +729,7 @@ jobs:
           if-no-files-found: warn
 
   k6-virtio-blk:
-    name: K6 VirtIO-blk, AHCI ╕ NVMe у QEMU (OVMF + TCG, тимчасов╕ диски)
+    name: K6 VirtIO-blk, AHCI я√ NVMe я┐ QEMU (OVMF + TCG, я┌п╦п╪я┤п╟я│п╬п╡я√ п╢п╦я│п╨п╦)
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
