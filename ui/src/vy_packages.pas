@@ -497,7 +497,9 @@ end;
 
 procedure PackagesTake(var Wm: TWm; var Damage: TRegion);
 var
-  Index, Action: LongInt;
+  Index, Action, Command, ActionIndex: LongInt;
+  ActionId: ShortString;
+  ActionSpec: TActionSpec;
   Path, ArchivePath, PackageId, Dest, Signer, ErrorText, Summary,
   Fingerprint, Report, ConfirmedPackageId: string;
   State: TPackagesResult;
@@ -517,6 +519,35 @@ begin
   Action := DlgTakeResult(PackageDialog);
   if Action < 0 then
     Exit;
+
+  { Внутрішні кнопки діалогу — ті самі дії Крони, що й пункти меню.
+    Не дозволяємо обійти AppEnable через локальний Dlg Result. }
+  Command := -1;
+  ActionId := '';
+  case Action of
+    PackagesActionRefresh:
+      begin Command := PackagesCmdRefresh; ActionId := 'packages.refresh'; end;
+    PackagesActionInstall:
+      begin Command := PackagesCmdInstall; ActionId := 'packages.install'; end;
+    PackagesActionRemove:
+      begin Command := PackagesCmdRemove; ActionId := 'packages.remove'; end;
+    PackagesActionVerify:
+      begin Command := PackagesCmdVerify; ActionId := 'packages.verify'; end;
+    PackagesActionGcPreview:
+      begin Command := PackagesCmdGcPreview; ActionId := 'packages.gc-preview'; end;
+  end;
+  if Command >= 0 then
+    if not AppCommandDispatch(AppPackages, Command) then
+    begin
+      ActionIndex := AppActionFind(AppPackages, ActionId);
+      if (ActionIndex >= 0) and AppActionAt(AppPackages, ActionIndex, ActionSpec) and
+         (ActionSpec.DisabledReason <> '') then
+        SetStatus('Дія недоступна.', ActionSpec.DisabledReason, Wm, Damage)
+      else
+        SetStatus('Дію відхилено Кроною.', 'Стан дозволу не підтверджено.', Wm, Damage);
+      Exit;
+    end;
+
   case Action of
     PackagesActionClose:
       begin
