@@ -17,6 +17,13 @@ const
   PositionSource: PChar = 'A' + #13#10 + 'B';
   BadSource: PChar = '?';
   OverflowSource: PChar = '18446744073709551616';
+  // Директиви перевірок пишу в лапках, а не в дужках: {$...} усередині
+  // коментаря FPC прочитав би як справжню директиву.
+  // Q- і R- гасяться: Кісточка не емітить ні перевірок переповнення, ні
+  // перевірок діапазону, тож вимкнений стан — це рівно те, що вона робить.
+  QuietChecksSource: PChar = '{$Q-}{$R-}A';
+  LoudChecksSource: PChar = '{$Q+}A';
+  RangeChecksSource: PChar = '{$R+}A';
 
   OperatorKinds: array[0..21] of TTokenKind = (
     tkPlus, tkMinus, tkStar, tkSlash, tkEqual, tkNotEqual,
@@ -150,12 +157,37 @@ begin
     (Token.Kind = tkInvalid) and (L.Error = leIntegerOverflow));
 end;
 
+procedure TestDirectives;
+var
+  L: TLexer;
+  Token: TToken;
+begin
+  { Вимкнені перевірки — no-op, ідентифікатор за ними читається далі. }
+  LexerInit(L, QuietChecksSource, 11);
+  Token := LexerNext(L);
+  Check('{$Q-}{$R-} гасяться, ім''я далі читається',
+    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
+    (Token.Offset = 10) and (Token.Length = 1));
+
+  { Увімкнені перевірки Кісточка не вміє — відмова, а не тиха губка. }
+  LexerInit(L, LoudChecksSource, 6);
+  Token := LexerNext(L);
+  Check('{$Q+} відхиляється',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
+
+  LexerInit(L, RangeChecksSource, 6);
+  Token := LexerNext(L);
+  Check('{$R+} відхиляється',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
+end;
+
 begin
   TestOperators;
   TestNumbersAndCharacter;
   TestHexSuffix;
   TestPositions;
   TestInvalidInput;
+  TestDirectives;
 
   if Failures <> 0 then
   begin
