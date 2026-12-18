@@ -179,6 +179,10 @@ type
   TUserType = record
     NameOffset: PtrInt;
     NameLength, Desc: LongInt;
+    { Тип названо раніше, ніж оголошено: `PRec = ^TRec` перед
+      `TRec = record …`. Місце в Descs уже виділене, вміст
+      допишеться, коли оголошення з'явиться. }
+    IsForward: Boolean;
   end;
 
   TLoopVariable = record
@@ -1261,6 +1265,55 @@ begin
   NamedTypeDesc := UserTypes[Index].Desc;
 end;
 
+{ Чи це ім'я вже щось означає як тип: вбудований скаляр,
+  стандартний вказівник FPC чи вже оголошений користувацький тип. }
+function IsKnownTypeName(Offset, Length: LongInt): Boolean;
+begin
+  IsKnownTypeName := True;
+  if TypeByName(Offset, Length) <> ttNone then
+    Exit;
+  if WordIs(Offset, Length, 'pointer') or WordIs(Offset, Length, 'pbyte') or
+     WordIs(Offset, Length, 'pword') or WordIs(Offset, Length, 'plongword') or
+     WordIs(Offset, Length, 'pdword') or WordIs(Offset, Length, 'pqword') or
+     WordIs(Offset, Length, 'plongint') or WordIs(Offset, Length, 'pint64') or
+     WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') then
+    Exit;
+  if FindUserType(Offset, Length) >= 0 then
+    Exit;
+  IsKnownTypeName := False;
+end;
+
+{ Місце для типу, названого до оголошення. Повертає індекс у Descs,
+  який пізніше заповниться справжнім описом. }
+function ForwardTypeDesc(Node: TAstNodeId): LongInt;
+var
+  Offset, Length, Index, D: LongInt;
+begin
+  Offset := Tree^.Nodes[Node].StartOffset;
+  Length := NodeLength(Node);
+  while (Length > 0) and (Text[Offset + Length - 1] <= ' ') do
+    Dec(Length);
+  Index := FindUserType(Offset, Length);
+  if Index >= 0 then
+    Exit(UserTypes[Index].Desc);
+  if UserTypeCount >= MaxUserTypes then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit(-1);
+  end;
+  D := NewDesc(dkScalar, Node);
+  if D < 0 then
+    Exit(-1);
+  Descs[D].Size := 0;
+  Descs[D].Align := 1;
+  UserTypes[UserTypeCount].NameOffset := PtrInt(Text) + Offset;
+  UserTypes[UserTypeCount].NameLength := Length;
+  UserTypes[UserTypeCount].Desc := D;
+  UserTypes[UserTypeCount].IsForward := True;
+  Inc(UserTypeCount);
+  ForwardTypeDesc := D;
+end;
+
 function EnumDesc(Node: TAstNodeId): LongInt; forward;
 
 function ResolveType(Node: TAstNodeId): LongInt; forward;
@@ -1433,9 +1486,20 @@ begin
       ResolveType := RecordDesc(Node);
     akPointerType:
       begin
-        Target := ResolveType(Tree^.Nodes[Node].FirstChild);
-        if Target >= 0 then
-          ResolveType := PointerTo(Target, Node);
+        { `PRec = ^TRec` до оголошення TRec: ціль ще невідома, але
+          вказівник має сталий розмір, тож місце під тип виділяємо
+          зараз, а вміст допишеться при оголошенні. }
+        if (Tree^.Nodes[Node].FirstChild >= 0) and
+           (Tree^.Nodes[Tree^.Nodes[Node].FirstChild].Kind = akNamedType) and
+           not IsKnownTypeName(Tree^.Nodes[Tree^.Nodes[Node].FirstChild].StartOffset,
+             NodeLength(Tree^.Nodes[Node].FirstChild)) then
+          ResolveType := PointerTo(ForwardTypeDesc(Tree^.Nodes[Node].FirstChild), Node)
+        else
+        begin
+          Target := ResolveType(Tree^.Nodes[Node].FirstChild);
+          if Target >= 0 then
+            ResolveType := PointerTo(Target, Node);
+        end;
       end;
     akEnumerationType:
       ResolveType := EnumDesc(Node);
@@ -4541,7 +4605,9 @@ end;
 procedure DeclareTypes(Section: TAstNodeId);
 var
   Declaration, Name, TypeNode: TAstNodeId;
-  D: LongInt;
+  D, FwdIndex: LongInt;
+  FwdAddress: PtrInt;
+  FwdLength: LongInt;
 begin
   if Current >= 0 then
   begin
@@ -4559,15 +4625,26 @@ begin
       Fail(ceUnsupported, Declaration);
       Exit;
     end;
-    if TakenGlobally(Name) or (UserTypeCount >= MaxUserTypes) then
-    begin
-      Fail(ceDuplicateName, Name);
-      Exit;
-    end;
     D := ResolveType(TypeNode);
     if D < 0 then
     begin
       Fail(ceUnsupported, Declaration);
+      Exit;
+    end;
+    { Вперед названий тип: дописуємо вміст у вже виділене місце,
+      щоб вказівники, створені раніше, побачили справжній опис. }
+    FwdIndex := FindUserType(Tree^.Nodes[Name].StartOffset,
+      NodeLength(Name));
+    if (FwdIndex >= 0) and UserTypes[FwdIndex].IsForward then
+    begin
+      Descs[UserTypes[FwdIndex].Desc] := Descs[D];
+      UserTypes[FwdIndex].IsForward := False;
+      Declaration := Tree^.Nodes[Declaration].NextSibling;
+      Continue;
+    end;
+    if TakenGlobally(Name) or (UserTypeCount >= MaxUserTypes) then
+    begin
+      Fail(ceDuplicateName, Name);
       Exit;
     end;
     NameAddress(Name, UserTypes[UserTypeCount].NameOffset,
