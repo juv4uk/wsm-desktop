@@ -64,6 +64,32 @@ begin
     Result := Obj.Get(Key, '');
 end;
 
+function JsonEscape(const Value: string): string;
+var
+  I: Integer;
+  C: Char;
+begin
+  Result := '';
+  for I := 1 to Length(Value) do
+  begin
+    C := Value[I];
+    case C of
+      '"': Result := Result + Chr(92) + '"';
+      '\': Result := Result + Chr(92) + Chr(92);
+      #8: Result := Result + Chr(92) + 'b';
+      #9: Result := Result + Chr(92) + 't';
+      #10: Result := Result + Chr(92) + 'n';
+      #12: Result := Result + Chr(92) + 'f';
+      #13: Result := Result + Chr(92) + 'r';
+    else
+      if Ord(C) < 32 then
+        Result := Result + Chr(92) + 'u' + IntToHex(Ord(C), 4)
+      else
+        Result := Result + C;
+    end;
+  end;
+end;
+
 { The collector writes `bound_driver' for built-in drivers that have no module
   symlink. Requiring `module' here would turn every built-in driver into a
   false unknown - the exact mistake this three-state contract prevents. }
@@ -163,7 +189,7 @@ begin
     Inc(Count);
     if Ids <> '' then
       Ids := Ids + ',';
-    Ids := Ids + '"' + Str(Device, 'device_id') + '=' + State + '"';
+    Ids := Ids + '"' + JsonEscape(Str(Device, 'device_id') + '=' + State) + '"';
 
     if not ((State = 'driver-bound-not-tested') or (State = 'candidate-only')) then
       AllGood := False;
