@@ -26,6 +26,8 @@ jobs:
         run: bash tests/test-apt-sources.sh
       - name: Kernel must have a single time source
         run: bash tests/test-kernel-clock-source.sh
+      - name: Sources must move to KOI8-U, not back to UTF-8
+        run: bash scripts/check-koi8u-files.sh
       - name: Standard desktop profile must be unchanged
         shell: bash
         run: |
