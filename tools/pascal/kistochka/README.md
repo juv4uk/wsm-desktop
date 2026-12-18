@@ -366,7 +366,13 @@ LongInt subset.
    бо символ має `TypeId = ttNone` і не є вказівником. Фікстура
    `kernel_low_high` (перевіряє і `array[0..3]`, і `array[2..7]`).
 
-   **Арифметика вказівників:** `P + N` і `P - N` зсувають на `N`
+   **`Move(Dest, Src, Count)`:** копіює байти `rep movsb`, адреси беруться як
+   в `FillChar`: `P^` — значення самого вказівника (і для нетипізованого
+   `Pointer` теж), ім'я — адреса змінної. Перекриття ділянок **не**
+   підтримується: копіюємо вперед, тоді як FPC поводиться як `memmove`.
+   Своя підпрограма з іменем `Move` має пріоритет над вбудованою.
+
+  **Арифметика вказівників:** `P + N` і `P - N` зсувають на `N`
    елементів, а не байтів: `^LongInt + 1` — це 4 байти. FPC масштабує
    саме так, і без цього зсув типового вказівника був би неправильний
    (тому раніше стояла відмова `refuse_pointer_arith`). Фікстура
@@ -394,7 +400,8 @@ LongInt subset.
   `var` типів `Byte`,
   `Word`, `LongWord`, `QWord`, `ShortInt`, `SmallInt`, `LongInt`, `Int64`,
   `Boolean`, `Char`; `begin…end`, присвоєння, `if`, `while`, `for … to/downto`,
-  `repeat … until`, `case` із діапазонами та `else`, `Halt`, `Inc`, `Dec`;
+  `repeat … until`, `case` із діапазонами та `else`, `Halt`, `Inc`, `Dec`,
+  вбудовані `FillChar` (`rep stosb`) і `Move` (`rep movsb`, `kernel_move`);
   `Break` і `Continue` у всіх трьох циклах, зокрема у вкладених (`Continue`
   у `for` переходить до кроку лічильника, у `repeat` — до перевірки умови);
 - вирази `+ - * div mod`, `and or xor not` (над `Boolean` — з коротким
