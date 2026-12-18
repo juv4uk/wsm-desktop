@@ -12,6 +12,8 @@ import re
 import sys
 from pathlib import Path
 
+from check_scheme_syntax import read_scheme_source
+
 MODULE_ROOT = Path("wsm")
 EVALUATION_TEST = Path("tests/guix/source-module-evaluation.scm")
 
@@ -129,7 +131,7 @@ def declared_modules(root: Path) -> dict[str, Path]:
     """Module name -> file, taken from the file's own define-module."""
     found: dict[str, Path] = {}
     for path in sorted((root / MODULE_ROOT).rglob("*.scm")):
-        text = mask_scheme_non_code(path.read_text(encoding="utf-8"))
+        text = mask_scheme_non_code(read_scheme_source(path))
         match = DEFINE_MODULE.search(text)
         if match is None:
             continue
@@ -145,7 +147,7 @@ def declared_modules(root: Path) -> dict[str, Path]:
 
 
 def imported_modules(root: Path, test: Path = EVALUATION_TEST) -> set[str]:
-    text = mask_scheme_non_code((root / test).read_text(encoding="utf-8"))
+    text = mask_scheme_non_code(read_scheme_source(root / test))
     imported: set[str] = set()
     for head in USE_MODULES_HEAD.finditer(text):
         block = _balanced(text, head.start())

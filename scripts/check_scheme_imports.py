@@ -20,6 +20,8 @@ import re
 import sys
 from pathlib import Path
 
+from check_scheme_syntax import read_scheme_source
+
 # Helper -> module that must be imported for it to exist.
 KNOWN_HELPERS: dict[str, str] = {
     "version-major+minor": "guix utils",
@@ -74,7 +76,7 @@ def code_lines(text: str) -> list[tuple[int, str]]:
 
 
 def check(path: Path) -> list[str]:
-    text = path.read_text(encoding="utf-8")
+    text = read_scheme_source(path)
     modules = imported_modules(text)
     problems: list[str] = []
     for number, line in code_lines(text):

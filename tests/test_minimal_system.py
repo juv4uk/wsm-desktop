@@ -3,6 +3,9 @@
 
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_scheme_source
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class MinimalSystemTests(unittest.TestCase):
     def test_config_selects_bios_grub_for_full_boot_vm_profile(self) -> None:
-        raw = (ROOT / "systems" / "minimal.scm").read_text(encoding="utf-8")
+        raw = read_scheme_source(ROOT / "systems" / "minimal.scm")
         config = "\n".join(
             line for line in raw.splitlines() if not line.lstrip().startswith(";;")
         )

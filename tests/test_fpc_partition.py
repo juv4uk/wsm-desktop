@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_partition.pas"
@@ -12,7 +15,7 @@ SRC = ROOT / "tools" / "pascal" / "wsm_partition.pas"
 
 class RefusalContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas =read_source( SRC)
 
     def test_every_refusal_code_is_explicit(self) -> None:
         for code in ("disk.path", "disk.firmware", "disk.running-system",
@@ -49,7 +52,7 @@ class PlannerIsNotAnExecutorTests(unittest.TestCase):
     """The whole product promise: this unit plans and stops."""
 
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas =read_source( SRC)
 
     def test_it_never_shells_out(self) -> None:
         for forbidden in ("ExecuteProcess", "fpsystem", "fpExec", "popen", "Shell("):
@@ -68,7 +71,7 @@ class PlannerIsNotAnExecutorTests(unittest.TestCase):
 
 class DeviceNameTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas =read_source( SRC)
 
     def test_a_partition_is_not_a_whole_device(self) -> None:
         """sda1, nvme0n1p1 and mmcblk0p1 must all be rejected."""

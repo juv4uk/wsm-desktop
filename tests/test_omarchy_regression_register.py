@@ -19,6 +19,9 @@ from __future__ import annotations
 import re
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "docs" / "LESSONS-FROM-OMARCHY.md"
@@ -51,7 +54,7 @@ def register_rows(text: str) -> list[list[str]]:
 
 class OmarchyRegisterTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = REGISTER.read_text(encoding="utf-8")
+        self.text =read_source( REGISTER)
         self.rows = register_rows(self.text)
 
     def test_register_exists_and_is_not_empty(self) -> None:
@@ -80,7 +83,7 @@ class OmarchyRegisterTest(unittest.TestCase):
             for match in matches:
                 path = ROOT / match.group("path")
                 self.assertTrue(path.exists(), f"{row[0]}: missing file {path}")
-                source = path.read_text(encoding="utf-8")
+                source =read_source( path)
                 self.assertIn(
                     f"def {match.group('method')}(",
                     source,
@@ -216,7 +219,7 @@ class RegisterCensusTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = REGISTER.read_text(encoding="utf-8")
+        cls.text =read_source( REGISTER)
         cls.counts = {}
         for status in ("covered", "partial", "not-covered", "out-of-scope"):
             cls.counts[status] = 0

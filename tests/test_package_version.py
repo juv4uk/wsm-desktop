@@ -6,6 +6,9 @@ from __future__ import annotations
 import re
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "wsm" / "packages" / "fpc-tools.scm"
@@ -14,7 +17,7 @@ PACKAGE = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 class NativePackageVersionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = PACKAGE.read_text(encoding="utf-8")
+        cls.text =read_source( PACKAGE)
         match = re.search(r'\(version "([^"]+)"\)', cls.text)
         if match is None:
             raise AssertionError("FPC compatibility package has no version")

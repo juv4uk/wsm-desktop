@@ -20,6 +20,9 @@ from __future__ import annotations
 import ast
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_python_source
 
 ROOT = Path(__file__).resolve().parents[1]
 GUEST_SCRIPT = ROOT / "scripts" / "ci_qemu_hwcheck_guest.py"
@@ -38,7 +41,7 @@ def python_files() -> list[Path]:
 
 def fixed_temp_literals(source: Path) -> list[tuple[int, str]]:
     """Line numbers of string literals that name a fixed path under /tmp."""
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(read_python_source(source), filename=str(source))
     found: list[tuple[int, str]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -48,7 +51,7 @@ def fixed_temp_literals(source: Path) -> list[tuple[int, str]]:
 
 
 def guest_constant_lines(source: Path) -> tuple[int, int]:
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(read_python_source(source), filename=str(source))
     for node in tree.body:
         if isinstance(node, ast.Assign):
             for target in node.targets:

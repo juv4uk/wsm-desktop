@@ -15,6 +15,9 @@ from __future__ import annotations
 import ast
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_python_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRECTORIES = {".git", "__pycache__", "build"}
@@ -35,12 +38,21 @@ class PythonSyntaxTests(unittest.TestCase):
         broken: list[str] = []
         for path in files:
             try:
-                ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+                ast.parse(read_python_source(path), filename=str(path))
             except SyntaxError as error:
                 broken.append(
                     f"{path.relative_to(ROOT)}:{error.lineno}: {error.msg}"
                 )
         self.assertEqual(broken, [], "files that do not parse:\n" + "\n".join(broken))
+
+    def test_every_python_file_declares_the_internal_codepage(self) -> None:
+        for path in python_files():
+            with path.open("rb") as source:
+                first_two = source.read().splitlines()[:2]
+            self.assertTrue(
+                any(b"coding: koi8-u" in line.lower() for line in first_two),
+                f"{path.relative_to(ROOT)} has no KOI8-U PEP 263 cookie",
+            )
 
     def test_truncated_file_is_detected(self) -> None:
         """The guard must actually fail on the shape of mistake it exists for."""

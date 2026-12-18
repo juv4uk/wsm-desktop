@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "drivers" / "profiles" / "h170-free-packages.scm"
@@ -22,7 +25,7 @@ FPC_TOOLS = (
 
 class ManifestTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = MANIFEST.read_text(encoding="utf-8")
+        self.text =read_source( MANIFEST)
 
     def test_every_fpc_reader_is_published(self) -> None:
         for name in FPC_TOOLS:
@@ -30,7 +33,7 @@ class ManifestTests(unittest.TestCase):
 
     def test_every_published_reader_is_defined(self) -> None:
         """A manifest naming a package nobody defines fails only at build time."""
-        definitions = PACKAGES.read_text(encoding="utf-8")
+        definitions =read_source( PACKAGES)
         for name in FPC_TOOLS:
             self.assertIn(f"(define-public {name}", definitions)
 

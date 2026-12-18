@@ -6,6 +6,9 @@ from __future__ import annotations
 import re
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source, read_python_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_classify.pas"
@@ -13,7 +16,7 @@ SRC = ROOT / "tools" / "pascal" / "wsm_classify.pas"
 
 class FpcClassifierContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas =read_source( SRC)
 
     def test_native_subsystem_set_is_explicit(self) -> None:
         names = set(re.findall(r"\(Name: '([a-z]+)'", self.pas))
@@ -54,7 +57,7 @@ class FpcClassifierContractTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas =read_source( SRC)
 
     def test_no_write_path(self) -> None:
         for forbidden in ("Rewrite(", "Append(", "fpWrite"):
