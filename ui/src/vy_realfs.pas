@@ -184,20 +184,20 @@ begin
     Exit('не звичайний файл, не показується');
   { ReadUpTo, а не ReadAll із обрізанням: ReadHead показує лише
     початок, і для великого файла ReadAll виділив би його весь. }
-  F := TOsFile.Create;
+  
   try
-    if F.Open(RealPath(P)) <> osOk then
+    if OsFileOpen(F, RealPath(P)) <> osOk then
     begin
       Text := '';
       Exit('немає доступу');
     end;
-    if F.ReadUpTo(Max, Text) <> osOk then
+    if OsFileReadUpTo(F, Max, Text) <> osOk then
     begin
       Text := '';
       Result := 'немає доступу';
     end;
   finally
-    F.Free;
+    
   end;
 end;
 {$ENDIF}
