@@ -153,6 +153,7 @@ end;
 procedure TestBytewiseOrder;
 var
   A, B: RawByteString;
+  TypedLeft, TypedRight: TKoi8UString;
   I: LongInt;
 begin
   { Перевірити всі сусідні значення байта в обох напрямках, а не лише
@@ -181,6 +182,17 @@ begin
   B[2] := #0;
   Check(ByteLess(A, B) < 0, 'коротший байтовий префікс іде першим');
   Check(ByteLess(B, A) > 0, 'довший байтовий рядок іде після префікса');
+
+  { RawByteString-параметри мають приймати типізований CP21866 без
+    проміжного перетворення в системну сторінку процесу. }
+  SetLength(TypedLeft, 1);
+  SetLength(TypedRight, 1);
+  TypedLeft[1] := AnsiChar($A4);
+  TypedRight[1] := AnsiChar($A6);
+  Check(StringCodePage(TypedLeft) = 21866,
+    'тестовий рядок зберігає CP21866');
+  Check(ByteLess(TypedLeft, TypedRight) < 0,
+    'RawByteString-компаратор зберігає порядок сирих байтів KOI8-U');
 end;
 
 begin
