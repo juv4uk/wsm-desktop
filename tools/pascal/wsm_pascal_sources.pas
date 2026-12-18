@@ -86,9 +86,10 @@ function DeclaredName(const Text: string): string;
 var
   Lower, Line: string;
   Lines: TStringList;
-  I, P: LongInt;
+  I, J, P, Depth, Kind: LongInt;
   Words: array[0..2] of string;
   W: LongInt;
+  InsideComment: Boolean;
 begin
   Result := '';
   Words[0] := 'program';
@@ -97,9 +98,68 @@ begin
   Lines := TStringList.Create;
   try
     Lines.Text := Text;
+    Depth := 0;
+    Kind := 0;
     for I := 0 to Lines.Count - 1 do
     begin
       Line := LowerCaseAscii(Trim(Lines[I]));
+      { Коментар може починатися зі слова unit/program — і тоді наївний
+        пошук бере його за оголошення. Саме так зламався
+        kistochka_kernel_report.pas: рядок «Unit перевіряється…»
+        усередині шапки переміг справжній program нижче. Тому рядки
+        всередині коментарів пропускаємо, ведучи глибину. }
+      InsideComment := Depth > 0;
+      { Вид коментаря важливий: «(*.pub)» усередині { } — це не
+        відкриття другого коментаря, а звичайний текст. Тому ведемо
+        і вид (1 — { }, 2 — (* *)), і глибину в межах виду. }
+      J := 1;
+      while J <= Length(Lines[I]) do
+      begin
+        if Kind = 0 then
+        begin
+          if Copy(Lines[I], J, 2) = '(*' then
+          begin
+            Kind := 2;
+            Depth := 1;
+            Inc(J, 2);
+            Continue;
+          end;
+          if Lines[I][J] = '{' then
+          begin
+            Kind := 1;
+            Depth := 1;
+          end;
+        end
+        else if Kind = 1 then
+        begin
+          if Lines[I][J] = '{' then Inc(Depth)
+          else if Lines[I][J] = '}' then
+          begin
+            Dec(Depth);
+            if Depth = 0 then Kind := 0;
+          end;
+        end
+        else
+        begin
+          if Copy(Lines[I], J, 2) = '(*' then
+          begin
+            Inc(Depth);
+            Inc(J, 2);
+            Continue;
+          end;
+          if Copy(Lines[I], J, 2) = '*)' then
+          begin
+            Dec(Depth);
+            if Depth = 0 then Kind := 0;
+            Inc(J, 2);
+            Continue;
+          end;
+        end;
+        Inc(J);
+      end;
+      if InsideComment then Continue;
+      if (Line = '') or (Copy(Line, 1, 2) = '//') or
+         (Copy(Line, 1, 2) = '(*') or (Line[1] = '{') then Continue;
       for W := 0 to 2 do
         if Pos(Words[W] + ' ', Line) = 1 then
         begin
@@ -224,6 +284,22 @@ begin
   { 2. Немає SPDX. }
   Check(Count('vy_ok.pas', '{$mode objfpc}{$H+}'#10'unit vy_ok;'#10) = 1,
         'без SPDX — одна проблема');
+
+  { 2a. Коментар не має вдавати оголошення. Рядок «Unit …» усередині
+        { } перемагав справжній program нижче — так зламався
+        kistochka_kernel_report.pas. }
+  Check(Count('vy_ok.pas',
+        '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
+        '{'#10'  Unit перевіряється разом із програмою'#10'}'#10 +
+        '{$mode objfpc}{$H+}'#10'program vy_ok;'#10) = 0,
+        'слово Unit у коментарі не вважається оголошенням');
+
+  { 2b. «(*.pub)» усередині { } — це текст, а не другий коментар. }
+  Check(Count('vy_ok.pas',
+        '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
+        '{ Ключ — звичайний (*.pub) файл. }'#10 +
+        '{$mode objfpc}{$H+}'#10'unit vy_ok;'#10) = 0,
+        'дужка зірочки всередині фігурного коментаря не збиває глибину');
 
   { 3. SPDX за межами перших десяти рядків не зараховується. }
   Check(Count('vy_ok.pas', StringOfChar(#10, 12) + GoodHead) >= 1,
