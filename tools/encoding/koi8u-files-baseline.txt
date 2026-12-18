@@ -1,0 +1,25 @@
+# База: скільки файлів репозиторію ще в UTF-8 (вказівка власника: KOI8-U).
+#
+# Рахує scripts/check-koi8u-files.sh через `iconv -f UTF-8 -t UTF-8`: шаблон
+# «байти C2..F4 + 80..BF» бреше, бо в KOI8-U трапляються пари, що виглядають
+# як UTF-8-послідовність. Перевірка сувора: файл або коректний UTF-8, або ні.
+#
+# Стан на main (5514f281), після перекодування власних скриптів ратчета:
+#   лише ASCII (перекодовувати нічого)  430
+#   уже KOI8-U                          ~140
+#   ще UTF-8, до перекодування          515
+#   UTF-8 за винятком (чужі формати)    262
+#
+# Винятки — не «ліньки», а формати, які розбирають зовнішні інструменти:
+#   .py   — Python 3 вимагає UTF-8 (PEP 3120): KOI8-U байти дають SyntaxError;
+#   .json — JSON вимагає UTF-8 (RFC 8259): UnicodeDecodeError;
+#   .yml  — GitHub Actions/YAML вимагає UTF-8: UnicodeDecodeError;
+#   .scm  — Guile читає UTF-8;
+#   .md   — GitHub рендерить Markdown лише в UTF-8;
+#   .github/**, third_party/** — чужі інструменти й чужий код.
+# Перевірено прикладами: python3 → SyntaxError, json → UnicodeDecodeError,
+# yaml → UnicodeDecodeError.
+#
+# Ціль: convertible = 0. Далі — лише зменшення.
+MODE=advisory
+KOI8U_FILES convertible=515 excepted=262
