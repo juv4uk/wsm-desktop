@@ -997,7 +997,14 @@ begin
     Symbol := Locals[Index];
     Exit(True);
   end;
-  if InFunction and WordIs(Offset, Length, 'result') then
+  { У тілі функції її власне ім'я — те саме, що Result: FPC дозволяє і
+    `F := 1`, і `Descs[F] := ...` з читанням результату. Без цієї гілки
+    читання імені в індексі відмовляло ceTypeMismatch. }
+  if InFunction and
+     (WordIs(Offset, Length, 'result') or
+      ((Routines[Current].ResultDesc > 0) and
+       SameName(Routines[Current].Offset, Routines[Current].Length,
+         Offset, Length))) then
   begin
     Symbol.Offset := PtrInt(Text) + Offset;
     Symbol.Length := Length;
