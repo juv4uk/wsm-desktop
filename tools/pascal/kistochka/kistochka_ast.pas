@@ -54,8 +54,6 @@ type
     akArrayType,
     akRecordType,
     akEnumerationType,
-    akSetType,
-    akSetLiteral,
     akIdentifier,
     akIntegerLiteral,
     akCharacterLiteral,
@@ -78,7 +76,9 @@ type
     akCaseStatement,
     akCaseArm,
     akEmptyStatement,
-    akAssemblerStatement
+    akAssemblerStatement,
+    akSetType,
+    akSetLiteral
   );
 
   TAstError = (
