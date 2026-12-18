@@ -125,7 +125,7 @@ begin
     WriteTextFile(CardPath, MakeCard('Ціна €'));
     Check(BazarManagerList(Root, Items, Truncated, ErrorText),
       'inventory still returns a result for a malformed/unrepresentable card');
-    DisplaySummary := UTF8String(Items[0].Summary);
+    DisplaySummary := BazarKoi8UToUtf8(Items[0].Summary);
     Check((Items[0].Title = '') and
       (Pos('не представна в KOI8-U', DisplaySummary) > 0),
       'an unrepresentable title is rejected explicitly');
