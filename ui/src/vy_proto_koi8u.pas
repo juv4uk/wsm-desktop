@@ -132,6 +132,22 @@ begin
   Result := True;
 end;
 
+function Koi8UData(const Value: TKoi8UString): PByte;
+begin
+  if Length(Value) = 0 then
+    Result := nil
+  else
+    Result := PByte(@Value[1]);
+end;
+
+function Utf8Data(const Value: UTF8String): PByte;
+begin
+  if Length(Value) = 0 then
+    Result := nil
+  else
+    Result := PByte(@Value[1]);
+end;
+
 function Koi8UToWireUtf8(Source: PByte; SourceLength: SizeInt;
   var Dest: RawByteString): TKoi8UProtoStatus;
 var
@@ -149,7 +165,7 @@ begin
 
   { The typed assignment delegates KOI8-U decoding and UTF-8 encoding to FPC. }
   WireText := KoiText;
-  if not IsValidUtf8(PByte(@WireText[1]), Length(WireText)) then
+  if not IsValidUtf8(Utf8Data(WireText), Length(WireText)) then
   begin
     Result := kupsNotRepresentable;
     Exit;
@@ -158,7 +174,7 @@ begin
   { Prove that the FPC conversion preserved every source byte. }
   RoundTrip := WireText;
   if (Length(RoundTrip) <> SourceLength) or
-     not SameBytes(PByte(@KoiText[1]), PByte(@RoundTrip[1]), SourceLength) then
+     not SameBytes(Koi8UData(KoiText), Koi8UData(RoundTrip), SourceLength) then
   begin
     Result := kupsNotRepresentable;
     Exit;
@@ -198,7 +214,7 @@ begin
     round-trip comparison detects that loss and rejects the whole operation. }
   VerifiedWire := KoiText;
   if (Length(VerifiedWire) <> SourceLength) or
-     not SameBytes(PByte(@WireText[1]), PByte(@VerifiedWire[1]), SourceLength) then
+     not SameBytes(Utf8Data(WireText), Utf8Data(VerifiedWire), SourceLength) then
   begin
     Result := kupsNotRepresentable;
     Exit;
