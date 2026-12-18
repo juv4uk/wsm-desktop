@@ -27,26 +27,43 @@ PASCAL
   echo "PASS: назву $name.pas збережено як $name"
 done
 
+# Складене ім'я модуля — не відмова: так звуться всі модулі ядра і власні
+# модулі Кісточки. Крапка мусить дійти до пошуку файла, а не обрізатись.
+cat > "$work/wsm.memmap.pas" <<'PASCAL'
+{$mode objfpc}{$H-}
+unit wsm.memmap;
+
+interface
+
+function MemmapValue: LongInt;
+
+implementation
+
+function MemmapValue: LongInt;
+begin
+  MemmapValue := 42;
+end;
+
+end.
+PASCAL
 cat > "$work/qualified.pas" <<'PASCAL'
 program Qualified;
 uses wsm.memmap;
 begin
+  if MemmapValue <> 42 then
+    Halt(1);
+  Halt(42);
 end.
 PASCAL
-if "$kistochka" -o "$work/qualified.elf" "$work/qualified.pas" >"$work/qualified.log" 2>&1; then
-  echo "FAIL: CLI прийняв складене ім'я uses, яке ще не підтримується"
-  exit 1
-else
-  rc=$?
-  [ "$rc" -eq 1 ] || {
-    cat "$work/qualified.log"
-    echo "FAIL: неправильний код відмови для складеного імені uses"
-    exit 1
-  }
-fi
-grep -F "некоректне ім'я модуля у uses" "$work/qualified.log" >/dev/null || {
+if ! "$kistochka" -Fu"$work" -o "$work/qualified.elf" "$work/qualified.pas" >"$work/qualified.log" 2>&1; then
   cat "$work/qualified.log"
-  echo "FAIL: складене ім'я uses не відхилено з очікуваною діагностикою"
+  echo "FAIL: Кісточка не зібрала програму зі складеним іменем модуля"
+  exit 1
+fi
+rc=0
+"$work/qualified.elf" || rc=$?
+[ "$rc" -eq 42 ] || {
+  echo "FAIL: складене ім'я модуля дало код $rc замість 42"
   exit 1
 }
-echo "PASS: складене ім'я uses відхилено явно, без мовчазного обрізання"
+echo "PASS: складене ім'я uses зібрано й виконано (код 42)"
