@@ -155,6 +155,8 @@ type
     IsAsm: Boolean;
     { Оголошена forward, тіла ще нема: Position = -1, виклики чекають на виправлення. }
     IsForward: Boolean;
+    { Результат-запис повертається через прихований вказівник }
+    ResultByRef: Boolean;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     { Параметр оголошено const: передати далі можна, писати — ні. }
     ParamReadOnly: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
@@ -236,6 +238,8 @@ var
   { -1 — головна програма. }
   Current: LongInt;
   ResultSlot: LongInt;
+  { Викликач уже поклав адресу призначення для результату-запису }
+  ResultDestPending: Boolean;
   ProgramName: TAstNodeId;
   Loops: array[0..MaxLoops - 1] of TLoopVariable;
   LoopCount: LongInt;
@@ -809,8 +813,18 @@ begin
     Symbol.Offset := PtrInt(Text) + Offset;
     Symbol.Length := Length;
     Symbol.IsConst := False;
-    Symbol.Place := plFrame;
-    Symbol.Displacement := ResultSlot;
+    if Routines[Current].ResultByRef then
+    begin
+      { Результат-запис: читаємо через прихований вказівник, який
+        лежить одразу за звичайними аргументами. }
+      Symbol.Place := plReference;
+      Symbol.Displacement := 16 + 8 * Routines[Current].ParameterCount;
+    end
+    else
+    begin
+      Symbol.Place := plFrame;
+      Symbol.Displacement := ResultSlot;
+    end;
     Symbol.TypeId := ScalarOf(Routines[Current].ResultDesc);
     Symbol.Desc := Routines[Current].ResultDesc;
     Symbol.ReadOnly := False;
@@ -959,7 +973,12 @@ end;
 procedure EmitReturn;
 begin
   if InFunction then
-    EmitLoad(StoreType(Routines[Current].ResultDesc), plFrame, ResultSlot);
+  begin
+    if Routines[Current].ResultByRef then
+      EmitLoad(ttInt64, plFrame, 16 + 8 * Routines[Current].ParameterCount)
+    else
+      EmitLoad(StoreType(Routines[Current].ResultDesc), plFrame, ResultSlot);
+  end;
   Emit3($48, $89, $EC);                  { mov rsp, rbp }
   Emit2($5D, $C3);                       { pop rbp; ret }
 end;
@@ -2080,12 +2099,15 @@ end;
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
   Count, I: LongInt;
-  UseVia: Boolean;
+  UseVia, Hidden: Boolean;
   Via: TSymbol;
 begin
   UseVia := ViaActive;
   Via := ViaSymbol;
   ViaActive := False;
+  { Викликач міг покласти адресу призначення для результату-запису }
+  Hidden := ResultDestPending;
+  ResultDestPending := False;
   Count := 0;
   while (Argument >= 0) and (Failure = ceNone) do
   begin
@@ -2123,10 +2145,13 @@ begin
     if Routines[Routine].IsFunction then
       ExtendRaxTo(Routines[Routine].ResultType);
   end
-  else if Count > 0 then
+  else if (Count > 0) or Hidden then
   begin
     Emit3($48, $81, $C4);                { add rsp, imm32 }
-    EmitNumber(8 * Count, 4);
+    if Hidden then
+      EmitNumber(8 * Count + 8, 4)
+    else
+      EmitNumber(8 * Count, 4);
   end;
 end;
 
@@ -3109,11 +3134,11 @@ function BlankSymbol: TSymbol; forward;
 procedure AssignGeneral(Node: TAstNodeId; UseRoot: Boolean;
   const Root: TSymbol);
 var
-  First, Last, Cursor, ValueNode: TAstNodeId;
+  First, Last, Cursor, ValueNode, Callee: TAstNodeId;
   Symbol: TSymbol;
   Lex: TLexer;
   Tok, Inner: TToken;
-  D, D2, Depth, Count, I: LongInt;
+  D, D2, Depth, Count, I, Routine: LongInt;
   Writable, Writable2, Done: Boolean;
 begin
   First := Tree^.Nodes[Node].FirstChild;
@@ -3213,6 +3238,21 @@ begin
       ValueNode := Tree^.Nodes[ValueNode].LastChild;
     if not IsDesignatorNode(ValueNode) then
     begin
+      { Результат-запис із виклику: адреса призначення вже в rax.
+        Кладемо її прихованим аргументом і не копіюємо нічого —
+        підпрограма пише просто в призначення. }
+      if Tree^.Nodes[ValueNode].Kind = akCallExpression then
+      begin
+        Callee := Tree^.Nodes[ValueNode].FirstChild;
+        Routine := CalledRoutine(Callee);
+        if (Routine >= 0) and Routines[Routine].ResultByRef then
+        begin
+          Emit($50);                     { push адреси призначення }
+          ResultDestPending := True;
+          Invoke(Routine, Tree^.Nodes[Callee].NextSibling, ValueNode);
+          Exit;
+        end;
+      end;
       Fail(ceTypeMismatch, ValueNode);
       Exit;
     end;
@@ -5255,16 +5295,27 @@ begin
   if Routines[Current].IsFunction then
   begin
     D := ResolveType(Child);
-    if (D < 0) or (Descs[D].Kind in [dkArray, dkRecord]) then
+    if (D < 0) or (Descs[D].Kind = dkArray) then
     begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
     Routines[Current].ResultType := StoreType(D);
     Routines[Current].ResultDesc := D;
+    { Запис повертається через прихований вказівник: він лежить у рамці
+      як ще один аргумент, тож окремого слота результату не потрібно. }
+    Routines[Current].ResultByRef := Descs[D].Kind = dkRecord;
     Child := Tree^.Nodes[Child].NextSibling;
-    FrameSlots := 1;
-    ResultSlot := -8;
+    if Routines[Current].ResultByRef then
+    begin
+      FrameSlots := 0;
+      ResultSlot := 0;
+    end
+    else
+    begin
+      FrameSlots := 1;
+      ResultSlot := -8;
+    end;
   end;
 
   if IsForwardDecl then
