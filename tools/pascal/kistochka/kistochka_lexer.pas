@@ -327,6 +327,20 @@ var
   A, B: Char;
 begin
   Result := False;
+  if (L.Source = nil) or (WordLength <= 0) or (Spelling = nil) then
+    Exit;
+  { Швидка відмова за першою літерою. KeywordKind перебирає близько 80
+    варіантів на кожен ідентифікатор; без цієї перевірки кожен із них
+    спершу сканує Spelling до #0, щоб дізнатися довжину. Збіг першої літери
+    лишає повний шлях лише для ~1/26 кандидатів. }
+  A := L.Source[StartAt];
+  B := Spelling[0];
+  if (A >= 'A') and (A <= 'Z') then
+    A := Chr(Ord(A) + 32);
+  if (B >= 'A') and (B <= 'Z') then
+    B := Chr(Ord(B) + 32);
+  if A <> B then
+    Exit;
   ExpectedLength := 0;
   while Spelling[ExpectedLength] <> #0 do
     ExpectedLength := ExpectedLength + 1;
