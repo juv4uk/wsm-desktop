@@ -2,6 +2,9 @@
 """Policy guardrails for a future sanitized UEFI pre-boot provider."""
 
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 import unittest
 
 
@@ -12,7 +15,7 @@ AUDIT = ROOT / "docs" / "hardware" / "UEFI-PREBOOT-PROBE-AUDIT.md"
 class UefiPrebootProbePolicyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = AUDIT.read_text(encoding="utf-8")
+        cls.text =read_source( AUDIT)
         cls.lower = cls.text.casefold()
 
     def test_existing_wsm_os_code_is_not_declared_safe_to_copy(self) -> None:
