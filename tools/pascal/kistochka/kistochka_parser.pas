@@ -932,6 +932,18 @@ begin
     Expect(P, tkColon);
     ParseTypeSpec(P);
   end;
+  { FPC дозволяє `inline` і ПЕРЕД крапкою з комою:
+      function At(...): Char inline;
+    Це підказка, а не контракт — FPC сам може її проігнорувати, тож
+    Кісточка приймає й не робить нічого. Саме на цій формі зламався
+    саморозбір після perf-правки в kistochka_lexer.pas. }
+  if AsmTokenIsWord(P, P.Current, 'inline') then
+  begin
+    if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+      P.Ast^.Nodes[NodeId].Value :=
+        P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_INLINE;
+    Advance(P);
+  end;
   Expect(P, tkSemicolon);
 
   { Конвенції виклику й inline: парсер їх приймає й записує, а кодогенератор
