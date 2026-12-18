@@ -169,10 +169,28 @@ begin
     Result := Ord(C) - Ord('A') + 10;
 end;
 
+{ Літера KOI8-U (RFC 2319, CP21866). Джерела Вишні — байти KOI8-U, тож
+  кирилиця в іменах це байти >= $A3. Не вся верхня половина: $80..$9F це
+  псевдографіка й знаки, а українські Ґ Є І Ї лежать нижче $C0, тому
+  діапазон $C0..$FF як «усе кириличне» був би хибним.
+  Набір звірено з кодеком koi8_u (Python), який слідує RFC 2319: 126
+  літерних байтів, високі — $A3 $A4 $A6 $A7 $AD $B3 $B4 $B6 $B7 $BD,
+  $C0..$DF, $E0..$FF. }
+function IsKoI8ULetterByte(C: Char): Boolean;
+begin
+  case Ord(C) of
+    $A3, $A4, $A6, $A7, $AD, $B3, $B4, $B6, $B7, $BD,
+    $C0..$DF, $E0..$FF:
+      Result := True;
+  else
+    Result := False;
+  end;
+end;
+
 function IsIdentifierStart(C: Char): Boolean inline;
 begin
   Result := ((C >= 'a') and (C <= 'z')) or
-    ((C >= 'A') and (C <= 'Z')) or (C = '_');
+    ((C >= 'A') and (C <= 'Z')) or (C = '_') or IsKoI8ULetterByte(C);
 end;
 
 function IsIdentifierPart(C: Char): Boolean inline;
@@ -189,16 +207,77 @@ end;
   Modeswitch advancedrecords лише вмикає синтаксис; якщо файл ним
   скористається, відмова буде на самій конструкції, а не тут.
   Умовна компіляція, include та інші директиви лишаються забороненими. }
+{ Директива кодування джерела. Регістр і написання не важливі, бо FPC
+  приймає codepage utf8, UTF8 і koi8u в будь-якому регістрі.
+  Профіль НЕ перекодовує байти: він лише фіксує, в якому кодуванні
+  джерело вже записано. Цільовий профіль Вишні — стандартний KOI8-U
+  (RFC 2319, IANA MIBenum 2088, CP21866); UTF8 лишається для файлів,
+  які ще не перекодовані. }
+function IsCodepageDirective(const L: TLexer): Boolean;
+const
+  { PChar, а не string: індексація з нуля, як у решті коду. }
+  Prefix: PChar = '{$CODEPAGE';
+  Names: array[0..3] of PChar = ('KOI8U', 'KOI8-U', 'CP21866', 'UTF8');
+var
+  Text: array[0..47] of Char;
+  Count, I, J: LongInt;
+  Upper: Char;
+  Matches: Boolean;
+begin
+  IsCodepageDirective := False;
+  Count := 0;
+  while Count <= 47 do
+  begin
+    Upper := At(L, Count);
+    if Upper = #0 then
+      Exit;
+    if Upper = '}' then
+      Break;
+    if (Upper >= 'a') and (Upper <= 'z') then
+      Upper := Chr(Ord(Upper) - 32);
+    Text[Count] := Upper;
+    Inc(Count);
+  end;
+  if Count > 47 then
+    Exit;
+  J := 0;
+  while Prefix[J] <> #0 do
+  begin
+    if (J >= Count) or (Text[J] <> Prefix[J]) then
+      Exit;
+    Inc(J);
+  end;
+  { Далі — рівно один пробіл і назва профілю до закривної дужки. }
+  for I := Low(Names) to High(Names) do
+  begin
+    J := 0;
+    Matches := True;
+    while Names[I][J] <> #0 do
+    begin
+      if (J + 11 >= Count) or (Text[J + 11] <> Names[I][J]) then
+      begin
+        Matches := False;
+        Break;
+      end;
+      Inc(J);
+    end;
+    if Matches and (J + 11 = Count) then
+      Exit(True);
+  end;
+end;
+
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..12] of PChar =
+  Allowed: array[0..13] of PChar =
     ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
-     '{$codepage UTF8}', '{$asmmode intel}',
+     '{$codepage UTF8}', '{$codepage KOI8U}', '{$asmmode intel}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}');
 var
   I, J: LongInt;
 begin
+  if IsCodepageDirective(L) then
+    Exit(True);
   for I := Low(Allowed) to High(Allowed) do
   begin
     J := 0;
