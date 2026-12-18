@@ -12,6 +12,9 @@ from __future__ import annotations
 import json
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_scheme_source
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / "systems" / "profiles.json"
@@ -85,7 +88,7 @@ class IsolationTests(unittest.TestCase):
 class DesktopProfileConsistencyTests(unittest.TestCase):
     def test_fonts_in_the_profile_are_the_ones_the_matrix_lists(self) -> None:
         """The matrix and systems/desktop.scm must not drift apart."""
-        text = DESKTOP_PROFILE.read_text(encoding="utf-8")
+        text = read_scheme_source(DESKTOP_PROFILE)
         declared = set(matrix()["profiles"]["desktop"]["system_packages"])
         fonts = {name for name in declared if name.startswith("font-")}
         self.assertTrue(fonts, "matrix lists no fonts")
