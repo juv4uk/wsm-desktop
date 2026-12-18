@@ -3489,8 +3489,9 @@ end;
 
 procedure Call(Node: TAstNodeId);
 var
-  Callee, Argument: TAstNodeId;
-  Routine: LongInt;
+  Callee, Argument, Arg1, Arg2, Arg3: TAstNodeId;
+  Routine, ArgDesc: LongInt;
+  ArgWritable: Boolean;
   After: TTokenKind;
 begin
   Callee := Tree^.Nodes[Node].FirstChild;
@@ -3520,6 +3521,51 @@ begin
       ExpressionFor(Argument, ttLongInt);
     end;
     EmitExit;
+  end
+  else if NameIs(Callee, 'fillchar') then
+  begin
+    { FillChar(X, Count, Value): X — за посиланням, решта — значення.
+      rep stosb: rdi — адреса, rcx — лічильник, al — значення. }
+    { Аргументи — сусіди-обгортки akExpression: [B] [8] [7].
+      Для виразу беремо обгортку, для адреси — те, що в ній. }
+    Arg1 := Argument;
+    Arg2 := Arg1;
+    Arg3 := Arg1;
+    if Arg1 >= 0 then
+      Arg2 := Tree^.Nodes[Arg1].NextSibling;
+    if Arg2 >= 0 then
+      Arg3 := Tree^.Nodes[Arg2].NextSibling;
+    if (Arg1 < 0) or (Arg2 < 0) or (Arg3 < 0) or
+       (Tree^.Nodes[Arg3].NextSibling >= 0) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if (Tree^.Nodes[Arg1].Kind = akExpression) and
+       (Tree^.Nodes[Arg1].FirstChild >= 0) then
+      Arg1 := Tree^.Nodes[Arg1].FirstChild;
+    ExpressionFor(Arg3, ttByte);         { значення }
+    Emit($50);                           { push rax }
+    ExpressionFor(Arg2, ttLongInt);      { кількість }
+    Emit($50);                           { push rax }
+    if Tree^.Nodes[Arg1].Kind = akDereferenceExpression then
+    begin
+      { P^ — адреса це значення самого вказівника; Designator тут дав би
+        адресу змінної P, а не те, на що вона вказує. }
+      Expression(Tree^.Nodes[Arg1].FirstChild);
+      if Failure <> ceNone then
+        Exit;
+    end
+    else
+    begin
+      Designator(Arg1, ArgDesc, ArgWritable);
+      if Failure <> ceNone then
+        Exit;
+    end;
+    Emit3($48, $89, $C7);                { mov rdi, rax }
+    Emit($59);                           { pop rcx }
+    Emit($58);                           { pop rax }
+    Emit2($F3, $AA);                     { rep stosb }
   end
   else if NameIs(Callee, 'exit') then
   begin
