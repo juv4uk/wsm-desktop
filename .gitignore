@@ -35,3 +35,6 @@ kernel/boot/
 # Скомпільовані артефакти — не в git
 tools/pascal/wsm-pascal-sources
 tools/pascal/wsw-pascal-sources
+
+# Per-working-directory symlink used by the FPC KOI8-U source-map loader.
+**/21866.txt
