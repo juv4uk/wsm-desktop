@@ -92,9 +92,8 @@ type
 
 { Convert host/package-card UTF-8 text into the Bazar internal KOI8-U byte form.
   The Unicode round-trip rejects characters outside the KOI8-U repertoire. }
-function TryEncodeKoi8U(const Value: string; out Encoded: RawByteString): Boolean;
+function TryEncodeKoi8U(const Value: UTF8String; out Encoded: RawByteString): Boolean;
 var
-  Utf8Value: UTF8String;
   UnicodeValue: UnicodeString;
   Koi8UValue: TKoi8UString;
   PreviousCodePage: TSystemCodePage;
@@ -102,9 +101,8 @@ begin
   Encoded := '';
   Result := False;
   try
-    { Assignment to a typed UTF8String makes the source encoding explicit. }
-    Utf8Value := Value;
-    UnicodeValue := UnicodeString(Utf8Value);
+    { Value is UTF8String: the external package.card boundary is tagged first. }
+    UnicodeValue := UnicodeString(Value);
     { FPC uses DefaultSystemCodePage for UnicodeString -> single-byte
       conversion. Scope that setting to this conversion and restore it. }
     PreviousCodePage := DefaultSystemCodePage;
@@ -383,6 +381,8 @@ begin
   Result := ReadWhole(IncludeTrailingPathDelimiter(Dir) + 'package.card', Text);
   if not Result then
     Exit;
+  { package.card is an external UTF-8 format; declare that boundary before parsing. }
+  SetCodePage(Text, 65001, False);
   if not CardParse(Text, Card, Err) then
     raise ENar.Create('package.card: ' + Err);
   if not ReadWhole(IncludeTrailingPathDelimiter(Dir) + Card.Icon, Text) then
@@ -856,7 +856,8 @@ var
   SR: TSearchRec;
   Names: TStringList;
   I, N: LongInt;
-  StoreRoot, Dir, Utf8Title, Detail: string;
+  StoreRoot, Dir, Utf8Title: string;
+  CardTitleUtf8, Detail: UTF8String;
   Title, Summary: RawByteString;
 begin
   SetLength(Items, 0);
@@ -908,7 +909,10 @@ begin
         try
           if CheckCard(Dir, Utf8Title) then
           begin
-            if not TryEncodeKoi8U(Utf8Title, Title) then
+            { CardParse returns text read from package.card; retain its UTF-8 boundary tag. }
+            SetCodePage(Utf8Title, 65001, False);
+            CardTitleUtf8 := Utf8Title;
+            if not TryEncodeKoi8U(CardTitleUtf8, Title) then
               raise ENar.Create('назва пакунка не представна в KOI8-U');
             Detail := 'Картка дійсна: ' + BazarKoi8UToUtf8(Title);
           end
@@ -921,6 +925,8 @@ begin
             Detail := 'Картка/значок: ' + E.Message;
           end;
         end;
+        { Detail is composed only from UTF-8 source text and the explicit UTF-8 decoder above. }
+        SetCodePage(Detail, 65001, False);
         if not TryEncodeKoi8U(Detail, Summary) then
         begin
           { ASCII is present unchanged in every single-byte code page. }
