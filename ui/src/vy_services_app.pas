@@ -5,7 +5,7 @@
 }
 unit vy_services_app;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$codepage 21866}
 
 interface
 
