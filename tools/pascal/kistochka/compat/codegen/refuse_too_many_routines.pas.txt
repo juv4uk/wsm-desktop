@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ 257 підпрограм при межі KISTOCHKA_MAX_ROUTINES = 256: Кісточка мусить
-  відмовити ceTooLarge. 256 (kernel_routines_256) — приймає; різниця в
+{ 513 підпрограм при межі KISTOCHKA_MAX_ROUTINES = 512: Кісточка мусить
+  відмовити ceTooLarge. 512 (kernel_routines_512) — приймає; різниця в
   одній підпрограмі не має перетворювати відмову на межу в відмову на
   будь-якому юніті зі сталою кількістю заголовків. }
 {$mode objfpc}{$H-}
@@ -1294,10 +1294,1290 @@ begin
   Total := Total + 1;
 end;
 
+procedure P257;
+begin
+  Total := Total + 1;
+end;
+
+procedure P258;
+begin
+  Total := Total + 1;
+end;
+
+procedure P259;
+begin
+  Total := Total + 1;
+end;
+
+procedure P260;
+begin
+  Total := Total + 1;
+end;
+
+procedure P261;
+begin
+  Total := Total + 1;
+end;
+
+procedure P262;
+begin
+  Total := Total + 1;
+end;
+
+procedure P263;
+begin
+  Total := Total + 1;
+end;
+
+procedure P264;
+begin
+  Total := Total + 1;
+end;
+
+procedure P265;
+begin
+  Total := Total + 1;
+end;
+
+procedure P266;
+begin
+  Total := Total + 1;
+end;
+
+procedure P267;
+begin
+  Total := Total + 1;
+end;
+
+procedure P268;
+begin
+  Total := Total + 1;
+end;
+
+procedure P269;
+begin
+  Total := Total + 1;
+end;
+
+procedure P270;
+begin
+  Total := Total + 1;
+end;
+
+procedure P271;
+begin
+  Total := Total + 1;
+end;
+
+procedure P272;
+begin
+  Total := Total + 1;
+end;
+
+procedure P273;
+begin
+  Total := Total + 1;
+end;
+
+procedure P274;
+begin
+  Total := Total + 1;
+end;
+
+procedure P275;
+begin
+  Total := Total + 1;
+end;
+
+procedure P276;
+begin
+  Total := Total + 1;
+end;
+
+procedure P277;
+begin
+  Total := Total + 1;
+end;
+
+procedure P278;
+begin
+  Total := Total + 1;
+end;
+
+procedure P279;
+begin
+  Total := Total + 1;
+end;
+
+procedure P280;
+begin
+  Total := Total + 1;
+end;
+
+procedure P281;
+begin
+  Total := Total + 1;
+end;
+
+procedure P282;
+begin
+  Total := Total + 1;
+end;
+
+procedure P283;
+begin
+  Total := Total + 1;
+end;
+
+procedure P284;
+begin
+  Total := Total + 1;
+end;
+
+procedure P285;
+begin
+  Total := Total + 1;
+end;
+
+procedure P286;
+begin
+  Total := Total + 1;
+end;
+
+procedure P287;
+begin
+  Total := Total + 1;
+end;
+
+procedure P288;
+begin
+  Total := Total + 1;
+end;
+
+procedure P289;
+begin
+  Total := Total + 1;
+end;
+
+procedure P290;
+begin
+  Total := Total + 1;
+end;
+
+procedure P291;
+begin
+  Total := Total + 1;
+end;
+
+procedure P292;
+begin
+  Total := Total + 1;
+end;
+
+procedure P293;
+begin
+  Total := Total + 1;
+end;
+
+procedure P294;
+begin
+  Total := Total + 1;
+end;
+
+procedure P295;
+begin
+  Total := Total + 1;
+end;
+
+procedure P296;
+begin
+  Total := Total + 1;
+end;
+
+procedure P297;
+begin
+  Total := Total + 1;
+end;
+
+procedure P298;
+begin
+  Total := Total + 1;
+end;
+
+procedure P299;
+begin
+  Total := Total + 1;
+end;
+
+procedure P300;
+begin
+  Total := Total + 1;
+end;
+
+procedure P301;
+begin
+  Total := Total + 1;
+end;
+
+procedure P302;
+begin
+  Total := Total + 1;
+end;
+
+procedure P303;
+begin
+  Total := Total + 1;
+end;
+
+procedure P304;
+begin
+  Total := Total + 1;
+end;
+
+procedure P305;
+begin
+  Total := Total + 1;
+end;
+
+procedure P306;
+begin
+  Total := Total + 1;
+end;
+
+procedure P307;
+begin
+  Total := Total + 1;
+end;
+
+procedure P308;
+begin
+  Total := Total + 1;
+end;
+
+procedure P309;
+begin
+  Total := Total + 1;
+end;
+
+procedure P310;
+begin
+  Total := Total + 1;
+end;
+
+procedure P311;
+begin
+  Total := Total + 1;
+end;
+
+procedure P312;
+begin
+  Total := Total + 1;
+end;
+
+procedure P313;
+begin
+  Total := Total + 1;
+end;
+
+procedure P314;
+begin
+  Total := Total + 1;
+end;
+
+procedure P315;
+begin
+  Total := Total + 1;
+end;
+
+procedure P316;
+begin
+  Total := Total + 1;
+end;
+
+procedure P317;
+begin
+  Total := Total + 1;
+end;
+
+procedure P318;
+begin
+  Total := Total + 1;
+end;
+
+procedure P319;
+begin
+  Total := Total + 1;
+end;
+
+procedure P320;
+begin
+  Total := Total + 1;
+end;
+
+procedure P321;
+begin
+  Total := Total + 1;
+end;
+
+procedure P322;
+begin
+  Total := Total + 1;
+end;
+
+procedure P323;
+begin
+  Total := Total + 1;
+end;
+
+procedure P324;
+begin
+  Total := Total + 1;
+end;
+
+procedure P325;
+begin
+  Total := Total + 1;
+end;
+
+procedure P326;
+begin
+  Total := Total + 1;
+end;
+
+procedure P327;
+begin
+  Total := Total + 1;
+end;
+
+procedure P328;
+begin
+  Total := Total + 1;
+end;
+
+procedure P329;
+begin
+  Total := Total + 1;
+end;
+
+procedure P330;
+begin
+  Total := Total + 1;
+end;
+
+procedure P331;
+begin
+  Total := Total + 1;
+end;
+
+procedure P332;
+begin
+  Total := Total + 1;
+end;
+
+procedure P333;
+begin
+  Total := Total + 1;
+end;
+
+procedure P334;
+begin
+  Total := Total + 1;
+end;
+
+procedure P335;
+begin
+  Total := Total + 1;
+end;
+
+procedure P336;
+begin
+  Total := Total + 1;
+end;
+
+procedure P337;
+begin
+  Total := Total + 1;
+end;
+
+procedure P338;
+begin
+  Total := Total + 1;
+end;
+
+procedure P339;
+begin
+  Total := Total + 1;
+end;
+
+procedure P340;
+begin
+  Total := Total + 1;
+end;
+
+procedure P341;
+begin
+  Total := Total + 1;
+end;
+
+procedure P342;
+begin
+  Total := Total + 1;
+end;
+
+procedure P343;
+begin
+  Total := Total + 1;
+end;
+
+procedure P344;
+begin
+  Total := Total + 1;
+end;
+
+procedure P345;
+begin
+  Total := Total + 1;
+end;
+
+procedure P346;
+begin
+  Total := Total + 1;
+end;
+
+procedure P347;
+begin
+  Total := Total + 1;
+end;
+
+procedure P348;
+begin
+  Total := Total + 1;
+end;
+
+procedure P349;
+begin
+  Total := Total + 1;
+end;
+
+procedure P350;
+begin
+  Total := Total + 1;
+end;
+
+procedure P351;
+begin
+  Total := Total + 1;
+end;
+
+procedure P352;
+begin
+  Total := Total + 1;
+end;
+
+procedure P353;
+begin
+  Total := Total + 1;
+end;
+
+procedure P354;
+begin
+  Total := Total + 1;
+end;
+
+procedure P355;
+begin
+  Total := Total + 1;
+end;
+
+procedure P356;
+begin
+  Total := Total + 1;
+end;
+
+procedure P357;
+begin
+  Total := Total + 1;
+end;
+
+procedure P358;
+begin
+  Total := Total + 1;
+end;
+
+procedure P359;
+begin
+  Total := Total + 1;
+end;
+
+procedure P360;
+begin
+  Total := Total + 1;
+end;
+
+procedure P361;
+begin
+  Total := Total + 1;
+end;
+
+procedure P362;
+begin
+  Total := Total + 1;
+end;
+
+procedure P363;
+begin
+  Total := Total + 1;
+end;
+
+procedure P364;
+begin
+  Total := Total + 1;
+end;
+
+procedure P365;
+begin
+  Total := Total + 1;
+end;
+
+procedure P366;
+begin
+  Total := Total + 1;
+end;
+
+procedure P367;
+begin
+  Total := Total + 1;
+end;
+
+procedure P368;
+begin
+  Total := Total + 1;
+end;
+
+procedure P369;
+begin
+  Total := Total + 1;
+end;
+
+procedure P370;
+begin
+  Total := Total + 1;
+end;
+
+procedure P371;
+begin
+  Total := Total + 1;
+end;
+
+procedure P372;
+begin
+  Total := Total + 1;
+end;
+
+procedure P373;
+begin
+  Total := Total + 1;
+end;
+
+procedure P374;
+begin
+  Total := Total + 1;
+end;
+
+procedure P375;
+begin
+  Total := Total + 1;
+end;
+
+procedure P376;
+begin
+  Total := Total + 1;
+end;
+
+procedure P377;
+begin
+  Total := Total + 1;
+end;
+
+procedure P378;
+begin
+  Total := Total + 1;
+end;
+
+procedure P379;
+begin
+  Total := Total + 1;
+end;
+
+procedure P380;
+begin
+  Total := Total + 1;
+end;
+
+procedure P381;
+begin
+  Total := Total + 1;
+end;
+
+procedure P382;
+begin
+  Total := Total + 1;
+end;
+
+procedure P383;
+begin
+  Total := Total + 1;
+end;
+
+procedure P384;
+begin
+  Total := Total + 1;
+end;
+
+procedure P385;
+begin
+  Total := Total + 1;
+end;
+
+procedure P386;
+begin
+  Total := Total + 1;
+end;
+
+procedure P387;
+begin
+  Total := Total + 1;
+end;
+
+procedure P388;
+begin
+  Total := Total + 1;
+end;
+
+procedure P389;
+begin
+  Total := Total + 1;
+end;
+
+procedure P390;
+begin
+  Total := Total + 1;
+end;
+
+procedure P391;
+begin
+  Total := Total + 1;
+end;
+
+procedure P392;
+begin
+  Total := Total + 1;
+end;
+
+procedure P393;
+begin
+  Total := Total + 1;
+end;
+
+procedure P394;
+begin
+  Total := Total + 1;
+end;
+
+procedure P395;
+begin
+  Total := Total + 1;
+end;
+
+procedure P396;
+begin
+  Total := Total + 1;
+end;
+
+procedure P397;
+begin
+  Total := Total + 1;
+end;
+
+procedure P398;
+begin
+  Total := Total + 1;
+end;
+
+procedure P399;
+begin
+  Total := Total + 1;
+end;
+
+procedure P400;
+begin
+  Total := Total + 1;
+end;
+
+procedure P401;
+begin
+  Total := Total + 1;
+end;
+
+procedure P402;
+begin
+  Total := Total + 1;
+end;
+
+procedure P403;
+begin
+  Total := Total + 1;
+end;
+
+procedure P404;
+begin
+  Total := Total + 1;
+end;
+
+procedure P405;
+begin
+  Total := Total + 1;
+end;
+
+procedure P406;
+begin
+  Total := Total + 1;
+end;
+
+procedure P407;
+begin
+  Total := Total + 1;
+end;
+
+procedure P408;
+begin
+  Total := Total + 1;
+end;
+
+procedure P409;
+begin
+  Total := Total + 1;
+end;
+
+procedure P410;
+begin
+  Total := Total + 1;
+end;
+
+procedure P411;
+begin
+  Total := Total + 1;
+end;
+
+procedure P412;
+begin
+  Total := Total + 1;
+end;
+
+procedure P413;
+begin
+  Total := Total + 1;
+end;
+
+procedure P414;
+begin
+  Total := Total + 1;
+end;
+
+procedure P415;
+begin
+  Total := Total + 1;
+end;
+
+procedure P416;
+begin
+  Total := Total + 1;
+end;
+
+procedure P417;
+begin
+  Total := Total + 1;
+end;
+
+procedure P418;
+begin
+  Total := Total + 1;
+end;
+
+procedure P419;
+begin
+  Total := Total + 1;
+end;
+
+procedure P420;
+begin
+  Total := Total + 1;
+end;
+
+procedure P421;
+begin
+  Total := Total + 1;
+end;
+
+procedure P422;
+begin
+  Total := Total + 1;
+end;
+
+procedure P423;
+begin
+  Total := Total + 1;
+end;
+
+procedure P424;
+begin
+  Total := Total + 1;
+end;
+
+procedure P425;
+begin
+  Total := Total + 1;
+end;
+
+procedure P426;
+begin
+  Total := Total + 1;
+end;
+
+procedure P427;
+begin
+  Total := Total + 1;
+end;
+
+procedure P428;
+begin
+  Total := Total + 1;
+end;
+
+procedure P429;
+begin
+  Total := Total + 1;
+end;
+
+procedure P430;
+begin
+  Total := Total + 1;
+end;
+
+procedure P431;
+begin
+  Total := Total + 1;
+end;
+
+procedure P432;
+begin
+  Total := Total + 1;
+end;
+
+procedure P433;
+begin
+  Total := Total + 1;
+end;
+
+procedure P434;
+begin
+  Total := Total + 1;
+end;
+
+procedure P435;
+begin
+  Total := Total + 1;
+end;
+
+procedure P436;
+begin
+  Total := Total + 1;
+end;
+
+procedure P437;
+begin
+  Total := Total + 1;
+end;
+
+procedure P438;
+begin
+  Total := Total + 1;
+end;
+
+procedure P439;
+begin
+  Total := Total + 1;
+end;
+
+procedure P440;
+begin
+  Total := Total + 1;
+end;
+
+procedure P441;
+begin
+  Total := Total + 1;
+end;
+
+procedure P442;
+begin
+  Total := Total + 1;
+end;
+
+procedure P443;
+begin
+  Total := Total + 1;
+end;
+
+procedure P444;
+begin
+  Total := Total + 1;
+end;
+
+procedure P445;
+begin
+  Total := Total + 1;
+end;
+
+procedure P446;
+begin
+  Total := Total + 1;
+end;
+
+procedure P447;
+begin
+  Total := Total + 1;
+end;
+
+procedure P448;
+begin
+  Total := Total + 1;
+end;
+
+procedure P449;
+begin
+  Total := Total + 1;
+end;
+
+procedure P450;
+begin
+  Total := Total + 1;
+end;
+
+procedure P451;
+begin
+  Total := Total + 1;
+end;
+
+procedure P452;
+begin
+  Total := Total + 1;
+end;
+
+procedure P453;
+begin
+  Total := Total + 1;
+end;
+
+procedure P454;
+begin
+  Total := Total + 1;
+end;
+
+procedure P455;
+begin
+  Total := Total + 1;
+end;
+
+procedure P456;
+begin
+  Total := Total + 1;
+end;
+
+procedure P457;
+begin
+  Total := Total + 1;
+end;
+
+procedure P458;
+begin
+  Total := Total + 1;
+end;
+
+procedure P459;
+begin
+  Total := Total + 1;
+end;
+
+procedure P460;
+begin
+  Total := Total + 1;
+end;
+
+procedure P461;
+begin
+  Total := Total + 1;
+end;
+
+procedure P462;
+begin
+  Total := Total + 1;
+end;
+
+procedure P463;
+begin
+  Total := Total + 1;
+end;
+
+procedure P464;
+begin
+  Total := Total + 1;
+end;
+
+procedure P465;
+begin
+  Total := Total + 1;
+end;
+
+procedure P466;
+begin
+  Total := Total + 1;
+end;
+
+procedure P467;
+begin
+  Total := Total + 1;
+end;
+
+procedure P468;
+begin
+  Total := Total + 1;
+end;
+
+procedure P469;
+begin
+  Total := Total + 1;
+end;
+
+procedure P470;
+begin
+  Total := Total + 1;
+end;
+
+procedure P471;
+begin
+  Total := Total + 1;
+end;
+
+procedure P472;
+begin
+  Total := Total + 1;
+end;
+
+procedure P473;
+begin
+  Total := Total + 1;
+end;
+
+procedure P474;
+begin
+  Total := Total + 1;
+end;
+
+procedure P475;
+begin
+  Total := Total + 1;
+end;
+
+procedure P476;
+begin
+  Total := Total + 1;
+end;
+
+procedure P477;
+begin
+  Total := Total + 1;
+end;
+
+procedure P478;
+begin
+  Total := Total + 1;
+end;
+
+procedure P479;
+begin
+  Total := Total + 1;
+end;
+
+procedure P480;
+begin
+  Total := Total + 1;
+end;
+
+procedure P481;
+begin
+  Total := Total + 1;
+end;
+
+procedure P482;
+begin
+  Total := Total + 1;
+end;
+
+procedure P483;
+begin
+  Total := Total + 1;
+end;
+
+procedure P484;
+begin
+  Total := Total + 1;
+end;
+
+procedure P485;
+begin
+  Total := Total + 1;
+end;
+
+procedure P486;
+begin
+  Total := Total + 1;
+end;
+
+procedure P487;
+begin
+  Total := Total + 1;
+end;
+
+procedure P488;
+begin
+  Total := Total + 1;
+end;
+
+procedure P489;
+begin
+  Total := Total + 1;
+end;
+
+procedure P490;
+begin
+  Total := Total + 1;
+end;
+
+procedure P491;
+begin
+  Total := Total + 1;
+end;
+
+procedure P492;
+begin
+  Total := Total + 1;
+end;
+
+procedure P493;
+begin
+  Total := Total + 1;
+end;
+
+procedure P494;
+begin
+  Total := Total + 1;
+end;
+
+procedure P495;
+begin
+  Total := Total + 1;
+end;
+
+procedure P496;
+begin
+  Total := Total + 1;
+end;
+
+procedure P497;
+begin
+  Total := Total + 1;
+end;
+
+procedure P498;
+begin
+  Total := Total + 1;
+end;
+
+procedure P499;
+begin
+  Total := Total + 1;
+end;
+
+procedure P500;
+begin
+  Total := Total + 1;
+end;
+
+procedure P501;
+begin
+  Total := Total + 1;
+end;
+
+procedure P502;
+begin
+  Total := Total + 1;
+end;
+
+procedure P503;
+begin
+  Total := Total + 1;
+end;
+
+procedure P504;
+begin
+  Total := Total + 1;
+end;
+
+procedure P505;
+begin
+  Total := Total + 1;
+end;
+
+procedure P506;
+begin
+  Total := Total + 1;
+end;
+
+procedure P507;
+begin
+  Total := Total + 1;
+end;
+
+procedure P508;
+begin
+  Total := Total + 1;
+end;
+
+procedure P509;
+begin
+  Total := Total + 1;
+end;
+
+procedure P510;
+begin
+  Total := Total + 1;
+end;
+
+procedure P511;
+begin
+  Total := Total + 1;
+end;
+
+procedure P512;
+begin
+  Total := Total + 1;
+end;
+
 begin
   Total := 0;
   P000;
-  P256;
+  P512;
   if Total <> 2 then
     Halt(1);
   Halt(0);
