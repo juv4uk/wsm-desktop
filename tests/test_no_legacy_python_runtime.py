@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,7 +48,7 @@ class RuntimeRetirementTests(unittest.TestCase):
         self.assertEqual(missing, [], f"FPC source files missing: {missing}")
 
     def test_make_check_has_no_retired_python_product_targets(self) -> None:
-        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        makefile =read_source( (ROOT / "Makefile"))
         aggregate = next(line for line in makefile.splitlines() if line.startswith("check:"))
         for target in ("check-isa", "check-artifact-versions", "check-profile-evidence"):
             self.assertNotIn(target, aggregate)
@@ -53,9 +56,9 @@ class RuntimeRetirementTests(unittest.TestCase):
 
     def test_native_fpc_and_bazar_sources_remain(self) -> None:
         self.assertTrue((ROOT / "tools" / "pascal" / "bazar_manager.pas").is_file())
-        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        makefile =read_source( (ROOT / "tools" / "pascal" / "Makefile"))
         self.assertIn("bazar", makefile)
-        package = (ROOT / "wsm" / "packages" / "fpc-tools.scm").read_text(encoding="utf-8")
+        package = (ROOT / "wsm" / "packages" / "fpc-read_source(tools.scm"))
         self.assertNotIn("python-build-system", package)
 
 if __name__ == "__main__":
