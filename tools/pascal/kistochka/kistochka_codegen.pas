@@ -1556,6 +1556,21 @@ begin
           Exit;
         if NameIs(Callee, 'sizeof') then
         begin
+          { `SizeOf(P^)` — розмір цілі вказівника, а не самого вказівника.
+            Форма з ядра: `FillChar(Block^, SizeOf(Block^), 0)`. }
+          if Tree^.Nodes[Argument].Kind = akDereferenceExpression then
+          begin
+            Operand := Tree^.Nodes[Argument].FirstChild;
+            if (Operand < 0) or
+               (Tree^.Nodes[Operand].Kind <> akIdentifier) or
+               not FindSymbol(Operand, Symbol) or
+               not IsPointerDesc(Symbol.Desc) or
+               (Descs[Symbol.Desc].Target < 0) then
+              Exit;
+            E := ConstExprOf(ecS, Descs[Descs[Symbol.Desc].Target].Size);
+            TryConst := True;
+            Exit;
+          end;
           if (Tree^.Nodes[Argument].Kind <> akIdentifier) and
              (Tree^.Nodes[Argument].Kind <> akNamedType) then
             Exit;
