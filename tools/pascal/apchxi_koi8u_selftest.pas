@@ -85,6 +85,29 @@ begin
   Result := True;
 end;
 
+procedure TestKoi8USourceLiteral;
+var
+  SourceText: TKoi8UString;
+  UnicodeText: UnicodeString;
+begin
+  SourceText := 'Прив╕т ╫╜';
+  Check(StringCodePage(SourceText) = 21866,
+    'KOI8-U source literal carries CP21866');
+  Check(Length(SourceText) = 9,
+    'Прив╕т ╫╜ occupies nine KOI8-U bytes');
+  UnicodeText := UnicodeString(SourceText);
+  Check(Length(UnicodeText) = 9,
+    'KOI8-U source literal decodes to nine Unicode scalars');
+  Check(Ord(UnicodeText[1]) = $041F,
+    'source literal begins with Ukrainian capital Pe');
+  Check(Ord(UnicodeText[5]) = $0456,
+    'source literal contains lowercase Ukrainian i');
+  Check(Ord(UnicodeText[8]) = $0490,
+    'source literal contains uppercase Ghe with upturn');
+  Check(Ord(UnicodeText[9]) = $0491,
+    'source literal contains lowercase Ghe with upturn');
+end;
+
 procedure TestAllAPCHXISymbols;
 var
   I, Representable: LongInt;
@@ -209,6 +232,7 @@ end;
 
 begin
   WriteLn('APCHXI/1 -> KOI8-U FPC RTL bridge self-test');
+  TestKoi8USourceLiteral;
   TestAllAPCHXISymbols;
   TestRFC2319Anchors;
   TestAllKOI8UBytes;

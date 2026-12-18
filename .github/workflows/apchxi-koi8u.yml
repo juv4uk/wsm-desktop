@@ -62,7 +62,7 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 \
             -o "$map_dir/upstream-koi8-u.txt" \
             "https://gitlab.com/freepascal.org/fpc/source/-/raw/0d122c49534b480be9284c21bd60b53d99904346/rtl/ucmaps/koi8-u.txt"
-          printf '%s  %s\\n' \
+          printf '%s  %s\n \
             "854bad6ab67c3644c7b60758cff3d0f30eb54dc45a354c3e5ce470da4015f042" \
             "$map_dir/upstream-koi8-u.txt" | sha256sum -c
           cp "$map_dir/upstream-koi8-u.txt" "$map_dir/21866.txt"
@@ -112,7 +112,7 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 \
             -o "$map_dir/upstream-koi8-u.txt" \
             "https://gitlab.com/freepascal.org/fpc/source/-/raw/9f09d0a4273d3a5430196b8404a32978938af0c1/rtl/ucmaps/koi8-u.txt"
-          printf '%s  %s\\n' \
+          printf '%s  %s\n \
             "854bad6ab67c3644c7b60758cff3d0f30eb54dc45a354c3e5ce470da4015f042" \
             "$map_dir/upstream-koi8-u.txt" | sha256sum -c
           cp "$map_dir/upstream-koi8-u.txt" "$map_dir/21866.txt"
