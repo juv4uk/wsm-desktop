@@ -112,8 +112,8 @@ begin
     Check((Length(Items) = 1) and
       (UnicodeString(Items[0].Title) = ExpectedUnicode),
       'KOI8-U title decodes to the expected Ukrainian Unicode text');
-    DisplayTitle := UTF8String(Items[0].Title);
-    DisplaySummary := UTF8String(Items[0].Summary);
+    DisplayTitle := BazarKoi8UToUtf8(Items[0].Title);
+    DisplaySummary := BazarKoi8UToUtf8(Items[0].Summary);
     Check((StringCodePage(DisplayTitle) = 65001) and
       (UnicodeString(DisplayTitle) = ExpectedUnicode),
       'explicit host-boundary conversion restores the expected UTF-8 title');
