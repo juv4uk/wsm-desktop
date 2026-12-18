@@ -36,6 +36,14 @@ class RefusalContractTests(unittest.TestCase):
     def test_acknowledgement_must_name_the_device(self) -> None:
         self.assertIn("Acknowledgement <> Disk.Path", self.pas)
 
+    def test_numeric_options_reject_invalid_and_non_positive_values(self) -> None:
+        self.assertIn("function ParsePositiveInt64", self.pas)
+        self.assertIn("TryStrToInt64(Value, Result)", self.pas)
+        self.assertIn("Result <= 0", self.pas)
+        self.assertNotIn("StrToInt64Def", self.pas)
+        self.assertIn("ParsePositiveInt64('--expected-size', Value)", self.pas)
+        self.assertIn("ParsePositiveInt64('--expected-size', ParamStr(I + 1))", self.pas)
+
 
 class PlannerIsNotAnExecutorTests(unittest.TestCase):
     """The whole product promise: this unit plans and stops."""
