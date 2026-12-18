@@ -16,7 +16,7 @@ type
     tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf,
     tkWhile, tkDo, tkFor, tkTo, tkDownto, tkRepeat, tkUntil,
     tkArray, tkRecord, tkPacked, tkAsm,
-    tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod,
+    tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod, tkIn,
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
     tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType,
     tkTrue, tkFalse, tkNil,
@@ -175,10 +175,11 @@ end;
   Умовна компіляція, include та асемблерні директиви лишаються забороненими. }
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..8] of PChar =
+  Allowed: array[0..11] of PChar =
     ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}',
      '{$codepage UTF8}', '{$asmmode intel}',
-     '{$IFDEF CPUX86_64}', '{$ENDIF}');
+     '{$IFDEF CPUX86_64}', '{$IFDEF UNIX}', '{$ENDIF}',
+     '{$I-}', '{$I+}');
 var
   I, J: LongInt;
 begin
@@ -193,8 +194,12 @@ begin
   Result := False;
 end;
 
-{ Єдина ціль Кісточки — x86-64, тож CPUX86_64 завжди визначено, а гілка
-  {$IFDEF CPUX86_64} читається. Інша умовна компіляція лишається забороненою. }
+{ Єдина ціль Кісточки — x86-64 ELF, тож CPUX86_64 визначений
+  завжди, а UNIX — завжди на тій платформі, де Кісточка працює.
+  Обидві директиви гасяться лексером, і гілка лишається в
+  потоці: умовної компіляції як такої немає. Інші умовні
+  директиви лишаються забороненими — краще відмовити голосно,
+  ніж мовчки взяти не ту гілку. }
 function DirectiveIs(const L: TLexer; Directive: PChar): Boolean;
 var
   I: LongInt;
@@ -254,17 +259,24 @@ begin
       begin
         if IsIntelAsmModeDirective(L) then
           L.AsmModeIntel := True;
-        if DirectiveIs(L, '{$IFDEF CPUX86_64}') then
+        if DirectiveIs(L, '{$IFDEF CPUX86_64}') or
+           DirectiveIs(L, '{$IFDEF UNIX}') then
           Inc(L.IfDepth)
         else if DirectiveIs(L, '{$ENDIF}') then
           Dec(L.IfDepth);
         Advance(L);
-        while (L.Offset < L.SourceLength) and (At(L, 0) <> '}') do
+        { Як у FPC, фігурні дужки в коментарі вкладаються: { a {b} c }. }
+        Depth := 1;
+        while (L.Offset < L.SourceLength) and (Depth > 0) do
+        begin
+          if At(L, 0) = '{' then
+            Depth := Depth + 1
+          else if At(L, 0) = '}' then
+            Depth := Depth - 1;
           Advance(L);
-        if At(L, 0) <> '}' then
-          SetLexError(L, leUnterminatedComment)
-        else
-          Advance(L);
+        end;
+        if Depth <> 0 then
+          SetLexError(L, leUnterminatedComment);
       end;
     end
     else if (At(L, 0) = '(') and (At(L, 1) = '*') then
@@ -304,21 +316,21 @@ begin
 end;
 
 function WordIsAt(const L: TLexer; StartAt, WordLength: LongInt;
-  Word: PChar): Boolean;
+  Spelling: PChar): Boolean;
 var
   I, ExpectedLength: LongInt;
   A, B: Char;
 begin
   Result := False;
   ExpectedLength := 0;
-  while Word[ExpectedLength] <> #0 do
+  while Spelling[ExpectedLength] <> #0 do
     ExpectedLength := ExpectedLength + 1;
   if WordLength <> ExpectedLength then
     Exit;
   for I := 0 to WordLength - 1 do
   begin
     A := L.Source[StartAt + I];
-    B := Word[I];
+    B := Spelling[I];
     if (A >= 'A') and (A <= 'Z') then
       A := Chr(Ord(A) + 32);
     if (B >= 'A') and (B <= 'Z') then
@@ -365,6 +377,7 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'and') then Result := tkAnd
   else if WordIsAt(L, StartAt, WordLength, 'or') then Result := tkOr
   else if WordIsAt(L, StartAt, WordLength, 'xor') then Result := tkXor
+  else if WordIsAt(L, StartAt, WordLength, 'in') then Result := tkIn
   else if WordIsAt(L, StartAt, WordLength, 'shl') then Result := tkShl
   else if WordIsAt(L, StartAt, WordLength, 'shr') then Result := tkShr
   else if WordIsAt(L, StartAt, WordLength, 'div') then Result := tkDiv
