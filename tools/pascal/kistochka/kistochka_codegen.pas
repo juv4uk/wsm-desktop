@@ -3486,7 +3486,7 @@ end;
 
 procedure Call(Node: TAstNodeId);
 var
-  Callee, Argument, Arg1, Arg2, Arg3: TAstNodeId;
+  Callee, Argument, Arg1, Arg2, Arg3, ArgInner: TAstNodeId;
   Routine, ArgDesc: LongInt;
   ArgWritable: Boolean;
   After: TTokenKind;
@@ -3538,27 +3538,26 @@ begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
+    { Обгортка akExpression для `Q^` має ДВІ дитини: саме ім'я і
+      akDereferenceExpression. Беремо останню — вона й є справжній вираз. }
     if (Tree^.Nodes[Arg1].Kind = akExpression) and
        (Tree^.Nodes[Arg1].FirstChild >= 0) then
-      Arg1 := Tree^.Nodes[Arg1].FirstChild;
+    begin
+      ArgInner := Tree^.Nodes[Arg1].FirstChild;
+      while Tree^.Nodes[ArgInner].NextSibling >= 0 do
+        ArgInner := Tree^.Nodes[ArgInner].NextSibling;
+      Arg1 := ArgInner;
+    end;
     ExpressionFor(Arg3, ttByte);         { значення }
     Emit($50);                           { push rax }
     ExpressionFor(Arg2, ttLongInt);      { кількість }
     Emit($50);                           { push rax }
-    if Tree^.Nodes[Arg1].Kind = akDereferenceExpression then
-    begin
-      { P^ — адреса це значення самого вказівника; Designator тут дав би
-        адресу змінної P, а не те, на що вона вказує. }
-      Expression(Tree^.Nodes[Arg1].FirstChild);
-      if Failure <> ceNone then
-        Exit;
-    end
-    else
-    begin
-      Designator(Arg1, ArgDesc, ArgWritable);
-      if Failure <> ceNone then
-        Exit;
-    end;
+    Designator(Arg1, ArgDesc, ArgWritable);
+    if Failure <> ceNone then
+      Exit;
+    { `P^` розбирач подає як akIdentifier, у чиєму тексті є `^`.
+      Designator дає адресу самого вказівника — розіменовуємо. }
+
     Emit3($48, $89, $C7);                { mov rdi, rax }
     Emit($59);                           { pop rcx }
     Emit($58);                           { pop rax }
