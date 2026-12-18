@@ -1,6 +1,6 @@
 bazar-0.1.0-07a0cd0
-vyshnia-0.1.0-f37c539
-vyshneva-theme-0.1.0-e22a3ff
+vyshnia-0.1.0-a47f9ec
+vyshneva-theme-0.1.0-a43f28a
 hodynnyk-1.0-b9b6ff8
 fpc-3.3.1-a1739be
-kernel-0.1.0-5cee0e1
+kernel-0.1.0-8ecf842
