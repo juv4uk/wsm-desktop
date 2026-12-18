@@ -57,18 +57,18 @@ begin
   Check('усі 256 байтів мають різні кодові точки', UniqueCount = 256);
 
   { Українські літери, що відрізняють KOI8-U від KOI8-R. }
-  Check('A4 = є', Koi8uToCodepoint($A4) = $0454);
-  Check('A6 = і', Koi8uToCodepoint($A6) = $0456);
-  Check('A7 = ї', Koi8uToCodepoint($A7) = $0457);
-  Check('AD = ґ', Koi8uToCodepoint($AD) = $0491);
-  Check('B4 = Є', Koi8uToCodepoint($B4) = $0404);
-  Check('B6 = І', Koi8uToCodepoint($B6) = $0406);
-  Check('B7 = Ї', Koi8uToCodepoint($B7) = $0407);
-  Check('BD = Ґ', Koi8uToCodepoint($BD) = $0490);
-  Check('80 = горизонтальна риска', Koi8uToCodepoint($80) = $2500);
-  Check('A5 = верхній лівий кут', Koi8uToCodepoint($A5) = $2554);
-  Check('AE = нижній правий кут', Koi8uToCodepoint($AE) = $255D);
-  Check('BE = перехрестя подвійних ліній', Koi8uToCodepoint($BE) = $256C);
+  Check('A4 = є', CodePointForByte($A4) = $0454);
+  Check('A6 = і', CodePointForByte($A6) = $0456);
+  Check('A7 = ї', CodePointForByte($A7) = $0457);
+  Check('AD = ґ', CodePointForByte($AD) = $0491);
+  Check('B4 = Є', CodePointForByte($B4) = $0404);
+  Check('B6 = І', CodePointForByte($B6) = $0406);
+  Check('B7 = Ї', CodePointForByte($B7) = $0407);
+  Check('BD = Ґ', CodePointForByte($BD) = $0490);
+  Check('80 = горизонтальна риска', CodePointForByte($80) = $2500);
+  Check('A5 = верхній лівий кут', CodePointForByte($A5) = $2554);
+  Check('AE = нижній правий кут', CodePointForByte($AE) = $255D);
+  Check('BE = перехрестя подвійних ліній', CodePointForByte($BE) = $256C);
 end;
 
 procedure TestByteGrid;
@@ -137,7 +137,7 @@ begin
   begin
     KCell.Value := Byte(I);
     KCell.Attr := I and (AttrInverse or AttrUnderline or AttrDim);
-    UCell.Ch := LongInt(Koi8uToCodepoint(Byte(I)));
+    UCell.Ch := LongInt(CodePointForByte(Byte(I)));
     UCell.Attr := KCell.Attr;
 
     FrameInit(Actual, CellW, CellH);
