@@ -256,16 +256,9 @@ begin
     Exit;
   Failure := Code;
   if Node >= 0 then
-  begin
-    WriteLn('PROBE code=', Ord(Code), ' kind=', Ord(Tree^.Nodes[Node].Kind),
-      ' off=', Tree^.Nodes[Node].StartOffset);
     FailureOffset := Tree^.Nodes[Node].StartOffset
-  end
   else
-  begin
-    WriteLn('PROBE code=', Ord(Code), ' node=-1');
     FailureOffset := 0;
-  end;
 end;
 
 { ---------- байти ---------- }
@@ -809,11 +802,12 @@ end;
 function AssignableDesc(D: LongInt; const E: TExpr): Boolean;
 begin
   if IsSetDesc(D) or IsSetDesc(E.Desc) then
-    { Множина сумісна з множиною того самого базового типу або з маскою без
-      власного типу: сталою чи обчисленою (діапазон у конструкторі множини
-      дає саме таку). Множину в число не пускаємо: це різні типи. }
+    { Множина приймає множину того самого базового типу, а все інше
+      перевіряється тими самими правилами, що для LongWord: маска може бути
+      сталою, обчисленою чи діапазоном у конструкторі. Множину в число не
+      пускаємо — це різні типи. }
     AssignableDesc := (D = E.Desc) or
-      (IsSetDesc(D) and (E.Desc < 0) and ((E.Cls = ecS) or (E.Cls = ecU)))
+      (IsSetDesc(D) and Assignable(ttLongWord, E))
   else if IsEnumerationDesc(D) then
     AssignableDesc := E.Desc = D
   else if IsEnumerationDesc(E.Desc) then
