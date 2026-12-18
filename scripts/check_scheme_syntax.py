@@ -52,15 +52,19 @@ def read_scheme_source(path: Path) -> str:
     return data.decode("utf-8")
 
 
-def read_source(path: Path) -> str:
-    """Read repository source by its declared source-code encoding."""
+def read_source(path: Path, errors: str = "strict") -> str:
+    """Read repository source by its declared source-code encoding.
+
+    Markdown, JSON, YAML and protocol files stay UTF-8. Tracked implementation
+    sources already migrated by the Pascal source pass use KOI8-U bytes.
+    """
     if path.suffix == ".py":
         return read_python_source(path)
     if path.suffix == ".scm":
         return read_scheme_source(path)
     if path.suffix.lower() in KOI8U_SUFFIXES or path.name in {"Makefile", "GNUmakefile"}:
-        return path.read_bytes().decode("koi8_u")
-    return path.read_text(encoding="utf-8")
+        return path.read_bytes().decode("koi8_u", errors=errors)
+    return path.read_text(encoding="utf-8", errors=errors)
 
 
 def scan(path: Path, source: str) -> None:
