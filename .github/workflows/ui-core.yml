@@ -369,6 +369,12 @@ jobs:
               -oui/build/vy-text-selftest ui/tests/vy_text_selftest.lpr
           ui/build/vy-text-selftest
 
+      - name: Star seed self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-seed-selftest ui/tests/vy_seed_selftest.lpr
+          ui/build/vy-seed-selftest --selftest
+
       - name: Theme self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \

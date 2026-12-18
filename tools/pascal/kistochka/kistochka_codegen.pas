@@ -134,6 +134,9 @@ type
     { Адреса імені в тексті свого модуля. }
     Offset: PtrInt;
     Length: LongInt;
+    { Модуль, у якому ім'я оголошено: те саме ім'я в іншому модулі — інше
+      ім'я, як у FPC. }
+    Module: LongInt;
     IsConst: Boolean;
     Place: TPlace;
     Displacement: LongInt;
@@ -146,6 +149,8 @@ type
   TRoutine = record
     Offset: PtrInt;
     Length: LongInt;
+    { Модуль, у якому підпрограму оголошено. }
+    Module: LongInt;
     Position: LongInt;
     IsFunction: Boolean;
     ResultType: TTypeId;
@@ -163,7 +168,7 @@ type
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
   end;
 
-  TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer);
+  TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer, dkSet);
 
   { Опис типу. Скалярні типи мають індекс Ord(TTypeId). }
   TDesc = record
@@ -187,6 +192,8 @@ type
   TUserType = record
     NameOffset: PtrInt;
     NameLength, Desc: LongInt;
+    { Модуль, у якому тип названо. }
+    Module: LongInt;
     { Тип названо раніше, ніж оголошено: `PRec = ^TRec` перед
       `TRec = record …`. Місце в Descs уже виділене, вміст
       допишеться, коли оголошення з'явиться. }
@@ -218,6 +225,8 @@ var
   Text: PChar;
   TextLength: LongInt;
   Tree: PAstArena;
+  { Модуль, який зараз збирається: його власні імена видно першими. }
+  CompilingModule: LongInt;
   Buffer: ^TImage;
   Size: LongInt;
   Failure: TCodeError;
@@ -458,9 +467,33 @@ procedure NameSpan(Node: TAstNodeId; out Offset, Length: LongInt);
 var
   Lexer: TLexer;
   Token: TToken;
-  Start: LongInt;
+  Start, I: LongInt;
+  C: Char;
 begin
   Start := Tree^.Nodes[Node].StartOffset;
+  { Швидкий шлях: вузол зазвичай починається просто з імені, без дужок.
+    Тоді повний лексер не потрібен — межа імені є пробігом літер імені від
+    Start, і саме такий span повернув би LexerNext: SkipTrivia на літері
+    імені нічого не з'їдає, а ReadIdentifier читає той самий пробіг. Дужки,
+    пробіли й коментарі лишаються на повільному шляху нижче. }
+  if (Text <> nil) and (Start >= 0) and (Start < TextLength) then
+  begin
+    C := Text[Start];
+    if ((C >= 'a') and (C <= 'z')) or ((C >= 'A') and (C <= 'Z')) or
+       (C = '_') then
+    begin
+      I := Start + 1;
+      while (I < TextLength) and
+            (((Text[I] >= 'a') and (Text[I] <= 'z')) or
+             ((Text[I] >= 'A') and (Text[I] <= 'Z')) or
+             ((Text[I] >= '0') and (Text[I] <= '9')) or
+             (Text[I] = '_')) do
+        I := I + 1;
+      Offset := Start;
+      Length := I - Start;
+      Exit;
+    end;
+  end;
   LexerInit(Lexer, Text + Start, TextLength - Start);
   repeat
     Token := LexerNext(Lexer);
@@ -649,7 +682,7 @@ end;
 
 function ScalarOf(D: LongInt): TTypeId;
 begin
-  if (D >= 0) and (Descs[D].Kind in [dkScalar, dkEnum]) then
+  if (D >= 0) and (Descs[D].Kind in [dkScalar, dkEnum, dkSet]) then
     ScalarOf := Descs[D].Scalar
   else
     ScalarOf := ttNone;
@@ -663,6 +696,32 @@ end;
 function IsEnumerationDesc(D: LongInt): Boolean;
 begin
   IsEnumerationDesc := (D >= 0) and (Descs[D].Kind = dkEnum);
+end;
+
+{ Множина — окремий вид типу, хоч і зберігається як LongWord. Без цієї
+  ознаки `S := LongWord` і `LongWord := S` компілювалися б, а + - * над
+  множинами пішли б у цілу арифметику. }
+function IsSetDesc(D: LongInt): Boolean;
+begin
+  IsSetDesc := (D >= 0) and (Descs[D].Kind = dkSet);
+end;
+
+{ Опис множини: маска на 32 елементи. Один опис на базовий тип, щоб
+  `S := T` і `S = T` бачили той самий тип, а не два однакові. }
+function SetDesc(Target: LongInt; Node: TAstNodeId): LongInt;
+var
+  I: LongInt;
+begin
+  for I := DescCount - 1 downto Ord(High(TTypeId)) + 1 do
+    if (Descs[I].Kind = dkSet) and (Descs[I].Target = Target) then
+      Exit(I);
+  SetDesc := NewDesc(dkSet, Node);
+  if SetDesc < 0 then
+    Exit;
+  Descs[SetDesc].Scalar := ttLongWord;
+  Descs[SetDesc].Size := 4;
+  Descs[SetDesc].Align := 4;
+  Descs[SetDesc].Target := Target;
 end;
 
 function PointerTo(Target: LongInt; Node: TAstNodeId): LongInt;
@@ -682,6 +741,35 @@ begin
   end;
 end;
 
+{ Межі скалярного типу: High(T) і Low(T) для типу, а не масиву. }
+function TypeLimit(D: LongInt; Upper: Boolean): Int64;
+var
+  T: TTypeId;
+begin
+  TypeLimit := 0;
+  if D < 0 then
+    Exit;
+  T := ScalarOf(D);
+  if IsEnumerationDesc(D) then
+  begin
+    if Upper then
+      TypeLimit := Descs[D].Hi
+    else
+      TypeLimit := Descs[D].Lo;
+    Exit;
+  end;
+  case T of
+    ttByte: if Upper then TypeLimit := 255 else TypeLimit := 0;
+    ttShortInt: if Upper then TypeLimit := 127 else TypeLimit := -128;
+    ttWord: if Upper then TypeLimit := 65535 else TypeLimit := 0;
+    ttSmallInt: if Upper then TypeLimit := 32767 else TypeLimit := -32768;
+    ttLongWord: if Upper then TypeLimit := 4294967295 else TypeLimit := 0;
+    ttLongInt: if Upper then TypeLimit := 2147483647 else TypeLimit := -2147483648;
+    ttQWord: if Upper then TypeLimit := -1 else TypeLimit := 0;
+    ttInt64: if Upper then TypeLimit := $7FFFFFFFFFFFFFFF else TypeLimit := 0;
+  end;
+end;
+
 function ExprOfDesc(D: LongInt): TExpr;
 begin
   if IsPointerDesc(D) then
@@ -694,7 +782,7 @@ begin
   else
   begin
     Result := ExprOfType(ScalarOf(D));
-    if IsEnumerationDesc(D) then
+    if IsEnumerationDesc(D) or IsSetDesc(D) then
       Result.Desc := D;
   end;
 end;
@@ -708,13 +796,31 @@ begin
     StoreType := ScalarOf(D);
 end;
 
-function FindUserType(Offset, Length: LongInt): LongInt;
+function FindOwnUserType(Offset, Length: LongInt): LongInt;
 var
   I: LongInt;
 begin
   for I := 0 to UserTypeCount - 1 do
-    if SameName(UserTypes[I].NameOffset, UserTypes[I].NameLength, Offset,
-      Length) then
+    if (UserTypes[I].Module = CompilingModule) and
+       SameName(UserTypes[I].NameOffset, UserTypes[I].NameLength, Offset,
+         Length) then
+      Exit(I);
+  FindOwnUserType := -1;
+end;
+
+{ Ім'я типу: спершу власне, потім з інших уже зібраних модулів — від
+  останнього до першого. Так само FPC бере ім'я з останнього модуля в uses. }
+function FindUserType(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  I := FindOwnUserType(Offset, Length);
+  if I >= 0 then
+    Exit(I);
+  for I := UserTypeCount - 1 downto 0 do
+    if (UserTypes[I].Module <> CompilingModule) and
+       SameName(UserTypes[I].NameOffset, UserTypes[I].NameLength, Offset,
+         Length) then
       Exit(I);
   FindUserType := -1;
 end;
@@ -746,7 +852,14 @@ end;
 
 function AssignableDesc(D: LongInt; const E: TExpr): Boolean;
 begin
-  if IsEnumerationDesc(D) then
+  if IsSetDesc(D) or IsSetDesc(E.Desc) then
+    { Множина приймає множину того самого базового типу, а все інше
+      перевіряється тими самими правилами, що для LongWord: маска може бути
+      сталою, обчисленою чи діапазоном у конструкторі. Множину в число не
+      пускаємо — це різні типи. }
+    AssignableDesc := (D = E.Desc) or
+      (IsSetDesc(D) and Assignable(ttLongWord, E))
+  else if IsEnumerationDesc(D) then
     AssignableDesc := E.Desc = D
   else if IsEnumerationDesc(E.Desc) then
     AssignableDesc := False
@@ -770,22 +883,52 @@ begin
   FindLocal := -1;
 end;
 
-function FindGlobal(Offset, Length: LongInt): LongInt;
+function FindOwnGlobal(Offset, Length: LongInt): LongInt;
 var
   I: LongInt;
 begin
   for I := 0 to GlobalCount - 1 do
-    if SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
+    if (Globals[I].Module = CompilingModule) and
+       SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
+      Exit(I);
+  FindOwnGlobal := -1;
+end;
+
+function FindGlobal(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  I := FindOwnGlobal(Offset, Length);
+  if I >= 0 then
+    Exit(I);
+  for I := GlobalCount - 1 downto 0 do
+    if (Globals[I].Module <> CompilingModule) and
+       SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
       Exit(I);
   FindGlobal := -1;
+end;
+
+function FindOwnRoutine(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  for I := 0 to RoutineCount - 1 do
+    if (Routines[I].Module = CompilingModule) and
+       SameName(Routines[I].Offset, Routines[I].Length, Offset, Length) then
+      Exit(I);
+  FindOwnRoutine := -1;
 end;
 
 function FindRoutine(Offset, Length: LongInt): LongInt;
 var
   I: LongInt;
 begin
-  for I := 0 to RoutineCount - 1 do
-    if SameName(Routines[I].Offset, Routines[I].Length, Offset, Length) then
+  I := FindOwnRoutine(Offset, Length);
+  if I >= 0 then
+    Exit(I);
+  for I := RoutineCount - 1 downto 0 do
+    if (Routines[I].Module <> CompilingModule) and
+       SameName(Routines[I].Offset, Routines[I].Length, Offset, Length) then
       Exit(I);
   FindRoutine := -1;
 end;
@@ -1144,6 +1287,7 @@ begin
 end;
 
 function IsComparison(Op: LongInt): Boolean; forward;
+function IsSetLiteralNode(Node: TAstNodeId): Boolean; forward;
 
 function TryConst(Node: TAstNodeId; out E: TExpr): Boolean;
 var
@@ -1152,6 +1296,7 @@ var
   Symbol: TSymbol;
   Op, Offset, Length: LongInt;
   Mask: Int64;
+  Bit: Int64;
   AllConst: Boolean;
 begin
   TryConst := False;
@@ -1168,7 +1313,21 @@ begin
         Operand := Tree^.Nodes[Node].FirstChild;
         while Operand >= 0 do
         begin
-          if TryConst(Operand, L) and (L.Value >= 0) and (L.Value < 32) then
+          { Діапазон lo..hi у конструкторі множини — це всі біти від lo до hi. }
+          if (Tree^.Nodes[Operand].Kind = akBinaryExpression) and
+             (Tree^.Nodes[Operand].OperatorCode = Ord(tkRange)) and
+             TryConst(Tree^.Nodes[Operand].FirstChild, L) and
+             TryConst(Tree^.Nodes[Operand].LastChild, R) and
+             (L.Value >= 0) and (R.Value < 32) and (L.Value <= R.Value) then
+          begin
+            Bit := L.Value;
+            while Bit <= R.Value do
+            begin
+              Mask := Mask or (Int64(1) shl Bit);
+              Inc(Bit);
+            end;
+          end
+          else if TryConst(Operand, L) and (L.Value >= 0) and (L.Value < 32) then
             Mask := Mask or (Int64(1) shl L.Value)
           else
             AllConst := False;
@@ -1176,7 +1335,10 @@ begin
         end;
         if AllConst then
         begin
-          E := ConstExprOf(ecU, Mask);
+          { Маска — значення LongWord: біт 31 ще додатний, тож клас
+            знаковий. З ecU присвоєння множині відхилялося б:
+            Assignable не пускає беззнакову сталу в жоден тип, крім QWord. }
+          E := ConstExprOf(ecS, Mask);
           TryConst := True;
         end;
       end
@@ -1191,7 +1353,21 @@ begin
         AllConst := True;
         while Operand >= 0 do
         begin
-          if TryConst(Operand, L) and (L.Value >= 0) and (L.Value < 32) then
+          { Діапазон lo..hi у конструкторі множини — це всі біти від lo до hi. }
+          if (Tree^.Nodes[Operand].Kind = akBinaryExpression) and
+             (Tree^.Nodes[Operand].OperatorCode = Ord(tkRange)) and
+             TryConst(Tree^.Nodes[Operand].FirstChild, L) and
+             TryConst(Tree^.Nodes[Operand].LastChild, R) and
+             (L.Value >= 0) and (R.Value < 32) and (L.Value <= R.Value) then
+          begin
+            Bit := L.Value;
+            while Bit <= R.Value do
+            begin
+              Mask := Mask or (Int64(1) shl Bit);
+              Inc(Bit);
+            end;
+          end
+          else if TryConst(Operand, L) and (L.Value >= 0) and (L.Value < 32) then
             Mask := Mask or (Int64(1) shl L.Value)
           else
             AllConst := False;
@@ -1199,7 +1375,10 @@ begin
         end;
         if AllConst then
         begin
-          E := ConstExprOf(ecU, Mask);
+          { Маска — значення LongWord: біт 31 ще додатний, тож клас
+            знаковий. З ecU присвоєння множині відхилялося б:
+            Assignable не пускає беззнакову сталу в жоден тип, крім QWord. }
+          E := ConstExprOf(ecS, Mask);
           TryConst := True;
         end;
       end;
@@ -1271,6 +1450,13 @@ begin
 
     akBinaryExpression:
       begin
+        { Конструктор множини праворуч чи ліворуч: + - * дали б цілу
+          арифметику. Хай це вирішує Binary, а не згортка. }
+        if ((Op = Ord(tkPlus)) or (Op = Ord(tkMinus)) or
+            (Op = Ord(tkStar))) and
+           (IsSetLiteralNode(Tree^.Nodes[Node].FirstChild) or
+            IsSetLiteralNode(Tree^.Nodes[Node].LastChild)) then
+          Exit;
         if not TryConst(Tree^.Nodes[Node].FirstChild, L) then
           Exit;
         if not TryConst(Tree^.Nodes[Node].LastChild, R) then
@@ -1422,6 +1608,7 @@ begin
   Descs[D].Align := 1;
   UserTypes[UserTypeCount].NameOffset := PtrInt(Text) + Offset;
   UserTypes[UserTypeCount].NameLength := Length;
+  UserTypes[UserTypeCount].Module := CompilingModule;
   UserTypes[UserTypeCount].Desc := D;
   UserTypes[UserTypeCount].IsForward := True;
   Inc(UserTypeCount);
@@ -1436,7 +1623,7 @@ function ArrayDesc(Node: TAstNodeId): LongInt;
 var
   Bounds: array[0..15] of Int64;
   Child, Last: TAstNodeId;
-  Dims, I, Elem: LongInt;
+  Dims, I, Elem, IndexDesc: LongInt;
   Lo, Hi: TExpr;
   D: LongInt;
   Total: Int64;
@@ -1445,6 +1632,47 @@ begin
   Dims := 0;
   Child := Tree^.Nodes[Node].FirstChild;
   Last := Tree^.Nodes[Node].LastChild;
+  if Tree^.Nodes[Node].Value = KISTOCHKA_ARRAY_INDEX_TYPE then
+  begin
+    { `array[TEnum] of T`: один вимір, а межами є діапазон значень
+      переліку (0..High(TEnum)), як у FPC. Індекс-тип мусить бути
+      переліком; Byte, Boolean чи Char лишаються відмовою, бо їхня
+      місткість не виводиться з оголошення типу. }
+    if (Child < 0) or (Child = Last) or
+       (Tree^.Nodes[Child].NextSibling <> Last) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    IndexDesc := NamedTypeDesc(Child);
+    if IndexDesc < 0 then
+      Exit;
+    if Descs[IndexDesc].Kind <> dkEnum then
+    begin
+      Fail(ceUnsupported, Child);
+      Exit;
+    end;
+    Elem := ResolveType(Last);
+    if Elem < 0 then
+      Exit;
+    Total := (Int64(Descs[IndexDesc].Hi) - Descs[IndexDesc].Lo + 1) *
+      Descs[Elem].Size;
+    if Total > MaxAggregate then
+    begin
+      Fail(ceTooLarge, Node);
+      Exit;
+    end;
+    D := NewDesc(dkArray, Node);
+    if D < 0 then
+      Exit;
+    Descs[D].Lo := Descs[IndexDesc].Lo;
+    Descs[D].Hi := Descs[IndexDesc].Hi;
+    Descs[D].Elem := Elem;
+    Descs[D].Size := LongInt(Total);
+    Descs[D].Align := Descs[Elem].Align;
+    ArrayDesc := D;
+    Exit;
+  end;
   while (Child >= 0) and (Child <> Last) do
   begin
     if Dims >= 8 then
@@ -1727,10 +1955,10 @@ begin
         if Target < 0 then
           ResolveType := -1
         else if (Descs[Target].Kind = dkEnum) and (Descs[Target].Hi < 32) then
-          ResolveType := Ord(ttLongWord)
+          ResolveType := SetDesc(Target, Node)
         else if (Descs[Target].Kind = dkScalar) and
                 (Descs[Target].Size = 1) then
-          ResolveType := Ord(ttLongWord)
+          ResolveType := SetDesc(Target, Node)
         else
           Fail(ceUnsupported, Node);
       end;
@@ -1843,7 +2071,9 @@ begin
   E := Expression(IndexNode);
   if Failure <> ceNone then
     Exit;
-  if E.Cls <> ecS then
+  { Індекс може бути й беззнаковим: ядро індексує масиви через
+    PtrUInt (wsm.kheap: BlockMap[ByteIndex]). FPC це дозволяє. }
+  if (E.Cls <> ecS) and (E.Cls <> ecU) then
   begin
     Fail(ceTypeMismatch, IndexNode);
     Exit;
@@ -1952,7 +2182,7 @@ begin
   Result.IsConst := False;
   if Failure <> ceNone then
     Exit;
-  if (D < 0) or not ((Descs[D].Kind in [dkScalar, dkEnum]) or
+  if (D < 0) or not ((Descs[D].Kind in [dkScalar, dkEnum, dkSet]) or
     IsPointerDesc(D)) then
   begin
     Fail(ceTypeMismatch, Node);
@@ -2443,9 +2673,9 @@ const
   MaxHits = 64;
 var
   Left, SetNode, Item, LowNode, HighNode: TAstNodeId;
-  L, Lo, Hi: TExpr;
+  L, R, Lo, Hi: TExpr;
   Hits: array[0..MaxHits - 1] of LongInt;
-  HitCount, Next, Done, I: LongInt;
+  HitCount, Next, Done, I, Skip: LongInt;
 begin
   Result := ExprOfType(ttBoolean);
   Left := Tree^.Nodes[Node].FirstChild;
@@ -2457,6 +2687,33 @@ begin
      (L.Cls = ecU) then
   begin
     Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+
+  { Множина-значення (змінна чи вираз типу set of T): перевіряємо біт у масці.
+    Значення X вже в rax, тож ховаємо його на стеку, поки рахуємо маску. }
+  if not ((Tree^.Nodes[SetNode].Kind = akExpression) and
+     (Tree^.Nodes[SetNode].OperatorCode = Ord(tkLBracket))) then
+  begin
+    Emit($50);                         { push rax: значення X }
+    R := Expression(SetNode);
+    if Failure <> ceNone then
+      Exit;
+    if (R.Cls <> ecS) and (R.Cls <> ecU) then
+    begin
+      Fail(ceTypeMismatch, SetNode);
+      Exit;
+    end;
+    Emit($59);                         { pop rcx: X }
+    Emit3($48, $81, $F9);              { cmp rcx, 32 }
+    EmitNumber(32, 4);
+    Skip := Jump($0F, $83);            { jae: поза множиною }
+    Emit3($48, $D3, $E8);              { shr rax, cl }
+    Emit3($83, $E0, $01);              { and eax, 1 }
+    Done := Jump($E9, 0);
+    Land(Skip);
+    Emit2($31, $C0);                   { xor eax, eax }
+    Land(Done);
     Exit;
   end;
   HitCount := 0;
@@ -2514,6 +2771,14 @@ begin
   Land(Done);
 end;
 
+{ Вузол — конструктор множини [a, b], можливо загорнутий в обгортку виразу. }
+function IsSetLiteralNode(Node: TAstNodeId): Boolean;
+begin
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  IsSetLiteralNode := (Node >= 0) and (Tree^.Nodes[Node].Kind = akSetLiteral);
+end;
+
 function Binary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   Left, Right: TAstNodeId;
@@ -2522,6 +2787,7 @@ var
   Skip: LongInt;
   Code: Byte;
   Unsigned: Boolean;
+  ElemSize: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -2558,6 +2824,24 @@ begin
   Emit3($48, $89, $C1);                  { mov rcx, rax }
   Emit($58);                             { pop rax }
 
+  if IsSetDesc(L.Desc) or IsSetDesc(R.Desc) or
+     IsSetLiteralNode(Left) or IsSetLiteralNode(Right) then
+  begin
+    { + - * над множинами у FPC — це побітові or / and / and not. Поки не
+      реалізовано, відмовляємо: інакше [kA] + [kA] дало б маску 2, тобто
+      [kB], і компілятор сказав би «зібралося». Порівняння лишаємо. }
+    if not IsComparison(Op) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if IsSetDesc(L.Desc) and IsSetDesc(R.Desc) and (L.Desc <> R.Desc) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+  end;
+
   if IsEnumerationDesc(L.Desc) or IsEnumerationDesc(R.Desc) then
   begin
     if (L.Desc <> R.Desc) or not IsComparison(Op) then
@@ -2565,6 +2849,34 @@ begin
       Fail(ceTypeMismatch, Node);
       Exit;
     end;
+  end;
+
+  { Арифметика вказівників мусить бути ДО перевірки збігу класів:
+    у PByte + 2 ліворуч ecP, праворуч ecS, і перевірка інакше падає. }
+  if (L.Cls = ecP) and
+     ((Op = Ord(tkPlus)) or (Op = Ord(tkMinus))) and
+     ClassIsInt(R.Cls) then
+  begin
+    { FPC масштабує зсув на розмір цільового типу: ^LongInt + 1
+      зсуває на 4 байти, PByte + 1 — на один. Перевірено на еталоні. }
+    ElemSize := 1;
+    if (L.Desc >= 0) and IsPointerDesc(L.Desc) and
+       (Descs[L.Desc].Target >= 0) then
+      ElemSize := Descs[Descs[L.Desc].Target].Size;
+    if ElemSize < 1 then
+      ElemSize := 1;
+    if ElemSize > 1 then
+    begin
+      Emit3($48, $69, $C9);              { imul rcx, rcx, imm32 }
+      EmitNumber(ElemSize, 4);
+    end;
+    if Op = Ord(tkPlus) then
+      Emit3($48, $01, $C8)               { add rax, rcx }
+    else
+      Emit3($48, $29, $C8);              { sub rax, rcx }
+    Result := ExprOfDesc(L.Desc);
+    Result.IsConst := False;
+    Exit;
   end;
 
   if L.Cls <> R.Cls then
@@ -2799,17 +3111,31 @@ begin
     if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
        FindSymbol(Inner, Symbol) then
       D := Symbol.Desc;
-    if (D < 0) or (Descs[D].Kind <> dkArray) then
+    if (D >= 0) and (Descs[D].Kind = dkArray) then
     begin
-      Fail(ceTypeMismatch, Node);
+      if NameIs(Callee, 'high') then
+        LoadImmediate(0, Descs[D].Hi)
+      else
+        LoadImmediate(0, Descs[D].Lo);
+      Result := ExprOfType(ttLongInt);
+      Result.IsConst := False;
       Exit;
     end;
-    if NameIs(Callee, 'high') then
-      LoadImmediate(0, Descs[D].Hi)
-    else
-      LoadImmediate(0, Descs[D].Lo);
-    Result := ExprOfType(ttLongInt);
-    Result.IsConst := False;
+    { High(T)/Low(T) для типу: межі самого типу, як High(QWord). }
+    D := -1;
+    if Inner >= 0 then
+      D := ResolveType(Inner);
+    if D >= 0 then
+    begin
+      if NameIs(Callee, 'high') then
+        LoadImmediate(0, TypeLimit(D, True))
+      else
+        LoadImmediate(0, TypeLimit(D, False));
+      Result := ExprOfType(ScalarOf(D));
+      Result.IsConst := False;
+      Exit;
+    end;
+    Fail(ceTypeMismatch, Node);
     Exit;
   end;
 
@@ -2838,10 +3164,18 @@ var
   Offset, Length, Index: LongInt;
 begin
   CastPointerDesc := -1;
-  if Tree^.Nodes[Callee].Kind <> akIdentifier then
-    Exit;
   Offset := Tree^.Nodes[Callee].StartOffset;
   Length := NodeLength(Callee);
+  { `Pointer` — ключове слово, тож вузол може бути не akIdentifier.
+    Перевіряємо його ДО перевірки виду, інакше Pointer(X) не працює
+    взагалі, хоч PointerTo(-1) для нього вже є. }
+  if WordIs(Offset, Length, 'pointer') then
+  begin
+    CastPointerDesc := PointerTo(-1, Callee);
+    Exit;
+  end;
+  if Tree^.Nodes[Callee].Kind <> akIdentifier then
+    Exit;
   if WordIs(Offset, Length, 'pointer') then CastPointerDesc := PointerTo(-1, Callee)
   else if WordIs(Offset, Length, 'pbyte') then CastPointerDesc := PointerTo(Ord(ttByte), Callee)
   else if WordIs(Offset, Length, 'pword') then CastPointerDesc := PointerTo(Ord(ttWord), Callee)
@@ -2903,7 +3237,11 @@ begin
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
-  if (E.Cls <> ecS) and (E.Cls <> ecU) and (E.Cls <> ecC) then
+  { Вказівник — це вже 64-бітне значення, тож приведення до цілого
+    нічого не кодує, лише змінює тип. Саме так ядро рахує
+    PtrUInt(P) і LongInt(P). }
+  if (E.Cls <> ecS) and (E.Cls <> ecU) and (E.Cls <> ecC) and
+     (E.Cls <> ecP) then
   begin
     Fail(ceTypeMismatch, Node);
     Exit;
@@ -3312,7 +3650,7 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
-  if (Descs[D].Kind in [dkScalar, dkEnum, dkPointer]) then
+  if (Descs[D].Kind in [dkScalar, dkEnum, dkPointer, dkSet]) then
   begin
     Emit($50);                           { push rax: адреса }
     ExpressionForDesc(Last, D);
@@ -3399,7 +3737,10 @@ begin
     Fail(ceTypeMismatch, First)
   else
   begin
-    if IsEnumerationDesc(Symbol.Desc) then
+    { Перелік і множина мають власний дескриптор: перевіряти присвоєння
+      треба за ним, а не за скалярним TypeId, інакше `S := T` для множин
+      виглядає як «множина в LongWord» і відмовляє. }
+    if IsEnumerationDesc(Symbol.Desc) or IsSetDesc(Symbol.Desc) then
       ExpressionForDesc(Tree^.Nodes[Node].LastChild, Symbol.Desc)
     else
       ExpressionFor(Tree^.Nodes[Node].LastChild, Symbol.TypeId);
@@ -4799,27 +5140,28 @@ begin
     (TypeByName(Offset, Length) <> ttNone);
 end;
 
-function TakenGlobally(Node: TAstNodeId): Boolean;
+function TakenInModule(Node: TAstNodeId): Boolean;
 var
   Offset, Length: LongInt;
 begin
   NameSpan(Node, Offset, Length);
-  TakenGlobally := Reserved(Node) or (FindGlobal(Offset, Length) >= 0) or
-    (FindUserType(Offset, Length) >= 0) or
-    (FindRoutine(Offset, Length) >= 0) or
+  TakenInModule := Reserved(Node) or (FindOwnGlobal(Offset, Length) >= 0) or
+    (FindOwnUserType(Offset, Length) >= 0) or
+    (FindOwnRoutine(Offset, Length) >= 0) or
     ((ProgramName >= 0) and SameName(PtrInt(Text) + Offset, Length,
       Tree^.Nodes[ProgramName].StartOffset, NodeLength(ProgramName)));
 end;
 
 procedure AddGlobal(Node: TAstNodeId; const Symbol: TSymbol);
 begin
-  if TakenGlobally(Node) then
+  if TakenInModule(Node) then
     Fail(ceDuplicateName, Node)
   else if GlobalCount >= KISTOCHKA_MAX_VARIABLES then
     Fail(ceTooLarge, Node)
   else
   begin
     Globals[GlobalCount] := Symbol;
+    Globals[GlobalCount].Module := CompilingModule;
     NameAddress(Node, Globals[GlobalCount].Offset, Globals[GlobalCount].Length);
     Inc(GlobalCount);
   end;
@@ -4850,6 +5192,7 @@ function BlankSymbol: TSymbol;
 begin
   Result.Offset := 0;
   Result.Length := 0;
+  Result.Module := 0;
   Result.IsConst := False;
   Result.Place := plGlobal;
   Result.Displacement := 0;
@@ -5015,7 +5358,7 @@ begin
     end;
     { Вперед названий тип: дописуємо вміст у вже виділене місце,
       щоб вказівники, створені раніше, побачили справжній опис. }
-    FwdIndex := FindUserType(Tree^.Nodes[Name].StartOffset,
+    FwdIndex := FindOwnUserType(Tree^.Nodes[Name].StartOffset,
       NodeLength(Name));
     if (FwdIndex >= 0) and UserTypes[FwdIndex].IsForward then
     begin
@@ -5024,13 +5367,14 @@ begin
       Declaration := Tree^.Nodes[Declaration].NextSibling;
       Continue;
     end;
-    if TakenGlobally(Name) or (UserTypeCount >= MaxUserTypes) then
+    if TakenInModule(Name) or (UserTypeCount >= MaxUserTypes) then
     begin
       Fail(ceDuplicateName, Name);
       Exit;
     end;
     NameAddress(Name, UserTypes[UserTypeCount].NameOffset,
       UserTypes[UserTypeCount].NameLength);
+    UserTypes[UserTypeCount].Module := CompilingModule;
     UserTypes[UserTypeCount].Desc := D;
     Inc(UserTypeCount);
     if Descs[D].Kind = dkEnum then
@@ -5100,7 +5444,7 @@ begin
     Fail(ceTypeMismatch, Name);
     Exit;
   end;
-  if TakenGlobally(Name) and (Current < 0) then
+  if TakenInModule(Name) and (Current < 0) then
   begin
     Fail(ceDuplicateName, Name);
     Exit;
@@ -5158,7 +5502,7 @@ begin
     Fail(ceTooLarge, Name);
     Exit;
   end;
-  if TakenGlobally(Name) and (Current < 0) then
+  if TakenInModule(Name) and (Current < 0) then
   begin
     Fail(ceDuplicateName, Name);
     Exit;
@@ -5296,13 +5640,13 @@ begin
   IsForwardDecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0;
   { Тіло підпрограми, раніше оголошеної forward, займає її місце в таблиці. }
   NameSpan(Name, ForwardOffset, ForwardLength);
-  Current := FindRoutine(ForwardOffset, ForwardLength);
+  Current := FindOwnRoutine(ForwardOffset, ForwardLength);
   if (Current >= 0) and Routines[Current].IsForward and not IsForwardDecl then
     Resolving := True
   else
   begin
     Resolving := False;
-    if TakenGlobally(Name) then
+    if TakenInModule(Name) then
     begin
       Fail(ceDuplicateName, Name);
       Exit;
@@ -5311,6 +5655,7 @@ begin
     Inc(RoutineCount);
   end;
   NameAddress(Name, Routines[Current].Offset, Routines[Current].Length);
+  Routines[Current].Module := CompilingModule;
   Routines[Current].Position := Size;
   Routines[Current].IsForward := IsForwardDecl;
   if IsForwardDecl then
@@ -5612,7 +5957,7 @@ function NextUsedUnit(Source: PChar; SourceLength: LongInt;
   var Cursor: LongInt; out NameOffset, NameLength: LongInt;
   out Qualified: Boolean): Boolean;
 var
-  Lexer, Saved: TLexer;
+  Lexer: TLexer;
   Token: TToken;
   InUses, Expect: Boolean;
 begin
@@ -5653,19 +5998,17 @@ begin
       NameOffset := Token.Offset;
       NameLength := Token.Length;
       Expect := False;
-      { Ім'я модуля може бути крапковим: wsm.memmap — один модуль, файл
-        wsm.memmap.pas. }
+      { Складені імена модулів у uses не входять до поточного
+        контракту Кісточки. Зчитуємо все ім'я, але позначаємо його
+        як неприпустиме, щоб завантажувач відмовив до пошуку файла. }
       repeat
-        Saved := Lexer;
         Token := LexerNext(Lexer);
         if Token.Kind <> tkDot then
           Break;
+        Qualified := True;
         Token := LexerNext(Lexer);
         if Token.Kind <> tkIdentifier then
-        begin
-          Qualified := True;
           Break;
-        end;
         NameLength := Token.Offset + Token.Length - NameOffset;
       until False;
       Cursor := NameOffset + NameLength;
@@ -5742,6 +6085,7 @@ var
 begin
   Body := -1;
   Unused := 0;
+  CompilingModule := Index;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
   Tree := Modules[Index].Arena;
@@ -5807,6 +6151,7 @@ begin
   Size := HeaderSize;
   Failure := ceNone;
   FailureOffset := 0;
+  CompilingModule := 0;
   GlobalCount := 0;
   GlobalSlots := 0;
   RoutineCount := 0;
