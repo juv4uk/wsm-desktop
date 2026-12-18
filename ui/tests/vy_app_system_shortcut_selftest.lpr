@@ -28,7 +28,7 @@ procedure BlankDraw(var G: TCellGrid); begin end;
 
 var
   Desk, Other, P, I: LongInt;
-  Spec: TActionSpec;
+  Spec, Found: TActionSpec;
   Err: TActionError;
 begin
   Failures := 0;
@@ -46,9 +46,9 @@ begin
   Spec.Availability := aaEnabled;
   Spec.Group := 'system';
   Spec.Contexts := [acDesk];
-  ActionRegistryRegister(AppActionRegistry(Desk)^, Spec, Err);
+  Check(AppActionRegister(Desk, Spec, Err), 'системну клавішу зареєстровано у Кроні');
 
-  { Дія іншої програми з тим самим сполученням, але не системна. }
+  { Спільний реєстр відхиляє повторне сполучення з іншого джерела. }
   FillChar(Spec, SizeOf(Spec), 0);
   Spec.Identifier := 'other.thing';
   Spec.Caption := 'Щось';
@@ -58,12 +58,20 @@ begin
   Spec.Availability := aaEnabled;
   Spec.Group := 'other';
   Spec.Contexts := [acDesk];
-  ActionRegistryRegister(AppActionRegistry(Other)^, Spec, Err);
+  Check(not AppActionRegister(Other, Spec, Err),
+    'Крона відхиляє повторне сполучення між програмами');
+
+  { Інша програма має власну комбінацію, яка не є системною. }
+  Spec.Identifier := 'other.thing';
+  Spec.Shortcut.Key := KeyF10 + 1;
+  Check(AppActionRegister(Other, Spec, Err),
+    'інше сполучення іншої програми реєструється у Кроні');
 
   { 1. Системне сполучення знаходиться. }
   P := AppSystemShortcut(KeyF10, ModsAlt, I);
   Check(P = Desk, 'системна дія знайдена у програмі Стіл');
-  Check((I >= 0) and (AppActionRegistry(Desk)^.Items[I].Identifier = 'system.shutdown'),
+  Check(AppActionAt(Desk, I, Found) and
+    (Found.Identifier = 'system.shutdown'),
     'і це саме вимкнення');
 
   { 2. Чуже сполучення не видається за системне. }

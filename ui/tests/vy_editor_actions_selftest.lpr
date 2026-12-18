@@ -31,14 +31,14 @@ end;
 { Чи доступний пункт меню програми-редактора. }
 function Enabled(const Id: string): Boolean;
 var
-  R: PActionRegistry;
+  R: TActionRegistry;
   I: LongInt;
 begin
-  R := AppActionRegistry(AppEditor);
-  if R = nil then
-    Exit(False);
-  I := ActionRegistryFindId(R^, Id);
-  Result := (I >= 0) and (R^.Items[I].Availability = aaEnabled);
+  Result := False;
+  if not AppActionSnapshot(AppEditor, R) then
+    Exit;
+  I := ActionRegistryFindId(R, Id);
+  Result := (I >= 0) and (R.Items[I].Availability = aaEnabled);
 end;
 
 begin

@@ -119,8 +119,15 @@ function ActionRegistrySourceAt(
   out Source: TActionSource
 ): Boolean;
 
+{ Повертає перший збіг ID; коли відомий власник, використовуйте пошук нижче. }
 function ActionRegistryFindId(
   const Registry: TActionRegistry;
+  const Identifier: string
+): LongInt;
+{ Пошук у межах власника; різні джерела можуть мати однакові текстові ID. }
+function ActionRegistryFindIdFromSource(
+  const Registry: TActionRegistry;
+  const Source: TActionSource;
   const Identifier: string
 ): LongInt;
 
@@ -372,6 +379,38 @@ begin
       Exit(I);
 end;
 
+function FindActionBySource(
+  const Registry: TActionRegistry;
+  const Source: TActionSource;
+  const Identifier: string
+): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  if (Registry.Count < 0) or (Registry.Count > ActionMax) then
+    Exit;
+  for I := 0 to Registry.Count - 1 do
+    if (Registry.Items[I].Identifier = Identifier) and
+       (((Source.Kind = askUnowned) and
+         (Registry.Items[I].Source.Kind = askUnowned) and
+         (Source.Identifier = '') and
+         (Registry.Items[I].Source.Identifier = '')) or
+        ActionSourceEqual(Registry.Items[I].Source, Source)) then
+      Exit(I);
+end;
+
+function ActionRegistryFindIdFromSource(
+  const Registry: TActionRegistry;
+  const Source: TActionSource;
+  const Identifier: string
+): LongInt;
+begin
+  Result := -1;
+  if not ActionSourceValid(Source) then
+    Exit;
+  Result := FindActionBySource(Registry, Source, Identifier);
+end;
 function ActionRegistryFindShortcut(
   const Registry: TActionRegistry;
   Key, Modifiers: LongInt
@@ -404,9 +443,9 @@ begin
   end;
   if not ActionFieldsValid(Action, Error) then
     Exit(False);
-  if ActionRegistryFindId(Registry, Action.Identifier) >= 0 then
+  if FindActionBySource(Registry, Action.Source, Action.Identifier) >= 0 then
   begin
-    Error := 'повторний ідентифікатор дії: ' + Action.Identifier;
+    Error := 'повторний ідентифікатор дії у джерелі: ' + Action.Identifier;
     Exit(False);
   end;
   if Action.Shortcut.Present and
@@ -604,10 +643,15 @@ var
   I: LongInt;
 begin
   Error := '';
-  I := ActionRegistryFindId(Registry, Identifier);
-  if I < 0 then
+  I := -1;
+  if (Registry.Count >= 0) and (Registry.Count <= ActionMax) then
+    for I := 0 to Registry.Count - 1 do
+      if (Registry.Items[I].Identifier = Identifier) and
+         (Registry.Items[I].Source.Kind = askUnowned) then
+        Break;
+  if (I < 0) or (I >= Registry.Count) then
   begin
-    Error := 'невідома дія: ' + Identifier;
+    Error := 'невідома дія без власника: ' + Identifier;
     Exit(False);
   end;
   if Registry.Items[I].Source.Kind <> askUnowned then
@@ -637,10 +681,10 @@ begin
     Error := 'некоректне джерело дії';
     Exit(False);
   end;
-  I := ActionRegistryFindId(Registry, Identifier);
+  I := ActionRegistryFindIdFromSource(Registry, Source, Identifier);
   if I < 0 then
   begin
-    Error := 'невідома дія: ' + Identifier;
+    Error := 'невідома дія цього джерела: ' + Identifier;
     Exit(False);
   end;
   if not ActionSourceEqual(Registry.Items[I].Source, Source) then
