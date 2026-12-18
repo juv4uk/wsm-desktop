@@ -1,0 +1,288 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  Спільна диспетчеризація дій до виконавців їхніх джерел.
+
+  Реєстр дій залишається єдиним джерелом опису, стану, контекстів і клавіш.
+  Цей модуль зберігає лише зв'язок «джерело -> виконавець»; він не копіює
+  дії й не залежить від віконного менеджера, графіки, ОС чи SysUtils.
+
+  Джерело має той самий обліковий сенс, що й у vy_actions: воно не є
+  криптографічним посвідченням коду, який викликає диспетчер.
+}
+unit vy_action_dispatch;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  vy_actions;
+
+type
+  TActionExecutorProc = function(OwnerContext, ActionIndex: LongInt): Boolean;
+
+  TActionExecutorEntry = record
+    Source: TActionSource;
+    OwnerContext: LongInt;
+    Execute: TActionExecutorProc;
+  end;
+
+  TActionExecutorRegistry = record
+    Count: LongInt;
+    Items: array[0..ActionMax - 1] of TActionExecutorEntry;
+  end;
+
+  TActionDispatchResult = (
+    adrExecuted,
+    adrRejected,
+    adrInvalidSource,
+    adrInvalidRegistry,
+    adrUnknownAction,
+    adrWrongOwner,
+    adrWrongContext,
+    adrDisabled,
+    adrNoExecutor
+  );
+
+procedure ActionExecutorRegistryInit(var Registry: TActionExecutorRegistry);
+
+{ Одне джерело реєструє один виконавець для всіх своїх дій. }
+function ActionExecutorRegister(
+  var Registry: TActionExecutorRegistry;
+  const Source: TActionSource;
+  OwnerContext: LongInt;
+  Execute: TActionExecutorProc;
+  out Error: TActionError
+): Boolean;
+
+{ Від'єднання джерела прибирає його виконавець. }
+function ActionExecutorUnregister(
+  var Registry: TActionExecutorRegistry;
+  const Source: TActionSource;
+  out Removed: Boolean;
+  out Error: TActionError
+): Boolean;
+
+{ Єдина операція від'єднання прибирає і дії джерела, і його виконавця. }
+function ActionSourceDisconnect(
+  var Actions: TActionRegistry;
+  var Executors: TActionExecutorRegistry;
+  const Source: TActionSource;
+  out ActionsRemoved: LongInt;
+  out ExecutorRemoved: Boolean;
+  out Error: TActionError
+): Boolean;
+
+{ Єдиний шлях доставки команди: перевірка джерела, контексту й доступності,
+  після чого викликається виконавець, зареєстрований саме цим джерелом. }
+function ActionDispatch(
+  const Actions: TActionRegistry;
+  const Executors: TActionExecutorRegistry;
+  const Source: TActionSource;
+  const Identifier: string;
+  Context: TActionContext;
+  out ActionIndex: LongInt
+): TActionDispatchResult;
+
+implementation
+
+procedure ActionExecutorRegistryInit(var Registry: TActionExecutorRegistry);
+begin
+  Registry.Count := 0;
+end;
+
+function ActionExecutorFind(
+  const Registry: TActionExecutorRegistry;
+  const Source: TActionSource
+): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  if (Registry.Count < 0) or (Registry.Count > ActionMax) or
+     not ActionSourceValid(Source) then
+    Exit;
+  for I := 0 to Registry.Count - 1 do
+    if ActionSourceEqual(Registry.Items[I].Source, Source) then
+      Exit(I);
+end;
+
+function ActionExecutorRegister(
+  var Registry: TActionExecutorRegistry;
+  const Source: TActionSource;
+  OwnerContext: LongInt;
+  Execute: TActionExecutorProc;
+  out Error: TActionError
+): Boolean;
+begin
+  Error := '';
+  if not ActionSourceValid(Source) then
+  begin
+    Error := 'некоректне джерело виконавця';
+    Exit(False);
+  end;
+  if OwnerContext < 0 then
+  begin
+    Error := 'контекст власника не може бути від''ємним';
+    Exit(False);
+  end;
+  if not Assigned(Execute) then
+  begin
+    Error := 'виконавцю потрібна процедура';
+    Exit(False);
+  end;
+  if Registry.Count < 0 then
+  begin
+    Error := 'пошкоджений лічильник виконавців';
+    Exit(False);
+  end;
+  if Registry.Count > ActionMax then
+  begin
+    Error := 'переповнений лічильник виконавців';
+    Exit(False);
+  end;
+  if ActionExecutorFind(Registry, Source) >= 0 then
+  begin
+    Error := 'джерело вже має виконавця';
+    Exit(False);
+  end;
+  if Registry.Count >= ActionMax then
+  begin
+    Error := 'реєстр виконавців заповнений';
+    Exit(False);
+  end;
+
+  Registry.Items[Registry.Count].Source := Source;
+  Registry.Items[Registry.Count].OwnerContext := OwnerContext;
+  Registry.Items[Registry.Count].Execute := Execute;
+  Inc(Registry.Count);
+  Result := True;
+end;
+
+function ActionExecutorUnregister(
+  var Registry: TActionExecutorRegistry;
+  const Source: TActionSource;
+  out Removed: Boolean;
+  out Error: TActionError
+): Boolean;
+var
+  I, WriteIndex: LongInt;
+begin
+  Removed := False;
+  Error := '';
+  if not ActionSourceValid(Source) then
+  begin
+    Error := 'некоректне джерело виконавця';
+    Exit(False);
+  end;
+  if (Registry.Count < 0) or (Registry.Count > ActionMax) then
+  begin
+    Error := 'пошкоджений лічильник виконавців';
+    Exit(False);
+  end;
+
+  I := ActionExecutorFind(Registry, Source);
+  if I < 0 then
+  begin
+    Result := True;
+    Exit;
+  end;
+
+  WriteIndex := I;
+  while WriteIndex < Registry.Count - 1 do
+  begin
+    Registry.Items[WriteIndex] := Registry.Items[WriteIndex + 1];
+    Inc(WriteIndex);
+  end;
+  Registry.Items[Registry.Count - 1] := Default(TActionExecutorEntry);
+  Dec(Registry.Count);
+  Removed := True;
+  Result := True;
+end;
+
+function ActionSourceDisconnect(
+  var Actions: TActionRegistry;
+  var Executors: TActionExecutorRegistry;
+  const Source: TActionSource;
+  out ActionsRemoved: LongInt;
+  out ExecutorRemoved: Boolean;
+  out Error: TActionError
+): Boolean;
+begin
+  ActionsRemoved := 0;
+  ExecutorRemoved := False;
+  Error := '';
+  if not ActionSourceValid(Source) then
+  begin
+    Error := 'некоректне джерело для від''єднання';
+    Exit(False);
+  end;
+  if (Actions.Count < 0) or (Actions.Count > ActionMax) or
+     (Executors.Count < 0) or (Executors.Count > ActionMax) then
+  begin
+    Error := 'пошкоджений реєстр під час від''єднання джерела';
+    Exit(False);
+  end;
+
+  { Після попередньої перевірки обидві операції не можуть відмовити:
+    модуль не викликає стороннього коду між двома змінами реєстрів. }
+  if not ActionRegistryRemoveSource(Actions, Source, ActionsRemoved, Error) then
+    Exit(False);
+  if not ActionExecutorUnregister(Executors, Source, ExecutorRemoved, Error) then
+    Exit(False);
+  Result := True;
+end;
+
+function ActionDispatch(
+  const Actions: TActionRegistry;
+  const Executors: TActionExecutorRegistry;
+  const Source: TActionSource;
+  const Identifier: string;
+  Context: TActionContext;
+  out ActionIndex: LongInt
+): TActionDispatchResult;
+var
+  ExecutorIndex: LongInt;
+begin
+  ActionIndex := -1;
+  Result := adrInvalidSource;
+  if not ActionSourceValid(Source) then
+    Exit;
+
+  Result := adrInvalidRegistry;
+  if (Actions.Count < 0) or (Actions.Count > ActionMax) or
+     (Executors.Count < 0) or (Executors.Count > ActionMax) then
+    Exit;
+
+  ActionIndex := ActionRegistryFindId(Actions, Identifier);
+  Result := adrUnknownAction;
+  if ActionIndex < 0 then
+    Exit;
+
+  Result := adrWrongOwner;
+  if not ActionSourceEqual(Actions.Items[ActionIndex].Source, Source) then
+    Exit;
+
+  Result := adrWrongContext;
+  if not ActionHasContext(Actions.Items[ActionIndex], Context) then
+    Exit;
+
+  Result := adrDisabled;
+  if not ActionCanRunInContext(Actions.Items[ActionIndex], Context) then
+    Exit;
+
+  ExecutorIndex := ActionExecutorFind(Executors, Source);
+  Result := adrNoExecutor;
+  if ExecutorIndex < 0 then
+    Exit;
+  if not Assigned(Executors.Items[ExecutorIndex].Execute) then
+    Exit;
+
+  if Executors.Items[ExecutorIndex].Execute(
+    Executors.Items[ExecutorIndex].OwnerContext, ActionIndex) then
+    Result := adrExecuted
+  else
+    Result := adrRejected;
+end;
+
+end.
