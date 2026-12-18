@@ -163,7 +163,7 @@ type
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
   end;
 
-  TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer);
+  TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer, dkSet);
 
   { Опис типу. Скалярні типи мають індекс Ord(TTypeId). }
   TDesc = record
@@ -649,7 +649,7 @@ end;
 
 function ScalarOf(D: LongInt): TTypeId;
 begin
-  if (D >= 0) and (Descs[D].Kind in [dkScalar, dkEnum]) then
+  if (D >= 0) and (Descs[D].Kind in [dkScalar, dkEnum, dkSet]) then
     ScalarOf := Descs[D].Scalar
   else
     ScalarOf := ttNone;
@@ -663,6 +663,32 @@ end;
 function IsEnumerationDesc(D: LongInt): Boolean;
 begin
   IsEnumerationDesc := (D >= 0) and (Descs[D].Kind = dkEnum);
+end;
+
+{ Множина — окремий вид типу, хоч і зберігається як LongWord. Без цієї
+  ознаки `S := LongWord` і `LongWord := S` компілювалися б, а + - * над
+  множинами пішли б у цілу арифметику. }
+function IsSetDesc(D: LongInt): Boolean;
+begin
+  IsSetDesc := (D >= 0) and (Descs[D].Kind = dkSet);
+end;
+
+{ Опис множини: маска на 32 елементи. Один опис на базовий тип, щоб
+  `S := T` і `S = T` бачили той самий тип, а не два однакові. }
+function SetDesc(Target: LongInt; Node: TAstNodeId): LongInt;
+var
+  I: LongInt;
+begin
+  for I := DescCount - 1 downto Ord(High(TTypeId)) + 1 do
+    if (Descs[I].Kind = dkSet) and (Descs[I].Target = Target) then
+      Exit(I);
+  SetDesc := NewDesc(dkSet, Node);
+  if SetDesc < 0 then
+    Exit;
+  Descs[SetDesc].Scalar := ttLongWord;
+  Descs[SetDesc].Size := 4;
+  Descs[SetDesc].Align := 4;
+  Descs[SetDesc].Target := Target;
 end;
 
 function PointerTo(Target: LongInt; Node: TAstNodeId): LongInt;
@@ -723,7 +749,7 @@ begin
   else
   begin
     Result := ExprOfType(ScalarOf(D));
-    if IsEnumerationDesc(D) then
+    if IsEnumerationDesc(D) or IsSetDesc(D) then
       Result.Desc := D;
   end;
 end;
@@ -775,7 +801,12 @@ end;
 
 function AssignableDesc(D: LongInt; const E: TExpr): Boolean;
 begin
-  if IsEnumerationDesc(D) then
+  if IsSetDesc(D) or IsSetDesc(E.Desc) then
+    { Множина сумісна з множиною того самого базового типу або зі сталою
+      маскою. Число в множину і множину в число не пускаємо: це різні типи. }
+    AssignableDesc := (D = E.Desc) or
+      (IsSetDesc(D) and E.IsConst and (E.Cls = ecS))
+  else if IsEnumerationDesc(D) then
     AssignableDesc := E.Desc = D
   else if IsEnumerationDesc(E.Desc) then
     AssignableDesc := False
@@ -1173,6 +1204,7 @@ begin
 end;
 
 function IsComparison(Op: LongInt): Boolean; forward;
+function IsSetLiteralNode(Node: TAstNodeId): Boolean; forward;
 
 function TryConst(Node: TAstNodeId; out E: TExpr): Boolean;
 var
@@ -1335,6 +1367,13 @@ begin
 
     akBinaryExpression:
       begin
+        { Конструктор множини праворуч чи ліворуч: + - * дали б цілу
+          арифметику. Хай це вирішує Binary, а не згортка. }
+        if ((Op = Ord(tkPlus)) or (Op = Ord(tkMinus)) or
+            (Op = Ord(tkStar))) and
+           (IsSetLiteralNode(Tree^.Nodes[Node].FirstChild) or
+            IsSetLiteralNode(Tree^.Nodes[Node].LastChild)) then
+          Exit;
         if not TryConst(Tree^.Nodes[Node].FirstChild, L) then
           Exit;
         if not TryConst(Tree^.Nodes[Node].LastChild, R) then
@@ -1791,10 +1830,10 @@ begin
         if Target < 0 then
           ResolveType := -1
         else if (Descs[Target].Kind = dkEnum) and (Descs[Target].Hi < 32) then
-          ResolveType := Ord(ttLongWord)
+          ResolveType := SetDesc(Target, Node)
         else if (Descs[Target].Kind = dkScalar) and
                 (Descs[Target].Size = 1) then
-          ResolveType := Ord(ttLongWord)
+          ResolveType := SetDesc(Target, Node)
         else
           Fail(ceUnsupported, Node);
       end;
@@ -2016,7 +2055,7 @@ begin
   Result.IsConst := False;
   if Failure <> ceNone then
     Exit;
-  if (D < 0) or not ((Descs[D].Kind in [dkScalar, dkEnum]) or
+  if (D < 0) or not ((Descs[D].Kind in [dkScalar, dkEnum, dkSet]) or
     IsPointerDesc(D)) then
   begin
     Fail(ceTypeMismatch, Node);
@@ -2605,6 +2644,14 @@ begin
   Land(Done);
 end;
 
+{ Вузол — конструктор множини [a, b], можливо загорнутий в обгортку виразу. }
+function IsSetLiteralNode(Node: TAstNodeId): Boolean;
+begin
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  IsSetLiteralNode := (Node >= 0) and (Tree^.Nodes[Node].Kind = akSetLiteral);
+end;
+
 function Binary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   Left, Right: TAstNodeId;
@@ -2649,6 +2696,24 @@ begin
     Exit;
   Emit3($48, $89, $C1);                  { mov rcx, rax }
   Emit($58);                             { pop rax }
+
+  if IsSetDesc(L.Desc) or IsSetDesc(R.Desc) or
+     IsSetLiteralNode(Left) or IsSetLiteralNode(Right) then
+  begin
+    { + - * над множинами у FPC — це побітові or / and / and not. Поки не
+      реалізовано, відмовляємо: інакше [kA] + [kA] дало б маску 2, тобто
+      [kB], і компілятор сказав би «зібралося». Порівняння лишаємо. }
+    if not IsComparison(Op) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if IsSetDesc(L.Desc) and IsSetDesc(R.Desc) and (L.Desc <> R.Desc) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+  end;
 
   if IsEnumerationDesc(L.Desc) or IsEnumerationDesc(R.Desc) then
   begin
@@ -3450,7 +3515,7 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
-  if (Descs[D].Kind in [dkScalar, dkEnum, dkPointer]) then
+  if (Descs[D].Kind in [dkScalar, dkEnum, dkPointer, dkSet]) then
   begin
     Emit($50);                           { push rax: адреса }
     ExpressionForDesc(Last, D);
