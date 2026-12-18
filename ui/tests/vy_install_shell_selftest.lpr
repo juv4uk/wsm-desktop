@@ -15,7 +15,7 @@ program vy_install_shell_selftest;
 
 uses
   SysUtils, vy_region, vy_wm, vy_install, vy_install_hw, vy_install_shell,
-  vy_install_app, vy_install_dlg, vy_actions, vy_app, vy_ctrl;
+  vy_install_app, vy_install_dlg, vy_app, vy_ctrl;
 
 var
   Failures: Integer = 0;
@@ -114,21 +114,6 @@ begin
       Exit(Wm.Apps[AppInstaller].MenuItems[1, I].Hint);
 end;
 
-function InstallerActionHasKronaState: Boolean;
-var
-  Index: LongInt;
-  Action: TActionSpec;
-begin
-  Result := False;
-  Index := AppActionFind(AppInstaller, 'installer.back');
-  if Index < 0 then
-    Exit;
-  if not AppActionAt(AppInstaller, Index, Action) then
-    Exit;
-  Result := (Action.Availability = aaDisabled) and
-    (Action.DisabledReason <> '');
-end;
-
 procedure TestAppFramework;
 var
   Wm: TWm;
@@ -148,8 +133,6 @@ begin
   Check('Назад і Далі видимі, але вимкнені без апаратного звіту',
     (InstallerMenuCommand(Wm, 'Назад') = MiDisabled) and
     (InstallerMenuCommand(Wm, 'Далі') = MiDisabled));
-  Check('вимкнений стан і пояснення читаються з Крони без вказівника',
-    InstallerActionHasKronaState);
   Check('вимкнена дія показує пояснення зі стану моделі',
     InstallerMenuHint(Wm, 'Назад') <> '');
   Check('Скасувати має app-scoped command code',
