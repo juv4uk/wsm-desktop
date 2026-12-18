@@ -31,8 +31,9 @@ begin
   for I := 0 to High(Source) do
   begin
     Items[I].Id := Source[I].Id;
-    Items[I].Title := Source[I].Title;
-    Items[I].Summary := Source[I].Summary;
+    { Bazar's internal records carry CP21866; the current host UI contract is UTF-8. }
+    Items[I].Title := UTF8String(Source[I].Title);
+    Items[I].Summary := UTF8String(Source[I].Summary);
   end;
 end;
 
