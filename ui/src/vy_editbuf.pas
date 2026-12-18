@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п╒п╣п╨я│я┌п╬п╡п╦п╧ п╠я┐я└п╣я─ я─п╣п╢п╟п╨я┌п╬я─п╟ (#1472, ADR 0014): п╠п╣п╥ п╣п╨я─п╟п╫п╟ п╧ п╠п╣п╥ SysUtils, я┴п╬п╠ п©п╣я─п╣я≈я┘п╟я┌п╦ п╡ я▐п╢я─п╬.
+  Текстовий буфер редактора (#1472, ADR 0014): без екрана й без SysUtils, щоб пере╖хати в ядро.
 
-  п╒п╣п╨я│я┌ я├п╣ я─я▐п╢п╨п╦ п╠п╟п╧я┌я√п╡ UTF-8. п÷п╬п╥п╦я├я√я▐ я├п╣ п╫п╬п╪п╣я─ я─я▐п╢п╨п╟ п╧ п╥я│я┐п╡ я┐ п╠п╟п╧я┌п╟я┘, п╥п╟п╡п╤п╢п╦ п╫п╟ п╪п╣п╤я√
-  я│п╦п╪п╡п╬п╩я┐. п▒п╟п╧я┌п╦ п╫п╣ п©п╣я─п╣п╨п╬п╢п╬п╡я┐я▌я┌я▄я│я▐: п╥я√п©я│п╬п╡п╟п╫п╦п╧ п╠п╟п╧я┌ п╩п╦я┬п╟я■я┌я▄я│я▐ я▐п╨ я■ п╧ п╨я─п╬п╨я┐я■я┌я▄я│я▐ я▐п╨ п╬п╢п╦п╫
-  я│п╦п╪п╡п╬п╩. п п╬п╤п╣п╫ я─я▐п╢п╬п╨ п©п╟п╪'я▐я┌п╟я■ я│п╡я√п╧ п╨я√п╫п╣я├я▄ (LF я┤п╦ CRLF), я┌п╬п╤ п╫п╣п╥п╪я√п╫п╣п╫п╦п╧ я┌п╣п╨я│я┌
-  п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ п╠п╟п╧я┌ я┐ п╠п╟п╧я┌.
+  Текст це рядки байт╕в UTF-8. Позиц╕я це номер рядка й зсув у байтах, завжди на меж╕
+  символу. Байти не перекодовуються: з╕псований байт лиша╓ться як ╓ й кроку╓ться як один
+  символ. Кожен рядок пам'ята╓ св╕й к╕нець (LF чи CRLF), тож незм╕нений текст
+  збер╕га╓ться байт у байт.
 
-  п▒я┐п╢я▄-я▐п╨п╟ п╥п╪я√п╫п╟ я├п╣ п╥п╟п╪я√п╫п╟ п©я─п╬п╪я√п╤п╨я┐ (Splice); п╥ п╫п╣я≈ я│п╟п╪п╬я≈ я│п╨п╩п╟п╢п╟я▌я┌я▄я│я▐ я│п╨п╟я│я┐п╡п╟п╫п╫я▐ п╧
-  п©п╬п╡я┌п╬я─п╣п╫п╫я▐. п²п╟п╠я√я─ п©я√п╢я─я▐п╢ я│п╨п╟я│п╬п╡я┐я■я┌я▄я│я▐ я│п╩п╬п╡п╟п╪п╦, п╟ п╫п╣ п©п╬ п╩я√я┌п╣я─я√.
+  Будь-яка зм╕на це зам╕на пром╕жку (Splice); з не╖ само╖ складаються скасування й
+  повторення. Наб╕р п╕дряд скасову╓ться словами, а не по л╕тер╕.
 }
 unit vy_editbuf;
 
@@ -21,51 +21,51 @@ const
 
 type
   TEditPos = record
-    Line, Col: LongInt;   { п╥ п╫я┐п╩я▐; Col я┐ п╠п╟п╧я┌п╟я┘ }
+    Line, Col: LongInt;   { з нуля; Col у байтах }
   end;
 
   TEditLine = record
     Text: string;
-    Crlf: Boolean;        { п╨я√п╫п╣я├я▄ я─я▐п╢п╨п╟; п╡ п╬я│я┌п╟п╫п╫я▄п╬пЁп╬ я─я▐п╢п╨п╟ п╫п╣ п©п╦я┬п╣я┌я▄я│я▐ }
+    Crlf: Boolean;        { к╕нець рядка; в останнього рядка не пишеться }
   end;
 
   TEditLines = array of TEditLine;
 
   TEditOp = record
     At: TEditPos;
-    Old, New: TEditLines;             { я┬п╪п╟я┌п╨п╦: п©п╣я─я┬п╦п╧ я√ п╬я│я┌п╟п╫п╫я√п╧ п╫п╣п©п╬п╡п╫я√ }
+    Old, New: TEditLines;             { шматки: перший ╕ останн╕й неповн╕ }
     CurBefore, AncBefore: TEditPos;
     Id: LongInt;
-    Typing: Boolean;                  { п╫п╟п╠я√я─, я▐п╨п╦п╧ п╪п╬п╤п╫п╟ п╥п╩п╦п╡п╟я┌п╦ п╥ п╫п╟я│я┌я┐п©п╫п╦п╪ }
+    Typing: Boolean;                  { наб╕р, який можна зливати з наступним }
   end;
 
   TEditBuf = record
-    Lines: TEditLines;                { п╥п╟п╡п╤п╢п╦ я┴п╬п╫п╟п╧п╪п╣п╫я┬п╣ п╬п╢п╦п╫ я─я▐п╢п╬п╨ }
-    Cursor, Anchor: TEditPos;         { п╡п╦п╢я√п╩п╣п╫п╫я▐ п╪я√п╤ п╫п╦п╪п╦ }
+    Lines: TEditLines;                { завжди щонайменше один рядок }
+    Cursor, Anchor: TEditPos;         { вид╕лення м╕ж ними }
     HasBom: Boolean;
-    DefaultCrlf: Boolean;             { п╨я√п╫п╣я├я▄ п╢п╩я▐ п╫п╬п╡п╦я┘ я─я▐п╢п╨я√п╡ }
-    WantCol: LongInt;                 { п╠п╟п╤п╟п╫п╟ п╨п╬п╩п╬п╫п╨п╟ п╡ я│п╦п╪п╡п╬п╩п╟я┘ п╢п╩я▐ п╡пЁп╬я─я┐ п╧ п╡п╫п╦п╥; -1 п╫п╣п╪п╟ }
+    DefaultCrlf: Boolean;             { к╕нець для нових рядк╕в }
+    WantCol: LongInt;                 { бажана колонка в символах для вгору й вниз; -1 нема }
     Ops: array of TEditOp;
-    OpCount, RedoCount: LongInt;      { я│п╨п╟я│п╬п╡п╟п╫я√ п╩п╣п╤п╟я┌я▄ п╬п╢я─п╟п╥я┐ п╥п╟ OpCount }
+    OpCount, RedoCount: LongInt;      { скасован╕ лежать одразу за OpCount }
     NextId, SavedId: LongInt;
-    Sealed: Boolean;                  { п╫п╟я│я┌я┐п©п╫п╦п╧ п╫п╟п╠я√я─ п╫п╣ п╥п╩п╦п╡п╟я┌п╦ п╥ п©п╬п©п╣я─п╣п╢п╫я√п╪ }
+    Sealed: Boolean;                  { наступний наб╕р не зливати з попередн╕м }
   end;
 
 procedure EditInit(out B: TEditBuf);
-{ п≈п╟п╪я√п╫я▌я■ п╡п╣я│я▄ п╡п╪я√я│я┌; я√я│я┌п╬я─я√я▌ я│п╨п╦п╢п╟я■. }
+{ Зам╕ню╓ весь вм╕ст; ╕стор╕ю скида╓. }
 procedure EditSetText(var B: TEditBuf; const Text: string);
 function EditGetText(const B: TEditBuf): string;
 function EditLineCount(const B: TEditBuf): LongInt;
 function EditLineText(const B: TEditBuf; Line: LongInt): string;
-{ п╖п╦ я■ п╠п╟п╧я┌п╦, я┴п╬ п╫п╣ я│п╨п╩п╟п╢п╟я▌я┌я▄я│я▐ п╡ UTF-8 (я┴п╬п╠ п©п╬п©п╣я─п╣п╢п╦я┌п╦ п╩я▌п╢п╦п╫я┐). }
+{ Чи ╓ байти, що не складаються в UTF-8 (щоб попередити людину). }
 function EditHasBadUtf8(const B: TEditBuf): Boolean;
 
 function EditPos(Line, Col: LongInt): TEditPos;
-{ п п╬п╩п╬п╫п╨п╟ п╡ я│п╦п╪п╡п╬п╩п╟я┘ (п╢п╩я▐ я─я▐п╢п╨п╟ я│я┌п╟п╫я┐) я√ п╫п╟п╥п╟п╢. }
+{ Колонка в символах (для рядка стану) ╕ назад. }
 function EditColumn(const B: TEditBuf; const P: TEditPos): LongInt;
 function EditPosAtColumn(const B: TEditBuf; Line, Column: LongInt): TEditPos;
 
-{ Extend = True я┌я▐пЁп╫п╣ п╡п╦п╢я√п╩п╣п╫п╫я▐, я√п╫п╟п╨я┬п╣ п╥п╫я√п╪п╟я■ п╧п╬пЁп╬. п÷п╬п╥п╦я├я√я▐ п╡п╦я─я√п╡п╫я▌я■я┌я▄я│я▐ п╫п╟ п╪п╣п╤я┐ я│п╦п╪п╡п╬п╩я┐. }
+{ Extend = True тягне вид╕лення, ╕накше зн╕ма╓ його. Позиц╕я вир╕вню╓ться на межу символу. }
 procedure EditMoveTo(var B: TEditBuf; const P: TEditPos; Extend: Boolean);
 procedure EditLeft(var B: TEditBuf; Extend: Boolean);
 procedure EditRight(var B: TEditBuf; Extend: Boolean);
@@ -79,12 +79,12 @@ procedure EditDocStart(var B: TEditBuf; Extend: Boolean);
 procedure EditDocEnd(var B: TEditBuf; Extend: Boolean);
 procedure EditSelectAll(var B: TEditBuf);
 function EditHasSelection(const B: TEditBuf): Boolean;
-{ п▓п╦п╢я√п╩п╣п╫п╦п╧ я┌п╣п╨я│я┌ я√п╥ п╨я√п╫я├я▐п╪п╦ я─я▐п╢п╨я√п╡ LF. }
+{ Вид╕лений текст ╕з к╕нцями рядк╕в LF. }
 function EditSelectedText(const B: TEditBuf): string;
 
-{ п▓я│я┌п╟п╡п╩я▐я■ п╥п╟п╪я√я│я┌я▄ п╡п╦п╢я√п╩п╣п╫п╫я▐. п▒я┐п╢я▄-я▐п╨я√ п╨я√п╫я├я√ я─я▐п╢п╨я√п╡ я│я┌п╟я▌я┌я▄ п╨я√п╫я├я▐п╪п╦ я├я▄п╬пЁп╬ я└п╟п╧п╩п╟. }
+{ Вставля╓ зам╕сть вид╕лення. Будь-як╕ к╕нц╕ рядк╕в стають к╕нцями цього файла. }
 procedure EditInsert(var B: TEditBuf; const Text: string);
-{ п²п╟п╠я√я─ п╥ п╨п╩п╟п╡я√п╟я┌я┐я─п╦: я┌п╣ я│п╟п╪п╣, п╟п╩п╣ п╨я√п╩я▄п╨п╟ п╩я√я┌п╣я─ п©я√п╢я─я▐п╢ я│п╨п╟я│п╬п╡я┐я▌я┌я▄я│я▐ я─п╟п╥п╬п╪. }
+{ Наб╕р з клав╕атури: те саме, але к╕лька л╕тер п╕дряд скасовуються разом. }
 procedure EditType(var B: TEditBuf; const Ch: string);
 procedure EditBackspace(var B: TEditBuf);
 procedure EditDelete(var B: TEditBuf);
@@ -94,15 +94,15 @@ function EditRedo(var B: TEditBuf): Boolean;
 function EditModified(const B: TEditBuf): Boolean;
 procedure EditMarkSaved(var B: TEditBuf);
 
-{ п╗я┐п╨п╟я■ п╡ п╪п╣п╤п╟я┘ я─я▐п╢п╨п╟ п╡я√п╢ п╨я┐я─я│п╬я─п╟ (п╟п╠п╬ п╡п╦п╢я√п╩п╣п╫п╫я▐), п©п╬ п╨п╬п╩я┐; п╥п╫п╟п╧п╢п╣п╫п╣ п╡п╦п╢я√п╩я▐я■.
-  п▒п╣п╥ я┐я─п╟я┘я┐п╡п╟п╫п╫я▐ я─п╣пЁя√я│я┌я─я┐ п╢п╩я▐ п╩п╟я┌п╦п╫п╦я├я√ п╧ п╨п╦я─п╦п╩п╦я├я√, я▐п╨я┴п╬ MatchCase = False. }
+{ Шука╓ в межах рядка в╕д курсора (або вид╕лення), по колу; знайдене вид╕ля╓.
+  Без урахування рег╕стру для латиниц╕ й кирилиц╕, якщо MatchCase = False. }
 function EditFind(var B: TEditBuf; const Needle: string; MatchCase, Backward: Boolean): Boolean;
 
 implementation
 
 { ---- UTF-8 ---- }
 
-{ п■п╬п╡п╤п╦п╫п╟ я│п╦п╪п╡п╬п╩я┐, я┴п╬ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╥ п╠п╟п╧я┌п╟ I (п╥ п╬п╢п╦п╫п╦я├я√); п╥я√п©я│п╬п╡п╟п╫п╦п╧ п╠п╟п╧я┌ я├п╣ 1. }
+{ Довжина символу, що почина╓ться з байта I (з одиниц╕); з╕псований байт це 1. }
 function CharLen(const S: string; I: LongInt): LongInt;
 var
   B, Need, K: LongInt;
@@ -120,7 +120,7 @@ begin
   Result := Need + 1;
 end;
 
-{ п≈я│я┐п╡ (п╥ п╫я┐п╩я▐) п╫п╟ п╪п╣п╤я┐ я│п╦п╪п╡п╬п╩я┐ п╫п╣ п©я─п╟п╡я√я┬п╣ Col. }
+{ Зсув (з нуля) на межу символу не прав╕ше Col. }
 function Snap(const S: string; Col: LongInt): LongInt;
 var
   N: LongInt;
@@ -129,7 +129,7 @@ begin
     Exit(0);
   if Col >= Length(S) then
     Exit(Length(S));
-  { п╫п╟п╥п╟п╢ я┴п╬п╫п╟п╧п╠я√п╩я▄я┬п╣ п╫п╟ я┌я─п╦ п╠п╟п╧я┌п╦ п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐: п╢п╟п╩я√ п╪п╣п╤п╟ п©п╣п╡п╫п╟ }
+  { назад щонайб╕льше на три байти продовження: дал╕ межа певна }
   Result := Col;
   while (Result > 0) and (Col - Result < 3) and ((Ord(S[Result + 1]) and $C0) = $80) do
     Dec(Result);
@@ -168,7 +168,7 @@ begin
   Result := False;
 end;
 
-{ ---- п©п╬п╥п╦я├я√я≈ ---- }
+{ ---- позиц╕╖ ---- }
 
 function EditPos(Line, Col: LongInt): TEditPos;
 begin
@@ -227,9 +227,9 @@ begin
   Result.Col := I;
 end;
 
-{ ---- я─п╬п╥п╠п╦я┌я┌я▐ я┌п╣п╨я│я┌я┐ ---- }
+{ ---- розбиття тексту ---- }
 
-{ п■я√п╩п╦я┌я▄ п╥п╟ LF; CR п©п╣я─п╣п╢ LF я├п╣ п╨я√п╫п╣я├я▄ CRLF. п·я│я┌п╟п╫п╫я√п╧ я┬п╪п╟я┌п╬п╨ п╨я√п╫я├я▐ п╫п╣ п╪п╟я■. }
+{ Д╕лить за LF; CR перед LF це к╕нець CRLF. Останн╕й шматок к╕нця не ма╓. }
 function Split(const Text: string): TEditLines;
 var
   I, Start, N, Len: LongInt;
@@ -257,7 +257,7 @@ begin
   Result[N].Crlf := False;
 end;
 
-{ п║п╨п╩п╟п╢п╟я■ я─я▐п╢п╨п╦ п╡ п╬п╢п╦п╫ я┌п╣п╨я│я┌; Lf = True я│я┌п╟п╡п╦я┌я▄ я┐я│я▌п╢п╦ LF. п·п╢п╦п╫ п©я─п╬я┘я√п╢: п╡п╣п╩п╦п╨п╦п╧ я└п╟п╧п╩. }
+{ Склада╓ рядки в один текст; Lf = True ставить усюди LF. Один прох╕д: великий файл. }
 function Join(const L: TEditLines; Lf: Boolean): string;
 var
   I, N, P: LongInt;
@@ -290,7 +290,7 @@ begin
   end;
 end;
 
-{ ---- п╥п╟п╪я√п╫п╟ п©я─п╬п╪я√п╤п╨я┐ ---- }
+{ ---- зам╕на пром╕жку ---- }
 
 function Extract(const B: TEditBuf; const A, C: TEditPos): TEditLines;
 var
@@ -306,7 +306,7 @@ begin
   Result[N - 1].Crlf := False;
 end;
 
-{ п я√п╫п╣я├я▄ я┬п╪п╟я┌п╨п╟ New, п╡я│я┌п╟п╡п╩п╣п╫п╬пЁп╬ п╡ п©п╬п╥п╦я├я√я▌ A. }
+{ К╕нець шматка New, вставленого в позиц╕ю A. }
 function EndOf(const A: TEditPos; const New: TEditLines): TEditPos;
 begin
   Result.Line := A.Line + High(New);
@@ -347,7 +347,7 @@ begin
   B.Lines[A.Line + NewN - 1].Crlf := TailCrlf;
 end;
 
-{ п≈п╟п╪я√п╫п╟ п╥ п╥п╟п©п╦я│п╬п╪ п╡ я√я│я┌п╬я─я√я▌; п╨я┐я─я│п╬я─ я│я┌п╟я■ п╥п╟ п╡я│я┌п╟п╡п╩п╣п╫п╦п╪. }
+{ Зам╕на з записом в ╕стор╕ю; курсор ста╓ за вставленим. }
 procedure Change(var B: TEditBuf; const A, C: TEditPos; const New: TEditLines; Typing: Boolean);
 var
   Op: TEditOp;
@@ -369,7 +369,7 @@ begin
     if B.Ops[B.OpCount - 1].Typing then
     begin
       Prev := B.Ops[B.OpCount - 1].New[0].Text;
-      { п╫п╬п╡п╣ я│п╩п╬п╡п╬ п©я√я│п╩я▐ п©я─п╬п©я┐я│п╨я┐ я├п╣ п╬п╨я─п╣п╪п╦п╧ п╨я─п╬п╨ }
+      { нове слово п╕сля пропуску це окремий крок }
       Merge := Same(EndOf(B.Ops[B.OpCount - 1].At, B.Ops[B.OpCount - 1].New), A) and
         not ((Prev <> '') and (Prev[Length(Prev)] = ' ') and (New[0].Text <> ' '));
     end;
@@ -394,7 +394,7 @@ begin
       B.Ops[I - 1] := B.Ops[I];
     Dec(B.OpCount);
     if B.SavedId = 0 then
-      B.SavedId := -1;      { п©п╬я┤п╟я┌п╨п╬п╡п╦п╧ я│я┌п╟п╫ я┐п╤п╣ п╫п╣ п╡я√п╢п╫п╬п╡п╦я┌п╦ я│п╨п╟я│я┐п╡п╟п╫п╫я▐п╪ }
+      B.SavedId := -1;      { початковий стан уже не в╕дновити скасуванням }
   end;
   if B.OpCount >= Length(B.Ops) then
     SetLength(B.Ops, B.OpCount * 2 + 16);
@@ -402,7 +402,7 @@ begin
   Inc(B.OpCount);
 end;
 
-{ ---- п╡п╪я√я│я┌ ---- }
+{ ---- вм╕ст ---- }
 
 procedure EditInit(out B: TEditBuf);
 begin
@@ -444,7 +444,7 @@ begin
   Result := B.Lines[Line].Text;
 end;
 
-{ ---- п╨я┐я─я│п╬я─ я√ п╡п╦п╢я√п╩п╣п╫п╫я▐ ---- }
+{ ---- курсор ╕ вид╕лення ---- }
 
 procedure Place(var B: TEditBuf; const P: TEditPos; Extend: Boolean);
 begin
@@ -562,7 +562,7 @@ var
   I: LongInt;
   S: string;
 begin
-  { я│п©п╣я─я┬я┐ п╢п╬ п©п╣я─я┬п╬пЁп╬ п╫п╣п©я─п╬п╠я√п╩я▄п╫п╬пЁп╬, п╡п╢я─я┐пЁп╣ п╫п╟ я│п╟п╪п╦п╧ п©п╬я┤п╟я┌п╬п╨ }
+  { спершу до першого непроб╕льного, вдруге на самий початок }
   S := B.Lines[B.Cursor.Line].Text;
   I := 0;
   while (I < Length(S)) and (S[I + 1] in [' ', #9]) do
@@ -577,7 +577,7 @@ begin
   EditMoveTo(B, EditPos(B.Cursor.Line, Length(B.Lines[B.Cursor.Line].Text)), Extend);
 end;
 
-{ п⌡я√я┌п╣я─п╟, я├п╦я└я─п╟, п©я√п╢п╨я─п╣я│п╩п╣п╫п╫я▐ я┤п╦ п╠я┐п╢я▄-я┴п╬ п©п╬п╥п╟ ASCII (п╨п╦я─п╦п╩п╦я├я▐). }
+{ Л╕тера, цифра, п╕дкреслення чи будь-що поза ASCII (кирилиця). }
 function WordByte(C: Char): Boolean;
 begin
   Result := (C in ['A'..'Z', 'a'..'z', '0'..'9', '_']) or (Ord(C) >= $80);
@@ -637,7 +637,7 @@ begin
   EditDocEnd(B, True);
 end;
 
-{ ---- п╥п╪я√п╫п╦ ---- }
+{ ---- зм╕ни ---- }
 
 procedure Replace(var B: TEditBuf; const Text: string; Typing: Boolean);
 var
@@ -737,9 +737,9 @@ begin
   B.Sealed := True;
 end;
 
-{ ---- п©п╬я┬я┐п╨ ---- }
+{ ---- пошук ---- }
 
-{ п°п╟п╩я√ п╩я√я┌п╣я─п╦ п╩п╟я┌п╦п╫п╦я├я√ п╧ п╨п╦я─п╦п╩п╦я├я√ п╠п╣п╥ п╥п╪я√п╫п╦ п╢п╬п╡п╤п╦п╫п╦ п╡ п╠п╟п╧я┌п╟я┘. }
+{ Мал╕ л╕тери латиниц╕ й кирилиц╕ без зм╕ни довжини в байтах. }
 function Fold(const S: string): string;
 var
   I, B1, B2, Cp: LongInt;
@@ -782,7 +782,7 @@ begin
   if MatchCase then N := Needle else N := Fold(Needle);
   SelectionBounds(B, A, C);
   if Backward then From := A else From := C;
-  { п╫п╟ п╬я│я┌п╟п╫п╫я▄п╬п╪я┐ п╨я─п╬я├я√ п╥п╫п╬п╡я┐ я─я▐п╢п╬п╨, п╥ я▐п╨п╬пЁп╬ п©п╬я┤п╟п╩п╦: п╧п╬пЁп╬ п╢я─я┐пЁп╟ я┤п╟я│я┌п╦п╫п╟ }
+  { на останньому кроц╕ знову рядок, з якого почали: його друга частина }
   for Step := 0 to Length(B.Lines) do
   begin
     if Backward then
@@ -796,7 +796,7 @@ begin
     Found := -1;
     if Backward then
     begin
-      { п╬я│я┌п╟п╫п╫я■ п╡я┘п╬п╢п╤п╣п╫п╫я▐, я┴п╬ п╨я√п╫я┤п╟я■я┌я▄я│я▐ п╫п╣ п©я√п╥п╫я√я┬п╣ п╪п╣п╤я√ }
+      { останн╓ входження, що к╕нча╓ться не п╕зн╕ше меж╕ }
       if Step = 0 then Col := From.Col else Col := Length(Hay);
       P := Pos(N, Hay);
       while (P > 0) and (P - 1 + Length(N) <= Col) do

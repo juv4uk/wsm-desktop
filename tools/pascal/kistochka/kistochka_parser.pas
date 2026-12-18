@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п я√я│я┌п╬я┤п╨п╟: fail-closed я│п╦п╫я┌п╟п╨я│п╦я┤п╫п╦п╧ п╟п╫п╟п╩я√п╥п╟я┌п╬я─ strict Pascal nucleus.
-  п÷п╟я─я│п╣я─ п╫п╣ п╠я┐п╢я┐я■ п╪п╟я┬п╦п╫п╫п╦п╧ п╨п╬п╢ я√ п╫п╣ п╢п╬п╢п╟я■ я│п╣п╪п╟п╫я┌п╦п╨я┐ FPC. }
+{ К╕сточка: fail-closed синтаксичний анал╕затор strict Pascal nucleus.
+  Парсер не буду╓ машинний код ╕ не дода╓ семантику FPC. }
 
 unit kistochka_parser;
 
@@ -225,10 +225,10 @@ begin
   end;
 end;
 
-{ п°п╣п╤я√ п╪п╟я│п╦п╡я┐ Б─■ п╟п╠п╬ п©п╟я─п╦ `п╫п╦п╥..п╡п╣я─я┘`, п╟п╠п╬ я■п╢п╦п╫п╦п╧ я┌п╦п©-я√п╫п╢п╣п╨я│
-  `array[TEnum] of T` (OrdinalType). п■я─я┐пЁп╦п╧ п╡п╦п©п╟п╢п╬п╨ п©п╬п╥п╫п╟я┤п╟я■п╪п╬ п╡ Value
-  п╡я┐п╥п╩п╟ п╪п╟я│п╦п╡я┐: п╪п╣п╤я√ п╠п╣я─п╣ п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─ я√п╥ п╢я√п╟п©п╟п╥п╬п╫я┐ п╥п╫п╟я┤п╣п╫я▄ п©п╣я─п╣п╩я√п╨я┐.
-  п├п╫п╢п╣п╨я│-я┌п╦п© п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ пЁп╬п╩п╦п╪ я√п╪п╣п╫п╣п╪; я┐я│п╣ я√п╫я┬п╣ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡я√п╢п╪п╬п╡п╬я▌. }
+{ Меж╕ масиву - або пари `низ..верх`, або ╓диний тип-╕ндекс
+  `array[TEnum] of T` (OrdinalType). Другий випадок познача╓мо в Value
+  вузла масиву: меж╕ бере кодогенератор ╕з д╕апазону значень перел╕ку.
+  ╤ндекс-тип мусить бути голим ╕менем; усе ╕нше лиша╓ться в╕дмовою. }
 procedure ParseArrayBounds(var P: TParser; ArrayNode: TAstNodeId);
 var
   SingleIndexType: Boolean;
@@ -341,7 +341,7 @@ begin
         Advance(P);
         if P.Current.Kind = tkOf then
         begin
-          { п▓я√п╢п╨я─п╦я┌п╦п╧ п╪п╟я│п╦п╡ `array of T` (п©п╟я─п╟п╪п╣я┌я─): п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─ п╡я√п╢я┘п╦п╩я▐я■. }
+          { В╕дкритий масив `array of T` (параметр): кодогенератор в╕дхиля╓. }
           if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
             P.Ast^.Nodes[NodeId].Value := KISTOCHKA_ARRAY_OPEN;
           Advance(P);
@@ -393,8 +393,8 @@ begin
         Expect(P, tkRParen);
       end;
 
-    { п╒п╦п©-п©я√п╢п©я─п╬пЁя─п╟п╪п╟: function(...): T; procedure(...). п≈п╪я√п╫п╫я√ п╧ п©п╬п╩я▐ я┌п╟п╨п╬пЁп╬ я┌п╦п©я┐
-      п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─ п©п╬п╨п╦ п╡я√п╢я┘п╦п╩я▐я■. }
+    { Тип-п╕дпрограма: function(...): T; procedure(...). Зм╕нн╕ й поля такого типу
+      кодогенератор поки в╕дхиля╓. }
     tkProcedure, tkFunction:
       begin
         IsFunctionType := P.Current.Kind = tkFunction;
@@ -405,9 +405,9 @@ begin
           Expect(P, tkColon);
           ParseTypeSpec(P);
         end;
-        { п п╬п╫п╡п╣п╫я├я√я▐ п╡п╦п╨п╩п╦п╨я┐ п╡ п©я─п╬я├п╣п╢я┐я─п╫п╬п╪я┐ я┌п╦п©я√: `T = function(...): B; cdecl;`
-          п╒я√п╩п╬ п╫п╣ пЁп╣п╫п╣я─я┐я■я┌я▄я│я▐, я┌п╬п╤ п╢п╦я─п╣п╨я┌п╦п╡п╟ п╩п╦я┬п╣ п©п╬п╥п╫п╟я┤п╟я■ п©я√п╢п©п╦я│ Б─■
-          п╪п╣п╤я┐ я│я┐п╪я√я│п╫п╬я│я┌я√ п©п╣я─п╣п╡я√я─я▐я■ ProceduralDesc. }
+        { Конвенц╕я виклику в процедурному тип╕: `T = function(...): B; cdecl;`
+          Т╕ло не генеру╓ться, тож директива лише познача╓ п╕дпис -
+          межу сум╕сност╕ перев╕ря╓ ProceduralDesc. }
         if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) and
            AsmTokenIsWord(P, P.Current, 'cdecl') then
         begin
@@ -431,17 +431,17 @@ begin
   Dec(P.Depth);
 end;
 
-{ initialization/finalization Б─■ я│п╩п╬п╡п╟ я│п╣п╨я├я√п╧ п╪п╬п╢я┐п╩я▐, п╟ п╫п╣ я√п╪п╣п╫п╟ п╬пЁп╬п╩п╬я┬п╣п╫я▄. }
+{ initialization/finalization - слова секц╕й модуля, а не ╕мена оголошень. }
 function IsUnitSectionWord(const P: TParser): Boolean;
 begin
   Result := AsmTokenIsWord(P, P.Current, 'initialization') or
     AsmTokenIsWord(P, P.Current, 'finalization');
 end;
 
-{ п╖п╦ п╡я│п╣я─п╣п╢п╦п╫я√ п╢я┐п╤п╬п╨, я┴п╬ п©п╬я┤п╦п╫п╟я▌я┌я▄я│я▐ п╥ п©п╬я┌п╬я┤п╫п╬я≈ '(' , я■ п╨п╬п╪п╟ п╡п╣я─я┘п╫я▄п╬пЁп╬
-  я─я√п╡п╫я▐. п÷п╬я┌я─я√п╠п╫п╬, я┴п╬п╠ п╡я√п╢я─я√п╥п╫п╦я┌п╦ я│п©п╦я│п╬п╨ п╣п╩п╣п╪п╣п╫я┌я√п╡ я│я┌п╟п╩п╬пЁп╬ п╪п╟я│п╦п╡я┐
-  `(a, b, c)` п╡я√п╢ п╥п╡п╦я┤п╟п╧п╫п╬пЁп╬ п╡п╦я─п╟п╥я┐ п╡ п╢я┐п╤п╨п╟я┘ `(a + b) * c`, п╨п╬п╩п╦ я┌п╦п©
-  п╥п╟п©п╦я│п╟п╫п╬ я√п╪п╣п╫п╣п╪, п╟ п╫п╣ `array[..]` inline. }
+{ Чи всередин╕ дужок, що починаються з поточно╖ '(' , ╓ кома верхнього
+  р╕вня. Потр╕бно, щоб в╕др╕знити список елемент╕в сталого масиву
+  `(a, b, c)` в╕д звичайного виразу в дужках `(a + b) * c`, коли тип
+  записано ╕менем, а не `array[..]` inline. }
 function ParenHoldsComma(const P: TParser): Boolean;
 var
   I, Depth: LongInt;
@@ -490,7 +490,7 @@ begin
   begin
     AstEnter(P, akConstDeclaration, DeclId, DeclPreviousParent);
     ExpectIdentifier(P);
-    { п╒п╦п©я√п╥п╬п╡п╟п╫п╟ п╨п╬п╫я│я┌п╟п╫я┌п╟ `C: T = v`: я┌п╦п© я│я┌п╟я■ п╢п╬я┤я√я─п╫я√п╪ п╡я┐п╥п╩п╬п╪, п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─ п╡я√п╢п╪п╬п╡п╩я▐я■. }
+    { Тип╕зована константа `C: T = v`: тип ста╓ доч╕рн╕м вузлом, кодогенератор в╕дмовля╓. }
     IsArrayType := False;
     if Accept(P, tkColon) then
     begin
@@ -498,14 +498,14 @@ begin
       ParseTypeSpec(P);
     end;
     Expect(P, tkEqual);
-    { п├п╪п╣п╫п╬п╡п╟п╫п╦п╧ я┌п╦п©, я┴п╬ п╡п╦я▐п╡п╦я┌я▄я│я▐ п╪п╟я│п╦п╡п╬п╪: `TPattern = array[..]`.
-      п▒п╣п╥ я├я▄п╬пЁп╬ `const X: TPattern = (0, 0, ...)` п©п╟п╢п╟п╩п╬ п╫п╟ п╨п╬п╪я√.
-      п═п╬п╥пЁп╩я▐п╢ Б─■ я┐п╤п╣ п©я√я│п╩я▐ `=`, п╨п╬п╩п╦ п©п╬я┌п╬я┤п╫п╟ п╩п╣п╨я│п╣п╪п╟ я│п©я─п╟п╡п╢я√ `(`. }
+    { ╤менований тип, що виявиться масивом: `TPattern = array[..]`.
+      Без цього `const X: TPattern = (0, 0, ...)` падало на ком╕.
+      Розгляд - уже п╕сля `=`, коли поточна лексема справд╕ `(`. }
     if not IsArrayType then
       IsArrayType := ParenHoldsComma(P);
     if IsArrayType and (P.Current.Kind = tkLParen) then
     begin
-      { п║я┌п╟п╩п╦п╧ п╪п╟я│п╦п╡: (e1, e2, ...) Б─■ п╨п╬п╤п╣п╫ п╣п╩п╣п╪п╣п╫я┌ п╬п╨я─п╣п╪п╦п╪ п╡п╦я─п╟п╥п╬п╪ п©я√я│п╩я▐ я┌п╦п©я┐. }
+      { Сталий масив: (e1, e2, ...) - кожен елемент окремим виразом п╕сля типу. }
       Advance(P);
       ParseExpression(P);
       while not P.Failed and (P.Current.Kind = tkComma) do
@@ -535,13 +535,13 @@ begin
     AstEnter(P, akTypeDeclaration, DeclId, DeclPreviousParent);
     ExpectIdentifier(P);
     Expect(P, tkEqual);
-    { `T = type Byte;` Б─■ п╬п╨я─п╣п╪п╦п╧ я┌п╦п© п╥ я┌п╦п╪ я│п╟п╪п╦п╪ п©я─п╣п╢я│я┌п╟п╡п╩п╣п╫п╫я▐п╪. }
+    { `T = type Byte;` - окремий тип з тим самим представленням. }
     if P.Current.Kind = tkType then
       Advance(P);
     ParseTypeSpec(P);
     Expect(P, tkSemicolon);
-    { `T = function(...): B; cdecl;` Б─■ п╨п╬п╫п╡п╣п╫я├я√я▐ п©я√я│п╩я▐ п╨я─п╟п©п╨п╦ п╥ п╨п╬п╪п╬я▌,
-      я▐п╨ п©п╦я┬п╣ FPC. п÷п╬п╥п╫п╟я┤п╟я■п╪п╬ п╡я┐п╥п╬п╩ я┌п╦п©я┐; п╪п╣п╤я┐ я│я┐п╪я√я│п╫п╬я│я┌я√ п©п╣я─п╣п╡я√я─я▐я■
+    { `T = function(...): B; cdecl;` - конвенц╕я п╕сля крапки з комою,
+      як пише FPC. Познача╓мо вузол типу; межу сум╕сност╕ перев╕ря╓
       ProceduralDesc. }
     if (not P.Failed) and (P.Ast <> nil) and
        AsmTokenIsWord(P, P.Current, 'cdecl') and
@@ -610,7 +610,7 @@ begin
        (P.Current.Kind = tkOut) then
       Advance(P);
     ParseIdentifierList(P);
-    { var X п╠п╣п╥ я┌п╦п©я┐: п╫п╣я┌п╦п©я√п╥п╬п╡п╟п╫п╦п╧ п©п╟я─п╟п╪п╣я┌я─; п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─ п╧п╬пЁп╬ п╡я√п╢я┘п╦п╩я▐я■. }
+    { var X без типу: нетип╕зований параметр; кодогенератор його в╕дхиля╓. }
     if Untyped and (P.Current.Kind <> tkColon) then
     begin
       if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
@@ -681,8 +681,8 @@ begin
     AsmTokenIsWord(P, P.Current, 'syscall');
 end;
 
-{ п÷п╟п╪'я▐я┌п╣п╡п╦п╧ п╬п©п╣я─п╟п╫п╢ Intel: [rax], [rip + п║п╦п╪п╡п╬п╩], [rbx + 8]. п⌡п╦я┬п╣ я─п╬п╥п╠я√я─:
-  п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─ п©п╬п╨п╦ п╡я√п╢п╪п╬п╡п╩я▐я■ п╢п╩я▐ lea/lidt/lgdt. }
+{ Пам'ятевий операнд Intel: [rax], [rip + Символ], [rbx + 8]. Лише розб╕р:
+  кодогенератор поки в╕дмовля╓ для lea/lidt/lgdt. }
 procedure ParseAsmMemoryOperand(var P: TParser; Line: LongInt);
 begin
   Expect(P, tkLBracket);
@@ -717,7 +717,7 @@ begin
     AsmTokenIsWord(P, P.Current, 'neg') or AsmTokenIsWord(P, P.Current, 'nop');
 end;
 
-{ п·п╢п╦п╫ Intel-п╬п©п╣я─п╟п╫п╢: [-]я┤п╦я│п╩п╬/я√п╪'я▐, @п╪я√я┌п╨п╟, [п©п╟п╪'я▐я┌я▄], qword ptr [п©п╟п╪'я▐я┌я▄]. }
+{ Один Intel-операнд: [-]число/╕м'я, @м╕тка, [пам'ять], qword ptr [пам'ять]. }
 procedure ParseAsmOperand(var P: TParser; Line: LongInt);
 begin
   if P.Failed then
@@ -796,7 +796,7 @@ begin
         Advance(P);
         if (P.Current.Kind = tkIdentifier) and
            (P.Current.Line = InstructionLine) then
-          Advance(P)             { jmp п║п╦п╪п╡п╬п╩ }
+          Advance(P)             { jmp Символ }
         else if (P.Current.Kind <> tkAt) or
            (P.Current.Line <> InstructionLine) then
           SetFailure(P, peUnexpectedToken)
@@ -825,8 +825,8 @@ begin
               AsmTokenIsWord(P, P.Current, 'in') or
               AsmTokenIsWord(P, P.Current, 'out') then
       begin
-        { Intel-п╬п©п╣я─п╟п╫п╢п╦: я─п╣пЁя√я│я┌я─/я√п╪'я▐, я┤п╦я│п╩п╬ (п╡ я┌.я┤. п╡я√п╢'я■п╪п╫п╣), [п©п╟п╪'я▐я┌я▄],
-          qword ptr [п©п╟п╪'я▐я┌я▄]. п п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─ п©я─п╦п╧п╪п╟я■ п╡я┐п╤я┤п╣ п╧ п╡я√п╢п╪п╬п╡п╩я▐я■ я─п╣я┬я┌я√. }
+        { Intel-операнди: рег╕стр/╕м'я, число (в т.ч. в╕д'╓мне), [пам'ять],
+          qword ptr [пам'ять]. Кодогенератор прийма╓ вужче й в╕дмовля╓ решт╕. }
         Advance(P);
         ParseAsmOperand(P, InstructionLine);
         if not P.Failed then
@@ -860,7 +860,7 @@ begin
       end
       else if IsAsmGenericInstruction(P) then
       begin
-        { п═п╣я┬я┌п╟ п╪п╫п╣п╪п╬п╫я√п╨ kernel/src: п╢п╬ п╢п╡п╬я┘ п╬п©п╣я─п╟п╫п╢я√п╡. }
+        { Решта мнемон╕к kernel/src: до двох операнд╕в. }
         Advance(P);
         if (P.Current.Line = InstructionLine) and (P.Current.Kind <> tkEnd) then
         begin
@@ -891,8 +891,8 @@ begin
   if not P.Failed and (InstructionCount = 0) then
     SetFailure(P, peExpectedStatement);
   Expect(P, tkEnd);
-  { п║п©п╦я│п╬п╨ п╥я√п©я│п╬п╡п╟п╫п╦я┘ я─п╣пЁя√я│я┌я─я√п╡ `end ['EAX', ...]` п©п╬я┌я─я√п╠п╣п╫ п╩п╦я┬п╣ я─п╬п╥п©п╬п╢я√п╩я▄п╫п╦п╨я┐
-    я─п╣пЁя√я│я┌я─я√п╡ FPC; п я√я│я┌п╬я┤п╨п╟ п╫п╣ я┌я─п╦п╪п╟я■ п╥п╫п╟я┤п╣п╫я▄ я┐ я─п╣пЁя√я│я┌я─п╟я┘ п©п╬п╥п╟ п╟я│п╣п╪п╠п╩п╣я─п╬п╪. }
+  { Список з╕псованих рег╕стр╕в `end ['EAX', ...]` потр╕бен лише розпод╕льнику
+    рег╕стр╕в FPC; К╕сточка не трима╓ значень у рег╕страх поза асемблером. }
   if not P.Failed and (P.Current.Kind = tkLBracket) then
   begin
     Advance(P);
@@ -955,15 +955,15 @@ begin
     Expect(P, tkColon);
     ParseTypeSpec(P);
   end;
-  { `inline` п╠я┐п╡п╟я■ п╧ п©п╣я─п╣п╢ п╨я─п╟п©п╨п╬я▌ п╥ п╨п╬п╪п╬я▌: `function F: Char inline;`. FPC
-    п©я─п╦п╧п╪п╟я■ п╬п╠п╦п╢п╡я√ я└п╬я─п╪п╦, я┌п╬п╤ п©я─п╦п╧п╪п╟я■п╪п╬ я┌п╣п╤ Б─■ я│п╣п╪п╟п╫я┌п╦я┤п╫п╬ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─
-    п╫я√я┤п╬пЁп╬ п╫п╣ п╪я√п╫я▐я■, п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─ п╧п╬пЁп╬ п╧ п╢п╟п╩я√ я√пЁп╫п╬я─я┐я■. }
+  { `inline` бува╓ й перед крапкою з комою: `function F: Char inline;`. FPC
+    прийма╓ обидв╕ форми, тож прийма╓мо теж - семантично модиф╕катор
+    н╕чого не м╕ня╓, кодогенератор його й дал╕ ╕гнору╓. }
   if not P.Failed and AsmTokenIsWord(P, P.Current, 'inline') then
     Advance(P);
   Expect(P, tkSemicolon);
 
-  { п п╬п╫п╡п╣п╫я├я√я≈ п╡п╦п╨п╩п╦п╨я┐ п╧ inline: п©п╟я─я│п╣я─ я≈я┘ п©я─п╦п╧п╪п╟я■ п╧ п╥п╟п©п╦я│я┐я■, п╟ п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─
-    п╡я√п╢п╪п╬п╡п╩я▐я■ п╢п╩я▐ cdecl/stdcall (ABI я┴п╣ п╫п╣ я─п╣п╟п╩я√п╥п╬п╡п╟п╫п╬) я√ я√пЁп╫п╬я─я┐я■ inline. }
+  { Конвенц╕╖ виклику й inline: парсер ╖х прийма╓ й запису╓, а кодогенератор
+    в╕дмовля╓ для cdecl/stdcall (ABI ще не реал╕зовано) ╕ ╕гнору╓ inline. }
   while not P.Failed and
     (AsmTokenIsWord(P, P.Current, 'cdecl') or
      AsmTokenIsWord(P, P.Current, 'stdcall') or
@@ -979,7 +979,7 @@ begin
     if AsmTokenIsWord(P, P.Current, 'assembler') or
        AsmTokenIsWord(P, P.Current, 'nostackframe') then
     begin
-      { п÷п╬я─я▐п╢п╬п╨ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─я√п╡ п╡я√п╩я▄п╫п╦п╧: assembler; nostackframe; public name '..'; }
+      { Порядок модиф╕катор╕в в╕льний: assembler; nostackframe; public name '..'; }
       if not P.Lexer.AsmModeIntel then
         SetFailure(P, peForbiddenConstruct)
       else
@@ -991,7 +991,7 @@ begin
     end;
     if P.Current.Kind = tkLBracket then
     begin
-      { [public, alias: 'sym']: я┌п╬п╧ я│п╟п╪п╦п╧ я│п╦п╪п╡п╬п╩ п╢п╩я▐ п╩я√п╫п╨п╣я─п╟. }
+      { [public, alias: 'sym']: той самий символ для л╕нкера. }
       if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
         P.Ast^.Nodes[NodeId].Value :=
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_EXPORT;
@@ -1010,7 +1010,7 @@ begin
     end;
     if AsmTokenIsWord(P, P.Current, 'forward') then
     begin
-      { forward: п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╥п╟я─п╟п╥, я┌я√п╩п╬ п╢п╟п╩я√; п╡п╦п╨п╩п╦п╨п╦ п╢п╬ я┌я√п╩п╟ п╡п╦п©я─п╟п╡п╩я▐я▌я┌я▄я│я▐. }
+      { forward: заголовок зараз, т╕ло дал╕; виклики до т╕ла виправляються. }
       if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
         P.Ast^.Nodes[NodeId].Value :=
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_FORWARD;
@@ -1021,7 +1021,7 @@ begin
     end;
     if AsmTokenIsWord(P, P.Current, 'external') then
     begin
-      { external name 'sym': п©я√п╢п©я─п╬пЁя─п╟п╪п╟ п╠п╣п╥ я┌я√п╩п╟, я│п╦п╪п╡п╬п╩ п╢п╟я■ п╩я√п╫п╨п╣я─. }
+      { external name 'sym': п╕дпрограма без т╕ла, символ да╓ л╕нкер. }
       if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
         P.Ast^.Nodes[NodeId].Value :=
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_EXTERNAL;
@@ -1038,7 +1038,7 @@ begin
     if AsmTokenIsWord(P, P.Current, 'public') or
        AsmTokenIsWord(P, P.Current, 'export') then
     begin
-      { public name 'sym': я√п╪'я▐ я│п╦п╪п╡п╬п╩я┐ п╢п╩я▐ п╩я√п╫п╨п╣я─п╟; п я√я│я┌п╬я┤п╨п╟ п╧п╬пЁп╬ п╫п╣ п╡п╦п╢п╟я■. }
+      { public name 'sym': ╕м'я символу для л╕нкера; К╕сточка його не вида╓. }
       if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
         P.Ast^.Nodes[NodeId].Value :=
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_EXPORT;
@@ -1131,7 +1131,7 @@ begin
   end;
 end;
 
-{ п║п╣п╩п╣п╨я┌п╬я─п╦ п©я√я│п╩я▐ я√п╪п╣п╫я√ я┤п╦ п╡п╦п╨п╩п╦п╨я┐: .п©п╬п╩п╣, [я√п╫п╢п╣п╨я│], ^ }
+{ Селектори п╕сля ╕мен╕ чи виклику: .поле, [╕ндекс], ^ }
 procedure ParseSelectors(var P: TParser);
 begin
   while not P.Failed do
@@ -1192,17 +1192,17 @@ begin
   case P.Current.Kind of
     tkLBracket:
       begin
-        { п п╬п╫я│я┌я─я┐п╨я┌п╬я─ п╪п╫п╬п╤п╦п╫п╦: [a, b, c], [lo..hi] п╟п╠п╬ [].
-          п²п╟п╧п╥п╬п╡п╫я√я┬п╫я√п╧ п╡п╦я─п╟п╥ п╢я√я│я┌п╟п╫п╣ я│п╡п╬я■ п╢п╣я─п╣п╡п╬ п╥ ParseExpressionAstInto,
-          я┌п╬п╤ пЁя─я┐п╠п╦п╧ akSetLiteral я┌я┐я┌ п╠я┐п╡ п╠п╦ п╢я┐п╠п╩п╣п╪: п╩я√я┌п╣я─п╟п╩ п╩п╣п╤п╟п╡ п╡
-          п╟я─п╣п╫я√ п╢п╡я√я┤я√, п©п╬ я┬я√я│я┌я▄ п╡я┐п╥п╩я√п╡ п╥п╟п╪я√я│я┌я▄ я┌я─я▄п╬я┘. }
+        { Конструктор множини: [a, b, c], [lo..hi] або [].
+          Найзовн╕шн╕й вираз д╕стане сво╓ дерево з ParseExpressionAstInto,
+          тож грубий akSetLiteral тут був би дублем: л╕терал лежав в
+          арен╕ дв╕ч╕, по ш╕сть вузл╕в зам╕сть трьох. }
         PreviousParent := P.AstParent;
         OuterSuppressed := (P.Ast <> nil) and (P.ExpressionDepth = 1);
         if OuterSuppressed then
         begin
-          { п²п╟п╧п╥п╬п╡п╫я√я┬п╫я√п╧ п╡п╦я─п╟п╥ п╢я√я│я┌п╟п╫п╣ я│п╡п╬я■ п╢п╣я─п╣п╡п╬ п╥ ParseExpressionAstInto,
-            я┌п╬п╤ пЁя─я┐п╠п╣ п©я√п╢п╢п╣я─п╣п╡п╬ я┌я┐я┌ Б─■ я┤п╦я│я┌п╦п╧ п╢я┐п╠п╩я▄: п╩я√я┌п╣я─п╟п╩ п╩п╣п╤п╟п╡ п╡ п╟я─п╣п╫я√
-            п╢п╡я√я┤я√. п⌠п╩я┐я┬п╦п╪п╬ AST п╫п╟ я┤п╟я│ я─п╬п╥п╠п╬я─я┐ п╡п╪я√я│я┌я┐ п╢я┐п╤п╬п╨. }
+          { Найзовн╕шн╕й вираз д╕стане сво╓ дерево з ParseExpressionAstInto,
+            тож грубе п╕ддерево тут - чистий дубль: л╕терал лежав в арен╕
+            дв╕ч╕. Глушимо AST на час розбору вм╕сту дужок. }
           SavedAst := P.Ast;
           NodeId := KISTOCHKA_AST_NO_NODE;
           P.Ast := nil;
@@ -1244,7 +1244,7 @@ begin
           ParseCallArguments(P);
           while not P.Failed and (P.Current.Kind = tkCaret) do
             Advance(P);
-          ParseSelectors(P);         { @PHw(X)^.п÷п╬п╩п╣ }
+          ParseSelectors(P);         { @PHw(X)^.Поле }
         end;
       end;
 
@@ -1256,11 +1256,11 @@ begin
           ParseCallArguments(P);
           while not P.Failed and (P.Current.Kind = tkCaret) do
             Advance(P);              { PByte(X)^ }
-          ParseSelectors(P);         { PHw(X)^.п÷п╬п╩п╣ }
+          ParseSelectors(P);         { PHw(X)^.Поле }
         end;
       end;
 
-    { п÷я─п╦п╡п╣п╢п╣п╫п╫я▐ я┌п╦п©я┐ LongWord(X) п╟п╠п╬ я┌п╦п© п╟я─пЁя┐п╪п╣п╫я┌п╬п╪: High(QWord). }
+    { Приведення типу LongWord(X) або тип аргументом: High(QWord). }
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
     tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType:
       begin
@@ -1282,7 +1282,7 @@ begin
       begin
         Advance(P);
         while (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) do
-          Advance(P);              { 'ab'#10: п╩я√я┌п╣я─п╟п╩п╦ п©п╬я─я┐я┤ я│п╨п╩п╣я▌я▌я┌я▄я│я▐ }
+          Advance(P);              { 'ab'#10: л╕терали поруч склеюються }
       end;
 
     tkLParen:
@@ -1358,10 +1358,10 @@ begin
     begin
       StartOffset := P.Current.Offset;
       AstEnter(P, akExpression, NodeId, PreviousParent);
-      { п·п╠пЁп╬я─я┌п╨п╟ п╡п╦я─п╟п╥я┐ Б─■ п╫п╣ п╬п©п╣я─п╟я┌п╬я─: AstEnter п╥п╟п©п╦я│п╟п╡ п╠п╦ я│я▌п╢п╦ п©п╬я┌п╬я┤п╫я┐
-        п╩п╣п╨я│п╣п╪я┐, я√ п╢п╩я▐ `S := [a, b]` п╡п╬п╫п╟ п╥п╠я√пЁп╩п╟я│я▐ п╠ я√п╥ tkLBracket, я┌п╬п╠я┌п╬
-        п╥ п╬п╥п╫п╟п╨п╬я▌ п╡я┐п╥п╩п╟-п╪п╫п╬п╤п╦п╫п╦. п╒п╬п╢я√ п╥пЁп╬я─я┌п╨п╟ я│я┌п╟п╩п╟ п╠ я┤п╦я┌п╟я┌п╦ п╫п╟я┴п╟п╢п╨я√п╡
-        п╬п╠пЁп╬я─я┌п╨п╦ я▐п╨ п╣п╩п╣п╪п╣п╫я┌п╦ п╪п╫п╬п╤п╦п╫п╦. }
+      { Обгортка виразу - не оператор: AstEnter записав би сюди поточну
+        лексему, ╕ для `S := [a, b]` вона зб╕глася б ╕з tkLBracket, тобто
+        з ознакою вузла-множини. Тод╕ згортка стала б читати нащадк╕в
+        обгортки як елементи множини. }
       if NodeId <> KISTOCHKA_AST_NO_NODE then
         P.Ast^.Nodes[NodeId].OperatorCode := 0;
     end;
@@ -1372,7 +1372,7 @@ begin
     ParseSimpleExpression(P);
     if not P.Failed and (P.Current.Kind = tkIn) then
     begin
-      { X in [a, b, lo..hi] п╟п╠п╬ X in S (п╪п╫п╬п╤п╦п╫п╟-п╥п╫п╟я┤п╣п╫п╫я▐). }
+      { X in [a, b, lo..hi] або X in S (множина-значення). }
       Advance(P);
       if P.Current.Kind = tkLBracket then
       begin
@@ -1442,11 +1442,11 @@ begin
   end;
 end;
 
-{ п÷п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ п╬п©п╣я─п╟я┌п╬я─я√п╡ я▐п╨ п╬п╢п╦п╫ п╠п╩п╬п╨. п╒я√п╩п╬ try я√ п╠п╩п╬п╨ б╚п╫п╟я─п╣я┬я┌я√б╩ Б─■ я├п╣
-  п╢п╡п╟ п╬п╨я─п╣п╪я√ п╡я┐п╥п╩п╦ akCompoundStatement: я√п╫п╟п╨я┬п╣ п╫п╟я┴п╟п╢п╨п╦ п╬п╠п╬я┘ п©п╬я│п╩я√п╢п╬п╡п╫п╬я│я┌п╣п╧
-  п╥п╩п╦п╩п╦я│я▐ п╠ п╡ п╬п╢п╦п╫ я│п©п╦я│п╬п╨ я√ п╪п╣п╤п╟ б╚п╫п╟я─п╣я┬я┌я√б╩ п╥п╟пЁя┐п╠п╦п╩п╟я│я▐ п╠. п²п╣ ParseX, п╠п╬
-  п╡п╩п╟я│п╫п╬пЁп╬ п©я─п╟п╡п╦п╩п╟ пЁя─п╟п╪п╟я┌п╦п╨п╦ п╫п╣ п╪п╟я■ Б─■ я├п╣ я┌п╟ я│п╟п╪п╟ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄, п╩п╦я┬п╣
-  п╥п╟пЁп╬я─п╫я┐я┌п╟. }
+{ Посл╕довн╕сть оператор╕в як один блок. Т╕ло try ╕ блок ~нарешт╕~ - це
+  два окрем╕ вузли akCompoundStatement: ╕накше нащадки обох посл╕довностей
+  злилися б в один список ╕ межа ~нарешт╕~ загубилася б. Не ParseX, бо
+  власного правила граматики не ма╓ - це та сама посл╕довн╕сть, лише
+  загорнута. }
 procedure SequenceAsCompound(var P: TParser; Terminator: TTokenKind);
 var
   NodeId, PreviousParent: TAstNodeId;
@@ -1456,8 +1456,8 @@ begin
   AstLeave(P, NodeId, PreviousParent);
 end;
 
-{ п п╬п╤п╫п╟ пЁя√п╩п╨п╟ case Б─■ п╡я┐п╥п╬п╩ akCaseArm: п╪я√я┌п╨п╦ (п╡п╦я─п╟п╥п╦; п╢я√п╟п©п╟п╥п╬п╫ a..b Б─■ п╢п╡п╟
-  п╡п╦я─п╟п╥п╦ п©п╬я│п©я√п╩я▄, п╪я√п╤ п╫п╦п╪п╦ п╡ я┌п╣п╨я│я┌я√ б╚..б╩), п╟ п╬я│я┌п╟п╫п╫я√п╧ п╫п╟я┴п╟п╢п╬п╨ Б─■ п╬п©п╣я─п╟я┌п╬я─. }
+{ Кожна г╕лка case - вузол akCaseArm: м╕тки (вирази; д╕апазон a..b - два
+  вирази посп╕ль, м╕ж ними в текст╕ ~..~), а останн╕й нащадок - оператор. }
 procedure ParseCaseLabel(var P: TParser);
 begin
   ParseExpression(P);
@@ -1501,10 +1501,10 @@ begin
   Expect(P, tkEnd);
 end;
 
-{ try <п╬п©п╣я─п╟я┌п╬я─п╦> finally <п╬п©п╣я─п╟я┌п╬я─п╦> end.
-  п▓п╦п╫я▐я┌п╨я√п╡ я┐ п©я√п╢п╪п╫п╬п╤п╦п╫я√ п╫п╣п╪п╟я■, я┌п╬п╤ б╚п╫п╟я─п╣я┬я┌я√б╩ Б─■ я├п╣ п╥п╡п╦я┤п╟п╧п╫п╟ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄
-  п©я√я│п╩я▐ я┌я√п╩п╟. `except` я√ `raise` п╩п╦я┬п╟я▌я┌я▄я│я▐ п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╪п╦ п╩п╣п╨я│п╣п╪п╟п╪п╦: try ...
-  except п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╫п╟ я│п╡п╬я■п╪я┐ я┌п╬п╨п╣п╫я√, п╟ п╫п╣ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐ п╪п╬п╡я┤п╨п╦. }
+{ try <оператори> finally <оператори> end.
+  Винятк╕в у п╕дмножин╕ нема╓, тож ~нарешт╕~ - це звичайна посл╕довн╕сть
+  п╕сля т╕ла. `except` ╕ `raise` лишаються забороненими лексемами: try ...
+  except в╕дхиля╓ться на сво╓му токен╕, а не прийма╓ться мовчки. }
 procedure ParseTryStatement(var P: TParser);
 begin
   Expect(P, tkTry);
@@ -1544,9 +1544,9 @@ begin
     Exit;
   end;
 
-  { Break я√ Continue я┐ FPC Б─■ п╫п╣ п╥п╟я─п╣п╥п╣я─п╡п╬п╡п╟п╫я√ я│п╩п╬п╡п╟, п╟ я│я┌п╟п╫п╢п╟я─я┌п╫я√
-    п©я√п╢п©я─п╬пЁя─п╟п╪п╦, я┌п╬п╤ п╩п╣п╨я│п╣я─ п╩п╦я┬п╟я■ я≈я┘ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╟п╪п╦. п═п╬п╥п©я√п╥п╫п╟я■п╪п╬ я≈я┘ я┌я┐я┌, я┐
-    п©п╬п╥п╦я├я√я≈ п╬п©п╣я─п╟я┌п╬я─п╟: я√п╫п╟п╨я┬п╣ п╡п╬п╫п╦ я─п╬п╥п╠п╦я─п╟п╩п╦я│я▐ п╠ я▐п╨ п╡п╦п╨п╩п╦п╨ п╫п╣п╡я√п╢п╬п╪п╬пЁп╬ я√п╪п╣п╫я√. }
+  { Break ╕ Continue у FPC - не зарезервован╕ слова, а стандартн╕
+    п╕дпрограми, тож лексер лиша╓ ╖х ╕дентиф╕каторами. Розп╕зна╓мо ╖х тут, у
+    позиц╕╖ оператора: ╕накше вони розбиралися б як виклик нев╕домого ╕мен╕. }
   if AsmTokenIsWord(P, P.Current, 'break') or
      AsmTokenIsWord(P, P.Current, 'continue') then
   begin
@@ -1588,7 +1588,7 @@ begin
           if (P.Current.Kind = tkCaret) or (P.Current.Kind = tkDot) or
              (P.Current.Kind = tkLBracket) then
           begin
-            { PByte(X)^ := 0: п©я─п╦п╡п╣п╢п╣п╫п╫я▐ я┌п╦п©я┐ п╡ п╩я√п╡я√п╧ я┤п╟я│я┌п╦п╫я√ п©я─п╦я│п╡п╬я■п╫п╫я▐. }
+            { PByte(X)^ := 0: приведення типу в л╕в╕й частин╕ присво╓ння. }
             ParseSelectors(P);
             Expect(P, tkAssign);
             ParseExpression(P);
@@ -1693,8 +1693,8 @@ begin
   Expect(P, tkImplementation);
   ParseUses(P);
   ParseDeclarations(P, True);
-  { initialization / finalization: п©п╬я│п╩я√п╢п╬п╡п╫п╬я│я┌я√ п╬п©п╣я─п╟я┌п╬я─я√п╡; п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─ п©п╬п╨п╦
-    п╡я√п╢п╪п╬п╡п╩я▐я■ п╢п╩я▐ п╪п╬п╢я┐п╩я√п╡ я√п╥ я┌п╟п╨п╦п╪п╦ я│п╣п╨я├я√я▐п╪п╦. }
+  { initialization / finalization: посл╕довност╕ оператор╕в; кодогенератор поки
+    в╕дмовля╓ для модул╕в ╕з такими секц╕ями. }
   while not P.Failed and
     (AsmTokenIsWord(P, P.Current, 'initialization') or
      AsmTokenIsWord(P, P.Current, 'finalization')) do
