@@ -19,7 +19,7 @@
 
 ## Програма
 
-`ParseProgram` (`kistochka_parser.pas:1572`)
+`ParseProgram` (`kistochka_parser.pas:1622`)
 
 ```
                            ┌─────────────┐
@@ -37,7 +37,7 @@
 
 ## Модуль
 
-`ParseUnit` (`kistochka_parser.pas:1587`)
+`ParseUnit` (`kistochka_parser.pas:1637`)
 
 ```
                                      ┌─────────────┐                                ┌─────────────┐              ┌───────┐
@@ -70,7 +70,7 @@
          { ( "initialization" | "finalization" ) послідовність-операторів }
 ```
 
-**Застереження:** секції `initialization`/`finalization` **розбираються**, але кодогенератор для них **відмовляє** (`kistochka_parser.pas:1541`). Тобто синтаксис приймається, код не народжується. Це стіна #2197.
+**Застереження:** секції `initialization`/`finalization` **розбираються**, але кодогенератор для них **відмовляє** (`kistochka_parser.pas:1560`). Тобто синтаксис приймається, код не народжується. Це стіна #2197.
 
 ## Секція uses
 
@@ -250,7 +250,7 @@
               { модифікатор ";" }
 ```
 
-**Дужки необов'язкові.** `ParseParameters` виходить без них, якщо немає `(` (`kistochka_parser.pas:553` — `Accept`, не `Expect`). Тому `procedure Foo;` законний, і документ раніше помилявся, позначаючи `параметри` як обов'язкові.
+**Дужки необов'язкові.** `ParseParameters` виходить без них, якщо немає `(` (`kistochka_parser.pas:572` — `Accept`, не `Expect`). Тому `procedure Foo;` законний, і документ раніше помилявся, позначаючи `параметри` як обов'язкові.
 
 `: тип` — **одне необов'язкове ціле**, не два окремих: у `function` він обов'язковий (`:923`), у `procedure` його немає взагалі. На діаграмі це одна гілка, а не дві.
 
@@ -283,7 +283,7 @@
 
 ## Один параметр
 
-`ParseParameters`, тіло циклу (`kistochka_parser.pas:561`)
+`ParseParameters`, тіло циклу (`kistochka_parser.pas:580`)
 
 ```
    ┌───────────────┐               ┌───────┐
@@ -302,7 +302,7 @@
 
 ## Оператор
 
-`ParseStatementBody` (`kistochka_parser.pas:1442`)
+`ParseStatementBody` (`kistochka_parser.pas:1488`)
 
 ```
    ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐
@@ -406,7 +406,7 @@ repeat = "repeat" оператор { ";" оператор } "until" вираз
 
 ## case
 
-`ParseCaseStatement` (`kistochka_parser.pas:1409`)
+`ParseCaseStatement` (`kistochka_parser.pas:1442`)
 
 ```
                                    ┌───────────────┐
@@ -426,7 +426,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Гілка case
 
-`ParseCaseStatement`, тіло циклу (`kistochka_parser.pas:1356`)
+`ParseCaseStatement`, тіло циклу (`kistochka_parser.pas:1375`)
 
 ```
 ───► мітка ── : ── оператор ─────►
@@ -444,7 +444,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Мітка case
 
-`ParseCaseLabel` (`kistochka_parser.pas:1399`)
+`ParseCaseLabel` (`kistochka_parser.pas:1432`)
 
 ```
             ┌──────────┐
@@ -528,7 +528,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Вираз
 
-`ParseExpression` (`kistochka_parser.pas:1295`), `ParseSimpleExpression` (`kistochka_parser.pas:1281`), `ParseTerm` (`kistochka_parser.pas:1267`), `ParseSimpleExpression` (`:1246`), `ParseTerm` (`:1236`)
+`ParseExpression` (`kistochka_parser.pas:1314`), `ParseSimpleExpression` (`kistochka_parser.pas:1300`), `ParseTerm` (`kistochka_parser.pas:1286`), `ParseSimpleExpression` (`:1246`), `ParseTerm` (`:1236`)
 
 Три рівні, звичайна пріоритетність Паскаля:
 
@@ -566,7 +566,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 **Оператор і операнд повторюються РАЗОМ.** `a b` без оператора між ними — не вираз. На діаграмі це одна повторювана пара, а не два незалежні цикли: інакше вийшло б, що `a b` законно.
 
-**Рівень відношень і `in` — над доданком, і він довго був пропущений у цьому документі.** Парсер розбирає `= <> < <= > >=` (`kistochka_parser.pas:1290`–`:1314`) і конструкцію `X in [a, b, lo..hi]` (`:1287`–`:1305`). Діаграм на них не було — виправлено:
+**Рівень відношень і `in` — над доданком, і він довго був пропущений у цьому документі.** Парсер розбирає `= <> < <= > >=` (`kistochka_parser.pas:1309`–`:1314`) і конструкцію `X in [a, b, lo..hi]` (`:1287`–`:1305`). Діаграм на них не було — виправлено:
 
 ```
                                         ┌──────┐           ┌───┐
@@ -604,7 +604,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Присвоєння
 
-`ParseStatementBody`, гілка `tkIdentifier` (`kistochka_parser.pas:1427`)
+`ParseStatementBody`, гілка `tkIdentifier` (`kistochka_parser.pas:1446`)
 
 ```
                  ┌───────────┐              ┌──────────┐
@@ -628,7 +628,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Фактор
 
-`ParseFactorBody` (`kistochka_parser.pas:1154`), `ParseFactor` (`kistochka_parser.pas:1253`), `ParseFactor` (`:1221`)
+`ParseFactorBody` (`kistochka_parser.pas:1154`), `ParseFactor` (`kistochka_parser.pas:1272`), `ParseFactor` (`:1221`)
 
 ```
   ───► ─┬─ not|-|+ ─ фактор                                               ┬─►
@@ -786,7 +786,7 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Послідовність операторів
 
-`ParseStatementSequence` (`kistochka_parser.pas:1380`)
+`ParseStatementSequence` (`kistochka_parser.pas:1399`)
 
 ```
 ───► оператор ─┬ ; оператор ┬────►
@@ -805,9 +805,32 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Оператор (обгортка)
 
-`ParseStatement` (`kistochka_parser.pas:1558`)
+`ParseStatement` (`kistochka_parser.pas:1608`)
 
 Ця процедура нічого не розбирає — лише рахує глибину вкладеності й викликає `ParseStatementBody` (`:1524`). Понад `MaxParserDepth` — `peNestingLimit`. Окремої діаграми не потребує: синтаксис той самий, що в розділі «Оператор».
+
+## Спробуй-нарешті
+
+`ParseTryStatement` (`kistochka_parser.pas:1479`)
+
+```
+───► try ──┬ оператор ; ┬── finally ──┬ оператор ; ┬── end ──►
+           └────────────┘             └────────────┘
+```
+
+```
+спец: try req | оператор rep | finally req | оператор rep | end req
+```
+
+```
+try-statement = "try" { оператор [ ";" ] } "finally" { оператор [ ";" ] } "end"
+```
+
+**Приймаємо лише `finally`.** `except` і `raise` лишаються забороненими лексемами лексера, тому `try ... except` відмовляє на `except` ще до розбору тіла. Винятків у підмножині немає, і мовчки вдавати, що їх підтримано, не можна.
+
+**Тіло й «нарешті» — два окремі блоки.** Кожна послідовність загортається у власний вузол `akCompoundStatement` (`SequenceAsCompound`, `:1400`): інакше нащадки обох послідовностей злилися б в один список і межа «нарешті» загубилася б.
+
+**`exit` усередині тіла — відмова кодогенерації.** FPC перед виходом виконує блок «нарешті»; генератор цього ще не розкручує, тому `refuse_try_exit` фіксує саме відмову, а не тихо пропущений блок.
 
 ## Що ще не намальовано
 

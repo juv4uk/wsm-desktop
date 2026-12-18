@@ -1154,6 +1154,8 @@ end;
 procedure ParseFactorBody(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
+  SavedAst: PAstArena;
+  OuterSuppressed: Boolean;
 begin
   if P.Failed then
     Exit;
@@ -1161,8 +1163,23 @@ begin
   case P.Current.Kind of
     tkLBracket:
       begin
-        { Конструктор множини: [a, b, c], [lo..hi] або []. }
-        AstEnter(P, akSetLiteral, NodeId, PreviousParent);
+        { Конструктор множини: [a, b, c], [lo..hi] або [].
+          Найзовнішній вираз дістане своє дерево з ParseExpressionAstInto,
+          тож грубий akSetLiteral тут був би дублем: літерал лежав в
+          арені двічі, по шість вузлів замість трьох. }
+        PreviousParent := P.AstParent;
+        OuterSuppressed := (P.Ast <> nil) and (P.ExpressionDepth = 1);
+        if OuterSuppressed then
+        begin
+          { Найзовнішній вираз дістане своє дерево з ParseExpressionAstInto,
+            тож грубе піддерево тут — чистий дубль: літерал лежав в арені
+            двічі. Глушимо AST на час розбору вмісту дужок. }
+          SavedAst := P.Ast;
+          NodeId := KISTOCHKA_AST_NO_NODE;
+          P.Ast := nil;
+        end
+        else
+          AstEnter(P, akSetLiteral, NodeId, PreviousParent);
         Advance(P);
         while not P.Failed and (P.Current.Kind <> tkRBracket) do
         begin
@@ -1178,6 +1195,8 @@ begin
             SetFailure(P, peUnexpectedToken);
         end;
         Expect(P, tkRBracket);
+        if OuterSuppressed then
+          P.Ast := SavedAst;
         AstLeave(P, NodeId, PreviousParent);
       end;
 
@@ -1394,6 +1413,20 @@ begin
   end;
 end;
 
+{ Послідовність операторів як один блок. Тіло try і блок «нарешті» — це
+  два окремі вузли akCompoundStatement: інакше нащадки обох послідовностей
+  злилися б в один список і межа «нарешті» загубилася б. Не ParseX, бо
+  власного правила граматики не має — це та сама послідовність, лише
+  загорнута. }
+procedure SequenceAsCompound(var P: TParser; Terminator: TTokenKind);
+var
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akCompoundStatement, NodeId, PreviousParent);
+  ParseStatementSequence(P, Terminator);
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
 { Кожна гілка case — вузол akCaseArm: мітки (вирази; діапазон a..b — два
   вирази поспіль, між ними в тексті «..»), а останній нащадок — оператор. }
 procedure ParseCaseLabel(var P: TParser);
@@ -1439,6 +1472,19 @@ begin
   Expect(P, tkEnd);
 end;
 
+{ try <оператори> finally <оператори> end.
+  Винятків у підмножині немає, тож «нарешті» — це звичайна послідовність
+  після тіла. `except` і `raise` лишаються забороненими лексемами: try ...
+  except відхиляється на своєму токені, а не приймається мовчки. }
+procedure ParseTryStatement(var P: TParser);
+begin
+  Expect(P, tkTry);
+  SequenceAsCompound(P, tkFinally);
+  Expect(P, tkFinally);
+  SequenceAsCompound(P, tkEnd);
+  Expect(P, tkEnd);
+end;
+
 procedure ParseStatementBody(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
@@ -1476,6 +1522,7 @@ begin
     tkFor: NodeKind := akForStatement;
     tkRepeat: NodeKind := akRepeatStatement;
     tkCase: NodeKind := akCaseStatement;
+    tkTry: NodeKind := akTryFinallyStatement;
   else
     SetFailure(P, peExpectedStatement);
     Exit;
@@ -1550,6 +1597,9 @@ begin
 
     tkCase:
       ParseCaseStatement(P);
+
+    tkTry:
+      ParseTryStatement(P);
   end;
 
   AstLeave(P, NodeId, PreviousParent);
