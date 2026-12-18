@@ -5871,7 +5871,7 @@ function NextUsedUnit(Source: PChar; SourceLength: LongInt;
   var Cursor: LongInt; out NameOffset, NameLength: LongInt;
   out Qualified: Boolean): Boolean;
 var
-  Lexer, Saved: TLexer;
+  Lexer: TLexer;
   Token: TToken;
   InUses, Expect: Boolean;
 begin
@@ -5916,7 +5916,6 @@ begin
         контракту Кісточки. Зчитуємо все ім'я, але позначаємо його
         як неприпустиме, щоб завантажувач відмовив до пошуку файла. }
       repeat
-        Saved := Lexer;
         Token := LexerNext(Lexer);
         if Token.Kind <> tkDot then
           Break;
