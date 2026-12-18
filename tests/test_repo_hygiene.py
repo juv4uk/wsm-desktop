@@ -15,6 +15,9 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source, read_python_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -110,7 +113,7 @@ class DownloadExecutionPolicyTests(unittest.TestCase):
         offenders: list[str] = []
         for path in documentation_files():
             matches = find_pipe_to_shell(
-                path.read_text(encoding="utf-8", errors="replace")
+read_source(                path, errors="replace")
             )
             offenders.extend(
                 f"{path.relative_to(ROOT)}: {match}" for match in matches
@@ -123,7 +126,7 @@ class DownloadExecutionPolicyTests(unittest.TestCase):
             if not path.is_file():
                 continue
             matches = find_pipe_to_shell(
-                path.read_text(encoding="utf-8", errors="replace")
+read_source(                path, errors="replace")
             )
             offenders.extend(
                 f"{path.relative_to(ROOT)}: {match}" for match in matches
@@ -152,7 +155,7 @@ class ShellInvocationPolicyTests(unittest.TestCase):
         offenders: list[str] = []
         for directory in PYTHON_SECURITY_DIRS:
             for path in sorted((ROOT / directory).rglob("*.py")):
-                source = path.read_text(encoding="utf-8", errors="replace")
+                source =read_source( path, errors="replace")
                 offenders.extend(
                     f"{path.relative_to(ROOT)}: {item}"
                     for item in find_unsafe_shell_calls(source)
@@ -214,7 +217,7 @@ class DecisionStatusTests(unittest.TestCase):
     def test_only_one_installer_adr_claims_to_be_accepted(self) -> None:
         accepted = []
         for path in sorted((ROOT / "docs" / "decisions").glob("*.md")):
-            text = path.read_text(encoding="utf-8")
+            text =read_source( path)
             if "instal" not in text.lower()[:400]:
                 continue
             head = text[:600].lower()
@@ -226,7 +229,7 @@ class DecisionStatusTests(unittest.TestCase):
         )
 
     def test_adr_0008_is_archived_and_not_an_active_frontend(self) -> None:
-        text = (ROOT / "docs" / "decisions" / "0008-calamares-backend-module.md").read_text(encoding="utf-8")
+        text = (ROOT / "docs" / "decisions" / "0008-calamares-backend-read_source(module.md"))
         self.assertIn("superseded", text.lower())
         self.assertIn("ADR 0017", text)
         self.assertIn("FPC", text)
@@ -238,7 +241,7 @@ class VersionedArtifactTests(unittest.TestCase):
         self.assertTrue(schemas, "no schemas found")
         for path in schemas:
             with self.subTest(schema=path.name):
-                document = json.loads(path.read_text(encoding="utf-8"))
+                document =read_source( json.loads(path))
                 properties = document.get("properties", {})
                 pinned = any(
                     "const" in properties.get(field, {})
@@ -250,7 +253,7 @@ class VersionedArtifactTests(unittest.TestCase):
                 )
 
     def test_native_hardware_report_publishes_its_declared_schema_scope(self) -> None:
-        source = (ROOT / "tools" / "pascal" / "wsm_hwcheck.pas").read_text(encoding="utf-8")
+        source =read_source( (ROOT / "tools" / "pascal" / "wsm_hwcheck.pas"))
         self.assertIn("SchemaVersion = '1.0.0'", source)
         self.assertIn('"functional_tests":[]', source)
         self.assertIn('"scope":"unprivileged-read-only"', source)
