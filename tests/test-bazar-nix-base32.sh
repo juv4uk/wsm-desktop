@@ -28,9 +28,13 @@ make -C tools/pascal bazar-narinfo-selftest >/dev/null \
 out=$(./tools/pascal/bazar-narinfo-selftest) \
   || fail "самотест bazar_narinfo повернув помилку"
 
+# Джерела самотесту фізично в KOI8-U (ADR 0046), а цей файл — UTF-8, тож
+# кириличний шаблон «усі перевірки пройдено» не збігається з жодним байтом
+# виводу. Беремо ASCII-частину машинного рядка: «bazar_narinfo selftest: 0»
+# означає рівно нуль збоїв, а код виходу вже перевірено вище.
 case $out in
-  *"усі перевірки пройдено"*) : ;;
-  *) fail "самотест не підтвердив успіх: $out" ;;
+  *"bazar_narinfo selftest: 0"*) : ;;
+  *) fail "самотест не підтвердив нуль збоїв: $out" ;;
 esac
 
 echo "test-bazar-nix-base32: OK"
