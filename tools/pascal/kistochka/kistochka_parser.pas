@@ -469,12 +469,13 @@ begin
     begin
       IsArrayType := P.Current.Kind = tkArray;
       ParseTypeSpec(P);
-      { Іменований тип, що виявиться масивом: `TPattern = array[..]`.
-        Без цього `const X: TPattern = (0, 0, ...)` падало на комі. }
-      if not IsArrayType and (P.Current.Kind = tkEqual) then
-        IsArrayType := ParenHoldsComma(P);
     end;
     Expect(P, tkEqual);
+    { Іменований тип, що виявиться масивом: `TPattern = array[..]`.
+      Без цього `const X: TPattern = (0, 0, ...)` падало на комі.
+      Розгляд — уже після `=`, коли поточна лексема справді `(`. }
+    if not IsArrayType then
+      IsArrayType := ParenHoldsComma(P);
     if IsArrayType and (P.Current.Kind = tkLParen) then
     begin
       { Сталий масив: (e1, e2, ...) — кожен елемент окремим виразом після типу. }
