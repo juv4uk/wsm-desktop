@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;; Cuirass job specification for WSM Desktop.
 ;;
 ;; Register it with:
