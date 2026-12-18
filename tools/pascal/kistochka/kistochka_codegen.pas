@@ -171,6 +171,12 @@ type
     { Параметр оголошено const: передати далі можна, писати — ні. }
     ParamReadOnly: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
+    { Відкритий масив у параметрі: номер прихованого слота з довжиною, -1
+      якщо параметр не відкритий масив. }
+    HiddenOf: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
+    { Скільки параметрів оголошено в заголовку; ParameterCount більший на
+      кількість прихованих довжин відкритих масивів. }
+    NamedCount: LongInt;
   end;
 
   TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer, dkSet);
@@ -280,6 +286,9 @@ var
   ContinueCount: LongInt;
   ContinueStart: array[0..MaxLoops - 1] of LongInt;
   Descs: array[0..MaxDescs - 1] of TDesc;
+  { Дескриптор описує параметр `array of T`: вказівник на елемент плюс
+    прихована довжина в сусідньому слоті рамки. }
+  IsOpenArrayDesc: array[0..MaxDescs - 1] of Boolean;
   DescCount: LongInt;
   Fields: array[0..MaxFields - 1] of TField;
   FieldCount: LongInt;
@@ -1901,6 +1910,28 @@ begin
   RecordDesc := D;
 end;
 
+{ `array of T` у списку параметрів: вказівник на елемент. Довжину
+  передаємо окремим прихованим слотом, тож дескриптор — звичайний
+  вказівник із ціллю, а IsOpenArrayDesc каже, що виклик мусить додати
+  ще й довжину. }
+function OpenArrayDesc(Node: TAstNodeId): LongInt;
+var
+  Elem, D: LongInt;
+begin
+  OpenArrayDesc := -1;
+  Elem := ResolveType(Tree^.Nodes[Node].FirstChild);
+  if Elem < 0 then
+    Exit;
+  D := NewDesc(dkPointer, Node);
+  if D < 0 then
+    Exit;
+  Descs[D].Size := 8;
+  Descs[D].Align := 8;
+  Descs[D].Target := Elem;
+  IsOpenArrayDesc[D] := True;
+  OpenArrayDesc := D;
+end;
+
 function EnumerationDesc(Node: TAstNodeId): LongInt;
 var
   Child, Count, D: LongInt;
@@ -1997,6 +2028,9 @@ begin
     end;
     Child := Tree^.Nodes[Child].NextSibling;
   end;
+  { Відкриті масиви в процедурному типі поки не підтримуємо, тож
+    прихованих довжин немає: оголошених і фактичних параметрів порівну. }
+  SigRoutines[Sig].NamedCount := SigRoutines[Sig].ParameterCount;
   if Child >= 0 then
   begin
     D := ResolveType(Child);
@@ -2498,7 +2532,10 @@ end;
 
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
-  Count, I: LongInt;
+  Count, I, OpenCount, D: LongInt;
+  ArgNode: TAstNodeId;
+  OpenLength: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Int64;
+  Writable: Boolean;
   UseVia, Hidden: Boolean;
   Via: TSymbol;
 begin
@@ -2509,14 +2546,30 @@ begin
   Hidden := ResultDestPending;
   ResultDestPending := False;
   Count := 0;
+  OpenCount := 0;
   while (Argument >= 0) and (Failure = ceNone) do
   begin
-    if Count >= Routines[Routine].ParameterCount then
+    if Count >= Routines[Routine].NamedCount then
     begin
       Fail(ceTypeMismatch, Node);
       Exit;
     end;
-    if Routines[Routine].ByReference[Count] then
+    if IsOpenArrayDesc[Routines[Routine].ParameterDesc[Count]] then
+    begin
+      { Відкритий масив: передаємо адресу першого елемента, а довжину —
+        окремим слотом після всіх іменованих аргументів. }
+      ArgNode := Argument;
+      while (ArgNode >= 0) and (Tree^.Nodes[ArgNode].Kind = akExpression) do
+        ArgNode := Tree^.Nodes[ArgNode].LastChild;
+      Designator(ArgNode, D, Writable);
+      if (Failure = ceNone) and (Descs[D].Kind <> dkArray) then
+        Fail(ceTypeMismatch, Argument);
+      if Failure <> ceNone then
+        Exit;
+      OpenLength[OpenCount] := Descs[D].Hi - Descs[D].Lo + 1;
+      Inc(OpenCount);
+    end
+    else if Routines[Routine].ByReference[Count] then
       ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count],
         Routines[Routine].ParamReadOnly[Count])
     else
@@ -2525,8 +2578,13 @@ begin
     Inc(Count);
     Argument := Tree^.Nodes[Argument].NextSibling;
   end;
-  if Count <> Routines[Routine].ParameterCount then
+  if Count <> Routines[Routine].NamedCount then
     Fail(ceTypeMismatch, Node);
+  for I := 0 to OpenCount - 1 do
+  begin
+    LoadImmediate(0, OpenLength[I]);
+    Emit($50);                           { push rax: прихована довжина }
+  end;
   if Routines[Routine].IsAsm then
     for I := Count - 1 downto 0 do
       EmitPopArgument(I);
@@ -3281,7 +3339,7 @@ var
   Argument, Inner: TAstNodeId;
   E: TExpr;
   Symbol: TSymbol;
-  D: LongInt;
+  D, Index, Disp: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -3305,6 +3363,28 @@ begin
     if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
        FindSymbol(Inner, Symbol) then
       D := Symbol.Desc;
+    { High(List) для відкритого масиву: довжина лежить у прихованому слоті
+      рамки, тож беремо її звідти, а не з дескриптора типу. }
+    if (D >= 0) and IsOpenArrayDesc[D] and (Current >= 0) then
+    begin
+      Index := Routines[Current].ParameterCount - 1 -
+        ((Symbol.Displacement - 16) div 8);
+      if (Index >= 0) and (Index < Routines[Current].ParameterCount) and
+         (Routines[Current].HiddenOf[Index] >= 0) then
+      begin
+        Disp := 16 + 8 * (Routines[Current].ParameterCount - 1 -
+          Routines[Current].HiddenOf[Index]);
+        EmitLoad(ttInt64, plFrame, Disp);
+        if NameIs(Callee, 'high') then
+        begin
+          LoadImmediate(2, 1);
+          Emit3($48, $29, $D0);          { sub rax, rdx: High = Length - 1 }
+        end;
+        Result := ExprOfType(ttLongInt);
+        Result.IsConst := False;
+        Exit;
+      end;
+    end;
     if (D >= 0) and (Descs[D].Kind = dkArray) then
     begin
       if NameIs(Callee, 'high') then
@@ -6030,7 +6110,7 @@ end;
 function DeclareRoutineHeader(Node: TAstNodeId; var FrameSlots: LongInt): LongInt;
 var
   Name, Child, Part, TypeNode: TAstNodeId;
-  Count, Operation: LongInt;
+  Count, Operation, Open, I: LongInt;
   D: LongInt;
   IsForwardDecl: Boolean;
   ForwardOffset, ForwardLength: LongInt;
@@ -6104,15 +6184,30 @@ begin
     if Operation = Ord(tkOut) then
       Operation := Ord(tkVar);
     TypeNode := Tree^.Nodes[Child].LastChild;
-    D := ResolveType(TypeNode);
-    if (D < 0) or
-       ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
-        (Operation <> Ord(tkVar))) or
-       ((Descs[D].Kind in [dkArray, dkRecord]) and
-        (Operation <> Ord(tkVar)) and (Operation <> Ord(tkConst))) then
+    { Відкритий масив приймаємо лише за значенням або const: писати в
+      нього через `var` означало б міняти сам вказівник викликача. }
+    if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
+       (Tree^.Nodes[TypeNode].Value = KISTOCHKA_ARRAY_OPEN) then
     begin
-      Fail(ceUnsupported, Child);
-      Exit;
+      D := OpenArrayDesc(TypeNode);
+      if D < 0 then
+        Exit;
+      { var/const/out для відкритого масиву означають те саме, що й у FPC:
+        передається вказівник на дані викликача, тож окремої семантики
+        немає — приймаємо будь-який режим. }
+    end
+    else
+    begin
+      D := ResolveType(TypeNode);
+      if (D < 0) or
+         ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
+          (Operation <> Ord(tkVar))) or
+         ((Descs[D].Kind in [dkArray, dkRecord]) and
+          (Operation <> Ord(tkVar)) and (Operation <> Ord(tkConst))) then
+      begin
+        Fail(ceUnsupported, Child);
+        Exit;
+      end;
     end;
     Part := Tree^.Nodes[Child].FirstChild;
     while (Part >= 0) and (Part <> TypeNode) do
@@ -6134,6 +6229,34 @@ begin
     end;
     Child := Tree^.Nodes[Child].NextSibling;
   end;
+
+  { Приховані довжини відкритих масивів дописуємо в кінець списку: так
+    зміщення іменованих параметрів не зсуваються, а порядок слотів
+    збігається з порядком поштовхів у виклику. }
+  Count := Routines[Current].ParameterCount;
+  Routines[Current].NamedCount := Count;
+  Open := 0;
+  for I := 0 to Count - 1 do
+  begin
+    Routines[Current].HiddenOf[I] := -1;
+    if IsOpenArrayDesc[Routines[Current].ParameterDesc[I]] then
+    begin
+      if Count + Open >= KISTOCHKA_MAX_PARAMETERS then
+      begin
+        Fail(ceTooLarge, Node);
+        Exit;
+      end;
+      Routines[Current].HiddenOf[I] := Count + Open;
+      Inc(Open);
+    end;
+  end;
+  for I := Count to Count + Open - 1 do
+  begin
+    Routines[Current].ByReference[I] := False;
+    Routines[Current].ParamReadOnly[I] := True;
+    Routines[Current].ParameterDesc[I] := Ord(ttLongInt);
+  end;
+  Routines[Current].ParameterCount := Count + Open;
 
   if Routines[Current].IsFunction then
   begin
@@ -6206,7 +6329,11 @@ begin
   begin
     Operation := Tree^.Nodes[Part].OperatorCode;
     TypeNode := Tree^.Nodes[Part].LastChild;
-    D := ResolveType(TypeNode);
+    if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
+       (Tree^.Nodes[TypeNode].Value = KISTOCHKA_ARRAY_OPEN) then
+      D := OpenArrayDesc(TypeNode)
+    else
+      D := ResolveType(TypeNode);
     Body := Tree^.Nodes[Part].FirstChild;
     while (Body >= 0) and (Body <> TypeNode) and (Failure = ceNone) do
     begin
@@ -6218,10 +6345,11 @@ begin
       Symbol.Place := plFrame;
       { const-агрегат читаємо через вказівник, як var: інакше тіло
         бере локальну копію, якої ніхто не заповнював. }
-      if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) or
-         ((Operation = Ord(tkConst)) and
-          (Descs[D].Kind in [dkArray, dkRecord])) then
-        Symbol.Place := plReference;
+      if not IsOpenArrayDesc[D] then
+        if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) or
+           ((Operation = Ord(tkConst)) and
+            (Descs[D].Kind in [dkArray, dkRecord])) then
+          Symbol.Place := plReference;
       Symbol.ReadOnly := Operation = Ord(tkConst);
       AddLocal(Body, Symbol);
       Inc(Count);
@@ -6660,6 +6788,7 @@ begin
   PoolFixCount := 0;
   InitCount := 0;
   CallFixCount := 0;
+  FillChar(IsOpenArrayDesc, SizeOf(IsOpenArrayDesc), 0);
   InitDescs;
   Current := -1;
   ResultSlot := 0;
