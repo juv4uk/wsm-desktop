@@ -7,7 +7,7 @@ program wsm_gen_vyshneva_theme;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, fpwidestring, cpkoi8_u;
 
 const
   IconSource = '../../ui/src/vy_icons_data.inc';
@@ -21,6 +21,8 @@ const
     ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Інсталятор', 'Вишня');
 
 type
+  TKoi8UString = type AnsiString(21866);
+
   TIconRows = array[0..IconSize - 1] of string;
   TIconSet = array[0..IconCount - 1] of TIconRows;
 
@@ -36,6 +38,31 @@ begin
   finally
     Stream.Free;
   end;
+end;
+
+{ The icon source is physical KOI8-U (CP21866). Decode only at this parser
+  boundary; expected names and TStringList comparisons remain UTF-8. }
+function ReadKOI8USourceAsUTF8(const Path: string): string;
+var
+  RawData, RoundTrip: TKoi8UString;
+  UnicodeData: UnicodeString;
+  I: SizeInt;
+begin
+  RawData := TKoi8UString(ReadRaw(Path));
+  if StringCodePage(RawData) <> 21866 then
+    raise Exception.Create('KOI8-U source lost CP21866 tag: ' + Path);
+
+  UnicodeData := UnicodeString(RawData);
+  RoundTrip := TKoi8UString(UnicodeData);
+  if (StringCodePage(RoundTrip) <> 21866) or
+     (Length(RoundTrip) <> Length(RawData)) then
+    raise Exception.Create('KOI8-U source round-trip failed: ' + Path);
+  for I := 1 to Length(RawData) do
+    if RawData[I] <> RoundTrip[I] then
+      raise Exception.Create('KOI8-U source byte changed at ' +
+        IntToStr(I) + ': ' + Path);
+
+  Result := UTF8Encode(UnicodeData);
 end;
 
 procedure WriteRaw(const Path, Data: string);
@@ -80,7 +107,7 @@ var
 begin
   Source := TStringList.Create;
   try
-    Source.LoadFromFile(IconSource);
+    Source.Text := ReadKOI8USourceAsUTF8(IconSource);
     StartAt := -1;
     StopAt := -1;
     for I := 0 to Source.Count - 1 do
