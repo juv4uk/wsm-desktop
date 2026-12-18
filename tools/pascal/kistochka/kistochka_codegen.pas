@@ -5489,6 +5489,7 @@ begin
     else if Mnemonic(Tok, 'xgetbv') then Emit3($0F, $01, $D0)
     else if Mnemonic(Tok, 'rdtsc') then Emit2($0F, $31)
     else if Mnemonic(Tok, 'rdtscp') then Emit3($0F, $01, $F9)
+    else if Mnemonic(Tok, 'syscall') then Emit2($0F, $05)
     else if Mnemonic(Tok, 'ret') and NoFrame then Emit($C3)
     else if Mnemonic(Tok, 'iretq') and NoFrame then Emit2($48, $CF)
     else
