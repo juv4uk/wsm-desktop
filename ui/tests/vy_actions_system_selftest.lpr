@@ -5,6 +5,7 @@ uses SysUtils, vy_actions, vy_actions_system, vy_wm, vy_app, vy_cells,
   vy_actions_power_menu;
 var Fails, Checks: LongInt; R: TActionRegistry; E: TActionError;
     Cap: TPowerCapability;
+    PowerSource, OtherSource, FoundSource: TActionSource;
     Wm: TWm; A, Before: LongInt; Ok: Boolean;
 
 procedure BlankDraw(var G: TCellGrid); begin end;
@@ -25,6 +26,20 @@ begin
   Cap.CanShutdown := True; Cap.CanReboot := True;
   Check('реєстрація обох дій', RegisterSystemActions(R, Cap, E));
   Check('у реєстрі дві дії', R.Count = 2);
+  Check('системні power-дії мають власника ядро/power',
+    ActionSourceCreate(askKernel, SystemActionSourceId, PowerSource, E) and
+    ActionRegistrySourceAt(R, 0, FoundSource) and
+    ActionSourceEqual(FoundSource, PowerSource) and
+    ActionRegistrySourceAt(R, 1, FoundSource) and
+    ActionSourceEqual(FoundSource, PowerSource));
+  Check('ядро може оновити власну power-дію',
+    ActionRegistrySetStateFromSource(R, PowerSource, SystemActionReboot,
+      aaDisabled, ReasonNoKernel, False, E));
+  Check('інше джерело не може змінити power-дію ядра',
+    ActionSourceCreate(askService, SystemActionSourceId, OtherSource, E) and
+    not ActionRegistrySetStateFromSource(R, OtherSource, SystemActionShutdown,
+      aaDisabled, 'чужа дія', False, E) and
+    (R.Items[1].Availability = aaEnabled));
 
   { жодної можливості — хост-режим, обидві недоступні }
   ActionRegistryInit(R);

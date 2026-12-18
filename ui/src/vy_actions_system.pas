@@ -1,7 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Системні дії: «Вимкнути» і «Перезавантажити».
 
-  Оголошення дій для глобального меню. Самого виконання тут немає —
+  Оголошення дій для глобального меню від джерела ядра kernel.power. Контекст
+  показу не визначає власника. Самого виконання тут немає —
   це модель: що показати, чи доступно і чому ні.
 
   Коли вимкнути нічим (хост-режим без власного ядра), дія лишається
@@ -20,6 +21,7 @@ uses
 const
   SystemActionShutdown = 'system.shutdown';
   SystemActionReboot = 'system.reboot';
+  SystemActionSourceId = 'power';
 
   { Причини, чому дія недоступна. }
   ReasonHostMode = 'Хост-режим: вимкнути можна лише з власного ядра';
@@ -36,7 +38,7 @@ type
   пояснення, а не два різні для тієї самої відсутності ядра.
   ReasonNoKernel лишається для випадку, коли можливість є частково: тоді
   причина стосується саме тієї дії, якої ядро не дає. }
-function SystemActionsReason(const Capability: TPowerCapability): string;
+function SystemActionsReason(const Capability: TPowerCapability): TActionReason;
 
 { Реєструє обидві дії. Повертає False, якщо хоч одна не стала. }
 function RegisterSystemActions(var Registry: TActionRegistry;
@@ -44,8 +46,8 @@ function RegisterSystemActions(var Registry: TActionRegistry;
 
 implementation
 
-function MakeSystemAction(const Id, Caption: string;
-  Available: Boolean; const Reason: string; Order: LongInt): TActionSpec;
+function MakeSystemAction(const Id: TActionIdentifier; const Caption: TActionCaption;
+  Available: Boolean; const Reason: TActionReason; Order: LongInt): TActionSpec;
 begin
   Result.Identifier := Id;
   Result.Caption := Caption;
@@ -68,7 +70,7 @@ begin
   Result.Contexts := [acDesk, acWindow];
 end;
 
-function SystemActionsReason(const Capability: TPowerCapability): string;
+function SystemActionsReason(const Capability: TPowerCapability): TActionReason;
 begin
   if (not Capability.CanShutdown) and (not Capability.CanReboot) then
     Result := ReasonHostMode
@@ -80,18 +82,21 @@ function RegisterSystemActions(var Registry: TActionRegistry;
   const Capability: TPowerCapability; out Error: TActionError): Boolean;
 var
   Spec: TActionSpec;
-  Reason: string;
+  Source: TActionSource;
+  Reason: TActionReason;
 begin
   Error := '';
+  if not ActionSourceCreate(askKernel, SystemActionSourceId, Source, Error) then
+    Exit(False);
   Reason := SystemActionsReason(Capability);
   Spec := MakeSystemAction(SystemActionReboot, 'Перезавантажити',
     Capability.CanReboot, Reason, 10);
-  Result := ActionRegistryRegister(Registry, Spec, Error);
+  Result := ActionRegistryRegisterFromSource(Registry, Source, Spec, Error);
   if not Result then Exit;
 
   Spec := MakeSystemAction(SystemActionShutdown, 'Вимкнути',
     Capability.CanShutdown, Reason, 20);
-  Result := ActionRegistryRegister(Registry, Spec, Error);
+  Result := ActionRegistryRegisterFromSource(Registry, Source, Spec, Error);
 end;
 
 end.
