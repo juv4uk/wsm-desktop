@@ -91,7 +91,8 @@ parameter       = [ "const" | "var" | "out" ]
 
 type-spec       = identifier | builtin-type
                 | "^" type-spec
-                | [ "packed" ] "array" "[" bound ".." bound "]" "of" type-spec
+                | [ "packed" ] "array" "[" ( bound ".." bound | identifier )
+                  "]" "of" type-spec
                 | [ "packed" ] "record" field-declarations "end"
                 | "(" identifier { "," identifier } ")" ;
 
@@ -252,6 +253,10 @@ LongInt subset.
    за 32 біти і `kA in [kA, kC]` зі сталими-переліками (літерал із перелікових імен відмовляє).
    Задачі #2232, #2315.
    `New` та виділення пам'яті належать окремій смузі власного RTL (#2203).
+   **Масив, індексований переліком:** `array[TEnum] of T` — межі виміру беруться з оголошення
+   переліку (`0..High(TEnum)`), а не з тексту; індекс — значення того ж переліку. Інші типи-індекси
+   (`Byte`, `Boolean`, `Char`, піддіапазони) лишаються відмовою backend. Фікстура `kernel_enum_index`
+   дає код виходу 28, як FPC.
    **`forward;`:** заголовок підпрограми зараз, тіло далі в тому ж модулі; виклики до тіла записуються як
    виправлення й закриваються, коли тіло з'явилось (взаємна рекурсія); forward без тіла — відмова
    (`refuse_forward_unresolved`). Фікстура `kernel_forward`.
