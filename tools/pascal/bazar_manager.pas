@@ -910,7 +910,7 @@ begin
           begin
             if not TryEncodeKoi8U(Utf8Title, Title) then
               raise ENar.Create('назва пакунка не представна в KOI8-U');
-            Detail := 'Картка дійсна: ' + UTF8String(Title);
+            Detail := 'Картка дійсна: ' + BazarKoi8UToUtf8(Title);
           end
           else
             Detail := 'Без package.card';
