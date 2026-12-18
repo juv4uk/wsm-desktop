@@ -1,9 +1,0 @@
-program RefuseOpenArray;
-procedure Fill(var A: array of LongInt);
-begin
-end;
-var
-  V: array[0..3] of LongInt;
-begin
-  Fill(V);
-end.
