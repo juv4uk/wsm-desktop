@@ -802,10 +802,11 @@ end;
 function AssignableDesc(D: LongInt; const E: TExpr): Boolean;
 begin
   if IsSetDesc(D) or IsSetDesc(E.Desc) then
-    { Множина сумісна з множиною того самого базового типу або зі сталою
-      маскою. Число в множину і множину в число не пускаємо: це різні типи. }
+    { Множина сумісна з множиною того самого базового типу або з маскою без
+      власного типу: сталою чи обчисленою (діапазон у конструкторі множини
+      дає саме таку). Множину в число не пускаємо: це різні типи. }
     AssignableDesc := (D = E.Desc) or
-      (IsSetDesc(D) and E.IsConst and (E.Cls = ecS))
+      (IsSetDesc(D) and (E.Desc < 0) and ((E.Cls = ecS) or (E.Cls = ecU)))
   else if IsEnumerationDesc(D) then
     AssignableDesc := E.Desc = D
   else if IsEnumerationDesc(E.Desc) then
