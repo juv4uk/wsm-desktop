@@ -4011,48 +4011,6 @@ begin
   end;
 end;
 
-{ Запис за адресою: P^ := v, R^.F := v, A[i] := v.
-  Ціль обчислюється РІВНО ОДИН раз — адреса зберігається на стеку,
-  поки рахується значення, інакше A[F()] := v викликав би F двічі. }
-procedure AssignThrough(Target, Value: TAstNodeId);
-var
-  Routine: LongInt;
-  Writable: Boolean;
-  E: TExpr;
-begin
-  Designator(Target, Routine, Writable);
-  if Failure <> ceNone then
-    Exit;
-  if not Writable then
-  begin
-    Fail(ceTypeMismatch, Target);
-    Exit;
-  end;
-  Emit($50);                             { push rax: адреса }
-  E := LoadValue(Routine, Target);       { лише щоб дізнатися тип }
-  if Failure <> ceNone then
-    Exit;
-  Expression(Value);
-  if Failure <> ceNone then
-    Exit;
-  Emit($59);                             { pop rcx: адреса }
-  case E.TypeId of
-    ttByte, ttBoolean, ttChar, ttShortInt:
-      Emit2($88, $01);                   { mov [rcx], al }
-    ttWord, ttSmallInt:
-      begin
-        Emit($66);
-        Emit2($89, $01);                 { mov [rcx], ax }
-      end;
-    ttInt64, ttQWord:
-      begin
-        Emit3($48, $89, $01);            { mov [rcx], rax }
-      end;
-  else
-    Emit2($89, $01);                     { mov [rcx], eax }
-  end;
-end;
-
 procedure Assignment(Node: TAstNodeId);
 var
   First: TAstNodeId;
@@ -4061,14 +4019,6 @@ var
 begin
   First := Tree^.Nodes[Node].FirstChild;
   Symbol := BlankSymbol;
-  { Складена ціль: P^, R^.F, A[i] — не ім'я, тож FindSymbol тут
-    безсилий і раніше давав ceUnknownName. }
-  if Tree^.Nodes[First].Kind in
-     [akDereferenceExpression, akFieldExpression, akIndexExpression] then
-  begin
-    AssignThrough(First, Tree^.Nodes[Node].LastChild);
-    Exit;
-  end;
   if TokenAfter(First) <> tkAssign then
   begin
     AssignGeneral(Node, False, Symbol);
