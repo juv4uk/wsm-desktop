@@ -1,24 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ The source is KOI8-U; assertions run against Pascal Char values at runtime. }
+{ KOI8-U RFC 2319 letters, checked as Pascal Char values at runtime. }
 {$mode objfpc}{$H-}{$J-}{$codepage koi8-u}
 program kernel_koi8u_runtime;
 
 const
-  Greeting: PChar = 'ðÒÉ×¦Ô ­ÁÎÏË';
+  Ukrainian: PChar = '´¶·½¤¦§­';
 
 begin
-  if Greeting[0] <> 'ð' then Halt(1);
-  if Greeting[1] <> 'Ò' then Halt(2);
-  if Greeting[2] <> 'É' then Halt(3);
-  if Greeting[3] <> '×' then Halt(4);
-  if Greeting[4] <> '¦' then Halt(5);
-  if Greeting[5] <> 'Ô' then Halt(6);
-  if Greeting[6] <> ' ' then Halt(7);
-  if Greeting[7] <> '­' then Halt(8);
-  if Greeting[8] <> 'Á' then Halt(9);
-  if Greeting[9] <> '{7' then Halt(10);
-  if Greeting[10] <> 'Ï' then Halt(11);
-  if Greeting[11] <> 'ó' then Halt(12);
-  if Greeting[12] <> #0 then Halt(13);
+  if Ukrainian[0] <> '´' then Halt(1);
+  if Ukrainian[1] <> '¶' then Halt(2);
+  if Ukrainian[2] <> '·' then Halt(3);
+  if Ukrainian[3] <> '½' then Halt(4);
+  if Ukrainian[4] <> '¤' then Halt(5);
+  if Ukrainian[5] <> '¦' then Halt(6);
+  if Ukrainian[6] <> '§' then Halt(7);
+  if Ukrainian[7] <> '­' then Halt(8);
+  if Ukrainian[8] <> #0 then Halt(9);
   Halt(0);
 end.
