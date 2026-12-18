@@ -39,6 +39,9 @@ FAKE_DATE_STATE="$work/high.state" PATH="$work/high:$PATH" \
 grep -F 'total_median_ns=200000' "$work/high.out" >/dev/null
 grep -F 'sample.pas: 0.200 мс (0.100—0.300 мс)' "$work/high.out" >/dev/null
 grep -F 'time_unit=ns runs=2' "$work/high.out" >/dev/null
+# Повний прогін міряється окремо: свій годинник дає 0.1 і 0.1 мс -> медіана 0.1 мс.
+grep -F 'full_total_median_ns=100000' "$work/high.out" >/dev/null
+grep -F 'full_accepted=1 full_stable=1' "$work/high.out" >/dev/null
 
 # Запасний шлях: обидва точні формати не підтримуються, лишаються секунди.
 cat > "$work/fallback/date" <<'STUB'
@@ -61,6 +64,23 @@ FAKE_DATE_STATE="$work/fallback.state" PATH="$work/fallback:$PATH" \
   sh "$bench" "$work/kistochka" "$work/corpus" 1 > "$work/fallback.out"
 grep -F 'total_median_ns=1000000000' "$work/fallback.out" >/dev/null
 
+# Кісточка, що розбирає файл, але відмовляє в кодогенерації (-o): відмова
+# повного прогону не має плутатися з відмовою розбору.
+cat > "$work/kistochka_codegen_fail" <<'STUB'
+#!/bin/sh
+case "${1:-}" in
+  -o) echo 'помилка: кодогенерація не підтримує цю конструкцію' >&2; exit 3 ;;
+esac
+exit 0
+STUB
+chmod +x "$work/kistochka_codegen_fail"
+FAKE_DATE_STATE="$work/high2.state" PATH="$work/high:$PATH" \
+  sh "$bench" "$work/kistochka_codegen_fail" "$work/corpus" 1 > "$work/codegen.out"
+grep -F 'accepted=1 stable=1 total_median_ns=100000' "$work/codegen.out" >/dev/null
+grep -F 'full_accepted=0 full_stable=0 full_total_median_ns=300000' "$work/codegen.out" >/dev/null
+grep -F 'приклад першої відмови кодогенерації:' "$work/codegen.out" >/dev/null
+grep -F 'sample.pas (спроба 1/1)' "$work/codegen.out" >/dev/null
+
 if sh "$bench" "$work/kistochka" "$work/corpus" 0 > "$work/invalid.out" 2>&1; then
   echo 'FAIL: нуль повторів прийнято' >&2
   exit 1
@@ -69,4 +89,4 @@ else
   [ "$rc" -eq 2 ] || { echo "FAIL: код некоректних повторів $rc" >&2; exit 1; }
 fi
 
-echo 'PASS: corpus benchmark nanosecond precision, even median, fallback clock, and invalid runs'
+echo 'PASS: corpus benchmark nanosecond precision, even median, fallback clock, parse/codegen split, and invalid runs'
