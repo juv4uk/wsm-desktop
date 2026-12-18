@@ -21,6 +21,9 @@ import importlib.util
 import sys
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_python_source
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
@@ -32,7 +35,7 @@ def test_modules() -> list[Path]:
 
 def declared_tests(source: Path) -> tuple[dict[str, set[str]], list[str]]:
     """Test methods written in the file, plus class names defined more than once."""
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(read_python_source(source), filename=str(source))
     declared: dict[str, set[str]] = {}
     duplicates: list[str] = []
     seen: set[str] = set()
