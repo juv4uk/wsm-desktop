@@ -65,7 +65,6 @@ type
 
 var
   Koi8UCodePointMap: array[0..255] of Cardinal;
-  Koi8UCodePointMapReady: Boolean;
 
 procedure BuildKoi8UCodePointMap;
 var
@@ -73,8 +72,6 @@ var
   Decoded: UnicodeString;
   I: LongInt;
 begin
-  if Koi8UCodePointMapReady then
-    Exit;
   for I := 0 to 255 do
     Koi8UCodePointMap[I] := $FFFD;
   SetLength(Encoded, 256);
@@ -87,12 +84,10 @@ begin
   if Length(Decoded) = 256 then
     for I := 0 to 255 do
       Koi8UCodePointMap[I] := Ord(Decoded[I + 1]);
-  Koi8UCodePointMapReady := True;
 end;
 
 function Koi8UCodePoint(Value: Byte): Cardinal;
 begin
-  BuildKoi8UCodePointMap;
   Result := Koi8UCodePointMap[Value];
 end;
 
@@ -530,5 +525,10 @@ begin
       DrawKoi8UCell(F, X + Col * CellW, Y + Row * CellH,
         G.Cell[Row * GridColsMax + Col]);
 end;
+
+initialization
+  { Побудувати кеш один раз до запуску UI-подій; це також уникає гонки
+    першого декодування, якщо рендерер буде викликано з кількох потоків. }
+  BuildKoi8UCodePointMap;
 
 end.
