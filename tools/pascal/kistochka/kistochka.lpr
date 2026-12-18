@@ -863,6 +863,9 @@ begin
     Write(CodeOffset);
     if (CodeModule >= 0) and (CodeModule < ModuleCount) then
     begin
+      Write('KISTOCHKA_MODULE_ERROR name=');
+      Write(ModuleNames[CodeModule]);
+      WriteLn;
       Write(', модуль ');
       Write(ModuleNames[CodeModule]);
     end;
