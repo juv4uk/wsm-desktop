@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  б╚п⌡я√я┤п╦п╩я▄п╫п╦п╨б╩: п╥я─п╟п╥п╬п╨ п©я─п╬пЁя─п╟п╪п╦ п╫п╟ п╨п╟я─п╨п╟я│я√ vy_app. пёп╡п╣я│я▄ я≈я≈ п╨п╬п╢ я┌я┐я┌: я│я┌п╟п╫, п╢я√я≈
-  п╧ п╪п╟п╩я▌п╡п╟п╫п╫я▐. п▓я√п╨п╫п╟, п╪п╣п╫я▌, п╨п╩п╟п╡я√я┬ я√ п╡я┐я│я√п╡ п╡п╬п╫п╟ п╫п╣ я─п╬п╠п╦я┌я▄: я├п╣ п╢п╟я■ я│п╦я│я┌п╣п╪п╟.
-  п²п╬п╡я┐ п©я─п╬пЁя─п╟п╪я┐ п©п╬я┤п╦п╫п╟я▌я┌я▄ я√п╥ п╨п╬п©я√я≈ я├я▄п╬пЁп╬ п╪п╬п╢я┐п╩я▐.
+  ~Л╕чильник~: зразок програми на каркас╕ vy_app. Увесь ╖╖ код тут: стан, д╕╖
+  й малювання. В╕кна, меню, клав╕ш ╕ вус╕в вона не робить: це да╓ система.
+  Нову програму починають ╕з коп╕╖ цього модуля.
 }
 unit vy_lichylnyk;
 
@@ -10,7 +10,7 @@ unit vy_lichylnyk;
 
 interface
 
-{ п═п╣я■я│я┌я─я┐я■ п©я─п╬пЁя─п╟п╪я┐; п©п╬п╡я┌п╬я─п╫п╦п╧ п╡п╦п╨п╩п╦п╨ п╫я√я┤п╬пЁп╬ п╫п╣ я─п╬п╠п╦я┌я▄. п÷п╬п╡п╣я─я┌п╟я■ я≈я≈ п╫п╬п╪п╣я─. }
+{ Ре╓стру╓ програму; повторний виклик н╕чого не робить. Поверта╓ ╖╖ номер. }
 function LichylnykRegister: LongInt;
 function LichylnykValue: LongInt;
 
@@ -33,15 +33,15 @@ var
   S: string[15];
 begin
   Str(Value, S);
-  GridText(G, 2, 1, 'п²п╟я─п╟я┘п╬п╡п╟п╫п╬: ' + S, 0);
-  GridText(G, 2, 3, 'п║я┌я─я√п╩п╨п╦ п╡пЁп╬я─я┐ п╧ я┐п╫п╦п╥', 0);
+  GridText(G, 2, 1, 'Нараховано: ' + S, 0);
+  GridText(G, 2, 3, 'Стр╕лки вгору й униз', 0);
 end;
 
-{ п■я√я▐ п╠п╣п╥ п╥п╪я√я│я┌я┐ п╡п╦п╪п╨п╫п╣п╫п╟ п╧ п©п╬я▐я│п╫я▌я■ я┤п╬п╪я┐. }
+{ Д╕я без зм╕сту вимкнена й поясню╓ чому. }
 procedure Sync;
 begin
-  AppEnable(Me, 'count.sub', Value > 0, 'я┐п╤п╣ п╫я┐п╩я▄');
-  AppEnable(Me, 'count.reset', Value > 0, 'я┐п╤п╣ п╫я┐п╩я▄');
+  AppEnable(Me, 'count.sub', Value > 0, 'уже нуль');
+  AppEnable(Me, 'count.reset', Value > 0, 'уже нуль');
 end;
 
 procedure Add;
@@ -76,12 +76,12 @@ function LichylnykRegister: LongInt;
 begin
   if Me >= 0 then
     Exit(Me);
-  Me := AppDefine('п⌡я√я┤п╦п╩я▄п╫п╦п╨', 26, 5, @Draw);
+  Me := AppDefine('Л╕чильник', 26, 5, @Draw);
   if Me < 0 then
     Exit(Me);
-  AppAction(Me, 'count.reset', 'п╓п╟п╧п╩', 'п÷п╬я┤п╟я┌п╦ я│п©п╬я┤п╟я┌п╨я┐', 'ctrl+n', @Reset);
-  AppAction(Me, 'count.add', 'п÷я─п╟п╡п╨п╟', 'п■п╬п╢п╟я┌п╦ п╬п╢п╦п╫', '', @Add);
-  AppAction(Me, 'count.sub', 'п÷я─п╟п╡п╨п╟', 'п▓я√п╢п╫я▐я┌п╦ п╬п╢п╦п╫', '', @Sub);
+  AppAction(Me, 'count.reset', 'Файл', 'Почати спочатку', 'ctrl+n', @Reset);
+  AppAction(Me, 'count.add', 'Правка', 'Додати один', '', @Add);
+  AppAction(Me, 'count.sub', 'Правка', 'В╕дняти один', '', @Sub);
   AppOnKey(Me, @Keys);
   Sync;
   Result := Me;

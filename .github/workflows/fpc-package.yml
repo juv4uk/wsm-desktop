@@ -7,6 +7,7 @@ on:
       - ".github/workflows/fpc-package.yml"
       - "scripts/build-fpc-package.sh"
       - "scripts/install-fpc-package.sh"
+      - "scripts/prepare-fpc-koi8u-codepage.sh"
       - "tests/test_fpc_package_installer.sh"
       - "tools/pascal/fpc-trunk.lock"
       - "tools/pascal/Makefile"
@@ -49,7 +50,7 @@ jobs:
           set -euo pipefail
           scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20 xz-utils
+          sudo apt-get install -y -qq --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20 xz-utils curl
           test "$(fpc -iV)" = "3.2.2"
 
       - name: Test binary-only and source-distributed installer manifests
@@ -68,8 +69,13 @@ jobs:
           export PATH="$FPC_PREFIX/bin:$PATH"
           export PPC_CONFIG_PATH PPC_EXEC_PATH
           test -s "$PPC_CONFIG_PATH/fpc.cfg"
-          installed_fpc="$FPC_PREFIX/bin/fpc"
-          test -x "$installed_fpc"
+          real_installed_fpc="$FPC_PREFIX/bin/fpc"
+          test -x "$real_installed_fpc"
+          map_root="$RUNNER_TEMP/fpc-koi8u-map-3.3.1"
+          scripts/prepare-fpc-koi8u-codepage.sh "$real_installed_fpc" "$map_root"
+          export FPC_KOI8U_REAL_COMPILER="$real_installed_fpc"
+          export FPC_KOI8U_MAP_FILE="$map_root/21866.txt"
+          installed_fpc="$map_root/bin/fpc"
           installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$installed_fpc" -iV)"
           echo "Installed FPC wrapper: $installed_fpc ($installed_version)"
           test "$installed_version" = "3.3.1"
