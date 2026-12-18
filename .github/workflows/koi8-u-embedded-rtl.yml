@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/koi8-u-embedded-rtl.yml"
+      - ".github/workflows/fpc-build.yml"
+      - "kernel/build-uefi-image.sh"
+      - "scripts/apt-drop-microsoft.sh"
       - "scripts/probe-koi8u-embedded-rtl.sh"
       - "kernel/tests/koi8u_embedded_*_probe.lpr"
       - "tools/pascal/koi8_u_charset_api_selftest.pas"
