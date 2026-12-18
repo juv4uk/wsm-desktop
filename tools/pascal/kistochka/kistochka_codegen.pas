@@ -35,7 +35,14 @@ uses
 const
   KISTOCHKA_MAX_IMAGE = 262144;
   KISTOCHKA_MAX_VARIABLES = 512;
+  { Межа підпрограм одного юніта. Саме одного: у таблиці лежать
+    підпрограми всіх модулів (на них посилаються виклики), але
+    рахуються вони окремо по модулю. }
   KISTOCHKA_MAX_ROUTINES = 256;
+  { Скільки підпрограм уміщає таблиця на весь прогін. Найбільший юніт
+    компілятора впирається в 256, а модулів у збірці до 32 — 1024 дає
+    запас і лишається явною межею, а не «скільки влізе». }
+  KISTOCHKA_MAX_TOTAL_ROUTINES = 1024;
   KISTOCHKA_MAX_LOCALS = 256;
   KISTOCHKA_MAX_PARAMETERS = 16;
   { Скільки аргументів System V передає в регістрах: rdi, rsi, rdx, rcx, r8, r9.
@@ -256,13 +263,15 @@ var
   GlobalCount: LongInt;
   GlobalSlots: LongInt;
   { Останній елемент — тимчасовий опис для виклику через змінну. }
-  Routines: array[0..KISTOCHKA_MAX_ROUTINES] of TRoutine;
+  Routines: array[0..KISTOCHKA_MAX_TOTAL_ROUTINES - 1] of TRoutine;
   SigRoutines: array[0..MaxSigs - 1] of TRoutine;
   SigCount: LongInt;
   { Виклик через змінну: Invoke бере адресу з цього символу замість call rel32. }
   ViaActive: Boolean;
   ViaSymbol: TSymbol;
   RoutineCount: LongInt;
+  { RoutineCount на вході в поточний модуль: межа юніта рахується від нього. }
+  ModuleRoutineStart: LongInt;
   Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TSymbol;
   LocalCount: LongInt;
   { -1 — головна програма. }
@@ -2041,6 +2050,18 @@ begin
   { Відкриті масиви в процедурному типі поки не підтримуємо, тож
     прихованих довжин немає: оголошених і фактичних параметрів порівну. }
   SigRoutines[Sig].NamedCount := SigRoutines[Sig].ParameterCount;
+  { Та сама межа, що для рутин із cdecl: System V кладе до шести
+    цілих аргументів у регістри, і Кісточка для скалярів передає їх
+    так само. Записи й масиви тут відхилені вище, результат-запис —
+    нижче, тож лишається порахувати параметри. }
+  if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_CDECL) <> 0 then
+  begin
+    if SigRoutines[Sig].ParameterCount > KISTOCHKA_CDECL_MAX_REGISTERS then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+  end;
   if Child >= 0 then
   begin
     D := ResolveType(Child);
@@ -3812,6 +3833,7 @@ var
   Routine, ArgDesc: LongInt;
   ArgWritable: Boolean;
   After: TTokenKind;
+  BackwardJump, DoneJump: LongInt;
 begin
   Callee := Tree^.Nodes[Node].FirstChild;
   if Callee < 0 then
@@ -3895,8 +3917,13 @@ begin
   begin
     { Своя підпрограма з іменем Move має пріоритет: intrinsic лише тоді,
       коли такого імені ніхто не оголосив (фікстура records так робить). }
-    { Move(Dest, Src, Count): rep movsb — rdi призначення, rsi джерело,
-      rcx лічильник. Перекриття не підтримується: копіюємо вперед. }
+    { Move(Src, Dest, Count): rep movsb — rdi призначення, rsi джерело,
+      rcx лічильник. Перекриття не підтримується: копіюємо вперед.
+      Порядок аргументів — як у FPC: `procedure Move(const source;
+      var dest; count: SizeInt)`. Перший аргумент — ДЖЕРЕЛО, другий —
+      призначення. Раніше тут стояло навпаки: обидва аргументи — просто
+      адреси, тож код збирався, мовчки копіював не в той бік, і приймач
+      лишався незмінним (#2485). }
     Arg1 := Argument;
     Arg2 := Arg1;
     Arg3 := Arg1;
@@ -3919,23 +3946,47 @@ begin
       Arg2 := Tree^.Nodes[Arg2].LastChild;
     ExpressionFor(Arg3, ttLongInt);      { кількість }
     Emit($50);                           { push rax }
-    if UntypedPointerDeref(Arg2) then
-      Expression(Tree^.Nodes[Arg2].FirstChild)
-    else
-      Designator(Arg2, ArgDesc, ArgWritable);   { джерело: адреса }
-    if Failure <> ceNone then
-      Exit;
-    Emit($50);                           { push rax }
     if UntypedPointerDeref(Arg1) then
       Expression(Tree^.Nodes[Arg1].FirstChild)
     else
-      Designator(Arg1, ArgDesc, ArgWritable);   { призначення: адреса }
+      Designator(Arg1, ArgDesc, ArgWritable);   { джерело: адреса }
+    if Failure <> ceNone then
+      Exit;
+    Emit($50);                           { push rax }
+    if UntypedPointerDeref(Arg2) then
+      Expression(Tree^.Nodes[Arg2].FirstChild)
+    else
+    begin
+      Designator(Arg2, ArgDesc, ArgWritable);   { призначення: адреса }
+      if Failure <> ceNone then
+        Exit;
+      { FPC оголошує `var dest`, тож const-параметр чи інший read-only
+        десигнатор приймачем бути не може. }
+      if not ArgWritable then
+      begin
+        Fail(ceUnsupported, Arg2);
+        Exit;
+      end;
+    end;
     if Failure <> ceNone then
       Exit;
     Emit3($48, $89, $C7);                { mov rdi, rax }
     Emit($5E);                           { pop rsi }
     Emit($59);                           { pop rcx }
-    Emit2($F3, $A4);                     { rep movsb }
+    { memmove-семантика: якщо приймач лежить вище джерела (rdi > rsi),
+      ділянки можуть перекриватися, і копіювати треба від кінця до початку.
+      Інакше безпечне звичайне копіювання вперед. }
+    Emit3($48, $39, $F7);                { cmp rdi, rsi }
+    BackwardJump := Jump($0F, $87);      { ja: rdi > rsi -> назад }
+    Emit2($F3, $A4);                     { rep movsb — вперед }
+    DoneJump := Jump($E9, 0);            { jmp done }
+    Land(BackwardJump);
+    Emit($48); Emit($8D); Emit($74); Emit($0E); Emit($FF);  { lea rsi, [rsi+rcx-1] }
+    Emit($48); Emit($8D); Emit($7C); Emit($0F); Emit($FF);  { lea rdi, [rdi+rcx-1] }
+    Emit($FD);                           { std }
+    Emit2($F3, $A4);                     { rep movsb — назад }
+    Emit($FC);                           { cld: DF мусить лишитися 0 }
+    Land(DoneJump);
   end
   else if NameIs(Callee, 'exit') then
   begin
@@ -3980,20 +4031,44 @@ begin
         Routine := -1;
         if Arg1 >= 0 then
           Routine := CalledRoutine(Arg1);
-        if (Routine < 0) or not Routines[Routine].ResultByRef then
+        if (Routine >= 0) and Routines[Routine].ResultByRef then
+        begin
+          { Для результату-запису окремого слота немає: прихований вказівник
+            на призначення приходить додатковим аргументом, одразу за
+            звичайними (так його читає і FindSymbol, і EmitReturn). }
+          EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount);
+          Emit($50);                   { push адреси призначення }
+          ResultDestPending := True;
+          Invoke(Routine, Arg2, ValueNode);
+          if Failure <> ceNone then
+            Exit;
+        end
+        else if IsDesignatorNode(ValueNode) then
+        begin
+          { Exit(T) для змінної-запису — те саме ціле копіювання, що й
+            R := T: джерело через Designator, призначення — прихований
+            вказівник результату. }
+          EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount);
+          Emit($50);                   { push адреси призначення }
+          Designator(ValueNode, ArgDesc, ArgWritable);
+          if Failure <> ceNone then
+            Exit;
+          if ArgDesc <> Routines[Current].ResultDesc then
+          begin
+            Fail(ceTypeMismatch, ValueNode);
+            Exit;
+          end;
+          Emit3($48, $89, $C6);        { mov rsi, rax: джерело }
+          Emit($5F);                   { pop rdi: призначення }
+          Emit($B9);                   { mov ecx, розмір }
+          EmitNumber(Descs[ArgDesc].Size, 4);
+          Emit2($F3, $A4);             { rep movsb }
+        end
+        else
         begin
           Fail(ceTypeMismatch, Argument);
           Exit;
         end;
-        { Для результату-запису окремого слота немає: прихований вказівник
-          на призначення приходить додатковим аргументом, одразу за
-          звичайними (так його читає і FindSymbol, і EmitReturn). }
-        EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount);
-        Emit($50);                     { push адреси призначення }
-        ResultDestPending := True;
-        Invoke(Routine, Arg2, ValueNode);
-        if Failure <> ceNone then
-          Exit;
       end
       else
       begin
@@ -6366,7 +6441,12 @@ begin
       повторний захід у наявну заготівку (прохід тіл після проходу
       заголовків) нового запису не робить, і відхиляти його означало б
       втратити юніт із рівно 256 підпрограмами. }
-    if RoutineCount >= KISTOCHKA_MAX_ROUTINES then
+    if RoutineCount - ModuleRoutineStart >= KISTOCHKA_MAX_ROUTINES then
+    begin
+      Fail(ceTooLarge, Node);
+      Exit;
+    end;
+    if RoutineCount >= KISTOCHKA_MAX_TOTAL_ROUTINES then
     begin
       Fail(ceTooLarge, Node);
       Exit;
@@ -6923,6 +7003,7 @@ begin
   Body := -1;
   Unused := 0;
   CompilingModule := Index;
+  ModuleRoutineStart := RoutineCount;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
   Tree := Modules[Index].Arena;

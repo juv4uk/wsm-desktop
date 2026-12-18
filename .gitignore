@@ -30,3 +30,7 @@ kernel/boot/
 /tools/pascal/*.ppu
 /tools/pascal/wsm-*
 /tools/pascal/wsw-*
+
+# Скомпільовані артефакти — не в git
+tools/pascal/wsm-pascal-sources
+tools/pascal/wsw-pascal-sources

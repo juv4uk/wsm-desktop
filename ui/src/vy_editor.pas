@@ -92,7 +92,6 @@ function EditorRunIsBusy: Boolean;
 function EditorRunOutputCount: LongInt;
 function EditorRunOutputText(Index: LongInt): string;
 function EditorStatusText: string;
-function EditorCurrentPath: string;
 function EditorBuildIsBusy: Boolean;
 function EditorDiagnosticCount: LongInt;
 procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
@@ -926,11 +925,6 @@ begin
   Result := Session.Status;
 end;
 
-function EditorCurrentPath: string;
-begin
-  Result := Session.Path;
-end;
-
 function EditorBuildIsBusy: Boolean;
 begin
   Result := Session.BuildBusy;
@@ -1085,11 +1079,6 @@ begin
   Session.Ready := True;
   EnsureWindow(Wm, Damage);
   EditorRefresh(Wm, Damage);
-end;
-
-procedure EditorInsertText(const S: string);
-begin
-  EditInsert(Session.Buffer, S);
 end;
 
 { Слово під курсором: літери, цифри й підкреслення. }
