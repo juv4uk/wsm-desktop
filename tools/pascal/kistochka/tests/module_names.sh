@@ -3,8 +3,8 @@
 # Перев╕ря╓, що завантажувач збер╕га╓ крапки в основ╕ ╕мен╕ файла модуля.
 set -eu
 
-# KOI8-U: grep я┐ п╩п╬п╨п╟п╩я√ UTF-8 п╡п╡п╟п╤п╟я■ п╨п╦я─п╦п╩п╦я├я▌ п╢п╡я√п╧п╨п╬п╡п╦п╪ я┌п╣п╨я│я┌п╬п╪
-# я√ п╢я─я┐п╨я┐я■ б╚binary file matchesб╩ п╥п╟п╪я√я│я┌я▄ п╥п╠я√пЁя┐. C-п╩п╬п╨п╟п╩я▄ я├я▄п╬пЁп╬ п╫п╣ я─п╬п╠п╦я┌я▄.
+# KOI8-U source bytes are processed under the C locale.
+# Keep grep byte-oriented instead of guessing UTF-8.
 export LC_ALL=C
 
 kistochka=${1:?вкаж╕ть шлях до виконуваного файла К╕сточки}
