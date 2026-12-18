@@ -294,6 +294,7 @@ begin
     tkArray: NodeKind := akArrayType;
     tkRecord, tkPacked: NodeKind := akRecordType;
     tkLParen: NodeKind := akEnumerationType;
+    tkSet: NodeKind := akSetType;
     tkProcedure, tkFunction: NodeKind := akProceduralType;
   else
     NodeKind := akNamedType;
@@ -354,6 +355,13 @@ begin
         Expect(P, tkRecord);
         ParseRecordFields(P);
         Expect(P, tkEnd);
+      end;
+
+    tkSet:
+      begin
+        Advance(P);
+        Expect(P, tkOf);
+        ParseTypeSpec(P);
       end;
 
     tkLParen:
@@ -1082,6 +1090,8 @@ begin
 end;
 
 procedure ParseFactorBody(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
 begin
   if P.Failed then
     Exit;
@@ -1091,6 +1101,23 @@ begin
       begin
         Advance(P);
         ParseFactor(P);
+      end;
+
+    tkLBracket:
+      begin
+        { Конструктор множини: [a, b, c] або []. }
+        AstEnter(P, akSetLiteral, NodeId, PreviousParent);
+        Advance(P);
+        while not P.Failed and (P.Current.Kind <> tkRBracket) do
+        begin
+          ParseExpression(P);
+          if P.Current.Kind = tkComma then
+            Advance(P)
+          else if P.Current.Kind <> tkRBracket then
+            SetFailure(P, peUnexpectedToken);
+        end;
+        Expect(P, tkRBracket);
+        AstLeave(P, NodeId, PreviousParent);
       end;
 
     tkAt:

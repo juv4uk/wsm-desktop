@@ -54,6 +54,8 @@ type
     akArrayType,
     akRecordType,
     akEnumerationType,
+    akSetType,
+    akSetLiteral,
     akIdentifier,
     akIntegerLiteral,
     akCharacterLiteral,

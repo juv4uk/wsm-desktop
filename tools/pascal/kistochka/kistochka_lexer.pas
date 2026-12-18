@@ -15,7 +15,7 @@ type
     tkConst, tkType, tkVar, tkOut, tkProcedure, tkFunction,
     tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf,
     tkWhile, tkDo, tkFor, tkTo, tkDownto, tkRepeat, tkUntil,
-    tkArray, tkRecord, tkPacked, tkAsm,
+    tkArray, tkRecord, tkPacked, tkAsm, tkSet,
     tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod, tkIn,
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
     tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType,
@@ -375,6 +375,7 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'repeat') then Result := tkRepeat
   else if WordIsAt(L, StartAt, WordLength, 'until') then Result := tkUntil
   else if WordIsAt(L, StartAt, WordLength, 'array') then Result := tkArray
+  else if WordIsAt(L, StartAt, WordLength, 'set') then Result := tkSet
   else if WordIsAt(L, StartAt, WordLength, 'record') then Result := tkRecord
   else if WordIsAt(L, StartAt, WordLength, 'packed') then Result := tkPacked
   else if WordIsAt(L, StartAt, WordLength, 'asm') then Result := tkAsm
@@ -423,7 +424,6 @@ begin
     WordIsAt(L, StartAt, WordLength, 'helpers') or
     WordIsAt(L, StartAt, WordLength, 'widestring') or
     WordIsAt(L, StartAt, WordLength, 'variant') or
-    WordIsAt(L, StartAt, WordLength, 'set') or
     WordIsAt(L, StartAt, WordLength, 'new') or
     WordIsAt(L, StartAt, WordLength, 'dispose') then
     Result := tkForbidden;
