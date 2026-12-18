@@ -54,6 +54,9 @@ begin
   Checks := 0;
   Failures := 0;
 
+  { Explicit conversion codepage: never depend on the host locale. }
+  SetMultiByteConversionCodePage(KOI8UCodePage);
+
   { Every byte is a valid KOI8-U input, including NUL and the full high half. }
   SetLength(Koi8UBytes, 256);
   for I := 0 to 255 do
