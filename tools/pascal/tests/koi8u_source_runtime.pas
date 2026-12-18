@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program koi8u_source_runtime;
 {$mode objfpc}{$H-}
-{$codepage koi8-u}
+
 uses SysUtils, cpkoi8_u, fpwidestring;
 type TKoi8U = type AnsiString(21866);
 var S: TKoi8U; W: UnicodeString;
