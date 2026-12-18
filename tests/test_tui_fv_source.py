@@ -14,6 +14,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 SRC = ROOT / "tools" / "pascal" / "wsm_tui_fv.pas"
 MAKE = ROOT / "tools" / "pascal" / "Makefile"
 WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
@@ -21,8 +33,8 @@ WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
 class FreeVisionFrontendTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = SRC.read_text(encoding="utf-8")
-        self.make = MAKE.read_text(encoding="utf-8")
+        self.text = read_source_text(SRC)
+        self.make = read_source_text(MAKE)
 
     def test_unicode_free_vision_units_are_selected_on_unix(self) -> None:
         self.assertIn("{$ifdef unix}{$define fv_unicode}{$endif}", self.text)
@@ -68,7 +80,7 @@ class FreeVisionFrontendTests(unittest.TestCase):
 
     def test_ci_compiles_it_with_our_compiler(self) -> None:
         # Раннери мають наш FPC 3.3.1 з Unicode Free Vision: пропуску більше нема.
-        workflow = WORKFLOW.read_text(encoding="utf-8")
+        workflow = read_source_text(WORKFLOW)
         self.assertNotIn('[ "$source" = "tools/pascal/wsm_tui_fv.pas" ]', workflow)
         self.assertIn("uses: ./.github/actions/fpc", workflow)
         self.assertIn("program wsm_tui_fv;", self.text)

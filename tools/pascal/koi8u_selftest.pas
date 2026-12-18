@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п■п╦я└п╣я─п╣п╫я├я√п╧п╫п╦п╧ я│п╟п╪п╬я┌п╣я│я┌ KOI8-U п©я─п╬я┌п╦ п╣я┌п╟п╩п╬п╫п╫п╬я≈ я┌п╟п╠п╩п╦я├я√ CP21866 (RFC 2319).
+{ Диференц╕йний самотест KOI8-U проти еталонно╖ таблиц╕ CP21866 (RFC 2319).
 
-  п÷п╣я─п╣п╡я√я─я▐я■: (1) п╨п╬п╤п╣п╫ я√п╥ 256 п╠п╟п╧я┌я√п╡ п©я─п╬я┌п╦ п╬п╨я─п╣п╪п╬ п╡п©п╦я│п╟п╫п╬я≈ п╣я┌п╟п╩п╬п╫п╫п╬я≈ я┌п╟п╠п╩п╦я├я√,
-  (2) п╠я√я■п╨я┌п╦п╡п╫я√я│я┌я▄ п╨п╬п╢я┐п╡п╟п╫п╫я▐, (3) я▐п╨п╬я─я√ RFC 2319 п╢п╩я▐ я┐п╨я─п╟я≈п╫я│я▄п╨п╦я┘ п╩я√я┌п╣я─,
-  (4) я│я┌я─п╬пЁя√ п©п╣я─п╣я┌п╡п╬я─п╣п╫п╫я▐ KOI8-U <-> UTF-8, п╡п╨п╩я▌я┤п╫п╬ п╥ п╡я√п╢п╪п╬п╡п╟п╪п╦ п╫п╟
-  п╫п╣п╨п╬я─п╣п╨я┌п╫п╬п╪я┐ UTF-8 я√ п╫п╟ я│п╦п╪п╡п╬п╩п╟я┘ п©п╬п╥п╟ KOI8-U. }
+  Перев╕ря╓: (1) кожен ╕з 256 байт╕в проти окремо вписано╖ еталонно╖ таблиц╕,
+  (2) б╕╓ктивн╕сть кодування, (3) якор╕ RFC 2319 для укра╖нських л╕тер,
+  (4) строг╕ перетворення KOI8-U <-> UTF-8, включно з в╕дмовами на
+  некоректному UTF-8 ╕ на символах поза KOI8-U. }
 program koi8u_selftest;
 
 {$mode objfpc}{$H+}
@@ -13,8 +13,8 @@ uses
   SysUtils, koi8u;
 
 const
-  { п∙я┌п╟п╩п╬п╫ п╫п╣п╥п╟п╩п╣п╤п╫п╬ п╡я√п╢ я┌п╟п╠п╩п╦я├я√ п╡ unit-я√: я▐п╨я┴п╬ п╡ koi8u.pas п╥я√п©я│п╬п╡п╟п╫п╬ я┤п╦я│п╩п╬,
-    я┌п╣я│я┌ я├п╣ п©п╬п╠п╟я┤п╦я┌я▄. п■п╤п╣я─п╣п╩п╬ Б─■ п╨п╬п╢п╣п╨ CP21866 (Python) я√ RFC 2319. }
+  { Еталон незалежно в╕д таблиц╕ в unit-╕: якщо в koi8u.pas з╕псовано число,
+    тест це побачить. Джерело - кодек CP21866 (Python) ╕ RFC 2319. }
   Expected: array[0..255] of LongWord = (
     $0000, $0001, $0002, $0003, $0004, $0005, $0006, $0007,
     $0008, $0009, $000A, $000B, $000C, $000D, $000E, $000F,
@@ -78,24 +78,24 @@ begin
   Failures := 0;
   Checks := 0;
 
-  { 1. п÷п╬п╡п╫п╟ я┌п╟п╠п╩п╦я├я▐. }
+  { 1. Повна таблиця. }
   for I := 0 to 255 do
   begin
     B := Byte(I);
-    Check('я┌п╟п╠п╩п╦я├я▐ п╠п╟п╧я┌п╟ ' + ShortString(IntToStr(I)),
+    Check(#$D4#$C1#$C2#$CC#$C9#$C3#$D1' '#$C2#$C1#$CA#$D4#$C1' ' + ShortString(IntToStr(I)),
       Koi8uToCodepoint(B) = Expected[I]);
   end;
 
-  { 2. п▒я√я■п╨я┌п╦п╡п╫я√я│я┌я▄. }
+  { 2. Б╕╓ктивн╕сть. }
   for I := 0 to 255 do
   begin
     B := Byte(I);
     Cp := Koi8uToCodepoint(B);
-    Check('п╥п╡п╬я─п╬я┌п╫п╣ п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ ' + ShortString(IntToStr(I)),
+    Check(#$DA#$D7#$CF#$D2#$CF#$D4#$CE#$C5' '#$D7#$A6#$C4#$CF#$C2#$D2#$C1#$D6#$C5#$CE#$CE#$D1' ' + ShortString(IntToStr(I)),
       CodepointToKoi8u(Cp, B) and (B = Byte(I)));
   end;
 
-  { 3. п п╬п╫я┌я─п╬п╩я▄п╫я√ п╥п╫п╟я┤п╣п╫п╫я▐ я┐п╨я─п╟я≈п╫я│я▄п╨п╦я┘ п╩я√я┌п╣я─ п╥п╟ RFC 2319. }
+  { 3. Контрольн╕ значення укра╖нських л╕тер за RFC 2319. }
   Check('0xA4 = U+0454', Koi8uToCodepoint($A4) = $0454);
   Check('0xA6 = U+0456', Koi8uToCodepoint($A6) = $0456);
   Check('0xA7 = U+0457', Koi8uToCodepoint($A7) = $0457);
@@ -104,54 +104,54 @@ begin
   Check('0xB6 = U+0406', Koi8uToCodepoint($B6) = $0406);
   Check('0xB7 = U+0407', Koi8uToCodepoint($B7) = $0407);
   Check('0xBD = U+0490', Koi8uToCodepoint($BD) = $0490);
-  Check('0xAE = U+255D (я─п╟п╪п╨п╟)', Koi8uToCodepoint($AE) = $255D);
-  Check('0xBE = U+256C (я─п╟п╪п╨п╟)', Koi8uToCodepoint($BE) = $256C);
+  Check('0xAE = U+255D ('#$D2#$C1#$CD#$CB#$C1')', Koi8uToCodepoint($AE) = $255D);
+  Check('0xBE = U+256C ('#$D2#$C1#$CD#$CB#$C1')', Koi8uToCodepoint($BE) = $256C);
   Check('0xA5 = U+2554', Koi8uToCodepoint($A5) = $2554);
-  Check('0xC1 = U+0430 (п╟)', Koi8uToCodepoint($C1) = $0430);
-  Check('0xE1 = U+0410 (п░)', Koi8uToCodepoint($E1) = $0410);
+  Check('0xC1 = U+0430 ('#$C1')', Koi8uToCodepoint($C1) = $0430);
+  Check('0xE1 = U+0410 ('#$E1')', Koi8uToCodepoint($E1) = $0410);
 
-  { 4. п÷п╬п╡п╫п╦п╧ п╨я─я┐пЁ: я┐я│я√ 256 п╠п╟п╧я┌я√п╡ -> UTF-8 -> п╫п╟п╥п╟п╢. }
+  { 4. Повний круг: ус╕ 256 байт╕в -> UTF-8 -> назад. }
   for I := 0 to 255 do
     Src[I] := Byte(I);
-  Check('KOI8-U -> UTF-8 (я┐я│я√ 256)',
+  Check('KOI8-U -> UTF-8 ('#$D5#$D3#$A6' 256)',
     Koi8uToUtf8(@Src[0], 256, @Utf[0], SizeOf(Utf), Written));
-  Check('UTF-8 -> KOI8-U (я┐я│я√ 256)',
+  Check('UTF-8 -> KOI8-U ('#$D5#$D3#$A6' 256)',
     Utf8ToKoi8u(@Utf[0], Written, @Back[0], SizeOf(Back), BackWritten));
-  Check('п╨я─я┐пЁ п╢п╟я■ я┌я√ я│п╟п╪я√ 256 п╠п╟п╧я┌я√п╡', BackWritten = 256);
+  Check(#$CB#$D2#$D5#$C7' '#$C4#$C1#$A4' '#$D4#$A6' '#$D3#$C1#$CD#$A6' 256 '#$C2#$C1#$CA#$D4#$A6#$D7'', BackWritten = 256);
   if BackWritten = 256 then
     for I := 0 to 255 do
-      Check('п╨я─я┐пЁ п╠п╟п╧я┌п╟ ' + ShortString(IntToStr(I)), Back[I] = Byte(I));
+      Check(#$CB#$D2#$D5#$C7' '#$C2#$C1#$CA#$D4#$C1' ' + ShortString(IntToStr(I)), Back[I] = Byte(I));
 
-  { 5. пёп╨я─п╟я≈п╫я│я▄п╨п╣ я│п╩п╬п╡п╬ я┤п╣я─п╣п╥ п╬п╠п╦п╢п╡п╟ п╠п╬п╨п╦. }
-  Text := 'р░п╟п╫п╬п╨ я≈п╤п╟ п└п╡я─п╬п©п╟';
+  { 5. Укра╖нське слово через обидва боки. }
+  Text := #$BD#$C1#$CE#$CF#$CB' '#$A7#$D6#$C1' '#$B4#$D7#$D2#$CF#$D0#$C1'';
   Written := 0;
   for I := 1 to Length(Text) do
     Src[I - 1] := Byte(Text[I]);
-  Check('UTF-8 -> KOI8-U (п╨п╦я─п╦п╩п╦я├я▐)',
+  Check('UTF-8 -> KOI8-U ('#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1')',
     Utf8ToKoi8u(@Src[0], Length(Text), @Back[0], SizeOf(Back), BackWritten));
-  Check('KOI8-U -> UTF-8 (п╨п╦я─п╦п╩п╦я├я▐)',
+  Check('KOI8-U -> UTF-8 ('#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1')',
     Koi8uToUtf8(@Back[0], BackWritten, @Utf[0], SizeOf(Utf), Written));
-  Check('я┌п╣п╨я│я┌ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п©я√я│п╩я▐ п╨я─я┐пЁп╟', Written = Length(Text));
+  Check(#$D4#$C5#$CB#$D3#$D4' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$D0#$A6#$D3#$CC#$D1' '#$CB#$D2#$D5#$C7#$C1'', Written = Length(Text));
   if Written = Length(Text) then
     for I := 0 to Written - 1 do
-      Check('п╠п╟п╧я┌ я┌п╣п╨я│я┌я┐ ' + ShortString(IntToStr(I)), Utf[I] = Byte(Text[I + 1]));
+      Check(#$C2#$C1#$CA#$D4' '#$D4#$C5#$CB#$D3#$D4#$D5' ' + ShortString(IntToStr(I)), Utf[I] = Byte(Text[I + 1]));
 
-  { 6. п▓я√п╢п╪п╬п╡п╦. }
-  Src[0] := $C3; Src[1] := $28; { п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐ }
-  Check('п╡я√п╢п╪п╬п╡п╟ п╫п╟ п╬п╠я√я─п╡п╟п╫п╬п╪я┐ UTF-8',
+  { 6. В╕дмови. }
+  Src[0] := $C3; Src[1] := $28; { некоректне продовження }
+  Check(#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$CE#$C1' '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$CF#$CD#$D5' UTF-8',
     not Utf8ToKoi8u(@Src[0], 2, @Back[0], SizeOf(Back), BackWritten));
-  Check('Written = 0 п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦', BackWritten = 0);
+  Check('Written = 0 '#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9'', BackWritten = 0);
 
-  Src[0] := $E2; Src[1] := $82; Src[2] := $AC; { U+20AC, я■п╡я─п╬ Б─■ п©п╬п╥п╟ KOI8-U }
-  Check('п╡я√п╢п╪п╬п╡п╟ п╫п╟ я│п╦п╪п╡п╬п╩я√ п©п╬п╥п╟ KOI8-U',
+  Src[0] := $E2; Src[1] := $82; Src[2] := $AC; { U+20AC, ╓вро - поза KOI8-U }
+  Check(#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$CE#$C1' '#$D3#$C9#$CD#$D7#$CF#$CC#$A6' '#$D0#$CF#$DA#$C1' KOI8-U',
     not Utf8ToKoi8u(@Src[0], 3, @Back[0], SizeOf(Back), BackWritten));
 
-  Src[0] := $C0; Src[1] := $80; { overlong-я└п╬я─п╪п╟ NUL }
-  Check('п╡я√п╢п╪п╬п╡п╟ п╫п╟ overlong UTF-8',
+  Src[0] := $C0; Src[1] := $80; { overlong-форма NUL }
+  Check(#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$CE#$C1' overlong UTF-8',
     not Utf8ToKoi8u(@Src[0], 2, @Back[0], SizeOf(Back), BackWritten));
 
   Src[0] := Ord('A');
-  Check('п╡я√п╢п╪п╬п╡п╟, п╨п╬п╩п╦ п╠я┐я└п╣я─ п╥п╟п╪п╟п╩п╦п╧',
+  Check(#$D7#$A6#$C4#$CD#$CF#$D7#$C1', '#$CB#$CF#$CC#$C9' '#$C2#$D5#$C6#$C5#$D2' '#$DA#$C1#$CD#$C1#$CC#$C9#$CA'',
     not Koi8uToUtf8(@Src[0], 1, @Utf[0], 0, Written));
 
   WriteLn('KOI8U_SELFTEST checks=', Checks, ' failures=', Failures);

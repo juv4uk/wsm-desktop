@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Подання інсталятора поверх системних контролів Вишні.
+{ ������� ����������� ������ ��������� ������̦� ���Φ.
 
-  Цей unit працює з TDialog, який належить системному шару. Він не створює
-  top-level window, menu, framebuffer, event queue або event loop. Система
-  викликає Build/Paint/Key/Click у межах власного lifecycle; малювання й
-  маршрутизація вводу делегуються vy_ctrl безпосередньо.
+  ��� unit ������ � TDialog, ���� �������� ���������� ����. ��� �� �������
+  top-level window, menu, framebuffer, event queue ��� event loop. �������
+  �������� Build/Paint/Key/Click � ����� �������� lifecycle; ��������� �
+  ����������æ� ����� ����������� vy_ctrl �������������.
 }
 {$mode objfpc}{$H+}
 unit vy_install_view;
@@ -31,9 +31,9 @@ function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
 function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
 
-{ Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ навпіл.
-  Винесено в interface, бо це єдина частина візуальної частини
-  інсталятора, яку можна перевірити без кадру. }
+{ ��Ҧ��� ����� �� MaxBytes, �� ���������� UTF-8 ������ ���Ц�.
+  �������� � interface, �� �� ����� ������� צ������ϧ �������
+  �����������, ��� ����� ����צ���� ��� �����. }
 function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
 
 implementation
@@ -127,27 +127,27 @@ var
   Prefix: string;
 begin
   if not Evidence.ReportPresent then
-    Exit('Звіт: відсутній');
+    Exit(#$FA#$D7#$A6#$D4': '#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA'');
   if Evidence.ReportFresh then
-    Prefix := 'свіжий'
+    Prefix := #$D3#$D7#$A6#$D6#$C9#$CA''
   else
-    Prefix := 'застарів';
-  Result := 'Звіт ' + Evidence.ReportId + ' / ' +
-    Evidence.ReportSchemaVersion + ' — ' + Prefix;
+    Prefix := #$DA#$C1#$D3#$D4#$C1#$D2#$A6#$D7'';
+  Result := #$FA#$D7#$A6#$D4' ' + Evidence.ReportId + ' / ' +
+    Evidence.ReportSchemaVersion + ' - ' + Prefix;
 end;
 
 function ProfileCaption(const Evidence: TInstallerEvidence): string;
 var
   Name: string;
 begin
-  { Короткий стабільний ідентифікатор профілю має бути видимим першим;
-    стан валідації не повинен витісняти його обрізанням підпису. }
+  { �������� ���¦����� ������Ʀ����� ���Ʀ�� ��� ���� ������� ������;
+    ���� ��̦��æ� �� ������� ��Ԧ����� ���� ��Ҧ������ Ц�����. }
   Name := Trim(Evidence.ProfileSlug);
   if Name = '' then
     Name := Trim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
   if Name = '' then
-    Name := 'не обрано';
-  Result := 'Профіль: ' + Name + ' — ' +
+    Name := #$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF'';
+  Result := #$F0#$D2#$CF#$C6#$A6#$CC#$D8': ' + Name + ' - ' +
     InstallerProfileStateText(Evidence.ProfileState);
 end;
 
@@ -166,7 +166,7 @@ begin
   if View.Ctl[ListIndex].ItemCount >= ListMax then
     Exit;
   DlgListAdd(View, ListIndex, Utf8Prefix(Caption, 47));
-  AddDetailItems(View, ListIndex, Value, 'значення не передано');
+  AddDetailItems(View, ListIndex, Value, #$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF'');
 end;
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
@@ -178,99 +178,99 @@ begin
   View.CancelCmd := InstallerViewCommandCode(icCancel);
 
   DlgLabel(View, 0, 0,
-    ViewLabel('WSM — Інсталятор: ' + InstallerStepTitle(State.Current)));
+    ViewLabel('WSM - '#$B6#$CE#$D3#$D4#$C1#$CC#$D1#$D4#$CF#$D2': ' + InstallerStepTitle(State.Current)));
   DlgLabel(View, 0, 10, ViewLabel(ReportCaption(State.Evidence)));
   DlgLabel(View, 0, 20, ViewLabel(ProfileCaption(State.Evidence)));
 
-  { Один системний список; довгі значення розбиваються на рядки <=47 байтів. }
+  { ���� ��������� ������; ���Ǧ �������� ������������ �� ����� <=47 ���Ԧ�. }
   ListIndex := DlgList(View, 0, 31, 360, 70);
   case State.Current of
     isHardware:
       begin
-        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
-          State.Evidence.ConfirmedDetails, 'деталі не передано');
-        AddEvidenceGroup(View, ListIndex, 'Обмеження',
-          State.Evidence.KnownLimitationsDetails, 'не встановлені');
-        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-          State.Evidence.NotAssessedDetails, 'деталі не передано');
-        AddMetadataValue(View, ListIndex, 'Ідентифікатор звіту',
+        AddEvidenceGroup(View, ListIndex, #$F0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF'',
+          State.Evidence.ConfirmedDetails, #$C4#$C5#$D4#$C1#$CC#$A6' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF'');
+        AddEvidenceGroup(View, ListIndex, #$EF#$C2#$CD#$C5#$D6#$C5#$CE#$CE#$D1'',
+          State.Evidence.KnownLimitationsDetails, #$CE#$C5' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$A6'');
+        AddEvidenceGroup(View, ListIndex, #$EE#$C5' '#$CF#$C3#$A6#$CE#$C0#$D7#$C1#$CC#$CF#$D3#$D1'',
+          State.Evidence.NotAssessedDetails, #$C4#$C5#$D4#$C1#$CC#$A6' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF'');
+        AddMetadataValue(View, ListIndex, #$B6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$DA#$D7#$A6#$D4#$D5'',
           State.Evidence.ReportId);
-        AddMetadataValue(View, ListIndex, 'Версія схеми звіту',
+        AddMetadataValue(View, ListIndex, #$F7#$C5#$D2#$D3#$A6#$D1' '#$D3#$C8#$C5#$CD#$C9' '#$DA#$D7#$A6#$D4#$D5'',
           State.Evidence.ReportSchemaVersion);
       end;
     isProfile:
       begin
-        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
-          State.Evidence.ConfirmedDetails, 'деталі не передано');
-        AddEvidenceGroup(View, ListIndex, 'Обмеження',
-          State.Evidence.KnownLimitationsDetails, 'не встановлені');
-        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-          State.Evidence.NotAssessedDetails, 'деталі не передано');
-        AddMetadataValue(View, ListIndex, 'Відбиток джерела профілю',
+        AddEvidenceGroup(View, ListIndex, #$F0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF'',
+          State.Evidence.ConfirmedDetails, #$C4#$C5#$D4#$C1#$CC#$A6' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF'');
+        AddEvidenceGroup(View, ListIndex, #$EF#$C2#$CD#$C5#$D6#$C5#$CE#$CE#$D1'',
+          State.Evidence.KnownLimitationsDetails, #$CE#$C5' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$A6'');
+        AddEvidenceGroup(View, ListIndex, #$EE#$C5' '#$CF#$C3#$A6#$CE#$C0#$D7#$C1#$CC#$CF#$D3#$D1'',
+          State.Evidence.NotAssessedDetails, #$C4#$C5#$D4#$C1#$CC#$A6' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF'');
+        AddMetadataValue(View, ListIndex, #$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0'',
           State.Evidence.ProfileSourceDigest);
-        AddMetadataValue(View, ListIndex, 'Зіставлення профілю',
+        AddMetadataValue(View, ListIndex, #$FA#$A6#$D3#$D4#$C1#$D7#$CC#$C5#$CE#$CE#$D1' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0'',
           State.Evidence.ProfileMatchDetails);
       end;
     isTarget:
       begin
         if State.Evidence.TargetIdentityCaptured then
-          AddMetadataValue(View, ListIndex, 'Ідентичність цілі',
-            'зафіксована системою; повторну перевірку виконує система')
+          AddMetadataValue(View, ListIndex, #$B6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$C3#$A6#$CC#$A6'',
+            #$DA#$C1#$C6#$A6#$CB#$D3#$CF#$D7#$C1#$CE#$C1' '#$D3#$C9#$D3#$D4#$C5#$CD#$CF#$C0'; '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$D5' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5' '#$D7#$C9#$CB#$CF#$CE#$D5#$A4' '#$D3#$C9#$D3#$D4#$C5#$CD#$C1'')
         else
-          AddMetadataValue(View, ListIndex, 'Ідентичність цілі',
-            'не зафіксована');
-        AddMetadataValue(View, ListIndex, 'Зіставлення профілю',
+          AddMetadataValue(View, ListIndex, #$B6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$C3#$A6#$CC#$A6'',
+            #$CE#$C5' '#$DA#$C1#$C6#$A6#$CB#$D3#$CF#$D7#$C1#$CE#$C1'');
+        AddMetadataValue(View, ListIndex, #$FA#$A6#$D3#$D4#$C1#$D7#$CC#$C5#$CE#$CE#$D1' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0'',
           State.Evidence.ProfileMatchDetails);
-        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-          State.Evidence.NotAssessedDetails, 'деталі не передано');
+        AddEvidenceGroup(View, ListIndex, #$EE#$C5' '#$CF#$C3#$A6#$CE#$C0#$D7#$C1#$CC#$CF#$D3#$D1'',
+          State.Evidence.NotAssessedDetails, #$C4#$C5#$D4#$C1#$CC#$A6' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF'');
       end;
     isPartition:
       begin
         if State.Evidence.PlanPreviewAvailable then
-          AddMetadataValue(View, ListIndex, 'Стан плану',
-            'попередній перегляд доступний')
+          AddMetadataValue(View, ListIndex, #$F3#$D4#$C1#$CE' '#$D0#$CC#$C1#$CE#$D5'',
+            #$D0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA'')
         else
-          AddMetadataValue(View, ListIndex, 'Стан плану',
-            'план не сформовано');
-        AddMetadataValue(View, ListIndex, 'Відбиток плану',
+          AddMetadataValue(View, ListIndex, #$F3#$D4#$C1#$CE' '#$D0#$CC#$C1#$CE#$D5'',
+            #$D0#$CC#$C1#$CE' '#$CE#$C5' '#$D3#$C6#$CF#$D2#$CD#$CF#$D7#$C1#$CE#$CF'');
+        AddMetadataValue(View, ListIndex, #$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$D0#$CC#$C1#$CE#$D5'',
           State.Evidence.PlanDigest);
-        AddEvidenceGroup(View, ListIndex, 'Відомі обмеження',
-          State.Evidence.KnownLimitationsDetails, 'не встановлені');
-        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-          State.Evidence.NotAssessedDetails, 'деталі не передано');
+        AddEvidenceGroup(View, ListIndex, #$F7#$A6#$C4#$CF#$CD#$A6' '#$CF#$C2#$CD#$C5#$D6#$C5#$CE#$CE#$D1'',
+          State.Evidence.KnownLimitationsDetails, #$CE#$C5' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$A6'');
+        AddEvidenceGroup(View, ListIndex, #$EE#$C5' '#$CF#$C3#$A6#$CE#$C0#$D7#$C1#$CC#$CF#$D3#$D1'',
+          State.Evidence.NotAssessedDetails, #$C4#$C5#$D4#$C1#$CC#$A6' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF'');
       end;
     isConsent:
       begin
-        AddMetadataValue(View, ListIndex, 'Відбиток плану',
+        AddMetadataValue(View, ListIndex, #$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$D0#$CC#$C1#$CE#$D5'',
           State.Evidence.PlanDigest);
         if State.Evidence.ConsentStepIndex > 0 then
           ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
         else
-          ConsentIndexText := 'не передано';
-        ConsentPurpose := 'Крок згоди ' + ConsentIndexText + ': ' +
+          ConsentIndexText := #$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF'';
+        ConsentPurpose := #$EB#$D2#$CF#$CB' '#$DA#$C7#$CF#$C4#$C9' ' + ConsentIndexText + ': ' +
           State.Evidence.ConsentStepPurpose;
-        AddMetadataValue(View, ListIndex, 'Призначення кроку згоди',
+        AddMetadataValue(View, ListIndex, #$F0#$D2#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$CB#$D2#$CF#$CB#$D5' '#$DA#$C7#$CF#$C4#$C9'',
           ConsentPurpose);
-        AddMetadataValue(View, ListIndex, 'Відбиток кроку згоди',
+        AddMetadataValue(View, ListIndex, #$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$CB#$D2#$CF#$CB#$D5' '#$DA#$C7#$CF#$C4#$C9'',
           State.Evidence.ConsentStepDigest);
       end;
     isSummary:
       begin
-        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
-          State.Evidence.ConfirmedDetails, 'деталі не передано');
-        AddEvidenceGroup(View, ListIndex, 'Обмеження',
-          State.Evidence.KnownLimitationsDetails, 'не встановлені');
-        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-          State.Evidence.NotAssessedDetails, 'деталі не передано');
-        AddMetadataValue(View, ListIndex, 'Відбиток плану',
+        AddEvidenceGroup(View, ListIndex, #$F0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF'',
+          State.Evidence.ConfirmedDetails, #$C4#$C5#$D4#$C1#$CC#$A6' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF'');
+        AddEvidenceGroup(View, ListIndex, #$EF#$C2#$CD#$C5#$D6#$C5#$CE#$CE#$D1'',
+          State.Evidence.KnownLimitationsDetails, #$CE#$C5' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$A6'');
+        AddEvidenceGroup(View, ListIndex, #$EE#$C5' '#$CF#$C3#$A6#$CE#$C0#$D7#$C1#$CC#$CF#$D3#$D1'',
+          State.Evidence.NotAssessedDetails, #$C4#$C5#$D4#$C1#$CC#$A6' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF'');
+        AddMetadataValue(View, ListIndex, #$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$D0#$CC#$C1#$CE#$D5'',
           State.Evidence.PlanDigest);
-        AddMetadataValue(View, ListIndex, 'Відбиток кроку згоди',
+        AddMetadataValue(View, ListIndex, #$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$CB#$D2#$CF#$CB#$D5' '#$DA#$C7#$CF#$C4#$C9'',
           State.Evidence.ConsentStepDigest);
       end;
   end;
 
   DlgLabel(View, 0, 105,
-    ViewLabel('Режим: ' + InstallerPreviewOnlyReason(State)));
+    ViewLabel(#$F2#$C5#$D6#$C9#$CD': ' + InstallerPreviewOnlyReason(State)));
 
   BackButton := -1;
   CancelButton := -1;
@@ -281,7 +281,7 @@ begin
     DlgButton(View, 54, 216, 50, InstallerCommandLabel(icNext),
       InstallerViewCommandCode(icNext), False);
   if InstallerCommandEnabled(State, icPreview) then
-    DlgButton(View, 108, 216, 72, 'Перегляд',
+    DlgButton(View, 108, 216, 72, #$F0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'',
       InstallerViewCommandCode(icPreview), False);
   if InstallerCommandEnabled(State, icJournal) then
     DlgButton(View, 184, 216, 54, InstallerCommandLabel(icJournal),
@@ -295,7 +295,7 @@ begin
   else if BackButton >= 0 then
     View.CancelCmd := InstallerViewCommandCode(icBack);
 
-  { Безпечний фокус: «Скасувати», а на останньому кроці — «Назад». }
+  { ��������� �����: "���������", � �� ���������� ���æ - "�����". }
   if CancelButton >= 0 then
     View.Focus := CancelButton
   else if BackButton >= 0 then
@@ -316,7 +316,7 @@ end;
 
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
 begin
-  { X/Y відносні до початку вмісту, як визначено системним vy_ctrl. }
+  { X/Y צ����Φ �� ������� �ͦ���, �� ��������� ��������� vy_ctrl. }
   Result := DlgClick(View, X, Y);
 end;
 
@@ -413,82 +413,82 @@ begin
   Evidence.ProfileVendor := 'FixtureVendor';
   Evidence.ProfileModel := 'FixtureModel';
   Evidence.ProfileSourceDigest := 'sha256:' + StringOfChar('b', 64);
-  Evidence.ProfileMatchDetails := 'один точний збіг';
+  Evidence.ProfileMatchDetails := #$CF#$C4#$C9#$CE' '#$D4#$CF#$DE#$CE#$C9#$CA' '#$DA#$C2#$A6#$C7'';
   Evidence.PlanDigest := 'sha256:' + StringOfChar('a', 64);
   Evidence.ConsentStepIndex := 4;
-  Evidence.ConsentStepPurpose := 'Синтетичний опис кроку згоди з довгим текстом; останній фрагмент українського тексту має лишитися видимим після перенесення рядків';
+  Evidence.ConsentStepPurpose := #$F3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$C9#$CA' '#$CF#$D0#$C9#$D3' '#$CB#$D2#$CF#$CB#$D5' '#$DA#$C7#$CF#$C4#$C9' '#$DA' '#$C4#$CF#$D7#$C7#$C9#$CD' '#$D4#$C5#$CB#$D3#$D4#$CF#$CD'; '#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$C6#$D2#$C1#$C7#$CD#$C5#$CE#$D4' '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$CF#$C7#$CF' '#$D4#$C5#$CB#$D3#$D4#$D5' '#$CD#$C1#$A4' '#$CC#$C9#$DB#$C9#$D4#$C9#$D3#$D1' '#$D7#$C9#$C4#$C9#$CD#$C9#$CD' '#$D0#$A6#$D3#$CC#$D1' '#$D0#$C5#$D2#$C5#$CE#$C5#$D3#$C5#$CE#$CE#$D1' '#$D2#$D1#$C4#$CB#$A6#$D7'';
   Evidence.ConsentStepDigest := 'sha256:' + StringOfChar('c', 64);
-  Evidence.ConfirmedDetails := 'Інвентаризація PCI: виявлено; топологія USB: перелічено';
-  Evidence.KnownLimitationsDetails := 'Прискорення графіки: не перевірено';
-  Evidence.NotAssessedDetails := 'призупинення та аудіо Wi-Fi';
+  Evidence.ConfirmedDetails := #$B6#$CE#$D7#$C5#$CE#$D4#$C1#$D2#$C9#$DA#$C1#$C3#$A6#$D1' PCI: '#$D7#$C9#$D1#$D7#$CC#$C5#$CE#$CF'; '#$D4#$CF#$D0#$CF#$CC#$CF#$C7#$A6#$D1' USB: '#$D0#$C5#$D2#$C5#$CC#$A6#$DE#$C5#$CE#$CF'';
+  Evidence.KnownLimitationsDetails := #$F0#$D2#$C9#$D3#$CB#$CF#$D2#$C5#$CE#$CE#$D1' '#$C7#$D2#$C1#$C6#$A6#$CB#$C9': '#$CE#$C5' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$CF'';
+  Evidence.NotAssessedDetails := #$D0#$D2#$C9#$DA#$D5#$D0#$C9#$CE#$C5#$CE#$CE#$D1' '#$D4#$C1' '#$C1#$D5#$C4#$A6#$CF' Wi-Fi';
   InstallerInit(State, Evidence);
 
-  { Крок обладнання: звіт і три категорії доказів. }
+  { ���� ����������: �צ� � ��� ������Ҧ� ����ڦ�. }
   InstallerViewBuild(View, State);
-  ViewExpect(View.Count > 0, Failures, 'системний діалог має містити елементи');
+  ViewExpect(View.Count > 0, Failures, #$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C9#$CA' '#$C4#$A6#$C1#$CC#$CF#$C7' '#$CD#$C1#$A4' '#$CD#$A6#$D3#$D4#$C9#$D4#$C9' '#$C5#$CC#$C5#$CD#$C5#$CE#$D4#$C9'');
   ViewExpect(DialogHasText(View, 'fixture-report-view-001'), Failures,
-    'ідентифікатор звіту має бути видимим');
+    #$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$DA#$D7#$A6#$D4#$D5' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$D7#$C9#$C4#$C9#$CD#$C9#$CD'');
   ViewExpect(DialogHasText(View, 'fixture/vendor-model'), Failures,
-    'обраний апаратний профіль має бути видимим');
-  ViewExpect(DialogListsContain(View, 'Підтверджено'), Failures,
-    'категорія підтверджених доказів має бути видимою');
-  ViewExpect(DialogListsContain(View, 'Обмеження'), Failures,
-    'категорія обмежень має бути видимою');
-  ViewExpect(DialogListsContain(View, 'Не оцінювалося'), Failures,
-    'категорія неоціненого має бути видимою');
+    #$CF#$C2#$D2#$C1#$CE#$C9#$CA' '#$C1#$D0#$C1#$D2#$C1#$D4#$CE#$C9#$CA' '#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$D7#$C9#$C4#$C9#$CD#$C9#$CD'');
+  ViewExpect(DialogListsContain(View, #$F0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF''), Failures,
+    #$CB#$C1#$D4#$C5#$C7#$CF#$D2#$A6#$D1' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$C9#$C8' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$D7#$C9#$C4#$C9#$CD#$CF#$C0'');
+  ViewExpect(DialogListsContain(View, #$EF#$C2#$CD#$C5#$D6#$C5#$CE#$CE#$D1''), Failures,
+    #$CB#$C1#$D4#$C5#$C7#$CF#$D2#$A6#$D1' '#$CF#$C2#$CD#$C5#$D6#$C5#$CE#$D8' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$D7#$C9#$C4#$C9#$CD#$CF#$C0'');
+  ViewExpect(DialogListsContain(View, #$EE#$C5' '#$CF#$C3#$A6#$CE#$C0#$D7#$C1#$CC#$CF#$D3#$D1''), Failures,
+    #$CB#$C1#$D4#$C5#$C7#$CF#$D2#$A6#$D1' '#$CE#$C5#$CF#$C3#$A6#$CE#$C5#$CE#$CF#$C7#$CF' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$D7#$C9#$C4#$C9#$CD#$CF#$C0'');
 
-  { Крок профілю: повний digest джерела та результат зіставлення. }
+  { ���� ���Ʀ��: ������ digest ������� �� ��������� ڦ���������. }
   State.Current := isProfile;
   InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('b', 64)), Failures,
-    'повний digest джерела профілю має зберігатися у списку');
-  ViewExpect(DialogListsContain(View, 'один точний збіг'), Failures,
-    'деталі точного зіставлення профілю мають бути видимими');
+    #$D0#$CF#$D7#$CE#$C9#$CA' digest '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$CD#$C1#$A4' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$D4#$C9#$D3#$D1' '#$D5' '#$D3#$D0#$C9#$D3#$CB#$D5'');
+  ViewExpect(DialogListsContain(View, #$CF#$C4#$C9#$CE' '#$D4#$CF#$DE#$CE#$C9#$CA' '#$DA#$C2#$A6#$C7''), Failures,
+    #$C4#$C5#$D4#$C1#$CC#$A6' '#$D4#$CF#$DE#$CE#$CF#$C7#$CF' '#$DA#$A6#$D3#$D4#$C1#$D7#$CC#$C5#$CE#$CE#$D1' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$CD#$C1#$C0#$D4#$D8' '#$C2#$D5#$D4#$C9' '#$D7#$C9#$C4#$C9#$CD#$C9#$CD#$C9'');
 
-  { Крок розмітки: точний digest плану без обрізання. }
+  { ���� ���ͦ���: ������ digest ����� ��� ��Ҧ�����. }
   State.Current := isPartition;
   InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('a', 64)), Failures,
-    'повний digest плану має зберігатися у списку');
+    #$D0#$CF#$D7#$CE#$C9#$CA' digest '#$D0#$CC#$C1#$CE#$D5' '#$CD#$C1#$A4' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$D4#$C9#$D3#$D1' '#$D5' '#$D3#$D0#$C9#$D3#$CB#$D5'');
 
-  { Крок згоди: призначення та digest конкретного кроку. }
+  { ���� �����: ����������� �� digest ����������� �����. }
   State.Current := isConsent;
   InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View,
-    'останній фрагмент українського тексту'),
-    Failures, 'хвіст довгого призначення згоди має пережити перенесення рядків');
+    #$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$C6#$D2#$C1#$C7#$CD#$C5#$CE#$D4' '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$CF#$C7#$CF' '#$D4#$C5#$CB#$D3#$D4#$D5''),
+    Failures, #$C8#$D7#$A6#$D3#$D4' '#$C4#$CF#$D7#$C7#$CF#$C7#$CF' '#$D0#$D2#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$DA#$C7#$CF#$C4#$C9' '#$CD#$C1#$A4' '#$D0#$C5#$D2#$C5#$D6#$C9#$D4#$C9' '#$D0#$C5#$D2#$C5#$CE#$C5#$D3#$C5#$CE#$CE#$D1' '#$D2#$D1#$C4#$CB#$A6#$D7'');
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('c', 64)), Failures,
-    'повний digest кроку згоди має зберігатися у списку');
+    #$D0#$CF#$D7#$CE#$C9#$CA' digest '#$CB#$D2#$CF#$CB#$D5' '#$DA#$C7#$CF#$C4#$C9' '#$CD#$C1#$A4' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$D4#$C9#$D3#$D1' '#$D5' '#$D3#$D0#$C9#$D3#$CB#$D5'');
 
   ViewExpect(View.Count <= CtlMax, Failures,
-    'діалог має вкладатися в системний ліміт контролів');
+    #$C4#$A6#$C1#$CC#$CF#$C7' '#$CD#$C1#$A4' '#$D7#$CB#$CC#$C1#$C4#$C1#$D4#$C9#$D3#$D1' '#$D7' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C9#$CA' '#$CC#$A6#$CD#$A6#$D4' '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$A6#$D7'');
   ViewExpect(View.Focus >= 0, Failures,
-    'фокус має бути встановлений на безпечну команду');
+    #$C6#$CF#$CB#$D5#$D3' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$C9#$CA' '#$CE#$C1' '#$C2#$C5#$DA#$D0#$C5#$DE#$CE#$D5' '#$CB#$CF#$CD#$C1#$CE#$C4#$D5'');
   SafeFocus := View.Focus;
   ViewExpect((View.Ctl[SafeFocus].Kind = ckButton) and
     (View.Ctl[SafeFocus].Cmd = InstallerViewCommandCode(icCancel)), Failures,
-    'початковий фокус має бути на «Скасувати»');
+    #$D0#$CF#$DE#$C1#$D4#$CB#$CF#$D7#$C9#$CA' '#$C6#$CF#$CB#$D5#$D3' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$CE#$C1' "'#$F3#$CB#$C1#$D3#$D5#$D7#$C1#$D4#$C9'"');
 
   ViewExpect(InstallerViewKey(View, kTab, 0), Failures,
-    'Tab має оброблятися системним набором контролів');
+    'Tab '#$CD#$C1#$A4' '#$CF#$C2#$D2#$CF#$C2#$CC#$D1#$D4#$C9#$D3#$D1' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C9#$CD' '#$CE#$C1#$C2#$CF#$D2#$CF#$CD' '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$A6#$D7'');
   ViewExpect(View.Focus <> SafeFocus, Failures,
-    'Tab має перемістити фокус до іншого системного контролу');
+    'Tab '#$CD#$C1#$A4' '#$D0#$C5#$D2#$C5#$CD#$A6#$D3#$D4#$C9#$D4#$C9' '#$C6#$CF#$CB#$D5#$D3' '#$C4#$CF' '#$A6#$CE#$DB#$CF#$C7#$CF' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$CF#$C7#$CF' '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$D5'');
   ViewExpect(InstallerViewKey(View, kTab, modShift), Failures,
-    'Shift+Tab має оброблятися системним набором контролів');
+    'Shift+Tab '#$CD#$C1#$A4' '#$CF#$C2#$D2#$CF#$C2#$CC#$D1#$D4#$C9#$D3#$D1' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C9#$CD' '#$CE#$C1#$C2#$CF#$D2#$CF#$CD' '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$A6#$D7'');
   ViewExpect(View.Focus = SafeFocus, Failures,
-    'Shift+Tab має повернути фокус до «Скасувати»');
+    'Shift+Tab '#$CD#$C1#$A4' '#$D0#$CF#$D7#$C5#$D2#$CE#$D5#$D4#$C9' '#$C6#$CF#$CB#$D5#$D3' '#$C4#$CF' "'#$F3#$CB#$C1#$D3#$D5#$D7#$C1#$D4#$C9'"');
 
   ViewExpect(InstallerViewClick(View, 5, 52), Failures,
-    'клацання списку має оброблятися через vy_ctrl');
+    #$CB#$CC#$C1#$C3#$C1#$CE#$CE#$D1' '#$D3#$D0#$C9#$D3#$CB#$D5' '#$CD#$C1#$A4' '#$CF#$C2#$D2#$CF#$C2#$CC#$D1#$D4#$C9#$D3#$D1' '#$DE#$C5#$D2#$C5#$DA' vy_ctrl');
   ViewExpect((View.Focus >= 0) and (View.Ctl[View.Focus].Kind = ckList),
-    Failures, 'клацання списку має передати йому фокус');
+    Failures, #$CB#$CC#$C1#$C3#$C1#$CE#$CE#$D1' '#$D3#$D0#$C9#$D3#$CB#$D5' '#$CD#$C1#$A4' '#$D0#$C5#$D2#$C5#$C4#$C1#$D4#$C9' '#$CA#$CF#$CD#$D5' '#$C6#$CF#$CB#$D5#$D3'');
   InitialSelection := View.Ctl[View.Focus].Sel;
 
   ViewExpect(InstallerViewKey(View, kDown, 0), Failures,
-    'стрілка вниз має обробляти вибір у списку');
+    #$D3#$D4#$D2#$A6#$CC#$CB#$C1' '#$D7#$CE#$C9#$DA' '#$CD#$C1#$A4' '#$CF#$C2#$D2#$CF#$C2#$CC#$D1#$D4#$C9' '#$D7#$C9#$C2#$A6#$D2' '#$D5' '#$D3#$D0#$C9#$D3#$CB#$D5'');
   if View.Focus >= 0 then
     ViewExpect(View.Ctl[View.Focus].Sel <> InitialSelection, Failures,
-      'стрілка вниз має змінити вибраний рядок');
+      #$D3#$D4#$D2#$A6#$CC#$CB#$C1' '#$D7#$CE#$C9#$DA' '#$CD#$C1#$A4' '#$DA#$CD#$A6#$CE#$C9#$D4#$C9' '#$D7#$C9#$C2#$D2#$C1#$CE#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB'');
 
   NextButton := -1;
   for I := 0 to View.Count - 1 do
@@ -496,27 +496,27 @@ begin
        (View.Ctl[I].Cmd = InstallerViewCommandCode(icNext)) then
       NextButton := I;
   ViewExpect(NextButton >= 0, Failures,
-    'доступна дія «Далі» має бути системною кнопкою');
+    #$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1' '#$C4#$A6#$D1' "'#$E4#$C1#$CC#$A6'" '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$CF#$C0' '#$CB#$CE#$CF#$D0#$CB#$CF#$C0'');
   if NextButton >= 0 then
   begin
     View.Focus := NextButton;
     ViewExpect(InstallerViewKey(View, kEnter, 0), Failures,
-      'Enter має активувати сфокусовану системну команду');
+      'Enter '#$CD#$C1#$A4' '#$C1#$CB#$D4#$C9#$D7#$D5#$D7#$C1#$D4#$C9' '#$D3#$C6#$CF#$CB#$D5#$D3#$CF#$D7#$C1#$CE#$D5' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$D5' '#$CB#$CF#$CD#$C1#$CE#$C4#$D5'');
     ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icNext), Failures,
-      'Enter має повернути системний ідентифікатор команди «Далі»');
+      'Enter '#$CD#$C1#$A4' '#$D0#$CF#$D7#$C5#$D2#$CE#$D5#$D4#$C9' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C9#$CA' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$CB#$CF#$CD#$C1#$CE#$C4#$C9' "'#$E4#$C1#$CC#$A6'"');
   end;
   ViewExpect(InstallerViewKey(View, kEsc, 0), Failures,
-    'Esc має викликати команду скасування системного діалогу');
+    'Esc '#$CD#$C1#$A4' '#$D7#$C9#$CB#$CC#$C9#$CB#$C1#$D4#$C9' '#$CB#$CF#$CD#$C1#$CE#$C4#$D5' '#$D3#$CB#$C1#$D3#$D5#$D7#$C1#$CE#$CE#$D1' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$CF#$C7#$CF' '#$C4#$A6#$C1#$CC#$CF#$C7#$D5'');
   ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icCancel), Failures,
-    'Esc має повертати той самий ідентифікатор, що й меню «Скасувати»');
+    'Esc '#$CD#$C1#$A4' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$D4#$C9' '#$D4#$CF#$CA' '#$D3#$C1#$CD#$C9#$CA' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2', '#$DD#$CF' '#$CA' '#$CD#$C5#$CE#$C0' "'#$F3#$CB#$C1#$D3#$D5#$D7#$C1#$D4#$C9'"');
 
-  { Повний кадр і відсічене перемалювання мають збігатися побітово. }
+  { ������ ���� � צ�Ӧ���� ������������� ����� �¦������ ��¦����. }
   FrameInit(FullFrame, 380, 260);
   InstallerViewPaint(FullFrame, 4, 4, View, True);
   FrameFingerprint := FrameFingerprintOf(FullFrame);
   ViewExpect(FrameFingerprint = InstallerGoldenFrameFingerprint, Failures,
-    'кадр інсталятора має збігатися з еталоном ' + InstallerGoldenFrameFingerprint +
-    '; отримано ' + FrameFingerprint);
+    #$CB#$C1#$C4#$D2' '#$A6#$CE#$D3#$D4#$C1#$CC#$D1#$D4#$CF#$D2#$C1' '#$CD#$C1#$A4' '#$DA#$C2#$A6#$C7#$C1#$D4#$C9#$D3#$D1' '#$DA' '#$C5#$D4#$C1#$CC#$CF#$CE#$CF#$CD' ' + InstallerGoldenFrameFingerprint +
+    '; '#$CF#$D4#$D2#$C9#$CD#$C1#$CE#$CF' ' + FrameFingerprint);
 
   FrameInit(PartialFrame, 380, 260);
   PartialFrame.ClipOn := True;
@@ -526,7 +526,7 @@ begin
   InstallerViewPaint(PartialFrame, 4, 4, View, True);
   PartialFingerprint := FrameFingerprintOf(PartialFrame);
   ViewExpect(PartialFingerprint = FrameFingerprint, Failures,
-    'часткове перемалювання має давати той самий кадр, що й повне');
+    #$DE#$C1#$D3#$D4#$CB#$CF#$D7#$C5' '#$D0#$C5#$D2#$C5#$CD#$C1#$CC#$C0#$D7#$C1#$CE#$CE#$D1' '#$CD#$C1#$A4' '#$C4#$C1#$D7#$C1#$D4#$C9' '#$D4#$CF#$CA' '#$D3#$C1#$CD#$C9#$CA' '#$CB#$C1#$C4#$D2', '#$DD#$CF' '#$CA' '#$D0#$CF#$D7#$CE#$C5'');
 
   HasInk := False;
   for I := 0 to High(FullFrame.Bits) do
@@ -536,7 +536,7 @@ begin
       Break;
     end;
   ViewExpect(HasInk, Failures,
-    'системне малювання vy_ctrl має створювати непорожній кадр');
+    #$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C5' '#$CD#$C1#$CC#$C0#$D7#$C1#$CE#$CE#$D1' vy_ctrl '#$CD#$C1#$A4' '#$D3#$D4#$D7#$CF#$D2#$C0#$D7#$C1#$D4#$C9' '#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$CB#$C1#$C4#$D2'');
 
   Result := Failures = '';
 end;

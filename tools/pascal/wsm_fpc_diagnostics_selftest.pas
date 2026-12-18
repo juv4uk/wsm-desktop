@@ -20,91 +20,91 @@ end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== Розбір виводу FPC ==');
+  WriteLn('== '#$F2#$CF#$DA#$C2#$A6#$D2' '#$D7#$C9#$D7#$CF#$C4#$D5' FPC ==');
 
-  Check('звичайна помилка',
+  Check(#$DA#$D7#$C9#$DE#$C1#$CA#$CE#$C1' '#$D0#$CF#$CD#$C9#$CC#$CB#$C1'',
     ParseFpcLine('prog.pas(12,34) Error: identifier not found', D) and
     (D.FileName = 'prog.pas') and (D.Line = 12) and (D.Column = 34) and
     (D.Kind = dkError) and (D.Message = 'identifier not found'));
 
-  Check('кириличний шлях',
-    ParseFpcLine('програма/вишня.pas(3,7) Fatal: unexpected end', D) and
-    (D.FileName = RawByteString('програма/вишня.pas')) and (D.Line = 3) and
+  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$DE#$CE#$C9#$CA' '#$DB#$CC#$D1#$C8'',
+    ParseFpcLine(#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1'/'#$D7#$C9#$DB#$CE#$D1'.pas(3,7) Fatal: unexpected end', D) and
+    (D.FileName = RawByteString(#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1'/'#$D7#$C9#$DB#$CE#$D1'.pas')) and (D.Line = 3) and
     (D.Kind = dkFatal));
 
-  Check('без колонки',
+  Check(#$C2#$C5#$DA' '#$CB#$CF#$CC#$CF#$CE#$CB#$C9'',
     ParseFpcLine('a.pas(9) Warning: unused variable', D) and
     (D.Line = 9) and (D.Column = 0) and (D.Kind = dkWarning));
 
-  Check('без позиції',
+  Check(#$C2#$C5#$DA' '#$D0#$CF#$DA#$C9#$C3#$A6#$A7'',
     ParseFpcLine('Fatal: Can''t find unit system', D) and
     (D.Line = 0) and (D.Kind = dkFatal) and
     (D.Message = 'Can''t find unit system'));
 
-  Check('не діагностика — заголовок',
+  Check(#$CE#$C5' '#$C4#$A6#$C1#$C7#$CE#$CF#$D3#$D4#$C9#$CB#$C1' - '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB'',
     not ParseFpcLine('Free Pascal Compiler version 3.3.1', D));
 
-  Check('порожній рядок', not ParseFpcLine('', D));
+  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB'', not ParseFpcLine('', D));
 
-  Check('Note і Hint',
-    ParseFpcLine('x.pas(1,1) Note: щось', D) and (D.Kind = dkNote) and
-    ParseFpcLine('x.pas(1,1) Hint: щось', D) and (D.Kind = dkHint));
+  Check('Note '#$A6' Hint',
+    ParseFpcLine('x.pas(1,1) Note: '#$DD#$CF#$D3#$D8'', D) and (D.Kind = dkNote) and
+    ParseFpcLine('x.pas(1,1) Hint: '#$DD#$CF#$D3#$D8'', D) and (D.Kind = dkHint));
 
-  { СПРАВЖНІЙ вивід FPC 3.3.1, знятий із живого прогону:
-    згенеровано ProjectPascalUA, зібрано fpc, ось що він надрукував. }
-  Check('справжній FPC: помилка з позицією',
+  { �������� ��צ� FPC 3.3.1, ������ �� ������ �������:
+    ����������� ProjectPascalUA, ڦ����� fpc, ��� �� צ� ����������. }
+  Check(#$D3#$D0#$D2#$C1#$D7#$D6#$CE#$A6#$CA' FPC: '#$D0#$CF#$CD#$C9#$CC#$CB#$C1' '#$DA' '#$D0#$CF#$DA#$C9#$C3#$A6#$A4#$C0'',
     ParseFpcLine('gen.pas(3,3) Error: Identifier not found "wsmua_x"', D) and
     (D.FileName = 'gen.pas') and (D.Line = 3) and (D.Column = 3) and
     (D.Kind = dkError));
-  Check('справжній FPC: Fatal із позицією без колонки',
+  Check(#$D3#$D0#$D2#$C1#$D7#$D6#$CE#$A6#$CA' FPC: Fatal '#$A6#$DA' '#$D0#$CF#$DA#$C9#$C3#$A6#$A4#$C0' '#$C2#$C5#$DA' '#$CB#$CF#$CC#$CF#$CE#$CB#$C9'',
     ParseFpcLine('gen.pas(5) Fatal: There were 1 errors compiling module, stopping', D) and
     (D.Line = 5) and (D.Column = 0) and (D.Kind = dkFatal));
-  Check('справжній FPC: Fatal без позиції',
+  Check(#$D3#$D0#$D2#$C1#$D7#$D6#$CE#$A6#$CA' FPC: Fatal '#$C2#$C5#$DA' '#$D0#$CF#$DA#$C9#$C3#$A6#$A7'',
     ParseFpcLine('Fatal: Compilation aborted', D) and
     (D.Line = 0) and (D.Kind = dkFatal));
 
-  { ОСТАННЯ ЛАНКА: справжній рядок fpc 'gen.pas(3,3)' -> координати
-    у тому українському джерелі, з якого він згенерований. }
-  Src := 'program Тест;' + #10 + 'begin' + #10 + '  невідоме := 1;' + #10 + 'end.' + #10;
+  { ������� �����: ������Φ� ����� fpc 'gen.pas(3,3)' -> ����������
+    � ���� ������������ �����̦, � ����� צ� ������������. }
+  Src := 'program '#$F4#$C5#$D3#$D4';' + #10 + 'begin' + #10 + '  '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C5' := 1;' + #10 + 'end.' + #10;
   if ProjectPascalUA(Src, Gen, Map, Ids, ErrAt, Msg) then
   begin
     if ParseFpcLine('gen.pas(3,3) Error: Identifier not found "wsmua_x"', D) then
     begin
       SOff := SourceOffsetForGeneratedLineColumn(Gen, Map, D.Line, D.Column, Length(Src));
       OffsetToLineColumn(Src, SOff, SLine, SCol);
-      Check('справжня помилка fpc 3:3 -> рядок 3 українського джерела',
+      Check(#$D3#$D0#$D2#$C1#$D7#$D6#$CE#$D1' '#$D0#$CF#$CD#$C9#$CC#$CB#$C1' fpc 3:3 -> '#$D2#$D1#$C4#$CF#$CB' 3 '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1'',
         SLine = 3);
     end
     else
-      Check('справжня помилка fpc розібрана', False);
+      Check(#$D3#$D0#$D2#$C1#$D7#$D6#$CE#$D1' '#$D0#$CF#$CD#$C9#$CC#$CB#$C1' fpc '#$D2#$CF#$DA#$A6#$C2#$D2#$C1#$CE#$C1'', False);
   end
   else
-    Check('проєкція для останньої ланки', False);
+    Check(#$D0#$D2#$CF#$A4#$CB#$C3#$A6#$D1' '#$C4#$CC#$D1' '#$CF#$D3#$D4#$C1#$CE#$CE#$D8#$CF#$A7' '#$CC#$C1#$CE#$CB#$C9'', False);
 
-  { зсув -> рядок і стовпець }
+  { ���� -> ����� � �������� }
   D.Line := 0;
-  OffsetToLineColumn('аб' + #10 + 'вг', 1, D.Line, D.Column);
-  Check('зсув 1 -> 1:1', (D.Line = 1) and (D.Column = 1));
-  OffsetToLineColumn('аб' + #10 + 'вг', 6, D.Line, D.Column);
-  Check('після переводу рядка -> 2:1', (D.Line = 2) and (D.Column = 1));
+  OffsetToLineColumn(#$C1#$C2'' + #10 + #$D7#$C7'', 1, D.Line, D.Column);
+  Check(#$DA#$D3#$D5#$D7' 1 -> 1:1', (D.Line = 1) and (D.Column = 1));
+  OffsetToLineColumn(#$C1#$C2'' + #10 + #$D7#$C7'', 6, D.Line, D.Column);
+  Check(#$D0#$A6#$D3#$CC#$D1' '#$D0#$C5#$D2#$C5#$D7#$CF#$C4#$D5' '#$D2#$D1#$C4#$CB#$C1' -> 2:1', (D.Line = 2) and (D.Column = 1));
   OffsetToLineColumn('abc', 3, D.Line, D.Column);
-  Check('третій байт -> 1:3', (D.Line = 1) and (D.Column = 3));
+  Check(#$D4#$D2#$C5#$D4#$A6#$CA' '#$C2#$C1#$CA#$D4' -> 1:3', (D.Line = 1) and (D.Column = 3));
 
-  { Цілий ланцюг: українське джерело -> проєкція -> «помилка FPC»
-    у згенерованому -> назад у координати українського файлу. }
-  Src := 'якщо істина тоді кінець' + #10;
+  { ���� ������: ���������� ������� -> ��Ϥ�æ� -> "������� FPC"
+    � ������������� -> ����� � ���������� ������������ �����. }
+  Src := #$D1#$CB#$DD#$CF' '#$A6#$D3#$D4#$C9#$CE#$C1' '#$D4#$CF#$C4#$A6' '#$CB#$A6#$CE#$C5#$C3#$D8'' + #10;
   if ProjectPascalUA(Src, Gen, Map, Ids, ErrAt, Msg) then
   begin
     SOff := SourceOffsetForGeneratedLineColumn(Gen, Map, 1, 1, Length(Src));
     OffsetToLineColumn(Src, SOff, SLine, SCol);
-    Check('ланцюг: початок згенерованого -> початок джерела',
+    Check(#$CC#$C1#$CE#$C3#$C0#$C7': '#$D0#$CF#$DE#$C1#$D4#$CF#$CB' '#$DA#$C7#$C5#$CE#$C5#$D2#$CF#$D7#$C1#$CE#$CF#$C7#$CF' -> '#$D0#$CF#$DE#$C1#$D4#$CF#$CB' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1'',
       (SLine = 1) and (SCol = 1));
   end
   else
-    Check('ланцюг: проєкція українського джерела', False);
+    Check(#$CC#$C1#$CE#$C3#$C0#$C7': '#$D0#$D2#$CF#$A4#$CB#$C3#$A6#$D1' '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1'', False);
 
   WriteLn;
-  WriteLn('Перевірок: ', Checks, ', провалів: ', Fails);
-  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, ', '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': ', Fails);
+  if Fails > 0 then begin WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL'); Halt(1); end;
+  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
 end.

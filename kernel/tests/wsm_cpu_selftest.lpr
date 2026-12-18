@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест wsm.cpu (ADR 0033, H0): чисте декодування на синтетичних регістрах і одне
-  живе читання CPUID реальної машини. Синтетичні вектори не залежать від CPU, на якому
-  йде перевірка; живе читання перевіряє лише внутрішню узгодженість. }
+{ �������� wsm.cpu (ADR 0033, H0): ����� ����������� �� ����������� ��Ǧ����� � ����
+  ���� ������� CPUID ������ϧ ������. ��������Φ ������� �� �������� צ� CPU, �� �����
+  ��� ����צ���; ���� ������� ����צ�Ѥ ���� ����Ҧ��� �������Φ���. }
 program wsm_cpu_selftest;
 {$mode objfpc}{$H+}
 
@@ -54,7 +54,7 @@ begin
 end;
 
 const
-  { «Skylake-S»: Intel, AVX2, без AVX-512 (машина власника Gigabyte H170 з i5-6400). }
+  { "Skylake-S": Intel, AVX2, ��� AVX-512 (������ �������� Gigabyte H170 � i5-6400). }
   Leaf1Ecx = (1 shl 0) or (1 shl 1) or (1 shl 9) or (1 shl 12) or (1 shl 13) or (1 shl 19) or
     (1 shl 20) or (1 shl 22) or (1 shl 23) or (1 shl 25) or (1 shl 26) or (1 shl 27) or
     (1 shl 28) or (1 shl 29) or (1 shl 30);
@@ -91,100 +91,100 @@ begin
   E7 := Regs(0, 0, 0, 1 shl 8);
 
   WsmCpuDecode(L0, L1, L7, E0, E1, E7, 7, I);
-  Check('виробник GenuineIntel', VendorStr(I) = 'GenuineIntel');
-  Check('сімейство 6, модель 5E, ступінь 3 (Skylake-S)',
+  Check(#$D7#$C9#$D2#$CF#$C2#$CE#$C9#$CB' GenuineIntel', VendorStr(I) = 'GenuineIntel');
+  Check(#$D3#$A6#$CD#$C5#$CA#$D3#$D4#$D7#$CF' 6, '#$CD#$CF#$C4#$C5#$CC#$D8' 5E, '#$D3#$D4#$D5#$D0#$A6#$CE#$D8' 3 (Skylake-S)',
     (I.Family = 6) and (I.Model = $5E) and (I.Stepping = 3));
-  Check('Skylake-S: рівень x86-64-v3', I.Level = 3);
-  Check('Skylake-S: AVX2, BMI2, FMA, MOVBE, LZCNT є',
+  Check('Skylake-S: '#$D2#$A6#$D7#$C5#$CE#$D8' x86-64-v3', I.Level = 3);
+  Check('Skylake-S: AVX2, BMI2, FMA, MOVBE, LZCNT '#$A4'',
     Has(I, WSM_CPU_AVX2 or WSM_CPU_BMI2 or WSM_CPU_FMA or WSM_CPU_MOVBE or WSM_CPU_LZCNT));
-  Check('Skylake-S: AVX-512 немає', (I.Features and WSM_CPU_AVX512F) = 0);
-  Check('Skylake-S: інваріантний TSC і RDTSCP', Has(I, WSM_CPU_INVTSC or WSM_CPU_RDTSCP));
+  Check('Skylake-S: AVX-512 '#$CE#$C5#$CD#$C1#$A4'', (I.Features and WSM_CPU_AVX512F) = 0);
+  Check('Skylake-S: '#$A6#$CE#$D7#$C1#$D2#$A6#$C1#$CE#$D4#$CE#$C9#$CA' TSC '#$A6' RDTSCP', Has(I, WSM_CPU_INVTSC or WSM_CPU_RDTSCP));
 
   WsmCpuDecode(L0, L1, L7, E0, E1, E7, 3, I);
-  Check('ОС не вмикає AVX (XCR0=3): AVX і AVX2 не оголошуються',
+  Check(#$EF#$F3' '#$CE#$C5' '#$D7#$CD#$C9#$CB#$C1#$A4' AVX (XCR0=3): AVX '#$A6' AVX2 '#$CE#$C5' '#$CF#$C7#$CF#$CC#$CF#$DB#$D5#$C0#$D4#$D8#$D3#$D1'',
     (I.Features and (WSM_CPU_AVX or WSM_CPU_AVX2 or WSM_CPU_FMA or WSM_CPU_F16C)) = 0);
-  Check('ОС не вмикає AVX: рівень падає до v2', I.Level = 2);
+  Check(#$EF#$F3' '#$CE#$C5' '#$D7#$CD#$C9#$CB#$C1#$A4' AVX: '#$D2#$A6#$D7#$C5#$CE#$D8' '#$D0#$C1#$C4#$C1#$A4' '#$C4#$CF' v2', I.Level = 2);
 
   L7 := Regs(0, Skl7 and not LongWord(1 shl 8), 0, 0);
   WsmCpuDecode(L0, L1, L7, E0, E1, E7, 7, I);
-  Check('без BMI2 рівень v2, не v3', I.Level = 2);
+  Check(#$C2#$C5#$DA' BMI2 '#$D2#$A6#$D7#$C5#$CE#$D8' v2, '#$CE#$C5' v3', I.Level = 2);
 
   L7 := Regs(0, Skl7 or Avx512Ebx, 0, 0);
   WsmCpuDecode(L0, L1, L7, E0, E1, E7, $E7, I);
-  Check('AVX-512 з XCR0=E7: рівень v4', (I.Level = 4) and Has(I, WSM_CPU_AVX512F));
+  Check('AVX-512 '#$DA' XCR0=E7: '#$D2#$A6#$D7#$C5#$CE#$D8' v4', (I.Level = 4) and Has(I, WSM_CPU_AVX512F));
   WsmCpuDecode(L0, L1, L7, E0, E1, E7, 7, I);
-  Check('AVX-512 без дозволу ОС (XCR0=7): не оголошується, рівень v3',
+  Check('AVX-512 '#$C2#$C5#$DA' '#$C4#$CF#$DA#$D7#$CF#$CC#$D5' '#$EF#$F3' (XCR0=7): '#$CE#$C5' '#$CF#$C7#$CF#$CC#$CF#$DB#$D5#$A4#$D4#$D8#$D3#$D1', '#$D2#$A6#$D7#$C5#$CE#$D8' v3',
     (I.Level = 3) and ((I.Features and WSM_CPU_AVX512F) = 0));
 
   L0 := Regs(4, $756E6547, $6C65746E, $49656E69);
   WsmCpuDecode(L0, L1, L7, E0, E1, E7, 7, I);
-  Check('лист 7 не підтримано: його регістри ігноруються (немає AVX2/BMI)',
+  Check(#$CC#$C9#$D3#$D4' 7 '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$C1#$CE#$CF': '#$CA#$CF#$C7#$CF' '#$D2#$C5#$C7#$A6#$D3#$D4#$D2#$C9' '#$A6#$C7#$CE#$CF#$D2#$D5#$C0#$D4#$D8#$D3#$D1' ('#$CE#$C5#$CD#$C1#$A4' AVX2/BMI)',
     ((I.Features and (WSM_CPU_AVX2 or WSM_CPU_BMI1 or WSM_CPU_BMI2)) = 0) and (I.Level = 2));
 
   L0 := Regs($16, $756E6547, $6C65746E, $49656E69);
   L1 := Regs($00000F00, 0, 0, Leaf1Edx);
   WsmCpuDecode(L0, L1, Zero, E0, E1, Zero, 0, I);
-  Check('голий x86-64 (лише SSE2 і довгий режим): рівень v1', I.Level = 1);
+  Check(#$C7#$CF#$CC#$C9#$CA' x86-64 ('#$CC#$C9#$DB#$C5' SSE2 '#$A6' '#$C4#$CF#$D7#$C7#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD'): '#$D2#$A6#$D7#$C5#$CE#$D8' v1', I.Level = 1);
 
   L1 := Regs($00000F00, 0, 0, 0);
   WsmCpuDecode(L0, L1, Zero, E0, E1, Zero, 0, I);
-  Check('без SSE2: нижче v1 (рівень 0)', I.Level = 0);
+  Check(#$C2#$C5#$DA' SSE2: '#$CE#$C9#$D6#$DE#$C5' v1 ('#$D2#$A6#$D7#$C5#$CE#$D8' 0)', I.Level = 0);
 
   L1 := Regs($00000F00, 0, 0, Leaf1Edx);
   E0 := Regs($80000000, 0, 0, 0);
   WsmCpuDecode(L0, L1, Zero, E0, E1, Zero, 0, I);
-  Check('без розширених листів довгий режим не доведено: рівень 0', I.Level = 0);
+  Check(#$C2#$C5#$DA' '#$D2#$CF#$DA#$DB#$C9#$D2#$C5#$CE#$C9#$C8' '#$CC#$C9#$D3#$D4#$A6#$D7' '#$C4#$CF#$D7#$C7#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$CE#$C5' '#$C4#$CF#$D7#$C5#$C4#$C5#$CE#$CF': '#$D2#$A6#$D7#$C5#$CE#$D8' 0', I.Level = 0);
 
   L0 := Regs($10, $68747541, $444D4163, $69746E65);
   L1 := Regs($00870F10, 0, 0, Leaf1Edx);
   E0 := Regs($80000008, 0, 0, 0);
   WsmCpuDecode(L0, L1, Zero, E0, E1, Zero, 0, I);
-  Check('AuthenticAMD, сімейство 17h, модель 71h (розширені поля)',
+  Check('AuthenticAMD, '#$D3#$A6#$CD#$C5#$CA#$D3#$D4#$D7#$CF' 17h, '#$CD#$CF#$C4#$C5#$CC#$D8' 71h ('#$D2#$CF#$DA#$DB#$C9#$D2#$C5#$CE#$A6' '#$D0#$CF#$CC#$D1')',
     (VendorStr(I) = 'AuthenticAMD') and (I.Family = $17) and (I.Model = $71) and (I.Stepping = 0));
 
-  { Кожна ознака рівня обов'язкова: зняття будь-якої з повного набору опускає рівень. }
+  { ����� ������ Ҧ��� ����'������: ������ ����-��ϧ � ������� ������ ������� Ҧ����. }
   Full := (QWord(1) shl 35) - 1;
-  Check('усі ознаки: рівень v4', WsmCpuLevel(Full) = 4);
+  Check(#$D5#$D3#$A6' '#$CF#$DA#$CE#$C1#$CB#$C9': '#$D2#$A6#$D7#$C5#$CE#$D8' v4', WsmCpuLevel(Full) = 4);
   AllOk := True;
   for K := 0 to High(V3Need) do
     if WsmCpuLevel(Full and not V3Need[K]) <> 2 then
     begin
       AllOk := False;
-      WriteLn('  ознака v3 №', K, ' не обов''язкова для рівня');
+      WriteLn('  '#$CF#$DA#$CE#$C1#$CB#$C1' v3 N', K, ' '#$CE#$C5' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' '#$C4#$CC#$D1' '#$D2#$A6#$D7#$CE#$D1'');
     end;
-  Check('v3: кожна з восьми ознак обов''язкова (знята -> v2)', AllOk);
+  Check('v3: '#$CB#$CF#$D6#$CE#$C1' '#$DA' '#$D7#$CF#$D3#$D8#$CD#$C9' '#$CF#$DA#$CE#$C1#$CB' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' ('#$DA#$CE#$D1#$D4#$C1' -> v2)', AllOk);
   AllOk := True;
   for K := 0 to High(V4Need) do
     if WsmCpuLevel(Full and not V4Need[K]) <> 3 then
     begin
       AllOk := False;
-      WriteLn('  ознака v4 №', K, ' не обов''язкова для рівня');
+      WriteLn('  '#$CF#$DA#$CE#$C1#$CB#$C1' v4 N', K, ' '#$CE#$C5' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' '#$C4#$CC#$D1' '#$D2#$A6#$D7#$CE#$D1'');
     end;
-  Check('v4: кожна з п''яти ознак AVX-512 обов''язкова (знята -> v3)', AllOk);
+  Check('v4: '#$CB#$CF#$D6#$CE#$C1' '#$DA' '#$D0''''#$D1#$D4#$C9' '#$CF#$DA#$CE#$C1#$CB' AVX-512 '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' ('#$DA#$CE#$D1#$D4#$C1' -> v3)', AllOk);
   AllOk := True;
   for K := 0 to High(V2Need) do
     if WsmCpuLevel(Full and not V2Need[K]) <> 1 then
     begin
       AllOk := False;
-      WriteLn('  ознака v2 №', K, ' не обов''язкова для рівня');
+      WriteLn('  '#$CF#$DA#$CE#$C1#$CB#$C1' v2 N', K, ' '#$CE#$C5' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' '#$C4#$CC#$D1' '#$D2#$A6#$D7#$CE#$D1'');
     end;
-  Check('v2: кожна з семи ознак обов''язкова (знята -> v1)', AllOk);
-  Check('без довгого режиму рівень 0', WsmCpuLevel(Full and not WSM_CPU_LONGMODE) = 0);
+  Check('v2: '#$CB#$CF#$D6#$CE#$C1' '#$DA' '#$D3#$C5#$CD#$C9' '#$CF#$DA#$CE#$C1#$CB' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' ('#$DA#$CE#$D1#$D4#$C1' -> v1)', AllOk);
+  Check(#$C2#$C5#$DA' '#$C4#$CF#$D7#$C7#$CF#$C7#$CF' '#$D2#$C5#$D6#$C9#$CD#$D5' '#$D2#$A6#$D7#$C5#$CE#$D8' 0', WsmCpuLevel(Full and not WSM_CPU_LONGMODE) = 0);
 
 {$IFDEF CPUX86_64}
   WsmCpuDetect(Live1);
   WsmCpuDetect(Live2);
-  WriteLn('живий CPU: ', VendorStr(Live1), ' сімейство ', Live1.Family, ' модель ', Live1.Model,
-    ' ступінь ', Live1.Stepping, ' рівень x86-64-v', Live1.Level);
-  Check('живий CPUID: виробник не порожній', Live1.Vendor[0] <> #0);
-  Check('живий CPUID: x86-64 має рівень не нижче v1', Live1.Level >= 1);
-  Check('живий CPUID: повторне читання дає те саме',
+  WriteLn(#$D6#$C9#$D7#$C9#$CA' CPU: ', VendorStr(Live1), ' '#$D3#$A6#$CD#$C5#$CA#$D3#$D4#$D7#$CF' ', Live1.Family, ' '#$CD#$CF#$C4#$C5#$CC#$D8' ', Live1.Model,
+    ' '#$D3#$D4#$D5#$D0#$A6#$CE#$D8' ', Live1.Stepping, ' '#$D2#$A6#$D7#$C5#$CE#$D8' x86-64-v', Live1.Level);
+  Check(#$D6#$C9#$D7#$C9#$CA' CPUID: '#$D7#$C9#$D2#$CF#$C2#$CE#$C9#$CB' '#$CE#$C5' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA'', Live1.Vendor[0] <> #0);
+  Check(#$D6#$C9#$D7#$C9#$CA' CPUID: x86-64 '#$CD#$C1#$A4' '#$D2#$A6#$D7#$C5#$CE#$D8' '#$CE#$C5' '#$CE#$C9#$D6#$DE#$C5' v1', Live1.Level >= 1);
+  Check(#$D6#$C9#$D7#$C9#$CA' CPUID: '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$DE#$C9#$D4#$C1#$CE#$CE#$D1' '#$C4#$C1#$A4' '#$D4#$C5' '#$D3#$C1#$CD#$C5'',
     (Live1.Features = Live2.Features) and (Live1.Level = Live2.Level) and (Live1.Xcr0 = Live2.Xcr0));
-  Check('живий CPUID: рівень v3 тягне AVX2', (Live1.Level < 3) or Has(Live1, WSM_CPU_AVX2));
-  Check('живий CPUID: рівень v4 тягне AVX-512', (Live1.Level < 4) or Has(Live1, WSM_CPU_AVX512F));
+  Check(#$D6#$C9#$D7#$C9#$CA' CPUID: '#$D2#$A6#$D7#$C5#$CE#$D8' v3 '#$D4#$D1#$C7#$CE#$C5' AVX2', (Live1.Level < 3) or Has(Live1, WSM_CPU_AVX2));
+  Check(#$D6#$C9#$D7#$C9#$CA' CPUID: '#$D2#$A6#$D7#$C5#$CE#$D8' v4 '#$D4#$D1#$C7#$CE#$C5' AVX-512', (Live1.Level < 4) or Has(Live1, WSM_CPU_AVX512F));
 {$ENDIF}
 
-  WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
+  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, '; '#$D0#$CF#$CD#$C9#$CC#$CF#$CB': ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('WSM_CPU_SELFTEST_OK');

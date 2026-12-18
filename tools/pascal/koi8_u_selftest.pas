@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Перевіряє юніт koi8_u проти еталонної таблиці: усі 256 байтів,
-  а не вибірку. Вжиток: koi8_u_selftest ЕТАЛОН. }
+{ ����צ�Ѥ �Φ� koi8_u ����� �������ϧ �����æ: �Ӧ 256 ���Ԧ�,
+  � �� ��¦���. ������: koi8_u_selftest ������. }
 program koi8_u_selftest;
 {$mode objfpc}{$H-}
 uses koi8_u, SysUtils;
@@ -12,7 +12,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('вжиток: koi8_u_selftest ЕТАЛОН');
+    WriteLn(#$D7#$D6#$C9#$D4#$CF#$CB': koi8_u_selftest '#$E5#$F4#$E1#$EC#$EF#$EE'');
     Halt(2);
   end;
   Assign(F, ParamStr(1));
@@ -29,11 +29,11 @@ begin
     begin
       Inc(bad);
       if bad <= 3 then
-        WriteLn('розбіжність: байт ', B, ' -> $', HexStr(Koi8uToCodepoint(Byte(B)), 4), ', еталон $', HexStr(C, 4));
+        WriteLn(#$D2#$CF#$DA#$C2#$A6#$D6#$CE#$A6#$D3#$D4#$D8': '#$C2#$C1#$CA#$D4' ', B, ' -> $', HexStr(Koi8uToCodepoint(Byte(B)), 4), ', '#$C5#$D4#$C1#$CC#$CF#$CE' $', HexStr(C, 4));
     end;
   end;
   Close(F);
-  WriteLn('перевірено ', n, ', розбіжностей ', bad);
+  WriteLn(#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$CF' ', n, ', '#$D2#$CF#$DA#$C2#$A6#$D6#$CE#$CF#$D3#$D4#$C5#$CA' ', bad);
   if (n = 256) and (bad = 0) then Halt(0);
   Halt(1);
 end.

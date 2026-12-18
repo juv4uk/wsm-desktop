@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Виводить окремий пакет даних теми з канонічних джерел Вишні.
-  Шрифт береться з ui/fonts/vyshneva.txt, значки — з першого IconArt
-  у ui/src/vy_icons_data.inc. Жодних пікселів вручну не дублюємо. }
+{ �������� ������� ����� ����� ���� � ����Φ���� ������ ���Φ.
+  ����� �������� � ui/fonts/vyshneva.txt, ������ - � ������� IconArt
+  � ui/src/vy_icons_data.inc. ������ Ц���̦� ������ �� ��������. }
 program wsm_gen_vyshneva_theme;
 
 {$mode objfpc}{$H+}{$codepage UTF8}
@@ -18,7 +18,7 @@ const
   IconNames: array[0..IconCount - 1] of string =
     ('commander', 'settings', 'tasks', 'seed', 'dashboard', 'installer', 'vyshnia');
   ExpectedNames: array[0..IconCount - 1] of string =
-    ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Інсталятор', 'Вишня');
+    (#$EB#$CF#$CD#$C1#$CE#$C4#$C5#$D2'', #$EE#$C1#$CC#$C1#$DB#$D4#$D5#$D7#$C1#$CE#$CE#$D1'', #$E4#$C9#$D3#$D0#$C5#$D4#$DE#$C5#$D2'', #$FA#$C5#$D2#$CE#$CF'', #$FD#$C9#$D4#$CF#$CB'', #$B6#$CE#$D3#$D4#$C1#$CC#$D1#$D4#$CF#$D2'', #$F7#$C9#$DB#$CE#$D1'');
 
 type
   TIconRows = array[0..IconSize - 1] of string;
@@ -67,7 +67,7 @@ end;
 
 procedure Fail(const MessageText: string);
 begin
-  WriteLn(StdErr, 'ПОМИЛКА: ', MessageText);
+  WriteLn(StdErr, #$F0#$EF#$ED#$E9#$EC#$EB#$E1': ', MessageText);
   Halt(1);
 end;
 
@@ -94,7 +94,7 @@ begin
       end;
     end;
     if (StartAt < 0) or (StopAt <= StartAt) then
-      Fail('у vy_icons_data.inc не знайдено межі IconArt');
+      Fail(#$D5' vy_icons_data.inc '#$CE#$C5' '#$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF' '#$CD#$C5#$D6#$A6' IconArt');
 
     Cursor := StartAt + 1;
     GroupIndex := 0;
@@ -107,23 +107,23 @@ begin
         GroupName := Trim(Copy(Source[Cursor], OpenBrace + 1,
           CloseBrace - OpenBrace - 1));
         if GroupIndex >= IconCount then
-          Fail('у IconArt більше семи значків');
+          Fail(#$D5' IconArt '#$C2#$A6#$CC#$D8#$DB#$C5' '#$D3#$C5#$CD#$C9' '#$DA#$CE#$C1#$DE#$CB#$A6#$D7'');
         if GroupName <> ExpectedNames[GroupIndex] then
-          Fail('значок #' + IntToStr(GroupIndex) + ': очікувався ' +
-            ExpectedNames[GroupIndex] + ', отримано ' + GroupName);
+          Fail(#$DA#$CE#$C1#$DE#$CF#$CB' #' + IntToStr(GroupIndex) + ': '#$CF#$DE#$A6#$CB#$D5#$D7#$C1#$D7#$D3#$D1' ' +
+            ExpectedNames[GroupIndex] + ', '#$CF#$D4#$D2#$C9#$CD#$C1#$CE#$CF' ' + GroupName);
         Inc(Cursor);
         for RowIndex := 0 to IconSize - 1 do
         begin
           while (Cursor < StopAt) and not ExtractQuoted(Source[Cursor], Row) do
             Inc(Cursor);
           if Cursor >= StopAt then
-            Fail('неповна матриця ' + GroupName);
+            Fail(#$CE#$C5#$D0#$CF#$D7#$CE#$C1' '#$CD#$C1#$D4#$D2#$C9#$C3#$D1' ' + GroupName);
           if Length(Row) <> IconSize then
-            Fail(GroupName + ': рядок ' + IntToStr(RowIndex + 1) +
-              ' має не 32 символи');
+            Fail(GroupName + ': '#$D2#$D1#$C4#$CF#$CB' ' + IntToStr(RowIndex + 1) +
+              ' '#$CD#$C1#$A4' '#$CE#$C5' 32 '#$D3#$C9#$CD#$D7#$CF#$CC#$C9'');
           for I := 1 to Length(Row) do
             if not (Row[I] in ['#', '.', ' ']) then
-              Fail(GroupName + ': заборонений піксель у рядку ' +
+              Fail(GroupName + ': '#$DA#$C1#$C2#$CF#$D2#$CF#$CE#$C5#$CE#$C9#$CA' '#$D0#$A6#$CB#$D3#$C5#$CC#$D8' '#$D5' '#$D2#$D1#$C4#$CB#$D5' ' +
                 IntToStr(RowIndex + 1));
           Icons[GroupIndex][RowIndex] := Row;
           Inc(Cursor);
@@ -134,8 +134,8 @@ begin
         Inc(Cursor);
     end;
     if GroupIndex <> IconCount then
-      Fail('IconArt містить ' + IntToStr(GroupIndex) +
-        ' значків замість ' + IntToStr(IconCount));
+      Fail('IconArt '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' ' + IntToStr(GroupIndex) +
+        ' '#$DA#$CE#$C1#$DE#$CB#$A6#$D7' '#$DA#$C1#$CD#$A6#$D3#$D4#$D8' ' + IntToStr(IconCount));
   finally
     Source.Free;
   end;
@@ -150,10 +150,10 @@ begin
   if CheckOnly then
   begin
     if not FileExists(FullPath) then
-      Fail('не знайдено ' + FullPath + '; запустіть wsm-gen-vyshneva-theme');
+      Fail(#$CE#$C5' '#$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF' ' + FullPath + '; '#$DA#$C1#$D0#$D5#$D3#$D4#$A6#$D4#$D8' wsm-gen-vyshneva-theme');
     Actual := ReadRaw(FullPath);
     if Actual <> Expected then
-      Fail(FullPath + ' не відповідає канонічному джерелу');
+      Fail(FullPath + ' '#$CE#$C5' '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$C1#$A4' '#$CB#$C1#$CE#$CF#$CE#$A6#$DE#$CE#$CF#$CD#$D5' '#$C4#$D6#$C5#$D2#$C5#$CC#$D5'');
   end
   else
     WriteRaw(FullPath, Expected);
@@ -168,19 +168,19 @@ var
 begin
   CheckOnly := False;
   if ParamCount > 1 then
-    Fail('використання: wsm-gen-vyshneva-theme [--check]');
+    Fail(#$D7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': wsm-gen-vyshneva-theme [--check]');
   if ParamCount = 1 then
   begin
     if ParamStr(1) <> '--check' then
-      Fail('невідомий аргумент: ' + ParamStr(1));
+      Fail(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$C1#$D2#$C7#$D5#$CD#$C5#$CE#$D4': ' + ParamStr(1));
     CheckOnly := True;
   end;
 
   ReadCanonicalIcons(Icons);
   FontText := ReadRaw(FontSource);
   if FontText = '' then
-    Fail('канонічний файл шрифту порожній');
-  ThemeText := 'title=Вишнева' + #10;
+    Fail(#$CB#$C1#$CE#$CF#$CE#$A6#$DE#$CE#$C9#$CA' '#$C6#$C1#$CA#$CC' '#$DB#$D2#$C9#$C6#$D4#$D5' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA'');
+  ThemeText := 'title='#$F7#$C9#$DB#$CE#$C5#$D7#$C1'' + #10;
 
   FileCount := 0;
   EmitFile('theme.conf', ThemeText, CheckOnly, FileCount);
@@ -207,7 +207,7 @@ begin
   EmitFile('icon.txt', IconText, CheckOnly, FileCount);
 
   if CheckOnly then
-    WriteLn('OK: ', FileCount, ' ресурсів пакета Вишнева збігаються з канонічними джерелами')
+    WriteLn('OK: ', FileCount, ' '#$D2#$C5#$D3#$D5#$D2#$D3#$A6#$D7' '#$D0#$C1#$CB#$C5#$D4#$C1' '#$F7#$C9#$DB#$CE#$C5#$D7#$C1' '#$DA#$C2#$A6#$C7#$C1#$C0#$D4#$D8#$D3#$D1' '#$DA' '#$CB#$C1#$CE#$CF#$CE#$A6#$DE#$CE#$C9#$CD#$C9' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1#$CD#$C9'')
   else
-    WriteLn('Створено ', FileCount, ' ресурсів пакета Вишнева');
+    WriteLn(#$F3#$D4#$D7#$CF#$D2#$C5#$CE#$CF' ', FileCount, ' '#$D2#$C5#$D3#$D5#$D2#$D3#$A6#$D7' '#$D0#$C1#$CB#$C5#$D4#$C1' '#$F7#$C9#$DB#$CE#$C5#$D7#$C1'');
 end.

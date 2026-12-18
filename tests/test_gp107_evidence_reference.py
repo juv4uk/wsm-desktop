@@ -18,13 +18,25 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 PERFORMANCE = ROOT / "docs" / "PERFORMANCE.md"
 
 
 class Gp107EvidenceReferenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = PERFORMANCE.read_text(encoding="utf-8")
+        cls.text = read_source_text(PERFORMANCE)
         start = cls.text.find("## GPU-докази GP107")
         assert start != -1, "the GP107 section is gone"
         rest = cls.text[start:]

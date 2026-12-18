@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест фіксованої AST-арени Кісточки. }
+{ �������� Ʀ������ϧ AST-����� �������. }
 
 program kistochka_ast_selftest;
 
@@ -74,36 +74,36 @@ begin
   LeftId := AstNewNode(Arena, akIntegerLiteral, 5, 6, 17, 0);
   RightId := AstNewNode(Arena, akIntegerLiteral, 11, 12, 25, 0);
 
-  Check('AST root створено', RootId = 0);
-  Check('expression створено', BinaryId = 1);
-  Check('лівий і правий вузли створено', (LeftId = 2) and (RightId = 3));
+  Check('AST root '#$D3#$D4#$D7#$CF#$D2#$C5#$CE#$CF'', RootId = 0);
+  Check('expression '#$D3#$D4#$D7#$CF#$D2#$C5#$CE#$CF'', BinaryId = 1);
+  Check(#$CC#$A6#$D7#$C9#$CA' '#$A6' '#$D0#$D2#$C1#$D7#$C9#$CA' '#$D7#$D5#$DA#$CC#$C9' '#$D3#$D4#$D7#$CF#$D2#$C5#$CE#$CF'', (LeftId = 2) and (RightId = 3));
 
-  Check('root приймає expression як дитину',
+  Check('root '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' expression '#$D1#$CB' '#$C4#$C9#$D4#$C9#$CE#$D5'',
     AstAppendChild(Arena, RootId, BinaryId));
-  Check('expression приймає лівий операнд',
+  Check('expression '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' '#$CC#$A6#$D7#$C9#$CA' '#$CF#$D0#$C5#$D2#$C1#$CE#$C4'',
     AstAppendChild(Arena, BinaryId, LeftId));
-  Check('expression приймає правий операнд',
+  Check('expression '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' '#$D0#$D2#$C1#$D7#$C9#$CA' '#$CF#$D0#$C5#$D2#$C1#$CE#$C4'',
     AstAppendChild(Arena, BinaryId, RightId));
 
-  Check('first/last child root збережено',
+  Check('first/last child root '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF'',
     (Arena.Nodes[RootId].FirstChild = BinaryId) and
     (Arena.Nodes[RootId].LastChild = BinaryId));
-  Check('порядок операндів збережено',
+  Check(#$D0#$CF#$D2#$D1#$C4#$CF#$CB' '#$CF#$D0#$C5#$D2#$C1#$CE#$C4#$A6#$D7' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF'',
     (Arena.Nodes[BinaryId].FirstChild = LeftId) and
     (Arena.Nodes[LeftId].NextSibling = RightId) and
     (Arena.Nodes[BinaryId].LastChild = RightId));
-  Check('parent links збережено',
+  Check('parent links '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF'',
     (Arena.Nodes[BinaryId].Parent = RootId) and
     (Arena.Nodes[LeftId].Parent = BinaryId) and
     (Arena.Nodes[RightId].Parent = BinaryId));
-  Check('source spans напіввідкриті й не виходять за межі',
+  Check('source spans '#$CE#$C1#$D0#$A6#$D7#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$A6' '#$CA' '#$CE#$C5' '#$D7#$C9#$C8#$CF#$C4#$D1#$D4#$D8' '#$DA#$C1' '#$CD#$C5#$D6#$A6'',
     (Arena.Nodes[BinaryId].StartOffset = 5) and
     (Arena.Nodes[BinaryId].EndOffset = 12) and
     (Arena.Nodes[RightId].EndOffset = 12));
-  Check('цілочисельне значення збережено',
+  Check(#$C3#$A6#$CC#$CF#$DE#$C9#$D3#$C5#$CC#$D8#$CE#$C5' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF'',
     (Arena.Nodes[LeftId].Value = 17) and
     (Arena.Nodes[RightId].Value = 25));
-  Check('побудоване AST проходить структурну перевірку',
+  Check(#$D0#$CF#$C2#$D5#$C4#$CF#$D7#$C1#$CE#$C5' AST '#$D0#$D2#$CF#$C8#$CF#$C4#$C9#$D4#$D8' '#$D3#$D4#$D2#$D5#$CB#$D4#$D5#$D2#$CE#$D5' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5'',
     AstValidate(Arena));
 end;
 
@@ -114,11 +114,11 @@ begin
   ParentB := AstNewNode(Arena, akBlock, 0, 4, 0, 0);
   NodeId := AstNewNode(Arena, akIdentifier, 1, 2, 0, 0);
 
-  Check('перше приєднання дитини успішне',
+  Check(#$D0#$C5#$D2#$DB#$C5' '#$D0#$D2#$C9#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$C9#$D4#$C9#$CE#$C9' '#$D5#$D3#$D0#$A6#$DB#$CE#$C5'',
     AstAppendChild(Arena, ParentA, NodeId));
-  Check('вузол не можна приєднати до другого батька',
+  Check(#$D7#$D5#$DA#$CF#$CC' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1' '#$D0#$D2#$C9#$A4#$C4#$CE#$C1#$D4#$C9' '#$C4#$CF' '#$C4#$D2#$D5#$C7#$CF#$C7#$CF' '#$C2#$C1#$D4#$D8#$CB#$C1'',
     not AstAppendChild(Arena, ParentB, NodeId));
-  Check('повторне приєднання має точну помилку',
+  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D0#$D2#$C9#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$CD#$C1#$A4' '#$D4#$CF#$DE#$CE#$D5' '#$D0#$CF#$CD#$C9#$CC#$CB#$D5'',
     Arena.Error = aeAlreadyAttached);
 end;
 
@@ -129,13 +129,13 @@ begin
   MiddleId := AstNewNode(Arena, akBlock, 1, 5, 0, 0);
   LeafId := AstNewNode(Arena, akBlock, 2, 4, 0, 0);
 
-  Check('перший рівень дерева приєднано',
+  Check(#$D0#$C5#$D2#$DB#$C9#$CA' '#$D2#$A6#$D7#$C5#$CE#$D8' '#$C4#$C5#$D2#$C5#$D7#$C1' '#$D0#$D2#$C9#$A4#$C4#$CE#$C1#$CE#$CF'',
     AstAppendChild(Arena, RootId, MiddleId));
-  Check('другий рівень дерева приєднано',
+  Check(#$C4#$D2#$D5#$C7#$C9#$CA' '#$D2#$A6#$D7#$C5#$CE#$D8' '#$C4#$C5#$D2#$C5#$D7#$C1' '#$D0#$D2#$C9#$A4#$C4#$CE#$C1#$CE#$CF'',
     AstAppendChild(Arena, MiddleId, LeafId));
-  Check('самопосилання відхиляється',
+  Check(#$D3#$C1#$CD#$CF#$D0#$CF#$D3#$C9#$CC#$C1#$CE#$CE#$D1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     not AstAppendChild(Arena, LeafId, LeafId));
-  Check('самопосилання має точну помилку',
+  Check(#$D3#$C1#$CD#$CF#$D0#$CF#$D3#$C9#$CC#$C1#$CE#$CE#$D1' '#$CD#$C1#$A4' '#$D4#$CF#$DE#$CE#$D5' '#$D0#$CF#$CD#$C9#$CC#$CB#$D5'',
     Arena.Error = aeCycle);
 
   AstInit(Arena, 6);
@@ -145,9 +145,9 @@ begin
   AstAppendChild(Arena, RootId, MiddleId);
   AstAppendChild(Arena, MiddleId, LeafId);
 
-  Check('цикл через предка відхиляється',
+  Check(#$C3#$C9#$CB#$CC' '#$DE#$C5#$D2#$C5#$DA' '#$D0#$D2#$C5#$C4#$CB#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     not AstAppendChild(Arena, LeafId, RootId));
-  Check('цикл через предка має точну помилку',
+  Check(#$C3#$C9#$CB#$CC' '#$DE#$C5#$D2#$C5#$DA' '#$D0#$D2#$C5#$C4#$CB#$C1' '#$CD#$C1#$A4' '#$D4#$CF#$DE#$CE#$D5' '#$D0#$CF#$CD#$C9#$CC#$CB#$D5'',
     Arena.Error = aeCycle);
 end;
 
@@ -184,16 +184,16 @@ procedure TestInvalidSpan;
 begin
   AstInit(Arena, 10);
   NodeId := AstNewNode(Arena, akIdentifier, 4, 3, 0, 0);
-  Check('обернений source span відхиляється',
+  Check(#$CF#$C2#$C5#$D2#$CE#$C5#$CE#$C9#$CA' source span '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     NodeId = KISTOCHKA_AST_NO_NODE);
-  Check('помилка source span точна',
+  Check(#$D0#$CF#$CD#$C9#$CC#$CB#$C1' source span '#$D4#$CF#$DE#$CE#$C1'',
     Arena.Error = aeInvalidSpan);
 
   AstInit(Arena, 10);
   NodeId := AstNewNode(Arena, akIdentifier, 0, 11, 0, 0);
-  Check('source span поза кінцем файла відхиляється',
+  Check('source span '#$D0#$CF#$DA#$C1' '#$CB#$A6#$CE#$C3#$C5#$CD' '#$C6#$C1#$CA#$CC#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     NodeId = KISTOCHKA_AST_NO_NODE);
-  Check('помилка межі source span точна',
+  Check(#$D0#$CF#$CD#$C9#$CC#$CB#$C1' '#$CD#$C5#$D6#$A6' source span '#$D4#$CF#$DE#$CE#$C1'',
     Arena.Error = aeInvalidSpan);
 end;
 
@@ -203,24 +203,24 @@ begin
   for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
     NodeId := AstNewNode(Arena, akEmptyStatement, 0, 0, 0, 0);
 
-  Check('арена приймає рівно KISTOCHKA_AST_MAX_NODES вузлів',
+  Check(#$C1#$D2#$C5#$CE#$C1' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' '#$D2#$A6#$D7#$CE#$CF' KISTOCHKA_AST_MAX_NODES '#$D7#$D5#$DA#$CC#$A6#$D7'',
     Arena.Count = KISTOCHKA_AST_MAX_NODES);
-  Check('останній допустимий вузол створено',
+  Check(#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$C4#$CF#$D0#$D5#$D3#$D4#$C9#$CD#$C9#$CA' '#$D7#$D5#$DA#$CF#$CC' '#$D3#$D4#$D7#$CF#$D2#$C5#$CE#$CF'',
     NodeId = KISTOCHKA_AST_MAX_NODES - 1);
 
   NodeId := AstNewNode(Arena, akEmptyStatement, 0, 0, 0, 0);
-  Check('переповнення арени відхиляється',
+  Check(#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' '#$C1#$D2#$C5#$CE#$C9' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     NodeId = KISTOCHKA_AST_NO_NODE);
-  Check('переповнення має точну помилку',
+  Check(#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' '#$CD#$C1#$A4' '#$D4#$CF#$DE#$CE#$D5' '#$D0#$CF#$CD#$C9#$CC#$CB#$D5'',
     Arena.Error = aeCapacityExceeded);
 end;
 
 procedure TestBadInitialization;
 begin
   AstInit(Arena, -1);
-  Check('від’ємна довжина джерела відхиляється',
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1' '#$C4#$CF#$D7#$D6#$C9#$CE#$C1' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     Arena.Error = aeBadSourceLength);
-  Check('після некоректної ініціалізації вузол не створюється',
+  Check(#$D0#$A6#$D3#$CC#$D1' '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$CF#$A7' '#$A6#$CE#$A6#$C3#$A6#$C1#$CC#$A6#$DA#$C1#$C3#$A6#$A7' '#$D7#$D5#$DA#$CF#$CC' '#$CE#$C5' '#$D3#$D4#$D7#$CF#$D2#$C0#$A4#$D4#$D8#$D3#$D1'',
     AstNewNode(Arena, akProgram, 0, 0, 0, 0) = KISTOCHKA_AST_NO_NODE);
 end;
 

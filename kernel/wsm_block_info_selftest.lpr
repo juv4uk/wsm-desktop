@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест тексту про диск для вікна «Система» (K6). Без заліза. }
+{ �������� ������ ��� ���� ��� צ��� "�������" (K6). ��� ��̦��. }
 program wsm_block_info_selftest;
 
 {$mode objfpc}{$H+}
@@ -23,7 +23,7 @@ end;
 function LineOf(const Info: TWsmKernelBlockInfo): string;
 begin
   if not WsmBlockInfoLine(Info, Result) then
-    Result := '<немає>';
+    Result := '<'#$CE#$C5#$CD#$C1#$A4'>';
 end;
 
 var
@@ -37,127 +37,127 @@ begin
   I.Bus := 0; I.Dev := 3; I.Func := 0;
 
   WsmBlockInfoReset;
-  Check('до проби вікно нічого не показує', not WsmBlockInfoStorageLine(L) and (L = ''));
+  Check(#$C4#$CF' '#$D0#$D2#$CF#$C2#$C9' '#$D7#$A6#$CB#$CE#$CF' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4'', not WsmBlockInfoStorageLine(L) and (L = ''));
 
   I.State := bpsAbsent;
-  Check('пристрою немає', LineOf(I) = 'Диск: VirtIO немає');
+  Check(#$D0#$D2#$C9#$D3#$D4#$D2#$CF#$C0' '#$CE#$C5#$CD#$C1#$A4'', LineOf(I) = #$E4#$C9#$D3#$CB': VirtIO '#$CE#$C5#$CD#$C1#$A4'');
   I.State := bpsSkipped;
-  Check('пропущено', LineOf(I) = 'Диск: пропущено');
+  Check(#$D0#$D2#$CF#$D0#$D5#$DD#$C5#$CE#$CF'', LineOf(I) = #$E4#$C9#$D3#$CB': '#$D0#$D2#$CF#$D0#$D5#$DD#$C5#$CE#$CF'');
   I.State := bpsFailed;
-  Check('збій називає адресу', LineOf(I) = 'Диск 00:03.0: збій');
+  Check(#$DA#$C2#$A6#$CA' '#$CE#$C1#$DA#$C9#$D7#$C1#$A4' '#$C1#$C4#$D2#$C5#$D3#$D5'', LineOf(I) = #$E4#$C9#$D3#$CB' 00:03.0: '#$DA#$C2#$A6#$CA'');
 
   I.State := bpsReady;
-  Check('готовий, але не читається: не обіцяє читання', LineOf(I) = 'Диск 00:03.0: не читається');
+  Check(#$C7#$CF#$D4#$CF#$D7#$C9#$CA', '#$C1#$CC#$C5' '#$CE#$C5' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1': '#$CE#$C5' '#$CF#$C2#$A6#$C3#$D1#$A4' '#$DE#$C9#$D4#$C1#$CE#$CE#$D1'', LineOf(I) = #$E4#$C9#$D3#$CB' 00:03.0: '#$CE#$C5' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1'');
   I.ReadOk := True;
-  Check('читається без кадру WSMB', LineOf(I) = 'Диск 00:03.0: без кадру WSMB');
+  Check(#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$CB#$C1#$C4#$D2#$D5' WSMB', LineOf(I) = #$E4#$C9#$D3#$CB' 00:03.0: '#$C2#$C5#$DA' '#$CB#$C1#$C4#$D2#$D5' WSMB');
   I.FrameOk := True;
-  Check('читання з кадром', LineOf(I) = 'Диск 00:03.0: читання');
-  Check('слово «запис» не з`являється без доказаного запису', Pos('запис', LineOf(I)) = 0);
+  Check(#$DE#$C9#$D4#$C1#$CE#$CE#$D1' '#$DA' '#$CB#$C1#$C4#$D2#$CF#$CD'', LineOf(I) = #$E4#$C9#$D3#$CB' 00:03.0: '#$DE#$C9#$D4#$C1#$CE#$CE#$D1'');
+  Check(#$D3#$CC#$CF#$D7#$CF' "'#$DA#$C1#$D0#$C9#$D3'" '#$CE#$C5' '#$DA'`'#$D1#$D7#$CC#$D1#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$C4#$CF#$CB#$C1#$DA#$C1#$CE#$CF#$C7#$CF' '#$DA#$C1#$D0#$C9#$D3#$D5'', Pos(#$DA#$C1#$D0#$C9#$D3'', LineOf(I)) = 0);
   I.WriteTested := True;
-  Check('запис доведений', LineOf(I) = 'Диск 00:03.0: читання, запис');
+  Check(#$DA#$C1#$D0#$C9#$D3' '#$C4#$CF#$D7#$C5#$C4#$C5#$CE#$C9#$CA'', LineOf(I) = #$E4#$C9#$D3#$CB' 00:03.0: '#$DE#$C9#$D4#$C1#$CE#$CE#$D1', '#$DA#$C1#$D0#$C9#$D3'');
 
-  { Адреса: шістнадцяткова, з нулями, функція одна цифра. }
+  { ������: ۦ������������, � ������, ����æ� ���� �����. }
   I.Bus := $1F; I.Dev := $0A; I.Func := 5;
-  Check('адреса пишеться шістнадцятково', LineOf(I) = 'Диск 1f:0a.5: читання, запис');
+  Check(#$C1#$C4#$D2#$C5#$D3#$C1' '#$D0#$C9#$DB#$C5#$D4#$D8#$D3#$D1' '#$DB#$A6#$D3#$D4#$CE#$C1#$C4#$C3#$D1#$D4#$CB#$CF#$D7#$CF'', LineOf(I) = #$E4#$C9#$D3#$CB' 1f:0a.5: '#$DE#$C9#$D4#$C1#$CE#$CE#$D1', '#$DA#$C1#$D0#$C9#$D3'');
   I.Func := 15;
-  Check('функція PCI не виходить за 0..7', Pos('.7:', LineOf(I)) > 0);
+  Check(#$C6#$D5#$CE#$CB#$C3#$A6#$D1' PCI '#$CE#$C5' '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' 0..7', Pos('.7:', LineOf(I)) > 0);
 
-  { Жоден стан не дає рядка, довшого за межу вікна. }
+  { ����� ���� �� ��� �����, ������� �� ���� צ���. }
   I.Bus := $FF; I.Dev := $1F; I.Func := 7;
   for S := Low(S) to High(S) do
   begin
     I.State := S;
     if WsmBlockInfoLine(I, L) then
-      Check('довжина рядка для стану ' + IntToStr(Ord(S)), Length(L) <= WsmBlockLineMax);
+      Check(#$C4#$CF#$D7#$D6#$C9#$CE#$C1' '#$D2#$D1#$C4#$CB#$C1' '#$C4#$CC#$D1' '#$D3#$D4#$C1#$CE#$D5' ' + IntToStr(Ord(S)), Length(L) <= WsmBlockLineMax);
   end;
 
-  { Знімок, який читає хук. }
+  { �Φ���, ���� ����� ���. }
   WsmBlockInfo := I;
   WsmBlockInfo.State := bpsReady;
-  Check('хук віддає рядок зі знімка', WsmBlockInfoStorageLine(L) and (Pos('Диск ff:1f.7', L) = 1));
+  Check(#$C8#$D5#$CB' '#$D7#$A6#$C4#$C4#$C1#$A4' '#$D2#$D1#$C4#$CF#$CB' '#$DA#$A6' '#$DA#$CE#$A6#$CD#$CB#$C1'', WsmBlockInfoStorageLine(L) and (Pos(#$E4#$C9#$D3#$CB' ff:1f.7', L) = 1));
   WsmBlockInfoReset;
-  Check('скидання повертає «не пробували»', not WsmBlockInfoStorageLine(L));
+  Check(#$D3#$CB#$C9#$C4#$C1#$CE#$CE#$D1' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' "'#$CE#$C5' '#$D0#$D2#$CF#$C2#$D5#$D7#$C1#$CC#$C9'"', not WsmBlockInfoStorageLine(L));
 
-  { SATA (K6): рядок не обіцяє більше, ніж довів режим. }
+  { SATA (K6): ����� �� �¦�Ѥ ¦����, Φ� ��צ� �����. }
   WsmAhciInfoReset;
-  Check('SATA: проби не було, рядка нема', not WsmAhciInfoLine(WsmAhciInfo, L));
+  Check('SATA: '#$D0#$D2#$CF#$C2#$C9' '#$CE#$C5' '#$C2#$D5#$CC#$CF', '#$D2#$D1#$C4#$CB#$C1' '#$CE#$C5#$CD#$C1'', not WsmAhciInfoLine(WsmAhciInfo, L));
   FillChar(A, SizeOf(A), 0);
   A.Bus := 0; A.Dev := $1F; A.Func := 2;
   A.State := bpsAbsent;
-  Check('SATA: контролера немає', WsmAhciInfoLine(A, L) and (L = 'SATA: контролера немає'));
+  Check('SATA: '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$C5#$D2#$C1' '#$CE#$C5#$CD#$C1#$A4'', WsmAhciInfoLine(A, L) and (L = 'SATA: '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$C5#$D2#$C1' '#$CE#$C5#$CD#$C1#$A4''));
   A.State := bpsSkipped;
-  Check('SATA: пропущено', WsmAhciInfoLine(A, L) and (L = 'SATA: пропущено'));
+  Check('SATA: '#$D0#$D2#$CF#$D0#$D5#$DD#$C5#$CE#$CF'', WsmAhciInfoLine(A, L) and (L = 'SATA: '#$D0#$D2#$CF#$D0#$D5#$DD#$C5#$CE#$CF''));
   A.State := bpsFailed;
-  Check('SATA: збій називає адресу', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: збій'));
+  Check('SATA: '#$DA#$C2#$A6#$CA' '#$CE#$C1#$DA#$C9#$D7#$C1#$A4' '#$C1#$C4#$D2#$C5#$D3#$D5'', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: '#$DA#$C2#$A6#$CA''));
   A.State := bpsReady;
   A.Inventory := True;
   A.SataDisks := 0;
-  Check('SATA: огляд без дисків', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: дисків нема (огляд)'));
+  Check('SATA: '#$CF#$C7#$CC#$D1#$C4' '#$C2#$C5#$DA' '#$C4#$C9#$D3#$CB#$A6#$D7'', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: '#$C4#$C9#$D3#$CB#$A6#$D7' '#$CE#$C5#$CD#$C1' ('#$CF#$C7#$CC#$D1#$C4')'));
   A.SataDisks := 3;
-  Check('SATA: огляд не обіцяє читання', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: дисків 3 (огляд)') and
-    (Pos('читання', L) = 0));
+  Check('SATA: '#$CF#$C7#$CC#$D1#$C4' '#$CE#$C5' '#$CF#$C2#$A6#$C3#$D1#$A4' '#$DE#$C9#$D4#$C1#$CE#$CE#$D1'', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: '#$C4#$C9#$D3#$CB#$A6#$D7' 3 ('#$CF#$C7#$CC#$D1#$C4')') and
+    (Pos(#$DE#$C9#$D4#$C1#$CE#$CE#$D1'', L) = 0));
   A.SataDisks := 12;
-  Check('SATA: двозначне число дисків', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: дисків 12 (огляд)'));
+  Check('SATA: '#$C4#$D7#$CF#$DA#$CE#$C1#$DE#$CE#$C5' '#$DE#$C9#$D3#$CC#$CF' '#$C4#$C9#$D3#$CB#$A6#$D7'', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: '#$C4#$C9#$D3#$CB#$A6#$D7' 12 ('#$CF#$C7#$CC#$D1#$C4')'));
   A.Inventory := False;
   A.SataDisks := 2;
   A.ReadOk := 0;
-  Check('SATA: активний режим без прочитаного диска не обіцяє читання',
-    WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: не читається'));
+  Check('SATA: '#$C1#$CB#$D4#$C9#$D7#$CE#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$DE#$C9#$D4#$C1#$CE#$CF#$C7#$CF' '#$C4#$C9#$D3#$CB#$C1' '#$CE#$C5' '#$CF#$C2#$A6#$C3#$D1#$A4' '#$DE#$C9#$D4#$C1#$CE#$CE#$D1'',
+    WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: '#$CE#$C5' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1''));
   A.ReadOk := 2;
-  Check('SATA: прочитано два диски', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: диск 2, читання'));
+  Check('SATA: '#$D0#$D2#$CF#$DE#$C9#$D4#$C1#$CE#$CF' '#$C4#$D7#$C1' '#$C4#$C9#$D3#$CB#$C9'', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: '#$C4#$C9#$D3#$CB' 2, '#$DE#$C9#$D4#$C1#$CE#$CE#$D1''));
   A.Bus := $FF; A.Dev := $1F; A.Func := 7;
-  Check('SATA: найдовша адреса вміщується', WsmAhciInfoLine(A, L) and (Length(L) <= WsmBlockLineMax));
+  Check('SATA: '#$CE#$C1#$CA#$C4#$CF#$D7#$DB#$C1' '#$C1#$C4#$D2#$C5#$D3#$C1' '#$D7#$CD#$A6#$DD#$D5#$A4#$D4#$D8#$D3#$D1'', WsmAhciInfoLine(A, L) and (Length(L) <= WsmBlockLineMax));
   A.State := bpsNotProbed;
-  Check('SATA: стан «не пробували» мовчить', not WsmAhciInfoLine(A, L));
+  Check('SATA: '#$D3#$D4#$C1#$CE' "'#$CE#$C5' '#$D0#$D2#$CF#$C2#$D5#$D7#$C1#$CC#$C9'" '#$CD#$CF#$D7#$DE#$C9#$D4#$D8'', not WsmAhciInfoLine(A, L));
 
-  { Індексований хук для вікна «Система». }
+  { ������������ ��� ��� צ��� "�������". }
   WsmBlockInfoReset;
   WsmAhciInfoReset;
   WsmAhciInfo := A;
   WsmAhciInfo.State := bpsReady;
   WsmAhciInfo.Inventory := True;
-  Check('хук: індекс 0 мовчить без проби VirtIO', not WsmStorageLine(0, L));
-  Check('хук: індекс 1 віддає SATA', WsmStorageLine(1, L) and (Pos('SATA ', L) = 1));
-  Check('хук: індекс поза межами мовчить', (not WsmStorageLine(3, L)) and (not WsmStorageLine(-1, L)) and
+  Check(#$C8#$D5#$CB': '#$A6#$CE#$C4#$C5#$CB#$D3' 0 '#$CD#$CF#$D7#$DE#$C9#$D4#$D8' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$C2#$C9' VirtIO', not WsmStorageLine(0, L));
+  Check(#$C8#$D5#$CB': '#$A6#$CE#$C4#$C5#$CB#$D3' 1 '#$D7#$A6#$C4#$C4#$C1#$A4' SATA', WsmStorageLine(1, L) and (Pos('SATA ', L) = 1));
+  Check(#$C8#$D5#$CB': '#$A6#$CE#$C4#$C5#$CB#$D3' '#$D0#$CF#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9' '#$CD#$CF#$D7#$DE#$C9#$D4#$D8'', (not WsmStorageLine(3, L)) and (not WsmStorageLine(-1, L)) and
     (L = ''));
   WsmAhciInfoReset;
 
-  { NVMe (K6): рядок не обіцяє більше, ніж довів режим. }
+  { NVMe (K6): ����� �� �¦�Ѥ ¦����, Φ� ��צ� �����. }
   WsmNvmeInfoReset;
-  Check('NVMe: проби не було, рядка нема', not WsmNvmeInfoLine(WsmNvmeInfo, L));
+  Check('NVMe: '#$D0#$D2#$CF#$C2#$C9' '#$CE#$C5' '#$C2#$D5#$CC#$CF', '#$D2#$D1#$C4#$CB#$C1' '#$CE#$C5#$CD#$C1'', not WsmNvmeInfoLine(WsmNvmeInfo, L));
   FillChar(N, SizeOf(N), 0);
   N.Bus := 3; N.Dev := 0; N.Func := 0;
   N.State := bpsAbsent;
-  Check('NVMe: контролера немає', WsmNvmeInfoLine(N, L) and (L = 'NVMe: контролера немає'));
+  Check('NVMe: '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$C5#$D2#$C1' '#$CE#$C5#$CD#$C1#$A4'', WsmNvmeInfoLine(N, L) and (L = 'NVMe: '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$C5#$D2#$C1' '#$CE#$C5#$CD#$C1#$A4''));
   N.State := bpsSkipped;
-  Check('NVMe: пропущено', WsmNvmeInfoLine(N, L) and (L = 'NVMe: пропущено'));
+  Check('NVMe: '#$D0#$D2#$CF#$D0#$D5#$DD#$C5#$CE#$CF'', WsmNvmeInfoLine(N, L) and (L = 'NVMe: '#$D0#$D2#$CF#$D0#$D5#$DD#$C5#$CE#$CF''));
   N.State := bpsFailed;
-  Check('NVMe: збій називає адресу', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: збій'));
+  Check('NVMe: '#$DA#$C2#$A6#$CA' '#$CE#$C1#$DA#$C9#$D7#$C1#$A4' '#$C1#$C4#$D2#$C5#$D3#$D5'', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: '#$DA#$C2#$A6#$CA''));
   N.State := bpsReady;
   N.Inventory := True;
   N.VsMajor := 1; N.VsMinor := 4;
-  Check('NVMe: огляд показує версію й не обіцяє читання', WsmNvmeInfoLine(N, L) and
-    (L = 'NVMe 03:00.0: v1.4 (огляд)') and (Pos('читання', L) = 0) and (Pos('диск', L) = 0));
+  Check('NVMe: '#$CF#$C7#$CC#$D1#$C4' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$D7#$C5#$D2#$D3#$A6#$C0' '#$CA' '#$CE#$C5' '#$CF#$C2#$A6#$C3#$D1#$A4' '#$DE#$C9#$D4#$C1#$CE#$CE#$D1'', WsmNvmeInfoLine(N, L) and
+    (L = 'NVMe 03:00.0: v1.4 ('#$CF#$C7#$CC#$D1#$C4')') and (Pos(#$DE#$C9#$D4#$C1#$CE#$CE#$D1'', L) = 0) and (Pos(#$C4#$C9#$D3#$CB'', L) = 0));
   N.VsMajor := 2; N.VsMinor := 0;
-  Check('NVMe: версія 2.0', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: v2.0 (огляд)'));
+  Check('NVMe: '#$D7#$C5#$D2#$D3#$A6#$D1' 2.0', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: v2.0 ('#$CF#$C7#$CC#$D1#$C4')'));
   N.Inventory := False;
   N.ReadOk := False;
-  Check('NVMe: активний режим без прочитаного сектора не обіцяє читання',
-    WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: не читається'));
+  Check('NVMe: '#$C1#$CB#$D4#$C9#$D7#$CE#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$DE#$C9#$D4#$C1#$CE#$CF#$C7#$CF' '#$D3#$C5#$CB#$D4#$CF#$D2#$C1' '#$CE#$C5' '#$CF#$C2#$A6#$C3#$D1#$A4' '#$DE#$C9#$D4#$C1#$CE#$CE#$D1'',
+    WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: '#$CE#$C5' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1''));
   N.ReadOk := True;
-  Check('NVMe: сектор прочитано', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: диск, читання'));
+  Check('NVMe: '#$D3#$C5#$CB#$D4#$CF#$D2' '#$D0#$D2#$CF#$DE#$C9#$D4#$C1#$CE#$CF'', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: '#$C4#$C9#$D3#$CB', '#$DE#$C9#$D4#$C1#$CE#$CE#$D1''));
   N.Bus := $FF; N.Dev := $1F; N.Func := 7;
   N.Inventory := True; N.VsMajor := 255; N.VsMinor := 255;
-  Check('NVMe: найдовший рядок вміщується', WsmNvmeInfoLine(N, L) and (Length(L) <= WsmBlockLineMax));
+  Check('NVMe: '#$CE#$C1#$CA#$C4#$CF#$D7#$DB#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D7#$CD#$A6#$DD#$D5#$A4#$D4#$D8#$D3#$D1'', WsmNvmeInfoLine(N, L) and (Length(L) <= WsmBlockLineMax));
   N.State := bpsNotProbed;
-  Check('NVMe: стан «не пробували» мовчить', not WsmNvmeInfoLine(N, L));
+  Check('NVMe: '#$D3#$D4#$C1#$CE' "'#$CE#$C5' '#$D0#$D2#$CF#$C2#$D5#$D7#$C1#$CC#$C9'" '#$CD#$CF#$D7#$DE#$C9#$D4#$D8'', not WsmNvmeInfoLine(N, L));
 
   WsmNvmeInfoReset;
   WsmNvmeInfo := N;
   WsmNvmeInfo.State := bpsReady;
   WsmNvmeInfo.Inventory := False; WsmNvmeInfo.ReadOk := True;
-  Check('хук: індекс 2 віддає NVMe', WsmStorageLine(2, L) and (Pos('NVMe ', L) = 1));
-  Check('хук: кількість рядків 3', WsmStorageLines = 3);
+  Check(#$C8#$D5#$CB': '#$A6#$CE#$C4#$C5#$CB#$D3' 2 '#$D7#$A6#$C4#$C4#$C1#$A4' NVMe', WsmStorageLine(2, L) and (Pos('NVMe ', L) = 1));
+  Check(#$C8#$D5#$CB': '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$D2#$D1#$C4#$CB#$A6#$D7' 3', WsmStorageLines = 3);
   WsmNvmeInfoReset;
 
   WriteLn('checks=', Checks, ' failures=', Failures);

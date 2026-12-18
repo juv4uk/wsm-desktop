@@ -11,12 +11,24 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 PACKAGE = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 
 
 class LeanClosureTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = PACKAGE.read_text(encoding="utf-8")
+        self.text = read_source_text(PACKAGE)
 
     def test_compatibility_package_builds_native_pascal_tools(self) -> None:
         self.assertIn("(gnu packages pascal)", self.text)

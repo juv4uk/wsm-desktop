@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Порт початку validate_plan із wsm_install/backend_guix.py.
+{ ���� ������� validate_plan �� wsm_install/backend_guix.py.
 
-  Перевіряє, що план — це підтверджений план версії 0.1.0 для
-  одного бекенда, без блокерів. Повертає код і повідомлення першої
-  ж невдачі або порожній код, якщо план прийнятний.
+  ����צ�Ѥ, �� ���� - �� Ц����������� ���� ���Ӧ� 0.1.0 ���
+  ������ �������, ��� �����Ҧ�. �������� ��� � ��צ�������� ����ϧ
+  � �����ަ ��� �����Φ� ���, ���� ���� ����������.
 
-  Використання: wsm-validate-plan ПЛАН.json | --selftest }
+  ������������: wsm-validate-plan ����.json | --selftest }
 
 program wsm_validate_plan;
 
@@ -242,7 +242,7 @@ begin
       'plan carries no plan_sha256; it cannot be confirmed');
     if FailCode <> '' then Exit;
 
-    { Оригінал: sha256(canonical_json(plan без plan_sha256)). }
+    { ���Ǧ���: sha256(canonical_json(plan ��� plan_sha256)). }
     Copy := Plan.Clone;
     try
       TJSONObject(Copy).Delete('plan_sha256');
@@ -266,8 +266,8 @@ begin
     Require(MatchesSha256(GetS(Source, 'sha256')), 'plan.report_sha256',
       'source_report.sha256 must be exactly 64 lowercase hexadecimal characters');
 
-    { Паритет із backend_guix.validate_plan: provenance перевіряється
-      після дайджесту плану, але до будь-якого handoff. }
+    { ������� �� backend_guix.validate_plan: provenance ����צ�Ѥ����
+      Ц��� ��������� �����, ��� �� ����-����� handoff. }
     SourceReport := Plan.FindPath('source_report');
     Require((SourceReport <> nil) and
       (SourceReport.JSONType = jtObject),
@@ -295,7 +295,7 @@ begin
 end;
 
 
-{ --- Еталонні перевірки source_report provenance --- }
+{ --- ������Φ ����צ��� source_report provenance --- }
 
 function BuildSelfTestPlan(const SourceReportJSON: string): string;
 var
@@ -334,8 +334,8 @@ begin
   begin
     Inc(SelfFailures);
     WriteLn('FAIL: ', Name);
-    WriteLn('  отримано: ', FailCode);
-    WriteLn('  очікувано: ', ExpectedCode);
+    WriteLn('  '#$CF#$D4#$D2#$C9#$CD#$C1#$CE#$CF': ', FailCode);
+    WriteLn('  '#$CF#$DE#$A6#$CB#$D5#$D7#$C1#$CE#$CF': ', ExpectedCode);
   end;
 end;
 
@@ -356,50 +356,50 @@ begin
   MaxIdSource := '{"report_id":"' + MaxId +
     '","sha256":"' + GoodSha + '"}';
 
-  WriteLn('== Самотест provenance плану інсталяції ==');
-  CheckPlanCode('коректний source_report приймається', GoodSource, '');
-  CheckPlanCode('report_id з верхньою межею 80 символів приймається',
+  WriteLn('== '#$F3#$C1#$CD#$CF#$D4#$C5#$D3#$D4' provenance '#$D0#$CC#$C1#$CE#$D5' '#$A6#$CE#$D3#$D4#$C1#$CC#$D1#$C3#$A6#$A7' ==');
+  CheckPlanCode(#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' source_report '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'', GoodSource, '');
+  CheckPlanCode('report_id '#$DA' '#$D7#$C5#$D2#$C8#$CE#$D8#$CF#$C0' '#$CD#$C5#$D6#$C5#$C0' 80 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'',
     MaxIdSource, '');
-  CheckPlanCode('source_report є обов''язковим об''єктом', '', 'plan.provenance');
-  CheckPlanCode('source_report відхиляє масив', '[]', 'plan.provenance');
-  CheckPlanCode('report_id є обов''язковим',
+  CheckPlanCode('source_report '#$A4' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C9#$CD' '#$CF#$C2''''#$A4#$CB#$D4#$CF#$CD'', '', 'plan.provenance');
+  CheckPlanCode('source_report '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$CD#$C1#$D3#$C9#$D7'', '[]', 'plan.provenance');
+  CheckPlanCode('report_id '#$A4' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C9#$CD'',
     '{"sha256":"' + GoodSha + '"}', 'plan.report_id');
-  CheckPlanCode('report_id мусить бути рядком',
+  CheckPlanCode('report_id '#$CD#$D5#$D3#$C9#$D4#$D8' '#$C2#$D5#$D4#$C9' '#$D2#$D1#$C4#$CB#$CF#$CD'',
     '{"report_id":1234567890123456,"sha256":"' + GoodSha + '"}',
     'plan.report_id');
-  CheckPlanCode('report_id має щонайменше 16 символів',
+  CheckPlanCode('report_id '#$CD#$C1#$A4' '#$DD#$CF#$CE#$C1#$CA#$CD#$C5#$CE#$DB#$C5' 16 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7'',
     '{"report_id":"0123456789abcde","sha256":"' + GoodSha + '"}',
     'plan.report_id');
-  CheckPlanCode('report_id має не більше 80 символів',
+  CheckPlanCode('report_id '#$CD#$C1#$A4' '#$CE#$C5' '#$C2#$A6#$CC#$D8#$DB#$C5' 80 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7'',
     '{"report_id":"' + LongId + '","sha256":"' + GoodSha + '"}',
     'plan.report_id');
-  CheckPlanCode('report_id допускає лише ASCII alnum, dash та underscore',
+  CheckPlanCode('report_id '#$C4#$CF#$D0#$D5#$D3#$CB#$C1#$A4' '#$CC#$C9#$DB#$C5' ASCII alnum, dash '#$D4#$C1' underscore',
     '{"report_id":"0123456789abcde!","sha256":"' + GoodSha + '"}',
     'plan.report_id');
-  CheckPlanCode('sha256 є обов''язковим',
+  CheckPlanCode('sha256 '#$A4' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C9#$CD'',
     '{"report_id":"' + GoodId + '"}', 'plan.report_sha256');
-  CheckPlanCode('sha256 мусить бути рядком',
+  CheckPlanCode('sha256 '#$CD#$D5#$D3#$C9#$D4#$D8' '#$C2#$D5#$D4#$C9' '#$D2#$D1#$C4#$CB#$CF#$CD'',
     '{"report_id":"' + GoodId + '","sha256":123}',
     'plan.report_sha256');
-  CheckPlanCode('sha256 має рівно 64 символи',
+  CheckPlanCode('sha256 '#$CD#$C1#$A4' '#$D2#$A6#$D7#$CE#$CF' 64 '#$D3#$C9#$CD#$D7#$CF#$CC#$C9'',
     '{"report_id":"' + GoodId + '","sha256":"' +
       StringOfChar('a', REPORT_SHA256_LEN - 1) + '"}',
     'plan.report_sha256');
-  CheckPlanCode('sha256 має бути у нижньому регістрі',
+  CheckPlanCode('sha256 '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$D5' '#$CE#$C9#$D6#$CE#$D8#$CF#$CD#$D5' '#$D2#$C5#$C7#$A6#$D3#$D4#$D2#$A6'',
     '{"report_id":"' + GoodId + '","sha256":"' + UpperSha + '"}',
     'plan.report_sha256');
-  CheckPlanCode('sha256 містить лише hex-символи',
+  CheckPlanCode('sha256 '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$CC#$C9#$DB#$C5' hex-'#$D3#$C9#$CD#$D7#$CF#$CC#$C9'',
     '{"report_id":"' + GoodId + '","sha256":"' +
       StringOfChar('a', REPORT_SHA256_LEN - 1) + 'g"}',
     'plan.report_sha256');
 
-  WriteLn('Перевірок: ', IntToStr(SelfChecks), ', провалів: ', IntToStr(SelfFailures));
+  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', IntToStr(SelfChecks), ', '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': ', IntToStr(SelfFailures));
   if SelfFailures <> 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
 end;
 
 var
@@ -412,7 +412,7 @@ begin
   end;
   if ParamCount <> 1 then
   begin
-    WriteLn('Використання: wsm-validate-plan ПЛАН.json | --selftest');
+    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': wsm-validate-plan '#$F0#$EC#$E1#$EE'.json | --selftest');
     Halt(2);
   end;
   F := TStringList.Create;

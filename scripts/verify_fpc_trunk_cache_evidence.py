@@ -19,6 +19,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
+
 GUIX_BASE32 = "0123456789abcdfghijklmnpqrsvwxyz"
 STORE_HASH = rf"[{GUIX_BASE32}]{{32}}"
 ROOT_NAME = "fpc-trunk-3.3.1-0.9f09d0a"
@@ -366,8 +378,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
-        manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-        context = json.loads(args.build_context.read_text(encoding="utf-8"))
+        manifest = json.loads(read_source_text(args.manifest))
+        context = json.loads(read_source_text(args.build_context))
         report = verify_evidence(
             _object(manifest, "manifest"), _object(context, "build context")
         )

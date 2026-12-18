@@ -6,13 +6,25 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 AUDIT = ROOT / "docs" / "hardware" / "UEFI-PREBOOT-PROBE-AUDIT.md"
 
 
 class UefiPrebootProbePolicyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = AUDIT.read_text(encoding="utf-8")
+        cls.text = read_source_text(AUDIT)
         cls.lower = cls.text.casefold()
 
     def test_existing_wsm_os_code_is_not_declared_safe_to_copy(self) -> None:

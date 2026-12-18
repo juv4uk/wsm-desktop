@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест лексера Кісточки: межі токенів, позиції та відмови.
-  Лише статична пам'ять і System; без SysUtils та Classes. }
+{ �������� ������� �������: ��֦ ����Φ�, ����æ� �� צ�����.
+  ���� �������� ���'��� � System; ��� SysUtils �� Classes. }
 
 program kistochka_lexer_selftest;
 
@@ -17,14 +17,14 @@ const
   PositionSource: PChar = 'A' + #13#10 + 'B';
   BadSource: PChar = '?';
   OverflowSource: PChar = '18446744073709551616';
-  // Директиви перевірок пишу в лапках, а не в дужках: {$...} усередині
-  // коментаря FPC прочитав би як справжню директиву.
-  // Q- і R- гасяться: Кісточка не емітить ні перевірок переповнення, ні
-  // перевірок діапазону, тож вимкнений стан — це рівно те, що вона робить.
+  // ��������� ����צ��� ���� � ������, � �� � ������: {$...} �������Φ
+  // ��������� FPC �������� �� �� �������� ���������.
+  // Q- � R- ��������: ������� �� �ͦ���� Φ ����צ��� ������������, Φ
+  // ����צ��� Ħ�������, ��� ��������� ���� - �� Ҧ��� ��, �� ���� ������.
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
-  // Джерела Вишні - байти KOI8-U (RFC 2319). #192=П, #210=Р, #201=И, #207=К,
-  // #215=Л; #128 - псевдографіка, не літера. Директиву кодування перевіряємо
-  // як текст: FPC не знає "codepage KOI8U", тож у фікстурі її тримати не можна.
+  // ������� ���Φ - ����� KOI8-U (RFC 2319). #192=�, #210=�, #201=�, #207=�,
+  // #215=�; #128 - ���������Ʀ��, �� ̦����. ��������� ��������� ����צ�Ѥ��
+  // �� �����: FPC �� ���� "codepage KOI8U", ��� � Ʀ����Ҧ �� ������� �� �����.
   Koi8UIdentSource: PChar = #192#210#201#207#215;
   Koi8UMixedSource: PChar = 'A'#192#210;
   Koi8UPseudoSource: PChar = #128;
@@ -76,9 +76,9 @@ begin
      (Result.Length <> TokenLength) or (Result.Line <> Line) or
      (Result.Column <> Column) then
   begin
-    Write('  очікувалось kind/offset/length/line/column = ');
+    Write('  '#$CF#$DE#$A6#$CB#$D5#$D7#$C1#$CC#$CF#$D3#$D8' kind/offset/length/line/column = ');
     Write(Ord(Kind), '/', Offset, '/', TokenLength, '/', Line, '/', Column);
-    Write('; отримано ');
+    Write('; '#$CF#$D4#$D2#$C9#$CD#$C1#$CE#$CF' ');
     Write(Ord(Result.Kind), '/', Result.Offset, '/', Result.Length, '/',
       Result.Line, '/', Result.Column);
     WriteLn;
@@ -93,10 +93,10 @@ var
 begin
   LexerInit(L, OperatorSource, 48);
   for I := Low(OperatorKinds) to High(OperatorKinds) do
-    Token := ExpectToken(L, 'оператор має правильний тип і довжину',
+    Token := ExpectToken(L, #$CF#$D0#$C5#$D2#$C1#$D4#$CF#$D2' '#$CD#$C1#$A4' '#$D0#$D2#$C1#$D7#$C9#$CC#$D8#$CE#$C9#$CA' '#$D4#$C9#$D0' '#$A6' '#$C4#$CF#$D7#$D6#$C9#$CE#$D5'',
       OperatorKinds[I], OperatorOffsets[I], OperatorLengths[I], 1,
       OperatorOffsets[I] + 1);
-  Token := ExpectToken(L, 'після операторів настає EOF',
+  Token := ExpectToken(L, #$D0#$A6#$D3#$CC#$D1' '#$CF#$D0#$C5#$D2#$C1#$D4#$CF#$D2#$A6#$D7' '#$CE#$C1#$D3#$D4#$C1#$A4' EOF',
     tkEof, 48, 0, 1, 49);
 end;
 
@@ -107,17 +107,17 @@ var
 begin
   LexerInit(L, NumberAndCharacterSource, 10);
 
-  Token := ExpectToken(L, 'десяткове ціле', tkInteger, 0, 2, 1, 1);
-  Check('значення десяткового числа = 42', Token.NumberValue = 42);
+  Token := ExpectToken(L, #$C4#$C5#$D3#$D1#$D4#$CB#$CF#$D7#$C5' '#$C3#$A6#$CC#$C5'', tkInteger, 0, 2, 1, 1);
+  Check(#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$C4#$C5#$D3#$D1#$D4#$CB#$CF#$D7#$CF#$C7#$CF' '#$DE#$C9#$D3#$CC#$C1' = 42', Token.NumberValue = 42);
 
-  Token := ExpectToken(L, 'шістнадцяткове ціле', tkInteger, 3, 3, 1, 4);
-  Check('значення $FF = 255', Token.NumberValue = 255);
+  Token := ExpectToken(L, #$DB#$A6#$D3#$D4#$CE#$C1#$C4#$C3#$D1#$D4#$CB#$CF#$D7#$C5' '#$C3#$A6#$CC#$C5'', tkInteger, 3, 3, 1, 4);
+  Check(#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' $FF = 255', Token.NumberValue = 255);
 
-  Token := ExpectToken(L, 'однобайтовий символьний літерал',
+  Token := ExpectToken(L, #$CF#$C4#$CE#$CF#$C2#$C1#$CA#$D4#$CF#$D7#$C9#$CA' '#$D3#$C9#$CD#$D7#$CF#$CC#$D8#$CE#$C9#$CA' '#$CC#$A6#$D4#$C5#$D2#$C1#$CC'',
     tkCharacter, 7, 3, 1, 8);
-  Check('значення символу Q', Token.NumberValue = Ord('Q'));
+  Check(#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$D3#$C9#$CD#$D7#$CF#$CC#$D5' Q', Token.NumberValue = Ord('Q'));
 
-  Token := ExpectToken(L, 'після числа й символу настає EOF',
+  Token := ExpectToken(L, #$D0#$A6#$D3#$CC#$D1' '#$DE#$C9#$D3#$CC#$C1' '#$CA' '#$D3#$C9#$CD#$D7#$CF#$CC#$D5' '#$CE#$C1#$D3#$D4#$C1#$A4' EOF',
     tkEof, 10, 0, 1, 11);
 end;
 
@@ -140,10 +140,10 @@ var
   Token: TToken;
 begin
   LexerInit(L, PositionSource, 4);
-  Token := ExpectToken(L, 'перший рядок', tkIdentifier, 0, 1, 1, 1);
-  Token := ExpectToken(L, 'CRLF збільшує номер рядка один раз',
+  Token := ExpectToken(L, #$D0#$C5#$D2#$DB#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB'', tkIdentifier, 0, 1, 1, 1);
+  Token := ExpectToken(L, 'CRLF '#$DA#$C2#$A6#$CC#$D8#$DB#$D5#$A4' '#$CE#$CF#$CD#$C5#$D2' '#$D2#$D1#$C4#$CB#$C1' '#$CF#$C4#$C9#$CE' '#$D2#$C1#$DA'',
     tkIdentifier, 3, 1, 2, 1);
-  Token := ExpectToken(L, 'EOF після CRLF',
+  Token := ExpectToken(L, 'EOF '#$D0#$A6#$D3#$CC#$D1' CRLF',
     tkEof, 4, 0, 2, 2);
 end;
 
@@ -154,13 +154,13 @@ var
 begin
   LexerInit(L, BadSource, 1);
   Token := LexerNext(L);
-  Check('невідомий символ відхиляється',
+  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D3#$C9#$CD#$D7#$CF#$CC' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     (Token.Kind = tkInvalid) and (L.Error = leUnexpectedCharacter) and
     (L.ErrorOffset = 0) and (L.ErrorLine = 1) and (L.ErrorColumn = 1));
 
   LexerInit(L, OverflowSource, 20);
   Token := LexerNext(L);
-  Check('переповнення QWord відхиляється',
+  Check(#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' QWord '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     (Token.Kind = tkInvalid) and (L.Error = leIntegerOverflow));
 end;
 
@@ -169,27 +169,27 @@ var
   L: TLexer;
   Token: TToken;
 begin
-  { Вимкнені перевірки — no-op, ідентифікатор за ними читається далі. }
+  { ������Φ ����צ��� - no-op, ������Ʀ����� �� ���� ��������� ��̦. }
   LexerInit(L, QuietChecksSource, 11);
   Token := LexerNext(L);
-  Check('{$Q-}{$R-} гасяться, ім''я далі читається',
+  Check('{$Q-}{$R-} '#$C7#$C1#$D3#$D1#$D4#$D8#$D3#$D1', '#$A6#$CD''''#$D1' '#$C4#$C1#$CC#$A6' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1'',
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 10) and (Token.Length = 1));
 
-  { Увімкнені перевірки Кісточка не вміє — відмова, а не тиха губка. }
+  { �צ����Φ ����צ��� ������� �� �ͦ� - צ�����, � �� ���� �����. }
   LexerInit(L, LoudChecksSource, 6);
   Token := LexerNext(L);
-  Check('{$Q+} відхиляється',
+  Check('{$Q+} '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 
   LexerInit(L, RangeChecksSource, 6);
   Token := LexerNext(L);
-  Check('{$R+} відхиляється',
+  Check('{$R+} '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 end;
 
-{ Літери KOI8-U в іменах: байти $A3..$FF, крім псевдографіки $80..$9F.
-  Набір звірено з кодеком koi8_u (Python), який слідує RFC 2319. }
+{ ����� KOI8-U � ������: ����� $A3..$FF, �Ҧ� ���������Ʀ�� $80..$9F.
+  ��¦� �צ���� � ������� koi8_u (Python), ���� �̦�դ RFC 2319. }
 procedure TestKoi8UIdentifiers;
 var
   L: TLexer;
@@ -197,34 +197,34 @@ var
 begin
   LexerInit(L, Koi8UIdentSource, 5);
   Token := LexerNext(L);
-  Check('кирилиця KOI8-U в імені: ціле ім''я одним токеном',
+  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' KOI8-U '#$D7' '#$A6#$CD#$C5#$CE#$A6': '#$C3#$A6#$CC#$C5' '#$A6#$CD''''#$D1' '#$CF#$C4#$CE#$C9#$CD' '#$D4#$CF#$CB#$C5#$CE#$CF#$CD'',
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 0) and (Token.Length = 5));
 
   LexerInit(L, Koi8UMixedSource, 3);
   Token := LexerNext(L);
-  Check('латиниця й кирилиця KOI8-U в одному імені',
+  Check(#$CC#$C1#$D4#$C9#$CE#$C9#$C3#$D1' '#$CA' '#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' KOI8-U '#$D7' '#$CF#$C4#$CE#$CF#$CD#$D5' '#$A6#$CD#$C5#$CE#$A6'',
     (Token.Kind = tkIdentifier) and (Token.Offset = 0) and
     (Token.Length = 3));
 
   LexerInit(L, Koi8UPseudoSource, 1);
   Token := LexerNext(L);
-  Check('псевдографіка KOI8-U ($80) не починає ім''я',
+  Check(#$D0#$D3#$C5#$D7#$C4#$CF#$C7#$D2#$C1#$C6#$A6#$CB#$C1' KOI8-U ($80) '#$CE#$C5' '#$D0#$CF#$DE#$C9#$CE#$C1#$A4' '#$A6#$CD''''#$D1'',
     (Token.Kind = tkInvalid) and (L.Error = leUnexpectedCharacter));
 
   LexerInit(L, Koi8UCodePageSource, 18);
   Token := LexerNext(L);
-  Check('{$codepage KOI8U} гаситься, ім''я далі читається',
+  Check('{$codepage KOI8U} '#$C7#$C1#$D3#$C9#$D4#$D8#$D3#$D1', '#$A6#$CD''''#$D1' '#$C4#$C1#$CC#$A6' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1'',
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 17) and (Token.Length = 1));
 end;
 
-{ Рядковий літерал — байти KOI8-U, а не текст у якомусь кодуванні.
+{ �������� ̦����� - ����� KOI8-U, � �� ����� � ������� �������Φ.
 
-  Кісточка читає джерело як байти: 0x80..0xFF усередині лапок не проходять
-  жодної перевірки UTF-8 і не перекодовуються. Перевіряємо саме це: токен
-  покриває рівно введені байти, а буфер джерела після розбору побайтово
-  той самий. }
+  ������� ����� ������� �� �����: 0x80..0xFF �������Φ ����� �� ���������
+  ����ϧ ����צ��� UTF-8 � �� ���������������. ����צ�Ѥ�� ���� ��: �����
+  �������� Ҧ��� �����Φ �����, � ����� ������� Ц��� ������� ���������
+  ��� �����. }
 procedure TestKoi8uLiteralBytes;
 var
   L: TLexer;
@@ -234,7 +234,7 @@ var
   I, Total: LongInt;
   Same: Boolean;
 begin
-  { Лапка, усі 128 старших байтів, лапка. }
+  { �����, �Ӧ 128 ������� ���Ԧ�, �����. }
   Src[0] := #39;
   for I := 0 to 127 do
     Src[I + 1] := Char(Byte($80 + I));
@@ -245,7 +245,7 @@ begin
 
   LexerInit(L, @Src[0], Total);
   Token := LexerNext(L);
-  Check('літерал з усіма байтами 0x80..0xFF — один токен tkString',
+  Check(#$CC#$A6#$D4#$C5#$D2#$C1#$CC' '#$DA' '#$D5#$D3#$A6#$CD#$C1' '#$C2#$C1#$CA#$D4#$C1#$CD#$C9' 0x80..0xFF - '#$CF#$C4#$C9#$CE' '#$D4#$CF#$CB#$C5#$CE' tkString',
     (Token.Kind = tkString) and (Token.Offset = 0) and
     (Token.Length = Total) and (L.Error = leNone));
 
@@ -253,9 +253,9 @@ begin
   for I := 0 to Total - 1 do
     if Src[I] <> Before[I] then
       Same := False;
-  Check('байти літерала 0x80..0xFF не перекодовано', Same);
+  Check(#$C2#$C1#$CA#$D4#$C9' '#$CC#$A6#$D4#$C5#$D2#$C1#$CC#$C1' 0x80..0xFF '#$CE#$C5' '#$D0#$C5#$D2#$C5#$CB#$CF#$C4#$CF#$D7#$C1#$CE#$CF'', Same);
 
-  { Українське слово в KOI8-U: «Привіт» = F0 D2 C9 D7 A6 D4. }
+  { ���������� ����� � KOI8-U: "���צ�" = F0 D2 C9 D7 A6 D4. }
   Src[0] := #39;
   Src[1] := Char(Byte($F0));
   Src[2] := Char(Byte($D2));
@@ -269,7 +269,7 @@ begin
 
   LexerInit(L, @Src[0], 8);
   Token := LexerNext(L);
-  Check('«Привіт» у KOI8-U — літерал довжиною 8 байтів',
+  Check('"'#$F0#$D2#$C9#$D7#$A6#$D4'" '#$D5' KOI8-U - '#$CC#$A6#$D4#$C5#$D2#$C1#$CC' '#$C4#$CF#$D7#$D6#$C9#$CE#$CF#$C0' 8 '#$C2#$C1#$CA#$D4#$A6#$D7'',
     (Token.Kind = tkString) and (Token.Offset = 0) and
     (Token.Length = 8) and (L.Error = leNone));
 
@@ -277,10 +277,10 @@ begin
   for I := 0 to 7 do
     if Src[I] <> Before[I] then
       Same := False;
-  Check('«Привіт» у KOI8-U лишається тими самими байтами', Same);
+  Check('"'#$F0#$D2#$C9#$D7#$A6#$D4'" '#$D5' KOI8-U '#$CC#$C9#$DB#$C1#$A4#$D4#$D8#$D3#$D1' '#$D4#$C9#$CD#$C9' '#$D3#$C1#$CD#$C9#$CD#$C9' '#$C2#$C1#$CA#$D4#$C1#$CD#$C9'', Same);
 
-  { Байт 0xA6 (і) не стає парою байтів UTF-8 і не відхиляється. }
-  Check('байт 0xA6 не подвоєно', Src[5] = Char(Byte($A6)));
+  { ���� 0xA6 (�) �� ���� ����� ���Ԧ� UTF-8 � �� צ����Ѥ����. }
+  Check(#$C2#$C1#$CA#$D4' 0xA6 '#$CE#$C5' '#$D0#$CF#$C4#$D7#$CF#$A4#$CE#$CF'', Src[5] = Char(Byte($A6)));
 end;
 
 begin

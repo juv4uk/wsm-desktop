@@ -14,6 +14,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 CONTRACT = ROOT / "docs" / "STATELESS-CONFIGURATION.md"
 PROFILE = ROOT / "systems" / "desktop.scm"
 
@@ -24,7 +36,7 @@ ROLLBACK_ANSWERS = ("повертається", "не повертається",
 
 
 def contract_text() -> str:
-    return CONTRACT.read_text(encoding="utf-8")
+    return read_source_text(CONTRACT)
 
 
 def ownership_rows() -> list[list[str]]:
@@ -82,7 +94,7 @@ class ContractShapeTests(unittest.TestCase):
 class ProfileMatchesContractTests(unittest.TestCase):
     def test_profile_does_not_mount_a_writable_usr_or_var(self) -> None:
         """A separate /usr or /var mount would invalidate the ownership table."""
-        text = PROFILE.read_text(encoding="utf-8")
+        text = read_source_text(PROFILE)
         mounts = re.findall(r'\(mount-point "([^"]+)"\)', text)
         for mount in mounts:
             with self.subTest(mount=mount):
@@ -92,7 +104,7 @@ class ProfileMatchesContractTests(unittest.TestCase):
                 )
 
     def test_profile_mounts_root_and_efi_only(self) -> None:
-        text = PROFILE.read_text(encoding="utf-8")
+        text = read_source_text(PROFILE)
         mounts = set(re.findall(r'\(mount-point "([^"]+)"\)', text))
         self.assertEqual(mounts, {"/", "/boot/efi"})
 

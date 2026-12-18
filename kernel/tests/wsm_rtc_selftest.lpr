@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ –°–∞–º–æ—Ç–µ—Å—Ç wsm.rtc: –ø–µ—Ä–µ—Ç–≤–æ—Ä–µ–Ω–Ω—è –¥–≤—ñ–π–∫–æ–≤–æ-–¥–µ—Å—è—Ç–∫–æ–≤–æ–≥–æ –±–∞–π—Ç–∞ CMOS —É —á–∏—Å–ª–æ.
-  –ß–∏—Å—Ç–∞ –∞—Ä–∏—Ñ–º–µ—Ç–∏–∫–∞, –±–µ–∑ –ø–æ—Ä—Ç—ñ–≤. }
+{ Û¡Õœ‘≈”‘ wsm.rtc: –≈“≈‘◊œ“≈ŒŒ— ƒ◊¶ Àœ◊œ-ƒ≈”—‘Àœ◊œ«œ ¬¡ ‘¡ CMOS ’ ﬁ…”Ãœ.
+  ˛…”‘¡ ¡“…∆Õ≈‘…À¡, ¬≈⁄ –œ“‘¶◊. }
 program wsm_rtc_selftest;
 
 {$mode objfpc}{$H+}
@@ -24,15 +24,15 @@ end;
 begin
   Failures := 0;
 
-  Check(WsmRtcFromBcd($00) = 0, 'BCD 0x00 ‚Üí 0');
-  Check(WsmRtcFromBcd($09) = 9, 'BCD 0x09 ‚Üí 9');
-  Check(WsmRtcFromBcd($10) = 10, 'BCD 0x10 ‚Üí 10');
-  Check(WsmRtcFromBcd($23) = 23, 'BCD 0x23 ‚Üí 23 (–≥–æ–¥–∏–Ω–∞)');
-  Check(WsmRtcFromBcd($59) = 59, 'BCD 0x59 ‚Üí 59 (—Ö–≤–∏–ª–∏–Ω–∞)');
-  Check(WsmRtcFromBcd($99) = 99, 'BCD 0x99 ‚Üí 99');
+  Check(WsmRtcFromBcd($00) = 0, 'BCD 0x00 -> 0');
+  Check(WsmRtcFromBcd($09) = 9, 'BCD 0x09 -> 9');
+  Check(WsmRtcFromBcd($10) = 10, 'BCD 0x10 -> 10');
+  Check(WsmRtcFromBcd($23) = 23, 'BCD 0x23 -> 23 ('#$C7#$CF#$C4#$C9#$CE#$C1')');
+  Check(WsmRtcFromBcd($59) = 59, 'BCD 0x59 -> 59 ('#$C8#$D7#$C9#$CC#$C9#$CE#$C1')');
+  Check(WsmRtcFromBcd($99) = 99, 'BCD 0x99 -> 99');
 
-  WriteLn('wsm.rtc selftest: ', Failures, ' –∑–±–æ—ó–≤');
+  WriteLn('wsm.rtc selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7'');
   if Failures = 0 then
-    WriteLn('—É—Å—ñ –ø–µ—Ä–µ–≤—ñ—Ä–∫–∏ –ø—Ä–æ–π–¥–µ–Ω–æ');
+    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF'');
   Halt(Failures);
 end.

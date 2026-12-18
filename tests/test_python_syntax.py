@@ -17,6 +17,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 SKIP_DIRECTORIES = {".git", "__pycache__", "build"}
 
 
@@ -35,7 +47,7 @@ class PythonSyntaxTests(unittest.TestCase):
         broken: list[str] = []
         for path in files:
             try:
-                ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+                ast.parse(read_source_text(path), filename=str(path))
             except SyntaxError as error:
                 broken.append(
                     f"{path.relative_to(ROOT)}:{error.lineno}: {error.msg}"

@@ -21,6 +21,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 REGISTER = ROOT / "docs" / "LESSONS-FROM-OMARCHY.md"
 
 STATUSES = {"covered", "partial", "not-covered", "out-of-scope"}
@@ -51,7 +63,7 @@ def register_rows(text: str) -> list[list[str]]:
 
 class OmarchyRegisterTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = REGISTER.read_text(encoding="utf-8")
+        self.text = read_source_text(REGISTER)
         self.rows = register_rows(self.text)
 
     def test_register_exists_and_is_not_empty(self) -> None:
@@ -80,7 +92,7 @@ class OmarchyRegisterTest(unittest.TestCase):
             for match in matches:
                 path = ROOT / match.group("path")
                 self.assertTrue(path.exists(), f"{row[0]}: missing file {path}")
-                source = path.read_text(encoding="utf-8")
+                source = read_source_text(path)
                 self.assertIn(
                     f"def {match.group('method')}(",
                     source,
@@ -216,7 +228,7 @@ class RegisterCensusTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = REGISTER.read_text(encoding="utf-8")
+        cls.text = read_source_text(REGISTER)
         cls.counts = {}
         for status in ("covered", "partial", "not-covered", "out-of-scope"):
             cls.counts[status] = 0

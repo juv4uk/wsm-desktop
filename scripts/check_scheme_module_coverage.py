@@ -12,6 +12,18 @@ import re
 import sys
 from pathlib import Path
 
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
+
 MODULE_ROOT = Path("wsm")
 EVALUATION_TEST = Path("tests/guix/source-module-evaluation.scm")
 
@@ -129,7 +141,7 @@ def declared_modules(root: Path) -> dict[str, Path]:
     """Module name -> file, taken from the file's own define-module."""
     found: dict[str, Path] = {}
     for path in sorted((root / MODULE_ROOT).rglob("*.scm")):
-        text = mask_scheme_non_code(path.read_text(encoding="utf-8"))
+        text = mask_scheme_non_code(read_source_text(path))
         match = DEFINE_MODULE.search(text)
         if match is None:
             continue
@@ -145,7 +157,7 @@ def declared_modules(root: Path) -> dict[str, Path]:
 
 
 def imported_modules(root: Path, test: Path = EVALUATION_TEST) -> set[str]:
-    text = mask_scheme_non_code((root / test).read_text(encoding="utf-8"))
+    text = mask_scheme_non_code(read_source_text(root / test))
     imported: set[str] = set()
     for head in USE_MODULES_HEAD.finditer(text):
         block = _balanced(text, head.start())

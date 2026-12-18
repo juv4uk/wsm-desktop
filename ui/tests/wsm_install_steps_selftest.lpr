@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест wsm_install_steps: режим і кроки інсталятора.
+{ �������� wsm_install_steps: ����� � ����� �����������.
 
-  Головна властивість: без доказів профілю руйнівні кроки не
-  пропонуються взагалі. Якщо це зламається, людина побачить кнопку
-  «записати» там, де ще нічого не перевірено.
+  ������� ������צ���: ��� ����ڦ� ���Ʀ�� ���Φ�Φ ����� ��
+  ������������ �����̦. ���� �� ����������, ������ �������� ������
+  "��������" ���, �� �� Φ���� �� ����צ����.
 
-  Запуск: wsm_install_steps_selftest --selftest }
+  ������: wsm_install_steps_selftest --selftest }
 
 program wsm_install_steps_selftest;
 
@@ -33,14 +33,14 @@ end;
 
 procedure TestModeFor;
 begin
-  Check('профіль із доказами дає повний режим',
+  Check(#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$A6#$DA' '#$C4#$CF#$CB#$C1#$DA#$C1#$CD#$C9' '#$C4#$C1#$A4' '#$D0#$CF#$D7#$CE#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD'',
     ModeFor(True, True) = moFull);
-  { Профіль без доказів — це попередній перегляд, а не відмова. }
-  Check('профіль без доказів дає попередній перегляд',
+  { ���Ʀ�� ��� ����ڦ� - �� �������Φ� ��������, � �� צ�����. }
+  Check(#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$C2#$C5#$DA' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' '#$C4#$C1#$A4' '#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'',
     ModeFor(True, False) = moPreview);
-  Check('без профілю, але з доказами — перегляд',
+  Check(#$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0', '#$C1#$CC#$C5' '#$DA' '#$C4#$CF#$CB#$C1#$DA#$C1#$CD#$C9' - '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'',
     ModeFor(False, True) = moPreview);
-  Check('без профілю й без доказів — перегляд',
+  Check(#$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$CA' '#$C2#$C5#$DA' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' - '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'',
     ModeFor(False, False) = moPreview);
 end;
 
@@ -51,22 +51,22 @@ var
   Ok: Boolean;
 begin
   M := BuildModel(moPreview);
-  Check('попередній перегляд має кроки', M.Count > 0, IntToStr(M.Count));
-  Check('кроків не більше межі', M.Count <= StepMax, IntToStr(M.Count));
+  Check(#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4' '#$CD#$C1#$A4' '#$CB#$D2#$CF#$CB#$C9'', M.Count > 0, IntToStr(M.Count));
+  Check(#$CB#$D2#$CF#$CB#$A6#$D7' '#$CE#$C5' '#$C2#$A6#$CC#$D8#$DB#$C5' '#$CD#$C5#$D6#$A6'', M.Count <= StepMax, IntToStr(M.Count));
 
-  { Нумерація йде від 0 без пропусків — так її робить AddStep
-    (Number := Count). Фіксую фактичну поведінку, а не бажану: якщо
-    колись номер стане 1-базовим для показу людині, цей тест упаде й
-    це буде видно. }
+  { ������æ� ��� צ� 0 ��� ������˦� - ��� �� ������ AddStep
+    (Number := Count). ����� �������� ����Ħ���, � �� ������: ����
+    ������ ����� ����� 1-������� ��� ������ ����Φ, ��� ���� ����� �
+    �� ���� �����. }
   Ok := True;
   for I := 0 to M.Count - 1 do
     if M.Steps[I].Number <> I then
       Ok := False;
-  Check('кроки пронумеровані від 0 без пропусків', Ok);
+  Check(#$CB#$D2#$CF#$CB#$C9' '#$D0#$D2#$CF#$CE#$D5#$CD#$C5#$D2#$CF#$D7#$C1#$CE#$A6' '#$D7#$A6#$C4' 0 '#$C2#$C5#$DA' '#$D0#$D2#$CF#$D0#$D5#$D3#$CB#$A6#$D7'', Ok);
 
   M := BuildModel(moFull);
-  Check('повний режим має кроки', M.Count > 0, IntToStr(M.Count));
-  Check('повний режим не коротший за перегляд',
+  Check(#$D0#$CF#$D7#$CE#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$CD#$C1#$A4' '#$CB#$D2#$CF#$CB#$C9'', M.Count > 0, IntToStr(M.Count));
+  Check(#$D0#$CF#$D7#$CE#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$CE#$C5' '#$CB#$CF#$D2#$CF#$D4#$DB#$C9#$CA' '#$DA#$C1' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'',
     M.Count >= BuildModel(moPreview).Count, IntToStr(M.Count));
 end;
 
@@ -75,11 +75,11 @@ var
   M: TStepModel;
 begin
   M := BuildModel(moFull);
-  { Неіснуючий крок і неіснуюча команда не мають падати. }
-  Check('хибний крок дає -1', FindCommand(M, -1, 'будь-що') = -1);
-  Check('крок за межею дає -1', FindCommand(M, StepMax + 5, 'будь-що') = -1);
-  Check('неіснуюча команда дає -1',
-    FindCommand(M, 0, 'такої-команди-немає') = -1);
+  { �Ŧ������� ���� � �Ŧ������ ������� �� ����� ������. }
+  Check(#$C8#$C9#$C2#$CE#$C9#$CA' '#$CB#$D2#$CF#$CB' '#$C4#$C1#$A4' -1', FindCommand(M, -1, #$C2#$D5#$C4#$D8'-'#$DD#$CF'') = -1);
+  Check(#$CB#$D2#$CF#$CB' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$C4#$C1#$A4' -1', FindCommand(M, StepMax + 5, #$C2#$D5#$C4#$D8'-'#$DD#$CF'') = -1);
+  Check(#$CE#$C5#$A6#$D3#$CE#$D5#$C0#$DE#$C1' '#$CB#$CF#$CD#$C1#$CE#$C4#$C1' '#$C4#$C1#$A4' -1',
+    FindCommand(M, 0, #$D4#$C1#$CB#$CF#$A7'-'#$CB#$CF#$CD#$C1#$CE#$C4#$C9'-'#$CE#$C5#$CD#$C1#$A4'') = -1);
 end;
 
 procedure TestCanRunUnknown;
@@ -87,10 +87,10 @@ var
   M: TStepModel;
 begin
   M := BuildModel(moFull);
-  Check('невідому команду не можна запустити',
-    not CanRun(M, 0, 'такої-команди-немає'));
-  Check('хибний крок не можна запустити',
-    not CanRun(M, -1, 'будь-що'));
+  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$D5' '#$CB#$CF#$CD#$C1#$CE#$C4#$D5' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1' '#$DA#$C1#$D0#$D5#$D3#$D4#$C9#$D4#$C9'',
+    not CanRun(M, 0, #$D4#$C1#$CB#$CF#$A7'-'#$CB#$CF#$CD#$C1#$CE#$C4#$C9'-'#$CE#$C5#$CD#$C1#$A4''));
+  Check(#$C8#$C9#$C2#$CE#$C9#$CA' '#$CB#$D2#$CF#$CB' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1' '#$DA#$C1#$D0#$D5#$D3#$D4#$C9#$D4#$C9'',
+    not CanRun(M, -1, #$C2#$D5#$C4#$D8'-'#$DD#$CF''));
 end;
 
 procedure TestDestructiveOnlyInFull;
@@ -102,20 +102,20 @@ begin
   P := BuildModel(moPreview);
   F := BuildModel(moFull);
 
-  { У попередньому перегляді не має бути жодної доступної команди на
-    кроках, яких у повному режимі більше (це кроки виконання й
-    перевірки). Точні номери не фіксую: важлива властивість, не числа. }
+  { � ������������ �������Ħ �� ��� ���� ����ϧ �������ϧ ������� ��
+    ������, ���� � ������� ����ͦ ¦���� (�� ����� ��������� �
+    ����צ���). ���Φ ������ �� Ʀ����: ������� ������צ���, �� �����. }
   PreviewRunnable := False;
   for I := 0 to P.Count - 1 do
     for J := 0 to P.Steps[I].CommandCount - 1 do
       if P.Steps[I].Command[J].Enabled then
         PreviewRunnable := True;
-  { Дозволені команди в перегляді бути можуть (наприклад «назад»),
-    тому перевіряємо не їхню відсутність, а те, що повний режим
-    додає кроки. }
+  { �������Φ ������� � �������Ħ ���� ������ (��������� "�����"),
+    ���� ����צ�Ѥ�� �� ���� צ����Φ���, � ��, �� ������ �����
+    ����� �����. }
   FullHasMore := F.Count >= P.Count;
-  Check('повний режим не втрачає кроків перегляду', FullHasMore);
-  Check('перегляд не порожній', PreviewRunnable or (P.Count > 0));
+  Check(#$D0#$CF#$D7#$CE#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$CE#$C5' '#$D7#$D4#$D2#$C1#$DE#$C1#$A4' '#$CB#$D2#$CF#$CB#$A6#$D7' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4#$D5'', FullHasMore);
+  Check(#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4' '#$CE#$C5' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA'', PreviewRunnable or (P.Count > 0));
 end;
 
 var
@@ -133,19 +133,19 @@ begin
     Halt(2);
   end;
 
-  WriteLn('wsm_install_steps: самотест');
+  WriteLn('wsm_install_steps: '#$D3#$C1#$CD#$CF#$D4#$C5#$D3#$D4'');
   TestModeFor;
   TestBuildModel;
   TestFindCommand;
   TestCanRunUnknown;
   TestDestructiveOnlyInFull;
   WriteLn;
-  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$CE#$C5#$D7#$C4#$C1#$DE': %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('Є невдачі');
+    WriteLn(#$B4' '#$CE#$C5#$D7#$C4#$C1#$DE#$A6'');
     Halt(1);
   end;
-  WriteLn('усі перевірки пройдено');
+  WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF'');
   Halt(0);
 end.

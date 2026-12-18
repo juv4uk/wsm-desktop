@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Перетворює ui/fonts/vyshneva.txt на ui/src/vy_fontdata.pas (чистий FPC, без Python).
+  ���������� ui/fonts/vyshneva.txt �� ui/src/vy_fontdata.pas (������ FPC, ��� Python).
 
-    gen_font <корінь репозиторію>           записати vy_fontdata.pas
-    gen_font <корінь репозиторію> --check   лише перевірити, що файл актуальний
+    gen_font <��Ҧ�� ��������Ҧ�>           �������� vy_fontdata.pas
+    gen_font <��Ҧ�� ��������Ҧ�> --check   ���� ����צ����, �� ���� ����������
 }
 program gen_font;
 
@@ -36,7 +36,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn(StdErr, 'використання: gen_font <корінь репозиторію> [--check]');
+    WriteLn(StdErr, #$D7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': gen_font <'#$CB#$CF#$D2#$A6#$CE#$D8' '#$D2#$C5#$D0#$CF#$DA#$C9#$D4#$CF#$D2#$A6#$C0'> [--check]');
     Halt(2);
   end;
   Root := IncludeTrailingPathDelimiter(ExpandFileName(ParamStr(1)));
@@ -46,13 +46,13 @@ begin
     G := FontParse(ReadAll(Src), ParseErr);
     if ParseErr <> '' then
     begin
-      WriteLn(StdErr, 'ПОМИЛКА ШРИФТА: ', ParseErr);
+      WriteLn(StdErr, #$F0#$EF#$ED#$E9#$EC#$EB#$E1' '#$FB#$F2#$E9#$E6#$F4#$E1': ', ParseErr);
       Halt(1);
     end;
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, 'ПОМИЛКА ШРИФТА: ', E.Message);
+      WriteLn(StdErr, #$F0#$EF#$ED#$E9#$EC#$EB#$E1' '#$FB#$F2#$E9#$E6#$F4#$E1': ', E.Message);
       Halt(1);
     end;
   end;
@@ -62,10 +62,10 @@ begin
     Old := ReadAll(Dst);
     if Old <> Text then
     begin
-      WriteLn(StdErr, 'vy_fontdata.pas застарів: запустіть gen_font <корінь>');
+      WriteLn(StdErr, 'vy_fontdata.pas '#$DA#$C1#$D3#$D4#$C1#$D2#$A6#$D7': '#$DA#$C1#$D0#$D5#$D3#$D4#$A6#$D4#$D8' gen_font <'#$CB#$CF#$D2#$A6#$CE#$D8'>');
       Halt(1);
     end;
-    WriteLn('vy_fontdata.pas актуальний');
+    WriteLn('vy_fontdata.pas '#$C1#$CB#$D4#$D5#$C1#$CC#$D8#$CE#$C9#$CA'');
     Halt(0);
   end;
   F := TFileStream.Create(Dst, fmCreate);
@@ -74,5 +74,5 @@ begin
   finally
     F.Free;
   end;
-  WriteLn('записано ui/src/vy_fontdata.pas: ', Length(G), ' літер');
+  WriteLn(#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$CF' ui/src/vy_fontdata.pas: ', Length(G), ' '#$CC#$A6#$D4#$C5#$D2'');
 end.

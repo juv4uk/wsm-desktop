@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ –°–∞–º–æ—Ç–µ—Å—Ç wsm.bootinfo: —á–∏—Ç–∞–Ω–Ω—è RSDP –∑—ñ —Å—Ç—Ä—É–∫—Ç—É—Ä–∏ –∑–∞–≤–∞–Ω—Ç–∞–∂—É–≤–∞—á–∞.
-  –ë—É–¥—É—î –±—É—Ñ–µ—Ä —É –ø–∞–º'—è—Ç—ñ, –Ω—ñ—á–æ–≥–æ –Ω–µ —á–∏—Ç–∞—î –∑–∑–æ–≤–Ω—ñ. }
+{ Û¡Õœ‘≈”‘ wsm.bootinfo: ﬁ…‘¡ŒŒ— RSDP ⁄¶ ”‘“’À‘’“… ⁄¡◊¡Œ‘¡÷’◊¡ﬁ¡.
+  ‚’ƒ’§ ¬’∆≈“ ’ –¡Õ'—‘¶, Œ¶ﬁœ«œ Œ≈ ﬁ…‘¡§ ⁄⁄œ◊Œ¶. }
 program wsm_bootinfo_selftest;
 
 {$mode objfpc}{$H+}
@@ -34,37 +34,37 @@ var
 begin
   Failures := 0;
 
-  { 1. –ù—ñ—á–æ–≥–æ –Ω–µ –ø–µ—Ä–µ–¥–∞–Ω–æ ‚Äî –≤—ñ–¥–º–æ–≤–∞, –∑–Ω–∞—á–µ–Ω–Ω—è –æ–±–Ω—É–ª–µ–Ω–µ. }
+  { 1. Ó¶ﬁœ«œ Œ≈ –≈“≈ƒ¡Œœ - ◊¶ƒÕœ◊¡, ⁄Œ¡ﬁ≈ŒŒ— œ¬Œ’Ã≈Œ≈. }
   Rsdp := 12345;
-  Check(not WsmBootInfoReadRsdp(nil, Rsdp), 'nil ‚Üí False');
-  Check(Rsdp = 0, 'nil ‚Üí Rsdp = 0');
+  Check(not WsmBootInfoReadRsdp(nil, Rsdp), 'nil -> False');
+  Check(Rsdp = 0, 'nil -> Rsdp = 0');
 
-  { 2. –¢–µ–≥ –Ω–µ —Ç–æ–π ‚Äî –≤—ñ–¥–º–æ–≤–∞. }
+  { 2. Ù≈« Œ≈ ‘œ  - ◊¶ƒÕœ◊¡. }
   FillChar(Buf, SizeOf(Buf), 0);
   Buf[TagOffset] := 7;
   Rsdp := 12345;
-  Check(not WsmBootInfoReadRsdp(@Buf[0], Rsdp), '—á—É–∂–∏–π —Ç–µ–≥ ‚Üí False');
-  Check(Rsdp = 0, '—á—É–∂–∏–π —Ç–µ–≥ ‚Üí Rsdp = 0');
+  Check(not WsmBootInfoReadRsdp(@Buf[0], Rsdp), #$DE#$D5#$D6#$C9#$CA' '#$D4#$C5#$C7' -> False');
+  Check(Rsdp = 0, #$DE#$D5#$D6#$C9#$CA' '#$D4#$C5#$C7' -> Rsdp = 0');
 
-  { 3. –¢–µ–≥ –ø—Ä–∞–≤–∏–ª—å–Ω–∏–π, –∞–ª–µ –∑–Ω–∞—á–µ–Ω–Ω—è –Ω—É–ª—å–æ–≤–µ ‚Äî False. }
+  { 3. Ù≈« –“¡◊…ÃÿŒ… , ¡Ã≈ ⁄Œ¡ﬁ≈ŒŒ— Œ’Ãÿœ◊≈ - False. }
   FillChar(Buf, SizeOf(Buf), 0);
   Buf[TagOffset] := 0;
   Rsdp := 12345;
-  Check(not WsmBootInfoReadRsdp(@Buf[0], Rsdp), '–Ω—É–ª—å–æ–≤–µ –∑–Ω–∞—á–µ–Ω–Ω—è ‚Üí False');
-  Check(Rsdp = 0, '–Ω—É–ª—å–æ–≤–µ –∑–Ω–∞—á–µ–Ω–Ω—è ‚Üí Rsdp = 0');
+  Check(not WsmBootInfoReadRsdp(@Buf[0], Rsdp), #$CE#$D5#$CC#$D8#$CF#$D7#$C5' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' -> False');
+  Check(Rsdp = 0, #$CE#$D5#$CC#$D8#$CF#$D7#$C5' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' -> Rsdp = 0');
 
-  { 4. –¢–µ–≥ –ø—Ä–∞–≤–∏–ª—å–Ω–∏–π —ñ –∑–Ω–∞—á–µ–Ω–Ω—è –Ω–µ–Ω—É–ª—å–æ–≤–µ ‚Äî True —ñ —Ç–æ—á–Ω–µ –∑–Ω–∞—á–µ–Ω–Ω—è. }
+  { 4. Ù≈« –“¡◊…ÃÿŒ…  ¶ ⁄Œ¡ﬁ≈ŒŒ— Œ≈Œ’Ãÿœ◊≈ - True ¶ ‘œﬁŒ≈ ⁄Œ¡ﬁ≈ŒŒ—. }
   FillChar(Buf, SizeOf(Buf), 0);
   Buf[TagOffset] := 0;
   V := QWord($00000000DEADBEEF);
   Move(V, Buf[ValueOffset], 8);
   Rsdp := 0;
   R := WsmBootInfoReadRsdp(@Buf[0], Rsdp);
-  Check(R, '–ø—Ä–∞–≤–∏–ª—å–Ω–∏–π —Ç–µ–≥ —ñ –∑–Ω–∞—á–µ–Ω–Ω—è ‚Üí True');
-  Check(Rsdp = V, 'Rsdp –¥–æ—Ä—ñ–≤–Ω—é—î –∑–∞–ø–∏—Å–∞–Ω–æ–º—É –∑–Ω–∞—á–µ–Ω–Ω—é');
+  Check(R, #$D0#$D2#$C1#$D7#$C9#$CC#$D8#$CE#$C9#$CA' '#$D4#$C5#$C7' '#$A6' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' -> True');
+  Check(Rsdp = V, 'Rsdp '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$CF#$CD#$D5' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$C0'');
 
-  WriteLn('wsm.bootinfo selftest: ', Failures, ' –∑–±–æ—ó–≤');
+  WriteLn('wsm.bootinfo selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7'');
   if Failures = 0 then
-    WriteLn('—É—Å—ñ –ø–µ—Ä–µ–≤—ñ—Ä–∫–∏ –ø—Ä–æ–π–¥–µ–Ω–æ');
+    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF'');
   Halt(Failures);
 end.

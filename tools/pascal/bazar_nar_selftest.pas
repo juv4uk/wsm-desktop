@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест bazar_nar: кодування рядка в NAR — 8 байтів довжини молодшим
-  байтом уперед, самі байти, добивання нулями до межі 8. }
+{ �������� bazar_nar: ��������� ����� � NAR - 8 ���Ԧ� ������� ��������
+  ������ ������, ��ͦ �����, ��������� ������ �� ��֦ 8. }
 program bazar_nar_selftest;
 
 {$mode objfpc}{$H+}
@@ -157,17 +157,17 @@ begin
   Failures := 0;
   TestKoi8UBytePreservation;
 
-  { Межа токена перевіряється до запису будь-яких байтів у NAR. }
-  Check(NarTokenLengthAllowed(0), 'нульова довжина токена дозволена');
-  Check(NarTokenLengthAllowed(NarMaxToken), 'граничний токен 1 MiB дозволений');
+  { ���� ������ ����צ�Ѥ���� �� ������ ����-���� ���Ԧ� � NAR. }
+  Check(NarTokenLengthAllowed(0), #$CE#$D5#$CC#$D8#$CF#$D7#$C1' '#$C4#$CF#$D7#$D6#$C9#$CE#$C1' '#$D4#$CF#$CB#$C5#$CE#$C1' '#$C4#$CF#$DA#$D7#$CF#$CC#$C5#$CE#$C1'');
+  Check(NarTokenLengthAllowed(NarMaxToken), #$C7#$D2#$C1#$CE#$C9#$DE#$CE#$C9#$CA' '#$D4#$CF#$CB#$C5#$CE' 1 MiB '#$C4#$CF#$DA#$D7#$CF#$CC#$C5#$CE#$C9#$CA'');
   Check(not NarTokenLengthAllowed(QWord(NarMaxToken) + 1),
-        'токен на один байт понад 1 MiB відхиляється');
+        #$D4#$CF#$CB#$C5#$CE' '#$CE#$C1' '#$CF#$C4#$C9#$CE' '#$C2#$C1#$CA#$D4' '#$D0#$CF#$CE#$C1#$C4' 1 MiB '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'');
 
   Stream := TMemoryStream.Create;
   try
     PutStr(Stream, StringOfChar('x', NarMaxToken));
     Check(Stream.Size = Int64(8) + NarMaxToken,
-      'PutStr приймає рівно 1 MiB без додаткового padding');
+      'PutStr '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' '#$D2#$A6#$D7#$CE#$CF' 1 MiB '#$C2#$C5#$DA' '#$C4#$CF#$C4#$C1#$D4#$CB#$CF#$D7#$CF#$C7#$CF' padding');
   finally
     Stream.Free;
   end;
@@ -182,45 +182,45 @@ begin
       on ENar do
         Refused := True;
     end;
-    Check(Refused, 'PutStr відхиляє токен понад 1 MiB');
-    Check(Stream.Size = 0, 'відхилений токен не залишає часткового запису');
+    Check(Refused, 'PutStr '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D4#$CF#$CB#$C5#$CE' '#$D0#$CF#$CE#$C1#$C4' 1 MiB');
+    Check(Stream.Size = 0, #$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$C9#$CA' '#$D4#$CF#$CB#$C5#$CE' '#$CE#$C5' '#$DA#$C1#$CC#$C9#$DB#$C1#$A4' '#$DE#$C1#$D3#$D4#$CB#$CF#$D7#$CF#$C7#$CF' '#$DA#$C1#$D0#$C9#$D3#$D5'');
   finally
     Stream.Free;
   end;
 
-  { 1. Порожній рядок — лише вісім байтів довжини, усі нулі. }
+  { 1. �����Φ� ����� - ���� צӦ� ���Ԧ� �������, �Ӧ ��̦. }
   B := Encoded('');
-  Check(Length(B) = 8, 'порожній рядок кодується у 8 байтів');
+  Check(Length(B) = 8, #$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CB#$CF#$C4#$D5#$A4#$D4#$D8#$D3#$D1' '#$D5' 8 '#$C2#$C1#$CA#$D4#$A6#$D7'');
   AllZero := True;
   for I := 0 to Length(B) - 1 do
     if B[I] <> 0 then
       AllZero := False;
-  Check(AllZero, 'довжина порожнього рядка — нулі');
+  Check(AllZero, #$C4#$CF#$D7#$D6#$C9#$CE#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$C7#$CF' '#$D2#$D1#$C4#$CB#$C1' - '#$CE#$D5#$CC#$A6'');
 
-  { 2. «abc»: довжина 3 молодшим байтом уперед, далі байти, далі 5 нулів. }
+  { 2. "abc": ������� 3 �������� ������ ������, ��̦ �����, ��̦ 5 ��̦�. }
   B := Encoded('abc');
-  Check(Length(B) = 16, '«abc» кодується у 16 байтів (8 + 3 + 5 добивання)');
-  Check(B[0] = 3, 'перший байт — довжина 3');
-  Check((B[1] = 0) and (B[7] = 0), 'старші байти довжини нульові');
+  Check(Length(B) = 16, '"abc" '#$CB#$CF#$C4#$D5#$A4#$D4#$D8#$D3#$D1' '#$D5' 16 '#$C2#$C1#$CA#$D4#$A6#$D7' (8 + 3 + 5 '#$C4#$CF#$C2#$C9#$D7#$C1#$CE#$CE#$D1')');
+  Check(B[0] = 3, #$D0#$C5#$D2#$DB#$C9#$CA' '#$C2#$C1#$CA#$D4' - '#$C4#$CF#$D7#$D6#$C9#$CE#$C1' 3');
+  Check((B[1] = 0) and (B[7] = 0), #$D3#$D4#$C1#$D2#$DB#$A6' '#$C2#$C1#$CA#$D4#$C9' '#$C4#$CF#$D7#$D6#$C9#$CE#$C9' '#$CE#$D5#$CC#$D8#$CF#$D7#$A6'');
   Check((B[8] = Ord('a')) and (B[9] = Ord('b')) and (B[10] = Ord('c')),
-        'байти рядка на своєму місці');
+        #$C2#$C1#$CA#$D4#$C9' '#$D2#$D1#$C4#$CB#$C1' '#$CE#$C1' '#$D3#$D7#$CF#$A4#$CD#$D5' '#$CD#$A6#$D3#$C3#$A6'');
   Check((B[11] = 0) and (B[12] = 0) and (B[13] = 0) and (B[14] = 0) and (B[15] = 0),
-        'добивання нулями після рядка');
+        #$C4#$CF#$C2#$C9#$D7#$C1#$CE#$CE#$D1' '#$CE#$D5#$CC#$D1#$CD#$C9' '#$D0#$A6#$D3#$CC#$D1' '#$D2#$D1#$C4#$CB#$C1'');
 
-  { 3. Рядок, кратний восьми, не добивається. }
+  { 3. �����, ������� ������, �� �����������. }
   B := Encoded('abcdefgh');
-  Check(Length(B) = 16, '«abcdefgh» кодується у 16 байтів без добивання');
+  Check(Length(B) = 16, '"abcdefgh" '#$CB#$CF#$C4#$D5#$A4#$D4#$D8#$D3#$D1' '#$D5' 16 '#$C2#$C1#$CA#$D4#$A6#$D7' '#$C2#$C5#$DA' '#$C4#$CF#$C2#$C9#$D7#$C1#$CE#$CE#$D1'');
 
-  { 4. Довжина 8 записана молодшим байтом. }
-  Check(B[0] = 8, 'перший байт — довжина 8');
+  { 4. ������� 8 �������� �������� ������. }
+  Check(B[0] = 8, #$D0#$C5#$D2#$DB#$C9#$CA' '#$C2#$C1#$CA#$D4' - '#$C4#$CF#$D7#$D6#$C9#$CE#$C1' 8');
 
-  { 5. Рядок довжиною 9 дає 8 + 9 + 7 = 24 байти. }
+  { 5. ����� �������� 9 ��� 8 + 9 + 7 = 24 �����. }
   B := Encoded('abcdefghi');
-  Check(Length(B) = 24, '«abcdefghi» кодується у 24 байти');
-  Check(B[0] = 9, 'перший байт — довжина 9');
+  Check(Length(B) = 24, '"abcdefghi" '#$CB#$CF#$C4#$D5#$A4#$D4#$D8#$D3#$D1' '#$D5' 24 '#$C2#$C1#$CA#$D4#$C9'');
+  Check(B[0] = 9, #$D0#$C5#$D2#$DB#$C9#$CA' '#$C2#$C1#$CA#$D4' - '#$C4#$CF#$D7#$D6#$C9#$CE#$C1' 9');
 
-  WriteLn('bazar_nar selftest: ', Failures, ' збоїв');
+  WriteLn('bazar_nar selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7'');
   if Failures = 0 then
-    WriteLn('усі перевірки пройдено');
+    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF'');
   Halt(Failures);
 end.

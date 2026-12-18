@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п п╟я─п╨п╟я│ п©я─п╬пЁя─п╟п╪п╦ (ADR 0035). п÷я─п╬пЁя─п╟п╪п╟ п╬пЁп╬п╩п╬я┬я┐я■ п╫п╟п╥п╡я┐, п╢я√я≈ я┌п╟ я▐п╨ я│п╣п╠п╣ п╫п╟п╪п╟п╩я▌п╡п╟я┌п╦;
-  п╡я√п╨п╫п╬, я│я┌я─я√я┤п╨я┐ п╪п╣п╫я▌, п╨п╩п╟п╡я√я┬я√ п╧ п╡я┐я│п╟ п╢п╟я■ я│п╦я│я┌п╣п╪п╟. п╒п╬п╧ я│п╟п╪п╦п╧ п╨п╬п╢ п©я─п╟я├я▌я■ я┐ б╚п▓п╦я┬п╫я√б╩
-  п╫п╟ я┘п╬я│я┌я√ п╧ я┐ п╡п╩п╟я│п╫п╬п╪я┐ я▐п╢я─я√: я└п╟п╧п╩я√п╡, SysUtils я√ п╢п╦п╫п╟п╪я√я┤п╫п╬я≈ п©п╟п╪'я▐я┌я√ я┌я┐я┌ п╫п╣п╪п╟.
+  Каркас програми (ADR 0035). Програма оголошу╓ назву, д╕╖ та як себе намалювати;
+  в╕кно, стр╕чку меню, клав╕ш╕ й вуса да╓ система. Той самий код працю╓ у "Вишн╕"
+  на хост╕ й у власному ядр╕: файл╕в, SysUtils ╕ динам╕чно╖ пам'ят╕ тут нема.
 
-  п■п╡п╟ п╡п╦п╢п╦ п©я─п╬пЁя─п╟п╪. п²п╬п╡п╟ (AppDefine) п╫п╣ п╪п╟я■ п╫я√я┤п╬пЁп╬ я│п╡п╬пЁп╬, п╨я─я√п╪ п╢я√п╧ я√ п╪п╟п╩я▌п╡п╟п╫п╫я▐.
-  п²п╟я▐п╡п╫п╟ п╥ п╡п╩п╟я│п╫п╦п╪ п╡я√п╨п╫п╬п╪ (AppAdopt: я─п╣п╢п╟п╨я┌п╬я─, п п╬п╪п╟п╫п╢п╣я─) п╬пЁп╬п╩п╬я┬я┐я■ п╢я√я≈ я▐п╨ п╨п╬п╪п╟п╫п╢п╦,
-  я▐п╨я√ п╡п╤п╣ п╡п╪я√я■ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦, я√ п╢я√я│я┌п╟я■ п╥ п╫п╦я┘ я┌я┐ я│п╟п╪я┐ я│я┌я─я√я┤п╨я┐ п╪п╣п╫я▌ я┌п╟ п╡я┐я│п╟.
+  Два види програм. Нова (AppDefine) не ма╓ н╕чого свого, кр╕м д╕й ╕ малювання.
+  Наявна з власним в╕кном (AppAdopt: редактор, Командер) оголошу╓ д╕╖ як команди,
+  як╕ вже вм╕╓ виконувати, ╕ д╕ста╓ з них ту саму стр╕чку меню та вуса.
 
-  п≈я─п╟п╥п╬п╨: vy_lichylnyk. п²п╬п╡п╟ п©я─п╬пЁя─п╟п╪п╟ я─п╣я■я│я┌я─я┐я■я┌я▄я│я▐ я┐ vy_programs.
+  Зразок: vy_lichylnyk. Нова програма ре╓стру╓ться у vy_programs.
 }
 unit vy_app;
 
@@ -21,15 +21,15 @@ uses
   vy_region, vy_cells, vy_actions, vy_action_dispatch, vy_krona, vy_wm;
 
 const
-  AppFirstUser = 8;      { п╫п╬п╪п╣я─п╦ п©я─п╬пЁя─п╟п╪ я┐ TWm.Apps: п©п╣я─я┬я√ п╡я√я│я√п╪ п╥п╟п╧п╫я▐я┌я√ я│п╦я│я┌п╣п╪п╬я▌ }
+  AppFirstUser = 8;      { номери програм у TWm.Apps: перш╕ в╕с╕м зайнят╕ системою }
   AppUserMax = AppMax - AppFirstUser;
   AppSearchMax = 64;
-  AppActionMax = 32;     { п╢я√п╧ я┐ п╬п╢п╫я√я■я≈ п©я─п╬пЁя─п╟п╪п╦ }
-  AppSourceMax = 4;      { п╬я│п╫п╬п╡п╫п╣ п╢п╤п╣я─п╣п╩п╬ п©я─п╬пЁя─п╟п╪п╦ я┌п╟ я│п╦я│я┌п╣п╪п╫я√ п╢п╤п╣я─п╣п╩п╟ я≈я≈ п╡я√п╨п╫п╟ }
-  CmdLaunch = 300;       { CmdLaunch + P: п╡я√п╢п╨я─п╦я┌п╦ п©я─п╬пЁя─п╟п╪я┐ P }
+  AppActionMax = 32;     { д╕й у одн╕╓╖ програми }
+  AppSourceMax = 4;      { основне джерело програми та системн╕ джерела ╖╖ в╕кна }
+  CmdLaunch = 300;       { CmdLaunch + P: в╕дкрити програму P }
 
 type
-  { п╒п╦п╪я┤п╟я│п╬п╡п╦п╧ п©п╣я─п╣я┘я√п╢п╫п╦п╧ я┌п╦п© п╢п╩я▐ я│я┌п╟я─п╦я┘ я┤п╦я┌п╟я┤я√п╡; п╫п╬п╡п╦п╧ п╨п╬п╢ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ п╨п╬п©я√я≈. }
+  { Тимчасовий перех╕дний тип для старих читач╕в; новий код використову╓ коп╕╖. }
   PActionRegistry = ^TActionRegistry;
 
   TAppSearchHit = record
@@ -45,51 +45,51 @@ type
 
   TAppProc = procedure;
   TAppDraw = procedure(var G: TCellGrid);
-  { True, я▐п╨я┴п╬ п©я─п╬пЁя─п╟п╪п╟ п╡п╥я▐п╩п╟ п╨п╩п╟п╡я√я┬я┐ (п╫п╟п╠я√я─ я┌п╣п╨я│я┌я┐, я│я┌я─я√п╩п╨п╦). п■я√я≈ п╥ п╪п╣п╫я▌ я│я▌п╢п╦ п╫п╣ п╡я┘п╬п╢я▐я┌я▄. }
+  { True, якщо програма взяла клав╕шу (наб╕р тексту, стр╕лки). Д╕╖ з меню сюди не входять. }
   TAppKey = function(Key, Mods: LongInt): Boolean;
 
 
-{ п²п╬п╡п╟ п©я─п╬пЁя─п╟п╪п╟: я≈я≈ п╫п╬п╪п╣я─ п╟п╠п╬ -1, я▐п╨я┴п╬ п╪я√я│я├я▐ п╫п╣п╪п╟ я┤п╦ п╫п╟п╥п╡п╟ п©п╬я─п╬п╤п╫я▐. }
+{ Нова програма: ╖╖ номер або -1, якщо м╕сця нема чи назва порожня. }
 function AppDefine(const Name: string; Cols, Rows: LongInt; Draw: TAppDraw): LongInt;
 procedure AppOnKey(P: LongInt; OnKey: TAppKey);
-{ п■я√я▐ п©я─п╬пЁя─п╟п╪п╦. Menu я├п╣ п╥п╟пЁп╬п╩п╬п╡п╬п╨ я┐ я│я┌я─я√я┤я├я√, Shortcut '' п╟п╠п╬ п╥п╟я┌п╡п╣я─п╢п╤п╣п╫п╟ п╨п╬п╪п╠я√п╫п╟я├я√я▐
-  (docs/UI-SHORTCUTS.md). False я√ п©п╬я▐я│п╫п╣п╫п╫я▐ п╡ AppError, я▐п╨я┴п╬ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐ п╫п╣пЁп╬п╢я▐я┴п╣. }
+{ Д╕я програми. Menu це заголовок у стр╕чц╕, Shortcut '' або затверджена комб╕нац╕я
+  (docs/UI-SHORTCUTS.md). False ╕ пояснення в AppError, якщо оголошення негодяще. }
 function AppAction(P: LongInt; const Id, Menu, Caption, Shortcut: string; Run: TAppProc): Boolean;
-{ п▓п╪п╦п╨п╟я■ п╟п╠п╬ п╡п╦п╪п╦п╨п╟я■ п╢я√я▌; п╢п╩я▐ п╡п╦п╪п╨п╫п╣п╫п╬я≈ п©п╬я┌я─я√п╠п╫п╟ п©я─п╦я┤п╦п╫п╟. }
+{ Вмика╓ або вимика╓ д╕ю; для вимкнено╖ потр╕бна причина. }
 function AppEnable(P: LongInt; const Id: string; Enabled: Boolean; const Reason: string): Boolean;
 function AppError: string;
 
-{ п÷я─п╬пЁя─п╟п╪п╟ п╥ п╡п╩п╟я│п╫п╦п╪ п╡я√п╨п╫п╬п╪: AppId я├п╣ я≈я≈ п╫п╬п╪п╣я─ я┐ TWm.Apps, Kind п╡п╦п╢ я≈я≈ п╡я√п╨п╫п╟.
-  п÷п╬п╡п╣я─я┌п╟я■ AppId п╟п╠п╬ -1. п■п╟п╩я√ п╡я│я√ п╡п╦п╨п╩п╦п╨п╦ п©я─п╦п╧п╪п╟я▌я┌я▄ я├п╣п╧ п╫п╬п╪п╣я─. }
+{ Програма з власним в╕кном: AppId це ╖╖ номер у TWm.Apps, Kind вид ╖╖ в╕кна.
+  Поверта╓ AppId або -1. Дал╕ вс╕ виклики приймають цей номер. }
 function AppAdopt(const Name: string; AppId, Kind: LongInt): LongInt;
 function AppDeclared(App: LongInt): Boolean;
-{ п■я√я▐, я▐п╨я┐ п╡п╦п╨п╬п╫я┐я■ п╫п╟я▐п╡п╫п╟ п╨п╬п╪п╟п╫п╢п╟ Cmd (я│п╦я│я┌п╣п╪п╫п╟ cm... п╟п╠п╬ п©я─п╬пЁя─п╟п╪п╫п╟ CmdAppBase + N). }
+{ Д╕я, яку викону╓ наявна команда Cmd (системна cm... або програмна CmdAppBase + N). }
 function AppCommand(P: LongInt; const Id, Menu, Caption, Shortcut: string; Cmd: LongInt): Boolean;
-{ п═п╦я│п╨п╟ п©п╣я─п╣п╢ п╫п╟я│я┌я┐п©п╫п╬я▌ п╬пЁп╬п╩п╬я┬п╣п╫п╬я▌ п╢я√я■я▌. }
+{ Риска перед наступною оголошеною д╕╓ю. }
 procedure AppSeparator(P: LongInt);
-{ п■я√я▐ п╧п╢п╣ п╫п╟ п╡я┐я│п╟ (я┐ п©п╬я─я▐п╢п╨я┐ п╡п╦п╨п╩п╦п╨я√п╡). п▒п╣п╥ п╤п╬п╢п╫п╬пЁп╬ п╡п╦п╨п╩п╦п╨я┐ п╠п╣я─я┐я┌я▄я│я▐ п©п╣я─я┬я√ п╢п╬я│я┌я┐п©п╫я√. }
+{ Д╕я йде на вуса (у порядку виклик╕в). Без жодного виклику беруться перш╕ доступн╕. }
 procedure AppWhisker(P: LongInt; const Id: string);
 
-{ п▒п╣п╥п©п╣я┤п╫п╟ п©я─п╬я■п╨я├я√я▐ п╢я√п╧ п©я─п╬пЁя─п╟п╪п╦ п╥ я■п╢п╦п╫п╬пЁп╬ я─п╣я■я│я┌я─я┐ п я─п╬п╫п╦. п÷п╬п╡п╣я─я┌п╟я■ п╨п╬п©я√я≈,
-  п╫п╣ mutable pointer; п╩п╬п╨п╟п╩я▄п╫п╦п╧ п©п╬я─я▐п╢п╬п╨ п╡я√п╢п©п╬п╡я√п╢п╟я■ я√п╫п╢п╣п╨я│п╟п╪ п╪п╣п╫я▌ п╧ п╡я┐я│я√п╡. }
+{ Безпечна про╓кц╕я д╕й програми з ╓диного ре╓стру Крони. Поверта╓ коп╕╖,
+  не mutable pointer; локальний порядок в╕дпов╕да╓ ╕ндексам меню й вус╕в. }
 function AppActionCount(P: LongInt): LongInt;
 function AppActionSnapshot(P: LongInt; out Snapshot: TActionRegistry): Boolean;
-{ п■п╬п╢п╟я■ п╡п╩п╟я│п╫я┐ п╢я√я▌ п©я─п╬пЁя─п╟п╪п╦ п╢п╬ п я─п╬п╫п╦ п╠п╣п╥ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬я≈ п©я─п╦п╡'я▐п╥п╨п╦ п╢п╬ п╪п╣п╫я▌. }
+{ Дода╓ власну д╕ю програми до Крони без автоматично╖ прив'язки до меню. }
 function AppActionRegister(P: LongInt; const Action: TActionSpec;
   out Error: TActionError): Boolean;
-{ п≈п╫п╟я┘п╬п╢п╦я┌я▄ п╢я√я▌ я┐ п╩п╬п╨п╟п╩я▄п╫я√п╧ п©я─п╬я■п╨я├я√я≈ п©я─п╬пЁя─п╟п╪п╦. }
+{ Знаходить д╕ю у локальн╕й про╓кц╕╖ програми. }
 function AppActionFind(P: LongInt; const Id: string): LongInt;
-{ п╖п╦я┌п╟я■ п╨п╬п©я√я▌ п╢я√я≈ п╥ п╩п╬п╨п╟п╩я▄п╫п╬я≈ п©я─п╬я■п╨я├я√я≈ п©я─п╬пЁя─п╟п╪п╦. }
+{ Чита╓ коп╕ю д╕╖ з локально╖ про╓кц╕╖ програми. }
 function AppActionAt(P, Index: LongInt; out Action: TActionSpec): Boolean;
-{ п╒п╦п╪я┤п╟я│п╬п╡п╦п╧ snapshot-pointer п╢п╩я▐ п╥п╟я│я┌п╟я─я√п╩п╬пЁп╬ п├п╫я│я┌п╟п╩я▐я┌п╬я─п╟.
-  п²п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦ п╧ п╫п╣ п╥п╠п╣я─я√пЁп╟я┌п╦ п©я√я│п╩я▐ п╫п╟я│я┌я┐п©п╫п╬пЁп╬ п╡п╦п╨п╩п╦п╨я┐ AppActionRegistry;
-  п╫п╬п╡п╦п╧ п╨п╬п╢ п╪п╟я■ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ AppActionSnapshot/AppActionAt. }
+{ Тимчасовий snapshot-pointer для застар╕лого ╤нсталятора.
+  Не зм╕нювати й не збер╕гати п╕сля наступного виклику AppActionRegistry;
+  новий код ма╓ використовувати AppActionSnapshot/AppActionAt. }
 function AppActionRegistry(P: LongInt): PActionRegistry;
-{ п■п╬п╢п╟я■ я│п╦я│я┌п╣п╪п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╢п╬ п©я─п╬я■п╨я├я√я≈ п╡я√п╨п╫п╟, п╫п╣ п╥п╪я√п╫я▌я▌я┤п╦ п╧п╬пЁп╬ п╡п╩п╟я│п╫п╦п╨п╟. }
+{ Дода╓ системне джерело до про╓кц╕╖ в╕кна, не зм╕нюючи його власника. }
 function AppAddSource(P: LongInt; const Source: TActionSource): Boolean;
 
-{ п║п©я√п╩я▄п╫я√ п╬п©п╣я─п╟я├я√я≈ п╢п╩я▐ я│п╦я│я┌п╣п╪п╫п╦я┘ п╢п╤п╣я─п╣п╩, п╢я─п╟п╧п╡п╣я─я√п╡ я√ я│п╩я┐п╤п╠ п я─п╬п╫п╦.
-  п√п╬п╢п╫п╟ п╥ п╫п╦я┘ п╫п╣ п©п╬п╡п╣я─я┌п╟я■ п╥п╪я√п╫я▌п╡п╟п╫п╬пЁп╬ п╢п╬я│я┌я┐п©я┐ п╢п╬ п╡п╫я┐я┌я─я√я┬п╫я√я┘ я─п╣я■я│я┌я─я√п╡. }
+{ Сп╕льн╕ операц╕╖ для системних джерел, драйвер╕в ╕ служб Крони.
+  Жодна з них не поверта╓ зм╕нюваного доступу до внутр╕шн╕х ре╓стр╕в. }
 function AppKronaConnectSource(const Source: TActionSource;
   const Specs: array of TActionSpec; OwnerContext: LongInt;
   Execute: TActionExecutorProc; out Error: TActionError): Boolean;
@@ -105,44 +105,44 @@ function AppKronaSetActionState(const Source: TActionSource;
 function AppKronaFindAction(const Identifier: string): LongInt;
 function AppKronaReadAction(Index: LongInt; out Action: TActionSpec): Boolean;
 
-{ п÷п╣я─п╣п╡я√я─я▐я■ п╨п╬п╪п╟п╫п╢я┐ AppAdopt я┤п╣я─п╣п╥ я┌п╬п╧ я│п╟п╪п╦п╧ п╢п╦я│п©п╣я┌я┤п╣я─ п я─п╬п╫п╦ п©п╣я─п╣п╢ п©п╣я─п╣п╢п╟я┤п╣я▌
-  п╢п╬ п╫п╟я▐п╡п╫п╬пЁп╬ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ п╬п╠я─п╬п╠п╫п╦п╨п╟ я┐ vy_run. }
+{ Перев╕ря╓ команду AppAdopt через той самий диспетчер Крони перед передачею
+  до наявного системного обробника у vy_run. }
 function AppCommandDispatch(P, Cmd: LongInt): Boolean;
-{ п■п╟я■ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫я√п╧ п╢я√я≈ п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╪п╣п╫я▌. п■п╩я▐ п╡п╩п╟я│п╫п╬я≈ п╢я√я≈ п©я─п╬пЁя─п╟п╪п╦ п©п╬я┌я─я√п╠п╣п╫ Run;
-  п╥п╬п╡п╫я√я┬п╫я▌ п╢я√я▌ п╡п╦п╨п╬п╫я┐я■ п╡п╩п╟я│п╫п╦п╨ п╢п╤п╣я─п╣п╩п╟ п я─п╬п╫п╦, я┌п╬п╪я┐ Run п╢п╩я▐ п╫п╣я≈ п╪п╟я■ п╠я┐я┌п╦ nil.
-  п÷п╬п╡п╣я─я┌п╟я■ False я√ п©п╬я▐я│п╫п╣п╫п╫я▐ п╡ AppError, я▐п╨я┴п╬ п╢я√я▐ п╫п╣п©я─п╦п╢п╟я┌п╫п╟ я┤п╦ п╡п╤п╣ п©я─п╦п╡'я▐п╥п╟п╫п╟. }
+{ Да╓ заре╓строван╕й д╕╖ заголовок меню. Для власно╖ д╕╖ програми потр╕бен Run;
+  зовн╕шню д╕ю викону╓ власник джерела Крони, тому Run для не╖ ма╓ бути nil.
+  Поверта╓ False ╕ пояснення в AppError, якщо д╕я непридатна чи вже прив'язана. }
 function AppActionBind(P: LongInt; const Id, Menu: string; Run: TAppProc): Boolean;
-{ п п╩п╟п╢п╣ я│я┌я─я√я┤п╨я┐ п╪п╣п╫я▌ п©я─п╬пЁя─п╟п╪п╦ я┐ Wm. п■п╩я▐ п©я─п╬пЁя─п╟п╪ AppDefine я├п╣ я─п╬п╠п╦я┌я▄ AppOpen. }
+{ Кладе стр╕чку меню програми у Wm. Для програм AppDefine це робить AppOpen. }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 
-{ п÷п╬я┬я┐п╨ п╢я√я≈ п╡ я┐я│я√я┘ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╦я┘ п©я─п╬пЁя─п╟п╪п╟я┘ п╨п╟я─п╨п╟я│п╟.
+{ Пошук д╕╖ в ус╕х заре╓строваних програмах каркаса.
 
-  п▓п╨п╩я▌я┤п╟я■ AppDefine я√ AppAdopt. п÷п╬п╡п╣я─я┌п╟я■ п╩п╦я┬п╣ п©я─п╦п╡'я▐п╥п╟п╫я√ п╢п╬ п╪п╣п╫я▌ п╢я√я≈:
-  п╫п╣п╥п╟п╡п╣я─я┬п╣п╫я√ п╢п╣п╨п╩п╟я─п╟я├я√я≈ п╥п╬п╡п╫я√я┬п╫я√я┘ я─п╣я■я│я┌я─п╟я┌п╬я─я√п╡ п╫п╣ я■ п╨п╬п╪п╟п╫п╢п╟п╪п╦ UI.
-  п÷п╬я─я▐п╢п╬п╨ Б─■ п╥п╟ п╬я├я√п╫п╨п╬я▌; п©я─п╦ я─я√п╡п╫п╦я┘ п╬я├я√п╫п╨п╟я┘ п©п╬я─я▐п╢п╬п╨ я│п╩п╬я┌я√п╡ п©я─п╬пЁя─п╟п╪
-  я√ я─п╣я■я│я┌я─я┐ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐, я┌п╬п╤ я─п╣п╥я┐п╩я▄я┌п╟я┌ я│я┌п╟п╠я√п╩я▄п╫п╦п╧ п╪я√п╤ п╥п╟п©я┐я│п╨п╟п╪п╦. }
+  Включа╓ AppDefine ╕ AppAdopt. Поверта╓ лише прив'язан╕ до меню д╕╖:
+  незавершен╕ декларац╕╖ зовн╕шн╕х ре╓стратор╕в не ╓ командами UI.
+  Порядок - за оц╕нкою; при р╕вних оц╕нках порядок слот╕в програм
+  ╕ ре╓стру збер╕га╓ться, тож результат стаб╕льний м╕ж запусками. }
 function AppSearchActions(const Query: ShortString): TAppSearchResult;
-{ п▒п╣п╥п©п╣я┤п╫п╣ я┤п╦я┌п╟п╫п╫я▐ п╥п╫п╟п╧п╢п╣п╫п╬я≈ п╢я√я≈ п╢п╩я▐ UI: п╫п╟п╥п╡п╟ п©я─п╬пЁя─п╟п╪п╦, я│п©п╣я├п╦я└я√п╨п╟я├я√я▐ п╧ п╨п╬п╪п╟п╫п╢п╟.
-  п▓я√п╢п╢п╟я■ п╨п╬п©я√я▌, п╟ п╫п╣ mutable pointer п╢п╬ п╡п╫я┐я┌я─я√я┬п╫я▄п╬пЁп╬ я─п╣я■я│я┌я─я┐. }
+{ Безпечне читання знайдено╖ д╕╖ для UI: назва програми, специф╕кац╕я й команда.
+  В╕дда╓ коп╕ю, а не mutable pointer до внутр╕шнього ре╓стру. }
 function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: ShortString;
   out Action: TActionSpec; out Command: LongInt): Boolean;
-{ п я√п╩я▄п╨я√я│я┌я▄ п©я─п╬пЁя─п╟п╪ AppDefine; п╡п╬п╫п╦ п╪п╟я▌я┌я▄ п╫п╬п╪п╣я─п╦ AppFirstUser .. AppFirstUser+AppCount-1. }
+{ К╕льк╕сть програм AppDefine; вони мають номери AppFirstUser .. AppFirstUser+AppCount-1. }
 function AppCount: LongInt;
 function AppTitle(P: LongInt): string;
-{ п╖п╦ п╫п╟п╩п╣п╤п╦я┌я▄ п╡я√п╨п╫п╬ п╥ я├п╦п╪ AppId п╨п╟я─п╨п╟я│я┐. }
+{ Чи належить в╕кно з цим AppId каркасу. }
 function AppOwns(App: LongInt): Boolean;
 
-{ п▓я√п╢п╨я─п╦п╡п╟я■ п╡я√п╨п╫п╬ п©я─п╬пЁя─п╟п╪п╦ п╟п╠п╬ п╡п╦п╫п╬я│п╦я┌я▄ п╫п╟я▐п╡п╫п╣ п╫п╟п©п╣я─п╣п╢. }
+{ В╕дкрива╓ в╕кно програми або виносить наявне наперед. }
 function AppOpen(var Wm: TWm; P: LongInt; var Damage: TRegion): Boolean;
-{ п п╩п╟п╡я√я┬п╟ п╢п╩я▐ п╟п╨я┌п╦п╡п╫п╬я≈ п©я─п╬пЁя─п╟п╪п╦ п╨п╟я─п╨п╟я│я┐: п╢я√я▐ п╥ п╪п╣п╫я▌ п╟п╠п╬ п╡п╩п╟я│п╫п╟ п╨п╩п╟п╡я√я┬п╟. }
+{ Клав╕ша для активно╖ програми каркасу: д╕я з меню або власна клав╕ша. }
 function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
-{ п║п╦я│я┌п╣п╪п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╪п╟я■ п©п╣я─п╣п╡п╟пЁя┐ п╫п╟п╢ я│п©п╬п╩я┐я┤п╣п╫п╫я▐п╪ п╟п╨я┌п╦п╡п╫п╬я≈ п©я─п╬пЁя─п╟п╪п╦
-  (docs/UI-SHORTCUTS.md). п╗я┐п╨п╟я■ п╡ я─п╣я■я│я┌я─п╟я┘ я┐я│я√я┘ п©я─п╬пЁя─п╟п╪ п╢я√я▌ пЁя─я┐п©п╦ 'system'
-  п╥ я┌п╟п╨п╬я▌ п╨п╩п╟п╡я√я┬п╣я▌; п©п╬п╡п╣я─я┌п╟я■ п╫п╬п╪п╣я─ п©я─п╬пЁя─п╟п╪п╦ п╟п╠п╬ -1. }
+{ Системне сполучення ма╓ перевагу над сполученням активно╖ програми
+  (docs/UI-SHORTCUTS.md). Шука╓ в ре╓страх ус╕х програм д╕ю групи 'system'
+  з такою клав╕шею; поверта╓ номер програми або -1. }
 function AppSystemShortcut(Key, Mods: LongInt; out ActionIndex: LongInt): LongInt;
-{ п÷я─п╟п╡п╟ п╨п╫п╬п©п╨п╟ п╡ п╟п╨я┌п╦п╡п╫п╬п╪я┐ п╡я√п╨п╫я√ п©я─п╬пЁя─п╟п╪п╦: п╡я┐я│п╟ п╥ я≈я≈ п╢п╬я│я┌я┐п©п╫п╦п╪п╦ п╢я√я▐п╪п╦. }
+{ Права кнопка в активному в╕кн╕ програми: вуса з ╖╖ доступними д╕ями. }
 function AppContextMenu(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
-{ п▓п╦п╨п╬п╫я┐я■ п╨п╬п╪п╟п╫п╢п╦ п©я─п╬пЁя─п╟п╪ п╨п╟я─п╨п╟я│я┐ п╥ я┤п╣я─пЁп╦ п╡я√п╨п╬п╫п╫п╬пЁп╬ п╪п╣п╫п╣п╢п╤п╣я─п╟. }
+{ Викону╓ команди програм каркасу з черги в╕конного менеджера. }
 procedure AppDispatch(var Wm: TWm; var Damage: TRegion);
 
 implementation
@@ -169,11 +169,11 @@ type
     ActionCount: LongInt;
     Run: array[0..AppActionMax - 1] of TAppProc;
     Menu: array[0..AppActionMax - 1] of string[31];
-    Changed: Boolean;    { я│я┌п╟п╫ п╢я√п╧ п╥п╪я√п╫п╦п╡я│я▐: п╪п╣п╫я▌ я┌я─п╣п╠п╟ я│п╨п╩п╟я│я┌п╦ п╫п╟п╫п╬п╡п╬ }
+    Changed: Boolean;    { стан д╕й зм╕нився: меню треба скласти наново }
   end;
 
 var
-  Programs: array[0..AppMax - 1] of TProgram;   { я√п╫п╢п╣п╨я│ я├п╣ AppId }
+  Programs: array[0..AppMax - 1] of TProgram;   { ╕ндекс це AppId }
   Count: LongInt = 0;
   LastError: string[127] = '';
   Krona: TKrona;
@@ -287,7 +287,7 @@ begin
   Result.Count := 0;
   if Query = '' then
     Exit;
-  { AppDefine п╧ AppAdopt я┤п╦я┌п╟я▌я┌я▄ я│п╡п╬я≈ п©я─п╬я■п╨я├я√я≈ п╥ п╬п╢п╫п╬пЁп╬ я─п╣я■я│я┌я─я┐ п я─п╬п╫п╦. }
+  { AppDefine й AppAdopt читають сво╖ про╓кц╕╖ з одного ре╓стру Крони. }
   for P := 0 to AppMax - 1 do
     if Programs[P].Declared and
        ProgramActionSnapshot(P, SearchProjectionSnapshot) then
@@ -296,14 +296,14 @@ begin
       for I := 0 to Local.Count - 1 do
       begin
         ActionIndex := Local.Hits[I].Index;
-        { п²п╣п©я─п╦п╡'я▐п╥п╟п╫я√ п╢п╣п╨п╩п╟я─п╟я├я√я≈ п╫п╣ я■ п╨п╬п╪п╟п╫п╢п╟п╪п╦ UI. }
+        { Неприв'язан╕ декларац╕╖ не ╓ командами UI. }
         if (ActionIndex < 0) or (ActionIndex >= Programs[P].ActionCount) or
            (ActionIndex >= AppActionMax) then
           Continue;
         if Programs[P].Menu[ActionIndex] = '' then
           Continue;
         S := Local.Hits[I].Score;
-        { ActionSearch я┐п╤п╣ п╥п╫п╦п╤я┐я■ п╬я├я√п╫п╨я┐ п╫п╣п╢п╬я│я┌я┐п©п╫п╬я≈ п╢я√я≈ я─я√п╡п╫п╬ п╫п╟ п╬п╢п╦п╫п╦я├я▌. }
+        { ActionSearch уже знижу╓ оц╕нку недоступно╖ д╕╖ р╕вно на одиницю. }
         if (Result.Count = AppSearchMax) and
            (S <= Result.Hits[AppSearchMax - 1].Score) then
           Continue;
@@ -395,7 +395,7 @@ var
 begin
   Result := 0;
   for I := 0 to Programs[P].ActionCount - 1 do
-    if Programs[P].Menu[I] <> 'п╓п╟п╧п╩' then
+    if Programs[P].Menu[I] <> #$E6#$C1#$CA#$CC'' then
     begin
       Seen := False;
       for J := 0 to I - 1 do
@@ -409,8 +409,8 @@ begin
     end;
 end;
 
-{ п я√п╩я▄п╨я√я│я┌я▄ п©я┐п╫п╨я┌я√п╡ п©я√я│п╩я▐ я─п╣я■я│я┌я─п╟я├я√я≈ п╫п╬п╡п╬я≈ п╢я√я≈, п╡п╨п╩я▌я┤п╫п╬ п╥ я─п╦я│п╨п╟п╪п╦.
-  б╚п╓п╟п╧п╩б╩ я─п╣п╥п╣я─п╡я┐я■ я─п╦я│п╨я┐ п╧ б╚п≈п╟п╨я─п╦я┌п╦ п╡я√п╨п╫п╬б╩; б╚п▓я√п╨п╫п╬б╩ п╥п╟я─п╣п╥п╣я─п╡п╬п╡п╟п╫п╣ п©п╬п╡п╫я√я│я┌я▌. }
+{ К╕льк╕сть пункт╕в п╕сля ре╓страц╕╖ ново╖ д╕╖, включно з рисками.
+  "Файл" резерву╓ риску й "Закрити в╕кно"; "В╕кно" зарезервоване повн╕стю. }
 function MenuItemsAfterAppend(P: LongInt; const Menu: string): LongInt;
 var
   I, Seen: LongInt;
@@ -427,11 +427,11 @@ begin
     end;
   if Programs[P].PendingSeparator and (Seen > 0) then
     Inc(Result);
-  Inc(Result);  { п╫п╬п╡п╟ п╢я√я▐ }
-  if Menu = 'п╓п╟п╧п╩' then
+  Inc(Result);  { нова д╕я }
+  if Menu = #$E6#$C1#$CA#$CC'' then
   begin
-    { п÷п╬п╡п╫п╟ я│п╦я│я┌п╣п╪п╫п╟ пЁя─я┐п©п╟ я─п╣п╥п╣я─п╡я┐я■ я─п╦я│п╨я┐, п╢п╡я√ power-п╢я√я≈, я─п╦я│п╨я┐ п╧ п╥п╟п╨я─п╦я┌я┌я▐.
-      п╞п╨я┴п╬ п©я─п╬пЁя─п╟п╪п╟ п╡п╤п╣ п╬пЁп╬п╩п╬я│п╦п╩п╟ п╬п╠п╦п╢п╡я√ п╢я√я≈, п╩п╦я┬п╟я▌я┌я▄я│я▐ п╩п╦я┬п╣ я─п╦я│п╨п╟ п╧ п╥п╟п╨я─п╦я┌я┌я▐. }
+    { Повна системна група резерву╓ риску, дв╕ power-д╕╖, риску й закриття.
+      Якщо програма вже оголосила обидв╕ д╕╖, лишаються лише риска й закриття. }
     if (AppActionFind(P, SystemActionShutdown) < 0) or
        (AppActionFind(P, SystemActionReboot) < 0) then
       Inc(Result, 5)
@@ -480,7 +480,7 @@ begin
   if (Name = '') or (Length(Name) > 31) or (AppId < 0) or
      (AppId >= AppFirstUser) or Valid(AppId) then
   begin
-    LastError := 'п©п╬я┌я─я√п╠п╫п╟ п╫п╟п╥п╡п╟ п╢п╬ 31 п╠п╟п╧я┌п╟ п╧ п╡я√п╩я▄п╫п╦п╧ я│п╦я│я┌п╣п╪п╫п╦п╧ п╫п╬п╪п╣я─';
+    LastError := #$D0#$CF#$D4#$D2#$A6#$C2#$CE#$C1' '#$CE#$C1#$DA#$D7#$C1' '#$C4#$CF' 31 '#$C2#$C1#$CA#$D4#$C1' '#$CA' '#$D7#$A6#$CC#$D8#$CE#$C9#$CA' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C9#$CA' '#$CE#$CF#$CD#$C5#$D2'';
     Exit(-1);
   end;
   if not Init(AppId, Kind, Name) then
@@ -492,9 +492,9 @@ function AppDefine(const Name: string; Cols, Rows: LongInt; Draw: TAppDraw): Lon
 begin
   LastError := '';
   if (Name = '') or (Length(Name) > 31) or (not Assigned(Draw)) then
-    LastError := 'п©я─п╬пЁя─п╟п╪я√ п©п╬я┌я─я√п╠п╫я√ п╫п╟п╥п╡п╟ п╢п╬ 31 п╠п╟п╧я┌п╟ п╧ п╪п╟п╩я▌п╡п╟п╫п╫я▐'
+    LastError := #$D0#$D2#$CF#$C7#$D2#$C1#$CD#$A6' '#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$A6' '#$CE#$C1#$DA#$D7#$C1' '#$C4#$CF' 31 '#$C2#$C1#$CA#$D4#$C1' '#$CA' '#$CD#$C1#$CC#$C0#$D7#$C1#$CE#$CE#$D1''
   else if Count >= AppUserMax then
-    LastError := 'п╫п╣п╪п╟я■ п╪я√я│я├я▐ п╢п╩я▐ я┴п╣ п╬п╢п╫я√я■я≈ п©я─п╬пЁя─п╟п╪п╦';
+    LastError := #$CE#$C5#$CD#$C1#$A4' '#$CD#$A6#$D3#$C3#$D1' '#$C4#$CC#$D1' '#$DD#$C5' '#$CF#$C4#$CE#$A6#$A4#$A7' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C9'';
   if LastError <> '' then
     Exit(-1);
   Result := AppFirstUser + Count;
@@ -515,7 +515,7 @@ begin
     Programs[P].OnKey := OnKey;
 end;
 
-{ п║п©я√п╩я▄п╫п╣ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐; Cmd < 0 п╬п╥п╫п╟я┤п╟я■ п╡п╩п╟я│п╫п╦п╧ п╬п╠я─п╬п╠п╫п╦п╨ Run. }
+{ Сп╕льне оголошення; Cmd < 0 означа╓ власний обробник Run. }
 function Declare(P: LongInt; const Id, Menu, Caption, Shortcut: string; Run: TAppProc;
   Cmd: LongInt): Boolean;
 var
@@ -525,21 +525,21 @@ var
 begin
   Result := False;
   LastError := '';
-  if (not Valid(P)) or (Menu = '') or (Menu = 'п▓я√п╨п╫п╬') then
-    LastError := 'п╢я√я≈ п©п╬я┌я─я√п╠п╫я√ п©я─п╬пЁя─п╟п╪п╟ п╧ п╡п╩п╟я│п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╪п╣п╫я▌'
+  if (not Valid(P)) or (Menu = '') or (Menu = #$F7#$A6#$CB#$CE#$CF'') then
+    LastError := #$C4#$A6#$A7' '#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$A6' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$CA' '#$D7#$CC#$C1#$D3#$CE#$C9#$CA' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB' '#$CD#$C5#$CE#$C0''
   else if Length(Menu) > 31 then
-    LastError := 'п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╪п╣п╫я▌ п©п╣я─п╣п╡п╦я┴я┐я■ 31 п╠п╟п╧я┌'
+    LastError := #$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB' '#$CD#$C5#$CE#$C0' '#$D0#$C5#$D2#$C5#$D7#$C9#$DD#$D5#$A4' 31 '#$C2#$C1#$CA#$D4''
   else if Length(Caption) > 63 then
-    LastError := 'п©я√п╢п©п╦я│ п©я┐п╫п╨я┌я┐ п╪п╣п╫я▌ п©п╣я─п╣п╡п╦я┴я┐я■ 63 п╠п╟п╧я┌п╦'
+    LastError := #$D0#$A6#$C4#$D0#$C9#$D3' '#$D0#$D5#$CE#$CB#$D4#$D5' '#$CD#$C5#$CE#$C0' '#$D0#$C5#$D2#$C5#$D7#$C9#$DD#$D5#$A4' 63 '#$C2#$C1#$CA#$D4#$C9''
   else if Length(Id) > ActionIdentifierMax then
-    LastError := 'я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╢я√я≈ п©п╣я─п╣п╡п╦я┴я┐я■ 63 п╠п╟п╧я┌п╦'
-  else if (Menu <> 'п╓п╟п╧п╩') and (not HasMenuTitle(P, Menu)) and
+    LastError := #$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$C4#$A6#$A7' '#$D0#$C5#$D2#$C5#$D7#$C9#$DD#$D5#$A4' 63 '#$C2#$C1#$CA#$D4#$C9''
+  else if (Menu <> #$E6#$C1#$CA#$CC'') and (not HasMenuTitle(P, Menu)) and
           (MenuTitleCount(P) >= MenuTitles - 2) then
-    LastError := 'п╥п╟п╠п╟пЁп╟я┌п╬ п╥п╟пЁп╬п╩п╬п╡п╨я√п╡ п╪п╣п╫я▌: п╪п╟п╨я│п╦п╪я┐п╪ 8, п╨я─я√п╪ б╚п╓п╟п╧п╩б╩ я√ б╚п▓я√п╨п╫п╬б╩'
+    LastError := #$DA#$C1#$C2#$C1#$C7#$C1#$D4#$CF' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CB#$A6#$D7' '#$CD#$C5#$CE#$C0': '#$CD#$C1#$CB#$D3#$C9#$CD#$D5#$CD' 8, '#$CB#$D2#$A6#$CD' "'#$E6#$C1#$CA#$CC'" '#$A6' "'#$F7#$A6#$CB#$CE#$CF'"'
   else if MenuItemsAfterAppend(P, Menu) > MenuItemMax then
-    LastError := 'п╪п╣п╫я▌ б╚' + Menu + 'б╩ п╥п╟п©п╬п╡п╫п╣п╫п╣: п╪п╟п╨я│п╦п╪я┐п╪ 16 п©я┐п╫п╨я┌я√п╡ п╥ я─п╬п╥п╢я√п╩я▌п╡п╟я┤п╟п╪п╦'
+    LastError := #$CD#$C5#$CE#$C0' "' + Menu + '" '#$DA#$C1#$D0#$CF#$D7#$CE#$C5#$CE#$C5': '#$CD#$C1#$CB#$D3#$C9#$CD#$D5#$CD' 16 '#$D0#$D5#$CE#$CB#$D4#$A6#$D7' '#$DA' '#$D2#$CF#$DA#$C4#$A6#$CC#$C0#$D7#$C1#$DE#$C1#$CD#$C9''
   else if Programs[P].ActionCount >= AppActionMax then
-    LastError := 'п╥п╟п╠п╟пЁп╟я┌п╬ п╢я√п╧ п╡ п╬п╢п╫я√п╧ п©я─п╬пЁя─п╟п╪я√';
+    LastError := #$DA#$C1#$C2#$C1#$C7#$C1#$D4#$CF' '#$C4#$A6#$CA' '#$D7' '#$CF#$C4#$CE#$A6#$CA' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$A6'';
   if LastError <> '' then
     Exit;
   Spec := Default(TActionSpec);
@@ -552,7 +552,7 @@ begin
   begin
     if not (ParseBinding(Shortcut, Key, Mods) and AppSpecApproved(Key, Mods)) then
     begin
-      LastError := 'п╫п╣п╥п╟я┌п╡п╣я─п╢п╤п╣п╫п╟ п╨п╬п╪п╠я√п╫п╟я├я√я▐ п╨п╩п╟п╡я√я┬: ' + Shortcut;
+      LastError := #$CE#$C5#$DA#$C1#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$C1' '#$CB#$CF#$CD#$C2#$A6#$CE#$C1#$C3#$A6#$D1' '#$CB#$CC#$C1#$D7#$A6#$DB': ' + Shortcut;
       Exit;
     end;
     Spec.Shortcut.Present := True;
@@ -580,7 +580,7 @@ function AppAction(P: LongInt; const Id, Menu, Caption, Shortcut: string; Run: T
 begin
   if (not AppOwns(P)) or (not Assigned(Run)) then
   begin
-    LastError := 'п╢я√я≈ п©п╬я┌я─я√п╠п╫я√ п©я─п╬пЁя─п╟п╪п╟ п╧ п╬п╠я─п╬п╠п╫п╦п╨';
+    LastError := #$C4#$A6#$A7' '#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$A6' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$CA' '#$CF#$C2#$D2#$CF#$C2#$CE#$C9#$CB'';
     Exit(False);
   end;
   Result := Declare(P, Id, Menu, Caption, Shortcut, Run, -1);
@@ -590,7 +590,7 @@ function AppCommand(P: LongInt; const Id, Menu, Caption, Shortcut: string; Cmd: 
 begin
   if (not Valid(P)) or AppOwns(P) or (Cmd < 0) then
   begin
-    LastError := 'п╨п╬п╪п╟п╫п╢п╦ п╬пЁп╬п╩п╬я┬я┐я■ п╩п╦я┬п╣ п©я─п╬пЁя─п╟п╪п╟ п╥ п╡п╩п╟я│п╫п╦п╪ п╡я√п╨п╫п╬п╪';
+    LastError := #$CB#$CF#$CD#$C1#$CE#$C4#$C9' '#$CF#$C7#$CF#$CC#$CF#$DB#$D5#$A4' '#$CC#$C9#$DB#$C5' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$DA' '#$D7#$CC#$C1#$D3#$CE#$C9#$CD' '#$D7#$A6#$CB#$CE#$CF#$CD'';
     Exit(False);
   end;
   Result := Declare(P, Id, Menu, Caption, Shortcut, nil, Cmd);
@@ -639,7 +639,7 @@ begin
     Exit(True);
   if not AppActionAt(P, AppActionFind(P, Id), Existing) then
   begin
-    LastError := 'п╢я√я▌ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ я┐ п©я─п╬я■п╨я├я√я≈ п©я─п╬пЁя─п╟п╪п╦';
+    LastError := #$C4#$A6#$C0' '#$CE#$C5' '#$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF' '#$D5' '#$D0#$D2#$CF#$A4#$CB#$C3#$A6#$A7' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C9'';
     Exit(False);
   end;
   Result := Krona.SetActionState(Existing.Source, Id, A,
@@ -685,12 +685,12 @@ begin
   Error := '';
   if not Valid(P) then
   begin
-    Error := 'п╫п╣п╡я√п╢п╬п╪п╟ п©я─п╬пЁя─п╟п╪п╟';
+    Error := #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1'';
     Exit(False);
   end;
   if Programs[P].ActionCount >= AppActionMax then
   begin
-    Error := 'п╥п╟п╠п╟пЁп╟я┌п╬ п╢я√п╧ п╡ п╬п╢п╫я√п╧ п©я─п╬пЁя─п╟п╪я√';
+    Error := #$DA#$C1#$C2#$C1#$C7#$C1#$D4#$CF' '#$C4#$A6#$CA' '#$D7' '#$CF#$C4#$CE#$A6#$CA' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$A6'';
     Exit(False);
   end;
   Result := Krona.RegisterAction(Programs[P].Source, Action, Error);
@@ -832,56 +832,56 @@ var
 begin
   Result := False;
   LastError := '';
-  if (not AppOwns(P)) or (Menu = '') or (Menu = 'п▓я√п╨п╫п╬') then
+  if (not AppOwns(P)) or (Menu = '') or (Menu = #$F7#$A6#$CB#$CE#$CF'') then
   begin
-    LastError := 'п©я─п╦п╡Б─≥я▐п╥я├я√ п©п╬я┌я─я√п╠п╫я√ п©я─п╬пЁя─п╟п╪п╟ п╧ п╡п╩п╟я│п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╪п╣п╫я▌';
+    LastError := #$D0#$D2#$C9#$D7''''#$D1#$DA#$C3#$A6' '#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$A6' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$CA' '#$D7#$CC#$C1#$D3#$CE#$C9#$CA' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB' '#$CD#$C5#$CE#$C0'';
     Exit;
   end;
   if Length(Menu) > 31 then
   begin
-    LastError := 'п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╪п╣п╫я▌ п©п╣я─п╣п╡п╦я┴я┐я■ 31 п╠п╟п╧я┌';
+    LastError := #$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB' '#$CD#$C5#$CE#$C0' '#$D0#$C5#$D2#$C5#$D7#$C9#$DD#$D5#$A4' 31 '#$C2#$C1#$CA#$D4'';
     Exit;
   end;
   I := AppActionFind(P, Id);
   if I < 0 then
   begin
-    LastError := 'п╢я√я▌ п╫п╣ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╬ п╡ п©я─п╬пЁя─п╟п╪я√: ' + Id;
+    LastError := #$C4#$A6#$C0' '#$CE#$C5' '#$DA#$C1#$D2#$C5#$A4#$D3#$D4#$D2#$CF#$D7#$C1#$CE#$CF' '#$D7' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$A6': ' + Id;
     Exit;
   end;
   if not AppActionAt(P, I, Action) then
   begin
-    LastError := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ п╢я√я▌ п╥ п я─п╬п╫п╦: ' + Id;
+    LastError := #$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$D2#$CF#$DE#$C9#$D4#$C1#$D4#$C9' '#$C4#$A6#$C0' '#$DA' '#$EB#$D2#$CF#$CE#$C9': ' + Id;
     Exit;
   end;
-  { п≈п╬п╡п╫я√я┬п╫я■ п╢п╤п╣я─п╣п╩п╬ п╪п╟я■ п╡п╩п╟я│п╫п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡я├я▐ п я─п╬п╫п╦: п╧п╬пЁп╬ п╢я√я▐ п╪п╬п╤п╣
-    п╠я┐я┌п╦ п©я┐п╫п╨я┌п╬п╪ п╪п╣п╫я▌ п╠п╣п╥ п╩п╬п╨п╟п╩я▄п╫п╬пЁп╬ п╬п╠я─п╬п╠п╫п╦п╨п╟ п©я─п╬пЁя─п╟п╪п╦. }
+  { Зовн╕шн╓ джерело ма╓ власного виконавця Крони: його д╕я може
+    бути пунктом меню без локального обробника програми. }
   if (not Assigned(Run)) and
      (Action.Source.Kind in [askUnowned, askApplication]) then
   begin
-    LastError := 'п╢я√я≈ п©я─п╬пЁя─п╟п╪п╦ п©п╬я┌я─я√п╠п╣п╫ п╡п╩п╟я│п╫п╦п╧ п╬п╠я─п╬п╠п╫п╦п╨';
+    LastError := #$C4#$A6#$A7' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C9' '#$D0#$CF#$D4#$D2#$A6#$C2#$C5#$CE' '#$D7#$CC#$C1#$D3#$CE#$C9#$CA' '#$CF#$C2#$D2#$CF#$C2#$CE#$C9#$CB'';
     Exit;
   end;
   if I >= AppActionMax then
   begin
-    LastError := 'я┐ п©я─п╬пЁя─п╟п╪я√ п╠я√п╩я▄я┬п╣ п╢я√п╧, п╫я√п╤ п╪п╟я■ п╪я√я│я├я▐ п╪п╣п╫я▌';
+    LastError := #$D5' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$A6' '#$C2#$A6#$CC#$D8#$DB#$C5' '#$C4#$A6#$CA', '#$CE#$A6#$D6' '#$CD#$C1#$A4' '#$CD#$A6#$D3#$C3#$D1' '#$CD#$C5#$CE#$C0'';
     Exit;
   end;
-  { п°п╟я│п╦п╡п╦ п╪п╣п╫я▌ п╧ п╬п╠я─п╬п╠п╫п╦п╨я√п╡ п╨п╟я─п╨п╟я│я┐ п╧п╢я┐я┌я▄ п╡ п╬п╢п╫п╬п╪я┐ п©п╬я─я▐п╢п╨я┐ п╥ я─п╣я■я│я┌я─п╬п╪,
-    я┌п╬п╪я┐ п╥п╟п╧п╫я▐я┌п╣ п╪я√я│я├п╣ п╡п╦п╢п╫п╬ п©п╬ п╥п╟пЁп╬п╩п╬п╡п╨я┐ п╪п╣п╫я▌. }
+  { Масиви меню й обробник╕в каркасу йдуть в одному порядку з ре╓стром,
+    тому зайняте м╕сце видно по заголовку меню. }
   if Programs[P].Menu[I] <> '' then
   begin
-    LastError := 'п╢я√я▌ п╡п╤п╣ п©я─п╦п╡Б─≥я▐п╥п╟п╫п╬ п╢п╬ п╪п╣п╫я▌: ' + Id;
+    LastError := #$C4#$A6#$C0' '#$D7#$D6#$C5' '#$D0#$D2#$C9#$D7''''#$D1#$DA#$C1#$CE#$CF' '#$C4#$CF' '#$CD#$C5#$CE#$C0': ' + Id;
     Exit;
   end;
-  if (Menu <> 'п╓п╟п╧п╩') and (not HasMenuTitle(P, Menu)) and
+  if (Menu <> #$E6#$C1#$CA#$CC'') and (not HasMenuTitle(P, Menu)) and
      (MenuTitleCount(P) >= MenuTitles - 2) then
   begin
-    LastError := 'п╥п╟п╠п╟пЁп╟я┌п╬ п╥п╟пЁп╬п╩п╬п╡п╨я√п╡ п╪п╣п╫я▌: п╪п╟п╨я│п╦п╪я┐п╪ 8, п╨я─я√п╪ б╚п╓п╟п╧п╩б╩ я√ б╚п▓я√п╨п╫п╬б╩';
+    LastError := #$DA#$C1#$C2#$C1#$C7#$C1#$D4#$CF' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CB#$A6#$D7' '#$CD#$C5#$CE#$C0': '#$CD#$C1#$CB#$D3#$C9#$CD#$D5#$CD' 8, '#$CB#$D2#$A6#$CD' "'#$E6#$C1#$CA#$CC'" '#$A6' "'#$F7#$A6#$CB#$CE#$CF'"';
     Exit;
   end;
   if MenuItemsAfterAppend(P, Menu) > MenuItemMax then
   begin
-    LastError := 'п╪п╣п╫я▌ б╚' + Menu + 'б╩ п╥п╟п©п╬п╡п╫п╣п╫п╣: п╪п╟п╨я│п╦п╪я┐п╪ 16 п©я┐п╫п╨я┌я√п╡ п╥ я─п╬п╥п╢я√п╩я▌п╡п╟я┤п╟п╪п╦';
+    LastError := #$CD#$C5#$CE#$C0' "' + Menu + '" '#$DA#$C1#$D0#$CF#$D7#$CE#$C5#$CE#$C5': '#$CD#$C1#$CB#$D3#$C9#$CD#$D5#$CD' 16 '#$D0#$D5#$CE#$CB#$D4#$A6#$D7' '#$DA' '#$D2#$CF#$DA#$C4#$A6#$CC#$C0#$D7#$C1#$DE#$C1#$CD#$C9'';
     Exit;
   end;
   Programs[P].Run[I] := Run;
@@ -893,7 +893,7 @@ begin
   Result := True;
 end;
 
-{ п║я┌я─я√я┤п╨п╟: б╚п╓п╟п╧п╩б╩, п╢п╟п╩я√ п╥п╟пЁп╬п╩п╬п╡п╨п╦ п©я─п╬пЁя─п╟п╪п╦ п╡ п©п╬я─я▐п╢п╨я┐ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐, п╬я│я┌п╟п╫п╫я√п╪ б╚п▓я√п╨п╫п╬б╩. }
+{ Стр╕чка: "Файл", дал╕ заголовки програми в порядку оголошення, останн╕м "В╕кно". }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 var
   Titles: array[0..MenuTitles - 1] of string[31];
@@ -908,12 +908,12 @@ begin
   App := P;
   Wm.Apps[App] := Default(TAppMenu);
   WmAppSetName(Wm, App, Programs[P].Name);
-  Titles[0] := 'п╓п╟п╧п╩';
+  Titles[0] := #$E6#$C1#$CA#$CC'';
   N := 1;
   WmAppSetMenuName(Wm, App, 0, Titles[0]);
   for I := 0 to Programs[P].ActionCount - 1 do
   begin
-    { п²п╣п©я─п╦п╡'я▐п╥п╟п╫п╟ п╢я√я▐ п╫п╟п╩п╣п╤п╦я┌я▄ п я─п╬п╫я√, п╟п╩п╣ я┴п╣ п╫п╣ я■ п©я┐п╫п╨я┌п╬п╪ п╪п╣п╫я▌. }
+    { Неприв'язана д╕я належить Крон╕, але ще не ╓ пунктом меню. }
     if (Programs[P].Menu[I] = '') or not AppActionAt(P, I, Action) then
       Continue;
     M := 0;
@@ -940,33 +940,33 @@ begin
     end;
   end;
 
-  { Power-пЁя─я┐п©п╟ п©п╬п╨п╦ п╢п╬п╢п╟я■я┌я▄я│я▐ п╥ я┌я√я■я≈ я│п╟п╪п╬я≈ п╢п╣п╨п╩п╟я─п╟я┌п╦п╡п╫п╬я≈ п╪п╬п╢п╣п╩я√; я≈я≈ п╡п╩п╟я│п╫п╦п╨
-    kernel.power п╠я┐п╢п╣ п©я√п╢'я■п╢п╫п╟п╫п╦п╧ п╬п╨я─п╣п╪п╦п╪ я│п╦я│я┌п╣п╪п╫п╦п╪ п╟п╢п╟п©я┌п╣я─п╬п╪ п я─п╬п╫п╦. }
+  { Power-група поки дода╓ться з т╕╓╖ само╖ декларативно╖ модел╕; ╖╖ власник
+    kernel.power буде п╕д'╓днаний окремим системним адаптером Крони. }
   ShutdownIndex := AppActionFind(P, SystemActionShutdown);
   RebootIndex := AppActionFind(P, SystemActionReboot);
   if (ShutdownIndex >= 0) and (RebootIndex >= 0) then
   begin
-    { п©я─п╬пЁя─п╟п╪п╟ п╡п╤п╣ п©п╬п╨п╟п╥я┐я■ п╬п╠п╦п╢п╡я√ я│п╦я│я┌п╣п╪п╫я√ п╢я√я≈ я┐ п╡п╩п╟я│п╫я√п╧ пЁя─я┐п©я√ }
+    { програма вже показу╓ обидв╕ системн╕ д╕╖ у власн╕й груп╕ }
   end
   else if (ShutdownIndex >= 0) or (RebootIndex >= 0) then
-    LastError := 'п╫п╣п©п╬п╡п╫п╟ я│п╦я│я┌п╣п╪п╫п╟ power-пЁя─я┐п©п╟ я┐ п©я─п╬я■п╨я├я√я≈ п©я─п╬пЁя─п╟п╪п╦'
+    LastError := #$CE#$C5#$D0#$CF#$D7#$CE#$C1' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C1' power-'#$C7#$D2#$D5#$D0#$C1' '#$D5' '#$D0#$D2#$CF#$A4#$CB#$C3#$A6#$A7' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C9''
   else
   begin
     Capability.CanShutdown := False;
     Capability.CanReboot := False;
     if not AppendSystemPowerActions(Wm, App, Capability, PowerError) then
-      LastError := 'я│п╦я│я┌п╣п╪п╫п╣ п╪п╣п╫я▌: ' + PowerError;
+      LastError := #$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C5' '#$CD#$C5#$CE#$C0': ' + PowerError;
   end;
 
   if Wm.Apps[App].MenuCount[0] > 0 then
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
-  WmAppAddItem(Wm, App, 0, 'п≈п╟п╨я─п╦я┌п╦ п╡я√п╨п╫п╬', 'Alt+F4', cmClose);
-  WmAppSetMenuName(Wm, App, N, 'п▓я√п╨п╫п╬');
-  WmAppAddItem(Wm, App, N, 'п═п╬п╥пЁп╬я─п╫я┐я┌п╦', 'Super+Up', cmZoom);
-  WmAppAddItem(Wm, App, N, 'п²п╟я│я┌я┐п©п╫п╣ п╡я√п╨п╫п╬', 'Alt+Tab', cmNextWindow);
+  WmAppAddItem(Wm, App, 0, #$FA#$C1#$CB#$D2#$C9#$D4#$C9' '#$D7#$A6#$CB#$CE#$CF'', 'Alt+F4', cmClose);
+  WmAppSetMenuName(Wm, App, N, #$F7#$A6#$CB#$CE#$CF'');
+  WmAppAddItem(Wm, App, N, #$F2#$CF#$DA#$C7#$CF#$D2#$CE#$D5#$D4#$C9'', 'Super+Up', cmZoom);
+  WmAppAddItem(Wm, App, N, #$EE#$C1#$D3#$D4#$D5#$D0#$CE#$C5' '#$D7#$A6#$CB#$CE#$CF'', 'Alt+Tab', cmNextWindow);
   WmAppAddItem(Wm, App, N, '-', '', MiSeparator);
-  WmAppAddItem(Wm, App, N, 'пёп╡п╟пЁп╟...', 'Ctrl+Alt+Del', cmAttention);
-  WmAppAddItem(Wm, App, N, 'п║я┌я√п╩ п╫п╟ п╪я√я│я├п╣', '', cmHomeView);
+  WmAppAddItem(Wm, App, N, #$F5#$D7#$C1#$C7#$C1'...', 'Ctrl+Alt+Del', cmAttention);
+  WmAppAddItem(Wm, App, N, #$F3#$D4#$A6#$CC' '#$CE#$C1' '#$CD#$A6#$D3#$C3#$C5'', '', cmHomeView);
   Programs[P].Changed := False;
 end;
 
@@ -976,7 +976,7 @@ begin
   Programs[P].Draw(Programs[P].Grid);
 end;
 
-{ п÷я√я│п╩я▐ п╢я√я≈ я┤п╦ п╨п╩п╟п╡я√я┬я√: п╡я√п╨п╫п╬ п╪п╟п╩я▌я■я┌я▄я│я▐ п╫п╟п╫п╬п╡п╬, п╪п╣п╫я▌ я│п╨п╩п╟п╢п╟я■я┌я▄я│я▐, я▐п╨я┴п╬ п╥п╪я√п╫п╦п╡я│я▐ я│я┌п╟п╫. }
+{ П╕сля д╕╖ чи клав╕ш╕: в╕кно малю╓ться наново, меню склада╓ться, якщо зм╕нився стан. }
 procedure Refresh(var Wm: TWm; P: LongInt; var Damage: TRegion);
 var
   W: LongInt;
@@ -1025,7 +1025,7 @@ begin
   if Krona.Dispatch(Action.Source, Action.Identifier, acWindow,
     GlobalIndex) <> adrExecuted then
     Exit;
-  { п·п╠я─п╬п╠п╫п╦п╨ п╡п╦п╨п╩п╦п╨п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п©я√я│п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ п╡п╩п╟я│п╫п╦п╨п╟, п╨п╬п╫я┌п╣п╨я│я┌я┐ п╧ я│я┌п╟п╫я┐ п я─п╬п╫п╬я▌. }
+  { Обробник виклика╓ться лише п╕сля перев╕рки власника, контексту й стану Кроною. }
   if Assigned(Programs[P].Run[I]) then
     Programs[P].Run[I]();
   Refresh(Wm, P, Damage);
@@ -1039,7 +1039,7 @@ begin
   P := ActiveApp(Wm);
   if not AppOwns(P) then
     Exit;
-  { п║п©п╣я─я┬я┐ я│п╦я│я┌п╣п╪п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐: п╡п╬п╫п╬ п╪п╟я■ п©п╣я─п╣п╡п╟пЁя┐ п╫п╟п╢ я│п©п╬п╩я┐я┤п╣п╫п╫я▐п╪ п©я─п╬пЁя─п╟п╪п╦. }
+  { Спершу системне сполучення: воно ма╓ перевагу над сполученням програми. }
   G := AppSystemShortcut(Key, Mods, I);
   if (G >= 0) and (I >= 0) then
   begin

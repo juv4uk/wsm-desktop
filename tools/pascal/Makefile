@@ -12,6 +12,9 @@
 # FPC 3.2 has no WASI runtime and will fail here; that is a hard version
 # requirement, not a flag to tweak.
 
+# Кирилиця в KOI8-U: у C-локал╕ grep/sed бачать ╖╖ як текст.
+export LC_ALL=C
+
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 BAZAR_CACHE_INDEX ?=

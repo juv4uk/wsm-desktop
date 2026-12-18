@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самоперевірка знімка обладнання і побудови діалогу.
+{ ��������צ��� �Φ��� ���������� � �������� Ħ�����.
 
-  Кожна перевірка ловить конкретну регресію: без виправлення вона
-  червона, з виправленням зелена.
+  ����� ����צ��� ������ ��������� �����Ӧ�: ��� ����������� ����
+  �������, � ������������ ������.
 
-  Запуск: vy_install_hw_selftest --selftest
+  ������: vy_install_hw_selftest --selftest
   ADR 0017. }
 
 program vy_install_hw_selftest;
@@ -33,8 +33,8 @@ end;
 function MakeEv(const Snapshot: THwSnapshot): TInstallerEvidence;
 begin
   InstallerEvidenceClear(Result);
-  { Backend evidence мусить належати тому самому звіту, схемі,
-    профілю та абсолютному індексу диска, що й апаратний знімок. }
+  { Backend evidence ������ �������� ���� ������ �צ��, ���ͦ,
+    ���Ʀ�� �� ����������� ������� �����, �� � ��������� �Φ���. }
   Result.ReportPresent := Snapshot.Report <> hrsMissing;
   Result.ReportFresh := Snapshot.Report = hrsFresh;
   Result.ReportId := Snapshot.ReportId;
@@ -73,107 +73,107 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: vy_install_hw_selftest --selftest');
+    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': vy_install_hw_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== Синтетичні машини ==');
+  WriteLn('== '#$F3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$CD#$C1#$DB#$C9#$CE#$C9' ==');
 
   Hw := SyntheticVerified;
-  Check('є звіт і профіль: звіт свіжий', Hw.Report = hrsFresh);
-  Check('є звіт і профіль: профіль з доказами', Hw.ProfileHasEvidence);
-  Check('є звіт і профіль: придатний диск є', HwUsableDiskCount(Hw) = 1);
-  Check('є звіт і профіль: причина відсутня', HwBlockReason(Hw) = '');
+  Check(#$A4' '#$DA#$D7#$A6#$D4' '#$A6' '#$D0#$D2#$CF#$C6#$A6#$CC#$D8': '#$DA#$D7#$A6#$D4' '#$D3#$D7#$A6#$D6#$C9#$CA'', Hw.Report = hrsFresh);
+  Check(#$A4' '#$DA#$D7#$A6#$D4' '#$A6' '#$D0#$D2#$CF#$C6#$A6#$CC#$D8': '#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$DA' '#$C4#$CF#$CB#$C1#$DA#$C1#$CD#$C9'', Hw.ProfileHasEvidence);
+  Check(#$A4' '#$DA#$D7#$A6#$D4' '#$A6' '#$D0#$D2#$CF#$C6#$A6#$CC#$D8': '#$D0#$D2#$C9#$C4#$C1#$D4#$CE#$C9#$CA' '#$C4#$C9#$D3#$CB' '#$A4'', HwUsableDiskCount(Hw) = 1);
+  Check(#$A4' '#$DA#$D7#$A6#$D4' '#$A6' '#$D0#$D2#$CF#$C6#$A6#$CC#$D8': '#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$D1'', HwBlockReason(Hw) = '');
 
   Hw := SyntheticNoProfile;
-  Check('без профілю: профіль не обрано', Hw.ProfileSlug = '');
-  Check('без профілю: звіт усе ще свіжий', Hw.Report = hrsFresh);
+  Check(#$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0': '#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF'', Hw.ProfileSlug = '');
+  Check(#$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0': '#$DA#$D7#$A6#$D4' '#$D5#$D3#$C5' '#$DD#$C5' '#$D3#$D7#$A6#$D6#$C9#$CA'', Hw.Report = hrsFresh);
 
   Hw := SyntheticNoReport;
-  Check('без звіту: стан «немає»', Hw.Report = hrsMissing);
-  Check('без звіту: далі не можна', not HwAllowsProfile(Hw));
-  Check('без звіту: причина названа', Pos('немає', HwBlockReason(Hw)) > 0);
-  Check('без звіту: придатних дисків нуль', HwUsableDiskCount(Hw) = 0);
-  Check('без звіту: процесор не оцінено', Hw.CpuModel = '');
-  Check('без звіту: пам''ять не оцінено', Hw.MemoryMiB = 0);
-  Check('без звіту: прошивка не оцінено', Hw.Firmware = '');
-  Check('без звіту: список дисків порожній', Length(Hw.Disks) = 0);
+  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D3#$D4#$C1#$CE' "'#$CE#$C5#$CD#$C1#$A4'"', Hw.Report = hrsMissing);
+  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$C4#$C1#$CC#$A6' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1'', not HwAllowsProfile(Hw));
+  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$CE#$C1#$DA#$D7#$C1#$CE#$C1'', Pos(#$CE#$C5#$CD#$C1#$A4'', HwBlockReason(Hw)) > 0);
+  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$D2#$C9#$C4#$C1#$D4#$CE#$C9#$C8' '#$C4#$C9#$D3#$CB#$A6#$D7' '#$CE#$D5#$CC#$D8'', HwUsableDiskCount(Hw) = 0);
+  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$D2#$CF#$C3#$C5#$D3#$CF#$D2' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF'', Hw.CpuModel = '');
+  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$C1#$CD''''#$D1#$D4#$D8' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF'', Hw.MemoryMiB = 0);
+  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C1' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF'', Hw.Firmware = '');
+  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D3#$D0#$C9#$D3#$CF#$CB' '#$C4#$C9#$D3#$CB#$A6#$D7' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA'', Length(Hw.Disks) = 0);
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
-  Check('без звіту: цільовий перегляд недоступний',
+  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$C3#$A6#$CC#$D8#$CF#$D7#$C9#$CA' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA'',
     not InstallerStepAvailable(State, isTargetPreview));
-  Check('без звіту: причина видима',
-    Pos('відсутній', InstallerStepDisabledReason(State, isTargetPreview)) > 0);
+  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$D7#$C9#$C4#$C9#$CD#$C1'',
+    Pos(#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA'', InstallerStepDisabledReason(State, isTargetPreview)) > 0);
 
   Hw := SyntheticIdentityMismatch;
-  Check('диск не збігається: придатних нуль', HwUsableDiskCount(Hw) = 0);
-  Check('диск не збігається: обмеження названо',
+  Check(#$C4#$C9#$D3#$CB' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1': '#$D0#$D2#$C9#$C4#$C1#$D4#$CE#$C9#$C8' '#$CE#$D5#$CC#$D8'', HwUsableDiskCount(Hw) = 0);
+  Check(#$C4#$C9#$D3#$CB' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1': '#$CF#$C2#$CD#$C5#$D6#$C5#$CE#$CE#$D1' '#$CE#$C1#$DA#$D7#$C1#$CE#$CF'',
     Length(Hw.KnownLimitations) > 0);
   Ev := MakeEv(Hw);
-  Check('диск не збігається: ціль заблокована',
+  Check(#$C4#$C9#$D3#$CB' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1': '#$C3#$A6#$CC#$D8' '#$DA#$C1#$C2#$CC#$CF#$CB#$CF#$D7#$C1#$CE#$C1'',
     not InstallerStepAllowsNext(isTarget, Hw, Ev));
 
   Hw := SyntheticVerified;
   Ev := MakeEv(Hw);
   Ev.SelectedDiskIndex := 1;
-  Check('доказ іншого індексу диска: ціль заблокована',
+  Check(#$C4#$CF#$CB#$C1#$DA' '#$A6#$CE#$DB#$CF#$C7#$CF' '#$A6#$CE#$C4#$C5#$CB#$D3#$D5' '#$C4#$C9#$D3#$CB#$C1': '#$C3#$A6#$CC#$D8' '#$DA#$C1#$C2#$CC#$CF#$CB#$CF#$D7#$C1#$CE#$C1'',
     not InstallerStepAllowsNext(isTarget, Hw, Ev));
 
-  WriteLn('== Провайдер ==');
+  WriteLn('== '#$F0#$D2#$CF#$D7#$C1#$CA#$C4#$C5#$D2' ==');
 
   Prov := TStaticHwProvider.Create(SyntheticVerified);
   Hw := Prov.Snapshot;
-  Check('провайдер віддає знімок', Hw.ReportId <> '');
+  Check(#$D0#$D2#$CF#$D7#$C1#$CA#$C4#$C5#$D2' '#$D7#$A6#$C4#$C4#$C1#$A4' '#$DA#$CE#$A6#$CD#$CF#$CB'', Hw.ReportId <> '');
   Prov.Free;
 
-  WriteLn('== Правило «без доказів — лише перегляд» ==');
+  WriteLn('== '#$F0#$D2#$C1#$D7#$C9#$CC#$CF' "'#$C2#$C5#$DA' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' - '#$CC#$C9#$DB#$C5' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'" ==');
 
   Hw := SyntheticNoProfile;
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
-  Check('без профілю: Згода недосяжна',
+  Check(#$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0': '#$FA#$C7#$CF#$C4#$C1' '#$CE#$C5#$C4#$CF#$D3#$D1#$D6#$CE#$C1'',
     not InstallerStepAvailable(State, isConsentPreview));
-  Check('без профілю: причина названа',
-    Pos('профіль не обрано',
+  Check(#$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0': '#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$CE#$C1#$DA#$D7#$C1#$CE#$C1'',
+    Pos(#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF'',
       InstallerStepDisabledReason(State, isConsentPreview)) > 0);
-  Check('без профілю: звіт дозволяє перегляд обладнання',
+  Check(#$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0': '#$DA#$D7#$A6#$D4' '#$C4#$CF#$DA#$D7#$CF#$CC#$D1#$A4' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1'',
     InstallerStepAllowsNext(isHardware, Hw, Ev));
-  Check('без профілю: перехід до профілю заблоковано',
+  Check(#$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0': '#$D0#$C5#$D2#$C5#$C8#$A6#$C4' '#$C4#$CF' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$DA#$C1#$C2#$CC#$CF#$CB#$CF#$D7#$C1#$CE#$CF'',
     not InstallerStepAllowsNext(isProfile, Hw, Ev));
 
   Hw := SyntheticVerified;
   Hw.ProfileHasEvidence := False;
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
-  Check('профіль без доказів: Згода недосяжна',
+  Check(#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$C2#$C5#$DA' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7': '#$FA#$C7#$CF#$C4#$C1' '#$CE#$C5#$C4#$CF#$D3#$D1#$D6#$CE#$C1'',
     not InstallerStepAvailable(State, isConsentPreview));
-  Check('профіль без доказів: причина названа',
+  Check(#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$C2#$C5#$DA' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7': '#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$CE#$C1#$DA#$D7#$C1#$CE#$C1'',
     Pos('evidence.json',
       InstallerStepDisabledReason(State, isConsentPreview)) > 0);
 
   Hw := SyntheticVerified;
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
-  Check('профіль із доказами: Згода досяжна',
+  Check(#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$A6#$DA' '#$C4#$CF#$CB#$C1#$DA#$C1#$CD#$C9': '#$FA#$C7#$CF#$C4#$C1' '#$C4#$CF#$D3#$D1#$D6#$CE#$C1'',
     InstallerStepAvailable(State, isConsentPreview));
-  Check('профіль із доказами: report/profile identity приймаються',
+  Check(#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$A6#$DA' '#$C4#$CF#$CB#$C1#$DA#$C1#$CD#$C9': report/profile identity '#$D0#$D2#$C9#$CA#$CD#$C1#$C0#$D4#$D8#$D3#$D1'',
     InstallerStepAllowsNext(isProfile, Hw, Ev));
 
-  { Чужий report ID або schema version не можна повторно використати. }
+  { ����� report ID ��� schema version �� ����� �������� �����������. }
   Ev.ReportId := 'other-report';
-  Check('чужий report ID: перехід до обладнання заблокований',
+  Check(#$DE#$D5#$D6#$C9#$CA' report ID: '#$D0#$C5#$D2#$C5#$C8#$A6#$C4' '#$C4#$CF' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$DA#$C1#$C2#$CC#$CF#$CB#$CF#$D7#$C1#$CE#$C9#$CA'',
     not InstallerStepAllowsNext(isHardware, Hw, Ev));
   Ev := MakeEv(Hw);
   Ev.ReportSchemaVersion := 'other-schema';
-  Check('чужа schema version: перехід до обладнання заблокований',
+  Check(#$DE#$D5#$D6#$C1' schema version: '#$D0#$C5#$D2#$C5#$C8#$A6#$C4' '#$C4#$CF' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$DA#$C1#$C2#$CC#$CF#$CB#$CF#$D7#$C1#$CE#$C9#$CA'',
     not InstallerStepAllowsNext(isHardware, Hw, Ev));
 
-  WriteLn('== Побудова діалогу ==');
+  WriteLn('== '#$F0#$CF#$C2#$D5#$C4#$CF#$D7#$C1' '#$C4#$A6#$C1#$CC#$CF#$C7#$D5' ==');
 
   Hw := SyntheticVerified;
   Ev := MakeEv(Hw);
 
-  { Кожен крок мусить дати непорожній діалог і вкластися в ліміт. }
+  { ����� ���� ������ ���� �������Φ� Ħ���� � ��������� � ̦ͦ�. }
   AllOk := True;
   for Step := Low(TInstallerStep) to High(TInstallerStep) do
   begin
@@ -181,36 +181,36 @@ begin
     if (N <= 0) or (Dlg.Count > 16) or (Dlg.Count < 1) then
       AllOk := False;
   end;
-  Check('кожен крок: діалог непорожній і в межах 16', AllOk);
+  Check(#$CB#$CF#$D6#$C5#$CE' '#$CB#$D2#$CF#$CB': '#$C4#$A6#$C1#$CC#$CF#$C7' '#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$A6' '#$D7' '#$CD#$C5#$D6#$C1#$C8' 16', AllOk);
 
-  { Безпечне значення за замовчуванням: Esc веде на «Скасувати». }
+  { �������� �������� �� �������������: Esc ���� �� "���������". }
   N := InstallerBuildStep(Dlg, isHardware, Hw, Ev);
-  Check('Esc веде на Скасувати', Dlg.CancelCmd = InstCmdCancel);
+  Check('Esc '#$D7#$C5#$C4#$C5' '#$CE#$C1' '#$F3#$CB#$C1#$D3#$D5#$D7#$C1#$D4#$C9'', Dlg.CancelCmd = InstCmdCancel);
 
-  { Крок «Обладнання» мусить показати стан звіту. }
-  Check('крок обладнання: елементів достатньо', N >= 5);
+  { ���� "����������" ������ �������� ���� �צ��. }
+  Check(#$CB#$D2#$CF#$CB' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1': '#$C5#$CC#$C5#$CD#$C5#$CE#$D4#$A6#$D7' '#$C4#$CF#$D3#$D4#$C1#$D4#$CE#$D8#$CF'', N >= 5);
 
-  { Останній крок не має «Далі». }
+  { �����Φ� ���� �� ��� "��̦". }
   Hw := SyntheticVerified;
   Ev := MakeEv(Hw);
-  Check('підсумок: далі недоступне',
+  Check(#$D0#$A6#$C4#$D3#$D5#$CD#$CF#$CB': '#$C4#$C1#$CC#$A6' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'',
     not InstallerStepAllowsNext(isSummary, Hw, Ev));
-  Check('підсумок: причина названа',
-    Pos('останній', InstallerNextBlockReason(isSummary, Hw, Ev)) > 0);
+  Check(#$D0#$A6#$C4#$D3#$D5#$CD#$CF#$CB': '#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$CE#$C1#$DA#$D7#$C1#$CE#$C1'',
+    Pos(#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA'', InstallerNextBlockReason(isSummary, Hw, Ev)) > 0);
 
-  WriteLn('== Сторінки дисків ==');
+  WriteLn('== '#$F3#$D4#$CF#$D2#$A6#$CE#$CB#$C9' '#$C4#$C9#$D3#$CB#$A6#$D7' ==');
 
   Hw := SyntheticVerified;
-  Check('один диск — одна сторінка', InstallerDiskPageCount(Hw) = 1);
+  Check(#$CF#$C4#$C9#$CE' '#$C4#$C9#$D3#$CB' - '#$CF#$C4#$CE#$C1' '#$D3#$D4#$CF#$D2#$A6#$CE#$CB#$C1'', InstallerDiskPageCount(Hw) = 1);
   SetLength(Hw.Disks, 0);
-  Check('без дисків — нуль сторінок', InstallerDiskPageCount(Hw) = 0);
+  Check(#$C2#$C5#$DA' '#$C4#$C9#$D3#$CB#$A6#$D7' - '#$CE#$D5#$CC#$D8' '#$D3#$D4#$CF#$D2#$A6#$CE#$CF#$CB'', InstallerDiskPageCount(Hw) = 0);
 
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
 end.

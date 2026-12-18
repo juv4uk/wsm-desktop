@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест стану пунктів меню редактора (#1700).
+{ �������� ����� ����Ԧ� ���� ��������� (#1700).
 
-  Меню має показувати сірим те, що нічого не зробить: «Скасувати» без історії,
-  «Зупинити» поза збиранням. Перевіряємо саме стан у моделі дій, а не напис. }
+  ���� ��� ���������� Ӧ��� ��, �� Φ���� �� �������: "���������" ��� ����Ҧ�,
+  "��������" ���� ���������. ����צ�Ѥ�� ���� ���� � ����̦ Ħ�, � �� �����. }
 program vy_editor_actions_selftest;
 
 {$mode objfpc}{$H+}
@@ -28,7 +28,7 @@ begin
   end;
 end;
 
-{ Чи доступний пункт меню програми-редактора. }
+{ �� ��������� ����� ���� ��������-���������. }
 function Enabled(const Id: string): Boolean;
 var
   R: TActionRegistry;
@@ -48,34 +48,34 @@ begin
   SetLength(Damage, 0);
   EditorHostBind;
 
-  { 1. Порожній буфер: ні скасовувати, ні повторювати, ні зберігати. }
+  { 1. �����Φ� �����: Φ �����������, Φ �����������, Φ ���Ҧ����. }
   EditorOpenMemory(Wm, '', '', Damage);
-  Check(not Enabled('editor.undo'), 'порожній буфер: «Скасувати» недоступне');
-  Check(not Enabled('editor.redo'), 'порожній буфер: «Повторити» недоступне');
-  Check(not Enabled('editor.save'), 'порожній буфер: «Зберегти» недоступне');
+  Check(not Enabled('editor.undo'), #$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$C2#$D5#$C6#$C5#$D2': "'#$F3#$CB#$C1#$D3#$D5#$D7#$C1#$D4#$C9'" '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
+  Check(not Enabled('editor.redo'), #$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$C2#$D5#$C6#$C5#$D2': "'#$F0#$CF#$D7#$D4#$CF#$D2#$C9#$D4#$C9'" '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
+  Check(not Enabled('editor.save'), #$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$C2#$D5#$C6#$C5#$D2': "'#$FA#$C2#$C5#$D2#$C5#$C7#$D4#$C9'" '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
 
-  { 2. Після набору з'являється що скасовувати й що зберігати. }
+  { 2. ���� ������ �'���Ѥ���� �� ����������� � �� ���Ҧ����. }
   EditorHandleKey(Wm, Ord('a'), 0, Damage);
-  Check(Enabled('editor.undo'), 'після набору: «Скасувати» доступне');
-  Check(Enabled('editor.save'), 'після набору: «Зберегти» доступне');
-  Check(not Enabled('editor.redo'), 'після набору: «Повторити» ще недоступне');
+  Check(Enabled('editor.undo'), #$D0#$A6#$D3#$CC#$D1' '#$CE#$C1#$C2#$CF#$D2#$D5': "'#$F3#$CB#$C1#$D3#$D5#$D7#$C1#$D4#$C9'" '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
+  Check(Enabled('editor.save'), #$D0#$A6#$D3#$CC#$D1' '#$CE#$C1#$C2#$CF#$D2#$D5': "'#$FA#$C2#$C5#$D2#$C5#$C7#$D4#$C9'" '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
+  Check(not Enabled('editor.redo'), #$D0#$A6#$D3#$CC#$D1' '#$CE#$C1#$C2#$CF#$D2#$D5': "'#$F0#$CF#$D7#$D4#$CF#$D2#$C9#$D4#$C9'" '#$DD#$C5' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
 
-  { 3. Після скасування з'являється що повторювати. }
+  { 3. ���� ���������� �'���Ѥ���� �� �����������. }
   EditorCommand(Wm, EditorCmdUndo, Damage);
-  Check(Enabled('editor.redo'), 'після скасування: «Повторити» доступне');
+  Check(Enabled('editor.redo'), #$D0#$A6#$D3#$CC#$D1' '#$D3#$CB#$C1#$D3#$D5#$D7#$C1#$CE#$CE#$D1': "'#$F0#$CF#$D7#$D4#$CF#$D2#$C9#$D4#$C9'" '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
 
-  { 4. Під час збирання «Зібрати» сіре, а «Зупинити» — ні. }
+  { 4. �� ��� �������� "�������" Ӧ��, � "��������" - Φ. }
   EditorBuildStarted(Wm, Damage);
-  Check(not Enabled('editor.build'), 'під час збирання: «Зібрати» недоступне');
-  Check(Enabled('editor.stop'), 'під час збирання: «Зупинити» доступне');
-  Check(not Enabled('editor.run'), 'під час збирання: «Запустити» недоступне');
+  Check(not Enabled('editor.build'), #$D0#$A6#$C4' '#$DE#$C1#$D3' '#$DA#$C2#$C9#$D2#$C1#$CE#$CE#$D1': "'#$FA#$A6#$C2#$D2#$C1#$D4#$C9'" '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
+  Check(Enabled('editor.stop'), #$D0#$A6#$C4' '#$DE#$C1#$D3' '#$DA#$C2#$C9#$D2#$C1#$CE#$CE#$D1': "'#$FA#$D5#$D0#$C9#$CE#$C9#$D4#$C9'" '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
+  Check(not Enabled('editor.run'), #$D0#$A6#$C4' '#$DE#$C1#$D3' '#$DA#$C2#$C9#$D2#$C1#$CE#$CE#$D1': "'#$FA#$C1#$D0#$D5#$D3#$D4#$C9#$D4#$C9'" '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
 
-  { 5. Після завершення — навпаки. }
+  { 5. ���� ���������� - �������. }
   EditorBuildFinished(0, False, Wm, Damage);
-  Check(Enabled('editor.build'), 'після збирання: «Зібрати» знову доступне');
-  Check(not Enabled('editor.stop'), 'після збирання: «Зупинити» недоступне');
+  Check(Enabled('editor.build'), #$D0#$A6#$D3#$CC#$D1' '#$DA#$C2#$C9#$D2#$C1#$CE#$CE#$D1': "'#$FA#$A6#$C2#$D2#$C1#$D4#$C9'" '#$DA#$CE#$CF#$D7#$D5' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
+  Check(not Enabled('editor.stop'), #$D0#$A6#$D3#$CC#$D1' '#$DA#$C2#$C9#$D2#$C1#$CE#$CE#$D1': "'#$FA#$D5#$D0#$C9#$CE#$C9#$D4#$C9'" '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'');
 
-  WriteLn('перевірок: ', Checks, ', помилок: ', Failed);
+  WriteLn(#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, ', '#$D0#$CF#$CD#$C9#$CC#$CF#$CB': ', Failed);
   if Failed > 0 then
     Halt(1);
 end.

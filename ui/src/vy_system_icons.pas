@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Бібліотека системних піктограм WSM: оригінальні знаки 32×32, один біт,
-  прозорі ділянки. Арт генерує ui/tools/gen_system_icons.py.
-  1 у 32-бітному рядку — чорний піксель, 0 — прозора ділянка.
+  ��̦����� ��������� Ц������� WSM: ���Ǧ����Φ ����� 32x32, ���� ¦�,
+  �����Ҧ Ħ�����. ��� �����դ ui/tools/gen_system_icons.py.
+  1 � 32-¦����� ����� - ������ Ц�����, 0 - ������� Ħ�����.
 }
 unit vy_system_icons;
 
@@ -50,9 +50,9 @@ const
   SystemIconCamera = 31;
 
 function SystemIconName(Icon: LongInt): string;
-{ Малює знак у (X,Y); Inverse міняє чорний та білий, прозорість зберігає. }
+{ ����� ���� � (X,Y); Inverse ͦ�Ѥ ������ �� ¦���, �����Ҧ��� ���Ҧ���. }
 procedure DrawSystemIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
-{ Кількість чорних пікселів у вихідному малюнку; для межових тестів і галереї. }
+{ ���˦��� ������ Ц���̦� � ��Ȧ����� �������; ��� ������� ���Ԧ� � �����ŧ. }
 function SystemIconInkCount(Icon: LongInt): LongInt;
 
 implementation
@@ -61,10 +61,10 @@ implementation
 
 const
   Names: array[0..SystemIconCount - 1] of string = (
-    'Домівка', 'Тека', 'Документ', 'Зображення', 'Аудіо', 'Відео', 'Архів', 'Кошик',
-    'Екран', 'Мережа', 'Wi-Fi', 'Bluetooth', 'Батарея', 'Накопичувач', 'USB', 'Гучномовець',
-    'Мікрофон', 'Живлення', 'Замок', 'Пошук', 'Допомога', 'Інформація', 'Увага', 'Помилка',
-    'Підтвердження', 'Закрити', 'Оновити', 'Назад', 'Уперед', 'Користувач', 'Принтер', 'Камера'
+    #$E4#$CF#$CD#$A6#$D7#$CB#$C1'', #$F4#$C5#$CB#$C1'', #$E4#$CF#$CB#$D5#$CD#$C5#$CE#$D4'', #$FA#$CF#$C2#$D2#$C1#$D6#$C5#$CE#$CE#$D1'', #$E1#$D5#$C4#$A6#$CF'', #$F7#$A6#$C4#$C5#$CF'', #$E1#$D2#$C8#$A6#$D7'', #$EB#$CF#$DB#$C9#$CB'',
+    #$E5#$CB#$D2#$C1#$CE'', #$ED#$C5#$D2#$C5#$D6#$C1'', 'Wi-Fi', 'Bluetooth', #$E2#$C1#$D4#$C1#$D2#$C5#$D1'', #$EE#$C1#$CB#$CF#$D0#$C9#$DE#$D5#$D7#$C1#$DE'', 'USB', #$E7#$D5#$DE#$CE#$CF#$CD#$CF#$D7#$C5#$C3#$D8'',
+    #$ED#$A6#$CB#$D2#$CF#$C6#$CF#$CE'', #$F6#$C9#$D7#$CC#$C5#$CE#$CE#$D1'', #$FA#$C1#$CD#$CF#$CB'', #$F0#$CF#$DB#$D5#$CB'', #$E4#$CF#$D0#$CF#$CD#$CF#$C7#$C1'', #$B6#$CE#$C6#$CF#$D2#$CD#$C1#$C3#$A6#$D1'', #$F5#$D7#$C1#$C7#$C1'', #$F0#$CF#$CD#$C9#$CC#$CB#$C1'',
+    #$F0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1'', #$FA#$C1#$CB#$D2#$C9#$D4#$C9'', #$EF#$CE#$CF#$D7#$C9#$D4#$C9'', #$EE#$C1#$DA#$C1#$C4'', #$F5#$D0#$C5#$D2#$C5#$C4'', #$EB#$CF#$D2#$C9#$D3#$D4#$D5#$D7#$C1#$DE'', #$F0#$D2#$C9#$CE#$D4#$C5#$D2'', #$EB#$C1#$CD#$C5#$D2#$C1''
   );
 
 function SystemIconName(Icon: LongInt): string;

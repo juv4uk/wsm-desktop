@@ -23,6 +23,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 SYSTEMS = ROOT / "systems"
 
 SLEEP = re.compile(r"\(sleep\b|\bsleep\s+\d|\bsleep\s+\$\{")
@@ -47,7 +59,7 @@ class SystemDefinitionReadinessTests(unittest.TestCase):
     def test_no_shipped_definition_waits_with_sleep(self) -> None:
         problems: list[str] = []
         for path in sorted(SYSTEMS.glob("*.scm")):
-            problems.extend(f"{path.name}: {item}" for item in offences(path.read_text(encoding="utf-8")))
+            problems.extend(f"{path.name}: {item}" for item in offences(read_source_text(path)))
         self.assertEqual(problems, [], "\n".join(problems))
 
     def test_the_scan_is_not_empty(self) -> None:

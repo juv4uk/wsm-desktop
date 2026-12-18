@@ -8,6 +8,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 SRC = ROOT / "tools" / "pascal" / "wsm_profile.pas"
 
 # The two configurations live in one file; the selector names which one is which.
@@ -54,7 +66,7 @@ def split_configurations(text: str) -> tuple[str, str]:
 
 class FpcEvidenceContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = read_source_text(SRC)
 
     def test_the_supported_schema_matches(self) -> None:
         self.assertIn("'wsm-profile-evidence/2'", self.pas)
@@ -78,7 +90,7 @@ class FpcEvidenceContractTests(unittest.TestCase):
 
 class HonestBoundaryTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = read_source_text(SRC)
 
     def test_digest_verification_is_declared_as_delegated(self) -> None:
         """Shipping an unverified SHA-256 would be worse than delegating."""
@@ -114,7 +126,7 @@ class NativeAndWasiConfigurationTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = read_source_text(SRC)
         self.wasi, self.native = split_configurations(self.pas)
 
     def test_the_split_is_not_vacuous(self) -> None:

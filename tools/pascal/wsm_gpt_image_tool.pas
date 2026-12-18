@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Службовий вхід до wsm_gpt_image для збірки й CI (не інтерфейс для людини, #1653):
-    wsm-gpt-image make ФАЙЛ РОЗМІР_МіБ ESP_МіБ SEED [ШЛЯХ_В_ESP=ФАЙЛ ...]
-    wsm-gpt-image verify ФАЙЛ
-  Пише лише у звичайний файл, який ще не існує; пристрої відхиляються модулем. }
+{ ��������� �Ȧ� �� wsm_gpt_image ��� �¦��� � CI (�� ��������� ��� ������, #1653):
+    wsm-gpt-image make ���� ������_��� ESP_��� SEED [����_�_ESP=���� ...]
+    wsm-gpt-image verify ����
+  ���� ���� � ��������� ����, ���� �� �� ���դ; ������ϧ צ���������� �������. }
 {$mode objfpc}{$H+}
 
 program wsm_gpt_image_tool;
@@ -49,24 +49,24 @@ begin
     Val(ParamStr(3), Size, Code);
     if (Code <> 0) or (Size < 1) or (Size > 1024 * 1024) then
     begin
-      WriteLn(StdErr, 'помилка: SIZE_MIB має бути числом 1..1048576');
+      WriteLn(StdErr, #$D0#$CF#$CD#$C9#$CC#$CB#$C1': SIZE_MIB '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$DE#$C9#$D3#$CC#$CF#$CD' 1..1048576');
       Halt(2);
     end;
     Size := Size * 1024 * 1024;
     Val(ParamStr(4), EspMib, Code);
     if Code <> 0 then
     begin
-      WriteLn(StdErr, 'помилка: ESP_MIB має бути числом');
+      WriteLn(StdErr, #$D0#$CF#$CD#$C9#$CC#$CB#$C1': ESP_MIB '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$DE#$C9#$D3#$CC#$CF#$CD'');
       Halt(2);
     end;
     if not GptDefaultLayout(Size, EspMib, ParamStr(5), Entries, Err) then
     begin
-      WriteLn(StdErr, 'відмова: ', Err);
+      WriteLn(StdErr, #$D7#$A6#$C4#$CD#$CF#$D7#$C1': ', Err);
       Halt(1);
     end;
     if not GptWriteImage(ParamStr(2), Size, ParamStr(5), Entries, Err) then
     begin
-      WriteLn(StdErr, 'відмова: ', Err);
+      WriteLn(StdErr, #$D7#$A6#$C4#$CD#$CF#$D7#$C1': ', Err);
       Halt(1);
     end;
     if ParamCount > 5 then
@@ -77,7 +77,7 @@ begin
         Eq := Pos('=', ParamStr(I));
         if Eq < 2 then
         begin
-          WriteLn(StdErr, 'помилка: очікується ШЛЯХ_В_ESP=ФАЙЛ, а не ', ParamStr(I));
+          WriteLn(StdErr, #$D0#$CF#$CD#$C9#$CC#$CB#$C1': '#$CF#$DE#$A6#$CB#$D5#$A4#$D4#$D8#$D3#$D1' '#$FB#$EC#$F1#$E8'_'#$F7'_ESP='#$E6#$E1#$EA#$EC', '#$C1' '#$CE#$C5' ', ParamStr(I));
           DeleteFile(ParamStr(2));
           Halt(2);
         end;
@@ -86,14 +86,14 @@ begin
       end;
       if not EspPopulate(ParamStr(2), ParamStr(5), Sources, Err) then
       begin
-        WriteLn(StdErr, 'відмова ESP: ', Err);
+        WriteLn(StdErr, #$D7#$A6#$C4#$CD#$CF#$D7#$C1' ESP: ', Err);
         DeleteFile(ParamStr(2));
         Halt(1);
       end;
     end;
     if not GptVerifyImage(ParamStr(2), Summary, Err) then
     begin
-      WriteLn(StdErr, 'щойно записаний образ не пройшов перевірку: ', Err);
+      WriteLn(StdErr, #$DD#$CF#$CA#$CE#$CF' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$C9#$CA' '#$CF#$C2#$D2#$C1#$DA' '#$CE#$C5' '#$D0#$D2#$CF#$CA#$DB#$CF#$D7' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5': ', Err);
       DeleteFile(ParamStr(2));
       Halt(1);
     end;
@@ -108,7 +108,7 @@ begin
       Usage;
     if not GptVerifyImage(ParamStr(2), Summary, Err) then
     begin
-      WriteLn(StdErr, 'відмова: ', Err);
+      WriteLn(StdErr, #$D7#$A6#$C4#$CD#$CF#$D7#$C1': ', Err);
       Halt(1);
     end;
     PrintSummary(Summary);

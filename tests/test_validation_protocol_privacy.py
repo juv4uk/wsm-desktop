@@ -7,6 +7,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 DISPLAY_PROTOCOL = ROOT / "docs" / "testing" / "DISPLAY-COMPATIBILITY.md"
 NETWORK_PROTOCOL = ROOT / "docs" / "testing" / "NETWORK-READINESS.md"
 
@@ -14,8 +26,8 @@ NETWORK_PROTOCOL = ROOT / "docs" / "testing" / "NETWORK-READINESS.md"
 class ValidationProtocolPrivacyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.display = DISPLAY_PROTOCOL.read_text(encoding="utf-8")
-        cls.network = NETWORK_PROTOCOL.read_text(encoding="utf-8")
+        cls.display = read_source_text(DISPLAY_PROTOCOL)
+        cls.network = read_source_text(NETWORK_PROTOCOL)
 
     def test_display_protocol_never_exports_the_raw_kernel_command_line(self) -> None:
         self.assertIn("Не зберігати та не експортувати `/proc/cmdline` цілком", self.display)
@@ -36,7 +48,7 @@ class ValidationProtocolPrivacyTests(unittest.TestCase):
 
 
     def test_displayid_parser_cves_remain_a_security_gate(self) -> None:
-        audit = (ROOT / "docs" / "hardware" / "UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md").read_text(encoding="utf-8")
+        audit = read_source_text(ROOT / "docs" / "hardware" / "UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md")
         self.assertIn("CVE-2026-112271", audit)
         self.assertIn("CVE-2026-112272", audit)
         self.assertIn("through 0.4.0", audit)

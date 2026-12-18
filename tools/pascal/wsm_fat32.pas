@@ -1,21 +1,21 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  FAT32 для ESP (#1653, зріз 2): форматування області потоку й запис дерева файлів,
-  та незалежне читання назад із перевіркою структури.
+  FAT32 ��� ESP (#1653, �Ҧ� 2): ������������ �����Ԧ ������ � ����� ������ ���̦�,
+  �� ��������� ������� ����� �� ����צ���� ���������.
 
-  Чому FAT: розділ ESP читає прошивка UEFI, формат задано стандартом, ми його не
-  вибираємо. Власна ФС для /bazar це інша справа (#1328).
+  ���� FAT: ���Ħ� ESP ����� �������� UEFI, ������ ������ ����������, �� ���� ��
+  ���������. ������ �� ��� /bazar �� ���� ������ (#1328).
 
-  Межа безпеки: модуль працює лише з TStream і сам нічого не відкриває, окрім
-  вихідних файлів для копіювання. Потік-ціль створює викликач (файл-образ або
-  пам'ять), блочні пристрої сюди не потрапляють.
+  ���� �������: ������ ������ ���� � TStream � ��� Φ���� �� צ�������, ��Ҧ�
+  ��Ȧ���� ���̦� ��� ��Ц������. ��Ԧ�-æ�� ������� �������� (����-����� ���
+  ���'���), ����Φ ������ϧ ���� �� �����������.
 
-  Що вміє: FAT32 з 512-байтовими секторами, 2 копії FAT, FSInfo, резервний завантажувальний
-  сектор, каталоги, довгі імена (LFN) з псевдонімами ~N, фіксований час 1980-01-01
-  і ідентифікатор тому із вхідних даних, тож однакові входи дають однакові байти.
-  Не вміє: FAT12/16, видалення, зміну наявної ФС, часові мітки з вхідних даних.
-  Мінімум 65525 кластерів (інакше це за стандартом уже не FAT32): ESP не менше ~33 МіБ.
+  �� �ͦ�: FAT32 � 512-��������� ���������, 2 ��Ц� FAT, FSInfo, ��������� ����������������
+  ������, ��������, ���Ǧ ����� (LFN) � ������Φ���� ~N, Ʀ�������� ��� 1980-01-01
+  � ������Ʀ����� ���� �� �Ȧ���� �����, ��� ������צ ����� ����� ������צ �����.
+  �� �ͦ�: FAT12/16, ���������, �ͦ�� �����ϧ ��, ����צ ͦ��� � �Ȧ���� �����.
+  ��Φ��� 65525 ������Ҧ� (������ �� �� ���������� ��� �� FAT32): ESP �� ����� ~33 ���.
 }
 {$mode objfpc}{$H+}
 
@@ -34,7 +34,7 @@ const
   FatMaxFileBytes = Int64(512) * 1024 * 1024;
 
 type
-  { Path: 'EFI/BOOT/BOOTX64.EFI' (роздільник /); SourceFile: звичайний файл на хості. }
+  { Path: 'EFI/BOOT/BOOTX64.EFI' (���Ħ����� /); SourceFile: ��������� ���� �� ���Ԧ. }
   TFatSource = record
     Path: string;
     SourceFile: string;
@@ -51,11 +51,11 @@ type
 
 function FatValidPath(const Path: string; out Err: string): Boolean;
 
-{ Форматує область [Base, Base + Sectors*512) і записує файли. }
+{ ������դ ������� [Base, Base + Sectors*512) � �����դ �����. }
 function FatFormat(S: TStream; Base: Int64; Sectors: QWord; const VolLabel: string;
   VolumeId: LongWord; const Sources: TFatSources; out Err: string): Boolean;
 
-{ Читає назад і перевіряє всю структуру; повертає перелік файлів і тек із SHA-256. }
+{ ����� ����� � ����צ�Ѥ ��� ���������; �������� ����̦� ���̦� � ��� �� SHA-256. }
 function FatVerify(S: TStream; Base: Int64; Sectors: QWord; out Listing: TFatListings;
   out VolumeId: LongWord; out Err: string): Boolean;
 
@@ -76,10 +76,10 @@ const
 
 type
   TNode = record
-    Name: string;                { довге ім'я }
+    Name: string;                { ����� ��'� }
     IsDir: Boolean;
     Parent: Integer;
-    Short: string;               { 11 символів, 8+3 }
+    Short: string;               { 11 �����̦�, 8+3 }
     NeedsLfn: Boolean;
     FirstCluster: LongWord;
     Size: LongWord;
@@ -129,17 +129,17 @@ begin
   Result := False;
   Err := '';
   if (N = '') or (Length(N) > 255) then
-    Err := 'ім''я має бути 1..255 символів'
+    Err := #$A6#$CD''''#$D1' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' 1..255 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7''
   else if (N = '.') or (N = '..') then
-    Err := 'ім''я . і .. заборонені'
+    Err := #$A6#$CD''''#$D1' . '#$A6' .. '#$DA#$C1#$C2#$CF#$D2#$CF#$CE#$C5#$CE#$A6''
   else if (N[Length(N)] = ' ') or (N[Length(N)] = '.') or (N[1] = ' ') then
-    Err := 'ім''я не може починатися з пробілу або закінчуватися пробілом чи крапкою'
+    Err := #$A6#$CD''''#$D1' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D0#$CF#$DE#$C9#$CE#$C1#$D4#$C9#$D3#$D1' '#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$D5' '#$C1#$C2#$CF' '#$DA#$C1#$CB#$A6#$CE#$DE#$D5#$D7#$C1#$D4#$C9#$D3#$D1' '#$D0#$D2#$CF#$C2#$A6#$CC#$CF#$CD' '#$DE#$C9' '#$CB#$D2#$C1#$D0#$CB#$CF#$C0''
   else
   begin
     for I := 1 to Length(N) do
       if (Ord(N[I]) < 32) or (Ord(N[I]) > 126) or (Pos(N[I], '\/:*?"<>|') > 0) then
       begin
-        Err := 'недопустимий символ в імені: ' + N;
+        Err := #$CE#$C5#$C4#$CF#$D0#$D5#$D3#$D4#$C9#$CD#$C9#$CA' '#$D3#$C9#$CD#$D7#$CF#$CC' '#$D7' '#$A6#$CD#$C5#$CE#$A6': ' + N;
         Exit;
       end;
     Result := True;
@@ -157,7 +157,7 @@ begin
   Err := '';
   if (Path = '') or (Path[1] = '/') or (Path[Length(Path)] = '/') then
   begin
-    Err := 'шлях має бути відносним і не закінчуватися на /: ' + Path;
+    Err := #$DB#$CC#$D1#$C8' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$D7#$A6#$C4#$CE#$CF#$D3#$CE#$C9#$CD' '#$A6' '#$CE#$C5' '#$DA#$C1#$CB#$A6#$CE#$DE#$D5#$D7#$C1#$D4#$C9#$D3#$D1' '#$CE#$C1' /: ' + Path;
     Exit;
   end;
   Start := 1;
@@ -172,7 +172,7 @@ begin
       end;
       if Count > High(Parts) then
       begin
-        Err := Path + ': занадто глибоко (більше ' + IntToStr(FatMaxDepth) + ')';
+        Err := Path + ': '#$DA#$C1#$CE#$C1#$C4#$D4#$CF' '#$C7#$CC#$C9#$C2#$CF#$CB#$CF' ('#$C2#$A6#$CC#$D8#$DB#$C5' ' + IntToStr(FatMaxDepth) + ')';
         Exit;
       end;
       Parts[Count] := Piece;
@@ -190,7 +190,7 @@ begin
   Result := SplitPath(Path, Parts, N, Err);
 end;
 
-{ ---- короткі імена ---- }
+{ ---- �����˦ ����� ---- }
 
 function NaturalShort(const Name: string; out Short: string): Boolean;
 var
@@ -296,7 +296,7 @@ begin
     Result := 0;
 end;
 
-{ ---- побудова дерева ---- }
+{ ---- �������� ������ ---- }
 
 function FindChild(const Nodes: TNodes; Parent: Integer; const Name: string): Integer;
 var
@@ -323,7 +323,7 @@ begin
   Nodes[0].Parent := -1;
   if (Length(Sources) < 1) or (Length(Sources) > FatMaxFiles) then
   begin
-    Err := 'кількість файлів має бути 1..' + IntToStr(FatMaxFiles);
+    Err := #$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$C6#$C1#$CA#$CC#$A6#$D7' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' 1..' + IntToStr(FatMaxFiles);
     Exit;
   end;
   for I := 0 to High(Sources) do
@@ -340,7 +340,7 @@ begin
         begin
           if not Nodes[Hit].IsDir then
           begin
-            Err := Sources[I].Path + ': ' + Parts[J] + ' уже файл, а не тека';
+            Err := Sources[I].Path + ': ' + Parts[J] + ' '#$D5#$D6#$C5' '#$C6#$C1#$CA#$CC', '#$C1' '#$CE#$C5' '#$D4#$C5#$CB#$C1'';
             Exit;
           end;
         end
@@ -358,12 +358,12 @@ begin
       begin
         if Hit >= 0 then
         begin
-          Err := Sources[I].Path + ': уже існує';
+          Err := Sources[I].Path + ': '#$D5#$D6#$C5' '#$A6#$D3#$CE#$D5#$A4'';
           Exit;
         end;
         if not FileExists(Sources[I].SourceFile) then
         begin
-          Err := 'немає вихідного файла: ' + Sources[I].SourceFile;
+          Err := #$CE#$C5#$CD#$C1#$A4' '#$D7#$C9#$C8#$A6#$C4#$CE#$CF#$C7#$CF' '#$C6#$C1#$CA#$CC#$C1': ' + Sources[I].SourceFile;
           Exit;
         end;
         F := TFileStream.Create(Sources[I].SourceFile, fmOpenRead or fmShareDenyNone);
@@ -374,7 +374,7 @@ begin
         end;
         if Info > FatMaxFileBytes then
         begin
-          Err := Sources[I].SourceFile + ': файл більший за ' + IntToStr(FatMaxFileBytes div (1024 * 1024)) + ' МіБ';
+          Err := Sources[I].SourceFile + ': '#$C6#$C1#$CA#$CC' '#$C2#$A6#$CC#$D8#$DB#$C9#$CA' '#$DA#$C1' ' + IntToStr(FatMaxFileBytes div (1024 * 1024)) + ' '#$ED#$A6#$E2'';
           Exit;
         end;
         SetLength(Nodes, Length(Nodes) + 1);
@@ -388,7 +388,7 @@ begin
     end;
   end;
 
-  { Короткі імена: спершу «природні», тоді псевдоніми ~N, унікальні в теці. }
+  { �����˦ �����: ������ "������Φ", ��Ħ ������Φ�� ~N, �Φ����Φ � ��æ. }
   for I := 1 to High(Nodes) do
     Nodes[I].NeedsLfn := not NaturalShort(UpperCase(Nodes[I].Name), Nodes[I].Short) or
       (UpperCase(Nodes[I].Name) <> Nodes[I].Name);
@@ -406,7 +406,7 @@ begin
         Inc(K);
         if K > 999999 then
         begin
-          Err := 'не вдалося підібрати коротке ім''я для ' + Nodes[I].Name;
+          Err := #$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$A6#$C4#$A6#$C2#$D2#$C1#$D4#$C9' '#$CB#$CF#$D2#$CF#$D4#$CB#$C5' '#$A6#$CD''''#$D1' '#$C4#$CC#$D1' ' + Nodes[I].Name;
           Exit;
         end;
       until Hit = 0;
@@ -525,26 +525,26 @@ begin
   Err := '';
   if (Base < 0) or ((Base mod FatSectorSize) <> 0) or (Sectors < 1) then
   begin
-    Err := 'область має починатися на межі сектора';
+    Err := #$CF#$C2#$CC#$C1#$D3#$D4#$D8' '#$CD#$C1#$A4' '#$D0#$CF#$DE#$C9#$CE#$C1#$D4#$C9#$D3#$D1' '#$CE#$C1' '#$CD#$C5#$D6#$A6' '#$D3#$C5#$CB#$D4#$CF#$D2#$C1'';
     Exit;
   end;
   LabelText := UpperCase(VolLabel);
   if Length(LabelText) > 11 then
   begin
-    Err := 'мітка тому довша за 11 символів';
+    Err := #$CD#$A6#$D4#$CB#$C1' '#$D4#$CF#$CD#$D5' '#$C4#$CF#$D7#$DB#$C1' '#$DA#$C1' 11 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7'';
     Exit;
   end;
   for I := 1 to Length(LabelText) do
     if not (IsShortChar(LabelText[I]) or (LabelText[I] = ' ')) then
     begin
-      Err := 'недопустимий символ у мітці тому';
+      Err := #$CE#$C5#$C4#$CF#$D0#$D5#$D3#$D4#$C9#$CD#$C9#$CA' '#$D3#$C9#$CD#$D7#$CF#$CC' '#$D5' '#$CD#$A6#$D4#$C3#$A6' '#$D4#$CF#$CD#$D5'';
       Exit;
     end;
   HasLabel := LabelText <> '';
   if not BuildTree(Sources, Nodes, Err) then
     Exit;
 
-  { Геометрія: найбільший кластер, що лишає >= 65525 кластерів. }
+  { ������Ҧ�: ���¦����� �������, �� ����� >= 65525 ������Ҧ�. }
   Spc := 0;
   FatSz := 0;
   Clusters := 0;
@@ -567,7 +567,7 @@ begin
   end;
   if Spc = 0 then
   begin
-    Err := 'область закоротка для FAT32 (потрібно щонайменше 65525 кластерів, ESP від ~33 МіБ)';
+    Err := #$CF#$C2#$CC#$C1#$D3#$D4#$D8' '#$DA#$C1#$CB#$CF#$D2#$CF#$D4#$CB#$C1' '#$C4#$CC#$D1' FAT32 ('#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$CF' '#$DD#$CF#$CE#$C1#$CA#$CD#$C5#$CE#$DB#$C5' 65525 '#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$A6#$D7', ESP '#$D7#$A6#$C4' ~33 '#$ED#$A6#$E2')';
     Exit;
   end;
   if Clusters > $0FFFFFF0 then
@@ -575,7 +575,7 @@ begin
   ClusterBytes := LongWord(Spc) * FatSectorSize;
   DataStart := ReservedSectors + FatCount * FatSz;
 
-  { Розподіл кластерів: корінь = 2, далі за порядком вузлів. }
+  { �����Ħ� ������Ҧ�: ��Ҧ�� = 2, ��̦ �� �������� ���̦�. }
   NextFree := 2;
   for I := 0 to High(Nodes) do
   begin
@@ -595,15 +595,15 @@ begin
       Nodes[I].FirstCluster := ClusterNumberOf(NextFree, Nodes[I].ClusterCount);
       if NextFree - 2 > Clusters then
       begin
-        Err := 'вміст не вміщається в область (' + IntToStr(Clusters) + ' кластерів по ' +
-          IntToStr(ClusterBytes) + ' байт)';
+        Err := #$D7#$CD#$A6#$D3#$D4' '#$CE#$C5' '#$D7#$CD#$A6#$DD#$C1#$A4#$D4#$D8#$D3#$D1' '#$D7' '#$CF#$C2#$CC#$C1#$D3#$D4#$D8' (' + IntToStr(Clusters) + ' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$A6#$D7' '#$D0#$CF' ' +
+          IntToStr(ClusterBytes) + ' '#$C2#$C1#$CA#$D4')';
         Exit;
       end;
     end;
   end;
   Used := NextFree - 2;
 
-  { FAT-таблиця в пам'яті. }
+  { FAT-������� � ���'�Ԧ. }
   SetLength(Fat, Clusters + 2);
   for C := 0 to Clusters + 1 do
     Fat[C] := 0;
@@ -617,7 +617,7 @@ begin
       Fat[Nodes[I].FirstCluster + Nodes[I].ClusterCount - 1] := EndOfChain;
     end;
 
-  { Завантажувальний сектор. }
+  { ���������������� ������. }
   SetLength(Boot, FatSectorSize);
   FillChar(Boot[0], FatSectorSize, 0);
   Boot[0] := $EB; Boot[1] := $58; Boot[2] := $90;
@@ -675,7 +675,7 @@ begin
       S.WriteBuffer(Dir[0], Length(Dir));
     end;
 
-    { Каталоги й файли. }
+    { �������� � �����. }
     SetLength(Chunk, 65536);
     for I := 0 to High(Nodes) do
     begin
@@ -728,7 +728,7 @@ begin
         try
           if Src.Size <> Nodes[I].Size then
           begin
-            Err := NodePath(I) + ': вихідний файл змінився під час запису';
+            Err := NodePath(I) + ': '#$D7#$C9#$C8#$A6#$C4#$CE#$C9#$CA' '#$C6#$C1#$CA#$CC' '#$DA#$CD#$A6#$CE#$C9#$D7#$D3#$D1' '#$D0#$A6#$C4' '#$DE#$C1#$D3' '#$DA#$C1#$D0#$C9#$D3#$D5'';
             Exit;
           end;
           SeekCluster(Nodes[I].FirstCluster);
@@ -743,10 +743,10 @@ begin
           end;
           if Total <> Src.Size then
           begin
-            Err := NodePath(I) + ': не вдалося прочитати вихідний файл повністю';
+            Err := NodePath(I) + ': '#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$D2#$CF#$DE#$C9#$D4#$C1#$D4#$C9' '#$D7#$C9#$C8#$A6#$C4#$CE#$C9#$CA' '#$C6#$C1#$CA#$CC' '#$D0#$CF#$D7#$CE#$A6#$D3#$D4#$C0'';
             Exit;
           end;
-          { добиваємо останній кластер нулями }
+          { ��������� �����Φ� ������� ������ }
           Total := Int64(Nodes[I].ClusterCount) * ClusterBytes - Total;
           if Total > 0 then
           begin
@@ -769,14 +769,14 @@ begin
   except
     on E: Exception do
     begin
-      Err := 'запис FAT32: ' + E.Message;
+      Err := #$DA#$C1#$D0#$C9#$D3' FAT32: ' + E.Message;
       Found := False;
     end;
   end;
   Result := Found;
 end;
 
-{ ---------------- читання назад ---------------- }
+{ ---------------- ������� ����� ---------------- }
 
 function FatVerify(S: TStream; Base: Int64; Sectors: QWord; out Listing: TFatListings;
   out VolumeId: LongWord; out Err: string): Boolean;
@@ -806,11 +806,11 @@ var
       Result := True;
     except
       on E: Exception do
-        Err := 'читання: ' + E.Message;
+        Err := #$DE#$C9#$D4#$C1#$CE#$CE#$D1': ' + E.Message;
     end;
   end;
 
-  { Ланцюг кластерів; відмічає Visited; повертає кількість. }
+  { ������ ������Ҧ�; צ�ͦ��� Visited; �������� ˦��˦���. }
   function WalkChain(Start: LongWord; out Chain: TLongWords; const What: string): Boolean;
   var
     Cur, V: LongWord;
@@ -823,9 +823,9 @@ var
     while True do
     begin
       if (Cur < 2) or (Cur > Clusters + 1) then
-        Exit(Fail(What + ': кластер ' + IntToStr(Cur) + ' поза томом'));
+        Exit(Fail(What + ': '#$CB#$CC#$C1#$D3#$D4#$C5#$D2' ' + IntToStr(Cur) + ' '#$D0#$CF#$DA#$C1' '#$D4#$CF#$CD#$CF#$CD''));
       if Visited[Cur] then
-        Exit(Fail(What + ': кластер ' + IntToStr(Cur) + ' уже зайнятий (цикл або перехресне посилання)'));
+        Exit(Fail(What + ': '#$CB#$CC#$C1#$D3#$D4#$C5#$D2' ' + IntToStr(Cur) + ' '#$D5#$D6#$C5' '#$DA#$C1#$CA#$CE#$D1#$D4#$C9#$CA' ('#$C3#$C9#$CB#$CC' '#$C1#$C2#$CF' '#$D0#$C5#$D2#$C5#$C8#$D2#$C5#$D3#$CE#$C5' '#$D0#$CF#$D3#$C9#$CC#$C1#$CE#$CE#$D1')'));
       Visited[Cur] := True;
       SetLength(Chain, N + 1);
       Chain[N] := Cur;
@@ -834,9 +834,9 @@ var
       if V >= $0FFFFFF8 then
         Break;
       if V = 0 then
-        Exit(Fail(What + ': ланцюг обривається на вільному кластері'));
+        Exit(Fail(What + ': '#$CC#$C1#$CE#$C3#$C0#$C7' '#$CF#$C2#$D2#$C9#$D7#$C1#$A4#$D4#$D8#$D3#$D1' '#$CE#$C1' '#$D7#$A6#$CC#$D8#$CE#$CF#$CD#$D5' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$A6''));
       if V = BadCluster then
-        Exit(Fail(What + ': ланцюг веде на поганий кластер'));
+        Exit(Fail(What + ': '#$CC#$C1#$CE#$C3#$C0#$C7' '#$D7#$C5#$C4#$C5' '#$CE#$C1' '#$D0#$CF#$C7#$C1#$CE#$C9#$CA' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2''));
       Cur := V;
     end;
     Result := True;
@@ -886,8 +886,8 @@ var
   begin
     Result := False;
     if Depth > FatMaxDepth then
-      Exit(Fail('вкладеність тек більша за ' + IntToStr(FatMaxDepth)));
-    if not WalkChain(Cluster, Chain, 'тека ' + Prefix) then
+      Exit(Fail(#$D7#$CB#$CC#$C1#$C4#$C5#$CE#$A6#$D3#$D4#$D8' '#$D4#$C5#$CB' '#$C2#$A6#$CC#$D8#$DB#$C1' '#$DA#$C1' ' + IntToStr(FatMaxDepth)));
+    if not WalkChain(Cluster, Chain, #$D4#$C5#$CB#$C1' ' + Prefix) then
       Exit;
     SetLength(Data, 0);
     for K := 0 to High(Chain) do
@@ -909,7 +909,7 @@ var
       begin
         for X := Pos to Length(Data) - 1 do
           if Data[X] <> 0 then
-            Exit(Fail('тека ' + Prefix + ': дані після кінця переліку'));
+            Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$C1#$CE#$A6' '#$D0#$A6#$D3#$CC#$D1' '#$CB#$A6#$CE#$C3#$D1' '#$D0#$C5#$D2#$C5#$CC#$A6#$CB#$D5''));
         Break;
       end;
       Attr := Data[Pos + 11];
@@ -932,7 +932,7 @@ var
         end;
         if (not HaveLfn) or (Seq <> LfnNext) or (Seq < 1) or (Seq > 20) or
            (Data[Pos + 13] <> LfnCheck) then
-          Exit(Fail('тека ' + Prefix + ': порушена послідовність довгого імені'));
+          Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$D0#$CF#$D2#$D5#$DB#$C5#$CE#$C1' '#$D0#$CF#$D3#$CC#$A6#$C4#$CF#$D7#$CE#$A6#$D3#$D4#$D8' '#$C4#$CF#$D7#$C7#$CF#$C7#$CF' '#$A6#$CD#$C5#$CE#$A6''));
         for J := 0 to 12 do
         begin
           case J of
@@ -956,7 +956,7 @@ var
       if (Attr and $08) <> 0 then
       begin
         if (Depth <> 0) or (HaveLfn) then
-          Exit(Fail('тека ' + Prefix + ': мітка тому не в корені'));
+          Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$CD#$A6#$D4#$CB#$C1' '#$D4#$CF#$CD#$D5' '#$CE#$C5' '#$D7' '#$CB#$CF#$D2#$C5#$CE#$A6''));
         Inc(Pos, 32);
         Continue;
       end;
@@ -967,20 +967,20 @@ var
       if (ShortRaw = '.          ') or (ShortRaw = '..         ') then
       begin
         if (Depth = 0) or (not IsDirEntry) or (Entry > 1) then
-          Exit(Fail('тека ' + Prefix + ': неочікуваний запис . або ..'));
+          Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$CE#$C5#$CF#$DE#$A6#$CB#$D5#$D7#$C1#$CE#$C9#$CA' '#$DA#$C1#$D0#$C9#$D3' . '#$C1#$C2#$CF' ..'));
         if ShortRaw = '.          ' then
         begin
           SelfCl := Cluster;
           if First <> SelfCl then
-            Exit(Fail('тека ' + Prefix + ': запис . не вказує на теку'));
+            Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$DA#$C1#$D0#$C9#$D3' . '#$CE#$C5' '#$D7#$CB#$C1#$DA#$D5#$A4' '#$CE#$C1' '#$D4#$C5#$CB#$D5''));
         end
         else
         begin
           DotDot := Parent;
           if Parent = RootCl then
-            DotDot := 0;   { за стандартом .. кореневої теки це 0 }
+            DotDot := 0;   { �� ���������� .. �������ϧ ���� �� 0 }
           if First <> DotDot then
-            Exit(Fail('тека ' + Prefix + ': запис .. не вказує на батьківську теку'));
+            Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$DA#$C1#$D0#$C9#$D3' .. '#$CE#$C5' '#$D7#$CB#$C1#$DA#$D5#$A4' '#$CE#$C1' '#$C2#$C1#$D4#$D8#$CB#$A6#$D7#$D3#$D8#$CB#$D5' '#$D4#$C5#$CB#$D5''));
         end;
         Inc(Entry);
         Inc(Pos, 32);
@@ -997,9 +997,9 @@ var
       if HaveLfn then
       begin
         if LfnNext <> 0 then
-          Exit(Fail('тека ' + Prefix + ': довге ім''я обірване'));
+          Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1' '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C5''));
         if LfnCheck <> LfnChecksum(ShortRaw) then
-          Exit(Fail('тека ' + Prefix + ': контрольна сума довгого імені не збігається з ' + Full));
+          Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$D8#$CE#$C1' '#$D3#$D5#$CD#$C1' '#$C4#$CF#$D7#$C7#$CF#$C7#$CF' '#$A6#$CD#$C5#$CE#$A6' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' ' + Full));
         LongName := '';
         for J := 0 to LfnCount * 13 - 1 do
         begin
@@ -1007,18 +1007,18 @@ var
           begin
             for X := J + 1 to LfnCount * 13 - 1 do
               if LfnChars[X] <> $FFFF then
-                Exit(Fail('тека ' + Prefix + ': довге ім''я не добите $FFFF після нуля'));
+                Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1' '#$CE#$C5' '#$C4#$CF#$C2#$C9#$D4#$C5' $FFFF '#$D0#$A6#$D3#$CC#$D1' '#$CE#$D5#$CC#$D1''));
             Break;
           end;
           if (LfnChars[J] < 32) or (LfnChars[J] > 126) then
-            Exit(Fail('тека ' + Prefix + ': довге ім''я містить не-ASCII'));
+            Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$CE#$C5'-ASCII'));
           LongName := LongName + Chr(LfnChars[J]);
         end;
         Full := LongName;
         HaveLfn := False;
       end;
       if Full = '' then
-        Exit(Fail('тека ' + Prefix + ': порожнє ім''я запису'));
+        Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$A6#$CD''''#$D1' '#$DA#$C1#$D0#$C9#$D3#$D5''));
       if Prefix <> '' then
         Full := Prefix + '/' + Full;
 
@@ -1030,7 +1030,7 @@ var
       if IsDirEntry then
       begin
         if Size <> 0 then
-          Exit(Fail(Full + ': у теки ненульовий розмір'));
+          Exit(Fail(Full + ': '#$D5' '#$D4#$C5#$CB#$C9' '#$CE#$C5#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA' '#$D2#$CF#$DA#$CD#$A6#$D2''));
         if not Walk(First, Full, Depth + 1, Cluster) then
           Exit;
       end
@@ -1040,7 +1040,7 @@ var
         if Size = 0 then
         begin
           if First <> 0 then
-            Exit(Fail(Full + ': порожній файл із кластером'));
+            Exit(Fail(Full + ': '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$C6#$C1#$CA#$CC' '#$A6#$DA' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$CF#$CD''));
           Mem := TMemoryStream.Create;
           try
             Listing[High(Listing)].Sha256 := Sha256Stream(Mem);
@@ -1053,7 +1053,7 @@ var
           if not WalkChain(First, FileChain, Full) then
             Exit;
           if Length(FileChain) <> Expect then
-            Exit(Fail(Full + ': довжина ланцюга не відповідає розміру'));
+            Exit(Fail(Full + ': '#$C4#$CF#$D7#$D6#$C9#$CE#$C1' '#$CC#$C1#$CE#$C3#$C0#$C7#$C1' '#$CE#$C5' '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$C1#$A4' '#$D2#$CF#$DA#$CD#$A6#$D2#$D5''));
           Mem := TMemoryStream.Create;
           try
             if not ReadChainData(FileChain, Size, Mem) then
@@ -1067,7 +1067,7 @@ var
       Inc(Pos, 32);
     end;
     if HaveLfn then
-      Exit(Fail('тека ' + Prefix + ': довге ім''я без короткого запису'));
+      Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1' '#$C2#$C5#$DA' '#$CB#$CF#$D2#$CF#$D4#$CB#$CF#$C7#$CF' '#$DA#$C1#$D0#$C9#$D3#$D5''));
     Result := True;
   end;
 
@@ -1078,66 +1078,66 @@ begin
   SetLength(Listing, 0);
   if (Sectors < 64) or (Base < 0) or ((Base mod FatSectorSize) <> 0) then
   begin
-    Err := 'некоректна область';
+    Err := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C1' '#$CF#$C2#$CC#$C1#$D3#$D4#$D8'';
     Exit;
   end;
   if not ReadAt(0, 1, Boot) then
     Exit;
   if (Boot[510] <> $55) or (Boot[511] <> $AA) then
-    Exit(Fail('немає підпису 55AA'));
+    Exit(Fail(#$CE#$C5#$CD#$C1#$A4' '#$D0#$A6#$C4#$D0#$C9#$D3#$D5' 55AA'));
   if Get16(Boot, 11) <> FatSectorSize then
-    Exit(Fail('розмір сектора не 512'));
+    Exit(Fail(#$D2#$CF#$DA#$CD#$A6#$D2' '#$D3#$C5#$CB#$D4#$CF#$D2#$C1' '#$CE#$C5' 512'));
   Spc := Boot[13];
   if (Spc = 0) or ((Spc and (Spc - 1)) <> 0) or (Spc > 128) then
-    Exit(Fail('некоректне число секторів у кластері'));
+    Exit(Fail(#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$DE#$C9#$D3#$CC#$CF' '#$D3#$C5#$CB#$D4#$CF#$D2#$A6#$D7' '#$D5' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$A6''));
   Reserved := Get16(Boot, 14);
   if (Boot[16] <> FatCount) then
-    Exit(Fail('очікується 2 копії FAT'));
+    Exit(Fail(#$CF#$DE#$A6#$CB#$D5#$A4#$D4#$D8#$D3#$D1' 2 '#$CB#$CF#$D0#$A6#$A7' FAT'));
   if (Get16(Boot, 17) <> 0) or (Get16(Boot, 19) <> 0) or (Get16(Boot, 22) <> 0) then
-    Exit(Fail('поля FAT12/16 не нульові'));
+    Exit(Fail(#$D0#$CF#$CC#$D1' FAT12/16 '#$CE#$C5' '#$CE#$D5#$CC#$D8#$CF#$D7#$A6''));
   if (Boot[21] <> $F8) then
-    Exit(Fail('очікується media F8'));
+    Exit(Fail(#$CF#$DE#$A6#$CB#$D5#$A4#$D4#$D8#$D3#$D1' media F8'));
   if Get32(Boot, 32) <> Sectors then
-    Exit(Fail('кількість секторів у BPB не збігається з областю'));
+    Exit(Fail(#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$D3#$C5#$CB#$D4#$CF#$D2#$A6#$D7' '#$D5' BPB '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$CF#$C2#$CC#$C1#$D3#$D4#$C0''));
   FatSz := Get32(Boot, 36);
   if (FatSz = 0) or (Get16(Boot, 40) <> 0) or (Get16(Boot, 42) <> 0) then
-    Exit(Fail('некоректні поля FAT32 (розмір FAT, прапорці, версія)'));
+    Exit(Fail(#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$A6' '#$D0#$CF#$CC#$D1' FAT32 ('#$D2#$CF#$DA#$CD#$A6#$D2' FAT, '#$D0#$D2#$C1#$D0#$CF#$D2#$C3#$A6', '#$D7#$C5#$D2#$D3#$A6#$D1')'));
   RootCl := Get32(Boot, 44);
   if (RootCl <> 2) or (Get16(Boot, 48) <> FsInfoSector) or (Get16(Boot, 50) <> BackupBootSector) then
-    Exit(Fail('некоректні корінь, FSInfo або резервний сектор'));
+    Exit(Fail(#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$A6' '#$CB#$CF#$D2#$A6#$CE#$D8', FSInfo '#$C1#$C2#$CF' '#$D2#$C5#$DA#$C5#$D2#$D7#$CE#$C9#$CA' '#$D3#$C5#$CB#$D4#$CF#$D2''));
   if (Boot[66] <> $29) and (Boot[66] <> $28) then
-    Exit(Fail('немає розширеного підпису BPB'));
+    Exit(Fail(#$CE#$C5#$CD#$C1#$A4' '#$D2#$CF#$DA#$DB#$C9#$D2#$C5#$CE#$CF#$C7#$CF' '#$D0#$A6#$C4#$D0#$C9#$D3#$D5' BPB'));
   VolumeId := Get32(Boot, 67);
   TypeText := '';
   for I := 82 to 89 do
     TypeText := TypeText + Chr(Boot[I]);
   if TypeText <> 'FAT32   ' then
-    Exit(Fail('поле типу ФС не FAT32'));
+    Exit(Fail(#$D0#$CF#$CC#$C5' '#$D4#$C9#$D0#$D5' '#$E6#$F3' '#$CE#$C5' FAT32'));
   if Reserved < 8 then
-    Exit(Fail('замало зарезервованих секторів'));
+    Exit(Fail(#$DA#$C1#$CD#$C1#$CC#$CF' '#$DA#$C1#$D2#$C5#$DA#$C5#$D2#$D7#$CF#$D7#$C1#$CE#$C9#$C8' '#$D3#$C5#$CB#$D4#$CF#$D2#$A6#$D7''));
   if QWord(Reserved) + QWord(FatCount) * FatSz >= Sectors then
-    Exit(Fail('FAT виходить за область'));
+    Exit(Fail('FAT '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' '#$CF#$C2#$CC#$C1#$D3#$D4#$D8''));
   DataStart := Reserved + FatCount * FatSz;
   Clusters := LongWord((Sectors - DataStart) div Spc);
   if Clusters < FatMinClusters then
-    Exit(Fail('кластерів менше 65525: це не FAT32'));
+    Exit(Fail(#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$A6#$D7' '#$CD#$C5#$CE#$DB#$C5' 65525: '#$C3#$C5' '#$CE#$C5' FAT32'));
   if Clusters > $0FFFFFF0 then
-    Exit(Fail('забагато кластерів'));
+    Exit(Fail(#$DA#$C1#$C2#$C1#$C7#$C1#$D4#$CF' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$A6#$D7''));
   if QWord(FatSz) * 128 < QWord(Clusters) + 2 then
-    Exit(Fail('FAT замала для заявленої кількості кластерів'));
+    Exit(Fail('FAT '#$DA#$C1#$CD#$C1#$CC#$C1' '#$C4#$CC#$D1' '#$DA#$C1#$D1#$D7#$CC#$C5#$CE#$CF#$A7' '#$CB#$A6#$CC#$D8#$CB#$CF#$D3#$D4#$A6' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$A6#$D7''));
   ClusterBytes := Spc * FatSectorSize;
 
   if not ReadAt(BackupBootSector, 1, Backup) then
     Exit;
   for I := 0 to FatSectorSize - 1 do
     if Backup[I] <> Boot[I] then
-      Exit(Fail('резервний завантажувальний сектор відрізняється'));
+      Exit(Fail(#$D2#$C5#$DA#$C5#$D2#$D7#$CE#$C9#$CA' '#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$D5#$D7#$C1#$CC#$D8#$CE#$C9#$CA' '#$D3#$C5#$CB#$D4#$CF#$D2' '#$D7#$A6#$C4#$D2#$A6#$DA#$CE#$D1#$A4#$D4#$D8#$D3#$D1''));
 
   if not ReadAt(FsInfoSector, 1, Info) then
     Exit;
   if (Get32(Info, 0) <> $41615252) or (Get32(Info, 484) <> $61417272) or
      (Get32(Info, 508) <> $AA550000) then
-    Exit(Fail('FSInfo: неправильні підписи'));
+    Exit(Fail('FSInfo: '#$CE#$C5#$D0#$D2#$C1#$D7#$C9#$CC#$D8#$CE#$A6' '#$D0#$A6#$C4#$D0#$C9#$D3#$C9''));
 
   if not ReadAt(Reserved, FatSz, FatBytes) then
     Exit;
@@ -1145,12 +1145,12 @@ begin
     Exit;
   for I := 0 to High(FatBytes) do
     if FatBytes[I] <> FatBytes2[I] then
-      Exit(Fail('дві копії FAT відрізняються'));
+      Exit(Fail(#$C4#$D7#$A6' '#$CB#$CF#$D0#$A6#$A7' FAT '#$D7#$A6#$C4#$D2#$A6#$DA#$CE#$D1#$C0#$D4#$D8#$D3#$D1''));
   SetLength(Fat, Clusters + 2);
   for C := 0 to Clusters + 1 do
     Fat[C] := Get32(FatBytes, C * 4);
   if ((Fat[0] and $0FFFFFFF) <> $0FFFFFF8) or ((Fat[1] and $0FFFFFFF) < $0FFFFFF8) then
-    Exit(Fail('FAT[0]/FAT[1] неправильні'));
+    Exit(Fail('FAT[0]/FAT[1] '#$CE#$C5#$D0#$D2#$C1#$D7#$C9#$CC#$D8#$CE#$A6''));
 
   SetLength(Visited, Clusters + 2);
   for C := 0 to Clusters + 1 do
@@ -1158,17 +1158,17 @@ begin
   if not Walk(RootCl, '', 0, 0) then
     Exit;
 
-  { Кожен зайнятий запис FAT мусить бути досяжним, а лічильник FSInfo правдивим. }
+  { ����� �������� ����� FAT ������ ���� ��������, � ̦������� FSInfo ���������. }
   C := 0;
   for I := 2 to Clusters + 1 do
   begin
     if ((Fat[I] and $0FFFFFFF) <> 0) and (not Visited[I]) then
-      Exit(Fail('кластер ' + IntToStr(I) + ' позначено зайнятим, але до нього ніхто не веде'));
+      Exit(Fail(#$CB#$CC#$C1#$D3#$D4#$C5#$D2' ' + IntToStr(I) + ' '#$D0#$CF#$DA#$CE#$C1#$DE#$C5#$CE#$CF' '#$DA#$C1#$CA#$CE#$D1#$D4#$C9#$CD', '#$C1#$CC#$C5' '#$C4#$CF' '#$CE#$D8#$CF#$C7#$CF' '#$CE#$A6#$C8#$D4#$CF' '#$CE#$C5' '#$D7#$C5#$C4#$C5''));
     if (Fat[I] and $0FFFFFFF) = 0 then
       Inc(C);
   end;
   if (Get32(Info, 488) <> $FFFFFFFF) and (Get32(Info, 488) <> C) then
-    Exit(Fail('FSInfo: лічильник вільних кластерів не відповідає FAT'));
+    Exit(Fail('FSInfo: '#$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$D7#$A6#$CC#$D8#$CE#$C9#$C8' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$A6#$D7' '#$CE#$C5' '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$C1#$A4' FAT'));
   Err := '';
   Result := True;
 end;

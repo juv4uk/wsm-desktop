@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самоперевірка розкладок клавіатури (vy_layout).
+{ ��������צ��� ��������� ���צ����� (vy_layout).
 
-  Кожна перевірка ловить конкретну регресію: без виправлення вона
-  червона, з виправленням зелена.
+  ����� ����צ��� ������ ��������� �����Ӧ�: ��� ����������� ����
+  �������, � ������������ ������.
 
-  Запуск: vy_layout_selftest --selftest }
+  ������: vy_layout_selftest --selftest }
 
 program vy_layout_selftest;
 
@@ -31,13 +31,13 @@ end;
 
 procedure TestNames;
 begin
-  Check('розкладка 0 це ENG', LayoutName(LayoutUs) = 'ENG', LayoutName(LayoutUs));
-  Check('розкладка 1 це УКР', LayoutName(LayoutUk) = 'УКР', LayoutName(LayoutUk));
-  { Хибний вхід: індекс поза межами не має повертати назву реальної розкладки. }
-  Check('індекс поза межами не ENG і не УКР',
-    (LayoutName(-1) <> 'ENG') and (LayoutName(-1) <> 'УКР'), LayoutName(-1));
-  Check('великий індекс не ENG і не УКР',
-    (LayoutName(99) <> 'ENG') and (LayoutName(99) <> 'УКР'), LayoutName(99));
+  Check(#$D2#$CF#$DA#$CB#$CC#$C1#$C4#$CB#$C1' 0 '#$C3#$C5' ENG', LayoutName(LayoutUs) = 'ENG', LayoutName(LayoutUs));
+  Check(#$D2#$CF#$DA#$CB#$CC#$C1#$C4#$CB#$C1' 1 '#$C3#$C5' '#$F5#$EB#$F2'', LayoutName(LayoutUk) = #$F5#$EB#$F2'', LayoutName(LayoutUk));
+  { ������ �Ȧ�: ������ ���� ������ �� ��� ��������� ����� ������ϧ ���������. }
+  Check(#$A6#$CE#$C4#$C5#$CB#$D3' '#$D0#$CF#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9' '#$CE#$C5' ENG '#$A6' '#$CE#$C5' '#$F5#$EB#$F2'',
+    (LayoutName(-1) <> 'ENG') and (LayoutName(-1) <> #$F5#$EB#$F2''), LayoutName(-1));
+  Check(#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$CE#$C5' ENG '#$A6' '#$CE#$C5' '#$F5#$EB#$F2'',
+    (LayoutName(99) <> 'ENG') and (LayoutName(99) <> #$F5#$EB#$F2''), LayoutName(99));
 end;
 
 procedure TestToggle;
@@ -45,55 +45,55 @@ var
   Start, I: LongInt;
 begin
   Start := LayoutCur;
-  { Повний оберт мусить повернути початкову розкладку. }
+  { ������ ����� ������ ��������� ��������� ���������. }
   for I := 1 to LayoutCount do
     LayoutToggle;
-  Check('повне коло повертає початкову', LayoutCur = Start, IntToStr(LayoutCur));
+  Check(#$D0#$CF#$D7#$CE#$C5' '#$CB#$CF#$CC#$CF' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$D0#$CF#$DE#$C1#$D4#$CB#$CF#$D7#$D5'', LayoutCur = Start, IntToStr(LayoutCur));
 
-  { Один крок змінює розкладку, якщо розкладок більше однієї. }
+  { ���� ���� �ͦ��� ���������, ���� ��������� ¦���� ��Φ��. }
   LayoutToggle;
-  Check('крок змінює розкладку', LayoutCur <> Start, IntToStr(LayoutCur));
+  Check(#$CB#$D2#$CF#$CB' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$D2#$CF#$DA#$CB#$CC#$C1#$C4#$CB#$D5'', LayoutCur <> Start, IntToStr(LayoutCur));
   LayoutToggle;
-  Check('після двох кроків знову початкова', LayoutCur = Start, IntToStr(LayoutCur));
+  Check(#$D0#$A6#$D3#$CC#$D1' '#$C4#$D7#$CF#$C8' '#$CB#$D2#$CF#$CB#$A6#$D7' '#$DA#$CE#$CF#$D7#$D5' '#$D0#$CF#$DE#$C1#$D4#$CB#$CF#$D7#$C1'', LayoutCur = Start, IntToStr(LayoutCur));
 end;
 
 procedure TestKeyText;
 begin
-  { Ctrl і Alt глушать друк: сполучення мають працювати за фізичною клавішею
-    в будь-якій розкладці. }
-  Check('Ctrl глушить друк', KeyText(LayoutUs, Ord('a'), modCtrl) = '',
+  { Ctrl � Alt ������� ����: ���������� ����� ��������� �� Ʀ������ ���צ���
+    � ����-�˦� �������æ. }
+  Check('Ctrl '#$C7#$CC#$D5#$DB#$C9#$D4#$D8' '#$C4#$D2#$D5#$CB'', KeyText(LayoutUs, Ord('a'), modCtrl) = '',
     KeyText(LayoutUs, Ord('a'), modCtrl));
-  Check('Alt глушить друк', KeyText(LayoutUs, Ord('a'), modAlt) = '',
+  Check('Alt '#$C7#$CC#$D5#$DB#$C9#$D4#$D8' '#$C4#$D2#$D5#$CB'', KeyText(LayoutUs, Ord('a'), modAlt) = '',
     KeyText(LayoutUs, Ord('a'), modAlt));
-  Check('Ctrl+Shift теж глушить', KeyText(LayoutUk, Ord('a'), modCtrl or modShift) = '',
+  Check('Ctrl+Shift '#$D4#$C5#$D6' '#$C7#$CC#$D5#$DB#$C9#$D4#$D8'', KeyText(LayoutUk, Ord('a'), modCtrl or modShift) = '',
     KeyText(LayoutUk, Ord('a'), modCtrl or modShift));
 
-  { Хибний вхід: невідома розкладка не має друкувати нічого.
-    Без охорони KeyText мовчки працював як US — та сама вада, що
-    була в LayoutName. }
-  Check('невідома розкладка не друкує', KeyText(-1, Ord('a'), 0) = '',
+  { ������ �Ȧ�: ��צ���� ��������� �� ��� ��������� Φ����.
+    ��� ������� KeyText ������ �������� �� US - �� ���� ����, ��
+    ���� � LayoutName. }
+  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$D2#$CF#$DA#$CB#$CC#$C1#$C4#$CB#$C1' '#$CE#$C5' '#$C4#$D2#$D5#$CB#$D5#$A4'', KeyText(-1, Ord('a'), 0) = '',
     KeyText(-1, Ord('a'), 0));
-  Check('великий індекс розкладки не друкує', KeyText(99, Ord('a'), 0) = '',
+  Check(#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$D2#$CF#$DA#$CB#$CC#$C1#$C4#$CB#$C9' '#$CE#$C5' '#$C4#$D2#$D5#$CB#$D5#$A4'', KeyText(99, Ord('a'), 0) = '',
     KeyText(99, Ord('a'), 0));
 
-  { США: мала літера без Shift, велика з Shift. }
-  Check('US a без Shift', KeyText(LayoutUs, Ord('a'), 0) = 'a', KeyText(LayoutUs, Ord('a'), 0));
-  Check('US a з Shift', KeyText(LayoutUs, Ord('a'), modShift) = 'A',
+  { ���: ���� ̦���� ��� Shift, ������ � Shift. }
+  Check('US a '#$C2#$C5#$DA' Shift', KeyText(LayoutUs, Ord('a'), 0) = 'a', KeyText(LayoutUs, Ord('a'), 0));
+  Check('US a '#$DA' Shift', KeyText(LayoutUs, Ord('a'), modShift) = 'A',
     KeyText(LayoutUs, Ord('a'), modShift));
 
-  { Українська: та сама фізична клавіша дає кирилицю. }
-  Check('УКР a без Shift не латинська', KeyText(LayoutUk, Ord('a'), 0) <> 'a',
+  { ����������: �� ���� Ʀ����� ���צ�� ��� ��������. }
+  Check(#$F5#$EB#$F2' a '#$C2#$C5#$DA' Shift '#$CE#$C5' '#$CC#$C1#$D4#$C9#$CE#$D3#$D8#$CB#$C1'', KeyText(LayoutUk, Ord('a'), 0) <> 'a',
     KeyText(LayoutUk, Ord('a'), 0));
-  Check('УКР a без Shift не порожня', KeyText(LayoutUk, Ord('a'), 0) <> '',
+  Check(#$F5#$EB#$F2' a '#$C2#$C5#$DA' Shift '#$CE#$C5' '#$D0#$CF#$D2#$CF#$D6#$CE#$D1'', KeyText(LayoutUk, Ord('a'), 0) <> '',
     KeyText(LayoutUk, Ord('a'), 0));
-  Check('УКР a з Shift відрізняється від без Shift',
+  Check(#$F5#$EB#$F2' a '#$DA' Shift '#$D7#$A6#$C4#$D2#$A6#$DA#$CE#$D1#$A4#$D4#$D8#$D3#$D1' '#$D7#$A6#$C4' '#$C2#$C5#$DA' Shift',
     KeyText(LayoutUk, Ord('a'), modShift) <> KeyText(LayoutUk, Ord('a'), 0),
     KeyText(LayoutUk, Ord('a'), modShift));
 
-  { Клавіші без друку. }
-  Check('Tab нічого не друкує', KeyText(LayoutUs, kTab, 0) = '');
-  Check('стрілка нічого не друкує', KeyText(LayoutUs, kLeft, 0) = '');
-  Check('F1 нічого не друкує', KeyText(LayoutUs, kF1, 0) = '');
+  { ���צۦ ��� �����. }
+  Check('Tab '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$C4#$D2#$D5#$CB#$D5#$A4'', KeyText(LayoutUs, kTab, 0) = '');
+  Check(#$D3#$D4#$D2#$A6#$CC#$CB#$C1' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$C4#$D2#$D5#$CB#$D5#$A4'', KeyText(LayoutUs, kLeft, 0) = '');
+  Check('F1 '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$C4#$D2#$D5#$CB#$D5#$A4'', KeyText(LayoutUs, kF1, 0) = '');
 end;
 
 procedure TestFpByte;
@@ -101,24 +101,24 @@ var
   B: LongInt;
 begin
   B := FpByteOfText('a');
-  Check('ASCII a має байт', B = Ord('a'), IntToStr(B));
+  Check('ASCII a '#$CD#$C1#$A4' '#$C2#$C1#$CA#$D4'', B = Ord('a'), IntToStr(B));
   B := FpByteOfText('Z');
-  Check('ASCII Z має байт', B = Ord('Z'), IntToStr(B));
+  Check('ASCII Z '#$CD#$C1#$A4' '#$C2#$C1#$CA#$D4'', B = Ord('Z'), IntToStr(B));
   B := FpByteOfText('');
-  Check('порожній рядок не має байта', B = 0, IntToStr(B));
-  { Кирилиця йде слотами драйвера, не ASCII. }
-  B := FpByteOfText('ф');
-  Check('кирилиця має байт', B <> 0, IntToStr(B));
-  Check('кирилиця не ASCII', B > 127, IntToStr(B));
+  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$CD#$C1#$A4' '#$C2#$C1#$CA#$D4#$C1'', B = 0, IntToStr(B));
+  { �������� ��� ������� ��������, �� ASCII. }
+  B := FpByteOfText(#$C6'');
+  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' '#$CD#$C1#$A4' '#$C2#$C1#$CA#$D4'', B <> 0, IntToStr(B));
+  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' '#$CE#$C5' ASCII', B > 127, IntToStr(B));
 end;
 
 var
   WantSelftest: Boolean;
   I: Integer;
 
-{ Межі: жодна експортована функція не має мовчки поводитись як
-  валідний вхід. Саме ця форма двічі дала баг — LayoutName і KeyText
-  на невідомій розкладці повертали 'ENG' і латинські літери. }
+{ ��֦: ����� ������������ ����æ� �� ��� ������ ���������� ��
+  ��̦���� �Ȧ�. ���� �� ����� �צަ ���� ��� - LayoutName � KeyText
+  �� ��צ��ͦ� �������æ ��������� 'ENG' � �������˦ ̦����. }
 procedure TestBoundaries;
 const
   BadLayouts: array[0..5] of LongInt = (-3, -1, 2, 3, 99, MaxInt);
@@ -131,10 +131,10 @@ begin
   for I := 0 to High(BadLayouts) do
   begin
     Name := LayoutName(BadLayouts[I]);
-    Check(Format('розкладка %d не називається ENG', [BadLayouts[I]]),
+    Check(Format(#$D2#$CF#$DA#$CB#$CC#$C1#$C4#$CB#$C1' %d '#$CE#$C5' '#$CE#$C1#$DA#$C9#$D7#$C1#$A4#$D4#$D8#$D3#$D1' ENG', [BadLayouts[I]]),
       Name <> 'ENG', Name);
-    Check(Format('розкладка %d не називається УКР', [BadLayouts[I]]),
-      Name <> 'УКР', Name);
+    Check(Format(#$D2#$CF#$DA#$CB#$CC#$C1#$C4#$CB#$C1' %d '#$CE#$C5' '#$CE#$C1#$DA#$C9#$D7#$C1#$A4#$D4#$D8#$D3#$D1' '#$F5#$EB#$F2'', [BadLayouts[I]]),
+      Name <> #$F5#$EB#$F2'', Name);
 
     for J := Ord('a') to Ord('z') do
     begin
@@ -142,12 +142,12 @@ begin
       if Text <> '' then
         Break;
     end;
-    Check(Format('розкладка %d не друкує жодної латинської літери',
+    Check(Format(#$D2#$CF#$DA#$CB#$CC#$C1#$C4#$CB#$C1' %d '#$CE#$C5' '#$C4#$D2#$D5#$CB#$D5#$A4' '#$D6#$CF#$C4#$CE#$CF#$A7' '#$CC#$C1#$D4#$C9#$CE#$D3#$D8#$CB#$CF#$A7' '#$CC#$A6#$D4#$C5#$D2#$C9'',
       [BadLayouts[I]]), Text = '', Text);
   end;
 
-  { LayoutToggle мусить лишати стан у межах — інакше наступний виклик
-    LayoutName отримає індекс, якого не існує. }
+  { LayoutToggle ������ ������ ���� � ����� - ������ ��������� ������
+    LayoutName ������� ������, ����� �� ���դ. }
   Toggled := True;
   for I := 1 to 4 * LayoutCount do
   begin
@@ -155,7 +155,7 @@ begin
     if (LayoutCur < 0) or (LayoutCur >= LayoutCount) then
       Toggled := False;
   end;
-  Check('LayoutToggle не виводить стан за межі', Toggled,
+  Check('LayoutToggle '#$CE#$C5' '#$D7#$C9#$D7#$CF#$C4#$C9#$D4#$D8' '#$D3#$D4#$C1#$CE' '#$DA#$C1' '#$CD#$C5#$D6#$A6'', Toggled,
     IntToStr(LayoutCur));
 end;
 
@@ -171,19 +171,19 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_layout: самоперевірка');
+  WriteLn('vy_layout: '#$D3#$C1#$CD#$CF#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1'');
   TestNames;
   TestToggle;
   TestKeyText;
   TestFpByte;
   TestBoundaries;
   WriteLn;
-  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$CE#$C5#$D7#$C4#$C1#$DE': %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('Є невдачі');
+    WriteLn(#$B4' '#$CE#$C5#$D7#$C4#$C1#$DE#$A6'');
     Halt(1);
   end;
-  WriteLn('усі перевірки пройдено');
+  WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF'');
   Halt(0);
 end.

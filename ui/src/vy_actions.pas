@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Чиста модель дій: одне оголошення для меню, клавіш і контекстних входів.
+  ����� ������ Ħ�: ���� ���������� ��� ����, ���צ� � ����������� ���Ħ�.
 
-  Модуль навмисно не залежить від vy_wm, vy_star, vy_events, графіки,
-  файлової системи чи SysUtils. Key і Modifiers — числові коди події;
-  адаптери UI зіставляють їх із TEvent. Реєстр фіксований, без heap,
-  щоб цей самий модуль збирався в ядрі.
-  Source описує власника (застосунок/ядро/драйвер/служба), Contexts — лише місце показу.
-  Ідентичність джерела є обліковою межею реєстру, а не криптографічною авторизацією коду в процесі.
-  Джерело може змінити тільки власні дії; під час від'єднання його дії вилучаються.
+  ������ �������� �� �������� צ� vy_wm, vy_star, vy_events, ���Ʀ��,
+  ������ϧ ������� �� SysUtils. Key � Modifiers - �����צ ���� ��Ħ�;
+  �������� UI ڦ��������� �� �� TEvent. �Ť��� Ʀ��������, ��� heap,
+  ��� ��� ����� ������ �������� � ��Ҧ.
+  Source ����դ �������� (����������/����/�������/������), Contexts - ���� ͦ��� ������.
+  �������Φ��� ������� � ��̦����� ����� �Ť����, � �� ���������Ʀ���� ��������æ�� ���� � �����Ӧ.
+  ������� ���� �ͦ���� Ԧ���� ����Φ Ħ�; Ц� ��� צ�'������� ���� Ħ� �����������.
 }
 unit vy_actions;
 
@@ -42,7 +42,7 @@ type
   TActionContext = (acDesk, acWindow, acIcon, acSelection);
   TActionContexts = set of TActionContext;
 
-  { Походження дії не залежить від поверхні, на якій її показано. }
+  { ���������� Ħ� �� �������� צ� ������Φ, �� �˦� �� ��������. }
   TActionSourceKind = (askUnowned, askApplication, askKernel, askDevice, askService);
   TActionSourceId = string[ActionSourceIdentifierMax];
 
@@ -79,11 +79,11 @@ type
 
   TActionError = string[ActionErrorMax];
 
-{ Повна перевірка декларації дії без зміни реєстру. }
+{ ����� ����צ��� �������æ� Ħ� ��� �ͦ�� �Ť����. }
 function ActionSpecValidate(const Action: TActionSpec;
   out Error: TActionError): Boolean;
 
-{ Джерело має сталий тип та ASCII lower-case ідентифікатор. }
+{ ������� ��� ������ ��� �� ASCII lower-case ������Ʀ�����. }
 function ActionSourceCreate(
   Kind: TActionSourceKind;
   const Identifier: string;
@@ -96,15 +96,15 @@ function ActionSourceEqual(const Left, Right: TActionSource): Boolean;
 
 procedure ActionRegistryInit(var Registry: TActionRegistry);
 
-{ Сумісна реєстрація дій без власника (перехідний шлях старих адаптерів).
-  Source у вхідному записі ігнорується й очищується. }
+{ ��ͦ��� �Ť����æ� Ħ� ��� �������� (����Ȧ���� ���� ������ ������Ҧ�).
+  Source � �Ȧ����� ����Ӧ �����դ���� � ����դ����. }
 function ActionRegistryRegister(
   var Registry: TActionRegistry;
   const Action: TActionSpec;
   out Error: TActionError
 ): Boolean;
 
-{ Реєстрація дії від імені конкретного застосунку/ядра/драйвера/служби. }
+{ �Ť����æ� Ħ� צ� ���Φ ����������� ����������/����/��������/������. }
 function ActionRegistryRegisterFromSource(
   var Registry: TActionRegistry;
   const Source: TActionSource;
@@ -112,26 +112,26 @@ function ActionRegistryRegisterFromSource(
   out Error: TActionError
 ): Boolean;
 
-{ Повертає походження дії; False для невідомої або перехідної unowned-дії. }
+{ �������� ���������� Ħ�; False ��� ��צ���ϧ ��� ����Ȧ��ϧ unowned-Ħ�. }
 function ActionRegistrySourceAt(
   const Registry: TActionRegistry;
   ActionIndex: LongInt;
   out Source: TActionSource
 ): Boolean;
 
-{ Повертає перший збіг ID; коли відомий власник, використовуйте пошук нижче. }
+{ �������� ������ �¦� ID; ���� צ����� �������, �������������� ����� �����. }
 function ActionRegistryFindId(
   const Registry: TActionRegistry;
   const Identifier: string
 ): LongInt;
-{ Пошук у межах власника; різні джерела можуть мати однакові текстові ID. }
+{ ����� � ����� ��������; Ҧ�Φ ������� ������ ���� ������צ ������צ ID. }
 function ActionRegistryFindIdFromSource(
   const Registry: TActionRegistry;
   const Source: TActionSource;
   const Identifier: string
 ): LongInt;
 
-{ Пошук враховує всю пару Key/Modifiers, а не лише клавішу. }
+{ ����� ������դ ��� ���� Key/Modifiers, � �� ���� ���צ��. }
 function ActionRegistryFindShortcut(
   const Registry: TActionRegistry;
   Key, Modifiers: LongInt
@@ -142,13 +142,13 @@ function ActionHasContext(
   Context: TActionContext
 ): Boolean;
 
-{ Контекстний перелік містить і вимкнені дії, щоб UI міг показати причину. }
+{ ����������� ����̦� ͦ����� � ������Φ Ħ�, ��� UI ͦ� �������� �������. }
 function ActionRegistryContextCount(
   const Registry: TActionRegistry;
   Context: TActionContext
 ): LongInt;
 
-{ VisibleIndex — індекс серед дій заданого контексту; ActionIndex — індекс у реєстрі. }
+{ VisibleIndex - ������ ����� Ħ� �������� ���������; ActionIndex - ������ � �Ť��Ҧ. }
 function ActionRegistryContextAt(
   const Registry: TActionRegistry;
   Context: TActionContext;
@@ -161,13 +161,13 @@ function ActionCanRunInContext(
   Context: TActionContext
 ): Boolean;
 
-{ Група, порядок, потім Identifier дають стабільне сортування без залежності від UI. }
+{ �����, �������, ��Ԧ� Identifier ����� ���¦���� ���������� ��� ��������Ԧ צ� UI. }
 function ActionCompareOrder(
   const Left, Right: TActionSpec
 ): LongInt;
 
-{ Зміна стану не змінює ідентифікатор, клавішу, групу, порядок або контексти. }
-{ Звичайний setter працює лише з перехідними діями без власника. }
+{ �ͦ�� ����� �� �ͦ��� ������Ʀ�����, ���צ��, �����, ������� ��� ���������. }
+{ ��������� setter ������ ���� � ����Ȧ����� Ħ��� ��� ��������. }
 function ActionRegistrySetState(
   var Registry: TActionRegistry;
   const Identifier: string;
@@ -177,7 +177,7 @@ function ActionRegistrySetState(
   out Error: TActionError
 ): Boolean;
 
-{ Власник може змінити тільки власну дію. }
+{ ������� ���� �ͦ���� Ԧ���� ������ Ħ�. }
 function ActionRegistrySetStateFromSource(
   var Registry: TActionRegistry;
   const Source: TActionSource;
@@ -188,7 +188,7 @@ function ActionRegistrySetStateFromSource(
   out Error: TActionError
 ): Boolean;
 
-{ Від'єднання драйвера/служби атомарно вилучає всі його дії. }
+{ ���'������� ��������/������ �������� ������� �Ӧ ���� Ħ�. }
 function ActionRegistryRemoveSource(
   var Registry: TActionRegistry;
   const Source: TActionSource;
@@ -253,13 +253,13 @@ begin
   Error := '';
   if (Ord(Kind) < Ord(askApplication)) or (Ord(Kind) > Ord(askService)) then
   begin
-    Error := 'дія не може належати невизначеному джерелу';
+    Error := #$C4#$A6#$D1' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$CE#$C1#$CC#$C5#$D6#$C1#$D4#$C9' '#$CE#$C5#$D7#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$CF#$CD#$D5' '#$C4#$D6#$C5#$D2#$C5#$CC#$D5'';
     Exit(False);
   end;
   if (Length(Identifier) = 0) or (Length(Identifier) > ActionSourceIdentifierMax) or
      not ValidToken(Identifier) then
   begin
-    Error := 'ідентифікатор джерела має бути ASCII lower-case token до 31 символу';
+    Error := #$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' ASCII lower-case token '#$C4#$CF' 31 '#$D3#$C9#$CD#$D7#$CF#$CC#$D5'';
     Exit(False);
   end;
   Source.Kind := Kind;
@@ -281,72 +281,72 @@ begin
   Error := '';
   if not ValidToken(Action.Identifier) then
   begin
-    Error := 'ідентифікатор має бути ASCII lower-case token';
+    Error := #$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' ASCII lower-case token';
     Exit(False);
   end;
   if Length(Action.Caption) = 0 then
   begin
-    Error := 'порожній підпис дії';
+    Error := #$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D0#$A6#$C4#$D0#$C9#$D3' '#$C4#$A6#$A7'';
     Exit(False);
   end;
   if not ValidToken(Action.Group) then
   begin
-    Error := 'група має бути ASCII lower-case token';
+    Error := #$C7#$D2#$D5#$D0#$C1' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' ASCII lower-case token';
     Exit(False);
   end;
   if Action.Order < 0 then
   begin
-    Error := 'порядок дії не може бути від’ємним';
+    Error := #$D0#$CF#$D2#$D1#$C4#$CF#$CB' '#$C4#$A6#$A7' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$C2#$D5#$D4#$C9' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CD'';
     Exit(False);
   end;
   if Action.Contexts = [] then
   begin
-    Error := 'дія має належати хоча б одному контексту';
+    Error := #$C4#$A6#$D1' '#$CD#$C1#$A4' '#$CE#$C1#$CC#$C5#$D6#$C1#$D4#$C9' '#$C8#$CF#$DE#$C1' '#$C2' '#$CF#$C4#$CE#$CF#$CD#$D5' '#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4#$D5'';
     Exit(False);
   end;
   case Action.Availability of
     aaEnabled:
       if Action.DisabledReason <> '' then
       begin
-        Error := 'доступна дія не може мати причину вимкнення';
+        Error := #$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1' '#$C4#$A6#$D1' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$CD#$C1#$D4#$C9' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CE#$D1'';
         Exit(False);
       end;
     aaDisabled:
       if Action.DisabledReason = '' then
       begin
-        Error := 'вимкнена дія потребує пояснення';
+        Error := #$D7#$C9#$CD#$CB#$CE#$C5#$CE#$C1' '#$C4#$A6#$D1' '#$D0#$CF#$D4#$D2#$C5#$C2#$D5#$A4' '#$D0#$CF#$D1#$D3#$CE#$C5#$CE#$CE#$D1'';
         Exit(False);
       end;
   else
-    Error := 'невідомий стан дії';
+    Error := #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D3#$D4#$C1#$CE' '#$C4#$A6#$A7'';
     Exit(False);
   end;
   if Action.Shortcut.Present then
   begin
     if (Action.Shortcut.Key <= 0) or (Action.Shortcut.Modifiers < 0) then
     begin
-      Error := 'некоректна пара клавіші й модифікаторів';
+      Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C1' '#$D0#$C1#$D2#$C1' '#$CB#$CC#$C1#$D7#$A6#$DB#$A6' '#$CA' '#$CD#$CF#$C4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$A6#$D7'';
       Exit(False);
     end;
     if (Action.Shortcut.Modifiers and not ActionModifierMask) <> 0 then
     begin
-      Error := 'сполучення містить невідомі модифікатори';
+      Error := #$D3#$D0#$CF#$CC#$D5#$DE#$C5#$CE#$CE#$D1' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$A6' '#$CD#$CF#$C4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$C9'';
       Exit(False);
     end;
   end
   else if (Action.Shortcut.Key <> 0) or (Action.Shortcut.Modifiers <> 0) then
   begin
-    Error := 'відсутня клавіша має мати нульові Key і Modifiers';
+    Error := #$D7#$A6#$C4#$D3#$D5#$D4#$CE#$D1' '#$CB#$CC#$C1#$D7#$A6#$DB#$C1' '#$CD#$C1#$A4' '#$CD#$C1#$D4#$C9' '#$CE#$D5#$CC#$D8#$CF#$D7#$A6' Key '#$A6' Modifiers';
     Exit(False);
   end;
   if (Action.Source.Kind = askUnowned) and (Action.Source.Identifier <> '') then
   begin
-    Error := 'невизначене джерело не може мати ідентифікатор';
+    Error := #$CE#$C5#$D7#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$CD#$C1#$D4#$C9' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2'';
     Exit(False);
   end;
   if (Action.Source.Kind <> askUnowned) and not ActionSourceValid(Action.Source) then
   begin
-    Error := 'некоректне походження дії';
+    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$D0#$CF#$C8#$CF#$C4#$D6#$C5#$CE#$CE#$D1' '#$C4#$A6#$A7'';
     Exit(False);
   end;
   Result := True;
@@ -438,25 +438,25 @@ begin
   Error := '';
   if (Registry.Count < 0) or (Registry.Count > ActionMax) then
   begin
-    Error := 'пошкоджений лічильник реєстру дій';
+    Error := #$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$C9#$CA' '#$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$D2#$C5#$A4#$D3#$D4#$D2#$D5' '#$C4#$A6#$CA'';
     Exit(False);
   end;
   if not ActionFieldsValid(Action, Error) then
     Exit(False);
   if FindActionBySource(Registry, Action.Source, Action.Identifier) >= 0 then
   begin
-    Error := 'повторний ідентифікатор дії у джерелі: ' + Action.Identifier;
+    Error := #$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C9#$CA' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$C4#$A6#$A7' '#$D5' '#$C4#$D6#$C5#$D2#$C5#$CC#$A6': ' + Action.Identifier;
     Exit(False);
   end;
   if Action.Shortcut.Present and
      (ActionRegistryFindShortcut(Registry, Action.Shortcut.Key, Action.Shortcut.Modifiers) >= 0) then
   begin
-    Error := 'клавіша вже належить іншій дії: ' + Action.Identifier;
+    Error := #$CB#$CC#$C1#$D7#$A6#$DB#$C1' '#$D7#$D6#$C5' '#$CE#$C1#$CC#$C5#$D6#$C9#$D4#$D8' '#$A6#$CE#$DB#$A6#$CA' '#$C4#$A6#$A7': ' + Action.Identifier;
     Exit(False);
   end;
   if Registry.Count >= ActionMax then
   begin
-    Error := 'реєстр дій заповнений';
+    Error := #$D2#$C5#$A4#$D3#$D4#$D2' '#$C4#$A6#$CA' '#$DA#$C1#$D0#$CF#$D7#$CE#$C5#$CE#$C9#$CA'';
     Exit(False);
   end;
   Registry.Items[Registry.Count] := Action;
@@ -490,7 +490,7 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := 'некоректне джерело дії';
+    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$A6#$A7'';
     Exit(False);
   end;
   OwnedAction := Action;
@@ -605,24 +605,24 @@ begin
   if (Registry.Count < 0) or (Registry.Count > ActionMax) or
      (Index < 0) or (Index >= Registry.Count) then
   begin
-    Error := 'індекс дії поза реєстром';
+    Error := #$A6#$CE#$C4#$C5#$CB#$D3' '#$C4#$A6#$A7' '#$D0#$CF#$DA#$C1' '#$D2#$C5#$A4#$D3#$D4#$D2#$CF#$CD'';
     Exit(False);
   end;
   case Availability of
     aaEnabled:
       if DisabledReason <> '' then
       begin
-        Error := 'доступна дія не може мати причину вимкнення';
+        Error := #$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1' '#$C4#$A6#$D1' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$CD#$C1#$D4#$C9' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CE#$D1'';
         Exit(False);
       end;
     aaDisabled:
       if DisabledReason = '' then
       begin
-        Error := 'вимкнена дія потребує пояснення';
+        Error := #$D7#$C9#$CD#$CB#$CE#$C5#$CE#$C1' '#$C4#$A6#$D1' '#$D0#$CF#$D4#$D2#$C5#$C2#$D5#$A4' '#$D0#$CF#$D1#$D3#$CE#$C5#$CE#$CE#$D1'';
         Exit(False);
       end;
   else
-    Error := 'невідомий стан дії';
+    Error := #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D3#$D4#$C1#$CE' '#$C4#$A6#$A7'';
     Exit(False);
   end;
   Registry.Items[Index].Availability := Availability;
@@ -651,12 +651,12 @@ begin
         Break;
   if (I < 0) or (I >= Registry.Count) then
   begin
-    Error := 'невідома дія без власника: ' + Identifier;
+    Error := #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$C4#$A6#$D1' '#$C2#$C5#$DA' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1': ' + Identifier;
     Exit(False);
   end;
   if Registry.Items[I].Source.Kind <> askUnowned then
   begin
-    Error := 'для дії з власником потрібне оновлення від джерела';
+    Error := #$C4#$CC#$D1' '#$C4#$A6#$A7' '#$DA' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$CF#$CD' '#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$C5' '#$CF#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$D7#$A6#$C4' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1'';
     Exit(False);
   end;
   Result := ActionRegistrySetStateAt(Registry, I, Availability,
@@ -678,18 +678,18 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := 'некоректне джерело дії';
+    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$A6#$A7'';
     Exit(False);
   end;
   I := ActionRegistryFindIdFromSource(Registry, Source, Identifier);
   if I < 0 then
   begin
-    Error := 'невідома дія цього джерела: ' + Identifier;
+    Error := #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$C4#$A6#$D1' '#$C3#$D8#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1': ' + Identifier;
     Exit(False);
   end;
   if not ActionSourceEqual(Registry.Items[I].Source, Source) then
   begin
-    Error := 'джерело не володіє дією: ' + Identifier;
+    Error := #$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CE#$C5' '#$D7#$CF#$CC#$CF#$C4#$A6#$A4' '#$C4#$A6#$A4#$C0': ' + Identifier;
     Exit(False);
   end;
   Result := ActionRegistrySetStateAt(Registry, I, Availability,
@@ -709,12 +709,12 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := 'некоректне джерело дії';
+    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$A6#$A7'';
     Exit(False);
   end;
   if (Registry.Count < 0) or (Registry.Count > ActionMax) then
   begin
-    Error := 'пошкоджений лічильник реєстру дій';
+    Error := #$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$C9#$CA' '#$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$D2#$C5#$A4#$D3#$D4#$D2#$D5' '#$C4#$A6#$CA'';
     Exit(False);
   end;
 

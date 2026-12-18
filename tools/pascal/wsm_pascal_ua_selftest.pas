@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест української проєкції ALGO -> Free Pascal. }
+{ �������� ���������ϧ ��Ϥ�æ� ALGO -> Free Pascal. }
 
 program wsm_pascal_ua_selftest;
 
@@ -141,13 +141,13 @@ var
 begin
   Result := False;
   SmokeSource :=
-    U('програма Перевірка;') + #10 +
-    U('змінні Значення: LongInt;') + #10 +
-    U('початок') + #10 +
-    U('  Значення := 1;') + #10 +
-    U('  якщо Значення = 1 то') + #10 +
-    U('    Значення := Значення + 1;') + #10 +
-    U('кінець.');
+    U(#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1';') + #10 +
+    U(#$DA#$CD#$A6#$CE#$CE#$A6' '#$FA#$CE#$C1#$DE#$C5#$CE#$CE#$D1': LongInt;') + #10 +
+    U(#$D0#$CF#$DE#$C1#$D4#$CF#$CB'') + #10 +
+    U('  '#$FA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' := 1;') + #10 +
+    U('  '#$D1#$CB#$DD#$CF' '#$FA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' = 1 '#$D4#$CF'') + #10 +
+    U('    '#$FA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' := '#$FA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' + 1;') + #10 +
+    U(#$CB#$A6#$CE#$C5#$C3#$D8'.');
   if not ProjectPascalUA(SmokeSource, Generated, PositionMap, Identifiers,
        ErrorOffset, ErrorMessage) then
   begin
@@ -171,10 +171,10 @@ begin
 
   { The documented ALGO v2.0 reserved-word profile. }
   Source := U(
-    'та масив початок випадок константи виконати інакше кінець ' +
-    'для функція якщо не із або процедура програма запис ' +
-    'повторювати то до типи покине змінні поки мітки рядки ' +
-    'вниз   до йти до div mod');
+    #$D4#$C1' '#$CD#$C1#$D3#$C9#$D7' '#$D0#$CF#$DE#$C1#$D4#$CF#$CB' '#$D7#$C9#$D0#$C1#$C4#$CF#$CB' '#$CB#$CF#$CE#$D3#$D4#$C1#$CE#$D4#$C9' '#$D7#$C9#$CB#$CF#$CE#$C1#$D4#$C9' '#$A6#$CE#$C1#$CB#$DB#$C5' '#$CB#$A6#$CE#$C5#$C3#$D8' ' +
+    #$C4#$CC#$D1' '#$C6#$D5#$CE#$CB#$C3#$A6#$D1' '#$D1#$CB#$DD#$CF' '#$CE#$C5' '#$A6#$DA' '#$C1#$C2#$CF' '#$D0#$D2#$CF#$C3#$C5#$C4#$D5#$D2#$C1' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$DA#$C1#$D0#$C9#$D3' ' +
+    #$D0#$CF#$D7#$D4#$CF#$D2#$C0#$D7#$C1#$D4#$C9' '#$D4#$CF' '#$C4#$CF' '#$D4#$C9#$D0#$C9' '#$D0#$CF#$CB#$C9#$CE#$C5' '#$DA#$CD#$A6#$CE#$CE#$A6' '#$D0#$CF#$CB#$C9' '#$CD#$A6#$D4#$CB#$C9' '#$D2#$D1#$C4#$CB#$C9' ' +
+    #$D7#$CE#$C9#$DA'   '#$C4#$CF' '#$CA#$D4#$C9' '#$C4#$CF' div mod');
   Expected :=
     'and array begin case const do else end ' +
     'for function if not of or procedure program record ' +
@@ -183,57 +183,57 @@ begin
   CheckProjection(Source, Expected, 'ALGO v2.0 keyword dictionary');
 
   { Keyword matching is case-insensitive, including Ukrainian uppercase. }
-  CheckProjection(U('ПОЧАТОК Якщо ФУНКЦІЯ'), 'begin if function',
+  CheckProjection(U(#$F0#$EF#$FE#$E1#$F4#$EF#$EB' '#$F1#$CB#$DD#$CF' '#$E6#$F5#$EE#$EB#$E3#$B6#$F1''), 'begin if function',
     'Unicode uppercase keyword matching');
-  Check(PascalUaIsKeyword(U('початок')), 'editor keyword lookup recognizes ALGO token');
-  Check(PascalUaIsKeyword(U('ПОЧАТОК')), 'editor keyword lookup folds Ukrainian case');
-  Check(not PascalUaIsKeyword(U('початокзмінна')),
+  Check(PascalUaIsKeyword(U(#$D0#$CF#$DE#$C1#$D4#$CF#$CB'')), 'editor keyword lookup recognizes ALGO token');
+  Check(PascalUaIsKeyword(U(#$F0#$EF#$FE#$E1#$F4#$EF#$EB'')), 'editor keyword lookup folds Ukrainian case');
+  Check(not PascalUaIsKeyword(U(#$D0#$CF#$DE#$C1#$D4#$CF#$CB#$DA#$CD#$A6#$CE#$CE#$C1'')),
     'editor keyword lookup respects whole-token boundaries');
-  Check(PascalUaIsKeyword(U('ФУНКЦІЯ')),
+  Check(PascalUaIsKeyword(U(#$E6#$F5#$EE#$EB#$E3#$B6#$F1'')),
     'editor keyword lookup recognizes uppercase Ukrainian words');
-  Check(PascalUaIsKeyword(U('до')),
+  Check(PascalUaIsKeyword(U(#$C4#$CF'')),
     'second token of ALGO phrases is a keyword');
-  Check(PascalUaIsKeyword(U('вниз')) and PascalUaIsKeyword(U('ВНИЗ')),
-    'first token of «вниз до» is highlighted in either case');
-  Check(PascalUaIsKeyword(U('йти')) and PascalUaIsKeyword(U('ЙТИ')),
-    'first token of «йти до» is highlighted in either case');
+  Check(PascalUaIsKeyword(U(#$D7#$CE#$C9#$DA'')) and PascalUaIsKeyword(U(#$F7#$EE#$E9#$FA'')),
+    'first token of "'#$D7#$CE#$C9#$DA' '#$C4#$CF'" is highlighted in either case');
+  Check(PascalUaIsKeyword(U(#$CA#$D4#$C9'')) and PascalUaIsKeyword(U(#$EA#$F4#$E9'')),
+    'first token of "'#$CA#$D4#$C9' '#$C4#$CF'" is highlighted in either case');
 
   { Phrase tokens accept horizontal whitespace and are emitted as one keyword. }
-  CheckProjection(U('ВНИЗ') + #9 + U('  ДО ЙтИ дО'), 'downto goto',
+  CheckProjection(U(#$F7#$EE#$E9#$FA'') + #9 + U('  '#$E4#$EF' '#$EA#$D4#$E9' '#$C4#$EF''), 'downto goto',
     'two-word ALGO keywords');
 
   { Matching uses whole lexemes, never substrings inside identifiers. }
-  Source := U('моя_початок2 непочаток2 початок_моя mybegin');
+  Source := U(#$CD#$CF#$D1'_'#$D0#$CF#$DE#$C1#$D4#$CF#$CB'2 '#$CE#$C5#$D0#$CF#$DE#$C1#$D4#$CF#$CB'2 '#$D0#$CF#$DE#$C1#$D4#$CF#$CB'_'#$CD#$CF#$D1' mybegin');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'identifier-boundary projection succeeds');
   Check(Length(Identifiers) = 3, 'three non-keyword Cyrillic identifiers encoded');
   Check(BytePos(RawByteString('mybegin'), Generated) > 0, 'ASCII identifier containing keyword is preserved');
-  Check(BytePos(U(' непочаток2'), Generated) = 0, 'Cyrillic identifier is encoded, not partly translated');
-  Check(BytePos(U('початок_моя'), Generated) = 0, 'keyword prefix inside identifier is encoded');
+  Check(BytePos(U(' '#$CE#$C5#$D0#$CF#$DE#$C1#$D4#$CF#$CB'2'), Generated) = 0, 'Cyrillic identifier is encoded, not partly translated');
+  Check(BytePos(U(#$D0#$CF#$DE#$C1#$D4#$CF#$CB'_'#$CD#$CF#$D1''), Generated) = 0, 'keyword prefix inside identifier is encoded');
 
   { Strings, comments, directives, numbers, spacing and operators are opaque. }
   Quote := #39;
   Source :=
-    U('програма Тест; { початок } (* інакше *) // програма') + #10 +
-    U('{$IFDEF ПОЧАТОК}') + #10 +
-    U('початок WriteLn') + Quote + U('початок ') + Quote + Quote +
-    U('кінець') + Quote + Quote + Quote +
-    U('); число := 123 + 4.5; кінець.');
+    U(#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$F4#$C5#$D3#$D4'; { '#$D0#$CF#$DE#$C1#$D4#$CF#$CB' } (* '#$A6#$CE#$C1#$CB#$DB#$C5' *) // '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1'') + #10 +
+    U('{$IFDEF '#$F0#$EF#$FE#$E1#$F4#$EF#$EB'}') + #10 +
+    U(#$D0#$CF#$DE#$C1#$D4#$CF#$CB' WriteLn') + Quote + U(#$D0#$CF#$DE#$C1#$D4#$CF#$CB' ') + Quote + Quote +
+    U(#$CB#$A6#$CE#$C5#$C3#$D8'') + Quote + Quote + Quote +
+    U('); '#$DE#$C9#$D3#$CC#$CF' := 123 + 4.5; '#$CB#$A6#$CE#$C5#$C3#$D8'.');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'opaque regions projection succeeds');
-  Check(BytePos(U('{ початок }'), Generated) > 0, 'brace comment copied exactly');
-  Check(BytePos(U('(* інакше *)'), Generated) > 0, 'paren comment copied exactly');
-  Check(BytePos(U('// програма'), Generated) > 0, 'line comment copied exactly');
-  Check(BytePos(U('{$IFDEF ПОЧАТОК}'), Generated) > 0, 'compiler directive copied exactly');
-  Check(BytePos(Quote + U('початок ') + Quote + Quote +
-    U('кінець') + Quote + Quote + Quote, Generated) > 0,
+  Check(BytePos(U('{ '#$D0#$CF#$DE#$C1#$D4#$CF#$CB' }'), Generated) > 0, 'brace comment copied exactly');
+  Check(BytePos(U('(* '#$A6#$CE#$C1#$CB#$DB#$C5' *)'), Generated) > 0, 'paren comment copied exactly');
+  Check(BytePos(U('// '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1''), Generated) > 0, 'line comment copied exactly');
+  Check(BytePos(U('{$IFDEF '#$F0#$EF#$FE#$E1#$F4#$EF#$EB'}'), Generated) > 0, 'compiler directive copied exactly');
+  Check(BytePos(Quote + U(#$D0#$CF#$DE#$C1#$D4#$CF#$CB' ') + Quote + Quote +
+    U(#$CB#$A6#$CE#$C5#$C3#$D8'') + Quote + Quote + Quote, Generated) > 0,
     'quoted string and doubled quotes copied exactly');
   Check(BytePos(RawByteString('123 + 4.5'), Generated) > 0, 'numeric spelling and operators preserved');
   Check(BytePos(RawByteString('begin WriteLn'), Generated) > 0, 'code keyword translated outside opaque regions');
   Check(BytePos(RawByteString('end.'), Generated) > 0, 'end keyword translated');
 
   { Identifiers share one case-folded FPC symbol and can be decoded. }
-  Source := U('Значення значення ЗНАЧЕННЯ');
+  Source := U(#$FA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$FA#$EE#$E1#$FE#$E5#$EE#$EE#$F1'');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'identifier mapping projection succeeds');
   Check(Length(Identifiers) = 1, 'case variants share one generated symbol');
@@ -242,21 +242,21 @@ begin
     EncodedFirst := Identifiers[0].GeneratedName;
     Check(DecodePascalUAIdentifier(EncodedFirst, Identifiers, Decoded),
       'generated identifier decodes');
-    Check(ByteStringEquals(Decoded, U('Значення')), 'decoder returns first source spelling');
+    Check(ByteStringEquals(Decoded, U(#$FA#$CE#$C1#$DE#$C5#$CE#$CE#$D1'')), 'decoder returns first source spelling');
     Check(BytePos(EncodedFirst, Generated) > 0, 'generated symbol occurs in output');
   end;
 
   { Ukrainian-specific uppercase/lowercase pairs must share a symbol. }
-  Source := U('Ґанок ґанок Єдність єдність Імя імя Їжак їжак');
+  Source := U(#$BD#$C1#$CE#$CF#$CB' '#$AD#$C1#$CE#$CF#$CB' '#$B4#$C4#$CE#$A6#$D3#$D4#$D8' '#$A4#$C4#$CE#$A6#$D3#$D4#$D8' '#$B6#$CD#$D1' '#$A6#$CD#$D1' '#$B7#$D6#$C1#$CB' '#$A7#$D6#$C1#$CB'');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'extended Ukrainian casefold projection succeeds');
   Check(Length(Identifiers) = 4,
-    'Ґ/Є/І/Ї uppercase-lowercase pairs share four symbols');
+    #$BD'/'#$B4'/'#$B6'/'#$B7' uppercase-lowercase pairs share four symbols');
 
   { The identifier hash table must resize without changing names or aliases. }
   Source := '';
   for I := 1 to 300 do
-    Source := Source + U('назва') + RawByteString(IntToStr(I)) + ' ';
+    Source := Source + U(#$CE#$C1#$DA#$D7#$C1'') + RawByteString(IntToStr(I)) + ' ';
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), '300-identifier projection succeeds');
   Check(Length(Identifiers) = 300,
@@ -272,7 +272,7 @@ begin
 
   { The reserved prefix keeps generated Ukrainian names disjoint from
     source identifiers that deliberately use the same ASCII prefix. }
-  Source := U('wsmua_deadbeef привіт');
+  Source := U('wsmua_deadbeef '#$D0#$D2#$C9#$D7#$A6#$D4'');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'reserved namespace projection succeeds');
   Check(Length(Identifiers) = 2, 'both reserved and Ukrainian identifiers mapped');
@@ -289,7 +289,7 @@ begin
 
   { FPC diagnostics use generated byte coordinates; replacements map back to
     the first byte of the source token, while unchanged bytes map exactly. }
-  Source := U('програма Тест;');
+  Source := U(#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$F4#$C5#$D3#$D4';');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'position-map projection succeeds');
   Check(SourceOffsetForGenerated(PositionMap, 1, Length(Source),
@@ -313,7 +313,7 @@ begin
     ErrorOffset, ErrorMessage), 'leading underscore rejected');
   Check(ErrorOffset = 1, 'leading underscore reports its byte');
 
-  Source := U('ascii_name україна_2026');
+  Source := U('ascii_name '#$D5#$CB#$D2#$C1#$A7#$CE#$C1'_2026');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'embedded underscore identifiers accepted');
   Check(Length(Identifiers) = 1,
@@ -333,7 +333,7 @@ begin
 
   { ALGO Ukrainian identifiers longer than 16 characters are rejected,
     never silently truncated. }
-  Source := U('абвгґдеєжзиіїйклмнопрст');
+  Source := U(#$C1#$C2#$D7#$C7#$AD#$C4#$C5#$A4#$D6#$DA#$C9#$A6#$A7#$CA#$CB#$CC#$CD#$CE#$CF#$D0#$D2#$D3#$D4'');
   Check(not ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'overlong Ukrainian identifier rejected');
   Check(ErrorOffset = 1, 'overlong identifier reports its first byte');
@@ -342,27 +342,27 @@ begin
 
   { Ordinary FPC programs must not inherit ALGO's 16-character limit.
     Unicode in comments, strings, and directives is prose, not ALGO code. }
-  Source := 'program Demo; { український коментар }' +
-    'const Title = ''початок'';' +
+  Source := 'program Demo; { '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$C9#$CA' '#$CB#$CF#$CD#$C5#$CE#$D4#$C1#$D2' }' +
+    'const Title = '''#$D0#$CF#$DE#$C1#$D4#$CF#$CB''';' +
     'var ThisIdentifierIsLongerThanSixteenChars: Integer;' +
     '{$codepage utf8} begin end.';
   Check(not PascalUaSourceNeedsProjection(Source),
     'ordinary Pascal with long ASCII identifiers bypasses ALGO projection');
 
-  Source := 'program Demo; { початок } (* змінні *) // кінець' + #10 +
-    'const Title = ''український текст''; begin end.';
+  Source := 'program Demo; { '#$D0#$CF#$DE#$C1#$D4#$CF#$CB' } (* '#$DA#$CD#$A6#$CE#$CE#$A6' *) // '#$CB#$A6#$CE#$C5#$C3#$D8'' + #10 +
+    'const Title = '''#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$C9#$CA' '#$D4#$C5#$CB#$D3#$D4'''; begin end.';
   Check(not PascalUaSourceNeedsProjection(Source),
     'Ukrainian comments and strings do not trigger ALGO projection');
 
-  Source := U('program Demo; var значення: Integer; begin end.');
+  Source := U('program Demo; var '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1': Integer; begin end.');
   Check(PascalUaSourceNeedsProjection(Source),
     'Ukrainian code identifiers trigger ALGO projection');
 
-  Source := U('program Demo; var café: Integer; begin end.');
+  Source := U('program Demo; var caf: Integer; begin end.');
   Check(not PascalUaSourceNeedsProjection(Source),
     'non-Ukrainian Unicode remains native FPC input');
 
-  Source := U('program Demo; змінні X: Integer; початок end.');
+  Source := U('program Demo; '#$DA#$CD#$A6#$CE#$CE#$A6' X: Integer; '#$D0#$CF#$DE#$C1#$D4#$CF#$CB' end.');
   Check(PascalUaSourceNeedsProjection(Source),
     'Ukrainian reserved words trigger ALGO projection');
 

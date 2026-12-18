@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_text: ширина рядка, обрізання з трикрапкою, розбір UTF-8.
-  Малювання не перевіряється — воно пише в кадр, а не повертає значення. }
+{ �������� vy_text: ������ �����, ��Ҧ����� � ����������, ���¦� UTF-8.
+  ��������� �� ����צ�Ѥ���� - ���� ���� � ����, � �� �������� ��������. }
 program vy_text_selftest;
 
 {$mode objfpc}{$H+}
@@ -10,7 +10,7 @@ uses
   SysUtils, vy_frame, vy_text;
 
 const
-  Long = 'Командер Налаштування Диспетчер Зерно Щиток Інсталятор Вишня';
+  Long = #$EB#$CF#$CD#$C1#$CE#$C4#$C5#$D2' '#$EE#$C1#$CC#$C1#$DB#$D4#$D5#$D7#$C1#$CE#$CE#$D1' '#$E4#$C9#$D3#$D0#$C5#$D4#$DE#$C5#$D2' '#$FA#$C5#$D2#$CE#$CF' '#$FD#$C9#$D4#$CF#$CB' '#$B6#$CE#$D3#$D4#$C1#$CC#$D1#$D4#$CF#$D2' '#$F7#$C9#$DB#$CE#$D1'';
 
 var
   Failures: LongInt;
@@ -35,40 +35,40 @@ var
 begin
   Failures := 0;
 
-  { 1. Порожній рядок має нульову ширину. }
-  Check(TextWidth('') = 0, 'ширина порожнього рядка — 0');
+  { 1. �����Φ� ����� ��� ������� ������. }
+  Check(TextWidth('') = 0, #$DB#$C9#$D2#$C9#$CE#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$C7#$CF' '#$D2#$D1#$C4#$CB#$C1' - 0');
 
-  { 2. Рядок, що вміщається, повертається без змін. }
-  Check(FitText('Вишня', 10000) = 'Вишня', 'короткий рядок не ріжеться');
+  { 2. �����, �� �ͦ�������, ������������ ��� �ͦ�. }
+  Check(FitText(#$F7#$C9#$DB#$CE#$D1'', 10000) = #$F7#$C9#$DB#$CE#$D1'', #$CB#$CF#$D2#$CF#$D4#$CB#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$D2#$A6#$D6#$C5#$D4#$D8#$D3#$D1'');
 
-  { 3. Порожній рядок не ріжеться. }
-  Check(FitText('', 10) = '', 'порожній рядок не ріжеться');
+  { 3. �����Φ� ����� �� Ҧ������. }
+  Check(FitText('', 10) = '', #$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$D2#$A6#$D6#$C5#$D4#$D8#$D3#$D1'');
 
-  { 4. Обрізаний рядок не ширший за межу — головний інваріант. }
+  { 4. ��Ҧ����� ����� �� ������ �� ���� - �������� ����Ҧ���. }
   Fitted := FitText(Long, 120);
-  Check(TextWidth(Fitted) <= 120, 'обрізаний рядок вміщається в межу');
+  Check(TextWidth(Fitted) <= 120, #$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D7#$CD#$A6#$DD#$C1#$A4#$D4#$D8#$D3#$D1' '#$D7' '#$CD#$C5#$D6#$D5'');
 
-  { 5. Обрізаний рядок справді коротший за оригінал. }
-  Check(Length(Fitted) < Length(Long), 'обрізаний рядок коротший');
+  { 5. ��Ҧ����� ����� �����Ħ �������� �� ���Ǧ���. }
+  Check(Length(Fitted) < Length(Long), #$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CB#$CF#$D2#$CF#$D4#$DB#$C9#$CA'');
 
-  { 6. Обрізання позначається трикрапкою. }
-  Check(EndsWithDots(Fitted), 'обрізаний рядок кінчається трикрапкою');
+  { 6. ��Ҧ����� ������������ ����������. }
+  Check(EndsWithDots(Fitted), #$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CB#$A6#$CE#$DE#$C1#$A4#$D4#$D8#$D3#$D1' '#$D4#$D2#$C9#$CB#$D2#$C1#$D0#$CB#$CF#$C0'');
 
-  { 7. Рядок, що рівно вміщається, не ріжеться. }
-  Check(FitText(Long, TextWidth(Long)) = Long, 'рядок на межі не ріжеться');
+  { 7. �����, �� Ҧ��� �ͦ�������, �� Ҧ������. }
+  Check(FitText(Long, TextWidth(Long)) = Long, #$D2#$D1#$C4#$CF#$CB' '#$CE#$C1' '#$CD#$C5#$D6#$A6' '#$CE#$C5' '#$D2#$A6#$D6#$C5#$D4#$D8#$D3#$D1'');
 
-  { 8. Розбір UTF-8: позиція просувається, код точки ненульовий. }
+  { 8. ���¦� UTF-8: ����æ� ������������, ��� ����� ����������. }
   Pos := 1;
-  Cp := NextCodePoint('Вишня', Pos);
-  Check(Cp > 0, 'код першої літери додатний');
-  Check(Pos > 1, 'позиція просунулась після літери');
+  Cp := NextCodePoint(#$F7#$C9#$DB#$CE#$D1'', Pos);
+  Check(Cp > 0, #$CB#$CF#$C4' '#$D0#$C5#$D2#$DB#$CF#$A7' '#$CC#$A6#$D4#$C5#$D2#$C9' '#$C4#$CF#$C4#$C1#$D4#$CE#$C9#$CA'');
+  Check(Pos > 1, #$D0#$CF#$DA#$C9#$C3#$A6#$D1' '#$D0#$D2#$CF#$D3#$D5#$CE#$D5#$CC#$C1#$D3#$D8' '#$D0#$A6#$D3#$CC#$D1' '#$CC#$A6#$D4#$C5#$D2#$C9'');
 
-  { 9. Літера латинки має глиф і додатну ширину. }
-  Check(HasGlyph(Ord('A')), 'латинська A має глиф');
-  Check(GlyphW(Ord('A')) > 0, 'ширина A додатна');
+  { 9. ����� ������� ��� ���� � ������� ������. }
+  Check(HasGlyph(Ord('A')), #$CC#$C1#$D4#$C9#$CE#$D3#$D8#$CB#$C1' A '#$CD#$C1#$A4' '#$C7#$CC#$C9#$C6'');
+  Check(GlyphW(Ord('A')) > 0, #$DB#$C9#$D2#$C9#$CE#$C1' A '#$C4#$CF#$C4#$C1#$D4#$CE#$C1'');
 
-  WriteLn('vy_text selftest: ', Failures, ' збоїв');
+  WriteLn('vy_text selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7'');
   if Failures = 0 then
-    WriteLn('усі перевірки пройдено');
+    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF'');
   Halt(Failures);
 end.

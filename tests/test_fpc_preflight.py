@@ -8,6 +8,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 SRC = ROOT / "tools" / "pascal" / "wsm_preflight.pas"
 
 # The configuration model lives in the capabilities suite; reusing it keeps one
@@ -23,7 +35,7 @@ from test_wasi_capabilities import (  # noqa: E402
 
 class FpcVerdictTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = read_source_text(SRC)
 
     def test_incomplete_is_not_a_pass(self) -> None:
         """The one rule the whole check exists to enforce."""
@@ -48,7 +60,7 @@ class FpcVerdictTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = read_source_text(SRC)
 
     def test_it_never_writes_or_executes(self) -> None:
         for forbidden in ("Rewrite(", "fpOpen", "ExecuteProcess", "popen", "Shell("):

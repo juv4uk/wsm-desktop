@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Купа ядра на хості: вирівнювання, цілісність вмісту під випадковим навантаженням,
-  повторне використання, межі вказівників, вичерпання й повторна ініціалізація. }
+{ ���� ���� �� ���Ԧ: ��Ҧ��������, æ̦�Φ��� �ͦ��� Ц� ���������� �������������,
+  �������� ������������, ��֦ ���ڦ���˦�, ���������� � �������� �Φæ�̦��æ�. }
 program wsm_kheap_selftest;
 
 {$mode objfpc}{$H+}
@@ -20,7 +20,7 @@ begin
   if not Ok then
   begin
     Inc(Failed);
-    WriteLn('ПРОВАЛ: ', What);
+    WriteLn(#$F0#$F2#$EF#$F7#$E1#$EC': ', What);
   end;
 end;
 
@@ -85,7 +85,7 @@ begin
       FillChar(P[I]^, NewSize, Byte(I));
     end;
   end;
-  Check(Good, '20000 випадкових кроків не псують чужого вмісту');
+  Check(Good, '20000 '#$D7#$C9#$D0#$C1#$C4#$CB#$CF#$D7#$C9#$C8' '#$CB#$D2#$CF#$CB#$A6#$D7' '#$CE#$C5' '#$D0#$D3#$D5#$C0#$D4#$D8' '#$DE#$D5#$D6#$CF#$C7#$CF' '#$D7#$CD#$A6#$D3#$D4#$D5'');
 end;
 
 var
@@ -96,67 +96,67 @@ begin
 
   KHeapInit(@Arena, SizeOf(Arena));
   A := KGetMem(100);
-  Check(KMemSize(A) >= 100, 'живий блок має правильний розмір');
-  Check(KMemSize(@ForeignByte) = 0, 'чужий вказівник відхилено без читання пам’яті');
-  Check(KFreeMem(@ForeignByte) = 0, 'чужий вказівник не потрапляє у free-list');
-  Check(KMemSize(Pointer(1)) = 0, 'малий некоректний вказівник відхилено');
-  Check(KFreeMem(Pointer(1)) = 0, 'малий некоректний вказівник не звільняється');
-  Check(KMemSize(Pointer(PtrUInt(A) + 1)) = 0, 'невирівняний вказівник відхилено');
-  Check(KFreeMem(Pointer(PtrUInt(A) + 1)) = 0, 'невирівняний вказівник не звільняється');
-  Check(KMemSize(Pointer(PtrUInt(A) + 16)) = 0, 'вказівник усередину блока відхилено');
-  Check(KFreeMem(Pointer(PtrUInt(A) + 16)) = 0, 'внутрішню адресу не звільнено');
+  Check(KMemSize(A) >= 100, #$D6#$C9#$D7#$C9#$CA' '#$C2#$CC#$CF#$CB' '#$CD#$C1#$A4' '#$D0#$D2#$C1#$D7#$C9#$CC#$D8#$CE#$C9#$CA' '#$D2#$CF#$DA#$CD#$A6#$D2'');
+  Check(KMemSize(@ForeignByte) = 0, #$DE#$D5#$D6#$C9#$CA' '#$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF' '#$C2#$C5#$DA' '#$DE#$C9#$D4#$C1#$CE#$CE#$D1' '#$D0#$C1#$CD''''#$D1#$D4#$A6'');
+  Check(KFreeMem(@ForeignByte) = 0, #$DE#$D5#$D6#$C9#$CA' '#$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB' '#$CE#$C5' '#$D0#$CF#$D4#$D2#$C1#$D0#$CC#$D1#$A4' '#$D5' free-list');
+  Check(KMemSize(Pointer(1)) = 0, #$CD#$C1#$CC#$C9#$CA' '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF'');
+  Check(KFreeMem(Pointer(1)) = 0, #$CD#$C1#$CC#$C9#$CA' '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB' '#$CE#$C5' '#$DA#$D7#$A6#$CC#$D8#$CE#$D1#$A4#$D4#$D8#$D3#$D1'');
+  Check(KMemSize(Pointer(PtrUInt(A) + 1)) = 0, #$CE#$C5#$D7#$C9#$D2#$A6#$D7#$CE#$D1#$CE#$C9#$CA' '#$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF'');
+  Check(KFreeMem(Pointer(PtrUInt(A) + 1)) = 0, #$CE#$C5#$D7#$C9#$D2#$A6#$D7#$CE#$D1#$CE#$C9#$CA' '#$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB' '#$CE#$C5' '#$DA#$D7#$A6#$CC#$D8#$CE#$D1#$A4#$D4#$D8#$D3#$D1'');
+  Check(KMemSize(Pointer(PtrUInt(A) + 16)) = 0, #$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB' '#$D5#$D3#$C5#$D2#$C5#$C4#$C9#$CE#$D5' '#$C2#$CC#$CF#$CB#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF'');
+  Check(KFreeMem(Pointer(PtrUInt(A) + 16)) = 0, #$D7#$CE#$D5#$D4#$D2#$A6#$DB#$CE#$C0' '#$C1#$C4#$D2#$C5#$D3#$D5' '#$CE#$C5' '#$DA#$D7#$A6#$CC#$D8#$CE#$C5#$CE#$CF'');
   Check(KMemSize(Pointer(PtrUInt(@Arena) + SizeOf(Arena) + 16)) = 0,
-    'вказівник за кінцем арени відхилено');
-  Check(KFreeMem(A) >= 100, 'звільнення повертає розмір блока');
-  Check(KFreeMem(A) = 0, 'подвійне звільнення відхилено');
+    #$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB' '#$DA#$C1' '#$CB#$A6#$CE#$C3#$C5#$CD' '#$C1#$D2#$C5#$CE#$C9' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF'');
+  Check(KFreeMem(A) >= 100, #$DA#$D7#$A6#$CC#$D8#$CE#$C5#$CE#$CE#$D1' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$D2#$CF#$DA#$CD#$A6#$D2' '#$C2#$CC#$CF#$CB#$C1'');
+  Check(KFreeMem(A) = 0, #$D0#$CF#$C4#$D7#$A6#$CA#$CE#$C5' '#$DA#$D7#$A6#$CC#$D8#$CE#$C5#$CE#$CE#$D1' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF'');
 
-  { Невдалий KReAllocMem не має забирати блок у викликувача.
-    Доти P := Fresh записував nil навіть коли купа відмовила — і
-    ні даних, ні способу звільнити блок не лишалось. }
+  { �������� KReAllocMem �� ��� �������� ���� � �����������.
+    ���� P := Fresh ��������� nil ��צ�� ���� ���� צ������� - �
+    Φ �����, Φ ������� �צ������ ���� �� ��������. }
   B := KGetMem(64);
-  Check(B <> nil, 'блок для перевірки невдалого realloc отримано');
+  Check(B <> nil, #$C2#$CC#$CF#$CB' '#$C4#$CC#$D1' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$CE#$C5#$D7#$C4#$C1#$CC#$CF#$C7#$CF' realloc '#$CF#$D4#$D2#$C9#$CD#$C1#$CE#$CF'');
   if B <> nil then
   begin
     PByte(B)^ := 42;
-    A := KReAllocMem(B, SizeOf(Arena) * 2);   { більше за арену — відмова }
-    Check(A = B, 'невдалий realloc повертає той самий вказівник');
-    Check(B <> nil, 'викликувач не втратив блок після відмови');
-    Check(PByte(B)^ = 42, 'дані блока вціліли після відмови');
-    Check(KFreeMem(B) >= 64, 'блок усе ще звільняється');
+    A := KReAllocMem(B, SizeOf(Arena) * 2);   { ¦���� �� ����� - צ����� }
+    Check(A = B, #$CE#$C5#$D7#$C4#$C1#$CC#$C9#$CA' realloc '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$D4#$CF#$CA' '#$D3#$C1#$CD#$C9#$CA' '#$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB'');
+    Check(B <> nil, #$D7#$C9#$CB#$CC#$C9#$CB#$D5#$D7#$C1#$DE' '#$CE#$C5' '#$D7#$D4#$D2#$C1#$D4#$C9#$D7' '#$C2#$CC#$CF#$CB' '#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9'');
+    Check(PByte(B)^ = 42, #$C4#$C1#$CE#$A6' '#$C2#$CC#$CF#$CB#$C1' '#$D7#$C3#$A6#$CC#$A6#$CC#$C9' '#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9'');
+    Check(KFreeMem(B) >= 64, #$C2#$CC#$CF#$CB' '#$D5#$D3#$C5' '#$DD#$C5' '#$DA#$D7#$A6#$CC#$D8#$CE#$D1#$A4#$D4#$D8#$D3#$D1'');
   end;
   B := KGetMem(100);
-  Check(B = A, 'звільнений блок використано знову');
-  Check(KGetMem(SizeOf(Arena)) = nil, 'завеликий запит дає nil');
-  Check(KFreeMem(nil) = 0, 'звільнення nil');
+  Check(B = A, #$DA#$D7#$A6#$CC#$D8#$CE#$C5#$CE#$C9#$CA' '#$C2#$CC#$CF#$CB' '#$D7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CF' '#$DA#$CE#$CF#$D7#$D5'');
+  Check(KGetMem(SizeOf(Arena)) = nil, #$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$DA#$C1#$D0#$C9#$D4' '#$C4#$C1#$A4' nil');
+  Check(KFreeMem(nil) = 0, #$DA#$D7#$A6#$CC#$D8#$CE#$C5#$CE#$CE#$D1' nil');
 
   KHeapInit(nil, SizeOf(Arena));
-  Check(KGetMem(1) = nil, 'nil-арена залишає купу неактивною');
+  Check(KGetMem(1) = nil, 'nil-'#$C1#$D2#$C5#$CE#$C1' '#$DA#$C1#$CC#$C9#$DB#$C1#$A4' '#$CB#$D5#$D0#$D5' '#$CE#$C5#$C1#$CB#$D4#$C9#$D7#$CE#$CF#$C0'');
   KHeapInit(@Arena, 0);
-  Check(KGetMem(1) = nil, 'нульовий розмір арени відхилено');
+  Check(KGetMem(1) = nil, #$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA' '#$D2#$CF#$DA#$CD#$A6#$D2' '#$C1#$D2#$C5#$CE#$C9' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF'');
   KHeapInit(@SmallArena, SizeOf(SmallArena));
-  Check(KGetMem(1) = nil, 'арена менш як мінімальний блок відхилена');
+  Check(KGetMem(1) = nil, #$C1#$D2#$C5#$CE#$C1' '#$CD#$C5#$CE#$DB' '#$D1#$CB' '#$CD#$A6#$CE#$A6#$CD#$C1#$CC#$D8#$CE#$C9#$CA' '#$C2#$CC#$CF#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$C1'');
   KHeapInit(Pointer(High(PtrUInt) - 7), 64);
-  Check(KGetMem(1) = nil, 'переповнення адреси арени відхилено');
+  Check(KGetMem(1) = nil, #$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' '#$C1#$C4#$D2#$C5#$D3#$C9' '#$C1#$D2#$C5#$CE#$C9' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF'');
 
   KHeapInit(@Arena, SizeOf(Arena));
   A := KGetMem(100);
   KHeapInit(@Arena, SizeOf(Arena));
-  Check(KMemSize(A) = 0, 'повторна ініціалізація анулює старі адреси');
+  Check(KMemSize(A) = 0, #$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C1' '#$A6#$CE#$A6#$C3#$A6#$C1#$CC#$A6#$DA#$C1#$C3#$A6#$D1' '#$C1#$CE#$D5#$CC#$C0#$A4' '#$D3#$D4#$C1#$D2#$A6' '#$C1#$C4#$D2#$C5#$D3#$C9'');
 
   KHeapInit(@Arena, SizeOf(Arena));
   N := 0;
   while KGetMem(1000) <> nil do
     Inc(N);
-  Check(N > 3000, 'арена вичерпується без виходу за межу');
+  Check(N > 3000, #$C1#$D2#$C5#$CE#$C1' '#$D7#$C9#$DE#$C5#$D2#$D0#$D5#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$D7#$C9#$C8#$CF#$C4#$D5' '#$DA#$C1' '#$CD#$C5#$D6#$D5'');
   KHeapInit(@Arena, SizeOf(Arena));
   M := 0;
   while KGetMem(1000) <> nil do
     Inc(M);
-  Check(M = N, 'повторна ініціалізація дає чисту купу');
+  Check(M = N, #$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C1' '#$A6#$CE#$A6#$C3#$A6#$C1#$CC#$A6#$DA#$C1#$C3#$A6#$D1' '#$C4#$C1#$A4' '#$DE#$C9#$D3#$D4#$D5' '#$CB#$D5#$D0#$D5'');
 
   if Failed = 0 then
-    WriteLn('wsm_kheap: усі ', Checks, ' перевірок пройшли')
+    WriteLn('wsm_kheap: '#$D5#$D3#$A6' ', Checks, ' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB' '#$D0#$D2#$CF#$CA#$DB#$CC#$C9'')
   else
-    WriteLn('wsm_kheap: провалів ', Failed);
+    WriteLn('wsm_kheap: '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7' ', Failed);
   Halt(Ord(Failed <> 0));
 end.

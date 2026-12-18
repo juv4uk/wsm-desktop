@@ -9,12 +9,24 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 WORKFLOW = ROOT / ".github" / "workflows" / "ui-core.yml"
 
 
 class UiCoreWorkflowContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+        self.data = yaml.safe_load(read_source_text(WORKFLOW))
         self.steps = self.data["jobs"]["ui"]["steps"]
 
     def step(self, name: str) -> dict:
@@ -47,7 +59,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertNotIn("gen_icons.py", run)
         self.assertNotIn("python", run)
 
-        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        makefile = read_source_text(ROOT / "Makefile")
         block = makefile.split("check-ui-m0:", 1)[1].split("\n\n", 1)[0]
         self.assertIn("ui/build/wsm-gen-icons --selftest", block)
         self.assertIn("ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png", block)
@@ -103,7 +115,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertNotIn("-o../build", run)
 
     def test_root_check_ui_m0_compiles_and_runs_the_ornament_selftest(self) -> None:
-        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        makefile = read_source_text(ROOT / "Makefile")
         block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
         self.assertIn("ui/tests/vy_ornament_selftest.lpr", block)
         self.assertIn("ui/build/ornament-selftest --selftest", block)

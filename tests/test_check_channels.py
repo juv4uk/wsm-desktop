@@ -13,6 +13,18 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from check_channels import (  # noqa: E402
@@ -279,7 +291,7 @@ class LockSelectionTests(unittest.TestCase):
         self.assertIn("compatibility.lock.scm", stderr.getvalue())
 
     def test_makefile_checks_compatibility_only_when_its_own_lock_exists(self) -> None:
-        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        makefile = read_source_text(ROOT / "Makefile")
         target = makefile.split("check-channels:", 1)[1].split("\n\n", 1)[0]
         self.assertIn("--policy free --lock channels.lock.scm", target)
         self.assertIn("if test -f channels/compatibility.lock.scm", target)

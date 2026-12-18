@@ -19,6 +19,18 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
+
 OPENERS = {"(": ")", "[": "]", "{": "}"}
 CLOSERS = {")": "(", "]": "[", "}": "{"}
 
@@ -188,7 +200,7 @@ def main(argv: list[str]) -> int:
     failures = 0
     for path in targets:
         try:
-            scan(path, path.read_text(encoding="utf-8"))
+            scan(path, read_source_text(path))
         except Imbalance as problem:
             print(f"SCHEME-SYNTAX-FAIL: {problem}", file=sys.stderr)
             failures += 1

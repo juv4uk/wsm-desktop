@@ -135,7 +135,7 @@ var
   Symbol: TAPCHXISymbolId;
 begin
   { RFC 2319's eight Ukrainian anchors, checked against the vendor FPC table.
-    B4 is U+0404 (Є); RFC verified erratum EID 4641 corrects Appendix A. }
+    B4 is U+0404 (�); RFC verified erratum EID 4641 corrects Appendix A. }
   CheckStatus(APCHXISymbolToKOI8UByte(apchxiYeLower, Value),
     apchxiKoi8uOK, 'lowercase Ukrainian ie encodes');
   Check(Value = $A4, 'U+0454 -> A4');
@@ -171,10 +171,10 @@ begin
   CheckStatus(KOI8UByteToAPCHXISymbol($B4, Symbol),
     apchxiKoi8uOK, 'B4 decodes through FPC KOI8-U RTL');
   Check(Symbol = apchxiYeUpper,
-    'B4 maps to U+0404 Є, not erroneous U+0403');
+    'B4 maps to U+0404 '#$B4', not erroneous U+0403');
   CheckStatus(KOI8UByteToAPCHXISymbol($A4, Symbol),
     apchxiKoi8uOK, 'A4 decodes through FPC KOI8-U RTL');
-  Check(Symbol = apchxiYeLower, 'A4 maps back to lowercase є');
+  Check(Symbol = apchxiYeLower, 'A4 maps back to lowercase '#$A4'');
 end;
 
 procedure TestAllKOI8UBytes;

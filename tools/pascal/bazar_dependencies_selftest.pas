@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест bazar_dependencies.ReadWhole: відсутній файл, звичайний,
-  порожній, завеликий і KOI8-U package.card. Працює лише в тимчасовому каталозі. }
+{ �������� bazar_dependencies.ReadWhole: צ����Φ� ����, ���������,
+  �����Φ�, ��������� � KOI8-U package.card. ������ ���� � ����������� ������ڦ. }
 program bazar_dependencies_selftest;
 
 {$mode objfpc}{$H+}
@@ -101,7 +101,7 @@ begin
   WriteKoi8uPackageCard(Path);
 
   ReadOk := ReadWhole(Path, Text);
-  Check(ReadOk, 'KOI8-U package.card зчитується через ReadWhole');
+  Check(ReadOk, 'KOI8-U package.card '#$DA#$DE#$C9#$D4#$D5#$A4#$D4#$D8#$D3#$D1' '#$DE#$C5#$D2#$C5#$DA' ReadWhole');
   if not ReadOk then
     Exit;
 
@@ -112,24 +112,24 @@ begin
     for I := 0 to High(Koi8uBytes) do
       if Ord(Text[TitleStart + I]) <> Koi8uBytes[I] then
         SameBytes := False;
-  Check(SameBytes, 'ReadWhole повертає точні KOI8-U байти package.card');
+  Check(SameBytes, 'ReadWhole '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$D4#$CF#$DE#$CE#$A6' KOI8-U '#$C2#$C1#$CA#$D4#$C9' package.card');
 
   Parsed := CardParse(Text, Card, ErrorText);
   if not Parsed then
     WriteLn('CardParse: ', ErrorText);
-  Check(Parsed, 'CardParse приймає package.card з KOI8-U title');
+  Check(Parsed, 'CardParse '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' package.card '#$DA' KOI8-U title');
   if not Parsed then
     Exit;
 
   { ReadWhole and CardParse must preserve the exact byte sequence. }
   Check(Length(Card.Title) = Length(Koi8uBytes),
-    'title зберігає довжину KOI8-U в байтах');
+    'title '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' '#$C4#$CF#$D7#$D6#$C9#$CE#$D5' KOI8-U '#$D7' '#$C2#$C1#$CA#$D4#$C1#$C8'');
   SameBytes := Length(Card.Title) = Length(Koi8uBytes);
   if SameBytes then
     for I := 0 to High(Koi8uBytes) do
       if Ord(Card.Title[I + 1]) <> Koi8uBytes[I] then
         SameBytes := False;
-  Check(SameBytes, 'ReadWhole/CardParse не перекодовують байти A4/A6/A7/AD і B4/B6/B7/BD');
+  Check(SameBytes, 'ReadWhole/CardParse '#$CE#$C5' '#$D0#$C5#$D2#$C5#$CB#$CF#$C4#$CF#$D7#$D5#$C0#$D4#$D8' '#$C2#$C1#$CA#$D4#$C9' A4/A6/A7/AD '#$A6' B4/B6/B7/BD');
 
   { Label the already-read bytes with the explicit FPC code page, then use
     fpwidestring + cpkoi8_u for the only Unicode conversion in this test. }
@@ -137,26 +137,26 @@ begin
   if Length(Card.Title) > 0 then
     Move(Card.Title[1], KoiTitle[1], Length(Card.Title));
   Check(StringCodePage(KoiTitle) = Koi8uCodePage,
-    'тип KOI8-U має CP21866');
+    #$D4#$C9#$D0' KOI8-U '#$CD#$C1#$A4' CP21866');
 
   UnicodeTitle := UnicodeString(KoiTitle);
   Check(Length(UnicodeTitle) = Length(Koi8uCodePoints),
-    'штатний FPC RTL декодує всі контрольні літери');
+    #$DB#$D4#$C1#$D4#$CE#$C9#$CA' FPC RTL '#$C4#$C5#$CB#$CF#$C4#$D5#$A4' '#$D7#$D3#$A6' '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$D8#$CE#$A6' '#$CC#$A6#$D4#$C5#$D2#$C9'');
   if Length(UnicodeTitle) = Length(Koi8uCodePoints) then
     for I := 0 to High(Koi8uCodePoints) do
       Check(Ord(UnicodeTitle[I + 1]) = Koi8uCodePoints[I],
-        'FPC KOI8-U code point для байта ' + IntToStr(Koi8uBytes[I]));
+        'FPC KOI8-U code point '#$C4#$CC#$D1' '#$C2#$C1#$CA#$D4#$C1' ' + IntToStr(Koi8uBytes[I]));
 
   { The reverse boundary must restore the exact source bytes. }
   RoundTrip := UnicodeTitle;
   Check(StringCodePage(RoundTrip) = Koi8uCodePage,
-    'зворотне перетворення має CP21866');
+    #$DA#$D7#$CF#$D2#$CF#$D4#$CE#$C5' '#$D0#$C5#$D2#$C5#$D4#$D7#$CF#$D2#$C5#$CE#$CE#$D1' '#$CD#$C1#$A4' CP21866');
   SameBytes := Length(RoundTrip) = Length(Koi8uBytes);
   if SameBytes then
     for I := 0 to High(Koi8uBytes) do
       if Ord(RoundTrip[I + 1]) <> Koi8uBytes[I] then
         SameBytes := False;
-  Check(SameBytes, 'FPC Unicode round-trip повертає точні байти package.card');
+  Check(SameBytes, 'FPC Unicode round-trip '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$D4#$CF#$DE#$CE#$A6' '#$C2#$C1#$CA#$D4#$C9' package.card');
 end;
 
 var
@@ -170,31 +170,31 @@ begin
   Dir := IncludeTrailingPathDelimiter(GetTempDir(False)) +
          'bazar_deps_' + IntToStr(Random(1000000));
   CreateDir(Dir);
-  Missing := Dir + PathDelim + 'немає.json';
+  Missing := Dir + PathDelim + #$CE#$C5#$CD#$C1#$A4'.json';
   Small := Dir + PathDelim + 'small.json';
   Empty := Dir + PathDelim + 'empty.json';
   Huge := Dir + PathDelim + 'huge.json';
 
-  { 1. Відсутній файл: False і порожній текст, без винятку. }
-  Text := 'сміття';
+  { 1. ������Φ� ����: False � �����Φ� �����, ��� �������. }
+  Text := #$D3#$CD#$A6#$D4#$D4#$D1'';
   R := ReadWhole(Missing, Text);
-  Check(not R, 'відсутній файл → False');
-  Check(Text = '', 'відсутній файл → порожній текст');
+  Check(not R, #$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA' '#$C6#$C1#$CA#$CC' -> False');
+  Check(Text = '', #$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA' '#$C6#$C1#$CA#$CC' -> '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D4#$C5#$CB#$D3#$D4'');
 
-  { 2. Звичайний файл: True і точний вміст. }
+  { 2. ��������� ����: True � ������ �ͦ��. }
   WriteBytes(Small, 7, 'x');
   R := ReadWhole(Small, Text);
-  Check(R, 'звичайний файл → True');
-  Check(Length(Text) = 7, 'прочитано 7 байтів');
-  Check(Copy(Text, 1, 1) = 'x', 'вміст збігається');
+  Check(R, #$DA#$D7#$C9#$DE#$C1#$CA#$CE#$C9#$CA' '#$C6#$C1#$CA#$CC' -> True');
+  Check(Length(Text) = 7, #$D0#$D2#$CF#$DE#$C9#$D4#$C1#$CE#$CF' 7 '#$C2#$C1#$CA#$D4#$A6#$D7'');
+  Check(Copy(Text, 1, 1) = 'x', #$D7#$CD#$A6#$D3#$D4' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1'');
 
-  { 3. Порожній файл: True і порожній текст. }
+  { 3. �����Φ� ����: True � �����Φ� �����. }
   WriteBytes(Empty, 0, 'x');
   R := ReadWhole(Empty, Text);
-  Check(R, 'порожній файл → True');
-  Check(Text = '', 'порожній файл → порожній текст');
+  Check(R, #$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$C6#$C1#$CA#$CC' -> True');
+  Check(Text = '', #$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$C6#$C1#$CA#$CC' -> '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D4#$C5#$CB#$D3#$D4'');
 
-  { 4. Завеликий файл: виняток, а не тихе обрізання. }
+  { 4. ��������� ����: �������, � �� ���� ��Ҧ�����. }
   WriteBytes(Huge, 1024 * 1024 + 1, 'y');
   Raised := False;
   try
@@ -203,7 +203,7 @@ begin
     on E: Exception do
       Raised := True;
   end;
-  Check(Raised, 'файл понад 1 MiB → виняток');
+  Check(Raised, #$C6#$C1#$CA#$CC' '#$D0#$CF#$CE#$C1#$C4' 1 MiB -> '#$D7#$C9#$CE#$D1#$D4#$CF#$CB'');
 
   KoiCard := Dir + PathDelim + 'package.card';
   TestKoi8uPackageCard(KoiCard);
@@ -214,8 +214,8 @@ begin
   if FileExists(Huge) then DeleteFile(Huge);
   RemoveDir(Dir);
 
-  WriteLn('bazar_dependencies selftest: ', Failures, ' збоїв');
+  WriteLn('bazar_dependencies selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7'');
   if Failures = 0 then
-    WriteLn('усі перевірки пройдено');
+    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF'');
   Halt(Failures);
 end.

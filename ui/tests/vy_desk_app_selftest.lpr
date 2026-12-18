@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест застосунку столу: системні дії «Вимкнути» і «Перезавантажити»
-  живуть у реєстрі програми, у хост-режимі лишаються в меню вимкненими
-  з причиною, а з можливістю живлення стають доступними.
-  Ім'я програми мусить збігатися з іменем файла — цього вимагає
+{ �������� ���������� �����: ������Φ Ħ� "��������" � "���������������"
+  ������ � �Ť��Ҧ ��������, � ����-����ͦ ��������� � ���� ����������
+  � ��������, � � �����צ��� �������� ������ ����������.
+  ��'� �������� ������ �¦������ � ������ ����� - ����� �������
   wsm_pascal_sources. }
 program vy_desk_app_selftest;
 
@@ -32,7 +32,7 @@ begin
   end;
 end;
 
-{ Cmd пункту меню за підписом; -100 означає «нема такого пункту». }
+{ Cmd ������ ���� �� Ц������; -100 ������� "���� ������ ������". }
 function MenuCmd(const Text: string): LongInt;
 var
   M, I: LongInt;
@@ -64,73 +64,73 @@ begin
   Fails := 0;
   Checks := 0;
   RgnClear(Dmg);
-  WriteLn('== Стіл: системні дії ==');
+  WriteLn('== '#$F3#$D4#$A6#$CC': '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$A6' '#$C4#$A6#$A7' ==');
 
   App := DeskRegister(DeskHostCapability);
-  Check('застосунок столу зареєстровано', (App = AppFirstUser) and (AppCount = 1));
-  Check('назва застосунку', AppTitle(App) = DeskName);
-  Check('системні дії та дія клавіатури в реєстрі застосунку', DeskActionCount = 3);
+  Check(#$DA#$C1#$D3#$D4#$CF#$D3#$D5#$CE#$CF#$CB' '#$D3#$D4#$CF#$CC#$D5' '#$DA#$C1#$D2#$C5#$A4#$D3#$D4#$D2#$CF#$D7#$C1#$CE#$CF'', (App = AppFirstUser) and (AppCount = 1));
+  Check(#$CE#$C1#$DA#$D7#$C1' '#$DA#$C1#$D3#$D4#$CF#$D3#$D5#$CE#$CB#$D5'', AppTitle(App) = DeskName);
+  Check(#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$A6' '#$C4#$A6#$A7' '#$D4#$C1' '#$C4#$A6#$D1' '#$CB#$CC#$C1#$D7#$A6#$C1#$D4#$D5#$D2#$C9' '#$D7' '#$D2#$C5#$A4#$D3#$D4#$D2#$A6' '#$DA#$C1#$D3#$D4#$CF#$D3#$D5#$CE#$CB#$D5'', DeskActionCount = 3);
 
   Has := DeskAction(SystemActionShutdown, Spec);
-  Check('«Вимкнути» знайдено', Has);
-  Check('ідентифікатор «Вимкнути»', Spec.Identifier = SystemActionShutdown);
-  Check('підпис «Вимкнути»', Spec.Caption = 'Вимкнути');
-  Check('у хост-режимі «Вимкнути» недоступна', Spec.Availability = aaDisabled);
-  Check('причина хост-режиму', Spec.DisabledReason = ReasonHostMode);
-  Check('група system', Spec.Group = 'system');
-  Check('контексти: стіл і вікно',
+  Check('"'#$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'" '#$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF'', Has);
+  Check(#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' "'#$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'"', Spec.Identifier = SystemActionShutdown);
+  Check(#$D0#$A6#$C4#$D0#$C9#$D3' "'#$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'"', Spec.Caption = #$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'');
+  Check(#$D5' '#$C8#$CF#$D3#$D4'-'#$D2#$C5#$D6#$C9#$CD#$A6' "'#$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'" '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1'', Spec.Availability = aaDisabled);
+  Check(#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$C8#$CF#$D3#$D4'-'#$D2#$C5#$D6#$C9#$CD#$D5'', Spec.DisabledReason = ReasonHostMode);
+  Check(#$C7#$D2#$D5#$D0#$C1' system', Spec.Group = 'system');
+  Check(#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4#$C9': '#$D3#$D4#$A6#$CC' '#$A6' '#$D7#$A6#$CB#$CE#$CF'',
     ActionHasContext(Spec, acDesk) and ActionHasContext(Spec, acWindow));
-  Check('системна дія без клавіші', not Spec.Shortcut.Present);
+  Check(#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C1' '#$C4#$A6#$D1' '#$C2#$C5#$DA' '#$CB#$CC#$C1#$D7#$A6#$DB#$A6'', not Spec.Shortcut.Present);
 
   Has := DeskAction(SystemActionReboot, Spec);
-  Check('«Перезавантажити» знайдено', Has);
-  Check('ідентифікатор «Перезавантажити»', Spec.Identifier = SystemActionReboot);
-  Check('підпис «Перезавантажити»', Spec.Caption = 'Перезавантажити');
-  Check('у хост-режимі «Перезавантажити» недоступна', Spec.Availability = aaDisabled);
-  Check('та сама причина хост-режиму', Spec.DisabledReason = ReasonHostMode);
+  Check('"'#$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9'" '#$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF'', Has);
+  Check(#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' "'#$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9'"', Spec.Identifier = SystemActionReboot);
+  Check(#$D0#$A6#$C4#$D0#$C9#$D3' "'#$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9'"', Spec.Caption = #$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9'');
+  Check(#$D5' '#$C8#$CF#$D3#$D4'-'#$D2#$C5#$D6#$C9#$CD#$A6' "'#$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9'" '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1'', Spec.Availability = aaDisabled);
+  Check(#$D4#$C1' '#$D3#$C1#$CD#$C1' '#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$C8#$CF#$D3#$D4'-'#$D2#$C5#$D6#$C9#$CD#$D5'', Spec.DisabledReason = ReasonHostMode);
 
-  { Вимкнена дія не зникає з меню: людина бачить її й розуміє, чому вона сіра. }
+  { �������� Ħ� �� ������ � ����: ������ ������ �� � ����ͦ�, ���� ���� Ӧ��. }
   AppBuildMenu(Wm, App);
-  Check('заголовок меню «Система»', HasMenuTitle(DeskMenu));
-  Check('«Вимкнути» є в меню', MenuCmd('Вимкнути') = MiDisabled);
-  Check('«Перезавантажити» є в меню', MenuCmd('Перезавантажити') = MiDisabled);
+  Check(#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB' '#$CD#$C5#$CE#$C0' "'#$F3#$C9#$D3#$D4#$C5#$CD#$C1'"', HasMenuTitle(DeskMenu));
+  Check('"'#$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'" '#$A4' '#$D7' '#$CD#$C5#$CE#$C0'', MenuCmd(#$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'') = MiDisabled);
+  Check('"'#$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9'" '#$A4' '#$D7' '#$CD#$C5#$CE#$C0'', MenuCmd(#$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9'') = MiDisabled);
 
-  Check('можливість живлення застосовано',
+  Check(#$CD#$CF#$D6#$CC#$C9#$D7#$A6#$D3#$D4#$D8' '#$D6#$C9#$D7#$CC#$C5#$CE#$CE#$D1' '#$DA#$C1#$D3#$D4#$CF#$D3#$CF#$D7#$C1#$CE#$CF'',
     DeskApplyCapability(PowerCapability(True, True)));
   DeskAction(SystemActionShutdown, Spec);
-  Check('з ядром «Вимкнути» доступна', Spec.Availability = aaEnabled);
-  Check('доступна дія без причини', Spec.DisabledReason = '');
+  Check(#$DA' '#$D1#$C4#$D2#$CF#$CD' "'#$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'" '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1'', Spec.Availability = aaEnabled);
+  Check(#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1' '#$C4#$A6#$D1' '#$C2#$C5#$DA' '#$D0#$D2#$C9#$DE#$C9#$CE#$C9'', Spec.DisabledReason = '');
   DeskAction(SystemActionReboot, Spec);
-  Check('з ядром «Перезавантажити» доступна', Spec.Availability = aaEnabled);
+  Check(#$DA' '#$D1#$C4#$D2#$CF#$CD' "'#$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9'" '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1'', Spec.Availability = aaEnabled);
 
   AppBuildMenu(Wm, App);
-  Check('пункт «Вимкнути» став дією',
-    MenuCmd('Вимкнути') = CmdAppBase + DeskActionIndex(SystemActionShutdown));
-  Check('пункт «Перезавантажити» став дією',
-    MenuCmd('Перезавантажити') = CmdAppBase + DeskActionIndex(SystemActionReboot));
+  Check(#$D0#$D5#$CE#$CB#$D4' "'#$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'" '#$D3#$D4#$C1#$D7' '#$C4#$A6#$A4#$C0'',
+    MenuCmd(#$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'') = CmdAppBase + DeskActionIndex(SystemActionShutdown));
+  Check(#$D0#$D5#$CE#$CB#$D4' "'#$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9'" '#$D3#$D4#$C1#$D7' '#$C4#$A6#$A4#$C0'',
+    MenuCmd(#$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9'') = CmdAppBase + DeskActionIndex(SystemActionReboot));
 
   WmPostAppCmd(Wm, App, CmdAppBase + DeskActionIndex(SystemActionShutdown));
   AppDispatch(Wm, Dmg);
-  Check('натиснута дія фіксує намір',
+  Check(#$CE#$C1#$D4#$C9#$D3#$CE#$D5#$D4#$C1' '#$C4#$A6#$D1' '#$C6#$A6#$CB#$D3#$D5#$A4' '#$CE#$C1#$CD#$A6#$D2'',
     DeskLastRequest = DeskActionIndex(SystemActionShutdown));
 
-  Check('повернення в хост-режим',
+  Check(#$D0#$CF#$D7#$C5#$D2#$CE#$C5#$CE#$CE#$D1' '#$D7' '#$C8#$CF#$D3#$D4'-'#$D2#$C5#$D6#$C9#$CD'',
     DeskApplyCapability(DeskHostCapability));
   DeskAction(SystemActionShutdown, Spec);
-  Check('знову недоступна', Spec.Availability = aaDisabled);
-  Check('знову з причиною хост-режиму', Spec.DisabledReason = ReasonHostMode);
+  Check(#$DA#$CE#$CF#$D7#$D5' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1'', Spec.Availability = aaDisabled);
+  Check(#$DA#$CE#$CF#$D7#$D5' '#$DA' '#$D0#$D2#$C9#$DE#$C9#$CE#$CF#$C0' '#$C8#$CF#$D3#$D4'-'#$D2#$C5#$D6#$C9#$CD#$D5'', Spec.DisabledReason = ReasonHostMode);
   AppBuildMenu(Wm, App);
-  Check('пункт знову вимкнений, але на місці', MenuCmd('Вимкнути') = MiDisabled);
+  Check(#$D0#$D5#$CE#$CB#$D4' '#$DA#$CE#$CF#$D7#$D5' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$C9#$CA', '#$C1#$CC#$C5' '#$CE#$C1' '#$CD#$A6#$D3#$C3#$A6'', MenuCmd(#$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'') = MiDisabled);
 
-  Check('повторна реєстрація нічого не додає',
+  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C1' '#$D2#$C5#$A4#$D3#$D4#$D2#$C1#$C3#$A6#$D1' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$C4#$CF#$C4#$C1#$A4'',
     (DeskRegister(DeskHostCapability) = App) and (AppCount = 1));
 
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
+  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Fails]));
   if Fails > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
 end.

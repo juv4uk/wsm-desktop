@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  –†–æ–∑–±—ñ—Ä —à—Ä–∏—Ñ—Ç—É –≤ —Ç–µ–∫—Å—Ç–æ–≤–æ–º—É —Ñ–æ—Ä–º–∞—Ç—ñ (–æ–ø–∏—Å —Ñ–æ—Ä–º–∞—Ç—É —É ui/fonts/vyshneva.txt). –ù–∏–º –∫–æ—Ä–∏—Å—Ç—É—é—Ç—å—Å—è
-  –≥–µ–Ω–µ—Ä–∞—Ç–æ—Ä vy_fontdata (ui/tools) —ñ —Ç–µ–º–∏ –ø—ñ–¥ —á–∞—Å —Ä–æ–±–æ—Ç–∏ —Å–∏—Å—Ç–µ–º–∏. –ü–∞–¥–∞—î –Ω–∞ –±—É–¥—å-—è–∫—ñ–π –ø–æ–º–∏–ª—Ü—ñ
-  —Ñ–æ—Ä–º–∞—Ç—É: –Ω–µ—Ä—ñ–≤–Ω—ñ —Ä—è–¥–∫–∏, –∑–∞–π–≤—ñ —Å–∏–º–≤–æ–ª–∏, –¥—É–±–ª—å –∫–æ–¥—É, –≤—ñ–¥—Å—É—Ç–Ω—ñ–π –ø—Å–µ–≤–¥–æ–Ω—ñ–º, –≤–∏—Ö—ñ–¥ –∑–∞ 9 —Ä—è–¥–∫—ñ–≤
-  –∫–æ–º—ñ—Ä–∫–∏ —á–∏ —à–∏—Ä–∏–Ω—É 8.
+  Úœ⁄¬¶“ €“…∆‘’ ◊ ‘≈À”‘œ◊œÕ’ ∆œ“Õ¡‘¶ (œ–…” ∆œ“Õ¡‘’ ’ ui/fonts/vyshneva.txt). Ó…Õ Àœ“…”‘’¿‘ÿ”—
+  «≈Œ≈“¡‘œ“ vy_fontdata (ui/tools) ¶ ‘≈Õ… –¶ƒ ﬁ¡” “œ¬œ‘… ”…”‘≈Õ…. ¡ƒ¡§ Œ¡ ¬’ƒÿ-—À¶  –œÕ…Ã√¶
+  ∆œ“Õ¡‘’: Œ≈“¶◊Œ¶ “—ƒÀ…, ⁄¡ ◊¶ ”…Õ◊œÃ…, ƒ’¬Ãÿ Àœƒ’, ◊¶ƒ”’‘Œ¶  –”≈◊ƒœŒ¶Õ, ◊…»¶ƒ ⁄¡ 9 “—ƒÀ¶◊
+  ÀœÕ¶“À… ﬁ… €…“…Œ’ 8.
 }
 unit vy_fontparse;
 
@@ -23,13 +23,13 @@ type
   TGlyph = record
     Code: LongInt;
     Width: LongInt;
-    Data: array[0..FontCell - 1] of Byte;   { —Å—Ç–∞—Ä—à–∏–π –±—ñ—Ç —Ü–µ –ª—ñ–≤–∏–π –ø—ñ–∫—Å–µ–ª—å }
+    Data: array[0..FontCell - 1] of Byte;   { ”‘¡“€…  ¬¶‘ √≈ Ã¶◊…  –¶À”≈Ãÿ }
   end;
 
   TGlyphs = array of TGlyph;
   TLineArray = array of string;
 
-{ –†–æ–∑–±–∏—Ä–∞—î —Ç–µ–∫—Å—Ç —à—Ä–∏—Ñ—Ç—É; –ø–æ–º–∏–ª–∫—É –≤—ñ–¥–¥–∞—î –≤ Error, –∞ –Ω–µ –∫–∏–¥–∞—î. –†–µ–∑—É–ª—å—Ç–∞—Ç –≤–ø–æ—Ä—è–¥–∫–æ–≤–∞–Ω–∏–π –∑–∞ –∫–æ–¥–æ–º. }
+{ Úœ⁄¬…“¡§ ‘≈À”‘ €“…∆‘’; –œÕ…ÃÀ’ ◊¶ƒƒ¡§ ◊ Error, ¡ Œ≈ À…ƒ¡§. Ú≈⁄’Ãÿ‘¡‘ ◊–œ“—ƒÀœ◊¡Œ…  ⁄¡ ÀœƒœÕ. }
 function FontParse(const Text: string; out Error: string): TGlyphs;
 function FontFind(const G: TGlyphs; Code: LongInt): LongInt;
 
@@ -139,11 +139,11 @@ begin
     if (Raw = '') or (Raw[1] = '#') then
       Continue;
     T := Tokens(Raw);
-    { –ø—Å–µ–≤–¥–æ–Ω—ñ–º: U+XXXX –Ω–∞–∑–≤–∞ = U+YYYY }
+    { –”≈◊ƒœŒ¶Õ: U+XXXX Œ¡⁄◊¡ = U+YYYY }
     if (Length(T) = 4) and (T[2] = '=') and ParseCode(T[0], Code) and ParseCode(T[3], Target) then
     begin
       if SeenCode(Result, AFrom, NA, Code) then
-        begin Error := 'U+' + OsIntToHex(Code, 4) + ' –∑–∞–¥–∞–Ω–æ –¥–≤—ñ—á—ñ'; Exit(nil); end;
+        begin Error := 'U+' + OsIntToHex(Code, 4) + ' '#$DA#$C1#$C4#$C1#$CE#$CF' '#$C4#$D7#$A6#$DE#$A6''; Exit(nil); end;
       SetLength(AFrom, NA + 1);
       SetLength(ATo, NA + 1);
       AFrom[NA] := Code;
@@ -154,11 +154,11 @@ begin
     Y := 0;
     if not (((Length(T) = 2) or ((Length(T) = 3) and (Copy(T[2], 1, 2) = 'y=') and
         (Length(T[2]) > 2) and (OsStrToIntDef(Copy(T[2], 3, 9), -1) >= 0))) and ParseCode(T[0], Code)) then
-      begin Error := '—Ä—è–¥–æ–∫ ' + OsIntToStr(I) + ': –Ω–µ –∑–∞–≥–æ–ª–æ–≤–æ–∫ –ª—ñ—Ç–µ—Ä–∏: ' + Raw; Exit(nil); end;
+      begin Error := #$D2#$D1#$C4#$CF#$CB' ' + OsIntToStr(I) + ': '#$CE#$C5' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB' '#$CC#$A6#$D4#$C5#$D2#$C9': ' + Raw; Exit(nil); end;
     if Length(T) = 3 then
       Y := OsStrToIntDef(Copy(T[2], 3, 9), 0);
     if SeenCode(Result, AFrom, NA, Code) then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ' –∑–∞–¥–∞–Ω–æ –¥–≤—ñ—á—ñ'; Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ' '#$DA#$C1#$C4#$C1#$CE#$CF' '#$C4#$D7#$A6#$DE#$A6''; Exit(nil); end;
     SetLength(Rows, 0);
     while (I < Length(Lines)) and OnlyDots(OsTrim(Lines[I])) do
     begin
@@ -167,15 +167,15 @@ begin
       Inc(I);
     end;
     if Length(Rows) = 0 then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ': –Ω–µ–º–∞—î —Ä—è–¥–∫—ñ–≤'; Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': '#$CE#$C5#$CD#$C1#$A4' '#$D2#$D1#$C4#$CB#$A6#$D7''; Exit(nil); end;
     Width := Length(Rows[0]);
     for K := 0 to High(Rows) do
       if Length(Rows[K]) <> Width then
-        begin Error := 'U+' + OsIntToHex(Code, 4) + ': —Ä—è–¥–∫–∏ —Ä—ñ–∑–Ω–æ—ó –¥–æ–≤–∂–∏–Ω–∏'; Exit(nil); end;
+        begin Error := 'U+' + OsIntToHex(Code, 4) + ': '#$D2#$D1#$C4#$CB#$C9' '#$D2#$A6#$DA#$CE#$CF#$A7' '#$C4#$CF#$D7#$D6#$C9#$CE#$C9''; Exit(nil); end;
     if (Width < 1) or (Width > FontMaxW) then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ': —à–∏—Ä–∏–Ω–∞ ' + OsIntToStr(Width) + ' –ø–æ–∑–∞ 1..' + OsIntToStr(FontMaxW); Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': '#$DB#$C9#$D2#$C9#$CE#$C1' ' + OsIntToStr(Width) + ' '#$D0#$CF#$DA#$C1' 1..' + OsIntToStr(FontMaxW); Exit(nil); end;
     if Y + Length(Rows) > FontCell then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ': –≤–∏—Ö–æ–¥–∏—Ç—å –∑–∞ ' + OsIntToStr(FontCell) + ' —Ä—è–¥–∫—ñ–≤ –∫–æ–º—ñ—Ä–∫–∏'; Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' ' + OsIntToStr(FontCell) + ' '#$D2#$D1#$C4#$CB#$A6#$D7' '#$CB#$CF#$CD#$A6#$D2#$CB#$C9''; Exit(nil); end;
     FillChar(G, SizeOf(G), 0);
     G.Code := Code;
     G.Width := Width;
@@ -193,13 +193,13 @@ begin
   begin
     At := FontFind(Result, ATo[J]);
     if At < 0 then
-      begin Error := 'U+' + OsIntToHex(AFrom[J], 4) + ': –ø—Å–µ–≤–¥–æ–Ω—ñ–º –Ω–∞ –≤—ñ–¥—Å—É—Ç–Ω—é U+' + OsIntToHex(ATo[J], 4); Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(AFrom[J], 4) + ': '#$D0#$D3#$C5#$D7#$C4#$CF#$CE#$A6#$CD' '#$CE#$C1' '#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$C0' U+' + OsIntToHex(ATo[J], 4); Exit(nil); end;
     G := Result[At];
     G.Code := AFrom[J];
     SetLength(Result, Length(Result) + 1);
     Result[High(Result)] := G;
   end;
-  { –∑–∞ –∫–æ–¥–æ–º }
+  { ⁄¡ ÀœƒœÕ }
   for I := 1 to High(Result) do
   begin
     G := Result[I];
