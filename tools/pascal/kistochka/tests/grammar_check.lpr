@@ -1,0 +1,244 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Звірка: чи посилання в GRAMMAR-DIAGRAMS.md ведуть на справжні процедури розбору.
+  Читає tools/pascal/kistochka/GRAMMAR-DIAGRAMS.md, витягує пари
+  `ParseX` (`kistochka_parser.pas:NNNN`) і звіряє з рядками, де насправді
+  оголошені ці процедури. Код виходу 1, якщо хоч одне посилання хибне. }
+program grammar_check;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils;
+
+const
+  MaxBuffer = 1024 * 1024;
+
+type
+  TText = record
+    Data: array[0..MaxBuffer - 1] of Char;
+    Len: LongInt;
+  end;
+
+  TRef = record
+    Name: ShortString;
+    Line: LongInt;
+  end;
+
+var
+  Grammar, Parser: TText;
+  Refs: array[0..255] of TRef;
+  RefCount: LongInt;
+  Defs: array[0..255] of TRef;
+  DefCount: LongInt;
+  Bad: LongInt;
+
+procedure Load(const Path: string; var T: TText);
+var
+  F: File;
+  Got: LongInt;
+begin
+  T.Len := 0;
+  Assign(F, Path);
+  {$I-}
+  Reset(F, 1);
+  {$I+}
+  if IOResult <> 0 then
+  begin
+    WriteLn('FAIL: не читається ', Path);
+    Halt(1);
+  end;
+  BlockRead(F, T.Data, MaxBuffer, Got);
+  Close(F);
+  if Got < 0 then Got := 0;
+  T.Len := Got;
+end;
+
+function At(const T: TText; I: LongInt): Char;
+begin
+  if (I >= 0) and (I < T.Len) then
+    Result := T.Data[I]
+  else
+    Result := #0;
+end;
+
+function StartsAt(const T: TText; I: LongInt; const S: string): Boolean;
+var
+  K: LongInt;
+begin
+  Result := True;
+  for K := 1 to Length(S) do
+    if At(T, I + K - 1) <> S[K] then
+    begin
+      Result := False;
+      Exit;
+    end;
+end;
+
+function IsIdentChar(C: Char): Boolean;
+begin
+  Result := ((C >= 'A') and (C <= 'Z')) or ((C >= 'a') and (C <= 'z')) or
+            ((C >= '0') and (C <= '9')) or (C = '_');
+end;
+
+function LineAt(const T: TText; Pos: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  Result := 1;
+  for I := 0 to Pos - 1 do
+    if T.Data[I] = #10 then
+      Inc(Result);
+end;
+
+{ Рядки таблиці «| `ім'я` | `ParseX` | NNNN |» у документі. }
+procedure CollectRefs(const T: TText);
+var
+  I, J: LongInt;
+  Name: ShortString;
+  Num: LongInt;
+begin
+  RefCount := 0;
+  I := 0;
+  while I < T.Len - 1 do
+  begin
+    { шукаємо «| `Parse» — початок колонки з назвою процедури }
+    if (At(T, I) = '|') and StartsAt(T, I + 2, '`Parse') then
+    begin
+      J := I + 3;
+      Name := '';
+      while IsIdentChar(At(T, J)) and (Length(Name) < 120) do
+      begin
+        Name := Name + At(T, J);
+        Inc(J);
+      end;
+      { пропускаємо «` | » до числа }
+      while (J < T.Len) and (At(T, J) <> '|') do
+        Inc(J);
+      Inc(J);
+      while (J < T.Len) and ((At(T, J) = ' ') or (At(T, J) = '`')) do
+        Inc(J);
+      Num := 0;
+      while (At(T, J) >= '0') and (At(T, J) <= '9') do
+      begin
+        Num := Num * 10 + (Ord(At(T, J)) - Ord('0'));
+        Inc(J);
+      end;
+      if (Num > 0) and (Length(Name) > 5) then
+      begin
+        if RefCount <= High(Refs) then
+        begin
+          Refs[RefCount].Name := Name;
+          Refs[RefCount].Line := Num;
+          Inc(RefCount);
+        end;
+      end;
+      I := J;
+    end
+    else
+      Inc(I);
+  end;
+end;
+
+{ Оголошення procedure ParseX у парсері. }
+procedure CollectDefs(const T: TText);
+var
+  I, J: LongInt;
+  Name: ShortString;
+begin
+  DefCount := 0;
+  I := 0;
+  while I < T.Len do
+  begin
+    if ((I = 0) or (At(T, I - 1) = #10)) and StartsAt(T, I, 'procedure Parse') then
+    begin
+      J := I + Length('procedure ');
+      Name := '';
+      while IsIdentChar(At(T, J)) and (Length(Name) < 120) do
+      begin
+        Name := Name + At(T, J);
+        Inc(J);
+      end;
+      if DefCount <= High(Defs) then
+      begin
+        Defs[DefCount].Name := Name;
+        Defs[DefCount].Line := LineAt(T, I);
+        Inc(DefCount);
+      end;
+      I := J;
+    end
+    else
+      Inc(I);
+  end;
+end;
+
+function DefLine(const Name: ShortString): LongInt;
+var
+  K: LongInt;
+begin
+  Result := -1;
+  for K := 0 to DefCount - 1 do
+    if Defs[K].Name = Name then
+    begin
+      Result := Defs[K].Line;
+      Exit;
+    end;
+end;
+
+function RefCountOf(const Name: ShortString): LongInt;
+var
+  K: LongInt;
+begin
+  Result := 0;
+  for K := 0 to RefCount - 1 do
+    if Refs[K].Name = Name then
+      Inc(Result);
+end;
+
+var
+  K, Real: LongInt;
+begin
+  Load('tools/pascal/kistochka/GRAMMAR-DIAGRAMS.md', Grammar);
+  Load('tools/pascal/kistochka/kistochka_parser.pas', Parser);
+  CollectRefs(Grammar);
+  CollectDefs(Parser);
+
+  if RefCount = 0 then
+  begin
+    WriteLn('FAIL: у GRAMMAR-DIAGRAMS.md не знайдено жодного посилання');
+    Halt(1);
+  end;
+  if DefCount = 0 then
+  begin
+    WriteLn('FAIL: у парсері не знайдено жодного procedure Parse*');
+    Halt(1);
+  end;
+
+  Bad := 0;
+  for K := 0 to RefCount - 1 do
+  begin
+    Real := DefLine(Refs[K].Name);
+    if Real < 0 then
+    begin
+      WriteLn('FAIL: ', Refs[K].Name, ' — у парсері такої процедури немає');
+      Inc(Bad);
+    end
+    else if Real <> Refs[K].Line then
+    begin
+      WriteLn('FAIL: ', Refs[K].Name, ' — документ каже :', Refs[K].Line,
+        ', а в коді :', Real);
+      Inc(Bad);
+    end;
+  end;
+
+  for K := 0 to DefCount - 1 do
+    if RefCountOf(Defs[K].Name) = 0 then
+    begin
+      WriteLn('FAIL: ', Defs[K].Name, ' (:', Defs[K].Line, ') — немає в GRAMMAR-DIAGRAMS.md');
+      Inc(Bad);
+    end;
+
+  WriteLn('GRAMMAR_CHECK: посилань ', RefCount, ', процедур ', DefCount,
+    ', розбіжностей ', Bad);
+  if Bad > 0 then
+    Halt(1);
+end.
