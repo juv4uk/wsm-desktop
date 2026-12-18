@@ -50,7 +50,6 @@ function DiskViewHasDisk: Boolean;
 function DiskViewDiskIndex: LongInt;
 function DiskViewSectorNumber: QWord;
 function DiskViewHalfIndex: LongInt;
-function DiskViewSectorCount: QWord;
 function DiskViewStatus: LongInt;
 function DiskViewIsFirst: Boolean;
 function DiskViewIsLast: Boolean;
@@ -183,11 +182,6 @@ begin
   if N = 0 then
     Exit;
   Select((Disk + 1) mod N, 0, 0);
-end;
-
-function DiskViewSectorCount: QWord;
-begin
-  Result := SectorsOfDisk;
 end;
 
 function DiskViewIsFirst: Boolean;
