@@ -156,8 +156,34 @@ begin
 end;
 
 function ByteLess(const A, B: string): Integer;
+var
+  I, CommonLength: SizeInt;
 begin
-  Result := CompareStr(A, B);   { побайтове порівняння: порядок однаковий на всіх системах }
+  { NAR імена — байтові послідовності, не мовний текст. Не передавати їх
+    через CompareStr: порядок має бути однаковим за будь-якої codepage. }
+  if Length(A) < Length(B) then
+    CommonLength := Length(A)
+  else
+    CommonLength := Length(B);
+  for I := 1 to CommonLength do
+  begin
+    if Ord(A[I]) < Ord(B[I]) then
+    begin
+      Result := -1;
+      Exit;
+    end;
+    if Ord(A[I]) > Ord(B[I]) then
+    begin
+      Result := 1;
+      Exit;
+    end;
+  end;
+  if Length(A) < Length(B) then
+    Result := -1
+  else if Length(A) > Length(B) then
+    Result := 1
+  else
+    Result := 0;
 end;
 
 procedure SiftDownNames(L: TStringList; Start, Count: Integer);
