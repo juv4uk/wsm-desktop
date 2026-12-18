@@ -301,7 +301,7 @@ class HomeEnvironmentTests(unittest.TestCase):
         self.assertNotIn("(enable-pulseaudio? #f)", text)
 
     def test_home_profile_does_not_start_a_second_audio_daemon(self) -> None:
-        text = (ROOT / "systems" / "home.scm").read_text(encoding="utf-8")
+        text = read_source(ROOT / "systems" / "home.scm")
         self.assertNotIn("home-pulseaudio-rtp", text)
         self.assertNotIn("pulseaudio-service-type", text)
 
@@ -342,7 +342,7 @@ class CuirassSpecificationTests(unittest.TestCase):
 
     def test_the_specification_does_not_pin_its_own_channel_list(self) -> None:
         """The channels come from channels.lock.scm; a second list would drift."""
-        text = self.SPEC.read_text(encoding="utf-8")
+        text = read_source(self.SPEC)
         for forbidden in ("(channels", "#:channels", "guix.git", "nonguix"):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, text)
