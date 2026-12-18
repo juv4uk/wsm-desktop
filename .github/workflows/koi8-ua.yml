@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: KOI8-UA codec self-test
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/pascal/koi8_ua.pas"
+      - "tools/pascal/koi8_ua_selftest.pas"
+      - "docs/KOI8-UA.md"
+      - ".github/workflows/koi8-ua.yml"
+      - ".github/actions/fpc/**"
+      - "scripts/install-fpc-package.sh"
+      - "scripts/fpc-package.sha256"
+  pull_request:
+    paths:
+      - "tools/pascal/koi8_ua.pas"
+      - "tools/pascal/koi8_ua_selftest.pas"
+      - "docs/KOI8-UA.md"
+      - ".github/workflows/koi8-ua.yml"
+      - ".github/actions/fpc/**"
+      - "scripts/install-fpc-package.sh"
+      - "scripts/fpc-package.sha256"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: koi8-ua-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  selftest:
+    name: Compile and test KOI8-UA with FPC 3.3.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install checksum-pinned FPC 3.3.1
+        uses: ./.github/actions/fpc
+
+      - name: Verify toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(fpc -iV)" = "3.3.1"
+
+      - name: Compile KOI8-UA codec and self-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/koi8-ua
+          fpc -O2 -Mobjfpc -Sh -Fu"tools/pascal" \
+            -FU"build/koi8-ua" -FE"build/koi8-ua" \
+            -o"build/koi8-ua/koi8_ua_selftest" \
+            tools/pascal/koi8_ua_selftest.pas
+
+      - name: Run exhaustive KOI8-UA self-test
+        shell: bash
+        run: build/koi8-ua/koi8_ua_selftest
