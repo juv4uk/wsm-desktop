@@ -1,5 +1,4 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$codepage koi8-u}
 program wsm_wasi_files_selftest;
 {$mode objfpc}{$H+}
 uses
