@@ -498,8 +498,11 @@ begin
     Write(CodeOffset);
     if CodeModule < ModuleCount - 1 then
     begin
+      { Друкуємо ШЛЯХ, а не ModuleNames: те ім'я навмисно обрізане
+        по крапці для пошуку в uses, і з нього не видно, про який
+        файл ідеться (wsm.kheap ставало «wsm»). }
       Write(', модуль ');
-      Write(ModuleNames[CodeModule]);
+      Write(ModulePaths[CodeModule]);
     end;
     WriteLn;
     Halt(1);
