@@ -398,10 +398,10 @@ begin
   ModulePaths[ModuleCount] := Path;
   ModuleNames[ModuleCount] := LowerText(Copy(Path, Length(DirectoryOf(Path)) + 1,
     Length(Path)));
-  { Ім'я модуля — файл без розширення. }
-  if Pos('.', ModuleNames[ModuleCount]) > 0 then
-    ModuleNames[ModuleCount] := Copy(ModuleNames[ModuleCount], 1,
-      Pos('.', ModuleNames[ModuleCount]) - 1);
+  { Вилучаємо лише кінцеве розширення; крапки в основі імені зберігаємо. }
+  if Length(ModuleNames[ModuleCount]) >= 4 then
+    if Copy(ModuleNames[ModuleCount], Length(ModuleNames[ModuleCount]) - 3, 4) = '.pas' then
+      Delete(ModuleNames[ModuleCount], Length(ModuleNames[ModuleCount]) - 3, 4);
   Modules[ModuleCount] := Module;
   Inc(ModuleCount);
 end;
@@ -496,7 +496,7 @@ begin
     Write(Ord(CodeError));
     Write(', байт ');
     Write(CodeOffset);
-    if CodeModule < ModuleCount - 1 then
+    if (CodeModule >= 0) and (CodeModule < ModuleCount) then
     begin
       Write(', модуль ');
       Write(ModuleNames[CodeModule]);

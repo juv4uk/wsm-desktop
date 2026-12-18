@@ -103,6 +103,9 @@ jobs:
           make -C tools/pascal bazar-sign
           test -x tools/pascal/bazar-sign
 
+      - name: Verify deterministic system manifest against bazar-cache
+        run: make -C tools/pascal bazar-system-manifest-selftest BAZAR_CACHE_INDEX=../../bazar/index.txt
+
       - name: Run Bazar end-to-end self-test
         env:
           # Без компілятора перевірки локальної збірки не мають мовчки пропускатись.
