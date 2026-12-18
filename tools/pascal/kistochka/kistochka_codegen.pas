@@ -2725,6 +2725,15 @@ begin
 
   case Kind of
     { Значення виразу — останній нащадок обгортки. }
+    akSetLiteral:
+      begin
+        { Множина як значення: стала бітова маска з сталих елементів. }
+        if TryConst(Node, Folded) then
+          Result := Folded
+        else
+          Fail(ceUnsupported, Node);
+      end;
+
     akExpression:
       Result := Expression(Tree^.Nodes[Node].LastChild);
 
