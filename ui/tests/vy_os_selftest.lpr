@@ -206,6 +206,7 @@ begin
   begin
     
     try
+      OsFileInit(F);
       Check('kernel: Open osNotSupported', OsFileOpen(F, '/x') = osNotSupported);
       Check('kernel: ReadAll unopened osFailed', OsFileReadAll(F, Data) = osFailed);
     finally
@@ -217,6 +218,7 @@ begin
   Path := '/nonexistent/vy_os_selftest_file';
   
   try
+    OsFileInit(F);
     Check('missing file osNotFound', OsFileOpen(F, Path) = osNotFound);
     Check('after refusal Size 0', F.Size = 0, IntToStr(F.Size));
     Check('ReadAll unopened is osFailed', OsFileReadAll(F, Data) = osFailed);
@@ -238,6 +240,7 @@ begin
   end;
   
   try
+    OsFileInit(F);
     R := OsFileOpen(F, Path);
     Check('existing file opens', R = osOk, IntToStr(Ord(R)));
     if R = osOk then
@@ -368,6 +371,7 @@ begin
   end;
   
   try
+    OsFileInit(F);
     R := OsFileOpen(F, Path);
     Check('file opened for ReadUpTo', R = osOk, IntToStr(Ord(R)));
     if R <> osOk then

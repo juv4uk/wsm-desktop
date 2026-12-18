@@ -155,6 +155,7 @@ begin
   {$ENDIF}
   { Без try..except: TOsFile повертає код, а не кидає. }
   try
+    OsFileInit(F);
     R := OsFileOpen(F, Path);
     if R <> osOk then
       Exit(OsExtractFileName(Path) + ': ' + OsResultText(R));
