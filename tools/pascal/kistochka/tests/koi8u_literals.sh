@@ -5,8 +5,8 @@
 # Аргументи: <к╕сточка>
 set -eu
 
-# KOI8-U: grep я┐ п╩п╬п╨п╟п╩я√ UTF-8 п╡п╡п╟п╤п╟я■ п╨п╦я─п╦п╩п╦я├я▌ п╢п╡я√п╧п╨п╬п╡п╦п╪ я┌п╣п╨я│я┌п╬п╪
-# я√ п╢я─я┐п╨я┐я■ б╚binary file matchesб╩ п╥п╟п╪я√я│я┌я▄ п╥п╠я√пЁя┐. C-п╩п╬п╨п╟п╩я▄ я├я▄п╬пЁп╬ п╫п╣ я─п╬п╠п╦я┌я▄.
+# grep must treat KOI8-U bytes as text; use the C locale for deterministic byte handling.
+# Do not let UTF-8 locale heuristics classify a one-byte source file as binary.
 export LC_ALL=C
 
 kistochka=${1:-}
@@ -18,7 +18,7 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# ~Прив╕т~ у KOI8-U (RFC 2319): П=D0, р=D2, и=C9, в=D7, ╕=B3, т=D4.
+# ~Прив╕т~ у KOI8-U (RFC 2319): П=F0, р=D2, и=C9, в=D7, ╕=A6, т=D4.
 lit='\320\322\311\327\263\324'
 lit_bytes=$(printf '%b' "$lit")
 # ~╜анок~ - л╕тери, яких нема╓ в KOI8-R: ╜=AD, а=C1, н=CE, о=CF, к=CB.
@@ -37,7 +37,7 @@ check_variant() {
     printf 'begin\n'
     printf "  S := '%b';\n" "$lit"
     printf "  T := '%b';\n" "$lit2"
-    printf '  if S[0] <> #$D0 then Halt(1);\n'
+    printf '  if S[0] <> #$F0 then Halt(1);\n'
     printf '  if T[0] <> #$AD then Halt(2);\n'
     printf '  Halt(0);\n'
     printf 'end.\n'
