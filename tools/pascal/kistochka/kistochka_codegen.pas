@@ -2972,10 +2972,18 @@ var
   Offset, Length, Index: LongInt;
 begin
   CastPointerDesc := -1;
-  if Tree^.Nodes[Callee].Kind <> akIdentifier then
-    Exit;
   Offset := Tree^.Nodes[Callee].StartOffset;
   Length := NodeLength(Callee);
+  { `Pointer` — ключове слово, тож вузол може бути не akIdentifier.
+    Перевіряємо його ДО перевірки виду, інакше Pointer(X) не працює
+    взагалі, хоч PointerTo(-1) для нього вже є. }
+  if WordIs(Offset, Length, 'pointer') then
+  begin
+    CastPointerDesc := PointerTo(-1, Callee);
+    Exit;
+  end;
+  if Tree^.Nodes[Callee].Kind <> akIdentifier then
+    Exit;
   if WordIs(Offset, Length, 'pointer') then CastPointerDesc := PointerTo(-1, Callee)
   else if WordIs(Offset, Length, 'pbyte') then CastPointerDesc := PointerTo(Ord(ttByte), Callee)
   else if WordIs(Offset, Length, 'pword') then CastPointerDesc := PointerTo(Ord(ttWord), Callee)
