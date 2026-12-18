@@ -366,9 +366,9 @@ begin
   Result := ReadWhole(IncludeTrailingPathDelimiter(Dir) + 'package.card', Text);
   if not Result then
     Exit;
-  if not CardParse(Text, Card, Err) then  { package.card is an external UTF-8 format; mark its bytes at the boundary. }
+  { package.card is an external UTF-8 format; mark its bytes at the boundary. }
   SetCodePage(Text, 65001, False);
-
+  if not CardParse(Text, Card, Err) then
     raise ENar.Create('package.card: ' + Err);
   if not ReadWhole(IncludeTrailingPathDelimiter(Dir) + Card.Icon, Text) then
     raise ENar.Create('package.card: ÎÅÍÁ¤ ÆÁÊÌÁ ÚÎÁÞËÁ ' + Card.Icon);
