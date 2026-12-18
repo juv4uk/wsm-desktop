@@ -415,8 +415,24 @@ end;
 
 procedure LoadImmediate(Register: Byte; Value: Int64);
 begin
-  Emit2($48, $B8 + Register);    { mov r64, imm64 }
-  EmitNumber(QWord(Value), 8);
+  { Найкоротше подання сталої. Повний mov r64, imm64 — 10 байтів,
+    а для малих чисел досить 5 або 7. Це третина коду в простих
+    операторах (R := R + 1). }
+  if (Register < 8) and (Value >= 0) and (Value <= $FFFFFFFF) then
+  begin
+    Emit($B8 + Register);                { mov r32, imm32 — 5 байтів }
+    EmitNumber(QWord(Value), 4);
+  end
+  else if (Register < 8) and (Value >= -2147483648) and (Value < 0) then
+  begin
+    Emit3($48, $C7, $C0 + Register);     { mov r64, imm32 — 7 байтів }
+    EmitNumber(QWord(Value), 4);
+  end
+  else
+  begin
+    Emit2($48, $B8 + Register);          { mov r64, imm64 }
+    EmitNumber(QWord(Value), 8);
+  end;
 end;
 
 { ---------- імена й типи ---------- }
