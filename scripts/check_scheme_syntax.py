@@ -220,6 +220,8 @@ def main(argv: list[str]) -> int:
     failures = 0
     for path in targets:
         try:
+            if b"coding: koi8-u" not in path.read_bytes()[:500].lower():
+                raise Imbalance(path, 1, 1, "Scheme source lacks the KOI8-U coding declaration")
             scan(path, read_scheme_source(path))
         except Imbalance as problem:
             print(f"SCHEME-SYNTAX-FAIL: {problem}", file=sys.stderr)
