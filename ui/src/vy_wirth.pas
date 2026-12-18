@@ -24,7 +24,7 @@ unit vy_wirth;
 interface
 
 const
-  WirthMaxRules = 24;
+  WirthMaxRules = 40;
   WirthMaxParts = 8;
   WirthLineLen = 160;
 
@@ -190,6 +190,49 @@ begin
     WirthSeq(['ім''я', '":"', 'тип', '";"']));
   AddRule(Table, 'межі',
     WirthSeq(['вираз', '".."', 'вираз']));
+
+  { Решта правил документа: без них вікно показувало 19 із 36, і
+    «однакові діаграми» лишалися гаслом. }
+  AddRule(Table, 'ім''я', 'ІДЕНТИФІКАТОР');
+  AddRule(Table, 'складене-ім''я',
+    WirthSeq(['ім''я', WirthRepeat(WirthSeq(['"."', 'ім''я']))]));
+  AddRule(Table, 'сталий-вираз', 'вираз');
+  AddRule(Table, 'назва-скаляра',
+    WirthChoice(['"Byte"', '"Word"', '"LongWord"', '"LongInt"', '"Boolean"',
+      '"Char"', '"Pointer"']));
+  AddRule(Table, 'список-імен',
+    WirthSeq(['ім''я', WirthRepeat(WirthSeq(['","', 'ім''я']))]));
+  AddRule(Table, 'складений',
+    WirthSeq(['"begin"', WirthRepeat('оператор'), '"end"']));
+  AddRule(Table, 'виклик',
+    WirthSeq(['"("', WirthOptional('вираз'), '")"']));
+  AddRule(Table, 'вибірки',
+    WirthRepeat(WirthChoice(['"^"', WirthSeq(['"."', 'ім''я']),
+      WirthSeq(['"["', 'вираз', '"]"'])])));
+  AddRule(Table, 'мітка', WirthSeq(['сталий-вираз',
+    WirthOptional(WirthSeq(['".."', 'сталий-вираз']))]));
+  AddRule(Table, 'мітки',
+    WirthSeq(['мітка', WirthRepeat(WirthSeq(['","', 'мітка']))]));
+  AddRule(Table, 'місцева-мітка', WirthSeq(['"@"', 'ім''я', '":"']));
+  AddRule(Table, 'операнд',
+    WirthChoice(['ім''я', 'число', 'пам''ять']));
+  AddRule(Table, 'пам''ять',
+    WirthSeq(['"["', 'ім''я', WirthOptional(WirthSeq(['"+"', 'ім''я'])),
+      '"]"']));
+  AddRule(Table, 'група',
+    WirthSeq([WirthOptional(WirthChoice(['"var"', '"const"', '"out"'])),
+      'список-імен', '":"', 'тип']));
+  AddRule(Table, 'елемент',
+    WirthSeq(['сталий-вираз',
+      WirthOptional(WirthSeq(['".."', 'сталий-вираз']))]));
+  AddRule(Table, 'належить',
+    WirthSeq(['доданок', '"in"', '"["', 'елемент',
+      WirthRepeat(WirthSeq(['","', 'елемент'])), '"]"']));
+  AddRule(Table, 'чинник',
+    WirthChoice(['число', 'символ', 'рядок', '"true"', '"false"', '"nil"',
+      WirthSeq(['"not"', 'чинник']), WirthSeq(['"@"', 'ім''я']),
+      WirthSeq(['ім''я', WirthOptional('виклик')]),
+      WirthSeq(['"("', 'вираз', '")"'])]));
 end;
 
 function WirthFind(const Table: TWirthTable; const Name: string): string;
