@@ -1583,11 +1583,15 @@ begin
         Target := ResolveType(Tree^.Nodes[Node].FirstChild);
         if Target < 0 then
           ResolveType := -1
-        else if (Descs[Target].Kind <> dkScalar) or
-                (Descs[Target].Size <> 1) then
-          Fail(ceUnsupported, Node)
+        else if (Descs[Target].Kind = dkEnum) and (Descs[Target].Hi < 32) then
+          ResolveType := Ord(ttLongWord)
+        else if (Descs[Target].Kind = dkScalar) and
+                (Descs[Target].Size = 1) then
+          ResolveType := Ord(ttLongWord)
         else
-          ResolveType := Ord(ttLongWord);
+          { Ширший базовий тип у маску не влізе, а мовчки обрізати
+            біти гірше за відмову. }
+          Fail(ceUnsupported, Node);
       end;
     akPointerType:
       begin
@@ -2694,6 +2698,16 @@ begin
   Result := ConstExprOf(ecS, 0);
   if (Failure <> ceNone) or (Node < 0) then
     Exit;
+  { Множина як значення: стала маска. Несталі елементи відхиляємо —
+    множина в цій підмножині завжди константна. }
+  if Tree^.Nodes[Node].Kind = akSetLiteral then
+  begin
+    if TryConst(Node, Folded) then
+      Result := Folded
+    else
+      Fail(ceUnsupported, Node);
+    Exit;
+  end;
   if TryConst(Node, Folded) then
   begin
     if Failure = ceNone then
