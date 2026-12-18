@@ -228,6 +228,43 @@ begin
         CardParse(StringReplace(Base, 'system=1', 'system=2.15', []) + 'id=a' + #10, C, E) and (C.System = 2015), E);
 end;
 
+
+procedure TestHostileInput;
+var
+  C: TCard;
+  E, T, Line: string;
+  I: LongInt;
+begin
+  T := Good + 'icon=i';
+  Check('останній рядок без LF приймається', CardParse(T, C, E), E);
+
+  T := StringReplace(Good, 'title=Годинник',
+    'title=' + StringOfChar('x', 65536), []) + 'icon=i' + #10;
+  Check('рядок заголовка на 65536 байтів відхиляється', Rejects(T));
+
+  T := 'card=1' + #10 + 'id=пакунок' + #10 + 'version=1' + #10 +
+       'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10;
+  Check('Unicode у машинному ID відхиляється', Rejects(T));
+
+  T := 'card=1' + #10 + 'id=bad' + #0 + 'id' + #10 + 'version=1' + #10 +
+       'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10;
+  Check('NUL у машинному ID відхиляється', Rejects(T));
+
+  T := StringReplace(Good, 'system=0.1',
+    'system=' + StringOfChar('9', 1000), []) + 'icon=i' + #10;
+  Check('число з 1000 цифр відхиляється до переповнення', Rejects(T));
+
+  T := Good + 'icon=i' + #10 +
+       'window.' + StringOfChar('9', 1000) + '.title=A' + #10;
+  Check('індекс вікна з 1000 цифр відхиляється', Rejects(T));
+
+  Line := 'rights.net=none' + #10;
+  SetLength(T, Length(Line) * 100000);
+  for I := 0 to 99999 do
+    Move(Line[1], T[I * Length(Line) + 1], Length(Line));
+  Check('100000 однакових ключів відхиляються', Rejects(Good + 'icon=i' + #10 + T));
+end;
+
 procedure TestWindows;
 var
   C: TCard;
@@ -356,6 +393,7 @@ begin
   TestHardwareLevel;
   TestPackageIdGrammar;
   TestNames;
+  TestHostileInput;
   TestWindows;
   TestMenus;
   TestRights;
