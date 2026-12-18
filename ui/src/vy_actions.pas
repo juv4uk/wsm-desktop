@@ -79,6 +79,10 @@ type
 
   TActionError = string[ActionErrorMax];
 
+{ Повна перевірка декларації дії без зміни реєстру. }
+function ActionSpecValidate(const Action: TActionSpec;
+  out Error: TActionError): Boolean;
+
 { Джерело має сталий тип та ASCII lower-case ідентифікатор. }
 function ActionSourceCreate(
   Kind: TActionSourceKind;
@@ -341,6 +345,13 @@ begin
   Result := True;
 end;
 
+function ActionSpecValidate(
+  const Action: TActionSpec;
+  out Error: TActionError
+): Boolean;
+begin
+  Result := ActionFieldsValid(Action, Error);
+end;
 procedure ActionRegistryInit(var Registry: TActionRegistry);
 begin
   Registry.Count := 0;
