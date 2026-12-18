@@ -7,14 +7,12 @@ program vy_cells_koi8u_selftest;
 {$codepage utf8}
 
 uses
-  SysUtils, fpwidestring, cpkoi8_u, vy_frame, vy_cells;
-
-type
-  TKoi8URawString = type AnsiString(21866);
+  SysUtils, charset, cpkoi8_u, vy_frame, vy_cells;
 
 var
   Checks: LongInt;
   Failures: LongInt;
+  Koi8UMap: punicodemap;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -29,18 +27,10 @@ begin
 end;
 
 function CodePointForByte(Value: Byte): Cardinal;
-var
-  Raw: TKoi8URawString;
-  Unicode: UnicodeString;
 begin
   Result := $FFFFFFFF;
-  SetLength(Raw, 1);
-  Raw[1] := AnsiChar(Value);
-  if StringCodePage(Raw) <> 21866 then
-    Exit;
-  Unicode := UnicodeString(Raw);
-  if Length(Unicode) = 1 then
-    Result := Ord(Unicode[1]);
+  if Koi8UMap <> nil then
+    Result := getunicode(AnsiChar(Value), Koi8UMap);
 end;
 
 procedure TestStandardAnchors;
@@ -183,6 +173,8 @@ begin
   Checks := 0;
   Failures := 0;
   WriteLn('vy_cells: самоперевірка KOI8-U');
+  Koi8UMap := getmap(21866);
+  Check('FPC RTL зареєстрував CP21866', Koi8UMap <> nil);
   TestStandardAnchors;
   TestByteGrid;
   TestRendererParity;
