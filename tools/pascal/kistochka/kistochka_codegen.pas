@@ -3458,8 +3458,22 @@ var
           if Slot >= 0 then
             Found := Globals[Slot];
         end;
-        if (Slot < 0) or Found.IsConst or (Found.TypeId = ttNone) or
-           (Found.Place = plReference) then
+        if (Slot >= 0) and Found.IsConst then
+        begin
+          { Константа в операнді asm: FPC ставить її значення
+            безпосередньо, напр. `mov eax, Magic`. Раніше таке ім'я
+            відкидалося як ceUnknownName — саме на цьому падав
+            kernel/src/wsm.vmmouse.pas (Magic = LongWord($564D5868)).
+            Значення вже згорнуте в ConstExpr, обчислювати нічого. }
+          Op.Kind := aoImmediate;
+          Op.Value := QWord(Found.ConstExpr.Value);
+          if Found.TypeId <> ttNone then
+            Op.Bits := TypeBits(Found.TypeId)
+          else
+            Op.Bits := 32;
+        end
+        else if (Slot < 0) or (Found.TypeId = ttNone) or
+                (Found.Place = plReference) then
           Fail(ceUnknownName, Node)
         else
         begin
