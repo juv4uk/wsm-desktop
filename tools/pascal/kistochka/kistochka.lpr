@@ -492,6 +492,32 @@ begin
   end;
 end;
 
+{ Безпечне дописування до розгорнутого джерела. Корисна межа лишається
+  рівно MaxSourceBytes; буфер має ще один байт лише для завершального нуля.
+  Count і DestLength перевіряються до віднімання/копіювання, тож додавання
+  не може переповнити лічильник або вийти за виділення. }
+procedure AppendIncludeBytes(Dest: PChar; var DestLength: LongInt;
+  Data: PChar; Count: LongInt);
+begin
+  if (Count < 0) or (DestLength < 0) or
+     (DestLength > MaxSourceBytes) then
+    Stop('kistochka: після включень текст більший за межу 1 MiB', 2);
+  if Count > MaxSourceBytes - DestLength then
+    Stop('kistochka: після включень текст більший за межу 1 MiB', 2);
+  if Count > 0 then
+    Move(Data^, Dest[DestLength], Count);
+  Inc(DestLength, Count);
+end;
+
+{ Завершальний нуль має власну перевірку: AppendIncludeBytes гарантує,
+  що довжина корисного тексту не перевищує MaxSourceBytes. }
+procedure FinishIncludeBuffer(Dest: PChar; DestLength: LongInt);
+begin
+  if (DestLength < 0) or (DestLength > MaxSourceBytes) then
+    Stop('kistochka: після включень текст більший за межу 1 MiB', 2);
+  Dest[DestLength] := #0;
+end;
+
 function ExpandIncludes(const Source: PChar; SourceLength: LongInt;
   const BaseDir: ShortString; Depth: LongInt; out OutLength: LongInt): PChar;
 var
@@ -504,7 +530,8 @@ var
   InString, InLineComment: Boolean;
   BraceDepth, StarDepth: LongInt;
 begin
-  OutBuf := GetMem(MaxSourceBytes);
+  { Один додатковий байт — лише під NUL; межа корисного тексту не росте. }
+  OutBuf := GetMem(MaxSourceBytes + 1);
   OutLen := 0;
   I := 0;
   InString := False;
@@ -515,16 +542,14 @@ begin
   begin
     C := Source[I];
     { Усередині рядкового літерала чи коментаря директива — це звичайний
-      текст: FPC там включення не шукає, і Кісточка мусить бачити те саме.
-      Інакше `S := '{\$I x.inc}'` падав на «не знайдено включення». }
+      текст: FPC там включення не шукає, і Кісточка мусить бачити те саме. }
     if BraceDepth > 0 then
     begin
       if C = '{' then
         Inc(BraceDepth)
       else if C = '}' then
         Dec(BraceDepth);
-      OutBuf[OutLen] := C;
-      Inc(OutLen);
+      AppendIncludeBytes(OutBuf, OutLen, @C, 1);
       Inc(I);
       Continue;
     end;
@@ -532,25 +557,20 @@ begin
     begin
       if (C = '*') and (I + 1 < SourceLength) and (Source[I + 1] = ')') then
       begin
-        OutBuf[OutLen] := C;
-        Inc(OutLen);
-        OutBuf[OutLen] := ')';
-        Inc(OutLen);
+        AppendIncludeBytes(OutBuf, OutLen, @Source[I], 2);
         Inc(I, 2);
         Dec(StarDepth);
         Continue;
       end;
       if (C = '(') and (I + 1 < SourceLength) and (Source[I + 1] = '*') then
         Inc(StarDepth);
-      OutBuf[OutLen] := C;
-      Inc(OutLen);
+      AppendIncludeBytes(OutBuf, OutLen, @C, 1);
       Inc(I);
       Continue;
     end;
     if InString then
     begin
-      OutBuf[OutLen] := C;
-      Inc(OutLen);
+      AppendIncludeBytes(OutBuf, OutLen, @C, 1);
       Inc(I);
       if C = '''' then
         InString := False;
@@ -558,8 +578,7 @@ begin
     end;
     if InLineComment then
     begin
-      OutBuf[OutLen] := C;
-      Inc(OutLen);
+      AppendIncludeBytes(OutBuf, OutLen, @C, 1);
       Inc(I);
       if C = #10 then
         InLineComment := False;
@@ -568,24 +587,21 @@ begin
     if C = '''' then
     begin
       InString := True;
-      OutBuf[OutLen] := C;
-      Inc(OutLen);
+      AppendIncludeBytes(OutBuf, OutLen, @C, 1);
       Inc(I);
       Continue;
     end;
     if (C = '/') and (I + 1 < SourceLength) and (Source[I + 1] = '/') then
     begin
       InLineComment := True;
-      OutBuf[OutLen] := C;
-      Inc(OutLen);
+      AppendIncludeBytes(OutBuf, OutLen, @C, 1);
       Inc(I);
       Continue;
     end;
     if (C = '(') and (I + 1 < SourceLength) and (Source[I + 1] = '*') then
     begin
       StarDepth := 1;
-      OutBuf[OutLen] := C;
-      Inc(OutLen);
+      AppendIncludeBytes(OutBuf, OutLen, @C, 1);
       Inc(I);
       Continue;
     end;
@@ -594,6 +610,9 @@ begin
     begin
       if Depth >= MaxIncludeDepth then
         Stop('kistochka: включення вкладене глибше за межу 4', 2);
+      { Name — ShortString: відхиляємо довший шлях до першого запису в нього. }
+      if (NameLen <= 0) or (NameLen > 255) then
+        Stop('kistochka: ім''я включення довше за 255 байтів', 2);
       Name := '';
       K := 0;
       while K < NameLen do
@@ -612,10 +631,7 @@ begin
       Expanded := ExpandIncludes(Inner, InnerLen, DirOf(Found), Depth + 1,
         ExpandedLen);
       FreeMem(Inner);
-      if OutLen + ExpandedLen > MaxSourceBytes - 2 then
-        Stop('kistochka: після включень текст більший за межу 1 MiB', 2);
-      Move(Expanded^, OutBuf[OutLen], ExpandedLen);
-      Inc(OutLen, ExpandedLen);
+      AppendIncludeBytes(OutBuf, OutLen, Expanded, ExpandedLen);
       FreeMem(Expanded);
       I := AfterDir;
     end
@@ -623,18 +639,16 @@ begin
     begin
       { Коментар у фігурних дужках: копіюємо як є, вкладеність як у FPC. }
       BraceDepth := 1;
-      OutBuf[OutLen] := C;
-      Inc(OutLen);
+      AppendIncludeBytes(OutBuf, OutLen, @C, 1);
       Inc(I);
     end
     else
     begin
-      OutBuf[OutLen] := C;
-      Inc(OutLen);
+      AppendIncludeBytes(OutBuf, OutLen, @C, 1);
       Inc(I);
     end;
   end;
-  OutBuf[OutLen] := #0;
+  FinishIncludeBuffer(OutBuf, OutLen);
   OutLength := OutLen;
   ExpandIncludes := OutBuf;
 end;
