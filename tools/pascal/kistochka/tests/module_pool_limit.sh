@@ -51,7 +51,7 @@ if [ "$rc" -ne 2 ]; then
   exit 1
 fi
 
-if ! grep -q 'забагато модулів для пулу арен' "$work/out.txt"; then
+if ! iconv -f KOI8-U -t UTF-8 < "$work/out.txt" | grep -q 'забагато модулів для пулу арен'; then
   echo "FAIL: відмова без зрозумілої причини про пул арен"
   sed -n '1,5p' "$work/out.txt"
   exit 1
