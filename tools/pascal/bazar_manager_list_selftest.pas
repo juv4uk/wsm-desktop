@@ -160,10 +160,9 @@ begin
     Check(Pos('?', DisplaySummary) = 0,
       'unrepresentable text is never silently replaced by question marks');
   finally
-    RemoveDir(ValidDir);  finally
     if FileExists(CardPath) then DeleteFile(CardPath);
     if FileExists(IconPath) then DeleteFile(IconPath);
-
+    RemoveDir(ValidDir);
     RemoveDir(InvalidDir);
     RemoveDir(HiddenDir);
     RemoveDir(Root);
