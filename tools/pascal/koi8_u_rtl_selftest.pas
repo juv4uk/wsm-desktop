@@ -19,7 +19,7 @@ type
 var
   EncodedBytes: TKoi8UString;
   RawBytes: RawByteString;
-  Utf8Bytes: RawByteString;
+  Utf8Bytes: UTF8String;
   UnicodeText: UnicodeString;
   UnicodeFromUtf8: UnicodeString;
   RoundTrip: TKoi8UString;
@@ -57,7 +57,7 @@ begin
     Fail('SetCodePage did not set CP 21866');
 
   { fpwidestring must use the registered cpkoi8_u mapping, not the locale. }
-  UnicodeText := UnicodeString(RawBytes);
+  UnicodeText := UnicodeString(EncodedBytes);
   if Length(UnicodeText) <> 256 then
     Fail('KOI8-U to Unicode changed the byte count');
 
@@ -83,19 +83,18 @@ begin
   CheckCodePoint($98, $2264, '0x98 less-than-or-equal');
   CheckCodePoint($99, $2265, '0x99 greater-than-or-equal');
 
-  { Verify the standard RTL conversion to UTF-8 and back to KOI8-U. }
-  { First convert the payload, then explicitly mark the raw buffer's known encoding.
-    The codepage tag describes bytes; it must not trigger a second conversion. }
-  Utf8Bytes := UTF8String(RawBytes);
-  SetCodePage(Utf8Bytes, UTF8CodePage, False);
+  { The source and destination are statically typed with different code pages.
+    FPC must perform KOI8-U -> UTF-8 here; RawByteString is deliberately not
+    used for this conversion because CP_NONE suppresses automatic conversion. }
+  Utf8Bytes := EncodedBytes;
   if StringCodePage(Utf8Bytes) <> UTF8CodePage then
-    Fail('SetCodePage did not set UTF-8 codepage 65001');
+    Fail('KOI8-U assignment did not produce UTF-8 codepage 65001');
 
   UnicodeFromUtf8 := UnicodeString(Utf8Bytes);
   if UnicodeFromUtf8 <> UnicodeText then
     Fail('KOI8-U to UTF-8 conversion changed Unicode text');
 
-  RoundTrip := TKoi8UString(Utf8Bytes);
+  RoundTrip := Utf8Bytes;
   if StringCodePage(RoundTrip) <> KOI8UCodePage then
     Fail('UTF-8 to KOI8-U conversion did not retain CP 21866');
 
