@@ -154,21 +154,20 @@ begin
     Exit(OsExtractFileName(Path) + ': не звичайний файл');
   {$ENDIF}
   { Без try..except: TOsFile повертає код, а не кидає. }
-  F := TOsFile.Create;
   try
-    R := F.Open(Path);
+    R := OsFileOpen(F, Path);
     if R <> osOk then
       Exit(OsExtractFileName(Path) + ': ' + OsResultText(R));
     if F.Size > ThemeFileMax then
       Exit(OsExtractFileName(Path) + ': файл завеликий');
-    R := F.ReadAll(Text);
+    R := OsFileReadAll(F, Text);
     if R <> osOk then
     begin
       Text := '';
       Result := OsExtractFileName(Path) + ': ' + OsResultText(R);
     end;
   finally
-    F.Free;
+    OsFileClose(F);
   end;
 end;
 
