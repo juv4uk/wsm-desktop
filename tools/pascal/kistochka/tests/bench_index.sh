@@ -1,24 +1,28 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# п÷п╣я─п╣п╠я┐п╢п╬п╡я┐я■ docs/benchmarks/index.json п╥ я┐я│я√я┘ п╥п╟п©п╦я│я√п╡. п├п╫п╢п╣п╨я│ Б─■ я├п╣ я┌п╣, я┴п╬
-# я┤п╦я┌п╟я■ п╟пЁп╣п╫я┌ п©п╣я─я┬п╦п╪: я│п╣я─я√я≈, п╬я│я┌п╟п╫п╫я√п╧ п╥п╟п©п╦я│ я┐ п╨п╬п╤п╫я√п╧ я│п╣я─я√я≈, я│я┌п╟я┌я┐я│п╦.
+# Перебудову╓ docs/benchmarks/index.json з ус╕х запис╕в. ╤ндекс - це те, що
+# чита╓ агент першим: сер╕╖, останн╕й запис у кожн╕й сер╕╖, статуси.
 #
-# п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: bench_index.sh [п п░п╒п░п⌡п·п⌠_п≈п░п÷п≤п║п├п▓] [п╓п░п≥п⌡_п├п²п■п∙п п║пё]
+# Використання: bench_index.sh [КАТАЛОГ_ЗАПИС╤В] [ФАЙЛ_╤НДЕКСУ]
 set -eu
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C sed ╕ grep у UTF-8 локал╕ не знаходять н╕чого.
+export LC_ALL=C
 
 dir=${1:-docs/benchmarks/records}
 out=${2:-docs/benchmarks/index.json}
 
-[ -d "$dir" ] || { echo "п÷п·п°п≤п⌡п п░: п╫п╣п╪п╟я■ п╨п╟я┌п╟п╩п╬пЁя┐ $dir" >&2; exit 2; }
+[ -d "$dir" ] || { echo "ПОМИЛКА: нема╓ каталогу $dir" >&2; exit 2; }
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "п÷п·п°п≤п⌡п п░: п╢п╩я▐ п╥п╠п╦я─п╟п╫п╫я▐ я√п╫п╢п╣п╨я│я┐ п©п╬я┌я─я√п╠п╣п╫ jq (п╫п╟ GitHub runner п╡я√п╫ я■)" >&2
+  echo "ПОМИЛКА: для збирання ╕ндексу потр╕бен jq (на GitHub runner в╕н ╓)" >&2
   exit 2
 fi
 
 set -- "$dir"/*.json
-[ -e "$1" ] || { echo "п÷п·п°п≤п⌡п п░: я┐ $dir п╫п╣п╪п╟я■ п╥п╟п©п╦я│я√п╡" >&2; exit 2; }
+[ -e "$1" ] || { echo "ПОМИЛКА: у $dir нема╓ запис╕в" >&2; exit 2; }
 
 stamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
@@ -57,5 +61,5 @@ mv "$out.tmp" "$out"
 
 count=$(jq -r '.record_count' "$out")
 series=$(jq -r '.series | length' "$out")
-echo "я√п╫п╢п╣п╨я│: $out Б─■ п╥п╟п©п╦я│я√п╡ $count, я│п╣я─я√п╧ $series"
+echo "╕ндекс: $out - запис╕в $count, сер╕й $series"
 jq -r '.series[] | "  \(.series): \(.latest_id) [\(.latest_status)]"' "$out"
