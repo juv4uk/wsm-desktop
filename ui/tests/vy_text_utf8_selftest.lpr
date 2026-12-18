@@ -12,7 +12,7 @@ program vy_text_utf8_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_text;
+  SysUtils, vy_text, vy_koi8u_text;
 
 var
   Failures: Integer = 0;
@@ -49,6 +49,10 @@ end;
 
 var
   S: string;
+  RawBytes, ReturnedBytes, ExpectedBytes: RawByteString;
+  TextValue, Suffix, ExpectedText: TKoi8UText;
+  ByteValue: Byte;
+  AllBytesOk: Boolean;
   i, N: LongInt;
 
 begin
@@ -145,6 +149,63 @@ begin
       Break;
     end;
   Check('мішаний текст обрізається безпечно', True);
+
+  WriteLn('== Тип внутрішнього тексту KOI8-U ==');
+
+  { Кожне значення байта — допустима позиція однобайтного KOI8-U.
+    Перевіряємо носій і CP21866, не підміняючи тест таблиці кодека. }
+  SetLength(RawBytes, 256);
+  for i := 0 to 255 do
+    RawBytes[i + 1] := AnsiChar(i);
+  TextValue := Koi8UTextFromBytes(RawBytes);
+  Check('усі 256 байтів мають однобайтну довжину',
+    Length(TextValue) = 256);
+  Check('рядок позначено CP21866 без перекодування',
+    StringCodePage(TextValue) = Koi8UCodePage);
+  ReturnedBytes := Koi8UTextToBytes(TextValue);
+  Check('повернення до сирих байтів зберігає CP21866',
+    StringCodePage(ReturnedBytes) = Koi8UCodePage);
+
+  AllBytesOk := Length(ReturnedBytes) = 256;
+  for i := 0 to 255 do
+  begin
+    if (Ord(ReturnedBytes[i + 1]) <> i) or
+       (not Koi8UTextByteAt(TextValue, i, ByteValue)) or
+       (ByteValue <> i) then
+      AllBytesOk := False;
+  end;
+  Check('усі байти 00..FF збережено без змін', AllBytesOk);
+
+  ByteValue := $FF;
+  Check('читання за кінцем відхиляється й повертає нуль',
+    (not Koi8UTextByteAt(TextValue, 256, ByteValue)) and
+    (ByteValue = 0));
+
+  { NUL, українські контрольні байти й верхня межа не мають
+    спеціальної обробки в байтовому контейнері. }
+  SetLength(RawBytes, 3);
+  RawBytes[1] := AnsiChar($00);
+  RawBytes[2] := AnsiChar($A4);
+  RawBytes[3] := AnsiChar($B4);
+  TextValue := Koi8UTextFromBytes(RawBytes);
+  Koi8UTextAppendByte(TextValue, $FF);
+  Suffix := Koi8UTextFromBytes(#$A6);
+  Koi8UTextAppend(TextValue, Suffix);
+
+  SetLength(ExpectedBytes, 5);
+  ExpectedBytes[1] := AnsiChar($00);
+  ExpectedBytes[2] := AnsiChar($A4);
+  ExpectedBytes[3] := AnsiChar($B4);
+  ExpectedBytes[4] := AnsiChar($FF);
+  ExpectedBytes[5] := AnsiChar($A6);
+  ExpectedText := Koi8UTextFromBytes(ExpectedBytes);
+  ReturnedBytes := Koi8UTextToBytes(TextValue);
+  Check('додавання байта й суфікса зберігає точний порядок',
+    Koi8UTextEqual(TextValue, ExpectedText) and
+    (Length(ReturnedBytes) = Length(ExpectedBytes)));
+  Check('порівняння тексту є побайтним',
+    Koi8UTextEqual(TextValue, Koi8UTextFromBytes(ReturnedBytes)) and
+    (not Koi8UTextEqual(TextValue, Koi8UTextFromBytes(RawBytes))));
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
