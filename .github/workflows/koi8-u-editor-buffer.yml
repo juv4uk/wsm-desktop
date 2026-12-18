@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: koi8-u-editor-buffer-\${{ github.ref }}
+  group: koi8-u-editor-buffer-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
