@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import ast
 import unittest
+from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from check_scheme_syntax import read_python_source
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRECTORIES = {".git", "__pycache__", "build"}
