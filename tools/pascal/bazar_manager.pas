@@ -917,8 +917,7 @@ begin
             Detail := 'Картка/значок: ' + E.Message;
           end;
         end;
-        { Detail is composed only from UTF-8 source text and the explicit UTF-8 decoder above. }
-        SetCodePage(Detail, 65001, False);
+        { Detail is a typed UTF-8 value composed from source literals and the explicit decoder above. }
         if not TryEncodeKoi8U(Detail, Summary) then
         begin
           { ASCII is present unchanged in every single-byte code page. }
