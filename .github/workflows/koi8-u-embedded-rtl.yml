@@ -8,6 +8,7 @@ on:
       - ".github/workflows/koi8-u-embedded-rtl.yml"
       - "scripts/probe-koi8u-embedded-rtl.sh"
       - "kernel/tests/koi8u_embedded_*_probe.lpr"
+      - "tools/pascal/koi8_u_charset_api_selftest.pas"
   pull_request:
     paths:
       - ".github/workflows/koi8-u-embedded-rtl.yml"
