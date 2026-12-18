@@ -4080,6 +4080,15 @@ begin
   end;
   if Failure <> ceNone then
     Exit;
+  { Приведення в цілі без `^` (наприклад `PByte(X) := v`) лишило б у rax
+    адресу, і код пішов би у збереження за адресою замість відмови.
+    Сьогодні це недосяжно — парсер інакше будує вузол — але запобіжник
+    коштує один рядок і прибирає залежність від чужої поведінки. }
+  if AddressReady then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
   if (Cursor <> Last) or (D < 0) or not Writable then
   begin
     Fail(ceTypeMismatch, Node);
