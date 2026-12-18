@@ -153,9 +153,156 @@ begin
     'NAR byte ordering places BD after 80');
 end;
 
+function JoinRawPath(const Directory, Name: RawByteString): RawByteString;
+begin
+  Result := Directory;
+  if (Result <> '') and (Result[Length(Result)] <> PathDelim) then
+    Result := Result + PathDelim;
+  Result := Result + Name;
+  SetCodePage(Result, CP_NONE, False);
+end;
+
+procedure CreateKoi8UFile(const Directory: RawByteString;
+  const Name, Content: TKoi8UString);
+var
+  RawName, Path: RawByteString;
+  F: TFileStream;
+begin
+  RawName := Name;
+  SetCodePage(RawName, CP_NONE, False);
+  Path := JoinRawPath(Directory, RawName);
+  F := TFileStream.Create(Path, fmCreate);
+  try
+    if Length(Content) > 0 then
+      F.WriteBuffer(Content[1], Length(Content));
+  finally
+    F.Free;
+  end;
+end;
+
+function ReadKoi8UFileAsUnicode(const Directory: RawByteString;
+  const Name: TKoi8UString): UnicodeString;
+var
+  RawName, Path: RawByteString;
+  Text: TKoi8UString;
+  F: TFileStream;
+begin
+  RawName := Name;
+  SetCodePage(RawName, CP_NONE, False);
+  Path := JoinRawPath(Directory, RawName);
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  try
+    SetLength(Text, F.Size);
+    if F.Size > 0 then
+      F.ReadBuffer(Text[1], F.Size);
+  finally
+    F.Free;
+  end;
+  Result := UnicodeString(Text);
+end;
+
+function IsExpectedPrivit(const Value: UnicodeString): Boolean;
+const
+  ExpectedCodePoints: array[0..5] of Word =
+    ($041F, $0440, $0438, $0432, $0456, $0442);
+var
+  Index: LongInt;
+begin
+  Result := Length(Value) = Length(ExpectedCodePoints);
+  if not Result then
+    Exit;
+  for Index := 0 to High(ExpectedCodePoints) do
+    if Ord(Value[Index + 1]) <> ExpectedCodePoints[Index] then
+    begin
+      Result := False;
+      Exit;
+    end;
+end;
+
+procedure TestNarRuntimeRoundTrip;
+var
+  TempRoot, RootA, RootB, UnpackedRoot: RawByteString;
+  Names: array[0..3] of TKoi8UString;
+  Payload: TKoi8UString;
+  HashA, HashB: string;
+  Archive: TMemoryStream;
+  Index: LongInt;
+  ReadText: UnicodeString;
+begin
+  { This exercises the real file-system and NAR runtime. The source names and
+    file contents are KOI8-U; FPC's own RTL owns the conversion at this boundary. }
+  SetMultiByteConversionCodePage(21866);
+  SetMultiByteFileSystemCodePage(21866);
+  SetMultiByteRTLFileSystemCodePage(21866);
+
+  TempRoot := RawByteString(IncludeTrailingPathDelimiter(GetTempDir) +
+    'wsm-koi8u-nar-' + IntToStr(GetTickCount64));
+  SetCodePage(TempRoot, CP_NONE, False);
+  RootA := JoinRawPath(TempRoot, 'a');
+  RootB := JoinRawPath(TempRoot, 'b');
+  UnpackedRoot := JoinRawPath(TempRoot, 'unpacked');
+
+  for Index := 0 to High(Names) do
+    SetLength(Names[Index], 1);
+  Names[0][1] := AnsiChar($A4);  { є }
+  Names[1][1] := AnsiChar($A6);  { і }
+  Names[2][1] := AnsiChar($B4);  { Є }
+  Names[3][1] := AnsiChar($B6);  { І }
+
+  SetLength(Payload, 6);
+  Payload[1] := AnsiChar($F0);
+  Payload[2] := AnsiChar($D2);
+  Payload[3] := AnsiChar($C9);
+  Payload[4] := AnsiChar($D7);
+  Payload[5] := AnsiChar($A6);
+  Payload[6] := AnsiChar($D4);
+
+  try
+    if not CreateDir(TempRoot) then
+      raise Exception.Create('не вдалося створити тимчасовий NAR тестовий каталог');
+    if not CreateDir(RootA) then
+      raise Exception.Create('не вдалося створити перший NAR тестовий каталог');
+    if not CreateDir(RootB) then
+      raise Exception.Create('не вдалося створити другий NAR тестовий каталог');
+
+    { Те саме дерево створюється у протилежному порядку. NarHash мусить
+      виконати однаковий результат через реальний PackNode/SortNames. }
+    for Index := 0 to High(Names) do
+      CreateKoi8UFile(RootA, Names[Index], Payload);
+    for Index := High(Names) downto 0 do
+      CreateKoi8UFile(RootB, Names[Index], Payload);
+
+    HashA := NarHash(RootA);
+    HashB := NarHash(RootB);
+    Check((HashA <> '') and (HashA = HashB),
+      'NAR runtime gives the same archive hash for opposite KOI8-U filename creation orders');
+
+    Archive := TMemoryStream.Create;
+    try
+      NarPack(RootA, Archive);
+      Archive.Position := 0;
+      NarUnpack(Archive, UnpackedRoot);
+    finally
+      Archive.Free;
+    end;
+
+    for Index := 0 to High(Names) do
+    begin
+      ReadText := ReadKoi8UFileAsUnicode(UnpackedRoot, Names[Index]);
+      Check(IsExpectedPrivit(ReadText),
+        'NAR pack/unpack restores KOI8-U file name and Ukrainian text at index ' +
+        IntToStr(Index));
+    end;
+  finally
+    if DirectoryExists(TempRoot) then
+      RemoveTree(TempRoot);
+  end;
+end;
+
 begin
   Failures := 0;
   TestKoi8UBytePreservation;
+  TestNarRuntimeRoundTrip;
 
   { Межа токена перевіряється до запису будь-яких байтів у NAR. }
   Check(NarTokenLengthAllowed(0), 'нульова довжина токена дозволена');
