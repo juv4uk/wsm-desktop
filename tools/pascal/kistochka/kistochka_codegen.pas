@@ -256,9 +256,16 @@ begin
     Exit;
   Failure := Code;
   if Node >= 0 then
+  begin
+    WriteLn('PROBE code=', Ord(Code), ' kind=', Ord(Tree^.Nodes[Node].Kind),
+      ' off=', Tree^.Nodes[Node].StartOffset);
     FailureOffset := Tree^.Nodes[Node].StartOffset
+  end
   else
+  begin
+    WriteLn('PROBE code=', Ord(Code), ' node=-1');
     FailureOffset := 0;
+  end;
 end;
 
 { ---------- байти ---------- }
