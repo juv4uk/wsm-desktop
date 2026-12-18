@@ -405,8 +405,11 @@ begin
   while NextUsedUnit(Module.Source, Module.SourceLength, Cursor, NameOffset,
     NameLength, Qualified) do
   begin
-    if Qualified or (NameLength > 60) then
-      Stop('kistochka: некоректне ім''я модуля у uses', 1);
+    { Складені імена (wsm.memmap, wsm.serial) — це звичайні модулі ядра:
+      крапка в імені не робить його іншим. Межа на довжину лишається, бо
+      Name — ShortString. }
+    if NameLength > 60 then
+      Stop('kistochka: задовге ім''я модуля у uses', 1);
     SetLength(Name, NameLength);
     Move(Module.Source[NameOffset], Name[1], NameLength);
     Known := False;
