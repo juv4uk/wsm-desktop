@@ -500,12 +500,95 @@ var
   InnerLen, ExpandedLen: LongInt;
   Name, Found: ShortString;
   Inner, Expanded: PChar;
+  C: Char;
+  InString, InLineComment: Boolean;
+  BraceDepth, StarDepth: LongInt;
 begin
   OutBuf := GetMem(MaxSourceBytes);
   OutLen := 0;
   I := 0;
+  InString := False;
+  InLineComment := False;
+  BraceDepth := 0;
+  StarDepth := 0;
   while I < SourceLength do
   begin
+    C := Source[I];
+    { Усередині рядкового літерала чи коментаря директива — це звичайний
+      текст: FPC там включення не шукає, і Кісточка мусить бачити те саме.
+      Інакше `S := '{\$I x.inc}'` падав на «не знайдено включення». }
+    if BraceDepth > 0 then
+    begin
+      if C = '{' then
+        Inc(BraceDepth)
+      else if C = '}' then
+        Dec(BraceDepth);
+      OutBuf[OutLen] := C;
+      Inc(OutLen);
+      Inc(I);
+      Continue;
+    end;
+    if StarDepth > 0 then
+    begin
+      if (C = '*') and (I + 1 < SourceLength) and (Source[I + 1] = ')') then
+      begin
+        OutBuf[OutLen] := C;
+        Inc(OutLen);
+        OutBuf[OutLen] := ')';
+        Inc(OutLen);
+        Inc(I, 2);
+        Dec(StarDepth);
+        Continue;
+      end;
+      if (C = '(') and (I + 1 < SourceLength) and (Source[I + 1] = '*') then
+        Inc(StarDepth);
+      OutBuf[OutLen] := C;
+      Inc(OutLen);
+      Inc(I);
+      Continue;
+    end;
+    if InString then
+    begin
+      OutBuf[OutLen] := C;
+      Inc(OutLen);
+      Inc(I);
+      if C = '''' then
+        InString := False;
+      Continue;
+    end;
+    if InLineComment then
+    begin
+      OutBuf[OutLen] := C;
+      Inc(OutLen);
+      Inc(I);
+      if C = #10 then
+        InLineComment := False;
+      Continue;
+    end;
+    if C = '''' then
+    begin
+      InString := True;
+      OutBuf[OutLen] := C;
+      Inc(OutLen);
+      Inc(I);
+      Continue;
+    end;
+    if (C = '/') and (I + 1 < SourceLength) and (Source[I + 1] = '/') then
+    begin
+      InLineComment := True;
+      OutBuf[OutLen] := C;
+      Inc(OutLen);
+      Inc(I);
+      Continue;
+    end;
+    if (C = '(') and (I + 1 < SourceLength) and (Source[I + 1] = '*') then
+    begin
+      StarDepth := 1;
+      OutBuf[OutLen] := C;
+      Inc(OutLen);
+      Inc(I);
+      Continue;
+    end;
     if MatchIncludeDirective(Source, SourceLength, I,
       NameStart, NameLen, AfterDir) then
     begin
@@ -536,9 +619,17 @@ begin
       FreeMem(Expanded);
       I := AfterDir;
     end
+    else if C = '{' then
+    begin
+      { Коментар у фігурних дужках: копіюємо як є, вкладеність як у FPC. }
+      BraceDepth := 1;
+      OutBuf[OutLen] := C;
+      Inc(OutLen);
+      Inc(I);
+    end
     else
     begin
-      OutBuf[OutLen] := Source[I];
+      OutBuf[OutLen] := C;
       Inc(OutLen);
       Inc(I);
     end;
