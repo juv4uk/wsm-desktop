@@ -44,12 +44,12 @@ begin
   Check('обрізано з трикрапкою', Copy(R, Length(R) - 2, 3) = '...');
   Check('початок цілий', Copy(R, 1, Length('Збережено')) = 'Збережено');
 
-  Check('межа 3 — не довше трьох', Cells(FitTextCells(S, 3)) <= 3);
-  Check('межа 1 — не довше одного', Cells(FitTextCells(S, 1)) <= 1);
-  Check('межа 0 — порожньо', FitTextCells(S, 0) = '');
+  Check('межа 3 - не довше трьох', Cells(FitTextCells(S, 3)) <= 3);
+  Check('межа 1 - не довше одного', Cells(FitTextCells(S, 1)) <= 1);
+  Check('межа 0 - порожньо', FitTextCells(S, 0) = '');
 
   S := 'їїїїїїїїїї';
-  Check('кирилиця: межа 10 — без змін', FitTextCells(S, 10) = S);
+  Check('кирилиця: межа 10 - без змін', FitTextCells(S, 10) = S);
   Check('кирилиця: межа 6 дає 6 символів', Cells(FitTextCells(S, 6)) = 6);
 
   WriteLn;

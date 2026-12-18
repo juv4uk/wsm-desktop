@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест vy_text на емодзі.
 
-  Емодзі — це символи поза BMP: у UTF-8 вони займають 4 байти й
+  Емодзі - це символи поза BMP: у UTF-8 вони займають 4 байти й
   кодуються як U+1F300..U+1FAFF. Для системи на 168 гліфах їх немає
   в шрифті, але розбір мусить бути коректним: не рвати рядок, не
   плутати межі символів, не виходити за діапазон.
@@ -72,7 +72,7 @@ begin
   Check('🎉 без гліфа', not HasGlyph($1F389));
 
   { Ширина не адитивна: між літерами є проміжок. Тому перевіряємо
-    не «вдвічі ширше», а сталий крок — це властивість, яку видно
+    не "вдвічі ширше", а сталий крок - це властивість, яку видно
     без знання величини проміжку. }
   W1 := TextWidth(Grin);
   W2 := TextWidth(Grin + Grin);
@@ -93,15 +93,15 @@ begin
 
   P := 1;
   Cp := NextCodePoint(#$F0#$9F#$98, P);   { бракує четвертого байта }
-  Check('обірвана послідовність → U+FFFD', Cp = $FFFD, Format('$%x', [Cp]));
+  Check('обірвана послідовність -> U+FFFD', Cp = $FFFD, Format('$%x', [Cp]));
 
   P := 1;
   Cp := NextCodePoint(#$F5#$80#$80#$80, P); { $F5 поза UTF-8 }
-  Check('$F5 → U+FFFD', Cp = $FFFD, Format('$%x', [Cp]));
+  Check('$F5 -> U+FFFD', Cp = $FFFD, Format('$%x', [Cp]));
 
   P := 1;
   Cp := NextCodePoint(#$ED#$A0#$80, P);   { сурогат U+D800 }
-  Check('сурогат → U+FFFD', Cp = $FFFD, Format('$%x', [Cp]));
+  Check('сурогат -> U+FFFD', Cp = $FFFD, Format('$%x', [Cp]));
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
