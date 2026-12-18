@@ -17,6 +17,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 MAKEFILE = ROOT / "Makefile"
 TESTS = ROOT / "tests"
 
@@ -24,7 +36,7 @@ DISCOVERY = re.compile(r"-m unittest discover -s tests -p 'test_\*\.py'")
 
 
 def check_target_body() -> str:
-    text = MAKEFILE.read_text(encoding="utf-8")
+    text = read_source_text(MAKEFILE)
     match = re.search(r"^check:.*$", text, re.MULTILINE)
     assert match is not None, "the Makefile has no `check:` target"
     aggregate = match.group(0).split(":", 1)[1].split()

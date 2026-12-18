@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ –°–∞–º–æ—Ç–µ—Å—Ç wsm.acpi: —Ä–æ–∑–±—ñ—Ä RSDP —ñ RSDT –∑—ñ —à—Ç—É—á–Ω–æ—ó —Ç–∞–±–ª–∏—Ü—ñ –≤ –ø–∞–º'—è—Ç—ñ.
-  –ö–æ–Ω—Ç—Ä–æ–ª—å–Ω—ñ —Å—É–º–∏ —Ä–∞—Ö—É—é—Ç—å—Å—è —Ç–∞–∫ —Å–∞–º–æ, —è–∫ —É —Å–ø–µ—Ü–∏—Ñ—ñ–∫–∞—Ü—ñ—ó ACPI. }
+{ Û¡Õœ‘≈”‘ wsm.acpi: “œ⁄¬¶“ RSDP ¶ RSDT ⁄¶ €‘’ﬁŒœß ‘¡¬Ã…√¶ ◊ –¡Õ'—‘¶.
+  ÎœŒ‘“œÃÿŒ¶ ”’Õ… “¡»’¿‘ÿ”— ‘¡À ”¡Õœ, —À ’ ”–≈√…∆¶À¡√¶ß ACPI. }
 program wsm_acpi_selftest;
 
 {$mode objfpc}{$H+}
@@ -28,7 +28,7 @@ begin
   end;
 end;
 
-{ –§—ñ–∫—Ç–∏–≤–Ω–µ –≤—ñ–¥–æ–±—Ä–∞–∂–µ–Ω–Ω—è —Ñ—ñ–∑–∏—á–Ω–æ—ó –∞–¥—Ä–µ—Å–∏: —É—Å–µ –ª–µ–∂–∏—Ç—å –≤ –æ–¥–Ω–æ–º—É –±—É—Ñ–µ—Ä—ñ. }
+{ Ê¶À‘…◊Œ≈ ◊¶ƒœ¬“¡÷≈ŒŒ— ∆¶⁄…ﬁŒœß ¡ƒ“≈”…: ’”≈ Ã≈÷…‘ÿ ◊ œƒŒœÕ’ ¬’∆≈“¶. }
 function Map(Phys: QWord; Length: LongWord): PByte;
 begin
   if (Phys + Length > BufSize) then
@@ -58,7 +58,7 @@ begin
   Buf[At + 3] := Byte(V shr 24);
 end;
 
-{ –°—Ç–∞–≤–∏—Ç—å –±–∞–π—Ç –∫–æ–Ω—Ç—Ä–æ–ª—å–Ω–æ—ó —Å—É–º–∏ —Ç–∞–∫, —â–æ–± —Å—É–º–∞ –≤—Å—ñ—Ö –±–∞–π—Ç—ñ–≤ –¥—ñ–ª–∏–ª–∞—Å—å –Ω–∞ 256. }
+{ Û‘¡◊…‘ÿ ¬¡ ‘ ÀœŒ‘“œÃÿŒœß ”’Õ… ‘¡À, ›œ¬ ”’Õ¡ ◊”¶» ¬¡ ‘¶◊ ƒ¶Ã…Ã¡”ÿ Œ¡ 256. }
 procedure FixChecksum(At, Len, CheckOffset: LongInt);
 var
   I, Sum: LongInt;
@@ -70,24 +70,24 @@ begin
   Buf[At + CheckOffset] := Byte((256 - (Sum mod 256)) mod 256);
 end;
 
-{ –ë—É–¥—É—î –º—ñ–Ω—ñ–º–∞–ª—å–Ω–∏–π, –∞–ª–µ –≤–∞–ª—ñ–¥–Ω–∏–π RSDP + RSDT –∑ –æ–¥–Ω—ñ—î—é —Ç–∞–±–ª–∏—Ü–µ—é FACP. }
+{ ‚’ƒ’§ Õ¶Œ¶Õ¡ÃÿŒ… , ¡Ã≈ ◊¡Ã¶ƒŒ…  RSDP + RSDT ⁄ œƒŒ¶§¿ ‘¡¬Ã…√≈¿ FACP. }
 procedure BuildGood;
 begin
   FillChar(Buf, SizeOf(Buf), 0);
 
-  { RSDP, —Ä–µ–≤—ñ–∑—ñ—è 0 (ACPI 1.0): –ª–∏—à–µ 20 –±–∞–π—Ç—ñ–≤. }
+  { RSDP, “≈◊¶⁄¶— 0 (ACPI 1.0): Ã…€≈ 20 ¬¡ ‘¶◊. }
   PutStr(RsdpAt, 'RSD PTR ');
   PutByte(RsdpAt + 15, 0);
   PutU32(RsdpAt + 16, RsdtAt);
   FixChecksum(RsdpAt, 20, 8);
 
-  { RSDT: –∑–∞–≥–æ–ª–æ–≤–æ–∫ 36 –±–∞–π—Ç—ñ–≤ –ø–ª—é—Å –æ–¥–∏–Ω –∑–∞–ø–∏—Å. }
+  { RSDT: ⁄¡«œÃœ◊œÀ 36 ¬¡ ‘¶◊ –Ã¿” œƒ…Œ ⁄¡–…”. }
   PutStr(RsdtAt, 'RSDT');
   PutU32(RsdtAt + 4, 40);
   PutU32(RsdtAt + 36, FacpAt);
   FixChecksum(RsdtAt, 40, 9);
 
-  { FACP: –º—ñ–Ω—ñ–º–∞–ª—å–Ω–∏–π –∑–∞–≥–æ–ª–æ–≤–æ–∫ –Ω–∞ 36 –±–∞–π—Ç—ñ–≤. }
+  { FACP: Õ¶Œ¶Õ¡ÃÿŒ…  ⁄¡«œÃœ◊œÀ Œ¡ 36 ¬¡ ‘¶◊. }
   PutStr(FacpAt, 'FACP');
   PutU32(FacpAt + 4, 36);
   FixChecksum(FacpAt, 36, 9);
@@ -99,46 +99,46 @@ var
 begin
   Failures := 0;
 
-  { 1. –ù—É–ª—å–æ–≤–∞ –∞–¥—Ä–µ—Å–∞ –π –≤—ñ–¥—Å—É—Ç–Ω—î –≤—ñ–¥–æ–±—Ä–∞–∂–µ–Ω–Ω—è ‚Äî –≤—ñ–¥–º–æ–≤–∞. }
-  Check(not WsmAcpiRead(0, @Map, S), '–∞–¥—Ä–µ—Å–∞ 0 ‚Üí False');
-  Check(not WsmAcpiRead(RsdpAt, nil, S), '–Ω–µ–º–∞—î Map ‚Üí False');
+  { 1. Ó’Ãÿœ◊¡ ¡ƒ“≈”¡   ◊¶ƒ”’‘Œ§ ◊¶ƒœ¬“¡÷≈ŒŒ— - ◊¶ƒÕœ◊¡. }
+  Check(not WsmAcpiRead(0, @Map, S), #$C1#$C4#$D2#$C5#$D3#$C1' 0 -> False');
+  Check(not WsmAcpiRead(RsdpAt, nil, S), #$CE#$C5#$CD#$C1#$A4' Map -> False');
 
-  { 2. –ü—Ä–∞–≤–∏–ª—å–Ω–∞ —Ç–∞–±–ª–∏—Ü—è: –æ–¥–Ω–∞ —Ç–∞–±–ª–∏—Ü—è –ø—Ä–∏–π–Ω—è—Ç–∞. }
+  { 2. “¡◊…ÃÿŒ¡ ‘¡¬Ã…√—: œƒŒ¡ ‘¡¬Ã…√— –“… Œ—‘¡. }
   BuildGood;
   Ok := WsmAcpiRead(RsdpAt, @Map, S);
-  Check(Ok, '–ø—Ä–∞–≤–∏–ª—å–Ω–∏–π RSDP ‚Üí True');
-  Check(S.Revision = 0, '—Ä–µ–≤—ñ–∑—ñ—è 0');
-  Check(S.Tables = 1, '–æ–¥–Ω–∞ —Ç–∞–±–ª–∏—Ü—è –ø—Ä–∏–π–Ω—è—Ç–∞');
-  Check(S.BadTables = 0, '–∂–æ–¥–Ω–æ—ó –≤—ñ–¥–∫–∏–Ω—É—Ç–æ—ó');
+  Check(Ok, #$D0#$D2#$C1#$D7#$C9#$CC#$D8#$CE#$C9#$CA' RSDP -> True');
+  Check(S.Revision = 0, #$D2#$C5#$D7#$A6#$DA#$A6#$D1' 0');
+  Check(S.Tables = 1, #$CF#$C4#$CE#$C1' '#$D4#$C1#$C2#$CC#$C9#$C3#$D1' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$C1'');
+  Check(S.BadTables = 0, #$D6#$CF#$C4#$CE#$CF#$A7' '#$D7#$A6#$C4#$CB#$C9#$CE#$D5#$D4#$CF#$A7'');
 
-  { 3. –ó—ñ–ø—Å–æ–≤–∞–Ω–∞ —Å–∏–≥–Ω–∞—Ç—É—Ä–∞ RSDP. }
+  { 3. ˙¶–”œ◊¡Œ¡ ”…«Œ¡‘’“¡ RSDP. }
   BuildGood;
   PutByte(RsdpAt, Ord('X'));
   FixChecksum(RsdpAt, 20, 8);
-  Check(not WsmAcpiRead(RsdpAt, @Map, S), '—á—É–∂–∞ —Å–∏–≥–Ω–∞—Ç—É—Ä–∞ RSDP ‚Üí False');
+  Check(not WsmAcpiRead(RsdpAt, @Map, S), #$DE#$D5#$D6#$C1' '#$D3#$C9#$C7#$CE#$C1#$D4#$D5#$D2#$C1' RSDP -> False');
 
-  { 4. –ó—ñ–ø—Å–æ–≤–∞–Ω–∞ –∫–æ–Ω—Ç—Ä–æ–ª—å–Ω–∞ —Å—É–º–∞ RSDP. }
+  { 4. ˙¶–”œ◊¡Œ¡ ÀœŒ‘“œÃÿŒ¡ ”’Õ¡ RSDP. }
   BuildGood;
   PutByte(RsdpAt + 8, Byte(Buf[RsdpAt + 8] + 1));
-  Check(not WsmAcpiRead(RsdpAt, @Map, S), '–∑–ª–∞–º–∞–Ω–∞ —Å—É–º–∞ RSDP ‚Üí False');
+  Check(not WsmAcpiRead(RsdpAt, @Map, S), #$DA#$CC#$C1#$CD#$C1#$CE#$C1' '#$D3#$D5#$CD#$C1' RSDP -> False');
 
-  { 5. –¢–∞–±–ª–∏—Ü—è –∑ –ø–æ–≥–∞–Ω–æ—é —Å—É–º–æ—é –≤—ñ–¥–∫–∏–¥–∞—î—Ç—å—Å—è, –∞–ª–µ —Ä–æ–∑–±—ñ—Ä —Ç—Ä–∏–≤–∞—î. }
+  { 5. Ù¡¬Ã…√— ⁄ –œ«¡Œœ¿ ”’Õœ¿ ◊¶ƒÀ…ƒ¡§‘ÿ”—, ¡Ã≈ “œ⁄¬¶“ ‘“…◊¡§. }
   BuildGood;
   PutByte(FacpAt + 9, Byte(Buf[FacpAt + 9] + 1));
   Ok := WsmAcpiRead(RsdpAt, @Map, S);
-  Check(Ok, 'RSDP —Ü—ñ–ª–∏–π ‚Üí True –Ω–∞–≤—ñ—Ç—å —ñ–∑ –ø–æ–≥–∞–Ω–æ—é —Ç–∞–±–ª–∏—Ü–µ—é');
-  Check(S.Tables = 0, '–ø–æ–≥–∞–Ω–∞ —Ç–∞–±–ª–∏—Ü—è –Ω–µ –ø—Ä–∏–π–Ω—è—Ç–∞');
-  Check(S.BadTables = 1, '–ø–æ–≥–∞–Ω–∞ —Ç–∞–±–ª–∏—Ü—è –∑–∞—Ä–∞—Ö–æ–≤–∞–Ω–∞ —è–∫ –≤—ñ–¥–∫–∏–Ω—É—Ç–∞');
+  Check(Ok, 'RSDP '#$C3#$A6#$CC#$C9#$CA' -> True '#$CE#$C1#$D7#$A6#$D4#$D8' '#$A6#$DA' '#$D0#$CF#$C7#$C1#$CE#$CF#$C0' '#$D4#$C1#$C2#$CC#$C9#$C3#$C5#$C0'');
+  Check(S.Tables = 0, #$D0#$CF#$C7#$C1#$CE#$C1' '#$D4#$C1#$C2#$CC#$C9#$C3#$D1' '#$CE#$C5' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$C1'');
+  Check(S.BadTables = 1, #$D0#$CF#$C7#$C1#$CE#$C1' '#$D4#$C1#$C2#$CC#$C9#$C3#$D1' '#$DA#$C1#$D2#$C1#$C8#$CF#$D7#$C1#$CE#$C1' '#$D1#$CB' '#$D7#$A6#$C4#$CB#$C9#$CE#$D5#$D4#$C1'');
 
-  { 6. –¢–∞–±–ª–∏—Ü—è –∑—ñ –∑–∞–∫–æ—Ä–æ—Ç–∫–∏–º –∑–∞–≥–æ–ª–æ–≤–∫–æ–º –≤—ñ–¥–∫–∏–¥–∞—î—Ç—å—Å—è. }
+  { 6. Ù¡¬Ã…√— ⁄¶ ⁄¡Àœ“œ‘À…Õ ⁄¡«œÃœ◊ÀœÕ ◊¶ƒÀ…ƒ¡§‘ÿ”—. }
   BuildGood;
   PutU32(FacpAt + 4, 10);
   Ok := WsmAcpiRead(RsdpAt, @Map, S);
-  Check(Ok, 'RSDP —Ü—ñ–ª–∏–π ‚Üí True —ñ–∑ –∑–∞–∫–æ—Ä–æ—Ç–∫–æ—é —Ç–∞–±–ª–∏—Ü–µ—é');
-  Check(S.Tables = 0, '–∑–∞–∫–æ—Ä–æ—Ç–∫–∞ —Ç–∞–±–ª–∏—Ü—è –Ω–µ –ø—Ä–∏–π–Ω—è—Ç–∞');
+  Check(Ok, 'RSDP '#$C3#$A6#$CC#$C9#$CA' -> True '#$A6#$DA' '#$DA#$C1#$CB#$CF#$D2#$CF#$D4#$CB#$CF#$C0' '#$D4#$C1#$C2#$CC#$C9#$C3#$C5#$C0'');
+  Check(S.Tables = 0, #$DA#$C1#$CB#$CF#$D2#$CF#$D4#$CB#$C1' '#$D4#$C1#$C2#$CC#$C9#$C3#$D1' '#$CE#$C5' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$C1'');
 
-  WriteLn('wsm.acpi selftest: ', Failures, ' –∑–±–æ—ó–≤');
+  WriteLn('wsm.acpi selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7'');
   if Failures = 0 then
-    WriteLn('—É—Å—ñ –ø–µ—Ä–µ–≤—ñ—Ä–∫–∏ –ø—Ä–æ–π–¥–µ–Ω–æ');
+    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF'');
   Halt(Failures);
 end.

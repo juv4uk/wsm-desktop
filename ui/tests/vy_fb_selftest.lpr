@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_fb: упаковка кольору.
+{ �������� vy_fb: �������� �������.
 
-  Модуль кадрового буфера не мав перевірок. Тут — лише те, що
-  рахується без заліза: PackRgb на синтетичному TFbInfo.
+  ������ ��������� ������ �� ��� ����צ���. ��� - ���� ��, ��
+  ���դ���� ��� ��̦��: PackRgb �� ������������ TFbInfo.
 
-  FbBufferSize не покритий: вона відмовляє на TFbInfo, де
-  заповнені лише Width/Height/Bpp/Stride, а точних вимог я не
-  встановив — вигадувати їх не став.
+  FbBufferSize �� ��������: ���� צ�����Ѥ �� TFbInfo, ��
+  �������Φ ���� Width/Height/Bpp/Stride, � ������ ����� � ��
+  ��������� - ���������� �� �� ����.
 
-  Запуск: vy_fb_selftest --selftest }
+  ������: vy_fb_selftest --selftest }
 
 program vy_fb_selftest;
 
@@ -41,62 +41,62 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: vy_fb_selftest --selftest');
+    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': vy_fb_selftest --selftest');
     Halt(2);
   end;
 
   WriteLn('== FbBufferSize ==');
 
-  { Бітові поля мусять бути коректні: FbBufferSize перевіряє, що
-    зсуви й довжини каналів не перетинаються й влізають у Bpp.
-    З нулями (FillChar) усі три канали збігаються на зсуві 0 —
-    і функція слушно відмовляє. }
+  { ���צ ���� ������ ���� ������Φ: FbBufferSize ����צ�Ѥ, ��
+    ����� � ������� ����̦� �� ������������� � �̦����� � Bpp.
+    � ������ (FillChar) �Ӧ ��� ������ �¦������� �� ���צ 0 -
+    � ����æ� ������ צ�����Ѥ. }
   FillChar(I, SizeOf(I), 0);
   I.Width := 10; I.Height := 4; I.Bpp := 32; I.Stride := 40;
   I.RedOff := 16; I.RedLen := 8;
   I.GreenOff := 8; I.GreenLen := 8;
   I.BlueOff := 0;  I.BlueLen := 8;
-  Check('розмір = Stride * Height', FbBufferSize(I, Bytes), 'відмова');
+  Check(#$D2#$CF#$DA#$CD#$A6#$D2' = Stride * Height', FbBufferSize(I, Bytes), #$D7#$A6#$C4#$CD#$CF#$D7#$C1'');
   Check('40 * 4 = 160', Bytes = 160, Format('%d', [Bytes]));
 
   I.Height := 1;
-  Check('один рядок = 40', FbBufferSize(I, Bytes) and (Bytes = 40),
+  Check(#$CF#$C4#$C9#$CE' '#$D2#$D1#$C4#$CF#$CB' = 40', FbBufferSize(I, Bytes) and (Bytes = 40),
     Format('%d', [Bytes]));
 
-  { Канали перетинаються — мусить відмовити. }
+  { ������ ������������� - ������ צ�������. }
   FillChar(I, SizeOf(I), 0);
   I.Width := 10; I.Height := 4; I.Bpp := 32; I.Stride := 40;
   I.RedOff := 0; I.RedLen := 8;
   I.GreenOff := 0; I.GreenLen := 8;
   I.BlueOff := 16; I.BlueLen := 8;
-  Check('перетин каналів відхиляється', not FbBufferSize(I, Bytes));
+  Check(#$D0#$C5#$D2#$C5#$D4#$C9#$CE' '#$CB#$C1#$CE#$C1#$CC#$A6#$D7' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not FbBufferSize(I, Bytes));
 
-  { Канал не влізає в Bpp. }
+  { ����� �� �̦��� � Bpp. }
   FillChar(I, SizeOf(I), 0);
   I.Width := 10; I.Height := 4; I.Bpp := 16; I.Stride := 40;
   I.RedOff := 12; I.RedLen := 8;
   I.GreenOff := 4; I.GreenLen := 8;
   I.BlueOff := 0; I.BlueLen := 4;
-  Check('канал поза Bpp відхиляється', not FbBufferSize(I, Bytes));
+  Check(#$CB#$C1#$CE#$C1#$CC' '#$D0#$CF#$DA#$C1' Bpp '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not FbBufferSize(I, Bytes));
 
   WriteLn('== FbModeSupported ==');
 
-  { Приймається рівно один режим: packed pixels, true color, без
-    допоміжного типу й без прозорості. Кожна з чотирьох умов
-    перевіряється окремо — щоб було видно, яка саме відхиляє. }
-  Check('еталонний режим приймається',
+  { ����������� Ҧ��� ���� �����: packed pixels, true color, ���
+    ����ͦ����� ���� � ��� ��������Ԧ. ����� � �������� ����
+    ����צ�Ѥ���� ������ - ��� ���� �����, ��� ���� צ����Ѥ. }
+  Check(#$C5#$D4#$C1#$CC#$CF#$CE#$CE#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'',
     FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor, 0));
 
-  Check('інший тип відхиляється',
+  Check(#$A6#$CE#$DB#$C9#$CA' '#$D4#$C9#$D0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     not FbModeSupported(FbTypePackedPixels + 1, 0, FbVisualTrueColor, 0));
-  Check('ненульовий ATypeAux відхиляється',
+  Check(#$CE#$C5#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA' ATypeAux '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     not FbModeSupported(FbTypePackedPixels, 1, FbVisualTrueColor, 0));
-  Check('інший visual відхиляється',
+  Check(#$A6#$CE#$DB#$C9#$CA' visual '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     not FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor + 1, 0));
-  Check('прозорість відхиляється',
+  Check(#$D0#$D2#$CF#$DA#$CF#$D2#$A6#$D3#$D4#$D8' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     not FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor, 1));
 
-  Check('усе неправильно — відхиляється',
+  Check(#$D5#$D3#$C5' '#$CE#$C5#$D0#$D2#$C1#$D7#$C9#$CC#$D8#$CE#$CF' - '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     not FbModeSupported(0, 1, 0, 1));
 
   WriteLn('== PackRgb ==');
@@ -112,24 +112,24 @@ begin
   Green := PackRgb(I, 0, 255, 0);
   Blue := PackRgb(I, 0, 0, 255);
 
-  Check('чорний дає 0', None = 0, Format('%d', [None]));
-  Check('червоний не 0', Red <> 0);
-  Check('зелений не 0', Green <> 0);
-  Check('синій не 0', Blue <> 0);
-  Check('три кольори різні', (Red <> Green) and (Green <> Blue) and (Red <> Blue));
-  Check('червоний у старшому байті', Red = $FF0000, Format('$%x', [Red]));
-  Check('зелений у середньому', Green = $00FF00, Format('$%x', [Green]));
-  Check('синій у молодшому', Blue = $0000FF, Format('$%x', [Blue]));
+  Check(#$DE#$CF#$D2#$CE#$C9#$CA' '#$C4#$C1#$A4' 0', None = 0, Format('%d', [None]));
+  Check(#$DE#$C5#$D2#$D7#$CF#$CE#$C9#$CA' '#$CE#$C5' 0', Red <> 0);
+  Check(#$DA#$C5#$CC#$C5#$CE#$C9#$CA' '#$CE#$C5' 0', Green <> 0);
+  Check(#$D3#$C9#$CE#$A6#$CA' '#$CE#$C5' 0', Blue <> 0);
+  Check(#$D4#$D2#$C9' '#$CB#$CF#$CC#$D8#$CF#$D2#$C9' '#$D2#$A6#$DA#$CE#$A6'', (Red <> Green) and (Green <> Blue) and (Red <> Blue));
+  Check(#$DE#$C5#$D2#$D7#$CF#$CE#$C9#$CA' '#$D5' '#$D3#$D4#$C1#$D2#$DB#$CF#$CD#$D5' '#$C2#$C1#$CA#$D4#$A6'', Red = $FF0000, Format('$%x', [Red]));
+  Check(#$DA#$C5#$CC#$C5#$CE#$C9#$CA' '#$D5' '#$D3#$C5#$D2#$C5#$C4#$CE#$D8#$CF#$CD#$D5'', Green = $00FF00, Format('$%x', [Green]));
+  Check(#$D3#$C9#$CE#$A6#$CA' '#$D5' '#$CD#$CF#$CC#$CF#$C4#$DB#$CF#$CD#$D5'', Blue = $0000FF, Format('$%x', [Blue]));
 
-  Check('сума каналів не перетинається', (Red or Green or Blue) = $FFFFFF,
+  Check(#$D3#$D5#$CD#$C1' '#$CB#$C1#$CE#$C1#$CC#$A6#$D7' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$D4#$C9#$CE#$C1#$A4#$D4#$D8#$D3#$D1'', (Red or Green or Blue) = $FFFFFF,
     Format('$%x', [Red or Green or Blue]));
 
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
 end.

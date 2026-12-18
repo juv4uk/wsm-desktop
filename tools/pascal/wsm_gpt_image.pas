@@ -1,22 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Запис і перевірка GPT у ФАЙЛ-ОБРАЗІ (#1653, зріз 1).
+  ����� � ����צ��� GPT � ����-������ (#1653, �Ҧ� 1).
 
-  Межа безпеки: модуль ніколи не відкриває блочний пристрій. Шлях під /dev,
-  /proc, /sys, \\.\ відхиляється до будь-якого відкриття; ціль мусить не
-  існувати (навіть як битий символьний зв'язок), бо перезапис не підтримується.
-  Образ спершу пишеться в <шлях>.partial і лише повністю готовий перейменовується
-  на шлях: напівготового образу під справжнім іменем не буває.
+  ���� �������: ������ Φ���� �� צ������� ������� �����Ҧ�. ���� Ц� /dev,
+  /proc, /sys, \\.\ צ����Ѥ���� �� ����-����� צ�������; æ�� ������ ��
+  �������� (��צ�� �� ����� ���������� ��'����), �� ��������� �� Ц�����դ����.
+  ����� ������ �������� � <����>.partial � ���� ���Φ��� ������� ����������դ����
+  �� ����: ��Ц��������� ������ Ц� ������Φ� ������ �� �����.
 
-  Що пишеться: захисний MBR, основна й резервна таблиці GPT (128 записів по 128
-  байтів), CRC32 заголовків і таблиць. Решта образу розріджена (нулі). ФС усередині
-  розділів сюди не входить: форматування ESP і розділу /bazar окремі зрізи, а
-  вибір ФС для /bazar лишається за #1328. Розділ /bazar тут має тип «Linux
-  filesystem data», власного GUID типу ми не вигадуємо.
+  �� ��������: �������� MBR, ������� � �������� �����æ GPT (128 ����Ӧ� �� 128
+  ���Ԧ�), CRC32 �������˦� � �������. ����� ������ ���Ҧ����� (��̦). �� �������Φ
+  ���Ħ̦� ���� �� �������: ������������ ESP � ���Ħ�� /bazar ����ͦ �Ҧ��, �
+  ��¦� �� ��� /bazar ��������� �� #1328. ���Ħ� /bazar ��� ��� ��� "Linux
+  filesystem data", �������� GUID ���� �� �� �����դ��.
 
-  Відтворюваність: усі GUID виводяться з SHA-256 від (Seed, роль), тому ті самі
-  входи дають побайтово той самий образ.
+  ����������Φ���: �Ӧ GUID ���������� � SHA-256 צ� (Seed, ����), ���� Ԧ ��ͦ
+  ����� ����� ��������� ��� ����� �����.
 }
 {$mode objfpc}{$H+}
 
@@ -32,9 +32,9 @@ const
   GptEntryCount = 128;
   GptEntrySize = 128;
   GptTableSectors = 32;            { 128 * 128 / 512 }
-  GptHeadSectors = 34;             { MBR + заголовок + таблиця }
-  GptTailSectors = 33;             { резервна таблиця + заголовок }
-  GptAlignSectors = 2048;          { 1 МіБ }
+  GptHeadSectors = 34;             { MBR + ��������� + ������� }
+  GptTailSectors = 33;             { �������� ������� + ��������� }
+  GptAlignSectors = 2048;          { 1 ��� }
   GptMinImageBytes = Int64(64) * 1024 * 1024;
   GptMaxImageBytes = Int64(1) * 1024 * 1024 * 1024 * 1024;
   GptMaxNameChars = 36;
@@ -62,22 +62,22 @@ type
 
 function GptCrc32(const Data: TBytes; Offset, Count: SizeInt): LongWord;
 
-{ '' якщо шлях можна використати; інакше причина відмови. Нічого не відкриває. }
+{ '' ���� ���� ����� �����������; ������ ������� צ�����. ����� �� צ�������. }
 function GptPathRefusal(const Path: string): string;
 
-{ Детермінований GUID (версія 4, варіант RFC 4122) з Seed і ролі. }
+{ �����ͦ������� GUID (���Ӧ� 4, ��Ҧ��� RFC 4122) � Seed � ��̦. }
 function GptDerivedGuid(const Seed, Role: string): string;
 
-{ ESP на першому МіБ і розділ /bazar від кінця ESP до останнього корисного LBA. }
+{ ESP �� ������� ��� � ���Ħ� /bazar צ� ˦��� ESP �� ���������� ��������� LBA. }
 function GptDefaultLayout(SizeBytes: Int64; EspMib: Integer; const Seed: string;
   out Entries: TGptEntries; out Err: string): Boolean;
 
-{ Перевіряє записи без запису на диск. }
+{ ����צ�Ѥ ������ ��� ������ �� ����. }
 function GptValidateEntries(TotalSectors: QWord; const Entries: TGptEntries;
   out Err: string): Boolean;
 
-{ Сирий складальник таблиць без перевірки записів (для самотесту й writer-а).
-  Head = перші 34 сектори, Tail = останні 33. }
+{ ����� ����������� ������� ��� ����צ��� ����Ӧ� (��� ��������� � writer-�).
+  Head = ���ۦ 34 �������, Tail = �����Φ 33. }
 procedure GptBuildTables(TotalSectors: QWord; const DiskGuid: string;
   const Entries: TGptEntries; out Head, Tail: TBytes);
 
@@ -177,7 +177,7 @@ begin
   end;
 end;
 
-{ Текстовий GUID -> 16 байтів на диску (три перші групи little-endian). }
+{ ��������� GUID -> 16 ���Ԧ� �� ����� (��� ���ۦ ����� little-endian). }
 function GuidToBytes(const S: string; out G: TBytes): Boolean;
 var
   Flat: string;
@@ -236,7 +236,7 @@ var
   Variant: Integer;
 begin
   H := UpperCase(Sha256String('wsm-gpt-guid-v1|' + Seed + '|' + Role));
-  { версія 4 у 13-й цифрі, варіант 10xx у 17-й }
+  { ���Ӧ� 4 � 13-� ���Ҧ, ��Ҧ��� 10xx � 17-� }
   Variant := (HexVal(H[17]) and 3) or 8;
   Result := Copy(H, 1, 8) + '-' + Copy(H, 9, 4) + '-4' + Copy(H, 14, 3) + '-' +
     Copy('0123456789ABCDEF', Variant + 1, 1) + Copy(H, 18, 3) + '-' +
@@ -249,15 +249,15 @@ var
 begin
   Result := '';
   if Path = '' then
-    Exit('порожній шлях');
+    Exit(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$DB#$CC#$D1#$C8'');
   L := LowerCase(StringReplace(Path, '\', '/', [rfReplaceAll]));
   if (Copy(L, 1, 5) = '/dev/') or (L = '/dev') or (Copy(L, 1, 6) = '/proc/') or
      (Copy(L, 1, 5) = '/sys/') or (Copy(L, 1, 4) = '//./') or
      (Copy(L, 1, 4) = '//?/') then
-    Exit('шлях веде до пристрою або службової ФС: пишемо лише у звичайні файли-образи');
+    Exit(#$DB#$CC#$D1#$C8' '#$D7#$C5#$C4#$C5' '#$C4#$CF' '#$D0#$D2#$C9#$D3#$D4#$D2#$CF#$C0' '#$C1#$C2#$CF' '#$D3#$CC#$D5#$D6#$C2#$CF#$D7#$CF#$A7' '#$E6#$F3': '#$D0#$C9#$DB#$C5#$CD#$CF' '#$CC#$C9#$DB#$C5' '#$D5' '#$DA#$D7#$C9#$DE#$C1#$CA#$CE#$A6' '#$C6#$C1#$CA#$CC#$C9'-'#$CF#$C2#$D2#$C1#$DA#$C9'');
 end;
 
-{ Існує будь-що під цим іменем (звичайний файл, тека, зв'язок, битий зв'язок). }
+{ ���դ ����-�� Ц� ��� ������ (��������� ����, ����, ��'����, ����� ��'����). }
 function PathOccupied(const Path: string): Boolean;
 {$IFDEF UNIX}
 var
@@ -307,12 +307,12 @@ begin
   if (SizeBytes < GptMinImageBytes) or (SizeBytes > GptMaxImageBytes) or
      ((SizeBytes mod GptSectorSize) <> 0) then
   begin
-    Err := 'розмір образу має бути кратним 512 і в межах 64 МіБ..1 ТіБ';
+    Err := #$D2#$CF#$DA#$CD#$A6#$D2' '#$CF#$C2#$D2#$C1#$DA#$D5' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$CB#$D2#$C1#$D4#$CE#$C9#$CD' 512 '#$A6' '#$D7' '#$CD#$C5#$D6#$C1#$C8' 64 '#$ED#$A6#$E2'..1 '#$F4#$A6#$E2'';
     Exit;
   end;
   if (EspMib < 16) or (EspMib > 4096) then
   begin
-    Err := 'розмір ESP має бути 16..4096 МіБ';
+    Err := #$D2#$CF#$DA#$CD#$A6#$D2' ESP '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' 16..4096 '#$ED#$A6#$E2'';
     Exit;
   end;
   Total := QWord(SizeBytes) div GptSectorSize;
@@ -320,7 +320,7 @@ begin
   BazarFirst := GptAlignSectors + EspSectors;
   if BazarFirst + GptAlignSectors > Total - GptTailSectors then
   begin
-    Err := 'образ закороткий для ESP і розділу /bazar';
+    Err := #$CF#$C2#$D2#$C1#$DA' '#$DA#$C1#$CB#$CF#$D2#$CF#$D4#$CB#$C9#$CA' '#$C4#$CC#$D1' ESP '#$A6' '#$D2#$CF#$DA#$C4#$A6#$CC#$D5' /bazar';
     Exit;
   end;
   SetLength(Entries, 2);
@@ -348,55 +348,55 @@ begin
   Err := '';
   if TotalSectors < GptHeadSectors + GptTailSectors + 1 then
   begin
-    Err := 'образ закороткий для GPT';
+    Err := #$CF#$C2#$D2#$C1#$DA' '#$DA#$C1#$CB#$CF#$D2#$CF#$D4#$CB#$C9#$CA' '#$C4#$CC#$D1' GPT';
     Exit;
   end;
   FirstUsable := GptHeadSectors;
   LastUsable := TotalSectors - GptTailSectors - 1;
   if (Length(Entries) < 1) or (Length(Entries) > GptEntryCount) then
   begin
-    Err := 'кількість записів має бути 1..128';
+    Err := #$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$DA#$C1#$D0#$C9#$D3#$A6#$D7' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' 1..128';
     Exit;
   end;
   for I := 0 to High(Entries) do
   begin
     if not ValidName(Entries[I].Name) then
     begin
-      Err := Format('запис %d: ім''я має бути 1..36 друкованих ASCII-символів', [I + 1]);
+      Err := Format(#$DA#$C1#$D0#$C9#$D3' %d: '#$A6#$CD''''#$D1' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' 1..36 '#$C4#$D2#$D5#$CB#$CF#$D7#$C1#$CE#$C9#$C8' ASCII-'#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7'', [I + 1]);
       Exit;
     end;
     if (not GuidToBytes(Entries[I].TypeGuid, G)) or IsZeroGuid(Entries[I].TypeGuid) then
     begin
-      Err := Format('запис %d: некоректний або нульовий GUID типу', [I + 1]);
+      Err := Format(#$DA#$C1#$D0#$C9#$D3' %d: '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$C1#$C2#$CF' '#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA' GUID '#$D4#$C9#$D0#$D5'', [I + 1]);
       Exit;
     end;
     if (not GuidToBytes(Entries[I].UniqueGuid, G)) or IsZeroGuid(Entries[I].UniqueGuid) then
     begin
-      Err := Format('запис %d: некоректний або нульовий унікальний GUID', [I + 1]);
+      Err := Format(#$DA#$C1#$D0#$C9#$D3' %d: '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$C1#$C2#$CF' '#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA' '#$D5#$CE#$A6#$CB#$C1#$CC#$D8#$CE#$C9#$CA' GUID', [I + 1]);
       Exit;
     end;
     if (Entries[I].FirstLba mod GptAlignSectors) <> 0 then
     begin
-      Err := Format('запис %d: початок не вирівняно на 1 МіБ', [I + 1]);
+      Err := Format(#$DA#$C1#$D0#$C9#$D3' %d: '#$D0#$CF#$DE#$C1#$D4#$CF#$CB' '#$CE#$C5' '#$D7#$C9#$D2#$A6#$D7#$CE#$D1#$CE#$CF' '#$CE#$C1' 1 '#$ED#$A6#$E2'', [I + 1]);
       Exit;
     end;
     if (Entries[I].FirstLba < FirstUsable) or (Entries[I].LastLba > LastUsable) or
        (Entries[I].LastLba < Entries[I].FirstLba) then
     begin
-      Err := Format('запис %d: межі поза корисною областю', [I + 1]);
+      Err := Format(#$DA#$C1#$D0#$C9#$D3' %d: '#$CD#$C5#$D6#$A6' '#$D0#$CF#$DA#$C1' '#$CB#$CF#$D2#$C9#$D3#$CE#$CF#$C0' '#$CF#$C2#$CC#$C1#$D3#$D4#$C0'', [I + 1]);
       Exit;
     end;
     for J := 0 to I - 1 do
     begin
       if SameText(Entries[I].UniqueGuid, Entries[J].UniqueGuid) then
       begin
-        Err := Format('записи %d і %d мають однаковий унікальний GUID', [J + 1, I + 1]);
+        Err := Format(#$DA#$C1#$D0#$C9#$D3#$C9' %d '#$A6' %d '#$CD#$C1#$C0#$D4#$D8' '#$CF#$C4#$CE#$C1#$CB#$CF#$D7#$C9#$CA' '#$D5#$CE#$A6#$CB#$C1#$CC#$D8#$CE#$C9#$CA' GUID', [J + 1, I + 1]);
         Exit;
       end;
       if (Entries[I].FirstLba <= Entries[J].LastLba) and
          (Entries[J].FirstLba <= Entries[I].LastLba) then
       begin
-        Err := Format('записи %d і %d перекриваються', [J + 1, I + 1]);
+        Err := Format(#$DA#$C1#$D0#$C9#$D3#$C9' %d '#$A6' %d '#$D0#$C5#$D2#$C5#$CB#$D2#$C9#$D7#$C1#$C0#$D4#$D8#$D3#$D1'', [J + 1, I + 1]);
         Exit;
       end;
     end;
@@ -462,7 +462,7 @@ begin
   TableCrc := GptCrc32(Table, 0, Length(Table));
   GuidToBytes(DiskGuid, DG);
 
-  { Захисний MBR: один розділ типу EE на весь диск (до межі 32 біт). }
+  { �������� MBR: ���� ���Ħ� ���� EE �� ���� ���� (�� ��֦ 32 ¦�). }
   Mbr := 446;
   Head[Mbr + 0] := 0;
   Head[Mbr + 1] := 0; Head[Mbr + 2] := 2; Head[Mbr + 3] := 0;
@@ -504,7 +504,7 @@ begin
   if (SizeBytes < GptMinImageBytes) or (SizeBytes > GptMaxImageBytes) or
      ((SizeBytes mod GptSectorSize) <> 0) then
   begin
-    Err := 'розмір образу має бути кратним 512 і в межах 64 МіБ..1 ТіБ';
+    Err := #$D2#$CF#$DA#$CD#$A6#$D2' '#$CF#$C2#$D2#$C1#$DA#$D5' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$CB#$D2#$C1#$D4#$CE#$C9#$CD' 512 '#$A6' '#$D7' '#$CD#$C5#$D6#$C1#$C8' 64 '#$ED#$A6#$E2'..1 '#$F4#$A6#$E2'';
     Exit;
   end;
   Total := QWord(SizeBytes) div GptSectorSize;
@@ -513,13 +513,13 @@ begin
   Partial := Path + '.partial';
   if PathOccupied(Path) or PathOccupied(Partial) then
   begin
-    Err := 'ціль або ' + Partial + ' уже існує: не перезаписую';
+    Err := #$C3#$A6#$CC#$D8' '#$C1#$C2#$CF' ' + Partial + ' '#$D5#$D6#$C5' '#$A6#$D3#$CE#$D5#$A4': '#$CE#$C5' '#$D0#$C5#$D2#$C5#$DA#$C1#$D0#$C9#$D3#$D5#$C0'';
     Exit;
   end;
   Dir := ExtractFileDir(ExpandFileName(Path));
   if not DirectoryExists(Dir) then
   begin
-    Err := 'каталог призначення не існує: ' + Dir;
+    Err := #$CB#$C1#$D4#$C1#$CC#$CF#$C7' '#$D0#$D2#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$CE#$C5' '#$A6#$D3#$CE#$D5#$A4': ' + Dir;
     Exit;
   end;
 
@@ -535,13 +535,13 @@ begin
       F.Free;
       F := nil;
       if not IsRegularFile(Partial) then
-        raise Exception.Create('створений файл не є звичайним');
+        raise Exception.Create(#$D3#$D4#$D7#$CF#$D2#$C5#$CE#$C9#$CA' '#$C6#$C1#$CA#$CC' '#$CE#$C5' '#$A4' '#$DA#$D7#$C9#$DE#$C1#$CA#$CE#$C9#$CD'');
       if not RenameFile(Partial, Path) then
-        raise Exception.Create('не вдалося перейменувати ' + Partial);
+        raise Exception.Create(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$C5#$D2#$C5#$CA#$CD#$C5#$CE#$D5#$D7#$C1#$D4#$C9' ' + Partial);
       Done := True;
     except
       on E: Exception do
-        Err := 'запис образу: ' + E.Message;
+        Err := #$DA#$C1#$D0#$C9#$D3' '#$CF#$C2#$D2#$C1#$DA#$D5': ' + E.Message;
     end;
   finally
     F.Free;
@@ -581,29 +581,29 @@ var
     if not ((B[Base] = Ord('E')) and (B[Base + 1] = Ord('F')) and (B[Base + 2] = Ord('I')) and
        (B[Base + 3] = Ord(' ')) and (B[Base + 4] = Ord('P')) and (B[Base + 5] = Ord('A')) and
        (B[Base + 6] = Ord('R')) and (B[Base + 7] = Ord('T'))) then
-      Exit(Fail(What + ': немає підпису EFI PART'));
+      Exit(Fail(What + ': '#$CE#$C5#$CD#$C1#$A4' '#$D0#$A6#$C4#$D0#$C9#$D3#$D5' EFI PART'));
     if GetLE32(B, Base + 8) <> $00010000 then
-      Exit(Fail(What + ': непідтримувана ревізія'));
+      Exit(Fail(What + ': '#$CE#$C5#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$D7#$C1#$CE#$C1' '#$D2#$C5#$D7#$A6#$DA#$A6#$D1''));
     if GetLE32(B, Base + 12) <> 92 then
-      Exit(Fail(What + ': розмір заголовка не 92'));
+      Exit(Fail(What + ': '#$D2#$CF#$DA#$CD#$A6#$D2' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CB#$C1' '#$CE#$C5' 92'));
     SetLength(Copy0, 92);
     for J := 0 to 91 do
       Copy0[J] := B[Base + J];
     Stored := GetLE32(Copy0, 16);
     PutLE32(Copy0, 16, 0);
     if GptCrc32(Copy0, 0, 92) <> Stored then
-      Exit(Fail(What + ': CRC заголовка не збігається'));
+      Exit(Fail(What + ': CRC '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CB#$C1' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1''));
     if GetLE32(B, Base + 20) <> 0 then
-      Exit(Fail(What + ': зарезервоване поле не нульове'));
+      Exit(Fail(What + ': '#$DA#$C1#$D2#$C5#$DA#$C5#$D2#$D7#$CF#$D7#$C1#$CE#$C5' '#$D0#$CF#$CC#$C5' '#$CE#$C5' '#$CE#$D5#$CC#$D8#$CF#$D7#$C5''));
     if (GetLE64(B, Base + 24) <> ExpectMy) or (GetLE64(B, Base + 32) <> ExpectAlt) then
-      Exit(Fail(What + ': MyLBA/AlternateLBA не відповідають розміру образу'));
+      Exit(Fail(What + ': MyLBA/AlternateLBA '#$CE#$C5' '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$C1#$C0#$D4#$D8' '#$D2#$CF#$DA#$CD#$A6#$D2#$D5' '#$CF#$C2#$D2#$C1#$DA#$D5''));
     if (GetLE64(B, Base + 40) <> GptHeadSectors) or
        (GetLE64(B, Base + 48) <> Total - GptTailSectors - 1) then
-      Exit(Fail(What + ': корисна область не відповідає розміру образу'));
+      Exit(Fail(What + ': '#$CB#$CF#$D2#$C9#$D3#$CE#$C1' '#$CF#$C2#$CC#$C1#$D3#$D4#$D8' '#$CE#$C5' '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$C1#$A4' '#$D2#$CF#$DA#$CD#$A6#$D2#$D5' '#$CF#$C2#$D2#$C1#$DA#$D5''));
     if GetLE64(B, Base + 72) <> ExpectEntries then
-      Exit(Fail(What + ': PartitionEntryLBA не на очікуваному місці'));
+      Exit(Fail(What + ': PartitionEntryLBA '#$CE#$C5' '#$CE#$C1' '#$CF#$DE#$A6#$CB#$D5#$D7#$C1#$CE#$CF#$CD#$D5' '#$CD#$A6#$D3#$C3#$A6''));
     if (GetLE32(B, Base + 80) <> GptEntryCount) or (GetLE32(B, Base + 84) <> GptEntrySize) then
-      Exit(Fail(What + ': нестандартні число або розмір записів'));
+      Exit(Fail(What + ': '#$CE#$C5#$D3#$D4#$C1#$CE#$C4#$C1#$D2#$D4#$CE#$A6' '#$DE#$C9#$D3#$CC#$CF' '#$C1#$C2#$CF' '#$D2#$CF#$DA#$CD#$A6#$D2' '#$DA#$C1#$D0#$C9#$D3#$A6#$D7''));
     Result := True;
   end;
 
@@ -617,7 +617,7 @@ begin
     Exit;
   if not IsRegularFile(Path) then
   begin
-    Err := 'не звичайний файл: ' + Path;
+    Err := #$CE#$C5' '#$DA#$D7#$C9#$DE#$C1#$CA#$CE#$C9#$CA' '#$C6#$C1#$CA#$CC': ' + Path;
     Exit;
   end;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
@@ -625,7 +625,7 @@ begin
     Size := F.Size;
     if (Size < (GptHeadSectors + GptTailSectors + 1) * GptSectorSize) or
        ((Size mod GptSectorSize) <> 0) then
-      Exit(Fail('розмір образу некратний 512 або закороткий'));
+      Exit(Fail(#$D2#$CF#$DA#$CD#$A6#$D2' '#$CF#$C2#$D2#$C1#$DA#$D5' '#$CE#$C5#$CB#$D2#$C1#$D4#$CE#$C9#$CA' 512 '#$C1#$C2#$CF' '#$DA#$C1#$CB#$CF#$D2#$CF#$D4#$CB#$C9#$CA''));
     Total := QWord(Size) div GptSectorSize;
     SetLength(Head, GptHeadSectors * GptSectorSize);
     SetLength(Tail, GptTailSectors * GptSectorSize);
@@ -638,26 +638,26 @@ begin
   Summary.TotalSectors := Total;
 
   if (Head[510] <> $55) or (Head[511] <> $AA) then
-    Exit(Fail('захисний MBR: немає підпису 55AA'));
+    Exit(Fail(#$DA#$C1#$C8#$C9#$D3#$CE#$C9#$CA' MBR: '#$CE#$C5#$CD#$C1#$A4' '#$D0#$A6#$C4#$D0#$C9#$D3#$D5' 55AA'));
   if (Head[446 + 4] <> $EE) or (GetLE32(Head, 446 + 8) <> 1) then
-    Exit(Fail('захисний MBR: перший запис не типу EE з LBA 1'));
+    Exit(Fail(#$DA#$C1#$C8#$C9#$D3#$CE#$C9#$CA' MBR: '#$D0#$C5#$D2#$DB#$C9#$CA' '#$DA#$C1#$D0#$C9#$D3' '#$CE#$C5' '#$D4#$C9#$D0#$D5' EE '#$DA' LBA 1'));
   if Total - 1 > $FFFFFFFF then
     Calc := $FFFFFFFF
   else
     Calc := LongWord(Total - 1);
   if GetLE32(Head, 446 + 12) <> Calc then
-    Exit(Fail('захисний MBR: розмір не покриває диск'));
+    Exit(Fail(#$DA#$C1#$C8#$C9#$D3#$CE#$C9#$CA' MBR: '#$D2#$CF#$DA#$CD#$A6#$D2' '#$CE#$C5' '#$D0#$CF#$CB#$D2#$C9#$D7#$C1#$A4' '#$C4#$C9#$D3#$CB''));
   for I := 446 + 16 to 509 do
     if Head[I] <> 0 then
-      Exit(Fail('захисний MBR: зайві розділи'));
+      Exit(Fail(#$DA#$C1#$C8#$C9#$D3#$CE#$C9#$CA' MBR: '#$DA#$C1#$CA#$D7#$A6' '#$D2#$CF#$DA#$C4#$A6#$CC#$C9''));
   for I := 0 to 445 do
     if Head[I] <> 0 then
-      Exit(Fail('захисний MBR: ненульовий завантажувальний код'));
+      Exit(Fail(#$DA#$C1#$C8#$C9#$D3#$CE#$C9#$CA' MBR: '#$CE#$C5#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA' '#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$D5#$D7#$C1#$CC#$D8#$CE#$C9#$CA' '#$CB#$CF#$C4''));
 
-  if not CheckHeader(Head, GptSectorSize, 1, Total - 1, 2, 'основний заголовок') then
+  if not CheckHeader(Head, GptSectorSize, 1, Total - 1, 2, #$CF#$D3#$CE#$CF#$D7#$CE#$C9#$CA' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB'') then
     Exit;
   if not CheckHeader(Tail, GptTableSectors * GptSectorSize, Total - 1, 1,
-    Total - GptTailSectors, 'резервний заголовок') then
+    Total - GptTailSectors, #$D2#$C5#$DA#$C5#$D2#$D7#$CE#$C9#$CA' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB'') then
     Exit;
 
   SetLength(Table, GptTableSectors * GptSectorSize);
@@ -668,12 +668,12 @@ begin
     BTable[I] := Tail[I];
   end;
   if GptCrc32(Table, 0, Length(Table)) <> GetLE32(Head, GptSectorSize + 88) then
-    Exit(Fail('основна таблиця: CRC не збігається'));
+    Exit(Fail(#$CF#$D3#$CE#$CF#$D7#$CE#$C1' '#$D4#$C1#$C2#$CC#$C9#$C3#$D1': CRC '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1''));
   if GptCrc32(BTable, 0, Length(BTable)) <> GetLE32(Tail, GptTableSectors * GptSectorSize + 88) then
-    Exit(Fail('резервна таблиця: CRC не збігається'));
+    Exit(Fail(#$D2#$C5#$DA#$C5#$D2#$D7#$CE#$C1' '#$D4#$C1#$C2#$CC#$C9#$C3#$D1': CRC '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1''));
   for I := 0 to Length(Table) - 1 do
     if Table[I] <> BTable[I] then
-      Exit(Fail('основна й резервна таблиці різні'));
+      Exit(Fail(#$CF#$D3#$CE#$CF#$D7#$CE#$C1' '#$CA' '#$D2#$C5#$DA#$C5#$D2#$D7#$CE#$C1' '#$D4#$C1#$C2#$CC#$C9#$C3#$A6' '#$D2#$A6#$DA#$CE#$A6''));
   SetLength(Hdr, 16);
   SetLength(BHdr, 16);
   for I := 0 to 15 do
@@ -681,13 +681,13 @@ begin
     Hdr[I] := Head[GptSectorSize + 56 + I];
     BHdr[I] := Tail[GptTableSectors * GptSectorSize + 56 + I];
     if Hdr[I] <> BHdr[I] then
-      Exit(Fail('GUID диска в основному й резервному заголовках різні'));
+      Exit(Fail('GUID '#$C4#$C9#$D3#$CB#$C1' '#$D7' '#$CF#$D3#$CE#$CF#$D7#$CE#$CF#$CD#$D5' '#$CA' '#$D2#$C5#$DA#$C5#$D2#$D7#$CE#$CF#$CD#$D5' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CB#$C1#$C8' '#$D2#$A6#$DA#$CE#$A6''));
   end;
   Summary.DiskGuid := BytesToGuid(Hdr, 0);
   Summary.FirstUsable := GptHeadSectors;
   Summary.LastUsable := Total - GptTailSectors - 1;
   if IsZeroGuid(Summary.DiskGuid) then
-    Exit(Fail('GUID диска нульовий'));
+    Exit(Fail('GUID '#$C4#$C9#$D3#$CB#$C1' '#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA''));
 
   for I := 0 to GptEntryCount - 1 do
   begin
@@ -700,7 +700,7 @@ begin
     begin
       for K := 0 to GptEntrySize - 1 do
         if Table[Off + K] <> 0 then
-          Exit(Fail(Format('запис %d: порожній тип, але ненульові дані', [I + 1])));
+          Exit(Fail(Format(#$DA#$C1#$D0#$C9#$D3' %d: '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D4#$C9#$D0', '#$C1#$CC#$C5' '#$CE#$C5#$CE#$D5#$CC#$D8#$CF#$D7#$A6' '#$C4#$C1#$CE#$A6'', [I + 1])));
       Continue;
     end;
     E.TypeGuid := BytesToGuid(Table, Off);
@@ -722,22 +722,22 @@ begin
     Summary.Entries[High(Summary.Entries)] := E;
   end;
   if Length(Summary.Entries) = 0 then
-    Exit(Fail('таблиця не містить розділів'));
+    Exit(Fail(#$D4#$C1#$C2#$CC#$C9#$C3#$D1' '#$CE#$C5' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$D2#$CF#$DA#$C4#$A6#$CC#$A6#$D7''));
   for I := 0 to High(Summary.Entries) do
   begin
     E := Summary.Entries[I];
     if IsZeroGuid(E.UniqueGuid) then
-      Exit(Fail(Format('запис %d: нульовий унікальний GUID', [I + 1])));
+      Exit(Fail(Format(#$DA#$C1#$D0#$C9#$D3' %d: '#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA' '#$D5#$CE#$A6#$CB#$C1#$CC#$D8#$CE#$C9#$CA' GUID', [I + 1])));
     if (E.FirstLba < Summary.FirstUsable) or (E.LastLba > Summary.LastUsable) or
        (E.LastLba < E.FirstLba) then
-      Exit(Fail(Format('запис %d: межі поза корисною областю', [I + 1])));
+      Exit(Fail(Format(#$DA#$C1#$D0#$C9#$D3' %d: '#$CD#$C5#$D6#$A6' '#$D0#$CF#$DA#$C1' '#$CB#$CF#$D2#$C9#$D3#$CE#$CF#$C0' '#$CF#$C2#$CC#$C1#$D3#$D4#$C0'', [I + 1])));
     for K := 0 to I - 1 do
     begin
       if SameText(E.UniqueGuid, Summary.Entries[K].UniqueGuid) then
-        Exit(Fail(Format('записи %d і %d мають однаковий унікальний GUID', [K + 1, I + 1])));
+        Exit(Fail(Format(#$DA#$C1#$D0#$C9#$D3#$C9' %d '#$A6' %d '#$CD#$C1#$C0#$D4#$D8' '#$CF#$C4#$CE#$C1#$CB#$CF#$D7#$C9#$CA' '#$D5#$CE#$A6#$CB#$C1#$CC#$D8#$CE#$C9#$CA' GUID', [K + 1, I + 1])));
       if (E.FirstLba <= Summary.Entries[K].LastLba) and
          (Summary.Entries[K].FirstLba <= E.LastLba) then
-        Exit(Fail(Format('записи %d і %d перекриваються', [K + 1, I + 1])));
+        Exit(Fail(Format(#$DA#$C1#$D0#$C9#$D3#$C9' %d '#$A6' %d '#$D0#$C5#$D2#$C5#$CB#$D2#$C9#$D7#$C1#$C0#$D4#$D8#$D3#$D1'', [K + 1, I + 1])));
     end;
   end;
   Err := '';

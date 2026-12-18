@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 
+# Текст дерева в KOI8-U: у C-локал╕ grep/sed бачать кирилицю як текст.
+export LC_ALL=C
+
 PYTHON ?= python3
 QEMU_PYTHON ?= python3.11
 GUIX ?= guix

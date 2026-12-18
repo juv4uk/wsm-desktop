@@ -13,9 +13,9 @@
 ;; failure this repository already spent effort removing elsewhere.
 ;;
 ;; What it builds, in dependency order:
-;;   wsm-tools    — the installer and CLI as one package;
-;;   wsm-live     — the full live image definition;
-;;   wsm-live-minimal — the image the release workflow actually ships.
+;;   wsm-tools    - the installer and CLI as one package;
+;;   wsm-live     - the full live image definition;
+;;   wsm-live-minimal - the image the release workflow actually ships.
 ;;
 ;; Cuirass is a build service, not an acceptance gate: a green build means the
 ;; derivation built, not that the image boots or that the installer's tools are in

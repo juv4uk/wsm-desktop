@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест wsm.gop_surface: заповнення відрізка рядка.
-  Малює в масив у пам'яті, відеокарти не торкається. }
+{ �������� wsm.gop_surface: ���������� צ�Ҧ��� �����.
+  ����� � ����� � ���'�Ԧ, צ�������� �� ����������. }
 program wsm_gop_span_selftest;
 
 {$mode objfpc}{$H+}
@@ -62,55 +62,55 @@ var
 begin
   Failures := 0;
 
-  { 1. Відрізок [2,6) на рядку 1 — це 4 пікселі. }
+  { 1. ���Ҧ��� [2,6) �� ����� 1 - �� 4 Ц���̦. }
   FillChar(Buf, SizeOf(Buf), 0);
   S := Surface;
   N := WsmGopSurfaceFillSpan(S, 2, 6, 1, Red);
-  Check(N = 4, 'заповнено 4 пікселі');
-  Check(Buf[At(2, 1)] = 255, 'перший піксель відрізка заповнено');
-  Check(Buf[At(5, 1)] = 255, 'останній піксель відрізка заповнено');
+  Check(N = 4, #$DA#$C1#$D0#$CF#$D7#$CE#$C5#$CE#$CF' 4 '#$D0#$A6#$CB#$D3#$C5#$CC#$A6'');
+  Check(Buf[At(2, 1)] = 255, #$D0#$C5#$D2#$DB#$C9#$CA' '#$D0#$A6#$CB#$D3#$C5#$CC#$D8' '#$D7#$A6#$C4#$D2#$A6#$DA#$CB#$C1' '#$DA#$C1#$D0#$CF#$D7#$CE#$C5#$CE#$CF'');
+  Check(Buf[At(5, 1)] = 255, #$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$D0#$A6#$CB#$D3#$C5#$CC#$D8' '#$D7#$A6#$C4#$D2#$A6#$DA#$CB#$C1' '#$DA#$C1#$D0#$CF#$D7#$CE#$C5#$CE#$CF'');
 
-  { 2. Межі відрізка не зачеплено: [2,6) не включає 1 і 6. }
-  Check(Buf[At(1, 1)] = 0, 'піксель перед відрізком не зачеплено');
-  Check(Buf[At(6, 1)] = 0, 'піксель після відрізка не зачеплено');
+  { 2. ��֦ צ�Ҧ��� �� ���������: [2,6) �� ������� 1 � 6. }
+  Check(Buf[At(1, 1)] = 0, #$D0#$A6#$CB#$D3#$C5#$CC#$D8' '#$D0#$C5#$D2#$C5#$C4' '#$D7#$A6#$C4#$D2#$A6#$DA#$CB#$CF#$CD' '#$CE#$C5' '#$DA#$C1#$DE#$C5#$D0#$CC#$C5#$CE#$CF'');
+  Check(Buf[At(6, 1)] = 0, #$D0#$A6#$CB#$D3#$C5#$CC#$D8' '#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$D2#$A6#$DA#$CB#$C1' '#$CE#$C5' '#$DA#$C1#$DE#$C5#$D0#$CC#$C5#$CE#$CF'');
 
-  { 3. Сусідні рядки не зачеплено. }
-  Check(Buf[At(2, 0)] = 0, 'рядок вище не зачеплено');
-  Check(Buf[At(2, 2)] = 0, 'рядок нижче не зачеплено');
+  { 3. ��Ӧ�Φ ����� �� ���������. }
+  Check(Buf[At(2, 0)] = 0, #$D2#$D1#$C4#$CF#$CB' '#$D7#$C9#$DD#$C5' '#$CE#$C5' '#$DA#$C1#$DE#$C5#$D0#$CC#$C5#$CE#$CF'');
+  Check(Buf[At(2, 2)] = 0, #$D2#$D1#$C4#$CF#$CB' '#$CE#$C9#$D6#$DE#$C5' '#$CE#$C5' '#$DA#$C1#$DE#$C5#$D0#$CC#$C5#$CE#$CF'');
 
-  { 4. Лівий край обрізається до області. }
+  { 4. ���� ���� ��Ҧ������� �� �����Ԧ. }
   FillChar(Buf, SizeOf(Buf), 0);
   S := Surface;
   N := WsmGopSurfaceFillSpan(S, -3, 2, 0, Red);
-  Check(N = 2, 'обрізаний лівий край дає 2 пікселі');
-  Check(Buf[At(0, 0)] = 255, 'заповнення починається з нуля');
+  Check(N = 2, #$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C9#$CA' '#$CC#$A6#$D7#$C9#$CA' '#$CB#$D2#$C1#$CA' '#$C4#$C1#$A4' 2 '#$D0#$A6#$CB#$D3#$C5#$CC#$A6'');
+  Check(Buf[At(0, 0)] = 255, #$DA#$C1#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' '#$D0#$CF#$DE#$C9#$CE#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$CE#$D5#$CC#$D1'');
 
-  { 5. Правий край обрізається до ширини. }
+  { 5. ������ ���� ��Ҧ������� �� ������. }
   FillChar(Buf, SizeOf(Buf), 0);
   S := Surface;
   N := WsmGopSurfaceFillSpan(S, 8, 99, 0, Red);
-  Check(N = 2, 'обрізаний правий край дає 2 пікселі');
-  Check(Buf[At(9, 0)] = 255, 'останній піксель рядка заповнено');
+  Check(N = 2, #$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C9#$CA' '#$D0#$D2#$C1#$D7#$C9#$CA' '#$CB#$D2#$C1#$CA' '#$C4#$C1#$A4' 2 '#$D0#$A6#$CB#$D3#$C5#$CC#$A6'');
+  Check(Buf[At(9, 0)] = 255, #$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$D0#$A6#$CB#$D3#$C5#$CC#$D8' '#$D2#$D1#$C4#$CB#$C1' '#$DA#$C1#$D0#$CF#$D7#$CE#$C5#$CE#$CF'');
 
-  { 6. Порожній або перевернутий відрізок — нічого. }
+  { 6. �����Φ� ��� ������������ צ�Ҧ��� - Φ����. }
   S := Surface;
-  Check(WsmGopSurfaceFillSpan(S, 5, 5, 0, Red) = 0, 'порожній відрізок → 0');
-  Check(WsmGopSurfaceFillSpan(S, 6, 5, 0, Red) = 0, 'перевернутий відрізок → 0');
+  Check(WsmGopSurfaceFillSpan(S, 5, 5, 0, Red) = 0, #$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D7#$A6#$C4#$D2#$A6#$DA#$CF#$CB' -> 0');
+  Check(WsmGopSurfaceFillSpan(S, 6, 5, 0, Red) = 0, #$D0#$C5#$D2#$C5#$D7#$C5#$D2#$CE#$D5#$D4#$C9#$CA' '#$D7#$A6#$C4#$D2#$A6#$DA#$CF#$CB' -> 0');
 
-  { 7. Рядок поза областю — нічого. }
+  { 7. ����� ���� ������� - Φ����. }
   FillChar(Buf, SizeOf(Buf), 0);
   S := Surface;
-  Check(WsmGopSurfaceFillSpan(S, 0, W, -1, Red) = 0, 'рядок -1 → 0');
-  Check(WsmGopSurfaceFillSpan(S, 0, W, H, Red) = 0, 'рядок за висотою → 0');
-  Check(Buf[0] = 0, 'буфер не змінився');
+  Check(WsmGopSurfaceFillSpan(S, 0, W, -1, Red) = 0, #$D2#$D1#$C4#$CF#$CB' -1 -> 0');
+  Check(WsmGopSurfaceFillSpan(S, 0, W, H, Red) = 0, #$D2#$D1#$C4#$CF#$CB' '#$DA#$C1' '#$D7#$C9#$D3#$CF#$D4#$CF#$C0' -> 0');
+  Check(Buf[0] = 0, #$C2#$D5#$C6#$C5#$D2' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C9#$D7#$D3#$D1'');
 
-  { 8. Неготовга поверхня — нічого. }
+  { 8. ��������� �������� - Φ����. }
   S := Surface;
   S.Ready := 0;
-  Check(WsmGopSurfaceFillSpan(S, 0, W, 0, Red) = 0, 'неготовга поверхня → 0');
+  Check(WsmGopSurfaceFillSpan(S, 0, W, 0, Red) = 0, #$CE#$C5#$C7#$CF#$D4#$CF#$D7#$C7#$C1' '#$D0#$CF#$D7#$C5#$D2#$C8#$CE#$D1' -> 0');
 
-  WriteLn('wsm.gop_surface span selftest: ', Failures, ' збоїв');
+  WriteLn('wsm.gop_surface span selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7'');
   if Failures = 0 then
-    WriteLn('усі перевірки пройдено');
+    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF'');
   Halt(Failures);
 end.

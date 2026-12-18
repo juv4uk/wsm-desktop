@@ -14,6 +14,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 ALLOWED = "LicenseRef-VOLNOSTI"
 HEADER = re.compile(r"SPDX-License-Identifier:?\s*=?\s*\"?([A-Za-z0-9.\-+]+)\"?")
 
@@ -71,7 +83,7 @@ class LicenceHeaderTests(unittest.TestCase):
         self.assertEqual(missing, [], f"no SPDX header: {missing}")
 
     def test_fpc_guix_package_uses_the_owner_license_object(self) -> None:
-        module = (ROOT / "wsm" / "licenses.scm").read_text(encoding="utf-8")
+        module = read_source_text(ROOT / "wsm" / "licenses.scm")
         # Guix does not export the <license> constructor, so this module calls
         # it through `(@ (guix licenses) license)`.  The behavioral assertion is
         # tests/guix/source-module-evaluation.scm, which evaluates
@@ -87,7 +99,7 @@ class LicenceHeaderTests(unittest.TestCase):
             "wsm/packages/fpc-tools.scm",
         ):
             with self.subTest(path=relative):
-                source = (ROOT / relative).read_text(encoding="utf-8")
+                source = read_source_text(ROOT / relative)
                 self.assertIn("(license wsm-license)", source)
                 self.assertNotRegex(source, r"license[: ]+gpl3\+")
                 self.assertIn("(wsm licenses)", source)
@@ -95,7 +107,7 @@ class LicenceHeaderTests(unittest.TestCase):
     def test_the_compatibility_lock_is_volnist_and_valid(self) -> None:
         """The Nonguix lock is our work even though it points at someone else's channel."""
         path = ROOT / "channels" / "compatibility.lock.scm"
-        text = path.read_text(encoding="utf-8")
+        text = read_source_text(path)
         self.assertIn(ALLOWED, text)
         self.assertNotIn("GPL-3.0", text)
 

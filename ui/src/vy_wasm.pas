@@ -1,30 +1,30 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  vy_wasm: рушій WebAssembly для ядра Вишні (ADR 0016, ADR 0032, етап K4).
+  vy_wasm: ��ۦ� WebAssembly ��� ���� ���Φ (ADR 0016, ADR 0032, ���� K4).
 
-  Чиста логіка: без SysUtils, без файлів, без мережі, без винятків, щоб той самий код
-  збирався і на хості (тести), і під x86_64-embedded в ядрі. Усі помилки це значення:
-  Load і Instantiate повертають текст причини ('' = добре), виконання повертає TWasmTrap.
+  ����� ��Ǧ��: ��� SysUtils, ��� ���̦�, ��� ����֦, ��� �����˦�, ��� ��� ����� ���
+  �������� � �� ���Ԧ (�����), � Ц� x86_64-embedded � ��Ҧ. �Ӧ ������� �� ��������:
+  Load � Instantiate ���������� ����� ������� ('' = �����), ��������� �������� TWasmTrap.
 
-  Що вміє (свідомо вузько, розширюється, не ламаючись):
-    * типи i32 та i64 (f32/f64 відхиляються під час завантаження з причиною);
-    * call_indirect через таблицю 0 з перевіркою підпису (wtSig при невідповідності);
-    * керування: block, loop, if/else, br, br_if, br_table, return, call, unreachable;
-    * змінні: local.get/set/tee, global.get/set;
-    * пам'ять: i32.load/store, load8_s/u, store8, memory.size/grow, сегменти даних;
-    * арифметика, порівняння, зсуви i32;
-    * імпорти функцій через Resolve: що хост не видав, модуль не отримає
-      (так права з картки пакета стають можливостями, див. ADR 0016).
+  �� �ͦ� (�צ���� ������, ������������, �� ���������):
+    * ���� i32 �� i64 (f32/f64 צ���������� Ц� ��� ������������ � ��������);
+    * call_indirect ����� ������� 0 � ����צ���� Ц����� (wtSig ��� ��צ���צ����Ԧ);
+    * ���������: block, loop, if/else, br, br_if, br_table, return, call, unreachable;
+    * �ͦ�Φ: local.get/set/tee, global.get/set;
+    * ���'���: i32.load/store, load8_s/u, store8, memory.size/grow, �������� �����;
+    * ����������, ��Ҧ������, ����� i32;
+    * ������� ����æ� ����� Resolve: �� ���� �� �����, ������ �� �������
+      (��� ����� � ������ ������ ������ ������������, ���. ADR 0016).
 
-  Межі безпеки: «паливо» на кожну інструкцію, ліміт сторінок пам'яті, глибина викликів,
-  стек значень і міток фіксованого розміру, кожен доступ до пам'яті перевіряється.
+  ��֦ �������: "������" �� ����� �������æ�, ̦ͦ� ���Ҧ��� ���'�Ԧ, ������� �����˦�,
+  ���� ������� � ͦ��� Ʀ��������� ���ͦ��, ����� ������ �� ���'�Ԧ ����צ�Ѥ����.
 
-  Чого v0 НЕ робить: повної валідації типів стеку за специфікацією. Структуру (збалансовані
-  блоки, індекси міток, локалів, функцій, глобалів, відомі коди операцій) перевіряє Load;
-  порушення типів стеку під час виконання ловить Exec (нестача чи переповнення стека це
-  trap), але програма з хибною типізацією може дати нісенітний результат, не небезпеку для
-  ядра: пам'ять ядра чужому коду недоступна.
+  ���� v0 �� ������: ����ϧ ��̦��æ� ��Ц� ����� �� �����Ʀ��æ��. ��������� (����������Φ
+  �����, ������� ͦ���, ����̦�, ����æ�, �����̦�, צ��ͦ ���� �����æ�) ����צ�Ѥ Load;
+  ��������� ��Ц� ����� Ц� ��� ��������� ������ Exec (������� �� ������������ ����� ��
+  trap), ��� �������� � ������ ��Ц��æ�� ���� ���� Φ��Φ���� ���������, �� ��������� ���
+  ����: ���'��� ���� ������ ���� ����������.
 }
 {$mode objfpc}{$H+}
 {$Q-}{$R-}
@@ -39,7 +39,7 @@ const
   WasmDepthMax = 200;
   WasmMaxParams = 8;
   WasmLocalsMax = 1024;
-  WasmPagesCap = 256;            { стеля пам'яті програми: 16 МіБ }
+  WasmPagesCap = 256;            { ����� ���'�Ԧ ��������: 16 ��� }
 
 type
   TWasmTrap = (wtNone, wtUnreachable, wtStack, wtDivZero, wtOverflow, wtMemory, wtFuel,
@@ -49,7 +49,7 @@ type
     NP: LongInt;
     P: array[0..WasmMaxParams - 1] of Byte;
     NR: LongInt;
-    RT: Byte;                    { тип результату: $7F i32, $7E i64 }
+    RT: Byte;                    { ��� ����������: $7F i32, $7E i64 }
   end;
 
   TWasmImport = record
@@ -59,12 +59,12 @@ type
 
   TWasmExport = record
     Name: string;
-    Kind: Byte;                  { 0 функція, 2 пам'ять, 3 глобал }
+    Kind: Byte;                  { 0 ����æ�, 2 ���'���, 3 ������ }
     Idx: LongInt;
   end;
 
   TWasmBody = record
-    Start, Stop, NLocals: LongInt;   { Start: перша інструкція; Stop: за останнім байтом }
+    Start, Stop, NLocals: LongInt;   { Start: ����� �������æ�; Stop: �� �����Φ� ������ }
   end;
 
   TWasmGlobal = record
@@ -74,7 +74,7 @@ type
   end;
 
   TWasmSeg = record
-    Off, Pos, Len: LongInt;      { зсув у пам'яті, позиція даних у модулі, довжина }
+    Off, Pos, Len: LongInt;      { ���� � ���'�Ԧ, ����æ� ����� � ����̦, ������� }
   end;
 
   TWasmModule = record
@@ -86,22 +86,22 @@ type
     Globals: array of TWasmGlobal;
     Segs: array of TWasmSeg;
     HasTable: Boolean;
-    Table: array of LongInt;     { номери функцій, -1 = порожньо }
+    Table: array of LongInt;     { ������ ����æ�, -1 = �������� }
     HasMem: Boolean;
-    MemMin, MemMax: LongInt;     { MemMax = -1, якщо не задано }
+    MemMin, MemMax: LongInt;     { MemMax = -1, ���� �� ������ }
     Exps: array of TWasmExport;
-    StartFunc: LongInt;          { -1, якщо нема }
+    StartFunc: LongInt;          { -1, ���� ���� }
     JEnd, JElse: array of LongInt;
   end;
 
-  { Повертає номер хост-функції (>= 0) або -1: модулю цей імпорт не видано. }
+  { �������� ����� ����-����æ� (>= 0) ��� -1: ������ ��� ������ �� ������. }
   TWasmResolve = function(Ctx: Pointer; const ModName, Name: string): LongInt;
-  { Виклик хост-функції. Inst вказує на TWasmInst; хост бачить пам'ять через WasmMem*. }
+  { ������ ����-����æ�. Inst ����դ �� TWasmInst; ���� ������ ���'��� ����� WasmMem*. }
   TWasmHostCall = function(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
     NArgs: LongInt; out Res: QWord): TWasmTrap;
 
   TWasmLabel = record
-    Kind: Byte;                  { 0 block, 1 loop, 2 тіло функції }
+    Kind: Byte;                  { 0 block, 1 loop, 2 Ԧ�� ����æ� }
     Cont, Height, Arity: LongInt;
   end;
 
@@ -122,19 +122,19 @@ type
   end;
   PWasmInst = ^TWasmInst;
 
-{ Розбирає й перевіряє структуру модуля. '' = добре. }
+{ �������� � ����צ�Ѥ ��������� ������. '' = �����. }
 function WasmLoad(const Bytes: AnsiString; out M: TWasmModule): string;
-{ Створює екземпляр: резолвить імпорти, виділяє пам'ять, виконує start. '' = добре. }
+{ ������� ���������: ��������� �������, ��Ħ�Ѥ ���'���, �����դ start. '' = �����. }
 function WasmInstantiate(const M: TWasmModule; var I: TWasmInst; Resolve: TWasmResolve;
   HostCall: TWasmHostCall; Ctx: Pointer; Fuel: Int64; MaxPages: LongInt): string;
-{ Номер експортованої функції за іменем або -1. }
+{ ����� �����������ϧ ����æ� �� ������ ��� -1. }
 function WasmFindExport(const M: TWasmModule; const Name: string): LongInt;
-{ Викликає функцію; Res має сенс, якщо HasRes. Паливо задає I.Fuel до виклику. }
+{ �������� ����æ�; Res ��� ����, ���� HasRes. ������ ����� I.Fuel �� �������. }
 function WasmInvoke(var I: TWasmInst; Fn: LongInt; const Args: array of QWord;
   out Res: QWord; out HasRes: Boolean): TWasmTrap;
 function WasmTrapText(T: TWasmTrap): string;
 
-{ Доступ хоста до пам'яті модуля (з перевіркою меж). }
+{ ������ ����� �� ���'�Ԧ ������ (� ����צ���� ���). }
 function WasmMemRead(const I: TWasmInst; Addr, Len: LongInt; out Dest: AnsiString): Boolean;
 function WasmMemWrite(var I: TWasmInst; Addr: LongInt; const Src: RawByteString): Boolean;
 
@@ -145,17 +145,17 @@ implementation
 function WasmTrapText(T: TWasmTrap): string;
 begin
   case T of
-    wtNone: Result := 'без помилок';
-    wtUnreachable: Result := 'досягнуто unreachable';
-    wtStack: Result := 'стек: нестача або переповнення';
-    wtDivZero: Result := 'ділення на нуль';
-    wtOverflow: Result := 'переповнення цілого';
-    wtMemory: Result := 'звернення поза пам''яттю';
-    wtFuel: Result := 'паливо вичерпано';
-    wtDepth: Result := 'надто глибокі виклики';
-    wtHost: Result := 'відмова хоста';
-    wtIndex: Result := 'хибний індекс';
-    wtSig: Result := 'підпис виклику не збігається';
+    wtNone: Result := #$C2#$C5#$DA' '#$D0#$CF#$CD#$C9#$CC#$CF#$CB'';
+    wtUnreachable: Result := #$C4#$CF#$D3#$D1#$C7#$CE#$D5#$D4#$CF' unreachable';
+    wtStack: Result := #$D3#$D4#$C5#$CB': '#$CE#$C5#$D3#$D4#$C1#$DE#$C1' '#$C1#$C2#$CF' '#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1'';
+    wtDivZero: Result := #$C4#$A6#$CC#$C5#$CE#$CE#$D1' '#$CE#$C1' '#$CE#$D5#$CC#$D8'';
+    wtOverflow: Result := #$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' '#$C3#$A6#$CC#$CF#$C7#$CF'';
+    wtMemory: Result := #$DA#$D7#$C5#$D2#$CE#$C5#$CE#$CE#$D1' '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D4#$C0'';
+    wtFuel: Result := #$D0#$C1#$CC#$C9#$D7#$CF' '#$D7#$C9#$DE#$C5#$D2#$D0#$C1#$CE#$CF'';
+    wtDepth: Result := #$CE#$C1#$C4#$D4#$CF' '#$C7#$CC#$C9#$C2#$CF#$CB#$A6' '#$D7#$C9#$CB#$CC#$C9#$CB#$C9'';
+    wtHost: Result := #$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$C8#$CF#$D3#$D4#$C1'';
+    wtIndex: Result := #$C8#$C9#$C2#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3'';
+    wtSig: Result := #$D0#$A6#$C4#$D0#$C9#$D3' '#$D7#$C9#$CB#$CC#$C9#$CB#$D5' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1'';
   end;
 end;
 
@@ -164,7 +164,7 @@ begin
   Str(V, Result);
 end;
 
-{ ---------------------------------------------------------------- завантаження }
+{ ---------------------------------------------------------------- ������������ }
 
 function WasmLoad(const Bytes: AnsiString; out M: TWasmModule): string;
 var
@@ -175,7 +175,7 @@ var
   function Fail(const Why: string): Boolean;
   begin
     if Bad = '' then
-      Bad := Why + ' (зсув ' + IntStr(P - 1) + ')';
+      Bad := Why + ' ('#$DA#$D3#$D5#$D7' ' + IntStr(P - 1) + ')';
     Result := True;
   end;
 
@@ -184,7 +184,7 @@ var
     Result := 0;
     if P > N then
     begin
-      Fail('обірваний модуль');
+      Fail(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$CD#$CF#$C4#$D5#$CC#$D8'');
       Exit;
     end;
     Result := Byte(Bytes[P]);
@@ -206,7 +206,7 @@ var
         Exit;
       if (Sh = 28) and ((B and $70) <> 0) then
       begin
-        Fail('LEB128 u32 завеликий');
+        Fail('LEB128 u32 '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C9#$CA'');
         Exit;
       end;
       Acc := Acc or (QWord(B and $7F) shl Sh);
@@ -214,7 +214,7 @@ var
     until ((B and $80) = 0) or (Sh > 28);
     if (B and $80) <> 0 then
     begin
-      Fail('LEB128 u32 задовгий');
+      Fail('LEB128 u32 '#$DA#$C1#$C4#$CF#$D7#$C7#$C9#$CA'');
       Exit;
     end;
     Result := LongWord(Acc);
@@ -238,14 +238,14 @@ var
     until ((B and $80) = 0) or (Sh >= 35);
     if (B and $80) <> 0 then
     begin
-      Fail('LEB128 s32 задовгий');
+      Fail('LEB128 s32 '#$DA#$C1#$C4#$CF#$D7#$C7#$C9#$CA'');
       Exit;
     end;
     if (Sh < 64) and ((B and $40) <> 0) then
       Acc := Acc or (Int64(-1) shl Sh);
     if (Acc < -2147483648) or (Acc > 2147483647) then
     begin
-      Fail('LEB128 s32 поза межами');
+      Fail('LEB128 s32 '#$D0#$CF#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9'');
       Exit;
     end;
     Result := LongInt(Acc);
@@ -261,7 +261,7 @@ var
       Exit;
     if (L > 256) or (LongInt(L) > N - P + 1) then
     begin
-      Fail('ім''я завелике або обірване');
+      Fail(#$A6#$CD''''#$D1' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C5' '#$C1#$C2#$CF' '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C5'');
       Exit;
     end;
     SetLength(Result, L);
@@ -291,15 +291,15 @@ var
     until ((B and $80) = 0) or (Sh >= 70);
     if (B and $80) <> 0 then
     begin
-      Fail('LEB128 s64 задовгий');
+      Fail('LEB128 s64 '#$DA#$C1#$C4#$CF#$D7#$C7#$C9#$CA'');
       Exit;
     end;
-    { У десятій групі i64 лишається один значущий біт; решта мусить
-      бути його знаковим розширенням. Підтримуємо padded LEB, але не
-      дозволяємо обрізання зайвих бітів через зсув за межу QWord. }
+    { � ����Ԧ� ���Ц i64 ��������� ���� �������� ¦�; ����� ������
+      ���� ���� �������� �����������. ������դ�� padded LEB, ��� ��
+      ������Ѥ�� ��Ҧ����� ������ ¦Ԧ� ����� ���� �� ���� QWord. }
     if (Sh = 70) and (B <> $00) and (B <> $7F) then
     begin
-      Fail('LEB128 s64 поза межами');
+      Fail('LEB128 s64 '#$D0#$CF#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9'');
       Exit;
     end;
     if (Sh < 64) and ((B and $40) <> 0) then
@@ -307,7 +307,7 @@ var
     Result := Int64(Acc);
   end;
 
-  { const-вираз: i32.const X end або i64.const X end }
+  { const-�����: i32.const X end ��� i64.const X end }
   function RdInitExpr: QWord;
   var
     Op: Byte;
@@ -320,14 +320,14 @@ var
       Result := QWord(RdS64)
     else
     begin
-      Fail('початкове значення: лише i32.const чи i64.const');
+      Fail(#$D0#$CF#$DE#$C1#$D4#$CB#$CF#$D7#$C5' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1': '#$CC#$C9#$DB#$C5' i32.const '#$DE#$C9' i64.const');
       Exit;
     end;
     if RdByte <> $0B then
-      Fail('початкове значення без end');
+      Fail(#$D0#$CF#$DE#$C1#$D4#$CB#$CF#$D7#$C5' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$C2#$C5#$DA' end');
   end;
 
-  { повертає код типу ($7F i32, $7E i64) або 0 при відмові }
+  { �������� ��� ���� ($7F i32, $7E i64) ��� 0 ��� צ���צ }
   function ValType: Byte;
   var
     B: Byte;
@@ -336,7 +336,7 @@ var
     Result := B;
     if (Bad = '') and (B <> $7F) and (B <> $7E) then
     begin
-      Fail('підтримуються лише i32 та i64 (код типу ' + IntStr(B) + ')');
+      Fail(#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$C0#$D4#$D8#$D3#$D1' '#$CC#$C9#$DB#$C5' i32 '#$D4#$C1' i64 ('#$CB#$CF#$C4' '#$D4#$C9#$D0#$D5' ' + IntStr(B) + ')');
       Result := 0;
     end;
   end;
@@ -372,12 +372,12 @@ var
             BT := RdByte;
             if (BT <> $40) and (BT <> $7F) and (BT <> $7E) then
             begin
-              Fail('тип блока: лише порожній, i32 чи i64');
+              Fail(#$D4#$C9#$D0' '#$C2#$CC#$CF#$CB#$C1': '#$CC#$C9#$DB#$C5' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA', i32 '#$DE#$C9' i64');
               Break;
             end;
             if D >= WasmLabelMax then
             begin
-              Fail('вкладеність блоків завелика');
+              Fail(#$D7#$CB#$CC#$C1#$C4#$C5#$CE#$A6#$D3#$D4#$D8' '#$C2#$CC#$CF#$CB#$A6#$D7' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C1'');
               Break;
             end;
             Stk[D].Pos := Q;
@@ -389,7 +389,7 @@ var
           begin
             if (D = 0) or (not Stk[D - 1].IsIf) or (Stk[D - 1].ElseAt >= 0) then
             begin
-              Fail('else без if');
+              Fail('else '#$C2#$C5#$DA' if');
               Break;
             end;
             Stk[D - 1].ElseAt := Q;
@@ -400,7 +400,7 @@ var
             if D = 0 then
             begin
               if P <> Body.Stop then
-                Fail('код після кінця функції');
+                Fail(#$CB#$CF#$C4' '#$D0#$A6#$D3#$CC#$D1' '#$CB#$A6#$CE#$C3#$D1' '#$C6#$D5#$CE#$CB#$C3#$A6#$A7'');
               FuncEnded := True;
               Break;
             end;
@@ -413,19 +413,19 @@ var
           begin
             LAfter := RdU32;
             if (Bad = '') and (LongInt(LAfter) > D) then
-              Fail('br: мітка поза вкладеністю');
+              Fail('br: '#$CD#$A6#$D4#$CB#$C1' '#$D0#$CF#$DA#$C1' '#$D7#$CB#$CC#$C1#$C4#$C5#$CE#$A6#$D3#$D4#$C0'');
           end;
         $0E:
           begin
             Cnt := LongInt(RdU32);
             if (Bad = '') and ((Cnt < 0) or (Cnt > 1024)) then
-              Fail('br_table завеликий');
+              Fail('br_table '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C9#$CA'');
             K := 0;
             while (Bad = '') and (K <= Cnt) do
             begin
               LAfter := RdU32;
               if (Bad = '') and (LongInt(LAfter) > D) then
-                Fail('br_table: мітка поза вкладеністю');
+                Fail('br_table: '#$CD#$A6#$D4#$CB#$C1' '#$D0#$CF#$DA#$C1' '#$D7#$CB#$CC#$C1#$C4#$C5#$CE#$A6#$D3#$D4#$C0'');
               Inc(K);
             end;
           end;
@@ -433,57 +433,57 @@ var
           begin
             LAfter := RdU32;
             if (Bad = '') and (LongInt(LAfter) >= Tot) then
-              Fail('call: функції нема');
+              Fail('call: '#$C6#$D5#$CE#$CB#$C3#$A6#$A7' '#$CE#$C5#$CD#$C1'');
           end;
         $20, $21, $22:
           begin
             LAfter := RdU32;
             if (Bad = '') and (LongInt(LAfter) >= NParams + Body.NLocals) then
-              Fail('локальної змінної нема');
+              Fail(#$CC#$CF#$CB#$C1#$CC#$D8#$CE#$CF#$A7' '#$DA#$CD#$A6#$CE#$CE#$CF#$A7' '#$CE#$C5#$CD#$C1'');
           end;
         $23, $24:
           begin
             LAfter := RdU32;
             if (Bad = '') and (LongInt(LAfter) >= Length(M.Globals)) then
-              Fail('глобала нема');
+              Fail(#$C7#$CC#$CF#$C2#$C1#$CC#$C1' '#$CE#$C5#$CD#$C1'');
           end;
         $11:
           begin
             LAfter := RdU32;
             if (Bad = '') and (LongInt(LAfter) >= Length(M.Types)) then
-              Fail('call_indirect: типу нема');
+              Fail('call_indirect: '#$D4#$C9#$D0#$D5' '#$CE#$C5#$CD#$C1'');
             if (Bad = '') and (RdByte <> 0) then
-              Fail('call_indirect: лише таблиця 0');
+              Fail('call_indirect: '#$CC#$C9#$DB#$C5' '#$D4#$C1#$C2#$CC#$C9#$C3#$D1' 0');
             if (Bad = '') and not M.HasTable then
-              Fail('call_indirect без таблиці');
+              Fail('call_indirect '#$C2#$C5#$DA' '#$D4#$C1#$C2#$CC#$C9#$C3#$A6'');
           end;
         $28, $29, $2C..$35, $36, $37, $3A..$3E:
           begin
             RdU32;
             RdU32;
             if (Bad = '') and not M.HasMem then
-              Fail('доступ до пам''яті без пам''яті');
+              Fail(#$C4#$CF#$D3#$D4#$D5#$D0' '#$C4#$CF' '#$D0#$C1#$CD''''#$D1#$D4#$A6' '#$C2#$C5#$DA' '#$D0#$C1#$CD''''#$D1#$D4#$A6'');
           end;
         $3F, $40:
           begin
             if RdByte <> 0 then
-              Fail('зарезервований байт memory.size/grow');
+              Fail(#$DA#$C1#$D2#$C5#$DA#$C5#$D2#$D7#$CF#$D7#$C1#$CE#$C9#$CA' '#$C2#$C1#$CA#$D4' memory.size/grow');
             if (Bad = '') and not M.HasMem then
-              Fail('memory.* без пам''яті');
+              Fail('memory.* '#$C2#$C5#$DA' '#$D0#$C1#$CD''''#$D1#$D4#$A6'');
           end;
         $41: RdS32;
         $42: RdS64;
         $45..$5A, $67..$8A, $A7, $AC, $AD, $C0..$C4: ;
       else
-        Fail('непідтримувана операція 0x' + IntStr(Op));
+        Fail(#$CE#$C5#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$D7#$C1#$CE#$C1' '#$CF#$D0#$C5#$D2#$C1#$C3#$A6#$D1' 0x' + IntStr(Op));
       end;
     end;
     if (Bad = '') and (D <> 0) then
-      Fail('незакритий блок у тілі функції');
+      Fail(#$CE#$C5#$DA#$C1#$CB#$D2#$C9#$D4#$C9#$CA' '#$C2#$CC#$CF#$CB' '#$D5' '#$D4#$A6#$CC#$A6' '#$C6#$D5#$CE#$CB#$C3#$A6#$A7'');
     if (Bad = '') and (Body.Stop <= Body.Start) then
-      Fail('порожнє тіло функції');
+      Fail(#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$D4#$A6#$CC#$CF' '#$C6#$D5#$CE#$CB#$C3#$A6#$A7'');
     if (Bad = '') and not FuncEnded then
-      Fail('тіло функції без end');
+      Fail(#$D4#$A6#$CC#$CF' '#$C6#$D5#$CE#$CB#$C3#$A6#$A7' '#$C2#$C5#$DA' end');
   end;
 
 var
@@ -520,7 +520,7 @@ begin
     M.JElse[K] := -1;
   end;
   if (N < 8) or (Copy(Bytes, 1, 8) <> #0'asm'#1#0#0#0) then
-    Exit('не модуль WebAssembly 1.0 (магія чи версія)');
+    Exit(#$CE#$C5' '#$CD#$CF#$C4#$D5#$CC#$D8' WebAssembly 1.0 ('#$CD#$C1#$C7#$A6#$D1' '#$DE#$C9' '#$D7#$C5#$D2#$D3#$A6#$D1')');
   P := 9;
   Seen := [];
   while (P <= N) and (Bad = '') do
@@ -529,10 +529,10 @@ begin
     Sz := RdU32;
     if Bad <> '' then
       Break;
-    { Sz має тип u32; перевіряємо межу без знакового звуження. }
+    { Sz ��� ��� u32; ����צ�Ѥ�� ���� ��� ��������� ��������. }
     if QWord(Sz) > QWord(N - P + 1) then
     begin
-      Fail('секція виходить за межі модуля');
+      Fail(#$D3#$C5#$CB#$C3#$A6#$D1' '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' '#$CD#$C5#$D6#$A6' '#$CD#$CF#$C4#$D5#$CC#$D1'');
       Break;
     end;
     SecEnd := P + LongInt(Sz);
@@ -540,7 +540,7 @@ begin
     begin
       if SecId in Seen then
       begin
-        Fail('секція повторена');
+        Fail(#$D3#$C5#$CB#$C3#$A6#$D1' '#$D0#$CF#$D7#$D4#$CF#$D2#$C5#$CE#$C1'');
         Break;
       end;
       Include(Seen, SecId);
@@ -551,7 +551,7 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 1024) then
-            Fail('типів завелика кількість');
+            Fail(#$D4#$C9#$D0#$A6#$D7' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C1' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8'');
           SetLength(M.Types, Count);
           for K := 0 to Count - 1 do
           begin
@@ -559,18 +559,18 @@ begin
               Break;
             if RdByte <> $60 then
             begin
-              Fail('тип функції має починатись з 0x60');
+              Fail(#$D4#$C9#$D0' '#$C6#$D5#$CE#$CB#$C3#$A6#$A7' '#$CD#$C1#$A4' '#$D0#$CF#$DE#$C9#$CE#$C1#$D4#$C9#$D3#$D8' '#$DA' 0x60');
               Break;
             end;
             M.Types[K].NP := LongInt(RdU32);
             if (Bad = '') and ((M.Types[K].NP < 0) or (M.Types[K].NP > WasmMaxParams)) then
-              Fail('параметрів забагато');
+              Fail(#$D0#$C1#$D2#$C1#$CD#$C5#$D4#$D2#$A6#$D7' '#$DA#$C1#$C2#$C1#$C7#$C1#$D4#$CF'');
             for J := 0 to M.Types[K].NP - 1 do
               if Bad = '' then
               M.Types[K].P[J] := ValType;
             M.Types[K].NR := LongInt(RdU32);
             if (Bad = '') and (M.Types[K].NR > 1) then
-              Fail('v0: не більше одного результату');
+              Fail('v0: '#$CE#$C5' '#$C2#$A6#$CC#$D8#$DB#$C5' '#$CF#$C4#$CE#$CF#$C7#$CF' '#$D2#$C5#$DA#$D5#$CC#$D8#$D4#$C1#$D4#$D5'');
             M.Types[K].RT := 0;
             for J := 0 to M.Types[K].NR - 1 do
               if Bad = '' then
@@ -581,7 +581,7 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 256) then
-            Fail('імпортів завелика кількість');
+            Fail(#$A6#$CD#$D0#$CF#$D2#$D4#$A6#$D7' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C1' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8'');
           SetLength(M.Imports, Count);
           for K := 0 to Count - 1 do
           begin
@@ -592,19 +592,19 @@ begin
             Kind := RdByte;
             if (Bad = '') and (Kind <> 0) then
             begin
-              Fail('v0 імпортує лише функції');
+              Fail('v0 '#$A6#$CD#$D0#$CF#$D2#$D4#$D5#$A4' '#$CC#$C9#$DB#$C5' '#$C6#$D5#$CE#$CB#$C3#$A6#$A7'');
               Break;
             end;
             M.Imports[K].TypeIdx := LongInt(RdU32);
             if (Bad = '') and ((M.Imports[K].TypeIdx < 0) or (M.Imports[K].TypeIdx >= Length(M.Types))) then
-              Fail('імпорт: хибний тип');
+              Fail(#$A6#$CD#$D0#$CF#$D2#$D4': '#$C8#$C9#$C2#$CE#$C9#$CA' '#$D4#$C9#$D0'');
           end;
         end;
       3:
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 4096) then
-            Fail('функцій завелика кількість');
+            Fail(#$C6#$D5#$CE#$CB#$C3#$A6#$CA' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C1' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8'');
           SetLength(M.Funcs, Count);
           for K := 0 to Count - 1 do
           begin
@@ -612,24 +612,24 @@ begin
               Break;
             M.Funcs[K] := LongInt(RdU32);
             if (Bad = '') and ((M.Funcs[K] < 0) or (M.Funcs[K] >= Length(M.Types))) then
-              Fail('функція: хибний тип');
+              Fail(#$C6#$D5#$CE#$CB#$C3#$A6#$D1': '#$C8#$C9#$C2#$CE#$C9#$CA' '#$D4#$C9#$D0'');
           end;
         end;
       4:
         begin
           Count := LongInt(RdU32);
           if (Bad = '') and (Count <> 1) then
-            Fail('v0: рівно одна таблиця');
+            Fail('v0: '#$D2#$A6#$D7#$CE#$CF' '#$CF#$C4#$CE#$C1' '#$D4#$C1#$C2#$CC#$C9#$C3#$D1'');
           if (Bad = '') and (RdByte <> $70) then
-            Fail('таблиця: лише funcref');
+            Fail(#$D4#$C1#$C2#$CC#$C9#$C3#$D1': '#$CC#$C9#$DB#$C5' funcref');
           Fl := RdU32;
           T0 := LongInt(RdU32);
           if (Bad = '') and (Fl = 1) then
             RdU32
           else if (Bad = '') and (Fl <> 0) then
-            Fail('межі таблиці: невідомий прапор');
+            Fail(#$CD#$C5#$D6#$A6' '#$D4#$C1#$C2#$CC#$C9#$C3#$A6': '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D0#$D2#$C1#$D0#$CF#$D2'');
           if (Bad = '') and ((T0 < 0) or (T0 > 65536)) then
-            Fail('таблиця завелика');
+            Fail(#$D4#$C1#$C2#$CC#$C9#$C3#$D1' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C1'');
           if Bad = '' then
           begin
             M.HasTable := True;
@@ -642,21 +642,21 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 1024) then
-            Fail('елементів завелика кількість');
+            Fail(#$C5#$CC#$C5#$CD#$C5#$CE#$D4#$A6#$D7' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C1' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8'');
           for K := 0 to Count - 1 do
           begin
             if Bad <> '' then
               Break;
             if RdU32 <> 0 then
             begin
-              Fail('v0: лише активні елементи таблиці 0');
+              Fail('v0: '#$CC#$C9#$DB#$C5' '#$C1#$CB#$D4#$C9#$D7#$CE#$A6' '#$C5#$CC#$C5#$CD#$C5#$CE#$D4#$C9' '#$D4#$C1#$C2#$CC#$C9#$C3#$A6' 0');
               Break;
             end;
             T0 := LongInt(LongWord(RdInitExpr));
             Cnt := LongInt(RdU32);
             if (Bad = '') and (not M.HasTable or (T0 < 0) or (Cnt < 0) or (Int64(T0) + Cnt > Length(M.Table))) then
             begin
-              Fail('елемент виходить за таблицю');
+              Fail(#$C5#$CC#$C5#$CD#$C5#$CE#$D4' '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' '#$D4#$C1#$C2#$CC#$C9#$C3#$C0'');
               Break;
             end;
             for J := 0 to Cnt - 1 do
@@ -668,22 +668,22 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Bad = '') and (Count <> 1) then
-            Fail('v0: рівно одна пам''ять');
+            Fail('v0: '#$D2#$A6#$D7#$CE#$CF' '#$CF#$C4#$CE#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D8'');
           Fl := RdU32;
           M.MemMin := LongInt(RdU32);
           M.HasMem := True;
           if (Bad = '') and (Fl = 1) then
             M.MemMax := LongInt(RdU32)
           else if (Bad = '') and (Fl <> 0) then
-            Fail('межі пам''яті: невідомий прапор');
+            Fail(#$CD#$C5#$D6#$A6' '#$D0#$C1#$CD''''#$D1#$D4#$A6': '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D0#$D2#$C1#$D0#$CF#$D2'');
           if (Bad = '') and ((M.MemMin < 0) or (M.MemMin > WasmPagesCap)) then
-            Fail('пам''яті забагато сторінок');
+            Fail(#$D0#$C1#$CD''''#$D1#$D4#$A6' '#$DA#$C1#$C2#$C1#$C7#$C1#$D4#$CF' '#$D3#$D4#$CF#$D2#$A6#$CE#$CF#$CB'');
         end;
       6:
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 256) then
-            Fail('глобалів завелика кількість');
+            Fail(#$C7#$CC#$CF#$C2#$C1#$CC#$A6#$D7' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C1' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8'');
           SetLength(M.Globals, Count);
           for K := 0 to Count - 1 do
           begin
@@ -698,7 +698,7 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 1024) then
-            Fail('експортів завелика кількість');
+            Fail(#$C5#$CB#$D3#$D0#$CF#$D2#$D4#$A6#$D7' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C1' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8'');
           SetLength(M.Exps, Count);
           for K := 0 to Count - 1 do
           begin
@@ -717,7 +717,7 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Bad = '') and (Count <> Length(M.Funcs)) then
-            Fail('кодових тіл не стільки, скільки функцій');
+            Fail(#$CB#$CF#$C4#$CF#$D7#$C9#$C8' '#$D4#$A6#$CC' '#$CE#$C5' '#$D3#$D4#$A6#$CC#$D8#$CB#$C9', '#$D3#$CB#$A6#$CC#$D8#$CB#$C9' '#$C6#$D5#$CE#$CB#$C3#$A6#$CA'');
           SetLength(M.Bodies, Count);
           for K := 0 to Count - 1 do
           begin
@@ -726,12 +726,12 @@ begin
             Sz := RdU32;
             if (Bad = '') and (P > SecEnd) then
             begin
-              Fail('тіло функції виходить за секцію');
+              Fail(#$D4#$A6#$CC#$CF' '#$C6#$D5#$CE#$CB#$C3#$A6#$A7' '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' '#$D3#$C5#$CB#$C3#$A6#$C0'');
               Break;
             end;
             if (Bad = '') and (QWord(Sz) > QWord(SecEnd - P)) then
             begin
-              Fail('тіло функції виходить за секцію');
+              Fail(#$D4#$A6#$CC#$CF' '#$C6#$D5#$CE#$CB#$C3#$A6#$A7' '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' '#$D3#$C5#$CB#$C3#$A6#$C0'');
               Break;
             end;
             T0 := P + LongInt(Sz);
@@ -745,13 +745,13 @@ begin
               ValType;
               NLoc := NLoc + LongInt(Fl);
               if (Bad = '') and ((NLoc < 0) or (NLoc > WasmLocalsMax)) then
-                Fail('локальних змінних забагато');
+                Fail(#$CC#$CF#$CB#$C1#$CC#$D8#$CE#$C9#$C8' '#$DA#$CD#$A6#$CE#$CE#$C9#$C8' '#$DA#$C1#$C2#$C1#$C7#$C1#$D4#$CF'');
             end;
             M.Bodies[K].Start := P;
             M.Bodies[K].Stop := T0;
             M.Bodies[K].NLocals := NLoc;
             if (Bad = '') and (T0 <= P) then
-              Fail('порожнє тіло функції');
+              Fail(#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$D4#$A6#$CC#$CF' '#$C6#$D5#$CE#$CB#$C3#$A6#$A7'');
             P := T0;
           end;
         end;
@@ -759,7 +759,7 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 1024) then
-            Fail('сегментів даних завелика кількість');
+            Fail(#$D3#$C5#$C7#$CD#$C5#$CE#$D4#$A6#$D7' '#$C4#$C1#$CE#$C9#$C8' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C1' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8'');
           SetLength(M.Segs, Count);
           for K := 0 to Count - 1 do
           begin
@@ -767,42 +767,42 @@ begin
               Break;
             if RdU32 <> 0 then
             begin
-              Fail('v0: лише активні сегменти пам''яті 0');
+              Fail('v0: '#$CC#$C9#$DB#$C5' '#$C1#$CB#$D4#$C9#$D7#$CE#$A6' '#$D3#$C5#$C7#$CD#$C5#$CE#$D4#$C9' '#$D0#$C1#$CD''''#$D1#$D4#$A6' 0');
               Break;
             end;
             M.Segs[K].Off := LongInt(LongWord(RdInitExpr));
             M.Segs[K].Len := LongInt(RdU32);
             M.Segs[K].Pos := P;
             if (Bad = '') and ((M.Segs[K].Len < 0) or (M.Segs[K].Len > SecEnd - P) or (M.Segs[K].Off < 0)) then
-              Fail('сегмент даних виходить за межі');
+              Fail(#$D3#$C5#$C7#$CD#$C5#$CE#$D4' '#$C4#$C1#$CE#$C9#$C8' '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' '#$CD#$C5#$D6#$A6'');
             P := P + M.Segs[K].Len;
           end;
         end;
     else
-      Fail('невідома секція ' + IntStr(SecId));
+      Fail(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$D3#$C5#$CB#$C3#$A6#$D1' ' + IntStr(SecId));
     end;
     if (Bad = '') and (P <> SecEnd) then
-      Fail('секція ' + IntStr(SecId) + ': розмір не збігається з вмістом');
+      Fail(#$D3#$C5#$CB#$C3#$A6#$D1' ' + IntStr(SecId) + ': '#$D2#$CF#$DA#$CD#$A6#$D2' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$D7#$CD#$A6#$D3#$D4#$CF#$CD'');
   end;
   if Bad = '' then
   begin
     if Length(M.Bodies) <> Length(M.Funcs) then
-      Fail('немає секції коду');
+      Fail(#$CE#$C5#$CD#$C1#$A4' '#$D3#$C5#$CB#$C3#$A6#$A7' '#$CB#$CF#$C4#$D5'');
   end;
   if Bad = '' then
     for K := 0 to High(M.Bodies) do
       if Bad = '' then
         ScanBody(K);
   if (Bad = '') and (M.StartFunc >= Length(M.Imports) + Length(M.Funcs)) then
-    Fail('start: функції нема');
+    Fail('start: '#$C6#$D5#$CE#$CB#$C3#$A6#$A7' '#$CE#$C5#$CD#$C1'');
   if Bad = '' then
     for K := 0 to High(M.Table) do
       if (M.Table[K] >= Length(M.Imports) + Length(M.Funcs)) then
-        Fail('елемент таблиці: функції нема');
+        Fail(#$C5#$CC#$C5#$CD#$C5#$CE#$D4' '#$D4#$C1#$C2#$CC#$C9#$C3#$A6': '#$C6#$D5#$CE#$CB#$C3#$A6#$A7' '#$CE#$C5#$CD#$C1'');
   if Bad = '' then
     for K := 0 to High(M.Exps) do
       if (M.Exps[K].Kind = 0) and (M.Exps[K].Idx >= Length(M.Imports) + Length(M.Funcs)) then
-        Fail('експорт: функції нема');
+        Fail(#$C5#$CB#$D3#$D0#$CF#$D2#$D4': '#$C6#$D5#$CE#$CB#$C3#$A6#$A7' '#$CE#$C5#$CD#$C1'');
   Result := Bad;
 end;
 
@@ -816,7 +816,7 @@ begin
       Exit(M.Exps[K].Idx);
 end;
 
-{ ---------------------------------------------------------------- пам'ять хоста }
+{ ---------------------------------------------------------------- ���'��� ����� }
 
 function WasmMemRead(const I: TWasmInst; Addr, Len: LongInt; out Dest: AnsiString): Boolean;
 var
@@ -842,9 +842,9 @@ begin
   Result := True;
 end;
 
-{ ---------------------------------------------------------------- виконання }
+{ ---------------------------------------------------------------- ��������� }
 
-{ Значення на стеку 64-бітні. i32 лежить розширений нулями (старші 32 біти завжди 0). }
+{ �������� �� ����� 64-¦�Φ. i32 ������ ���������� ������ (����ۦ 32 ¦�� ������ 0). }
 
 function SExt(V: QWord; Bits: LongInt): QWord;
 begin
@@ -1048,11 +1048,11 @@ var
   X: LongWord;
   Addr, K, N, Cnt, Tgt, Sz: LongInt;
   HostRes: QWord;
-  { Код модуля як масив з 1-базовою адресацією (як AnsiString), без звернень до рядка. }
+  { ��� ������ �� ����� � 1-������� ������æ�� (�� AnsiString), ��� �������� �� �����. }
   Code: PByte;
-  { Гарячий цикл тримає лічильник, вершину стека й паливо у локальних змінних, які
-    не захоплюють вкладені процедури, тож лишаються в регістрах. Перед повільним
-    шляхом їх записують у Pc, I.SP, I.Fuel і зчитують назад. }
+  { ������� ���� ������ ̦�������, ������� ����� � ������ � ��������� �ͦ����, �˦
+    �� ���������� ������Φ ���������, ��� ��������� � ��Ǧ�����. ����� ��צ�����
+    ������ �� ��������� � Pc, I.SP, I.Fuel � �������� �����. }
   P, S, Tg2: LongInt;
   Fl: Int64;
   Stk: PQWord;
@@ -1206,7 +1206,7 @@ var
     Inc(I.LP);
   end;
 
-  { align+offset; для запису спершу знімає значення, далі адресу; повертає перевірену адресу }
+  { align+offset; ��� ������ ������ �Φ��� ��������, ��̦ ������; �������� ����צ���� ������ }
   function MemAddr(Size: LongInt; IsStore: Boolean; out Val: QWord): LongInt;
   var
     Off: LongWord;
@@ -1434,8 +1434,8 @@ begin
                 begin
                   Stk[S] := Stk[Base + K];
                   Inc(S);
-                  { злиття двох інструкцій в одну диспетчеризацію: паливо знімається за обидві,
-                    а коли його не вистачає на другу, вона виконується звичайним шляхом }
+                  { ������ ���� �������æ� � ���� ������������æ�: ������ �Φ������� �� ����צ,
+                    � ���� ���� �� �������� �� �����, ���� �����դ���� ��������� ������ }
                   if (Fl > 1) and (S < WasmStackMax) and (Code[P] = $20) and (Code[P + 1] < $80) then
                   begin
                     Stk[S] := Stk[Base + Code[P + 1]];
@@ -1551,7 +1551,7 @@ begin
           end;
           if (Fl > 1) and (Code[P] = $21) and (Code[P + 1] < $80) then
           begin
-            { арифметика й local.set разом }
+            { ���������� � local.set ����� }
             Dec(S, 2);
             Stk[Base + Code[P + 1]] := Q;
             Inc(P, 2);
@@ -1670,7 +1670,7 @@ begin
         begin
           N := LongInt(U32);
           Tgt := I.LP - 1 - N;
-          { швидкий шлях: перехід без значень на мітку тієї самої функції }
+          { ������� ����: ����Ȧ� ��� ������� �� ͦ��� Ԧ�� ���ϧ ����æ� }
           if (Tgt > LBase) and (Tgt < I.LP) and (I.Labels[Tgt].Arity = 0)
             and (I.SP >= I.Labels[Tgt].Height) then
           begin
@@ -2073,7 +2073,7 @@ begin
     if Assigned(Resolve) then
       I.HostOf[K] := Resolve(Ctx, M.Imports[K].ModName, M.Imports[K].Name);
     if I.HostOf[K] < 0 then
-      Exit('модулю не видано імпорт ' + M.Imports[K].ModName + '.' + M.Imports[K].Name);
+      Exit(#$CD#$CF#$C4#$D5#$CC#$C0' '#$CE#$C5' '#$D7#$C9#$C4#$C1#$CE#$CF' '#$A6#$CD#$D0#$CF#$D2#$D4' ' + M.Imports[K].ModName + '.' + M.Imports[K].Name);
   end;
   SetLength(I.Globals, Length(M.Globals));
   for K := 0 to High(M.Globals) do
@@ -2087,7 +2087,7 @@ begin
   if M.HasMem then
   begin
     if M.MemMin > Cap then
-      Exit('пам''яті потрібно ' + IntStr(M.MemMin) + ' сторінок, дозволено ' + IntStr(Cap));
+      Exit(#$D0#$C1#$CD''''#$D1#$D4#$A6' '#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$CF' ' + IntStr(M.MemMin) + ' '#$D3#$D4#$CF#$D2#$A6#$CE#$CF#$CB', '#$C4#$CF#$DA#$D7#$CF#$CC#$C5#$CE#$CF' ' + IntStr(Cap));
     if (M.MemMax >= 0) and (M.MemMax < Cap) then
       I.MaxPages := M.MemMax;
     SetLength(I.Mem, M.MemMin * WasmPage);
@@ -2096,7 +2096,7 @@ begin
     begin
       Seg := M.Segs[K];
       if Int64(Seg.Off) + Seg.Len > Length(I.Mem) then
-        Exit('сегмент даних виходить за пам''ять');
+        Exit(#$D3#$C5#$C7#$CD#$C5#$CE#$D4' '#$C4#$C1#$CE#$C9#$C8' '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D8'');
       for J := 0 to Seg.Len - 1 do
         I.Mem[Seg.Off + J] := Byte(M.Data[Seg.Pos + J]);
     end;

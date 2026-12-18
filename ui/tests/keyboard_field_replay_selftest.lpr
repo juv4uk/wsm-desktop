@@ -13,8 +13,8 @@ uses
 
 const
   UsKeys = 'qwertyuiopasdfghjklzxcvbnm';
-  UkLowerByPhysicalKey = 'йцукенгшщзфівапролдячсмить';
-  UkUpperByPhysicalKey = 'ЙЦУКЕНГШЩЗФІВАПРОЛДЯЧСМИТЬ';
+  UkLowerByPhysicalKey = #$CA#$C3#$D5#$CB#$C5#$CE#$C7#$DB#$DD#$DA#$C6#$A6#$D7#$C1#$D0#$D2#$CF#$CC#$C4#$D1#$DE#$D3#$CD#$C9#$D4#$D8'';
+  UkUpperByPhysicalKey = #$EA#$E3#$F5#$EB#$E5#$EE#$E7#$FB#$FD#$FA#$E6#$B6#$F7#$E1#$F0#$F2#$EF#$EC#$E4#$F1#$FE#$F3#$ED#$E9#$F4#$F8'';
   LinuxLetterCodes: array[0..25] of LongInt = (
     16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
     30, 31, 32, 33, 34, 35, 36, 37, 38,
@@ -247,7 +247,7 @@ begin
   ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, Input.ChordUsed);
   Check('Alt+Shift used by a normal key does not toggle layout', ActionKey = 0);
 
-  FillChar(Input, SizeOf(Input), 0); { попередній сценарій лишив Shift утриманим на пристрої 0 }
+  FillChar(Input, SizeOf(Input), 0); { �������Φ� �����Ҧ� ����� Shift ��������� �� ������ϧ 0 }
   Check('unknown Linux modifier code leaves all device masks unchanged',
     (LinuxModifierUpdate(Input, 0, 999, True) = Input.Mods) and
     (Input.ModifierDown[0] = 0) and (Input.ModifierDown[1] = 0));
@@ -317,13 +317,13 @@ begin
   RunB := ReplayKeyboardSession(WordB, PairB, PunctuationB, FullB, LowerB, UpperB,
     CaretAfterBackspaceB, CaretB, FrameB);
 
-  Check('UKR physical keys produce українська', RunA and (WordA = 'українська'));
-  Check('UTF-8 Left/Backspace removes whole ї and leaves the caret at byte boundary 0',
-    RunA and (PairA = 'а') and (CaretAfterBackspaceA = 0));
-  Check('Right moves the caret over the remaining two-byte а to byte end 2',
+  Check('UKR physical keys produce '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$C1'', RunA and (WordA = #$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$C1''));
+  Check('UTF-8 Left/Backspace removes whole '#$A7' and leaves the caret at byte boundary 0',
+    RunA and (PairA = #$C1'') and (CaretAfterBackspaceA = 0));
+  Check('Right moves the caret over the remaining two-byte '#$C1' to byte end 2',
     RunA and (CaretA = 2));
-  Check('Shift and UKR punctuation produce Ї apostrophe dot comma',
-    RunA and (PunctuationA = 'Ї''.,'));
+  Check('Shift and UKR punctuation produce '#$B7' apostrophe dot comma',
+    RunA and (PunctuationA = #$B7'''.,'));
   Check('60-byte field rejects another two-byte character without mutation',
     RunA and (Length(FullA) = 60) and (FullA = StringOfChar('x', 60)));
   Check('all 26 physical letter keys produce the full Ukrainian lowercase row set',

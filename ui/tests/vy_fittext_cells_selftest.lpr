@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ FitTextCells: обрізання в СИМВОЛАХ, а не в пікселях.
+{ FitTextCells: ��Ҧ����� � ��������, � �� � Ц������.
 
-  Дефект: редактор дає FitText бюджет Cols*CellW пікселів, а кладе
-  результат у сітку клітинок. У вузькому тексті туди влізає більше
-  символів, ніж тримає сітка, і GridPut відкидає хвіст без трикрапки. }
+  ������: �������� ��� FitText ������ Cols*CellW Ц���̦�, � �����
+  ��������� � Ӧ��� �̦�����. � �������� ����Ԧ ���� �̦��� ¦����
+  �����̦�, Φ� ������ Ӧ���, � GridPut צ������ �צ�� ��� ���������. }
 program vy_fittext_cells_selftest;
 {$mode objfpc}{$H+}
 uses vy_text;
@@ -35,25 +35,25 @@ begin
   WriteLn('== FitTextCells ==');
 
   S := 'short';
-  Check('коротший за межу не змінюється', FitTextCells(S, 20) = S);
-  Check('рівно по межі не змінюється', FitTextCells(S, 5) = S);
+  Check(#$CB#$CF#$D2#$CF#$D4#$DB#$C9#$CA' '#$DA#$C1' '#$CD#$C5#$D6#$D5' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4#$D4#$D8#$D3#$D1'', FitTextCells(S, 20) = S);
+  Check(#$D2#$A6#$D7#$CE#$CF' '#$D0#$CF' '#$CD#$C5#$D6#$A6' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4#$D4#$D8#$D3#$D1'', FitTextCells(S, 5) = S);
 
-  S := 'Збережено  /home/wsm/projects/vyshnia/hello.pas  12:34  *  UTF-8';
+  S := #$FA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF'  /home/wsm/projects/vyshnia/hello.pas  12:34  *  UTF-8';
   R := FitTextCells(S, 20);
-  Check('довший обрізано до 20 символів', Cells(R) = 20);
-  Check('обрізано з трикрапкою', Copy(R, Length(R) - 2, 3) = '...');
-  Check('початок цілий', Copy(R, 1, Length('Збережено')) = 'Збережено');
+  Check(#$C4#$CF#$D7#$DB#$C9#$CA' '#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CF' '#$C4#$CF' 20 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7'', Cells(R) = 20);
+  Check(#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CF' '#$DA' '#$D4#$D2#$C9#$CB#$D2#$C1#$D0#$CB#$CF#$C0'', Copy(R, Length(R) - 2, 3) = '...');
+  Check(#$D0#$CF#$DE#$C1#$D4#$CF#$CB' '#$C3#$A6#$CC#$C9#$CA'', Copy(R, 1, Length(#$FA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF'')) = #$FA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF'');
 
-  Check('межа 3 — не довше трьох', Cells(FitTextCells(S, 3)) <= 3);
-  Check('межа 1 — не довше одного', Cells(FitTextCells(S, 1)) <= 1);
-  Check('межа 0 — порожньо', FitTextCells(S, 0) = '');
+  Check(#$CD#$C5#$D6#$C1' 3 - '#$CE#$C5' '#$C4#$CF#$D7#$DB#$C5' '#$D4#$D2#$D8#$CF#$C8'', Cells(FitTextCells(S, 3)) <= 3);
+  Check(#$CD#$C5#$D6#$C1' 1 - '#$CE#$C5' '#$C4#$CF#$D7#$DB#$C5' '#$CF#$C4#$CE#$CF#$C7#$CF'', Cells(FitTextCells(S, 1)) <= 1);
+  Check(#$CD#$C5#$D6#$C1' 0 - '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF'', FitTextCells(S, 0) = '');
 
-  S := 'їїїїїїїїїї';
-  Check('кирилиця: межа 10 — без змін', FitTextCells(S, 10) = S);
-  Check('кирилиця: межа 6 дає 6 символів', Cells(FitTextCells(S, 6)) = 6);
+  S := #$A7#$A7#$A7#$A7#$A7#$A7#$A7#$A7#$A7#$A7'';
+  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1': '#$CD#$C5#$D6#$C1' 10 - '#$C2#$C5#$DA' '#$DA#$CD#$A6#$CE'', FitTextCells(S, 10) = S);
+  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1': '#$CD#$C5#$D6#$C1' 6 '#$C4#$C1#$A4' 6 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7'', Cells(FitTextCells(S, 6)) = 6);
 
   WriteLn;
-  WriteLn('Перевірок: ', Checks, ', провалів: ', Fails);
-  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, ', '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': ', Fails);
+  if Fails > 0 then begin WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL'); Halt(1); end;
+  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
 end.

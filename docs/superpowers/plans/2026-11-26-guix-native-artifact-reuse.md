@@ -1,74 +1,74 @@
-# п÷п╩п╟п╫: п©п╬п╡я┌п╬я─п╫п╣ п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐ Guix-п╟я─я┌п╣я└п╟п╨я┌я√п╡ п╠п╣п╥ п╡я┌я─п╟я┌п╦ provenance
+# План: повторне використання Guix-артефакт╕в без втрати provenance
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- п■п╟я┌п╟: 2026-11-26
-- п║я┌п╟я┌я┐я│: **proposed / design-only**; п╤п╬п╢п╫п╬пЁп╬ п╫п╬п╡п╬пЁп╬ cache, signing key п╟п╠п╬ deployment path п╫п╣ п╡п╡я√п╪п╨п╫п╣п╫п╬
-- п▒п╟п╥п╟ п©п╣я─п╣п╡я√я─п╨п╦: `main@7edec7e2a7ce3a6664f55b1d8bfbe6b11822b9ad`
-- п■п╬я┌п╦я┤п╫я√ я─я√я┬п╣п╫п╫я▐: [ADR 0001](../../decisions/0001-guix-as-system-foundation.md), [ADR 0004](../../decisions/0004-nix-guix-backend-strategy.md), [performance evidence](../../PERFORMANCE.md)
-- п÷п╬п╡'я▐п╥п╟п╫я√ п╥п╟п╢п╟я┤я√: [#1](https://github.com/juv4uk/wsm-desktop/issues/1), [#39](https://github.com/juv4uk/wsm-desktop/issues/39), [#151](https://github.com/juv4uk/wsm-desktop/issues/151)
+- Дата: 2026-11-26
+- Статус: **proposed / design-only**; жодного нового cache, signing key або deployment path не вв╕мкнено
+- База перев╕рки: `main@7edec7e2a7ce3a6664f55b1d8bfbe6b11822b9ad`
+- Дотичн╕ р╕шення: [ADR 0001](../../decisions/0001-guix-as-system-foundation.md), [ADR 0004](../../decisions/0004-nix-guix-backend-strategy.md), [performance evidence](../../PERFORMANCE.md)
+- Пов'язан╕ задач╕: [#1](https://github.com/juv4uk/wsm-desktop/issues/1), [#39](https://github.com/juv4uk/wsm-desktop/issues/39), [#151](https://github.com/juv4uk/wsm-desktop/issues/151)
 
-## п²п╟п╡я√я┴п╬ я├п╣ п╢п╬я│п╩я√п╢п╦я┌п╦
+## Нав╕що це досл╕дити
 
-Omarchy 4.5 п╥п╟п©я─п╬п╡п╟п╢п╦п╩п╟ F1 installer, я▐п╨п╦п╧ я─п╬п╥п©п╟п╨п╬п╡я┐я■ п©п╬п©п╣я─п╣п╢п╫я▄п╬ п╥я√п╠я─п╟п╫п╦п╧ root image я√ п╢п╬п╢п╟я■ п©п╟п╨п╣я┌п╦ п╨п╬п╫п╨я─п╣я┌п╫п╬я≈ п╪п╟я┬п╦п╫п╦ п©п╬п╡п╣я─я┘ п╫я▄п╬пЁп╬; upstream п©п╬п╡я√п╢п╬п╪п╩я▐я■ п©я─п╦п╠п╩п╦п╥п╫п╬ п©я─п╬ п╢п╡п╬я─п╟п╥п╬п╡п╣ я│п╨п╬я─п╬я┤п╣п╫п╫я▐ я┤п╟я│я┐ я√п╫я│я┌п╟п╩я▐я├я√я≈ ([п╬я└я√я├я√п╧п╫п╦п╧ я─п╣п╩я√п╥](https://github.com/omacom/omarchy/releases/tag/v4.5.0), [п©п╬я▐я│п╫п╣п╫п╫я▐ F1](https://omarchy.org/news/2026/11/omarchy-4-5/)). п╕п╣ п╨п╬я─п╦я│п╫п╦п╧ performance pattern, п╟п╩п╣ п╧п╬пЁп╬ п╫п╣ п╪п╬п╤п╫п╟ п╪п╣я┘п╟п╫я√я┤п╫п╬ п©п╣я─п╣п╫п╣я│я┌п╦ п╡ WSM.
+Omarchy 4.5 запровадила F1 installer, який розпакову╓ попередньо з╕браний root image ╕ дода╓ пакети конкретно╖ машини поверх нього; upstream пов╕домля╓ приблизно про дворазове скорочення часу ╕нсталяц╕╖ ([оф╕ц╕йний рел╕з](https://github.com/omacom/omarchy/releases/tag/v4.5.0), [пояснення F1](https://omarchy.org/news/2026/11/omarchy-4-5/)). Це корисний performance pattern, але його не можна механ╕чно перенести в WSM.
 
-п■п╩я▐ WSM п╣п╨п╡я√п╡п╟п╩п╣п╫я┌п╬п╪ п╪п╟я■ п╠я┐я┌п╦ п╫п╣ п╢п╬п╡я√п╩я▄п╫п╦п╧ tar/rootfs я√ п╫п╣ п╢я─я┐пЁп╦п╧ deployment engine, п╟ **п©п╬п©п╣я─п╣п╢п╫я▄п╬ п©п╬п╠я┐п╢п╬п╡п╟п╫я√ я─п╣п╥я┐п╩я▄я┌п╟я┌п╦ Guix derivations**, я▐п╨я√ Guix п╪п╬п╤п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬ п╬я┌я─п╦п╪п╟я┌п╦ я▐п╨ substitutes. Guix п©я─п╦п╡'я▐п╥я┐я■ substitute п╢п╬ derivation output я√ п╡я√п╢я┘п╦п╩я▐я■ п╫п╣п╟п╡я┌п╬я─п╦п╥п╬п╡п╟п╫я√ п╟п╠п╬ п╫п╣п╨п╬я─п╣п╨я┌п╫п╬ п©я√п╢п©п╦я│п╟п╫я√ я─п╣п╥я┐п╩я▄я┌п╟я┌п╦; п╢п╬п╡я√я─п╟ п╡п╦п╥п╫п╟я┤п╟я■я┌я▄я│я▐ authorized-key ACL, п╟ п╫п╣ я│п╟п╪п╦п╪ URL я│п╣я─п╡п╣я─п╟ ([Guix Manual Б─■ substitutes and authentication](https://guix.gnu.org/manual/devel/en/html_node/Substitutes.html)). п■п╩я▐ п╬п╨я─п╣п╪п╦я┘ derivations Guix я┌п╟п╨п╬п╤ п╪п╟я■ `--rounds` п╢п╩я▐ п╡п╦я▐п╡п╩п╣п╫п╫я▐ п╫п╣п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫п╦я┘ п╥п╠я√я─п╬п╨ я┌п╟ `guix challenge` п╢п╩я▐ п╥я√я│я┌п╟п╡п╩п╣п╫п╫я▐ п╫п╣п╥п╟п╩п╣п╤п╫п╦я┘ я─п╣п╥я┐п╩я▄я┌п╟я┌я√п╡ ([Guix Manual Б─■ build options](https://guix.gnu.org/manual/devel/en/html_node/Invoking-guix-build.html)).
+Для WSM екв╕валентом ма╓ бути не дов╕льний tar/rootfs ╕ не другий deployment engine, а **попередньо побудован╕ результати Guix derivations**, як╕ Guix може перев╕рено отримати як substitutes. Guix прив'язу╓ substitute до derivation output ╕ в╕дхиля╓ неавторизован╕ або некоректно п╕дписан╕ результати; дов╕ра визнача╓ться authorized-key ACL, а не самим URL сервера ([Guix Manual - substitutes and authentication](https://guix.gnu.org/manual/devel/en/html_node/Substitutes.html)). Для окремих derivations Guix також ма╓ `--rounds` для виявлення нев╕дтворюваних зб╕рок та `guix challenge` для з╕ставлення незалежних результат╕в ([Guix Manual - build options](https://guix.gnu.org/manual/devel/en/html_node/Invoking-guix-build.html)).
 
-## п°п╣п╤я√, я▐п╨я√ п╫п╣ п╪п╬п╤п╫п╟ п©п╬я─я┐я┬я┐п╡п╟я┌п╦
+## Меж╕, як╕ не можна порушувати
 
-1. **GNU Guix п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ я■п╢п╦п╫п╦п╪ я│п╦я│я┌п╣п╪п╫п╦п╪ backend п©п╣я─я┬п╬пЁп╬ п©я─п╬п╢я┐п╨я┌п╬п╡п╬пЁп╬ я┬п╩я▐я┘я┐.** п²п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ п©п╟я─п╟п╩п╣п╩я▄п╫п╦п╧ unpack/apply п╪п╣я┘п╟п╫я√п╥п╪, я▐п╨п╦п╧ п╬п╠я┘п╬п╢п╦я┌я▄ п╪п╟п╧п╠я┐я┌п╫я√п╧ Guix deploy adapter.
-2. **Free я┌п╟ Compatibility п╩п╦я┬п╟я▌я┌я▄я│я▐ п╬п╨я─п╣п╪п╦п╪п╦ п©я─п╬п╢я┐п╨я┌п╟п╪п╦ п╧ lock-я└п╟п╧п╩п╟п╪п╦.** п²п╣ п╢п╬п╢п╟п╡п╟я┌п╦ Nonguix я┤п╦ nonfree firmware п╢п╬ Free closure.
-3. **п√п╬п╢п╫п╬пЁп╬ п╫п╣п©п╣я─п╣п╡я√я─п╣п╫п╬пЁп╬ binary cache.** п²п╣ п╢п╬п╢п╟п╡п╟я┌п╦ substitute URL, п©я┐п╠п╩я√я┤п╫п╦п╧ п╨п╩я▌я┤ п╟п╠п╬ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦п╧ trust-on-first-use. п÷п╣я─п╣п╢ п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐п╪ п╥п╟я└я√п╨я│я┐п╡п╟я┌п╦ effective substitute URLs я√ fingerprints п╨п╩я▌я┤я√п╡ я┐ disposable runner; п╥п╬п╡п╫я√я┬п╫я√п╧ WSM cache п©п╬я┌я─п╣п╠я┐я■ п╬п╨я─п╣п╪п╬пЁп╬ ADR я┌п╟ я─я┐я┤п╫п╬пЁп╬ authorization.
-4. **п²п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦ channel pins я┐ я├я▄п╬п╪я┐ п╢п╬я│п╩я√п╢п╤п╣п╫п╫я√.** `channels.lock.scm` Б─■ я┌п╬я┤п╫п╦п╧ input; п╧п╬пЁп╬ п╬п╫п╬п╡п╩п╣п╫п╫я▐ я┌п╟ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╟я├я√я▐ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╬п╨я─п╣п╪п╦п╪ release gate #39. п²п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ `--disable-authentication`.
-5. **п²п╣ п╥п╟п╪я√п╫я▌п╡п╟я┌п╦ Guix п©п╬п╨п╬п╩я√п╫п╫я▐ rootfs-п╟я─я┘я√п╡п╬п╪.** п°п╟п╧п╠я┐я┌п╫я√п╧ install path п╪п╟я■ п╥п╠п╣я─я√пЁп╟я┌п╦ Guix-native system generations я√ п╨п╬п╫я┌я─п╬п╩я▄п╬п╡п╟п╫п╦п╧ rollback.
-6. п√п╬п╢п╫п╦я┘ я└я√п╥п╦я┤п╫п╦я┘ п╢п╦я│п╨я√п╡ я┐ CI/QEMU; п╤п╬п╢п╫п╬пЁп╬ п╥п╟п©я┐я│п╨я┐ `guix system init` п╫п╟ host disk.
+1. **GNU Guix залиша╓ться ╓диним системним backend першого продуктового шляху.** Не створювати паралельний unpack/apply механ╕зм, який обходить майбутн╕й Guix deploy adapter.
+2. **Free та Compatibility лишаються окремими продуктами й lock-файлами.** Не додавати Nonguix чи nonfree firmware до Free closure.
+3. **Жодного неперев╕реного binary cache.** Не додавати substitute URL, публ╕чний ключ або автоматичний trust-on-first-use. Перед використанням заф╕ксувати effective substitute URLs ╕ fingerprints ключ╕в у disposable runner; зовн╕шн╕й WSM cache потребу╓ окремого ADR та ручного authorization.
+4. **Не зм╕нювати channel pins у цьому досл╕дженн╕.** `channels.lock.scm` - точний input; його оновлення та автентиф╕кац╕я лишаються окремим release gate #39. Не використовувати `--disable-authentication`.
+5. **Не зам╕нювати Guix покол╕ння rootfs-арх╕вом.** Майбутн╕й install path ма╓ збер╕гати Guix-native system generations ╕ контрольований rollback.
+6. Жодних ф╕зичних диск╕в у CI/QEMU; жодного запуску `guix system init` на host disk.
 
-## п≈п╟п©я─п╬п©п╬п╫п╬п╡п╟п╫п╟ п╪п╬п╢п╣п╩я▄
+## Запропонована модель
 
-### 1. п▒п╟п╥п╬п╡я√ derivations
+### 1. Базов╕ derivations
 
-- Free live image п╠я┐п╢я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ п╥ `systems/live-iso.scm` я┌п╟ `channels.lock.scm` я┤п╣я─п╣п╥ п╫п╟я▐п╡п╫п╦п╧ `scripts/build_iso.sh` (`guix time-machine -C Б─╕ -- system image`).
-- п■п╩я▐ п╪п╟п╧п╠я┐я┌п╫я▄п╬пЁп╬ installable system closure п╬п╨я─п╣п╪п╬ п╢п╬я│п╩я√п╢п╦я┌п╦ derivation п╡я√п╢ typed Guix system configuration. п²п╣ п╡п╡п╟п╤п╟я┌п╦ live ISO пЁп╬я┌п╬п╡п╬я▌ root filesystem п╢п╩я▐ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ п╫п╟ п╢п╦я│п╨.
-- п║п©я√п╩я▄п╫я┐, п╫п╣п╥п╟п╩п╣п╤п╫я┐ п╡я√п╢ п╨п╬п╫п╨я─п╣я┌п╫п╬я≈ п╪п╟я┬п╦п╫п╦ я┤п╟я│я┌п╦п╫я┐ я┌я─п╦п╪п╟я┌п╦ я┐ Free base; hardware-specific firmware я┌п╟ Compatibility packages п╩п╦я┬п╟я┌п╦ п╬п╨я─п╣п╪п╦п╪п╦ derivations я√ п╬п╨я─п╣п╪п╦п╪ lock.
-- п÷п╣я─я┬п╦п╧ п╣я┌п╟п© Б─■ п╬я┌я─п╦п╪п╟п╫п╫я▐ я┌п╦я┘ я│п╟п╪п╦я┘ store outputs я√п╥ п╡п╤п╣ п╟п╡я┌п╬я─п╦п╥п╬п╡п╟п╫п╦я┘ Guix substitute servers, п╟ п╫п╣ п╡п╩п╟я│п╫п╦п╧ mirror.
+- Free live image буду╓ться лише з `systems/live-iso.scm` та `channels.lock.scm` через наявний `scripts/build_iso.sh` (`guix time-machine -C ... -- system image`).
+- Для майбутнього installable system closure окремо досл╕дити derivation в╕д typed Guix system configuration. Не вважати live ISO готовою root filesystem для розгортання на диск.
+- Сп╕льну, незалежну в╕д конкретно╖ машини частину тримати у Free base; hardware-specific firmware та Compatibility packages лишати окремими derivations ╕ окремим lock.
+- Перший етап - отримання тих самих store outputs ╕з вже авторизованих Guix substitute servers, а не власний mirror.
 
-### 2. Provenance п╨п╬п╤п╫п╬пЁп╬ п╟я─я┌п╣я└п╟п╨я┌я┐
+### 2. Provenance кожного артефакту
 
-п÷п╬я┌п╬я┤п╫п╦п╧ build manifest я┐п╤п╣ я└я√п╨я│я┐я■ source commit, profile hash, channel-lock hash, Guix revision/version, п╨п╟п╫п╟п╩п╦ я┌п╟ SHA-256 я└п╟п╧п╩я√п╡. п■п╬ п╫я▄п╬пЁп╬ п╪п╬п╤п╫п╟ п╢п╬п╢п╟я┌п╦ п╩п╦я┬п╣ п©я√я│п╩я▐ п╬п╨я─п╣п╪п╬пЁп╬ review:
+Поточний build manifest уже ф╕ксу╓ source commit, profile hash, channel-lock hash, Guix revision/version, канали та SHA-256 файл╕в. До нього можна додати лише п╕сля окремого review:
 
-- system target/architecture я┌п╟ image type;
-- exact derivation path я√ store output path;
-- output NAR hash/size я┌п╟ я│я┌п╟я┌я┐я│: substitute hit п╟п╠п╬ local build;
-- effective substitute URLs я√ fingerprints **п╡п╤п╣ п╟п╡я┌п╬я─п╦п╥п╬п╡п╟п╫п╦я┘** п╨п╩я▌я┤я√п╡;
-- build log, exit code я√ QEMU acceptance reference п╢п╩я▐ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ п╟я─я┌п╣я└п╟п╨я┌я┐.
+- system target/architecture та image type;
+- exact derivation path ╕ store output path;
+- output NAR hash/size та статус: substitute hit або local build;
+- effective substitute URLs ╕ fingerprints **вже авторизованих** ключ╕в;
+- build log, exit code ╕ QEMU acceptance reference для конкретного артефакту.
 
-SHA-256 ISO п╢п╬п╡п╬п╢п╦я┌я▄ я├я√п╩я√я│п╫я√я│я┌я▄ я└п╟п╧п╩п╟ п╡я√п╢п╫п╬я│п╫п╬ п╪п╟п╫я√я└п╣я│я┌я┐, п╟п╩п╣ я│п╟п╪ п©п╬ я│п╬п╠я√ п╫п╣ я■ п©я√п╢п©п╦я│п╬п╪, п╢п╬п╨п╟п╥п╬п╪ п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╟п╠п╬ п╢п╬п╨п╟п╥п╬п╪ boot. п÷я√п╢п©п╦я│ release manifest Б─■ п╬п╨я─п╣п╪п╟ п╢я√я▐ п╥ я▐п╡п╫п╦п╪ п╡п╩п╟я│п╫п╦п╨п╬п╪ п╨п╩я▌я┤п╟.
+SHA-256 ISO доводить ц╕л╕сн╕сть файла в╕дносно ман╕фесту, але сам по соб╕ не ╓ п╕дписом, доказом походження або доказом boot. П╕дпис release manifest - окрема д╕я з явним власником ключа.
 
-### 3. п÷п╬я─я√п╡п╫я▐п╫п╫я▐ п©я─п╬п╢я┐п╨я┌п╦п╡п╫п╬я│я┌я√
+### 3. Пор╕вняння продуктивност╕
 
-п■п╬ п╠я┐п╢я▄-я▐п╨п╬пЁп╬ performance claim:
+До будь-якого performance claim:
 
-1. п≈п╟я└я√п╨я│я┐п╡п╟я┌п╦ я┌п╬я┤п╫я√ source SHA, Guix п╡п╣я─я│я√я▌, п╬п╠п╦п╢п╡п╟ lock inputs, machine/runner resources я√ я│я┌п╟п╫ store.
-2. п²п╟ я┤п╦я│я┌п╬п╪я┐ disposable runner п╡п╦п╪я√я─я▐я┌п╦ cold build п╠п╣п╥ п╩п╬п╨п╟п╩я▄п╫п╦я┘ store outputs.
-3. п²п╟ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐ lock п©п╬п╡я┌п╬я─п╦я┌п╦ build я√п╥ п╢п╬я│я┌я┐п©п╫п╦п╪п╦ п╟п╡я┌п╬я─п╦п╥п╬п╡п╟п╫п╦п╪п╦ substitutes; п╥п╟п©п╦я│п╟я┌п╦ hit/miss п╢п╩я▐ closure, п╬п╠я│я▐пЁ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ я√ п╩п╬п╨п╟п╩я▄п╫п╬я≈ п╥п╠я√я─п╨п╦.
-4. п÷п╬я─я√п╡п╫я▐я┌п╦ п╫п╣ п╩п╦я┬п╣ я┤п╟я│ `guix system image`, п╟ п╧ п©п╬п╡п╫п╦п╧ п╪п╟п╧п╠я┐я┌п╫я√п╧ install path п©я√я│п╩я▐ п╧п╬пЁп╬ я─п╣п╟п╩я√п╥п╟я├я√я≈. п²п╣ п╡п╦п╢п╟п╡п╟я┌п╦ я┬п╡п╦п╢я┬п╦п╧ live-ISO build п╥п╟ я┬п╡п╦п╢я┬я┐ я√п╫я│я┌п╟п╩я▐я├я√я▌ п·п║.
-5. п■п╩я▐ я│я┌п╟п╠я√п╩я▄п╫п╬пЁп╬ п©п╬я─я√п╡п╫я▐п╫п╫я▐ Б─■ я┴п╬п╫п╟п╧п╪п╣п╫я┬п╣ п©'я▐я┌я▄ п©п╬п╡я┌п╬я─я√п╡, п╪п╣п╢я√п╟п╫я┐ я┌п╟ я─п╬п╥п╨п╦п╢; п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦ п╡п╤п╣ п╢п╬п╢п╟п╫я√ PSI/zram observations я√п╥ [#375](https://github.com/juv4uk/wsm-desktop/pull/375), п╟п╩п╣ п╫п╣ я┌я─п╟п╨я┌я┐п╡п╟я┌п╦ system-wide pressure я▐п╨ п©я─п╦я┤п╦п╫п╫п╦п╧ п╡п©п╩п╦п╡ п╬п╢п╫п╬пЁп╬ workload.
-6. п■п╩я▐ п╡п╦п╠я─п╟п╫п╦я┘ derivations п╡п╦п╨п╬п╫п╟я┌п╦ п©п╬п╡я┌п╬я─п╫я┐ п╥п╠я√я─п╨я┐/п╫п╣п╥п╟п╩п╣п╤п╫п╣ п©п╬я─я√п╡п╫я▐п╫п╫я▐ я┤п╣я─п╣п╥ я┬я┌п╟я┌п╫я√ Guix п╪п╣я┘п╟п╫я√п╥п╪п╦. п▒я┐п╢я▄-я▐п╨п╟ я─я√п╥п╫п╦я├я▐ п╠п╩п╬п╨я┐я■ п©я┐п╠п╩я√п╨п╟я├я√я▌ я▐п╨ п©п╣я─п╣п╡я√я─п╣п╫п╬пЁп╬ substitute.
+1. Заф╕ксувати точн╕ source SHA, Guix верс╕ю, обидва lock inputs, machine/runner resources ╕ стан store.
+2. На чистому disposable runner вим╕ряти cold build без локальних store outputs.
+3. На тому самому lock повторити build ╕з доступними авторизованими substitutes; записати hit/miss для closure, обсяг завантаження ╕ локально╖ зб╕рки.
+4. Пор╕вняти не лише час `guix system image`, а й повний майбутн╕й install path п╕сля його реал╕зац╕╖. Не видавати швидший live-ISO build за швидшу ╕нсталяц╕ю ОС.
+5. Для стаб╕льного пор╕вняння - щонайменше п'ять повтор╕в, мед╕ану та розкид; використати вже додан╕ PSI/zram observations ╕з [#375](https://github.com/juv4uk/wsm-desktop/pull/375), але не трактувати system-wide pressure як причинний вплив одного workload.
+6. Для вибраних derivations виконати повторну зб╕рку/незалежне пор╕вняння через штатн╕ Guix механ╕зми. Будь-яка р╕зниця блоку╓ публ╕кац╕ю як перев╕реного substitute.
 
-п²п╟я▐п╡п╫я√я│я┌я▄ п╡п╦я│п╬п╨п╬я≈ п╥п╟пЁп╟п╩я▄п╫п╬я≈ п╢п╬я│я┌я┐п©п╫п╬я│я┌я√ substitutes я┐ Guix QA п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄, я┴п╬ п╨п╬п╫п╨я─п╣я┌п╫п╦п╧ WSM closure п╡п╤п╣ я■ п╫п╟ я│п╣я─п╡п╣я─я√; availability п©п╬я┌я─я√п╠п╫п╬ п╪я√я─я▐я┌п╦ п╢п╩я▐ я┌п╬я┤п╫п╦я┘ store paths я√ pinned inputs ([Guix QA](https://qa.guix.gnu.org/branch/master), [Bordeaux build farm](https://bordeaux.guix.gnu.org/)).
+Наявн╕сть високо╖ загально╖ доступност╕ substitutes у Guix QA не доводить, що конкретний WSM closure вже ╓ на сервер╕; availability потр╕бно м╕ряти для точних store paths ╕ pinned inputs ([Guix QA](https://qa.guix.gnu.org/branch/master), [Bordeaux build farm](https://bordeaux.guix.gnu.org/)).
 
-## п∙я┌п╟п©п╦ я┌п╟ acceptance gates
+## Етапи та acceptance gates
 
-| п∙я┌п╟п© | п═п╣п╥я┐п╩я▄я┌п╟я┌ | пёп╪п╬п╡п╟ п©п╣я─п╣я┘п╬п╢я┐ |
+| Етап | Результат | Умова переходу |
 | --- | --- | --- |
-| A. Baseline | Cold build / warm build / substitute hit-rate п╢п╩я▐ Free live image | п╒п╬я┤п╫я√ lock, host resources, п╩п╬пЁп╦ я┌п╟ п©'я▐я┌я▄ п╡п╦п╪я√я─я√п╡ |
-| B. Store provenance | Manifest п©п╬п╡'я▐п╥я┐я■ derivation, store output, NAR я┌п╟ source inputs | п÷п╣я─п╣п╡я√я─п╣п╫я√ SHA я√ п©я√п╢п©п╦я│/authorized key; п╤п╬п╢п╫п╬пЁп╬ п╫п╣п╡я√п╢п╬п╪п╬пЁп╬ trust root |
-| C. Independent reproducibility | п■я─я┐пЁп╦п╧ runner п╬я┌я─п╦п╪я┐я■ п©п╬п╠я√я┌п╬п╡п╬ я┐п╥пЁп╬п╢п╤п╣п╫п╦п╧ output | `guix challenge` п╟п╠п╬ п╡я√п╢п©п╬п╡я√п╢п╫п╦п╧ `--rounds` gate я┐я│п©я√я┬п╫п╦п╧ |
-| D. QEMU acceptance | п╒п╬я┤п╫п╦п╧ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╦п╧ п╬п╠я─п╟п╥ п╥п╟п╡п╟п╫я┌п╟п╤я┐я■я┌я▄я│я▐ п╡ disposable QEMU/OVMF | Serial marker, exact image digest, exit code; boot п╫п╣ п©я√п╢п╪я√п╫я▐я■я┌я▄я│я▐ build |
-| E. Install-path evaluation | Guix-native deployment я│п©п╬п╤п╦п╡п╟я■ prebuilt closure, п╥п╠п╣я─я√пЁп╟я▌я┤п╦ generation/rollback semantics | п·п╨я─п╣п╪п╦п╧ review Guix backend я√ я─я┐я┤п╫п╦п╧ acceptance п╢п╬ п╠я┐п╢я▄-я▐п╨п╬я≈ п╪я┐я┌п╟я├я√я≈ п╢п╦я│п╨п╟ |
+| A. Baseline | Cold build / warm build / substitute hit-rate для Free live image | Точн╕ lock, host resources, логи та п'ять вим╕р╕в |
+| B. Store provenance | Manifest пов'язу╓ derivation, store output, NAR та source inputs | Перев╕рен╕ SHA ╕ п╕дпис/authorized key; жодного нев╕домого trust root |
+| C. Independent reproducibility | Другий runner отриму╓ поб╕тово узгоджений output | `guix challenge` або в╕дпов╕дний `--rounds` gate усп╕шний |
+| D. QEMU acceptance | Точний опубл╕кований образ завантажу╓ться в disposable QEMU/OVMF | Serial marker, exact image digest, exit code; boot не п╕дм╕ня╓ться build |
+| E. Install-path evaluation | Guix-native deployment спожива╓ prebuilt closure, збер╕гаючи generation/rollback semantics | Окремий review Guix backend ╕ ручний acceptance до будь-яко╖ мутац╕╖ диска |
 
-п∙я┌п╟п© E п╫п╣ п╡я┘п╬п╢п╦я┌я▄ я┐ я├п╣п╧ PR я√ п╫п╣ п╢п╬п╥п╡п╬п╩я▐я■ я─п╣п╟п╩я√п╥я┐п╡п╟я┌п╦ destructive apply. п÷п╬я┌п╬я┤п╫п╦п╧ installer backend я┴п╣ п╫п╣ п╡п╦п╨п╬п╫я┐я■ п©п╬п╡п╫п╦п╧ physical deployment; я├п╣п╧ п©п╩п╟п╫ п╫п╣ п╥п╪я√п╫я▌я■ п╧п╬пЁп╬ я│я┌п╟я┌я┐я│я┐.
+Етап E не входить у цей PR ╕ не дозволя╓ реал╕зувати destructive apply. Поточний installer backend ще не викону╓ повний physical deployment; цей план не зм╕ню╓ його статусу.
 
-## п▓п╦я│п╫п╬п╡п╬п╨
+## Висновок
 
-п≈п╟п©п╬п╥п╦я┤я┐я■п╪п╬ п╥ Omarchy **я√п╢п╣я▌ п╫п╣ п©п╬п╡я┌п╬я─я▌п╡п╟я┌п╦ п╬п╢п╫п╟п╨п╬п╡я┐ я─п╬п╠п╬я┌я┐ п©я─п╦ п╨п╬п╤п╫я√п╧ я√п╫я│я┌п╟п╩я▐я├я√я≈**, п╟ п╫п╣ п╧п╬пЁп╬ root-image unpack implementation. п■п╩я▐ WSM п╨п╟п╫п╢п╦п╢п╟я┌ Б─■ п©п╣я─п╣п╡я√я─п╣п╫п╣ п©п╬п╡я┌п╬я─п╫п╣ п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐ Guix store outputs я√п╥ я┌п╬я┤п╫п╦п╪п╦ pinned inputs, п╟п╡я┌п╬я─п╦п╥п╬п╡п╟п╫п╦п╪п╦ п©я√п╢п©п╦я│п╟п╪п╦ п╧ п©п╬п╡п╫п╬я▌ provenance. п÷п╬п╨п╦ я┴п╬ я├п╣ п©п╩п╟п╫ п╢п╬я│п╩я√п╢п╤п╣п╫п╫я▐; channel locks, substitute trust, live recipe, system backend я√ rollback п╫п╣ п╥п╪я√п╫я▌я▌я┌я▄я│я▐.
+Запозичу╓мо з Omarchy **╕дею не повторювати однакову роботу при кожн╕й ╕нсталяц╕╖**, а не його root-image unpack implementation. Для WSM кандидат - перев╕рене повторне використання Guix store outputs ╕з точними pinned inputs, авторизованими п╕дписами й повною provenance. Поки що це план досл╕дження; channel locks, substitute trust, live recipe, system backend ╕ rollback не зм╕нюються.

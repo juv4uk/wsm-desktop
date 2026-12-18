@@ -5,13 +5,25 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 WORKFLOW = ROOT / ".github" / "workflows" / "fpc-wasi-build.yml"
 LEGACY_RECIPE = ROOT / "wsm" / "packages" / "fpc-wasi.scm"
 
 
 class FpcWasiToolchainTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = WORKFLOW.read_text(encoding="utf-8")
+        self.text = read_source_text(WORKFLOW)
 
     def test_the_active_workflow_fetches_the_wasip1_target(self) -> None:
         self.assertIn(

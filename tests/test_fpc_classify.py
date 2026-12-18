@@ -8,12 +8,24 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 SRC = ROOT / "tools" / "pascal" / "wsm_classify.pas"
 
 
 class FpcClassifierContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = read_source_text(SRC)
 
     def test_native_subsystem_set_is_explicit(self) -> None:
         names = set(re.findall(r"\(Name: '([a-z]+)'", self.pas))
@@ -54,7 +66,7 @@ class FpcClassifierContractTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = read_source_text(SRC)
 
     def test_no_write_path(self) -> None:
         for forbidden in ("Rewrite(", "Append(", "fpWrite"):

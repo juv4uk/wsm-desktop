@@ -22,12 +22,12 @@
     "notes": null
   },
   "toolchain": {
-    "compiler": "п я√я│я┌п╬я┤п╨п╟, п╥я√п╠я─п╟п╫п╟ FPC 3.3.1",
-    "compiler_build": "п╢п╤п╣я─п╣п╩п╟ FPC d180d7182c",
+    "compiler": "К╕сточка, з╕брана FPC 3.3.1",
+    "compiler_build": "джерела FPC d180d7182c",
     "flags": null
   },
   "workload": {
-    "name": "п╨п╬я─п©я┐я│п╫п╦п╧ п╡п╦п╪я√я─",
+    "name": "корпусний вим╕р",
     "corpus": "kernel/src/*.pas",
     "files": 25,
     "command": "make -C tools/pascal kistochka-corpus-bench"
@@ -38,19 +38,19 @@
     "discarded_first_run": false
   },
   "results": [
-    { "metric": "sum_of_best_times", "value": 51.0, "unit": "ms", "stat": "total", "state": "measured", "note": "я│я┌п╟я─п╟ п╡п╣я─я│я√я▐ я│п╨я─п╦п©я┌я┐: п╫п╟п╧п╨я─п╟я┴п╦п╧ я┤п╟я│ п╨п╬п╤п╫п╬пЁп╬ я└п╟п╧п╩п╟" },
-    { "metric": "slowest_file_wsm.kernel_irq.pas", "value": 3.0, "unit": "ms", "stat": "best", "state": "measured", "note": "wsm.vmmouse.pas, wsm.serial.pas, wsm.scene_bridge.pas, wsm.runtime.pas - п©п╬ 2 п╪я│" }
+    { "metric": "sum_of_best_times", "value": 51.0, "unit": "ms", "stat": "total", "state": "measured", "note": "стара верс╕я скрипту: найкращий час кожного файла" },
+    { "metric": "slowest_file_wsm.kernel_irq.pas", "value": 3.0, "unit": "ms", "stat": "best", "state": "measured", "note": "wsm.vmmouse.pas, wsm.serial.pas, wsm.scene_bridge.pas, wsm.runtime.pas - по 2 мс" }
   ],
   "quality": {
     "files_total": 25,
     "files_accepted": 24,
     "files_stable": null,
-    "rejected": ["1 я└п╟п╧п╩ я√п╥ 25 п╫п╣ п©я─п╦п╧п╫я▐я┌п╬; п╫п╟п╥п╡я┐ п╧ п╢я√п╟пЁп╫п╬я│я┌п╦п╨я┐ я│я┌п╟я─п╦п╧ я│п╨я─п╦п©я┌ п╫п╣ п╥п╠п╣я─я√пЁ"],
+    "rejected": ["1 файл ╕з 25 не прийнято; назву й д╕агностику старий скрипт не збер╕г"],
     "noise": null
   },
   "comparability": {
     "comparable_with": [],
-    "not_comparable_reason": "п░пЁя─п╣пЁя┐п╡п╟п╫п╫я▐ best-per-file, п╟ п╫п╣ п╪п╣п╢я√п╟п╫п╟; п╠я┐п╢я▄-я▐п╨я√ п©я√п╥п╫я√я┬я√ п╪п╣п╢я√п╟п╫п╦ п╥ я├я√я■я▌ я┌п╬я┤п╨п╬я▌ п╫п╣ п©п╬я─я√п╡п╫я▌п╡п╟п╫я√. п║п╟п╪ п╤я┐я─п╫п╟п╩ я├п╣ п©я─я▐п╪п╬ п╥п╟п╥п╫п╟я┤п╟я■."
+    "not_comparable_reason": "Агрегування best-per-file, а не мед╕ана; будь-як╕ п╕зн╕ш╕ мед╕ани з ц╕╓ю точкою не пор╕внюван╕. Сам журнал це прямо зазнача╓."
   },
   "raw": {
     "path": "docs/performance/KISTOCHKA-BENCHMARKS.md",
@@ -61,8 +61,8 @@
     "reconstructed": true,
     "source_paths": ["docs/performance/KISTOCHKA-BENCHMARKS.md"],
     "confidence": "high",
-    "notes": "п║п╦я─п╬пЁп╬ п╩п╬пЁя┐ CI п╫п╣п╪п╟я■ п╡ я─п╣п©п╬п╥п╦я┌п╬я─я√я≈; я■п╢п╦п╫п╦п╧ я─я▐п╢п╬п╨ я├п╦я┌я┐я■я┌я▄я│я▐ п╡ п╤я┐я─п╫п╟п╩я√. stable/files п╫п╣ п╢я─я┐п╨я┐п╡п╟п╡я│я▐, я┌п╬п╪я┐ null (unknown), п╫п╣ п╫я┐п╩я▄."
+    "notes": "Сирого логу CI нема╓ в репозитор╕╖; ╓диний рядок циту╓ться в журнал╕. stable/files не друкувався, тому null (unknown), не нуль."
   },
-  "conclusion": "п÷п╣я─я┬п╟ п╨п╬я─п©я┐я│п╫п╟ я┌п╬я┤п╨п╟ п╡я√п╢п╩я√п╨я┐, п╫п╣ п╢п╬п╨п╟п╥ п©я─п╦я│п╨п╬я─п╣п╫п╫я▐. 24 п╥ 25 я└п╟п╧п╩я√п╡ п©я─п╦п╧п╫я▐я┌п╬, п╡я√п╢п╪п╬п╡я┐ п╫п╣ п╢я√п╟пЁп╫п╬я│я┌п╬п╡п╟п╫п╬.",
-  "next_action": "п²п╬п╡п╟ я│п╣я─я√я▐ п╥ п╪п╣п╢я√п╟п╫п╟п╪п╦ я√ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐п╪ п╫п╟п╥п╡ п╡я√п╢п╪п╬п╡"
+  "conclusion": "Перша корпусна точка в╕дл╕ку, не доказ прискорення. 24 з 25 файл╕в прийнято, в╕дмову не д╕агностовано.",
+  "next_action": "Нова сер╕я з мед╕анами ╕ збереженням назв в╕дмов"
 }

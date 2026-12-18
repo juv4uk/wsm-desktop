@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_hw_report: розбір звіту hwcheck і відмови на хибному вході.
-  Перевіряються лише чисті відмови — файлової системи не торкаємось.
+{ �������� vy_hw_report: ���¦� �צ�� hwcheck � צ����� �� ������� ���Ħ.
+  ����צ������� ���� ���Ԧ צ����� - ������ϧ ������� �� ����������.
 
-  Запуск: vy_hw_report_selftest --selftest }
+  ������: vy_hw_report_selftest --selftest }
 
 program vy_hw_report_selftest;
 
@@ -28,40 +28,40 @@ begin
   end;
 end;
 
-{ Відмова мусить бути непорожньою: мовчазне прийняття хибного звіту гірше
-  за будь-яке повідомлення. }
+{ ������� ������ ���� �����������: �������� ��������� ������� �צ�� Ǧ���
+  �� ����-��� ��צ��������. }
 procedure ExpectReject(const Name, Json: string);
 var
   Info: THwReportInfo;
   Err: string;
 begin
   Err := HwReportCheck(Json, Info);
-  Check(Name, Err <> '', 'прийнято без причини');
+  Check(Name, Err <> '', #$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF' '#$C2#$C5#$DA' '#$D0#$D2#$C9#$DE#$C9#$CE#$C9'');
 end;
 
 procedure TestNotJson;
 begin
-  ExpectReject('порожній рядок відхиляється', '');
-  ExpectReject('сміття відхиляється', 'не json');
-  ExpectReject('обірваний об''єкт відхиляється', '{"schema_version": "1.0"');
-  ExpectReject('обірваний масив відхиляється', '[1, 2');
+  ExpectReject(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', '');
+  ExpectReject(#$D3#$CD#$A6#$D4#$D4#$D1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', #$CE#$C5' json');
+  ExpectReject(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$CF#$C2''''#$A4#$CB#$D4' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', '{"schema_version": "1.0"');
+  ExpectReject(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$CD#$C1#$D3#$C9#$D7' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', '[1, 2');
 end;
 
 procedure TestNotObject;
 begin
-  ExpectReject('масив не є звітом', '[]');
-  ExpectReject('рядок не є звітом', '"текст"');
-  ExpectReject('число не є звітом', '42');
-  ExpectReject('null не є звітом', 'null');
+  ExpectReject(#$CD#$C1#$D3#$C9#$D7' '#$CE#$C5' '#$A4' '#$DA#$D7#$A6#$D4#$CF#$CD'', '[]');
+  ExpectReject(#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$A4' '#$DA#$D7#$A6#$D4#$CF#$CD'', '"'#$D4#$C5#$CB#$D3#$D4'"');
+  ExpectReject(#$DE#$C9#$D3#$CC#$CF' '#$CE#$C5' '#$A4' '#$DA#$D7#$A6#$D4#$CF#$CD'', '42');
+  ExpectReject('null '#$CE#$C5' '#$A4' '#$DA#$D7#$A6#$D4#$CF#$CD'', 'null');
 end;
 
 procedure TestMissingFields;
 begin
-  ExpectReject('без schema_version', '{}');
-  ExpectReject('без report_id', '{"schema_version": "1.0"}');
-  ExpectReject('без collected_at',
+  ExpectReject(#$C2#$C5#$DA' schema_version', '{}');
+  ExpectReject(#$C2#$C5#$DA' report_id', '{"schema_version": "1.0"}');
+  ExpectReject(#$C2#$C5#$DA' collected_at',
     '{"schema_version": "1.0", "report_id": "abc-123"}');
-  ExpectReject('без environment',
+  ExpectReject(#$C2#$C5#$DA' environment',
     '{"schema_version": "1.0", "report_id": "abc-123", "collected_at": "2026-01-01T00:00:00Z"}');
 end;
 
@@ -70,20 +70,20 @@ var
   Info: THwReportInfo;
   Err: string;
 begin
-  { Схема 2.x не підтримується — мусить бути явна відмова, а не мовчазний розбір. }
+  { ����� 2.x �� Ц�����դ���� - ������ ���� ���� צ�����, � �� ��������� ���¦�. }
   Err := HwReportCheck('{"schema_version": "2.0"}', Info);
-  Check('схема 2.x відхиляється', Err <> '', 'прийнято');
-  Check('у відмові названо версію', Pos('2.0', Err) > 0, Err);
+  Check(#$D3#$C8#$C5#$CD#$C1' 2.x '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', Err <> '', #$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF'');
+  Check(#$D5' '#$D7#$A6#$C4#$CD#$CF#$D7#$A6' '#$CE#$C1#$DA#$D7#$C1#$CE#$CF' '#$D7#$C5#$D2#$D3#$A6#$C0'', Pos('2.0', Err) > 0, Err);
 end;
 
 procedure TestInfoReset;
 var
   Info: THwReportInfo;
 begin
-  { Хибний вхід не має лишати в Info слідів попереднього розбору. }
+  { ������ �Ȧ� �� ��� ������ � Info �̦Ħ� ������������ �������. }
   HwReportCheck('{"schema_version": "1.0", "report_id": "abc-123"}', Info);
-  HwReportCheck('не json', Info);
-  Check('після відмови поля скинуто',
+  HwReportCheck(#$CE#$C5' json', Info);
+  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9' '#$D0#$CF#$CC#$D1' '#$D3#$CB#$C9#$CE#$D5#$D4#$CF'',
     (Info.ReportId = '') and (Info.SchemaVersion = ''),
     Info.ReportId + '|' + Info.SchemaVersion);
 end;
@@ -104,33 +104,33 @@ begin
   Info.DeviceCount := 7;
   Info.BootMode := 'uefi';
 
-  { Той самий сеанс робить звіт свіжим, інший — застарілим. }
+  { ��� ����� ����� ������ �צ� �צ���, ����� - �����Ҧ���. }
   HwReportApply(Info, True, Snap);
-  Check('той самий сеанс дає свіжий звіт', Snap.Report = hrsFresh,
+  Check(#$D4#$CF#$CA' '#$D3#$C1#$CD#$C9#$CA' '#$D3#$C5#$C1#$CE#$D3' '#$C4#$C1#$A4' '#$D3#$D7#$A6#$D6#$C9#$CA' '#$DA#$D7#$A6#$D4'', Snap.Report = hrsFresh,
     IntToStr(Ord(Snap.Report)));
-  Check('ідентифікатор перенесено', Snap.ReportId = 'r-1', Snap.ReportId);
-  Check('версія схеми перенесена', Snap.SchemaVersion = '1.0',
+  Check(#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$D0#$C5#$D2#$C5#$CE#$C5#$D3#$C5#$CE#$CF'', Snap.ReportId = 'r-1', Snap.ReportId);
+  Check(#$D7#$C5#$D2#$D3#$A6#$D1' '#$D3#$C8#$C5#$CD#$C9' '#$D0#$C5#$D2#$C5#$CE#$C5#$D3#$C5#$CE#$C1'', Snap.SchemaVersion = '1.0',
     Snap.SchemaVersion);
-  Check('джерело називає кількість PCI', Snap.ReportSource = 'hwcheck, 7 PCI',
+  Check(#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CE#$C1#$DA#$C9#$D7#$C1#$A4' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' PCI', Snap.ReportSource = 'hwcheck, 7 PCI',
     Snap.ReportSource);
-  Check('прошивка uefi перенесена', Snap.Firmware = 'uefi', Snap.Firmware);
+  Check(#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C1' uefi '#$D0#$C5#$D2#$C5#$CE#$C5#$D3#$C5#$CE#$C1'', Snap.Firmware = 'uefi', Snap.Firmware);
 
   FillChar(Snap, SizeOf(Snap), 0);
   HwReportApply(Info, False, Snap);
-  Check('інший сеанс дає застарілий звіт', Snap.Report = hrsStale,
+  Check(#$A6#$CE#$DB#$C9#$CA' '#$D3#$C5#$C1#$CE#$D3' '#$C4#$C1#$A4' '#$DA#$C1#$D3#$D4#$C1#$D2#$A6#$CC#$C9#$CA' '#$DA#$D7#$A6#$D4'', Snap.Report = hrsStale,
     IntToStr(Ord(Snap.Report)));
 
-  { Невідомий режим завантаження не має затирати прошивку. }
+  { ��צ����� ����� ������������ �� ��� �������� ��������. }
   FillChar(Snap, SizeOf(Snap), 0);
   Snap.Firmware := 'uefi';
-  Info.BootMode := 'щось інше';
+  Info.BootMode := #$DD#$CF#$D3#$D8' '#$A6#$CE#$DB#$C5'';
   HwReportApply(Info, True, Snap);
-  Check('невідомий режим не затирає прошивку', Snap.Firmware = 'uefi',
+  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$CE#$C5' '#$DA#$C1#$D4#$C9#$D2#$C1#$A4' '#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$D5'', Snap.Firmware = 'uefi',
     Snap.Firmware);
 
   Info.BootMode := 'bios';
   HwReportApply(Info, True, Snap);
-  Check('bios переноситься', Snap.Firmware = 'bios', Snap.Firmware);
+  Check('bios '#$D0#$C5#$D2#$C5#$CE#$CF#$D3#$C9#$D4#$D8#$D3#$D1'', Snap.Firmware = 'bios', Snap.Firmware);
 end;
 
 begin
@@ -144,7 +144,7 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_hw_report: самотест');
+  WriteLn('vy_hw_report: '#$D3#$C1#$CD#$CF#$D4#$C5#$D3#$D4'');
   TestNotJson;
   TestNotObject;
   TestMissingFields;
@@ -152,12 +152,12 @@ begin
   TestInfoReset;
   TestApply;
   WriteLn;
-  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$CE#$C5#$D7#$C4#$C1#$DE': %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('Є невдачі');
+    WriteLn(#$B4' '#$CE#$C5#$D7#$C4#$C1#$DE#$A6'');
     Halt(1);
   end;
-  WriteLn('усі перевірки пройдено');
+  WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF'');
   Halt(0);
 end.

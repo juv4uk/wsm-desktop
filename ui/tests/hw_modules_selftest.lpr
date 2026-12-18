@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самотест зіставлення modalias з modules.alias.
-  Перевіряє порожні й обірвані рядки, некоректні та кінцеві шаблони,
-  повтори modalias, нормалізацію назв модулів і modules.builtin.
-  Усі вхідні дані синтетичні й залишаються в пам'яті.
+  �������� ڦ��������� modalias � modules.alias.
+  ����צ�Ѥ �����Φ � �¦���Φ �����, ��������Φ �� ˦���צ �������,
+  ������� modalias, �����̦��æ� ���� ����̦� � modules.builtin.
+  �Ӧ �Ȧ�Φ ��Φ ��������Φ � ����������� � ���'�Ԧ.
 }
 program hw_modules_selftest;
 
@@ -65,100 +65,100 @@ begin
   Duplicated[0] := DiskModalias;
   Duplicated[1] := DiskModalias;
 
-  WriteLn('== Межі modules.alias ==');
+  WriteLn('== '#$ED#$C5#$D6#$A6' modules.alias ==');
 
   Found := HwModulesFor(One, '', '');
-  Check('порожній modules.alias дає порожній список', Length(Found) = 0);
+  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' modules.alias '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D3#$D0#$C9#$D3#$CF#$CB'', Length(Found) = 0);
 
-  { Перший рядок обірваний: модуля після шаблону немає.
-    Наступний повний рядок має бути прочитаний незалежно. }
+  { ������ ����� �¦������: ������ Ц��� ������� �����.
+    ��������� ������ ����� ��� ���� ���������� ���������. }
   AliasText :=
     'alias pci:v0000' + #10 +
     'alias pci:v0000* nvme-core' + #10;
   Found := HwModulesFor(One, AliasText, '');
-  Check('обірваний рядок пропускається, наступний читається',
+  Check(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D0#$D2#$CF#$D0#$D5#$D3#$CB#$C1#$A4#$D4#$D8#$D3#$D1', '#$CE#$C1#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1'',
     IsSingleModule(Found, 'nvme_core'));
 
-  WriteLn('== Шаблони modalias ==');
+  WriteLn('== '#$FB#$C1#$C2#$CC#$CF#$CE#$C9' modalias ==');
 
-  Check('незакритий шаблон [ не збігається',
+  Check(#$CE#$C5#$DA#$C1#$CB#$D2#$C9#$D4#$C9#$CA' '#$DB#$C1#$C2#$CC#$CF#$CE' [ '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1'',
     not HwFnMatch('pci:[', DiskModalias));
-  Check('клас символів [0-9] зіставляє цифру',
+  Check(#$CB#$CC#$C1#$D3' '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7' [0-9] '#$DA#$A6#$D3#$D4#$C1#$D7#$CC#$D1#$A4' '#$C3#$C9#$C6#$D2#$D5'',
     HwFnMatch('pci:v0000[0-9]*', DiskModalias));
-  Check('заперечений клас [!0-7] зіставляє 8',
+  Check(#$DA#$C1#$D0#$C5#$D2#$C5#$DE#$C5#$CE#$C9#$CA' '#$CB#$CC#$C1#$D3' [!0-7] '#$DA#$A6#$D3#$D4#$C1#$D7#$CC#$D1#$A4' 8',
     HwFnMatch('pci:v0000[!0-7]*', DiskModalias));
-  Check('кінцева * зіставляє решту modalias',
+  Check(#$CB#$A6#$CE#$C3#$C5#$D7#$C1' * '#$DA#$A6#$D3#$D4#$C1#$D7#$CC#$D1#$A4' '#$D2#$C5#$DB#$D4#$D5' modalias',
     HwFnMatch('pci:v0000*', DiskModalias));
 
   WriteLn('== HwInitrdWanted ==');
 
-  { Порожній модалиас не має вимагати initrd. }
-  Check('порожній модалиас не потребує initrd', not HwInitrdWanted(''));
-  { Рішення мусить бути детермінованим: той самий вхід — той самий результат. }
-  Check('рішення про initrd детерміноване',
+  { �����Φ� �������� �� ��� �������� initrd. }
+  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$CD#$CF#$C4#$C1#$CC#$C9#$C1#$D3' '#$CE#$C5' '#$D0#$CF#$D4#$D2#$C5#$C2#$D5#$A4' initrd', not HwInitrdWanted(''));
+  { ������ ������ ���� �����ͦ�������: ��� ����� �Ȧ� - ��� ����� ���������. }
+  Check(#$D2#$A6#$DB#$C5#$CE#$CE#$D1' '#$D0#$D2#$CF' initrd '#$C4#$C5#$D4#$C5#$D2#$CD#$A6#$CE#$CF#$D7#$C1#$CE#$C5'',
     HwInitrdWanted(DiskModalias) = HwInitrdWanted(DiskModalias));
 
   AliasText := 'alias pci:[ nvme-core' + #10;
   Found := HwModulesFor(One, AliasText, '');
-  Check('незакритий [ у modules.alias не породжує модуль',
+  Check(#$CE#$C5#$DA#$C1#$CB#$D2#$C9#$D4#$C9#$CA' [ '#$D5' modules.alias '#$CE#$C5' '#$D0#$CF#$D2#$CF#$C4#$D6#$D5#$A4' '#$CD#$CF#$C4#$D5#$CC#$D8'',
     Length(Found) = 0);
 
   AliasText := 'alias pci:v0000* nvme-core' + #10;
   Found := HwModulesFor(One, AliasText, '');
-  Check('кінцева * у modules.alias знаходить модуль',
+  Check(#$CB#$A6#$CE#$C3#$C5#$D7#$C1' * '#$D5' modules.alias '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$D8' '#$CD#$CF#$C4#$D5#$CC#$D8'',
     IsSingleModule(Found, 'nvme_core'));
 
-  WriteLn('== Повтори й назви модулів ==');
+  WriteLn('== '#$F0#$CF#$D7#$D4#$CF#$D2#$C9' '#$CA' '#$CE#$C1#$DA#$D7#$C9' '#$CD#$CF#$C4#$D5#$CC#$A6#$D7' ==');
 
   Found := HwModulesFor(Duplicated, AliasText, '');
-  Check('повторений modalias не дублює модуль',
+  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$C5#$CE#$C9#$CA' modalias '#$CE#$C5' '#$C4#$D5#$C2#$CC#$C0#$A4' '#$CD#$CF#$C4#$D5#$CC#$D8'',
     IsSingleModule(Found, 'nvme_core'));
 
   AliasText :=
     'alias pci:v0000* nvme-core' + #10 +
     'alias pci:v0000* nvme-core' + #10;
   Found := HwModulesFor(One, AliasText, '');
-  Check('повторені записи alias не дублюють модуль',
+  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$C5#$CE#$A6' '#$DA#$C1#$D0#$C9#$D3#$C9' alias '#$CE#$C5' '#$C4#$D5#$C2#$CC#$C0#$C0#$D4#$D8' '#$CD#$CF#$C4#$D5#$CC#$D8'',
     IsSingleModule(Found, 'nvme_core'));
 
   AliasText := 'alias pci:v0000* nvme-core' + #10;
   Found := HwModulesFor(One, AliasText, 'kernel/drivers/nvme/nvme-core.ko' + #10);
-  Check('вбудований модуль із дефісом виключається',
+  Check(#$D7#$C2#$D5#$C4#$CF#$D7#$C1#$CE#$C9#$CA' '#$CD#$CF#$C4#$D5#$CC#$D8' '#$A6#$DA' '#$C4#$C5#$C6#$A6#$D3#$CF#$CD' '#$D7#$C9#$CB#$CC#$C0#$DE#$C1#$A4#$D4#$D8#$D3#$D1'',
     Length(Found) = 0);
 
   WriteLn('== HwBootMode ==');
 
-  { Три стани за трьома деревами. Корінь тимчасовий, щоб не залежати
-    від машини, на якій іде тест. }
+  { ��� ����� �� ������ ��������. ��Ҧ�� ����������, ��� �� ��������
+    צ� ������, �� �˦� ��� ����. }
   Base := GetTempDir(False) + 'hwboot-' + IntToStr(Random(1000000));
   ForceDirectories(Base + '/sys/firmware/efi');
-  Check('є efi — uefi', HwBootMode(Base) = 'uefi');
+  Check(#$A4' efi - uefi', HwBootMode(Base) = 'uefi');
 
   RemoveDir(Base + '/sys/firmware/efi');
-  Check('є firmware без efi — bios', HwBootMode(Base) = 'bios');
+  Check(#$A4' firmware '#$C2#$C5#$DA' efi - bios', HwBootMode(Base) = 'bios');
 
   RemoveDir(Base + '/sys/firmware');
   RemoveDir(Base + '/sys');
-  Check('немає нічого — unknown', HwBootMode(Base) = 'unknown');
-  Check('неіснуючий корінь — unknown',
-    HwBootMode(Base + '/немає') = 'unknown');
+  Check(#$CE#$C5#$CD#$C1#$A4' '#$CE#$A6#$DE#$CF#$C7#$CF' - unknown', HwBootMode(Base) = 'unknown');
+  Check(#$CE#$C5#$A6#$D3#$CE#$D5#$C0#$DE#$C9#$CA' '#$CB#$CF#$D2#$A6#$CE#$D8' - unknown',
+    HwBootMode(Base + '/'#$CE#$C5#$CD#$C1#$A4'') = 'unknown');
 
   RemoveDir(Base);
 
   WriteLn('== HwBuildScheme ==');
 
-  { Ціле дерево: база модулів, один пристрій PCI і ознака EFI.
-    Без бази модулів функція мусить відмовити з причиною, а не
-    повернути порожній текст. }
+  { ��� ������: ���� ����̦�, ���� �����Ҧ� PCI � ������ EFI.
+    ��� ���� ����̦� ����æ� ������ צ������� � ��������, � ��
+    ��������� �����Φ� �����. }
   SchemeBase := GetTempDir(False) + 'hwscheme-' + IntToStr(Random(1000000));
   SchemeOk := HwBuildScheme(SchemeBase, SchemeText, SchemeErr);
-  Check('без бази модулів відмова', not SchemeOk);
-  Check('відмова має причину', SchemeErr <> '');
+  Check(#$C2#$C5#$DA' '#$C2#$C1#$DA#$C9' '#$CD#$CF#$C4#$D5#$CC#$A6#$D7' '#$D7#$A6#$C4#$CD#$CF#$D7#$C1'', not SchemeOk);
+  Check(#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$CD#$C1#$A4' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5'', SchemeErr <> '');
 
   ForceDirectories(SchemeBase + '/lib/modules/6.18');
-  { Клас bc01 це накопичувач: саме такі пристрої HwInitrdWanted вважає
-    потрібними в initrd. Мережева карта (bc02) туди не потрапляє за
-    задумом, тож брати її для перевірки було б неправильно. }
+  { ���� bc01 �� �����������: ���� ��˦ ������ϧ HwInitrdWanted ������
+    ���Ҧ����� � initrd. �������� ����� (bc02) ���� �� �������Ѥ ��
+    �������, ��� ����� �� ��� ����צ��� ���� � �����������. }
   WriteFileText(SchemeBase + '/lib/modules/6.18/modules.alias',
     'alias pci:v00008086d0000A102* ahci' + #10);
   WriteFileText(SchemeBase + '/lib/modules/6.18/modules.builtin', '');
@@ -168,36 +168,36 @@ begin
   ForceDirectories(SchemeBase + '/sys/firmware/efi');
 
   SchemeOk := HwBuildScheme(SchemeBase, SchemeText, SchemeErr);
-  Check('з базою модулів будується', SchemeOk);
-  Check('помилки немає', SchemeErr = '');
-  Check('модуль накопичувача потрапив у текст', Pos('ahci', SchemeText) > 0);
-  Check('режим завантаження uefi у тексті', Pos('uefi', SchemeText) > 0);
-  Check('текст не порожній', Length(SchemeText) > 0);
+  Check(#$DA' '#$C2#$C1#$DA#$CF#$C0' '#$CD#$CF#$C4#$D5#$CC#$A6#$D7' '#$C2#$D5#$C4#$D5#$A4#$D4#$D8#$D3#$D1'', SchemeOk);
+  Check(#$D0#$CF#$CD#$C9#$CC#$CB#$C9' '#$CE#$C5#$CD#$C1#$A4'', SchemeErr = '');
+  Check(#$CD#$CF#$C4#$D5#$CC#$D8' '#$CE#$C1#$CB#$CF#$D0#$C9#$DE#$D5#$D7#$C1#$DE#$C1' '#$D0#$CF#$D4#$D2#$C1#$D0#$C9#$D7' '#$D5' '#$D4#$C5#$CB#$D3#$D4'', Pos('ahci', SchemeText) > 0);
+  Check(#$D2#$C5#$D6#$C9#$CD' '#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C5#$CE#$CE#$D1' uefi '#$D5' '#$D4#$C5#$CB#$D3#$D4#$A6'', Pos('uefi', SchemeText) > 0);
+  Check(#$D4#$C5#$CB#$D3#$D4' '#$CE#$C5' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA'', Length(SchemeText) > 0);
 
-  { Відбиток заліза: FNV-1a 64 від ВПОРЯДКОВАНИХ унікальних модалиасів.
-    Не перевірявся ніде, хоч від нього залежить, чи вважатиме система
-    залізо тим самим після перезавантаження. }
-  WriteLn('== Відбиток заліза ==');
+  { �������� ��̦��: FNV-1a 64 צ� ������������� �Φ������� �������Ӧ�.
+    �� ����צ����� Φ��, ��� צ� ����� ��������, �� ��������� �������
+    ��̦�� ��� ����� Ц��� ����������������. }
+  WriteLn('== '#$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$DA#$C1#$CC#$A6#$DA#$C1' ==');
   SetLength(FpA, 0);
-  Check('порожній список дає зсув FNV-1a',
+  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D3#$D0#$C9#$D3#$CF#$CB' '#$C4#$C1#$A4' '#$DA#$D3#$D5#$D7' FNV-1a',
         HwFingerprint(FpA) = 'cbf29ce484222325');
   SetLength(FpA, 3); FpA[0] := 'a'; FpA[1] := 'b'; FpA[2] := 'c';
   SetLength(FpB, 3); FpB[0] := 'c'; FpB[1] := 'b'; FpB[2] := 'a';
-  Check('порядок не важливий', HwFingerprint(FpA) = HwFingerprint(FpB));
+  Check(#$D0#$CF#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$D7#$C1#$D6#$CC#$C9#$D7#$C9#$CA'', HwFingerprint(FpA) = HwFingerprint(FpB));
   SetLength(FpB, 3); FpB[0] := 'a'; FpB[1] := 'a'; FpB[2] := 'b';
   SetLength(FpC, 2); FpC[0] := 'a'; FpC[1] := 'b';
-  Check('повтори не важливі', HwFingerprint(FpB) = HwFingerprint(FpC));
+  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$C9' '#$CE#$C5' '#$D7#$C1#$D6#$CC#$C9#$D7#$A6'', HwFingerprint(FpB) = HwFingerprint(FpC));
   SetLength(FpC, 3); FpC[0] := 'a'; FpC[1] := 'b'; FpC[2] := 'd';
-  Check('різні набори дають різні відбитки',
+  Check(#$D2#$A6#$DA#$CE#$A6' '#$CE#$C1#$C2#$CF#$D2#$C9' '#$C4#$C1#$C0#$D4#$D8' '#$D2#$A6#$DA#$CE#$A6' '#$D7#$A6#$C4#$C2#$C9#$D4#$CB#$C9'',
         HwFingerprint(FpA) <> HwFingerprint(FpC));
-  Check('відбиток — 16 шістнадцяткових знаків',
+  Check(#$D7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' - 16 '#$DB#$A6#$D3#$D4#$CE#$C1#$C4#$C3#$D1#$D4#$CB#$CF#$D7#$C9#$C8' '#$DA#$CE#$C1#$CB#$A6#$D7'',
         Length(HwFingerprint(FpA)) = 16);
 
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
     Halt(1);
   end;
   WriteLn('HW_MODULES_SELFTEST_OK');

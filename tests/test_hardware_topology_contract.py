@@ -6,13 +6,25 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 CONTRACT = ROOT / "docs" / "hardware" / "TOPOLOGY-RELATIONSHIPS.md"
 
 
 class HardwareTopologyContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = CONTRACT.read_text(encoding="utf-8")
+        cls.text = read_source_text(CONTRACT)
         cls.lower = cls.text.casefold()
 
     def test_topology_is_report_local_and_typed(self) -> None:

@@ -14,6 +14,18 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 POLICY_LOCKS = {
     "free": ROOT / "channels.lock.scm",
     "compatibility": ROOT / "channels" / "compatibility.lock.scm",
@@ -321,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     lock_path = args.lock or default_lock(args.policy)
     try:
-        text = lock_path.read_text(encoding="utf-8")
+        text = read_source_text(lock_path)
     except OSError as exc:
         print(
             f"check-channels: cannot read {lock_path} for {args.policy} policy: {exc}",
