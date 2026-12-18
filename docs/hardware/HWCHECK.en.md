@@ -6,8 +6,8 @@
 
 - **Status:** PCI-only; CPU ISA, full hardware inventory, and functional acceptance remain `NOT_VERIFIED`.
 
-- Status: **prototype v0.3.0** — read-only evidence collector, not a hardware certification, compatibility score, or end-to-end function test.
-- Critical path: **yes** — the installer consumes this report before it writes to a disk.
+- Status: **prototype v0.3.0** - read-only evidence collector, not a hardware certification, compatibility score, or end-to-end function test.
+- Critical path: **yes** - the installer consumes this report before it writes to a disk.
 
 ## Run
 
@@ -41,10 +41,10 @@ The rule does not change: every fact is either observed or listed in the object'
 
 ### What v0.3 deliberately does not collect
 
-- The partition table (GPT/MBR), filesystem types and bootloader entries — those need block-device reads or external tools, and the collector promises not to touch disks.
-- CPU flags and the ISA level — that is the separate `wsm-cpu-isa/1` contract (`python3 -m wsm_hwcheck.isa`), not a report field.
-- MAC addresses, serial numbers, UUIDs, WWNs — forbidden by the strict-local privacy profile.
-- EDID decoding and connector-to-GPU links — that is #18.
+- The partition table (GPT/MBR), filesystem types and bootloader entries - those need block-device reads or external tools, and the collector promises not to touch disks.
+- CPU flags and the ISA level - that is the separate `wsm-cpu-isa/1` contract (`python3 -m wsm_hwcheck.isa`), not a report field.
+- MAC addresses, serial numbers, UUIDs, WWNs - forbidden by the strict-local privacy profile.
+- EDID decoding and connector-to-GPU links - that is #18.
 - Runtime firmware blobs, except where the kernel itself reported them.
 
 ## Inventory layer (v0.1)

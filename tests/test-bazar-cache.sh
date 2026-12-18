@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # SPDX-FileCopyrightText: 2026 VOLNOSTI authors
 #
-# bazar-cache: п╬п╢п╦п╫ п╥п╟п©п╦я│ п╨п╣я┬я┐ п╥п╟п╪я√п╫п╫п╦п╨я√п╡.
+# bazar-cache: один запис кешу зам╕нник╕в.
 #
-# п÷я─п╬пЁя─п╟п╪п╟ п©п╦я┬п╣ narinfo п▒п∙п≈ п©я√п╢п©п╦я│я┐ п╧ п©п╣я─п╣п╫п╬я│п╦я┌я▄ п╟я─я┘я√п╡ я┐ nar/. п╞п╨я┴п╬ narinfo
-# п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╟я─я┘я√п╡п╬п╪, Guix п╪п╬п╡я┤п╨п╦ п╫п╣ п╥п╫п╟п╧п╢п╣ п╥п╟п╪я√п╫п╫п╦п╨п╟ Б─■ я┌п╬п╪я┐
-# п©п╣я─п╣п╡я√я─я▐я■п╪п╬ я│п╟п╪п╣ п╥п╠я√пЁ, п╟ п╫п╣ б╚я└п╟п╧п╩ я│я┌п╡п╬я─п╦п╡я│я▐б╩.
+# Програма пише narinfo БЕЗ п╕дпису й переносить арх╕в у nar/. Якщо narinfo
+# не зб╕га╓ться з арх╕вом, Guix мовчки не знайде зам╕нника - тому
+# перев╕ря╓мо саме зб╕г, а не "файл створився".
 #
-# п≈п╟п©я┐я│п╨: sh tests/test-bazar-cache.sh
+# Запуск: sh tests/test-bazar-cache.sh
 
 set -eu
 
@@ -29,29 +29,29 @@ trap 'rm -rf "$work"' EXIT
 cache="$work/cache"
 mkdir -p "$cache"
 
-# п°я√п╫я√п╪п╟п╩я▄п╫п╦п╧ NAR: п╥п╟пЁп╬п╩п╬п╡п╬п╨ nix-archive-1 я√ п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨.
+# М╕н╕мальний NAR: заголовок nix-archive-1 ╕ порожн╕й рядок.
 printf 'nix-archive-1' > "$work/empty.nar"
 
-# п╓п╟п╧п╩ п©п╣я─п╣п╢п╟я┤я√ Б─■ я┌п╣, я┴п╬ bazar-cache п÷п∙п═Eп²п·п║п≤п╒п╛ я┐ п╨п╣я┬. п▓я√п╫ п╪я┐я│п╦я┌я▄
-# я√я│п╫я┐п╡п╟я┌п╦: п©я─п╬пЁя─п╟п╪п╟ п╧п╬пЁп╬ п©п╣я─п╣п╪я√я┴я┐я■, п╟ п╫п╣ я│я┌п╡п╬я─я▌я■.
+# Файл передач╕ - те, що bazar-cache ПЕРEНОСИТЬ у кеш. В╕н мусить
+# ╕снувати: програма його перем╕щу╓, а не створю╓.
 cp "$work/empty.nar" "$work/empty.nar.xz"
 
 if ! out=$("$bin" "$work/empty.nar" "$work/empty.nar.xz" hello-1.0 "$cache" 2>&1); then
-  fail "bazar-cache п╥п╟п╡п╣я─я┬п╦п╡я│я▐ п©п╬п╪п╦п╩п╨п╬я▌: $out"
-  echo; echo "п÷п╣я─п╣п╡я√я─п╬п╨: $checks, п╫п╣п╡п╢п╟я┤: $fails"
+  fail "bazar-cache завершився помилкою: $out"
+  echo; echo "Перев╕рок: $checks, невдач: $fails"
   exit 1
 fi
-pass 'п╥п╟п©п╦я│ я│я┌п╡п╬я─п╣п╫п╬'
+pass 'запис створено'
 
-# CLI п╢я─я┐п╨я┐я■ п╢п╡п╟ я√п╪п╣п╫я√ п╡ п╬п╢п╫п╬п╪я┐ я─я▐п╢п╨я┐: <name>-<7hex> <32 nix32>.narinfo.
-# п═п╬п╥п╠я√я─ я─п╬п╠п╦п╪п╬ shell builtin: п╠п╣п╥ п╬п╨я─п╣п╪п╬пЁп╬ п©я─п╬я├п╣я│я┐ awk.
+# CLI друку╓ два ╕мен╕ в одному рядку: <name>-<7hex> <32 nix32>.narinfo.
+# Розб╕р робимо shell builtin: без окремого процесу awk.
 name_hex=
 narinfo=
 extra=
 newline='
 '
 case "$out" in
-  *"$newline"*) fail 'п╡п╦п╡я√п╢ bazar-cache п╪п╟я■ я│п╨п╩п╟п╢п╟я┌п╦я│я▐ п╥ п╬п╢п╫п╬пЁп╬ я─я▐п╢п╨п╟' ;;
+  *"$newline"*) fail 'вив╕д bazar-cache ма╓ складатися з одного рядка' ;;
   *)
     IFS=' ' read -r name_hex narinfo extra <<EOF
 $out
@@ -59,32 +59,32 @@ EOF
     ;;
 esac
 
-[ -n "$name_hex" ] && pass "я√п╪'я▐ п╡п╣я─я│я√я≈: $name_hex" || fail 'я√п╪й╪я▐ п╡п╣я─я│я√я≈ п©п╬я─п╬п╤п╫я■'
-[ -n "$narinfo" ] && pass "narinfo: $narinfo" || fail 'я√п╪й╪я▐ narinfo п©п╬я─п╬п╤п╫я■'
-[ -z "$extra" ] && pass 'я─я√п╡п╫п╬ п╢п╡п╟ п©п╬п╩я▐ я┐ п╡п╦п╡п╬п╢я√' || fail 'п╥п╟п╧п╡я√ п©п╬п╩я▐ я┐ п╡п╦п╡п╬п╢я√ bazar-cache'
+[ -n "$name_hex" ] && pass "╕м'я верс╕╖: $name_hex" || fail '╕м'я верс╕╖ порожн╓'
+[ -n "$narinfo" ] && pass "narinfo: $narinfo" || fail '╕м'я narinfo порожн╓'
+[ -z "$extra" ] && pass 'р╕вно два поля у вивод╕' || fail 'зайв╕ поля у вивод╕ bazar-cache'
 
-[ -f "$cache/$narinfo" ] && pass 'narinfo п╫п╟ п╪я√я│я├я√' || fail "п╫п╣п╪п╟я■ $cache/$narinfo"
-[ -f "$cache/nar/$name_hex.nar.xz" ] && pass 'п╟я─я┘я√п╡ п╫п╟ п╪я√я│я├я√' \
-  || fail "п╫п╣п╪п╟я■ $cache/nar/$name_hex.nar.xz"
+[ -f "$cache/$narinfo" ] && pass 'narinfo на м╕сц╕' || fail "нема╓ $cache/$narinfo"
+[ -f "$cache/nar/$name_hex.nar.xz" ] && pass 'арх╕в на м╕сц╕' \
+  || fail "нема╓ $cache/nar/$name_hex.nar.xz"
 
-# п⌠п╬п╩п╬п╡п╫п╟ п╡п╩п╟я│я┌п╦п╡я√я│я┌я▄: narinfo п╪я┐я│п╦я┌я▄ п╬п©п╦я│я┐п╡п╟я┌п╦ я│п╟п╪п╣ я├п╣п╧ п╟я─я┘я√п╡.
+# Головна властив╕сть: narinfo мусить описувати саме цей арх╕в.
 if [ -f "$cache/$narinfo" ]; then
   if grep -q '^NarHash: sha256:' "$cache/$narinfo"; then
-    pass 'NarHash п╥п╟п©п╦я│п╟п╫п╬'
+    pass 'NarHash записано'
   else
-    fail 'NarHash п╡я√п╢я│я┐я┌п╫я√п╧'
+    fail 'NarHash в╕дсутн╕й'
   fi
   if grep -q '^Signature:' "$cache/$narinfo"; then
-    fail 'narinfo п╪я√я│я┌п╦я┌я▄ Signature, я┘п╬я┤ п╨п╩я▌я┤п╟ п╫п╣ п©п╣я─п╣п╢п╟п╡п╟п╩п╦'
+    fail 'narinfo м╕стить Signature, хоч ключа не передавали'
   else
-    pass 'п╠п╣п╥ Signature'
+    pass 'без Signature'
   fi
 fi
 
 echo
-echo "п÷п╣я─п╣п╡я√я─п╬п╨: $checks, п╫п╣п╡п╢п╟я┤: $fails"
+echo "Перев╕рок: $checks, невдач: $fails"
 if [ "$fails" -gt 0 ]; then
-  echo 'п└ п╫п╣п╡п╢п╟я┤я√' >&2
+  echo '╢ невдач╕' >&2
   exit 1
 fi
-echo 'я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬'
+echo 'ус╕ перев╕рки пройдено'
