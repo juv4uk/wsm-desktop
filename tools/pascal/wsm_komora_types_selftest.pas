@@ -8,7 +8,7 @@
 program wsm_komora_types_selftest;
 
 uses
-  SysUtils, Classes, wsm_komora_types, bazar_sha256;
+  SysUtils, Classes, wsm_sha256, wsm_komora_types, bazar_sha256;
 
 var
   Total, Failed: LongInt;
@@ -49,6 +49,7 @@ end;
 
 var
   Ptr: TKmBlockPtr;
+  Ring: TKmRingRecord;
   Slot, Copy_: TKmSlot;
   Entry: TKmDirEntry;
   Dir: TKmDirHeader;
@@ -79,6 +80,11 @@ begin
   Check('TKmIndexHeader = 64', SizeOf(TKmIndexHeader) = KmIndexHeaderSize);
   Check('TKmIndexEntry = 96', SizeOf(TKmIndexEntry) = KmIndexEntrySize);
   Check('TKmHash = 32', SizeOf(TKmHash) = 32);
+  Check('TKmRingRecord = 128', SizeOf(TKmRingRecord) = KmRingRecordSize);
+  FillChar(Ring, SizeOf(Ring), 0);
+  Check('Ring.IndexRoot @16', Off(@Ring.IndexRoot, @Ring) = 16);
+  Check('Ring.Name @80', Off(@Ring.Name, @Ring) = 80);
+  Check('Ring.Reserved @112', Off(@Ring.Reserved, @Ring) = 112);
 
   { --- похідні сталі --- }
   Check('вбудований вміст до 3840', KmMaxInlineBytes = 3840);
@@ -142,6 +148,9 @@ begin
   Check('Table.DataBlock @56', Off(@Table.DataBlock, @Table) = 56);
   Check('Table.DataBlocks @64', Off(@Table.DataBlocks, @Table) = 64);
   FillChar(IdxH, SizeOf(IdxH), 0);
+  Check('Table.TreeBlock @72', Off(@Table.TreeBlock, @Table) = 72);
+  Check('Table.TreeLevels @80', Off(@Table.TreeLevels, @Table) = 80);
+  Check('Table.Padding @84', Off(@Table.Padding, @Table) = 84);
   Check('IndexHeader.Level @8', Off(@IdxH.Level, @IdxH) = 8);
   Check('IndexHeader.Count @10', Off(@IdxH.Count, @IdxH) = 10);
   FillChar(IdxE, SizeOf(IdxE), 0);
