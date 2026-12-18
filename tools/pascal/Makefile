@@ -641,3 +641,11 @@ wasi-files-selftest: wsm_wasi_files.pas wsm_wasi_files_selftest.pas wsm_wasi_san
 fpc-system-build-selftest: wsm_fpc_system_build_selftest.pas wsm_sens_package_model.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-system-build-selftest wsm_fpc_system_build_selftest.pas
 	cd ../.. && tools/pascal/wsw-fpc-system-build-selftest
+
+# Перекодування цілої ділянки дерева в KOI8-U з перевіркою виконанням.
+# Інструмент — з PR про koi8u-iconv; без нього ціль каже SKIP, а не падає.
+koi8u-convert-area-dry: koi8u-iconv
+	sh tests/koi8u_convert_area.sh \
+		--paths "../../kernel/src/*.pas ../../kernel/*.pas" \
+		--tool ./koi8u-iconv \
+		--verify "make kistochka-selftest" 
