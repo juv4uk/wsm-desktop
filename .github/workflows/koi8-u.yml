@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: KOI8-U standard codec self-test
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/pascal/koi8_u.pas"
+      - "tools/pascal/koi8_u_selftest.pas"
+      - ".github/workflows/koi8-u.yml"
+      - ".github/actions/fpc/**"
+      - "scripts/install-fpc-package.sh"
+      - "scripts/fpc-package.sha256"
+  pull_request:
+    paths:
+      - "tools/pascal/koi8_u.pas"
+      - "tools/pascal/koi8_u_selftest.pas"
+      - ".github/workflows/koi8-u.yml"
+      - ".github/actions/fpc/**"
+      - "scripts/install-fpc-package.sh"
+      - "scripts/fpc-package.sha256"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: koi8-u-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  selftest:
+    name: Compile and test KOI8-U with FPC 3.3.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install checksum-pinned FPC 3.3.1
+        uses: ./.github/actions/fpc
+
+      - name: Verify toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(fpc -iV)" = "3.3.1"
+
+      - name: Compile KOI8-U codec and self-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/koi8-u
+          fpc -O2 -Mobjfpc -Sh -Fu"tools/pascal" \
+            -FU"build/koi8-u" -FE"build/koi8-u" \
+            -o"build/koi8-u/koi8_u_selftest" \
+            tools/pascal/koi8_u_selftest.pas
+
+      - name: Run exhaustive KOI8-U self-test
+        shell: bash
+        run: build/koi8-u/koi8_u_selftest
