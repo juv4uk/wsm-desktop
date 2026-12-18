@@ -496,6 +496,16 @@ begin
     Write(Ord(CodeError));
     Write(', байт ');
     Write(CodeOffset);
+    { Байт мало кому щось каже — даємо ще рядок і стовпець. }
+    if (CodeModule >= 0) and (CodeModule < ModuleCount) then
+    begin
+      LineColumnOf(Modules[CodeModule].Source, Modules[CodeModule].SourceLength,
+        CodeOffset, CodeLine, CodeColumn);
+      Write(', рядок ');
+      Write(CodeLine);
+      Write(', стовпець ');
+      Write(CodeColumn);
+    end;
     if CodeModule < ModuleCount - 1 then
     begin
       { Друкуємо ШЛЯХ, а не ModuleNames: те ім'я навмисно обрізане
