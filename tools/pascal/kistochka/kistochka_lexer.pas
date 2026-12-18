@@ -892,8 +892,11 @@ var
   I, Need, K: LongInt;
   B, MinSecond, MaxSecond: Byte;
 begin
+  { Межа подвійна: і SourceLength, і NUL. Самотест навмисно передає
+    неправильну довжину (перевірка «bad source offset»), і без NUL-межі
+    скан читав би за буфером — runtime error 216. }
   I := 0;
-  while I < SourceLength do
+  while (I < SourceLength) and (Source[I] <> #0) do
   begin
     B := Byte(Source[I]);
     if B < $80 then
@@ -922,7 +925,14 @@ begin
       FirstBadUtf8Byte := I;
       Exit;
     end;
+    { Дві перевірки окремо: за {$B+} `or` не короткозамикається, і
+      друга умова читала б за буфером. }
     if I + Need >= SourceLength then
+    begin
+      FirstBadUtf8Byte := I;
+      Exit;
+    end;
+    if Source[I + Need] = #0 then
     begin
       FirstBadUtf8Byte := I;
       Exit;
@@ -957,7 +967,10 @@ begin
   Result.NumberValue := 0;
 
   { Джерело перевіряємо один раз, на першому токені. }
-  if (L.Offset = 0) and (L.SourceLength > 0) then
+  { Source = nil — це окремий випадок «порожнє джерело», його ловить
+    leInvalidSource нижче. Без цієї перевірки скан розіменовував nil
+    і валив самотест (runtime error 216). }
+  if (L.Offset = 0) and (L.SourceLength > 0) and (L.Source <> nil) then
   begin
     BadByte := FirstBadUtf8Byte(L.Source, L.SourceLength);
     if BadByte >= 0 then
