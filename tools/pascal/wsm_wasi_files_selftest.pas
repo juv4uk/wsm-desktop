@@ -18,8 +18,8 @@ var
   Inst: TWasmInst;
   Fails, Checks: LongInt;
   Fd, N: LongInt;
-  D, RawText, ReadRaw: AnsiString;
-  NRead: AnsiString;
+  D, ReadRaw, NRead: AnsiString;
+  RawText: RawByteString;
   Root, ErrText, FileName: string;
   T: TStringList;
   Stream: TFileStream;
