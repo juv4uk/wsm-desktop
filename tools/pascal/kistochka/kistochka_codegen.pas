@@ -2813,6 +2813,40 @@ begin
   IsSetLiteralNode := (Node >= 0) and (Tree^.Nodes[Node].Kind = akSetLiteral);
 end;
 
+{ `'ab' + #10 + 'cd'` — конкатенація рядкових і символьних літералів.
+  Пул рядків уже розбирає весь проміжок джерела (лапки, #NN, знаки + між
+  частинами), тож такому вузлу треба лише не дати піти в цілу арифметику. }
+function IsStringPartNode(Node: TAstNodeId): Boolean; forward;
+
+function IsStringConcatNode(Node: TAstNodeId): Boolean;
+begin
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  IsStringConcatNode := (Node >= 0) and
+    (Tree^.Nodes[Node].Kind = akBinaryExpression) and
+    (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) and
+    IsStringPartNode(Tree^.Nodes[Node].FirstChild) and
+    IsStringPartNode(Tree^.Nodes[Node].LastChild);
+end;
+
+function IsStringPartNode(Node: TAstNodeId): Boolean;
+begin
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  if Node < 0 then
+    IsStringPartNode := False
+  else if (Tree^.Nodes[Node].Kind = akStringLiteral) or
+          (Tree^.Nodes[Node].Kind = akCharacterLiteral) then
+    IsStringPartNode := True
+  else if (Tree^.Nodes[Node].Kind = akBinaryExpression) and
+          (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) then
+    IsStringPartNode :=
+      IsStringPartNode(Tree^.Nodes[Node].FirstChild) and
+      IsStringPartNode(Tree^.Nodes[Node].LastChild)
+  else
+    IsStringPartNode := False;
+end;
+
 function Binary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   Left, Right: TAstNodeId;
@@ -2822,11 +2856,22 @@ var
   Code: Byte;
   Unsigned: Boolean;
   ElemSize: LongInt;
+  PoolOffset: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
   Left := Tree^.Nodes[Node].FirstChild;
   Right := Tree^.Nodes[Node].LastChild;
+
+  { Конкатенація літералів — це рядок, а не арифметика: адреса з пулу. }
+  if (Op = Ord(tkPlus)) and IsStringConcatNode(Node) then
+  begin
+    PoolOffset := PoolAddLiteral(Node);
+    if Failure = ceNone then
+      LoadPoolAddress(PoolOffset, Node);
+    Result := ExprOfDesc(PointerTo(Ord(ttChar), Node));
+    Exit;
+  end;
 
   if Op = Ord(tkIn) then
     Exit(InSet(Node));
@@ -6346,7 +6391,8 @@ begin
   Cursor := 0;
   while NextUsedUnit(Text, TextLength, Cursor, NameOffset, NameLength,
     Qualified) do
-    if Qualified or not ModuleSeen(Modules, Index, NameOffset, NameLength) then
+    { Складені імена модулів (wsm.memmap) — звичайні модулі ядра, не відмова. }
+    if not ModuleSeen(Modules, Index, NameOffset, NameLength) then
     begin
       FailureOffset := NameOffset;
       Failure := ceUnknownName;
