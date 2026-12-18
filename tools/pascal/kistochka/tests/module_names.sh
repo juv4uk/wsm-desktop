@@ -1,0 +1,52 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Перевіряє, що завантажувач зберігає крапки в основі імені файла модуля.
+set -eu
+
+kistochka=${1:?вкажіть шлях до виконуваного файла Кісточки}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT HUP INT TERM
+
+for name in wsm wsm.memmap; do
+  cat > "$work/$name.pas" <<'PASCAL'
+program ModuleName;
+var
+  S: string;
+begin
+end.
+PASCAL
+  if "$kistochka" -o "$work/$name.elf" "$work/$name.pas" >"$work/$name.log" 2>&1; then
+    echo "FAIL: генератор несподівано прийняв непідтриманий тип у $name.pas"
+    exit 1
+  fi
+  grep -F "модуль $name" "$work/$name.log" >/dev/null || {
+    cat "$work/$name.log"
+    echo "FAIL: діагностика втратила повну назву $name.pas"
+    exit 1
+  }
+  echo "PASS: назву $name.pas збережено як $name"
+done
+
+cat > "$work/qualified.pas" <<'PASCAL'
+program Qualified;
+uses wsm.memmap;
+begin
+end.
+PASCAL
+if "$kistochka" -o "$work/qualified.elf" "$work/qualified.pas" >"$work/qualified.log" 2>&1; then
+  echo "FAIL: CLI прийняв складене ім'я uses, яке ще не підтримується"
+  exit 1
+else
+  rc=$?
+  [ "$rc" -eq 1 ] || {
+    cat "$work/qualified.log"
+    echo "FAIL: неправильний код відмови для складеного імені uses"
+    exit 1
+  }
+fi
+grep -F "некоректне ім'я модуля у uses" "$work/qualified.log" >/dev/null || {
+  cat "$work/qualified.log"
+  echo "FAIL: складене ім'я uses не відхилено з очікуваною діагностикою"
+  exit 1
+}
+echo "PASS: складене ім'я uses відхилено явно, без мовчазного обрізання"

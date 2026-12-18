@@ -19,7 +19,7 @@
 
 ## Програма
 
-`ParseProgram` (`kistochka_parser.pas:1572`)
+`ParseProgram` (`kistochka_parser.pas:1603`)
 
 ```
                            ┌─────────────┐
@@ -37,7 +37,7 @@
 
 ## Модуль
 
-`ParseUnit` (`kistochka_parser.pas:1587`)
+`ParseUnit` (`kistochka_parser.pas:1618`)
 
 ```
                                      ┌─────────────┐                                ┌─────────────┐              ┌───────┐
@@ -302,7 +302,7 @@
 
 ## Оператор
 
-`ParseStatementBody` (`kistochka_parser.pas:1442`)
+`ParseStatementBody` (`kistochka_parser.pas:1469`)
 
 ```
    ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐
@@ -406,7 +406,7 @@ repeat = "repeat" оператор { ";" оператор } "until" вираз
 
 ## case
 
-`ParseCaseStatement` (`kistochka_parser.pas:1409`)
+`ParseCaseStatement` (`kistochka_parser.pas:1423`)
 
 ```
                                    ┌───────────────┐
@@ -444,7 +444,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Мітка case
 
-`ParseCaseLabel` (`kistochka_parser.pas:1399`)
+`ParseCaseLabel` (`kistochka_parser.pas:1413`)
 
 ```
             ┌──────────┐
@@ -805,9 +805,32 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Оператор (обгортка)
 
-`ParseStatement` (`kistochka_parser.pas:1558`)
+`ParseStatement` (`kistochka_parser.pas:1589`)
 
 Ця процедура нічого не розбирає — лише рахує глибину вкладеності й викликає `ParseStatementBody` (`:1524`). Понад `MaxParserDepth` — `peNestingLimit`. Окремої діаграми не потребує: синтаксис той самий, що в розділі «Оператор».
+
+## Спробуй-нарешті
+
+`ParseTryStatement` (`kistochka_parser.pas:1460`)
+
+```
+───► try ──┬ оператор ; ┬── finally ──┬ оператор ; ┬── end ──►
+           └────────────┘             └────────────┘
+```
+
+```
+спец: try req | оператор rep | finally req | оператор rep | end req
+```
+
+```
+try-statement = "try" { оператор [ ";" ] } "finally" { оператор [ ";" ] } "end"
+```
+
+**Приймаємо лише `finally`.** `except` і `raise` лишаються забороненими лексемами лексера, тому `try ... except` відмовляє на `except` ще до розбору тіла. Винятків у підмножині немає, і мовчки вдавати, що їх підтримано, не можна.
+
+**Тіло й «нарешті» — два окремі блоки.** Кожна послідовність загортається у власний вузол `akCompoundStatement` (`SequenceAsCompound`, `:1400`): інакше нащадки обох послідовностей злилися б в один список і межа «нарешті» загубилася б.
+
+**`exit` усередині тіла — відмова кодогенерації.** FPC перед виходом виконує блок «нарешті»; генератор цього ще не розкручує, тому `refuse_try_exit` фіксує саме відмову, а не тихо пропущений блок.
 
 ## Що ще не намальовано
 
