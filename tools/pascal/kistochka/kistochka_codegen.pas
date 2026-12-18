@@ -221,6 +221,7 @@ var
   Buffer: ^TImage;
   Size: LongInt;
   Failure: TCodeError;
+  Site: LongInt;
   FailureOffset: LongInt;
   Globals: array[0..KISTOCHKA_MAX_VARIABLES - 1] of TSymbol;
   GlobalCount: LongInt;
@@ -259,6 +260,12 @@ begin
     FailureOffset := Tree^.Nodes[Node].StartOffset
   else
     FailureOffset := 0;
+  if Node >= 0 then
+    WriteLn('PROBE site=', Site, ' code=', Ord(Code), ' kind=',
+      Ord(Tree^.Nodes[Node].Kind), ' op=', Tree^.Nodes[Node].OperatorCode,
+      ' off=', FailureOffset)
+  else
+    WriteLn('PROBE site=', Site, ' code=', Ord(Code), ' node=-1 off=', FailureOffset);
 end;
 
 { ---------- байти ---------- }
@@ -2094,6 +2101,7 @@ begin
     Exit;
   if not AssignableDesc(D, E) then
   begin
+    Site := 5;
     if E.IsConst and (E.Cls = ecS) and IsInteger(ScalarOf(D)) then
       Fail(ceNumberRange, Node)
     else
@@ -3227,6 +3235,7 @@ begin
   end;
   if Symbol.IsConst then
   begin
+    Site := 1;
     Fail(ceTypeMismatch, First);
     Exit;
   end;
@@ -3295,6 +3304,7 @@ begin
     Exit;
   if (Cursor <> Last) or (D < 0) or not Writable then
   begin
+    Site := 2;
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
@@ -3328,13 +3338,15 @@ begin
           Exit;
         end;
       end;
-      Fail(ceTypeMismatch, ValueNode);
+      Site := 3;
+    Fail(ceTypeMismatch, ValueNode);
       Exit;
     end;
     Emit($50);
     Designator(ValueNode, D2, Writable2);
     if (Failure = ceNone) and (D2 <> D) then
-      Fail(ceTypeMismatch, ValueNode);
+      Site := 4;
+    Fail(ceTypeMismatch, ValueNode);
     if Failure <> ceNone then
       Exit;
     Emit3($48, $89, $C6);                { mov rsi, rax }
