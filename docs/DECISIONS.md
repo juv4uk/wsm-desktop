@@ -19,6 +19,7 @@
 
 | Тема | Канонічне завдання | Канонічний документ / PR | Owner | Статус | Superseded / примітка |
 | --- | --- | --- | --- | --- | --- |
+| Власне 7-бітне кодування української кирилиці АПЧХІ | [#2212](https://github.com/juv4uk/wsm-desktop/issues/2212) | [ADR 0045](decisions/0045-apchxi-7bit-cyrillic.md) | власник | `accepted` | Внутрішній потік АПЧХІ має власні W7-координати, без Unicode/UTF-8; таблиця незалежна від SENS D7. Glyph renderer і клавіатурна інтеграція — наступні етапи. |
 | Єдина UI-система для всіх програм WSM | [#948](https://github.com/juv4uk/wsm-desktop/issues/948) | [ADR 0011](decisions/0011-unified-ui-system.md), [UI-SYSTEM.md](UI-SYSTEM.md) | локальний агент | `proposed` | Власна FPC UI «Вишні» — активний шлях; попередній KDE Global Menu (#919–#923) був перехідним експериментом і не є активною залежністю. ADR status не ратифіковано. |
 | IDE Free Pascal (`fp`) під глобальним меню «Вишні» | [#948](https://github.com/juv4uk/wsm-desktop/issues/948) | [ADR 0012](decisions/0012-fpc-ide-under-global-menu.md) | локальний агент | `proposed` | Напрям дав власник (2026-12-13); `mc` відкладено. |
 | Єдиний стандарт скорочень клавіш для системи й програм | — | [ADR 0013](decisions/0013-single-shortcut-standard.md) | локальний агент | `proposed` | Принцип дав власник (2026-12-14); таблиця сполучень ще пропозиція. |
