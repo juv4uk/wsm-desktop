@@ -66,7 +66,6 @@ function PackagesCommand(var Wm: TWm; App, Cmd: LongInt;
   var Damage: TRegion): Boolean;
 procedure PackagesOpen(var Wm: TWm; var Damage: TRegion);
 procedure PackagesTake(var Wm: TWm; var Damage: TRegion);
-function PackagesIsOpen(const Wm: TWm): Boolean;
 
 implementation
 
@@ -655,11 +654,6 @@ begin
         end;
       end;
   end;
-end;
-
-function PackagesIsOpen(const Wm: TWm): Boolean;
-begin
-  Result := (PackageDialogId <> 0) and (DialogIndex(Wm) >= 0);
 end;
 
 end.

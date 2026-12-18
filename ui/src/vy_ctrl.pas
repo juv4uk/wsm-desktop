@@ -369,37 +369,6 @@ begin
 end;
 
 { Символ клавіші для поля: літери, цифри, пропуск, розділові знаки. #0, якщо не друкується. }
-function KeyChar(Key, Mods: LongInt): Char;
-const
-  PunctPlain = '-=[];''`\,./';
-  PunctShift = '_+{}:"~|<>?';
-  DigitShift = ')!@#$%^&*(';
-begin
-  Result := #0;
-  if (Mods and (modCtrl or modAlt)) <> 0 then
-    Exit;
-  if (Key >= Ord('a')) and (Key <= Ord('z')) then
-  begin
-    Result := Chr(Key);
-    if (Mods and modShift) <> 0 then
-      Result := Chr(Key - 32);
-  end
-  else if (Key >= Ord('0')) and (Key <= Ord('9')) then
-  begin
-    Result := Chr(Key);
-    if (Mods and modShift) <> 0 then
-      Result := DigitShift[Key - Ord('0') + 1];
-  end
-  else if Key = kSpace then
-    Result := ' '
-  else if (Key >= kMinus) and (Key <= kSlash) then
-  begin
-    if (Mods and modShift) <> 0 then
-      Result := PunctShift[Key - kMinus + 1]
-    else
-      Result := PunctPlain[Key - kMinus + 1];
-  end;
-end;
 
 function FieldKey(var C: TControl; Key, Mods: LongInt): Boolean;
 var
