@@ -2,7 +2,7 @@
 {
   Ядрова реалізація шару vy_os: без SysUtils і без Classes.
 
-  Коли цей файл збирається: лише під {$IFDEF WSM_KERNEL} у vy_os.
+  Коли цей файл збирається: лише під $IFDEF WSM_KERNEL у vy_os.
   Дефайн ставить kernel/build-uefi-image.sh (рядок 29) — тобто файл
   входить в образ ядра. Але довго НЕ входив у свідок
   ui/tests/vy_kernel_dependency_compile.lpr: той збирався без
