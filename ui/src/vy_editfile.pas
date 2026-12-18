@@ -1,8 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Читання й запис файла для буфера редактора (#1472). Запис атомарний: спершу сусідній
-  тимчасовий файл із fsync, потім перейменування. Окремо від vy_editbuf, щоб буфер не
-  залежав від файлової системи.
+  Читання й запис файлів KOI8-U для буфера редактора (#1472). Байти читаються й пишуться
+  дослівно; цей модуль не вгадує UTF-8 і не перекодовує. Зовнішні UTF-8 формати мають
+  проходити окремий адаптер. Запис атомарний: сусідній тимчасовий файл із fsync, потім
+  перейменування. Окремо від vy_editbuf, щоб буфер не залежав від файлової системи.
 }
 unit vy_editfile;
 
@@ -29,7 +30,7 @@ uses
 function EditLoadFile(const Path: string; var B: TEditBuf): string;
 var
   F: TFileStream;
-  Text: string;
+  Text: TKoi8UString;
   {$IFDEF UNIX}
   St: Stat;
   {$ENDIF}
@@ -61,7 +62,8 @@ end;
 
 function EditSaveFile(const Path: string; var B: TEditBuf): string;
 var
-  Target, Tmp, Data: string;
+  Target, Tmp: string;
+  Data: TKoi8UString;
   H: THandle;
   N, Done: LongInt;
   {$IFDEF UNIX}
