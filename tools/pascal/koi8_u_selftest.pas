@@ -5,6 +5,8 @@ program koi8_u_selftest;
 {$codepage utf8}
 
 uses
+  charset,
+  cpkoi8_u,
   koi8_u;
 
 const
@@ -189,6 +191,39 @@ begin
   WriteLn('PASS RFC control points: Ukrainian pairs, graphics, math and symbols');
 end;
 
+procedure TestFpcRtlAgreement;
+var
+  Mapping: punicodemap;
+  I: SizeInt;
+  ActualCodePoint: Cardinal;
+  ActualEncoding: string;
+begin
+  { FPC's upstream RTL registers its own KOI8-U table through cpkoi8_u.
+    Compare every forward and reverse mapping against that implementation. }
+  Mapping := GetMap(KOI8_U_CODEPAGE);
+  if Mapping = nil then
+    Fail('FPC RTL KOI8-U registration', 'cpkoi8_u did not register CP21866');
+  if Mapping^.cpname <> KOI8_U_ID then
+    Fail('FPC RTL KOI8-U name', 'registered charset name differs');
+  if Mapping^.cp <> KOI8_U_CODEPAGE then
+    Fail('FPC RTL KOI8-U code page', 'registered code page differs');
+  if Mapping^.lastchar <> 255 then
+    Fail('FPC RTL KOI8-U range', 'expected the full 256-byte table');
+
+  for I := 0 to 255 do
+  begin
+    ActualCodePoint := GetUnicode(Chr(I), Mapping);
+    if ActualCodePoint <> ExpectedCodePoint(Byte(I)) then
+      Fail('FPC RTL forward mapping', 'FPC and RFC 2319 differ');
+    ActualEncoding := GetAscii(Word(ActualCodePoint), Mapping);
+    if Length(ActualEncoding) <> 1 then
+      Fail('FPC RTL reverse mapping', 'expected one output byte');
+    if Ord(ActualEncoding[1]) <> I then
+      Fail('FPC RTL reverse mapping', 'FPC and RFC 2319 differ');
+  end;
+  WriteLn('PASS upstream FPC RTL cpkoi8_u: 256 forward and reverse mappings');
+end;
+
 procedure CheckEncodeError(const AName: ShortString;
   const ASource: RawByteString; AExpected: TKoi8UStatus);
 var
@@ -226,6 +261,7 @@ end;
 
 begin
   TestIdentifiers;
+  TestFpcRtlAgreement;
   TestAsciiIdentity;
   TestAllMappings;
   TestRfcControlPoints;
