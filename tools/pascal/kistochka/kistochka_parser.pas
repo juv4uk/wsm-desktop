@@ -654,7 +654,8 @@ begin
     AsmTokenIsWord(P, P.Current, 'cpuid') or
     AsmTokenIsWord(P, P.Current, 'xgetbv') or
     AsmTokenIsWord(P, P.Current, 'rdtsc') or
-    AsmTokenIsWord(P, P.Current, 'rdtscp');
+    AsmTokenIsWord(P, P.Current, 'rdtscp') or
+    AsmTokenIsWord(P, P.Current, 'syscall');
 end;
 
 { Пам'ятевий операнд Intel: [rax], [rip + Символ], [rbx + 8]. Лише розбір:
