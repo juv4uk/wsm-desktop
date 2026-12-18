@@ -83,7 +83,9 @@ type
     akSetType,
     akSetLiteral,
     { try ... finally ... end: тіло й блок «нарешті» — по два нащадки-блоки. }
-    akTryFinallyStatement
+    akTryFinallyStatement,
+    akBreakStatement,
+    akContinueStatement
   );
 
   TAstError = (
