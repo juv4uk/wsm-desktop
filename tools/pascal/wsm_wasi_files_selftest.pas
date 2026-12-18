@@ -2,8 +2,20 @@
 program wsm_wasi_files_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, Classes, vy_wasi, wsm_wasi_files;
-var F: TWasiFiles; H: TWasiHost; Fails, Checks: LongInt; Fd, N: LongInt;
-    D: AnsiString; Root: string; T: TStringList;
+const
+  Koi8UPrivit: array[0..5] of Byte =
+    ($F0, $D2, $C9, $D7, $A6, $D4);
+var
+  F: TWasiFiles;
+  H: TWasiHost;
+  Fails, Checks: LongInt;
+  Fd, N: LongInt;
+  D: AnsiString;
+  Root: string;
+  T: TStringList;
+  RawFile: TFileStream;
+  AllBytes: array[0..255] of Byte;
+  I: LongInt;
 
 procedure Check(const N: string; C: Boolean);
 begin
@@ -12,8 +24,22 @@ begin
   else begin WriteLn('  FAIL  ', N); Inc(Fails); end;
 end;
 
+function SameBytes(const Value: AnsiString;
+  const Expected: array of Byte): Boolean;
+var
+  J: LongInt;
 begin
-  Fails := 0; Checks := 0;
+  Result := Length(Value) = Length(Expected);
+  if not Result then Exit;
+  for J := 0 to High(Expected) do
+    if Ord(Value[J + 1]) <> Expected[J] then
+      Exit(False);
+  Result := True;
+end;
+
+begin
+  Fails := 0;
+  Checks := 0;
   Root := '/tmp/wsm-files-test';
   ForceDirectories(Root);
   T := TStringList.Create;
@@ -21,8 +47,43 @@ begin
   T.SaveToFile(Root + '/a.txt');
   T.Free;
 
+  { Пишемо сирі байти через потік, не через текстовий writer. }
+  for I := 0 to High(AllBytes) do
+    AllBytes[I] := I;
+  RawFile := TFileStream.Create(Root + '/all-bytes.bin', fmCreate);
+  try
+    RawFile.WriteBuffer(AllBytes[0], SizeOf(AllBytes));
+  finally
+    RawFile.Free;
+  end;
+
+  RawFile := TFileStream.Create(Root + '/koi8u-privit.bin', fmCreate);
+  try
+    RawFile.WriteBuffer(Koi8UPrivit[0], SizeOf(Koi8UPrivit));
+  finally
+    RawFile.Free;
+  end;
+
   WasiFilesInit(F, Root);
   WriteLn('== Таблиця файлів WASI ==');
+
+  { Файловий API має повертати байти як є, включно з NUL та $FF. }
+  Fd := WasiFileOpen(F, 'all-bytes.bin');
+  Check('KOI8-U byte stream відкривається', Fd >= 3);
+  N := WasiFileRead(F, Fd, SizeOf(AllBytes), D);
+  Check('зчитано всі 256 значень байта', N = SizeOf(AllBytes));
+  Check('усі 256 байтів збережені без змін', SameBytes(D, AllBytes));
+  Check('байтовий файл закривається', WasiFileClose(F, Fd) = 0);
+
+  { Контрольний вектор KOI8-U для слова «Привіт»: F0 D2 C9 D7 A6 D4. }
+  Fd := WasiFileOpen(F, 'koi8u-privit.bin');
+  Check('контрольний KOI8-U файл відкривається', Fd >= 3);
+  N := WasiFileRead(F, Fd, SizeOf(Koi8UPrivit), D);
+  Check('контрольний KOI8-U вектор прочитано повністю',
+    N = SizeOf(Koi8UPrivit));
+  Check('KOI8-U байти «Привіт» не перекодовано',
+    SameBytes(D, Koi8UPrivit));
+  Check('контрольний файл закривається', WasiFileClose(F, Fd) = 0);
 
   Fd := WasiFileOpen(F, 'a.txt');
   Check('відкритий дескриптор має відкритий запис', WasiFileIsOpen(F, Fd));
