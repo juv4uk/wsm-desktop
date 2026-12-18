@@ -43,7 +43,7 @@ else
     [[ -e "$target" || -L "$target" ]] && cmp -s "$target" "$map_file" || exit 2
   }
 fi
-exec "$real_compiler" -Fm21866 "$@"
+exec "$real_compiler" -Fm21866 -Fc21866 "$@"
 WRAPPER
 chmod +x "$out/bin/fpc"
 echo "FPC-KOI8U-SOURCE-MAP-PASS: upstream blob $map_blob; compiler option -Fm21866"
