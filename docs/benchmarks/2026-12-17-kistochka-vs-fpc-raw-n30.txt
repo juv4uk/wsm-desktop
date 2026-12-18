@@ -1,4 +1,4 @@
-# bench2-raw.txt — Kistochka vs FPC 3.2.2 raw timings
+# bench2-raw.txt - Kistochka vs FPC 3.2.2 raw timings
 # host kernel: 6.18.0-agentenv-nestedvirt  cpus: 1
 # date(UTC): 2026-12-17T06:26:12Z
 # modes: A=kistochka -o out.bin | B=fpc -Mobjfpc -O2 -oout | C=fpc -Mobjfpc -O2 -Cn -oout

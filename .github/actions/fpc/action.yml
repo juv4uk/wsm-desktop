@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 name: Our FPC 3.3.1 package
-description: Ð—Ð°Ð²Ð°Ð½Ñ‚Ð°Ð¶ÑƒÑ” Ð½Ð°Ñˆ Ð¿Ð°ÐºÐµÑ‚ FPC 3.3.1, Ð·Ð²Ñ–Ñ€ÑÑ” Ñ…ÐµÑˆÑ– Ð¹ ÑÑ‚Ð°Ð²Ð¸Ñ‚ÑŒ Ð¹Ð¾Ð³Ð¾ Ð¼ÐµÐ½ÐµÐ´Ð¶ÐµÑ€Ð¾Ð¼ bazar.
+description: úÁ×ÁÎÔÁÖÕ¤ ÎÁÛ ÐÁËÅÔ FPC 3.3.1, Ú×¦ÒÑ¤ ÈÅÛ¦ Ê ÓÔÁ×ÉÔØ ÊÏÇÏ ÍÅÎÅÄÖÅÒÏÍ bazar.
 runs:
   using: composite
   steps:
@@ -16,7 +16,7 @@ runs:
         for file in bazar fpc-3.3.1.nar.xz; do
           curl --fail --location --silent --show-error --retry 3 -o "$dist/$file" "$url/$file"
         done
-        # Ð¥ÐµÑˆÑ– Ð·Ð°ÐºÑ€Ñ–Ð¿Ð»ÐµÐ½Ñ– Ð² Ñ€ÐµÐ¿Ð¾Ð·Ð¸Ñ‚Ð¾Ñ€Ñ–Ñ—: Ð¿Ñ–Ð´Ð¼Ñ–Ð½ÐµÐ½Ð¸Ð¹ Ñ€ÐµÐ»Ñ–Ð· Ð½Ðµ Ð¿Ñ€Ð¾Ð¹Ð´Ðµ.
+        # èÅÛ¦ ÚÁËÒ¦ÐÌÅÎ¦ × ÒÅÐÏÚÉÔÏÒ¦§: Ð¦ÄÍ¦ÎÅÎÉÊ ÒÅÌ¦Ú ÎÅ ÐÒÏÊÄÅ.
         cp scripts/fpc-package.sha256 "$dist/SHA256SUMS"
         scripts/install-fpc-package.sh "$dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
         . "$RUNNER_TEMP/fpc.env"
