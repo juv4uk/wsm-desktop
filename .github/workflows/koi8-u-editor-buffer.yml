@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: KOI8-U editor buffer self-test
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/actions/fpc/**"
+      - ".github/workflows/koi8-u-editor-buffer.yml"
+      - "ui/src/vy_editbuf.pas"
+      - "ui/src/vy_editfile.pas"
+      - "ui/src/vy_editor_host.pas"
+      - "ui/tests/vy_editbuf_selftest.lpr"
+  pull_request:
+    paths:
+      - ".github/actions/fpc/**"
+      - ".github/workflows/koi8-u-editor-buffer.yml"
+      - "ui/src/vy_editbuf.pas"
+      - "ui/src/vy_editfile.pas"
+      - "ui/src/vy_editor_host.pas"
+      - "ui/tests/vy_editbuf_selftest.lpr"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: koi8-u-editor-buffer-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fpc-3-2-2:
+    name: KOI8-U edit buffer with FPC 3.2.2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install FPC 3.2.2
+        run: |
+          set -euo pipefail
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl
+          test "$(fpc -iV)" = "3.2.2"
+
+      - name: Compile and run editor-buffer self-test
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/koi8-u-editor-buffer-3.2.2"
+          mkdir -p "$out"
+          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" -Fuui/src \
+            -o"$out/vy_editbuf_selftest" ui/tests/vy_editbuf_selftest.lpr
+          "$out/vy_editbuf_selftest"
+
+  fpc-3-3-1:
+    name: KOI8-U edit buffer with pinned FPC 3.3.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install checksum-pinned FPC 3.3.1
+        uses: ./.github/actions/fpc
+
+      - name: Verify FPC version
+        run: test "$(fpc -iV)" = "3.3.1"
+
+      - name: Compile and run editor-buffer self-test
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/koi8-u-editor-buffer-3.3.1"
+          mkdir -p "$out"
+          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" -Fuui/src \
+            -o"$out/vy_editbuf_selftest" ui/tests/vy_editbuf_selftest.lpr
+          "$out/vy_editbuf_selftest"
