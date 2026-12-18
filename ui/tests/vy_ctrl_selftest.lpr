@@ -12,7 +12,7 @@ program vy_ctrl_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_events, vy_ctrl;
+  SysUtils, vy_events, vy_ctrl, vy_frame, vy_text;
 
 var
   Failures: Integer = 0;
@@ -162,6 +162,76 @@ begin
   Check('нуль віддається як нуль', Got = 0, IntToStr(Got));
 end;
 
+procedure TestFieldViewport;
+var
+  D: TDialog;
+  F: TFrame;
+  Idx, FirstByte, ByteCount, CaretX, MaxW, EndByte, P: LongInt;
+begin
+  DlgInit(D);
+  Idx := DlgField(D, 1, 1, 18, '0123456789ABCDEFGHIJKLMNO');
+  MaxW := D.Ctl[Idx].W - 6;
+
+  { До першого символу видимий фрагмент починається з початку рядка. }
+  D.Ctl[Idx].Caret := 0;
+  DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
+  Check('каретка на початку зберігає початок рядка', FirstByte = 1);
+  Check('каретка на початку має нульовий зсув', CaretX = 0);
+  Check('видимий фрагмент не ширший за поле',
+    TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW);
+
+  { Каретка всередині видимого префікса не прилипає до правого краю. }
+  D.Ctl[Idx].Caret := 2;
+  DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
+  Check('рання каретка не зсуває лівий край', FirstByte = 1);
+  Check('рання каретка лишається лівіше правого краю', CaretX < MaxW);
+  Check('зсув каретки дорівнює ширині видимого префікса',
+    CaretX = TextWidth(Copy(D.Ctl[Idx].Text, FirstByte,
+      D.Ctl[Idx].Caret - FirstByte + 1)));
+
+  { Пізня каретка зсуває лівий край, але лишається у видимому фрагменті. }
+  D.Ctl[Idx].Caret := 12;
+  DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
+  Check('середня каретка прокручує лівий край', FirstByte > 1);
+  Check('середня каретка всередині видимого фрагмента',
+    (FirstByte - 1 <= D.Ctl[Idx].Caret) and
+    (D.Ctl[Idx].Caret <= FirstByte + ByteCount - 1));
+  Check('зсув середньої каретки збігається з префіксом',
+    CaretX = TextWidth(Copy(D.Ctl[Idx].Text, FirstByte,
+      D.Ctl[Idx].Caret - FirstByte + 1)));
+  Check('середній фрагмент вміщається у поле',
+    TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW);
+
+  { Наприкінці рядка показується суфікс, а не початок без каретки. }
+  D.Ctl[Idx].Caret := Length(D.Ctl[Idx].Text);
+  DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
+  Check('кінцева каретка прокручує до суфікса', FirstByte > 1);
+  Check('кінцевий байт лишається видимим',
+    FirstByte + ByteCount = Length(D.Ctl[Idx].Text) + 1);
+  Check('кінцева каретка вміщається у поле', CaretX <= MaxW);
+
+  { Видимий UTF-8-фрагмент починається й закінчується на межах символів. }
+  D.Ctl[Idx].Text := 'абвгдежзийклмнопр';
+  D.Ctl[Idx].Caret := Length(D.Ctl[Idx].Text);
+  DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
+  P := 1;
+  while P < FirstByte do
+    NextCodePoint(D.Ctl[Idx].Text, P);
+  Check('UTF-8-фрагмент починається на межі символу', P = FirstByte);
+  EndByte := FirstByte + ByteCount;
+  while P < EndByte do
+    NextCodePoint(D.Ctl[Idx].Text, P);
+  Check('UTF-8-фрагмент закінчується на межі символу', P = EndByte);
+  Check('UTF-8-фрагмент вміщається у поле',
+    TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW);
+
+  { Реальне малювання ставить каретку за тією самою видимою координатою. }
+  FrameInit(F, 32, 20);
+  DlgPaint(F, 0, 0, D, True);
+  Check('кадр містить каретку в координаті видимого фрагмента',
+    FrameGet(F, D.Ctl[Idx].X + 3 + CaretX, D.Ctl[Idx].Y + 2));
+end;
+
 procedure TestVisibleRows;
 var
   C: TControl;
@@ -215,6 +285,7 @@ begin
   TestKeys;
   TestDoubleClick;
   TestVisibleRows;
+  TestFieldViewport;
   TestTakeResult;
 
   WriteLn('== Послідовність індексів ==');
