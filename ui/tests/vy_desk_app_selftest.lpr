@@ -69,7 +69,7 @@ begin
   App := DeskRegister(DeskHostCapability);
   Check('застосунок столу зареєстровано', (App = AppFirstUser) and (AppCount = 1));
   Check('назва застосунку', AppTitle(App) = DeskName);
-  Check('обидві дії в реєстрі застосунку', DeskActionCount = 2);
+  Check('системні дії та дія клавіатури в реєстрі застосунку', DeskActionCount = 3);
 
   Has := DeskAction(SystemActionShutdown, Spec);
   Check('«Вимкнути» знайдено', Has);
