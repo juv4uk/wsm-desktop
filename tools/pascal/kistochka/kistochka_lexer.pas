@@ -98,7 +98,7 @@ begin
   end;
 end;
 
-function At(const L: TLexer; Delta: LongInt): Char;
+function At(const L: TLexer; Delta: LongInt): Char inline;
 var
   I: LongInt;
 begin
@@ -109,7 +109,7 @@ begin
     Result := L.Source[I];
 end;
 
-procedure Advance(var L: TLexer);
+procedure Advance(var L: TLexer) inline;
 var
   C: Char;
 begin
@@ -143,17 +143,17 @@ begin
   L.ErrorColumn := L.Column;
 end;
 
-function IsSpace(C: Char): Boolean;
+function IsSpace(C: Char): Boolean inline;
 begin
   Result := (C = ' ') or (C = #9) or (C = #10) or (C = #13);
 end;
 
-function IsDigit(C: Char): Boolean;
+function IsDigit(C: Char): Boolean inline;
 begin
   Result := (C >= '0') and (C <= '9');
 end;
 
-function IsHexDigit(C: Char): Boolean;
+function IsHexDigit(C: Char): Boolean inline;
 begin
   Result := IsDigit(C) or ((C >= 'a') and (C <= 'f')) or
     ((C >= 'A') and (C <= 'F'));
@@ -169,13 +169,13 @@ begin
     Result := Ord(C) - Ord('A') + 10;
 end;
 
-function IsIdentifierStart(C: Char): Boolean;
+function IsIdentifierStart(C: Char): Boolean inline;
 begin
   Result := ((C >= 'a') and (C <= 'z')) or
     ((C >= 'A') and (C <= 'Z')) or (C = '_');
 end;
 
-function IsIdentifierPart(C: Char): Boolean;
+function IsIdentifierPart(C: Char): Boolean inline;
 begin
   Result := IsIdentifierStart(C) or IsDigit(C);
 end;
