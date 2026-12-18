@@ -58,6 +58,16 @@ begin
   Halt(10);
 end;
 
+function ParsePositiveInt64(const OptionName, Value: string): Int64;
+begin
+  if (not TryStrToInt64(Value, Result)) or (Result <= 0) then
+  begin
+    WriteLn(StdErr, 'wsm-partition: ', OptionName,
+      ' must be a positive decimal integer, got ''', Value, '''');
+    Halt(2);
+  end;
+end;
+
 { Whole block devices only. A partition (nvme0n1p1, sda1) or an image file is
   never a valid target, and guessing would erase the wrong thing. }
 function IsWholeBlockDevice(const Path: string): Boolean;
@@ -273,13 +283,13 @@ begin
       if Name = '--disk' then
         Disk.Path := Value
       else if Name = '--size' then
-        Disk.SizeBytes := StrToInt64Def(Value, 0)
+        Disk.SizeBytes := ParsePositiveInt64('--size', Value)
       else if Name = '--firmware' then
         Firmware := Value
       else if Name = '--ack' then
         Acknowledgement := Value
       else if Name = '--expected-size' then
-        ExpectedSize := StrToInt64Def(Value, 0)
+        ExpectedSize := ParsePositiveInt64('--expected-size', Value)
       else
       begin
         WriteLn(StdErr, 'wsm-partition: unknown option ', Name);
@@ -392,7 +402,7 @@ begin
     end
     else if (Arg = '--size') and (I < ParamCount) then
     begin
-      Disk.SizeBytes := StrToInt64Def(ParamStr(I + 1), 0); Inc(I, 2);
+      Disk.SizeBytes := ParsePositiveInt64('--size', ParamStr(I + 1)); Inc(I, 2);
     end
     else if (Arg = '--firmware') and (I < ParamCount) then
     begin
@@ -404,7 +414,7 @@ begin
     end
     else if (Arg = '--expected-size') and (I < ParamCount) then
     begin
-      ExpectedSize := StrToInt64Def(ParamStr(I + 1), 0); Inc(I, 2);
+      ExpectedSize := ParsePositiveInt64('--expected-size', ParamStr(I + 1)); Inc(I, 2);
     end
     else if Arg = '--holds-running-system' then
     begin
