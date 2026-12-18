@@ -15,11 +15,11 @@
     "cpu": "Intel Core i5-6400",
     "virtualization": "physical",
     "frequency_pinned": true,
-    "notes": "16 GiB DDR4, GTX 1050 Ti (GP107 sm_61), Samsung SSD 850 EVO 120 GB; governor performance п╡ п╬п╠п╬я┘ п©я─п╬пЁп╬п╫п╟я┘"
+    "notes": "16 GiB DDR4, GTX 1050 Ti (GP107 sm_61), Samsung SSD 850 EVO 120 GB; governor performance в обох прогонах"
   },
   "toolchain": { "compiler": null, "compiler_build": null, "flags": null },
   "workload": {
-    "name": "userspace A/B: stock 7.2.15+kali-amd64 п©я─п╬я┌п╦ 6.18.67-wsm",
+    "name": "userspace A/B: stock 7.2.15+kali-amd64 проти 6.18.67-wsm",
     "corpus": "cuda-bw, fio, openssl, perf, stress, sysbench",
     "files": null,
     "command": "python3 bench.py --ask-sudo --label ...; compare.py --md"
@@ -35,10 +35,10 @@
     { "metric": "perf_epoll_wait_delta", "value": -17.1, "unit": "%", "stat": "median", "state": "measured", "note": "77 637 -> 64 376 ops/s; slower" },
     { "metric": "sysbench_threads_4t_delta", "value": -6.8, "unit": "%", "stat": "median", "state": "measured", "note": "2806.42 -> 2614.86 events/s; slower" }
   ],
-  "quality": { "files_total": null, "files_accepted": null, "files_stable": null, "rejected": [], "noise": "compare.py п©п╬п╥п╫п╟я┤п╟я■ verdict noise п╬п╨я─п╣п╪п╬; я─п╣я┬я┌п╟ 16 я─я▐п╢п╨я√п╡ п╥п╡я√я┌я┐ - noise" },
+  "quality": { "files_total": null, "files_accepted": null, "files_stable": null, "rejected": [], "noise": "compare.py познача╓ verdict noise окремо; решта 16 рядк╕в зв╕ту - noise" },
   "comparability": {
     "comparable_with": [],
-    "not_comparable_reason": "п╓я√п╥п╦я┤п╫п╣ п╥п╟п╩я√п╥п╬, п╬п╨я─п╣п╪п╟ я│п╣я─я√я▐; п╥ п я√я│я┌п╬я┤п╨п╬я▌ я√ п╥ QEMU/TCG п╫п╣ п©п╬я─я√п╡п╫я▌п╡п╟я┌п╦"
+    "not_comparable_reason": "Ф╕зичне зал╕зо, окрема сер╕я; з К╕сточкою ╕ з QEMU/TCG не пор╕внювати"
   },
   "raw": {
     "path": "tools/kernel-bench/results/2026-12-12-comparison-6.18-vs-stock.md",
@@ -49,8 +49,8 @@
     "reconstructed": true,
     "source_paths": ["tools/kernel-bench/results/2026-12-12-comparison-6.18-vs-stock.md", "tools/kernel-bench/README.md"],
     "confidence": "high",
-    "notes": "п▓п╨п╩я▌я┤п╣п╫п╬ п╩п╦я┬п╣ 10 п╥п╫п╟я┤я┐я┴п╦я┘ я─я▐п╢п╨я√п╡; п©п╬п╡п╫п╦п╧ п╫п╟п╠я√я─ - я┐ comparison.md. п я√п╩я▄п╨я√я│я┌я▄ п©п╬п╡я┌п╬я─я√п╡ я┐ README п╫п╣ п╡п╨п╟п╥п╟п╫п╟, я┌п╬п╪я┐ null."
+    "notes": "Включено лише 10 значущих рядк╕в; повний наб╕р - у comparison.md. К╕льк╕сть повтор╕в у README не вказана, тому null."
   },
-  "conclusion": "6.18.67-wsm: п©я─п╦я│п╨п╬я─п╣п╫п╫я▐ CUDA H2D/D2H (+25%) я√ rand read (+5.7%), п╟п╩п╣ epoll_wait -17.1%, seq write -7.1%, threads -6.8%.",
-  "next_action": "п═п╣пЁя─п╣я│я√я▌ epoll_wait п©п╣я─п╣п╡я√я─п╦я┌п╦ п╬п╨я─п╣п╪п╦п╪ п©я─п╬пЁп╬п╫п╬п╪ п©п╣я─п╣п╢ п╡п╦я│п╫п╬п╡п╨п╬п╪"
+  "conclusion": "6.18.67-wsm: прискорення CUDA H2D/D2H (+25%) ╕ rand read (+5.7%), але epoll_wait -17.1%, seq write -7.1%, threads -6.8%.",
+  "next_action": "Регрес╕ю epoll_wait перев╕рити окремим прогоном перед висновком"
 }

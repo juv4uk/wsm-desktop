@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
+# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# п≈п╟я┘п╦я┴п╟я■ п╢п╬п╡пЁя┐ FPC-п╥п╠я√я─п╨я┐ п╡я√п╢ я│п╨п╟я│я┐п╡п╟п╫п╫я▐ п╨п╬п╤п╫п╦п╪ п╫п╟я│я┌я┐п©п╫п╦п╪ push.
+# Захища╓ довгу FPC-зб╕рку в╕д скасування кожним наступним push.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

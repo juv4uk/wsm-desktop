@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
+# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Reject newly introduced legacy runner/build infrastructure before merge.
 set -euo pipefail
@@ -165,10 +168,10 @@ if [[ -n "$legacy_names" ]]; then
 fi
 
 # Existing files may still carry historical labels; prevent new additions instead.
-if ! grep -Fq "п÷я┐п╠п╩я√я┤п╫п╣ я√п╪'я▐ п©я─п╬я■п╨я┌я┐ Б─■ \`WSM Desktop\`" AGENTS.md; then
+if ! grep -Fq "Публ╕чне ╕м'я про╓кту - \`WSM Desktop\`" AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must declare WSM Desktop as the public project identity.")
 fi
-if ! grep -Fq 'п░п╨я┌п╦п╡п╫п╟ п╩я√п╫я√я▐ CI Б─■ FPC + Bazar' AGENTS.md; then
+if ! grep -Fq 'Активна л╕н╕я CI - FPC + Bazar' AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
 fi
 

@@ -1,20 +1,20 @@
-# п·п╢п╦п╫ п╫п╣п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ я√п╥ tag п╥п╟п©п╦я┌я┐я■ п╬п╢п╫я┐ п╥п╠я√я─п╨я┐; я─я▐п╢п╨п╦ п╥ # я■ п╨п╬п╪п╣п╫я┌п╟я─я▐п╪п╦.
+# Один непорожн╕й рядок ╕з tag запиту╓ одну зб╕рку; рядки з # ╓ коментарями.
 # Owner request: 2026-12-14. Re-targeted to the latest main after coordinated merges.
 # Release source before this request: main at bb74f391107da84f31c87199ef69ebe83489546f.
-# п≈п╟п©я┐я│п╨ п╩п╦я┬п╣ я┤п╣я─п╫п╣я┌п╨п╦ я┤п╣я─п╣п╥ push-trigger.
-# п╕п╣ Minimal Live Installer Preview (CLI/TUI); Calamares я√ destructive APPLY
-# п╫п╣ п╡я┘п╬п╢я▐я┌я▄ п╢п╬ я├я▄п╬пЁп╬ п╬п╠я─п╟п╥я┐. пёп╫я√п╡п╣я─я│п╟п╩я▄п╫п╦п╧ Installer ISO п╪п╟я■ п╬п╨я─п╣п╪п╦п╧ gate.
+# Запуск лише чернетки через push-trigger.
+# Це Minimal Live Installer Preview (CLI/TUI); Calamares ╕ destructive APPLY
+# не входять до цього образу. Ун╕версальний Installer ISO ма╓ окремий gate.
 # Superseded request (historical only): 0.1.0-rc7-minimal-live
-# RC7: source-bound build я√п╥ п©п╬п╡п╫п╦п╪ make check, locked Guix build,
-# BIOS + UEFI boot/installer markers, SHA-256 read-back я┌п╟ SLSA provenance.
-# Push-trigger я│я┌п╡п╬я─я▌я■ я┌я√п╩я▄п╨п╦ draft prerelease; п©я┐п╠п╩я√п╨п╟я├я√я▐ п©п╬я┌я─п╣п╠я┐я■ п╬п╨я─п╣п╪п╬пЁп╬
-# workflow_dispatch п╥ publish_prerelease=true.
+# RC7: source-bound build ╕з повним make check, locked Guix build,
+# BIOS + UEFI boot/installer markers, SHA-256 read-back та SLSA provenance.
+# Push-trigger створю╓ т╕льки draft prerelease; публ╕кац╕я потребу╓ окремого
+# workflow_dispatch з publish_prerelease=true.
 # Retry after #1031 aligned the FPC workflow policy tests with the pinned
 # Guix profile resolver. Same RC7 tag; new exact main source commit.
-# Owner request: 2026-12-15. п≈п╟п©я┐я│п╨ я┤п╣я─п╣п╥ push-trigger я┐ main.
-# Minimal Live Installer Preview (CLI/TUI); Calamares я√ destructive APPLY
-# п╫п╣ п╡я┘п╬п╢я▐я┌я▄. п°я√я│я┌п╦я┌я▄ п╥п╩п╦я┌я√ я│я▄п╬пЁп╬п╢п╫я√: я√п╫я│я┌п╟п╩я▐я┌п╬я─ я▐п╨ п╪п╬п╢я┐п╩я▄ я│п╦я│я┌п╣п╪п╦ (#980),
-# Guix-п╨п╣я┬ checkouts+inferiors (#1015, #1021), п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ п©я─п╬пЁп╬п╫я√п╡ (#1024).
+# Owner request: 2026-12-15. Запуск через push-trigger у main.
+# Minimal Live Installer Preview (CLI/TUI); Calamares ╕ destructive APPLY
+# не входять. М╕стить злит╕ сьогодн╕: ╕нсталятор як модуль системи (#980),
+# Guix-кеш checkouts+inferiors (#1015, #1021), збереження прогон╕в (#1024).
 # Retry on 2026-12-15 from current main after successful exact-head checks.
 # RC8 remains the sole active request; this push re-runs the full release gates
 # against the commit containing this request update. No publication is authorized.

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
+# âÁÊÔÉ, Á ÎÅ ÌÏËÁÌØ: ÄÖÅÒÅÌÁ Ê ÄÏËÕÍÅÎÔÉ - KOI8-U, ¦ grep Õ UTF-8
+# ÌÏËÁÌ¦ ××ÁÖÁ× ÂÉ §È Ä×¦ÊËÏ×ÉÍÉ (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# ÐŸÐ¾Ð²ÐµÐ´Ñ–Ð½ÐºÐ¾Ð²Ð¸Ð¹ Ñ‚ÐµÑÑ‚ Ñ–Ð½Ñ‚ÐµÐ³Ñ€Ð°Ñ†Ñ–Ð¹Ð½Ð¾Ð³Ð¾ guard-Ð° Ð½Ð° Ñ–Ð·Ð¾Ð»ÑŒÐ¾Ð²Ð°Ð½Ð¸Ñ… Git-Ñ€ÐµÐ¿Ð¾Ð·Ð¸Ñ‚Ð¾Ñ€Ñ–ÑÑ….
+# ðÏ×ÅÄ¦ÎËÏ×ÉÊ ÔÅÓÔ ¦ÎÔÅÇÒÁÃ¦ÊÎÏÇÏ guard-Á ÎÁ ¦ÚÏÌØÏ×ÁÎÉÈ Git-ÒÅÐÏÚÉÔÏÒ¦ÑÈ.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,8 +16,8 @@ mkdir -p "$fixture/.github/workflows" "$fixture/scripts" "$fixture/tools/pascal"
 cp "$ROOT/scripts/check-integration-boundary.sh" "$fixture/scripts/"
 
 cat > "$fixture/AGENTS.md" <<'DOC'
-ÐŸÑƒÐ±Ð»Ñ–Ñ‡Ð½Ðµ Ñ–Ð¼'Ñ Ð¿Ñ€Ð¾Ñ”ÐºÑ‚Ñƒ â€” `WSM Desktop`.
-ÐÐºÑ‚Ð¸Ð²Ð½Ð° Ð»Ñ–Ð½Ñ–Ñ CI â€” FPC + Bazar.
+ðÕÂÌ¦ÞÎÅ ¦Í'Ñ ÐÒÏ¤ËÔÕ - `WSM Desktop`.
+áËÔÉ×ÎÁ Ì¦Î¦Ñ CI - FPC + Bazar.
 DOC
 
 cat > "$fixture/.github/workflows/bazar.yml" <<'YAML'

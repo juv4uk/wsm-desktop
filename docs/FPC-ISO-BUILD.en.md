@@ -38,10 +38,10 @@ bash scripts/build-fpc-iso.sh build/fpc-system build/fpc-iso
 
 The packager expects these outputs from the existing UEFI image builder:
 
-- `esp.fat` — FAT EFI System Partition containing `EFI/BOOT/BOOTX64.EFI`
+- `esp.fat` - FAT EFI System Partition containing `EFI/BOOT/BOOTX64.EFI`
   and `kernel-x86_64`;
-- `wsm-k0-uefi.img` — GPT disk image with that same FAT partition at LBA 2048;
-- `kernel-x86_64` — linked freestanding kernel ELF.
+- `wsm-k0-uefi.img` - GPT disk image with that same FAT partition at LBA 2048;
+- `kernel-x86_64` - linked freestanding kernel ELF.
 
 Required host tools are `xorriso`, `mtools` and `dosfstools`, in addition
 to the ordinary coreutils used by the kernel build. The CI packaging workflow
@@ -51,11 +51,11 @@ installs these tools and runs a synthetic-fixture test.
 
 The output directory contains:
 
-- `wsm-fpc-uefi-preview.iso` — ISO 9660 image, bootable through EFI El Torito;
-- `manifest.txt` — source/toolchain identity, input hashes, output size and
+- `wsm-fpc-uefi-preview.iso` - ISO 9660 image, bootable through EFI El Torito;
+- `manifest.txt` - source/toolchain identity, input hashes, output size and
   ISO SHA-256;
-- `SHA256SUMS` — checksums for the ISO, manifest and El Torito report;
-- `eltorito-report.txt` — xorriso's inspection of the boot catalogue.
+- `SHA256SUMS` - checksums for the ISO, manifest and El Torito report;
+- `eltorito-report.txt` - xorriso's inspection of the boot catalogue.
 
 The ISO also contains the EFI boot image and copies of the kernel/disk image
 with a build manifest and checksums. Before creating the ISO, the packager
