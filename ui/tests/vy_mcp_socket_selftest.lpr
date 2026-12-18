@@ -4,7 +4,7 @@ program vy_mcp_socket_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, BaseUnix, Sockets;
+  SysUtils, BaseUnix, Sockets, fpjson, jsonparser;
 
 function SendAll(FD: LongInt; const S: string): Boolean;
 var
@@ -45,10 +45,27 @@ begin
   end;
 end;
 
+function ObjectField(const Node: TJSONData; const Name: string): TJSONData;
+begin
+  Result := nil;
+  if (Node <> nil) and (Node.JSONType = jtObject) then
+    Result := TJSONObject(Node).Find(Name);
+end;
+
+function StringFieldEquals(const Node: TJSONData; const Name, Expected: string): Boolean;
+var
+  Field: TJSONData;
+begin
+  Field := ObjectField(Node, Name);
+  Result := (Field <> nil) and (Field.JSONType = jtString) and
+    (Field.AsString = Expected);
+end;
+
 var
   FD: LongInt;
   Addr: TUnixSockAddr;
   Path, Response: string;
+  Parsed, ResultData, MetaData, ToolsData, ToolData: TJSONData;
 begin
   if ParamCount <> 1 then
   begin
@@ -77,9 +94,16 @@ begin
       Halt(1);
     if not ReadLine(FD, Response) then
       Halt(1);
-    if (Pos('"supportedVersions"', Response) = 0) or
-       (Pos('"serverInfo"', Response) = 0) then
-      Halt(1);
+    Parsed := GetJSON(Response);
+    try
+      ResultData := ObjectField(Parsed, 'result');
+      MetaData := ObjectField(ResultData, '_meta');
+      if (ObjectField(ResultData, 'supportedVersions') = nil) or
+         (ObjectField(MetaData, 'io.modelcontextprotocol/serverInfo') = nil) then
+        Halt(1);
+    finally
+      Parsed.Free;
+    end;
 
     if not SendAll(FD,
       '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{' +
@@ -89,9 +113,20 @@ begin
       Halt(1);
     if not ReadLine(FD, Response) then
       Halt(1);
-    if (Pos('"resultType":"complete"', Response) = 0) or
-       (Pos('"name":"services.status"', Response) = 0) then
-      Halt(1);
+    Parsed := GetJSON(Response);
+    try
+      ResultData := ObjectField(Parsed, 'result');
+      ToolsData := ObjectField(ResultData, 'tools');
+      if not StringFieldEquals(ResultData, 'resultType', 'complete') or
+         (ToolsData = nil) or (ToolsData.JSONType <> jtArray) or
+         (TJSONArray(ToolsData).Count = 0) then
+        Halt(1);
+      ToolData := TJSONArray(ToolsData).Items[0];
+      if not StringFieldEquals(ToolData, 'name', 'services.status') then
+        Halt(1);
+    finally
+      Parsed.Free;
+    end;
 
     WriteLn('MCP_UNIX_SOCKET_OK');
   finally

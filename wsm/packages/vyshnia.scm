@@ -27,7 +27,7 @@
   #:use-module (wsm licenses)
   #:use-module (wsm packages fpc-trunk)
   #:use-module ((guix licenses) #:prefix license:)
-  #:export (vyshnia-m0 vyshnia-mcp vyshnia-fp))
+  #:export (vyshnia-m0 vyshnia-fp))
 
 (define-public vyshnia-m0
   (package
@@ -56,37 +56,6 @@
     (home-page "https://github.com/juv4uk/wsm-desktop")
     (synopsis "Ядро єдиної UI-системи WSM, віха M0")
     (description "Кадровий буфер 1 біт на піксель й еталонна сцена.")
-    (license wsm-license)))
-
-
-(define-public vyshnia-mcp
-  (package
-    (name "vyshnia-mcp")
-    (version "0.1.0")
-    (source (local-file "../../ui/src" "vyshnia-mcp-src" #:recursive? #t))
-    (build-system gnu-build-system)
-    (arguments
-     (list
-      #:tests? #f
-      #:phases
-      #~(modify-phases %standard-phases
-          (delete 'configure)
-          (replace 'build
-            (lambda _
-              (mkdir-p "build")
-              (invoke "fpc" "-Mobjfpc" "-Sh" "-O2" "-vewn"
-                      "-FUbuild" "-Fu." "-obuild/vy-mcp-server"
-                      "vy_mcp_server.lpr")))
-          (replace 'install
-            (lambda _
-              (let ((bin (string-append #$output "/bin")))
-                (mkdir-p bin)
-                (install-file "build/vy-mcp-server" bin)))))))
-    (native-inputs (list fpc))
-    (home-page "https://github.com/juv4uk/wsm-desktop")
-    (synopsis "Локальний MCP-сервер Вишні на Free Pascal")
-    (description
-     "Локальний MCP JSON-RPC 2.0 сервер через Unix domain socket; stdio доступний для тестів. Мережевих транспортів немає.")
     (license wsm-license)))
 
 (define-public vyshnia-fp

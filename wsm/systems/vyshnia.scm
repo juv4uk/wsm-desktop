@@ -59,21 +59,6 @@
          #:log-file "/var/log/vyshnia.log"))
      (stop #~(make-kill-destructor))))))
 
-(define vyshnia-mcp-service
-  (simple-service
-   'vyshnia-mcp shepherd-root-service-type
-   (list
-    (shepherd-service
-     (provision '(vyshnia-mcp))
-     (requirement '(user-processes))
-     (respawn? #t)
-     (start
-      #~(make-forkexec-constructor
-         (list #$(file-append vyshnia-mcp "/bin/vy-mcp-server")
-               "--socket" "/run/wsm/mcp.sock")
-         #:log-file "/var/log/vyshnia-mcp.log"))
-     (stop #~(make-kill-destructor))))))
-
 (define-public vyshnia-os
  (operating-system
   (host-name "vyshnia")
@@ -105,8 +90,8 @@
   ;; fpc-trunk разом з IDE fp) і набір для його лінкування (binutils, ld-wrapper з
   ;; правильним динамічним завантажувачем, glibc, gcc), щоб збирати саму оболонку на цій
   ;; системі: fpc -Mobjfpc ... vyshnia_m0.lpr
-  (packages (append (list fpc-trunk vyshnia-fp vyshnia-mcp)
+  (packages (append (list fpc-trunk vyshnia-fp)
                     (map specification->package '("gcc-toolchain"))
                     (cons vyshnia-m0 %base-packages)))
   ;; Мережа (ADR 0019): адресу дає DHCP; вікно «Налаштування → Мережа» лише показує стан.
-  (services (cons* hwreport-service vyshnia-service vyshnia-mcp-service (service dhcpcd-service-type) %base-services))))
+  (services (cons* hwreport-service vyshnia-service (service dhcpcd-service-type) %base-services))))
