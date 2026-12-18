@@ -3,8 +3,8 @@
 # Validate the native FPC hardware collector's JSON and exit-code contract.
 set -eu
 
-# KOI8-U: grep я┐ п╩п╬п╨п╟п╩я√ UTF-8 п╡п╡п╟п╤п╟я■ п╨п╦я─п╦п╩п╦я├я▌ п╢п╡я√п╧п╨п╬п╡п╦п╪ я┌п╣п╨я│я┌п╬п╪
-# я√ п╢я─я┐п╨я┐я■ б╚binary file matchesб╩ п╥п╟п╪я√я│я┌я▄ п╥п╠я√пЁя┐. C-п╩п╬п╨п╟п╩я▄ я├я▄п╬пЁп╬ п╫п╣ я─п╬п╠п╦я┌я▄.
+# KOI8-U: grep у локал╕ UTF-8 вважа╓ кирилицю дв╕йковим текстом
+# ╕ друку╓ ~binary file matches~ зам╕сть зб╕гу. C-локаль цього не робить.
 export LC_ALL=C
 
 binary="${1:-build/fpc/wsm_hwcheck}"
