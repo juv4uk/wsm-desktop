@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Звірка: чи посилання в GRAMMAR.md ведуть на справжні процедури розбору.
-  Читає kistochka/GRAMMAR.md (шлях від tools/pascal), витягує пари
+{ Звірка: чи посилання в GRAMMAR-DIAGRAMS.md ведуть на справжні процедури розбору.
+  Читає kistochka/GRAMMAR-DIAGRAMS.md (шлях від tools/pascal), витягує пари
   `ParseX` (`kistochka_parser.pas:NNNN`) і звіряє з рядками, де насправді
   оголошені ці процедури. Код виходу 1, якщо хоч одне посилання хибне. }
 program grammar_check;
@@ -200,14 +200,14 @@ end;
 var
   K, Real: LongInt;
 begin
-  Load('kistochka/GRAMMAR.md', Grammar);
+  Load('kistochka/GRAMMAR-DIAGRAMS.md', Grammar);
   Load('kistochka/kistochka_parser.pas', Parser);
   CollectRefs(Grammar);
   CollectDefs(Parser);
 
   if RefCount = 0 then
   begin
-    WriteLn('FAIL: у GRAMMAR.md не знайдено жодного посилання');
+    WriteLn('FAIL: у GRAMMAR-DIAGRAMS.md не знайдено жодного посилання');
     Halt(1);
   end;
   if DefCount = 0 then
@@ -236,7 +236,7 @@ begin
   for K := 0 to DefCount - 1 do
     if RefCountOf(Defs[K].Name) = 0 then
     begin
-      WriteLn('FAIL: ', Defs[K].Name, ' (:', Defs[K].Line, ') — немає в GRAMMAR.md');
+      WriteLn('FAIL: ', Defs[K].Name, ' (:', Defs[K].Line, ') — немає в GRAMMAR-DIAGRAMS.md');
       Inc(Bad);
     end;
 
