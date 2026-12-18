@@ -149,7 +149,7 @@ begin
   Pos := E + 1;
 end;
 
-{ index.txt: ~id <nix32>.narinfo~. Поверта╓ ╕м'я narinfo для id; повтор id це неоднозначн╕сть. }
+{ index.txt: "id <nix32>.narinfo". Поверта╓ ╕м'я narinfo для id; повтор id це неоднозначн╕сть. }
 function IndexLookup(const IndexText, Id: string; out InfoName, ErrorText: string): Boolean;
 var
   Pos: SizeInt;
@@ -227,7 +227,7 @@ begin
       end
       else
       begin
-        ErrorText := 'рядок narinfo без ~ключ: значення~';
+        ErrorText := 'рядок narinfo без "ключ: значення"';
         Exit;
       end;
     end
@@ -303,7 +303,7 @@ begin
   Result := -1;
 end;
 
-{ Розбира╓ References (~id id id~) ╕ перев╕ря╓, що кожне посилання ╓ в манифест╕ (або це сам пакет). }
+{ Розбира╓ References ("id id id") ╕ перев╕ря╓, що кожне посилання ╓ в манифест╕ (або це сам пакет). }
 function CheckReferences(const Refs, Own: string; const Manifest: TBazarManifest;
   out ErrorText: string): Boolean;
 var

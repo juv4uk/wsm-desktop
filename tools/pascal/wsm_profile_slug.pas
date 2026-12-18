@@ -19,7 +19,7 @@ begin
   Result := ExcludeTrailingPathDelimiter(ExpandFileName(P));
 end;
 
-{ Чи лежить A п╕д B (обидва вже розв~язан╕). }
+{ Чи лежить A п╕д B (обидва вже розв'язан╕). }
 function IsUnder(const A, B: string): Boolean;
 begin
   Result := (A = B) or (Copy(A, 1, Length(B) + 1) = B + PathDelim);

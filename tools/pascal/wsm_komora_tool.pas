@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  wsm_komora_tool: ╕нженерний ╕нструмент для CI й тест╕в ~Комори~ (ADR 0044, P1).
+  wsm_komora_tool: ╕нженерний ╕нструмент для CI й тест╕в "Комори" (ADR 0044, P1).
   Не ╓ програмою користувача (кожна програма системи це в╕кно, ADR 0015); пише лише
   у файл-образ, ф╕зичних пристро╖в не торка╓ться.
 
@@ -13,7 +13,7 @@
                                пакети з кешу bazar/ (system.manifest або ц╕ ID) перев╕рити, розгорнути
                                у тимчасове сховище й записати в розд╕л /bazar GPT-образу; Р╤ВЕНЬ 1..4
     wsm-komora populate IMAGE SEED КЛЮЧ:ТЕКА...
-                               записати ~Комору~ в ╓диний розд╕л Linux data GPT-образу
+                               записати "Комору" в ╓диний розд╕л Linux data GPT-образу
                                (створеного wsm-gpt-image) з тек пакет╕в ╕ прочитати назад;
                                КЛЮЧ це 64 hex-л╕тери. Друку╓ komora.base, komora.blocks.
 }

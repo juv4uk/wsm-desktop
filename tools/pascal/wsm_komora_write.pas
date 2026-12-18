@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  wsm_komora_write: потоковий записувач тому ~Комори~ на хост╕ (ADR 0044, P2).
+  wsm_komora_write: потоковий записувач тому "Комори" на хост╕ (ADR 0044, P2).
 
   Бере к╕лька пакет╕в (ключ ╕ тека на хост╕) й формату╓ область TStream (файл-образ
-  з в╕дступом Base) у том ~Комори~ першого покол╕ння: кожен файл чита╓ться потоком
+  з в╕дступом Base) у том "Комори" першого покол╕ння: кожен файл чита╓ться потоком
   ╕ не трима╓ться в пам'ят╕ ц╕лком (у пам'ят╕ лише хеш╕ листк╕в, 32 байти на 4 К╕Б).
   Результат детерм╕нований: ╕мена за зростанням байт╕в, без часових м╕ток, б╕т
   виконання лише з режиму власника.
@@ -310,7 +310,7 @@ function TKw.Alloc(Blocks: QWord): QWord;
 begin
   Result := NextFree;
   if (Blocks > Total) or (NextFree + Blocks > Total - KmTailReservedBlocks) then
-    raise EKw.Create('недостатньо м╕сця у розд╕л╕ ~Комори~');
+    raise EKw.Create('недостатньо м╕сця у розд╕л╕ "Комори"');
   NextFree := NextFree + Blocks;
 end;
 
@@ -672,7 +672,7 @@ begin
   Err := '';
   if (S = nil) or (Base < 0) or (Blocks < KmMinTotalBlocks) then
   begin
-    Err := 'розд╕л замалий для ~Комори~ (м╕н╕мум ' + IntToStr(KmMinTotalBlocks) + ' блок╕в по 4 К╕Б)';
+    Err := 'розд╕л замалий для "Комори" (м╕н╕мум ' + IntToStr(KmMinTotalBlocks) + ' блок╕в по 4 К╕Б)';
     Exit;
   end;
   for I := 0 to High(Pkgs) do

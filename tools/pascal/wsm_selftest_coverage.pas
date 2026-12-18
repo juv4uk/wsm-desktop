@@ -539,7 +539,7 @@ begin
   if Orphan > 0 then
   begin
     WriteLn(StdErr, '::error::у списку ╓ тести, яких не ╕сну╓:', OrphanList);
-    WriteLn(StdErr, 'Або створи тест, або прибери ╕м~я з╕ списку ', Workflow);
+    WriteLn(StdErr, 'Або створи тест, або прибери ╕м''я з╕ списку ', Workflow);
     Halt(1);
   end;
 

@@ -9,6 +9,22 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_text(path: Path) -> str:
+    """Читає текст документа в KOI8-U або UTF-8.
+
+    Документи Вишні переходять на KOI8-U (#2506), і перевірка не має
+    вгадувати кодування через локаль чи тихо падати: пробуємо рівно два
+    відомі кодування, а на всьому іншому — явна відмова.
+    """
+    data = path.read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 LINK_PATTERN = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
 STATUS_PATTERN = re.compile(r"(?m)^-?\s*(?:Статус|Status):")
 STATUS_HEADER_LINES = 20
@@ -57,7 +73,7 @@ def local_target(source: Path, raw_target: str) -> Path | None:
 def check_links() -> list[str]:
     errors: list[str] = []
     for source in markdown_files():
-        text = source.read_text(encoding="utf-8")
+        text = read_text(source)
         for match in LINK_PATTERN.finditer(text):
             candidate = local_target(source, match.group(1))
             if candidate is None:
@@ -87,7 +103,7 @@ def check_research_status() -> list[str]:
     """
     errors: list[str] = []
     for source in sorted((ROOT / "docs" / "hardware").glob("*.md")):
-        head = "\n".join(source.read_text(encoding="utf-8").splitlines()[:STATUS_HEADER_LINES])
+        head = "\n".join(read_text(source).splitlines()[:STATUS_HEADER_LINES])
         if not STATUS_PATTERN.search(head):
             errors.append(
                 f"{source.relative_to(ROOT)}: missing a 'Статус:' or 'Status:' "
@@ -132,7 +148,7 @@ def check_docs_language() -> list[str]:
     for source in sorted((ROOT / "docs").rglob("*.md")):
         if source.name.endswith(".en.md"):
             continue
-        if not is_ukrainian_dominant(source.read_text(encoding="utf-8")):
+        if not is_ukrainian_dominant(read_text(source)):
             errors.append(
                 f"{source.relative_to(ROOT)}: documentation under docs/ is canonical in "
                 f"Ukrainian; write the English text as a .en.md translation beside it"
@@ -148,7 +164,7 @@ def check_document_language() -> list[str]:
         if not source.exists():
             errors.append(f"{relative}: entry-point document is missing")
             continue
-        if not is_ukrainian(source.read_text(encoding="utf-8")):
+        if not is_ukrainian(read_text(source)):
             errors.append(
                 f"{relative}: documentation is canonical in Ukrainian; put the English "
                 f"text in a .en.md translation (see CONTRIBUTING.md, language policy)"

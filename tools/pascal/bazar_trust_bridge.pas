@@ -20,7 +20,7 @@ uses
 
 { Чи ╓ в narinfo поле п╕дпису взагал╕.
 
-  Перев╕ря╓мо саме початок рядка ~Signature:~ - поле п╕дпису в narinfo
+  Перев╕ря╓мо саме початок рядка "Signature:" - поле п╕дпису в narinfo
   завжди з початку рядка. П╕дрядок усередин╕ ╕ншого поля не раху╓мо:
   ╕накше коментар ╕з словом Signature вдав би наявн╕сть п╕дпису. }
 function HasSignatureField(const NarInfoText: RawByteString): Boolean;
@@ -33,7 +33,7 @@ function HasSignatureField(const NarInfoText: RawByteString): Boolean;
   Verified без поля Signature - суперечлив╕ факти, тому ssInvalid.
   Лише наявне поле разом з усп╕шною перев╕ркою да╓ ssValidKnown.
   Якщо поле ╓, але перев╕рка не пройшла - ssInvalid: розр╕знити
-  ~чужий ключ~ в╕д ~з╕псований п╕дпис~ на цьому р╕вн╕ неможливо,
+  "чужий ключ" в╕д "з╕псований п╕дпис" на цьому р╕вн╕ неможливо,
   ╕ вгадувати не будемо. Обидва випадки дають tlBroken, тобто заборону. }
 function SignatureStateOf(Verified, Present: Boolean): TSignatureState;
 

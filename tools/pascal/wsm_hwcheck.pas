@@ -171,7 +171,7 @@ begin
   Write(',"category":"', JsonEscape(D.Category), '"');
   Write(',"bus":"pci"');
   Write(',"discovery_status":"discovered"');
-  { local_path обов~язковий: Python кладе його першим полем identity, ╕ саме з
+  { local_path обов'язковий: Python кладе його першим полем identity, ╕ саме з
     нього чита╓ться адреса пристрою. Без нього дв╕ реал╕зац╕╖ неможливо
     з╕ставити за пристроями - ╕ паритетний тест показав саме це. }
   Write(',"identity":{"local_path":"/bus/pci/devices/', JsonEscape(Name), '",');
@@ -183,7 +183,7 @@ begin
     Write(',"subsystem_device_id":"', JsonEscape(D.SubsystemDeviceId), '"');
   Write('}');
   { Словник статус╕в мусить бути той самий, що в Python-колектор╕:
-    bound / none-known / unknown. ~unbound~ не зустр╕ча╓ться н╕де в Python,
+    bound / none-known / unknown. "unbound" не зустр╕ча╓ться н╕де в Python,
     тому паритетний тест на ньому б падав - ╕ правильно. }
   if D.Driver = '' then
     Write(',"driver":{"status":"none-known"}')
@@ -200,7 +200,7 @@ begin
 end;
 
 { Обов'язков╕ поля схеми 1.0.0, як╕ ран╕ше не писались: без них зв╕т не проходить
-  перев╕рку споживача. Н╕чого не вгаду╓ться: що не в╕домо, те ~unknown~. }
+  перев╕рку споживача. Н╕чого не вгаду╓ться: що не в╕домо, те "unknown". }
 function ArchitectureName: string;
 begin
   Result := 'unknown';
@@ -278,7 +278,7 @@ begin
         'CategoryOf 0x010601 -> storage-controller');
   Check(CategoryOf('0x0c0330') = 'usb-controller', 'CategoryOf 0x0c0330 -> usb-controller');
   Check(CategoryOf('0x060000') = 'other', 'CategoryOf 0x060000 -> other');
-  { Преф╕кс 0x необов'язковий, рег╕стр не ма╓ значення, порожн╕й клас - ~other~. }
+  { Преф╕кс 0x необов'язковий, рег╕стр не ма╓ значення, порожн╕й клас - "other". }
   Check(CategoryOf('030000') = 'gpu', 'CategoryOf без преф╕кса 0x -> gpu');
   Check(CategoryOf('0X0300') = 'gpu', 'CategoryOf у верхньому рег╕стр╕ -> gpu');
   Check(CategoryOf('') = 'other', 'CategoryOf порожн╕й -> other');

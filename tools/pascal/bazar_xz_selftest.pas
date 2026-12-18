@@ -216,7 +216,7 @@ var
   begin
     Check(Name, (not Decode(Stream, 1 shl 16, Out_, Err)) and (Pos(Needle, Err) > 0));
     if Pos(Needle, Err) = 0 then
-      WriteLn('      оч╕кувано ~', Needle, '~, отримано ~', Err, '~');
+      WriteLn('      оч╕кувано "', Needle, '", отримано "', Err, '"');
   end;
 
 begin

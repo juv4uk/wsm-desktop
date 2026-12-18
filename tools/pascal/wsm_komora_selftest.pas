@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Самотест читача ~Комори~ (P1, ADR 0044).
+  Самотест читача "Комори" (P1, ADR 0044).
 
   Образ збира╓ wsm_komora_build (окремий код розкладки), чита╓ wsm_komora_read.
   Головна властив╕сть: читач в╕дда╓ правильн╕ дан╕ або помилку, н╕коли хибн╕.

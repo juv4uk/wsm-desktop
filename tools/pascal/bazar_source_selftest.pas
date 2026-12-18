@@ -68,7 +68,7 @@ begin
   T := ReadText(Path);
   P := Pos(Old, T);
   if P = 0 then
-    raise Exception.Create('у ' + Path + ' нема ~' + Old + '~');
+    raise Exception.Create('у ' + Path + ' нема "' + Old + '"');
   WriteText(Path, Copy(T, 1, P - 1) + New + Copy(T, P + Length(Old), Length(T)));
 end;
 

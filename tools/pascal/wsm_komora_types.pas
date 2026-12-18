@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  ~Комора~: ус╕ структури на диску (ADR 0044, docs/KOMORA-FORMAT.md).
+  "Комора": ус╕ структури на диску (ADR 0044, docs/KOMORA-FORMAT.md).
 
   Це ╢ДИНЕ м╕сце, де описано формат: ядро, хостовий ╕нструмент ╕ самотест беруть
   типи зв╕дси, тож специф╕кац╕я не може роз╕йтися з кодом. Модуль без SysUtils ╕ без

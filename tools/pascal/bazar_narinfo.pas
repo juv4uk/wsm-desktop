@@ -138,7 +138,7 @@ begin
       if (Colon < 2) or (Colon >= Length(Line)) or
          (Line[Colon + 1] <> ' ') then
       begin
-        ErrorText := 'порушено формат narinfo: оч╕ку╓ться ~ключ: значення~';
+        ErrorText := 'порушено формат narinfo: оч╕ку╓ться "ключ: значення"';
         Exit;
       end;
       Key := Copy(Line, 1, Colon - 1);
@@ -146,7 +146,7 @@ begin
       for I := 1 to Length(Key) do
         if not (Key[I] in ['A'..'Z', 'a'..'z', '0'..'9', '-']) then
         begin
-          ErrorText := 'narinfo м╕стить недопустиме ╕м~я поля';
+          ErrorText := 'narinfo м╕стить недопустиме ╕м''я поля';
           Exit;
         end;
 

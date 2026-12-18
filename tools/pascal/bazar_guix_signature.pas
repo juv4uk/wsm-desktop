@@ -1097,7 +1097,7 @@ begin
     Exit;
   if not SplitSignatureValue(SignatureValue, KeyLabel, Encoded) then
   begin
-    ErrorText := 'Signature ма╓ формат 1;╕м~я-ключа;base64';
+    ErrorText := 'Signature ма╓ формат 1;╕м''я-ключа;base64';
     Exit;
   end;
   if not DecodeBase64(Encoded, SignatureSexp) then
@@ -1218,7 +1218,7 @@ begin
   if (Trim(string(PrivateKeyPath)) = '') or
      (Trim(string(PublicKeyPath)) = '') then
   begin
-    ErrorText := 'шляхи приватного й публ╕чного ключ╕в обов~язков╕';
+    ErrorText := 'шляхи приватного й публ╕чного ключ╕в обов''язков╕';
     Exit;
   end;
   if ExpandFileName(string(PrivateKeyPath)) =
@@ -1329,7 +1329,7 @@ begin
 
   if not IsSafeSignatureLabel(KeyLabel) then
   begin
-    ErrorText := '╕м~я ключа ма╓ бути непорожн╕м ╕ не м╕стити розд╕лювач╕в/керуючих байт╕в';
+    ErrorText := '╕м''я ключа ма╓ бути непорожн╕м ╕ не м╕стити розд╕лювач╕в/керуючих байт╕в';
     Exit;
   end;
   if not SplitUnsignedNarInfo(NarInfoBody, SignedBody, TransportTail, ErrorText) then
