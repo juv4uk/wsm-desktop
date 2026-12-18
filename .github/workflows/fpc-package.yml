@@ -61,7 +61,7 @@ jobs:
       - name: Install the package and verify the installed compiler
         run: |
           set -euo pipefail
-          # п■п╣я─п╣п╡п╬ п╥п╠я√я─п╨п╦ п©я─п╦п╠я─п╟п╫п╬: п©п╣я─п╣п╡я√я─я▐я■п╪п╬ п╩п╦я┬п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ п©п╟п╨п╣я┌.
+          # Дерево зб╕рки прибрано: перев╕ря╓мо лише встановлений пакет.
           rm -rf "$RUNNER_TEMP/fpc-work"
           scripts/install-fpc-package.sh "$RUNNER_TEMP/fpc-dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
           set -a; . "$RUNNER_TEMP/fpc.env"; set +a
@@ -125,8 +125,8 @@ jobs:
             exit 0
           fi
           gh release create "$tag" dist/bazar dist/fpc-3.3.1.nar.xz dist/fpc-source-*.tar.xz dist/SHA256SUMS \
-            --target "$GITHUB_SHA" --latest=false --title "п²п╟я┬ п©п╟п╨п╣я┌ FPC ${version} (${commit:0:7})" \
-            --notes "Free Pascal ${version} я√п╥ п╨п╬п╪я√я┌я┐ $commit, п╥я√п╠я─п╟п╫п╦п╧ я─п╟п╫п╫п╣я─п╬п╪ я√ п╥п╟п©п╟п╨п╬п╡п╟п╫п╦п╧ bazar. Free Pascal п╥п╠п╣я─я√пЁп╟я■ п╡п╩п╟я│п╫я√ п╩я√я├п╣п╫п╥я√я≈ (share/licenses/fpc я┐ п©п╟п╨п╣я┌я√); я│п╦я─я├я√ п╢п╬п╢п╟п╫я√. bazar Б─■ п▓п·п⌡п╛п²п·п║п╒п├."
+            --target "$GITHUB_SHA" --latest=false --title "Наш пакет FPC ${version} (${commit:0:7})" \
+            --notes "Free Pascal ${version} ╕з ком╕ту $commit, з╕браний раннером ╕ запакований bazar. Free Pascal збер╕га╓ власн╕ л╕ценз╕╖ (share/licenses/fpc у пакет╕); сирц╕ додан╕. bazar - ВОЛЬНОСТ╤."
 
       - name: Summarize publication failure
         if: failure()

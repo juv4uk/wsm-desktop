@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п п╬п╫я│я┌я─я┐п╨я├я√я≈, п╫п╟ я▐п╨п╦я┘ я│я┌п╬я≈я┌я▄ kernel/src: я┌п╦п©я√п╥п╬п╡п╟п╫я√ const, PByte п╥ я√п╫п╢п╣п╨я│п╟п╪п╦,
-  Inc/Dec п╢п╩я▐ п╡п╨п╟п╥я√п╡п╫п╦п╨я√п╡, const-п©п╟я─п╟п╪п╣я┌я─п╦, AnsiChar, SizeInt. }
+{ Конструкц╕╖, на яких сто╖ть kernel/src: тип╕зован╕ const, PByte з ╕ндексами,
+  Inc/Dec для вказ╕вник╕в, const-параметри, AnsiChar, SizeInt. }
 {$mode objfpc}{$H-}
 program kernel_constructs;
 const

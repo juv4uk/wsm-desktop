@@ -85,9 +85,9 @@ begin
       Evidence.ProfileMatchesReport := False;
       Evidence.ReportId := 'fixture-hw-no-profile';
       Evidence.ReportSchemaVersion := 'fixture-only';
-      Evidence.ConfirmedDetails := 'я│п╦п╫я┌п╣я┌п╦я┤п╫п╦я┘ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╦я┘ я└я┐п╫п╨я├я√п╧ п╫п╣п╪п╟я■';
-      Evidence.KnownLimitationsDetails := 'п╬п╠п╪п╣п╤п╣п╫п╫я▐ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬';
-      Evidence.NotAssessedDetails := 'я└я┐п╫п╨я├я√я≈ п╫п╣ п╬я├я√п╫п╣п╫п╬';
+      Evidence.ConfirmedDetails := 'синтетичних п╕дтверджених функц╕й нема╓';
+      Evidence.KnownLimitationsDetails := 'обмеження не передано';
+      Evidence.NotAssessedDetails := 'функц╕╖ не оц╕нено';
       Actions[0] := 'next';
       Actions[1] := 'next';
       Actions[2] := 'preview';
@@ -110,16 +110,16 @@ begin
       Evidence.ProfileVendor := 'Fixture';
       Evidence.ProfileModel := 'Synthetic model';
       Evidence.ProfileSourceDigest := 'fixture:profile-source';
-      Evidence.ProfileMatchDetails := 'п╬п╢п╦п╫ я┌п╬я┤п╫п╦п╧ п╥п╠я√пЁ; я│п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√';
+      Evidence.ProfileMatchDetails := 'один точний зб╕г; синтетичн╕ дан╕';
       Evidence.PlanDigest := 'fixture:plan-digest';
       Evidence.ConsentStepIndex := 1;
-      Evidence.ConsentStepPurpose := 'я│п╦п╫я┌п╣я┌п╦я┤п╫п╦п╧ п©п╣я─п╣пЁп╩я▐п╢ я─я┐п╧п╫я√п╡п╫п╬пЁп╬ п╨я─п╬п╨я┐';
+      Evidence.ConsentStepPurpose := 'синтетичний перегляд руйн╕вного кроку';
       Evidence.ConsentStepDigest := 'fixture:consent-digest';
       Evidence.ConfirmedCount := 2;
       Evidence.KnownLimitationsCount := 1;
       Evidence.NotAssessedCount := 3;
-      Evidence.ConfirmedDetails := 'я√п╫п╡п╣п╫я┌п╟я─п╦п╥п╟я├я√я▐ PCI; я─п╣п╤п╦п╪ п©я─п╬я┬п╦п╡п╨п╦';
-      Evidence.KnownLimitationsDetails := 'я└я┐п╫п╨я├я√я▌ GPU п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬';
+      Evidence.ConfirmedDetails := '╕нвентаризац╕я PCI; режим прошивки';
+      Evidence.KnownLimitationsDetails := 'функц╕ю GPU не перев╕рено';
       Evidence.NotAssessedDetails := 'suspend; audio; Wi-Fi roaming';
       Actions[0] := 'next';
       Actions[1] := 'next';
@@ -138,9 +138,9 @@ begin
       Evidence.ProfileMatchesReport := False;
       Evidence.ReportId := '';
       Evidence.ReportSchemaVersion := '';
-      Evidence.ConfirmedDetails := 'п╫п╣п╪п╟я■ п╥п╡я√я┌я┐ Б─■ п╫п╣п╪п╟я■ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╦я┘ п╢п╟п╫п╦я┘';
-      Evidence.KnownLimitationsDetails := 'п╬п╠п╪п╣п╤п╣п╫п╫я▐ п╫п╣ п╬я├я√п╫п╣п╫п╬';
-      Evidence.NotAssessedDetails := 'п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╫п╣ п╬я├я√п╫п╣п╫п╬';
+      Evidence.ConfirmedDetails := 'нема╓ зв╕ту - нема╓ п╕дтверджених даних';
+      Evidence.KnownLimitationsDetails := 'обмеження не оц╕нено';
+      Evidence.NotAssessedDetails := 'обладнання не оц╕нено';
       Actions[0] := 'next';
       Actions[1] := 'preview';
       Actions[2] := 'cancel';
@@ -160,9 +160,9 @@ begin
       Evidence.ReportSchemaVersion := 'fixture-only';
       Evidence.ProfileSlug := 'fixture/vendor-model';
       Evidence.ProfileSourceDigest := 'fixture:profile-source';
-      Evidence.ProfileMatchDetails := 'п©я─п╬я└я√п╩я▄ п╥п╠я√пЁп╟я■я┌я▄я│я▐; я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╢п╦я│п╨п╟ п╫я√';
-      Evidence.KnownLimitationsDetails := 'я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ я├я√п╩я▄п╬п╡п╬пЁп╬ п╢п╦я│п╨п╟ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐';
-      Evidence.NotAssessedDetails := 'я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫я√ п©п╣я─п╣п╡я√я─п╨п╦ п╫п╣ п╬я├я√п╫п╣п╫п╬';
+      Evidence.ProfileMatchDetails := 'проф╕ль зб╕га╓ться; ╕дентичн╕сть диска н╕';
+      Evidence.KnownLimitationsDetails := '╕дентичн╕сть ц╕льового диска не зб╕га╓ться';
+      Evidence.NotAssessedDetails := 'функц╕ональн╕ перев╕рки не оц╕нено';
       Actions[0] := 'next';
       Actions[1] := 'next';
       Actions[2] := 'next';
@@ -171,12 +171,12 @@ begin
     end
     else
     begin
-      WriteLn(StdErr, 'п²п╣п╡я√п╢п╬п╪п╦п╧ я│п╦п╫я┌п╣я┌п╦я┤п╫п╦п╧ я│я├п╣п╫п╟я─я√п╧: ', FixtureName);
+      WriteLn(StdErr, 'Нев╕домий синтетичний сценар╕й: ', FixtureName);
       Exit(2);
     end;
 
     InstallerInit(State, Evidence);
-    Trace.Add('Fixture: ' + Scenario + ' (п╩п╦я┬п╣ п©п╟п╪''я▐я┌я▄; п╫п╣ п╟п©п╟я─п╟я┌п╫п╦п╧ п╢п╬п╨п╟п╥)');
+    Trace.Add('Fixture: ' + Scenario + ' (лише пам''ять; не апаратний доказ)');
     for I := 0 to ActionCount - 1 do
     begin
       Action := Actions[I];
@@ -185,62 +185,62 @@ begin
       BeforeStep := State.Current;
       if not InstallerHandleCommand(State, Command) then
       begin
-        Trace.Add(InstallerCommandLabel(Command) + ': п╡п╦п╪п╨п╫п╣п╫п╬');
+        Trace.Add(InstallerCommandLabel(Command) + ': вимкнено');
         Continue;
       end;
       case Command of
         icBack, icNext:
           Trace.Add(InstallerCommandLabel(Command) + ': ' +
-            InstallerStepTitle(BeforeStep) + ' Б├▓ ' + InstallerStepTitle(State.Current));
+            InstallerStepTitle(BeforeStep) + ' -> ' + InstallerStepTitle(State.Current));
         icCancel:
-          Trace.Add('п║п╨п╟я│я┐п╡п╟я┌п╦: я│п╣п╟п╫я│ п©п╬п╥п╫п╟я┤п╣п╫п╬ я│п╨п╟я│п╬п╡п╟п╫п╦п╪');
+          Trace.Add('Скасувати: сеанс позначено скасованим');
         icPreview:
-          Trace.Add('п÷п╬п©п╣я─п╣п╢п╫я√п╧ п©п╣я─п╣пЁп╩я▐п╢: read-only п╥п╟п©п╦я┌ п©п╣я─п╣п╢п╟п╫п╬ host-я┐');
+          Trace.Add('Попередн╕й перегляд: read-only запит передано host-у');
         icJournal:
-          Trace.Add('п√я┐я─п╫п╟п╩: read-only п╥п╟п©п╦я┌ п©п╣я─п╣п╢п╟п╫п╬ host-я┐');
+          Trace.Add('Журнал: read-only запит передано host-у');
       end;
     end;
 
     OutputLines.Add('# SPDX-License-Identifier: LicenseRef-VOLNOSTI');
     OutputLines.Add('REPLAY: ' + Scenario);
-    OutputLines.Add('п╒п∙п║п╒п·п▓п░ п╒п═п░п║п░ (я┐ п©п╟п╪Б─≥я▐я┌я√; п╫п╣ backend journal)');
+    OutputLines.Add('ТЕСТОВА ТРАСА (у пам'ят╕; не backend journal)');
     for I := 0 to Trace.Count - 1 do
       OutputLines.Add(IntToStr(I + 1) + '. ' + Trace[I]);
     OutputLines.Add('---');
-    OutputLines.Add('п≈п²п├п°п·п  п║п╒п░п²пё п°п·п■п∙п⌡п├ (п╫п╣ п╨п╟п╢я─ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ UI)');
-    OutputLines.Add('п я─п╬п╨: ' + InstallerStepTitle(State.Current));
+    OutputLines.Add('ЗН╤МОК СТАНУ МОДЕЛ╤ (не кадр системного UI)');
+    OutputLines.Add('Крок: ' + InstallerStepTitle(State.Current));
     if not State.Evidence.ReportPresent then
-      ReportText := 'п╡я√п╢я│я┐я┌п╫я√п╧ Б─■ п╫п╣ п╬я├я√п╫п╣п╫п╬'
+      ReportText := 'в╕дсутн╕й - не оц╕нено'
     else if State.Evidence.ReportFresh then
-      ReportText := 'п╫п╟я▐п╡п╫п╦п╧, я│п╡я√п╤п╦п╧'
+      ReportText := 'наявний, св╕жий'
     else
-      ReportText := 'п╥п╟я│я┌п╟я─я√п╩п╦п╧ Б─■ п╫п╣ п╬я├я√п╫п╣п╫п╬';
-    OutputLines.Add('п≈п╡я√я┌ wsm_hwcheck: ' + ReportText);
-    OutputLines.Add('п÷я─п╬я└я√п╩я▄: ' + InstallerProfileStateText(State.Evidence.ProfileState));
+      ReportText := 'застар╕лий - не оц╕нено';
+    OutputLines.Add('Зв╕т wsm_hwcheck: ' + ReportText);
+    OutputLines.Add('Проф╕ль: ' + InstallerProfileStateText(State.Evidence.ProfileState));
     OutputLines.Add('EvidenceRestricted: ' + LowerCase(BoolToStr(State.EvidenceRestricted, True)));
     OutputLines.Add('PreviewOnly: ' + LowerCase(BoolToStr(State.PreviewOnly, True)));
-    OutputLines.Add('п÷я─п╦я┤п╦п╫п╟ preview-only: ' + InstallerPreviewOnlyReason(State));
+    OutputLines.Add('Причина preview-only: ' + InstallerPreviewOnlyReason(State));
     ProofLines.Text := InstallerProofSummary(State.Evidence);
     for I := 0 to ProofLines.Count - 1 do
       OutputLines.Add(ProofLines[I]);
     OutputLines.Add('Target preview enabled: ' +
       LowerCase(BoolToStr(InstallerStepAvailable(State, isTargetPreview), True)));
-    OutputLines.Add('п÷я─п╦я┤п╦п╫п╟ target preview: ' +
+    OutputLines.Add('Причина target preview: ' +
       InstallerStepDisabledReason(State, isTargetPreview));
     OutputLines.Add('Partition preview enabled: ' +
       LowerCase(BoolToStr(InstallerStepAvailable(State, isPartitionPreview), True)));
-    OutputLines.Add('п÷я─п╦я┤п╦п╫п╟ partition preview: ' +
+    OutputLines.Add('Причина partition preview: ' +
       InstallerStepDisabledReason(State, isPartitionPreview));
     OutputLines.Add('Consent preview enabled: ' +
       LowerCase(BoolToStr(InstallerStepAvailable(State, isConsentPreview), True)));
-    OutputLines.Add('п÷я─п╦я┤п╦п╫п╟ consent preview: ' +
+    OutputLines.Add('Причина consent preview: ' +
       InstallerStepDisabledReason(State, isConsentPreview));
-    OutputLines.Add('п■п╬я│я┌я┐п©п╫я√ п╨п╬п╪п╟п╫п╢п╦: ' + EnabledCommandLabels(State));
+    OutputLines.Add('Доступн╕ команди: ' + EnabledCommandLabels(State));
     OutputLines.Add('PreviewRequested: ' + LowerCase(BoolToStr(State.PreviewRequested, True)));
     OutputLines.Add('JournalRequested: ' + LowerCase(BoolToStr(State.JournalRequested, True)));
     OutputLines.Add('Cancelled: ' + LowerCase(BoolToStr(State.Cancelled, True)));
-    OutputLines.Add('APPLY: п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧');
-    OutputLines.Add('Fixture я│п╦п╫я┌п╣я┌п╦я┤п╫п╦п╧: п╡я√п╫ п╫п╣ я■ п╢п╬п╨п╟п╥п╬п╪ п╢п╩я▐ я└я√п╥п╦я┤п╫п╬пЁп╬ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐.');
+    OutputLines.Add('APPLY: недоступний');
+    OutputLines.Add('Fixture синтетичний: в╕н не ╓ доказом для ф╕зичного обладнання.');
     Write(OutputLines.Text);
     Result := 0;
   finally
@@ -277,17 +277,17 @@ begin
       WriteLn(StdErr, Failures);
     if DialogFailures <> '' then
     begin
-      WriteLn(StdErr, 'п÷п╣я─п╣п╡я√я─п╨п╟ п╨я─п╬п╨п╬п╡п╬пЁп╬ п╢я√п╟п╩п╬пЁя┐:');
+      WriteLn(StdErr, 'Перев╕рка крокового д╕алогу:');
       WriteLn(StdErr, DialogFailures);
     end;
     if ViewFailures <> '' then
     begin
-      WriteLn(StdErr, 'п÷п╣я─п╣п╡я√я─п╨п╟ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ п©п╬п╢п╟п╫п╫я▐:');
+      WriteLn(StdErr, 'Перев╕рка системного подання:');
       WriteLn(StdErr, ViewFailures);
     end;
     if ShellFailures <> '' then
     begin
-      WriteLn(StdErr, 'п÷п╣я─п╣п╡я√я─п╨п╟ п╥п╡Б─≥я▐п╥п╨я┐ п╥ п╬п╠п╬п╩п╬п╫п╨п╬я▌:');
+      WriteLn(StdErr, 'Перев╕рка зв'язку з оболонкою:');
       WriteLn(StdErr, ShellFailures);
     end;
     Halt(1);

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ wsm.gop_surface: п╬п╠п╪п╣п╤п╣п╫п╫я▐ п╬п╠п╩п╟я│я┌я√ п╪п╟п╩я▌п╡п╟п╫п╫я▐ (clip).
-  п╖п╦я│я┌п╟ п╟я─п╦я└п╪п╣я┌п╦п╨п╟ п╫п╟п╢ п╥п╟п©п╦я│п╬п╪, п╠п╣п╥ п╡я√п╢п╣п╬п╨п╟я─я┌п╦. }
+{ Самотест wsm.gop_surface: обмеження област╕ малювання (clip).
+  Чиста арифметика над записом, без в╕деокарти. }
 program wsm_gop_clip_selftest;
 
 {$mode objfpc}{$H+}
@@ -34,40 +34,40 @@ var
 begin
   Failures := 0;
 
-  { 1. п²п╬я─п╪п╟п╩я▄п╫п╟ п╬п╠п╩п╟я│я┌я▄ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ я▐п╨ я■. }
+  { 1. Нормальна область збер╕га╓ться як ╓. }
   S := Surface(100, 50);
   WsmGopSurfaceSetClip(S, 10, 5, 60, 30);
-  Check((S.ClipLeft = 10) and (S.ClipTop = 5), 'п╩я√п╡п╦п╧ я√ п╡п╣я─я┘п╫я√п╧ п╥п╠п╣я─п╣п╤п╣п╫п╬');
-  Check((S.ClipRight = 60) and (S.ClipBottom = 30), 'п©я─п╟п╡п╦п╧ я√ п╫п╦п╤п╫я√п╧ п╥п╠п╣я─п╣п╤п╣п╫п╬');
+  Check((S.ClipLeft = 10) and (S.ClipTop = 5), 'л╕вий ╕ верхн╕й збережено');
+  Check((S.ClipRight = 60) and (S.ClipBottom = 30), 'правий ╕ нижн╕й збережено');
 
-  { 2. п▓я√п╢'я■п╪п╫я√ п╥п╫п╟я┤п╣п╫п╫я▐ п©я√п╢п╫я√п╪п╟я▌я┌я▄я│я▐ п╢п╬ п╫я┐п╩я▐. }
+  { 2. В╕д'╓мн╕ значення п╕дн╕маються до нуля. }
   S := Surface(100, 50);
   WsmGopSurfaceSetClip(S, -20, -7, 60, 30);
-  Check(S.ClipLeft = 0, 'п╡я√п╢''я■п╪п╫п╦п╧ п╩я√п╡п╦п╧ Б├▓ 0');
-  Check(S.ClipTop = 0, 'п╡я√п╢''я■п╪п╫п╦п╧ п╡п╣я─я┘п╫я√п╧ Б├▓ 0');
+  Check(S.ClipLeft = 0, 'в╕д''╓мний л╕вий -> 0');
+  Check(S.ClipTop = 0, 'в╕д''╓мний верхн╕й -> 0');
 
-  { 3. п≈п╟п╡п╣п╩п╦п╨я√ п╥п╫п╟я┤п╣п╫п╫я▐ п╬п╠я─я√п╥п╟я▌я┌я▄я│я▐ п╢п╬ я─п╬п╥п╪я√я─я┐ п©п╬п╡п╣я─я┘п╫я√. }
+  { 3. Завелик╕ значення обр╕заються до розм╕ру поверхн╕. }
   S := Surface(100, 50);
   WsmGopSurfaceSetClip(S, 10, 5, 500, 400);
-  Check(S.ClipRight = 100, 'п©я─п╟п╡п╦п╧ п©п╬п╫п╟п╢ я┬п╦я─п╦п╫я┐ Б├▓ я┬п╦я─п╦п╫п╟');
-  Check(S.ClipBottom = 50, 'п╫п╦п╤п╫я√п╧ п©п╬п╫п╟п╢ п╡п╦я│п╬я┌я┐ Б├▓ п╡п╦я│п╬я┌п╟');
+  Check(S.ClipRight = 100, 'правий понад ширину -> ширина');
+  Check(S.ClipBottom = 50, 'нижн╕й понад висоту -> висота');
 
-  { 4. пёя│я▐ п©п╬п╡п╣я─я┘п╫я▐. }
+  { 4. Уся поверхня. }
   S := Surface(100, 50);
   WsmGopSurfaceSetClipWhole(S);
-  Check((S.ClipLeft = 0) and (S.ClipTop = 0), 'я├я√п╩п╟ п╬п╠п╩п╟я│я┌я▄ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╥ п╫я┐п╩я▐');
-  Check((S.ClipRight = 100) and (S.ClipBottom = 50), 'я├я√п╩п╟ п╬п╠п╩п╟я│я┌я▄ п╢п╬я─я√п╡п╫я▌я■ я─п╬п╥п╪я√я─я┐');
+  Check((S.ClipLeft = 0) and (S.ClipTop = 0), 'ц╕ла область почина╓ться з нуля');
+  Check((S.ClipRight = 100) and (S.ClipBottom = 50), 'ц╕ла область дор╕вню╓ розм╕ру');
 
-  { 5. п²п╣пЁп╬я┌п╬п╡пЁп╟ п©п╬п╡п╣я─я┘п╫я▐ п╫п╣ п╥п╪я√п╫я▌я■ п╬п╠п╩п╟я│я┌я▄. }
+  { 5. Неготовга поверхня не зм╕ню╓ область. }
   S := Surface(100, 50);
   S.Ready := 0;
   S.ClipLeft := 7;
   S.ClipRight := 9;
   WsmGopSurfaceSetClip(S, 10, 5, 60, 30);
-  Check((S.ClipLeft = 7) and (S.ClipRight = 9), 'п╫п╣пЁп╬я┌п╬п╡пЁп╟ п©п╬п╡п╣я─я┘п╫я▐ п╫п╣ я┤я√п©п╟я■я┌я▄я│я▐');
+  Check((S.ClipLeft = 7) and (S.ClipRight = 9), 'неготовга поверхня не ч╕па╓ться');
 
-  WriteLn('wsm.gop_surface clip selftest: ', Failures, ' п╥п╠п╬я≈п╡');
+  WriteLn('wsm.gop_surface clip selftest: ', Failures, ' збо╖в');
   if Failures = 0 then
-    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+    WriteLn('ус╕ перев╕рки пройдено');
   Halt(Failures);
 end.
