@@ -227,6 +227,15 @@ apchxi-selftest: apchxi.pas apchxi_selftest.pas
 	$(FPC) $(FPCFLAGS) -Fu. -oapchxi-selftest-bin apchxi_selftest.pas
 	./apchxi-selftest-bin
 
+# Профіль текстового подання: єдине джерело машинних ID (#2411, вказівка
+# власника #2506 — типове подання системи це стандартний KOI8-U).
+.PHONY: text-profile-selftest
+text-profile-selftest: wsm_text_profile.pas wsm_text_profile_selftest.pas
+	$(FPC) $(FPCFLAGS) -Fu. -otext-profile-selftest-bin wsm_text_profile_selftest.pas
+	./text-profile-selftest-bin
+	@mkdir -p ../../build/fpc/text-profile-kernel
+	$(FPC) $(FPCFLAGS) -dWSM_KERNEL -Fu. -FU../../build/fpc/text-profile-kernel wsm_text_profile.pas
+
 latynka-selftest: wsm_latynka.pas
 	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
 	./wsw-latynka --selftest
@@ -452,7 +461,7 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f latunka-selftest-bin apchxi-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
+	rm -f latunka-selftest-bin apchxi-selftest-bin text-profile-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
 
 .PHONY: all bazar-sign wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
@@ -609,6 +618,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	test "$$accepted" -ge 6
 
 	sh kistochka/tests/corpus_bench_selftest.sh
+	sh kistochka/tests/koi8u_literals.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS)
 	sh kistochka/tests/module_names.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/asm_forms.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
