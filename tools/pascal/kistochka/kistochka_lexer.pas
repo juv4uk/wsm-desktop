@@ -13,7 +13,7 @@ type
     tkInvalid, tkEof, tkIdentifier, tkInteger, tkCharacter, tkString,
     tkProgram, tkUnit, tkInterface, tkImplementation, tkUses,
     tkConst, tkType, tkVar, tkOut, tkProcedure, tkFunction,
-    tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf,
+    tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf, tkSet,
     tkWhile, tkDo, tkFor, tkTo, tkDownto, tkRepeat, tkUntil,
     tkArray, tkRecord, tkPacked, tkAsm,
     tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod, tkIn,
@@ -367,6 +367,7 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'else') then Result := tkElse
   else if WordIsAt(L, StartAt, WordLength, 'case') then Result := tkCase
   else if WordIsAt(L, StartAt, WordLength, 'of') then Result := tkOf
+  else if WordIsAt(L, StartAt, WordLength, 'set') then Result := tkSet
   else if WordIsAt(L, StartAt, WordLength, 'while') then Result := tkWhile
   else if WordIsAt(L, StartAt, WordLength, 'do') then Result := tkDo
   else if WordIsAt(L, StartAt, WordLength, 'for') then Result := tkFor
@@ -423,7 +424,6 @@ begin
     WordIsAt(L, StartAt, WordLength, 'helpers') or
     WordIsAt(L, StartAt, WordLength, 'widestring') or
     WordIsAt(L, StartAt, WordLength, 'variant') or
-    WordIsAt(L, StartAt, WordLength, 'set') or
     WordIsAt(L, StartAt, WordLength, 'new') or
     WordIsAt(L, StartAt, WordLength, 'dispose') then
     Result := tkForbidden;
@@ -471,6 +471,14 @@ begin
     Base := 16;
     Advance(L);
   end
+  else if At(L, 0) = '&' then
+  begin
+    { Вісімковий літерал: &755 — це 493. Саме ним kistochka.lpr
+      ставить права на образ, і через нього саморозбір упирався
+      в рядок 527. }
+    Base := 8;
+    Advance(L);
+  end
   else
   begin
     { Free Pascal also accepts hexadecimal literals with an H suffix, e.g. 70h. }
@@ -498,7 +506,12 @@ begin
     else
     begin
       if IsHexDigit(C) then
-        Digit := HexValue(C)
+      begin
+        Digit := HexValue(C);
+        { У вісімковій базі 8 і 9 — уже не цифри. }
+        if (Base = 8) and (Digit > 7) then
+          KeepReading := False;
+      end
       else
         KeepReading := False;
     end;
@@ -714,7 +727,7 @@ begin
     Result := ReadIdentifier(L);
     Exit;
   end;
-  if IsDigit(C) or (C = '$') then
+  if IsDigit(C) or (C = '$') or (C = '&') then
   begin
     Result := ReadInteger(L);
     Exit;

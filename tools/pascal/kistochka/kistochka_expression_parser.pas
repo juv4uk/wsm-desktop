@@ -165,6 +165,7 @@ end;
 
 function ParseExpression(var P: TExpressionParser): TAstNodeId; forward;
 function ParseFactor(var P: TExpressionParser): TAstNodeId; forward;
+function ParseSetLiteral(var P: TExpressionParser): TAstNodeId; forward;
 function ParseDesignator(var P: TExpressionParser): TAstNodeId; forward;
 function ParseSelectorsFrom(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId; forward;
 function ParseTermRest(var P: TExpressionParser;
@@ -366,6 +367,10 @@ begin
 
   Token := P.Current;
   case Token.Kind of
+    tkLBracket:
+      { Множина як значення: [a, b] праворуч від присвоєння. }
+      Result := ParseSetLiteral(P);
+
     tkNot, tkMinus, tkPlus:
       begin
         Advance(P);

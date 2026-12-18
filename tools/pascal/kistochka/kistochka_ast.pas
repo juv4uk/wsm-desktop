@@ -76,7 +76,9 @@ type
     akCaseStatement,
     akCaseArm,
     akEmptyStatement,
-    akAssemblerStatement
+    akAssemblerStatement,
+    akSetType,
+    akSetLiteral
   );
 
   TAstError = (
