@@ -18,7 +18,7 @@ program wsm_gen_icons;
 {$linklib m}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, fpwidestring, cpkoi8_u;
 
 const
   N = 32;
@@ -39,6 +39,8 @@ const
 {$I wsm_gen_icons_golden.inc}
 
 type
+  TKoi8UString = type AnsiString(21866);
+
   TGrid = array[0..N - 1, 0..N - 1] of Boolean;
   TRows = array[0..N - 1] of AnsiString;
   TTarget = (tgInk, tgHole);
@@ -610,7 +612,7 @@ begin
   Lines.Add(Text);
 end;
 
-function RenderSource(const Arts, Dithered: TIconSet): AnsiString;
+function RenderSourceUTF8(const Arts, Dithered: TIconSet): UTF8String;
 var
   Lines: TStringList;
   Group: array[0..1] of TIconSet;
@@ -672,6 +674,48 @@ begin
   finally
     Lines.Free;
   end;
+end;
+
+{ Generated Pascal source is assembled as UTF-8 for readable generator literals,
+  then encoded to the repository's physical KOI8-U representation using the
+  stock FPC charset mapping. Fail closed if a character is not representable. }
+function RenderSource(const Arts, Dithered: TIconSet): AnsiString;
+var
+  Utf8Data: UTF8String;
+  UnicodeData, RoundTrip: UnicodeString;
+  Koi8Data: TKoi8UString;
+  I: SizeInt;
+begin
+  Utf8Data := RenderSourceUTF8(Arts, Dithered);
+  UnicodeData := UTF8Decode(Utf8Data);
+  Koi8Data := TKoi8UString(UnicodeData);
+  if StringCodePage(Koi8Data) <> 21866 then
+    raise Exception.Create('KOI8-U encoder did not retain CP21866');
+  RoundTrip := UnicodeString(Koi8Data);
+  if Length(RoundTrip) <> Length(UnicodeData) then
+    raise Exception.Create('Generated icon source is not representable in KOI8-U');
+  for I := 1 to Length(UnicodeData) do
+    if RoundTrip[I] <> UnicodeData[I] then
+      raise Exception.Create('Generated icon source changed at Unicode position ' +
+        IntToStr(I));
+
+  Result := '';
+  SetLength(Result, Length(Koi8Data));
+  if Length(Koi8Data) > 0 then
+    Move(Koi8Data[1], Result[1], Length(Koi8Data));
+end;
+
+{ Compare opaque serialized data as bytes, never via codepage-aware string comparison. }
+function SameBytes(const A, B: AnsiString): Boolean;
+var
+  I: SizeInt;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  for I := 1 to Length(A) do
+    if A[I] <> B[I] then
+      Exit(False);
+  Result := True;
 end;
 
 { --- файли ----------------------------------------------------------------- }
@@ -1128,7 +1172,7 @@ begin
 
   try
     Current := ReadRaw(DefaultInc);
-    SelfTestExpect(SelfTestChecks, SelfTestFailures, Current = RenderSource(Arts, Dithered),
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, SameBytes(Current, RenderSource(Arts, Dithered)),
       'serialized include is byte-identical to the canonical checked-in file');
   except
     on E: Exception do
@@ -1271,7 +1315,7 @@ begin
         Halt(1);
       end;
     end;
-    if Current <> Generated then
+    if not SameBytes(Current, Generated) then
     begin
       WriteLn(StdErr, IncPath, ' застарів; запустіть make icons');
       Halt(1);
