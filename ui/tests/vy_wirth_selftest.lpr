@@ -89,6 +89,13 @@ begin
   Check('поля мають двокрапку', HasText(WirthFind(T, 'поля'), '"^":') or
     HasText(WirthFind(T, 'поля'), '":"'));
   Check('межі мають діапазон', HasText(WirthFind(T, 'межі'), '".."'));
+  Check('є правило імені', WirthFind(T, 'ім''я') <> '');
+  Check('є складене ім''я', HasText(WirthFind(T, 'складене-ім''я'), '"."'));
+  Check('є чинник', WirthFind(T, 'чинник') <> '');
+  Check('є належить', HasText(WirthFind(T, 'належить'), '"in"'));
+  Check('є пам''ять', HasText(WirthFind(T, 'пам''ять'), '"["'));
+  Check('є мітки', WirthFind(T, 'мітки') <> '');
+  Check('покриття документа: 36 правил', T.Count = 36);
   Check('таблиця не переповнена', T.Count <= WirthMaxRules);
 
   Check('невідоме правило дає порожньо', WirthFind(T, 'нема такого') = '');
