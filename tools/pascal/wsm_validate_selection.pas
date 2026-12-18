@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷п╬я─я┌ validate_selection я√п╥ wsm_install/backend_guix.py.
+{ Порт validate_selection ╕з wsm_install/backend_guix.py.
 
-  п÷п╣я─п╣п╡я√я─я▐я■, я┴п╬ п╡п╦п╠я√я─ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟ (п╢п╦я│п╨, я√п╪й╪я▐ я┘п╬я│я┌п╟, п╬п╠п╩я√п╨п╬п╡п╦п╧
-  п╥п╟п©п╦я│, п╪я√я┌п╨п╦, п╩п╬п╨п╟п╩я▄, я┤п╟я│п╬п╡п╦п╧ п©п╬я▐я│) п╡я┘п╬п╢п╦я┌я▄ я┐ п╢п╬п╥п╡п╬п╩п╣п╫я√ я└п╬я─п╪п╦.
-  п╗п╟п╠п╩п╬п╫п╦ п╡п╥я▐я┌я√ п╥ п╬я─п╦пЁя√п╫п╟п╩я┐, я─я▐п╢п╨п╦ 40-45.
+  Перев╕ря╓, що виб╕р користувача (диск, ╕м'я хоста, обл╕ковий
+  запис, м╕тки, локаль, часовий пояс) входить у дозволен╕ форми.
+  Шаблони взят╕ з ориг╕налу, рядки 40-45.
 
-  п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-validate-selection п▓п≤п▒п├п═.json }
+  Використання: wsm-validate-selection ВИБ╤Р.json }
 
 program wsm_validate_selection;
 
@@ -125,7 +125,7 @@ begin
   Result := True;
 end;
 
-{ ^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$ я√ п╤п╬п╢п╫п╟ я┤п╟я│я┌п╨п╟ п╫п╣ "." я┤п╦ ".." }
+{ ^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$ ╕ жодна частка не "." чи ".." }
 function IsTimezone(const V: string): Boolean;
 var
   i: LongInt;
@@ -202,7 +202,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-validate-selection п▓п≤п▒п├п═.json');
+    WriteLn('Використання: wsm-validate-selection ВИБ╤Р.json');
     Halt(2);
   end;
   F := TStringList.Create;

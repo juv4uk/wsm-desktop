@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷п╬я─я┌ slug_matches_directory я√п╥ wsm_install/profile.py.
+{ Порт slug_matches_directory ╕з wsm_install/profile.py.
 
-  п÷п╣я─п╣п╡я√я─я▐я■, я┴п╬ slug я┐ п╢п╬п╨я┐п╪п╣п╫я┌я√ п╢п╬п╨п╟п╥я√п╡ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥я√ я┬п╩я▐я┘п╬п╪ я┌п╣п╨п╦
-  п╡я√п╢п╫п╬я│п╫п╬ п╨п╬я─п╣п╫я▐ п©я─п╬я└я√п╩я√п╡. п═п╬п╥п╠я√п╤п╫я√я│я┌я▄ п╬п╥п╫п╟я┤п╟я■, я┴п╬ п╢п╬п╨п╟п╥п╦ п╩п╣п╤п╟я┌я▄
-  п╫п╣ я┌п╟п╪, п╢п╣ п╨п╟п╤я┐я┌я▄.
+  Перев╕ря╓, що slug у документ╕ доказ╕в зб╕га╓ться з╕ шляхом теки
+  в╕дносно кореня проф╕л╕в. Розб╕жн╕сть означа╓, що докази лежать
+  не там, де кажуть.
 
-  п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-profile-slug п■п·п пёп°п∙п²п╒.json п╒п∙п п░ п п·п═п├п²п╛ }
+  Використання: wsm-profile-slug ДОКУМЕНТ.json ТЕКА КОР╤НЬ }
 
 program wsm_profile_slug;
 
@@ -19,7 +19,7 @@ begin
   Result := ExcludeTrailingPathDelimiter(ExpandFileName(P));
 end;
 
-{ п╖п╦ п╩п╣п╤п╦я┌я▄ A п©я√п╢ B (п╬п╠п╦п╢п╡п╟ п╡п╤п╣ я─п╬п╥п╡й╪я▐п╥п╟п╫я√). }
+{ Чи лежить A п╕д B (обидва вже розв'язан╕). }
 function IsUnder(const A, B: string): Boolean;
 begin
   Result := (A = B) or (Copy(A, 1, Length(B) + 1) = B + PathDelim);
@@ -35,7 +35,7 @@ begin
   RealDir := RealPath(Dir);
   RealRoot := RealPath(Root);
 
-  { п·я─п╦пЁя√п╫п╟п╩ п╡п╦п╨п╩п╦п╨п╟я■ resolve(strict=True) Б─■ п╫п╣я√я│п╫я┐я▌я┤п╟ я┌п╣п╨п╟ я├п╣ п╡я√п╢п╪п╬п╡п╟. }
+  { Ориг╕нал виклика╓ resolve(strict=True) - не╕снуюча тека це в╕дмова. }
   if not DirectoryExists(RealDir) then
     Exit('evidence directory is outside the profiles root: no such directory');
 
@@ -47,7 +47,7 @@ begin
   else
   begin
     Tail := Copy(RealDir, Length(RealRoot) + 2, MaxInt);
-    { posix-я└п╬я─п╪п╟: я│п╩п╣я┬ я┐п©п╣я─п╣п╢ }
+    { posix-форма: слеш уперед }
     for i := 1 to Length(Tail) do
       if Tail[i] = PathDelim then Tail[i] := '/';
     Expected := Tail;
@@ -69,7 +69,7 @@ var
 begin
   if ParamCount < 3 then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-profile-slug п■п·п пёп°п∙п²п╒.json п╒п∙п п░ п п·п═п├п²п╛');
+    WriteLn('Використання: wsm-profile-slug ДОКУМЕНТ.json ТЕКА КОР╤НЬ');
     Halt(2);
   end;
   F := TStringList.Create;
