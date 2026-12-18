@@ -158,7 +158,7 @@ type
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
   end;
 
-  TKind = (dkScalar, dkArray, dkRecord, dkPointer);
+  TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer);
 
   { Опис типу. Скалярні типи мають індекс Ord(TTypeId). }
   TDesc = record
@@ -632,7 +632,7 @@ end;
 
 function ScalarOf(D: LongInt): TTypeId;
 begin
-  if (D >= 0) and (Descs[D].Kind = dkScalar) then
+  if (D >= 0) and (Descs[D].Kind in [dkScalar, dkEnum]) then
     ScalarOf := Descs[D].Scalar
   else
     ScalarOf := ttNone;
@@ -641,6 +641,11 @@ end;
 function IsPointerDesc(D: LongInt): Boolean;
 begin
   IsPointerDesc := (D >= 0) and (Descs[D].Kind = dkPointer);
+end;
+
+function IsEnumerationDesc(D: LongInt): Boolean;
+begin
+  IsEnumerationDesc := (D >= 0) and (Descs[D].Kind = dkEnum);
 end;
 
 function PointerTo(Target: LongInt; Node: TAstNodeId): LongInt;
@@ -669,7 +674,11 @@ begin
     Result.Desc := D;
   end
   else
+  begin
     Result := ExprOfType(ScalarOf(D));
+    if IsEnumerationDesc(D) then
+      Result.Desc := D;
+  end;
 end;
 
 { Ширина зберігання значення: скаляр за типом, вказівник — вісім байтів. }
@@ -719,7 +728,11 @@ end;
 
 function AssignableDesc(D: LongInt; const E: TExpr): Boolean;
 begin
-  if IsPointerDesc(D) then
+  if IsEnumerationDesc(D) then
+    AssignableDesc := E.Desc = D
+  else if IsEnumerationDesc(E.Desc) then
+    AssignableDesc := False
+  else if IsPointerDesc(D) then
     { Pointer (Target = -1) сумісний з будь-яким вказівником в обидва боки. }
     AssignableDesc := (E.Cls = ecP) and ((E.Desc = -1) or (E.Desc = D) or
       (Descs[D].Target = -1) or ((E.Desc >= 0) and (Descs[E.Desc].Target = -1)))
@@ -1083,6 +1096,8 @@ begin
   IsCastTarget := (T <> ttNone) and (T <> ttBoolean);
 end;
 
+function IsComparison(Op: LongInt): Boolean; forward;
+
 function TryConst(Node: TAstNodeId; out E: TExpr): Boolean;
 var
   Operand, Callee, Argument: TAstNodeId;
@@ -1169,6 +1184,14 @@ begin
           Exit;
         if not TryConst(Tree^.Nodes[Node].LastChild, R) then
           Exit;
+        if IsEnumerationDesc(L.Desc) or IsEnumerationDesc(R.Desc) then
+        begin
+          if (L.Desc <> R.Desc) or not IsComparison(Op) then
+          begin
+            Fail(ceTypeMismatch, Node);
+            Exit;
+          end;
+        end;
         TryConst := FoldBinary(Op, L, R, E, Node);
       end;
 
@@ -1197,7 +1220,7 @@ begin
         end
         else if NameIs(Callee, 'ord') and TryConst(Argument, X) then
         begin
-          if X.Cls = ecU then
+          if (X.Cls = ecU) and not IsEnumerationDesc(X.Desc) then
             Exit;
           E := ConstExprOf(ecS, X.Value);
           TryConst := True;
@@ -1314,7 +1337,7 @@ begin
   ForwardTypeDesc := D;
 end;
 
-function EnumDesc(Node: TAstNodeId): LongInt; forward;
+
 
 function ResolveType(Node: TAstNodeId): LongInt; forward;
 
@@ -1464,6 +1487,48 @@ begin
   RecordDesc := D;
 end;
 
+function EnumerationDesc(Node: TAstNodeId): LongInt;
+var
+  Child, Count, D: LongInt;
+  Scalar: TTypeId;
+begin
+  Count := 0;
+  Child := Tree^.Nodes[Node].FirstChild;
+  while (Child >= 0) and (Failure = ceNone) do
+  begin
+    if Tree^.Nodes[Child].Kind <> akIdentifier then
+    begin
+      Fail(ceUnsupported, Child);
+      Exit(-1);
+    end;
+    Inc(Count);
+    Child := Tree^.Nodes[Child].NextSibling;
+  end;
+  if (Count = 0) or (Count > 32768) then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit(-1);
+  end;
+  { Без компактного режиму FPC зберігає перелік у чотирьох байтах. }
+  if Tree^.Nodes[Node].Value = 0 then
+    Scalar := ttLongWord
+  else if Count <= 256 then
+    Scalar := ttByte
+  else if Count <= 65536 then
+    Scalar := ttWord
+  else
+    Scalar := ttLongWord;
+  D := NewDesc(dkEnum, Node);
+  if D < 0 then
+    Exit(-1);
+  Descs[D].Scalar := Scalar;
+  Descs[D].Size := TypeSize(Scalar);
+  Descs[D].Align := Descs[D].Size;
+  Descs[D].Lo := 0;
+  Descs[D].Hi := Count - 1;
+  Result := D;
+end;
+
 function ResolveType(Node: TAstNodeId): LongInt;
 var
   Target: LongInt;
@@ -1484,6 +1549,8 @@ begin
         ResolveType := ArrayDesc(Node);
     akRecordType:
       ResolveType := RecordDesc(Node);
+    akEnumerationType:
+      ResolveType := EnumerationDesc(Node);
     akPointerType:
       begin
         { `PRec = ^TRec` до оголошення TRec: ціль ще невідома, але
@@ -1501,8 +1568,6 @@ begin
             ResolveType := PointerTo(Target, Node);
         end;
       end;
-    akEnumerationType:
-      ResolveType := EnumDesc(Node);
   else
     Fail(ceUnsupported, Node);
   end;
@@ -1702,7 +1767,8 @@ begin
   Result.IsConst := False;
   if Failure <> ceNone then
     Exit;
-  if (D < 0) or not ((Descs[D].Kind = dkScalar) or IsPointerDesc(D)) then
+  if (D < 0) or not ((Descs[D].Kind in [dkScalar, dkEnum]) or
+    IsPointerDesc(D)) then
   begin
     Fail(ceTypeMismatch, Node);
     Exit;
@@ -2266,6 +2332,15 @@ begin
   Emit3($48, $89, $C1);                  { mov rcx, rax }
   Emit($58);                             { pop rax }
 
+  if IsEnumerationDesc(L.Desc) or IsEnumerationDesc(R.Desc) then
+  begin
+    if (L.Desc <> R.Desc) or not IsComparison(Op) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+  end;
+
   if L.Cls <> R.Cls then
   begin
     if not (ClassIsInt(L.Cls) and ClassIsInt(R.Cls)) then
@@ -2413,6 +2488,11 @@ begin
   Result.TypeId := ttNone;
   if Failure <> ceNone then
     Exit;
+  if IsEnumerationDesc(E.Desc) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
   if Op = Ord(tkNot) then
   begin
     if E.Cls = ecB then
@@ -2462,7 +2542,7 @@ begin
     Exit;
   if NameIs(Callee, 'ord') then
   begin
-    if E.Cls = ecU then
+    if (E.Cls = ecU) and not IsEnumerationDesc(E.Desc) then
       Fail(ceUnsupported, Node);
     Result := ExprOfType(ttLongInt);
   end
@@ -2603,8 +2683,8 @@ begin
           Fail(ceUnsupported, Node)
         else if Symbol.TypeId <> ttNone then
         begin
-          EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement);
-          Result := ExprOfType(Symbol.TypeId);
+          EmitLoad(StoreType(Symbol.Desc), Symbol.Place, Symbol.Displacement);
+          Result := ExprOfDesc(Symbol.Desc);
         end
         else if IsPointerDesc(Symbol.Desc) then
         begin
@@ -2937,7 +3017,7 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
-  if (Descs[D].Kind = dkScalar) or (Descs[D].Kind = dkPointer) then
+  if (Descs[D].Kind in [dkScalar, dkEnum, dkPointer]) then
   begin
     Emit($50);                           { push rax: адреса }
     ExpressionForDesc(Last, D);
@@ -3009,7 +3089,10 @@ begin
     Fail(ceTypeMismatch, First)
   else
   begin
-    ExpressionFor(Tree^.Nodes[Node].LastChild, Symbol.TypeId);
+    if IsEnumerationDesc(Symbol.Desc) then
+      ExpressionForDesc(Tree^.Nodes[Node].LastChild, Symbol.Desc)
+    else
+      ExpressionFor(Tree^.Nodes[Node].LastChild, Symbol.TypeId);
     StoreTo(Symbol);
   end;
 end;
@@ -3055,18 +3138,21 @@ begin
   end;
   Unsigned := Symbol.TypeId = ttQWord;
 
-  ExpressionFor(StartNode, Symbol.TypeId);
+  ExpressionForDesc(StartNode, Symbol.Desc);
   StoreTo(Symbol);
   E := Expression(EndNode);
   if Failure <> ceNone then
     Exit;
-  B := ExprOfType(Symbol.TypeId);
+  B := ExprOfDesc(Symbol.Desc);
   { Межу перетворює у тип лічильника лише перевірений випадок. }
-  if not Assignable(Symbol.TypeId, E) or
-     (not E.IsConst and ((E.Cls = ecU) <> Unsigned) and
-      not (E.Cls = ecS)) or
-     (not E.IsConst and (E.Bits > B.Bits)) or
-     (not E.IsConst and (E.Bits = B.Bits) and (E.Narrow <> B.Narrow)) then
+  if not AssignableDesc(Symbol.Desc, E) or
+     (not IsEnumerationDesc(Symbol.Desc) and
+       (not E.IsConst and ((E.Cls = ecU) <> Unsigned) and
+        not (E.Cls = ecS))) or
+     (not IsEnumerationDesc(Symbol.Desc) and not E.IsConst and
+       (E.Bits > B.Bits)) or
+     (not IsEnumerationDesc(Symbol.Desc) and not E.IsConst and
+       (E.Bits = B.Bits) and (E.Narrow <> B.Narrow)) then
   begin
     Fail(ceTypeMismatch, EndNode);
     Exit;
@@ -3121,7 +3207,7 @@ begin
   E := Expression(Selector);
   if Failure <> ceNone then
     Exit;
-  if E.Cls = ecU then
+  if (E.Cls = ecU) and not IsEnumerationDesc(E.Desc) then
   begin
     Fail(ceUnsupported, Node);
     Exit;
@@ -3139,7 +3225,9 @@ begin
     Lab := Tree^.Nodes[Arm].FirstChild;
     while (Lab >= 0) and (Lab <> Stmt) and (Failure = ceNone) do
     begin
-      if (not TryConst(Lab, A)) or (A.Cls <> Cls) then
+      if (not TryConst(Lab, A)) or (A.Cls <> Cls) or
+         (IsEnumerationDesc(E.Desc) and (A.Desc <> E.Desc)) or
+         (not IsEnumerationDesc(E.Desc) and IsEnumerationDesc(A.Desc)) then
       begin
         Fail(ceTypeMismatch, Lab);
         Break;
@@ -3150,7 +3238,9 @@ begin
       begin
         Upper := Tree^.Nodes[Lab].NextSibling;
         if (Upper < 0) or (Upper = Stmt) or not TryConst(Upper, B) or
-           (B.Cls <> Cls) or (B.Value < A.Value) then
+           (B.Cls <> Cls) or (B.Value < A.Value) or
+           (IsEnumerationDesc(E.Desc) and (B.Desc <> E.Desc)) or
+           (not IsEnumerationDesc(E.Desc) and IsEnumerationDesc(B.Desc)) then
         begin
           Fail(ceTypeMismatch, Lab);
           Break;
@@ -4425,63 +4515,6 @@ begin
   end;
 end;
 
-{ Перелік `TKind = (kA, kB, kC)`.
-
-  Члени стають звичайними цілими сталими зі значеннями 0, 1, 2…, а
-  сам тип — скаляром такої ширини, щоб умістити всі значення. Так
-  `k := kB` і `k = kA` працюють без окремого механізму переліків:
-  для підмножини перелік тотожний своєму ординалу, і жодного
-  прихованого перетворення не потрібно.
-
-  Ширина вибирається за кількістю членів, а не за найбільшим
-  значенням: значення йдуть підряд від нуля. }
-function EnumDesc(Node: TAstNodeId): LongInt;
-var
-  Member: TAstNodeId;
-  Count, Value: LongInt;
-  Symbol: TSymbol;
-  T: TTypeId;
-begin
-  EnumDesc := -1;
-  Count := 0;
-  Member := Tree^.Nodes[Node].FirstChild;
-  while Member >= 0 do
-  begin
-    if Tree^.Nodes[Member].Kind <> akIdentifier then
-    begin
-      Fail(ceUnsupported, Member);
-      Exit;
-    end;
-    Inc(Count);
-    Member := Tree^.Nodes[Member].NextSibling;
-  end;
-  if Count = 0 then
-  begin
-    Fail(ceUnsupported, Node);
-    Exit;
-  end;
-  if Count <= 256 then
-    T := ttByte
-  else if Count <= 65536 then
-    T := ttWord
-  else
-    T := ttLongWord;
-  Value := 0;
-  Member := Tree^.Nodes[Node].FirstChild;
-  while (Member >= 0) and (Failure = ceNone) do
-  begin
-    Symbol := BlankSymbol;
-    Symbol.IsConst := True;
-    Symbol.ConstExpr := ConstExprOf(ecS, Value);
-    AddGlobal(Member, Symbol);
-    Inc(Value);
-    Member := Tree^.Nodes[Member].NextSibling;
-  end;
-  if Failure = ceNone then
-    EnumDesc := Ord(T);
-end;
-
-
 procedure AddLocal(Node: TAstNodeId; const Symbol: TSymbol);
 var
   Offset, Length: LongInt;
@@ -4522,6 +4555,30 @@ begin
   IsTypeNodeKind := (Kind = akNamedType) or (Kind = akPointerType) or
     (Kind = akProceduralType) or (Kind = akArrayType) or
     (Kind = akRecordType) or (Kind = akEnumerationType);
+end;
+
+procedure DeclareEnumValues(TypeNode: TAstNodeId; D: LongInt);
+var
+  Child: TAstNodeId;
+  Symbol: TSymbol;
+  Value: LongInt;
+begin
+  Child := Tree^.Nodes[TypeNode].FirstChild;
+  Value := 0;
+  while (Child >= 0) and (Failure = ceNone) do
+  begin
+    Symbol := BlankSymbol;
+    Symbol.IsConst := True;
+    Symbol.TypeId := ScalarOf(D);
+    Symbol.Desc := D;
+    Symbol.ReadOnly := True;
+    Symbol.ConstExpr := ExprOfDesc(D);
+    Symbol.ConstExpr.IsConst := True;
+    Symbol.ConstExpr.Value := Value;
+    AddGlobal(Child, Symbol);
+    Inc(Value);
+    Child := Tree^.Nodes[Child].NextSibling;
+  end;
 end;
 
 procedure DeclareVariables(Section: TAstNodeId; var FrameSlots: LongInt);
@@ -4665,6 +4722,8 @@ begin
       UserTypes[UserTypeCount].NameLength);
     UserTypes[UserTypeCount].Desc := D;
     Inc(UserTypeCount);
+    if Descs[D].Kind = dkEnum then
+      DeclareEnumValues(TypeNode, D);
     Declaration := Tree^.Nodes[Declaration].NextSibling;
   end;
 end;
@@ -5028,8 +5087,8 @@ begin
       Fail(ceUnsupported, Node);
     for I := 0 to Routines[Current].ParameterCount - 1 do
       if Routines[Current].ByReference[I] or
-         not ((Descs[Routines[Current].ParameterDesc[I]].Kind = dkScalar) or
-              IsPointerDesc(Routines[Current].ParameterDesc[I])) then
+         not (Descs[Routines[Current].ParameterDesc[I]].Kind in
+              [dkScalar, dkEnum, dkPointer]) then
         Fail(ceUnsupported, Node);
     if FrameSlots > Ord(Routines[Current].IsFunction) then
       Fail(ceUnsupported, Node);
