@@ -3833,6 +3833,7 @@ var
   Routine, ArgDesc: LongInt;
   ArgWritable: Boolean;
   After: TTokenKind;
+  BackwardJump, DoneJump: LongInt;
 begin
   Callee := Tree^.Nodes[Node].FirstChild;
   if Callee < 0 then
@@ -3955,13 +3956,37 @@ begin
     if UntypedPointerDeref(Arg2) then
       Expression(Tree^.Nodes[Arg2].FirstChild)
     else
+    begin
       Designator(Arg2, ArgDesc, ArgWritable);   { призначення: адреса }
+      if Failure <> ceNone then
+        Exit;
+      { FPC оголошує `var dest`, тож const-параметр чи інший read-only
+        десигнатор приймачем бути не може. }
+      if not ArgWritable then
+      begin
+        Fail(ceUnsupported, Arg2);
+        Exit;
+      end;
+    end;
     if Failure <> ceNone then
       Exit;
     Emit3($48, $89, $C7);                { mov rdi, rax }
     Emit($5E);                           { pop rsi }
     Emit($59);                           { pop rcx }
-    Emit2($F3, $A4);                     { rep movsb }
+    { memmove-семантика: якщо приймач лежить вище джерела (rdi > rsi),
+      ділянки можуть перекриватися, і копіювати треба від кінця до початку.
+      Інакше безпечне звичайне копіювання вперед. }
+    Emit3($48, $39, $F7);                { cmp rdi, rsi }
+    BackwardJump := Jump($0F, $87);      { ja: rdi > rsi -> назад }
+    Emit2($F3, $A4);                     { rep movsb — вперед }
+    DoneJump := Jump($E9, 0);            { jmp done }
+    Land(BackwardJump);
+    Emit($48); Emit($8D); Emit($74); Emit($0E); Emit($FF);  { lea rsi, [rsi+rcx-1] }
+    Emit($48); Emit($8D); Emit($7C); Emit($0F); Emit($FF);  { lea rdi, [rdi+rcx-1] }
+    Emit($FD);                           { std }
+    Emit2($F3, $A4);                     { rep movsb — назад }
+    Emit($FC);                           { cld: DF мусить лишитися 0 }
+    Land(DoneJump);
   end
   else if NameIs(Callee, 'exit') then
   begin
