@@ -219,7 +219,7 @@ procedure DeclareEditor;
 const
   E = AppEditor;
 begin
-  if AppDeclared(E) or (AppAdopt('Редактор Pascal', E, 6) < 0) then
+  if AppDeclared(E) or (AppAdopt('Листочок', E, 6) < 0) then
     Exit;
   AppCommand(E, 'editor.new', 'Файл', 'Новий', 'ctrl+n', EditorCmdNew);
   AppCommand(E, 'editor.open', 'Файл', 'Відкрити з Командера', 'ctrl+o', EditorCmdOpen);
@@ -279,7 +279,7 @@ begin
     WmRaiseApp(Wm, AppEditor, Damage);
     Exit;
   end;
-  if WmAddSurface(Wm, 2, MenuBarH + 4, @Session.Grid, 'Редактор Pascal', AppEditor) then
+  if WmAddSurface(Wm, 2, MenuBarH + 4, @Session.Grid, 'Листочок', AppEditor) then
   begin
     I := Wm.Count - 1;
     RgnAddRect(Damage, WinExtent(Wm.Win[I]));
