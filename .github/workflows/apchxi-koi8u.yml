@@ -12,6 +12,7 @@ on:
       - ".github/workflows/apchxi-koi8u.yml"
       - ".github/actions/fpc/**"
       - "scripts/install-fpc-package.sh"
+      - "scripts/apt-drop-microsoft.sh"
       - "scripts/fpc-package.sha256"
   pull_request:
     paths:
@@ -21,6 +22,7 @@ on:
       - ".github/workflows/apchxi-koi8u.yml"
       - ".github/actions/fpc/**"
       - "scripts/install-fpc-package.sh"
+      - "scripts/apt-drop-microsoft.sh"
       - "scripts/fpc-package.sha256"
   workflow_dispatch:
 
