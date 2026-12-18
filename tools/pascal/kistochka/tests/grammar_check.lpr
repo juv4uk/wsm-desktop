@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Звірка: чи посилання в GRAMMAR-DIAGRAMS.md ведуть на справжні процедури розбору.
-  Читає tools/pascal/kistochka/GRAMMAR-DIAGRAMS.md, витягує пари
+{ Звірка: чи посилання в GRAMMAR.md ведуть на справжні процедури розбору.
+  Читає tools/pascal/kistochka/GRAMMAR.md, витягує пари
   `ParseX` (`kistochka_parser.pas:NNNN`) і звіряє з рядками, де насправді
   оголошені ці процедури. Код виходу 1, якщо хоч одне посилання хибне. }
 program grammar_check;
@@ -90,7 +90,7 @@ begin
       Inc(Result);
 end;
 
-{ Рядки таблиці «| `ім'я` | `ParseX` | NNNN |» у документі. }
+{ Посилання «`ParseX` (`kistochka_parser.pas:NNNN`)» у документі. }
 procedure CollectRefs(const T: TText);
 var
   I, J: LongInt;
@@ -101,27 +101,32 @@ begin
   I := 0;
   while I < T.Len - 1 do
   begin
-    { шукаємо «| `Parse» — початок колонки з назвою процедури }
-    if (At(T, I) = '|') and StartsAt(T, I + 2, '`Parse') then
+    { ім'я в лапках: «`ParseX`» }
+    if (At(T, I) = '`') and StartsAt(T, I + 1, 'Parse') then
     begin
-      J := I + 3;
+      J := I + 1;
       Name := '';
       while IsIdentChar(At(T, J)) and (Length(Name) < 120) do
       begin
         Name := Name + At(T, J);
         Inc(J);
       end;
-      { пропускаємо «` | » до числа }
-      while (J < T.Len) and (At(T, J) <> '|') do
+      { далі — «` (`kistochka_parser.pas:NNNN`)» }
+      while (J < T.Len) and ((At(T, J) = '`') or (At(T, J) = ' ')) do
         Inc(J);
-      Inc(J);
-      while (J < T.Len) and ((At(T, J) = ' ') or (At(T, J) = '`')) do
+      if At(T, J) = '(' then
+        Inc(J);
+      if At(T, J) = '`' then
         Inc(J);
       Num := 0;
-      while (At(T, J) >= '0') and (At(T, J) <= '9') do
+      if StartsAt(T, J, 'kistochka_parser.pas:') then
       begin
-        Num := Num * 10 + (Ord(At(T, J)) - Ord('0'));
-        Inc(J);
+        Inc(J, Length('kistochka_parser.pas:'));
+        while (At(T, J) >= '0') and (At(T, J) <= '9') do
+        begin
+          Num := Num * 10 + (Ord(At(T, J)) - Ord('0'));
+          Inc(J);
+        end;
       end;
       if (Num > 0) and (Length(Name) > 5) then
       begin
@@ -176,12 +181,10 @@ var
   K: LongInt;
 begin
   Result := -1;
+  { останнє оголошення — тіло процедури; попереднє може бути forward }
   for K := 0 to DefCount - 1 do
     if Defs[K].Name = Name then
-    begin
       Result := Defs[K].Line;
-      Exit;
-    end;
 end;
 
 function RefCountOf(const Name: ShortString): LongInt;
@@ -197,14 +200,14 @@ end;
 var
   K, Real: LongInt;
 begin
-  Load('tools/pascal/kistochka/GRAMMAR-DIAGRAMS.md', Grammar);
+  Load('tools/pascal/kistochka/GRAMMAR.md', Grammar);
   Load('tools/pascal/kistochka/kistochka_parser.pas', Parser);
   CollectRefs(Grammar);
   CollectDefs(Parser);
 
   if RefCount = 0 then
   begin
-    WriteLn('FAIL: у GRAMMAR-DIAGRAMS.md не знайдено жодного посилання');
+    WriteLn('FAIL: у GRAMMAR.md не знайдено жодного посилання');
     Halt(1);
   end;
   if DefCount = 0 then
@@ -233,7 +236,7 @@ begin
   for K := 0 to DefCount - 1 do
     if RefCountOf(Defs[K].Name) = 0 then
     begin
-      WriteLn('FAIL: ', Defs[K].Name, ' (:', Defs[K].Line, ') — немає в GRAMMAR-DIAGRAMS.md');
+      WriteLn('FAIL: ', Defs[K].Name, ' (:', Defs[K].Line, ') — немає в GRAMMAR.md');
       Inc(Bad);
     end;
 
