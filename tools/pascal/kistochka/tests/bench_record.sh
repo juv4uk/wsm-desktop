@@ -12,6 +12,10 @@
 #              --aggregation --status --noise --out --date
 set -eu
 
+# KOI8-U: grep у локалі UTF-8 вважає кирилицю двійковим текстом
+# і друкує «binary file matches» замість збігу. C-локаль цього не робить.
+export LC_ALL=C
+
 series=''; methodology=''; workload=''; label=''; raw=''
 commit=''; ci_url=''; runner=''; arch='x86_64'; compiler=''; flags=''
 reps=''; aggregation=''; status='ok'; noise=''; out='docs/benchmarks/records'; date=''

@@ -10,6 +10,10 @@
 
 set -eu
 
+# KOI8-U: grep у локалі UTF-8 вважає кирилицю двійковим текстом
+# і друкує «binary file matches» замість збігу. C-локаль цього не робить.
+export LC_ALL=C
+
 here=$(dirname "$0")
 root=$here/..
 ast=$root/kistochka_ast.pas

@@ -12,6 +12,7 @@
 # FPC 3.2 has no WASI runtime and will fail here; that is a hard version
 # requirement, not a flag to tweak.
 
+export LC_ALL=C
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 BAZAR_CACHE_INDEX ?=
