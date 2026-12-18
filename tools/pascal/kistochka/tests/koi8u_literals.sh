@@ -17,7 +17,7 @@ trap 'rm -rf "$work"' EXIT
 # «Привіт» у KOI8-U (RFC 2319): П=D0, р=D2, и=C9, в=D7, і=B3, т=D4.
 lit='\320\322\311\327\263\324'
 lit_bytes=$(printf '%b' "$lit")
-# «ґанок» — літери, яких немає в KOI8-R: ґ=AD, а=C1, н=CE, о=CF, к=CB.
+# «ґанок» у KOI8-U: ґ=AD, а=C1, н=CE, о=CF, к=CB.
 lit2='\255\301\316\317\313'
 lit2_bytes=$(printf '%b' "$lit2")
 
