@@ -193,7 +193,7 @@ wait_marker "WSM-K1 TIMER=PASS" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 INPUT=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 
 # QEMU injects through the emulated i8042. HMP mouse_move sends relative deltas;
-# mouse_button is a bitmask (1=left pressed, 0=released).
+# mouse_button is a bitmask: 1=left, 2=right, 4=middle, 0=released.
 printf 'sendkey a\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key-initial.txt"
 wait_marker "WSM-K1 KEY" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
@@ -249,9 +249,30 @@ button 0
 # Скорочення з реєстру команд закриває вікно.
 key alt-f4
 wait_marker "WSM-WM CLOSED id=$WID" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-# Super+E відкриває Командер знову, Alt+F4 закриває.
-opened=$(seen "WSM-WM OPENED"); key meta_l-e; wait_more "WSM-WM OPENED" "$opened"
-closed=$(seen "WSM-WM CLOSED"); key alt-f4; wait_more "WSM-WM CLOSED" "$closed"
+# Super+E відкриває Командер. Перевіряємо його вуса справжньою правою кнопкою PS/2.
+opened=$(seen "WSM-WM OPENED id=")
+key meta_l-e
+wait_more "WSM-WM OPENED id=" "$opened"
+read -r STAR_WID STAR_WX STAR_WY < <(
+  sed -n 's/^WSM-WM OPENED id=\([0-9]*\) x=\([0-9]*\) y=\([0-9]*\).*/\1 \2 \3/p' "$SERIAL" | tail -1
+)
+[[ -n "${STAR_WY:-}" ]] || { cat "$SERIAL" >&2; echo "cannot read Commander position for whisker test" >&2; exit 1; }
+# Перший вус Командера — «Копіювати», промінь на північний схід (Dir=1).
+goto $((STAR_WX + 140)) $((STAR_WY + 80))
+button 2
+wait_marker "WSM-WM WHISKER OPEN" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+goto $((STAR_WX + 184)) $((STAR_WY + 58))
+opened=$(seen "WSM-WM OPENED id=")
+button 0
+wait_marker "WSM-WM WHISKER ACTION=PASS" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+wait_more "WSM-WM OPENED id=" "$opened"
+# «Копіювати» мусить відкрити діалог підтвердження; скасовуємо його без змін файлів.
+closed=$(seen "WSM-WM CLOSED id=")
+key esc
+wait_more "WSM-WM CLOSED id=" "$closed"
+closed=$(seen "WSM-WM CLOSED id=")
+key alt-f4
+wait_more "WSM-WM CLOSED id=" "$closed"
 # Меню відкривається клацанням по заголовку; перший Esc згортає список, другий знімає вибір.
 goto 30 4
 button 1; button 0
@@ -316,5 +337,7 @@ echo "K2_WM_CLOSE=PASS"
 echo "K2_WM_ICON_OPEN=PASS"
 echo "K2_WM_SHORTCUT=PASS"
 echo "K2_WM_MENU=PASS"
+echo "K2_WM_WHISKER=PASS"
+echo "K2_WM_WHISKER_ACTION=PASS"
 echo "K1_EXCEPTION_NMI_DIAGNOSTIC=PASS"
 cat "$SERIAL"
