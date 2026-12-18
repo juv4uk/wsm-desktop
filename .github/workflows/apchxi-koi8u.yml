@@ -14,6 +14,7 @@ on:
       - "scripts/install-fpc-package.sh"
       - "scripts/apt-drop-microsoft.sh"
       - "scripts/fpc-package.sha256"
+      - "scripts/prepare-fpc-koi8u-codepage.sh"
   pull_request:
     paths:
       - "tools/pascal/apchxi.pas"
@@ -24,6 +25,7 @@ on:
       - "scripts/install-fpc-package.sh"
       - "scripts/apt-drop-microsoft.sh"
       - "scripts/fpc-package.sha256"
+      - "scripts/prepare-fpc-koi8u-codepage.sh"
   workflow_dispatch:
 
 permissions:
@@ -44,14 +46,21 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install FPC 3.2.2
+      - name: Install FPC 3.2.2 and prepare KOI8-U source map
         shell: bash
         run: |
           set -euo pipefail
           scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends fp-compiler
-          test "$(fpc -iV)" = "3.2.2"
+          sudo apt-get install -y -qq --no-install-recommends fp-compiler curl
+          real_fpc="$(command -v fpc)"
+          test "$("$real_fpc" -iV)" = "3.2.2"
+          map_root="$RUNNER_TEMP/fpc-koi8u-map-3.2.2"
+          scripts/prepare-fpc-koi8u-codepage.sh "$real_fpc" "$map_root"
+          echo "FPC_KOI8U_REAL_COMPILER=$real_fpc" >> "$GITHUB_ENV"
+          echo "FPC_KOI8U_MAP_FILE=$map_root/21866.txt" >> "$GITHUB_ENV"
+          echo "$map_root/bin" >> "$GITHUB_PATH"
+          echo "FPC=$map_root/bin/fpc" >> "$GITHUB_ENV"
 
       - name: Compile and run bridge self-test
         shell: bash
