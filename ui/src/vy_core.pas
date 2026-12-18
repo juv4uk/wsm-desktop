@@ -24,6 +24,7 @@ procedure RunAction(var Wm: TWm; Action: LongInt; var Damage: TRegion);
 var
   Fm: TCommander;
   FmTitle: string;
+  OwnerApp: LongInt;
 begin
   case Action of
     PackagesCmdOpen: PackagesOpen(Wm, Damage);
@@ -45,7 +46,13 @@ begin
     end;
   else
     if (Action >= cmFmCopy) and (Action <= cmFmLast) then
-      WmCommanderCmd(Wm, Action, Damage)
+    begin
+      OwnerApp := ActiveApp(Wm);
+      if AppDeclared(OwnerApp) and (not AppOwns(OwnerApp)) and
+         (not AppCommandDispatch(OwnerApp, Action)) then
+        Exit;
+      WmCommanderCmd(Wm, Action, Damage);
+    end
     else if (Action >= CmdLaunch) and (Action < CmdLaunch + AppUserMax) then
       AppOpen(Wm, AppFirstUser + Action - CmdLaunch, Damage)
     else if Action >= CmdAppBase then
@@ -55,7 +62,9 @@ end;
 
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
 var
-  I, PackageIndex: LongInt;
+  I, PackageIndex, QueueApp, QueueCmd, InstallerCount: LongInt;
+  InstallerApps: array[0..AppCmdMax - 1] of LongInt;
+  InstallerCommands: array[0..AppCmdMax - 1] of LongInt;
 begin
   WmEggWatch(Wm, E, Int64(GetTickCount64), Damage);
   if (E.Kind = evKey) and (E.Key = kLayout) then
@@ -218,6 +227,27 @@ begin
   WmDedicationTake(Wm, Damage);
   WmWishTake(Wm, Damage);
   WmFmTake(Wm, Damage);
+  { Інсталятор має ранній приймач черги в ядрі. Перевіряємо команди його
+    AppAdopt-джерела через Крону до передачі спеціалізованому обробнику.
+    Тимчасово зберігаємо валідні команди й повертаємо їх у чергу в тому
+    самому порядку; відмовлені або невідомі команди не запускаються. }
+  InstallerCount := 0;
+  while (Wm.AppCmdN > 0) and (Wm.AppCmdApp[0] = AppInstaller) do
+  begin
+    QueueApp := -1;
+    QueueCmd := -1;
+    if not WmTakeAppCmd(Wm, QueueApp, QueueCmd) then
+      Break;
+    if AppCommandDispatch(QueueApp, QueueCmd) and
+       (InstallerCount < AppCmdMax) then
+    begin
+      InstallerApps[InstallerCount] := QueueApp;
+      InstallerCommands[InstallerCount] := QueueCmd;
+      Inc(InstallerCount);
+    end;
+  end;
+  for I := 0 to InstallerCount - 1 do
+    WmPostAppCmd(Wm, InstallerApps[I], InstallerCommands[I]);
   InstallerAppTake(Wm, Damage);
   WmDeskPackageTake(Wm, Damage);
   PackagesTake(Wm, Damage);
