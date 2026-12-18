@@ -1394,6 +1394,20 @@ begin
   end;
 end;
 
+{ Послідовність операторів як один блок. Тіло try і блок «нарешті» — це
+  два окремі вузли akCompoundStatement: інакше нащадки обох послідовностей
+  злилися б в один список і межа «нарешті» загубилася б. Не ParseX, бо
+  власного правила граматики не має — це та сама послідовність, лише
+  загорнута. }
+procedure SequenceAsCompound(var P: TParser; Terminator: TTokenKind);
+var
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akCompoundStatement, NodeId, PreviousParent);
+  ParseStatementSequence(P, Terminator);
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
 { Кожна гілка case — вузол akCaseArm: мітки (вирази; діапазон a..b — два
   вирази поспіль, між ними в тексті «..»), а останній нащадок — оператор. }
 procedure ParseCaseLabel(var P: TParser);
@@ -1439,6 +1453,19 @@ begin
   Expect(P, tkEnd);
 end;
 
+{ try <оператори> finally <оператори> end.
+  Винятків у підмножині немає, тож «нарешті» — це звичайна послідовність
+  після тіла. `except` і `raise` лишаються забороненими лексемами: try ...
+  except відхиляється на своєму токені, а не приймається мовчки. }
+procedure ParseTryStatement(var P: TParser);
+begin
+  Expect(P, tkTry);
+  SequenceAsCompound(P, tkFinally);
+  Expect(P, tkFinally);
+  SequenceAsCompound(P, tkEnd);
+  Expect(P, tkEnd);
+end;
+
 procedure ParseStatementBody(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
@@ -1476,6 +1503,7 @@ begin
     tkFor: NodeKind := akForStatement;
     tkRepeat: NodeKind := akRepeatStatement;
     tkCase: NodeKind := akCaseStatement;
+    tkTry: NodeKind := akTryFinallyStatement;
   else
     SetFailure(P, peExpectedStatement);
     Exit;
@@ -1550,6 +1578,9 @@ begin
 
     tkCase:
       ParseCaseStatement(P);
+
+    tkTry:
+      ParseTryStatement(P);
   end;
 
   AstLeave(P, NodeId, PreviousParent);

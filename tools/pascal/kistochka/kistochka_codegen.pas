@@ -246,6 +246,9 @@ var
   LocalCount: LongInt;
   { -1 — головна програма. }
   Current: LongInt;
+  { Скільки try-тіл зараз генерується. `exit` усередині них вийшов би з
+    підпрограми, не виконавши блок «нарешті», тому там він — відмова. }
+  TryDepth: LongInt;
   ResultSlot: LongInt;
   { Викликач уже поклав адресу призначення для результату-запису }
   ResultDestPending: Boolean;
@@ -3520,6 +3523,13 @@ begin
   end
   else if NameIs(Callee, 'exit') then
   begin
+    if TryDepth > 0 then
+    begin
+      { FPC виконує блок «нарешті» перед виходом; наша кодогенерація поки
+        не вміє цього, тому мовчки пропускати блок не будемо. }
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
     if Argument >= 0 then
     begin
       if (not InFunction) or (Tree^.Nodes[Argument].NextSibling >= 0) then
@@ -5120,6 +5130,24 @@ begin
 
     akAssemblerStatement:
       AsmStatement(Node, AsmRoutine);
+
+    akTryFinallyStatement:
+      begin
+        { Винятків у підмножині немає, тож «нарешті» — це звичайна
+          послідовність одразу після тіла: іншого шляху вийти з try немає,
+          крім `exit`, який тут відмовлено. }
+        Second := Tree^.Nodes[First].NextSibling;
+        if (First < 0) or (Second < 0) or
+           (Tree^.Nodes[Second].NextSibling >= 0) then
+        begin
+          Fail(ceUnsupported, Node);
+          Exit;
+        end;
+        Inc(TryDepth);
+        Statement(First);
+        Dec(TryDepth);
+        Statement(Second);
+      end;
   else
     Fail(ceUnsupported, Node);
   end;
