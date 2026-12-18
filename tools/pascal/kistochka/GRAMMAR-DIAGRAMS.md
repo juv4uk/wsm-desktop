@@ -282,3 +282,15 @@ local-label ──▶ "@" identifier ──▶ ":" ──▶
 Операнди асемблера розбирає окремий шар, не ця граматика: регістр, число,
 `[base+index*scale+disp]` або символічне ім'я. Точний перелік — у
 `kistochka_codegen.pas`, і він ширший за те, що тут намальовано.
+
+## Правила, зняті з коду, а не з граматики
+
+Ці імена є в діаграмах, але не в EBNF README — їх знято з `kistochka_parser.pas`.
+Вартовий `tests/grammar-diagrams.sh` дозволяє їм бути, лише поки вони перелічені тут:
+додав діаграму з коду — впиши ім'я в цей список.
+
+```
+assignment call if while for repeat case case-label designator selector
+qualified-name identifier-list bound builtin-type relational-op const-value
+field-declarations simple-instruction local-label
+```
