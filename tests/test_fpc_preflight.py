@@ -6,6 +6,9 @@ from __future__ import annotations
 import sys
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_preflight.pas"
@@ -23,7 +26,7 @@ from test_wasi_capabilities import (  # noqa: E402
 
 class FpcVerdictTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas =read_source( SRC)
 
     def test_incomplete_is_not_a_pass(self) -> None:
         """The one rule the whole check exists to enforce."""
@@ -48,7 +51,7 @@ class FpcVerdictTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas =read_source( SRC)
 
     def test_it_never_writes_or_executes(self) -> None:
         for forbidden in ("Rewrite(", "fpOpen", "ExecuteProcess", "popen", "Shell("):
