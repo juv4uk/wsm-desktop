@@ -50,7 +50,7 @@ begin
   SetLength(SubsetPackages, 2);
   SubsetPackages[0] := 'vyshnia-0.1.0-d174955';
   SubsetPackages[1] := 'bazar-0.1.0-1f7f00f';
-  Check('п╪п╟п╫я√я└п╣я│я┌ п╪я√я│я┌п╦я┌я▄ п╩п╦я┬п╣ я▐п╡п╫п╬ п╡п╦п╠я─п╟п╫я┐ п©я√п╢п╪п╫п╬п╤п╦п╫я┐',
+  Check('ман╕фест м╕стить лише явно вибрану п╕дмножину',
     BazarManifestFromIndex(CacheIndex, 1, 'none', SubsetPackages,
       Parsed, ErrorText) and
     (Parsed.PackageCount = 2) and
@@ -58,16 +58,16 @@ begin
     (Parsed.Packages[1].Id = 'vyshnia-0.1.0-d174955'));
 
   SubsetPackages[1] := SubsetPackages[0];
-  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ ID я┐ я│п©п╦я│п╨я┐ п╡п╦п╠п╬я─я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('повторний ID у списку вибору в╕дхиля╓ться',
     not BazarManifestFromIndex(CacheIndex, 1, 'none', SubsetPackages,
       Parsed, ErrorText));
   SetLength(SubsetPackages, 1);
   SubsetPackages[0] := 'intruder-1.0-deadbee';
-  Check('ID, я▐п╨п╬пЁп╬ п╫п╣п╪п╟я■ п╡ index.txt, п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('ID, якого нема╓ в index.txt, в╕дхиля╓ться',
     not BazarManifestFromIndex(CacheIndex, 1, 'none', SubsetPackages,
       Parsed, ErrorText));
   SetLength(SubsetPackages, 0);
-  Check('п©п╬я─п╬п╤п╫я√п╧ я│п©п╦я│п╬п╨ п╡п╦п╠п╬я─я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('порожн╕й список вибору в╕дхиля╓ться',
     not BazarManifestFromIndex(CacheIndex, 1, 'none', SubsetPackages,
       Parsed, ErrorText));
 
@@ -77,29 +77,29 @@ begin
   SelectedPackages[2] := 'kernel-0.1.0-3c5f803';
   SelectedPackages[3] := 'fpc-3.3.1-a1739be';
   SelectedPackages[4] := 'hodynnyk-1.0-b9b6ff8';
-  Check('я▐п╡п╫п╦п╧ я│п©п╦я│п╬п╨ п╡п╦п╠п╬я─я┐ п╠я┐п╢я┐я■ п©п╣я─я┬п╣ п©п╬п╨п╬п╩я√п╫п╫я▐',
+  Check('явний список вибору буду╓ перше покол╕ння',
     BazarManifestFromIndex(CacheIndex, 1, 'none', SelectedPackages,
       Manifest, ErrorText));
-  Check('п╪п╟п╫я√я└п╣я│я┌ п╪я√я│я┌п╦я┌я▄ п╩п╦я┬п╣ п©Б─≥я▐я┌я▄ я▐п╡п╫п╬ п╡п╦п╠я─п╟п╫п╦я┘ п©п╟п╨п╣я┌я√п╡',
+  Check('ман╕фест м╕стить лише п''ять явно вибраних пакет╕в',
     Manifest.PackageCount = 5);
   BadText := '';
   BadManifest := Manifest;
   BadManifest.Packages[1].NarInfo := BadManifest.Packages[0].NarInfo;
   ErrorText := '';
-  Check('я│п╣я─я√п╟п╩я√п╥п╟я┌п╬я─ п╡я√п╢я┘п╦п╩я▐я■ п©п╬п╡я┌п╬я─п╫п╣ narinfo',
+  Check('сер╕ал╕затор в╕дхиля╓ повторне narinfo',
     not BazarManifestRender(BadManifest, BadText, ErrorText));
-  Check('п©п╟п╨п╣я┌п╦ п╡п©п╬я─я▐п╢п╨п╬п╡п╟п╫я√ п╥п╟ я┌п╬я┤п╫п╦п╪ ID',
+  Check('пакети впорядкован╕ за точним ID',
     (Manifest.Packages[0].Id = 'bazar-0.1.0-1f7f00f') and
     (Manifest.Packages[1].Id = 'fpc-3.3.1-a1739be') and
     (Manifest.Packages[2].Id = 'hodynnyk-1.0-b9b6ff8') and
     (Manifest.Packages[3].Id = 'kernel-0.1.0-3c5f803') and
     (Manifest.Packages[4].Id = 'vyshnia-0.1.0-d174955'));
-  Check('я▐п╢я─п╬ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ я▐п╨ п╬п╨я─п╣п╪п╦п╧ п©п╟п╨п╣я┌ Bazar',
+  Check('ядро збер╕га╓ться як окремий пакет Bazar',
     (Manifest.PackageCount = 5) and
     (Manifest.Packages[3].Id = 'kernel-0.1.0-3c5f803') and
     (Manifest.Packages[3].NarInfo =
       '16pxq3j6s1dxvqf62nb7agq7zy43zqcl.narinfo'));
-  Check('narinfo п╥п╡Б─≥я▐п╥п╟п╫п╦п╧ я√п╥ я┌п╬я┤п╫п╦п╪ ID п╨п╬п╤п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟',
+  Check('narinfo зв''язаний ╕з точним ID кожного пакета',
     (FindNarInfo(Manifest, 'bazar-0.1.0-1f7f00f') =
       '1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo') and
     (FindNarInfo(Manifest, 'fpc-3.3.1-a1739be') =
@@ -112,12 +112,12 @@ begin
       '129lid6i7s6h6ks9b68rf3mw256w4gj4.narinfo'));
 
   ErrorText := '';
-  Check('п©п╬п╠я┐п╢п╬п╡п╟ п╨п╟п╫п╬п╫я√я┤п╫п╬пЁп╬ я┌п╣п╨я│я┌я┐',
+  Check('побудова канон╕чного тексту',
     BazarManifestRender(Manifest, Text, ErrorText));
   ErrorText := '';
-  Check('я─п╬п╥п╠я√я─ я┴п╬п╧п╫п╬ я│я┌п╡п╬я─п╣п╫п╬пЁп╬ п╪п╟п╫я√я└п╣я│я┌я┐',
+  Check('розб╕р щойно створеного ман╕фесту',
     BazarManifestParse(Text, Parsed, ErrorText));
-  Check('п©п╬п╡я┌п╬я─ п╥п╠п╣я─я√пЁп╟я■ п©п╬п╨п╬п╩я√п╫п╫я▐, ID я√ narinfo',
+  Check('повтор збер╕га╓ покол╕ння, ID ╕ narinfo',
     (Parsed.Generation = Manifest.Generation) and
     (Parsed.PackageCount = Manifest.PackageCount) and
     (Parsed.Packages[0].Id = Manifest.Packages[0].Id) and
@@ -125,82 +125,82 @@ begin
 
   BadText := StringReplace(Text, 'package.2=', 'package.5=', []);
   ErrorText := '';
-  Check('п╢я√я─п╨п╟ п╡ package.N п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('д╕рка в package.N в╕дхиля╓ться',
     not BazarManifestParse(BadText, Parsed, ErrorText));
 
   BadText := StringReplace(CacheIndex,
     'vyshnia-0.1.0-d174955 129lid6i7s6h6ks9b68rf3mw256w4gj4.narinfo',
     'vyshnia-0.1.0-d174955 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo', []);
   ErrorText := '';
-  Check('я√п╫п╢п╣п╨я│ п╡я√п╢я┘п╦п╩я▐я■ я│п©я√п╩я▄п╫п╣ narinfo п╢п╩я▐ я─я√п╥п╫п╦я┘ ID',
+  Check('╕ндекс в╕дхиля╓ сп╕льне narinfo для р╕зних ID',
     not BazarManifestFromIndex(BadText, 1, 'none', SelectedPackages,
       Manifest, ErrorText));
 
   BadText := StringReplace(Text,
     'package.1=bazar-0.1.0-1f7f00f', 'package.1=foreign-id', []);
   ErrorText := '';
-  Check('я┤я┐п╤п╦п╧ п╟п╠п╬ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ ID п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('чужий або некоректний ID в╕дхиля╓ться',
     not BazarManifestParse(BadText, Parsed, ErrorText));
 
   BadText := StringReplace(Text, 'narinfo.2=', 'narinfo.1=', []);
   ErrorText := '';
-  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ я√п╫п╢п╣п╨я│ narinfo п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('повторний ╕ндекс narinfo в╕дхиля╓ться',
     not BazarManifestParse(BadText, Parsed, ErrorText));
 
   BadText := StringReplace(Text,
     'package.1=bazar-0.1.0-1f7f00f',
     'package.1=fpc-3.3.1-a1739be', []);
   ErrorText := '';
-  Check('п╫п╣п╨п╟п╫п╬п╫я√я┤п╫п╦п╧ п©п╬я─я▐п╢п╬п╨ п©п╟п╨п╣я┌я√п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('неканон╕чний порядок пакет╕в в╕дхиля╓ться',
     not BazarManifestParse(BadText, Parsed, ErrorText));
 
   BadText := StringReplace(Text,
     'generation=1', 'generation=9223372036854775808', []);
   ErrorText := '';
-  Check('п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ п©п╬п╨п╬п╩я√п╫п╫я▐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('переповнення покол╕ння в╕дхиля╓ться',
     not BazarManifestParse(BadText, Parsed, ErrorText));
 
   BadText := Copy(Text, 1, Length(Text) - 1);
   ErrorText := '';
-  Check('п╡я√п╢я│я┐я┌п╫я√п╧ п╥п╟п╡п╣я─я┬п╟п╩я▄п╫п╦п╧ LF п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('в╕дсутн╕й завершальний LF в╕дхиля╓ться',
     not BazarManifestParse(BadText, Parsed, ErrorText));
 
   BadText := StringReplace(Text,
     'previous=none', 'previous=' + StringOfChar('a', 64), []);
   ErrorText := '';
-  Check('п©п╣я─я┬п╣ п©п╬п╨п╬п╩я√п╫п╫я▐ п╫п╣ п╪п╬п╤п╣ п╪п╟я┌п╦ п©п╬п©п╣я─п╣п╢п╫п╦п╨п╟',
+  Check('перше покол╕ння не може мати попередника',
     not BazarManifestParse(BadText, Parsed, ErrorText));
 
   ParentHash := StringOfChar('a', 64);
   ErrorText := '';
-  Check('п╫п╟я│я┌я┐п©п╫п╣ п©п╬п╨п╬п╩я√п╫п╫я▐ п©я─п╦п╧п╪п╟я■ п©п╬п╡п╫п╦п╧ SHA-256 п©п╬п©п╣я─п╣п╢п╫п╦п╨п╟',
+  Check('наступне покол╕ння прийма╓ повний SHA-256 попередника',
     BazarManifestFromIndex(CacheIndex, 2, ParentHash, SelectedPackages,
       Manifest, ErrorText));
   ErrorText := '';
-  Check('п╢я─я┐пЁп╣ п©п╬п╨п╬п╩я√п╫п╫я▐ я│п╣я─я√п╟п╩я√п╥я┐я■я┌я▄я│я▐ я┌п╟ я─п╬п╥п╠п╦я─п╟я■я┌я▄я│я▐',
+  Check('друге покол╕ння сер╕ал╕зу╓ться та розбира╓ться',
     BazarManifestRender(Manifest, BadText, ErrorText) and
     BazarManifestParse(BadText, Parsed, ErrorText) and
     (Parsed.Generation = 2) and (Parsed.Previous = ParentHash));
 
   ErrorText := '';
-  Check('я─п╬п╥я√я─п╡п╟п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐ п©п╬п©п╣я─п╣п╢п╫п╦п╨п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('роз╕рване посилання попередника в╕дхиля╓ться',
     not BazarManifestFromIndex(CacheIndex, 2, 'deadbeef', SelectedPackages,
       Manifest, ErrorText));
 
   BadText := CacheIndex +
     'bazar-0.1.0-1f7f00f 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo' + #10;
   ErrorText := '';
-  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ ID я┐ cache index п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('повторний ID у cache index в╕дхиля╓ться',
     not BazarManifestFromIndex(BadText, 1, 'none', SelectedPackages,
       Manifest, ErrorText));
 
   BadText := 'foreign-id not-a-narinfo' + #10;
   ErrorText := '';
-  Check('я√п╫п╢п╣п╨я│ п╫п╣ п©я─п╦п╧п╪п╟я■ я│я┌п╬я─п╬п╫п╫я√п╧ ID п╟п╠п╬ п╢п╬п╡я√п╩я▄п╫п╦п╧ я┬п╩я▐я┘',
+  Check('╕ндекс не прийма╓ сторонн╕й ID або дов╕льний шлях',
     not BazarManifestFromIndex(BadText, 1, 'none', SelectedPackages,
       Manifest, ErrorText));
 
   if Failed <> 0 then
     Halt(1);
-  WriteLn('Bazar manifest self-test: ', Total, ' п©п╣я─п╣п╡я√я─п╬п╨ п©я─п╬п╧п╢п╣п╫п╬.');
+  WriteLn('Bazar manifest self-test: ', Total, ' перев╕рок пройдено.');
 end.
