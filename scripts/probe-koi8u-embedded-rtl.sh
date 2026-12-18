@@ -63,6 +63,7 @@ compile_probe() {
   compile_probe charset kernel/tests/koi8u_embedded_charset_probe.lpr
   compile_probe fpwidestring kernel/tests/koi8u_embedded_fpwidestring_probe.lpr
   compile_probe combined kernel/tests/koi8u_embedded_combined_probe.lpr
+  compile_probe charset_mapping kernel/tests/koi8u_embedded_charset_mapping_probe.lpr
 } | tee "$OUT/probe-results.txt"
 
 echo "KOI8U_EMBEDDED_PROBE=PASS"
