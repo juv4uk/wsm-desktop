@@ -3796,28 +3796,76 @@ var
   Symbol: TSymbol;
   Lex: TLexer;
   Tok, Inner: TToken;
-  D, D2, Depth, Count, I, Routine: LongInt;
-  Writable, Writable2, Done: Boolean;
+  E: TExpr;
+  D, D2, Depth, Count, I, Routine, CastDesc: LongInt;
+  Writable, Writable2, Done, AddressReady: Boolean;
 begin
   First := Tree^.Nodes[Node].FirstChild;
   Last := Tree^.Nodes[Node].LastChild;
-  if UseRoot then
-    Symbol := Root
-  else if not FindSymbol(First, Symbol) then
-  begin
-    Fail(ceUnknownName, First);
-    Exit;
-  end;
-  if Symbol.IsConst then
-  begin
-    Fail(ceTypeMismatch, First);
-    Exit;
-  end;
-  EmitAddress(Symbol.Place, Symbol.Displacement);
-  D := Symbol.Desc;
-  Writable := not (Symbol.ReadOnly or
-    IsLoopVariable(Symbol.Place, Symbol.Displacement));
   Cursor := NextOf(First);
+  AddressReady := False;
+  CastDesc := -1;
+  { Приведення типу в цілі присвоєння: PByte(X)^ := v. PByte — ім'я типу,
+    а не змінної, тож FindSymbol тут не годиться: адресу дає вираз у
+    дужках, а тип цілі — те, на що вказує тип приведення. }
+  if (not UseRoot) and (TokenAfter(First) = tkLParen) then
+  begin
+    CastDesc := CastPointerDesc(First);
+    if CastDesc < 0 then
+    begin
+      Fail(ceUnknownName, First);
+      Exit;
+    end;
+    if (Cursor < 0) or (Cursor = Last) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    { Аргумент приведення лежить під обгорткою akExpression; повний вираз —
+      останній нащадок обгортки, перед ним парсер лишає проміжні вузли. }
+    ValueNode := Cursor;
+    if Tree^.Nodes[ValueNode].Kind = akExpression then
+      ValueNode := Tree^.Nodes[ValueNode].LastChild;
+    if ValueNode < 0 then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    E := Expression(ValueNode);
+    if Failure <> ceNone then
+      Exit;
+    if not (E.Cls in [ecS, ecU, ecP]) then
+    begin
+      Fail(ceTypeMismatch, ValueNode);
+      Exit;
+    end;
+    AddressReady := True;
+  end;
+  if AddressReady then
+  begin
+    Symbol := BlankSymbol;
+    D := CastDesc;
+    Writable := True;
+  end
+  else
+  begin
+    if UseRoot then
+      Symbol := Root
+    else if not FindSymbol(First, Symbol) then
+    begin
+      Fail(ceUnknownName, First);
+      Exit;
+    end;
+    if Symbol.IsConst then
+    begin
+      Fail(ceTypeMismatch, First);
+      Exit;
+    end;
+    EmitAddress(Symbol.Place, Symbol.Displacement);
+    D := Symbol.Desc;
+    Writable := not (Symbol.ReadOnly or
+      IsLoopVariable(Symbol.Place, Symbol.Displacement));
+  end;
   LexerInit(Lex, Text + Tree^.Nodes[First].EndOffset,
     TextLength - Tree^.Nodes[First].EndOffset);
   Done := False;
@@ -3865,9 +3913,40 @@ begin
             Cursor := NextOf(Cursor);
           end;
         end;
+      tkLParen:
+        if AddressReady then
+        begin
+          { Дужки приведення вже пораховані як адреса цілі — лишається
+            пропустити їх у тексті, не генеруючи нічого вдруге. }
+          Depth := 1;
+          repeat
+            Inner := LexerNext(Lex);
+            case Inner.Kind of
+              tkLParen, tkLBracket: Inc(Depth);
+              tkRParen, tkRBracket: Dec(Depth);
+              tkEof, tkInvalid: Fail(ceUnsupported, Node);
+            end;
+          until (Depth = 0) or (Failure <> ceNone);
+          Cursor := NextOf(Cursor);
+        end
+        else
+          Fail(ceUnsupported, Node);
       tkCaret:
         begin
-          StepDeref(D, Node);
+          if AddressReady then
+          begin
+            { Адреса вже в rax: ^ лише знімає один рівень вказівника, без
+              завантаження з пам'яті (його зробив би StepDeref). }
+            if not IsPointerDesc(D) or (Descs[D].Target < 0) then
+            begin
+              Fail(ceTypeMismatch, Node);
+              Exit;
+            end;
+            D := Descs[D].Target;
+            AddressReady := False;
+          end
+          else
+            StepDeref(D, Node);
           Writable := True;
         end;
     else
