@@ -73,25 +73,30 @@ type
 
     У ядрі цього не буде до K5 (#1328): там файли це блоки й власна
     файлова система, а не шлях у дереві. }
-  TOsFile = class
-  private
-    FHandle: File;
-    FIsOpen: Boolean;
-    FSize: Int64;
-  public
-    { Відкриває на читання. Повторний Open закриває попередній. }
-    function Open(const Path: string): TOsResult;
-    { Читає весь файл. Розмір береться з файла, не з очікувань. }
-    function ReadAll(out Data: string): TOsResult;
-    { Читає не більше Max байтів. Окремий метод, а не «ReadAll потім
-      обрізати»: для великого файла ReadAll виділив би його весь, а
-      vy_realfs показує лише початок. }
-    function ReadUpTo(Max: Int64; out Data: string): TOsResult;
-    procedure Close;
-    property Size: Int64 read FSize;
+  { Читання файла без класу: запис і звичайні процедури.
+    Те саме, що й TOsStringSet: усе, що йде в образ, мусить бути
+    зрозуміле однопрохідному компілятору (ADR 0043). }
+  TOsFile = record
+    Handle: File;
+    IsOpen: Boolean;
+    Size: Int64;
   end;
 
+
+
 { --- група 1: чисті перетворення, обидві реалізації ідентичні --- }
+
+{ Обнуляє запис. Обов'язково перед першим ужитком.
+
+  Пастка переходу клас→запис: екземпляр класу створюється
+  обнуленим, а локальна змінна-запис містить сміття. Якщо там
+  випадково «відкрито», Close полізе закривати файл, якого не
+  відкривали, і дістане EInOutError. }
+procedure OsFileInit(var F: TOsFile);
+function OsFileOpen(var F: TOsFile; const Path: string): TOsResult;
+function OsFileReadAll(var F: TOsFile; out Data: string): TOsResult;
+function OsFileReadUpTo(var F: TOsFile; Max: Int64; out Data: string): TOsResult;
+procedure OsFileClose(var F: TOsFile);
 
 function OsIntToStr(Value: LongInt): string;
 function OsIntToStr64(Value: Int64): string;
@@ -292,39 +297,45 @@ end;
 
 { --- TOsFile --- }
 
-function TOsFile.Open(const Path: string): TOsResult;
+procedure OsFileInit(var F: TOsFile);
 begin
-  if FIsOpen then
-    Close;
-  FSize := 0;
-  Result := ImplFileOpen(FHandle, Path, FSize);
-  FIsOpen := Result = osOk;
+  F.IsOpen := False;
+  F.Size := 0;
 end;
 
-function TOsFile.ReadAll(out Data: string): TOsResult;
+function OsFileOpen(var F: TOsFile; const Path: string): TOsResult;
+begin
+  if F.IsOpen then
+    OsFileClose(F);
+  F.Size := 0;
+  Result := ImplFileOpen(F.Handle, Path, F.Size);
+  F.IsOpen := Result = osOk;
+end;
+
+function OsFileReadAll(var F: TOsFile; out Data: string): TOsResult;
 begin
   Data := '';
-  if not FIsOpen then
+  if not F.IsOpen then
     Exit(osFailed);
-  Result := ImplFileReadAll(FHandle, FSize, Data);
+  Result := ImplFileReadAll(F.Handle, F.Size, Data);
 end;
 
-function TOsFile.ReadUpTo(Max: Int64; out Data: string): TOsResult;
+function OsFileReadUpTo(var F: TOsFile; Max: Int64; out Data: string): TOsResult;
 begin
   Data := '';
-  if not FIsOpen then
+  if not F.IsOpen then
     Exit(osFailed);
   if Max < 0 then
     Exit(osFailed);
-  Result := ImplFileReadUpTo(FHandle, FSize, Max, Data);
+  Result := ImplFileReadUpTo(F.Handle, F.Size, Max, Data);
 end;
 
-procedure TOsFile.Close;
+procedure OsFileClose(var F: TOsFile);
 begin
-  if FIsOpen then
-    ImplFileClose(FHandle);
-  FIsOpen := False;
-  FSize := 0;
+  if F.IsOpen then
+    ImplFileClose(F.Handle);
+  F.IsOpen := False;
+  F.Size := 0;
 end;
 
 { --- вільні функції --- }

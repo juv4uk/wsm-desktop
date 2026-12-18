@@ -204,27 +204,29 @@ var
 begin
   if OsIsKernel then
   begin
-    F := TOsFile.Create;
+    
     try
-      Check('kernel: Open osNotSupported', F.Open('/x') = osNotSupported);
-      Check('kernel: ReadAll unopened osFailed', F.ReadAll(Data) = osFailed);
+      OsFileInit(F);
+      Check('kernel: Open osNotSupported', OsFileOpen(F, '/x') = osNotSupported);
+      Check('kernel: ReadAll unopened osFailed', OsFileReadAll(F, Data) = osFailed);
     finally
-      F.Free;
+      
     end;
     Exit;
   end;
 
   Path := '/nonexistent/vy_os_selftest_file';
-  F := TOsFile.Create;
+  
   try
-    Check('missing file osNotFound', F.Open(Path) = osNotFound);
+    OsFileInit(F);
+    Check('missing file osNotFound', OsFileOpen(F, Path) = osNotFound);
     Check('after refusal Size 0', F.Size = 0, IntToStr(F.Size));
-    Check('ReadAll unopened is osFailed', F.ReadAll(Data) = osFailed);
+    Check('ReadAll unopened is osFailed', OsFileReadAll(F, Data) = osFailed);
     Check('after refusal Data empty', Data = '');
-    F.Close;
+    OsFileClose(F);
     Check('Close unopened does not crash', True);
   finally
-    F.Free;
+    
   end;
 
   { Реальний файл: створюємо самі. Раніше тут лишався Path від
@@ -236,22 +238,23 @@ begin
     WriteLn('(probe file not created at ', Path, ': file checks skipped, NOT a pass)');
     Exit;
   end;
-  F := TOsFile.Create;
+  
   try
-    R := F.Open(Path);
+    OsFileInit(F);
+    R := OsFileOpen(F, Path);
     Check('existing file opens', R = osOk, IntToStr(Ord(R)));
     if R = osOk then
     begin
       Check('Size above zero', F.Size > 0, IntToStr(F.Size));
-      R := F.ReadAll(Data);
+      R := OsFileReadAll(F, Data);
       Check('ReadAll succeeds', R = osOk, IntToStr(Ord(R)));
       Check('read exactly Size bytes', Length(Data) = F.Size,
         Format('%d проти %d', [Length(Data), F.Size]));
     end;
-    F.Close;
+    OsFileClose(F);
     Check('after Close Size 0', F.Size = 0, IntToStr(F.Size));
   finally
-    F.Free;
+    
   end;
 end;
 
@@ -347,12 +350,12 @@ var
 begin
   if OsIsKernel then
   begin
-    F := TOsFile.Create;
+    
     try
       Check('kernel: ReadUpTo osFailed',
-        F.ReadUpTo(10, Data) = osFailed);   { без відкриття — osFailed }
+        OsFileReadUpTo(F, 10, Data) = osFailed);   { без відкриття — osFailed }
     finally
-      F.Free;
+      
     end;
     Exit;
   end;
@@ -370,29 +373,30 @@ begin
     WriteLn('(probe file created but OsFileExists says no: file checks skipped)');
     Exit;
   end;
-  F := TOsFile.Create;
+  
   try
-    R := F.Open(Path);
+    OsFileInit(F);
+    R := OsFileOpen(F, Path);
     Check('file opened for ReadUpTo', R = osOk, IntToStr(Ord(R)));
     if R <> osOk then
       Exit;
 
     Check('ReadUpTo(0) is empty',
-      (F.ReadUpTo(0, Data) = osOk) and (Data = ''), IntToStr(Length(Data)));
+      (OsFileReadUpTo(F, 0, Data) = osOk) and (Data = ''), IntToStr(Length(Data)));
 
-    R := F.ReadUpTo(10, Data);
+    R := OsFileReadUpTo(F, 10, Data);
     Check('ReadUpTo(10) succeeds', R = osOk, IntToStr(Ord(R)));
     Check('ReadUpTo(10) is exactly 10', Length(Data) = 10, IntToStr(Length(Data)));
 
     { Більше за файл: мусить дати весь файл, а не помилку й не сміття. }
-    R := F.ReadUpTo(High(Int64), Data);
+    R := OsFileReadUpTo(F, High(Int64), Data);
     Check('ReadUpTo(over size) succeeds', R = osOk, IntToStr(Ord(R)));
     Check('ReadUpTo(over size) is whole file', Length(Data) = F.Size,
       Format('%d проти %d', [Length(Data), F.Size]));
 
-    Check('ReadUpTo(-1) rejected', F.ReadUpTo(-1, Data) = osFailed);
+    Check('ReadUpTo(-1) rejected', OsFileReadUpTo(F, -1, Data) = osFailed);
   finally
-    F.Free;
+    
   end;
 end;
 
