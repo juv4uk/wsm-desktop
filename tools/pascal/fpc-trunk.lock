@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# FPC source pin consumed by the native FPC + Bazar package builder.
+format=1
+version=3.3.1
+repository=https://gitlab.com/freepascal.org/fpc/source.git
+commit=9f09d0a4273d3a5430196b8404a32978938af0c1

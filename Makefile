@@ -1,0 +1,374 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+
+PYTHON ?= python3
+QEMU_PYTHON ?= python3.11
+GUIX ?= guix
+PRODUCT ?= free
+FPC ?= fpc
+FPC_COMPILER ?=
+FPC_RTL ?=
+FPC_SYSTEM_OUT ?= build/fpc-system
+
+
+
+.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-literals icons check-apt-sources check-kernel-clock
+
+# Active-system assembly without Guix: native Pascal tools, host UI and the
+# freestanding UEFI kernel. See docs/FPC-ONLY-BUILD.md for the two FPC inputs.
+fpc-system:
+	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
+		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
+
+check: check-kernel-clock check-ci-policy check-docs check-doc-ownership check-regression-register check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-apt-sources check-profiles check-syntax check-state check-profiles-matrix check-driver-profiles check-makefile check-hygiene check-tui check-observation check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-literals
+
+check-kernel-clock:
+	$(MAKE) --no-print-directory kernel-clock-source-policy
+check-koi8u-literals:
+	mkdir -p build/fpc/koi8u
+	$(FPC) -O2 -Mobjfpc -Sh -Futools/pascal/kistochka -FUbuild/fpc/koi8u -FEbuild/fpc/koi8u -okistochka-koi8u-literals tools/pascal/kistochka/kistochka_koi8u_literals.pas
+	sh scripts/check-koi8u-literals.sh build/fpc/koi8u/kistochka-koi8u-literals
+
+
+kernel-clock-source-policy:
+	bash tests/test-kernel-clock-source.sh
+
+check-apt-sources:
+	$(MAKE) --no-print-directory apt-sources-policy
+
+apt-sources-policy:
+	bash tests/test-apt-sources.sh
+
+check-profiles:
+	$(PYTHON) tests/test_system_profiles.py
+
+check-syntax:
+	$(PYTHON) tests/test_python_syntax.py
+
+check-state:
+	$(PYTHON) tests/test_state_ownership.py
+
+
+check-fpc-pe-exports:
+	$(PYTHON) tests/test_fpc_pe_exports.py
+
+
+check-driver-profiles:
+	$(PYTHON) tests/test_driver_profiles.py
+
+
+
+check-makefile:
+	$(PYTHON) tests/test_makefile_coverage.py
+
+
+check-tui:
+	$(PYTHON) tests/test_tui_fv_source.py
+
+check-ci-policy:
+	$(PYTHON) tests/test_ci_acceptance_policy.py
+
+check-channels:
+	$(PYTHON) scripts/check_channels.py --policy free --lock channels.lock.scm
+	@if test -f channels/compatibility.lock.scm; then \
+		$(PYTHON) scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm; \
+	else \
+		echo "Compatibility lock NOT_CONFIGURED"; \
+	fi
+
+check-observation:
+	$(PYTHON) tests/test_observation_principles.py
+
+check-licences:
+	$(PYTHON) tests/test_licence_headers.py
+
+# Manual, needs Guix: evaluates the Scheme without building anything.
+# Not part of `check` on purpose - a contributor without Guix must still pass.
+check-guix-eval:
+	$(GUIX) time-machine -C channels.lock.scm -- repl -L . tests/guix/source-module-evaluation.scm
+	$(GUIX) time-machine -C channels.lock.scm -L . -- system -L . build systems/minimal.scm --dry-run
+	$(GUIX) time-machine -C channels.lock.scm -L . -- system -L . build systems/desktop.scm --dry-run
+	$(MAKE) check-compatibility-eval
+	$(GUIX) time-machine -C channels.lock.scm -L . -- home -L . build systems/home.scm --dry-run
+
+# The opt-in Compatibility system configuration has its own authenticated Guix + Nonguix lock.
+# It is not the retired live-ISO profile and does not participate in the FPC kernel image.
+describe-compatibility-lock:
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels
+
+check-compatibility-eval:
+	$(PYTHON) scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm --dry-run
+
+# This target builds a system derivation only; it does not create a live ISO or write to a disk.
+build-compatibility-system:
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm
+
+
+check-hygiene:
+	$(PYTHON) tests/test_repo_hygiene.py
+
+
+check-branch-freshness:
+	$(MAKE) -C tools/pascal wsm-branch-freshness-selftest
+
+check-package-version:
+	$(PYTHON) tests/test_package_version.py
+
+check-fpc-wasi-workflow:
+	$(PYTHON) tests/test_fpc_wasi_package.py
+	$(PYTHON) tests/test_fpc_wasip1_workflow.py
+
+check-wasi-imports:
+	$(MAKE) -C tools/pascal wsm-wasi-imports-selftest
+	$(PYTHON) tests/test_wasi_imports_check.py
+
+check-wasi-workflow:
+	$(PYTHON) tests/test_wasi_smoke_workflow.py
+
+check-wasi-smoke-fixture:
+	$(PYTHON) tests/test_wasi_smoke_fixture.py
+
+check-wasi-smoke:
+	sh tests/test-wasi-smoke.sh
+
+check-wasi-capabilities:
+	$(PYTHON) tests/test_wasi_capabilities.py
+
+check-wasi-target:
+	$(PYTHON) tests/test_wasi_target.py
+
+check-fpc-manifest:
+	$(PYTHON) tests/test_fpc_in_manifest.py
+
+check-fpc-cli:
+	$(PYTHON) tests/test_fpc_cli.py
+
+check-fpc-preflight:
+	$(PYTHON) tests/test_fpc_preflight.py
+
+check-fpc-profile:
+	$(PYTHON) tests/test_fpc_profile.py
+
+check-fpc-partition:
+	$(PYTHON) tests/test_fpc_partition.py
+
+check-fpc-classify:
+	$(PYTHON) tests/test_fpc_classify.py
+
+check-fpc-package:
+	$(PYTHON) tests/test_fpc_package.py
+	bash tests/test_fpc_package_installer.sh
+
+check-lean-closure:
+	$(PYTHON) tests/test_lean_closure.py
+
+check-bazar-workflow:
+	$(PYTHON) tests/test_bazar_workflow_run_policy.py
+	$(PYTHON) tests/test_substitutes_workflow.py
+
+check-narinfo:
+	$(MAKE) -C tools/pascal narinfo-selftest
+
+check-profiles-matrix:
+	$(PYTHON) tests/test_profiles.py
+
+check-docs:
+	$(PYTHON) tests/test_docs.py
+	$(PYTHON) tests/test_upstreams_status.py
+	$(PYTHON) scripts/check_docs.py
+
+check-doc-ownership:
+	$(PYTHON) tests/test_doc_ownership.py
+	$(PYTHON) scripts/check_doc_ownership.py
+
+check-regression-register:
+	$(PYTHON) tests/test_omarchy_regression_register.py
+
+
+
+check-system:
+	$(GUIX) system build systems/minimal.scm
+
+vm-system:
+	$(GUIX) system vm systems/minimal.scm
+
+vm-system-serial:
+	$(GUIX) system vm --no-graphic systems/minimal.scm
+
+check-hardware-schema:
+	$(PYTHON) tests/test_hardware_report.py
+
+
+check-validation-protocols:
+	$(PYTHON) tests/test_validation_protocol_privacy.py
+	$(PYTHON) tests/test_pcie_link_health_protocol.py
+
+check-hardware-providers:
+	$(PYTHON) tests/test_hardware_provider_addendum.py
+
+check-minimal-system:
+	$(PYTHON) tests/test_minimal_system.py
+
+check-uefi-preboot-policy:
+	$(PYTHON) tests/test_uefi_preboot_probe_policy.py
+
+
+describe-lock:
+	$(GUIX) time-machine -C channels.lock.scm -- describe -f channels
+
+check-locked-system:
+	$(GUIX) time-machine -C channels.lock.scm -L . -- system -L . build systems/minimal.scm
+
+
+
+
+check-temp-paths:
+	$(PYTHON) tests/test_temp_path_containment.py
+
+check-test-registration:
+	$(PYTHON) tests/test_test_registration.py
+
+check-readme-stage:
+	$(PYTHON) tests/test_readme_stage.py
+
+check-ci-parity:
+	$(PYTHON) tests/test_ci_parity.py
+
+check-no-sleep-readiness:
+	$(PYTHON) tests/test_system_definitions_have_no_sleep.py
+
+check-ci-failure-visibility:
+	$(PYTHON) tests/test_ci_failure_visibility.py
+
+# Keep `make check` aligned with unittest discovery used by CI.
+check-no-legacy-python-runtime:
+	$(PYTHON) tests/test_no_legacy_python_runtime.py
+
+check-tests:
+	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
+
+check-gp107-reference:
+	$(PYTHON) tests/test_gp107_evidence_reference.py
+
+
+check-release-docs:
+	$(PYTHON) tests/test_release_documents_agree.py
+
+# Перегенерувати ui/src/vy_icons_data.inc FPC-генератором. Запис лише за явним викликом.
+icons:
+	mkdir -p ui/build
+	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	ui/build/wsm-gen-icons --selftest
+	ui/build/wsm-gen-icons
+
+check-ui-m0:
+	$(PYTHON) tests/test_ui_core_workflow.py
+	mkdir -p ui/build
+	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	ui/build/wsm-gen-icons --selftest
+	ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png
+	bash scripts/test-icon-generator-cli.sh
+	$(FPC) -B -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
+	ui/build/vy-actions-selftest --selftest
+	mkdir -p ui/build/action-kernel
+	$(FPC) -B -Mobjfpc -Sh -O2 -vewn -dWSM_KERNEL -FUui/build/action-kernel -Fuui/src -oui/build/action-kernel/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
+	ui/build/action-kernel/vy-actions-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
+	ui/build/vyshnia-m0 --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
+	ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
+	ui/build/keyboard-selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
+	ui/build/fb-render-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/ornament-selftest ui/tests/vy_ornament_selftest.lpr
+	ui/build/ornament-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
+	ui/build/vy-proto-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/install-selftest ui/src/vy_install_selftest.lpr
+	ui/build/install-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
+	ui/build/install-hw-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
+	ui/build/install-steps-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
+	ui/build/fontdata-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
+	ui/build/hw-modules-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/frametime-selftest ui/tests/vy_frametime_selftest.lpr
+	ui/build/frametime-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
+	ui/build/settings-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -oui/build/font-selftest ui/tools/font_selftest.lpr
+	ui/build/font-selftest .
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Fuui/tools -oui/build/vy-fontgen-selftest ui/tests/fontgen_selftest.lpr
+	ui/build/vy-fontgen-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-cmd-selftest ui/tests/vy_cmd_selftest.lpr
+	ui/build/vy-cmd-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-star-selftest ui/tests/vy_star_selftest.lpr
+	ui/build/vy-star-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-seed-selftest ui/tests/vy_seed_selftest.lpr
+	ui/build/vy-seed-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-replay-selftest ui/tests/vy_replay_selftest.lpr
+	ui/build/vy-replay-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-scene-selftest ui/tests/vy_scene_selftest.lpr
+	ui/build/vy-scene-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-selftest ui/tests/vy_fm_selftest.lpr
+	ui/build/vy-fm-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-memfs-selftest ui/tests/vy_fm_memfs_selftest.lpr
+	ui/build/vy-fm-memfs-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-memfs2-selftest ui/tests/vy_fm_memfs2_selftest.lpr
+	ui/build/vy-fm-memfs2-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-events-selftest ui/tests/vy_events_selftest.lpr
+	ui/build/vy-events-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-selftest ui/tests/vy_wm_selftest.lpr
+	ui/build/vy-wm-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-geom-selftest ui/tests/vy_wm_geom_selftest.lpr
+	ui/build/vy-wm-geom-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-title-selftest ui/tests/vy_wm_title_selftest.lpr
+	ui/build/vy-wm-title-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-text-utf8-selftest ui/tests/vy_text_utf8_selftest.lpr
+	ui/build/vy-text-utf8-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-text-fittext-selftest ui/tests/vy_text_fittext_selftest.lpr
+	ui/build/vy-text-fittext-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-text-metrics-selftest ui/tests/vy_text_metrics_selftest.lpr
+	ui/build/vy-text-metrics-selftest --selftest
+	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-text-koi8u-selftest ui/tests/vy_text_koi8u_selftest.lpr
+	ui/build/vy-text-koi8u-selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
+	ui/build/vy-ctrl-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-frame-selftest ui/tests/vy_frame_selftest.lpr
+	ui/build/vy-frame-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-input-selftest ui/tests/vy_input_selftest.lpr
+	ui/build/vy-input-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
+	ui/build/vy-sysinfo-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-core-selftest ui/tests/vy_core_selftest.lpr
+	ui/build/vy-core-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-shepherd-selftest ui/tests/vy_shepherd_selftest.lpr
+	ui/build/vy-shepherd-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-out-selftest ui/tests/vy_out_selftest.lpr
+	ui/build/vy-out-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-proc-selftest ui/tests/vy_proc_selftest.lpr
+	ui/build/vy-proc-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-realfs-selftest ui/tests/vy_realfs_selftest.lpr
+	ui/build/vy-realfs-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
+	ui/build/vy-desk-packages-selftest --selftest
+
+check-ui-font:
+	mkdir -p ui/build
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -oui/build/font-selftest ui/tools/font_selftest.lpr
+	ui/build/font-selftest .
+
+check-ui-net:
+	mkdir -p ui/build
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-net-selftest ui/tests/vy_net_selftest.lpr
+	ui/build/vy-net-selftest
+
+check-os-layer:
+	$(MAKE) -C ui check-os-layer
+
+check-kernel-path:
+	$(MAKE) -C ui check-kernel-path

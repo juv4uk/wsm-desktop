@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Картка генерується build-bazar-cache.sh з точним ID встановленої Вишні.
+card=2
+id=vyshneva-theme
+version=0.1.0
+title=Вишнева
+licence=LicenseRef-VOLNOSTI
+system=0.1
+needs.1=@VYSHNIA_PACKAGE_ID@
+icon=icon.txt
+rights.screen=none
+rights.keyboard=none
+rights.clock=none
+rights.files=none
+rights.net=none

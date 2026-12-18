@@ -1,0 +1,32 @@
+# Один непорожній рядок із tag запитує одну збірку; рядки з # є коментарями.
+# Owner request: 2026-12-14. Re-targeted to the latest main after coordinated merges.
+# Release source before this request: main at bb74f391107da84f31c87199ef69ebe83489546f.
+# Запуск лише чернетки через push-trigger.
+# Це Minimal Live Installer Preview (CLI/TUI); Calamares і destructive APPLY
+# не входять до цього образу. Універсальний Installer ISO має окремий gate.
+# Superseded request (historical only): 0.1.0-rc7-minimal-live
+# RC7: source-bound build із повним make check, locked Guix build,
+# BIOS + UEFI boot/installer markers, SHA-256 read-back та SLSA provenance.
+# Push-trigger створює тільки draft prerelease; публікація потребує окремого
+# workflow_dispatch з publish_prerelease=true.
+# Retry after #1031 aligned the FPC workflow policy tests with the pinned
+# Guix profile resolver. Same RC7 tag; new exact main source commit.
+# Owner request: 2026-12-15. Запуск через push-trigger у main.
+# Minimal Live Installer Preview (CLI/TUI); Calamares і destructive APPLY
+# не входять. Містить злиті сьогодні: інсталятор як модуль системи (#980),
+# Guix-кеш checkouts+inferiors (#1015, #1021), збереження прогонів (#1024).
+# Retry on 2026-12-15 from current main after successful exact-head checks.
+# RC8 remains the sole active request; this push re-runs the full release gates
+# against the commit containing this request update. No publication is authorized.
+# Retry after PR #1043 installed Free Pascal before make check.
+# Source is the exact merged main; release remains draft-only until all gates pass.
+# Rebuild RC8 after the narrowly scoped Guix PID1 serial-warning gate fix (2026-12-15).
+# Rebuild RC8 after exact Guix PID1 signature hardening in PR #1050 (2026-12-15).
+# Rebuild RC8 with the strict visible-warning readiness contract from PR #1056 (2026-12-15).
+0.1.0-rc8-minimal-live
+# Retry after PR #1056 aligned the final readiness verifier with the exact visible Guix warning evidence (2026-12-15).
+# Source-bound retry after main included the part000 reassembly fix and ADR 0028 hardware schema (#1053, #1058).
+# Re-run the source-bound RC8 draft build against the merged readiness contract.
+# Publication remains separately gated; no release is made public by this request.
+# Web-agent retry nonce: final evidence verifier merge 87b13e2 on this exact source; build one source-bound RC8 draft.
+# Re-run after current-main integration (#1053 reassembly and #1058 hardware metadata); keep RC8 draft-only.

@@ -1,0 +1,407 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  K6: ядро шука╓ контролер NVMe (клас PCI 01:08:02) ╕ опису╓ його.
+
+  Ор╕╓нтац╕я на зал╕зо: пошук за КЛАСОМ, а не за вендором; меж╕ черг, крок дверних дзв╕нк╕в,
+  верс╕ю й наб╕р команд контролер оголошу╓ сам у рег╕страх CAP ╕ VS.
+
+  Два режими, виб╕р за ознакою г╕перв╕зора в CPUID (як у AHCI):
+    inventory  (ф╕зична машина): ЛИШЕ читання рег╕стр╕в керування. Контролер не вимика╓ться й
+               не перенастрою╓ться (його може використовувати прошивка), PCI-команда не
+               зм╕ню╓ться, жодна команда не в╕дправля╓ться. Якщо область пам'ят╕ контролера
+               вимкнена в PCI (MSE = 0), проба пропуска╓ться, а не вмика╓ ╖╖.
+    active     (в╕ртуальна машина): вмика╓ пам'ять ╕ керування шиною PCI, вимика╓ контролер,
+               ставить власн╕ черги, робить Identify, створю╓ пару I/O-черг ╕ чита╓ сектор 0.
+               Лише читання; наприк╕нц╕ черги видаляються, контролер лиша╓ться вимкненим.
+  Запису на нос╕й у цьому код╕ нема╓ взагал╕.
+
+  Маркери для приймальн╕ (COM1):
+    WSM-K6 NVME mode=inventory reason=physical | mode=active reason=hypervisor
+    WSM-K6 NVME found pci=BB:DD.F bar=0x... vs=0x... mqes=N dstrd=N to=N css=B page4k=B en=B rdy=B cfs=B controllers=N readonly=1
+    WSM-K6 NVME IDENTIFY=PASS nsid=N sectors=N model=...   (сер╕йний номер не друку╓ться)
+    WSM-K6 NVME IDENTIFY=FAIL err=N status=N
+    WSM-K6 NVME READ=PASS | READ=FAIL err=N status=N
+    WSM-K6 NVME FRAME=PASS len=N text=... | FRAME=NONE err=N
+    WSM-K6 NVME CLOSE=PASS
+    WSM-K6 NVME status=done read=N | absent | skip reason=... | fail stage=... err=N
+}
+unit wsm.kernel_nvme;
+
+{$mode objfpc}{$J-}
+
+interface
+
+uses
+  wsm_block_info;
+
+procedure WsmKernelNvmeProbe(BootInfo: Pointer); cdecl;
+
+implementation
+
+uses
+  wsm.serial,
+  wsm.cpu,
+  wsm.pci,
+  wsm_block,
+  wsm_disk_list,
+  wsm_dma,
+  wsm_dma_x86_64,
+  wsm_nvme,
+  wsm_pci_mech1,
+  wsm_virtio_pci,
+  wsm.kernel_hw;
+
+const
+  PollBudget = 20000000;      { опитувань до таймауту; сотн╕ мс у г╕ршому раз╕ }
+  MaxListed = 64;
+
+var
+  Devices: array[0..MaxListed - 1] of TWsmPciDevice;
+  { Ш╕сть стор╕нок арени й запас на вир╕внювання. }
+  Arena: array[0..(WSM_NVME_DMA_PAGES + 1) * 4096 - 1] of Byte;
+  Ctrl: TNvmeCtrl;
+  Disk: TNvmeDisk;
+  SavedPage: PByte = nil;
+  SavedPhys: QWord = 0;
+  NamePrefix: ShortString = '';
+
+procedure SayHex64(V: QWord);
+begin
+  SayHex(LongWord(V shr 32), 8);
+  SayHex(LongWord(V and $FFFFFFFF), 8);
+end;
+
+procedure SayBdf(Bus, Dev, Func: Byte);
+begin
+  SayHex(Bus, 2);
+  PutC(':');
+  SayHex(Dev, 2);
+  PutC('.');
+  SayHex(Func, 1);
+end;
+
+procedure SayText(const Payload: TBlockPayload; Len: LongWord);
+var
+  I, N: LongWord;
+begin
+  N := Len;
+  if N > 40 then
+    N := 40;
+  I := 0;
+  while I < N do
+  begin
+    if (Payload[I] >= 32) and (Payload[I] < 127) then
+      PutC(AnsiChar(Payload[I]))
+    else
+      PutC('.');
+    Inc(I);
+  end;
+end;
+
+procedure SayModel(const S: string);
+var
+  I: LongInt;
+begin
+  for I := 1 to Length(S) do
+    PutC(S[I]);
+end;
+
+function IsVirtual: Boolean;
+var
+  Info: TWsmCpuInfo;
+begin
+  WsmCpuDetect(Info);
+  Result := (Info.Features and WSM_CPU_HYPERVISOR) <> 0;
+end;
+
+function ConfigRead(const D: TWsmPciDevice; Offset: LongWord): LongWord;
+begin
+  Result := WsmPciPortRead32(D.Bus, D.Dev, D.Func, Offset);
+end;
+
+{ Ш╕сть стор╕нок арени, кожна доведена обходом таблиць ╕з CR3, ╕ суц╕льн╕ за ф╕зичними
+  адресами: драйвер раху╓ адреси стор╕нок в╕д першо╖. }
+function ProveArena(out ArenaPage: PByte; out Phys: QWord; out Err: TDmaError): Boolean;
+var
+  I: LongInt;
+  Proof: TDmaPageProof;
+  First: QWord;
+begin
+  Result := False;
+  Phys := 0;
+  ArenaPage := WsmHwAlignedPage(@Arena[0]);
+  First := 0;
+  for I := 0 to WSM_NVME_DMA_PAGES - 1 do
+  begin
+    if not WsmDmaX86ProveSinglePage(Hw.DmaMap, ArenaPage + I * 4096, Proof, Err) then
+      Exit;
+    if I = 0 then
+      First := Proof.PhysicalBase
+    else if Proof.PhysicalBase <> First + QWord(I) * 4096 then
+    begin
+      Err := deNonContiguous;
+      Exit;
+    end;
+  end;
+  Phys := First;
+  Result := True;
+end;
+
+{ В╕кно ~Диски~: контролер в╕дкрива╓ться на кожне читання й закрива╓ться, як у проб╕. }
+function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
+var
+  Err: TNvmeError;
+begin
+  Result := False;
+  if SavedPage = nil then
+    Exit;
+  if not WsmNvmeOpen(Ctrl, SavedPage, SavedPhys, PollBudget, Disk, Err) then
+  begin
+    Say('WSM-K6 NVME DISKREAD open=FAIL err=');
+    SayDec(Ord(Err));
+    Say(' status=');
+    SayDec(Disk.LastStatus);
+    Say(#10);
+    Exit;
+  end;
+  Result := WsmNvmeReadSector(Disk, Lba, Buffer, Err);
+  if not Result then
+  begin
+    Say('WSM-K6 NVME DISKREAD read=FAIL err=');
+    SayDec(Ord(Err));
+    Say(#10);
+  end;
+  WsmNvmeClose(Disk);
+end;
+
+procedure RunActive;
+var
+  ArenaPage: PByte;
+  ArenaPhys: QWord;
+  DErr: TDmaError;
+  Err: TNvmeError;
+  Raw: TBlockBuffer;
+  Payload: TBlockPayload;
+  Len: LongWord;
+  BErr: TBlockError;
+  Dev: TBlockDevice;
+begin
+  if not ProveArena(ArenaPage, ArenaPhys, DErr) then
+  begin
+    WsmNvmeInfo.State := bpsFailed;
+    Say('WSM-K6 NVME status=fail stage=dma err=');
+    SayDec(Ord(DErr));
+    Say(#10);
+    Exit;
+  end;
+  SavedPage := ArenaPage;
+  SavedPhys := ArenaPhys;
+  { Дверн╕ дзв╕нки лежать за $1000: в╕добража╓мо ст╕льки, ск╕льки каже CAP.DSTRD. }
+  if not WsmHwEnsureMapped(@Hw, Ctrl.Base, WsmNvmeMapBytes(Ctrl)) then
+  begin
+    WsmNvmeInfo.State := bpsFailed;
+    Say('WSM-K6 NVME status=fail stage=map-doorbells err=1'#10);
+    Exit;
+  end;
+  if not WsmNvmeOpen(Ctrl, ArenaPage, ArenaPhys, PollBudget, Disk, Err) then
+  begin
+    WsmNvmeInfo.State := bpsFailed;
+    Say('WSM-K6 NVME IDENTIFY=FAIL err=');
+    SayDec(Ord(Err));
+    Say(' status=');
+    SayDec(Disk.LastStatus);
+    Say(#10);
+    Exit;
+  end;
+  Say('WSM-K6 NVME IDENTIFY=PASS nsid=');
+  SayDec(Disk.NsId);
+  Say(' sectors=');
+  SayDec(Disk.Sectors);
+  Say(' model=');
+  SayModel(Disk.Model);
+  Say(#10);
+  FillChar(Raw, SizeOf(Raw), 0);
+  if not WsmNvmeReadSector(Disk, 0, Raw, Err) then
+  begin
+    Say('WSM-K6 NVME READ=FAIL err=');
+    SayDec(Ord(Err));
+    Say(' status=');
+    SayDec(Disk.LastStatus);
+    Say(#10);
+    WsmNvmeClose(Disk);
+    Exit;
+  end;
+  Say('WSM-K6 NVME READ=PASS'#10);
+  WsmNvmeInfo.ReadOk := True;
+  WsmDiskAdd(NamePrefix, Disk.Sectors, @DiskRead, 0);
+  WsmNvmeAsBlockDevice(Disk, Dev);
+  if not WsmBlockRead(Dev, 0, Payload, Len, BErr) then
+  begin
+    Say('WSM-K6 NVME FRAME=NONE err=');
+    SayDec(Ord(BErr));
+    Say(#10);
+  end
+  else
+  begin
+    Say('WSM-K6 NVME FRAME=PASS len=');
+    SayDec(Len);
+    Say(' text=');
+    SayText(Payload, Len);
+    Say(#10);
+  end;
+  WsmNvmeClose(Disk);
+  Say('WSM-K6 NVME CLOSE=PASS'#10);
+end;
+
+procedure WsmKernelNvmeProbe(BootInfo: Pointer); cdecl;
+var
+  Reason: PAnsiChar;
+  Stored, Total, I, Found, First: LongInt;
+  D: TWsmPciDevice;
+  Bar, BarHi, Cmd: LongWord;
+  Bar0: QWord;
+  Env: TNvmeEnv;
+  Err: TNvmeError;
+  Virt: Boolean;
+begin
+  WsmNvmeInfoReset;
+  WsmNvmeInfo.State := bpsSkipped;
+  Reason := WsmHwSetup(BootInfo);
+  if Reason <> nil then
+  begin
+    Say('WSM-K6 NVME status=skip reason=');
+    Say(Reason);
+    Say(#10);
+    Exit;
+  end;
+
+  WsmPciEnumerate(@WsmPciPortRead32, Devices, Stored, Total);
+  Found := 0;
+  First := -1;
+  for I := 0 to Stored - 1 do
+    if (Devices[I].ClassCode = $01) and (Devices[I].SubClass = $08) and
+      (Devices[I].ProgIf = $02) then
+    begin
+      if First < 0 then
+        First := I;
+      Inc(Found);
+    end;
+  if First < 0 then
+  begin
+    WsmNvmeInfo.State := bpsAbsent;
+    Say('WSM-K6 NVME status=absent'#10);
+    Exit;
+  end;
+  D := Devices[First];
+  WsmNvmeInfo.Bus := D.Bus;
+  WsmNvmeInfo.Dev := D.Dev;
+  WsmNvmeInfo.Func := D.Func;
+
+  { BAR0 це рег╕стри керування. Лише чита╓мо конф╕гурац╕ю: розм╕р BAR не вим╕рю╓мо (це запис). }
+  Bar := ConfigRead(D, $10);
+  if (Bar and 1) <> 0 then
+  begin
+    WsmNvmeInfo.State := bpsFailed;
+    Say('WSM-K6 NVME status=fail stage=bar err=1'#10);
+    Exit;
+  end;
+  Bar0 := Bar and $FFFFFFF0;
+  case (Bar shr 1) and 3 of
+    0: ;
+    2:
+      begin
+        BarHi := ConfigRead(D, $14);
+        Bar0 := Bar0 or (QWord(BarHi) shl 32);
+      end;
+  else
+    begin
+      WsmNvmeInfo.State := bpsFailed;
+      Say('WSM-K6 NVME status=fail stage=bar err=2'#10);
+      Exit;
+    end;
+  end;
+  if Bar0 = 0 then
+  begin
+    WsmNvmeInfo.State := bpsFailed;
+    Say('WSM-K6 NVME status=fail stage=bar err=3'#10);
+    Exit;
+  end;
+
+  NamePrefix := 'NVMe ' + WsmHwBdfName(D.Bus, D.Dev, D.Func);
+  Virt := IsVirtual;
+  Say('WSM-K6 NVME mode=');
+  if Virt then
+    Say('active reason=hypervisor'#10)
+  else
+    Say('inventory reason=physical'#10);
+
+  Cmd := ConfigRead(D, $04);
+  if (not Virt) and ((Cmd and $02) = 0) then
+  begin
+    { Область пам'ят╕ контролера вимкнена. Читати за адресою BAR не можна, вмикати теж. }
+    WsmNvmeInfo.State := bpsSkipped;
+    Say('WSM-K6 NVME status=skip reason=memory-space-disabled'#10);
+    Exit;
+  end;
+  if Virt and (not WsmHwEnablePci(D.Bus, D.Dev, D.Func)) then
+  begin
+    WsmNvmeInfo.State := bpsFailed;
+    Say('WSM-K6 NVME status=fail stage=pci-enable err=1'#10);
+    Exit;
+  end;
+
+  if not WsmHwEnsureMapped(@Hw, Bar0, WSM_NVME_REG_BYTES) then
+  begin
+    WsmNvmeInfo.State := bpsFailed;
+    Say('WSM-K6 NVME status=fail stage=map err=1'#10);
+    Exit;
+  end;
+  Env.Context := @Hw;
+  Env.MmioRead := @WsmHwMmioRead;
+  Env.MmioWrite := @WsmHwMmioWrite;
+  Env.Fence := @WsmHwFence;
+  if not WsmNvmeInventory(Ctrl, Env, Bar0, Err) then
+  begin
+    WsmNvmeInfo.State := bpsFailed;
+    Say('WSM-K6 NVME status=fail stage=inventory err=');
+    SayDec(Ord(Err));
+    Say(#10);
+    Exit;
+  end;
+  Say('WSM-K6 NVME found pci=');
+  SayBdf(D.Bus, D.Dev, D.Func);
+  Say(' bar=0x');
+  SayHex64(Bar0);
+  Say(' vs=0x');
+  SayHex(Ctrl.Vs, 8);
+  Say(' mqes=');
+  SayDec(Ctrl.Mqes);
+  Say(' dstrd=');
+  SayDec(Ctrl.Dstrd);
+  Say(' to=');
+  SayDec(Ctrl.TimeoutUnits);
+  Say(' css=');
+  SayDec(Ord(Ctrl.NvmCss));
+  Say(' page4k=');
+  SayDec(Ord(Ctrl.Page4K));
+  Say(' en=');
+  SayDec(Ord(Ctrl.Enabled));
+  Say(' rdy=');
+  SayDec(Ord(Ctrl.Ready));
+  Say(' cfs=');
+  SayDec(Ord(Ctrl.Fatal));
+  Say(' controllers=');
+  SayDec(Found);
+  Say(' readonly=1'#10);
+  WsmNvmeInfo.State := bpsReady;
+  WsmNvmeInfo.Inventory := not Virt;
+  WsmNvmeInfo.VsMajor := Byte(Ctrl.Vs shr 16);
+  WsmNvmeInfo.VsMinor := Byte(Ctrl.Vs shr 8);
+  if Virt then
+    RunActive;
+  Say('WSM-K6 NVME status=done read=');
+  SayDec(Ord(WsmNvmeInfo.ReadOk));
+  Say(#10);
+end;
+
+end.

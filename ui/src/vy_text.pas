@@ -1,0 +1,497 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  Текст піксельним шрифтом «Вишнева» (віха M3, #948).
+
+  Рядки це UTF-8. Невідомий або зіпсований символ малюється літерою-заміною
+  (U+FFFD), а не губиться й не валить програму. Шрифт пропорційний: крок літери
+  це її ширина плюс один піксель.
+
+  Y у DrawText це верхній рядок комірки літери: великі літери лежать у рядках
+  0..6, базова лінія в рядку 6, виносні елементи (р, у, ц, щ, g) у 7..8.
+}
+unit vy_text;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  vy_frame, vy_fontparse;
+
+const
+  GlyphGap = 1;   { порожніх пікселів між літерами }
+
+{ Читає один символ UTF-8 з S, починаючи з Pos; Pos зсувається за нього.
+  Зіпсована послідовність дає U+FFFD й зсуває Pos хоча б на 1 байт. }
+{ Байт KOI8-U -> кодова точка Unicode. Нижня половина - ASCII identity. }
+function Koi8UToUnicode(B: LongInt): LongInt;
+
+function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
+{ Є ли в шрифті ця літера. }
+function HasGlyph(Code: LongInt): Boolean;
+{ Ширина літери в пікселях (для відсутньої це ширина літери-заміни). }
+function GlyphW(Code: LongInt): LongInt;
+{ Ширина рядка в пікселях без кінцевого проміжку. }
+function TextWidth(const S: string): LongInt;
+{ Малює рядок; повертає X за останньою літерою (без кінцевого проміжку).
+  Black = False малює «білим» (для інверсного тла). Обрізання робить кліп кадру. }
+function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
+{ Те саме, але «притемненим»: світяться лише пікселі шахового порядку (для вимкнених пунктів). }
+function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
+{ Обрізає рядок так, щоб він вмістився в MaxW пікселів, кінчаючи «…» якщо
+  довелося різати (три крапки, бо окремої літери «…» немає). }
+{ Обрізає рядок до MaxCells СИМВОЛІВ, додаючи «...».
+
+  Навіщо окремо від FitText: той міряє пікселі, а сітка (GridText →
+  GridPut) мовчки відкидає все за межами Cols. Піксельний бюджет не
+  вміє сказати «не більше N символів», коли ширина гліфів різна: у
+  Cols*CellW пікселів влізає до 112 вузьких символів, а сітка тримає
+  80 — і хвіст зникає БЕЗ трикрапки. }
+function FitTextCells(const S: string; MaxCells: LongInt): string;
+
+function FitText(const S: string; MaxW: LongInt): string;
+
+
+{ Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ. }
+function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
+
+{ Шрифт теми: його літери мають перевагу, відсутні беруться з «Вишневої». G мусить бути
+  впорядкований за кодом (так його повертає FontParse). Порожній масив повертає «Вишневу». }
+procedure SetThemeFont(const G: TGlyphs);
+
+implementation
+
+uses
+  Math, vy_fontdata;
+
+{ Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ навпіл.
+  ShortString на кшталт string[127] ріже на байті й лишає в рядку
+  половину кириличної літери. }
+function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
+var
+  K: LongInt;
+begin
+  if Length(S) <= MaxBytes then
+    Exit(S);
+  K := MaxBytes;
+  { Відступаємо, поки наступний байт є продовженням UTF-8: тоді
+    межа ріже символ навпіл і її треба зсунути ліворуч. }
+  while (K > 0) and ((Ord(S[K + 1]) and $C0) = $80) do
+    Dec(K);
+  Result := Copy(S, 1, K);
+end;
+
+{ KOI8-U (RFC 2319, CP21866): таблиця верхньої половини байтів.
+  Згенерована не з голови: джерело - штатний пакет FPC, unit cpkoi8_u (RTL,
+  кодова сторінка 21866). Кожне значення прогнано через SetCodePage(S, 21866)
+  і UnicodeString та звірено з кодеком koi8_u (Python, RFC 2319): 256 з 256
+  збігів. Нижня половина - ASCII identity, тож у таблиці 128 входів, а
+  індекс - Ord(B) - $80.
+
+  Кодова сторінка 2088 (IANA MIBenum) у FPC НЕ зареєстрована: SetCodePage(S,
+  2088, ...) мовчки не перетворює нічого. Тому в коді саме 21866. }
+const
+  Koi8UHigh: array[0..127] of LongWord = (
+    $2500, $2502, $250C, $2510, $2514, $2518, $251C, $2524,
+    $252C, $2534, $253C, $2580, $2584, $2588, $258C, $2590,
+    $2591, $2592, $2593, $2320, $25A0, $2219, $221A, $2248,
+    $2264, $2265, $00A0, $2321, $00B0, $00B2, $00B7, $00F7,
+    $2550, $2551, $2552, $0451, $0454, $2554, $0456, $0457,
+    $2557, $2558, $2559, $255A, $255B, $0491, $255D, $255E,
+    $255F, $2560, $2561, $0401, $0404, $2563, $0406, $0407,
+    $2566, $2567, $2568, $2569, $256A, $0490, $256C, $00A9,
+    $044E, $0430, $0431, $0446, $0434, $0435, $0444, $0433,
+    $0445, $0438, $0439, $043A, $043B, $043C, $043D, $043E,
+    $043F, $044F, $0440, $0441, $0442, $0443, $0436, $0432,
+    $044C, $044B, $0437, $0448, $044D, $0449, $0447, $044A,
+    $042E, $0410, $0411, $0426, $0414, $0415, $0424, $0413,
+    $0425, $0418, $0419, $041A, $041B, $041C, $041D, $041E,
+    $041F, $042F, $0420, $0421, $0422, $0423, $0416, $0412,
+    $042C, $042B, $0417, $0428, $042D, $0429, $0427, $042A
+  );
+
+function Koi8UToUnicode(B: LongInt): LongInt;
+begin
+  if (B < 0) or (B > 255) then
+    Exit($FFFD);
+  if B < $80 then
+    Exit(B);
+  Result := LongInt(Koi8UHigh[B - $80]);
+end;
+
+function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
+var
+  B, Need, I, Cp, Min: LongInt;
+begin
+  if Pos > Length(S) then
+    Exit($FFFD);
+  B := Ord(S[Pos]);
+  if B < $80 then
+  begin
+    Inc(Pos);
+    Exit(B);
+  end;
+  if (B >= $C2) and (B <= $DF) then begin Need := 1; Cp := B and $1F; Min := $80; end
+  else if (B >= $E0) and (B <= $EF) then begin Need := 2; Cp := B and $0F; Min := $800; end
+  else if (B >= $F0) and (B <= $F4) then begin Need := 3; Cp := B and $07; Min := $10000; end
+  else begin Inc(Pos); Exit($FFFD); end;
+  if Pos + Need > Length(S) then
+  begin
+    Pos := Length(S) + 1;   { обірвана послідовність }
+    Exit($FFFD);
+  end;
+  for I := 1 to Need do
+  begin
+    B := Ord(S[Pos + I]);
+    if (B and $C0) <> $80 then
+    begin
+      Inc(Pos);
+      Exit($FFFD);
+    end;
+    Cp := (Cp shl 6) or (B and $3F);
+  end;
+  Inc(Pos, Need + 1);
+  if (Cp < Min) or (Cp > $10FFFF) or ((Cp >= $D800) and (Cp <= $DFFF)) then
+    Exit($FFFD);   { надмірне кодування, поза діапазоном, сурогат }
+  Result := Cp;
+end;
+
+var
+  { Літери теми; їхні номери йдуть після вбудованих: GlyphCount + i. }
+  Over: TGlyphs;
+
+{ Номер літери або -1: двійковий пошук у відсортованих таблицях, спершу в темі. }
+function FindGlyph(Code: LongInt): LongInt;
+var
+  Lo, Hi, Mid: LongInt;
+begin
+  Lo := 0;
+  Hi := High(Over);
+  while Lo <= Hi do
+  begin
+    Mid := (Lo + Hi) div 2;
+    if Over[Mid].Code = Code then
+      Exit(GlyphCount + Mid);
+    if Over[Mid].Code < Code then
+      Lo := Mid + 1
+    else
+      Hi := Mid - 1;
+  end;
+  Lo := 0;
+  Hi := GlyphCount - 1;
+  while Lo <= Hi do
+  begin
+    Mid := (Lo + Hi) div 2;
+    if GlyphCode[Mid] = Code then
+      Exit(Mid);
+    if GlyphCode[Mid] < Code then
+      Lo := Mid + 1
+    else
+      Hi := Mid - 1;
+  end;
+  Result := -1;
+end;
+
+function HasGlyph(Code: LongInt): Boolean;
+begin
+  Result := FindGlyph(Code) >= 0;
+end;
+
+function GlyphIndex(Code: LongInt): LongInt;
+begin
+  Result := FindGlyph(Code);
+  if Result < 0 then
+    Result := FindGlyph($FFFD);
+  { Якщо в таблиці немає навіть U+FFFD, FindGlyph поверне -1, і
+    GlyphWidth[-1] вийде за межі масиву. Беремо нульовий глиф:
+    вигляд буде неправильний, але програма не впаде. }
+  if Result < 0 then
+    Result := 0;
+end;
+
+function WidthOf(G: LongInt): LongInt;
+begin
+  if G < GlyphCount then
+    Result := GlyphWidth[G]
+  else
+    Result := Over[G - GlyphCount].Width;
+end;
+
+{ Рядок R літери G, старший біт це лівий піксель. }
+function RowOf(G, R: LongInt): Byte;
+begin
+  if G < GlyphCount then
+    Result := GlyphBits[G * FontCellH + R]
+  else
+    Result := Over[G - GlyphCount].Data[R];
+end;
+
+function GlyphW(Code: LongInt): LongInt;
+begin
+  Result := WidthOf(GlyphIndex(Code));
+end;
+
+function TextWidth(const S: string): LongInt;
+var
+  Pos: LongInt;
+begin
+  Result := 0;
+  Pos := 1;
+  while Pos <= Length(S) do
+    Result := Result + GlyphW(NextCodePoint(S, Pos)) + GlyphGap;
+  if Result > 0 then
+    Dec(Result, GlyphGap);
+end;
+
+{ Великі літери для кадру з Scale > 1. Малюнок літери 5x7 це лінія товщиною в піксель; тут
+  кожен чорний піксель стає точкою в центрі свого блоку, сусідні точки з'єднуються
+  товстим штрихом із округлими кінцями (три чверті блоку), а діагональ не перетинає
+  кут, де вже є прямий зв'язок. Контур виходить плавним і тоншим за збільшену піксельну
+  літеру. Малюнок рахується один раз для кожного гліфа й масштабу. }
+type
+  THiGlyph = record
+    Scale: LongInt;           { 0: ще не пораховано }
+    W, H: LongInt;
+    Ink: array of Boolean;
+  end;
+
+var
+  HiCache: array of THiGlyph;   { за номером літери: вбудовані, далі тема }
+
+procedure SetThemeFont(const G: TGlyphs);
+begin
+  Over := Copy(G, 0, Length(G));
+  SetLength(HiCache, 0);
+  SetLength(HiCache, GlyphCount + Length(Over));
+end;
+
+function GlyphOn(G, C, R: LongInt): Boolean;
+begin
+  if (C < 0) or (R < 0) or (C >= WidthOf(G)) or (R >= FontCellH) then
+    Exit(False);
+  Result := (RowOf(G, R) and ($80 shr C)) <> 0;
+end;
+
+procedure BuildHi(G, Scale: LongInt);
+var
+  Wd, Ht: LongInt;
+  Rad: Double;
+  Ink: array of Boolean;
+
+  procedure Stroke(AX, AY, BX, BY: Double);
+  var
+    X0, X1, Y0, Y1, PX, PY: LongInt;
+    DX, DY, L2, T, QX, QY: Double;
+  begin
+    X0 := Trunc(Min(AX, BX) - Rad - 1);
+    X1 := Trunc(Max(AX, BX) + Rad + 1);
+    Y0 := Trunc(Min(AY, BY) - Rad - 1);
+    Y1 := Trunc(Max(AY, BY) + Rad + 1);
+    if X0 < 0 then X0 := 0;
+    if Y0 < 0 then Y0 := 0;
+    if X1 >= Wd then X1 := Wd - 1;
+    if Y1 >= Ht then Y1 := Ht - 1;
+    DX := BX - AX;
+    DY := BY - AY;
+    L2 := DX * DX + DY * DY;
+    for PY := Y0 to Y1 do
+      for PX := X0 to X1 do
+      begin
+        if L2 = 0 then
+          T := 0
+        else
+        begin
+          T := ((PX + 0.5 - AX) * DX + (PY + 0.5 - AY) * DY) / L2;
+          if T < 0 then T := 0;
+          if T > 1 then T := 1;
+        end;
+        QX := AX + T * DX - (PX + 0.5);
+        QY := AY + T * DY - (PY + 0.5);
+        if QX * QX + QY * QY <= Rad * Rad then
+          Ink[PY * Wd + PX] := True;
+      end;
+  end;
+
+var
+  C, R: LongInt;
+  CX, CY, H: Double;
+begin
+  Wd := WidthOf(G) * Scale;
+  Ht := FontCellH * Scale;
+  SetLength(Ink, Wd * Ht);
+  FillChar(Ink[0], Length(Ink), 0);
+  Rad := Scale * 0.375;
+  H := Scale / 2;
+  for R := 0 to FontCellH - 1 do
+    for C := 0 to WidthOf(G) - 1 do
+    begin
+      if not GlyphOn(G, C, R) then
+        Continue;
+      CX := C * Scale + H;
+      CY := R * Scale + H;
+      Stroke(CX, CY, CX, CY);
+      if GlyphOn(G, C + 1, R) then
+        Stroke(CX, CY, CX + Scale, CY);
+      if GlyphOn(G, C, R + 1) then
+        Stroke(CX, CY, CX, CY + Scale);
+      if GlyphOn(G, C + 1, R + 1) and (not GlyphOn(G, C + 1, R)) and (not GlyphOn(G, C, R + 1)) then
+        Stroke(CX, CY, CX + Scale, CY + Scale);
+      if GlyphOn(G, C - 1, R + 1) and (not GlyphOn(G, C - 1, R)) and (not GlyphOn(G, C, R + 1)) then
+        Stroke(CX, CY, CX - Scale, CY + Scale);
+    end;
+  HiCache[G].Scale := Scale;
+  HiCache[G].W := Wd;
+  HiCache[G].H := Ht;
+  HiCache[G].Ink := Ink;
+end;
+
+{ Малює велику літеру у фізичних пікселях; Dim: частина пікселів пропущена. }
+procedure DrawHi(var F: TFrame; X, Y, G: LongInt; Black, Dim: Boolean);
+var
+  PX, PY, BX, BY: LongInt;
+begin
+  if HiCache[G].Scale <> F.Scale then
+    BuildHi(G, F.Scale);
+  for PY := 0 to HiCache[G].H - 1 do
+    for PX := 0 to HiCache[G].W - 1 do
+      if HiCache[G].Ink[PY * HiCache[G].W + PX] then
+      begin
+        BX := X * F.Scale + PX;
+        BY := Y * F.Scale + PY;
+        if Dim and (((BX + 2 * BY) and 3) = 0) then
+          Continue;
+        FrameSetPhys(F, BX, BY, Black);
+      end;
+end;
+
+function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
+var
+  Pos, G, Row, Col, W: LongInt;
+  Bits: Byte;
+begin
+  Pos := 1;
+  while Pos <= Length(S) do
+  begin
+    G := GlyphIndex(NextCodePoint(S, Pos));
+    W := WidthOf(G);
+    if F.Scale > 1 then
+    begin
+      DrawHi(F, X, Y, G, Black, False);
+      Inc(X, W + GlyphGap);
+      Continue;
+    end;
+    for Row := 0 to FontCellH - 1 do
+    begin
+      Bits := RowOf(G, Row);
+      if Bits = 0 then
+        Continue;
+      for Col := 0 to W - 1 do
+        if (Bits and ($80 shr Col)) <> 0 then
+          FrameSet(F, X + Col, Y + Row, Black);
+    end;
+    Inc(X, W + GlyphGap);
+  end;
+  { Порожній рядок не малює нічого, тож курсор лишається на місці.
+    Раніше тут стояло безумовне X - GlyphGap і мертва перевірка
+    «if Result < X - GlyphGap», яка ніколи не спрацьовувала. }
+  if S = '' then
+    Result := X
+  else
+    Result := X - GlyphGap;
+end;
+
+function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
+var
+  Pos, G, Row, Col, W: LongInt;
+  Bits: Byte;
+begin
+  Pos := 1;
+  while Pos <= Length(S) do
+  begin
+    G := GlyphIndex(NextCodePoint(S, Pos));
+    W := WidthOf(G);
+    if F.Scale > 1 then
+    begin
+      DrawHi(F, X, Y, G, True, True);
+      Inc(X, W + GlyphGap);
+      Continue;
+    end;
+    for Row := 0 to FontCellH - 1 do
+    begin
+      Bits := RowOf(G, Row);
+      for Col := 0 to W - 1 do
+        if ((Bits and ($80 shr Col)) <> 0) and (((X + Col + 2 * (Y + Row)) and 3) <> 0) then
+          FrameSet(F, X + Col, Y + Row, True);
+    end;
+    Inc(X, W + GlyphGap);
+  end;
+  { Порожній рядок не малює нічого — курсор лишається на місці.
+    Те саме виправлення, що й у DrawText (PR #1483). }
+  if S = '' then
+    Result := X
+  else
+    Result := X - GlyphGap;
+end;
+
+function FitTextCells(const S: string; MaxCells: LongInt): string;
+var P, N, Cut, I, Cp: LongInt;
+begin
+  Result := '';
+  if MaxCells <= 0 then Exit;
+  N := 0; P := 1;
+  while P <= Length(S) do begin Cp := NextCodePoint(S, P); if Cp < 0 then Break; Inc(N); end;
+  if N <= MaxCells then Exit(S);
+  if MaxCells <= 3 then
+  begin
+    { Три крапки самі займають три клітинки. Якщо бюджет менший —
+      вони не влізуть, тож віддаємо рівно MaxCells символів без них. }
+    Cut := 1; P := 1;
+    for I := 1 to MaxCells do
+    begin
+      if P > Length(S) then Break;
+      Cp := NextCodePoint(S, P);
+      if Cp < 0 then Break;
+      Cut := P;
+    end;
+    Exit(Copy(S, 1, Cut - 1));
+  end;
+  Cut := 1; P := 1;
+  for I := 1 to MaxCells - 3 do
+  begin
+    if P > Length(S) then Break;
+    Cp := NextCodePoint(S, P);
+    if Cp < 0 then Break;
+    Cut := P;
+  end;
+  Result := Copy(S, 1, Cut - 1) + '...';
+end;
+
+function FitText(const S: string; MaxW: LongInt): string;
+var
+  Pos, W, DotsW: LongInt;
+  Cp: LongInt;
+  Cut: string;
+begin
+  if TextWidth(S) <= MaxW then
+    Exit(S);
+  DotsW := 3 * GlyphW(Ord('.')) + 2 * GlyphGap;
+  Result := '';
+  Cut := '';
+  W := 0;
+  Pos := 1;
+  while Pos <= Length(S) do
+  begin
+    Cp := NextCodePoint(S, Pos);
+    if W + GlyphW(Cp) + DotsW + GlyphGap > MaxW then
+      Break;
+    Cut := Copy(S, 1, Pos - 1);
+    W := W + GlyphW(Cp) + GlyphGap;
+  end;
+  if (Cut = '') and (DotsW > MaxW) then
+    Exit('');
+  Result := Cut + '...';
+end;
+
+initialization
+  SetLength(HiCache, GlyphCount);
+end.

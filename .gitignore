@@ -1,0 +1,37 @@
+/result
+/build/
+/dist/
+/output/
+*.iso
+*.img
+*.qcow2
+*.raw
+*.log
+*.swp
+*.swo
+__pycache__/
+.pytest_cache/
+.coverage
+/ui/build/
+/ui/src/*.o
+/ui/src/*.ppu
+/ui/src/*.exe
+
+# Створюється кроком "Resolve the exact locked Guix profile" у fpc-trunk-build.yml.
+# Без цього рядка крок "Record exact WSM, Guix and FPC source inputs" падає на
+# власному ж файлі: test -z "$(git status --porcelain)".
+guix-pinned-version.txt
+# ядро: зібрані образи й отримані файли завантажувача
+kernel/out/
+kernel/boot/
+
+# Скомпільовані артефакти FPC у tools/pascal: збираються Makefile, у git не місце
+/tools/pascal/*.o
+/tools/pascal/*.ppu
+/tools/pascal/wsm-*
+/tools/pascal/wsw-*
+/tools/pascal/koi8u-iconv
+
+# Скомпільовані артефакти — не в git
+tools/pascal/wsm-pascal-sources
+tools/pascal/wsw-pascal-sources

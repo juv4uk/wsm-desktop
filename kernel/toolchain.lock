@@ -1,0 +1,6 @@
+# Exact development toolchain witness for WSM kernel K0.
+name=fpc-x86_64-embedded
+compiler_version=3.3.1-22746-gd180d7182c
+source_commit=d180d7182c
+archive_url=https://github.com/juv4uk/wsm-desktop/releases/download/fpc-embedded-3.3.1-22746-gd180d7182c/fpc-3.3.1-22746-gd180d7182c.x86_64-embedded.built.on.x86_64-linux.tar.gz
+archive_sha256=e1c7a48b8ad96be20af74706418992b9a7cd379afe0e714e8153d482b35557f6

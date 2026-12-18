@@ -1,0 +1,133 @@
+<!-- vyshnia-logo -->
+<h5 align="center"><samp>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;,-.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;,'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.--'.-'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;.&nbsp;&nbsp;\&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;'&nbsp;.&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`---'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>
+&nbsp;.-~~~~~~~~~~~~~~~~~~~~~-.<br>
+&nbsp;(&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;~&nbsp;&nbsp;)<br>
+&nbsp;`-.__.-~~-.__.-~~-.__.--'<br>
+&nbsp;|&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;|<br>
+&nbsp;|=======================|<br>
+&nbsp;|&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;*&nbsp;&nbsp;.&nbsp;&nbsp;|<br>
+&nbsp;|_______________________|
+</samp></h5>
+
+# WSM Desktop — «Вишня»
+
+[![Збірка FPC](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml)
+[![Bazar](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml)
+[![Native runner guard](https://github.com/juv4uk/wsm-desktop/actions/workflows/native-runner-guard.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/native-runner-guard.yml)
+[![Ліцензія: ВОЛЬНОСТІ](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-%D0%92%D0%9E%D0%9B%D0%AC%D0%9D%D0%9E%D0%A1%D0%A2%D0%86-blue.svg)](LICENSE)
+
+> Власна цілісна система на Free Pascal: ядро і є інтерфейс, а кожна програма це вікно.
+
+**«Вишня»** це одна система від завантаження до програм: вікна, меню, шрифт, пакети й керування залізом. Без терміналу й без сервера вікон; задум натхненний першим Macintosh, код і вигляд свої. Чинний інструментарій — Free Pascal Compiler (FPC) та власний пакетний менеджер Bazar. GNU Guix належить до попередньої лінії й більше не є build backend, package manager або залежністю активного CI.
+
+## Принципи
+
+- **Одна цілісна система.** Ядро і є інтерфейс; програми викликають систему напряму, а не пишуть повідомлень окремому серверу.
+- **Кожна дія з вікна.** Налаштування, пакети, помилки й установка живуть у вікнах, а не в командах, які треба знати.
+- **Залізо відоме наперед.** Система сама читає, що це за комп'ютер, і добирає під нього пакети.
+- **Система збирає сама себе.** Мета: з власних джерел компілятором Free Pascal отримати новий образ.
+- **Чесні докази.** Перевірене у віртуальній машині не вважається перевіреним на залізі.
+- **Чуже лишається чужим.** Нашу ліцензію маємо тільки на нашу роботу.
+
+## Спробувати
+
+Ядро в QEMU на Windows (типово машина, близька до заліза власника, 960×540):
+
+```powershell
+powershell -File kernel\run-qemu.ps1
+```
+
+Якщо образу ще нема, скрипт візьме його з останньої зеленої збірки `main` (потрібен `gh` з входом); `-Update` бере свіжий. Подробиці: [kernel/README.md](kernel/README.md).
+
+Той самий інтерфейс на Windows чи Linux, без ядра: [ui/README.md](ui/README.md).
+
+## Перевірки
+
+- [FPC build](.github/workflows/fpc-build.yml) — ядро, інтерфейс і системні програми.
+- [Bazar](.github/workflows/bazar.yml) — окрема компіляція та самотести пакетного менеджера й вікна «Пакети».
+- [FPC package](.github/workflows/fpc-package.yml) — bootstrap FPC 3.2.2, власна збірка FPC 3.3.1, пакування Bazar, встановлення та перевірка.
+- [FPC WASI build](.github/workflows/fpc-wasi-build.yml) — прямий FPC cross-compiler та byte-exact witness.
+
+Наскрізна active-збірка без Guix: [FPC-only build](docs/FPC-ONLY-BUILD.md).
+Журнал продуктивності Кісточки та методика вимірювань: [KISTOCHKA-BENCHMARKS](docs/performance/KISTOCHKA-BENCHMARKS.md).
+Статичний аудит цієї лінії: [аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md).
+Локальний entrypoint — `make fpc-system`; він збирає Pascal tools, host UI та
+UEFI kernel image з явно переданих native й embedded FPC.
+
+Інсталяція належить вікнам «Вишні» (`ui/src/vy_install*.pas`, «Пакети»). Поточна
+реалізація — безпечний preview: повного production lifecycle та destructive
+APPLY ще немає; фізичні диски не змінюються. Межі й перевірений стан: [INSTALLER-UI](docs/INSTALLER-UI.md).
+Попередні Guix/Calamares/CLI/TUI інструкції збережені лише як [архів](docs/ROADMAP.md#спадок-guix).
+
+## Що працює, а що ні
+
+Перевірено в QEMU (OVMF), **не на фізичному залізі**:
+
+- ядро на FPC завантажується через UEFI, має власну купу, таймер і переривання;
+- ядро звітує про процесор, пам'ять, ACPI й PCI;
+- віконна система в ядрі та на хості одна (`vy_wm`, `vy_core`): значки, меню, вікна, клавіатурні скорочення;
+- миша й клавіатура PS/2, у віртуальній машині ще й абсолютна миша без захоплення;
+- диски в QEMU: VirtIO-blk читає й записує сектор 0 тимчасового scratch-диска; AHCI/SATA та NVMe проходять `IDENTIFY/Identify` і читають сектор 0 лише для читання. Деталі й обмеження: [VirtIO](kernel/K6-VIRTIO-BLK.md), [AHCI](kernel/K6-AHCI.md), [NVMe](kernel/K6-NVME.md).
+
+Ще не працює:
+
+- вікна в ядрі ще не мають за собою файлової системи, мережі чи пакетів і нічого не зберігають;
+- на фізичному H170 активне читання дисків не перевірене: AHCI та NVMe працюють лише в режимі огляду регістрів, без команд; фізичний запуск — `NOT_TESTED`;
+- нема драйверів USB, мережі, звуку й апаратного прискорення відеокарти;
+- встановити систему на комп'ютер поки неможливо.
+
+Поза ядром (FPC, перевіряється самотестами й у CI): столи, вікна, файловий менеджер, теми, текстовий буфер редактора, пакетний менеджер `bazar` (NAR, SHA-256, підписи, залежності) зі сховищем `/bazar`. `bazar` зроблений на честь Олександра Буханського й натхненний [DeepStyle](docs/HISTORY-DEEPSTYLE.md).
+
+## Напрям
+
+| Що | Рішення |
+| --- | --- |
+| Власне ядро на FPC, «Вишня» його частина | [ADR 0032](docs/decisions/0032-fpc-kernel.md) |
+| Цілісна система без сервера вікон | [ADR 0014](docs/decisions/0014-integral-system.md) |
+| Керування лише через інтерфейс, без терміналу | [ADR 0015](docs/decisions/0015-no-terminal-gui-managed-system.md) |
+| Система й пакетний менеджер знають залізо | [ADR 0033](docs/decisions/0033-hardware-oriented-system.md) |
+| Два рівні пакетів | [ADR 0029](docs/decisions/0029-two-level-packages.md) |
+| Консоль, serial і recovery — три різні речі | [ADR 0038](docs/decisions/0038-console-serial-recovery.md) |
+| Межі POSIX і WASI в хост-шарі | [ADR 0037](docs/decisions/0037-posix-wasi-boundaries.md) |
+| Кодування тексту системи — KOI8-U | [Карта міграції](docs/encoding/KOI8U-MIGRATION-MAP.md) |
+| Коли база підмножини Паскаля може зрости | [ADR 0041](docs/decisions/0041-subset-ratchet-growth.md) |
+| Підмножина Pascal, якою пишемо UI | [PASCAL-SUBSET](docs/PASCAL-SUBSET.md) |
+
+Напрям задав власник; статуси самих ADR (зокрема `proposed`) змінює тільки він. Система має збирати сама себе компілятором FPC; нового Python не пишемо.
+
+Долучаєтесь: [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), завдання з міткою [`agent-task`](https://github.com/juv4uk/wsm-desktop/issues?q=is%3Aissue+is%3Aopen+label%3Aagent-task).
+
+## Документи
+
+- [Архітектура](docs/ARCHITECTURE.md) і [дорожня карта](docs/ROADMAP.md)
+- [Реєстр рішень](docs/DECISIONS.md)
+- [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
+- [Апаратний звіт](docs/hardware/HWCHECK.md): FPC read-only PCI report (`make -C tools/pascal wsm-hwcheck`)
+- [Поточний інсталятор](docs/INSTALLER-UI.md): FPC-вікна, read-only preview та чіткі межі безпеки.
+- [Архів попередньої лінії](docs/ROADMAP.md#спадок-guix): історичні інсталятор, канал, профілі й pre-release.
+
+## Стадія
+
+**Стадія проєкту:** pre-alpha, власне ядро в QEMU. Опубліковані pre-release `0.1.0-rc1` (Hardware Preview), `0.1.0-rc2` (live ISO) і `0.1.0-rc3` (три інсталятори) належать до попередньої лінії на Guix. `0.1.0-rc4` описано в [RELEASE-INFO.json](RELEASE-INFO.json) і [RELEASE-NOTES.md](RELEASE-NOTES.md), але **не опубліковано**. Образів для встановлення на комп'ютер нема.
+
+Англійський переклад: [README.en.md](README.en.md). Канонічною є українська версія.
+
+## Ліцензія та походження
+
+Наш підтверджений оригінальний авторський внесок — під **ВОЛЬНОСТЯМИ** ([LICENSE](LICENSE)). Чужий код, upstream, форки, vendor, submodule, залежності, тексти, дані, моделі, ваги та медіа лишаються під своїми ліцензіями, attribution і NOTICE. Кореневий LICENSE не перелицензовує автоматично все дерево.
+
+Переваги ВОЛЬНОСТІ за задумом: вільне користування, вивчення, зміна та творення нового; взаємність волі; рівність автора й користувача; недопущення влади над наступником; прагнення до більшої свободи й меншої залежності; короткий людський текст. Це цінності, не окремі юридичні гарантії.
+
+Не називай ВОЛЬНОСТІ MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID. Не домислюй patent grant, warranties, liability, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не застосовуй нератифіковані VEPL/HFL-чернетки. Не змінюй LICENSE/VOLNOST.md без прямого рішення власника.
+
+Див. docs/LICENSING.md, REUSE.toml та LICENSES/: LicenseRef-VOLNOSTI застосовувати лише до власних файлів, сторонні package/driver/firmware/SDK та upstream матеріали зберігають свої умови.
+
+Повний алгоритм, переваги та межі: [політика ВОЛЬНОСТІ та авторства](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
