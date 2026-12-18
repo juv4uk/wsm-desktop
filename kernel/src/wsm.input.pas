@@ -4,6 +4,7 @@
 unit wsm.input;
 
 {$mode objfpc}{$H-}{$J-}
+{$codepage 21866}
 
 interface
 

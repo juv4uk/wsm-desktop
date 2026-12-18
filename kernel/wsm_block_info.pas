@@ -13,6 +13,7 @@
 unit wsm_block_info;
 
 {$mode objfpc}{$H+}{$J-}
+{$codepage 21866}
 
 interface
 
