@@ -55,7 +55,11 @@ install_output=$("$dist/bazar" install "$dist/fpc-3.3.1.nar" --root "$root" 2>&1
   exit 1
 }
 printf '%s\n' "$install_output" >&2
-package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^BAZAR_INSTALLED_PACKAGE_PATH=//p' | tail -n 1)
+# Locate exactly one FPC package under the requested store. This is independent
+# of the locale/encoding used by the Bazar binary's human-readable output.
+mapfile -t installed_dirs < <(find "$root" -mindepth 1 -maxdepth 1 -type d -name 'fpc-3.3.1-*' -print | sort)
+[[ "${#installed_dirs[@]}" -eq 1 ]] || fail "expected exactly one installed FPC package directory under the requested store"
+package_dir=${installed_dirs[0]}
 [[ -n "$package_dir" ]] || fail "Bazar did not report the installed package path"
 [[ -d "$package_dir" && ! -L "$package_dir" ]] || fail "Bazar package result is not a real directory"
 [[ "$(dirname "$package_dir")" == "$root" ]] || fail "Bazar installed outside the requested store"
