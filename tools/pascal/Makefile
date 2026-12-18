@@ -127,6 +127,10 @@ wsm-profile: wsm_profile.pas
 wsm-preflight: wsm_preflight.pas
 	$(FPC) $(FPCFLAGS) -owsm-preflight wsm_preflight.pas
 
+install-selftest: wsm-install wsm_install_selftest.pas
+	$(FPC) $(FPCFLAGS) -owsm-install-selftest wsm_install_selftest.pas
+	./wsm-install-selftest ./wsm-install
+
 wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
