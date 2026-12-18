@@ -1137,6 +1137,8 @@ var
   L, R, X: TExpr;
   Symbol: TSymbol;
   Op, Offset, Length: LongInt;
+  Mask: Int64;
+  AllConst: Boolean;
 begin
   TryConst := False;
   if (Failure <> ceNone) or (Node < 0) then
@@ -1145,6 +1147,27 @@ begin
   case Tree^.Nodes[Node].Kind of
     akExpression:
       TryConst := TryConst(Tree^.Nodes[Node].LastChild, E);
+
+    akSetLiteral:
+      begin
+        { Стала множина: бітова маска зі сталих елементів. }
+        Mask := 0;
+        Operand := Tree^.Nodes[Node].FirstChild;
+        AllConst := True;
+        while Operand >= 0 do
+        begin
+          if TryConst(Operand, L) and (L.Value >= 0) and (L.Value < 32) then
+            Mask := Mask or (Int64(1) shl L.Value)
+          else
+            AllConst := False;
+          Operand := Tree^.Nodes[Operand].NextSibling;
+        end;
+        if AllConst then
+        begin
+          E := ConstExprOf(ecU, Mask);
+          TryConst := True;
+        end;
+      end;
 
     akIntegerLiteral:
       begin
@@ -1659,6 +1682,23 @@ begin
       ResolveType := RecordDesc(Node);
     akEnumerationType:
       ResolveType := EnumerationDesc(Node);
+    akSetType:
+      begin
+        { Множина — бітова маска на 32 елементи, тобто LongWord.
+          Базовий тип мусить бути однослівним: перелік до 32 значень
+          або Byte. Ширший відхиляємо: маска його не вмістить, а
+          мовчки обрізати біти гірше за відмову. }
+        Target := ResolveType(Tree^.Nodes[Node].FirstChild);
+        if Target < 0 then
+          ResolveType := -1
+        else if (Descs[Target].Kind = dkEnum) and (Descs[Target].Hi < 32) then
+          ResolveType := Ord(ttLongWord)
+        else if (Descs[Target].Kind = dkScalar) and
+                (Descs[Target].Size = 1) then
+          ResolveType := Ord(ttLongWord)
+        else
+          Fail(ceUnsupported, Node);
+      end;
     akProceduralType:
       ResolveType := ProceduralDesc(Node);
     akPointerType:
@@ -2876,6 +2916,16 @@ begin
     { Значення виразу — останній нащадок обгортки. }
     akExpression:
       Result := Expression(Tree^.Nodes[Node].LastChild);
+
+    akSetLiteral:
+      begin
+        { Множина як значення: стала маска. Несталі елементи
+          відхиляємо — у цій підмножині множина завжди стала. }
+        if TryConst(Node, Folded) then
+          Result := Folded
+        else
+          Fail(ceUnsupported, Node);
+      end;
 
     akIdentifier:
       if FindSymbol(Node, Symbol) then
@@ -4775,7 +4825,8 @@ function IsTypeNodeKind(Kind: TAstNodeKind): Boolean;
 begin
   IsTypeNodeKind := (Kind = akNamedType) or (Kind = akPointerType) or
     (Kind = akProceduralType) or (Kind = akArrayType) or
-    (Kind = akRecordType) or (Kind = akEnumerationType);
+    (Kind = akRecordType) or (Kind = akEnumerationType) or
+    (Kind = akSetType);
 end;
 
 procedure DeclareEnumValues(TypeNode: TAstNodeId; D: LongInt);
