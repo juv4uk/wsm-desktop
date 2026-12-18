@@ -151,47 +151,6 @@ begin
     InstallerProfileStateText(Evidence.ProfileState);
 end;
 
-procedure AddListValue(var View: TDialog; ListIndex: LongInt;
-  const Prefix, Value: string; MaxRows: LongInt);
-var
-  Offset, ChunkSize, RowsAdded, AvailableBytes: LongInt;
-  Chunk, RowPrefix, TextValue: string;
-begin
-  TextValue := Value;
-  if Trim(TextValue) = '' then
-    TextValue := 'деталі доказів не передано';
-  Offset := 1;
-  RowsAdded := 0;
-  RowPrefix := Prefix;
-  while (Offset <= Length(TextValue)) and
-        (RowsAdded < MaxRows) and
-        (View.Ctl[ListIndex].ItemCount < ListMax) do
-  begin
-    AvailableBytes := 47 - Length(RowPrefix);
-    if AvailableBytes < 8 then
-    begin
-      RowPrefix := '  ';
-      AvailableBytes := 45;
-    end;
-    Chunk := NextUtf8Chunk(TextValue, Offset, AvailableBytes, ChunkSize);
-    DlgListAdd(View, ListIndex, Utf8Prefix(RowPrefix + Chunk, 47));
-    Inc(Offset, ChunkSize);
-    Inc(RowsAdded);
-    RowPrefix := '  ';
-  end;
-end;
-
-function FirstEvidenceFact(const Details: string): string;
-var
-  P: LongInt;
-begin
-  P := Pos(';', Details);
-  if P > 0 then
-    Result := Trim(Copy(Details, 1, P - 1))
-  else
-    Result := Trim(Details);
-end;
-
 procedure AddEvidenceGroup(var View: TDialog; ListIndex: LongInt;
   const Category, Details, EmptyText: string);
 begin
