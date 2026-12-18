@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""п║я┌п╟я┌п╦я┤п╫п╦п╧ п╨п╬п╫я┌я─п╟п╨я┌ preview-frontend-п╟ Free Vision.
+"""Статичний контракт preview-frontend-а Free Vision.
 
-Renderer я│п╟п╪ п╡п╬п╩п╬п╢я√я■ п╣п╨я─п╟п╫п╬п╪, я┌п╬п╪я┐ п╧п╬пЁп╬ п╫п╣п╪п╬п╤п╩п╦п╡п╬ п©п╣я─п╣п╡я√я─п╦я┌п╦ я┤п╣я─п╣п╥ FakeScreen.
-п╕я√ п©п╣я─п╣п╡я√я─п╨п╦ я└я√п╨я│я┐я▌я┌я▄ я┌п╣, я┴п╬ п╫п╣ п©п╬п╡п╦п╫п╫п╬ п╥п╪я√п╫п╦я┌п╦я│я▐:
-Unicode-я▌п╫я√я┌п╦ FV, п╪п╣п╤п╟ п╩п╦я┬п╣ п╢п╩я▐ я┤п╦я┌п╟п╫п╫я▐ я┌п╟ я┌п╦п©я√п╥п╬п╡п╟п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐.
-п├п╫я┌п╣я─п╟п╨я┌п╦п╡п╫п╦п╧ smoke я┐ tty Б─■ п╬п╨я─п╣п╪п╦п╧ п╢п╬п╨п╟п╥, я▐п╨п╦п╧ я├п╣п╧ я└п╟п╧п╩ п╫п╣ п╥п╟я▐п╡п╩я▐я■.
+Renderer сам волод╕╓ екраном, тому його неможливо перев╕рити через FakeScreen.
+Ц╕ перев╕рки ф╕ксують те, що не повинно зм╕нитися:
+Unicode-юн╕ти FV, межа лише для читання та тип╕зоване п╕дтвердження.
+╤нтерактивний smoke у tty - окремий доказ, який цей файл не заявля╓.
 """
 
 from __future__ import annotations
@@ -32,14 +32,14 @@ class FreeVisionFrontendTests(unittest.TestCase):
         for legacy in ("  Drivers, Views,", "uses crt", "'crt'"):
             self.assertNotIn(legacy, self.text)
         self.assertIn("wsm-tui: wsm_tui_fv.pas", self.make)
-        # п²п╟я┌п╦п╡п╫п╦п╧ renderer п╫п╟п╡п╪п╦я│п╫п╬ п╫п╣ п╡я┘п╬п╢п╦я┌я▄ п╢п╬ `all`: Guix 3.2.2 п╫п╣ п╪п╟я■
-        # U*-я▌п╫я√я┌я√п╡, я√ п╥п╠я√я─п╨п╟ я─п╣п╩я√п╥я┐ п╫п╣ п╪п╟я■ п╥п╟п╩п╣п╤п╟я┌п╦ п╡я√п╢ я≈я┘п╫я▄п╬я≈ п╫п╟я▐п╡п╫п╬я│я┌я√.
+        # Нативний renderer навмисно не входить до `all`: Guix 3.2.2 не ма╓
+        # U*-юн╕т╕в, ╕ зб╕рка рел╕зу не ма╓ залежати в╕д ╖хньо╖ наявност╕.
         self.assertNotIn("all: $(TARGETS) wsm-tui", self.make)
 
     def test_frontend_never_writes_to_the_disk(self) -> None:
-        # п▓п╦п╢п╟п╩я▐я■п╪п╬ п╠п╩п╬п╨п╬п╡я√ п╨п╬п╪п╣п╫я┌п╟я─я√ Pascal п©п╬п╡п╫я√я│я┌я▌, п©п╬я┌я√п╪ я─я▐п╢п╨п╬п╡я√: я┐ я┬п╟п©я├я√
-        # п©п╬я▐я│п╫п╣п╫п╬, я┤п╬п╪я┐ sgdisk/mkfs/mount п╡я√п╢я│я┐я┌п╫я√, п╟п╩п╣ я┐ п╡п╦п╨п╬п╫я┐п╡п╟п╫п╬п╪я┐ п╨п╬п╢я√
-        # я≈я┘ п╫п╣ п╪п╟я■ п╠я┐я┌п╦.
+        # Видаля╓мо блоков╕ коментар╕ Pascal повн╕стю, пот╕м рядков╕: у шапц╕
+        # пояснено, чому sgdisk/mkfs/mount в╕дсутн╕, але у виконуваному код╕
+        # ╖х не ма╓ бути.
         code = re.sub(r"\{[^{}]*\}", "", self.text, flags=re.DOTALL)
         code = "\n".join(line.split("//")[0] for line in code.splitlines())
         for forbidden in ("sgdisk", "mkfs", "mount", "guix system init", "applydisk"):
@@ -52,29 +52,29 @@ class FreeVisionFrontendTests(unittest.TestCase):
         for prefix in ("loop", "ram", "zram", "sr", "dm-", "md"):
             self.assertIn("'" + prefix + "'", self.text)
         self.assertIn("Typed = Candidates[Selected].Path", self.text)
-        self.assertIn("п╗п╩я▐я┘ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐", self.text)
+        self.assertIn("Шлях не зб╕га╓ться", self.text)
 
     def test_key_mapping_keeps_both_layouts_without_polluting_confirm(self) -> None:
-        # UI п©я─п╦п╧п╪п╟я■ q/п╧, j/п╬, k/п╩, п╟п╩п╣ я┐ я│я┌п╟п╫я√ stConfirm я│п╦п╪п╡п╬п╩п╦ п╧п╢я┐я┌я▄
-        # п╢п╬я│п╩я√п╡п╫п╬ я┐ я┬п╩я▐я┘ п╢п╦я│п╨п╟, я┌п╬п╪я┐ я┐п╨я─п╟я≈п╫я│я▄п╨п╟ п╨п╩п╟п╡я√я┬п╟ п╫п╣ п╡п╦п╠п╦я─п╟я■ п╢п╦я│п╨.
+        # UI прийма╓ q/й, j/о, k/л, але у стан╕ stConfirm символи йдуть
+        # досл╕вно у шлях диска, тому укра╖нська клав╕ша не вибира╓ диск.
         self.assertIn("(Stage = stConfirm) and (Command = '')", self.text)
-        self.assertIn("(Key = 'q') or (Key = 'п╧')", self.text)
-        self.assertIn("(Key = 'j') or (Key = 'п╬')", self.text)
-        self.assertIn("(Key = 'k') or (Key = 'п╩')", self.text)
+        self.assertIn("(Key = 'q') or (Key = 'й')", self.text)
+        self.assertIn("(Key = 'j') or (Key = 'о')", self.text)
+        self.assertIn("(Key = 'k') or (Key = 'л')", self.text)
         self.assertIn("Stage <> stConfirm", self.text)
-        # п▓п╦я┘я√п╢ п╪п╟я■ п©п╬п╡п╣я─я┌п╟я┌п╦ tty: pty-я│п╪п╬я┐п╨ п©п╣я─п╣п╡я√я─я▐я■ exit code 0.
+        # Вих╕д ма╓ повертати tty: pty-смоук перев╕ря╓ exit code 0.
         self.assertIn("Application^.Done", self.text)
         self.assertIn("Halt(0)", self.text)
 
     def test_ci_compiles_it_with_our_compiler(self) -> None:
-        # п═п╟п╫п╫п╣я─п╦ п╪п╟я▌я┌я▄ п╫п╟я┬ FPC 3.3.1 п╥ Unicode Free Vision: п©я─п╬п©я┐я│п╨я┐ п╠я√п╩я▄я┬п╣ п╫п╣п╪п╟.
+        # Раннери мають наш FPC 3.3.1 з Unicode Free Vision: пропуску б╕льше нема.
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertNotIn('[ "$source" = "tools/pascal/wsm_tui_fv.pas" ]', workflow)
         self.assertIn("uses: ./.github/actions/fpc", workflow)
         self.assertIn("program wsm_tui_fv;", self.text)
 
     def test_pipe_read_does_not_seek(self) -> None:
-        # FPC 3.3.1 п╨п╦п╢п╟я■ EPipeSeek п╫п╟ Output.Size, п╨п╬п╩п╦ stderr п╥п╩п╦я┌п╬.
+        # FPC 3.3.1 кида╓ EPipeSeek на Output.Size, коли stderr злито.
         self.assertNotIn("Proc.Output.Size", self.text)
         self.assertIn("Proc.Output.Read(Ch, 1)", self.text)
 

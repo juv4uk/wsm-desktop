@@ -146,7 +146,7 @@ class FpcUaProjectionTests(unittest.TestCase):
         unit = self.UNIT.read_text(encoding="utf-8")
         selftest = self.SELFTEST.read_text(encoding="utf-8")
         self.assertIn("unit wsm_pascal_ua;", unit)
-        self.assertIn("Ð£ÐºÑ€Ð°Ñ—Ð½ÑÑŒÐºÐ° Ð¿Ñ€Ð¾Ñ”ÐºÑ†Ñ–Ñ ALGO v2.0", unit)
+        self.assertIn("õËÒÁ§ÎÓØËÁ ÐÒÏ¤ËÃ¦Ñ ALGO v2.0", unit)
         self.assertIn("ProjectPascalUA", unit)
         self.assertIn("DecodePascalUAIdentifier", unit)
         self.assertIn("program wsm_pascal_ua_selftest;", selftest)
@@ -334,9 +334,9 @@ class BazarPackageManagerTests(unittest.TestCase):
     def test_gc_preview_validates_root_and_remains_read_only(self) -> None:
         block = self.manager_text.split("function BazarManagerGcPreview", 1)[1]
         self.assertIn("StoreRoot := NormalizeBazarRoot(Root, False);", block)
-        self.assertIn("GC Ð½Ðµ Ð²Ð¸ÐºÐ¾Ð½Ð°Ð½Ð¾: ÐºÐ¾Ñ€Ñ–Ð½ÑŒ ÑÑ…Ð¾Ð²Ð¸Ñ‰Ð° Ð²Ñ–Ð´Ñ…Ð¸Ð»ÐµÐ½Ð¾.", block)
-        self.assertIn("Ð–Ð¾Ð´ÐµÐ½ Ð¿Ð°ÐºÐµÑ‚ Ð½Ðµ Ð¿Ð¾Ð·Ð½Ð°Ñ‡ÐµÐ½Ð¾ ÐºÐ°Ð½Ð´Ð¸Ð´Ð°Ñ‚Ð¾Ð¼", block)
-        self.assertIn("Ð¶Ð¾Ð´ÐµÐ½ Ñ„Ð°Ð¹Ð» Ð½Ðµ Ð·Ð¼Ñ–Ð½ÐµÐ½Ð¾", block.lower())
+        self.assertIn("GC ÎÅ ×ÉËÏÎÁÎÏ: ËÏÒ¦ÎØ ÓÈÏ×ÉÝÁ ×¦ÄÈÉÌÅÎÏ.", block)
+        self.assertIn("öÏÄÅÎ ÐÁËÅÔ ÎÅ ÐÏÚÎÁÞÅÎÏ ËÁÎÄÉÄÁÔÏÍ", block)
+        self.assertIn("ÖÏÄÅÎ ÆÁÊÌ ÎÅ ÚÍ¦ÎÅÎÏ", block.lower())
 
         fixture = (ROOT / "tools" / "pascal" / "bazar_manager_gc_selftest.pas").read_text(
             encoding="utf-8"
@@ -406,8 +406,8 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("PackNarSafely(Args[0], Args[1])", self.cli_text)
 
     def test_pack_preserves_existing_output_and_rejects_missing_source(self) -> None:
-        self.assertIn("Ð½Ð°ÑÐ²Ð½Ð¸Ð¹ Ð°Ñ€Ñ…Ñ–Ð² Ð½Ðµ Ð¿ÐµÑ€ÐµÐ·Ð°Ð¿Ð¸ÑÑƒÑ”Ñ‚ÑŒÑÑ", self.cli_text)
-        self.assertIn("Ñ…Ð¸Ð±Ð½Ðµ Ð´Ð¶ÐµÑ€ÐµÐ»Ð¾ Ð½Ðµ Ð·Ð°Ð»Ð¸ÑˆÐ°Ñ” Ð°Ñ€Ñ…Ñ–Ð²Ñƒ Ð°Ð±Ð¾ staging", self.cli_text)
+        self.assertIn("ÎÁÑ×ÎÉÊ ÁÒÈ¦× ÎÅ ÐÅÒÅÚÁÐÉÓÕ¤ÔØÓÑ", self.cli_text)
+        self.assertIn("ÈÉÂÎÅ ÄÖÅÒÅÌÏ ÎÅ ÚÁÌÉÛÁ¤ ÁÒÈ¦×Õ ÁÂÏ staging", self.cli_text)
         self.assertIn("preserve-existing-archive", self.cli_text)
 
     def test_unpack_publishes_only_a_complete_directory(self) -> None:
@@ -421,8 +421,8 @@ class BazarPackageManagerTests(unittest.TestCase):
 
     def test_unpack_regresses_partial_failure_and_existing_destination(self) -> None:
         self.assertIn("atomic-broken", self.cli_text)
-        self.assertIn("Ð¿Ð¾ÑˆÐºÐ¾Ð´Ð¶ÐµÐ½Ð¸Ð¹ NAR Ð½Ðµ Ð»Ð¸ÑˆÐ°Ñ” Ñ‡Ð°ÑÑ‚ÐºÐ¾Ð²Ð¾Ð³Ð¾ ÐºÐ°Ñ‚Ð°Ð»Ð¾Ð³Ñƒ Ð°Ð±Ð¾ stage", self.cli_text)
-        self.assertIn("Ð½Ð°ÑÐ²Ð½Ðµ Ð¿Ñ€Ð¸Ð·Ð½Ð°Ñ‡ÐµÐ½Ð½Ñ Ð½Ðµ Ð¿ÐµÑ€ÐµÐ·Ð°Ð¿Ð¸ÑÑƒÑ”Ñ‚ÑŒÑÑ", self.cli_text)
+        self.assertIn("ÐÏÛËÏÄÖÅÎÉÊ NAR ÎÅ ÌÉÛÁ¤ ÞÁÓÔËÏ×ÏÇÏ ËÁÔÁÌÏÇÕ ÁÂÏ stage", self.cli_text)
+        self.assertIn("ÎÁÑ×ÎÅ ÐÒÉÚÎÁÞÅÎÎÑ ÎÅ ÐÅÒÅÚÁÐÉÓÕ¤ÔØÓÑ", self.cli_text)
 
     def test_install_normalizes_root_before_reserving_exclusive_staging(self) -> None:
         stage = self.manager_text.split("function CreateStageDir", 1)[1].split("function ReadWhole", 1)[0]

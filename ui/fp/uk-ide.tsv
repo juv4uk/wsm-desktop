@@ -1,711 +1,711 @@
-# п÷п╣я─п╣п╨п╩п╟п╢ п╪п╣п╫я▌, п╡я√п╨п╬п╫ я√ п╢я√п╟п╩п╬пЁя√п╡ IDE fp я┐п╨я─п╟я≈п╫я│я▄п╨п╬я▌ (ADR 0012).
-# п╓п╬я─п╪п╟я┌: п╟п╫пЁп╩я√п╧я│я▄п╨п╦п╧ я─я▐п╢п╬п╨ п╠п╣п╥ ~ (я┌п╟п╨, я▐п╨ я┐ я│п╦я─я├я▐я┘) TAB я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╧. п п╩я▌я┤, я┴п╬ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╥ @,
-# я├п╣ п╫п╟п╥п╡п╟ я│я┌п╟п╩п╬я≈ (п╢п╩я▐ п╡п╦п©п╟п╢п╨я√п╡, п╨п╬п╩п╦ я┌п╬п╧ я│п╟п╪п╦п╧ п╟п╫пЁп╩я√п╧я│я▄п╨п╦п╧ я─я▐п╢п╬п╨ я┤п╦я┌п╟я■я┌я▄я│я▐ п©п╬-я─я√п╥п╫п╬п╪я┐).
-# п╒п╦п╩я▄п╢п╦ (~) я┐ п©п╣я─п╣п╨п╩п╟п╢я√ п╫п╣ я│я┌п╟п╡п╦п╪п╬: я┬п╡п╦п╢п╨п╦я┘ п╩я√я┌п╣я─ я┐ п╨п╦я─п╦п╩п╦я├я√ п╫п╟я┬ п╡п╡я√п╢ я┴п╣ п╫п╣ п╥п╫п╟я■.
-# п п╬п╢я┐п╡п╟п╫п╫я▐ п╡ п╠п╟п╧я┌п╦ fp я─п╬п╠п╦я┌я▄ wsm_gen_uk_ide.pas (п╩я√я┌п╣я─п╦ п╡ п╨п╩я√я┌п╦п╫п╨п╟я┘ fp я├п╣ п╠п╟п╧я┌п╦ 0x80..0xAF, 0xE0..0xEF, 0xF4..0xF7).
-@menu_file	п╓п╟п╧п╩
-@menu_edit	п÷я─п╟п╡п╨п╟
-@menu_search	п÷п╬я┬я┐п╨
-@menu_run	п≈п╟п©я┐я│п╨
-@menu_compile	п≈п╠я√я─п╨п╟
-@menu_debug	п▓я√п╢п╩п╟п╢п╨п╟
-@menu_tools	п║п╣я─п╡я√я│
-@menu_options	п·п©я├я√я≈
-@menu_window	п▓я√п╨п╫п╬
-@menu_help	п■п╬п╡я√п╢п╨п╟
-@menu_run_run	п≈п╟п©я┐я│я┌п╦я┌п╦
-@menu_compile_compile	п║п╨п╬п╪п©я√п╩я▌п╡п╟я┌п╦
-New	п²п╬п╡п╦п╧
-New from template...	п²п╬п╡п╦п╧ я√п╥ я┬п╟п╠п╩п╬п╫я┐...
-Open...	п▓я√п╢п╨я─п╦я┌п╦...
-Save	п≈п╠п╣я─п╣пЁя┌п╦
-Save as...	п≈п╠п╣я─п╣пЁя┌п╦ я▐п╨...
-Save all	п≈п╠п╣я─п╣пЁя┌п╦ п╡я│п╣
-Reload	п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦
-Print	п■я─я┐п╨
-Print setup	п÷п╟я─п╟п╪п╣я┌я─п╦ п╢я─я┐п╨я┐
-Change dir...	п≈п╪я√п╫п╦я┌п╦ я┌п╣п╨я┐...
-Command shell	п п╬п╪п╟п╫п╢п╫п╟ п╬п╠п╬п╩п╬п╫п╨п╟
-Exit	п▓п╦п╧я┌п╦
-Copy to AROS	п п╬п©я√я▌п╡п╟я┌п╦ п╡ AROS
-Paste from AROS	п▓я│я┌п╟п╡п╦я┌п╦ п╥ AROS
-Copy to System	п п╬п©я√я▌п╡п╟я┌п╦ п╡ я│п╦я│я┌п╣п╪я┐
-Paste from System	п▓я│я┌п╟п╡п╦я┌п╦ я√п╥ я│п╦я│я┌п╣п╪п╦
-Copy to Windows	п п╬п©я√я▌п╡п╟я┌п╦ п╡ я│п╦я│я┌п╣п╪я┐
-Paste from Windows	п▓я│я┌п╟п╡п╦я┌п╦ я√п╥ я│п╦я│я┌п╣п╪п╦
-Undo	п║п╨п╟я│я┐п╡п╟я┌п╦
-Redo	п÷п╬п╡я┌п╬я─п╦я┌п╦
-Cut	п▓п╦я─я√п╥п╟я┌п╦
-Copy	п п╬п©я√я▌п╡п╟я┌п╦
-Paste	п▓я│я┌п╟п╡п╦я┌п╦
-Clear	п·я┤п╦я│я┌п╦я┌п╦
-Show clipboard	п÷п╬п╨п╟п╥п╟я┌п╦ п╠я┐я└п╣я─
-Select All	п▓п╦п╢я√п╩п╦я┌п╦ п╡я│п╣
-Unselect	п≈п╫я▐я┌п╦ п╡п╦п╢я√п╩п╣п╫п╫я▐
-Comment	п≈п╟п╨п╬п╪п╣п╫я┌я┐п╡п╟я┌п╦
-Uncomment	п═п╬п╥п╨п╬п╪п╣п╫я┌я┐п╡п╟я┌п╦
-Find...	п≈п╫п╟п╧я┌п╦...
-Replace...	п≈п╟п╪я√п╫п╦я┌п╦...
-Search again	п╗я┐п╨п╟я┌п╦ п╥п╫п╬п╡я┐
-Go to line number...	п÷п╣я─п╣п╧я┌п╦ п╢п╬ я─я▐п╢п╨п╟...
-Find procedure...	п≈п╫п╟п╧я┌п╦ п©я─п╬я├п╣п╢я┐я─я┐...
-Previous browser	п÷п╬п©п╣я─п╣п╢п╫я√п╧ п╬пЁп╩я▐п╢
-Objects	п·п╠'я■п╨я┌п╦
-Modules	п°п╬п╢я┐п╩я√
-Globals	п⌠п╩п╬п╠п╟п╩я▄п╫я√
-Symbol...	п║п╦п╪п╡п╬п╩...
-Continue	п÷я─п╬п╢п╬п╡п╤п╦я┌п╦
-Step over	п я─п╬п╨ я┤п╣я─п╣п╥
-Trace into	п я─п╬п╨ я┐я│п╣я─п╣п╢п╦п╫я┐
-Goto Cursor	п■п╬ п╨я┐я─я│п╬я─п╟
-Until return	п■п╬ п©п╬п╡п╣я─п╫п╣п╫п╫я▐
-Run Directory...	п╒п╣п╨п╟ п╥п╟п©я┐я│п╨я┐...
-Parameters...	п÷п╟я─п╟п╪п╣я┌я─п╦...
-Program reset	п║п╨п╦п╫я┐я┌п╦ п©я─п╬пЁя─п╟п╪я┐
-Make	п≈я√п╠я─п╟я┌п╦
-Build	п÷п╣я─п╣п╥я√п╠я─п╟я┌п╦
-Target...	п╕я√п╩я▄...
-Primary file...	п⌠п╬п╩п╬п╡п╫п╦п╧ я└п╟п╧п╩...
-Clear primary file	п║п╨п╦п╫я┐я┌п╦ пЁп╬п╩п╬п╡п╫п╦п╧ я└п╟п╧п╩
-Information...	п▓я√п╢п╬п╪п╬я│я┌я√...
-Compiler messages	п÷п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟
-Output	п▓п╦п╡я√п╢
-User screen	п∙п╨я─п╟п╫ п©я─п╬пЁя─п╟п╪п╦
-Breakpoint	п╒п╬я┤п╨п╟ п╥я┐п©п╦п╫я┐
-Call stack	п║я┌п╣п╨ п╡п╦п╨п╩п╦п╨я√п╡
-Send to remote	п²п╟п╢я√я│п╩п╟я┌п╦ п╫п╟ п╡я√п╢п╢п╟п╩п╣п╫я┐
-Registers	п═п╣пЁя√я│я┌я─п╦
-Floating Point Unit	п║п©я√п╡п©я─п╬я├п╣я│п╬я─
-Vector Unit	п▓п╣п╨я┌п╬я─п╫п╦п╧ п╠п╩п╬п╨
-Add Watch	п■п╬п╢п╟я┌п╦ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐
-Watches	п║п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐
-Breakpoint List	п║п©п╦я│п╬п╨ я┌п╬я┤п╬п╨ п╥я┐п©п╦п╫я┐
-GDB window	п▓я√п╨п╫п╬ GDB
-Disassemble	п■п╦п╥п╟я│п╣п╪п╠п╩я▌п╡п╟я┌п╦
-Messages	п÷п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐
-Goto next	п■п╬ п╫п╟я│я┌я┐п©п╫п╬пЁп╬
-Goto previous	п■п╬ п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬
-Grep	п÷п╬я┬я┐п╨ я┐ я└п╟п╧п╩п╟я┘
-Calculator	п п╟п╩я▄п╨я┐п╩я▐я┌п╬я─
-ASCII Table	п╒п╟п╠п╩п╦я├я▐ ASCII
-Mode...	п═п╣п╤п╦п╪...
-Compiler...	п п╬п╪п©я√п╩я▐я┌п╬я─...
-Memory sizes...	п═п╬п╥п╪я√я─п╦ п©п╟п╪'я▐я┌я√...
-Linker...	п п╬п╪п©п╬п╫я┐п╡п╟п╩я▄п╫п╦п╨...
-Debugger...	п²п╟п╩п╟пЁп╬п╢п╤я┐п╡п╟я┤...
-Remote...	п▓я√п╢п╢п╟п╩п╣п╫п╬...
-Directories...	п╒п╣п╨п╦...
-Browser...	п·пЁп╩я▐п╢п╟я┤...
-Tools...	п├п╫я│я┌я─я┐п╪п╣п╫я┌п╦...
-Environment	п║п╣я─п╣п╢п╬п╡п╦я┴п╣
-Preferences...	пёп©п╬п╢п╬п╠п╟п╫п╫я▐...
-Editor...	п═п╣п╢п╟п╨я┌п╬я─...
-CodeComplete...	п░п╡я┌п╬п╢п╬п©п╬п╡п╫п╣п╫п╫я▐...
-CodeTemplates...	п╗п╟п╠п╩п╬п╫п╦ п╨п╬п╢я┐...
-Desktop...	п║я┌я√п╩...
-Keyboard & mouse...	п п╩п╟п╡я√п╟я┌я┐я─п╟ п╧ п╪п╦я┬п╟...
-Startup...	п≈п╟п©я┐я│п╨...
-Colors	п п╬п╩я▄п╬я─п╦
-Learn Keys	п≈п╟п©п╟п╪'я▐я┌п╟я┌п╦ п╨п╩п╟п╡я√я┬я√
-Tile	п°п╬п╥п╟я≈п╨п╟
-Tile vertical	п°п╬п╥п╟я≈п╨п╟ п╡п╣я─я┌п╦п╨п╟п╩я▄п╫п╬
-Cascade	п п╟я│п╨п╟п╢
-Stepped	п║я┘п╬п╢п╦п╫п╨п╟п╪п╦
-Stepped reverse	п║я┘п╬п╢п╦п╫п╨п╟п╪п╦ п╫п╟п╡п©п╟п╨п╦
-Close all	п≈п╟п╨я─п╦я┌п╦ п╡я│я√
-Size/Move	п═п╬п╥п╪я√я─ я√ п╪я√я│я├п╣
-Zoom	п═п╬п╥пЁп╬я─п╫я┐я┌п╦
-Next	п²п╟я│я┌я┐п©п╫п╣
-Previous	п÷п╬п©п╣я─п╣п╢п╫я■
-Hide	п║я┘п╬п╡п╟я┌п╦
-Close	п≈п╟п╨я─п╦я┌п╦
-List...	п║п©п╦я│п╬п╨...
-Refresh display	п·п╫п╬п╡п╦я┌п╦ п╣п╨я─п╟п╫
-Contents	п≈п╪я√я│я┌
-Index	п÷п╬п╨п╟п╤я┤п╦п╨
-Topic search	п÷п╬я┬я┐п╨ я┌п╣п╪п╦
-Previous topic	п÷п╬п©п╣я─п╣п╢п╫я▐ я┌п╣п╪п╟
-Using help	п╞п╨ п╨п╬я─п╦я│я┌я┐п╡п╟я┌п╦я│я▄
-Files...	п╓п╟п╧п╩п╦...
-About...	п÷я─п╬ п©я─п╬пЁя─п╟п╪я┐...
-Open file at cursor	п▓я√п╢п╨я─п╦я┌п╦ я└п╟п╧п╩ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪
-Browse symbol at cursor	п·пЁп╩я▐п╫я┐я┌п╦ я│п╦п╪п╡п╬п╩ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪
-Reload modified file	п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦ п╥п╪я√п╫п╣п╫п╦п╧ я└п╟п╧п╩
-Edit watch	п≈п╪я√п╫п╦я┌п╦ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐
-New watch	п²п╬п╡п╣ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐
-Delete watch	п▓п╦п╢п╟п╩п╦я┌п╦ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐
-Goto source	п■п╬ п╨п╬п╢я┐
-Edit breakpoint	п≈п╪я√п╫п╦я┌п╦ я┌п╬я┤п╨я┐ п╥я┐п©п╦п╫я┐
-New breakpoint	п²п╬п╡п╟ я┌п╬я┤п╨п╟ п╥я┐п©п╦п╫я┐
-Delete breakpoint	п▓п╦п╢п╟п╩п╦я┌п╦ я┌п╬я┤п╨я┐ п╥я┐п©п╦п╫я┐
-Toggle state	п÷п╣я─п╣п╪п╨п╫я┐я┌п╦ я│я┌п╟п╫
-Track source	п║я┌п╣п╤п╦я┌п╦ п╥п╟ п╨п╬п╢п╬п╪
-Options...	п·п©я├я√я≈...
-Save as	п≈п╠п╣я─п╣пЁя┌п╦ я▐п╨
-Browse	п·пЁп╩я▐п╫я┐я┌п╦
-Debug infos	п²п╟п╩п╟пЁп╬п╢п╤я┐п╡п╟п╩я▄п╫я√ п╢п╟п╫я√
-# п²п╟п╥п╡п╦ п╡я√п╨п╬п╫ я√ п╢я√п╟п╩п╬пЁя√п╡
-Colors	п п╬п╩я▄п╬я─п╦
-CodeComplete	п░п╡я┌п╬п╢п╬п©п╬п╡п╫п╣п╫п╫я▐
-Add new keyword	п²п╬п╡п╣ п╨п╩я▌я┤п╬п╡п╣ я│п╩п╬п╡п╬
-Edit keyword	п≈п╪я√п╫п╦я┌п╦ п╨п╩я▌я┤п╬п╡п╣ я│п╩п╬п╡п╬
-Modify template	п≈п╪я√п╫п╦я┌п╦ я┬п╟п╠п╩п╬п╫
-New template	п²п╬п╡п╦п╧ я┬п╟п╠п╩п╬п╫
-Compiler Messages	п÷п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟
-Breakpoint list	п║п©п╦я│п╬п╨ я┌п╬я┤п╬п╨ п╥я┐п©п╦п╫я┐
-Modify/New Breakpoint	п╒п╬я┤п╨п╟ п╥я┐п©п╦п╫я┐
-Call Stack	п║я┌п╣п╨ п╡п╦п╨п╩п╦п╨я√п╡
-Help	п■п╬п╡я√п╢п╨п╟
-Fill in template parameter	п÷п╟я─п╟п╪п╣я┌я─ я┬п╟п╠п╩п╬п╫я┐
-Open a file	п▓я√п╢п╨я─п╦я┌п╦ я└п╟п╧п╩
-Browse Symbol	п·пЁп╩я▐п╢ я│п╦п╪п╡п╬п╩я┐
-New from template	п²п╬п╡п╦п╧ я√п╥ я┬п╟п╠п╩п╬п╫я┐
-Setup printer	п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ п╢я─я┐п╨я┐
-Find Procedure	п÷п╬я┬я┐п╨ п©я─п╬я├п╣п╢я┐я─п╦
-Units	п°п╬п╢я┐п╩я√
-Program parameters	п÷п╟я─п╟п╪п╣я┌я─п╦ п©я─п╬пЁя─п╟п╪п╦
-Target	п╕я√п╩я▄
-Switches Mode	п═п╣п╤п╦п╪ п©п╣я─п╣п╪п╦п╨п╟я┤я√п╡
-Compiler Switches	п÷п╣я─п╣п╪п╦п╨п╟я┤я√ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟
-Memory sizes	п═п╬п╥п╪я√я─п╦ п©п╟п╪'я▐я┌я√
-Linker	п п╬п╪п©п╬п╫я┐п╡п╟п╩я▄п╫п╦п╨
-Browsing/Debugging/Profiling	п·пЁп╩я▐п╢, п╫п╟п╩п╟пЁп╬п╢п╤п╣п╫п╫я▐, п©я─п╬я└я√п╩я▄
-Remote setup	п▓я√п╢п╢п╟п╩п╣п╫п╣ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐
-Directories	п╒п╣п╨п╦
-Default Editor Options	п═п╣п╢п╟п╨я┌п╬я─ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪
-Editor Options	п·п©я├я√я≈ я─п╣п╢п╟п╨я┌п╬я─п╟
-Browser Options	п·п©я├я√я≈ п╬пЁп╩я▐п╢п╟я┤п╟
-Local Browser Options	п·п©я├я√я≈ п╬пЁп╩я▐п╢п╟я┤п╟ (п╩п╬п╨п╟п╩я▄п╫я√)
-Preferences	пёп©п╬п╢п╬п╠п╟п╫п╫я▐
-Desktop Preferences	пёп©п╬п╢п╬п╠п╟п╫п╫я▐ я│я┌п╬п╩я┐
-Mouse Options	п·п©я├я√я≈ п╪п╦я┬я√
-Open Options	п▓я√п╢п╨я─п╦я┌п╦ п╬п©я├я√я≈
-Save Options As	п≈п╠п╣я─п╣пЁя┌п╦ п╬п©я├я√я≈ я▐п╨
-Name of INI file	п├п╪'я▐ я└п╟п╧п╩я┐ INI
-Window List	п║п©п╦я│п╬п╨ п╡я√п╨п╬п╫
-Install Help Files	п╓п╟п╧п╩п╦ п╢п╬п╡я√п╢п╨п╦
-Install a help file	п■п╬п╢п╟я┌п╦ я└п╟п╧п╩ п╢п╬п╡я√п╢п╨п╦
-Topic title	п²п╟п╥п╡п╟ я┌п╣п╪п╦
-Grep arguments	п░я─пЁя┐п╪п╣п╫я┌п╦ grep
-Register View	п═п╣пЁя√я│я┌я─п╦
-FPU View	п║п©я√п╡п©я─п╬я├п╣я│п╬я─
-Vector Unit View	п▓п╣п╨я┌п╬я─п╫п╦п╧ п╠п╩п╬п╨
-Tools	п├п╫я│я┌я─я┐п╪п╣п╫я┌п╦
-Modify/New Tool	п├п╫я│я┌я─я┐п╪п╣п╫я┌
-Program Arguments	п░я─пЁя┐п╪п╣п╫я┌п╦ п©я─п╬пЁя─п╟п╪п╦
-GDB window	п▓я√п╨п╫п╬ GDB
-Disassembly window	п■п╦п╥п╟я│п╣п╪п╠п╩п╣я─
-Clipboard	п▒я┐я└п╣я─ п╬п╠п╪я√п╫я┐
-About	п÷я─п╬ п©я─п╬пЁя─п╟п╪я┐
-Find	п÷п╬я┬я┐п╨
-Replace	п≈п╟п╪я√п╫п╟
-Goto line	п÷п╣я─п╣п╧я┌п╦ п╢п╬ я─я▐п╢п╨п╟
-Save File As	п≈п╠п╣я─п╣пЁя┌п╦ я└п╟п╧п╩ я▐п╨
-Write Block to File	п≈п╟п©п╦я│п╟я┌п╦ п╠п╩п╬п╨ я┐ я└п╟п╧п╩
-Read Block from File	п÷я─п╬я┤п╦я┌п╟я┌п╦ п╠п╩п╬п╨ я√п╥ я└п╟п╧п╩я┐
-Syntax	п║п╦п╫я┌п╟п╨я│п╦я│
-Generated code	п≈пЁп╣п╫п╣я─п╬п╡п╟п╫п╦п╧ п╨п╬п╢
-Verbose	п■п╬п╨п╩п╟п╢п╫я√я│я┌я▄
-Browser	п·пЁп╩я▐п╢п╟я┤
-Assembler	п░я│п╣п╪п╠п╩п╣я─
-Do You really want to quit?	п║п©я─п╟п╡п╢я√ п╡п╦п╧я┌п╦?
-Compiling  (%s mode)	п≈п╠я√я─п╨п╟ (я─п╣п╤п╦п╪ %s)
-# п═я▐п╢п╬п╨ я│я┌п╟п╫я┐
-Help	п■п╬п╡я√п╢п╨п╟
-F1 Help	F1 п■п╬п╡я√п╢п╨п╟
-F1 Help on help	F1 п■п╬п╡я√п╢п╨п╟ п©я─п╬ п╢п╬п╡я√п╢п╨я┐
-Alt+F1 Previous topic	Alt+F1 п÷п╬п©п╣я─п╣п╢п╫я▐ я┌п╣п╪п╟
-Shift+F1 Help index	Shift+F1 п÷п╬п╨п╟п╤я┤п╦п╨
-Esc Close help	Esc п≈п╟п╨я─п╦я┌п╦ п╢п╬п╡я√п╢п╨я┐
-F2 Save	Ctrl+S п≈п╠п╣я─п╣пЁя┌п╦
-F3 Open	Ctrl+O п▓я√п╢п╨я─п╦я┌п╦
-Alt+F9 Compile	Alt+F9 п≈п╠я√я─п╨п╟
+# Переклад меню, в╕кон ╕ д╕алог╕в IDE fp укра╖нською (ADR 0012).
+# Формат: англ╕йський рядок без ~ (так, як у сирцях) TAB укра╖нський. Ключ, що почина╓ться з @,
+# це назва стало╖ (для випадк╕в, коли той самий англ╕йський рядок чита╓ться по-р╕зному).
+# Тильди (~) у переклад╕ не ставимо: швидких л╕тер у кирилиц╕ наш вв╕д ще не зна╓.
+# Кодування в байти fp робить wsm_gen_uk_ide.pas (л╕тери в кл╕тинках fp це байти 0x80..0xAF, 0xE0..0xEF, 0xF4..0xF7).
+@menu_file	Файл
+@menu_edit	Правка
+@menu_search	Пошук
+@menu_run	Запуск
+@menu_compile	Зб╕рка
+@menu_debug	В╕дладка
+@menu_tools	Серв╕с
+@menu_options	Опц╕╖
+@menu_window	В╕кно
+@menu_help	Дов╕дка
+@menu_run_run	Запустити
+@menu_compile_compile	Скомп╕лювати
+New	Новий
+New from template...	Новий ╕з шаблону...
+Open...	В╕дкрити...
+Save	Зберегти
+Save as...	Зберегти як...
+Save all	Зберегти все
+Reload	Перезавантажити
+Print	Друк
+Print setup	Параметри друку
+Change dir...	Зм╕нити теку...
+Command shell	Командна оболонка
+Exit	Вийти
+Copy to AROS	Коп╕ювати в AROS
+Paste from AROS	Вставити з AROS
+Copy to System	Коп╕ювати в систему
+Paste from System	Вставити ╕з системи
+Copy to Windows	Коп╕ювати в систему
+Paste from Windows	Вставити ╕з системи
+Undo	Скасувати
+Redo	Повторити
+Cut	Вир╕зати
+Copy	Коп╕ювати
+Paste	Вставити
+Clear	Очистити
+Show clipboard	Показати буфер
+Select All	Вид╕лити все
+Unselect	Зняти вид╕лення
+Comment	Закоментувати
+Uncomment	Розкоментувати
+Find...	Знайти...
+Replace...	Зам╕нити...
+Search again	Шукати знову
+Go to line number...	Перейти до рядка...
+Find procedure...	Знайти процедуру...
+Previous browser	Попередн╕й огляд
+Objects	Об'╓кти
+Modules	Модул╕
+Globals	Глобальн╕
+Symbol...	Символ...
+Continue	Продовжити
+Step over	Крок через
+Trace into	Крок усередину
+Goto Cursor	До курсора
+Until return	До повернення
+Run Directory...	Тека запуску...
+Parameters...	Параметри...
+Program reset	Скинути програму
+Make	З╕брати
+Build	Перез╕брати
+Target...	Ц╕ль...
+Primary file...	Головний файл...
+Clear primary file	Скинути головний файл
+Information...	В╕домост╕...
+Compiler messages	Пов╕домлення комп╕лятора
+Output	Вив╕д
+User screen	Екран програми
+Breakpoint	Точка зупину
+Call stack	Стек виклик╕в
+Send to remote	Над╕слати на в╕ддалену
+Registers	Рег╕стри
+Floating Point Unit	Сп╕впроцесор
+Vector Unit	Векторний блок
+Add Watch	Додати спостереження
+Watches	Спостереження
+Breakpoint List	Список точок зупину
+GDB window	В╕кно GDB
+Disassemble	Дизасемблювати
+Messages	Пов╕домлення
+Goto next	До наступного
+Goto previous	До попереднього
+Grep	Пошук у файлах
+Calculator	Калькулятор
+ASCII Table	Таблиця ASCII
+Mode...	Режим...
+Compiler...	Комп╕лятор...
+Memory sizes...	Розм╕ри пам'ят╕...
+Linker...	Компонувальник...
+Debugger...	Налагоджувач...
+Remote...	В╕ддалено...
+Directories...	Теки...
+Browser...	Оглядач...
+Tools...	╤нструменти...
+Environment	Середовище
+Preferences...	Уподобання...
+Editor...	Редактор...
+CodeComplete...	Автодоповнення...
+CodeTemplates...	Шаблони коду...
+Desktop...	Ст╕л...
+Keyboard & mouse...	Клав╕атура й миша...
+Startup...	Запуск...
+Colors	Кольори
+Learn Keys	Запам'ятати клав╕ш╕
+Tile	Моза╖ка
+Tile vertical	Моза╖ка вертикально
+Cascade	Каскад
+Stepped	Сходинками
+Stepped reverse	Сходинками навпаки
+Close all	Закрити вс╕
+Size/Move	Розм╕р ╕ м╕сце
+Zoom	Розгорнути
+Next	Наступне
+Previous	Попередн╓
+Hide	Сховати
+Close	Закрити
+List...	Список...
+Refresh display	Оновити екран
+Contents	Зм╕ст
+Index	Покажчик
+Topic search	Пошук теми
+Previous topic	Попередня тема
+Using help	Як користуватись
+Files...	Файли...
+About...	Про програму...
+Open file at cursor	В╕дкрити файл п╕д курсором
+Browse symbol at cursor	Оглянути символ п╕д курсором
+Reload modified file	Перезавантажити зм╕нений файл
+Edit watch	Зм╕нити спостереження
+New watch	Нове спостереження
+Delete watch	Видалити спостереження
+Goto source	До коду
+Edit breakpoint	Зм╕нити точку зупину
+New breakpoint	Нова точка зупину
+Delete breakpoint	Видалити точку зупину
+Toggle state	Перемкнути стан
+Track source	Стежити за кодом
+Options...	Опц╕╖...
+Save as	Зберегти як
+Browse	Оглянути
+Debug infos	Налагоджувальн╕ дан╕
+# Назви в╕кон ╕ д╕алог╕в
+Colors	Кольори
+CodeComplete	Автодоповнення
+Add new keyword	Нове ключове слово
+Edit keyword	Зм╕нити ключове слово
+Modify template	Зм╕нити шаблон
+New template	Новий шаблон
+Compiler Messages	Пов╕домлення комп╕лятора
+Breakpoint list	Список точок зупину
+Modify/New Breakpoint	Точка зупину
+Call Stack	Стек виклик╕в
+Help	Дов╕дка
+Fill in template parameter	Параметр шаблону
+Open a file	В╕дкрити файл
+Browse Symbol	Огляд символу
+New from template	Новий ╕з шаблону
+Setup printer	Налаштування друку
+Find Procedure	Пошук процедури
+Units	Модул╕
+Program parameters	Параметри програми
+Target	Ц╕ль
+Switches Mode	Режим перемикач╕в
+Compiler Switches	Перемикач╕ комп╕лятора
+Memory sizes	Розм╕ри пам'ят╕
+Linker	Компонувальник
+Browsing/Debugging/Profiling	Огляд, налагодження, проф╕ль
+Remote setup	В╕ддалене налаштування
+Directories	Теки
+Default Editor Options	Редактор за замовчуванням
+Editor Options	Опц╕╖ редактора
+Browser Options	Опц╕╖ оглядача
+Local Browser Options	Опц╕╖ оглядача (локальн╕)
+Preferences	Уподобання
+Desktop Preferences	Уподобання столу
+Mouse Options	Опц╕╖ миш╕
+Open Options	В╕дкрити опц╕╖
+Save Options As	Зберегти опц╕╖ як
+Name of INI file	╤м'я файлу INI
+Window List	Список в╕кон
+Install Help Files	Файли дов╕дки
+Install a help file	Додати файл дов╕дки
+Topic title	Назва теми
+Grep arguments	Аргументи grep
+Register View	Рег╕стри
+FPU View	Сп╕впроцесор
+Vector Unit View	Векторний блок
+Tools	╤нструменти
+Modify/New Tool	╤нструмент
+Program Arguments	Аргументи програми
+GDB window	В╕кно GDB
+Disassembly window	Дизасемблер
+Clipboard	Буфер обм╕ну
+About	Про програму
+Find	Пошук
+Replace	Зам╕на
+Goto line	Перейти до рядка
+Save File As	Зберегти файл як
+Write Block to File	Записати блок у файл
+Read Block from File	Прочитати блок ╕з файлу
+Syntax	Синтаксис
+Generated code	Згенерований код
+Verbose	Докладн╕сть
+Browser	Оглядач
+Assembler	Асемблер
+Do You really want to quit?	Справд╕ вийти?
+Compiling  (%s mode)	Зб╕рка (режим %s)
+# Рядок стану
+Help	Дов╕дка
+F1 Help	F1 Дов╕дка
+F1 Help on help	F1 Дов╕дка про дов╕дку
+Alt+F1 Previous topic	Alt+F1 Попередня тема
+Shift+F1 Help index	Shift+F1 Покажчик
+Esc Close help	Esc Закрити дов╕дку
+F2 Save	Ctrl+S Зберегти
+F3 Open	Ctrl+O В╕дкрити
+Alt+F9 Compile	Alt+F9 Зб╕рка
 F9 Make	 
 Alt+F10 Local menu	 
-Ctrl+Enter Transfer AnsiChar	Ctrl+Enter п▓я│я┌п╟п╡п╦я┌п╦ я│п╦п╪п╡п╬п╩
-Space Track source	п÷я─п╬п╠я√п╩ п║я┌п╣п╤п╦я┌п╦
-Esc Close	Esc п≈п╟п╨я─п╦я┌п╦
-Ctrl+Enter Transfer result	Ctrl+Enter п▓я│я┌п╟п╡п╦я┌п╦ я─п╣п╥я┐п╩я▄я┌п╟я┌
-Alt+I Disassemble	Alt+I п■п╦п╥п╟я│п╣п╪п╠п╩п╣я─
-F10 Menu	F10 п°п╣п╫я▌
-Alt+F3 Close	Alt+F3 п≈п╟п╨я─п╦я┌п╦
-Alt-X Exit	Alt+F4 п▓п╦я┘я√п╢
-# п²п╟п╢п©п╦я│п╦ п©п╬п╩я√п╡ п╢я√п╟п╩п╬пЁя√п╡
-Group	п⌠я─я┐п©п╟
-Item	п∙п╩п╣п╪п╣п╫я┌
-Foreground	п÷п╣я─п╣п╢п╫я√п╧ п©п╩п╟п╫
-Background	п╒п╩п╬
-Color	п п╬п╩я√я─
-Keywords	п п╩я▌я┤п╬п╡я√ я│п╩п╬п╡п╟
-Keyword	п п╩я▌я┤п╬п╡п╣ я│п╩п╬п╡п╬
-Template content	п▓п╪я√я│я┌ я┬п╟п╠п╩п╬п╫я┐
-Templates	п╗п╟п╠п╩п╬п╫п╦
-Name	п²п╟п╥п╡п╟
-Line	п═я▐п╢п╬п╨
-Conditions	пёп╪п╬п╡п╦
-Ignore count	п÷я─п╬п©я┐я│я┌п╦я┌п╦ я─п╟п╥я√п╡
-Type	п╒п╦п©
-Expression to watch	п▓п╦я─п╟п╥ п╢п╩я▐ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐
-Watch values	п≈п╫п╟я┤п╣п╫п╫я▐
-Available templates	п²п╟я▐п╡п╫я√ я┬п╟п╠п╩п╬п╫п╦
-File to open	п╓п╟п╧п╩ п╢п╩я▐ п╡я√п╢п╨я─п╦я┌я┌я▐
-Looking for %s	п÷п╬я┬я┐п╨ %s
-Device	п÷я─п╦я│я┌я─я√п╧
-Enter matching expr.	п▓п╡п╣п╢я√я┌я▄ п╡п╦я─п╟п╥
-Procedures	п÷я─п╬я├п╣п╢я┐я─п╦
-Matching 	п≈п╠я√пЁп╦
-Global scope	п⌠п╩п╬п╠п╟п╩я▄п╫п╟ п╬п╠п╩п╟я│я┌я▄
-Enter Symbol to browse	п║п╦п╪п╡п╬п╩ п╢п╩я▐ п╬пЁп╩я▐п╢я┐
-Parameter	п÷п╟я─п╟п╪п╣я┌я─
-Target platform	п╕я√п╩я▄п╬п╡п╟ п©п╩п╟я┌я└п╬я─п╪п╟
-Primary file	п⌠п╬п╩п╬п╡п╫п╦п╧ я└п╟п╧п╩
-Syntax Switches	п÷п╣я─п╣п╪п╦п╨п╟я┤я√ я│п╦п╫я┌п╟п╨я│п╦я│я┐
-Compiler mode	п═п╣п╤п╦п╪ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟
-Code generation	п⌠п╣п╫п╣я─п╟я├я√я▐ п╨п╬п╢я┐
-Optimization level	п═я√п╡п╣п╫я▄ п╬п©я┌п╦п╪я√п╥п╟я├я√я≈
-Additional optimizations	п■п╬п╢п╟я┌п╨п╬п╡я√ п╬п©я┌п╦п╪я√п╥п╟я├я√я≈
-Linking stage	п∙я┌п╟п© п╨п╬п╪п©п╬п╫я┐п╡п╟п╫п╫я▐
-Verbose Switches	п÷п╣я─п╣п╪п╦п╨п╟я┤я√ п╢п╬п╨п╩п╟п╢п╫п╬я│я┌я√
-Assembler reader	п╖п╦я┌п╟я┤ п╟я│п╣п╪п╠п╩п╣я─п╟
-Assembler info	п▓я√п╢п╬п╪п╬я│я┌я√ п╟я│п╣п╪п╠п╩п╣я─п╟
-Assembler output	п▓п╦п╡я√п╢ п╟я│п╣п╪п╠п╩п╣я─п╟
-Preferred library type	п╒п╦п© п╠я√п╠п╩я√п╬я┌п╣п╨п╦
-Debugging information	п²п╟п╩п╟пЁп╬п╢п╤я┐п╡п╟п╩я▄п╫я√ п╢п╟п╫я√
-Profiling Switches	п÷п╣я─п╣п╪п╦п╨п╟я┤я√ п©я─п╬я└я√п╩я▌п╡п╟п╫п╫я▐
-Additional compiler args	п■п╬п╢п╟я┌п╨п╬п╡я√ п╟я─пЁя┐п╪п╣п╫я┌п╦
-Use another console	п├п╫я┬п╟ п╨п╬п╫я│п╬п╩я▄
-Debuggee Redirection	п÷п╣я─п╣п╫п╟п©я─п╟п╡п╩п╣п╫п╫я▐ п╡п╡п╬п╢я┐
-Remote machine name	п▓я√п╢п╢п╟п╩п╣п╫п╟ п╪п╟я┬п╦п╫п╟
-Remote port number	п÷п╬я─я┌
-Remote directory	п▓я√п╢п╢п╟п╩п╣п╫п╟ я┌п╣п╨п╟
-Create backup files	п║я┌п╡п╬я─я▌п╡п╟я┌п╦ я─п╣п╥п╣я─п╡п╫я√ п╨п╬п©я√я≈
-Insert mode	п═п╣п╤п╦п╪ п╡я│я┌п╟п╡п╨п╦
-Auto indent mode	п░п╡я┌п╬п╡я√п╢я│я┌я┐п©
-Use tab characters	п║п╦п╪п╡п╬п╩п╦ я┌п╟п╠я┐п╩я▐я├я√я≈
-Backspace unindents	Backspace п╥п╪п╣п╫я┬я┐я■ п╡я√п╢я│я┌я┐п©
-Persistent blocks	п÷п╬я│я┌я√п╧п╫я√ п╠п╩п╬п╨п╦
-Overwrite blocks	п≈п╟п╪я√п╫п╟ п╠п╩п╬п╨я√п╡
-Syntax highlight	п÷я√п╢я│п╡я√я┤я┐п╡п╟п╫п╫я▐ я│п╦п╫я┌п╟п╨я│п╦я│я┐
-Show line indents	п÷п╬п╨п╟п╥я┐п╡п╟я┌п╦ п╡я√п╢я│я┌я┐п©п╦
-Vertical blocks	п▓п╣я─я┌п╦п╨п╟п╩я▄п╫я√ п╠п╩п╬п╨п╦
-Highlight column	п÷я√п╢я│п╡я√я┤я┐п╡п╟я┌п╦ я│я┌п╬п╡п©п╣я├я▄
-Highlight row	п÷я√п╢я│п╡я√я┤я┐п╡п╟я┌п╦ я─я▐п╢п╬п╨
-Auto-closing brackets	п░п╡я┌п╬п╥п╟п╨я─п╦я┌я┌я▐ п╢я┐п╤п╬п╨
-Keep trailing spaces	п≈п╠п╣я─я√пЁп╟я┌п╦ п╨я√п╫я├п╣п╡я√ п©я─п╬п╠я√п╩п╦
-Editor options	п·п©я├я√я≈ я─п╣п╢п╟п╨я┌п╬я─п╟
-Tab size	п═п╬п╥п╪я√я─ я┌п╟п╠я┐п╩я▐я├я√я≈
-Indent size	п═п╬п╥п╪я√я─ п╡я√п╢я│я┌я┐п©я┐
-Units	п°п╬п╢я┐п╩я√
-Labels	п°я√я┌п╨п╦
-Constants	п║я┌п╟п╩я√
-Types	п╒п╦п©п╦
-Variables	п≈п╪я√п╫п╫я√
-Procedures	п÷я─п╬я├п╣п╢я┐я─п╦
-Inherited	пёя│п©п╟п╢п╨п╬п╡п╟п╫я√
-Symbols	п║п╦п╪п╡п╬п╩п╦
-New browser	п²п╬п╡п╦п╧ п╬пЁп╩я▐п╢
-Replace current	п≈п╟п╪я√п╫п╦я┌п╦ п©п╬я┌п╬я┤п╫п╦п╧
-Scope	п·п╠п╩п╟я│я┌я▄
-Reference	п÷п╬я│п╦п╩п╟п╫п╫я▐
-Display	п÷п╬п╨п╟п╥
-Video mode	п▓я√п╢п╣п╬я─п╣п╤п╦п╪
-Current directory	п÷п╬я┌п╬я┤п╫п╟ я┌п╣п╨п╟
-Config file directory	п╒п╣п╨п╟ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄
-Desktop file	п╓п╟п╧п╩ я│я┌п╬п╩я┐
-Editor files	п╓п╟п╧п╩п╦ я─п╣п╢п╟п╨я┌п╬я─п╟
-Environment	п║п╣я─п╣п╢п╬п╡п╦я┴п╣
-Desktop	п║я┌я√п╩
-Auto save	п░п╡я┌п╬п╥п╠п╣я─п╣п╤п╣п╫п╫я▐
-Auto track source	п░п╡я┌п╬я│я┌п╣п╤п╣п╫п╫я▐ п╥п╟ п╨п╬п╢п╬п╪
-Close on go to source	п≈п╟п╨я─п╦я┌п╦ п©я√я│п╩я▐ п©п╣я─п╣я┘п╬п╢я┐
-Change dir on open	п≈п╪я√п╫я▌п╡п╟я┌п╦ я┌п╣п╨я┐ п©я─п╦ п╡я√п╢п╨я─п╦я┌я┌я√
-Options	п·п©я├я√я≈
-Show clock	п÷п╬п╨п╟п╥я┐п╡п╟я┌п╦ пЁп╬п╢п╦п╫п╫п╦п╨
-Show heap monitor	п÷п╬п╨п╟п╥я┐п╡п╟я┌п╦ п╨я┐п©я┐
-History lists	п├я│я┌п╬я─я√я▐
-Clipboard content	п▓п╪я√я│я┌ п╠я┐я└п╣я─п╟
-Watch expressions	п▓п╦я─п╟п╥п╦ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐
-Breakpoints	п╒п╬я┤п╨п╦ п╥я┐п©п╦п╫я┐
-Open windows	п▓я√п╢п╨я─п╦я┌я√ п╡я√п╨п╫п╟
-Symbol information	п▓я√п╢п╬п╪п╬я│я┌я√ п©я─п╬ я│п╦п╪п╡п╬п╩п╦
-Return to last directory	п÷п╬п╡п╣я─я┌п╟я┌п╦я│я▄ п╢п╬ я┌п╣п╨п╦
-Preserved across sessions	п≈п╠п╣я─я√пЁп╟я┌п╦ п╪я√п╤ я│п╣п╟п╫я│п╟п╪п╦
-Mouse double click	п÷п╬п╢п╡я√п╧п╫п╦п╧ п╨п╩я√п╨
-Reverse mouse buttons	п÷п╬п╪я√п╫я▐я┌п╦ п╨п╫п╬п©п╨п╦ п╪п╦я┬я√
-Nothing	п²я√я┤п╬пЁп╬
-Go to cursor	п■п╬ п╨я┐я─я│п╬я─п╟
-Evaluate	п·п╠я┤п╦я│п╩п╦я┌п╦
-Add watch	п■п╬п╢п╟я┌п╦ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐
-Browse symbol	п·пЁп╩я▐п╫я┐я┌п╦ я│п╦п╪п╡п╬п╩
-Windows	п▓я√п╨п╫п╟
-Help files	п╓п╟п╧п╩п╦ п╢п╬п╡я√п╢п╨п╦
-Help file name	п╓п╟п╧п╩ п╢п╬п╡я√п╢п╨п╦
-Title	п²п╟п╥п╡п╟
-Compiler Version	п▓п╣я─я│я√я▐ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟
-Text to find	п╘п╬ я┬я┐п╨п╟я┌п╦
-Grep arguments	п░я─пЁя┐п╪п╣п╫я┌п╦ grep
-Program titles	п²п╟п╥п╡п╦ п©я─п╬пЁя─п╟п╪
-Program path	п╗п╩я▐я┘ п╢п╬ п©я─п╬пЁя─п╟п╪п╦
-Command line	п п╬п╪п╟п╫п╢п╫п╦п╧ я─я▐п╢п╬п╨
-Enter program argument	п░я─пЁя┐п╪п╣п╫я┌ п©я─п╬пЁя─п╟п╪п╦
-Debugger	п²п╟п╩п╟пЁп╬п╢п╤я┐п╡п╟я┤
-Case sensitive	п≈ я┐я─п╟я┘я┐п╡п╟п╫п╫я▐п╪ я─п╣пЁя√я│я┌я─я┐
-Whole words only	п⌡п╦я┬п╣ я├я√п╩я√ я│п╩п╬п╡п╟
-Use regular expr.	п═п╣пЁя┐п╩я▐я─п╫я√ п╡п╦я─п╟п╥п╦
-Direction	п²п╟п©я─я▐п╪
-Forward	п▓п©п╣я─п╣п╢
-Backward	п²п╟п╥п╟п╢
-Global	пёя│я▌п╢п╦
-Selected text	п▓п╦п╢я√п╩п╣п╫п╦п╧ я┌п╣п╨я│я┌
-Origin	п÷п╬я┤п╟я┌п╬п╨
-From cursor	п▓я√п╢ п╨я┐я─я│п╬я─п╟
-Entire scope	пёя│п╣
-New text	п²п╬п╡п╦п╧ я┌п╣п╨я│я┌
-Prompt on replace	п÷п╦я┌п╟я┌п╦ п©я─п╦ п╥п╟п╪я√п╫я√
-Enter new line number	п²п╬п╪п╣я─ я─я▐п╢п╨п╟
-# п п╫п╬п©п╨п╦ п╧ я│п©я√п╩я▄п╫я√ я│п╩п╬п╡п╟ Free Vision
-Cancel	п║п╨п╟я│я┐п╡п╟я┌п╦
-Ok	п⌠п╟я─п╟п╥п╢
-OK	п⌠п╟я─п╟п╥п╢
-Yes	п╒п╟п╨
-No	п²я√
-Open	п▓я√п╢п╨я─п╦я┌п╦
-Save As	п≈п╠п╣я─п╣пЁя┌п╦ я▐п╨
-Save as	п≈п╠п╣я─п╣пЁя┌п╦ я▐п╨
-Delete	п▓п╦п╢п╟п╩п╦я┌п╦
-Change all	п≈п╟п╪я√п╫п╦я┌п╦ п╡я│я√
-Copy existing	п п╬п©я√я▌п╡п╟я┌п╦ п╫п╟я▐п╡п╫п╣
- Create new  	 п║я┌п╡п╬я─п╦я┌п╦ п╫п╬п╡п╣
-Files	п╓п╟п╧п╩п╦
-Drives	п■п╦я│п╨п╦
-Directory	п╒п╣п╨п╟
-Directory name	п├п╪'я▐ я┌п╣п╨п╦
-Directory tree	п■п╣я─п╣п╡п╬ я┌п╣п╨
-Chdir	п≈п╪я√п╫п╦я┌п╦ я┌п╣п╨я┐
-Change Directory	п≈п╪я√п╫п╟ я┌п╣п╨п╦
-Confirm	п÷я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐
-Error	п÷п╬п╪п╦п╩п╨п╟
-Warning	пёп╡п╟пЁп╟
-Information	п▓я√п╢п╬п╪п╬я│я┌я√
-Search string not found.	п═я▐п╢п╬п╨ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬.
-Replace this occurrence?	п≈п╟п╪я√п╫п╦я┌п╦ я├п╣п╧ п╥п╠я√пЁ?
-Invalid directory.	п²п╣п╢я√п╧я│п╫п╟ я┌п╣п╨п╟.
-Invalid drive or directory.	п²п╣п╢я√п╧я│п╫п╦п╧ п╢п╦я│п╨ п╟п╠п╬ я┌п╣п╨п╟.
-Invalid file name.	п²п╣п╢я√п╧я│п╫п╣ я√п╪'я▐ я└п╟п╧п╩я┐.
-Too many files.	п≈п╟п╠п╟пЁп╟я┌п╬ я└п╟п╧п╩я√п╡.
-Untitled	п▒п╣п╥ п╫п╟п╥п╡п╦
-Fatal	п╓п╟я┌п╟п╩я▄п╫п╟
-Note	п÷я─п╦п╪я√я┌п╨п╟
-Hint	п÷я√п╢п╨п╟п╥п╨п╟
-Compiling %s	п≈п╠я√я─п╨п╟ %s
-Linking %s	п п╬п╪п©п╬п╫я┐п╡п╟п╫п╫я▐ %s
-Done.	п⌠п╬я┌п╬п╡п╬.
-Failed to compile...	п≈п╠я√я─п╨п╟ п╫п╣ п╡п╢п╟п╩п╟я│я▄...
-Compilation aborted...	п≈п╠я√я─п╨я┐ я│п╨п╟я│п╬п╡п╟п╫п╬...
-Please wait...	п≈п╟я┤п╣п╨п╟п╧я┌п╣...
-Press ESC to cancel	Esc я│п╨п╟я│п╬п╡я┐я■
-Compile successful: Press any key	п≈п╠я√я─п╨п╟ п╡п╢п╟п╩п╟: п╫п╟я┌п╦я│п╫я√я┌я▄ п╨п╩п╟п╡я√я┬я┐
-Compile failed	п≈п╠я√я─п╨п╟ п╫п╣ п╡п╢п╟п╩п╟я│я▄
-Compile aborted	п≈п╠я√я─п╨я┐ я│п╨п╟я│п╬п╡п╟п╫п╬
-Can't open %s	п²п╣ п╡п╢п╟п╩п╬я│я▄ п╡я√п╢п╨я─п╦я┌п╦ %s
-Can't find %s	п²п╣ п╥п╫п╟п╧п╢п╣п╫п╬ %s
-Can't create %s	п²п╣ п╡п╢п╟п╩п╬я│я▄ я│я┌п╡п╬я─п╦я┌п╦ %s
-Error reading file %s	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ %s
-Error creating file %s	п÷п╬п╪п╦п╩п╨п╟ я│я┌п╡п╬я─п╣п╫п╫я▐ %s
-Error writing to file %s	п÷п╬п╪п╦п╩п╨п╟ п╥п╟п©п╦я│я┐ %s
-Loading %s	п≈п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ %s
-Storing %s	п≈п╠п╣я─п╣п╤п╣п╫п╫я▐ %s
-Closing %s	п≈п╟п╨я─п╦я┌я┌я▐ %s
-Running...	п▓п╦п╨п╬п╫я┐я■я┌я▄я│я▐...
-Starting debugger	п≈п╟п©я┐я│п╨ п╫п╟п╩п╟пЁп╬п╢п╤я┐п╡п╟я┤п╟
-Save untitled file?	п≈п╠п╣я─п╣пЁя┌п╦ я└п╟п╧п╩ п╠п╣п╥ п╫п╟п╥п╡п╦?
-Not enough memory for this operation.	п²п╣ п╡п╦я│я┌п╟я┤п╟я■ п©п╟п╪'я▐я┌я√.
-Jan	я│я√я┤
-Feb	п╩я▌я┌
-Mar	п╠п╣я─
-Apr	п╨п╡я√
-May	я┌я─п╟
-Jun	я┤п╣я─
-Jul	п╩п╦п©
-Aug	я│п╣я─
-Sep	п╡п╣я─
-Oct	п╤п╬п╡
-Nov	п╩п╦я│
-Dec	пЁя─я┐
-# п÷п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╧ п©я√п╢п╨п╟п╥п╨п╦ я─я▐п╢п╨п╟ я│я┌п╟п╫я┐
-"%s" is already in the list	"%s" я┐п╤п╣ п╡ я│п©п╦я│п╨я┐
-A template named "%s" is already in the list	п╗п╟п╠п╩п╬п╫ "%s" я┐п╤п╣ я■ п╡ я│п©п╦я│п╨я┐
-Macro	п°п╟п╨я─п╬я│
-Procedure	п÷я─п╬я├п╣п╢я┐я─п╟
-Conditional	пёп╪п╬п╡п╫п╟
-Info	п▓я√п╢п╬п╪п╬я│я┌я√
-Status	п║я┌п╟п╫
-Used	п▓п╤п╦я┌п╬
-Tried	п║п©я─п╬п╠п╟
-Debug	п▓я√п╢п╩п╟п╢п╨п╟
-Loading %s unit	п≈п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╪п╬п╢я┐п╩я▐ %s
-Oooops, nothing to compile.	п²я√я┤п╬пЁп╬ п╥п╠п╦я─п╟я┌п╦.
-Can't compile unsaved file.	п²п╣ п╪п╬п╤п╫п╟ п╥п╠п╦я─п╟я┌п╦ п╫п╣п╥п╠п╣я─п╣п╤п╣п╫п╦п╧ я└п╟п╧п╩.
-could not create %s	п╫п╣ п╡п╢п╟п╩п╬я│я▄ я│я┌п╡п╬я─п╦я┌п╦ %s
-There are more errors in file %s	п└ я┴п╣ п©п╬п╪п╦п╩п╨п╦ я┐ я└п╟п╧п╩я√ %s
-First compilation of %s	п÷п╣я─я┬п╟ п╥п╠я√я─п╨п╟ %s
-Recompiling because of %s	п÷п╣я─п╣п╥п╠я√я─п╨п╟ я┤п╣я─п╣п╥ %s
-Error in external compilation	п÷п╬п╪п╦п╩п╨п╟ п╥п╬п╡п╫я√я┬п╫я▄п╬я≈ п╥п╠я√я─п╨п╦
-Executable running remotely on 	п÷я─п╬пЁя─п╟п╪п╟ п©я─п╟я├я▌я■ п╡я√п╢п╢п╟п╩п╣п╫п╬ п╫п╟ 
-Connecting to 	п≈'я■п╢п╫п╟п╫п╫я▐ п╥ 
-Getting info from 	п╖п╦я┌п╟п╫п╫я▐ п╡я√п╢п╬п╪п╬я│я┌п╣п╧ п╥ 
-Executable running in another window..	п÷я─п╬пЁя─п╟п╪п╟ п©я─п╟я├я▌я■ п╡ я√п╫я┬п╬п╪я┐ п╡я√п╨п╫я√..
-Oooops, nothing to debug.	п²я√я┤п╬пЁп╬ п╫п╟п╩п╟пЁп╬п╢п╤я┐п╡п╟я┌п╦.
-Reading desktop file...	п╖п╦я┌п╟п╫п╫я▐ я└п╟п╧п╩я┐ я│я┌п╬п╩я┐...
-Writing desktop file...	п≈п╟п©п╦я│ я└п╟п╧п╩я┐ я│я┌п╬п╩я┐...
-Reading desktop contents...	п╖п╦я┌п╟п╫п╫я▐ п╡п╪я√я│я┌я┐ я│я┌п╬п╩я┐...
-Storing desktop contents...	п≈п╠п╣я─п╣п╤п╣п╫п╫я▐ п╡п╪я√я│я┌я┐ я│я┌п╬п╩я┐...
-Reading history...	п╖п╦я┌п╟п╫п╫я▐ я√я│я┌п╬я─я√я≈...
-Storing history...	п≈п╠п╣я─п╣п╤п╣п╫п╫я▐ я√я│я┌п╬я─я√я≈...
-Reading watches...	п╖п╦я┌п╟п╫п╫я▐ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫я▄...
-Storing watches...	п≈п╠п╣я─п╣п╤п╣п╫п╫я▐ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫я▄...
-Reading breakpoints...	п╖п╦я┌п╟п╫п╫я▐ я┌п╬я┤п╬п╨ п╥я┐п©п╦п╫я┐...
-Storing breakpoints...	п≈п╠п╣я─п╣п╤п╣п╫п╫я▐ я┌п╬я┤п╬п╨ п╥я┐п©п╦п╫я┐...
-Reading CodeComplete wordlist...	п╖п╦я┌п╟п╫п╫я▐ я│п╩я√п╡ п╟п╡я┌п╬п╢п╬п©п╬п╡п╫п╣п╫п╫я▐...
-Writing CodeComplete wordlist...	п≈п╟п©п╦я│ я│п╩я√п╡ п╟п╡я┌п╬п╢п╬п©п╬п╡п╫п╣п╫п╫я▐...
-Reading CodeTemplates...	п╖п╦я┌п╟п╫п╫я▐ я┬п╟п╠п╩п╬п╫я√п╡ п╨п╬п╢я┐...
-Writing CodeTemplates...	п≈п╟п©п╦я│ я┬п╟п╠п╩п╬п╫я√п╡ п╨п╬п╢я┐...
-Reading Last directory to return...	п╖п╦я┌п╟п╫п╫я▐ п╬я│я┌п╟п╫п╫я▄п╬я≈ я┌п╣п╨п╦...
-Writing Last directory to return...	п≈п╟п©п╦я│ п╬я│я┌п╟п╫п╫я▄п╬я≈ я┌п╣п╨п╦...
-Reading symbol information...	п╖п╦я┌п╟п╫п╫я▐ п╡я√п╢п╬п╪п╬я│я┌п╣п╧ п©я─п╬ я│п╦п╪п╡п╬п╩п╦...
-Storing symbol information...	п≈п╠п╣я─п╣п╤п╣п╫п╫я▐ п╡я√п╢п╬п╪п╬я│я┌п╣п╧ п©я─п╬ я│п╦п╪п╡п╬п╩п╦...
-Failed to replace desktop file.	п²п╣ п╡п╢п╟п╩п╬я│я▄ п╥п╟п╪я√п╫п╦я┌п╦ я└п╟п╧п╩ я│я┌п╬п╩я┐.
-Error storing desktop file version	п÷п╬п╪п╦п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ п╡п╣я─я│я√я≈ я└п╟п╧п╩я┐ я│я┌п╬п╩я┐
-Error loading history	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ я√я│я┌п╬я─я√я≈
-Error storing history	п÷п╬п╪п╦п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ я√я│я┌п╬я─я√я≈
-Error loading custom keys	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ п╨п╩п╟п╡я√я┬
-Error storing custom keys	п÷п╬п╪п╦п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ п╨п╩п╟п╡я√я┬
-Error loading watches	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫я▄
-Error storing watches	п÷п╬п╪п╦п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫я▄
-Error loading breakpoints	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ я┌п╬я┤п╬п╨ п╥я┐п©п╦п╫я┐
-Error storing breakpoints	п÷п╬п╪п╦п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ я┌п╬я┤п╬п╨ п╥я┐п©п╦п╫я┐
-Error loading desktop	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ я│я┌п╬п╩я┐
-Error storing desktop	п÷п╬п╪п╦п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ я│я┌п╬п╩я┐
-Error loading flags	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ п©я─п╟п©п╬я─я√п╡
-Error writing flags	п÷п╬п╪п╦п╩п╨п╟ п╥п╟п©п╦я│я┐ п©я─п╟п©п╬я─я√п╡
-Error reading video mode	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ п╡я√п╢п╣п╬я─п╣п╤п╦п╪я┐
-Error storing video mode	п÷п╬п╪п╦п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ п╡я√п╢п╣п╬я─п╣п╤п╦п╪я┐
-Error loading CodeTemplates	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ я┬п╟п╠п╩п╬п╫я√п╡ п╨п╬п╢я┐
-Error writing CodeTemplates	п÷п╬п╪п╦п╩п╨п╟ п╥п╟п©п╦я│я┐ я┬п╟п╠п╩п╬п╫я√п╡ п╨п╬п╢я┐
-Error loading Last directory to return	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ п╬я│я┌п╟п╫п╫я▄п╬я≈ я┌п╣п╨п╦
-Error writing Last directory to return	п÷п╬п╪п╦п╩п╨п╟ п╥п╟п©п╦я│я┐ п╬я│я┌п╟п╫п╫я▄п╬я≈ я┌п╣п╨п╦
-Error loading symbol information	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ п╡я√п╢п╬п╪п╬я│я┌п╣п╧ п©я─п╬ я│п╦п╪п╡п╬п╩п╦
-Error storing symbol information	п÷п╬п╪п╦п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ п╡я√п╢п╬п╪п╬я│я┌п╣п╧ п©я─п╬ я│п╦п╪п╡п╬п╩п╦
-Error loading CodeComplete wordlist	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ я│п╩я√п╡ п╟п╡я┌п╬п╢п╬п©п╬п╡п╫п╣п╫п╫я▐
-Error writing CodeComplete wordlist	п÷п╬п╪п╦п╩п╨п╟ п╥п╟п©п╦я│я┐ я│п╩я√п╡ п╟п╡я┌п╬п╢п╬п©п╬п╡п╫п╣п╫п╫я▐
-Invalid desktop version. Desktop layout lost.	п²п╣п╢я√п╧я│п╫п╟ п╡п╣я─я│я√я▐ я│я┌п╬п╩я┐. п═п╬п╥п╨п╩п╟п╢п╨я┐ п╡я┌я─п╟я┤п╣п╫п╬.
-Save previous screen as Ansi File	п≈п╠п╣я─п╣пЁя┌п╦ п©п╬п©п╣я─п╣п╢п╫я√п╧ п╣п╨я─п╟п╫ я▐п╨ Ansi
-Click to select upper left corner; Escape to cancel; Enter to select (0,0)	п п╩п╟я├п╫я√я┌я▄ п╩я√п╡п╦п╧ п╡п╣я─я┘п╫я√п╧ п╨я┐я┌; Esc я│п╨п╟я│я┐я■; Enter п╬п╠п╣я─п╣ (0,0)
-Click to select lower right corner; Escape to cancel; Enter to select (maxX,maxY)	п п╩п╟я├п╫я√я┌я▄ п©я─п╟п╡п╦п╧ п╫п╦п╤п╫я√п╧ п╨я┐я┌; Esc я│п╨п╟я│я┐я■; Enter п╬п╠п╣я─п╣ (maxX,maxY)
-Opening source file... (%s)	п▓я√п╢п╨я─п╦я┌я┌я▐ я└п╟п╧п╩я┐... (%s)
-Reading %s into editor...	п╖п╦я┌п╟п╫п╫я▐ %s я┐ я─п╣п╢п╟п╨я┌п╬я─...
-Sorry, modal help not yet implemented.	п°п╬п╢п╟п╩я▄п╫я┐ п╢п╬п╡я√п╢п╨я┐ я┴п╣ п╫п╣ п╥я─п╬п╠п╩п╣п╫п╬.
-Indexing file %s	п├п╫п╢п╣п╨я│п╟я├я√я▐ я└п╟п╧п╩я┐ %s
-Loading help files...	п≈п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ я└п╟п╧п╩я√п╡ п╢п╬п╡я√п╢п╨п╦...
-Loading help file...	п≈п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ я└п╟п╧п╩я┐ п╢п╬п╡я√п╢п╨п╦...
-Building Help Index...	п÷п╬п╠я┐п╢п╬п╡п╟ п©п╬п╨п╟п╤я┤п╦п╨п╟ п╢п╬п╡я√п╢п╨п╦...
-Locating topic...	п÷п╬я┬я┐п╨ я┌п╣п╪п╦...
-Failed to load help file %s	п²п╣ п╡п╢п╟п╩п╬я│я▄ п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦ п╢п╬п╡я√п╢п╨я┐ %s
-System menu	п║п╦я│я┌п╣п╪п╫п╣ п╪п╣п╫я▌
-Refresh and redraw display	п·п╫п╬п╡п╦я┌п╦ п╧ п©п╣я─п╣п╪п╟п╩я▌п╡п╟я┌п╦ п╣п╨я─п╟п╫
-Show version and copyright information	п▓п╣я─я│я√я▐ п╧ п╟п╡я┌п╬я─я│я▄п╨я√ п©я─п╟п╡п╟
-File management commands (Open, New, Save, etc.)	п п╬п╪п╟п╫п╢п╦ п╢п╩я▐ я└п╟п╧п╩я√п╡ (п╡я√п╢п╨я─п╦я┌п╦, п╫п╬п╡п╦п╧, п╥п╠п╣я─п╣пЁя┌п╦)
-Create a new file in a new edit window	п²п╬п╡п╦п╧ я└п╟п╧п╩ я┐ п╫п╬п╡п╬п╪я┐ п╡я√п╨п╫я√
-Create a new file using a code template	п²п╬п╡п╦п╧ я└п╟п╧п╩ я√п╥ я┬п╟п╠п╩п╬п╫я┐ п╨п╬п╢я┐
-Locate and open a file in an edit window	п≈п╫п╟п╧я┌п╦ п╧ п╡я√п╢п╨я─п╦я┌п╦ я└п╟п╧п╩ я┐ п╡я√п╨п╫я√
-Save the file in the active edit window	п≈п╠п╣я─п╣пЁя┌п╦ я└п╟п╧п╩ п╟п╨я┌п╦п╡п╫п╬пЁп╬ п╡я√п╨п╫п╟
-Save the current file under a different name, directory or drive	п≈п╠п╣я─п╣пЁя┌п╦ я└п╟п╧п╩ п©я√п╢ я√п╫я┬п╬я▌ п╫п╟п╥п╡п╬я▌ я┤п╦ п╡ я√п╫я┬я┐ я┌п╣п╨я┐
-Save all modified files	п≈п╠п╣я─п╣пЁя┌п╦ п╡я│я√ п╥п╪я√п╫п╣п╫я√ я└п╟п╧п╩п╦
-Print current file	п■я─я┐п╨я┐п╡п╟я┌п╦ п©п╬я┌п╬я┤п╫п╦п╧ я└п╟п╧п╩
-Setup printer output device	п²п╟п╩п╟я┬я┌я┐п╡п╟я┌п╦ п©я─п╦я│я┌я─я√п╧ п╢я─я┐п╨я┐
-Choose a new default directory	п·п╠я─п╟я┌п╦ п╫п╬п╡я┐ п©п╬я┌п╬я┤п╫я┐ я┌п╣п╨я┐
-Temporarily exit to shell	п╒п╦п╪я┤п╟я│п╬п╡п╬ п╡п╦п╧я┌п╦ п╡ п╬п╠п╬п╩п╬п╫п╨я┐
-Exit the IDE	п▓п╦п╧я┌п╦ п╥ IDE
-Clipboard editing commands	п п╬п╪п╟п╫п╢п╦ п╠я┐я└п╣я─п╟ п╬п╠п╪я√п╫я┐
-Undo the previous editor operation	п║п╨п╟я│я┐п╡п╟я┌п╦ п©п╬п©п╣я─п╣п╢п╫я▌ п╢я√я▌ я─п╣п╢п╟п╨я┌п╬я─п╟
-Redo the previously undone editor operation	п÷п╬п╡я┌п╬я─п╦я┌п╦ я│п╨п╟я│п╬п╡п╟п╫я┐ п╢я√я▌
-Remove the selected text and put it in the clipboard	п▓п╦я─я√п╥п╟я┌п╦ п╡п╦п╢я√п╩п╣п╫п╦п╧ я┌п╣п╨я│я┌ я┐ п╠я┐я└п╣я─
-Copy the selected text in the clipboard	п║п╨п╬п©я√я▌п╡п╟я┌п╦ п╡п╦п╢я√п╩п╣п╫п╦п╧ я┌п╣п╨я│я┌ я┐ п╠я┐я└п╣я─
-Insert selected text from the clipboard at the cursor position	п▓я│я┌п╟п╡п╦я┌п╦ я┌п╣п╨я│я┌ я√п╥ п╠я┐я└п╣я─п╟ п╡ п©п╬п╥п╦я├я√я▌ п╨я┐я─я│п╬я─п╟
-Copy the selected text in AROS clipboard	п║п╨п╬п©я√я▌п╡п╟я┌п╦ п╡п╦п╢я√п╩п╣п╫п╣ п╡ п╠я┐я└п╣я─ AROS
-Insert selected text from AROS clipboard at the cursor position	п▓я│я┌п╟п╡п╦я┌п╦ п╥ п╠я┐я└п╣я─п╟ AROS
-Copy the selected text to the system clipboard	п║п╨п╬п©я√я▌п╡п╟я┌п╦ п╡п╦п╢я√п╩п╣п╫п╣ п╡ п╠я┐я└п╣я─ я│п╦я│я┌п╣п╪п╦
-Insert selected text from the system clipboard at the cursor position	п▓я│я┌п╟п╡п╦я┌п╦ п╥ п╠я┐я└п╣я─п╟ я│п╦я│я┌п╣п╪п╦
-Copy the selected text in windows clipboard	п║п╨п╬п©я√я▌п╡п╟я┌п╦ п╡п╦п╢я√п╩п╣п╫п╣ п╡ п╠я┐я└п╣я─ я│п╦я│я┌п╣п╪п╦
-Insert selected text from windows clipboard at the cursor position	п▓я│я┌п╟п╡п╦я┌п╦ п╥ п╠я┐я└п╣я─п╟ я│п╦я│я┌п╣п╪п╦
-Delete the selected text	п▓п╦п╢п╟п╩п╦я┌п╦ п╡п╦п╢я√п╩п╣п╫п╦п╧ я┌п╣п╨я│я┌
-Select the whole text	п▓п╦п╢я√п╩п╦я┌п╦ п╡п╣я│я▄ я┌п╣п╨я│я┌
-Unselect everything	п≈п╫я▐я┌п╦ п╡п╦п╢я√п╩п╣п╫п╫я▐
-Open then clipboard window	п÷п╬п╨п╟п╥п╟я┌п╦ п╡я√п╨п╫п╬ п╠я┐я└п╣я─п╟
-Insert line comment in front of each selected line	п≈п╟п╨п╬п╪п╣п╫я┌я┐п╡п╟я┌п╦ п╡п╦п╢я√п╩п╣п╫я√ я─я▐п╢п╨п╦
-Remove line comment (if any) from beginning of every selected line	п═п╬п╥п╨п╬п╪п╣п╫я┌я┐п╡п╟я┌п╦ п╡п╦п╢я√п╩п╣п╫я√ я─я▐п╢п╨п╦
-Text and symbols search commands	п п╬п╪п╟п╫п╢п╦ п©п╬я┬я┐п╨я┐ я┌п╣п╨я│я┌я┐ п╧ я│п╦п╪п╡п╬п╩я√п╡
-Search for text	п≈п╫п╟п╧я┌п╦ я┌п╣п╨я│я┌
-Search for text and replace it with new text	п≈п╫п╟п╧я┌п╦ я┌п╣п╨я│я┌ я√ п╥п╟п╪я√п╫п╦я┌п╦ п╫п╬п╡п╦п╪
-Repeat the last Replace command (%s with %s)	п÷п╬п╡я┌п╬я─п╦я┌п╦ п╥п╟п╪я√п╫я┐ (%s п╫п╟ %s)
-Repeat the last Search  command (%s)	п÷п╬п╡я┌п╬я─п╦я┌п╦ п©п╬я┬я┐п╨ (%s)
-Move the cursor to a specified line number	п÷п╣я─п╣п╧я┌п╦ п╢п╬ п╡п╨п╟п╥п╟п╫п╬пЁп╬ я─я▐п╢п╨п╟
-Open a browser displaying all objects in the program	п·пЁп╩я▐п╢ я┐я│я√я┘ п╬п╠'я■п╨я┌я√п╡ п©я─п╬пЁя─п╟п╪п╦
-Open a browser displaying all modules of the program	п·пЁп╩я▐п╢ я┐я│я√я┘ п╪п╬п╢я┐п╩я√п╡ п©я─п╬пЁя─п╟п╪п╦
-Open a browser displaying all global symbols in the program	п·пЁп╩я▐п╢ я┐я│я√я┘ пЁп╩п╬п╠п╟п╩я▄п╫п╦я┘ я│п╦п╪п╡п╬п╩я√п╡
-Open a browser a current word (not yet scope sensitive)	п·пЁп╩я▐п╢ я│п╩п╬п╡п╟ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪
-Execution and parameters	п▓п╦п╨п╬п╫п╟п╫п╫я▐ п╧ п©п╟я─п╟п╪п╣я┌я─п╦
-Run the current program	п≈п╟п©я┐я│я┌п╦я┌п╦ п©п╬я┌п╬я┤п╫я┐ п©я─п╬пЁя─п╟п╪я┐
-Set directory that will be used as current working directory at execution	п╒п╣п╨п╟, п©п╬я┌п╬я┤п╫п╟ п©я√п╢ я┤п╟я│ п╡п╦п╨п╬п╫п╟п╫п╫я▐
-Set command-line parameters passed to program at execution	п÷п╟я─п╟п╪п╣я┌я─п╦ п╨п╬п╪п╟п╫п╢п╫п╬пЁп╬ я─я▐п╢п╨п╟ п©я─п╬пЁя─п╟п╪п╦
-Reset Program	п║п╨п╦п╫я┐я┌п╦ п©я─п╬пЁя─п╟п╪я┐
-Go on until Cursor position	п▓п╦п╨п╬п╫я┐п╡п╟я┌п╦ п╢п╬ п©п╬п╥п╦я├я√я≈ п╨я┐я─я│п╬я─п╟
-Go on until end of current function	п▓п╦п╨п╬п╫я┐п╡п╟я┌п╦ п╢п╬ п╨я√п╫я├я▐ я└я┐п╫п╨я├я√я≈
-Switch to the full-screen user output	п÷п╬п╡п╫п╬п╣п╨я─п╟п╫п╫п╦п╧ п╡п╦п╡я√п╢ п©я─п╬пЁя─п╟п╪п╦
-Compile, build & make	п≈п╠я√я─п╨п╟ п©я─п╬пЁя─п╟п╪п╦
-Compile the current source file	п║п╨п╬п╪п©я√п╩я▌п╡п╟я┌п╦ п©п╬я┌п╬я┤п╫п╦п╧ я└п╟п╧п╩
-Rebuild source file and all other files that have been modified	п÷п╣я─п╣п╥я√п╠я─п╟я┌п╦ п╥п╪я√п╫п╣п╫я√ я└п╟п╧п╩п╦
-Rebuild program and all available source files	п÷п╣я─п╣п╥я√п╠я─п╟я┌п╦ п©я─п╬пЁя─п╟п╪я┐ п╧ я┐я│я√ я└п╟п╧п╩п╦
-Select target platform to compile for	п·п╠я─п╟я┌п╦ я├я√п╩я▄п╬п╡я┐ п©п╩п╟я┌я└п╬я─п╪я┐
-Define the file that is the focus of Make and Build	п⌠п╬п╩п╬п╡п╫п╦п╧ я└п╟п╧п╩ п╥п╠я√я─п╨п╦
-Clear the file previously set to Primary	п║п╨п╦п╫я┐я┌п╦ пЁп╬п╩п╬п╡п╫п╦п╧ я└п╟п╧п╩ п╥п╠я√я─п╨п╦
-Show compiler messages and program information	п÷п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟ п╧ п╡я√п╢п╬п╪п╬я│я┌я√
-Show compiler messages window	п÷п╬п╨п╟п╥п╟я┌п╦ п╡я√п╨п╫п╬ п©п╬п╡я√п╢п╬п╪п╩п╣п╫я▄ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟
-Debug Program	п²п╟п╩п╟пЁп╬п╢п╤п╣п╫п╫я▐ п©я─п╬пЁя─п╟п╪п╦
-Toggles Breakpoint	п÷п╬я│я┌п╟п╡п╦я┌п╦ я┤п╦ п╥п╫я▐я┌п╦ я┌п╬я┤п╨я┐ п╥я┐п©п╦п╫я┐
-Create a new breakpoint	п²п╬п╡п╟ я┌п╬я┤п╨п╟ п╥я┐п©п╦п╫я┐
-Edit focused breakpoint	п≈п╪я√п╫п╦я┌п╦ п╡п╦п╠я─п╟п╫я┐ я┌п╬я┤п╨я┐ п╥я┐п©п╦п╫я┐
-Delete focused breakpoint	п▓п╦п╢п╟п╩п╦я┌п╦ п╡п╦п╠я─п╟п╫я┐ я┌п╬я┤п╨я┐ п╥я┐п©п╦п╫я┐
-Open direct window to GDB	п÷я─я▐п╪п╣ п╡я√п╨п╫п╬ п╢п╬ GDB
-Add a new expression to watch	п■п╬п╢п╟я┌п╦ п╡п╦я─п╟п╥ п╢п╩я▐ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐
-Open the Watches Window	п▓я√п╨п╫п╬ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫я▄
-Show call stack	п÷п╬п╨п╟п╥п╟я┌п╦ я│я┌п╣п╨ п╡п╦п╨п╩п╦п╨я√п╡
-Edit breakpoints	п≈п╪я√п╫п╦я┌п╦ я┌п╬я┤п╨п╦ п╥я┐п©п╦п╫я┐
-User installed tools	п├п╫я│я┌я─я┐п╪п╣п╫я┌п╦ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟
-Show calculator	п÷п╬п╨п╟п╥п╟я┌п╦ п╨п╟п╩я▄п╨я┐п╩я▐я┌п╬я─
-Run grep	п≈п╟п©я┐я│я┌п╦я┌п╦ grep
-Edit source	п≈п╪я√п╫п╦я┌п╦ п╨п╬п╢
-Open the Registers Window	п▓я√п╨п╫п╬ я─п╣пЁя√я│я┌я─я√п╡
-Open the FPU Registers Window	п▓я√п╨п╫п╬ я─п╣пЁя√я│я┌я─я√п╡ я│п©я√п╡п©я─п╬я├п╣я│п╬я─п╟
-Open the Vector Registers Window	п▓я√п╨п╫п╬ п╡п╣п╨я┌п╬я─п╫п╦я┘ я─п╣пЁя√я│я┌я─я√п╡
-Open the message window	п▓я√п╨п╫п╬ п©п╬п╡я√п╢п╬п╪п╩п╣п╫я▄
-Jumps to the next message in the Message Window	п■п╬ п╫п╟я│я┌я┐п©п╫п╬пЁп╬ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐
-Jumps to the previous message in the Message Window	п■п╬ п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐
-User installed tool	п├п╫я│я┌я─я┐п╪п╣п╫я┌ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟
-Show ASCII table	п÷п╬п╨п╟п╥п╟я┌п╦ я┌п╟п╠п╩п╦я├я▌ ASCII
-Setting for compiler, editor, mouse, etc.	п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟, я─п╣п╢п╟п╨я┌п╬я─п╟, п╪п╦я┬я√
-Select settings for normal, debug or release version	п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ п╥п╡п╦я┤п╟п╧п╫п╬я≈, п╡я√п╢п╩п╟п╢п╨п╬п╡п╬я≈ я┤п╦ п╡п╦п©я┐я│п╨п╫п╬я≈ п╥п╠я√я─п╨п╦
-Set default compiler directives and conditional defines	п■п╦я─п╣п╨я┌п╦п╡п╦ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟ п╧ я┐п╪п╬п╡п╫я√ п╡п╦п╥п╫п╟я┤п╣п╫п╫я▐
-Set default stack and heap sizes for generated programs	п═п╬п╥п╪я√я─п╦ я│я┌п╣п╨я┐ п╧ п╨я┐п©п╦ п©я─п╬пЁя─п╟п╪
-Set linker options	п·п©я├я√я≈ п╨п╬п╪п©п╬п╫я┐п╡п╟п╩я▄п╫п╦п╨п╟
-Set debug information options	п·п©я├я√я≈ п╫п╟п╩п╟пЁп╬п╢п╤я┐п╡п╟п╩я▄п╫п╦я┘ п╢п╟п╫п╦я┘
-Set remote protocol parameters	п÷п╟я─п╟п╪п╣я┌я─п╦ п╡я√п╢п╢п╟п╩п╣п╫п╬пЁп╬ п©я─п╬я┌п╬п╨п╬п╩я┐
-Transfer executable to remote target	п÷п╣я─п╣п╢п╟я┌п╦ п©я─п╬пЁя─п╟п╪я┐ п╫п╟ п╡я√п╢п╢п╟п╩п╣п╫я┐ я├я√п╩я▄
-Set paths for units, include, object and generated files	п╗п╩я▐я┘п╦ п╢п╬ п╪п╬п╢я┐п╩я√п╡ я√ я└п╟п╧п╩я√п╡
-Specify global browser settings	п⌠п╩п╬п╠п╟п╩я▄п╫я√ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ п╬пЁп╩я▐п╢п╟я┤п╟
-Reload file modified on disk	п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦ я└п╟п╧п╩, п╥п╪я√п╫п╣п╫п╦п╧ п╫п╟ п╢п╦я│п╨я┐
-Create or change tools	п║я┌п╡п╬я─п╦я┌п╦ я┤п╦ п╥п╪я√п╫п╦я┌п╦ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╦
-Specify environment settings	п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ я│п╣я─п╣п╢п╬п╡п╦я┴п╟
-Specify preferences settings	п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ я┐п©п╬п╢п╬п╠п╟п╫я▄
-Specify default editor settings	п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ я─п╣п╢п╟п╨я┌п╬я─п╟
-Specify CodeComplete keywords	п║п╩п╬п╡п╟ п╟п╡я┌п╬п╢п╬п©п╬п╡п╫п╣п╫п╫я▐
-Specify CodeTemplates	п╗п╟п╠п╩п╬п╫п╦ п╨п╬п╢я┐
-Specify mouse settings	п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ п╪п╦я┬я√
-Specify desktop settings	п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ я│я┌п╬п╩я┐
-Permanently change default startup options	п≈п╪я√п╫п╦я┌п╦ п©п╟я─п╟п╪п╣я┌я─п╦ п╥п╟п©я┐я│п╨я┐
-Customize IDE colors for windows, menus, editors, etc.	п п╬п╩я▄п╬я─п╦ п╡я√п╨п╬п╫, п╪п╣п╫я▌ п╧ я─п╣п╢п╟п╨я┌п╬я─я√п╡
-Load a previously saved options file	п≈п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦ я└п╟п╧п╩ п╬п©я├я√п╧
-Save all the changes made in the options menu	п≈п╠п╣я─п╣пЁя┌п╦ п╡я│я√ п╥п╪я√п╫п╦ п╬п©я├я√п╧
-Save all the changes made under a different name	п≈п╠п╣я─п╣пЁя┌п╦ п╥п╪я√п╫п╦ п©я√п╢ я√п╫я┬п╬я▌ п╫п╟п╥п╡п╬я▌
-Windows management commands	п п╬п╪п╟п╫п╢п╦ п╨п╣я─я┐п╡п╟п╫п╫я▐ п╡я√п╨п╫п╟п╪п╦
-Arrange windows on desktop by tiling	п═п╬п╥п╨п╩п╟я│я┌п╦ п╡я√п╨п╫п╟ п╪п╬п╥п╟я≈п╨п╬я▌
-Arrange windows on desktop by cascading	п═п╬п╥п╨п╩п╟я│я┌п╦ п╡я√п╨п╫п╟ п╨п╟я│п╨п╟п╢п╬п╪
-Arrange windows on desktop by stepping	п═п╬п╥п╨п╩п╟я│я┌п╦ п╡я√п╨п╫п╟ я│я┘п╬п╢п╦п╫п╨п╟п╪п╦
-Close all windows on the desktop	п≈п╟п╨я─п╦я┌п╦ п╡я│я√ п╡я√п╨п╫п╟
-Change the size/position of the active window	п≈п╪я√п╫п╦я┌п╦ я─п╬п╥п╪я√я─ я┤п╦ п╪я√я│я├п╣ п╡я√п╨п╫п╟
-Enlarge or restore the size of the active window	п═п╬п╥пЁп╬я─п╫я┐я┌п╦ я┤п╦ п©п╬п╡п╣я─п╫я┐я┌п╦ п╡я√п╨п╫п╬
-Make the next window active	п÷п╣я─п╣п╧я┌п╦ п╢п╬ п╫п╟я│я┌я┐п©п╫п╬пЁп╬ п╡я√п╨п╫п╟
-Make the previous window active	п÷п╣я─п╣п╧я┌п╦ п╢п╬ п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬ п╡я√п╨п╫п╟
-Hide the current window	п║я┘п╬п╡п╟я┌п╦ п©п╬я┌п╬я┤п╫п╣ п╡я√п╨п╫п╬
-Close the active window	п≈п╟п╨я─п╦я┌п╦ п╟п╨я┌п╦п╡п╫п╣ п╡я√п╨п╫п╬
-Show a list of all open windows	п║п©п╦я│п╬п╨ я┐я│я√я┘ п╡я√п╨п╬п╫
-Show contents of user screen in a window	п÷п╬п╨п╟п╥п╟я┌п╦ п╣п╨я─п╟п╫ п©я─п╬пЁя─п╟п╪п╦ я┐ п╡я√п╨п╫я√
-Get online help	п■п╬п╡я√п╢п╨п╟
-Show table of contents for Online Help	п≈п╪я√я│я┌ п╢п╬п╡я√п╢п╨п╦
-Show index for Online Help	п÷п╬п╨п╟п╤я┤п╦п╨ п╢п╬п╡я√п╢п╨п╦
-Display help on the word at cursor	п■п╬п╡я√п╢п╨п╟ п©я─п╬ я│п╩п╬п╡п╬ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪
-Redisplay the last-viewed Online Help screen	п÷п╬п╡п╣я─п╫я┐я┌п╦я│я▄ п╢п╬ п©п╬п©п╣я─п╣п╢п╫я▄п╬я≈ я┌п╣п╪п╦ п╢п╬п╡я√п╢п╨п╦
-How to use Online Help	п╞п╨ п╨п╬я─п╦я│я┌я┐п╡п╟я┌п╦я│я▄ п╢п╬п╡я√п╢п╨п╬я▌
-Install or remove installed help files	п■п╬п╢п╟я┌п╦ я┤п╦ п©я─п╦п╠я─п╟я┌п╦ я└п╟п╧п╩п╦ п╢п╬п╡я√п╢п╨п╦
-Attempt to open the file indicated by the word at cursor	п▓я√п╢п╨я─п╦я┌п╦ я└п╟п╧п╩, п╫п╟п╥п╡п╟п╫п╦п╧ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪
-Attempt to browse the symbol at cursor	п·пЁп╩я▐п╫я┐я┌п╦ я│п╦п╪п╡п╬п╩ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪
-Specify editor settings	п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ я─п╣п╢п╟п╨я┌п╬я─п╟
-Raw GDB communication window	п▓я√п╨п╫п╬ п╬п╠п╪я√п╫я┐ п╥ GDB
-Show mixed Assembly/Source window	п▓я√п╨п╫п╬ п╨п╬п╢я┐ п╧ п╟я│п╣п╪п╠п╩п╣я─п╟
-All current breakpoints	пёя│я√ я┌п╬я┤п╨п╦ п╥я┐п©п╦п╫я┐
-Error while printing	п÷п╬п╪п╦п╩п╨п╟ п╢я─я┐п╨я┐
-Impossible to reach current cursor	п я┐я─я│п╬я─ п╫п╣п╢п╬я│я▐п╤п╫п╦п╧
-Impossible to set breakpoints here	п╒я┐я┌ п╫п╣ п╪п╬п╤п╫п╟ я│я┌п╟п╡п╦я┌п╦ я┌п╬я┤п╨я┐ п╥я┐п©п╦п╫я┐
-Oooops, nothing to run.	п²я√я┤п╬пЁп╬ п╥п╟п©я┐я│п╨п╟я┌п╦.
-Can't run a unit	п°п╬п╢я┐п╩я▄ п╫п╣ п╥п╟п©я┐я│я┌п╦я┌п╦
-Can't run a library	п▒я√п╠п╩я√п╬я┌п╣п╨я┐ п╫п╣ п╥п╟п©я┐я│я┌п╦я┌п╦
-Error cannot run shell	п²п╣ п╡п╢п╟п╩п╬я│я▄ п╥п╟п©я┐я│я┌п╦я┌п╦ п╬п╠п╬п╩п╬п╫п╨я┐
-Sorry, user screen not available.	п∙п╨я─п╟п╫ п©я─п╬пЁя─п╟п╪п╦ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧.
-No debug info available.	п²п╣п╪п╟я■ п╫п╟п╩п╟пЁп╬п╢п╤я┐п╡п╟п╩я▄п╫п╦я┘ п╢п╟п╫п╦я┘.
-No debugger support available.	п²п╣п╪п╟я■ п©я√п╢я┌я─п╦п╪п╨п╦ п╫п╟п╩п╟пЁп╬п╢п╤я┐п╡п╟я┤п╟.
-Invalid filename %s	п²п╣п╢я√п╧я│п╫п╣ я√п╪'я▐ я└п╟п╧п╩я┐ %s
-No templates available.	п╗п╟п╠п╩п╬п╫я√п╡ п╫п╣п╪п╟я■.
-Too many symbols. Can't display all of them.	п≈п╟п╠п╟пЁп╟я┌п╬ я│п╦п╪п╡п╬п╩я√п╡, я┐я│я√ п╫п╣ п©п╬п╨п╟п╥п╟я┌п╦.
-Can't open config file.	п²п╣ п╡п╢п╟п╩п╬я│я▄ п╡я√п╢п╨я─п╦я┌п╦ я└п╟п╧п╩ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄.
-Error saving config file.	п÷п╬п╪п╦п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄.
-hidden	я│я┘п╬п╡п╟п╫п╬
-Error parsing tool params.	п÷п╬п╪п╦п╩п╨п╟ п©п╟я─п╟п╪п╣я┌я─я√п╡ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟.
-Executing tool %s ...	п▓п╦п╨п╬п╫п╟п╫п╫я▐ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟ %s ...
-Error reading output.	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ п╡п╦п╡п╬п╢я┐.
-Executing filter for %s ...	п▓п╦п╨п╬п╫п╟п╫п╫я▐ я└я√п╩я▄я┌я─п╟ п╢п╩я▐ %s ...
-Can't find filtered output.	п▓я√п╢я└я√п╩я▄я┌я─п╬п╡п╟п╫п╬пЁп╬ п╡п╦п╡п╬п╢я┐ п╫п╣п╪п╟я■.
-Error processing filtered output.	п÷п╬п╪п╦п╩п╨п╟ п╬п╠я─п╬п╠п╨п╦ п╡п╦п╡п╬п╢я┐.
-Error executing filter %s	п÷п╬п╪п╦п╩п╨п╟ я└я√п╩я▄я┌я─п╟ %s
-Error executing tool %s	п÷п╬п╪п╦п╩п╨п╟ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟ %s
-Filter execution successful. Exit code = %d	п╓я√п╩я▄я┌я─ п╡п╦п╨п╬п╫п╟п╫п╬. п п╬п╢ п╡п╦я┘п╬п╢я┐ = %d
-Tool execution successful. Exit code = %d	п├п╫я│я┌я─я┐п╪п╣п╫я┌ п╡п╦п╨п╬п╫п╟п╫п╬. п п╬п╢ п╡п╦я┘п╬п╢я┐ = %d
-Grep program not found	п÷я─п╬пЁя─п╟п╪я┐ grep п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬
-Running Grep -n %s	п▓п╦п╨п╬п╫я┐я■я┌я▄я│я▐ grep -n %s
-File %s already exists. Overwrite?	п╓п╟п╧п╩ %s я√я│п╫я┐я■. п≈п╟п╪я√п╫п╦я┌п╦?
-Create keyword index from help file?	п║я┌п╡п╬я─п╦я┌п╦ п©п╬п╨п╟п╤я┤п╦п╨ я│п╩я√п╡ я√п╥ п╢п╬п╡я√п╢п╨п╦?
-Please wait while creating index...	п≈п╟я┤п╣п╨п╟п╧я┌п╣, я│я┌п╡п╬я─я▌я■я┌я▄я│я▐ п©п╬п╨п╟п╤я┤п╦п╨...
-Building index file %s	п║я┌п╡п╬я─п╣п╫п╫я▐ п©п╬п╨п╟п╤я┤п╦п╨п╟ %s
-%s doesn't contain any links, thus it isn't suitable for indexing.	%s п╠п╣п╥ п©п╬я│п╦п╩п╟п╫я▄, п╢п╩я▐ п©п╬п╨п╟п╤я┤п╦п╨п╟ п╫п╣ п©я√п╢я┘п╬п╢п╦я┌я▄.
-Storing HTML index in %s	п≈п╠п╣я─п╣п╤п╣п╫п╫я▐ п©п╬п╨п╟п╤я┤п╦п╨п╟ HTML я┐ %s
-Error storing index data (%d)	п÷п╬п╪п╦п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ п©п╬п╨п╟п╤я┤п╦п╨п╟ (%d)
-<no values available>	<п╥п╫п╟я┤п╣п╫я▄ п╫п╣п╪п╟я■>
-<debugger error>	<п©п╬п╪п╦п╩п╨п╟ п╫п╟п╩п╟пЁп╬п╢п╤я┐п╡п╟я┤п╟>
-Automatically created file, don't edit.	п║я┌п╡п╬я─п╣п╫п╬ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬, п╫п╣ п╥п╪я√п╫я▌п╧я┌п╣.
-No Browser info available	п²п╣п╪п╟я■ п╢п╟п╫п╦я┘ п╬пЁп╩я▐п╢п╟я┤п╟
-Size in memory	п═п╬п╥п╪я√я─ я┐ п©п╟п╪'я▐я┌я√
-Size on stack	п═п╬п╥п╪я√я─ я┐ я│я┌п╣п╨я┐
-Used first in	пёп©п╣я─я┬п╣ п╡п╤п╦я┌п╬ п╡
-Main source	п⌠п╬п╩п╬п╡п╫п╦п╧ я└п╟п╧п╩
-Source files	п╓п╟п╧п╩п╦ п╨п╬п╢я┐
-Required parameter missing in [%s]	п²п╣п╪п╟я■ п©п╬я┌я─я√п╠п╫п╬пЁп╬ п©п╟я─п╟п╪п╣я┌я─п╟ п╡ [%s]
-Required property missing in [%s]	п²п╣п╪п╟я■ п©п╬я┌я─я√п╠п╫п╬я≈ п╡п╩п╟я│я┌п╦п╡п╬я│я┌я√ п╡ [%s]
-Unknown type in [%s]	п²п╣п╡я√п╢п╬п╪п╦п╧ я┌п╦п© я┐ [%s]
-%s property missing in [%s]	п²п╣п╪п╟я■ п╡п╩п╟я│я┌п╦п╡п╬я│я┌я√ %s я┐ [%s]
-Invalid number of items in [%s]	п²п╣п╢я√п╧я│п╫п╟ п╨я√п╩я▄п╨я√я│я┌я▄ п╣п╩п╣п╪п╣п╫я┌я√п╡ я┐ [%s]
-Invalid mark index (%d)	п²п╣п╢я√п╧я│п╫п╦п╧ п╫п╬п╪п╣я─ п╥п╟п╨п╩п╟п╢п╨п╦ (%d)
-Mark %d not set.	п≈п╟п╨п╩п╟п╢п╨я┐ %d п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬.
-Fold bounds are not valid	п²п╣п╢я√п╧я│п╫я√ п╪п╣п╤я√ п╥пЁп╬я─я┌п╨п╦
-Error reading file %s.	п÷п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ я└п╟п╧п╩я┐ %s.
-Error writing file %s.	п÷п╬п╪п╦п╩п╨п╟ п╥п╟п©п╦я│я┐ я└п╟п╧п╩я┐ %s.
-Error saving file %s.	п÷п╬п╪п╦п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ я└п╟п╧п╩я┐ %s.
-Error creating file %s.	п÷п╬п╪п╦п╩п╨п╟ я│я┌п╡п╬я─п╣п╫п╫я▐ я└п╟п╧п╩я┐ %s.
-%s has been modified. Save?	%s п╥п╪я√п╫п╣п╫п╬. п≈п╠п╣я─п╣пЁя┌п╦?
-Reading windows clipboard	п╖п╦я┌п╟п╫п╫я▐ п╠я┐я└п╣я─п╟ я│п╦я│я┌п╣п╪п╦
-Copying to windows clipboard	п п╬п©я√я▌п╡п╟п╫п╫я▐ п╡ п╠я┐я└п╣я─ я│п╦я│я┌п╣п╪п╦
-Pasting clipboard	п▓я│я┌п╟п╡п╨п╟ п╥ п╠я┐я└п╣я─п╟
-Copying to clipboard	п п╬п©я√я▌п╡п╟п╫п╫я▐ п╡ п╠я┐я└п╣я─
-Cutting	п▓п╦я─я√п╥п╟п╫п╫я▐
-Help index	п÷п╬п╨п╟п╤я┤п╦п╨ п╢п╬п╡я√п╢п╨п╦
-No help available for this topic.	п■п╩я▐ я├я√я■я≈ я┌п╣п╪п╦ п╢п╬п╡я√п╢п╨п╦ п╫п╣п╪п╟я■.
-Page not available	п║я┌п╬я─я√п╫п╨п╟ п╫п╣п╢п╬я│я┌я┐п©п╫п╟
-Sorry, can't access the URL: %s ...	п²п╣п╪п╟я■ п╢п╬я│я┌я┐п©я┐ п╢п╬ %s ...
+Ctrl+Enter Transfer AnsiChar	Ctrl+Enter Вставити символ
+Space Track source	Проб╕л Стежити
+Esc Close	Esc Закрити
+Ctrl+Enter Transfer result	Ctrl+Enter Вставити результат
+Alt+I Disassemble	Alt+I Дизасемблер
+F10 Menu	F10 Меню
+Alt+F3 Close	Alt+F3 Закрити
+Alt-X Exit	Alt+F4 Вих╕д
+# Надписи пол╕в д╕алог╕в
+Group	Група
+Item	Елемент
+Foreground	Передн╕й план
+Background	Тло
+Color	Кол╕р
+Keywords	Ключов╕ слова
+Keyword	Ключове слово
+Template content	Вм╕ст шаблону
+Templates	Шаблони
+Name	Назва
+Line	Рядок
+Conditions	Умови
+Ignore count	Пропустити раз╕в
+Type	Тип
+Expression to watch	Вираз для спостереження
+Watch values	Значення
+Available templates	Наявн╕ шаблони
+File to open	Файл для в╕дкриття
+Looking for %s	Пошук %s
+Device	Пристр╕й
+Enter matching expr.	Введ╕ть вираз
+Procedures	Процедури
+Matching 	Зб╕ги
+Global scope	Глобальна область
+Enter Symbol to browse	Символ для огляду
+Parameter	Параметр
+Target platform	Ц╕льова платформа
+Primary file	Головний файл
+Syntax Switches	Перемикач╕ синтаксису
+Compiler mode	Режим комп╕лятора
+Code generation	Генерац╕я коду
+Optimization level	Р╕вень оптим╕зац╕╖
+Additional optimizations	Додатков╕ оптим╕зац╕╖
+Linking stage	Етап компонування
+Verbose Switches	Перемикач╕ докладност╕
+Assembler reader	Читач асемблера
+Assembler info	В╕домост╕ асемблера
+Assembler output	Вив╕д асемблера
+Preferred library type	Тип б╕бл╕отеки
+Debugging information	Налагоджувальн╕ дан╕
+Profiling Switches	Перемикач╕ проф╕лювання
+Additional compiler args	Додатков╕ аргументи
+Use another console	╤нша консоль
+Debuggee Redirection	Перенаправлення вводу
+Remote machine name	В╕ддалена машина
+Remote port number	Порт
+Remote directory	В╕ддалена тека
+Create backup files	Створювати резервн╕ коп╕╖
+Insert mode	Режим вставки
+Auto indent mode	Автов╕дступ
+Use tab characters	Символи табуляц╕╖
+Backspace unindents	Backspace зменшу╓ в╕дступ
+Persistent blocks	Пост╕йн╕ блоки
+Overwrite blocks	Зам╕на блок╕в
+Syntax highlight	П╕дсв╕чування синтаксису
+Show line indents	Показувати в╕дступи
+Vertical blocks	Вертикальн╕ блоки
+Highlight column	П╕дсв╕чувати стовпець
+Highlight row	П╕дсв╕чувати рядок
+Auto-closing brackets	Автозакриття дужок
+Keep trailing spaces	Збер╕гати к╕нцев╕ проб╕ли
+Editor options	Опц╕╖ редактора
+Tab size	Розм╕р табуляц╕╖
+Indent size	Розм╕р в╕дступу
+Units	Модул╕
+Labels	М╕тки
+Constants	Стал╕
+Types	Типи
+Variables	Зм╕нн╕
+Procedures	Процедури
+Inherited	Успадкован╕
+Symbols	Символи
+New browser	Новий огляд
+Replace current	Зам╕нити поточний
+Scope	Область
+Reference	Посилання
+Display	Показ
+Video mode	В╕деорежим
+Current directory	Поточна тека
+Config file directory	Тека налаштувань
+Desktop file	Файл столу
+Editor files	Файли редактора
+Environment	Середовище
+Desktop	Ст╕л
+Auto save	Автозбереження
+Auto track source	Автостеження за кодом
+Close on go to source	Закрити п╕сля переходу
+Change dir on open	Зм╕нювати теку при в╕дкритт╕
+Options	Опц╕╖
+Show clock	Показувати годинник
+Show heap monitor	Показувати купу
+History lists	╤стор╕я
+Clipboard content	Вм╕ст буфера
+Watch expressions	Вирази спостереження
+Breakpoints	Точки зупину
+Open windows	В╕дкрит╕ в╕кна
+Symbol information	В╕домост╕ про символи
+Return to last directory	Повертатись до теки
+Preserved across sessions	Збер╕гати м╕ж сеансами
+Mouse double click	Подв╕йний кл╕к
+Reverse mouse buttons	Пом╕няти кнопки миш╕
+Nothing	Н╕чого
+Go to cursor	До курсора
+Evaluate	Обчислити
+Add watch	Додати спостереження
+Browse symbol	Оглянути символ
+Windows	В╕кна
+Help files	Файли дов╕дки
+Help file name	Файл дов╕дки
+Title	Назва
+Compiler Version	Верс╕я комп╕лятора
+Text to find	Що шукати
+Grep arguments	Аргументи grep
+Program titles	Назви програм
+Program path	Шлях до програми
+Command line	Командний рядок
+Enter program argument	Аргумент програми
+Debugger	Налагоджувач
+Case sensitive	З урахуванням рег╕стру
+Whole words only	Лише ц╕л╕ слова
+Use regular expr.	Регулярн╕ вирази
+Direction	Напрям
+Forward	Вперед
+Backward	Назад
+Global	Усюди
+Selected text	Вид╕лений текст
+Origin	Початок
+From cursor	В╕д курсора
+Entire scope	Усе
+New text	Новий текст
+Prompt on replace	Питати при зам╕н╕
+Enter new line number	Номер рядка
+# Кнопки й сп╕льн╕ слова Free Vision
+Cancel	Скасувати
+Ok	Гаразд
+OK	Гаразд
+Yes	Так
+No	Н╕
+Open	В╕дкрити
+Save As	Зберегти як
+Save as	Зберегти як
+Delete	Видалити
+Change all	Зам╕нити вс╕
+Copy existing	Коп╕ювати наявне
+ Create new  	 Створити нове
+Files	Файли
+Drives	Диски
+Directory	Тека
+Directory name	╤м'я теки
+Directory tree	Дерево тек
+Chdir	Зм╕нити теку
+Change Directory	Зм╕на теки
+Confirm	П╕дтвердження
+Error	Помилка
+Warning	Увага
+Information	В╕домост╕
+Search string not found.	Рядок не знайдено.
+Replace this occurrence?	Зам╕нити цей зб╕г?
+Invalid directory.	Нед╕йсна тека.
+Invalid drive or directory.	Нед╕йсний диск або тека.
+Invalid file name.	Нед╕йсне ╕м'я файлу.
+Too many files.	Забагато файл╕в.
+Untitled	Без назви
+Fatal	Фатальна
+Note	Прим╕тка
+Hint	П╕дказка
+Compiling %s	Зб╕рка %s
+Linking %s	Компонування %s
+Done.	Готово.
+Failed to compile...	Зб╕рка не вдалась...
+Compilation aborted...	Зб╕рку скасовано...
+Please wait...	Зачекайте...
+Press ESC to cancel	Esc скасову╓
+Compile successful: Press any key	Зб╕рка вдала: натисн╕ть клав╕шу
+Compile failed	Зб╕рка не вдалась
+Compile aborted	Зб╕рку скасовано
+Can't open %s	Не вдалось в╕дкрити %s
+Can't find %s	Не знайдено %s
+Can't create %s	Не вдалось створити %s
+Error reading file %s	Помилка читання %s
+Error creating file %s	Помилка створення %s
+Error writing to file %s	Помилка запису %s
+Loading %s	Завантаження %s
+Storing %s	Збереження %s
+Closing %s	Закриття %s
+Running...	Викону╓ться...
+Starting debugger	Запуск налагоджувача
+Save untitled file?	Зберегти файл без назви?
+Not enough memory for this operation.	Не вистача╓ пам'ят╕.
+Jan	с╕ч
+Feb	лют
+Mar	бер
+Apr	кв╕
+May	тра
+Jun	чер
+Jul	лип
+Aug	сер
+Sep	вер
+Oct	жов
+Nov	лис
+Dec	гру
+# Пов╕домлення й п╕дказки рядка стану
+"%s" is already in the list	"%s" уже в списку
+A template named "%s" is already in the list	Шаблон "%s" уже ╓ в списку
+Macro	Макрос
+Procedure	Процедура
+Conditional	Умовна
+Info	В╕домост╕
+Status	Стан
+Used	Вжито
+Tried	Спроба
+Debug	В╕дладка
+Loading %s unit	Завантаження модуля %s
+Oooops, nothing to compile.	Н╕чого збирати.
+Can't compile unsaved file.	Не можна збирати незбережений файл.
+could not create %s	не вдалось створити %s
+There are more errors in file %s	╢ ще помилки у файл╕ %s
+First compilation of %s	Перша зб╕рка %s
+Recompiling because of %s	Перезб╕рка через %s
+Error in external compilation	Помилка зовн╕шньо╖ зб╕рки
+Executable running remotely on 	Програма працю╓ в╕ддалено на 
+Connecting to 	З'╓днання з 
+Getting info from 	Читання в╕домостей з 
+Executable running in another window..	Програма працю╓ в ╕ншому в╕кн╕..
+Oooops, nothing to debug.	Н╕чого налагоджувати.
+Reading desktop file...	Читання файлу столу...
+Writing desktop file...	Запис файлу столу...
+Reading desktop contents...	Читання вм╕сту столу...
+Storing desktop contents...	Збереження вм╕сту столу...
+Reading history...	Читання ╕стор╕╖...
+Storing history...	Збереження ╕стор╕╖...
+Reading watches...	Читання спостережень...
+Storing watches...	Збереження спостережень...
+Reading breakpoints...	Читання точок зупину...
+Storing breakpoints...	Збереження точок зупину...
+Reading CodeComplete wordlist...	Читання сл╕в автодоповнення...
+Writing CodeComplete wordlist...	Запис сл╕в автодоповнення...
+Reading CodeTemplates...	Читання шаблон╕в коду...
+Writing CodeTemplates...	Запис шаблон╕в коду...
+Reading Last directory to return...	Читання останньо╖ теки...
+Writing Last directory to return...	Запис останньо╖ теки...
+Reading symbol information...	Читання в╕домостей про символи...
+Storing symbol information...	Збереження в╕домостей про символи...
+Failed to replace desktop file.	Не вдалось зам╕нити файл столу.
+Error storing desktop file version	Помилка збереження верс╕╖ файлу столу
+Error loading history	Помилка читання ╕стор╕╖
+Error storing history	Помилка збереження ╕стор╕╖
+Error loading custom keys	Помилка читання клав╕ш
+Error storing custom keys	Помилка збереження клав╕ш
+Error loading watches	Помилка читання спостережень
+Error storing watches	Помилка збереження спостережень
+Error loading breakpoints	Помилка читання точок зупину
+Error storing breakpoints	Помилка збереження точок зупину
+Error loading desktop	Помилка читання столу
+Error storing desktop	Помилка збереження столу
+Error loading flags	Помилка читання прапор╕в
+Error writing flags	Помилка запису прапор╕в
+Error reading video mode	Помилка читання в╕деорежиму
+Error storing video mode	Помилка збереження в╕деорежиму
+Error loading CodeTemplates	Помилка читання шаблон╕в коду
+Error writing CodeTemplates	Помилка запису шаблон╕в коду
+Error loading Last directory to return	Помилка читання останньо╖ теки
+Error writing Last directory to return	Помилка запису останньо╖ теки
+Error loading symbol information	Помилка читання в╕домостей про символи
+Error storing symbol information	Помилка збереження в╕домостей про символи
+Error loading CodeComplete wordlist	Помилка читання сл╕в автодоповнення
+Error writing CodeComplete wordlist	Помилка запису сл╕в автодоповнення
+Invalid desktop version. Desktop layout lost.	Нед╕йсна верс╕я столу. Розкладку втрачено.
+Save previous screen as Ansi File	Зберегти попередн╕й екран як Ansi
+Click to select upper left corner; Escape to cancel; Enter to select (0,0)	Клацн╕ть л╕вий верхн╕й кут; Esc скасу╓; Enter обере (0,0)
+Click to select lower right corner; Escape to cancel; Enter to select (maxX,maxY)	Клацн╕ть правий нижн╕й кут; Esc скасу╓; Enter обере (maxX,maxY)
+Opening source file... (%s)	В╕дкриття файлу... (%s)
+Reading %s into editor...	Читання %s у редактор...
+Sorry, modal help not yet implemented.	Модальну дов╕дку ще не зроблено.
+Indexing file %s	╤ндексац╕я файлу %s
+Loading help files...	Завантаження файл╕в дов╕дки...
+Loading help file...	Завантаження файлу дов╕дки...
+Building Help Index...	Побудова покажчика дов╕дки...
+Locating topic...	Пошук теми...
+Failed to load help file %s	Не вдалось завантажити дов╕дку %s
+System menu	Системне меню
+Refresh and redraw display	Оновити й перемалювати екран
+Show version and copyright information	Верс╕я й авторськ╕ права
+File management commands (Open, New, Save, etc.)	Команди для файл╕в (в╕дкрити, новий, зберегти)
+Create a new file in a new edit window	Новий файл у новому в╕кн╕
+Create a new file using a code template	Новий файл ╕з шаблону коду
+Locate and open a file in an edit window	Знайти й в╕дкрити файл у в╕кн╕
+Save the file in the active edit window	Зберегти файл активного в╕кна
+Save the current file under a different name, directory or drive	Зберегти файл п╕д ╕ншою назвою чи в ╕ншу теку
+Save all modified files	Зберегти вс╕ зм╕нен╕ файли
+Print current file	Друкувати поточний файл
+Setup printer output device	Налаштувати пристр╕й друку
+Choose a new default directory	Обрати нову поточну теку
+Temporarily exit to shell	Тимчасово вийти в оболонку
+Exit the IDE	Вийти з IDE
+Clipboard editing commands	Команди буфера обм╕ну
+Undo the previous editor operation	Скасувати попередню д╕ю редактора
+Redo the previously undone editor operation	Повторити скасовану д╕ю
+Remove the selected text and put it in the clipboard	Вир╕зати вид╕лений текст у буфер
+Copy the selected text in the clipboard	Скоп╕ювати вид╕лений текст у буфер
+Insert selected text from the clipboard at the cursor position	Вставити текст ╕з буфера в позиц╕ю курсора
+Copy the selected text in AROS clipboard	Скоп╕ювати вид╕лене в буфер AROS
+Insert selected text from AROS clipboard at the cursor position	Вставити з буфера AROS
+Copy the selected text to the system clipboard	Скоп╕ювати вид╕лене в буфер системи
+Insert selected text from the system clipboard at the cursor position	Вставити з буфера системи
+Copy the selected text in windows clipboard	Скоп╕ювати вид╕лене в буфер системи
+Insert selected text from windows clipboard at the cursor position	Вставити з буфера системи
+Delete the selected text	Видалити вид╕лений текст
+Select the whole text	Вид╕лити весь текст
+Unselect everything	Зняти вид╕лення
+Open then clipboard window	Показати в╕кно буфера
+Insert line comment in front of each selected line	Закоментувати вид╕лен╕ рядки
+Remove line comment (if any) from beginning of every selected line	Розкоментувати вид╕лен╕ рядки
+Text and symbols search commands	Команди пошуку тексту й символ╕в
+Search for text	Знайти текст
+Search for text and replace it with new text	Знайти текст ╕ зам╕нити новим
+Repeat the last Replace command (%s with %s)	Повторити зам╕ну (%s на %s)
+Repeat the last Search  command (%s)	Повторити пошук (%s)
+Move the cursor to a specified line number	Перейти до вказаного рядка
+Open a browser displaying all objects in the program	Огляд ус╕х об'╓кт╕в програми
+Open a browser displaying all modules of the program	Огляд ус╕х модул╕в програми
+Open a browser displaying all global symbols in the program	Огляд ус╕х глобальних символ╕в
+Open a browser a current word (not yet scope sensitive)	Огляд слова п╕д курсором
+Execution and parameters	Виконання й параметри
+Run the current program	Запустити поточну програму
+Set directory that will be used as current working directory at execution	Тека, поточна п╕д час виконання
+Set command-line parameters passed to program at execution	Параметри командного рядка програми
+Reset Program	Скинути програму
+Go on until Cursor position	Виконувати до позиц╕╖ курсора
+Go on until end of current function	Виконувати до к╕нця функц╕╖
+Switch to the full-screen user output	Повноекранний вив╕д програми
+Compile, build & make	Зб╕рка програми
+Compile the current source file	Скомп╕лювати поточний файл
+Rebuild source file and all other files that have been modified	Перез╕брати зм╕нен╕ файли
+Rebuild program and all available source files	Перез╕брати програму й ус╕ файли
+Select target platform to compile for	Обрати ц╕льову платформу
+Define the file that is the focus of Make and Build	Головний файл зб╕рки
+Clear the file previously set to Primary	Скинути головний файл зб╕рки
+Show compiler messages and program information	Пов╕домлення комп╕лятора й в╕домост╕
+Show compiler messages window	Показати в╕кно пов╕домлень комп╕лятора
+Debug Program	Налагодження програми
+Toggles Breakpoint	Поставити чи зняти точку зупину
+Create a new breakpoint	Нова точка зупину
+Edit focused breakpoint	Зм╕нити вибрану точку зупину
+Delete focused breakpoint	Видалити вибрану точку зупину
+Open direct window to GDB	Пряме в╕кно до GDB
+Add a new expression to watch	Додати вираз для спостереження
+Open the Watches Window	В╕кно спостережень
+Show call stack	Показати стек виклик╕в
+Edit breakpoints	Зм╕нити точки зупину
+User installed tools	╤нструменти користувача
+Show calculator	Показати калькулятор
+Run grep	Запустити grep
+Edit source	Зм╕нити код
+Open the Registers Window	В╕кно рег╕стр╕в
+Open the FPU Registers Window	В╕кно рег╕стр╕в сп╕впроцесора
+Open the Vector Registers Window	В╕кно векторних рег╕стр╕в
+Open the message window	В╕кно пов╕домлень
+Jumps to the next message in the Message Window	До наступного пов╕домлення
+Jumps to the previous message in the Message Window	До попереднього пов╕домлення
+User installed tool	╤нструмент користувача
+Show ASCII table	Показати таблицю ASCII
+Setting for compiler, editor, mouse, etc.	Налаштування комп╕лятора, редактора, миш╕
+Select settings for normal, debug or release version	Налаштування звичайно╖, в╕дладково╖ чи випускно╖ зб╕рки
+Set default compiler directives and conditional defines	Директиви комп╕лятора й умовн╕ визначення
+Set default stack and heap sizes for generated programs	Розм╕ри стеку й купи програм
+Set linker options	Опц╕╖ компонувальника
+Set debug information options	Опц╕╖ налагоджувальних даних
+Set remote protocol parameters	Параметри в╕ддаленого протоколу
+Transfer executable to remote target	Передати програму на в╕ддалену ц╕ль
+Set paths for units, include, object and generated files	Шляхи до модул╕в ╕ файл╕в
+Specify global browser settings	Глобальн╕ налаштування оглядача
+Reload file modified on disk	Перезавантажити файл, зм╕нений на диску
+Create or change tools	Створити чи зм╕нити ╕нструменти
+Specify environment settings	Налаштування середовища
+Specify preferences settings	Налаштування уподобань
+Specify default editor settings	Налаштування редактора
+Specify CodeComplete keywords	Слова автодоповнення
+Specify CodeTemplates	Шаблони коду
+Specify mouse settings	Налаштування миш╕
+Specify desktop settings	Налаштування столу
+Permanently change default startup options	Зм╕нити параметри запуску
+Customize IDE colors for windows, menus, editors, etc.	Кольори в╕кон, меню й редактор╕в
+Load a previously saved options file	Завантажити файл опц╕й
+Save all the changes made in the options menu	Зберегти вс╕ зм╕ни опц╕й
+Save all the changes made under a different name	Зберегти зм╕ни п╕д ╕ншою назвою
+Windows management commands	Команди керування в╕кнами
+Arrange windows on desktop by tiling	Розкласти в╕кна моза╖кою
+Arrange windows on desktop by cascading	Розкласти в╕кна каскадом
+Arrange windows on desktop by stepping	Розкласти в╕кна сходинками
+Close all windows on the desktop	Закрити вс╕ в╕кна
+Change the size/position of the active window	Зм╕нити розм╕р чи м╕сце в╕кна
+Enlarge or restore the size of the active window	Розгорнути чи повернути в╕кно
+Make the next window active	Перейти до наступного в╕кна
+Make the previous window active	Перейти до попереднього в╕кна
+Hide the current window	Сховати поточне в╕кно
+Close the active window	Закрити активне в╕кно
+Show a list of all open windows	Список ус╕х в╕кон
+Show contents of user screen in a window	Показати екран програми у в╕кн╕
+Get online help	Дов╕дка
+Show table of contents for Online Help	Зм╕ст дов╕дки
+Show index for Online Help	Покажчик дов╕дки
+Display help on the word at cursor	Дов╕дка про слово п╕д курсором
+Redisplay the last-viewed Online Help screen	Повернутись до попередньо╖ теми дов╕дки
+How to use Online Help	Як користуватись дов╕дкою
+Install or remove installed help files	Додати чи прибрати файли дов╕дки
+Attempt to open the file indicated by the word at cursor	В╕дкрити файл, названий п╕д курсором
+Attempt to browse the symbol at cursor	Оглянути символ п╕д курсором
+Specify editor settings	Налаштування редактора
+Raw GDB communication window	В╕кно обм╕ну з GDB
+Show mixed Assembly/Source window	В╕кно коду й асемблера
+All current breakpoints	Ус╕ точки зупину
+Error while printing	Помилка друку
+Impossible to reach current cursor	Курсор недосяжний
+Impossible to set breakpoints here	Тут не можна ставити точку зупину
+Oooops, nothing to run.	Н╕чого запускати.
+Can't run a unit	Модуль не запустити
+Can't run a library	Б╕бл╕отеку не запустити
+Error cannot run shell	Не вдалось запустити оболонку
+Sorry, user screen not available.	Екран програми недоступний.
+No debug info available.	Нема╓ налагоджувальних даних.
+No debugger support available.	Нема╓ п╕дтримки налагоджувача.
+Invalid filename %s	Нед╕йсне ╕м'я файлу %s
+No templates available.	Шаблон╕в нема╓.
+Too many symbols. Can't display all of them.	Забагато символ╕в, ус╕ не показати.
+Can't open config file.	Не вдалось в╕дкрити файл налаштувань.
+Error saving config file.	Помилка збереження налаштувань.
+hidden	сховано
+Error parsing tool params.	Помилка параметр╕в ╕нструмента.
+Executing tool %s ...	Виконання ╕нструмента %s ...
+Error reading output.	Помилка читання виводу.
+Executing filter for %s ...	Виконання ф╕льтра для %s ...
+Can't find filtered output.	В╕дф╕льтрованого виводу нема╓.
+Error processing filtered output.	Помилка обробки виводу.
+Error executing filter %s	Помилка ф╕льтра %s
+Error executing tool %s	Помилка ╕нструмента %s
+Filter execution successful. Exit code = %d	Ф╕льтр виконано. Код виходу = %d
+Tool execution successful. Exit code = %d	╤нструмент виконано. Код виходу = %d
+Grep program not found	Програму grep не знайдено
+Running Grep -n %s	Викону╓ться grep -n %s
+File %s already exists. Overwrite?	Файл %s ╕сну╓. Зам╕нити?
+Create keyword index from help file?	Створити покажчик сл╕в ╕з дов╕дки?
+Please wait while creating index...	Зачекайте, створю╓ться покажчик...
+Building index file %s	Створення покажчика %s
+%s doesn't contain any links, thus it isn't suitable for indexing.	%s без посилань, для покажчика не п╕дходить.
+Storing HTML index in %s	Збереження покажчика HTML у %s
+Error storing index data (%d)	Помилка збереження покажчика (%d)
+<no values available>	<значень нема╓>
+<debugger error>	<помилка налагоджувача>
+Automatically created file, don't edit.	Створено автоматично, не зм╕нюйте.
+No Browser info available	Нема╓ даних оглядача
+Size in memory	Розм╕р у пам'ят╕
+Size on stack	Розм╕р у стеку
+Used first in	Уперше вжито в
+Main source	Головний файл
+Source files	Файли коду
+Required parameter missing in [%s]	Нема╓ потр╕бного параметра в [%s]
+Required property missing in [%s]	Нема╓ потр╕бно╖ властивост╕ в [%s]
+Unknown type in [%s]	Нев╕домий тип у [%s]
+%s property missing in [%s]	Нема╓ властивост╕ %s у [%s]
+Invalid number of items in [%s]	Нед╕йсна к╕льк╕сть елемент╕в у [%s]
+Invalid mark index (%d)	Нед╕йсний номер закладки (%d)
+Mark %d not set.	Закладку %d не встановлено.
+Fold bounds are not valid	Нед╕йсн╕ меж╕ згортки
+Error reading file %s.	Помилка читання файлу %s.
+Error writing file %s.	Помилка запису файлу %s.
+Error saving file %s.	Помилка збереження файлу %s.
+Error creating file %s.	Помилка створення файлу %s.
+%s has been modified. Save?	%s зм╕нено. Зберегти?
+Reading windows clipboard	Читання буфера системи
+Copying to windows clipboard	Коп╕ювання в буфер системи
+Pasting clipboard	Вставка з буфера
+Copying to clipboard	Коп╕ювання в буфер
+Cutting	Вир╕зання
+Help index	Покажчик дов╕дки
+No help available for this topic.	Для ц╕╓╖ теми дов╕дки нема╓.
+Page not available	Стор╕нка недоступна
+Sorry, can't access the URL: %s ...	Нема╓ доступу до %s ...

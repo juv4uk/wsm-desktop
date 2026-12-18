@@ -1,55 +1,55 @@
-# п÷я─п╬я┌п╬п╨п╬п╩ read-only п©п╣я─п╣п╡я√я─п╨п╦ PCIe AER я┌п╟ devlink health
+# Протокол read-only перев╕рки PCIe AER та devlink health
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- п║я┌п╟я┌я┐я│: **proposed / validation protocol**
-- п÷п╬п╡Б─≥я▐п╥п╟п╫п╟ п╥п╟п╢п╟я┤п╟: [#69](https://github.com/juv4uk/wsm-desktop/issues/69)
-- п°п╟я┌я─п╦я├я▐ я┌п╣я│я┌я┐п╡п╟п╫п╫я▐: [#8](https://github.com/juv4uk/wsm-desktop/issues/8)
+- Статус: **proposed / validation protocol**
+- Пов~язана задача: [#69](https://github.com/juv4uk/wsm-desktop/issues/69)
+- Матриця тестування: [#8](https://github.com/juv4uk/wsm-desktop/issues/8)
 - Upstream tooling audit: [#4](https://github.com/juv4uk/wsm-desktop/issues/4)
 - Driver/runtime evidence: [#16](https://github.com/juv4uk/wsm-desktop/issues/16)
 - Topology relationships: [#18](https://github.com/juv4uk/wsm-desktop/pull/42)
 
-## 1. п÷я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ я┌п╟ п╪п╣п╤я√
+## 1. Призначення та меж╕
 
-п÷я─п╬я┌п╬п╨п╬п╩ п╬п©п╦я│я┐я■, я▐п╨ WSM п╪п╬п╤п╣ п╩п╬п╨п╟п╩я▄п╫п╬ я┤п╦я┌п╟я┌п╦ п╢п╬я│я┌я┐п©п╫я√ PCIe Advanced Error Reporting (AER) counters я√, п╥п╟ п╫п╟я▐п╡п╫п╬я│я┌я√ п╡я√п╢п©п╬п╡я√п╢п╫п╬пЁп╬ п╢я─п╟п╧п╡п╣я─п╟, я│я┌п╟п╫ `devlink health`.
+Протокол опису╓, як WSM може локально читати доступн╕ PCIe Advanced Error Reporting (AER) counters ╕, за наявност╕ в╕дпов╕дного драйвера, стан `devlink health`.
 
-п╕п╣ п╢я√п╟пЁп╫п╬я│я┌п╦я┤п╫я√ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐, п╟ п╫п╣ я│п╣я─я┌п╦я└я√п╨п╟я┌ я│п©я─п╟п╡п╫п╬я│я┌я√ PCIe, п╫п╣ я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫п╦п╧ я┌п╣я│я┌ п©я─п╦я│я┌я─п╬я▌ п╧ п╫п╣ пЁп╩п╬п╠п╟п╩я▄п╫п╦п╧ verdict я│я┐п╪я√я│п╫п╬я│я┌я√. п²п╣п╫я┐п╩я▄п╬п╡п╦п╧ п╩я√я┤п╦п╩я▄п╫п╦п╨ я│п╟п╪ п©п╬ я│п╬п╠я√ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄, я┴п╬ п╨п╬п╫п╨я─п╣я┌п╫п╦п╧ endpoint п╫п╣я│п©я─п╟п╡п╫п╦п╧; п╫я┐п╩я▄п╬п╡п╦п╧ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄, я┴п╬ link п╟п╠п╬ п©я─п╦я│я┌я─я√п╧ п╥п╢п╬я─п╬п╡п╦п╧.
+Це д╕агностичн╕ спостереження, а не сертиф╕кат справност╕ PCIe, не функц╕ональний тест пристрою й не глобальний verdict сум╕сност╕. Ненульовий л╕чильник сам по соб╕ не доводить, що конкретний endpoint несправний; нульовий не доводить, що link або пристр╕й здоровий.
 
-п╕п╣п╧ п╢п╬п╨я┐п╪п╣п╫я┌ п╡п╦п╥п╫п╟я┤п╟я■ п╩п╦я┬п╣ read-only п©я─п╬я┌п╬п╨п╬п╩ п╢п╬п╨п╟п╥я√п╡ я√ acceptance cases, п╟ п╫п╣ я─п╣п╟п╩я√п╥п╟я├я√я▌ п╥п╠п╬я─я┐. п²п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦ schemas/, wsm_hwcheck/, collector п╟п╠п╬ installer verdict logic я┐ п╪п╣п╤п╟я┘ я├я▄п╬пЁп╬ п©я─п╬я┌п╬п╨п╬п╩я┐; я─п╣п╟п╩я√п╥п╟я├я√п╧п╫я√ п╥п╪я√п╫п╦ п©п╬я┌я─п╣п╠я┐я▌я┌я▄ п╬п╨я─п╣п╪п╬пЁп╬ п©п╬пЁп╬п╢п╤п╣п╫п╫я▐ п╥ п╡п╩п╟я│п╫п╦п╨п╟п╪п╦ #5/#6/#16/#18.
+Цей документ визнача╓ лише read-only протокол доказ╕в ╕ acceptance cases, а не реал╕зац╕ю збору. Не зм╕нювати schemas/, wsm_hwcheck/, collector або installer verdict logic у межах цього протоколу; реал╕зац╕йн╕ зм╕ни потребують окремого погодження з власниками #5/#6/#16/#18.
 
-п░п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦п╧ preflight п╩п╦я┬п╟я■я┌я▄я│я▐ read-only. п≈п╟п╠п╬я─п╬п╫п╣п╫я√ `setpci`, error injection, stress/throughput tests, link retraining, device reset, driver reload, firmware update/flash я┌п╟ recovery п©я─п╬я├п╣п╢я┐я─п╦.
+Автоматичний preflight лиша╓ться read-only. Заборонен╕ `setpci`, error injection, stress/throughput tests, link retraining, device reset, driver reload, firmware update/flash та recovery процедури.
 
-## 2. PCIe AER: п╢п╬я│я┌я┐п©п╫я√ п╩я√я┤п╦п╩я▄п╫п╦п╨п╦
+## 2. PCIe AER: доступн╕ л╕чильники
 
-п■п╩я▐ AER-capable PCI functions я▐п╢я─п╬ п╪п╬п╤п╣ п╣п╨я│п©п╬п╫я┐п╡п╟я┌п╦ я┌п╟п╨я√ attributes я┐ `/sys/bus/pci/devices/<BDF>/`:
+Для AER-capable PCI functions ядро може експонувати так╕ attributes у `/sys/bus/pci/devices/<BDF>/`:
 
-| Attribute | п≈п╪я√я│я┌ | п├п╫я┌п╣я─п©я─п╣я┌п╟я├я√я▐ |
+| Attribute | Зм╕ст | ╤нтерпретац╕я |
 | --- | --- | --- |
-| `aer_dev_correctable` | Correctable ERR_COR events, п©п╬п╡я√п╢п╬п╪п╩п╣п╫я√ я├я√я■я▌ PCI function | Correctable errors; п╟п©п╟я─п╟я┌п╫п╦п╧/п©я─п╬пЁя─п╟п╪п╫п╦п╧ я│я┌п╣п╨ п╪п╬п╤п╣ п╡п╦п©я─п╟п╡п╦я┌п╦ я≈я┘ п╠п╣п╥ п╡я┌я─п╟я┌п╦ я└я┐п╫п╨я├я√я≈ |
-| `aer_dev_nonfatal` | Uncorrectable non-fatal events, п©п╬п╡я√п╢п╬п╪п╩п╣п╫я√ я├я√я■я▌ PCI function | п·п╨я─п╣п╪п╦п╧ п╨п╩п╟я│ uncorrectable errors; я│п╟п╪ п©п╬ я│п╬п╠я√ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ п╡я√п╢п╪п╬п╡я┐ п©я─п╦я│я┌я─п╬я▌ |
-| `aer_dev_fatal` | Uncorrectable fatal events, п©п╬п╡я√п╢п╬п╪п╩п╣п╫я√ я├я√я■я▌ PCI function | Fatal errors, п©п╬п╡я√п╢п╬п╪п╩п╣п╫я√ я├п╦п╪ п╨п╬п╪п©п╬п╫п╣п╫я┌п╬п╪ |
-| `aer_rootport_total_err_cor` | ERR_COR messages, п╬я┌я─п╦п╪п╟п╫я√ Root Port | п║я┐п╨я┐п©п╫п╣ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ Root Port, п╫п╣ п╩я√я┤п╦п╩я▄п╫п╦п╨ п╬п╢п╫п╬пЁп╬ endpoint |
-| `aer_rootport_total_err_nonfatal` | ERR_NONFATAL messages, п╬я┌я─п╦п╪п╟п╫я√ Root Port | п║я┐п╨я┐п©п╫п╣ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ Root Port п╢п╩я▐ п╧п╬пЁп╬ PCIe hierarchy |
-| `aer_rootport_total_err_fatal` | ERR_FATAL messages, п╬я┌я─п╦п╪п╟п╫я√ Root Port | п║я┐п╨я┐п©п╫п╣ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ Root Port п╢п╩я▐ п╧п╬пЁп╬ PCIe hierarchy |
+| `aer_dev_correctable` | Correctable ERR_COR events, пов╕домлен╕ ц╕╓ю PCI function | Correctable errors; апаратний/програмний стек може виправити ╖х без втрати функц╕╖ |
+| `aer_dev_nonfatal` | Uncorrectable non-fatal events, пов╕домлен╕ ц╕╓ю PCI function | Окремий клас uncorrectable errors; сам по соб╕ не доводить в╕дмову пристрою |
+| `aer_dev_fatal` | Uncorrectable fatal events, пов╕домлен╕ ц╕╓ю PCI function | Fatal errors, пов╕домлен╕ цим компонентом |
+| `aer_rootport_total_err_cor` | ERR_COR messages, отриман╕ Root Port | Сукупне спостереження Root Port, не л╕чильник одного endpoint |
+| `aer_rootport_total_err_nonfatal` | ERR_NONFATAL messages, отриман╕ Root Port | Сукупне спостереження Root Port для його PCIe hierarchy |
+| `aer_rootport_total_err_fatal` | ERR_FATAL messages, отриман╕ Root Port | Сукупне спостереження Root Port для його PCIe hierarchy |
 
-Device-level attributes п╢п╬я│я┌я┐п©п╫я√ п╩п╦я┬п╣ п╢п╩я▐ п╨п╬п╪п©п╬п╫п╣п╫я┌я√п╡, п╢п╣ я▐п╢я─п╬ п╣п╨я│п©п╬п╫я┐я■ AER statistics. Root-port totals п╢п╬я│я┌я┐п©п╫я√ п╩п╦я┬п╣ п╢п╩я▐ п╡я√п╢п©п╬п╡я√п╢п╫п╦я┘ AER-capable Root Ports / Root Complex Event Collectors. п├п╫я┬я√ attributes п╪п╬п╤я┐я┌я▄ п╠я┐я┌п╦ п╡я√п╢я│я┐я┌п╫я√ я┤п╣я─п╣п╥ п╪п╬п╤п╩п╦п╡п╬я│я┌я√ п©я─п╦я│я┌я─п╬я▌, я▐п╢я─п╟ п╟п╠п╬ п©п╩п╟я┌я└п╬я─п╪п╦.
+Device-level attributes доступн╕ лише для компонент╕в, де ядро експону╓ AER statistics. Root-port totals доступн╕ лише для в╕дпов╕дних AER-capable Root Ports / Root Complex Event Collectors. ╤нш╕ attributes можуть бути в╕дсутн╕ через можливост╕ пристрою, ядра або платформи.
 
-**п║я┌п╟я┌я┐я│ ABI:** я├я√ sysfs attributes п╥п╟п╢п╬п╨я┐п╪п╣п╫я┌п╬п╡п╟п╫я√ п╡ Linux `Documentation/ABI/testing/sysfs-bus-pci-devices-aer`, я┌п╬п╠я┌п╬ п╫п╟п╩п╣п╤п╟я┌я▄ п╢п╬ testing ABI, п╟ п╫п╣ п╢п╬ пЁп╟я─п╟п╫я┌п╬п╡п╟п╫п╬ я│я┌п╟п╠я√п╩я▄п╫п╬пЁп╬ sysfs API. п┤я┘п╫я▐ п╫п╟я▐п╡п╫я√я│я┌я▄, п╫п╟п╥п╡п╟ п╟п╠п╬ я└п╬я─п╪п╟я┌ п╪п╬п╤я┐я┌я▄ п╥п╪я√п╫я▌п╡п╟я┌п╦я│я▐ п╪я√п╤ kernel releases. п п╬п╤п╫п╣ evidence record п╪п╟я■ п╥п╠п╣я─я√пЁп╟я┌п╦ `kernel_release`, я┌п╬я┤п╫я┐ п╫п╟п╥п╡я┐ attribute, BDF п╢п╤п╣я─п╣п╩п╟ я┌п╟ я─п╣п╥я┐п╩я▄я┌п╟я┌ я┤п╦я┌п╟п╫п╫я▐. п╞п╨я┴п╬ attribute п╡я√п╢я│я┐я┌п╫я√п╧, п©п╣я─п╣п╧п╪п╣п╫п╬п╡п╟п╫п╦п╧ п╟п╠п╬ п╧п╬пЁп╬ я└п╬я─п╪п╟я┌ п╫п╣ я─п╬п╥п©я√п╥п╫п╟п╫п╬, я─п╣п╥я┐п╩я▄я┌п╟я┌ Б─■ `unknown/not-collected`; п╫п╣ п©я√п╢п╪я√п╫я▐я┌п╦ п╧п╬пЁп╬ п╫я┐п╩п╣п╪ я√ п╫п╣ п╡пЁп╟п╢я┐п╡п╟я┌п╦ п╫п╬п╡я┐ п╫п╟п╥п╡я┐.
+**Статус ABI:** ц╕ sysfs attributes задокументован╕ в Linux `Documentation/ABI/testing/sysfs-bus-pci-devices-aer`, тобто належать до testing ABI, а не до гарантовано стаб╕льного sysfs API. ╥хня наявн╕сть, назва або формат можуть зм╕нюватися м╕ж kernel releases. Кожне evidence record ма╓ збер╕гати `kernel_release`, точну назву attribute, BDF джерела та результат читання. Якщо attribute в╕дсутн╕й, перейменований або його формат не розп╕знано, результат - `unknown/not-collected`; не п╕дм╕няти його нулем ╕ не вгадувати нову назву.
 
-### 2.1 п я─п╦я┌п╦я┤п╫я√ я│п╣п╪п╟п╫я┌п╦я┤п╫я√ п╬п╠п╪п╣п╤п╣п╫п╫я▐
+### 2.1 Критичн╕ семантичн╕ обмеження
 
-1. AER counters п╡я√п╢п╬п╠я─п╟п╤п╟я▌я┌я▄ п©п╬п╪п╦п╩п╨п╦, п©п╬п╠п╟я┤п╣п╫я√ п╟п╠п╬ п©п╬п╡я√п╢п╬п╪п╩п╣п╫я√ я│п╟п╪п╣ я┌п╦п╪ п╨п╬п╪п©п╬п╫п╣п╫я┌п╬п╪, п╫п╟ я▐п╨п╬п╪я┐ п©я─п╬я┤п╦я┌п╟п╫п╬ counter. Endpoint-п©я─п╬п╠п╩п╣п╪п╟ п╪п╬п╤п╣ п╠я┐я┌п╦ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╟ link partner п╟п╠п╬ Root Port; я│п╟п╪ endpoint п╪п╬п╤п╣ п©п╬п╨п╟п╥я┐п╡п╟я┌п╦ п╫я┐п╩я▄.
-2. Root Port totals п╟пЁя─п╣пЁя┐я▌я┌я▄ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╢п╩я▐ PCIe hierarchy. п▓п╬п╫п╦ п╪п╬п╤я┐я┌я▄ п╡п╨п╩я▌я┤п╟я┌п╦ п©п╬п╪п╦п╩п╨п╦, я▐п╨я√ Root Port п╠п╟я┤п╦я┌я▄ я┐ я│п╬п╠я√; п╫п╣ п©я─п╦п©п╦я│я┐п╡п╟я┌п╦ я≈я┘ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ downstream endpoint.
-3. п·п╢п╦п╫ ERR_COR message п╪п╬п╤п╣ п©я─п╣п╢я│я┌п╟п╡п╩я▐я┌п╦ п╨я√п╩я▄п╨п╟ correctable errors. п╒п╬п╪я┐ `TOTAL_ERR_COR` п╫п╣ п╬п╠п╬п╡Б─≥я▐п╥п╨п╬п╡п╬ п╢п╬я─я√п╡п╫я▌я■ я│я┐п╪я√ п╢п╣я┌п╟п╩я√п╥п╬п╡п╟п╫п╦я┘ п╥п╟п©п╦я│я√п╡.
-4. п▓я√п╢я│я┐я┌п╫я√п╧ п╟п╠п╬ unreadable attribute п╬п╥п╫п╟я┤п╟я■ `not-collected` / `unknown`, п╟ п╫п╣ п╫я┐п╩я▄.
-5. п²п╣п╫я┐п╩я▄п╬п╡п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ я■ я│п╟п╪п╬я│я┌я√п╧п╫п╬я▌ п©я─п╦я┤п╦п╫п╬я▌ п╠п╩п╬п╨я┐п╡п╟я┌п╦ я√п╫я│я┌п╟п╩я▐я├я√я▌; п╡п╬п╫п╬ п╪п╬п╤п╣ п╠я┐я┌п╦ п╫п╟п╨п╬п©п╦я┤п╣п╫п╦п╪ я√я│я┌п╬я─п╦я┤п╫п╦п╪ я│п╦пЁп╫п╟п╩п╬п╪.
-6. п²я┐п╩я▄п╬п╡п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╬п╥п╫п╟я┤п╟я■ п╩п╦я┬п╣ я┌п╣, я┴п╬ я│п╟п╪п╣ я├п╣п╧ counter п©п╬п╨п╟п╥я┐я■ п╫я┐п╩я▄, п╟ п╫п╣ п╥п╟пЁп╟п╩я▄п╫я┐ я│п©я─п╟п╡п╫я√я│я┌я▄.
+1. AER counters в╕дображають помилки, побачен╕ або пов╕домлен╕ саме тим компонентом, на якому прочитано counter. Endpoint-проблема може бути заф╕ксована link partner або Root Port; сам endpoint може показувати нуль.
+2. Root Port totals агрегують пов╕домлення для PCIe hierarchy. Вони можуть включати помилки, як╕ Root Port бачить у соб╕; не приписувати ╖х автоматично downstream endpoint.
+3. Один ERR_COR message може представляти к╕лька correctable errors. Тому `TOTAL_ERR_COR` не обов~язково дор╕вню╓ сум╕ детал╕зованих запис╕в.
+4. В╕дсутн╕й або unreadable attribute означа╓ `not-collected` / `unknown`, а не нуль.
+5. Ненульове значення не ╓ самост╕йною причиною блокувати ╕нсталяц╕ю; воно може бути накопиченим ╕сторичним сигналом.
+6. Нульове значення означа╓ лише те, що саме цей counter показу╓ нуль, а не загальну справн╕сть.
 
-п═п╣п╟п╩я√п╥п╟я├я√я▐ Linux п╣п╨я│п©п╬п╫я┐я■ AER statistics я┤п╣я─п╣п╥ read-only `DEVICE_ATTR_RO` attributes. п├п╫я┬я√ AER attributes, п╡п╨п╩я▌я┤п╫п╬ п╥ ratelimit controls, п╫п╣ я■ я┤п╟я│я┌п╦п╫п╬я▌ я├я▄п╬пЁп╬ п©я─п╬я┌п╬п╨п╬п╩я┐ п╧ п╫п╣ п©п╬п╡п╦п╫п╫я√ п╥п╪я√п╫я▌п╡п╟я┌п╦я│я▐.
+Реал╕зац╕я Linux експону╓ AER statistics через read-only `DEVICE_ATTR_RO` attributes. ╤нш╕ AER attributes, включно з ratelimit controls, не ╓ частиною цього протоколу й не повинн╕ зм╕нюватися.
 
-## 3. Read-only п╥п╠я√я─ snapshot
+## 3. Read-only зб╕р snapshot
 
-п²п╟п╡п╣п╢п╣п╫п╟ п╨п╬п╪п╟п╫п╢п╟ п©я─п╦п╥п╫п╟я┤п╣п╫п╟ п╢п╩я▐ п╩п╬п╨п╟п╩я▄п╫п╬пЁп╬ п╢я√п╟пЁп╫п╬я│я┌п╦я┤п╫п╬пЁп╬ я─п╣п╤п╦п╪я┐. п²п╣ п╡я│я┌п╟п╫п╬п╡п╩я▌п╡п╟я┌п╦ п╢п╬п╢п╟я┌п╨п╬п╡я√ п©п╟п╨я┐п╫п╨п╦ п╥п╟я─п╟п╢п╦ preflight; я┤п╦я┌п╟я┌п╦ п╩п╦я┬п╣ attributes, я▐п╨я√ п╡п╤п╣ п╢п╬я│я┌я┐п©п╫я√:
+Наведена команда призначена для локального д╕агностичного режиму. Не встановлювати додатков╕ пакунки заради preflight; читати лише attributes, як╕ вже доступн╕:
 
 ```sh
 for attr in /sys/bus/pci/devices/*/aer_dev_correctable \
@@ -64,97 +64,97 @@ for attr in /sys/bus/pci/devices/*/aer_dev_correctable \
 done
 ```
 
-п■п╩я▐ п╨п╬п╤п╫п╬пЁп╬ п╥п╫п╟я┤п╣п╫п╫я▐ report п╥п╠п╣я─я√пЁп╟я■ BDF я└п╟п╨я┌п╦я┤п╫п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟, п╫п╟п╥п╡я┐ attribute, я─п╣п╥я┐п╩я▄я┌п╟я┌ я┤п╦я┌п╟п╫п╫я▐, kernel release я┌п╟ я┤п╟я│ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐. пё п╥п╬п╡п╫я√я┬п╫я▄п╬п╪я┐ п╥п╡я√я┌я√ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ report-local device ID; п╟п╠я│п╬п╩я▌я┌п╫п╦п╧ sysfs path п╫п╣ я■ я│я┌п╟п╠я√п╩я▄п╫п╦п╪ public identifier.
+Для кожного значення report збер╕га╓ BDF фактичного джерела, назву attribute, результат читання, kernel release та час спостереження. У зовн╕шньому зв╕т╕ використовувати report-local device ID; абсолютний sysfs path не ╓ стаб╕льним public identifier.
 
-п╞п╨я┴п╬ я┤п╟я│я┌п╦п╫п╟ attributes п╫п╣п╢п╬я│я┌я┐п©п╫п╟, п╫п╣ п©п╣я─п╣я─п╦п╡п╟я┌п╦ п╡п╣я│я▄ preflight. п÷п╬п╥п╫п╟я┤п╟я┌п╦ п╨п╬п╫п╨я─п╣я┌п╫я√ п╢п╤п╣я─п╣п╩п╟ я▐п╨ `unknown` / `not-collected`.
+Якщо частина attributes недоступна, не переривати весь preflight. Позначати конкретн╕ джерела як `unknown` / `not-collected`.
 
-### 3.1 п·п╢п╦п╫ snapshot я√ delta
+### 3.1 Один snapshot ╕ delta
 
-п·п╢п╦п╫ п╥п╟п©я┐я│п╨ preflight я┤п╦я┌п╟я■ snapshot. п▓я√п╫ п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╫п╟п╥п╦п╡п╟я┌п╦ п╟п╠я│п╬п╩я▌я┌п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐ б╚п╨я√п╩я▄п╨я√я│я┌я▌ п©п╬п╪п╦п╩п╬п╨ п©я√п╢ я┤п╟я│ я√п╫я│я┌п╟п╩я▐я├я√я≈б╩ п╟п╠п╬ б╚п©п╬я┌п╬я┤п╫п╬я▌ я┤п╟я│я┌п╬я┌п╬я▌ п©п╬п╪п╦п╩п╬п╨б╩.
+Один запуск preflight чита╓ snapshot. В╕н не повинен називати абсолютне значення ~к╕льк╕стю помилок п╕д час ╕нсталяц╕╖~ або ~поточною частотою помилок~.
 
-Delta п╪я√п╤ п╢п╡п╬п╪п╟ snapshot-п╟п╪п╦ п╪п╬п╤п╫п╟ п╬п╠я┤п╦я│п╩я▌п╡п╟я┌п╦ п╩п╦я┬п╣ п╥п╟ п╬п╢п╫п╬я┤п╟я│п╫п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╫п╫я▐ я┐п╪п╬п╡:
-- я┌п╟ я│п╟п╪п╟ boot session;
-- я┌п╬п╧ я│п╟п╪п╦п╧ BDF я√ я┌п╬п╧ я│п╟п╪п╦п╧ attribute;
-- п╡я√п╢п╬п╪п╦п╧ п╪п╬п╫п╬я┌п╬п╫п╫п╦п╧ п©п╬я─я▐п╢п╬п╨ я┤п╟я│я┐;
-- п╫п╣п╪п╟я■ п╬п╥п╫п╟п╨ reboot, driver/device reset п╟п╠п╬ п╥п╪я√п╫п╦ п╢п╤п╣я─п╣п╩п╟.
+Delta м╕ж двома snapshot-ами можна обчислювати лише за одночасного виконання умов:
+- та сама boot session;
+- той самий BDF ╕ той самий attribute;
+- в╕домий монотонний порядок часу;
+- нема╓ ознак reboot, driver/device reset або зм╕ни джерела.
 
-п╞п╨я┴п╬ п╩я√я┤п╦п╩я▄п╫п╦п╨ п╥п╪п╣п╫я┬п╦п╡я│я▐, boot session п╥п╪я√п╫п╦п╩п╟я│я▐ п╟п╠п╬ provenance п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ Б─■ delta я■ `unknown`. п²п╣ п©я─п╦п©я┐я│п╨п╟я┌п╦, я┴п╬ counter п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ п╪я√п╤ reboot п╟п╠п╬ driver reload.
+Якщо л╕чильник зменшився, boot session зм╕нилася або provenance не зб╕га╓ться - delta ╓ `unknown`. Не припускати, що counter збер╕га╓ться м╕ж reboot або driver reload.
 
-## 4. Attribution я┤п╣я─п╣п╥ topology
+## 4. Attribution через topology
 
-Counter п╫п╟п╩п╣п╤п╦я┌я▄ PCI function, п╫п╟ я▐п╨я√п╧ п╧п╬пЁп╬ п©я─п╬я┤п╦я┌п╟п╫п╬. п╘п╬п╠ п©п╬п╡Б─≥я▐п╥п╟я┌п╦ п╧п╬пЁп╬ п╥ endpoint, п©п╬я┌я─я√п╠п╫я√ п╬п╨я─п╣п╪я√ я▐п╡п╫я√ topology relationships я√п╥ #18.
+Counter належить PCI function, на як╕й його прочитано. Щоб пов~язати його з endpoint, потр╕бн╕ окрем╕ явн╕ topology relationships ╕з #18.
 
-п≈п╟п╠п╬я─п╬п╫п╣п╫п╬:
-- п©я─п╦п©п╦я│я┐п╡п╟я┌п╦ Root Port total п╫п╟п╧п╠п╩п╦п╤я┤п╬п╪я┐ п╟п╠п╬ я■п╢п╦п╫п╬п╪я┐ endpoint;
-- п╡п╦п╥п╫п╟я┤п╟я┌п╦ п╢п╤п╣я─п╣п╩п╬ п©п╬п╪п╦п╩п╨п╦ п╥п╟ п©п╬я─я▐п╢п╨п╬п╪ PCI enumeration;
-- п╡п╡п╟п╤п╟я┌п╦ endpoint я√п╥ п╫я┐п╩я▄п╬п╡п╦п╪п╦ counters пЁп╟я─п╟п╫я┌п╬п╡п╟п╫п╬ я│п©я─п╟п╡п╫п╦п╪;
-- п╬п╠Б─≥я■п╢п╫я┐п╡п╟я┌п╦ Root Port я┌п╟ endpoint counters я┐ я│п©я√п╩я▄п╫п╦п╧ total.
+Заборонено:
+- приписувати Root Port total найближчому або ╓диному endpoint;
+- визначати джерело помилки за порядком PCI enumeration;
+- вважати endpoint ╕з нульовими counters гарантовано справним;
+- об~╓днувати Root Port та endpoint counters у сп╕льний total.
 
-п╞п╨я┴п╬ relationship п╡я√п╢я│я┐я┌п╫я√п╧ п╟п╠п╬ unknown, evidence п╩п╦я┬п╟я■я┌я▄я│я▐ п╩п╬п╨п╟п╩я▄п╫п╦п╪ п╢п╩я▐ BDF п╢п╤п╣я─п╣п╩п╟ п╧ п╫п╣ п©п╬я┬п╦я─я▌я■я┌я▄я│я▐ п╫п╟ я√п╫я┬я√ п©я─п╦я│я┌я─п╬я≈.
+Якщо relationship в╕дсутн╕й або unknown, evidence лиша╓ться локальним для BDF джерела й не поширю╓ться на ╕нш╕ пристро╖.
 
-## 5. п·п©я├я√п╧п╫п╦п╧ devlink health
+## 5. Опц╕йний devlink health
 
-п╞п╨я┴п╬ `devlink` я┐п╤п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ я√ п╢я─п╟п╧п╡п╣я─ п╥п╟я─п╣я■я│я┌я─я┐п╡п╟п╡ health reporter, п╩п╬п╨п╟п╩я▄п╫п╦п╧ п╡п╦п╨п╩п╦п╨
+Якщо `devlink` уже встановлений ╕ драйвер заре╓стрував health reporter, локальний виклик
 
 ```sh
 devlink health show
 ```
 
-п╪п╬п╤п╣ п©п╬п╨п╟п╥п╟я┌п╦ status/configuration я├п╦я┘ reporter-я√п╡. п÷п╬п╨я─п╦я┌я┌я▐ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ п╢я─п╟п╧п╡п╣я─п╟. п▓я√п╢я│я┐я┌п╫я√я│я┌я▄ reporter-п╟ п╬п╥п╫п╟я┤п╟я■ `not-available` / `not-collected`, п╟ п╫п╣ б╚п©я─п╦я│я┌я─я√п╧ п╥п╢п╬я─п╬п╡п╦п╧б╩.
+може показати status/configuration цих reporter-╕в. Покриття залежить в╕д конкретного драйвера. В╕дсутн╕сть reporter-а означа╓ `not-available` / `not-collected`, а не ~пристр╕й здоровий~.
 
-### п■п╬п╥п╡п╬п╩п╣п╫п╬ п╡ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬п╪я┐ preflight
-- `devlink health show` Б─■ п╩п╦я┬п╣ GET/status/configuration query;
-- п╥п╟я└я√п╨я│я┐п╡п╟я┌п╦, я┴п╬ binary/provider п╡я√п╢я│я┐я┌п╫я√п╧, reporter п╫п╣ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╦п╧ п╟п╠п╬ п╢п╬я│я┌я┐п© п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╧;
-- п╩п╬п╨п╟п╩я▄п╫п╬ п╥п╠п╣я─я√пЁп╟я┌п╦ п╪я√п╫я√п╪п╟п╩я▄п╫п╦п╧ п╫п╬я─п╪п╟п╩я√п╥п╬п╡п╟п╫п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌ п╠п╣п╥ vendor/device dumps, я▐п╨я√ п╫п╣ п©п╬я┌я─я√п╠п╫я√ п╢п╩я▐ я─я√я┬п╣п╫п╫я▐.
+### Дозволено в автоматичному preflight
+- `devlink health show` - лише GET/status/configuration query;
+- заф╕ксувати, що binary/provider в╕дсутн╕й, reporter не заре╓стрований або доступ заборонений;
+- локально збер╕гати м╕н╕мальний нормал╕зований результат без vendor/device dumps, як╕ не потр╕бн╕ для р╕шення.
 
-### п²п╣ п╥п╟п©я┐я│п╨п╟я┌п╦ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬
-| п·п©п╣я─п╟я├я√я▐ | п÷я─п╦я┤п╦п╫п╟ |
+### Не запускати автоматично
+| Операц╕я | Причина |
 | --- | --- |
-| `devlink health recover` | п≈п╟п©я┐я│п╨п╟я■ driver recovery я┌п╟ п╥п╪я√п╫я▌я■ я│я┌п╟п╫ п©я─п╦я│я┌я─п╬я▌ |
-| `devlink health test` | п║я┌п╡п╬я─я▌я■ я┌п╣я│я┌п╬п╡я┐ health event я√ п╪п╬п╤п╣ п╥п╟п©я┐я│я┌п╦я┌п╦ recovery flow |
-| `devlink health diagnose` | п▓п╦п╨п╩п╦п╨п╟я■ driver callback; netlink operation п╡п╦п╪п╟пЁп╟я■ admin permission |
-| `devlink health dump show` / dump-get | п≈п╟ п╡я√п╢я│я┐я┌п╫п╬я│я┌я√ пЁп╬я┌п╬п╡п╬пЁп╬ dump п╢я─п╟п╧п╡п╣я─ п╪п╬п╤п╣ я│я┌п╡п╬я─п╦я┌п╦ п╫п╬п╡п╦п╧ |
-| `devlink health dump clear` | п▓п╦п╢п╟п╩я▐я■ п╥п╠п╣я─п╣п╤п╣п╫п╦п╧ dump |
-| `devlink health set` | п≈п╪я√п╫я▌я■ reporter configuration, п╡п╨п╩я▌я┤п╫п╬ п╥ auto-recovery / auto-dump |
+| `devlink health recover` | Запуска╓ driver recovery та зм╕ню╓ стан пристрою |
+| `devlink health test` | Створю╓ тестову health event ╕ може запустити recovery flow |
+| `devlink health diagnose` | Виклика╓ driver callback; netlink operation вимага╓ admin permission |
+| `devlink health dump show` / dump-get | За в╕дсутност╕ готового dump драйвер може створити новий |
+| `devlink health dump clear` | Видаля╓ збережений dump |
+| `devlink health set` | Зм╕ню╓ reporter configuration, включно з auto-recovery / auto-dump |
 
-п╕я√ п╨п╬п╪п╟п╫п╢п╦ п╪п╬п╤я┐я┌я▄ п╠я┐я┌п╦ п╢п╬я─п╣я┤п╫я√ п╡ п╬п╨я─п╣п╪п╬п╪я┐ support workflow, п╟п╩п╣ п╩п╦я┬п╣ п©я√я│п╩я▐ п©п╬я▐я│п╫п╣п╫п╫я▐ п╪п╣я┌п╦, п╬я├я√п╫п╨п╦ я─п╦п╥п╦п╨я┐ я┌п╟ я▐п╡п╫п╬я≈ п╥пЁп╬п╢п╦ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟. п▓п╬п╫п╦ п╫п╣ я■ я┤п╟я│я┌п╦п╫п╬я▌ pre-install compatibility preflight.
+Ц╕ команди можуть бути доречн╕ в окремому support workflow, але лише п╕сля пояснення мети, оц╕нки ризику та явно╖ згоди користувача. Вони не ╓ частиною pre-install compatibility preflight.
 
-## 6. п├п╫я┌п╣я─п©я─п╣я┌п╟я├я√я▐ п╢п╩я▐ WSM
+## 6. ╤нтерпретац╕я для WSM
 
-| Observation | п╘п╬ п╪п╬п╤п╫п╟ я│п╨п╟п╥п╟я┌п╦ | п╖п╬пЁп╬ п╫п╣ п╪п╬п╤п╫п╟ я│п╨п╟п╥п╟я┌п╦ |
+| Observation | Що можна сказати | Чого не можна сказати |
 | --- | --- | --- |
-| AER attributes п╡я√п╢я│я┐я┌п╫я√ | п■п╤п╣я─п╣п╩п╬ п╫п╣ п╥я√п╠я─п╟п╫п╣ п╟п╠п╬ п╫п╣ п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐ | п╘п╬ PCIe errors п╡я√п╢я│я┐я┌п╫я√ |
-| п■п╬я│я┌я┐п©п╫я√ counters = 0 | п╕я√ counters п╫п╟я─п╟п╥я√ п©п╬п╨п╟п╥я┐я▌я┌я▄ п╫я┐п╩я▄ | п╘п╬ link п╟п╠п╬ п©я─п╦я│я┌я─я√п╧ п©п╬п╡п╫я√я│я┌я▌ я│п©я─п╟п╡п╫я√ |
-| Correctable counter > 0 | п п╬п╪п©п╬п╫п╣п╫я┌ п©п╬п╡я√п╢п╬п╪п╦п╡ correctable AER events | п╘п╬ endpoint п╫п╣я│п©я─п╟п╡п╫п╦п╧ п╟п╠п╬ п©п╬п╪п╦п╩п╨п╦ я┌я─п╦п╡п╟я▌я┌я▄ п╥п╟я─п╟п╥ |
-| Non-fatal / fatal counter > 0 | п п╬п╪п©п╬п╫п╣п╫я┌ п©п╬п╡я√п╢п╬п╪п╦п╡ п╡я√п╢п©п╬п╡я√п╢п╫п╦п╧ п╨п╩п╟я│ uncorrectable events | п╘п╬ я│п╟п╪п╣ я├п╣п╧ endpoint я■ п╢п╤п╣я─п╣п╩п╬п╪ п╠п╣п╥ topology attribution |
-| Root Port total > 0 | Root Port п╬я┌я─п╦п╪я┐п╡п╟п╡ AER messages я┐ я│п╡п╬я≈п╧ hierarchy | п╘п╬ п╨п╬п╫п╨я─п╣я┌п╫п╦п╧ downstream endpoint я■ п╡п╦п╫я┐п╡п╟я┌я├п╣п╪ |
-| devlink reporter status п╢п╬я│я┌я┐п©п╫п╦п╧ | п■я─п╟п╧п╡п╣я─ п╣п╨я│п©п╬п╫я┐я■ reporter я√ п╧п╬пЁп╬ я│я┌п╟я┌я┐я│ | п╘п╬ п╡я│я√ я└я┐п╫п╨я├я√я≈ п©я─п╦я│я┌я─п╬я▌ п©я─п╟я├я▌я▌я┌я▄ |
-| devlink reporter п╡я√п╢я│я┐я┌п╫я√п╧ | Provider п╫п╣ п╫п╟п╢п╟п╡ я├п╣п╧ я┌п╦п© evidence | п╘п╬ п©я─п╦я│я┌я─я√п╧ п╥п╢п╬я─п╬п╡п╦п╧ |
+| AER attributes в╕дсутн╕ | Джерело не з╕бране або не п╕дтриму╓ться | Що PCIe errors в╕дсутн╕ |
+| Доступн╕ counters = 0 | Ц╕ counters нараз╕ показують нуль | Що link або пристр╕й повн╕стю справн╕ |
+| Correctable counter > 0 | Компонент пов╕домив correctable AER events | Що endpoint несправний або помилки тривають зараз |
+| Non-fatal / fatal counter > 0 | Компонент пов╕домив в╕дпов╕дний клас uncorrectable events | Що саме цей endpoint ╓ джерелом без topology attribution |
+| Root Port total > 0 | Root Port отримував AER messages у сво╖й hierarchy | Що конкретний downstream endpoint ╓ винуватцем |
+| devlink reporter status доступний | Драйвер експону╓ reporter ╕ його статус | Що вс╕ функц╕╖ пристрою працюють |
+| devlink reporter в╕дсутн╕й | Provider не надав цей тип evidence | Що пристр╕й здоровий |
 
-AER / devlink observations п╪п╬п╤я┐я┌я▄ п©я√п╢я┌я─п╦п╪п╟я┌п╦ п©п╬я▐я│п╫я▌п╡п╟п╩я▄п╫п╣ п©п╬п©п╣я─п╣п╢п╤п╣п╫п╫я▐ п╟п╠п╬ я─п╣п╨п╬п╪п╣п╫п╢п╟я├я√я▌ п©п╣я─п╣п╡я√я─п╦я┌п╦ hardware, firmware я┤п╦ cabling я┐ support mode. п▓п╬п╫п╦ п╫п╣ п©п╬п╡п╦п╫п╫я√ я│п╟п╪п╬я│я┌я√п╧п╫п╬ п╡я│я┌п╟п╫п╬п╡п╩я▌п╡п╟я┌п╦ hard-stop я│я┐п╪я√я│п╫п╬я│я┌я√, п╬п╠п╦я─п╟я┌п╦ target disk п╟п╠п╬ п╢п╬п╥п╡п╬п╩я▐я┌п╦/п╥п╟п╠п╬я─п╬п╫я▐я┌п╦ backend deployment.
+AER / devlink observations можуть п╕дтримати пояснювальне попередження або рекомендац╕ю перев╕рити hardware, firmware чи cabling у support mode. Вони не повинн╕ самост╕йно встановлювати hard-stop сум╕сност╕, обирати target disk або дозволяти/забороняти backend deployment.
 
 ## 7. Acceptance matrix
 
-| Case | п·я┤я√п╨я┐п╡п╟п╫п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌ |
+| Case | Оч╕куваний результат |
 | --- | --- |
-| AER tree / attribute п╡я√п╢я│я┐я┌п╫я√п╧ | `not-collected`; preflight п©я─п╬п╢п╬п╡п╤я┐я■я┌я▄я│я▐ |
-| Permission denied | п п╬п╫п╨я─п╣я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ `unavailable`; п╫п╣ п©я√п╢п╪я√п╫я▐я┌п╦ п╫я┐п╩п╣п╪ |
-| п²я┐п╩я▄п╬п╡я√ counters | `observed-zero`, п╫п╣ `healthy` |
-| п²п╣п╫я┐п╩я▄п╬п╡п╦п╧ correctable | п·п╨я─п╣п╪п╣ correctable observation; п╫п╣ hard-stop |
-| п²п╣п╫я┐п╩я▄п╬п╡п╦п╧ non-fatal / fatal | п▓я√п╢п©п╬п╡я√п╢п╫п╦п╧ severity observation я√п╥ BDF source |
-| Root Port total nonzero, endpoint zero | Attribution п╩п╦я┬п╟я■я┌я▄я│я▐ root-port-local |
+| AER tree / attribute в╕дсутн╕й | `not-collected`; preflight продовжу╓ться |
+| Permission denied | Конкретне джерело `unavailable`; не п╕дм╕няти нулем |
+| Нульов╕ counters | `observed-zero`, не `healthy` |
+| Ненульовий correctable | Окреме correctable observation; не hard-stop |
+| Ненульовий non-fatal / fatal | В╕дпов╕дний severity observation ╕з BDF source |
+| Root Port total nonzero, endpoint zero | Attribution лиша╓ться root-port-local |
 | Topology relationship unknown | Endpoint attribution = `unknown` |
-| Boot session п╥п╪я√п╫п╦п╩п╟я│я▐ | Delta = `unverifiable` |
+| Boot session зм╕нилася | Delta = `unverifiable` |
 | Counter regression | Delta = `unverifiable` |
-| devlink binary / reporter п╡я√п╢я│я┐я┌п╫я√п╧ | `not-available` / `not-registered` |
-| п÷п╬я┌я─я√п╠п╫я√ diagnose / dump / recover / test | п░п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦п╧ preflight я≈я┘ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ |
+| devlink binary / reporter в╕дсутн╕й | `not-available` / `not-registered` |
+| Потр╕бн╕ diagnose / dump / recover / test | Автоматичний preflight ╖х не виклика╓ |
 
-## 8. п■п╤п╣я─п╣п╩п╟
+## 8. Джерела
 
-- [Linux sysfs PCI AER ABI](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-bus-pci-devices-aer) Б─■ attributes, Б─°as seen/reportedБ─² semantics я┌п╟ Root Port attribution.
-- [Linux PCIe AER HOWTO](https://www.kernel.org/doc/html/latest/PCI/pcieaer-howto.html) Б─■ error classes я┌п╟ п╪п╬п╢п╣п╩я▄ п╬п╠я─п╬п╠п╨п╦.
-- [Linux AER implementation](https://github.com/torvalds/linux/blob/master/drivers/pci/pcie/aer.c) Б─■ `DEVICE_ATTR_RO` counters.
-- [Linux devlink health](https://docs.kernel.org/6.19/networking/devlink/devlink-health.html) Б─■ reporter lifecycle, dumps я┌п╟ recovery.
-- [devlink netlink specification](https://docs.kernel.org/netlink/specs/devlink.html) Б─■ GET / SET / RECOVER / DIAGNOSE / DUMP operations я√ permissions.
+- [Linux sysfs PCI AER ABI](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-bus-pci-devices-aer) - attributes, ~as seen/reported~ semantics та Root Port attribution.
+- [Linux PCIe AER HOWTO](https://www.kernel.org/doc/html/latest/PCI/pcieaer-howto.html) - error classes та модель обробки.
+- [Linux AER implementation](https://github.com/torvalds/linux/blob/master/drivers/pci/pcie/aer.c) - `DEVICE_ATTR_RO` counters.
+- [Linux devlink health](https://docs.kernel.org/6.19/networking/devlink/devlink-health.html) - reporter lifecycle, dumps та recovery.
+- [devlink netlink specification](https://docs.kernel.org/netlink/specs/devlink.html) - GET / SET / RECOVER / DIAGNOSE / DUMP operations ╕ permissions.
 
-п■п╬п╨я┐п╪п╣п╫я┌ п╡п╦п╥п╫п╟я┤п╟я■ п╠п╣п╥п©п╣я┤п╫я√ п©я─п╟п╡п╦п╩п╟ п╥п╠п╬я─я┐. п▓я√п╫ п╫п╣ я│я┌п╡п╣я─п╢п╤я┐я■, я┴п╬ п╠я┐п╢я▄-я▐п╨п╦п╧ AER counter, devlink reporter п╟п╠п╬ я└я√п╥п╦я┤п╫п╦п╧ PCIe link я┐п╤п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬ п╫п╟ п╪п╟я┬п╦п╫я√ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟.
+Документ визнача╓ безпечн╕ правила збору. В╕н не стверджу╓, що будь-який AER counter, devlink reporter або ф╕зичний PCIe link уже перев╕рено на машин╕ користувача.

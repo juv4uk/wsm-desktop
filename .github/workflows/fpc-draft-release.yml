@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-name: п╖п╣я─п╫п╣я┌п╨п╟ я─п╣п╩я√п╥я┐ FPC UEFI preview
+name: Чернетка рел╕зу FPC UEFI preview
 
 on:
   workflow_run:
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       source_run_id:
-        description: "ID п╥п╟п╡п╣я─я┬п╣п╫п╬пЁп╬ Free Pascal build п©я─п╬пЁп╬п╫я┐ п╫п╟ main"
+        description: "ID завершеного Free Pascal build прогону на main"
         required: true
         type: string
 
@@ -27,11 +27,11 @@ concurrency:
 jobs:
   draft-release:
     if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
-    name: п÷п╣я─п╣п╡я√я─п╦я┌п╦ я┌п╬я┤п╫п╦п╧ ISO/QEMU п╢п╬п╨п╟п╥ я√ я│я┌п╡п╬я─п╦я┌п╦ Draft Release
+    name: Перев╕рити точний ISO/QEMU доказ ╕ створити Draft Release
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - name: п÷п╣я─п╣п╡я√я─п╦я┌п╦ п╡п╦я┘я√п╢п╫п╦п╧ FPC build я┌п╟ QEMU acceptance
+      - name: Перев╕рити вих╕дний FPC build та QEMU acceptance
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || {
-            echo "::error::source_run_id п╪п╟я■ п╪я√я│я┌п╦я┌п╦ п╩п╦я┬п╣ я├п╦я└я─п╦"
+            echo "::error::source_run_id ма╓ м╕стити лише цифри"
             exit 1
           }
 
@@ -52,32 +52,32 @@ jobs:
           source_commit="$(jq -r '.head_sha // empty' <<< "$run_json")"
 
           [[ "$workflow_path" == ".github/workflows/fpc-build.yml" ]] || {
-            echo "::error::п■п╤п╣я─п╣п╩п╬ п╫п╣ я■ .github/workflows/fpc-build.yml"
+            echo "::error::Джерело не ╓ .github/workflows/fpc-build.yml"
             exit 1
           }
           [[ "$event" == "push" && "$branch" == "main" ]] || {
-            echo "::error::п■п╬п╥п╡п╬п╩п╣п╫п╬ п╩п╦я┬п╣ push-п©я─п╬пЁя√п╫ пЁя√п╩п╨п╦ main"
+            echo "::error::Дозволено лише push-прог╕н г╕лки main"
             exit 1
           }
           [[ "$status" == "completed" ]] || {
-            echo "::error::п▓п╦я┘я√п╢п╫п╦п╧ CI-п©я─п╬пЁя√п╫ я┴п╣ п╫п╣ п╥п╟п╡п╣я─я┬п╣п╫п╬"
+            echo "::error::Вих╕дний CI-прог╕н ще не завершено"
             exit 1
           }
           [[ "$conclusion" == "success" ]] || {
-            echo "::error::п■п╤п╣я─п╣п╩я▄п╫п╦п╧ FPC-п©я─п╬пЁя√п╫ п╪п╟я■ п╥п╟п╡п╣я─я┬п╦я┌п╦я│я▐ success; п╬я┌я─п╦п╪п╟п╫п╬: $conclusion"
+            echo "::error::Джерельний FPC-прог╕н ма╓ завершитися success; отримано: $conclusion"
             exit 1
           }
           [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]] || {
-            echo "::error::GitHub п╫п╣ п©п╬п╡п╣я─п╫я┐п╡ п©п╬п╡п╫п╦п╧ SHA п╡п╦я┘я√п╢п╫п╬пЁп╬ п╨п╬п╪я√я┌я┐"
+            echo "::error::GitHub не повернув повний SHA вих╕дного ком╕ту"
             exit 1
           }
 
-          # п÷я√п╥п╫я√я┬п╦п╧ push я┐ main п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╥п╫п╣я├я√п╫я▌п╡п╟я┌п╦ п╢п╬п╨п╟п╥ п╢п╩я▐ п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬
-          # п╨п╬п╪я√я┌я┐, я▐п╨я┴п╬ я├п╣п╧ п╨п╬п╪я√я┌ п╢п╬я│я√ п╡я┘п╬п╢п╦я┌я▄ п╢п╬ main.
+          # П╕зн╕ший push у main не повинен знец╕нювати доказ для попереднього
+          # ком╕ту, якщо цей ком╕т дос╕ входить до main.
           compare_json="$(gh api "repos/$GITHUB_REPOSITORY/compare/$source_commit...main")"
           compare_status="$(jq -r '.status // empty' <<< "$compare_json")"
           [[ "$compare_status" == "ahead" || "$compare_status" == "identical" ]] || {
-            echo "::error::п■п╤п╣я─п╣п╩я▄п╫п╦п╧ п╨п╬п╪я√я┌ п╠я√п╩я▄я┬п╣ п╫п╣ я■ п©я─п╣п╢п╨п╬п╪ п©п╬я┌п╬я┤п╫п╬пЁп╬ main"
+            echo "::error::Джерельний ком╕т б╕льше не ╓ предком поточного main"
             exit 1
           }
 
@@ -85,19 +85,19 @@ jobs:
           build_job="$(jq -c '[.jobs[]? | select(.name == "Compile Pascal programs with FPC 3.3.1")][0] // empty' <<< "$jobs_json")"
           qemu_job="$(jq -c '[.jobs[]? | select(.name == "OVMF/QEMU ISO acceptance (CD-ROM + TCG)")][0] // empty' <<< "$jobs_json")"
           [[ -n "$build_job" ]] || {
-            echo "::error::п²п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╬п╠п╬п╡Б─≥я▐п╥п╨п╬п╡я┐ FPC build job"
+            echo "::error::Не знайдено обов~язкову FPC build job"
             exit 1
           }
           [[ -n "$qemu_job" ]] || {
-            echo "::error::п²п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╫п╣п╥п╟п╩п╣п╤п╫я┐ OVMF/QEMU acceptance job"
+            echo "::error::Не знайдено незалежну OVMF/QEMU acceptance job"
             exit 1
           }
           [[ "$(jq -r '.conclusion // empty' <<< "$build_job")" == "success" ]] || {
-            echo "::error::FPC build job п╫п╣ п╥п╟п╡п╣я─я┬п╦п╩п╟я│я▐ я┐я│п©я√я┬п╫п╬"
+            echo "::error::FPC build job не завершилася усп╕шно"
             exit 1
           }
           [[ "$(jq -r '.conclusion // empty' <<< "$qemu_job")" == "success" ]] || {
-            echo "::error::ISO/QEMU acceptance job п╫п╣ п╥п╟п╡п╣я─я┬п╦п╩п╟я│я▐ я┐я│п©я√я┬п╫п╬"
+            echo "::error::ISO/QEMU acceptance job не завершилася усп╕шно"
             exit 1
           }
 
@@ -107,7 +107,7 @@ jobs:
             jq -e --arg step "$step_name" \
               'any(.steps[]?; .name == $step and .conclusion == "success")' \
               <<< "$job_json" >/dev/null || {
-                echo "::error::п·п╠п╬п╡Б─≥я▐п╥п╨п╬п╡п╦п╧ п╨я─п╬п╨ п╫п╣ п©я─п╬п╧я┬п╬п╡: $step_name"
+                echo "::error::Обов~язковий крок не пройшов: $step_name"
                 exit 1
               }
           }
@@ -139,13 +139,13 @@ jobs:
           jq -e --arg name "$iso_artifact" \
             'any(.artifacts[]?; .name == $name and .expired == false)' \
             <<< "$artifacts_json" >/dev/null || {
-              echo "::error::ISO artifact п╡я√п╢я│я┐я┌п╫я√п╧ п╟п╠п╬ п©я─п╬я│я┌я─п╬я┤п╣п╫п╦п╧: $iso_artifact"
+              echo "::error::ISO artifact в╕дсутн╕й або прострочений: $iso_artifact"
               exit 1
             }
           jq -e --arg name "$qemu_artifact" \
             'any(.artifacts[]?; .name == $name and .expired == false)' \
             <<< "$artifacts_json" >/dev/null || {
-              echo "::error::QEMU evidence artifact п╡я√п╢я│я┐я┌п╫я√п╧ п╟п╠п╬ п©я─п╬я│я┌я─п╬я┤п╣п╫п╦п╧: $qemu_artifact"
+              echo "::error::QEMU evidence artifact в╕дсутн╕й або прострочений: $qemu_artifact"
               exit 1
             }
 
@@ -157,9 +157,9 @@ jobs:
           printf 'iso_artifact_name=%s\n' "$iso_artifact" >> "$GITHUB_OUTPUT"
           printf 'qemu_artifact_name=%s\n' "$qemu_artifact" >> "$GITHUB_OUTPUT"
           printf 'release_tag=wsm-fpc-uefi-preview-%s\n' "$short_commit" >> "$GITHUB_OUTPUT"
-          echo "п÷я─п╬п╧я┬п╩п╦ FPC build я√ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╧ OVMF/QEMU acceptance п╢п╩я▐ $source_commit"
+          echo "Пройшли FPC build ╕ незалежний OVMF/QEMU acceptance для $source_commit"
 
-      - name: п≈п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦ ISO artifact п╥ я┌п╬я┤п╫п╬пЁп╬ CI-п©я─п╬пЁп╬п╫я┐
+      - name: Завантажити ISO artifact з точного CI-прогону
         uses: actions/download-artifact@v8
         with:
           name: ${{ steps.source.outputs.iso_artifact_name }}
@@ -167,7 +167,7 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/wsm-fpc-iso
 
-      - name: п≈п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦ QEMU evidence п╥ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ CI-п©я─п╬пЁп╬п╫я┐
+      - name: Завантажити QEMU evidence з того самого CI-прогону
         uses: actions/download-artifact@v8
         with:
           name: ${{ steps.source.outputs.qemu_artifact_name }}
@@ -175,7 +175,7 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/wsm-qemu-iso-evidence
 
-      - name: п÷п╣я─п╣п╡я√я─п╦я┌п╦ ISO, provenance, QEMU я┌п╟ framebuffer п╢п╬п╨п╟п╥п╦
+      - name: Перев╕рити ISO, provenance, QEMU та framebuffer докази
         id: artifact
         env:
           SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
@@ -195,7 +195,7 @@ jobs:
           for file in "$iso" "$manifest" "$checksums" "$report" \
                       "$acceptance" "$serial" "$command" "$frame"; do
             test -s "$file" || {
-              echo "::error::п▓я√п╢я│я┐я┌п╫я√п╧ п╟п╠п╬ п©п╬я─п╬п╤п╫я√п╧ п╢п╬п╨п╟п╥: $file"
+              echo "::error::В╕дсутн╕й або порожн╕й доказ: $file"
               exit 1
             }
           done
@@ -208,15 +208,15 @@ jobs:
           actual_size="$(stat -c '%s' "$iso")"
 
           [[ "$manifest_commit" == "$SOURCE_COMMIT" ]] || {
-            echo "::error::source_commit я┐ manifest п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╡п╦я┘я√п╢п╫п╦п╪ CI"
+            echo "::error::source_commit у manifest не зб╕га╓ться з вих╕дним CI"
             exit 1
           }
           [[ "$manifest_sha" == "$actual_sha" ]] || {
-            echo "::error::iso_sha256 я┐ manifest п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ ISO"
+            echo "::error::iso_sha256 у manifest не зб╕га╓ться з ISO"
             exit 1
           }
           [[ "$manifest_size" == "$actual_size" ]] || {
-            echo "::error::iso_size_bytes я┐ manifest п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ ISO"
+            echo "::error::iso_size_bytes у manifest не зб╕га╓ться з ISO"
             exit 1
           }
           grep -Fxq 'format=ISO9660' "$manifest"
@@ -244,7 +244,7 @@ jobs:
             "WSM-WM MENU sel=1" \
             "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
             grep -Fq "$marker" "$serial" || {
-              echo "::error::пё QEMU serial evidence п╫п╣п╪п╟я■ п╪п╟я─п╨п╣я─п╟: $marker"
+              echo "::error::У QEMU serial evidence нема╓ маркера: $marker"
               exit 1
             }
           done
@@ -252,7 +252,7 @@ jobs:
           printf 'iso_sha256=%s\n' "$actual_sha" >> "$GITHUB_OUTPUT"
           printf 'iso_size_bytes=%s\n' "$actual_size" >> "$GITHUB_OUTPUT"
 
-      - name: п÷я√п╢пЁп╬я┌я┐п╡п╟я┌п╦ п©я─п╬п╥п╬я─я√ п╫п╬я┌п╟я┌п╨п╦ я┌п╟ п╢п╬п╨п╟п╥п╦ п╢п╩я▐ я┤п╣я─п╫п╣я┌п╨п╦
+      - name: П╕дготувати прозор╕ нотатки та докази для чернетки
         id: assets
         env:
           SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
@@ -278,26 +278,26 @@ jobs:
           cat > "$notes" <<EOF
           # WSM FPC-native UEFI preview (draft)
 
-          п╕п╣ **п©п╬п©п╣я─п╣п╢п╫я√п╧ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟п╩я▄п╫п╦п╧ п╬п╠я─п╟п╥**, п╟ п╫п╣ я│я┌п╟п╠я√п╩я▄п╫п╦п╧ п╟п╠п╬ п╥п╟п╡п╣я─я┬п╣п╫п╦п╧ п╡п╦п©я┐я│п╨ WSM.
+          Це **попередн╕й завантажувальний образ**, а не стаб╕льний або завершений випуск WSM.
 
-          - п░я─я┘я√я┌п╣п╨я┌я┐я─п╟: x86_64 UEFI.
-          - п²п╬я│я√п╧: ISO9660 п╥ UEFI El Torito EFI boot image.
-          - п■п╤п╣я─п╣п╩я▄п╫п╦п╧ п╨п╬п╪я√я┌: $SOURCE_COMMIT.
-          - п▓п╦я┘я√п╢п╫п╦п╧ Free Pascal build: [#$SOURCE_RUN_ID]($SOURCE_RUN_URL).
-          - п≈п╟пЁп╟п╩я▄п╫п╦п╧ п╡п╦я│п╫п╬п╡п╬п╨ workflow: $RUN_CONCLUSION. п·п╨я─п╣п╪я√ FPC build я┌п╟ OVMF/QEMU acceptance jobs п©п╣я─п╣п╡я√я─п╣п╫я√ я▐п╨ я┐я│п©я√я┬п╫я√.
-          - ISO я─п╬п╥п╪я√я─п╬п╪ $ISO_BYTES bytes.
+          - Арх╕тектура: x86_64 UEFI.
+          - Нос╕й: ISO9660 з UEFI El Torito EFI boot image.
+          - Джерельний ком╕т: $SOURCE_COMMIT.
+          - Вих╕дний Free Pascal build: [#$SOURCE_RUN_ID]($SOURCE_RUN_URL).
+          - Загальний висновок workflow: $RUN_CONCLUSION. Окрем╕ FPC build та OVMF/QEMU acceptance jobs перев╕рен╕ як усп╕шн╕.
+          - ISO розм╕ром $ISO_BYTES bytes.
           - SHA-256 ISO: $ISO_SHA.
-          - QEMU: OVMF, read-only CD-ROM, TCG; я│п╣я─я√п╧п╫я√ п╪п╟я─п╨п╣я─п╦ я▐п╢я─п╟ я┌п╟ framebuffer golden comparison п©я─п╬п╧я┬п╩п╦.
+          - QEMU: OVMF, read-only CD-ROM, TCG; сер╕йн╕ маркери ядра та framebuffer golden comparison пройшли.
 
-          пё п╡п╨п╩п╟п╢п╣п╫п╫я▐я┘ я■ ISO, manifest, SHA256SUMS, El Torito inspection report, acceptance summary, QEMU serial log, я┌п╬я┤п╫п╟ п╨п╬п╪п╟п╫п╢п╟ QEMU я┌п╟ framebuffer.
+          У вкладеннях ╓ ISO, manifest, SHA256SUMS, El Torito inspection report, acceptance summary, QEMU serial log, точна команда QEMU та framebuffer.
 
-          п°п╣п╤я√ п╢п╬п╨п╟п╥я┐: я├п╣ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■ п╩п╦я┬п╣ п╥п╟я▐п╡п╩п╣п╫п╦п╧ x86_64 UEFI я┬п╩я▐я┘ я┐ QEMU/OVMF. п▓п╬п╫п╬ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ я│я┐п╪я√я│п╫я√я│я┌я▄ я√п╥ я└я√п╥п╦я┤п╫п╦п╪ H170, Legacy BIOS/CSM, пЁп╬я┌п╬п╡п╫я√я│я┌я▄ п╪п╣я─п╣п╤я√, п╥п╡я┐п╨я┐, п©п╬п╡п╫п╬пЁп╬ п╫п╟п╠п╬я─я┐ п╢я─п╟п╧п╡п╣я─я√п╡ п╟п╠п╬ п╥п╟п╡п╣я─я┬п╣п╫я√я│я┌я▄ desktop distribution. п╖п╣я─п╫п╣я┌п╨п╟ п╫п╣ п©я┐п╠п╩я√п╨я┐я■я┌я▄я│я▐ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬.
+          Меж╕ доказу: це п╕дтверджу╓ лише заявлений x86_64 UEFI шлях у QEMU/OVMF. Воно не доводить сум╕сн╕сть ╕з ф╕зичним H170, Legacy BIOS/CSM, готовн╕сть мереж╕, звуку, повного набору драйвер╕в або завершен╕сть desktop distribution. Чернетка не публ╕ку╓ться автоматично.
           EOF
 
           echo "assets_dir=$assets" >> "$GITHUB_OUTPUT"
           echo "notes_file=$notes" >> "$GITHUB_OUTPUT"
 
-      - name: п║я┌п╡п╬я─п╦я┌п╦ п╩п╦я┬п╣ я┤п╣я─п╫п╣я┌п╨я┐ prerelease
+      - name: Створити лише чернетку prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
@@ -308,7 +308,7 @@ jobs:
         run: |
           set -euo pipefail
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "::error::п╒п╣пЁ $RELEASE_TAG я┐п╤п╣ я√я│п╫я┐я■; п©п╬п╡я┌п╬я─п╫п╬ п╫п╣ п©я─п╦п╡Б─≥я▐п╥я┐я■п╪п╬ п╟я─я┌п╣я└п╟п╨я┌п╦"
+            echo "::error::Тег $RELEASE_TAG уже ╕сну╓; повторно не прив~язу╓мо артефакти"
             exit 1
           fi
 
@@ -331,23 +331,23 @@ jobs:
           release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease)"
           jq -e '.isDraft == true and .isPrerelease == true' <<< "$release_json" >/dev/null
           {
-            echo "## п╖п╣я─п╫п╣я┌п╨я┐ я─п╣п╩я√п╥я┐ я│я┌п╡п╬я─п╣п╫п╬"
+            echo "## Чернетку рел╕зу створено"
             echo
             jq -r '.url' <<< "$release_json"
             echo
-            echo "п■п╤п╣я─п╣п╩п╬: $SOURCE_COMMIT"
+            echo "Джерело: $SOURCE_COMMIT"
             echo "ISO SHA-256: $ISO_SHA"
-            echo "п÷я┐п╠п╩я√п╨п╟я├я√я▐ п╫п╣ п╡п╦п╨п╬п╫я┐п╡п╟п╩п╟я│я▐."
+            echo "Публ╕кац╕я не виконувалася."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: п÷п╬я▐я│п╫п╦я┌п╦ п©я─п╦я┤п╦п╫я┐ п╡я√п╢п╪п╬п╡п╦
+      - name: Пояснити причину в╕дмови
         if: failure()
         env:
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.source_run_id }}
         run: |
           {
-            echo "## п╖п╣я─п╫п╣я┌п╨я┐ я─п╣п╩я√п╥я┐ п╫п╣ я│я┌п╡п╬я─п╣п╫п╬"
+            echo "## Чернетку рел╕зу не створено"
             echo
             echo "Source run: $SOURCE_RUN_ID"
-            echo "п÷п╣я─п╣п╡я√я─ п©п╣я─я┬п╦п╧ я┤п╣я─п╡п╬п╫п╦п╧ п╨я─п╬п╨ п╡п╦я┴п╣; п╫п╣п©п╣я─п╣п╡я√я─п╣п╫я√ п╟я─я┌п╣я└п╟п╨я┌п╦ п╫п╣ п©я┐п╠п╩я√п╨я┐п╡п╟п╩п╦я│я▐."
+            echo "Перев╕р перший червоний крок вище; неперев╕рен╕ артефакти не публ╕кувалися."
           } >> "$GITHUB_STEP_SUMMARY"

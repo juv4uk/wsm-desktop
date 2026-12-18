@@ -34,22 +34,22 @@ class PcieLinkHealthProtocolTests(unittest.TestCase):
     def test_missing_and_unreadable_attributes_remain_unknown(self) -> None:
         self.assertIn("not-collected", self.lower)
         self.assertIn("permission denied", self.lower)
-        self.assertIn("п╫п╣ п©я√п╢п╪я√п╫я▐я┌п╦ п╧п╬пЁп╬ п╫я┐п╩п╣п╪", self.lower)
+        self.assertIn("не п╕дм╕няти його нулем", self.lower)
 
     def test_rootport_aggregates_are_not_assigned_to_an_endpoint(self) -> None:
-        self.assertIn("root port totals п╟пЁя─п╣пЁя┐я▌я┌я▄ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐", self.lower)
-        self.assertIn("п╫п╣ п©я─п╦п©п╦я│я┐п╡п╟я┌п╦ я≈я┘ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ downstream endpoint", self.lower)
-        self.assertIn("relationship п╡я√п╢я│я┐я┌п╫я√п╧ п╟п╠п╬ unknown", self.lower)
+        self.assertIn("root port totals агрегують пов╕домлення", self.lower)
+        self.assertIn("не приписувати ╖х автоматично downstream endpoint", self.lower)
+        self.assertIn("relationship в╕дсутн╕й або unknown", self.lower)
 
     def test_delta_requires_same_boot_session_and_monotonic_time(self) -> None:
-        self.assertIn("я┌п╟ я│п╟п╪п╟ boot session", self.lower)
-        self.assertIn("п╪п╬п╫п╬я┌п╬п╫п╫п╦п╧ п©п╬я─я▐п╢п╬п╨ я┤п╟я│я┐", self.lower)
-        self.assertIn("п╩я√я┤п╦п╩я▄п╫п╦п╨ п╥п╪п╣п╫я┬п╦п╡я│я▐", self.lower)
-        self.assertIn("delta я■", self.lower)
+        self.assertIn("та сама boot session", self.lower)
+        self.assertIn("монотонний порядок часу", self.lower)
+        self.assertIn("л╕чильник зменшився", self.lower)
+        self.assertIn("delta ╓", self.lower)
 
     def test_automatic_devlink_access_is_limited_to_show(self) -> None:
         self.assertIn("devlink health show", self.lower)
-        self.assertIn("п╫п╣ п╥п╟п©я┐я│п╨п╟я┌п╦ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬", self.lower)
+        self.assertIn("не запускати автоматично", self.lower)
         for forbidden in (
             "devlink health recover",
             "devlink health test",
@@ -73,11 +73,11 @@ class PcieLinkHealthProtocolTests(unittest.TestCase):
                 self.assertIn(forbidden, self.lower)
 
     def test_counters_are_not_global_health_or_installation_verdicts(self) -> None:
-        self.assertIn("п╫я┐п╩я▄п╬п╡п╦п╧ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄", self.lower)
-        self.assertIn("п╫п╣ п©п╬п╡п╦п╫п╫я√ я│п╟п╪п╬я│я┌я√п╧п╫п╬ п╡я│я┌п╟п╫п╬п╡п╩я▌п╡п╟я┌п╦ hard-stop я│я┐п╪я√я│п╫п╬я│я┌я√", self.lower)
+        self.assertIn("нульовий не доводить", self.lower)
+        self.assertIn("не повинн╕ самост╕йно встановлювати hard-stop сум╕сност╕", self.lower)
 
     def test_protocol_is_documentation_not_a_collector_or_schema_change(self) -> None:
-        self.assertIn("п©я─п╬я┌п╬п╨п╬п╩ read-only", self.lower)
+        self.assertIn("протокол read-only", self.lower)
         self.assertIn("report-local device id", self.lower)
 
 

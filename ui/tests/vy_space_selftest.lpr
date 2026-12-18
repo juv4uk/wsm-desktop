@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ пЁп╣п╬п╪п╣я┌я─я√я≈ п╨п╟п╪п╣я─п╦: п╪п╣п╤я√, п╡я√п╢п╪п╬п╡п╦, round-trip, я▐п╨я√я─ zoom. }
+{ Самотест геометр╕╖ камери: меж╕, в╕дмови, round-trip, як╕р zoom. }
 program vy_space_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, vy_space;
@@ -14,51 +14,51 @@ end;
 
 procedure TestScaleBounds;
 begin
-  Check('п╪п╟я│я┬я┌п╟п╠ 1.0 п©я─п╦п©я┐я│я┌п╦п╪п╦п╧', SpaceScaleValid(SpaceScaleOne));
-  Check('п╫п╦п╤п╫я▐ п╪п╣п╤п╟ п©я─п╦п©я┐я│я┌п╦п╪п╟', SpaceScaleValid(SpaceScaleMin));
-  Check('п╡п╣я─я┘п╫я▐ п╪п╣п╤п╟ п©я─п╦п©я┐я│я┌п╦п╪п╟', SpaceScaleValid(SpaceScaleMax));
-  Check('п╫п╦п╤я┤п╣ п╪п╣п╤я√ Б─■ п╡я√п╢п╪п╬п╡п╟', not SpaceScaleValid(SpaceScaleMin - 1));
-  Check('п╡п╦я┴п╣ п╪п╣п╤я√ Б─■ п╡я√п╢п╪п╬п╡п╟', not SpaceScaleValid(SpaceScaleMax + 1));
-  Check('п╫я┐п╩я▄ Б─■ п╡я√п╢п╪п╬п╡п╟', not SpaceScaleValid(0));
-  Check('п╡я√п╢й╪я■п╪п╫п╦п╧ Б─■ п╡я√п╢п╪п╬п╡п╟', not SpaceScaleValid(-SpaceScaleOne));
+  Check('масштаб 1.0 припустимий', SpaceScaleValid(SpaceScaleOne));
+  Check('нижня межа припустима', SpaceScaleValid(SpaceScaleMin));
+  Check('верхня межа припустима', SpaceScaleValid(SpaceScaleMax));
+  Check('нижче меж╕ - в╕дмова', not SpaceScaleValid(SpaceScaleMin - 1));
+  Check('вище меж╕ - в╕дмова', not SpaceScaleValid(SpaceScaleMax + 1));
+  Check('нуль - в╕дмова', not SpaceScaleValid(0));
+  Check('в╕д~╓мний - в╕дмова', not SpaceScaleValid(-SpaceScaleOne));
 end;
 
 procedure TestMakeFailClosed;
 var C: TCamera;
 begin
   C.CamX := 111; C.CamY := 222; C.Scale := SpaceScaleOne;
-  Check('п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ п╪п╟я│я┬я┌п╟п╠ п╡я√п╢я┘п╦п╩п╣п╫п╬',
+  Check('некоректний масштаб в╕дхилено',
     not SpaceMake(5, 6, 0, C));
-  Check('п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ п╨п╟п╪п╣я─п╟ п╫п╣ п╥п╪я√п╫п╣п╫п╟',
+  Check('п╕сля в╕дмови камера не зм╕нена',
     (C.CamX = 111) and (C.CamY = 222) and (C.Scale = SpaceScaleOne));
-  Check('п╨п╬я─п╣п╨я┌п╫п╦п╧ п╪п╟я│я┬я┌п╟п╠ п©я─п╦п╧п╫я▐я┌п╬', SpaceMake(5, 6, SpaceScaleOne, C));
-  Check('п╨п╟п╪п╣я─п╟ п╥п╟п©п╦я│п╟п╫п╟', (C.CamX = 5) and (C.CamY = 6));
+  Check('коректний масштаб прийнято', SpaceMake(5, 6, SpaceScaleOne, C));
+  Check('камера записана', (C.CamX = 5) and (C.CamY = 6));
 end;
 
 procedure TestWorldToScreen;
 var C: TCamera; SX, SY: LongInt;
 begin
   SpaceMake(0, 0, SpaceScaleOne, C);
-  Check('я├п╣п╫я┌я─ я┐ п╫я┐п╩я▄', SpaceWorldToScreen(C, 0, 0, SX, SY) and (SX = 0) and (SY = 0));
-  Check('п╢п╬п╢п╟я┌п╫я√ п╨п╬п╬я─п╢п╦п╫п╟я┌п╦', SpaceWorldToScreen(C, 10, 20, SX, SY) and (SX = 10) and (SY = 20));
-  Check('п╡я√п╢й╪я■п╪п╫я√ п╨п╬п╬я─п╢п╦п╫п╟я┌п╦', SpaceWorldToScreen(C, -10, -20, SX, SY) and (SX = -10) and (SY = -20));
-  Check('п╥я│я┐п╡ п╨п╟п╪п╣я─п╦ п╡я─п╟я┘п╬п╡п╟п╫п╬',
+  Check('центр у нуль', SpaceWorldToScreen(C, 0, 0, SX, SY) and (SX = 0) and (SY = 0));
+  Check('додатн╕ координати', SpaceWorldToScreen(C, 10, 20, SX, SY) and (SX = 10) and (SY = 20));
+  Check('в╕д~╓мн╕ координати', SpaceWorldToScreen(C, -10, -20, SX, SY) and (SX = -10) and (SY = -20));
+  Check('зсув камери враховано',
     SpaceWorldToScreen(C, 0, 0, SX, SY));
   SpaceMake(100, 200, SpaceScaleOne, C);
-  Check('п╨п╟п╪п╣я─п╟ п╡ (100,200): я│п╡я√я┌ 100,200 Б├▓ п╣п╨я─п╟п╫ 0,0',
+  Check('камера в (100,200): св╕т 100,200 -> екран 0,0',
     SpaceWorldToScreen(C, 100, 200, SX, SY) and (SX = 0) and (SY = 0));
 end;
 
 procedure TestScaleHalves;
 var C: TCamera; SX, SY: LongInt;
 begin
-  { п╪п╟я│я┬я┌п╟п╠ 0.5: я│п╡я√я┌ я┐п╢п╡я√я┤я√ п╢п╟п╩я√ п╡я√п╢ я├п╣п╫я┌я─я┐ я│я┌п╦я│п╨п╟я■я┌я▄я│я▐ п╡п╢п╡я√я┤я√ }
+  { масштаб 0.5: св╕т удв╕ч╕ дал╕ в╕д центру стиска╓ться вдв╕ч╕ }
   SpaceMake(0, 0, SpaceScaleOne div 2, C);
-  Check('п©я√п╡п╪п╟я│я┬я┌п╟п╠: я│п╡я√я┌ 100 Б├▓ п╣п╨я─п╟п╫ 50',
+  Check('п╕вмасштаб: св╕т 100 -> екран 50',
     SpaceWorldToScreen(C, 100, 100, SX, SY) and (SX = 50) and (SY = 50));
-  { п╪п╟я│я┬я┌п╟п╠ 2.0 }
+  { масштаб 2.0 }
   SpaceMake(0, 0, SpaceScaleOne * 2, C);
-  Check('п©п╬п╢п╡я√п╧п╫п╦п╧ п╪п╟я│я┬я┌п╟п╠: я│п╡я√я┌ 100 Б├▓ п╣п╨я─п╟п╫ 200',
+  Check('подв╕йний масштаб: св╕т 100 -> екран 200',
     SpaceWorldToScreen(C, 100, 100, SX, SY) and (SX = 200) and (SY = 200));
 end;
 
@@ -66,10 +66,10 @@ procedure TestOverflowRefused;
 var C: TCamera; SX, SY: LongInt; WX, WY: LongInt;
 begin
   SpaceMake(0, 0, SpaceScaleMax, C);
-  Check('п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ п╣п╨я─п╟п╫п╟ п╡я√п╢я┘п╦п╩п╣п╫п╬',
+  Check('переповнення екрана в╕дхилено',
     not SpaceWorldToScreen(C, High(LongInt) div 2, 0, SX, SY));
   SpaceMake(0, 0, SpaceScaleMin, C);
-  Check('п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ я│п╡я√я┌я┐ п╡я√п╢я┘п╦п╩п╣п╫п╬',
+  Check('переповнення св╕ту в╕дхилено',
     not SpaceScreenToWorld(C, High(LongInt) div 2, 0, WX, WY));
 end;
 
@@ -79,12 +79,12 @@ begin
   SpaceMake(-37, 91, SpaceScaleOne, C);
   Ok := SpaceWorldToScreen(C, 1234, -567, SX, SY) and
         SpaceScreenToWorld(C, SX, SY, WX, WY);
-  Check('round-trip 1.0 я┌п╬я┤п╫п╦п╧', Ok and (WX = 1234) and (WY = -567));
+  Check('round-trip 1.0 точний', Ok and (WX = 1234) and (WY = -567));
 
   SpaceMake(10, 20, SpaceScaleOne * 2, C);
   Ok := SpaceWorldToScreen(C, 310, 420, SX, SY) and
         SpaceScreenToWorld(C, SX, SY, WX, WY);
-  Check('round-trip 2.0 я┌п╬я┤п╫п╦п╧', Ok and (WX = 310) and (WY = 420));
+  Check('round-trip 2.0 точний', Ok and (WX = 310) and (WY = 420));
 end;
 
 procedure TestAnchorPreserved;
@@ -95,11 +95,11 @@ begin
   Ok := SpaceScreenToWorld(C, SX, SY, WX0, WY0);
   Ok := Ok and SpaceZoomAt(C, SX, SY, SpaceScaleOne * 2, R);
   Ok := Ok and SpaceScreenToWorld(R, SX, SY, WX1, WY1);
-  { п╒п╬я┤п╨п╟ я│п╡я√я┌я┐ п©я√п╢ я▐п╨п╬я─п╣п╪ п╪я┐я│п╦я┌я▄ п╩п╦я┬п╦я┌п╦я│я▄ я┌я√я■я▌ я│п╟п╪п╬я▌ п╥ я┌п╬я┤п╫я√я│я┌я▌ п╢п╬
-    п╢п╦я│п╨я─п╣я┌п╫п╬я│я┌я√ п╨п╬п╬я─п╢п╦п╫п╟я┌ (1 п╬п╢п╦п╫п╦я├я▐ я│п╡я√я┌я┐). }
-  Check('я▐п╨я√я─ п╩п╦я┬п╦п╡я│я▐ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪ (п╢п╬п©я┐я│п╨ 1)',
+  { Точка св╕ту п╕д якорем мусить лишитись т╕╓ю самою з точн╕стю до
+    дискретност╕ координат (1 одиниця св╕ту). }
+  Check('як╕р лишився п╕д курсором (допуск 1)',
     Ok and (Abs(WX1 - WX0) <= 1) and (Abs(WY1 - WY0) <= 1));
-  Check('п╪п╟я│я┬я┌п╟п╠ я│п©я─п╟п╡п╢я√ п╥п╪я√п╫п╦п╡я│я▐', R.Scale = SpaceScaleOne * 2);
+  Check('масштаб справд╕ зм╕нився', R.Scale = SpaceScaleOne * 2);
 end;
 
 procedure TestZoomFailClosed;
@@ -107,11 +107,11 @@ var C, R: TCamera;
 begin
   SpaceMake(7, 8, SpaceScaleOne, C);
   R := C;
-  Check('zoom я√п╥ п╫я┐п╩я▄п╬п╡п╦п╪ п╪п╟я│я┬я┌п╟п╠п╬п╪ п╡я√п╢я┘п╦п╩п╣п╫п╬',
+  Check('zoom ╕з нульовим масштабом в╕дхилено',
     not SpaceZoomAt(C, 0, 0, 0, R));
-  Check('п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ п╨п╟п╪п╣я─п╟ п╫п╣ п╥п╪я√п╫п╣п╫п╟',
+  Check('п╕сля в╕дмови камера не зм╕нена',
     (R.CamX = 7) and (R.CamY = 8) and (R.Scale = SpaceScaleOne));
-  Check('zoom п©п╬п╫п╟п╢ п╪п╣п╤я┐ п╡я√п╢я┘п╦п╩п╣п╫п╬',
+  Check('zoom понад межу в╕дхилено',
     not SpaceZoomAt(C, 0, 0, SpaceScaleMax + 1, R));
 end;
 
@@ -127,8 +127,8 @@ begin
   TestZoomFailClosed;
   WriteLn;
   if Fails > 0 then begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL (', Fails, ' п╥ ', Checks, ')');
+    WriteLn('РЕЗУЛЬТАТ: FAIL (', Fails, ' з ', Checks, ')');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: PASS (', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨)');
+  WriteLn('РЕЗУЛЬТАТ: PASS (', Checks, ' перев╕рок)');
 end.

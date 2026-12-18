@@ -1,17 +1,17 @@
-# п÷п╣я─п╣п╡я√я─п╨п╟ я│п╣я─п╣п╢п╬п╡п╦я┴п╟ п©п╣я─п╣п╢ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐п╪
+# Перев╕рка середовища перед встановленням
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **п░п═п╔п├п▓ Б─■ legacy installer contract (2026-12-16).** п║я┌п╟я─п╦п╧ Python preflight я√ п╪п╬п╢я┐п╩я√ wsm_install/ п╡п╦п╢п╟п╩п╣п╫п╬. п╕п╣п╧ я└п╟п╧п╩ п╥п╠п╣я─я√пЁп╟я■ п╩п╦я┬п╣ п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╡п╦п╪п╬пЁ; п╡я√п╫ п╫п╣ я■ я√п╫я│я┌я─я┐п╨я├я√я■я▌ п╥п╟п©я┐я│п╨я┐.
+> **АРХ╤В - legacy installer contract (2026-12-16).** Старий Python preflight ╕ модул╕ wsm_install/ видалено. Цей файл збер╕га╓ лише походження вимог; в╕н не ╓ ╕нструкц╕╓ю запуску.
 
-п░п╨я┌п╦п╡п╫п╟ FPC/UI п╪п╣п╤п╟ п╬п©п╦я│п╟п╫п╟ п╡ [INSTALLER-UI.md](INSTALLER-UI.md). п÷п╬я┌п╬я┤п╫п╦п╧
-tools/pascal/wsm_preflight.pas п╪п╟я■ п╬п╠п╪п╣п╤п╣п╫я√ read-only checks я┌п╟ native
+Активна FPC/UI межа описана в [INSTALLER-UI.md](INSTALLER-UI.md). Поточний
+tools/pascal/wsm_preflight.pas ма╓ обмежен╕ read-only checks та native
 selftest:
 
 ```sh
 make -C tools/pascal wsm-preflight-selftest
 ```
 
-п║п╟п╪п╬я┌п╣я│я┌ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ пЁп╬я┌п╬п╡п╫я√я│я┌я▄ п╢п╬ я└я√п╥п╦я┤п╫п╬пЁп╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐. Destructive APPLY,
-п╪п╬п╫я┌я┐п╡п╟п╫п╫я▐ ESP, я└п╬я─п╪п╟я┌я┐п╡п╟п╫п╫я▐, bootloader writes я┌п╟ recovery journal п╡я√п╢я│я┐я┌п╫я√.
-п²п╣п╡я√п╢п╬п╪я√ я└п╟п╨я┌п╦ п╪п╟я▌я┌я▄ п╥п╟п╩п╦я┬п╟я┌п╦я│я▐ NOT_VERIFIED; я│я┌п╟я─я√ Python-п╨п╬п╪п╟п╫п╢п╦ п╫п╣ п╡я√п╢п╫п╬п╡п╩я▌я▌я┌я▄я│я▐.
+Самотест не доводить готовн╕сть до ф╕зичного встановлення. Destructive APPLY,
+монтування ESP, форматування, bootloader writes та recovery journal в╕дсутн╕.
+Нев╕дом╕ факти мають залишатися NOT_VERIFIED; стар╕ Python-команди не в╕дновлюються.

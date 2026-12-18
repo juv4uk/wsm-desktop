@@ -1,4 +1,4 @@
-/* п÷п╬я┘п╬п╢п╤п╣п╫п╫я▐: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/linker.ld; п╟п╢п╟п©я┌п╬п╡п╟п╫п╬ п╢п╩я▐ K0. */
+/* Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/linker.ld; адаптовано для K0. */
 ENTRY(_start)
 SECTIONS {
   . = 0x100000;
