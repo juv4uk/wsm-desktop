@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: KOI8-U Python and Guile source migration
+
+on:
+  pull_request:
+    branches:
+      - feat/koi8u-all-code
+    paths:
+      - ".github/workflows/koi8u-python-scheme-source.yml"
+      - "scripts/koi8u_python_scheme_migrate.sh"
+      - "scripts/check_scheme_syntax.py"
+      - "**/*.py"
+      - "**/*.scm"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: koi8u-python-scheme-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  convert-and-verify:
+    name: FPC KOI8-U conversion, Python PEP 263 and Guile source reader
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Require an in-repository head branch
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          test "$GITHUB_HEAD_REPOSITORY" = "$GITHUB_REPOSITORY"
+          test "$GITHUB_BASE_REF" = "feat/koi8u-all-code"
+
+      - name: Install FPC 3.2.2 and Guile
+        run: |
+          set -euo pipefail
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            fp-compiler-3.2.2 fp-units-fcl guile-3.0
+          test "$(fpc -iV)" = "3.2.2"
+          guile --version | head -n 1
+
+      - name: Build the existing FPC KOI8-U boundary converter
+        run: |
+          set -euo pipefail
+          make -C tools/pascal koi8u-iconv
+
+      - name: Convert tracked Python and Scheme sources with FPC
+        run: |
+          set -euo pipefail
+          make -C tools/pascal koi8u-iconv-selftest
+          scripts/koi8u_python_scheme_migrate.sh tools/pascal/koi8u-iconv \
+            2>&1 | tee "$RUNNER_TEMP/koi8u-source-conversion.log"
+
+      - name: Parse every Python source using its PEP 263 cookie
+        run: |
+          set -euo pipefail
+          git ls-files -z -- '*.py' | xargs -0 -r python3 -m py_compile
+
+      - name: Parse every Scheme form with the actual Guile reader
+        run: |
+          set -euo pipefail
+          reader='(let* ((file (cadr (command-line))) (port (open-file file "r" #:guess-encoding #t))) (let loop () (let ((datum (read port))) (unless (eof-object? datum) (loop)))) (close-port port))'
+          while IFS= read -r path; do
+            printf 'Guile reader: %s\n' "$path"
+            guile --no-auto-compile -c "$reader" "$path" > /dev/null
+          done < <(git ls-files '*.scm')
+
+      - name: Run repository Scheme readers and source tests
+        run: |
+          set -euo pipefail
+          python3 scripts/check_scheme_syntax.py
+          python3 scripts/check_scheme_imports.py
+          python3 scripts/check_scheme_module_coverage.py
+          python3 tests/test_python_syntax.py
+          python3 tests/test_channel_contract.py
+          python3 tests/test_system_profiles.py
+          python3 tests/test_system_definitions_have_no_sleep.py
+          python3 tests/test_profiles.py
+          python3 tests/test_state_ownership.py
+          python3 tests/test_channel_set.py
+          python3 tests/test_minimal_system.py
+          python3 tests/test_licence_headers.py
+          python3 tests/test_temp_path_containment.py
+
+      - name: Commit converted source bytes to the PR head
+        if: github.event_name == 'pull_request' && success()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*.py' '*.scm'
+          if git diff --cached --quiet; then
+            echo "KOI8-U source tree already committed"
+            exit 0
+          fi
+          git commit -m "Перекодувати Python і Guile джерела в KOI8-U"
+          git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}"

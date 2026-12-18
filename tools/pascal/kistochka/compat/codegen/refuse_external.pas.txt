@@ -1,5 +1,0 @@
-program RefuseExternal;
-procedure Ext; external name 'SYM';
-begin
-  Ext;
-end.

@@ -1,8 +1,0 @@
-StorePath: /bazar/kernel-0.1.0-ff4180d
-NarHash: sha256:02g07cz49ig658i4vcrpcqcdx614f4h8fk1i2l9yb9zmrbd80hgz
-NarSize: 2953384
-References: 
-URL: nar/kernel-0.1.0-ff4180d.nar.xz
-Compression: xz
-FileHash: sha256:0gk3h8c2rnjp8wkrvljwf90nvxx2jhzkn7li73hy3yvv7arfwgad
-FileSize: 558700

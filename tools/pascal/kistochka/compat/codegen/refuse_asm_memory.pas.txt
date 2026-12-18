@@ -1,7 +1,0 @@
-{$asmmode intel}
-program RefuseAsmMemory;
-begin
-  asm
-    lea rax, [rip + Sym]
-  end;
-end.
