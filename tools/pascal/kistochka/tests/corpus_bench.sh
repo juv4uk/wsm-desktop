@@ -1,0 +1,133 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Корпусний вимір Кісточки. Не є перевіркою коректності: відмови
+# друкуються окремо, а exit status залишається успішним для CI-звіту.
+#
+# Використання: corpus_bench.sh КІСТОЧКА КАТАЛОГ [ПОВТОРІВ]
+set -eu
+
+kistochka=${1:-}
+corpus=${2:-}
+runs=${3:-5}
+
+case "$runs" in
+  ''|*[!0-9]*|0)
+    echo "ПОМИЛКА: кількість повторів має бути додатним цілим числом: $runs" >&2
+    exit 2
+    ;;
+esac
+
+if [ -z "$kistochka" ] || [ ! -x "$kistochka" ]; then
+  echo "SKIP: немає зібраної Кісточки ($kistochka)"
+  exit 0
+fi
+if [ -z "$corpus" ] || [ ! -d "$corpus" ]; then
+  echo "SKIP: немає каталогу корпусу ($corpus)"
+  exit 0
+fi
+
+# GNU date на CI повертає epoch у наносекундах. Запасний шлях зберігає
+# мілісекунди, а за їх відсутності — секунди; формат звіту завжди ns.
+now_ns() {
+  stamp=$(date +%s%N 2>/dev/null || true)
+  case "$stamp" in
+    ''|*N*|*[!0-9]*)
+      stamp=$(date +%s%3N 2>/dev/null || true)
+      case "$stamp" in
+        ''|*N*|*[!0-9]*)
+          echo $(( $(date +%s) * 1000000000 ))
+          ;;
+        *)
+          echo $((stamp * 1000000))
+          ;;
+      esac
+      ;;
+    *)
+      echo "$stamp"
+      ;;
+  esac
+}
+
+format_ms() {
+  value=$1
+  whole=$((value / 1000000))
+  fraction=$(((value % 1000000) / 1000))
+  printf '%d.%03d' "$whole" "$fraction"
+}
+
+median() {
+  # Отримує відсортований файл чисел і повертає медіану в наносекундах.
+  count=$(wc -l < "$1" | tr -d ' ')
+  lower=$(( (count + 1) / 2 ))
+  upper=$(( (count + 2) / 2 ))
+  a=$(sed -n "${lower}p" "$1")
+  b=$(sed -n "${upper}p" "$1")
+  echo $(( (a + b) / 2 ))
+}
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT HUP INT TERM
+
+files=0
+accepted=0
+stable=0
+total_median_ns=0
+
+for source in "$corpus"/*.pas; do
+  [ -f "$source" ] || continue
+  files=$((files + 1))
+  name=$(basename "$source")
+  : > "$work/samples"
+  ok=0
+  failed=0
+  i=0
+  while [ "$i" -lt "$runs" ]; do
+    start=$(now_ns)
+    if "$kistochka" "$source" >"$work/out" 2>&1; then
+      ok=$((ok + 1))
+    else
+      failed=$((failed + 1))
+      if [ ! -s "$work/failure" ]; then
+        {
+          echo "$name (спроба $((i + 1))/$runs)"
+          sed -n '1,5p' "$work/out"
+        } > "$work/failure"
+      fi
+    fi
+    end=$(now_ns)
+    elapsed=$((end - start))
+    [ "$elapsed" -ge 0 ] || elapsed=0
+    echo "$elapsed" >> "$work/samples"
+    i=$((i + 1))
+  done
+  sort -n "$work/samples" > "$work/sorted"
+  med=$(median "$work/sorted")
+  min=$(sed -n '1p' "$work/sorted")
+  max=$(sed -n "${runs}p" "$work/sorted")
+  [ "$ok" -gt 0 ] && accepted=$((accepted + 1))
+  [ "$ok" -eq "$runs" ] && stable=$((stable + 1))
+  total_median_ns=$((total_median_ns + med))
+  echo "$med $min $max $name" >> "$work/times"
+  if [ "$failed" -gt 0 ]; then
+    echo "$name: успішно $ok/$runs, відмов $failed/$runs"
+  fi
+done
+
+if [ "$files" -eq 0 ]; then
+  echo "SKIP: у $corpus немає *.pas"
+  exit 0
+fi
+
+echo "== Кісточка: корпус $corpus =="
+echo "найповільніші файли (медіана; мінімум—максимум, мс):"
+sort -rn "$work/times" | head -5 | while read -r med min max name; do
+  echo "  $name: $(format_ms "$med") мс ($(format_ms "$min")—$(format_ms "$max") мс)"
+done
+
+if [ -s "$work/failure" ]; then
+  echo "приклад першої відмови:"
+  cat "$work/failure"
+fi
+
+echo "CORPUS_BENCH files=$files accepted=$accepted stable=$stable total_median_ns=$total_median_ns time_unit=ns runs=$runs"
+echo "::notice title=Кісточка: час на корпусі::$stable/$files файлів стабільно прийнято; сума файлових медіан $(format_ms "$total_median_ns") мс; повторів на файл $runs"

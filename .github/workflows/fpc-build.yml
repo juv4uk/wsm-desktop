@@ -87,6 +87,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends jq libgcrypt20 curl dosfstools gdisk mtools xorriso
           test "$(fpc -iV)" = "3.3.1"
 
+      - name: install-selftest
+        run: make -C tools/pascal install-selftest
+
       - name: fpc-diagnostics-selftest
         run: make -C tools/pascal fpc-diagnostics-selftest
 
@@ -478,6 +481,9 @@ jobs:
         run: |
           set -euo pipefail
           make -C tools/pascal kistochka-selftest
+
+      - name: Бенчмарк Кісточки на корпусі ядра (вимір, не перевірка)
+        run: make -C tools/pascal kistochka-corpus-bench
 
       - name: Bazar narinfo hash/size/signature install self-test
         if: always()
