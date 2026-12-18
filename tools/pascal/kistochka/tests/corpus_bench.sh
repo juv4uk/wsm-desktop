@@ -3,6 +3,14 @@
 # Корпусний вимір Кісточки. Не є перевіркою коректності: відмови
 # друкуються окремо, а exit status залишається успішним для CI-звіту.
 #
+# На кожен файл міряємо два режими:
+#   розбір — `kistochka ФАЙЛ` (драйвер лише розбирає й виходить 0);
+#   повний — `kistochka -o ВИХІД ФАЙЛ` (розбір плюс кодогенерація).
+# Окремого числа «вартість кодогенерації» поки не друкуємо: поки більшість
+# файлів ядра відмовляє в кодогенерації, різниця мірила б шлях до відмови,
+# а не саму кодогенерацію. Коли покриття виросте, різницю можна буде
+# читати як є.
+#
 # Використання: corpus_bench.sh КІСТОЧКА КАТАЛОГ [ПОВТОРІВ]
 set -eu
 
@@ -72,44 +80,86 @@ files=0
 accepted=0
 stable=0
 total_median_ns=0
+full_accepted=0
+full_stable=0
+full_total_median_ns=0
 
-for source in "$corpus"/*.pas; do
-  [ -f "$source" ] || continue
-  files=$((files + 1))
-  name=$(basename "$source")
-  : > "$work/samples"
+# measure ПРЕФІКС КОМАНДА...
+# Виконує команду $runs разів, збирає зразки в $work/ПРЕФІКС.samples і
+# друкує «медіана мінімум максимум успіхів відмов». Першу відмову
+# зберігає в $work/ПРЕФІКС.failure разом із назвою файла з $name.
+measure() {
+  prefix=$1
+  shift
+  : > "$work/$prefix.samples"
   ok=0
   failed=0
   i=0
   while [ "$i" -lt "$runs" ]; do
     start=$(now_ns)
-    if "$kistochka" "$source" >"$work/out" 2>&1; then
+    if "$@" >"$work/$prefix.out" 2>&1; then
       ok=$((ok + 1))
     else
       failed=$((failed + 1))
-      if [ ! -s "$work/failure" ]; then
+      if [ ! -s "$work/$prefix.failure" ]; then
         {
           echo "$name (спроба $((i + 1))/$runs)"
-          sed -n '1,5p' "$work/out"
-        } > "$work/failure"
+          sed -n '1,5p' "$work/$prefix.out"
+        } > "$work/$prefix.failure"
       fi
     fi
     end=$(now_ns)
     elapsed=$((end - start))
     [ "$elapsed" -ge 0 ] || elapsed=0
-    echo "$elapsed" >> "$work/samples"
+    echo "$elapsed" >> "$work/$prefix.samples"
     i=$((i + 1))
   done
-  sort -n "$work/samples" > "$work/sorted"
-  med=$(median "$work/sorted")
-  min=$(sed -n '1p' "$work/sorted")
-  max=$(sed -n "${runs}p" "$work/sorted")
-  [ "$ok" -gt 0 ] && accepted=$((accepted + 1))
-  [ "$ok" -eq "$runs" ] && stable=$((stable + 1))
-  total_median_ns=$((total_median_ns + med))
-  echo "$med $min $max $name" >> "$work/times"
-  if [ "$failed" -gt 0 ]; then
-    echo "$name: успішно $ok/$runs, відмов $failed/$runs"
+  sort -n "$work/$prefix.samples" > "$work/$prefix.sorted"
+  med=$(median "$work/$prefix.sorted")
+  min=$(sed -n '1p' "$work/$prefix.sorted")
+  max=$(sed -n "${runs}p" "$work/$prefix.sorted")
+  printf '%s %s %s %s %s\n' "$med" "$min" "$max" "$ok" "$failed"
+}
+
+for source in "$corpus"/*.pas; do
+  [ -f "$source" ] || continue
+  files=$((files + 1))
+  name=$(basename "$source")
+
+  set -- $(measure parse "$kistochka" "$source")
+  parse_med=$1
+  parse_min=$2
+  parse_max=$3
+  parse_ok=$4
+  parse_failed=$5
+  if [ "$parse_ok" -gt 0 ]; then
+    accepted=$((accepted + 1))
+  fi
+  if [ "$parse_ok" -eq "$runs" ]; then
+    stable=$((stable + 1))
+  fi
+  total_median_ns=$((total_median_ns + parse_med))
+  echo "$parse_med $parse_min $parse_max $name" >> "$work/times"
+  if [ "$parse_failed" -gt 0 ]; then
+    echo "$name: розбір успішний $parse_ok/$runs, відмов $parse_failed/$runs"
+  fi
+
+  set -- $(measure full "$kistochka" -o "$work/image" "$source")
+  full_med=$1
+  full_min=$2
+  full_max=$3
+  full_ok=$4
+  full_failed=$5
+  if [ "$full_ok" -gt 0 ]; then
+    full_accepted=$((full_accepted + 1))
+  fi
+  if [ "$full_ok" -eq "$runs" ]; then
+    full_stable=$((full_stable + 1))
+  fi
+  full_total_median_ns=$((full_total_median_ns + full_med))
+  echo "$full_med $full_min $full_max $name" >> "$work/full_times"
+  if [ "$full_failed" -gt 0 ]; then
+    echo "$name: повний прогін успішний $full_ok/$runs, відмов $full_failed/$runs"
   fi
 done
 
@@ -119,15 +169,25 @@ if [ "$files" -eq 0 ]; then
 fi
 
 echo "== Кісточка: корпус $corpus =="
-echo "найповільніші файли (медіана; мінімум—максимум, мс):"
+echo "найповільніші файли за розбором (медіана; мінімум—максимум, мс):"
 sort -rn "$work/times" | head -5 | while read -r med min max name; do
   echo "  $name: $(format_ms "$med") мс ($(format_ms "$min")—$(format_ms "$max") мс)"
 done
 
-if [ -s "$work/failure" ]; then
-  echo "приклад першої відмови:"
-  cat "$work/failure"
+echo "найповільніші файли за повним прогоном (медіана; мінімум—максимум, мс):"
+sort -rn "$work/full_times" | head -5 | while read -r med min max name; do
+  echo "  $name: $(format_ms "$med") мс ($(format_ms "$min")—$(format_ms "$max") мс)"
+done
+
+if [ -s "$work/parse.failure" ]; then
+  echo "приклад першої відмови розбору:"
+  cat "$work/parse.failure"
 fi
 
-echo "CORPUS_BENCH files=$files accepted=$accepted stable=$stable total_median_ns=$total_median_ns time_unit=ns runs=$runs"
-echo "::notice title=Кісточка: час на корпусі::$stable/$files файлів стабільно прийнято; сума файлових медіан $(format_ms "$total_median_ns") мс; повторів на файл $runs"
+if [ -s "$work/full.failure" ]; then
+  echo "приклад першої відмови кодогенерації:"
+  cat "$work/full.failure"
+fi
+
+echo "CORPUS_BENCH files=$files accepted=$accepted stable=$stable total_median_ns=$total_median_ns full_accepted=$full_accepted full_stable=$full_stable full_total_median_ns=$full_total_median_ns time_unit=ns runs=$runs"
+echo "::notice title=Кісточка: час на корпусі::розбір $accepted/$files прийнято, $stable/$files стабільно; повний прогін $full_accepted/$files, $full_stable/$files стабільно; сума файлових медіан $(format_ms "$total_median_ns") мс / $(format_ms "$full_total_median_ns") мс; повторів на файл $runs"
