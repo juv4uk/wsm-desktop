@@ -476,6 +476,8 @@ KISTOCHKA_SIZE_FLAGS ?= -CX -XX -Xs
 kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
 	sh kistochka/tests/grammar-diagrams.sh
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -ogrammar-check kistochka/tests/grammar_check.lpr
+	../../build/fpc/kistochka-test/grammar-check
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-symbols-selftest
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-resolver-selftest kistochka/kistochka_resolver_selftest.pas
