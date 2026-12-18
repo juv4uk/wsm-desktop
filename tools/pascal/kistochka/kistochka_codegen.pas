@@ -5920,9 +5920,14 @@ begin
           `const X: TEnum = stOk` падало як ceUnsupported. На цьому
           стояли шість модулів ядра (wsm.bootinfo, wsm.desktop,
           wsm.hwreport, wsm.kernel_hw, wsm.kernel_input,
-          wsm.boot_desktop). }
+          wsm.boot_desktop).
+
+          Те саме з іменованим скаляром `TStatus = type Byte`: у нього
+          теж немає власного TTypeId, лише дескриптор dkScalar. Без цієї
+          гілки `const Ok: TStatus = 0` падало тим самим ceUnsupported
+          на першому ж рядку тих самих шести модулів. }
         D := ResolveType(Tree^.Nodes[Name].NextSibling);
-        if (D >= 0) and (Descs[D].Kind = dkEnum) then
+        if (D >= 0) and (Descs[D].Kind in [dkEnum, dkScalar]) then
           ConstType := ScalarOf(D);
       end;
       if ConstType = ttNone then
