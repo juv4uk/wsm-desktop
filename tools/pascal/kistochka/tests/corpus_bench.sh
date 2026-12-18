@@ -87,6 +87,23 @@ full_accepted=0
 full_stable=0
 full_total_median_ns=0
 full_units=0
+# Шлях -o, свіжість якого перевіряє measure; порожній = перевіряти нічого.
+measure_artifact=
+
+# is_valid_elf ШЛЯХ
+# Свіжий артефакт кодогенерації мусить бути справжнім ELF64 x86_64, а не
+# залишком попередньої спроби: код виходу 0 сам собою нічого не доводить.
+is_valid_elf() {
+  path=$1
+  [ -s "$path" ] || return 1
+  magic=$(od -An -tx1 -N4 "$path" 2>/dev/null | tr -d ' \n')
+  [ "$magic" = "7f454c46" ] || return 1
+  klass=$(od -An -tu1 -j4 -N1 "$path" 2>/dev/null | tr -d ' \n')
+  [ "$klass" = "2" ] || return 1
+  machine=$(od -An -tu2 -j18 -N2 "$path" 2>/dev/null | tr -d ' \n')
+  [ "$machine" = "62" ] || return 1
+  return 0
+}
 
 # measure ПРЕФІКС КОМАНДА...
 # Виконує команду $runs разів, збирає зразки в $work/ПРЕФІКС.samples і
@@ -100,19 +117,27 @@ measure() {
   failed=0
   i=0
   while [ "$i" -lt "$runs" ]; do
+    if [ -n "$measure_artifact" ]; then
+      rm -f "$measure_artifact"
+    fi
     start=$(now_ns)
-    if "$@" >"$work/$prefix.out" 2>&1; then
+    status=0
+    "$@" >"$work/$prefix.out" 2>&1 || status=$?
+    end=$(now_ns)
+    if [ "$status" -eq 0 ] && { [ -z "$measure_artifact" ] || is_valid_elf "$measure_artifact"; }; then
       ok=$((ok + 1))
     else
       failed=$((failed + 1))
       if [ ! -s "$work/$prefix.failure" ]; then
         {
           echo "$name (спроба $((i + 1))/$runs)"
+          if [ "$status" -eq 0 ]; then
+            echo "драйвер повернув 0, але свіжого ELF64 немає: $measure_artifact"
+          fi
           sed -n '1,5p' "$work/$prefix.out"
         } > "$work/$prefix.failure"
       fi
     fi
-    end=$(now_ns)
     elapsed=$((end - start))
     [ "$elapsed" -ge 0 ] || elapsed=0
     echo "$elapsed" >> "$work/$prefix.samples"
@@ -168,11 +193,13 @@ for source in "$corpus"/*.pas; do
     fi
   fi
 
+  measure_artifact="$work/image"
   if [ -n "$full_extra" ]; then
     set -- $(measure full "$kistochka" -o "$work/image" "$full_extra" "$corpus" "$full_target")
   else
     set -- $(measure full "$kistochka" -o "$work/image" "$full_target")
   fi
+  measure_artifact=
   full_med=$1
   full_min=$2
   full_max=$3
