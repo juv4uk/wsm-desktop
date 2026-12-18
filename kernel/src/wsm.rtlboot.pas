@@ -193,6 +193,8 @@ var
   Source, RoundTrip: TKoi8UString;
   Decoded, Unsupported: UnicodeString;
   Rejected: TKoi8UString;
+  LegacyUtf8, LegacyAgain: UTF8String;
+  LegacyDecoded: UnicodeString;
   I: SizeInt;
   Mapping: punicodemap;
 begin
@@ -245,6 +247,18 @@ begin
   Unsupported[1] := WideChar($2603);
   Rejected := TKoi8UString(Unsupported);
   if Length(Rejected) <> 0 then
+    Exit;
+
+  { The UI is still in its explicit UTF-8 transition path. Verify that the
+    prior CP_UTF8 adapter remains byte-exact while KOI8-U is added. }
+  LegacyUtf8 := Chr($D0) + Chr($9F) + Chr($D1) + Chr($80);
+  LegacyDecoded := UnicodeString(LegacyUtf8);
+  if (Length(LegacyDecoded) <> 2) or
+     (Ord(LegacyDecoded[1]) <> $041F) or
+     (Ord(LegacyDecoded[2]) <> $0440) then
+    Exit;
+  LegacyAgain := UTF8String(LegacyDecoded);
+  if LegacyAgain <> LegacyUtf8 then
     Exit;
 
   Result := True;
