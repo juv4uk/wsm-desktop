@@ -15,7 +15,8 @@ procedure WsmRuntimeInit;
 implementation
 
 uses
-  wsm.serial;
+  wsm.serial,
+  wsm.rtlboot;
 
 var
   { Ці два імені вимагає system із embedded RTL. }
@@ -43,6 +44,12 @@ procedure InitUnits; external name 'FPC_INITIALIZEUNITS';
 procedure WsmRuntimeInit;
 begin
   InitUnits;
+  if not WsmRtlBootKoi8USelfTest then
+  begin
+    Say('WSM-RT KOI8-U RTL=FAIL'#10);
+    Halt(1);
+  end;
+  Say('WSM-RT KOI8-U RTL=PASS'#10);
 end;
 
 end.
