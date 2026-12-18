@@ -1,14 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Перевіряє, що завантажувач зберігає крапки в основі імені файла модуля.
+# Verify that module filename identity is retained in rejection diagnostics.
 set -eu
 
-kistochka=${1:?вкажіть шлях до виконуваного файла Кісточки}
+kistochka=${1:?Kistochka binary path is required}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
 for name in wsm wsm.memmap; do
-  cat > "$work/$name.pas" <<'PASCAL'
+  cat >"$work/$name.pas" <<'PASCAL'
 program ModuleName;
 var
   S: string;
@@ -16,20 +16,18 @@ begin
 end.
 PASCAL
   if "$kistochka" -o "$work/$name.elf" "$work/$name.pas" >"$work/$name.log" 2>&1; then
-    echo "FAIL: генератор несподівано прийняв непідтриманий тип у $name.pas"
+    echo "FAIL: unsupported string type was accepted in $name.pas"
     exit 1
   fi
-  grep -F "модуль $name" "$work/$name.log" >/dev/null || {
+  grep -Fq "KISTOCHKA_MODULE_ERROR name=$name" "$work/$name.log" || {
     cat "$work/$name.log"
-    echo "FAIL: діагностика втратила повну назву $name.pas"
+    echo "FAIL: diagnostic did not retain complete module name $name.pas"
     exit 1
   }
-  echo "PASS: назву $name.pas збережено як $name"
+  echo "PASS: module name $name.pas was retained"
 done
 
-# Складене ім'я модуля — не відмова: так звуться всі модулі ядра і власні
-# модулі Кісточки. Крапка мусить дійти до пошуку файла, а не обрізатись.
-cat > "$work/wsm.memmap.pas" <<'PASCAL'
+cat >"$work/wsm.memmap.pas" <<'PASCAL'
 {$mode objfpc}{$H-}
 unit wsm.memmap;
 
@@ -46,7 +44,7 @@ end;
 
 end.
 PASCAL
-cat > "$work/qualified.pas" <<'PASCAL'
+cat >"$work/qualified.pas" <<'PASCAL'
 program Qualified;
 uses wsm.memmap;
 begin
@@ -57,13 +55,13 @@ end.
 PASCAL
 if ! "$kistochka" -Fu"$work" -o "$work/qualified.elf" "$work/qualified.pas" >"$work/qualified.log" 2>&1; then
   cat "$work/qualified.log"
-  echo "FAIL: Кісточка не зібрала програму зі складеним іменем модуля"
+  echo "FAIL: qualified module program did not compile"
   exit 1
 fi
 rc=0
 "$work/qualified.elf" || rc=$?
 [ "$rc" -eq 42 ] || {
-  echo "FAIL: складене ім'я модуля дало код $rc замість 42"
+  echo "FAIL: qualified module program exited $rc instead of 42"
   exit 1
 }
-echo "PASS: складене ім'я uses зібрано й виконано (код 42)"
+echo "PASS: qualified uses module compiled and executed (exit 42)"
