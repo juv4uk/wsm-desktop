@@ -46,8 +46,8 @@ bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_nar
 bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-sign bazar_sign.pas
 
-# п п╟п╫п╬п╫я√я┤п╫п╦п╧ п╪п╟п╫я√я└п╣я│я┌ п©п╬п╨п╬п╩я√п╫п╫я▐ я│п╦я│я┌п╣п╪п╦ Bazar.
-# п°п╟п╫я√я└п╣я│я┌я┐ п©п╬я┌я─я√п╠п╫п╟ п╩п╦я┬п╣ пЁя─п╟п╪п╟я┌п╦п╨п╟ ID п©п╟п╨п╣я┌п╟ (vy_package_id), п╫п╣ п╨п╟я─я┌п╨п╟ п©п╟п╨п╣я┌п╟.
+# Канон╕чний ман╕фест покол╕ння системи Bazar.
+# Ман╕фесту потр╕бна лише граматика ID пакета (vy_package_id), не картка пакета.
 bazar-manifest: bazar_manifest_tool.pas bazar_manifest.pas bazar_nar.pas bazar_sha256.pas bazar_narinfo.pas ../../ui/src/vy_package_id.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manifest bazar_manifest_tool.pas
 
@@ -55,7 +55,7 @@ bazar-manifest-selftest: bazar_manifest_selftest.pas bazar_manifest.pas ../../ui
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manifest-selftest bazar_manifest_selftest.pas
 	./bazar-manifest-selftest
 
-# п⌠я─п╟п╪п╟я┌п╦п╨п╟ ID п©п╟п╨п╣я┌п╟: я┤п╦я│я┌п╟ п©п╣я─п╣п╡я√я─п╨п╟ я─я▐п╢п╨п╟, п╠п╣п╥ LCL я√ п╠п╣п╥ п╨п╟я─я┌п╨п╦.
+# Граматика ID пакета: чиста перев╕рка рядка, без LCL ╕ без картки.
 bazar-package-id-selftest: bazar_package_id_selftest.pas ../../ui/src/vy_package_id.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-package-id-selftest bazar_package_id_selftest.pas
 	./bazar-package-id-selftest
@@ -108,14 +108,14 @@ bazar-cpu-isa-selftest: bazar_cpu_isa_selftest.pas bazar_cpu_isa.pas
 	$(FPC) $(FPCFLAGS) -obazar-cpu-isa-selftest bazar_cpu_isa_selftest.pas
 	./bazar-cpu-isa-selftest
 
-# п▒п╩п╬п╨ б╚я─п╣п╟п╩я▄п╫п╦п╧ п╨п╬п╪п©я√п╩я▐я┌п╬я─б╩ п╠п╣я─п╣ fpc п╥я√ п╥п╪я√п╫п╫п╬я≈ FPC п╟п╠п╬ п╥ PATH; п╠п╣п╥ п╫я▄п╬пЁп╬ SKIP,
-# п╟ WSM_REQUIRE_FPC=1 я─п╬п╠п╦я┌я▄ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟ п©п╬п╪п╦п╩п╨п╬я▌.
+# Блок "реальний комп╕лятор" бере fpc з╕ зм╕нно╖ FPC або з PATH; без нього SKIP,
+# а WSM_REQUIRE_FPC=1 робить в╕дсутн╕сть комп╕лятора помилкою.
 bazar-cpu-build-selftest: bazar_cpu_build_selftest.pas bazar_cpu_build.pas bazar_sha256.pas bazar_nar.pas
 	$(FPC) $(FPCFLAGS) -obazar-cpu-build-selftest bazar_cpu_build_selftest.pas
 	WSM_REQUIRE_FPC=1 FPC=$(FPC) ./bazar-cpu-build-selftest
 
-# H3: п╥п╠п╦я─п╟я■ baseline (SSE2) я√ v3 (AVX2) hot-loop п╥ FPC -al, п©п╣я─п╣п╡я√я─я▐я■ п╪п╟я┬п╦п╫п╫п╦п╧ п╨п╬п╢
-# я┤п╣я─п╣п╥ objdump, п╥п╟п©я┐я│п╨п╟я■ v3 п╩п╦я┬п╣ п╨п╬п╩п╦ я│п©я√п╩я▄п╫п╦п╧ ISA я┘п╬я│я┌п╟ >= v3. п÷п╬я┌я─я√п╠п╫я√ fpc я√ objdump.
+# H3: збира╓ baseline (SSE2) ╕ v3 (AVX2) hot-loop з FPC -al, перев╕ря╓ машинний код
+# через objdump, запуска╓ v3 лише коли сп╕льний ISA хоста >= v3. Потр╕бн╕ fpc ╕ objdump.
 wsm-cpu-bench: wsm_cpu_bench.pas wsm_cpu_bench_child.pas bazar_cpu_build.pas bazar_cpu_isa.pas bazar_nar.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsm-cpu-bench wsm_cpu_bench.pas
 
@@ -141,7 +141,7 @@ install-selftest: wsm-install wsm_install_selftest.pas
 wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
-# п⌡п╬п╨п╟п╩я▄п╫п╦п╧ п╥п╡я√я┌ п©я─п╬ п╡я√п╢я│я┌п╟п╡п╟п╫п╫я▐ пЁя√п╩п╨п╦; я┤п╦я┌п╟я■ п╩п╦я┬п╣ п╫п╟я▐п╡п╫я√ Git refs.
+# Локальний зв╕т про в╕дставання г╕лки; чита╓ лише наявн╕ Git refs.
 bazar-sha256-selftest: bazar_sha256_selftest.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-sha256-selftest bazar_sha256_selftest.pas
 	./bazar-sha256-selftest
@@ -176,17 +176,17 @@ wsm-classify-selftest: wsm_classify.pas
 	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
 	./wsm-classify --selftest
 
-# п║п╟п╪п╬я┌п╣я│я┌ я┤п╦я│я┌п╦я┘ я└я┐п╫п╨я├я√п╧ wsm-hwcheck (CategoryOf, JsonEscape, ArchitectureName):
-# п╤п╬п╢п╫п╬пЁп╬ я┤п╦я┌п╟п╫п╫я▐ sysfs, я┌п╬п╤ п╡я√п╫ п©я─п╬я┘п╬п╢п╦я┌я▄ я√ п╠п╣п╥ PCI-я┬п╦п╫п╦.
+# Самотест чистих функц╕й wsm-hwcheck (CategoryOf, JsonEscape, ArchitectureName):
+# жодного читання sysfs, тож в╕н проходить ╕ без PCI-шини.
 wsm-hwcheck-selftest: wsm_hwcheck.pas
 	$(FPC) $(FPCFLAGS) -owsm-hwcheck wsm_hwcheck.pas
 	./wsm-hwcheck --selftest
 
-# п║п╟п╪п╬я┌п╣я│я┌ я┤п╦я│я┌п╦я┘ я└я┐п╫п╨я├я√п╧ WASI-пЁя√п╩п╨п╦ wsm-preflight (IsMountPoint, CheckIsa):
-# п╤п╬п╢п╫п╬пЁп╬ я┤п╦я┌п╟п╫п╫я▐ п╢п╦я│п╨п╟, /proc я√ я│п╣я─п╣п╢п╬п╡п╦я┴п╟. п≈п╠п╦я─п╟я■я┌я▄я│я▐ п╥ -dWSM_WASI, п╠п╬
-# п©п╣я─п╣п╡я√я─я▐я■ я│п╟п╪п╣ я├я▌ пЁя√п╩п╨я┐, я√ п╥ -dWSM_SELFTEST Б─■ я│п╦п╪п╡п╬п╩п╬п╪, я▐п╨п╬пЁп╬ п╫п╣ п╡п╦п╥п╫п╟я┤п╟я■
-# п╤п╬п╢п╫п╣ п╥ п╢п╡п╬я┘ п╥п╠п╦я─п╟л│п╫я▄, я┴п╬ я≈я┘ п╬п©п╦я│я┐я■ wasi-capabilities.json. п╒п╬п╪я┐ я│п╟п╪п╬я┌п╣я│я┌ п╫п╣
-# п╢п╬п╢п╟я■ п╫я√ п╫п╟я┌п╦п╡п╫я√п╧, п╫я√ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╤п╬п╢п╫п╬пЁп╬ я√п╪п©п╬я─я┌я┐.
+# Самотест чистих функц╕й WASI-г╕лки wsm-preflight (IsMountPoint, CheckIsa):
+# жодного читання диска, /proc ╕ середовища. Збира╓ться з -dWSM_WASI, бо
+# перев╕ря╓ саме цю г╕лку, ╕ з -dWSM_SELFTEST - символом, якого не визнача╓
+# жодне з двох збирань, що ╖х опису╓ wasi-capabilities.json. Тому самотест не
+# дода╓ н╕ нативн╕й, н╕ WASI-конф╕гурац╕╖ жодного ╕мпорту.
 wsm-preflight-selftest: wsm_preflight.pas
 	$(FPC) $(FPCFLAGS) -dWSM_WASI -dWSM_SELFTEST -owsm-preflight-selftest wsm_preflight.pas
 	./wsm-preflight-selftest --selftest
@@ -203,7 +203,7 @@ bazar-manager-list-selftest: bazar_manager_list_selftest.pas bazar_manager.pas b
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-list-selftest bazar_manager_list_selftest.pas
 	./bazar-manager-list-selftest
 
-# п■п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫п╦п╧ п╬п©п╦я│ п©п╬п╨п╬п╩я√п╫п╫я▐: я─п╣п╟п╩я▄п╫п╦п╧ index.txt п╠п╣я─п╣я┌я▄я│я▐ п╥ bazar-cache.
+# Детерм╕нований опис покол╕ння: реальний index.txt береться з bazar-cache.
 bazar-system-manifest-selftest: bazar_system_manifest_selftest.pas bazar_system_manifest.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-system-manifest-selftest bazar_system_manifest_selftest.pas
 	@if [ -n "$(BAZAR_CACHE_INDEX)" ]; then \
@@ -233,8 +233,8 @@ apchxi-selftest: apchxi.pas apchxi_selftest.pas
 	$(FPC) $(FPCFLAGS) -Fu. -oapchxi-selftest-bin apchxi_selftest.pas
 	./apchxi-selftest-bin
 
-# п÷я─п╬я└я√п╩я▄ я┌п╣п╨я│я┌п╬п╡п╬пЁп╬ п©п╬п╢п╟п╫п╫я▐: я■п╢п╦п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╪п╟я┬п╦п╫п╫п╦я┘ ID (#2411, п╡п╨п╟п╥я√п╡п╨п╟
-# п╡п╩п╟я│п╫п╦п╨п╟ #2506 Б─■ я┌п╦п©п╬п╡п╣ п©п╬п╢п╟п╫п╫я▐ я│п╦я│я┌п╣п╪п╦ я├п╣ я│я┌п╟п╫п╢п╟я─я┌п╫п╦п╧ KOI8-U).
+# Проф╕ль текстового подання: ╓дине джерело машинних ID (#2411, вказ╕вка
+# власника #2506 - типове подання системи це стандартний KOI8-U).
 .PHONY: text-profile-selftest
 text-profile-selftest: wsm_text_profile.pas wsm_text_profile_selftest.pas
 	$(FPC) $(FPCFLAGS) -Fu. -otext-profile-selftest-bin wsm_text_profile_selftest.pas
@@ -256,10 +256,10 @@ profile-slug-selftest: wsm_profile_slug.pas
 	mkdir -p "$$d/vendor/model"; \
 	printf '{"profile":{"slug":"vendor/model"}}' > "$$d/ok.json"; \
 	printf '{"profile":{"slug":"wrong/slug"}}' > "$$d/bad.json"; \
-	[ -z "$$(./wsw-profile-slug "$$d/ok.json" "$$d/vendor/model" "$$d")" ] || { echo 'п╥п╠я√пЁ slug п╡я√п╢я┘п╦п╩п╣п╫п╬'; exit 1; }; \
-	./wsw-profile-slug "$$d/bad.json" "$$d/vendor/model" "$$d" | grep -q 'does not match' || { echo 'я─п╬п╥п╠я√п╤п╫я√я│я┌я▄ slug п©я─п╬п©я┐я┴п╣п╫п╬'; exit 1; }; \
-	./wsw-profile-slug "$$d/ok.json" "$$d/nope" "$$d" | grep -q 'outside the profiles root' || { echo 'п╫п╣я√я│п╫я┐я▌я┤я┐ я┌п╣п╨я┐ п©я─п╬п©я┐я┴п╣п╫п╬'; exit 1; }
-	@echo "slug п╢п╬п╨п╟п╥я√п╡: 3 п╡п╦п©п╟п╢п╨п╦ п©я─п╬п╧п╢п╣п╫п╬"
+	[ -z "$$(./wsw-profile-slug "$$d/ok.json" "$$d/vendor/model" "$$d")" ] || { echo 'зб╕г slug в╕дхилено'; exit 1; }; \
+	./wsw-profile-slug "$$d/bad.json" "$$d/vendor/model" "$$d" | grep -q 'does not match' || { echo 'розб╕жн╕сть slug пропущено'; exit 1; }; \
+	./wsw-profile-slug "$$d/ok.json" "$$d/nope" "$$d" | grep -q 'outside the profiles root' || { echo 'не╕снуючу теку пропущено'; exit 1; }
+	@echo "slug доказ╕в: 3 випадки пройдено"
 
 pascal-subset-selftest: wsm_pascal_subset.pas
 	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
@@ -273,11 +273,11 @@ profile-problems-selftest: wsm_profile_problems.pas
 	dup='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"a.json","kind":"x"}]}'; \
 	two='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"b.json","kind":"wsm-hwcheck-report"}]}'; \
 	chk() { echo "$$1" > /tmp/pp.json; ./wsw-profile-problems /tmp/pp.json; }; \
-	[ "$$(chk "$$ok")" = "OK" ] || { echo 'п╡п╟п╩я√п╢п╫я√ п╢п╬п╨п╟п╥п╦ п╫п╣ п©я─п╦п╧п╫я▐я┌п╬'; exit 1; }; \
-	chk "$$np"  | grep -q 'no function passed' || { echo 'пЁя√п©п╬я┌п╣п╥я┐ п╫п╣ п╡я√п╢я┘п╦п╩п╣п╫п╬'; exit 1; }; \
-	chk "$$dup" | grep -q 'duplicate artifact path' || { echo 'п╢я┐п╠п╩я▄ я┬п╩я▐я┘я┐ п╫п╣ п╡я√п╢я┘п╦п╩п╣п╫п╬'; exit 1; }; \
-	chk "$$two" | grep -q 'exactly one wsm-hwcheck-report' || { echo 'п╢п╡п╟ п╥п╡я√я┌п╦ п╫п╣ п╡я√п╢я┘п╦п╩п╣п╫п╬'; exit 1; }; \
-	echo "п╢п╬п╨п╟п╥п╦: 4 п╡п╦п©п╟п╢п╨п╦ п©я─п╬п╧п╢п╣п╫п╬"
+	[ "$$(chk "$$ok")" = "OK" ] || { echo 'вал╕дн╕ докази не прийнято'; exit 1; }; \
+	chk "$$np"  | grep -q 'no function passed' || { echo 'г╕потезу не в╕дхилено'; exit 1; }; \
+	chk "$$dup" | grep -q 'duplicate artifact path' || { echo 'дубль шляху не в╕дхилено'; exit 1; }; \
+	chk "$$two" | grep -q 'exactly one wsm-hwcheck-report' || { echo 'два зв╕ти не в╕дхилено'; exit 1; }; \
+	echo "докази: 4 випадки пройдено"
 
 app-contract-selftest: wsm_app_contract.pas
 	$(FPC) $(FPCFLAGS) -owsw-app-contract wsm_app_contract.pas
@@ -286,26 +286,26 @@ app-contract-selftest: wsm_app_contract.pas
 artifact-hash-selftest: wsm_artifact_hash.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-artifact-hash wsm_artifact_hash.pas
 	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
-	printf 'п╡п╪я√я│я┌' > "$$d/a.json"; \
+	printf 'вм╕ст' > "$$d/a.json"; \
 	h=$$(sha256sum "$$d/a.json" | cut -d' ' -f1); \
 	printf '{"artifacts":[{"path":"a.json","sha256":"%s"}]}' "$$h" > "$$d/ok.json"; \
-	[ "$$(./wsw-artifact-hash "$$d/ok.json" "$$d")" = "OK" ] || { echo 'п©я─п╟п╡п╦п╩я▄п╫п╦п╧ я┘п╣я┬ п╫п╣ п©я─п╦п╧п╫я▐я┌п╬'; exit 1; }; \
+	[ "$$(./wsw-artifact-hash "$$d/ok.json" "$$d")" = "OK" ] || { echo 'правильний хеш не прийнято'; exit 1; }; \
 	printf '{"artifacts":[{"path":"a.json","sha256":"%064d"}]}' 0 > "$$d/bad.json"; \
-	./wsw-artifact-hash "$$d/bad.json" "$$d" | grep -q 'sha256 mismatch' || { echo 'п©я√п╢п╪я√п╫я┐ п╫п╣ п©п╬п╪я√я┤п╣п╫п╬'; exit 1; }; \
+	./wsw-artifact-hash "$$d/bad.json" "$$d" | grep -q 'sha256 mismatch' || { echo 'п╕дм╕ну не пом╕чено'; exit 1; }; \
 	printf '{"artifacts":[{"path":"nope.json","sha256":"%s"}]}' "$$h" > "$$d/miss.json"; \
-	./wsw-artifact-hash "$$d/miss.json" "$$d" | grep -q 'missing on disk' || { echo 'п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п╫п╣ п©п╬п╪я√я┤п╣п╫п╬'; exit 1; }; \
-	echo "п╥п╡я√я─п╨п╟ п╠п╟п╧я┌я√п╡: 3 п╡п╦п©п╟п╢п╨п╦ п©я─п╬п╧п╢п╣п╫п╬"
+	./wsw-artifact-hash "$$d/miss.json" "$$d" | grep -q 'missing on disk' || { echo 'в╕дсутн╕сть не пом╕чено'; exit 1; }; \
+	echo "зв╕рка байт╕в: 3 випадки пройдено"
 
 safe-path-selftest: wsm_safe_path.pas
 	$(FPC) $(FPCFLAGS) -owsw-safe-path wsm_safe_path.pas
 	@set -e; \
-	[ -z "$$(./wsw-safe-path evidence.json x)" ] || { echo 'п╠п╣п╥п©п╣я┤п╫п╦п╧ я┬п╩я▐я┘ п╡я√п╢я┘п╦п╩п╣п╫п╬'; exit 1; }; \
-	[ -z "$$(./wsw-safe-path a/b/c.json x)" ] || { echo 'п╡п╨п╩п╟п╢п╣п╫п╦п╧ я┬п╩я▐я┘ п╡я√п╢я┘п╦п╩п╣п╫п╬'; exit 1; }; \
-	./wsw-safe-path /etc/passwd x | grep -q 'not a safe' || { echo 'п╟п╠я│п╬п╩я▌я┌п╫п╦п╧ я┬п╩я▐я┘ п©я─п╬п©я┐я┴п╣п╫п╬'; exit 1; }; \
-	./wsw-safe-path ../x x | grep -q 'not a safe' || { echo 'я┌я─п╟п╡п╣я─я│п╟п╩ п©я─п╬п©я┐я┴п╣п╫п╬'; exit 1; }; \
-	./wsw-safe-path a//b x | grep -q 'not a safe' || { echo 'п©п╬я─п╬п╤п╫я▐ я┤п╟я│я┌п╨п╟ п©я─п╬п©я┐я┴п╣п╫п╟'; exit 1; }; \
-	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo 'я┘п╡п╬я│я┌п╬п╡п╦п╧ я│п╩п╣я┬ п©я─п╬п©я┐я┴п╣п╫п╬'; exit 1; }; \
-	echo "п©п╣я─п╣п╡я√я─п╨п╟ я┬п╩я▐я┘я√п╡: 6 п╡п╦п©п╟п╢п╨я√п╡ п©я─п╬п╧п╢п╣п╫п╬"
+	[ -z "$$(./wsw-safe-path evidence.json x)" ] || { echo 'безпечний шлях в╕дхилено'; exit 1; }; \
+	[ -z "$$(./wsw-safe-path a/b/c.json x)" ] || { echo 'вкладений шлях в╕дхилено'; exit 1; }; \
+	./wsw-safe-path /etc/passwd x | grep -q 'not a safe' || { echo 'абсолютний шлях пропущено'; exit 1; }; \
+	./wsw-safe-path ../x x | grep -q 'not a safe' || { echo 'траверсал пропущено'; exit 1; }; \
+	./wsw-safe-path a//b x | grep -q 'not a safe' || { echo 'порожня частка пропущена'; exit 1; }; \
+	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo 'хвостовий слеш пропущено'; exit 1; }; \
+	echo "перев╕рка шлях╕в: 6 випадк╕в пройдено"
 
 validate-selection-selftest: wsm_validate_selection.pas
 	$(FPC) $(FPCFLAGS) -owsw-validate-selection wsm_validate_selection.pas
@@ -315,22 +315,22 @@ validate-selection-selftest: wsm_validate_selection.pas
 	loc='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"u_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
 	col='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"WSM","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
 	check() { echo "$$1" > /tmp/sel.json; ./wsw-validate-selection /tmp/sel.json; }; \
-	[ "$$(check "$$ok")" = "OK" ] || { echo 'п╡п╟п╩я√п╢п╫п╦п╧ п╡п╦п╠я√я─ п╫п╣ п©я─п╬п╧я┬п╬п╡'; exit 1; }; \
-	check "$$bad" | grep -q 'selection.disk' || { echo 'п╢п╦я│п╨ п╫п╣ п╡я√п╢я┘п╦п╩п╣п╫п╬'; exit 1; }; \
-	check "$$loc" | grep -q 'selection.locale' || { echo 'п╩п╬п╨п╟п╩я▄ п╫п╣ п╡я√п╢я┘п╦п╩п╣п╫п╬'; exit 1; }; \
-	check "$$col" | grep -q 'selection.label_collision' || { echo 'п╥п╠я√пЁ п╪я√я┌п╬п╨ п╫п╣ п╡я√п╢я┘п╦п╩п╣п╫п╬'; exit 1; }; \
-	echo "п©п╣я─п╣п╡я√я─п╨п╟ п╡п╦п╠п╬я─я┐: 4 п╡п╦п©п╟п╢п╨п╦ п©я─п╬п╧п╢п╣п╫п╬"
+	[ "$$(check "$$ok")" = "OK" ] || { echo 'вал╕дний виб╕р не пройшов'; exit 1; }; \
+	check "$$bad" | grep -q 'selection.disk' || { echo 'диск не в╕дхилено'; exit 1; }; \
+	check "$$loc" | grep -q 'selection.locale' || { echo 'локаль не в╕дхилено'; exit 1; }; \
+	check "$$col" | grep -q 'selection.label_collision' || { echo 'зб╕г м╕ток не в╕дхилено'; exit 1; }; \
+	echo "перев╕рка вибору: 4 випадки пройдено"
 
 build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-build-plan wsm_build_plan.pas
 	for f in ../../tests/fixtures/hardware/*.json; do \
 	  ./wsw-build-plan $$f > /dev/null || exit 1; \
 	done
-	@echo "п©п╩п╟п╫ я│п╨п╩п╟п╢п╣п╫п╬ п╢п╩я▐ п╡я│я√я┘ я└я√п╨я│я┌я┐я─"
+	@echo "план складено для вс╕х ф╕кстур"
 
 summarize-report-selftest: wsm_summarize_report.pas wsm_canonical.pas
 	$(FPC) $(FPCFLAGS) -owsw-summarize-report wsm_summarize_report.pas
-	@echo "п╥п╡я√я┌: $$(./wsw-summarize-report ../../tests/fixtures/hardware/complete-machine.json | head -1)"
+	@echo "зв╕т: $$(./wsw-summarize-report ../../tests/fixtures/hardware/complete-machine.json | head -1)"
 
 koi8u-selftest: koi8u.pas koi8u_selftest.pas
 	$(FPC) $(FPCFLAGS) -owsm-koi8u-selftest koi8u_selftest.pas
@@ -343,9 +343,9 @@ canonical-json-selftest: wsm_canonical_json.pas
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
-# пёп╨я─п╟я≈п╫я│я▄п╨п╟ п©я─п╬я■п╨я├я√я▐ ALGO v2.0. п║п╟п╪п╬я┌п╣я│я┌ я┌п╟п╨п╬п╤ я│я┌п╡п╬я─я▌я■ я─п╣п╟п╩я▄п╫п╦п╧
-# FPC-п╡я┘я√п╢п╫п╦п╧ я└п╟п╧п╩: п©п╣я─п╣п╡я√я─я▐я■п╪п╬ п╫п╣ п╩п╦я┬п╣ я┌п╣п╨я│я┌ п©п╣я─п╣п╨п╩п╟п╢п╟я┤п╟, п╟ п╧ п╨п╬п╪п©я√п╩я▐я├я√я▌
-# п╧п╬пЁп╬ я─п╣п╥я┐п╩я▄я┌п╟я┌я┐ я┌п╦п╪ я│п╟п╪п╦п╪ FPC, я▐п╨п╦п╧ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ я│п╦я│я┌п╣п╪п╟.
+# Укра╖нська про╓кц╕я ALGO v2.0. Самотест також створю╓ реальний
+# FPC-вх╕дний файл: перев╕ря╓мо не лише текст перекладача, а й комп╕ляц╕ю
+# його результату тим самим FPC, який використову╓ система.
 wsm-gen-uk-ide: wsm_gen_uk_ide.pas
 	$(FPC) $(FPCFLAGS) -owsm-gen-uk-ide wsm_gen_uk_ide.pas
 
@@ -364,7 +364,7 @@ wsm-branch-freshness: wsm_branch_freshness.pas
 wsm-branch-freshness-selftest: wsm-branch-freshness
 	./wsm-branch-freshness --selftest
 
-# п²п╟я┌п╦п╡п╫п╦п╧ FPC-п©п╣я─п╣я┌п╡п╬я─я▌п╡п╟я┤ narinfo п╢п╩я▐ Release assets; п╠п╣п╥ Python я√ п╪п╣я─п╣п╤я√.
+# Нативний FPC-перетворювач narinfo для Release assets; без Python ╕ мереж╕.
 narinfo-tool: $(NARINFO_BINARY)
 
 $(NARINFO_BINARY): wsm_narinfo_to_release_urls.pas
@@ -492,7 +492,7 @@ clean:
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
         wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest bazar-cpu-isa-selftest bazar-cpu-build-selftest bazar-source-selftest bazar-xz-selftest bazar-source wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest clean
 
-# п·п╢п╦п╫ п╥п╟п©п╦я│ п╨п╣я┬я┐ bazar: narinfo п╢п╩я▐ п©п╟п╨п╣я┌п╟ п╧ п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐ NAR.
+# Один запис кешу bazar: narinfo для пакета й перенесення NAR.
 bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-cache bazar_cache.pas
 
@@ -550,18 +550,18 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	grep -F 'akNamedType' "$$test_dir/ast.out"; \
 	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
-	  echo 'п я√я│я┌п╬я┤п╨п╟ п©я─п╦п╧п╫я▐п╩п╟ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ я└п╟п╧п╩'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ п╨п╬п╢ п╡я√п╢п╪п╬п╡п╦'; exit 1; }; fi; \
-	grep -F 'Kistochka: п╡я√п╢п╪п╬п╡п╟, п╨п╬п╢ п©п╬п╪п╦п╩п╨п╦ ' "$$test_dir/invalid.out"; \
+	  echo 'К╕сточка прийняла некоректний файл'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код в╕дмови'; exit 1; }; fi; \
+	grep -F 'Kistochka: в╕дмова, код помилки ' "$$test_dir/invalid.out"; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/missing.pas" > "$$test_dir/missing.out" 2>&1; then \
-	  echo 'п я√я│я┌п╬я┤п╨п╟ п©я─п╦п╧п╫я▐п╩п╟ п╡я√п╢я│я┐я┌п╫я√п╧ я└п╟п╧п╩'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ п╨п╬п╢ п╢п╩я▐ п╡я√п╢я│я┐я┌п╫я▄п╬пЁп╬ я└п╟п╧п╩п╟'; exit 1; }; fi; \
-	grep -F 'kistochka: п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╡я√п╢п╨я─п╦я┌п╦ я└п╟п╧п╩' "$$test_dir/missing.out"; \
+	  echo 'К╕сточка прийняла в╕дсутн╕й файл'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для в╕дсутнього файла'; exit 1; }; fi; \
+	grep -F 'kistochka: не вдалося в╕дкрити файл' "$$test_dir/missing.out"; \
 	printf 'program CRLF;\r\nbegin\r\n  ?\r\nend.\r\n' > "$$test_dir/crlf.pas"; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/crlf.pas" > "$$test_dir/crlf.out" 2>&1; then \
-	  echo 'п я√я│я┌п╬я┤п╨п╟ п©я─п╦п╧п╫я▐п╩п╟ CRLF fixture п╥ п©п╬п╪п╦п╩п╨п╬я▌'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ п╨п╬п╢ п╢п╩я▐ CRLF fixture'; exit 1; }; fi; \
-	grep -F ', я─я▐п╢п╬п╨ 3, я│я┌п╬п╡п©п╣я├я▄ 3,' "$$test_dir/crlf.out"; \
+	  echo 'К╕сточка прийняла CRLF fixture з помилкою'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код для CRLF fixture'; exit 1; }; fi; \
+	grep -F ', рядок 3, стовпець 3,' "$$test_dir/crlf.out"; \
 	printf '%s' 'program Exact; begin end.' > "$$test_dir/exact.pas"; \
 	exact_size=$$(wc -c < "$$test_dir/exact.pas"); \
 	padding=$$((1048576 - exact_size)); \
@@ -570,12 +570,12 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	../../build/fpc/kistochka-test/kistochka "$$test_dir/exact.pas" | grep -Fx 'Kistochka: syntax accepted'; \
 	printf ' ' >> "$$test_dir/exact.pas"; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/exact.pas" > "$$test_dir/oversize.out" 2>&1; then \
-	  echo 'п я√я│я┌п╬я┤п╨п╟ п©я─п╦п╧п╫я▐п╩п╟ я└п╟п╧п╩ п©п╬п╫п╟п╢ 1 MiB'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ п╨п╬п╢ п╢п╩я▐ я└п╟п╧п╩п╟ п©п╬п╫п╟п╢ 1 MiB'; exit 1; }; fi; \
-	grep -F 'я└п╟п╧п╩ п╠я√п╩я▄я┬п╦п╧ п╥п╟ п╪п╣п╤я┐ 1 MiB' "$$test_dir/oversize.out"; \
+	  echo 'К╕сточка прийняла файл понад 1 MiB'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для файла понад 1 MiB'; exit 1; }; fi; \
+	grep -F 'файл б╕льший за межу 1 MiB' "$$test_dir/oversize.out"; \
 	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/packed_types.pas kistochka/compat/empty_statements.pas kistochka/compat/unary_signs.pas kistochka/compat/initialized_variables.pas; do \
 	  name=$$(basename "$$source" .pas); \
-	  ../../build/fpc/kistochka-test/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "п я√я│я┌п╬я┤п╨п╟ п╡я√п╢я┘п╦п╩п╦п╩п╟ subset fixture: $$source"; exit 1; }; \
+	  ../../build/fpc/kistochka-test/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "К╕сточка в╕дхилила subset fixture: $$source"; exit 1; }; \
 	  $(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$name" "$$source"; \
 	  "../../build/fpc/kistochka-test/$$name"; \
 	  echo "PASS: Kistochka accepted and FPC compiled/executed $$name"; \
@@ -585,13 +585,13 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$excluded_name" "$$excluded"; \
 	"../../build/fpc/kistochka-test/$$excluded_name"; \
 	if ../../build/fpc/kistochka-test/kistochka -o "$$test_dir/excluded.elf" "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
-	  echo 'п я√я│я┌п╬я┤п╨п╟ п©я─п╦п╧п╫я▐п╩п╟ п╡п╦п╨п╩я▌я┤п╣п╫п╦п╧ AnsiString'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ п╨п╬п╢ п╡я√п╢п╪п╬п╡п╦ п╢п╩я▐ AnsiString'; exit 1; }; fi; \
-	grep -F 'Kistochka: п╨п╬п╢я┐ п╫п╣ я│я┌п╡п╬я─п╣п╫п╬' "$$test_dir/excluded.out"; \
+	  echo 'К╕сточка прийняла виключений AnsiString'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код в╕дмови для AnsiString'; exit 1; }; fi; \
+	grep -F 'Kistochka: коду не створено' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka parses it but its code generator refuses'; \
 	grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' ../../kernel/src/wsm.memmap.pas > "$$test_dir/wsm.memmap.pas"; \
 	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
-	  echo 'пё wsm.memmap п╥п╟п╩п╦я┬п╦п╩п╦я│я▐ п╫п╣п╢п╬п╥п╡п╬п╩п╣п╫я√ FPC-п╢п╦я─п╣п╨я┌п╦п╡п╦'; exit 1; \
+	  echo 'У wsm.memmap залишилися недозволен╕ FPC-директиви'; exit 1; \
 	fi; \
 	if output=$$(../../build/fpc/kistochka-test/kistochka "$$test_dir/wsm.memmap.pas" 2>&1); then \
 	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.memmap: %s\n' "$$output"; exit 1; fi; \
@@ -622,7 +622,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  if output=$$(../../build/fpc/kistochka-test/kistochka "$$source" 2>&1); then \
 	    accepted=$$((accepted + 1)); echo "PASS: $$source"; \
 	  else \
-	    echo "NOT_YET: $$source Б─■ $$output"; \
+	    echo "NOT_YET: $$source - $$output"; \
 	  fi; \
 	done; \
 	echo "Kistochka kernel-source coverage: $$accepted/$$total"; \
@@ -655,10 +655,10 @@ fpc-system-build-selftest: wsm_fpc_system_build_selftest.pas wsm_sens_package_mo
 	$(FPC) $(FPCFLAGS) -owsw-fpc-system-build-selftest wsm_fpc_system_build_selftest.pas
 	cd ../.. && tools/pascal/wsw-fpc-system-build-selftest
 
-# п÷п╣я─п╣п╨п╬п╢я┐п╡п╟п╫п╫я▐ п╫п╟ п╪п╣п╤я√ я│п╦я│я┌п╣п╪п╦: KOI8-U (RFC 2319, CP 21866) <-> UTF-8.
-# п║п╡п╬я■я≈ я┌п╟п╠п╩п╦я├я√ я√п╫я│я┌я─я┐п╪п╣п╫я┌ п╫п╣ я┌я─п╦п╪п╟я■: п╠п╣я─п╣ я┬я┌п╟я┌п╫п╦п╧ п©п╟п╨п╣я┌ FPC (cpkoi8_u
-# я─п╣я■я│я┌я─я┐я■ п╨п╬п╢п╬п╡я┐ я│я┌п╬я─я√п╫п╨я┐ 21866, fpwidestring я≈я≈ п╥п╟я│я┌п╬я│п╬п╡я┐я■). п║п╟п╪п╬я┌п╣я│я┌
-# п╥п╡я√я─я▐я■ п╠п╟п╧я┌п╦ п╥ п╫п╣п╥п╟п╩п╣п╤п╫п╬я▌ я─п╣п╟п╩я√п╥п╟я├я√я■я▌ glibc Б─■ iconv.
+# Перекодування на меж╕ системи: KOI8-U (RFC 2319, CP 21866) <-> UTF-8.
+# Сво╓╖ таблиц╕ ╕нструмент не трима╓: бере штатний пакет FPC (cpkoi8_u
+# ре╓стру╓ кодову стор╕нку 21866, fpwidestring ╖╖ застосову╓). Самотест
+# зв╕ря╓ байти з незалежною реал╕зац╕╓ю glibc - iconv.
 koi8u-iconv: koi8u_iconv.pas
 	$(FPC) $(FPCFLAGS) -okoi8u-iconv koi8u_iconv.pas
 
