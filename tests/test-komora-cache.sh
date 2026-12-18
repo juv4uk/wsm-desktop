@@ -57,8 +57,12 @@ hostlist() { # hostlist ТЕКА ПРЕФІКС
 }
 
 # ключ = NarHash з verify, ID з рядка «перевірено ID розмір байт sha256:HEX»
+# bazar-source друкує рідним KOI8-U (ADR 0046), а цей файл — UTF-8: межа явна,
+# інакше шаблон нижче не збігається і ключі NAR мовчки лишаються порожні.
+command -v iconv >/dev/null 2>&1 || { echo "потрібен iconv: межа KOI8-U -> UTF-8" >&2; exit 1; }
 # shellcheck disable=SC2086
-"$SRC" verify "$CACHE" "$WORK/scratch" 1 $IDS | sed -n 's/^перевірено \([^ ]*\) .* sha256:\([0-9a-f]*\)$/\2 \1/p' \
+"$SRC" verify "$CACHE" "$WORK/scratch" 1 $IDS | iconv -f KOI8-U -t UTF-8 \
+  | sed -n 's/^перевірено \([^ ]*\) .* sha256:\([0-9a-f]*\)$/\2 \1/p' \
   | LC_ALL=C sort > "$WORK/keys.txt"
 [ "$(wc -l < "$WORK/keys.txt")" -eq "$count" ] && ok "ключі NAR зібрані ($count)" || bad "ключі NAR"
 

@@ -25,8 +25,17 @@ fail() {
 make -C tools/pascal bazar-narinfo-selftest >/dev/null \
   || fail "самотест bazar_narinfo не збирається або падає"
 
-out=$(./tools/pascal/bazar-narinfo-selftest) \
+command -v iconv >/dev/null 2>&1 || fail "потрібен iconv: межа KOI8-U -> UTF-8"
+
+# Самотест друкує рідним KOI8-U (ADR 0046), а цей файл — UTF-8. Межа явна:
+# перекодовуємо вивід перед звіркою, інакше рядок «усі перевірки пройдено»
+# ніколи не збігається і перевірка падає на здоровому прогоні.
+raw=$(mktemp) || fail "немає тимчасового файлу"
+trap 'rm -f "$raw"' EXIT
+./tools/pascal/bazar-narinfo-selftest > "$raw" \
   || fail "самотест bazar_narinfo повернув помилку"
+out=$(iconv -f KOI8-U -t UTF-8 < "$raw") \
+  || fail "вивід самотесту не є KOI8-U"
 
 case $out in
   *"усі перевірки пройдено"*) : ;;
