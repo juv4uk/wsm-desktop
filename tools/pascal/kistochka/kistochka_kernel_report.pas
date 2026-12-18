@@ -59,7 +59,7 @@ var
 function UsesNames(const Text: AnsiString): TStringList;
 var
   I, J: LongInt;
-  S, Line, Name: AnsiString;
+  S, Line, Name, Part: AnsiString;
   InUses: Boolean;
 begin
   Result := TStringList.Create;
@@ -80,13 +80,24 @@ begin
       Name := StringReplace(Name, ';', '', [rfReplaceAll]);
       Name := StringReplace(Name, '{', '', [rfReplaceAll]);
       Name := StringReplace(Name, '}', '', [rfReplaceAll]);
-      Name := Trim(Name);
-      if (Name <> '') and (Name[1] in ['a'..'z', 'A'..'Z']) then
+      { У рядку uses може бути кілька імен через кому: брати лише
+        перше означало б не довантажити решту залежностей, і батько
+        падав би з ceUnknownName на власному ж uses. }
+      while Name <> '' do
       begin
         J := Pos(',', Name);
-        if J > 0 then Name := Copy(Name, 1, J - 1);
-        Name := Trim(Name);
-        if Name <> '' then Result.Add(LowerCase(Name));
+        if J > 0 then
+        begin
+          Part := Trim(Copy(Name, 1, J - 1));
+          Name := Copy(Name, J + 1, Length(Name) - J);
+        end
+        else
+        begin
+          Part := Trim(Name);
+          Name := '';
+        end;
+        if (Part <> '') and (Part[1] in ['a'..'z', 'A'..'Z']) then
+          Result.Add(LowerCase(Part));
       end;
     end;
   end;
