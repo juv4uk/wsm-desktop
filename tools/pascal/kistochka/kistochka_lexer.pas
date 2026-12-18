@@ -24,7 +24,10 @@ type
     tkPlus, tkMinus, tkStar, tkSlash,
     tkEqual, tkNotEqual, tkLess, tkLessEqual, tkGreater, tkGreaterEqual,
     tkAssign, tkColon, tkSemicolon, tkComma, tkDot, tkRange,
-    tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt
+    tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt,
+    { Спробуй-нарешті стоять у кінці переліку, щоб порядкові значення
+      наявних лексем не зсувалися. }
+    tkTry, tkFinally
   );
 
   TLexError = (
@@ -389,6 +392,8 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'downto') then Result := tkDownto
   else if WordIsAt(L, StartAt, WordLength, 'repeat') then Result := tkRepeat
   else if WordIsAt(L, StartAt, WordLength, 'until') then Result := tkUntil
+  else if WordIsAt(L, StartAt, WordLength, 'try') then Result := tkTry
+  else if WordIsAt(L, StartAt, WordLength, 'finally') then Result := tkFinally
   else if WordIsAt(L, StartAt, WordLength, 'array') then Result := tkArray
   else if WordIsAt(L, StartAt, WordLength, 'record') then Result := tkRecord
   else if WordIsAt(L, StartAt, WordLength, 'packed') then Result := tkPacked
@@ -426,9 +431,7 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'nil') then Result := tkNil
   else if WordIsAt(L, StartAt, WordLength, 'class') or
     WordIsAt(L, StartAt, WordLength, 'object') or
-    WordIsAt(L, StartAt, WordLength, 'try') or
     WordIsAt(L, StartAt, WordLength, 'except') or
-    WordIsAt(L, StartAt, WordLength, 'finally') or
     WordIsAt(L, StartAt, WordLength, 'raise') or
     WordIsAt(L, StartAt, WordLength, 'overload') or
     WordIsAt(L, StartAt, WordLength, 'override') or
