@@ -299,6 +299,9 @@ begin
     NodeKind := akNamedType;
   end;
   AstEnter(P, NodeKind, NodeId, PreviousParent);
+  if (NodeKind = akEnumerationType) and (P.Ast <> nil) and
+     (NodeId <> KISTOCHKA_AST_NO_NODE) then
+    P.Ast^.Nodes[NodeId].Value := Ord(P.Lexer.EnumSizeOne);
   if IsPacked and (P.Ast <> nil) and
      (NodeId <> KISTOCHKA_AST_NO_NODE) then
   begin

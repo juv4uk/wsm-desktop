@@ -58,7 +58,8 @@ type
     ErrorLine: LongInt;
     ErrorColumn: LongInt;
     AsmModeIntel: Boolean;
-    IfDepth: LongInt;          { відкриті {$IFDEF CPUX86_64} }
+    IfDepth: LongInt;          { відкриті IFDEF CPUX86_64 }
+    EnumSizeOne: Boolean;       { режим компактного зберігання переліків }
   end;
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
@@ -78,6 +79,7 @@ begin
   L.ErrorLine := 1;
   L.ErrorColumn := 1;
   L.AsmModeIntel := False;
+  L.EnumSizeOne := False;
   L.IfDepth := 0;
   if (SourceLength < 0) or ((SourceLength > 0) and (Source = nil)) then
   begin
@@ -171,12 +173,13 @@ begin
 end;
 
 { Скінченний список директив, які не змінюють граматику підмножини.
-  Декларація codepage UTF8 потрібна для джерел ядра з українськими коментарями.
-  Умовна компіляція, include та асемблерні директиви лишаються забороненими. }
+  Директива $Z1 задає FPC компактний формат перелічень; backend Кісточки вже
+  вибирає ширину за кількістю елементів. Codepage UTF8 потрібна для ядра.
+  Умовна компіляція, include та інші директиви лишаються забороненими. }
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..11] of PChar =
-    ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}',
+  Allowed: array[0..12] of PChar =
+    ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$asmmode intel}',
      '{$IFDEF CPUX86_64}', '{$IFDEF UNIX}', '{$ENDIF}',
      '{$I-}', '{$I+}');
@@ -257,6 +260,8 @@ begin
         SetLexError(L, leCompilerDirective)
       else
       begin
+        if DirectiveIs(L, '{$Z1}') then
+          L.EnumSizeOne := True;
         if IsIntelAsmModeDirective(L) then
           L.AsmModeIntel := True;
         if DirectiveIs(L, '{$IFDEF CPUX86_64}') or
@@ -265,7 +270,7 @@ begin
         else if DirectiveIs(L, '{$ENDIF}') then
           Dec(L.IfDepth);
         Advance(L);
-        { Як у FPC, фігурні дужки в коментарі вкладаються: { a {b} c }. }
+        { Як у FPC, фігурні коментарі можуть містити вкладені рівні. }
         Depth := 1;
         while (L.Offset < L.SourceLength) and (Depth > 0) do
         begin
@@ -679,7 +684,7 @@ begin
 
   if (L.Offset >= L.SourceLength) and (L.IfDepth <> 0) then
   begin
-    SetLexError(L, leCompilerDirective);        { {$IFDEF} без {$ENDIF} }
+    SetLexError(L, leCompilerDirective);        { IFDEF без ENDIF }
     L.IfDepth := 0;
   end;
   if L.Error <> leNone then
