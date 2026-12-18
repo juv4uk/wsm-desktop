@@ -33,7 +33,10 @@ var
   SelfChecks, SelfFailures: LongInt;
   SR: TSearchRec;
   Current, Base: TCounts;
-  k, Grew: LongInt;
+  Seen: array[0..MAXK - 1] of Boolean;
+  F: TStringList;
+  Parts: TStringList;
+  k, i, Grew, DupKeys: LongInt;
 
 
 function IsPascalIdentifierStart(C: Char): Boolean;
@@ -621,13 +624,6 @@ begin
   Result := True;
 end;
 
-var
-  SR: TSearchRec;
-  Current, Base: TCounts;
-  Seen: array[0..MAXK - 1] of Boolean;
-  F: TStringList;
-  k, i, Grew, DupKeys: LongInt;
-  Parts: TStringList;
 begin
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
   begin
