@@ -13,6 +13,9 @@ now_ms() { date +%s%N 2>/dev/null | cut -c1-13 || echo 0; }
 
 # Підсумки для анотацій: щоб бачити, куди рухаємось, а не лише «зелено».
 sum_fpc_ms=0; sum_k_ms=0; sum_fpc_bytes=0; sum_k_bytes=0; bench_n=0
+# Січна «байтів на оператор»: розміри двох фікстур з 50 і 150 однаковими
+# операторами. 0 означає «не знайдено» і вимикає замір.
+op_a_k=0; op_a_f=0; op_b_k=0; op_b_f=0
 
 for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas "$fixtures"/modules/*.pas.txt; do
   # Модулі лежать поруч із програмами, що їх використовують: самі вони не програми.
@@ -46,6 +49,10 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
         { echo "FAIL: $name — FPC повернув $expected, Кісточка $actual"; exit 1; }
       fpc_bytes=$(wc -c <"$work/$name.fpc")
       k_bytes=$(wc -c <"$work/$name.k")
+      case $name in
+        kernel_operator_bytes_a) op_a_k=$k_bytes; op_a_f=$fpc_bytes ;;
+        kernel_operator_bytes_b) op_b_k=$k_bytes; op_b_f=$fpc_bytes ;;
+      esac
       sum_fpc_ms=$((sum_fpc_ms + fpc_ms)); sum_k_ms=$((sum_k_ms + k_ms))
       sum_fpc_bytes=$((sum_fpc_bytes + fpc_bytes)); sum_k_bytes=$((sum_k_bytes + k_bytes))
       bench_n=$((bench_n + 1))
@@ -62,4 +69,15 @@ echo "Кісточка проти FPC: $passed перевірок"
 if [ "$bench_n" -gt 0 ]; then
   echo "::notice title=Кісточка vs FPC: розмір::Кісточка $sum_k_bytes Б проти FPC $sum_fpc_bytes Б на $bench_n прикладах"
   echo "::notice title=Кісточка vs FPC: час::Кісточка $sum_k_ms мс проти FPC $sum_fpc_ms мс на $bench_n прикладах"
+fi
+
+# Скільки коштує один оператор R := R + 1. Метод січної: стала частина
+# (пролог, епілог, заголовок ELF) однакова в обох фікстурах, тож нахил між
+# їхніми розмірами — це вартість самого оператора. Це число, яким міряли
+# 32 Б у #2387 і яке печхол #2389 мав опустити нижче 24 Б.
+if [ "$op_a_k" -gt 0 ] && [ "$op_b_k" -gt 0 ]; then
+  per_op_k=$(( (op_b_k - op_a_k) / 100 ))
+  per_op_f=$(( (op_b_f - op_a_f) / 100 ))
+  echo "OPERATOR_BYTES=$per_op_k"
+  echo "::notice title=Кісточка: байти на оператор::R := R + 1 — Кісточка $per_op_k Б, FPC $per_op_f Б"
 fi
