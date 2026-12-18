@@ -3218,17 +3218,32 @@ begin
       Result.IsConst := False;
       Exit;
     end;
-    { High(T)/Low(T) для типу: межі самого типу, як High(QWord). }
+    { High(T)/Low(T) для типу: межі самого типу, як High(QWord).
+      Ім'я переліку в дужках приходить як akIdentifier, а не akNamedType,
+      тож ResolveType його не знає: спершу пробуємо ім'я оголошеного типу. }
     D := -1;
     if Inner >= 0 then
-      D := ResolveType(Inner);
+      if (Tree^.Nodes[Inner].Kind = akIdentifier) and
+         IsKnownTypeName(Tree^.Nodes[Inner].StartOffset, NodeLength(Inner)) then
+        D := NamedTypeDesc(Inner)
+      else
+        D := ResolveType(Inner);
     if D >= 0 then
     begin
+      { Межі є лише в скалярів і переліків; запис чи масив тут — відмова,
+        як у FPC, а не тихий нуль. }
+      if not (Descs[D].Kind in [dkScalar, dkEnum]) then
+      begin
+        Fail(ceTypeMismatch, Inner);
+        Exit;
+      end;
       if NameIs(Callee, 'high') then
         LoadImmediate(0, TypeLimit(D, True))
       else
         LoadImmediate(0, TypeLimit(D, False));
-      Result := ExprOfType(ScalarOf(D));
+      { Перелік лишається переліком: Ord(High(TEnum)) має бачити той самий
+        дескриптор, інакше Ord відмовить на беззнаковому значенні. }
+      Result := ExprOfDesc(D);
       Result.IsConst := False;
       Exit;
     end;
