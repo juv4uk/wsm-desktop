@@ -1243,6 +1243,12 @@ begin
     begin
       StartOffset := P.Current.Offset;
       AstEnter(P, akExpression, NodeId, PreviousParent);
+      { Обгортка виразу — не оператор: AstEnter записав би сюди поточну
+        лексему, і для `S := [a, b]` вона збіглася б із tkLBracket, тобто
+        з ознакою вузла-множини. Тоді згортка стала б читати нащадків
+        обгортки як елементи множини. }
+      if NodeId <> KISTOCHKA_AST_NO_NODE then
+        P.Ast^.Nodes[NodeId].OperatorCode := 0;
     end;
   end;
 
