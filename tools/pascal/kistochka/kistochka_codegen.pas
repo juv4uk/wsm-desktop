@@ -3787,6 +3787,25 @@ begin
   EmitStoreAtRcx(T);
 end;
 
+{ `P^` на нетипізованому Pointer: розіменування не має типу, але адреса —
+  це значення самого P. Саме так Move і FillChar отримують буфер у ядрі. }
+function UntypedPointerDeref(Node: TAstNodeId): Boolean;
+var
+  Base: TAstNodeId;
+  Symbol: TSymbol;
+begin
+  UntypedPointerDeref := False;
+  if (Node < 0) or (Tree^.Nodes[Node].Kind <> akDereferenceExpression) then
+    Exit;
+  Base := Tree^.Nodes[Node].FirstChild;
+  if (Base < 0) or (Tree^.Nodes[Base].Kind <> akIdentifier) then
+    Exit;
+  if not FindSymbol(Base, Symbol) then
+    Exit;
+  UntypedPointerDeref := IsPointerDesc(Symbol.Desc) and
+    (Descs[Symbol.Desc].Target < 0);
+end;
+
 procedure Call(Node: TAstNodeId);
 var
   Callee, Argument, Arg1, Arg2, Arg3, ArgInner: TAstNodeId;
@@ -3866,6 +3885,52 @@ begin
     Emit($59);                           { pop rcx }
     Emit($58);                           { pop rax }
     Emit2($F3, $AA);                     { rep stosb }
+  end
+  else if NameIs(Callee, 'move') and (CalledRoutine(Callee) < 0) then
+  begin
+    { Своя підпрограма з іменем Move має пріоритет: intrinsic лише тоді,
+      коли такого імені ніхто не оголосив (фікстура records так робить). }
+    { Move(Dest, Src, Count): rep movsb — rdi призначення, rsi джерело,
+      rcx лічильник. Перекриття не підтримується: копіюємо вперед. }
+    Arg1 := Argument;
+    Arg2 := Arg1;
+    Arg3 := Arg1;
+    if Arg1 >= 0 then
+      Arg2 := Tree^.Nodes[Arg1].NextSibling;
+    if Arg2 >= 0 then
+      Arg3 := Tree^.Nodes[Arg2].NextSibling;
+    if (Arg1 < 0) or (Arg2 < 0) or (Arg3 < 0) or
+       (Tree^.Nodes[Arg3].NextSibling >= 0) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    { Обгортка akExpression тримає десигнатор останнім нащадком: у `Q^` це
+      саме akDereferenceExpression, а не ім'я Q. Брати FirstChild означало б
+      узяти адресу змінної-вказівника замість самої адреси. }
+    if Tree^.Nodes[Arg1].Kind = akExpression then
+      Arg1 := Tree^.Nodes[Arg1].LastChild;
+    if Tree^.Nodes[Arg2].Kind = akExpression then
+      Arg2 := Tree^.Nodes[Arg2].LastChild;
+    ExpressionFor(Arg3, ttLongInt);      { кількість }
+    Emit($50);                           { push rax }
+    if UntypedPointerDeref(Arg2) then
+      Expression(Tree^.Nodes[Arg2].FirstChild)
+    else
+      Designator(Arg2, ArgDesc, ArgWritable);   { джерело: адреса }
+    if Failure <> ceNone then
+      Exit;
+    Emit($50);                           { push rax }
+    if UntypedPointerDeref(Arg1) then
+      Expression(Tree^.Nodes[Arg1].FirstChild)
+    else
+      Designator(Arg1, ArgDesc, ArgWritable);   { призначення: адреса }
+    if Failure <> ceNone then
+      Exit;
+    Emit3($48, $89, $C7);                { mov rdi, rax }
+    Emit($5E);                           { pop rsi }
+    Emit($59);                           { pop rcx }
+    Emit2($F3, $A4);                     { rep movsb }
   end
   else if NameIs(Callee, 'exit') then
   begin
