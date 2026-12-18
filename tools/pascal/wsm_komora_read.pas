@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  wsm_komora_read: я┤п╦я┌п╟я┤ б╚п п╬п╪п╬я─п╦б╩ v0 (ADR 0044, docs/KOMORA-FORMAT.md), P1.
+  wsm_komora_read: читач ~Комори~ v0 (ADR 0044, docs/KOMORA-FORMAT.md), P1.
 
-  п▒п╣п╥ SysUtils, Classes я√ п╨я┐п©п╦: п╩п╦я┬п╣ wsm_sha256 я√ wsm_komora_types. п÷я─п╦я│я┌я─я√п╧
-  п╥п╟п╢п╟я■я┌я▄я│я▐ п╬п╢п╫п╦п╪ п╥п╡п╬я─п╬я┌п╫п╦п╪ п╡п╦п╨п╩п╦п╨п╬п╪ б╚п©я─п╬я┤п╦я┌п╟я┌п╦ п╠п╩п╬п╨ 4 п я√п▒б╩, я┌п╬п╤ я┌п╬п╧ я│п╟п╪п╦п╧ п╨п╬п╢
-  я┤п╦я┌п╟я■ я└п╟п╧п╩-п╬п╠я─п╟п╥, virtio-blk я┐ я▐п╢я─я√ я┤п╦ п©п╟п╪'я▐я┌я▄.
+  Без SysUtils, Classes ╕ купи: лише wsm_sha256 ╕ wsm_komora_types. Пристр╕й
+  зада╓ться одним зворотним викликом ~прочитати блок 4 К╕Б~, тож той самий код
+  чита╓ файл-образ, virtio-blk у ядр╕ чи пам'ять.
 
-  п÷я─п╟п╡п╦п╩п╬: я┤п╦я┌п╟я┤ п╫я√п╨п╬п╩п╦ п╫п╣ п╡я√п╢п╢п╟я■ я┘п╦п╠п╫я√ п╢п╟п╫я√. пёя│п╣, я┴п╬ п╡я√п╢п╢п╟я■я┌я▄я│я▐, п©я─п╬п╧я┬п╩п╬ п©п╣я─п╣п╡я√я─п╨я┐
-  я┘п╣я┬п╟ п╡я√п╢ я│п╩п╬я┌п╟ п╢п╬ п╩п╦я│я┌п╨п╟; п╠я┐п╢я▄-я▐п╨п╟ п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ п╢п╟я■ п╨п╬п╢ п©п╬п╪п╦п╩п╨п╦. п÷п╬п©п╣я─п╣п╢п╫я■
-  п©п╬п╨п╬п╩я√п╫п╫я▐ п╠п╣я─п╣я┌я▄я│я▐ п╩п╦я┬п╣ я▐п╡п╫п╬ (KmSelectRing), п╪п╬п╡я┤п╟п╥п╫п╬пЁп╬ п╡я√п╢п╨п╟я┌я┐ п╫п╣п╪п╟.
+  Правило: читач н╕коли не в╕дда╓ хибн╕ дан╕. Усе, що в╕дда╓ться, пройшло перев╕рку
+  хеша в╕д слота до листка; будь-яка нев╕дпов╕дн╕сть да╓ код помилки. Попередн╓
+  покол╕ння береться лише явно (KmSelectRing), мовчазного в╕дкату нема.
 
-  п²п╣ п©п╬я┌п╬п╨п╬п╠п╣п╥п©п╣я┤п╫п╬: я┌п╬п╪ п╪п╟я■ п╡п╩п╟я│п╫я√ п╠я┐я└п╣я─п╦ (3 п©п╬ 4 п я√п▒), п╬п╢п╫п╬я┤п╟я│п╫я√ п╡п╦п╨п╩п╦п╨п╦ п╫п╣ п╪п╬п╤п╫п╟.
-  п╖п╦я┌п╟я┤ п╫я√я┤п╬пЁп╬ п╫п╣ п©п╦я┬п╣.
+  Не потокобезпечно: том ма╓ власн╕ буфери (3 по 4 К╕Б), одночасн╕ виклики не можна.
+  Читач н╕чого не пише.
 }
 {$mode objfpc}{$Q-}{$R-}{$POINTERMATH ON}
 unit wsm_komora_read;
@@ -24,13 +24,13 @@ uses
 
 const
   KmOk = 0;
-  KmErrIo = 1;         { п©я─п╦я│я┌я─я√п╧ п╫п╣ п╡я√п╢п╢п╟п╡ п╠п╩п╬п╨ }
-  KmErrNoVolume = 2;   { п╤п╬п╢п╫п╬пЁп╬ я┤п╦п╫п╫п╬пЁп╬ я│п╩п╬я┌п╟ }
-  KmErrCorrupt = 3;    { я│я┌я─я┐п╨я┌я┐я─п╟ п╫п╣п╢я√п╧я│п╫п╟ }
-  KmErrHash = 4;       { я┘п╣я┬ п╫п╣ п╥п╠я√пЁя│я▐ }
+  KmErrIo = 1;         { пристр╕й не в╕ддав блок }
+  KmErrNoVolume = 2;   { жодного чинного слота }
+  KmErrCorrupt = 3;    { структура нед╕йсна }
+  KmErrHash = 4;       { хеш не зб╕гся }
   KmErrNotFound = 5;
   KmErrArg = 6;
-  KmErrType = 7;       { п╫п╣ я┌п╬п╧ п╡п╦п╢ п╬п╠'я■п╨я┌п╟ п╟п╠п╬ п╡я√п╢п╠п╦я┌п╬п╨ я┌п╦п©я┐ }
+  KmErrType = 7;       { не той вид об'╓кта або в╕дбиток типу }
   KmErrLimit = 8;
 
   KmMaxIndexLevel = 7;
@@ -44,16 +44,16 @@ type
     ReadBlock: TKmReadBlockFn;
     Ctx: Pointer;
     DeviceBlocks: QWord;
-    Slot: TKmSlot;            { я┤п╦п╫п╫п╦п╧ я│п╩п╬я┌ п╫п╟п╧п╠я√п╩я▄я┬п╬пЁп╬ п©п╬п╨п╬п╩я√п╫п╫я▐ }
-    ValidSlots: LongWord;     { я│п╨я√п╩я▄п╨п╦ я┤п╦п╫п╫п╦я┘ я│п╩п╬я┌я√п╡ п╥п╫п╟п╧п╢п╣п╫п╬ я┐ 4 п╪я√я┌п╨п╟я┘ }
-    Index: TKmBlockPtr;       { п©п╬я┌п╬я┤п╫п╦п╧ п╨п╬я─я√п╫я▄ я√п╫п╢п╣п╨я│я┐ (KmSelectRing п╪я√п╫я▐я■) }
+    Slot: TKmSlot;            { чинний слот найб╕льшого покол╕ння }
+    ValidSlots: LongWord;     { ск╕льки чинних слот╕в знайдено у 4 м╕тках }
+    Index: TKmBlockPtr;       { поточний кор╕нь ╕ндексу (KmSelectRing м╕ня╓) }
     IndexGeneration: QWord;
-    Tree: TKmBlock;           { я─п╬п╠п╬я┤я√ п╠я┐я└п╣я─п╦ }
+    Tree: TKmBlock;           { робоч╕ буфери }
     Data: TKmBlock;
     Node: TKmBlock;
   end;
 
-  { п▒п╣п╥п©п╣я─п╣я─п╡п╫п╦п╧ п╡п╪я√я│я┌ п╥ п╢п╣я─п╣п╡п╬п╪ я┘п╣я┬я√п╡, п╟п╠п╬ п╡п╠я┐п╢п╬п╡п╟п╫п╦п╧. }
+  { Безперервний вм╕ст з деревом хеш╕в, або вбудований. }
   TKmExtent = record
     Size: QWord;
     IsInline: Boolean;
@@ -72,40 +72,40 @@ type
   TKmIndexVisit = function(Ctx: Pointer; const Key: TKmHash; const P: TKmBlockPtr): Boolean;
   TKmDirVisit = function(Ctx: Pointer; const E: TKmDirEntry): Boolean;
 
-{ п▓я√п╢п╠п╦я┌п╬п╨ я┌п╦п©я┐ п╥п╟п©п╦я│я┐ п╨я√п╩п╣я├я▄: SHA-256 п╡я√п╢ ASCII-п╬п©п╦я│я┐. }
+{ В╕дбиток типу запису к╕лець: SHA-256 в╕д ASCII-опису. }
 procedure KmRingFingerprint(out H: TKmHash);
 
-{ п▓я√п╢п╨я─п╦я┌п╦ я┌п╬п╪: п©п╣я─п╣пЁп╩я▐п╫я┐я┌п╦ п╡я│я√ я│п╩п╬я┌п╦ я┤п╬я┌п╦я─я▄п╬я┘ п╪я√я┌п╬п╨, я┐п╥я▐я┌п╦ я┤п╦п╫п╫п╦п╧ п╥ п╫п╟п╧п╠я√п╩я▄я┬п╦п╪
-  п©п╬п╨п╬п╩я√п╫п╫я▐. DeviceBlocks п╪п╟я■ п╥п╠я√пЁп╟я┌п╦я│я▐ п╥ TotalBlocks я│п╩п╬я┌п╟. }
+{ В╕дкрити том: переглянути вс╕ слоти чотирьох м╕ток, узяти чинний з найб╕льшим
+  покол╕ння. DeviceBlocks ма╓ зб╕гатися з TotalBlocks слота. }
 function KmOpen(var V: TKmVolume; ReadBlock: TKmReadBlockFn; Ctx: Pointer;
   DeviceBlocks: QWord): Integer;
 
-{ п я√п╩я▄я├я▐ (п©п╬п╨п╬п╩я√п╫п╫я▐). п я√п╩я▄п╨я√я│я┌я▄ я√ п╥п╟п©п╦я│ п╥п╟ п╫п╬п╪п╣я─п╬п╪ (0 = п╫п╟п╧я│я┌п╟я─я┬п╣). }
+{ К╕льця (покол╕ння). К╕льк╕сть ╕ запис за номером (0 = найстарше). }
 function KmRingCount(var V: TKmVolume; out Count: QWord): Integer;
 function KmRingGet(var V: TKmVolume; I: QWord; out R: TKmRingRecord): Integer;
-{ п■п╟п╩я√ п╡я│я√ п©п╬я┬я┐п╨п╦ п╧п╢я┐я┌я▄ п╡я√п╢ я√п╫п╢п╣п╨я│я┐ я├я▄п╬пЁп╬ п©п╬п╨п╬п╩я√п╫п╫я▐. }
+{ Дал╕ вс╕ пошуки йдуть в╕д ╕ндексу цього покол╕ння. }
 function KmSelectRing(var V: TKmVolume; I: QWord): Integer;
 
-{ п├п╫п╢п╣п╨я│ п©п╟п╨п╣я┌я√п╡. }
+{ ╤ндекс пакет╕в. }
 function KmIndexLookup(var V: TKmVolume; const Key: TKmHash; out Root: TKmBlockPtr): Integer;
 function KmIndexEach(var V: TKmVolume; Visit: TKmIndexVisit; VCtx: Pointer): Integer;
 
-{ п╒п╣п╨п╦. п╔п╣я┬ я┐я│я√я■я≈ я┌п╣п╨п╦ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╢п╬ я┌п╬пЁп╬, я▐п╨ я┴п╬я│я▄ п╡я√п╢п╢п╟я■я┌я▄я│я▐. }
+{ Теки. Хеш ус╕╓╖ теки перев╕ря╓ться до того, як щось в╕дда╓ться. }
 function KmDirFind(var V: TKmVolume; const Dir: TKmBlockPtr; Name: PByte; NameLen: Integer;
   out E: TKmDirEntry): Integer;
 function KmDirEach(var V: TKmVolume; const Dir: TKmBlockPtr; Visit: TKmDirVisit;
   VCtx: Pointer): Integer;
-{ п╗п╩я▐я┘ п╥ п╨п╬п╪п©п╬п╫п╣п╫я┌я√п╡, я─п╬п╥п╢я√п╩п╣п╫п╦я┘ '/', п╡я√п╢ п╨п╬я─п╣п╫п╣п╡п╬я≈ я┌п╣п╨п╦ п©п╟п╨п╣я┌п╟; п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘
-  п╡я√п╢п╢п╟я■ я│п╦п╫я┌п╣я┌п╦я┤п╫п╦п╧ п╥п╟п©п╦я│ я│п╟п╪п╬я≈ я┌п╣п╨п╦. }
+{ Шлях з компонент╕в, розд╕лених '/', в╕д коренево╖ теки пакета; порожн╕й шлях
+  в╕дда╓ синтетичний запис само╖ теки. }
 function KmResolve(var V: TKmVolume; const Root: TKmBlockPtr; Path: PByte; PathLen: Integer;
   out E: TKmDirEntry): Integer;
 
-{ п╓п╟п╧п╩п╦, я│п╦п╪п╡п╬п╩я▄п╫я√ п©п╬я│п╦п╩п╟п╫п╫я▐, я┌п╟п╠п╩п╦я├я√. Mode я├п╣ п╠я√я┌ я√п╥ п╥п╟п©п╦я│я┐ я┌п╣п╨п╦. }
+{ Файли, символьн╕ посилання, таблиц╕. Mode це б╕т ╕з запису теки. }
 function KmOpenFile(var V: TKmVolume; const P: TKmBlockPtr; Mode: Byte;
   out X: TKmExtent): Integer;
 function KmOpenTable(var V: TKmVolume; const P: TKmBlockPtr; const Fingerprint: TKmHash;
   out T: TKmTableInfo): Integer;
-{ п÷я─п╬я┤п╦я┌п╟я┌п╦ п╢п╬ Count п╠п╟п╧я┌я√п╡ п╥ Offset; Got = я│п╨я√п╩я▄п╨п╦ п╡я√п╢п╢п╟п╫п╬ (я┐я│п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬). }
+{ Прочитати до Count байт╕в з Offset; Got = ск╕льки в╕ддано (усе перев╕рено). }
 function KmExtentRead(var V: TKmVolume; const X: TKmExtent; Offset, Count: QWord;
   Buf: Pointer; out Got: QWord): Integer;
 
@@ -203,7 +203,7 @@ begin
   Result := (Len + (KmBlockSize - 1)) shr KmBlockShift;
 end;
 
-{ п║п╨я√п╩я▄п╨п╦ п╠п╩п╬п╨я√п╡ п╥п╟п╧п╪п╟я■ п╣п╨я│я┌п╣п╫я┌ п╡п╨п╟п╥я√п╡п╫п╦п╨п╟ я├я▄п╬пЁп╬ п╡п╦п╢я┐ (п╢п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ п╪п╣п╤). }
+{ Ск╕льки блок╕в займа╓ екстент вказ╕вника цього виду (для перев╕рки меж). }
 function ExtentBlocks(const P: TKmBlockPtr): QWord;
 begin
   case P.Kind of
@@ -213,7 +213,7 @@ begin
   end;
 end;
 
-{ п║я┌я─я┐п╨я┌я┐я─п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╡п╨п╟п╥я√п╡п╫п╦п╨п╟: я┐я│п╣ п╤п╦п╡п╣ п╩п╣п╤п╦я┌я▄ п╫п╦п╤я┤п╣ NextFree. }
+{ Структурна перев╕рка вказ╕вника: усе живе лежить нижче NextFree. }
 function PtrOk(var V: TKmVolume; const P: TKmBlockPtr; Kind: Byte): Boolean;
 var
   Blocks: QWord;
@@ -244,7 +244,7 @@ begin
   end;
 end;
 
-{ ---------- п╡я√п╢п╨я─п╦я┌я┌я▐ ---------- }
+{ ---------- в╕дкриття ---------- }
 
 function SlotOk(var V: TKmVolume; var S: TKmSlot; Pos: LongWord; DeviceBlocks: QWord): Boolean;
 var
@@ -314,7 +314,7 @@ begin
         end
         else if S.Generation = V.Slot.Generation then
         begin
-          { п╢п╡п╟ я┤п╦п╫п╫я√ я│п╩п╬я┌п╦ п╬п╢п╫п╬пЁп╬ п©п╬п╨п╬п╩я√п╫п╫я▐ п╪я┐я│я▐я┌я▄ п╠я┐я┌п╦ п╬п╢п╫п╟п╨п╬п╡п╦п╪п╦ }
+          { два чинн╕ слоти одного покол╕ння мусять бути однаковими }
           if not BytesEqual(@S, @V.Slot, KmSlotSize) then
             Exit(KmErrCorrupt);
         end;
@@ -325,7 +325,7 @@ begin
     Exit(KmErrNoVolume);
   V.IndexGeneration := V.Slot.Generation;
   V.Index := V.Slot.IndexRoot;
-  { п╨п╬я─п╣п╫я√: я√п╫п╢п╣п╨я│ п╪п╬п╤п╣ п╠я┐я┌п╦ п©п╬я─п╬п╤п╫я√п╪ (п╫я┐п╩я▄), п╨я√п╩я▄я├я▐ п╬п╠п╬п╡'я▐п╥п╨п╬п╡я√ }
+  { корен╕: ╕ндекс може бути порожн╕м (нуль), к╕льця обов'язков╕ }
   if not IsZeroPtr(V.Index) then
     if not PtrOk(V, V.Index, KmKindIndex) then
       Exit(KmErrCorrupt);
@@ -334,9 +334,9 @@ begin
   Result := KmOk;
 end;
 
-{ ---------- п╣п╨я│я┌п╣п╫я┌п╦ п╥ п╢п╣я─п╣п╡п╬п╪ я┘п╣я┬я√п╡ ---------- }
+{ ---------- екстенти з деревом хеш╕в ---------- }
 
-{ п⌠п╣п╬п╪п╣я┌я─я√я▐ п╥п╠п╣я─п╣п╤п╣п╫п╦я┘ я─я√п╡п╫я√п╡: N[k] п╥п╟п©п╦я│я√п╡ п╫п╟ я─я√п╡п╫я√ k, L я─я√п╡п╫я√п╡. }
+{ Геометр╕я збережених р╕вн╕в: N[k] запис╕в на р╕вн╕ k, L р╕вн╕в. }
 function TreeGeometry(DataBlocks: QWord; var N: array of QWord; out L: LongWord): Boolean;
 var
   Cur: QWord;
@@ -358,7 +358,7 @@ begin
   end;
 end;
 
-{ п÷п╣я─п╣п╡я√я─п╦я┌п╦ пЁп╣п╬п╪п╣я┌я─я√я▌ п╣п╨я│я┌п╣п╫я┌п╟ п╧ п╪п╣п╤я√. }
+{ Перев╕рити геометр╕ю екстента й меж╕. }
 function ExtentGeometryOk(var V: TKmVolume; const X: TKmExtent): Boolean;
 var
   N: array[0..KmMaxTreeLevels - 1] of QWord;
@@ -392,7 +392,7 @@ begin
     (X.TreeBlock + Total <= V.Slot.NextFree);
 end;
 
-{ п╔п╣я┬ п╩п╦я│я┌п╨п╟ п╠п╩п╬п╨п╟ Index, п©п╣я─п╣п╡я√я─п╣п╫п╦п╧ я┐пЁп╬я─я┐ п╢п╬ п╨п╬я─п╣п╫я▐. }
+{ Хеш листка блока Index, перев╕рений угору до кореня. }
 function ExtentLeaf(var V: TKmVolume; const X: TKmExtent; Index: QWord;
   out Leaf: TKmHash): Integer;
 var
@@ -413,7 +413,7 @@ begin
   Start[0] := X.TreeBlock;
   for K := 1 to L - 1 do
     Start[K] := Start[K - 1] + (N[K - 1] + (KmHashFanout - 1)) div KmHashFanout;
-  { п╡п╣я─я┘п╫я√п╧ я─я√п╡п╣п╫я▄: п╬п╢п╦п╫ п╠п╩п╬п╨, п╧п╬пЁп╬ я┘п╣я┬ я├п╣ п╨п╬я─я√п╫я▄ }
+  { верхн╕й р╕вень: один блок, його хеш це кор╕нь }
   Rc := ReadB(V, Start[L - 1], V.Tree);
   if Rc <> KmOk then
     Exit(Rc);
@@ -425,7 +425,7 @@ begin
   CopyBytes(@V.Tree[(E and (KmHashFanout - 1)) * KmHashSize], @Expected[0], KmHashSize);
   while K > 0 do
   begin
-    { Expected = я┘п╣я┬ п╠п╩п╬п╨п╟ я─я√п╡п╫я▐ K-1 п╥ п╫п╬п╪п╣я─п╬п╪ E }
+    { Expected = хеш блока р╕вня K-1 з номером E }
     Rc := ReadB(V, Start[K - 1] + E, V.Tree);
     if Rc <> KmOk then
       Exit(Rc);
@@ -534,7 +534,7 @@ begin
     Exit(KmOk);
   end;
   if H.Size <= KmMaxInlineBytes then
-    Exit(KmErrCorrupt);  { п╪п╟п╩п╦п╧ я└п╟п╧п╩ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п╡п╠я┐п╢п╬п╡п╟п╫п╦п╪ }
+    Exit(KmErrCorrupt);  { малий файл мусить бути вбудованим }
   X.DataBlock := H.DataBlock;
   X.DataBlocks := H.DataBlocks;
   X.TreeBlock := H.TreeBlock;
@@ -590,7 +590,7 @@ begin
   Result := KmOk;
 end;
 
-{ ---------- п╨я√п╩я▄я├я▐ ---------- }
+{ ---------- к╕льця ---------- }
 
 function OpenRings(var V: TKmVolume; out T: TKmTableInfo): Integer;
 var
@@ -621,7 +621,7 @@ begin
     Exit(KmErrCorrupt);
   if not ZeroBytes(@R.Reserved[0], SizeOf(R.Reserved)) then
     Exit(KmErrCorrupt);
-  { я√п╪'я▐: п╠п╟п╧я┌п╦ п╢п╬ п©п╣я─я┬п╬пЁп╬ п╫я┐п╩я▐, п╢п╟п╩я√ п╩п╦я┬п╣ п╫я┐п╩я√ }
+  { ╕м'я: байти до першого нуля, дал╕ лише нул╕ }
   K := 0;
   while (K < 32) and (R.Name[K] <> 0) do
     Inc(K);
@@ -645,7 +645,7 @@ begin
     Exit(Rc);
   if T.RecordCount = 0 then
     Exit(KmErrCorrupt);
-  { п╬я│я┌п╟п╫п╫я√п╧ п╥п╟п©п╦я│ п╪я┐я│п╦я┌я▄ п╬п©п╦я│я┐п╡п╟я┌п╦ я┤п╦п╫п╫п╣ п©п╬п╨п╬п╩я√п╫п╫я▐ }
+  { останн╕й запис мусить описувати чинне покол╕ння }
   Rc := ReadRing(V, T, T.RecordCount - 1, R);
   if Rc <> KmOk then
     Exit(Rc);
@@ -692,9 +692,9 @@ begin
   Result := KmOk;
 end;
 
-{ ---------- я√п╫п╢п╣п╨я│ п©п╟п╨п╣я┌я√п╡ ---------- }
+{ ---------- ╕ндекс пакет╕в ---------- }
 
-{ п÷я─п╬я┤п╦я┌п╟я┌п╦ п╧ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╡я┐п╥п╬п╩ я√п╫п╢п╣п╨я│я┐ п╡ V.Node. }
+{ Прочитати й перев╕рити вузол ╕ндексу в V.Node. }
 function LoadIndexNode(var V: TKmVolume; const P: TKmBlockPtr; out Count: Integer): Integer;
 var
   Rc, I: Integer;
@@ -721,7 +721,7 @@ begin
     (P.Length <> KmIndexHeaderSize + Hd^.Count * KmIndexEntrySize) then
     Exit(KmErrCorrupt);
   Count := Hd^.Count;
-  { п╨п╩я▌я┤я√ я│я┐п╡п╬я─п╬ п╥я─п╬я│я┌п╟я▌я┌я▄; п╡п╨п╟п╥я√п╡п╫п╦п╨п╦ п╡я√п╢п©п╬п╡я√п╢п╫п╬пЁп╬ п╡п╦п╢я┐ п╧ п╡п╦я│п╬я┌п╦ }
+  { ключ╕ суворо зростають; вказ╕вники в╕дпов╕дного виду й висоти }
   for I := 0 to Count - 1 do
   begin
     Cur := @V.Node[KmIndexHeaderSize + I * KmIndexEntrySize];
@@ -875,7 +875,7 @@ begin
   Result := KmOk;
 end;
 
-{ ---------- я┌п╣п╨п╦ ---------- }
+{ ---------- теки ---------- }
 
 function NameCompare(A: PByte; ALen: Integer; B: PByte; BLen: Integer): Integer;
 var
@@ -923,8 +923,8 @@ begin
   Result := PtrOk(V, E.Child, E.Kind);
 end;
 
-{ п·п╢п╦п╫ п©я─п╬я┘я√п╢ п©п╬ я┌п╣я├я√: п©п╣я─п╣п╡я√я─я▐я■ п╡я│п╣, я─п╟я┘я┐я■ я┘п╣я┬. Visit п╡п╦п╨п╩п╦п╨п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п╨п╬п╩п╦
-  DoVisit (п╢я─я┐пЁп╦п╧ п©я─п╬я┘я√п╢, п©я√я│п╩я▐ я┐я│п©я√я┬п╫п╬пЁп╬ п©п╣я─я┬п╬пЁп╬). }
+{ Один прох╕д по тец╕: перев╕ря╓ все, раху╓ хеш. Visit виклика╓ться лише коли
+  DoVisit (другий прох╕д, п╕сля усп╕шного першого). }
 function DirPass(var V: TKmVolume; const Dir: TKmBlockPtr; Name: PByte; NameLen: Integer;
   var Found: TKmDirEntry; var IsFound: Boolean; DoVisit: Boolean; Visit: TKmDirVisit;
   VCtx: Pointer): Integer;
@@ -987,7 +987,7 @@ begin
       if DoVisit and Assigned(Visit) then
         if not Visit(VCtx, E) then
         begin
-          { п╡я√п╢п╡я√п╢я┐п╡п╟я┤ п╥я┐п©п╦п╫п╦п╡ п╬п╠я┘я√п╢: я─п╣я┬я┌я┐ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■п╪п╬, я┘п╣я┬ я┐п╤п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬ }
+          { в╕дв╕дувач зупинив обх╕д: решту не перев╕ря╓мо, хеш уже п╕дтверджено }
           Exit(KmOk);
         end;
     end;
@@ -1034,7 +1034,7 @@ begin
   Result := DirPass(V, Dir, nil, 0, Tmp, IsFound, False, nil, nil);
   if Result <> KmOk then
     Exit;
-  { п╢я─я┐пЁп╦п╧ п©я─п╬я┘я√п╢: п©п╣я─п╣п╡я√я─я▐я■ п╥п╫п╬п╡я┐ п╧ п╡я√п╢п╢п╟я■ п╥п╟п©п╦я│п╦ }
+  { другий прох╕д: перев╕ря╓ знову й в╕дда╓ записи }
   Result := DirPass(V, Dir, nil, 0, Tmp, IsFound, True, Visit, VCtx);
 end;
 
@@ -1048,7 +1048,7 @@ begin
   FillChar(E, SizeOf(E), 0);
   if (Root.Kind <> KmKindDir) or (PathLen < 0) or ((PathLen > 0) and (Path = nil)) then
     Exit(KmErrArg);
-  { пЁп╩п╦п╠п╦п╫п╟ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╫п╟п©п╣я─п╣п╢, п╢п╬ п╠я┐п╢я▄-я▐п╨п╬пЁп╬ я┤п╦я┌п╟п╫п╫я▐ }
+  { глибина перев╕ря╓ться наперед, до будь-якого читання }
   Depth := 0;
   for Start := 0 to PathLen - 1 do
     if Path[Start] = Ord('/') then
@@ -1066,7 +1066,7 @@ begin
     while (Stop < PathLen) and (Path[Stop] <> Ord('/')) do
       Inc(Stop);
     if Stop = Start then
-      Exit(KmErrArg);  { п©п╬я─п╬п╤п╫я√п╧ п╨п╬п╪п©п╬п╫п╣п╫я┌ }
+      Exit(KmErrArg);  { порожн╕й компонент }
     Inc(Depth);
     if Depth > KmMaxPathDepth then
       Exit(KmErrLimit);

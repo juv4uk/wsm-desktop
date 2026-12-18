@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  п╖п╦я│я┌п╦п╧ я└п╬я─п╪п╟я┌ п©п╬п╨п╬п╩я√п╫п╫я▐ я│п╦я│я┌п╣п╪п╦ Bazar.
+  Чистий формат покол╕ння системи Bazar.
 
-  п├п╫п╢п╣п╨я│ п╨п╣я┬я┐ п╪п╟я■ я─я▐п╢п╨п╦:
-    п©п╟п╨п╣я┌-п╡п╣я─я│я√я▐-7hex <32 nix-base32>.narinfo
+  ╤ндекс кешу ма╓ рядки:
+    пакет-верс╕я-7hex <32 nix-base32>.narinfo
 
-  п°п╟п╫я√я└п╣я│я┌ п╥п╠п╣я─я√пЁп╟я■ я┌п╬я┤п╫я√ ID п©п╟п╨п╣я┌я√п╡ я√ п╡я√п╢п©п╬п╡я√п╢п╫я√ narinfo. п▓я√п╫ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩я▌я■
-  п╢п╬п╡я√я─я┐ п╢п╬ п©я√п╢п©п╦я│п╟п╫я┌п╟: п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╧ п©п╣я─п╣п╡я√я─п╨п╟ NAR п╩п╦я┬п╟я▌я┌я▄я│я▐ п╬п╠п╬п╡'я▐п╥п╨п╬п╪ Bazar.
+  Ман╕фест збер╕га╓ точн╕ ID пакет╕в ╕ в╕дпов╕дн╕ narinfo. В╕н не встановлю╓
+  дов╕ру до п╕дписанта: походження й перев╕рка NAR лишаються обов'язком Bazar.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}
 unit bazar_manifest;
@@ -30,24 +30,24 @@ type
     Packages: array[0..BazarManifestPackageMax - 1] of TBazarManifestPackage;
   end;
 
-{ п╓п╬я─п╪я┐я■ п╪п╟п╫я√я└п╣я│я┌ п╩п╦я┬п╣ п╢п╩я▐ я▐п╡п╫п╬ п╡п╦п╠я─п╟п╫п╦я┘ п©п╟п╨п╣я┌я√п╡; index.txt п╢п╬п╡п╬п╢п╦я┌я▄ п╢п╬я│я┌я┐п©п╫я√я│я┌я▄,
-  п╟п╩п╣ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐. п▓п╦п╠я√я─ п╪п╟я■ п╪я√я│я┌п╦я┌п╦ я┌п╬я┤п╫я√, я┐п╫я√п╨п╟п╩я▄п╫я√ ID. }
+{ Форму╓ ман╕фест лише для явно вибраних пакет╕в; index.txt доводить доступн╕сть,
+  але не встановлення. Виб╕р ма╓ м╕стити точн╕, ун╕кальн╕ ID. }
 function BazarManifestFromIndex(const IndexText: string; Generation: Int64;
   const Previous: string; const SelectedPackages: array of string;
   out Manifest: TBazarManifest; out ErrorText: string): Boolean;
 
-{ п║п╣я─я√п╟п╩я√п╥я┐я■ п╩п╦я┬п╣ п╨п╟п╫п╬п╫я√я┤п╫п╦п╧ п╪п╟п╫я√я└п╣я│я┌ я√п╥ п╡я√п╢я│п╬я─я┌п╬п╡п╟п╫п╦п╪п╦ п©п╟п╨п╣я┌п╟п╪п╦. }
+{ Сер╕ал╕зу╓ лише канон╕чний ман╕фест ╕з в╕дсортованими пакетами. }
 function BazarManifestRender(const Manifest: TBazarManifest;
   out Text, ErrorText: string): Boolean;
 
-{ п÷я─п╦п╧п╪п╟я■ п╩п╦я┬п╣ п╨п╟п╫п╬п╫я√я┤п╫п╦п╧ manifest=1 п╥ п╠п╣п╥п©п╣я─п╣я─п╡п╫п╦п╪п╦ я√п╫п╢п╣п╨я│п╟п╪п╦ я┌п╟ я┌п╬я┤п╫п╦п╪п╦ ID. }
+{ Прийма╓ лише канон╕чний manifest=1 з безперервними ╕ндексами та точними ID. }
 function BazarManifestParse(const Text: string; out Manifest: TBazarManifest;
   out ErrorText: string): Boolean;
 
 implementation
 
-{ п°п╟п╫я√я└п╣я│я┌я┐ п©п╬я┌я─я√п╠п╫п╟ п╩п╦я┬п╣ пЁя─п╟п╪п╟я┌п╦п╨п╟ ID п©п╟п╨п╣я┌п╟, я┌п╬п╪я┐ п╠п╣я─п╣п╪п╬ vy_package_id:
-  п╨п╟я─я┌п╨п╟ п©п╟п╨п╣я┌п╟ (TCard) я√ я≈я≈ я─п╬п╥п╠я√я─ я┐ tools/pascal п╠я√п╩я▄я┬п╣ п╫п╣ я┌я▐пЁп╫я┐я┌я▄я│я▐. }
+{ Ман╕фесту потр╕бна лише граматика ID пакета, тому беремо vy_package_id:
+  картка пакета (TCard) ╕ ╖╖ розб╕р у tools/pascal б╕льше не тягнуться. }
 uses
   SysUtils, Classes, vy_package_id;
 
@@ -178,7 +178,7 @@ begin
   if (Manifest.PackageCount < 1) or
      (Manifest.PackageCount > BazarManifestPackageMax) then
   begin
-    ErrorText := 'package-count п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ 1..' +
+    ErrorText := 'package-count ма╓ бути в межах 1..' +
       IntToStr(BazarManifestPackageMax);
     Exit;
   end;
@@ -186,26 +186,26 @@ begin
   begin
     if not PackageIdValid(Manifest.Packages[I].Id) then
     begin
-      ErrorText := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ ID п©п╟п╨п╣я┌п╟: ' + Manifest.Packages[I].Id;
+      ErrorText := 'некоректний ID пакета: ' + Manifest.Packages[I].Id;
       Exit;
     end;
     if I > 0 then
       if ByteCompare(Manifest.Packages[I - 1].Id,
                      Manifest.Packages[I].Id) >= 0 then
       begin
-        ErrorText := 'ID п©п╟п╨п╣я┌я√п╡ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ я┐ я│я┌я─п╬пЁп╬п╪я┐ п╠п╟п╧я┌п╬п╡п╬п╪я┐ п©п╬я─я▐п╢п╨я┐ п╠п╣п╥ п©п╬п╡я┌п╬я─я√п╡';
+        ErrorText := 'ID пакет╕в мають бути у строгому байтовому порядку без повтор╕в';
         Exit;
       end;
     if not ValidNarInfoName(Manifest.Packages[I].NarInfo) then
     begin
-      ErrorText := 'п╡я√п╢я│я┐я┌п╫я■ п╟п╠п╬ п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ я√п╪''я▐ narinfo п╢п╩я▐ ' +
+      ErrorText := 'в╕дсутн╓ або некоректне ╕м''я narinfo для ' +
         Manifest.Packages[I].Id;
       Exit;
     end;
     for J := 0 to I - 1 do
       if Manifest.Packages[J].NarInfo = Manifest.Packages[I].NarInfo then
       begin
-        ErrorText := 'narinfo п©п╬п╡я┌п╬я─п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■я┌я▄я│я▐: ' +
+        ErrorText := 'narinfo повторно використову╓ться: ' +
           Manifest.Packages[I].NarInfo;
         Exit;
       end;
@@ -229,18 +229,18 @@ begin
 
   if Length(IndexText) > ManifestMaxBytes then
   begin
-    ErrorText := 'index.txt п╥п╟п╡п╣п╩п╦п╨п╦п╧ (п©п╬п╫п╟п╢ 1 MiB)';
+    ErrorText := 'index.txt завеликий (понад 1 MiB)';
     Exit;
   end;
   if not ValidGenerationLink(Generation, Previous) then
   begin
-    ErrorText := 'generation/previous п╫п╣ я┐я┌п╡п╬я─я▌я▌я┌я▄ п╨п╬я─п╣п╨я┌п╫п╬пЁп╬ п╩п╟п╫я├я▌пЁп╟';
+    ErrorText := 'generation/previous не утворюють коректного ланцюга';
     Exit;
   end;
   if (Length(SelectedPackages) < 1) or
      (Length(SelectedPackages) > BazarManifestPackageMax) then
   begin
-    ErrorText := 'п╨я√п╩я▄п╨я√я│я┌я▄ п╡п╦п╠я─п╟п╫п╦я┘ п©п╟п╨п╣я┌я√п╡ п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ 1..' +
+    ErrorText := 'к╕льк╕сть вибраних пакет╕в ма╓ бути в межах 1..' +
       IntToStr(BazarManifestPackageMax);
     Exit;
   end;
@@ -257,14 +257,14 @@ begin
   begin
     if not PackageIdValid(SelectedPackages[I]) then
     begin
-      ErrorText := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ ID я┐ я│п©п╦я│п╨я┐ п╡п╦п╠я─п╟п╫п╦я┘ п©п╟п╨п╣я┌я√п╡: ' +
+      ErrorText := 'некоректний ID у списку вибраних пакет╕в: ' +
         SelectedPackages[I];
       Exit;
     end;
     for J := 0 to I - 1 do
       if SelectedPackages[J] = SelectedPackages[I] then
       begin
-        ErrorText := 'п©п╬п╡я┌п╬я─п╫п╦п╧ ID я┐ я│п©п╦я│п╨я┐ п╡п╦п╠я─п╟п╫п╦я┘ п©п╟п╨п╣я┌я√п╡: ' +
+        ErrorText := 'повторний ID у списку вибраних пакет╕в: ' +
           SelectedPackages[I];
         Exit;
       end;
@@ -290,8 +290,8 @@ begin
       Continue;
     if Line <> Trim(Line) then
     begin
-      ErrorText := 'index.txt, я─я▐п╢п╬п╨ ' + IntToStr(LineNo) +
-        ': п©я─п╬п╠я√п╩п╦ п╫п╟ п╨я─п╟я▐я┘ п╫п╣ п╢п╬п╥п╡п╬п╩п╣п╫я√';
+      ErrorText := 'index.txt, рядок ' + IntToStr(LineNo) +
+        ': проб╕ли на краях не дозволен╕';
       Exit;
     end;
     for I := 1 to Length(Line) do
@@ -299,8 +299,8 @@ begin
       Ch := Ord(Line[I]);
       if (Ch < 32) or (Ch > 126) then
       begin
-        ErrorText := 'index.txt, я─я▐п╢п╬п╨ ' + IntToStr(LineNo) +
-          ': п╫п╣п╢п╬п╥п╡п╬п╩п╣п╫п╦п╧ п╨п╣я─я√п╡п╫п╦п╧ п╟п╠п╬ п╫п╣-ASCII я│п╦п╪п╡п╬п╩';
+        ErrorText := 'index.txt, рядок ' + IntToStr(LineNo) +
+          ': недозволений кер╕вний або не-ASCII символ';
         Exit;
       end;
     end;
@@ -309,27 +309,27 @@ begin
     if (Separator <= 1) or
        (Pos(' ', Copy(Line, Separator + 1, MaxInt)) > 0) then
     begin
-      ErrorText := 'index.txt, я─я▐п╢п╬п╨ ' + IntToStr(LineNo) +
-        ': п╬я┤я√п╨я┐я■я┌я▄я│я▐ я─я√п╡п╫п╬ п╢п╡п╟ п©п╬п╩я▐, я─п╬п╥п╢я√п╩п╣п╫я√ п╬п╢п╫п╦п╪ п©я─п╬п╠я√п╩п╬п╪';
+      ErrorText := 'index.txt, рядок ' + IntToStr(LineNo) +
+        ': оч╕ку╓ться р╕вно два поля, розд╕лен╕ одним проб╕лом';
       Exit;
     end;
     Id := Copy(Line, 1, Separator - 1);
     InfoName := Copy(Line, Separator + 1, MaxInt);
     if not PackageIdValid(Id) then
     begin
-      ErrorText := 'index.txt, я─я▐п╢п╬п╨ ' + IntToStr(LineNo) +
-        ': я┤я┐п╤п╦п╧ п╟п╠п╬ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ ID п©п╟п╨п╣я┌п╟ б╚' + Id + 'б╩';
+      ErrorText := 'index.txt, рядок ' + IntToStr(LineNo) +
+        ': чужий або некоректний ID пакета ~' + Id + '~';
       Exit;
     end;
     if not ValidNarInfoName(InfoName) then
     begin
-      ErrorText := 'index.txt, я─я▐п╢п╬п╨ ' + IntToStr(LineNo) +
-        ': п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ я√п╪''я▐ narinfo б╚' + InfoName + 'б╩';
+      ErrorText := 'index.txt, рядок ' + IntToStr(LineNo) +
+        ': некоректне ╕м''я narinfo ~' + InfoName + '~';
       Exit;
     end;
     if CacheCount >= BazarManifestPackageMax then
     begin
-      ErrorText := 'index.txt п╪я√я│я┌п╦я┌я▄ п╥п╟п╠п╟пЁп╟я┌п╬ п©п╟п╨п╣я┌я√п╡';
+      ErrorText := 'index.txt м╕стить забагато пакет╕в';
       Exit;
     end;
 
@@ -337,12 +337,12 @@ begin
     begin
       if SeenIds[J] = Id then
       begin
-        ErrorText := 'index.txt п╪я√я│я┌п╦я┌я▄ п©п╬п╡я┌п╬я─п╫п╦п╧ ID п©п╟п╨п╣я┌п╟: ' + Id;
+        ErrorText := 'index.txt м╕стить повторний ID пакета: ' + Id;
         Exit;
       end;
       if SeenNarInfo[J] = InfoName then
       begin
-        ErrorText := 'index.txt п©п╬п╡я┌п╬я─п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ narinfo: ' + InfoName;
+        ErrorText := 'index.txt повторно використову╓ narinfo: ' + InfoName;
         Exit;
       end;
     end;
@@ -364,14 +364,14 @@ begin
   for I := 0 to High(SelectedPackages) do
     if not SelectedFound[I] then
     begin
-      ErrorText := 'п╡п╦п╠я─п╟п╫п╦п╧ п©п╟п╨п╣я┌ п╡я√п╢я│я┐я┌п╫я√п╧ я┐ index.txt: ' +
+      ErrorText := 'вибраний пакет в╕дсутн╕й у index.txt: ' +
         SelectedPackages[I];
       Exit;
     end;
 
   if Manifest.PackageCount = 0 then
   begin
-    ErrorText := 'я│п©п╦я│п╬п╨ п╡п╦п╠я─п╟п╫п╦я┘ п©п╟п╨п╣я┌я√п╡ п╫п╣ п╪я√я│я┌п╦я┌я▄ п╤п╬п╢п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟';
+    ErrorText := 'список вибраних пакет╕в не м╕стить жодного пакета';
     Exit;
   end;
   SortPackages(Manifest);
@@ -400,7 +400,7 @@ begin
   Result := False;
   if not ValidGenerationLink(Manifest.Generation, Manifest.Previous) then
   begin
-    ErrorText := 'generation/previous п╫п╣ я┐я┌п╡п╬я─я▌я▌я┌я▄ п╨п╬я─п╣п╨я┌п╫п╬пЁп╬ п╩п╟п╫я├я▌пЁп╟';
+    ErrorText := 'generation/previous не утворюють коректного ланцюга';
     Exit;
   end;
   if not ValidatePackageOrder(Manifest, ErrorText) then
@@ -435,7 +435,7 @@ begin
   Result := False;
   if (Text = '') or (Length(Text) > ManifestMaxBytes) then
   begin
-    ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪п╟я■ п╠я┐я┌п╦ п╫п╣п©п╬я─п╬п╤п╫я√п╪ я√ п╫п╣ п╠я√п╩я▄я┬п╦п╪ п╥п╟ 1 MiB';
+    ErrorText := 'ман╕фест ма╓ бути непорожн╕м ╕ не б╕льшим за 1 MiB';
     Exit;
   end;
 
@@ -465,24 +465,24 @@ begin
 
       if (Line = '') or (Line <> Trim(Line)) then
       begin
-        ErrorText := 'п╪п╟п╫я√я└п╣я│я┌, я─я▐п╢п╬п╨ ' + IntToStr(LineNo) +
-          ': п©п╬я─п╬п╤п╫я√ я─я▐п╢п╨п╦ я┌п╟ п╨я─п╟п╧п╬п╡я√ п©я─п╬п╠я√п╩п╦ п╫п╣ п╢п╬п╥п╡п╬п╩п╣п╫я√';
+        ErrorText := 'ман╕фест, рядок ' + IntToStr(LineNo) +
+          ': порожн╕ рядки та крайов╕ проб╕ли не дозволен╕';
         Exit;
       end;
       EqPos := Pos('=', Line);
       if (EqPos < 2) or
          (Pos('=', Copy(Line, EqPos + 1, MaxInt)) > 0) then
       begin
-        ErrorText := 'п╪п╟п╫я√я└п╣я│я┌, я─я▐п╢п╬п╨ ' + IntToStr(LineNo) +
-          ': п╬я┤я√п╨я┐я■я┌я▄я│я▐ п╬п╢п╫п╣ п╨п╩я▌я┤=п╥п╫п╟я┤п╣п╫п╫я▐';
+        ErrorText := 'ман╕фест, рядок ' + IntToStr(LineNo) +
+          ': оч╕ку╓ться одне ключ=значення';
         Exit;
       end;
       Key := Copy(Line, 1, EqPos - 1);
       Value := Copy(Line, EqPos + 1, MaxInt);
       if Value = '' then
       begin
-        ErrorText := 'п╪п╟п╫я√я└п╣я│я┌, я─я▐п╢п╬п╨ ' + IntToStr(LineNo) +
-          ': п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ п©п╬я─п╬п╤п╫я√п╪';
+        ErrorText := 'ман╕фест, рядок ' + IntToStr(LineNo) +
+          ': значення не може бути порожн╕м';
         Exit;
       end;
 
@@ -491,7 +491,7 @@ begin
         First := False;
         if (Key <> 'manifest') or (Value <> '1') then
         begin
-          ErrorText := 'п©п╣я─я┬п╦п╧ я─я▐п╢п╬п╨ п╪п╟я■ п╠я┐я┌п╦ manifest=1';
+          ErrorText := 'перший рядок ма╓ бути manifest=1';
           Exit;
         end;
         SeenKeys.Add(Key);
@@ -500,8 +500,8 @@ begin
 
       if SeenKeys.IndexOf(Key) >= 0 then
       begin
-        ErrorText := 'п╪п╟п╫я√я└п╣я│я┌, я─я▐п╢п╬п╨ ' + IntToStr(LineNo) +
-          ': п╨п╩я▌я┤ п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐: ' + Key;
+        ErrorText := 'ман╕фест, рядок ' + IntToStr(LineNo) +
+          ': ключ повторю╓ться: ' + Key;
         Exit;
       end;
       SeenKeys.Add(Key);
@@ -511,7 +511,7 @@ begin
         HaveGeneration := ParseDecimal(Value, High(Int64), GenerationValue);
         if not HaveGeneration then
         begin
-          ErrorText := 'generation п╪п╟я■ п╠я┐я┌п╦ п╢п╬п╢п╟я┌п╫п╦п╪ п╨п╟п╫п╬п╫я√я┤п╫п╦п╪ я├я√п╩п╦п╪ я┤п╦я│п╩п╬п╪';
+          ErrorText := 'generation ма╓ бути додатним канон╕чним ц╕лим числом';
           Exit;
         end;
       end
@@ -525,7 +525,7 @@ begin
         HaveCount := ParseDecimal(Value, BazarManifestPackageMax, CountValue);
         if not HaveCount then
         begin
-          ErrorText := 'package-count п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ 1..' +
+          ErrorText := 'package-count ма╓ бути в межах 1..' +
             IntToStr(BazarManifestPackageMax);
           Exit;
         end;
@@ -535,19 +535,19 @@ begin
         Rest := Copy(Key, 9, MaxInt);
         if not ParseDecimal(Rest, BazarManifestPackageMax, IndexValue) then
         begin
-          ErrorText := 'п╫п╬п╪п╣я─ package.N п╪п╟я■ п╠я┐я┌п╦ п╨п╟п╫п╬п╫я√я┤п╫п╦п╪ я┤п╦я│п╩п╬п╪ 1..' +
+          ErrorText := 'номер package.N ма╓ бути канон╕чним числом 1..' +
             IntToStr(BazarManifestPackageMax);
           Exit;
         end;
         N := IndexValue;
         if SeenPackages[N] then
         begin
-          ErrorText := 'п╫п╬п╪п╣я─ package.N п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐: ' + IntToStr(N);
+          ErrorText := 'номер package.N повторю╓ться: ' + IntToStr(N);
           Exit;
         end;
         if not PackageIdValid(Value) then
         begin
-          ErrorText := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ п╟п╠п╬ я┤я┐п╤п╦п╧ ID п©п╟п╨п╣я┌п╟: ' + Value;
+          ErrorText := 'некоректний або чужий ID пакета: ' + Value;
           Exit;
         end;
         SeenPackages[N] := True;
@@ -558,40 +558,40 @@ begin
         Rest := Copy(Key, 9, MaxInt);
         if not ParseDecimal(Rest, BazarManifestPackageMax, IndexValue) then
         begin
-          ErrorText := 'п╫п╬п╪п╣я─ narinfo.N п╪п╟я■ п╠я┐я┌п╦ п╨п╟п╫п╬п╫я√я┤п╫п╦п╪ я┤п╦я│п╩п╬п╪ 1..' +
+          ErrorText := 'номер narinfo.N ма╓ бути канон╕чним числом 1..' +
             IntToStr(BazarManifestPackageMax);
           Exit;
         end;
         N := IndexValue;
         if Manifest.Packages[N - 1].NarInfo <> '' then
         begin
-          ErrorText := 'п╫п╬п╪п╣я─ narinfo.N п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐: ' + IntToStr(N);
+          ErrorText := 'номер narinfo.N повторю╓ться: ' + IntToStr(N);
           Exit;
         end;
         if not ValidNarInfoName(Value) then
         begin
-          ErrorText := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ я√п╪''я▐ narinfo: ' + Value;
+          ErrorText := 'некоректне ╕м''я narinfo: ' + Value;
           Exit;
         end;
         Manifest.Packages[N - 1].NarInfo := Value;
       end
       else
       begin
-        ErrorText := 'п╫п╣п╡я√п╢п╬п╪п╦п╧ п╨п╩я▌я┤ п╪п╟п╫я√я└п╣я│я┌я┐: ' + Key;
+        ErrorText := 'нев╕домий ключ ман╕фесту: ' + Key;
         Exit;
       end;
     end;
 
     if First or (not HaveGeneration) or (not HavePrevious) or (not HaveCount) then
     begin
-      ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╫п╣ п╪я√я│я┌п╦я┌я▄ я┐я│я√я┘ п╬п╠п╬п╡''я▐п╥п╨п╬п╡п╦я┘ п╥п╟пЁп╬п╩п╬п╡п╨я√п╡';
+      ErrorText := 'ман╕фест не м╕стить ус╕х обов''язкових заголовк╕в';
       Exit;
     end;
     Manifest.Generation := GenerationValue;
     Manifest.PackageCount := CountValue;
     if not ValidGenerationLink(Manifest.Generation, Manifest.Previous) then
     begin
-      ErrorText := 'generation/previous п╫п╣ я┐я┌п╡п╬я─я▌я▌я┌я▄ п╨п╬я─п╣п╨я┌п╫п╬пЁп╬ п╩п╟п╫я├я▌пЁп╟';
+      ErrorText := 'generation/previous не утворюють коректного ланцюга';
       Exit;
     end;
 
@@ -599,13 +599,13 @@ begin
     begin
       if not SeenPackages[I] then
       begin
-        ErrorText := 'я┐ п╫я┐п╪п╣я─п╟я├я√я≈ package.N я■ п╢я√я─п╨п╟: п╡я√п╢я│я┐я┌п╫я√п╧ package.' +
+        ErrorText := 'у нумерац╕╖ package.N ╓ д╕рка: в╕дсутн╕й package.' +
           IntToStr(I);
         Exit;
       end;
       if Manifest.Packages[I - 1].NarInfo = '' then
       begin
-        ErrorText := 'я┐ п╫я┐п╪п╣я─п╟я├я√я≈ narinfo.N я■ п╢я√я─п╨п╟: п╡я√п╢я│я┐я┌п╫я√п╧ narinfo.' +
+        ErrorText := 'у нумерац╕╖ narinfo.N ╓ д╕рка: в╕дсутн╕й narinfo.' +
           IntToStr(I);
         Exit;
       end;
@@ -613,7 +613,7 @@ begin
     for I := Manifest.PackageCount + 1 to BazarManifestPackageMax do
       if SeenPackages[I] or (Manifest.Packages[I - 1].NarInfo <> '') then
       begin
-        ErrorText := 'package.N п╟п╠п╬ narinfo.N п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ package-count';
+        ErrorText := 'package.N або narinfo.N виходить за package-count';
         Exit;
       end;
 
@@ -624,7 +624,7 @@ begin
       for N := 0 to I - 1 do
         if Manifest.Packages[I].NarInfo = Manifest.Packages[N].NarInfo then
         begin
-          ErrorText := 'narinfo п©п╬п╡я┌п╬я─п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■я┌я▄я│я▐: ' +
+          ErrorText := 'narinfo повторно використову╓ться: ' +
             Manifest.Packages[I].NarInfo;
           Exit;
         end;
@@ -637,7 +637,7 @@ begin
     end;
     if Canonical <> Text then
     begin
-      ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╫п╣ я■ п╨п╟п╫п╬п╫я√я┤п╫п╦п╪: п©п╬я┌я─я√п╠п╫я√ я│я┌п╟п╩я√ п©п╬я─я▐п╢п╬п╨, LF я┌п╟ п╥п╟п╡п╣я─я┬п╟п╩я▄п╫п╦п╧ п©п╣я─п╣п╫п╬я│ я─я▐п╢п╨п╟';
+      ErrorText := 'ман╕фест не ╓ канон╕чним: потр╕бн╕ стал╕ порядок, LF та завершальний перенос рядка';
       Exit;
     end;
     Result := True;

@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ÐŸÐ¾Ñ€Ñ‚ summarize_report Ñ–Ð· wsm_install/plan.py.
+{ ðÏÒÔ summarize_report ¦Ú wsm_install/plan.py.
 
-  Ð‘ÑƒÐ´ÑƒÑ” Ñ‚ÐµÐºÑÑ‚Ð¾Ð²Ð¸Ð¹ Ð¿Ñ–Ð´ÑÑƒÐ¼Ð¾Ðº Ð·Ð²Ñ–Ñ‚Ñƒ Ð¿Ñ€Ð¾ Ð·Ð°Ð»Ñ–Ð·Ð¾. Ð•Ñ‚Ð°Ð»Ð¾Ð½Ð¸ â€” Ð²Ð¸Ð²Ñ–Ð´
-  ÑÐ¿Ñ€Ð°Ð²Ð¶Ð½ÑŒÐ¾Ð³Ð¾ Python Ð½Ð° Ñ„Ñ–ÐºÑÑ‚ÑƒÑ€Ð°Ñ… tests/fixtures/hardware/.
+  âÕÄÕ¤ ÔÅËÓÔÏ×ÉÊ Ð¦ÄÓÕÍÏË Ú×¦ÔÕ ÐÒÏ ÚÁÌ¦ÚÏ. åÔÁÌÏÎÉ - ×É×¦Ä
+  ÓÐÒÁ×ÖÎØÏÇÏ Python ÎÁ Æ¦ËÓÔÕÒÁÈ tests/fixtures/hardware/.
 
-  Ð’Ð¸ÐºÐ¾Ñ€Ð¸ÑÑ‚Ð°Ð½Ð½Ñ: wsm-summarize-report Ð—Ð’Ð†Ð¢.json }
+  ÷ÉËÏÒÉÓÔÁÎÎÑ: wsm-summarize-report ú÷¶ô.json }
 
 program wsm_summarize_report;
 
@@ -50,7 +50,7 @@ begin
           if Status = 'unknown' then Inc(Unknown);
         end;
 
-      Lines.Add('WSM hardware preflight â€” report ' + S(R, 'report_id'));
+      Lines.Add('WSM hardware preflight - report ' + S(R, 'report_id'));
       Lines.Add('Schema: ' + S(R, 'schema_version') +
         ' | collected: ' + S(R, 'collected_at'));
       Lines.Add('Environment: ' + S(R, 'environment.architecture') +
@@ -108,7 +108,7 @@ begin
       end;
 
       Result := Lines.Text;
-      { TStringList.Text Ð´Ð¾Ð´Ð°Ñ” ÐºÑ–Ð½Ñ†ÐµÐ²Ð¸Ð¹ Ð¿ÐµÑ€ÐµÐ²Ñ–Ð´ Ñ€ÑÐ´ÐºÐ° â€” Ð¿Ñ€Ð¸Ð±Ð¸Ñ€Ð°Ñ”Ð¼Ð¾. }
+      { TStringList.Text ÄÏÄÁ¤ Ë¦ÎÃÅ×ÉÊ ÐÅÒÅ×¦Ä ÒÑÄËÁ - ÐÒÉÂÉÒÁ¤ÍÏ. }
       while (Length(Result) > 0) and (Result[Length(Result)] = #10) do
         SetLength(Result, Length(Result) - 1);
     finally
@@ -124,7 +124,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('Ð’Ð¸ÐºÐ¾Ñ€Ð¸ÑÑ‚Ð°Ð½Ð½Ñ: wsm-summarize-report Ð—Ð’Ð†Ð¢.json');
+    WriteLn('÷ÉËÏÒÉÓÔÁÎÎÑ: wsm-summarize-report ú÷¶ô.json');
     Halt(2);
   end;
   F := TStringList.Create;

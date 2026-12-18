@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п║п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ п©п╟я─я│п╣я─п╟ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄. п÷п╣я─п╣п╡я√я─я▐я■ п╩п╦я┬п╣ я┌п╣п╨я│я┌п╬п╡п╦п╧ п╨п╬п╫я┌я─п╟п╨я┌:
-  п╤п╬п╢п╫п╬пЁп╬ я└п╟п╧п╩я┐ п╫п╣ я┤п╦я┌п╟я■ п╧ п╫п╣ п╥п╟п©п╦я│я┐я■, пЁп╩п╬п╠п╟п╩я▄п╫я√ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ п╫п╣ п╥п╟я│я┌п╬я│п╬п╡я┐я■.
+  Самоперев╕рка парсера налаштувань. Перев╕ря╓ лише текстовий контракт:
+  жодного файлу не чита╓ й не запису╓, глобальн╕ налаштування не застосову╓.
 }
 program vy_settings_selftest;
 
@@ -34,7 +34,7 @@ var
   I: LongInt;
 begin
   FillChar(P, SizeOf(P), 0);
-  AccessFull(P.Access);            { я▐п╨ я┐ я│п╦я│я┌п╣п╪я√: я┌п╦п©п╬п╡п╬ п╟пЁп╣п╫я┌п╬п╡я√ п╢п╬п╥п╡п╬п╩п╣п╫п╬ п╡я│п╣ }
+  AccessFull(P.Access);            { як у систем╕: типово агентов╕ дозволено все }
   for I := Low(P.IconX) to High(P.IconX) do
   begin
     P.IconX[I] := -1;
@@ -72,8 +72,8 @@ var
 begin
   Before := Cfg;
   ErrorText := SettingsParse(Input, Cfg);
-  Check(Name + ': п©п╬п╪п╦п╩п╨п╟ п©п╬п╡п╣я─п╫я┐я┌п╟', ErrorText <> '', ErrorText);
-  Check(Name + ': п©п╬я┤п╟я┌п╨п╬п╡я√ п╥п╫п╟я┤п╣п╫п╫я▐ п╥п╠п╣я─п╣п╤п╣п╫я√', SamePrefs(Cfg, Before));
+  Check(Name + ': помилка повернута', ErrorText <> '', ErrorText);
+  Check(Name + ': початков╕ значення збережен╕', SamePrefs(Cfg, Before));
 end;
 
 procedure CheckAccepted(const Name, Input: string; var Cfg: TPrefs);
@@ -91,9 +91,9 @@ var
 begin
   InitPrefs(Cfg);
 
-  WriteLn('== п²п╦п╤п╫я√ п╪п╣п╤я√ ==');
+  WriteLn('== Нижн╕ меж╕ ==');
   Input :=
-    '# п╨п╬п╪п╣п╫я┌п╟я─' + LineEnding +
+    '# коментар' + LineEnding +
     'version=1' + LineEnding +
     'screen.canvas=0' + LineEnding +
     'screen.scale=0' + LineEnding +
@@ -107,13 +107,13 @@ begin
     'seed.value=0' + LineEnding +
     'icon.0.x=0' + LineEnding +
     'icon.0.y=0' + LineEnding;
-  CheckAccepted('п╫я┐п╩я▄п╬п╡я√ п╢п╬п©я┐я│я┌п╦п╪я√ п╥п╫п╟я┤п╣п╫п╫я▐ п©я─п╦п╧п╪п╟я▌я┌я▄я│я▐', Input, Cfg);
-  Check('п╪я√п╫я√п╪п╟п╩я▄п╫п╦п╧ я─п╬п╥п╪я√я─ п©п╬п╩п╬я┌п╫п╟', Cfg.Screen.Canvas = 0);
-  Check('п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦п╧ п╪п╟я│я┬я┌п╟п╠', Cfg.Screen.ScaleSel = 0);
-  Check('п╫я┐п╩я▄п╬п╡п╣ п╥п╣я─п╫п╬', Cfg.Seed = 0);
-  Check('п╫я┐п╩я▄п╬п╡я√ п╨п╬п╬я─п╢п╦п╫п╟я┌п╦ я√п╨п╬п╫п╨п╦', (Cfg.IconX[0] = 0) and (Cfg.IconY[0] = 0));
+  CheckAccepted('нульов╕ допустим╕ значення приймаються', Input, Cfg);
+  Check('м╕н╕мальний розм╕р полотна', Cfg.Screen.Canvas = 0);
+  Check('автоматичний масштаб', Cfg.Screen.ScaleSel = 0);
+  Check('нульове зерно', Cfg.Seed = 0);
+  Check('нульов╕ координати ╕конки', (Cfg.IconX[0] = 0) and (Cfg.IconY[0] = 0));
 
-  WriteLn('== п▓п╣я─я┘п╫я√ п╪п╣п╤я√ ==');
+  WriteLn('== Верхн╕ меж╕ ==');
   Input :=
     'version=1' + LineEnding +
     'screen.canvas=2' + LineEnding +
@@ -129,59 +129,59 @@ begin
     'seed.value=2147483647' + LineEnding +
     'icon.6.x=100000' + LineEnding +
     'icon.6.y=100000' + LineEnding;
-  CheckAccepted('п╪п╟п╨я│п╦п╪п╟п╩я▄п╫я√ п╢п╬п©я┐я│я┌п╦п╪я√ п╥п╫п╟я┤п╣п╫п╫я▐ п©я─п╦п╧п╪п╟я▌я┌я▄я│я▐', Input, Cfg);
-  Check('п╬я│я┌п╟п╫п╫я√п╧ я─п╬п╥п╪я√я─ п©п╬п╩п╬я┌п╫п╟', Cfg.Screen.Canvas = 2);
-  Check('п╫п╟п╧п╠я√п╩я▄я┬п╦п╧ п╪п╟я│я┬я┌п╟п╠', Cfg.Screen.ScaleSel = 4);
-  Check('п╫п╟п╧п╠я√п╩я▄я┬п╣ п╥п╣я─п╫п╬', Cfg.Seed = 2147483647);
-  Check('я│я┌п╦п╩я▄ п╥п╫п╟я┤п╨я√п╡ п╥ п╢п╦п╥п╣я─п╦п╫пЁп╬п╪ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', Cfg.DeskIcons = 1);
-  Check('п╬я│я┌п╟п╫п╫я▐ я√п╨п╬п╫п╨п╟ п╫п╟ пЁя─п╟п╫п╦я┤п╫п╦я┘ п╨п╬п╬я─п╢п╦п╫п╟я┌п╟я┘',
+  CheckAccepted('максимальн╕ допустим╕ значення приймаються', Input, Cfg);
+  Check('останн╕й розм╕р полотна', Cfg.Screen.Canvas = 2);
+  Check('найб╕льший масштаб', Cfg.Screen.ScaleSel = 4);
+  Check('найб╕льше зерно', Cfg.Seed = 2147483647);
+  Check('стиль значк╕в з дизерингом прийма╓ться', Cfg.DeskIcons = 1);
+  Check('остання ╕конка на граничних координатах',
     (Cfg.IconX[6] = 100000) and (Cfg.IconY[6] = 100000));
 
-  WriteLn('== п²п╣п╡я√п╢п╬п╪я√ п©п╬п╩я▐ п╧ п©п╬я─п╬п╤п╫я√п╧ п╡п╡я√п╢ ==');
+  WriteLn('== Нев╕дом╕ поля й порожн╕й вв╕д ==');
   Before := Cfg;
   ErrorText := SettingsParse('', Cfg);
-  Check('п©п╬я─п╬п╤п╫я√п╧ п╡п╡я√п╢ п╫п╣ я■ п©п╬п╪п╦п╩п╨п╬я▌', ErrorText = '', ErrorText);
-  Check('п©п╬я─п╬п╤п╫я√п╧ п╡п╡я√п╢ п╫п╣ п╥п╪я√п╫я▌я■ п╥п╫п╟я┤п╣п╫п╫я▐', SamePrefs(Cfg, Before));
-  ErrorText := SettingsParse('# п╩п╦я┬п╣ п╨п╬п╪п╣п╫я┌п╟я─' + LineEnding +
+  Check('порожн╕й вв╕д не ╓ помилкою', ErrorText = '', ErrorText);
+  Check('порожн╕й вв╕д не зм╕ню╓ значення', SamePrefs(Cfg, Before));
+  ErrorText := SettingsParse('# лише коментар' + LineEnding +
     'future.preference=opaque' + LineEnding, Cfg);
-  Check('п╨п╬п╪п╣п╫я┌п╟я─я√ п╧ п╫п╣п╡я√п╢п╬п╪я√ п©п╬п╩я▐ я√пЁп╫п╬я─я┐я▌я┌я▄я│я▐', ErrorText = '', ErrorText);
-  Check('п╫п╣п╡я√п╢п╬п╪п╣ п©п╬п╩п╣ п╫п╣ п╥п╪я√п╫я▌я■ п╡я√п╢п╬п╪я√ п╥п╫п╟я┤п╣п╫п╫я▐', SamePrefs(Cfg, Before));
+  Check('коментар╕ й нев╕дом╕ поля ╕гноруються', ErrorText = '', ErrorText);
+  Check('нев╕доме поле не зм╕ню╓ в╕дом╕ значення', SamePrefs(Cfg, Before));
 
-  WriteLn('== п·п╠я√я─п╡п╟п╫я√ п╧ я┘п╦п╠п╫я√ п╥п╟п©п╦я│п╦ ==');
-  CheckRejected('я─я▐п╢п╬п╨ п╠п╣п╥ п╥п╫п╟п╨п╟ я─я√п╡п╫п╬я│я┌я√', 'screen.canvas', Cfg);
-  CheckRejected('п©п╬я─п╬п╤п╫я√п╧ п╨п╩я▌я┤', '=1', Cfg);
-  CheckRejected('п©п╬я─п╬п╤п╫я■ п╥п╫п╟я┤п╣п╫п╫я▐', 'screen.canvas=', Cfg);
-  CheckRejected('п╬п╠я√я─п╡п╟п╫п╟ п╡п╣я─я│я√я▐', 'version=', Cfg);
-  CheckRejected('п╫п╣я┤п╦я│п╩п╬п╡п╟ п╡п╣я─я│я√я▐', 'version=abc', Cfg);
-  CheckRejected('п╡п╣я─я│я√я▐ п╫п╦п╤я┤п╣ п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╬я≈', 'version=0', Cfg);
-  CheckRejected('п╡п╣я─я│я√я▐ п╡п╦я┴п╣ п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╬я≈', 'version=2', Cfg);
-  CheckRejected('п©п╬п╩п╬я┌п╫п╬ п╫п╦п╤я┤п╣ п╪п╣п╤я√', 'screen.canvas=-1', Cfg);
-  CheckRejected('п©п╬п╩п╬я┌п╫п╬ п╡п╦я┴п╣ п╪п╣п╤я√', 'screen.canvas=3', Cfg);
-  CheckRejected('п╫п╣я┤п╦я│п╩п╬п╡п╣ п©п╬п╩п╬я┌п╫п╬', 'screen.canvas=large', Cfg);
-  CheckRejected('п╪п╟я│я┬я┌п╟п╠ п╫п╦п╤я┤п╣ п╪п╣п╤я√', 'screen.scale=-1', Cfg);
-  CheckRejected('п╪п╟я│я┬я┌п╟п╠ п╡п╦я┴п╣ п╪п╣п╤я√', 'screen.scale=5', Cfg);
-  CheckRejected('п╬п╠я√я─п╡п╟п╫п╦п╧ п╡п╦п╠я√я─ п╥п╟я┌я─п╦п╪п╨п╦', 'keyboard.delay=', Cfg);
-  CheckRejected('п╥п╟я┌я─п╦п╪п╨п╟ п╡п╦я┴п╣ п╪п╣п╤я√', 'keyboard.delay=4', Cfg);
-  CheckRejected('я┌п╣п╪п© п╡п╦я┴п╣ п╪п╣п╤я√', 'keyboard.rate=3', Cfg);
-  CheckRejected('п©п╬п╢п╡я√п╧п╫п╦п╧ п╨п╩я√п╨ п╡п╦я┴п╣ п╪п╣п╤я√', 'mouse.double=4', Cfg);
-  CheckRejected('я┬п╡п╦п╢п╨я√я│я┌я▄ п╡п╨п╟п╥я√п╡п╫п╦п╨п╟ п╡п╦я┴п╣ п╪п╣п╤я√', 'mouse.speed=4', Cfg);
-  CheckRejected('я└п╬я─п╪п╟я┌ пЁп╬п╢п╦п╫п╫п╦п╨п╟ п╡п╦я┴п╣ п╪п╣п╤я√', 'clock.format=3', Cfg);
-  CheckRejected('я─п╣п╤п╦п╪ я└п╬п╫я┐ п╡п╦я┴п╣ п╪п╣п╤я√', 'desk.background=4', Cfg);
-  CheckRejected('я│я┌п╦п╩я▄ п╥п╫п╟я┤п╨я√п╡ п╡п╦я┴п╣ п╪п╣п╤я√', 'desk.icons=2', Cfg);
-  CheckRejected('п╫п╣я┤п╦я│п╩п╬п╡п╦п╧ я│я┌п╦п╩я▄ п╥п╫п╟я┤п╨я√п╡', 'desk.icons=x', Cfg);
-  CheckRejected('п╫п╣п©я─п╦п©я┐я│я┌п╦п╪п╦п╧ п©я─п╟п©п╬я─п╣я├я▄ п╫п╣пЁп╟я┌п╦п╡я┐', 'desk.negative=2', Cfg);
-  CheckRejected('п╡я√п╢''я■п╪п╫п╣ п╥п╣я─п╫п╬', 'seed.value=-1', Cfg);
-  CheckRejected('п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ п╥п╣я─п╫п╟', 'seed.value=2147483648', Cfg);
-  CheckRejected('п╡я√п╢''я■п╪п╫п╟ п╨п╬п╬я─п╢п╦п╫п╟я┌п╟ я√п╨п╬п╫п╨п╦', 'icon.6.x=-1', Cfg);
-  CheckRejected('п╨п╬п╬я─п╢п╦п╫п╟я┌п╟ я√п╨п╬п╫п╨п╦ п╡п╦я┴п╣ п╪п╣п╤я√', 'icon.6.y=100001', Cfg);
-  CheckRejected('п╫п╬п╪п╣я─ я√п╨п╬п╫п╨п╦ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦', 'icon.7.x=0', Cfg);
-  CheckRejected('п╫п╣я┤п╦я│п╩п╬п╡п╦п╧ п╫п╬п╪п╣я─ я√п╨п╬п╫п╨п╦', 'icon.x=0', Cfg);
+  WriteLn('== Об╕рван╕ й хибн╕ записи ==');
+  CheckRejected('рядок без знака р╕вност╕', 'screen.canvas', Cfg);
+  CheckRejected('порожн╕й ключ', '=1', Cfg);
+  CheckRejected('порожн╓ значення', 'screen.canvas=', Cfg);
+  CheckRejected('об╕рвана верс╕я', 'version=', Cfg);
+  CheckRejected('нечислова верс╕я', 'version=abc', Cfg);
+  CheckRejected('верс╕я нижче п╕дтримувано╖', 'version=0', Cfg);
+  CheckRejected('верс╕я вище п╕дтримувано╖', 'version=2', Cfg);
+  CheckRejected('полотно нижче меж╕', 'screen.canvas=-1', Cfg);
+  CheckRejected('полотно вище меж╕', 'screen.canvas=3', Cfg);
+  CheckRejected('нечислове полотно', 'screen.canvas=large', Cfg);
+  CheckRejected('масштаб нижче меж╕', 'screen.scale=-1', Cfg);
+  CheckRejected('масштаб вище меж╕', 'screen.scale=5', Cfg);
+  CheckRejected('об╕рваний виб╕р затримки', 'keyboard.delay=', Cfg);
+  CheckRejected('затримка вище меж╕', 'keyboard.delay=4', Cfg);
+  CheckRejected('темп вище меж╕', 'keyboard.rate=3', Cfg);
+  CheckRejected('подв╕йний кл╕к вище меж╕', 'mouse.double=4', Cfg);
+  CheckRejected('швидк╕сть вказ╕вника вище меж╕', 'mouse.speed=4', Cfg);
+  CheckRejected('формат годинника вище меж╕', 'clock.format=3', Cfg);
+  CheckRejected('режим фону вище меж╕', 'desk.background=4', Cfg);
+  CheckRejected('стиль значк╕в вище меж╕', 'desk.icons=2', Cfg);
+  CheckRejected('нечисловий стиль значк╕в', 'desk.icons=x', Cfg);
+  CheckRejected('неприпустимий прапорець негативу', 'desk.negative=2', Cfg);
+  CheckRejected('в╕д''╓мне зерно', 'seed.value=-1', Cfg);
+  CheckRejected('переповнення зерна', 'seed.value=2147483648', Cfg);
+  CheckRejected('в╕д''╓мна координата ╕конки', 'icon.6.x=-1', Cfg);
+  CheckRejected('координата ╕конки вище меж╕', 'icon.6.y=100001', Cfg);
+  CheckRejected('номер ╕конки поза межами', 'icon.7.x=0', Cfg);
+  CheckRejected('нечисловий номер ╕конки', 'icon.x=0', Cfg);
 
-  WriteLn('== п░я┌п╬п╪п╟я─п╫я√я│я┌я▄ я─п╬п╥п╠п╬я─я┐ ==');
-  CheckRejected('п©п╬п╪п╦п╩п╨п╟ п©я√я│п╩я▐ п╨п╬я─п╣п╨я┌п╫п╬пЁп╬ п©я─п╣я└я√п╨я│п╟',
+  WriteLn('== Атомарн╕сть розбору ==');
+  CheckRejected('помилка п╕сля коректного преф╕кса',
     'screen.canvas=0' + LineEnding + 'screen.scale=5', Cfg);
 
-  WriteLn('== п║п╣я─я√п╟п╩я√п╥п╟я├я√я▐ я┌п╟ п╥п╡п╬я─п╬я┌п╫п╦п╧ я─п╬п╥п╠я√я─ ==');
+  WriteLn('== Сер╕ал╕зац╕я та зворотний розб╕р ==');
   InitPrefs(Cfg);
   Cfg.Screen.Canvas := 1;
   Cfg.Screen.ScaleSel := 2;
@@ -202,13 +202,13 @@ begin
 
   InitPrefs(Decoded);
   ErrorText := SettingsParse(Serialized, Decoded);
-  Check('я│п╣я─я√п╟п╩я√п╥п╬п╡п╟п╫п╦п╧ п╢п╬п╨я┐п╪п╣п╫я┌ п╥п╫п╬п╡я┐ я┤п╦я┌п╟я■я┌я▄я│я▐', ErrorText = '', ErrorText);
-  Check('я│п╣я─я√п╟п╩я√п╥п╟я├я√я▐ п╥п╠п╣я─я√пЁп╟я■ п╡я│я√ п©п╬п╩я▐', SamePrefs(Cfg, Decoded));
-  Check('я│п╣я─я√п╟п╩я√п╥п╟я├я√я▐ п╥п╠п╣я─я√пЁп╟я■ я│я┌п╦п╩я▄ п╥п╫п╟я┤п╨я√п╡ п╥ п╢п╦п╥п╣я─п╦п╫пЁп╬п╪', Decoded.DeskIcons = 1);
+  Check('сер╕ал╕зований документ знову чита╓ться', ErrorText = '', ErrorText);
+  Check('сер╕ал╕зац╕я збер╕га╓ вс╕ поля', SamePrefs(Cfg, Decoded));
+  Check('сер╕ал╕зац╕я збер╕га╓ стиль значк╕в з дизерингом', Decoded.DeskIcons = 1);
 
-  { п╢п╬я│я┌я┐п© п╟пЁп╣п╫я┌п╟ (MCP): п╡я┘п╬п╢п╦я┌я▄ я┐ я└п╟п╧п╩ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄ я√ я┤п╦я┌п╟я■я┌я▄я│я▐ п╫п╟п╥п╟п╢ я│я┐п╡п╬я─п╬ }
+  { доступ агента (MCP): входить у файл налаштувань ╕ чита╓ться назад суворо }
   InitPrefs(Decoded);
-  Check('п╢п╬я│я┌я┐п© п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪: я┐я│п╣ п╢п╬п╥п╡п╬п╩п╣п╫п╬',
+  Check('доступ за замовчуванням: усе дозволено',
         AccessDecide(Decoded.Access, arFiles, True) = adAllow);
   Cfg.Access := Decoded.Access;
   AccessSet(Cfg.Access, arFiles, alNone, asGui);
@@ -216,18 +216,18 @@ begin
   Serialized := SettingsSerialize(Cfg);
   InitPrefs(Decoded);
   ErrorText := SettingsParse(Serialized, Decoded);
-  Check('п╥п╡я┐п╤п╣п╫п╦п╧ п╢п╬я│я┌я┐п© я┤п╦я┌п╟я■я┌я▄я│я▐ п╫п╟п╥п╟п╢', (ErrorText = '') and
+  Check('звужений доступ чита╓ться назад', (ErrorText = '') and
         (AccessDecide(Decoded.Access, arFiles, False) = adDeny) and
         (AccessDecide(Decoded.Access, arNet, True) = adAsk) and
         (AccessDecide(Decoded.Access, arScreen, False) = adAllow), ErrorText);
   InitPrefs(Decoded);
-  ErrorText := SettingsParse('access.agent.files=я┐я│п╣' + LineEnding, Decoded);
-  Check('я┘п╦п╠п╫п╦п╧ я─я√п╡п╣п╫я▄ п╢п╬я│я┌я┐п©я┐ п╡я√п╢я┘п╦п╩я▐я■ я└п╟п╧п╩, п©я─п╬я└я√п╩я▄ п╫п╣ п╥п╪я√п╫п╣п╫п╬',
+  ErrorText := SettingsParse('access.agent.files=усе' + LineEnding, Decoded);
+  Check('хибний р╕вень доступу в╕дхиля╓ файл, проф╕ль не зм╕нено',
         (ErrorText <> '') and (AccessDecide(Decoded.Access, arFiles, True) = adAllow));
   ErrorText := SettingsParse('access.agent.nothing=full' + LineEnding, Decoded);
-  Check('п╫п╣п╡я√п╢п╬п╪п╣ п©я─п╟п╡п╬ п╢п╬я│я┌я┐п©я┐ п╡я√п╢я┘п╦п╩я▐я■ я└п╟п╧п╩', ErrorText <> '');
+  Check('нев╕доме право доступу в╕дхиля╓ файл', ErrorText <> '');
 
-  { п п╬я┬п╦п╨: я─п╣п╤п╦п╪ я√ п╪п╣п╤я√. }
+  { Кошик: режим ╕ меж╕. }
   InitPrefs(Cfg);
   Cfg.TrashMode := 2;
   Cfg.TrashMaxMB := 250;
@@ -235,23 +235,23 @@ begin
   Serialized := SettingsSerialize(Cfg);
   InitPrefs(Decoded);
   ErrorText := SettingsParse(Serialized, Decoded);
-  Check('п п╬я┬п╦п╨: я─п╣п╤п╦п╪ я√ п╪п╣п╤я√ я┤п╦я┌п╟я▌я┌я▄я│я▐ п╫п╟п╥п╟п╢', (ErrorText = '') and
+  Check('Кошик: режим ╕ меж╕ читаються назад', (ErrorText = '') and
         (Decoded.TrashMode = 2) and (Decoded.TrashMaxMB = 250) and
         (Decoded.TrashMaxItems = 40), ErrorText);
   InitPrefs(Decoded);
-  Check('п п╬я┬п╦п╨: я─п╣п╤п╦п╪ п©п╬п╥п╟ 0..2 п╡я√п╢я┘п╦п╩п╣п╫п╬',
+  Check('Кошик: режим поза 0..2 в╕дхилено',
         SettingsParse('trash.mode=3' + LineEnding, Decoded) <> '');
-  Check('п п╬я┬п╦п╨: п╪я√п╫я┐я│п╬п╡п╟ п╪п╣п╤п╟ п╡я√п╢я┘п╦п╩п╣п╫п╟',
+  Check('Кошик: м╕нусова межа в╕дхилена',
         SettingsParse('trash.max_mb=-1' + LineEnding, Decoded) <> '');
-  Check('п п╬я┬п╦п╨: п╫п╣я┤п╦я│п╩п╬п╡п╟ п╪п╣п╤п╟ п╡я√п╢я┘п╦п╩п╣п╫п╟',
-        SettingsParse('trash.max_items=п╠п╟пЁп╟я┌п╬' + LineEnding, Decoded) <> '');
+  Check('Кошик: нечислова межа в╕дхилена',
+        SettingsParse('trash.max_items=багато' + LineEnding, Decoded) <> '');
   InitPrefs(Decoded);
   Decoded.TrashMode := 1;
-  ErrorText := SettingsParse('# п╠п╣п╥ п╨п╩я▌я┤я√п╡ я│п╪я√я┌п╫п╦п╨п╟' + LineEnding, Decoded);
-  Check('п п╬я┬п╦п╨: п╡я√п╢я│я┐я┌п╫я√ п╨п╩я▌я┤я√ п╩п╦я┬п╟я▌я┌я▄ п╥п╫п╟я┤п╣п╫п╫я▐', (ErrorText = '') and
+  ErrorText := SettingsParse('# без ключ╕в см╕тника' + LineEnding, Decoded);
+  Check('Кошик: в╕дсутн╕ ключ╕ лишають значення', (ErrorText = '') and
         (Decoded.TrashMode = 1));
 
-  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, '; п©п╬п╪п╦п╩п╬п╨: ', Failures);
+  WriteLn('Перев╕рок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('VY_SETTINGS_SELFTEST_OK');

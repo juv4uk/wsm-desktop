@@ -1,29 +1,29 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  п÷п╣я─п╣п╡я√я─п╨п╟ Guix narinfo Signature п©я─п╬я┌п╦ п╞п▓п²п· п©п╣я─п╣п╢п╟п╫п╬пЁп╬ п╨п╟я┌п╟п╩п╬пЁя┐ п╢п╬п╡я√я─п╦.
+  Перев╕рка Guix narinfo Signature проти ЯВНО переданого каталогу дов╕ри.
 
-  Guix п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ ECDSA п╫п╟п╢ п╨я─п╦п╡п╬я▌ Ed25519 (я├п╣ п²п∙ EdDSA/Ed25519).
-  п÷п╣я─п╣п╡я√я─п╨п╟ п╧ я│я┌п╡п╬я─п╣п╫п╫я▐ п©я√п╢п©п╦я│я┐ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐ libgcrypt; п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤
-  я┤п╦я┌п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п╢п╩я▐ FPC publisher я√ я┌я√п╩я▄п╨п╦ п╥ POSIX mode 0400/0600.
+  Guix використову╓ ECDSA над кривою Ed25519 (це НЕ EdDSA/Ed25519).
+  Перев╕рка й створення п╕дпису викону╓ться libgcrypt; приватний ключ
+  чита╓ться лише для FPC publisher ╕ т╕льки з POSIX mode 0400/0600.
 
-  п▒п╣п╥п©п╣п╨п╬п╡я√ п╪п╣п╤я√:
-  - п╨п╩я▌я┤ я√п╥ Signature S-expression я│п╟п╪ п©п╬ я│п╬п╠я√ п╫я√п╨п╬п╩п╦ п╫п╣ я│я┌п╟я■ п╢п╬п╡я√я─п╣п╫п╦п╪;
-  - п©я√п╢п©п╦я│ п╪п╟я■ п╥п╠я√пЁп╟я┌п╦я│я▐ п╥ п╬п╢п╫п╦п╪ я√п╥ *.pub я┐ TrustedKeysDir;
-  - п©я√п╢п©п╦я│я┐я■я┌я▄я│я▐ я┌п╬я┤п╫п╦п╧ п╪п╟я│п╦п╡ п╠п╟п╧я┌я√п╡ п╢п╬ я─я▐п╢п╨п╟ Signature:, п╡п╨п╩я▌я┤п╫п╬ п╥ LF;
-  - п╢п╬ Signature п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╬ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ я─я√п╡п╫п╬ п©п╬ п╬п╢п╫п╬п╪я┐ StorePath, NarHash,
-    References; transport metadata п©я√я│п╩я▐ Signature п╢п╬п╥п╡п╬п╩п╣п╫я√;
-  - п╡я√п╢я│я┐я┌п╫я√п╧/п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ п©я√п╢п©п╦я│ п╟п╠п╬ п╫п╣п╢п╬я│я┌я┐п©п╫п╟ п╨я─п╦п©я┌п╬п╠я√п╠п╩я√п╬я┌п╣п╨п╟ => п╡я√п╢п╪п╬п╡п╟;
-  - keygen п╫я√п╨п╬п╩п╦ п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я■ п╨п╩я▌я┤я√; п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤ я│я┌п╡п╬я─я▌я■я┌я▄я│я▐ mode 0400;
-  - п╨п╟я┌п╟п╩п╬пЁ п╢п╬п╡я√я─п╦ п╪п╟я■ п╠я┐я┌п╦ п╥п╟я┘п╦я┴п╣п╫п╦п╧ п╡п╩п╟я│п╫п╦п╨п╬п╪ я│п╦я│я┌п╣п╪п╦ п╡я√п╢ п╥п╟п©п╦я│я┐ п╥п╡п╦я┤п╟п╧п╫п╦п╪
-    п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╣п╪. п╗п╩я▐я┘ п╫п╟п╡п╪п╦я│п╫п╬ п©п╣я─п╣п╢п╟я■я┌я▄я│я▐ п╡п╦п╨п╩п╦п╨п╟я┤п╣п╪: я│п╦я│я┌п╣п╪п╫п╦п╧ trust path
-    я┴п╣ п╫п╣ я■ п╥п╟я┌п╡п╣я─п╢п╤п╣п╫п╦п╪ п╨п╬п╫я┌я─п╟п╨я┌п╬п╪ WSM.
+  Безпеков╕ меж╕:
+  - ключ ╕з Signature S-expression сам по соб╕ н╕коли не ста╓ дов╕реним;
+  - п╕дпис ма╓ зб╕гатися з одним ╕з *.pub у TrustedKeysDir;
+  - п╕дпису╓ться точний масив байт╕в до рядка Signature:, включно з LF;
+  - до Signature обов'язково мають бути р╕вно по одному StorePath, NarHash,
+    References; transport metadata п╕сля Signature дозволен╕;
+  - в╕дсутн╕й/пошкоджений п╕дпис або недоступна криптоб╕бл╕отека => в╕дмова;
+  - keygen н╕коли не перезапису╓ ключ╕; приватний ключ створю╓ться mode 0400;
+  - каталог дов╕ри ма╓ бути захищений власником системи в╕д запису звичайним
+    користувачем. Шлях навмисно переда╓ться викликачем: системний trust path
+    ще не ╓ затвердженим контрактом WSM.
 
-  п≈я─п╟п╥п╬п╨ API:
+  Зразок API:
     VerifyGuixNarInfoSignature(NarInfoBytes, '/etc/wsm/bazar/trusted-keys',
                                Signer, ErrorText)
 
-  п╓п╟п╧п╩ п╨п╩я▌я┤п╟ Б─■ п╥п╡п╦я┤п╟п╧п╫п╦п╧ Guix public-key S-expression (*.pub).
+  Файл ключа - звичайний Guix public-key S-expression (*.pub).
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}
 unit bazar_guix_signature;
@@ -43,9 +43,9 @@ function VerifyGuixNarInfoSignatureWithFingerprint(
   out SignerKeyName, SignerKeySha256, ErrorText: string
 ): Boolean;
 
-{ п╖п╦я│я┌п╦п╧ я─я▐п╢п╬п╨ Б─■ п╩п╦я┬п╣ я┬я√я│я┌п╫п╟п╢я├я▐я┌п╨п╬п╡я√ я├п╦я└я─п╦, п╫п╣ п©п╬я─п╬п╤п╫я√п╧. }
+{ Чистий рядок - лише ш╕стнадцятков╕ цифри, не порожн╕й. }
 function IsHexText(const Value: RawByteString): Boolean;
-{ п÷п╬п╩п╣ п©я√п╢п©п╦я│я┐ Б─■ п╫п╣п╢п╬п╡я√я─п╣п╫п╦п╧ п╪п╣я┌п╟п╢п╟п╫п╦п╧ я─я▐п╢п╬п╨: п╠п╣п╥ ';' я√ п╨п╣я─я┐я▌я┤п╦я┘ п╠п╟п╧я┌я√п╡. }
+{ Поле п╕дпису - недов╕рений метаданий рядок: без ';' ╕ керуючих байт╕в. }
 function IsSafeSignatureLabel(const Value: RawByteString): Boolean;
 
 { Create a fresh Guix-compatible Ed25519-curve ECDSA key pair with exclusive,
@@ -72,8 +72,8 @@ uses
   , BaseUnix
 {$ENDIF};
 
-{ FPC 3.2.2 п╫п╣ п╪п╟я■ fpFsync я┐ BaseUnix, п╟ 3.3.1 п╪п╟я■. п╘п╬п╠ я▌п╫я√я┌ п╥п╠п╦я─п╟п╡я│я▐
-  п╬п╠п╬п╪п╟, п╨п╩п╦я┤п╣ posix fsync п╫п╟п©я─я▐п╪я┐ Б─■ п╡я√п╫ я■ п╡ glibc я√ п╡ musl. }
+{ FPC 3.2.2 не ма╓ fpFsync у BaseUnix, а 3.3.1 ма╓. Щоб юн╕т збирався
+  обома, кличе posix fsync напряму - в╕н ╓ в glibc ╕ в musl. }
 function Fsync(FD: LongInt): LongInt; cdecl; external 'c' name 'fsync';
 
 type
@@ -259,7 +259,7 @@ begin
           if (Value = '') or (Value[1] <> ' ') or
              (Length(Value) = 1) then
           begin
-            ErrorText := 'п©я√п╢п©п╦я│п╟п╫п╦п╧ StorePath п╪п╟я■ п╪я√я│я┌п╦я┌п╦ п╫п╣п©п╬я─п╬п╤п╫я■ п╥п╫п╟я┤п╣п╫п╫я▐';
+            ErrorText := 'п╕дписаний StorePath ма╓ м╕стити непорожн╓ значення';
             Exit;
           end;
         end
@@ -269,7 +269,7 @@ begin
           if (Value = '') or (Value[1] <> ' ') or
              (Length(Value) = 1) then
           begin
-            ErrorText := 'п©я√п╢п©п╦я│п╟п╫п╦п╧ NarHash п╪п╟я■ п╪я√я│я┌п╦я┌п╦ п╫п╣п©п╬я─п╬п╤п╫я■ п╥п╫п╟я┤п╣п╫п╫я▐';
+            ErrorText := 'п╕дписаний NarHash ма╓ м╕стити непорожн╓ значення';
             Exit;
           end;
         end
@@ -278,7 +278,7 @@ begin
           Inc(ReferencesCount);
           if (Value = '') or (Value[1] <> ' ') then
           begin
-            ErrorText := 'п©я√п╢п©п╦я│п╟п╫п╦п╧ References п╪п╟я■ п╪п╟я┌п╦ я└п╬я─п╪п╟я┌ п©п╬п╩я▐ narinfo';
+            ErrorText := 'п╕дписаний References ма╓ мати формат поля narinfo';
             Exit;
           end;
         end;
@@ -292,17 +292,17 @@ begin
 
   if StorePathCount <> 1 then
   begin
-    ErrorText := 'п©п╣я─п╣п╢ Signature п╪п╟я■ п╠я┐я┌п╦ я─я√п╡п╫п╬ п╬п╢п╫п╣ п©п╬п╩п╣ StorePath';
+    ErrorText := 'перед Signature ма╓ бути р╕вно одне поле StorePath';
     Exit;
   end;
   if NarHashCount <> 1 then
   begin
-    ErrorText := 'п©п╣я─п╣п╢ Signature п╪п╟я■ п╠я┐я┌п╦ я─я√п╡п╫п╬ п╬п╢п╫п╣ п©п╬п╩п╣ NarHash';
+    ErrorText := 'перед Signature ма╓ бути р╕вно одне поле NarHash';
     Exit;
   end;
   if ReferencesCount <> 1 then
   begin
-    ErrorText := 'п©п╣я─п╣п╢ Signature п╪п╟я■ п╠я┐я┌п╦ я─я√п╡п╫п╬ п╬п╢п╫п╣ п©п╬п╩п╣ References';
+    ErrorText := 'перед Signature ма╓ бути р╕вно одне поле References';
     Exit;
   end;
   Result := True;
@@ -322,7 +322,7 @@ begin
 
   if CountOccurrences(NarInfo, 'Signature:') <> 1 then
   begin
-    ErrorText := 'narinfo п╪п╟я■ п╪я√я│я┌п╦я┌п╦ я─я√п╡п╫п╬ п╬п╢п╫п╣ п©п╬п╩п╣ Signature';
+    ErrorText := 'narinfo ма╓ м╕стити р╕вно одне поле Signature';
     Exit;
   end;
 
@@ -336,7 +336,7 @@ begin
     end;
   if LineStart = 0 then
   begin
-    ErrorText := 'Signature п╫п╣ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╥ п╫п╬п╡п╬пЁп╬ я─я▐п╢п╨п╟';
+    ErrorText := 'Signature не почина╓ться з нового рядка';
     Exit;
   end;
 
@@ -353,14 +353,14 @@ begin
   Line := Copy(NarInfo, LineStart, LineEnd - LineStart);
   if Copy(Line, 1, Length('Signature: ')) <> 'Signature: ' then
   begin
-    ErrorText := 'п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ я└п╬я─п╪п╟я┌ я─я▐п╢п╨п╟ Signature';
+    ErrorText := 'неправильний формат рядка Signature';
     Exit;
   end;
 
   SignedBody := Copy(NarInfo, 1, LineStart - 1);
   if (SignedBody = '') or (SignedBody[Length(SignedBody)] <> #10) then
   begin
-    ErrorText := 'п©я√п╢п©п╦я│п╟п╫п╦п╧ п╠п╩п╬п╨ narinfo п╪п╟я■ п╥п╟п╡п╣я─я┬я┐п╡п╟я┌п╦я│я▐ LF';
+    ErrorText := 'п╕дписаний блок narinfo ма╓ завершуватися LF';
     Exit;
   end;
   if not HasRequiredSignedFields(SignedBody, ErrorText) then
@@ -370,7 +370,7 @@ begin
     Length(Line) - Length('Signature: '));
   if SignatureValue = '' then
   begin
-    ErrorText := 'п©п╬я─п╬п╤п╫я■ п©п╬п╩п╣ Signature';
+    ErrorText := 'порожн╓ поле Signature';
     Exit;
   end;
   Result := True;
@@ -422,7 +422,7 @@ begin
 
   if not IsAsciiSexp(SexpText) then
   begin
-    ErrorText := 'Signature S-expression п╪я√я│я┌п╦я┌я▄ п╫п╣-ASCII п╠п╟п╧я┌п╦';
+    ErrorText := 'Signature S-expression м╕стить не-ASCII байти';
     Exit;
   end;
 
@@ -435,7 +435,7 @@ begin
      (CountOccurrences(SexpText, '(public-key') <> 1) or
      (CountOccurrences(SexpText, '(curve Ed25519)') <> 1) then
   begin
-    ErrorText := 'п╫п╣п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╟ п╟п╠п╬ п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫п╟ Guix Signature S-expression';
+    ErrorText := 'неп╕дтримувана або неоднозначна Guix Signature S-expression';
     Exit;
   end;
 
@@ -444,7 +444,7 @@ begin
      not HexField(SexpText, '(s #', SHex) or
      not HexField(SexpText, '(q #', EmbeddedKeyQ) then
   begin
-    ErrorText := 'Signature п╪п╟я■ п╫п╣п╨п╬я─п╣п╨я┌п╫я√ SHA-256, r, s п╟п╠п╬ q';
+    ErrorText := 'Signature ма╓ некоректн╕ SHA-256, r, s або q';
     Exit;
   end;
 
@@ -464,32 +464,32 @@ begin
   begin
     if IsLink(Path) or not DirectoryExists(Path) then
     begin
-      ErrorText := 'п╨п╟я┌п╟п╩п╬пЁ п╢п╬п╡я√я─п╦ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╟п╠п╬ я├п╣ symlink: ' + Path;
+      ErrorText := 'каталог дов╕ри не знайдено або це symlink: ' + Path;
       Exit;
     end;
   end
   else if not IsRegularFile(Path) then
   begin
-    ErrorText := 'п╢п╬п╡я√я─п╣п╫п╦п╧ п╨п╩я▌я┤ п╪п╟я■ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪ п╠п╣п╥ symlink п╟п╠п╬ special node: ' + Path;
+    ErrorText := 'дов╕рений ключ ма╓ бути звичайним файлом без symlink або special node: ' + Path;
     Exit;
   end;
 
 {$IFDEF UNIX}
   if fpLStat(Path, St) <> 0 then
   begin
-    ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╡п╩п╟я│п╫п╦п╨п╟ я┌п╟ п©я─п╟п╡п╟ п╢п╬п╡я√я─п╣п╫п╬пЁп╬ я┬п╩я▐я┘я┐: ' + Path;
+    ErrorText := 'не вдалося перев╕рити власника та права дов╕реного шляху: ' + Path;
     Exit;
   end;
   if (St.st_uid <> 0) and (St.st_uid <> fpGetEuid) then
   begin
-    ErrorText := 'п╢п╬п╡я√я─п╣п╫п╦п╧ я┬п╩я▐я┘ п╪п╟я■ п╫п╟п╩п╣п╤п╟я┌п╦ root п╟п╠п╬ п©п╬я┌п╬я┤п╫п╬п╪я┐ п╨п╬я─п╦я│я┌я┐п╡п╟я┤я┐: ' + Path;
+    ErrorText := 'дов╕рений шлях ма╓ належати root або поточному користувачу: ' + Path;
     Exit;
   end;
   { POSIX 0022: group-write or other-write. Owner write is allowed, but
     neither a shared group nor an unrelated user may replace trusted keys. }
   if (St.st_mode and &0022) <> 0 then
   begin
-    ErrorText := 'п╢п╬п╡я√я─п╣п╫п╦п╧ я┬п╩я▐я┘ п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ п╢п╬я│я┌я┐п©п╫п╦п╪ п╫п╟ п╥п╟п©п╦я│ пЁя─я┐п©я√ я┤п╦ п╡я│я√п╪: ' + Path;
+    ErrorText := 'дов╕рений шлях не може бути доступним на запис груп╕ чи вс╕м: ' + Path;
     Exit;
   end;
 {$ENDIF}
@@ -511,7 +511,7 @@ begin
     try
       if (F.Size <= 0) or (F.Size > 65536) then
       begin
-        ErrorText := 'я─п╬п╥п╪я√я─ public key п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ 1..65536 п╠п╟п╧я┌я√п╡';
+        ErrorText := 'розм╕р public key ма╓ бути в межах 1..65536 байт╕в';
         Exit;
       end;
       SetLength(Text, F.Size);
@@ -522,7 +522,7 @@ begin
   except
     on E: Exception do
     begin
-      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ public key: ' + E.Message;
+      ErrorText := 'не вдалося прочитати public key: ' + E.Message;
       Exit;
     end;
   end;
@@ -541,12 +541,12 @@ begin
      (CountOccurrences(KeyText, '(d #') <> 0) or
      (CountOccurrences(KeyText, '(private-key') <> 0) then
   begin
-    ErrorText := 'п╢п╬п╡я√я─п╣п╫п╦п╧ я└п╟п╧п╩ п╪п╟я■ п╠я┐я┌п╦ п╩п╦я┬п╣ Guix public-key п╢п╩я▐ Ed25519 curve';
+    ErrorText := 'дов╕рений файл ма╓ бути лише Guix public-key для Ed25519 curve';
     Exit;
   end;
   if not HexField(KeyText, '(q #', KeyQ) then
   begin
-    ErrorText := 'я┐ п╢п╬п╡я√я─п╣п╫п╬п╪я┐ public key п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п©п╬п╩п╣ q';
+    ErrorText := 'у дов╕реному public key некоректне поле q';
     Exit;
   end;
   Result := True;
@@ -568,7 +568,7 @@ begin
   ErrorText := '';
 
   {$IFDEF WSM_WASI}
-  ErrorText := 'п©п╣я─п╣п╡я√я─п╨п╟ Guix Signature п╫п╣п╢п╬я│я┌я┐п©п╫п╟ п╡ WASI: libgcrypt п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬';
+  ErrorText := 'перев╕рка Guix Signature недоступна в WASI: libgcrypt не п╕дключено';
   Exit;
   {$ELSE}
     {$IFDEF WINDOWS}
@@ -590,7 +590,7 @@ begin
 
   if Lib = 0 then
   begin
-    ErrorText := 'libgcrypt п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬; п©я√п╢п©п╦я│ п╫п╣ п╪п╬п╤п╫п╟ п©п╣я─п╣п╡я√я─п╦я┌п╦';
+    ErrorText := 'libgcrypt не знайдено; п╕дпис не можна перев╕рити';
     Exit;
   end;
 
@@ -603,14 +603,14 @@ begin
   begin
     UnloadLibrary(Lib);
     Lib := 0;
-    ErrorText := 'libgcrypt п╫п╣ п╪п╟я■ п©п╬я┌я─я√п╠п╫п╬пЁп╬ п╫п╟п╠п╬я─я┐ я└я┐п╫п╨я├я√п╧';
+    ErrorText := 'libgcrypt не ма╓ потр╕бного набору функц╕й';
     Exit;
   end;
   if CheckVersionFn(nil) = nil then
   begin
     UnloadLibrary(Lib);
     Lib := 0;
-    ErrorText := 'libgcrypt п╫п╣ п©я─п╬п╧я┬п╬п╡ п©п╣я─п╣п╡я√я─п╨я┐ я│я┐п╪я√я│п╫п╬я│я┌я√';
+    ErrorText := 'libgcrypt не пройшов перев╕рку сум╕сност╕';
     Exit;
   end;
   Result := True;
@@ -657,7 +657,7 @@ begin
   begin
     UnloadLibrary(Lib);
     Lib := 0;
-    ErrorText := 'libgcrypt п╫п╣ п╪п╟я■ я└я┐п╫п╨я├я√п╧ Guix keygen/sign/S-expression export';
+    ErrorText := 'libgcrypt не ма╓ функц╕й Guix keygen/sign/S-expression export';
     Exit;
   end;
   Result := True;
@@ -673,13 +673,13 @@ begin
   ErrorText := '';
   if Sexp = nil then
   begin
-    ErrorText := 'п©п╬я─п╬п╤п╫я√п╧ S-expression п╢п╩я▐ п╣п╨я│п©п╬я─я┌я┐';
+    ErrorText := 'порожн╕й S-expression для експорту';
     Exit;
   end;
   Needed := SprintFn(Sexp, 3, nil, 0); { GCRYSEXP_FMT_ADVANCED }
   if (Needed = 0) or (Needed > 65536) then
   begin
-    ErrorText := 'libgcrypt п©п╬п╡п╣я─п╫я┐п╡ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ я─п╬п╥п╪я√я─ S-expression';
+    ErrorText := 'libgcrypt повернув некоректний розм╕р S-expression';
     Exit;
   end;
   SetLength(Text, Needed);
@@ -687,14 +687,14 @@ begin
   if (Written = 0) or (Written > Needed) then
   begin
     Text := '';
-    ErrorText := 'libgcrypt п╫п╣ п╥п╪я√пЁ я│п╣я─я√п╟п╩я√п╥я┐п╡п╟я┌п╦ S-expression';
+    ErrorText := 'libgcrypt не зм╕г сер╕ал╕зувати S-expression';
     Exit;
   end;
   if (Length(Text) > 0) and (Text[Length(Text)] = #0) then
     SetLength(Text, Length(Text) - 1);
   if Text = '' then
   begin
-    ErrorText := 'libgcrypt п╣п╨я│п©п╬я─я┌я┐п╡п╟п╡ п©п╬я─п╬п╤п╫я√п╧ S-expression';
+    ErrorText := 'libgcrypt експортував порожн╕й S-expression';
     Exit;
   end;
   Result := True;
@@ -718,33 +718,33 @@ begin
   FD := fpOpen(PChar(Path), O_RDONLY or O_NOFOLLOW or O_NONBLOCK);
   if FD < 0 then
   begin
-    ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╠п╣п╥п©п╣я┤п╫п╬ п╡я√п╢п╨я─п╦я┌п╦ п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤ п╠п╣п╥ symlink';
+    ErrorText := 'не вдалося безпечно в╕дкрити приватний ключ без symlink';
     Exit;
   end;
   try
     if fpFStat(FD, St) <> 0 then
     begin
-      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╡я√п╢п╨я─п╦я┌п╦п╧ п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤';
+      ErrorText := 'не вдалося перев╕рити в╕дкритий приватний ключ';
       Exit;
     end;
     if not fpS_ISREG(St.st_mode) then
     begin
-      ErrorText := 'п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤ п╪п╟я■ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪';
+      ErrorText := 'приватний ключ ма╓ бути звичайним файлом';
       Exit;
     end;
     if (St.st_uid <> 0) and (St.st_uid <> fpGetEuid) then
     begin
-      ErrorText := 'п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤ п╪п╟я■ п╫п╟п╩п╣п╤п╟я┌п╦ root п╟п╠п╬ п©п╬я┌п╬я┤п╫п╬п╪я┐ п╨п╬я─п╦я│я┌я┐п╡п╟я┤я┐';
+      ErrorText := 'приватний ключ ма╓ належати root або поточному користувачу';
       Exit;
     end;
     if (St.st_mode and &0077) <> 0 then
     begin
-      ErrorText := 'п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤ п╫п╣ п╪п╬п╤п╣ п╪п╟я┌п╦ п©я─п╟п╡п╟ п╢п╩я▐ пЁя─я┐п©п╦ я┤п╦ я√п╫я┬п╦я┘ п╨п╬я─п╦я│я┌я┐п╡п╟я┤я√п╡';
+      ErrorText := 'приватний ключ не може мати права для групи чи ╕нших користувач╕в';
       Exit;
     end;
     if (St.st_size <= 0) or (St.st_size > 65536) then
     begin
-      ErrorText := 'я─п╬п╥п╪я√я─ п©я─п╦п╡п╟я┌п╫п╬пЁп╬ п╨п╩я▌я┤п╟ п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ 1..65536 п╠п╟п╧я┌я√п╡';
+      ErrorText := 'розм╕р приватного ключа ма╓ бути в межах 1..65536 байт╕в';
       Exit;
     end;
     SetLength(KeyText, St.st_size);
@@ -755,7 +755,7 @@ begin
       if CountRead <= 0 then
       begin
         KeyText := '';
-        ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╬п╡п╫я√я│я┌я▌ п©я─п╬я┤п╦я┌п╟я┌п╦ п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤';
+        ErrorText := 'не вдалося повн╕стю прочитати приватний ключ';
         Exit;
       end;
       Inc(Offset, CountRead);
@@ -764,7 +764,7 @@ begin
     fpClose(FD);
   end;
 {$ELSE}
-  ErrorText := 'я┤п╦я┌п╟п╫п╫я▐ п©я─п╦п╡п╟я┌п╫п╬пЁп╬ signing key п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ п╫п╟ POSIX';
+  ErrorText := 'читання приватного signing key п╕дтриму╓ться лише на POSIX';
   Exit;
 {$ENDIF}
   Result := True;
@@ -786,13 +786,13 @@ begin
      (CountOccurrences(KeyText, '(q #') <> 1) or
      (CountOccurrences(KeyText, '(d #') <> 1) then
   begin
-    ErrorText := 'я└п╟п╧п╩ п╪п╟я■ п╠я┐я┌п╦ Guix private-key S-expression п╢п╩я▐ Ed25519 curve';
+    ErrorText := 'файл ма╓ бути Guix private-key S-expression для Ed25519 curve';
     Exit;
   end;
   if not HexField(KeyText, '(q #', KeyQ) or
      not HexField(KeyText, '(d #', SecretD) then
   begin
-    ErrorText := 'п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤ п╪п╟я■ п╫п╣п╨п╬я─п╣п╨я┌п╫я√ 32-п╠п╟п╧я┌п╬п╡я√ q п╟п╠п╬ d';
+    ErrorText := 'приватний ключ ма╓ некоректн╕ 32-байтов╕ q або d';
     Exit;
   end;
   Result := True;
@@ -817,13 +817,13 @@ begin
      ((ParentSt.st_uid <> 0) and (ParentSt.st_uid <> fpGetEuid)) or
      ((ParentSt.st_mode and &0022) <> 0) then
   begin
-    ErrorText := 'п╨п╟я┌п╟п╩п╬пЁ signing key п╪п╟я■ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪, п╨п╬п╫я┌я─п╬п╩я▄п╬п╡п╟п╫п╦п╪ root/п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╣п╪ я√ п╫п╣ я│п©я√п╩я▄п╫п╦п╪ п╫п╟ п╥п╟п©п╦я│';
+    ErrorText := 'каталог signing key ма╓ бути звичайним, контрольованим root/користувачем ╕ не сп╕льним на запис';
     Exit;
   end;
   FD := fpOpen(PChar(Path), O_WRONLY or O_CREAT or O_EXCL, CreateMode);
   if FD < 0 then
   begin
-    ErrorText := 'я└п╟п╧п╩ я┐п╤п╣ я√я│п╫я┐я■ п╟п╠п╬ п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ п╧п╬пЁп╬ п╣п╨я│п╨п╩я▌п╥п╦п╡п╫п╬: ' +
+    ErrorText := 'файл уже ╕сну╓ або не вдалося створити його ексклюзивно: ' +
       string(Path);
     Exit;
   end;
@@ -833,18 +833,18 @@ begin
     begin
       Written := fpWrite(FD, @Data[Offset + 1], Length(Data) - Offset);
       if Written <= 0 then
-        raise Exception.Create('п©п╬п╪п╦п╩п╨п╟ п╥п╟п©п╦я│я┐ п╨п╩я▌я┤п╬п╡п╬пЁп╬ я└п╟п╧п╩п╟');
+        raise Exception.Create('помилка запису ключового файла');
       Inc(Offset, Written);
     end;
     if Fsync(FD) <> 0 then
-      raise Exception.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│п╦п╫я┘я─п╬п╫я√п╥я┐п╡п╟я┌п╦ п╨п╩я▌я┤п╬п╡п╦п╧ я└п╟п╧п╩');
+      raise Exception.Create('не вдалося синхрон╕зувати ключовий файл');
     if fpClose(FD) <> 0 then
-      raise Exception.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п╨я─п╦я┌п╦ п╨п╩я▌я┤п╬п╡п╦п╧ я└п╟п╧п╩');
+      raise Exception.Create('не вдалося закрити ключовий файл');
     FD := -1;
     { Path-based chmod is safe because the parent directory was lstat-checked
       and is not writable by group/others; O_EXCL created the final node. }
     if fpChmod(PChar(Path), FinalMode) <> 0 then
-      raise Exception.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п╠п╣п╥п©п╣я┤п╫я√ п©я─п╟п╡п╟ п╨п╩я▌я┤п╬п╡п╬пЁп╬ я└п╟п╧п╩п╟');
+      raise Exception.Create('не вдалося встановити безпечн╕ права ключового файла');
     Result := True;
   except
     on E: Exception do
@@ -855,7 +855,7 @@ begin
   if not Result then
     fpUnlink(PChar(Path));
 {$ELSE}
-  ErrorText := 'я│я┌п╡п╬я─п╣п╫п╫я▐ Guix signing key п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ п╫п╟ POSIX';
+  ErrorText := 'створення Guix signing key п╕дтриму╓ться лише на POSIX';
 {$ENDIF}
 end;
 
@@ -893,22 +893,22 @@ begin
   ErrorText := '';
   if (Length(NarInfoBody) = 0) or (Length(NarInfoBody) > 1024 * 1024) then
   begin
-    ErrorText := 'narinfo п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ 1..1048576 п╠п╟п╧я┌я√п╡';
+    ErrorText := 'narinfo ма╓ бути в межах 1..1048576 байт╕в';
     Exit;
   end;
   if Pos(#13, NarInfoBody) <> 0 then
   begin
-    ErrorText := 'narinfo п©п╣я─п╣п╢ п©я√п╢п©п╦я│п╬п╪ п╪п╟я■ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ п╨п╟п╫п╬п╫я√я┤п╫я√ LF';
+    ErrorText := 'narinfo перед п╕дписом ма╓ використовувати канон╕чн╕ LF';
     Exit;
   end;
   if CountOccurrences(NarInfoBody, 'Signature:') <> 0 then
   begin
-    ErrorText := 'SignGuixNarInfo п©я─п╦п╧п╪п╟я■ п╩п╦я┬п╣ narinfo п╠п╣п╥ Signature';
+    ErrorText := 'SignGuixNarInfo прийма╓ лише narinfo без Signature';
     Exit;
   end;
   if CountFieldLines(NarInfoBody, 'References') <> 1 then
   begin
-    ErrorText := 'narinfo п╪п╟я■ п╪я√я│я┌п╦я┌п╦ я─я√п╡п╫п╬ п╬п╢п╫п╣ п©п╬п╩п╣ References';
+    ErrorText := 'narinfo ма╓ м╕стити р╕вно одне поле References';
     Exit;
   end;
 
@@ -924,7 +924,7 @@ begin
     begin
       if LineEnd > Length(NarInfoBody) then
       begin
-        ErrorText := 'я─я▐п╢п╬п╨ References п╪п╟я■ п╥п╟п╡п╣я─я┬я┐п╡п╟я┌п╦я│я▐ LF';
+        ErrorText := 'рядок References ма╓ завершуватися LF';
         Exit;
       end;
       RefEnd := LineEnd;
@@ -937,7 +937,7 @@ begin
 
   if RefEnd = 0 then
   begin
-    ErrorText := 'п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ я─я▐п╢п╬п╨ References';
+    ErrorText := 'не знайдено рядок References';
     Exit;
   end;
   SignedBody := Copy(NarInfoBody, 1, RefEnd);
@@ -950,7 +950,7 @@ begin
      (CountFieldLines(TransportTail, 'FileHash') <> 1) or
      (CountFieldLines(TransportTail, 'FileSize') <> 1) then
   begin
-    ErrorText := 'п©я√я│п╩я▐ References п©п╬я┌я─я√п╠п╫я√ я─я√п╡п╫п╬ п©п╬ п╬п╢п╫п╬п╪я┐ URL, Compression, FileHash я√ FileSize';
+    ErrorText := 'п╕сля References потр╕бн╕ р╕вно по одному URL, Compression, FileHash ╕ FileSize';
     Exit;
   end;
   Result := True;
@@ -1034,22 +1034,22 @@ begin
   try
     if not NewSexp(SignatureSexp, SexpNewFn, Sig) then
     begin
-      ErrorText := 'libgcrypt п╡я√п╢я┘п╦п╩п╦п╡ Signature S-expression';
+      ErrorText := 'libgcrypt в╕дхилив Signature S-expression';
       Exit;
     end;
     if not NewSexp(DataSexp, SexpNewFn, Data) then
     begin
-      ErrorText := 'libgcrypt п╡я√п╢я┘п╦п╩п╦п╡ data S-expression';
+      ErrorText := 'libgcrypt в╕дхилив data S-expression';
       Exit;
     end;
     if not NewSexp(PublicKeyText, SexpNewFn, Key) then
     begin
-      ErrorText := 'libgcrypt п╡я√п╢я┘п╦п╩п╦п╡ п╢п╬п╡я√я─п╣п╫п╦п╧ public key';
+      ErrorText := 'libgcrypt в╕дхилив дов╕рений public key';
       Exit;
     end;
     if PkVerifyFn(Sig, Data, Key) <> 0 then
     begin
-      ErrorText := 'libgcrypt: п©я√п╢п©п╦я│ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ п╢п╬п╡я√я─п╣п╫п╬п╪я┐ п╨п╩я▌я┤я┐';
+      ErrorText := 'libgcrypt: п╕дпис не в╕дпов╕да╓ дов╕реному ключу';
       Exit;
     end;
     Result := True;
@@ -1088,7 +1088,7 @@ begin
 
   if Trim(string(TrustedKeysDir)) = '' then
   begin
-    ErrorText := 'п╫п╣ п╥п╟п╢п╟п╫п╬ п╨п╟я┌п╟п╩п╬пЁ п╢п╬п╡я√я─п╣п╫п╦я┘ п╨п╩я▌я┤я√п╡';
+    ErrorText := 'не задано каталог дов╕рених ключ╕в';
     Exit;
   end;
   if not TrustedPathIsSafe(string(TrustedKeysDir), True, ErrorText) then
@@ -1097,12 +1097,12 @@ begin
     Exit;
   if not SplitSignatureValue(SignatureValue, KeyLabel, Encoded) then
   begin
-    ErrorText := 'Signature п╪п╟я■ я└п╬я─п╪п╟я┌ 1;я√п╪Б─≥я▐-п╨п╩я▌я┤п╟;base64';
+    ErrorText := 'Signature ма╓ формат 1;╕м~я-ключа;base64';
     Exit;
   end;
   if not DecodeBase64(Encoded, SignatureSexp) then
   begin
-    ErrorText := 'Signature п╪я√я│я┌п╦я┌я▄ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ Base64';
+    ErrorText := 'Signature м╕стить некоректний Base64';
     Exit;
   end;
   if not ValidateSignatureSexp(SignatureSexp, EmbeddedQ, DigestHex, ErrorText) then
@@ -1111,7 +1111,7 @@ begin
   ComputedDigest := UpperCase(Sha256String(SignedBody));
   if UpperCase(DigestHex) <> ComputedDigest then
   begin
-    ErrorText := 'SHA-256 п©я√п╢п©п╦я│п╟п╫п╬пЁп╬ п╠п╩п╬п╨п╟ narinfo п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ Signature';
+    ErrorText := 'SHA-256 п╕дписаного блока narinfo не зб╕га╓ться з Signature';
     Exit;
   end;
 
@@ -1126,7 +1126,7 @@ begin
     FindCode := FindFirst(SearchMask, faAnyFile, SR);
     if FindCode <> 0 then
     begin
-      ErrorText := 'я┐ п╨п╟я┌п╟п╩п╬п╥я√ п╢п╬п╡я√я─п╦ п╫п╣п╪п╟я■ public key (*.pub)';
+      ErrorText := 'у каталоз╕ дов╕ри нема╓ public key (*.pub)';
       Exit;
     end;
     try
@@ -1157,7 +1157,7 @@ begin
               if Length(SignerKeySha256) <> 64 then
               begin
                 SignerKeySha256 := '';
-                ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╬п╠я┤п╦я│п╩п╦я┌п╦ SHA-256 п©п╣я─п╣п╡я√я─п╣п╫п╬пЁп╬ public key';
+                ErrorText := 'не вдалося обчислити SHA-256 перев╕реного public key';
                 Exit;
               end;
               SignerKeyName := ChangeFileExt(SR.Name, '');
@@ -1174,7 +1174,7 @@ begin
     UnloadLibrary(Lib);
   end;
 
-  ErrorText := 'п©я√п╢п©п╦я│ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬ п╤п╬п╢п╫п╦п╪ п╨п╩я▌я┤п╣п╪ я√п╥ п╨п╟я┌п╟п╩п╬пЁя┐ п╢п╬п╡я√я─п╦';
+  ErrorText := 'п╕дпис не п╕дтверджено жодним ключем ╕з каталогу дов╕ри';
 end;
 
 function VerifyGuixNarInfoSignature(
@@ -1218,24 +1218,24 @@ begin
   if (Trim(string(PrivateKeyPath)) = '') or
      (Trim(string(PublicKeyPath)) = '') then
   begin
-    ErrorText := 'я┬п╩я▐я┘п╦ п©я─п╦п╡п╟я┌п╫п╬пЁп╬ п╧ п©я┐п╠п╩я√я┤п╫п╬пЁп╬ п╨п╩я▌я┤я√п╡ п╬п╠п╬п╡Б─≥я▐п╥п╨п╬п╡я√';
+    ErrorText := 'шляхи приватного й публ╕чного ключ╕в обов~язков╕';
     Exit;
   end;
   if ExpandFileName(string(PrivateKeyPath)) =
      ExpandFileName(string(PublicKeyPath)) then
   begin
-    ErrorText := 'п©я─п╦п╡п╟я┌п╫п╦п╧ я√ п©я┐п╠п╩я√я┤п╫п╦п╧ п╨п╩я▌я┤я√ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ я─я√п╥п╫п╦п╪п╦ я└п╟п╧п╩п╟п╪п╦';
+    ErrorText := 'приватний ╕ публ╕чний ключ╕ мають бути р╕зними файлами';
     Exit;
   end;
   if FileExists(string(PrivateKeyPath)) or FileExists(string(PublicKeyPath)) then
   begin
-    ErrorText := 'п╨п╩я▌я┤ я┐п╤п╣ я√я│п╫я┐я■; пЁп╣п╫п╣я─п╟я┌п╬я─ п╫я√п╨п╬п╩п╦ п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я■ п╨п╩я▌я┤я√';
+    ErrorText := 'ключ уже ╕сну╓; генератор н╕коли не перезапису╓ ключ╕';
     Exit;
   end;
   if not DirectoryExists(ExtractFileDir(ExpandFileName(string(PrivateKeyPath)))) or
      not DirectoryExists(ExtractFileDir(ExpandFileName(string(PublicKeyPath)))) then
   begin
-    ErrorText := 'п╨п╟я┌п╟п╩п╬пЁп╦ п╢п╩я▐ п╨п╩я▌я┤я√п╡ п╪п╟я▌я┌я▄ я√я│п╫я┐п╡п╟я┌п╦ п╥п╟п╥п╢п╟п╩п╣пЁя√п╢я▄';
+    ErrorText := 'каталоги для ключ╕в мають ╕снувати заздалег╕дь';
     Exit;
   end;
 
@@ -1246,12 +1246,12 @@ begin
     ParamsText := '(genkey (ecc (curve Ed25519)))';
     if not NewSexp(ParamsText, SexpNewFn, Params) then
     begin
-      ErrorText := 'libgcrypt п╫п╣ п©я─п╦п╧п╫я▐п╡ п©п╟я─п╟п╪п╣я┌я─п╦ Ed25519 keygen';
+      ErrorText := 'libgcrypt не прийняв параметри Ed25519 keygen';
       Exit;
     end;
     if PkGenkeyFn(@KeyData, Params) <> 0 then
     begin
-      ErrorText := 'libgcrypt п╫п╣ п╥п╪я√пЁ п╥пЁп╣п╫п╣я─я┐п╡п╟я┌п╦ Guix signing key';
+      ErrorText := 'libgcrypt не зм╕г згенерувати Guix signing key';
       Exit;
     end;
 
@@ -1259,7 +1259,7 @@ begin
     PrivateSexp := FindTokenFn(KeyData, PChar('private-key'), 11);
     if (PublicSexp = nil) or (PrivateSexp = nil) then
     begin
-      ErrorText := 'libgcrypt п©п╬п╡п╣я─п╫я┐п╡ п╫п╣п©п╬п╡п╫я┐ п©п╟я─я┐ п╨п╩я▌я┤я√п╡';
+      ErrorText := 'libgcrypt повернув неповну пару ключ╕в';
       Exit;
     end;
     if not SexpToText(PublicSexp, SprintFn, PublicText, ErrorText) or
@@ -1273,14 +1273,14 @@ begin
     if not WriteExclusiveFile(PrivateKeyPath, PrivateText, &600, &400,
       PathError) then
     begin
-      ErrorText := 'п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤: ' + PathError;
+      ErrorText := 'приватний ключ: ' + PathError;
       Exit;
     end;
     if not WriteExclusiveFile(PublicKeyPath, PublicText, &600, &444,
       PathError) then
     begin
       DeleteFile(string(PrivateKeyPath));
-      ErrorText := 'п©я┐п╠п╩я√я┤п╫п╦п╧ п╨п╩я▌я┤: ' + PathError;
+      ErrorText := 'публ╕чний ключ: ' + PathError;
       Exit;
     end;
     Result := True;
@@ -1329,7 +1329,7 @@ begin
 
   if not IsSafeSignatureLabel(KeyLabel) then
   begin
-    ErrorText := 'я√п╪Б─≥я▐ п╨п╩я▌я┤п╟ п╪п╟я■ п╠я┐я┌п╦ п╫п╣п©п╬я─п╬п╤п╫я√п╪ я√ п╫п╣ п╪я√я│я┌п╦я┌п╦ я─п╬п╥п╢я√п╩я▌п╡п╟я┤я√п╡/п╨п╣я─я┐я▌я┤п╦я┘ п╠п╟п╧я┌я√п╡';
+    ErrorText := '╕м~я ключа ма╓ бути непорожн╕м ╕ не м╕стити розд╕лювач╕в/керуючих байт╕в';
     Exit;
   end;
   if not SplitUnsignedNarInfo(NarInfoBody, SignedBody, TransportTail, ErrorText) then
@@ -1345,26 +1345,26 @@ begin
   try
     if not NewSexp(PrivateKeyText, SexpNewFn, SecretKey) then
     begin
-      ErrorText := 'libgcrypt п╡я√п╢я┘п╦п╩п╦п╡ п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤';
+      ErrorText := 'libgcrypt в╕дхилив приватний ключ';
       Exit;
     end;
 
     DigestHex := UpperCase(Sha256String(SignedBody));
     if Length(DigestHex) <> 64 then
     begin
-      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╬п╠я┤п╦я│п╩п╦я┌п╦ SHA-256 п©я√п╢п©п╦я│п╟п╫п╬пЁп╬ narinfo';
+      ErrorText := 'не вдалося обчислити SHA-256 п╕дписаного narinfo';
       Exit;
     end;
     DataSexpText := '(data (flags rfc6979) (hash sha256 #' +
       DigestHex + '#))';
     if not NewSexp(DataSexpText, SexpNewFn, Data) then
     begin
-      ErrorText := 'libgcrypt п╡я√п╢я┘п╦п╩п╦п╡ data S-expression п╢п╩я▐ п©я√п╢п©п╦я│я┐';
+      ErrorText := 'libgcrypt в╕дхилив data S-expression для п╕дпису';
       Exit;
     end;
     if PkSignFn(@Signature, Data, SecretKey) <> 0 then
     begin
-      ErrorText := 'libgcrypt п╡я√п╢п╪п╬п╡п╦п╡я│я▐ п©я√п╢п©п╦я│п╟я┌п╦ narinfo я├п╦п╪ п╨п╩я▌я┤п╣п╪';
+      ErrorText := 'libgcrypt в╕дмовився п╕дписати narinfo цим ключем';
       Exit;
     end;
     if not SexpToText(Signature, SprintFn, SignatureSexPExport, ErrorText) then
@@ -1372,7 +1372,7 @@ begin
     if not HexFieldPadded64(SignatureSexPExport, '(r #', RHex) or
        not HexFieldPadded64(SignatureSexPExport, '(s #', SHex) then
     begin
-      ErrorText := 'libgcrypt п©п╬п╡п╣я─п╫я┐п╡ п©я√п╢п©п╦я│ п╠п╣п╥ п╨п╬я─п╣п╨я┌п╫п╦я┘ ECDSA r/s';
+      ErrorText := 'libgcrypt повернув п╕дпис без коректних ECDSA r/s';
       Exit;
     end;
 
@@ -1406,14 +1406,14 @@ begin
     if not VerifyWithTrustedKey(SignatureSexpText, DataSexpText,
       PublicKeyText, SexpNewFn, PkVerifyFn, SexpReleaseFn, VerifyError) then
     begin
-      ErrorText := 'я│п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ я│я┌п╡п╬я─п╣п╫п╬пЁп╬ Guix-п©я√п╢п©п╦я│я┐ п╫п╣ п©я─п╬п╧я┬п╩п╟: ' + VerifyError;
+      ErrorText := 'самоперев╕рка створеного Guix-п╕дпису не пройшла: ' + VerifyError;
       Exit;
     end;
 
     Base64Value := Base64Encode(SignatureSexpText);
     if Base64Value = '' then
     begin
-      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п╨п╬п╢я┐п╡п╟я┌п╦ Guix Signature я┐ Base64';
+      ErrorText := 'не вдалося закодувати Guix Signature у Base64';
       Exit;
     end;
     SignedNarInfo := SignedBody + 'Signature: 1;' + KeyLabel + ';' +
@@ -1421,7 +1421,7 @@ begin
     if Length(SignedNarInfo) > 1024 * 1024 then
     begin
       SignedNarInfo := '';
-      ErrorText := 'п©я√п╢п©п╦я│п╟п╫п╦п╧ narinfo п©п╣я─п╣п╡п╦я┴я┐я■ 1 MiB';
+      ErrorText := 'п╕дписаний narinfo перевищу╓ 1 MiB';
       Exit;
     end;
     Result := True;

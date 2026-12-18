@@ -1,23 +1,23 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# п я√я│я┌п╬я┤п╨п╟ п╧ п╢п╤п╣я─п╣п╩п╟ п╡ KOI8-U: п╢п╦я─п╣п╨я┌п╦п╡п╟ п╨п╬п╢я┐п╡п╟п╫п╫я▐ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐, п╟ п╠п╟п╧я┌п╦
-# я─я▐п╢п╨п╬п╡п╦я┘ п╩я√я┌п╣я─п╟п╩я√п╡ п©п╬я┌я─п╟п©п╩я▐я▌я┌я▄ п╡ п╬п╠я─п╟п╥ п╢п╬я│п╩я√п╡п╫п╬, п╠п╣п╥ п©п╣я─п╣п╨п╬п╢я┐п╡п╟п╫п╫я▐.
-# п░я─пЁя┐п╪п╣п╫я┌п╦: <п╨я√я│я┌п╬я┤п╨п╟>
+# К╕сточка й джерела в KOI8-U: директива кодування прийма╓ться, а байти
+# рядкових л╕терал╕в потрапляють в образ досл╕вно, без перекодування.
+# Аргументи: <к╕сточка>
 set -eu
 
 kistochka=${1:-}
 if [ -z "$kistochka" ] || [ ! -x "$kistochka" ]; then
-  echo "SKIP: п╫п╣п╪п╟я■ п╥я√п╠я─п╟п╫п╬я≈ п я√я│я┌п╬я┤п╨п╦ ($kistochka)"
+  echo "SKIP: нема╓ з╕брано╖ К╕сточки ($kistochka)"
   exit 0
 fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# б╚п÷я─п╦п╡я√я┌б╩ я┐ KOI8-U (RFC 2319): п÷=D0, я─=D2, п╦=C9, п╡=D7, я√=B3, я┌=D4.
+# ~Прив╕т~ у KOI8-U (RFC 2319): П=D0, р=D2, и=C9, в=D7, ╕=B3, т=D4.
 lit='\320\322\311\327\263\324'
 lit_bytes=$(printf '%b' "$lit")
-# б╚р▒п╟п╫п╬п╨б╩ Б─■ п╩я√я┌п╣я─п╦, я▐п╨п╦я┘ п╫п╣п╪п╟я■ п╡ KOI8-R: р▒=AD, п╟=C1, п╫=CE, п╬=CF, п╨=CB.
+# ~╜анок~ - л╕тери, яких нема╓ в KOI8-R: ╜=AD, а=C1, н=CE, о=CF, к=CB.
 lit2='\255\301\316\317\313'
 lit2_bytes=$(printf '%b' "$lit2")
 
@@ -28,7 +28,7 @@ check_variant() {
   {
     printf 'program koi8u_%s;\n' "$name"
     printf '{$mode objfpc}{$H-}{$codepage %s}\n' "$variant"
-    printf '{ п п╬п╪п╣п╫я┌п╟я─ я┐ KOI8-U: \320\322\311\327\263\324 }\n'
+    printf '{ Коментар у KOI8-U: \320\322\311\327\263\324 }\n'
     printf 'var S, T: PChar;\n'
     printf 'begin\n'
     printf "  S := '%b';\n" "$lit"
@@ -41,23 +41,23 @@ check_variant() {
 
   if ! "$kistochka" -o "$work/ku_$name" "$src" >"$work/$name.log" 2>&1; then
     cat "$work/$name.log"
-    echo "FAIL: п я√я│я┌п╬я┤п╨п╟ п╫п╣ п©я─п╦п╧п╫я▐п╩п╟ п╢п╤п╣я─п╣п╩п╬ п╥ \$codepage $variant"
+    echo "FAIL: К╕сточка не прийняла джерело з \$codepage $variant"
     exit 1
   fi
   if ! "$work/ku_$name" >/dev/null 2>&1; then
-    echo "FAIL: п©я─п╬пЁя─п╟п╪п╟ п╥ \$codepage $variant п©п╬п╡п╣я─п╫я┐п╩п╟ п╫п╣п╫я┐п╩я▄п╬п╡п╦п╧ п╨п╬п╢"
+    echo "FAIL: програма з \$codepage $variant повернула ненульовий код"
     exit 1
   fi
-  # п▒п╟п╧я┌п╦ п╩я√я┌п╣я─п╟п╩я√п╡ п╪п╟я▌я┌я▄ п╩п╣п╤п╟я┌п╦ п╡ п╬п╠я─п╟п╥я√ п╢п╬я│п╩я√п╡п╫п╬, я┐ я┌п╬п╪я┐ п╤ п©п╬я─я▐п╢п╨я┐.
+  # Байти л╕терал╕в мають лежати в образ╕ досл╕вно, у тому ж порядку.
   if ! grep -qF -- "$lit_bytes" "$work/ku_$name"; then
-    echo "FAIL: п╠п╟п╧я┌п╦ п╩я√я┌п╣я─п╟п╩п╟ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╡ п╬п╠я─п╟п╥я√ п╢п╩я▐ \$codepage $variant"
+    echo "FAIL: байти л╕терала не знайдено в образ╕ для \$codepage $variant"
     exit 1
   fi
   if ! grep -qF -- "$lit2_bytes" "$work/ku_$name"; then
-    echo "FAIL: п╠п╟п╧я┌п╦ п╩я√я┌п╣я─п╟п╩п╟ п╥ р▒ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╡ п╬п╠я─п╟п╥я√ п╢п╩я▐ \$codepage $variant"
+    echo "FAIL: байти л╕терала з ╜ не знайдено в образ╕ для \$codepage $variant"
     exit 1
   fi
-  echo "PASS: \$codepage $variant Б─■ п╠п╟п╧я┌п╦ п╩я√я┌п╣я─п╟п╩я√п╡ я┐ п╬п╠я─п╟п╥я√ п╢п╬я│п╩я√п╡п╫п╬"
+  echo "PASS: \$codepage $variant - байти л╕терал╕в у образ╕ досл╕вно"
 }
 
 check_variant koi8u
@@ -65,14 +65,14 @@ check_variant KOI8U
 check_variant koi8-u
 check_variant cp21866
 
-# п²п╣пЁп╟я┌п╦п╡п╫п╦п╧ п╨п╬п╫я┌я─п╬п╩я▄: п╥я√п©я│п╬п╡п╟п╫п╦п╧ п╠п╟п╧я┌ я┐ п╩я√я┌п╣я─п╟п╩я√ п╫п╣ п╪п╟я■ п╥п╠я√пЁп╟я┌п╦я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪.
+# Негативний контроль: з╕псований байт у л╕терал╕ не ма╓ зб╕гатися з еталоном.
 src=$work/bad.pas
 printf 'program koi8u_bad;\n{$mode objfpc}{$H-}{$codepage koi8u}\nvar S: PChar;\nbegin\n  S := '"'"'%b'"'"';\n  Halt(0);\nend.\n' '\320\322\311\327\263\325' > "$src"
-"$kistochka" -o "$work/bad" "$src" >/dev/null 2>&1 || { echo "FAIL: п╫п╣пЁп╟я┌п╦п╡п╫п╦п╧ п╨п╬п╫я┌я─п╬п╩я▄ п╫п╣ п╥я√п╠я─п╟п╡я│я▐"; exit 1; }
+"$kistochka" -o "$work/bad" "$src" >/dev/null 2>&1 || { echo "FAIL: негативний контроль не з╕брався"; exit 1; }
 if grep -qF -- "$lit_bytes" "$work/bad"; then
-  echo "FAIL: п©п╣я─п╣п╡я√я─п╨п╟ п╠п╟п╧я┌я√п╡ п╫п╣ я─п╬п╥я─я√п╥п╫я▐я■ п╥я√п©я│п╬п╡п╟п╫п╦п╧ п╩я√я┌п╣я─п╟п╩"
+  echo "FAIL: перев╕рка байт╕в не розр╕зня╓ з╕псований л╕терал"
   exit 1
 fi
-echo "PASS: п©п╣я─п╣п╡я√я─п╨п╟ п╠п╟п╧я┌я√п╡ я─п╬п╥я─я√п╥п╫я▐я■ п╥я√п©я│п╬п╡п╟п╫п╦п╧ п╩я√я┌п╣я─п╟п╩"
+echo "PASS: перев╕рка байт╕в розр╕зня╓ з╕псований л╕терал"
 
 echo "KOI8U-LITERALS-PASS"
