@@ -5957,7 +5957,7 @@ function NextUsedUnit(Source: PChar; SourceLength: LongInt;
   var Cursor: LongInt; out NameOffset, NameLength: LongInt;
   out Qualified: Boolean): Boolean;
 var
-  Lexer, Saved: TLexer;
+  Lexer: TLexer;
   Token: TToken;
   InUses, Expect: Boolean;
 begin
@@ -5998,19 +5998,17 @@ begin
       NameOffset := Token.Offset;
       NameLength := Token.Length;
       Expect := False;
-      { Ім'я модуля може бути крапковим: wsm.memmap — один модуль, файл
-        wsm.memmap.pas. }
+      { Складені імена модулів у uses не входять до поточного
+        контракту Кісточки. Зчитуємо все ім'я, але позначаємо його
+        як неприпустиме, щоб завантажувач відмовив до пошуку файла. }
       repeat
-        Saved := Lexer;
         Token := LexerNext(Lexer);
         if Token.Kind <> tkDot then
           Break;
+        Qualified := True;
         Token := LexerNext(Lexer);
         if Token.Kind <> tkIdentifier then
-        begin
-          Qualified := True;
           Break;
-        end;
         NameLength := Token.Offset + Token.Length - NameOffset;
       until False;
       Cursor := NameOffset + NameLength;
