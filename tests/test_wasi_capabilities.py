@@ -50,6 +50,9 @@ import json
 import re
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "tools" / "pascal" / "wasi-capabilities.json"
@@ -173,7 +176,7 @@ def configuration_lines(text: str, configuration: str) -> list[tuple[int, str]]:
 
 
 def source_text(module: str) -> str:
-    return (SOURCES / (module.replace("-", "_") + ".pas")).read_text(encoding="utf-8")
+    return (SOURCES / (module.replace("-", "_") +read_source( ".pas")))
 
 
 def configured(module: str, configuration: str) -> list[tuple[int, str]]:
@@ -281,7 +284,7 @@ def verdict_follows(verdict: str, imports: set[str], spawns: bool) -> bool:
 
 
 def manifest() -> dict:
-    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+read_source(    return json.loads(MANIFEST))
 
 
 def command_sequence(code: str, pattern: re.Pattern[str]) -> list[tuple[str, str]]:
@@ -377,7 +380,7 @@ def baseline(module: str) -> str | None:
     would agree with any later edit by construction.
     """
     path = FIXTURES / (module.replace("-", "_") + ".before.pas.txt")
-    return path.read_text(encoding="utf-8") if path.exists() else None
+read_source(    return path) if path.exists() else None
 
 
 # --------------------------------------------------------------------------
@@ -516,7 +519,7 @@ class ManifestTests(unittest.TestCase):
         every `{$ifdef WSM_WASI}` branch is excluded from *both* builds and the
         declaration below describes a configuration nothing produces.
         """
-        text = PASCAL_MAKEFILE.read_text(encoding="utf-8")
+        text =read_source( PASCAL_MAKEFILE)
         flags = [line for line in text.splitlines() if line.startswith("WASIFLAGS")]
         self.assertTrue(flags, "tools/pascal/Makefile declares no WASIFLAGS")
         self.assertIn(f"-d{DEFINE}", flags[0],
@@ -1198,7 +1201,7 @@ class EvidenceTests(unittest.TestCase):
                         path = SOURCES / match.group(1)
                         self.assertTrue(path.exists(), f"{name}: {reference} names no file")
                         number = int(match.group(2))
-                        lines = path.read_text(encoding="utf-8").splitlines()
+                        lines =read_source( path).splitlines()
                         self.assertLessEqual(number, len(lines),
                                              f"{name}: {reference} is past the end of the file")
                         self.assertIn(number, active,
@@ -1853,7 +1856,7 @@ SHAPES = ("options-line", "key-value", "json-document")
 
 
 def contract_text() -> str:
-    return CONTRACT.read_text(encoding="utf-8")
+read_source(    return CONTRACT)
 
 
 def contract_sections() -> dict[str, str]:
