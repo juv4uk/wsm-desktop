@@ -9,8 +9,16 @@
 set -eu
 
 here=$(dirname "$0")
+repo=$(cd "$here/../../../.." && pwd)
 readme=$here/../README.md
 [ -f "$readme" ] || { echo "FAIL: немає $readme"; exit 1; }
+
+# У shallow-клоні (CI бере fetch-depth 1) старих SHA просто немає в історії,
+# тому перевіряти їхнє існування марно — це не мертве посилання, а вузький клон.
+shallow=0
+if [ "$(git -C "$repo" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = true ]; then
+  shallow=1
+fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -31,8 +39,8 @@ while IFS= read -r row; do
     fail=1
     continue
   fi
+  [ "$shallow" = 0 ] || continue
   for r in $refs; do
-    repo=$(cd "$here/../../../.." && pwd)
     if ! git -C "$repo" cat-file -e "$r^{commit}" 2>/dev/null; then
       echo "FAIL: посилання $r не існує в історії"
       fail=1
@@ -50,4 +58,8 @@ while IFS= read -r row; do
 done <"$work/rows.txt"
 
 [ "$fail" = 0 ] || exit 1
-echo "README-CODEGEN-REFS-PASS: $count рядків таблиці, усі посилання живі"
+if [ "$shallow" = 1 ]; then
+  echo "README-CODEGEN-REFS-PARTIAL: $count рядків таблиці, форма посилань ок (shallow-клон, історію не перевірено)"
+else
+  echo "README-CODEGEN-REFS-PASS: $count рядків таблиці, усі посилання живі"
+fi
