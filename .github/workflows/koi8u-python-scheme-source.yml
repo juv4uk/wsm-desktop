@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: koi8u-python-scheme-\${{ github.event.pull_request.number || github.ref }}
+  group: koi8u-python-scheme-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -102,4 +102,4 @@ jobs:
             exit 0
           fi
           git commit -m "Перекодувати Python і Guile джерела в KOI8-U"
-          git push origin "HEAD:refs/heads/\${GITHUB_HEAD_REF}"
+          git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}"
