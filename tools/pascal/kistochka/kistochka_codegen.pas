@@ -35,7 +35,14 @@ uses
 const
   KISTOCHKA_MAX_IMAGE = 262144;
   KISTOCHKA_MAX_VARIABLES = 512;
+  { Межа підпрограм одного юніта. Саме одного: у таблиці лежать
+    підпрограми всіх модулів (на них посилаються виклики), але
+    рахуються вони окремо по модулю. }
   KISTOCHKA_MAX_ROUTINES = 256;
+  { Скільки підпрограм уміщає таблиця на весь прогін. Найбільший юніт
+    компілятора впирається в 256, а модулів у збірці до 32 — 1024 дає
+    запас і лишається явною межею, а не «скільки влізе». }
+  KISTOCHKA_MAX_TOTAL_ROUTINES = 1024;
   KISTOCHKA_MAX_LOCALS = 256;
   KISTOCHKA_MAX_PARAMETERS = 16;
   { Скільки аргументів System V передає в регістрах: rdi, rsi, rdx, rcx, r8, r9.
@@ -256,13 +263,15 @@ var
   GlobalCount: LongInt;
   GlobalSlots: LongInt;
   { Останній елемент — тимчасовий опис для виклику через змінну. }
-  Routines: array[0..KISTOCHKA_MAX_ROUTINES] of TRoutine;
+  Routines: array[0..KISTOCHKA_MAX_TOTAL_ROUTINES - 1] of TRoutine;
   SigRoutines: array[0..MaxSigs - 1] of TRoutine;
   SigCount: LongInt;
   { Виклик через змінну: Invoke бере адресу з цього символу замість call rel32. }
   ViaActive: Boolean;
   ViaSymbol: TSymbol;
   RoutineCount: LongInt;
+  { RoutineCount на вході в поточний модуль: межа юніта рахується від нього. }
+  ModuleRoutineStart: LongInt;
   Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TSymbol;
   LocalCount: LongInt;
   { -1 — головна програма. }
@@ -6371,7 +6380,12 @@ begin
       повторний захід у наявну заготівку (прохід тіл після проходу
       заголовків) нового запису не робить, і відхиляти його означало б
       втратити юніт із рівно 256 підпрограмами. }
-    if RoutineCount >= KISTOCHKA_MAX_ROUTINES then
+    if RoutineCount - ModuleRoutineStart >= KISTOCHKA_MAX_ROUTINES then
+    begin
+      Fail(ceTooLarge, Node);
+      Exit;
+    end;
+    if RoutineCount >= KISTOCHKA_MAX_TOTAL_ROUTINES then
     begin
       Fail(ceTooLarge, Node);
       Exit;
@@ -6928,6 +6942,7 @@ begin
   Body := -1;
   Unused := 0;
   CompilingModule := Index;
+  ModuleRoutineStart := RoutineCount;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
   Tree := Modules[Index].Arena;
