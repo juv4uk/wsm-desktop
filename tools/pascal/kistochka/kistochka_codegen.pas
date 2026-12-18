@@ -156,6 +156,8 @@ type
     { Оголошена forward, тіла ще нема: Position = -1, виклики чекають на виправлення. }
     IsForward: Boolean;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
+    { Параметр оголошено const: передати далі можна, писати — ні. }
+    ParamReadOnly: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
   end;
 
@@ -2025,7 +2027,8 @@ begin
 end;
 
 { Аргумент var — місце (змінна, елемент, поле) того ж типу, без дужок. }
-procedure ReferenceArgument(Node: TAstNodeId; D: LongInt);
+procedure ReferenceArgument(Node: TAstNodeId; D: LongInt;
+  AllowReadOnly: Boolean);
 var
   ArgDesc: LongInt;
   Writable: Boolean;
@@ -2040,7 +2043,10 @@ begin
     Exit;
   end;
   Designator(Node, ArgDesc, Writable);
-  if (Failure = ceNone) and ((ArgDesc <> D) or not Writable) then
+  { const-параметр можна передати далі в const: читати дозволено.
+    У var — ні, інакше сталу передали б туди, де її змінять. }
+  if (Failure = ceNone) and
+     ((ArgDesc <> D) or ((not Writable) and not AllowReadOnly)) then
     Fail(ceTypeMismatch, Node);
 end;
 
@@ -2089,7 +2095,8 @@ begin
       Exit;
     end;
     if Routines[Routine].ByReference[Count] then
-      ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count])
+      ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count],
+        Routines[Routine].ParamReadOnly[Count])
     else
       ExpressionForDesc(Argument, Routines[Routine].ParameterDesc[Count]);
     Emit($50);                           { push rax }
@@ -4974,6 +4981,55 @@ begin
   Inc(InitCount);
 end;
 
+{ Типізована стала-вказівник: `const D: PChar = 'abc'`.
+
+  Механізм той самий, що у сталого масиву: слот у статичній області
+  плюс init-запис, який кладе туди адресу рядка з пулу. Рядок живе
+  в пулі, стала лише тримає на нього вказівник. }
+procedure DeclareConstPointer(Name: TAstNodeId; D: LongInt;
+  Value: TAstNodeId);
+var
+  Symbol: TSymbol;
+  Skip, Start, Slots: LongInt;
+begin
+  if InitCount >= MaxInitThunks then
+  begin
+    Fail(ceTooLarge, Name);
+    Exit;
+  end;
+  if TakenGlobally(Name) and (Current < 0) then
+  begin
+    Fail(ceDuplicateName, Name);
+    Exit;
+  end;
+  Slots := (Descs[D].Size + 7) div 8;
+  Inc(GlobalSlots, Slots);
+  if GlobalSlots * 8 > MaxFrame then
+  begin
+    Fail(ceTooLarge, Name);
+    Exit;
+  end;
+  Symbol := BlankSymbol;
+  Symbol.TypeId := ttNone;
+  Symbol.Desc := D;
+  Symbol.Place := plGlobal;
+  Symbol.Displacement := -8 * GlobalSlots;
+  Symbol.ReadOnly := True;
+  if Current >= 0 then
+    AddLocal(Name, Symbol)
+  else
+    AddGlobal(Name, Symbol);
+  Skip := Jump($E9, 0);
+  Start := Size;
+  ExpressionForDesc(Value, D);
+  if Failure = ceNone then
+    EmitStore(ttInt64, plGlobal, Symbol.Displacement);
+  Emit($C3);                             { ret }
+  Land(Skip);
+  InitThunk[InitCount] := Start;
+  Inc(InitCount);
+end;
+
 { const-секція: лише сталі без типу, значення яких обчислюється при збиранні. }
 procedure DeclareConstants(Section: TAstNodeId);
 var
@@ -5007,6 +5063,14 @@ begin
        (Tree^.Nodes[Name].NextSibling <> Value) and
        (Tree^.Nodes[Tree^.Nodes[Name].NextSibling].NextSibling = Value) then
     begin
+      { Типізована стала-вказівник на рядок: `const D: PChar = 'abc'`. }
+      D := ResolveType(Tree^.Nodes[Name].NextSibling);
+      if (D >= 0) and IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar)) then
+      begin
+        DeclareConstPointer(Name, D, Value);
+        Declaration := Tree^.Nodes[Declaration].NextSibling;
+        Continue;
+      end;
       ConstType := TypeOfNode(Tree^.Nodes[Name].NextSibling);
       if ConstType = ttNone then
       begin
@@ -5131,7 +5195,7 @@ begin
        ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
         (Operation <> Ord(tkVar))) or
        ((Descs[D].Kind in [dkArray, dkRecord]) and
-        (Operation <> Ord(tkVar))) then
+        (Operation <> Ord(tkVar)) and (Operation <> Ord(tkConst))) then
     begin
       Fail(ceUnsupported, Child);
       Exit;
@@ -5145,7 +5209,11 @@ begin
         Fail(ceTooLarge, Part);
         Exit;
       end;
-      Routines[Current].ByReference[Count] := Operation = Ord(tkVar);
+      Routines[Current].ByReference[Count] :=
+        (Operation = Ord(tkVar)) or
+        ((Operation = Ord(tkConst)) and
+         (Descs[D].Kind in [dkArray, dkRecord]));
+      Routines[Current].ParamReadOnly[Count] := Operation = Ord(tkConst);
       Routines[Current].ParameterDesc[Count] := D;
       Inc(Routines[Current].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;
@@ -5193,7 +5261,11 @@ begin
       Symbol.Desc := D;
       Symbol.Displacement := I;
       Symbol.Place := plFrame;
-      if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) then
+      { const-агрегат читаємо через вказівник, як var: інакше тіло
+        бере локальну копію, якої ніхто не заповнював. }
+      if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) or
+         ((Operation = Ord(tkConst)) and
+          (Descs[D].Kind in [dkArray, dkRecord])) then
         Symbol.Place := plReference;
       Symbol.ReadOnly := Operation = Ord(tkConst);
       AddLocal(Body, Symbol);
