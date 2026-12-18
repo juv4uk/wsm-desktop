@@ -267,8 +267,8 @@ begin
   Check('помилковий аргумент не зм╕ню╓ Dest', IsKeep(Dest));
 
   Status := Koi8UToWireUtf8(nil, -1, Dest);
-  Check('в╕д'╓мна довжина в╕дхиля╓ться', Status = kupsInvalidArgument);
-  Check('в╕д'╓мна довжина не зм╕ню╓ Dest', IsKeep(Dest));
+  Check('в╕д''╓мна довжина в╕дхиля╓ться', Status = kupsInvalidArgument);
+  Check('в╕д''╓мна довжина не зм╕ню╓ Dest', IsKeep(Dest));
 
   Status := WireUtf8ToKoi8U(nil, 1, Dest);
   Check('nil UTF-8 з ненульовою довжиною в╕дхиля╓ться',

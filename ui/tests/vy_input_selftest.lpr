@@ -61,7 +61,7 @@ begin
   WriteLn('== См╕ття на вход╕ ==');
 
   Check('код 0 не валить програму', LinuxKeyToKey(0) = LinuxKeyToKey(0));
-  Check('в╕д'╓мний код не валить програму',
+  Check('в╕д''╓мний код не валить програму',
     LinuxKeyToKey(-1) = LinuxKeyToKey(-1));
   Check('великий код не валить програму',
     LinuxKeyToKey(1000000) = LinuxKeyToKey(1000000));

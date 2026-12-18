@@ -740,7 +740,7 @@ begin
   DialogExpect(Machines[2].CpuModel = '', Failures,
     'без зв╕ту процесор ма╓ бути не оц╕нений');
   DialogExpect(Machines[2].MemoryMiB = 0, Failures,
-    'без зв╕ту обсяг пам'ят╕ не ма╓ вигадуватися');
+    'без зв╕ту обсяг пам''ят╕ не ма╓ вигадуватися');
   DialogExpect(Machines[2].Firmware = '', Failures,
     'без зв╕ту режим прошивки ма╓ бути не оц╕нений');
   DialogExpect(Length(Machines[2].Disks) = 0, Failures,

@@ -133,7 +133,7 @@ begin
   Err := ThemeLoad(PackageTheme);
   Check(Err = '', 'тему з окремого Bazar-пакета прочитано: ' + Err);
   Check((ThemeTitle = 'Пакетна Вишнева') and (TextWidth('A') = 8),
-    'пакет п╕д'╓днав назву та зовн╕шн╕й шрифт');
+    'пакет п╕д''╓днав назву та зовн╕шн╕й шрифт');
   Check(Sample <> Built, 'пакетний значок застосовано');
   ThemeReset;
   Check(Sample = Built, 'скидання прибира╓ пакетн╕ ресурси');

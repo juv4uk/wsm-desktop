@@ -230,7 +230,7 @@ begin
   Args[0] := QWord(Fd);
   Args[1] := 60;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('fdstat за межею пам'ят╕: EFAULT',
+  Check('fdstat за межею пам''ят╕: EFAULT',
     (Trap = wtNone) and (Res = 21));
 
   Check('закриття файлового дескриптора', WasiFileClose(H.Files, Fd) = 0);
