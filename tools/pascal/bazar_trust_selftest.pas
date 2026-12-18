@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ я─я√п╡п╫я▐ п╢п╬п╡я√я─п╦: я└п╟п╨я┌п╦ Б├▓ я─я√п╡п╣п╫я▄ Б├▓ я─я√я┬п╣п╫п╫я▐. }
+{ Самотест р╕вня дов╕ри: факти -> р╕вень -> р╕шення. }
 program bazar_trust_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, bazar_trust;
@@ -11,24 +11,24 @@ begin
 end;
 begin
   Failures := 0;
-  { п╓п╟п╨я┌п╦ Б├▓ я─я√п╡п╣п╫я▄ }
-  Check('п╡я√п╢п╬п╪п╦п╧ п╨п╩я▌я┤ Б├▓ п╢п╬п╡я√я─п╣п╫п╬', Ord(TrustOf(ssValidKnown)), Ord(tlTrusted));
-  Check('я┤я┐п╤п╦п╧ п╨п╩я▌я┤ Б├▓ я┤я┐п╤п╦п╧ п╨п╩я▌я┤', Ord(TrustOf(ssValidUnknown)), Ord(tlUnknownKey));
-  Check('п╠п╣п╥ п©я√п╢п©п╦я│я┐ Б├▓ п╠п╣п╥ п©я√п╢п©п╦я│я┐', Ord(TrustOf(ssAbsent)), Ord(tlUnsigned));
-  Check('я┘п╦п╠п╫п╦п╧ п©я√п╢п©п╦я│ Б├▓ п╥я√п©я│п╬п╡п╟п╫п╬', Ord(TrustOf(ssInvalid)), Ord(tlBroken));
+  { Факти -> р╕вень }
+  Check('в╕домий ключ -> дов╕рено', Ord(TrustOf(ssValidKnown)), Ord(tlTrusted));
+  Check('чужий ключ -> чужий ключ', Ord(TrustOf(ssValidUnknown)), Ord(tlUnknownKey));
+  Check('без п╕дпису -> без п╕дпису', Ord(TrustOf(ssAbsent)), Ord(tlUnsigned));
+  Check('хибний п╕дпис -> з╕псовано', Ord(TrustOf(ssInvalid)), Ord(tlBroken));
 
-  { п═я√я┬п╣п╫п╫я▐ п©я─п╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ }
-  Check('п╢п╬п╡я√я─п╣п╫п╬ Б├▓ я│я┌п╟п╡п╦я┌п╦ п╪п╬п╤п╫п╟', Ord(TrustAllowsInstall(tlTrusted)), 1);
-  Check('я┤я┐п╤п╦п╧ п╨п╩я▌я┤ Б├▓ п╠п╣п╥ п╢п╬п╥п╡п╬п╩я┐ п╫п╣ п╪п╬п╤п╫п╟', Ord(TrustAllowsInstall(tlUnknownKey)), 0);
-  Check('п╠п╣п╥ п©я√п╢п©п╦я│я┐ Б├▓ п╠п╣п╥ п╢п╬п╥п╡п╬п╩я┐ п╫п╣ п╪п╬п╤п╫п╟', Ord(TrustAllowsInstall(tlUnsigned)), 0);
-  Check('п╥я√п©я│п╬п╡п╟п╫п╬ Б├▓ п╫п╣ п╪п╬п╤п╫п╟', Ord(TrustAllowsInstall(tlBroken)), 0);
+  { Р╕шення про встановлення }
+  Check('дов╕рено -> ставити можна', Ord(TrustAllowsInstall(tlTrusted)), 1);
+  Check('чужий ключ -> без дозволу не можна', Ord(TrustAllowsInstall(tlUnknownKey)), 0);
+  Check('без п╕дпису -> без дозволу не можна', Ord(TrustAllowsInstall(tlUnsigned)), 0);
+  Check('з╕псовано -> не можна', Ord(TrustAllowsInstall(tlBroken)), 0);
 
-  { п÷я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ }
-  Check('п╠п╣п╥ п©я√п╢п©п╦я│я┐ Б├▓ п©п╦я┌п╟я┌п╦', Ord(TrustNeedsConfirmation(tlUnsigned)), 1);
-  Check('я┤я┐п╤п╦п╧ п╨п╩я▌я┤ Б├▓ п©п╦я┌п╟я┌п╦', Ord(TrustNeedsConfirmation(tlUnknownKey)), 1);
-  Check('п╥я√п©я│п╬п╡п╟п╫п╬ Б├▓ п²п∙ п©п╦я┌п╟я┌п╦ (п╥п╟п╠п╬я─п╬п╫п╟)', Ord(TrustNeedsConfirmation(tlBroken)), 0);
-  Check('п╢п╬п╡я√я─п╣п╫п╬ Б├▓ п╫п╣ п©п╦я┌п╟я┌п╦', Ord(TrustNeedsConfirmation(tlTrusted)), 0);
+  { П╕дтвердження }
+  Check('без п╕дпису -> питати', Ord(TrustNeedsConfirmation(tlUnsigned)), 1);
+  Check('чужий ключ -> питати', Ord(TrustNeedsConfirmation(tlUnknownKey)), 1);
+  Check('з╕псовано -> НЕ питати (заборона)', Ord(TrustNeedsConfirmation(tlBroken)), 0);
+  Check('дов╕рено -> не питати', Ord(TrustNeedsConfirmation(tlTrusted)), 0);
 
-  if Failures > 0 then begin WriteLn('п╥п╠п╬я≈п╡: ', Failures); Halt(1); end;
-  WriteLn('bazar_trust: я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+  if Failures > 0 then begin WriteLn('збо╖в: ', Failures); Halt(1); end;
+  WriteLn('bazar_trust: ус╕ перев╕рки пройдено');
 end.
