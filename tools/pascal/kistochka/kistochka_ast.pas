@@ -15,7 +15,7 @@ unit kistochka_ast;
 interface
 
 const
-  KISTOCHKA_AST_MAX_NODES = 32768;
+  KISTOCHKA_AST_MAX_NODES = 65536;
   KISTOCHKA_AST_NO_NODE = -1;
   { Модифікатори підпрограми (біти у Value вузла akRoutineDeclaration). }
   KISTOCHKA_ROUTINE_CDECL = 1;
@@ -30,6 +30,9 @@ const
   KISTOCHKA_VAR_EXPORT = 1;
   { Value вузла akArrayType: відкритий масив `array of T`. }
   KISTOCHKA_ARRAY_OPEN = 1;
+  { Value вузла akArrayType: єдиний тип-індекс `array[TEnum] of T`.
+    Межі виміру беруться з діапазону значень переліку. }
+  KISTOCHKA_ARRAY_INDEX_TYPE = 2;
   KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
   KISTOCHKA_AST_INTRINSIC_SYMBOL = -2;
 
@@ -78,7 +81,11 @@ type
     akEmptyStatement,
     akAssemblerStatement,
     akSetType,
-    akSetLiteral
+    akSetLiteral,
+    { try ... finally ... end: тіло й блок «нарешті» — по два нащадки-блоки. }
+    akTryFinallyStatement,
+    akBreakStatement,
+    akContinueStatement
   );
 
   TAstError = (
@@ -139,25 +146,16 @@ begin
 end;
 
 procedure AstInit(var Arena: TAstArena; SourceLength: LongInt);
-var
-  I: LongInt;
 begin
+  { Вузли наперед не обнуляються. AstNewNode записує всі поля вузла до того,
+    як зросте Count, а назовні видно лише id менші за Count: це перевіряють
+    IsValidNodeId, AstAppendChild і AstValidate. Тому обнулення всіх
+    KISTOCHKA_AST_MAX_NODES вузлів було сталою роботою на кожен файл, що не
+    залежала від його розміру. Kind тут не обнулявся й раніше, тож
+    «порожній вузол» ніколи не був контрактом цього модуля. }
   Arena.Count := 0;
   Arena.SourceLength := SourceLength;
   Arena.Error := aeNone;
-
-  for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
-  begin
-    Arena.Nodes[I].Parent := KISTOCHKA_AST_NO_NODE;
-    Arena.Nodes[I].FirstChild := KISTOCHKA_AST_NO_NODE;
-    Arena.Nodes[I].LastChild := KISTOCHKA_AST_NO_NODE;
-    Arena.Nodes[I].NextSibling := KISTOCHKA_AST_NO_NODE;
-    Arena.Nodes[I].StartOffset := 0;
-    Arena.Nodes[I].EndOffset := 0;
-    Arena.Nodes[I].Value := 0;
-    Arena.Nodes[I].OperatorCode := 0;
-    Arena.Nodes[I].ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
-  end;
 
   if SourceLength < 0 then
     SetAstError(Arena, aeBadSourceLength);
@@ -290,7 +288,11 @@ begin
      (Arena.SourceLength < 0) then
     Exit;
 
-  for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
+  { Обнуляємо лише живі вузли 0..Count-1. Далі обидва масиви читаються
+    тільки для індексів, які пройшли IsValidNodeId (тобто < Count), тож
+    хвіст 32768-елементних масивів не потрібен — а коштував він
+    65 536 записів на кожен виклик незалежно від розміру дерева. }
+  for I := 0 to Arena.Count - 1 do
   begin
     SeenChildren[I] := False;
     ParentState[I] := 0;

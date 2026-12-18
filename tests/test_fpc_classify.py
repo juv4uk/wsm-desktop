@@ -45,6 +45,12 @@ class FpcClassifierContractTests(unittest.TestCase):
     def test_built_in_drivers_are_not_false_unknowns(self) -> None:
         self.assertIn("bound_driver", self.pas)
 
+    def test_evidence_device_ids_are_json_escaped(self) -> None:
+        self.assertIn("function JsonEscape", self.pas)
+        self.assertIn("JsonEscape(Str(Device, 'device_id') + '=' + State)", self.pas)
+        self.assertIn("Chr(92) + Chr(92)", self.pas)
+        self.assertIn("IntToHex(Ord(C), 4)", self.pas)
+
 
 class SafetyTests(unittest.TestCase):
     def setUp(self) -> None:
