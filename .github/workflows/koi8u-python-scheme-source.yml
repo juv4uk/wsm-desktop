@@ -8,7 +8,7 @@ on:
     paths:
       - ".github/workflows/koi8u-python-scheme-source.yml"
       - "scripts/koi8u_python_scheme_migrate.sh"
-      - "scripts/source_encoding.py"
+      - "scripts/check_scheme_syntax.py"
       - "**/*.py"
       - "**/*.scm"
   workflow_dispatch:
@@ -55,6 +55,7 @@ jobs:
       - name: Convert tracked Python and Scheme sources with FPC
         run: |
           set -euo pipefail
+          make -C tools/pascal koi8u-iconv-selftest
           scripts/koi8u_python_scheme_migrate.sh tools/pascal/koi8u-iconv \
             2>&1 | tee "$RUNNER_TEMP/koi8u-source-conversion.log"
 
@@ -66,10 +67,10 @@ jobs:
       - name: Parse every Scheme form with the actual Guile reader
         run: |
           set -euo pipefail
-          reader='(let loop () (let ((datum (read))) (unless (eof-object? datum) (loop))))'
+          reader='(let* ((file (cadr (command-line))) (port (open-file file "r" #:guess-encoding #t))) (let loop () (let ((datum (read port))) (unless (eof-object? datum) (loop)))) (close-port port))'
           while IFS= read -r path; do
             printf 'Guile reader: %s\n' "$path"
-            guile --no-auto-compile -c "$reader" < "$path" > /dev/null
+            guile --no-auto-compile -c "$reader" "$path" > /dev/null
           done < <(git ls-files '*.scm')
 
       - name: Run repository Scheme readers and source tests
