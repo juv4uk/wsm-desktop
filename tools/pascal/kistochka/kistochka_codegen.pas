@@ -250,6 +250,8 @@ var
   UserTypes: array[0..MaxUserTypes - 1] of TUserType;
   UserTypeCount: LongInt;
 
+ProbeSite: LongInt;
+
 procedure Fail(Code: TCodeError; Node: TAstNodeId);
 begin
   if Failure <> ceNone then
@@ -259,6 +261,14 @@ begin
     FailureOffset := Tree^.Nodes[Node].StartOffset
   else
     FailureOffset := 0;
+  WriteLn('PROBESITE ', ProbeSite, ' code=', Ord(Code));
+end;
+
+{ Обгортка лише для зонда: не міняє синтаксис викликів. }
+procedure FailAt(Site: LongInt; Code: TCodeError; Node: TAstNodeId);
+begin
+  ProbeSite := Site;
+  Fail(Code, Node);
 end;
 
 { ---------- байти ---------- }
@@ -1279,7 +1289,7 @@ begin
         begin
           if (L.Desc <> R.Desc) or not IsComparison(Op) then
           begin
-            Fail(ceTypeMismatch, Node);
+            FailAt(1, ceTypeMismatch, Node);
             Exit;
           end;
         end;
@@ -1761,7 +1771,7 @@ end;
 procedure CheckClass(Node: TAstNodeId; const E: TExpr; Wanted: TClass);
 begin
   if E.Cls <> Wanted then
-    Fail(ceTypeMismatch, Node);
+    FailAt(2, ceTypeMismatch, Node);
 end;
 
 { ---------- адреси: індекси, поля, вказівники ---------- }
@@ -1791,7 +1801,7 @@ var
 begin
   if (D < 0) or (Descs[D].Kind <> dkRecord) then
   begin
-    Fail(ceTypeMismatch, FieldNode);
+    FailAt(3, ceTypeMismatch, FieldNode);
     D := -1;
     Exit;
   end;
@@ -1823,7 +1833,7 @@ begin
   PointerIndex := IsPointerDesc(D) and (Descs[D].Target >= 0);
   if (D < 0) or ((Descs[D].Kind <> dkArray) and not PointerIndex) then
   begin
-    Fail(ceTypeMismatch, IndexNode);
+    FailAt(4, ceTypeMismatch, IndexNode);
     D := -1;
     Exit;
   end;
@@ -1845,7 +1855,7 @@ begin
     Exit;
   if E.Cls <> ecS then
   begin
-    Fail(ceTypeMismatch, IndexNode);
+    FailAt(5, ceTypeMismatch, IndexNode);
     Exit;
   end;
   LoadImmediate(2, Lo);                  { mov rdx, нижня межа }
@@ -1861,13 +1871,13 @@ procedure StepDeref(var D: LongInt; Node: TAstNodeId);
 begin
   if IsPointerDesc(D) and (Descs[D].Target < 0) then
   begin
-    Fail(ceTypeMismatch, Node);          { Pointer без типу не розіменовується }
+    FailAt(6, ceTypeMismatch, Node);          { Pointer без типу не розіменовується }
     D := -1;
     Exit;
   end;
   if not IsPointerDesc(D) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(7, ceTypeMismatch, Node);
     D := -1;
     Exit;
   end;
@@ -1891,7 +1901,7 @@ begin
       if not FindSymbol(Node, Symbol) then
         Fail(ceUnknownName, Node)
       else if Symbol.IsConst then
-        Fail(ceTypeMismatch, Node)
+        FailAt(8, ceTypeMismatch, Node)
       else
       begin
         EmitAddress(Symbol.Place, Symbol.Displacement);
@@ -1934,7 +1944,7 @@ begin
         begin
           E := Expression(Base);
           if (Failure = ceNone) and ((E.Cls <> ecP) or (E.Desc < 0)) then
-            Fail(ceTypeMismatch, Node)
+            FailAt(9, ceTypeMismatch, Node)
           else if Failure = ceNone then
             D := Descs[E.Desc].Target;
         end;
@@ -1955,7 +1965,7 @@ begin
   if (D < 0) or not ((Descs[D].Kind in [dkScalar, dkEnum]) or
     IsPointerDesc(D)) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(10, ceTypeMismatch, Node);
     Exit;
   end;
   EmitLoadAtRax(StoreType(D));
@@ -2111,7 +2121,7 @@ begin
     if E.IsConst and (E.Cls = ecS) and IsInteger(ScalarOf(D)) then
       Fail(ceNumberRange, Node)
     else
-      Fail(ceTypeMismatch, Node);
+      FailAt(11, ceTypeMismatch, Node);
   end;
 end;
 
@@ -2133,7 +2143,7 @@ begin
       (Text[Tree^.Nodes[Node].StartOffset] = '(')) or
      not IsDesignatorNode(Node) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(12, ceTypeMismatch, Node);
     Exit;
   end;
   Designator(Node, ArgDesc, Writable);
@@ -2141,7 +2151,7 @@ begin
     У var — ні, інакше сталу передали б туди, де її змінять. }
   if (Failure = ceNone) and
      ((ArgDesc <> D) or ((not Writable) and not AllowReadOnly)) then
-    Fail(ceTypeMismatch, Node);
+    FailAt(13, ceTypeMismatch, Node);
 end;
 
 { Звести rax до розрядності типу T (результат асемблера має сміття вгорі). }
@@ -2188,7 +2198,7 @@ begin
   begin
     if Count >= Routines[Routine].ParameterCount then
     begin
-      Fail(ceTypeMismatch, Node);
+      FailAt(14, ceTypeMismatch, Node);
       Exit;
     end;
     if Routines[Routine].ByReference[Count] then
@@ -2201,7 +2211,7 @@ begin
     Argument := Tree^.Nodes[Argument].NextSibling;
   end;
   if Count <> Routines[Routine].ParameterCount then
-    Fail(ceTypeMismatch, Node);
+    FailAt(15, ceTypeMismatch, Node);
   if Routines[Routine].IsAsm then
     for I := Count - 1 downto 0 do
       EmitPopArgument(I);
@@ -2327,7 +2337,7 @@ begin
     Exit;
   if not ClassIsInt(L.Cls) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(16, ceTypeMismatch, Node);
     Exit;
   end;
   { Стала без типу набуває найменшого типу, як у FPC. }
@@ -2385,7 +2395,7 @@ begin
       Exit;
     if not ClassIsInt(R.Cls) then
     begin
-      Fail(ceTypeMismatch, Node);
+      FailAt(17, ceTypeMismatch, Node);
       Exit;
     end;
     Emit2($89, $C1);                     { mov ecx, eax }
@@ -2456,7 +2466,7 @@ begin
   if ((L.Cls <> ecS) and (L.Cls <> ecC) and (L.Cls <> ecU)) or (L.Bits = 64) and
      (L.Cls = ecU) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(18, ceTypeMismatch, Node);
     Exit;
   end;
   HitCount := 0;
@@ -2562,7 +2572,7 @@ begin
   begin
     if (L.Desc <> R.Desc) or not IsComparison(Op) then
     begin
-      Fail(ceTypeMismatch, Node);
+      FailAt(19, ceTypeMismatch, Node);
       Exit;
     end;
   end;
@@ -2571,7 +2581,7 @@ begin
   begin
     if not (ClassIsInt(L.Cls) and ClassIsInt(R.Cls)) then
     begin
-      Fail(ceTypeMismatch, Node);
+      FailAt(20, ceTypeMismatch, Node);
       Exit;
     end;
   end;
@@ -2602,7 +2612,7 @@ begin
     Code := ComparisonCode(Op, False);
     if Code = 0 then
     begin
-      Fail(ceTypeMismatch, Node);
+      FailAt(21, ceTypeMismatch, Node);
       Exit;
     end;
     Emit3($48, $39, $C8);
@@ -2617,7 +2627,7 @@ begin
     if ((Op <> Ord(tkEqual)) and (Op <> Ord(tkNotEqual))) or
        ((L.Desc >= 0) and (R.Desc >= 0) and (L.Desc <> R.Desc)) then
     begin
-      Fail(ceTypeMismatch, Node);
+      FailAt(22, ceTypeMismatch, Node);
       Exit;
     end;
     Emit3($48, $39, $C8);
@@ -2722,7 +2732,7 @@ begin
       Exit;
     if (D < 0) or not Writable then
     begin
-      Fail(ceTypeMismatch, Node);
+      FailAt(23, ceTypeMismatch, Node);
       Exit;
     end;
     Result := ExprOfDesc(PointerTo(D, Node));
@@ -2736,7 +2746,7 @@ begin
     Exit;
   if IsEnumerationDesc(E.Desc) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(24, ceTypeMismatch, Node);
     Exit;
   end;
   if Op = Ord(tkNot) then
@@ -2763,7 +2773,7 @@ begin
   else if Op = Ord(tkPlus) then
   begin
     if not ClassIsInt(E.Cls) then
-      Fail(ceTypeMismatch, Node);
+      FailAt(25, ceTypeMismatch, Node);
   end
   else
     Fail(ceUnsupported, Node);
@@ -2782,7 +2792,7 @@ begin
   Argument := Tree^.Nodes[Callee].NextSibling;
   if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(26, ceTypeMismatch, Node);
     Exit;
   end;
   { Low(X)/High(X) — межі масиву X. Expression на масиві відмовляє
@@ -2801,7 +2811,7 @@ begin
       D := Symbol.Desc;
     if (D < 0) or (Descs[D].Kind <> dkArray) then
     begin
-      Fail(ceTypeMismatch, Node);
+      FailAt(27, ceTypeMismatch, Node);
       Exit;
     end;
     if NameIs(Callee, 'high') then
@@ -2825,7 +2835,7 @@ begin
   else
   begin
     if E.Cls <> ecS then
-      Fail(ceTypeMismatch, Node);
+      FailAt(28, ceTypeMismatch, Node);
     Emit3($0F, $B6, $C0);                { movzx eax, al }
     Result := ExprOfType(ttChar);
   end;
@@ -2871,7 +2881,7 @@ begin
   Argument := Tree^.Nodes[Callee].NextSibling;
   if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(29, ceTypeMismatch, Node);
     Exit;
   end;
   E := Expression(Argument);
@@ -2879,7 +2889,7 @@ begin
     Exit;
   if (E.Cls <> ecP) and (E.Cls <> ecS) and (E.Cls <> ecU) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(30, ceTypeMismatch, Node);
     Exit;
   end;
   Result := ExprOfDesc(D);
@@ -2896,7 +2906,7 @@ begin
   Argument := Tree^.Nodes[Callee].NextSibling;
   if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(31, ceTypeMismatch, Node);
     Exit;
   end;
   T := TypeByName(Tree^.Nodes[Callee].StartOffset, NodeLength(Callee));
@@ -2905,7 +2915,7 @@ begin
     Exit;
   if (E.Cls <> ecS) and (E.Cls <> ecU) and (E.Cls <> ecC) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(32, ceTypeMismatch, Node);
     Exit;
   end;
   case T of
@@ -2982,7 +2992,7 @@ begin
           Result := ExprOfDesc(Symbol.Desc);
         end
         else
-          Fail(ceTypeMismatch, Node);
+          FailAt(33, ceTypeMismatch, Node);
       end
       else
       begin
@@ -2991,7 +3001,7 @@ begin
         if Routine < 0 then
           Fail(ceUnknownName, Node)
         else if not Routines[Routine].IsFunction then
-          Fail(ceTypeMismatch, Node)
+          FailAt(34, ceTypeMismatch, Node)
         else
         begin
           Invoke(Routine, -1, Node);
@@ -3018,7 +3028,7 @@ begin
           if Routine < 0 then
             Fail(ceUnknownName, Node)
           else if not Routines[Routine].IsFunction then
-            Fail(ceTypeMismatch, Node)
+            FailAt(35, ceTypeMismatch, Node)
           else
           begin
             Invoke(Routine, Tree^.Nodes[Callee].NextSibling, Node);
@@ -3071,7 +3081,7 @@ var
 begin
   if (Argument < 0) or (Tree^.Nodes[Argument].Kind <> akExpression) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(36, ceTypeMismatch, Node);
     Exit;
   end;
   Step := Tree^.Nodes[Argument].NextSibling;
@@ -3085,7 +3095,7 @@ begin
       (Text[Tree^.Nodes[Target].StartOffset] = '(')) or
      not IsDesignatorNode(Target) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(37, ceTypeMismatch, Node);
     Exit;
   end;
   Designator(Target, D, Writable);
@@ -3102,7 +3112,7 @@ begin
     T := ScalarOf(D);
   if (not Writable) or ((PtrSize = 0) and not IsInteger(T)) then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(38, ceTypeMismatch, Node);
     Exit;
   end;
   Emit($50);                             { push rax: адреса }
@@ -3115,7 +3125,7 @@ begin
       Exit;
     if E.Cls <> ecS then
     begin
-      Fail(ceTypeMismatch, Node);
+      FailAt(39, ceTypeMismatch, Node);
       Exit;
     end;
     if PtrSize > 1 then
@@ -3241,7 +3251,7 @@ begin
   end;
   if Symbol.IsConst then
   begin
-    Fail(ceTypeMismatch, First);
+    FailAt(40, ceTypeMismatch, First);
     Exit;
   end;
   EmitAddress(Symbol.Place, Symbol.Displacement);
@@ -3309,7 +3319,7 @@ begin
     Exit;
   if (Cursor <> Last) or (D < 0) or not Writable then
   begin
-    Fail(ceTypeMismatch, Node);
+    FailAt(41, ceTypeMismatch, Node);
     Exit;
   end;
   if (Descs[D].Kind in [dkScalar, dkEnum, dkPointer]) then
@@ -3342,13 +3352,13 @@ begin
           Exit;
         end;
       end;
-      Fail(ceTypeMismatch, ValueNode);
+      FailAt(42, ceTypeMismatch, ValueNode);
       Exit;
     end;
     Emit($50);
     Designator(ValueNode, D2, Writable2);
     if (Failure = ceNone) and (D2 <> D) then
-      Fail(ceTypeMismatch, ValueNode);
+      FailAt(43, ceTypeMismatch, ValueNode);
     if Failure <> ceNone then
       Exit;
     Emit3($48, $89, $C6);                { mov rsi, rax }
@@ -3401,7 +3411,7 @@ begin
       ' loop=', Ord(IsLoopVariable(Symbol.Place, Symbol.Displacement)),
       ' typeId=', Ord(Symbol.TypeId), ' desc=', Symbol.Desc,
       ' place=', Ord(Symbol.Place), ' disp=', Symbol.Displacement);
-    Fail(ceTypeMismatch, First);
+    FailAt(44, ceTypeMismatch, First);
   end
   else
   begin
@@ -3470,7 +3480,7 @@ begin
      (not IsEnumerationDesc(Symbol.Desc) and not E.IsConst and
        (E.Bits = B.Bits) and (E.Narrow <> B.Narrow)) then
   begin
-    Fail(ceTypeMismatch, EndNode);
+    FailAt(45, ceTypeMismatch, EndNode);
     Exit;
   end;
   Emit($50);                             { push rax: межа }
@@ -3545,7 +3555,7 @@ begin
          (IsEnumerationDesc(E.Desc) and (A.Desc <> E.Desc)) or
          (not IsEnumerationDesc(E.Desc) and IsEnumerationDesc(A.Desc)) then
       begin
-        Fail(ceTypeMismatch, Lab);
+        FailAt(46, ceTypeMismatch, Lab);
         Break;
       end;
       Upper := -1;
@@ -3558,7 +3568,7 @@ begin
            (IsEnumerationDesc(E.Desc) and (B.Desc <> E.Desc)) or
            (not IsEnumerationDesc(E.Desc) and IsEnumerationDesc(B.Desc)) then
         begin
-          Fail(ceTypeMismatch, Lab);
+          FailAt(47, ceTypeMismatch, Lab);
           Break;
         end;
       end;
@@ -4111,7 +4121,7 @@ var
       Bits := A.Bits;
       if ((B.Bits <> 0) and (B.Bits <> Bits)) or IsProtected(A) then
       begin
-        Fail(ceTypeMismatch, Node);
+        FailAt(48, ceTypeMismatch, Node);
         Exit;
       end;
       MemPrefix(Bits, A.Reg, B, AsmNeedsRex(Bits, A.Reg));
@@ -4123,7 +4133,7 @@ var
       Bits := B.Bits;
       if (A.Bits <> 0) and (A.Bits <> Bits) then
       begin
-        Fail(ceTypeMismatch, Node);
+        FailAt(49, ceTypeMismatch, Node);
         Exit;
       end;
       MemPrefix(Bits, B.Reg, A, AsmNeedsRex(Bits, B.Reg));
@@ -4156,7 +4166,7 @@ var
       Bits := A.Bits;
       if ((B.Bits <> 0) and (B.Bits <> Bits)) or (IsProtected(A) and (Digit <> 7)) then
       begin
-        Fail(ceTypeMismatch, Node);
+        FailAt(50, ceTypeMismatch, Node);
         Exit;
       end;
       MemPrefix(Bits, A.Reg, B, AsmNeedsRex(Bits, A.Reg));
@@ -4168,7 +4178,7 @@ var
       Bits := B.Bits;
       if (A.Bits <> 0) and (A.Bits <> Bits) then
       begin
-        Fail(ceTypeMismatch, Node);
+        FailAt(51, ceTypeMismatch, Node);
         Exit;
       end;
       MemPrefix(Bits, B.Reg, A, AsmNeedsRex(Bits, B.Reg));
@@ -4239,7 +4249,7 @@ var
     begin
       if B.Bits <> Bits then
       begin
-        Fail(ceTypeMismatch, Node);
+        FailAt(52, ceTypeMismatch, Node);
         Exit;
       end;
       if Bits = 16 then
@@ -4500,7 +4510,7 @@ var
           begin
             if B.Bits <> Bits then
             begin
-              Fail(ceTypeMismatch, Node);
+              FailAt(53, ceTypeMismatch, Node);
               Exit;
             end;
             if Bits = 16 then
@@ -4513,7 +4523,7 @@ var
         aoVariable:
           begin
             if B.Bits <> Bits then
-              Fail(ceTypeMismatch, Node)
+              FailAt(54, ceTypeMismatch, Node)
             else
               Memory(B, A.Reg, True);
           end;
@@ -4524,7 +4534,7 @@ var
     else if (A.Kind = aoVariable) and (B.Kind = aoRegister) then
     begin
       if A.Bits <> B.Bits then
-        Fail(ceTypeMismatch, Node)
+        FailAt(55, ceTypeMismatch, Node)
       else
         Memory(A, B.Reg, False);
     end
@@ -5096,14 +5106,14 @@ begin
     begin
       { Інакше локальна стала могла б читати параметр з неіснуючого кадру
         під час запуску програми, ще до першого виклику підпрограми. }
-      Fail(ceTypeMismatch, Item);
+      FailAt(56, ceTypeMismatch, Item);
       Exit;
     end;
     Item := Tree^.Nodes[Item].NextSibling;
   end;
   if I <> Count then
   begin
-    Fail(ceTypeMismatch, Name);
+    FailAt(57, ceTypeMismatch, Name);
     Exit;
   end;
   if TakenGlobally(Name) and (Current < 0) then
@@ -5257,7 +5267,7 @@ begin
     if not TryConst(Value, E) then
     begin
       if Failure = ceNone then
-        Fail(ceTypeMismatch, Value);
+        FailAt(58, ceTypeMismatch, Value);
       Exit;
     end;
     if ConstType <> ttNone then
