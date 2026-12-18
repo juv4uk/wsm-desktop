@@ -165,6 +165,45 @@ factor ──┬─ "not" ──▶ factor ────────────�
          └─ "(" ──▶ expression ──▶ ")" ───────────────────┘
 ```
 
+## Джерело в коді
+
+Кожна продукція має процедуру розбору. Якщо діаграма й код розійдуться, правий код —
+тому посилання нижче і є справжня адреса правила. Перевіряється `grammar_check.lpr`.
+
+| продукція | процедура | рядок |
+|---|---|---|
+| `Program` | `ParseProgram` | 1467 |
+| `Unit` | `ParseUnit` | 1482 |
+| `Uses` | `ParseUses` | 205 |
+| `QualifiedName` | `ParseQualifiedName` | 195 |
+| `Declarations` | `ParseDeclarations` | 1003 |
+| `ConstSection` | `ParseConstSection` | 406 |
+| `TypeSection` | `ParseTypeSection` | 446 |
+| `VarSection` | `ParseVarSection` | 468 |
+| `Routine` | `ParseRoutine` | 839 |
+| `Parameters` | `ParseParameters` | 503 |
+| `TypeSpec` | `ParseTypeSpec` | 262 |
+| `RecordFields` | `ParseRecordFields` | 242 |
+| `ArrayBounds` | `ParseArrayBounds` | 228 |
+| `IdentifierList` | `ParseIdentifierList` | 218 |
+| `Compound` | `ParseCompound` | 816 |
+| `StatementSequence` | `ParseStatementSequence` | 1275 |
+| `Statement` | `ParseStatement` | 1453 |
+| `StatementBody` | `ParseStatementBody` | 1337 |
+| `Expression` | `ParseExpression` | 1201 |
+| `SimpleExpression` | `ParseSimpleExpression` | 1187 |
+| `Term` | `ParseTerm` | 1173 |
+| `Factor` | `ParseFactor` | 1159 |
+| `FactorBody` | `ParseFactorBody` | 1084 |
+| `Designator` | `ParseDesignator` | 1063 |
+| `Selectors` | `ParseSelectors` | 1036 |
+| `CallArguments` | `ParseCallArguments` | 1069 |
+| `CaseStatement` | `ParseCaseStatement` | 1304 |
+| `CaseLabel` | `ParseCaseLabel` | 1294 |
+| `AssemblerStatement` | `ParseAssemblerStatement` | 661 |
+| `AsmOperand` | `ParseAsmOperand` | 627 |
+| `AsmMemoryOperand` | `ParseAsmMemoryOperand` | 592 |
+
 ## Що ці діаграми не обіцяють
 
 Вони описують **синтаксис**, який Кісточка приймає, а не семантику. Правило, яке
