@@ -14,7 +14,7 @@
   `KOI8U_LITERALS files=N literals=M sequences=K`. Код виходу 0 завжди:
   це вимір, а не гейт. Гейт — `scripts/check-koi8u-literals.sh`. }
 {$mode objfpc}{$H+}
-program koi8u_literal_audit;
+program kistochka_koi8u_literals;
 
 uses
   SysUtils, Classes, kistochka_lexer;
@@ -144,7 +144,7 @@ begin
   end;
   if ParamCount = 0 then
   begin
-    WriteLn('Використання: koi8u-literal-audit [--quiet] КАТАЛОГ [КАТАЛОГ ...]');
+    WriteLn('Використання: kistochka-koi8u-literals [--quiet] КАТАЛОГ [КАТАЛОГ ...]');
     Halt(2);
   end;
   WriteLn(Format('KOI8U_LITERALS files=%d literals=%d sequences=%d',

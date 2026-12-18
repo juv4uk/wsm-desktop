@@ -11,7 +11,7 @@ Windows CP21866, RFC 2319). Вказівка власника й повний к
 
 | Файл | Призначення |
 | --- | --- |
-| `koi8u_literal_audit.pas` | рахує UTF-8 у **рядкових літералах** системних джерел лексером Кісточки |
+| `tools/pascal/kistochka/kistochka_koi8u_literals.pas` | рахує UTF-8 у **рядкових літералах** системних джерел лексером Кісточки |
 | `koi8u-literals-baseline.txt` | база ратчета: далі лише зменшення |
 
 Перевірка: `make check-koi8u-literals`.
