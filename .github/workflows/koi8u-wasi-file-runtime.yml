@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: KOI8-U WASI file-read execution
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/koi8u-wasi-file-runtime.yml"
+      - "tools/pascal/wsm_wasi_files.pas"
+      - "tools/pascal/wsm_wasi_files_selftest.pas"
+      - "tools/pascal/wsm_wasi_sandbox.pas"
+      - "tools/pascal/Makefile"
+      - "ui/src/vy_wasi.pas"
+      - "ui/src/vy_wasm.pas"
+      - "ui/tests/vy_wasi_selftest.lpr"
+      - "ui/Makefile"
+  pull_request:
+    paths:
+      - ".github/workflows/koi8u-wasi-file-runtime.yml"
+      - "tools/pascal/wsm_wasi_files.pas"
+      - "tools/pascal/wsm_wasi_files_selftest.pas"
+      - "tools/pascal/wsm_wasi_sandbox.pas"
+      - "tools/pascal/Makefile"
+      - "ui/src/vy_wasi.pas"
+      - "ui/src/vy_wasm.pas"
+      - "ui/tests/vy_wasi_selftest.lpr"
+      - "ui/Makefile"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: koi8u-wasi-file-runtime-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  wasi-file-read:
+    name: Execute KOI8-U file read with FPC 3.2.2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
+      - name: Install FPC 3.2.2
+        run: |
+          set -euo pipefail
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make
+          test "$(fpc -iV)" = "3.2.2"
+          fpc -iV
+
+      - name: Execute KOI8-U text through WASM and WASI fd_read
+        run: |
+          set -euo pipefail
+          make -C tools/pascal wasi-files-selftest
+
+      - name: Execute WASI host ABI self-test
+        run: |
+          set -euo pipefail
+          make -C ui wasi-selftest
