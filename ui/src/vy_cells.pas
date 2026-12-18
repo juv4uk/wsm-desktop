@@ -490,7 +490,7 @@ var
   UnicodeCell: TCell;
 begin
   { Сирий байт лишається в TKoi8UCell. Кодову точку на межі малювання
-    дає штатне перетворення FPC RTL cpkoi8_u + fpwidestring. }
+    дає штатна таблиця FPC RTL cpkoi8_u через charset.getunicode. }
   UnicodeCell.Ch := LongInt(Koi8UCodePoint(C.Value));
   UnicodeCell.Attr := C.Attr;
   DrawCell(F, X, Y, UnicodeCell);
