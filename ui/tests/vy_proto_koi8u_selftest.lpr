@@ -116,7 +116,7 @@ var
   Source: array[0..255] of Byte;
   Wire, Restored: RawByteString;
   I: LongInt;
-  Ok: Boolean;
+  Ok, Same: Boolean;
 begin
   for I := 0 to 255 do
     Source[I] := I;
@@ -137,9 +137,13 @@ begin
   begin
     Check('довжина відновленого KOI8-U дорівнює 256',
       Length(Restored) = Length(Source));
+    Same := Length(Restored) = Length(Source);
+    if Same then
+      for I := 0 to 255 do
+        if Ord(Restored[I + 1]) <> Source[I] then
+          Same := False;
     Check('відновлені значення всіх 256 байтів збігаються з джерелом',
-      (Length(Restored) = Length(Source)) and
-      CompareByte(Restored[1], Source[0], Length(Source)) = 0);
+      Same);
     Check('байт NUL зберігається в середині повного набору',
       Ord(Restored[1]) = 0);
     Check('результат KOI8-U також має явну RawByteString межу',
