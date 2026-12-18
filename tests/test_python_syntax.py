@@ -45,6 +45,15 @@ class PythonSyntaxTests(unittest.TestCase):
                 )
         self.assertEqual(broken, [], "files that do not parse:\n" + "\n".join(broken))
 
+    def test_every_python_file_declares_the_internal_codepage(self) -> None:
+        for path in python_files():
+            with path.open("rb") as source:
+                first_two = source.read().splitlines()[:2]
+            self.assertTrue(
+                any(b"coding: koi8-u" in line.lower() for line in first_two),
+                f"{path.relative_to(ROOT)} has no KOI8-U PEP 263 cookie",
+            )
+
     def test_truncated_file_is_detected(self) -> None:
         """The guard must actually fail on the shape of mistake it exists for."""
         with self.assertRaises(SyntaxError):
