@@ -32,8 +32,18 @@ while IFS= read -r row; do
     continue
   fi
   for r in $refs; do
-    if ! git -C "$here/../../../.." cat-file -e "$r^{commit}" 2>/dev/null; then
+    repo=$(cd "$here/../../../.." && pwd)
+    if ! git -C "$repo" cat-file -e "$r^{commit}" 2>/dev/null; then
       echo "FAIL: посилання $r не існує в історії"
+      fail=1
+      continue
+    fi
+    # Посилання мусить вести на зміну в самій Кісточці, а не на будь-який
+    # коміт дерева: інакше рядок таблиці підкріплений чужим комітом і
+    # перевірити його через git show не вийде.
+    if ! git -C "$repo" show --name-only --format= "$r" |
+         grep -qE '^tools/pascal/kistochka/'; then
+      echo "FAIL: $r не чіпає tools/pascal/kistochka/"
       fail=1
     fi
   done
