@@ -13,7 +13,7 @@ type
     tkInvalid, tkEof, tkIdentifier, tkInteger, tkCharacter, tkString,
     tkProgram, tkUnit, tkInterface, tkImplementation, tkUses,
     tkConst, tkType, tkVar, tkOut, tkProcedure, tkFunction,
-    tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf,
+    tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf, tkSet,
     tkWhile, tkDo, tkFor, tkTo, tkDownto, tkRepeat, tkUntil,
     tkArray, tkRecord, tkPacked, tkAsm,
     tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod, tkIn,
@@ -367,6 +367,7 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'else') then Result := tkElse
   else if WordIsAt(L, StartAt, WordLength, 'case') then Result := tkCase
   else if WordIsAt(L, StartAt, WordLength, 'of') then Result := tkOf
+  else if WordIsAt(L, StartAt, WordLength, 'set') then Result := tkSet
   else if WordIsAt(L, StartAt, WordLength, 'while') then Result := tkWhile
   else if WordIsAt(L, StartAt, WordLength, 'do') then Result := tkDo
   else if WordIsAt(L, StartAt, WordLength, 'for') then Result := tkFor
@@ -423,7 +424,6 @@ begin
     WordIsAt(L, StartAt, WordLength, 'helpers') or
     WordIsAt(L, StartAt, WordLength, 'widestring') or
     WordIsAt(L, StartAt, WordLength, 'variant') or
-    WordIsAt(L, StartAt, WordLength, 'set') or
     WordIsAt(L, StartAt, WordLength, 'new') or
     WordIsAt(L, StartAt, WordLength, 'dispose') then
     Result := tkForbidden;
