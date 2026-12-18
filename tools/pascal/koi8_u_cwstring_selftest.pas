@@ -88,14 +88,14 @@ begin
   CheckCodePoint($98, $2264, 'KOI8-U less-than-or-equal $98 -> U+2264');
   CheckCodePoint($99, $2265, 'KOI8-U greater-than-or-equal $99 -> U+2265');
 
-  Utf8Bytes := UTF8String(Koi8UBytes);
+  Utf8Bytes := Koi8UBytes;
   Check(StringCodePage(Utf8Bytes) = UTF8CodePage,
     'cwstring marks boundary output as UTF-8');
-  UnicodeFromUtf8 := UnicodeString(Utf8Bytes);
+  UnicodeFromUtf8 := Utf8Bytes;
   Check(UnicodeFromUtf8 = UnicodeText,
     'KOI8-U -> UTF-8 -> Unicode preserves text');
 
-  RoundTrip := TKoi8UString(Utf8Bytes);
+  RoundTrip := Utf8Bytes;
   Check(StringCodePage(RoundTrip) = KOI8UCodePage,
     'UTF-8 -> KOI8-U restores codepage 21866');
   Check(Length(RoundTrip) = 256,
