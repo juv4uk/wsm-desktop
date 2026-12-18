@@ -14,6 +14,9 @@ from __future__ import annotations
 
 import ast
 import unittest
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_python_source
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +38,7 @@ class PythonSyntaxTests(unittest.TestCase):
         broken: list[str] = []
         for path in files:
             try:
-                ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+                ast.parse(read_python_source(path), filename=str(path))
             except SyntaxError as error:
                 broken.append(
                     f"{path.relative_to(ROOT)}:{error.lineno}: {error.msg}"
