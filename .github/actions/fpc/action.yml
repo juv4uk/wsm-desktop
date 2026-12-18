@@ -24,5 +24,9 @@ runs:
         echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"
         echo "$FPC_PREFIX/bin" >> "$GITHUB_PATH"
         test "$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$FPC_PREFIX/bin/fpc" -iV)" = "3.3.1"
-        PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" \
-          scripts/prepare-fpc-koi8u-codepage.sh "$FPC_PREFIX/bin/fpc" "$RUNNER_TEMP/fpc-koi8u-map"
+        map_root="$RUNNER_TEMP/fpc-koi8u-map"
+        scripts/prepare-fpc-koi8u-codepage.sh "$FPC_PREFIX/bin/fpc" "$map_root"
+        echo "FPC_KOI8U_REAL_COMPILER=$FPC_PREFIX/bin/fpc" >> "$GITHUB_ENV"
+        echo "FPC_KOI8U_MAP_FILE=$map_root/21866.txt" >> "$GITHUB_ENV"
+        echo "$map_root/bin" >> "$GITHUB_PATH"
+        echo "FPC=$map_root/bin/fpc" >> "$GITHUB_ENV"
