@@ -1146,7 +1146,28 @@ begin
   Op := Tree^.Nodes[Node].OperatorCode;
   case Tree^.Nodes[Node].Kind of
     akExpression:
-      TryConst := TryConst(Tree^.Nodes[Node].LastChild, E);
+      if Tree^.Nodes[Node].OperatorCode = Ord(tkLBracket) then
+      begin
+        { Стала множина [a, b, ...]: бітова маска. }
+        Mask := 0;
+        AllConst := True;
+        Operand := Tree^.Nodes[Node].FirstChild;
+        while Operand >= 0 do
+        begin
+          if TryConst(Operand, L) and (L.Value >= 0) and (L.Value < 32) then
+            Mask := Mask or (Int64(1) shl L.Value)
+          else
+            AllConst := False;
+          Operand := Tree^.Nodes[Operand].NextSibling;
+        end;
+        if AllConst then
+        begin
+          E := ConstExprOf(ecU, Mask);
+          TryConst := True;
+        end;
+      end
+      else
+        TryConst := TryConst(Tree^.Nodes[Node].LastChild, E);
 
     akSetLiteral:
       begin
@@ -2915,7 +2936,11 @@ begin
   case Kind of
     { Значення виразу — останній нащадок обгортки. }
     akExpression:
-      Result := Expression(Tree^.Nodes[Node].LastChild);
+      if Operation = Ord(tkLBracket) then
+        { Нестала множина: у цій підмножині множина завжди стала. }
+        Fail(ceUnsupported, Node)
+      else
+        Result := Expression(Tree^.Nodes[Node].LastChild);
 
     akSetLiteral:
       begin
