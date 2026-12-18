@@ -151,6 +151,30 @@ begin
   end;
 end;
 
+procedure TestEmbeddedNul;
+var
+  Source: array[0..2] of Byte;
+  Wire, Restored: RawByteString;
+  Ok: Boolean;
+begin
+  Source[0] := $A4;
+  Source[1] := 0;
+  Source[2] := $B4;
+  Wire := '';
+  Ok := Koi8UToWireUtf8(@Source[0], Length(Source), Wire) = kupsOk;
+  Check('байт NUL усередині KOI8-U зрізу приймається', Ok);
+  if not Ok then
+    Exit;
+
+  Restored := '';
+  Ok := WireUtf8ToKoi8U(PByte(@Wire[1]), Length(Wire), Restored) = kupsOk;
+  if Ok then
+    Ok := (Length(Restored) = Length(Source)) and
+      (Ord(Restored[1]) = $A4) and (Ord(Restored[2]) = 0) and
+      (Ord(Restored[3]) = $B4);
+  Check('внутрішній NUL не обрізає UTF-8 wire або KOI8-U результат', Ok);
+end;
+
 procedure TestAscii;
 var
   Source: array[0..127] of Byte;
