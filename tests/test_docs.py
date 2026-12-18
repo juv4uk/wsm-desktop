@@ -8,6 +8,22 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_text(path: Path) -> str:
+    """Читає текст документа в KOI8-U або UTF-8.
+
+    Документи Вишні переходять на KOI8-U (#2506), і перевірка не має
+    вгадувати кодування через локаль чи тихо падати: пробуємо рівно два
+    відомі кодування, а на всьому іншому — явна відмова.
+    """
+    data = path.read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import check_docs  # noqa: E402
@@ -68,7 +84,7 @@ class LicenseTranslationMappingTests(unittest.TestCase):
 
 class InstallerDocumentationPolicyTests(unittest.TestCase):
     def test_installer_doc_requires_three_selectable_frontends(self) -> None:
-        document = (ROOT / "docs" / "INSTALLER.md").read_text(encoding="utf-8")
+        document = read_text(ROOT / "docs" / "INSTALLER.md")
         self.assertIn("wsm-install-live", document)
         self.assertIn("Консольний CLI", document)
         self.assertIn("Псевдографічний TUI", document)
@@ -109,7 +125,7 @@ class DocumentationEntryPointLanguageTests(unittest.TestCase):
     def test_canonical_entry_points_are_dominantly_ukrainian(self) -> None:
         for relative in check_docs.ENTRY_POINT_DOCUMENTS:
             with self.subTest(path=relative):
-                content = (ROOT / relative).read_text(encoding="utf-8")
+                content = read_text(ROOT / relative)
                 self.assertTrue(check_docs.is_ukrainian(content))
 
     def test_translation_counterpart(self) -> None:
