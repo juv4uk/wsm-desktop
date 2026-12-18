@@ -13,10 +13,13 @@ var
   Executors: TActionExecutorRegistry;
   AtomicActions: TActionRegistry;
   AtomicExecutors: TActionExecutorRegistry;
+  DuplicateIdActions: TActionRegistry;
+  DuplicateIdExecutors: TActionExecutorRegistry;
   ConnectSpecs: array[0..1] of TActionSpec;
   InvalidConnectSpecs: array[0..1] of TActionSpec;
   SingleConnectSpec: array[0..0] of TActionSpec;
   KernelSource, DeviceSource, ServiceSource, AppSource, BadSource: TActionSource;
+  DuplicateKernelSource, DuplicateDeviceSource: TActionSource;
   Action: TActionSpec;
   SavedExecutor: TActionExecutorEntry;
   Error: TActionError;
@@ -321,8 +324,8 @@ begin
 
   InvalidConnectSpecs[0] := BuildAction('service.network.new',
     'Нова дія', [acWindow]);
-  InvalidConnectSpecs[1] := BuildAction('device.atomic.first',
-    'Дублікат на другому кроці', [acWindow]);
+  InvalidConnectSpecs[1] := BuildAction('Bad.ID',
+    'Некоректний ідентифікатор на другому кроці', [acWindow]);
   Check('помилка другої дії відхиляє все під''єднання',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       InvalidConnectSpecs, 66, @ExecuteService, Error));
@@ -369,8 +372,8 @@ begin
     (ActionRegistryFindId(AtomicActions, 'service.network.existing-key') < 0));
   AtomicActions.Items[0].Shortcut := Default(TActionShortcut);
 
-  SingleConnectSpec[0] := BuildAction('service.network.pending',
-    'Очікувана дія', [acWindow]);
+  SingleConnectSpec[0] := BuildAction('device.atomic.first',
+    'Такий самий текстовий ID іншого джерела', [acWindow]);
   Check('відсутній виконавець відхиляє під''єднання',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       SingleConnectSpec, 66, nil, Error));
@@ -381,10 +384,14 @@ begin
   Check('порожній набір дій не створює порожнього джерела',
     ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       [], 66, @ExecuteService, Error) = False);
-  Check('успішне під''єднання служби після відмов відновлюється',
+  Check('атомарне під''єднання дозволяє повторний ID іншого джерела',
     ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       SingleConnectSpec, 66, @ExecuteService, Error) and
     (AtomicActions.Count = 3) and (AtomicExecutors.Count = 2));
+  Check('повторний ID між джерелами виконується власним виконавцем',
+    (ActionDispatch(AtomicActions, AtomicExecutors, ServiceSource,
+      'device.atomic.first', acWindow, ActionIndex) = adrExecuted) and
+    (LastOwner = 66) and (LastExecutor = 3));
   Check('від''єднання прибирає щойно під''єднану службу',
     ActionSourceDisconnect(AtomicActions, AtomicExecutors, ServiceSource,
       ActionsRemoved, ExecutorRemoved, Error) and
@@ -394,6 +401,37 @@ begin
   Check('невалідний контекст відмовляє без виклику',
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acIcon, ActionIndex) = adrWrongContext);
+
+  ActionRegistryInit(DuplicateIdActions);
+  ActionExecutorRegistryInit(DuplicateIdExecutors);
+  Check('створюються різні типи джерел з однаковою назвою',
+    ActionSourceCreate(askKernel, 'shared', DuplicateKernelSource, Error) and
+    ActionSourceCreate(askDevice, 'shared', DuplicateDeviceSource, Error));
+  Action := BuildAction('shared.command', 'Команда ядра', [acWindow]);
+  Check('ядро реєструє спільний текстовий ID',
+    ActionRegistryRegisterFromSource(DuplicateIdActions,
+      DuplicateKernelSource, Action, Error));
+  Action := BuildAction('shared.command', 'Команда пристрою', [acWindow]);
+  Check('драйвер може мати той самий текстовий ID',
+    ActionRegistryRegisterFromSource(DuplicateIdActions,
+      DuplicateDeviceSource, Action, Error));
+  Check('обидва власники мають власного виконавця',
+    ActionExecutorRegister(DuplicateIdExecutors, DuplicateKernelSource,
+      71, @ExecuteKernel, Error) and
+    ActionExecutorRegister(DuplicateIdExecutors, DuplicateDeviceSource,
+      72, @ExecuteDevice, Error));
+  Calls := 0;
+  Check('диспетчер знаходить команду ядра за парою власник та ID',
+    (ActionDispatch(DuplicateIdActions, DuplicateIdExecutors,
+      DuplicateKernelSource, 'shared.command', acWindow, ActionIndex) = adrExecuted) and
+    (LastExecutor = 1) and (LastOwner = 71) and (Calls = 1));
+  Check('диспетчер знаходить команду драйвера з тим самим ID',
+    (ActionDispatch(DuplicateIdActions, DuplicateIdExecutors,
+      DuplicateDeviceSource, 'shared.command', acWindow, ActionIndex) = adrExecuted) and
+    (LastExecutor = 2) and (LastOwner = 72) and (Calls = 2));
+  Check('третє джерело не може виконати чужий спільний ID',
+    ActionDispatch(DuplicateIdActions, DuplicateIdExecutors,
+      ServiceSource, 'shared.command', acWindow, ActionIndex) = adrWrongOwner);
 
   WriteLn('vy_action_dispatch selftest: ', Checks, ' перевірок, ',
     Failures, ' помилок');

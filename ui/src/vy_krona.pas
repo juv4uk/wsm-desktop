@@ -30,7 +30,23 @@ type
   public
     procedure Init;
 
-    { Атомарно під'єднує джерело, його дії та єдиного виконавця. }
+    { Починає життєвий цикл джерела до появи першої дії.
+      Потрібно для AppDefine/AppAdopt, які оголошують дії поступово. }
+    function RegisterSource(
+      const Source: TActionSource;
+      OwnerContext: LongInt;
+      Execute: TActionExecutorProc;
+      out Error: TActionError
+    ): Boolean;
+
+    { Додає одну дію вже під'єднаного джерела до спільного реєстру. }
+    function RegisterAction(
+      const Source: TActionSource;
+      const Action: TActionSpec;
+      out Error: TActionError
+    ): Boolean;
+
+    { Атомарно під'єднує джерело з готовим пакетом дій. }
     function ConnectSource(
       const Source: TActionSource;
       const Specs: array of TActionSpec;
@@ -69,6 +85,20 @@ type
     function ActionCount: LongInt;
     function ReadAction(Index: LongInt; out Action: TActionSpec): Boolean;
     function FindAction(const Identifier: string): LongInt;
+
+    { Проєкція містить лише копії дій заданого джерела у його локальному порядку.
+      Її можна передавати до пошуку/побудови меню, але зміна копії не змінює Крону. }
+    function SourceActionCount(const Source: TActionSource): LongInt;
+    function ReadSourceAction(
+      const Source: TActionSource;
+      SourceIndex: LongInt;
+      out Action: TActionSpec;
+      out RegistryIndex: LongInt
+    ): Boolean;
+    function CopySourceActions(
+      const Source: TActionSource;
+      out Snapshot: TActionRegistry
+    ): Boolean;
   end;
 
 implementation
@@ -77,6 +107,32 @@ procedure TKrona.Init;
 begin
   ActionRegistryInit(FActions);
   ActionExecutorRegistryInit(FExecutors);
+end;
+
+function TKrona.RegisterSource(
+  const Source: TActionSource;
+  OwnerContext: LongInt;
+  Execute: TActionExecutorProc;
+  out Error: TActionError
+): Boolean;
+begin
+  Result := ActionExecutorRegister(FExecutors, Source, OwnerContext,
+    Execute, Error);
+end;
+
+function TKrona.RegisterAction(
+  const Source: TActionSource;
+  const Action: TActionSpec;
+  out Error: TActionError
+): Boolean;
+begin
+  Error := '';
+  if not ActionExecutorHasSource(FExecutors, Source) then
+  begin
+    Error := 'джерело не має зареєстрованого виконавця';
+    Exit(False);
+  end;
+  Result := ActionRegistryRegisterFromSource(FActions, Source, Action, Error);
 end;
 
 function TKrona.ConnectSource(
@@ -151,6 +207,72 @@ begin
   if (FActions.Count < 0) or (FActions.Count > ActionMax) then
     Exit;
   Result := ActionRegistryFindId(FActions, Identifier);
+end;
+
+function TKrona.SourceActionCount(const Source: TActionSource): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  if not ActionSourceValid(Source) or
+     (FActions.Count < 0) or (FActions.Count > ActionMax) then
+    Exit;
+  Result := 0;
+  for I := 0 to FActions.Count - 1 do
+    if ActionSourceEqual(FActions.Items[I].Source, Source) then
+      Inc(Result);
+end;
+
+function TKrona.ReadSourceAction(
+  const Source: TActionSource;
+  SourceIndex: LongInt;
+  out Action: TActionSpec;
+  out RegistryIndex: LongInt
+): Boolean;
+var
+  I, Seen: LongInt;
+begin
+  Action := Default(TActionSpec);
+  RegistryIndex := -1;
+  Result := False;
+  if not ActionSourceValid(Source) or (SourceIndex < 0) or
+     (FActions.Count < 0) or (FActions.Count > ActionMax) then
+    Exit;
+  Seen := 0;
+  for I := 0 to FActions.Count - 1 do
+    if ActionSourceEqual(FActions.Items[I].Source, Source) then
+    begin
+      if Seen = SourceIndex then
+      begin
+        Action := FActions.Items[I];
+        RegistryIndex := I;
+        Exit(True);
+      end;
+      Inc(Seen);
+    end;
+end;
+
+function TKrona.CopySourceActions(
+  const Source: TActionSource;
+  out Snapshot: TActionRegistry
+): Boolean;
+var
+  I: LongInt;
+begin
+  ActionRegistryInit(Snapshot);
+  Result := False;
+  if not ActionSourceValid(Source) or
+     (FActions.Count < 0) or (FActions.Count > ActionMax) then
+    Exit;
+  for I := 0 to FActions.Count - 1 do
+    if ActionSourceEqual(FActions.Items[I].Source, Source) then
+    begin
+      if Snapshot.Count >= ActionMax then
+        Exit(False);
+      Snapshot.Items[Snapshot.Count] := FActions.Items[I];
+      Inc(Snapshot.Count);
+    end;
+  Result := True;
 end;
 
 end.
