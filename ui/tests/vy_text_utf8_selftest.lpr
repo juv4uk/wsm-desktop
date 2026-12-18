@@ -49,10 +49,10 @@ end;
 
 var
   S: string;
-  RawBytes, ReturnedBytes, ExpectedBytes: RawByteString;
   TextValue, Suffix, ExpectedText: TKoi8UText;
+  Buffer, SuffixBuffer, ExpectedBuffer: array[0..511] of Byte;
   ByteValue: Byte;
-  AllBytesOk: Boolean;
+  AllBytesOk, InitOk: Boolean;
   i, N: LongInt;
 
 begin
@@ -150,63 +150,64 @@ begin
     end;
   Check('мішаний текст обрізається безпечно', True);
 
-  WriteLn('== Тип внутрішнього тексту KOI8-U ==');
+  WriteLn('== Зріз внутрішнього тексту KOI8-U ==');
 
-  { Кожне значення байта — допустима позиція однобайтного KOI8-U.
-    Перевіряємо носій і CP21866, не підміняючи тест таблиці кодека. }
-  SetLength(RawBytes, 256);
+  { Зріз не володіє буфером і не перекодовує його. Кожне значення
+    00..FF має лишитися точним байтом і однією текстовою позицією. }
   for i := 0 to 255 do
-    RawBytes[i + 1] := AnsiChar(i);
-  TextValue := Koi8UTextFromBytes(RawBytes);
-  Check('усі 256 байтів мають однобайтну довжину',
-    Length(TextValue) = 256);
-  Check('рядок позначено CP21866 без перекодування',
-    StringCodePage(TextValue) = Koi8UCodePage);
-  ReturnedBytes := Koi8UTextToBytes(TextValue);
-  Check('повернення до сирих байтів зберігає CP21866',
-    StringCodePage(ReturnedBytes) = Koi8UCodePage);
-
-  AllBytesOk := Length(ReturnedBytes) = 256;
+    Buffer[i] := i;
+  InitOk := Koi8UTextInit(TextValue, @Buffer[0], 256, 512);
+  Check('ініціалізація зрізу над готовим KOI8-U буфером', InitOk);
+  Check('довжина зрізу дорівнює кількості байтів',
+    TextValue.ByteLength = 256);
+  AllBytesOk := InitOk;
   for i := 0 to 255 do
   begin
-    if (Ord(ReturnedBytes[i + 1]) <> i) or
-       (not Koi8UTextByteAt(TextValue, i, ByteValue)) or
-       (ByteValue <> i) then
+    if (not Koi8UTextByteAt(TextValue, i, ByteValue)) or
+       (ByteValue <> i) or (TextValue.Data[i] <> i) then
       AllBytesOk := False;
   end;
-  Check('усі байти 00..FF збережено без змін', AllBytesOk);
+  Check('усі байти 00..FF читаються без змін', AllBytesOk);
 
   ByteValue := $FF;
   Check('читання за кінцем відхиляється й повертає нуль',
     (not Koi8UTextByteAt(TextValue, 256, ByteValue)) and
     (ByteValue = 0));
+  Check('негативний індекс відхиляється',
+    not Koi8UTextByteAt(TextValue, -1, ByteValue));
 
-  { NUL, українські контрольні байти й верхня межа не мають
-    спеціальної обробки в байтовому контейнері. }
-  SetLength(RawBytes, 3);
-  RawBytes[1] := AnsiChar($00);
-  RawBytes[2] := AnsiChar($A4);
-  RawBytes[3] := AnsiChar($B4);
-  TextValue := Koi8UTextFromBytes(RawBytes);
-  Koi8UTextAppendByte(TextValue, $FF);
-  Suffix := Koi8UTextFromBytes(#$A6);
-  Koi8UTextAppend(TextValue, Suffix);
+  { Контрольні байти, NUL та append. }
+  Buffer[0] := $00;
+  Buffer[1] := $A4;
+  Buffer[2] := $B4;
+  Check('перевстановлення довжини лишає NUL/A4/B4',
+    Koi8UTextInit(TextValue, @Buffer[0], 3, 512));
+  Check('додавання $FF має успіх',
+    Koi8UTextAppendByte(TextValue, $FF));
+  SuffixBuffer[0] := $A6;
+  Check('ініціалізація суфікса', Koi8UTextInit(Suffix, @SuffixBuffer[0], 1, 1));
+  Check('додавання суфікса має успіх', Koi8UTextAppend(TextValue, Suffix));
 
-  SetLength(ExpectedBytes, 5);
-  ExpectedBytes[1] := AnsiChar($00);
-  ExpectedBytes[2] := AnsiChar($A4);
-  ExpectedBytes[3] := AnsiChar($B4);
-  ExpectedBytes[4] := AnsiChar($FF);
-  ExpectedBytes[5] := AnsiChar($A6);
-  ExpectedText := Koi8UTextFromBytes(ExpectedBytes);
-  ReturnedBytes := Koi8UTextToBytes(TextValue);
-  Check('додавання байта й суфікса зберігає точний порядок',
-    Koi8UTextEqual(TextValue, ExpectedText) and
-    (Length(ReturnedBytes) = Length(ExpectedBytes)));
-  Check('порівняння тексту є побайтним',
-    Koi8UTextEqual(TextValue, Koi8UTextFromBytes(ReturnedBytes)) and
-    (not Koi8UTextEqual(TextValue, Koi8UTextFromBytes(RawBytes))));
+  ExpectedBuffer[0] := $00;
+  ExpectedBuffer[1] := $A4;
+  ExpectedBuffer[2] := $B4;
+  ExpectedBuffer[3] := $FF;
+  ExpectedBuffer[4] := $A6;
+  Check('очікуваний зріз ініціалізовано',
+    Koi8UTextInit(ExpectedText, @ExpectedBuffer[0], 5, 5));
+  Check('append зберіг точні байти та їхній порядок',
+    Koi8UTextEqual(TextValue, ExpectedText));
 
+  { Переповнення має бути атомарним: ані довжина, ані байти не змінюються. }
+  Check('переповнення append відхиляється',
+    not Koi8UTextAppendByte(TextValue, $55));
+  Check('після відмови буфер і довжина не змінилися',
+    Koi8UTextEqual(TextValue, ExpectedText) and (TextValue.ByteLength = 5));
+  Check('некоректний буфер відхиляється',
+    not Koi8UTextInit(Suffix, nil, 1, 1));
+  Koi8UTextClear(TextValue);
+  Check('очищення зберігає буфер і скидає довжину',
+    (TextValue.Data = @Buffer[0]) and (TextValue.ByteLength = 0));
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
   if Failures > 0 then
