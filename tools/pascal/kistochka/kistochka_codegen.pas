@@ -1034,17 +1034,26 @@ end;
   рамці. Беремо лише те, що справді лежить у рамці (звичайна змінна чи
   параметр за значенням): посилання й сталі лишаються поза підмножиною,
   щоб не згенерувати тихо хибний код. }
-function FindOuterSymbol(Offset, Length: LongInt; out Symbol: TSymbol): Boolean;
+function FindOuterSymbol(Node: TAstNodeId; Offset, Length: LongInt;
+  out Symbol: TSymbol): Boolean;
 var
   I, K: LongInt;
 begin
   FindOuterSymbol := False;
   for I := NestingLevel - 1 downto 0 do
     for K := StaticFrames[I].Count - 1 downto 0 do
-      if (StaticFrames[I].Locals[K].Place = plFrame) and
-         SameName(StaticFrames[I].Locals[K].Offset,
-           StaticFrames[I].Locals[K].Length, Offset, Length) then
+      if SameName(StaticFrames[I].Locals[K].Offset,
+         StaticFrames[I].Locals[K].Length, Offset, Length) then
       begin
+        { Найближче лексичне ім'я затінює дальші області навіть тоді,
+          коли його різновид поки не підтриманий. Не перескакуємо через
+          var/out чи посилальний const-параметр до однойменної змінної
+          старшої області: це дало б тихо неправильне прив'язування. }
+        if StaticFrames[I].Locals[K].Place <> plFrame then
+        begin
+          Fail(ceUnsupported, Node);
+          Exit(False);
+        end;
         Symbol := StaticFrames[I].Locals[K];
         Symbol.Place := plStatic;
         Symbol.Level := NestingLevel - I;
@@ -1066,8 +1075,10 @@ begin
     Symbol := Locals[Index];
     Exit(True);
   end;
-  if FindOuterSymbol(Offset, Length, Symbol) then
+  if FindOuterSymbol(Node, Offset, Length, Symbol) then
     Exit(True);
+  if Failure <> ceNone then
+    Exit(False);
   { У тілі функції її власне ім'я — те саме, що Result: FPC дозволяє і
     `F := 1`, і `Descs[F] := ...` з читанням результату. Без цієї гілки
     читання імені в індексі відмовляло ceTypeMismatch. }
@@ -6790,7 +6801,7 @@ procedure CompileRoutine(Node: TAstNodeId);
 var
   Name, Child, Part, TypeNode, Body: TAstNodeId;
   I, Count, FrameSlots, Operation, SavedCurrent, SavedLocalCount: LongInt;
-  SavedNesting: LongInt;
+  SavedNesting, SavedResultSlot: LongInt;
   Symbol: TSymbol;
   D: LongInt;
   IsForwardDecl: Boolean;
@@ -6892,11 +6903,12 @@ begin
           { Вкладена підпрограма. Компілюємо її тут, зберігаючи стан
             батька: Current і LocalCount глобальні, і без відновлення
             батько втратив би власну рамку.
-            Захоплення зовнішніх змінних поки НЕ підтримується:
-            FindSymbol не проходить лексичні області, тож така спроба
-            впаде з ceUnknownName, а не дасть тихо хибний код. }
+            Захоплення змінних за значенням проходить через статичну
+            ланку; непідтримані посилальні параметри відхиляє
+            FindOuterSymbol, не перестрибуючи через лексичне затінення. }
           SavedCurrent := Current;
           SavedLocalCount := LocalCount;
+          SavedResultSlot := ResultSlot;
           SaveStaticFrame(SavedCurrent, Child);
           if Failure = ceNone then
           begin
@@ -6905,6 +6917,10 @@ begin
             CompileRoutine(Child);
             NestingLevel := SavedNesting;
           end;
+          { DeclareRoutineHeader вкладеної функції змінює глобальний
+            ResultSlot. Після повернення батько має знову бачити власний
+            слот результату, зокрема коли дитина повертає запис. }
+          ResultSlot := SavedResultSlot;
           Current := SavedCurrent;
           if Failure = ceNone then
             RestoreStaticFrame(SavedCurrent);

@@ -24,7 +24,7 @@ var
   begin
     { Сусід: рамка обвідної береться з власної ланки, а не з rbp. }
     Bump(1);
-    Inner := Base + 1;
+    Inner := Base + A + 1;
   end;
 
   function Deep: LongInt;
@@ -52,5 +52,5 @@ end;
 
 begin
   Total := Outer(5);
-  if Total <> 101 then Halt(1);
+  if Total <> 116 then Halt(1);
 end.
