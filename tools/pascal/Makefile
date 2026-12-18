@@ -477,6 +477,11 @@ bazar-narinfo-route-selftest: bazar_narinfo_route_selftest.pas bazar_narinfo_rou
 
 KISTOCHKA_SIZE_FLAGS ?= -CX -XX -Xs
 
+kistochka-corpus-bench: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
+	mkdir -p ../../build/fpc/kistochka-test
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
+	sh kistochka/tests/corpus_bench.sh ../../build/fpc/kistochka-test/kistochka ../../kernel/src
+
 kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
 	sh kistochka/tests/grammar-diagrams.sh
