@@ -181,7 +181,7 @@ begin
   Buffer[1] := $A4;
   Buffer[2] := $B4;
   Check('перевстановлення довжини лишає NUL/A4/B4',
-    Koi8UTextInit(TextValue, @Buffer[0], 3, 512));
+    Koi8UTextInit(TextValue, @Buffer[0], 3, 5));
   Check('додавання $FF має успіх',
     Koi8UTextAppendByte(TextValue, $FF));
   SuffixBuffer[0] := $A6;
