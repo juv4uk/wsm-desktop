@@ -53,17 +53,36 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends fp-compiler
           test "$(fpc -iV)" = "3.2.2"
 
+      - name: Fetch and pin the upstream KOI8-U compiler map
+        shell: bash
+        run: |
+          set -euo pipefail
+          map_dir="$RUNNER_TEMP/fpc-koi8u-map-3.2.2"
+          mkdir -p "$map_dir"
+          curl --fail --location --silent --show-error --retry 3 \
+            -o "$map_dir/upstream-koi8-u.txt" \
+            "https://gitlab.com/freepascal.org/fpc/source/-/raw/0d122c49534b480be9284c21bd60b53d99904346/rtl/ucmaps/koi8-u.txt"
+          printf '%s  %s\\n' \
+            "854bad6ab67c3644c7b60758cff3d0f30eb54dc45a354c3e5ce470da4015f042" \
+            "$map_dir/upstream-koi8-u.txt" | sha256sum -c
+          cp "$map_dir/upstream-koi8-u.txt" "$map_dir/21866.txt"
+
       - name: Compile and run bridge self-test
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p build/apchxi-koi8u/fpc-3.2.2
-          fpc -Mobjfpc -Sh -O2 -vewn -Fu"tools/pascal" \
-            -FU"build/apchxi-koi8u/fpc-3.2.2" \
-            -FE"build/apchxi-koi8u/fpc-3.2.2" \
-            -o"build/apchxi-koi8u/fpc-3.2.2/apchxi_koi8u_selftest" \
-            tools/pascal/apchxi_koi8u_selftest.pas
-          build/apchxi-koi8u/fpc-3.2.2/apchxi_koi8u_selftest
+          map_dir="$RUNNER_TEMP/fpc-koi8u-map-3.2.2"
+          out="$RUNNER_TEMP/apchxi-koi8u-3.2.2"
+          mkdir -p "$out"
+          (
+            cd "$map_dir"
+            fpc -Fm21866 -Fc21866 -Mobjfpc -Sh -O2 -vewn \
+              -Fu"$GITHUB_WORKSPACE/tools/pascal" \
+              -FU"$out" -FE"$out" \
+              -o"$out/apchxi_koi8u_selftest" \
+              "$GITHUB_WORKSPACE/tools/pascal/apchxi_koi8u_selftest.pas"
+          )
+          "$out/apchxi_koi8u_selftest"
 
   fpc-3-3-1:
     name: FPC 3.3.1 — APCHXI/KOI8-U bridge
@@ -84,14 +103,33 @@ jobs:
           set -euo pipefail
           test "$(fpc -iV)" = "3.3.1"
 
+      - name: Fetch and pin the upstream KOI8-U compiler map
+        shell: bash
+        run: |
+          set -euo pipefail
+          map_dir="$RUNNER_TEMP/fpc-koi8u-map-3.3.1"
+          mkdir -p "$map_dir"
+          curl --fail --location --silent --show-error --retry 3 \
+            -o "$map_dir/upstream-koi8-u.txt" \
+            "https://gitlab.com/freepascal.org/fpc/source/-/raw/9f09d0a4273d3a5430196b8404a32978938af0c1/rtl/ucmaps/koi8-u.txt"
+          printf '%s  %s\\n' \
+            "854bad6ab67c3644c7b60758cff3d0f30eb54dc45a354c3e5ce470da4015f042" \
+            "$map_dir/upstream-koi8-u.txt" | sha256sum -c
+          cp "$map_dir/upstream-koi8-u.txt" "$map_dir/21866.txt"
+
       - name: Compile and run bridge self-test
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p build/apchxi-koi8u/fpc-3.3.1
-          fpc -Mobjfpc -Sh -O2 -vewn -Fu"tools/pascal" \
-            -FU"build/apchxi-koi8u/fpc-3.3.1" \
-            -FE"build/apchxi-koi8u/fpc-3.3.1" \
-            -o"build/apchxi-koi8u/fpc-3.3.1/apchxi_koi8u_selftest" \
-            tools/pascal/apchxi_koi8u_selftest.pas
-          build/apchxi-koi8u/fpc-3.3.1/apchxi_koi8u_selftest
+          map_dir="$RUNNER_TEMP/fpc-koi8u-map-3.3.1"
+          out="$RUNNER_TEMP/apchxi-koi8u-3.3.1"
+          mkdir -p "$out"
+          (
+            cd "$map_dir"
+            fpc -Fm21866 -Fc21866 -Mobjfpc -Sh -O2 -vewn \
+              -Fu"$GITHUB_WORKSPACE/tools/pascal" \
+              -FU"$out" -FE"$out" \
+              -o"$out/apchxi_koi8u_selftest" \
+              "$GITHUB_WORKSPACE/tools/pascal/apchxi_koi8u_selftest.pas"
+          )
+          "$out/apchxi_koi8u_selftest"
