@@ -11,6 +11,11 @@ import argparse
 import re
 import sys
 from pathlib import Path
+
+from check_scheme_syntax import read_scheme_source
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -321,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     lock_path = args.lock or default_lock(args.policy)
     try:
-        text = lock_path.read_text(encoding="utf-8")
+        text =read_source( lock_path)
     except OSError as exc:
         print(
             f"check-channels: cannot read {lock_path} for {args.policy} policy: {exc}",
