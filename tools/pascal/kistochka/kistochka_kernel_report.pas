@@ -46,7 +46,53 @@ begin
   end;
 end;
 
-function ProbeCodegen(Source: PChar; SourceLength: LongInt;
+type
+  TDepArenas = array[0..KISTOCHKA_MAX_MODULES - 1] of TAstArena;
+
+var
+  { Поза стеком: кожна арена — 1,5 МБ. }
+  DepArenas: TDepArenas;
+  DepRoots: array[0..KISTOCHKA_MAX_MODULES - 1] of TAstNodeId;
+  DepSources: array[0..KISTOCHKA_MAX_MODULES - 1] of AnsiString;
+
+{ Імена з `uses`. Текст беремо грубо, бо розділ uses стоїть на початку. }
+function UsesNames(const Text: AnsiString): TStringList;
+var
+  I, J: LongInt;
+  S, Line, Name: AnsiString;
+  InUses: Boolean;
+begin
+  Result := TStringList.Create;
+  S := Text;
+  InUses := False;
+  I := 1;
+  while I <= Length(S) do
+  begin
+    J := I;
+    while (J <= Length(S)) and (S[J] <> #10) do Inc(J);
+    Line := Copy(S, I, J - I);
+    I := J + 1;
+    if Pos('uses', LowerCase(string(Line))) > 0 then InUses := True;
+    if InUses then
+    begin
+      if Pos(';', Line) > 0 then InUses := False;
+      Name := StringReplace(string(Line), 'uses', '', [rfReplaceAll]);
+      Name := StringReplace(Name, ';', '', [rfReplaceAll]);
+      Name := StringReplace(Name, '{', '', [rfReplaceAll]);
+      Name := StringReplace(Name, '}', '', [rfReplaceAll]);
+      Name := Trim(Name);
+      if (Name <> '') and (Name[1] in ['a'..'z', 'A'..'Z']) then
+      begin
+        J := Pos(',', Name);
+        if J > 0 then Name := Copy(Name, 1, J - 1);
+        Name := Trim(Name);
+        if Name <> '' then Result.Add(LowerCase(Name));
+      end;
+    end;
+  end;
+end;
+
+function ProbeCodegen(const Dir: string; Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; Root: TAstNodeId;
   out Error: TCodeError; out ErrorOffset, ErrorModule: LongInt): Boolean;
 var
@@ -57,6 +103,10 @@ var
   ProgramSource: AnsiString;
   Image: TImage;
   ImageLength: LongInt;
+  Names: TStringList;
+  DepText: TStringList;
+  DepPath: string;
+  I, Count, Main: LongInt;
 begin
   Result := False;
   Error := ceNone;
@@ -66,19 +116,58 @@ begin
   if not ParseSourceWithAst(PChar(ProgramSource), Length(ProgramSource),
     ProgramArena, ProgramRoot, ProgramError) then
     Exit;
-  Modules[0].Source := Source;
-  Modules[0].SourceLength := SourceLength;
-  Modules[0].Arena := @Arena;
-  Modules[0].Root := Root;
-  Modules[1].Source := PChar(ProgramSource);
-  Modules[1].SourceLength := Length(ProgramSource);
-  Modules[1].Arena := @ProgramArena;
-  Modules[1].Root := ProgramRoot;
-  Result := GenerateElfModules(Modules, 2, Image, ImageLength, Error,
+
+  { Залежності йдуть ПЕРЕД файлом під тестом: шлюз uses дивиться лише
+    на Modules[0..Index-1], тож при Index = 0 він не бачив нічого і
+    будь-яке ім'я в uses ставало «невідомим». Через це звіт показував
+    ceUnknownName там, де його немає. }
+  Count := 0;
+  Names := UsesNames(AnsiString(Source));
+  try
+    for I := 0 to Names.Count - 1 do
+    begin
+      if Count >= KISTOCHKA_MAX_MODULES - 2 then Break;
+      DepPath := IncludeTrailingPathDelimiter(Dir) + Names[I] + '.pas';
+      if not FileExists(DepPath) then Continue;
+      DepText := TStringList.Create;
+      try
+        DepText.LoadFromFile(DepPath);
+        DepSources[Count] := AnsiString(DepText.Text);
+      finally
+        DepText.Free;
+      end;
+      if not ParseSourceWithAst(PChar(DepSources[Count]),
+        Length(DepSources[Count]), DepArenas[Count], DepRoots[Count],
+        ProgramError) then
+        Continue;
+      Modules[Count].Source := PChar(DepSources[Count]);
+      Modules[Count].SourceLength := Length(DepSources[Count]);
+      Modules[Count].Arena := @DepArenas[Count];
+      Modules[Count].Root := DepRoots[Count];
+      Inc(Count);
+    end;
+  finally
+    Names.Free;
+  end;
+
+  Main := Count;
+  Modules[Main].Source := Source;
+  Modules[Main].SourceLength := SourceLength;
+  Modules[Main].Arena := @Arena;
+  Modules[Main].Root := Root;
+  Inc(Count);
+
+  Modules[Count].Source := PChar(ProgramSource);
+  Modules[Count].SourceLength := Length(ProgramSource);
+  Modules[Count].Arena := @ProgramArena;
+  Modules[Count].Root := ProgramRoot;
+  Inc(Count);
+
+  Result := GenerateElfModules(Modules, Count, Image, ImageLength, Error,
     ErrorOffset, ErrorModule);
 end;
 
-procedure OneFile(const Path: string);
+procedure OneFile(const Dir, Path: string);
 var
   F: TStringList;
   SourceText: AnsiString;
@@ -105,7 +194,7 @@ begin
       Exit;
     end;
     Inc(ParseOk);
-    if ProbeCodegen(PChar(SourceText), Length(SourceText), Arena, Root,
+    if ProbeCodegen(Dir, PChar(SourceText), Length(SourceText), Arena, Root,
       CodeError, ErrorOffset, ErrorModule) then
     begin
       Inc(CodegenOk);
@@ -159,7 +248,7 @@ begin
     Files.Sort;
     WriteLn('== Покриття Кісточки: ', Directory, ' ==');
     for I := 0 to Files.Count - 1 do
-      OneFile(Files[I]);
+      OneFile(Directory, Files[I]);
   finally
     Files.Free;
   end;
