@@ -155,6 +155,8 @@ type
     { Оголошена forward, тіла ще нема: Position = -1, виклики чекають на виправлення. }
     IsForward: Boolean;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
+    { Параметр оголошено const: передати далі можна, писати — ні. }
+    ParamReadOnly: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
   end;
 
@@ -1936,7 +1938,8 @@ begin
 end;
 
 { Аргумент var — місце (змінна, елемент, поле) того ж типу, без дужок. }
-procedure ReferenceArgument(Node: TAstNodeId; D: LongInt);
+procedure ReferenceArgument(Node: TAstNodeId; D: LongInt;
+  AllowReadOnly: Boolean);
 var
   ArgDesc: LongInt;
   Writable: Boolean;
@@ -1951,7 +1954,10 @@ begin
     Exit;
   end;
   Designator(Node, ArgDesc, Writable);
-  if (Failure = ceNone) and ((ArgDesc <> D) or not Writable) then
+  { const-параметр можна передати далі в const: читати дозволено.
+    У var — ні, інакше сталу передали б туди, де її змінять. }
+  if (Failure = ceNone) and
+     ((ArgDesc <> D) or ((not Writable) and not AllowReadOnly)) then
     Fail(ceTypeMismatch, Node);
 end;
 
@@ -1995,7 +2001,8 @@ begin
       Exit;
     end;
     if Routines[Routine].ByReference[Count] then
-      ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count])
+      ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count],
+        Routines[Routine].ParamReadOnly[Count])
     else
       ExpressionForDesc(Argument, Routines[Routine].ParameterDesc[Count]);
     Emit($50);                           { push rax }
@@ -5045,7 +5052,7 @@ begin
        ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
         (Operation <> Ord(tkVar))) or
        ((Descs[D].Kind in [dkArray, dkRecord]) and
-        (Operation <> Ord(tkVar))) then
+        (Operation <> Ord(tkVar)) and (Operation <> Ord(tkConst))) then
     begin
       Fail(ceUnsupported, Child);
       Exit;
@@ -5059,7 +5066,11 @@ begin
         Fail(ceTooLarge, Part);
         Exit;
       end;
-      Routines[Current].ByReference[Count] := Operation = Ord(tkVar);
+      Routines[Current].ByReference[Count] :=
+        (Operation = Ord(tkVar)) or
+        ((Operation = Ord(tkConst)) and
+         (Descs[D].Kind in [dkArray, dkRecord]));
+      Routines[Current].ParamReadOnly[Count] := Operation = Ord(tkConst);
       Routines[Current].ParameterDesc[Count] := D;
       Inc(Routines[Current].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;
@@ -5107,7 +5118,11 @@ begin
       Symbol.Desc := D;
       Symbol.Displacement := I;
       Symbol.Place := plFrame;
-      if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) then
+      { const-агрегат читаємо через вказівник, як var: інакше тіло
+        бере локальну копію, якої ніхто не заповнював. }
+      if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) or
+         ((Operation = Ord(tkConst)) and
+          (Descs[D].Kind in [dkArray, dkRecord])) then
         Symbol.Place := plReference;
       Symbol.ReadOnly := Operation = Ord(tkConst);
       AddLocal(Body, Symbol);
