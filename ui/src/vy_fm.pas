@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п▓п╦я┬п╫я▐ п п╬п╪п╟п╫п╢п╣я─: п╢п╡п╬п©п╟п╫п╣п╩я▄п╫п╦п╧ я└п╟п╧п╩п╬п╡п╦п╧ п╪п╣п╫п╣п╢п╤п╣я─ я▐п╨ п©я─п╬пЁя─п╟п╪п╟ я│п╦я│я┌п╣п╪п╦ (ADR 0015).
-  п╒я┐я┌ п╩п╦я┬п╣ п╪п╬п╢п╣п╩я▄ я√ п╪п╟п╩я▌п╡п╟п╫п╫я▐, п╠п╣п╥ п╡п╦п╨п╩п╦п╨я┐ я└п╟п╧п╩п╬п╡п╬я≈ я│п╦я│я┌п╣п╪п╦ п·п║: п╢п╤п╣я─п╣п╩п╬ я└п╟п╧п╩я√п╡ я├п╣
-  п╟п╠я│я┌я─п╟п╨я┌п╫п╦п╧ п╨п╩п╟я│ TFs. п■п╩я▐ п©п╣я─п╣п╡я√я─п╬п╨ я■ TMemFs я┐ п©п╟п╪'я▐я┌я√; я│п©я─п╟п╡п╤п╫я▌ я└п╟п╧п╩п╬п╡я┐ я│п╦я│я┌п╣п╪я┐
-  п©я√п╢п╨п╩я▌я┤п╟я┌п╦п╪я┐я┌я▄ я│п╦я│я┌п╣п╪п╫п╦п╪п╦ п╡п╦п╨п╩п╦п╨п╟п╪п╦ п©я√п╥п╫я√я┬п╣ п╧ п╩п╦я┬п╣ п╡ QEMU.
+  Вишня Командер: двопанельний файловий менеджер як програма системи (ADR 0015).
+  Тут лише модель ╕ малювання, без виклику файлово╖ системи ОС: джерело файл╕в це
+  абстрактний клас TFs. Для перев╕рок ╓ TMemFs у пам'ят╕; справжню файлову систему
+  п╕дключатимуть системними викликами п╕зн╕ше й лише в QEMU.
 
-  п▒п╣п╥п©п╣п╨п╟ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪: п╤п╬п╢п╫п╟ п╢я√я▐ п╫п╣ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐ п╠п╣п╥ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ (Request, п©п╬я┌я√п╪
-  Confirm); я√я│п╫я┐я▌я┤я√ я└п╟п╧п╩п╦ п╫я√п╨п╬п╩п╦ п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я▌я┌я▄я│я▐ (п╨п╬п╫я└п╩я√п╨я┌п╦ п©я─п╬п©я┐я│п╨п╟я▌я┌я▄я│я▐ п╧
-  я─п╟я┘я┐я▌я┌я▄я│я▐); б╚п╡п╦п╢п╟п╩п╦я┌п╦б╩ я├п╣ п©п╣я─п╣п╪я√я┴п╣п╫п╫я▐ п╡ п п╬я┬п╦п╨; п╨п╬п╤п╫я┐ п╢я√я▌ п╪п╬п╤п╫п╟ я│п╨п╟я│я┐п╡п╟я┌п╦ (Undo).
-  п├п╢п╣я▐ п╢п╡п╬я┘ п©п╟п╫п╣п╩п╣п╧ п╫п╟п╩п╣п╤п╦я┌я▄ п╨п╩п╟я│п╦я┤п╫п╦п╪ п╪п╣п╫п╣п╢п╤п╣я─п╟п╪; п╨п╬п╢ п╫п╟п©п╦я│п╟п╫п╬ п╥ п╫я┐п╩я▐.
+  Безпека за замовчуванням: жодна д╕я не викону╓ться без п╕дтвердження (Request, пот╕м
+  Confirm); ╕снуюч╕ файли н╕коли не перезаписуються (конфл╕кти пропускаються й
+  рахуються); ~видалити~ це перем╕щення в Кошик; кожну д╕ю можна скасувати (Undo).
+  ╤дея двох панелей належить класичним менеджерам; код написано з нуля.
 }
 unit vy_fm;
 
@@ -25,9 +25,9 @@ const
   TrashLogMax = 256;
   UndoMax = 32;
   UndoItems = 64;
-  ViewMax = 65536;       { я│п╨я√п╩я▄п╨п╦ п╠п╟п╧я┌я√п╡ я└п╟п╧п╩п╟ я┤п╦я┌п╟я■я┌я▄я│я▐ п╢п╩я▐ п©п╣я─п╣пЁп╩я▐п╢я┐ }
-  ViewLines = 2000;      { я│п╨я√п╩я▄п╨п╦ я─я▐п╢п╨я√п╡ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ }
-  ViewLineMax = 240;     { п╢п╬п╡я┬я√ я─я▐п╢п╨п╦ п╬п╠я─я√п╥п╟я▌я┌я▄я│я▐ }
+  ViewMax = 65536;       { ск╕льки байт╕в файла чита╓ться для перегляду }
+  ViewLines = 2000;      { ск╕льки рядк╕в збер╕га╓ться }
+  ViewLineMax = 240;     { довш╕ рядки обр╕заються }
 
 type
   TEntry = record
@@ -37,31 +37,31 @@ type
   end;
   TEntryArray = array of TEntry;
 
-  { п■п╤п╣я─п╣п╩п╬ я└п╟п╧п╩я√п╡. п╗п╩я▐я┘п╦ п╥ '/', п╨п╬я─я√п╫я▄ '/'. }
+  { Джерело файл╕в. Шляхи з '/', кор╕нь '/'. }
   TFs = class
   public
-    { п⌡п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐: п п╬п╪п╟п╫п╢п╣я─ п╫п╣ п©я─п╬п©п╬п╫я┐я■ п╧ п╫п╣ п╡п╦п╨п╬п╫я┐я■ п╤п╬п╢п╫п╦я┘ п╢я√п╧ п╫п╟п╢ я┌п╟п╨п╬я▌ я│п╦я│я┌п╣п╪п╬я▌. }
+    { Лише читання: Командер не пропону╓ й не викону╓ жодних д╕й над такою системою. }
     function ReadOnly: Boolean; virtual;
-    { п·я│я┌п╟п╫п╫я√п╧ List п╡я√п╢п╢п╟п╡ п╫п╣ п╡я│я√ п╥п╟п©п╦я│п╦ (я≈я┘ п╠я√п╩я▄я┬п╣ п╥п╟ EntryMax). }
+    { Останн╕й List в╕ддав не вс╕ записи (╖х б╕льше за EntryMax). }
     function Truncated: Boolean; virtual;
-    { п÷п╣я─я┬я√ Max п╠п╟п╧я┌я√п╡ п╥п╡п╦я┤п╟п╧п╫п╬пЁп╬ я└п╟п╧п╩п╟ п╢п╩я▐ п©п╣я─п╣пЁп╩я▐п╢я┐. п÷п╬п╡п╣я─я┌п╟я■ '' п╟п╠п╬ п╬п©п╦я│ п©п╬п╪п╦п╩п╨п╦; п╫я√п╨п╬п╩п╦ п╫п╣
-      п©п╦я┬п╣ п╧ п╫п╣ п╡п╦п╨п╬п╫я┐я■. п≈п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ п©п╣я─п╣пЁп╩я▐п╢ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧. }
+    { Перш╕ Max байт╕в звичайного файла для перегляду. Поверта╓ '' або опис помилки; н╕коли не
+      пише й не викону╓. За замовчуванням перегляд недоступний. }
     function ReadHead(const P: string; Max: LongInt; out Text: string): string; virtual;
     function List(const Dir: string; out E: TEntryArray): Boolean; virtual; abstract;
     function Exists(const P: string): Boolean; virtual; abstract;
     function IsDir(const P: string): Boolean; virtual; abstract;
     function MakeDir(const P: string): Boolean; virtual; abstract;
-    { п п╬п©я√я▌я■ я└п╟п╧п╩ п╟п╠п╬ п╨п╟я┌п╟п╩п╬пЁ я√п╥ п╡п╪я√я│я┌п╬п╪; п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я■ я√я│п╫я┐я▌я┤п╣. }
+    { Коп╕ю╓ файл або каталог ╕з вм╕стом; не перезапису╓ ╕снуюче. }
     function Copy(const Src, Dst: string): Boolean; virtual; abstract;
     function Move(const Src, Dst: string): Boolean; virtual; abstract;
-    { п·я│я┌п╟я┌п╬я┤п╫п╣ п╡п╦п╢п╟п╩п╣п╫п╫я▐ (п©п╬я─п╬п╤п╫я√п╧ п╨п╟я┌п╟п╩п╬пЁ п╟п╠п╬ я└п╟п╧п╩); п п╬п╪п╟п╫п╢п╣я─ п╨п╬я─п╦я│я┌я┐я■я┌я▄я│я▐ п╫п╦п╪ п╩п╦я┬п╣
-      п╢п╩я▐ я│п╨п╟я│я┐п╡п╟п╫п╫я▐ п╡п╩п╟я│п╫п╬пЁп╬ я│я┌п╡п╬я─п╣п╫п╫я▐. }
+    { Остаточне видалення (порожн╕й каталог або файл); Командер користу╓ться ним лише
+      для скасування власного створення. }
     function Remove(const P: string): Boolean; virtual; abstract;
-    { п║п╨я√п╩я▄п╨п╦ п╠п╟п╧я┌я√п╡ п╡я√п╩я▄п╫п╬; -1, я▐п╨я┴п╬ я│п╦я│я┌п╣п╪п╟ я├я▄п╬пЁп╬ п╫п╣ п╥п╫п╟я■ (я┌п╬п╢я√ п╪я√я│я├п╣ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐). }
+    { Ск╕льки байт╕в в╕льно; -1, якщо система цього не зна╓ (тод╕ м╕сце не перев╕ря╓ться). }
     function FreeBytes: Int64; virtual;
   end;
 
-  { п╓п╟п╧п╩п╬п╡п╟ я│п╦я│я┌п╣п╪п╟ п╡ п©п╟п╪'я▐я┌я√ п╢п╩я▐ п©п╣я─п╣п╡я√я─п╬п╨. }
+  { Файлова система в пам'ят╕ для перев╕рок. }
   TMemFs = class(TFs)
   private
     FPath: array of string;
@@ -86,12 +86,12 @@ type
 
   TPanel = record
     Path: string;
-    E: TEntryArray;       { E[0] я├п╣ б╚..б╩, я▐п╨я┴п╬ я┬п╩я▐я┘ п╫п╣ п╨п╬я─я√п╫я▄ }
+    E: TEntryArray;       { E[0] це ~..~, якщо шлях не кор╕нь }
     Count: LongInt;
     Cursor, Top: LongInt;
     Marked: array[0..EntryMax - 1] of Boolean;
-    Rows: LongInt;        { я│п╨я√п╩я▄п╨п╦ я─я▐п╢п╨я√п╡ п╡п╦п╢п╫п╬ (п╥п╟п╢п╟я■ п╪п╟п╩я▌п╡п╟п╫п╫я▐) }
-    More: Boolean;        { я┐ п╨п╟я┌п╟п╩п╬п╥я√ п╠я√п╩я▄я┬п╣ п╥п╟п©п╦я│я√п╡, п╫я√п╤ п©п╬п╨п╟п╥п╟п╫п╬ (EntryMax) }
+    Rows: LongInt;        { ск╕льки рядк╕в видно (зада╓ малювання) }
+    More: Boolean;        { у каталоз╕ б╕льше запис╕в, н╕ж показано (EntryMax) }
   end;
 
   TOpKind = (opNone, opCopy, opMove, opDelete, opMkDir, opEmptyTrash);
@@ -101,49 +101,49 @@ type
     N: LongInt;
     Src: array[0..PendMax - 1] of string;
     Dst: array[0..PendMax - 1] of string;
-    Conflicts: LongInt;    { я│п╨я√п╩я▄п╨п╦ я├я√п╩п╣п╧ я┐п╤п╣ я√я│п╫я┐я■: я≈я┘ п╠я┐п╢п╣ п©я─п╬п©я┐я┴п╣п╫п╬ }
+    Conflicts: LongInt;    { ск╕льки ц╕лей уже ╕сну╓: ╖х буде пропущено }
   end;
 
   TUndoItem = record
     Kind: TOpKind;
-    A, B: string;         { п╢п╩я▐ п©п╣я─п╣п╪я√я┴п╣п╫п╫я▐: A я├п╣ п╢п╣ п╠я┐п╩п╬, B п╢п╣ я┌п╣п©п╣я─ }
+    A, B: string;         { для перем╕щення: A це де було, B де тепер }
   end;
   TUndoBatch = record
     N: LongInt;
     Item: array[0..UndoItems - 1] of TUndoItem;
   end;
 
-  { п·п╠п╪п╣п╤п╣п╫п╦п╧ я─я▐п╢п╬п╨ п╢п╩я▐ п╨п╬я─п╬я┌п╨п╦я┘ п©я√п╢п©п╦я│я√п╡. п═п╟я┌я┤п╣я┌ п©я√п╢п╪п╫п╬п╤п╦п╫п╦ я─п╟я┘я┐я■ п╩п╦я┬п╣
-    п╫п╣п╬п╠п╪п╣п╤п╣п╫я√ я─я▐п╢п╨п╦, я┌п╬п╤ я┌я─п╦п╪п╟я■п╪п╬ п©я√п╢п©п╦я│п╦ п╡я┐п╥я▄п╨п╦п╪п╦. }
+  { Обмежений рядок для коротких п╕дпис╕в. Ратчет п╕дмножини раху╓ лише
+    необмежен╕ рядки, тож трима╓мо п╕дписи вузькими. }
   TFmShort = string[63];
 
   TCommander = class
   public
     Fs: TFs;
-    Trash: string;        { п╨п╟я┌п╟п╩п╬пЁ п п╬я┬п╦п╨п╟; я│я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╥п╟ п©п╬я┌я─п╣п╠п╦ }
+    Trash: string;        { каталог Кошика; створю╓ться за потреби }
     Panel: array[0..1] of TPanel;
     Active: LongInt;
     Pend: TPending;
-    LastDone, LastSkipped: LongInt;   { п©я√п╢я│я┐п╪п╬п╨ п╬я│я┌п╟п╫п╫я▄п╬я≈ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬я≈ п╢я√я≈ }
-    { п║п╪я√я┌п╫п╦п╨: я─п╣п╤п╦п╪ я│п©п╬я─п╬п╤п╫п╣п╫п╫я▐ (0 п╩п╦я┬п╣ п╡я─я┐я┤п╫я┐, 1 п╨п╬п╩п╦ п╠я─п╟п╨я┐я■ п╪я√я│я├я▐, 2 п╥п╟ п╪п╣п╤п╟п╪п╦), п╪п╣п╤я√,
-      я│п╨я√п╩я▄п╨п╦ п©я─п╦п╠я─п╟п╫п╬ п╬я│я┌п╟п╫п╫я▄п╬я▌ п╢я√я■я▌ п╧ я│п╨я√п╩я▄п╨п╦ п©я─п╣п╢п╪п╣я┌я√п╡ я┐ я│п╪я√я┌п╫п╦п╨я┐ п©п╣я─п╣п╢ я─я┐я┤п╫п╦п╪ я│п©п╬я─п╬п╤п╫п╣п╫п╫я▐п╪. }
+    LastDone, LastSkipped: LongInt;   { п╕дсумок останньо╖ п╕дтверджено╖ д╕╖ }
+    { См╕тник: режим спорожнення (0 лише вручну, 1 коли браку╓ м╕сця, 2 за межами), меж╕,
+      ск╕льки прибрано останньою д╕╓ю й ск╕льки предмет╕в у см╕тнику перед ручним спорожненням. }
     TrashMode, TrashMaxMB, TrashMaxItems: LongInt;
     LastPurged: LongInt;
     LastPurgedBytes: Int64;
-    { п÷п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п©я─п╬ п╬я│я┌п╟п╫п╫я▌ п╢я√я▌, п╡п╤п╣ я│п╩п╬п╡п╟п╪п╦ п╧ п©п╬п╡п╫я√я│я┌я▌.
-      п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ Б─■ я│п╨п╟п╥п╟я┌п╦ п╫я√я┤п╬пЁп╬ п╫п╣ я┌я─п╣п╠п╟. }
+    { Пов╕домлення про останню д╕ю, вже словами й повн╕стю.
+      Порожн╕й рядок - сказати н╕чого не треба. }
     LastFailText: TFmShort;
     TrashCount: LongInt;
-    TrashSeq: LongInt;                { п╫п╬п╪п╣я─ п╬я│я┌п╟п╫п╫я▄п╬пЁп╬ п╡п╦п╢п╟п╩п╣п╫п╫я▐: б╚п╫п╟п╧я│я┌п╟я─я√я┬п╣ п©п╣я─я┬п╦п╪б╩ }
+    TrashSeq: LongInt;                { номер останнього видалення: ~найстар╕ше першим~ }
     TrashLogN: LongInt;
     TrashLogPath: array[0..TrashLogMax - 1] of string;
     TrashLogSeq: array[0..TrashLogMax - 1] of LongInt;
     UndoStack: array[0..UndoMax - 1] of TUndoBatch;
     UndoN: LongInt;
-    { п÷п╣я─п╣пЁп╩я▐п╢ я└п╟п╧п╩п╟ (п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐): п╥п╟п╪я√я│я┌я▄ п©п╟п╫п╣п╩п╣п╧ п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐ я┌п╣п╨я│я┌. }
+    { Перегляд файла (лише читання): зам╕сть панелей показу╓ться текст. }
     Viewing: Boolean;
     ViewTitle: string;
-    ViewNote: string;           { б╚п╢п╡я√п╧п╨п╬п╡п╦п╧ я└п╟п╧п╩б╩, б╚п©п╬п╨п╟п╥п╟п╫п╬ п©п╣я─я┬я√ 64 п б╩, п©п╬п╪п╦п╩п╨п╟ п╟п╠п╬ '' }
+    ViewNote: string;           { ~дв╕йковий файл~, ~показано перш╕ 64 К~, помилка або '' }
     ViewLine: array of string;
     ViewTop, ViewRows: LongInt;
     constructor Create(AFs: TFs);
@@ -151,22 +151,22 @@ type
     procedure GoTo_(P: LongInt; const Path: string);
     function Other: LongInt;
     function CursorPath(P: LongInt): string;
-    { п═я┐я┘ я√ п╡п╦п╠я√я─ }
+    { Рух ╕ виб╕р }
     procedure Move(P, Delta: LongInt);
     procedure Home(P: LongInt);
     procedure EndKey(P: LongInt);
-    procedure Enter(P: LongInt);        { я┐ п╨п╟я┌п╟п╩п╬пЁ п╟п╠п╬ п╫п╟пЁп╬я─я┐ я┤п╣я─п╣п╥ б╚..б╩; п╫п╟ я└п╟п╧п╩я√ п╡я√п╢п╨я─п╦п╡п╟я■ п©п╣я─п╣пЁп╩я▐п╢ }
+    procedure Enter(P: LongInt);        { у каталог або нагору через ~..~; на файл╕ в╕дкрива╓ перегляд }
     procedure OpenView(P: LongInt);
     procedure CloseView;
-    procedure Up(P: LongInt);           { п╫п╟ я─я√п╡п╣п╫я▄ п╡п╦я┴п╣ }
+    procedure Up(P: LongInt);           { на р╕вень вище }
     procedure ToggleMark(P: LongInt);
     procedure SwitchPanel;
-    { п■я√я≈: Request п╥п╠п╦я─п╟я■ п©п╣я─п╣п╩я√п╨ я√ п╨п╬п╫я└п╩я√п╨я┌п╦, Confirm п╡п╦п╨п╬п╫я┐я■, Cancel п╡я√п╢п╨п╦п╢п╟я■. }
+    { Д╕╖: Request збира╓ перел╕к ╕ конфл╕кти, Confirm викону╓, Cancel в╕дкида╓. }
     function RequestCopy: Boolean;
     function RequestMove: Boolean;
     function RequestDelete: Boolean;
     function RequestMkDir(const Name: string): Boolean;
-    { п║п©п╬я─п╬п╤п╫п╣п╫п╫я▐ я│п╪я√я┌п╫п╦п╨п╟ п╫п╟п╥п╟п╡п╤п╢п╦; п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐ п©я√я│п╩я▐ Confirm я√ п╫п╣ я│п╨п╟я│п╬п╡я┐я■я┌я▄я│я▐. }
+    { Спорожнення см╕тника назавжди; викону╓ться п╕сля Confirm ╕ не скасову╓ться. }
     function RequestEmptyTrash: Boolean;
     procedure Confirm;
     procedure Cancel;
@@ -177,31 +177,31 @@ type
 function JoinPath(const Dir, Name: string): string;
 function ParentPath(const P: string): string;
 function BaseName(const P: string): string;
-{ п╒п╦п© п©я√п╨я┌п╬пЁя─п╟п╪п╦ п╢п╩я▐ п╣п╩п╣п╪п╣п╫я┌п╟ п╨п╟я┌п╟п╩п╬пЁя┐; я─п╬п╥я┬п╦я─п╣п╫п╫я▐ п╡п╦п╥п╫п╟я┤п╟я■ п╩п╦я┬п╣ п╡я√п╥я┐п╟п╩я▄п╫я┐ п╨п╟я┌п╣пЁп╬я─я√я▌. }
+{ Тип п╕ктограми для елемента каталогу; розширення визнача╓ лише в╕зуальну категор╕ю. }
 function CommanderEntryIcon(const E: TEntry): LongInt;
 
-{ п÷я√п╢я│я┐п╪п╬п╨ п╬я│я┌п╟п╫п╫я▄п╬я≈ п╢я√я≈ п╩я▌п╢я│я▄п╨п╬я▌ п╪п╬п╡п╬я▌. п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ Б─■ я│п╨п╟п╥п╟я┌п╦
-  п╫я√я┤п╬пЁп╬ п╫п╣ я┌я─п╣п╠п╟. п═п╟п╫я√я┬п╣ п╩я√я┤п╦п╩я▄п╫п╦п╨п╦ п╧ п©я─п╦я┤п╦п╫п╟ п╥п╠п╬я▌ я√я│п╫я┐п╡п╟п╩п╦, п╟п╩п╣ п╢п╬
-  п╣п╨я─п╟п╫п╟ п╫п╣ п╢п╬я┘п╬п╢п╦п╩п╦. }
+{ П╕дсумок останньо╖ д╕╖ людською мовою. Порожн╕й рядок - сказати
+  н╕чого не треба. Ран╕ше л╕чильники й причина збою ╕снували, але до
+  екрана не доходили. }
 function FmStatusLine(const C: TCommander): TFmShort;
 
-{ п╖п╦ п©п╬я─п╬п╤п╫я▐ я┌п╣п╨п╟ п╫п╟ п©п╟п╫п╣п╩я√.
+{ Чи порожня тека на панел╕.
 
-  б╚..б╩ Б─■ я├п╣ п╥п╟п©п╦я│ п╠п╟я┌я▄п╨я√п╡я│я▄п╨п╬я≈ я┌п╣п╨п╦, п╟ п╫п╣ п╡п╪я√я│я┌, я┌п╬п╤ я┌п╣п╨п╟ п╥ я│п╟п╪п╦п╪ п╩п╦я┬п╣
-  б╚..б╩ п©п╬я─п╬п╤п╫я▐. п▒п╣п╥ я├я√я■я≈ я─я√п╥п╫п╦я├я√ п╩я▌п╢п╦п╫п╟ п╠п╟я┤п╦п╩п╟ б╚1 п╣п╩.б╩ я√ п╫п╣ я─п╬п╥я┐п╪я√п╩п╟,
-  я┴п╬ п╫п╟я│п©я─п╟п╡п╢я√ п╫я√я┤п╬пЁп╬ п╫п╣п╪п╟я■. }
+  ~..~ - це запис батьк╕всько╖ теки, а не вм╕ст, тож тека з самим лише
+  ~..~ порожня. Без ц╕╓╖ р╕зниц╕ людина бачила ~1 ел.~ ╕ не розум╕ла,
+  що насправд╕ н╕чого нема╓. }
 function PanelIsEmpty(const P: TPanel): Boolean;
 
-{ п╒п╣ я│п╟п╪п╣, п╟п╩п╣ п╥ пЁп╬я┌п╬п╡п╦я┘ п╥п╫п╟я┤п╣п╫я▄ Б─■ я┴п╬п╠ п©я√п╢я│я┐п╪п╬п╨ п╪п╬п╤п╫п╟ п╠я┐п╩п╬ п©п╣я─п╣п╡я√я─п╦я┌п╦
-  я│п╣п╩я└я┌п╣я│я┌п╬п╪, п╫п╣ я│я┌п╡п╬я─я▌я▌я┤п╦ я└п╟п╧п╩п╬п╡я┐ я│п╦я│я┌п╣п╪я┐ п╥п╟я─п╟п╢п╦ я┌я─я▄п╬я┘ п©п╬п╩я√п╡. }
+{ Те саме, але з готових значень - щоб п╕дсумок можна було перев╕рити
+  селфтестом, не створюючи файлову систему заради трьох пол╕в. }
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
-{ п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ я│п╪я√я┌п╫п╦п╨п╟ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ п╢п╩я▐ п╫п╬п╡п╦я┘ п п╬п╪п╟п╫п╢п╣я─я√п╡ (я┤п╦я┌п╟я■ п╧ п©п╦я┬п╣ vy_settings). }
+{ Налаштування см╕тника за замовчуванням для нових Командер╕в (чита╓ й пише vy_settings). }
 var
   TrashModePref: LongInt = 1;
   TrashMaxMBPref: LongInt = 100;
   TrashMaxItemsPref: LongInt = 0;
 
-{ п°п╟п╩я▌я■ п╬п╠п╦п╢п╡я√ п©п╟п╫п╣п╩я√ я┐ п©я─я▐п╪п╬п╨я┐я┌п╫п╦п╨я┐ X,Y,W,H п╨п╟п╢я─я┐. }
+{ Малю╓ обидв╕ панел╕ у прямокутнику X,Y,W,H кадру. }
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 
 implementation
@@ -220,9 +220,9 @@ begin
     Exit(FailText);
   if (Done > 0) or (Skipped > 0) then
   begin
-    Result := 'п╡п╦п╨п╬п╫п╟п╫п╬ ' + OsIntToStr(Done);
+    Result := 'виконано ' + OsIntToStr(Done);
     if Skipped > 0 then
-      Result := Result + ', п©я─п╬п©я┐я┴п╣п╫п╬ ' + OsIntToStr(Skipped);
+      Result := Result + ', пропущено ' + OsIntToStr(Skipped);
     Exit;
   end;
   Result := '';
@@ -238,7 +238,7 @@ var
   D: string;
   N: LongInt;
 begin
-  { п÷я─п╦п╠п╦я─п╟я■п╪п╬ я┘п╡п╬я│я┌п╬п╡я√ я│п╩п╣я┬п╦, я┴п╬п╠ 'a/' + 'x' п╫п╣ п╢п╟п╡п╟п╩п╬ 'a//x'. }
+  { Прибира╓мо хвостов╕ слеши, щоб 'a/' + 'x' не давало 'a//x'. }
   D := Dir;
   N := Length(D);
   while (N > 1) and (D[N] = '/') do
@@ -268,8 +268,8 @@ function BaseName(const P: string): string;
 var
   I, Last: LongInt;
 begin
-  { п╔п╡п╬я│я┌п╬п╡я√ я│п╩п╣я┬я√ п╫п╣ я─п╬п╠п╩я▐я┌я▄ п╬я│я┌п╟п╫п╫я▌ я│п╨п╩п╟п╢п╬п╡я┐ п©п╬я─п╬п╤п╫я▄п╬я▌:
-    BaseName('a/b/') п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ 'b', я▐п╨ я┐ POSIX basename. }
+  { Хвостов╕ слеш╕ не роблять останню складову порожньою:
+    BaseName('a/b/') мусить бути 'b', як у POSIX basename. }
   Last := Length(P);
   while (Last > 1) and (P[Last] = '/') do
     Dec(Last);
@@ -294,7 +294,7 @@ end;
 function TFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
 begin
   Text := '';
-  Result := 'п©п╣я─п╣пЁп╩я▐п╢ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧';
+  Result := 'перегляд недоступний';
 end;
 
 function TMemFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
@@ -302,8 +302,8 @@ begin
   Text := '';
   Result := '';
   if (Find(P) < 0) or IsDir(P) then
-    Exit('п╫п╣п╪п╟я■ я┌п╟п╨п╬пЁп╬ я└п╟п╧п╩п╟');
-  Text := 'п■п╣п╪п╬п╫я│я┌я─п╟я├я√п╧п╫п╦п╧ я└п╟п╧п╩ ' + P + #10 + 'п▓п╪я√я│я┌ я┐ п©п╟п╪''я▐я┌я√ п╫п╣ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐.' + #10 + 'п┤п╤п╟п╨, р▒п╟п╫п╬п╨, я■п╫п╬я┌, я┴я┐п╨п╟, я▌я┬п╨п╟, я▐п╠п╩я┐п╨п╬.' + #10;
+    Exit('нема╓ такого файла');
+  Text := 'Демонстрац╕йний файл ' + P + #10 + 'Вм╕ст у пам''ят╕ не збер╕га╓ться.' + #10 + '╥жак, ╜анок, ╓нот, щука, юшка, яблуко.' + #10;
   if Length(Text) > Max then
     SetLength(Text, Max);
 end;
@@ -411,7 +411,7 @@ begin
   I := Find(Src);
   if (I < 0) or Exists(Dst) or (not IsDir(ParentPath(Dst))) then
     Exit;
-  { п╨п╟я┌п╟п╩п╬пЁ п╫п╣ п╨п╬п©я√я▌я■я┌я▄я│я▐ я│п╟п╪ я┐ я│п╣п╠п╣ }
+  { каталог не коп╕ю╓ться сам у себе }
   if FDir[I] and ((Dst = Src) or (System.Copy(Dst, 1, Length(Src) + 1) = Src + '/')) then
     Exit;
   SetLength(Old, Length(FPath));
@@ -456,7 +456,7 @@ begin
   if FDir[I] then
     for N := 1 to High(FPath) do
       if ParentPath(FPath[N]) = P then
-        Exit;                  { п╫п╣п©п╬я─п╬п╤п╫я√п╧ п╨п╟я┌п╟п╩п╬пЁ п╫п╣ п╡п╦п╢п╟п╩я▐я■я┌я▄я│я▐ }
+        Exit;                  { непорожн╕й каталог не видаля╓ться }
   for N := I to High(FPath) - 1 do
   begin
     FPath[N] := FPath[N + 1];
@@ -469,7 +469,7 @@ begin
   Result := True;
 end;
 
-{ ---- п п╬п╪п╟п╫п╢п╣я─ ---- }
+{ ---- Командер ---- }
 
 function LessEntry(const A, B: TEntry): Boolean;
 begin
@@ -478,7 +478,7 @@ begin
   Result := OsLowerCase(A.Name) < OsLowerCase(B.Name);
 end;
 
-{ п═п╬п╥я┬п╦я─п╣п╫п╫я▐ п╥ п╨я─п╟п©п╨п╬я▌; п╠п╣п╥ SysUtils. }
+{ Розширення з крапкою; без SysUtils. }
 function DotExt(const Name: string): string;
 var
   I: LongInt;
@@ -535,7 +535,7 @@ constructor TCommander.Create(AFs: TFs);
 begin
   inherited Create;
   Fs := AFs;
-  Trash := '/п п╬я┬п╦п╨';
+  Trash := '/Кошик';
   Active := 0;
   Panel[0].Path := '/';
   Panel[1].Path := '/';
@@ -568,7 +568,7 @@ begin
     Panel[P].Path := '/';
     Fs.List('/', L);
   end;
-  { я│п╬я─я┌я┐п╡п╟п╫п╫я▐ п╡я│я┌п╟п╡п╨п╬я▌: п╨п╟я┌п╟п╩п╬пЁп╦ п©п╣я─я┬п╦п╪п╦, п╢п╟п╩я√ п╥п╟ п╫п╟п╥п╡п╬я▌ п╠п╣п╥ я┐я─п╟я┘я┐п╡п╟п╫п╫я▐ я─п╣пЁя√я│я┌я─я┐ }
+  { сортування вставкою: каталоги першими, дал╕ за назвою без урахування рег╕стру }
   for I := 1 to High(L) do
   begin
     T := L[I];
@@ -679,8 +679,8 @@ begin
     OpenView(P);
 end;
 
-{ п═п╬п╠п╦я┌я▄ я√п╥ п╠п╟п╧я┌я√п╡ п©я─п╦п╢п╟я┌п╫п╦п╧ п╢п╬ п©п╬п╨п╟п╥я┐ UTF-8: я┘п╦п╠п╫я√ п©п╬я│п╩я√п╢п╬п╡п╫п╬я│я┌я√ п╧ п╨п╣я─я√п╡п╫я√ я│п╦п╪п╡п╬п╩п╦ я│я┌п╟я▌я┌я▄ б╚?б╩
-  я┤п╦ б╚б╥б╩. п²я┐п╩я▄ (п╢п╡я√п╧п╨п╬п╡п╦п╧ п╡п╪я√я│я┌) п╡я√п╢я│я┌п╣п╤я┐я■ OpenView. }
+{ Робить ╕з байт╕в придатний до показу UTF-8: хибн╕ посл╕довност╕ й кер╕вн╕ символи стають ~?~
+  чи ~·~. Нуль (дв╕йковий вм╕ст) в╕дстежу╓ OpenView. }
 function CleanUtf8(const S: string): string;
 var
   I, N, K: LongInt;
@@ -694,7 +694,7 @@ begin
     if C = 9 then
       Result := Result + '    '
     else if (C < 32) or (C = 127) then
-      Result := Result + 'б╥'
+      Result := Result + '·'
     else if C < 128 then
       Result := Result + Chr(C)
     else
@@ -738,11 +738,11 @@ begin
   end;
   if Pos(#0, Raw) > 0 then
   begin
-    ViewNote := 'п╢п╡я√п╧п╨п╬п╡п╦п╧ я└п╟п╧п╩, п╫п╣ п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐';
+    ViewNote := 'дв╕йковий файл, не показу╓ться';
     Exit;
   end;
   if Panel[P].E[Panel[P].Cursor].Size > Length(Raw) then
-    ViewNote := 'п©п╬п╨п╟п╥п╟п╫п╬ п©п╬я┤п╟я┌п╬п╨ я└п╟п╧п╩п╟: ' + OsIntToStr(Length(Raw) div 1024) + ' п ';
+    ViewNote := 'показано початок файла: ' + OsIntToStr(Length(Raw) div 1024) + ' К';
   N := 0;
   Start := 1;
   for I := 1 to Length(Raw) + 1 do
@@ -784,7 +784,7 @@ begin
   Active := Other;
 end;
 
-{ п≈п╠п╦я─п╟я■ п╡п╦п╠я─п╟п╫я√ (п╟п╠п╬ п╣п╩п╣п╪п╣п╫я┌ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪) я┐ Pend.Src. }
+{ Збира╓ вибран╕ (або елемент п╕д курсором) у Pend.Src. }
 procedure CollectSources(C: TCommander; P: LongInt);
 var
   I: LongInt;
@@ -856,7 +856,7 @@ begin
   if Pend.N = 0 then
     Exit;
   for I := 0 to Pend.N - 1 do
-    Pend.Dst[I] := '';        { п╟п╢я─п╣я│п╟ п╡ п п╬я┬п╦п╨я┐ п╡п╦п╠п╦я─п╟я■я┌я▄я│я▐ п©я─п╦ п╡п╦п╨п╬п╫п╟п╫п╫я√ }
+    Pend.Dst[I] := '';        { адреса в Кошику вибира╓ться при виконанн╕ }
   Pend.Kind := opDelete;
   Pend.Conflicts := 0;
   Result := True;
@@ -945,7 +945,7 @@ begin
   Result.MaxItems := C.TrashMaxItems;
 end;
 
-{ п≈п╟я│я┌п╬я│п╬п╡я┐я■ п©п╬п╩я√я┌п╦п╨я┐ я│п╪я√я┌п╫п╦п╨п╟. п÷п╬п╡п╣я─я┌п╟я■ True, я▐п╨я┴п╬ п╪п╣я┌я┐ п╢п╬я│я▐пЁп╫я┐я┌п╬. }
+{ Застосову╓ пол╕тику см╕тника. Поверта╓ True, якщо мету досягнуто. }
 function EnforceTrash(C: TCommander; ProtectSeq: LongInt;
   Needed, Free: Int64): Boolean;
 var
@@ -975,9 +975,9 @@ begin
     Result := Result + TreeBytes(C.Fs, C.Pend.Src[I]);
 end;
 
-{ п п╬п©я√я▌п╡п╟п╫п╫я▐ п╧ п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐ п╡п╦п╨п╬п╫я┐я▌я┌я▄я│я▐ я─п╟п╥п╬п╪ б╚п╡я│п╣ п╟п╠п╬ п╫я√я┤п╬пЁп╬б╩ (vy_transfer):
-  п©я─п╣п╢п╪п╣я┌п╦, я┤п╦я≈ я√п╪п╣п╫п╟ п╡ я├я√п╩я√ п╡п╤п╣ п╥п╟п╧п╫я▐я┌я√, п©я─п╬п©я┐я│п╨п╟я▌я┌я▄я│я▐ п╫п╟п©п╣я─п╣п╢, я▐п╨ я√ я─п╟п╫я√я┬п╣,
-  я─п╣я┬я┌п╟ п╧п╢п╣ п╬п╢п╫п╦п╪ п©п╟п╨п╣я┌п╬п╪; п╥п╠я√п╧ п╫п╟ п╠я┐п╢я▄-я▐п╨п╬п╪я┐ п╥ п╫п╦я┘ п©я─п╦п╠п╦я─п╟я■ п╥я─п╬п╠п╩п╣п╫п╣. }
+{ Коп╕ювання й перенесення виконуються разом ~все або н╕чого~ (vy_transfer):
+  предмети, чи╖ ╕мена в ц╕л╕ вже зайнят╕, пропускаються наперед, як ╕ ран╕ше,
+  решта йде одним пакетом; зб╕й на будь-якому з них прибира╓ зроблене. }
 procedure ConfirmTransfer(C: TCommander; var B: TUndoBatch);
 var
   Paths: TTransferPaths;
@@ -990,7 +990,7 @@ begin
   N := 0;
   for I := 0 to C.Pend.N - 1 do
     if C.Fs.Exists(C.Pend.Dst[I]) then
-      Inc(C.LastSkipped)            { я√я│п╫я┐я▌я┤п╣ п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я■п╪п╬ }
+      Inc(C.LastSkipped)            { ╕снуюче не перезапису╓мо }
     else
     begin
       Paths[N] := C.Pend.Src[I];
@@ -1004,8 +1004,8 @@ begin
   if C.Pend.Kind = opCopy then
   begin
     Mode := tmCopy;
-    { п п╬п©я√я▐ п╥п╟п╧п╪п╟я■ п╪я√я│я├п╣: я▐п╨я┴п╬ я│п╦я│я┌п╣п╪п╟ п╥п╫п╟я■ п╡я√п╩я▄п╫п╣, п©п╣я─п╣п╡я√я─я▐я■п╪п╬, п╟ п╨п╬п╩п╦ п╠я─п╟п╨я┐я■ Б─■
-      п╥п╟ п©п╬п╩я√я┌п╦п╨п╬я▌ я│п©п╬я─п╬п╤п╫я▌я■п╪п╬ я│п╪я√я┌п╫п╦п╨ (п╫п╟п╧я│я┌п╟я─я√я┬п╣ п©п╣я─я┬п╦п╪). }
+    { Коп╕я займа╓ м╕сце: якщо система зна╓ в╕льне, перев╕ря╓мо, а коли браку╓ -
+      за пол╕тикою спорожню╓мо см╕тник (найстар╕ше першим). }
     Free := C.Fs.FreeBytes;
     if Free >= 0 then
     begin
@@ -1025,8 +1025,8 @@ begin
     Needed, Free);
   if (R.Result <> trOk) and (R.Result <> trCommittedLeftovers) then
   begin
-    C.LastFailText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐: ' + TransferResultName(R.Result);
-    Inc(C.LastSkipped, N);          { п©п╟п╨п╣я┌ п╫п╣ п╡п╦п╨п╬п╫п╟п╫п╬, п╥я─п╬п╠п╩п╣п╫п╣ п©я─п╦п╠я─п╟п╫п╬ }
+    C.LastFailText := 'не вдалося: ' + TransferResultName(R.Result);
+    Inc(C.LastSkipped, N);          { пакет не виконано, зроблене прибрано }
     Exit;
   end;
   C.LastFailText := '';
@@ -1049,7 +1049,7 @@ begin
   LastDone := 0;
   if Fs.ReadOnly then
   begin
-    Cancel;      { п╢я─я┐пЁп╟ п╩я√п╫я√я▐ п╥п╟я┘п╦я│я┌я┐: п╢я√я≈ п╫п╟п╢ я│п╦я│я┌п╣п╪п╬я▌ п╩п╦я┬п╣ п╢п╩я▐ я┤п╦я┌п╟п╫п╫я▐ п╫п╣ п╡п╦п╨п╬п╫я┐я▌я┌я▄я│я▐ }
+    Cancel;      { друга л╕н╕я захисту: д╕╖ над системою лише для читання не виконуються }
     Exit;
   end;
   LastSkipped := 0;
@@ -1062,7 +1062,7 @@ begin
   begin
     LastDone := TrashEmpty(Fs, Trash, LastPurgedBytes, LastSkipped);
     LastPurged := LastDone;
-    UndoN := 0;               { я┐ п╡я√п╢п╨п╩п╟п╢п╣п╫п╦я┘ п╢я√я▐я┘ п╠я┐п╩п╦ п©п╬я│п╦п╩п╟п╫п╫я▐ п╫п╟ я│п╪я√я┌п╫п╦п╨ }
+    UndoN := 0;               { у в╕дкладених д╕ях були посилання на см╕тник }
     Cancel;
     Reload(0);
     Reload(1);
@@ -1108,7 +1108,7 @@ begin
     end;
   end;
   if (Pend.Kind = opDelete) and (TrashMode = Ord(tpLimit)) then
-    EnforceTrash(Self, BatchStart, 0, -1);   { я┴п╬п╧п╫п╬ п╡п╦п╢п╟п╩п╣п╫п╣ п╩п╦я┬п╟я■п╪п╬ п╢п╩я▐ б╚п║п╨п╟я│я┐п╡п╟я┌п╦б╩ }
+    EnforceTrash(Self, BatchStart, 0, -1);   { щойно видалене лиша╓мо для ~Скасувати~ }
   PushUndo(Self, B);
   Cancel;
   Reload(0);
@@ -1128,7 +1128,7 @@ begin
   for I := B.N - 1 downto 0 do
     case B.Item[I].Kind of
       opMove: Fs.Move(B.Item[I].B, B.Item[I].A);
-      opCopy: Fs.Remove(B.Item[I].B);       { п╨п╬п©я√я▐ п╠я┐п╩п╟ я│я┌п╡п╬я─п╣п╫п╟ п╫п╟п╪п╦; я┌п╣п╨п╟-п╨п╬п©я√я▐ п╩п╦я┬п╣ п©п╬я─п╬п╤п╫я▐ }
+      opCopy: Fs.Remove(B.Item[I].B);       { коп╕я була створена нами; тека-коп╕я лише порожня }
       opMkDir: Fs.Remove(B.Item[I].B);
     end;
   Reload(0);
@@ -1186,16 +1186,16 @@ begin
   end;
 end;
 
-{ ---- п╪п╟п╩я▌п╡п╟п╫п╫я▐ ---- }
+{ ---- малювання ---- }
 
 function SizeText(N: Int64): string;
 begin
   if N < 1024 then
     Result := OsIntToStr(N)
   else if N < 1024 * 1024 then
-    Result := OsIntToStr(N div 1024) + ' п '
+    Result := OsIntToStr(N div 1024) + ' К'
   else
-    Result := OsIntToStr(N div (1024 * 1024)) + ' п°';
+    Result := OsIntToStr(N div (1024 * 1024)) + ' М';
 end;
 
 procedure DrawOnePanel(var F: TFrame; X, Y, W, H: LongInt; var P: TPanel; Active: Boolean);
@@ -1207,14 +1207,14 @@ var
 begin
   FillRect(F, X, Y, X + W, Y + H, PatWhite);
   FrameRect(F, X, Y, X + W, Y + H, True);
-  { п╥п╟пЁп╬п╩п╬п╡п╬п╨ я√п╥ я┬п╩я▐я┘п╬п╪ }
+  { заголовок ╕з шляхом }
   if Active then
     FillRect(F, X + 1, Y + 1, X + W - 1, Y + 10, PatBlack);
   DrawText(F, X + 3, Y + 1, FitText(P.Path, W - 6), not Active);
   HLine(F, X, X + W, Y + 10, True);
 
-  { 32ц≈32 пЁп╩я√я└ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■п╪п╬ п╩п╦я┬п╣ я┌п╟п╪, п╢п╣ п╡я√п╫ п©п╬п╡п╫я√я│я┌я▌ п╡п╪я√я┴я┐я■я┌я▄я│я▐.
-    пё п╡я┐п╥я▄п╨п╦я┘ п╟п╠п╬ п╫п╦п╥я▄п╨п╦я┘ п╡я√п╨п╫п╟я┘ п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ п╨п╬п╪п©п╟п╨я┌п╫п╦п╧ я┌п╣п╨я│я┌п╬п╡п╦п╧ я─п╣п╤п╦п╪. }
+  { 32x32 гл╕ф використову╓мо лише там, де в╕н повн╕стю вм╕щу╓ться.
+    У вузьких або низьких в╕кнах залиша╓ться компактний текстовий режим. }
   UseGlyphs := (W >= 112) and (H >= 58);
   if UseGlyphs then
     RowH := 36
@@ -1281,7 +1281,7 @@ begin
     end
     else
     begin
-      { п п╬п╪п©п╟п╨я┌п╫п╦п╧ я─п╣п╤п╦п╪ п╫п╣ п╪п╟п╩я▌я■ пЁп╩я√я└п╦ п╥п╟ п╪п╣п╤п╟п╪п╦ п╢п╬я│я┌я┐п©п╫п╬пЁп╬ п╪я√я│я├я▐. }
+      { Компактний режим не малю╓ гл╕фи за межами доступного м╕сця. }
       if Idx = P.Cursor then
       begin
         if Active then
@@ -1307,7 +1307,7 @@ begin
     end;
   end;
 
-  { п╫п╦п╤п╫я√п╧ я─я▐п╢п╬п╨: я│п╨я√п╩я▄п╨п╦ п╣п╩п╣п╪п╣п╫я┌я√п╡ я√ я│п╨я√п╩я▄п╨п╦ п©п╬п╥п╫п╟я┤п╣п╫п╬ }
+  { нижн╕й рядок: ск╕льки елемент╕в ╕ ск╕льки позначено }
   if P.More then Plus := '+' else Plus := '';
   HLine(F, X, X + W, Y + H - 11, True);
   Idx := 0;
@@ -1315,10 +1315,10 @@ begin
     if P.Marked[I] then
       Inc(Idx);
   if PanelIsEmpty(P) then
-    DrawText(F, X + 3, Y + H - 10, 'я┌п╣п╨п╟ п©п╬я─п╬п╤п╫я▐', True)
+    DrawText(F, X + 3, Y + H - 10, 'тека порожня', True)
   else
-    DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' п╣п╩.' +
-      '  п©п╬п╥п╫. ' + OsIntToStr(Idx), True);
+    DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
+      '  позн. ' + OsIntToStr(Idx), True);
 end;
 
 procedure DrawView(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
@@ -1347,11 +1347,11 @@ begin
   HLine(F, X, X + W, Y + H - 11, True);
   Pos_ := '';
   if Length(C.ViewLine) > 0 then
-    Pos_ := 'я─я▐п╢п╬п╨ ' + OsIntToStr(C.ViewTop + 1) + ' п╥ ' + OsIntToStr(Length(C.ViewLine));
+    Pos_ := 'рядок ' + OsIntToStr(C.ViewTop + 1) + ' з ' + OsIntToStr(Length(C.ViewLine));
   if C.ViewNote <> '' then
   begin
     if Pos_ <> '' then
-      Pos_ := Pos_ + ' б╥ ';
+      Pos_ := Pos_ + ' · ';
     Pos_ := Pos_ + C.ViewNote;
   end;
   DrawText(F, X + 3, Y + H - 10, FitText(Pos_, W - 6), True);
@@ -1371,8 +1371,8 @@ begin
   DrawOnePanel(F, X, Y, HalfW, H, C.Panel[0], C.Active = 0);
   DrawOnePanel(F, X + HalfW, Y, W - HalfW, H, C.Panel[1], C.Active = 1);
 
-  { п÷я√п╢я│я┐п╪п╬п╨ п╬я│я┌п╟п╫п╫я▄п╬я≈ п╢я√я≈ Б─■ я┐ я│п╪я┐п╥я√ п©я√п╢ п©п╟п╫п╣п╩я▐п╪п╦. п°п╟п╩я▌я■п╪п╬ я┌я┐я┌, п╟ п╫п╣ п╡
-    DrawOnePanel: п©я√п╢я│я┐п╪п╬п╨ я│я┌п╬я│я┐я■я┌я▄я│я▐ п╨п╬п╪п╟п╫п╢п╣я─п╟ я├я√п╩п╨п╬п╪, п╫п╣ п╬п╢п╫я√я■я≈ п©п╟п╫п╣п╩я√. }
+  { П╕дсумок останньо╖ д╕╖ - у смуз╕ п╕д панелями. Малю╓мо тут, а не в
+    DrawOnePanel: п╕дсумок стосу╓ться командера ц╕лком, не одн╕╓╖ панел╕. }
   Status := FmStatusLine(C);
   if Status <> '' then
     DrawText(F, X + 3, Y + H - 10, Status, True);
