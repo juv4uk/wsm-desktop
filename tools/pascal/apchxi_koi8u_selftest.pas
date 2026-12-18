@@ -4,7 +4,10 @@ program apchxi_koi8u_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  apchxi, apchxi_koi8u;
+  apchxi, apchxi_koi8u, fpwidestring, cpkoi8_u;
+
+type
+  TKoi8UString = type AnsiString(21866);
 
 procedure Fail(const AName: ShortString);
 begin
@@ -32,13 +35,63 @@ begin
   WriteLn('PASS ', AName);
 end;
 
+const
+  { Independent APCHXI identity oracle: Unicode scalar for each APCHXI
+    coordinate. These are character identities, not KOI8-U byte values. }
+  ExpectedCodePoint: array[0..127] of Cardinal = (
+    $0000, $0001, $0002, $0003, $0004, $0005, $0006, $0007,
+    $0008, $0009, $000A, $000B, $000C, $000D, $000E, $000F,
+    $0010, $0011, $0012, $0013, $0014, $0015, $0016, $0017,
+    $0018, $0019, $001A, $001B, $001C, $001D, $001E, $001F,
+    $0020, $0021, $0022, $2116, $003B, $0025, $003F, $0027,
+    $0028, $0029, $002A, $002B, $0431, $002D, $044E, $002E,
+    $0030, $0031, $0032, $0033, $0034, $0035, $0036, $0037,
+    $0038, $0039, $0416, $0436, $0411, $003D, $042E, $002C,
+    $20B4, $0424, $042B, $0421, $0412, $0423, $0410, $041F,
+    $0420, $0428, $041E, $041B, $0414, $042C, $0422, $0429,
+    $0417, $0419, $041A, $0406, $0415, $0413, $041C, $0426,
+    $0427, $041D, $042F, $0445, $0491, $0457, $003A, $005F,
+    $0454, $0444, $044B, $0441, $0432, $0443, $0430, $043F,
+    $0440, $0448, $043E, $043B, $0434, $044C, $0442, $0449,
+    $0437, $0439, $043A, $0456, $0435, $0433, $043C, $0446,
+    $0447, $043D, $044F, $0425, $0490, $0407, $0404, $007F
+  );
+
+{ Encode the independent expected Unicode scalar through the vendor FPC
+  implementation. Round-trip validation rejects any replacement fallback. }
+function ReferenceKOI8UByte(ACodePoint: Cardinal; out AByte: Byte): Boolean;
+var
+  UnicodeText, RoundTrip: UnicodeString;
+  Encoded: TKoi8UString;
+begin
+  AByte := 0;
+  Result := False;
+  if ACodePoint > $FFFF then
+    Exit;
+
+  SetLength(UnicodeText, 1);
+  UnicodeText[1] := WideChar(ACodePoint);
+  Encoded := TKoi8UString(UnicodeText);
+  if (StringCodePage(Encoded) <> 21866) or (Length(Encoded) <> 1) then
+    Exit;
+
+  RoundTrip := UnicodeString(Encoded);
+  if (Length(RoundTrip) <> 1) or
+     (Ord(RoundTrip[1]) <> ACodePoint) then
+    Exit;
+
+  AByte := Byte(Ord(Encoded[1]));
+  Result := True;
+end;
+
 procedure TestAllAPCHXISymbols;
 var
   I, Representable: LongInt;
-  Actual: Byte;
+  Actual, Expected: Byte;
   Symbol, Restored: TAPCHXISymbolId;
   Status: TAPCHXIKoi8UStatus;
   Seen: array[0..255] of Boolean;
+  IsRepresentable: Boolean;
 begin
   for I := 0 to High(Seen) do
     Seen[I] := False;
@@ -47,18 +100,21 @@ begin
   for I := 0 to 127 do
   begin
     Symbol := TAPCHXISymbolId(I);
+    IsRepresentable := ReferenceKOI8UByte(ExpectedCodePoint[I], Expected);
     Status := APCHXISymbolToKOI8UByte(Symbol, Actual);
 
-    if (I = $23) or (I = $40) then
+    if not IsRepresentable then
     begin
       CheckStatus(Status, apchxiKoi8uUnrepresentable,
-        '№ and ₴ fail closed because KOI8-U has no such bytes');
+        'APCHXI symbol absent from KOI8-U is refused');
       Check(Actual = 0, 'unrepresentable output byte is cleared');
       Continue;
     end;
 
     CheckStatus(Status, apchxiKoi8uOK,
       'APCHXI symbol converts through the FPC KOI8-U RTL');
+    Check(Actual = Expected,
+      'APCHXI symbol uses the independently expected Unicode identity');
     Check(not Seen[Actual], 'APCHXI to KOI8-U conversion is injective');
     Seen[Actual] := True;
     Inc(Representable);
@@ -69,6 +125,8 @@ begin
   end;
 
   Check(Representable = 126, '126 of 128 APCHXI symbols are representable');
+  Check(ExpectedCodePoint[$23] = $2116, 'APCHXI coordinate 23 is numero');
+  Check(ExpectedCodePoint[$40] = $20B4, 'APCHXI coordinate 40 is hryvnia');
 end;
 
 procedure TestRFC2319Anchors;
