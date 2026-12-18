@@ -122,6 +122,12 @@ wsm-cpu-bench: wsm_cpu_bench.pas wsm_cpu_bench_child.pas bazar_cpu_build.pas baz
 wsm-cpu-bench-selftest: wsm-cpu-bench
 	./wsm-cpu-bench --selftest --fpc $(FPC)
 
+koi8-u-selftest: koi8_u.pas koi8_u_selftest.pas koi8_u_roundtrip.pas
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc koi8_u_selftest.pas
+	../../build/fpc/koi8_u_selftest koi8_u_oracle.txt
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc koi8_u_roundtrip.pas
+	../../build/fpc/koi8_u_roundtrip
+
 wsm-profile: wsm_profile.pas
 	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
 
