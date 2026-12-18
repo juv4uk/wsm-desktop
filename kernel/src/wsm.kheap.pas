@@ -12,6 +12,7 @@
 unit wsm.kheap;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 
 interface
 

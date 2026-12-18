@@ -19,6 +19,7 @@
   Без SysUtils, рядк╕в ╕ винятк╕в: модуль придатний до freestanding-зб╕рки ядра. }
 unit wsm.cpu;
 {$mode objfpc}{$J-}
+{$codepage 21866}
 {$asmmode intel}
 interface
 

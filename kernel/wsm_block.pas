@@ -22,6 +22,7 @@
   Усп╕шний flush не доводить power-loss durability.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}
+{$codepage 21866}
 
 unit wsm_block;
 

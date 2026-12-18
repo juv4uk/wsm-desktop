@@ -1,43 +1,44 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: NVMe лише для читання, freestanding FPC-зр╕з.
+  K6: NVMe лише для читання, freestanding FPC-зр[U+2555]з.
 
-  Нав╕що: на машин╕ власника (Gigabyte H170) системний диск Kingston SNV2S1000G це NVMe.
-  Модуль в╕дпов╕да╓ за клас PCI 01:08:02 ╕ за можливост╕, як╕ контролер сам оголошу╓
-  (рег╕стри CAP ╕ VS, в╕дпов╕дь Identify), а не за вендора: окрем╕ виробники й модел╕ тут не
-  вгадуються. Усе, чого контролер не пооб╕цяв, в╕дхиля╓ться, а не обходиться.
+  Нав[U+2555]що: на машин[U+2555] власника (Gigabyte H170) системний диск Kingston SNV2S1000G це NVMe.
+  Модуль в[U+2555]дпов[U+2555]да[U+2553] за клас PCI 01:08:02 [U+2555] за можливост[U+2555], як[U+2555] контролер сам оголошу[U+2553]
+  (рег[U+2555]стри CAP [U+2555] VS, в[U+2555]дпов[U+2555]дь Identify), а не за вендора: окрем[U+2555] виробники й модел[U+2555] тут не
+  вгадуються. Усе, чого контролер не пооб[U+2555]цяв, в[U+2555]дхиля[U+2553]ться, а не обходиться.
 
-  Два р╕вн╕, щоб на справжньому зал╕з╕ н╕чого не зм╕нювати без потреби:
-    1. Огляд (WsmNvmeInventory): ЛИШЕ читання рег╕стр╕в керування. Н╕чого не вмика╓, не
-       пише й не ч╕па╓ PCI-команду. Каже верс╕ю, меж╕ черг, таймаут готовност╕, стан
-       CC.EN/CSTS.RDY ╕ чи контролер уже в авар╕йному стан╕.
-    2. Робота (WsmNvmeOpen): вимика╓ контролер (CC.EN = 0), ставить власн╕ адм╕н-черги,
-       вмика╓ його, робить Identify, створю╓ одну пару черг вводу-виводу й чита╓ сектор.
-       Це ЗМ╤НЮ╢ стан контролера: прошивка, що вже ним користу╓ться, втратить його.
-       Тому ядро виклика╓ це лише у в╕ртуальн╕й машин╕; на ф╕зичному зал╕з╕ це справа
-       власника з чекл╕стом.
+  Два р[U+2555]вн[U+2555], щоб на справжньому зал[U+2555]з[U+2555] н[U+2555]чого не зм[U+2555]нювати без потреби:
+    1. Огляд (WsmNvmeInventory): ЛИШЕ читання рег[U+2555]стр[U+2555]в керування. Н[U+2555]чого не вмика[U+2553], не
+       пише й не ч[U+2555]па[U+2553] PCI-команду. Каже верс[U+2555]ю, меж[U+2555] черг, таймаут готовност[U+2555], стан
+       CC.EN/CSTS.RDY [U+2555] чи контролер уже в авар[U+2555]йному стан[U+2555].
+    2. Робота (WsmNvmeOpen): вимика[U+2553] контролер (CC.EN = 0), ставить власн[U+2555] адм[U+2555]н-черги,
+       вмика[U+2553] його, робить Identify, створю[U+2553] одну пару черг вводу-виводу й чита[U+2553] сектор.
+       Це ЗМ[U+2564]НЮ[U+2562] стан контролера: прошивка, що вже ним користу[U+2553]ться, втратить його.
+       Тому ядро виклика[U+2553] це лише у в[U+2555]ртуальн[U+2555]й машин[U+2555]; на ф[U+2555]зичному зал[U+2555]з[U+2555] це справа
+       власника з чекл[U+2555]стом.
 
-  Лише читання за побудовою. Дозволен╕ команди (перев╕ряються перед кожною в╕дправкою):
-    адм╕н-черга:  Identify ($06), Create I/O CQ ($05), Create I/O SQ ($01),
+  Лише читання за побудовою. Дозволен[U+2555] команди (перев[U+2555]ряються перед кожною в[U+2555]дправкою):
+    адм[U+2555]н-черга:  Identify ($06), Create I/O CQ ($05), Create I/O SQ ($01),
                   Delete I/O SQ ($00), Delete I/O CQ ($04)
     черга вводу-виводу: Read ($02)
   Команди Write, Write Zeroes, Dataset Management, Format NVM, Sanitize, Firmware,
-  Security та ╕нш╕, що зм╕нюють нос╕й, у модул╕ в╕дсутн╕, а в╕дправка будь-чого поза
-  цим перел╕ком в╕дхиля╓ться ще до запису в чергу. Увага: код $01 це Create I/O SQ в
-  адм╕н-черз╕ й Write у черз╕ вводу-виводу; тому дозв╕л залежить в╕д черги.
+  Security та [U+2555]нш[U+2555], що зм[U+2555]нюють нос[U+2555]й, у модул[U+2555] в[U+2555]дсутн[U+2555], а в[U+2555]дправка будь-чого поза
+  цим перел[U+2555]ком в[U+2555]дхиля[U+2553]ться ще до запису в чергу. Увага: код $01 це Create I/O SQ в
+  адм[U+2555]н-черз[U+2555] й Write у черз[U+2555] вводу-виводу; тому дозв[U+2555]л залежить в[U+2555]д черги.
 
-  Не доведено цим модулем: повед╕нка справжнього контролера Kingston, к╕лька простор╕в
-  ╕мен (береться перший активний), метадан╕ (формат ╕з метаданими в╕дхиля╓ться),
-  сектор не 512 байт╕в (в╕дхиля╓ться), PRP-списки (чита╓ться один сектор, лише PRP1),
+  Не доведено цим модулем: повед[U+2555]нка справжнього контролера Kingston, к[U+2555]лька простор[U+2555]в
+  [U+2555]мен (береться перший активний), метадан[U+2555] (формат [U+2555]з метаданими в[U+2555]дхиля[U+2553]ться),
+  сектор не 512 байт[U+2555]в (в[U+2555]дхиля[U+2553]ться), PRP-списки (чита[U+2553]ться один сектор, лише PRP1),
   переривання (опитування), керування живленням.
 
-  Походження: специф╕кац╕я NVM Express Base 1.4 (рег╕стри керування; черги;
-  Identify; Create ╕ Delete I/O Queue; Read, NVM Command Set 1.0).
-  Код новий на FPC, н╕чого не перенесено; wsm-os-lisp NVMe не ма╓.
+  Походження: специф[U+2555]кац[U+2555]я NVM Express Base 1.4 (рег[U+2555]стри керування; черги;
+  Identify; Create [U+2555] Delete I/O Queue; Read, NVM Command Set 1.0).
+  Код новий на FPC, н[U+2555]чого не перенесено; wsm-os-lisp NVMe не ма[U+2553].
 
-  Модуль без SysUtils, Classes ╕ купи. Доступ до зал╕за через явн╕ callback-и.
+  Модуль без SysUtils, Classes [U+2555] купи. Доступ до зал[U+2555]за через явн[U+2555] callback-и.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}
+{$codepage 21866}
 
 unit wsm_nvme;
 
@@ -48,34 +49,34 @@ uses
 
 const
   WSM_NVME_PAGE = 4096;
-  WSM_NVME_DMA_PAGES = 6;          { адм╕н SQ, адм╕н CQ, I/O SQ, I/O CQ, Identify, дан╕ }
+  WSM_NVME_DMA_PAGES = 6;          { адм[U+2555]н SQ, адм[U+2555]н CQ, I/O SQ, I/O CQ, Identify, дан[U+2555] }
   WSM_NVME_DMA_BYTES = WSM_NVME_PAGE * WSM_NVME_DMA_PAGES;
-  WSM_NVME_REG_BYTES = $1000;      { рег╕стри керування; дверн╕ дзв╕нки дал╕ }
-  WSM_NVME_QDEPTH = 4;             { запис╕в у кожн╕й черз╕ }
+  WSM_NVME_REG_BYTES = $1000;      { рег[U+2555]стри керування; дверн[U+2555] дзв[U+2555]нки дал[U+2555] }
+  WSM_NVME_QDEPTH = 4;             { запис[U+2555]в у кожн[U+2555]й черз[U+2555] }
 
 type
   TNvmeError = (
     neNone,
-    neBadArgument,       { порожн╕й callback, нульова чи невир╕вняна база, переповнення }
-    neMmio,              { callback в╕дмовив у читанн╕ чи запис╕ рег╕стра }
-    neNotNvme,           { CAP/VS/CSTS читаються як 0 чи вс╕ одиниц╕, мажор верс╕╖ 0 }
-    neNoNvmCommandSet,   { CAP.CSS не оголошу╓ наб╕р команд NVM }
-    nePageSize,          { CAP.MPSMIN > 0: стор╕нка 4096 не п╕дтриму╓ться }
-    neQueueTooSmall,     { CAP.MQES менше, н╕ж потр╕бна глибина черги }
-    neBadArena,          { арена порожня, невир╕вняна або переповню╓ться }
-    neDisableTimeout,    { CSTS.RDY не зник п╕сля CC.EN = 0 }
-    neEnableTimeout,     { CSTS.RDY не з'явився п╕сля CC.EN = 1 }
-    neFatal,             { CSTS.CFS: контролер пов╕домив про авар╕ю }
-    neNotOpen,           { не в╕дкрито або вже в стан╕ збою }
-    neForbidden,         { спроба в╕дправити команду поза дозволеним перел╕ком }
-    neCommandTimeout,    { запис у черз╕ завершень не з'явився за бюджет }
-    neBadCompletion,     { не той CID чи SQID у запис╕ завершення }
+    neBadArgument,       { порожн[U+2555]й callback, нульова чи невир[U+2555]вняна база, переповнення }
+    neMmio,              { callback в[U+2555]дмовив у читанн[U+2555] чи запис[U+2555] рег[U+2555]стра }
+    neNotNvme,           { CAP/VS/CSTS читаються як 0 чи вс[U+2555] одиниц[U+2555], мажор верс[U+2555][U+2556] 0 }
+    neNoNvmCommandSet,   { CAP.CSS не оголошу[U+2553] наб[U+2555]р команд NVM }
+    nePageSize,          { CAP.MPSMIN > 0: стор[U+2555]нка 4096 не п[U+2555]дтриму[U+2553]ться }
+    neQueueTooSmall,     { CAP.MQES менше, н[U+2555]ж потр[U+2555]бна глибина черги }
+    neBadArena,          { арена порожня, невир[U+2555]вняна або переповню[U+2553]ться }
+    neDisableTimeout,    { CSTS.RDY не зник п[U+2555]сля CC.EN = 0 }
+    neEnableTimeout,     { CSTS.RDY не з'явився п[U+2555]сля CC.EN = 1 }
+    neFatal,             { CSTS.CFS: контролер пов[U+2555]домив про авар[U+2555]ю }
+    neNotOpen,           { не в[U+2555]дкрито або вже в стан[U+2555] збою }
+    neForbidden,         { спроба в[U+2555]дправити команду поза дозволеним перел[U+2555]ком }
+    neCommandTimeout,    { запис у черз[U+2555] завершень не з'явився за бюджет }
+    neBadCompletion,     { не той CID чи SQID у запис[U+2555] завершення }
     neCommandStatus,     { контролер завершив команду з ненульовим статусом }
-    neIdentifyBad,       { Identify порожн╕й, суперечливий або без потр╕бних розм╕р╕в запису }
-    neNoNamespace,       { нема╓ жодного активного простору ╕мен }
-    neSectorSize,        { формат не 512 байт╕в або з метаданими }
-    neEmptyDevice,       { ╓мн╕сть 0 }
-    neOutOfRange         { LBA за межами ╓мност╕ }
+    neIdentifyBad,       { Identify порожн[U+2555]й, суперечливий або без потр[U+2555]бних розм[U+2555]р[U+2555]в запису }
+    neNoNamespace,       { нема[U+2553] жодного активного простору [U+2555]мен }
+    neSectorSize,        { формат не 512 байт[U+2555]в або з метаданими }
+    neEmptyDevice,       { [U+2553]мн[U+2555]сть 0 }
+    neOutOfRange         { LBA за межами [U+2553]мност[U+2555] }
   );
 
   TNvmeMmioRead = function(Context: Pointer; Physical: QWord; Width: Byte;
@@ -96,10 +97,10 @@ type
     Base: QWord;
     Cap: QWord;
     Vs, Cc, Csts: LongWord;
-    Mqes: LongWord;              { CAP.MQES: найб╕льша глибина черги м╕нус 1 }
-    TimeoutUnits: LongWord;      { CAP.TO у п╕всекундах; лише для зв╕ту }
-    Dstrd: LongWord;             { CAP.DSTRD: крок дверних дзв╕нк╕в = 4 shl Dstrd }
-    NvmCss: Boolean;             { CAP.CSS м╕стить наб╕р команд NVM }
+    Mqes: LongWord;              { CAP.MQES: найб[U+2555]льша глибина черги м[U+2555]нус 1 }
+    TimeoutUnits: LongWord;      { CAP.TO у п[U+2555]всекундах; лише для зв[U+2555]ту }
+    Dstrd: LongWord;             { CAP.DSTRD: крок дверних дзв[U+2555]нк[U+2555]в = 4 shl Dstrd }
+    NvmCss: Boolean;             { CAP.CSS м[U+2555]стить наб[U+2555]р команд NVM }
     Page4K: Boolean;             { CAP.MPSMIN = 0 }
     Enabled: Boolean;            { CC.EN на момент огляду }
     Ready: Boolean;              { CSTS.RDY на момент огляду }
@@ -112,9 +113,9 @@ type
 
   TNvmeDisk = record
     Ctrl: PNvmeCtrl;
-    Mem: PByte;                  { арена, WSM_NVME_DMA_BYTES, вир╕вняна на 4096 }
-    MemPhys: QWord;              { ╖╖ ф╕зична адреса, доведена DMA-доказом, суц╕льна }
-    Budget: LongWord;            { ск╕льки раз╕в опитувати до таймауту }
+    Mem: PByte;                  { арена, WSM_NVME_DMA_BYTES, вир[U+2555]вняна на 4096 }
+    MemPhys: QWord;              { [U+2556][U+2556] ф[U+2555]зична адреса, доведена DMA-доказом, суц[U+2555]льна }
+    Budget: LongWord;            { ск[U+2555]льки раз[U+2555]в опитувати до таймауту }
     Opened: Boolean;
     Failed: Boolean;
     IoReady: Boolean;
@@ -122,51 +123,51 @@ type
     Sectors: QWord;
     Model: string[40];
     LastError: TNvmeError;
-    LastStatus: LongWord;        { SC/SCT останньо╖ в╕дмови контролера }
+    LastStatus: LongWord;        { SC/SCT останньо[U+2556] в[U+2555]дмови контролера }
     SqTail: array[0..1] of LongWord;
     CqHead: array[0..1] of LongWord;
     Phase: array[0..1] of LongWord;
     NextCid: LongWord;
   end;
 
-{ Лише читання. Заповню╓ C даними контролера. Base це ф╕зична адреса BAR0. }
+{ Лише читання. Заповню[U+2553] C даними контролера. Base це ф[U+2555]зична адреса BAR0. }
 function WsmNvmeInventory(var C: TNvmeCtrl; const Env: TNvmeEnv; Base: QWord;
   out Error: TNvmeError): Boolean;
 
-{ Ск╕льки байт╕в BAR0 треба в╕добразити, щоб д╕статися дверних дзв╕нк╕в перших двох пар
-  черг: $1000 + 4 кроки. Викликати п╕сля огляду. }
+{ Ск[U+2555]льки байт[U+2555]в BAR0 треба в[U+2555]добразити, щоб д[U+2555]статися дверних дзв[U+2555]нк[U+2555]в перших двох пар
+  черг: $1000 + 4 кроки. Викликати п[U+2555]сля огляду. }
 function WsmNvmeMapBytes(const C: TNvmeCtrl): QWord;
 
-{ Вимкнути контролер, поставити черги, ув╕мкнути, Identify, створити I/O-черги.
-  ЗМ╤НЮ╢ стан контролера. Mem ╕ MemPhys це WSM_NVME_DMA_BYTES суц╕льно╖ пам'ят╕. }
+{ Вимкнути контролер, поставити черги, ув[U+2555]мкнути, Identify, створити I/O-черги.
+  ЗМ[U+2564]НЮ[U+2562] стан контролера. Mem [U+2555] MemPhys це WSM_NVME_DMA_BYTES суц[U+2555]льно[U+2556] пам'ят[U+2555]. }
 function WsmNvmeOpen(var C: TNvmeCtrl; Mem: PByte; MemPhys: QWord; Budget: LongWord;
   var D: TNvmeDisk; out Error: TNvmeError): Boolean;
 
-{ Прочитати один сектор (512 байт╕в). Контролер ма╓ бути в╕дкритий. }
+{ Прочитати один сектор (512 байт[U+2555]в). Контролер ма[U+2553] бути в[U+2555]дкритий. }
 function WsmNvmeReadSector(var D: TNvmeDisk; Lba: QWord; var Buffer: TBlockBuffer;
   out Error: TNvmeError): Boolean;
 
-{ Видалити I/O-черги (якщо вдасться) ╕ вимкнути контролер. Безпечно викликати дв╕ч╕. }
+{ Видалити I/O-черги (якщо вдасться) [U+2555] вимкнути контролер. Безпечно викликати дв[U+2555]ч[U+2555]. }
 procedure WsmNvmeClose(var D: TNvmeDisk);
 
-{ Блоковий пристр╕й лише для читання: WriteBlock ╕ Flush порожн╕. }
+{ Блоковий пристр[U+2555]й лише для читання: WriteBlock [U+2555] Flush порожн[U+2555]. }
 procedure WsmNvmeAsBlockDevice(var D: TNvmeDisk; out Dev: TBlockDevice);
 
 implementation
 
 const
-  { Рег╕стри керування. }
+  { Рег[U+2555]стри керування. }
   R_CAP = $00; R_VS = $08; R_INTMS = $0C; R_CC = $14; R_CSTS = $1C;
   R_AQA = $24; R_ASQ = $28; R_ACQ = $30;
   R_DOORBELL = $1000;
 
   CC_EN = $00000001;
-  CC_IOSQES_6 = $00060000;         { 64-байтов╕ записи SQ }
-  CC_IOCQES_4 = $00400000;         { 16-байтов╕ записи CQ }
+  CC_IOSQES_6 = $00060000;         { 64-байтов[U+2555] записи SQ }
+  CC_IOCQES_4 = $00400000;         { 16-байтов[U+2555] записи CQ }
   CSTS_RDY = $00000001;
   CSTS_CFS = $00000002;
 
-  { Розкладка арени: стор╕нки. }
+  { Розкладка арени: стор[U+2555]нки. }
   PG_ASQ = 0; PG_ACQ = 1; PG_ISQ = 2; PG_ICQ = 3; PG_IDENT = 4; PG_DATA = 5;
 
   OP_ADM_DELETE_SQ = $00;
@@ -242,7 +243,7 @@ begin
     Exit;
   end;
   C.Cap := (QWord(Hi) shl 32) or Lo;
-  { Пристр╕й, що зник, чита╓ться вс╕ма одиницями; ненастро╓ний BAR чита╓ться нулями. }
+  { Пристр[U+2555]й, що зник, чита[U+2553]ться вс[U+2555]ма одиницями; ненастро[U+2553]ний BAR чита[U+2553]ться нулями. }
   if ((Lo = $FFFFFFFF) and (Hi = $FFFFFFFF)) or ((Lo = 0) and (Hi = 0)) or
     (C.Vs = $FFFFFFFF) or (C.Vs = 0) or ((C.Vs shr 16) = 0) or (C.Csts = $FFFFFFFF) then
   begin
@@ -252,8 +253,8 @@ begin
   C.Mqes := Lo and $FFFF;
   C.TimeoutUnits := (Lo shr 24) and $FF;
   C.Dstrd := Hi and $F;
-  C.NvmCss := ((Hi shr 5) and 1) <> 0;         { CAP б╕т 37 }
-  C.Page4K := ((Hi shr 16) and $F) = 0;        { CAP.MPSMIN, б╕ти 51:48 }
+  C.NvmCss := ((Hi shr 5) and 1) <> 0;         { CAP б[U+2555]т 37 }
+  C.Page4K := ((Hi shr 16) and $F) = 0;        { CAP.MPSMIN, б[U+2555]ти 51:48 }
   C.Enabled := (C.Cc and CC_EN) <> 0;
   C.Ready := (C.Csts and CSTS_RDY) <> 0;
   C.Fatal := (C.Csts and CSTS_CFS) <> 0;
@@ -263,7 +264,7 @@ end;
 
 function WsmNvmeMapBytes(const C: TNvmeCtrl): QWord;
 begin
-  { Дзв╕нки: SQ0 tail, CQ0 head, SQ1 tail, CQ1 head, кожен через (4 shl DSTRD) байт╕в. }
+  { Дзв[U+2555]нки: SQ0 tail, CQ0 head, SQ1 tail, CQ1 head, кожен через (4 shl DSTRD) байт[U+2555]в. }
   Result := QWord(R_DOORBELL) + QWord(4) * (QWord(4) shl C.Dstrd);
   Result := (Result + $FFF) and not QWord($FFF);
 end;
@@ -297,7 +298,7 @@ begin
   Result := False;
 end;
 
-{ CC.EN = 0 ╕ чекати RDY = 0. Решту б╕т╕в CC збер╕га╓. }
+{ CC.EN = 0 [U+2555] чекати RDY = 0. Решту б[U+2555]т[U+2555]в CC збер[U+2555]га[U+2553]. }
 function DisableCtrl(const C: TNvmeCtrl; Budget: LongWord; out Error: TNvmeError): Boolean;
 var
   V: LongWord;
@@ -365,7 +366,7 @@ begin
   Result := R_DOORBELL + Idx * (LongWord(4) shl D.Ctrl^.Dstrd);
 end;
 
-{ Дозволен╕ лише ц╕ пари (черга, код). Усе ╕нше в╕дхиля╓ться до запису в чергу. }
+{ Дозволен[U+2555] лише ц[U+2555] пари (черга, код). Усе [U+2555]нше в[U+2555]дхиля[U+2553]ться до запису в чергу. }
 function Allowed(Q, Op: LongWord): Boolean;
 begin
   if Q = QID_ADMIN then
@@ -422,7 +423,7 @@ begin
     Exit;
   end;
 
-  { Опитування запису завершення: б╕т фази ╕нверту╓ться щоразу, коли черга обходить коло. }
+  { Опитування запису завершення: б[U+2555]т фази [U+2555]нверту[U+2553]ться щоразу, коли черга обходить коло. }
   E := Cq + D.CqHead[Q] * CQ_ENTRY;
   N := 0;
   repeat
@@ -531,7 +532,7 @@ begin
     Error := neIdentifyBad;
     Exit;
   end;
-  { SQES/CQES: младший н╕ббл це обов'язковий розм╕р, старший найб╕льший. Потр╕бн╕ 6 ╕ 4. }
+  { SQES/CQES: младший н[U+2555]ббл це обов'язковий розм[U+2555]р, старший найб[U+2555]льший. Потр[U+2555]бн[U+2555] 6 [U+2555] 4. }
   Sqes := P[512];
   Cqes := P[513];
   if ((Sqes and $F) > 6) or ((Sqes shr 4) < 6) or ((Cqes and $F) > 4) or ((Cqes shr 4) < 4) then
@@ -594,7 +595,7 @@ begin
   Result := True;
 end;
 
-{ ---- в╕дкриття ---- }
+{ ---- в[U+2555]дкриття ---- }
 
 function WsmNvmeOpen(var C: TNvmeCtrl; Mem: PByte; MemPhys: QWord; Budget: LongWord;
   var D: TNvmeDisk; out Error: TNvmeError): Boolean;
@@ -644,16 +645,16 @@ begin
   end;
   FillChar(Mem^, WSM_NVME_DMA_BYTES, 0);
 
-  { 1. Тихий контролер: EN = 0, RDY = 0. Якщо не вийшло, б╕льше н╕чого не ч╕па╓мо. }
+  { 1. Тихий контролер: EN = 0, RDY = 0. Якщо не вийшло, б[U+2555]льше н[U+2555]чого не ч[U+2555]па[U+2553]мо. }
   if not DisableCtrl(C, Budget, Error) then
     Exit;
-  { 2. Ус╕ переривання замаскован╕: працю╓мо опитуванням. }
+  { 2. Ус[U+2555] переривання замаскован[U+2555]: працю[U+2553]мо опитуванням. }
   if not Wr(C, R_INTMS, $FFFFFFFF) then
   begin
     Error := neMmio;
     Exit;
   end;
-  { 3. Адм╕н-черги: AQA (ACQS << 16 | ASQS), ASQ, ACQ. }
+  { 3. Адм[U+2555]н-черги: AQA (ACQS << 16 | ASQS), ASQ, ACQ. }
   V := ((WSM_NVME_QDEPTH - 1) shl 16) or (WSM_NVME_QDEPTH - 1);
   if not (Wr(C, R_AQA, V) and
     Wr(C, R_ASQ, LongWord(PagePhys(D, PG_ASQ) and $FFFFFFFF)) and
@@ -664,7 +665,7 @@ begin
     Error := neMmio;
     Exit;
   end;
-  { 4. Ув╕мкнути: наб╕р команд NVM (CSS 0), стор╕нка 4096 (MPS 0), кругова черга (AMS 0). }
+  { 4. Ув[U+2555]мкнути: наб[U+2555]р команд NVM (CSS 0), стор[U+2555]нка 4096 (MPS 0), кругова черга (AMS 0). }
   Fence(C);
   if not Wr(C, R_CC, CC_EN or CC_IOSQES_6 or CC_IOCQES_4) then
   begin
@@ -693,7 +694,7 @@ begin
     Exit;
   end;
 
-  { 6. Прост╕р ╕мен: перший активний ╕з CNS 2 (з NVMe 1.1), ╕накше NSID 1. }
+  { 6. Прост[U+2555]р [U+2555]мен: перший активний [U+2555]з CNS 2 (з NVMe 1.1), [U+2555]накше NSID 1. }
   Nsid := 1;
   if C.Vs >= $00010100 then
   begin
@@ -718,7 +719,7 @@ begin
     Exit;
   end;
 
-  { 7. Пара черг вводу-виводу: спершу CQ, пот╕м SQ, що на не╖ посила╓ться. }
+  { 7. Пара черг вводу-виводу: спершу CQ, пот[U+2555]м SQ, що на не[U+2556] посила[U+2553]ться. }
   if not Exec(D, QID_ADMIN, OP_ADM_CREATE_CQ, 0, PagePhys(D, PG_ICQ),
     ((WSM_NVME_QDEPTH - 1) shl 16) or QID_IO, 1, 0, Error) then
     Exit;
@@ -763,7 +764,7 @@ begin
     Exit;
   if D.IoReady then
   begin
-    { Лише спроба: зб╕й при видаленн╕ черг не важливий, бо дал╕ контролер вимика╓ться. }
+    { Лише спроба: зб[U+2555]й при видаленн[U+2555] черг не важливий, бо дал[U+2555] контролер вимика[U+2553]ться. }
     if RunCmd(D, QID_ADMIN, OP_ADM_DELETE_SQ, 0, 0, QID_IO, 0, 0, E) then
       RunCmd(D, QID_ADMIN, OP_ADM_DELETE_CQ, 0, 0, QID_IO, 0, 0, E);
     D.IoReady := False;

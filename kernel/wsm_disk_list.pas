@@ -11,6 +11,7 @@
 unit wsm_disk_list;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 
 interface
 

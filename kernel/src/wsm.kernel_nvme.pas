@@ -28,6 +28,7 @@
 unit wsm.kernel_nvme;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 
 interface
 

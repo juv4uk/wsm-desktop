@@ -24,6 +24,7 @@
 unit wsm.kernel_virtio;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 
 interface
 
