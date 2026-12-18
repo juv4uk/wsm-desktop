@@ -89,12 +89,12 @@ begin
   SetLength(Damage, 0);
   E := MakeMouse(0, -100, -100);
   CoreHandle(Wm, Reg, E, Damage);
-  Check('в╕д'╓мн╕ координати не валять програму', True);
+  Check('в╕д''╓мн╕ координати не валять програму', True);
 
   SetLength(Damage, 0);
   E := MakeKey(-1, -1);
   CoreHandle(Wm, Reg, E, Damage);
-  Check('в╕д'╓мний код клав╕ш╕ не валить програму', True);
+  Check('в╕д''╓мний код клав╕ш╕ не валить програму', True);
 
   WriteLn;
   WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));

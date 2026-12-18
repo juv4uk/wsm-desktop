@@ -203,7 +203,7 @@ begin
     Check('ре╓стру╓ться заголовок ' + IntToStr(I),
       AppAction(S, 'header.' + IntToStr(I), 'Розд╕л ' + IntToStr(I),
         'Пункт ' + IntToStr(I), '', @Nothing));
-  Check('дев'ятий власний заголовок в╕дхиля╓ться',
+  Check('дев''ятий власний заголовок в╕дхиля╓ться',
     not AppAction(S, 'header.overflow', 'Розд╕л 9', 'Зайвий пункт', '', @Nothing) and
     (AppError <> ''));
   AppBuildMenu(Wm, S);

@@ -74,7 +74,7 @@ var
 begin
   { Поза д╕апазоном ╕ на небуквених клав╕шах - 0, а не випадковий байт. }
   if Koi8uLetter(-1, False) <> 0 then
-  begin WriteLn('FAIL: в╕д'╓мний скан-код дав байт'); Inc(Failures); end;
+  begin WriteLn('FAIL: в╕д''╓мний скан-код дав байт'); Inc(Failures); end;
   if Koi8uLetter(Koi8uKeyMax + 1, False) <> 0 then
   begin WriteLn('FAIL: скан-код поза таблицею дав байт'); Inc(Failures); end;
   if Koi8uLetter(1, False) <> 0 then

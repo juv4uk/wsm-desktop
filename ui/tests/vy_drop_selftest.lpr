@@ -28,7 +28,7 @@ begin
   for I := 0 to High(Kinds) do
   begin
     Seen[I] := ObjectKindName(Kinds[I]);
-    if (Seen[I] = '') or (Seen[I] = 'нев╕домий об'╓кт') then
+    if (Seen[I] = '') or (Seen[I] = 'нев╕домий об''╓кт') then
       Bad := True;
   end;
   for I := 0 to High(Kinds) do
@@ -45,7 +45,7 @@ begin
   InvalidOrdinal := Ord(High(TObjectKind));
   Inc(InvalidOrdinal);
   Check('нев╕домий вид названо чесно',
-    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'нев╕домий об'╓кт');
+    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'нев╕домий об''╓кт');
 end;
 
 procedure TestContext;
@@ -104,7 +104,7 @@ end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== Кидки м╕ж об'╓ктами ==');
+  WriteLn('== Кидки м╕ж об''╓ктами ==');
   TestContext;
 
   { дозволен╕ }

@@ -34,7 +34,7 @@ const
   Names: array[0..DevIconCount - 1] of string =
     ('Мережа', 'Звук', 'Екран', 'Клав╕атура',
      'Накопичувач', 'Живлення', 'Батарея', 'Замок',
-     'Процесор', 'Пам'ять', 'Граф╕ка', 'USB');
+     'Процесор', 'Пам''ять', 'Граф╕ка', 'USB');
 
 function DevIconName(Icon: LongInt): string;
 begin

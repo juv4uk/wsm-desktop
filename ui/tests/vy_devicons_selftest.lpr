@@ -36,7 +36,7 @@ begin
   Check('╕ндекс поза межами порожн╕й', DevIconName(-1) = '');
   Check('╕ндекс за межею порожн╕й', DevIconName(DevIconCount) = '');
   Check('╓ процесор', DevIconName(DevIconCpu) = 'Процесор');
-  Check('╓ оперативна пам'ять', DevIconName(DevIconMemory) = 'Пам'ять');
+  Check('╓ оперативна пам''ять', DevIconName(DevIconMemory) = 'Пам''ять');
   Check('╓ граф╕чний адаптер', DevIconName(DevIconGraphics) = 'Граф╕ка');
   Check('╓ USB', DevIconName(DevIconUsb) = 'USB');
 
@@ -92,7 +92,7 @@ begin
       DrawDevIcon(Atlas, (I mod 4) * DevIconSize,
         (I div 4) * DevIconSize, I, False);
     Err := WritePbm(Atlas, PreviewPath);
-    Check('створено PBM-прев'ю 4x3', Err = '');
+    Check('створено PBM-прев''ю 4x3', Err = '');
   end;
 
   WriteLn('Перев╕рок завершено; збо╖в: ', Failures);

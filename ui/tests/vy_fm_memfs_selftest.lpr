@@ -50,12 +50,12 @@ begin
   WriteLn('== Файли й теки ==');
 
   Fs.AddFile('/a.txt', 10);
-  Check('файл з'явився', Fs.Exists('/a.txt'));
+  Check('файл з''явився', Fs.Exists('/a.txt'));
   Check('файл не ╓ текою', not Fs.IsDir('/a.txt'));
   Check('кор╕нь ╕ файл', Fs.Count = 2, Format('%d', [Fs.Count]));
 
   Fs.AddDir('/d');
-  Check('тека з'явилась', Fs.Exists('/d'));
+  Check('тека з''явилась', Fs.Exists('/d'));
   Check('тека ╓ текою', Fs.IsDir('/d'));
   Check('кор╕нь, файл ╕ тека', Fs.Count = 3, Format('%d', [Fs.Count]));
 
