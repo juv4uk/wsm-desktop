@@ -327,6 +327,20 @@ var
   A, B: Char;
 begin
   Result := False;
+  if (L.Source = nil) or (WordLength <= 0) or (Spelling = nil) then
+    Exit;
+  { Швидка відмова за першою літерою. KeywordKind перебирає близько 80
+    варіантів на кожен ідентифікатор; без цієї перевірки кожен із них
+    спершу сканує Spelling до #0, щоб дізнатися довжину. Збіг першої літери
+    лишає повний шлях лише для ~1/26 кандидатів. }
+  A := L.Source[StartAt];
+  B := Spelling[0];
+  if (A >= 'A') and (A <= 'Z') then
+    A := Chr(Ord(A) + 32);
+  if (B >= 'A') and (B <= 'Z') then
+    B := Chr(Ord(B) + 32);
+  if A <> B then
+    Exit;
   ExpectedLength := 0;
   while Spelling[ExpectedLength] <> #0 do
     ExpectedLength := ExpectedLength + 1;
@@ -394,6 +408,12 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'qword') then Result := tkQWord
   else if WordIsAt(L, StartAt, WordLength, 'longint') then Result := tkLongInt
   else if WordIsAt(L, StartAt, WordLength, 'int64') then Result := tkInt64
+  { Розмірні типи x86-64: SizeInt = PtrInt = Int64, SizeUInt = PtrUInt.
+    Окремі лексеми їм не потрібні — досить тих самих, що в Int64/QWord,
+    інакше High(SizeInt) не розбирається взагалі. }
+  else if WordIsAt(L, StartAt, WordLength, 'sizeint') then Result := tkInt64
+  else if WordIsAt(L, StartAt, WordLength, 'ptrint') then Result := tkInt64
+  else if WordIsAt(L, StartAt, WordLength, 'sizeuint') then Result := tkPtrUInt
   else if WordIsAt(L, StartAt, WordLength, 'boolean') then Result := tkBoolean
   else if WordIsAt(L, StartAt, WordLength, 'char') then Result := tkChar
   else if WordIsAt(L, StartAt, WordLength, 'pointer') then Result := tkPointer
