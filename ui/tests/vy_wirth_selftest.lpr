@@ -1,0 +1,81 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Самотест діаграм Вірта: чи справді будуються, а не зшиті з рядків. }
+program vy_wirth_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  vy_wirth;
+
+var
+  Failures: LongInt;
+
+procedure Check(const What: string; Ok: Boolean);
+begin
+  if Ok then
+    WriteLn('ok   ', What)
+  else
+  begin
+    WriteLn('FAIL ', What);
+    Inc(Failures);
+  end;
+end;
+
+function HasText(const Haystack, Needle: string): Boolean;
+begin
+  Result := Pos(Needle, Haystack) > 0;
+end;
+
+var
+  T: TWirthTable;
+  S: string;
+begin
+  Failures := 0;
+
+  Check('послідовність зшиває через ──',
+    WirthSeq(['a', 'b']) = 'a ── b');
+  Check('порожня частина не лишає зайвих рисок',
+    WirthSeq(['a', '', 'b']) = 'a ── b');
+  Check('необов''язкове в дужках',
+    WirthOptional('x') = '[ x ]');
+  Check('повторення у фігурних',
+    WirthRepeat('x') = '{ x }');
+  Check('розвилка має обидві гілки',
+    HasText(WirthChoice(['a', 'b']), '┬─ a ─┬') and
+    HasText(WirthChoice(['a', 'b']), '└─ b ─┘'));
+  Check('правило має ім''я і діаграму',
+    HasText(WirthRuleText('вираз', 'x'), 'вираз = ── x ──'));
+
+  WirthInit(T);
+  Check('таблиця не порожня', T.Count >= 5);
+
+  S := WirthFind(T, 'оператор');
+  Check('оператор знайдено', S <> '');
+  Check('оператор знає if', HasText(S, '"if"'));
+  Check('оператор знає while', HasText(S, '"while"'));
+  Check('оператор знає for', HasText(S, '"for"'));
+  Check('оператор знає repeat', HasText(S, '"repeat"'));
+
+  S := WirthFind(T, 'вираз');
+  Check('вираз знає порівняння', HasText(S, '"<="'));
+  Check('вираз НЕ знає is', not HasText(S, '"is"'));
+  Check('вираз НЕ знає in', not HasText(S, '"in"'));
+
+  S := WirthFind(T, 'множник');
+  Check('множник знає div', HasText(S, '"div"'));
+  Check('множник НЕ знає похилого ділення', not HasText(S, '"/"'));
+
+  Check('невідоме правило дає порожньо', WirthFind(T, 'нема такого') = '');
+  Check('if веде до оператора', WirthRuleForKeyword('if') = 'оператор');
+  Check('record веде до типу', WirthRuleForKeyword('record') = 'тип');
+  Check('div веде до множника', WirthRuleForKeyword('div') = 'множник');
+  Check('звичайне слово нікуди не веде', WirthRuleForKeyword('кінь') = '');
+
+  if Failures = 0 then
+    WriteLn('vy_wirth: усі перевірки пройшли')
+  else
+  begin
+    WriteLn('vy_wirth: ', Failures, ' невдач');
+    Halt(1);
+  end;
+end.
