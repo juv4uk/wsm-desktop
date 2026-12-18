@@ -20,12 +20,17 @@ const
   MinimumParsed = 24;
   MinimumCodegen = 2;
   ProbeProgramText = 'program KistochkaKernelCoverage; begin end.';
+  { Скільки додаткових каталогів пошуку unit-ів приймаємо. }
+  MaxExtraDirs = 8;
 
 type
   TParseErrorCounts = array[0..7] of LongInt;
   TCodeErrorCounts = array[TCodeError] of LongInt;
 
 var
+  { Каталоги, де шукати unit-и поза каталогом під тестом. }
+  ExtraDirs: array[0..MaxExtraDirs - 1] of string;
+  ExtraCount: LongInt;
   ParseOk, ParseBad, CodegenOk, CodegenBad: LongInt;
   ParseByCode: TParseErrorCounts;
   CodegenByCode: TCodeErrorCounts;
@@ -103,6 +108,27 @@ begin
   end;
 end;
 
+{ Додаткові каталоги пошуку unit-ів: передаються після основного.
+  Без них unit поза каталогом під тестом (kernel/wsm_block.pas,
+  ui/src/vy_frame.pas) не знаходився, і `uses wsm_block` ставало
+  ceUnknownName — це не відмова кодогенерації, а незнайдений файл. }
+function DepFileFor(const Dir, Name: string): string;
+var
+  I: LongInt;
+  Candidate: string;
+begin
+  Result := '';
+  Candidate := IncludeTrailingPathDelimiter(Dir) + Name + '.pas';
+  if FileExists(Candidate) then
+    Exit(Candidate);
+  for I := 0 to ExtraCount - 1 do
+  begin
+    Candidate := IncludeTrailingPathDelimiter(ExtraDirs[I]) + Name + '.pas';
+    if FileExists(Candidate) then
+      Exit(Candidate);
+  end;
+end;
+
 function ProbeCodegen(const Dir: string; Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; Root: TAstNodeId;
   out Error: TCodeError; out ErrorOffset, ErrorModule: LongInt): Boolean;
@@ -138,8 +164,8 @@ begin
     for I := 0 to Names.Count - 1 do
     begin
       if Count >= KISTOCHKA_MAX_MODULES - 2 then Break;
-      DepPath := IncludeTrailingPathDelimiter(Dir) + Names[I] + '.pas';
-      if not FileExists(DepPath) then Continue;
+      DepPath := DepFileFor(Dir, Names[I]);
+      if DepPath = '' then Continue;
       DepText := TStringList.Create;
       try
         DepText.LoadFromFile(DepPath);
@@ -228,10 +254,26 @@ var
   I: LongInt;
   Directory: string;
 begin
-  if ParamCount <> 1 then
+  if ParamCount < 1 then
   begin
-    WriteLn('Використання: kistochka-kernel-report КАТАЛОГ');
+    WriteLn('Використання: kistochka-kernel-report КАТАЛОГ [ЩЕ_КАТАЛОГ ...]');
     Halt(2);
+  end;
+
+  { Додаткові каталоги — тим, хто викликає: звіт не має вгадувати
+    структуру дерева. }
+  ExtraCount := 0;
+  I := 2;
+  while I <= ParamCount do
+  begin
+    if ExtraCount >= MaxExtraDirs then
+    begin
+      WriteLn('Забагато каталогів пошуку (межа ', MaxExtraDirs, ')');
+      Halt(2);
+    end;
+    ExtraDirs[ExtraCount] := ExcludeTrailingPathDelimiter(ParamStr(I));
+    Inc(ExtraCount);
+    Inc(I);
   end;
 
   Directory := ExcludeTrailingPathDelimiter(ParamStr(1));
