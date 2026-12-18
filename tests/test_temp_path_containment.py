@@ -19,6 +19,9 @@ from __future__ import annotations
 
 import ast
 import unittest
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_python_source
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +41,7 @@ def python_files() -> list[Path]:
 
 def fixed_temp_literals(source: Path) -> list[tuple[int, str]]:
     """Line numbers of string literals that name a fixed path under /tmp."""
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(read_python_source(source), filename=str(source))
     found: list[tuple[int, str]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
