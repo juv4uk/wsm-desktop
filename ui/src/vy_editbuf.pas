@@ -48,7 +48,7 @@ type
     Lines: TEditLines;                { завжди щонайменше один рядок }
     Cursor, Anchor: TEditPos;         { виділення між ними }
     DefaultCrlf: Boolean;             { кінець для нових рядків }
-    WantCol: LongInt;                 { бажана колонка в символах для вгору й вниз; -1 нема }
+    WantCol: LongInt;                 { бажана байтова колонка для вгору й вниз; -1 нема }
     Ops: array of TEditOp;
     OpCount, RedoCount: LongInt;      { скасовані лежать одразу за OpCount }
     NextId, SavedId: LongInt;
@@ -99,7 +99,7 @@ function EditModified(const B: TEditBuf): Boolean;
 procedure EditMarkSaved(var B: TEditBuf);
 
 { Шукає в межах рядка від курсора (або виділення), по колу; знайдене виділяє.
-  Без урахування регістру для латиниці й кирилиці, якщо MatchCase = False. }
+  Без урахування регістру; не-ASCII згортання надає зовнішній FPC RTL callback. }
 function EditFind(var B: TEditBuf; const Needle: TKoi8UString; MatchCase, Backward: Boolean): Boolean;
 { Під'єднує стандартне згортання регістру зовнішнім RTL-шаром. Nil лишає
   безпечне ASCII-згортання; для KOI8-U host/kernel bootstrap передає FPC callback. }
