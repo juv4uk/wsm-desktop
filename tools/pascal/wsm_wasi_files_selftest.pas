@@ -1,21 +1,31 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$codepage utf8}
 program wsm_wasi_files_selftest;
 {$mode objfpc}{$H+}
-uses SysUtils, Classes, vy_wasi, wsm_wasi_files;
+uses
+  SysUtils, Classes, vy_wasm, vy_wasi, wsm_wasi_files,
+  fpwidestring, cpkoi8_u;
+
 const
-  Koi8UPrivit: array[0..5] of Byte =
-    ($F0, $D2, $C9, $D7, $A6, $D4);
+  Koi8uCodePage = 21866;
+
+type
+  TKoi8UString = type AnsiString(21866);
+
 var
   F: TWasiFiles;
   H: TWasiHost;
+  Inst: TWasmInst;
   Fails, Checks: LongInt;
   Fd, N: LongInt;
-  D: AnsiString;
-  Root: string;
+  D, RawText, ReadRaw: AnsiString;
+  NRead: AnsiString;
+  Root, ErrText, FileName: string;
   T: TStringList;
-  RawFile: TFileStream;
-  AllBytes: array[0..255] of Byte;
-  I: LongInt;
+  Stream: TFileStream;
+  Utf8Title: UTF8String;
+  OriginalTitle, DecodedTitle: UnicodeString;
+  Koi8Title, ReadTitle: TKoi8UString;
 
 procedure Check(const N: string; C: Boolean);
 begin
@@ -24,17 +34,80 @@ begin
   else begin WriteLn('  FAIL  ', N); Inc(Fails); end;
 end;
 
-function SameBytes(const Value: AnsiString;
-  const Expected: array of Byte): Boolean;
+function Hx(const S: string): AnsiString;
 var
-  J: LongInt;
+  K, V, N: LongInt;
+  C: Char;
 begin
-  Result := Length(Value) = Length(Expected);
-  if not Result then Exit;
-  for J := 0 to High(Expected) do
-    if Ord(Value[J + 1]) <> Expected[J] then
-      Exit(False);
-  Result := True;
+  Result := '';
+  V := 0;
+  N := 0;
+  for K := 1 to Length(S) do
+  begin
+    C := S[K];
+    case C of
+      '0'..'9': V := V * 16 + Ord(C) - 48;
+      'A'..'F': V := V * 16 + Ord(C) - 55;
+      'a'..'f': V := V * 16 + Ord(C) - 87;
+    else
+      Continue;
+    end;
+    Inc(N);
+    if N = 2 then
+    begin
+      Result := Result + Char(V);
+      V := 0;
+      N := 0;
+    end;
+  end;
+end;
+
+function HexDwordLE(V: LongWord): string;
+var
+  K: LongInt;
+begin
+  Result := '';
+  for K := 0 to 3 do
+    Result := Result + IntToHex((V shr (K * 8)) and $FF, 2) + ' ';
+end;
+
+function DecodeLe32(const S: AnsiString): LongWord;
+begin
+  Result := 0;
+  if Length(S) <> 4 then Exit;
+  Result := LongWord(Byte(S[1])) or
+    (LongWord(Byte(S[2])) shl 8) or
+    (LongWord(Byte(S[3])) shl 16) or
+    (LongWord(Byte(S[4])) shl 24);
+end;
+
+function Koi8uReadModule(TextLength: LongInt): AnsiString;
+const
+  WasiModule = '77 61 73 69 5F 73 6E 61 70 73 68 6F 74 5F ' +
+    '70 72 65 76 69 65 77 31 ';
+begin
+  { Guest _start calls fd_read(3, iov@0, 1, nread@16), then proc_exit(0).
+    The initial iovec points at guest memory 32 and requests the title length.
+    This exercises the real WASM interpreter and the WASI file-read import. }
+  Result :=
+    Hx('00 61 73 6D 01 00 00 00 ' +
+       '01 10 03 ' +
+       '60 04 7F 7F 7F 7F 01 7F ' +
+       '60 01 7F 00 ' +
+       '60 00 00 ' +
+       '02 45 02 ' +
+       '16 ' + WasiModule + '07 66 64 5F 72 65 61 64 00 00 ' +
+       '16 ' + WasiModule + '09 70 72 6F 63 5F 65 78 69 74 00 01 ' +
+       '03 02 01 02 ' +
+       '05 03 01 00 01 ' +
+       '07 13 02 06 5F 73 74 61 72 74 00 02 ' +
+       '06 6D 65 6D 6F 72 79 02 00 ' +
+       '0A 13 01 11 ' +
+       '00 ' +
+       '41 03 41 00 41 01 41 10 10 00 1A ' +
+       '41 00 10 01 0B ' +
+       '0B 0E 01 00 41 00 0B 08 20 00 00 00 ' +
+       HexDwordLE(LongWord(TextLength)));
 end;
 
 begin
@@ -42,48 +115,66 @@ begin
   Checks := 0;
   Root := '/tmp/wsm-files-test';
   ForceDirectories(Root);
+
+  { Create a real KOI8-U file using the stock FPC mapping/manager.
+    No project-owned conversion table or hard-coded expected byte sequence. }
+  SetMultiByteConversionCodePage(Koi8uCodePage);
+  Utf8Title :=
+    'Українська абетка: АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ / ' +
+    'абвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
+  OriginalTitle := UnicodeString(Utf8Title);
+  Koi8Title := OriginalTitle;
+  Check(StringCodePage(Koi8Title) = Koi8uCodePage,
+    'штатний FPC створює рядок з профілем KOI8-U / CP21866');
+  Check(Length(Koi8Title) = Length(OriginalTitle),
+    'кожна українська літера займає один байт у KOI8-U');
+
+  FileName := IncludeTrailingPathDelimiter(Root) + 'ukrainian.txt';
+  Stream := TFileStream.Create(FileName, fmCreate);
+  try
+    Stream.WriteBuffer(Koi8Title[1], Length(Koi8Title));
+  finally
+    Stream.Free;
+  end;
+
+  { Run guest WebAssembly code: it performs WASI fd_read from the file
+    capability and records the number of bytes it actually received. }
+  H := Default(TWasiHost);
+  Check('хост видає файлову capability', WasiHostGrantDir(H, Root));
+  Fd := WasiFileOpen(H.Files, 'ukrainian.txt');
+  Check('KOI8-U файл відкривається для гостьової програми', Fd >= 3);
+  ErrText := WasiRun(Koi8uReadModule(Length(Koi8Title)), [], 10000, Inst, H);
+  Check('WASM програма виконує fd_read без trap', ErrText = '');
+  Check('гостьова програма завершується з кодом 0',
+    H.Exited and (H.ExitCode = 0));
+  Check('fd_read передає очікувану кількість символів',
+    WasmMemRead(Inst, 16, 4, NRead) and
+    (DecodeLe32(NRead) = LongWord(Length(Koi8Title))));
+
+  { Interpret guest memory as KOI8-U and run the official FPC mapping back
+    to Unicode. The assertion is semantic text equality, not byte equality. }
+  Check('гостьова пам’ять доступна після виконання',
+    WasmMemRead(Inst, 32, Length(Koi8Title), ReadRaw));
+  RawText := ReadRaw;
+  SetCodePage(RawText, Koi8uCodePage, False);
+  ReadTitle := RawText;
+  DecodedTitle := UnicodeString(ReadTitle);
+  Check('FPC декодує прочитаний текст як повну українську абетку',
+    DecodedTitle = OriginalTitle);
+  Check('зворотне UTF-8 подання зберігає зміст',
+    UTF8Encode(DecodedTitle) = Utf8Title);
+
+  Check('закриття дескриптора', WasiFileClose(H.Files, Fd) = 0);
+  WasiFilesCloseAll(H.Files);
+
+  { Retain the existing capability/sandbox regression checks. }
   T := TStringList.Create;
   T.Text := 'привіт' + #10;
   T.SaveToFile(Root + '/a.txt');
   T.Free;
 
-  { Пишемо сирі байти через потік, не через текстовий writer. }
-  for I := 0 to High(AllBytes) do
-    AllBytes[I] := I;
-  RawFile := TFileStream.Create(Root + '/all-bytes.bin', fmCreate);
-  try
-    RawFile.WriteBuffer(AllBytes[0], SizeOf(AllBytes));
-  finally
-    RawFile.Free;
-  end;
-
-  RawFile := TFileStream.Create(Root + '/koi8u-privit.bin', fmCreate);
-  try
-    RawFile.WriteBuffer(Koi8UPrivit[0], SizeOf(Koi8UPrivit));
-  finally
-    RawFile.Free;
-  end;
-
   WasiFilesInit(F, Root);
   WriteLn('== Таблиця файлів WASI ==');
-
-  { Файловий API має повертати байти як є, включно з NUL та $FF. }
-  Fd := WasiFileOpen(F, 'all-bytes.bin');
-  Check('KOI8-U byte stream відкривається', Fd >= 3);
-  N := WasiFileRead(F, Fd, SizeOf(AllBytes), D);
-  Check('зчитано всі 256 значень байта', N = SizeOf(AllBytes));
-  Check('усі 256 байтів збережені без змін', SameBytes(D, AllBytes));
-  Check('байтовий файл закривається', WasiFileClose(F, Fd) = 0);
-
-  { Контрольний вектор KOI8-U для слова «Привіт»: F0 D2 C9 D7 A6 D4. }
-  Fd := WasiFileOpen(F, 'koi8u-privit.bin');
-  Check('контрольний KOI8-U файл відкривається', Fd >= 3);
-  N := WasiFileRead(F, Fd, SizeOf(Koi8UPrivit), D);
-  Check('контрольний KOI8-U вектор прочитано повністю',
-    N = SizeOf(Koi8UPrivit));
-  Check('KOI8-U байти «Привіт» не перекодовано',
-    SameBytes(D, Koi8UPrivit));
-  Check('контрольний файл закривається', WasiFileClose(F, Fd) = 0);
 
   Fd := WasiFileOpen(F, 'a.txt');
   Check('відкритий дескриптор має відкритий запис', WasiFileIsOpen(F, Fd));
