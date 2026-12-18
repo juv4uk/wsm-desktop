@@ -18,22 +18,40 @@ type
   { Повертає вказівник, за яким читаються Length байтів фізичної адреси Phys, або nil. }
   TWsmAcpiMap = function(Phys: QWord; Length: LongWord): PByte;
 
+  TWsmAcpiPowerInfo = record
+    ShutdownValid: Boolean;
+    Pm1aControlPort: Word;
+    Pm1bControlPort: Word;
+    Pm1ControlLength: Byte;
+    SleepTypeA: Byte;
+    SleepTypeB: Byte;
+    ResetValid: Boolean;
+    ResetPort: Word;
+    ResetValue: Byte;
+  end;
+
   TWsmAcpiSummary = record
-    Revision: Byte;           { ревізія RSDP: 0 це ACPI 1.0 }
-    Tables: LongInt;          { прийняті таблиці зі списку }
-    BadTables: LongInt;       { відкинуті: адреса, довжина чи контрольна сума }
-    Cpus: LongInt;            { увімкнені або придатні до ввімкнення процесори }
+    Revision: Byte;
+    Tables: LongInt;
+    BadTables: LongInt;
+    Cpus: LongInt;
     IoApics: LongInt;
     LapicAddress: QWord;
-    IoApicAddress: QWord;     { першого IOAPIC }
-    HpetAddress: QWord;       { 0 якщо таблиці HPET нема }
-    McfgBase: QWord;          { 0 якщо таблиці MCFG нема }
+    IoApicAddress: QWord;
+    HpetAddress: QWord;
+    McfgBase: QWord;
+    Power: TWsmAcpiPowerInfo;
   end;
 
 { False, якщо RSDP або кореневий список недійсні. Окрема погана таблиця лише рахується. }
 function WsmAcpiRead(Rsdp: QWord; Map: TWsmAcpiMap; out Summary: TWsmAcpiSummary): Boolean;
 
 implementation
+
+function ReadU16(P: PByte): Word;
+begin
+  Result := Word(P[0]) or (Word(P[1]) shl 8);
+end;
 
 function ReadU32(P: PByte): LongWord;
 begin
@@ -134,13 +152,222 @@ begin
   end;
 end;
 
+{ Conservative static AML subset: a unique Name (_S5_, Package(...)).
+  This is deliberately not an AML interpreter; unknown encodings are rejected. }
+function DecodeAmlInteger(P: PByte; Limit: LongWord; var Offset: LongWord;
+  out Value: Byte): Boolean;
+var
+  Raw: QWord;
+  Need, I: LongWord;
+  Opcode: Byte;
+begin
+  Result := False;
+  Value := 0;
+  if Offset >= Limit then Exit;
+  Opcode := P[Offset];
+  Raw := 0;
+  case Opcode of
+    $00: begin Raw := 0; Need := 1; end;
+    $01: begin Raw := 1; Need := 1; end;
+    $0A: Need := 2;
+    $0B: Need := 3;
+    $0C: Need := 5;
+    $0E: Need := 9;
+  else
+    Exit;
+  end;
+  if Need > Limit - Offset then Exit;
+  case Opcode of
+    $0A: Raw := P[Offset + 1];
+    $0B: Raw := ReadU16(P + Offset + 1);
+    $0C: Raw := ReadU32(P + Offset + 1);
+    $0E:
+      begin
+        Raw := 0;
+        for I := 0 to 7 do
+          Raw := Raw or (QWord(P[Offset + 1 + I]) shl (I * 8));
+      end;
+  end;
+  if Raw > 7 then Exit;
+  Value := Byte(Raw);
+  Inc(Offset, Need);
+  Result := True;
+end;
+
+function DecodePackageEnd(P: PByte; DataLength: LongWord; var Offset: LongWord;
+  out PackageEnd: LongWord): Boolean;
+var
+  Start, Follow, I: LongWord;
+  Lead: Byte;
+  Encoded: QWord;
+begin
+  Result := False;
+  PackageEnd := 0;
+  if Offset >= DataLength then Exit;
+  Start := Offset;
+  Lead := P[Offset];
+  Follow := Lead shr 6;
+  Inc(Offset);
+  if Follow = 0 then
+    Encoded := Lead and $3F
+  else
+  begin
+    Encoded := Lead and $0F;
+    if Follow > DataLength - Offset then Exit;
+    I := 0;
+    while I < Follow do
+    begin
+      Encoded := Encoded or (QWord(P[Offset]) shl (4 + I * 8));
+      Inc(Offset);
+      Inc(I);
+    end;
+  end;
+  if (Encoded < Offset - Start) or (Encoded > DataLength - Start) then Exit;
+  PackageEnd := Start + LongWord(Encoded);
+  Result := True;
+end;
+
+function ReadStaticS5(P: PByte; DataLength: LongWord; out TypeA, TypeB: Byte): Boolean;
+var
+  I, NameOffset, Offset, PackageEnd: LongWord;
+  Elements: Byte;
+  Found: Boolean;
+begin
+  Result := False;
+  TypeA := 0;
+  TypeB := 0;
+  Found := False;
+  I := 0;
+  while I < DataLength do
+  begin
+    if P[I] = $08 then
+    begin
+      NameOffset := I + 1;
+      if NameOffset < DataLength then
+        if P[NameOffset] = $5C then Inc(NameOffset);
+      if NameOffset <= DataLength then
+        if DataLength - NameOffset >= 4 then
+          if (P[NameOffset] = Ord('_')) and (P[NameOffset + 1] = Ord('S')) and
+             (P[NameOffset + 2] = Ord('5')) and (P[NameOffset + 3] = Ord('_')) then
+          begin
+            if Found then Exit;
+            Found := True;
+            Offset := NameOffset + 4;
+            if Offset >= DataLength then Exit;
+            if P[Offset] <> $12 then Exit;
+            Inc(Offset);
+            if not DecodePackageEnd(P, DataLength, Offset, PackageEnd) then Exit;
+            if Offset >= PackageEnd then Exit;
+            Elements := P[Offset];
+            Inc(Offset);
+            if Elements < 2 then Exit;
+            if not DecodeAmlInteger(P, PackageEnd, Offset, TypeA) then Exit;
+            if not DecodeAmlInteger(P, PackageEnd, Offset, TypeB) then Exit;
+            I := PackageEnd;
+            Continue;
+          end;
+    end;
+    Inc(I);
+  end;
+  Result := Found;
+end;
+
+function GasPort8(P: PByte; out Port: Word): Boolean;
+var
+  Address: QWord;
+begin
+  Result := False;
+  Port := 0;
+  if (P[0] <> 1) or (P[1] <> 8) or (P[2] <> 0) or (P[3] > 1) then Exit;
+  Address := ReadU64(P + 4);
+  if (Address = 0) or (Address > $FFFF) then Exit;
+  Port := Word(Address);
+  Result := True;
+end;
+
+function GasPort16(P: PByte; out Port: Word): Boolean;
+var
+  Address: QWord;
+begin
+  Result := False;
+  Port := 0;
+  if (P[0] <> 1) or (P[1] <> 16) or (P[2] <> 0) or
+     not ((P[3] = 0) or (P[3] = 2)) then Exit;
+  Address := ReadU64(P + 4);
+  if (Address = 0) or (Address > $FFFE) then Exit;
+  Port := Word(Address);
+  Result := True;
+end;
+
+procedure ParseFadt(T: PByte; TableLength: LongWord; Map: TWsmAcpiMap;
+  var Power: TWsmAcpiPowerInfo);
+var
+  DsdtAddress: QWord;
+  Pm1a, Pm1b: LongWord;
+  Dsdt: PByte;
+  DsdtLength: LongWord;
+  TypeA, TypeB: Byte;
+begin
+  Power := Default(TWsmAcpiPowerInfo);
+  if TableLength < 90 then Exit;
+
+  if TableLength >= 129 then
+    if ReadU64(T + 120) <> 0 then
+      if GasPort8(T + 116, Power.ResetPort) then
+      begin
+        Power.ResetValue := T[128];
+        Power.ResetValid := True;
+      end;
+
+  if T[89] <> 2 then Exit;
+  Pm1a := ReadU32(T + 64);
+  Pm1b := ReadU32(T + 68);
+  if (TableLength >= 184) and (ReadU64(T + 176) <> 0) then
+  begin
+    if not GasPort16(T + 172, Power.Pm1aControlPort) then Exit;
+    Pm1a := Power.Pm1aControlPort;
+  end
+  else
+  begin
+    if (Pm1a = 0) or (Pm1a > $FFFE) then Exit;
+    Power.Pm1aControlPort := Word(Pm1a);
+  end;
+
+  if (TableLength >= 196) and (ReadU64(T + 188) <> 0) then
+  begin
+    if not GasPort16(T + 184, Power.Pm1bControlPort) then Exit;
+    Pm1b := Power.Pm1bControlPort;
+  end
+  else if Pm1b <> 0 then
+  begin
+    if Pm1b > $FFFE then Exit;
+    Power.Pm1bControlPort := Word(Pm1b);
+  end;
+  if (Power.Pm1bControlPort <> 0) and
+     (Power.Pm1bControlPort = Power.Pm1aControlPort) then Exit;
+
+  DsdtAddress := ReadU32(T + 40);
+  if TableLength >= 148 then
+    if ReadU64(T + 140) <> 0 then
+      DsdtAddress := ReadU64(T + 140);
+  if (DsdtAddress = 0) or
+     not OpenTable(DsdtAddress, Map, Dsdt, DsdtLength) then Exit;
+  if not Signature(Dsdt, 'D', 'S', 'D', 'T') then Exit;
+  if not ReadStaticS5(Dsdt + 36, DsdtLength - 36, TypeA, TypeB) then Exit;
+
+  Power.Pm1ControlLength := T[89];
+  Power.SleepTypeA := TypeA;
+  Power.SleepTypeB := TypeB;
+  Power.ShutdownValid := True;
+end;
+
 function WsmAcpiRead(Rsdp: QWord; Map: TWsmAcpiMap; out Summary: TWsmAcpiSummary): Boolean;
 var
   R, Root, T: PByte;
   RootPhys, Phys: QWord;
   RootLength, TableLength, FullLength: LongWord;
   EntrySize, Count, I: LongInt;
-  WantXsdt: Boolean;
+  WantXsdt, FadtSeen, PowerAmbiguous: Boolean;
 begin
   Summary.Revision := 0;
   Summary.Tables := 0;
@@ -151,6 +378,9 @@ begin
   Summary.IoApicAddress := 0;
   Summary.HpetAddress := 0;
   Summary.McfgBase := 0;
+  Summary.Power := Default(TWsmAcpiPowerInfo);
+  FadtSeen := False;
+  PowerAmbiguous := False;
   Result := False;
   if (Rsdp = 0) or (Map = nil) then
     Exit;
@@ -221,6 +451,20 @@ begin
     begin
       if TableLength >= 60 then
         Summary.McfgBase := ReadU64(T + 44);
+    end
+    else if Signature(T, 'F', 'A', 'C', 'P') then
+    begin
+      if FadtSeen then
+      begin
+        Summary.Power := Default(TWsmAcpiPowerInfo);
+        PowerAmbiguous := True;
+      end
+      else
+      begin
+        FadtSeen := True;
+        if not PowerAmbiguous then
+          ParseFadt(T, TableLength, Map, Summary.Power);
+      end;
     end;
   end;
   Result := True;
