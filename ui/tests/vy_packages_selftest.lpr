@@ -5,7 +5,7 @@ program vy_packages_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
+  SysUtils, vy_actions, vy_app, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
   vy_packages;
 
 var
@@ -162,6 +162,45 @@ begin
      (Pos(Needle, D^.Ctl[14].Text) > 0));
 end;
 
+function AppMenuHasCommand(const Wm: TWm; Cmd: LongInt): Boolean;
+var
+  MenuIndex, ItemIndex: LongInt;
+begin
+  Result := False;
+  for MenuIndex := 0 to MenuTitles - 1 do
+    for ItemIndex := 0 to Wm.Apps[AppPackages].MenuCount[MenuIndex] - 1 do
+      if Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Cmd = Cmd then
+        Exit(True);
+end;
+
+function AppMenuHasDisabledCaption(const Wm: TWm;
+  const Caption: string): Boolean;
+var
+  MenuIndex, ItemIndex: LongInt;
+begin
+  Result := False;
+  for MenuIndex := 0 to MenuTitles - 1 do
+    for ItemIndex := 0 to Wm.Apps[AppPackages].MenuCount[MenuIndex] - 1 do
+      if (Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Text = Caption) and
+         (Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Cmd = MiDisabled) then
+        Exit(True);
+end;
+
+function AppSearchHasAction(const Query, Identifier: ShortString): Boolean;
+var
+  Search: TAppSearchResult;
+  I, Command: LongInt;
+  ProgramName: ShortString;
+  Action: TActionSpec;
+begin
+  Result := False;
+  Search := AppSearchActions(Query);
+  for I := 0 to Search.Count - 1 do
+    if AppSearchActionInfo(Search.Hits[I], ProgramName, Action, Command) and
+       (Action.Identifier = Identifier) then
+      Exit(True);
+end;
+
 var
   Wm: TWm;
   Frame: TFrame;
@@ -169,6 +208,10 @@ var
   D: PDialog;
   OtherDialog: TDialog;
   MenuFound: Boolean;
+  QueueApp, QueueCmd, BeforeDisabledInstallCalls,
+  BeforeDisabledListCalls: LongInt;
+  Registry, DesktopRegistry: TActionRegistry;
+  Action: TActionSpec;
   I: LongInt;
 
 begin
@@ -191,20 +234,54 @@ begin
   PackagesSetRoot('/bazar');
   PackagesSetHandlers(@FakeList, @FakeInstall, @FakeRemove,
     @FakeVerify, @FakeGc);
-  Check('Bazar має системний ID поза діапазоном команд програм',
-    PackagesCmdOpen = cmFmLast + 1);
+  Check('команди запуску й керування Базаром лежать у черзі програм',
+    (PackagesCmdOpen >= CmdAppBase) and
+    (PackagesCmdInstall > PackagesCmdOpen) and
+    (PackagesCmdGcPreview > PackagesCmdOpen));
 
-  Check('пункт Bazar реєструється у меню «Вікно»',
+  Check('Базар і команда запуску реєструються в Кроні',
     PackagesRegisterMenu(Wm, Damage));
-  MenuFound := False;
-  for I := 0 to Wm.Apps[0].MenuCount[2] - 1 do
-    if Wm.Apps[0].MenuItems[2, I].Cmd = PackagesCmdOpen then
-      MenuFound := True;
-  Check('команда відкриття є в desktop menu model', MenuFound);
+  Check('стіл є джерелом Крони з назвою «Робочий стіл»',
+    AppDeclared(AppDesktop) and (AppTitle(AppDesktop) = 'Робочий стіл'));
+  Check('запуск Базара оголошений окремою дією Крони',
+    AppActionSnapshot(AppDesktop, DesktopRegistry) and
+    (DesktopRegistry.Count = 1) and
+    (AppSearchHasAction('desktop.packages', 'desktop.packages')));
+  Check('пункт запуску стоїть у меню «Програми»',
+    (Wm.Apps[AppDesktop].MenuName[1] = 'Програми') and
+    (Wm.Apps[AppDesktop].MenuCount[1] = 1) and
+    (Wm.Apps[AppDesktop].MenuItems[1, 0].Cmd = PackagesCmdOpen) and
+    (Wm.Apps[AppDesktop].MenuItems[1, 0].Text = 'Менеджер пакетів...'));
 
-  Check('команда desktop відкриває Bazar-вікно',
-    PackagesCommand(Wm, 0, PackagesCmdOpen, Damage));
+  { Запуск зі столу також проходить загальну чергу і дозвіл Крони. }
+  Check('пункт запуску надходить у чергу стола',
+    WmPostAppCmd(Wm, AppDesktop, PackagesCmdOpen));
+  QueueApp := -1;
+  QueueCmd := -1;
+  Check('черга позначає власником запуску саме стіл',
+    WmTakeAppCmd(Wm, QueueApp, QueueCmd) and
+    (QueueApp = AppDesktop) and (QueueCmd = PackagesCmdOpen));
+  Check('Крона дозволяє зареєстрований запуск Базара',
+    AppCommandDispatch(QueueApp, QueueCmd));
+  Check('власник стола передає запуск менеджеру пакетів',
+    PackagesCommand(Wm, QueueApp, QueueCmd, Damage));
   D := Dialog(Wm);
+  Check('Bazar зареєстровано як системну програму Крони',
+    AppDeclared(AppPackages) and (AppTitle(AppPackages) = 'Bazar'));
+  Check('п’ять команд читаються без mutable pointer',
+    AppActionSnapshot(AppPackages, Registry) and (Registry.Count = 5));
+  Check('вікно Bazar має власний AppId і власне меню',
+    (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].AppId = AppPackages) and
+    (ActiveApp(Wm) = AppPackages));
+  Check('меню Крони містить установлення й безпечний GC preview',
+    AppMenuHasCommand(Wm, PackagesCmdInstall) and
+    AppMenuHasCommand(Wm, PackagesCmdGcPreview));
+  Check('глобальний пошук знаходить дію за ID та українським підписом',
+    AppSearchHasAction('packages.install', 'packages.install') and
+    AppSearchHasAction('Встановити', 'packages.install'));
+  Check('встановлення в Кроні активне лише з host callback',
+    AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.install'), Action) and
+    (Action.Availability = aaEnabled));
   Check('відкривається саме діалог менеджера', D <> nil);
   Check('заголовок показує фактичний корінь сховища', (D <> nil) and
     (Pos('/bazar', D^.Ctl[0].Text) > 0));
@@ -213,6 +290,23 @@ begin
   Check('пакет показано в списку', (D <> nil) and
     (D^.Ctl[1].ItemCount = 2) and
     (Pos('hello-1.0', D^.Ctl[1].Items[0]) > 0));
+
+  { Емуляція черги vy_run: Krona спершу перевіряє дію, потім власник
+    переводить її до того самого PackagesTake, що й кнопка діалогу. }
+  Check('оновлення потрапляє в чергу окремого AppId Базара',
+    WmPostAppCmd(Wm, AppPackages, PackagesCmdRefresh));
+  QueueApp := -1;
+  QueueCmd := -1;
+  Check('черга зберігає власника й команду',
+    WmTakeAppCmd(Wm, QueueApp, QueueCmd) and
+    (QueueApp = AppPackages) and (QueueCmd = PackagesCmdRefresh));
+  Check('Крона дозволяє зареєстровану дію оновлення',
+    AppCommandDispatch(QueueApp, QueueCmd));
+  Check('перевірена дія надходить до власника Bazar',
+    PackagesCommand(Wm, QueueApp, QueueCmd, Damage));
+  PackagesTake(Wm, Damage);
+  Check('меню й кнопки використовують той самий host callback',
+    (ListCalls = 2) and (LastRoot = '/bazar'));
 
   { Reopening Bazar must raise the same dialog even when another dialog
     covers it, and restore it if the user minimized it. }
@@ -364,6 +458,22 @@ begin
     (D <> nil) and StatusContains(Wm, 'Bazar host backend не підключено'));
   Check('без host backend список не містить застарілих пакетів',
     (D <> nil) and (D^.Ctl[1].ItemCount = 0));
+  Check('меню Крони показує вимкнені install та GC',
+    AppMenuHasDisabledCaption(Wm, 'Встановити') and
+    AppMenuHasDisabledCaption(Wm, 'GC: попередній перегляд'));
+  Check('Крона зберігає пояснення вимкненого install',
+    AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.install'), Action) and
+    (Action.Availability = aaDisabled) and (Action.DisabledReason <> ''));
+  BeforeDisabledInstallCalls := InstallCalls;
+  Check('Крона відхиляє вимкнене встановлення',
+    not AppCommandDispatch(AppPackages, PackagesCmdInstall));
+  Check('відхилене встановлення не викликає host callback',
+    InstallCalls = BeforeDisabledInstallCalls);
+  BeforeDisabledListCalls := ListCalls;
+  Check('Крона відхиляє вимкнене оновлення',
+    not AppCommandDispatch(AppPackages, PackagesCmdRefresh));
+  Check('відхилене оновлення не викликає host callback',
+    ListCalls = BeforeDisabledListCalls);
   Check('діалог без host backend можна закрити', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
   Check('діалог без host backend закрито',
