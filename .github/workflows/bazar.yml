@@ -73,6 +73,9 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Вартовий readme-codegen-refs.sh перевіряє, що SHA з таблиці README
+          # є в історії; на глибині 1 git cat-file їх не бачить.
+          fetch-depth: 0
 
       - name: Enforce native hosted-runner boundary
         run: bash scripts/check-runner-runtime.sh
@@ -102,6 +105,9 @@ jobs:
           test -x tools/pascal/bazar
           make -C tools/pascal bazar-sign
           test -x tools/pascal/bazar-sign
+
+      - name: Verify deterministic system manifest against bazar-cache
+        run: make -C tools/pascal bazar-system-manifest-selftest BAZAR_CACHE_INDEX=../../bazar/index.txt
 
       - name: Run Bazar end-to-end self-test
         env:
