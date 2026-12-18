@@ -382,7 +382,11 @@ function MatchIncludeDirective(const Source: PChar; SourceLength, Pos: LongInt;
   out NameStart, NameLen, AfterDir: LongInt): Boolean;
 var
   I, K: LongInt;
-  Word: ShortString;
+  { Раніше тут був ShortString — керований рядок, якого Кісточка не
+    знає, і саморозбір падав на оголошенні. Слово директиви коротке
+    й відоме, тож досить масиву символів. }
+  DirWord: array[0..7] of Char;
+  IsInclude: Boolean;
 begin
   MatchIncludeDirective := False;
   NameStart := 0;
@@ -394,19 +398,22 @@ begin
   I := Pos + 2;
   while (I < SourceLength) and IsSpaceChar(Source[I]) do
     Inc(I);
-  Word := '';
   K := 0;
   while (I < SourceLength) and (K < 8) do
   begin
     if not (((Source[I] >= 'A') and (Source[I] <= 'Z')) or
             ((Source[I] >= 'a') and (Source[I] <= 'z'))) then
       Break;
+    DirWord[K] := UpperChar(Source[I]);
     Inc(K);
-    Word[K] := UpperChar(Source[I]);
     Inc(I);
   end;
-  Word[0] := Chr(K);
-  if (Word <> 'I') and (Word <> 'INCLUDE') then
+  IsInclude := (K = 1) and (DirWord[0] = 'I');
+  if (K = 7) and (DirWord[0] = 'I') and (DirWord[1] = 'N') and
+     (DirWord[2] = 'C') and (DirWord[3] = 'L') and (DirWord[4] = 'U') and
+     (DirWord[5] = 'D') and (DirWord[6] = 'E') then
+    IsInclude := True;
+  if not IsInclude then
     Exit;
   { Після слова мусить бути пробіл: директиви FPC про контроль
     вводу-виводу (I з мінусом або плюсом) — не включення. }
