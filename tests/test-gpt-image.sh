@@ -7,8 +7,8 @@
 # Пише т╕льки у тимчасову теку; пристро╖в не торка╓ться.
 set -eu
 
-# KOI8-U: grep я┐ п╩п╬п╨п╟п╩я√ UTF-8 п╡п╡п╟п╤п╟я■ п╨п╦я─п╦п╩п╦я├я▌ п╢п╡я√п╧п╨п╬п╡п╦п╪ я┌п╣п╨я│я┌п╬п╪
-# я√ п╢я─я┐п╨я┐я■ б╚binary file matchesб╩ п╥п╟п╪я√я│я┌я▄ п╥п╠я√пЁя┐. C-п╩п╬п╨п╟п╩я▄ я├я▄п╬пЁп╬ п╫п╣ я─п╬п╠п╦я┌я▄.
+# KOI8-U source bytes are processed under the C locale.
+# Keep grep byte-oriented instead of guessing UTF-8.
 export LC_ALL=C
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
