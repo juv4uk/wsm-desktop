@@ -19,7 +19,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 # ~Прив╕т~ у KOI8-U (RFC 2319): П=F0, р=D2, и=C9, в=D7, ╕=A6, т=D4.
-lit='\320\322\311\327\263\324'
+lit='\360\322\311\327\246\324'
 lit_bytes=$(printf '%b' "$lit")
 # ~╜анок~ - л╕тери, яких нема╓ в KOI8-R: ╜=AD, а=C1, н=CE, о=CF, к=CB.
 lit2='\255\301\316\317\313'
@@ -32,7 +32,7 @@ check_variant() {
   {
     printf 'program koi8u_%s;\n' "$name"
     printf '{$mode objfpc}{$H-}{$codepage %s}\n' "$variant"
-    printf '{ Коментар у KOI8-U: \320\322\311\327\263\324 }\n'
+    printf '{ KOI8-U source literal test }\n'
     printf 'var S, T: PChar;\n'
     printf 'begin\n'
     printf "  S := '%b';\n" "$lit"
