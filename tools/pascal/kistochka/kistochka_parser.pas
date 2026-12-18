@@ -403,6 +403,7 @@ end;
 procedure ParseConstSection(var P: TParser);
 var
   NodeId, PreviousParent, DeclId, DeclPreviousParent: TAstNodeId;
+  IsArrayType: Boolean;
 begin
   AstEnter(P, akConstSection, NodeId, PreviousParent);
   Advance(P);
@@ -412,10 +413,27 @@ begin
     AstEnter(P, akConstDeclaration, DeclId, DeclPreviousParent);
     ExpectIdentifier(P);
     { Типізована константа `C: T = v`: тип стає дочірнім вузлом, кодогенератор відмовляє. }
+    IsArrayType := False;
     if Accept(P, tkColon) then
+    begin
+      IsArrayType := P.Current.Kind = tkArray;
       ParseTypeSpec(P);
+    end;
     Expect(P, tkEqual);
-    ParseExpression(P);
+    if IsArrayType and (P.Current.Kind = tkLParen) then
+    begin
+      { Сталий масив: (e1, e2, ...) — кожен елемент окремим виразом після типу. }
+      Advance(P);
+      ParseExpression(P);
+      while not P.Failed and (P.Current.Kind = tkComma) do
+      begin
+        Advance(P);
+        ParseExpression(P);
+      end;
+      Expect(P, tkRParen);
+    end
+    else
+      ParseExpression(P);
     Expect(P, tkSemicolon);
     AstLeave(P, DeclId, DeclPreviousParent);
   end;
@@ -672,7 +690,7 @@ begin
         SetFailure(P, peUnexpectedToken);
     end
     else if (P.Current.Kind = tkIdentifier) or (P.Current.Kind = tkAnd) or
-            (P.Current.Kind = tkOut) or (P.Current.Kind = tkXor) or
+            (P.Current.Kind = tkOut) or (P.Current.Kind = tkIn) or (P.Current.Kind = tkXor) or
             (P.Current.Kind = tkOr) or (P.Current.Kind = tkShl) or
             (P.Current.Kind = tkShr) or (P.Current.Kind = tkNot) then
     begin
@@ -851,6 +869,7 @@ begin
      AsmTokenIsWord(P, P.Current, 'public') or
      AsmTokenIsWord(P, P.Current, 'export') or
      AsmTokenIsWord(P, P.Current, 'external') or
+     AsmTokenIsWord(P, P.Current, 'forward') or
      AsmTokenIsWord(P, P.Current, 'assembler') or
      AsmTokenIsWord(P, P.Current, 'nostackframe') or
      (P.Current.Kind = tkLBracket)) do
@@ -884,6 +903,17 @@ begin
           SetFailure(P, peUnexpectedToken);
       end;
       Expect(P, tkRBracket);
+      Expect(P, tkSemicolon);
+      Continue;
+    end;
+    if AsmTokenIsWord(P, P.Current, 'forward') then
+    begin
+      { forward: заголовок зараз, тіло далі; виклики до тіла виправляються. }
+      if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_FORWARD;
+      IsExternal := True;
+      Advance(P);
       Expect(P, tkSemicolon);
       Continue;
     end;
@@ -1189,7 +1219,27 @@ begin
   if not P.Failed then
   begin
     ParseSimpleExpression(P);
-    if not P.Failed and
+    if not P.Failed and (P.Current.Kind = tkIn) then
+    begin
+      { X in [a, b, lo..hi] }
+      Advance(P);
+      Expect(P, tkLBracket);
+      while not P.Failed and (P.Current.Kind <> tkRBracket) do
+      begin
+        ParseSimpleExpression(P);
+        if not P.Failed and (P.Current.Kind = tkRange) then
+        begin
+          Advance(P);
+          ParseSimpleExpression(P);
+        end;
+        if not P.Failed and (P.Current.Kind = tkComma) then
+          Advance(P)
+        else if not P.Failed and (P.Current.Kind <> tkRBracket) then
+          SetFailure(P, peUnexpectedToken);
+      end;
+      Expect(P, tkRBracket);
+    end
+    else if not P.Failed and
       ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
        (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
        (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual)) then

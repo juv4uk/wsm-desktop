@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
 program refuse_shift_narrow;
-var B: Byte;
+var B: ShortInt;
 begin
   B := 1;
   B := B shl 7;
