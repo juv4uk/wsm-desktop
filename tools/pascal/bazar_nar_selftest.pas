@@ -7,7 +7,7 @@ program bazar_nar_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, bazar_nar;
+  SysUtils, Classes, bazar_nar, fpwidestring, cpkoi8_u;
 
 type
   TByteArray = array of Byte;
@@ -50,22 +50,65 @@ end;
 
 
 procedure TestKoi8UBytePreservation;
+const
+  Koi8UCodePage = 21866;
+  Utf8CodePage = 65001;
+  ExpectedBytes: array[0..7] of Byte =
+    ($A4, $A6, $A7, $AD, $B4, $B6, $B7, $BD);
+  ExpectedCodePoints: array[0..7] of Word =
+    ($0454, $0456, $0457, $0491, $0404, $0406, $0407, $0490);
 var
-  Payload, LeftByte, RightByte: RawByteString;
+  Payload, RoundTrip: type AnsiString(21866);
+  RawBytes: RawByteString;
+  Utf8Bytes: UTF8String;
+  UnicodeText, UnicodeFromUtf8: UnicodeString;
   M: TMemoryStream;
   Data: array[0..15] of Byte;
   Index: LongInt;
   SameBytes: Boolean;
 begin
-  { KOI8-U Ukrainian letter bytes are opaque NAR data, not UTF-8 text.
-    Keep the byte-string code page neutral so this test detects conversions. }
-  Payload := #$A4#$A6#$A7#$AD#$B4#$B6#$B7#$BD;
-  SetCodePage(Payload, CP_NONE, False);
+  { Use the registered FPC RTL mapping, not a local KOI8-U table. }
+  SetLength(Payload, Length(ExpectedBytes));
+  for Index := 0 to High(ExpectedBytes) do
+    Payload[Index + 1] := AnsiChar(ExpectedBytes[Index]);
+  Check(StringCodePage(Payload) = Koi8UCodePage,
+    'KOI8-U typed string retains FPC codepage 21866');
 
+  UnicodeText := UnicodeString(Payload);
+  Check(Length(UnicodeText) = Length(ExpectedCodePoints),
+    'FPC fpwidestring decodes all eight KOI8-U anchor bytes');
+  if Length(UnicodeText) = Length(ExpectedCodePoints) then
+    for Index := 0 to High(ExpectedCodePoints) do
+      Check(Ord(UnicodeText[Index + 1]) = ExpectedCodePoints[Index],
+        'FPC KOI8-U mapping at anchor byte ' + IntToStr(ExpectedBytes[Index]));
+
+  Utf8Bytes := UTF8String(Payload);
+  Check(StringCodePage(Utf8Bytes) = Utf8CodePage,
+    'FPC conversion marks boundary output as UTF-8');
+  UnicodeFromUtf8 := UnicodeString(Utf8Bytes);
+  Check(UnicodeFromUtf8 = UnicodeText,
+    'KOI8-U to UTF-8 boundary preserves the same Unicode text');
+
+  RoundTrip := type(AnsiString(21866))(Utf8Bytes);
+  Check(StringCodePage(RoundTrip) = Koi8UCodePage,
+    'FPC conversion returns the explicit KOI8-U codepage');
+  Check(Length(RoundTrip) = Length(ExpectedBytes),
+    'FPC Unicode round-trip restores all eight source bytes');
+  SameBytes := Length(RoundTrip) = Length(ExpectedBytes);
+  if SameBytes then
+    for Index := 0 to High(ExpectedBytes) do
+      if Ord(RoundTrip[Index + 1]) <> ExpectedBytes[Index] then
+        SameBytes := False;
+  Check(SameBytes, 'FPC cpkoi8_u round-trip restores A4/A6/A7/AD and B4/B6/B7/BD');
+
+  { NAR is a byte-framed archive: mark the already-converted bytes opaque
+    before writing, so PutStr must preserve them without another conversion. }
+  RawBytes := RoundTrip;
+  SetCodePage(RawBytes, CP_NONE, False);
   M := TMemoryStream.Create;
   try
-    PutStr(M, Payload);
-    Check(M.Size = 16, 'KOI8-U 8-byte token keeps its exact length and NAR framing');
+    PutStr(M, RawBytes);
+    Check(M.Size = 16, 'KOI8-U 8-byte token keeps its exact NAR framing');
     if M.Size = 16 then
     begin
       M.Position := 0;
@@ -75,35 +118,31 @@ begin
         Check(Data[Index] = 0, 'KOI8-U token length has zero high bytes');
       SameBytes := True;
       for Index := 0 to 7 do
-        if Data[Index + 8] <> Ord(Payload[Index + 1]) then
+        if Data[Index + 8] <> ExpectedBytes[Index] then
           SameBytes := False;
-      Check(SameBytes,
-        'RFC 2319 Ukrainian bytes A4/A6/A7/AD and B4/B6/B7/BD stay unchanged');
+      Check(SameBytes, 'NAR writes all KOI8-U anchor bytes unchanged');
     end;
   finally
     M.Free;
   end;
 
   { NAR directory entries are ordered by their original bytes, not locale. }
-  LeftByte := #$80;
-  RightByte := #$A4;
-  SetCodePage(LeftByte, CP_NONE, False);
-  SetCodePage(RightByte, CP_NONE, False);
-  Check(ByteLess(LeftByte, RightByte) < 0,
+  RawBytes := #$80;
+  SetCodePage(RawBytes, CP_NONE, False);
+  Payload := #$A4;
+  RawBytes := #$80;
+  SetCodePage(RawBytes, CP_NONE, False);
+  Check(ByteLess(RawBytes, #$A4) < 0,
     'NAR byte ordering places 80 before A4 independent of locale');
 
-  LeftByte := #$A4;
-  RightByte := #$A6;
-  SetCodePage(LeftByte, CP_NONE, False);
-  SetCodePage(RightByte, CP_NONE, False);
-  Check(ByteLess(LeftByte, RightByte) < 0,
+  RawBytes := #$A4;
+  SetCodePage(RawBytes, CP_NONE, False);
+  Check(ByteLess(RawBytes, #$A6) < 0,
     'NAR byte ordering preserves KOI8-U A4 before A6');
 
-  LeftByte := #$BD;
-  RightByte := #$80;
-  SetCodePage(LeftByte, CP_NONE, False);
-  SetCodePage(RightByte, CP_NONE, False);
-  Check(ByteLess(LeftByte, RightByte) > 0,
+  RawBytes := #$BD;
+  SetCodePage(RawBytes, CP_NONE, False);
+  Check(ByteLess(RawBytes, #$80) > 0,
     'NAR byte ordering places BD after 80');
 end;
 
