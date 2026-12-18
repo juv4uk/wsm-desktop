@@ -8,6 +8,7 @@
 unit bazar_manager;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 interface
 
@@ -96,16 +97,28 @@ var
   Koi8UValue: TKoi8UString;
 begin
   Encoded := '';
-  Utf8Value := UTF8String(Value);
-  UnicodeValue := UnicodeString(Utf8Value);
-  Koi8UValue := UnicodeValue;
-  Result := UnicodeString(Koi8UValue) = UnicodeValue;
-  if not Result then
-    Exit;
-  Encoded := Koi8UValue;
-  Result := StringCodePage(Encoded) = 21866;
-  if not Result then
-    Encoded := '';
+  Result := False;
+  try
+    Utf8Value := UTF8String(Value);
+    UnicodeValue := UnicodeString(Utf8Value);
+    Koi8UValue := UnicodeValue;
+    if UnicodeString(Koi8UValue) <> UnicodeValue then
+      Exit;
+    Encoded := Koi8UValue;
+    { RawByteString keeps the dynamic code page; retag only if the compiler
+      did not carry the source type's CP21866 metadata across the assignment. }
+    if StringCodePage(Encoded) <> 21866 then
+      SetCodePage(Encoded, 21866, False);
+    Result := StringCodePage(Encoded) = 21866;
+    if not Result then
+      Encoded := '';
+  except
+    on E: Exception do
+    begin
+      Encoded := '';
+      Result := False;
+    end;
+  end;
 end;
 
 { Normalize the package-store path before any operation which can read, write
