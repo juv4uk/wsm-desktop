@@ -102,15 +102,15 @@ function ExpectedBlockMagic(const Heap: TWsmHeap;
   Block: TWsmHeapBlock): QWord;
 begin
   Result := HEAP_BLOCK_SEED xor Heap.Cookie xor
-    QWord(PtrUInt(Block)) xor Block.PayloadBytes xor Block.Flags xor
-    QWord(PtrUInt(Block.PrevPhysical)) xor
-    QWord(PtrUInt(Block.NextPhysical));
+    QWord(PtrUInt(Block)) xor Block^.PayloadBytes xor Block^.Flags xor
+    QWord(PtrUInt(Block^.PrevPhysical)) xor
+    QWord(PtrUInt(Block^.NextPhysical));
 end;
 
 procedure RefreshBlock(const Heap: TWsmHeap; Block: TWsmHeapBlock);
 begin
-  Block.Reserved := 0;
-  Block.Magic := ExpectedBlockMagic(Heap, Block);
+  Block^.Reserved := 0;
+  Block^.Magic := ExpectedBlockMagic(Heap, Block);
 end;
 
 procedure InitBlock(const Heap: TWsmHeap; Block: TWsmHeapBlock;
@@ -118,13 +118,13 @@ procedure InitBlock(const Heap: TWsmHeap; Block: TWsmHeapBlock;
   Allocated: Boolean);
 begin
   FillChar(Block^, SizeOf(Block^), 0);
-  Block.PayloadBytes := PayloadBytes;
-  Block.PrevPhysical := PrevPhysical;
-  Block.NextPhysical := NextPhysical;
+  Block^.PayloadBytes := PayloadBytes;
+  Block^.PrevPhysical := PrevPhysical;
+  Block^.NextPhysical := NextPhysical;
   if Allocated then
-    Block.Flags := WSM_HEAP_BLOCK_ALLOCATED
+    Block^.Flags := WSM_HEAP_BLOCK_ALLOCATED
   else
-    Block.Flags := WSM_HEAP_BLOCK_FREE;
+    Block^.Flags := WSM_HEAP_BLOCK_FREE;
   RefreshBlock(Heap, Block);
 end;
 
@@ -141,57 +141,57 @@ begin
   EndAddress := StartAddress + Heap.Bytes;
   BlockAddress := PtrUInt(Block);
 
-  if (Block.Flags <> WSM_HEAP_BLOCK_FREE) and
-     (Block.Flags <> WSM_HEAP_BLOCK_ALLOCATED) then
+  if (Block^.Flags <> WSM_HEAP_BLOCK_FREE) and
+     (Block^.Flags <> WSM_HEAP_BLOCK_ALLOCATED) then
     Exit;
-  if Block.Reserved <> 0 then
+  if Block^.Reserved <> 0 then
     Exit;
-  if (Block.PayloadBytes < WSM_HEAP_MIN_PAYLOAD) or
-     ((Block.PayloadBytes and (WSM_HEAP_ALIGNMENT - 1)) <> 0) then
+  if (Block^.PayloadBytes < WSM_HEAP_MIN_PAYLOAD) or
+     ((Block^.PayloadBytes and (WSM_HEAP_ALIGNMENT - 1)) <> 0) then
     Exit;
-  if Block.PayloadBytes > EndAddress - BlockAddress -
+  if Block^.PayloadBytes > EndAddress - BlockAddress -
     WSM_HEAP_HEADER_BYTES then
     Exit;
 
   ExpectedNext := BlockAddress + WSM_HEAP_HEADER_BYTES +
-    PtrUInt(Block.PayloadBytes);
+    PtrUInt(Block^.PayloadBytes);
   if ExpectedNext = EndAddress then
   begin
-    if Block.NextPhysical <> nil then
+    if Block^.NextPhysical <> nil then
       Exit;
   end
   else
   begin
-    if (Block.NextPhysical = nil) or
-       (PtrUInt(Block.NextPhysical) <> ExpectedNext) then
+    if (Block^.NextPhysical = nil) or
+       (PtrUInt(Block^.NextPhysical) <> ExpectedNext) then
       Exit;
   end;
 
-  if Block.Magic <> ExpectedBlockMagic(Heap, Block) then
+  if Block^.Magic <> ExpectedBlockMagic(Heap, Block) then
     Exit;
   Result := True;
 end;
 
 procedure RemoveFree(var Heap: TWsmHeap; Block: TWsmHeapBlock);
 begin
-  if Block.PrevFree = nil then
-    Heap.FreeHead := Block.NextFree
+  if Block^.PrevFree = nil then
+    Heap.FreeHead := Block^.NextFree
   else
-    Block.PrevFree.NextFree := Block.NextFree;
+    Block^.PrevFree^.NextFree := Block^.NextFree;
 
-  if Block.NextFree <> nil then
-    Block.NextFree.PrevFree := Block.PrevFree;
+  if Block^.NextFree <> nil then
+    Block^.NextFree^.PrevFree := Block^.PrevFree;
 
-  Block.PrevFree := nil;
-  Block.NextFree := nil;
+  Block^.PrevFree := nil;
+  Block^.NextFree := nil;
 end;
 
 procedure InsertFree(var Heap: TWsmHeap; Block: TWsmHeapBlock);
 begin
-  Block.PrevFree := nil;
-  Block.NextFree := Heap.FreeHead;
+  Block^.PrevFree := nil;
+  Block^.NextFree := Heap.FreeHead;
   if Heap.FreeHead <> nil then
-    Heap.FreeHead.PrevFree := Block;
+    Heap.FreeHead^.PrevFree := Block;
   Heap.FreeHead := Block;
 end;
 
@@ -275,21 +275,21 @@ begin
       Exit;
     if not BlockValid(Heap, Cursor) then
       Exit;
-    if Cursor.PrevPhysical <> Previous then
+    if Cursor^.PrevPhysical <> Previous then
       Exit;
 
-    if Cursor.Flags = WSM_HEAP_BLOCK_FREE then
+    if Cursor^.Flags = WSM_HEAP_BLOCK_FREE then
     begin
       Inc(FreeCount);
     end
-    else if (Cursor.PrevFree <> nil) or (Cursor.NextFree <> nil) then
+    else if (Cursor^.PrevFree <> nil) or (Cursor^.NextFree <> nil) then
       Exit;
 
     Inc(PhysicalCount);
     Previous := Cursor;
     ExpectedAddress := PtrUInt(Cursor) + WSM_HEAP_HEADER_BYTES +
-      PtrUInt(Cursor.PayloadBytes);
-    Cursor := Cursor.NextPhysical;
+      PtrUInt(Cursor^.PayloadBytes);
+    Cursor := Cursor^.NextPhysical;
   end;
 
   if (PhysicalCount = 0) or (ExpectedAddress <> EndAddress) then
@@ -308,14 +308,14 @@ begin
       Exit;
     if not BlockValid(Heap, FreeCursor) then
       Exit;
-    if FreeCursor.Flags <> WSM_HEAP_BLOCK_FREE then
+    if FreeCursor^.Flags <> WSM_HEAP_BLOCK_FREE then
       Exit;
-    if FreeCursor.PrevFree <> PreviousFree then
+    if FreeCursor^.PrevFree <> PreviousFree then
       Exit;
 
     Inc(SeenFree);
     PreviousFree := FreeCursor;
-    FreeCursor := FreeCursor.NextFree;
+    FreeCursor := FreeCursor^.NextFree;
   end;
 
   Result := SeenFree = FreeCount;
@@ -345,44 +345,44 @@ begin
       (WSM_HEAP_HEADER_BYTES + WSM_HEAP_MIN_PAYLOAD)) + 1 then
       Exit;
     if not BlockValid(Heap, Block) or
-       (Block.Flags <> WSM_HEAP_BLOCK_FREE) then
+       (Block^.Flags <> WSM_HEAP_BLOCK_FREE) then
       Exit;
 
-    if Block.PayloadBytes >= Needed then
+    if Block^.PayloadBytes >= Needed then
       Break;
-    Block := Block.NextFree;
+    Block := Block^.NextFree;
   end;
 
   if Block = nil then
     Exit;
 
   RemoveFree(Heap, Block);
-  Remaining := PtrUInt(Block.PayloadBytes) - Needed;
+  Remaining := PtrUInt(Block^.PayloadBytes) - Needed;
 
   if Remaining >= WSM_HEAP_HEADER_BYTES + WSM_HEAP_MIN_PAYLOAD then
   begin
-    OldNext := Block.NextPhysical;
+    OldNext := Block^.NextPhysical;
     SplitBlock := TWsmHeapBlock(PtrUInt(Block) +
       WSM_HEAP_HEADER_BYTES + Needed);
     InitBlock(Heap, SplitBlock,
       Remaining - WSM_HEAP_HEADER_BYTES,
       Block, OldNext, False);
 
-    Block.PayloadBytes := Needed;
-    Block.NextPhysical := SplitBlock;
-    Block.Flags := WSM_HEAP_BLOCK_ALLOCATED;
+    Block^.PayloadBytes := Needed;
+    Block^.NextPhysical := SplitBlock;
+    Block^.Flags := WSM_HEAP_BLOCK_ALLOCATED;
     RefreshBlock(Heap, Block);
 
     if OldNext <> nil then
     begin
-      OldNext.PrevPhysical := SplitBlock;
+      OldNext^.PrevPhysical := SplitBlock;
       RefreshBlock(Heap, OldNext);
     end;
     InsertFree(Heap, SplitBlock);
   end
   else
   begin
-    Block.Flags := WSM_HEAP_BLOCK_ALLOCATED;
+    Block^.Flags := WSM_HEAP_BLOCK_ALLOCATED;
     RefreshBlock(Heap, Block);
   end;
 
@@ -416,12 +416,12 @@ begin
       Exit;
     if TargetAddress = PtrUInt(Cursor) + WSM_HEAP_HEADER_BYTES then
     begin
-      if Cursor.Flags <> WSM_HEAP_BLOCK_ALLOCATED then
+      if Cursor^.Flags <> WSM_HEAP_BLOCK_ALLOCATED then
         Exit;
       Found := Cursor;
       Exit(True);
     end;
-    Cursor := Cursor.NextPhysical;
+    Cursor := Cursor^.NextPhysical;
   end;
 end;
 
@@ -433,39 +433,39 @@ begin
   if not FindAllocatedBlock(Heap, Memory, Block) then
     Exit;
 
-  Block.Flags := WSM_HEAP_BLOCK_FREE;
+  Block^.Flags := WSM_HEAP_BLOCK_FREE;
   RefreshBlock(Heap, Block);
 
-  Previous := Block.PrevPhysical;
+  Previous := Block^.PrevPhysical;
   if (Previous <> nil) and
-     (Previous.Flags = WSM_HEAP_BLOCK_FREE) then
+     (Previous^.Flags = WSM_HEAP_BLOCK_FREE) then
   begin
     RemoveFree(Heap, Previous);
-    Previous.PayloadBytes := Previous.PayloadBytes +
-      WSM_HEAP_HEADER_BYTES + Block.PayloadBytes;
-    Previous.NextPhysical := Block.NextPhysical;
-    NextBlock := Previous.NextPhysical;
+    Previous^.PayloadBytes := Previous^.PayloadBytes +
+      WSM_HEAP_HEADER_BYTES + Block^.PayloadBytes;
+    Previous^.NextPhysical := Block^.NextPhysical;
+    NextBlock := Previous^.NextPhysical;
     if NextBlock <> nil then
     begin
-      NextBlock.PrevPhysical := Previous;
+      NextBlock^.PrevPhysical := Previous;
       RefreshBlock(Heap, NextBlock);
     end;
     RefreshBlock(Heap, Previous);
     Block := Previous;
   end;
 
-  NextBlock := Block.NextPhysical;
+  NextBlock := Block^.NextPhysical;
   if (NextBlock <> nil) and
-     (NextBlock.Flags = WSM_HEAP_BLOCK_FREE) then
+     (NextBlock^.Flags = WSM_HEAP_BLOCK_FREE) then
   begin
     RemoveFree(Heap, NextBlock);
-    AfterNext := NextBlock.NextPhysical;
-    Block.PayloadBytes := Block.PayloadBytes +
-      WSM_HEAP_HEADER_BYTES + NextBlock.PayloadBytes;
-    Block.NextPhysical := AfterNext;
+    AfterNext := NextBlock^.NextPhysical;
+    Block^.PayloadBytes := Block^.PayloadBytes +
+      WSM_HEAP_HEADER_BYTES + NextBlock^.PayloadBytes;
+    Block^.NextPhysical := AfterNext;
     if AfterNext <> nil then
     begin
-      AfterNext.PrevPhysical := Block;
+      AfterNext^.PrevPhysical := Block;
       RefreshBlock(Heap, AfterNext);
     end;
     RefreshBlock(Heap, Block);
@@ -485,9 +485,9 @@ begin
   Cursor := Heap.FirstBlock;
   while Cursor <> nil do
   begin
-    if Cursor.Flags = WSM_HEAP_BLOCK_FREE then
-      Inc(Result, Cursor.PayloadBytes);
-    Cursor := Cursor.NextPhysical;
+    if Cursor^.Flags = WSM_HEAP_BLOCK_FREE then
+      Inc(Result, Cursor^.PayloadBytes);
+    Cursor := Cursor^.NextPhysical;
   end;
 end;
 
@@ -502,7 +502,7 @@ begin
   while Cursor <> nil do
   begin
     Inc(Result);
-    Cursor := Cursor.NextPhysical;
+    Cursor := Cursor^.NextPhysical;
   end;
 end;
 
@@ -514,7 +514,7 @@ begin
   Bytes := 0;
   Result := FindAllocatedBlock(Heap, Memory, Block);
   if Result then
-    Bytes := Block.PayloadBytes;
+    Bytes := Block^.PayloadBytes;
 end;
 
 end.
