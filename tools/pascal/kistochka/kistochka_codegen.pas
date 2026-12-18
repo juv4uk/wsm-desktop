@@ -1261,6 +1261,8 @@ begin
   NamedTypeDesc := UserTypes[Index].Desc;
 end;
 
+function EnumDesc(Node: TAstNodeId): LongInt; forward;
+
 function ResolveType(Node: TAstNodeId): LongInt; forward;
 
 function ArrayDesc(Node: TAstNodeId): LongInt;
@@ -1435,6 +1437,8 @@ begin
         if Target >= 0 then
           ResolveType := PointerTo(Target, Node);
       end;
+    akEnumerationType:
+      ResolveType := EnumDesc(Node);
   else
     Fail(ceUnsupported, Node);
   end;
@@ -4342,6 +4346,63 @@ begin
     Inc(GlobalCount);
   end;
 end;
+
+{ Перелік `TKind = (kA, kB, kC)`.
+
+  Члени стають звичайними цілими сталими зі значеннями 0, 1, 2…, а
+  сам тип — скаляром такої ширини, щоб умістити всі значення. Так
+  `k := kB` і `k = kA` працюють без окремого механізму переліків:
+  для підмножини перелік тотожний своєму ординалу, і жодного
+  прихованого перетворення не потрібно.
+
+  Ширина вибирається за кількістю членів, а не за найбільшим
+  значенням: значення йдуть підряд від нуля. }
+function EnumDesc(Node: TAstNodeId): LongInt;
+var
+  Member: TAstNodeId;
+  Count, Value: LongInt;
+  Symbol: TSymbol;
+  T: TTypeId;
+begin
+  EnumDesc := -1;
+  Count := 0;
+  Member := Tree^.Nodes[Node].FirstChild;
+  while Member >= 0 do
+  begin
+    if Tree^.Nodes[Member].Kind <> akIdentifier then
+    begin
+      Fail(ceUnsupported, Member);
+      Exit;
+    end;
+    Inc(Count);
+    Member := Tree^.Nodes[Member].NextSibling;
+  end;
+  if Count = 0 then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if Count <= 256 then
+    T := ttByte
+  else if Count <= 65536 then
+    T := ttWord
+  else
+    T := ttLongWord;
+  Value := 0;
+  Member := Tree^.Nodes[Node].FirstChild;
+  while (Member >= 0) and (Failure = ceNone) do
+  begin
+    Symbol := BlankSymbol;
+    Symbol.IsConst := True;
+    Symbol.ConstExpr := ConstExprOf(ecS, Value);
+    AddGlobal(Member, Symbol);
+    Inc(Value);
+    Member := Tree^.Nodes[Member].NextSibling;
+  end;
+  if Failure = ceNone then
+    EnumDesc := Ord(T);
+end;
+
 
 procedure AddLocal(Node: TAstNodeId; const Symbol: TSymbol);
 var
