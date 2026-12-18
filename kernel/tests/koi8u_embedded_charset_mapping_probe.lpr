@@ -42,7 +42,10 @@ begin
     if (I < 128) and (CodePoint <> I) then
       Fail(10);
     if CodePoint > $FFFF then
+    begin
       Fail(11);
+      Continue;
+    end;
     for J := 0 to I - 1 do
       if GetUnicode(AnsiChar(J), Mapping) = CodePoint then
         Fail(12);
