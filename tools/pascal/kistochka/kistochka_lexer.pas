@@ -169,10 +169,28 @@ begin
     Result := Ord(C) - Ord('A') + 10;
 end;
 
+{ Літера KOI8-U (RFC 2319, CP21866). Джерела Вишні — байти KOI8-U, тож
+  кирилиця в іменах це байти >= $A3. Не вся верхня половина: $80..$9F це
+  псевдографіка й знаки, а українські Ґ Є І Ї лежать нижче $C0, тому
+  діапазон $C0..$FF як «усе кириличне» був би хибним.
+  Набір звірено з кодеком koi8_u (Python), який слідує RFC 2319: 126
+  літерних байтів, високі — $A3 $A4 $A6 $A7 $AD $B3 $B4 $B6 $B7 $BD,
+  $C0..$DF, $E0..$FF. }
+function IsKoI8ULetterByte(C: Char): Boolean;
+begin
+  case Ord(C) of
+    $A3, $A4, $A6, $A7, $AD, $B3, $B4, $B6, $B7, $BD,
+    $C0..$DF, $E0..$FF:
+      Result := True;
+  else
+    Result := False;
+  end;
+end;
+
 function IsIdentifierStart(C: Char): Boolean inline;
 begin
   Result := ((C >= 'a') and (C <= 'z')) or
-    ((C >= 'A') and (C <= 'Z')) or (C = '_');
+    ((C >= 'A') and (C <= 'Z')) or (C = '_') or IsKoI8ULetterByte(C);
 end;
 
 function IsIdentifierPart(C: Char): Boolean inline;
@@ -191,9 +209,9 @@ end;
   Умовна компіляція, include та інші директиви лишаються забороненими. }
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..12] of PChar =
+  Allowed: array[0..13] of PChar =
     ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
-     '{$codepage UTF8}', '{$asmmode intel}',
+     '{$codepage UTF8}', '{$codepage KOI8U}', '{$asmmode intel}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}');
 var
