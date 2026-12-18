@@ -4831,6 +4831,55 @@ begin
   Inc(InitCount);
 end;
 
+{ Типізована стала-вказівник: `const D: PChar = 'abc'`.
+
+  Механізм той самий, що у сталого масиву: слот у статичній області
+  плюс init-запис, який кладе туди адресу рядка з пулу. Рядок живе
+  в пулі, стала лише тримає на нього вказівник. }
+procedure DeclareConstPointer(Name: TAstNodeId; D: LongInt;
+  Value: TAstNodeId);
+var
+  Symbol: TSymbol;
+  Skip, Start, Slots: LongInt;
+begin
+  if InitCount >= MaxInitThunks then
+  begin
+    Fail(ceTooLarge, Name);
+    Exit;
+  end;
+  if TakenGlobally(Name) and (Current < 0) then
+  begin
+    Fail(ceDuplicateName, Name);
+    Exit;
+  end;
+  Slots := (Descs[D].Size + 7) div 8;
+  Inc(GlobalSlots, Slots);
+  if GlobalSlots * 8 > MaxFrame then
+  begin
+    Fail(ceTooLarge, Name);
+    Exit;
+  end;
+  Symbol := BlankSymbol;
+  Symbol.TypeId := ttNone;
+  Symbol.Desc := D;
+  Symbol.Place := plGlobal;
+  Symbol.Displacement := -8 * GlobalSlots;
+  Symbol.ReadOnly := True;
+  if Current >= 0 then
+    AddLocal(Name, Symbol)
+  else
+    AddGlobal(Name, Symbol);
+  Skip := Jump($E9, 0);
+  Start := Size;
+  ExpressionForDesc(Value, D);
+  if Failure = ceNone then
+    EmitStore(ttInt64, plGlobal, Symbol.Displacement);
+  Emit($C3);                             { ret }
+  Land(Skip);
+  InitThunk[InitCount] := Start;
+  Inc(InitCount);
+end;
+
 { const-секція: лише сталі без типу, значення яких обчислюється при збиранні. }
 procedure DeclareConstants(Section: TAstNodeId);
 var
@@ -4864,6 +4913,14 @@ begin
        (Tree^.Nodes[Name].NextSibling <> Value) and
        (Tree^.Nodes[Tree^.Nodes[Name].NextSibling].NextSibling = Value) then
     begin
+      { Типізована стала-вказівник на рядок: `const D: PChar = 'abc'`. }
+      D := ResolveType(Tree^.Nodes[Name].NextSibling);
+      if (D >= 0) and IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar)) then
+      begin
+        DeclareConstPointer(Name, D, Value);
+        Declaration := Tree^.Nodes[Declaration].NextSibling;
+        Continue;
+      end;
       ConstType := TypeOfNode(Tree^.Nodes[Name].NextSibling);
       if ConstType = ttNone then
       begin
