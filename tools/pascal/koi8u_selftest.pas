@@ -72,7 +72,6 @@ var
   Utf: array[0..1023] of Byte;
   Back: array[0..1023] of Byte;
   Written, BackWritten: LongInt;
-  Text: ShortString;
 
 begin
   Failures := 0;
@@ -124,17 +123,44 @@ begin
 
   { 5. Укра╖нське слово через обидва боки. }
   Text := '╫анок ╖жа ╢вропа';
+  { 5. UTF-8 sample bytes are explicit; this source file uses KOI8-U. }
+  Src[0] := $D2; Src[1] := $90; Src[2] := $D0; Src[3] := $B0;
+  Src[4] := $D0; Src[5] := $BD; Src[6] := $D0; Src[7] := $BE;
+  Src[8] := $D0; Src[9] := $BA; Src[10] := $20; Src[11] := $D1;
+  Src[12] := $97; Src[13] := $D0; Src[14] := $B6; Src[15] := $D0;
+  Src[16] := $B0; Src[17] := $20; Src[18] := $D0; Src[19] := $84;
+  Src[20] := $D0; Src[21] := $B2; Src[22] := $D1; Src[23] := $80;
+  Src[24] := $D0; Src[25] := $BE; Src[26] := $D0; Src[27] := $BF;
+  Src[28] := $D0; Src[29] := $B0;
   Written := 0;
-  for I := 1 to Length(Text) do
-    Src[I - 1] := Byte(Text[I]);
-  Check('UTF-8 -> KOI8-U (кирилиця)',
-    Utf8ToKoi8u(@Src[0], Length(Text), @Back[0], SizeOf(Back), BackWritten));
-  Check('KOI8-U -> UTF-8 (кирилиця)',
+  Check('UTF-8 to KOI8-U sample',
+    Utf8ToKoi8u(@Src[0], 30, @Back[0], SizeOf(Back), BackWritten));
+  Check('KOI8-U sample byte count', BackWritten = 16);
+  if BackWritten = 16 then
+  begin
+    Check('KOI8-U sample byte 0', Back[0] = $BD);
+    Check('KOI8-U sample byte 1', Back[1] = $C1);
+    Check('KOI8-U sample byte 2', Back[2] = $CE);
+    Check('KOI8-U sample byte 3', Back[3] = $CF);
+    Check('KOI8-U sample byte 4', Back[4] = $CB);
+    Check('KOI8-U sample byte 5', Back[5] = $20);
+    Check('KOI8-U sample byte 6', Back[6] = $A7);
+    Check('KOI8-U sample byte 7', Back[7] = $D6);
+    Check('KOI8-U sample byte 8', Back[8] = $C1);
+    Check('KOI8-U sample byte 9', Back[9] = $20);
+    Check('KOI8-U sample byte 10', Back[10] = $B4);
+    Check('KOI8-U sample byte 11', Back[11] = $D7);
+    Check('KOI8-U sample byte 12', Back[12] = $D2);
+    Check('KOI8-U sample byte 13', Back[13] = $CF);
+    Check('KOI8-U sample byte 14', Back[14] = $D0);
+    Check('KOI8-U sample byte 15', Back[15] = $C1);
+  end;
+  Check('KOI8-U to UTF-8 sample',
     Koi8uToUtf8(@Back[0], BackWritten, @Utf[0], SizeOf(Utf), Written));
-  Check('текст зб╕га╓ться п╕сля круга', Written = Length(Text));
-  if Written = Length(Text) then
-    for I := 0 to Written - 1 do
-      Check('байт тексту ' + ShortString(IntToStr(I)), Utf[I] = Byte(Text[I + 1]));
+  Check('UTF-8 round-trip length', Written = 30);
+  if Written = 30 then
+    for I := 0 to 29 do
+      Check('UTF-8 round-trip byte ' + ShortString(IntToStr(I)), Utf[I] = Src[I]);
 
   { 6. В╕дмови. }
   Src[0] := $C3; Src[1] := $28; { некоректне продовження }
