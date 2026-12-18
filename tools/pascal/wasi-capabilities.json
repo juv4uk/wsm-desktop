@@ -232,19 +232,19 @@
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_classify.pas:254 (EOF(Input)), stdin wsm_classify.pas:256 (ReadLn(Input, Line)); stdout wsm_classify.pas:191; stderr wsm_classify.pas:283 (WriteLn(StdErr, ...)); proc_exit wsm_classify.pas:284 (Halt(4)). Рядки 260-274 (ParamCount/ParamStr/LoadFromFile) лежать у {$else}, тому у WASI-модуль вони не входять і на args_get/path_open не тягнуть. Самотест RunSelfTest (рядки 202-228) викликається лише під {$ifndef WSM_WASI} (рядки 243-246), тому в WASI-збиранні його немає і жодного імпорту він не додає. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_classify.pas:280 (EOF(Input)), stdin wsm_classify.pas:282 (ReadLn(Input, Line)); stdout wsm_classify.pas:217; stderr wsm_classify.pas:309 (WriteLn(StdErr, ...)); proc_exit wsm_classify.pas:310 (Halt(4)). Рядки 260-274 (ParamCount/ParamStr/LoadFromFile) лежать у {$else}, тому у WASI-модуль вони не входять і на args_get/path_open не тягнуть. Самотест RunSelfTest (рядки 202-228) викликається лише під {$ifndef WSM_WASI} (рядки 243-246), тому в WASI-збиранні його немає і жодного імпорту він не додає. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
       "evidence_lines": {
         "stdin": [
-          "wsm_classify.pas:254"
+          "wsm_classify.pas:280"
         ],
         "stdout": [
-          "wsm_classify.pas:191"
+          "wsm_classify.pas:217"
         ],
         "stderr": [
-          "wsm_classify.pas:283"
+          "wsm_classify.pas:309"
         ],
         "proc_exit": [
-          "wsm_classify.pas:284"
+          "wsm_classify.pas:310"
         ]
       },
       "native_difference": {
@@ -277,17 +277,17 @@
         "tier_reached": null,
         "evidence_lines": {
           "argv": [
-            "wsm_classify.pas:260",
-            "wsm_classify.pas:267",
-            "wsm_classify.pas:271"
+            "wsm_classify.pas:286",
+            "wsm_classify.pas:293",
+            "wsm_classify.pas:297"
           ],
           "files": [
-            "wsm_classify.pas:267"
+            "wsm_classify.pas:293"
           ]
         },
-        "note": "Нативне збирання бере шлях звіту з argv[1] і читає його LoadFromFile (wsm_classify.pas:260-274): ParamCount, ParamStr, LoadFromFile. Це додає args_get, args_sizes_get, path_open, fd_close і fd_prestat_* — набір, який не вкладається в жоден рівень, тому нативне збирання рівня не сягає. WASI-модуль цих рядків не містить і лишається witness."
+        "note": "Нативне збирання бере шлях звіту з argv[1] і читає його LoadFromFile (wsm_classify.pas:286-274): ParamCount, ParamStr, LoadFromFile. Це додає args_get, args_sizes_get, path_open, fd_close і fd_prestat_* — набір, який не вкладається в жоден рівень, тому нативне збирання рівня не сягає. WASI-модуль цих рядків не містить і лишається witness."
       },
-      "change": "WASI-збирання читає звіт зі stdin: гілку ParamStr(1)/LoadFromFile винесено в {$else} через {$ifdef WSM_WASI} (wsm_classify.pas:216-242), тому в WASI-модулі лишаються лише fd_read, fd_write, proc_exit. Нативне збирання зберігає argv[1] і поводиться як раніше.",
+      "change": "WASI-збирання читає звіт зі stdin: гілку ParamStr(1)/LoadFromFile винесено в {$else} через {$ifdef WSM_WASI} (wsm_classify.pas:242-242), тому в WASI-модулі лишаються лише fd_read, fd_write, proc_exit. Нативне збирання зберігає argv[1] і поводиться як раніше.",
       "note": "У WASI-збиранні звіт приходить на stdin і жодного файлу не відкривається: path_filestat_get не потрібен (FileExists/DirectoryExists не викликаються), а args_get/args_sizes_get зникають разом із гілкою argv. У нативному збиранні шлях звіту — argv[1]; це записано в native_difference і навмисно не входить в `imports`."
     },
     "wsm-partition": {
@@ -313,19 +313,19 @@
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_partition.pas:362 (EOF(Input)), stdin wsm_partition.pas:369 (ReadLn(ArgList)); stdout wsm_partition.pas:199; stderr wsm_partition.pas:364; proc_exit wsm_partition.pas:367. Гілка argv (wsm_partition.pas:371-419) лежить у {$else}, тому в WASI-модуль не входить. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_partition.pas:372 (EOF(Input)), stdin wsm_partition.pas:379 (ReadLn(ArgList)); stdout wsm_partition.pas:209; stderr wsm_partition.pas:374; proc_exit wsm_partition.pas:377. Гілка argv (wsm_partition.pas:381-419) лежить у {$else}, тому в WASI-модуль не входить. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
       "evidence_lines": {
         "stdin": [
-          "wsm_partition.pas:362"
+          "wsm_partition.pas:372"
         ],
         "stdout": [
-          "wsm_partition.pas:199"
+          "wsm_partition.pas:209"
         ],
         "stderr": [
-          "wsm_partition.pas:364"
+          "wsm_partition.pas:374"
         ],
         "proc_exit": [
-          "wsm_partition.pas:367"
+          "wsm_partition.pas:377"
         ]
       },
       "native_difference": {
@@ -354,18 +354,18 @@
         "tier_reached": null,
         "evidence_lines": {
           "argv": [
-            "wsm_partition.pas:371",
-            "wsm_partition.pas:386",
-            "wsm_partition.pas:389"
+            "wsm_partition.pas:381",
+            "wsm_partition.pas:396",
+            "wsm_partition.pas:399"
           ],
           "stdin": [
-            "wsm_partition.pas:373"
+            "wsm_partition.pas:383"
           ]
         },
-        "note": "Нативне збирання лишає гілку argv (wsm_partition.pas:371-419: ParamCount, ParamStr) і читає stdin тільки коли argv порожній (373-380). Саме гілка argv тягне args_get/args_sizes_get, які відкладені у witness і заборонені в collector, тому нативне збирання не сягає жодного рівня. WASI-модуль цієї гілки не містить."
+        "note": "Нативне збирання лишає гілку argv (wsm_partition.pas:381-419: ParamCount, ParamStr) і читає stdin тільки коли argv порожній (373-380). Саме гілка argv тягне args_get/args_sizes_get, які відкладені у witness і заборонені в collector, тому нативне збирання не сягає жодного рівня. WASI-модуль цієї гілки не містить."
       },
-      "change": "Гілку argv винесено в {$else} через {$ifdef WSM_WASI} (wsm_partition.pas:358-420, 422-427): у WASI-збиранні вхід завжди stdin, тому набір імпортів рівно fd_read, fd_write, proc_exit. Нативне збирання зберігає argv, тож сумісність CLI не ламається.",
-      "note": "Планувальник: жодного файлу, жодного каталогу. Вхід — числа й шляхи, рядком опцій. У WASI-збиранні цей рядок завжди приходить зі stdin (wsm_partition.pas:325-332), у нативному — з argv, а stdin лише коли argv порожній (336-343)."
+      "change": "Гілку argv винесено в {$else} через {$ifdef WSM_WASI} (wsm_partition.pas:368-420, 422-427): у WASI-збиранні вхід завжди stdin, тому набір імпортів рівно fd_read, fd_write, proc_exit. Нативне збирання зберігає argv, тож сумісність CLI не ламається.",
+      "note": "Планувальник: жодного файлу, жодного каталогу. Вхід — числа й шляхи, рядком опцій. У WASI-збиранні цей рядок завжди приходить зі stdin (wsm_partition.pas:335-332), у нативному — з argv, а stdin лише коли argv порожній (336-343)."
     },
     "wsm-profile": {
       "reads_files": false,
@@ -743,25 +743,25 @@
     "_comment": "Модулі, які вже сягають рівня witness, і зміна, яка це зробила. Запис веде обидві сторони: `imports` описує WASI-збирання, а `native_difference` самого модуля — те, що лишається в нативному. Кандидатів, яким ще потрібна зміна, немає: усі чотири файли вже під {$ifdef WSM_WASI}.",
     "wsm-partition": {
       "tier_verdict": "witness",
-      "change_made": "Гілка argv винесена в {$else} (wsm_partition.pas:358-420, 422-427); у WASI-збиранні вхід завжди stdin.",
-      "guard": "wsm_partition.pas:321, wsm_partition.pas:385",
+      "change_made": "Гілка argv винесена в {$else} (wsm_partition.pas:368-420, 422-427); у WASI-збиранні вхід завжди stdin.",
+      "guard": "wsm_partition.pas:331, wsm_partition.pas:395",
       "imports": [
         "wasi_snapshot_preview1.fd_read",
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; жодного .wasm цього модуля не існує. Перевірено wsm_partition.pas:325 EOF(Input), wsm_partition.pas:332 ReadLn(ArgList), wsm_partition.pas:199 Write, wsm_partition.pas:327 WriteLn(StdErr, ...), wsm_partition.pas:330 Halt(2) — усі поза гілкою argv."
+      "evidence": "declared-from-source; жодного .wasm цього модуля не існує. Перевірено wsm_partition.pas:335 EOF(Input), wsm_partition.pas:342 ReadLn(ArgList), wsm_partition.pas:209 Write, wsm_partition.pas:337 WriteLn(StdErr, ...), wsm_partition.pas:340 Halt(2) — усі поза гілкою argv."
     },
     "wsm-classify": {
       "tier_verdict": "witness",
-      "change_made": "Гілка ParamStr(1)/LoadFromFile винесена в {$else} (wsm_classify.pas:216-242); у WASI-збиранні звіт читається зі stdin рядок за рядком і жодного файлу не відкривається.",
-      "guard": "wsm_classify.pas:203, wsm_classify.pas:216",
+      "change_made": "Гілка ParamStr(1)/LoadFromFile винесена в {$else} (wsm_classify.pas:242-242); у WASI-збиранні звіт читається зі stdin рядок за рядком і жодного файлу не відкривається.",
+      "guard": "wsm_classify.pas:229, wsm_classify.pas:242",
       "imports": [
         "wasi_snapshot_preview1.fd_read",
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; жодного .wasm цього модуля не існує. Перевірено wsm_classify.pas:221 EOF(Input), wsm_classify.pas:223 ReadLn(Input, Line), wsm_classify.pas:191 Write, wsm_classify.pas:250 WriteLn(StdErr, ...), wsm_classify.pas:251 Halt(4) — усі поза гілкою argv."
+      "evidence": "declared-from-source; жодного .wasm цього модуля не існує. Перевірено wsm_classify.pas:247 EOF(Input), wsm_classify.pas:249 ReadLn(Input, Line), wsm_classify.pas:217 Write, wsm_classify.pas:276 WriteLn(StdErr, ...), wsm_classify.pas:277 Halt(4) — усі поза гілкою argv."
     },
     "wsm-profile": {
       "tier_verdict": "witness",
@@ -791,7 +791,7 @@
       "module": "wsm-classify",
       "direction": "declared-but-not-used",
       "capability": "args_get, args_sizes_get, path_open, fd_read, fd_close, fd_prestat_*",
-      "source": "wsm_classify.pas:227-241 — ParamCount/ParamStr/LoadFromFile лежать у {$else}, тобто в нативній гілці",
+      "source": "wsm_classify.pas:253-241 — ParamCount/ParamStr/LoadFromFile лежать у {$else}, тобто в нативній гілці",
       "declared_before": "imports будувалися з усього файлу, тому описували нативну гілку; tier_verdict = 'collector'",
       "fixed": "imports тепер описують WASI-збирання — fd_read, fd_write, proc_exit; нативний набір записано в native_difference, tier_verdict = 'witness'"
     },
@@ -799,7 +799,7 @@
       "module": "wsm-partition",
       "direction": "declared-but-not-used",
       "capability": "args_get, args_sizes_get",
-      "source": "wsm_partition.pas:334-382 — гілка argv лежить у {$else}; WASI-модуль її не містить",
+      "source": "wsm_partition.pas:344-382 — гілка argv лежить у {$else}; WASI-модуль її не містить",
       "declared_before": "uses.argv = true і args_* у imports, бо тест читав увесь файл; tier_verdict = 'witness-after-change'",
       "fixed": "uses/imports рахуються по WASI-конфігурації; args_* переїхали в native_difference; tier_verdict = 'witness'"
     },
@@ -815,7 +815,7 @@
       "module": "wsm-partition",
       "direction": "used-but-not-declared",
       "capability": "fd_read",
-      "source": "wsm_partition.pas:332 (ReadLn(ArgList) після EOF(Input) на 325)",
+      "source": "wsm_partition.pas:342 (ReadLn(ArgList) після EOF(Input) на 325)",
       "declared_before": "witness_changes.wsm-partition.imports = 'args_get, args_sizes_get, fd_write, proc_exit'",
       "fixed": "fd_read додано в imports модуля (stdin читається в обох гілках)"
     },
@@ -823,7 +823,7 @@
       "module": "wsm-partition",
       "direction": "declared-but-not-used",
       "capability": "«every input comes from argv»",
-      "source": "wsm_partition.pas:336-343 — у нативній гілці stdin читається, коли argv порожній",
+      "source": "wsm_partition.pas:346-343 — у нативній гілці stdin читається, коли argv порожній",
       "declared_before": "modules.wsm-partition.note = 'Pure planner: every input comes from argv'",
       "fixed": "note переписано: у нативному збиранні argv лишився, stdin теж вхід"
     },
