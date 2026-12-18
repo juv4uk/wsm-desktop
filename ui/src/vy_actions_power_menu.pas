@@ -20,7 +20,7 @@ function AppendSystemPowerActions(var Wm: TWm; App: LongInt;
 
 implementation
 
-function ShortReason(const Action: TActionSpec): ShortString;
+function ShortReason(const Action: TActionSpec): TActionReason;
 begin
   if Action.DisabledReason = ReasonNoKernel then
     Result := 'Немає ядра'
@@ -31,7 +31,7 @@ end;
 function AppendSystemPowerActions(var Wm: TWm; App: LongInt;
   const Capability: TPowerCapability; out Error: TActionError): Boolean;
 var
-  Registry: TActionRegistry;
+  Specs: TSystemActionSpecs;
   Action: TActionSpec;
   I, Existing, Required: LongInt;
 begin
@@ -51,26 +51,20 @@ begin
     Exit;
   end;
 
-  ActionRegistryInit(Registry);
-  if not RegisterSystemActions(Registry, Capability, Error) then
+  if not BuildSystemActionSpecs(Capability, Specs, Error) then
     Exit;
-  if Registry.Count <> 2 then
-  begin
-    Error := 'модель системних дій має містити рівно дві power-дії';
-    Exit;
-  end;
 
   { До реального виконавця не можна показати жодну power-дію активною. }
-  for I := 0 to Registry.Count - 1 do
-    if Registry.Items[I].Availability <> aaDisabled then
+  for I := Low(Specs) to High(Specs) do
+    if Specs[I].Availability <> aaDisabled then
     begin
       Error := 'power-backend не підключено; системні дії мають лишатися disabled';
       Exit;
     end;
 
-  Required := Registry.Count;
+  Required := Length(Specs);
   if Existing > 0 then
-    Inc(Required); { відділяємо системну групу від команд програми }
+    Inc(Required);
   if Existing > MenuItemMax - Required then
   begin
     Error := 'у меню «Файл» немає місця для системних power-дій';
@@ -84,9 +78,9 @@ begin
     Exit;
   end;
 
-  for I := 0 to Registry.Count - 1 do
+  for I := Low(Specs) to High(Specs) do
   begin
-    Action := Registry.Items[I];
+    Action := Specs[I];
     if not WmAppAddItem(Wm, App, 0, Action.Caption,
       ShortReason(Action), MiDisabled) then
     begin
@@ -97,5 +91,4 @@ begin
 
   Result := True;
 end;
-
 end.
