@@ -4,7 +4,7 @@
 # Аргументи: <кісточка>
 set -eu
 
-kistochka=${1:-}
+kistochka=\${1:-}
 if [ -z "$kistochka" ] || [ ! -x "$kistochka" ]; then
   echo "SKIP: немає зібраної Кісточки ($kistochka)"
   exit 0
@@ -70,10 +70,10 @@ check_variant() {
 
 check_variant koi8u
 check_variant KOI8U
-check_variant kio8-ua
+check_variant koi8-u
 check_variant cp21866
 
-# негативний контроль не зібрався'
+# Негативний контроль: останній байт навмисно інший за KOI8-U «т».
 src=$work/bad.pas
 {
   printf 'program koi8u_bad;\n'
