@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_scheme_source
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANNEL_SET = ROOT / "channels" / "wsm.scm"
@@ -12,7 +15,7 @@ CHANNEL_SET = ROOT / "channels" / "wsm.scm"
 
 class ChannelSetTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = CHANNEL_SET.read_text(encoding="utf-8")
+        self.text = read_scheme_source(CHANNEL_SET)
 
     def test_the_set_lists_both_channels(self) -> None:
         self.assertIn("(name 'guix)", self.text)
