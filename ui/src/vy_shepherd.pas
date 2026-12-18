@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п╖п╦я┌п╟п╫п╫я▐ я│я┌п╟п╫я┐ я│п╩я┐п╤п╠ Shepherd (ADR 0026), п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐.
+  Читання стану служб Shepherd (ADR 0026), лише читання.
 
-  п■п╣п╪п╬п╫ Shepherd я│п╩я┐я┘п╟я■ я│п╬п╨п╣я┌ Unix я√ пЁп╬п╡п╬я─п╦я┌я▄ S-п╡п╦я─п╟п╥п╟п╪п╦ (п©я─п╬я┌п╬п╨п╬п╩ п╡п╣я─я│я√я≈ 0, п©п╣я─п╣п╡я√я─п╣п╫п╬ п╥п╟
-  п╢п╤п╣я─п╣п╩п╟п╪п╦ Shepherd 1.0.9, я▐п╨п╦п╪ п╥п╠п╦я─п╟я■я┌я▄я│я▐ п╬п╠я─п╟п╥): п╨п╩я√я■п╫я┌ п©п╦я┬п╣
+  Демон Shepherd слуха╓ сокет Unix ╕ говорить S-виразами (протокол верс╕╖ 0, перев╕рено за
+  джерелами Shepherd 1.0.9, яким збира╓ться образ): кл╕╓нт пише
     (shepherd-command (version 0) (action status) (service root) (arguments ()) (directory "/"))
-  я√ я┤п╦я┌п╟я■
-    (reply (version 0) (result ((<я│п╩я┐п╤п╠п╟> <я│п╩я┐п╤п╠п╟> ...))) (error #f) (messages (...)))
-  п╒я┐я┌: п╪п╟п╩п╟ п©я√п╢п╪п╫п╬п╤п╦п╫п╟ S-п╡п╦я─п╟п╥я√п╡ п╠п╣п╥ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧, я│п╨п╩п╟п╢п╟п╫п╫я▐ п╨п╬п╪п╟п╫п╢п╦, я─п╬п╥п╠я√я─ п╡я√п╢п©п╬п╡я√п╢я√ п╡ п©п╣я─п╣п╩я√п╨
-  я│п╩я┐п╤п╠ я√ п╡п╦п╨п╩п╦п╨ я│п╬п╨п╣я┌п╟. п²я√я┤п╬пЁп╬, п╨я─я√п╪ б╚statusб╩, п╫п╣ п╫п╟п╢я│п╦п╩п╟я■я┌я▄я│я▐; п╢я√п╧ п╫п╟п╢ я│п╩я┐п╤п╠п╟п╪п╦ я┌я┐я┌ п╫п╣п╪п╟.
+  ╕ чита╓
+    (reply (version 0) (result ((<служба> <служба> ...))) (error #f) (messages (...)))
+  Тут: мала п╕дмножина S-вираз╕в без залежностей, складання команди, розб╕р в╕дпов╕д╕ в перел╕к
+  служб ╕ виклик сокета. Н╕чого, кр╕м "status", не надсила╓ться; д╕й над службами тут нема.
 }
 unit vy_shepherd;
 
@@ -17,10 +17,10 @@ unit vy_shepherd;
 interface
 
 const
-  SxMaxText = 262144;    { п╢п╬п╡я┬п╟ п╡я√п╢п©п╬п╡я√п╢я▄ п╡п╡п╟п╤п╟я■я┌я▄я│я▐ я┘п╦п╠п╫п╬я▌ }
+  SxMaxText = 262144;    { довша в╕дпов╕дь вважа╓ться хибною }
   SxMaxNodes = 20000;
   SxMaxDepth = 24;
-  ShMax = 64;            { я│п╩я┐п╤п╠ я┐ п©п╣я─п╣п╩я√п╨я┐ }
+  ShMax = 64;            { служб у перел╕ку }
   ShSocketPath = '/var/run/shepherd/socket';
 
   SxList = 0;
@@ -31,51 +31,51 @@ type
   TSxNode = record
     Kind: Byte;
     Text: string;
-    First, Next: LongInt;     { п©п╣я─я┬п╟ п╢п╦я┌п╦п╫п╟, п╫п╟я│я┌я┐п©п╫п╦п╧ п╠я─п╟я┌; -1 п╫п╣п╪п╟ }
+    First, Next: LongInt;     { перша дитина, наступний брат; -1 нема }
   end;
 
   TSxTree = record
     Count: LongInt;
-    N: array of TSxNode;      { N[0] я├п╣ п╫п╣п╡п╦п╢п╦п╪п╦п╧ я│п©п╦я│п╬п╨ п╡п╣я─я┘п╫я▄п╬пЁп╬ я─я√п╡п╫я▐ }
+    N: array of TSxNode;      { N[0] це невидимий список верхнього р╕вня }
   end;
 
   TShService = record
     Name: string[31];
     Status: string[15];       { running, stopped, starting, stopping }
     Respawn, OneShot, Enabled, Transient: Boolean;
-    Failures: LongInt;        { п╫п╣п╡п╢п╟п╩п╦я┘ п╥п╟п©я┐я│п╨я√п╡ }
-    Msg: string[63];          { п╬я│я┌п╟п╫п╫я■ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ я│п╩я┐п╤п╠п╦ }
+    Failures: LongInt;        { невдалих запуск╕в }
+    Msg: string[63];          { останн╓ пов╕домлення служби }
   end;
 
   TShList = record
-    Count: LongInt;           { я│п╨я√п╩я▄п╨п╦ п╡ Item }
-    Total: LongInt;           { я│п╨я√п╩я▄п╨п╦ я│п╩я┐п╤п╠ я┐ п╡я√п╢п©п╬п╡я√п╢я√ (п╪п╬п╤п╣ п╠я┐я┌п╦ п╠я√п╩я▄я┬п╣ ShMax) }
+    Count: LongInt;           { ск╕льки в Item }
+    Total: LongInt;           { ск╕льки служб у в╕дпов╕д╕ (може бути б╕льше ShMax) }
     Item: array[0..ShMax - 1] of TShService;
   end;
 
-{ п╖п╦ п╪п╬п╤п╫п╟ п©я─п╦п©п╦п╫я▐я┌п╦ я┤п╦я┌п╟п╫п╫я▐ п╡я√п╢п©п╬п╡я√п╢я√: я■ я┘п╬я┤ п╬п╢п╦п╫ п╡п╦я─п╟п╥, я─я▐п╢п╨п╦ п╥п╟п╨я─п╦я┌я√, п╫п╣п╥п╟п╨я─п╦я┌п╦я┘ п╢я┐п╤п╬п╨ п╫п╣п╪п╟.
-  п≈п╟п╧п╡п╟ п╥п╟п╨я─п╦п╡п╫п╟ я┌п╣п╤ п╥п╟п╡п╣я─я┬я┐я■ я┤п╦я┌п╟п╫п╫я▐; п╡я√п╢я┘п╦п╩я▐я■ я≈я≈ SxParse. }
+{ Чи можна припиняти читання в╕дпов╕д╕: ╓ хоч один вираз, рядки закрит╕, незакритих дужок нема.
+  Зайва закривна теж завершу╓ читання; в╕дхиля╓ ╖╖ SxParse. }
 function SxBalanced(const S: string): Boolean;
-{ п═п╬п╥п╠п╦я─п╟я■ S я┐ п╢п╣я─п╣п╡п╬. п÷п╬п╡п╣я─я┌п╟я■ '' п╟п╠п╬ п╬п©п╦я│ п©п╬п╪п╦п╩п╨п╦. }
+{ Розбира╓ S у дерево. Поверта╓ '' або опис помилки. }
 function SxParse(const S: string; out T: TSxTree): string;
 function SxChild(const T: TSxTree; Node: LongInt): LongInt;
 function SxNextOf(const T: TSxTree; Node: LongInt): LongInt;
-{ п■п╦я┌п╦п╫п╟ я│п©п╦я│п╨я┐ Node, я┴п╬ я│п╟п╪п╟ я│п©п╦я│п╬п╨ я√п╥ п©п╣я─я┬п╦п╪ п╟я┌п╬п╪п╬п╪ Key; -1, я▐п╨я┴п╬ п╫п╣п╪п╟. }
+{ Дитина списку Node, що сама список ╕з першим атомом Key; -1, якщо нема. }
 function SxFindList(const T: TSxTree; Node: LongInt; const Key: string): LongInt;
 
-{ п╒п╣п╨я│я┌ п╨п╬п╪п╟п╫п╢п╦ б╚statusб╩ п╢п╩я▐ я│п╩я┐п╤п╠п╦ root. }
+{ Текст команди "status" для служби root. }
 function ShStatusCommand: string;
-{ п═п╬п╥п╠п╦я─п╟я■ п╡я√п╢п©п╬п╡я√п╢я▄ Shepherd п╫п╟ б╚statusб╩. п÷п╬п╡п╣я─я┌п╟я■ '' п╟п╠п╬ п╬п©п╦я│ п©п╬п╪п╦п╩п╨п╦. }
+{ Розбира╓ в╕дпов╕дь Shepherd на "status". Поверта╓ '' або опис помилки. }
 function ShParseStatus(const Reply: string; out L: TShList): string;
-{ п п╬я─п╬я┌п╨п╟ п╫п╟п╥п╡п╟ я│я┌п╟п╫я┐ (я─я▐п╢п╬п╨ я│п©п╦я│п╨я┐ п╬п╠п╪п╣п╤п╣п╫п╦п╧ 47 п╠п╟п╧я┌п╟п╪п╦): п©я─п╟я├я▌я■, п╥я┐п©п╦п╫п╣п╫п╟, п╥п╠я√п╧, п╡п╦п╨п╬п╫п╟п╫п╟, я│я┌п╟я─я┌я┐я■, п╥я┐п©п╦п╫п╨п╟. }
+{ Коротка назва стану (рядок списку обмежений 47 байтами): працю╓, зупинена, зб╕й, виконана, старту╓, зупинка. }
 function ShStateName(const S: TShService): string;
-{ п·п╢п╦п╫ я─я▐п╢п╬п╨ я│п©п╦я│п╨я┐: б╚+ vyshnia: п©я─п╟я├я▌я■б╩. }
+{ Один рядок списку: "+ vyshnia: працю╓". }
 function ShLine(const S: TShService): string;
-{ п÷п╬я─я▐п╢п╬п╨ п©п╬п╨п╟п╥я┐: я│п©п╣я─я┬я┐ п╥п╠п╬я≈, п╢п╟п╩я√ п©я─п╬п╪я√п╤п╫я√ я│я┌п╟п╫п╦, п╥я┐п©п╦п╫п╣п╫я√, п╟ п╥п╟ п╫п╦п╪п╦ п©я─п╟я├я▌я▌я┤я√, п╥п╟ п╫п╟п╥п╡п╬я▌. }
+{ Порядок показу: спершу збо╖, дал╕ пром╕жн╕ стани, зупинен╕, а за ними працююч╕, за назвою. }
 procedure ShSort(var L: TShList);
-{ п≈п╡п╣я─я┌п╟я■я┌я▄я│я▐ п╢п╬ я│п╬п╨п╣я┌п╟ Path, п╫п╟п╢я│п╦п╩п╟я■ Cmd, я┤п╦я┌п╟я■ п╡я√п╢п©п╬п╡я√п╢я▄ п╢п╬ п╥п╟п╡п╣я─я┬п╣п╫п╫я▐ п╡п╦я─п╟п╥я┐. }
+{ Зверта╓ться до сокета Path, надсила╓ Cmd, чита╓ в╕дпов╕дь до завершення виразу. }
 function ShQuery(const Path, Cmd: string; out Reply: string): string;
-{ пёя│п╣ я─п╟п╥п╬п╪: п╥п╟п©п╦я┌ б╚statusб╩ я√ я─п╬п╥п╠я√я─. }
+{ Усе разом: запит "status" ╕ розб╕р. }
 function ShStatus(const Path: string; out L: TShList): string;
 
 implementation
@@ -152,7 +152,7 @@ begin
   T.Count := 0;
   SetLength(T.N, 0);
   if Length(S) > SxMaxText then
-    Exit('п╡я√п╢п©п╬п╡я√п╢я▄ п╥п╟п╡п╣п╩п╦п╨п╟');
+    Exit('в╕дпов╕дь завелика');
   SetLength(T.N, 16);
   T.N[0].Kind := SxList;
   T.N[0].Text := '';
@@ -170,10 +170,10 @@ begin
     else if S[P] = '(' then
     begin
       if Depth >= SxMaxDepth then
-        Exit('п╡п╦я─п╟п╥п╦ п╡п╨п╩п╟п╢п╣п╫я√ п╫п╟п╢я┌п╬ пЁп╩п╦п╠п╬п╨п╬');
+        Exit('вирази вкладен╕ надто глибоко');
       Cur := NewNode(SxList, '');
       if Cur < 0 then
-        Exit('я┐ п╡я√п╢п©п╬п╡я√п╢я√ п╫п╟п╢я┌п╬ п╠п╟пЁп╟я┌п╬ п╣п╩п╣п╪п╣п╫я┌я√п╡');
+        Exit('у в╕дпов╕д╕ надто багато елемент╕в');
       Inc(Depth);
       Par[Depth] := Cur;
       Last[Depth] := -1;
@@ -182,7 +182,7 @@ begin
     else if S[P] = ')' then
     begin
       if Depth = 0 then
-        Exit('п╥п╟п╧п╡п╟ п╥п╟п╨я─п╦п╡п╫п╟ п╢я┐п╤п╨п╟');
+        Exit('зайва закривна дужка');
       Dec(Depth);
       Inc(P);
     end
@@ -207,10 +207,10 @@ begin
         Inc(P);
       end;
       if P > Length(S) then
-        Exit('я─я▐п╢п╬п╨ п╫п╣ п╥п╟п╨я─п╦я┌п╬');
+        Exit('рядок не закрито');
       Inc(P);
       if NewNode(SxStr, Buf) < 0 then
-        Exit('я┐ п╡я√п╢п©п╬п╡я√п╢я√ п╫п╟п╢я┌п╬ п╠п╟пЁп╟я┌п╬ п╣п╩п╣п╪п╣п╫я┌я√п╡');
+        Exit('у в╕дпов╕д╕ надто багато елемент╕в');
     end
     else
     begin
@@ -221,13 +221,13 @@ begin
         Inc(P);
       end;
       if NewNode(SxAtom, Buf) < 0 then
-        Exit('я┐ п╡я√п╢п©п╬п╡я√п╢я√ п╫п╟п╢я┌п╬ п╠п╟пЁп╟я┌п╬ п╣п╩п╣п╪п╣п╫я┌я√п╡');
+        Exit('у в╕дпов╕д╕ надто багато елемент╕в');
     end;
   end;
   if Depth <> 0 then
-    Exit('п╡п╦я─п╟п╥ п╬п╠я√я─п╡п╟п╫п╬: п╢я┐п╤п╨п╦ п╫п╣ п╥п╟п╨я─п╦я┌п╬');
+    Exit('вираз об╕рвано: дужки не закрито');
   if T.N[0].First < 0 then
-    Exit('п©п╬я─п╬п╤п╫я▐ п╡я√п╢п©п╬п╡я√п╢я▄');
+    Exit('порожня в╕дпов╕дь');
 end;
 
 function SxChild(const T: TSxTree; Node: LongInt): LongInt;
@@ -267,7 +267,7 @@ begin
   Result := '(shepherd-command (version 0) (action status) (service root) (arguments ()) (directory "/"))' + #10;
 end;
 
-{ п≈п╫п╟я┤п╣п╫п╫я▐ п╥п╟ п╨п╩я▌я┤п╣п╪: (key X ...) п©п╬п╡п╣я─я┌п╟я■ п╡я┐п╥п╬п╩ X. }
+{ Значення за ключем: (key X ...) поверта╓ вузол X. }
 function ValueOf(const T: TSxTree; Node: LongInt; const Key: string): LongInt;
 var
   L: LongInt;
@@ -293,7 +293,7 @@ begin
   end;
 end;
 
-{ п·я│я┌п╟п╫п╫я√п╧ я─я▐п╢п╬п╨ я┤п╦ п╟я┌п╬п╪ я┐ п©я√п╢п╢п╣я─п╣п╡я√ (п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╪п╬п╤я┐я┌я▄ п╠я┐я┌п╦ п©п╟я─п╟п╪п╦). }
+{ Останн╕й рядок чи атом у п╕ддерев╕ (пов╕домлення можуть бути парами). }
 function LastText(const T: TSxTree; Node: LongInt): string;
 var
   C: LongInt;
@@ -353,21 +353,21 @@ begin
     Exit(Err);
   Rep := SxChild(T, 0);
   if (T.N[Rep].Kind <> SxList) or (SxChild(T, Rep) < 0) or (T.N[SxChild(T, Rep)].Text <> 'reply') then
-    Exit('я├п╣ п╫п╣ п╡я√п╢п©п╬п╡я√п╢я▄ Shepherd');
+    Exit('це не в╕дпов╕дь Shepherd');
   E := ValueOf(T, Rep, 'error');
   if (E >= 0) and not ((T.N[E].Kind = SxAtom) and (T.N[E].Text = '#f')) then
-    Exit('Shepherd п╡я√п╢п©п╬п╡я√п╡ п©п╬п╪п╦п╩п╨п╬я▌: ' + Flatten(T, E, 4));
+    Exit('Shepherd в╕дпов╕в помилкою: ' + Flatten(T, E, 4));
   Res := ValueOf(T, Rep, 'result');
   if (Res < 0) or (T.N[Res].Kind <> SxList) then
-    Exit('я┐ п╡я√п╢п©п╬п╡я√п╢я√ п╫п╣п╪п╟я■ п©п╣я─п╣п╩я√п╨я┐ я│п╩я┐п╤п╠');
-  { result я├п╣ (п÷п∙п═п∙п⌡п├п ): я┬я┐п╨п╟я■п╪п╬ п©п╣я─п╣п╩я√п╨, п╣п╩п╣п╪п╣п╫я┌п╦ я▐п╨п╬пЁп╬ п©п╬я┤п╦п╫п╟я▌я┌я▄я│я▐ п╥я√ я│п╩п╬п╡п╟ service }
+    Exit('у в╕дпов╕д╕ нема╓ перел╕ку служб');
+  { result це (ПЕРЕЛ╤К): шука╓мо перел╕к, елементи якого починаються з╕ слова service }
   Lst := SxChild(T, Res);
   if (Lst >= 0) and (T.N[Lst].Kind = SxList) then
   begin
     Svc := SxChild(T, Lst);
     if not ((Svc >= 0) and (T.N[Svc].Kind = SxList) and (SxChild(T, Svc) >= 0) and
             (T.N[SxChild(T, Svc)].Text = 'service')) then
-      Lst := Res;     { я│п╩я┐п╤п╠п╦ п©я─я▐п╪п╬ п╡ result }
+      Lst := Res;     { служби прямо в result }
   end
   else
     Lst := Res;
@@ -405,28 +405,28 @@ begin
     Svc := SxNextOf(T, Svc);
   end;
   if L.Total = 0 then
-    Exit('я┐ п╡я√п╢п©п╬п╡я√п╢я√ п╫п╣п╪п╟я■ п╤п╬п╢п╫п╬я≈ я│п╩я┐п╤п╠п╦');
+    Exit('у в╕дпов╕д╕ нема╓ жодно╖ служби');
 end;
 
 function ShStateName(const S: TShService): string;
 begin
   if S.Status = 'running' then
-    Result := 'п©я─п╟я├я▌я■'
+    Result := 'працю╓'
   else if S.Status = 'starting' then
-    Result := 'я│я┌п╟я─я┌я┐я■'
+    Result := 'старту╓'
   else if S.Status = 'stopping' then
-    Result := 'п╥я┐п©п╦п╫п╨п╟'
+    Result := 'зупинка'
   else if S.Status = 'stopped' then
   begin
     if S.Failures > 0 then
-      Result := 'п╥п╠я√п╧'
+      Result := 'зб╕й'
     else if S.OneShot then
-      Result := 'п╡п╦п╨п╬п╫п╟п╫п╟'
+      Result := 'виконана'
     else
-      Result := 'п╥я┐п©п╦п╫п╣п╫п╟';
+      Result := 'зупинена';
   end
   else
-    Result := 'п╫п╣п╡я√п╢п╬п╪п╬';
+    Result := 'нев╕домо';
 end;
 
 function Rank(const S: TShService): LongInt;
@@ -488,22 +488,22 @@ begin
   Reply := '';
   Result := '';
   if Length(Path) >= SizeOf(Addr.path) then
-    Exit('я┬п╩я▐я┘ п╢п╬ я│п╬п╨п╣я┌п╟ п╫п╟п╢я┌п╬ п╢п╬п╡пЁп╦п╧');
+    Exit('шлях до сокета надто довгий');
   Sock := fpSocket(AF_UNIX, SOCK_STREAM, 0);
   if Sock < 0 then
-    Exit('я│п╬п╨п╣я┌ п╫п╣ я│я┌п╡п╬я─п╣п╫п╬');
+    Exit('сокет не створено');
   try
     FillChar(Addr, SizeOf(Addr), 0);
     Addr.family := AF_UNIX;
     Move(Path[1], Addr.path[0], Length(Path));
     if fpConnect(Sock, @Addr, SizeOf(Addr)) <> 0 then
-      Exit('Shepherd п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ (я│п╬п╨п╣я┌ ' + Path + ')');
+      Exit('Shepherd не в╕дпов╕да╓ (сокет ' + Path + ')');
     Tv.tv_sec := 3;
     Tv.tv_usec := 0;
     fpSetSockOpt(Sock, SOL_SOCKET, SO_RCVTIMEO, @Tv, SizeOf(Tv));
     fpSetSockOpt(Sock, SOL_SOCKET, SO_SNDTIMEO, @Tv, SizeOf(Tv));
     if fpSend(Sock, @Cmd[1], Length(Cmd), 0) <> Length(Cmd) then
-      Exit('п╨п╬п╪п╟п╫п╢я┐ п╫п╣ п╫п╟п╢я√я│п╩п╟п╫п╬');
+      Exit('команду не над╕слано');
     while True do
     begin
       N := fpRecv(Sock, @Buf[0], SizeOf(Buf), 0);
@@ -512,12 +512,12 @@ begin
       SetString(Chunk, PChar(@Buf[0]), N);
       Reply := Reply + Chunk;
       if Length(Reply) > SxMaxText then
-        Exit('п╡я√п╢п©п╬п╡я√п╢я▄ п╥п╟п╡п╣п╩п╦п╨п╟');
+        Exit('в╕дпов╕дь завелика');
       if SxBalanced(Reply) then
         Break;
     end;
     if not SxBalanced(Reply) then
-      Result := 'п╡я√п╢п©п╬п╡я√п╢я▄ Shepherd п╬п╠я√я─п╡п╟п╫п╬ п╟п╠п╬ п╫п╣ п╫п╟п╢я√п╧я┬п╩п╟ п╡я┤п╟я│п╫п╬';
+      Result := 'в╕дпов╕дь Shepherd об╕рвано або не над╕йшла вчасно';
   finally
     fpClose(Sock);
   end;
@@ -525,7 +525,7 @@ end;
 {$ELSE}
 begin
   Reply := '';
-  Result := 'п╥п╡''я▐п╥п╬п╨ я√п╥ Shepherd я■ п╩п╦я┬п╣ п╡ Linux';
+  Result := 'зв''язок ╕з Shepherd ╓ лише в Linux';
 end;
 {$ENDIF}
 
