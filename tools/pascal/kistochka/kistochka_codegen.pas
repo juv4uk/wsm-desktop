@@ -4988,7 +4988,7 @@ begin
        ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
         (Operation <> Ord(tkVar))) or
        ((Descs[D].Kind in [dkArray, dkRecord]) and
-        (Operation <> Ord(tkVar))) then
+        (Operation <> Ord(tkVar)) and (Operation <> Ord(tkConst))) then
     begin
       Fail(ceUnsupported, Child);
       Exit;
@@ -5002,7 +5002,10 @@ begin
         Fail(ceTooLarge, Part);
         Exit;
       end;
-      Routines[Current].ByReference[Count] := Operation = Ord(tkVar);
+      Routines[Current].ByReference[Count] :=
+        (Operation = Ord(tkVar)) or
+        ((Operation = Ord(tkConst)) and
+         (Descs[D].Kind in [dkArray, dkRecord]));
       Routines[Current].ParameterDesc[Count] := D;
       Inc(Routines[Current].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;
@@ -5050,7 +5053,11 @@ begin
       Symbol.Desc := D;
       Symbol.Displacement := I;
       Symbol.Place := plFrame;
-      if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) then
+      { const-агрегат читаємо через вказівник, як var: інакше тіло
+        бере локальну копію, якої ніхто не заповнював. }
+      if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) or
+         ((Operation = Ord(tkConst)) and
+          (Descs[D].Kind in [dkArray, dkRecord])) then
         Symbol.Place := plReference;
       Symbol.ReadOnly := Operation = Ord(tkConst);
       AddLocal(Body, Symbol);
