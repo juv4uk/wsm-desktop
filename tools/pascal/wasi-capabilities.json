@@ -1,11 +1,11 @@
 {
   "license": "LicenseRef-VOLNOSTI",
-  "_comment": "Declared WASI capabilities for the six FPC readers. Derived from the source, not from a build: no WASI module of these programs exists yet. The 'evidence' field says which, so nobody reads this file as a receipt. TWO BUILD CONFIGURATIONS, ONE SOURCE TREE: `make` in tools/pascal builds the native binaries and `make wasi` builds wasm32-wasip1 modules; a file may branch on the explicit define WSM_WASI. Every statement about a module names a configuration. `uses` and `imports` describe the WASI build Б─■ the lines that survive when WSM_WASI is defined Б─■ because the WASI build is the one that has to fit a tier. The native difference is recorded separately, per module, in `native_difference`, and only where the two configurations differ. An evidence line must point at a line that is compiled into the configuration it supports. The old build-level boolean `blocked` is gone: it existed only on wsm-install, and that module's WASI configuration no longer spawns anything Б─■ it emits the command sequence instead. `tier_verdict` is the per-module answer against the two tiers of the shared profile, and it is now the only verdict.",
+  "_comment": "Declared WASI capabilities for the six FPC readers. Derived from the source, not from a build: no WASI module of these programs exists yet. The 'evidence' field says which, so nobody reads this file as a receipt. TWO BUILD CONFIGURATIONS, ONE SOURCE TREE: `make` in tools/pascal builds the native binaries and `make wasi` builds wasm32-wasip1 modules; a file may branch on the explicit define WSM_WASI. Every statement about a module names a configuration. `uses` and `imports` describe the WASI build - the lines that survive when WSM_WASI is defined - because the WASI build is the one that has to fit a tier. The native difference is recorded separately, per module, in `native_difference`, and only where the two configurations differ. An evidence line must point at a line that is compiled into the configuration it supports. The old build-level boolean `blocked` is gone: it existed only on wsm-install, and that module's WASI configuration no longer spawns anything - it emits the command sequence instead. `tier_verdict` is the per-module answer against the two tiers of the shared profile, and it is now the only verdict.",
   "excluded": {
-    "_comment": "п║я▄п╬п╪п╦п╧ program я┐ tools/pascal, я▐п╨п╦п╧ п²п∙ п╡я┘п╬п╢п╦я┌я▄ п╢п╬ я├я▄п╬пЁп╬ п╪п╟п╫я√я└п╣я│я┌я┐. п²п╟п╥п╡п╟п╫п╦п╧ я▐п╡п╫п╬, я┴п╬п╠ п╫я√я┘я┌п╬ п╫п╣ я┤п╦я┌п╟п╡ б╚я┬я√я│я┌я▄ п╪п╬п╢я┐п╩я√п╡б╩ я▐п╨ б╚я┐я│я√ п©я─п╬пЁя─п╟п╪п╦б╩.",
+    "_comment": "Сьомий program у tools/pascal, який НЕ входить до цього ман╕фесту. Названий явно, щоб н╕хто не читав ~ш╕сть модул╕в~ як ~ус╕ програми~.",
     "wsm-tui-fv": {
       "source": "tools/pascal/wsm_tui_fv.pas",
-      "reason": "п²п╟я┌п╦п╡п╫п╦п╧ TUI п╫п╟ Free Vision. п÷п╬п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п╫п╟ Process я√ BaseUnix (TProcess), я▐п╨п╦я┘ я┐ wasm32-wasip1 п╫п╣п╪п╟я■, я√ п╫п╣ п╪п╟я■ п╤п╬п╢п╫п╬я≈ пЁя√п╩п╨п╦ {$ifdef WSM_WASI}. п╒п╬п╪я┐ п╫п╣ п╡я┘п╬п╢п╦я┌я▄ п╫я√ п╢п╬ TARGETS, п╫я√ п╢п╬ WASITARGETS я┐ tools/pascal/Makefile.",
+      "reason": "Нативний TUI на Free Vision. Поклада╓ться на Process ╕ BaseUnix (TProcess), яких у wasm32-wasip1 нема╓, ╕ не ма╓ жодно╖ г╕лки {$ifdef WSM_WASI}. Тому не входить н╕ до TARGETS, н╕ до WASITARGETS у tools/pascal/Makefile.",
       "evidence": {
         "wsm_wasi_defines": 0,
         "non_wasi_units": [
@@ -26,7 +26,7 @@
   },
   "evidence": "declared-from-source",
   "build_configurations": {
-    "_comment": "п°п╬п╢п╣п╩я▄, п╫п╟ я▐п╨я√п╧ я┌я─п╦п╪п╟я■я┌я▄я│я▐ п╡п╣я│я▄ я└п╟п╧п╩. п═п╟п╫я√я┬п╣ `uses` п╬п╥п╫п╟я┤п╟п╩п╬ б╚п╡п╣я│я▄ я└п╟п╧п╩б╩ п╡ п╬п╢п╫п╬п╪я┐ я┌п╣я│я┌я√ п╧ б╚WASI-п╥п╠п╦я─п╟п╫п╫я▐б╩ п╡ я√п╫я┬п╬п╪я┐, я√ я┴п╬п╧п╫п╬ я┐ я└п╟п╧п╩я√ п╥'я▐п╡п╦п╡я│я▐ {$ifdef WSM_WASI}, я├я√ п╢п╡я√ п╡я√п╢п©п╬п╡я√п╢я√ я─п╬п╥я√п╧я┬п╩п╦я│я▐. п╒п╣п©п╣я─ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▐ п╫п╟п╥п╦п╡п╟я■я┌я▄я│я▐ я▐п╡п╫п╬.",
+    "_comment": "Модель, на як╕й трима╓ться весь файл. Ран╕ше `uses` означало ~весь файл~ в одному тест╕ й ~WASI-збирання~ в ╕ншому, ╕ щойно у файл╕ з'явився {$ifdef WSM_WASI}, ц╕ дв╕ в╕дпов╕д╕ роз╕йшлися. Тепер конф╕гурац╕я назива╓ться явно.",
     "configurations": [
       "native",
       "wasi"
@@ -38,11 +38,11 @@
     "native_difference_field": "native_difference",
     "native": {
       "selects": "no -d flag: tools/pascal/Makefile `make` (fpc -Mobjfpc -Sh) and .github/workflows/fpc-build.yml",
-      "behaviour": "wsm-classify п╠п╣я─п╣ я┬п╩я▐я┘ п╥п╡я√я┌я┐ п╥ argv[1] (ParamStr(1)) я√ я┤п╦я┌п╟я■ п╧п╬пЁп╬ LoadFromFile; wsm-partition я┤п╦я┌п╟я■ я┌п╬п╧ я│п╟п╪п╦п╧ я─я▐п╢п╬п╨ п╬п©я├я√п╧ п╥ argv, п╟ stdin Б─■ п╩п╦я┬п╣ п╨п╬п╩п╦ argv п©п╬я─п╬п╤п╫я√п╧; wsm-profile п╠п╣я─п╣ я┬п╩я▐я┘ п©п╟п╨п╣я┌п╟ п╢п╬п╨п╟п╥я√п╡ п╥ argv[1] (ParamStr(1)), я┤п╦я┌п╟я■ п╧п╬пЁп╬ LoadFromFile я√ п©п╣я─п╣п╡я√я─я▐я■ я√я│п╫я┐п╡п╟п╫п╫я▐ п╨п╬п╤п╫п╬пЁп╬ п╬пЁп╬п╩п╬я┬п╣п╫п╬пЁп╬ п╟я─я┌п╣я└п╟п╨я┌я┐ я┤п╣я─п╣п╥ FileExists; wsm-preflight п╠п╣я─п╣ PATH п╥я√ я│п╣я─п╣п╢п╬п╡п╦я┴п╟, uid п╥ geteuid, п╟ я┌п╟п╠п╩п╦я├я▌ п╪п╬п╫я┌я┐п╡п╟п╫я▄ я√ я─я▐п╢п╬п╨ flags п╥ /proc; wsm-install я─п╬п╥п╠п╦я─п╟я■ argv, я─п╬п╥п╡'я▐п╥я┐я■ я┬п╩я▐я┘ п╢п╬ я│я┐я│я√п╢п╫я▄п╬пЁп╬ п╠я√п╫п╟я─п╫п╦п╨п╟ я┤п╣я─п╣п╥ ParamStr(0) я√ FileExists, п╟ я┌п╬п╢я√ п╥п╟п©я┐я│п╨п╟я■ я┤п╦я┌п╟я┤я√ я┤п╣я─п╣п╥ TProcess я√ п╥п╡я√я┌я┐я■ я≈я┘п╫я√ п╨п╬п╢п╦ п╡п╦я┘п╬п╢я┐. п║п╟п╪п╣ я├я√ пЁя√п╩п╨п╦ я┌я▐пЁп╫я┐я┌я▄ args_get/args_sizes_get, path_open, path_filestat_get я√ environ_*, п╟ п╥п╟п©я┐я│п╨ п©я─п╬я├п╣я│я┐ п╫п╣ п╡п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п╡ п╤п╬п╢п╣п╫ я─я√п╡п╣п╫я▄, я┌п╬п╪я┐ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╫п╣ п╡п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п╫я√ п╡ witness, п╫я√ п╡ collector."
+      "behaviour": "wsm-classify бере шлях зв╕ту з argv[1] (ParamStr(1)) ╕ чита╓ його LoadFromFile; wsm-partition чита╓ той самий рядок опц╕й з argv, а stdin - лише коли argv порожн╕й; wsm-profile бере шлях пакета доказ╕в з argv[1] (ParamStr(1)), чита╓ його LoadFromFile ╕ перев╕ря╓ ╕снування кожного оголошеного артефакту через FileExists; wsm-preflight бере PATH з╕ середовища, uid з geteuid, а таблицю монтувань ╕ рядок flags з /proc; wsm-install розбира╓ argv, розв'язу╓ шлях до сус╕днього б╕нарника через ParamStr(0) ╕ FileExists, а тод╕ запуска╓ читач╕ через TProcess ╕ зв╕ту╓ ╖хн╕ коди виходу. Саме ц╕ г╕лки тягнуть args_get/args_sizes_get, path_open, path_filestat_get ╕ environ_*, а запуск процесу не вклада╓ться в жоден р╕вень, тому нативне збирання не вклада╓ться н╕ в witness, н╕ в collector."
     },
     "wasi": {
       "selects": "-dWSM_WASI, passed by WASIFLAGS in tools/pascal/Makefile for the `make wasi` target (ppcrosswasm32 -Twasip1 -Pwasm32)",
-      "behaviour": "wsm-classify я√ wsm-partition я┤п╦я┌п╟я▌я┌я▄ п╡я┘я√п╢ п╥я√ stdin; wsm-profile п©я─п╦п╧п╪п╟я■ п©п╟п╨п╣я┌ п╢п╬п╨п╟п╥я√п╡ п╫п╟ stdin, п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ п╤п╬п╢п╫п╬пЁп╬ я└п╟п╧п╩я┐ я√ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■ я√я│п╫я┐п╡п╟п╫п╫я▐ п╟я─я┌п╣я└п╟п╨я┌я√п╡ (п╢п╣я─п╣п╡п╟ п©п╟п╨п╣я┌п╟ п╡ я├я√п╧ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╫п╣п╪п╟я■ Б─■ я├п╣ п╫п╟п╥п╡п╟п╫п╬ я┐ п╡п╦я┘я√п╢п╫п╬п╪я┐ JSON п©п╬п╩п╣п╪ \"artifact_existence\":\"not-checked\"); wsm-preflight п╠п╣я─п╣ PATH, uid, я┌п╟п╠п╩п╦я├я▌ п╪п╬п╫я┌я┐п╡п╟п╫я▄ я√ я─я▐п╢п╬п╨ flags п╥я√ stdin я√ п╩п╦я┬п╣ п©п╣я─п╣п╡я√я─я▐я■ я√я│п╫я┐п╡п╟п╫п╫я▐ я┬п╩я▐я┘я√п╡; wsm-install п╥п╟п©я┐я│п╨п╟я■ п╫я√п╨п╬пЁп╬ Б─■ п╡я√п╫ п╡п╦п╡п╬п╢п╦я┌я▄ я┌я┐ я│п╟п╪я┐ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ п╨п╬п╪п╟п╫п╢, я▐п╨я┐ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╡п╦п╨п╬п╫п╟п╩п╬ п╠, я√п╥ я▐п╡п╫п╬я▌ п╡я√п╢п╪я√я┌п╨п╬я▌ executed:false я√ status not-executed, я√ п╡п╦я─я√я┬я┐п╡п╟я┌п╦, я┤п╦ я≈я┘ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦, п╪п╟я■ пЁп╬я│п©п╬п╢п╟я─. argv п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐ п╡ п╤п╬п╢п╫п╬п╪я┐ п╥ п©'я▐я┌п╦, п╠п╬ пЁя√п╩п╨п╟, п╫п╟п╡я√я┌я▄ п╫п╣п╢п╬я│я▐п╤п╫п╟, п╩п╦я┬п╦п╩п╟ п╠ я√п╪п©п╬я─я┌ args_get я┐ п╪п╬п╢я┐п╩я√."
+      "behaviour": "wsm-classify ╕ wsm-partition читають вх╕д з╕ stdin; wsm-profile прийма╓ пакет доказ╕в на stdin, не в╕дкрива╓ жодного файлу ╕ не перев╕ря╓ ╕снування артефакт╕в (дерева пакета в ц╕й конф╕гурац╕╖ нема╓ - це названо у вих╕дному JSON полем \"artifact_existence\":\"not-checked\"); wsm-preflight бере PATH, uid, таблицю монтувань ╕ рядок flags з╕ stdin ╕ лише перев╕ря╓ ╕снування шлях╕в; wsm-install запуска╓ н╕кого - в╕н виводить ту саму посл╕довн╕сть команд, яку нативне збирання виконало б, ╕з явною в╕дм╕ткою executed:false ╕ status not-executed, ╕ вир╕шувати, чи ╖х виконувати, ма╓ господар. argv не чита╓ться в жодному з п'яти, бо г╕лка, нав╕ть недосяжна, лишила б ╕мпорт args_get у модул╕."
     }
   },
   "common_imports": [
@@ -70,7 +70,7 @@
     "wasi_snapshot_preview1.environ_sizes_get"
   ],
   "tiers": {
-    "_comment": "п■п╡п╟ я─я√п╡п╫я√ я│п©я√п╩я▄п╫п╬пЁп╬ п©я─п╬я└я√п╩я▌ juv4uk/wsm-target-contract, п╬п╠п╦п╢п╡п╟ ratified: false. witness: п╢п╬п╥п╡п╬п╩п╣п╫п╬ fd_read, fd_write, proc_exit; п╡я√п╢п╨п╩п╟п╢п╣п╫п╬ args_*, clock_*, environ_*, random_get. collector: п╢п╬п╥п╡п╬п╩п╣п╫п╬ fd_close, fd_prestat_dir_name, fd_prestat_get, fd_read, fd_write, path_filestat_get, path_open, proc_exit; fd_readdir, fd_seek, п╠я┐п╢я▄-я▐п╨п╦п╧ п╥п╟п©п╦я│, poll_oneoff, args_*, environ_*, clock_*, random_get п╥п╟п╠п╬я─п╬п╫п╣п╫я√. п≈п╟п©я┐я│п╨я┐ п©я─п╬я├п╣я│я√п╡ п╫п╣п╪п╟я■ п╡ п╤п╬п╢п╫п╬п╪я┐ я─я√п╡п╫я√.",
+    "_comment": "Два р╕вн╕ сп╕льного проф╕лю juv4uk/wsm-target-contract, обидва ratified: false. witness: дозволено fd_read, fd_write, proc_exit; в╕дкладено args_*, clock_*, environ_*, random_get. collector: дозволено fd_close, fd_prestat_dir_name, fd_prestat_get, fd_read, fd_write, path_filestat_get, path_open, proc_exit; fd_readdir, fd_seek, будь-який запис, poll_oneoff, args_*, environ_*, clock_*, random_get заборонен╕. Запуску процес╕в нема╓ в жодному р╕вн╕.",
     "witness": {
       "allowed": [
         "fd_read",
@@ -192,26 +192,26 @@
       },
       "native_difference": {
         "identical": true,
-        "note": "п²п╟я┌п╦п╡п╫п╟ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▐ п╢п╬п╢п╟я■ п╬п╨я─п╣п╪п╦п╧ п╡я┘я√п╢ --selftest я┤п╣я─п╣п╥ ParamCount/ParamStr (wsm_hwcheck.pas:324-325), п╥п╟я┘п╦я┴п╣п╫п╦п╧ {$ifndef WSM_WASI}. п·я│п╫п╬п╡п╫п╦п╧ я┬п╩я▐я┘ я┤п╦я┌п╟п╫п╫я▐ PCI я√ п╧п╬пЁп╬ argv/files/stat/readdir/stdout/stderr/clock/proc_exit п╪п╬п╤п╩п╦п╡п╬я│я┌я√ я│п©я√п╩я▄п╫я√ п╢п╩я▐ п╬п╠п╬я┘ п╨п╬п╫я└я√пЁя┐я─п╟я├я√п╧, я┌п╬п╪я┐ capability-п╫п╟п╠п╬я─п╦ я┌п╟ imports п╬п╢п╫п╟п╨п╬п╡я√. п°п╬п╢я┐п╩я▄ п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ blocked: п╧п╬пЁп╬ fd_readdir я√ clock_time_get п╫п╣ п╡п╨п╩п╟п╢п╟я▌я┌я▄я│я▐ п╡ я─п╟я┌п╦я└я√п╨п╬п╡п╟п╫я√ WASI-я─я√п╡п╫я√, п╟ fpReadLink (wsm_hwcheck.pas:129) п╫п╣ п╪п╟я■ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬пЁп╬ я┬п╩я▐я┘я┐ п╡ preview1. п я─п╬я│-п╥п╠п╦я─п╟п╫п╫я▐ п╫п╣ п╥п╟я▐п╡п╩я▐я■я┌я▄я│я▐.",
+        "note": "Нативна конф╕гурац╕я дода╓ окремий вх╕д --selftest через ParamCount/ParamStr (wsm_hwcheck.pas:324-325), захищений {$ifndef WSM_WASI}. Основний шлях читання PCI ╕ його argv/files/stat/readdir/stdout/stderr/clock/proc_exit можливост╕ сп╕льн╕ для обох конф╕гурац╕й, тому capability-набори та imports однаков╕. Модуль залиша╓ться blocked: його fd_readdir ╕ clock_time_get не вкладаються в ратиф╕кован╕ WASI-р╕вн╕, а fpReadLink (wsm_hwcheck.pas:129) не ма╓ п╕дтвердженого шляху в preview1. Крос-збирання не заявля╓ться.",
         "evidence_lines": {
           "argv": [
             "wsm_hwcheck.pas:324"
           ]
         }
       },
-      "note": "п╖п╦я┌п╟я■ /sys/bus/pci/devices: FileExists, AssignFile/Reset, п╟ я│п©п╦я│п╬п╨ п©я─п╦я│я┌я─п╬я≈п╡ п╠п╣я─п╣ я┤п╣я─п╣п╥ FindFirst/FindNext (fd_readdir) Б─■ я┌п╬п╪я┐ я─я√п╡п╣п╫я▄ collector п╧п╬пЁп╬ п╫п╣ п©я─п╦п╧п╪п╟я■: fd_readdir я┐ collector п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╧, п╟ п╡ witness п╧п╬пЁп╬ п╫п╣п╪п╟я■ п╡п╥п╟пЁп╟п╩я√. п■п╬п╢п╟я┌п╨п╬п╡п╬ fpReadLink (wsm_hwcheck.pas:130) Б─■ я│п╦я─п╦п╧ readlink, п╢п╩я▐ я▐п╨п╬пЁп╬ п╡ preview1 п╫п╣п╪п╟я■ я√п╪п©п╬я─я┌я┐, я▐п╨п╦п╧ RTL п╪я√пЁ п╠п╦ п╡п╦п╨п╩п╦п╨п╟я┌п╦; п╠п╣п╥ п╥п╠п╦я─п╟п╫п╫я▐ я├п╣ п╫п╣ п©п╣я─п╣п╡я√я─п╦я┌п╦.",
+      "note": "Чита╓ /sys/bus/pci/devices: FileExists, AssignFile/Reset, а список пристро╖в бере через FindFirst/FindNext (fd_readdir) - тому р╕вень collector його не прийма╓: fd_readdir у collector заборонений, а в witness його нема╓ взагал╕. Додатково fpReadLink (wsm_hwcheck.pas:130) - сирий readlink, для якого в preview1 нема╓ ╕мпорту, який RTL м╕г би викликати; без збирання це не перев╕рити.",
       "no_wasi_equivalent": [
         {
           "call": "fpReadLink",
           "where": "wsm_hwcheck.pas:130",
-          "why": "я│п╦я─п╦п╧ readlink; я┐ preview1 я■ path_readlink, п╟п╩п╣ RTL-я┬п╩я▐я┘ BaseUnix я√п╢п╣ я┤п╣я─п╣п╥ я│п╦я│я┌п╣п╪п╫п╦п╧ п╡п╦п╨п╩п╦п╨ Б─■ я┤п╦ п╩я√п╫п╨я┐я■я┌я▄я│я▐ п©я√п╢ wasm32-wasip1, п╠п╣п╥ п╥п╠п╦я─п╟п╫п╫я▐ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦"
+          "why": "сирий readlink; у preview1 ╓ path_readlink, але RTL-шлях BaseUnix ╕де через системний виклик - чи л╕нку╓ться п╕д wasm32-wasip1, без збирання не встановити"
         }
       ],
-      "blocking_reason": "fd_readdir п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╧ я┐ collector я√ п╡я√п╢я│я┐я┌п╫я√п╧ я┐ witness, п╟ п©п╣я─п╣п╩я√п╨ п©я─п╦я│я┌я─п╬я≈п╡ п╠я┐п╢я┐я■я┌я▄я│я▐ я│п╟п╪п╣ п╫п╟ FindFirst/FindNext (wsm_hwcheck.pas:353, 363). п═я√п╡п╫я▐, я▐п╨п╦п╧ п╢п╬п╥п╡п╬п╩я▐я■ fd_readdir, п╫п╣п╪п╟я■; п╨я─я√п╪ я┌п╬пЁп╬ fpReadLink (wsm_hwcheck.pas:130) п╫п╣ п╪п╟я■ я√п╪п©п╬я─я┌я┐ preview1."
+      "blocking_reason": "fd_readdir заборонений у collector ╕ в╕дсутн╕й у witness, а перел╕к пристро╖в буду╓ться саме на FindFirst/FindNext (wsm_hwcheck.pas:353, 363). Р╕вня, який дозволя╓ fd_readdir, нема╓; кр╕м того fpReadLink (wsm_hwcheck.pas:130) не ма╓ ╕мпорту preview1."
     },
     "wsm-classify": {
       "reads_files": false,
-      "needs": "stdin_imports (fd_read) + fd_write + proc_exit Б─■ я─я√п╡п╫п╬ witness; п╤п╬п╢п╫п╬пЁп╬ args_*, п╤п╬п╢п╫п╬пЁп╬ path_*",
+      "needs": "stdin_imports (fd_read) + fd_write + proc_exit - р╕вно witness; жодного args_*, жодного path_*",
       "tier_verdict": "witness",
       "uses": {
         "argv": false,
@@ -232,7 +232,7 @@
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; п©п╣я─п╣п╡я√я─п╣п╫п╬ п©п╬ .pas-я└п╟п╧п╩я┐ п╡ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ Б─■ stdin wsm_classify.pas:280 (EOF(Input)), stdin wsm_classify.pas:282 (ReadLn(Input, Line)); stdout wsm_classify.pas:217; stderr wsm_classify.pas:309 (WriteLn(StdErr, ...)); proc_exit wsm_classify.pas:310 (Halt(4)). п═я▐п╢п╨п╦ 260-274 (ParamCount/ParamStr/LoadFromFile) п╩п╣п╤п╟я┌я▄ я┐ {$else}, я┌п╬п╪я┐ я┐ WASI-п╪п╬п╢я┐п╩я▄ п╡п╬п╫п╦ п╫п╣ п╡я┘п╬п╢я▐я┌я▄ я√ п╫п╟ args_get/path_open п╫п╣ я┌я▐пЁп╫я┐я┌я▄. п║п╟п╪п╬я┌п╣я│я┌ RunSelfTest (я─я▐п╢п╨п╦ 202-228) п╡п╦п╨п╩п╦п╨п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п©я√п╢ {$ifndef WSM_WASI} (я─я▐п╢п╨п╦ 243-246), я┌п╬п╪я┐ п╡ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╧п╬пЁп╬ п╫п╣п╪п╟я■ я√ п╤п╬п╢п╫п╬пЁп╬ я√п╪п©п╬я─я┌я┐ п╡я√п╫ п╫п╣ п╢п╬п╢п╟я■. п²я√я┤п╬пЁп╬ п╫п╣ п╥п╠п╦я─п╟п╩п╬я│я▐ п╧ п╫п╣ п╥п╟п©я┐я│п╨п╟п╩п╬я│я▐: ppcrosswasm32 я┐ п╥п╟п╨я─я√п©п╩п╣п╫п╬п╪я┐ toolchain п╫п╣п╪п╟я■.",
+      "evidence": "declared-from-source; перев╕рено по .pas-файлу в WASI-конф╕гурац╕╖ - stdin wsm_classify.pas:280 (EOF(Input)), stdin wsm_classify.pas:282 (ReadLn(Input, Line)); stdout wsm_classify.pas:217; stderr wsm_classify.pas:309 (WriteLn(StdErr, ...)); proc_exit wsm_classify.pas:310 (Halt(4)). Рядки 260-274 (ParamCount/ParamStr/LoadFromFile) лежать у {$else}, тому у WASI-модуль вони не входять ╕ на args_get/path_open не тягнуть. Самотест RunSelfTest (рядки 202-228) виклика╓ться лише п╕д {$ifndef WSM_WASI} (рядки 243-246), тому в WASI-збиранн╕ його нема╓ ╕ жодного ╕мпорту в╕н не дода╓. Н╕чого не збиралося й не запускалося: ppcrosswasm32 у закр╕пленому toolchain нема╓.",
       "evidence_lines": {
         "stdin": [
           "wsm_classify.pas:280"
@@ -285,14 +285,14 @@
             "wsm_classify.pas:293"
           ]
         },
-        "note": "п²п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╠п╣я─п╣ я┬п╩я▐я┘ п╥п╡я√я┌я┐ п╥ argv[1] я√ я┤п╦я┌п╟я■ п╧п╬пЁп╬ LoadFromFile (wsm_classify.pas:286-274): ParamCount, ParamStr, LoadFromFile. п╕п╣ п╢п╬п╢п╟я■ args_get, args_sizes_get, path_open, fd_close я√ fd_prestat_* Б─■ п╫п╟п╠я√я─, я▐п╨п╦п╧ п╫п╣ п╡п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п╡ п╤п╬п╢п╣п╫ я─я√п╡п╣п╫я▄, я┌п╬п╪я┐ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ я─я√п╡п╫я▐ п╫п╣ я│я▐пЁп╟я■. WASI-п╪п╬п╢я┐п╩я▄ я├п╦я┘ я─я▐п╢п╨я√п╡ п╫п╣ п╪я√я│я┌п╦я┌я▄ я√ п╩п╦я┬п╟я■я┌я▄я│я▐ witness."
+        "note": "Нативне збирання бере шлях зв╕ту з argv[1] ╕ чита╓ його LoadFromFile (wsm_classify.pas:286-274): ParamCount, ParamStr, LoadFromFile. Це дода╓ args_get, args_sizes_get, path_open, fd_close ╕ fd_prestat_* - наб╕р, який не вклада╓ться в жоден р╕вень, тому нативне збирання р╕вня не сяга╓. WASI-модуль цих рядк╕в не м╕стить ╕ лиша╓ться witness."
       },
-      "change": "WASI-п╥п╠п╦я─п╟п╫п╫я▐ я┤п╦я┌п╟я■ п╥п╡я√я┌ п╥я√ stdin: пЁя√п╩п╨я┐ ParamStr(1)/LoadFromFile п╡п╦п╫п╣я│п╣п╫п╬ п╡ {$else} я┤п╣я─п╣п╥ {$ifdef WSM_WASI} (wsm_classify.pas:242-242), я┌п╬п╪я┐ п╡ WASI-п╪п╬п╢я┐п╩я√ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╩п╦я┬п╣ fd_read, fd_write, proc_exit. п²п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╥п╠п╣я─я√пЁп╟я■ argv[1] я√ п©п╬п╡п╬п╢п╦я┌я▄я│я▐ я▐п╨ я─п╟п╫я√я┬п╣.",
-      "note": "пё WASI-п╥п╠п╦я─п╟п╫п╫я√ п╥п╡я√я┌ п©я─п╦я┘п╬п╢п╦я┌я▄ п╫п╟ stdin я√ п╤п╬п╢п╫п╬пЁп╬ я└п╟п╧п╩я┐ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐: path_filestat_get п╫п╣ п©п╬я┌я─я√п╠п╣п╫ (FileExists/DirectoryExists п╫п╣ п╡п╦п╨п╩п╦п╨п╟я▌я┌я▄я│я▐), п╟ args_get/args_sizes_get п╥п╫п╦п╨п╟я▌я┌я▄ я─п╟п╥п╬п╪ я√п╥ пЁя√п╩п╨п╬я▌ argv. пё п╫п╟я┌п╦п╡п╫п╬п╪я┐ п╥п╠п╦я─п╟п╫п╫я√ я┬п╩я▐я┘ п╥п╡я√я┌я┐ Б─■ argv[1]; я├п╣ п╥п╟п©п╦я│п╟п╫п╬ п╡ native_difference я√ п╫п╟п╡п╪п╦я│п╫п╬ п╫п╣ п╡я┘п╬п╢п╦я┌я▄ п╡ `imports`."
+      "change": "WASI-збирання чита╓ зв╕т з╕ stdin: г╕лку ParamStr(1)/LoadFromFile винесено в {$else} через {$ifdef WSM_WASI} (wsm_classify.pas:242-242), тому в WASI-модул╕ лишаються лише fd_read, fd_write, proc_exit. Нативне збирання збер╕га╓ argv[1] ╕ поводиться як ран╕ше.",
+      "note": "У WASI-збиранн╕ зв╕т приходить на stdin ╕ жодного файлу не в╕дкрива╓ться: path_filestat_get не потр╕бен (FileExists/DirectoryExists не викликаються), а args_get/args_sizes_get зникають разом ╕з г╕лкою argv. У нативному збиранн╕ шлях зв╕ту - argv[1]; це записано в native_difference ╕ навмисно не входить в `imports`."
     },
     "wsm-partition": {
       "reads_files": false,
-      "needs": "stdin_imports (fd_read) + fd_write + proc_exit Б─■ я─я√п╡п╫п╬ witness",
+      "needs": "stdin_imports (fd_read) + fd_write + proc_exit - р╕вно witness",
       "tier_verdict": "witness",
       "uses": {
         "argv": false,
@@ -313,7 +313,7 @@
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; п©п╣я─п╣п╡я√я─п╣п╫п╬ п©п╬ .pas-я└п╟п╧п╩я┐ п╡ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ Б─■ stdin wsm_partition.pas:372 (EOF(Input)), stdin wsm_partition.pas:379 (ReadLn(ArgList)); stdout wsm_partition.pas:209; stderr wsm_partition.pas:374; proc_exit wsm_partition.pas:377. п⌠я√п╩п╨п╟ argv (wsm_partition.pas:381-419) п╩п╣п╤п╦я┌я▄ я┐ {$else}, я┌п╬п╪я┐ п╡ WASI-п╪п╬п╢я┐п╩я▄ п╫п╣ п╡я┘п╬п╢п╦я┌я▄. п²я√я┤п╬пЁп╬ п╫п╣ п╥п╠п╦я─п╟п╩п╬я│я▐ п╧ п╫п╣ п╥п╟п©я┐я│п╨п╟п╩п╬я│я▐: ppcrosswasm32 я┐ п╥п╟п╨я─я√п©п╩п╣п╫п╬п╪я┐ toolchain п╫п╣п╪п╟я■.",
+      "evidence": "declared-from-source; перев╕рено по .pas-файлу в WASI-конф╕гурац╕╖ - stdin wsm_partition.pas:372 (EOF(Input)), stdin wsm_partition.pas:379 (ReadLn(ArgList)); stdout wsm_partition.pas:209; stderr wsm_partition.pas:374; proc_exit wsm_partition.pas:377. Г╕лка argv (wsm_partition.pas:381-419) лежить у {$else}, тому в WASI-модуль не входить. Н╕чого не збиралося й не запускалося: ppcrosswasm32 у закр╕пленому toolchain нема╓.",
       "evidence_lines": {
         "stdin": [
           "wsm_partition.pas:372"
@@ -362,14 +362,14 @@
             "wsm_partition.pas:383"
           ]
         },
-        "note": "п²п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╩п╦я┬п╟я■ пЁя√п╩п╨я┐ argv (wsm_partition.pas:381-419: ParamCount, ParamStr) я√ я┤п╦я┌п╟я■ stdin я┌я√п╩я▄п╨п╦ п╨п╬п╩п╦ argv п©п╬я─п╬п╤п╫я√п╧ (373-380). п║п╟п╪п╣ пЁя√п╩п╨п╟ argv я┌я▐пЁп╫п╣ args_get/args_sizes_get, я▐п╨я√ п╡я√п╢п╨п╩п╟п╢п╣п╫я√ я┐ witness я√ п╥п╟п╠п╬я─п╬п╫п╣п╫я√ п╡ collector, я┌п╬п╪я┐ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╫п╣ я│я▐пЁп╟я■ п╤п╬п╢п╫п╬пЁп╬ я─я√п╡п╫я▐. WASI-п╪п╬п╢я┐п╩я▄ я├я√я■я≈ пЁя√п╩п╨п╦ п╫п╣ п╪я√я│я┌п╦я┌я▄."
+        "note": "Нативне збирання лиша╓ г╕лку argv (wsm_partition.pas:381-419: ParamCount, ParamStr) ╕ чита╓ stdin т╕льки коли argv порожн╕й (373-380). Саме г╕лка argv тягне args_get/args_sizes_get, як╕ в╕дкладен╕ у witness ╕ заборонен╕ в collector, тому нативне збирання не сяга╓ жодного р╕вня. WASI-модуль ц╕╓╖ г╕лки не м╕стить."
       },
-      "change": "п⌠я√п╩п╨я┐ argv п╡п╦п╫п╣я│п╣п╫п╬ п╡ {$else} я┤п╣я─п╣п╥ {$ifdef WSM_WASI} (wsm_partition.pas:368-420, 422-427): я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╡я┘я√п╢ п╥п╟п╡п╤п╢п╦ stdin, я┌п╬п╪я┐ п╫п╟п╠я√я─ я√п╪п©п╬я─я┌я√п╡ я─я√п╡п╫п╬ fd_read, fd_write, proc_exit. п²п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╥п╠п╣я─я√пЁп╟я■ argv, я┌п╬п╤ я│я┐п╪я√я│п╫я√я│я┌я▄ CLI п╫п╣ п╩п╟п╪п╟я■я┌я▄я│я▐.",
-      "note": "п÷п╩п╟п╫я┐п╡п╟п╩я▄п╫п╦п╨: п╤п╬п╢п╫п╬пЁп╬ я└п╟п╧п╩я┐, п╤п╬п╢п╫п╬пЁп╬ п╨п╟я┌п╟п╩п╬пЁя┐. п▓я┘я√п╢ Б─■ я┤п╦я│п╩п╟ п╧ я┬п╩я▐я┘п╦, я─я▐п╢п╨п╬п╪ п╬п©я├я√п╧. пё WASI-п╥п╠п╦я─п╟п╫п╫я√ я├п╣п╧ я─я▐п╢п╬п╨ п╥п╟п╡п╤п╢п╦ п©я─п╦я┘п╬п╢п╦я┌я▄ п╥я√ stdin (wsm_partition.pas:335-332), я┐ п╫п╟я┌п╦п╡п╫п╬п╪я┐ Б─■ п╥ argv, п╟ stdin п╩п╦я┬п╣ п╨п╬п╩п╦ argv п©п╬я─п╬п╤п╫я√п╧ (336-343)."
+      "change": "Г╕лку argv винесено в {$else} через {$ifdef WSM_WASI} (wsm_partition.pas:368-420, 422-427): у WASI-збиранн╕ вх╕д завжди stdin, тому наб╕р ╕мпорт╕в р╕вно fd_read, fd_write, proc_exit. Нативне збирання збер╕га╓ argv, тож сум╕сн╕сть CLI не лама╓ться.",
+      "note": "Планувальник: жодного файлу, жодного каталогу. Вх╕д - числа й шляхи, рядком опц╕й. У WASI-збиранн╕ цей рядок завжди приходить з╕ stdin (wsm_partition.pas:335-332), у нативному - з argv, а stdin лише коли argv порожн╕й (336-343)."
     },
     "wsm-profile": {
       "reads_files": false,
-      "needs": "stdin_imports (fd_read) + fd_write + proc_exit Б─■ я─я√п╡п╫п╬ witness; п╤п╬п╢п╫п╬пЁп╬ args_*, п╤п╬п╢п╫п╬пЁп╬ path_*",
+      "needs": "stdin_imports (fd_read) + fd_write + proc_exit - р╕вно witness; жодного args_*, жодного path_*",
       "tier_verdict": "witness",
       "uses": {
         "argv": false,
@@ -390,7 +390,7 @@
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; п©п╣я─п╣п╡я√я─п╣п╫п╬ п©п╬ .pas-я└п╟п╧п╩я┐ п╡ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ Б─■ stdin wsm_profile.pas:270 (EOF(Input)), stdin wsm_profile.pas:272 (ReadLn(Input, Line)); stdout wsm_profile.pas:313, wsm_profile.pas:316, wsm_profile.pas:321, wsm_profile.pas:327; stderr wsm_profile.pas:293, wsm_profile.pas:300; proc_exit wsm_profile.pas:294, wsm_profile.pas:301, wsm_profile.pas:332. п═я▐п╢п╨п╦ 256-282 (ParamCount/ParamStr/LoadFromFile) я√ 208-211 (FileExists) п╩п╣п╤п╟я┌я▄ я┐ {$else} п╟п╠п╬ п©я√п╢ {$ifndef WSM_WASI}, я┌п╬п╪я┐ п╡ WASI-п╪п╬п╢я┐п╩я▄ п╡п╬п╫п╦ п╫п╣ п╡я┘п╬п╢я▐я┌я▄ я√ п╫п╟ args_get/path_open/path_filestat_get п╫п╣ я┌я▐пЁп╫я┐я┌я▄. п²я√я┤п╬пЁп╬ п╫п╣ п╥п╠п╦я─п╟п╩п╬я│я▐ п╧ п╫п╣ п╥п╟п©я┐я│п╨п╟п╩п╬я│я▐: ppcrosswasm32 я┐ п╥п╟п╨я─я√п©п╩п╣п╫п╬п╪я┐ toolchain п╫п╣п╪п╟я■.",
+      "evidence": "declared-from-source; перев╕рено по .pas-файлу в WASI-конф╕гурац╕╖ - stdin wsm_profile.pas:270 (EOF(Input)), stdin wsm_profile.pas:272 (ReadLn(Input, Line)); stdout wsm_profile.pas:313, wsm_profile.pas:316, wsm_profile.pas:321, wsm_profile.pas:327; stderr wsm_profile.pas:293, wsm_profile.pas:300; proc_exit wsm_profile.pas:294, wsm_profile.pas:301, wsm_profile.pas:332. Рядки 256-282 (ParamCount/ParamStr/LoadFromFile) ╕ 208-211 (FileExists) лежать у {$else} або п╕д {$ifndef WSM_WASI}, тому в WASI-модуль вони не входять ╕ на args_get/path_open/path_filestat_get не тягнуть. Н╕чого не збиралося й не запускалося: ppcrosswasm32 у закр╕пленому toolchain нема╓.",
       "evidence_lines": {
         "stdin": [
           "wsm_profile.pas:270",
@@ -455,14 +455,14 @@
             "wsm_profile.pas:208"
           ]
         },
-        "note": "п²п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╠п╣я─п╣ я┬п╩я▐я┘ п©п╟п╨п╣я┌п╟ п╥ argv[1] (wsm_profile.pas:256), я┤п╦я┌п╟я■ п╧п╬пЁп╬ LoadFromFile (wsm_profile.pas:277) я√ п©п╣я─п╣п╡я√я─я▐я■ п╨п╬п╤п╣п╫ п╬пЁп╬п╩п╬я┬п╣п╫п╦п╧ п╟я─я┌п╣я└п╟п╨я┌ я┤п╣я─п╣п╥ FileExists (wsm_profile.pas:208). п╕п╣ п╢п╬п╢п╟я■ args_get, args_sizes_get, path_open, fd_close, fd_prestat_* я√ path_filestat_get Б─■ п╫п╟п╠я√я─, я▐п╨п╦п╧ п╫п╣ п╡п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п╡ п╤п╬п╢п╣п╫ я─я√п╡п╣п╫я▄, я┌п╬п╪я┐ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ я─я√п╡п╫я▐ п╫п╣ я│я▐пЁп╟я■. п═я√п╥п╫п╦я├я▐ п╫п╣ п╩п╦я┬п╣ п╡ п╢п╤п╣я─п╣п╩я√ п╡я┘п╬п╢я┐: я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ я√я│п╫я┐п╡п╟п╫п╫я▐ п╟я─я┌п╣я└п╟п╨я┌я√п╡ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╡п╥п╟пЁп╟п╩я√, п╠п╬ п╢п╣я─п╣п╡п╟ п©п╟п╨п╣я┌п╟ я┌п╟п╪ п╫п╣п╪п╟я■, я√ п╡п╦я┘я√п╢ п╨п╟п╤п╣ п©я─п╬ я├п╣ п©я─я▐п╪п╬ (\"artifact_existence\":\"not-checked\", wsm_profile.pas:321). п²п╟я┌п╦п╡п╫п╟ пЁя√п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╟ п╢п╬я│п╩я√п╡п╫п╬: п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ п╬п©п╣я─п╟я┌п╬я─я√п╡ п©я√п╢ {$ifndef WSM_WASI} я√ {$else} п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я└п╟п╧п╩п╬п╪ п╢п╬ п©п╣я─п╣я┌п╡п╬я─п╣п╫п╫я▐. WASI-п╪п╬п╢я┐п╩я▄ я─я▐п╢п╨я√п╡ argv/LoadFromFile/FileExists п╫п╣ п╪я√я│я┌п╦я┌я▄ я√ п╩п╦я┬п╟я■я┌я▄я│я▐ witness."
+        "note": "Нативне збирання бере шлях пакета з argv[1] (wsm_profile.pas:256), чита╓ його LoadFromFile (wsm_profile.pas:277) ╕ перев╕ря╓ кожен оголошений артефакт через FileExists (wsm_profile.pas:208). Це дода╓ args_get, args_sizes_get, path_open, fd_close, fd_prestat_* ╕ path_filestat_get - наб╕р, який не вклада╓ться в жоден р╕вень, тому нативне збирання р╕вня не сяга╓. Р╕зниця не лише в джерел╕ входу: у WASI-збиранн╕ ╕снування артефакт╕в не перев╕ря╓ться взагал╕, бо дерева пакета там нема╓, ╕ вих╕д каже про це прямо (\"artifact_existence\":\"not-checked\", wsm_profile.pas:321). Нативна г╕лка збережена досл╕вно: посл╕довн╕сть оператор╕в п╕д {$ifndef WSM_WASI} ╕ {$else} зб╕га╓ться з файлом до перетворення. WASI-модуль рядк╕в argv/LoadFromFile/FileExists не м╕стить ╕ лиша╓ться witness."
       },
-      "change": "п▓я┘я√п╢ п╡п╦п╫п╣я│п╣п╫п╬ я┐ п╢п╡я√ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈: п©п╣я─п╣п╡я√я─п╨п╟ argc Б─■ п©я√п╢ {$ifndef WSM_WASI} (wsm_profile.pas:251-261), я┤п╦я┌п╟п╫п╫я▐ п╡я┘п╬п╢я┐ Б─■ п©я√п╢ {$ifdef WSM_WASI}/{$else} (wsm_profile.pas:265-285), п╡п╦п╨п╩п╦п╨ CheckBundle Б─■ я┌п╣п╤ (wsm_profile.pas:305-310). пё WASI-п╥п╠п╦я─п╟п╫п╫я√ п©п╟п╨п╣я┌ п©я─п╦я┘п╬п╢п╦я┌я▄ п╫п╟ stdin, п╟ ParamCount/ParamStr/LoadFromFile п╩п╦я┬п╦п╩п╦я│я▐ п╡ п╫п╟я┌п╦п╡п╫я√п╧ пЁя√п╩я├я√; п©п╣я─п╣п╡я√я─п╨п╟ я√я│п╫я┐п╡п╟п╫п╫я▐ п╟я─я┌п╣я└п╟п╨я┌я√п╡ FileExists я┌п╣п╤ п╩п╦я┬п╦п╩п╟я│я▐ п╫п╟я┌п╦п╡п╫п╬я▌ (wsm_profile.pas:201-211), п╟ WASI-п╥п╠п╦я─п╟п╫п╫я▐ п╨п╟п╤п╣ п©я─п╬ я├п╣ п©п╬п╩п╣п╪ \"artifact_existence\":\"not-checked\" (wsm_profile.pas:321). п²п╟я│п╩я√п╢п╬п╨ Б─■ я√п╪п©п╬я─я┌п╦ WASI-п╪п╬п╢я┐п╩я▐ я─я√п╡п╫п╬ fd_read, fd_write, proc_exit. п²п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╫п╣ п╥п╪я√п╫п╦п╩п╬я│я▐: я┌п╟ я│п╟п╪п╟ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ п╬п©п╣я─п╟я┌п╬я─я√п╡, я┌п╬п╧ я│п╟п╪п╦п╧ argv, я┌я√ я│п╟п╪я√ я└п╟п╧п╩п╦.",
-      "note": "пё WASI-п╥п╠п╦я─п╟п╫п╫я√ п╤п╬п╢п╫п╬пЁп╬ я└п╟п╧п╩я┐ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐ я√ п╤п╬п╢п╫п╬пЁп╬ я┬п╩я▐я┘я┐ п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐: п©п╟п╨п╣я┌ п╢п╬п╨п╟п╥я√п╡ п©я─п╦я┘п╬п╢п╦я┌я▄ п╫п╟ stdin, я┌п╬п╪я┐ args_get/args_sizes_get п╥п╫п╦п╨п╟я▌я┌я▄ я─п╟п╥п╬п╪ я√п╥ пЁя√п╩п╨п╬я▌ argv, п╟ path_filestat_get Б─■ я─п╟п╥п╬п╪ я√п╥ FileExists. п╕я√п╫п╟ п╫п╟п╥п╡п╟п╫п╟ п╡пЁп╬п╩п╬я│: я√я│п╫я┐п╡п╟п╫п╫я▐ п╟я─я┌п╣я└п╟п╨я┌я√п╡ я┐ я├я√п╧ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐, я√ п╡п╦я┘я√п╢п╫п╦п╧ JSON п╨п╟п╤п╣ \"artifact_existence\":\"not-checked\". пё п╫п╟я┌п╦п╡п╫п╬п╪я┐ п╥п╠п╦я─п╟п╫п╫я√ я┬п╩я▐я┘ п©п╟п╨п╣я┌п╟ Б─■ argv[1]; я├п╣ п╥п╟п©п╦я│п╟п╫п╬ п╡ native_difference я√ п╫п╟п╡п╪п╦я│п╫п╬ п╫п╣ п╡я┘п╬п╢п╦я┌я▄ п╡ `imports`."
+      "change": "Вх╕д винесено у дв╕ конф╕гурац╕╖: перев╕рка argc - п╕д {$ifndef WSM_WASI} (wsm_profile.pas:251-261), читання входу - п╕д {$ifdef WSM_WASI}/{$else} (wsm_profile.pas:265-285), виклик CheckBundle - теж (wsm_profile.pas:305-310). У WASI-збиранн╕ пакет приходить на stdin, а ParamCount/ParamStr/LoadFromFile лишилися в нативн╕й г╕лц╕; перев╕рка ╕снування артефакт╕в FileExists теж лишилася нативною (wsm_profile.pas:201-211), а WASI-збирання каже про це полем \"artifact_existence\":\"not-checked\" (wsm_profile.pas:321). Насл╕док - ╕мпорти WASI-модуля р╕вно fd_read, fd_write, proc_exit. Нативне збирання не зм╕нилося: та сама посл╕довн╕сть оператор╕в, той самий argv, т╕ сам╕ файли.",
+      "note": "У WASI-збиранн╕ жодного файлу не в╕дкрива╓ться ╕ жодного шляху не чита╓ться: пакет доказ╕в приходить на stdin, тому args_get/args_sizes_get зникають разом ╕з г╕лкою argv, а path_filestat_get - разом ╕з FileExists. Ц╕на названа вголос: ╕снування артефакт╕в у ц╕й конф╕гурац╕╖ не перев╕ря╓ться, ╕ вих╕дний JSON каже \"artifact_existence\":\"not-checked\". У нативному збиранн╕ шлях пакета - argv[1]; це записано в native_difference ╕ навмисно не входить в `imports`."
     },
     "wsm-preflight": {
       "reads_files": true,
-      "needs": "stdin_imports (fd_read) + fd_write + path_filestat_get + proc_exit Б─■ я─я√п╡п╫п╬ collector; п╤п╬п╢п╫п╬пЁп╬ args_*, п╤п╬п╢п╫п╬пЁп╬ environ_*, п╤п╬п╢п╫п╬пЁп╬ fd_readdir",
+      "needs": "stdin_imports (fd_read) + fd_write + path_filestat_get + proc_exit - р╕вно collector; жодного args_*, жодного environ_*, жодного fd_readdir",
       "tier_verdict": "collector",
       "uses": {
         "argv": false,
@@ -484,7 +484,7 @@
         "wasi_snapshot_preview1.path_filestat_get",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; п©п╣я─п╣п╡я√я─п╣п╫п╬ п©п╬ .pas-я└п╟п╧п╩я┐ п╡ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ Б─■ stdin wsm_preflight.pas:398 (EOF(Input)), wsm_preflight.pas:400 (ReadLn(Input, Line)); stat wsm_preflight.pas:129, wsm_preflight.pas:151, wsm_preflight.pas:281, wsm_preflight.pas:292, wsm_preflight.pas:303 (FileExists/DirectoryExists); stdout wsm_preflight.pas:636, wsm_preflight.pas:645; stderr wsm_preflight.pas:365; proc_exit wsm_preflight.pas:369, wsm_preflight.pas:648, wsm_preflight.pas:650. п═я▐п╢п╨п╦ 173, 195 (FpAccess), 178 (GetEnvironmentVariable), 255 я√ 337 (LoadFromFile) я┌п╟ 577-589 (ParamCount/ParamStr) п╩п╣п╤п╟я┌я▄ я┐ {$else}, я┌п╬п╪я┐ я┐ WASI-п╪п╬п╢я┐п╩я▄ п╡п╬п╫п╦ п╫п╣ п╡я┘п╬п╢я▐я┌я▄ я√ п╫п╟ environ_get/args_get/path_open п╫п╣ я┌я▐пЁп╫я┐я┌я▄. FpAccess я√ FpGeteuid я┐ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я▌я┌я▄я│я▐ п╡п╥п╟пЁп╟п╩я√. п║п╟п╪п╬я┌п╣я│я┌ RunSelfTest (474-542) я√ п╡я┘я√п╢ --selftest (552-558) я│я┌п╬я▐я┌я▄ п©я√п╢ {$ifdef WSM_SELFTEST}, я▐п╨п╬пЁп╬ п╫п╣ п╡п╦п╥п╫п╟я┤п╟я■ п╤п╬п╢п╫п╣ п╥ п╢п╡п╬я┘ п╥п╠п╦я─п╟л│п╫я▄, я┌п╬п╪я┐ п╟п╫я√ п╡ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▌, п╟п╫я√ п╡ п╫п╟я┌п╦п╡п╫я┐ п╡п╬п╫п╦ п╫п╣ п╡я┘п╬п╢я▐я┌я▄ я√ п╤п╬п╢п╫п╬пЁп╬ я√п╪п©п╬я─я┌я┐ п╫п╣ п╢п╬п╢п╟я▌я┌я▄. п²п╬п╪п╣я─п╦ п©п╣я─п╣п╩я√я┤п╣п╫п╬ я│п╨я─п╦п©я┌п╬п╪ п©п╬ п╥п╪я√п╫п╣п╫п╬п╪я┐ я└п╟п╧п╩я┐ п©я√я│п╩я▐ п╡я│я┌п╟п╡п╨п╦: п╨п╬п╤п╣п╫ я─я▐п╢п╬п╨ п©п╣я─п╣п╡я√я─п╣п╫п╬ п©п╬п╡я┌п╬я─п╫п╦п╪ п©п╬я┬я┐п╨п╬п╪ п╪п╟я─п╨п╣я─п╟ Б─■ EOF(Input)/ReadLn(Input, ...), FileExists/DirectoryExists, Write(, StdErr, Halt( я┐ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈; ParamCount/ParamStr, LoadFromFile, FpAccess, GetEnvironmentVariable Б─■ я┐ п╫п╟я┌п╦п╡п╫я√п╧. п²я√я┤п╬пЁп╬ п╫п╣ п╥п╠п╦я─п╟п╩п╬я│я▐ п╧ п╫п╣ п╥п╟п©я┐я│п╨п╟п╩п╬я│я▐: ppcrosswasm32 я┐ п╥п╟п╨я─я√п©п╩п╣п╫п╬п╪я┐ toolchain п╫п╣п╪п╟я■.",
+      "evidence": "declared-from-source; перев╕рено по .pas-файлу в WASI-конф╕гурац╕╖ - stdin wsm_preflight.pas:398 (EOF(Input)), wsm_preflight.pas:400 (ReadLn(Input, Line)); stat wsm_preflight.pas:129, wsm_preflight.pas:151, wsm_preflight.pas:281, wsm_preflight.pas:292, wsm_preflight.pas:303 (FileExists/DirectoryExists); stdout wsm_preflight.pas:636, wsm_preflight.pas:645; stderr wsm_preflight.pas:365; proc_exit wsm_preflight.pas:369, wsm_preflight.pas:648, wsm_preflight.pas:650. Рядки 173, 195 (FpAccess), 178 (GetEnvironmentVariable), 255 ╕ 337 (LoadFromFile) та 577-589 (ParamCount/ParamStr) лежать у {$else}, тому у WASI-модуль вони не входять ╕ на environ_get/args_get/path_open не тягнуть. FpAccess ╕ FpGeteuid у WASI-конф╕гурац╕╖ не викликаються взагал╕. Самотест RunSelfTest (474-542) ╕ вх╕д --selftest (552-558) стоять п╕д {$ifdef WSM_SELFTEST}, якого не визнача╓ жодне з двох збирань, тому ан╕ в WASI-конф╕гурац╕ю, ан╕ в нативну вони не входять ╕ жодного ╕мпорту не додають. Номери перел╕чено скриптом по зм╕неному файлу п╕сля вставки: кожен рядок перев╕рено повторним пошуком маркера - EOF(Input)/ReadLn(Input, ...), FileExists/DirectoryExists, Write(, StdErr, Halt( у WASI-конф╕гурац╕╖; ParamCount/ParamStr, LoadFromFile, FpAccess, GetEnvironmentVariable - у нативн╕й. Н╕чого не збиралося й не запускалося: ppcrosswasm32 у закр╕пленому toolchain нема╓.",
       "evidence_lines": {
         "stdin": [
           "wsm_preflight.pas:398",
@@ -563,38 +563,38 @@
             "wsm_preflight.pas:178"
           ]
         },
-        "note": "п²п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╠п╣я─п╣ PATH п╥я√ я│п╣я─п╣п╢п╬п╡п╦я┴п╟ (wsm_preflight.pas:178), п©п╣я─п╣п╡я√я─я▐я■ п©я─п╟п╡п╬ п╫п╟ п╡п╦п╨п╬п╫п╟п╫п╫я▐ я┤п╣я─п╣п╥ FpAccess (173, 195), п©п╦я┌п╟я■ uid я┐ FpGeteuid (610), я┤п╦я┌п╟я■ /proc/mounts (255) я√ /proc/cpuinfo (337) я┌п╟ я─п╬п╥п╠п╦я─п╟я■ argv (577-589). п╕п╣ п╢п╬п╢п╟я■ environ_get, environ_sizes_get, args_get, args_sizes_get, path_open, fd_close я√ fd_prestat_* Б─■ п╫п╟п╠я√я─, я▐п╨п╦п╧ п╫п╣ п╡п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п╡ п╤п╬п╢п╣п╫ я─я√п╡п╣п╫я▄, я┌п╬п╪я┐ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ я─я√п╡п╫я▐ п╫п╣ я│я▐пЁп╟я■. п²п╟я┌п╦п╡п╫п╟ пЁя√п╩п╨п╟ п╥п╠п╣я─п╣п╤п╣п╫п╟ п╢п╬я│п╩я√п╡п╫п╬: п©я√я│п╩я▐ п╥п╫я▐я┌я┌я▐ п╨п╬п╪п╣п╫я┌п╟я─я√п╡ я√ п©п╬я─п╬п╤п╫я√я┘ я─я▐п╢п╨я√п╡ п╫п╟я┌п╦п╡п╫п╦п╧ п╡п╦пЁп╩я▐п╢ п╫п╬п╡п╬пЁп╬ я└п╟п╧п╩я┐ п╠п╟п╧я┌-я┐-п╠п╟п╧я┌ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я└п╟п╧п╩п╬п╪ п╢п╬ п©п╣я─п╣я┌п╡п╬я─п╣п╫п╫я▐ Б─■ я├п╣ п©п╣я─п╣п╡я√я─я▐я■ tests/test_wasi_capabilities.py п©я─п╬я┌п╦ п╥п╟п╪п╬я─п╬п╤п╣п╫п╬я≈ п╨п╬п©я√я≈ tests/fixtures/pascal/wsm_preflight.before.pas.txt. п║п╟п╪п╬я┌п╣я│я┌ п©я√п╢ {$ifdef WSM_SELFTEST} я┐ п╫п╟я┌п╦п╡п╫п╦п╧ п╡п╦пЁп╩я▐п╢ п╫п╣ п╡я┘п╬п╢п╦я┌я▄, я┌п╬п╪я┐ я├п╣ я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╩п╦я┬п╟я■я┌я▄я│я▐ я┤п╦п╫п╫п╦п╪ п©я√я│п╩я▐ п╧п╬пЁп╬ п╢п╬п╢п╟п╡п╟п╫п╫я▐. BaseUnix п╩п╦я┬п╟я■я┌я▄я│я▐ п╡ я─я▐п╢п╨я┐ uses п╬п╠п╬я┘ п╨п╬п╫я└я√пЁя┐я─п╟я├я√п╧, п╠п╬ п╫п╟я┌п╦п╡п╫п╦п╧ я─я▐п╢п╬п╨ п╫п╣ я─п╣п╢п╟пЁя┐я■я┌я▄я│я▐; я┤п╦ п╫п╟п╢п╟я■ wasip1 RTL я├п╣п╧ я▌п╫я√я┌, п╠п╣п╥ п╨я─п╬я│-п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦."
+        "note": "Нативне збирання бере PATH з╕ середовища (wsm_preflight.pas:178), перев╕ря╓ право на виконання через FpAccess (173, 195), пита╓ uid у FpGeteuid (610), чита╓ /proc/mounts (255) ╕ /proc/cpuinfo (337) та розбира╓ argv (577-589). Це дода╓ environ_get, environ_sizes_get, args_get, args_sizes_get, path_open, fd_close ╕ fd_prestat_* - наб╕р, який не вклада╓ться в жоден р╕вень, тому нативне збирання р╕вня не сяга╓. Нативна г╕лка збережена досл╕вно: п╕сля зняття коментар╕в ╕ порожн╕х рядк╕в нативний вигляд нового файлу байт-у-байт зб╕га╓ться з файлом до перетворення - це перев╕ря╓ tests/test_wasi_capabilities.py проти заморожено╖ коп╕╖ tests/fixtures/pascal/wsm_preflight.before.pas.txt. Самотест п╕д {$ifdef WSM_SELFTEST} у нативний вигляд не входить, тому це твердження лиша╓ться чинним п╕сля його додавання. BaseUnix лиша╓ться в рядку uses обох конф╕гурац╕й, бо нативний рядок не редагу╓ться; чи нада╓ wasip1 RTL цей юн╕т, без крос-комп╕лятора не встановити."
       },
-      "change": "п■п╬п╢п╟п╫п╬ {$ifdef WSM_WASI}: Which (wsm_preflight.pas:120) п╠п╣я─п╣ я│п©п╦я│п╬п╨ п╨п╟я┌п╟п╩п╬пЁя√п╡ п╥я√ stdin я√ п©п╣я─п╣п╡я√я─я▐я■ п╩п╦я┬п╣ я√я│п╫я┐п╡п╟п╫п╫я▐ я└п╟п╧п╩я┐, IsMountPoint (wsm_preflight.pas:220) я┬я┐п╨п╟я■ я├я√п╩я▄ я┐ п©п╬п╢п╟п╫я√п╧ я┘п╬я│я┌п╬п╪ я┌п╟п╠п╩п╦я├я√ п╪п╬п╫я┌я┐п╡п╟п╫я▄, CheckIsa (wsm_preflight.pas:313) я┤п╦я┌п╟я■ п©п╬п╢п╟п╫п╦п╧ я─я▐п╢п╬п╨ flags, RefuseInput я√ ReadFacts (wsm_preflight.pas:363, wsm_preflight.pas:381) я─п╬п╥п╠п╦я─п╟я▌я┌я▄ п╢п╬п╨я┐п╪п╣п╫я┌ б╚п╨п╩я▌я┤ п╥п╫п╟я┤п╣п╫п╫я▐б╩ п╥я√ stdin, п╟ пЁп╬п╩п╬п╡п╫п╦п╧ п╠п╩п╬п╨ (wsm_preflight.pas:569, wsm_preflight.pas:605) п╠п╣я─п╣ п╬п©я├я√я≈ п╧ uid п╥п╡я√п╢я┌п╦ п╤. п²п╟я┌п╦п╡п╫я√ пЁя√п╩п╨п╦ п╩п╦я┬п╦п╩п╦я│я▐ п╢п╬я│п╩я√п╡п╫п╬, я┌п╬п╪я┐ argv, я│п╣я─п╣п╢п╬п╡п╦я┴п╣, FpAccess, FpGeteuid я√ /proc я┐ п╫п╟я┌п╦п╡п╫п╬п╪я┐ п╥п╠п╦я─п╟п╫п╫я√ п╫п╣ п╥п╪я√п╫п╦п╩п╦я│я▐. п║п╟п╪п╬я┌п╣я│я┌ я┤п╦я│я┌п╦я┘ я└я┐п╫п╨я├я√п╧ WASI-пЁя√п╩п╨п╦ (wsm_preflight.pas:474-542) я√ п╡я┘я√п╢ --selftest (wsm_preflight.pas:552-558) п╤п╦п╡я┐я┌я▄ п©я√п╢ {$ifdef WSM_SELFTEST}: я├п╣ я┌я─п╣я┌я√п╧, п╩п╦я┬п╣ я┌п╣я│я┌п╬п╡п╦п╧ я│п©п╬я│я√п╠ п╥п╠п╦я─п╟п╫п╫я▐, я┌п╬п╤ я┐ п╤п╬п╢п╫я√п╧ я√п╥ п╢п╡п╬я┘ п╨п╬п╫я└я√пЁя┐я─п╟я├я√п╧, я┴п╬ я≈я┘ п╬п©п╦я│я┐я■ я├п╣п╧ я└п╟п╧п╩, я≈я┘ п╫п╣п╪п╟я■. п▓я│я┌п╟п╡п╨п╟ п╥я│я┐п╫я┐п╩п╟ я└я√п╥п╦я┤п╫я√ п╫п╬п╪п╣я─п╦ я─я▐п╢п╨я√п╡, я┌п╬п╪я┐ п╡я│я√ я├п╦я┌п╟я┌п╦ я├я▄п╬пЁп╬ п╪п╬п╢я┐п╩я▐ п©п╣я─п╣п╩я√я┤п╣п╫п╬ п╥п╟п╫п╬п╡п╬.",
-      "note": "пё WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╪п╬п╢я┐п╩я▄ п╫п╣ я┤п╦я┌п╟я■ я│п╣я─п╣п╢п╬п╡п╦я┴п╟ (environ_* п╥п╟п╠п╬я─п╬п╫п╣п╫я√ я√ п╡ witness, я√ п╡ collector), п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ FpAccess я√ FpGeteuid (я┐ preview1 п╢п╩я▐ п╫п╦я┘ п╫п╣п╪п╟я■ я√п╪п©п╬я─я┌я┐, п╟ п╠я√я┌я√п╡ п©я─п╟п╡ я┐ WASI п╫п╣ я√я│п╫я┐я■) я√ п╫п╣ п©п╣я─п╣п╠п╦я─п╟я■ п╨п╟я┌п╟п╩п╬пЁя┐ (fd_readdir п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╧ я┐ collector). PATH, uid, я┌п╟п╠п╩п╦я├я▌ п╪п╬п╫я┌я┐п╡п╟п╫я▄ я√ я─я▐п╢п╬п╨ flags п©п╬п╢п╟я■ я┘п╬я│я┌ п╫п╟ stdin; я√я│п╫я┐п╡п╟п╫п╫я▐ я┬п╩я▐я┘я√п╡, я▐п╨ я√ я─п╟п╫я√я┬п╣, п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ я┤п╣я─п╣п╥ FileExists/DirectoryExists, я┌п╬п╠я┌п╬ path_filestat_get Б─■ я√п╪п©п╬я─я┌, п╢п╬п╥п╡п╬п╩п╣п╫п╦п╧ collector. п╕я√п╫п╟ п╫п╟п╥п╡п╟п╫п╟ п╡пЁп╬п╩п╬я│: п©я─п╟п╡п╬ п╫п╟ п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╡п╥п╟пЁп╟п╩я√, root-ness Б─■ я├п╣ я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ я┘п╬я│я┌п╟, п╟ п╫п╣ п╡п╦п╪я√я─ пЁп╬я│я┌я▐, я√ /proc я┐ пЁп╬я│я┌я▐ п╫п╣ я√я│п╫я┐я■. п╓п╬я─п╪п╟ JSON я┌п╟ я│п╟п╪п╟: schema, overall, criteria[], note.",
+      "change": "Додано {$ifdef WSM_WASI}: Which (wsm_preflight.pas:120) бере список каталог╕в з╕ stdin ╕ перев╕ря╓ лише ╕снування файлу, IsMountPoint (wsm_preflight.pas:220) шука╓ ц╕ль у подан╕й хостом таблиц╕ монтувань, CheckIsa (wsm_preflight.pas:313) чита╓ поданий рядок flags, RefuseInput ╕ ReadFacts (wsm_preflight.pas:363, wsm_preflight.pas:381) розбирають документ ~ключ значення~ з╕ stdin, а головний блок (wsm_preflight.pas:569, wsm_preflight.pas:605) бере опц╕╖ й uid зв╕дти ж. Нативн╕ г╕лки лишилися досл╕вно, тому argv, середовище, FpAccess, FpGeteuid ╕ /proc у нативному збиранн╕ не зм╕нилися. Самотест чистих функц╕й WASI-г╕лки (wsm_preflight.pas:474-542) ╕ вх╕д --selftest (wsm_preflight.pas:552-558) живуть п╕д {$ifdef WSM_SELFTEST}: це трет╕й, лише тестовий спос╕б збирання, тож у жодн╕й ╕з двох конф╕гурац╕й, що ╖х опису╓ цей файл, ╖х нема╓. Вставка зсунула ф╕зичн╕ номери рядк╕в, тому вс╕ цитати цього модуля перел╕чено заново.",
+      "note": "У WASI-конф╕гурац╕╖ модуль не чита╓ середовища (environ_* заборонен╕ ╕ в witness, ╕ в collector), не виклика╓ FpAccess ╕ FpGeteuid (у preview1 для них нема╓ ╕мпорту, а б╕т╕в прав у WASI не ╕сну╓) ╕ не перебира╓ каталогу (fd_readdir заборонений у collector). PATH, uid, таблицю монтувань ╕ рядок flags пода╓ хост на stdin; ╕снування шлях╕в, як ╕ ран╕ше, перев╕ря╓ться через FileExists/DirectoryExists, тобто path_filestat_get - ╕мпорт, дозволений collector. Ц╕на названа вголос: право на виконання не перев╕ря╓ться взагал╕, root-ness - це твердження хоста, а не вим╕р гостя, ╕ /proc у гостя не ╕сну╓. Форма JSON та сама: schema, overall, criteria[], note.",
       "no_wasi_equivalent": [
         {
           "call": "FpAccess",
           "where": "wsm_preflight.pas:173, wsm_preflight.pas:195",
-          "why": "access(2) п╠п╣п╥ я√п╪п©п╬я─я┌я┐ preview1; я┐ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■я┌я▄я│я▐ п╡п╥п╟пЁп╟п╩я√, я┌п╬п╪я┐ п©я─п╟п╡п╬ п╫п╟ п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ Б─■ б╚я└п╟п╧п╩ я■б╩ п╫п╣ п╬п╥п╫п╟я┤п╟я■ б╚я└п╟п╧п╩ п╡п╦п╨п╬п╫я┐п╡п╟п╫п╦п╧б╩"
+          "why": "access(2) без ╕мпорту preview1; у WASI-конф╕гурац╕╖ не виклика╓ться взагал╕, тому право на виконання не перев╕ря╓ться - ~файл ╓~ не означа╓ ~файл виконуваний~"
         },
         {
           "call": "FpGeteuid",
           "where": "wsm_preflight.pas:610",
-          "why": "geteuid(2) п╠п╣п╥ я√п╪п©п╬я─я┌я┐ preview1; п©п╬п╫я▐я┌я┌я▐ root я┐ WASI п╫п╣п╪п╟я■, я┌п╬п╪я┐ uid п©п╬п╢п╟я■ я┘п╬я│я┌ я─я▐п╢п╨п╬п╪ `uid N`"
+          "why": "geteuid(2) без ╕мпорту preview1; поняття root у WASI нема╓, тому uid пода╓ хост рядком `uid N`"
         },
         {
           "call": "GetEnvironmentVariable",
           "where": "wsm_preflight.pas:178",
-          "why": "environ_get/environ_sizes_get п╥п╟п╠п╬я─п╬п╫п╣п╫я√ п╡ п╬п╠п╬я┘ я─я√п╡п╫я▐я┘, я┌п╬п╪я┐ PATH п©я─п╦я┘п╬п╢п╦я┌я▄ я─я▐п╢п╨п╬п╪ `path LIST` п╫п╟ stdin"
+          "why": "environ_get/environ_sizes_get заборонен╕ в обох р╕внях, тому PATH приходить рядком `path LIST` на stdin"
         }
       ],
       "not_checked_in_wasi": [
-        "п©я─п╟п╡п╬ п╫п╟ п╡п╦п╨п╬п╫п╟п╫п╫я▐: FpAccess я┐ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■я┌я▄я│я▐, я┌п╬п╪я┐ б╚sgdisk is availableб╩ п╬п╥п╫п╟я┤п╟я■ б╚я└п╟п╧п╩ я√я│п╫я┐я■б╩, п╟ п╫п╣ б╚я└п╟п╧п╩ п╡п╦п╨п╬п╫я┐п╡п╟п╫п╦п╧б╩",
-        "я│п©я─п╟п╡п╤п╫я■ я│п╣я─п╣п╢п╬п╡п╦я┴п╣ п©я─п╬я├п╣я│я┐: PATH Б─■ я├п╣ я─я▐п╢п╬п╨, я▐п╨п╦п╧ я│я┌п╡п╣я─п╢п╤я┐я■ я┘п╬я│я┌, п╟ п╫п╣ я┌п╣, п╥ я┤п╦п╪ пЁп╬я│я┌я▐ п╥п╟п©я┐я┴п╣п╫п╬",
-        "root-ness я▐п╨ п╡п╦п╪я√я─: uid п©я─п╦я┘п╬п╢п╦я┌я▄ я─я▐п╢п╨п╬п╪ `uid N`; пЁя√я│я┌я▄ п╫п╣ п╪п╬п╤п╣ п╧п╬пЁп╬ п©п╣я─п╣п╡я√я─п╦я┌п╦",
-        "/proc/mounts: я┌п╟п╠п╩п╦я├я▌ п╪п╬п╫я┌я┐п╡п╟п╫я▄ п©п╬п╢п╟я■ я┘п╬я│я┌; п╠п╣п╥ п╫п╣я≈ ReadFacts п╡я√п╢п╪п╬п╡п╩я▐я■ (п╨п╬п╢ 2), п╟ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ б╚п╥п╡п╦я┤п╟п╧п╫п╦п╧ п╨п╟я┌п╟п╩п╬пЁб╩, я▐п╨ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╫п╟ п╫п╣я┤п╦я┌п╫п╦я┘ /proc/mounts",
-        "/proc/cpuinfo: я─я▐п╢п╬п╨ flags п©п╬п╢п╟я■ я┘п╬я│я┌; я▐п╨я┴п╬ п╡я√п╫ п╧п╬пЁп╬ п╫п╣ п©п╬п╢п╟п╡, п©п╣я─п╣п╡я√я─п╨п╟ isa п╩п╦я┬п╟я■я┌я▄я│я▐ 'not-run', п╟ п╫п╣ я│я┌п╟я■ 'pass'"
+        "право на виконання: FpAccess у WASI-конф╕гурац╕╖ не виклика╓ться, тому ~sgdisk is available~ означа╓ ~файл ╕сну╓~, а не ~файл виконуваний~",
+        "справжн╓ середовище процесу: PATH - це рядок, який стверджу╓ хост, а не те, з чим гостя запущено",
+        "root-ness як вим╕р: uid приходить рядком `uid N`; г╕сть не може його перев╕рити",
+        "/proc/mounts: таблицю монтувань пода╓ хост; без не╖ ReadFacts в╕дмовля╓ (код 2), а не в╕дпов╕да╓ ~звичайний каталог~, як нативне збирання на нечитних /proc/mounts",
+        "/proc/cpuinfo: рядок flags пода╓ хост; якщо в╕н його не подав, перев╕рка isa лиша╓ться 'not-run', а не ста╓ 'pass'"
       ]
     },
     "wsm-install": {
       "reads_files": false,
-      "needs": "stdin_imports (fd_read) + fd_write + proc_exit Б─■ я─я√п╡п╫п╬ witness; п╤п╬п╢п╫п╬пЁп╬ args_*, п╤п╬п╢п╫п╬пЁп╬ path_filestat_get я√ п╤п╬п╢п╫п╬пЁп╬ п╥п╟п©я┐я│п╨я┐ п©я─п╬я├п╣я│я┐",
+      "needs": "stdin_imports (fd_read) + fd_write + proc_exit - р╕вно witness; жодного args_*, жодного path_filestat_get ╕ жодного запуску процесу",
       "tier_verdict": "witness",
       "uses": {
         "argv": false,
@@ -615,7 +615,7 @@
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; п©п╣я─п╣п╡я√я─п╣п╫п╬ п©п╬ .pas-я└п╟п╧п╩я┐ п╡ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ Б─■ stdin wsm_install.pas:143 (EOF(Input)), wsm_install.pas:145 (ReadLn(Input, Line)); stdout wsm_install.pas:320; stderr wsm_install.pas:126; proc_exit wsm_install.pas:130. п═я▐п╢п╨п╦ 218 (ParamStr(0)), 219 (FileExists), 225 я√ 232 (TProcess) я┌п╟ 395-410 (ParamCount/ParamStr) п╩п╣п╤п╟я┌я▄ я┐ {$else}, я┌п╬п╪я┐ я┐ WASI-п╪п╬п╢я┐п╩я▄ п╡п╬п╫п╦ п╫п╣ п╡я┘п╬п╢я▐я┌я▄ я√ п╫п╟ args_get, path_filestat_get я┤п╦ п╥п╟п©я┐я│п╨ п©я─п╬я├п╣я│я┐ п╫п╣ я┌я▐пЁп╫я┐я┌я▄. п²я√я┤п╬пЁп╬ п╫п╣ п╥п╠п╦я─п╟п╩п╬я│я▐ п╧ п╫п╣ п╥п╟п©я┐я│п╨п╟п╩п╬я│я▐: ppcrosswasm32 я┐ п╥п╟п╨я─я√п©п╩п╣п╫п╬п╪я┐ toolchain п╫п╣п╪п╟я■.",
+      "evidence": "declared-from-source; перев╕рено по .pas-файлу в WASI-конф╕гурац╕╖ - stdin wsm_install.pas:143 (EOF(Input)), wsm_install.pas:145 (ReadLn(Input, Line)); stdout wsm_install.pas:320; stderr wsm_install.pas:126; proc_exit wsm_install.pas:130. Рядки 218 (ParamStr(0)), 219 (FileExists), 225 ╕ 232 (TProcess) та 395-410 (ParamCount/ParamStr) лежать у {$else}, тому у WASI-модуль вони не входять ╕ на args_get, path_filestat_get чи запуск процесу не тягнуть. Н╕чого не збиралося й не запускалося: ppcrosswasm32 у закр╕пленому toolchain нема╓.",
       "evidence_lines": {
         "stdin": [
           "wsm_install.pas:143",
@@ -669,36 +669,36 @@
             "wsm_install.pas:232"
           ]
         },
-        "note": "п²п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ я─п╬п╥п╡'я▐п╥я┐я■ я┬п╩я▐я┘ п╢п╬ я│я┐я│я√п╢п╫я▄п╬пЁп╬ п╠я√п╫п╟я─п╫п╦п╨п╟ я┤п╣я─п╣п╥ ParamStr(0) я√ FileExists (wsm_install.pas:218, wsm_install.pas:219), я─п╬п╥п╠п╦я─п╟я■ argv (395-410) я√ п╥п╟п©я┐я│п╨п╟я■ я┤п╦я┌п╟я┤я√ я┤п╣я─п╣п╥ TProcess (225, 232). п╕п╣ п╢п╬п╢п╟я■ args_get, args_sizes_get я√ path_filestat_get, п╟ пЁп╬п╩п╬п╡п╫п╣ Б─■ п╥п╟п©я┐я│п╨ п©я─п╬я├п╣я│я┐, я▐п╨п╬пЁп╬ п╫п╣п╪п╟я■ п╫я√ п╡ witness, п╫я√ п╡ collector, я┌п╬п╪я┐ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ я─я√п╡п╫я▐ п╫п╣ я│я▐пЁп╟я■. п²п╟я┌п╦п╡п╫п╦п╧ п╡п╦пЁп╩я▐п╢ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╬ я┐ tests/fixtures/pascal/wsm_install.before.pas.txt п©я√я│п╩я▐ п╬я│я┌п╟п╫п╫я√я┘ native-п╡п╦п©я─п╟п╡п╩п╣п╫я▄; tests/test_wasi_capabilities.py п©п╬я─я√п╡п╫я▌я■ п╧п╬пЁп╬ п╥ п╟п╨я┌п╦п╡п╫п╬я▌ native-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я■я▌, я┴п╬п╠ п╫п╟я│я┌я┐п©п╫п╟ п╥п╪я√п╫п╟ п╫п╣ п©я─п╬п╧я┬п╩п╟ п╫п╣п©п╬п╪я√я┤п╣п╫п╬я▌. п═я▐п╢п╬п╨ uses я┐ native-п╥п╠п╦я─п╟п╫п╫я√ п╫п╣ я─п╣п╢п╟пЁя┐п╡п╟п╡я│я▐ (Process п╩п╦я┬п╟я■я┌я▄я│я▐ я┌п╟п╪); я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ я├я▄п╬пЁп╬ я▌п╫я√я┌п╟ п╫п╣п╪п╟я■ п╡п╥п╟пЁп╟п╩я√."
+        "note": "Нативне збирання розв'язу╓ шлях до сус╕днього б╕нарника через ParamStr(0) ╕ FileExists (wsm_install.pas:218, wsm_install.pas:219), розбира╓ argv (395-410) ╕ запуска╓ читач╕ через TProcess (225, 232). Це дода╓ args_get, args_sizes_get ╕ path_filestat_get, а головне - запуск процесу, якого нема╓ н╕ в witness, н╕ в collector, тому нативне збирання р╕вня не сяга╓. Нативний вигляд заф╕ксовано у tests/fixtures/pascal/wsm_install.before.pas.txt п╕сля останн╕х native-виправлень; tests/test_wasi_capabilities.py пор╕вню╓ його з активною native-конф╕гурац╕╓ю, щоб наступна зм╕на не пройшла непом╕ченою. Рядок uses у native-збиранн╕ не редагувався (Process лиша╓ться там); у WASI-збиранн╕ цього юн╕та нема╓ взагал╕."
       },
-      "change": "п■п╬п╢п╟п╫п╬ {$ifdef WSM_WASI} (wsm_install.pas:57, wsm_install.pas:72, wsm_install.pas:280, wsm_install.pas:307): я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╬п©я├я√я≈ п©я─п╦я┘п╬п╢я▐я┌я▄ п╢п╬п╨я┐п╪п╣п╫я┌п╬п╪ б╚п╨п╩я▌я┤ п╥п╫п╟я┤п╣п╫п╫я▐б╩ п╫п╟ stdin (ReadOptions, wsm_install.pas:137), п©п╩п╟п╫ я│п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п╥ п╨я─п╬п╨я√п╡ (PlanStep, wsm_install.pas:190) я√ п╢я─я┐п╨я┐я■я┌я▄я│я▐ (EmitPlan, wsm_install.pas:316) п╥ overall=planned, applied:false, executed:false, status=not-executed я√ п©п╬п╩п╣п╪ command я√п╥ я┌п╬я┤п╫п╦п╪ argv. п²п╟я┌п╦п╡п╫я√ SiblingPath, RunToolCode, Record_, я─п╬п╥п╠я√я─ argv я√ п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╩п╦я┬п╦п╩п╦я│я▐ п╬п╨я─п╣п╪п╬я▌ native-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я■я▌; п╨я─п╬п╨п╦ п©п╩п╟п╫я┐я▌я┌я▄я│я▐ п╡ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐ п©п╬я─я▐п╢п╨я┐ я√ п╥ я┌п╦п╪п╦ я│п╟п╪п╦п╪п╦ п╟я─пЁя┐п╪п╣п╫я┌п╟п╪п╦, п╡п╨п╩я▌я┤п╫п╬ п╥ п©п╬я─п╬п╤п╫я√п╪п╦, я┴п╬ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п©п╣я─п╣п╢п╟п╩п╬ п╠ я┐ TProcess.",
-      "note": "пё WASI-п╥п╠п╦я─п╟п╫п╫я√ п╪п╬п╢я┐п╩я▄ п╫п╣ п╥п╟п©я┐я│п╨п╟я■ п╫я√п╨п╬пЁп╬: п╡я√п╫ п╡п╦п╡п╬п╢п╦я┌я▄ я┌я┐ я│п╟п╪я┐ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ п╨п╬п╪п╟п╫п╢, я▐п╨я┐ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╡п╦п╨п╬п╫п╟п╩п╬ п╠, я√ п╨п╟п╤п╣ п©я─п╬ я├п╣ я▐п╡п╫п╬ Б─■ overall=planned, applied:false, executed:false, п╨п╬п╤п╣п╫ п╨я─п╬п╨ not-executed. п╕п╣ п╫п╣ я√п╫я│я┌п╟п╩я▐я├я√я▐, п╟ п©п╩п╟п╫ п╢п╩я▐ пЁп╬я│п©п╬п╢п╟я─я▐, я▐п╨п╦п╧ п╡п╦я─я√я┬я┐я■, я┤п╦ п╥п╟п©я┐я│п╨п╟я┌п╦. п╕я√п╫п╟ п╫п╟п╥п╡п╟п╫п╟ п╡пЁп╬п╩п╬я│: п╨п╬п╢п╦ п╡п╦я┘п╬п╢я┐ я┤п╦я┌п╟я┤я√п╡ п╫п╣ п©п╣я─п╣п╡я√я─я▐я▌я┌я▄я│я▐ (я≈я┘ п╫п╣п╪п╟я■), я┌п╬п╪я┐ я┐п╪п╬п╡п╦ б╚preflight я┐п©п╟п╡ Б─■ я─п╣я┬я┌п╟ п╫п╣ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐б╩ п╡п╦п╡п╬п╢я▐я┌я▄я│я▐ я┌п╣п╨я│я┌п╬п╪ я┐ п©п╬п╩я√ runs_if, п╟п╩п╣ п╫п╣ п╬п╠я┤п╦я│п╩я▌я▌я┌я▄я│я▐; я√я│п╫я┐п╡п╟п╫п╫я▐ я│я┐я│я√п╢п╫я√я┘ п╠я√п╫п╟я─п╫п╦п╨я√п╡ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐, п╠п╬ SiblingPath п╠я┐п╢я┐я■я┌я▄я│я▐ п╫п╟ argv[0], п╟ argv я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐ Б─■ п╨п╬п╪п╟п╫п╢п╟ п╡п╦п╡п╬п╢п╦я┌я▄я│я▐ п╠п╣п╥ я─п╬п╥п╡'я▐п╥п╟п╫п╬пЁп╬ я┬п╩я▐я┘я┐. п║п╣п╪п╟п╫я┌п╦я┤п╫п╦я┘ п©п╣я─п╣п╡я√я─п╬п╨ п╪п╬п╢я┐п╩я▄ п╫п╣ п╢п╬п╢п╟я■: я■п╢п╦п╫п╟ п╧п╬пЁп╬ п╡п╩п╟я│п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ Б─■ п╨п╬п╢ п╡п╦я┘п╬п╢я┐ я┤п╦я┌п╟я┤п╟, п╟ п╠п╣п╥ п╥п╟п©я┐я│п╨я┐ я≈я≈ п╫п╣ я√я│п╫я┐я■. п п╬п╫я│я┌п╟п╫я┌п╦ ExitPreflightFail, ExitIncomplete я√ ExitTool п╩п╦я┬п╟я▌я┌я▄я│я▐ п╬пЁп╬п╩п╬я┬п╣п╫п╦п╪п╦ п╡ п╬п╠п╬я┘ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▐я┘, п╠п╬ я│п©я√п╩я▄п╫п╦п╧ п╠п╩п╬п╨ const п╫п╣ я─п╣п╢п╟пЁя┐я■я┌я▄я│я▐ п╥п╟я─п╟п╢п╦ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ п╫п╟я┌п╦п╡п╫п╬пЁп╬ п╡п╦пЁп╩я▐п╢я┐; я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╡п╬п╫п╦ п╫я√п╢п╣ п╫п╣ п╡п╤п╦п╡п╟я▌я┌я▄я│я▐, я√ я├п╣ п©п╣я─п╣п╡я√я─я▐я■ tests/test_wasi_capabilities.py.",
+      "change": "Додано {$ifdef WSM_WASI} (wsm_install.pas:57, wsm_install.pas:72, wsm_install.pas:280, wsm_install.pas:307): у WASI-збиранн╕ опц╕╖ приходять документом ~ключ значення~ на stdin (ReadOptions, wsm_install.pas:137), план склада╓ться з крок╕в (PlanStep, wsm_install.pas:190) ╕ друку╓ться (EmitPlan, wsm_install.pas:316) з overall=planned, applied:false, executed:false, status=not-executed ╕ полем command ╕з точним argv. Нативн╕ SiblingPath, RunToolCode, Record_, розб╕р argv ╕ виконання лишилися окремою native-конф╕гурац╕╓ю; кроки плануються в тому самому порядку ╕ з тими самими аргументами, включно з порожн╕ми, що нативне збирання передало б у TProcess.",
+      "note": "У WASI-збиранн╕ модуль не запуска╓ н╕кого: в╕н виводить ту саму посл╕довн╕сть команд, яку нативне збирання виконало б, ╕ каже про це явно - overall=planned, applied:false, executed:false, кожен крок not-executed. Це не ╕нсталяц╕я, а план для господаря, який вир╕шу╓, чи запускати. Ц╕на названа вголос: коди виходу читач╕в не перев╕ряються (╖х нема╓), тому умови ~preflight упав - решта не викону╓ться~ виводяться текстом у пол╕ runs_if, але не обчислюються; ╕снування сус╕дн╕х б╕нарник╕в не перев╕ря╓ться, бо SiblingPath буду╓ться на argv[0], а argv у WASI-збиранн╕ не чита╓ться - команда виводиться без розв'язаного шляху. Семантичних перев╕рок модуль не дода╓: ╓дина його власна перев╕рка - код виходу читача, а без запуску ╖╖ не ╕сну╓. Константи ExitPreflightFail, ExitIncomplete ╕ ExitTool лишаються оголошеними в обох конф╕гурац╕ях, бо сп╕льний блок const не редагу╓ться заради збереження нативного вигляду; у WASI-збиранн╕ вони н╕де не вживаються, ╕ це перев╕ря╓ tests/test_wasi_capabilities.py.",
       "no_wasi_equivalent": [
         {
           "call": "TProcess.Execute",
           "where": "wsm_install.pas:228, wsm_install.pas:235",
-          "why": "п╥п╟п©я┐я│п╨я┐ п©я─п╬я├п╣я│я√п╡ п╫п╣п╪п╟я■ п╫я√ п╡ witness, п╫я√ п╡ collector, я√ п╢п╩я▐ п╫я▄п╬пЁп╬ п╫п╣п╪п╟я■ п╤п╬п╢п╫п╬пЁп╬ я√п╪п©п╬я─я┌я┐ preview1; я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ TProcess п╫п╣ я√п╫я│я┌п╟п╫я├я√я▌я■я┌я▄я│я▐, п╟ п╨п╬п╪п╟п╫п╢п╦ п╡п╦п╡п╬п╢я▐я┌я▄я│я▐ п╢п╟п╫п╦п╪п╦"
+          "why": "запуску процес╕в нема╓ н╕ в witness, н╕ в collector, ╕ для нього нема╓ жодного ╕мпорту preview1; у WASI-збиранн╕ TProcess не ╕нстанц╕ю╓ться, а команди виводяться даними"
         },
         {
-          "call": "ParamStr(0) я┐ SiblingPath",
+          "call": "ParamStr(0) у SiblingPath",
           "where": "wsm_install.pas:217",
-          "why": "args_get/args_sizes_get п╥п╟п╠п╬я─п╬п╫п╣п╫я√ п╡ п╬п╠п╬я┘ я─я√п╡п╫я▐я┘, я┌п╬п╪я┐ argv п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐ п╡п╥п╟пЁп╟п╩я√; я┬п╩я▐я┘ п╢п╬ я│я┐я│я√п╢п╫я▄п╬пЁп╬ п╠я√п╫п╟я─п╫п╦п╨п╟ п╫п╣ я─п╬п╥п╡'я▐п╥я┐я■я┌я▄я│я▐"
+          "why": "args_get/args_sizes_get заборонен╕ в обох р╕внях, тому argv не чита╓ться взагал╕; шлях до сус╕днього б╕нарника не розв'язу╓ться"
         },
         {
           "call": "FileExists",
           "where": "wsm_install.pas:218",
-          "why": "п©п╣я─п╣п╡я√я─п╨п╟ я√я│п╫я┐п╡п╟п╫п╫я▐ п╠я┐п╢я┐я■я┌я▄я│я▐ п╫п╟ я┬п╩я▐я┘я┐, я─п╬п╥п╡'я▐п╥п╟п╫п╬п╪я┐ п╥ argv[0]; п╠п╣п╥ п╫я▄п╬пЁп╬ п©п╣я─п╣п╡я√я─я▐я┌п╦ п╫я√я┤п╬пЁп╬, я┌п╬п╪я┐ path_filestat_get я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╫п╣ п©п╬я┌я─я√п╠п╣п╫"
+          "why": "перев╕рка ╕снування буду╓ться на шляху, розв'язаному з argv[0]; без нього перев╕ряти н╕чого, тому path_filestat_get у WASI-збиранн╕ не потр╕бен"
         }
       ],
       "not_checked_in_wasi": [
-        "п╨п╬п╢п╦ п╡п╦я┘п╬п╢я┐ я┤п╦я┌п╟я┤я√п╡: п╫я√я┤п╬пЁп╬ п╫п╣ п╥п╟п©я┐я│п╨п╟п╩п╬я│я▐, я┌п╬п╪я┐ б╚preflight я┐п©п╟п╡ Б─■ я─п╣я┬я┌п╟ п╫п╣ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐б╩ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐; я┐п╪п╬п╡п╟ п╡п╦п╡п╬п╢п╦я┌я▄я│я▐ я┌п╣п╨я│я┌п╬п╪ я┐ п©п╬п╩я√ runs_if, п╟п╩п╣ п╫п╣ п╬п╠я┤п╦я│п╩я▌я■я┌я▄я│я▐",
-        "п╥я┐п©п╦п╫п╨п╟ п╫п╟ incomplete preflight (п╨п╬п╢ 6) я√ п╫п╟ п©я─п╬п╡п╟п╩я√ hwcheck (п╨п╬п╢ 7): п╬п╠п╦п╢п╡я√ п╥п╟п╩п╣п╤п╟я┌я▄ п╡я√п╢ п╨п╬п╢я┐ п╡п╦я┘п╬п╢я┐, я▐п╨п╬пЁп╬ п╫п╣ я√я│п╫я┐я■",
-        "п©я√п╢я│я┐п╪п╨п╬п╡п╦п╧ overall ok/refused: я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╡я√п╫ п╢п╬я─я√п╡п╫я▌я■ planned, п╠п╬ refused Б─■ я├п╣ я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п©я─п╬ п╡п╤п╣ п╡п╦п╨п╬п╫п╟п╫я√ п╨я─п╬п╨п╦",
-        "я√я│п╫я┐п╡п╟п╫п╫я▐ я│я┐я│я√п╢п╫я√я┘ п╠я√п╫п╟я─п╫п╦п╨я√п╡ я√ я─п╬п╥п╡'я▐п╥п╟п╫п╫я▐ я≈я┘п╫я▄п╬пЁп╬ я┬п╩я▐я┘я┐: SiblingPath п╠я┐п╢я┐я■я┌я▄я│я▐ п╫п╟ argv[0], п╟ argv п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐; п╨п╬п╪п╟п╫п╢п╟ п╡п╦п╡п╬п╢п╦я┌я▄я│я▐ я▐п╨ я■",
-        "п©я─п╟п╡п╬ п╫п╟ п╡п╦п╨п╬п╫п╟п╫п╫я▐ я│я┐я│я√п╢п╫я√я┘ п╠я√п╫п╟я─п╫п╦п╨я√п╡: п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ я┌п╣п╤ п╧п╬пЁп╬ п╫п╣ п©п╣я─п╣п╡я√я─я▐п╩п╬ (п╩п╦я┬п╣ FileExists), я┌п╬п╪я┐ я┌я┐я┌ п╫п╣ п╡я┌я─п╟я┤п╣п╫п╬ п╫я√я┤п╬пЁп╬ п╫п╬п╡п╬пЁп╬ Б─■ п╟п╩п╣ п╧ п╫п╣ п╢п╬п╢п╟п╫п╬"
+        "коди виходу читач╕в: н╕чого не запускалося, тому ~preflight упав - решта не викону╓ться~ не перев╕ря╓ться; умова виводиться текстом у пол╕ runs_if, але не обчислю╓ться",
+        "зупинка на incomplete preflight (код 6) ╕ на провал╕ hwcheck (код 7): обидв╕ залежать в╕д коду виходу, якого не ╕сну╓",
+        "п╕дсумковий overall ok/refused: у WASI-збиранн╕ в╕н дор╕вню╓ planned, бо refused - це твердження про вже виконан╕ кроки",
+        "╕снування сус╕дн╕х б╕нарник╕в ╕ розв'язання ╖хнього шляху: SiblingPath буду╓ться на argv[0], а argv не чита╓ться; команда виводиться як ╓",
+        "право на виконання сус╕дн╕х б╕нарник╕в: нативне збирання теж його не перев╕ряло (лише FileExists), тому тут не втрачено н╕чого нового - але й не додано"
       ],
       "emitted_plan": {
-        "_comment": "п╓п╬я─п╪п╟ JSON я┐ п╢п╡п╬я┘ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▐я┘. п║п©я√п╩я▄п╫п╣ п©п╣я─п╣п╩я√я┤п╣п╫п╬ п©п╬п╩п╣п╪ same, п╡я√п╢п╪я√п╫п╫п╣ Б─■ п©п╬п╩п╣п╪ differ, я√ п╨п╬п╤п╫п╟ п╡я√п╢п╪я√п╫п╫я√я│я┌я▄ я■ п╫п╟я│п╩я√п╢п╨п╬п╪ я┌п╬пЁп╬, я┴п╬ п╫я√я┤п╬пЁп╬ п╫п╣ п╥п╟п©я┐я│п╨п╟п╩п╬я│я▐.",
+        "_comment": "Форма JSON у двох конф╕гурац╕ях. Сп╕льне перел╕чено полем same, в╕дм╕нне - полем differ, ╕ кожна в╕дм╕нн╕сть ╓ насл╕дком того, що н╕чого не запускалося.",
         "same": [
           "schema (wsm-install-plan/1)",
           "applied (false)",
@@ -707,14 +707,14 @@
           "note"
         ],
         "differ": {
-          "overall": "п╫п╟я┌п╦п╡п╫п╣: ok п╟п╠п╬ refused; WASI: planned Б─■ п╬п╠п╦п╢п╡п╟ п╫п╟я┌п╦п╡п╫я√ п╥п╫п╟я┤п╣п╫п╫я▐ я│я┌п╡п╣я─п╢п╤я┐я▌я┌я▄, я┴п╬ я┤п╦я┌п╟я┤я√ п╡п╤п╣ п╡я√п╢п©п╬п╡я√п╩п╦",
-          "steps[].exit": "п╫п╟я┌п╦п╡п╫п╣: я┤п╦я│п╩п╬ (п╨п╬п╢ п╡п╦я┘п╬п╢я┐); WASI: null Б─■ п╨п╬п╢я┐ п╡п╦я┘п╬п╢я┐ п╫п╣ я√я│п╫я┐я■",
-          "steps[].status": "п╩п╦я┬п╣ WASI: not-executed",
-          "steps[].runs_if": "п╩п╦я┬п╣ WASI: я┐п╪п╬п╡п╟, п╥п╟ я▐п╨п╬я≈ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╡п╦п╨п╬п╫п╟п╩п╬ п╠ п╨я─п╬п╨; п╫п╣ п╬п╠я┤п╦я│п╩п╣п╫п╟",
-          "steps[].command": "п╩п╦я┬п╣ WASI: я┌п╬я┤п╫п╦п╧ argv, я▐п╨п╦п╧ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п©п╣я─п╣п╢п╟п╩п╬ п╠ я┐ TProcess",
-          "executed": "п╩п╦я┬п╣ WASI: false"
+          "overall": "нативне: ok або refused; WASI: planned - обидва нативн╕ значення стверджують, що читач╕ вже в╕дпов╕ли",
+          "steps[].exit": "нативне: число (код виходу); WASI: null - коду виходу не ╕сну╓",
+          "steps[].status": "лише WASI: not-executed",
+          "steps[].runs_if": "лише WASI: умова, за яко╖ нативне збирання виконало б крок; не обчислена",
+          "steps[].command": "лише WASI: точний argv, який нативне збирання передало б у TProcess",
+          "executed": "лише WASI: false"
         },
-        "exit_code": "0 Б─■ п╪п╬п╢я┐п╩я▄ п╡п╦п╨п╬п╫п╟п╡ я│п╡п╬я▌ я─п╬п╠п╬я┌я┐, я┌п╬п╠я┌п╬ п╡п╦п╡я√п╡ п©п╩п╟п╫; пЁп╬я│п©п╬п╢п╟я─ п╪я┐я│п╦я┌я▄ я┤п╦я┌п╟я┌п╦ executed, п╟ п╫п╣ п╨п╬п╢ п╡п╦я┘п╬п╢я┐"
+        "exit_code": "0 - модуль виконав свою роботу, тобто вив╕в план; господар мусить читати executed, а не код виходу"
       }
     }
   },
@@ -724,7 +724,7 @@
     "verdict": "not-a-witness",
     "why": "The shared profile v0 admits fd_read, fd_write and proc_exit only, and prohibits path_* and fd_prestat_*. wsm-hwcheck still enumerates the sysfs tree, so it exceeds both tiers. wsm-preflight now takes every fact it cannot read under WASI on stdin and only stats paths the host preopened, so its WASI build fits the collector tier exactly. wsm-install no longer spawns anything in its WASI build: it emits the command sequence the native build would have run, which needs fd_write and nothing else beyond stdin and exit. A collector's input IS the machine state; a witness's input must replay byte-for-byte. Claiming conformance for the file as a whole would make the profile look satisfied while wsm-hwcheck is rejected by it.",
     "open_question": "Either the profile gains a 'collector' tier (stdio + read-only access to a host-preopened tree, determinism carried by the input hash), or these readers take the tree on stdin. Raised in juv4uk/ecosystem#75; not decided.",
-    "scoped_note": "п╒п╡п╣я─п╢п╤п╣п╫п╫я▐ п©я─п╬ п╢п╣я─п╣п╡п╬ я└п╟п╧п╩п╬п╡п╬я≈ я│п╦я│я┌п╣п╪п╦ я┌п╣п©п╣я─ я│я┌п╬я│я┐я■я┌я▄я│я▐ п╬п╢п╫п╬пЁп╬ п╪п╬п╢я┐п╩я▐: wsm-hwcheck п©п╣я─п╣п╩я√я┤я┐я■ /sys/bus/pci/devices я┤п╣я─п╣п╥ FindFirst/FindNext. п═п╣я┬я┌п╟ п©'я▐я┌я▄ я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╫п╣ п©п╣я─п╣п╠п╦я─п╟я■ п╨п╟я┌п╟п╩п╬пЁя┐ п╧ п╫п╣ п╥п╟п©я┐я│п╨п╟я■ п╫я√п╨п╬пЁп╬: wsm-classify, wsm-partition я√ wsm-profile п╡п╨п╩п╟п╢п╟я▌я┌я▄я│я▐ я─я√п╡п╫п╬ п╡ witness (fd_read, fd_write, proc_exit); wsm-preflight п╩п╦я┬п╣ п©п╣я─п╣п╡я√я─я▐я■ я√я│п╫я┐п╡п╟п╫п╫я▐ я┬п╩я▐я┘я√п╡ (path_filestat_get) я√ п╠п╣я─п╣ PATH, uid, я┌п╟п╠п╩п╦я├я▌ п╪п╬п╫я┌я┐п╡п╟п╫я▄ я√ я─я▐п╢п╬п╨ flags п╥я√ stdin, я┌п╬п╠я┌п╬ я─я√п╡п╫п╬ collector; wsm-install п╡п╦п╡п╬п╢п╦я┌я▄ п©п╩п╟п╫ п╨п╬п╪п╟п╫п╢, п╫п╣ п╡п╦п╨п╬п╫я┐я▌я┤п╦ п╤п╬п╢п╫п╬я≈, я┌п╬п╠я┌п╬ я─я√п╡п╫п╬ witness. Verdict п╩п╦я┬п╟я■я┌я▄я│я▐ not-a-witness п╢п╩я▐ я└п╟п╧п╩я┐ п╡ я├я√п╩п╬п╪я┐, п╠п╬ п╬п╢п╦п╫ я√п╥ я┬п╣я│я┌п╦ п╧п╬пЁп╬ п©п╣я─п╣п╡п╦я┴я┐я■.",
+    "scoped_note": "Твердження про дерево файлово╖ системи тепер стосу╓ться одного модуля: wsm-hwcheck перел╕чу╓ /sys/bus/pci/devices через FindFirst/FindNext. Решта п'ять у WASI-збиранн╕ не перебира╓ каталогу й не запуска╓ н╕кого: wsm-classify, wsm-partition ╕ wsm-profile вкладаються р╕вно в witness (fd_read, fd_write, proc_exit); wsm-preflight лише перев╕ря╓ ╕снування шлях╕в (path_filestat_get) ╕ бере PATH, uid, таблицю монтувань ╕ рядок flags з╕ stdin, тобто р╕вно collector; wsm-install виводить план команд, не виконуючи жодно╖, тобто р╕вно witness. Verdict лиша╓ться not-a-witness для файлу в ц╕лому, бо один ╕з шести його перевищу╓.",
     "tiers_considered": [
       "witness",
       "collector"
@@ -737,53 +737,53 @@
       "wsm-preflight": "collector",
       "wsm-install": "witness"
     },
-    "disagreements_fixed": "п■п╦п╡. п╠п╩п╬п╨ 'disagreements': fd_readdir я┐ wsm-hwcheck, environ_* я┐ wsm-preflight, fd_read я┐ wsm-partition, п╢п╡я√ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╡ wsm-classify/wsm-partition, п©п╣я─п╣я┘я√п╢ wsm-preflight п╥ 'blocked' я┐ 'collector' я√ п©п╣я─п╣я┘я√п╢ wsm-install п╥ 'blocked' я┐ 'witness' Б─■ я─п╟п╫я√я┬п╣ п╤п╬п╢п╫п╟ п╥ я├п╦я┘ я─я√п╥п╫п╦я├я▄ п╫п╣ п╠я┐п╩п╟ п╬пЁп╬п╩п╬я┬п╣п╫п╟ я─п╬п╥п╢я√п╩я▄п╫п╬."
+    "disagreements_fixed": "Див. блок 'disagreements': fd_readdir у wsm-hwcheck, environ_* у wsm-preflight, fd_read у wsm-partition, дв╕ конф╕гурац╕╖ в wsm-classify/wsm-partition, перех╕д wsm-preflight з 'blocked' у 'collector' ╕ перех╕д wsm-install з 'blocked' у 'witness' - ран╕ше жодна з цих р╕зниць не була оголошена розд╕льно."
   },
   "witness_changes": {
-    "_comment": "п°п╬п╢я┐п╩я√, я▐п╨я√ п╡п╤п╣ я│я▐пЁп╟я▌я┌я▄ я─я√п╡п╫я▐ witness, я√ п╥п╪я√п╫п╟, я▐п╨п╟ я├п╣ п╥я─п╬п╠п╦п╩п╟. п≈п╟п©п╦я│ п╡п╣п╢п╣ п╬п╠п╦п╢п╡я√ я│я┌п╬я─п╬п╫п╦: `imports` п╬п©п╦я│я┐я■ WASI-п╥п╠п╦я─п╟п╫п╫я▐, п╟ `native_difference` я│п╟п╪п╬пЁп╬ п╪п╬п╢я┐п╩я▐ Б─■ я┌п╣, я┴п╬ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡ п╫п╟я┌п╦п╡п╫п╬п╪я┐. п п╟п╫п╢п╦п╢п╟я┌я√п╡, я▐п╨п╦п╪ я┴п╣ п©п╬я┌я─я√п╠п╫п╟ п╥п╪я√п╫п╟, п╫п╣п╪п╟я■: я┐я│я√ я┤п╬я┌п╦я─п╦ я└п╟п╧п╩п╦ п╡п╤п╣ п©я√п╢ {$ifdef WSM_WASI}.",
+    "_comment": "Модул╕, як╕ вже сягають р╕вня witness, ╕ зм╕на, яка це зробила. Запис веде обидв╕ сторони: `imports` опису╓ WASI-збирання, а `native_difference` самого модуля - те, що лиша╓ться в нативному. Кандидат╕в, яким ще потр╕бна зм╕на, нема╓: ус╕ чотири файли вже п╕д {$ifdef WSM_WASI}.",
     "wsm-partition": {
       "tier_verdict": "witness",
-      "change_made": "п⌠я√п╩п╨п╟ argv п╡п╦п╫п╣я│п╣п╫п╟ п╡ {$else} (wsm_partition.pas:368-420, 422-427); я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╡я┘я√п╢ п╥п╟п╡п╤п╢п╦ stdin.",
+      "change_made": "Г╕лка argv винесена в {$else} (wsm_partition.pas:368-420, 422-427); у WASI-збиранн╕ вх╕д завжди stdin.",
       "guard": "wsm_partition.pas:331, wsm_partition.pas:395",
       "imports": [
         "wasi_snapshot_preview1.fd_read",
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; п╤п╬п╢п╫п╬пЁп╬ .wasm я├я▄п╬пЁп╬ п╪п╬п╢я┐п╩я▐ п╫п╣ я√я│п╫я┐я■. п÷п╣я─п╣п╡я√я─п╣п╫п╬ wsm_partition.pas:335 EOF(Input), wsm_partition.pas:342 ReadLn(ArgList), wsm_partition.pas:209 Write, wsm_partition.pas:337 WriteLn(StdErr, ...), wsm_partition.pas:340 Halt(2) Б─■ я┐я│я√ п©п╬п╥п╟ пЁя√п╩п╨п╬я▌ argv."
+      "evidence": "declared-from-source; жодного .wasm цього модуля не ╕сну╓. Перев╕рено wsm_partition.pas:335 EOF(Input), wsm_partition.pas:342 ReadLn(ArgList), wsm_partition.pas:209 Write, wsm_partition.pas:337 WriteLn(StdErr, ...), wsm_partition.pas:340 Halt(2) - ус╕ поза г╕лкою argv."
     },
     "wsm-classify": {
       "tier_verdict": "witness",
-      "change_made": "п⌠я√п╩п╨п╟ ParamStr(1)/LoadFromFile п╡п╦п╫п╣я│п╣п╫п╟ п╡ {$else} (wsm_classify.pas:242-242); я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╥п╡я√я┌ я┤п╦я┌п╟я■я┌я▄я│я▐ п╥я√ stdin я─я▐п╢п╬п╨ п╥п╟ я─я▐п╢п╨п╬п╪ я√ п╤п╬п╢п╫п╬пЁп╬ я└п╟п╧п╩я┐ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐.",
+      "change_made": "Г╕лка ParamStr(1)/LoadFromFile винесена в {$else} (wsm_classify.pas:242-242); у WASI-збиранн╕ зв╕т чита╓ться з╕ stdin рядок за рядком ╕ жодного файлу не в╕дкрива╓ться.",
       "guard": "wsm_classify.pas:229, wsm_classify.pas:242",
       "imports": [
         "wasi_snapshot_preview1.fd_read",
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; п╤п╬п╢п╫п╬пЁп╬ .wasm я├я▄п╬пЁп╬ п╪п╬п╢я┐п╩я▐ п╫п╣ я√я│п╫я┐я■. п÷п╣я─п╣п╡я√я─п╣п╫п╬ wsm_classify.pas:247 EOF(Input), wsm_classify.pas:249 ReadLn(Input, Line), wsm_classify.pas:217 Write, wsm_classify.pas:276 WriteLn(StdErr, ...), wsm_classify.pas:277 Halt(4) Б─■ я┐я│я√ п©п╬п╥п╟ пЁя√п╩п╨п╬я▌ argv."
+      "evidence": "declared-from-source; жодного .wasm цього модуля не ╕сну╓. Перев╕рено wsm_classify.pas:247 EOF(Input), wsm_classify.pas:249 ReadLn(Input, Line), wsm_classify.pas:217 Write, wsm_classify.pas:276 WriteLn(StdErr, ...), wsm_classify.pas:277 Halt(4) - ус╕ поза г╕лкою argv."
     },
     "wsm-profile": {
       "tier_verdict": "witness",
-      "change_made": "п⌠я√п╩п╨я┐ argv/LoadFromFile п╡п╦п╫п╣я│п╣п╫п╬ п©я√п╢ {$ifndef WSM_WASI} я√ {$else} (wsm_profile.pas:251-285), п╟ FileExists Б─■ я┐ п╫п╟я┌п╦п╡п╫я┐ пЁя√п╩п╨я┐ CheckBundle (wsm_profile.pas:201-211); я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п©п╟п╨п╣я┌ п©я─п╦я┘п╬п╢п╦я┌я▄ п╫п╟ stdin я√ п╤п╬п╢п╫п╬пЁп╬ я└п╟п╧п╩я┐ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐.",
+      "change_made": "Г╕лку argv/LoadFromFile винесено п╕д {$ifndef WSM_WASI} ╕ {$else} (wsm_profile.pas:251-285), а FileExists - у нативну г╕лку CheckBundle (wsm_profile.pas:201-211); у WASI-збиранн╕ пакет приходить на stdin ╕ жодного файлу не в╕дкрива╓ться.",
       "guard": "wsm_profile.pas:242, wsm_profile.pas:265, wsm_profile.pas:305",
       "imports": [
         "wasi_snapshot_preview1.fd_read",
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; п╤п╬п╢п╫п╬пЁп╬ .wasm я├я▄п╬пЁп╬ п╪п╬п╢я┐п╩я▐ п╫п╣ я√я│п╫я┐я■. п÷п╣я─п╣п╡я√я─п╣п╫п╬ wsm_profile.pas:270 EOF(Input), wsm_profile.pas:272 ReadLn(Input, Line), wsm_profile.pas:313 Write, wsm_profile.pas:293 WriteLn(StdErr, ...), wsm_profile.pas:332 Halt(5) Б─■ я┐я│я√ п©п╬п╥п╟ пЁя√п╩п╨п╬я▌ argv."
+      "evidence": "declared-from-source; жодного .wasm цього модуля не ╕сну╓. Перев╕рено wsm_profile.pas:270 EOF(Input), wsm_profile.pas:272 ReadLn(Input, Line), wsm_profile.pas:313 Write, wsm_profile.pas:293 WriteLn(StdErr, ...), wsm_profile.pas:332 Halt(5) - ус╕ поза г╕лкою argv."
     },
     "wsm-install": {
       "tier_verdict": "witness",
-      "change_made": "п╓я─п╬п╫я┌п╣п╫п╢ п©п╣я─п╣я│я┌п╟п╡ п╠я┐я┌п╦ п╡п╦п╨п╬п╫п╟п╡я├п╣п╪ я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√: {$ifdef WSM_WASI} (wsm_install.pas:71) п╠я┐п╢я┐я■ п©п╩п╟п╫ п╨п╬п╪п╟п╫п╢ (PlanStep, wsm_install.pas:189) я√ п╢я─я┐п╨я┐я■ п╧п╬пЁп╬ (EmitPlan, wsm_install.pas:287) п╥ executed:false; п╥п╟п©я┐я│п╨ п©я─п╬я├п╣я│я┐, ParamStr(0) я√ FileExists п╩п╦я┬п╦п╩п╦я│я▐ п╡ {$else}, я┌п╬п╤ п╫п╟я┌п╦п╡п╫п╣ п╥п╠п╦я─п╟п╫п╫я▐ п╫п╣ п╥п╪я√п╫п╦п╩п╬я│я▐.",
+      "change_made": "Фронтенд перестав бути виконавцем у WASI-збиранн╕: {$ifdef WSM_WASI} (wsm_install.pas:71) буду╓ план команд (PlanStep, wsm_install.pas:189) ╕ друку╓ його (EmitPlan, wsm_install.pas:287) з executed:false; запуск процесу, ParamStr(0) ╕ FileExists лишилися в {$else}, тож нативне збирання не зм╕нилося.",
       "guard": "wsm_install.pas:57, wsm_install.pas:71, wsm_install.pas:278, wsm_install.pas:312",
       "imports": [
         "wasi_snapshot_preview1.fd_read",
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; п╤п╬п╢п╫п╬пЁп╬ .wasm я├я▄п╬пЁп╬ п╪п╬п╢я┐п╩я▐ п╫п╣ я√я│п╫я┐я■. п÷п╣я─п╣п╡я√я─п╣п╫п╬ wsm_install.pas:142 EOF(Input), wsm_install.pas:144 ReadLn(Input, Line), wsm_install.pas:291 Write, wsm_install.pas:125 WriteLn(StdErr, ...), wsm_install.pas:129 Halt(2) Б─■ я┐я│я√ п©п╬п╥п╟ пЁя√п╩п╨п╬я▌ argv я√ п©п╬п╥п╟ пЁя√п╩п╨п╬я▌ п╥п╟п©я┐я│п╨я┐."
+      "evidence": "declared-from-source; жодного .wasm цього модуля не ╕сну╓. Перев╕рено wsm_install.pas:142 EOF(Input), wsm_install.pas:144 ReadLn(Input, Line), wsm_install.pas:291 Write, wsm_install.pas:125 WriteLn(StdErr, ...), wsm_install.pas:129 Halt(2) - ус╕ поза г╕лкою argv ╕ поза г╕лкою запуску."
     }
   },
   "disagreements": [
@@ -791,114 +791,114 @@
       "module": "wsm-classify",
       "direction": "declared-but-not-used",
       "capability": "args_get, args_sizes_get, path_open, fd_read, fd_close, fd_prestat_*",
-      "source": "wsm_classify.pas:253-241 Б─■ ParamCount/ParamStr/LoadFromFile п╩п╣п╤п╟я┌я▄ я┐ {$else}, я┌п╬п╠я┌п╬ п╡ п╫п╟я┌п╦п╡п╫я√п╧ пЁя√п╩я├я√",
-      "declared_before": "imports п╠я┐п╢я┐п╡п╟п╩п╦я│я▐ п╥ я┐я│я▄п╬пЁп╬ я└п╟п╧п╩я┐, я┌п╬п╪я┐ п╬п©п╦я│я┐п╡п╟п╩п╦ п╫п╟я┌п╦п╡п╫я┐ пЁя√п╩п╨я┐; tier_verdict = 'collector'",
-      "fixed": "imports я┌п╣п©п╣я─ п╬п©п╦я│я┐я▌я┌я▄ WASI-п╥п╠п╦я─п╟п╫п╫я▐ Б─■ fd_read, fd_write, proc_exit; п╫п╟я┌п╦п╡п╫п╦п╧ п╫п╟п╠я√я─ п╥п╟п©п╦я│п╟п╫п╬ п╡ native_difference, tier_verdict = 'witness'"
+      "source": "wsm_classify.pas:253-241 - ParamCount/ParamStr/LoadFromFile лежать у {$else}, тобто в нативн╕й г╕лц╕",
+      "declared_before": "imports будувалися з усього файлу, тому описували нативну г╕лку; tier_verdict = 'collector'",
+      "fixed": "imports тепер описують WASI-збирання - fd_read, fd_write, proc_exit; нативний наб╕р записано в native_difference, tier_verdict = 'witness'"
     },
     {
       "module": "wsm-partition",
       "direction": "declared-but-not-used",
       "capability": "args_get, args_sizes_get",
-      "source": "wsm_partition.pas:344-382 Б─■ пЁя√п╩п╨п╟ argv п╩п╣п╤п╦я┌я▄ я┐ {$else}; WASI-п╪п╬п╢я┐п╩я▄ я≈я≈ п╫п╣ п╪я√я│я┌п╦я┌я▄",
-      "declared_before": "uses.argv = true я√ args_* я┐ imports, п╠п╬ я┌п╣я│я┌ я┤п╦я┌п╟п╡ я┐п╡п╣я│я▄ я└п╟п╧п╩; tier_verdict = 'witness-after-change'",
-      "fixed": "uses/imports я─п╟я┘я┐я▌я┌я▄я│я▐ п©п╬ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈; args_* п©п╣я─п╣я≈я┘п╟п╩п╦ п╡ native_difference; tier_verdict = 'witness'"
+      "source": "wsm_partition.pas:344-382 - г╕лка argv лежить у {$else}; WASI-модуль ╖╖ не м╕стить",
+      "declared_before": "uses.argv = true ╕ args_* у imports, бо тест читав увесь файл; tier_verdict = 'witness-after-change'",
+      "fixed": "uses/imports рахуються по WASI-конф╕гурац╕╖; args_* пере╖хали в native_difference; tier_verdict = 'witness'"
     },
     {
       "module": "manifest",
       "direction": "declared-but-not-used",
-      "capability": "б╚uses п╬п©п╦я│я┐я■ п╪п╬п╢я┐п╩я▄б╩ Б─■ п╠п╣п╥ п╫п╟п╥п╡п╟п╫п╬я≈ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈",
-      "source": "tools/pascal/Makefile: п╢п╡п╟ я├я√п╩я√ п╥ п╬п╢п╫п╬пЁп╬ п╢п╣я─п╣п╡п╟, я√ {$ifdef WSM_WASI} я┐ п╢п╡п╬я┘ я└п╟п╧п╩п╟я┘",
-      "declared_before": "uses п╬п╥п╫п╟я┤п╟п╩п╬ б╚п╡п╣я│я▄ я└п╟п╧п╩б╩ п╡ п╬п╢п╫п╬п╪я┐ я┌п╣я│я┌я√ п╧ б╚WASI-п╥п╠п╦я─п╟п╫п╫я▐б╩ п╡ я√п╫я┬п╬п╪я┐; п©я√я│п╩я▐ п©п╬я▐п╡п╦ п╬я┘п╬я─п╬п╫я├я▐ п╡я√я│я√п╪ я┌п╣я│я┌я√п╡ п©п╟п╢п╟п╩п╦ п╥ я─я√п╥п╫п╦я┘ п©я─п╦я┤п╦п╫",
-      "fixed": "п╢п╬п╢п╟п╫п╬ build_configurations; uses/imports я▐п╡п╫п╬ п╬п©п╦я│я┐я▌я┌я▄ wasi, native_difference Б─■ native; evidence_lines п©п╣я─п╣п╡я√я─я▐я▌я┌я▄я│я▐ п╫п╟ п╫п╟п╩п╣п╤п╫я√я│я┌я▄ п╢п╬ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈; schema = wsm-wasi-capabilities/2"
+      "capability": "~uses опису╓ модуль~ - без названо╖ конф╕гурац╕╖",
+      "source": "tools/pascal/Makefile: два ц╕л╕ з одного дерева, ╕ {$ifdef WSM_WASI} у двох файлах",
+      "declared_before": "uses означало ~весь файл~ в одному тест╕ й ~WASI-збирання~ в ╕ншому; п╕сля появи охоронця в╕с╕м тест╕в падали з р╕зних причин",
+      "fixed": "додано build_configurations; uses/imports явно описують wasi, native_difference - native; evidence_lines перев╕ряються на належн╕сть до WASI-конф╕гурац╕╖; schema = wsm-wasi-capabilities/2"
     },
     {
       "module": "wsm-partition",
       "direction": "used-but-not-declared",
       "capability": "fd_read",
-      "source": "wsm_partition.pas:342 (ReadLn(ArgList) п©я√я│п╩я▐ EOF(Input) п╫п╟ 325)",
+      "source": "wsm_partition.pas:342 (ReadLn(ArgList) п╕сля EOF(Input) на 325)",
       "declared_before": "witness_changes.wsm-partition.imports = 'args_get, args_sizes_get, fd_write, proc_exit'",
-      "fixed": "fd_read п╢п╬п╢п╟п╫п╬ п╡ imports п╪п╬п╢я┐п╩я▐ (stdin я┤п╦я┌п╟я■я┌я▄я│я▐ п╡ п╬п╠п╬я┘ пЁя√п╩п╨п╟я┘)"
+      "fixed": "fd_read додано в imports модуля (stdin чита╓ться в обох г╕лках)"
     },
     {
       "module": "wsm-partition",
       "direction": "declared-but-not-used",
-      "capability": "б╚every input comes from argvб╩",
-      "source": "wsm_partition.pas:346-343 Б─■ я┐ п╫п╟я┌п╦п╡п╫я√п╧ пЁя√п╩я├я√ stdin я┤п╦я┌п╟я■я┌я▄я│я▐, п╨п╬п╩п╦ argv п©п╬я─п╬п╤п╫я√п╧",
+      "capability": "~every input comes from argv~",
+      "source": "wsm_partition.pas:346-343 - у нативн╕й г╕лц╕ stdin чита╓ться, коли argv порожн╕й",
       "declared_before": "modules.wsm-partition.note = 'Pure planner: every input comes from argv'",
-      "fixed": "note п©п╣я─п╣п©п╦я│п╟п╫п╬: я┐ п╫п╟я┌п╦п╡п╫п╬п╪я┐ п╥п╠п╦я─п╟п╫п╫я√ argv п╩п╦я┬п╦п╡я│я▐, stdin я┌п╣п╤ п╡я┘я√п╢"
+      "fixed": "note переписано: у нативному збиранн╕ argv лишився, stdin теж вх╕д"
     },
     {
       "module": "wsm-hwcheck",
       "direction": "used-but-not-declared",
       "capability": "fd_readdir",
       "source": "wsm_hwcheck.pas:283 FindFirst, wsm_hwcheck.pas:294 FindNext",
-      "declared_before": "needs = 'common_imports + file_imports'; п╤п╬п╢п╫п╬пЁп╬ fd_readdir я┐ я└п╟п╧п╩я√",
-      "fixed": "п╢п╬п╢п╟п╫п╬ readdir_imports я√ fd_readdir п╡ imports wsm-hwcheck; verdict = blocked"
+      "declared_before": "needs = 'common_imports + file_imports'; жодного fd_readdir у файл╕",
+      "fixed": "додано readdir_imports ╕ fd_readdir в imports wsm-hwcheck; verdict = blocked"
     },
     {
       "module": "wsm-hwcheck",
       "direction": "used-but-not-declared",
-      "capability": "readlink (п╠п╣п╥ я√п╪п©п╬я─я┌я┐ preview1)",
+      "capability": "readlink (без ╕мпорту preview1)",
       "source": "wsm_hwcheck.pas:130 fpReadLink",
-      "declared_before": "п╫п╣ п╥пЁп╟п╢п╟п╫п╬",
-      "fixed": "п╢п╬п╢п╟п╫п╬ no_wasi_equivalent п╢п╩я▐ wsm-hwcheck"
+      "declared_before": "не згадано",
+      "fixed": "додано no_wasi_equivalent для wsm-hwcheck"
     },
     {
       "module": "wsm-classify",
       "direction": "declared-but-not-used",
       "capability": "path_filestat_get",
-      "source": "wsm_classify.pas Б─■ п╫п╣п╪п╟я■ FileExists/DirectoryExists; я┐ п╫п╟я┌п╦п╡п╫я√п╧ пЁя√п╩я├я√ я■п╢п╦п╫п╦п╧ п╢п╬я│я┌я┐п© п╢п╬ я└п╟п╧п╩я┐ я├п╣ LoadFromFile п╫п╟ 234",
-      "declared_before": "needs = 'common_imports + file_imports', п╟ file_imports п╡п╨п╩я▌я┤п╟я■ path_filestat_get",
-      "fixed": "needs п╥п╡я┐п╤п╣п╫п╬ п╢п╬ stdin_imports + fd_write + proc_exit; imports п©п╣я─п╣п╩я√я┤п╣п╫п╬ я▐п╡п╫п╬"
+      "source": "wsm_classify.pas - нема╓ FileExists/DirectoryExists; у нативн╕й г╕лц╕ ╓диний доступ до файлу це LoadFromFile на 234",
+      "declared_before": "needs = 'common_imports + file_imports', а file_imports включа╓ path_filestat_get",
+      "fixed": "needs звужено до stdin_imports + fd_write + proc_exit; imports перел╕чено явно"
     },
     {
       "module": "wsm-install",
       "direction": "declared-but-not-used",
       "capability": "path_open, fd_read, fd_close, fd_prestat_*",
-      "source": "wsm_install.pas:52 Б─■ п╩п╦я┬п╣ FileExists; п╤п╬п╢п╫п╬пЁп╬ LoadFromFile/AssignFile",
+      "source": "wsm_install.pas:52 - лише FileExists; жодного LoadFromFile/AssignFile",
       "declared_before": "needs = 'common_imports + file_imports'",
-      "fixed": "needs п╥п╡я┐п╤п╣п╫п╬ п╢п╬ path_filestat_get; imports п©п╣я─п╣п╩я√я┤п╣п╫п╬ я▐п╡п╫п╬"
+      "fixed": "needs звужено до path_filestat_get; imports перел╕чено явно"
     },
     {
       "module": "profile_conformance",
       "direction": "declared-but-not-used",
-      "capability": "б╚these readers open the sysfs treeб╩",
-      "source": "wsm_classify.pas я√ wsm_partition.pas я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я▌я┌я▄ п╫я√я┤п╬пЁп╬; wsm_install.pas:52 Б─■ п╩п╦я┬п╣ FileExists",
-      "declared_before": "why я┐п╥п╟пЁп╟п╩я▄п╫я▌п╡п╟п╡ я┐я│я√ я┬я√я│я┌я▄ п╪п╬п╢я┐п╩я√п╡",
-      "fixed": "verdict п╩п╦я┬п╣п╫п╬, scoped_note п╫п╟п╥п╡п╟п╡ я┌п╬я┤п╫п╦п╧ п╬п╠я│я▐пЁ: я┤п╬я┌п╦я─п╦ п╥ я┬п╣я│я┌п╦"
+      "capability": "~these readers open the sysfs tree~",
+      "source": "wsm_classify.pas ╕ wsm_partition.pas у WASI-збиранн╕ не в╕дкривають н╕чого; wsm_install.pas:52 - лише FileExists",
+      "declared_before": "why узагальнював ус╕ ш╕сть модул╕в",
+      "fixed": "verdict лишено, scoped_note назвав точний обсяг: чотири з шести"
     },
     {
       "module": "wsm-profile",
       "direction": "declared-but-not-used",
       "capability": "argv, files, stat (args_get, args_sizes_get, path_open, fd_close, fd_prestat_*, path_filestat_get)",
-      "source": "wsm_profile.pas:256-285 я√ wsm_profile.pas:201-211 Б─■ argv/LoadFromFile я√ FileExists я┌п╣п©п╣я─ п©я√п╢ {$ifndef WSM_WASI} я┌п╟ {$else}, я┌п╬п╠я┌п╬ п╩п╦я┬п╣ п╡ п╫п╟я┌п╦п╡п╫я√п╧ пЁя√п╩я├я√",
-      "declared_before": "uses/imports п╬п©п╦я│я┐п╡п╟п╩п╦ п╡п╣я│я▄ я└п╟п╧п╩, п╠п╬ {$ifdef WSM_WASI} я┐ я└п╟п╧п╩я√ п╫п╣ п╠я┐п╩п╬: tier_verdict = 'collector', blocked_by = args_*",
-      "fixed": "п╢п╬п╢п╟п╫п╬ {$ifdef WSM_WASI}: WASI-п╥п╠п╦я─п╟п╫п╫я▐ я┤п╦я┌п╟я■ п©п╟п╨п╣я┌ п╥я√ stdin я√ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ я└п╟п╧п╩я√п╡, imports = fd_read, fd_write, proc_exit, tier_verdict = 'witness'; п╫п╟я┌п╦п╡п╫п╦п╧ п╫п╟п╠я√я─ п╥п╟п©п╦я│п╟п╫п╬ п╡ native_difference"
+      "source": "wsm_profile.pas:256-285 ╕ wsm_profile.pas:201-211 - argv/LoadFromFile ╕ FileExists тепер п╕д {$ifndef WSM_WASI} та {$else}, тобто лише в нативн╕й г╕лц╕",
+      "declared_before": "uses/imports описували весь файл, бо {$ifdef WSM_WASI} у файл╕ не було: tier_verdict = 'collector', blocked_by = args_*",
+      "fixed": "додано {$ifdef WSM_WASI}: WASI-збирання чита╓ пакет з╕ stdin ╕ не в╕дкрива╓ файл╕в, imports = fd_read, fd_write, proc_exit, tier_verdict = 'witness'; нативний наб╕р записано в native_difference"
     },
     {
       "module": "wsm-preflight",
       "direction": "declared-but-not-used",
       "capability": "environ_get, environ_sizes_get, args_get, args_sizes_get, path_open, fd_close, fd_prestat_*, path_filestat_get",
-      "source": "wsm_preflight.pas:178 GetEnvironmentVariable, wsm_preflight.pas:490-502 ParamCount/ParamStr, wsm_preflight.pas:255 я√ wsm_preflight.pas:337 LoadFromFile, wsm_preflight.pas:173 я√ wsm_preflight.pas:195 FpAccess, wsm_preflight.pas:523 FpGeteuid Б─■ я┐я│я√ п╡ {$else}, я┌п╬п╠я┌п╬ п╡ п╫п╟я┌п╦п╡п╫я√п╧ пЁя√п╩я├я√",
-      "declared_before": "verdict = blocked: environ_* п╥п╟п╠п╬я─п╬п╫п╣п╫я√ п╡ п╬п╠п╬я┘ я─я√п╡п╫я▐я┘, я√ я├п╣ п╠я┐п╩п╬ п©я─п╟п╡п╢п╬я▌ п╢п╩я▐ я└п╟п╧п╩я┐ п╠п╣п╥ {$ifdef WSM_WASI}, п╠п╬ п╡п╣я│я▄ я└п╟п╧п╩ я√ п╠я┐п╡ п╫п╟я┌п╦п╡п╫п╬я▌ пЁя√п╩п╨п╬я▌",
-      "fixed": "п╢п╬п╢п╟п╫п╬ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▌, я▐п╨п╟ п╠п╣я─п╣ PATH, uid, я┌п╟п╠п╩п╦я├я▌ п╪п╬п╫я┌я┐п╡п╟п╫я▄ я√ я─я▐п╢п╬п╨ flags п╥я√ stdin, п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ FpAccess/FpGeteuid я√ п╫п╣ п©п╣я─п╣п╠п╦я─п╟я■ п╨п╟я┌п╟п╩п╬пЁя┐; imports = fd_read, fd_write, path_filestat_get, proc_exit; verdict = collector, п╟ п╫п╟я┌п╦п╡п╫п╦п╧ п╫п╟п╠я√я─ п╥п╟п©п╦я│п╟п╫п╬ п╡ native_difference"
+      "source": "wsm_preflight.pas:178 GetEnvironmentVariable, wsm_preflight.pas:490-502 ParamCount/ParamStr, wsm_preflight.pas:255 ╕ wsm_preflight.pas:337 LoadFromFile, wsm_preflight.pas:173 ╕ wsm_preflight.pas:195 FpAccess, wsm_preflight.pas:523 FpGeteuid - ус╕ в {$else}, тобто в нативн╕й г╕лц╕",
+      "declared_before": "verdict = blocked: environ_* заборонен╕ в обох р╕внях, ╕ це було правдою для файлу без {$ifdef WSM_WASI}, бо весь файл ╕ був нативною г╕лкою",
+      "fixed": "додано WASI-конф╕гурац╕ю, яка бере PATH, uid, таблицю монтувань ╕ рядок flags з╕ stdin, не виклика╓ FpAccess/FpGeteuid ╕ не перебира╓ каталогу; imports = fd_read, fd_write, path_filestat_get, proc_exit; verdict = collector, а нативний наб╕р записано в native_difference"
     },
     {
       "module": "wsm-install",
       "direction": "declared-but-not-used",
       "capability": "process_spawn, args_get, args_sizes_get, path_filestat_get",
-      "source": "wsm_install.pas:217-218, 224-235 я√ 364-378 Б─■ ParamStr(0), FileExists, TProcess я√ я─п╬п╥п╠я√я─ argv п╩п╣п╤п╟я┌я▄ я┐ {$else}, я┌п╬п╠я┌п╬ п╡ п╫п╟я┌п╦п╡п╫я√п╧ пЁя√п╩я├я√",
-      "declared_before": "blocked: true, uses.process_spawn = true, imports п╡п╨п╩я▌я┤п╟п╩п╦ args_get, args_sizes_get я√ path_filestat_get, tier_verdict = 'blocked', п╠п╬ п╡п╣я│я▄ я└п╟п╧п╩ я√ п╠я┐п╡ п╫п╟я┌п╦п╡п╫п╬я▌ пЁя√п╩п╨п╬я▌",
-      "fixed": "п╢п╬п╢п╟п╫п╬ WASI-п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▌, я▐п╨п╟ п╫п╣ п╥п╟п©я┐я│п╨п╟я■ п╫я√п╨п╬пЁп╬, п╟ п╡п╦п╡п╬п╢п╦я┌я▄ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ п╨п╬п╪п╟п╫п╢ п╥ executed:false; imports = fd_read, fd_write, proc_exit, tier_verdict = 'witness', п©я─п╟п©п╬я─п╣я├я▄ blocked п╥п╫я▐я┌п╬, п╫п╟я┌п╦п╡п╫п╦п╧ п╫п╟п╠я√я─ п╥п╟п©п╦я│п╟п╫п╬ п╡ native_difference"
+      "source": "wsm_install.pas:217-218, 224-235 ╕ 364-378 - ParamStr(0), FileExists, TProcess ╕ розб╕р argv лежать у {$else}, тобто в нативн╕й г╕лц╕",
+      "declared_before": "blocked: true, uses.process_spawn = true, imports включали args_get, args_sizes_get ╕ path_filestat_get, tier_verdict = 'blocked', бо весь файл ╕ був нативною г╕лкою",
+      "fixed": "додано WASI-конф╕гурац╕ю, яка не запуска╓ н╕кого, а виводить посл╕довн╕сть команд з executed:false; imports = fd_read, fd_write, proc_exit, tier_verdict = 'witness', прапорець blocked знято, нативний наб╕р записано в native_difference"
     },
     {
       "module": "wsm-install",
       "direction": "declared-but-not-used",
-      "capability": "б╚п╪п╬п╢я┐п╩я▄ п╩п╦я┬п╣ п©п╣я─п╣п╡я√я─я▐я■ я√я│п╫я┐п╡п╟п╫п╫я▐б╩ Б─■ п╠п╣п╥ п╫п╟п╥п╡п╟п╫п╬я≈ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈",
-      "source": "wsm_install.pas:218 Б─■ FileExists я■ п╩п╦я┬п╣ п╡ SiblingPath, п╟ SiblingPath я┐ WASI-п╥п╠п╦я─п╟п╫п╫я√ п╫п╣ п╨п╬п╪п©я√п╩я▌я■я┌я▄я│я▐",
-      "declared_before": "profile_conformance.why я√ modules.wsm-install.note п╬п©п╦я│я┐п╡п╟п╩п╦ п╡п╣я│я▄ я└п╟п╧п╩, я┌п╬п╪я┐ п©я─п╦п©п╦я│я┐п╡п╟п╩п╦ WASI-п╥п╠п╦я─п╟п╫п╫я▌ path_filestat_get",
-      "fixed": "uses.stat = false, path_filestat_get п©п╣я─п╣я≈я┘п╟п╡ я┐ native_difference, п©я─п╬я└я√п╩я▄п╫п╣ я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п©п╣я─п╣п©п╦я│п╟п╫п╬: п©п╣я─п╣п╡п╦я┴я┐я■ п©я─п╬я└я√п╩я▄ п╩п╦я┬п╣ wsm-hwcheck"
+      "capability": "~модуль лише перев╕ря╓ ╕снування~ - без названо╖ конф╕гурац╕╖",
+      "source": "wsm_install.pas:218 - FileExists ╓ лише в SiblingPath, а SiblingPath у WASI-збиранн╕ не комп╕лю╓ться",
+      "declared_before": "profile_conformance.why ╕ modules.wsm-install.note описували весь файл, тому приписували WASI-збиранню path_filestat_get",
+      "fixed": "uses.stat = false, path_filestat_get пере╖хав у native_difference, проф╕льне твердження переписано: перевищу╓ проф╕ль лише wsm-hwcheck"
     }
   ],
-  "_common_imports_comment": "п═п╣п╥п╣я─п╡п╫п╦п╧ п╫п╟п╠я√я─ п╢п╩я▐ я│я┐п╪я√я│п╫п╬я│я┌я√ п╥я√ я│я┌п╟я─п╦п╪ я└п╬я─п╪п╟я┌п╬п╪: scripts/wasi_imports_check.py п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ п╧п╬пЁп╬ п╩п╦я┬п╣ п╨п╬п╩п╦ modules.<name>.imports п╡я√п╢я│я┐я┌п╫я√п╧ п╟п╠п╬ п©п╬я─п╬п╤п╫я√п╧; п╥п╟ reads_files п╢п╬ п╫я▄п╬пЁп╬ п╢п╬п╢п╟я■я┌я▄я│я▐ file_imports. п╕п╣ п╫п╣ п©п╣я─п╣я┌п╦п╫ я√ п╫п╣ п©п╣я─п╣п╩я√п╨ я√п╪п©п╬я─я┌я√п╡ п╨п╬п╤п╫п╬пЁп╬ п©п╬я┌п╬я┤п╫п╬пЁп╬ п╪п╬п╢я┐п╩я▐. п■п╩я▐ я┬п╣я│я┌п╦ п©п╬я┌п╬я┤п╫п╦я┘ я┤п╦я┌п╟я┤я√п╡ п╟п╡я┌п╬я─п╦я┌п╣я┌п╫я√ я▐п╡п╫я√ modules.*.imports."
+  "_common_imports_comment": "Резервний наб╕р для сум╕сност╕ з╕ старим форматом: scripts/wasi_imports_check.py використову╓ його лише коли modules.<name>.imports в╕дсутн╕й або порожн╕й; за reads_files до нього дода╓ться file_imports. Це не перетин ╕ не перел╕к ╕мпорт╕в кожного поточного модуля. Для шести поточних читач╕в авторитетн╕ явн╕ modules.*.imports."
 }

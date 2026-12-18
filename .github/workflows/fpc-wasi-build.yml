@@ -1,20 +1,20 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 name: FPC WASI build
 
-# п÷п╣я─я┬п╦п╧ я│п©я─п╟п╡п╤п╫я√п╧ WASI-п╪п╬п╢я┐п╩я▄, п╥я√п╠я─п╟п╫п╦п╧ Free Pascal.
+# Перший справжн╕й WASI-модуль, з╕браний Free Pascal.
 #
-# п■п╬я│я√ я├п╣ п╠я┐п╩п╬ п╫п╣п╪п╬п╤п╩п╦п╡п╬ п╫п╣ я┌п╬п╪я┐, я┴п╬ FPC п╫п╣ п╡п╪я√я■ WASI, п╟ я┌п╬п╪я┐, я┴п╬ п╡ Ubuntu
-# п╩п╣п╤п╦я┌я▄ fp-compiler 3.2.2 п╠п╣п╥ п╨я─п╬я│-п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟. п░п©я│я┌я─я√п╪ п©я┐п╠п╩я√п╨я┐я■ пЁп╬я┌п╬п╡п╦п╧
-# п╥п╫я√п╪п╬п╨: fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz я┐
-# downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/ Б─■ я√ я│п╟п╪п╣ п╡я√п╫ п╢п╟я■
+# Дос╕ це було неможливо не тому, що FPC не вм╕╓ WASI, а тому, що в Ubuntu
+# лежить fp-compiler 3.2.2 без крос-комп╕лятора. Апстр╕м публ╕ку╓ готовий
+# зн╕мок: fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz у
+# downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/ - ╕ саме в╕н да╓
 # ppcrosswasm32.
 #
-# п⌠п╣п╧я┌ п╡я√п╢п©п╬п╡я√п╢п╟я■ п╫п╟ п©п╦я┌п╟п╫п╫я▐, я▐п╨п╣ п╣п╨п╬я│п╦я│я┌п╣п╪п╟ я│я┌п╟п╡п╦п╩п╟ я┌п╦п╤п╢п╣п╫я▄: я┤п╦ п╥п╢п╟я┌п╣п╫ FPC
-# п╥я√п╠я─п╟я┌п╦ п╪п╬п╢я┐п╩я▄, я▐п╨п╦п╧ п╡я√п╢п©п╬п╡я√п╢п╟я■ я─я√п╡п╫я▌ witness. п▓я√п╢п©п╬п╡я√п╢я▄ п╠я┐п╢п╣ п╟п╠п╬ п╪п╬п╢я┐п╩п╣п╪ я√п╥
-# п©п╬я─я√п╡п╫я▐п╫п╫я▐п╪ п╡п╦п╡п╬п╢я┐, п╟п╠п╬ я┌п╬я┤п╫п╬я▌ п╡я√п╢п╪п╬п╡п╬я▌ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟.
+# Гейт в╕дпов╕да╓ на питання, яке екосистема ставила тиждень: чи здатен FPC
+# з╕брати модуль, який в╕дпов╕да╓ р╕вню witness. В╕дпов╕дь буде або модулем ╕з
+# пор╕внянням виводу, або точною в╕дмовою комп╕лятора.
 #
-# п╒я─п╦пЁп╣я─ Б─■ я─п╬п╥п╨п╩п╟п╢ я√ я─я┐я┤п╫п╦п╧ п╥п╟п©я┐я│п╨: п╥п╫я√п╪п╬п╨ п╡п╟п╤п╦я┌я▄ 80 п°п▒, я√ я┌я▐пЁп╫я┐я┌п╦ п╧п╬пЁп╬ п╫п╟
-# п╨п╬п╤п╣п╫ pull_request п╬п╥п╫п╟я┤п╟п╩п╬ п╠ я─я√п╡п╫п╬ я┌п╣, п╡я√п╢ я┤п╬пЁп╬ п╥п╟я┘п╦я┴п╟я■ п╠я▌п╢п╤п╣я┌ FPC-workflow.
+# Тригер - розклад ╕ ручний запуск: зн╕мок важить 80 МБ, ╕ тягнути його на
+# кожен pull_request означало б р╕вно те, в╕д чого захища╓ бюджет FPC-workflow.
 
 on:
   schedule:
@@ -54,53 +54,53 @@ jobs:
             && tar -xJf /tmp/wasmtime.tar.xz -C /tmp \
             && sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime \
             && wasmtime --version
-          # `wasmtime --version` п╢я─я┐п╨я┐я■ п╫п╣ п╩п╦я┬п╣ п╫п╬п╪п╣я─: б╚wasmtime 51.0.0 (32656dc48
-          # 2026-11-20)б╩. п÷п╬я─я√п╡п╫я▐п╫п╫я▐ п╡я│я▄п╬пЁп╬ я─я▐п╢п╨п╟ п╡я√п╢я┘п╦п╩я▐п╩п╬ п©я─п╟п╡п╦п╩я▄п╫я┐ я√п╫я│я┌п╟п╩я▐я├я√я▌,
-          # я√ я│п╟п╪п╣ п╫п╟ я├я▄п╬п╪я┐ п╡п©п╟п╡ п©п╣я─я┬п╦п╧ п©я─п╬пЁя√п╫ п╥п╟ я─п╬п╥п©п╦я│п╬п╪.
+          # `wasmtime --version` друку╓ не лише номер: ~wasmtime 51.0.0 (32656dc48
+          # 2026-11-20)~. Пор╕вняння всього рядка в╕дхиляло правильну ╕нсталяц╕ю,
+          # ╕ саме на цьому впав перший прог╕н за розписом.
           reported="$(wasmtime --version)"
           echo "$reported"
           case "$reported" in
             "wasmtime 51.0.0"*|"wasmtime-cli 51.0.0"*) ;;
-            *) echo "::error::п╬я┤я√п╨я┐п╡п╟п╡я│я▐ Wasmtime 51.0.0, п╬я┌я─п╦п╪п╟п╫п╬: $reported"; exit 1 ;;
+            *) echo "::error::оч╕кувався Wasmtime 51.0.0, отримано: $reported"; exit 1 ;;
           esac
 
       - name: Fetch the FPC WASI cross compiler
         run: |
           set -euo pipefail
-          # п░п©я│я┌я─я√п╪п╬п╡п╦п╧ п╥п╫я√п╪п╬п╨: 3.3.1 п╥ ppcrosswasm32. п╕п╣ п╫п╣ б╚я│п╡я√п╤п╟ я√п╫я│я┌п╟п╩я▐я├я√я▐
-          # п╫п╟ п╨п╬п╤п╣п╫ п©я┐я┬б╩, п╟ п╬п╢п╦п╫ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╦п╧ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟я─я√п╧ п╫п╟ п©я─п╬пЁя√п╫.
+          # Апстр╕мовий зн╕мок: 3.3.1 з ppcrosswasm32. Це не ~св╕жа ╕нсталяц╕я
+          # на кожен пуш~, а один завантажений ╕нструментар╕й на прог╕н.
           url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
           timeout 600 curl -sSfL "$url" -o /tmp/fpc-wasi.tar.gz
           ls -l /tmp/fpc-wasi.tar.gz
           mkdir -p /tmp/fpc-wasi
           tar -xzf /tmp/fpc-wasi.tar.gz -C /tmp/fpc-wasi
           find /tmp/fpc-wasi -name 'ppcrosswasm32' -o -name 'ppcwasm32' | head -5
-          # п╗я┐п╨п╟я■п╪п╬ п╫п╣ п╩п╦я┬п╣ ppcrosswasm32: п╟п©я│я┌я─я√п╪ п©п╣я─п╣п╧п╪п╣п╫п╬п╡я┐п╡п╟п╡
-          # п╨п╬п╪п©я√п╩я▐я┌п╬я─ (ppcwasm32, ppcrosswasm32-wasip1), я√ п╤п╬я─я│я┌п╨п╟
-          # п╫п╟п╥п╡п╟ п╡п╟п╩п╦п╩п╟ я┌п╦п╤п╫п╣п╡п╦п╧ п©я─п╬пЁя√п╫ я┌я─п╦я┤я√ п©п╬я│п©я√п╩я▄ (#1358).
+          # Шука╓мо не лише ppcrosswasm32: апстр╕м перейменовував
+          # комп╕лятор (ppcwasm32, ppcrosswasm32-wasip1), ╕ жорстка
+          # назва валила тижневий прог╕н трич╕ посп╕ль (#1358).
           cross="$(find /tmp/fpc-wasi -type f \( -name 'ppcrosswasm32*' -o -name 'ppcwasm32*' \) | head -1)"
           if [ -z "$cross" ]; then
-            echo "::group::п╘п╬ п╫п╟я│п©я─п╟п╡п╢я√ п╩п╣п╤п╦я┌я▄ я┐ п╥п╫я√п╪п╨я┐"
+            echo "::group::Що насправд╕ лежить у зн╕мку"
             tar -tzf /tmp/fpc-wasi.tar.gz | grep -E 'wasm|ppc' | head -50 || true
             echo "::endgroup::"
-            echo "::error::п╨я─п╬я│-п╨п╬п╪п©я√п╩я▐я┌п╬я─ wasm32 п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ я┐ п╥п╫я√п╪п╨я┐ Б─■ п╢п╦п╡. я│п©п╦я│п╬п╨ п╡п╦я┴п╣ (#1358)"
+            echo "::error::крос-комп╕лятор wasm32 не знайдено у зн╕мку - див. список вище (#1358)"
             exit 1
           fi
           chmod +x "$cross"
           echo "PPCROSS=$cross" >> "$GITHUB_ENV"
 
-          # п я─п╬я│-п╨п╬п╪п©я√п╩я▐я┌п╬я─ п╫п╣ п╥п╫п╟п╧п╢п╣ п╡п╩п╟я│п╫п╦п╧ RTL п╠п╣п╥ -Fu: я┐ п╥п╫я√п╪п╨я┐ п╬п╢п╦п╫п╦я├я√
-          # п╩п╣п╤п╟я┌я▄ п╬п╨я─п╣п╪п╬ п╡я√п╢ п╠я√п╫п╟я─п╫п╦п╨п╟, п╟ .fpc.cfg п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟ я┌я┐я┌ п╫п╣п╪п╟я■.
-          # п▒п╣п╥ я├я▄п╬пЁп╬ п╨я─п╬п╨я┐ п╨п╬п╪п©я√п╩я▐я├я√я▐ п╡п©п╟п╢п╣ п╫п╟ б╚system.ppu not foundб╩, я√ п╡п╦пЁп╩я▐п╢п╟п╩п╬
-          # п╠ я├п╣ я▐п╨ п╡я√п╢п╪п╬п╡п╟ п╪п╬п╡п╦, п╟ п╫п╣ я▐п╨ п©я─п╬п©я┐я┴п╣п╫п╦п╧ я┬п╩я▐я┘.
+          # Крос-комп╕лятор не знайде власний RTL без -Fu: у зн╕мку одиниц╕
+          # лежать окремо в╕д б╕нарника, а .fpc.cfg користувача тут нема╓.
+          # Без цього кроку комп╕ляц╕я впаде на ~system.ppu not found~, ╕ виглядало
+          # б це як в╕дмова мови, а не як пропущений шлях.
           units="$(find /tmp/fpc-wasi -type d -path '*units/wasm32-wasip1/rtl' | head -1)"
           if [ -z "$units" ]; then
-            echo "::error::я┐ п╥п╫я√п╪п╨я┐ п╫п╣п╪п╟я■ units/wasm32-wasip1/rtl Б─■ RTL п╢п╩я▐ я├я√п╩я√ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬"
+            echo "::error::у зн╕мку нема╓ units/wasm32-wasip1/rtl - RTL для ц╕л╕ не знайдено"
             exit 1
           fi
           unitroot="$(dirname "$units")"
           echo "FPCUNITROOT=$unitroot" >> "$GITHUB_ENV"
-          echo "п╬п╢п╦п╫п╦я├я√ я├я√п╩я√: $unitroot"
+          echo "одиниц╕ ц╕л╕: $unitroot"
           ls "$unitroot" | head -10
           "$cross" -iV || true
 
@@ -109,30 +109,30 @@ jobs:
           set -euo pipefail
           mkdir -p build/wasi
           failed=0
-          # п п╬п╤п╣п╫ п╪п╬п╢я┐п╩я▄ п╥п╠п╦я─п╟я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╬, я√ п╧п╬пЁп╬ я─п╣п╥я┐п╩я▄я┌п╟я┌ п©п╦я┬п╣я┌я▄я│я▐ п╡ п©я√п╢я│я┐п╪п╬п╨
-          # п╨я─п╬п╨я┐. п·п╢п╦п╫ п╥п╠я√п╧ п╫п╣ я│п╪я√я■ я│я┘п╬п╡п╟я┌п╦ я│я┌п╟п╫ я─п╣я┬я┌п╦: я√п╫п╟п╨я┬п╣ б╚пЁп╣п╧я┌ я┐п©п╟п╡б╩
-          # п╫п╣ п╡я√п╢я─я√п╥п╫я▐я■я┌я▄я│я▐ п╡я√п╢ б╚пЁп╣п╧я┌ я┐п©п╟п╡ п╫п╟ п©п╣я─я┬п╬п╪я┐ п╧ п╫п╣ п╢я√п╧я┬п╬п╡ п╢п╬ я√п╫я┬п╦я┘б╩.
+          # Кожен модуль збира╓ться окремо, ╕ його результат пишеться в п╕дсумок
+          # кроку. Один зб╕й не см╕╓ сховати стан решти: ╕накше ~гейт упав~
+          # не в╕др╕зня╓ться в╕д ~гейт упав на першому й не д╕йшов до ╕нших~.
           #
-          # wsm_preflight я┌я┐я┌ п╫п╟п╡п╪п╦я│п╫п╬ п╫п╣п╪п╟я■: п╡я√п╫ я┌я▐пЁп╫п╣ BaseUnix, п╟ я┤п╦ я■ я├п╣п╧
-          # п╪п╬п╢я┐п╩я▄ п©я√п╢ wasip1 Б─■ п╫п╣п╡я√п╢п╬п╪п╬. п║я┌п╟п╡п╦я┌п╦ п╧п╬пЁп╬ п╡ я─п╬п╥п╨п╩п╟п╢ п╬п╥п╫п╟я┤п╟п╩п╬ п╠
-          # п©п╣я─п╣я┌п╡п╬я─п╦я┌п╦ п╫п╣п©п╣я─п╣п╡я√я─п╣п╫п╣ я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╫п╟ я┤п╣я─п╡п╬п╫я┐ п©п╬п╥п╫п╟я┤п╨я┐.
-          printf '| п╪п╬п╢я┐п╩я▄ | я─п╣п╥я┐п╩я▄я┌п╟я┌ |\n| :--- | :--- |\n' >> "$GITHUB_STEP_SUMMARY"
+          # wsm_preflight тут навмисно нема╓: в╕н тягне BaseUnix, а чи ╓ цей
+          # модуль п╕д wasip1 - нев╕домо. Ставити його в розклад означало б
+          # перетворити неперев╕рене твердження на червону позначку.
+          printf '| модуль | результат |\n| :--- | :--- |\n' >> "$GITHUB_STEP_SUMMARY"
           for program in wsm_partition wsm_classify wsm_profile wsm_install; do
             echo "::group::ppcrosswasm32 $program"
             if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
                  -Fu"$FPCUNITROOT"/* -Fu"$FPCUNITROOT"/rtl \
                  -FEbuild/wasi -FUbuild/wasi "tools/pascal/$program.pas"; then
-              test -s "build/wasi/$program.wasm" || { echo "::error::п╫п╣ я│я┌п╡п╬я─п╣п╫п╬ build/wasi/$program.wasm"; failed=$((failed + 1)); }
+              test -s "build/wasi/$program.wasm" || { echo "::error::не створено build/wasi/$program.wasm"; failed=$((failed + 1)); }
             else
-              echo "::error::FPC п╡я√п╢п╪п╬п╡п╦п╡я│я▐ п╥п╠п╦я─п╟я┌п╦ $program п©я√п╢ wasm32-wasip1"
+              echo "::error::FPC в╕дмовився збирати $program п╕д wasm32-wasip1"
               failed=$((failed + 1))
             fi
             echo "::endgroup::"
             if [ -s "build/wasi/$program.wasm" ]; then
-              printf '| `%s` | п╥я√п╠я─п╟п╫п╬, %s п╠п╟п╧я┌я√п╡ |\n' "$program" \
+              printf '| `%s` | з╕брано, %s байт╕в |\n' "$program" \
                 "$(wc -c < "build/wasi/$program.wasm")" >> "$GITHUB_STEP_SUMMARY"
             else
-              printf '| `%s` | **п╫п╣ п╥я√п╠я─п╟п╫п╬** |\n' "$program" >> "$GITHUB_STEP_SUMMARY"
+              printf '| `%s` | **не з╕брано** |\n' "$program" >> "$GITHUB_STEP_SUMMARY"
             fi
           done
           [ "$failed" -eq 0 ] || exit 1
@@ -144,7 +144,7 @@ jobs:
             local program="$1"
             local manifest_name="$2"
             local module="build/wasi/${program}.wasm"
-            test -s "$module" || { echo "::error::п╡я√п╢я│я┐я┌п╫я√п╧ WASI module: $module"; exit 1; }
+            test -s "$module" || { echo "::error::в╕дсутн╕й WASI module: $module"; exit 1; }
             build/fpc/wsm_wasi_imports_check \
               --module "$module" \
               --name "$manifest_name" \
@@ -177,7 +177,7 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-      - name: п÷п╬п╡я√п╢п╬п╪п╦я┌п╦ п©я─п╦я┤п╦п╫я┐ п╥п╠п╬я▌
+      - name: Пов╕домити причину збою
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -185,16 +185,16 @@ jobs:
           set -uo pipefail
           BODY=$(mktemp)
           {
-            echo "### FPC WASI build: п╥п╠п╦я─п╟п╫п╫я▐ п╫п╣ п╥п╟п╡п╣я─я┬п╦п╩п╬я│я▄"
+            echo "### FPC WASI build: збирання не завершилось"
             echo ""
             echo "Commit: \`$GITHUB_SHA\`"
             echo ""
-            echo "п²п╟п╧я┤п╟я│я┌я√я┬я√ п©я─п╦я┤п╦п╫п╦: п╥п╫я√п╪п╬п╨ п╟п©я│я┌я─я√п╪я┐ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧, ppcrosswasm32 п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬,"
-            echo "п╟п╠п╬ п╨п╬п╪п©я√п╩я▐я┌п╬я─ п╡я√п╢п╪п╬п╡п╦п╡ п╫п╟ -Twasip1 -Pwasm32."
+            echo "Найчаст╕ш╕ причини: зн╕мок апстр╕му недоступний, ppcrosswasm32 не знайдено,"
+            echo "або комп╕лятор в╕дмовив на -Twasip1 -Pwasm32."
             echo ""
             echo '```'
             ls -la build/wasi 2>&1 || true
             echo '```'
           } > "$BODY"
           gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" \
-            -F body=@"$BODY" >/dev/null && echo "п©я─п╦я┤п╦п╫я┐ п╥п╟п©п╦я│п╟п╫п╬ п╨п╬п╪п╣п╫я┌п╟я─п╣п╪"
+            -F body=@"$BODY" >/dev/null && echo "причину записано коментарем"

@@ -17,21 +17,21 @@ __pycache__/
 /ui/src/*.ppu
 /ui/src/*.exe
 
-# п║я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╨я─п╬п╨п╬п╪ "Resolve the exact locked Guix profile" я┐ fpc-trunk-build.yml.
-# п▒п╣п╥ я├я▄п╬пЁп╬ я─я▐п╢п╨п╟ п╨я─п╬п╨ "Record exact WSM, Guix and FPC source inputs" п©п╟п╢п╟я■ п╫п╟
-# п╡п╩п╟я│п╫п╬п╪я┐ п╤ я└п╟п╧п╩я√: test -z "$(git status --porcelain)".
+# Створю╓ться кроком "Resolve the exact locked Guix profile" у fpc-trunk-build.yml.
+# Без цього рядка крок "Record exact WSM, Guix and FPC source inputs" пада╓ на
+# власному ж файл╕: test -z "$(git status --porcelain)".
 guix-pinned-version.txt
-# я▐п╢я─п╬: п╥я√п╠я─п╟п╫я√ п╬п╠я─п╟п╥п╦ п╧ п╬я┌я─п╦п╪п╟п╫я√ я└п╟п╧п╩п╦ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤п╟
+# ядро: з╕бран╕ образи й отриман╕ файли завантажувача
 kernel/out/
 kernel/boot/
 
-# п║п╨п╬п╪п©я√п╩я▄п╬п╡п╟п╫я√ п╟я─я┌п╣я└п╟п╨я┌п╦ FPC я┐ tools/pascal: п╥п╠п╦я─п╟я▌я┌я▄я│я▐ Makefile, я┐ git п╫п╣ п╪я√я│я├п╣
+# Скомп╕льован╕ артефакти FPC у tools/pascal: збираються Makefile, у git не м╕сце
 /tools/pascal/*.o
 /tools/pascal/*.ppu
 /tools/pascal/wsm-*
 /tools/pascal/wsw-*
 /tools/pascal/koi8u-iconv
 
-# п║п╨п╬п╪п©я√п╩я▄п╬п╡п╟п╫я√ п╟я─я┌п╣я└п╟п╨я┌п╦ Б─■ п╫п╣ п╡ git
+# Скомп╕льован╕ артефакти - не в git
 tools/pascal/wsm-pascal-sources
 tools/pascal/wsw-pascal-sources

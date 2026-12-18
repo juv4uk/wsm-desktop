@@ -9,24 +9,24 @@
   "commit": "5f94e16a",
   "ci": null,
   "environment": {
-    "runner": "п©я√я│п╬я┤п╫п╦я├я▐ п©я─п╬я■п╨я┌я┐",
+    "runner": "п╕сочниця про╓кту",
     "arch": "x86_64",
     "os": "linux",
     "cpu": "1 vCPU",
     "virtualization": "container",
     "frequency_pinned": false,
-    "notes": "п░п╠я│п╬п╩я▌я┌п╫я√ я┤п╦я│п╩п╟ п╫п╣ п©п╬я─я√п╡п╫я▌п╡п╟п╫я√ п╥ я√п╫я┬п╦п╪ п╥п╟п╩я√п╥п╬п╪; п©п╬я─я√п╡п╫я▌п╡п╟я┌п╦ п╩п╦я┬п╣ п╡я√п╢п╫п╬я┬п╣п╫п╫я▐ п я√я│я┌п╬я┤п╨п╟/FPC я┐ п╪п╣п╤п╟я┘ п╬п╢п╫п╬пЁп╬ п©я─п╬пЁп╬п╫я┐"
+    "notes": "Абсолютн╕ числа не пор╕внюван╕ з ╕ншим зал╕зом; пор╕внювати лише в╕дношення К╕сточка/FPC у межах одного прогону"
   },
   "toolchain": {
     "compiler": "fpc 3.3.1",
     "compiler_build": null,
-    "flags": "-Mobjfpc -O2; п я√я│я┌п╬я┤п╨п╟ п╥я√п╠я─п╟п╫п╟ -O2"
+    "flags": "-Mobjfpc -O2; К╕сточка з╕брана -O2"
   },
   "workload": {
-    "name": "13 я└п╟п╧п╩я√п╡ compat/codegen/kernel_*.pas",
+    "name": "13 файл╕в compat/codegen/kernel_*.pas",
     "corpus": "tools/pascal/kistochka/compat/codegen/kernel_*.pas",
     "files": 13,
-    "command": "я┤п╣я─пЁя┐п╡п╟п╫п╫я▐ я─п╣п╤п╦п╪я√п╡, 31 п©я─п╬пЁя√п╫ п╫п╟ я│п╣я─я√я▌"
+    "command": "чергування режим╕в, 31 прог╕н на сер╕ю"
   },
   "params": {
     "repetitions": 31,
@@ -34,17 +34,17 @@
     "discarded_first_run": true
   },
   "results": [
-    { "metric": "kistochka_13_files", "value": 29.0, "unit": "ms", "stat": "p50", "state": "measured", "note": "p90 30 п╪я│" },
-    { "metric": "fpc_13_files", "value": 812.0, "unit": "ms", "stat": "p50", "state": "measured", "note": "p90 я┐ п╥п╡я√я┌я√ п╫п╣ п╫п╟п╡п╣п╢п╣п╫п╬" },
-    { "metric": "ratio_fpc_over_kistochka", "value": 28.0, "unit": "x", "stat": "ratio", "state": "measured", "note": "п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ 28.4x п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬ п╡п╦п╪я√я─я┐" },
-    { "metric": "process_launch_overhead", "value": 0.95, "unit": "ms", "stat": null, "state": "measured", "note": "п╡п╦п╪я√я─я▐п╫п╬ я─п╟п╫я√я┬п╣ п╫п╟ п©п╬я─п╬п╤п╫я√п╧ п©я─п╬пЁя─п╟п╪я√; ~2.2 п╪я│ п╫п╟ я└п╟п╧п╩ я┐я│я▄п╬пЁп╬" },
-    { "metric": "cost_per_operator", "value": null, "unit": "us", "stat": null, "state": "partial", "note": "5-6 п╪п╨я│ п╫п╟ п╬п©п╣я─п╟я┌п╬я─ п╥п╟ п╢п╡п╬п╪п╟ A/B; я┌п╬я┤п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ п╥п╫я▐я┌п╬" },
-    { "metric": "share_of_linear_name_search", "value": 3.0, "unit": "%", "stat": null, "state": "measured", "note": "400 000 п©п╬я─я√п╡п╫я▐п╫я▄ п╨п╬я┬я┌я┐я▌я┌я▄ ~3% я┤п╟я│я┐ п╥ 31 п╪я│; я─я√п╥п╫п╦я├я▐ 1 п╪я│" }
+    { "metric": "kistochka_13_files", "value": 29.0, "unit": "ms", "stat": "p50", "state": "measured", "note": "p90 30 мс" },
+    { "metric": "fpc_13_files", "value": 812.0, "unit": "ms", "stat": "p50", "state": "measured", "note": "p90 у зв╕т╕ не наведено" },
+    { "metric": "ratio_fpc_over_kistochka", "value": 28.0, "unit": "x", "stat": "ratio", "state": "measured", "note": "зб╕га╓ться з 28.4x попереднього вим╕ру" },
+    { "metric": "process_launch_overhead", "value": 0.95, "unit": "ms", "stat": null, "state": "measured", "note": "вим╕ряно ран╕ше на порожн╕й програм╕; ~2.2 мс на файл усього" },
+    { "metric": "cost_per_operator", "value": null, "unit": "us", "stat": null, "state": "partial", "note": "5-6 мкс на оператор за двома A/B; точне значення не знято" },
+    { "metric": "share_of_linear_name_search", "value": 3.0, "unit": "%", "stat": null, "state": "measured", "note": "400 000 пор╕внянь коштують ~3% часу з 31 мс; р╕зниця 1 мс" }
   ],
   "quality": { "files_total": 13, "files_accepted": null, "files_stable": null, "rejected": [], "noise": null },
   "comparability": {
     "comparable_with": ["2026-12-17-kistochka-vs-fpc-pilot", "2026-12-17-kistochka-vs-fpc-remeasure"],
-    "not_comparable_reason": "п├п╫я┬п╦п╧ п╨п╬я─п©я┐я│ (13 я└п╟п╧п╩я√п╡ compat/codegen), я┌п╬п╪я┐ п╥ п╨п╬я─п©я┐я│п╫п╬я▌ я│п╣я─я√я■я▌ п╫п╣ п©п╬я─я√п╡п╫я▌п╡п╟я┌п╦"
+    "not_comparable_reason": "╤нший корпус (13 файл╕в compat/codegen), тому з корпусною сер╕╓ю не пор╕внювати"
   },
   "raw": {
     "path": "docs/benchmarks/2026-12-18-kistochka-fixture-raw.txt",
@@ -55,8 +55,8 @@
     "reconstructed": true,
     "source_paths": ["docs/benchmarks/2026-12-18-kistochka-fixture-set.md", "docs/benchmarks/2026-12-18-kistochka-fixture-raw.txt"],
     "confidence": "high",
-    "notes": "commit я┐ п╢п╤п╣я─п╣п╩я√ п╨п╬я─п╬я┌п╨п╦п╧ (main = 5f94e16a). sha256 я│я┌п╬я│я┐я■я┌я▄я│я▐ п╥п╡я√я┌я┐; я│п╦я─я√ я┤п╟я│п╦ п╩п╣п╤п╟я┌я▄ п╡ п╬п╨я─п╣п╪п╬п╪я┐ я└п╟п╧п╩я√ п╥ 30 п╥п╫п╟я┤п╣п╫я▄."
+    "notes": "commit у джерел╕ короткий (main = 5f94e16a). sha256 стосу╓ться зв╕ту; сир╕ часи лежать в окремому файл╕ з 30 значень."
   },
-  "conclusion": "п▓я√п╢п╫п╬я┬п╣п╫п╫я▐ 28.0x я│я┌п╟п╠я√п╩я▄п╫п╣. п²п╟ я├я▄п╬п╪я┐ п╫п╟п╠п╬я─я√ п я√я│я┌п╬я┤п╨п╟ п╪п╟п╧п╤п╣ п╡я│я▐ я│п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п╥ п╫п╟п╨п╩п╟п╢п╫п╦я┘ п╡п╦я┌я─п╟я┌ п╥п╟п©я┐я│п╨я┐, я┌п╬п╪я┐ п╬п©я┌п╦п╪я√п╥п╟я├я√я▐ п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я├я√я≈ я┌я┐я┌ п╫п╣п╡п╦п╪я√я─я▌п╡п╟п╫п╟.",
-  "next_action": "п▓п╣п╩п╦п╨п╦п╧ п╡я┘я√п╢ (я▌п╫я√я┌ п╫п╟ я┌п╦я│я▐я┤я√ я─я▐п╢п╨я√п╡) я√ п©я─п╬я└я√п╩я▄; п╩я√п╫я√п╧п╫п╦п╧ п©п╬я┬я┐п╨ я√п╪п╣п╫ п╡п╦п╨п╩я▌я┤п╣п╫п╬ п╡п╦п╪я√я─п╬п╪"
+  "conclusion": "В╕дношення 28.0x стаб╕льне. На цьому набор╕ К╕сточка майже вся склада╓ться з накладних витрат запуску, тому оптим╕зац╕я кодогенерац╕╖ тут невим╕рювана.",
+  "next_action": "Великий вх╕д (юн╕т на тисяч╕ рядк╕в) ╕ проф╕ль; л╕н╕йний пошук ╕мен виключено вим╕ром"
 }

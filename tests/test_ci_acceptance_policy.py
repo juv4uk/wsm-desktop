@@ -57,7 +57,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         )
         release_step = next(
             step for step in workflow["jobs"]["draft-release"]["steps"]
-            if step["name"] == "п║я┌п╡п╬я─п╦я┌п╦ п╩п╦я┬п╣ я┤п╣я─п╫п╣я┌п╨я┐ prerelease"
+            if step["name"] == "Створити лише чернетку prerelease"
         )
         command = release_step["run"]
         self.assertIn("--draft", command)
@@ -143,7 +143,7 @@ class FreePascalBuildTests(unittest.TestCase):
     def test_the_toolchain_version_is_pinned_and_checked(self) -> None:
         self.assertIn("uses: ./.github/actions/fpc", self.text)
         self.assertIn('test "$(fpc -iV)" = "3.3.1"', self.text)
-        # п²п╟я┬ п©п╟п╨п╣я┌ п╠п╣я─п╣я┌я▄я│я▐ п╥ я─п╣п╩я√п╥я┐ п╩п╦я┬п╣ п╥ я┘п╣я┬п╟п╪п╦, п╥п╟п╨я─я√п©п╩п╣п╫п╦п╪п╦ п╡ я─п╣п©п╬п╥п╦я┌п╬я─я√я≈.
+        # Наш пакет береться з рел╕зу лише з хешами, закр╕пленими в репозитор╕╖.
         action = (ROOT / ".github" / "actions" / "fpc" / "action.yml").read_text(encoding="utf-8")
         self.assertIn("scripts/fpc-package.sha256", action)
         pins = (ROOT / "scripts" / "fpc-package.sha256").read_text(encoding="utf-8")
@@ -151,7 +151,7 @@ class FreePascalBuildTests(unittest.TestCase):
             self.assertRegex(pins, rf"(?m)^[0-9a-f]{{64}}  {name.replace('.', '[.]')}$")
 
     def test_selftest_pascal_source_contract_runs_in_ci(self) -> None:
-        """п÷п╣я─п╣п╡я√я─п╨п╟ п╢п╣я─п╣п╡п╟ п╫п╣ п╥п╟п╪я√п╫я▌я■ я│п╟п╪п╬я┌п╣я│я┌ я│п╟п╪п╬пЁп╬ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟."""
+        """Перев╕рка дерева не зам╕ню╓ самотест самого ╕нструмента."""
         self.assertIn("tools/pascal/wsm-pascal-sources --selftest", self.text)
 
     def test_it_compiles_every_program_in_the_tree(self) -> None:
@@ -201,7 +201,7 @@ class FpcWasiBuildTests(unittest.TestCase):
 
     def test_it_fails_when_the_cross_compiler_is_absent(self) -> None:
         """A build that silently skips the compiler proves nothing."""
-        self.assertIn("ppcrosswasm32 п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬", self.text)
+        self.assertIn("ppcrosswasm32 не знайдено", self.text)
         self.assertIn("exit 1", self.text)
 
     def test_it_builds_with_the_define_the_guards_need(self) -> None:
@@ -261,7 +261,7 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("-Fu\"$FPCUNITROOT\"", self.text)
 
     def test_a_missing_unit_tree_fails_loudly(self) -> None:
-        self.assertIn("RTL п╢п╩я▐ я├я√п╩я√ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬", self.text)
+        self.assertIn("RTL для ц╕л╕ не знайдено", self.text)
 
     def test_it_builds_every_declared_conformant_module(self) -> None:
         """A module declared witness but never built is a claim without a build."""
@@ -285,7 +285,7 @@ class FpcWasiBuildTests(unittest.TestCase):
     def test_a_failure_is_attributed_to_its_module(self) -> None:
         """One module failing must not hide the state of the others."""
         self.assertIn("GITHUB_STEP_SUMMARY", self.text)
-        self.assertIn("**п╫п╣ п╥я√п╠я─п╟п╫п╬**", self.text)
+        self.assertIn("**не з╕брано**", self.text)
 
     def test_it_does_not_run_on_every_pull_request(self) -> None:
         """80 MB of toolchain per pull request is what the workflow budget forbids."""
@@ -306,7 +306,7 @@ class FpcDualConfigurationTests(unittest.TestCase):
         self.assertIn("-dWSM_WASI -FUbuild/fpc-wasi", self.text)
 
     def test_a_failure_in_either_configuration_fails_the_run(self) -> None:
-        self.assertIn("WASI-пЁя√п╩п╨п╟", self.text)
+        self.assertIn("WASI-г╕лка", self.text)
         self.assertIn("Free Pascal refused to compile", self.text)
         self.assertIn("exit 1", self.text)
 

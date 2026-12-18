@@ -1,8 +1,8 @@
 name: UI core
 
-# п└п╢п╦п╫п╟ UI-я│п╦я│я┌п╣п╪п╟ (#948). п·п╨я─п╣п╪п╦п╧ FPC workflow п╢п╩я▐ Linux-пЁя√п╩п╬п╨ UI:
-# я└я─п╣п╧п╪п╠я┐я└п╣я─ я┌п╟ evdev п╫п╣ п╥п╠п╦я─п╟я▌я┌я▄я│я▐ п╫п╟ Windows я√ п╪п╟я▌я┌я▄ п©п╣я─п╣п╡я√я─я▐я┌п╦я│я▐
-# я─п╣п╟п╩я▄п╫п╦п╪ Free Pascal п╢п╬ п╥п╠п╦я─п╟п╫п╫я▐ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ п╬п╠я─п╟п╥я┐.
+# ╢дина UI-система (#948). Окремий FPC workflow для Linux-г╕лок UI:
+# фреймбуфер та evdev не збираються на Windows ╕ мають перев╕рятися
+# реальним Free Pascal до збирання системного образу.
 
 on:
   push:
@@ -14,8 +14,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # п²п╬п╡п╦п╧ п©я┐я┬ я┐ PR я│п╨п╟я│п╬п╡я┐я■ п╥п╟я│я┌п╟я─я√п╩п╦п╧ п╥п╟п©я┐я│п╨: п╟пЁп╣п╫я┌п╦ п©я┐я┬п╟я┌я▄ я┤п╟я│я┌п╬, п╟ я┤п╣я─пЁп╟ я─п╟п╫п╫п╣я─я√п╡ п╬п╢п╫п╟.
-  # п²п╟ main п╫я√я┤п╬пЁп╬ п╫п╣ я│п╨п╟я│п╬п╡я┐я■я┌я▄я│я▐.
+  # Новий пуш у PR скасову╓ застар╕лий запуск: агенти пушать часто, а черга раннер╕в одна.
+  # На main н╕чого не скасову╓ться.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -87,7 +87,7 @@ jobs:
               -oui/build/icons/$t ui/tests/${t}_selftest.lpr
             ui/build/icons/$t
           done
-          # п▓п╣я─я│я┌п╟я┌ п╥п╫п╟я┤п╨я√п╡: п╣п╨я│п©п╬я─я┌, п╡п╩п╟я│п╫я√ п╪п╟я┌я─п╦я├я√, п©п╣я─п╣п╡я√я─п╨п╟ п╧ п©п╬п╡п╣я─п╫п╣п╫п╫я▐.
+          # Верстат значк╕в: експорт, власн╕ матриц╕, перев╕рка й повернення.
           wb=ui/build/icons/icon_workbench
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -o$wb ui/tools/icon_workbench.pas
           $wb --selftest
@@ -113,7 +113,7 @@ jobs:
           done
           cmp ui/src/vy_icons_overrides.inc ui/build/icons/overrides.orig
 
-      - name: Ukrainian ze 16ц≈16 study self-test
+      - name: Ukrainian ze 16x16 study self-test
         run: |
           mkdir -p ui/build
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/fonts/studies \
@@ -121,7 +121,7 @@ jobs:
           ui/build/ze16-study --selftest
           ui/build/ze16-study
           ui/build/ze16-study --pbm ui/build/ze16-study.pbm
-          # п■я─я┐п╨п╬п╡п╟п╫п╦п╧ п╪п╟я─п╨п╣я─ ZE_16X16_PBM_OK п©п╣я─п╣п╡я√я─я▐я■ п╨п╬п╫я┌я─п╟п╨я┌п╫п╦п╧ я┌п╣я│я┌.
+          # Друкований маркер ZE_16X16_PBM_OK перев╕ря╓ контрактний тест.
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Futools/pascal \
               -oui/build/wsm-pbm-check tools/pascal/wsm_pbm_check.pas
           ui/build/wsm-pbm-check ui/build/ze16-study.pbm
@@ -133,17 +133,17 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal -o../build/vyshnia-m0 vyshnia_m0.lpr
 
       - name: Magic lens model
-        # п°п╬п╢п╣п╩я▄ п╩я√п╫п╥: я▐п╨п╟ п╩я√п╫п╥п╟ п╢п╬ я▐п╨п╬пЁп╬ п╬п╠'я■п╨я┌п╟ я√ я┴п╬ п╡п╬п╫п╟ п©п╬п╨п╟п╥я┐я■.
-        # п▒п╣п╥ я├я▄п╬пЁп╬ п╨я─п╬п╨я┐ я│п╟п╪п╬я┌п╣я│я┌ я√я│п╫я┐я■, п╟п╩п╣ п╫я√я┘я┌п╬ п╧п╬пЁп╬ п╫п╣ п╥п╟п©я┐я│п╨п╟я■.
+        # Модель л╕нз: яка л╕нза до якого об'╓кта ╕ що вона показу╓.
+        # Без цього кроку самотест ╕сну╓, але н╕хто його не запуска╓.
         run: |
           mkdir -p ui/build/lens-model
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/lens-model -Fuui/src \
               -oui/build/lens-model/vy-lens-selftest ui/tests/vy_lens_selftest.lpr
           ui/build/lens-model/vy-lens-selftest | tee ui/build/lens-model/lens.out
-          grep -q "vy_lens: я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬" ui/build/lens-model/lens.out
+          grep -q "vy_lens: ус╕ перев╕рки пройдено" ui/build/lens-model/lens.out
 
       - name: Framebuffer scanout regression
-        # п╖п╦я│я┌п╦п╧ FPC: пЁп╟я─п╫п╣я│ п©п╦я┬п╣ п╩п╦я┬п╣ п╡ п©п╟п╪'я▐я┌я▄, /dev/fb0 п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■.
+        # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не в╕дкрива╓.
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
@@ -151,10 +151,10 @@ jobs:
           grep -q "PASS: framebuffer packing, stride, scaling, centering, read-only capture and refusal cases" ui/build/fb-render.out
 
       - name: Self-test and golden frames
-        # п я─п╬п╨ п©я─п╟я├я▌я■ п╥ п╨п╬я─п╣п╫я▐ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌, я┌п╬п╪я┐ я┬п╩я▐я┘п╦ п╪п╟я▌я┌я▄ п╠я┐я┌п╦
-        # п╨п╬я─п╣п╫п╣п╡п╦п╪п╦: build/ я√ ui/src, п╟ п╫п╣ ../build я√ ./src.
-        # п≈ ../build п╨п╬п╪п©я√п╩я▐я┌п╬я─ п╫п╣ п╥п╫п╟я┘п╬п╢п╦п╡ п╨п╟я┌п╟п╩п╬пЁя┐ п╡п╦п╡п╬п╢я┐ п╧ п©п╟п╢п╟п╡
-        # п╥ "Path ../build/ does not exist" я┴п╣ п╢п╬ п©п╣я─п╣п╡я√я─п╨п╦ п╨п╬п╢я┐.
+        # Крок працю╓ з кореня репозитор╕ю, тому шляхи мають бути
+        # кореневими: build/ ╕ ui/src, а не ../build ╕ ./src.
+        # З ../build комп╕лятор не знаходив каталогу виводу й падав
+        # з "Path ../build/ does not exist" ще до перев╕рки коду.
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/install-selftest ui/src/vy_install_selftest.lpr
@@ -252,19 +252,19 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
           ui/build/settings-selftest
 
-      - name: п▓п╟я─я┌п╬п╡п╦п╧ Б─■ я┤п╦ п╡я│я√ я│п╟п╪п╬я┌п╣я│я┌п╦ п╢п╬я│я▐п╤п╫я√ п╥ CI
+      - name: Вартовий - чи вс╕ самотести досяжн╕ з CI
         run: |
           set -euo pipefail
           fpc -Mobjfpc -Sh -O2 -vewn -o/tmp/wsm-selftest-coverage \
             tools/pascal/wsm_selftest_coverage.pas
           /tmp/wsm-selftest-coverage
 
-      - name: п║п╟п╪п╬я┌п╣я│я┌п╦ п╫п╬п╡п╦я┘ п╪п╬п╢я┐п╩я√п╡
+      - name: Самотести нових модул╕в
         run: |
           set -euo pipefail
-          # п╕я√ я┌п╣я│я┌п╦ п╢п╬п╢п╟п╫я√ п╡ Makefile, п╟п╩п╣ workflow п©п╣я─п╣п╩я√я┤я┐я■ я│п╟п╪п╬я┌п╣я│я┌п╦
-          # я▐п╡п╫п╬ п╧ check-ui-m0 п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ Б─■ п╠п╣п╥ я├я▄п╬пЁп╬ п╡п╬п╫п╦ п╫п╣
-          # п╥п╟п©я┐я│п╨п╟п╩п╦я│я▄ я┐ CI п╡п╥п╟пЁп╟п╩я√.
+          # Ц╕ тести додан╕ в Makefile, але workflow перел╕чу╓ самотести
+          # явно й check-ui-m0 не виклика╓ - без цього вони не
+          # запускались у CI взагал╕.
           for t in vy_seed vy_replay vy_scene vy_events vy_wm vy_wm_geom \
                    vy_wm_title vy_ctrl vy_frame vy_input vy_core \
                    vy_shepherd vy_out vy_proc vy_realfs vy_fm_memfs \
@@ -311,10 +311,10 @@ jobs:
           ui/build/wasm-selftest --selftest
 
       - name: WASI host self-test
-        # vy_wasi я┌я▐пЁп╫п╣ wsm_wasi_sandbox я√ wsm_wasi_files, п╟ п╡п╬п╫п╦ п╩п╣п╤п╟я┌я▄
-        # я┐ tools/pascal. п▒п╣п╥ -Futools/pascal п╨я─п╬п╨ п©п╟п╢п╟я■ п╫п╟ б╚Can't find
-        # unit wsm_wasi_sandboxб╩ Б─■ я√ п╡п╟п╩п╦я┌я▄ я┐п╡п╣я│я▄ job, я┘п╬я┤ я─п╣я┬я┌п╟ п╨я─п╬п╨я√п╡
-        # п©я─п╬я┘п╬п╢я▐я┌я▄.
+        # vy_wasi тягне wsm_wasi_sandbox ╕ wsm_wasi_files, а вони лежать
+        # у tools/pascal. Без -Futools/pascal крок пада╓ на ~Can't find
+        # unit wsm_wasi_sandbox~ - ╕ валить увесь job, хоч решта крок╕в
+        # проходять.
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
@@ -351,7 +351,7 @@ jobs:
           ui/build/vy-cmd-selftest
 
       - name: Star menu logic self-test
-        # п╖п╦я│я┌п╟ п╩п╬пЁя√п╨п╟ п╫п╟п©я─я▐п╪п╨я√п╡ я√ п©я┐п╫п╨я┌я√п╡ п╪п╣п╫я▌: п╠п╣п╥ я└я─п╣п╧п╪п╠я┐я└п╣я─п╟ п╧ п╠п╣п╥ я└п╟п╧п╩я√п╡.
+        # Чиста лог╕ка напрямк╕в ╕ пункт╕в меню: без фреймбуфера й без файл╕в.
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-star-selftest ui/tests/vy_star_selftest.lpr
@@ -381,8 +381,8 @@ jobs:
               -oui/build/vy-theme-selftest ui/tests/vy_theme_selftest.lpr
           ui/build/vy-theme-selftest
 
-      # п п╬п╤п╣п╫ vy_*_selftest п╥п╠п╦я─п╟я■я┌я▄я│я▐ п╧ п╥п╟п©я┐я│п╨п╟я■я┌я▄я│я▐, п╫п╟п╡я√я┌я▄ я▐п╨я┴п╬ п╡п╩п╟я│п╫п╬пЁп╬ п╨я─п╬п╨я┐ п╫п╣ п╪п╟я■:
-      # п╠п╣п╥ я├я▄п╬пЁп╬ 24 я│п╟п╪п╬я┌п╣я│я┌п╦ п╫п╣ п╥п╟п©я┐я│п╨п╟п╩п╦я│я▄ п╥п╬п╡я│я√п╪, я√ я┬я√я│я┌я▄ я√п╥ п╫п╦я┘ я┌п╦я┘п╬ п©п╟п╢п╟п╩п╦.
+      # Кожен vy_*_selftest збира╓ться й запуска╓ться, нав╕ть якщо власного кроку не ма╓:
+      # без цього 24 самотести не запускались зовс╕м, ╕ ш╕сть ╕з них тихо падали.
       - name: Every vy_* self-test
         run: |
           set -uo pipefail
@@ -391,21 +391,21 @@ jobs:
           for t in ui/tests/vy_*_selftest.lpr; do
             name=$(basename "$t" .lpr)
             if ! fpc -Mobjfpc -Sh -O2 -FUui/build/all -Fuui/src -Futools/pascal -o"ui/build/all/$name" "$t" >"ui/build/all/$name.log" 2>&1; then
-              echo "::error::$name п╫п╣ п╥п╠п╦я─п╟я■я┌я▄я│я▐"; grep -E "Error|Fatal" "ui/build/all/$name.log" | head -5
+              echo "::error::$name не збира╓ться"; grep -E "Error|Fatal" "ui/build/all/$name.log" | head -5
               failed=$((failed + 1)); continue
             fi
             arg=""
-            # п╗я┐п╨п╟я■п╪п╬ я│п╟п╪ п©я─п╟п©п╬я─п╣я├я▄, п╟ п╫п╣ п╨п╬п╫п╨я─п╣я┌п╫я√ п╩п╟п©п╨п╦: я┌п╣я│я┌ п╪я√пЁ
-            # п╫п╟п©п╦я│п╟я┌п╦ "--selftest" п╟п╠п╬ п╡п╥я▐я┌п╦ п╧п╬пЁп╬ п╥ п╨п╬п╫я│я┌п╟п╫я┌п╦, я√ я┌п╬п╢я√
-            # я├п╦п╨п╩ п╥п╟п©я┐я│п╨п╟п╡ п╧п╬пЁп╬ пЁп╬п╩п╦п╪, п╟ п©п╟п╢я√п╫п╫я▐ п╡п╦пЁп╩я▐п╢п╟п╩п╬ я▐п╨
-            # б╚п©я─п╬п╡п╟п╩п╦п╡я│я▐б╩, п╟ п╫п╣ б╚п╥п╟п╠я┐п╩п╦ п╟я─пЁя┐п╪п╣п╫я┌б╩.
+            # Шука╓мо сам прапорець, а не конкретн╕ лапки: тест м╕г
+            # написати "--selftest" або взяти його з константи, ╕ тод╕
+            # цикл запускав його голим, а пад╕ння виглядало як
+            # ~провалився~, а не ~забули аргумент~.
             if grep -q -- "--selftest" "$t"; then arg="--selftest"; fi
             if ! timeout 60 "ui/build/all/$name" $arg >"ui/build/all/$name.out" 2>&1; then
-              echo "::error::$name п©я─п╬п╡п╟п╩п╦п╡я│я▐"; grep -E "FAIL|п÷п╣я─п╣п╡я√я─п╬п╨" "ui/build/all/$name.out" | head -10
+              echo "::error::$name провалився"; grep -E "FAIL|Перев╕рок" "ui/build/all/$name.out" | head -10
               failed=$((failed + 1))
             fi
           done
-          echo "п÷я─п╬п╡п╟п╩п╣п╫п╦я┘ я│п╟п╪п╬я┌п╣я│я┌я√п╡: $failed"
+          echo "Провалених самотест╕в: $failed"
           [ "$failed" -eq 0 ]
 
       - name: Upload Pascal editor window snapshot
