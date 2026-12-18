@@ -14,6 +14,8 @@ var
   Seen: array[0..$FFFF] of Boolean;
   I, J: LongInt;
   CodePoint: tunicodechar;
+  EncodedByte: AnsiChar;
+  EncodedLength: LongInt;
   Checks, Failures: LongInt;
 
 procedure Check(Ok: Boolean; const Name: ShortString);
@@ -55,6 +57,10 @@ begin
     for J := 0 to I - 1 do
       if Cp(Byte(J)) = CodePoint then
         Check(False, 'no duplicate mapping');
+    EncodedByte := #0;
+    EncodedLength := GetAscii(CodePoint, Mapping, @EncodedByte, SizeOf(EncodedByte));
+    Check((EncodedLength = 1) and (Ord(EncodedByte) = I),
+      'GetUnicode/GetAscii round-trip');
   end;
 
   { RFC 2319 Ukrainian lowercase/uppercase pairs. }
@@ -74,6 +80,11 @@ begin
   Check(Cp($97) = $2248, '97 -> U+2248');
   Check(Cp($98) = $2264, '98 -> U+2264');
   Check(Cp($99) = $2265, '99 -> U+2265');
+
+  EncodedByte := #$55;
+  EncodedLength := GetAscii($2603, Mapping, @EncodedByte, SizeOf(EncodedByte));
+  Check((EncodedLength <> 1) or (GetUnicode(EncodedByte, Mapping) <> $2603),
+    'unrepresentable scalar cannot pass reverse verification');
 
   WriteLn('FPC charset.getmap/getunicode checks: ', Checks,
     ', failures: ', Failures);
