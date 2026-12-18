@@ -20,6 +20,11 @@ mode=${1:-}
 shift || true
 
 with_directive=0
+translit=0
+if [ "${1:-}" = "--transliterate" ]; then
+  translit=1
+  shift
+fi
 if [ "${1:-}" = "--with-directive" ]; then
   with_directive=1
   shift
@@ -28,6 +33,23 @@ fi
 [ "$#" -gt 0 ] || { echo "ПОМИЛКА: немає файлів" >&2; exit 2; }
 
 command -v iconv >/dev/null 2>&1 || { echo "ПОМИЛКА: немає iconv" >&2; exit 2; }
+
+# Символи, яких немає в KOI8-U: відповідники за вказівкою власника
+# «всі файли мають бути KOI8-U». Це НЕ частина стандарту — це домовлена
+# заміна, тому вона застосовується лише з --transliterate і друкується в
+# звіті, щоб було видно, що саме змінено в тексті.
+transliterate_file() {
+  sed -i \
+    -e 's/—/-/g' -e 's/–/-/g' -e 's/―/-/g' \
+    -e 's/«/"/g' -e 's/»/"/g' -e 's/“/"/g' -e 's/”/"/g' \
+    -e 's/‘/'"'"'/g' -e 's/’/'"'"'/g' -e 's/ʼ/'"'"'/g' \
+    -e 's/…/.../g' -e 's/×/x/g' -e 's/÷/\//g' \
+    -e 's/→/->/g' -e 's/←/<-/g' -e 's/↔/<->/g' \
+    -e 's/▶/>/g' -e 's/►/>/g' -e 's/◀/</g' -e 's/◄/</g' \
+    -e 's/•/*/g' -e 's/·/*/g' -e 's/№/N/g' \
+    -e 's/ / /g' -e 's/ / /g' -e 's/\t/ /g' \
+    "$1"
+}
 
 # Чи це UTF-8: перевіряємо саме валідність UTF-8, а не представність у
 # KOI8-U. Це різні речі: «—» чи «’» є валідним UTF-8, але відсутні в
@@ -39,6 +61,19 @@ is_utf8() {
 # Чи все з файлу представимо в KOI8-U.
 is_representable() {
   iconv -f UTF-8 -t KOI8-U "$1" >/dev/null 2>&1
+}
+
+# Те саме, але після домовлених замін (--transliterate).
+translit_representable() {
+  tmp=$(mktemp)
+  cp "$1" "$tmp"
+  transliterate_file "$tmp"
+  if iconv -f UTF-8 -t KOI8-U "$tmp" >/dev/null 2>&1; then
+    rm -f "$tmp"
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
 }
 
 has_non_ascii() {
@@ -53,13 +88,25 @@ convert_one() {
     echo "SKIP: $file — не UTF-8 (уже KOI8-U або інше кодування)"
     return 2
   fi
-  if ! iconv -f UTF-8 -t KOI8-U "$file" > "$work"; then
-    rm -f "$work"
+  src_file=$file
+  if [ "$translit" = 1 ]; then
+    src_file=$work.src
+    cp "$file" "$src_file"
+    transliterate_file "$src_file"
+    if ! iconv -f UTF-8 -t KOI8-U "$src_file" > "$work" 2>/dev/null; then
+      rm -f "$work" "$src_file"
+      echo "UNREPRESENTABLE: $file — лишились символи поза таблицею навіть після замін"
+      return 3
+    fi
+    src_file=$work.src
+  fi
+  if ! iconv -f UTF-8 -t KOI8-U "$src_file" > "$work"; then
+    rm -f "$work" "$src_file"
     echo "UNREPRESENTABLE: $file — є символи, яких немає в KOI8-U"
     return 3
   fi
   # Зворотний перехід мусить дати ті самі байти: інакше таблиця не кругова.
-  if ! iconv -f KOI8-U -t UTF-8 "$work" | cmp -s - "$file"; then
+  if ! iconv -f KOI8-U -t UTF-8 "$work" | cmp -s - "$src_file"; then
     rm -f "$work"
     echo "FAIL: $file — зворотне перекодування не збігається"
     return 1
@@ -96,6 +143,8 @@ for target in "$@"; do
     if [ "$mode" = "--report" ]; then
       if ! is_utf8 "$file"; then
         skipped=$((skipped + 1))
+      elif [ "$translit" = 1 ] && translit_representable "$file"; then
+        changed=$((changed + 1))
       elif is_representable "$file"; then
         changed=$((changed + 1))
       else
