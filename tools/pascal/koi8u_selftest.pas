@@ -122,19 +122,25 @@ begin
     for I := 0 to 255 do
       Check('круг байта ' + ShortString(IntToStr(I)), Back[I] = Byte(I));
 
-  { 5. Укра╖нське слово через обидва боки. }
-  Text := '╫анок ╖жа ╢вропа';
+  { 5. Джерело - явн╕ байти UTF-8, а не рядковий л╕терал: п╕сля переходу на
+    KOI8-U л╕терал у джерел╕ вже не UTF-8, ╕ перев╕ряти перетворення ним не
+    можна. Слово "╫анок ╢вропа" у UTF-8 - це 23 байти:
+    D2 90 D0 B0 D0 BD D0 BE D0 BA 20 D0 84 D0 B2 D1 80 D0 BE D0 BF D0 B0. }
+  Src[0] := $D2; Src[1] := $90; Src[2] := $D0; Src[3] := $B0;
+  Src[4] := $D0; Src[5] := $BD; Src[6] := $D0; Src[7] := $BE;
+  Src[8] := $D0; Src[9] := $BA; Src[10] := $20; Src[11] := $D0;
+  Src[12] := $84; Src[13] := $D0; Src[14] := $B2; Src[15] := $D1;
+  Src[16] := $80; Src[17] := $D0; Src[18] := $BE; Src[19] := $D0;
+  Src[20] := $BF; Src[21] := $D0; Src[22] := $B0;
   Written := 0;
-  for I := 1 to Length(Text) do
-    Src[I - 1] := Byte(Text[I]);
   Check('UTF-8 -> KOI8-U (кирилиця)',
-    Utf8ToKoi8u(@Src[0], Length(Text), @Back[0], SizeOf(Back), BackWritten));
+    Utf8ToKoi8u(@Src[0], 23, @Back[0], SizeOf(Back), BackWritten));
   Check('KOI8-U -> UTF-8 (кирилиця)',
     Koi8uToUtf8(@Back[0], BackWritten, @Utf[0], SizeOf(Utf), Written));
-  Check('текст зб╕га╓ться п╕сля круга', Written = Length(Text));
-  if Written = Length(Text) then
+  Check('текст зб╕га╓ться п╕сля кола KOI8-U', Written = 23);
+  if Written = 23 then
     for I := 0 to Written - 1 do
-      Check('байт тексту ' + ShortString(IntToStr(I)), Utf[I] = Byte(Text[I + 1]));
+      Check('байт тексту ' + ShortString(IntToStr(I)), Utf[I] = Src[I]);
 
   { 6. В╕дмови. }
   Src[0] := $C3; Src[1] := $28; { некоректне продовження }
