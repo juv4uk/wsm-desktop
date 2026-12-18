@@ -3,14 +3,14 @@
 # Verify that the syntax diagrams cover the grammar in README.
 set -eu
 
-# The source is ASCII-only (and therefore valid KOI8-U); the docs stay UTF-8.
-# Extract only ASCII production names, never match non-ASCII punctuation.
+# ASCII-only source is valid KOI8-U. The documentation remains UTF-8.
 export LC_ALL=C
 
 here=$(dirname "$0")
 root=$here/..
 readme=$root/README.md
 diagrams=$root/GRAMMAR-DIAGRAMS.md
+fence='\x60\x60\x60'
 
 [ -f "$readme" ] || { echo "FAIL: missing $readme"; exit 1; }
 [ -f "$diagrams" ] || { echo "FAIL: missing $diagrams"; exit 1; }
@@ -18,10 +18,10 @@ diagrams=$root/GRAMMAR-DIAGRAMS.md
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-sed -n '/^\x60\x60\x60ebnf/,/^\x60\x60\x60/p' "$readme" |
+sed -n "/^${fence}ebnf/,/^${fence}/p" "$readme" |
   grep -oE '^[a-z][a-z-]*' | sort -u >"$work/ebnf.txt"
 
-# Diagram productions start with an ASCII rule name followed by whitespace.
+# Diagram productions start with an ASCII rule name and whitespace.
 grep -E '^[a-z][a-z-]*[[:space:]]' "$diagrams" |
   cut -d' ' -f1 | sort -u >"$work/diagrams.txt"
 
