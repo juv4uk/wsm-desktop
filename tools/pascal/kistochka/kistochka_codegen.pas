@@ -49,6 +49,9 @@ const
     Більше — уже стек, а його Кісточка для cdecl не розкладає. }
   KISTOCHKA_CDECL_MAX_REGISTERS = 6;
   KISTOCHKA_MAX_MODULES = 32;
+  { Скільки рівнів вкладеності підпрограм Кісточка розрізняє. Глибше —
+    відмова, а не тихо хибна ланка. }
+  KISTOCHKA_MAX_STATIC_DEPTH = 8;
 
 type
   TCodeError = (
@@ -138,8 +141,9 @@ type
     Desc: LongInt;
   end;
 
-  { Де лежить значення: глобальне [r15], рамка [rbp] або адреса в рамці. }
-  TPlace = (plGlobal, plFrame, plReference);
+  { Де лежить значення: глобальне [r15], рамка [rbp], адреса в рамці або
+    рамка обвідної підпрограми (статична ланка; скільки кроків — Level). }
+  TPlace = (plGlobal, plFrame, plReference, plStatic);
 
   TSymbol = record
     { Адреса імені в тексті свого модуля. }
@@ -151,6 +155,9 @@ type
     IsConst: Boolean;
     Place: TPlace;
     Displacement: LongInt;
+    { Скільки статичних ланок пройти до рамки, де лежить значення:
+      0 — власна рамка, 1 — рамка безпосереднього батька. }
+    Level: LongInt;
     TypeId: TTypeId;
     ReadOnly: Boolean;
     ConstExpr: TExpr;
@@ -187,6 +194,20 @@ type
     { Скільки параметрів оголошено в заголовку; ParameterCount більший на
       кількість прихованих довжин відкритих масивів. }
     NamedCount: LongInt;
+    { Вкладеність: 0 — підпрограма модуля, 1 — вкладена в підпрограму
+      модуля тощо. Вкладена бачить рамку батька через статичну ланку. }
+    Level: LongInt;
+    ParentRoutine: LongInt;
+    { Слот рамки, де лежить вказівник на рамку батька (0 — ланки нема). }
+    StaticLinkSlot: LongInt;
+  end;
+
+  { Локальні змінні обвідної підпрограми на час компіляції вкладеної:
+    глобальний Locals тоді належить тій, що компілюється зараз. }
+  TStaticFrame = record
+    Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TSymbol;
+    Count: LongInt;
+    Routine: LongInt;
   end;
 
   TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer, dkSet);
@@ -274,6 +295,10 @@ var
   ModuleRoutineStart: LongInt;
   Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TSymbol;
   LocalCount: LongInt;
+  { Стек лексичних областей: StaticFrames[I] — локальні підпрограми рівня I. }
+  StaticFrames: array[0..KISTOCHKA_MAX_STATIC_DEPTH - 1] of TStaticFrame;
+  { Рівень підпрограми, яку компілюємо зараз. }
+  NestingLevel: LongInt;
   { -1 — головна програма. }
   Current: LongInt;
   { Скільки try-тіл зараз генерується. `exit` усередині них вийшов би з
@@ -1005,7 +1030,39 @@ begin
   InFunction := (Current >= 0) and Routines[Current].IsFunction;
 end;
 
-{ Ім'я у змінну чи сталу: локальна, Result, потім глобальна. }
+{ Змінна обвідної підпрограми: ім'я лексично видиме, але лежить у чужій
+  рамці. Беремо лише те, що справді лежить у рамці (звичайна змінна чи
+  параметр за значенням): посилання й сталі лишаються поза підмножиною,
+  щоб не згенерувати тихо хибний код. }
+function FindOuterSymbol(Node: TAstNodeId; Offset, Length: LongInt;
+  out Symbol: TSymbol): Boolean;
+var
+  I, K: LongInt;
+begin
+  FindOuterSymbol := False;
+  for I := NestingLevel - 1 downto 0 do
+    for K := StaticFrames[I].Count - 1 downto 0 do
+      if SameName(StaticFrames[I].Locals[K].Offset,
+         StaticFrames[I].Locals[K].Length, Offset, Length) then
+      begin
+        { Найближче лексичне ім'я затінює дальші області навіть тоді,
+          коли його різновид поки не підтриманий. Не перескакуємо через
+          var/out чи посилальний const-параметр до однойменної змінної
+          старшої області: це дало б тихо неправильне прив'язування. }
+        if StaticFrames[I].Locals[K].Place <> plFrame then
+        begin
+          Fail(ceUnsupported, Node);
+          Exit(False);
+        end;
+        Symbol := StaticFrames[I].Locals[K];
+        Symbol.Place := plStatic;
+        Symbol.Level := NestingLevel - I;
+        Exit(True);
+      end;
+end;
+
+{ Ім'я у змінну чи сталу: локальна, змінна обвідної підпрограми, Result,
+  потім глобальна. }
 function FindSymbol(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
 var
   Index, Offset, Length: LongInt;
@@ -1018,6 +1075,10 @@ begin
     Symbol := Locals[Index];
     Exit(True);
   end;
+  if FindOuterSymbol(Node, Offset, Length, Symbol) then
+    Exit(True);
+  if Failure <> ceNone then
+    Exit(False);
   { У тілі функції її власне ім'я — те саме, що Result: FPC дозволяє і
     `F := 1`, і `Descs[F] := ...` з читанням результату. Без цієї гілки
     читання імені в індексі відмовляло ceTypeMismatch. }
@@ -1030,6 +1091,7 @@ begin
     Symbol.Offset := PtrInt(Text) + Offset;
     Symbol.Length := Length;
     Symbol.IsConst := False;
+    Symbol.Level := 0;
     if Routines[Current].ResultByRef then
     begin
       { Результат-запис: читаємо через прихований вказівник, який
@@ -1067,24 +1129,50 @@ end;
 
 { ---------- доступ до змінних ---------- }
 
-{ Команда з операндом пам'яті [r15+d], [rbp+d] або [[rbp+d]]. Регістр —
-  завжди rax (поле reg = 0), інші випадки задають Reg. }
+{ r10 := вказівник на рамку підпрограми Level рівнів вище поточної.
+  Ланцюг ланок: кожна рамка тримає батьківську у своєму слоті. }
+procedure EmitStaticFrame(Level: LongInt);
+var
+  I, R: LongInt;
+begin
+  Emit3($49, $89, $EA);                  { mov r10, rbp }
+  R := Current;
+  for I := 1 to Level do
+  begin
+    Emit3($4D, $8B, $92);                { mov r10, [r10+d32] }
+    EmitNumber(LongWord(Routines[R].StaticLinkSlot), 4);
+    R := Routines[R].ParentRoutine;
+  end;
+end;
+
+{ Команда з операндом пам'яті [r15+d], [rbp+d], [[rbp+d]] або [[r10+d]].
+  Регістр — завжди rax (поле reg = 0), інші випадки задають Reg. }
 procedure MemoryInstruction(Prefix66, Wide: Boolean; Opcode1, Opcode2: Byte;
-  Reg: Byte; Place: TPlace; Displacement: LongInt);
+  Reg: Byte; Place: TPlace; Displacement: LongInt; Level: LongInt);
 var
   Rex: Byte;
 begin
+  if Level > 0 then
+    EmitStaticFrame(Level);
   if Place = plReference then
   begin
-    Emit3($48, $8B, $8D);                { mov rcx, [rbp+d32] }
-    EmitNumber(LongWord(Displacement), 4);
+    if Level > 0 then
+    begin
+      Emit3($49, $8B, $8A);              { mov rcx, [r10+d32] }
+      EmitNumber(LongWord(Displacement), 4);
+    end
+    else
+    begin
+      Emit3($48, $8B, $8D);              { mov rcx, [rbp+d32] }
+      EmitNumber(LongWord(Displacement), 4);
+    end;
   end;
   if Prefix66 then
     Emit($66);
   Rex := 0;
   if Wide then
     Rex := $48;
-  if Place = plGlobal then
+  if Place in [plGlobal, plStatic] then
     Rex := Rex or $41;
   if Rex <> 0 then
     Emit(Rex);
@@ -1095,12 +1183,14 @@ begin
     plGlobal: Emit($87 or (Reg shl 3));
     plFrame: Emit($85 or (Reg shl 3));
     plReference: Emit($01 or (Reg shl 3));
+    plStatic: Emit($82 or (Reg shl 3));
   end;
   if Place <> plReference then
     EmitNumber(LongWord(Displacement), 4);
 end;
 
-procedure EmitLoad(T: TTypeId; Place: TPlace; Displacement: LongInt);
+procedure EmitLoad(T: TTypeId; Place: TPlace; Displacement: LongInt;
+  Level: LongInt);
 begin
   { Запис і читання того самого слота поспіль: значення вже в rax, тож
     читати пам'ять зайве — лишається тільки розширити його до розрядності
@@ -1129,33 +1219,34 @@ begin
   end;
   case T of
     ttByte, ttBoolean, ttChar:
-      MemoryInstruction(False, False, $0F, $B6, 0, Place, Displacement);
+      MemoryInstruction(False, False, $0F, $B6, 0, Place, Displacement, Level);
     ttShortInt:
-      MemoryInstruction(False, True, $0F, $BE, 0, Place, Displacement);
+      MemoryInstruction(False, True, $0F, $BE, 0, Place, Displacement, Level);
     ttWord:
-      MemoryInstruction(False, False, $0F, $B7, 0, Place, Displacement);
+      MemoryInstruction(False, False, $0F, $B7, 0, Place, Displacement, Level);
     ttSmallInt:
-      MemoryInstruction(False, True, $0F, $BF, 0, Place, Displacement);
+      MemoryInstruction(False, True, $0F, $BF, 0, Place, Displacement, Level);
     ttLongWord:
-      MemoryInstruction(False, False, $8B, 0, 0, Place, Displacement);
+      MemoryInstruction(False, False, $8B, 0, 0, Place, Displacement, Level);
     ttLongInt:
-      MemoryInstruction(False, True, $63, 0, 0, Place, Displacement);
+      MemoryInstruction(False, True, $63, 0, 0, Place, Displacement, Level);
   else
-    MemoryInstruction(False, True, $8B, 0, 0, Place, Displacement);
+    MemoryInstruction(False, True, $8B, 0, 0, Place, Displacement, Level);
   end;
 end;
 
-procedure EmitStore(T: TTypeId; Place: TPlace; Displacement: LongInt);
+procedure EmitStore(T: TTypeId; Place: TPlace; Displacement: LongInt;
+  Level: LongInt);
 begin
   case T of
     ttByte, ttBoolean, ttChar, ttShortInt:
-      MemoryInstruction(False, False, $88, 0, 0, Place, Displacement);
+      MemoryInstruction(False, False, $88, 0, 0, Place, Displacement, Level);
     ttWord, ttSmallInt:
-      MemoryInstruction(True, False, $89, 0, 0, Place, Displacement);
+      MemoryInstruction(True, False, $89, 0, 0, Place, Displacement, Level);
     ttLongWord, ttLongInt:
-      MemoryInstruction(False, False, $89, 0, 0, Place, Displacement);
+      MemoryInstruction(False, False, $89, 0, 0, Place, Displacement, Level);
   else
-    MemoryInstruction(False, True, $89, 0, 0, Place, Displacement);
+    MemoryInstruction(False, True, $89, 0, 0, Place, Displacement, Level);
   end;
   LastStoreEnd := Size;
   LastStorePlace := Place;
@@ -1163,12 +1254,16 @@ begin
   LastStoreType := T;
 end;
 
-procedure EmitAddress(Place: TPlace; Displacement: LongInt);
+procedure EmitAddress(Place: TPlace; Displacement: LongInt;
+  Level: LongInt);
 begin
+  if Level > 0 then
+    EmitStaticFrame(Level);
   case Place of
     plGlobal: Emit3($49, $8D, $87);      { lea rax, [r15+d32] }
     plFrame: Emit3($48, $8D, $85);       { lea rax, [rbp+d32] }
     plReference: Emit3($48, $8B, $85);   { mov rax, [rbp+d32] }
+    plStatic: Emit3($49, $8D, $82);      { lea rax, [r10+d32] }
   end;
   EmitNumber(LongWord(Displacement), 4);
 end;
@@ -1221,9 +1316,9 @@ begin
   if InFunction then
   begin
     if Routines[Current].ResultByRef then
-      EmitLoad(ttInt64, plFrame, 16 + 8 * Routines[Current].ParameterCount)
+      EmitLoad(ttInt64, plFrame, 16 + 8 * Routines[Current].ParameterCount, 0)
     else
-      EmitLoad(StoreType(Routines[Current].ResultDesc), plFrame, ResultSlot);
+      EmitLoad(StoreType(Routines[Current].ResultDesc), plFrame, ResultSlot, 0);
   end;
   Emit3($48, $89, $EC);                  { mov rsp, rbp }
   Emit2($5D, $C3);                       { pop rbp; ret }
@@ -2284,7 +2379,7 @@ begin
         Fail(ceTypeMismatch, Node)
       else
       begin
-        EmitAddress(Symbol.Place, Symbol.Displacement);
+        EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
         D := Symbol.Desc;
         Writable := not (Symbol.ReadOnly or
           IsLoopVariable(Symbol.Place, Symbol.Displacement));
@@ -2561,6 +2656,46 @@ begin
   end;
 end;
 
+{ Чи Target — сама підпрограма Start або її предок. }
+function IsAncestor(Start, Target: LongInt): Boolean;
+var
+  R: LongInt;
+begin
+  R := Start;
+  while R >= 0 do
+  begin
+    if R = Target then
+      Exit(True);
+    R := Routines[R].ParentRoutine;
+  end;
+  IsAncestor := False;
+end;
+
+{ r10 := рамка батька підпрограми Callee. Виклик із самої обвідної
+  підпрограми — це rbp; із сусідньої вкладеної — її власна ланка, далі
+  ланцюгом угору. }
+procedure EmitStaticLink(Callee: LongInt);
+var
+  Target, Cur: LongInt;
+begin
+  Target := Routines[Callee].ParentRoutine;
+  Cur := Current;
+  if Cur = Target then
+  begin
+    Emit3($49, $89, $EA);                { mov r10, rbp }
+    Exit;
+  end;
+  Emit3($4C, $8B, $95);                  { mov r10, [rbp+d32] }
+  EmitNumber(LongWord(Routines[Cur].StaticLinkSlot), 4);
+  Cur := Routines[Cur].ParentRoutine;
+  while (Cur >= 0) and (Cur <> Target) do
+  begin
+    Emit3($4D, $8B, $92);                { mov r10, [r10+d32] }
+    EmitNumber(LongWord(Routines[Cur].StaticLinkSlot), 4);
+    Cur := Routines[Cur].ParentRoutine;
+  end;
+end;
+
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
   Count, I, OpenCount, D: LongInt;
@@ -2619,9 +2754,22 @@ begin
   if Routines[Routine].IsAsm then
     for I := Count - 1 downto 0 do
       EmitPopArgument(I);
+  { Вкладена підпрограма бачить рамку батька через статичну ланку в r10.
+    Ставимо її останньою: обчислення аргументів могли викликати інші
+    підпрограми й перезаписати r10. Виклик ззовні лексичної області —
+    відмова, а не ланка в нікуди. }
+  if Routines[Routine].Level > 0 then
+  begin
+    if not IsAncestor(Current, Routines[Routine].ParentRoutine) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    EmitStaticLink(Routine);
+  end;
   if UseVia then
   begin
-    EmitLoad(ttInt64, Via.Place, Via.Displacement);
+    EmitLoad(ttInt64, Via.Place, Via.Displacement, Via.Level);
     Emit2($FF, $D0);                     { call rax }
   end
   else
@@ -2665,10 +2813,12 @@ end;
 function CalledRoutine(Name: TAstNodeId): LongInt;
 var
   Offset, Length: LongInt;
+  Shadow: TSymbol;
 begin
   CalledRoutine := -1;
   NameSpan(Name, Offset, Length);
-  if (FindLocal(Offset, Length) < 0) and (FindGlobal(Offset, Length) < 0) then
+  if (FindLocal(Offset, Length) < 0) and (FindGlobal(Offset, Length) < 0) and
+     not FindOuterSymbol(Name, Offset, Length, Shadow) then
     CalledRoutine := FindRoutine(Offset, Length);
 end;
 
@@ -3405,7 +3555,7 @@ begin
       begin
         Disp := 16 + 8 * (Routines[Current].ParameterCount - 1 -
           Routines[Current].HiddenOf[Index]);
-        EmitLoad(ttInt64, plFrame, Disp);
+        EmitLoad(ttInt64, plFrame, Disp, 0);
         if NameIs(Callee, 'high') then
         begin
           LoadImmediate(2, 1);
@@ -3631,12 +3781,13 @@ begin
           Fail(ceUnsupported, Node)
         else if Symbol.TypeId <> ttNone then
         begin
-          EmitLoad(StoreType(Symbol.Desc), Symbol.Place, Symbol.Displacement);
+          EmitLoad(StoreType(Symbol.Desc), Symbol.Place, Symbol.Displacement,
+            Symbol.Level);
           Result := ExprOfDesc(Symbol.Desc);
         end
         else if IsPointerDesc(Symbol.Desc) then
         begin
-          EmitLoad(ttInt64, Symbol.Place, Symbol.Displacement);
+          EmitLoad(ttInt64, Symbol.Place, Symbol.Displacement, Symbol.Level);
           Result := ExprOfDesc(Symbol.Desc);
         end
         else
@@ -3715,7 +3866,7 @@ procedure Statement(Node: TAstNodeId); forward;
 
 procedure StoreTo(const Symbol: TSymbol);
 begin
-  EmitStore(Symbol.TypeId, Symbol.Place, Symbol.Displacement);
+  EmitStore(Symbol.TypeId, Symbol.Place, Symbol.Displacement, Symbol.Level);
 end;
 
 { Inc(x) / Inc(x, n) і Dec над будь-яким цілим місцем. }
@@ -4036,7 +4187,7 @@ begin
           { Для результату-запису окремого слота немає: прихований вказівник
             на призначення приходить додатковим аргументом, одразу за
             звичайними (так його читає і FindSymbol, і EmitReturn). }
-          EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount);
+          EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount, 0);
           Emit($50);                   { push адреси призначення }
           ResultDestPending := True;
           Invoke(Routine, Arg2, ValueNode);
@@ -4048,7 +4199,7 @@ begin
           { Exit(T) для змінної-запису — те саме ціле копіювання, що й
             R := T: джерело через Designator, призначення — прихований
             вказівник результату. }
-          EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount);
+          EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount, 0);
           Emit($50);                   { push адреси призначення }
           Designator(ValueNode, ArgDesc, ArgWritable);
           if Failure <> ceNone then
@@ -4073,7 +4224,7 @@ begin
       else
       begin
         ExpressionForDesc(Argument, Routines[Current].ResultDesc);
-        EmitStore(StoreType(Routines[Current].ResultDesc), plFrame, ResultSlot);
+        EmitStore(StoreType(Routines[Current].ResultDesc), plFrame, ResultSlot, 0);
       end;
     end;
     if Current >= 0 then
@@ -4176,7 +4327,7 @@ begin
       Fail(ceTypeMismatch, First);
       Exit;
     end;
-    EmitAddress(Symbol.Place, Symbol.Displacement);
+    EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
     D := Symbol.Desc;
     Writable := not (Symbol.ReadOnly or
       IsLoopVariable(Symbol.Place, Symbol.Displacement));
@@ -4450,6 +4601,7 @@ begin
   end;
   { Лічильник — ціла змінна: у підпрограмі лише локальна, у програмі глобальна. }
   if Symbol.IsConst or Symbol.ReadOnly or (Symbol.Place = plReference) or
+     (Symbol.Place = plStatic) or
      not IsInteger(Symbol.TypeId) or IsLoopVariable(Symbol.Place,
        Symbol.Displacement) or ((Current >= 0) and (Symbol.Place = plGlobal)) or
      (LoopCount >= MaxLoops) then
@@ -4492,7 +4644,7 @@ begin
   EnterLoop(-1);
 
   Head := Size;
-  EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement);
+  EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement, Symbol.Level);
   Emit4($48, $3B, $04, $24);             { cmp rax, [rsp] }
   if Unsigned then
   begin
@@ -4508,7 +4660,7 @@ begin
   { continue у for переходить до кроку лічильника, а не до перевірки умови. }
   LandContinues;
   { Після останньої ітерації лічильник не міняємо: інакше Byte переповнився б. }
-  EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement);
+  EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement, Symbol.Level);
   Emit4($48, $3B, $04, $24);
   Done := Jump($0F, $84);                { je }
   if Descending then
@@ -5944,6 +6096,7 @@ begin
   Result.IsConst := False;
   Result.Place := plGlobal;
   Result.Displacement := 0;
+  Result.Level := 0;
   Result.TypeId := ttNone;
   Result.Desc := 0;
   Result.ReadOnly := False;
@@ -6222,7 +6375,7 @@ begin
     ExpressionForDesc(Item, ElemDesc);
     if Failure = ceNone then
       EmitStore(StoreType, plGlobal,
-        Symbol.Displacement + I * Descs[ElemDesc].Size);
+        Symbol.Displacement + I * Descs[ElemDesc].Size, 0);
     Inc(I);
     Item := Tree^.Nodes[Item].NextSibling;
   end;
@@ -6274,7 +6427,7 @@ begin
   Start := Size;
   ExpressionForDesc(Value, D);
   if Failure = ceNone then
-    EmitStore(ttInt64, plGlobal, Symbol.Displacement);
+    EmitStore(ttInt64, plGlobal, Symbol.Displacement, 0);
   Emit($C3);                             { ret }
   Land(Skip);
   InitThunk[InitCount] := Start;
@@ -6616,10 +6769,39 @@ begin
   DeclareRoutineHeader := Current;
 end;
 
+{ Повернути локальні батька після компіляції вкладеної підпрограми:
+  вкладена писала в той самий глобальний Locals з нуля. }
+procedure RestoreStaticFrame(Routine: LongInt);
+var
+  I, K: LongInt;
+begin
+  I := Routines[Routine].Level;
+  for K := 0 to StaticFrames[I].Count - 1 do
+    Locals[K] := StaticFrames[I].Locals[K];
+end;
+
+{ Запам'ятати локальні батька на час компіляції вкладеної підпрограми. }
+procedure SaveStaticFrame(Routine, Node: LongInt);
+var
+  I, K: LongInt;
+begin
+  I := Routines[Routine].Level;
+  if I >= KISTOCHKA_MAX_STATIC_DEPTH then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  StaticFrames[I].Count := LocalCount;
+  StaticFrames[I].Routine := Routine;
+  for K := 0 to LocalCount - 1 do
+    StaticFrames[I].Locals[K] := Locals[K];
+end;
+
 procedure CompileRoutine(Node: TAstNodeId);
 var
   Name, Child, Part, TypeNode, Body: TAstNodeId;
   I, Count, FrameSlots, Operation, SavedCurrent, SavedLocalCount: LongInt;
+  SavedNesting, SavedResultSlot: LongInt;
   Symbol: TSymbol;
   D: LongInt;
   IsForwardDecl: Boolean;
@@ -6638,6 +6820,14 @@ begin
     Current := -1;
     Exit;
   end;
+  { Рівень вкладеності відомий лише тут: заголовки модуля оголошує
+    окремий прохід, а вкладені — цей. }
+  Routines[Current].Level := NestingLevel;
+  if NestingLevel > 0 then
+    Routines[Current].ParentRoutine := StaticFrames[NestingLevel - 1].Routine
+  else
+    Routines[Current].ParentRoutine := -1;
+  Routines[Current].StaticLinkSlot := 0;
   Name := Tree^.Nodes[Node].FirstChild;
   IsForwardDecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0;
   if IsForwardDecl then
@@ -6647,11 +6837,18 @@ begin
     Current := -1;
     Exit;
   end;
-  Routines[Current].Position := Size;
-  { Виклики, зроблені до появи тіла, тепер мають адресу. }
-  for I := 0 to CallFixCount - 1 do
-    if CallFixRoutine[I] = Current then
-      Patch(CallFixPosition[I], Size - (CallFixPosition[I] + 4));
+  { Вкладена підпрограма тримає в рамці ланку на рамку батька: один
+    восьмибайтовий слот перед змінними. }
+  if NestingLevel > 0 then
+  begin
+    Inc(FrameSlots);
+    if FrameSlots * 8 > MaxFrame then
+    begin
+      Fail(ceTooLarge, Node);
+      Exit;
+    end;
+    Routines[Current].StaticLinkSlot := -8 * FrameSlots;
+  end;
   { Останній аргумент лежить найближче: [rbp+16]. }
   Count := 0;
   Part := Tree^.Nodes[Name].NextSibling;
@@ -6706,13 +6903,27 @@ begin
           { Вкладена підпрограма. Компілюємо її тут, зберігаючи стан
             батька: Current і LocalCount глобальні, і без відновлення
             батько втратив би власну рамку.
-            Захоплення зовнішніх змінних поки НЕ підтримується:
-            FindSymbol не проходить лексичні області, тож така спроба
-            впаде з ceUnknownName, а не дасть тихо хибний код. }
+            Захоплення змінних за значенням проходить через статичну
+            ланку; непідтримані посилальні параметри відхиляє
+            FindOuterSymbol, не перестрибуючи через лексичне затінення. }
           SavedCurrent := Current;
           SavedLocalCount := LocalCount;
-          CompileRoutine(Child);
+          SavedResultSlot := ResultSlot;
+          SaveStaticFrame(SavedCurrent, Child);
+          if Failure = ceNone then
+          begin
+            SavedNesting := NestingLevel;
+            NestingLevel := Routines[SavedCurrent].Level + 1;
+            CompileRoutine(Child);
+            NestingLevel := SavedNesting;
+          end;
+          { DeclareRoutineHeader вкладеної функції змінює глобальний
+            ResultSlot. Після повернення батько має знову бачити власний
+            слот результату, зокрема коли дитина повертає запис. }
+          ResultSlot := SavedResultSlot;
           Current := SavedCurrent;
+          if Failure = ceNone then
+            RestoreStaticFrame(SavedCurrent);
           LocalCount := SavedLocalCount;
         end;
       akCompoundStatement: Body := Child;
@@ -6748,6 +6959,14 @@ begin
   if Failure <> ceNone then
     Exit;
 
+  { Адреса тіла — там, де починається код, а не там, де почався розбір:
+    вкладені підпрограми емітуються раніше за пролог батька. Інакше виклик
+    батька стрибав би в першу вкладену. }
+  Routines[Current].Position := Size;
+  for I := 0 to CallFixCount - 1 do
+    if CallFixRoutine[I] = Current then
+      Patch(CallFixPosition[I], Size - (CallFixPosition[I] + 4));
+
   if AsmRoutine then
   begin
     { assembler; nostackframe: без пролога й епілога, `ret` пише автор. }
@@ -6763,6 +6982,12 @@ begin
   Emit3($48, $81, $EC);                  { sub rsp, imm32 }
   EmitNumber(16 * ((8 * FrameSlots + 15) div 16), 4);
   EmitZeroSlots(plFrame, FrameSlots);
+  if Routines[Current].Level > 0 then
+  begin
+    { r10 прийшов від викликача: тримаємо рамку батька в своєму слоті. }
+    Emit3($4C, $89, $95);                { mov [rbp+d32], r10 }
+    EmitNumber(LongWord(Routines[Current].StaticLinkSlot), 4);
+  end;
   Statement(Body);
   EmitReturn;
   Current := -1;
@@ -7004,6 +7229,7 @@ begin
   Unused := 0;
   CompilingModule := Index;
   ModuleRoutineStart := RoutineCount;
+  NestingLevel := 0;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
   Tree := Modules[Index].Arena;
@@ -7108,6 +7334,7 @@ begin
   SigCount := 0;
   ViaActive := False;
   LocalCount := 0;
+  NestingLevel := 0;
   LoopCount := 0;
   LoopNest := 0;
   BreakCount := 0;
