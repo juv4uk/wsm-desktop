@@ -34,7 +34,7 @@ function PathExistsNoFollow(const Path: string): Boolean;
 function IsRegularFile(const Path: string): Boolean;
 function IsExec(const Path: string): Boolean;
 function LinkTarget(const Path: string): string;
-function ByteLess(const A, B: string): Integer;
+function ByteLess(const A, B: RawByteString): Integer;
 { Видаляє дерево, не ходячи за символьними посиланнями. }
 procedure RemoveTree(const Dir: string);
 
@@ -155,7 +155,7 @@ begin
 {$ENDIF}
 end;
 
-function ByteLess(const A, B: string): Integer;
+function ByteLess(const A, B: RawByteString): Integer;
 var
   I, CommonLength: SizeInt;
 begin
