@@ -1515,6 +1515,22 @@ begin
     Exit;
   end;
 
+  { Break і Continue у FPC — не зарезервовані слова, а стандартні
+    підпрограми, тож лексер лишає їх ідентифікаторами. Розпізнаємо їх тут, у
+    позиції оператора: інакше вони розбиралися б як виклик невідомого імені. }
+  if AsmTokenIsWord(P, P.Current, 'break') or
+     AsmTokenIsWord(P, P.Current, 'continue') then
+  begin
+    if AsmTokenIsWord(P, P.Current, 'break') then
+      NodeKind := akBreakStatement
+    else
+      NodeKind := akContinueStatement;
+    AstEnter(P, NodeKind, NodeId, PreviousParent);
+    Advance(P);
+    AstLeave(P, NodeId, PreviousParent);
+    Exit;
+  end;
+
   case P.Current.Kind of
     tkIdentifier: NodeKind := akAssignment;
     tkIf: NodeKind := akIfStatement;
