@@ -1,0 +1,22 @@
+name: KOI8-U mass Pascal source migration
+
+on:
+  push:
+    branches:
+      - agent/koi8u-mass-source-20261218
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Convert tracked Pascal sources to KOI8-U
+        shell: bash
+        run: bash tools/pascal/migrate-koi8u-sources.sh
