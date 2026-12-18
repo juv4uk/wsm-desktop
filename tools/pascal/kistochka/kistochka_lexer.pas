@@ -471,6 +471,14 @@ begin
     Base := 16;
     Advance(L);
   end
+  else if At(L, 0) = '&' then
+  begin
+    { Вісімковий літерал: &755 — це 493. Саме ним kistochka.lpr
+      ставить права на образ, і через нього саморозбір упирався
+      в рядок 527. }
+    Base := 8;
+    Advance(L);
+  end
   else
   begin
     { Free Pascal also accepts hexadecimal literals with an H suffix, e.g. 70h. }
@@ -498,7 +506,12 @@ begin
     else
     begin
       if IsHexDigit(C) then
-        Digit := HexValue(C)
+      begin
+        Digit := HexValue(C);
+        { У вісімковій базі 8 і 9 — уже не цифри. }
+        if (Base = 8) and (Digit > 7) then
+          KeepReading := False;
+      end
       else
         KeepReading := False;
     end;
@@ -714,7 +727,7 @@ begin
     Result := ReadIdentifier(L);
     Exit;
   end;
-  if IsDigit(C) or (C = '$') then
+  if IsDigit(C) or (C = '$') or (C = '&') then
   begin
     Result := ReadInteger(L);
     Exit;
