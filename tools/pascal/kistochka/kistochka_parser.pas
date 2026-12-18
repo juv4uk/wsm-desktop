@@ -225,10 +225,27 @@ begin
   end;
 end;
 
-procedure ParseArrayBounds(var P: TParser);
+{ Межі масиву — або пари `низ..верх`, або єдиний тип-індекс
+  `array[TEnum] of T` (OrdinalType). Другий випадок позначаємо в Value
+  вузла масиву: межі бере кодогенератор із діапазону значень переліку.
+  Індекс-тип мусить бути голим іменем; усе інше лишається відмовою. }
+procedure ParseArrayBounds(var P: TParser; ArrayNode: TAstNodeId);
+var
+  SingleIndexType: Boolean;
 begin
+  SingleIndexType := P.Current.Kind = tkIdentifier;
   ParseExpression(P);
-  Expect(P, tkRange);
+  if P.Failed then
+    Exit;
+  if P.Current.Kind <> tkRange then
+  begin
+    if not SingleIndexType then
+      SetFailure(P, peUnexpectedToken)
+    else if (P.Ast <> nil) and (ArrayNode <> KISTOCHKA_AST_NO_NODE) then
+      P.Ast^.Nodes[ArrayNode].Value := KISTOCHKA_ARRAY_INDEX_TYPE;
+    Exit;
+  end;
+  Advance(P);
   ParseExpression(P);
   while not P.Failed and (P.Current.Kind = tkComma) do
   begin
@@ -333,7 +350,7 @@ begin
         else
         begin
           Expect(P, tkLBracket);
-          ParseArrayBounds(P);
+          ParseArrayBounds(P, NodeId);
           Expect(P, tkRBracket);
           Expect(P, tkOf);
           ParseTypeSpec(P);
@@ -411,6 +428,46 @@ begin
     AsmTokenIsWord(P, P.Current, 'finalization');
 end;
 
+{ Чи всередині дужок, що починаються з поточної '(' , є кома верхнього
+  рівня. Потрібно, щоб відрізнити список елементів сталого масиву
+  `(a, b, c)` від звичайного виразу в дужках `(a + b) * c`, коли тип
+  записано іменем, а не `array[..]` inline. }
+function ParenHoldsComma(const P: TParser): Boolean;
+var
+  I, Depth: LongInt;
+  C: Char;
+  InString: Boolean;
+begin
+  ParenHoldsComma := False;
+  if P.Current.Kind <> tkLParen then
+    Exit;
+  I := P.Current.Offset;
+  Depth := 0;
+  InString := False;
+  while I < P.Lexer.SourceLength do
+  begin
+    C := P.Lexer.Source[I];
+    if InString then
+    begin
+      if C = '''' then
+        InString := False;
+    end
+    else if C = '''' then
+      InString := True
+    else if C = '(' then
+      Inc(Depth)
+    else if C = ')' then
+    begin
+      Dec(Depth);
+      if Depth = 0 then
+        Exit;
+    end
+    else if (C = ',') and (Depth = 1) then
+      Exit(True);
+    Inc(I);
+  end;
+end;
+
 procedure ParseConstSection(var P: TParser);
 var
   NodeId, PreviousParent, DeclId, DeclPreviousParent: TAstNodeId;
@@ -431,6 +488,11 @@ begin
       ParseTypeSpec(P);
     end;
     Expect(P, tkEqual);
+    { Іменований тип, що виявиться масивом: `TPattern = array[..]`.
+      Без цього `const X: TPattern = (0, 0, ...)` падало на комі.
+      Розгляд — уже після `=`, коли поточна лексема справді `(`. }
+    if not IsArrayType then
+      IsArrayType := ParenHoldsComma(P);
     if IsArrayType and (P.Current.Kind = tkLParen) then
     begin
       { Сталий масив: (e1, e2, ...) — кожен елемент окремим виразом після типу. }
@@ -1099,12 +1161,17 @@ begin
   case P.Current.Kind of
     tkLBracket:
       begin
-        { Конструктор множини: [a, b, c] або []. }
+        { Конструктор множини: [a, b, c], [lo..hi] або []. }
         AstEnter(P, akSetLiteral, NodeId, PreviousParent);
         Advance(P);
         while not P.Failed and (P.Current.Kind <> tkRBracket) do
         begin
           ParseExpression(P);
+          if not P.Failed and (P.Current.Kind = tkRange) then
+          begin
+            Advance(P);
+            ParseExpression(P);
+          end;
           if P.Current.Kind = tkComma then
             Advance(P)
           else if P.Current.Kind <> tkRBracket then
@@ -1243,6 +1310,12 @@ begin
     begin
       StartOffset := P.Current.Offset;
       AstEnter(P, akExpression, NodeId, PreviousParent);
+      { Обгортка виразу — не оператор: AstEnter записав би сюди поточну
+        лексему, і для `S := [a, b]` вона збіглася б із tkLBracket, тобто
+        з ознакою вузла-множини. Тоді згортка стала б читати нащадків
+        обгортки як елементи множини. }
+      if NodeId <> KISTOCHKA_AST_NO_NODE then
+        P.Ast^.Nodes[NodeId].OperatorCode := 0;
     end;
   end;
 
@@ -1251,23 +1324,28 @@ begin
     ParseSimpleExpression(P);
     if not P.Failed and (P.Current.Kind = tkIn) then
     begin
-      { X in [a, b, lo..hi] }
+      { X in [a, b, lo..hi] або X in S (множина-значення). }
       Advance(P);
-      Expect(P, tkLBracket);
-      while not P.Failed and (P.Current.Kind <> tkRBracket) do
+      if P.Current.Kind = tkLBracket then
       begin
-        ParseSimpleExpression(P);
-        if not P.Failed and (P.Current.Kind = tkRange) then
+        Expect(P, tkLBracket);
+        while not P.Failed and (P.Current.Kind <> tkRBracket) do
         begin
-          Advance(P);
           ParseSimpleExpression(P);
+          if not P.Failed and (P.Current.Kind = tkRange) then
+          begin
+            Advance(P);
+            ParseSimpleExpression(P);
+          end;
+          if not P.Failed and (P.Current.Kind = tkComma) then
+            Advance(P)
+          else if not P.Failed and (P.Current.Kind <> tkRBracket) then
+            SetFailure(P, peUnexpectedToken);
         end;
-        if not P.Failed and (P.Current.Kind = tkComma) then
-          Advance(P)
-        else if not P.Failed and (P.Current.Kind <> tkRBracket) then
-          SetFailure(P, peUnexpectedToken);
-      end;
-      Expect(P, tkRBracket);
+        Expect(P, tkRBracket);
+      end
+      else
+        ParseSimpleExpression(P);
     end
     else if not P.Failed and
       ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
