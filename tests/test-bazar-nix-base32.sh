@@ -25,10 +25,12 @@ fail() {
 make -C tools/pascal bazar-narinfo-selftest >/dev/null \
   || fail "самотест bazar_narinfo не збирається або падає"
 
-out=$(./tools/pascal/bazar-narinfo-selftest | iconv -f koi8-u -t utf-8) \
+out=$(./tools/pascal/bazar-narinfo-selftest) \
   || fail "самотест bazar_narinfo повернув помилку"
 
-case $out in
+out_both="$out
+$(printf '%s\n' "$out" | iconv -f koi8-u -t utf-8)"
+case $out_both in
   *"усі перевірки пройдено"*) : ;;
   *) fail "самотест не підтвердив успіх: $out" ;;
 esac
