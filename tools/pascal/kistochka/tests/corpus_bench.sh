@@ -5,7 +5,10 @@
 #
 # На кожен файл міряємо два режими:
 #   розбір — `kistochka ФАЙЛ` (драйвер лише розбирає й виходить 0);
-#   повний — `kistochka -o ВИХІД ФАЙЛ` (розбір плюс кодогенерація).
+#   повний — `kistochka -o ВИХІД ФАЙЛ` (розбір плюс кодогенерація). Для
+#            файлів-модулів драйвер відмовляє («це не програма»), тому їхній
+#            повний прогін іде через пробну програму `uses <модуль>`: інакше
+#            мірявся б не кодогенератор, а сама відмова драйвера.
 # Окремого числа «вартість кодогенерації» поки не друкуємо: поки більшість
 # файлів ядра відмовляє в кодогенерації, різниця мірила б шлях до відмови,
 # а не саму кодогенерацію. Коли покриття виросте, різницю можна буде
@@ -83,6 +86,7 @@ total_median_ns=0
 full_accepted=0
 full_stable=0
 full_total_median_ns=0
+full_units=0
 
 # measure ПРЕФІКС КОМАНДА...
 # Виконує команду $runs разів, збирає зразки в $work/ПРЕФІКС.samples і
@@ -144,7 +148,31 @@ for source in "$corpus"/*.pas; do
     echo "$name: розбір успішний $parse_ok/$runs, відмов $parse_failed/$runs"
   fi
 
-  set -- $(measure full "$kistochka" -o "$work/image" "$source")
+  # Драйвер створює код лише для program, тож для unit-файла повний прогін
+  # іде через пробну програму; сам модуль знаходиться через -Fu каталогу.
+  full_target=$source
+  full_extra=
+  if grep -qiE '^[[:space:]]*unit[[:space:]]' "$source"; then
+    unit_name=$(sed -n 's/^[[:space:]]*[Uu][Nn][Ii][Tt][[:space:]]\{1,\}\([A-Za-z_][A-Za-z0-9_.]*\).*/\1/p' "$source" | sed -n '1p')
+    if [ -n "$unit_name" ]; then
+      full_units=$((full_units + 1))
+      probe_name=$(printf '%s' "$unit_name" | tr '.' '_')
+      mkdir -p "$work/probe"
+      full_target=$work/probe/${probe_name}_probe.pas
+      {
+        printf 'program %s_probe;\n' "$probe_name"
+        printf 'uses %s;\n' "$unit_name"
+        printf 'begin\nend.\n'
+      } > "$full_target"
+      full_extra=-Fu
+    fi
+  fi
+
+  if [ -n "$full_extra" ]; then
+    set -- $(measure full "$kistochka" -o "$work/image" "$full_extra" "$corpus" "$full_target")
+  else
+    set -- $(measure full "$kistochka" -o "$work/image" "$full_target")
+  fi
   full_med=$1
   full_min=$2
   full_max=$3
@@ -189,5 +217,5 @@ if [ -s "$work/full.failure" ]; then
   cat "$work/full.failure"
 fi
 
-echo "CORPUS_BENCH files=$files accepted=$accepted stable=$stable total_median_ns=$total_median_ns full_accepted=$full_accepted full_stable=$full_stable full_total_median_ns=$full_total_median_ns time_unit=ns runs=$runs"
+echo "CORPUS_BENCH files=$files accepted=$accepted stable=$stable total_median_ns=$total_median_ns full_accepted=$full_accepted full_stable=$full_stable full_total_median_ns=$full_total_median_ns full_units=$full_units time_unit=ns runs=$runs"
 echo "::notice title=Кісточка: час на корпусі::розбір $accepted/$files прийнято, $stable/$files стабільно; повний прогін $full_accepted/$files, $full_stable/$files стабільно; сума файлових медіан $(format_ms "$total_median_ns") мс / $(format_ms "$full_total_median_ns") мс; повторів на файл $runs"

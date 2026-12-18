@@ -81,6 +81,36 @@ grep -F 'full_accepted=0 full_stable=0 full_total_median_ns=300000' "$work/codeg
 grep -F 'приклад першої відмови кодогенерації:' "$work/codegen.out" >/dev/null
 grep -F 'sample.pas (спроба 1/1)' "$work/codegen.out" >/dev/null
 
+# Unit-файл: драйвер відмовляє на ньому («це не програма»), тому повний
+# прогін має йти через пробну програму, а не рахуватися відмовою.
+mkdir -p "$work/unitcorpus"
+cat > "$work/unitcorpus/sampleunit.pas" <<'UNIT'
+unit sampleunit;
+interface
+implementation
+end.
+UNIT
+cat > "$work/kistochka_units" <<'STUB'
+#!/bin/sh
+has_o=0
+for a in "$@"; do
+  [ "$a" = '-o' ] && has_o=1
+done
+if [ "$has_o" = 1 ]; then
+  case "$*" in
+    *_probe*) exit 0 ;;
+    *) echo 'це не програма: код створюється лише для program' >&2; exit 3 ;;
+  esac
+fi
+exit 0
+STUB
+chmod +x "$work/kistochka_units"
+FAKE_DATE_STATE="$work/high3.state" PATH="$work/high:$PATH" \
+  sh "$bench" "$work/kistochka_units" "$work/unitcorpus" 1 > "$work/units.out"
+grep -F 'accepted=1 stable=1' "$work/units.out" >/dev/null
+grep -F 'full_accepted=1 full_stable=1' "$work/units.out" >/dev/null
+grep -F 'full_units=1' "$work/units.out" >/dev/null
+
 if sh "$bench" "$work/kistochka" "$work/corpus" 0 > "$work/invalid.out" 2>&1; then
   echo 'FAIL: нуль повторів прийнято' >&2
   exit 1
