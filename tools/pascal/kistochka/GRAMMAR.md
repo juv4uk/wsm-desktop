@@ -131,7 +131,7 @@
 
 ## Секція типів
 
-`ParseTypeSection` (`kistochka_parser.pas:494`)
+`ParseTypeSection` (`kistochka_parser.pas:499`)
 
 ```
                   ┌─────────────────────────────────────┐
