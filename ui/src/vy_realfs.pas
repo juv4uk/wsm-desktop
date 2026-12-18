@@ -186,6 +186,7 @@ begin
     початок, і для великого файла ReadAll виділив би його весь. }
   
   try
+    OsFileInit(F);
     if OsFileOpen(F, RealPath(P)) <> osOk then
     begin
       Text := '';

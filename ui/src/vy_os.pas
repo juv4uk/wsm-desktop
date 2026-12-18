@@ -86,6 +86,13 @@ type
 
 { --- група 1: чисті перетворення, обидві реалізації ідентичні --- }
 
+{ Обнуляє запис. Обов'язково перед першим ужитком.
+
+  Пастка переходу клас→запис: екземпляр класу створюється
+  обнуленим, а локальна змінна-запис містить сміття. Якщо там
+  випадково «відкрито», Close полізе закривати файл, якого не
+  відкривали, і дістане EInOutError. }
+procedure OsFileInit(var F: TOsFile);
 function OsFileOpen(var F: TOsFile; const Path: string): TOsResult;
 function OsFileReadAll(var F: TOsFile; out Data: string): TOsResult;
 function OsFileReadUpTo(var F: TOsFile; Max: Int64; out Data: string): TOsResult;
@@ -289,6 +296,12 @@ begin
 end;
 
 { --- TOsFile --- }
+
+procedure OsFileInit(var F: TOsFile);
+begin
+  F.IsOpen := False;
+  F.Size := 0;
+end;
 
 function OsFileOpen(var F: TOsFile; const Path: string): TOsResult;
 begin

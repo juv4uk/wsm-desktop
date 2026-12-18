@@ -228,6 +228,7 @@ begin
     непридатним саме там, де він потрібен. }
   
   try
+    OsFileInit(F);
     R := OsFileOpen(F, Path);
     if R <> osOk then
       Exit('не вдалося відкрити ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
