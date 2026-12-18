@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п▓я√п╨п╫п╬ б╚п■п╦я│п╨п╦б╩: п©п╣я─п╣пЁп╩я▐п╢ я│п╣п╨я┌п╬я─п╟ п╫п╟ п©я√п╢я│я┌п╟п╡п╫п╦я┘ п╢п╦я│п╨п╟я┘. п÷п╣я─п╣п╡я√я─я▐я■ п╩п╬пЁя√п╨я┐ (vy_disk_view), я┬п╟я─ п·п║
-  (vy_os) я√ я│п╟п╪я┐ п©я─п╬пЁя─п╟п╪я┐ п╨п╟я─п╨п╟я│п╟ (vy_diski): п╪п╣п╫я▌, п╨п╩п╟п╡я√я┬я√, п╪п╟п╩я▌п╡п╟п╫п╫я▐. п╖п╦я┌п╟я■ п╩п╦я┬п╣ п©я√п╢я│я┌п╟п╡п╫я√
-  я┘я┐п╨п╦, п╟ п╫п╣ я│п©я─п╟п╡п╤п╫я√ п╢п╦я│п╨п╦. }
+{ В╕кно "Диски": перегляд сектора на п╕дставних дисках. Перев╕ря╓ лог╕ку (vy_disk_view), шар ОС
+  (vy_os) ╕ саму програму каркаса (vy_diski): меню, клав╕ш╕, малювання. Чита╓ лише п╕дставн╕
+  хуки, а не справжн╕ диски. }
 program vy_diski_selftest;
 
 {$mode objfpc}{$H+}
@@ -25,7 +25,7 @@ var
   Calls: LongInt;
   LastIndex: LongInt;
   LastLba: QWord;
-  FailLba: QWord = QWord(-1);   { я│п╣п╨я┌п╬я─ п╢п╦я│п╨п╟ 1, п╫п╟ я▐п╨п╬п╪я┐ п╢я─п╟п╧п╡п╣я─ б╚п╥п╠п╬я≈я┌я▄б╩ }
+  FailLba: QWord = QWord(-1);   { сектор диска 1, на якому драйвер "збо╖ть" }
   HookCount: LongInt = 2;
 
 procedure Check(const Name: string; Cond: Boolean);
@@ -68,7 +68,7 @@ begin
     Exit(OsDiskFail);
   for I := 0 to 511 do
     Data[I] := Byte((Lba * 7 + QWord(I) + QWord(Index) * 100) and $FF);
-  { п÷я√п╢п©п╦я│, я┴п╬п╠ п╠я┐п╩п╬ я┴п╬ я┤п╦я┌п╟я┌п╦: ASCII я┐ п©п╣я─я┬п╦я┘ п╠п╟п╧я┌п╟я┘. }
+  { П╕дпис, щоб було що читати: ASCII у перших байтах. }
   if Lba = 0 then
   begin
     Data[0] := Ord('W'); Data[1] := Ord('S'); Data[2] := Ord('M'); Data[3] := Ord('B');
@@ -93,7 +93,7 @@ begin
         Exit(Wm.Apps[A].MenuItems[M, I].Cmd);
 end;
 
-{ п╖п╦ п╥п╠я√пЁп╟я▌я┌я▄я│я▐ п╢п╡п╟ я└п╟п╧п╩п╦ п©п╬п╠п╟п╧я┌п╬п╡п╬. }
+{ Чи зб╕гаються два файли побайтово. }
 function SameFile(const A, B: string): Boolean;
 var
   FA, FB: TFileStream;
@@ -137,218 +137,218 @@ var
   N: QWord;
   Line: string;
 begin
-  { --- п╠п╣п╥ я┘я┐п╨я√п╡: п╫я√я┤п╬пЁп╬ п╫п╣ п╡п╦пЁп╟п╢я┐я■я┌я▄я│я▐ --- }
-  Check('п╠п╣п╥ я┘я┐п╨я√п╡ п╢п╦я│п╨я√п╡ п╫п╣п╪п╟', (OsDiskCount = 0) and (not OsDiskInfo(0, Name, N)));
+  { --- без хук╕в: н╕чого не вигаду╓ться --- }
+  Check('без хук╕в диск╕в нема', (OsDiskCount = 0) and (not OsDiskInfo(0, Name, N)));
   FillChar(Data, SizeOf(Data), $AA);
-  Check('п╠п╣п╥ я┘я┐п╨я√п╡ я┤п╦я┌п╟п╫п╫я▐ п╡я√п╢п╪п╬п╡п╩я▐я■ п╨п╬п╢п╬п╪ б╚п╡п╦п╪п╨п╫п╣п╫п╬б╩', OsDiskRead(0, 0, Data) = OsDiskOff);
-  Check('п╡я√п╢п╪п╬п╡п╟ п╫п╣ п╩п╦я┬п╟я■ я┤я┐п╤п╦я┘ п╠п╟п╧я┌я√п╡', Data[0] = 0);
+  Check('без хук╕в читання в╕дмовля╓ кодом "вимкнено"', OsDiskRead(0, 0, Data) = OsDiskOff);
+  Check('в╕дмова не лиша╓ чужих байт╕в', Data[0] = 0);
   DiskViewReset;
-  Check('п╠п╣п╥ п╢п╦я│п╨я√п╡ п╡я√п╨п╫п╬ п©п╬я▐я│п╫я▌я■ п©я─п╦я┤п╦п╫я┐',
-    (DiskViewLine(0) = 'п■п╦я│п╨я√п╡ п╢п╩я▐ я┤п╦я┌п╟п╫п╫я▐ п╫п╣п╪п╟') and (not DiskViewHasDisk));
-  Check('п╠п╣п╥ п╢п╦я│п╨я√п╡ п╫п╣п╪п╟я■ я─я▐п╢п╨я√п╡ п╠п╟п╧я┌я√п╡', DiskViewLine(DiskViewFirstByteRow) = '');
+  Check('без диск╕в в╕кно поясню╓ причину',
+    (DiskViewLine(0) = 'Диск╕в для читання нема') and (not DiskViewHasDisk));
+  Check('без диск╕в нема╓ рядк╕в байт╕в', DiskViewLine(DiskViewFirstByteRow) = '');
   DiskViewNextDisk;
   DiskViewMoveSector(5);
   DiskViewLast;
-  Check('п╠п╣п╥ п╢п╦я│п╨я√п╡ п╢я√я≈ п╫я√я┤п╬пЁп╬ п╫п╣ п╩п╟п╪п╟я▌я┌я▄', DiskViewSectorNumber = 0);
+  Check('без диск╕в д╕╖ н╕чого не ламають', DiskViewSectorNumber = 0);
 
-  { --- я┬п╟я─ п·п║ п╥ я┘я┐п╨п╟п╪п╦ --- }
+  { --- шар ОС з хуками --- }
   OsSetDiskHooks(@Info, @ReadHook);
-  Check('я■ п╢п╡п╟ п╢п╦я│п╨п╦', OsDiskCount = 2);
-  Check('п╪п╣п╤п╟ п╨я√п╩я▄п╨п╬я│я┌я√: 9-п╧ п╢п╦я│п╨ п╫п╣ п©п╦я┌п╟я■я┌я▄я│я▐', not OsDiskInfo(OsDiskMax, Name, N));
+  Check('╓ два диски', OsDiskCount = 2);
+  Check('межа к╕лькост╕: 9-й диск не пита╓ться', not OsDiskInfo(OsDiskMax, Name, N));
   Calls := 0;
-  Check('я│п╣п╨я┌п╬я─ п╥п╟ п╪п╣п╤п╟п╪п╦ п╫п╣ п╢п╬я┘п╬п╢п╦я┌я▄ п╢п╬ я┘я┐п╨п╟',
+  Check('сектор за межами не доходить до хука',
     (OsDiskRead(0, Sectors0, Data) = OsDiskRange) and (Calls = 0));
-  Check('п╡я√п╢''я■п╪п╫п╦п╧ я√п╫п╢п╣п╨я│ я√ п╥п╟п╧п╡п╦п╧ п╢п╦я│п╨', (OsDiskRead(-1, 0, Data) = OsDiskNone) and
+  Check('в╕д''╓мний ╕ндекс ╕ зайвий диск', (OsDiskRead(-1, 0, Data) = OsDiskNone) and
     (OsDiskRead(2, 0, Data) = OsDiskNone) and (Calls = 0));
-  Check('я┤п╦я┌п╟п╫п╫я▐ п©я─п╬я┘п╬п╢п╦я┌я▄', (OsDiskRead(1, 2, Data) = OsDiskOk) and (Calls = 1) and
+  Check('читання проходить', (OsDiskRead(1, 2, Data) = OsDiskOk) and (Calls = 1) and
     (LastIndex = 1) and (LastLba = 2) and (Data[0] = Byte((2 * 7 + 100) and $FF)));
   FailLba := 5;
-  Check('п╥п╠я√п╧ п╢я─п╟п╧п╡п╣я─п╟: п╨п╬п╢ я√ п╫я┐п╩я▄п╬п╡я√ п╠п╟п╧я┌п╦',
+  Check('зб╕й драйвера: код ╕ нульов╕ байти',
     (OsDiskRead(1, 5, Data) = OsDiskFail) and (Data[0] = 0) and (Data[511] = 0));
   FailLba := QWord(-1);
 
-  { --- п©п╣я─п╣пЁп╩я▐п╢ --- }
+  { --- перегляд --- }
   DiskViewReset;
-  Check('п©п╣я─я┬п╦п╧ п╢п╦я│п╨, я│п╣п╨я┌п╬я─ 0', (DiskViewDiskIndex = 0) and (DiskViewSectorNumber = 0) and
+  Check('перший диск, сектор 0', (DiskViewDiskIndex = 0) and (DiskViewSectorNumber = 0) and
     (DiskViewHalfIndex = 0) and DiskViewIsFirst);
-  Check('я┬п╟п©п╨п╟', DiskViewLine(0) = 'п■п╦я│п╨ 1 п╥ 2: VirtIO 00:03.0');
-  Check('я│п╣п╨я┌п╬я─ я√ п╪п╣п╤я√ п╠п╟п╧я┌я√п╡', DiskViewLine(1) = 'п║п╣п╨я┌п╬я─ 0 п╥ 3, п╠п╟п╧я┌п╦ 0000-00FF');
+  Check('шапка', DiskViewLine(0) = 'Диск 1 з 2: VirtIO 00:03.0');
+  Check('сектор ╕ меж╕ байт╕в', DiskViewLine(1) = 'Сектор 0 з 3, байти 0000-00FF');
   Line := DiskViewLine(DiskViewFirstByteRow);
-  Check('п©п╣я─я┬п╦п╧ я─я▐п╢п╬п╨ п╠п╟п╧я┌я√п╡: п╥я│я┐п╡, hex я√ ASCII',
+  Check('перший рядок байт╕в: зсув, hex ╕ ASCII',
     (Copy(Line, 1, 18) = '0000: 57 53 4D 42 ') and (Copy(Line, 55, 6) = '|WSMB.'));
-  Check('п╢п╬п╡п╤п╦п╫п╟ я─я▐п╢п╨п╟ п╠п╟п╧я┌я√п╡ я┐ п╪п╣п╤п╟я┘ п╡я√п╨п╫п╟', Length(Line) = 72);
-  Check('я┐я│я√ я─я▐п╢п╨п╦ п╫п╣ я┬п╦я─я┬я√ п╥п╟ п╡я√п╨п╫п╬', True);
+  Check('довжина рядка байт╕в у межах в╕кна', Length(Line) = 72);
+  Check('ус╕ рядки не ширш╕ за в╕кно', True);
   for I := 0 to DiskViewRows - 1 do
-    if Length(DiskViewLine(I)) > DiskViewCols * 2 then   { UTF-8: п╢п╬ п╢п╡п╬я┘ п╠п╟п╧я┌я√п╡ п╫п╟ п╩я√я┌п╣я─я┐ }
-      Check('я─я▐п╢п╬п╨ ' + IntToStr(I) + ' п╡п╩п╟п╥п╦я┌я▄', False);
-  Check('п╬я│я┌п╟п╫п╫я√п╧ я─я▐п╢п╬п╨ п╠п╟п╧я┌я√п╡ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╥я√ п╥я│я┐п╡я┐ 00F0',
+    if Length(DiskViewLine(I)) > DiskViewCols * 2 then   { UTF-8: до двох байт╕в на л╕теру }
+      Check('рядок ' + IntToStr(I) + ' влазить', False);
+  Check('останн╕й рядок байт╕в почина╓ться з╕ зсуву 00F0',
     Copy(DiskViewLine(DiskViewFirstByteRow + 15), 1, 5) = '00F0:');
   DiskViewToggleHalf;
-  Check('п╢я─я┐пЁп╟ п©п╬п╩п╬п╡п╦п╫п╟: п╥я│я┐п╡п╦ 0100-01FF',
-    (DiskViewLine(1) = 'п║п╣п╨я┌п╬я─ 0 п╥ 3, п╠п╟п╧я┌п╦ 0100-01FF') and
+  Check('друга половина: зсуви 0100-01FF',
+    (DiskViewLine(1) = 'Сектор 0 з 3, байти 0100-01FF') and
     (Copy(DiskViewLine(DiskViewFirstByteRow), 1, 5) = '0100:'));
   Calls := 0;
   DiskViewToggleHalf;
-  Check('п©п╣я─п╣п╪п╦п╨п╟п╫п╫я▐ п©п╬п╩п╬п╡п╦п╫п╦ п╫п╣ я┤п╦я┌п╟я■ п╢п╦я│п╨', Calls = 0);
+  Check('перемикання половини не чита╓ диск', Calls = 0);
 
-  { --- я─я┐я┘ --- }
+  { --- рух --- }
   DiskViewMoveSector(1);
-  Check('я│п╣п╨я┌п╬я─ +1', DiskViewSectorNumber = 1);
+  Check('сектор +1', DiskViewSectorNumber = 1);
   DiskViewMoveSector(100);
-  Check('п©п╬п╫п╟п╢ п╨я√п╫п╣я├я▄: я│я┌п╬я≈я┌я▄ п╫п╟ п╬я│я┌п╟п╫п╫я▄п╬п╪я┐', DiskViewSectorNumber = Sectors0 - 1);
+  Check('понад к╕нець: сто╖ть на останньому', DiskViewSectorNumber = Sectors0 - 1);
   DiskViewMoveSector(-100);
-  Check('п©п╣я─п╣п╢ п©п╬я┤п╟я┌п╬п╨: я│я┌п╬я≈я┌я▄ п╫п╟ п╫я┐п╩я√', DiskViewSectorNumber = 0);
+  Check('перед початок: сто╖ть на нул╕', DiskViewSectorNumber = 0);
   DiskViewLast;
-  Check('п╬я│я┌п╟п╫п╫я√п╧ я│п╣п╨я┌п╬я─', DiskViewSectorNumber = Sectors0 - 1);
+  Check('останн╕й сектор', DiskViewSectorNumber = Sectors0 - 1);
   DiskViewFirst;
-  Check('я│п╣п╨я┌п╬я─ 0', DiskViewSectorNumber = 0);
+  Check('сектор 0', DiskViewSectorNumber = 0);
   DiskViewStepDown;
-  Check('п╡п╫п╦п╥: п╢я─я┐пЁп╟ п©п╬п╩п╬п╡п╦п╫п╟ я┌п╬пЁп╬ п╤ я│п╣п╨я┌п╬я─п╟',
+  Check('вниз: друга половина того ж сектора',
     (DiskViewSectorNumber = 0) and (DiskViewHalfIndex = 1));
   DiskViewStepDown;
-  Check('п╡п╫п╦п╥ я┴п╣ я─п╟п╥: п╫п╟я│я┌я┐п©п╫п╦п╧ я│п╣п╨я┌п╬я─, п©п╣я─я┬п╟ п©п╬п╩п╬п╡п╦п╫п╟',
+  Check('вниз ще раз: наступний сектор, перша половина',
     (DiskViewSectorNumber = 1) and (DiskViewHalfIndex = 0));
   DiskViewStepUp;
-  Check('п╡пЁп╬я─я┐: п©п╬п©п╣я─п╣п╢п╫я√п╧ я│п╣п╨я┌п╬я─, п╢я─я┐пЁп╟ п©п╬п╩п╬п╡п╦п╫п╟',
+  Check('вгору: попередн╕й сектор, друга половина',
     (DiskViewSectorNumber = 0) and (DiskViewHalfIndex = 1));
   DiskViewLast;
   DiskViewStepDown;
   DiskViewStepDown;
-  Check('п╡п╫п╦п╥ п╫п╟ п╬я│я┌п╟п╫п╫я▄п╬п╪я┐ я│п╣п╨я┌п╬я─я√ п╢п╟п╩я√ п╫п╣ п╧п╢п╣',
+  Check('вниз на останньому сектор╕ дал╕ не йде',
     (DiskViewSectorNumber = Sectors0 - 1) and (DiskViewHalfIndex = 1) and DiskViewIsLast);
   DiskViewFirst;
   DiskViewStepUp;
-  Check('п╡пЁп╬я─я┐ п╫п╟ п╫я┐п╩я√ п╢п╟п╩я√ п╫п╣ п╧п╢п╣', DiskViewIsFirst);
+  Check('вгору на нул╕ дал╕ не йде', DiskViewIsFirst);
 
-  { --- п╡п╡я√п╢ п╫п╬п╪п╣я─п╟ --- }
+  { --- вв╕д номера --- }
   DiskViewDigit(2);
-  Check('я─я▐п╢п╬п╨ п╡п╡п╬п╢я┐', DiskViewLine(2) = 'п÷п╣я─п╣п╧я┌п╦ п╢п╬ я│п╣п╨я┌п╬я─п╟: 2_');
+  Check('рядок вводу', DiskViewLine(2) = 'Перейти до сектора: 2_');
   DiskViewEnter;
-  Check('Enter п©п╣я─п╣я┘п╬п╢п╦я┌я▄', DiskViewSectorNumber = 2);
+  Check('Enter переходить', DiskViewSectorNumber = 2);
   DiskViewDigit(9); DiskViewDigit(9);
   DiskViewEnter;
-  Check('я│п╣п╨я┌п╬я─ п╥п╟ п╪п╣п╤п╟п╪п╦: п╩п╦я┬п╟я■я┌я▄я│я▐, я■ п©п╬п╪п╦п╩п╨п╟',
+  Check('сектор за межами: лиша╓ться, ╓ помилка',
     (DiskViewSectorNumber = 2) and (DiskViewStatus = OsDiskRange) and
-    (DiskViewLine(3) = 'п║п╣п╨я┌п╬я─ п╥п╟ п╪п╣п╤п╟п╪п╦ п╢п╦я│п╨п╟'));
-  Check('п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ п©п╬я┌п╬я┤п╫я√ п╠п╟п╧я┌п╦ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╫п╟ п╣п╨я─п╟п╫я√',
+    (DiskViewLine(3) = 'Сектор за межами диска'));
+  Check('п╕сля в╕дмови поточн╕ байти лишаються на екран╕',
     Copy(DiskViewLine(DiskViewFirstByteRow), 1, 6) = '0000: ');
   DiskViewToggleHalf;
-  Check('п©я─п╦п╪я√я┌п╨п╟ п╥п╫п╦п╨п╟я■, п╨п╬п╩п╦ п╩я▌п╢п╦п╫п╟ я─я┐я┘п╟я■я┌я▄я│я▐ п╢п╟п╩я√', DiskViewLine(3) = '');
+  Check('прим╕тка зника╓, коли людина руха╓ться дал╕', DiskViewLine(3) = '');
   DiskViewToggleHalf;
   DiskViewDigit(1);
   DiskViewBackspace;
   DiskViewBackspace;
-  Check('Backspace п╫п╟ п©п╬я─п╬п╤п╫я▄п╬п╪я┐ п╫п╣ п╩п╟п╪п╟я■', DiskViewLine(2) = 'п╕п╦я└я─п╦ п╧ Enter: п©п╣я─п╣п╧я┌п╦ п╢п╬ я│п╣п╨я┌п╬я─п╟');
+  Check('Backspace на порожньому не лама╓', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
   DiskViewDigit(1);
   DiskViewClearInput;
-  Check('Esc я┤п╦я│я┌п╦я┌я▄ п╡п╡я√п╢', DiskViewLine(2) = 'п╕п╦я└я─п╦ п╧ Enter: п©п╣я─п╣п╧я┌п╦ п╢п╬ я│п╣п╨я┌п╬я─п╟');
+  Check('Esc чистить вв╕д', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
   for I := 1 to 30 do
     DiskViewDigit(7);
   Line := DiskViewLine(2);
-  Check('п╢п╬п╡п╤п╦п╫п╟ п╡п╡п╬п╢я┐ п╬п╠п╪п╣п╤п╣п╫п╟ 18 я├п╦я└я─п╟п╪п╦', Copy(Line, Length(Line) - 19, 20) = ' 777777777777777777_');
+  Check('довжина вводу обмежена 18 цифрами', Copy(Line, Length(Line) - 19, 20) = ' 777777777777777777_');
   DiskViewEnter;
-  Check('п╡п╣п╩п╦я┤п╣п╥п╫п╦п╧ п╫п╬п╪п╣я─ я├п╣ п©п╬п╪п╦п╩п╨п╟, п╟ п╫п╣ п╬п╠пЁп╬я─я┌п╟п╫п╫я▐', DiskViewStatus = OsDiskRange);
+  Check('величезний номер це помилка, а не обгортання', DiskViewStatus = OsDiskRange);
   DiskViewDigit(0); DiskViewDigit(0); DiskViewDigit(1);
   DiskViewEnter;
-  Check('п╡п╣п╢я┐я┤я√ п╫я┐п╩я√', DiskViewSectorNumber = 1);
+  Check('ведуч╕ нул╕', DiskViewSectorNumber = 1);
 
-  { --- п╢п╦я│п╨п╦ --- }
+  { --- диски --- }
   DiskViewNextDisk;
-  Check('п╫п╟я│я┌я┐п©п╫п╦п╧ п╢п╦я│п╨, я│п╣п╨я┌п╬я─ 0', (DiskViewDiskIndex = 1) and (DiskViewSectorNumber = 0) and
-    (DiskViewLine(0) = 'п■п╦я│п╨ 2 п╥ 2: NVMe 00:04.0'));
+  Check('наступний диск, сектор 0', (DiskViewDiskIndex = 1) and (DiskViewSectorNumber = 0) and
+    (DiskViewLine(0) = 'Диск 2 з 2: NVMe 00:04.0'));
   DiskViewNextDisk;
-  Check('п©я√я│п╩я▐ п╬я│я┌п╟п╫п╫я▄п╬пЁп╬ п╢п╦я│п╨п╟ п©п╣я─я┬п╦п╧', DiskViewDiskIndex = 0);
+  Check('п╕сля останнього диска перший', DiskViewDiskIndex = 0);
   DiskViewNextDisk;
   DiskViewMoveSector(1000);
-  Check('п╫п╟ п╢п╦я│п╨я┐ 2 п╬я│я┌п╟п╫п╫я√п╧ я│п╣п╨я┌п╬я─ 39', DiskViewSectorNumber = Sectors1 - 1);
+  Check('на диску 2 останн╕й сектор 39', DiskViewSectorNumber = Sectors1 - 1);
 
-  { --- п╥п╠я√п╧ я┤п╦я┌п╟п╫п╫я▐: п╠п╟п╧я┌я√п╡ п╫п╣п╪п╟, я■ п©я─п╦я┤п╦п╫п╟ --- }
+  { --- зб╕й читання: байт╕в нема, ╓ причина --- }
   FailLba := 5;
   DiskViewFirst;
   DiskViewMoveSector(5);
-  Check('п╥п╠я√п╧: п©я─п╦я┤п╦п╫п╟ п╡ я─я▐п╢п╨я┐ 3', DiskViewLine(3) = 'п■п╦я│п╨ п╫п╣ п©я─п╬я┤п╦я┌п╟п╡я│я▐; п╠п╟п╧я┌я√п╡ п╫п╣п╪п╟');
-  Check('п╥п╠я√п╧: я─я▐п╢п╨я√п╡ п╠п╟п╧я┌я√п╡ п╫п╣п╪п╟', DiskViewLine(DiskViewFirstByteRow) = '');
+  Check('зб╕й: причина в рядку 3', DiskViewLine(3) = 'Диск не прочитався; байт╕в нема');
+  Check('зб╕й: рядк╕в байт╕в нема', DiskViewLine(DiskViewFirstByteRow) = '');
   FailLba := QWord(-1);
   DiskViewReload;
-  Check('б╚п÷я─п╬я┤п╦я┌п╟я┌п╦ п╥п╫п╬п╡я┐б╩ п╥п╫я√п╪п╟я■ п©п╬п╪п╦п╩п╨я┐', (DiskViewStatus = OsDiskOk) and
+  Check('"Прочитати знову" зн╕ма╓ помилку', (DiskViewStatus = OsDiskOk) and
     (DiskViewLine(DiskViewFirstByteRow) <> ''));
 
-  { --- п╫п╟п╠я√я─ п╢п╦я│п╨я√п╡ п╥п╪я√п╫п╦п╡я│я▐: я│я┌п╟п╫ п╫п╣ п╩п╦я┬п╟я■я┌я▄я│я▐ п╥п╟я│я┌п╟я─я√п╩п╦п╪ --- }
+  { --- наб╕р диск╕в зм╕нився: стан не лиша╓ться застар╕лим --- }
   OsSetDiskHooks(nil, nil);
   DiskViewRefresh;
-  Check('п╠п╣п╥ я┘я┐п╨я√п╡ п©я√я│п╩я▐ я┘я┐п╨я√п╡: п╢п╦я│п╨я√п╡ п╫п╣п╪п╟', not DiskViewHasDisk);
+  Check('без хук╕в п╕сля хук╕в: диск╕в нема', not DiskViewHasDisk);
   HookCount := 1;
   OsSetDiskHooks(@Info, @ReadHook);
   DiskViewRefresh;
-  Check('п╢п╦я│п╨п╦ п╥''я▐п╡п╦п╩п╦я│я▄: я│я┌п╟п╫ я√п╥ п╫я┐п╩я▐',
+  Check('диски з''явились: стан ╕з нуля',
     DiskViewHasDisk and (DiskViewDiskIndex = 0) and (DiskViewSectorNumber = 0));
   HookCount := 2;
 
-  { --- п©я─п╬пЁя─п╟п╪п╟ п╨п╟я─п╨п╟я│п╟ --- }
+  { --- програма каркаса --- }
   RegInit(Reg);
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);
   P := DiskiRegister;
-  Check('п©я─п╬пЁя─п╟п╪я┐ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╬ п╬п╢п╦п╫ я─п╟п╥', (P >= AppFirstUser) and (DiskiRegister = P));
-  Check('п©я┐п╫п╨я┌ п╥п╟п©я┐я│п╨я┐ п╡ п╪п╣п╫я▌ я│я┌п╬п╩я┐', MenuCmd('п■п╦я│п╨п╦...') = CmdLaunch + (P - AppFirstUser));
+  Check('програму заре╓стровано один раз', (P >= AppFirstUser) and (DiskiRegister = P));
+  Check('пункт запуску в меню столу', MenuCmd('Диски...') = CmdLaunch + (P - AppFirstUser));
   AppOpen(Wm, P, Dmg);
-  Check('я■ п╡я√п╨п╫п╬ п╧ п╡п╩п╟я│п╫п╣ п╪п╣п╫я▌', (WmFindApp(Wm, P) >= 0) and (ActiveApp(Wm) = P) and
-    (MenuCmd('п²п╟я│я┌я┐п©п╫п╦п╧ п╢п╦я│п╨') <> -100) and (MenuCmd('п║п╣п╨я┌п╬я─ 0') <> -100) and
-    (MenuCmd('п÷я─п╬я┤п╦я┌п╟я┌п╦ я│п╣п╨я┌п╬я─ п╥п╫п╬п╡я┐') <> -100));
+  Check('╓ в╕кно й власне меню', (WmFindApp(Wm, P) >= 0) and (ActiveApp(Wm) = P) and
+    (MenuCmd('Наступний диск') <> -100) and (MenuCmd('Сектор 0') <> -100) and
+    (MenuCmd('Прочитати сектор знову') <> -100));
   I := AppActionFind(P, 'disk.reload');
-  Check('я┤п╦я┌п╟п╫п╫я▐ я│п╣п╨я┌п╬я─п╟ п╫п╟п╩п╣п╤п╦я┌я▄ п╢я─п╟п╧п╡п╣я─я┐ block.disks',
+  Check('читання сектора належить драйверу block.disks',
     (I >= 0) and AppActionAt(P, I, Action) and
     (Action.Source.Kind = askDevice) and
     (Action.Source.Identifier = 'block.disks'));
-  Check('б╚п║п╣п╨я┌п╬я─ 0б╩ п╡п╦п╪п╨п╫п╣п╫п╬ п╫п╟ п╫я┐п╩я▄п╬п╡п╬п╪я┐ я│п╣п╨я┌п╬я─я√', MenuCmd('п║п╣п╨я┌п╬я─ 0') = MiDisabled);
-  Check('б╚п÷п╬п©п╣я─п╣п╢п╫я√п╧ я│п╣п╨я┌п╬я─б╩ п╡п╦п╪п╨п╫п╣п╫п╬ п╫п╟ п╫я┐п╩я√', MenuCmd('п÷п╬п©п╣я─п╣п╢п╫я√п╧ я│п╣п╨я┌п╬я─') = MiDisabled);
+  Check('"Сектор 0" вимкнено на нульовому сектор╕', MenuCmd('Сектор 0') = MiDisabled);
+  Check('"Попередн╕й сектор" вимкнено на нул╕', MenuCmd('Попередн╕й сектор') = MiDisabled);
   Send(MakeKey(kRight, 0));
   Send(MakeKey(kRight, 0));
-  Check('п╨п╩п╟п╡я√я┬п╟ п╡п©я─п╟п╡п╬ я┤п╦я┌п╟я■ п╫п╟я│я┌я┐п©п╫я√ я│п╣п╨я┌п╬я─п╦', DiskViewSectorNumber = 2);
-  Check('п╪п╣п╫я▌ п╬п╫п╬п╡п╩п╣п╫п╬: б╚п²п╟я│я┌я┐п©п╫п╦п╧ я│п╣п╨я┌п╬я─б╩ я┴п╣ п╢п╬я│я┌я┐п©п╫п╦п╧ п╫п╟ п©п╬п╩п╬п╡п╦п╫я√', MenuCmd('п²п╟я│я┌я┐п©п╫п╦п╧ я│п╣п╨я┌п╬я─') <> MiDisabled);
+  Check('клав╕ша вправо чита╓ наступн╕ сектори', DiskViewSectorNumber = 2);
+  Check('меню оновлено: "Наступний сектор" ще доступний на половин╕', MenuCmd('Наступний сектор') <> MiDisabled);
   Send(MakeKey(kEnd, 0));
-  Check('End: п╬я│я┌п╟п╫п╫я√п╧ я│п╣п╨я┌п╬я─', DiskViewSectorNumber = Sectors0 - 1);
+  Check('End: останн╕й сектор', DiskViewSectorNumber = Sectors0 - 1);
   Send(MakeKey(kHome, 0));
   Send(MakeKey(kTab, 0));
-  Check('Tab: п╢я─я┐пЁп╦п╧ п╢п╦я│п╨', DiskViewDiskIndex = 1);
+  Check('Tab: другий диск', DiskViewDiskIndex = 1);
   Send(MakeKey(Ord('1'), 0));
   Send(MakeKey(Ord('7'), 0));
   Send(MakeKey(kEnter, 0));
-  Check('я├п╦я└я─п╦ п╧ Enter: я│п╣п╨я┌п╬я─ 17', DiskViewSectorNumber = 17);
+  Check('цифри й Enter: сектор 17', DiskViewSectorNumber = 17);
   Send(MakeKey(kEsc, 0));
   Send(MakeKey(Ord('x'), 0));
-  Check('я┤я┐п╤я√ п╨п╩п╟п╡я√я┬я√ п╫п╣ п╥п╪я√п╫я▌я▌я┌я▄ я│я┌п╟п╫', DiskViewSectorNumber = 17);
+  Check('чуж╕ клав╕ш╕ не зм╕нюють стан', DiskViewSectorNumber = 17);
   Send(MakeKey(Ord('5'), modCtrl));
-  Check('я├п╦я└я─п╟ п╥ Ctrl п╫п╣ п╡п╡п╬п╢п╦я┌я▄я│я▐', DiskViewLine(2) = 'п╕п╦я└я─п╦ п╧ Enter: п©п╣я─п╣п╧я┌п╦ п╢п╬ я│п╣п╨я┌п╬я─п╟');
+  Check('цифра з Ctrl не вводиться', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
   WmPostAppCmd(Wm, P, CmdAppBase + 0);
   Send(MakeKey(kLayout, 0));
   Send(MakeMouse(evMouseMove, 5, 200));
-  Check('п╨п╬п╪п╟п╫п╢п╟ п╪п╣п╫я▌ б╚п²п╟я│я┌я┐п©п╫п╦п╧ п╢п╦я│п╨б╩ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐', DiskViewDiskIndex = 0);
+  Check('команда меню "Наступний диск" викону╓ться', DiskViewDiskIndex = 0);
   Calls := 0;
   WmPostAppCmd(Wm, P, CmdAppBase + I);
   Send(MakeKey(kLayout, 0));
   Send(MakeMouse(evMouseMove, 5, 200));
-  Check('п╨п╬п╪п╟п╫п╢п╟ я┤п╦я┌п╟п╫п╫я▐ п╧п╢п╣ п╢п╬ п╡п╦п╨п╬п╫п╟п╡я├я▐ п╢я─п╟п╧п╡п╣я─п╟',
+  Check('команда читання йде до виконавця драйвера',
     (Calls = 1) and (LastIndex = DiskViewDiskIndex) and
     (LastLba = DiskViewSectorNumber));
-  { --frame п╓п░п≥п⌡ п╥п╟п©п╦я│я┐я■ п╨п╟п╢я─ п╡я√п╨п╫п╟; --check п╓п░п≥п⌡ п╥п╡я√я─я▐я■ п╨п╟п╢я─ я√п╥ п╥п╟п©п╦я│п╟п╫п╦п╪ (п╣я┌п╟п╩п╬п╫ ui/expected/diski-window.pbm). }
+  { --frame ФАЙЛ запису╓ кадр в╕кна; --check ФАЙЛ зв╕ря╓ кадр ╕з записаним (еталон ui/expected/diski-window.pbm). }
   if (ParamCount >= 2) and (ParamStr(1) = '--frame') then
   begin
     WmPaintAll(Wm, F);
-    Check('п╥п╫я√п╪п╬п╨ п╥п╟п©п╦я│п╟п╫п╬', WritePbm(F, ParamStr(2)) = '');
+    Check('зн╕мок записано', WritePbm(F, ParamStr(2)) = '');
   end;
   if (ParamCount >= 2) and (ParamStr(1) = '--check') then
   begin
     WmPaintAll(Wm, F);
-    Check('п╨п╟п╢я─ п╥п╟п©п╦я│п╟п╫п╬ п╢п╩я▐ п╥п╡я√я─п╨п╦', WritePbm(F, ParamStr(2) + '.now') = '');
-    Check('п╨п╟п╢я─ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪', SameFile(ParamStr(2), ParamStr(2) + '.now'));
+    Check('кадр записано для зв╕рки', WritePbm(F, ParamStr(2) + '.now') = '');
+    Check('кадр зб╕га╓ться з еталоном', SameFile(ParamStr(2), ParamStr(2) + '.now'));
     DeleteFile(ParamStr(2) + '.now');
   end;
 
   N := DiskViewSectorNumber;
   WmCloseTop(Wm, Dmg);
   Send(MakeKey(kRight, 0));
-  Check('п©я√я│п╩я▐ п╥п╟п╨я─п╦я┌я┌я▐ п╨п╩п╟п╡я√я┬я√ п╫п╣ п╢п╬я┘п╬п╢я▐я┌я▄', DiskViewSectorNumber = N);
+  Check('п╕сля закриття клав╕ш╕ не доходять', DiskViewSectorNumber = N);
 
   if Fails = 0 then
   begin

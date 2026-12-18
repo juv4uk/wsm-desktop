@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # SPDX-FileCopyrightText: 2026 WSM Desktop authors
 #
-# bazar build я√ bazar install --variants --source: п╩п╬п╨п╟п╩я▄п╫п╟ п╥п╠я√я─п╨п╟ п©п╟п╨п╣я┌п╟ п©я√п╢
-# п╟п©п╟я─п╟я┌п╫п╦п╧ п╨п╩п╟я│ (#1399). п÷п╣я─п╣п╡я√я─я▐я■ я│п©я─п╟п╡п╤п╫я√п╧ п╠я√п╫п╟я─п╫п╦п╨ bazar я√ я│п©я─п╟п╡п╤п╫я√п╧ fpc
-# п╫п╟ я┌п╦п╪я┤п╟я│п╬п╡п╦я┘ я┌п╣п╨п╟я┘: п╥п╠я√я─п╨п╟, п╨п╣я┬, п╡я√п╢п╨п╟я┌ я└п╟п╧п╩я√п╡ я┐ п╢п╤п╣я─п╣п╩п╟я┘, п╡я√п╢п╪п╬п╡п╦.
+# bazar build ╕ bazar install --variants --source: локальна зб╕рка пакета п╕д
+# апаратний клас (#1399). Перев╕ря╓ справжн╕й б╕нарник bazar ╕ справжн╕й fpc
+# на тимчасових теках: зб╕рка, кеш, в╕дкат файл╕в у джерелах, в╕дмови.
 #
-# п╔п╬я│я┌-п╥п╟п╩п╣п╤п╫п╣ (я─я√п╡п╣п╫я▄ ISA я├я▄п╬пЁп╬ CPU) п╫п╣ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐: п©п╟п╨п╣я┌ п╥п╠п╦я─п╟я■я┌я▄я│я▐ п©я√п╢ v1,
-# я▐п╨п╦п╧ п©я√п╢я┌я─п╦п╪я┐я■ п╠я┐п╢я▄-я▐п╨п╦п╧ x86-64.
+# Хост-залежне (р╕вень ISA цього CPU) не перев╕ря╓ться: пакет збира╓ться п╕д v1,
+# який п╕дтриму╓ будь-який x86-64.
 #
-# п≈п╟п©я┐я│п╨: sh tests/test-bazar-build-cli.sh   (п©п╬я┌я─я√п╠п╣п╫ fpc; п╥п╪я√п╫п╫п╟ FPC п╥п╟п╢п╟я■ я√п╫я┬п╦п╧)
+# Запуск: sh tests/test-bazar-build-cli.sh   (потр╕бен fpc; зм╕нна FPC зада╓ ╕нший)
 
 set -eu
 
@@ -24,7 +24,7 @@ checks=0
 pass() { checks=$((checks + 1)); echo "  PASS  $*"; }
 fail() { checks=$((checks + 1)); fails=$((fails + 1)); echo "  FAIL  $*" >&2; }
 
-command -v "$fpc" >/dev/null 2>&1 || { echo "п©п╬я┌я─я√п╠п╣п╫ fpc (п╥п╪я√п╫п╫п╟ FPC)" >&2; exit 1; }
+command -v "$fpc" >/dev/null 2>&1 || { echo "потр╕бен fpc (зм╕нна FPC)" >&2; exit 1; }
 [ -x "$bin" ] || make -C tools/pascal bazar >/dev/null
 
 work=$(mktemp -d)
@@ -43,141 +43,141 @@ icon=icon.txt
 run=smoke-app
 hw=v1
 EOF
-# п≈п╫п╟я┤п╬п╨ 32x32.
+# Значок 32x32.
 row=................................
 : > "$src/icon.txt"
 i=0
 while [ "$i" -lt 32 ]; do printf '%s\n' "$row" >> "$src/icon.txt"; i=$((i + 1)); done
 printf 'program smoke;\nbegin\n  WriteLn(1);\nend.\n' > "$src/smoke.lpr"
 
-# п╔п╣я┬ п╢п╤п╣я─п╣п╩ п╢п╬ п╥п╠я√я─п╬п╨: build п╫п╣ п╪п╟я■ п╩п╦я┬п╟я┌п╦ п╫я√я┤п╬пЁп╬ п╡ я┌п╣я├я√ п╢п╤п╣я─п╣п╩.
+# Хеш джерел до зб╕рок: build не ма╓ лишати н╕чого в тец╕ джерел.
 before=$(ls -A "$src" | tr '\n' ' ')
 
-# 1. build п╥п╠п╦я─п╟я■, п©п╟п╨я┐я■, я│я┌п╟п╡п╦я┌я▄.
+# 1. build збира╓, паку╓, ставить.
 store="$work/store"
 if out=$("$bin" build "$src" smoke.lpr --fpc "$fpc" --root "$store" 2>&1); then
-  pass 'build: я┐я│п©я√я┘'
+  pass 'build: усп╕х'
 else
-  fail "build п╥п╟п╡п╣я─я┬п╦п╡я│я▐ п©п╬п╪п╦п╩п╨п╬я▌: $out"
+  fail "build завершився помилкою: $out"
 fi
 case $out in
-  *'п╥я√п╠я─п╟п╫п╬: cli-smoke-1.0 п╢п╩я▐ x86-64-v1'*) pass 'build: п©п╬п╡я√п╢п╬п╪п╩я▐я■ п╨п╩п╟я│ v1' ;;
-  *) fail "build: п╫п╣п╪п╟я■ я─я▐п╢п╨п╟ п©я─п╬ п╨п╩п╟я│ v1: $out" ;;
+  *'з╕брано: cli-smoke-1.0 для x86-64-v1'*) pass 'build: пов╕домля╓ клас v1' ;;
+  *) fail "build: нема╓ рядка про клас v1: $out" ;;
 esac
-ls -d "$store"/cli-smoke-1.0-* >/dev/null 2>&1 && pass 'build: п©п╟п╨п╣я┌ я┐ я│я┘п╬п╡п╦я┴я√' ||
-  fail 'build: п©п╟п╨п╣я┌п╟ п╫п╣п╪п╟ п╡ я│я┘п╬п╡п╦я┴я√'
-ls "$store"/.build-cache/v1-*.nar >/dev/null 2>&1 && pass 'build: NAR я┐ .build-cache' ||
-  fail 'build: п╫п╣п╪п╟ NAR я┐ .build-cache'
+ls -d "$store"/cli-smoke-1.0-* >/dev/null 2>&1 && pass 'build: пакет у сховищ╕' ||
+  fail 'build: пакета нема в сховищ╕'
+ls "$store"/.build-cache/v1-*.nar >/dev/null 2>&1 && pass 'build: NAR у .build-cache' ||
+  fail 'build: нема NAR у .build-cache'
 after=$(ls -A "$src" | tr '\n' ' ')
-[ "$before" = "$after" ] && pass 'build: я┌п╣п╨п╟ п╢п╤п╣я─п╣п╩ п╠п╣п╥ п╥п╟п╩п╦я┬п╨я√п╡ (п╠я√п╫п╟я─п╫п╦п╨, meta)' ||
-  fail "build: я┐ п╢п╤п╣я─п╣п╩п╟я┘ п╩п╦я┬п╦п╩п╬я│я▄ п╥п╟п╧п╡п╣: п╢п╬=[$before] п©я√я│п╩я▐=[$after]"
+[ "$before" = "$after" ] && pass 'build: тека джерел без залишк╕в (б╕нарник, meta)' ||
+  fail "build: у джерелах лишилось зайве: до=[$before] п╕сля=[$after]"
 
-# 2. п÷п╬п╡я┌п╬я─п╫п╟ п╥п╠я√я─п╨п╟ п╠п╣я─п╣ п╨п╣я┬.
+# 2. Повторна зб╕рка бере кеш.
 if out=$("$bin" build "$src" smoke.lpr --fpc "$fpc" --root "$store" 2>&1); then
   case $out in
-    *'п╨п╣я┬: v1-'*) pass 'build: п©п╬п╡я┌п╬я─п╫п╦п╧ п╥п╟п©я┐я│п╨ п╠п╣я─п╣ п╨п╣я┬' ;;
-    *) fail "build: п©п╬п╡я┌п╬я─п╫п╦п╧ п╥п╟п©я┐я│п╨ п╫п╣ п╥ п╨п╣я┬я┐: $out" ;;
+    *'кеш: v1-'*) pass 'build: повторний запуск бере кеш' ;;
+    *) fail "build: повторний запуск не з кешу: $out" ;;
   esac
   case $out in
-    *'FPC'*'п╨п╬п╪п©я√п╩я▐я├'*|*'Compiling'*) fail "build: п©п╬п╡я┌п╬я─п╫п╦п╧ п╥п╟п©я┐я│п╨ п╥п╫п╬п╡я┐ п╨п╬п╪п©я√п╩я▌я■: $out" ;;
-    *) pass 'build: п©п╬п╡я┌п╬я─п╫п╦п╧ п╥п╟п©я┐я│п╨ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ п╨п╬п╪п©я√п╩я▐я┌п╬я─' ;;
+    *'FPC'*'комп╕ляц'*|*'Compiling'*) fail "build: повторний запуск знову комп╕лю╓: $out" ;;
+    *) pass 'build: повторний запуск не виклика╓ комп╕лятор' ;;
   esac
 else
-  fail "п©п╬п╡я┌п╬я─п╫п╦п╧ build п╥п╟п╡п╣я─я┬п╦п╡я│я▐ п©п╬п╪п╦п╩п╨п╬я▌: $out"
+  fail "повторний build завершився помилкою: $out"
 fi
 
-# 3. install --variants: п╠п╣п╥ пЁп╬я┌п╬п╡п╬пЁп╬ п╡п╟я─я√п╟п╫я┌п╟ я√ п╠п╣п╥ п╢п╤п╣я─п╣п╩ я├п╣ п╡я√п╢п╪п╬п╡п╟, я│я┘п╬п╡п╦я┴п╣ п╫п╣ я│я┌п╡п╬я─я▌я■я┌я▄я│я▐.
+# 3. install --variants: без готового вар╕анта ╕ без джерел це в╕дмова, сховище не створю╓ться.
 store2="$work/store2"
 if out=$("$bin" install --variants "$work/variants" cli-smoke-1.0 --root "$store2" 2>&1); then
-  fail "install --variants п╠п╣п╥ п╡п╟я─я√п╟п╫я┌п╟ п╧ п╢п╤п╣я─п╣п╩ п╪п╟п╡ п╡я√п╢п╪п╬п╡п╦я┌п╦: $out"
+  fail "install --variants без вар╕анта й джерел мав в╕дмовити: $out"
 else
-  pass 'install --variants: п╠п╣п╥ п╡п╟я─я√п╟п╫я┌п╟ п╧ п╢п╤п╣я─п╣п╩ п╡я√п╢п╪п╬п╡п╟'
+  pass 'install --variants: без вар╕анта й джерел в╕дмова'
 fi
-[ ! -e "$store2" ] && pass 'install --variants: п╡я√п╢п╪п╬п╡п╟ п╫я√я┤п╬пЁп╬ п╫п╣ я│я┌п╡п╬я─п╦п╩п╟' ||
-  fail 'install --variants: п╡я√п╢п╪п╬п╡п╟ я│я┌п╡п╬я─п╦п╩п╟ я│я┘п╬п╡п╦я┴п╣'
+[ ! -e "$store2" ] && pass 'install --variants: в╕дмова н╕чого не створила' ||
+  fail 'install --variants: в╕дмова створила сховище'
 
-# 4. п≈ --source/--project п╥п╠п╦я─п╟я■ п╥ п╢п╤п╣я─п╣п╩.
+# 4. З --source/--project збира╓ з джерел.
 store3="$work/store3"
 if out=$("$bin" install --variants "$work/variants" cli-smoke-1.0 \
     --source "$src" --project smoke.lpr --fpc "$fpc" --root "$store3" 2>&1); then
   case $out in
-    *'п╩п╬п╨п╟п╩я▄п╫п╟ п╥п╠я√я─п╨п╟ п╥ п╢п╤п╣я─п╣п╩ п╢п╩я▐ cli-smoke-1.0'*) pass 'install --variants: п╥п╠п╦я─п╟я■ п╥ п╢п╤п╣я─п╣п╩' ;;
-    *) fail "install --variants: п╫п╣п╪п╟я■ п╬п╥п╫п╟п╨п╦ п╩п╬п╨п╟п╩я▄п╫п╬я≈ п╥п╠я√я─п╨п╦: $out" ;;
+    *'локальна зб╕рка з джерел для cli-smoke-1.0'*) pass 'install --variants: збира╓ з джерел' ;;
+    *) fail "install --variants: нема╓ ознаки локально╖ зб╕рки: $out" ;;
   esac
-  ls -d "$store3"/cli-smoke-1.0-* >/dev/null 2>&1 && pass 'install --variants: п©п╟п╨п╣я┌ я┐ я│я┘п╬п╡п╦я┴я√' ||
-    fail 'install --variants: п©п╟п╨п╣я┌п╟ п╫п╣п╪п╟ п╡ я│я┘п╬п╡п╦я┴я√'
+  ls -d "$store3"/cli-smoke-1.0-* >/dev/null 2>&1 && pass 'install --variants: пакет у сховищ╕' ||
+    fail 'install --variants: пакета нема в сховищ╕'
 else
-  fail "install --variants --source п╥п╟п╡п╣я─я┬п╦п╡я│я▐ п©п╬п╪п╦п╩п╨п╬я▌: $out"
+  fail "install --variants --source завершився помилкою: $out"
 fi
 
-# 4a. п⌡п╬п╨п╟п╩я▄п╫п╬ п╥я√п╠я─п╟п╫п╦п╧ NAR п╫п╣ п╪п╟я■ п©я√п╢п©п╦я│я┐ п╡п╦п╢п╟п╡я├я▐: --require-signature я√ --hash п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐
-#     п╢п╬ п╨п╬п╪п©я√п╩я▐я├я√я≈, п╫я√я┤п╬пЁп╬ п╫п╣ я│я┌п╟п╡п╦я┌я▄я│я▐.
+# 4a. Локально з╕браний NAR не ма╓ п╕дпису видавця: --require-signature ╕ --hash в╕дхиляються
+#     до комп╕ляц╕╖, н╕чого не ставиться.
 mkdir "$work/keys"
 rc=0
 out=$("$bin" install --variants "$work/variants" cli-smoke-1.0 --source "$src" --project smoke.lpr \
   --fpc "$fpc" --trusted-keys "$work/keys" --require-signature --root "$work/store8" 2>&1) || rc=$?
-[ "$rc" -ne 0 ] && pass 'install --variants --require-signature: п╩п╬п╨п╟п╩я▄п╫п╟ п╥п╠я√я─п╨п╟ п╡я√п╢я┘п╦п╩п╣п╫п╟' ||
-  fail "п╩п╬п╨п╟п╩я▄п╫п╟ п╥п╠я√я─п╨п╟ п╠п╣п╥ п©я√п╢п©п╦я│я┐ п©я─п╬п╧я┬п╩п╟ п©п╬п©я─п╦ --require-signature: $out"
+[ "$rc" -ne 0 ] && pass 'install --variants --require-signature: локальна зб╕рка в╕дхилена' ||
+  fail "локальна зб╕рка без п╕дпису пройшла попри --require-signature: $out"
 case $out in
-  *'п╡я√п╢п╪п╬п╡п╟ я┤п╣я─п╣п╥ --require-signature'*) pass 'п╩п╬п╨п╟п╩я▄п╫п╟ п╥п╠я√я─п╨п╟: п©я─п╦я┤п╦п╫п╟ п©я─п╬ п©я√п╢п©п╦я│' ;;
-  *) fail "п╩п╬п╨п╟п╩я▄п╫п╟ п╥п╠я√я─п╨п╟: п©я─п╦я┤п╦п╫п╟ п╫п╣ п©я─п╬ п©я√п╢п©п╦я│: $out" ;;
+  *'в╕дмова через --require-signature'*) pass 'локальна зб╕рка: причина про п╕дпис' ;;
+  *) fail "локальна зб╕рка: причина не про п╕дпис: $out" ;;
 esac
-[ ! -e "$work/store8" ] && pass 'п╡я√п╢п╪п╬п╡п╟ я┤п╣я─п╣п╥ п©я√п╢п©п╦я│ п╫я√я┤п╬пЁп╬ п╫п╣ я│я┌п╡п╬я─п╦п╩п╟' || fail 'п╡я√п╢п╪п╬п╡п╟ я┤п╣я─п╣п╥ п©я√п╢п©п╦я│ я│я┌п╡п╬я─п╦п╩п╟ я│я┘п╬п╡п╦я┴п╣'
+[ ! -e "$work/store8" ] && pass 'в╕дмова через п╕дпис н╕чого не створила' || fail 'в╕дмова через п╕дпис створила сховище'
 rc=0
 out=$("$bin" install --variants "$work/variants" cli-smoke-1.0 --source "$src" --project smoke.lpr \
   --fpc "$fpc" --hash abcdef0 --root "$work/store9" 2>&1) || rc=$?
-[ "$rc" -ne 0 ] && pass 'install --variants --hash: п╩п╬п╨п╟п╩я▄п╫п╟ п╥п╠я√я─п╨п╟ п╡я√п╢я┘п╦п╩п╣п╫п╟' ||
-  fail "п╩п╬п╨п╟п╩я▄п╫п╟ п╥п╠я√я─п╨п╟ п©я─п╬п╧я┬п╩п╟ п©п╬п©я─п╦ --hash: $out"
-[ ! -e "$work/store9" ] && pass 'п╡я√п╢п╪п╬п╡п╟ я┤п╣я─п╣п╥ --hash п╫я√я┤п╬пЁп╬ п╫п╣ я│я┌п╡п╬я─п╦п╩п╟' || fail 'п╡я√п╢п╪п╬п╡п╟ я┤п╣я─п╣п╥ --hash я│я┌п╡п╬я─п╦п╩п╟ я│я┘п╬п╡п╦я┴п╣'
+[ "$rc" -ne 0 ] && pass 'install --variants --hash: локальна зб╕рка в╕дхилена' ||
+  fail "локальна зб╕рка пройшла попри --hash: $out"
+[ ! -e "$work/store9" ] && pass 'в╕дмова через --hash н╕чого не створила' || fail 'в╕дмова через --hash створила сховище'
 
-# 5. п├п╫я┬п╣ я√п╪'я▐ п©п╟п╨п╣я┌п╟, п╫я√п╤ я┐ п╢п╤п╣я─п╣п╩п╟я┘: п╡я√п╢п╪п╬п╡п╟.
+# 5. ╤нше ╕м'я пакета, н╕ж у джерелах: в╕дмова.
 if out=$("$bin" install --variants "$work/variants" other-pkg-1.0 \
     --source "$src" --project smoke.lpr --fpc "$fpc" --root "$work/store4" 2>&1); then
-  fail "install --variants: я┤я┐п╤я√ п╢п╤п╣я─п╣п╩п╟ п╢п╩я▐ я√п╫я┬п╬пЁп╬ п©п╟п╨п╣я┌п╟ п╪п╟п╩п╦ п╡я√п╢п╪п╬п╡п╦я┌п╦: $out"
+  fail "install --variants: чуж╕ джерела для ╕ншого пакета мали в╕дмовити: $out"
 else
   case $out in
-    *'п╬я┤я√п╨я┐п╡п╟п╡я│я▐ other-pkg-1.0'*) pass 'install --variants: п╢п╤п╣я─п╣п╩п╟ я√п╫я┬п╬пЁп╬ п©п╟п╨п╣я┌п╟ п╡я√п╢я┘п╦п╩п╣п╫п╬' ;;
-    *) fail "install --variants: п╡я√п╢п╪п╬п╡п╟ п╠п╣п╥ п©я─п╦я┤п╦п╫п╦ п©я─п╬ п©п╟п╨п╣я┌: $out" ;;
+    *'оч╕кувався other-pkg-1.0'*) pass 'install --variants: джерела ╕ншого пакета в╕дхилено' ;;
+    *) fail "install --variants: в╕дмова без причини про пакет: $out" ;;
   esac
 fi
 
-# 6. п╔п╦п╠п╫я√ п©п╬я■п╢п╫п╟п╫п╫я▐ п©п╟я─п╟п╪п╣я┌я─я√п╡: п╨п╬п╢ 2 (Usage) п╟п╠п╬ п©п╬п╪п╦п╩п╨п╟, я√ п╫я√я┤п╬пЁп╬ п╫п╣ п╠я┐п╢я┐я■я┌я▄я│я▐.
+# 6. Хибн╕ по╓днання параметр╕в: код 2 (Usage) або помилка, ╕ н╕чого не буду╓ться.
 expect_usage() {
   name=$1
   shift
   rc=0
   "$bin" "$@" >/dev/null 2>&1 || rc=$?
-  [ "$rc" -eq 2 ] && pass "$name: п╨п╬п╢ 2" || fail "$name: п╬я┤я√п╨я┐п╡п╟п╡я│я▐ п╨п╬п╢ 2, п╬я┌я─п╦п╪п╟п╫п╬ $rc"
+  [ "$rc" -eq 2 ] && pass "$name: код 2" || fail "$name: оч╕кувався код 2, отримано $rc"
 }
 expect_failure() {
   name=$1
   shift
   rc=0
   "$bin" "$@" >/dev/null 2>&1 || rc=$?
-  [ "$rc" -ne 0 ] && pass "$name: п╡я√п╢п╪п╬п╡п╟" || fail "$name: п╪п╟п╡ п╡я√п╢п╪п╬п╡п╦я┌п╦"
+  [ "$rc" -ne 0 ] && pass "$name: в╕дмова" || fail "$name: мав в╕дмовити"
 }
-expect_usage '--source п╠п╣п╥ --variants' install x.nar --source "$src" --project smoke.lpr --root "$work/s5"
-expect_usage '--fpc п╢п╩я▐ install п╠п╣п╥ --variants' install x.nar --fpc "$fpc" --root "$work/s5"
+expect_usage '--source без --variants' install x.nar --source "$src" --project smoke.lpr --root "$work/s5"
+expect_usage '--fpc для install без --variants' install x.nar --fpc "$fpc" --root "$work/s5"
 expect_usage 'build --hash' build "$src" smoke.lpr --hash abcdef0 --root "$work/s5"
 expect_usage 'list --cpu-level' list --cpu-level v1 --root "$store"
-expect_failure '--source п╠п╣п╥ --project' install --variants "$work/variants" p-1.0 --source "$src" --root "$work/s5"
-expect_failure 'п╡я√п╢я│я┐я┌п╫я√п╧ п╨п╬п╪п©я√п╩я▐я┌п╬я─' build "$src" smoke.lpr --fpc "$work/п╫п╣п╪п╟/fpc" --root "$work/s6"
-expect_failure 'п©я─п╬я■п╨я┌ п╥я√ я┬п╩я▐я┘п╬п╪' build "$src" ../smoke.lpr --fpc "$fpc" --root "$work/s6"
-# п п╩п╟я│ v2, п╟ package.card п╨п╟п╤п╣ v1: я├я√п╩я▄ п╪п╟я■ п╥п╠я√пЁп╟я┌п╦я│я▐ п╥ п╨п╟я─я┌п╨п╬я▌.
+expect_failure '--source без --project' install --variants "$work/variants" p-1.0 --source "$src" --root "$work/s5"
+expect_failure 'в╕дсутн╕й комп╕лятор' build "$src" smoke.lpr --fpc "$work/нема/fpc" --root "$work/s6"
+expect_failure 'про╓кт з╕ шляхом' build "$src" ../smoke.lpr --fpc "$fpc" --root "$work/s6"
+# Клас v2, а package.card каже v1: ц╕ль ма╓ зб╕гатися з карткою.
 rc=0
 out=$("$bin" build "$src" smoke.lpr --cpu-level v2 --fpc "$fpc" --root "$work/s7" 2>&1) || rc=$?
-[ "$rc" -ne 0 ] && pass 'build --cpu-level v2 п╢п╩я▐ hw=v1: п╡я√п╢п╪п╬п╡п╟' || fail "build --cpu-level v2 п╢п╩я▐ hw=v1 п╪п╟п╡ п╡я√п╢п╪п╬п╡п╦я┌п╦: $out"
+[ "$rc" -ne 0 ] && pass 'build --cpu-level v2 для hw=v1: в╕дмова' || fail "build --cpu-level v2 для hw=v1 мав в╕дмовити: $out"
 case $out in
-  *'п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╡п╦п╠я─п╟п╫п╬я▌ я├я√п╩п╩я▌'*) pass 'build: п╡я√п╢п╪п╬п╡п╟ я│п╟п╪п╣ я┤п╣я─п╣п╥ я─п╬п╥п╠я√п╤п╫я√я│я┌я▄ п╨п╩п╟я│я┐ п╥ п╨п╟я─я┌п╨п╬я▌' ;;
-  *) fail "build --cpu-level v2: п©я─п╦я┤п╦п╫п╟ п╫п╣ п©я─п╬ я─п╬п╥п╠я√п╤п╫я√я│я┌я▄ п╨п╩п╟я│я┐: $out" ;;
+  *'не зб╕га╓ться з вибраною ц╕ллю'*) pass 'build: в╕дмова саме через розб╕жн╕сть класу з карткою' ;;
+  *) fail "build --cpu-level v2: причина не про розб╕жн╕сть класу: $out" ;;
 esac
-[ ! -e "$work/s7"/cli-smoke-1.0-* ] 2>/dev/null && pass 'build: п╡я√п╢п╪п╬п╡п╟ п╫п╣ п©п╬я│я┌п╟п╡п╦п╩п╟ п©п╟п╨п╣я┌' ||
-  fail 'build: п©п╟п╨п╣я┌ п©п╬я│я┌п╟п╡п╩п╣п╫п╬ п©п╬п©я─п╦ п╡я√п╢п╪п╬п╡я┐'
+[ ! -e "$work/s7"/cli-smoke-1.0-* ] 2>/dev/null && pass 'build: в╕дмова не поставила пакет' ||
+  fail 'build: пакет поставлено попри в╕дмову'
 
 after=$(ls -A "$src" | tr '\n' ' ')
-[ "$before" = "$after" ] && pass 'п©я√я│п╩я▐ п╡я│я√я┘ п╥п╟п©я┐я│п╨я√п╡ я┌п╣п╨п╟ п╢п╤п╣я─п╣п╩ п╠п╣п╥ п╥п╪я√п╫' ||
-  fail "я┌п╣п╨п╟ п╢п╤п╣я─п╣п╩ п╥п╪я√п╫п╦п╩п╟я│я▄: п╢п╬=[$before] п©я√я│п╩я▐=[$after]"
+[ "$before" = "$after" ] && pass 'п╕сля вс╕х запуск╕в тека джерел без зм╕н' ||
+  fail "тека джерел зм╕нилась: до=[$before] п╕сля=[$after]"
 
-echo "п©п╣я─п╣п╡я√я─п╬п╨: $checks, п╫п╣п╡п╢п╟я┤: $fails"
+echo "перев╕рок: $checks, невдач: $fails"
 [ "$fails" -eq 0 ] || exit 1
 echo BAZAR_BUILD_CLI_OK

@@ -129,62 +129,62 @@ begin
 end;
 
 begin
-  CheckRoundTrip('Ukraine', 'пёп╨я─п╟я≈п╫п╟', 'Ykrajina');
-  CheckRoundTrip('Kyiv', 'п п╦я≈п╡', 'Kujiv');
-  CheckRoundTrip('Shchuka', 'п╘я┐п╨п╟', 'Shchyka');
-  CheckRoundTrip('Shchastia', 'п╘п╟я│я┌я▐', 'Shchastja');
-  CheckRoundTrip('School', 'п╗п╨п╬п╩п╟', 'Shkola');
-  CheckRoundTrip('Chocolate', 'п╗п╬п╨п╬п╩п╟п╢', 'Shokolad');
-  CheckRoundTrip('Khata', 'п╔п╟я┌п╟', 'Xata');
-  CheckRoundTrip('Vyshnia', 'п▓п╦я┬п╫я▐', 'Vushnja');
-  CheckRoundTrip('HardG', 'пЁп╬я─п╟', 'gora');
-  CheckRoundTrip('SoftG', 'р▒п╟п╫п╬п╨', 'gganok');
-  CheckRoundTrip('SoftGInWord', 'р▒я┐п╢п╥п╦п╨', 'ggydzuk');
-  CheckRoundTrip('GAndGg', 'пЁя─п╟я┌п╦ р▒я─п╟я┌п╦', 'gratu ggratu');
+  CheckRoundTrip('Ukraine', 'Укра╖на', 'Ykrajina');
+  CheckRoundTrip('Kyiv', 'Ки╖в', 'Kujiv');
+  CheckRoundTrip('Shchuka', 'Щука', 'Shchyka');
+  CheckRoundTrip('Shchastia', 'Щастя', 'Shchastja');
+  CheckRoundTrip('School', 'Школа', 'Shkola');
+  CheckRoundTrip('Chocolate', 'Шоколад', 'Shokolad');
+  CheckRoundTrip('Khata', 'Хата', 'Xata');
+  CheckRoundTrip('Vyshnia', 'Вишня', 'Vushnja');
+  CheckRoundTrip('HardG', 'гора', 'gora');
+  CheckRoundTrip('SoftG', '╜анок', 'gganok');
+  CheckRoundTrip('SoftGInWord', '╜удзик', 'ggydzuk');
+  CheckRoundTrip('GAndGg', 'грати ╜рати', 'gratu ggratu');
 
-  CheckRoundTrip('J plus O', 'п╧п╬п╢ я─п╟п╧п╬п╫', 'jod rajon');
-  CheckRoundTrip('Yotated boundary', 'п╪п╟п╧я▐ п╧п╬пЁп╬', 'majja jogo');
-  CheckRoundTrip('Yotated vowels', 'п╞ п└ п┤ п╝', 'Ja Je Ji Jy');
+  CheckRoundTrip('J plus O', 'йод район', 'jod rajon');
+  CheckRoundTrip('Yotated boundary', 'майя його', 'majja jogo');
+  CheckRoundTrip('Yotated vowels', 'Я ╢ ╥ Ю', 'Ja Je Ji Jy');
 
-  CheckRoundTrip('Soft sign', 'п╪я√п╩я▄я▐я─п╢', 'mil''jard');
-  CheckRoundTrip('Prefix apostrophe', 'п©я√п╢''я≈п╥п╢', 'pid''jizd');
-  CheckRoundTrip('Foreign-word apostrophe', 'я√п╫''я■п╨я├я√я▐', 'in''jekcija');
-  CheckRoundTrip('Prefix apostrophe 2', 'я│я┐п╠''я■п╨я┌', 'syb''jekt');
-  CheckRoundTrip('Burian', 'п╠я┐я─''я▐п╫', 'byr''jan');
-  CheckRoundTrip('Upper soft sign', 'п║п├п⌡п╛', 'SIL''');
-  CheckRoundTrip('Upper apostrophe', 'п°''п╞п╒п░', 'M''JaTA');
+  CheckRoundTrip('Soft sign', 'м╕льярд', 'mil''jard');
+  CheckRoundTrip('Prefix apostrophe', 'п╕д''╖зд', 'pid''jizd');
+  CheckRoundTrip('Foreign-word apostrophe', '╕н''╓кц╕я', 'in''jekcija');
+  CheckRoundTrip('Prefix apostrophe 2', 'суб''╓кт', 'syb''jekt');
+  CheckRoundTrip('Burian', 'бур''ян', 'byr''jan');
+  CheckRoundTrip('Upper soft sign', 'С╤ЛЬ', 'SIL''');
+  CheckRoundTrip('Upper apostrophe', 'М''ЯТА', 'M''JaTA');
 
   CheckRoundTrip('Full alphabet lower',
-    'п╟ п╠ п╡ пЁ р▒ п╢ п╣ я■ п╤ п╥ п╦ я√ я≈ п╧ п╨ п╩ п╪ п╫ п╬ п© я─ я│ я┌ я┐ я└ я┘ я├ я┤ я┬ я┴ я▄ я▌ я▐',
+    'а б в г ╜ д е ╓ ж з и ╕ ╖ й к л м н о п р с т у ф х ц ч ш щ ь ю я',
     'a b v g gg d e je zh z u i ji j k l m n o p r s t y f x c ch sh shch ' +
       ''' jy ja');
   CheckRoundTrip('Full alphabet upper',
-    'п░ п▒ п▓ п⌠ р░ п■ п∙ п└ п√ п≈ п≤ п├ п┤ п≥ п  п⌡ п° п² п· п÷ п═ п║ п╒ пё п╓ п╔ п╕ п╖ п╗ п╘ п╝ п╞',
+    'А Б В Г ╫ Д Е ╢ Ж З И ╤ ╥ Й К Л М Н О П Р С Т У Ф Х Ц Ч Ш Щ Ю Я',
     'A B V G Gg D E Je Zh Z U I Ji J K L M N O P R S T Y F X C Ch Sh Shch Jy Ja');
 
   CheckRoundTrip('Mixed ASCII', 'WSM 2.0', '~57~53~4D 2.0');
-  CheckRoundTrip('Mixed foreign Unicode', 'п п╦я≈п╡ Б─■ Kyiv',
+  CheckRoundTrip('Mixed foreign Unicode', 'Ки╖в - Kyiv',
     'Kujiv ~E2~80~94 ~4B~79~69~76');
-  CheckRoundTrip('Literal tilde', 'я┌п╣я│я┌ ~ п╥п╫п╟п╨', 'test ~7E znak');
-  CheckRoundTrip('Digits punctuation', 'Б└√ 42: я┌п╣я│я┌!', '~E2~84~96 42: test!');
+  CheckRoundTrip('Literal tilde', 'тест ~ знак', 'test ~7E znak');
+  CheckRoundTrip('Digits punctuation', 'N 42: тест!', '~E2~84~96 42: test!');
 
   CheckCorpusRoundTrip('Natural Ukrainian prose',
-    'п╘п╬я─п╟п╫п╨я┐ п°п╟я─''я▐п╫п╟ п╡я√п╢я┤п╦п╫я▐я■ п╡я√п╨п╫п╬ п╧ п╢п╦п╡п╦я┌я▄я│я▐ п╫п╟ п©п╬п╢п╡я√я─''я▐. п²п╟ р▒п╟п╫п╨я┐ ' +
-    'я┤п╣п╨п╟я■ п╨я√я┌ п╗п╬п╨п╬п╩п╟п╢, п╟ п╠я√п╩я▐ я│я┌п╟я─п╬я≈ п╡п╦я┬п╫я√ п╢п╥п╦п╤я┤п╟я┌я▄ п╠п╢п╤п╬п╩п╦. п÷я√я│п╩я▐ п╢п╬я┴я┐ ' +
-    'я│я┌п╣п╤п╨п╟ п╠п╩п╦я┴п╦я┌я▄, я┐ п╨п╟п╩я▌п╤п╟я┘ п╡я√п╢п╠п╦п╡п╟я▌я┌я▄я│я▐ я┘п╪п╟я─п╦, я√ я│п╬п╫я├п╣ п©п╬п╡п╬п╩я√ ' +
-    'п╥я√пЁя─я√п╡п╟я■ п╥п╣п╪п╩я▌.' + #10 +
-    'пё я│я┐п╠п╬я┌я┐ п╢я─я┐п╥я√ я≈п╢я┐я┌я▄ п╢п╬ п п╦я■п╡п╟: п╡п╬п╫п╦ п╠п╣я─я┐я┌я▄ п╨п╫п╦п╤п╨п╦, п╥п╬я┬п╦я┌, я▐п╠п╩я┐п╨п╟ ' +
-    'я┌п╟ п©п╩я▐я┬п╨я┐ п╡п╬п╢п╦. б╚п²п╣ п╥п╟п╠я┐п╢я▄ п©я√п╢''я≈п╥п╢ я√ п╨п╩я▌я┤я√б╩, Б─■ п╫п╟пЁп╟п╢я┐я■ я│п╣я│я┌я─п╟. ' +
-    'п²п╟ п╡п╬п╨п╥п╟п╩я√ п╬пЁп╬п╩п╬я┬я┐я▌я┌я▄: б╚п÷п╬я≈п╥п╢ п╡п╦я─я┐я┬п╟я■ п╬ 18:45; п©п╬я│п╟п╢п╨п╟ я┌я─п╦п╡п╟я■ ' +
-    'я┴п╣ п╢п╣я│я▐я┌я▄ я┘п╡п╦п╩п╦п╫б╩.' + #10#10 +
-    'р░п╟п╫п╬п╨ я│я┌п╟я─п╬я≈ я┘п╟я┌п╦ п©я─п╦п╨я─п╟я┬п╣п╫п╦п╧ я─я√п╥я▄п╠п╩п╣п╫п╦п╪п╦ п╢п╬я┬п╨п╟п╪п╦; пЁп╬я│п©п╬п╢п╟я─ п╨п╟п╤п╣, ' +
-    'я┴п╬ я┴п╟я│я┌я▐ Б─■ я├п╣ п╨п╬п╩п╦ п©п╬я─я┐я┤ я─я√п╢п╫я√, я■ я┤п╟я│ п╫п╟ я─п╬п╥п╪п╬п╡я┐ п╧ п╪п╬п╤п╫п╟ я│п©п╬п╨я√п╧п╫п╬ ' +
-    'п©я─п╟я├я▌п╡п╟я┌п╦ п╫п╟п╢ п╡п╟п╤п╩п╦п╡п╬я▌ я│п©я─п╟п╡п╬я▌. п▓я√п╫ п╢п╬п╢п╟я■: б╚п≈п╫п╟п╫п╫я▐, я┐п╡п╟п╤п╫я√я│я┌я▄ я√ ' +
-    'я┤п╣я│п╫я√я│я┌я▄ п╢п╬п©п╬п╪п╟пЁп╟я▌я┌я▄ п╥п╫п╟я┘п╬п╢п╦я┌п╦ я─я√я┬п╣п╫п╫я▐ п╫п╟п╡я√я┌я▄ я┐ я│п╨п╩п╟п╢п╫п╦я┘ я│п╦я┌я┐п╟я├я√я▐я┘б╩.');
+    'Щоранку Мар''яна в╕дчиня╓ в╕кно й дивиться на подв╕р''я. На ╜анку ' +
+    'чека╓ к╕т Шоколад, а б╕ля старо╖ вишн╕ дзижчать бджоли. П╕сля дощу ' +
+    'стежка блищить, у калюжах в╕дбиваються хмари, ╕ сонце повол╕ ' +
+    'з╕гр╕ва╓ землю.' + #10 +
+    'У суботу друз╕ ╖дуть до Ки╓ва: вони беруть книжки, зошит, яблука ' +
+    'та пляшку води. "Не забудь п╕д''╖зд ╕ ключ╕", - нагаду╓ сестра. ' +
+    'На вокзал╕ оголошують: "По╖зд вируша╓ о 18:45; посадка трива╓ ' +
+    'ще десять хвилин".' + #10#10 +
+    '╫анок старо╖ хати прикрашений р╕зьбленими дошками; господар каже, ' +
+    'що щастя - це коли поруч р╕дн╕, ╓ час на розмову й можна спок╕йно ' +
+    'працювати над важливою справою. В╕н дода╓: "Знання, уважн╕сть ╕ ' +
+    'чесн╕сть допомагають знаходити р╕шення нав╕ть у складних ситуац╕ях".');
 
-  CheckDecode('Soft sign is contextual', 'l''on', 'п╩я▄п╬п╫');
-  CheckDecode('Shch longest token', 'Shchyka', 'п╘я┐п╨п╟');
-  CheckDecode('Gg longest token', 'Gganok', 'р░п╟п╫п╬п╨');
+  CheckDecode('Soft sign is contextual', 'l''on', 'льон');
+  CheckDecode('Shch longest token', 'Shchyka', 'Щука');
+  CheckDecode('Gg longest token', 'Gganok', '╫анок');
 
   CheckEncodeError('Reject malformed UTF-8', #$C0#$AF, latunkaInvalidUtf8);
   CheckDecodeError('Reject non-ASCII Latin bytes', #$D0#$90, latunkaInvalidLatin);
