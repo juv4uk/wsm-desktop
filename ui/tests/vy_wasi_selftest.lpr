@@ -80,7 +80,8 @@ end;
 procedure TestFdSeekAbi;
 var
   Root, FileName: string;
-  Contents, Data, Raw: AnsiString;
+  Contents, Raw: AnsiString;
+  Data: RawByteString;
   Stream: TFileStream;
   Fd, HostId, K: LongInt;
   Args: array[0..3] of QWord;
