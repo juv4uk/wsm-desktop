@@ -618,6 +618,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	test "$$accepted" -ge 6
 
 	sh kistochka/tests/corpus_bench_selftest.sh
+	sh kistochka/tests/koi8u_literals.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS)
 	sh kistochka/tests/module_names.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/asm_forms.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
