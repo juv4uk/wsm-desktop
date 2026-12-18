@@ -2952,7 +2952,11 @@ begin
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
-  if (E.Cls <> ecS) and (E.Cls <> ecU) and (E.Cls <> ecC) then
+  { Вказівник — це вже 64-бітне значення, тож приведення до цілого
+    нічого не кодує, лише змінює тип. Саме так ядро рахує
+    PtrUInt(P) і LongInt(P). }
+  if (E.Cls <> ecS) and (E.Cls <> ecU) and (E.Cls <> ecC) and
+     (E.Cls <> ecP) then
   begin
     Fail(ceTypeMismatch, Node);
     Exit;
