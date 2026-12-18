@@ -1154,6 +1154,8 @@ end;
 procedure ParseFactorBody(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
+  SavedAst: PAstArena;
+  OuterSuppressed: Boolean;
 begin
   if P.Failed then
     Exit;
@@ -1161,8 +1163,23 @@ begin
   case P.Current.Kind of
     tkLBracket:
       begin
-        { Конструктор множини: [a, b, c], [lo..hi] або []. }
-        AstEnter(P, akSetLiteral, NodeId, PreviousParent);
+        { Конструктор множини: [a, b, c], [lo..hi] або [].
+          Найзовнішній вираз дістане своє дерево з ParseExpressionAstInto,
+          тож грубий akSetLiteral тут був би дублем: літерал лежав в
+          арені двічі, по шість вузлів замість трьох. }
+        PreviousParent := P.AstParent;
+        OuterSuppressed := (P.Ast <> nil) and (P.ExpressionDepth = 1);
+        if OuterSuppressed then
+        begin
+          { Найзовнішній вираз дістане своє дерево з ParseExpressionAstInto,
+            тож грубе піддерево тут — чистий дубль: літерал лежав в арені
+            двічі. Глушимо AST на час розбору вмісту дужок. }
+          SavedAst := P.Ast;
+          NodeId := KISTOCHKA_AST_NO_NODE;
+          P.Ast := nil;
+        end
+        else
+          AstEnter(P, akSetLiteral, NodeId, PreviousParent);
         Advance(P);
         while not P.Failed and (P.Current.Kind <> tkRBracket) do
         begin
@@ -1178,6 +1195,8 @@ begin
             SetFailure(P, peUnexpectedToken);
         end;
         Expect(P, tkRBracket);
+        if OuterSuppressed then
+          P.Ast := SavedAst;
         AstLeave(P, NodeId, PreviousParent);
       end;
 
