@@ -5,8 +5,10 @@
 
   Базові імпорти wasi_snapshot_preview1: args_sizes_get, args_get, fd_write
   (fd 1 = stdout, 2 = stderr), proc_exit. Якщо хост явно видав теку через
-  WasiHostGrantDir, додаються path_open, fd_read, fd_seek і fd_close — лише
-  для файлів усередині цієї теки. Мережа, годинник і випадковість не видаються.
+  WasiHostGrantDir, додаються path_open, fd_read, fd_seek, fd_tell і fd_close —
+  лише для файлів у цій теці. fd_fdstat_get описує stdout/stderr та відкриті
+  файлові дескриптори, але не відкриває нових шляхів. Мережа, годинник
+  і випадковість не видаються.
   Вивід збирається в буфери (з лімітом), а не пишеться кудись: куди його
   показати, вирішує Вишня.
 
@@ -74,6 +76,8 @@ const
   IdFdRead = 6;
   IdFdClose = 7;
   IdFdSeek = 8;
+  IdFdFdstatGet = 9;
+  IdFdTell = 10;
   ErrBadF = 8;
   ErrFault = 21;
   ErrNoSpc = 28;
@@ -98,13 +102,17 @@ begin
     FPC не обнуляється, тож у неініціалізованому хості там може бути
     сміття — і файлові виклики резолвились би з безглуздим коренем.
     Тому вимагаємо, щоб Root був справжньою текою. }
-  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'path_open') then
+  else if Name = 'fd_fdstat_get' then
+    Result := IdFdFdstatGet
+  else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_tell') then
+    Result := IdFdTell
+  else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'path_open') then
     Result := IdPathOpen
-  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_read') then
+  else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_read') then
     Result := IdFdRead
-  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_close') then
+  else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_close') then
     Result := IdFdClose
-  else if DirectoryExists(PHost(Ctx)^.Files.Root) and (Name = 'fd_seek') then
+  else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_seek') then
     Result := IdFdSeek;
 end;
 
@@ -242,6 +250,41 @@ begin
         K := WasiFilePosition(H^.Files, LongInt(A[0]), NewPosition);
         if K < 0 then begin Res := LongWord(-K); Exit; end;
         if not WasmMemWrite(I^, LongInt(A[3]), Le64(QWord(NewPosition))) then
+          Res := ErrFault
+        else
+          Res := 0;
+      end;
+    IdFdTell:
+      begin
+        if NArgs <> 2 then Exit(wtHost);
+        if A[0] > QWord(High(LongInt)) then
+        begin Res := ErrBadF; Exit; end;
+        if A[1] > QWord(High(LongInt)) then
+        begin Res := ErrFault; Exit; end;
+        K := WasiFilePosition(H^.Files, LongInt(A[0]), NewPosition);
+        if K < 0 then
+          Res := LongWord(-K)
+        else if not WasmMemWrite(I^, LongInt(A[1]), Le64(QWord(NewPosition))) then
+          Res := ErrFault
+        else
+          Res := 0;
+      end;
+    IdFdFdstatGet:
+      begin
+        if NArgs <> 2 then Exit(wtHost);
+        if A[0] > QWord(High(LongInt)) then
+        begin Res := ErrBadF; Exit; end;
+        if (A[0] = 1) or (A[0] = 2) then
+          Data := Char(2) + StringOfChar(#0, 7) + Le64(64) + Le64(0)
+        else
+        begin
+          if not WasiFileIsOpen(H^.Files, LongInt(A[0])) then
+          begin Res := ErrBadF; Exit; end;
+          Data := Char(4) + StringOfChar(#0, 7) + Le64(38) + Le64(0);
+        end;
+        if A[1] > QWord(High(LongInt)) then
+          Res := ErrFault
+        else if not WasmMemWrite(I^, LongInt(A[1]), Data) then
           Res := ErrFault
         else
           Res := 0;
