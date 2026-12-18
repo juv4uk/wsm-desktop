@@ -130,6 +130,7 @@ statement ──┬─ compound ─────────┬─▶
             ├─ for ──────────────┤
             ├─ repeat ───────────┤
             ├─ case ─────────────┤
+            ├─ try-statement ────┤
             └─ restricted-asm ───┘
 ```
 
@@ -139,6 +140,14 @@ statement ──┬─ compound ─────────┬─▶
 restricted-asm ──▶ "asm" ──┬─────────────────────────────────────┬──▶ "end" ──▶
                             └─▶ ┬─ simple-instruction ─┬─◀────────┘
                                 └─ local-label ────────┘
+```
+
+## Спробуй-нарешті
+
+```
+try-statement ──▶ "try" ──┬───────────────────────────┬──▶ "finally" ──┬───────────────────────────┬──▶ "end" ──▶
+                          └─▶ statement ──┬───────────┬┘               └─▶ statement ──┬───────────┬┘
+                                         └─ ";" ─◀───┘                                 └─ ";" ─◀───┘
 ```
 
 ## Вираз
@@ -164,6 +173,45 @@ factor ──┬─ "not" ──▶ factor ────────────�
          ├─ builtin-type ──▶ "(" ──▶ expression ──▶ ")" ──┤
          └─ "(" ──▶ expression ──▶ ")" ───────────────────┘
 ```
+
+## Джерело в коді
+
+Кожна продукція має процедуру розбору. Якщо діаграма й код розійдуться, правий код —
+тому таблиця нижче і є справжня адреса правила. Перевіряється `grammar_check.lpr`.
+
+| продукція | процедура | рядок |
+|---|---|---|
+| `Program` | `ParseProgram` | 1510 |
+| `Unit` | `ParseUnit` | 1525 |
+| `Uses` | `ParseUses` | 205 |
+| `QualifiedName` | `ParseQualifiedName` | 195 |
+| `Declarations` | `ParseDeclarations` | 1011 |
+| `ConstSection` | `ParseConstSection` | 414 |
+| `TypeSection` | `ParseTypeSection` | 454 |
+| `VarSection` | `ParseVarSection` | 476 |
+| `Routine` | `ParseRoutine` | 847 |
+| `Parameters` | `ParseParameters` | 511 |
+| `TypeSpec` | `ParseTypeSpec` | 262 |
+| `RecordFields` | `ParseRecordFields` | 242 |
+| `ArrayBounds` | `ParseArrayBounds` | 228 |
+| `IdentifierList` | `ParseIdentifierList` | 218 |
+| `Compound` | `ParseCompound` | 824 |
+| `StatementSequence` | `ParseStatementSequence` | 1318 |
+| `Statement` | `ParseStatement` | 1496 |
+| `StatementBody` | `ParseStatementBody` | 1380 |
+| `Expression` | `ParseExpression` | 1233 |
+| `SimpleExpression` | `ParseSimpleExpression` | 1219 |
+| `Term` | `ParseTerm` | 1205 |
+| `Factor` | `ParseFactor` | 1191 |
+| `FactorBody` | `ParseFactorBody` | 1092 |
+| `Designator` | `ParseDesignator` | 1071 |
+| `Selectors` | `ParseSelectors` | 1044 |
+| `CallArguments` | `ParseCallArguments` | 1077 |
+| `CaseStatement` | `ParseCaseStatement` | 1347 |
+| `CaseLabel` | `ParseCaseLabel` | 1337 |
+| `AssemblerStatement` | `ParseAssemblerStatement` | 669 |
+| `AsmOperand` | `ParseAsmOperand` | 635 |
+| `AsmMemoryOperand` | `ParseAsmMemoryOperand` | 600 |
 
 ## Що ці діаграми не обіцяють
 

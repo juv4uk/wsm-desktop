@@ -13,10 +13,18 @@ uses
 
 const
   MaxSourceBytes = 1048576;
-  { Пул арен: 16 * 1572880 байт. Купа драйверові не потрібна — арені
-    досить статичного буфера, а New() у підмножині Кісточки немає. Це
-    й прибирає останню стіну саморозбору: New(Module.Arena). }
-  ArenaPoolBytes = 25166080;
+  { Пул арен: рівно 16 арен. Купа драйверові не потрібна — арені досить
+    статичного буфера, а New() у підмножині Кісточки немає. Це й прибирає
+    останню стіну саморозбору: New(Module.Arena).
+    Розмір арени задає KISTOCHKA_AST_MAX_NODES (65536 вузлів × 48 байт =
+    3145728), тож 16 арен — це 50331648 байт. Скільки арен реально влазить,
+    рахує ArenaCapacity у рантаймі через SizeOf(TAstArena): якщо TAstNode
+    виросте, місткість зменшиться, і драйвер відмовить із поясненням, а не
+    напише за межу. 16 — бо самозбірка Кісточки це 15 власних модулів плюс
+    головна програма; 8 арен (як було після підняття межі вузлів) на
+    самозбірку не вистачає. }
+  ArenaPoolModules = 16;
+  ArenaPoolBytes = ArenaPoolModules * 3145728;
 
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
@@ -26,6 +34,9 @@ type
 var
   ArenaPool: TArenaPool;
   ArenaUsed: LongInt;
+  { Скільки арен влазить у пул — це і є справжня межа кількості
+    модулів; рахуємо з розміру пулу, щоб не тримати другу сталу. }
+  ArenaCapacity: LongInt;
   InputFile: File;
   FileBytes: Int64;
   BytesRead: LongInt;
@@ -65,14 +76,18 @@ begin
     akParameter: Write('akParameter');
     akNamedType: Write('akNamedType');
     akPointerType: Write('akPointerType');
+    akProceduralType: Write('akProceduralType');
     akArrayType: Write('akArrayType');
     akRecordType: Write('akRecordType');
     akEnumerationType: Write('akEnumerationType');
+    akSetType: Write('akSetType');
     akIdentifier: Write('akIdentifier');
     akIntegerLiteral: Write('akIntegerLiteral');
     akCharacterLiteral: Write('akCharacterLiteral');
+    akStringLiteral: Write('akStringLiteral');
     akBooleanLiteral: Write('akBooleanLiteral');
     akNilLiteral: Write('akNilLiteral');
+    akSetLiteral: Write('akSetLiteral');
     akExpression: Write('akExpression');
     akUnaryExpression: Write('akUnaryExpression');
     akBinaryExpression: Write('akBinaryExpression');
@@ -90,6 +105,9 @@ begin
     akCaseArm: Write('akCaseArm');
     akEmptyStatement: Write('akEmptyStatement');
     akAssemblerStatement: Write('akAssemblerStatement');
+    akTryFinallyStatement: Write('akTryFinallyStatement');
+    akBreakStatement: Write('akBreakStatement');
+    akContinueStatement: Write('akContinueStatement');
   end;
 end;
 
@@ -203,7 +221,20 @@ begin
   if Offset > Length then
     Offset := Length;
   for K := 0 to Offset - 1 do
-    if Source[K] = #10 then
+    if Source[K] = #13 then
+    begin
+      { Самотній CR — теж переведення рядка, як у лексері. У парі CRLF
+        рядок збільшує LF, як і раніше: координати звичайних файлів не
+        змінюються. }
+      if (K + 1 < Length) and (Source[K + 1] = #10) then
+        Inc(Column)
+      else
+      begin
+        Inc(Line);
+        Column := 1;
+      end;
+    end
+    else if Source[K] = #10 then
     begin
       Inc(Line);
       Column := 1;
@@ -363,6 +394,10 @@ var
   Name, UnitPath: ShortString;
   Known: Boolean;
 begin
+  { Visiting[] має рівно KISTOCHKA_MAX_MODULES комірок: ланцюг uses, довший
+    за це, раніше писав би за межу масиву. }
+  if VisitingCount >= KISTOCHKA_MAX_MODULES then
+    Stop('kistochka: занадто глибокий ланцюг uses', 1);
   ParseModule(Path, Module);
   Visiting[VisitingCount] := Path;
   Inc(VisitingCount);
@@ -370,8 +405,11 @@ begin
   while NextUsedUnit(Module.Source, Module.SourceLength, Cursor, NameOffset,
     NameLength, Qualified) do
   begin
-    if Qualified or (NameLength > 60) then
-      Stop('kistochka: некоректне ім''я модуля у uses', 1);
+    { Складені імена (wsm.memmap, wsm.serial) — це звичайні модулі ядра:
+      крапка в імені не робить його іншим. Межа на довжину лишається, бо
+      Name — ShortString. }
+    if NameLength > 60 then
+      Stop('kistochka: задовге ім''я модуля у uses', 1);
     SetLength(Name, NameLength);
     Move(Module.Source[NameOffset], Name[1], NameLength);
     Known := False;
@@ -392,16 +430,20 @@ begin
         Stop('kistochka: цикл між модулями', 1);
     if ModuleCount >= KISTOCHKA_MAX_MODULES - 1 then
       Stop('kistochka: забагато модулів', 1);
+    { Арену вже взято кожним розібраним модулем і кожним, що зараз у стеку
+      обходу, тож місце в пулі рахуємо як ModuleCount + VisitingCount. }
+    if ModuleCount + VisitingCount >= ArenaCapacity then
+      Stop('kistochka: забагато модулів для пулу арен', 2);
     LoadModule(UnitPath);
   end;
   Dec(VisitingCount);
   ModulePaths[ModuleCount] := Path;
   ModuleNames[ModuleCount] := LowerText(Copy(Path, Length(DirectoryOf(Path)) + 1,
     Length(Path)));
-  { Ім'я модуля — файл без розширення. }
-  if Pos('.', ModuleNames[ModuleCount]) > 0 then
-    ModuleNames[ModuleCount] := Copy(ModuleNames[ModuleCount], 1,
-      Pos('.', ModuleNames[ModuleCount]) - 1);
+  { Вилучаємо лише кінцеве розширення; крапки в основі імені зберігаємо. }
+  if Length(ModuleNames[ModuleCount]) >= 4 then
+    if Copy(ModuleNames[ModuleCount], Length(ModuleNames[ModuleCount]) - 3, 4) = '.pas' then
+      Delete(ModuleNames[ModuleCount], Length(ModuleNames[ModuleCount]) - 3, 4);
   Modules[ModuleCount] := Module;
   Inc(ModuleCount);
 end;
@@ -414,6 +456,7 @@ begin
   SearchCount := 0;
   ModuleCount := 0;
   VisitingCount := 0;
+  ArenaCapacity := ArenaPoolBytes div SizeOf(TAstArena);
   I := 1;
   while I <= ParamCount do
   begin
@@ -496,7 +539,7 @@ begin
     Write(Ord(CodeError));
     Write(', байт ');
     Write(CodeOffset);
-    if CodeModule < ModuleCount - 1 then
+    if (CodeModule >= 0) and (CodeModule < ModuleCount) then
     begin
       Write(', модуль ');
       Write(ModuleNames[CodeModule]);

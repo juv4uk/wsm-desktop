@@ -482,6 +482,9 @@ jobs:
           set -euo pipefail
           make -C tools/pascal kistochka-selftest
 
+      - name: Бенчмарк Кісточки на корпусі ядра (вимір, не перевірка)
+        run: make -C tools/pascal kistochka-corpus-bench
+
       - name: Bazar narinfo hash/size/signature install self-test
         if: always()
         run: |
