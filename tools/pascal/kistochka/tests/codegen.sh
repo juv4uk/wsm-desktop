@@ -15,7 +15,7 @@ now_ms() { date +%s%N 2>/dev/null | cut -c1-13 || echo 0; }
 sum_fpc_ms=0; sum_k_ms=0; sum_fpc_bytes=0; sum_k_bytes=0; bench_n=0
 # Січна «байтів на оператор»: розміри двох фікстур з 50 і 150 однаковими
 # операторами. 0 означає «не знайдено» і вимикає замір.
-op_a_k=0; op_a_f=0; op_b_k=0; op_b_f=0
+op_a_k=0; op_b_k=0
 
 for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas "$fixtures"/modules/*.pas.txt; do
   # Модулі лежать поруч із програмами, що їх використовують: самі вони не програми.
@@ -50,8 +50,8 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       fpc_bytes=$(wc -c <"$work/$name.fpc")
       k_bytes=$(wc -c <"$work/$name.k")
       case $name in
-        kernel_operator_bytes_a) op_a_k=$k_bytes; op_a_f=$fpc_bytes ;;
-        kernel_operator_bytes_b) op_b_k=$k_bytes; op_b_f=$fpc_bytes ;;
+        kernel_operator_bytes_a) op_a_k=$k_bytes ;;
+        kernel_operator_bytes_b) op_b_k=$k_bytes ;;
       esac
       sum_fpc_ms=$((sum_fpc_ms + fpc_ms)); sum_k_ms=$((sum_k_ms + k_ms))
       sum_fpc_bytes=$((sum_fpc_bytes + fpc_bytes)); sum_k_bytes=$((sum_k_bytes + k_bytes))
@@ -77,7 +77,8 @@ fi
 # 32 Б у #2387 і яке печхол #2389 мав опустити нижче 24 Б.
 if [ "$op_a_k" -gt 0 ] && [ "$op_b_k" -gt 0 ]; then
   per_op_k=$(( (op_b_k - op_a_k) / 100 ))
-  per_op_f=$(( (op_b_f - op_a_f) / 100 ))
   echo "OPERATOR_BYTES=$per_op_k"
-  echo "::notice title=Кісточка: байти на оператор::R := R + 1 — Кісточка $per_op_k Б, FPC $per_op_f Б"
+  # FPC сюди не беремо: його бінарник домінує стала частина рантайму, і
+  # нахил виходить 0 Б — це не «FPC безкоштовний», а «метод не про нього».
+  echo "::notice title=Кісточка: байти на оператор::R := R + 1 — $per_op_k Б"
 fi
