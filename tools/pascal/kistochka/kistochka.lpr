@@ -335,11 +335,211 @@ begin
   Inc(ArenaUsed, SizeOf(TAstArena));
 end;
 
+{ --- директива включення: текстове включення до розбору ----------------
+
+  Включення розгортаються в драйвері, до розбору, а не стеком буферів
+  у лексері: лексер тримає один буфер, і LexerInit кличуть п'ять разів
+  із піддіапазонів того самого тексту. Розгортання тут не чіпає жодного
+  з цих викликів.
+
+  Ціна: байти й рядки в повідомленнях розбору рахуються вже за
+  розгорнутим текстом, а не за файлом на диску. }
+
+const
+  MaxIncludeDepth = 4;
+
+{ Тека файла: усе до останнього '/', разом із ним. }
+function DirOf(const Path: ShortString): ShortString;
+var
+  I: LongInt;
+begin
+  DirOf := '';
+  for I := Length(Path) downto 1 do
+    if Path[I] = '/' then
+    begin
+      DirOf := Copy(Path, 1, I);
+      Exit;
+    end;
+end;
+
+function IsSpaceChar(C: Char): Boolean;
+begin
+  IsSpaceChar := (C = ' ') or (C = #9) or (C = #10) or (C = #13);
+end;
+
+function UpperChar(C: Char): Char;
+begin
+  if (C >= 'a') and (C <= 'z') then
+    UpperChar := Chr(Ord(C) - 32)
+  else
+    UpperChar := C;
+end;
+
+{ Директива включення (I або INCLUDE у фігурних дужках з $) на позиції Pos.
+  NameStart і NameLen вказують на ім'я, AfterDir — позиція одразу за
+  закривною дужкою. }
+function MatchIncludeDirective(const Source: PChar; SourceLength, Pos: LongInt;
+  out NameStart, NameLen, AfterDir: LongInt): Boolean;
+var
+  I, K: LongInt;
+  Word: ShortString;
+begin
+  MatchIncludeDirective := False;
+  NameStart := 0;
+  NameLen := 0;
+  AfterDir := Pos;
+  if (Pos + 3 >= SourceLength) or (Source[Pos] <> '{') or
+     (Source[Pos + 1] <> '$') then
+    Exit;
+  I := Pos + 2;
+  while (I < SourceLength) and IsSpaceChar(Source[I]) do
+    Inc(I);
+  Word := '';
+  K := 0;
+  while (I < SourceLength) and (K < 8) do
+  begin
+    if not (((Source[I] >= 'A') and (Source[I] <= 'Z')) or
+            ((Source[I] >= 'a') and (Source[I] <= 'z'))) then
+      Break;
+    Inc(K);
+    Word[K] := UpperChar(Source[I]);
+    Inc(I);
+  end;
+  Word[0] := Chr(K);
+  if (Word <> 'I') and (Word <> 'INCLUDE') then
+    Exit;
+  { Після слова мусить бути пробіл: директиви FPC про контроль
+    вводу-виводу (I з мінусом або плюсом) — не включення. }
+  if (I >= SourceLength) or not IsSpaceChar(Source[I]) then
+    Exit;
+  while (I < SourceLength) and IsSpaceChar(Source[I]) do
+    Inc(I);
+  NameStart := I;
+  while (I < SourceLength) and (Source[I] <> '}') do
+    Inc(I);
+  if I >= SourceLength then
+    Exit;
+  NameLen := I - NameStart;
+  while (NameLen > 0) and IsSpaceChar(Source[NameStart + NameLen - 1]) do
+    Dec(NameLen);
+  AfterDir := I + 1;
+  MatchIncludeDirective := NameLen > 0;
+end;
+
+function FileIsReadable(const Path: ShortString): Boolean;
+var
+  Probe: File;
+  Code: Word;
+begin
+  FileIsReadable := False;
+  Assign(Probe, Path);
+  {$I-}
+  Reset(Probe, 1);
+  Code := IOResult;
+  {$I+}
+  if Code <> 0 then
+    Exit;
+  {$I-}
+  Close(Probe);
+  Code := IOResult;
+  {$I+}
+  FileIsReadable := True;
+end;
+
+{ Шукає включення поруч із файлом, далі в теках -Fu. }
+function FindInclude(const Name, BaseDir: ShortString;
+  out Found: ShortString): Boolean;
+var
+  I: LongInt;
+  Candidate: ShortString;
+begin
+  FindInclude := False;
+  Found := '';
+  Candidate := BaseDir + Name;
+  if FileIsReadable(Candidate) then
+  begin
+    Found := Candidate;
+    FindInclude := True;
+    Exit;
+  end;
+  for I := 0 to SearchCount - 1 do
+  begin
+    Candidate := SearchDirs[I] + Name;
+    if FileIsReadable(Candidate) then
+    begin
+      Found := Candidate;
+      FindInclude := True;
+      Exit;
+    end;
+  end;
+end;
+
+function ExpandIncludes(const Source: PChar; SourceLength: LongInt;
+  const BaseDir: ShortString; Depth: LongInt; out OutLength: LongInt): PChar;
+var
+  OutBuf: PChar;
+  OutLen, I, K, NameStart, NameLen, AfterDir: LongInt;
+  InnerLen, ExpandedLen: LongInt;
+  Name, Found: ShortString;
+  Inner, Expanded: PChar;
+begin
+  OutBuf := GetMem(MaxSourceBytes);
+  OutLen := 0;
+  I := 0;
+  while I < SourceLength do
+  begin
+    if MatchIncludeDirective(Source, SourceLength, I,
+      NameStart, NameLen, AfterDir) then
+    begin
+      if Depth >= MaxIncludeDepth then
+        Stop('kistochka: включення вкладене глибше за межу 4', 2);
+      Name := '';
+      K := 0;
+      while K < NameLen do
+      begin
+        Inc(K);
+        Name[K] := Source[NameStart + K - 1];
+      end;
+      Name[0] := Chr(NameLen);
+      if not FindInclude(Name, BaseDir, Found) then
+      begin
+        Write('kistochka: не знайдено включення ');
+        WriteLn(Name);
+        Halt(2);
+      end;
+      Inner := ReadSource(Found, InnerLen);
+      Expanded := ExpandIncludes(Inner, InnerLen, DirOf(Found), Depth + 1,
+        ExpandedLen);
+      FreeMem(Inner);
+      if OutLen + ExpandedLen > MaxSourceBytes - 2 then
+        Stop('kistochka: після включень текст більший за межу 1 MiB', 2);
+      Move(Expanded^, OutBuf[OutLen], ExpandedLen);
+      Inc(OutLen, ExpandedLen);
+      FreeMem(Expanded);
+      I := AfterDir;
+    end
+    else
+    begin
+      OutBuf[OutLen] := Source[I];
+      Inc(OutLen);
+      Inc(I);
+    end;
+  end;
+  OutBuf[OutLen] := #0;
+  OutLength := OutLen;
+  ExpandIncludes := OutBuf;
+end;
+
 procedure ParseModule(const Path: ShortString; out Module: TModule);
 var
   Error: TParseError;
+  Raw: PChar;
+  RawLength: LongInt;
 begin
-  Module.Source := ReadSource(Path, Module.SourceLength);
+  Raw := ReadSource(Path, RawLength);
+  Module.Source := ExpandIncludes(Raw, RawLength, DirOf(Path), 0,
+    Module.SourceLength);
+  FreeMem(Raw);
   Module.Arena := AllocArena;
   if not ParseSourceWithAst(Module.Source, Module.SourceLength, Module.Arena^,
     Module.Root, Error) then
