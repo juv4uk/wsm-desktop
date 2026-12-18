@@ -119,6 +119,47 @@ begin
       Exit(I);
 end;
 
+function ActionExecutorRegistryValidate(
+  const Registry: TActionExecutorRegistry;
+  out Error: TActionError
+): Boolean;
+var
+  I, J: LongInt;
+begin
+  Error := '';
+  if (Registry.Count < 0) or (Registry.Count > ActionMax) then
+  begin
+    Error := 'пошкоджений лічильник виконавців';
+    Exit(False);
+  end;
+  for I := 0 to Registry.Count - 1 do
+  begin
+    if not ActionSourceValid(Registry.Items[I].Source) then
+    begin
+      Error := 'реєстр містить некоректне джерело виконавця';
+      Exit(False);
+    end;
+    if Registry.Items[I].OwnerContext < 0 then
+    begin
+      Error := 'реєстр містить від''ємний контекст власника';
+      Exit(False);
+    end;
+    if not Assigned(Registry.Items[I].Execute) then
+    begin
+      Error := 'реєстр містить порожнього виконавця';
+      Exit(False);
+    end;
+    for J := 0 to I - 1 do
+      if ActionSourceEqual(Registry.Items[J].Source,
+        Registry.Items[I].Source) then
+      begin
+        Error := 'реєстр містить повторне джерело виконавця';
+        Exit(False);
+      end;
+  end;
+  Result := True;
+end;
+
 function ActionExecutorValidate(
   const Registry: TActionExecutorRegistry;
   const Source: TActionSource;
@@ -143,11 +184,8 @@ begin
     Error := 'виконавцю потрібна процедура';
     Exit(False);
   end;
-  if (Registry.Count < 0) or (Registry.Count > ActionMax) then
-  begin
-    Error := 'пошкоджений лічильник виконавців';
+  if not ActionExecutorRegistryValidate(Registry, Error) then
     Exit(False);
-  end;
   if ActionExecutorFind(Registry, Source) >= 0 then
   begin
     Error := 'джерело вже має виконавця';
@@ -286,11 +324,8 @@ begin
     Error := 'некоректне джерело виконавця';
     Exit(False);
   end;
-  if (Registry.Count < 0) or (Registry.Count > ActionMax) then
-  begin
-    Error := 'пошкоджений лічильник виконавців';
+  if not ActionExecutorRegistryValidate(Registry, Error) then
     Exit(False);
-  end;
 
   I := ActionExecutorFind(Registry, Source);
   if I < 0 then
@@ -328,12 +363,13 @@ begin
     Error := 'некоректне джерело для від''єднання';
     Exit(False);
   end;
-  if (Actions.Count < 0) or (Actions.Count > ActionMax) or
-     (Executors.Count < 0) or (Executors.Count > ActionMax) then
+  if (Actions.Count < 0) or (Actions.Count > ActionMax) then
   begin
     Error := 'пошкоджений реєстр під час від''єднання джерела';
     Exit(False);
   end;
+  if not ActionExecutorRegistryValidate(Executors, Error) then
+    Exit(False);
 
   { Після попередньої перевірки обидві операції не можуть відмовити:
     модуль не викликає стороннього коду між двома змінами реєстрів. }
@@ -354,6 +390,7 @@ function ActionDispatch(
 ): TActionDispatchResult;
 var
   ExecutorIndex: LongInt;
+  Error: TActionError;
 begin
   ActionIndex := -1;
   Result := adrInvalidSource;
@@ -361,9 +398,13 @@ begin
     Exit;
 
   Result := adrInvalidRegistry;
-  if (Actions.Count < 0) or (Actions.Count > ActionMax) or
-     (Executors.Count < 0) or (Executors.Count > ActionMax) then
+  if (Actions.Count < 0) or (Actions.Count > ActionMax) then
     Exit;
+  if not ActionExecutorRegistryValidate(Executors, Error) then
+  begin
+    Result := adrInvalidRegistry;
+    Exit;
+  end;
 
   ActionIndex := ActionRegistryFindId(Actions, Identifier);
   Result := adrUnknownAction;
