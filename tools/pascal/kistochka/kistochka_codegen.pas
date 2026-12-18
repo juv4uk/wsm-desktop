@@ -1541,7 +1541,7 @@ function ArrayDesc(Node: TAstNodeId): LongInt;
 var
   Bounds: array[0..15] of Int64;
   Child, Last: TAstNodeId;
-  Dims, I, Elem: LongInt;
+  Dims, I, Elem, IndexDesc: LongInt;
   Lo, Hi: TExpr;
   D: LongInt;
   Total: Int64;
@@ -1550,6 +1550,47 @@ begin
   Dims := 0;
   Child := Tree^.Nodes[Node].FirstChild;
   Last := Tree^.Nodes[Node].LastChild;
+  if Tree^.Nodes[Node].Value = KISTOCHKA_ARRAY_INDEX_TYPE then
+  begin
+    { `array[TEnum] of T`: один вимір, а межами є діапазон значень
+      переліку (0..High(TEnum)), як у FPC. Індекс-тип мусить бути
+      переліком; Byte, Boolean чи Char лишаються відмовою, бо їхня
+      місткість не виводиться з оголошення типу. }
+    if (Child < 0) or (Child = Last) or
+       (Tree^.Nodes[Child].NextSibling <> Last) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    IndexDesc := NamedTypeDesc(Child);
+    if IndexDesc < 0 then
+      Exit;
+    if Descs[IndexDesc].Kind <> dkEnum then
+    begin
+      Fail(ceUnsupported, Child);
+      Exit;
+    end;
+    Elem := ResolveType(Last);
+    if Elem < 0 then
+      Exit;
+    Total := (Int64(Descs[IndexDesc].Hi) - Descs[IndexDesc].Lo + 1) *
+      Descs[Elem].Size;
+    if Total > MaxAggregate then
+    begin
+      Fail(ceTooLarge, Node);
+      Exit;
+    end;
+    D := NewDesc(dkArray, Node);
+    if D < 0 then
+      Exit;
+    Descs[D].Lo := Descs[IndexDesc].Lo;
+    Descs[D].Hi := Descs[IndexDesc].Hi;
+    Descs[D].Elem := Elem;
+    Descs[D].Size := LongInt(Total);
+    Descs[D].Align := Descs[Elem].Align;
+    ArrayDesc := D;
+    Exit;
+  end;
   while (Child >= 0) and (Child <> Last) do
   begin
     if Dims >= 8 then
