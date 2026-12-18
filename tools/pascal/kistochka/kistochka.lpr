@@ -13,10 +13,18 @@ uses
 
 const
   MaxSourceBytes = 1048576;
-  { Пул арен: 16 * 1572880 байт. Купа драйверові не потрібна — арені
-    досить статичного буфера, а New() у підмножині Кісточки немає. Це
-    й прибирає останню стіну саморозбору: New(Module.Arena). }
-  ArenaPoolBytes = 25166080;
+  { Пул арен: рівно 16 арен. Купа драйверові не потрібна — арені досить
+    статичного буфера, а New() у підмножині Кісточки немає. Це й прибирає
+    останню стіну саморозбору: New(Module.Arena).
+    Розмір арени задає KISTOCHKA_AST_MAX_NODES (65536 вузлів × 48 байт =
+    3145728), тож 16 арен — це 50331648 байт. Скільки арен реально влазить,
+    рахує ArenaCapacity у рантаймі через SizeOf(TAstArena): якщо TAstNode
+    виросте, місткість зменшиться, і драйвер відмовить із поясненням, а не
+    напише за межу. 16 — бо самозбірка Кісточки це 15 власних модулів плюс
+    головна програма; 8 арен (як було після підняття межі вузлів) на
+    самозбірку не вистачає. }
+  ArenaPoolModules = 16;
+  ArenaPoolBytes = ArenaPoolModules * 3145728;
 
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
@@ -26,6 +34,9 @@ type
 var
   ArenaPool: TArenaPool;
   ArenaUsed: LongInt;
+  { Скільки арен влазить у пул — це і є справжня межа кількості
+    модулів; рахуємо з розміру пулу, щоб не тримати другу сталу. }
+  ArenaCapacity: LongInt;
   InputFile: File;
   FileBytes: Int64;
   BytesRead: LongInt;
@@ -364,6 +375,10 @@ var
   Name, UnitPath: ShortString;
   Known: Boolean;
 begin
+  { Visiting[] має рівно KISTOCHKA_MAX_MODULES комірок: ланцюг uses, довший
+    за це, раніше писав би за межу масиву. }
+  if VisitingCount >= KISTOCHKA_MAX_MODULES then
+    Stop('kistochka: занадто глибокий ланцюг uses', 1);
   ParseModule(Path, Module);
   Visiting[VisitingCount] := Path;
   Inc(VisitingCount);
@@ -393,6 +408,10 @@ begin
         Stop('kistochka: цикл між модулями', 1);
     if ModuleCount >= KISTOCHKA_MAX_MODULES - 1 then
       Stop('kistochka: забагато модулів', 1);
+    { Арену вже взято кожним розібраним модулем і кожним, що зараз у стеку
+      обходу, тож місце в пулі рахуємо як ModuleCount + VisitingCount. }
+    if ModuleCount + VisitingCount >= ArenaCapacity then
+      Stop('kistochka: забагато модулів для пулу арен', 2);
     LoadModule(UnitPath);
   end;
   Dec(VisitingCount);
@@ -415,6 +434,7 @@ begin
   SearchCount := 0;
   ModuleCount := 0;
   VisitingCount := 0;
+  ArenaCapacity := ArenaPoolBytes div SizeOf(TAstArena);
   I := 1;
   while I <= ParamCount do
   begin
