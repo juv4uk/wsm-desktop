@@ -29,6 +29,7 @@ uses
   heapmgr,
   wsm.kheap,
   fpwidestring,
+  charset,
   cpkoi8_u;
 
 const
@@ -85,12 +86,14 @@ var
   Source, RoundTrip: TKoi8UString;
   Decoded: UnicodeString;
   I: SizeInt;
+  Mapping: punicodemap;
 begin
   Result := False;
 
-  if (DefaultSystemCodePage <> 21866) or
-     (DefaultFileSystemCodePage <> 21866) or
-     (DefaultRTLFileSystemCodePage <> 21866) then
+  { cpkoi8_u registers the official table in the standard charset manager. }
+  Mapping := GetMap(21866);
+  if (Mapping = nil) or (Mapping^.lastchar <> 255) or
+     (Mapping^.cpname <> 'koi8-u') then
     Exit;
 
   { Exercise every byte, including NUL, all Ukrainian letters, graphics,
@@ -155,9 +158,7 @@ initialization
   Manager.RTLEventWaitFor := @NoEventAction;
   Manager.RTLEventWaitForTimeout := @NoEventWait;
   SetThreadManager(Manager);
-  { Keep one internal text page. fpwidestring + cpkoi8_u perform the
-    conversions; no kernel-local conversion callbacks or mapping table. }
-  DefaultSystemCodePage := 21866;
-  DefaultFileSystemCodePage := 21866;
-  DefaultRTLFileSystemCodePage := 21866;
+  { The codepage manager is stock FPC RTL. Keep the target's current default
+    page until the remaining UI UTF-8 callers are migrated; KOI8-U values use
+    explicit AnsiString(21866) and the registered cpkoi8_u mapping. }
 end.
