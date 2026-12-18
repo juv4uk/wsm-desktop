@@ -72,6 +72,13 @@ begin
   P.Error.Offset := P.Current.Offset;
   P.Error.Line := P.Current.Line;
   P.Error.Column := P.Current.Column;
+  { ЗОНД (тимчасово): чому саме арена відмовила. }
+  if P.Ast <> nil then
+    WriteLn('PPROBE code=', Ord(Code), ' tok=', Ord(P.Current.Kind),
+      ' off=', P.Current.Offset, ' astErr=', Ord(P.Ast^.Error),
+      ' nodes=', P.Ast^.Count)
+  else
+    WriteLn('PPROBE code=', Ord(Code), ' ast=nil');
   if P.Lexer.Error <> leNone then
   begin
     P.Error.Offset := P.Lexer.ErrorOffset;
