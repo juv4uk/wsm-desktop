@@ -1,8 +1,0 @@
-StorePath: /bazar/kernel-0.1.0-afc875e
-NarHash: sha256:09dnill1k3byq48y81qxpf5hkj6xmax5db765hhgv2knf7k7bj5g
-NarSize: 2953456
-References: 
-URL: nar/kernel-0.1.0-afc875e.nar.xz
-Compression: xz
-FileHash: sha256:08ml57w4an0hzcsfd0qihhpgch38ra5sl0jwzvbhjzwqfzihkh01
-FileSize: 559168

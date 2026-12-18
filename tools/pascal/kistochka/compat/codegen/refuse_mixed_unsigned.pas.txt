@@ -1,8 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
-program refuse_mixed_unsigned;
-var Q: QWord; I: LongInt;
-begin
-  Q := 5; I := 3;
-  if Q > I then Halt(1);
-end.

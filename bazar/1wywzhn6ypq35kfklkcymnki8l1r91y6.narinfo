@@ -1,8 +1,0 @@
-StorePath: /bazar/kernel-0.1.0-eddf2d0
-NarHash: sha256:1wywzhn6ypq35kfklkcymnki8l1r91y6j55fjrq3qqfgac6jvpzd
-NarSize: 2952680
-References: 
-URL: nar/kernel-0.1.0-eddf2d0.nar.xz
-Compression: xz
-FileHash: sha256:083x40lwwil2qpwqjj1vdk4r6cz913w4nn7bvlpkxigdqna20a1c
-FileSize: 558280
