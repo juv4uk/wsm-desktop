@@ -25,6 +25,7 @@
 unit wsm.kernel_ahci;
 
 {$mode objfpc}{$J-}
+{$codepage 21866}
 
 interface
 
