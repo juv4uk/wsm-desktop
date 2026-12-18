@@ -293,8 +293,7 @@ build/emoji-selftest: tests/vy_text_emoji_selftest.lpr src/vy_text.pas src/vy_fr
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/emoji-selftest tests/vy_text_emoji_selftest.lpr
 
-build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
-	src/vy_ctrl.pas src/vy_wm.pas src/vy_scene.pas src/vy_region.pas src/vy_frame.pas
+build/packages-selftest: tests/vy_packages_selftest.lpr $(wildcard src/*.pas src/*.inc)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/packages-selftest tests/vy_packages_selftest.lpr
 
