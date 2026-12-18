@@ -6,6 +6,9 @@ from __future__ import annotations
 import re
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "drivers" / "profiles" / "h170-free-packages.scm"
@@ -36,7 +39,7 @@ EXPECTED = (
 
 class H170FreePackageManifestTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = MANIFEST.read_text(encoding="utf-8")
+        self.text =read_source( MANIFEST)
 
     def test_manifest_contains_the_fixed_upstream_package_set(self) -> None:
         match = re.search(
