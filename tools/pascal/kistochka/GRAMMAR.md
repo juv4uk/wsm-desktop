@@ -19,7 +19,7 @@
 
 ## Програма
 
-`ParseProgram` (`kistochka_parser.pas:1494`)
+`ParseProgram` (`kistochka_parser.pas:1500`)
 
 ```
                            ┌─────────────┐
@@ -37,7 +37,7 @@
 
 ## Модуль
 
-`ParseUnit` (`kistochka_parser.pas:1509`)
+`ParseUnit` (`kistochka_parser.pas:1515`)
 
 ```
                                      ┌─────────────┐                                ┌─────────────┐              ┌───────┐
@@ -302,7 +302,7 @@
 
 ## Оператор
 
-`ParseStatementBody` (`kistochka_parser.pas:1364`)
+`ParseStatementBody` (`kistochka_parser.pas:1370`)
 
 ```
    ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐
@@ -406,7 +406,7 @@ repeat = "repeat" оператор { ";" оператор } "until" вираз
 
 ## case
 
-`ParseCaseStatement` (`kistochka_parser.pas:1331`)
+`ParseCaseStatement` (`kistochka_parser.pas:1337`)
 
 ```
                                    ┌───────────────┐
@@ -444,7 +444,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Мітка case
 
-`ParseCaseLabel` (`kistochka_parser.pas:1321`)
+`ParseCaseLabel` (`kistochka_parser.pas:1327`)
 
 ```
             ┌──────────┐
@@ -784,7 +784,7 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Послідовність операторів
 
-`ParseStatementSequence` (`kistochka_parser.pas:1302`)
+`ParseStatementSequence` (`kistochka_parser.pas:1308`)
 
 ```
 ───► оператор ─┬ ; оператор ┬────►
@@ -803,7 +803,7 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Оператор (обгортка)
 
-`ParseStatement` (`kistochka_parser.pas:1480`)
+`ParseStatement` (`kistochka_parser.pas:1486`)
 
 Ця процедура нічого не розбирає — лише рахує глибину вкладеності й викликає `ParseStatementBody` (`:1462`). Понад `MaxParserDepth` — `peNestingLimit`. Окремої діаграми не потребує: синтаксис той самий, що в розділі «Оператор».
 
