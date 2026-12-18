@@ -81,7 +81,9 @@ type
     akEmptyStatement,
     akAssemblerStatement,
     akSetType,
-    akSetLiteral
+    akSetLiteral,
+    { try ... finally ... end: тіло й блок «нарешті» — по два нащадки-блоки. }
+    akTryFinallyStatement
   );
 
   TAstError = (
