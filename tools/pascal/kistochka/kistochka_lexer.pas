@@ -61,7 +61,8 @@ type
     ErrorLine: LongInt;
     ErrorColumn: LongInt;
     AsmModeIntel: Boolean;
-    IfDepth: LongInt;          { відкриті IFDEF CPUX86_64 }
+    IfDepth: LongInt;          { відкриті умовні рівні }
+    IfActive: array[0..15] of Boolean;  { чи взято гілку на цьому рівні }
     EnumSizeOne: Boolean;       { режим компактного зберігання переліків }
   end;
 
@@ -71,6 +72,8 @@ function LexerNext(var L: TLexer): TToken;
 implementation
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
+var
+  I: LongInt;
 begin
   L.Source := Source;
   L.SourceLength := SourceLength;
@@ -84,6 +87,8 @@ begin
   L.AsmModeIntel := False;
   L.EnumSizeOne := False;
   L.IfDepth := 0;
+  for I := 0 to 15 do
+    L.IfActive[I] := False;
   if (SourceLength < 0) or ((SourceLength > 0) and (Source = nil)) then
   begin
     L.Error := leInvalidSource;
@@ -181,10 +186,9 @@ end;
   Умовна компіляція, include та інші директиви лишаються забороненими. }
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..12] of PChar =
+  Allowed: array[0..9] of PChar =
     ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$asmmode intel}',
-     '{$IFDEF CPUX86_64}', '{$IFDEF UNIX}', '{$ENDIF}',
      '{$I-}', '{$I+}');
 var
   I, J: LongInt;
@@ -236,6 +240,160 @@ begin
   Result := True;
 end;
 
+{ Умовна компіляція: IFDEF, IFNDEF, ELSE, ENDIF.
+  Визначеними вважаються лише ті символи, які правдиві для нашої цілі й
+  середовища: CPUX86_64, CPU64, ENDIAN_LITTLE (ціль — x86-64 ELF) і UNIX
+  (Кісточка працює на Unix, #2216). Будь-який інший символ не визначений —
+  так само, як у FPC для символу, якого ніхто не оголошував.
+  Гілку, якої не взято, лексер перестрибує: вона не потрапляє в AST, і
+  саме цього не вмів робити попередній варіант, де обидві гілки лишались
+  у потоці, а ELSE взагалі був забороненою директивою. }
+
+const
+  KISTOCHKA_MAX_IF_DEPTH = 16;
+
+function IsConditionalDirective(const L: TLexer): Boolean;
+begin
+  Result := DirectiveIs(L, '{$IFDEF ') or DirectiveIs(L, '{$IFNDEF ') or
+            DirectiveIs(L, '{$ELSE}') or DirectiveIs(L, '{$ENDIF}');
+end;
+
+{ Довжина префікса умовної директиви або 0, якщо це не IFDEF/IFNDEF. }
+function ConditionalPrefixLength(const L: TLexer): LongInt;
+begin
+  if DirectiveIs(L, '{$IFDEF ') then
+    Exit(8);
+  if DirectiveIs(L, '{$IFNDEF ') then
+    Exit(9);
+  Result := 0;
+end;
+
+{ Символ визначений, якщо його ім'я стоїть у списку правдивих для цілі. }
+function SymbolIsDefined(const L: TLexer; NameStart: LongInt): Boolean;
+const
+  Known: array[0..3] of PChar =
+    ('CPUX86_64', 'CPU64', 'ENDIAN_LITTLE', 'UNIX');
+var
+  I, J: LongInt;
+begin
+  for I := Low(Known) to High(Known) do
+  begin
+    J := 0;
+    while (Known[I][J] <> #0) and (NameStart + J < L.SourceLength) and
+          (L.Source[NameStart + J] = Known[I][J]) do
+      Inc(J);
+    if (Known[I][J] = #0) and (NameStart + J < L.SourceLength) and
+       (L.Source[NameStart + J] = '}') then
+      Exit(True);
+  end;
+  Result := False;
+end;
+
+procedure ConsumeDirective(var L: TLexer);
+begin
+  while (L.Offset < L.SourceLength) and (At(L, 0) <> '}') do
+    Advance(L);
+  if L.Offset < L.SourceLength then
+    Advance(L);
+end;
+
+{ Перестрибує гілку, якої не взято. StopAtElse: спинитись на ELSE того
+  самого рівня й зробити цю гілку активною; інакше дійти до ENDIF і
+  закрити рівень. Вкладені умовні рівні всередині пропуску не рахуються
+  в IfDepth — вони не існують для решти лексера. }
+procedure SkipInactiveBranch(var L: TLexer; StopAtElse: Boolean);
+var
+  Depth: LongInt;
+begin
+  Depth := 0;
+  while (L.Error = leNone) and (L.Offset < L.SourceLength) do
+  begin
+    if (At(L, 0) = '{') and (At(L, 1) = '$') and
+       (DirectiveIs(L, '{$IFDEF ') or DirectiveIs(L, '{$IFNDEF ')) then
+    begin
+      Inc(Depth);
+      ConsumeDirective(L);
+    end
+    else if (At(L, 0) = '{') and (At(L, 1) = '$') and
+            DirectiveIs(L, '{$ENDIF}') then
+    begin
+      if Depth = 0 then
+      begin
+        ConsumeDirective(L);
+        if L.IfDepth > 0 then
+          Dec(L.IfDepth);
+        Exit;
+      end;
+      Dec(Depth);
+      ConsumeDirective(L);
+    end
+    else if (At(L, 0) = '{') and (At(L, 1) = '$') and StopAtElse and
+            (Depth = 0) and DirectiveIs(L, '{$ELSE}') then
+    begin
+      ConsumeDirective(L);
+      if L.IfDepth > 0 then
+        L.IfActive[L.IfDepth - 1] := True;
+      Exit;
+    end
+    else
+      Advance(L);
+  end;
+end;
+
+procedure HandleConditional(var L: TLexer);
+var
+  PrefixLength: LongInt;
+  Defined: Boolean;
+begin
+  if DirectiveIs(L, '{$ENDIF}') then
+  begin
+    if L.IfDepth = 0 then
+      SetLexError(L, leCompilerDirective)
+    else
+    begin
+      Dec(L.IfDepth);
+      ConsumeDirective(L);
+    end;
+    Exit;
+  end;
+  if DirectiveIs(L, '{$ELSE}') then
+  begin
+    if L.IfDepth = 0 then
+      SetLexError(L, leCompilerDirective)
+    else if L.IfActive[L.IfDepth - 1] then
+    begin
+      { Гілку IFDEF уже взято: решта до ENDIF не потрапляє в AST. }
+      ConsumeDirective(L);
+      SkipInactiveBranch(L, False);
+    end
+    else
+    begin
+      ConsumeDirective(L);
+      L.IfActive[L.IfDepth - 1] := True;
+    end;
+    Exit;
+  end;
+  PrefixLength := ConditionalPrefixLength(L);
+  if PrefixLength = 0 then
+  begin
+    SetLexError(L, leCompilerDirective);
+    Exit;
+  end;
+  Defined := SymbolIsDefined(L, L.Offset + PrefixLength);
+  if DirectiveIs(L, '{$IFNDEF ') then
+    Defined := not Defined;
+  if L.IfDepth >= KISTOCHKA_MAX_IF_DEPTH then
+  begin
+    SetLexError(L, leCompilerDirective);
+    Exit;
+  end;
+  L.IfActive[L.IfDepth] := Defined;
+  Inc(L.IfDepth);
+  ConsumeDirective(L);
+  if not Defined then
+    SkipInactiveBranch(L, True);
+end;
+
 procedure SkipTrivia(var L: TLexer);
 var
   Depth: LongInt;
@@ -257,9 +415,9 @@ begin
     end
     else if At(L, 0) = '{' then
     begin
-      if (At(L, 1) = '$') and not IsSupportedDirective(L) then
-        SetLexError(L, leCompilerDirective)
-      else if (At(L, 1) = '$') and DirectiveIs(L, '{$ENDIF}') and (L.IfDepth = 0) then
+      if (At(L, 1) = '$') and IsConditionalDirective(L) then
+        HandleConditional(L)
+      else if (At(L, 1) = '$') and not IsSupportedDirective(L) then
         SetLexError(L, leCompilerDirective)
       else
       begin
@@ -267,11 +425,6 @@ begin
           L.EnumSizeOne := True;
         if IsIntelAsmModeDirective(L) then
           L.AsmModeIntel := True;
-        if DirectiveIs(L, '{$IFDEF CPUX86_64}') or
-           DirectiveIs(L, '{$IFDEF UNIX}') then
-          Inc(L.IfDepth)
-        else if DirectiveIs(L, '{$ENDIF}') then
-          Dec(L.IfDepth);
         Advance(L);
         { Як у FPC, фігурні коментарі можуть містити вкладені рівні. }
         Depth := 1;
