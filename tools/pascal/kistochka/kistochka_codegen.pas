@@ -2041,6 +2041,18 @@ begin
   { Відкриті масиви в процедурному типі поки не підтримуємо, тож
     прихованих довжин немає: оголошених і фактичних параметрів порівну. }
   SigRoutines[Sig].NamedCount := SigRoutines[Sig].ParameterCount;
+  { Та сама межа, що для рутин із cdecl: System V кладе до шести
+    цілих аргументів у регістри, і Кісточка для скалярів передає їх
+    так само. Записи й масиви тут відхилені вище, результат-запис —
+    нижче, тож лишається порахувати параметри. }
+  if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_CDECL) <> 0 then
+  begin
+    if SigRoutines[Sig].ParameterCount > KISTOCHKA_CDECL_MAX_REGISTERS then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+  end;
   if Child >= 0 then
   begin
     D := ResolveType(Child);
