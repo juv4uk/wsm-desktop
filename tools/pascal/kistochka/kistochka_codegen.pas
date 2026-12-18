@@ -3895,8 +3895,9 @@ begin
   begin
     { Своя підпрограма з іменем Move має пріоритет: intrinsic лише тоді,
       коли такого імені ніхто не оголосив (фікстура records так робить). }
-    { Move(Dest, Src, Count): rep movsb — rdi призначення, rsi джерело,
-      rcx лічильник. Перекриття не підтримується: копіюємо вперед. }
+    { Move(Source, Dest, Count) — саме такий порядок у FPC: перший
+      аргумент джерело, другий приймач. rep movsb: rsi джерело, rdi
+      приймач, rcx лічильник. Перекриття не підтримується: копіюємо вперед. }
     Arg1 := Argument;
     Arg2 := Arg1;
     Arg3 := Arg1;
@@ -3919,17 +3920,11 @@ begin
       Arg2 := Tree^.Nodes[Arg2].LastChild;
     ExpressionFor(Arg3, ttLongInt);      { кількість }
     Emit($50);                           { push rax }
-    if UntypedPointerDeref(Arg2) then
-      Expression(Tree^.Nodes[Arg2].FirstChild)
-    else
-      Designator(Arg2, ArgDesc, ArgWritable);   { джерело: адреса }
+    Designator(Arg1, ArgDesc, ArgWritable);   { джерело: адреса }
     if Failure <> ceNone then
       Exit;
     Emit($50);                           { push rax }
-    if UntypedPointerDeref(Arg1) then
-      Expression(Tree^.Nodes[Arg1].FirstChild)
-    else
-      Designator(Arg1, ArgDesc, ArgWritable);   { призначення: адреса }
+    Designator(Arg2, ArgDesc, ArgWritable);   { приймач: адреса }
     if Failure <> ceNone then
       Exit;
     Emit3($48, $89, $C7);                { mov rdi, rax }
