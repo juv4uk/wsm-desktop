@@ -286,7 +286,11 @@ begin
      (Arena.SourceLength < 0) then
     Exit;
 
-  for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
+  { Обнуляємо лише живі вузли 0..Count-1. Далі обидва масиви читаються
+    тільки для індексів, які пройшли IsValidNodeId (тобто < Count), тож
+    хвіст 32768-елементних масивів не потрібен — а коштував він
+    65 536 записів на кожен виклик незалежно від розміру дерева. }
+  for I := 0 to Arena.Count - 1 do
   begin
     SeenChildren[I] := False;
     ParentState[I] := 0;
