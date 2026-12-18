@@ -150,9 +150,43 @@ begin
     'NAR byte ordering places BD after 80');
 end;
 
+procedure TestBytewiseOrder;
+var
+  A, B: RawByteString;
+  I: LongInt;
+begin
+  { Перевірити всі сусідні значення байта в обох напрямках, а не лише
+    українські якорі. CP_NONE робить призначення байтів явним: це не текст. }
+  SetLength(A, 1);
+  SetLength(B, 1);
+  SetCodePage(A, CP_NONE, False);
+  SetCodePage(B, CP_NONE, False);
+  for I := 0 to 254 do
+  begin
+    A[1] := AnsiChar(I);
+    B[1] := AnsiChar(I + 1);
+    Check(ByteLess(A, B) < 0,
+      'байтовий порядок зростає для ' + IntToStr(I) + '/' + IntToStr(I + 1));
+    Check(ByteLess(B, A) > 0,
+      'байтовий порядок спадає для ' + IntToStr(I + 1) + '/' + IntToStr(I));
+  end;
+
+  A[1] := AnsiChar($A4);
+  B[1] := AnsiChar($A4);
+  Check(ByteLess(A, B) = 0, 'однакові байти мають однаковий порядок');
+
+  { За однакового префікса коротший NAR token має сортуватися першим. }
+  SetLength(B, 2);
+  B[1] := AnsiChar($A4);
+  B[2] := #0;
+  Check(ByteLess(A, B) < 0, 'коротший байтовий префікс іде першим');
+  Check(ByteLess(B, A) > 0, 'довший байтовий рядок іде після префікса');
+end;
+
 begin
   Failures := 0;
   TestKoi8UBytePreservation;
+  TestBytewiseOrder;
 
   { Межа токена перевіряється до запису будь-яких байтів у NAR. }
   Check(NarTokenLengthAllowed(0), 'нульова довжина токена дозволена');
