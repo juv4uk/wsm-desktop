@@ -17,7 +17,7 @@
 }
 program wsm_tui_fv;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$codepage 21866}
 {$ifdef unix}{$define fv_unicode}{$endif}
 
 uses
