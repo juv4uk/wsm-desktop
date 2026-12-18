@@ -1,16 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п°п╬п╢п╣п╩я▄ п╨я─п╬п╨я√п╡ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ WSM (ADR 0012, docs/INSTALLER-UI.md).
+  Модель крок╕в ╕нсталятора WSM (ADR 0012, docs/INSTALLER-UI.md).
 
-  п╕п╣ п²п∙ п©я─п╬пЁя─п╟п╪п╟ п╧ п╫п╣ я√п╫я┌п╣я─я└п╣п╧я│: п╤п╬п╢п╫п╬пЁп╬ п╡я√п╨п╫п╟, п╪п╣п╫я▌, я├п╦п╨п╩я┐ п©п╬п╢я√п╧ я┤п╦
-  п╪п╟п╩я▌п╡п╟п╫п╫я▐. п╒я┐я┌ п╩п╦я┬п╣ п╢п╟п╫я√ Б─■ я▐п╨я√ я■ п╨я─п╬п╨п╦, я▐п╨я√ п╨п╬п╪п╟п╫п╢п╦ п╢я√я▌я┌я▄ п╫п╟ п╨п╬п╤п╫п╬п╪я┐
-  п╨я─п╬я├я√, я▐п╨я√ п╥ п╫п╦я┘ п╡п╦п╪п╨п╫п╣п╫я√ п╧ я┤п╬п╪я┐, я√ п╡ я▐п╨п╬п╪я┐ я─п╣п╤п╦п╪я√ п©я─п╟я├я▌я■ я√п╫я│я┌п╟п╩я▐я┌п╬я─.
+  Це НЕ програма й не ╕нтерфейс: жодного в╕кна, меню, циклу под╕й чи
+  малювання. Тут лише дан╕ - як╕ ╓ кроки, як╕ команди д╕ють на кожному
+  кроц╕, як╕ з них вимкнен╕ й чому, ╕ в якому режим╕ працю╓ ╕нсталятор.
 
-  п²п╟п╡я√я┴п╬ п╬п╨я─п╣п╪п╬: п╪п╟п╩я▌п╡п╟п╫п╫я▐ п╫п╟п╩п╣п╤п╦я┌я▄ я│п╦я│я┌п╣п╪я√ (vy_wm, vy_text), п╨п╬п╪п╟п╫п╢п╦ Б─■
-  я─п╣я■я│я┌я─я┐ vy_cmd. п°п╬п╢п╣п╩я▄ п╪п╬п╤п╫п╟ п©п╣я─п╣п╡я√я─п╦я┌п╦ я│я┌п╟я┌п╦я┤п╫п╬, п╠п╣п╥ п╣п╨я─п╟п╫п╟.
+  Нав╕що окремо: малювання належить систем╕ (vy_wm, vy_text), команди -
+  ре╓стру vy_cmd. Модель можна перев╕рити статично, без екрана.
 
-  п÷я─п╟п╡п╦п╩п╬ п╠п╣п╥п©п╣п╨п╦: я├п╣п╧ п╪п╬п╢я┐п╩я▄ п╫п╣ п╡п╦я─я√я┬я┐я■, я┴п╬ п╠п╣п╥п©п╣я┤п╫п╬. п═я√я┬п╣п╫п╫я▐ п╩п╦я┬п╟я■я┌я▄я│я▐
-  п╥п╟ wsm_install (Python). п╒я┐я┌ Б─■ п╩п╦я┬п╣ я┌п╣, я┴п╬ п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐ п╧ п╨п╬п╩п╦ п╢п╬я│я┌я┐п©п╫п╣.
+  Правило безпеки: цей модуль не вир╕шу╓, що безпечно. Р╕шення лиша╓ться
+  за wsm_install (Python). Тут - лише те, що показу╓ться й коли доступне.
 }
 unit wsm_install_steps;
 
@@ -22,8 +22,8 @@ const
   StepMax = 8;
   CmdPerStepMax = 6;
 
-  { п п╬п╪п╟п╫п╢п╦ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟. п²п╣ я│я┌п╟п╫п╢п╟я─я┌п╫я√: я─п╣я■я│я┌я─ vy_cmd п╢п╬п╥п╡п╬п╩я▐я■ п©я─п╬пЁя─п╟п╪п╟п╪
-    п╢п╬п╢п╟п╡п╟я┌п╦ п╡п╩п╟я│п╫я√ п╨п╬п╪п╟п╫п╢п╦ п╥ Action = -1. }
+  { Команди ╕нсталятора. Не стандартн╕: ре╓стр vy_cmd дозволя╓ програмам
+    додавати власн╕ команди з Action = -1. }
   icBack     = 'installer.back';
   icNext     = 'installer.next';
   icCancel   = 'installer.cancel';
@@ -31,16 +31,16 @@ const
   icJournal  = 'installer.journal';
 
 type
-  { п п╟я┌п╣пЁп╬я─я√я▐ п╢п╬п╨п╟п╥п╬п╡п╬я│я┌я√ я└п╟п╨я┌я┐ п©я─п╬ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ (docs/INSTALLER-UI.md б╖2). }
+  { Категор╕я доказовост╕ факту про обладнання (docs/INSTALLER-UI.md S2). }
   TEvidence = (evProven, evKnownLimit, evNotAssessed);
 
-  { п═п╣п╤п╦п╪ я─п╬п╠п╬я┌п╦ (docs/INSTALLER-UI.md б╖4). }
+  { Режим роботи (docs/INSTALLER-UI.md S4). }
   TMode = (moPreview, moFull);
 
   TStepCommand = record
     Id: string;
     Enabled: Boolean;
-    Reason: string;   { я┤п╬п╪я┐ п╡п╦п╪п╨п╫п╣п╫п╬; п©п╬я─п╬п╤п╫я▄п╬, я▐п╨я┴п╬ п╢п╬я│я┌я┐п©п╫п╬ }
+    Reason: string;   { чому вимкнено; порожньо, якщо доступно }
   end;
 
   TStep = record
@@ -56,19 +56,19 @@ type
     Steps: array[0..StepMax - 1] of TStep;
   end;
 
-{ п═п╣п╤п╦п╪ п╥п╟ п╫п╟я▐п╡п╫я√я│я┌я▌ п©я─п╬я└я√п╩я▌ я┌п╟ п╧п╬пЁп╬ п╢п╬п╨п╟п╥я√п╡.
-  п÷я─п╬я└я√п╩я▄ п╠п╣п╥ п╢п╬п╨п╟п╥я√п╡ п╢п╟я■ п©п╬п©п╣я─п╣п╢п╫я√п╧ п©п╣я─п╣пЁп╩я▐п╢ Б─■ п╫п╣ п╡я√п╢п╪п╬п╡я┐. }
+{ Режим за наявн╕стю проф╕лю та його доказ╕в.
+  Проф╕ль без доказ╕в да╓ попередн╕й перегляд - не в╕дмову. }
 function ModeFor(ProfileFound, ProfileHasEvidence: Boolean): TMode;
 
-{ п÷п╬п╠я┐п╢я┐п╡п╟я┌п╦ п╪п╬п╢п╣п╩я▄. п я─п╬п╨п╦ 5 (п╡п╦п╨п╬п╫п╟п╫п╫я▐) я√ 6 (п©п╣я─п╣п╡я√я─п╨п╟) п╢п╬я│я┌я┐п©п╫я√ п╩п╦я┬п╣
-  п╡ п©п╬п╡п╫п╬п╪я┐ я─п╣п╤п╦п╪я√: п╠п╣п╥ п╢п╬п╨п╟п╥я√п╡ я─я┐п╧п╫я√п╡п╫я√ п╢я√я≈ п╫п╣ п©я─п╬п©п╬п╫я┐я▌я┌я▄я│я▐ п╡п╥п╟пЁп╟п╩я√. }
+{ Побудувати модель. Кроки 5 (виконання) ╕ 6 (перев╕рка) доступн╕ лише
+  в повному режим╕: без доказ╕в руйн╕вн╕ д╕╖ не пропонуються взагал╕. }
 function BuildModel(Mode: TMode): TStepModel;
 
-{ п├п╫п╢п╣п╨я│ п╨п╬п╪п╟п╫п╢п╦ п╫п╟ п╨я─п╬я├я√ п╟п╠п╬ -1. }
+{ ╤ндекс команди на кроц╕ або -1. }
 function FindCommand(const Model: TStepModel; StepIndex: LongInt;
   const CmdId: string): LongInt;
 
-{ п╖п╦ п╪п╬п╤п╫п╟ п╡п╦п╨п╬п╫п╟я┌п╦ п╨п╬п╪п╟п╫п╢я┐ п╫п╟ п╨я─п╬я├я√. }
+{ Чи можна виконати команду на кроц╕. }
 function CanRun(const Model: TStepModel; StepIndex: LongInt;
   const CmdId: string): Boolean;
 
@@ -112,36 +112,36 @@ begin
   M.Count := 0;
   Destroyed := Mode = moPreview;
 
-  AddStep(M, 'п·пЁп╩я▐п╢ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐', evProven);
+  AddStep(M, 'Огляд обладнання', evProven);
   AddCmd(M.Steps[0], icNext, True, '');
   AddCmd(M.Steps[0], icJournal, True, '');
   AddCmd(M.Steps[0], icCancel, True, '');
 
-  AddStep(M, 'п▓п╦п╠я√я─ п©я─п╬я└я√п╩я▌', evProven);
+  AddStep(M, 'Виб╕р проф╕лю', evProven);
   AddCmd(M.Steps[1], icNext, True, '');
   AddCmd(M.Steps[1], icBack, True, '');
   AddCmd(M.Steps[1], icCancel, True, '');
 
-  AddStep(M, 'п╕я√п╩я▄п╬п╡п╦п╧ п╢п╦я│п╨', evNotAssessed);
+  AddStep(M, 'Ц╕льовий диск', evNotAssessed);
   AddCmd(M.Steps[2], icNext, True, '');
   AddCmd(M.Steps[2], icBack, True, '');
   AddCmd(M.Steps[2], icPreview, True, '');
 
-  AddStep(M, 'п═п╬п╥п╠п╦я┌я┌я▐', evNotAssessed);
+  AddStep(M, 'Розбиття', evNotAssessed);
   AddCmd(M.Steps[3], icNext, True, '');
   AddCmd(M.Steps[3], icBack, True, '');
   AddCmd(M.Steps[3], icPreview, True, '');
 
-  AddStep(M, 'п÷я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐', evNotAssessed);
-  AddCmd(M.Steps[4], icNext, not Destroyed, 'п╫п╣п╪п╟я■ п©я─п╬я└я√п╩я▌ п╥ п╢п╬п╨п╟п╥п╟п╪п╦');
+  AddStep(M, 'П╕дтвердження', evNotAssessed);
+  AddCmd(M.Steps[4], icNext, not Destroyed, 'нема╓ проф╕лю з доказами');
   AddCmd(M.Steps[4], icBack, True, '');
   AddCmd(M.Steps[4], icCancel, True, '');
 
-  AddStep(M, 'п▓п╦п╨п╬п╫п╟п╫п╫я▐', evNotAssessed);
+  AddStep(M, 'Виконання', evNotAssessed);
   AddCmd(M.Steps[5], icJournal, True, '');
   AddCmd(M.Steps[5], icCancel, True, '');
 
-  AddStep(M, 'п÷п╣я─п╣п╡я√я─п╨п╟', evNotAssessed);
+  AddStep(M, 'Перев╕рка', evNotAssessed);
   AddCmd(M.Steps[6], icJournal, True, '');
 
   Result := M;

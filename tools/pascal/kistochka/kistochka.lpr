@@ -755,7 +755,7 @@ begin
     { Арену вже взято кожним розібраним модулем і кожним, що зараз у стеку
       обходу, тож місце в пулі рахуємо як ModuleCount + VisitingCount. }
     if ModuleCount + VisitingCount >= ArenaCapacity then
-      Stop('kistochka: забагато модулів для пулу арен', 2);
+      Stop('KISTOCHKA_ARENA_POOL_LIMIT: kistochka: забагато модулів для пулу арен', 2);
     LoadModule(UnitPath);
   end;
   Dec(VisitingCount);
@@ -863,6 +863,9 @@ begin
     Write(CodeOffset);
     if (CodeModule >= 0) and (CodeModule < ModuleCount) then
     begin
+      Write('KISTOCHKA_MODULE_ERROR name=');
+      Write(ModuleNames[CodeModule]);
+      WriteLn;
       Write(', модуль ');
       Write(ModuleNames[CodeModule]);
     end;
