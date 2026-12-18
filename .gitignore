@@ -24,3 +24,10 @@ guix-pinned-version.txt
 # ядро: зібрані образи й отримані файли завантажувача
 kernel/out/
 kernel/boot/
+
+# Скомпільовані артефакти tools/pascal: їх збирає Makefile (правила поруч із
+# кожним .pas), у git вони не потрібні. Від #2486.
+/tools/pascal/*.o
+/tools/pascal/*.ppu
+/tools/pascal/wsm-*
+/tools/pascal/wsw-*
