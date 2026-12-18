@@ -1,4 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$codepage 21866}
 {
   APCHXI/1 symbol identities to KOI8-U boundary adapter.
 
@@ -47,7 +48,7 @@ type
 const
   { Unicode identity of each APCHXI symbol, indexed by its APCHXI/1
     coordinate. This is not a KOI8-U byte table: the vendor FPC RTL performs
-    all codepage conversion. The two entries U+2116 (№) and U+20B4 (₴)
+    all codepage conversion. The two entries U+2116 (No.) and U+20B4 (UAH)
     are valid APCHXI symbols but are not representable in KOI8-U. }
   SymbolCodePoint: array[0..127] of Cardinal = (
     $0000, $0001, $0002, $0003, $0004, $0005, $0006, $0007,
@@ -99,6 +100,7 @@ begin
   { The type carries CP21866, and cpkoi8_u registers the authoritative
     conversion with fpwidestring. Check a decode round-trip so an RTL
     replacement byte (for example '?') can never be mistaken for success. }
+  SetMultiByteConversionCodePage(21866);
   Encoded := TKoi8UString(UnicodeText);
   if (StringCodePage(Encoded) <> 21866) or (Length(Encoded) <> 1) then
     Exit;
@@ -124,6 +126,7 @@ begin
   if StringCodePage(Encoded) <> 21866 then
     Exit(False);
 
+  SetMultiByteConversionCodePage(21866);
   Decoded := UnicodeString(Encoded);
   if Length(Decoded) <> 1 then
     Exit(False);
