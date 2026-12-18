@@ -88,7 +88,8 @@ procedure KernelUnicodeToAnsi(Source: PUnicodeChar;
 var
   Mapping: punicodemap;
   Current: PUnicodeChar;
-  Encoded: string;
+  EncodedByte: AnsiChar;
+  EncodedLength: LongInt;
   I, ActualLength: SizeInt;
   CodePoint: TUnicodeChar;
   Size: SizeUInt;
@@ -131,16 +132,17 @@ begin
   for I := 1 to Len do
   begin
     CodePoint := TUnicodeChar(Current^);
-    Encoded := GetAscii(CodePoint, Mapping);
-    if (Length(Encoded) <> 1) or
-       (GetUnicode(Encoded[1], Mapping) <> CodePoint) then
+    EncodedLength := GetAscii(CodePoint, Mapping,
+      PAnsiChar(@EncodedByte), SizeOf(EncodedByte));
+    if (EncodedLength <> 1) or
+       (GetUnicode(EncodedByte, Mapping) <> CodePoint) then
     begin
       SetLength(Dest, 0);
       SetCodePage(Dest, CodePage, False);
       Exit;
     end;
     Inc(ActualLength);
-    Dest[ActualLength] := Encoded[1];
+    Dest[ActualLength] := EncodedByte;
     Inc(Current);
   end;
   SetLength(Dest, ActualLength);
