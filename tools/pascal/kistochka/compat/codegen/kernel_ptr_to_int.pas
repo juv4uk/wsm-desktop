@@ -44,5 +44,16 @@ begin
   if Q^ = 1 then
     Code := Code + 8;
 
+  { Зворотний бік: ціле у вказівник через Pointer(X). }
+  Addr := PtrUInt(P);
+  Q := Pointer(Addr);
+  if Q^ = 1 then
+    Code := Code + 16;
+
+  Wide := PtrUInt(P);
+  Q := Pointer(Wide);
+  if Q^ = 1 then
+    Code := Code + 32;
+
   Halt(Code);
 end.
