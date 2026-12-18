@@ -132,7 +132,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
         self.assertIn("make -C ui build/packages-selftest", text)
 
     def test_fpc_wasi_job_uses_the_wasip1_upstream_snapshot(self) -> None:
-        text = (ROOT / ".github" / "workflows" / "fpc-wasi-read_source(build.yml"))
+        text = read_source(ROOT / ".github" / "workflows" / "fpc-wasi-build.yml")
         self.assertIn("/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.", text)
         self.assertIn("Build a real wasm32-wasip1 module with FPC", text)
         self.assertIn("ppcrosswasm32", text)
@@ -341,16 +341,12 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("Жоден пакет не позначено кандидатом", block)
         self.assertIn("жоден файл не змінено", block.lower())
 
-        fixture = (ROOT / "tools" / "pascal" / "bazar_manager_gc_selftest.pas").read_text(
-            encoding="utf-8"
-        )
+        fixture = read_source(ROOT / "tools" / "pascal" / "bazar_manager_gc_selftest.pas")
         self.assertIn("BazarManagerGcPreview('', Report, ErrorText)", fixture)
         self.assertIn("fpSymlink(PChar(StoreRoot), PChar(LinkRoot))", fixture)
         self.assertIn("DirectoryExists(StoreRoot)", fixture)
 
-        workflow = (ROOT / ".github" / "workflows" / "bazar.yml").read_text(
-            encoding="utf-8"
-        )
+        workflow = read_source(ROOT / ".github" / "workflows" / "bazar.yml")
         self.assertIn("make -C tools/pascal bazar-manager-gc-selftest", workflow)
 
     def test_trust_command_uses_the_root_guarded_manager_api(self) -> None:
@@ -368,17 +364,13 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertNotIn("ReadPackageTrustReceiptForDir", trust_command)
 
     def test_trust_receipt_open_is_nofollow_and_descriptor_verified(self) -> None:
-        trust_store = (ROOT / "tools" / "pascal" / "bazar_trust_store.pas").read_text(
-            encoding="utf-8"
-        )
+        trust_store = read_source(ROOT / "tools" / "pascal" / "bazar_trust_store.pas")
         self.assertIn("O_RDONLY or O_NOFOLLOW or O_NONBLOCK", trust_store)
         self.assertIn("fpFStat(FD, St)", trust_store)
         self.assertIn("fpRead(FD,", trust_store)
         self.assertNotIn("SafeReceiptFile", trust_store)
 
-        fixture = (ROOT / "tools" / "pascal" / "bazar_trust_store_selftest.pas").read_text(
-            encoding="utf-8"
-        )
+        fixture = read_source(ROOT / "tools" / "pascal" / "bazar_trust_store_selftest.pas")
         self.assertIn("symlink to an otherwise valid receipt", fixture)
         self.assertIn("FIFO receipt is rejected without blocking", fixture)
         self.assertIn("'Signer-Key-SHA256: ' + KeyHash", fixture)
