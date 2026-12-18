@@ -464,7 +464,12 @@ LongInt subset.
   потрапляють у спільну таблицю, тож конфлікт імен дає відмову. Складені імена
   модулів (`uses wsm.memmap` ↔ `wsm.memmap.pas`) підтримані: крапка не
   обрізається, ім'я в `uses` звіряється з іменем у заголовку `unit` (фікстури
-  `kmod.dotted` і `kmod_dotted_use`, тест `module_names.sh`). Секцій
+  `kmod.dotted` і `kmod_dotted_use`, тест `module_names.sh`). Кваліфікована
+  ціль присвоєння з іменем власного модуля (`unit.Var := ...`) підтримана:
+  так Кісточка пише `kistochka_codegen.Target := Target;` у `SetCodeTarget`
+  (фікстури `kmod_qualified_global` і `kmod_qualified_use`). Читання
+  `unit.Var` у виразі й кваліфікація чужого модуля — ні, це окремі стіни.
+  Секцій
   `initialization`/`finalization`, циклів між модулями і стандартних модулів
   (`SysUtils` тощо) немає;
 - `procedure` і `function` цих типів з параметрами за значенням, `const` та
