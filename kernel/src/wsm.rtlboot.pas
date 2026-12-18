@@ -93,7 +93,8 @@ begin
   { cpkoi8_u registers the official table in the standard charset manager. }
   Mapping := GetMap(21866);
   if (Mapping = nil) or (Mapping^.lastchar <> 255) or
-     (Mapping^.cpname <> 'koi8-u') then
+     (Mapping^.reversemaplength <> 256) or
+     (Mapping^.cp <> 21866) or (Mapping^.cpname <> 'koi8-u') then
     Exit;
 
   { Exercise every byte, including NUL, all Ukrainian letters, graphics,
