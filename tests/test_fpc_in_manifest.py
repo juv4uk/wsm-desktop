@@ -7,6 +7,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 MANIFEST = ROOT / "drivers" / "profiles" / "h170-free-packages.scm"
 PACKAGES = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 
@@ -22,7 +34,7 @@ FPC_TOOLS = (
 
 class ManifestTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = MANIFEST.read_text(encoding="utf-8")
+        self.text = read_source_text(MANIFEST)
 
     def test_every_fpc_reader_is_published(self) -> None:
         for name in FPC_TOOLS:
@@ -30,7 +42,7 @@ class ManifestTests(unittest.TestCase):
 
     def test_every_published_reader_is_defined(self) -> None:
         """A manifest naming a package nobody defines fails only at build time."""
-        definitions = PACKAGES.read_text(encoding="utf-8")
+        definitions = read_source_text(PACKAGES)
         for name in FPC_TOOLS:
             self.assertIn(f"(define-public {name}", definitions)
 

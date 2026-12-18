@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест FAT32 для ESP (#1653): запис дерева, читання назад з SHA-256, довгі імена,
-  відтворюваність, відмови й кожне окреме пошкодження структури. }
+{ �������� FAT32 ��� ESP (#1653): ����� ������, ������� ����� � SHA-256, ���Ǧ �����,
+  צ��������Φ���, צ����� � ����� ������ ����������� ���������. }
 {$mode objfpc}{$H+}
 
 program wsm_fat32_selftest;
@@ -10,7 +10,7 @@ uses
   SysUtils, Classes, wsm_fat32, bazar_sha256;
 
 const
-  Sectors = 70000;               { ~34 МіБ: 1 сектор у кластері, >= 65525 кластерів }
+  Sectors = 70000;               { ~34 ���: 1 ������ � ������Ҧ, >= 65525 ������Ҧ� }
 
 var
   Total, Failed: LongInt;
@@ -127,7 +127,7 @@ begin
     Poke(M, At + I, (V shr (8 * I)) and $FF);
 end;
 
-{ Копія тому з одним пошкодженням; verify має відхилити. Fix отримує копію. }
+{ ��Ц� ���� � ����� ������������; verify ��� צ�������. Fix �����դ ��Ц�. }
 type
   TDamage = procedure(M: TMemoryStream);
 
@@ -170,8 +170,8 @@ begin
     C.SetSize(Good.Size);
     Move(Good.Memory^, C.Memory^, Good.Size);
     Fix(C);
-    Check('пошкодження виявлено: ' + Name, not FatVerify(C, 0, Sectors, L, V, E));
-    Check('причина названа: ' + Name, E <> '');
+    Check(#$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$CE#$D1' '#$D7#$C9#$D1#$D7#$CC#$C5#$CE#$CF': ' + Name, not FatVerify(C, 0, Sectors, L, V, E));
+    Check(#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$CE#$C1#$DA#$D7#$C1#$CE#$C1': ' + Name, E <> '');
   finally
     C.Free;
   end;
@@ -280,7 +280,7 @@ procedure D_afterend(M: TMemoryStream);
 var
   At: Integer;
 begin
-  { запис, що йде після кінцевого нуля в кластері кореня }
+  { �����, �� ��� Ц��� ˦������� ���� � ������Ҧ ������ }
   At := Find(M, 'EMPTY   DAT', 0);
   Poke(M, At + 32 * 6, Ord('Z'));
 end;
@@ -308,7 +308,7 @@ begin
     IntToStr(GetProcessID) + PathDelim;
   if not ForceDirectories(Dir) then
   begin
-    WriteLn('не вдалося створити ', Dir);
+    WriteLn(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D3#$D4#$D7#$CF#$D2#$C9#$D4#$C9' ', Dir);
     Halt(1);
   end;
   Boot := Dir + 'boot.bin';       MakeFile(Boot, 1500, 1);
@@ -318,27 +318,27 @@ begin
   Empty := Dir + 'empty.bin';     MakeFile(Empty, 0, 5);
   Big := Dir + 'kernel2.bin';     MakeFile(Big, 3333, 6);
 
-  { --- шляхи --- }
-  Check('шлях: звичайний', FatValidPath('EFI/BOOT/BOOTX64.EFI', Err));
-  Check('шлях: порожній', not FatValidPath('', Err));
-  Check('шлях: абсолютний', not FatValidPath('/EFI', Err));
-  Check('шлях: кінцевий /', not FatValidPath('EFI/', Err));
-  Check('шлях: порожній компонент', not FatValidPath('EFI//X', Err));
-  Check('шлях: ..', not FatValidPath('EFI/../X', Err));
-  Check('шлях: .', not FatValidPath('./X', Err));
-  Check('шлях: зворотний слеш', not FatValidPath('EFI\X', Err));
-  Check('шлях: двокрапка', not FatValidPath('A:B', Err));
-  Check('шлях: зірочка', not FatValidPath('A*', Err));
-  Check('шлях: пробіл у кінці', not FatValidPath('A ', Err));
-  Check('шлях: крапка в кінці', not FatValidPath('A.', Err));
-  Check('шлях: керівний символ', not FatValidPath('A' + #1, Err));
-  Check('шлях: не-ASCII', not FatValidPath('файл', Err));
-  Check('шлях: 256 символів', not FatValidPath(StringOfChar('a', 256), Err));
-  Check('шлях: 255 символів', FatValidPath(StringOfChar('a', 255), Err));
-  Check('шлях: занадто глибоко',
+  { --- ����� --- }
+  Check(#$DB#$CC#$D1#$C8': '#$DA#$D7#$C9#$DE#$C1#$CA#$CE#$C9#$CA'', FatValidPath('EFI/BOOT/BOOTX64.EFI', Err));
+  Check(#$DB#$CC#$D1#$C8': '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA'', not FatValidPath('', Err));
+  Check(#$DB#$CC#$D1#$C8': '#$C1#$C2#$D3#$CF#$CC#$C0#$D4#$CE#$C9#$CA'', not FatValidPath('/EFI', Err));
+  Check(#$DB#$CC#$D1#$C8': '#$CB#$A6#$CE#$C3#$C5#$D7#$C9#$CA' /', not FatValidPath('EFI/', Err));
+  Check(#$DB#$CC#$D1#$C8': '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$CB#$CF#$CD#$D0#$CF#$CE#$C5#$CE#$D4'', not FatValidPath('EFI//X', Err));
+  Check(#$DB#$CC#$D1#$C8': ..', not FatValidPath('EFI/../X', Err));
+  Check(#$DB#$CC#$D1#$C8': .', not FatValidPath('./X', Err));
+  Check(#$DB#$CC#$D1#$C8': '#$DA#$D7#$CF#$D2#$CF#$D4#$CE#$C9#$CA' '#$D3#$CC#$C5#$DB'', not FatValidPath('EFI\X', Err));
+  Check(#$DB#$CC#$D1#$C8': '#$C4#$D7#$CF#$CB#$D2#$C1#$D0#$CB#$C1'', not FatValidPath('A:B', Err));
+  Check(#$DB#$CC#$D1#$C8': '#$DA#$A6#$D2#$CF#$DE#$CB#$C1'', not FatValidPath('A*', Err));
+  Check(#$DB#$CC#$D1#$C8': '#$D0#$D2#$CF#$C2#$A6#$CC' '#$D5' '#$CB#$A6#$CE#$C3#$A6'', not FatValidPath('A ', Err));
+  Check(#$DB#$CC#$D1#$C8': '#$CB#$D2#$C1#$D0#$CB#$C1' '#$D7' '#$CB#$A6#$CE#$C3#$A6'', not FatValidPath('A.', Err));
+  Check(#$DB#$CC#$D1#$C8': '#$CB#$C5#$D2#$A6#$D7#$CE#$C9#$CA' '#$D3#$C9#$CD#$D7#$CF#$CC'', not FatValidPath('A' + #1, Err));
+  Check(#$DB#$CC#$D1#$C8': '#$CE#$C5'-ASCII', not FatValidPath(#$C6#$C1#$CA#$CC'', Err));
+  Check(#$DB#$CC#$D1#$C8': 256 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7'', not FatValidPath(StringOfChar('a', 256), Err));
+  Check(#$DB#$CC#$D1#$C8': 255 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7'', FatValidPath(StringOfChar('a', 255), Err));
+  Check(#$DB#$CC#$D1#$C8': '#$DA#$C1#$CE#$C1#$C4#$D4#$CF' '#$C7#$CC#$C9#$C2#$CF#$CB#$CF'',
     not FatValidPath('a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p/q', Err));
 
-  { --- запис і читання назад --- }
+  { --- ����� � ������� ����� --- }
   SetLength(Srcs, 6);
   Srcs[0] := Src('EFI/BOOT/BOOTX64.EFI', Boot);
   Srcs[1] := Src('kernel-x86_64', Kernel);
@@ -347,23 +347,23 @@ begin
   Srcs[4] := Src('EMPTY.DAT', Empty);
   Srcs[5] := Src('EFI/boot2/lower.case.file', Long1);
   Good := NewVolume;
-  Check('форматування', FatFormat(Good, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
+  Check(#$C6#$CF#$D2#$CD#$C1#$D4#$D5#$D7#$C1#$CE#$CE#$D1'', FatFormat(Good, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
   if Err <> '' then WriteLn('  ', Err);
-  Check('verify чистого тому', FatVerify(Good, 0, Sectors, Listing, Vid, Err));
+  Check('verify '#$DE#$C9#$D3#$D4#$CF#$C7#$CF' '#$D4#$CF#$CD#$D5'', FatVerify(Good, 0, Sectors, Listing, Vid, Err));
   if Err <> '' then WriteLn('  ', Err);
-  Check('ідентифікатор тому збережено', Vid = $1234ABCD);
+  Check(#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$D4#$CF#$CD#$D5' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF'', Vid = $1234ABCD);
   Paths := '|';
   for I := 0 to High(Listing) do
     Paths := Paths + Listing[I].Path + '|';
-  Check('є EFI/BOOT/BOOTX64.EFI', Pos('|EFI/BOOT/BOOTX64.EFI|', Paths) > 0);
-  Check('є довге ім''я kernel-x86_64', Pos('|kernel-x86_64|', Paths) > 0);
-  Check('є kernel-x86_65', Pos('|kernel-x86_65|', Paths) > 0);
-  Check('є ім''я з пробілом', Pos('|docs/Read Me.txt|', Paths) > 0);
-  Check('є нижній регістр з крапками', Pos('|EFI/boot2/lower.case.file|', Paths) > 0);
-  Check('є порожній файл', Pos('|EMPTY.DAT|', Paths) > 0);
-  Check('є теки EFI, BOOT, docs', (Pos('|EFI|', Paths) > 0) and (Pos('|EFI/BOOT|', Paths) > 0) and
+  Check(#$A4' EFI/BOOT/BOOTX64.EFI', Pos('|EFI/BOOT/BOOTX64.EFI|', Paths) > 0);
+  Check(#$A4' '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1' kernel-x86_64', Pos('|kernel-x86_64|', Paths) > 0);
+  Check(#$A4' kernel-x86_65', Pos('|kernel-x86_65|', Paths) > 0);
+  Check(#$A4' '#$A6#$CD''''#$D1' '#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$CF#$CD'', Pos('|docs/Read Me.txt|', Paths) > 0);
+  Check(#$A4' '#$CE#$C9#$D6#$CE#$A6#$CA' '#$D2#$C5#$C7#$A6#$D3#$D4#$D2' '#$DA' '#$CB#$D2#$C1#$D0#$CB#$C1#$CD#$C9'', Pos('|EFI/boot2/lower.case.file|', Paths) > 0);
+  Check(#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$C6#$C1#$CA#$CC'', Pos('|EMPTY.DAT|', Paths) > 0);
+  Check(#$A4' '#$D4#$C5#$CB#$C9' EFI, BOOT, docs', (Pos('|EFI|', Paths) > 0) and (Pos('|EFI/BOOT|', Paths) > 0) and
     (Pos('|docs|', Paths) > 0));
-  Check('число записів = 6 файлів + 4 теки', Length(Listing) = 10);
+  Check(#$DE#$C9#$D3#$CC#$CF' '#$DA#$C1#$D0#$C9#$D3#$A6#$D7' = 6 '#$C6#$C1#$CA#$CC#$A6#$D7' + 4 '#$D4#$C5#$CB#$C9'', Length(Listing) = 10);
   Found := True;
   for I := 0 to High(Listing) do
   begin
@@ -380,79 +380,79 @@ begin
     if Listing[I].Path = 'EMPTY.DAT' then
       Found := Found and (Listing[I].Sha256 = FileSha(Empty)) and (Listing[I].Size = 0);
   end;
-  Check('SHA-256 і розміри збігаються з вихідними', Found);
-  Check('псевдоніми ~1 і ~2 різні',
+  Check('SHA-256 '#$A6' '#$D2#$CF#$DA#$CD#$A6#$D2#$C9' '#$DA#$C2#$A6#$C7#$C1#$C0#$D4#$D8#$D3#$D1' '#$DA' '#$D7#$C9#$C8#$A6#$C4#$CE#$C9#$CD#$C9'', Found);
+  Check(#$D0#$D3#$C5#$D7#$C4#$CF#$CE#$A6#$CD#$C9' ~1 '#$A6' ~2 '#$D2#$A6#$DA#$CE#$A6'',
     (Find(Good, 'KERNEL~1   ', 0) > 0) and (Find(Good, 'KERNEL~2   ', 0) > 0));
-  Check('мітка тому записана', Find(Good, 'WSM-ESP    ', 0) > 0);
-  Check('мітка тому: BPB, резервний BPB і запис у корені', Find(Good, 'WSM-ESP    ', 2) > 0);
-  { Контрольна сума LFN за еталонним алгоритмом (обчислено окремо). }
-  Check('LFN: контрольна сума kernel-x86_64 = 23',
+  Check(#$CD#$A6#$D4#$CB#$C1' '#$D4#$CF#$CD#$D5' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$C1'', Find(Good, 'WSM-ESP    ', 0) > 0);
+  Check(#$CD#$A6#$D4#$CB#$C1' '#$D4#$CF#$CD#$D5': BPB, '#$D2#$C5#$DA#$C5#$D2#$D7#$CE#$C9#$CA' BPB '#$A6' '#$DA#$C1#$D0#$C9#$D3' '#$D5' '#$CB#$CF#$D2#$C5#$CE#$A6'', Find(Good, 'WSM-ESP    ', 2) > 0);
+  { ���������� ���� LFN �� ��������� ���������� (��������� ������). }
+  Check('LFN: '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$D8#$CE#$C1' '#$D3#$D5#$CD#$C1' kernel-x86_64 = 23',
     Peek(Good, Find(Good, 'KERNEL~1   ', 0) - 32 + 13) = 23);
-  Check('LFN: контрольна сума Read Me.txt = 107',
+  Check('LFN: '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$D8#$CE#$C1' '#$D3#$D5#$CD#$C1' Read Me.txt = 107',
     Peek(Good, Find(Good, 'README~1TXT', 0) - 32 + 13) = 107);
-  { Read Me.txt = 11 символів: далі нуль, а тоді $FFFF. }
-  Check('LFN: після імені нуль, далі $FFFF',
+  { Read Me.txt = 11 �����̦�: ��̦ ����, � ��Ħ $FFFF. }
+  Check('LFN: '#$D0#$A6#$D3#$CC#$D1' '#$A6#$CD#$C5#$CE#$A6' '#$CE#$D5#$CC#$D8', '#$C4#$C1#$CC#$A6' $FFFF',
     (Peek(Good, Find(Good, 'README~1TXT', 0) - 32 + 28) = 0) and
     (Peek(Good, Find(Good, 'README~1TXT', 0) - 32 + 29) = 0) and
     (Peek(Good, Find(Good, 'README~1TXT', 0) - 32 + 30) = $FF) and
     (Peek(Good, Find(Good, 'README~1TXT', 0) - 32 + 31) = $FF));
-  { Хвіст останнього кластера файла добито нулями, навіть якщо том був заповнений сміттям. }
+  { �צ�� ���������� �������� ����� ������ ������, ��צ�� ���� ��� ��� ���������� �ͦ����. }
   Vol := NewVolume;
   FillChar(Vol.Memory^, Vol.Size, $AA);
-  Check('запис поверх тому зі сміттям', FatFormat(Vol, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
+  Check(#$DA#$C1#$D0#$C9#$D3' '#$D0#$CF#$D7#$C5#$D2#$C8' '#$D4#$CF#$CD#$D5' '#$DA#$A6' '#$D3#$CD#$A6#$D4#$D4#$D1#$CD'', FatFormat(Vol, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
   I := Find(Vol, 'KERNEL~1   ', 0);
-  Check('запис поверх сміття читається назад', FatVerify(Vol, 0, Sectors, Listing, Vid, Err));
-  Check('хвіст кластера файла нульовий',
+  Check(#$DA#$C1#$D0#$C9#$D3' '#$D0#$CF#$D7#$C5#$D2#$C8' '#$D3#$CD#$A6#$D4#$D4#$D1' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1' '#$CE#$C1#$DA#$C1#$C4'', FatVerify(Vol, 0, Sectors, Listing, Vid, Err));
+  Check(#$C8#$D7#$A6#$D3#$D4' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$C1' '#$C6#$C1#$CA#$CC#$C1' '#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA'',
     Peek(Vol, (32 + Integer(Rd32(Vol, 36)) * 2 +
       Integer(FirstClusterOf(Vol, 'KERNEL~1   ')) - 2 + 196) * 512 - 1) = 0);
   Vol.Free;
 
-  { --- відтворюваність --- }
+  { --- צ��������Φ��� --- }
   Vol := NewVolume;
-  Check('другий запис', FatFormat(Vol, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
-  Check('однакові входи дають однакові байти', SameMem(Good, Vol));
+  Check(#$C4#$D2#$D5#$C7#$C9#$CA' '#$DA#$C1#$D0#$C9#$D3'', FatFormat(Vol, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
+  Check(#$CF#$C4#$CE#$C1#$CB#$CF#$D7#$A6' '#$D7#$C8#$CF#$C4#$C9' '#$C4#$C1#$C0#$D4#$D8' '#$CF#$C4#$CE#$C1#$CB#$CF#$D7#$A6' '#$C2#$C1#$CA#$D4#$C9'', SameMem(Good, Vol));
   Vol2 := NewVolume;
-  Check('інший volume id', FatFormat(Vol2, 0, Sectors, 'WSM-ESP', $1234ABCE, Srcs, Err));
-  Check('інший volume id дає інші байти', not SameMem(Good, Vol2));
+  Check(#$A6#$CE#$DB#$C9#$CA' volume id', FatFormat(Vol2, 0, Sectors, 'WSM-ESP', $1234ABCE, Srcs, Err));
+  Check(#$A6#$CE#$DB#$C9#$CA' volume id '#$C4#$C1#$A4' '#$A6#$CE#$DB#$A6' '#$C2#$C1#$CA#$D4#$C9'', not SameMem(Good, Vol2));
   Vol3 := NewVolume;
-  Check('запис зі зсувом області', FatFormat(Vol3, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
+  Check(#$DA#$C1#$D0#$C9#$D3' '#$DA#$A6' '#$DA#$D3#$D5#$D7#$CF#$CD' '#$CF#$C2#$CC#$C1#$D3#$D4#$A6'', FatFormat(Vol3, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
   Vol.Free; Vol2.Free; Vol3.Free;
 
-  { --- область зі зсувом у потоці --- }
+  { --- ������� ڦ ������ � ����æ --- }
   Vol := TMemoryStream.Create;
   Vol.SetSize(Int64(Sectors + 4096) * 512);
   FillChar(Vol.Memory^, Vol.Size, 0);
-  Check('запис у область зі зсувом 2 МіБ',
+  Check(#$DA#$C1#$D0#$C9#$D3' '#$D5' '#$CF#$C2#$CC#$C1#$D3#$D4#$D8' '#$DA#$A6' '#$DA#$D3#$D5#$D7#$CF#$CD' 2 '#$ED#$A6#$E2'',
     FatFormat(Vol, 4096 * 512, Sectors, 'OFFSET', 7, Srcs, Err));
-  Check('verify області зі зсувом', FatVerify(Vol, 4096 * 512, Sectors, Listing, Vid, Err));
-  Check('поза областю нічого не записано', (Peek(Vol, 0) = 0) and (Peek(Vol, 4096 * 512 - 1) = 0));
-  Check('hidden sectors = LBA початку', Rd32(Vol, 4096 * 512 + 28) = 4096);
+  Check('verify '#$CF#$C2#$CC#$C1#$D3#$D4#$A6' '#$DA#$A6' '#$DA#$D3#$D5#$D7#$CF#$CD'', FatVerify(Vol, 4096 * 512, Sectors, Listing, Vid, Err));
+  Check(#$D0#$CF#$DA#$C1' '#$CF#$C2#$CC#$C1#$D3#$D4#$C0' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$CF'', (Peek(Vol, 0) = 0) and (Peek(Vol, 4096 * 512 - 1) = 0));
+  Check('hidden sectors = LBA '#$D0#$CF#$DE#$C1#$D4#$CB#$D5'', Rd32(Vol, 4096 * 512 + 28) = 4096);
   Vol.Free;
 
-  { --- відмови запису --- }
+  { --- צ����� ������ --- }
   Vol := NewVolume;
-  Check('замала область', not FatFormat(Vol, 0, 20000, 'X', 1, Srcs, Err));
-  Check('причина: FAT32', Pos('FAT32', Err) > 0);
-  Check('база не кратна сектору', not FatFormat(Vol, 100, Sectors, 'X', 1, Srcs, Err));
+  Check(#$DA#$C1#$CD#$C1#$CC#$C1' '#$CF#$C2#$CC#$C1#$D3#$D4#$D8'', not FatFormat(Vol, 0, 20000, 'X', 1, Srcs, Err));
+  Check(#$D0#$D2#$C9#$DE#$C9#$CE#$C1': FAT32', Pos('FAT32', Err) > 0);
+  Check(#$C2#$C1#$DA#$C1' '#$CE#$C5' '#$CB#$D2#$C1#$D4#$CE#$C1' '#$D3#$C5#$CB#$D4#$CF#$D2#$D5'', not FatFormat(Vol, 100, Sectors, 'X', 1, Srcs, Err));
   SetLength(Bad, 0);
-  Check('порожній набір файлів', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$CE#$C1#$C2#$A6#$D2' '#$C6#$C1#$CA#$CC#$A6#$D7'', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   SetLength(Bad, 1);
   Bad[0] := Src('A/B', Boot);
   Bad[0].SourceFile := Dir + 'nope.bin';
-  Check('нема вихідного файла', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check(#$CE#$C5#$CD#$C1' '#$D7#$C9#$C8#$A6#$C4#$CE#$CF#$C7#$CF' '#$C6#$C1#$CA#$CC#$C1'', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   Bad[0] := Src('/abs', Boot);
-  Check('абсолютний шлях', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check(#$C1#$C2#$D3#$CF#$CC#$C0#$D4#$CE#$C9#$CA' '#$DB#$CC#$D1#$C8'', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   SetLength(Bad, 2);
   Bad[0] := Src('A', Boot); Bad[1] := Src('A', Readme);
-  Check('дубль шляху', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check(#$C4#$D5#$C2#$CC#$D8' '#$DB#$CC#$D1#$C8#$D5'', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   Bad[1] := Src('a', Readme);
-  Check('дубль без урахування регістру', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check(#$C4#$D5#$C2#$CC#$D8' '#$C2#$C5#$DA' '#$D5#$D2#$C1#$C8#$D5#$D7#$C1#$CE#$CE#$D1' '#$D2#$C5#$C7#$A6#$D3#$D4#$D2#$D5'', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   Bad[0] := Src('A', Boot); Bad[1] := Src('A/B', Readme);
-  Check('файл і тека з одним іменем', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check(#$C6#$C1#$CA#$CC' '#$A6' '#$D4#$C5#$CB#$C1' '#$DA' '#$CF#$C4#$CE#$C9#$CD' '#$A6#$CD#$C5#$CE#$C5#$CD'', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   Bad[0] := Src('A/B', Boot); Bad[1] := Src('A', Readme);
-  Check('тека і файл з одним іменем', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
-  Check('задовга мітка', not FatFormat(Vol, 0, Sectors, 'ABCDEFGHIJKL', 1, Srcs, Err));
-  Check('недопустима мітка', not FatFormat(Vol, 0, Sectors, 'a/b', 1, Srcs, Err));
+  Check(#$D4#$C5#$CB#$C1' '#$A6' '#$C6#$C1#$CA#$CC' '#$DA' '#$CF#$C4#$CE#$C9#$CD' '#$A6#$CD#$C5#$CE#$C5#$CD'', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check(#$DA#$C1#$C4#$CF#$D7#$C7#$C1' '#$CD#$A6#$D4#$CB#$C1'', not FatFormat(Vol, 0, Sectors, 'ABCDEFGHIJKL', 1, Srcs, Err));
+  Check(#$CE#$C5#$C4#$CF#$D0#$D5#$D3#$D4#$C9#$CD#$C1' '#$CD#$A6#$D4#$CB#$C1'', not FatFormat(Vol, 0, Sectors, 'a/b', 1, Srcs, Err));
   SetLength(Bad, 1);
   Bad[0] := Src('HUGE.BIN', Dir + 'huge.bin');
   MakeFile(Dir + 'huge.bin', 1, 1);
@@ -462,67 +462,67 @@ begin
   finally
     Free;
   end;
-  Check('вміст більший за том', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
-  Check('причина: не вміщається', Pos('не вміщається', Err) > 0);
+  Check(#$D7#$CD#$A6#$D3#$D4' '#$C2#$A6#$CC#$D8#$DB#$C9#$CA' '#$DA#$C1' '#$D4#$CF#$CD'', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check(#$D0#$D2#$C9#$DE#$C9#$CE#$C1': '#$CE#$C5' '#$D7#$CD#$A6#$DD#$C1#$A4#$D4#$D8#$D3#$D1'', Pos(#$CE#$C5' '#$D7#$CD#$A6#$DD#$C1#$A4#$D4#$D8#$D3#$D1'', Err) > 0);
   Vol.Free;
 
-  { --- кожне пошкодження виявляється --- }
-  Damage('підпис 55AA', @D_bootsig);
-  Damage('секторів у BPB', @D_sectors);
-  Damage('spc не степінь двійки', @D_spc);
+  { --- ����� ����������� �����Ѥ���� --- }
+  Damage(#$D0#$A6#$C4#$D0#$C9#$D3' 55AA', @D_bootsig);
+  Damage(#$D3#$C5#$CB#$D4#$CF#$D2#$A6#$D7' '#$D5' BPB', @D_sectors);
+  Damage('spc '#$CE#$C5' '#$D3#$D4#$C5#$D0#$A6#$CE#$D8' '#$C4#$D7#$A6#$CA#$CB#$C9'', @D_spc);
   Damage('spc = 0', @D_spc0);
-  Damage('байтів на сектор', @D_bps);
-  Damage('одна копія FAT', @D_nfats);
+  Damage(#$C2#$C1#$CA#$D4#$A6#$D7' '#$CE#$C1' '#$D3#$C5#$CB#$D4#$CF#$D2'', @D_bps);
+  Damage(#$CF#$C4#$CE#$C1' '#$CB#$CF#$D0#$A6#$D1' FAT', @D_nfats);
   Damage('media', @D_media);
-  Damage('корінь не 2', @D_rootcl);
-  Damage('вказівник FSInfo', @D_fsinfoPtr);
-  Damage('тип ФС', @D_fstype);
-  Damage('розширений підпис', @D_extsig);
-  Damage('резервний сектор', @D_backup);
-  Damage('FSInfo підпис 1', @D_fsinfoSig);
-  Damage('FSInfo підпис 2', @D_fsinfoSig2);
-  Damage('FSInfo підпис 3', @D_fsinfoTrail);
-  Damage('FSInfo вільні', @D_fsinfoFree);
-  Damage('друга копія FAT', @D_fat2);
+  Damage(#$CB#$CF#$D2#$A6#$CE#$D8' '#$CE#$C5' 2', @D_rootcl);
+  Damage(#$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB' FSInfo', @D_fsinfoPtr);
+  Damage(#$D4#$C9#$D0' '#$E6#$F3'', @D_fstype);
+  Damage(#$D2#$CF#$DA#$DB#$C9#$D2#$C5#$CE#$C9#$CA' '#$D0#$A6#$C4#$D0#$C9#$D3'', @D_extsig);
+  Damage(#$D2#$C5#$DA#$C5#$D2#$D7#$CE#$C9#$CA' '#$D3#$C5#$CB#$D4#$CF#$D2'', @D_backup);
+  Damage('FSInfo '#$D0#$A6#$C4#$D0#$C9#$D3' 1', @D_fsinfoSig);
+  Damage('FSInfo '#$D0#$A6#$C4#$D0#$C9#$D3' 2', @D_fsinfoSig2);
+  Damage('FSInfo '#$D0#$A6#$C4#$D0#$C9#$D3' 3', @D_fsinfoTrail);
+  Damage('FSInfo '#$D7#$A6#$CC#$D8#$CE#$A6'', @D_fsinfoFree);
+  Damage(#$C4#$D2#$D5#$C7#$C1' '#$CB#$CF#$D0#$A6#$D1' FAT', @D_fat2);
   Damage('FAT[0]', @D_fat0);
   Damage('FAT[1]', @D_fat1);
-  Damage('обірваний ланцюг', @D_chain);
-  Damage('поганий кластер', @D_bad);
-  Damage('перехресне посилання', @D_cross);
-  Damage('цикл у ланцюзі', @D_cycle);
-  Damage('витік кластера', @D_leak);
-  Damage('контрольна сума LFN', @D_lfnsum);
-  Damage('порядок LFN', @D_lfnseq);
-  Damage('LFN без короткого запису', @D_lfnorphan);
-  Damage('розмір більший за ланцюг', @D_size);
-  Damage('розмір менший за ланцюг', @D_sizeSmall);
-  Damage('запис .. хибний', @D_dotdot);
-  Damage('запис . хибний', @D_dot);
-  Damage('розмір теки', @D_dirsize);
-  Damage('порожній файл з кластером', @D_emptycl);
-  Damage('дані після кінця переліку', @D_afterend);
-  Damage('тека вказує на корінь', @D_rootAsFile);
+  Damage(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$CC#$C1#$CE#$C3#$C0#$C7'', @D_chain);
+  Damage(#$D0#$CF#$C7#$C1#$CE#$C9#$CA' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2'', @D_bad);
+  Damage(#$D0#$C5#$D2#$C5#$C8#$D2#$C5#$D3#$CE#$C5' '#$D0#$CF#$D3#$C9#$CC#$C1#$CE#$CE#$D1'', @D_cross);
+  Damage(#$C3#$C9#$CB#$CC' '#$D5' '#$CC#$C1#$CE#$C3#$C0#$DA#$A6'', @D_cycle);
+  Damage(#$D7#$C9#$D4#$A6#$CB' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$C1'', @D_leak);
+  Damage(#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$D8#$CE#$C1' '#$D3#$D5#$CD#$C1' LFN', @D_lfnsum);
+  Damage(#$D0#$CF#$D2#$D1#$C4#$CF#$CB' LFN', @D_lfnseq);
+  Damage('LFN '#$C2#$C5#$DA' '#$CB#$CF#$D2#$CF#$D4#$CB#$CF#$C7#$CF' '#$DA#$C1#$D0#$C9#$D3#$D5'', @D_lfnorphan);
+  Damage(#$D2#$CF#$DA#$CD#$A6#$D2' '#$C2#$A6#$CC#$D8#$DB#$C9#$CA' '#$DA#$C1' '#$CC#$C1#$CE#$C3#$C0#$C7'', @D_size);
+  Damage(#$D2#$CF#$DA#$CD#$A6#$D2' '#$CD#$C5#$CE#$DB#$C9#$CA' '#$DA#$C1' '#$CC#$C1#$CE#$C3#$C0#$C7'', @D_sizeSmall);
+  Damage(#$DA#$C1#$D0#$C9#$D3' .. '#$C8#$C9#$C2#$CE#$C9#$CA'', @D_dotdot);
+  Damage(#$DA#$C1#$D0#$C9#$D3' . '#$C8#$C9#$C2#$CE#$C9#$CA'', @D_dot);
+  Damage(#$D2#$CF#$DA#$CD#$A6#$D2' '#$D4#$C5#$CB#$C9'', @D_dirsize);
+  Damage(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$C6#$C1#$CA#$CC' '#$DA' '#$CB#$CC#$C1#$D3#$D4#$C5#$D2#$CF#$CD'', @D_emptycl);
+  Damage(#$C4#$C1#$CE#$A6' '#$D0#$A6#$D3#$CC#$D1' '#$CB#$A6#$CE#$C3#$D1' '#$D0#$C5#$D2#$C5#$CC#$A6#$CB#$D5'', @D_afterend);
+  Damage(#$D4#$C5#$CB#$C1' '#$D7#$CB#$C1#$DA#$D5#$A4' '#$CE#$C1' '#$CB#$CF#$D2#$A6#$CE#$D8'', @D_rootAsFile);
 
-  { --- не-том --- }
+  { --- ��-��� --- }
   Vol := NewVolume;
-  Check('нулі не є FAT32', not FatVerify(Vol, 0, Sectors, Listing, Vid, Err));
-  Check('закоротка область', not FatVerify(Vol, 0, 10, Listing, Vid, Err));
-  Check('база не кратна сектору', not FatVerify(Vol, 7, Sectors, Listing, Vid, Err));
+  Check(#$CE#$D5#$CC#$A6' '#$CE#$C5' '#$A4' FAT32', not FatVerify(Vol, 0, Sectors, Listing, Vid, Err));
+  Check(#$DA#$C1#$CB#$CF#$D2#$CF#$D4#$CB#$C1' '#$CF#$C2#$CC#$C1#$D3#$D4#$D8'', not FatVerify(Vol, 0, 10, Listing, Vid, Err));
+  Check(#$C2#$C1#$DA#$C1' '#$CE#$C5' '#$CB#$D2#$C1#$D4#$CE#$C1' '#$D3#$C5#$CB#$D4#$CF#$D2#$D5'', not FatVerify(Vol, 7, Sectors, Listing, Vid, Err));
   Vol.Free;
   Vol := TMemoryStream.Create;
   Vol.SetSize(100 * 512);
-  Check('потік коротший за область: відмова без винятку',
+  Check(#$D0#$CF#$D4#$A6#$CB' '#$CB#$CF#$D2#$CF#$D4#$DB#$C9#$CA' '#$DA#$C1' '#$CF#$C2#$CC#$C1#$D3#$D4#$D8': '#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$C2#$C5#$DA' '#$D7#$C9#$CE#$D1#$D4#$CB#$D5'',
     not FatVerify(Vol, 0, Sectors, Listing, Vid, Err));
   Vol.Free;
   Good.Free;
 
-  { --- прибирання --- }
+  { --- ���������� --- }
   DeleteFile(Boot); DeleteFile(Kernel); DeleteFile(Readme); DeleteFile(Long1);
   DeleteFile(Empty); DeleteFile(Big); DeleteFile(Dir + 'huge.bin');
   RemoveDir(Dir);
 
   WriteLn;
-  WriteLn('Перевірок: ', Total, ', провалів: ', Failed);
+  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Total, ', '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': ', Failed);
   if Failed <> 0 then
     Halt(1);
   WriteLn('WSM_FAT32_SELFTEST_OK');

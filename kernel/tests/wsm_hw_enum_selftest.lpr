@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ H1: перелік PCI на вигаданій шині й розбір карти пам'яті з байтів. Заліза не чіпає. }
+{ H1: ����̦� PCI �� ������Φ� ��Φ � ���¦� ����� ���'�Ԧ � ���Ԧ�. ��̦�� �� ަ���. }
 program wsm_hw_enum_selftest;
 
 {$mode objfpc}{$J-}
@@ -25,11 +25,11 @@ begin
   end;
 end;
 
-{ Вигадана шина:
-    00:00.0  міст 8086:29c0, одна функція (функція 1 відповідала б, але читати її не можна);
-    00:1f    багатофункціональний: функції 0 і 2, функції 1 нема;
-    03:00.0  пристрій за мостом, 10de:1c82;
-    ff:1f.0  останнє можливе місце. }
+{ �������� ����:
+    00:00.0  ͦ�� 8086:29c0, ���� ����æ� (����æ� 1 צ���צ���� �, ��� ������ �� �� �����);
+    00:1f    ����������æ��������: ����æ� 0 � 2, ����æ� 1 ����;
+    03:00.0  �����Ҧ� �� ������, 10de:1c82;
+    ff:1f.0  �����Τ ������� ͦ���. }
 function FakeRead(Bus, Dev, Func, Offset: LongWord): LongWord;
 var
   Vendor, Device, ClassReg, Header: LongWord;
@@ -84,7 +84,7 @@ begin
     P[I] := (V shr (I * 8)) and $FF;
 end;
 
-{ Вигадана фізична пам'ять ACPI: вікно Ram починається з адреси RamBase. }
+{ �������� Ʀ����� ���'��� ACPI: צ��� Ram ����������� � ������ RamBase. }
 const
   RamBase = $100000;
   RsdpAt = RamBase;
@@ -119,7 +119,7 @@ begin
     Ram[At + I] := (V shr (I * 8)) and $FF;
 end;
 
-{ Виставляє байт контрольної суми так, щоб сума перших N байтів стала нулем. }
+{ �������Ѥ ���� ���������ϧ ���� ���, ��� ���� ������ N ���Ԧ� ����� �����. }
 procedure Seal(At, N, SumAt: LongInt);
 var
   I, Sum: LongInt;
@@ -154,15 +154,15 @@ begin
   PutU32(X + 36, MadtAt);
   PutU32(X + 44, HpetAt);
   PutU32(X + 52, McfgAt);
-  PutU32(X + 60, $900000);        { поза вікном: погана таблиця }
+  PutU32(X + 60, $900000);        { ���� צ����: ������ ������� }
   Seal(X, 36 + 4 * 8, 9);
 
   M := MadtAt - RamBase;
   Header(M, 'APIC', 44 + 8 + 8 + 8 + 12 + 16);
   PutU32(M + 36, $FEE00000);
-  Ram[M + 44] := 0; Ram[M + 45] := 8; PutU32(M + 48, 1);       { увімкнений }
-  Ram[M + 52] := 0; Ram[M + 53] := 8; PutU32(M + 56, 2);       { можна ввімкнути }
-  Ram[M + 60] := 0; Ram[M + 61] := 8; PutU32(M + 64, 0);       { вимкнений назовсім }
+  Ram[M + 44] := 0; Ram[M + 45] := 8; PutU32(M + 48, 1);       { �צ������� }
+  Ram[M + 52] := 0; Ram[M + 53] := 8; PutU32(M + 56, 2);       { ����� �צ������ }
+  Ram[M + 60] := 0; Ram[M + 61] := 8; PutU32(M + 64, 0);       { ��������� �����Ӧ� }
   Ram[M + 68] := 1; Ram[M + 69] := 12; PutU32(M + 72, $FEC00000);
   Ram[M + 80] := 9; Ram[M + 81] := 16; PutU32(M + 88, 1);      { x2APIC }
   Seal(M, 44 + 8 + 8 + 8 + 12 + 16, 9);
@@ -181,35 +181,35 @@ var
   A: TWsmAcpiSummary;
 begin
   BuildAcpi;
-  Check('ACPI приймається', WsmAcpiRead(RsdpAt, @FakeMap, A));
-  Check('три добрі таблиці й одна погана', (A.Tables = 3) and (A.BadTables = 1));
-  Check('процесори: два придатні й один x2APIC, вимкнений не рахується', A.Cpus = 3);
-  Check('IOAPIC і локальний APIC', (A.IoApics = 1) and (A.IoApicAddress = $FEC00000) and
+  Check('ACPI '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'', WsmAcpiRead(RsdpAt, @FakeMap, A));
+  Check(#$D4#$D2#$C9' '#$C4#$CF#$C2#$D2#$A6' '#$D4#$C1#$C2#$CC#$C9#$C3#$A6' '#$CA' '#$CF#$C4#$CE#$C1' '#$D0#$CF#$C7#$C1#$CE#$C1'', (A.Tables = 3) and (A.BadTables = 1));
+  Check(#$D0#$D2#$CF#$C3#$C5#$D3#$CF#$D2#$C9': '#$C4#$D7#$C1' '#$D0#$D2#$C9#$C4#$C1#$D4#$CE#$A6' '#$CA' '#$CF#$C4#$C9#$CE' x2APIC, '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$C9#$CA' '#$CE#$C5' '#$D2#$C1#$C8#$D5#$A4#$D4#$D8#$D3#$D1'', A.Cpus = 3);
+  Check('IOAPIC '#$A6' '#$CC#$CF#$CB#$C1#$CC#$D8#$CE#$C9#$CA' APIC', (A.IoApics = 1) and (A.IoApicAddress = $FEC00000) and
     (A.LapicAddress = $FEE00000));
-  Check('HPET і MCFG', (A.HpetAddress = $FED00000) and (A.McfgBase = $B0000000));
+  Check('HPET '#$A6' MCFG', (A.HpetAddress = $FED00000) and (A.McfgBase = $B0000000));
 
   BuildAcpi;
   Inc(Ram[MadtAt - RamBase + 36]);
-  Check('MADT з хибною сумою відкидається, решта читається',
+  Check('MADT '#$DA' '#$C8#$C9#$C2#$CE#$CF#$C0' '#$D3#$D5#$CD#$CF#$C0' '#$D7#$A6#$C4#$CB#$C9#$C4#$C1#$A4#$D4#$D8#$D3#$D1', '#$D2#$C5#$DB#$D4#$C1' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1'',
     WsmAcpiRead(RsdpAt, @FakeMap, A) and (A.Cpus = 0) and (A.Tables = 2) and (A.BadTables = 2));
 
   BuildAcpi;
   Ram[MadtAt - RamBase + 45] := 0;
   Seal(MadtAt - RamBase, 44 + 8 + 8 + 8 + 12 + 16, 9);
-  Check('запис MADT нульової довжини не зациклює',
+  Check(#$DA#$C1#$D0#$C9#$D3' MADT '#$CE#$D5#$CC#$D8#$CF#$D7#$CF#$A7' '#$C4#$CF#$D7#$D6#$C9#$CE#$C9' '#$CE#$C5' '#$DA#$C1#$C3#$C9#$CB#$CC#$C0#$A4'',
     WsmAcpiRead(RsdpAt, @FakeMap, A) and (A.Cpus = 0));
 
   BuildAcpi;
   Inc(Ram[10]);
-  Check('RSDP з хибною сумою відхиляється', not WsmAcpiRead(RsdpAt, @FakeMap, A));
+  Check('RSDP '#$DA' '#$C8#$C9#$C2#$CE#$CF#$C0' '#$D3#$D5#$CD#$CF#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not WsmAcpiRead(RsdpAt, @FakeMap, A));
   BuildAcpi;
   Ram[0] := Ord('X');
-  Check('чужий підпис RSDP відхиляється', not WsmAcpiRead(RsdpAt, @FakeMap, A));
+  Check(#$DE#$D5#$D6#$C9#$CA' '#$D0#$A6#$C4#$D0#$C9#$D3' RSDP '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not WsmAcpiRead(RsdpAt, @FakeMap, A));
   BuildAcpi;
-  Check('нульова адреса відхиляється', not WsmAcpiRead(0, @FakeMap, A));
-  Check('адреса поза пам''яттю відхиляється', not WsmAcpiRead($900000, @FakeMap, A));
+  Check(#$CE#$D5#$CC#$D8#$CF#$D7#$C1' '#$C1#$C4#$D2#$C5#$D3#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not WsmAcpiRead(0, @FakeMap, A));
+  Check(#$C1#$C4#$D2#$C5#$D3#$C1' '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D4#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not WsmAcpiRead($900000, @FakeMap, A));
 
-  { ACPI 1.0: замість XSDT список RSDT з 32-бітними адресами. }
+  { ACPI 1.0: ��ͦ��� XSDT ������ RSDT � 32-¦����� ��������. }
   BuildAcpi;
   Ram[15] := 0;
   PutU32(16, XsdtAt);
@@ -217,7 +217,7 @@ begin
   Header(XsdtAt - RamBase, 'RSDT', 36 + 4);
   PutU32(XsdtAt - RamBase + 36, MadtAt);
   Seal(XsdtAt - RamBase, 40, 9);
-  Check('ACPI 1.0 через RSDT', WsmAcpiRead(RsdpAt, @FakeMap, A) and (A.Cpus = 3) and
+  Check('ACPI 1.0 '#$DE#$C5#$D2#$C5#$DA' RSDT', WsmAcpiRead(RsdpAt, @FakeMap, A) and (A.Cpus = 3) and
     (A.Tables = 1) and (A.Revision = 0));
 end;
 
@@ -237,58 +237,58 @@ var
   S: TWsmMemSummary;
 
 begin
-  Check('адреса CF8 збирає шину, пристрій, функцію й зсув',
+  Check(#$C1#$C4#$D2#$C5#$D3#$C1' CF8 '#$DA#$C2#$C9#$D2#$C1#$A4' '#$DB#$C9#$CE#$D5', '#$D0#$D2#$C9#$D3#$D4#$D2#$A6#$CA', '#$C6#$D5#$CE#$CB#$C3#$A6#$C0' '#$CA' '#$DA#$D3#$D5#$D7'',
     WsmPciAddress(3, $1F, 2, $0B) = $8003FA08);
 
   WsmPciEnumerate(@FakeRead, List, Stored, Total);
-  Check('знайдено п''ять функцій', (Total = 5) and (Stored = 5));
-  Check('перший: міст хоста 8086:29c0, клас 06.00',
+  Check(#$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF' '#$D0''''#$D1#$D4#$D8' '#$C6#$D5#$CE#$CB#$C3#$A6#$CA'', (Total = 5) and (Stored = 5));
+  Check(#$D0#$C5#$D2#$DB#$C9#$CA': '#$CD#$A6#$D3#$D4' '#$C8#$CF#$D3#$D4#$C1' 8086:29c0, '#$CB#$CC#$C1#$D3' 06.00',
     (List[0].VendorId = $8086) and (List[0].DeviceId = $29C0) and (List[0].ClassCode = 6) and
     (List[0].SubClass = 0) and (List[0].Dev = 0));
-  Check('багатофункціональний пристрій: функції 0 і 2',
+  Check(#$C2#$C1#$C7#$C1#$D4#$CF#$C6#$D5#$CE#$CB#$C3#$A6#$CF#$CE#$C1#$CC#$D8#$CE#$C9#$CA' '#$D0#$D2#$C9#$D3#$D4#$D2#$A6#$CA': '#$C6#$D5#$CE#$CB#$C3#$A6#$A7' 0 '#$A6' 2',
     (List[1].Dev = $1F) and (List[1].Func = 0) and (List[2].Func = 2) and
     (List[2].DeviceId = $2922));
-  Check('клас, підклас, інтерфейс і ревізія розібрані',
+  Check(#$CB#$CC#$C1#$D3', '#$D0#$A6#$C4#$CB#$CC#$C1#$D3', '#$A6#$CE#$D4#$C5#$D2#$C6#$C5#$CA#$D3' '#$A6' '#$D2#$C5#$D7#$A6#$DA#$A6#$D1' '#$D2#$CF#$DA#$A6#$C2#$D2#$C1#$CE#$A6'',
     (List[2].ClassCode = 1) and (List[2].SubClass = 6) and (List[2].ProgIf = 1) and
     (List[2].Revision = 2));
-  Check('біт багатофункціональності не в типі заголовка', List[1].HeaderType = 0);
-  Check('пристрій на шині 3', (List[3].Bus = 3) and (List[3].VendorId = $10DE));
-  Check('останнє місце ff:1f.0 теж переглянуто', (List[4].Bus = $FF) and (List[4].Dev = $1F));
+  Check(#$C2#$A6#$D4' '#$C2#$C1#$C7#$C1#$D4#$CF#$C6#$D5#$CE#$CB#$C3#$A6#$CF#$CE#$C1#$CC#$D8#$CE#$CF#$D3#$D4#$A6' '#$CE#$C5' '#$D7' '#$D4#$C9#$D0#$A6' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CB#$C1'', List[1].HeaderType = 0);
+  Check(#$D0#$D2#$C9#$D3#$D4#$D2#$A6#$CA' '#$CE#$C1' '#$DB#$C9#$CE#$A6' 3', (List[3].Bus = 3) and (List[3].VendorId = $10DE));
+  Check(#$CF#$D3#$D4#$C1#$CE#$CE#$A4' '#$CD#$A6#$D3#$C3#$C5' ff:1f.0 '#$D4#$C5#$D6' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$CE#$D5#$D4#$CF'', (List[4].Bus = $FF) and (List[4].Dev = $1F));
 
   WsmPciEnumerate(@FakeRead, Short, Stored, Total);
-  Check('малий список: зайві лише рахуються', (Stored = 2) and (Total = 5));
+  Check(#$CD#$C1#$CC#$C9#$CA' '#$D3#$D0#$C9#$D3#$CF#$CB': '#$DA#$C1#$CA#$D7#$A6' '#$CC#$C9#$DB#$C5' '#$D2#$C1#$C8#$D5#$C0#$D4#$D8#$D3#$D1'', (Stored = 2) and (Total = 5));
   WsmPciEnumerate(@EmptyRead, List, Stored, Total);
-  Check('порожня шина', (Stored = 0) and (Total = 0));
+  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$D1' '#$DB#$C9#$CE#$C1'', (Stored = 0) and (Total = 0));
 
   FillChar(Map, SizeOf(Map), 0);
   Region(Map, 0, 0, $A0000, 0);
   Region(Map, 1, $100000, $500000, 1);
   Region(Map, 2, $500000, $8000000, 0);
   Region(Map, 3, $FFFC0000, $100000000, 2);
-  Check('карта приймається', WsmMemMapDecode(@Map[0], 4, S));
-  Check('області пораховано', (S.Regions = 4) and (S.UsableRegions = 2));
-  Check('вільна пам''ять складена', S.UsableBytes = QWord($A0000) + ($8000000 - $500000));
-  Check('пам''ять завантажувача окремо', S.BootloaderBytes = $400000);
-  Check('інше окремо', S.OtherBytes = $40000);
-  Check('найвищий кінець вільної пам''яті', S.HighestUsableEnd = $8000000);
+  Check(#$CB#$C1#$D2#$D4#$C1' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'', WsmMemMapDecode(@Map[0], 4, S));
+  Check(#$CF#$C2#$CC#$C1#$D3#$D4#$A6' '#$D0#$CF#$D2#$C1#$C8#$CF#$D7#$C1#$CE#$CF'', (S.Regions = 4) and (S.UsableRegions = 2));
+  Check(#$D7#$A6#$CC#$D8#$CE#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D8' '#$D3#$CB#$CC#$C1#$C4#$C5#$CE#$C1'', S.UsableBytes = QWord($A0000) + ($8000000 - $500000));
+  Check(#$D0#$C1#$CD''''#$D1#$D4#$D8' '#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$D5#$D7#$C1#$DE#$C1' '#$CF#$CB#$D2#$C5#$CD#$CF'', S.BootloaderBytes = $400000);
+  Check(#$A6#$CE#$DB#$C5' '#$CF#$CB#$D2#$C5#$CD#$CF'', S.OtherBytes = $40000);
+  Check(#$CE#$C1#$CA#$D7#$C9#$DD#$C9#$CA' '#$CB#$A6#$CE#$C5#$C3#$D8' '#$D7#$A6#$CC#$D8#$CE#$CF#$A7' '#$D0#$C1#$CD''''#$D1#$D4#$A6'', S.HighestUsableEnd = $8000000);
 
   FillChar(Info, SizeOf(Info), 0);
   PutU64(@Info[WSM_MEMMAP_PTR_OFFSET], QWord(PtrUInt(@Map[0])));
   PutU64(@Info[WSM_MEMMAP_LEN_OFFSET], 4);
-  Check('BootInfo: вказівник і кількість з зсувів 8 і 16',
+  Check('BootInfo: '#$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB' '#$A6' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$DA' '#$DA#$D3#$D5#$D7#$A6#$D7' 8 '#$A6' 16',
     WsmMemMapFromBootInfo(@Info[0], S) and (S.Regions = 4));
-  Check('без BootInfo відмова', not WsmMemMapFromBootInfo(nil, S));
+  Check(#$C2#$C5#$DA' BootInfo '#$D7#$A6#$C4#$CD#$CF#$D7#$C1'', not WsmMemMapFromBootInfo(nil, S));
 
-  Check('нуль областей відхиляється', not WsmMemMapDecode(@Map[0], 0, S));
-  Check('нереальна кількість відхиляється', not WsmMemMapDecode(@Map[0], 5000, S));
+  Check(#$CE#$D5#$CC#$D8' '#$CF#$C2#$CC#$C1#$D3#$D4#$C5#$CA' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not WsmMemMapDecode(@Map[0], 0, S));
+  Check(#$CE#$C5#$D2#$C5#$C1#$CC#$D8#$CE#$C1' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not WsmMemMapDecode(@Map[0], 5000, S));
   Region(Map, 0, $2000, $1000, 0);
-  Check('кінець перед початком відхиляється', not WsmMemMapDecode(@Map[0], 4, S));
+  Check(#$CB#$A6#$CE#$C5#$C3#$D8' '#$D0#$C5#$D2#$C5#$C4' '#$D0#$CF#$DE#$C1#$D4#$CB#$CF#$CD' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not WsmMemMapDecode(@Map[0], 4, S));
   Region(Map, 0, 0, High(QWord), 0);
-  Check('переповнення суми відхиляється', not WsmMemMapDecode(@Map[0], 4, S));
+  Check(#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' '#$D3#$D5#$CD#$C9' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not WsmMemMapDecode(@Map[0], 4, S));
 
   TestAcpi;
 
-  WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
+  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, '; '#$D0#$CF#$CD#$C9#$CC#$CF#$CB': ', Failures);
   if Failures > 0 then
     Halt(1);
   WriteLn('WSM_HW_ENUM_SELFTEST_OK');

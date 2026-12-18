@@ -16,6 +16,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 WSM = ROOT / "wsm"
 CHANNELS = ROOT / "channels"
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -65,7 +77,7 @@ def modules_under(root: Path) -> dict[Path, list[str]]:
     found: dict[Path, list[str]] = {}
     owners: dict[tuple[str, ...], Path] = {}
     for path in sorted(root.rglob("*.scm")):
-        code = mask_scheme_non_code(path.read_text(encoding="utf-8"))
+        code = mask_scheme_non_code(read_source_text(path))
         match = DEFINE_MODULE.search(code)
         if match is None:
             continue
@@ -84,7 +96,7 @@ def nonfree_module_imports(root: Path) -> dict[str, str]:
     """Find known nonfree module identifiers in executable Scheme source."""
     offenders: dict[str, str] = {}
     for path in sorted(root.rglob("*.scm")):
-        code = mask_scheme_non_code(path.read_text(encoding="utf-8"))
+        code = mask_scheme_non_code(read_source_text(path))
         if NONFREE_MODULE.search(code):
             offenders[path.relative_to(root).as_posix()] = NONFREE_MODULE.pattern
     return offenders
@@ -112,7 +124,7 @@ class ChannelContractTests(unittest.TestCase):
         """A syntactic field in one form cannot bless another introduction."""
         missing: dict[str, list[str]] = {}
         for path in sorted(CHANNELS.glob("*.scm")):
-            absent = introductions_missing_fingerprint(path.read_text(encoding="utf-8"))
+            absent = introductions_missing_fingerprint(read_source_text(path))
             if absent:
                 missing[path.relative_to(ROOT).as_posix()] = absent
         self.assertEqual(
@@ -135,7 +147,7 @@ class ChannelContractTests(unittest.TestCase):
         )
 
     def test_the_channel_documentation_states_the_trust_model(self) -> None:
-        text = (CHANNELS / "README.md").read_text(encoding="utf-8")
+        text = read_source_text(CHANNELS / "README.md")
         for phrase in ("introduction", "автентиф", "lock"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text.lower())

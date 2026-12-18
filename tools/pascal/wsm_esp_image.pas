@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  ESP п╡ п╬п╠я─п╟п╥я√ (#1653, п╥я─я√п╥ 2): п╥п╫п╟я┘п╬п╢п╦я┌я▄ я┐ GPT-п╬п╠я─п╟п╥я√ я■п╢п╦п╫п╦п╧ я─п╬п╥п╢я√п╩ ESP, я└п╬я─п╪п╟я┌я┐я■ п╧п╬пЁп╬
-  я▐п╨ FAT32, п╨п╩п╟п╢п╣ я└п╟п╧п╩п╦ п╧ п╬п╢я─п╟п╥я┐ я┤п╦я┌п╟я■ п╫п╟п╥п╟п╢: SHA-256 п╨п╬п╤п╫п╬пЁп╬ я└п╟п╧п╩п╟ п╪п╟я■ п╥п╠я√пЁя┌п╦я│я▐ п╥
-  п╡п╦я┘я√п╢п╫п╦п╪. п÷я─п╟я├я▌я■ п╩п╦я┬п╣ п╥я√ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪-п╬п╠я─п╟п╥п╬п╪, я▐п╨п╦п╧ я┴п╬п╧п╫п╬ я│я┌п╡п╬я─п╦п╡
-  wsm_gpt_image (я┬п╩я▐я┘ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ я┌п╟п╨ я│п╟п╪п╬, я▐п╨ я┌п╟п╪: п©я─п╦я│я┌я─п╬я≈ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐).
+  ESP в образ╕ (#1653, зр╕з 2): знаходить у GPT-образ╕ ╓диний розд╕л ESP, формату╓ його
+  як FAT32, кладе файли й одразу чита╓ назад: SHA-256 кожного файла ма╓ зб╕гтися з
+  вих╕дним. Працю╓ лише з╕ звичайним файлом-образом, який щойно створив
+  wsm_gpt_image (шлях перев╕ря╓ться так само, як там: пристро╖ в╕дхиляються).
 }
 {$mode objfpc}{$H+}
 
@@ -15,7 +15,7 @@ interface
 uses
   SysUtils, Classes, wsm_gpt_image, wsm_fat32;
 
-{ п├п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ я┌п╬п╪я┐ FAT п╥ seed: п╬п╢п╫п╟п╨п╬п╡я√ п╡я┘п╬п╢п╦ п╢п╟я▌я┌я▄ п╬п╢п╫п╟п╨п╬п╡п╦п╧ я┌п╬п╪. }
+{ ╤дентиф╕катор тому FAT з seed: однаков╕ входи дають однаковий том. }
 function EspVolumeId(const Seed: string): LongWord;
 
 function EspPopulate(const ImagePath, Seed: string; const Sources: TFatSources;
@@ -64,7 +64,7 @@ begin
     Exit;
   if not GptVerifyImage(ImagePath, Summary, Err) then
   begin
-    Err := 'п╬п╠я─п╟п╥ п╫п╣ п©я─п╬п╧я┬п╬п╡ п©п╣я─п╣п╡я√я─п╨я┐ GPT: ' + Err;
+    Err := #$CF#$C2#$D2#$C1#$DA' '#$CE#$C5' '#$D0#$D2#$CF#$CA#$DB#$CF#$D7' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5' GPT: ' + Err;
     Exit;
   end;
   EspIndex := -1;
@@ -73,14 +73,14 @@ begin
     begin
       if EspIndex >= 0 then
       begin
-        Err := 'я┐ GPT п╠я√п╩я▄я┬п╣ п╬п╢п╫п╬пЁп╬ я─п╬п╥п╢я√п╩я┐ ESP';
+        Err := #$D5' GPT '#$C2#$A6#$CC#$D8#$DB#$C5' '#$CF#$C4#$CE#$CF#$C7#$CF' '#$D2#$CF#$DA#$C4#$A6#$CC#$D5' ESP';
         Exit;
       end;
       EspIndex := I;
     end;
   if EspIndex < 0 then
   begin
-    Err := 'я┐ GPT п╫п╣п╪п╟я■ я─п╬п╥п╢я√п╩я┐ ESP';
+    Err := #$D5' GPT '#$CE#$C5#$CD#$C1#$A4' '#$D2#$CF#$DA#$C4#$A6#$CC#$D5' ESP';
     Exit;
   end;
   Base := Int64(Summary.Entries[EspIndex].FirstLba) * 512;
@@ -93,12 +93,12 @@ begin
         Exit;
       if not FatVerify(F, Base, Count, Listing, Vid, Err) then
       begin
-        Err := 'я┴п╬п╧п╫п╬ п╥п╟п©п╦я│п╟п╫п╟ FAT32 п╫п╣ п©я─п╬п╧я┬п╩п╟ п©п╣я─п╣п╡я√я─п╨я┐: ' + Err;
+        Err := #$DD#$CF#$CA#$CE#$CF' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$C1' FAT32 '#$CE#$C5' '#$D0#$D2#$CF#$CA#$DB#$CC#$C1' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5': ' + Err;
         Exit;
       end;
       if Vid <> EspVolumeId(Seed) then
       begin
-        Err := 'я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ я┌п╬п╪я┐ п©я√я│п╩я▐ п╥п╟п©п╦я│я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐';
+        Err := #$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$D4#$CF#$CD#$D5' '#$D0#$A6#$D3#$CC#$D1' '#$DA#$C1#$D0#$C9#$D3#$D5' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1'';
         Exit;
       end;
     finally
@@ -112,7 +112,7 @@ begin
     end;
   end;
 
-  { п п╬п╤п╣п╫ п╡п╦я┘я√п╢п╫п╦п╧ я└п╟п╧п╩ п╪п╟я■ п╠я┐я┌п╦ п╡ п©п╣я─п╣п╩я√п╨я┐ п╥ я┌п╦п╪ я│п╟п╪п╦п╪ SHA-256. }
+  { Кожен вих╕дний файл ма╓ бути в перел╕ку з тим самим SHA-256. }
   for I := 0 to High(Sources) do
   begin
     Hit := False;
@@ -124,14 +124,14 @@ begin
       end;
     if not Hit then
     begin
-      Err := 'я└п╟п╧п╩ ' + Sources[I].Path + ' я┐ ESP п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╡п╦я┘я√п╢п╫п╦п╪';
+      Err := #$C6#$C1#$CA#$CC' ' + Sources[I].Path + ' '#$D5' ESP '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$D7#$C9#$C8#$A6#$C4#$CE#$C9#$CD'';
       Exit;
     end;
   end;
-  { п╒п╟п╠п╩п╦я├я▌ GPT п╥п╟п©п╦я│ я┐ ESP п╫п╣ п╥п╟я┤п╣п©п╦п╡. }
+  { Таблицю GPT запис у ESP не зачепив. }
   if not GptVerifyImage(ImagePath, Summary, Err) then
   begin
-    Err := 'GPT п©п╬я┬п╨п╬п╢п╤п╣п╫п╬ п©я√я│п╩я▐ п╥п╟п©п╦я│я┐ ESP: ' + Err;
+    Err := 'GPT '#$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$CF' '#$D0#$A6#$D3#$CC#$D1' '#$DA#$C1#$D0#$C9#$D3#$D5' ESP: ' + Err;
     Exit;
   end;
   Err := '';

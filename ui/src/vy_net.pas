@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п║я┌п╟п╫ п╪п╣я─п╣п╤я√ п╢п╩я▐ п╡я√п╨п╫п╟ б╚п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ Б├▓ п°п╣я─п╣п╤п╟б╩ (ADR 0019). п╒я√п╩я▄п╨п╦ я┤п╦я┌п╟п╫п╫я▐: я│п╦я│я┌п╣п╪п╟ п╫я√я┤п╬пЁп╬ п╫п╣
-  п╥п╪я√п╫я▌я■ п╡ п╪п╣я─п╣п╤я√, п╩п╦я┬п╣ п©п╬п╨п╟п╥я┐я■, я┴п╬ п╠п╟я┤п╦я┌я▄ я▐п╢я─п╬. п■п╤п╣я─п╣п╩п╟: `/sys/class/net/<я√п╪'я▐>/operstate` я√
-  `address`, `/proc/net/fib_trie` (п╩п╬п╨п╟п╩я▄п╫я√ п╟п╢я─п╣я│п╦ IPv4). п═п╬п╥п╠я√я─ я┌п╣п╨я│я┌я┐ п╡п╦п╫п╣я│п╣п╫п╬ п╡ я┤п╦я│я┌я√ я└я┐п╫п╨я├я√я≈,
-  я┴п╬п╠ п©п╣я─п╣п╡я√я─я▐я┌п╦ я≈я┘ п╠п╣п╥ Linux.
+  Стан мереж╕ для в╕кна "Налаштування -> Мережа" (ADR 0019). Т╕льки читання: система н╕чого не
+  зм╕ню╓ в мереж╕, лише показу╓, що бачить ядро. Джерела: `/sys/class/net/<╕м'я>/operstate` ╕
+  `address`, `/proc/net/fib_trie` (локальн╕ адреси IPv4). Розб╕р тексту винесено в чист╕ функц╕╖,
+  щоб перев╕ряти ╖х без Linux.
 }
 unit vy_net;
 
@@ -17,7 +17,7 @@ const
 type
   TNetIface = record
     Name: string[15];
-    State: string[15];    { up, down, unknown, ... я▐п╨ я┐ я▐п╢я─п╟ }
+    State: string[15];    { up, down, unknown, ... як у ядра }
     Mac: string[17];
   end;
 
@@ -28,13 +28,13 @@ type
     Addr: array[0..NetMax - 1] of string[15];
   end;
 
-{ п⌡п╬п╨п╟п╩я▄п╫я√ п╟п╢я─п╣я│п╦ IPv4 п╥ я┌п╣п╨я│я┌я┐ fib_trie (п╠п╣п╥ 127.*), п╠п╣п╥ п©п╬п╡я┌п╬я─я√п╡; п©п╬п╡п╣я─я┌п╟я■ я≈я┘ п╨я√п╩я▄п╨я√я│я┌я▄. }
+{ Локальн╕ адреси IPv4 з тексту fib_trie (без 127.*), без повтор╕в; поверта╓ ╖х к╕льк╕сть. }
 function NetParseFibTrie(const Text: string; out Addrs: array of string): LongInt;
-{ пёп╨я─п╟я≈п╫я│я▄п╨п╟ п╫п╟п╥п╡п╟ я│я┌п╟п╫я┐ я▐п╢я─п╟: up Б├▓ б╚п©я─п╟я├я▌я■б╩, down Б├▓ б╚п╡п╦п╪п╨п╫п╣п╫п╬б╩, я─п╣я┬я┌п╟ Б├▓ б╚п╫п╣п╡я√п╢п╬п╪п╬б╩. }
+{ Укра╖нська назва стану ядра: up -> "працю╓", down -> "вимкнено", решта -> "нев╕домо". }
 function NetStateName(const State: string): string;
-{ п·п╢п╦п╫ я─я▐п╢п╬п╨ я│п©п╦я│п╨я┐: б╚eth0  п©я─п╟я├я▌я■  52:54:00:12:34:56б╩. }
+{ Один рядок списку: "eth0  працю╓  52:54:00:12:34:56". }
 function NetIfaceLine(const I: TNetIface): string;
-{ п╖п╦я┌п╟я■ я│я┌п╟п╫ п╥ /sys я√ /proc. п▒п╣п╥ Linux (п╫п╣п╪п╟я■ п╨п╟я┌п╟п╩п╬пЁя√п╡) п©п╬п╡п╣я─я┌п╟я■ п©п╬я─п╬п╤п╫я√п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌. }
+{ Чита╓ стан з /sys ╕ /proc. Без Linux (нема╓ каталог╕в) поверта╓ порожн╕й результат. }
 procedure NetRead(out Info: TNetInfo; const SysDir: string = '/sys/class/net';
   const FibFile: string = '/proc/net/fib_trie');
 
@@ -83,11 +83,11 @@ end;
 function NetStateName(const State: string): string;
 begin
   if State = 'up' then
-    Result := 'п©я─п╟я├я▌я■'
+    Result := #$D0#$D2#$C1#$C3#$C0#$A4''
   else if State = 'down' then
-    Result := 'п╡п╦п╪п╨п╫п╣п╫п╬'
+    Result := #$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF''
   else
-    Result := 'п╫п╣п╡я√п╢п╬п╪п╬';
+    Result := #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$CF'';
 end;
 
 function NetIfaceLine(const I: TNetIface): string;

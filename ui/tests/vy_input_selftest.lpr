@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_input: перетворення кодів Linux і стійкість до сміття.
+{ �������� vy_input: ������������ ��Ħ� Linux � �Ԧ�˦��� �� �ͦ���.
 
-  Модуль вводу не мав перевірок. Тест перевіряє інваріанти, які
-  не залежать від конкретної таблиці відповідності: стабільність
-  результату, відсутність падінь на екстремальних кодах і те, що
-  різні клавіші не зливаються в одну.
+  ������ ����� �� ��� ����צ���. ���� ����צ�Ѥ ����Ҧ����, �˦
+  �� �������� צ� ��������ϧ �����æ צ���צ����Ԧ: ���¦��Φ���
+  ����������, צ����Φ��� ��Ħ�� �� ������������� ����� � ��, ��
+  Ҧ�Φ ���צۦ �� ���������� � ����.
 
-  Запуск: vy_input_selftest --selftest }
+  ������: vy_input_selftest --selftest }
 
 program vy_input_selftest;
 
@@ -32,7 +32,7 @@ begin
 end;
 
 const
-  { Коди Linux, які точно є на будь-якій клавіатурі. }
+  { ���� Linux, �˦ ����� � �� ����-�˦� ���צ���Ҧ. }
   CodeEsc = 1;
   CodeA = 30;
   CodeZ = 44;
@@ -47,30 +47,30 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: vy_input_selftest --selftest');
+    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': vy_input_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== Стабільність ==');
+  WriteLn('== '#$F3#$D4#$C1#$C2#$A6#$CC#$D8#$CE#$A6#$D3#$D4#$D8' ==');
 
-  Check('той самий код дає той самий результат',
+  Check(#$D4#$CF#$CA' '#$D3#$C1#$CD#$C9#$CA' '#$CB#$CF#$C4' '#$C4#$C1#$A4' '#$D4#$CF#$CA' '#$D3#$C1#$CD#$C9#$CA' '#$D2#$C5#$DA#$D5#$CC#$D8#$D4#$C1#$D4'',
     LinuxKeyToKey(CodeA) = LinuxKeyToKey(CodeA));
-  Check('і для Escape теж',
+  Check(#$A6' '#$C4#$CC#$D1' Escape '#$D4#$C5#$D6'',
     LinuxKeyToKey(CodeEsc) = LinuxKeyToKey(CodeEsc));
 
-  WriteLn('== Сміття на вході ==');
+  WriteLn('== '#$F3#$CD#$A6#$D4#$D4#$D1' '#$CE#$C1' '#$D7#$C8#$CF#$C4#$A6' ==');
 
-  Check('код 0 не валить програму', LinuxKeyToKey(0) = LinuxKeyToKey(0));
-  Check('відʼємний код не валить програму',
+  Check(#$CB#$CF#$C4' 0 '#$CE#$C5' '#$D7#$C1#$CC#$C9#$D4#$D8' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5'', LinuxKeyToKey(0) = LinuxKeyToKey(0));
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$CB#$CF#$C4' '#$CE#$C5' '#$D7#$C1#$CC#$C9#$D4#$D8' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5'',
     LinuxKeyToKey(-1) = LinuxKeyToKey(-1));
-  Check('великий код не валить програму',
+  Check(#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$CB#$CF#$C4' '#$CE#$C5' '#$D7#$C1#$CC#$C9#$D4#$D8' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5'',
     LinuxKeyToKey(1000000) = LinuxKeyToKey(1000000));
-  Check('модифікатор для 0 не валить програму',
+  Check(#$CD#$CF#$C4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$C4#$CC#$D1' 0 '#$CE#$C5' '#$D7#$C1#$CC#$C9#$D4#$D8' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5'',
     LinuxModifier(0) = LinuxModifier(0));
-  Check('модифікатор для −1 не валить програму',
+  Check(#$CD#$CF#$C4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$C4#$CC#$D1' -1 '#$CE#$C5' '#$D7#$C1#$CC#$C9#$D4#$D8' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5'',
     LinuxModifier(-1) = LinuxModifier(-1));
 
-  WriteLn('== Різні клавіші не зливаються ==');
+  WriteLn('== '#$F2#$A6#$DA#$CE#$A6' '#$CB#$CC#$C1#$D7#$A6#$DB#$A6' '#$CE#$C5' '#$DA#$CC#$C9#$D7#$C1#$C0#$D4#$D8#$D3#$D1' ==');
 
   Seen[0] := LinuxKeyToKey(CodeEsc);
   Seen[1] := LinuxKeyToKey(CodeA);
@@ -78,32 +78,32 @@ begin
   Seen[3] := LinuxKeyToKey(CodeSpace);
   Seen[4] := LinuxKeyToKey(CodeEnter);
 
-  { Перевіряємо попарно: сусідні різні. }
+  { ����צ�Ѥ�� �������: ��Ӧ�Φ Ҧ�Φ. }
   Same := False;
   for i := 0 to High(Seen) - 1 do
     if Seen[i] = Seen[i + 1] then
       Same := True;
-  Check('сусідні коди дають різні клавіші', not Same);
+  Check(#$D3#$D5#$D3#$A6#$C4#$CE#$A6' '#$CB#$CF#$C4#$C9' '#$C4#$C1#$C0#$D4#$D8' '#$D2#$A6#$DA#$CE#$A6' '#$CB#$CC#$C1#$D7#$A6#$DB#$A6'', not Same);
 
-  WriteLn('== Модифікатори ==');
+  WriteLn('== '#$ED#$CF#$C4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$C9' ==');
 
-  Check('Escape не є модифікатором', LinuxModifier(CodeEsc) = 0,
+  Check('Escape '#$CE#$C5' '#$A4' '#$CD#$CF#$C4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$CF#$CD'', LinuxModifier(CodeEsc) = 0,
     Format('%d', [LinuxModifier(CodeEsc)]));
-  Check('A не є модифікатором', LinuxModifier(CodeA) = 0,
+  Check('A '#$CE#$C5' '#$A4' '#$CD#$CF#$C4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$CF#$CD'', LinuxModifier(CodeA) = 0,
     Format('%d', [LinuxModifier(CodeA)]));
-  Check('лівий Shift (42) є модифікатором', LinuxModifier(42) <> 0,
+  Check(#$CC#$A6#$D7#$C9#$CA' Shift (42) '#$A4' '#$CD#$CF#$C4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$CF#$CD'', LinuxModifier(42) <> 0,
     Format('%d', [LinuxModifier(42)]));
-  Check('лівий Ctrl (29) є модифікатором', LinuxModifier(29) <> 0,
+  Check(#$CC#$A6#$D7#$C9#$CA' Ctrl (29) '#$A4' '#$CD#$CF#$C4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$CF#$CD'', LinuxModifier(29) <> 0,
     Format('%d', [LinuxModifier(29)]));
-  Check('лівий Alt (56) є модифікатором', LinuxModifier(56) <> 0,
+  Check(#$CC#$A6#$D7#$C9#$CA' Alt (56) '#$A4' '#$CD#$CF#$C4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$CF#$CD'', LinuxModifier(56) <> 0,
     Format('%d', [LinuxModifier(56)]));
 
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
 end.

@@ -13,34 +13,34 @@ end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== Відмова під час завантаження ==');
+  WriteLn('== '#$F7#$A6#$C4#$CD#$CF#$D7#$C1' '#$D0#$A6#$C4' '#$DE#$C1#$D3' '#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C5#$CE#$CE#$D1' ==');
 
-  D := DecideOnFailure('диск', bcEssential);
-  Check('критичний крок — зупинка', D.Verdict = bvHalt);
-  Check('критичний крок — є слід', DecisionHasTrace(D));
-  Check('у сліді назва кроку', Pos('диск', D.Message) > 0);
+  D := DecideOnFailure(#$C4#$C9#$D3#$CB'', bcEssential);
+  Check(#$CB#$D2#$C9#$D4#$C9#$DE#$CE#$C9#$CA' '#$CB#$D2#$CF#$CB' - '#$DA#$D5#$D0#$C9#$CE#$CB#$C1'', D.Verdict = bvHalt);
+  Check(#$CB#$D2#$C9#$D4#$C9#$DE#$CE#$C9#$CA' '#$CB#$D2#$CF#$CB' - '#$A4' '#$D3#$CC#$A6#$C4'', DecisionHasTrace(D));
+  Check(#$D5' '#$D3#$CC#$A6#$C4#$A6' '#$CE#$C1#$DA#$D7#$C1' '#$CB#$D2#$CF#$CB#$D5'', Pos(#$C4#$C9#$D3#$CB'', D.Message) > 0);
 
-  D := DecideOnFailure('мережа', bcDegradable);
-  Check('некритичний — попередження', D.Verdict = bvWarnAndContinue);
-  Check('некритичний — теж є слід', DecisionHasTrace(D));
+  D := DecideOnFailure(#$CD#$C5#$D2#$C5#$D6#$C1'', bcDegradable);
+  Check(#$CE#$C5#$CB#$D2#$C9#$D4#$C9#$DE#$CE#$C9#$CA' - '#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$D6#$C5#$CE#$CE#$D1'', D.Verdict = bvWarnAndContinue);
+  Check(#$CE#$C5#$CB#$D2#$C9#$D4#$C9#$DE#$CE#$C9#$CA' - '#$D4#$C5#$D6' '#$A4' '#$D3#$CC#$A6#$C4'', DecisionHasTrace(D));
 
   D := DecideOnSummary(1, 0);
-  Check('один критичний — зупинка', D.Verdict = bvHalt);
+  Check(#$CF#$C4#$C9#$CE' '#$CB#$D2#$C9#$D4#$C9#$DE#$CE#$C9#$CA' - '#$DA#$D5#$D0#$C9#$CE#$CB#$C1'', D.Verdict = bvHalt);
   D := DecideOnSummary(0, 3);
-  Check('лише часткові — попередження', D.Verdict = bvWarnAndContinue);
+  Check(#$CC#$C9#$DB#$C5' '#$DE#$C1#$D3#$D4#$CB#$CF#$D7#$A6' - '#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$D6#$C5#$CE#$CE#$D1'', D.Verdict = bvWarnAndContinue);
   D := DecideOnSummary(0, 0);
-  Check('без збоїв — продовжувати', D.Verdict = bvContinue);
-  Check('без збоїв — сліду немає', not DecisionHasTrace(D));
+  Check(#$C2#$C5#$DA' '#$DA#$C2#$CF#$A7#$D7' - '#$D0#$D2#$CF#$C4#$CF#$D7#$D6#$D5#$D7#$C1#$D4#$C9'', D.Verdict = bvContinue);
+  Check(#$C2#$C5#$DA' '#$DA#$C2#$CF#$A7#$D7' - '#$D3#$CC#$A6#$C4#$D5' '#$CE#$C5#$CD#$C1#$A4'', not DecisionHasTrace(D));
 
-  { головне правило: мовчазної відмови не буває }
-  Check('жоден збій не буває без сліду',
+  { ������� �������: �������ϧ צ����� �� ����� }
+  Check(#$D6#$CF#$C4#$C5#$CE' '#$DA#$C2#$A6#$CA' '#$CE#$C5' '#$C2#$D5#$D7#$C1#$A4' '#$C2#$C5#$DA' '#$D3#$CC#$A6#$C4#$D5'',
     DecisionHasTrace(DecideOnFailure('x', bcEssential)) and
     DecisionHasTrace(DecideOnFailure('x', bcDegradable)) and
     DecisionHasTrace(DecideOnSummary(1, 0)) and
     DecisionHasTrace(DecideOnSummary(0, 1)));
 
   WriteLn;
-  WriteLn('Перевірок: ', Checks, ', провалів: ', Fails);
-  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, ', '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': ', Fails);
+  if Fails > 0 then begin WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL'); Halt(1); end;
+  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
 end.

@@ -1,19 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка фону «галактика» (ui/src/vy_galaxy.pas).
+  ��������צ��� ���� "���������" (ui/src/vy_galaxy.pas).
 
-  Модуль малює стіл без картинок: яскравість точки виводиться з
-  положення в галактиці, а видимість — з рівня Z і впорядкованого
-  дизерингу Байєра. Помилка тут не валить збірку, вона просто тихо
-  показує неправильне небо.
+  ������ ����� �Ԧ� ��� ��������: �����צ��� ����� ���������� �
+  ��������� � �������æ, � ����ͦ��� - � Ҧ��� Z � ��������������
+  ��������� ��ʤ��. ������� ��� �� ������ �¦���, ���� ������ ����
+  �����դ ����������� ����.
 
-  Перевіряємо те, що мусить триматись за будь-яких даних:
+  ����צ�Ѥ�� ��, �� ������ ��������� �� ����-���� �����:
 
-    - яскравість ніколи не від'ємна й не більша за стелю 1.6;
-    - центр яскравіший за далечінь;
-    - туман Z зростає від 0 до 1 і не виходить за межі;
-    - BgApply відхиляє неіснуючий режим і не псує стан;
-    - GalaxyLitAt детермінований і не падає на краях діапазону Z.
+    - �����צ��� Φ���� �� צ�'���� � �� ¦���� �� ����� 1.6;
+    - ����� �����צ��� �� ����ަ��;
+    - ����� Z ������� צ� 0 �� 1 � �� �������� �� ��֦;
+    - BgApply צ����Ѥ �Ŧ������� ����� � �� ��դ ����;
+    - GalaxyLitAt �����ͦ������� � �� ����� �� ����� Ħ������� Z.
 }
 
 program vy_galaxy_selftest;
@@ -44,16 +44,16 @@ procedure TestBgApply;
 var
   Mode, Bad: LongInt;
 begin
-  Check('режим 0 приймається', BgApply(0, False));
-  Check('після режиму 0 BgMode = 0', BgMode = 0, IntToStr(BgMode));
-  Check('прапорець негативу скидається', not BgNegative);
+  Check(#$D2#$C5#$D6#$C9#$CD' 0 '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'', BgApply(0, False));
+  Check(#$D0#$A6#$D3#$CC#$D1' '#$D2#$C5#$D6#$C9#$CD#$D5' 0 BgMode = 0', BgMode = 0, IntToStr(BgMode));
+  Check(#$D0#$D2#$C1#$D0#$CF#$D2#$C5#$C3#$D8' '#$CE#$C5#$C7#$C1#$D4#$C9#$D7#$D5' '#$D3#$CB#$C9#$C4#$C1#$A4#$D4#$D8#$D3#$D1'', not BgNegative);
 
-  Check('останній режим приймається', BgApply(BgModeCount - 1, True));
-  Check('прапорець негативу ставиться', BgNegative);
+  Check(#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'', BgApply(BgModeCount - 1, True));
+  Check(#$D0#$D2#$C1#$D0#$CF#$D2#$C5#$C3#$D8' '#$CE#$C5#$C7#$C1#$D4#$C9#$D7#$D5' '#$D3#$D4#$C1#$D7#$C9#$D4#$D8#$D3#$D1'', BgNegative);
 
-  Check('від''ємний режим відхиляється', not BgApply(-1, False));
-  Check('режим за межею відхиляється', not BgApply(BgModeCount, False));
-  Check('стан не зіпсовано після відмови',
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not BgApply(-1, False));
+  Check(#$D2#$C5#$D6#$C9#$CD' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'', not BgApply(BgModeCount, False));
+  Check(#$D3#$D4#$C1#$CE' '#$CE#$C5' '#$DA#$A6#$D0#$D3#$CF#$D7#$C1#$CE#$CF' '#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9'',
     (BgMode = BgModeCount - 1) and BgNegative,
     Format('%d / %s', [BgMode, BoolToStr(BgNegative, True)]));
 
@@ -61,7 +61,7 @@ begin
   for Mode := 0 to BgModeCount - 1 do
     if not BgApply(Mode, False) then
       Inc(Bad);
-  Check('усі оголошені режими приймаються', Bad = 0, IntToStr(Bad));
+  Check(#$D5#$D3#$A6' '#$CF#$C7#$CF#$CC#$CF#$DB#$C5#$CE#$A6' '#$D2#$C5#$D6#$C9#$CD#$C9' '#$D0#$D2#$C9#$CA#$CD#$C1#$C0#$D4#$D8#$D3#$D1'', Bad = 0, IntToStr(Bad));
 end;
 
 procedure TestFog;
@@ -70,11 +70,11 @@ var
   V, Prev: Double;
   Bad: LongInt;
 begin
-  Check('туман при Z=0 дорівнює 0', GalaxyFog(0) = 0.0);
-  Check('туман при Z=6 дорівнює 0', GalaxyFog(6) = 0.0);
-  Check('туман при Z=16 дорівнює 1', GalaxyFog(16) = 1.0);
-  Check('туман при Z=21 дорівнює 1', GalaxyFog(21) = 1.0);
-  Check('туман при Z=-5 не від''ємний', GalaxyFog(-5) >= 0.0);
+  Check(#$D4#$D5#$CD#$C1#$CE' '#$D0#$D2#$C9' Z=0 '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' 0', GalaxyFog(0) = 0.0);
+  Check(#$D4#$D5#$CD#$C1#$CE' '#$D0#$D2#$C9' Z=6 '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' 0', GalaxyFog(6) = 0.0);
+  Check(#$D4#$D5#$CD#$C1#$CE' '#$D0#$D2#$C9' Z=16 '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' 1', GalaxyFog(16) = 1.0);
+  Check(#$D4#$D5#$CD#$C1#$CE' '#$D0#$D2#$C9' Z=21 '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' 1', GalaxyFog(21) = 1.0);
+  Check(#$D4#$D5#$CD#$C1#$CE' '#$D0#$D2#$C9' Z=-5 '#$CE#$C5' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA'', GalaxyFog(-5) >= 0.0);
 
   Bad := 0;
   Prev := GalaxyFog(0);
@@ -87,7 +87,7 @@ begin
       Inc(Bad);
     Prev := V;
   end;
-  Check('туман не спадає і тримається 0..1', Bad = 0, IntToStr(Bad));
+  Check(#$D4#$D5#$CD#$C1#$CE' '#$CE#$C5' '#$D3#$D0#$C1#$C4#$C1#$A4' '#$A6' '#$D4#$D2#$C9#$CD#$C1#$A4#$D4#$D8#$D3#$D1' 0..1', Bad = 0, IntToStr(Bad));
 end;
 
 procedure TestLum;
@@ -109,20 +109,20 @@ begin
       begin
         Inc(Bad);
         if Detail = '' then
-          Detail := Format('перша: (%d,%d) = %.9f', [X, Y, V]);
+          Detail := Format(#$D0#$C5#$D2#$DB#$C1': (%d,%d) = %.9f', [X, Y, V]);
       end;
     end;
-  Check('яскравість скінченна всюди', NonFinite = 0, IntToStr(NonFinite));
-  Check('яскравість тримається 0..GalaxyLumMax', Bad = 0,
-    Format('%d поза межами; %s', [Bad, Detail]));
+  Check(#$D1#$D3#$CB#$D2#$C1#$D7#$A6#$D3#$D4#$D8' '#$D3#$CB#$A6#$CE#$DE#$C5#$CE#$CE#$C1' '#$D7#$D3#$C0#$C4#$C9'', NonFinite = 0, IntToStr(NonFinite));
+  Check(#$D1#$D3#$CB#$D2#$C1#$D7#$A6#$D3#$D4#$D8' '#$D4#$D2#$C9#$CD#$C1#$A4#$D4#$D8#$D3#$D1' 0..GalaxyLumMax', Bad = 0,
+    Format('%d '#$D0#$CF#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9'; %s', [Bad, Detail]));
 
   Center := GalaxyLum(0, 0);
   Far := GalaxyLum(100, 100);
-  Check('центр яскравіший за далечінь', Center > Far,
-    Format('%.4f проти %.4f', [Center, Far]));
-  Check('центр додатний', Center > 0.0, Format('%.4f', [Center]));
-  Check('далечінь майже темна', Far < 0.05, Format('%.4f', [Far]));
-  Check('яскравість детермінована', GalaxyLum(3.5, -7.25) = GalaxyLum(3.5, -7.25));
+  Check(#$C3#$C5#$CE#$D4#$D2' '#$D1#$D3#$CB#$D2#$C1#$D7#$A6#$DB#$C9#$CA' '#$DA#$C1' '#$C4#$C1#$CC#$C5#$DE#$A6#$CE#$D8'', Center > Far,
+    Format('%.4f '#$D0#$D2#$CF#$D4#$C9' %.4f', [Center, Far]));
+  Check(#$C3#$C5#$CE#$D4#$D2' '#$C4#$CF#$C4#$C1#$D4#$CE#$C9#$CA'', Center > 0.0, Format('%.4f', [Center]));
+  Check(#$C4#$C1#$CC#$C5#$DE#$A6#$CE#$D8' '#$CD#$C1#$CA#$D6#$C5' '#$D4#$C5#$CD#$CE#$C1'', Far < 0.05, Format('%.4f', [Far]));
+  Check(#$D1#$D3#$CB#$D2#$C1#$D7#$A6#$D3#$D4#$D8' '#$C4#$C5#$D4#$C5#$D2#$CD#$A6#$CE#$CF#$D7#$C1#$CE#$C1'', GalaxyLum(3.5, -7.25) = GalaxyLum(3.5, -7.25));
 end;
 
 procedure TestLitAt;
@@ -144,22 +144,22 @@ begin
         if A then
           Inc(Lit);
       end;
-  Check('видимість детермінована на всьому діапазоні Z', Bad = 0, IntToStr(Bad));
-  Check('хоч щось та світиться', Lit > 0, IntToStr(Lit));
-  Check('світиться не все підряд', Lit < 17 * 17 * (ZoomMax + 1), IntToStr(Lit));
+  Check(#$D7#$C9#$C4#$C9#$CD#$A6#$D3#$D4#$D8' '#$C4#$C5#$D4#$C5#$D2#$CD#$A6#$CE#$CF#$D7#$C1#$CE#$C1' '#$CE#$C1' '#$D7#$D3#$D8#$CF#$CD#$D5' '#$C4#$A6#$C1#$D0#$C1#$DA#$CF#$CE#$A6' Z', Bad = 0, IntToStr(Bad));
+  Check(#$C8#$CF#$DE' '#$DD#$CF#$D3#$D8' '#$D4#$C1' '#$D3#$D7#$A6#$D4#$C9#$D4#$D8#$D3#$D1'', Lit > 0, IntToStr(Lit));
+  Check(#$D3#$D7#$A6#$D4#$C9#$D4#$D8#$D3#$D1' '#$CE#$C5' '#$D7#$D3#$C5' '#$D0#$A6#$C4#$D2#$D1#$C4'', Lit < 17 * 17 * (ZoomMax + 1), IntToStr(Lit));
 end;
 
 begin
-  WriteLn('vy_galaxy: самоперевірка');
+  WriteLn('vy_galaxy: '#$D3#$C1#$CD#$CF#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1'');
   TestBgApply;
   TestFog;
   TestLum;
   TestLitAt;
   WriteLn;
-  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$CE#$C5#$D7#$C4#$C1#$DE': %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('Є невдачі');
+    WriteLn(#$B4' '#$CE#$C5#$D7#$C4#$C1#$DE#$A6'');
     Halt(1);
   end;
   WriteLn('WSM_GALAXY_SELFTEST_OK');

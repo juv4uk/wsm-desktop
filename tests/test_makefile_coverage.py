@@ -13,6 +13,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 MAKEFILE = ROOT / "Makefile"
 
 
@@ -47,7 +59,7 @@ class MakefileCoverageTests(unittest.TestCase):
     """Targets that need Guix are exempt: `make check` must work without it."""
 
     def setUp(self) -> None:
-        self.text = MAKEFILE.read_text(encoding="utf-8")
+        self.text = read_source_text(MAKEFILE)
         self.all_targets = targets(self.text)
         self.guix_targets = {
             name for name in self.all_targets
@@ -88,7 +100,7 @@ class MakefileCoverageTests(unittest.TestCase):
         """A trailing backslash before `@cmd` hands the `@` to the shell: `@echo: not found`."""
         broken = []
         for path in ("Makefile", "tools/pascal/Makefile", "ui/Makefile"):
-            lines = (MAKEFILE.parent / path).read_text(encoding="utf-8").splitlines()
+            lines = read_source_text(MAKEFILE.parent / path).splitlines()
             broken += [
                 f"{path}:{number + 1}"
                 for number in range(1, len(lines))

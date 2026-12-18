@@ -8,6 +8,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 WORKFLOWS = ROOT / ".github" / "workflows"
 FPC_BUILD = WORKFLOWS / "fpc-build.yml"
 BAZAR = WORKFLOWS / "bazar.yml"
@@ -22,7 +34,7 @@ def document_of(workflow: Path) -> dict:
     except ModuleNotFoundError:  # pragma: no cover - CI installs pyyaml
         raise unittest.SkipTest("pyyaml is not installed")
     # BaseLoader keeps the GitHub Actions on key as a string.
-    return yaml.load(workflow.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    return yaml.load(read_source_text(workflow), Loader=yaml.BaseLoader)
 
 
 def steps_of(workflow: Path) -> list[dict]:
@@ -275,7 +287,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
 
         bazar = WORKFLOWS / "bazar.yml"
         self.assertTrue(bazar.is_file(), "native Bazar workflow must remain active")
-        text = bazar.read_text(encoding="utf-8")
+        text = read_source_text(bazar)
         self.assertIn("name: Bazar", text)
         self.assertIn("Report Bazar failure", text)
 
@@ -309,7 +321,7 @@ class DesktopProfileGuardBehaviorTests(unittest.TestCase):
             profile = root / "channels" / "wsm.scm"
             profile.write_text("(channel (name 'wsm))\n", encoding="utf-8")
             (root / "scripts" / "desktop_profile_hash.sh").write_text(
-                (ROOT / "scripts" / "desktop_profile_hash.sh").read_text(encoding="utf-8"),
+                read_source_text(ROOT / "scripts" / "desktop_profile_hash.sh"),
                 encoding="utf-8",
             )
             expected = subprocess.check_output(
@@ -345,7 +357,7 @@ class DesktopProfileGuardBehaviorTests(unittest.TestCase):
             )
             evidence = root / "evidence" / "profile-guard.txt"
             self.assertTrue(evidence.is_file(), "the guard must retain its evidence before exiting")
-            return completed.returncode, completed.stdout + completed.stderr, evidence.read_text(encoding="utf-8")
+            return completed.returncode, completed.stdout + completed.stderr, read_source_text(evidence)
 
     def test_unchanged_profile_passes_the_real_workflow_step(self) -> None:
         status, output, evidence = self._run_guard(mutate_profile=False)

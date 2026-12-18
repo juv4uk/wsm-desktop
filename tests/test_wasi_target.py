@@ -7,13 +7,25 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 MAKE = ROOT / "tools" / "pascal" / "Makefile"
 DOC = ROOT / "docs" / "WASI.md"
 
 
 class TargetTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = MAKE.read_text(encoding="utf-8")
+        self.text = read_source_text(MAKE)
 
     def test_the_target_is_wasip1_not_wasi(self) -> None:
         """Upstream renamed it in 2025; `-T wasi` fails with 'doesn't support'."""
@@ -54,7 +66,7 @@ class TargetTests(unittest.TestCase):
 
 class DocumentationTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = DOC.read_text(encoding="utf-8")
+        self.text = read_source_text(DOC)
 
     def test_it_states_the_version_requirement(self) -> None:
         self.assertIn("3.3.1", self.text)
@@ -83,7 +95,7 @@ class DocumentationTests(unittest.TestCase):
         """A zero hash passes the length check and carries nothing."""
         package = ROOT / "wsm" / "packages" / "fpc-wasi.scm"
         if package.exists():
-            self.assertNotIn("0000000000000000", package.read_text(encoding="utf-8"))
+            self.assertNotIn("0000000000000000", read_source_text(package))
 
 
 if __name__ == "__main__":

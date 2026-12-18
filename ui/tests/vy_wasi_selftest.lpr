@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест хоста WASI P1 (vy_wasi) на модулях, зібраних вручну в байтах. }
+{ �������� ����� WASI P1 (vy_wasi) �� �������, ڦ������ ������ � ������. }
 {$mode objfpc}{$H+}
 program vy_wasi_selftest;
 
@@ -100,42 +100,42 @@ begin
   end;
 
   H := Default(TWasiHost);
-  Check('fd_seek: хост видав теку', WasiHostGrantDir(H, Root));
+  Check('fd_seek: '#$C8#$CF#$D3#$D4' '#$D7#$C9#$C4#$C1#$D7' '#$D4#$C5#$CB#$D5'', WasiHostGrantDir(H, Root));
   Fd := WasiFileOpen(H.Files, 'seek.txt');
-  Check('fd_seek: файл відкрито', Fd >= 3);
+  Check('fd_seek: '#$C6#$C1#$CA#$CC' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$CF'', Fd >= 3);
   Inst := Default(TWasmInst);
   SetLength(Inst.Mem, 64);
   HostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_seek');
 
-  { fd_seek(fd, offset:i64, whence:i32, newoffset:i32*). Offset 2 —
-    безпосереднє 64-бітне значення, не вказівник на гостьову пам'ять. }
+  { fd_seek(fd, offset:i64, whence:i32, newoffset:i32*). Offset 2 -
+    ����������Τ 64-¦��� ��������, �� ���ڦ���� �� �������� ���'���. }
   Args[0] := QWord(Fd);
   Args[1] := 2;
   Args[2] := 0;
   Args[3] := 16;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 4, Res);
-  Check('fd_seek: абсолютне зміщення прийняте', (Trap = wtNone) and (Res = 0));
-  Check('fd_seek: newoffset записано як i64',
+  Check('fd_seek: '#$C1#$C2#$D3#$CF#$CC#$C0#$D4#$CE#$C5' '#$DA#$CD#$A6#$DD#$C5#$CE#$CE#$D1' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$C5'', (Trap = wtNone) and (Res = 0));
+  Check('fd_seek: newoffset '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$CF' '#$D1#$CB' i64',
     WasmMemRead(Inst, 16, 8, Raw) and (DecodeLe64(Raw) = 2));
 
-  { CUR з від'ємним i64 offset перевіряє знакове трактування ABI. }
+  { CUR � צ�'����� i64 offset ����צ�Ѥ ������� ����������� ABI. }
   Args[1] := QWord(Int64(-1));
   Args[2] := 1;
   Args[3] := 24;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 4, Res);
-  Check('fd_seek: від' + #39 + 'ємне відносне зміщення', (Trap = wtNone) and (Res = 0));
-  Check('fd_seek: повернуто нову позицію 1',
+  Check('fd_seek: '#$D7#$A6#$C4'' + #39 + #$A4#$CD#$CE#$C5' '#$D7#$A6#$C4#$CE#$CF#$D3#$CE#$C5' '#$DA#$CD#$A6#$DD#$C5#$CE#$CE#$D1'', (Trap = wtNone) and (Res = 0));
+  Check('fd_seek: '#$D0#$CF#$D7#$C5#$D2#$CE#$D5#$D4#$CF' '#$CE#$CF#$D7#$D5' '#$D0#$CF#$DA#$C9#$C3#$A6#$C0' 1',
     WasmMemRead(Inst, 24, 8, Raw) and (DecodeLe64(Raw) = 1));
 
-  { Непридатний вказівник не повинен змінити позицію файла. }
+  { ����������� ���ڦ���� �� ������� �ͦ���� ����æ� �����. }
   Args[1] := 0;
   Args[2] := 0;
   Args[3] := 60;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 4, Res);
-  Check('fd_seek: хибний newoffset pointer дає EFAULT',
+  Check('fd_seek: '#$C8#$C9#$C2#$CE#$C9#$CA' newoffset pointer '#$C4#$C1#$A4' EFAULT',
     (Trap = wtNone) and (Res = 21));
   K := WasiFileRead(H.Files, Fd, 1, Data);
-  Check('fd_seek: EFAULT не змінив позицію файла', (K = 1) and (Data = 'b'));
+  Check('fd_seek: EFAULT '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C9#$D7' '#$D0#$CF#$DA#$C9#$C3#$A6#$C0' '#$C6#$C1#$CA#$CC#$C1'', (K = 1) and (Data = 'b'));
 
   WasiFileClose(H.Files, Fd);
   WasiFilesCloseAll(H.Files);
@@ -166,81 +166,81 @@ begin
 
   H := Default(TWasiHost);
   H.Files.Root := Root;
-  Check('fd_tell: запис кореня без видачі не дає capability',
+  Check('fd_tell: '#$DA#$C1#$D0#$C9#$D3' '#$CB#$CF#$D2#$C5#$CE#$D1' '#$C2#$C5#$DA' '#$D7#$C9#$C4#$C1#$DE#$A6' '#$CE#$C5' '#$C4#$C1#$A4' capability',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
-  Check('path_open: запис кореня без видачі не дає capability',
+  Check('path_open: '#$DA#$C1#$D0#$C9#$D3' '#$CB#$CF#$D2#$C5#$CE#$D1' '#$C2#$C5#$DA' '#$D7#$C9#$C4#$C1#$DE#$A6' '#$CE#$C5' '#$C4#$C1#$A4' capability',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
   H.Files.Root := '';
   Inst := Default(TWasmInst);
   SetLength(Inst.Mem, 64);
   HostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_fdstat_get');
-  Check('fd_fdstat_get є базовим імпортом', HostId > 0);
-  Check('fd_tell без виданої теки не резолвиться',
+  Check('fd_fdstat_get '#$A4' '#$C2#$C1#$DA#$CF#$D7#$C9#$CD' '#$A6#$CD#$D0#$CF#$D2#$D4#$CF#$CD'', HostId > 0);
+  Check('fd_tell '#$C2#$C5#$DA' '#$D7#$C9#$C4#$C1#$CE#$CF#$A7' '#$D4#$C5#$CB#$C9' '#$CE#$C5' '#$D2#$C5#$DA#$CF#$CC#$D7#$C9#$D4#$D8#$D3#$D1'',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
 
   Args[0] := 1;
   Args[1] := 0;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('stdout fdstat: успіх', (Trap = wtNone) and (Res = 0));
-  Check('stdout fdstat: character device і лише FD_WRITE',
+  Check('stdout fdstat: '#$D5#$D3#$D0#$A6#$C8'', (Trap = wtNone) and (Res = 0));
+  Check('stdout fdstat: character device '#$A6' '#$CC#$C9#$DB#$C5' FD_WRITE',
     WasmMemRead(Inst, 0, 24, Raw) and (Length(Raw) = 24) and
     (Byte(Raw[1]) = 2) and (DecodeLe64(Copy(Raw, 9, 8)) = 64));
 
   Args[0] := 0;
   Args[1] := 0;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('stdin без реалізації: EBADF', (Trap = wtNone) and (Res = 8));
+  Check('stdin '#$C2#$C5#$DA' '#$D2#$C5#$C1#$CC#$A6#$DA#$C1#$C3#$A6#$A7': EBADF', (Trap = wtNone) and (Res = 8));
 
-  Check('хост видає теку', WasiHostGrantDir(H, Root));
+  Check(#$C8#$CF#$D3#$D4' '#$D7#$C9#$C4#$C1#$A4' '#$D4#$C5#$CB#$D5'', WasiHostGrantDir(H, Root));
   Fd := WasiFileOpen(H.Files, 'stat.txt');
-  Check('файл отримує дескриптор', Fd >= 3);
+  Check(#$C6#$C1#$CA#$CC' '#$CF#$D4#$D2#$C9#$CD#$D5#$A4' '#$C4#$C5#$D3#$CB#$D2#$C9#$D0#$D4#$CF#$D2'', Fd >= 3);
   FdTellHostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell');
-  Check('fd_tell видано разом із файловою текою', FdTellHostId > 0);
+  Check('fd_tell '#$D7#$C9#$C4#$C1#$CE#$CF' '#$D2#$C1#$DA#$CF#$CD' '#$A6#$DA' '#$C6#$C1#$CA#$CC#$CF#$D7#$CF#$C0' '#$D4#$C5#$CB#$CF#$C0'', FdTellHostId > 0);
 
   Args[0] := QWord(Fd);
   Args[1] := 16;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('файловий fdstat: успіх', (Trap = wtNone) and (Res = 0));
-  Check('filetype regular file та нульове padding',
+  Check(#$C6#$C1#$CA#$CC#$CF#$D7#$C9#$CA' fdstat: '#$D5#$D3#$D0#$A6#$C8'', (Trap = wtNone) and (Res = 0));
+  Check('filetype regular file '#$D4#$C1' '#$CE#$D5#$CC#$D8#$CF#$D7#$C5' padding',
     WasmMemRead(Inst, 16, 24, Raw) and (Length(Raw) = 24) and
     (Byte(Raw[1]) = 4) and (Copy(Raw, 2, 7) = StringOfChar(#0, 7)));
   Check('rights_base = FD_READ | FD_SEEK | FD_TELL',
     DecodeLe64(Copy(Raw, 9, 8)) = 38);
-  Check('rights_inheriting порожній',
+  Check('rights_inheriting '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA'',
     Copy(Raw, 17, 8) = StringOfChar(#0, 8));
 
-  Check('fd_tell: файл переміщено на позицію 2',
+  Check('fd_tell: '#$C6#$C1#$CA#$CC' '#$D0#$C5#$D2#$C5#$CD#$A6#$DD#$C5#$CE#$CF' '#$CE#$C1' '#$D0#$CF#$DA#$C9#$C3#$A6#$C0' 2',
     WasiFileSeek(H.Files, Fd, 2, 0) = 0);
   Args[0] := QWord(Fd);
   Args[1] := 32;
   Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
-  Check('fd_tell: повертає поточну позицію', (Trap = wtNone) and (Res = 0) and
+  Check('fd_tell: '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$D0#$CF#$D4#$CF#$DE#$CE#$D5' '#$D0#$CF#$DA#$C9#$C3#$A6#$C0'', (Trap = wtNone) and (Res = 0) and
     WasmMemRead(Inst, 32, 8, Raw) and (DecodeLe64(Raw) = 2));
 
   Args[1] := 60;
   Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
-  Check('fd_tell: хибний вказівник дає EFAULT',
+  Check('fd_tell: '#$C8#$C9#$C2#$CE#$C9#$CA' '#$D7#$CB#$C1#$DA#$A6#$D7#$CE#$C9#$CB' '#$C4#$C1#$A4' EFAULT',
     (Trap = wtNone) and (Res = 21));
 
   Args[0] := WasiFdMax;
   Args[1] := 16;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('невідомий дескриптор: EBADF', (Trap = wtNone) and (Res = 8));
+  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$C4#$C5#$D3#$CB#$D2#$C9#$D0#$D4#$CF#$D2': EBADF', (Trap = wtNone) and (Res = 8));
 
   Args[0] := QWord(Fd);
   Args[1] := 60;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('fdstat за межею пам’яті: EFAULT',
+  Check('fdstat '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D0#$C1#$CD''''#$D1#$D4#$A6': EFAULT',
     (Trap = wtNone) and (Res = 21));
 
-  Check('закриття файлового дескриптора', WasiFileClose(H.Files, Fd) = 0);
+  Check(#$DA#$C1#$CB#$D2#$C9#$D4#$D4#$D1' '#$C6#$C1#$CA#$CC#$CF#$D7#$CF#$C7#$CF' '#$C4#$C5#$D3#$CB#$D2#$C9#$D0#$D4#$CF#$D2#$C1'', WasiFileClose(H.Files, Fd) = 0);
   Args[0] := QWord(Fd);
   Args[1] := 16;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('закритий дескриптор: EBADF', (Trap = wtNone) and (Res = 8));
+  Check(#$DA#$C1#$CB#$D2#$C9#$D4#$C9#$CA' '#$C4#$C5#$D3#$CB#$D2#$C9#$D0#$D4#$CF#$D2': EBADF', (Trap = wtNone) and (Res = 8));
   Args[1] := 32;
   Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
-  Check('fd_tell для закритого дескриптора: EBADF',
+  Check('fd_tell '#$C4#$CC#$D1' '#$DA#$C1#$CB#$D2#$C9#$D4#$CF#$C7#$CF' '#$C4#$C5#$D3#$CB#$D2#$C9#$D0#$D4#$CF#$D2#$C1': EBADF',
     (Trap = wtNone) and (Res = 8));
 
   WasiFilesCloseAll(H.Files);
@@ -259,56 +259,56 @@ begin
   Good := Hx(Head + Types + Imports + Rest +
     '0A 13 01 11 00 41 01 41 00 41 01 41 14 10 00 1A 41 03 10 01 0B ' + Data);
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('hello: запуск без помилки', Err = '');
+  Check('hello: '#$DA#$C1#$D0#$D5#$D3#$CB' '#$C2#$C5#$DA' '#$D0#$CF#$CD#$C9#$CC#$CB#$C9'', Err = '');
   Check('hello: stdout "hi\n"', H.Out = 'hi' + #10);
-  Check('hello: stderr порожній', H.Err = '');
-  Check('hello: proc_exit(3) дає код 3', H.Exited and (H.ExitCode = 3));
+  Check('hello: stderr '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA'', H.Err = '');
+  Check('hello: proc_exit(3) '#$C4#$C1#$A4' '#$CB#$CF#$C4' 3', H.Exited and (H.ExitCode = 3));
 
-  { fd 5 не існує: fd_write повертає ErrBadF=8, модуль виходить з цим кодом }
+  { fd 5 �� ���դ: fd_write �������� ErrBadF=8, ������ �������� � ��� ����� }
   Good := Hx(Head + Types + Imports + Rest +
     '0A 10 01 0E 00 41 05 41 00 41 01 41 14 10 00 10 01 0B ' + Data);
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('fd 5: вивід не пишеться, код виходу 8 (EBADF)', (Err = '') and (H.Out = '') and (H.ExitCode = 8));
+  Check('fd 5: '#$D7#$C9#$D7#$A6#$C4' '#$CE#$C5' '#$D0#$C9#$DB#$C5#$D4#$D8#$D3#$D1', '#$CB#$CF#$C4' '#$D7#$C9#$C8#$CF#$C4#$D5' 8 (EBADF)', (Err = '') and (H.Out = '') and (H.ExitCode = 8));
 
-  { fd 2 іде в stderr }
+  { fd 2 ��� � stderr }
   Good := Hx(Head + Types + Imports + Rest +
     '0A 13 01 11 00 41 02 41 00 41 01 41 14 10 00 1A 41 00 10 01 0B ' + Data);
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('fd 2: вивід у stderr, не в stdout', (Err = '') and (H.Err = 'hi' + #10) and (H.Out = ''));
+  Check('fd 2: '#$D7#$C9#$D7#$A6#$C4' '#$D5' stderr, '#$CE#$C5' '#$D7' stdout', (Err = '') and (H.Err = 'hi' + #10) and (H.Out = ''));
 
-  { iovec за межею пам'яті: EFAULT=21 }
+  { iovec �� ����� ���'�Ԧ: EFAULT=21 }
   Good := Hx(Head + Types + Imports + Rest +
     '0A 12 01 10 00 41 01 41 FF FF 03 41 01 41 14 10 00 10 01 0B ' + Data);
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('iovec поза пам''яттю: EFAULT, нічого не записано', (Err = '') and (H.Out = '') and (H.ExitCode = 21));
+  Check('iovec '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D4#$C0': EFAULT, '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$CF'', (Err = '') and (H.Out = '') and (H.ExitCode = 21));
 
-  { імпорт поза allowlist (path_open) не видається }
+  { ������ ���� allowlist (path_open) �� ��������� }
   Good := Hx(Head + '01 04 01 60 00 00 02 24 01 16 ' + Wasi + '09 70 61 74 68 5F 6F 70 65 6E 00 00 ' +
     '03 02 01 00 07 0A 01 06 5F 73 74 61 72 74 00 01 0A 04 01 02 00 0B');
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('path_open не в allowlist: модуль не створюється', Pos('path_open', Err) > 0);
+  Check('path_open '#$CE#$C5' '#$D7' allowlist: '#$CD#$CF#$C4#$D5#$CC#$D8' '#$CE#$C5' '#$D3#$D4#$D7#$CF#$D2#$C0#$A4#$D4#$D8#$D3#$D1'', Pos('path_open', Err) > 0);
 
-  { чужий модуль імпортів теж не отримує }
+  { ����� ������ �����Ԧ� ��� �� �����դ }
   Good := Hx(Head + '01 04 01 60 00 00 02 0B 01 03 65 6E 76 03 66 6F 6F 00 00 ' +
     '03 02 01 00 07 0A 01 06 5F 73 74 61 72 74 00 01 0A 04 01 02 00 0B');
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('env.foo не видається', Pos('env.foo', Err) > 0);
+  Check('env.foo '#$CE#$C5' '#$D7#$C9#$C4#$C1#$A4#$D4#$D8#$D3#$D1'', Pos('env.foo', Err) > 0);
 
-  { без _start }
+  { ��� _start }
   Good := Hx(Head + '01 04 01 60 00 00 03 02 01 00 0A 04 01 02 00 0B');
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('без _start: зрозуміла відмова', Pos('_start', Err) > 0);
+  Check(#$C2#$C5#$DA' _start: '#$DA#$D2#$CF#$DA#$D5#$CD#$A6#$CC#$C1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C1'', Pos('_start', Err) > 0);
 
-  { паливо зупиняє нескінченний цикл і тут }
+  { ������ �����Ѥ ���˦������� ���� � ��� }
   Good := Hx(Head + '01 04 01 60 00 00 03 02 01 00 07 0A 01 06 5F 73 74 61 72 74 00 00 ' +
     '0A 09 01 07 00 03 40 0C 00 0B 0B');
   Err := WasiRun(Good, [], 5000, Inst, H);
-  Check('нескінченний _start зупиняє паливо', Pos('паливо', Err) > 0);
+  Check(#$CE#$C5#$D3#$CB#$A6#$CE#$DE#$C5#$CE#$CE#$C9#$CA' _start '#$DA#$D5#$D0#$C9#$CE#$D1#$A4' '#$D0#$C1#$CC#$C9#$D7#$CF'', Pos(#$D0#$C1#$CC#$C9#$D7#$CF'', Err) > 0);
 
   TestFdSeekAbi;
   TestFdFdstatAbi;
 
-  WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
+  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, '; '#$D0#$CF#$CD#$C9#$CC#$CF#$CB': ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('VY_WASI_SELFTEST_OK');

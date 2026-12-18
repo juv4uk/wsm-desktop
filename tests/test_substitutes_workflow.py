@@ -5,6 +5,18 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 LEGACY = ROOT / ".github" / "workflows" / "substitutes.yml"
 BAZAR = ROOT / ".github" / "workflows" / "bazar.yml"
 
@@ -14,7 +26,7 @@ class BazarWorkflowRetirementTests(unittest.TestCase):
         self.assertFalse(LEGACY.exists(), "Guix substitute publisher must be retired")
 
     def test_bazar_is_the_active_package_verification_job(self) -> None:
-        text = BAZAR.read_text(encoding="utf-8")
+        text = read_source_text(BAZAR)
         self.assertIn("name: Bazar", text)
         self.assertIn("Build and test Bazar with FPC 3.2.2", text)
         self.assertIn("make -C tools/pascal bazar", text)
@@ -24,7 +36,7 @@ class BazarWorkflowRetirementTests(unittest.TestCase):
         self.assertIn("make -C ui build/packages-selftest", text)
 
     def test_bazar_does_not_create_guix_store_users_or_daemon(self) -> None:
-        text = BAZAR.read_text(encoding="utf-8")
+        text = read_source_text(BAZAR)
         for forbidden in (
             "guix-daemon",
             "guix publish",

@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка текстового протоколу поверхні (vy_proto).
-  Перевіряє межі сітки, коректні повідомлення, обрізані та хибні рядки,
-  побудову меню й кодування подій. Не відкриває файлів і пристроїв.
+  ��������צ��� ���������� ��������� ������Φ (vy_proto).
+  ����צ�Ѥ ��֦ Ӧ���, ������Φ ��צ��������, ��Ҧ��Φ �� ���Φ �����,
+  �������� ���� � ��������� ��Ħ�. �� צ������� ���̦� � ������ϧ�.
 
-  Запуск: vy_proto_selftest --selftest
+  ������: vy_proto_selftest --selftest
 }
 program vy_proto_selftest;
 
@@ -18,8 +18,8 @@ var
   Checks: LongInt = 0;
   Failures: LongInt = 0;
 
-{ Короткі рядки FPC мають CP_ACP. Протокол натомість несе UTF-8 байти:
-  прибираємо метадані codepage без перекодування і порівнюємо саме байти. }
+{ �����˦ ����� FPC ����� CP_ACP. �������� ����ͦ��� ���� UTF-8 �����:
+  ���������� ������Φ codepage ��� ������������� � ��Ҧ������ ���� �����. }
 function ProtocolBytes(const Value: UTF8String): RawByteString;
 begin
   Result := RawByteString(Value);
@@ -59,9 +59,9 @@ var
   BeforeErrors: LongInt;
 begin
   BeforeErrors := Surface.Errors;
-  Check(Name + ': рядок відхилено', not SurfApply(Surface, Line), Line);
-  Check(Name + ': помилка врахована', Surface.Errors = BeforeErrors + 1,
-    IntToStr(Surface.Errors) + ' замість ' + IntToStr(BeforeErrors + 1));
+  Check(Name + ': '#$D2#$D1#$C4#$CF#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF'', not SurfApply(Surface, Line), Line);
+  Check(Name + ': '#$D0#$CF#$CD#$C9#$CC#$CB#$C1' '#$D7#$D2#$C1#$C8#$CF#$D7#$C1#$CE#$C1'', Surface.Errors = BeforeErrors + 1,
+    IntToStr(Surface.Errors) + ' '#$DA#$C1#$CD#$A6#$D3#$D4#$D8' ' + IntToStr(BeforeErrors + 1));
 end;
 
 procedure TestSurfaceAndGrid;
@@ -69,42 +69,42 @@ var
   Surface: TSurface;
 begin
   SurfInit(Surface, 0, 0);
-  Check('нульовий початковий розмір обмежено мінімумом',
+  Check(#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA' '#$D0#$CF#$DE#$C1#$D4#$CB#$CF#$D7#$C9#$CA' '#$D2#$CF#$DA#$CD#$A6#$D2' '#$CF#$C2#$CD#$C5#$D6#$C5#$CE#$CF' '#$CD#$A6#$CE#$A6#$CD#$D5#$CD#$CF#$CD'',
     (Surface.Grid.Cols = 1) and (Surface.Grid.Rows = 1));
 
   SurfInit(Surface, 4, 3);
-  Check('початковий розмір збережено',
+  Check(#$D0#$CF#$DE#$C1#$D4#$CB#$CF#$D7#$C9#$CA' '#$D2#$CF#$DA#$CD#$A6#$D2' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF'',
     (Surface.Grid.Cols = 4) and (Surface.Grid.Rows = 3));
-  Check('стан починається без помилок', Surface.Errors = 0);
+  Check(#$D3#$D4#$C1#$CE' '#$D0#$CF#$DE#$C9#$CE#$C1#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$D0#$CF#$CD#$C9#$CC#$CF#$CB'', Surface.Errors = 0);
 
-  Check('розмір сітки приймає верхню межу',
+  Check(#$D2#$CF#$DA#$CD#$A6#$D2' '#$D3#$A6#$D4#$CB#$C9' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' '#$D7#$C5#$D2#$C8#$CE#$C0' '#$CD#$C5#$D6#$D5'',
     SurfApply(Surface, 'S 80 30'));
-  Check('верхні межі застосовано',
+  Check(#$D7#$C5#$D2#$C8#$CE#$A6' '#$CD#$C5#$D6#$A6' '#$DA#$C1#$D3#$D4#$CF#$D3#$CF#$D7#$C1#$CE#$CF'',
     (Surface.Grid.Cols = GridColsMax) and (Surface.Grid.Rows = GridRowsMax));
-  Check('розмір сітки приймає нижню межу',
+  Check(#$D2#$CF#$DA#$CD#$A6#$D2' '#$D3#$A6#$D4#$CB#$C9' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' '#$CE#$C9#$D6#$CE#$C0' '#$CD#$C5#$D6#$D5'',
     SurfApply(Surface, 'S 1 1'));
-  Check('нижні межі застосовано',
+  Check(#$CE#$C9#$D6#$CE#$A6' '#$CD#$C5#$D6#$A6' '#$DA#$C1#$D3#$D4#$CF#$D3#$CF#$D7#$C1#$CE#$CF'',
     (Surface.Grid.Cols = 1) and (Surface.Grid.Rows = 1));
 
   SurfInit(Surface, 4, 3);
-  Check('рядок клітинок приймає два значення',
+  Check(#$D2#$D1#$C4#$CF#$CB' '#$CB#$CC#$A6#$D4#$C9#$CE#$CF#$CB' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' '#$C4#$D7#$C1' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1'',
     SurfApply(Surface, 'R 0 0 2 41:00000001 42:00000002'));
-  Check('перша клітинка записана',
+  Check(#$D0#$C5#$D2#$DB#$C1' '#$CB#$CC#$A6#$D4#$C9#$CE#$CB#$C1' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$C1'',
     (Surface.Grid.Cell[0].Ch = $41) and (Surface.Grid.Cell[0].Attr = 1));
-  Check('друга клітинка записана',
+  Check(#$C4#$D2#$D5#$C7#$C1' '#$CB#$CC#$A6#$D4#$C9#$CE#$CB#$C1' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$C1'',
     (Surface.Grid.Cell[1].Ch = $42) and (Surface.Grid.Cell[1].Attr = 2));
 
-  CheckRejected('ширина без висоти', 'S 80', Surface);
-  CheckRejected('нульова ширина', 'S 0 3', Surface);
-  CheckRejected('ширина понад межу', 'S 81 30', Surface);
-  CheckRejected('висота понад межу', 'S 80 31', Surface);
-  CheckRejected('рядок за нижньою межею', 'R 3 0 1 43:00000000', Surface);
-  CheckRejected('стовпець за правою межею', 'R 0 4 1 43:00000000', Surface);
-  CheckRejected('від’ємна кількість клітинок', 'R 0 0 -1', Surface);
-  CheckRejected('обрізаний рядок без клітинки', 'R 0 0 1', Surface);
-  CheckRejected('не hex код клітинки', 'R 0 0 1 GG:00000000', Surface);
-  CheckRejected('не hex атрибут', 'R 0 0 1 41:0000000Z', Surface);
-  Check('хибні рядки не переписали попередню клітинку',
+  CheckRejected(#$DB#$C9#$D2#$C9#$CE#$C1' '#$C2#$C5#$DA' '#$D7#$C9#$D3#$CF#$D4#$C9'', 'S 80', Surface);
+  CheckRejected(#$CE#$D5#$CC#$D8#$CF#$D7#$C1' '#$DB#$C9#$D2#$C9#$CE#$C1'', 'S 0 3', Surface);
+  CheckRejected(#$DB#$C9#$D2#$C9#$CE#$C1' '#$D0#$CF#$CE#$C1#$C4' '#$CD#$C5#$D6#$D5'', 'S 81 30', Surface);
+  CheckRejected(#$D7#$C9#$D3#$CF#$D4#$C1' '#$D0#$CF#$CE#$C1#$C4' '#$CD#$C5#$D6#$D5'', 'S 80 31', Surface);
+  CheckRejected(#$D2#$D1#$C4#$CF#$CB' '#$DA#$C1' '#$CE#$C9#$D6#$CE#$D8#$CF#$C0' '#$CD#$C5#$D6#$C5#$C0'', 'R 3 0 1 43:00000000', Surface);
+  CheckRejected(#$D3#$D4#$CF#$D7#$D0#$C5#$C3#$D8' '#$DA#$C1' '#$D0#$D2#$C1#$D7#$CF#$C0' '#$CD#$C5#$D6#$C5#$C0'', 'R 0 4 1 43:00000000', Surface);
+  CheckRejected(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$CB#$CC#$A6#$D4#$C9#$CE#$CF#$CB'', 'R 0 0 -1', Surface);
+  CheckRejected(#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$C2#$C5#$DA' '#$CB#$CC#$A6#$D4#$C9#$CE#$CB#$C9'', 'R 0 0 1', Surface);
+  CheckRejected(#$CE#$C5' hex '#$CB#$CF#$C4' '#$CB#$CC#$A6#$D4#$C9#$CE#$CB#$C9'', 'R 0 0 1 GG:00000000', Surface);
+  CheckRejected(#$CE#$C5' hex '#$C1#$D4#$D2#$C9#$C2#$D5#$D4'', 'R 0 0 1 41:0000000Z', Surface);
+  Check(#$C8#$C9#$C2#$CE#$A6' '#$D2#$D1#$C4#$CB#$C9' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$D0#$C9#$D3#$C1#$CC#$C9' '#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$C0' '#$CB#$CC#$A6#$D4#$C9#$CE#$CB#$D5'',
     (Surface.Grid.Cell[0].Ch = $41) and (Surface.Grid.Cell[0].Attr = 1));
 end;
 
@@ -116,70 +116,70 @@ var
 begin
   SurfInit(Surface, 8, 4);
 
-  Check('назва вікна приймається',
-    SurfApply(Surface, ProtocolBytes('T Вікно')));
-  Check('назва вікна збережена',
-    SameUtf8Bytes(Surface.Title, 'Вікно'));
-  Check('курсор приймає три числа', SurfApply(Surface, 'P 7 3 1'));
-  Check('координати й видимість курсора збережено',
+  Check(#$CE#$C1#$DA#$D7#$C1' '#$D7#$A6#$CB#$CE#$C1' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'',
+    SurfApply(Surface, ProtocolBytes('T '#$F7#$A6#$CB#$CE#$CF'')));
+  Check(#$CE#$C1#$DA#$D7#$C1' '#$D7#$A6#$CB#$CE#$C1' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$C1'',
+    SameUtf8Bytes(Surface.Title, #$F7#$A6#$CB#$CE#$CF''));
+  Check(#$CB#$D5#$D2#$D3#$CF#$D2' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' '#$D4#$D2#$C9' '#$DE#$C9#$D3#$CC#$C1'', SurfApply(Surface, 'P 7 3 1'));
+  Check(#$CB#$CF#$CF#$D2#$C4#$C9#$CE#$C1#$D4#$C9' '#$CA' '#$D7#$C9#$C4#$C9#$CD#$A6#$D3#$D4#$D8' '#$CB#$D5#$D2#$D3#$CF#$D2#$C1' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF'',
     (Surface.CurX = 7) and (Surface.CurY = 3) and Surface.CurVisible);
-  CheckRejected('обрізане повідомлення курсора', 'P 8', Surface);
-  Check('обрізаний курсор не змінив попередній стан',
+  CheckRejected(#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C5' '#$D0#$CF#$D7#$A6#$C4#$CF#$CD#$CC#$C5#$CE#$CE#$D1' '#$CB#$D5#$D2#$D3#$CF#$D2#$C1'', 'P 8', Surface);
+  Check(#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C9#$CA' '#$CB#$D5#$D2#$D3#$CF#$D2' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C9#$D7' '#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$D3#$D4#$C1#$CE'',
     (Surface.CurX = 7) and (Surface.CurY = 3) and Surface.CurVisible);
 
-  Check('початок меню скидає попередній вміст',
+  Check(#$D0#$CF#$DE#$C1#$D4#$CF#$CB' '#$CD#$C5#$CE#$C0' '#$D3#$CB#$C9#$C4#$C1#$A4' '#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$D7#$CD#$A6#$D3#$D4'',
     SurfApply(Surface, 'MB'));
-  Check('після MB меню порожнє й не готове',
+  Check(#$D0#$A6#$D3#$CC#$D1' MB '#$CD#$C5#$CE#$C0' '#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$CA' '#$CE#$C5' '#$C7#$CF#$D4#$CF#$D7#$C5'',
     (Surface.Menu.MenuCount[0] = 0) and not Surface.MenuReady);
-  Check('назва меню приймається',
-    SurfApply(Surface, ProtocolBytes('MT 0 Файл')));
-  Check('назва меню збережена',
-    SameUtf8Bytes(Surface.Menu.MenuName[0], 'Файл'));
-  CheckRejected('індекс меню за верхньою межею', 'MT 10 Поза', Surface);
-  CheckRejected('назва меню без індексу', 'MT', Surface);
+  Check(#$CE#$C1#$DA#$D7#$C1' '#$CD#$C5#$CE#$C0' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'',
+    SurfApply(Surface, ProtocolBytes('MT 0 '#$E6#$C1#$CA#$CC'')));
+  Check(#$CE#$C1#$DA#$D7#$C1' '#$CD#$C5#$CE#$C0' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$C1'',
+    SameUtf8Bytes(Surface.Menu.MenuName[0], #$E6#$C1#$CA#$CC''));
+  CheckRejected(#$A6#$CE#$C4#$C5#$CB#$D3' '#$CD#$C5#$CE#$C0' '#$DA#$C1' '#$D7#$C5#$D2#$C8#$CE#$D8#$CF#$C0' '#$CD#$C5#$D6#$C5#$C0'', 'MT 10 '#$F0#$CF#$DA#$C1'', Surface);
+  CheckRejected(#$CE#$C1#$DA#$D7#$C1' '#$CD#$C5#$CE#$C0' '#$C2#$C5#$DA' '#$A6#$CE#$C4#$C5#$CB#$D3#$D5'', 'MT', Surface);
 
-  Line := ProtocolBytes('MI 0 42 ctrl+s' + #9 + 'Зберегти');
-  Check('пункт меню з командою приймається', SurfApply(Surface, Line));
-  Check('пункт меню зберігає команду, підказку й текст',
+  Line := ProtocolBytes('MI 0 42 ctrl+s' + #9 + #$FA#$C2#$C5#$D2#$C5#$C7#$D4#$C9'');
+  Check(#$D0#$D5#$CE#$CB#$D4' '#$CD#$C5#$CE#$C0' '#$DA' '#$CB#$CF#$CD#$C1#$CE#$C4#$CF#$C0' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'', SurfApply(Surface, Line));
+  Check(#$D0#$D5#$CE#$CB#$D4' '#$CD#$C5#$CE#$C0' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' '#$CB#$CF#$CD#$C1#$CE#$C4#$D5', '#$D0#$A6#$C4#$CB#$C1#$DA#$CB#$D5' '#$CA' '#$D4#$C5#$CB#$D3#$D4'',
     (Surface.Menu.MenuCount[0] = 1) and
     (Surface.Menu.MenuItems[0, 0].Cmd = CmdAppBase + 42) and
     (Surface.Menu.MenuItems[0, 0].Hint = 'ctrl+s') and
-    SameUtf8Bytes(Surface.Menu.MenuItems[0, 0].Text, 'Зберегти'));
+    SameUtf8Bytes(Surface.Menu.MenuItems[0, 0].Text, #$FA#$C2#$C5#$D2#$C5#$C7#$D4#$C9''));
 
-  Line := 'MI 0 x без клавіші' + #9 + 'Недоступно';
-  Check('вимкнений пункт приймається', SurfApply(Surface, Line));
-  Check('вимкнений пункт має MiDisabled',
+  Line := 'MI 0 x '#$C2#$C5#$DA' '#$CB#$CC#$C1#$D7#$A6#$DB#$A6'' + #9 + #$EE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$CF'';
+  Check(#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$C9#$CA' '#$D0#$D5#$CE#$CB#$D4' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'', SurfApply(Surface, Line));
+  Check(#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$C9#$CA' '#$D0#$D5#$CE#$CB#$D4' '#$CD#$C1#$A4' MiDisabled',
     Surface.Menu.MenuItems[0, 1].Cmd = MiDisabled);
 
-  Line := 'MI 0 - ' + #9 + 'Розділювач';
-  Check('розділювач приймається', SurfApply(Surface, Line));
-  Check('розділювач має MiSeparator',
+  Line := 'MI 0 - ' + #9 + #$F2#$CF#$DA#$C4#$A6#$CC#$C0#$D7#$C1#$DE'';
+  Check(#$D2#$CF#$DA#$C4#$A6#$CC#$C0#$D7#$C1#$DE' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'', SurfApply(Surface, Line));
+  Check(#$D2#$CF#$DA#$C4#$A6#$CC#$C0#$D7#$C1#$DE' '#$CD#$C1#$A4' MiSeparator',
     Surface.Menu.MenuItems[0, 2].Cmd = MiSeparator);
 
-  CheckRejected('пункт меню без табуляції', 'MI 0 7 без-табу', Surface);
-  CheckRejected('нечислова дія меню', 'MI 0 z hint' + #9 + 'Хибно', Surface);
-  CheckRejected('індекс меню за верхньою межею', 'MI 10 7 hint' + #9 + 'Хибно', Surface);
+  CheckRejected(#$D0#$D5#$CE#$CB#$D4' '#$CD#$C5#$CE#$C0' '#$C2#$C5#$DA' '#$D4#$C1#$C2#$D5#$CC#$D1#$C3#$A6#$A7'', 'MI 0 7 '#$C2#$C5#$DA'-'#$D4#$C1#$C2#$D5'', Surface);
+  CheckRejected(#$CE#$C5#$DE#$C9#$D3#$CC#$CF#$D7#$C1' '#$C4#$A6#$D1' '#$CD#$C5#$CE#$C0'', 'MI 0 z hint' + #9 + #$E8#$C9#$C2#$CE#$CF'', Surface);
+  CheckRejected(#$A6#$CE#$C4#$C5#$CB#$D3' '#$CD#$C5#$CE#$C0' '#$DA#$C1' '#$D7#$C5#$D2#$C8#$CE#$D8#$CF#$C0' '#$CD#$C5#$D6#$C5#$C0'', 'MI 10 7 hint' + #9 + #$E8#$C9#$C2#$CE#$CF'', Surface);
 
   for I := 1 to MenuItemMax - 3 do
   begin
-    Line := 'MI 0 5 F5' + #9 + 'Пункт';
-    Check('додавання пункту меню ' + IntToStr(I), SurfApply(Surface, Line));
+    Line := 'MI 0 5 F5' + #9 + #$F0#$D5#$CE#$CB#$D4'';
+    Check(#$C4#$CF#$C4#$C1#$D7#$C1#$CE#$CE#$D1' '#$D0#$D5#$CE#$CB#$D4#$D5' '#$CD#$C5#$CE#$C0' ' + IntToStr(I), SurfApply(Surface, Line));
   end;
-  Check('меню вміщує рівно MenuItemMax пунктів',
+  Check(#$CD#$C5#$CE#$C0' '#$D7#$CD#$A6#$DD#$D5#$A4' '#$D2#$A6#$D7#$CE#$CF' MenuItemMax '#$D0#$D5#$CE#$CB#$D4#$A6#$D7'',
     Surface.Menu.MenuCount[0] = MenuItemMax);
-  CheckRejected('переповнення пунктів меню',
-    'MI 0 5 F5' + #9 + 'Зайвий', Surface);
+  CheckRejected(#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' '#$D0#$D5#$CE#$CB#$D4#$A6#$D7' '#$CD#$C5#$CE#$C0'',
+    'MI 0 5 F5' + #9 + #$FA#$C1#$CA#$D7#$C9#$CA'', Surface);
 
-  Check('меню позначається готовим', SurfApply(Surface, 'ME'));
-  Check('ME встановлює MenuReady', Surface.MenuReady);
-  Check('кадр позначається завершеним', SurfApply(Surface, 'F'));
-  Check('F встановлює Dirty', Surface.Dirty);
-  Check('закриття приймається', SurfApply(Surface, 'Q'));
-  Check('Q встановлює CloseRequested', Surface.CloseRequested);
-  CheckRejected('невідома команда протоколу', '?', Surface);
+  Check(#$CD#$C5#$CE#$C0' '#$D0#$CF#$DA#$CE#$C1#$DE#$C1#$A4#$D4#$D8#$D3#$D1' '#$C7#$CF#$D4#$CF#$D7#$C9#$CD'', SurfApply(Surface, 'ME'));
+  Check('ME '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C0#$A4' MenuReady', Surface.MenuReady);
+  Check(#$CB#$C1#$C4#$D2' '#$D0#$CF#$DA#$CE#$C1#$DE#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA#$C1#$D7#$C5#$D2#$DB#$C5#$CE#$C9#$CD'', SurfApply(Surface, 'F'));
+  Check('F '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C0#$A4' Dirty', Surface.Dirty);
+  Check(#$DA#$C1#$CB#$D2#$C9#$D4#$D4#$D1' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'', SurfApply(Surface, 'Q'));
+  Check('Q '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C0#$A4' CloseRequested', Surface.CloseRequested);
+  CheckRejected(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$CB#$CF#$CD#$C1#$CE#$C4#$C1' '#$D0#$D2#$CF#$D4#$CF#$CB#$CF#$CC#$D5'', '?', Surface);
 
-  Check('MB очищає меню після заповнення', SurfApply(Surface, 'MB'));
-  Check('після повторного MB лічильник нульовий',
+  Check('MB '#$CF#$DE#$C9#$DD#$C1#$A4' '#$CD#$C5#$CE#$C0' '#$D0#$A6#$D3#$CC#$D1' '#$DA#$C1#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1'', SurfApply(Surface, 'MB'));
+  Check(#$D0#$A6#$D3#$CC#$D1' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$CF#$C7#$CF' MB '#$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA'',
     Surface.Menu.MenuCount[0] = 0);
 end;
 
@@ -188,28 +188,28 @@ var
   Cells: array[0..0] of TCell;
 begin
   LayoutCur := LayoutUs;
-  Check('латинська клавіша кодується фізичним скан-кодом',
+  Check(#$CC#$C1#$D4#$C9#$CE#$D3#$D8#$CB#$C1' '#$CB#$CC#$C1#$D7#$A6#$DB#$C1' '#$CB#$CF#$C4#$D5#$A4#$D4#$D8#$D3#$D1' '#$C6#$A6#$DA#$C9#$DE#$CE#$C9#$CD' '#$D3#$CB#$C1#$CE'-'#$CB#$CF#$C4#$CF#$CD'',
     PhysKey(Ord('a'), 0) = $03001E61);
-  Check('Shift змінює символ і прапорець',
+  Check('Shift '#$DA#$CD#$A6#$CE#$C0#$A4' '#$D3#$C9#$CD#$D7#$CF#$CC' '#$A6' '#$D0#$D2#$C1#$D0#$CF#$D2#$C5#$C3#$D8'',
     PhysKey(Ord('a'), modShift) = $03011E41);
-  Check('Ctrl+Alt+F1 зарезервовано за системою',
+  Check('Ctrl+Alt+F1 '#$DA#$C1#$D2#$C5#$DA#$C5#$D2#$D7#$CF#$D7#$C1#$CE#$CF' '#$DA#$C1' '#$D3#$C9#$D3#$D4#$C5#$CD#$CF#$C0'',
     PhysKey(kF1, modCtrl or modAlt) = 0);
-  Check('Super не передається програмі',
+  Check('Super '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$A4#$D4#$D8#$D3#$D1' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$A6'',
     PhysKey(Ord('a'), modSuper) = 0);
-  Check('невідома фізична клавіша відхиляється',
+  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$C6#$A6#$DA#$C9#$DE#$CE#$C1' '#$CB#$CC#$C1#$D7#$A6#$DB#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'',
     PhysKey(-1, 0) = 0);
 
-  Check('рядок клавіші оболонки', vy_proto.EvKey(123) = 'K 123');
-  Check('рядок миші оболонки', vy_proto.EvMouse(2, 3, 1) = 'X 2 3 1');
-  Check('рядок команди оболонки', vy_proto.EvCommand(142) = 'C 142');
-  Check('рядок зміни розміру оболонки', vy_proto.EvSize(80, 30) = 'Z 80 30');
-  Check('рядок закриття оболонки', vy_proto.EvClose = 'Q');
-  Check('повідомлення розміру програми', vy_proto.MsgSize(80, 30) = 'S 80 30');
-  Check('повідомлення завершення кадру', vy_proto.MsgFlush = 'F');
+  Check(#$D2#$D1#$C4#$CF#$CB' '#$CB#$CC#$C1#$D7#$A6#$DB#$A6' '#$CF#$C2#$CF#$CC#$CF#$CE#$CB#$C9'', vy_proto.EvKey(123) = 'K 123');
+  Check(#$D2#$D1#$C4#$CF#$CB' '#$CD#$C9#$DB#$A6' '#$CF#$C2#$CF#$CC#$CF#$CE#$CB#$C9'', vy_proto.EvMouse(2, 3, 1) = 'X 2 3 1');
+  Check(#$D2#$D1#$C4#$CF#$CB' '#$CB#$CF#$CD#$C1#$CE#$C4#$C9' '#$CF#$C2#$CF#$CC#$CF#$CE#$CB#$C9'', vy_proto.EvCommand(142) = 'C 142');
+  Check(#$D2#$D1#$C4#$CF#$CB' '#$DA#$CD#$A6#$CE#$C9' '#$D2#$CF#$DA#$CD#$A6#$D2#$D5' '#$CF#$C2#$CF#$CC#$CF#$CE#$CB#$C9'', vy_proto.EvSize(80, 30) = 'Z 80 30');
+  Check(#$D2#$D1#$C4#$CF#$CB' '#$DA#$C1#$CB#$D2#$C9#$D4#$D4#$D1' '#$CF#$C2#$CF#$CC#$CF#$CE#$CB#$C9'', vy_proto.EvClose = 'Q');
+  Check(#$D0#$CF#$D7#$A6#$C4#$CF#$CD#$CC#$C5#$CE#$CE#$D1' '#$D2#$CF#$DA#$CD#$A6#$D2#$D5' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C9'', vy_proto.MsgSize(80, 30) = 'S 80 30');
+  Check(#$D0#$CF#$D7#$A6#$C4#$CF#$CD#$CC#$C5#$CE#$CE#$D1' '#$DA#$C1#$D7#$C5#$D2#$DB#$C5#$CE#$CE#$D1' '#$CB#$C1#$C4#$D2#$D5'', vy_proto.MsgFlush = 'F');
 
   Cells[0].Ch := Ord('A');
   Cells[0].Attr := 3;
-  Check('повідомлення клітинок має hex-поля',
+  Check(#$D0#$CF#$D7#$A6#$C4#$CF#$CD#$CC#$C5#$CE#$CE#$D1' '#$CB#$CC#$A6#$D4#$C9#$CE#$CF#$CB' '#$CD#$C1#$A4' hex-'#$D0#$CF#$CC#$D1'',
     vy_proto.MsgCells(2, 1, Cells) = 'R 2 1 1 41:3',
     vy_proto.MsgCells(2, 1, Cells));
 end;
@@ -224,16 +224,16 @@ begin
       WantSelftest := True;
   if not WantSelftest then
   begin
-    WriteLn('Використання: vy_proto_selftest --selftest');
+    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': vy_proto_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('vy_proto: самоперевірка');
+  WriteLn('vy_proto: '#$D3#$C1#$CD#$CF#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1'');
   TestSurfaceAndGrid;
   TestTextCursorAndMenu;
   TestEventEncoding;
   WriteLn;
-  WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
+  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, '; '#$D0#$CF#$CD#$C9#$CC#$CF#$CB': ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('VY_PROTO_SELFTEST_OK');

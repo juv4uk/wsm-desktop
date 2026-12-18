@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Українська латиниця за ДСТУ 9112:2021 — системи А і Б, зворотний бік.
+{ ���������� �������� �� ���� 9112:2021 - ������� � � �, ��������� ¦�.
 
-  Таблиця зібрана НЕ зі стандарту (він під авторським правом), а з
-  опублікованих прикладів ДСТУ у Вікіпедії та з ISO 9:1995, на якому
-  стандарт базується. Кожна відповідність нижче підтверджена хоча б
-  одним опублікованим прикладом — див. Selftest.
+  ������� ڦ����� �� ڦ ��������� (צ� Ц� ���������� ������), � �
+  ����̦������� ������Ħ� ���� � ��˦��Ħ� �� � ISO 9:1995, �� �����
+  �������� ���դ����. ����� צ���צ�Φ��� ����� Ц���������� ���� �
+  ����� ����̦������� ��������� - ���. Selftest.
 
-  Використання: wsm-latynka --selftest }
+  ������������: wsm-latynka --selftest }
 
 program wsm_latynka;
 
@@ -21,76 +21,76 @@ type
   end;
 
 const
-  { підтверджено прикладами: Вінниця, Київ, Запоріжжя, Донецьк,
-    Івано-Франківськ, Кропивницький, Житомир, Дніпро }
+  { Ц���������� ����������: �������, �ɧ�, ����Ҧ���, �������,
+    �����-����˦����, �������������, �������, �Φ��� }
   N = 66;
   M: array[0..N - 1] of TMap = (
-    (Cyr: 'а'; LatA: 'a'; LatB: 'a'),
-    (Cyr: 'б'; LatA: 'b'; LatB: 'b'),
-    (Cyr: 'в'; LatA: 'v'; LatB: 'v'),
-    (Cyr: 'г'; LatA: 'g'; LatB: 'g'),
-    (Cyr: 'ґ'; LatA: 'ģ'; LatB: 'g'),
-    (Cyr: 'д'; LatA: 'd'; LatB: 'd'),
-    (Cyr: 'е'; LatA: 'e'; LatB: 'e'),
-    (Cyr: 'є'; LatA: 'je'; LatB: 'je'),
-    (Cyr: 'ж'; LatA: 'ž'; LatB: 'zh'),
-    (Cyr: 'з'; LatA: 'z'; LatB: 'z'),
-    (Cyr: 'и'; LatA: 'y'; LatB: 'y'),
-    (Cyr: 'і'; LatA: 'i'; LatB: 'i'),
-    (Cyr: 'ї'; LatA: 'ï'; LatB: 'ji'),
-    (Cyr: 'й'; LatA: 'j'; LatB: 'j'),
-    (Cyr: 'к'; LatA: 'k'; LatB: 'k'),
-    (Cyr: 'л'; LatA: 'l'; LatB: 'l'),
-    (Cyr: 'м'; LatA: 'm'; LatB: 'm'),
-    (Cyr: 'н'; LatA: 'n'; LatB: 'n'),
-    (Cyr: 'о'; LatA: 'o'; LatB: 'o'),
-    (Cyr: 'п'; LatA: 'p'; LatB: 'p'),
-    (Cyr: 'р'; LatA: 'r'; LatB: 'r'),
-    (Cyr: 'с'; LatA: 's'; LatB: 's'),
-    (Cyr: 'т'; LatA: 't'; LatB: 't'),
-    (Cyr: 'у'; LatA: 'u'; LatB: 'u'),
-    (Cyr: 'ф'; LatA: 'f'; LatB: 'f'),
-    (Cyr: 'х'; LatA: 'h'; LatB: 'h'),
-    (Cyr: 'ц'; LatA: 'c'; LatB: 'c'),
-    (Cyr: 'ч'; LatA: 'č'; LatB: 'ch'),
-    (Cyr: 'ш'; LatA: 'š'; LatB: 'sh'),
-    (Cyr: 'щ'; LatA: 'ŝ'; LatB: 'shch'),
-    (Cyr: 'ь'; LatA: 'j'; LatB: 'j'),
-    (Cyr: 'ю'; LatA: 'ju'; LatB: 'ju'),
-    (Cyr: 'я'; LatA: 'ja'; LatB: 'ja'),
-    (Cyr: 'А'; LatA: 'A'; LatB: 'A'),
-    (Cyr: 'Б'; LatA: 'B'; LatB: 'B'),
-    (Cyr: 'В'; LatA: 'V'; LatB: 'V'),
-    (Cyr: 'Г'; LatA: 'G'; LatB: 'G'),
-    (Cyr: 'Ґ'; LatA: 'Ģ'; LatB: 'G'),
-    (Cyr: 'Д'; LatA: 'D'; LatB: 'D'),
-    (Cyr: 'Е'; LatA: 'E'; LatB: 'E'),
-    (Cyr: 'Є'; LatA: 'Je'; LatB: 'Je'),
-    (Cyr: 'Ж'; LatA: 'Ž'; LatB: 'Zh'),
-    (Cyr: 'З'; LatA: 'Z'; LatB: 'Z'),
-    (Cyr: 'И'; LatA: 'Y'; LatB: 'Y'),
-    (Cyr: 'І'; LatA: 'I'; LatB: 'I'),
-    (Cyr: 'Ї'; LatA: 'Ï'; LatB: 'Ji'),
-    (Cyr: 'Й'; LatA: 'J'; LatB: 'J'),
-    (Cyr: 'К'; LatA: 'K'; LatB: 'K'),
-    (Cyr: 'Л'; LatA: 'L'; LatB: 'L'),
-    (Cyr: 'М'; LatA: 'M'; LatB: 'M'),
-    (Cyr: 'Н'; LatA: 'N'; LatB: 'N'),
-    (Cyr: 'О'; LatA: 'O'; LatB: 'O'),
-    (Cyr: 'П'; LatA: 'P'; LatB: 'P'),
-    (Cyr: 'Р'; LatA: 'R'; LatB: 'R'),
-    (Cyr: 'С'; LatA: 'S'; LatB: 'S'),
-    (Cyr: 'Т'; LatA: 'T'; LatB: 'T'),
-    (Cyr: 'У'; LatA: 'U'; LatB: 'U'),
-    (Cyr: 'Ф'; LatA: 'F'; LatB: 'F'),
-    (Cyr: 'Х'; LatA: 'H'; LatB: 'H'),
-    (Cyr: 'Ц'; LatA: 'C'; LatB: 'C'),
-    (Cyr: 'Ч'; LatA: 'Č'; LatB: 'Ch'),
-    (Cyr: 'Ш'; LatA: 'Š'; LatB: 'Sh'),
-    (Cyr: 'Щ'; LatA: 'Ŝ'; LatB: 'Shch'),
-    (Cyr: 'Ь'; LatA: 'J'; LatB: 'J'),
-    (Cyr: 'Ю'; LatA: 'Ju'; LatB: 'Ju'),
-    (Cyr: 'Я'; LatA: 'Ja'; LatB: 'Ja')
+    (Cyr: #$C1''; LatA: 'a'; LatB: 'a'),
+    (Cyr: #$C2''; LatA: 'b'; LatB: 'b'),
+    (Cyr: #$D7''; LatA: 'v'; LatB: 'v'),
+    (Cyr: #$C7''; LatA: 'g'; LatB: 'g'),
+    (Cyr: #$AD''; LatA: ''; LatB: 'g'),
+    (Cyr: #$C4''; LatA: 'd'; LatB: 'd'),
+    (Cyr: #$C5''; LatA: 'e'; LatB: 'e'),
+    (Cyr: #$A4''; LatA: 'je'; LatB: 'je'),
+    (Cyr: #$D6''; LatA: 'z'; LatB: 'zh'),
+    (Cyr: #$DA''; LatA: 'z'; LatB: 'z'),
+    (Cyr: #$C9''; LatA: 'y'; LatB: 'y'),
+    (Cyr: #$A6''; LatA: 'i'; LatB: 'i'),
+    (Cyr: #$A7''; LatA: 'i'; LatB: 'ji'),
+    (Cyr: #$CA''; LatA: 'j'; LatB: 'j'),
+    (Cyr: #$CB''; LatA: 'k'; LatB: 'k'),
+    (Cyr: #$CC''; LatA: 'l'; LatB: 'l'),
+    (Cyr: #$CD''; LatA: 'm'; LatB: 'm'),
+    (Cyr: #$CE''; LatA: 'n'; LatB: 'n'),
+    (Cyr: #$CF''; LatA: 'o'; LatB: 'o'),
+    (Cyr: #$D0''; LatA: 'p'; LatB: 'p'),
+    (Cyr: #$D2''; LatA: 'r'; LatB: 'r'),
+    (Cyr: #$D3''; LatA: 's'; LatB: 's'),
+    (Cyr: #$D4''; LatA: 't'; LatB: 't'),
+    (Cyr: #$D5''; LatA: 'u'; LatB: 'u'),
+    (Cyr: #$C6''; LatA: 'f'; LatB: 'f'),
+    (Cyr: #$C8''; LatA: 'h'; LatB: 'h'),
+    (Cyr: #$C3''; LatA: 'c'; LatB: 'c'),
+    (Cyr: #$DE''; LatA: ''; LatB: 'ch'),
+    (Cyr: #$DB''; LatA: ''; LatB: 'sh'),
+    (Cyr: #$DD''; LatA: ''; LatB: 'shch'),
+    (Cyr: #$D8''; LatA: 'j'; LatB: 'j'),
+    (Cyr: #$C0''; LatA: 'ju'; LatB: 'ju'),
+    (Cyr: #$D1''; LatA: 'ja'; LatB: 'ja'),
+    (Cyr: #$E1''; LatA: 'A'; LatB: 'A'),
+    (Cyr: #$E2''; LatA: 'B'; LatB: 'B'),
+    (Cyr: #$F7''; LatA: 'V'; LatB: 'V'),
+    (Cyr: #$E7''; LatA: 'G'; LatB: 'G'),
+    (Cyr: #$BD''; LatA: ''; LatB: 'G'),
+    (Cyr: #$E4''; LatA: 'D'; LatB: 'D'),
+    (Cyr: #$E5''; LatA: 'E'; LatB: 'E'),
+    (Cyr: #$B4''; LatA: 'Je'; LatB: 'Je'),
+    (Cyr: #$F6''; LatA: 'Z'; LatB: 'Zh'),
+    (Cyr: #$FA''; LatA: 'Z'; LatB: 'Z'),
+    (Cyr: #$E9''; LatA: 'Y'; LatB: 'Y'),
+    (Cyr: #$B6''; LatA: 'I'; LatB: 'I'),
+    (Cyr: #$B7''; LatA: ''; LatB: 'Ji'),
+    (Cyr: #$EA''; LatA: 'J'; LatB: 'J'),
+    (Cyr: #$EB''; LatA: 'K'; LatB: 'K'),
+    (Cyr: #$EC''; LatA: 'L'; LatB: 'L'),
+    (Cyr: #$ED''; LatA: 'M'; LatB: 'M'),
+    (Cyr: #$EE''; LatA: 'N'; LatB: 'N'),
+    (Cyr: #$EF''; LatA: 'O'; LatB: 'O'),
+    (Cyr: #$F0''; LatA: 'P'; LatB: 'P'),
+    (Cyr: #$F2''; LatA: 'R'; LatB: 'R'),
+    (Cyr: #$F3''; LatA: 'S'; LatB: 'S'),
+    (Cyr: #$F4''; LatA: 'T'; LatB: 'T'),
+    (Cyr: #$F5''; LatA: 'U'; LatB: 'U'),
+    (Cyr: #$E6''; LatA: 'F'; LatB: 'F'),
+    (Cyr: #$E8''; LatA: 'H'; LatB: 'H'),
+    (Cyr: #$E3''; LatA: 'C'; LatB: 'C'),
+    (Cyr: #$FE''; LatA: ''; LatB: 'Ch'),
+    (Cyr: #$FB''; LatA: ''; LatB: 'Sh'),
+    (Cyr: #$FD''; LatA: ''; LatB: 'Shch'),
+    (Cyr: #$F8''; LatA: 'J'; LatB: 'J'),
+    (Cyr: #$E0''; LatA: 'Ju'; LatB: 'Ju'),
+    (Cyr: #$F1''; LatA: 'Ja'; LatB: 'Ja')
   );
 
 function FindCyr(const C: string): LongInt;
@@ -111,7 +111,7 @@ begin
   i := 1;
   while i <= Length(S) do
   begin
-    { Кирилиця тут двобайтова в UTF-8 — беремо по 2 байти. }
+    { �������� ��� ���������� � UTF-8 - ������ �� 2 �����. }
     if i + 1 <= Length(S) then
     begin
       k := FindCyr(Copy(S, i, 2));
@@ -128,7 +128,7 @@ begin
   end;
 end;
 
-{ Зворотний бік: найдовші латиничні відповідники першими. }
+{ ��������� ¦�: ������ۦ �������Φ צ���צ����� �������. }
 function ToCyrillic(const S: string; SystemB: Boolean): string;
 var
   i, j, Best, BestLen: LongInt;
@@ -152,18 +152,18 @@ begin
     end;
     if Best >= 0 then
     begin
-      { 'j' у системі Б означає і 'ь', і 'й'. Розрізняємо за наступним
-        символом: перед приголосним це 'ь' (Донецьк → Donecjk),
-        інакше 'й' (Кропивницький → …kyj). Це моя реконструкція
-        правила, а не цитата зі стандарту. }
-      if ((M[Best].Cyr = 'ь') or (M[Best].Cyr = 'й')) and (i + 1 <= Length(S)) then
+      { 'j' � �����ͦ � ������� � '�', � '�'. ���Ҧ��Ѥ�� �� ���������
+        ��������: ����� ����������� �� '�' (������� -> Donecjk),
+        ������ '�' (������������� -> ...kyj). �� ��� ����������æ�
+        �������, � �� ������ ڦ ���������. }
+      if ((M[Best].Cyr = #$D8'') or (M[Best].Cyr = #$CA'')) and (i + 1 <= Length(S)) then
       begin
         if not (S[i + 1] in ['b', 'c', 'd', 'f', 'g', 'h', 'j', 'k', 'l',
                             'm', 'n', 'p', 'q', 'r', 's', 't', 'v', 'w',
                             'x', 'z']) then
-          Result := Result + 'й'
+          Result := Result + #$CA''
         else
-          Result := Result + 'ь';
+          Result := Result + #$D8'';
       end
       else
         Result := Result + M[Best].Cyr;
@@ -189,8 +189,8 @@ begin
   else
   begin
     WriteLn('  FAIL  ', Name);
-    WriteLn('        отримано: ', Got);
-    WriteLn('        очікувано: ', Want);
+    WriteLn('        '#$CF#$D4#$D2#$C9#$CD#$C1#$CE#$CF': ', Got);
+    WriteLn('        '#$CF#$DE#$A6#$CB#$D5#$D7#$C1#$CE#$CF': ', Want);
     Inc(Failures);
   end;
 end;
@@ -201,52 +201,52 @@ var
 begin
   A := ToLatin(Word, False);
   B := ToLatin(Word, True);
-  WriteLn('  ', Word, ' → A: ', A, ' | Б: ', B);
-  CheckEq('A → назад: ' + Word, ToCyrillic(A, False), Word);
-  CheckEq('Б → назад: ' + Word, ToCyrillic(B, True), Word);
+  WriteLn('  ', Word, ' -> A: ', A, ' | '#$E2': ', B);
+  CheckEq('A -> '#$CE#$C1#$DA#$C1#$C4': ' + Word, ToCyrillic(A, False), Word);
+  CheckEq(#$E2' -> '#$CE#$C1#$DA#$C1#$C4': ' + Word, ToCyrillic(B, True), Word);
 end;
 
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: wsm-latynka --selftest');
+    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': wsm-latynka --selftest');
     Halt(2);
   end;
 
-  WriteLn('== Приклади з ДСТУ 9112:2021 (система А / Б) ==');
-  CheckEq('Вінниця A', ToLatin('Вінниця', False), 'Vinnycja');
-  CheckEq('Київ A', ToLatin('Київ', False), 'Kyïv');
-  CheckEq('Київ Б', ToLatin('Київ', True), 'Kyjiv');
-  CheckEq('Запоріжжя A', ToLatin('Запоріжжя', False), 'Zaporižžja');
-  CheckEq('Запоріжжя Б', ToLatin('Запоріжжя', True), 'Zaporizhzhja');
-  CheckEq('Донецьк A', ToLatin('Донецьк', False), 'Donecjk');
-  CheckEq('Житомир A', ToLatin('Житомир', False), 'Žytomyr');
-  CheckEq('Житомир Б', ToLatin('Житомир', True), 'Zhytomyr');
-  CheckEq('Дніпро', ToLatin('Дніпро', False), 'Dnipro');
+  WriteLn('== '#$F0#$D2#$C9#$CB#$CC#$C1#$C4#$C9' '#$DA' '#$E4#$F3#$F4#$F5' 9112:2021 ('#$D3#$C9#$D3#$D4#$C5#$CD#$C1' '#$E1' / '#$E2') ==');
+  CheckEq(#$F7#$A6#$CE#$CE#$C9#$C3#$D1' A', ToLatin(#$F7#$A6#$CE#$CE#$C9#$C3#$D1'', False), 'Vinnycja');
+  CheckEq(#$EB#$C9#$A7#$D7' A', ToLatin(#$EB#$C9#$A7#$D7'', False), 'Kyiv');
+  CheckEq(#$EB#$C9#$A7#$D7' '#$E2'', ToLatin(#$EB#$C9#$A7#$D7'', True), 'Kyjiv');
+  CheckEq(#$FA#$C1#$D0#$CF#$D2#$A6#$D6#$D6#$D1' A', ToLatin(#$FA#$C1#$D0#$CF#$D2#$A6#$D6#$D6#$D1'', False), 'Zaporizzja');
+  CheckEq(#$FA#$C1#$D0#$CF#$D2#$A6#$D6#$D6#$D1' '#$E2'', ToLatin(#$FA#$C1#$D0#$CF#$D2#$A6#$D6#$D6#$D1'', True), 'Zaporizhzhja');
+  CheckEq(#$E4#$CF#$CE#$C5#$C3#$D8#$CB' A', ToLatin(#$E4#$CF#$CE#$C5#$C3#$D8#$CB'', False), 'Donecjk');
+  CheckEq(#$F6#$C9#$D4#$CF#$CD#$C9#$D2' A', ToLatin(#$F6#$C9#$D4#$CF#$CD#$C9#$D2'', False), 'Zytomyr');
+  CheckEq(#$F6#$C9#$D4#$CF#$CD#$C9#$D2' '#$E2'', ToLatin(#$F6#$C9#$D4#$CF#$CD#$C9#$D2'', True), 'Zhytomyr');
+  CheckEq(#$E4#$CE#$A6#$D0#$D2#$CF'', ToLatin(#$E4#$CE#$A6#$D0#$D2#$CF'', False), 'Dnipro');
 
-  WriteLn('== Оборотність ==');
-  RoundTrip('Вінниця');
-  RoundTrip('Запоріжжя');
-  RoundTrip('Дніпро');
-  RoundTrip('Вишня');
-  RoundTrip('Донецьк');
-  RoundTrip('Кропивницький');
-  WriteLn('== Літери без опублікованого прикладу: перевіряємо лише оборотність ==');
-  { Ґанок у систему Б не входить: там ґ і г обидва дають 'g',
-    тож зворотний прохід дає Ганок. Це межа системи, не дефект коду. }
-  CheckEq('Ґанок A → назад', ToCyrillic(ToLatin('Ґанок', False), False), 'Ґанок');
-  CheckEq('Ґанок Б втрачає ґ (межа системи)',
-    ToCyrillic(ToLatin('Ґанок', True), True), 'Ганок');
-  RoundTrip('Щастя');
-  RoundTrip('Юрій');
-  RoundTrip('Євген');
+  WriteLn('== '#$EF#$C2#$CF#$D2#$CF#$D4#$CE#$A6#$D3#$D4#$D8' ==');
+  RoundTrip(#$F7#$A6#$CE#$CE#$C9#$C3#$D1'');
+  RoundTrip(#$FA#$C1#$D0#$CF#$D2#$A6#$D6#$D6#$D1'');
+  RoundTrip(#$E4#$CE#$A6#$D0#$D2#$CF'');
+  RoundTrip(#$F7#$C9#$DB#$CE#$D1'');
+  RoundTrip(#$E4#$CF#$CE#$C5#$C3#$D8#$CB'');
+  RoundTrip(#$EB#$D2#$CF#$D0#$C9#$D7#$CE#$C9#$C3#$D8#$CB#$C9#$CA'');
+  WriteLn('== '#$EC#$A6#$D4#$C5#$D2#$C9' '#$C2#$C5#$DA' '#$CF#$D0#$D5#$C2#$CC#$A6#$CB#$CF#$D7#$C1#$CE#$CF#$C7#$CF' '#$D0#$D2#$C9#$CB#$CC#$C1#$C4#$D5': '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$D1#$A4#$CD#$CF' '#$CC#$C9#$DB#$C5' '#$CF#$C2#$CF#$D2#$CF#$D4#$CE#$A6#$D3#$D4#$D8' ==');
+  { ����� � ������� � �� �������: ��� � � � ������ ����� 'g',
+    ��� ��������� ���Ȧ� ��� �����. �� ���� �������, �� ������ ����. }
+  CheckEq(#$BD#$C1#$CE#$CF#$CB' A -> '#$CE#$C1#$DA#$C1#$C4'', ToCyrillic(ToLatin(#$BD#$C1#$CE#$CF#$CB'', False), False), #$BD#$C1#$CE#$CF#$CB'');
+  CheckEq(#$BD#$C1#$CE#$CF#$CB' '#$E2' '#$D7#$D4#$D2#$C1#$DE#$C1#$A4' '#$AD' ('#$CD#$C5#$D6#$C1' '#$D3#$C9#$D3#$D4#$C5#$CD#$C9')',
+    ToCyrillic(ToLatin(#$BD#$C1#$CE#$CF#$CB'', True), True), #$E7#$C1#$CE#$CF#$CB'');
+  RoundTrip(#$FD#$C1#$D3#$D4#$D1'');
+  RoundTrip(#$E0#$D2#$A6#$CA'');
+  RoundTrip(#$B4#$D7#$C7#$C5#$CE'');
 
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
 end.

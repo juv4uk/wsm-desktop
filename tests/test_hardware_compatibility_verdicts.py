@@ -6,13 +6,25 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 POLICY = ROOT / "docs" / "HARDWARE-COMPATIBILITY-VERDICTS.md"
 
 
 class HardwareCompatibilityVerdictPolicyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = POLICY.read_text(encoding="utf-8")
+        cls.text = read_source_text(POLICY)
         cls.lower = cls.text.casefold()
 
     def test_evidence_states_are_explicit_and_separate(self) -> None:
@@ -116,7 +128,7 @@ class DecisionLevelTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = POLICY.read_text(encoding="utf-8")
+        cls.text = read_source_text(POLICY)
 
     def test_four_decision_levels_are_named(self) -> None:
         block = section(self.text, "## 4.1")

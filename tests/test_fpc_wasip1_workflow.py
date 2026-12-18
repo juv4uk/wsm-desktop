@@ -5,6 +5,18 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 LEGACY = ROOT / ".github" / "workflows" / "fpc-wasip1.yml"
 ACTIVE = ROOT / ".github" / "workflows" / "fpc-wasi-build.yml"
 
@@ -14,7 +26,7 @@ class FpcWasiWorkflowTests(unittest.TestCase):
         self.assertFalse(LEGACY.exists(), "the Guix-based WASI toolchain job must be retired")
 
     def test_the_active_job_builds_and_runs_a_real_wasip1_module(self) -> None:
-        text = ACTIVE.read_text(encoding="utf-8")
+        text = read_source_text(ACTIVE)
         self.assertIn("name: FPC WASI build", text)
         self.assertIn("Build a real wasm32-wasip1 module with FPC", text)
         self.assertIn("wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.", text)
@@ -24,7 +36,7 @@ class FpcWasiWorkflowTests(unittest.TestCase):
         self.assertIn("wsm_partition.witness.json", text)
 
     def test_the_active_job_does_not_install_or_run_guix(self) -> None:
-        text = ACTIVE.read_text(encoding="utf-8")
+        text = read_source_text(ACTIVE)
         for forbidden in (
             "apt-get install -y guix",
             "guix time-machine",

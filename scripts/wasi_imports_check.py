@@ -14,6 +14,18 @@ import json
 import sys
 from pathlib import Path
 
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
+
 MAGIC = b"\x00asm"
 CORE_MODULE_VERSION = b"\x01\x00\x00\x00"
 IMPORT_SECTION_ID = 2
@@ -283,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+        manifest = json.loads(read_source_text(args.manifest))
     except (OSError, json.JSONDecodeError) as exc:
         print(f"wasi-imports-check: cannot read manifest {args.manifest}: {exc}", file=sys.stderr)
         return 2

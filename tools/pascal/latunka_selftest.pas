@@ -129,62 +129,62 @@ begin
 end;
 
 begin
-  CheckRoundTrip('Ukraine', 'Україна', 'Ykrajina');
-  CheckRoundTrip('Kyiv', 'Київ', 'Kujiv');
-  CheckRoundTrip('Shchuka', 'Щука', 'Shchyka');
-  CheckRoundTrip('Shchastia', 'Щастя', 'Shchastja');
-  CheckRoundTrip('School', 'Школа', 'Shkola');
-  CheckRoundTrip('Chocolate', 'Шоколад', 'Shokolad');
-  CheckRoundTrip('Khata', 'Хата', 'Xata');
-  CheckRoundTrip('Vyshnia', 'Вишня', 'Vushnja');
-  CheckRoundTrip('HardG', 'гора', 'gora');
-  CheckRoundTrip('SoftG', 'ґанок', 'gganok');
-  CheckRoundTrip('SoftGInWord', 'ґудзик', 'ggydzuk');
-  CheckRoundTrip('GAndGg', 'грати ґрати', 'gratu ggratu');
+  CheckRoundTrip('Ukraine', #$F5#$CB#$D2#$C1#$A7#$CE#$C1'', 'Ykrajina');
+  CheckRoundTrip('Kyiv', #$EB#$C9#$A7#$D7'', 'Kujiv');
+  CheckRoundTrip('Shchuka', #$FD#$D5#$CB#$C1'', 'Shchyka');
+  CheckRoundTrip('Shchastia', #$FD#$C1#$D3#$D4#$D1'', 'Shchastja');
+  CheckRoundTrip('School', #$FB#$CB#$CF#$CC#$C1'', 'Shkola');
+  CheckRoundTrip('Chocolate', #$FB#$CF#$CB#$CF#$CC#$C1#$C4'', 'Shokolad');
+  CheckRoundTrip('Khata', #$E8#$C1#$D4#$C1'', 'Xata');
+  CheckRoundTrip('Vyshnia', #$F7#$C9#$DB#$CE#$D1'', 'Vushnja');
+  CheckRoundTrip('HardG', #$C7#$CF#$D2#$C1'', 'gora');
+  CheckRoundTrip('SoftG', #$AD#$C1#$CE#$CF#$CB'', 'gganok');
+  CheckRoundTrip('SoftGInWord', #$AD#$D5#$C4#$DA#$C9#$CB'', 'ggydzuk');
+  CheckRoundTrip('GAndGg', #$C7#$D2#$C1#$D4#$C9' '#$AD#$D2#$C1#$D4#$C9'', 'gratu ggratu');
 
-  CheckRoundTrip('J plus O', 'йод район', 'jod rajon');
-  CheckRoundTrip('Yotated boundary', 'майя його', 'majja jogo');
-  CheckRoundTrip('Yotated vowels', 'Я Є Ї Ю', 'Ja Je Ji Jy');
+  CheckRoundTrip('J plus O', #$CA#$CF#$C4' '#$D2#$C1#$CA#$CF#$CE'', 'jod rajon');
+  CheckRoundTrip('Yotated boundary', #$CD#$C1#$CA#$D1' '#$CA#$CF#$C7#$CF'', 'majja jogo');
+  CheckRoundTrip('Yotated vowels', #$F1' '#$B4' '#$B7' '#$E0'', 'Ja Je Ji Jy');
 
-  CheckRoundTrip('Soft sign', 'мільярд', 'mil''jard');
-  CheckRoundTrip('Prefix apostrophe', 'під''їзд', 'pid''jizd');
-  CheckRoundTrip('Foreign-word apostrophe', 'ін''єкція', 'in''jekcija');
-  CheckRoundTrip('Prefix apostrophe 2', 'суб''єкт', 'syb''jekt');
-  CheckRoundTrip('Burian', 'бур''ян', 'byr''jan');
-  CheckRoundTrip('Upper soft sign', 'СІЛЬ', 'SIL''');
-  CheckRoundTrip('Upper apostrophe', 'М''ЯТА', 'M''JaTA');
+  CheckRoundTrip('Soft sign', #$CD#$A6#$CC#$D8#$D1#$D2#$C4'', 'mil''jard');
+  CheckRoundTrip('Prefix apostrophe', #$D0#$A6#$C4''''#$A7#$DA#$C4'', 'pid''jizd');
+  CheckRoundTrip('Foreign-word apostrophe', #$A6#$CE''''#$A4#$CB#$C3#$A6#$D1'', 'in''jekcija');
+  CheckRoundTrip('Prefix apostrophe 2', #$D3#$D5#$C2''''#$A4#$CB#$D4'', 'syb''jekt');
+  CheckRoundTrip('Burian', #$C2#$D5#$D2''''#$D1#$CE'', 'byr''jan');
+  CheckRoundTrip('Upper soft sign', #$F3#$B6#$EC#$F8'', 'SIL''');
+  CheckRoundTrip('Upper apostrophe', #$ED''''#$F1#$F4#$E1'', 'M''JaTA');
 
   CheckRoundTrip('Full alphabet lower',
-    'а б в г ґ д е є ж з и і ї й к л м н о п р с т у ф х ц ч ш щ ь ю я',
+    #$C1' '#$C2' '#$D7' '#$C7' '#$AD' '#$C4' '#$C5' '#$A4' '#$D6' '#$DA' '#$C9' '#$A6' '#$A7' '#$CA' '#$CB' '#$CC' '#$CD' '#$CE' '#$CF' '#$D0' '#$D2' '#$D3' '#$D4' '#$D5' '#$C6' '#$C8' '#$C3' '#$DE' '#$DB' '#$DD' '#$D8' '#$C0' '#$D1'',
     'a b v g gg d e je zh z u i ji j k l m n o p r s t y f x c ch sh shch ' +
       ''' jy ja');
   CheckRoundTrip('Full alphabet upper',
-    'А Б В Г Ґ Д Е Є Ж З И І Ї Й К Л М Н О П Р С Т У Ф Х Ц Ч Ш Щ Ю Я',
+    #$E1' '#$E2' '#$F7' '#$E7' '#$BD' '#$E4' '#$E5' '#$B4' '#$F6' '#$FA' '#$E9' '#$B6' '#$B7' '#$EA' '#$EB' '#$EC' '#$ED' '#$EE' '#$EF' '#$F0' '#$F2' '#$F3' '#$F4' '#$F5' '#$E6' '#$E8' '#$E3' '#$FE' '#$FB' '#$FD' '#$E0' '#$F1'',
     'A B V G Gg D E Je Zh Z U I Ji J K L M N O P R S T Y F X C Ch Sh Shch Jy Ja');
 
   CheckRoundTrip('Mixed ASCII', 'WSM 2.0', '~57~53~4D 2.0');
-  CheckRoundTrip('Mixed foreign Unicode', 'Київ — Kyiv',
+  CheckRoundTrip('Mixed foreign Unicode', #$EB#$C9#$A7#$D7' - Kyiv',
     'Kujiv ~E2~80~94 ~4B~79~69~76');
-  CheckRoundTrip('Literal tilde', 'тест ~ знак', 'test ~7E znak');
-  CheckRoundTrip('Digits punctuation', '№ 42: тест!', '~E2~84~96 42: test!');
+  CheckRoundTrip('Literal tilde', #$D4#$C5#$D3#$D4' ~ '#$DA#$CE#$C1#$CB'', 'test ~7E znak');
+  CheckRoundTrip('Digits punctuation', 'N 42: '#$D4#$C5#$D3#$D4'!', '~E2~84~96 42: test!');
 
   CheckCorpusRoundTrip('Natural Ukrainian prose',
-    'Щоранку Мар''яна відчиняє вікно й дивиться на подвір''я. На ґанку ' +
-    'чекає кіт Шоколад, а біля старої вишні дзижчать бджоли. Після дощу ' +
-    'стежка блищить, у калюжах відбиваються хмари, і сонце поволі ' +
-    'зігріває землю.' + #10 +
-    'У суботу друзі їдуть до Києва: вони беруть книжки, зошит, яблука ' +
-    'та пляшку води. «Не забудь під''їзд і ключі», — нагадує сестра. ' +
-    'На вокзалі оголошують: «Поїзд вирушає о 18:45; посадка триває ' +
-    'ще десять хвилин».' + #10#10 +
-    'Ґанок старої хати прикрашений різьбленими дошками; господар каже, ' +
-    'що щастя — це коли поруч рідні, є час на розмову й можна спокійно ' +
-    'працювати над важливою справою. Він додає: «Знання, уважність і ' +
-    'чесність допомагають знаходити рішення навіть у складних ситуаціях».');
+    #$FD#$CF#$D2#$C1#$CE#$CB#$D5' '#$ED#$C1#$D2''''#$D1#$CE#$C1' '#$D7#$A6#$C4#$DE#$C9#$CE#$D1#$A4' '#$D7#$A6#$CB#$CE#$CF' '#$CA' '#$C4#$C9#$D7#$C9#$D4#$D8#$D3#$D1' '#$CE#$C1' '#$D0#$CF#$C4#$D7#$A6#$D2''''#$D1'. '#$EE#$C1' '#$AD#$C1#$CE#$CB#$D5' ' +
+    #$DE#$C5#$CB#$C1#$A4' '#$CB#$A6#$D4' '#$FB#$CF#$CB#$CF#$CC#$C1#$C4', '#$C1' '#$C2#$A6#$CC#$D1' '#$D3#$D4#$C1#$D2#$CF#$A7' '#$D7#$C9#$DB#$CE#$A6' '#$C4#$DA#$C9#$D6#$DE#$C1#$D4#$D8' '#$C2#$C4#$D6#$CF#$CC#$C9'. '#$F0#$A6#$D3#$CC#$D1' '#$C4#$CF#$DD#$D5' ' +
+    #$D3#$D4#$C5#$D6#$CB#$C1' '#$C2#$CC#$C9#$DD#$C9#$D4#$D8', '#$D5' '#$CB#$C1#$CC#$C0#$D6#$C1#$C8' '#$D7#$A6#$C4#$C2#$C9#$D7#$C1#$C0#$D4#$D8#$D3#$D1' '#$C8#$CD#$C1#$D2#$C9', '#$A6' '#$D3#$CF#$CE#$C3#$C5' '#$D0#$CF#$D7#$CF#$CC#$A6' ' +
+    #$DA#$A6#$C7#$D2#$A6#$D7#$C1#$A4' '#$DA#$C5#$CD#$CC#$C0'.' + #10 +
+    #$F5' '#$D3#$D5#$C2#$CF#$D4#$D5' '#$C4#$D2#$D5#$DA#$A6' '#$A7#$C4#$D5#$D4#$D8' '#$C4#$CF' '#$EB#$C9#$A4#$D7#$C1': '#$D7#$CF#$CE#$C9' '#$C2#$C5#$D2#$D5#$D4#$D8' '#$CB#$CE#$C9#$D6#$CB#$C9', '#$DA#$CF#$DB#$C9#$D4', '#$D1#$C2#$CC#$D5#$CB#$C1' ' +
+    #$D4#$C1' '#$D0#$CC#$D1#$DB#$CB#$D5' '#$D7#$CF#$C4#$C9'. "'#$EE#$C5' '#$DA#$C1#$C2#$D5#$C4#$D8' '#$D0#$A6#$C4''''#$A7#$DA#$C4' '#$A6' '#$CB#$CC#$C0#$DE#$A6'", - '#$CE#$C1#$C7#$C1#$C4#$D5#$A4' '#$D3#$C5#$D3#$D4#$D2#$C1'. ' +
+    #$EE#$C1' '#$D7#$CF#$CB#$DA#$C1#$CC#$A6' '#$CF#$C7#$CF#$CC#$CF#$DB#$D5#$C0#$D4#$D8': "'#$F0#$CF#$A7#$DA#$C4' '#$D7#$C9#$D2#$D5#$DB#$C1#$A4' '#$CF' 18:45; '#$D0#$CF#$D3#$C1#$C4#$CB#$C1' '#$D4#$D2#$C9#$D7#$C1#$A4' ' +
+    #$DD#$C5' '#$C4#$C5#$D3#$D1#$D4#$D8' '#$C8#$D7#$C9#$CC#$C9#$CE'".' + #10#10 +
+    #$BD#$C1#$CE#$CF#$CB' '#$D3#$D4#$C1#$D2#$CF#$A7' '#$C8#$C1#$D4#$C9' '#$D0#$D2#$C9#$CB#$D2#$C1#$DB#$C5#$CE#$C9#$CA' '#$D2#$A6#$DA#$D8#$C2#$CC#$C5#$CE#$C9#$CD#$C9' '#$C4#$CF#$DB#$CB#$C1#$CD#$C9'; '#$C7#$CF#$D3#$D0#$CF#$C4#$C1#$D2' '#$CB#$C1#$D6#$C5', ' +
+    #$DD#$CF' '#$DD#$C1#$D3#$D4#$D1' - '#$C3#$C5' '#$CB#$CF#$CC#$C9' '#$D0#$CF#$D2#$D5#$DE' '#$D2#$A6#$C4#$CE#$A6', '#$A4' '#$DE#$C1#$D3' '#$CE#$C1' '#$D2#$CF#$DA#$CD#$CF#$D7#$D5' '#$CA' '#$CD#$CF#$D6#$CE#$C1' '#$D3#$D0#$CF#$CB#$A6#$CA#$CE#$CF' ' +
+    #$D0#$D2#$C1#$C3#$C0#$D7#$C1#$D4#$C9' '#$CE#$C1#$C4' '#$D7#$C1#$D6#$CC#$C9#$D7#$CF#$C0' '#$D3#$D0#$D2#$C1#$D7#$CF#$C0'. '#$F7#$A6#$CE' '#$C4#$CF#$C4#$C1#$A4': "'#$FA#$CE#$C1#$CE#$CE#$D1', '#$D5#$D7#$C1#$D6#$CE#$A6#$D3#$D4#$D8' '#$A6' ' +
+    #$DE#$C5#$D3#$CE#$A6#$D3#$D4#$D8' '#$C4#$CF#$D0#$CF#$CD#$C1#$C7#$C1#$C0#$D4#$D8' '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$C9' '#$D2#$A6#$DB#$C5#$CE#$CE#$D1' '#$CE#$C1#$D7#$A6#$D4#$D8' '#$D5' '#$D3#$CB#$CC#$C1#$C4#$CE#$C9#$C8' '#$D3#$C9#$D4#$D5#$C1#$C3#$A6#$D1#$C8'".');
 
-  CheckDecode('Soft sign is contextual', 'l''on', 'льон');
-  CheckDecode('Shch longest token', 'Shchyka', 'Щука');
-  CheckDecode('Gg longest token', 'Gganok', 'Ґанок');
+  CheckDecode('Soft sign is contextual', 'l''on', #$CC#$D8#$CF#$CE'');
+  CheckDecode('Shch longest token', 'Shchyka', #$FD#$D5#$CB#$C1'');
+  CheckDecode('Gg longest token', 'Gganok', #$BD#$C1#$CE#$CF#$CB'');
 
   CheckEncodeError('Reject malformed UTF-8', #$C0#$AF, latunkaInvalidUtf8);
   CheckDecodeError('Reject non-ASCII Latin bytes', #$D0#$90, latunkaInvalidLatin);

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷я─я▐п╪п╣ п©п╬п╢п╟п╫п╫я▐ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ п╡ я│п╦я│я┌п╣п╪я√ б╚п▓п╦я┬п╫я▐б╩.
-  п°п╬п╢я┐п╩я▄ п╩п╦я┬п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ п╫п╟я▐п╡п╫я√ vy_wm я√ vy_ctrl я▐п╨ п╠я√п╠п╩я√п╬я┌п╣п╨п╦. п╕п╦п╨п╩ п©п╬п╢я√п╧,
-  п©п╣я─п╣п╪п╦п╨п╟п╫п╫я▐ п╟п╨я┌п╦п╡п╫п╬пЁп╬ app я√ п╢п╬я│я┌п╟п╡п╨п╟ я┤п╣я─пЁп╦ п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ п╡п╩п╟я│п╫я√я│я┌я▌ п╬п╠п╬п╩п╬п╫п╨п╦. }
+{ Пряме подання ╕нсталятора в систем╕ "Вишня".
+  Модуль лише використову╓ наявн╕ vy_wm ╕ vy_ctrl як б╕бл╕отеки. Цикл под╕й,
+  перемикання активного app ╕ доставка черги залишаються власн╕стю оболонки. }
 {$mode objfpc}{$H+}
 unit vy_install_shell;
 
@@ -21,7 +21,7 @@ const
   InstallerShellDialogHeight = 260;
 
 type
-  { п░п╢я─п╣я│п╟ Session п╪п╟я■ п╩п╦я┬п╟я┌п╦я│я▐ я│я┌п╟п╠я√п╩я▄п╫п╬я▌, п╢п╬п╨п╦ п╡я√п╨п╫п╬ Wm п╪я√я│я┌п╦я┌я▄ @Dialog. }
+  { Адреса Session ма╓ лишатися стаб╕льною, доки в╕кно Wm м╕стить @Dialog. }
   TInstallerShellSession = record
     Dialog: TDialog;
     State: TInstallerState;
@@ -52,8 +52,8 @@ function InstallerShellSetEvidence(var Wm: TWm;
   var Session: TInstallerShellSession; const Evidence: TInstallerEvidence;
   var Damage: TRegion): Boolean;
 
-{ п║п╦я│я┌п╣п╪п╫п╦п╧ host п©п╣я─п╣п╢п╟я■ App/Cmd, п╬я┌я─п╦п╪п╟п╫я√ п╥я√ я│п©я√п╩я▄п╫п╬я≈ я┤п╣я─пЁп╦ WmTakeAppCmd.
-  п°п╬п╢я┐п╩я▄ п╫п╣ я┤п╦я┌п╟я■ я√ п╫п╣ я│п©п╬п╤п╦п╡п╟я■ я┤п╣я─пЁя┐ я√п╫я┬п╦я┘ п©я─п╬пЁя─п╟п╪. }
+{ Системний host переда╓ App/Cmd, отриман╕ з╕ сп╕льно╖ черги WmTakeAppCmd.
+  Модуль не чита╓ ╕ не спожива╓ чергу ╕нших програм. }
 function InstallerShellDispatchAppCommand(var Wm: TWm;
   var Session: TInstallerShellSession; App, Cmd: LongInt;
   var Damage: TRegion): Boolean;
@@ -63,7 +63,7 @@ function InstallerShellConsumeDialogResult(var Wm: TWm;
 procedure InstallerShellDetach(var Wm: TWm;
   var Session: TInstallerShellSession; var Damage: TRegion);
 
-{ п·п╢п╫п╬я─п╟п╥п╬п╡п╬ п©п╣я─п╣п╢п╟я┌п╦ read-only п╥п╟п©п╦я┌п╦ п╡п╩п╟я│п╫п╦п╨я┐ backend-п╟. }
+{ Одноразово передати read-only запити власнику backend-а. }
 function InstallerShellTakePreviewRequest(var Session: TInstallerShellSession): Boolean;
 function InstallerShellTakeJournalRequest(var Session: TInstallerShellSession): Boolean;
 
@@ -117,11 +117,11 @@ procedure InstallerShellSetHardwareFromProvider(var Session: TInstallerShellSess
 var
   Snapshot: THwSnapshot;
 begin
-  { Provider п╫п╟п╩п╣п╤п╦я┌я▄ host-я┐; п╪п╬п╢я┐п╩я▄ п╩п╦я┬п╣ п╥я┤п╦я┌я┐я■ пЁп╬я┌п╬п╡п╦п╧ п╥п╫я√п╪п╬п╨ я√ п╫п╣ п╥п╡я√п╩я▄п╫я▐я■
-    provider. Nil provider п©п╣я─п╣я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╫п╟ я▐п╡п╫п╦п╧ я│я┌п╟п╫ б╚п╥п╡я√я┌ п╡я√п╢я│я┐я┌п╫я√п╧б╩. }
+  { Provider належить host-у; модуль лише зчиту╓ готовий зн╕мок ╕ не зв╕льня╓
+    provider. Nil provider перетворю╓ться на явний стан "зв╕т в╕дсутн╕й". }
   if Provider = nil then
   begin
-    { Initialize я┤п╦я│я┌п╦я┌я▄ п╩п╦я┬п╣ я─я▐п╢п╨п╦: я┤п╦я│п╩п╟ п╩п╦я┬п╦п╩п╦я│я▄ п╠п╦ я│п╪я√я┌я┌я▐п╪ п╥я√ я│я┌п╣п╨п╟. }
+    { Initialize чистить лише рядки: числа лишились би см╕ттям з╕ стека. }
     Snapshot := Default(THwSnapshot);
     Snapshot.Report := hrsMissing;
     Snapshot.SelectedDiskIndex := -1;
@@ -171,7 +171,7 @@ begin
   InstallerRefresh(Session.State);
   InstallerBuildStep(Session.Dialog, Session.State.Current, Session.Hw,
     Session.State.Evidence, Session.DiskPage);
-  if not WmAppSetName(Wm, AppId, 'WSM Б─■ п├п╫я│я┌п╟п╩я▐я┌п╬я─') then
+  if not WmAppSetName(Wm, AppId, 'WSM - '#$B6#$CE#$D3#$D4#$C1#$CC#$D1#$D4#$CF#$D2'') then
     Exit;
 
   X := (Wm.ScreenW - (InstallerShellDialogWidth + 2)) div 2;
@@ -179,7 +179,7 @@ begin
   if X < 0 then X := 0;
   if Y < 0 then Y := 0;
   if not WmAddDialog(Wm, X, Y, InstallerShellDialogWidth,
-    InstallerShellDialogHeight, @Session.Dialog, 'WSM Б─■ п├п╫я│я┌п╟п╩я▐я┌п╬я─', AppId) then
+    InstallerShellDialogHeight, @Session.Dialog, 'WSM - '#$B6#$CE#$D3#$D4#$C1#$CC#$D1#$D4#$CF#$D2'', AppId) then
     Exit;
 
   WindowIndex := WmFindApp(Wm, AppId);
@@ -239,7 +239,7 @@ begin
   if (not Session.Attached) or (App <> Session.AppId) then
     Exit;
 
-  { п║я┌п╬я─я√п╫п╨п╦ п╢п╦я│п╨я√п╡ Б─■ п╩п╬п╨п╟п╩я▄п╫п╟ п╫п╟п╡я√пЁп╟я├я√я▐ п╢я√п╟п╩п╬пЁя┐, п╫п╣ я│п╦я│я┌п╣п╪п╫п╣ я│п╨п╬я─п╬я┤п╣п╫п╫я▐. }
+  { Стор╕нки диск╕в - локальна нав╕гац╕я д╕алогу, не системне скорочення. }
   if Cmd = InstCmdDiskPrev then
   begin
     if Session.DiskPage <= 0 then
@@ -316,14 +316,14 @@ begin
   Evidence.TargetIdentityCaptured := False;
   Evidence.PlanPreviewAvailable := False;
   Evidence.JournalAvailable := True;
-  { п╕я√ provenance п╥п╫п╟я┤п╣п╫п╫я▐ п╪п╟я▌я┌я▄ п╥п╠я√пЁп╟я┌п╦я│я▐ п╥ SyntheticVerified/NoProfile/IdentityMismatch. }
+  { Ц╕ provenance значення мають зб╕гатися з SyntheticVerified/NoProfile/IdentityMismatch. }
   Evidence.ReportId := 'synthetic-report-verified';
   Evidence.ReportSchemaVersion := '1';
   Evidence.ProfileSlug := '';
   Evidence.ProfileVendor := '';
   Evidence.ProfileModel := '';
   Evidence.ProfileSourceDigest := '';
-  Evidence.ProfileMatchDetails := 'п©я─п╬я└я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬';
+  Evidence.ProfileMatchDetails := #$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF'';
   Evidence.PlanDigest := '';
   Evidence.ConsentStepIndex := 0;
   Evidence.ConsentStepPurpose := '';
@@ -331,9 +331,9 @@ begin
   Evidence.ConfirmedCount := 1;
   Evidence.KnownLimitationsCount := 1;
   Evidence.NotAssessedCount := 1;
-  Evidence.ConfirmedDetails := 'п║п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√: п©п╣я─п╣п╩я√п╨ PCI';
-  Evidence.KnownLimitationsDetails := 'п║п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√: п©я─п╦я│п╨п╬я─п╣п╫п╫я▐ пЁя─п╟я└я√п╨п╦ п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬';
-  Evidence.NotAssessedDetails := 'п║п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√: п©я─п╦п╥я┐п©п╦п╫п╣п╫п╫я▐ я┌п╟ п╟я┐п╢я√п╬';
+  Evidence.ConfirmedDetails := #$F3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$C4#$C1#$CE#$A6': '#$D0#$C5#$D2#$C5#$CC#$A6#$CB' PCI';
+  Evidence.KnownLimitationsDetails := #$F3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$C4#$C1#$CE#$A6': '#$D0#$D2#$C9#$D3#$CB#$CF#$D2#$C5#$CE#$CE#$D1' '#$C7#$D2#$C1#$C6#$A6#$CB#$C9' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$CF'';
+  Evidence.NotAssessedDetails := #$F3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$C4#$C1#$CE#$A6': '#$D0#$D2#$C9#$DA#$D5#$D0#$C9#$CE#$C5#$CE#$CE#$D1' '#$D4#$C1' '#$C1#$D5#$C4#$A6#$CF'';
 end;
 
 procedure ShellFailure(var Failures: string; const Message: string);
@@ -363,7 +363,7 @@ var
 begin
   Failures := '';
 
-  { п║п╡я√п╤п╦п╧ п╥п╡я√я┌ п╠п╣п╥ ID п╫п╣ п╢п╟я■ п©п╣я─п╣п╧я┌п╦ п╢п╟п╩я√; п╬п╠п╬п╩п╬п╫п╨п╟ п╫п╣ п╠я┐п╢я┐я■ п╡п╩п╟я│п╫п╣ п╪п╣п╫я▌. }
+  { Св╕жий зв╕т без ID не да╓ перейти дал╕; оболонка не буду╓ власне меню. }
   Snapshot := SyntheticVerified;
   Snapshot.ReportId := '';
   ResetEvidence(Evidence);
@@ -376,14 +376,14 @@ begin
   try
     InstallerShellSetHardwareFromProvider(Session, Provider);
     ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
-      'п╥п╡я√я┌ п╠п╣п╥ ID п╪п╟я■ п©я─п╬п╧я┌п╦ я┤п╣я─п╣п╥ я┬я┌п╟я┌п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╫я▐ п╪п╬п╢я┐п╩я▐');
+      #$DA#$D7#$A6#$D4' '#$C2#$C5#$DA' ID '#$CD#$C1#$A4' '#$D0#$D2#$CF#$CA#$D4#$C9' '#$DE#$C5#$D2#$C5#$DA' '#$DB#$D4#$C1#$D4#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CE#$D1' '#$CD#$CF#$C4#$D5#$CC#$D1'');
     if Session.Attached then
     begin
       ShellExpect(Wm.Apps[1].MenuCount[0] = 0, Failures,
-        'п╬п╠п╬п╩п╬п╫п╨п╟ п╫п╣ п╢я┐п╠п╩я▌я■ пЁп╩п╬п╠п╟п╩я▄п╫я┐ п╪п╬п╢п╣п╩я▄ п╪п╣п╫я▌');
+        #$CF#$C2#$CF#$CC#$CF#$CE#$CB#$C1' '#$CE#$C5' '#$C4#$D5#$C2#$CC#$C0#$A4' '#$C7#$CC#$CF#$C2#$C1#$CC#$D8#$CE#$D5' '#$CD#$CF#$C4#$C5#$CC#$D8' '#$CD#$C5#$CE#$C0'');
       ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
         Session.AppId, CommandCode(icNext), Damage), Failures,
-        'я┤п╣я─пЁп╟ п╨п╬п╪п╟п╫п╢ п╫п╣ п╬п╠я┘п╬п╢п╦я┌я▄ gate п╥п╡я√я┌я┐ п╠п╣п╥ ID');
+        #$DE#$C5#$D2#$C7#$C1' '#$CB#$CF#$CD#$C1#$CE#$C4' '#$CE#$C5' '#$CF#$C2#$C8#$CF#$C4#$C9#$D4#$D8' gate '#$DA#$D7#$A6#$D4#$D5' '#$C2#$C5#$DA' ID');
       InstallerShellDetach(Wm, Session, Damage);
     end;
   finally
@@ -392,7 +392,7 @@ begin
 
   ResetEvidence(Evidence);
 
-  { п÷я√я│п╩я▐ backend-п©п╣я─п╣п╡я√я─п╨п╦ п╥п╠п╣я─п╣п╤п╣п╫п╟ я├я√п╩я▄ п╩п╦я┬п╟я■я┌я▄я│я▐ п╫п╟ я│п╡п╬я≈п╧ я│я┌п╬я─я√п╫я├я√. }
+  { П╕сля backend-перев╕рки збережена ц╕ль лиша╓ться на сво╖й стор╕нц╕. }
   Snapshot := SyntheticVerified;
   SetLength(Snapshot.Disks, 29);
   for I := 0 to High(Snapshot.Disks) do
@@ -407,7 +407,7 @@ begin
   InstallerShellInit(Session, Evidence);
   InstallerShellSetHardware(Session, Snapshot);
   ShellExpect(Session.DiskPage = 2, Failures,
-    'п©я√я│п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ я├я√п╩я▄ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╦п╢п╦п╪п╬я▌ п╫п╟ я┌я─п╣я┌я√п╧ я│я┌п╬я─я√п╫я├я√');
+    #$D0#$A6#$D3#$CC#$D1' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$C3#$A6#$CC#$D8' '#$CC#$C9#$DB#$C1#$A4#$D4#$D8#$D3#$D1' '#$D7#$C9#$C4#$C9#$CD#$CF#$C0' '#$CE#$C1' '#$D4#$D2#$C5#$D4#$A6#$CA' '#$D3#$D4#$CF#$D2#$A6#$CE#$C3#$A6'');
 
   WmInit(Wm, 640, 480);
   RgnClear(Damage);

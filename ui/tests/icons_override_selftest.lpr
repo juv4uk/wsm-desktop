@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Перевіряє фактичне підключення двох незалежних user override-матриць у vy_icons,
-  пріоритет значка теми та атомарну відмову на некоректній матриці. }
+{ ����צ�Ѥ �������� Ц��������� ���� ���������� user override-������� � vy_icons,
+  �Ҧ������ ������ ���� �� �������� צ����� �� ��������Φ� �����æ. }
 program icons_override_selftest;
 
 {$mode objfpc}{$H+}
@@ -26,34 +26,34 @@ begin
 end;
 
 begin
-  Check(IconStyleApply(0), 'плаский стиль доступний');
+  Check(IconStyleApply(0), #$D0#$CC#$C1#$D3#$CB#$C9#$CA' '#$D3#$D4#$C9#$CC#$D8' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA'');
   Check(IconInkCount(IconCommander) = IconSize * IconSize,
-    'плаский override має власну чорну матрицю на 1024 пікселі');
+    #$D0#$CC#$C1#$D3#$CB#$C9#$CA' override '#$CD#$C1#$A4' '#$D7#$CC#$C1#$D3#$CE#$D5' '#$DE#$CF#$D2#$CE#$D5' '#$CD#$C1#$D4#$D2#$C9#$C3#$C0' '#$CE#$C1' 1024 '#$D0#$A6#$CB#$D3#$C5#$CC#$A6'');
 
-  Check(IconStyleApply(1), 'змішаний стиль доступний');
+  Check(IconStyleApply(1), #$DA#$CD#$A6#$DB#$C1#$CE#$C9#$CA' '#$D3#$D4#$C9#$CC#$D8' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA'');
   Check(IconInkCount(IconCommander) = 0,
-    'змішаний override незалежний: його біла матриця не підміняється пласкою');
+    #$DA#$CD#$A6#$DB#$C1#$CE#$C9#$CA' override '#$CE#$C5#$DA#$C1#$CC#$C5#$D6#$CE#$C9#$CA': '#$CA#$CF#$C7#$CF' '#$C2#$A6#$CC#$C1' '#$CD#$C1#$D4#$D2#$C9#$C3#$D1' '#$CE#$C5' '#$D0#$A6#$C4#$CD#$A6#$CE#$D1#$A4#$D4#$D8#$D3#$D1' '#$D0#$CC#$C1#$D3#$CB#$CF#$C0'');
 
   for I := 0 to IconSize - 1 do
     ThemeRows[I] := StringOfChar('#', IconSize);
   Check(IconThemeSet(IconCommander, ThemeRows),
-    'повна матриця теми приймається');
+    #$D0#$CF#$D7#$CE#$C1' '#$CD#$C1#$D4#$D2#$C9#$C3#$D1' '#$D4#$C5#$CD#$C9' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1'');
   Check(IconInkCount(IconCommander) = IconSize * IconSize,
-    'значок теми має пріоритет над змішаним override');
+    #$DA#$CE#$C1#$DE#$CF#$CB' '#$D4#$C5#$CD#$C9' '#$CD#$C1#$A4' '#$D0#$D2#$A6#$CF#$D2#$C9#$D4#$C5#$D4' '#$CE#$C1#$C4' '#$DA#$CD#$A6#$DB#$C1#$CE#$C9#$CD' override');
 
   ThemeRows[0] := '#';
   Check(not IconThemeSet(IconCommander, ThemeRows),
-    'матриця теми з неправильною шириною відхиляється');
+    #$CD#$C1#$D4#$D2#$C9#$C3#$D1' '#$D4#$C5#$CD#$C9' '#$DA' '#$CE#$C5#$D0#$D2#$C1#$D7#$C9#$CC#$D8#$CE#$CF#$C0' '#$DB#$C9#$D2#$C9#$CE#$CF#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1'');
   Check(IconInkCount(IconCommander) = IconSize * IconSize,
-    'невдала заміна теми не змінює попередню матрицю');
+    #$CE#$C5#$D7#$C4#$C1#$CC#$C1' '#$DA#$C1#$CD#$A6#$CE#$C1' '#$D4#$C5#$CD#$C9' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$C0' '#$CD#$C1#$D4#$D2#$C9#$C3#$C0'');
 
   IconThemeClear;
   Check(IconInkCount(IconCommander) = 0,
-    'очищення теми повертає змішаний користувацький override');
+    #$CF#$DE#$C9#$DD#$C5#$CE#$CE#$D1' '#$D4#$C5#$CD#$C9' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$DA#$CD#$A6#$DB#$C1#$CE#$C9#$CA' '#$CB#$CF#$D2#$C9#$D3#$D4#$D5#$D7#$C1#$C3#$D8#$CB#$C9#$CA' override');
 
-  Check(IconStyleApply(0), 'повернення до плаского стилю');
+  Check(IconStyleApply(0), #$D0#$CF#$D7#$C5#$D2#$CE#$C5#$CE#$CE#$D1' '#$C4#$CF' '#$D0#$CC#$C1#$D3#$CB#$CF#$C7#$CF' '#$D3#$D4#$C9#$CC#$C0'');
   Check(IconInkCount(IconCommander) = IconSize * IconSize,
-    'плаский override зберігся незалежно від змішаного й теми');
+    #$D0#$CC#$C1#$D3#$CB#$C9#$CA' override '#$DA#$C2#$C5#$D2#$A6#$C7#$D3#$D1' '#$CE#$C5#$DA#$C1#$CC#$C5#$D6#$CE#$CF' '#$D7#$A6#$C4' '#$DA#$CD#$A6#$DB#$C1#$CE#$CF#$C7#$CF' '#$CA' '#$D4#$C5#$CD#$C9'');
 
   WriteLn('vy_icons override selftest: OK');
 end.

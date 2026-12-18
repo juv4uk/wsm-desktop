@@ -6,13 +6,25 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 AUDIT = ROOT / "docs" / "hardware" / "UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md"
 
 
 class OptionalHardwareProviderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.audit = AUDIT.read_text(encoding="utf-8")
+        cls.audit = read_source_text(AUDIT)
         cls.lower = cls.audit.casefold()
 
     def test_optional_providers_are_not_required_for_inventory(self) -> None:

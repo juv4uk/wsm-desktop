@@ -9,13 +9,13 @@
   "commit": null,
   "ci": null,
   "environment": {
-    "runner": "sandbox п©я─п╬я■п╨я┌я┐",
+    "runner": "sandbox про╓кту",
     "arch": "x86_64",
     "os": null,
     "cpu": null,
     "virtualization": "container",
     "frequency_pinned": false,
-    "notes": "пёп╪п╬п╡п╦ п╡я√п╢я─я√п╥п╫я▐я▌я┌я▄я│я▐ п╡я√п╢ п©п╣я─я┬п╬пЁп╬ п╡п╦п╪я√я─я┐: setup п╡п╦я─я√я│ (K 0.43 -> 0.95, F 18.8 -> 40.7, C 12.3 -> 26.6 п╪я│), я┌п╬п╪я┐ п╟п╠я│п╬п╩я▌я┌п╫я√ я┤п╦я│п╩п╟ п╫п╣ п╥п╪я√я┬я┐п╡п╟я┌п╦"
+    "notes": "Умови в╕др╕зняються в╕д першого вим╕ру: setup вир╕с (K 0.43 -> 0.95, F 18.8 -> 40.7, C 12.3 -> 26.6 мс), тому абсолютн╕ числа не зм╕шувати"
   },
   "toolchain": {
     "compiler": "fpc 3.3.1",
@@ -23,10 +23,10 @@
     "flags": "-Mobjfpc -O2"
   },
   "workload": {
-    "name": "п©п╬п╡я┌п╬я─п╫п╦п╧ п╡п╦п╪я√я─ п©я√я│п╩я▐ п╨я─п╬п╨я√п╡ 4-7",
-    "corpus": "я└я√п╨я│я┌я┐я─п╦, 20 я└п╟п╧п╩я√п╡",
+    "name": "повторний вим╕р п╕сля крок╕в 4-7",
+    "corpus": "ф╕кстури, 20 файл╕в",
     "files": 20,
-    "command": "я┌п╟ я│п╟п╪п╟ я│я┘п╣п╪п╟, я┴п╬ п╡ pilot"
+    "command": "та сама схема, що в pilot"
   },
   "params": {
     "repetitions": 31,
@@ -34,15 +34,15 @@
     "discarded_first_run": true
   },
   "results": [
-    { "metric": "end_to_end_ratio_fpc_over_kistochka", "value": 28.4, "unit": "x", "stat": "ratio", "state": "measured", "note": "п╠я┐п╩п╬ 27x я┐ pilot" },
-    { "metric": "same_work_ratio_fpc_cn_over_kistochka", "value": 19.4, "unit": "x", "stat": "ratio", "state": "measured", "note": "п╠я┐п╩п╬ 17.8x" },
-    { "metric": "speedup_after_quadratic_fix_at_500_lines", "value": 6.9, "unit": "x", "stat": "ratio", "state": "measured", "note": "45.7 -> 6.63 п╪я│ п╫п╟ 500 я─я▐п╢п╨п╟я┘" },
-    { "metric": "kistochka_ms_at_500_lines", "value": 6.63, "unit": "ms", "stat": "p50", "state": "measured", "note": "п╢п╬ п╡п╦п©я─п╟п╡п╩п╣п╫п╫я▐ 45.7 п╪я│" }
+    { "metric": "end_to_end_ratio_fpc_over_kistochka", "value": 28.4, "unit": "x", "stat": "ratio", "state": "measured", "note": "було 27x у pilot" },
+    { "metric": "same_work_ratio_fpc_cn_over_kistochka", "value": 19.4, "unit": "x", "stat": "ratio", "state": "measured", "note": "було 17.8x" },
+    { "metric": "speedup_after_quadratic_fix_at_500_lines", "value": 6.9, "unit": "x", "stat": "ratio", "state": "measured", "note": "45.7 -> 6.63 мс на 500 рядках" },
+    { "metric": "kistochka_ms_at_500_lines", "value": 6.63, "unit": "ms", "stat": "p50", "state": "measured", "note": "до виправлення 45.7 мс" }
   ],
   "quality": { "files_total": 20, "files_accepted": null, "files_stable": null, "rejected": [], "noise": null },
   "comparability": {
     "comparable_with": ["2026-12-17-kistochka-vs-fpc-pilot"],
-    "not_comparable_reason": "Setup я√п╫я┬п╦п╧, п╫я√п╤ я┐ pilot; п©п╬я─я√п╡п╫я▌п╡п╟я┌п╦ п╪п╬п╤п╫п╟ п╡я√п╢п╫п╬я┬п╣п╫п╫я▐, п╫п╣ п╟п╠я│п╬п╩я▌я┌п╫я√ п╪я│"
+    "not_comparable_reason": "Setup ╕нший, н╕ж у pilot; пор╕внювати можна в╕дношення, не абсолютн╕ мс"
   },
   "raw": {
     "path": "docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md",
@@ -53,8 +53,8 @@
     "reconstructed": true,
     "source_paths": ["docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md"],
     "confidence": "high",
-    "notes": "п≈я√п╠я─п╟п╫п╬ п╥ п╫п╟я▐п╡п╫п╬пЁп╬ п╥п╡я√я┌я┐; commit п╫п╣ п╡п╨п╟п╥п╟п╫п╬. п╖п╟я│ п╢п╬п╠п╦ я┐п╪п╬п╡п╫п╦п╧."
+    "notes": "З╕брано з наявного зв╕ту; commit не вказано. Час доби умовний."
   },
-  "conclusion": "п▓я√п╢п╫п╬я┬п╣п╫п╫я▐ я│я┌п╟п╠я√п╩я▄п╫п╣ (27 -> 28.4x), я┌п╬п╠я┌п╬ п╨я─п╬п╨п╦ 4-7 я┬п╡п╦п╢п╨п╬я│я┌я√ п╫п╣ п╥п╪я√п╫п╦п╩п╦. п▓п╦п©я─п╟п╡п╩п╣п╫п╫я▐ п╨п╡п╟п╢я─п╟я┌п╦я┤п╫п╬пЁп╬ я┤п╩п╣п╫п╟ п╢п╟п╩п╬ 6.9x п╫п╟ 500 я─я▐п╢п╨п╟я┘.",
-  "next_action": "п▓п╦п╪я√я─я▌п╡п╟я┌п╦ п╠я√п╩я▄я┬я√ п╡я┘п╬п╢п╦; п╠п╣п╥ п╫п╦я┘ п╥п╪я√п╫п╦ п╫п╣ п╡п╦п╢п╫п╬ п╥п╟ я┬я┐п╪п╬п╪"
+  "conclusion": "В╕дношення стаб╕льне (27 -> 28.4x), тобто кроки 4-7 швидкост╕ не зм╕нили. Виправлення квадратичного члена дало 6.9x на 500 рядках.",
+  "next_action": "Вим╕рювати б╕льш╕ входи; без них зм╕ни не видно за шумом"
 }

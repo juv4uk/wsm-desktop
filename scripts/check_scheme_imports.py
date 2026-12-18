@@ -20,6 +20,18 @@ import re
 import sys
 from pathlib import Path
 
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
+
 # Helper -> module that must be imported for it to exist.
 KNOWN_HELPERS: dict[str, str] = {
     "version-major+minor": "guix utils",
@@ -74,7 +86,7 @@ def code_lines(text: str) -> list[tuple[int, str]]:
 
 
 def check(path: Path) -> list[str]:
-    text = path.read_text(encoding="utf-8")
+    text = read_source_text(path)
     modules = imported_modules(text)
     problems: list[str] = []
     for number, line in code_lines(text):

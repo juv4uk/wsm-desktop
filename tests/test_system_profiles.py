@@ -18,6 +18,18 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path):
+    """Текст джерела в KOI8-U або UTF-8."""
+    from pathlib import Path as _P
+    data = _P(str(path)).read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 SYSTEMS = ROOT / "systems"
 
 DELIMITERS = "()[]"
@@ -97,7 +109,7 @@ def read_forms(text: str) -> list[str]:
 
 
 def profile(name: str) -> str:
-    return (SYSTEMS / name).read_text(encoding="utf-8")
+    return read_source_text(SYSTEMS / name)
 
 
 class SchemeReadabilityTests(unittest.TestCase):
@@ -106,7 +118,7 @@ class SchemeReadabilityTests(unittest.TestCase):
         self.assertTrue(files, "no scheme files found")
         for path in files:
             with self.subTest(path=str(path.relative_to(ROOT))):
-                forms = read_forms(path.read_text(encoding="utf-8"))
+                forms = read_forms(read_source_text(path))
                 self.assertGreaterEqual(len(forms), 1)
 
     def test_truncated_file_is_rejected(self) -> None:
@@ -182,7 +194,7 @@ class SourceResolutionTests(unittest.TestCase):
 
     def test_package_source_excludes_vcs_metadata(self) -> None:
         """Without select? the store copy would embed .git and vary per clone."""
-        text = (ROOT / "wsm" / "packages" / "fpc-tools.scm").read_text(encoding="utf-8")
+        text = read_source_text(ROOT / "wsm" / "packages" / "fpc-tools.scm")
         self.assertIn("#:select?", text)
         for skipped in ("/.git", "/__pycache__", "/build"):
             with self.subTest(skip=skipped):
@@ -199,7 +211,7 @@ class PerformanceServicesTests(unittest.TestCase):
         self.assertTrue((ROOT / "wsm" / "systems" / "performance.scm").is_file())
 
     def test_zram_uses_zstd_and_no_deprecated_priority(self) -> None:
-        text = (ROOT / "wsm" / "systems" / "performance.scm").read_text(encoding="utf-8")
+        text = read_source_text(ROOT / "wsm" / "systems" / "performance.scm")
         self.assertIn("(compression-algorithm 'zstd)", text)
         # -1 is deprecated upstream; leaving the field out keeps the default.
         self.assertNotIn("(priority -1)", text)
@@ -239,7 +251,7 @@ class CompatibilityChannelLockTests(unittest.TestCase):
     def test_compat_lock_pins_both_channels(self) -> None:
         import re
 
-        text = (ROOT / "channels" / "compatibility.lock.scm").read_text(encoding="utf-8")
+        text = read_source_text(ROOT / "channels" / "compatibility.lock.scm")
         names = set(re.findall(r"\(name\s+'(\S+)\)", text))
         commits = re.findall(r'\(commit\s+"([0-9a-f]{40})"\)', text)
         self.assertEqual(names, {"guix", "nonguix"})
@@ -258,7 +270,7 @@ class RemovedServiceTests(unittest.TestCase):
         removed = ("dhcp-client-service-type",)
         offenders: list[str] = []
         for path in sorted((ROOT / "systems").glob("*.scm")):
-            text = path.read_text(encoding="utf-8")
+            text = read_source_text(path)
             for name in removed:
                 # Mentions in comments are documentation, not configuration.
                 for line in text.splitlines():
@@ -287,17 +299,17 @@ class HomeEnvironmentTests(unittest.TestCase):
     """Sound is a per-user service in Guix; a system-wide attempt gives two stacks."""
 
     def test_home_profile_uses_pipewire(self) -> None:
-        text = (ROOT / "systems" / "home.scm").read_text(encoding="utf-8")
+        text = read_source_text(ROOT / "systems" / "home.scm")
         self.assertIn("(gnu home services sound)", text)
         self.assertIn("home-pipewire-service-type", text)
 
     def test_pulseaudio_emulation_stays_enabled(self) -> None:
         """Without it, Plasma's volume applet and most apps see no server."""
-        text = (ROOT / "systems" / "home.scm").read_text(encoding="utf-8")
+        text = read_source_text(ROOT / "systems" / "home.scm")
         self.assertNotIn("(enable-pulseaudio? #f)", text)
 
     def test_home_profile_does_not_start_a_second_audio_daemon(self) -> None:
-        text = (ROOT / "systems" / "home.scm").read_text(encoding="utf-8")
+        text = read_source_text(ROOT / "systems" / "home.scm")
         self.assertNotIn("home-pulseaudio-rtp", text)
         self.assertNotIn("pulseaudio-service-type", text)
 
@@ -331,25 +343,25 @@ class CuirassSpecificationTests(unittest.TestCase):
     SPEC = ROOT / "ci" / "cuirass" / "wsm.scm"
 
     def test_the_specification_exists_and_names_the_images(self) -> None:
-        text = self.SPEC.read_text(encoding="utf-8")
+        text = read_source_text(self.SPEC)
         self.assertIn("systems/live-minimal.scm", text)
         self.assertIn("wsm-tools", text)
         self.assertIn("specification", text)
 
     def test_the_specification_does_not_pin_its_own_channel_list(self) -> None:
         """The channels come from channels.lock.scm; a second list would drift."""
-        text = self.SPEC.read_text(encoding="utf-8")
+        text = read_source_text(self.SPEC)
         for forbidden in ("(channels", "#:channels", "guix.git", "nonguix"):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, text)
 
     def test_the_specification_says_a_green_build_is_not_acceptance(self) -> None:
         """A reader must not mistake a Cuirass green for a release approval."""
-        text = self.SPEC.read_text(encoding="utf-8")
+        text = read_source_text(self.SPEC)
         self.assertIn("not acceptance", text.lower().replace("not an acceptance", "not acceptance"))
 
     def test_the_locked_channel_file_is_the_one_used_by_the_build(self) -> None:
-        text = self.SPEC.read_text(encoding="utf-8")
+        text = read_source_text(self.SPEC)
         self.assertIn("channels.lock.scm", text)
         self.assertTrue((ROOT / "channels.lock.scm").is_file())
 

@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест пошуку дій: набрав слово — знайшов команду (#1703). }
+{ �������� ������ Ħ�: ������ ����� - ������� ������� (#1703). }
 program vy_actions_search_selftest;
 
 {$mode objfpc}{$H+}
@@ -39,7 +39,7 @@ begin
   else
   begin
     Spec.Availability := aaDisabled;
-    Spec.DisabledReason := 'недоступно';
+    Spec.DisabledReason := #$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$CF'';
   end;
   Spec.Checked := False;
   Spec.Group := 'test';
@@ -59,56 +59,56 @@ begin
   Failures := 0;
   ActionRegistryInit(R);
 
-  AddAction(R, 'fm.copy', 'Копіювати', True);
-  AddAction(R, 'fm.paste', 'Вставити', True);
-  AddAction(R, 'fm.move', 'Перемістити', True);
-  AddAction(R, 'system.shutdown', 'Вимкнути', True);
-  AddAction(R, 'system.reboot', 'Перезавантажити', False);
+  AddAction(R, 'fm.copy', #$EB#$CF#$D0#$A6#$C0#$D7#$C1#$D4#$C9'', True);
+  AddAction(R, 'fm.paste', #$F7#$D3#$D4#$C1#$D7#$C9#$D4#$C9'', True);
+  AddAction(R, 'fm.move', #$F0#$C5#$D2#$C5#$CD#$A6#$D3#$D4#$C9#$D4#$C9'', True);
+  AddAction(R, 'system.shutdown', #$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'', True);
+  AddAction(R, 'system.reboot', #$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9'', False);
 
-  { 1. Порожній запит — порожній результат, а не всі дії. }
+  { 1. �����Φ� ����� - �����Φ� ���������, � �� �Ӧ Ħ�. }
   S := ActionSearch(R, '');
-  Check(S.Count = 0, 'порожній запит → нічого');
+  Check(S.Count = 0, #$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$DA#$C1#$D0#$C9#$D4' -> '#$CE#$A6#$DE#$CF#$C7#$CF'');
   LongQuery := StringOfChar('x', ActionSearchQueryMax + 1);
   S := ActionSearch(R, LongQuery);
-  Check(S.Count = 0, 'запит понад 63 символи відхиляється без обрізання');
+  Check(S.Count = 0, #$DA#$C1#$D0#$C9#$D4' '#$D0#$CF#$CE#$C1#$C4' 63 '#$D3#$C9#$CD#$D7#$CF#$CC#$C9' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CE#$D1'');
 
-  { 2. Точний збіг з підписом. }
-  S := ActionSearch(R, 'Копіювати');
-  Check(S.Count = 1, 'точний підпис → одна дія');
-  Check(R.Items[S.Hits[0].Index].Identifier = 'fm.copy', 'знайдено fm.copy');
+  { 2. ������ �¦� � Ц������. }
+  S := ActionSearch(R, #$EB#$CF#$D0#$A6#$C0#$D7#$C1#$D4#$C9'');
+  Check(S.Count = 1, #$D4#$CF#$DE#$CE#$C9#$CA' '#$D0#$A6#$C4#$D0#$C9#$D3' -> '#$CF#$C4#$CE#$C1' '#$C4#$A6#$D1'');
+  Check(R.Items[S.Hits[0].Index].Identifier = 'fm.copy', #$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF' fm.copy');
 
-  { 3. Збіг з початку підпису. }
-  S := ActionSearch(R, 'Пере');
-  Check(S.Count = 2, '«Пере» → дві дії (Перемістити, Перезавантажити)');
+  { 3. �¦� � ������� Ц�����. }
+  S := ActionSearch(R, #$F0#$C5#$D2#$C5'');
+  Check(S.Count = 2, '"'#$F0#$C5#$D2#$C5'" -> '#$C4#$D7#$A6' '#$C4#$A6#$A7' ('#$F0#$C5#$D2#$C5#$CD#$A6#$D3#$D4#$C9#$D4#$C9', '#$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9')');
 
-  { 4. Пошук за ідентифікатором. }
+  { 4. ����� �� ������Ʀ�������. }
   S := ActionSearch(R, 'system.');
-  Check(S.Count = 2, '«system.» → обидві системні дії');
+  Check(S.Count = 2, '"system." -> '#$CF#$C2#$C9#$C4#$D7#$A6' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$A6' '#$C4#$A6#$A7'');
 
-  { 5. Регістр ASCII не має значення. }
+  { 5. ��Ǧ��� ASCII �� ��� ��������. }
   S := ActionSearch(R, 'SYSTEM.SHUTDOWN');
-  Check(S.Count >= 1, 'великі літери теж знаходять');
-  Check(R.Items[S.Hits[0].Index].Identifier = 'system.shutdown', 'знайдено вимкнення');
+  Check(S.Count >= 1, #$D7#$C5#$CC#$C9#$CB#$A6' '#$CC#$A6#$D4#$C5#$D2#$C9' '#$D4#$C5#$D6' '#$DA#$CE#$C1#$C8#$CF#$C4#$D1#$D4#$D8'');
+  Check(R.Items[S.Hits[0].Index].Identifier = 'system.shutdown', #$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CE#$D1'');
 
-  { 6. Немає збігу — порожньо. }
-  S := ActionSearch(R, 'друкарка');
-  Check(S.Count = 0, 'немає збігу → нічого');
+  { 6. ����� �¦�� - ��������. }
+  S := ActionSearch(R, #$C4#$D2#$D5#$CB#$C1#$D2#$CB#$C1'');
+  Check(S.Count = 0, #$CE#$C5#$CD#$C1#$A4' '#$DA#$C2#$A6#$C7#$D5' -> '#$CE#$A6#$DE#$CF#$C7#$CF'');
 
-  { 7. Недоступна дія знаходиться, але нижче доступних. }
-  S := ActionSearch(R, 'Пере');
-  Check(S.Count = 2, 'обидві «Пере» знайдено');
+  { 7. ���������� Ħ� �����������, ��� ����� ���������. }
+  S := ActionSearch(R, #$F0#$C5#$D2#$C5'');
+  Check(S.Count = 2, #$CF#$C2#$C9#$C4#$D7#$A6' "'#$F0#$C5#$D2#$C5'" '#$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF'');
   Check(R.Items[S.Hits[0].Index].Availability = aaEnabled,
-    'доступна дія стоїть першою');
+    #$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1' '#$C4#$A6#$D1' '#$D3#$D4#$CF#$A7#$D4#$D8' '#$D0#$C5#$D2#$DB#$CF#$C0'');
   Check(R.Items[S.Hits[1].Index].Availability = aaDisabled,
-    'недоступна — другою');
+    #$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1' - '#$C4#$D2#$D5#$C7#$CF#$C0'');
 
-  { 8. Точний збіг кращий за збіг усередині. }
-  S := ActionSearch(R, 'Вимкнути');
-  Check(S.Count = 1, '«Вимкнути» → одна дія');
-  Check(S.Hits[0].Score > 0, 'оцінка додатна');
+  { 8. ������ �¦� ������ �� �¦� �������Φ. }
+  S := ActionSearch(R, #$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'');
+  Check(S.Count = 1, '"'#$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9'" -> '#$CF#$C4#$CE#$C1' '#$C4#$A6#$D1'');
+  Check(S.Hits[0].Score > 0, #$CF#$C3#$A6#$CE#$CB#$C1' '#$C4#$CF#$C4#$C1#$D4#$CE#$C1'');
 
-  WriteLn('vy_actions_search selftest: ', Failures, ' збоїв');
+  WriteLn('vy_actions_search selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7'');
   if Failures = 0 then
-    WriteLn('усі перевірки пройдено');
+    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF'');
   Halt(Failures);
 end.
