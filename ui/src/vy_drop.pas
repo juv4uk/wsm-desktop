@@ -16,7 +16,7 @@
 
 unit vy_drop;
 
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode objfpc}{$H+}{$codepage 21866}
 
 interface
 
