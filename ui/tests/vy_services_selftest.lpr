@@ -6,7 +6,7 @@ program vy_services_selftest;
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_cmd, vy_wm,
-  vy_scene, vy_app, vy_actions, vy_programs, vy_services_app,
+  vy_scene, vy_app, vy_actions, vy_programs, vy_desk_app, vy_services_app,
   vy_network_app;
 
 var
@@ -123,8 +123,8 @@ begin
   Check('служби зареєстровано як окреме вікно',
     (ServiceApp >= AppFirstUser) and (AppTitle(ServiceApp) = 'Служби'));
   Check('реєстрація повторювана', ServicesRegister = ServiceApp);
-  Check('наявні програми й обидва зовнішні джерела у каркасі',
-    AppCount = 4);
+  Check('Стіл, Лічильник, Диски, Служби й Мережа зареєстровані',
+    (AppCount = 5) and (DeskApp = AppFirstUser + 1));
   ActionIndex := AppActionFind(ServiceApp, ServicesActionRefresh);
   Check('є одна оголошена дія служб', (ActionIndex >= 0) and
     (AppActionCount(ServiceApp) = 1));

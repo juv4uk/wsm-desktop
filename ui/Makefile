@@ -51,6 +51,8 @@ selftest: build/install-text-selftest \
 	build/packages-selftest \
 	build/services-selftest \
 	build/app-selftest \
+	build/desk-app-selftest \
+	build/desk-input-selftest \
 	build/diski-selftest \
 	build/os-lines-selftest \
 	$(EXE) \
@@ -81,6 +83,8 @@ selftest: build/install-text-selftest \
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
 	build/app-selftest
+	build/desk-app-selftest
+	build/desk-input-selftest
 	build/services-selftest
 	build/diski-selftest --check expected/diski-window.pbm
 	build/packages-selftest --selftest
@@ -301,6 +305,14 @@ build/services-selftest: tests/vy_services_selftest.lpr src/vy_services_app.pas 
 build/app-selftest: tests/vy_app_selftest.lpr $(wildcard src/*.pas src/*.inc)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/app-selftest tests/vy_app_selftest.lpr
+
+build/desk-app-selftest: tests/vy_desk_app_selftest.lpr $(wildcard src/*.pas src/*.inc)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/desk-app-selftest tests/vy_desk_app_selftest.lpr
+
+build/desk-input-selftest: tests/vy_desk_input_selftest.lpr src/vy_desk_app.pas src/vy_layout.pas src/vy_app.pas src/vy_krona.pas src/vy_actions.pas src/vy_action_dispatch.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -FUbuild -obuild/desk-input-selftest tests/vy_desk_input_selftest.lpr
 
 build/view-selftest: tests/vy_install_view_selftest.lpr src/vy_install_view.pas
 	mkdir -p build
