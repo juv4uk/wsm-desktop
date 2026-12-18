@@ -513,6 +513,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka
+	sh kistochka/tests/include_bounds.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/selfparse.sh ../../build/fpc/kistochka-test/kistochka kistochka/kistochka.lpr
 	../../build/fpc/kistochka-test/kistochka-selftest
 	@set -eu; \
