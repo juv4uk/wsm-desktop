@@ -6,7 +6,7 @@ program vy_desk_packages_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_fm, vy_card, vy_frame, vy_region, vy_wm, vy_icons,
+  Classes, SysUtils, vy_fm, vy_card, vy_frame, vy_region, vy_wm, vy_icons,
   vy_cmd, vy_events, vy_core, vy_ctrl, vy_desk_packages;
 
 type
@@ -229,6 +229,228 @@ begin
   Fs.AddDir('/bazar/4-not-a-package');
 end;
 
+function ReadSourceText(const Path: string; MaxBytes: LongInt;
+  out Text: string): Boolean;
+var
+  Stream: TFileStream;
+  Size: LongInt;
+begin
+  Result := False;
+  Text := '';
+  try
+    Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+    try
+      if Stream.Size > MaxBytes then
+        Exit;
+      Size := LongInt(Stream.Size);
+      SetLength(Text, Size);
+      if Size > 0 then
+        Stream.ReadBuffer(Text[1], Size);
+    finally
+      Stream.Free;
+    end;
+    Result := True;
+  except
+    Text := '';
+    Result := False;
+  end;
+end;
+
+function CardHasExplicitSetting(const Text, Key, Expected: string): Boolean;
+var
+  Lines: TStringList;
+  I, EqPos: LongInt;
+  Line: string;
+begin
+  Result := False;
+  Lines := TStringList.Create;
+  try
+    Lines.Text := Text;
+    for I := 0 to Lines.Count - 1 do
+    begin
+      Line := Trim(Lines[I]);
+      if (Line = '') or (Line[1] = '#') then
+        Continue;
+      EqPos := Pos('=', Line);
+      if (EqPos < 2) then
+        Continue;
+      if (Trim(Copy(Line, 1, EqPos - 1)) = Key) and
+         (Trim(Copy(Line, EqPos + 1, Length(Line))) = Expected) then
+        Exit(True);
+    end;
+  finally
+    Lines.Free;
+  end;
+end;
+
+procedure CheckRepositoryCard(const LabelText, PackageDir, CardPath: string;
+  IsTemplate: Boolean; var CardCount, AppCount, ResourceCount: LongInt);
+var
+  Card: TCard;
+  Icon: TCardIcon;
+  Data, Err, IconData, IconPath, RunPath: string;
+  M, I, J, Actions, MenuActions, ShortcutCount, Key, Mods: LongInt;
+  SeenKeys, SeenMods: array[0..CardMenuMax * CardItemMax - 1] of LongInt;
+  Item: TCardItem;
+  IsProgram, Ok, Duplicate: Boolean;
+begin
+  Inc(CardCount);
+  Ok := ReadSourceText(CardPath, DeskPackageCardMax, Data);
+  Check(LabelText + ': картка читається', Ok);
+  if not Ok then
+    Exit;
+
+  if IsTemplate then
+  begin
+    Data := StringReplace(Data, '@VYSHNIA_PACKAGE_ID@',
+      'vyshnia-0.1.0-abcdef0', [rfReplaceAll]);
+    Check(LabelText + ': ID залежності шаблону підставлено',
+      Pos('@VYSHNIA_PACKAGE_ID@', Data) = 0);
+  end;
+
+  Ok := CardParse(Data, Card, Err);
+  Check(LabelText + ': картка проходить суворий розбір', Ok);
+  if not Ok then
+  begin
+    WriteLn('    ', Err);
+    Exit;
+  end;
+
+  Check(LabelText + ': ID відповідає теці пакунка',
+    CompareText(Card.Id, ExtractFileName(ExcludeTrailingPathDelimiter(PackageDir))) = 0);
+
+  IconPath := IncludeTrailingPathDelimiter(PackageDir) + Card.Icon;
+  Ok := ReadSourceText(IconPath, DeskPackageIconMax, IconData) and
+    CardIconParse(IconData, Icon, Err);
+  Check(LabelText + ': значок існує та має формат 32x32', Ok);
+
+  IsProgram := (Card.Run <> '') or (Card.WinCount > 0) or
+    (Card.MenuCount > 0) or (Card.Rights[crScreen] = 'own-window');
+
+  if IsProgram then
+  begin
+    Inc(AppCount);
+    Check(LabelText + ': програма має власне системне вікно',
+      Card.Rights[crScreen] = 'own-window');
+    Check(LabelText + ': програма оголошує хоча б одне вікно',
+      Card.WinCount > 0);
+    Check(LabelText + ': програма оголошує меню',
+      Card.MenuCount > 0);
+
+    if Card.Run <> '' then
+    begin
+      RunPath := IncludeTrailingPathDelimiter(PackageDir) + Card.Run;
+      Check(LabelText + ': виконуваний модуль присутній', FileExists(RunPath));
+    end;
+
+    Actions := 0;
+    ShortcutCount := 0;
+    FillChar(SeenKeys, SizeOf(SeenKeys), 0);
+    FillChar(SeenMods, SizeOf(SeenMods), 0);
+    for M := 0 to Card.MenuCount - 1 do
+    begin
+      MenuActions := 0;
+      Check(LabelText + ': заголовок меню має назву',
+        Card.Menu[M].Title <> '');
+      for I := 0 to Card.Menu[M].Count - 1 do
+      begin
+        Item := Card.Menu[M].Items[I];
+        if Item.Separator then
+          Continue;
+        Inc(MenuActions);
+        Inc(Actions);
+        Check(LabelText + ': пункт меню має команду',
+          (Item.Text <> '') and (Item.Command <> ''));
+        Check(LabelText + ': кожна дія має клавішне сполучення',
+          Item.Hint <> '');
+        if Item.Hint <> '' then
+        begin
+          Ok := ParseBinding(Item.Hint, Key, Mods);
+          Check(LabelText + ': клавішне сполучення має синтаксис системи',
+            Ok);
+          if Ok then
+          begin
+            Duplicate := False;
+            for J := 0 to ShortcutCount - 1 do
+              if (SeenKeys[J] = Key) and (SeenMods[J] = Mods) then
+                Duplicate := True;
+            Check(LabelText + ': клавішне сполучення не дублюється',
+              not Duplicate);
+            if not Duplicate then
+            begin
+              SeenKeys[ShortcutCount] := Key;
+              SeenMods[ShortcutCount] := Mods;
+              Inc(ShortcutCount);
+            end;
+          end;
+        end;
+      end;
+      Check(LabelText + ': кожне меню має принаймні одну дію',
+        MenuActions > 0);
+    end;
+    Check(LabelText + ': оголошено принаймні одну дію', Actions > 0);
+  end
+  else
+  begin
+    Inc(ResourceCount);
+    Check(LabelText + ': ресурс явно не запитує віконний доступ',
+      (Card.Rights[crScreen] = 'none') and
+      CardHasExplicitSetting(Data, 'rights.screen', 'none'));
+    Check(LabelText + ': ресурс не маскує програму без вікна',
+      (Card.WinCount = 0) and (Card.MenuCount = 0) and (Card.Run = ''));
+  end;
+end;
+
+procedure CheckRepositoryPackageCards;
+var
+  Search: TSearchRec;
+  Root, PackageDir, CardPath, TemplatePath: string;
+  Found, CardCount, AppCount, ResourceCount: LongInt;
+begin
+  Check('коментар не підміняє явну відмову від вікон',
+    not CardHasExplicitSetting('# rights.screen=none' + #10 + 'card=1',
+      'rights.screen', 'none'));
+  Check('явна відмова від вікон читається як поле картки',
+    CardHasExplicitSetting('card=1' + #10 + 'rights.screen=none',
+      'rights.screen', 'none'));
+  WriteLn('== Інтерфейсний контракт вихідних пакунків ==');
+  Root := 'ui' + PathDelim + 'packages';
+  Check('тека вихідних пакунків існує', DirectoryExists(Root));
+  if not DirectoryExists(Root) then
+    Exit;
+
+  CardCount := 0;
+  AppCount := 0;
+  ResourceCount := 0;
+  Found := FindFirst(IncludeTrailingPathDelimiter(Root) + '*',
+    faDirectory, Search);
+  Check('перелік тек пакунків читається', Found = 0);
+  if Found = 0 then
+  begin
+    repeat
+      if (Search.Name = '.') or (Search.Name = '..') then
+        Continue;
+      PackageDir := IncludeTrailingPathDelimiter(Root) + Search.Name;
+      CardPath := IncludeTrailingPathDelimiter(PackageDir) + 'package.card';
+      TemplatePath := IncludeTrailingPathDelimiter(PackageDir) + 'package.card.in';
+      if FileExists(CardPath) then
+        CheckRepositoryCard(Search.Name, PackageDir, CardPath, False,
+          CardCount, AppCount, ResourceCount);
+      if FileExists(TemplatePath) then
+        CheckRepositoryCard(Search.Name, PackageDir, TemplatePath, True,
+          CardCount, AppCount, ResourceCount);
+    until FindNext(Search) <> 0;
+    FindClose(Search);
+  end;
+
+  Check('у репозиторії є картки або шаблони пакунків', CardCount > 0);
+  Check('є приклад пакунка з вікном і діями', AppCount > 0);
+  Check('ресурсний пакунок явно відділений від програм', ResourceCount > 0);
+  WriteLn('  карток і шаблонів: ', CardCount,
+    ', програмних описів: ', AppCount,
+    ', ресурсних описів: ', ResourceCount);
+end;
+
 var
   Fs: TTestFs;
   Packages: TDeskPackages;
@@ -250,6 +472,7 @@ begin
 
   Checks := 0;
   Failures := 0;
+  CheckRepositoryPackageCards;
   Fs := TTestFs.Create;
   try
     Populate(Fs);
