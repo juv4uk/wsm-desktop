@@ -34,6 +34,14 @@ var
   ParseOk, ParseBad, CodegenOk, CodegenBad: LongInt;
   ParseByCode: TParseErrorCounts;
   CodegenByCode: TCodeErrorCounts;
+  { Скільки залежностей не розібралося і скільки модулів через це
+    отримали ceUnknownName. Без цього числа звіт показував відмову
+    кодогенерації там, де насправді бракувало розібраного unit-а. }
+  DepParseFailed: LongInt;
+  DepMissing: LongInt;
+  DepBlockedModules: LongInt;
+  DepFailedName: string;
+  DepFailedLine: LongInt;
   Files: TStringList;
 
 function CodeErrorName(Code: TCodeError): ShortString;
@@ -165,7 +173,11 @@ begin
     begin
       if Count >= KISTOCHKA_MAX_MODULES - 2 then Break;
       DepPath := DepFileFor(Dir, Names[I]);
-      if DepPath = '' then Continue;
+      if DepPath = '' then
+      begin
+        Inc(DepMissing);
+        Continue;
+      end;
       DepText := TStringList.Create;
       try
         DepText.LoadFromFile(DepPath);
@@ -176,7 +188,15 @@ begin
       if not ParseSourceWithAst(PChar(DepSources[Count]),
         Length(DepSources[Count]), DepArenas[Count], DepRoots[Count],
         ProgramError) then
+      begin
+        Inc(DepParseFailed);
+        if DepFailedName = '' then
+        begin
+          DepFailedName := ExtractFileName(DepPath);
+          DepFailedLine := ProgramError.Line;
+        end;
         Continue;
+      end;
       Modules[Count].Source := PChar(DepSources[Count]);
       Modules[Count].SourceLength := Length(DepSources[Count]);
       Modules[Count].Arena := @DepArenas[Count];
@@ -231,6 +251,8 @@ begin
       Exit;
     end;
     Inc(ParseOk);
+    DepFailedName := '';
+    DepFailedLine := 0;
     if ProbeCodegen(Dir, PChar(SourceText), Length(SourceText), Arena, Root,
       CodeError, ErrorOffset, ErrorModule) then
     begin
@@ -241,8 +263,15 @@ begin
     begin
       Inc(CodegenBad);
       Inc(CodegenByCode[CodeError]);
-      WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d, модуль %d',
-        [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule]));
+      if (CodeError = ceUnknownName) and (DepFailedName <> '') then
+      begin
+        Inc(DepBlockedModules);
+        WriteLn(Format('  codegen DEP_BLOCKED %-20s залежність %s не розібрано, рядок %d',
+          [Name, DepFailedName, DepFailedLine]));
+      end
+      else
+        WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d, модуль %d',
+          [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule]));
     end;
   finally
     F.Free;
@@ -316,6 +345,9 @@ begin
   WriteLn(Format('  codegen ceUnsupported=%d ceUnknownName=%d ceTypeMismatch=%d',
     [CodegenByCode[ceUnsupported], CodegenByCode[ceUnknownName],
      CodegenByCode[ceTypeMismatch]]));
+  if (DepParseFailed > 0) or (DepMissing > 0) or (DepBlockedModules > 0) then
+    WriteLn(Format('  deps: не розібрано %d, не знайдено %d; через це ceUnknownName у %d модулів',
+      [DepParseFailed, DepMissing, DepBlockedModules]));
   WriteLn(Format('KISTOCHKA_KERNEL_COVERAGE parse=%d/%d codegen=%d/%d',
     [ParseOk, ParseOk + ParseBad, CodegenOk, ParseOk + ParseBad]));
 
