@@ -129,6 +129,11 @@ begin
     Check((Length(Items) = 1) and
       (Length(Items[0].Title) = Length(ExpectedUnicode)),
       'each representable Ukrainian title character occupies one byte');
+    Check(Length(Items[0].Title) < Length(UTF8Encode(ExpectedUnicode)),
+      'KOI8-U uses fewer bytes than UTF-8 for the same Ukrainian title');
+    WriteLn('Text size: UTF-8=', Length(UTF8Encode(ExpectedUnicode)),
+      ' bytes; KOI8-U=', Length(Items[0].Title), ' bytes; saved=',
+      Length(UTF8Encode(ExpectedUnicode)) - Length(Items[0].Title));
     Check((Length(Items) = 1) and
       (UnicodeString(Items[0].Title) = ExpectedUnicode),
       'KOI8-U title decodes to the expected Ukrainian Unicode text');
