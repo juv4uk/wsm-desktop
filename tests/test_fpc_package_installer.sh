@@ -45,6 +45,7 @@ echo "Free Pascal 3.3.1"
 PPC
     chmod +x "$package/lib/fpc/3.3.1/ppcx64"
     printf 'встановлено: %s\n' "$package"
+    printf 'BAZAR_INSTALLED_PACKAGE_PATH=%s\n' "$package"
     ;;
   check)
     [[ -d "$2" && ! -L "$2" ]]
