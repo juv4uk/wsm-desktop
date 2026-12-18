@@ -2818,7 +2818,7 @@ begin
   CalledRoutine := -1;
   NameSpan(Name, Offset, Length);
   if (FindLocal(Offset, Length) < 0) and (FindGlobal(Offset, Length) < 0) and
-     not FindOuterSymbol(Offset, Length, Shadow) then
+     not FindOuterSymbol(Name, Offset, Length, Shadow) then
     CalledRoutine := FindRoutine(Offset, Length);
 end;
 
