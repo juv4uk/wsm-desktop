@@ -90,6 +90,53 @@ const
     'end;' + #10 +
     'begin end.';
 
+  GoodRoutineModifiers: PChar =
+    'program Modifiers;' + #10 +
+    'procedure A(X: LongInt); cdecl;' + #10 + 'begin end;' + #10 +
+    'function B(out R: LongWord): Boolean; stdcall; inline;' + #10 + 'begin end;' + #10 +
+    'function C: LongInt; inline; cdecl;' + #10 + 'begin end;' + #10 +
+    'begin end.';
+
+  GoodStringLiterals: PChar =
+    '{$asmmode intel}' + #10 +
+    'program Strings;' + #10 +
+    'const Tag = ''WSM-K6 ok'';' + #10 +
+    'procedure Cpu; assembler;' + #10 +
+    'asm' + #10 + '  cpuid' + #10 + 'end [''EAX'', ''EBX''];' + #10 +
+    'begin Say(''it''''s fine''); Say(''''); Say(''x''); end.';
+
+  BadUnterminatedString: PChar =
+    'program Bad; begin Say(''abc); end.';
+
+  GoodKernelShapes: PChar =
+    'program Shapes;' + #10 +
+    'type' + #10 +
+    '  PByte = ^Byte;' + #10 +
+    '  TMap = function(Phys: QWord; Len: LongWord): PByte;' + #10 +
+    '  TTick = procedure;' + #10 +
+    'var' + #10 +
+    '  Mark: Pointer; export name ''_top'';' + #10 +
+    'procedure NoLock(var CS);' + #10 + 'begin end;' + #10 +
+    'procedure Hw(Info: Pointer); cdecl; public name ''hw_report'';' + #10 + 'begin end;' + #10 +
+    'function Peek(Q: QWord): Byte;' + #10 +
+    'begin Peek := PByte(Q)^; end;' + #10 +
+    'begin end.';
+
+  GoodMoreKernelShapes: PChar =
+    '{$asmmode intel}' + #10 +
+    'program More;' + #10 +
+    'type PHw = ^THw; THw = record Pci: LongWord; end;' + #10 +
+    'procedure Halt1; [public, alias: ''_halt1''];' + #10 + 'begin end;' + #10 +
+    'procedure Fill(var A: array of LongInt; N: LongInt);' + #10 + 'begin end;' + #10 +
+    'function Read(C: Pointer): LongWord;' + #10 +
+    'begin Read := PHw(C)^.Pci; end;' + #10 +
+    'procedure Z; assembler; nostackframe;' + #10 +
+    'asm' + #10 + '  xor ecx, ecx' + #10 + '  ret' + #10 + 'end;' + #10 +
+    'begin end.';
+
+  BadRoutineModifier: PChar =
+    'program BadModifier; procedure A; cdecl begin end; begin end.';
+
   BadIntelAsmKeywordWithoutMode: PChar =
     'program BadAsm; begin asm cli end; end.';
 
@@ -114,8 +161,22 @@ const
   BadException: PChar =
     'program Bad; begin try begin end except end; end.';
 
+  BadIntelAsmBracket: PChar =
+    '{$asmmode intel} program BadAsmBracket;' + #10 +
+    'begin asm mov rax, [rbx end; end.';
+
+  GoodStringType: PChar =
+    'program Good; var Text: string; A: AnsiString; begin end.';
+
+  GoodKernelUnit: PChar =
+    'unit GoodK; interface type TB = type Byte; const C: TB = 1;' + #10 +
+    'procedure Ext; external name ''SYM'';' + #10 +
+    'implementation' + #10 +
+    'var X: LongInt;' + #10 +
+    'initialization' + #10 + '  X := 1;' + #10 + 'end.';
+
   BadManagedString: PChar =
-    'program Bad; var Text: string; begin end.';
+    'program Bad; var Text: WideString; begin end.';
 
   BadDynamicArray: PChar =
     'program Bad; type Bytes = array of Byte; begin end.';
@@ -142,6 +203,12 @@ const
 
   BadParenthesizedDirective: PChar =
     '(*$mode objfpc*) program Bad; begin end.';
+
+  GoodCharCode: PChar =
+    'program Codes; begin Say(#10); Say(#$41); Say(#0); Say(''ab''#13#10''c''); end.';
+
+  BadCharCode: PChar =
+    'program Bad; begin Say(#300); end.';
 
   BadStringLiteral: PChar =
     'program Bad; begin Write(''hello''); end.';
@@ -776,6 +843,10 @@ begin
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
   TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
+  TestAccepted('cdecl, stdcall and inline routine modifiers', GoodRoutineModifiers);
+  TestAccepted('string literals and asm clobber lists', GoodStringLiterals);
+  TestAccepted('procedural types, untyped var, public name, cast dereference', GoodKernelShapes);
+  TestAccepted('alias brackets, open arrays, selectors after cast, xor', GoodMoreKernelShapes);
 
   TestLexRejected('unsigned 64-bit integer overflow is rejected',
     OverflowInteger, leIntegerOverflow);
@@ -784,8 +855,9 @@ begin
 
   TestRejected('class is forbidden', BadClass, peForbiddenConstruct);
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
-  TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
-  TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
+  TestRejected('widestring is forbidden', BadManagedString, peForbiddenConstruct);
+  TestAccepted('string type is parsed (codegen refuses it)', GoodStringType);
+  TestAccepted('open array parameter type is parsed (codegen refuses it)', BadDynamicArray);
   TestRejected('empty variable initializer is rejected',
     BadVariableInitializer, peUnexpectedToken);
   TestRejected('packed modifier requires an array or record type',
@@ -796,14 +868,20 @@ begin
     BadIntelAsmModifierWithoutMode, peForbiddenConstruct);
   TestRejected('unsupported Intel opcode is rejected', BadIntelAsmOpcode,
     peUnexpectedToken);
-  TestRejected('memory operands outside the first Intel profile are rejected',
-    BadIntelAsmMemory, peUnexpectedToken);
+  TestAccepted('memory operands are parsed (codegen refuses them)', BadIntelAsmMemory);
+  TestRejected('unterminated memory operand is rejected', BadIntelAsmBracket,
+    peUnexpectedToken);
+  TestAccepted('kernel-style unit with initialization and typed const', GoodKernelUnit);
   TestRejected('unsupported source codepage is rejected', BadCodepage, peLexical);
   TestRejected('unsupported assembler mode is rejected', BadIntelAsmMode, peLexical);
+  TestRejected('routine modifier without semicolon is rejected', BadRoutineModifier, peUnexpectedToken);
+  TestRejected('unterminated string is rejected', BadUnterminatedString, peLexical);
   TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
   TestRejected('parenthesized compiler directive is rejected',
     BadParenthesizedDirective, peLexical);
-  TestRejected('multi-byte string literal is rejected', BadStringLiteral, peLexical);
+  TestAccepted('multi-byte string literal is a string token', BadStringLiteral);
+  TestAccepted('#N character code is a character literal', GoodCharCode);
+  TestRejected('#N above 255 is rejected', BadCharCode, peLexical);
   TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
   TestRejected('real division is outside integer-only subset', BadRealDivision,
     peUnexpectedToken);

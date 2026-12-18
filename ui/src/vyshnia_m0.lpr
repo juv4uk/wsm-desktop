@@ -29,7 +29,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_editor_host, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
+  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_editor_host, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
   Failures: LongInt = 0;
@@ -588,6 +588,37 @@ begin
   FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 3);
   WmPaintAll(Wm, G);
   Check('діалог: у кадрі ×3 вікно має чорні пікселі', FrameGetPhys(G, 111 * 3 + 40 * 3, (70 + 4) * 3));
+end;
+
+{ Ключове вікно окремо від верхнього (ідея Lisa): панель угорі не забирає клавіші й меню. }
+procedure KeyWindowSelfTest;
+var
+  Wm: TWm;
+  D: TRegion;
+  Under, Panel: LongInt;
+begin
+  WmInit(Wm, 200, 120);
+  WmAdd(Wm, 10, 20, 80, 50, 2, 'Основне', 3);
+  WmAdd(Wm, 60, 40, 60, 40, 2, 'Панель', 4);
+  Under := Wm.Win[0].Id;
+  Panel := Wm.Win[1].Id;
+  SetLength(D, 0);
+  Check('ключове: без позначок ключове вікно це верхнє',
+        (KeyTop(Wm) = 1) and (KeyTop(Wm) = ActiveTop(Wm)) and (ActiveApp(Wm) = 4));
+  WmSetNoKey(Wm, Panel, True, D);
+  Check('ключове: панель лишається згори', (ActiveTop(Wm) = 1) and (Wm.Win[1].Id = Panel));
+  Check('ключове: клавіші й меню в нижчого вікна',
+        (KeyTop(Wm) = 0) and (ActiveApp(Wm) = 3));
+  Check('ключове: заголовки обох перемальовано', Length(D) > 0);
+  SetLength(D, 0);
+  WmSetNoKey(Wm, Panel, True, D);
+  Check('ключове: повторна позначка нічого не пошкоджує', Length(D) = 0);
+  WmSetNoKey(Wm, Panel, False, D);
+  Check('ключове: зняття повертає клавіші панелі', (KeyTop(Wm) = 1) and (ActiveApp(Wm) = 4));
+  WmSetNoKey(Wm, Panel, True, D);
+  WmSetNoKey(Wm, Under, True, D);
+  Check('ключове: коли всі без клавіш, ключового нема',
+        (KeyTop(Wm) = -1) and (ActiveApp(Wm) = 0) and (ActiveTop(Wm) = 1));
 end;
 
 { Зміна розміру перетягуванням кута: межі, мінімум, пошкоджена область, діалоги не змінюються. }
@@ -4326,6 +4357,7 @@ begin
   if not DoSelfTest then
   begin
     InstallerHostBindHardware;
+    InstallerHostBindPackages(GetEnvironmentVariable('WSM_BAZAR_SOURCE'));
     EditorHostBind;
     PackagesHostBind;
   end;
@@ -4350,6 +4382,7 @@ begin
     ScaleSelfTest;
     DialogSelfTest;
     ResizeSelfTest;
+    KeyWindowSelfTest;
     MonkeySelfTest;
     PressMenuSelfTest;
     RegionOracleSelfTest;

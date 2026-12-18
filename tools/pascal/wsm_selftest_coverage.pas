@@ -105,6 +105,58 @@ begin
   end;
 end;
 
+{ Повтор імені в списку запуску.
+
+  Навіщо: перелік у `for t in ...` пишуть руками, і там уже з'являвся
+  дубль (`vy_editor_diag_goto` двічі). Дубль нешкідливий, але означає,
+  що список вели руками без перевірки — а отже в ньому може бути й
+  пропуск, який цей самий дубль і маскує. Краще назвати вголос. }
+function DuplicateNames(const Wf: string): LongInt;
+var
+  P, Q, I, J: LongInt;
+  Blk, Name: string;
+  Seen: array of string;
+  Repeated: Boolean;
+begin
+  Result := 0;
+  SetLength(Seen, 0);
+  P := Pos('for t in', Wf);
+  while P > 0 do
+  begin
+    Q := FindFrom(';', Wf, P);
+    if Q = 0 then Break;
+    Blk := Copy(Wf, P + 8, Q - P - 8);
+    I := 1;
+    while I <= Length(Blk) do
+    begin
+      while (I <= Length(Blk)) and (Blk[I] in [' ', #10, #13, '\', #9]) do Inc(I);
+      Name := '';
+      while (I <= Length(Blk)) and not (Blk[I] in [' ', #10, #13, '\', #9]) do
+      begin
+        Name := Name + Blk[I];
+        Inc(I);
+      end;
+      if (Name <> '') and (Pos('*', Name) = 0) then
+      begin
+        Repeated := False;
+        for J := 0 to High(Seen) do
+          if Seen[J] = Name then Repeated := True;
+        if Repeated then
+        begin
+          WriteLn('  ПОВТОР У СПИСКУ: ', Name);
+          Inc(Result);
+        end
+        else
+        begin
+          SetLength(Seen, Length(Seen) + 1);
+          Seen[High(Seen)] := Name;
+        end;
+      end;
+    end;
+    P := FindFrom('for t in', Wf, Q);
+  end;
+end;
+
 function Dashed(const S: string): string;
 var
   i: LongInt;
@@ -384,14 +436,27 @@ begin
     WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL commands across run blocks accepted');
     Halt(1);
   end;
-  WriteLn('WSM-SELFTEST-COVERAGE-SELFTEST-PASS checks=6');
+  { Дубль у списку: мусить бути названий, інакше список ведуть навпомацки. }
+  if DuplicateNames('run: |' + LineEnding +
+       '  for t in vy_a vy_b vy_a; do' + LineEnding) <> 1 then
+  begin
+    WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL duplicate not detected');
+    Halt(1);
+  end;
+  if DuplicateNames('run: |' + LineEnding +
+       '  for t in vy_a vy_b vy_c; do' + LineEnding) <> 0 then
+  begin
+    WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL clean list flagged');
+    Halt(1);
+  end;
+  WriteLn('WSM-SELFTEST-COVERAGE-SELFTEST-PASS checks=7');
 end;
 
 var
   Wf, Base, Missing: string;
   Info: TSearchRec;
   rc: LongInt;
-  Count, NotWired, Orphan, D: LongInt;
+  Count, NotWired, Orphan, D, Dup: LongInt;
   OrphanList: string;
   HasUiTestGlob: Boolean;
 
@@ -451,6 +516,13 @@ begin
       FindClose(Info);
     end;
   end;
+
+  { Дубль у списку запуску: нешкідливий сам по собі, але означає,
+    що список вели руками без перевірки. }
+  Dup := DuplicateNames(Wf);
+  if Dup > 0 then
+    WriteLn(StdErr, 'wsm-selftest-coverage: ', Dup,
+      ' повтор(ів) у списку запуску — список вели руками');
 
   if Count = 0 then
   begin
