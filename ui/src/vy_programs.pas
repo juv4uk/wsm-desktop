@@ -14,12 +14,14 @@ procedure ProgramsRegister;
 implementation
 
 uses
-  vy_lichylnyk, vy_diski;
+  vy_lichylnyk, vy_diski, vy_services_app, vy_network_app;
 
 procedure ProgramsRegister;
 begin
   LichylnykRegister;
   DiskiRegister;
+  ServicesRegister;
+  NetworkRegister;
 end;
 
 end.

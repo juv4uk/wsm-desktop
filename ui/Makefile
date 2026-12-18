@@ -49,6 +49,10 @@ selftest: build/install-text-selftest \
 	build/fpc-diag-selftest \
 	build/editor-build-selftest \
 	build/packages-selftest \
+	build/services-selftest \
+	build/app-selftest \
+	build/diski-selftest \
+	build/os-lines-selftest \
 	$(EXE) \
 	build/install-selftest \
 	build/install-hw-selftest \
@@ -77,6 +81,7 @@ selftest: build/install-text-selftest \
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
 	build/app-selftest
+	build/services-selftest
 	build/diski-selftest --check expected/diski-window.pbm
 	build/packages-selftest --selftest
 	build/view-selftest --selftest
@@ -286,6 +291,16 @@ build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
 	src/vy_ctrl.pas src/vy_wm.pas src/vy_scene.pas src/vy_region.pas src/vy_frame.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/packages-selftest tests/vy_packages_selftest.lpr
+
+build/services-selftest: tests/vy_services_selftest.lpr src/vy_services_app.pas \
+	src/vy_services_host.pas src/vy_network_app.pas src/vy_network_host.pas \
+	src/vy_programs.pas src/vy_scene.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/services-selftest tests/vy_services_selftest.lpr
+
+build/app-selftest: tests/vy_app_selftest.lpr $(wildcard src/*.pas src/*.inc)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/app-selftest tests/vy_app_selftest.lpr
 
 build/view-selftest: tests/vy_install_view_selftest.lpr src/vy_install_view.pas
 	mkdir -p build

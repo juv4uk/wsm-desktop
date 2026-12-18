@@ -54,7 +54,8 @@ function FilesCommander(out Title: string): TCommander;
 implementation
 
 uses
-  vy_actions, vy_actions_system, vy_actions_power_menu;
+  vy_actions, vy_actions_system, vy_actions_power_menu,
+  vy_services_host, vy_network_host;
 
 var
   SceneFs: TMemFs;
@@ -178,6 +179,8 @@ begin
   WmAppAddItem(Wm, App, 2, 'Налаштування...', '', cmSettings);
   WmAppAddItem(Wm, App, 2, 'Стіл на місце', '', cmHomeView);
   ProgramsRegister;
+  ServicesHostBind;
+  NetworkHostBind;
   for P := 0 to AppCount - 1 do
     WmAppAddItem(Wm, App, 2, AppTitle(AppFirstUser + P) + '...', '', CmdLaunch + P);
   WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);   { лишається останнім }
