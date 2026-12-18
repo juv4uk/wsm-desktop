@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
+# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Native FPC 3.3.1 bootstrap: pinned upstream sources -> FPC -> Bazar NAR.
 # The bootstrap compiler is the explicitly pinned runner compiler FPC 3.2.2.

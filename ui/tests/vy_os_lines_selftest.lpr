@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷я─я▐п╪п╦п╧ я│п╟п╪п╬я┌п╣я│я┌ п╨п╬п╫я┌я─п╟п╨я┌я┐ OsSplitLines. }
+{ Прямий самотест контракту OsSplitLines. }
 
 program vy_os_lines_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   vy_os;
@@ -33,13 +33,13 @@ var
 begin
   Actual := OsSplitLines(Input);
   Ok := Length(Actual) = Length(Expected);
-  Detail := 'п╨я√п╩я▄п╨я√я│я┌я▄ я─я▐п╢п╨я√п╡ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐';
+  Detail := 'к╕льк╕сть рядк╕в не зб╕га╓ться';
   if Ok then
     for I := 0 to High(Expected) do
       if Actual[I] <> Expected[I] then
       begin
         Ok := False;
-        Detail := 'п╡п╪я√я│я┌ я─я▐п╢п╨п╟ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐';
+        Detail := 'вм╕ст рядка не зб╕га╓ться';
         Break;
       end;
   Check(Name, Ok, Detail);
@@ -60,19 +60,19 @@ begin
     Halt(2);
   end;
 
-  CheckLines('п©п╬я─п╬п╤п╫я√п╧ п╡п╡я√п╢', '', []);
-  CheckLines('п╬п╢п╦п╫ я─я▐п╢п╬п╨ п╠п╣п╥ LF', 'alpha', ['alpha']);
-  CheckLines('п╢п╡п╟ я─я▐п╢п╨п╦ п╥ LF', 'alpha'#10'beta', ['alpha', 'beta']);
-  CheckLines('CRLF п╫п╬я─п╪п╟п╩я√п╥я┐я■я┌я▄я│я▐', 'alpha'#13#10'beta'#13#10,
+  CheckLines('порожн╕й вв╕д', '', []);
+  CheckLines('один рядок без LF', 'alpha', ['alpha']);
+  CheckLines('два рядки з LF', 'alpha'#10'beta', ['alpha', 'beta']);
+  CheckLines('CRLF нормал╕зу╓ться', 'alpha'#13#10'beta'#13#10,
     ['alpha', 'beta']);
-  CheckLines('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╪я√п╤ я─я▐п╢п╨п╟п╪п╦ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐',
+  CheckLines('порожн╕й рядок м╕ж рядками збер╕га╓ться',
     'alpha'#10#10'beta', ['alpha', '', 'beta']);
-  CheckLines('п╬п╨я─п╣п╪п╦п╧ LF п╬п╥п╫п╟я┤п╟я■ п╬п╢п╦п╫ п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨', #10, ['']);
-  CheckLines('я┘п╡я√я│я┌ п©я√я│п╩я▐ п╥п╟п╡п╣я─я┬п╟п╩я▄п╫п╬пЁп╬ LF п╫п╣ п╢п╬п╢п╟я■я┌я▄я│я▐',
+  CheckLines('окремий LF означа╓ один порожн╕й рядок', #10, ['']);
+  CheckLines('хв╕ст п╕сля завершального LF не дода╓ться',
     'alpha'#10, ['alpha']);
 
-  WriteLn('OsSplitLines: ', OsIntToStr(Checks), ' п©п╣я─п╣п╡я√я─п╬п╨, ',
-    OsIntToStr(Failures), ' п╫п╣п╡п╢п╟я┤');
+  WriteLn('OsSplitLines: ', OsIntToStr(Checks), ' перев╕рок, ',
+    OsIntToStr(Failures), ' невдач');
   if Failures <> 0 then
     Halt(1);
 end.

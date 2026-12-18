@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/juv4uk/wsm-desktop/docs/benchmarks/schema/record.schema.json",
   "title": "WSM Desktop benchmark record",
-  "description": "п·п╢п╦п╫ п©я─п╬пЁя√п╫ п╠п╣п╫я┤п╪п╟я─п╨я┐. п╖п╦я│п╩п╟ п╫п╣ п╥п╪я√п╫я▌я▌я┌я▄я│я▐ п╥п╟п╢п╫я√п╪ я┤п╦я│п╩п╬п╪; п╥п╪я√п╫п╟ п╪п╣я┌п╬п╢п╦п╨п╦ = п╫п╬п╡п╟ я│п╣я─я√я▐.",
+  "description": "Один прог╕н бенчмарку. Числа не зм╕нюються задн╕м числом; зм╕на методики = нова сер╕я.",
   "type": "object",
   "required": [
     "schema_version",
@@ -27,7 +27,7 @@
     "id": {
       "type": "string",
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9][a-z0-9-]*$",
-      "description": "п■п╟я┌п╟ п©п╩я▌я│ п╨п╬я─п╬я┌п╨п╦п╧ slug; п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я√п╪п╣п╫п╣п╪ я└п╟п╧п╩я┐ п╠п╣п╥ .json"
+      "description": "Дата плюс короткий slug; зб╕га╓ться з ╕менем файлу без .json"
     },
     "date_utc": {
       "type": "string",
@@ -35,11 +35,11 @@
     },
     "series": {
       "type": "string",
-      "description": "п⌠я─я┐п©п╟ п©п╬я─я√п╡п╫я▐п╫п╫п╬я│я┌я√, п╫п╟п©я─. kistochka-corpus п╟п╠п╬ kistochka-vs-fpc"
+      "description": "Група пор╕внянност╕, напр. kistochka-corpus або kistochka-vs-fpc"
     },
     "methodology_id": {
       "type": "string",
-      "description": "п▓п╣я─я│я√я▐ п╪п╣я┌п╬п╢п╦п╨п╦ п╡я│п╣я─п╣п╢п╦п╫я√ я│п╣я─я√я≈: п╟пЁя─п╣пЁя┐п╡п╟п╫п╫я▐, п©п╬п╡я┌п╬я─п╦, п╡я√п╢п╨п╦п╢п╟п╫п╫я▐ п©п╣я─я┬п╬пЁп╬ п©я─п╬пЁп╬п╫я┐"
+      "description": "Верс╕я методики всередин╕ сер╕╖: агрегування, повтори, в╕дкидання першого прогону"
     },
     "subject": {
       "type": "string",
@@ -60,14 +60,14 @@
         "skipped",
         "unknown"
       ],
-      "description": "partial Б─■ п╡п╦п╪я√я─ п╡я√п╢п╠я┐п╡я│я▐, п╟п╩п╣ я┤п╟я│я┌п╦п╫п╟ п╢п╟п╫п╦я┘ п╡я√п╢я│я┐я┌п╫я▐ п╟п╠п╬ п╡я√п╢п╪п╬п╡п╦ п╫п╣ п╢я√п╟пЁп╫п╬я│я┌п╬п╡п╟п╫я√"
+      "description": "partial - вим╕р в╕дбувся, але частина даних в╕дсутня або в╕дмови не д╕агностован╕"
     },
     "commit": {
       "type": [
         "string",
         "null"
       ],
-      "description": "п÷п╬п╡п╫п╦п╧ SHA; null я▐п╨я┴п╬ п╫п╣ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╬ п╡ п╢п╤п╣я─п╣п╩я√"
+      "description": "Повний SHA; null якщо не заф╕ксовано в джерел╕"
     },
     "ci": {
       "type": [
@@ -124,7 +124,7 @@
             "string",
             "null"
           ],
-          "description": "physical | qemu-tcg | container; QEMU/TCG п╫п╣ п╥п╪я√я┬я┐п╡п╟я┌п╦ п╥ я└я√п╥п╦я┤п╫п╦п╪ п╥п╟п╩я√п╥п╬п╪"
+          "description": "physical | qemu-tcg | container; QEMU/TCG не зм╕шувати з ф╕зичним зал╕зом"
         },
         "frequency_pinned": {
           "type": [
@@ -213,7 +213,7 @@
         },
         "aggregation": {
           "type": "string",
-          "description": "best-per-file | median | p50-p90 | mad ... п║п╟п╪п╣ я├п╣ я┤п╦я│п╩п╬ я─п╬п╠п╦я┌я▄ п╥п╟п©п╦я│п╦ п╫п╣п©п╬я─я√п╡п╫я▌п╡п╟п╫п╦п╪п╦"
+          "description": "best-per-file | median | p50-p90 | mad ... Саме це число робить записи непор╕внюваними"
         },
         "discarded_first_run": {
           "type": [
@@ -263,7 +263,7 @@
               "unknown",
               "partial"
             ],
-            "description": "unknown п╬п╥п╫п╟я┤п╟я■ 'п╫п╣ п╥п╫я▐я┌п╬', п╟ п╫п╣ п╫я┐п╩я▄"
+            "description": "unknown означа╓ 'не знято', а не нуль"
           },
           "note": {
             "type": [
@@ -298,21 +298,21 @@
             "integer",
             "null"
           ],
-          "description": "null, я▐п╨я┴п╬ я│п╨я─п╦п©я┌ п╫п╣ п╢я─я┐п╨я┐п╡п╟п╡ stable Б─■ я├п╣ unknown, п╫п╣ п╫я┐п╩я▄"
+          "description": "null, якщо скрипт не друкував stable - це unknown, не нуль"
         },
         "rejected": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "п╓п╟п╧п╩п╦ п╥ п╡я√п╢п╪п╬п╡п╬я▌ п©п╩я▌я│ п©п╣я─я┬п╦п╧ я─я▐п╢п╬п╨ п╢я√п╟пЁп╫п╬я│я┌п╦п╨п╦; п©п╬я─п╬п╤п╫я√п╧ я│п©п╦я│п╬п╨ п©я─п╦ accepted < total п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╧"
+          "description": "Файли з в╕дмовою плюс перший рядок д╕агностики; порожн╕й список при accepted < total заборонений"
         },
         "noise": {
           "type": [
             "string",
             "null"
           ],
-          "description": "п╫п╟п©я─. 'MAD 7% п╪п╣п╢я√п╟п╫п╦' п╟п╠п╬ 'я┬я┐п╪п╫п╬: p90 > 5% п╪п╣п╢я√п╟п╫п╦'"
+          "description": "напр. 'MAD 7% мед╕ани' або 'шумно: p90 > 5% мед╕ани'"
         }
       }
     },
@@ -328,7 +328,7 @@
           "items": {
             "type": "string"
           },
-          "description": "ID п╥п╟п©п╦я│я√п╡ я√п╥ я┌п╦п╪п╦ я│п╟п╪п╦п╪п╦ series я√ methodology_id; п©п╬я─п╬п╤п╫я√п╧ я│п©п╦я│п╬п╨ = п©п╬п╨п╦ п╫я√ п╥ я┤п╦п╪"
+          "description": "ID запис╕в ╕з тими самими series ╕ methodology_id; порожн╕й список = поки н╕ з чим"
         },
         "not_comparable_reason": {
           "type": [
@@ -356,7 +356,7 @@
         "facts": {
           "type": "object",
           "additionalProperties": true,
-          "description": "п÷п╟я─п╦ п╨п╩я▌я┤=п╥п╫п╟я┤п╣п╫п╫я▐, п╡п╦я┌я▐пЁп╫я┐я┌я√ п╥ я│п╦я─п╬пЁп╬ п╩п╬пЁя┐ п╠п╣п╥ я√п╫я┌п╣я─п©я─п╣я┌п╟я├я√я≈"
+          "description": "Пари ключ=значення, витягнут╕ з сирого логу без ╕нтерпретац╕╖"
         }
       }
     },
@@ -369,7 +369,7 @@
       "properties": {
         "reconstructed": {
           "type": "boolean",
-          "description": "true Б─■ п╥п╟п©п╦я│ п╥я√п╠я─п╟п╫п╬ п╥ п╫п╟я▐п╡п╫п╦я┘ п╢п╬п╨я┐п╪п╣п╫я┌я√п╡, п╟ п╫п╣ п╥ п╤п╦п╡п╬пЁп╬ п©я─п╬пЁп╬п╫я┐"
+          "description": "true - запис з╕брано з наявних документ╕в, а не з живого прогону"
         },
         "source_paths": {
           "type": "array",

@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п п╬п╩п╬ KOI8-U -> UTF-8 -> KOI8-U п╪я┐я│п╦я┌я▄ п╥п╠я√пЁя┌п╦я│я▐, п╟ я│п╦п╪п╡п╬п╩ п©п╬п╥п╟
-  я┌п╟п╠п╩п╦я├п╣я▌ Б─■ п╢п╟я┌п╦ ConversionOk=False, п╟ п╫п╣ я┌п╦я┘я┐ п©я√п╢п╪я√п╫я┐. }
+{ Коло KOI8-U -> UTF-8 -> KOI8-U мусить зб╕гтися, а символ поза
+  таблицею - дати ConversionOk=False, а не тиху п╕дм╕ну. }
 program koi8_u_roundtrip;
 {$mode objfpc}{$H-}
 uses koi8_u;
@@ -8,16 +8,16 @@ var
   S, U, Back: RawByteString;
   Ok: Boolean;
 begin
-  S := #$A4#$A6#$AD;             { я┐п╨я─п╟я≈п╫я│я▄п╨я√ п╩я√я┌п╣я─п╦: я■, я√, р▒ }
+  S := #$A4#$A6#$AD;             { укра╖нськ╕ л╕тери: ╓, ╕, ╜ }
   U := Koi8uToUtf8(S, Ok);
-  if not Ok then begin WriteLn('FAIL: п╨п╬п╢я┐п╡п╟п╫п╫я▐ п╡ UTF-8'); Halt(1); end;
+  if not Ok then begin WriteLn('FAIL: кодування в UTF-8'); Halt(1); end;
   
   Back := Utf8ToKoi8u(U, Ok);
-  if not Ok then begin WriteLn('FAIL: п╫п╟п╥п╟п╢ я┐ KOI8-U'); Halt(1); end;
-  if Back <> S then begin WriteLn('FAIL: п╥п╡п╬я─п╬я┌п╫п╣ п╨п╬п╩п╬ п╫п╣ п╥п╠я√пЁп╩п╬я│я▄'); Halt(1); end;
-  { я│п╦п╪п╡п╬п╩ п©п╬п╥п╟ KOI8-U: U+20AC (я■п╡я─п╬) }
+  if not Ok then begin WriteLn('FAIL: назад у KOI8-U'); Halt(1); end;
+  if Back <> S then begin WriteLn('FAIL: зворотне коло не зб╕глось'); Halt(1); end;
+  { символ поза KOI8-U: U+20AC (╓вро) }
   Back := Utf8ToKoi8u(#$E2#$82#$AC, Ok);
-  if Ok then begin WriteLn('FAIL: я■п╡я─п╬ п╪п╟п╩п╬ п╢п╟я┌п╦ ConversionOk=False'); Halt(1); end;
-  WriteLn('OK: п╨п╬п╩п╬ KOI8-U -> UTF-8 -> KOI8-U п╥п╠я√пЁп╩п╬я│я▄, п©п╬п╥п╟ я┌п╟п╠п╩п╦я├п╣я▌ п©п╬п╥п╫п╟я┤п╣п╫п╬');
+  if Ok then begin WriteLn('FAIL: ╓вро мало дати ConversionOk=False'); Halt(1); end;
+  WriteLn('OK: коло KOI8-U -> UTF-8 -> KOI8-U зб╕глось, поза таблицею позначено');
   Halt(0);
 end.

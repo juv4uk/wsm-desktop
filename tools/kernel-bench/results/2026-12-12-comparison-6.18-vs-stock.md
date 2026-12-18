@@ -1,4 +1,4 @@
-# Benchmark: 7.2.15+kali-amd64 → 6.18.67-wsm
+# Benchmark: 7.2.15+kali-amd64 -> 6.18.67-wsm
 
 - old: `results/2026-12-12-stock-7.2.15` (kernel 7.2.15+kali-amd64)
 - new: `results/2026-12-12-6.18.67-wsm` (kernel 6.18.67-wsm)

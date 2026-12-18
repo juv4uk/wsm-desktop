@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ п╥п╟п©п╦я│я┐ п╧ п©п╣я─п╣п╡я√я─п╨п╦ GPT я┐ я└п╟п╧п╩-п╬п╠я─п╟п╥я√ (#1653): п╡п╣п╨я┌п╬я─п╦ CRC32 я√ GUID,
-  п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫я√я│я┌я▄, п╡я√п╢п╪п╬п╡п╦ п╢п╩я▐ п©я─п╦я│я┌я─п╬я≈п╡ я√ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦я┘ п╥п╟п©п╦я│я√п╡, п╨п╬п╤п╫п╣ п╬п╨я─п╣п╪п╣
-  п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ я│я┌я─я┐п╨я┌я┐я─п╦ п╪п╟я■ п╠я┐я┌п╦ п╡п╦я▐п╡п╩п╣п╫п╣. }
+{ Самотест запису й перев╕рки GPT у файл-образ╕ (#1653): вектори CRC32 ╕ GUID,
+  в╕дтворюван╕сть, в╕дмови для пристро╖в ╕ некоректних запис╕в, кожне окреме
+  пошкодження структури ма╓ бути виявлене. }
 {$mode objfpc}{$H+}
 
 program wsm_gpt_image_selftest;
@@ -99,7 +99,7 @@ begin
   Result := True;
 end;
 
-{ п п╬п©я√я▐ я┤п╦я│я┌п╬пЁп╬ п╬п╠я─п╟п╥я┐ п╥ п╬п╢п╫п╦п╪ п╥я√п©я│п╬п╡п╟п╫п╦п╪ п╠п╟п╧я┌п╬п╪: п©п╣я─п╣п╡я√я─п╨п╟ п╪п╟я■ п╡я√п╢я┘п╦п╩п╦я┌п╦. }
+{ Коп╕я чистого образу з одним з╕псованим байтом: перев╕рка ма╓ в╕дхилити. }
 procedure Corrupt(const Good, Name: string; Pos: Int64; Xor_: Byte);
 var
   Copy_: string;
@@ -111,8 +111,8 @@ begin
   CopyFileTo(Good, Copy_);
   Old := ReadAt(Copy_, Pos, 1);
   PatchByte(Copy_, Pos, Old[0] xor Xor_);
-  Check('п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п╡п╦я▐п╡п╩п╣п╫п╬: ' + Name, not GptVerifyImage(Copy_, S, Err));
-  Check('п©я─п╦я┤п╦п╫п╟ п╫п╟п╥п╡п╟п╫п╟: ' + Name, Err <> '');
+  Check('пошкодження виявлено: ' + Name, not GptVerifyImage(Copy_, S, Err));
+  Check('причина названа: ' + Name, Err <> '');
   DeleteFile(Copy_);
 end;
 
@@ -133,148 +133,148 @@ begin
     IntToStr(GetProcessID) + PathDelim;
   if not ForceDirectories(Dir) then
   begin
-    WriteLn('п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ ', Dir);
+    WriteLn('не вдалося створити ', Dir);
     Halt(1);
   end;
 
-  { --- п©я─п╦п╪я√я┌п╦п╡п╦ --- }
+  { --- прим╕тиви --- }
   Check('CRC32("123456789") = CBF43926', GptCrc32(Bytes('123456789'), 0, 9) = LongWord($CBF43926));
-  Check('CRC32 п©п╬я─п╬п╤п╫я▄п╬пЁп╬ = 0', GptCrc32(Bytes(''), 0, 0) = 0);
-  Check('GUID п╢п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫п╦п╧', GptDerivedGuid('s', 'esp') = GptDerivedGuid('s', 'esp'));
-  Check('GUID п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ seed', GptDerivedGuid('s', 'esp') <> GptDerivedGuid('t', 'esp'));
-  Check('GUID п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ я─п╬п╩я√', GptDerivedGuid('s', 'esp') <> GptDerivedGuid('s', 'bazar'));
-  Check('GUID п╡п╣я─я│я√я≈ 4 я√ п╡п╟я─я√п╟п╫я┌п╟ RFC 4122',
+  Check('CRC32 порожнього = 0', GptCrc32(Bytes(''), 0, 0) = 0);
+  Check('GUID детерм╕нований', GptDerivedGuid('s', 'esp') = GptDerivedGuid('s', 'esp'));
+  Check('GUID залежить в╕д seed', GptDerivedGuid('s', 'esp') <> GptDerivedGuid('t', 'esp'));
+  Check('GUID залежить в╕д рол╕', GptDerivedGuid('s', 'esp') <> GptDerivedGuid('s', 'bazar'));
+  Check('GUID верс╕╖ 4 ╕ вар╕анта RFC 4122',
     (Copy(GptDerivedGuid('s', 'x'), 15, 1) = '4') and
     (Pos(Copy(GptDerivedGuid('s', 'x'), 20, 1), '89AB') > 0));
-  Check('п╢п╬п╡п╤п╦п╫п╟ GUID 36', Length(GptDerivedGuid('s', 'x')) = 36);
+  Check('довжина GUID 36', Length(GptDerivedGuid('s', 'x')) = 36);
 
-  { --- п╡я√п╢п╪п╬п╡п╦ п╢п╩я▐ я┬п╩я▐я┘я√п╡ --- }
-  Check('п╡я√п╢п╪п╬п╡п╟: /dev/sda', GptPathRefusal('/dev/sda') <> '');
-  Check('п╡я√п╢п╪п╬п╡п╟: /dev/nvme0n1', GptPathRefusal('/dev/nvme0n1') <> '');
-  Check('п╡я√п╢п╪п╬п╡п╟: /dev/loop0', GptPathRefusal('/dev/loop0') <> '');
-  Check('п╡я√п╢п╪п╬п╡п╟: /proc/self/mem', GptPathRefusal('/proc/self/mem') <> '');
-  Check('п╡я√п╢п╪п╬п╡п╟: /sys/block/sda', GptPathRefusal('/sys/block/sda') <> '');
-  Check('п╡я√п╢п╪п╬п╡п╟: \\.\PhysicalDrive0', GptPathRefusal('\\.\PhysicalDrive0') <> '');
-  Check('п╡я√п╢п╪п╬п╡п╟: //./PhysicalDrive0', GptPathRefusal('//./PhysicalDrive0') <> '');
-  Check('п╡я√п╢п╪п╬п╡п╟: п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘', GptPathRefusal('') <> '');
-  Check('п╡я√п╢п╪п╬п╡п╟: я─п╣пЁя√я│я┌я─ /DEV/sda', GptPathRefusal('/DEV/sda') <> '');
-  Check('п╢п╬п╥п╡п╬п╩п╣п╫п╬: п╥п╡п╦я┤п╟п╧п╫п╦п╧ я┬п╩я▐я┘', GptPathRefusal(Dir + 'x.img') = '');
+  { --- в╕дмови для шлях╕в --- }
+  Check('в╕дмова: /dev/sda', GptPathRefusal('/dev/sda') <> '');
+  Check('в╕дмова: /dev/nvme0n1', GptPathRefusal('/dev/nvme0n1') <> '');
+  Check('в╕дмова: /dev/loop0', GptPathRefusal('/dev/loop0') <> '');
+  Check('в╕дмова: /proc/self/mem', GptPathRefusal('/proc/self/mem') <> '');
+  Check('в╕дмова: /sys/block/sda', GptPathRefusal('/sys/block/sda') <> '');
+  Check('в╕дмова: \\.\PhysicalDrive0', GptPathRefusal('\\.\PhysicalDrive0') <> '');
+  Check('в╕дмова: //./PhysicalDrive0', GptPathRefusal('//./PhysicalDrive0') <> '');
+  Check('в╕дмова: порожн╕й шлях', GptPathRefusal('') <> '');
+  Check('в╕дмова: рег╕стр /DEV/sda', GptPathRefusal('/DEV/sda') <> '');
+  Check('дозволено: звичайний шлях', GptPathRefusal(Dir + 'x.img') = '');
 
-  { --- я─п╬п╥п╨п╩п╟п╢п╨п╟ --- }
+  { --- розкладка --- }
   Size := 128 * MiB;
-  Check('я─п╬п╥п╨п╩п╟п╢п╨п╟ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪',
+  Check('розкладка за замовчуванням',
     GptDefaultLayout(Size, 64, 'seed-1', Entries, Err));
-  Check('п╢п╡п╟ я─п╬п╥п╢я√п╩п╦', Length(Entries) = 2);
-  Check('ESP п╥ 2048', (Entries[0].FirstLba = 2048) and (Entries[0].TypeGuid = GuidEsp));
-  Check('ESP 64 п°я√п▒ = 131072 я│п╣п╨я┌п╬я─я√п╡', Entries[0].LastLba - Entries[0].FirstLba + 1 = 131072);
-  Check('/bazar п╬п╢я─п╟п╥я┐ п©я√я│п╩я▐ ESP', Entries[1].FirstLba = Entries[0].LastLba + 1);
+  Check('два розд╕ли', Length(Entries) = 2);
+  Check('ESP з 2048', (Entries[0].FirstLba = 2048) and (Entries[0].TypeGuid = GuidEsp));
+  Check('ESP 64 М╕Б = 131072 сектор╕в', Entries[0].LastLba - Entries[0].FirstLba + 1 = 131072);
+  Check('/bazar одразу п╕сля ESP', Entries[1].FirstLba = Entries[0].LastLba + 1);
   TotalSec := Size div 512;
-  Check('/bazar п╢п╬ п╬я│я┌п╟п╫п╫я▄п╬пЁп╬ п╨п╬я─п╦я│п╫п╬пЁп╬ LBA', Entries[1].LastLba = QWord(TotalSec - 34));
-  Check('я─п╬п╥п╨п╩п╟п╢п╨п╟: п╥п╟п╪п╟п╩п╦п╧ п╬п╠я─п╟п╥', not GptDefaultLayout(32 * MiB, 64, 's', Bad, Err));
-  Check('я─п╬п╥п╨п╩п╟п╢п╨п╟: п╫п╣п╨я─п╟я┌п╫п╦п╧ 512', not GptDefaultLayout(128 * MiB + 1, 64, 's', Bad, Err));
-  Check('я─п╬п╥п╨п╩п╟п╢п╨п╟: ESP п╥п╟п╪п╟п╩п╦п╧', not GptDefaultLayout(Size, 8, 's', Bad, Err));
-  Check('я─п╬п╥п╨п╩п╟п╢п╨п╟: ESP п╥п╟п╧п╪п╟я■ п╡п╣я│я▄ п╬п╠я─п╟п╥', not GptDefaultLayout(Size, 4000, 's', Bad, Err));
+  Check('/bazar до останнього корисного LBA', Entries[1].LastLba = QWord(TotalSec - 34));
+  Check('розкладка: замалий образ', not GptDefaultLayout(32 * MiB, 64, 's', Bad, Err));
+  Check('розкладка: некратний 512', not GptDefaultLayout(128 * MiB + 1, 64, 's', Bad, Err));
+  Check('розкладка: ESP замалий', not GptDefaultLayout(Size, 8, 's', Bad, Err));
+  Check('розкладка: ESP займа╓ весь образ', not GptDefaultLayout(Size, 4000, 's', Bad, Err));
 
-  { --- п╥п╟п©п╦я│ я√ п©п╣я─п╣п╡я√я─п╨п╟ --- }
+  { --- запис ╕ перев╕рка --- }
   Good := Dir + 'good.img';
-  Check('п╥п╟п©п╦я│ п╬п╠я─п╟п╥я┐', GptWriteImage(Good, Size, 'seed-1', Entries, Err));
-  Check('п╬п╠я─п╟п╥ п╪п╟я■ п╥п╟я▐п╡п╩п╣п╫п╦п╧ я─п╬п╥п╪я√я─', FileExists(Good) and (ReadAt(Good, Size - 1, 1)[0] = 0));
+  Check('запис образу', GptWriteImage(Good, Size, 'seed-1', Entries, Err));
+  Check('образ ма╓ заявлений розм╕р', FileExists(Good) and (ReadAt(Good, Size - 1, 1)[0] = 0));
   F := TFileStream.Create(Good, fmOpenRead or fmShareDenyNone);
   try
-    Check('п╢п╬п╡п╤п╦п╫п╟ я└п╟п╧п╩я┐ = я─п╬п╥п╪я√я─', F.Size = Size);
+    Check('довжина файлу = розм╕р', F.Size = Size);
   finally
     F.Free;
   end;
-  Check('.partial п©я─п╦п╠я─п╟п╫п╬', not FileExists(Good + '.partial'));
-  Check('п©п╣я─п╣п╡я√я─п╨п╟ я┤п╦я│я┌п╬пЁп╬ п╬п╠я─п╟п╥я┐', GptVerifyImage(Good, S, Err));
-  Check('я┐ п©я√п╢я│я┐п╪п╨я┐ 2 я─п╬п╥п╢я√п╩п╦', Length(S.Entries) = 2);
-  Check('п©я√п╢я│я┐п╪п╬п╨: я√п╪''я▐ ESP', S.Entries[0].Name = 'wsm-esp');
-  Check('п©я√п╢я│я┐п╪п╬п╨: я√п╪''я▐ bazar', S.Entries[1].Name = 'wsm-bazar');
-  Check('п©я√п╢я│я┐п╪п╬п╨: я┌п╦п© bazar', S.Entries[1].TypeGuid = GuidLinuxData);
-  Check('п©я√п╢я│я┐п╪п╬п╨: GUID п╢п╦я│п╨п╟ п╥ seed', S.DiskGuid = GptDerivedGuid('seed-1', 'disk'));
-  Check('п©я√п╢я│я┐п╪п╬п╨: я│п╣п╨я┌п╬я─п╦', S.TotalSectors = QWord(TotalSec));
-  Check('п©я√п╢я│я┐п╪п╬п╨: я┐п╫я√п╨п╟п╩я▄п╫я√ GUID п╥ seed',
+  Check('.partial прибрано', not FileExists(Good + '.partial'));
+  Check('перев╕рка чистого образу', GptVerifyImage(Good, S, Err));
+  Check('у п╕дсумку 2 розд╕ли', Length(S.Entries) = 2);
+  Check('п╕дсумок: ╕м''я ESP', S.Entries[0].Name = 'wsm-esp');
+  Check('п╕дсумок: ╕м''я bazar', S.Entries[1].Name = 'wsm-bazar');
+  Check('п╕дсумок: тип bazar', S.Entries[1].TypeGuid = GuidLinuxData);
+  Check('п╕дсумок: GUID диска з seed', S.DiskGuid = GptDerivedGuid('seed-1', 'disk'));
+  Check('п╕дсумок: сектори', S.TotalSectors = QWord(TotalSec));
+  Check('п╕дсумок: ун╕кальн╕ GUID з seed',
     (S.Entries[0].UniqueGuid = GptDerivedGuid('seed-1', 'esp')) and
     (S.Entries[1].UniqueGuid = GptDerivedGuid('seed-1', 'bazar')));
 
-  { --- п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫я√я│я┌я▄ --- }
+  { --- в╕дтворюван╕сть --- }
   Same := Dir + 'same.img';
-  Check('п╥п╟п©п╦я│ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ п╡п╢я─я┐пЁп╣', GptWriteImage(Same, Size, 'seed-1', Entries, Err));
-  Check('пЁп╬п╩п╬п╡п╟ п╬п╠я─п╟п╥я┐ п╬п╢п╫п╟п╨п╬п╡п╟', SameBytes(ReadAt(Good, 0, 34 * 512), ReadAt(Same, 0, 34 * 512)));
-  Check('я┘п╡я√я│я┌ п╬п╠я─п╟п╥я┐ п╬п╢п╫п╟п╨п╬п╡п╦п╧',
+  Check('запис того самого вдруге', GptWriteImage(Same, Size, 'seed-1', Entries, Err));
+  Check('голова образу однакова', SameBytes(ReadAt(Good, 0, 34 * 512), ReadAt(Same, 0, 34 * 512)));
+  Check('хв╕ст образу однаковий',
     SameBytes(ReadAt(Good, Size - 33 * 512, 33 * 512), ReadAt(Same, Size - 33 * 512, 33 * 512)));
-  Check('seed 2: я─п╬п╥п╨п╩п╟п╢п╨п╟', GptDefaultLayout(Size, 64, 'seed-2', Bad, Err));
+  Check('seed 2: розкладка', GptDefaultLayout(Size, 64, 'seed-2', Bad, Err));
   Other := Dir + 'other.img';
-  Check('seed 2: п╥п╟п©п╦я│', GptWriteImage(Other, Size, 'seed-2', Bad, Err));
-  Check('я√п╫я┬п╦п╧ seed п╢п╟я■ я√п╫я┬п╦п╧ п╬п╠я─п╟п╥',
+  Check('seed 2: запис', GptWriteImage(Other, Size, 'seed-2', Bad, Err));
+  Check('╕нший seed да╓ ╕нший образ',
     not SameBytes(ReadAt(Good, 0, 34 * 512), ReadAt(Other, 0, 34 * 512)));
 
-  { --- п╡я√п╢п╪п╬п╡п╦ п╥п╟п©п╦я│я┐ --- }
-  Check('п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я■ я√я│п╫я┐я▌я┤п╦п╧', not GptWriteImage(Good, Size, 'seed-1', Entries, Err));
-  Check('п©я─п╦я┤п╦п╫п╟: я√я│п╫я┐я■', Pos('я√я│п╫я┐я■', Err) > 0);
-  Check('п©я─п╦я│я┌я─я√п╧: п╡я√п╢п╪п╬п╡п╟ п╠п╣п╥ я└п╟п╧п╩я√п╡', not GptWriteImage('/dev/null', Size, 's', Entries, Err));
-  Check('п©я─п╦я│я┌я─я√п╧: /dev/sdz п╫п╣ я│я┌п╡п╬я─п╣п╫п╬', not FileExists('/dev/sdz') and
+  { --- в╕дмови запису --- }
+  Check('не перезапису╓ ╕снуючий', not GptWriteImage(Good, Size, 'seed-1', Entries, Err));
+  Check('причина: ╕сну╓', Pos('╕сну╓', Err) > 0);
+  Check('пристр╕й: в╕дмова без файл╕в', not GptWriteImage('/dev/null', Size, 's', Entries, Err));
+  Check('пристр╕й: /dev/sdz не створено', not FileExists('/dev/sdz') and
     not GptWriteImage('/dev/sdz', Size, 's', Entries, Err));
-  Check('.partial я┐п╤п╣ я√я│п╫я┐я■: п╡я√п╢п╪п╬п╡п╟',
+  Check('.partial уже ╕сну╓: в╕дмова',
     (CopyFileTo(Good, Dir + 'p.img.partial')) and
     (not GptWriteImage(Dir + 'p.img', Size, 'seed-1', Entries, Err)) and
     (not FileExists(Dir + 'p.img')));
-  Check('п╨п╟я┌п╟п╩п╬пЁ п╫п╣ я√я│п╫я┐я■: п╡я√п╢п╪п╬п╡п╟',
+  Check('каталог не ╕сну╓: в╕дмова',
     not GptWriteImage(Dir + 'nodir' + PathDelim + 'x.img', Size, 'seed-1', Entries, Err));
-  Check('п╥п╟п╪п╟п╩п╦п╧ я─п╬п╥п╪я√я─: п╡я√п╢п╪п╬п╡п╟', not GptWriteImage(Dir + 'small.img', 32 * MiB, 's', Entries, Err));
-  Check('п╫п╣п╨я─п╟я┌п╫п╦п╧ я─п╬п╥п╪я√я─: п╡я√п╢п╪п╬п╡п╟', not GptWriteImage(Dir + 'odd.img', Size + 1, 's', Entries, Err));
-  Check('п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡ п╫я√я┤п╬пЁп╬ п╫п╣ п╩п╦я┬п╦п╩п╬я│я▄',
+  Check('замалий розм╕р: в╕дмова', not GptWriteImage(Dir + 'small.img', 32 * MiB, 's', Entries, Err));
+  Check('некратний розм╕р: в╕дмова', not GptWriteImage(Dir + 'odd.img', Size + 1, 's', Entries, Err));
+  Check('п╕сля в╕дмов н╕чого не лишилось',
     (not FileExists(Dir + 'small.img')) and (not FileExists(Dir + 'odd.img')) and
     (not FileExists(Dir + 'small.img.partial')) and (not FileExists(Dir + 'odd.img.partial')));
 {$IFDEF UNIX}
-  { п▒п╦я┌п╦п╧ я│п╦п╪п╡п╬п╩я▄п╫п╦п╧ п╥п╡'я▐п╥п╬п╨: п╥п╟п©п╦я│ я┤п╣я─п╣п╥ п╫я▄п╬пЁп╬ я│я┌п╡п╬я─п╦п╡ п╠п╦ я└п╟п╧п╩ п╢п╣я√п╫п╢п╣. }
-  Check('п╠п╦я┌п╦п╧ symlink: п╡я√п╢п╪п╬п╡п╟',
+  { Битий символьний зв'язок: запис через нього створив би файл де╕нде. }
+  Check('битий symlink: в╕дмова',
     (fpSymlink(PChar(Dir + 'elsewhere.img'), PChar(Dir + 'dangling.img')) = 0) and
     (not GptWriteImage(Dir + 'dangling.img', Size, 's', Entries, Err)) and
     (not FileExists(Dir + 'elsewhere.img')));
 {$ENDIF}
 
-  { --- п╫п╣п╨п╬я─п╣п╨я┌п╫я√ п╥п╟п©п╦я│п╦ --- }
+  { --- некоректн╕ записи --- }
   SetLength(Bad, 2);
   Bad[0] := Entries[0];
   Bad[1] := Entries[1];
-  Bad[1].FirstLba := Bad[0].LastLba;          { п©п╣я─п╣п╨я─п╦я┌я┌я▐, я√ п╫п╣ п╡п╦я─я√п╡п╫я▐п╫п╬ }
-  Check('п╥п╟п©п╦я│п╦: п©п╣я─п╣п╨я─п╦я┌я┌я▐', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Bad[1].FirstLba := Bad[0].LastLba;          { перекриття, ╕ не вир╕вняно }
+  Check('записи: перекриття', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1] := Entries[1];
-  Bad[1].LastLba := QWord(TotalSec);          { п©п╬п╥п╟ п╨п╬я─п╦я│п╫п╬я▌ п╬п╠п╩п╟я│я┌я▌ }
-  Check('п╥п╟п©п╦я│п╦: п╥п╟ п╪п╣п╤п╣я▌', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Bad[1].LastLba := QWord(TotalSec);          { поза корисною областю }
+  Check('записи: за межею', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1] := Entries[1];
   Bad[1].LastLba := Bad[1].FirstLba - 1;
-  Check('п╥п╟п©п╦я│п╦: п╨я√п╫п╣я├я▄ п╢п╬ п©п╬я┤п╟я┌п╨я┐', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check('записи: к╕нець до початку', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1] := Entries[1];
   Bad[1].FirstLba := Bad[1].FirstLba + 1;
-  Check('п╥п╟п©п╦я│п╦: п╫п╣ п╡п╦я─я√п╡п╫я▐п╫п╬', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check('записи: не вир╕вняно', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1] := Entries[1];
   Bad[1].UniqueGuid := Bad[0].UniqueGuid;
-  Check('п╥п╟п©п╦я│п╦: п╬п╢п╫п╟п╨п╬п╡я√ GUID', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check('записи: однаков╕ GUID', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1] := Entries[1];
   Bad[1].UniqueGuid := '00000000-0000-0000-0000-000000000000';
-  Check('п╥п╟п©п╦я│п╦: п╫я┐п╩я▄п╬п╡п╦п╧ GUID', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check('записи: нульовий GUID', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1] := Entries[1];
   Bad[1].TypeGuid := 'not-a-guid';
-  Check('п╥п╟п©п╦я│п╦: я│п╪я√я┌я┌я▐ п╥п╟п╪я√я│я┌я▄ GUID я┌п╦п©я┐', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check('записи: см╕ття зам╕сть GUID типу', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1] := Entries[1];
   Bad[1].TypeGuid := 'ZZ2A7328-F81F-11D2-BA4B-00A0C93EC93B';
-  Check('п╥п╟п©п╦я│п╦: п╫п╣-hex я┐ GUID', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check('записи: не-hex у GUID', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1] := Entries[1];
   Bad[1].Name := '';
-  Check('п╥п╟п©п╦я│п╦: п©п╬я─п╬п╤п╫я■ я√п╪''я▐', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check('записи: порожн╓ ╕м''я', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1].Name := StringOfChar('x', 37);
-  Check('п╥п╟п©п╦я│п╦: п╥п╟п╢п╬п╡пЁп╣ я√п╪''я▐', not GptValidateEntries(QWord(TotalSec), Bad, Err));
-  Bad[1].Name := 'п╫п╬я┌п╟';
-  Check('п╥п╟п©п╦я│п╦: п╫п╣-ASCII я√п╪''я▐', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check('записи: задовге ╕м''я', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Bad[1].Name := 'нота';
+  Check('записи: не-ASCII ╕м''я', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1].Name := 'a' + #9 + 'b';
-  Check('п╥п╟п©п╦я│п╦: п╨п╣я─я√п╡п╫п╦п╧ я│п╦п╪п╡п╬п╩ п╡ я√п╪п╣п╫я√', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check('записи: кер╕вний символ в ╕мен╕', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   SetLength(Bad, 0);
-  Check('п╥п╟п©п╦я│п╦: п©п╬я─п╬п╤п╫я√п╧ п╫п╟п╠я√я─', not GptValidateEntries(QWord(TotalSec), Bad, Err));
-  Check('п╥п╟п©п╦я│п╦: п╨п╬я─п╣п╨я┌п╫я√ п©я─п╬я┘п╬п╢я▐я┌я▄', GptValidateEntries(QWord(TotalSec), Entries, Err));
+  Check('записи: порожн╕й наб╕р', not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check('записи: коректн╕ проходять', GptValidateEntries(QWord(TotalSec), Entries, Err));
 
-  { --- п╨п╬п╤п╫п╣ п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п╡п╦я▐п╡п╩я▐я■я┌я▄я│я▐ --- }
+  { --- кожне пошкодження виявля╓ться --- }
   Corrupt(Good, 'mbr-sig', 510, $FF);
   Corrupt(Good, 'mbr-type', 446 + 4, $01);
   Corrupt(Good, 'mbr-size', 446 + 12, $01);
@@ -299,7 +299,7 @@ begin
   Corrupt(Good, 'backup-hdr-guid', Size - 512 + 56, $01);
   Corrupt(Good, 'backup-hdr-myLBA', Size - 512 + 24, $01);
 
-  { --- п©п╣я─п╣п╡я√я─п╨п╟ п╡я√п╢я┘п╦п╩я▐я■ п╫п╣п©п╬п╡п╫п╦п╧ я└п╟п╧п╩ я√ п╫п╣-я└п╟п╧п╩п╦ --- }
+  { --- перев╕рка в╕дхиля╓ неповний файл ╕ не-файли --- }
   CopyFileTo(Good, Dir + 'trunc.img');
   F := TFileStream.Create(Dir + 'trunc.img', fmOpenReadWrite or fmShareDenyNone);
   try
@@ -307,30 +307,30 @@ begin
   finally
     F.Free;
   end;
-  Check('п╬п╠я─я√п╥п╟п╫п╦п╧ п╬п╠я─п╟п╥ п╡я√п╢я┘п╦п╩п╣п╫п╬', not GptVerifyImage(Dir + 'trunc.img', S, Err));
+  Check('обр╕заний образ в╕дхилено', not GptVerifyImage(Dir + 'trunc.img', S, Err));
   F := TFileStream.Create(Dir + 'odd2.img', fmCreate);
   try
     F.Size := Size + 100;
   finally
     F.Free;
   end;
-  Check('п╫п╣п╨я─п╟я┌п╫п╦п╧ я─п╬п╥п╪я√я─ п╡я√п╢я┘п╦п╩п╣п╫п╬', not GptVerifyImage(Dir + 'odd2.img', S, Err));
+  Check('некратний розм╕р в╕дхилено', not GptVerifyImage(Dir + 'odd2.img', S, Err));
   F := TFileStream.Create(Dir + 'zero.img', fmCreate);
   try
     F.Size := Size;
   finally
     F.Free;
   end;
-  Check('п╬п╠я─п╟п╥ п╥ п╫я┐п╩я√п╡ п╡я√п╢я┘п╦п╩п╣п╫п╬', not GptVerifyImage(Dir + 'zero.img', S, Err));
-  Check('п╢п╦я─п╣п╨я┌п╬я─я√я▐ п╡я√п╢я┘п╦п╩п╣п╫п╟', not GptVerifyImage(Dir, S, Err));
-  Check('verify п╡я√п╢п╪п╬п╡п╩я▐я■ п©я─п╦я│я┌я─п╬я▌', not GptVerifyImage('/dev/null', S, Err));
-  Check('verify: я└п╟п╧п╩п╟ п╫п╣п╪п╟', not GptVerifyImage(Dir + 'nope.img', S, Err));
+  Check('образ з нул╕в в╕дхилено', not GptVerifyImage(Dir + 'zero.img', S, Err));
+  Check('директор╕я в╕дхилена', not GptVerifyImage(Dir, S, Err));
+  Check('verify в╕дмовля╓ пристрою', not GptVerifyImage('/dev/null', S, Err));
+  Check('verify: файла нема', not GptVerifyImage(Dir + 'nope.img', S, Err));
 
-  { --- п©п╣я─п╣п╡я√я─п╨п╟ п╩п╬п╡п╦я┌я▄ п╫п╣п╨п╬я─п╣п╨я┌п╫я√ я┌п╟п╠п╩п╦я├я√ п╥ п©я─п╟п╡п╦п╩я▄п╫п╦п╪п╦ CRC --- }
+  { --- перев╕рка ловить некоректн╕ таблиц╕ з правильними CRC --- }
   SetLength(Bad, 2);
   Bad[0] := Entries[0];
   Bad[1] := Entries[1];
-  Bad[1].FirstLba := Bad[0].FirstLba;        { п©п╣я─п╣п╨я─п╦я┌я┌я▐ п╥ я┤п╦п╫п╫п╦п╪п╦ CRC }
+  Bad[1].FirstLba := Bad[0].FirstLba;        { перекриття з чинними CRC }
   GptBuildTables(QWord(TotalSec), GptDerivedGuid('x', 'disk'), Bad, Head, Tail);
   F := TFileStream.Create(Dir + 'overlap.img', fmCreate);
   try
@@ -342,11 +342,11 @@ begin
   finally
     F.Free;
   end;
-  Check('п©п╣я─п╣п╨я─п╦я┌я┌я▐ п╥ я┤п╦п╫п╫п╦п╪п╦ CRC п╡я√п╢я┘п╦п╩п╣п╫п╬', not GptVerifyImage(Dir + 'overlap.img', S, Err));
-  Check('п©я─п╦я┤п╦п╫п╟: п©п╣я─п╣п╨я─п╦п╡п╟я▌я┌я▄я│я▐', Pos('п©п╣я─п╣п╨я─п╦п╡п╟я▌я┌я▄я│я▐', Err) > 0);
+  Check('перекриття з чинними CRC в╕дхилено', not GptVerifyImage(Dir + 'overlap.img', S, Err));
+  Check('причина: перекриваються', Pos('перекриваються', Err) > 0);
 
   Bad[1] := Entries[1];
-  Bad[1].LastLba := QWord(TotalSec) + 5;     { п©п╬п╥п╟ п╢п╦я│п╨п╬п╪ п╥ я┤п╦п╫п╫п╦п╪п╦ CRC }
+  Bad[1].LastLba := QWord(TotalSec) + 5;     { поза диском з чинними CRC }
   GptBuildTables(QWord(TotalSec), GptDerivedGuid('x', 'disk'), Bad, Head, Tail);
   F := TFileStream.Create(Dir + 'beyond.img', fmCreate);
   try
@@ -358,23 +358,23 @@ begin
   finally
     F.Free;
   end;
-  Check('п╪п╣п╤я√ п©п╬п╥п╟ п╢п╦я│п╨п╬п╪ п╥ я┤п╦п╫п╫п╦п╪п╦ CRC п╡я√п╢я┘п╦п╩п╣п╫п╬', not GptVerifyImage(Dir + 'beyond.img', S, Err));
+  Check('меж╕ поза диском з чинними CRC в╕дхилено', not GptVerifyImage(Dir + 'beyond.img', S, Err));
 
-  { --- я─я√п╥п╫я√ я─п╬п╥п╪я√я─п╦ п╬п╠я─п╟п╥я┐ --- }
+  { --- р╕зн╕ розм╕ри образу --- }
   Sizes[0] := 64 * MiB;
   Sizes[1] := 200 * MiB + 512 * 7;
   Sizes[2] := 1024 * MiB;
   for I := 0 to High(Sizes) do
   begin
-    Check('я─п╬п╥п╨п╩п╟п╢п╨п╟ ' + IntToStr(I), GptDefaultLayout(Sizes[I], 16, 'sz', Entries, Err));
-    Check('п╥п╟п©п╦я│ ' + IntToStr(I), GptWriteImage(Dir + 'sz' + IntToStr(I) + '.img',
+    Check('розкладка ' + IntToStr(I), GptDefaultLayout(Sizes[I], 16, 'sz', Entries, Err));
+    Check('запис ' + IntToStr(I), GptWriteImage(Dir + 'sz' + IntToStr(I) + '.img',
       Sizes[I], 'sz', Entries, Err));
-    Check('п©п╣я─п╣п╡я√я─п╨п╟ ' + IntToStr(I), GptVerifyImage(Dir + 'sz' + IntToStr(I) + '.img', S, Err));
-    Check('п╨я─п╟п╧ п╨п╬я─п╦я│п╫п╬я≈ п╬п╠п╩п╟я│я┌я√ ' + IntToStr(I),
+    Check('перев╕рка ' + IntToStr(I), GptVerifyImage(Dir + 'sz' + IntToStr(I) + '.img', S, Err));
+    Check('край корисно╖ област╕ ' + IntToStr(I),
       S.Entries[1].LastLba = S.LastUsable);
   end;
 
-  { п©я─п╦п╠п╦я─п╟п╫п╫я▐: я┌п╣п╨п╟ я│я┌п╡п╬я─п╣п╫п╟ я├п╦п╪ п©я─п╬я├п╣я│п╬п╪ }
+  { прибирання: тека створена цим процесом }
   for I := 0 to 2 do
     DeleteFile(Dir + 'sz' + IntToStr(I) + '.img');
   DeleteFile(Good); DeleteFile(Same); DeleteFile(Other);
@@ -385,7 +385,7 @@ begin
   RemoveDir(Dir);
 
   WriteLn;
-  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Total, ', п©я─п╬п╡п╟п╩я√п╡: ', Failed);
+  WriteLn('Перев╕рок: ', Total, ', провал╕в: ', Failed);
   if Failed <> 0 then
     Halt(1);
   WriteLn('WSM_GPT_IMAGE_SELFTEST_OK');
