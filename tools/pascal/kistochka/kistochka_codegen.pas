@@ -3895,8 +3895,13 @@ begin
   begin
     { Своя підпрограма з іменем Move має пріоритет: intrinsic лише тоді,
       коли такого імені ніхто не оголосив (фікстура records так робить). }
-    { Move(Dest, Src, Count): rep movsb — rdi призначення, rsi джерело,
-      rcx лічильник. Перекриття не підтримується: копіюємо вперед. }
+    { Move(Src, Dest, Count): rep movsb — rdi призначення, rsi джерело,
+      rcx лічильник. Перекриття не підтримується: копіюємо вперед.
+      Порядок аргументів — як у FPC: `procedure Move(const source;
+      var dest; count: SizeInt)`. Перший аргумент — ДЖЕРЕЛО, другий —
+      призначення. Раніше тут стояло навпаки: обидва аргументи — просто
+      адреси, тож код збирався, мовчки копіював не в той бік, і приймач
+      лишався незмінним (#2485). }
     Arg1 := Argument;
     Arg2 := Arg1;
     Arg3 := Arg1;
@@ -3919,17 +3924,17 @@ begin
       Arg2 := Tree^.Nodes[Arg2].LastChild;
     ExpressionFor(Arg3, ttLongInt);      { кількість }
     Emit($50);                           { push rax }
-    if UntypedPointerDeref(Arg2) then
-      Expression(Tree^.Nodes[Arg2].FirstChild)
-    else
-      Designator(Arg2, ArgDesc, ArgWritable);   { джерело: адреса }
-    if Failure <> ceNone then
-      Exit;
-    Emit($50);                           { push rax }
     if UntypedPointerDeref(Arg1) then
       Expression(Tree^.Nodes[Arg1].FirstChild)
     else
-      Designator(Arg1, ArgDesc, ArgWritable);   { призначення: адреса }
+      Designator(Arg1, ArgDesc, ArgWritable);   { джерело: адреса }
+    if Failure <> ceNone then
+      Exit;
+    Emit($50);                           { push rax }
+    if UntypedPointerDeref(Arg2) then
+      Expression(Tree^.Nodes[Arg2].FirstChild)
+    else
+      Designator(Arg2, ArgDesc, ArgWritable);   { призначення: адреса }
     if Failure <> ceNone then
       Exit;
     Emit3($48, $89, $C7);                { mov rdi, rax }
