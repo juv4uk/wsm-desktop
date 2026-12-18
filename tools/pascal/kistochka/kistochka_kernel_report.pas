@@ -6,7 +6,12 @@
   GenerateElfModules проходить справжній шлях backend, а не відмовляє
   лише тому, що окремий unit не є програмою.
 
-  Використання: kistochka-kernel-report КАТАЛОГ }
+  Використання: kistochka-kernel-report КАТАЛОГ [ТЕКА-ПОШУКУ...]
+
+  Додаткові теки пошуку потрібні, бо частина модулів ядра лежить поза
+  kernel/src: wsm_block, wsm_block_info і wsm_dma — у kernel/, а
+  vy_frame — в ui/src. Без них uses не знаходив джерела, і звіт
+  показував ceUnknownName там, де його немає. }
 program kistochka_kernel_report;
 
 {$mode objfpc}{$H+}{$J-}
@@ -30,6 +35,29 @@ var
   ParseByCode: TParseErrorCounts;
   CodegenByCode: TCodeErrorCounts;
   Files: TStringList;
+  { Теки пошуку джерел `uses` після основного каталогу звіту. }
+  ExtraDirs: TStringList;
+
+{ Знаходить джерело модуля: спершу в каталозі звіту, далі в додаткових
+  теках у тому порядку, як їх передали. Порожній рядок — не знайдено. }
+function FindDependency(const Dir, Name: string): string;
+var
+  I: LongInt;
+  Candidate: string;
+begin
+  Result := IncludeTrailingPathDelimiter(Dir) + Name + '.pas';
+  if FileExists(Result) then Exit;
+  Result := '';
+  for I := 0 to ExtraDirs.Count - 1 do
+  begin
+    Candidate := IncludeTrailingPathDelimiter(ExtraDirs[I]) + Name + '.pas';
+    if FileExists(Candidate) then
+    begin
+      Result := Candidate;
+      Exit;
+    end;
+  end;
+end;
 
 function CodeErrorName(Code: TCodeError): ShortString;
 begin
@@ -138,8 +166,8 @@ begin
     for I := 0 to Names.Count - 1 do
     begin
       if Count >= KISTOCHKA_MAX_MODULES - 2 then Break;
-      DepPath := IncludeTrailingPathDelimiter(Dir) + Names[I] + '.pas';
-      if not FileExists(DepPath) then Continue;
+      DepPath := FindDependency(Dir, Names[I]);
+      if DepPath = '' then Continue;
       DepText := TStringList.Create;
       try
         DepText.LoadFromFile(DepPath);
@@ -228,13 +256,16 @@ var
   I: LongInt;
   Directory: string;
 begin
-  if ParamCount <> 1 then
+  if ParamCount < 1 then
   begin
-    WriteLn('Використання: kistochka-kernel-report КАТАЛОГ');
+    WriteLn('Використання: kistochka-kernel-report КАТАЛОГ [ТЕКА-ПОШУКУ...]');
     Halt(2);
   end;
 
   Directory := ExcludeTrailingPathDelimiter(ParamStr(1));
+  ExtraDirs := TStringList.Create;
+  for I := 2 to ParamCount do
+    ExtraDirs.Add(ExcludeTrailingPathDelimiter(ParamStr(I)));
   ParseOk := 0;
   ParseBad := 0;
   CodegenOk := 0;
@@ -262,6 +293,7 @@ begin
       OneFile(Directory, Files[I]);
   finally
     Files.Free;
+    ExtraDirs.Free;
   end;
 
   WriteLn;
