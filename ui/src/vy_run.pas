@@ -558,6 +558,19 @@ begin
         Continue;
       if K = AppInstaller then
         InstallerAppCommand(Wm, K, CmdId, Damage)
+      else if K = AppDesktop then
+      begin
+        { Команда запуску також перевірена Кроною перед відкриттям вікна. }
+        if CmdId = PackagesCmdOpen then
+          PackagesCommand(Wm, K, CmdId, Damage);
+      end
+      else if K = AppPackages then
+      begin
+        { AppCommandDispatch вище вже підтвердив дію в Кроні.
+          Власник Bazar передає її до того самого PackagesTake, що й кнопки. }
+        if PackagesCommand(Wm, K, CmdId, Damage) then
+          PackagesTake(Wm, Damage);
+      end
       else if K = AppEditor then
       begin
         if CmdId = EditorCmdOpen then
