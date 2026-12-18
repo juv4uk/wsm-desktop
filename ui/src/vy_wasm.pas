@@ -136,7 +136,7 @@ function WasmTrapText(T: TWasmTrap): string;
 
 { Доступ хоста до пам'яті модуля (з перевіркою меж). }
 function WasmMemRead(const I: TWasmInst; Addr, Len: LongInt; out Dest: AnsiString): Boolean;
-function WasmMemWrite(var I: TWasmInst; Addr: LongInt; const Src: AnsiString): Boolean;
+function WasmMemWrite(var I: TWasmInst; Addr: LongInt; const Src: RawByteString): Boolean;
 
 implementation
 
@@ -831,7 +831,7 @@ begin
   Result := True;
 end;
 
-function WasmMemWrite(var I: TWasmInst; Addr: LongInt; const Src: AnsiString): Boolean;
+function WasmMemWrite(var I: TWasmInst; Addr: LongInt; const Src: RawByteString): Boolean;
 var
   K: LongInt;
 begin

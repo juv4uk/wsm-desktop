@@ -33,7 +33,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-
       - name: Install FPC 3.2.2
         shell: bash
         run: |
@@ -41,15 +40,14 @@ jobs:
           scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl curl
-          test "$(fpc -iV)" = "3.2.2"
-
-      - name: Prepare upstream FPC KOI8-U compiler mapping
-        shell: bash
-        run: |
-          set -euo pipefail
+          real_fpc="$(command -v fpc)"
+          test "$("$real_fpc" -iV)" = "3.2.2"
           map_root="$RUNNER_TEMP/fpc-koi8u-map-3.2.2"
-          scripts/prepare-fpc-koi8u-codepage.sh "$(command -v fpc)" "$map_root"
-          echo "KOI8U_MAP_ROOT=$map_root" >> "$GITHUB_ENV"
+          scripts/prepare-fpc-koi8u-codepage.sh "$real_fpc" "$map_root"
+          echo "FPC_KOI8U_REAL_COMPILER=$real_fpc" >> "$GITHUB_ENV"
+          echo "FPC_KOI8U_MAP_FILE=$map_root/21866.txt" >> "$GITHUB_ENV"
+          echo "$map_root/bin" >> "$GITHUB_PATH"
+          echo "FPC=$map_root/bin/fpc" >> "$GITHUB_ENV"
 
       - name: Compile and execute the KOI8-U source file
         shell: bash
@@ -57,7 +55,7 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/koi8u-source-3.2.2"
           mkdir -p "$out"
-          fpc -FM"$KOI8U_MAP_ROOT" -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
+          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
             -o"$out/koi8u_source_runtime" \
             tools/pascal/tests/koi8u_source_runtime.pas
           "$out/koi8u_source_runtime" | tee "$out/run.log"
@@ -69,16 +67,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-
-      - name: Install checksum-pinned FPC 3.3.1 and source mapping
+      - name: Install checksum-pinned FPC 3.3.1 and source map
         uses: ./.github/actions/fpc
-
       - name: Verify compiler version
         shell: bash
         run: |
           set -euo pipefail
           test "$(fpc -iV)" = "3.3.1"
-
       - name: Compile and execute the KOI8-U source file
         shell: bash
         run: |
