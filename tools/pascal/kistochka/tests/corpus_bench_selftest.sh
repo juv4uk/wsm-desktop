@@ -10,8 +10,17 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 mkdir -p "$work/corpus" "$work/high" "$work/fallback"
 : > "$work/corpus/sample.pas"
 
+# Драйвер, що справді створює артефакт: повний прогін зараховується лише
+# тоді, коли після нульового коду є свіжий ELF64 x86_64.
 cat > "$work/kistochka" <<'STUB'
 #!/bin/sh
+prev=
+for arg in "$@"; do
+  if [ "$prev" = "-o" ]; then
+    printf '\177ELF\002\001\001\000\000\000\000\000\000\000\000\000\002\000\076\000' > "$arg"
+  fi
+  prev=$arg
+done
 exit 0
 STUB
 chmod +x "$work/kistochka"
@@ -96,9 +105,16 @@ has_o=0
 for a in "$@"; do
   [ "$a" = '-o' ] && has_o=1
 done
+prev=
+for a in "$@"; do
+  if [ "$prev" = '-o' ]; then target=$a; fi
+  prev=$a
+done
 if [ "$has_o" = 1 ]; then
   case "$*" in
-    *_probe*) exit 0 ;;
+    *_probe*)
+      [ -z "${target:-}" ] || printf '\177ELF\002\001\001\000\000\000\000\000\000\000\000\000\002\000\076\000' > "$target"
+      exit 0 ;;
     *) echo 'це не програма: код створюється лише для program' >&2; exit 3 ;;
   esac
 fi
@@ -111,6 +127,66 @@ grep -F 'accepted=1 stable=1' "$work/units.out" >/dev/null
 grep -F 'full_accepted=1 full_stable=1' "$work/units.out" >/dev/null
 grep -F 'full_units=1' "$work/units.out" >/dev/null
 
+# Нульовий код без артефакту: драйвер «успішний», але ELF не створив.
+cat > "$work/kistochka_no_elf" <<'STUB'
+#!/bin/sh
+exit 0
+STUB
+chmod +x "$work/kistochka_no_elf"
+FAKE_DATE_STATE="$work/high6.state" PATH="$work/high:$PATH" \
+  sh "$bench" "$work/kistochka_no_elf" "$work/corpus" 1 > "$work/noelf.out"
+grep -F 'accepted=1 stable=1' "$work/noelf.out" >/dev/null
+grep -F 'full_accepted=0 full_stable=0' "$work/noelf.out" >/dev/null
+grep -F 'свіжого ELF64 немає' "$work/noelf.out" >/dev/null
+
+# Сміття замість ELF: файл є, заголовок не той — не зараховується.
+cat > "$work/kistochka_garbage" <<'STUB'
+#!/bin/sh
+prev=
+for arg in "$@"; do
+  if [ "$prev" = "-o" ]; then
+    printf 'not an elf image\n' > "$arg"
+  fi
+  prev=$arg
+done
+exit 0
+STUB
+chmod +x "$work/kistochka_garbage"
+FAKE_DATE_STATE="$work/high7.state" PATH="$work/high:$PATH" \
+  sh "$bench" "$work/kistochka_garbage" "$work/corpus" 1 > "$work/garbage.out"
+grep -F 'full_accepted=0 full_stable=0' "$work/garbage.out" >/dev/null
+
+# Старий артефакт після невдалої спроби: перша спроба створює ELF, друга
+# падає й не чіпає файл — стабільності немає, попри наявний файл.
+cat > "$work/kistochka_stale" <<'STUB'
+#!/bin/sh
+prev=
+target=
+has_o=0
+for arg in "$@"; do
+  if [ "$prev" = "-o" ]; then
+    target=$arg
+    has_o=1
+  fi
+  prev=$arg
+done
+[ "$has_o" -eq 1 ] || exit 0
+count=0
+[ ! -f "$KISTOCHKA_STATE" ] || read -r count < "$KISTOCHKA_STATE"
+count=$((count + 1))
+printf '%s\n' "$count" > "$KISTOCHKA_STATE"
+if [ "$count" -eq 1 ]; then
+  printf '\177ELF\002\001\001\000\000\000\000\000\000\000\000\000\002\000\076\000' > "$target"
+  exit 0
+fi
+echo 'помилка: кодогенерація відмовила' >&2
+exit 3
+STUB
+chmod +x "$work/kistochka_stale"
+KISTOCHKA_STATE="$work/stale.state" FAKE_DATE_STATE="$work/high8.state" PATH="$work/high:$PATH" \
+  sh "$bench" "$work/kistochka_stale" "$work/corpus" 2 > "$work/stale.out"
+grep -F 'full_accepted=1 full_stable=0' "$work/stale.out" >/dev/null
+
 if sh "$bench" "$work/kistochka" "$work/corpus" 0 > "$work/invalid.out" 2>&1; then
   echo 'FAIL: нуль повторів прийнято' >&2
   exit 1
@@ -119,4 +195,4 @@ else
   [ "$rc" -eq 2 ] || { echo "FAIL: код некоректних повторів $rc" >&2; exit 1; }
 fi
 
-echo 'PASS: corpus benchmark nanosecond precision, even median, fallback clock, parse/codegen split, and invalid runs'
+echo 'PASS: corpus benchmark nanosecond precision, even median, fallback clock, parse/codegen split, fresh ELF artefact, and invalid runs'
