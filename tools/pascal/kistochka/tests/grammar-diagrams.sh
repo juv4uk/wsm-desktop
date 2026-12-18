@@ -19,16 +19,17 @@ diagrams=$root/GRAMMAR-DIAGRAMS.md
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Ліві частини правил з блоку ```ebnf ... ``` у README.
-awk '/^```ebnf/{on=1;next} /^```/{on=0} on' "$readme" |
+# Ліві частини правил з блоку ```ebnf ... ``` у README. Тільки sed і grep:
+# гард межі забороняє нові потокові мови розбору в ранерах.
+sed -n '/^```ebnf/,/^```/p' "$readme" |
   grep -oE '^[a-z][a-z-]*' | sort -u >"$work/ebnf.txt"
 
 # Імена, для яких є діаграма: рядок виду "ім'я ──▶" або "ім'я ──┬─".
-grep -oE '^[a-z][a-z-]* +──' "$diagrams" | awk '{print $1}' | sort -u >"$work/diagrams.txt"
+grep -oE '^[a-z][a-z-]* +──' "$diagrams" | cut -d' ' -f1 | sort -u >"$work/diagrams.txt"
 
 # Імена, зняті з коду: дозволені, але мусять бути оголошені в документі.
-awk '/^## Правила, зняті з коду/{on=1;next} on && /^```$/{if(seen){exit}else{seen=1;next}} on' \
-  "$diagrams" | tr ' ' '\n' | grep -E '^[a-z]' | sort -u >"$work/declared.txt"
+sed -n '/^## Правила, зняті з коду/,$p' "$diagrams" |
+  grep -E '^- [a-z][a-z-]*$' | sed 's/^- //' | sort -u >"$work/declared.txt"
 
 missing=$(comm -23 "$work/ebnf.txt" "$work/diagrams.txt")
 extra=$(comm -13 "$work/ebnf.txt" "$work/diagrams.txt" | comm -23 - "$work/declared.txt")
