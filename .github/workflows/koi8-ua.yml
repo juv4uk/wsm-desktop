@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: koi8-ua-\${{ github.ref }}
+  group: koi8-ua-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
