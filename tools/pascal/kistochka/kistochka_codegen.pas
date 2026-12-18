@@ -1162,7 +1162,10 @@ begin
         end;
         if AllConst then
         begin
-          E := ConstExprOf(ecU, Mask);
+          { Маска — значення LongWord: біт 31 ще додатний, тож клас
+            знаковий. З ecU присвоєння множині відхилялося б:
+            Assignable не пускає беззнакову сталу в жоден тип, крім QWord. }
+          E := ConstExprOf(ecS, Mask);
           TryConst := True;
         end;
       end
@@ -1185,7 +1188,10 @@ begin
         end;
         if AllConst then
         begin
-          E := ConstExprOf(ecU, Mask);
+          { Маска — значення LongWord: біт 31 ще додатний, тож клас
+            знаковий. З ecU присвоєння множині відхилялося б:
+            Assignable не пускає беззнакову сталу в жоден тип, крім QWord. }
+          E := ConstExprOf(ecS, Mask);
           TryConst := True;
         end;
       end;
