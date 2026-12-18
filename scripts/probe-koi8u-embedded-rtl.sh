@@ -69,8 +69,8 @@ compile_probe() {
   echo "== Compile the checksum-pinned official FPC 3.2.2 KOI8-U unit =="
   upstream_dir="$OUT/upstream-cpkoi8u"
   mkdir -p "$upstream_dir"
-  if ! "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL \\
-       -Fu"$FPC_RTL" -FU"$upstream_dir" -FE"$upstream_dir" -Cn -O2 \\
+  if ! "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL \
+       -Fu"$FPC_RTL" -FU"$upstream_dir" -FE"$upstream_dir" -Cn -O2 \
        "$FPC_KOI8U_SOURCE" >"$OUT/upstream-cpkoi8u.log" 2>&1; then
     cat "$OUT/upstream-cpkoi8u.log" >&2
     fail "official upstream cpkoi8_u.pas does not compile against the pinned embedded RTL"
@@ -80,9 +80,9 @@ compile_probe() {
   echo "== Compile charset API probe with the upstream PPU available =="
   dir="$OUT/charset-mapping-upstream"
   mkdir -p "$dir"
-  if ! "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL \\
-       -Fu"$upstream_dir" -Fu"$FPC_RTL" -FU"$dir" -FE"$dir" -Cn -O2 \\
-       "$ROOT/kernel/tests/koi8u_embedded_charset_mapping_probe.lpr" \\
+  if ! "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL \
+       -Fu"$upstream_dir" -Fu"$FPC_RTL" -FU"$dir" -FE"$dir" -Cn -O2 \
+       "$ROOT/kernel/tests/koi8u_embedded_charset_mapping_probe.lpr" \
        >"$OUT/charset-mapping-upstream.log" 2>&1; then
     cat "$OUT/charset-mapping-upstream.log" >&2
     fail "charset/GetMap/GetUnicode probe did not compile with upstream cpkoi8_u"
