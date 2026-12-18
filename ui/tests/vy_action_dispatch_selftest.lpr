@@ -11,6 +11,11 @@ uses
 var
   Actions: TActionRegistry;
   Executors: TActionExecutorRegistry;
+  AtomicActions: TActionRegistry;
+  AtomicExecutors: TActionExecutorRegistry;
+  ConnectSpecs: array[0..1] of TActionSpec;
+  InvalidConnectSpecs: array[0..1] of TActionSpec;
+  SingleConnectSpec: array[0..0] of TActionSpec;
   KernelSource, DeviceSource, ServiceSource, AppSource, BadSource: TActionSource;
   Action: TActionSpec;
   Error: TActionError;
@@ -239,6 +244,94 @@ begin
     ActionSourceDisconnect(Actions, Executors, DeviceSource,
       ActionsRemoved, ExecutorRemoved, Error) and
     (ActionsRemoved = 0) and (not ExecutorRemoved));
+
+  ActionRegistryInit(AtomicActions);
+  ActionExecutorRegistryInit(AtomicExecutors);
+  ConnectSpecs[0] := BuildAction('device.atomic.first', 'Перша дія',
+    [acWindow]);
+  ConnectSpecs[1] := BuildAction('device.atomic.second', 'Друга дія',
+    [acWindow]);
+  Check('під''єднання атомарно додає дії та виконавця',
+    ActionSourceConnect(AtomicActions, AtomicExecutors, DeviceSource,
+      ConnectSpecs, 55, @ExecuteDevice, Error) and
+    (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1));
+  DispatchResult := ActionDispatch(AtomicActions, AtomicExecutors,
+    DeviceSource, 'device.atomic.second', acWindow, ActionIndex);
+  Check('атомарно під''єднаний виконавець уже може виконувати дії',
+    (DispatchResult = adrExecuted) and (LastOwner = 55) and
+    (LastActionIndex = 1));
+
+  InvalidConnectSpecs[0] := BuildAction('service.network.new',
+    'Нова дія', [acWindow]);
+  InvalidConnectSpecs[1] := BuildAction('device.atomic.first',
+    'Дублікат на другому кроці', [acWindow]);
+  Check('помилка другої дії відхиляє все під''єднання',
+    not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
+      InvalidConnectSpecs, 66, @ExecuteService, Error));
+  Check('часткові дії та виконавець не потрапили в початкові реєстри',
+    (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
+    (ActionRegistryFindId(AtomicActions, 'service.network.new') < 0));
+
+  InvalidConnectSpecs[0] := BuildAction('service.network.key.first',
+    'Перша дія з клавішею', [acWindow]);
+  InvalidConnectSpecs[0].Shortcut.Present := True;
+  InvalidConnectSpecs[0].Shortcut.Key := Ord('x');
+  InvalidConnectSpecs[0].Shortcut.Modifiers := ActionModCtrl;
+  InvalidConnectSpecs[1] := BuildAction('service.network.key.second',
+    'Друга дія з тією самою клавішею', [acWindow]);
+  InvalidConnectSpecs[1].Shortcut := InvalidConnectSpecs[0].Shortcut;
+  Check('повторне сполучення в наборі відхиляє все під''єднання',
+    not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
+      InvalidConnectSpecs, 66, @ExecuteService, Error));
+  Check('конфлікт у наборі не додає жодної дії',
+    (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
+    (ActionRegistryFindId(AtomicActions, 'service.network.key.first') < 0));
+
+  InvalidConnectSpecs[0] := BuildAction('service.network.same-id',
+    'Перше оголошення', [acWindow]);
+  InvalidConnectSpecs[1] := BuildAction('service.network.same-id',
+    'Друге оголошення', [acWindow]);
+  Check('повторний ідентифікатор усередині набору відхиляється атомарно',
+    not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
+      InvalidConnectSpecs, 66, @ExecuteService, Error));
+  Check('повторний ідентифікатор не лишає часткової дії',
+    (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1));
+
+  AtomicActions.Items[0].Shortcut.Present := True;
+  AtomicActions.Items[0].Shortcut.Key := Ord('q');
+  AtomicActions.Items[0].Shortcut.Modifiers := ActionModCtrl;
+  SingleConnectSpec[0] := BuildAction('service.network.existing-key',
+    'Дія з уже зайнятим сполученням', [acWindow]);
+  SingleConnectSpec[0].Shortcut := AtomicActions.Items[0].Shortcut;
+  Check('сполучення, вже зайняте реєстром, відхиляє під''єднання',
+    not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
+      SingleConnectSpec, 66, @ExecuteService, Error));
+  Check('конфлікт із наявним реєстром не лишає часткової дії',
+    (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
+    (ActionRegistryFindId(AtomicActions, 'service.network.existing-key') < 0));
+  AtomicActions.Items[0].Shortcut := Default(TActionShortcut);
+
+  SingleConnectSpec[0] := BuildAction('service.network.pending',
+    'Очікувана дія', [acWindow]);
+  Check('відсутній виконавець відхиляє під''єднання',
+    not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
+      SingleConnectSpec, 66, nil, Error));
+  Check('відсутній виконавець не лишає часткової дії',
+    (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
+    (ActionRegistryFindId(AtomicActions, 'service.network.pending') < 0));
+
+  Check('порожній набір дій не створює порожнього джерела',
+    ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
+      [], 66, @ExecuteService, Error) = False);
+  Check('успішне під''єднання служби після відмов відновлюється',
+    ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
+      SingleConnectSpec, 66, @ExecuteService, Error) and
+    (AtomicActions.Count = 3) and (AtomicExecutors.Count = 2));
+  Check('від''єднання прибирає щойно під''єднану службу',
+    ActionSourceDisconnect(AtomicActions, AtomicExecutors, ServiceSource,
+      ActionsRemoved, ExecutorRemoved, Error) and
+    (ActionsRemoved = 1) and ExecutorRemoved and
+    (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1));
 
   Check('невалідний контекст відмовляє без виклику',
     ActionDispatch(Actions, Executors, KernelSource,
