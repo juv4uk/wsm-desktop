@@ -1,0 +1,94 @@
+{
+  "schema_version": "1",
+  "id": "2026-12-18-kistochka-corpus-corpus",
+  "date_utc": "2026-12-18T19:33:20Z",
+  "series": "kistochka-corpus",
+  "methodology_id": "corpus-median-v1",
+  "subject": "kistochka",
+  "status": "ok",
+  "commit": "0f3a07387fce55a37c77d628265c8b752c7dfc35",
+  "ci": null,
+  "environment": {
+    "runner": "пісочниця агента (1 vCPU, Debian 12, контейнер)",
+    "arch": "x86_64",
+    "os": null,
+    "cpu": null,
+    "virtualization": null,
+    "frequency_pinned": null,
+    "notes": null
+  },
+  "toolchain": {
+    "compiler": "fpc 3.2.2 (Debian deb, -Mobjfpc -Sh -O2)",
+    "compiler_build": null,
+    "flags": null
+  },
+  "workload": {
+    "name": "розбір корпусу ядра (розбір + кодогенерація)",
+    "corpus": "kernel/src/*.pas",
+    "files": 28,
+    "command": "make -C tools/pascal kistochka-corpus-bench (corpus_bench.sh, 5 повторів на файл, медіана на файл, сума)"
+  },
+  "params": {
+    "repetitions": 5,
+    "aggregation": "median",
+    "discarded_first_run": true
+  },
+  "results": [
+    {
+      "metric": "total_median_ns",
+      "value": 29022006,
+      "unit": "ns",
+      "stat": "median",
+      "state": "measured",
+      "note": "розбір (без -o), сума медіан 28 файлів; запуск процесу входить у число"
+    },
+    {
+      "metric": "full_total_median_ns",
+      "value": 43893371,
+      "unit": "ns",
+      "stat": "median",
+      "state": "measured",
+      "note": "розбір + кодогенерація; 10 із 28 файлів доходять до ELF"
+    }
+  ],
+  "quality": {
+    "files_total": 28,
+    "files_accepted": 25,
+    "files_stable": 25,
+    "rejected": [
+      "wsm.entry.pas (розбір: 0/5)",
+      "wsm.power.pas (розбір)",
+      "wsm.power_x86_64.pas (розбір)"
+    ],
+    "noise": "три незалежні прогони corpus_bench підряд на тому самому бінарнику: 28.35 / 28.55 / 29.02 мс; розкид близько 2 %, тому зміни менші за 2 % тут не видно"
+  },
+  "comparability": {
+    "comparable_with": [],
+    "not_comparable_reason": "перший запис методики corpus-median-v1; з corpus-besttime-v0 (51 мс) і corpus-parse-v1 (13 мс) не порівнюється — різні методики агрегування й різні робочі навантаження"
+  },
+  "raw": {
+    "path": "/tmp/bench.log",
+    "sha256": "033a58b37056241618578506a6c120751aba9f35b59fc8ccb689179f2059bb66",
+    "facts": {
+      "accepted": "25",
+      "files": "28",
+      "full_accepted": "10",
+      "full_stable": "10",
+      "full_total_median_ns": "43893371",
+      "full_units": "28",
+      "runs": "5",
+      "stable": "25",
+      "total_median_ns": "29022006"
+    }
+  },
+  "provenance": {
+    "reconstructed": false,
+    "source_paths": [
+      "/tmp/bench.log"
+    ],
+    "confidence": "high",
+    "notes": null
+  },
+  "conclusion": "База після #2474 (лексер інлайнить At/Advance і перевірки символу) на main 0f3a073: total_median_ns = 29 022 006 нс. До #2474 та сама методика давала 28 962 706 нс на ecb0c71, після — 28 576 253 нс у почергових парах (5 із 5 пар кращі, −386 453 нс, −1.33 %); цей запис знято пізніше й на іншому прогріві, тому він не є A/B-доказом, а фіксує поточну базу.",
+  "next_action": "Міряти далі лише A/B у почергових парах на тому самому хості: запуск процесу — близько 0.95 мс на файл, тобто чверть цього числа, і будь-яка правка лексера/парсера тоне в ньому. Найбільша стаття самого розбору — побудова AST (AstAppendChild обходить предків на кожен вузол)."
+}
