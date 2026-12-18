@@ -7,24 +7,26 @@ on:
     paths:
       - "ui/src/vy_mcp.pas"
       - "ui/src/vy_access.pas"
-      - "ui/src/vy_shepherd.pas"
-      - "ui/src/vy_mcp_server.lpr"
+      - "ui/tests/vy_mcp_server_host.lpr"
       - "ui/tests/vy_mcp_selftest.lpr"
       - "ui/tests/vy_mcp_socket_selftest.lpr"
-      - "wsm/packages/vyshnia.scm"
-      - "wsm/systems/vyshnia.scm"
       - ".github/workflows/mcp-server.yml"
+      - ".github/actions/fpc/action.yml"
+      - "scripts/apt-drop-microsoft.sh"
+      - "scripts/install-fpc-package.sh"
+      - "scripts/fpc-package.sha256"
   pull_request:
     paths:
       - "ui/src/vy_mcp.pas"
       - "ui/src/vy_access.pas"
-      - "ui/src/vy_shepherd.pas"
-      - "ui/src/vy_mcp_server.lpr"
+      - "ui/tests/vy_mcp_server_host.lpr"
       - "ui/tests/vy_mcp_selftest.lpr"
       - "ui/tests/vy_mcp_socket_selftest.lpr"
-      - "wsm/packages/vyshnia.scm"
-      - "wsm/systems/vyshnia.scm"
       - ".github/workflows/mcp-server.yml"
+      - ".github/actions/fpc/action.yml"
+      - "scripts/apt-drop-microsoft.sh"
+      - "scripts/install-fpc-package.sh"
+      - "scripts/fpc-package.sha256"
 
 permissions:
   contents: read
@@ -36,26 +38,27 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - name: Install Free Pascal and FCL JSON
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fp-compiler-3.2.2 fp-units-fcl
-          test "$(fpc -iV)" = "3.2.2"
+      - name: Install the pinned project FPC toolchain
+        uses: ./.github/actions/fpc
+      - name: Verify the active compiler version
+        run: test "$(fpc -iV)" = "3.3.1"
       - name: Compile protocol self-test and server
         run: |
           mkdir -p ui/build
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-mcp-selftest ui/tests/vy_mcp_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
-              -oui/build/vy-mcp-server ui/src/vy_mcp_server.lpr
+              -oui/build/vy-mcp-server ui/tests/vy_mcp_server_host.lpr
       - name: Compile local Unix socket test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build \
               -oui/build/vy-mcp-socket-selftest ui/tests/vy_mcp_socket_selftest.lpr
       - name: Run modern and legacy protocol tests
         run: |
-          printf 'access.agent.services=none\n' > "$RUNNER_TEMP/mcp-settings.conf"
-          VY_SETTINGS="$RUNNER_TEMP/mcp-settings.conf" ui/build/vy-mcp-selftest
+          printf '%s\n' 'access.agent.services=none' > "$RUNNER_TEMP/mcp-deny.conf"
+          VY_SETTINGS="$RUNNER_TEMP/mcp-deny.conf" WSM_MCP_EXPECT_SERVICE_CODE=access_denied ui/build/vy-mcp-selftest
+          printf '%s\n' 'access.agent.services=full' > "$RUNNER_TEMP/mcp-full.conf"
+          VY_SETTINGS="$RUNNER_TEMP/mcp-full.conf" WSM_MCP_EXPECT_SERVICE_CODE=unavailable ui/build/vy-mcp-selftest
       - name: Exercise local Unix domain socket
         run: |
           shared_dir="$RUNNER_TEMP/wsm-mcp-shared"
@@ -115,8 +118,8 @@ jobs:
             | ui/build/vy-mcp-server --stdio > ui/build/mcp-stdio.jsonl
           test "$(wc -l < ui/build/mcp-stdio.jsonl)" -eq 4
           grep -q '"supportedVersions"' ui/build/mcp-stdio.jsonl
-          grep -q '"protocolVersion":"2025-11-25"' ui/build/mcp-stdio.jsonl
-          grep -q '"resultType":"complete"' ui/build/mcp-stdio.jsonl
+          grep -Eq '"protocolVersion"[[:space:]]*:[[:space:]]*"2025-11-25"' ui/build/mcp-stdio.jsonl
+          grep -Eq '"resultType"[[:space:]]*:[[:space:]]*"complete"' ui/build/mcp-stdio.jsonl
           echo "MCP_STDIO_FRAMING_OK"
           {
             printf '%s\n' '{"jsonrpc":"2.0","id":5,"method":"ping"}'
@@ -124,7 +127,7 @@ jobs:
             printf '\n'
           } | ui/build/vy-mcp-server --stdio > ui/build/mcp-oversize.jsonl
           test "$(wc -l < ui/build/mcp-oversize.jsonl)" -eq 2
-          grep -q '"code":-32700' ui/build/mcp-oversize.jsonl
+          grep -Eq '"code"[[:space:]]*:[[:space:]]*-32700' ui/build/mcp-oversize.jsonl
           echo "MCP_OVERSIZE_FRAME_ERROR_OK"
 
       - name: Summarize MCP failure
@@ -134,5 +137,5 @@ jobs:
             echo "### MCP server checks failed"
             echo ""
             echo "The failing step and exact compiler/test output are in the preceding job logs."
-            echo "Reproduce locally: install FPC 3.2.2 + fp-units-fcl, then compile ui/tests/vy_mcp_selftest.lpr and ui/src/vy_mcp_server.lpr."
+            echo "Reproduce locally with the pinned FPC 3.3.1 action, then compile ui/tests/vy_mcp_selftest.lpr and ui/tests/vy_mcp_server_host.lpr."
           } >> "$GITHUB_STEP_SUMMARY"

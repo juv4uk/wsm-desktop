@@ -6,12 +6,13 @@
   на кожному запиті) і legacy initialize 2025-11-25 для старих клієнтів.
   Транспортний шар окремо обмежує рядки й передає сюди рівно одне повідомлення.
 
-  Перший інструмент v0: services.status (лише читання через локальний Shepherd socket).
+  Перший інструмент v0: services.status. Поки нативного реєстру служб немає,
+  виклик повертає явний код unavailable і не звертається до стороннього менеджера.
   Немає TCP/HTTP, shell чи запуску зовнішніх команд.
 }
 unit vy_mcp;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage utf8}
 
 interface
 
@@ -41,7 +42,7 @@ function McpHandle(const Message: string; var Session: TMcpSession): string;
 implementation
 
 uses
-  SysUtils, BaseUnix, Classes, fpjson, jsonparser, vy_shepherd;
+  SysUtils, BaseUnix, Classes, fpjson, jsonparser;
 
 function JsonBoundsOk(const S: string): Boolean;
 var
@@ -249,7 +250,7 @@ begin
     Result.Add('_meta', Meta);
     Meta := nil;
     Result.Add('instructions',
-      'Локальний сервер Вишні. У v0 доступний лише services.status (читання); мережевих транспортів і shell немає.');
+      'Контракт MCP для host-перевірок; services.status повертає unavailable до появи нативного реєстру служб.');
   except
     Result.Free;
     Result := nil;
@@ -298,8 +299,7 @@ begin
   Properties := nil;
   Schema.Add('additionalProperties', False);
   Tool.Add('name', 'services.status');
-  Tool.Add('description',
-    'Повертає лише стан служб Shepherd: назви, стани й кількість невдалих запусків. Не повертає журнальних повідомлень, нічого не запускає й не зупиняє.');
+  Tool.Add('description', 'Повертає стан служб лише через нативний реєстр; доки його не реалізовано, повертає unavailable.');
   Tool.Add('inputSchema', Schema);
   Schema := nil;
   Result := Tool;
@@ -427,40 +427,13 @@ begin
     Result.Add('structuredContent', Structured);
 end;
 
-function ServicesStatusResult: TJSONObject;
+function ToolErrorResult(const Code, MessageText: string): TJSONObject;
 var
-  L: TShList;
-  Err, Output: string;
-  I: LongInt;
-  Services: TJSONArray;
-  Structured, Item: TJSONObject;
+  Structured: TJSONObject;
 begin
-  Err := ShStatus(ShSocketPath, L);
-  if Err <> '' then
-    Exit(ToolTextResult('Не вдалося прочитати стан Shepherd: ' + Err, True));
-
-  ShSort(L);
-  Services := TJSONArray.Create;
-  Output := 'Служб у відповіді: ' + IntToStr(L.Total) + LineEnding;
-  for I := 0 to L.Count - 1 do
-  begin
-    Output := Output + ShLine(L.Item[I]) + LineEnding;
-    Item := TJSONObject.Create;
-    Item.Add('name', string(L.Item[I].Name));
-    Item.Add('status', string(L.Item[I].Status));
-    Item.Add('state', ShStateName(L.Item[I]));
-    Item.Add('enabled', L.Item[I].Enabled);
-    Item.Add('respawn', L.Item[I].Respawn);
-    Item.Add('oneShot', L.Item[I].OneShot);
-    Item.Add('transient', L.Item[I].Transient);
-    Item.Add('failures', L.Item[I].Failures);
-    Services.Add(Item);
-  end;
   Structured := TJSONObject.Create;
-  Structured.Add('count', L.Total);
-  Structured.Add('truncated', L.Total > L.Count);
-  Structured.Add('services', Services);
-  Result := ToolTextResult(Output, False, Structured);
+  Structured.Add('code', Code);
+  Result := ToolTextResult(MessageText, True, Structured);
 end;
 
 function ToolsListResult(Legacy: Boolean): TJSONObject;
@@ -726,21 +699,28 @@ begin
       end;
 
       if not ToolRequirement(ToolName, ToolRight, ToolWrite) or ToolWrite then
-        Exit(ResultReply(Id, ToolTextResult('Інструмент не зареєстрований у моделі прав.', True),
-          Version = McpProtocolCurrent));
+        Exit(ResultReply(Id, ToolErrorResult('not_registered',
+          'Інструмент не зареєстрований у моделі прав.'), Version = McpProtocolCurrent));
       if not LoadAgentAccess(AgentAccess, AccessError) then
-        Exit(ResultReply(Id, ToolTextResult('Профіль доступу не прочитано; інструмент закрито: ' + AccessError, True),
+        Exit(ResultReply(Id, ToolErrorResult('access_profile_unavailable',
+          'Профіль доступу не прочитано; інструмент закрито: ' + AccessError),
           Version = McpProtocolCurrent));
       Decision := AccessDecide(AgentAccess, ToolRight, False);
       case Decision of
         adDeny:
-          Exit(ResultReply(Id, ToolTextResult('Доступ до services.status заборонено профілем власника.', True),
+          Exit(ResultReply(Id, ToolErrorResult('access_denied',
+            'Доступ до services.status заборонено профілем власника.'),
             Version = McpProtocolCurrent));
         adAsk:
-          Exit(ResultReply(Id, ToolTextResult('services.status потребує підтвердження людини; канал підтвердження ще не підключений.', True),
+          Exit(ResultReply(Id, ToolErrorResult('confirmation_required',
+            'services.status потребує підтвердження людини; канал підтвердження ще не підключений.'),
             Version = McpProtocolCurrent));
       end;
-      Exit(ResultReply(Id, ServicesStatusResult, Version = McpProtocolCurrent));
+      { До появи нативного реєстру служб не звертаємося до Shepherd,
+        systemd чи зовнішнього менеджера служб. }
+      Exit(ResultReply(Id, ToolErrorResult('unavailable',
+        'Стан служб недоступний: нативний реєстр служб ще не реалізовано.'),
+        Version = McpProtocolCurrent));
     end;
 
     Exit(ErrorReply(Id, -32601, 'Method not found: ' + MethodName));

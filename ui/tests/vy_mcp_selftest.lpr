@@ -132,8 +132,12 @@ var
   Session, Other: TMcpSession;
   Reply, Request: string;
   Root, ResultObj, Meta, Tool, Info: TJSONObject;
-  Data: TJSONData;
+  Data, StructuredData: TJSONData;
+  ExpectedServiceCode: string;
 begin
+  ExpectedServiceCode := GetEnvironmentVariable('WSM_MCP_EXPECT_SERVICE_CODE');
+  if ExpectedServiceCode = '' then
+    ExpectedServiceCode := 'access_denied';
   McpSessionInit(Session);
   McpSessionInit(Other);
   TestAccessProfileFileHandling;
@@ -347,17 +351,14 @@ begin
   if Root <> nil then
   begin
     Data := Root.Find('result');
-    if (Data <> nil) and (Data.JSONType = jtObject) and
-       (TJSONObject(Data).Find('content') <> nil) and
-       (TJSONArray(TJSONObject(Data).Find('content')).Count > 0) then
-    begin
-      Tool := TJSONObject(TJSONArray(TJSONObject(Data).Find('content')).Items[0]);
-      Check('звужений профіль блокує services.status до звернення до Shepherd',
-        TJSONObject(Data).Get('isError', False) and
-        (Pos('заборонено', Tool.Get('text', '')) > 0));
-    end
-    else
-      Check('звужений профіль блокує services.status до звернення до Shepherd', False);
+    StructuredData := nil;
+    if (Data <> nil) and (Data.JSONType = jtObject) then
+      StructuredData := TJSONObject(Data).Find('structuredContent');
+    Check('services.status повертає очікуваний код доступу або стану',
+      (Data <> nil) and (Data.JSONType = jtObject) and
+      TJSONObject(Data).Get('isError', False) and
+      (StructuredData <> nil) and (StructuredData.JSONType = jtObject) and
+      (TJSONObject(StructuredData).Get('code', '') = ExpectedServiceCode));
     Root.Free;
   end;
 
