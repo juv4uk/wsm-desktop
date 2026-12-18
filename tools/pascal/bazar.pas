@@ -2955,6 +2955,7 @@ begin
           WriteLn('встановлено: ', Dest)
         else
           WriteLn('уже встановлено: ', Dest);
+        WriteLn('BAZAR_INSTALLED_PACKAGE_PATH=', Dest);
         if SignerKeyName <> '' then
           WriteLn('п╕дписав: ', SignerKeyName);
       end
