@@ -1,3 +1,6 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Перевіряє юніт koi8_u проти еталонної таблиці: усі 256 байтів,
+  а не вибірку. Вжиток: koi8_u_selftest ЕТАЛОН. }
 program koi8_u_selftest;
 {$mode objfpc}{$H-}
 uses koi8_u, SysUtils;

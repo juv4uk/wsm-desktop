@@ -1,3 +1,6 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Коло KOI8-U -> UTF-8 -> KOI8-U мусить збігтися, а символ поза
+  таблицею — дати ConversionOk=False, а не тиху підміну. }
 program koi8_u_roundtrip;
 {$mode objfpc}{$H-}
 uses koi8_u;
