@@ -1,0 +1,11 @@
+program RefuseCastDeref;
+type
+  PByte = ^Byte;
+var
+  B: Byte;
+  Q: QWord;
+begin
+  B := 7;
+  Q := QWord(@B);
+  B := PByte(Q)^;
+end.

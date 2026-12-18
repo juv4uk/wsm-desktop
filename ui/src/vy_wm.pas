@@ -223,6 +223,13 @@ type
     AppCmdId: array[0..AppCmdMax - 1] of LongInt;
   end;
 
+  { Вето на закриття вікна. Менеджер вікон НЕ знає, хто його
+    ставить: він не може імпортувати vy_editor (той імпортує його).
+    Тому рішення приходить гачком. Порожній гачок = можна закривати
+    (fail-open): без нього поведінка точно така, як була. }
+  TCloseGuard = function(var Wm: TWm; Idx: LongInt;
+    var Damage: TRegion): Boolean;
+
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
 function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''; AppId: LongInt = 0): Boolean;
 { Вікно з сіткою клітинок (Kind 6): розмір береться з сітки. }
@@ -393,6 +400,9 @@ procedure WmStarRelease(var Wm: TWm; var Damage: TRegion);
 procedure WmReveal(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 
 { Клавіатурні дії (стандартні команди, M2). Нічого не роблять, якщо вікон немає. }
+{ Поставити вето на закриття вікна. nil — зняти. }
+procedure WmSetCloseGuard(Guard: TCloseGuard);
+
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
 { Вікно програми App (останнє зверху): його номер або -1. }
 function WmFindApp(const Wm: TWm; App: LongInt): LongInt;
@@ -475,6 +485,15 @@ implementation
 
 uses
   vy_app;   { взаємне використання лише в реалізації: оголошення дій Командера }
+
+{ Змінна юніта, а не поле TWm: WmInit ініціалізує поля поштучно
+  й не робить FillChar, тож поле-покажчик у свіжому TWm було б
+  сміттям — і перший же хрестик стрибнув би на випадкову адресу. }
+var CloseGuard: TCloseGuard = nil;
+
+{ Оголошено наперед: вживається у трьох місцях вище за тіло. }
+function CloseAllowed(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean; forward;
 
 
 
@@ -1074,6 +1093,13 @@ begin
     Wm.TaskIds[Wm.TaskCount] := Wm.Win[I].Id;
     Inc(Wm.TaskCount);
   end;
+  { Порожній список не пояснював нічого: людина бачила порожню
+    рамку й не знала, чи це збій, чи справді немає вікон. Заглушка
+    не стає справжнім вікном: TaskCount лишається 0, тож «Закрити
+    вікно» на ній нічого не робить. }
+  if Wm.TaskCount = 0 then
+    DlgListAdd(Wm.TaskDlg, 0, '(немає відкритих вікон)');
+
   with Wm.TaskDlg.Ctl[0] do
   begin
     if Sel >= ItemCount then Sel := ItemCount - 1;
@@ -2502,7 +2528,12 @@ begin
       begin
         I := WinIndexById(Wm, Wm.TaskIds[Sel]);
         if I >= 0 then
-          RemoveWindow(Wm, I, Damage);
+        begin
+          { Тут закривається ДОВІЛЬНЕ вікно, не обовʼязково активне —
+            тому перевірка привʼязана до Idx, а не до активності. }
+          if CloseAllowed(Wm, I, Damage) then
+            RemoveWindow(Wm, I, Damage);
+        end;
         T := WinIndexById(Wm, Wm.TaskId);
         TaskFill(Wm);
         if T >= 0 then
@@ -2650,7 +2681,14 @@ begin
         Wm.FmDlg.Focus := 1;
         FmOpenDialog(Wm, Fm, 2, 168, 54, 'Нова тека', Damage);
       end;
-    cmFmUndo: Fm.Undo;
+    cmFmUndo:
+      { Undo повертає Boolean із самого початку — просто ніхто не дивився.
+        Коли скасовувати нічого, команда мовчала, і це виглядало як
+        «нічого не сталося». Тепер кажемо про це в смузі підсумку. }
+      if not Fm.Undo then
+        Fm.LastFailText := 'немає що скасовувати'
+      else
+        Fm.LastFailText := '';
     cmFmSwap: Fm.SwitchPanel;
     cmFmUp: Fm.Up(Fm.Active);
   else
@@ -4548,7 +4586,10 @@ begin
       if (Y >= 2) and (Y < 9) then
       begin
         if (X >= Right - 8) and (X < Right - 1) then
-          RemoveWindow(Wm, Wm.Count - 1, Damage)
+        begin
+          if CloseAllowed(Wm, Wm.Count - 1, Damage) then
+            RemoveWindow(Wm, Wm.Count - 1, Damage);
+        end
         else if (X >= Right - 16) and (X < Right - 9) then
           ToggleMax(Wm, Damage)
         else if (X >= Right - 24) and (X < Right - 17) then
@@ -4627,7 +4668,10 @@ begin
     if (X >= Win.X + Win.W - 11) and (X < Win.X + Win.W - 4) and
        (Y >= Win.Y + 1) and (Y < Win.Y + 8) then
     begin
-      RemoveWindow(Wm, Idx, Damage);
+      { Той самий захист, що й на cmClose. Без нього хрестик губив
+        незбережену роботу, а клавіатурний шлях — ні. }
+      if CloseAllowed(Wm, Idx, Damage) then
+        RemoveWindow(Wm, Idx, Damage);
       Exit;
     end;
     { кнопка «згорнути» }
@@ -4822,6 +4866,18 @@ begin
   DX := (Wm.ScreenW - W.W) div 2 - W.X;
   DY := MenuBarH + (Wm.ScreenH - MenuBarH - W.H) div 2 - W.Y;
   PanWindows(Wm, DX, DY, Damage);
+end;
+
+procedure WmSetCloseGuard(Guard: TCloseGuard);
+begin
+  CloseGuard := Guard;
+end;
+
+{ Чи дозволено закрити вікно Idx. Порожній гачок — дозволено. }
+function CloseAllowed(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean;
+begin
+  Result := (not Assigned(CloseGuard)) or CloseGuard(Wm, Idx, Damage);
 end;
 
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);

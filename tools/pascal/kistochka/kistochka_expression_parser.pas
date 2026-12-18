@@ -166,6 +166,7 @@ end;
 function ParseExpression(var P: TExpressionParser): TAstNodeId; forward;
 function ParseFactor(var P: TExpressionParser): TAstNodeId; forward;
 function ParseDesignator(var P: TExpressionParser): TAstNodeId; forward;
+function ParseSelectorsFrom(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId; forward;
 function ParseTermRest(var P: TExpressionParser;
   LeftId: TAstNodeId): TAstNodeId; forward;
 
@@ -236,6 +237,19 @@ begin
   Advance(P);
   if P.Failed then
     Exit;
+  Result := ParseSelectorsFrom(P, BaseId);
+end;
+
+{ Селектори .поле, [індекс], ^ після вже розібраної бази. }
+function ParseSelectorsFrom(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId;
+var
+  NameToken, DotToken, OpenToken, CloseToken, CaretToken: TToken;
+  BaseId, FieldId, IndexId, IndexNodeId: TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if P.Failed then
+    Exit;
+  BaseId := Base;
 
   while not P.Failed do
   begin
@@ -316,6 +330,29 @@ begin
   Result := BaseId;
 end;
 
+{ Розіменування результату виклику чи приведення: PByte(X)^. }
+function ParseDerefSuffix(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId;
+var
+  CaretToken: TToken;
+  NodeId: TAstNodeId;
+begin
+  Result := Base;
+  while not P.Failed and (P.Current.Kind = tkCaret) do
+  begin
+    CaretToken := P.Current;
+    Advance(P);
+    NodeId := NewNode(P, akDereferenceExpression,
+      P.Arena^.Nodes[Result].StartOffset - P.BaseOffset,
+      TokenEnd(CaretToken), 0, Ord(CaretToken.Kind));
+    AppendChild(P, NodeId, Result);
+    Result := NodeId;
+  end;
+  { PHw(X)^.Поле, PByte(X)[I]: після розіменування селектори тривають. }
+  if (not P.Failed) and ((P.Current.Kind = tkDot) or
+     (P.Current.Kind = tkLBracket)) then
+    Result := ParseSelectorsFrom(P, Result);
+end;
+
 function ParseFactorBody(var P: TExpressionParser): TAstNodeId;
 var
   Token, OpenToken: TToken;
@@ -347,7 +384,10 @@ begin
         if P.Failed then
           Exit;
         if P.Current.Kind = tkLParen then
+        begin
           ChildId := ParseCallSuffix(P, ChildId);
+          ChildId := ParseDerefSuffix(P, ChildId);   { @PHw(X)^.Поле }
+        end;
         if P.Failed then
           Exit;
         Result := NewNode(P, akUnaryExpression, Token.Offset,
@@ -361,11 +401,14 @@ begin
         if P.Failed then
           Exit;
         if P.Current.Kind = tkLParen then
+        begin
           Result := ParseCallSuffix(P, Result);
+          Result := ParseDerefSuffix(P, Result);
+        end;
       end;
 
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
-    tkBoolean, tkChar, tkPointer, tkPtrUInt:
+    tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType:
       begin
         Result := NewNode(P, akNamedType, Token.Offset,
           TokenEnd(Token), 0, Ord(Token.Kind));
@@ -373,7 +416,10 @@ begin
         if P.Failed then
           Exit;
         if P.Current.Kind = tkLParen then
-          Result := ParseCallSuffix(P, Result)
+        begin
+          Result := ParseCallSuffix(P, Result);
+          Result := ParseDerefSuffix(P, Result);
+        end
         else if P.Current.Kind <> tkRParen then
         begin
           SetFailure(P, epeUnexpectedToken);
@@ -393,6 +439,28 @@ begin
         Result := NewNode(P, akCharacterLiteral, Token.Offset,
           TokenEnd(Token), Token.NumberValue, 0);
         Advance(P);
+        { 'ab'#10 і #13#10: поруч записані літерали склеюються в рядок. }
+        if (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) then
+        begin
+          P.Arena^.Nodes[Result].Kind := akStringLiteral;
+          while (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) do
+          begin
+            P.Arena^.Nodes[Result].EndOffset := TokenEnd(P.Current) + P.BaseOffset;
+            Advance(P);
+          end;
+        end;
+      end;
+
+    tkString:
+      begin
+        Result := NewNode(P, akStringLiteral, Token.Offset,
+          TokenEnd(Token), 0, 0);
+        Advance(P);
+        while (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) do
+        begin
+          P.Arena^.Nodes[Result].EndOffset := TokenEnd(P.Current) + P.BaseOffset;
+          Advance(P);
+        end;
       end;
 
     tkTrue, tkFalse:
@@ -430,6 +498,7 @@ begin
         P.Arena^.Nodes[Result].StartOffset := OpenToken.Offset + P.BaseOffset;
         P.Arena^.Nodes[Result].EndOffset := TokenEnd(Token) + P.BaseOffset;
         Advance(P);
+        Result := ParseDerefSuffix(P, Result);     { (Base + Offset)^ }
       end;
 
   else
@@ -546,6 +615,66 @@ begin
   Result := LeftId;
 end;
 
+{ [a, b, lo..hi]: akExpression з OperatorCode tkLBracket; елементи — вирази
+  або akBinaryExpression з OperatorCode tkRange (діапазон). }
+function ParseSetLiteral(var P: TExpressionParser): TAstNodeId;
+var
+  SetId, ItemId, HighId, RangeId: TAstNodeId;
+  StartAt: LongInt;
+  First: Boolean;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if P.Failed then
+    Exit;
+  if P.Current.Kind <> tkLBracket then
+  begin
+    SetFailure(P, epeUnexpectedToken);
+    Exit;
+  end;
+  StartAt := P.Current.Offset;
+  SetId := NewNode(P, akExpression, StartAt, TokenEnd(P.Current), 0, Ord(tkLBracket));
+  Advance(P);
+  First := True;
+  while not P.Failed and (P.Current.Kind <> tkRBracket) do
+  begin
+    if not First then
+    begin
+      if P.Current.Kind <> tkComma then
+      begin
+        SetFailure(P, epeUnexpectedToken);
+        Exit;
+      end;
+      Advance(P);
+    end;
+    First := False;
+    ItemId := ParseSimpleExpression(P);
+    if P.Failed then
+      Exit;
+    if P.Current.Kind = tkRange then
+    begin
+      Advance(P);
+      HighId := ParseSimpleExpression(P);
+      if P.Failed then
+        Exit;
+      RangeId := NewNode(P, akBinaryExpression,
+        P.Arena^.Nodes[ItemId].StartOffset - P.BaseOffset,
+        P.Arena^.Nodes[HighId].EndOffset - P.BaseOffset, 0, Ord(tkRange));
+      AppendChild(P, RangeId, ItemId);
+      AppendChild(P, RangeId, HighId);
+      ItemId := RangeId;
+    end;
+    AppendChild(P, SetId, ItemId);
+  end;
+  if P.Failed or (P.Current.Kind <> tkRBracket) then
+  begin
+    SetFailure(P, epeUnexpectedToken);
+    Exit;
+  end;
+  P.Arena^.Nodes[SetId].EndOffset := TokenEnd(P.Current) + P.BaseOffset;
+  Advance(P);
+  Result := SetId;
+end;
+
 function ParseExpression(var P: TExpressionParser): TAstNodeId;
 var
   LeftId, RightId, ParentId: TAstNodeId;
@@ -558,7 +687,21 @@ begin
   LeftId := ParseSimpleExpression(P);
   if P.Failed then
     Exit;
-  if IsRelationalOperator(P.Current.Kind) then
+  if P.Current.Kind = tkIn then
+  begin
+    OperatorToken := P.Current;
+    Advance(P);
+    RightId := ParseSetLiteral(P);
+    if P.Failed then
+      Exit;
+    ParentId := NewNode(P, akBinaryExpression,
+      P.Arena^.Nodes[LeftId].StartOffset - P.BaseOffset,
+      P.Arena^.Nodes[RightId].EndOffset - P.BaseOffset, 0, Ord(OperatorToken.Kind));
+    AppendChild(P, ParentId, LeftId);
+    AppendChild(P, ParentId, RightId);
+    LeftId := ParentId;
+  end
+  else if IsRelationalOperator(P.Current.Kind) then
   begin
     OperatorToken := P.Current;
     Advance(P);
@@ -628,7 +771,11 @@ begin
     if not AstAppendChild(Arena, ParentId, Root) then
       SetAstFailure(P);
 
-  if not P.Failed and not AstValidate(Arena) then
+  { Арена спільна з парсером: для виразу всередині дерева (ParentId задано) повну
+    перевірку робить парсер один раз у кінці. Перевірка на кожен вираз була O(n)
+    по всій арені, тобто квадратичною за розміром файла. }
+  if not P.Failed and (ParentId = KISTOCHKA_AST_NO_NODE) and
+     not AstValidate(Arena) then
     SetAstFailure(P);
 
   if P.Failed then
