@@ -88,6 +88,17 @@ uses
 type
   TKoi8UString = type AnsiString(21866);
 
+function Utf8FromCodePoints(const Values: array of Word): UTF8String;
+var
+  UnicodeValue: UnicodeString;
+  I: LongInt;
+begin
+  SetLength(UnicodeValue, Length(Values));
+  for I := 0 to High(Values) do
+    UnicodeValue[I + 1] := WideChar(Values[I]);
+  Result := UTF8Encode(UnicodeValue);
+end;
+
 function TryEncodeKoi8U(const Value: UTF8String; out Encoded: TKoi8UString): Boolean;
 var
   UnicodeValue: UnicodeString;
@@ -898,15 +909,20 @@ begin
             CardTitleUtf8 := Utf8Title;
             if not TryEncodeKoi8U(CardTitleUtf8, Title) then
               raise ENar.Create('Package title is not representable in KOI8-U');
-            Detail := 'Package card valid: ' + BazarKoi8UToUtf8(Title);
+            Detail := Utf8FromCodePoints([$041A, $0430, $0440, $0442, $043A, $0430, $0020,
+              $0434, $0456, $0439, $0441, $043D, $0430, $003A, $0020]) +
+              BazarKoi8UToUtf8(Title);
           end
           else
-            Detail := 'No package.card';
+            Detail := Utf8FromCodePoints([$041D, $0435, $043C, $0430, $0454, $0020]) +
+              'package.card';
         except
           on E: Exception do
           begin
             Title := '';
-            Detail := 'Package card rejected: ' + E.Message;
+            Detail := Utf8FromCodePoints([$041A, $0430, $0440, $0442, $043A, $0430, $002F,
+              $0437, $043D, $0430, $0447, $043E, $043A, $003A, $0020,
+              $043F, $043E, $043C, $0438, $043B, $043A, $0430]);
           end;
         end;
         if not TryEncodeKoi8U(Detail, Summary) then
