@@ -218,7 +218,7 @@ end;
 procedure TestBadInitialization;
 begin
   AstInit(Arena, -1);
-  Check('в╕д'╓мна довжина джерела в╕дхиля╓ться',
+  Check('в╕д''╓мна довжина джерела в╕дхиля╓ться',
     Arena.Error = aeBadSourceLength);
   Check('п╕сля некоректно╖ ╕н╕ц╕ал╕зац╕╖ вузол не створю╓ться',
     AstNewNode(Arena, akProgram, 0, 0, 0, 0) = KISTOCHKA_AST_NO_NODE);

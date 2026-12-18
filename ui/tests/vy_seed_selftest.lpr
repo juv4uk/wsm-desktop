@@ -54,9 +54,9 @@ begin
   Check('с╕д 0 прийма╓ться', SeedApply(0));
   Check('с╕д 1 прийма╓ться', SeedApply(1));
   Check('с╕д SeedMax прийма╓ться', SeedApply(SeedMax));
-  Check('в╕д'╓мний с╕д в╕дхиля╓ться', not SeedApply(-1));
+  Check('в╕д''╓мний с╕д в╕дхиля╓ться', not SeedApply(-1));
   Check('с╕д понад SeedMax в╕дхиля╓ться', not SeedApply(SeedMax + 1));
-  Check('великий в╕д'╓мний с╕д в╕дхиля╓ться', not SeedApply(-2147483648));
+  Check('великий в╕д''╓мний с╕д в╕дхиля╓ться', not SeedApply(-2147483648));
 
   WriteLn('== Детерм╕нован╕сть ==');
 
@@ -88,7 +88,7 @@ begin
   N1 := SeedCellStars(0, 0, A);
   Check('к╕льк╕сть не перевищу╓ буфер', N1 <= Length(A),
     Format('%d > %d', [N1, Length(A)]));
-  Check('к╕льк╕сть не в╕д'╓мна', N1 >= 0);
+  Check('к╕льк╕сть не в╕д''╓мна', N1 >= 0);
 
   { Буфер з одного елемента не мусить переповнитись. }
   N2 := SeedCellStars(0, 0, Tiny);
@@ -105,9 +105,9 @@ begin
     Check('в╕дстань симетрична',
       SeedDistPc10(A[0], A[0].WX + 1000, A[0].WY) =
       SeedDistPc10(A[0], A[0].WX - 1000, A[0].WY));
-    Check('в╕дстань не в╕д'╓мна',
+    Check('в╕дстань не в╕д''╓мна',
       SeedDistPc10(A[0], A[0].WX + 999999, A[0].WY) >= 0);
-    Check('рядок з╕рки м╕стить ╕м'я',
+    Check('рядок з╕рки м╕стить ╕м''я',
       Pos(A[0].Name, SeedLine(A[0], 0, 0)) > 0);
   end
   else

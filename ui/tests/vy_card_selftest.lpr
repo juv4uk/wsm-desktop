@@ -159,7 +159,7 @@ begin
   Check('сп╕льна граматика прийма╓ точний ID', CardPackageIdValid('hello-1.0-0123456'));
   Check('сп╕льна граматика в╕дхиля╓ неповний хеш', not CardPackageIdValid('hello-1.0-123456'));
   Check('сп╕льна граматика в╕дхиля╓ в╕дсутню верс╕ю', not CardPackageIdValid('hello-0123456'));
-  Check('сп╕льна граматика в╕дхиля╓ ╕м'я довше 63 символ╕в',
+  Check('сп╕льна граматика в╕дхиля╓ ╕м''я довше 63 символ╕в',
         not CardPackageIdValid(StringOfChar('a', 64) + '-1-0123456'));
   Check('сп╕льна граматика в╕дхиля╓ верс╕ю довше 31 символа',
         not CardPackageIdValid('hello-' + StringOfChar('b', 32) + '-0123456'));

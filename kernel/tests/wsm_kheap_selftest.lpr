@@ -97,7 +97,7 @@ begin
   KHeapInit(@Arena, SizeOf(Arena));
   A := KGetMem(100);
   Check(KMemSize(A) >= 100, 'живий блок ма╓ правильний розм╕р');
-  Check(KMemSize(@ForeignByte) = 0, 'чужий вказ╕вник в╕дхилено без читання пам'ят╕');
+  Check(KMemSize(@ForeignByte) = 0, 'чужий вказ╕вник в╕дхилено без читання пам''ят╕');
   Check(KFreeMem(@ForeignByte) = 0, 'чужий вказ╕вник не потрапля╓ у free-list');
   Check(KMemSize(Pointer(1)) = 0, 'малий некоректний вказ╕вник в╕дхилено');
   Check(KFreeMem(Pointer(1)) = 0, 'малий некоректний вказ╕вник не зв╕льня╓ться');

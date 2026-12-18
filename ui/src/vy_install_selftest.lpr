@@ -203,7 +203,7 @@ begin
 
     OutputLines.Add('# SPDX-License-Identifier: LicenseRef-VOLNOSTI');
     OutputLines.Add('REPLAY: ' + Scenario);
-    OutputLines.Add('ТЕСТОВА ТРАСА (у пам'ят╕; не backend journal)');
+    OutputLines.Add('ТЕСТОВА ТРАСА (у пам''ят╕; не backend journal)');
     for I := 0 to Trace.Count - 1 do
       OutputLines.Add(IntToStr(I + 1) + '. ' + Trace[I]);
     OutputLines.Add('---');
@@ -287,7 +287,7 @@ begin
     end;
     if ShellFailures <> '' then
     begin
-      WriteLn(StdErr, 'Перев╕рка зв'язку з оболонкою:');
+      WriteLn(StdErr, 'Перев╕рка зв''язку з оболонкою:');
       WriteLn(StdErr, ShellFailures);
     end;
     Halt(1);

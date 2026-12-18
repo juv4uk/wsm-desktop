@@ -116,7 +116,7 @@ begin
   ActionB.Availability := aaDisabled;
   Check(not ActionRegistryRegister(Registry, ActionB, Error),
     'вимкнена д╕я без причини в╕дхиля╓ться');
-  ActionB.DisabledReason := 'потр╕бен вибраний об'╓кт';
+  ActionB.DisabledReason := 'потр╕бен вибраний об''╓кт';
   Check(ActionRegistryRegister(Registry, ActionB, Error),
     'вимкнена д╕я з поясненням ре╓стру╓ться');
   Check(not ActionCanRunInContext(ActionB, acDesk),

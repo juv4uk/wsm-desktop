@@ -79,7 +79,7 @@ begin
   Check('розм╕р: 1 М╕Б', PkgSizeText(1024 * 1024) = '1 М╕Б');
   Check('розм╕р: 445483000 це 425 М╕Б', PkgSizeText(445483000) = '425 М╕Б');
   Check('розм╕р: 1 Г╕Б', PkgSizeText(Int64(1024) * 1024 * 1024) = '1 Г╕Б');
-  Check('розм╕р: в╕д'╓мне не лиша╓ться в╕д'╓мним', PkgSizeText(-5) = '0 Б');
+  Check('розм╕р: в╕д''╓мне не лиша╓ться в╕д''╓мним', PkgSizeText(-5) = '0 Б');
 end;
 
 procedure TestNormalize;

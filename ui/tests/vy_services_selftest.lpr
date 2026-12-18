@@ -140,7 +140,7 @@ begin
 
   Check('в╕кно служб в╕дкрива╓ться',
     AppOpen(Wm, ServiceApp, Damage));
-  Check('д╕я оновлення прив'язана до меню',
+  Check('д╕я оновлення прив''язана до меню',
     MenuHasAction(ServiceApp, 'Оновити стан служб'));
   DispatchRefresh;
   Check('команда проходить Крону до зчитувача',
@@ -196,7 +196,7 @@ begin
   Action.Contexts := [acWindow];
   Check('тестову д╕ю звичайно╖ програми оголошено',
     AppActionRegister(OtherApp, Action, SourceError));
-  Check('д╕я програми без обробника не може бути прив'язана як зовн╕шня',
+  Check('д╕я програми без обробника не може бути прив''язана як зовн╕шня',
     not AppActionBind(OtherApp, 'blocked.empty', 'Файл', nil));
 
   WriteLn('vy_services_selftest: checks=', Checks,

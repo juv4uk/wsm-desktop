@@ -259,7 +259,7 @@ begin
   if not AppKronaConnectSource(Source, [Spec], Me,
     @ExecuteKeyboardAction, RegErr) then
   begin
-    Err := 'д╕ю клав╕атури не п╕д'╓днано до Крони: ' + RegErr;
+    Err := 'д╕ю клав╕атури не п╕д''╓днано до Крони: ' + RegErr;
     Exit;
   end;
   KeyboardSource := Source;
