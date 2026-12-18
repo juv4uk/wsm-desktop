@@ -46,6 +46,7 @@ selftest: build/install-text-selftest \
 	build/install-evidence-selftest \
 	build/install-pkgs-selftest \
 	build/editor-selftest \
+	build/editbuf-selftest \
 	build/fpc-diag-selftest \
 	build/editor-build-selftest \
 	build/packages-selftest \
@@ -81,6 +82,7 @@ selftest: build/install-text-selftest \
 	build/install-evidence-selftest --selftest
 	build/install-pkgs-selftest --selftest
 	build/editor-selftest --selftest
+	build/editbuf-selftest
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
 	build/app-selftest
@@ -276,6 +278,10 @@ build/wsm-kernel-path-check: ../tools/pascal/wsm_kernel_path_check.pas
 build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
+
+build/editbuf-selftest: tests/vy_editbuf_selftest.lpr src/vy_editbuf.pas src/vy_editfile.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editbuf-selftest tests/vy_editbuf_selftest.lpr
 
 build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
 	mkdir -p build
