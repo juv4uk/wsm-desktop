@@ -18,6 +18,7 @@ var
   SingleConnectSpec: array[0..0] of TActionSpec;
   KernelSource, DeviceSource, ServiceSource, AppSource, BadSource: TActionSource;
   Action: TActionSpec;
+  SavedExecutor: TActionExecutorEntry;
   Error: TActionError;
   Checks, Failures: LongInt;
   ActionIndex, LastActionIndex, LastOwner, LastExecutor: LongInt;
@@ -244,6 +245,63 @@ begin
     ActionSourceDisconnect(Actions, Executors, DeviceSource,
       ActionsRemoved, ExecutorRemoved, Error) and
     (ActionsRemoved = 0) and (not ExecutorRemoved));
+
+  SavedExecutor := Executors.Items[1];
+  Executors.Items[1] := Executors.Items[0];
+  Calls := 0;
+  Check('повторне джерело робить реєстр виконавців недійсним для виклику',
+    ActionDispatch(Actions, Executors, KernelSource,
+      'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
+  Check('неоднозначний реєстр не викликає жодного виконавця', Calls = 0);
+  Check('неоднозначний реєстр блокує від''єднання до зміни дій',
+    (not ActionSourceDisconnect(Actions, Executors, KernelSource,
+      ActionsRemoved, ExecutorRemoved, Error)) and
+    (Actions.Count = 3) and (Executors.Count = 2) and
+    (ActionsRemoved = 0) and (not ExecutorRemoved));
+  Check('реєстрація блокується для неоднозначного реєстру',
+    (not ActionExecutorRegister(Executors, ServiceSource, 66,
+      @ExecuteService, Error)) and (Executors.Count = 2));
+  Executors.Items[1] := SavedExecutor;
+
+  SavedExecutor := Executors.Items[0];
+  Executors.Items[0].Execute := nil;
+  Calls := 0;
+  Check('порожній запис виконавця робить реєстр недійсним для виклику',
+    ActionDispatch(Actions, Executors, KernelSource,
+      'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
+  Check('порожній виконавець не викликає стороннього коду', Calls = 0);
+  Check('порожній виконавець блокує від''єднання до зміни дій',
+    (not ActionSourceDisconnect(Actions, Executors, KernelSource,
+      ActionsRemoved, ExecutorRemoved, Error)) and
+    (Actions.Count = 3) and (Executors.Count = 2) and
+    (ActionsRemoved = 0) and (not ExecutorRemoved));
+  Executors.Items[0] := SavedExecutor;
+
+  SavedExecutor := Executors.Items[0];
+  Executors.Items[0].OwnerContext := -1;
+  Calls := 0;
+  Check('від''ємний контекст у записі робить реєстр недійсним',
+    ActionDispatch(Actions, Executors, KernelSource,
+      'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
+  Check('від''ємний контекст блокує від''єднання без часткової зміни',
+    (not ActionSourceDisconnect(Actions, Executors, KernelSource,
+      ActionsRemoved, ExecutorRemoved, Error)) and
+    (Actions.Count = 3) and (Executors.Count = 2) and
+    (ActionsRemoved = 0) and (not ExecutorRemoved));
+  Executors.Items[0] := SavedExecutor;
+
+  SavedExecutor := Executors.Items[0];
+  Executors.Items[0].Source := BadSource;
+  Calls := 0;
+  Check('некоректне джерело в записі робить реєстр недійсним',
+    ActionDispatch(Actions, Executors, KernelSource,
+      'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
+  Check('некоректне джерело блокує від''єднання без часткової зміни',
+    (not ActionSourceDisconnect(Actions, Executors, KernelSource,
+      ActionsRemoved, ExecutorRemoved, Error)) and
+    (Actions.Count = 3) and (Executors.Count = 2) and
+    (ActionsRemoved = 0) and (not ExecutorRemoved));
+  Executors.Items[0] := SavedExecutor;
 
   ActionRegistryInit(AtomicActions);
   ActionExecutorRegistryInit(AtomicExecutors);
