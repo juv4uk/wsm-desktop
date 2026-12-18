@@ -5880,8 +5880,6 @@ procedure DeclareTypes(Section: TAstNodeId);
 var
   Declaration, Name, TypeNode: TAstNodeId;
   D, FwdIndex: LongInt;
-  FwdAddress: PtrInt;
-  FwdLength: LongInt;
 begin
   if Current >= 0 then
   begin
@@ -6287,8 +6285,9 @@ begin
     if Operation = Ord(tkOut) then
       Operation := Ord(tkVar);
     TypeNode := Tree^.Nodes[Child].LastChild;
-    { Відкритий масив приймаємо лише за значенням або const: писати в
-      нього через `var` означало б міняти сам вказівник викликача. }
+    { Відкритий масив у параметрі: будь-який режим (значення, const, var,
+      out) означає те саме, що й у FPC — передається вказівник на дані
+      викликача, тож окремої семантики немає. }
     if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
        (Tree^.Nodes[TypeNode].Value = KISTOCHKA_ARRAY_OPEN) then
     begin
