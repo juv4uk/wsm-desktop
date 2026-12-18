@@ -83,14 +83,14 @@ begin
       Check(Ord(UnicodeText[Index + 1]) = ExpectedCodePoints[Index],
         'FPC KOI8-U mapping at anchor byte ' + IntToStr(ExpectedBytes[Index]));
 
-  Utf8Bytes := UTF8String(Payload);
+  Utf8Bytes := Payload;
   Check(StringCodePage(Utf8Bytes) = Utf8CodePage,
     'FPC conversion marks boundary output as UTF-8');
-  UnicodeFromUtf8 := UnicodeString(Utf8Bytes);
+  UnicodeFromUtf8 := Utf8Bytes;
   Check(UnicodeFromUtf8 = UnicodeText,
     'KOI8-U to UTF-8 boundary preserves the same Unicode text');
 
-  RoundTrip := TKoi8UString(Utf8Bytes);
+  RoundTrip := Utf8Bytes;
   Check(StringCodePage(RoundTrip) = Koi8UCodePage,
     'FPC conversion returns the explicit KOI8-U codepage');
   Check(Length(RoundTrip) = Length(ExpectedBytes),
