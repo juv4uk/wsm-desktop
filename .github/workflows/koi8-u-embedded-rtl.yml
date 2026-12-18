@@ -15,8 +15,12 @@ on:
   pull_request:
     paths:
       - ".github/workflows/koi8-u-embedded-rtl.yml"
+      - ".github/workflows/fpc-build.yml"
+      - "kernel/build-uefi-image.sh"
+      - "scripts/apt-drop-microsoft.sh"
       - "scripts/probe-koi8u-embedded-rtl.sh"
       - "kernel/tests/koi8u_embedded_*_probe.lpr"
+      - "tools/pascal/koi8_u_charset_api_selftest.pas"
   workflow_dispatch:
 
 permissions:
@@ -39,7 +43,7 @@ jobs:
           set -euo pipefail
           scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl
           test "$(fpc -iV)" = "3.2.2"
           out="$RUNNER_TEMP/koi8u-charset-api-3.2.2"
           mkdir -p "$out"
