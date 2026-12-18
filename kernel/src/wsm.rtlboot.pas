@@ -19,13 +19,17 @@ unit wsm.rtlboot;
 
 interface
 
+function WsmRtlBootKoi8USelfTest: Boolean;
+
 implementation
 
 { heapmgr тут лише для порядку: його тягне sysutils, і він ставить свій диспетчер
   памяті у своїй initialization. Названий тут, він виконується раніше, а наш після. }
 uses
   heapmgr,
-  wsm.kheap;
+  wsm.kheap,
+  fpwidestring,
+  cpkoi8_u;
 
 const
   HeapBytes = 16 * 1024 * 1024;
@@ -71,42 +75,64 @@ begin
   Result := True;
 end;
 
-{ Перетворення рядків. У вільному RTL їх нема (порожні вказівники), а SysUtils кличе їх,
-  щойно шлях чи текст міняє кодування. У ядрі однобайтовий рядок це завжди UTF-8. }
-procedure KernelUnicodeToAnsi(Source: PUnicodeChar; var Dest: RawByteString;
-  CodePage: TSystemCodePage; Len: SizeInt);
-var
-  Size: SizeUInt;
-begin
-  SetLength(Dest, Len * 3);
-  if Len <= 0 then
-    Exit;
-  Size := UnicodeToUtf8(PAnsiChar(Pointer(Dest)), Length(Dest) + 1, Source, Len);
-  if Size > 0 then
-    SetLength(Dest, Size - 1)
-  else
-    SetLength(Dest, 0);
-  SetCodePage(Dest, CodePage, False);
-end;
+type
+  { Explicitly tagged KOI8-U string. The encoding table and conversions are
+    supplied by the standard FPC cpkoi8_u + fpwidestring units. }
+  TKoi8UString = type AnsiString(21866);
 
-procedure KernelAnsiToUnicode(Source: PAnsiChar; CodePage: TSystemCodePage;
-  var Dest: UnicodeString; Len: SizeInt);
+function WsmRtlBootKoi8USelfTest: Boolean;
 var
-  Size: SizeUInt;
+  Source, RoundTrip: TKoi8UString;
+  Decoded: UnicodeString;
+  I: SizeInt;
 begin
-  SetLength(Dest, Len);
-  if Len <= 0 then
+  Result := False;
+
+  if (DefaultSystemCodePage <> 21866) or
+     (DefaultFileSystemCodePage <> 21866) or
+     (DefaultRTLFileSystemCodePage <> 21866) then
     Exit;
-  Size := Utf8ToUnicode(PUnicodeChar(Pointer(Dest)), Length(Dest) + 1, Source, Len);
-  if Size > 0 then
-    SetLength(Dest, Size - 1)
-  else
-    SetLength(Dest, 0);
+
+  { Exercise every byte, including NUL, all Ukrainian letters, graphics,
+    mathematical characters and the final byte $FF. }
+  SetLength(Source, 256);
+  for I := 0 to 255 do
+    Source[I + 1] := AnsiChar(I);
+
+  if StringCodePage(Source) <> 21866 then
+    Exit;
+
+  Decoded := UnicodeString(Source);
+  if Length(Decoded) <> 256 then
+    Exit;
+
+  { RFC 2319 anchors, including the verified B4 -> U+0404 erratum. }
+  if Ord(Decoded[$80 + 1]) <> $2500 then Exit;
+  if Ord(Decoded[$96 + 1]) <> $221A then Exit;
+  if Ord(Decoded[$A4 + 1]) <> $0454 then Exit;
+  if Ord(Decoded[$A6 + 1]) <> $0456 then Exit;
+  if Ord(Decoded[$A7 + 1]) <> $0457 then Exit;
+  if Ord(Decoded[$AD + 1]) <> $0491 then Exit;
+  if Ord(Decoded[$B4 + 1]) <> $0404 then Exit;
+  if Ord(Decoded[$B6 + 1]) <> $0406 then Exit;
+  if Ord(Decoded[$B7 + 1]) <> $0407 then Exit;
+  if Ord(Decoded[$BD + 1]) <> $0490 then Exit;
+
+  RoundTrip := TKoi8UString(Decoded);
+  if StringCodePage(RoundTrip) <> 21866 then
+    Exit;
+  if Length(RoundTrip) <> 256 then
+    Exit;
+
+  for I := 0 to 255 do
+    if Ord(RoundTrip[I + 1]) <> I then
+      Exit;
+
+  Result := True;
 end;
 
 var
   Manager: TThreadManager;
-  Strings: TUnicodeStringManager;
 
 initialization
   KHeapInit(@Heap, HeapBytes);
@@ -129,8 +155,9 @@ initialization
   Manager.RTLEventWaitFor := @NoEventAction;
   Manager.RTLEventWaitForTimeout := @NoEventWait;
   SetThreadManager(Manager);
-  GetUnicodeStringManager(Strings);
-  Strings.Unicode2AnsiMoveProc := @KernelUnicodeToAnsi;
-  Strings.Ansi2UnicodeMoveProc := @KernelAnsiToUnicode;
-  SetUnicodeStringManager(Strings);
+  { Keep one internal text page. fpwidestring + cpkoi8_u perform the
+    conversions; no kernel-local conversion callbacks or mapping table. }
+  DefaultSystemCodePage := 21866;
+  DefaultFileSystemCodePage := 21866;
+  DefaultRTLFileSystemCodePage := 21866;
 end.
