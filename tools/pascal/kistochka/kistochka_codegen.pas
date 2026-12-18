@@ -161,6 +161,10 @@ type
     IsAsm: Boolean;
     { Оголошена forward, тіла ще нема: Position = -1, виклики чекають на виправлення. }
     IsForward: Boolean;
+    { Заголовок зареєстрував прохід заголовків; тіло ще не згенероване.
+      Тримає вузол-власника, щоб прохід тіл упізнав свій запис, а справжній
+      дубль імені — ні. }
+    StubNode: TAstNodeId;
     { Результат-запис повертається через прихований вказівник }
     ResultByRef: Boolean;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
@@ -6000,15 +6004,38 @@ begin
   end;
 end;
 
-procedure CompileRoutine(Node: TAstNodeId);
+{ HasBody оголошено нижче; заголовок мусить знати про тіло вже тут. }
+function HasBody(Routine: TAstNodeId): Boolean; forward;
+
+{ Чи є в підпрограмі асемблерне тіло. Заготівка мусить знати конвенцію
+  виклику до появи тіла: Invoke читає IsAsm. }
+function HasAsmBody(Routine: TAstNodeId): Boolean;
 var
-  Name, Child, Part, TypeNode, Body: TAstNodeId;
-  I, Count, FrameSlots, Operation, SavedCurrent, SavedLocalCount: LongInt;
-  Symbol: TSymbol;
+  Child: TAstNodeId;
+begin
+  HasAsmBody := False;
+  Child := Tree^.Nodes[Routine].FirstChild;
+  while Child >= 0 do
+  begin
+    if Tree^.Nodes[Child].Kind = akAssemblerStatement then
+      Exit(True);
+    Child := Tree^.Nodes[Child].NextSibling;
+  end;
+end;
+
+{ Оголошує підпрограму в таблиці Routines, не генеруючи тіла: Position = -1,
+  адресу поставить прохід тіл. Викликається двічі — проходом заголовків
+  (щоб виклик підпрограми, оголошеної нижче, мав куди виправитись) і
+  проходом тіл. }
+function DeclareRoutineHeader(Node: TAstNodeId; var FrameSlots: LongInt): LongInt;
+var
+  Name, Child, Part, TypeNode: TAstNodeId;
+  Count, Operation: LongInt;
   D: LongInt;
-  IsForwardDecl, Resolving: Boolean;
+  IsForwardDecl: Boolean;
   ForwardOffset, ForwardLength: LongInt;
 begin
+  DeclareRoutineHeader := -1;
   if RoutineCount >= KISTOCHKA_MAX_ROUTINES then
   begin
     Fail(ceTooLarge, Node);
@@ -6022,14 +6049,18 @@ begin
     Exit;
   end;
   IsForwardDecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0;
-  { Тіло підпрограми, раніше оголошеної forward, займає її місце в таблиці. }
+  { Тіло підпрограми, раніше оголошеної forward, і тіло, чий заголовок уже
+    зареєстрував прохід заголовків, займають наявний слот. Справжній дубль
+    імені має інший вузол-власник, тож сюди не потрапляє. }
   NameSpan(Name, ForwardOffset, ForwardLength);
   Current := FindOwnRoutine(ForwardOffset, ForwardLength);
-  if (Current >= 0) and Routines[Current].IsForward and not IsForwardDecl then
-    Resolving := True
+  if (Current >= 0) and not IsForwardDecl and
+     (Routines[Current].IsForward or (Routines[Current].StubNode = Node)) then
+  begin
+    { Слот заготівки вже є — лише заповнюємо його. }
+  end
   else
   begin
-    Resolving := False;
     if TakenInModule(Name) then
     begin
       Fail(ceDuplicateName, Name);
@@ -6040,28 +6071,18 @@ begin
   end;
   NameAddress(Name, Routines[Current].Offset, Routines[Current].Length);
   Routines[Current].Module := CompilingModule;
-  Routines[Current].Position := Size;
-  Routines[Current].IsForward := IsForwardDecl;
-  if IsForwardDecl then
-    Routines[Current].Position := -1;
+  { Тіла ще нема: адресу поставить прохід тіл. }
+  Routines[Current].Position := -1;
+  { Заголовок в interface без тіла — така сама обіцянка, як forward. }
+  Routines[Current].IsForward := IsForwardDecl or not HasBody(Node);
+  Routines[Current].StubNode := Node;
   Routines[Current].IsFunction :=
     Tree^.Nodes[Node].OperatorCode = Ord(tkFunction);
   Routines[Current].ResultType := ttNone;
   Routines[Current].ResultDesc := 0;
   Routines[Current].ParameterCount := 0;
-  Routines[Current].IsAsm := False;
-  if Resolving then
-    for I := 0 to CallFixCount - 1 do
-      if CallFixRoutine[I] = Current then
-        Patch(CallFixPosition[I], Size - (CallFixPosition[I] + 4));
-  LocalCount := 0;
-  LoopCount := 0;
-  LoopNest := 0;
-  BreakCount := 0;
-  ContinueCount := 0;
-  FrameSlots := 0;
-  AsmRoutine := False;
-  Body := -1;
+  { Конвенцію виклику заготівка мусить знати до появи тіла: Invoke читає IsAsm. }
+  Routines[Current].IsAsm := HasAsmBody(Node);
   { cdecl і stdcall приймає парсер, але ABI ще нема: мовчки зібрати
     власною конвенцією означало б зламати зовнішнього викликача. }
   if (Tree^.Nodes[Node].Value and
@@ -6139,7 +6160,33 @@ begin
       ResultSlot := -8;
     end;
   end;
+  DeclareRoutineHeader := Current;
+end;
 
+procedure CompileRoutine(Node: TAstNodeId);
+var
+  Name, Child, Part, TypeNode, Body: TAstNodeId;
+  I, Count, FrameSlots, Operation, SavedCurrent, SavedLocalCount: LongInt;
+  Symbol: TSymbol;
+  D: LongInt;
+  IsForwardDecl: Boolean;
+begin
+  LocalCount := 0;
+  LoopCount := 0;
+  LoopNest := 0;
+  BreakCount := 0;
+  ContinueCount := 0;
+  FrameSlots := 0;
+  AsmRoutine := False;
+  Body := -1;
+  Current := DeclareRoutineHeader(Node, FrameSlots);
+  if (Failure <> ceNone) or (Current < 0) then
+  begin
+    Current := -1;
+    Exit;
+  end;
+  Name := Tree^.Nodes[Node].FirstChild;
+  IsForwardDecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0;
   if IsForwardDecl then
   begin
     { Лише заголовок: код і локальні з'являться разом із тілом. }
@@ -6147,7 +6194,11 @@ begin
     Current := -1;
     Exit;
   end;
-
+  Routines[Current].Position := Size;
+  { Виклики, зроблені до появи тіла, тепер мають адресу. }
+  for I := 0 to CallFixCount - 1 do
+    if CallFixRoutine[I] = Current then
+      Patch(CallFixPosition[I], Size - (CallFixPosition[I] + 4));
   { Останній аргумент лежить найближче: [rbp+16]. }
   Count := 0;
   Part := Tree^.Nodes[Name].NextSibling;
@@ -6178,6 +6229,13 @@ begin
     end;
     Part := Tree^.Nodes[Part].NextSibling;
   end;
+  Body := -1;
+  Child := Tree^.Nodes[Name].NextSibling;
+  while (Child >= 0) and (Tree^.Nodes[Child].Kind = akParameter) do
+    Child := Tree^.Nodes[Child].NextSibling;
+  if Routines[Current].IsFunction then
+    Child := Tree^.Nodes[Child].NextSibling;
+
   Body := -1;
 
   while (Child >= 0) and (Failure = ceNone) do
@@ -6511,21 +6569,52 @@ begin
       Failure := ceUnknownName;
       Exit;
     end;
+  { Прохід 1: типи, константи й заголовки підпрограм. Без нього виклик
+    підпрограми, оголошеної нижче, не мав би адреси в таблиці Routines. }
   Child := Tree^.Nodes[Root].FirstChild;
   while (Child >= 0) and (Failure = ceNone) do
   begin
     case Tree^.Nodes[Child].Kind of
       akIdentifier: if IsProgram and (ProgramName < 0) then ProgramName := Child;
-      akVarSection: DeclareVariables(Child, Unused);
       akConstSection: DeclareConstants(Child);
       akTypeSection: DeclareTypes(Child);
       akRoutineDeclaration:
         { Заголовок в interface без тіла — лише обіцянка. }
         if HasBody(Child) or
-           ((Tree^.Nodes[Child].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0) then
-          CompileRoutine(Child)
+           ((Tree^.Nodes[Child].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0) or
+           not IsProgram then
+        begin
+          Unused := 0;
+          Current := DeclareRoutineHeader(Child, Unused);
+          Current := -1;
+        end
         else if IsProgram then
           Fail(ceUnsupported, Child);
+      akVarSection, akCompoundStatement: ;   { їх бере прохід 2 }
+    else
+      Fail(ceUnsupported, Child);
+    end;
+    Child := Tree^.Nodes[Child].NextSibling;
+  end;
+
+  { Прохід 2: змінні, тіла й головна програма. akVarSection навмисно тут:
+    глобальна змінна, оголошена нижче, не має стати видимою тілу вище
+    (refuse_later_global). }
+  Unused := 0;
+  Child := Tree^.Nodes[Root].FirstChild;
+  while (Child >= 0) and (Failure = ceNone) do
+  begin
+    case Tree^.Nodes[Child].Kind of
+      akVarSection: DeclareVariables(Child, Unused);
+      akIdentifier, akConstSection, akTypeSection: ;   { уже в проході 1 }
+      akRoutineDeclaration:
+        if HasBody(Child) then
+          CompileRoutine(Child)
+        else if (Tree^.Nodes[Child].Value and KISTOCHKA_ROUTINE_FORWARD) = 0 then
+        begin
+          if IsProgram then
+            Fail(ceUnsupported, Child);
+        end;
       akCompoundStatement:
         if IsProgram then
           Body := Child
@@ -6620,8 +6709,9 @@ begin
     EmitExit;
     FlushPool;
     { forward без тіла: виклики лишилися б без адреси. }
+    { Виклик без адреси: forward або заголовок, чиє тіло не з'явилось. }
     for M := 0 to CallFixCount - 1 do
-      if Routines[CallFixRoutine[M]].IsForward then
+      if Routines[CallFixRoutine[M]].Position < 0 then
         Failure := ceUnknownName;
   end;
 
