@@ -200,8 +200,8 @@ end;
 var
   K, Real: LongInt;
 begin
-  Load('tools/pascal/kistochka/GRAMMAR.md', Grammar);
-  Load('tools/pascal/kistochka/kistochka_parser.pas', Parser);
+  Load('kistochka/GRAMMAR.md', Grammar);
+  Load('kistochka/kistochka_parser.pas', Parser);
   CollectRefs(Grammar);
   CollectDefs(Parser);
 
