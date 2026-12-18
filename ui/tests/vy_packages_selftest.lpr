@@ -207,12 +207,10 @@ var
   Damage: TRegion;
   D: PDialog;
   OtherDialog: TDialog;
-  MenuFound: Boolean;
   QueueApp, QueueCmd, BeforeDisabledInstallCalls,
   BeforeDisabledListCalls: LongInt;
   Registry, DesktopRegistry: TActionRegistry;
   Action: TActionSpec;
-  I: LongInt;
 
 begin
   Checks := 0;
