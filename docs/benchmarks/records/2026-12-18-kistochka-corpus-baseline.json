@@ -1,0 +1,68 @@
+{
+  "schema_version": "1",
+  "id": "2026-12-18-kistochka-corpus-baseline",
+  "date_utc": "2026-12-18T00:00:00Z",
+  "series": "kistochka-corpus",
+  "methodology_id": "corpus-besttime-v0",
+  "subject": "kistochka",
+  "status": "partial",
+  "commit": "fd58cb0b4144f06b15b4daa521e6a341cf3d7432",
+  "ci": {
+    "run_url": "https://github.com/juv4uk/wsm-desktop/actions/runs/50240616860",
+    "job_id": "154952059736",
+    "workflow": "Free Pascal build"
+  },
+  "environment": {
+    "runner": "GitHub-hosted Linux runner",
+    "arch": "x86_64",
+    "os": "linux",
+    "cpu": null,
+    "virtualization": "physical",
+    "frequency_pinned": null,
+    "notes": null
+  },
+  "toolchain": {
+    "compiler": "Кісточка, зібрана FPC 3.3.1",
+    "compiler_build": "джерела FPC d180d7182c",
+    "flags": null
+  },
+  "workload": {
+    "name": "корпусний вимір",
+    "corpus": "kernel/src/*.pas",
+    "files": 25,
+    "command": "make -C tools/pascal kistochka-corpus-bench"
+  },
+  "params": {
+    "repetitions": 3,
+    "aggregation": "best-per-file",
+    "discarded_first_run": false
+  },
+  "results": [
+    { "metric": "sum_of_best_times", "value": 51.0, "unit": "ms", "stat": "total", "state": "measured", "note": "стара версія скрипту: найкращий час кожного файла" },
+    { "metric": "slowest_file_wsm.kernel_irq.pas", "value": 3.0, "unit": "ms", "stat": "best", "state": "measured", "note": "wsm.vmmouse.pas, wsm.serial.pas, wsm.scene_bridge.pas, wsm.runtime.pas - по 2 мс" }
+  ],
+  "quality": {
+    "files_total": 25,
+    "files_accepted": 24,
+    "files_stable": null,
+    "rejected": ["1 файл із 25 не прийнято; назву й діагностику старий скрипт не зберіг"],
+    "noise": null
+  },
+  "comparability": {
+    "comparable_with": [],
+    "not_comparable_reason": "Агрегування best-per-file, а не медіана; будь-які пізніші медіани з цією точкою не порівнювані. Сам журнал це прямо зазначає."
+  },
+  "raw": {
+    "path": "docs/performance/KISTOCHKA-BENCHMARKS.md",
+    "sha256": "56969e82113f427d77d95f0d8492090882d709eeaf3bb14754ba86a253bcafef",
+    "facts": { "CORPUS_BENCH": "files=25 accepted=24 total_ms=51 runs=3" }
+  },
+  "provenance": {
+    "reconstructed": true,
+    "source_paths": ["docs/performance/KISTOCHKA-BENCHMARKS.md"],
+    "confidence": "high",
+    "notes": "Сирого логу CI немає в репозиторії; єдиний рядок цитується в журналі. stable/files не друкувався, тому null (unknown), не нуль."
+  },
+  "conclusion": "Перша корпусна точка відліку, не доказ прискорення. 24 з 25 файлів прийнято, відмову не діагностовано.",
+  "next_action": "Нова серія з медіанами і збереженням назв відмов"
+}
