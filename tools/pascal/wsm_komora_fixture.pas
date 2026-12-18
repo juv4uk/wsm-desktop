@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ wsm_komora_fixture: я┌п╣я│я┌п╬п╡я√ п╢п╣я─п╣п╡п╟ п©п╟п╨п╣я┌я√п╡ п╢п╩я▐ б╚п п╬п╪п╬я─п╦б╩ (я│п╟п╪п╬я┌п╣я│я┌ я√ я┘п╬я│я┌п╬п╡п╦п╧ я√п╫я│я┌я─я┐п╪п╣п╫я┌). }
+{ wsm_komora_fixture: тестов╕ дерева пакет╕в для ~Комори~ (самотест ╕ хостовий ╕нструмент). }
 {$mode objfpc}{$H+}
 unit wsm_komora_fixture;
 

@@ -17,69 +17,69 @@ begin
   Root := '/tmp/wsm-files-test';
   ForceDirectories(Root);
   T := TStringList.Create;
-  T.Text := 'п©я─п╦п╡я√я┌' + #10;
+  T.Text := 'прив╕т' + #10;
   T.SaveToFile(Root + '/a.txt');
   T.Free;
 
   WasiFilesInit(F, Root);
-  WriteLn('== п╒п╟п╠п╩п╦я├я▐ я└п╟п╧п╩я√п╡ WASI ==');
+  WriteLn('== Таблиця файл╕в WASI ==');
 
   Fd := WasiFileOpen(F, 'a.txt');
-  Check('п╡я√п╢п╨я─п╦я┌п╦п╧ п╢п╣я│п╨я─п╦п©я┌п╬я─ п╪п╟я■ п╡я√п╢п╨я─п╦я┌п╦п╧ п╥п╟п©п╦я│', WasiFileIsOpen(F, Fd));
-  Check('п╡я√п╢п╨я─п╦я┌я┌я▐ п╢п╟я■ п╢п╣я│п╨я─п╦п©я┌п╬я─ >= 3', Fd >= 3);
+  Check('в╕дкритий дескриптор ма╓ в╕дкритий запис', WasiFileIsOpen(F, Fd));
+  Check('в╕дкриття да╓ дескриптор >= 3', Fd >= 3);
   N := WasiFileRead(F, Fd, 100, D);
-  Check('п©я─п╬я┤п╦я┌п╟п╫п╬ 13 п╠п╟п╧я┌', N = 13);
-  Check('п╡п╪я√я│я┌ п©я─п╟п╡п╦п╩я▄п╫п╦п╧', D = 'п©я─п╦п╡я√я┌' + #10);
-  Check('п©п╬п╡я┌п╬я─п╫п╣ я┤п╦я┌п╟п╫п╫я▐ Б─■ 0', WasiFileRead(F, Fd, 100, D) = 0);
-  Check('seek п╫п╟ 0', WasiFileSeek(F, Fd, 0, 0) = 0);
-  Check('п©я√я│п╩я▐ seek я┤п╦я┌п╟я■я┌я▄я│я▐ п╥п╫п╬п╡я┐', WasiFileRead(F, Fd, 100, D) = 13);
-  Check('п╥п╟п╨я─п╦я┌я┌я▐', WasiFileClose(F, Fd) = 0);
-  Check('п©я√я│п╩я▐ п╥п╟п╨я─п╦я┌я┌я▐ Б─■ п©п╬п╪п╦п╩п╨п╟', WasiFileRead(F, Fd, 10, D) < 0);
-  Check('п╥п╟п╨я─п╦я┌п╦п╧ п╢п╣я│п╨я─п╦п©я┌п╬я─ п╫п╣ я■ п╡я√п╢п╨я─п╦я┌п╦п╪', not WasiFileIsOpen(F, Fd));
+  Check('прочитано 13 байт', N = 13);
+  Check('вм╕ст правильний', D = 'прив╕т' + #10);
+  Check('повторне читання - 0', WasiFileRead(F, Fd, 100, D) = 0);
+  Check('seek на 0', WasiFileSeek(F, Fd, 0, 0) = 0);
+  Check('п╕сля seek чита╓ться знову', WasiFileRead(F, Fd, 100, D) = 13);
+  Check('закриття', WasiFileClose(F, Fd) = 0);
+  Check('п╕сля закриття - помилка', WasiFileRead(F, Fd, 10, D) < 0);
+  Check('закритий дескриптор не ╓ в╕дкритим', not WasiFileIsOpen(F, Fd));
 
-  Check('п╡п╦я┘я√п╢ п╥п╟ п╨п╬я─я√п╫я▄ Б─■ п╡я√п╢п╪п╬п╡п╟',
+  Check('вих╕д за кор╕нь - в╕дмова',
     WasiFileOpen(F, '../etc/passwd') < 0);
-  Check('п╟п╠я│п╬п╩я▌я┌п╫п╦п╧ Б─■ п╡я√п╢п╪п╬п╡п╟', WasiFileOpen(F, '/etc/passwd') < 0);
-  Check('п╫п╣п╪п╟я■ я└п╟п╧п╩я┐ Б─■ п╡я√п╢п╪п╬п╡п╟', WasiFileOpen(F, 'nope.txt') < 0);
+  Check('абсолютний - в╕дмова', WasiFileOpen(F, '/etc/passwd') < 0);
+  Check('нема╓ файлу - в╕дмова', WasiFileOpen(F, 'nope.txt') < 0);
 
   WasiFilesCloseAll(F);
 
-  { п╫п╣я√п╫я√я├я√п╟п╩я√п╥п╬п╡п╟п╫п╟ я┌п╟п╠п╩п╦я├я▐ п╫п╣ п╪п╟я■ п╫я√я┤п╬пЁп╬ п╡я√п╢п╨я─п╦п╡п╟я┌п╦ }
-  { Default() п╬п╠п╫я┐п╩я▐я■ п╨п╬я─п╣п╨я┌п╫п╬, п╥п╬п╨я─п╣п╪п╟ п╨п╣я─п╬п╡п╟п╫я√ п©п╬п╩я▐. FillChar я┌я┐я┌
-    п╫п╣ пЁп╬п╢п╦я┌я▄я│я▐: п╡я√п╫ п©я│я┐я■ п©п╬я│п╦п╩п╟п╫п╫я▐ п╫п╟ я─я▐п╢п╬п╨, я√ п©п╟п╢я√п╫п╫я▐ я│я┌п╟п╩п╬я│я▄ п╠п╦
-    п©я─п╦ п╥п╟п╡п╣я─я┬п╣п╫п╫я√ п©я─п╬пЁя─п╟п╪п╦, п╟ п╫п╣ п╡ п©п╣я─п╣п╡я√я─я├я√. }
+  { не╕н╕ц╕ал╕зована таблиця не ма╓ н╕чого в╕дкривати }
+  { Default() обнуля╓ коректно, зокрема керован╕ поля. FillChar тут
+    не годиться: в╕н псу╓ посилання на рядок, ╕ пад╕ння сталось би
+    при завершенн╕ програми, а не в перев╕рц╕. }
   F := Default(TWasiFiles);
-  Check('я│п╪я√я┌я┌я▐ п╡ я┌п╟п╠п╩п╦я├я√ Б─■ п╡я√п╢п╪п╬п╡п╟, п╫п╣ п©п╟п╢я√п╫п╫я▐',
+  Check('см╕ття в таблиц╕ - в╕дмова, не пад╕ння',
     WasiFileOpen(F, 'a.txt') < 0);
-  Check('я┤п╦я┌п╟п╫п╫я▐ п╥я√ я│п╪я√я┌я┌я▐ Б─■ п╡я√п╢п╪п╬п╡п╟',
+  Check('читання з╕ см╕ття - в╕дмова',
     WasiFileRead(F, 3, 10, D) < 0);
 
-  { п╡п╦п╢п╟я┤п╟ я┌п╣п╨п╦ я┤п╣я─п╣п╥ я┘п╬я│я┌ }
+  { видача теки через хост }
   H := Default(TWasiHost);
-  Check('п╡п╦п╢п╟я┤п╟ п╫п╟я▐п╡п╫п╬я≈ я┌п╣п╨п╦', WasiHostGrantDir(H, Root));
-  Check('п╨п╬я─я√п╫я▄ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬', H.Files.Root = Root);
-  Check('п╡п╦п╢п╟я┤п╟ п╫п╣-я┌п╣п╨п╦ Б─■ п╡я√п╢п╪п╬п╡п╟', not WasiHostGrantDir(H, Root + '/nope'));
+  Check('видача наявно╖ теки', WasiHostGrantDir(H, Root));
+  Check('кор╕нь встановлено', H.Files.Root = Root);
+  Check('видача не-теки - в╕дмова', not WasiHostGrantDir(H, Root + '/nope'));
 
-  { п≈п╟п©п╦я│ я┬п╩я▐я┘я┐ я│п╟п╪ п©п╬ я│п╬п╠я√ п╫п╣ п╡п╦п╢п╟я■ я└п╟п╧п╩п╬п╡я┐ capability. }
+  { Запис шляху сам по соб╕ не вида╓ файлову capability. }
   H := Default(TWasiHost);
-  H.Files.Root := '/tmp/п╫п╣п╪п╟-я┌п╟п╨п╬я≈-я┌п╣п╨п╦-xyz';
-  Check('п╫п╣я√я│п╫я┐я▌я┤п╦п╧ п╨п╬я─я√п╫я▄ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ path_open',
+  H.Files.Root := '/tmp/нема-тако╖-теки-xyz';
+  Check('не╕снуючий кор╕нь не в╕дкрива╓ path_open',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
-  Check('п╫п╣я√я│п╫я┐я▌я┤п╦п╧ п╨п╬я─я√п╫я▄ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ fd_tell',
+  Check('не╕снуючий кор╕нь не в╕дкрива╓ fd_tell',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
   H.Files.Root := Root;
-  Check('п╥п╟п©п╦я│ п╫п╟я▐п╡п╫п╬пЁп╬ п╨п╬я─п╣п╫я▐ п╠п╣п╥ я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я≈ п╫п╣ п╡п╦п╢п╟я■ path_open',
+  Check('запис наявного кореня без ╕н╕ц╕ал╕зац╕╖ не вида╓ path_open',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
-  Check('п╥п╟п©п╦я│ п╫п╟я▐п╡п╫п╬пЁп╬ п╨п╬я─п╣п╫я▐ п╠п╣п╥ я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я≈ п╫п╣ п╡п╦п╢п╟я■ fd_tell',
+  Check('запис наявного кореня без ╕н╕ц╕ал╕зац╕╖ не вида╓ fd_tell',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
-  Check('я▐п╡п╫п╟ п╡п╦п╢п╟я┤п╟ п╨п╬я─п╣п╫я▐ я√п╫я√я├я√п╟п╩я√п╥я┐я■ capability', WasiHostGrantDir(H, Root));
-  Check('я√п╫я√я├я√п╟п╩я√п╥п╬п╡п╟п╫п╦п╧ п╨п╬я─я√п╫я▄ п╡п╦п╥п╫п╟я■я┌я▄я│я▐ capability', WasiFilesHasRoot(H.Files));
-  Check('п╡п╦п╢п╟п╫п╦п╧ п╨п╬я─я√п╫я▄ п╡я√п╢п╨я─п╦п╡п╟я■ path_open',
+  Check('явна видача кореня ╕н╕ц╕ал╕зу╓ capability', WasiHostGrantDir(H, Root));
+  Check('╕н╕ц╕ал╕зований кор╕нь визна╓ться capability', WasiFilesHasRoot(H.Files));
+  Check('виданий кор╕нь в╕дкрива╓ path_open',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') >= 0);
-  Check('п╡п╦п╢п╟п╫п╦п╧ п╨п╬я─я√п╫я▄ п╡я√п╢п╨я─п╦п╡п╟я■ fd_tell',
+  Check('виданий кор╕нь в╕дкрива╓ fd_tell',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') >= 0);
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Fails]));
-  if Fails > 0 then begin WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL'); Halt(1); end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Fails]));
+  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

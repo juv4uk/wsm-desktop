@@ -1,22 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  п÷п╩п╟п╫ я┐я│я┌п╟п╫п╬п╡п╨п╦ п╥ п╪п╟п╫я√я└п╣я│я┌п╟ Bazar (#1652): п╩п╦я┬п╣ п■п░п²п├.
+  План установки з ман╕феста Bazar (#1652): лише ДАН╤.
 
-  п²я√я┤п╬пЁп╬ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ п╧ п╫п╣ п©п╦я┬п╣: п╫я√ п╬п╠я─п╟п╥, п╫я√ п©я─п╦я│я┌я─я√п╧. п▓я┘я√п╢ я├п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫я√ я└п╟п╨я┌п╦ (я├я√п╩я▄-п╬п╠я─п╟п╥,
-  я≈я≈ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄, п©я─п╬я┬п╦п╡п╨п╟, п╨п╩п╟я│ п©я─п╬я├п╣я│п╬я─п╟, п©п╣я─п╣п╡я√я─п╣п╫я√ п©п╟п╨п╣я┌п╦), п╡п╦я┘я√п╢ я├п╣ п╨п╟п╫п╬п╫я√я┤п╫п╦п╧ я┌п╣п╨я│я┌ п©п╩п╟п╫я┐
-  я┌п╟ п╧п╬пЁп╬ SHA-256. п·п╢п╫п╟п╨п╬п╡я√ п╡я┘п╬п╢п╦ п╢п╟я▌я┌я▄ п╠п╟п╧я┌-я√п╢п╣п╫я┌п╦я┤п╫п╦п╧ п©п╩п╟п╫; п╠я┐п╢я▄-я▐п╨п╦п╧ я┘п╦п╠п╫п╦п╧, п╫п╣п©п╬п╡п╫п╦п╧ я┤п╦
-  п╢п╡п╬п╥п╫п╟я┤п╫п╦п╧ п╡я┘я√п╢ я├п╣ п╡я√п╢п╪п╬п╡п╟ п╥ п©я─п╦я┤п╦п╫п╬я▌, п╟ п╫п╣ п©я─п╦п©я┐я┴п╣п╫п╫я▐.
+  Н╕чого не в╕дкрива╓ й не пише: н╕ образ, н╕ пристр╕й. Вх╕д це п╕дтверджен╕ факти (ц╕ль-образ,
+  ╖╖ ╕дентичн╕сть, прошивка, клас процесора, перев╕рен╕ пакети), вих╕д це канон╕чний текст плану
+  та його SHA-256. Однаков╕ входи дають байт-╕дентичний план; будь-який хибний, неповний чи
+  двозначний вх╕д це в╕дмова з причиною, а не припущення.
 
-  п÷п╬я─я▐п╢п╬п╨ п╡я√п╢п╪п╬п╡ я√п╢п╣ п╡я√п╢ п╫п╟п╧п╫п╣п╠п╣п╥п©п╣я┤п╫я√я┬п╬пЁп╬: я│п©п╣я─я┬я┐ я├я√п╩я▄ (п╠п╩п╬п╨п╬п╡п╦п╧ п©я─п╦я│я┌я─я√п╧ я√ п╫п╣-п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩
-  п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐ п╢п╬ п╡я│я▄п╬пЁп╬ я√п╫я┬п╬пЁп╬), п╢п╟п╩я√ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄, п╟п©п╟я─п╟я┌п╫я√ я└п╟п╨я┌п╦, я─п╬п╥п╪я√я─, п©п╟п╨п╣я┌п╦.
+  Порядок в╕дмов ╕де в╕д найнебезпечн╕шого: спершу ц╕ль (блоковий пристр╕й ╕ не-звичайний файл
+  в╕дхиляються до всього ╕ншого), дал╕ ╕дентичн╕сть, апаратн╕ факти, розм╕р, пакети.
 
-  п≈пЁп╬п╢п╟ п©я─п╦п╡'я▐п╥п╟п╫п╟ п╢п╬ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√ я├я√п╩я√ п╒п░ digest я┌п╬я┤п╫п╬пЁп╬ п©п╩п╟п╫я┐, п╟ п╫п╣ п╢п╬ я─я▐п╢п╨п╟ я┬п╩я▐я┘я┐: п╥п╪я√п╫п╟
-  п╫п╬я│я√я▐, п╧п╬пЁп╬ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√ я┤п╦ п©п╩п╟п╫я┐ я─п╬п╠п╦я┌я▄ я│я┌п╟я─я┐ п╥пЁп╬п╢я┐ п╫п╣п╢я√п╧я│п╫п╬я▌. п╓п╟п╥п╦ п╧п╢я┐я┌я▄ я│я┌я─п╬пЁп╬ п©п╬ п©п╬я─я▐п╢п╨я┐
-  (observe, plan, consent, apply, verify): п©п╬я│я┌я┐п╪п╬п╡п╦ п©п╣я─п╣п╡я√я─я▐я▌я┌я▄я│я▐ п╩п╦я┬п╣ п©я√я│п╩я▐ п╢я√я≈.
+  Згода прив'язана до ╕дентичност╕ ц╕л╕ ТА digest точного плану, а не до рядка шляху: зм╕на
+  нос╕я, його ╕дентичност╕ чи плану робить стару згоду нед╕йсною. Фази йдуть строго по порядку
+  (observe, plan, consent, apply, verify): постумови перев╕ряються лише п╕сля д╕╖.
 
-  п°п╬п╢я┐п╩я▄ п╫п╣ я│п╨п╩п╟п╢п╟я■ п╨п╬п╪п╟п╫п╢ п╥п╟п©п╦я│я┐ п╧ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ п╤п╬п╢п╫п╬пЁп╬ п©я─п╦я│я┌я─п╬я▌. Writer (#1653) п╪я┐я│п╦я┌я▄
-  п╡п╦п╨п╩п╦п╨п╟я┌п╦ InstallPlanMayApply п©п╣я─п╣п╢ п╠я┐п╢я▄-я▐п╨п╦п╪ п╥п╟п©п╦я│п╬п╪; п╥п╟п©п╦я│ п╢п╬п╥п╡п╬п╩п╣п╫п╬ п╩п╦я┬п╣ я┐ п╥п╡п╦я┤п╟п╧п╫я√ я└п╟п╧п╩п╦-п╬п╠я─п╟п╥п╦.
+  Модуль не склада╓ команд запису й не в╕дкрива╓ жодного пристрою. Writer (#1653) мусить
+  викликати InstallPlanMayApply перед будь-яким записом; запис дозволено лише у звичайн╕ файли-образи.
 }
 {$mode objfpc}{$H+}
 unit bazar_install_plan;
@@ -32,18 +32,18 @@ const
 
 type
   TPlanPackage = record
-    Id: string;          { я√п╪'я▐-п╡п╣я─я│я√я▐-7hex }
-    Sha256: string;      { hex, SHA-256 п╫п╣я│я┌п╦я│п╫п╣п╫п╬пЁп╬ NAR }
-    Size: Int64;         { NarSize, п╠п╟п╧я┌п╦ }
+    Id: string;          { ╕м'я-верс╕я-7hex }
+    Sha256: string;      { hex, SHA-256 нестисненого NAR }
+    Size: Int64;         { NarSize, байти }
   end;
 
   TPlanInput = record
-    TargetPath: string;        { я└п╟п╧п╩-п╬п╠я─п╟п╥; п╠п╩п╬п╨п╬п╡п╦п╧ п©я─п╦я│я┌я─я√п╧ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ }
-    TargetIdentity: string;    { п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╦п╧ я└п╟п╨я┌ п©я─п╬ я├я√п╩я▄, п╫п╣ basename я┬п╩я▐я┘я┐ }
+    TargetPath: string;        { файл-образ; блоковий пристр╕й в╕дхиля╓ться }
+    TargetIdentity: string;    { п╕дтверджений факт про ц╕ль, не basename шляху }
     TargetSizeBytes: Int64;
-    Firmware: string;          { uefi п╟п╠п╬ bios }
+    Firmware: string;          { uefi або bios }
     CpuLevel: Byte;            { 1..4 }
-    HwReportConfirmed: Boolean; { я└п╟п╨я┌п╦ п╥ wsm.hwreport я│п©я─п╟п╡п╢я√ п╬я┌я─п╦п╪п╟п╫п╬ }
+    HwReportConfirmed: Boolean; { факти з wsm.hwreport справд╕ отримано }
     ManifestGeneration: Int64;
     ManifestSha256: string;
     PackageCount: LongInt;
@@ -51,7 +51,7 @@ type
   end;
 
   TInstallPlan = record
-    Text: string;              { п╨п╟п╫п╬п╫я√я┤п╫п╦п╧ я┌п╣п╨я│я┌, я─я▐п╢п╨п╦ я┤п╣я─п╣п╥ #10 }
+    Text: string;              { канон╕чний текст, рядки через #10 }
     Digest: string;            { 'sha256:' + 64 hex }
     TargetIdentity: string;
     TargetPath: string;
@@ -60,25 +60,25 @@ type
 
   TPlanPhase = (ppObserved, ppPlanned, ppConsented, ppApplied, ppVerified);
 
-{ п÷п╬я─п╬п╤п╫я√п╧ ErrorText п╫п╣ п╠я┐п╡п╟я■ п©я─п╦ False. Plan п©п╬я─п╬п╤п╫я√п╧ п©я─п╦ п╡я√п╢п╪п╬п╡я√. }
+{ Порожн╕й ErrorText не бува╓ при False. Plan порожн╕й при в╕дмов╕. }
 function InstallPlanBuild(const Input: TPlanInput; out Plan: TInstallPlan;
   out ErrorText: string): Boolean;
 
-{ п╒п╬п╨п╣п╫ п╥пЁп╬п╢п╦: SHA-256 п╡я√п╢ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√ я├я√п╩я√ п╧ digest п©п╩п╟п╫я┐. }
+{ Токен згоди: SHA-256 в╕д ╕дентичност╕ ц╕л╕ й digest плану. }
 function InstallPlanConsent(const Plan: TInstallPlan; const CurrentIdentity: string): string;
 function InstallPlanConsentValid(const Plan: TInstallPlan; const CurrentIdentity,
   Token: string): Boolean;
 
-{ п═я√п╡п╫п╬ п╫п╟я│я┌я┐п©п╫п╟ я└п╟п╥п╟; п©я─п╬п©я┐я│п╨ я√ п©п╬п╡п╣я─п╫п╣п╫п╫я▐ п╫п╟п╥п╟п╢ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐. }
+{ Р╕вно наступна фаза; пропуск ╕ повернення назад в╕дхиляються. }
 function InstallPlanAdvance(var Phase: TPlanPhase; Next: TPlanPhase;
   out ErrorText: string): Boolean;
 
-{ п└п╢п╦п╫я√ п╡п╬я─п╬я┌п╟ п©п╣я─п╣п╢ п╥п╟п©п╦я│п╬п╪: я└п╟п╥п╟ б╚п╥пЁп╬п╢я┐ п╢п╟п╫п╬б╩, п╥пЁп╬п╢п╟ я┤п╦п╫п╫п╟ п╢п╩я▐ п÷п·п╒п·п╖п²п·п┤ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√ я├я√п╩я√,
-  digest п©п╩п╟п╫я┐ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я┌п╦п╪, я┴п╬ п©п╬п╨п╟п╥п╟п╫п╬. п├п╫п╟п╨я┬п╣ п╥п╟п©п╦я│ п╥п╟п╠п╬я─п╬п╫п╣п╫п╬. }
+{ ╢дин╕ ворота перед записом: фаза ~згоду дано~, згода чинна для ПОТОЧНО╥ ╕дентичност╕ ц╕л╕,
+  digest плану зб╕га╓ться з тим, що показано. ╤накше запис заборонено. }
 function InstallPlanMayApply(const Plan: TInstallPlan; Phase: TPlanPhase;
   const CurrentIdentity, Token, ShownDigest: string; out ErrorText: string): Boolean;
 
-{ п╕я√п╩я▄-п╬п╠я─п╟п╥ п╪п╬п╤п╫п╟ я┌я√п╩я▄п╨п╦ я▐п╨ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩: я┤п╦ я│я┘п╬п╤п╦п╧ я┬п╩я▐я┘ п╫п╟ п©я─п╦я│я┌я─я√п╧. }
+{ Ц╕ль-образ можна т╕льки як звичайний файл: чи схожий шлях на пристр╕й. }
 function InstallPlanPathIsDevice(const Path: string): Boolean;
 
 implementation
@@ -112,7 +112,7 @@ function ValidId(const Id: string): Boolean;
 var
   I: LongInt;
 begin
-  { я√п╪'я▐-п╡п╣я─я│я√я▐-7hex: п╩я√я┌п╣я─п╦, я├п╦я└я─п╦, . _ + - ; п╫п╣ п©п╬я─п╬п╤п╫я■, п╫п╣ п©я─п╦я┘п╬п╡п╟п╫п╦п╧ }
+  { ╕м'я-верс╕я-7hex: л╕тери, цифри, . _ + - ; не порожн╓, не прихований }
   Result := (Length(Id) >= 9) and (Length(Id) <= 99) and (Id[1] <> '.') and (Id[1] <> '-');
   if not Result then
     Exit;
@@ -157,54 +157,54 @@ begin
   Plan.TargetPath := '';
   Plan.PackageCount := 0;
 
-  { 1. п╕я√п╩я▄. }
+  { 1. Ц╕ль. }
   if Input.TargetPath = '' then
   begin
-    ErrorText := 'я├я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬';
+    ErrorText := 'ц╕ль не обрано';
     Exit;
   end;
   if HasControl(Input.TargetPath) then
   begin
-    ErrorText := 'я┬п╩я▐я┘ я├я√п╩я√ п╪я√я│я┌п╦я┌я▄ п╨п╣я─я┐п╡п╟п╩я▄п╫я√ я│п╦п╪п╡п╬п╩п╦';
+    ErrorText := 'шлях ц╕л╕ м╕стить керувальн╕ символи';
     Exit;
   end;
   if InstallPlanPathIsDevice(Input.TargetPath) then
   begin
-    ErrorText := 'я├я√п╩я▄ б╚' + Input.TargetPath +
-      'б╩ я│я┘п╬п╤п╟ п╫п╟ п©я─п╦я│я┌я─я√п╧: п©п╩п╟п╫ я│п╨п╩п╟п╢п╟я▌я┌я▄ п╩п╦я┬п╣ п╢п╩я▐ я└п╟п╧п╩п╟-п╬п╠я─п╟п╥я┐';
+    ErrorText := 'ц╕ль ~' + Input.TargetPath +
+      '~ схожа на пристр╕й: план складають лише для файла-образу';
     Exit;
   end;
   if (Pos('/../', '/' + Input.TargetPath + '/') > 0) or
      (Input.TargetPath[Length(Input.TargetPath)] in ['/', '\']) then
   begin
-    ErrorText := 'я┬п╩я▐я┘ я├я√п╩я√ п╪п╟я■ п╠я┐я┌п╦ я┌п╬я┤п╫п╦п╪ я└п╟п╧п╩п╬п╪ п╠п╣п╥ б╚..б╩ я√ п╠п╣п╥ п╨я√п╫я├п╣п╡п╬пЁп╬ я─п╬п╥п╢я√п╩я▄п╫п╦п╨п╟';
+    ErrorText := 'шлях ц╕л╕ ма╓ бути точним файлом без ~..~ ╕ без к╕нцевого розд╕льника';
     Exit;
   end;
   if (Input.TargetIdentity = '') or HasControl(Input.TargetIdentity) or
      (Length(Input.TargetIdentity) > 200) then
   begin
-    ErrorText := 'я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ я├я√п╩я√ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╟';
+    ErrorText := '╕дентичн╕сть ц╕л╕ не п╕дтверджена';
     Exit;
   end;
 
-  { 2. п░п©п╟я─п╟я┌п╫я√ я└п╟п╨я┌п╦. }
+  { 2. Апаратн╕ факти. }
   if (Input.Firmware <> 'uefi') and (Input.Firmware <> 'bios') then
   begin
-    ErrorText := 'п©я─п╬я┬п╦п╡п╨п╟ п╫п╣п╡я√п╢п╬п╪п╟: п©п╬я┌я─я√п╠п╫п╬ uefi п╟п╠п╬ bios';
+    ErrorText := 'прошивка нев╕дома: потр╕бно uefi або bios';
     Exit;
   end;
   if not Input.HwReportConfirmed then
   begin
-    ErrorText := 'п╟п©п╟я─п╟я┌п╫п╬пЁп╬ п╥п╡я√я┌я┐ п╫п╣п╪п╟: п©п╩п╟п╫я┐ п╫п╣ я│п╨п╩п╟п╢п╣п╫п╬ (NOT_VERIFIED)';
+    ErrorText := 'апаратного зв╕ту нема: плану не складено (NOT_VERIFIED)';
     Exit;
   end;
   if (Input.CpuLevel < 1) or (Input.CpuLevel > 4) then
   begin
-    ErrorText := 'п╨п╩п╟я│ п©я─п╬я├п╣я│п╬я─п╟ п╫п╣п╡я√п╢п╬п╪п╦п╧: п©п╬я┌я─я√п╠п╫п╬ 1..4';
+    ErrorText := 'клас процесора нев╕домий: потр╕бно 1..4';
     Exit;
   end;
 
-  { 3. п═п╬п╥п╪я√я─ я√ я─п╬п╥п╨п╩п╟п╢п╨п╟. }
+  { 3. Розм╕р ╕ розкладка. }
   if Input.Firmware = 'bios' then
     Cursor := 1 + PlanBiosBootMib
   else
@@ -212,25 +212,25 @@ begin
   if (Input.TargetSizeBytes <= 0) or
      (Input.TargetSizeBytes < (Int64(PlanMinRootMib) + Cursor) * 1024 * 1024) then
   begin
-    ErrorText := 'я├я√п╩я▄ п╥п╟п╪п╟п╩п╟: п©п╬я┌я─я√п╠п╫п╬ я┴п╬п╫п╟п╧п╪п╣п╫я┬п╣ ' + IntToStr(PlanMinRootMib + Cursor) + ' п°я√п▒';
+    ErrorText := 'ц╕ль замала: потр╕бно щонайменше ' + IntToStr(PlanMinRootMib + Cursor) + ' М╕Б';
     Exit;
   end;
   RootBytes := Input.TargetSizeBytes - Int64(Cursor) * 1024 * 1024;
 
-  { 4. п°п╟п╫я√я└п╣я│я┌ я√ п©п╟п╨п╣я┌п╦. }
+  { 4. Ман╕фест ╕ пакети. }
   if Input.ManifestGeneration < 1 then
   begin
-    ErrorText := 'п©п╬п╨п╬п╩я√п╫п╫я▐ п╪п╟п╫я√я└п╣я│я┌п╟ п╪п╟я■ п╠я┐я┌п╦ п╡я√п╢ 1';
+    ErrorText := 'покол╕ння ман╕феста ма╓ бути в╕д 1';
     Exit;
   end;
   if not IsHex64(Input.ManifestSha256) then
   begin
-    ErrorText := 'SHA-256 п╪п╟п╫я√я└п╣я│я┌п╟ п╪п╟я■ п╠я┐я┌п╦ 64 hex п╪п╟п╩п╦п╪п╦ п╩я√я┌п╣я─п╟п╪п╦';
+    ErrorText := 'SHA-256 ман╕феста ма╓ бути 64 hex малими л╕терами';
     Exit;
   end;
   if (Input.PackageCount < 1) or (Input.PackageCount > PlanPackageMax) then
   begin
-    ErrorText := 'п╨я√п╩я▄п╨я√я│я┌я▄ п©п╟п╨п╣я┌я√п╡ п╪п╟я■ п╠я┐я┌п╦ 1..' + IntToStr(PlanPackageMax);
+    ErrorText := 'к╕льк╕сть пакет╕в ма╓ бути 1..' + IntToStr(PlanPackageMax);
     Exit;
   end;
   Sum := 0;
@@ -241,22 +241,22 @@ begin
     begin
       if not ValidId(Id) then
       begin
-        ErrorText := 'п©п╟п╨п╣я┌ ' + IntToStr(I + 1) + ': п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ ID';
+        ErrorText := 'пакет ' + IntToStr(I + 1) + ': некоректний ID';
         Exit;
       end;
       if not IsHex64(Sha256) then
       begin
-        ErrorText := Id + ': SHA-256 п╪п╟я■ п╠я┐я┌п╦ 64 hex п╪п╟п╩п╦п╪п╦ п╩я√я┌п╣я─п╟п╪п╦';
+        ErrorText := Id + ': SHA-256 ма╓ бути 64 hex малими л╕терами';
         Exit;
       end;
       if (Size < 1) or (Size > PlanPackageSizeMax) then
       begin
-        ErrorText := Id + ': я─п╬п╥п╪я√я─ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ 1..' + UIntText(PlanPackageSizeMax);
+        ErrorText := Id + ': розм╕р поза межами 1..' + UIntText(PlanPackageSizeMax);
         Exit;
       end;
       if Copy(Id, Length(Id) - 7, 8) <> '-' + Copy(Sha256, 1, 7) then
       begin
-        ErrorText := Id + ': 7 hex ID п╫п╣ п╥п╠я√пЁп╟я▌я┌я▄я│я▐ п╥ SHA-256';
+        ErrorText := Id + ': 7 hex ID не зб╕гаються з SHA-256';
         Exit;
       end;
       Inc(Sum, Size);
@@ -264,7 +264,7 @@ begin
       begin
         if Kernel >= 0 then
         begin
-          ErrorText := 'я┐ п╪п╟п╫я√я└п╣я│я┌я√ п╨я√п╩я▄п╨п╟ п©п╟п╨п╣я┌я√п╡ kernel-: п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟п╩я▄п╫п╦п╧ п╥п╟п©п╦я│ п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫п╦п╧';
+          ErrorText := 'у ман╕фест╕ к╕лька пакет╕в kernel-: завантажувальний запис неоднозначний';
           Exit;
         end;
         Kernel := I;
@@ -273,28 +273,28 @@ begin
     for J := 0 to I - 1 do
       if Input.Packages[J].Id = Input.Packages[I].Id then
       begin
-        ErrorText := Input.Packages[I].Id + ': п©п╟п╨п╣я┌ п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐';
+        ErrorText := Input.Packages[I].Id + ': пакет повторю╓ться';
         Exit;
       end;
   end;
   if Kernel < 0 then
   begin
-    ErrorText := 'я┐ п╪п╟п╫я√я└п╣я│я┌я√ п╫п╣п╪п╟ п©п╟п╨п╣я┌п╟ kernel-: п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┌п╦ п╫я√я┤п╬пЁп╬';
+    ErrorText := 'у ман╕фест╕ нема пакета kernel-: завантажувати н╕чого';
     Exit;
   end;
   if Sum > RootBytes then
   begin
-    ErrorText := 'п©п╟п╨п╣я┌п╦ (' + UIntText(Sum) + ' п╠п╟п╧я┌) п╫п╣ п╡п╪я√я┴я┐я▌я┌я▄я│я▐ п╡ п╨п╬я─п╣п╫п╣п╡п╦п╧ я─п╬п╥п╢я√п╩ (' +
-      UIntText(RootBytes) + ' п╠п╟п╧я┌)';
+    ErrorText := 'пакети (' + UIntText(Sum) + ' байт) не вм╕щуються в кореневий розд╕л (' +
+      UIntText(RootBytes) + ' байт)';
     Exit;
   end;
 
-  { п п╟п╫п╬п╫я√я┤п╫п╦п╧ я┌п╣п╨я│я┌: п©п╬я─я▐п╢п╬п╨ я√ я└п╬я─п╪п╟я┌ я└я√п╨я│п╬п╡п╟п╫я√. п÷п╟п╨п╣я┌п╦ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╡ п©п╬я─я▐п╢п╨я┐ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐,
-    я▐п╨п╦п╧ п╢п╟п╩п╬ п©п╣я─п╣п╡я√я─п╣п╫п╣ п╢п╤п╣я─п╣п╩п╬: п©п╬я─я▐п╢п╬п╨ п╡я┘п╬п╢п╦я┌я▄ п╢п╬ п©п╩п╟п╫я┐. }
+  { Канон╕чний текст: порядок ╕ формат ф╕ксован╕. Пакети лишаються в порядку розгортання,
+    який дало перев╕рене джерело: порядок входить до плану. }
   if Input.Firmware = 'bios' then
-    FirstPart := 'layout.1=1-' + IntToStr(Cursor) + ' п°я√п▒ ef02 wsm-bios-boot'
+    FirstPart := 'layout.1=1-' + IntToStr(Cursor) + ' М╕Б ef02 wsm-bios-boot'
   else
-    FirstPart := 'layout.1=1-' + IntToStr(Cursor) + ' п°я√п▒ ef00 wsm-esp';
+    FirstPart := 'layout.1=1-' + IntToStr(Cursor) + ' М╕Б ef00 wsm-esp';
   Text := 'wsm-install-plan=1' + #10 +
     'target.kind=image' + #10 +
     'target.path=' + Input.TargetPath + #10 +
@@ -305,7 +305,7 @@ begin
     'manifest.generation=' + UIntText(Input.ManifestGeneration) + #10 +
     'manifest.sha256=' + Input.ManifestSha256 + #10 +
     FirstPart + #10 +
-    'layout.2=' + IntToStr(Cursor) + ' п°я√п▒-п╨я√п╫п╣я├я▄ 8300 wsm-root' + #10 +
+    'layout.2=' + IntToStr(Cursor) + ' М╕Б-к╕нець 8300 wsm-root' + #10 +
     'packages.count=' + IntToStr(Input.PackageCount) + #10;
   for I := 0 to Input.PackageCount - 1 do
     Text := Text + 'package.' + IntToStr(I + 1) + '=' + Input.Packages[I].Id + ' ' +
@@ -343,12 +343,12 @@ begin
   ErrorText := '';
   if Phase = ppVerified then
   begin
-    ErrorText := 'я│п╣п╟п╫я│ я┐п╤п╣ п╥п╟п╡п╣я─я┬п╣п╫п╬';
+    ErrorText := 'сеанс уже завершено';
     Exit(False);
   end;
   if Ord(Next) <> Ord(Phase) + 1 then
   begin
-    ErrorText := 'я└п╟п╥п╦ п╧п╢я┐я┌я▄ п©п╬ п©п╬я─я▐п╢п╨я┐: п©я√я│п╩я▐ п©п╬я┌п╬я┤п╫п╬я≈ п╪п╬п╤п╣ п╠я┐я┌п╦ п╩п╦я┬п╣ п╫п╟я│я┌я┐п©п╫п╟';
+    ErrorText := 'фази йдуть по порядку: п╕сля поточно╖ може бути лише наступна';
     Exit(False);
   end;
   Phase := Next;
@@ -361,15 +361,15 @@ begin
   Result := False;
   ErrorText := '';
   if Plan.Digest = '' then
-    ErrorText := 'п©п╩п╟п╫я┐ п╫п╣п╪п╟'
+    ErrorText := 'плану нема'
   else if Phase <> ppConsented then
-    ErrorText := 'п╥п╟п©п╦я│ п╢п╬п╥п╡п╬п╩п╣п╫п╬ п╩п╦я┬п╣ я┐ я└п╟п╥я√ б╚п╥пЁп╬п╢я┐ п╢п╟п╫п╬б╩'
+    ErrorText := 'запис дозволено лише у фаз╕ ~згоду дано~'
   else if ShownDigest <> Plan.Digest then
-    ErrorText := 'п©п╬п╨п╟п╥п╟п╫п╦п╧ п©п╩п╟п╫ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я┌п╦п╪, я┴п╬ п╠я┐п╢п╣ п╡п╦п╨п╬п╫п╟п╫п╬'
+    ErrorText := 'показаний план не зб╕га╓ться з тим, що буде виконано'
   else if CurrentIdentity <> Plan.TargetIdentity then
-    ErrorText := 'я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ я├я√п╩я√ п╥п╪я√п╫п╦п╩п╟я│я▐: п╥пЁп╬п╢я┐ я│п╨п╟я│п╬п╡п╟п╫п╬'
+    ErrorText := '╕дентичн╕сть ц╕л╕ зм╕нилася: згоду скасовано'
   else if not InstallPlanConsentValid(Plan, CurrentIdentity, Token) then
-    ErrorText := 'п╥пЁп╬п╢п╟ п╫п╣п╢я√п╧я│п╫п╟ п╢п╩я▐ я├я▄п╬пЁп╬ п©п╩п╟п╫я┐ п╧ я├я√п╩я√'
+    ErrorText := 'згода нед╕йсна для цього плану й ц╕л╕'
   else
     Result := True;
 end;

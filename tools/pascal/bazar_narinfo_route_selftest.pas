@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ п╪п╟я─я┬я─я┐я┌п╦п╥п╟я├я√я≈ п╨п╣я┬п╟ п╥п╟п╪я√п╫п╫п╦п╨я√п╡. п⌠п╬п╩п╬п╡п╫п╣ Б─■ я┴п╬п╠ п╤п╬п╢п╣п╫ я┬п╩я▐я┘ п╫п╣
-  п╡п╦п╡п╬п╢п╦п╡ п╥п╟ п╪п╣п╤я√ CacheRoot. }
+{ Самотест маршрутизац╕╖ кеша зам╕нник╕в. Головне - щоб жоден шлях не
+  виводив за меж╕ CacheRoot. }
 program bazar_narinfo_route_selftest;
 
 {$mode objfpc}{$H+}
@@ -30,43 +30,43 @@ procedure ExpectOk(const Path, WantFile, What: string);
 var
   FilePath, Err: string;
 begin
-  Check(NarInfoRoute(Path, Root, FilePath, Err), What + ': п©я─п╦п╧п╫я▐я┌п╬ (' + Err + ')');
-  Check(FilePath = WantFile, What + ': я└п╟п╧п╩ ' + FilePath + ' п╥п╟п╪я√я│я┌я▄ ' + WantFile);
+  Check(NarInfoRoute(Path, Root, FilePath, Err), What + ': прийнято (' + Err + ')');
+  Check(FilePath = WantFile, What + ': файл ' + FilePath + ' зам╕сть ' + WantFile);
 end;
 
 procedure ExpectReject(const Path, What: string);
 var
   FilePath, Err: string;
 begin
-  Check(not NarInfoRoute(Path, Root, FilePath, Err), What + ': п╪я┐я│п╦п╩п╬ п╠я┐я┌п╦ п╡я√п╢я┘п╦п╩п╣п╫п╣');
-  Check(Err <> '', What + ': п©я─п╦я┤п╦п╫п╟ п╫п╣п©п╬я─п╬п╤п╫я▐');
-  Check(FilePath = '', What + ': я┬п╩я▐я┘ п╫п╣ п╡п╦пЁп╟п╢п╟п╫п╦п╧');
+  Check(not NarInfoRoute(Path, Root, FilePath, Err), What + ': мусило бути в╕дхилене');
+  Check(Err <> '', What + ': причина непорожня');
+  Check(FilePath = '', What + ': шлях не вигаданий');
 end;
 
 begin
   ExpectOk('/nix-cache-info', Root + '/nix-cache-info', 'nix-cache-info');
   ExpectOk('/' + GoodHash + '.narinfo', Root + '/' + GoodHash + '.narinfo',
-    'п╥п╡п╦я┤п╟п╧п╫п╦п╧ narinfo');
-  ExpectOk('/nar/abc.nar.zst', Root + '/nar/abc.nar.zst', 'п╟я─я┘я√п╡');
+    'звичайний narinfo');
+  ExpectOk('/nar/abc.nar.zst', Root + '/nar/abc.nar.zst', 'арх╕в');
 
-  ExpectReject('', 'п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘');
-  ExpectReject('nix-cache-info', 'п╠п╣п╥ п©я─п╬п╡я√п╢п╫п╬пЁп╬ я│п╩п╣я┬п╟');
-  ExpectReject('/../etc/passwd', 'п╡п╦я┘я√п╢ я┐пЁп╬я─я┐');
-  ExpectReject('/nar/../../etc/passwd', 'п╡п╦я┘я√п╢ я┐пЁп╬я─я┐ я┤п╣я─п╣п╥ nar');
-  ExpectReject('/a//b', 'п©п╬п╢п╡я√п╧п╫п╦п╧ я│п╩п╣я┬');
-  ExpectReject('/short.narinfo', 'п╨п╬я─п╬я┌п╨п╦п╧ я┘п╣я┬');
-  ExpectReject('/' + Copy(GoodHash, 1, 31) + 'X.narinfo', 'я┘п╦п╠п╫п╦п╧ я│п╦п╪п╡п╬п╩ я┐ я┘п╣я┬я√');
-  ExpectReject('/nar/', 'п©п╬я─п╬п╤п╫я■ я√п╪''я▐ п╟я─я┘я√п╡я┐');
-  ExpectReject('/nar/a/b.nar', 'я│п╩п╣я┬ п╡ я√п╪п╣п╫я√ п╟я─я┘я√п╡я┐');
-  ExpectReject('/other/thing', 'п╫п╣п╡я√п╢п╬п╪п╦п╧ я┬п╩я▐я┘');
+  ExpectReject('', 'порожн╕й шлях');
+  ExpectReject('nix-cache-info', 'без пров╕дного слеша');
+  ExpectReject('/../etc/passwd', 'вих╕д угору');
+  ExpectReject('/nar/../../etc/passwd', 'вих╕д угору через nar');
+  ExpectReject('/a//b', 'подв╕йний слеш');
+  ExpectReject('/short.narinfo', 'короткий хеш');
+  ExpectReject('/' + Copy(GoodHash, 1, 31) + 'X.narinfo', 'хибний символ у хеш╕');
+  ExpectReject('/nar/', 'порожн╓ ╕м''я арх╕ву');
+  ExpectReject('/nar/a/b.nar', 'слеш в ╕мен╕ арх╕ву');
+  ExpectReject('/other/thing', 'нев╕домий шлях');
 
-  { п÷п╬я─п╬п╤п╫я√п╧ п╨п╬я─я√п╫я▄ п╨п╣я┬п╟ Б─■ я┌п╣п╤ п╡я√п╢п╪п╬п╡п╟, п╟ п╫п╣ я┬п╩я▐я┘ п╡я√п╢ п╨п╬я─п╣п╫я▐ я│п╦я│я┌п╣п╪п╦. }
+  { Порожн╕й кор╕нь кеша - теж в╕дмова, а не шлях в╕д кореня системи. }
   Check(not NarInfoRoute('/nix-cache-info', '', FilePath, Err),
-    'п©п╬я─п╬п╤п╫я√п╧ п╨п╬я─я√п╫я▄ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'порожн╕й кор╕нь в╕дхиля╓ться');
 
   if Failures > 0 then
   begin
-    WriteLn(Format('п╥п╠п╬я≈п╡: %d', [Failures]));
+    WriteLn(Format('збо╖в: %d', [Failures]));
     Halt(1);
   end;
   WriteLn('BAZAR_NARINFO_ROUTE_SELFTEST_OK');

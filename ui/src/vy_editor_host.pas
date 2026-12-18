@@ -12,7 +12,7 @@ interface
 
 procedure EditorHostBind;
 procedure EditorHostSetCompilerPath(const Path: string);
-{ п÷я√п╢я│я┌п╟п╡п╦я┌п╦ п я√я│я┌п╬я┤п╨я┐ (п╢п╩я▐ я┌п╣я│я┌я√п╡); п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘ Б─■ п╥п╡п╦я┤п╟п╧п╫п╦п╧ п©п╬я┬я┐п╨. }
+{ П╕дставити К╕сточку (для тест╕в); порожн╕й шлях - звичайний пошук. }
 procedure EditorHostSetKistochkaPath(const Path: string);
 
 implementation
@@ -31,7 +31,7 @@ var
   RunLineBuffer: string = '';
   RunWasStopped: Boolean = False;
 
-{ п·п╨я─п╣п╪п╟ я┌п╣п╨п╟ п╢п╩я▐ п╥я√п╠я─п╟п╫п╬пЁп╬: п╢п╤п╣я─п╣п╩п╟ п╫п╣ п╥п╟я│п╪я√я┤я┐я▌я┌я▄я│я▐ п╬п╠'я■п╨я┌п╫п╦п╪п╦ я└п╟п╧п╩п╟п╪п╦. }
+{ Окрема тека для з╕браного: джерела не засм╕чуються об'╓ктними файлами. }
 function BuildOutputDir(const SourcePath: string): string;
 var
   I: LongInt;
@@ -111,8 +111,8 @@ begin
   Result := SearchPathFor('fpc');
 end;
 
-{ п я√я│я┌п╬я┤п╨п╟: WSM_KISTOCHKA, п©п╬я┌я√п╪ PATH, п©п╬я┌я√п╪ п╥п╠я√я─п╨п╟ п╡ п╢п╣я─п╣п╡я√ п©я─п╬я■п╨я┌я┐
-  (tools/pascal/kistochka/kistochka) п╡я√п╢п╫п╬я│п╫п╬ п©п╬я┌п╬я┤п╫п╬я≈ я┌п╣п╨п╦ п╧ я┌п╣п╨п╦ п©я─п╬пЁя─п╟п╪п╦. }
+{ К╕сточка: WSM_KISTOCHKA, пот╕м PATH, пот╕м зб╕рка в дерев╕ про╓кту
+  (tools/pascal/kistochka/kistochka) в╕дносно поточно╖ теки й теки програми. }
 function FindKistochka: string;
 var
   Candidate: string;
@@ -183,8 +183,8 @@ begin
   end;
 end;
 
-{ $UNITPATH я┐ я│п╟п╪я√п╧ п©я─п╬пЁя─п╟п╪я√ FPC п©п╬я┬п╦я─я▌я■ п╩п╦я┬п╣ п╫п╟ я≈я≈ п╪п╬п╢я┐п╩я▄. п═п╣п╢п╟п╨я┌п╬я─ я┤п╦я┌п╟я■ я├я√
-  я─я▐п╢п╨п╦ п╧ п©п╣я─п╣п╢п╟я■ -Fu, я┌п╬п╢я√ я┬п╩я▐я┘ п╠п╟я┤п╟я┌я▄ я√ п╡я│я√ п╥п╟п╩п╣п╤п╫п╬я│я┌я√. }
+{ $UNITPATH у сам╕й програм╕ FPC поширю╓ лише на ╖╖ модуль. Редактор чита╓ ц╕
+  рядки й переда╓ -Fu, тод╕ шлях бачать ╕ вс╕ залежност╕. }
 procedure AddUnitPaths(const SourcePath: string; Params: TStrings);
 var
   Lines: TStringList;
@@ -216,16 +216,16 @@ var
 begin
   if BuildProcess <> nil then
   begin
-    { п÷п╬п╡я┌п╬я─п╫п╦п╧ п╥п╟п©п╦я┌ п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╬пЁп╬п╩п╬я┬я┐п╡п╟я┌п╦ п©п╬я┌п╬я┤п╫я┐ п╥п╠я√я─п╨я┐ п╥п╟п╡п╣я─я┬п╣п╫п╬я▌:
-      п╢п╬я┤я√я─п╫я√п╧ п©я─п╬я├п╣я│ я√ п╢п╟п╩я√ п©я─п╟я├я▌я■, п╟ BuildBusy п╪п╟я■ п╩п╦я┬п╟я┌п╦я│я▐ True. }
-    EditorBuildOutputLine(Path + '(1,1) Error: FPC я┐п╤п╣ п╡п╦п╨п╬п╫я┐я■ я√п╫я┬я┐ п╥п╠я√я─п╨я┐', Wm, Damage);
+    { Повторний запит не повинен оголошувати поточну зб╕рку завершеною:
+      доч╕рн╕й процес ╕ дал╕ працю╓, а BuildBusy ма╓ лишатися True. }
+    EditorBuildOutputLine(Path + '(1,1) Error: FPC уже викону╓ ╕ншу зб╕рку', Wm, Damage);
     Exit;
   end;
   SourcePath := ExpandFileName(Path);
   if not FileExists(SourcePath) then
   begin
     EditorBuildFinished(127, False, Wm, Damage);
-    EditorBuildOutputLine('' + SourcePath + '(1,1) Error: я└п╟п╧п╩ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬', Wm, Damage);
+    EditorBuildOutputLine('' + SourcePath + '(1,1) Error: файл не знайдено', Wm, Damage);
     Exit;
   end;
   if EditorBuildUsesKistochka then
@@ -233,7 +233,7 @@ begin
     CompilerPath := FindKistochka;
     if CompilerPath = '' then
     begin
-      EditorBuildOutputLine('' + SourcePath + '(1,1) Error: п я√я│я┌п╬я┤п╨я┐ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ (п╥п╠п╣я─я√я┌я▄ tools/pascal/kistochka п╟п╠п╬ п╥п╟п╢п╟п╧я┌п╣ WSM_KISTOCHKA)', Wm, Damage);
+      EditorBuildOutputLine('' + SourcePath + '(1,1) Error: К╕сточку не знайдено (збер╕ть tools/pascal/kistochka або задайте WSM_KISTOCHKA)', Wm, Damage);
       EditorBuildFinished(127, False, Wm, Damage);
       Exit;
     end;
@@ -243,7 +243,7 @@ begin
     CompilerPath := FindFpc;
     if CompilerPath = '' then
     begin
-      EditorBuildOutputLine('' + SourcePath + '(1,1) Error: FPC п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ я┐ PATH (п╥п╟п╢п╟п╧я┌п╣ WSM_FPC)', Wm, Damage);
+      EditorBuildOutputLine('' + SourcePath + '(1,1) Error: FPC не знайдено у PATH (задайте WSM_FPC)', Wm, Damage);
       EditorBuildFinished(127, False, Wm, Damage);
       Exit;
     end;
@@ -254,15 +254,15 @@ begin
     BuildProcess.Executable := CompilerPath;
     BuildProcess.CurrentDirectory := ExtractFileDir(SourcePath);
     BuildProcess.Options := [poUsePipes, poStderrToOutPut];
-    { пё FPC п©п╬п╡п╫я√ я┬п╩я▐я┘п╦ п╡ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐я┘ п╡п╪п╦п╨п╟я■ я│п╟п╪п╣ -vb (п©я√п╢п©п╟я─п╟п╪п╣я┌я─ -v),
-      п╟ п╬п╨я─п╣п╪п╦п╧ -b пЁп╣п╫п╣я─я┐я■ browser info п╧ я┌я┐я┌ п╫п╣ п©п╬я┌я─я√п╠п╣п╫. }
+    { У FPC повн╕ шляхи в пов╕домленнях вмика╓ саме -vb (п╕дпараметр -v),
+      а окремий -b генеру╓ browser info й тут не потр╕бен. }
     ForceDirectories(BuildOutputDir(SourcePath));
-    { п║я┌п╟я─п╟ п©я─п╬пЁя─п╟п╪п╟ п╫п╣ п╪п╟я■ п╡п╦п╢п╟п╡п╟я┌п╦я│я▐ п╥п╟ я┴п╬п╧п╫п╬ п╥я√п╠я─п╟п╫я┐. }
+    { Стара програма не ма╓ видаватися за щойно з╕брану. }
     DeleteFile(BuiltProgramPath(SourcePath));
     if EditorBuildUsesKistochka then
     begin
-      { --diag: п©п╬п╪п╦п╩п╨п╦ я┐ я└п╬я─п╪п╟я┌я√ FPC б╚я└п╟п╧п╩(я─я▐п╢п╬п╨,я│я┌п╬п╡п©п╣я├я▄) Error: я┌п╣п╨я│я┌б╩,
-        я┌п╬п╤ п╡п╬п╫п╦ п╧п╢я┐я┌я▄ я┐ я┌я┐ я│п╟п╪я┐ п©п╟п╫п╣п╩я▄ п╢я√п╟пЁп╫п╬я│я┌п╦п╨ я√п╥ п©п╣я─п╣я┘п╬п╢п╬п╪ п╢п╬ я─я▐п╢п╨п╟. }
+      { --diag: помилки у формат╕ FPC ~файл(рядок,стовпець) Error: текст~,
+        тож вони йдуть у ту саму панель д╕агностик ╕з переходом до рядка. }
       BuildProcess.Parameters.Add('--diag');
       BuildProcess.Parameters.Add('-o');
       BuildProcess.Parameters.Add(BuiltProgramPath(SourcePath));
@@ -278,13 +278,13 @@ begin
     BuildProcess.Parameters.Add(SourcePath);
     BuildLineBuffer := '';
     BuildWasCancelled := False;
-    BuildProcess.Execute;       { п╠п╣п╥ poWaitOnExit: UI п©я─п╬п╢п╬п╡п╤я┐я■ я│п╡я√п╧ я├п╦п╨п╩ }
+    BuildProcess.Execute;       { без poWaitOnExit: UI продовжу╓ св╕й цикл }
     EditorBuildStarted(Wm, Damage);
   except
     on E: Exception do
     begin
       FreeAndNil(BuildProcess);
-      EditorBuildOutputLine(SourcePath + '(1,1) Error: п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п©я┐я│я┌п╦я┌п╦ FPC: ' + E.Message,
+      EditorBuildOutputLine(SourcePath + '(1,1) Error: не вдалося запустити FPC: ' + E.Message,
         Wm, Damage);
       EditorBuildFinished(127, False, Wm, Damage);
     end;
@@ -300,8 +300,8 @@ begin
   DrainBuildOutput(Wm, Damage, LinesProcessed);
   if BuildProcess.Running then Exit;
 
-  { п²п╣ п╥п╟п╡п╣я─я┬я┐я■п╪п╬ UI-п╬п╠я─п╬п╠п╨я┐, п©п╬п╨п╦ п╡ pipe п╟п╠п╬ line buffer я■ п╫п╣п╬п╠я─п╬п╠п╩п╣п╫я√ я─я▐п╢п╨п╦:
-    я─п╣я┬я┌я┐ п╩п╬пЁя┐ п╢п╬я┤п╦я┌п╟я■п╪п╬ п╫п╟я│я┌я┐п©п╫п╦п╪п╦ п╨п╟п╢я─п╟п╪п╦. }
+  { Не завершу╓мо UI-обробку, поки в pipe або line buffer ╓ необроблен╕ рядки:
+    решту логу дочита╓мо наступними кадрами. }
   if (BuildProcess.Output.NumBytesAvailable > 0) or (Pos(#10, BuildLineBuffer) > 0) then
     Exit;
   if BuildLineBuffer <> '' then
@@ -309,14 +309,14 @@ begin
     EditorBuildOutputLine(BuildLineBuffer, Wm, Damage);
     BuildLineBuffer := '';
   end;
-  { 3.2.2: п╨п╬п╢ я┐ ExitStatus, п╟ ExitCode п╢п╟я■ 0; 3.3.1: ExitStatus я├п╣ я│п╦я─п╦п╧ я│я┌п╟п╫ wait. }
+  { 3.2.2: код у ExitStatus, а ExitCode да╓ 0; 3.3.1: ExitStatus це сирий стан wait. }
   {$IF FPC_FULLVERSION >= 30300}
   ExitCode := BuildProcess.ExitCode;
   if (ExitCode = 0) and (BuildProcess.ExitStatus <> 0) then
     ExitCode := -1;
   {$ELSE}
   ExitCode := BuildProcess.ExitStatus;
-  { п║п╦я─п╦п╧ я│я┌п╟я┌я┐я│ wait: п╨п╬п╢ п©я─п╬я├п╣я│я┐ п╩п╣п╤п╦я┌я▄ я┐ я│я┌п╟я─я┬п╬п╪я┐ п╠п╟п╧я┌я√. п║п©я─п╟п╡п╤п╫я√п╧ п╨п╬п╢ Б┴╓ 255. }
+  { Сирий статус wait: код процесу лежить у старшому байт╕. Справжн╕й код ≤ 255. }
   if ExitCode > 255 then ExitCode := (ExitCode shr 8) and 255;
   {$ENDIF}
   FreeAndNil(BuildProcess);
@@ -340,7 +340,7 @@ begin
   EditorRunStarted(Wm, Damage);
   if not FileExists(Path) then
   begin
-    EditorRunOutputLine('п²п╣п╪п╟ я┤п╬пЁп╬ п╥п╟п©я┐я│п╨п╟я┌п╦: п╥я√п╠я─п╟п╫п╬ п╪п╬п╢я┐п╩я▄, п╟ п╫п╣ п©я─п╬пЁя─п╟п╪я┐', Wm, Damage);
+    EditorRunOutputLine('Нема чого запускати: з╕брано модуль, а не програму', Wm, Damage);
     EditorRunFinished(127, False, Wm, Damage);
     Exit;
   end;
@@ -352,13 +352,13 @@ begin
     RunLineBuffer := '';
     RunWasStopped := False;
     RunProcess.Execute;
-    { п▓п╡п╬п╢я┐ п╫п╣п╪п╟: п©я─п╬пЁя─п╟п╪п╟, я┴п╬ я┤п╦я┌п╟я■, п╬п╢я─п╟п╥я┐ п╠п╟я┤п╦я┌я▄ п╨я√п╫п╣я├я▄ я└п╟п╧п╩п╟. }
+    { Вводу нема: програма, що чита╓, одразу бачить к╕нець файла. }
     RunProcess.CloseInput;
   except
     on E: Exception do
     begin
       FreeAndNil(RunProcess);
-      EditorRunOutputLine('п²п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п©я┐я│я┌п╦я┌п╦: ' + E.Message, Wm, Damage);
+      EditorRunOutputLine('Не вдалося запустити: ' + E.Message, Wm, Damage);
       EditorRunFinished(127, False, Wm, Damage);
     end;
   end;
@@ -371,7 +371,7 @@ var
   Part, Line: string;
 begin
   if RunProcess = nil then Exit;
-  { п·п╠п╪п╣п╤п╣п╫п╟ п©п╬я─я├я√я▐ п╥п╟ п╨п╟п╢я─: п╠п╟п╩п╟п╨я┐я┤п╟ п©я─п╬пЁя─п╟п╪п╟ п╫п╣ п╥п╟п╪п╬я─п╬п╤я┐я■ я√п╫я┌п╣я─я└п╣п╧я│. }
+  { Обмежена порц╕я за кадр: балакуча програма не заморожу╓ ╕нтерфейс. }
   Available := RunProcess.Output.NumBytesAvailable;
   if (Available > 0) and (Length(RunLineBuffer) < 32768) then
   begin
@@ -394,7 +394,7 @@ begin
     Inc(Lines);
     P := Pos(#10, RunLineBuffer);
   end;
-  { п═я▐п╢п╬п╨ п╠п╣п╥ п╨я√п╫я├я▐, п╢п╬п╡я┬п╦п╧ п╥п╟ п╠я┐я└п╣я─, п©п╬п╨п╟п╥я┐я■п╪п╬ я▐п╨ я■. }
+  { Рядок без к╕нця, довший за буфер, показу╓мо як ╓. }
   if (P = 0) and (Length(RunLineBuffer) >= 32768) then
   begin
     EditorRunOutputLine(Copy(RunLineBuffer, 1, 200), Wm, Damage);
@@ -411,7 +411,7 @@ begin
   if (ExitCode = 0) and (RunProcess.ExitStatus <> 0) then ExitCode := -1;
   {$ELSE}
   ExitCode := RunProcess.ExitStatus;
-  { п║п╦я─п╦п╧ я│я┌п╟я┌я┐я│ wait: п╨п╬п╢ п©я─п╬я├п╣я│я┐ п╩п╣п╤п╦я┌я▄ я┐ я│я┌п╟я─я┬п╬п╪я┐ п╠п╟п╧я┌я√. п║п©я─п╟п╡п╤п╫я√п╧ п╨п╬п╢ Б┴╓ 255. }
+  { Сирий статус wait: код процесу лежить у старшому байт╕. Справжн╕й код ≤ 255. }
   if ExitCode > 255 then ExitCode := (ExitCode shr 8) and 255;
   {$ENDIF}
   FreeAndNil(RunProcess);
@@ -433,7 +433,7 @@ begin
         eioOpen: Err := EditLoadFile(Path, B^);
         eioSave: Err := EditSaveFile(Path, B^);
       else
-        Err := 'п²п╣п╡я√п╢п╬п╪п╟ п╬п©п╣я─п╟я├я√я▐ п╥ я└п╟п╧п╩п╬п╪';
+        Err := 'Нев╕дома операц╕я з файлом';
       end;
       EditorCompleteIO(Wm, Kind, Path, Err, Damage);
     end;

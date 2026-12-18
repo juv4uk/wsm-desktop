@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ п╪п╬я│я┌я┐: я┌п╣п╨я│я┌ narinfo + я─п╣п╥я┐п╩я▄я┌п╟я┌ п©п╣я─п╣п╡я√я─п╨п╦ Б├▓ я─я√п╡п╣п╫я▄ п╢п╬п╡я√я─п╦. }
+{ Самотест мосту: текст narinfo + результат перев╕рки -> р╕вень дов╕ри. }
 program bazar_trust_bridge_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, bazar_trust, bazar_trust_bridge;
@@ -12,40 +12,40 @@ end;
 const
   WithSig = 'StorePath: /bazar/abc'#10'Signature: 1;key:AAAA'#10'URL: nar/abc';
   NoSig   = 'StorePath: /bazar/abc'#10'URL: nar/abc'#10'FileSize: 12';
-  { п║п╩п╬п╡п╬ Signature я┐я│п╣я─п╣п╢п╦п╫я√ я√п╫я┬п╬пЁп╬ п©п╬п╩я▐ п╫п╣ п╪п╟я■ п╡п╡п╬п╢п╦я┌п╦ п╡ п╬п╪п╟п╫я┐. }
+  { Слово Signature усередин╕ ╕ншого поля не ма╓ вводити в оману. }
   Trick   = 'StorePath: /bazar/Signature: fake'#10'URL: nar/abc';
   SigFirst = 'Signature: 1;key:BBBB'#10'StorePath: /bazar/x';
 begin
   Failures := 0;
 
-  Check('п©п╬п╩п╣ п©я√п╢п©п╦я│я┐ я■', Ord(HasSignatureField(WithSig)), 1);
-  Check('п©п╬п╩я▐ п©я√п╢п©п╦я│я┐ п╫п╣п╪п╟я■', Ord(HasSignatureField(NoSig)), 0);
-  Check('Signature я┐я│п╣я─п╣п╢п╦п╫я√ п©п╬п╩я▐ Б─■ п╫п╣ п©я√п╢п©п╦я│', Ord(HasSignatureField(Trick)), 0);
-  Check('п©я√п╢п©п╦я│ п©п╣я─я┬п╦п╪ я─я▐п╢п╨п╬п╪', Ord(HasSignatureField(SigFirst)), 1);
-  Check('п©п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌', Ord(HasSignatureField('')), 0);
+  Check('поле п╕дпису ╓', Ord(HasSignatureField(WithSig)), 1);
+  Check('поля п╕дпису нема╓', Ord(HasSignatureField(NoSig)), 0);
+  Check('Signature усередин╕ поля - не п╕дпис', Ord(HasSignatureField(Trick)), 0);
+  Check('п╕дпис першим рядком', Ord(HasSignatureField(SigFirst)), 1);
+  Check('порожн╕й текст', Ord(HasSignatureField('')), 0);
 
-  Check('п©п╣я─п╣п╡я√я─п╣п╫п╬ Б├▓ п╡я√п╢п╬п╪п╦п╧ п╨п╩я▌я┤',
+  Check('перев╕рено -> в╕домий ключ',
     Ord(SignatureStateOf(True, True)), Ord(ssValidKnown));
-  Check('п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬, п©я√п╢п©п╦я│ я■ Б├▓ я┘п╦п╠п╫п╦п╧',
+  Check('не перев╕рено, п╕дпис ╓ -> хибний',
     Ord(SignatureStateOf(False, True)), Ord(ssInvalid));
-  Check('п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬, п©я√п╢п©п╦я│я┐ п╫п╣п╪п╟я■ Б├▓ п╡я√п╢я│я┐я┌п╫я√п╧',
+  Check('не перев╕рено, п╕дпису нема╓ -> в╕дсутн╕й',
     Ord(SignatureStateOf(False, False)), Ord(ssAbsent));
 
-  Check('п©я√п╢п©п╦я│п╟п╫п╬ п╧ п©п╣я─п╣п╡я√я─п╣п╫п╬ Б├▓ п╢п╬п╡я√я─п╣п╫п╬',
+  Check('п╕дписано й перев╕рено -> дов╕рено',
     Ord(TrustOfNarInfo(WithSig, True)), Ord(tlTrusted));
-  Check('п©я√п╢п©п╦я│ я■, п╫п╣ я│я┘п╬п╢п╦я┌я▄я│я▐ Б├▓ п╥я√п©я│п╬п╡п╟п╫п╬',
+  Check('п╕дпис ╓, не сходиться -> з╕псовано',
     Ord(TrustOfNarInfo(WithSig, False)), Ord(tlBroken));
-  Check('п╠п╣п╥ п©я√п╢п©п╦я│я┐ Б├▓ п╠п╣п╥ п©я√п╢п©п╦я│я┐',
+  Check('без п╕дпису -> без п╕дпису',
     Ord(TrustOfNarInfo(NoSig, False)), Ord(tlUnsigned));
-  Check('Verified п╠п╣п╥ п©п╬п╩я▐ Signature Б├▓ я│я┐п©п╣я─п╣я┤п╩п╦п╡п╦п╧ я│я┌п╟п╫',
+  Check('Verified без поля Signature -> суперечливий стан',
     Ord(SignatureStateOf(True, False)), Ord(ssInvalid));
-  Check('п╠п╣п╥ п©я√п╢п©п╦я│я┐ п╧ я│я┐п©п╣я─п╣я┤п╩п╦п╡п╟ п©п╣я─п╣п╡я√я─п╨п╟ Б├▓ п╥я√п©я│п╬п╡п╟п╫п╬',
+  Check('без п╕дпису й суперечлива перев╕рка -> з╕псовано',
     Ord(TrustOfNarInfo(NoSig, True)), Ord(tlBroken));
-  Check('я│я┐п©п╣я─п╣я┤п╩п╦п╡я√ я└п╟п╨я┌п╦ п╫п╣ п╢п╬п╥п╡п╬п╩я▐я▌я┌я▄ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐',
+  Check('суперечлив╕ факти не дозволяють встановлення',
     Ord(TrustAllowsInstall(TrustOfNarInfo(NoSig, True))), 0);
-  Check('я┘п╦я┌я─п╦п╧ я┌п╣п╨я│я┌ Б├▓ п╠п╣п╥ п©я√п╢п©п╦я│я┐',
+  Check('хитрий текст -> без п╕дпису',
     Ord(TrustOfNarInfo(Trick, False)), Ord(tlUnsigned));
 
-  if Failures > 0 then begin WriteLn('п╥п╠п╬я≈п╡: ', Failures); Halt(1); end;
-  WriteLn('bazar_trust_bridge: я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+  if Failures > 0 then begin WriteLn('збо╖в: ', Failures); Halt(1); end;
+  WriteLn('bazar_trust_bridge: ус╕ перев╕рки пройдено');
 end.

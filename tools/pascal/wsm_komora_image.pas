@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  б╚п п╬п╪п╬я─п╟б╩ я┐ GPT-п╬п╠я─п╟п╥я√ (#1653, ADR 0044, P2): п╥п╫п╟я┘п╬п╢п╦я┌я▄ я■п╢п╦п╫п╦п╧ я─п╬п╥п╢я√п╩ б╚Linux filesystem
-  dataб╩ (я┌п╟п╨ п╥п╡п╟п╫п╦п╧ /bazar), я└п╬я─п╪п╟я┌я┐я■ п╧п╬пЁп╬ п╡ б╚п п╬п╪п╬я─я┐б╩ п╥ п╡п╦я┘я√п╢п╫п╦я┘ я┌п╣п╨ я√ я┤п╦я┌п╟я■ п╫п╟п╥п╟п╢.
-  п÷я─п╟я├я▌я■ п╩п╦я┬п╣ п╥я√ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪-п╬п╠я─п╟п╥п╬п╪, я▐п╨п╦п╧ я│я┌п╡п╬я─п╦п╡ wsm_gpt_image; я┬п╩я▐я┘
-  п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ я┌п╟п╨ я│п╟п╪п╬, я▐п╨ я┌п╟п╪ (п©я─п╦я│я┌я─п╬я≈ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐). п╒п╟п╠п╩п╦я├я▌ GPT п╫п╣ п╥п╪я√п╫я▌я■, я√ я├п╣
-  п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п©я√я│п╩я▐ п╥п╟п©п╦я│я┐.
+  ~Комора~ у GPT-образ╕ (#1653, ADR 0044, P2): знаходить ╓диний розд╕л ~Linux filesystem
+  data~ (так званий /bazar), формату╓ його в ~Комору~ з вих╕дних тек ╕ чита╓ назад.
+  Працю╓ лише з╕ звичайним файлом-образом, який створив wsm_gpt_image; шлях
+  перев╕ря╓ться так само, як там (пристро╖ в╕дхиляються). Таблицю GPT не зм╕ню╓, ╕ це
+  перев╕ря╓ться п╕сля запису.
 }
 {$mode objfpc}{$H+}
 unit wsm_komora_image;
@@ -17,8 +17,8 @@ uses
 
 type
   TKomoraPlace = record
-    Base: Int64;          { п╠п╟п╧я┌ п©п╬я┤п╟я┌п╨я┐ я─п╬п╥п╢я√п╩я┐ п╡ п╬п╠я─п╟п╥я√ }
-    Blocks: QWord;        { п╠п╩п╬п╨я√п╡ п©п╬ 4 п я√п▒ }
+    Base: Int64;          { байт початку розд╕лу в образ╕ }
+    Blocks: QWord;        { блок╕в по 4 К╕Б }
     Generation: QWord;
   end;
 
@@ -42,7 +42,7 @@ begin
     Exit;
   if not GptVerifyImage(ImagePath, Summary, Err) then
   begin
-    Err := 'п╬п╠я─п╟п╥ п╫п╣ п©я─п╬п╧я┬п╬п╡ п©п╣я─п╣п╡я√я─п╨я┐ GPT: ' + Err;
+    Err := 'образ не пройшов перев╕рку GPT: ' + Err;
     Exit;
   end;
   DataIndex := -1;
@@ -51,14 +51,14 @@ begin
     begin
       if DataIndex >= 0 then
       begin
-        Err := 'я┐ GPT п╠я√п╩я▄я┬п╣ п╬п╢п╫п╬пЁп╬ я─п╬п╥п╢я√п╩я┐ Linux data';
+        Err := 'у GPT б╕льше одного розд╕лу Linux data';
         Exit;
       end;
       DataIndex := I;
     end;
   if DataIndex < 0 then
   begin
-    Err := 'я┐ GPT п╫п╣п╪п╟я■ я─п╬п╥п╢я√п╩я┐ Linux data п╢п╩я▐ /bazar';
+    Err := 'у GPT нема╓ розд╕лу Linux data для /bazar';
     Exit;
   end;
   Place.Base := Int64(Summary.Entries[DataIndex].FirstLba) * 512;
@@ -71,7 +71,7 @@ begin
         Exit;
       if not KomoraVerify(F, Place.Base, Place.Blocks, Pkgs, Place.Generation, Err) then
       begin
-        Err := 'я┴п╬п╧п╫п╬ п╥п╟п©п╦я│п╟п╫п╟ б╚п п╬п╪п╬я─п╟б╩ п╫п╣ п©я─п╬п╧я┬п╩п╟ п©п╣я─п╣п╡я√я─п╨я┐: ' + Err;
+        Err := 'щойно записана ~Комора~ не пройшла перев╕рку: ' + Err;
         Exit;
       end;
     finally
@@ -80,13 +80,13 @@ begin
   except
     on E: Exception do
     begin
-      Err := 'п п╬п╪п╬я─п╟: ' + E.Message;
+      Err := 'Комора: ' + E.Message;
       Exit;
     end;
   end;
   if not GptVerifyImage(ImagePath, Summary, Err) then
   begin
-    Err := 'GPT п©п╬я┬п╨п╬п╢п╤п╣п╫п╬ п©я√я│п╩я▐ п╥п╟п©п╦я│я┐ б╚п п╬п╪п╬я─п╦б╩: ' + Err;
+    Err := 'GPT пошкоджено п╕сля запису ~Комори~: ' + Err;
     Exit;
   end;
   Err := '';

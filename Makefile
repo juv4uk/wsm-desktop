@@ -250,7 +250,7 @@ check-gp107-reference:
 check-release-docs:
 	$(PYTHON) tests/test_release_documents_agree.py
 
-# п÷п╣я─п╣пЁп╣п╫п╣я─я┐п╡п╟я┌п╦ ui/src/vy_icons_data.inc FPC-пЁп╣п╫п╣я─п╟я┌п╬я─п╬п╪. п≈п╟п©п╦я│ п╩п╦я┬п╣ п╥п╟ я▐п╡п╫п╦п╪ п╡п╦п╨п╩п╦п╨п╬п╪.
+# Перегенерувати ui/src/vy_icons_data.inc FPC-генератором. Запис лише за явним викликом.
 icons:
 	mkdir -p ui/build
 	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas

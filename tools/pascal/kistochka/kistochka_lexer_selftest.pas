@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ п╩п╣п╨я│п╣я─п╟ п я√я│я┌п╬я┤п╨п╦: п╪п╣п╤я√ я┌п╬п╨п╣п╫я√п╡, п©п╬п╥п╦я├я√я≈ я┌п╟ п╡я√п╢п╪п╬п╡п╦.
-  п⌡п╦я┬п╣ я│я┌п╟я┌п╦я┤п╫п╟ п©п╟п╪'я▐я┌я▄ я√ System; п╠п╣п╥ SysUtils я┌п╟ Classes. }
+{ Самотест лексера К╕сточки: меж╕ токен╕в, позиц╕╖ та в╕дмови.
+  Лише статична пам'ять ╕ System; без SysUtils та Classes. }
 
 program kistochka_lexer_selftest;
 
@@ -17,14 +17,14 @@ const
   PositionSource: PChar = 'A' + #13#10 + 'B';
   BadSource: PChar = '?';
   OverflowSource: PChar = '18446744073709551616';
-  // п■п╦я─п╣п╨я┌п╦п╡п╦ п©п╣я─п╣п╡я√я─п╬п╨ п©п╦я┬я┐ п╡ п╩п╟п©п╨п╟я┘, п╟ п╫п╣ п╡ п╢я┐п╤п╨п╟я┘: {$...} я┐я│п╣я─п╣п╢п╦п╫я√
-  // п╨п╬п╪п╣п╫я┌п╟я─я▐ FPC п©я─п╬я┤п╦я┌п╟п╡ п╠п╦ я▐п╨ я│п©я─п╟п╡п╤п╫я▌ п╢п╦я─п╣п╨я┌п╦п╡я┐.
-  // Q- я√ R- пЁп╟я│я▐я┌я▄я│я▐: п я√я│я┌п╬я┤п╨п╟ п╫п╣ п╣п╪я√я┌п╦я┌я▄ п╫я√ п©п╣я─п╣п╡я√я─п╬п╨ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐, п╫я√
-  // п©п╣я─п╣п╡я√я─п╬п╨ п╢я√п╟п©п╟п╥п╬п╫я┐, я┌п╬п╤ п╡п╦п╪п╨п╫п╣п╫п╦п╧ я│я┌п╟п╫ Б─■ я├п╣ я─я√п╡п╫п╬ я┌п╣, я┴п╬ п╡п╬п╫п╟ я─п╬п╠п╦я┌я▄.
+  // Директиви перев╕рок пишу в лапках, а не в дужках: {$...} усередин╕
+  // коментаря FPC прочитав би як справжню директиву.
+  // Q- ╕ R- гасяться: К╕сточка не ем╕тить н╕ перев╕рок переповнення, н╕
+  // перев╕рок д╕апазону, тож вимкнений стан - це р╕вно те, що вона робить.
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
-  // п■п╤п╣я─п╣п╩п╟ п▓п╦я┬п╫я√ - п╠п╟п╧я┌п╦ KOI8-U (RFC 2319). #192=п÷, #210=п═, #201=п≤, #207=п ,
-  // #215=п⌡; #128 - п©я│п╣п╡п╢п╬пЁя─п╟я└я√п╨п╟, п╫п╣ п╩я√я┌п╣я─п╟. п■п╦я─п╣п╨я┌п╦п╡я┐ п╨п╬п╢я┐п╡п╟п╫п╫я▐ п©п╣я─п╣п╡я√я─я▐я■п╪п╬
-  // я▐п╨ я┌п╣п╨я│я┌: FPC п╫п╣ п╥п╫п╟я■ "codepage KOI8U", я┌п╬п╤ я┐ я└я√п╨я│я┌я┐я─я√ я≈я≈ я┌я─п╦п╪п╟я┌п╦ п╫п╣ п╪п╬п╤п╫п╟.
+  // Джерела Вишн╕ - байти KOI8-U (RFC 2319). #192=П, #210=Р, #201=И, #207=К,
+  // #215=Л; #128 - псевдограф╕ка, не л╕тера. Директиву кодування перев╕ря╓мо
+  // як текст: FPC не зна╓ "codepage KOI8U", тож у ф╕кстур╕ ╖╖ тримати не можна.
   Koi8UIdentSource: PChar = #192#210#201#207#215;
   Koi8UMixedSource: PChar = 'A'#192#210;
   Koi8UPseudoSource: PChar = #128;
@@ -76,9 +76,9 @@ begin
      (Result.Length <> TokenLength) or (Result.Line <> Line) or
      (Result.Column <> Column) then
   begin
-    Write('  п╬я┤я√п╨я┐п╡п╟п╩п╬я│я▄ kind/offset/length/line/column = ');
+    Write('  оч╕кувалось kind/offset/length/line/column = ');
     Write(Ord(Kind), '/', Offset, '/', TokenLength, '/', Line, '/', Column);
-    Write('; п╬я┌я─п╦п╪п╟п╫п╬ ');
+    Write('; отримано ');
     Write(Ord(Result.Kind), '/', Result.Offset, '/', Result.Length, '/',
       Result.Line, '/', Result.Column);
     WriteLn;
@@ -93,10 +93,10 @@ var
 begin
   LexerInit(L, OperatorSource, 48);
   for I := Low(OperatorKinds) to High(OperatorKinds) do
-    Token := ExpectToken(L, 'п╬п©п╣я─п╟я┌п╬я─ п╪п╟я■ п©я─п╟п╡п╦п╩я▄п╫п╦п╧ я┌п╦п© я√ п╢п╬п╡п╤п╦п╫я┐',
+    Token := ExpectToken(L, 'оператор ма╓ правильний тип ╕ довжину',
       OperatorKinds[I], OperatorOffsets[I], OperatorLengths[I], 1,
       OperatorOffsets[I] + 1);
-  Token := ExpectToken(L, 'п©я√я│п╩я▐ п╬п©п╣я─п╟я┌п╬я─я√п╡ п╫п╟я│я┌п╟я■ EOF',
+  Token := ExpectToken(L, 'п╕сля оператор╕в наста╓ EOF',
     tkEof, 48, 0, 1, 49);
 end;
 
@@ -107,17 +107,17 @@ var
 begin
   LexerInit(L, NumberAndCharacterSource, 10);
 
-  Token := ExpectToken(L, 'п╢п╣я│я▐я┌п╨п╬п╡п╣ я├я√п╩п╣', tkInteger, 0, 2, 1, 1);
-  Check('п╥п╫п╟я┤п╣п╫п╫я▐ п╢п╣я│я▐я┌п╨п╬п╡п╬пЁп╬ я┤п╦я│п╩п╟ = 42', Token.NumberValue = 42);
+  Token := ExpectToken(L, 'десяткове ц╕ле', tkInteger, 0, 2, 1, 1);
+  Check('значення десяткового числа = 42', Token.NumberValue = 42);
 
-  Token := ExpectToken(L, 'я┬я√я│я┌п╫п╟п╢я├я▐я┌п╨п╬п╡п╣ я├я√п╩п╣', tkInteger, 3, 3, 1, 4);
-  Check('п╥п╫п╟я┤п╣п╫п╫я▐ $FF = 255', Token.NumberValue = 255);
+  Token := ExpectToken(L, 'ш╕стнадцяткове ц╕ле', tkInteger, 3, 3, 1, 4);
+  Check('значення $FF = 255', Token.NumberValue = 255);
 
-  Token := ExpectToken(L, 'п╬п╢п╫п╬п╠п╟п╧я┌п╬п╡п╦п╧ я│п╦п╪п╡п╬п╩я▄п╫п╦п╧ п╩я√я┌п╣я─п╟п╩',
+  Token := ExpectToken(L, 'однобайтовий символьний л╕терал',
     tkCharacter, 7, 3, 1, 8);
-  Check('п╥п╫п╟я┤п╣п╫п╫я▐ я│п╦п╪п╡п╬п╩я┐ Q', Token.NumberValue = Ord('Q'));
+  Check('значення символу Q', Token.NumberValue = Ord('Q'));
 
-  Token := ExpectToken(L, 'п©я√я│п╩я▐ я┤п╦я│п╩п╟ п╧ я│п╦п╪п╡п╬п╩я┐ п╫п╟я│я┌п╟я■ EOF',
+  Token := ExpectToken(L, 'п╕сля числа й символу наста╓ EOF',
     tkEof, 10, 0, 1, 11);
 end;
 
@@ -140,10 +140,10 @@ var
   Token: TToken;
 begin
   LexerInit(L, PositionSource, 4);
-  Token := ExpectToken(L, 'п©п╣я─я┬п╦п╧ я─я▐п╢п╬п╨', tkIdentifier, 0, 1, 1, 1);
-  Token := ExpectToken(L, 'CRLF п╥п╠я√п╩я▄я┬я┐я■ п╫п╬п╪п╣я─ я─я▐п╢п╨п╟ п╬п╢п╦п╫ я─п╟п╥',
+  Token := ExpectToken(L, 'перший рядок', tkIdentifier, 0, 1, 1, 1);
+  Token := ExpectToken(L, 'CRLF зб╕льшу╓ номер рядка один раз',
     tkIdentifier, 3, 1, 2, 1);
-  Token := ExpectToken(L, 'EOF п©я√я│п╩я▐ CRLF',
+  Token := ExpectToken(L, 'EOF п╕сля CRLF',
     tkEof, 4, 0, 2, 2);
 end;
 
@@ -154,13 +154,13 @@ var
 begin
   LexerInit(L, BadSource, 1);
   Token := LexerNext(L);
-  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ я│п╦п╪п╡п╬п╩ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('нев╕домий символ в╕дхиля╓ться',
     (Token.Kind = tkInvalid) and (L.Error = leUnexpectedCharacter) and
     (L.ErrorOffset = 0) and (L.ErrorLine = 1) and (L.ErrorColumn = 1));
 
   LexerInit(L, OverflowSource, 20);
   Token := LexerNext(L);
-  Check('п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ QWord п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('переповнення QWord в╕дхиля╓ться',
     (Token.Kind = tkInvalid) and (L.Error = leIntegerOverflow));
 end;
 
@@ -169,27 +169,27 @@ var
   L: TLexer;
   Token: TToken;
 begin
-  { п▓п╦п╪п╨п╫п╣п╫я√ п©п╣я─п╣п╡я√я─п╨п╦ Б─■ no-op, я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╥п╟ п╫п╦п╪п╦ я┤п╦я┌п╟я■я┌я▄я│я▐ п╢п╟п╩я√. }
+  { Вимкнен╕ перев╕рки - no-op, ╕дентиф╕катор за ними чита╓ться дал╕. }
   LexerInit(L, QuietChecksSource, 11);
   Token := LexerNext(L);
-  Check('{$Q-}{$R-} пЁп╟я│я▐я┌я▄я│я▐, я√п╪''я▐ п╢п╟п╩я√ я┤п╦я┌п╟я■я┌я▄я│я▐',
+  Check('{$Q-}{$R-} гасяться, ╕м''я дал╕ чита╓ться',
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 10) and (Token.Length = 1));
 
-  { пёп╡я√п╪п╨п╫п╣п╫я√ п©п╣я─п╣п╡я√я─п╨п╦ п я√я│я┌п╬я┤п╨п╟ п╫п╣ п╡п╪я√я■ Б─■ п╡я√п╢п╪п╬п╡п╟, п╟ п╫п╣ я┌п╦я┘п╟ пЁя┐п╠п╨п╟. }
+  { Ув╕мкнен╕ перев╕рки К╕сточка не вм╕╓ - в╕дмова, а не тиха губка. }
   LexerInit(L, LoudChecksSource, 6);
   Token := LexerNext(L);
-  Check('{$Q+} п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('{$Q+} в╕дхиля╓ться',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 
   LexerInit(L, RangeChecksSource, 6);
   Token := LexerNext(L);
-  Check('{$R+} п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('{$R+} в╕дхиля╓ться',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 end;
 
-{ п⌡я√я┌п╣я─п╦ KOI8-U п╡ я√п╪п╣п╫п╟я┘: п╠п╟п╧я┌п╦ $A3..$FF, п╨я─я√п╪ п©я│п╣п╡п╢п╬пЁя─п╟я└я√п╨п╦ $80..$9F.
-  п²п╟п╠я√я─ п╥п╡я√я─п╣п╫п╬ п╥ п╨п╬п╢п╣п╨п╬п╪ koi8_u (Python), я▐п╨п╦п╧ я│п╩я√п╢я┐я■ RFC 2319. }
+{ Л╕тери KOI8-U в ╕менах: байти $A3..$FF, кр╕м псевдограф╕ки $80..$9F.
+  Наб╕р зв╕рено з кодеком koi8_u (Python), який сл╕ду╓ RFC 2319. }
 procedure TestKoi8UIdentifiers;
 var
   L: TLexer;
@@ -197,24 +197,24 @@ var
 begin
   LexerInit(L, Koi8UIdentSource, 5);
   Token := LexerNext(L);
-  Check('п╨п╦я─п╦п╩п╦я├я▐ KOI8-U п╡ я√п╪п╣п╫я√: я├я√п╩п╣ я√п╪''я▐ п╬п╢п╫п╦п╪ я┌п╬п╨п╣п╫п╬п╪',
+  Check('кирилиця KOI8-U в ╕мен╕: ц╕ле ╕м''я одним токеном',
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 0) and (Token.Length = 5));
 
   LexerInit(L, Koi8UMixedSource, 3);
   Token := LexerNext(L);
-  Check('п╩п╟я┌п╦п╫п╦я├я▐ п╧ п╨п╦я─п╦п╩п╦я├я▐ KOI8-U п╡ п╬п╢п╫п╬п╪я┐ я√п╪п╣п╫я√',
+  Check('латиниця й кирилиця KOI8-U в одному ╕мен╕',
     (Token.Kind = tkIdentifier) and (Token.Offset = 0) and
     (Token.Length = 3));
 
   LexerInit(L, Koi8UPseudoSource, 1);
   Token := LexerNext(L);
-  Check('п©я│п╣п╡п╢п╬пЁя─п╟я└я√п╨п╟ KOI8-U ($80) п╫п╣ п©п╬я┤п╦п╫п╟я■ я√п╪''я▐',
+  Check('псевдограф╕ка KOI8-U ($80) не почина╓ ╕м''я',
     (Token.Kind = tkInvalid) and (L.Error = leUnexpectedCharacter));
 
   LexerInit(L, Koi8UCodePageSource, 18);
   Token := LexerNext(L);
-  Check('{$codepage KOI8U} пЁп╟я│п╦я┌я▄я│я▐, я√п╪''я▐ п╢п╟п╩я√ я┤п╦я┌п╟я■я┌я▄я│я▐',
+  Check('{$codepage KOI8U} гаситься, ╕м''я дал╕ чита╓ться',
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 17) and (Token.Length = 1));
 end;

@@ -12,7 +12,7 @@ uses
 
 function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
 function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
-{ п÷п╬п╡п╣я─я┌п╟я■ п©я√п╨я│п╣п╩я√ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪: п©п╣я─п╣п╢ п©п╣я─п╣п╪п╟п╩я▄п╬п╡я┐п╡п╟п╫п╫я▐п╪ я┤п╟я│я┌п╦п╫п╦ п╣п╨я─п╟п╫п╟. }
+{ Поверта╓ п╕ксел╕ п╕д курсором: перед перемальовуванням частини екрана. }
 procedure WsmKernelInputHideCursor;
 procedure WsmKernelInputDrawCursor;
 
@@ -34,7 +34,7 @@ const
   CursorBox = 12;
 
 type
-  { п я┐я─я│п╬я─ п╡п╪я√я┴я┐я■я┌я▄я│я▐ п╡ CursorBox п╩п╬пЁя√я┤п╫п╦я┘ п©я√п╨я│п╣п╩я√п╡; п╫п╟ п╣п╨я─п╟п╫я√ п╢п╬ 4 я─п╟п╥я√п╡ п╠я√п╩я▄я┬п╦п╧. }
+  { Курсор вм╕щу╓ться в CursorBox лог╕чних п╕ксел╕в; на екран╕ до 4 раз╕в б╕льший. }
   TCursorSaved = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1, 0..3] of Byte;
   TCursorValid = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1] of Boolean;
 
@@ -49,7 +49,7 @@ var
   GFrameOriginX: LongInt = 0;
   GFrameOriginY: LongInt = 0;
   GScale: LongInt = 1;
-  { п║я┌я─я√п╩п╨п╟ п╥ vy_wm, п╫п╟п╪п╟п╩я▄п╬п╡п╟п╫п╟ п╫п╟ п╠я√п╩п╬п╪я┐ п╧ п╫п╟ я┤п╬я─п╫п╬п╪я┐: я┴п╬ п╥п╠я√пЁп╩п╬я│я▐, я┌п╣ п╫п╣п©я─п╬п╥п╬я─п╣. }
+  { Стр╕лка з vy_wm, намальована на б╕лому й на чорному: що зб╕глося, те непрозоре. }
   GCursorOnWhite, GCursorOnBlack: TFrame;
 
 function PixelAddress(X, Y: LongInt): PByte;
@@ -61,7 +61,7 @@ begin
   Result := PByte(PtrUInt(GSurface.Base) + PtrUInt(Offset));
 end;
 
-{ п╒п╟ я│п╟п╪п╟ я│я┌я─я√п╩п╨п╟, я┴п╬ п╧ п╫п╟ я┘п╬я│я┌я√, п╥ п╠я√п╩п╬я▌ п╬п╠п╩я▐п╪я√п╡п╨п╬я▌ п╫п╟ п©я√п╨я│п╣п╩я▄ п╢п╬п╡п╨п╬п╩п╟. }
+{ Та сама стр╕лка, що й на хост╕, з б╕лою облям╕вкою на п╕ксель довкола. }
 procedure CursorInit;
 var
   X, Y: LongInt;
@@ -81,7 +81,7 @@ begin
     FrameGet(GCursorOnWhite, X, Y) and FrameGet(GCursorOnBlack, X, Y);
 end;
 
-{ False = п©я─п╬п╥п╬я─п╬; я√п╫п╟п╨я┬п╣ Black п╨п╟п╤п╣ п╨п╬п╩я√я─. }
+{ False = прозоро; ╕накше Black каже кол╕р. }
 function CursorPixel(X, Y: LongInt; out Black: Boolean): Boolean;
 var
   DX, DY: LongInt;
@@ -89,7 +89,7 @@ begin
   Black := CursorInk(X, Y);
   if Black then
     Exit(True);
-  { п▒я√п╩п╣ п╡я│п╣я─п╣п╢п╦п╫я√ я│я┌я─я√п╩п╨п╦: п╩п╦я┬п╦п╩п╬я│я▄ п╠я√п╩п╦п╪ я√ п╫п╟ я┤п╬я─п╫п╬п╪я┐ я┌п╩я√. }
+  { Б╕ле всередин╕ стр╕лки: лишилось б╕лим ╕ на чорному тл╕. }
   if not FrameGet(GCursorOnBlack, X, Y) then
     Exit(True);
   for DY := -1 to 1 do
