@@ -6368,7 +6368,8 @@ begin
   Cursor := 0;
   while NextUsedUnit(Text, TextLength, Cursor, NameOffset, NameLength,
     Qualified) do
-    if Qualified or not ModuleSeen(Modules, Index, NameOffset, NameLength) then
+    { Складені імена модулів (wsm.memmap) — звичайні модулі ядра, не відмова. }
+    if not ModuleSeen(Modules, Index, NameOffset, NameLength) then
     begin
       FailureOffset := NameOffset;
       Failure := ceUnknownName;
