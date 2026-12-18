@@ -2,8 +2,9 @@
 program wsm_wasi_files_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, Classes, vy_wasi, wsm_wasi_files;
-var F: TWasiFiles; H: TWasiHost; Fails, Checks: LongInt; Fd, N: LongInt;
-    D: AnsiString; Root: string; T: TStringList;
+var F: TWasiFiles; H: TWasiHost; Fails, Checks: LongInt; Fd, N, I: LongInt;
+    D, Source: RawByteString; Root, ByteFile: string; T: TStringList;
+    Stream: TFileStream; ExactBytes: Boolean;
 
 procedure Check(const N: string; C: Boolean);
 begin
@@ -34,6 +35,29 @@ begin
   Check('seek на 0', WasiFileSeek(F, Fd, 0, 0) = 0);
   Check('після seek читається знову', WasiFileRead(F, Fd, 100, D) = 13);
   Check('закриття', WasiFileClose(F, Fd) = 0);
+
+  { File-read API має зберігати довільні байти, а не трактувати їх як
+    рядок системної кодової сторінки. Перевіряємо весь діапазон 00..FF. }
+  ByteFile := Root + '/all-bytes.bin';
+  SetLength(Source, 256);
+  for I := 0 to 255 do
+    Source[I + 1] := Char(I);
+  Stream := TFileStream.Create(ByteFile, fmCreate);
+  try
+    Stream.WriteBuffer(Source[1], Length(Source));
+  finally
+    Stream.Free;
+  end;
+  Fd := WasiFileOpen(F, 'all-bytes.bin');
+  N := WasiFileRead(F, Fd, 256, D);
+  ExactBytes := (N = 256) and (Length(D) = 256);
+  if ExactBytes then
+    for I := 0 to 255 do
+      if Byte(D[I + 1]) <> I then
+        ExactBytes := False;
+  Check('читання зберігає кожен байт 00..FF без перекодування', ExactBytes);
+  Check('байтовий файл закривається', WasiFileClose(F, Fd) = 0);
+
   Check('після закриття — помилка', WasiFileRead(F, Fd, 10, D) < 0);
   Check('закритий дескриптор не є відкритим', not WasiFileIsOpen(F, Fd));
 
