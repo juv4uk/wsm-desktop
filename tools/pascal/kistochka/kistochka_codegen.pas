@@ -99,6 +99,7 @@ const
   MaxDescs = 512;
   MaxFields = 1024;
   MaxUserTypes = 256;
+  MaxSigs = 64;
   MaxAggregate = 1048576;
   MaxFrame = 4194304;
   MaxPoolBytes = 65536;
@@ -155,6 +156,8 @@ type
     { Оголошена forward, тіла ще нема: Position = -1, виклики чекають на виправлення. }
     IsForward: Boolean;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
+    { Параметр оголошено const: передати далі можна, писати — ні. }
+    ParamReadOnly: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
   end;
 
@@ -169,6 +172,9 @@ type
     Elem: LongInt;
     FirstField, FieldCount: LongInt;
     Target: LongInt;
+    { Процедурний тип: індекс сигнатури в SigRoutines, інакше -1. Це вказівник
+      (Target = -1) із підписом для непрямого виклику. }
+    Sig: LongInt;
   end;
 
   TField = record
@@ -217,7 +223,13 @@ var
   Globals: array[0..KISTOCHKA_MAX_VARIABLES - 1] of TSymbol;
   GlobalCount: LongInt;
   GlobalSlots: LongInt;
-  Routines: array[0..KISTOCHKA_MAX_ROUTINES - 1] of TRoutine;
+  { Останній елемент — тимчасовий опис для виклику через змінну. }
+  Routines: array[0..KISTOCHKA_MAX_ROUTINES] of TRoutine;
+  SigRoutines: array[0..MaxSigs - 1] of TRoutine;
+  SigCount: LongInt;
+  { Виклик через змінну: Invoke бере адресу з цього символу замість call rel32. }
+  ViaActive: Boolean;
+  ViaSymbol: TSymbol;
   RoutineCount: LongInt;
   Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TSymbol;
   LocalCount: LongInt;
@@ -628,6 +640,7 @@ begin
   Descs[NewDesc].Scalar := ttNone;
   Descs[NewDesc].Elem := -1;
   Descs[NewDesc].Target := -1;
+  Descs[NewDesc].Sig := -1;
 end;
 
 function ScalarOf(D: LongInt): TTypeId;
@@ -653,7 +666,8 @@ var
   I: LongInt;
 begin
   for I := 0 to DescCount - 1 do
-    if (Descs[I].Kind = dkPointer) and (Descs[I].Target = Target) then
+    if (Descs[I].Kind = dkPointer) and (Descs[I].Target = Target) and
+       (Descs[I].Sig < 0) then
       Exit(I);
   PointerTo := NewDesc(dkPointer, Node);
   if PointerTo >= 0 then
@@ -1529,6 +1543,81 @@ begin
   Result := D;
 end;
 
+{ type T = function(a: A; var b: B): R; / procedure(...): вказівник із сигнатурою. }
+function ProceduralDesc(Node: TAstNodeId): LongInt;
+var
+  Child, TypeNode, Part: TAstNodeId;
+  D, Operation, Count: LongInt;
+  Sig: LongInt;
+begin
+  ProceduralDesc := -1;
+  if SigCount >= MaxSigs then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  Sig := SigCount;
+  Inc(SigCount);
+  FillChar(SigRoutines[Sig], SizeOf(TRoutine), 0);
+  SigRoutines[Sig].Position := -1;
+  Child := Tree^.Nodes[Node].FirstChild;
+  while (Child >= 0) and (Tree^.Nodes[Child].Kind = akParameter) do
+  begin
+    if Tree^.Nodes[Child].Value = KISTOCHKA_PARAM_UNTYPED then
+    begin
+      Fail(ceUnsupported, Child);
+      Exit;
+    end;
+    Operation := Tree^.Nodes[Child].OperatorCode;
+    if Operation = Ord(tkOut) then
+      Operation := Ord(tkVar);
+    TypeNode := Tree^.Nodes[Child].LastChild;
+    D := ResolveType(TypeNode);
+    if (D < 0) or
+       ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
+        (Operation <> Ord(tkVar))) or
+       ((Descs[D].Kind in [dkArray, dkRecord]) and (Operation <> Ord(tkVar))) then
+    begin
+      Fail(ceUnsupported, Child);
+      Exit;
+    end;
+    Part := Tree^.Nodes[Child].FirstChild;
+    while (Part >= 0) and (Part <> TypeNode) do
+    begin
+      Count := SigRoutines[Sig].ParameterCount;
+      if Count >= KISTOCHKA_MAX_PARAMETERS then
+      begin
+        Fail(ceTooLarge, Part);
+        Exit;
+      end;
+      SigRoutines[Sig].ByReference[Count] := Operation = Ord(tkVar);
+      SigRoutines[Sig].ParameterDesc[Count] := D;
+      Inc(SigRoutines[Sig].ParameterCount);
+      Part := Tree^.Nodes[Part].NextSibling;
+    end;
+    Child := Tree^.Nodes[Child].NextSibling;
+  end;
+  if Child >= 0 then
+  begin
+    D := ResolveType(Child);
+    if (D < 0) or (Descs[D].Kind in [dkArray, dkRecord]) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    SigRoutines[Sig].IsFunction := True;
+    SigRoutines[Sig].ResultType := StoreType(D);
+    SigRoutines[Sig].ResultDesc := D;
+  end;
+  D := NewDesc(dkPointer, Node);
+  if D < 0 then
+    Exit;
+  Descs[D].Size := 8;
+  Descs[D].Align := 8;
+  Descs[D].Sig := Sig;
+  ProceduralDesc := D;
+end;
+
 function ResolveType(Node: TAstNodeId): LongInt;
 var
   Target: LongInt;
@@ -1551,6 +1640,8 @@ begin
       ResolveType := RecordDesc(Node);
     akEnumerationType:
       ResolveType := EnumerationDesc(Node);
+    akProceduralType:
+      ResolveType := ProceduralDesc(Node);
     akPointerType:
       begin
         { `PRec = ^TRec` до оголошення TRec: ціль ще невідома, але
@@ -1936,7 +2027,8 @@ begin
 end;
 
 { Аргумент var — місце (змінна, елемент, поле) того ж типу, без дужок. }
-procedure ReferenceArgument(Node: TAstNodeId; D: LongInt);
+procedure ReferenceArgument(Node: TAstNodeId; D: LongInt;
+  AllowReadOnly: Boolean);
 var
   ArgDesc: LongInt;
   Writable: Boolean;
@@ -1951,7 +2043,10 @@ begin
     Exit;
   end;
   Designator(Node, ArgDesc, Writable);
-  if (Failure = ceNone) and ((ArgDesc <> D) or not Writable) then
+  { const-параметр можна передати далі в const: читати дозволено.
+    У var — ні, інакше сталу передали б туди, де її змінять. }
+  if (Failure = ceNone) and
+     ((ArgDesc <> D) or ((not Writable) and not AllowReadOnly)) then
     Fail(ceTypeMismatch, Node);
 end;
 
@@ -1985,7 +2080,12 @@ end;
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
   Count, I: LongInt;
+  UseVia: Boolean;
+  Via: TSymbol;
 begin
+  UseVia := ViaActive;
+  Via := ViaSymbol;
+  ViaActive := False;
   Count := 0;
   while (Argument >= 0) and (Failure = ceNone) do
   begin
@@ -1995,7 +2095,8 @@ begin
       Exit;
     end;
     if Routines[Routine].ByReference[Count] then
-      ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count])
+      ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count],
+        Routines[Routine].ParamReadOnly[Count])
     else
       ExpressionForDesc(Argument, Routines[Routine].ParameterDesc[Count]);
     Emit($50);                           { push rax }
@@ -2007,8 +2108,16 @@ begin
   if Routines[Routine].IsAsm then
     for I := Count - 1 downto 0 do
       EmitPopArgument(I);
-  Emit($E8);                             { call rel32 }
-  EmitCallTarget(Routine);
+  if UseVia then
+  begin
+    EmitLoad(ttInt64, Via.Place, Via.Displacement);
+    Emit2($FF, $D0);                     { call rax }
+  end
+  else
+  begin
+    Emit($E8);                           { call rel32 }
+    EmitCallTarget(Routine);
+  end;
   if Routines[Routine].IsAsm then
   begin
     if Routines[Routine].IsFunction then
@@ -2019,6 +2128,23 @@ begin
     Emit3($48, $81, $C4);                { add rsp, imm32 }
     EmitNumber(8 * Count, 4);
   end;
+end;
+
+{ Виклик через змінну процедурного типу: сигнатуру копіюємо в тимчасовий опис,
+  решту робить Invoke. Повертає індекс опису або -1, якщо ім'я — не така змінна. }
+function IndirectRoutine(Name: TAstNodeId): LongInt;
+var
+  Symbol: TSymbol;
+begin
+  IndirectRoutine := -1;
+  if (Tree^.Nodes[Name].Kind <> akIdentifier) or not FindSymbol(Name, Symbol) or
+     Symbol.IsConst or not IsPointerDesc(Symbol.Desc) or
+     (Descs[Symbol.Desc].Sig < 0) then
+    Exit;
+  Routines[KISTOCHKA_MAX_ROUTINES] := SigRoutines[Descs[Symbol.Desc].Sig];
+  ViaSymbol := Symbol;
+  ViaActive := True;
+  IndirectRoutine := KISTOCHKA_MAX_ROUTINES;
 end;
 
 { Підпрограма за іменем; локальна чи глобальна змінна її затуляє. }
@@ -2460,12 +2586,32 @@ function Unary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   E: TExpr;
   D: LongInt;
+  Operand: TAstNodeId;
   Writable: Boolean;
 begin
   if Op = Ord(tkAt) then
   begin
     Result := ConstExprOf(ecS, 0);
     Result.IsConst := False;
+    Operand := Tree^.Nodes[Node].FirstChild;
+    while (Tree^.Nodes[Operand].Kind = akExpression) and
+          (Tree^.Nodes[Operand].FirstChild = Tree^.Nodes[Operand].LastChild) do
+      Operand := Tree^.Nodes[Operand].FirstChild;
+    if (Tree^.Nodes[Operand].Kind = akIdentifier) and
+       (CalledRoutine(Operand) >= 0) then
+    begin
+      { @Підпрограма: адреса входу; асемблерні мають іншу конвенцію — відмова. }
+      D := CalledRoutine(Operand);
+      if Routines[D].IsAsm then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      Emit3($48, $8D, $05);              { lea rax, [rip + disp32] }
+      EmitCallTarget(D);
+      Result := ExprOfDesc(PointerTo(-1, Node));
+      Exit;
+    end;
     if not IsDesignatorNode(Tree^.Nodes[Node].FirstChild) then
     begin
       Fail(ceUnsupported, Node);
@@ -2526,8 +2672,10 @@ end;
 { Ord і Chr. }
 function Intrinsic(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
 var
-  Argument: TAstNodeId;
+  Argument, Inner: TAstNodeId;
   E: TExpr;
+  Symbol: TSymbol;
+  D: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -2537,6 +2685,34 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
+  { Low(X)/High(X) — межі масиву X. Expression на масиві відмовляє
+    (символ має TypeId = ttNone і не є вказівником), тому межі беремо
+    з дескриптора символу, як SizeOf бере Size. Значення кладемо в rax
+    самі: контракт Intrinsic — «значення вже в rax». }
+  if NameIs(Callee, 'low') or NameIs(Callee, 'high') then
+  begin
+    Inner := Argument;
+    while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+      Inner := Tree^.Nodes[Inner].LastChild;
+    D := -1;
+    FillChar(Symbol, SizeOf(Symbol), 0);
+    if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
+       FindSymbol(Inner, Symbol) then
+      D := Symbol.Desc;
+    if (D < 0) or (Descs[D].Kind <> dkArray) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    if NameIs(Callee, 'high') then
+      LoadImmediate(0, Descs[D].Hi)
+    else
+      LoadImmediate(0, Descs[D].Lo);
+    Result := ExprOfType(ttLongInt);
+    Result.IsConst := False;
+    Exit;
+  end;
+
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
@@ -2712,7 +2888,8 @@ begin
     akCallExpression:
       begin
         Callee := Tree^.Nodes[Node].FirstChild;
-        if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') then
+        if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
+           NameIs(Callee, 'low') or NameIs(Callee, 'high') then
           Result := Intrinsic(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
           NodeLength(Callee))) then
@@ -2721,7 +2898,9 @@ begin
           Result := PointerCast(Node, Callee, CastPointerDesc(Callee))
         else
         begin
-          Routine := CalledRoutine(Callee);
+          Routine := IndirectRoutine(Callee);
+          if Routine < 0 then
+            Routine := CalledRoutine(Callee);
           if Routine < 0 then
             Fail(ceUnknownName, Node)
           else if not Routines[Routine].IsFunction then
@@ -2913,7 +3092,9 @@ begin
     IncDec(Node, Callee, Argument, True)
   else
   begin
-    Routine := CalledRoutine(Callee);
+    Routine := IndirectRoutine(Callee);
+    if Routine < 0 then
+      Routine := CalledRoutine(Callee);
     if Routine < 0 then
       Fail(ceUnknownName, Node)
     else
@@ -4831,6 +5012,55 @@ begin
   Inc(InitCount);
 end;
 
+{ Типізована стала-вказівник: `const D: PChar = 'abc'`.
+
+  Механізм той самий, що у сталого масиву: слот у статичній області
+  плюс init-запис, який кладе туди адресу рядка з пулу. Рядок живе
+  в пулі, стала лише тримає на нього вказівник. }
+procedure DeclareConstPointer(Name: TAstNodeId; D: LongInt;
+  Value: TAstNodeId);
+var
+  Symbol: TSymbol;
+  Skip, Start, Slots: LongInt;
+begin
+  if InitCount >= MaxInitThunks then
+  begin
+    Fail(ceTooLarge, Name);
+    Exit;
+  end;
+  if TakenGlobally(Name) and (Current < 0) then
+  begin
+    Fail(ceDuplicateName, Name);
+    Exit;
+  end;
+  Slots := (Descs[D].Size + 7) div 8;
+  Inc(GlobalSlots, Slots);
+  if GlobalSlots * 8 > MaxFrame then
+  begin
+    Fail(ceTooLarge, Name);
+    Exit;
+  end;
+  Symbol := BlankSymbol;
+  Symbol.TypeId := ttNone;
+  Symbol.Desc := D;
+  Symbol.Place := plGlobal;
+  Symbol.Displacement := -8 * GlobalSlots;
+  Symbol.ReadOnly := True;
+  if Current >= 0 then
+    AddLocal(Name, Symbol)
+  else
+    AddGlobal(Name, Symbol);
+  Skip := Jump($E9, 0);
+  Start := Size;
+  ExpressionForDesc(Value, D);
+  if Failure = ceNone then
+    EmitStore(ttInt64, plGlobal, Symbol.Displacement);
+  Emit($C3);                             { ret }
+  Land(Skip);
+  InitThunk[InitCount] := Start;
+  Inc(InitCount);
+end;
+
 { const-секція: лише сталі без типу, значення яких обчислюється при збиранні. }
 procedure DeclareConstants(Section: TAstNodeId);
 var
@@ -4864,6 +5094,14 @@ begin
        (Tree^.Nodes[Name].NextSibling <> Value) and
        (Tree^.Nodes[Tree^.Nodes[Name].NextSibling].NextSibling = Value) then
     begin
+      { Типізована стала-вказівник на рядок: `const D: PChar = 'abc'`. }
+      D := ResolveType(Tree^.Nodes[Name].NextSibling);
+      if (D >= 0) and IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar)) then
+      begin
+        DeclareConstPointer(Name, D, Value);
+        Declaration := Tree^.Nodes[Declaration].NextSibling;
+        Continue;
+      end;
       ConstType := TypeOfNode(Tree^.Nodes[Name].NextSibling);
       if ConstType = ttNone then
       begin
@@ -4988,7 +5226,7 @@ begin
        ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
         (Operation <> Ord(tkVar))) or
        ((Descs[D].Kind in [dkArray, dkRecord]) and
-        (Operation <> Ord(tkVar))) then
+        (Operation <> Ord(tkVar)) and (Operation <> Ord(tkConst))) then
     begin
       Fail(ceUnsupported, Child);
       Exit;
@@ -5002,7 +5240,11 @@ begin
         Fail(ceTooLarge, Part);
         Exit;
       end;
-      Routines[Current].ByReference[Count] := Operation = Ord(tkVar);
+      Routines[Current].ByReference[Count] :=
+        (Operation = Ord(tkVar)) or
+        ((Operation = Ord(tkConst)) and
+         (Descs[D].Kind in [dkArray, dkRecord]));
+      Routines[Current].ParamReadOnly[Count] := Operation = Ord(tkConst);
       Routines[Current].ParameterDesc[Count] := D;
       Inc(Routines[Current].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;
@@ -5050,7 +5292,11 @@ begin
       Symbol.Desc := D;
       Symbol.Displacement := I;
       Symbol.Place := plFrame;
-      if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) then
+      { const-агрегат читаємо через вказівник, як var: інакше тіло
+        бере локальну копію, якої ніхто не заповнював. }
+      if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) or
+         ((Operation = Ord(tkConst)) and
+          (Descs[D].Kind in [dkArray, dkRecord])) then
         Symbol.Place := plReference;
       Symbol.ReadOnly := Operation = Ord(tkConst);
       AddLocal(Body, Symbol);
@@ -5423,6 +5669,8 @@ begin
   GlobalCount := 0;
   GlobalSlots := 0;
   RoutineCount := 0;
+  SigCount := 0;
+  ViaActive := False;
   LocalCount := 0;
   LoopCount := 0;
   FieldCount := 0;

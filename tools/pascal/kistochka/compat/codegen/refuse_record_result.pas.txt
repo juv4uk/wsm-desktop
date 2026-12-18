@@ -1,0 +1,27 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$H-}
+program refuse_record_result;
+{ Повернення запису з функції поки не підтримується: у System V ABI
+  запис понад 16 байтів повертається через прихований вказівник, і
+  Кісточка цього ще не вміє. Фікстура фіксує, що відмова свідома й
+  що ELF не створюється. Коли підтримку додадуть, цю фікстуру треба
+  замінити на kernel_*.pas із звіркою проти FPC. }
+type
+  TToken = record
+    Kind: LongInt;
+    Offset: LongInt;
+    Length: LongInt;
+  end;
+
+function Make(A: LongInt): TToken;
+begin
+  Result.Kind := A;
+  Result.Offset := A;
+  Result.Length := A;
+end;
+
+var
+  T: TToken;
+begin
+  T := Make(1);
+end.
