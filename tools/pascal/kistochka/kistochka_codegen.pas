@@ -3396,7 +3396,13 @@ begin
     AssignGeneral(Node, True, Symbol)
   else if Symbol.IsConst or Symbol.ReadOnly or
      IsLoopVariable(Symbol.Place, Symbol.Displacement) then
-    Fail(ceTypeMismatch, First)
+  begin
+    WriteLn('SYM isConst=', Ord(Symbol.IsConst), ' ro=', Ord(Symbol.ReadOnly),
+      ' loop=', Ord(IsLoopVariable(Symbol.Place, Symbol.Displacement)),
+      ' typeId=', Ord(Symbol.TypeId), ' desc=', Symbol.Desc,
+      ' place=', Ord(Symbol.Place), ' disp=', Symbol.Displacement);
+    Fail(ceTypeMismatch, First);
+  end
   else
   begin
     if IsEnumerationDesc(Symbol.Desc) then
