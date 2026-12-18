@@ -87,6 +87,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends jq libgcrypt20 curl dosfstools gdisk mtools xorriso
           test "$(fpc -iV)" = "3.3.1"
 
+      - name: install-selftest
+        run: make -C tools/pascal install-selftest
+
       - name: fpc-diagnostics-selftest
         run: make -C tools/pascal fpc-diagnostics-selftest
 
