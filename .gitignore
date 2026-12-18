@@ -35,3 +35,6 @@ kernel/boot/
 # Скомпільовані артефакти — не в git
 tools/pascal/wsm-pascal-sources
 tools/pascal/wsw-pascal-sources
+
+# FPC's per-working-directory source-codepage map (generated in CI)
+21866.txt

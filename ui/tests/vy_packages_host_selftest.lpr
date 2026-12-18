@@ -3,10 +3,10 @@
 
 program vy_packages_host_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage 21866}
 
 uses
-  SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
+  SysUtils, fpwidestring, cpkoi8_u, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
   vy_packages, vy_packages_host;
 
 var
@@ -16,15 +16,81 @@ var
   Damage: TRegion;
   D: PDialog;
 
-procedure Check(const Name: string; Ok: Boolean);
+type
+  TKoi8UString = type AnsiString(21866);
+
+{ Convert only at this test's UTF-8 host-UI boundary, using stock FPC RTL. }
+function Koi8UToUTF8(const S: TKoi8UString): UTF8String;
+var
+  U: UnicodeString;
+  Back: TKoi8UString;
+  I: SizeInt;
+  OldCodePage: Word;
+begin
+  OldCodePage := DefaultSystemCodePage;
+  SetMultiByteConversionCodePage(21866);
+  try
+    U := UnicodeString(S);
+    Back := TKoi8UString(U);
+    if Length(Back) <> Length(S) then
+      Halt(2);
+    for I := 1 to Length(S) do
+      if Back[I] <> S[I] then
+        Halt(2);
+    Result := UTF8Encode(U);
+  finally
+    SetMultiByteConversionCodePage(OldCodePage);
+  end;
+end;
+
+{ The UI keeps host-side titles/statuses as UTF-8; compare their bytes without
+  allowing FPC's codepage-aware string operators to transcode either side. }
+function SameBytes(const A, B: RawByteString): Boolean;
+var
+  I: SizeInt;
+begin
+  Result := False;
+  if Length(A) <> Length(B) then
+    Exit;
+  for I := 1 to Length(A) do
+    if A[I] <> B[I] then
+      Exit;
+  Result := True;
+end;
+
+function ContainsBytes(const Haystack, Needle: RawByteString): Boolean;
+var
+  I, J: SizeInt;
+  Match: Boolean;
+begin
+  if Needle = '' then
+    Exit(True);
+  if Length(Needle) > Length(Haystack) then
+    Exit(False);
+  for I := 1 to Length(Haystack) - Length(Needle) + 1 do
+  begin
+    Match := True;
+    for J := 1 to Length(Needle) do
+      if Haystack[I + J - 1] <> Needle[J] then
+      begin
+        Match := False;
+        Break;
+      end;
+    if Match then
+      Exit(True);
+  end;
+  Result := False;
+end;
+
+procedure Check(const Name: TKoi8UString; Ok: Boolean);
 begin
   Inc(Checks);
   if Ok then
-    WriteLn('  PASS  ', Name)
+    WriteLn('  PASS  ', Koi8UToUTF8(Name))
   else
   begin
     Inc(Failures);
-    WriteLn('  FAIL  ', Name);
+    WriteLn('  FAIL  ', Koi8UToUTF8(Name));
   end;
 end;
 
@@ -35,7 +101,8 @@ begin
   Result := nil;
   for I := 0 to AWindow.Count - 1 do
     if (AWindow.Win[I].Dlg <> nil) and
-       (AWindow.Win[I].Title = 'Менеджер пакет╕в Bazar') then
+       SameBytes(RawByteString(AWindow.Win[I].Title),
+         RawByteString(Koi8UToUTF8(TKoi8UString('Менеджер пакет╕в Bazar')))) then
       Exit(AWindow.Win[I].Dlg);
 end;
 
@@ -45,12 +112,14 @@ begin
   Result := (D <> nil) and DlgClick(D^, X, Y);
 end;
 
-function StatusContains(var AWindow: TWm; const Needle: string): Boolean;
+function StatusContains(var AWindow: TWm; const Needle: TKoi8UString): Boolean;
 begin
   D := Dialog(AWindow);
   Result := (D <> nil) and
-    ((Pos(Needle, D^.Ctl[13].Text) > 0) or
-     (Pos(Needle, D^.Ctl[14].Text) > 0));
+    (ContainsBytes(RawByteString(D^.Ctl[13].Text),
+                   RawByteString(Koi8UToUTF8(Needle))) or
+      ContainsBytes(RawByteString(D^.Ctl[14].Text),
+                    RawByteString(Koi8UToUTF8(Needle))));
 end;
 
 procedure InstallThroughWindow(const Root, NarPath: string);
@@ -89,7 +158,7 @@ begin
       StatusContains(Wm, 'Не вдалося встановити пакет'));
   end;
   WriteLn;
-  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Failures);
+  WriteLn('Checks: ', Checks, ', failures: ', Failures);
   if Failures > 0 then
     Halt(1);
 end;
@@ -162,7 +231,7 @@ begin
     not DirectoryExists(IncludeTrailingPathDelimiter(BadSizeRoot) + PackageId));
 
   WriteLn;
-  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Failures);
+  WriteLn('Checks: ', Checks, ', failures: ', Failures);
   if Failures > 0 then
     Halt(1);
 end.
