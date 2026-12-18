@@ -1,5 +1,4 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$codepage koi8-u}
 program koi8_u_cwstring_selftest;
 
 {$mode objfpc}{$H+}
@@ -110,7 +109,7 @@ begin
       Check(Ord(RoundTrip[I + 1]) = I,
         'full-byte round-trip ' + IntToStr(I));
 
-  WriteLn('cwstring KOI8-U selftest: ', Checks, ' перев╕рок, ',
-    Failures, ' помилок');
+  WriteLn('cwstring KOI8-U selftest: ', Checks, ' ц░ц┘ц▓ц┘ц≈б╕ц▓ц▐ц▀, ',
+    Failures, ' ц░ц▐ц█ц┴ц▄ц▐ц▀');
   Halt(Failures);
 end.

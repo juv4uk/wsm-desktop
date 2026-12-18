@@ -1,9 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$codepage koi8-u}
-{ Таблиця KOI8-U у vy_text зв╕ря╓ться з╕ штатним пакетом FPC, а не з
-  переписаним руками списком: джерело ╕стини - RTL unit cpkoi8_u
-  (кодова стор╕нка 21866, CP21866 / RFC 2319). Якщо таблиця в vy_text
-  роз╕йдеться з FPC - цей самотест упаде, ╕ мовчки роз╕йтися не вийде. }
+{ ц╢ц│ц┌ц▄ц┴ц┐ц▒ KOI8-U ц∙ vy_text ц ц≈б╕ц▓ц▒б╓ц■ц≤ц⌠ц▒ ц б╕ ц⌡ц■ц│ц■ц▌ц┴ц█ ц░ц│ц▀ц┘ц■ц▐ц█ FPC, ц│ ц▌ц┘ ц 
+  ц░ц┘ц▓ц┘ц░ц┴ц⌠ц│ц▌ц┴ц█ ц▓ц∙ц▀ц│ц█ц┴ ц⌠ц░ц┴ц⌠ц▀ц▐ц█: ц└ц√ц┘ц▓ц┘ц▄ц▐ б╕ц⌠ц■ц┴ц▌ц┴ - RTL unit cpkoi8_u
+  (ц▀ц▐ц└ц▐ц≈ц│ ц⌠ц■ц▐ц▓б╕ц▌ц▀ц│ 21866, CP21866 / RFC 2319). ц╠ц▀ц²ц▐ ц■ц│ц┌ц▄ц┴ц┐ц▒ ц≈ vy_text
+  ц▓ц▐ц б╕ц┼ц└ц┘ц■ц≤ц⌠ц▒ ц  FPC - ц┐ц┘ц┼ ц⌠ц│ц█ц▐ц■ц┘ц⌠ц■ ц∙ц░ц│ц└ц┘, б╕ ц█ц▐ц≈ц·ц▀ц┴ ц▓ц▐ц б╕ц┼ц■ц┴ц⌠ц▒ ц▌ц┘ ц≈ц┴ц┼ц└ц┘. }
 program vy_text_koi8u_selftest;
 
 {$mode objfpc}{$H+}
@@ -25,15 +24,15 @@ end;
 begin
   Fails := 0;
 
-  { Нижня половина - ASCII identity, ╕ жодного винятку. }
+  { ц╝ц┴ц√ц▌ц▒ ц░ц▐ц▄ц▐ц≈ц┴ц▌ц│ - ASCII identity, б╕ ц√ц▐ц└ц▌ц▐ц┤ц▐ ц≈ц┴ц▌ц▒ц■ц▀ц∙. }
   for B := 0 to $7F do
   begin
     Got := Koi8UToUnicode(B);
     if Got <> B then
-      Fail('ASCII identity для байта $' + IntToHex(B, 2));
+      Fail('ASCII identity ц└ц▄ц▒ ц┌ц│ц┼ц■ц│ $' + IntToHex(B, 2));
   end;
 
-  { Верхня половина - р╕вно те, що да╓ cpkoi8_u у FPC. }
+  { ц╥ц┘ц▓ц┬ц▌ц▒ ц░ц▐ц▄ц▐ц≈ц┴ц▌ц│ - ц▓б╕ц≈ц▌ц▐ ц■ц┘, ц²ц▐ ц└ц│б╓ cpkoi8_u ц∙ FPC. }
   for B := $80 to $FF do
   begin
     S := Chr(B);
@@ -45,20 +44,20 @@ begin
       Expected := -1;
     Got := Koi8UToUnicode(B);
     if Got <> Expected then
-      Fail('байт $' + IntToHex(B, 2) + ': vy_text=' + IntToStr(Got) +
+      Fail('ц┌ц│ц┼ц■ $' + IntToHex(B, 2) + ': vy_text=' + IntToStr(Got) +
         ', FPC cpkoi8_u=' + IntToStr(Expected));
   end;
 
-  { Поза д╕апазону байта - зам╕на, а не см╕ття. }
+  { ц╟ц▐ц ц│ ц└б╕ц│ц░ц│ц ц▐ц▌ц∙ ц┌ц│ц┼ц■ц│ - ц ц│ц█б╕ц▌ц│, ц│ ц▌ц┘ ц⌠ц█б╕ц■ц■ц▒. }
   if Koi8UToUnicode(-1) <> $FFFD then
-    Fail('в╕д''╓мний байт ма╓ давати U+FFFD');
+    Fail('ц≈б╕ц└''б╓ц█ц▌ц┴ц┼ ц┌ц│ц┼ц■ ц█ц│б╓ ц└ц│ц≈ц│ц■ц┴ U+FFFD');
   if Koi8UToUnicode(256) <> $FFFD then
-    Fail('байт 256 ма╓ давати U+FFFD');
+    Fail('ц┌ц│ц┼ц■ 256 ц█ц│б╓ ц└ц│ц≈ц│ц■ц┴ U+FFFD');
 
   if Fails <> 0 then
   begin
-    WriteLn('vy_text KOI8-U selftest: ', Fails, ' збо╖в');
+    WriteLn('vy_text KOI8-U selftest: ', Fails, ' ц ц┌ц▐б╖ц≈');
     Halt(1);
   end;
-  WriteLn('vy_text KOI8-U selftest: 256 байт╕в зб╕гаються з cpkoi8_u (FPC)');
+  WriteLn('vy_text KOI8-U selftest: 256 ц┌ц│ц┼ц■б╕ц≈ ц ц┌б╕ц┤ц│ц─ц■ц≤ц⌠ц▒ ц  cpkoi8_u (FPC)');
 end.
