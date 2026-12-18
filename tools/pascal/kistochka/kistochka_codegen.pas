@@ -1176,7 +1176,9 @@ begin
         end;
         if AllConst then
         begin
-          E := ConstExprOf(ecU, Mask);
+          { Маска — стала в межах Int64, тобто ecS: Assignable відкидає
+            ecU для всіх типів, крім ttQWord. }
+          E := ConstExprOf(ecS, Mask);
           TryConst := True;
         end;
       end
@@ -1199,7 +1201,9 @@ begin
         end;
         if AllConst then
         begin
-          E := ConstExprOf(ecU, Mask);
+          { Маска — стала в межах Int64, тобто ecS: Assignable відкидає
+            ecU для всіх типів, крім ttQWord. }
+          E := ConstExprOf(ecS, Mask);
           TryConst := True;
         end;
       end;
