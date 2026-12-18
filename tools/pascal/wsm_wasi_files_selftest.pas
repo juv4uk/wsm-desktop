@@ -10,7 +10,7 @@ var
   H: TWasiHost;
   Fails, Checks: LongInt;
   Fd, N: LongInt;
-  D: AnsiString;
+  D: RawByteString;
   Root: string;
   T: TStringList;
   RawFile: TFileStream;
