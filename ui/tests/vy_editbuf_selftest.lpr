@@ -210,7 +210,7 @@ begin
   { Виділення, вирізання, вставка. }
   Fresh(ByteText([$CF,$C4,$C9,$CE]) + ' ' + ByteText([$C4,$D7,$C1]) +
     #10 + ByteText([$D4,$D2,$C9]));
-  At(0, 8);
+  At(0, 5);
   EditMoveTo(B, EditPos(1, 2), True);
   Check(EditSelectedText(B) = ByteText([$C4,$D7,$C1]) + #10 + ByteText([$D4,$D2]),
     'виділення через рядки має байтові межі');
