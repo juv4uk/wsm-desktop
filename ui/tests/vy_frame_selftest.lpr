@@ -60,8 +60,8 @@ begin
   FrameInit(F, 80, 30);
   Check('X за межею в╕дхиля╓ться', not FrameGet(F, 80, 0));
   Check('Y за межею в╕дхиля╓ться', not FrameGet(F, 0, 30));
-  Check('в╕д'╓мний X в╕дхиля╓ться', not FrameGet(F, -1, 0));
-  Check('в╕д'╓мний Y в╕дхиля╓ться', not FrameGet(F, 0, -1));
+  Check('в╕д''╓мний X в╕дхиля╓ться', not FrameGet(F, -1, 0));
+  Check('в╕д''╓мний Y в╕дхиля╓ться', not FrameGet(F, 0, -1));
   FrameSet(F, 79, 29, True);
   Check('останн╕й п╕ксель доступний', FrameGet(F, 79, 29));
 

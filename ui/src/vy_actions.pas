@@ -296,7 +296,7 @@ begin
   end;
   if Action.Order < 0 then
   begin
-    Error := 'порядок д╕╖ не може бути в╕д'╓мним';
+    Error := 'порядок д╕╖ не може бути в╕д''╓мним';
     Exit(False);
   end;
   if Action.Contexts = [] then

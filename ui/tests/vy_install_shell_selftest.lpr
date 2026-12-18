@@ -128,7 +128,7 @@ begin
     AppDeclared(AppInstaller) and (AppTitle(AppInstaller) = 'WSM - ╤нсталятор'));
   Check('глобальний заголовок меню походить з╕ сп╕льно╖ модел╕',
     Wm.Apps[AppInstaller].MenuName[1] = '╤нсталятор');
-  Check('п'ять д╕й оголошено через AppCommand',
+  Check('п''ять д╕й оголошено через AppCommand',
     Wm.Apps[AppInstaller].MenuCount[1] = InstallerCommandCount);
   Check('Назад ╕ Дал╕ видим╕, але вимкнен╕ без апаратного зв╕ту',
     (InstallerMenuCommand(Wm, 'Назад') = MiDisabled) and

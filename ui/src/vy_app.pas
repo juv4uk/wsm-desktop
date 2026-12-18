@@ -834,7 +834,7 @@ begin
   LastError := '';
   if (not AppOwns(P)) or (Menu = '') or (Menu = 'В╕кно') then
   begin
-    LastError := 'прив'язц╕ потр╕бн╕ програма й власний заголовок меню';
+    LastError := 'прив''язц╕ потр╕бн╕ програма й власний заголовок меню';
     Exit;
   end;
   if Length(Menu) > 31 then
@@ -870,7 +870,7 @@ begin
     тому зайняте м╕сце видно по заголовку меню. }
   if Programs[P].Menu[I] <> '' then
   begin
-    LastError := 'д╕ю вже прив'язано до меню: ' + Id;
+    LastError := 'д╕ю вже прив''язано до меню: ' + Id;
     Exit;
   end;
   if (Menu <> 'Файл') and (not HasMenuTitle(P, Menu)) and

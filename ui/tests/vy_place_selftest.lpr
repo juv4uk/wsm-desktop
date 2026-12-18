@@ -16,7 +16,7 @@ procedure TestMake;
 var R: TPlaceRect;
 begin
   Check('нульова ширина - в╕дмова', not PlaceMake(0, 0, 0, 10, R));
-  Check('в╕д'╓мна висота - в╕дмова', not PlaceMake(0, 0, 10, -1, R));
+  Check('в╕д''╓мна висота - в╕дмова', not PlaceMake(0, 0, 10, -1, R));
   Check('коректний прямокутник прийнято', PlaceMake(5, 6, 10, 20, R));
   Check('поля записан╕', (R.X = 5) and (R.Y = 6) and (R.W = 10) and (R.H = 20));
 end;
@@ -30,7 +30,7 @@ begin
   Check('права межа НЕ входить', not PlaceContains(R, 40, 40));
   Check('нижня межа НЕ входить', not PlaceContains(R, 25, 60));
   Check('поза межами - н╕', not PlaceContains(R, 9, 20));
-  Check('в╕д'╓мн╕ координати працюють',
+  Check('в╕д''╓мн╕ координати працюють',
     PlaceMake(-50, -50, 20, 20, R) and PlaceContains(R, -45, -45));
 end;
 
@@ -86,7 +86,7 @@ begin
 
   Check('влучання в перший', PlaceHitScreen(C, @R[0], Length(R), 2, 2, Idx) and (Idx = 0));
   { точка 7,7 належить ╕ R[0], ╕ R[1]; верхн╕й - п╕зн╕ший }
-  Check('верхн╕й об'╓кт перемага╓', PlaceHitScreen(C, @R[0], Length(R), 7, 7, Idx) and (Idx = 1));
+  Check('верхн╕й об''╓кт перемага╓', PlaceHitScreen(C, @R[0], Length(R), 7, 7, Idx) and (Idx = 1));
   Check('влучання в трет╕й', PlaceHitScreen(C, @R[0], Length(R), 105, 105, Idx) and (Idx = 2));
   Check('порожн╓ м╕сце - не влучено', not PlaceHitScreen(C, @R[0], Length(R), 50, 50, Idx));
   Check('п╕сля промаху Index = -1', Idx = -1);
@@ -100,7 +100,7 @@ begin
   PlaceMake(10, 10, 20, 20, R[0]);
   Check('влучання з урахуванням масштабу',
     PlaceHitScreen(C, @R[0], Length(R), 40, 40, Idx) and (Idx = 0));
-  Check('поза об'╓ктом на тому ж масштаб╕',
+  Check('поза об''╓ктом на тому ж масштаб╕',
     not PlaceHitScreen(C, @R[0], Length(R), 100, 100, Idx));
 end;
 

@@ -116,7 +116,7 @@ begin
   I.Name := 'eth0';
   I.State := 'up';
   I.Mac := '52:54:00:12:34:56';
-  Check('рядок ╕нтерфейсу м╕стить ╕м'я, стан ╕ MAC',
+  Check('рядок ╕нтерфейсу м╕стить ╕м''я, стан ╕ MAC',
     SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  працю╓  52:54:00:12:34:56')));
 
   I.Mac := '';

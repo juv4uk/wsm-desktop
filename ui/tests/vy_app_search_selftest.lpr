@@ -84,7 +84,7 @@ begin
   HiddenSpec.Order := 2;
   HiddenSpec.Contexts := [acWindow];
   Check(AppActionRegister(A, HiddenSpec, Error),
-    'неприв'язану д╕ю додано безпосередньо до Крони');
+    'неприв''язану д╕ю додано безпосередньо до Крони');
   Legacy := AppActionRegistry(A);
   Check(Legacy <> nil, 'застар╕лий читач отриму╓ лише про╓кц╕ю Крони');
   if Legacy <> nil then
@@ -92,7 +92,7 @@ begin
   Check(AppActionAt(A, 0, FoundSpec) and (FoundSpec.Caption = 'Коп╕ювати'),
     'зм╕на legacy-про╓кц╕╖ не зм╕ню╓ канон╕чну д╕ю Крони');
   R := AppSearchActions('Прихована');
-  Check(R.Count = 0, 'неприв'язана д╕я прихована в╕д пошуку');
+  Check(R.Count = 0, 'неприв''язана д╕я прихована в╕д пошуку');
 
   { 2. "Коп╕ювати" ╓ у двох AppDefine ╕ одн╕й AppAdopt-програм╕. }
   R := AppSearchActions('Коп╕ювати');
