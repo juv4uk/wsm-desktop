@@ -15,6 +15,9 @@ from __future__ import annotations
 import re
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 MAKEFILE = ROOT / "Makefile"
@@ -24,7 +27,7 @@ DISCOVERY = re.compile(r"-m unittest discover -s tests -p 'test_\*\.py'")
 
 
 def check_target_body() -> str:
-    text = MAKEFILE.read_text(encoding="utf-8")
+    text =read_source( MAKEFILE)
     match = re.search(r"^check:.*$", text, re.MULTILINE)
     assert match is not None, "the Makefile has no `check:` target"
     aggregate = match.group(0).split(":", 1)[1].split()
