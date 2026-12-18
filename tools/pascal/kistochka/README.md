@@ -31,8 +31,8 @@
 ## Перший профіль граматики
 
 Наведена граматика — компактна схема підтриманого ядра, не повна граматика FPC.
-Синтаксичні діаграми Вірта для неї: [GRAMMAR.md](GRAMMAR.md) — з посиланням на
-кожну процедуру розбору, щоб діаграма й код не розходились; звірку посилань
+Синтаксичні діаграми Вірта: [GRAMMAR-DIAGRAMS.md](GRAMMAR-DIAGRAMS.md); нотація,
+обов'язкова для всіх: [GRAMMAR-STYLE.md](GRAMMAR-STYLE.md).
 виконує `make kistochka-selftest` (`tests/grammar_check.lpr`). Нотація,
 обов'язкова для всіх: [GRAMMAR-STYLE.md](GRAMMAR-STYLE.md).
 
