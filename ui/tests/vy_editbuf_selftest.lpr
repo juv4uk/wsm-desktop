@@ -84,7 +84,7 @@ begin
     Check(EditGetText(B) = Start, 'випадкові правки: скасування всього, раунд ' + IntToStr(Round));
     while EditRedo(B) do ;
     Check(EditGetText(B) = Snap[0], 'випадкові правки: повторення всього, раунд ' + IntToStr(Round));
-    { межі символів і рядків не порушені }
+    { межі рядків не порушені; будь-який байт може стояти окремо }
     for I := 0 to EditLineCount(B) - 1 do
       if Pos(#10, EditLineText(B, I)) > 0 then
         Inc(N);
@@ -128,6 +128,10 @@ begin
   Fresh(#$A4#$A6#$A7#$AD#$B4#$B6#$B7#$BD);
   Check(EditGetText(B) = #$A4#$A6#$A7#$AD#$B4#$B6#$B7#$BD,
     'вісім контрольних українських байтів RFC 2319 збережено');
+  Fresh(#$B4#$B6#$B7#$BD);
+  Check(EditFind(B, #$A4#$A6#$A7#$AD, False, False) and
+    (EditSelectedText(B) = #$B4#$B6#$B7#$BD),
+    'пошук без регістру для Є/є, І/і, Ї/ї та Ґ/ґ');
 
   { рядки }
   Fresh(#$C1#$C2#10#$D7#$C7);
@@ -276,7 +280,8 @@ begin
   Check((EditSaveFile(Path, B) = '') and not EditModified(B), 'файл записано');
   Check((EditLoadFile(Path, B) = '') and (EditGetText(B) = S + '{ '#$CB#$A6#$CE#$C5#$C3#$D8' }'), 'прочитане назад');
   Check(not FileExists(Path + '.vy-tmp'), 'тимчасового файла не лишилось');
-  Check((EditLoadFile(Path + '.немає', B) <> '') and (EditGetText(B) = S + '{ кінець }'),
+  Check((EditLoadFile(Path + '.немає', B) <> '') and
+    (EditGetText(B) = S + '{ '#$CB#$A6#$CE#$C5#$C3#$D8' }'),
     'відсутній файл: помилка, буфер цілий');
   Check(EditSaveFile(Path + '.немає' + PathDelim + 'x', B) <> '', 'запис у нікуди: помилка');
   DeleteFile(Path);
