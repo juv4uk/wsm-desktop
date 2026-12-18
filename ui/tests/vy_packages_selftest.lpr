@@ -210,7 +210,7 @@ var
   MenuFound: Boolean;
   QueueApp, QueueCmd, BeforeDisabledInstallCalls,
   BeforeDisabledListCalls: LongInt;
-  Registry: TActionRegistry;
+  Registry, DesktopRegistry: TActionRegistry;
   Action: TActionSpec;
   I: LongInt;
 
@@ -234,19 +234,37 @@ begin
   PackagesSetRoot('/bazar');
   PackagesSetHandlers(@FakeList, @FakeInstall, @FakeRemove,
     @FakeVerify, @FakeGc);
-  Check('Bazar має системний ID поза діапазоном команд програм',
-    PackagesCmdOpen = cmFmLast + 1);
+  Check('команди запуску й керування Базаром лежать у черзі програм',
+    (PackagesCmdOpen >= CmdAppBase) and
+    (PackagesCmdInstall > PackagesCmdOpen) and
+    (PackagesCmdGcPreview > PackagesCmdOpen));
 
-  Check('пункт Bazar реєструється у меню «Вікно»',
+  Check('Базар і команда запуску реєструються в Кроні',
     PackagesRegisterMenu(Wm, Damage));
-  MenuFound := False;
-  for I := 0 to Wm.Apps[0].MenuCount[2] - 1 do
-    if Wm.Apps[0].MenuItems[2, I].Cmd = PackagesCmdOpen then
-      MenuFound := True;
-  Check('команда відкриття є в desktop menu model', MenuFound);
+  Check('стіл є джерелом Крони з назвою «Робочий стіл»',
+    AppDeclared(AppDesktop) and (AppTitle(AppDesktop) = 'Робочий стіл'));
+  Check('запуск Базара оголошений окремою дією Крони',
+    AppActionSnapshot(AppDesktop, DesktopRegistry) and
+    (DesktopRegistry.Count = 1) and
+    (AppSearchHasAction('desktop.packages', 'desktop.packages')));
+  Check('пункт запуску стоїть у меню «Програми»',
+    (Wm.Apps[AppDesktop].MenuName[1] = 'Програми') and
+    (Wm.Apps[AppDesktop].MenuCount[1] = 1) and
+    (Wm.Apps[AppDesktop].MenuItems[1, 0].Cmd = PackagesCmdOpen) and
+    (Wm.Apps[AppDesktop].MenuItems[1, 0].Text = 'Менеджер пакетів...'));
 
-  Check('команда desktop відкриває Bazar-вікно',
-    PackagesCommand(Wm, 0, PackagesCmdOpen, Damage));
+  { Запуск зі столу також проходить загальну чергу і дозвіл Крони. }
+  Check('пункт запуску надходить у чергу стола',
+    WmPostAppCmd(Wm, AppDesktop, PackagesCmdOpen));
+  QueueApp := -1;
+  QueueCmd := -1;
+  Check('черга позначає власником запуску саме стіл',
+    WmTakeAppCmd(Wm, QueueApp, QueueCmd) and
+    (QueueApp = AppDesktop) and (QueueCmd = PackagesCmdOpen));
+  Check('Крона дозволяє зареєстрований запуск Базара',
+    AppCommandDispatch(QueueApp, QueueCmd));
+  Check('власник стола передає запуск менеджеру пакетів',
+    PackagesCommand(Wm, QueueApp, QueueCmd, Damage));
   D := Dialog(Wm);
   Check('Bazar зареєстровано як системну програму Крони',
     AppDeclared(AppPackages) and (AppTitle(AppPackages) = 'Bazar'));
