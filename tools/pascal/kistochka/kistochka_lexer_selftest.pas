@@ -186,6 +186,26 @@ begin
   Token := LexerNext(L);
   Check('{$R+} відхиляється',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
+
+  { Вимкнені перевірки, які підмножина справді виконує: стос, assert,
+    коротке замикання. }
+  LexerInit(L, '{$S-}{$C-}{$B-}A', 16);
+  Token := LexerNext(L);
+  Check('{$S-}{$C-}{$B-} гасяться, ім''я далі читається',
+    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
+    (Token.Offset = 15) and (Token.Length = 1));
+
+  { Не кожен `{$X-}` безпечний: {$T-} міняє тип `@`, {$V-} — семантику
+    перевірок. Тихо їх приймати не можна, тому лексер відмовляє. }
+  LexerInit(L, '{$T-}A', 7);
+  Token := LexerNext(L);
+  Check('{$T-} відхиляється (типізований @)',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
+
+  LexerInit(L, '{$V-}A', 7);
+  Token := LexerNext(L);
+  Check('{$V-} відхиляється (перевірки var-рядків)',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 end;
 
 { Літери KOI8-U в іменах: байти $A3..$FF, крім псевдографіки $80..$9F.
