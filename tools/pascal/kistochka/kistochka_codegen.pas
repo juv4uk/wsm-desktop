@@ -4592,7 +4592,8 @@ function IsTypeNodeKind(Kind: TAstNodeKind): Boolean;
 begin
   IsTypeNodeKind := (Kind = akNamedType) or (Kind = akPointerType) or
     (Kind = akProceduralType) or (Kind = akArrayType) or
-    (Kind = akRecordType) or (Kind = akEnumerationType);
+    (Kind = akRecordType) or (Kind = akEnumerationType) or
+    (Kind = akSetType);
 end;
 
 procedure DeclareEnumValues(TypeNode: TAstNodeId; D: LongInt);
