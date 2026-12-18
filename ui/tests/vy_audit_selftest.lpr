@@ -55,20 +55,20 @@ begin
     '{"read":true,"accessToken":"TOKEN_3","count":1}';
 
   Err := AuditAppend(Path, Entry);
-  Check('перший запис дода╓ться без помилки', Err = '');
-  Check('файл створено', FileExists(Path));
-  Check('права журналу обмежен╕ власником (0600)',
+  Check('п©п╣я─я┬п╦п╧ п╥п╟п©п╦я│ п╢п╬п╢п╟я■я┌я▄я│я▐ п╠п╣п╥ п©п╬п╪п╦п╩п╨п╦', Err = '');
+  Check('я└п╟п╧п╩ я│я┌п╡п╬я─п╣п╫п╬', FileExists(Path));
+  Check('п©я─п╟п╡п╟ п╤я┐я─п╫п╟п╩я┐ п╬п╠п╪п╣п╤п╣п╫я√ п╡п╩п╟я│п╫п╦п╨п╬п╪ (0600)',
     (fpStat(PChar(Path), Info) = 0) and ((Info.st_mode and &777) = &600));
-  Check('FIFO не прийма╓ться як файл журналу',
+  Check('FIFO п╫п╣ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐ я▐п╨ я└п╟п╧п╩ п╤я┐я─п╫п╟п╩я┐',
     (fpMkFifo(PChar(Path + '.fifo'), &600) = 0) and
     (AuditAppend(Path + '.fifo', Entry) <> ''));
   fpUnlink(PChar(Path + '.fifo'));
   Text := ReadAll(Path);
-  Check('секрети з аргумент╕в ╕ результату не потрапили в журнал',
+  Check('я│п╣п╨я─п╣я┌п╦ п╥ п╟я─пЁя┐п╪п╣п╫я┌я√п╡ я√ я─п╣п╥я┐п╩я▄я┌п╟я┌я┐ п╫п╣ п©п╬я┌я─п╟п©п╦п╩п╦ п╡ п╤я┐я─п╫п╟п╩',
     (Pos('TOP_SECRET_1', Text) = 0) and
     (Pos('PW_2', Text) = 0) and
     (Pos('TOKEN_3', Text) = 0));
-  Check('секретн╕ поля зам╕нен╕ маркером',
+  Check('я│п╣п╨я─п╣я┌п╫я√ п©п╬п╩я▐ п╥п╟п╪я√п╫п╣п╫я√ п╪п╟я─п╨п╣я─п╬п╪',
     (Pos('[REDACTED]', Text) > 0) and (Pos('notes.txt', Text) > 0));
 
   Lines := TStringList.Create;
@@ -83,14 +83,14 @@ begin
   Entry.ArgumentsJson := '{"verbose":false}';
   Entry.ResultJson := '{"state":"ready"}';
   Err := AuditAppend(Path, Entry);
-  Check('другий запис допису╓ться', Err = '');
+  Check('п╢я─я┐пЁп╦п╧ п╥п╟п©п╦я│ п╢п╬п©п╦я│я┐я■я┌я▄я│я▐', Err = '');
   Lines := TStringList.Create;
   try
     Lines.LoadFromFile(Path);
-    Check('журнал м╕стить р╕вно два рядки', Lines.Count = 2);
-    Check('перший рядок не зм╕нено другим дописуванням',
+    Check('п╤я┐я─п╫п╟п╩ п╪я√я│я┌п╦я┌я▄ я─я√п╡п╫п╬ п╢п╡п╟ я─я▐п╢п╨п╦', Lines.Count = 2);
+    Check('п©п╣я─я┬п╦п╧ я─я▐п╢п╬п╨ п╫п╣ п╥п╪я√п╫п╣п╫п╬ п╢я─я┐пЁп╦п╪ п╢п╬п©п╦я│я┐п╡п╟п╫п╫я▐п╪',
       (Lines.Count = 2) and (Lines[0] = FirstLine));
-    Check('другий рядок м╕стить новий виклик', (Lines.Count = 2) and
+    Check('п╢я─я┐пЁп╦п╧ я─я▐п╢п╬п╨ п╪я√я│я┌п╦я┌я▄ п╫п╬п╡п╦п╧ п╡п╦п╨п╩п╦п╨', (Lines.Count = 2) and
       (Pos('system.info', Lines[1]) > 0));
   finally
     Lines.Free;
@@ -98,20 +98,20 @@ begin
 
   BeforeText := ReadAll(Path);
   Entry.ArgumentsJson := '{"broken":';
-  Check('некоректний JSON в╕дхиля╓ться до в╕дкриття файлу',
+  Check('п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ JSON п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╢п╬ п╡я√п╢п╨я─п╦я┌я┌я▐ я└п╟п╧п╩я┐',
     AuditAppend(Path, Entry) <> '');
-  Check('помилковий виклик не зм╕нив журнал', ReadAll(Path) = BeforeText);
+  Check('п©п╬п╪п╦п╩п╨п╬п╡п╦п╧ п╡п╦п╨п╩п╦п╨ п╫п╣ п╥п╪я√п╫п╦п╡ п╤я┐я─п╫п╟п╩', ReadAll(Path) = BeforeText);
   Entry.ArgumentsJson := '{"ok":true}';
   Entry.Profile := 'owner agent';
-  Check('небезпечний ╕дентиф╕катор проф╕лю в╕дхиля╓ться',
+  Check('п╫п╣п╠п╣п╥п©п╣я┤п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п©я─п╬я└я√п╩я▌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     AuditAppend(Path, Entry) <> '');
 
-  Check('JSON понад л╕м╕т байт╕в в╕дхиля╓ться',
+  Check('JSON п©п╬п╫п╟п╢ п╩я√п╪я√я┌ п╠п╟п╧я┌я√п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     AuditSanitizeJson(StringOfChar('x', AuditMaxJsonBytes + 1), Clean) <> '');
-  Check('надм╕рно вкладений JSON в╕дхиля╓ться',
+  Check('п╫п╟п╢п╪я√я─п╫п╬ п╡п╨п╩п╟п╢п╣п╫п╦п╧ JSON п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     AuditSanitizeJson(StringOfChar('[', AuditMaxJsonDepth + 1) +
       '0' + StringOfChar(']', AuditMaxJsonDepth + 1), Clean) <> '');
-  Check('секретн╕ заголовки й ключ╕ маскуються незалежно в╕д рег╕стру',
+  Check('я│п╣п╨я─п╣я┌п╫я√ п╥п╟пЁп╬п╩п╬п╡п╨п╦ п╧ п╨п╩я▌я┤я√ п╪п╟я│п╨я┐я▌я┌я▄я│я▐ п╫п╣п╥п╟п╩п╣п╤п╫п╬ п╡я√п╢ я─п╣пЁя√я│я┌я─я┐',
     (AuditSanitizeJson('{"Api-Key":"K","client_secret":"S","Cookie":"C","access_key":"A","Bearer":"B"}', Clean) = '') and
     (Pos('"[REDACTED]"', Clean) > 0) and
     (Pos('"K"', Clean) = 0) and (Pos('"C"', Clean) = 0) and
@@ -120,7 +120,7 @@ begin
   Parsed := nil;
   try
     Parsed := GetJSON('{"ok":true}');
-    Check('FCL JSON доступний у тестовому середовищ╕',
+    Check('FCL JSON п╢п╬я│я┌я┐п©п╫п╦п╧ я┐ я┌п╣я│я┌п╬п╡п╬п╪я┐ я│п╣я─п╣п╢п╬п╡п╦я┴я√',
       (Parsed <> nil) and (Parsed.JSONType = jtObject));
   finally
     Parsed.Free;
@@ -131,7 +131,7 @@ end;
 
 begin
   Run;
-  WriteLn('Перев╕рок: ', Checks, '; помилок: ', Failures);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, '; п©п╬п╪п╦п╩п╬п╨: ', Failures);
   if Failures = 0 then
   begin
     WriteLn('VY_AUDIT_SELFTEST_OK');
