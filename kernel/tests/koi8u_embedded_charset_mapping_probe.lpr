@@ -14,6 +14,8 @@ var
   Mapping: punicodemap;
   I, J: LongInt;
   CodePoint: tunicodechar;
+  EncodedByte: AnsiChar;
+  EncodedLength: LongInt;
 
 procedure Fail(Code: LongInt);
 begin
@@ -44,6 +46,9 @@ begin
     for J := 0 to I - 1 do
       if GetUnicode(AnsiChar(J), Mapping) = CodePoint then
         Fail(12);
+    EncodedLength := GetAscii(CodePoint, Mapping, @EncodedByte, SizeOf(EncodedByte));
+    if (EncodedLength <> 1) or (Ord(EncodedByte) <> I) then
+      Fail(13);
   end;
 
   { RFC 2319 Ukrainian letters, including B4 -> U+0404 (Є). }
@@ -59,4 +64,9 @@ begin
   { Pseudographics and mathematical assignments remain registered. }
   if GetUnicode(AnsiChar($80), Mapping) <> $2500 then Fail(30);
   if GetUnicode(AnsiChar($96), Mapping) <> $221A then Fail(31);
+
+  EncodedLength := GetAscii($2603, Mapping, @EncodedByte, SizeOf(EncodedByte));
+  if (EncodedLength = 1) and
+     (GetUnicode(EncodedByte, Mapping) = $2603) then
+    Fail(32);
 end.
