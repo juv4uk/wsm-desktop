@@ -688,6 +688,7 @@ var
 begin
   Utf8Data := RenderSourceUTF8(Arts, Dithered);
   UnicodeData := UTF8Decode(Utf8Data);
+  SetMultiByteConversionCodePage(21866);
   Koi8Data := TKoi8UString(UnicodeData);
   if StringCodePage(Koi8Data) <> 21866 then
     raise Exception.Create('KOI8-U encoder did not retain CP21866');
