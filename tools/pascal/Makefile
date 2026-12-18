@@ -122,6 +122,12 @@ wsm-cpu-bench: wsm_cpu_bench.pas wsm_cpu_bench_child.pas bazar_cpu_build.pas baz
 wsm-cpu-bench-selftest: wsm-cpu-bench
 	./wsm-cpu-bench --selftest --fpc $(FPC)
 
+koi8-u-selftest: koi8_u.pas koi8_u_selftest.pas koi8_u_roundtrip.pas
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc koi8_u_selftest.pas
+	../../build/fpc/koi8_u_selftest koi8_u_oracle.txt
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc koi8_u_roundtrip.pas
+	../../build/fpc/koi8_u_roundtrip
+
 wsm-profile: wsm_profile.pas
 	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
 
@@ -326,6 +332,10 @@ summarize-report-selftest: wsm_summarize_report.pas wsm_canonical.pas
 	$(FPC) $(FPCFLAGS) -owsw-summarize-report wsm_summarize_report.pas
 	@echo "звіт: $$(./wsw-summarize-report ../../tests/fixtures/hardware/complete-machine.json | head -1)"
 
+koi8u-selftest: koi8u.pas koi8u_selftest.pas
+	$(FPC) $(FPCFLAGS) -owsm-koi8u-selftest koi8u_selftest.pas
+	./wsm-koi8u-selftest
+
 canonical-json-selftest: wsm_canonical_json.pas
 	$(FPC) $(FPCFLAGS) -owsm-canonical-json wsm_canonical_json.pas
 	./wsm-canonical-json --selftest
@@ -522,6 +532,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka
+	sh kistochka/tests/include_bounds.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/selfparse.sh ../../build/fpc/kistochka-test/kistochka kistochka/kistochka.lpr
 	../../build/fpc/kistochka-test/kistochka-selftest
 	@set -eu; \
@@ -625,6 +636,8 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	sh kistochka/tests/uefi.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
 	../../build/fpc/kistochka-test/kistochka-kernel-report ../../kernel/src ../../kernel ../../ui/src
+	$(FPC) $(FPCFLAGS) -owsw-koi8u-selftest koi8u_selftest.pas
+	./wsw-koi8u-selftest
 
 fpc-diagnostics-selftest: wsm_fpc_diagnostics.pas wsm_fpc_diagnostics_selftest.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-diagnostics-selftest wsm_fpc_diagnostics_selftest.pas
@@ -641,3 +654,13 @@ wasi-files-selftest: wsm_wasi_files.pas wsm_wasi_files_selftest.pas wsm_wasi_san
 fpc-system-build-selftest: wsm_fpc_system_build_selftest.pas wsm_sens_package_model.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-system-build-selftest wsm_fpc_system_build_selftest.pas
 	cd ../.. && tools/pascal/wsw-fpc-system-build-selftest
+
+# Перекодування на межі системи: KOI8-U (RFC 2319, CP 21866) <-> UTF-8.
+# Своєї таблиці інструмент не тримає: бере штатний пакет FPC (cpkoi8_u
+# реєструє кодову сторінку 21866, fpwidestring її застосовує). Самотест
+# звіряє байти з незалежною реалізацією glibc — iconv.
+koi8u-iconv: koi8u_iconv.pas
+	$(FPC) $(FPCFLAGS) -okoi8u-iconv koi8u_iconv.pas
+
+koi8u-iconv-selftest: koi8u-iconv
+	sh tests/koi8u_iconv.sh ./koi8u-iconv

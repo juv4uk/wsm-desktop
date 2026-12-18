@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ NarInfoRender: NAR я√ transport hashes/sizes, canonical fields,
-  bounded input я┌п╟ п╥п╟я┘п╦я│я┌ п╡я√п╢ CR/LF injection. }
+{ Самотест NarInfoRender: NAR ╕ transport hashes/sizes, canonical fields,
+  bounded input та захист в╕д CR/LF injection. }
 program bazar_narinfo_render_selftest;
 
 {$mode objfpc}{$H+}
@@ -42,13 +42,13 @@ var
   Text, Err: string;
 begin
   Text := RenderZstd(Sha256Abc, Sha256Empty, 4321, 1234, [RefB]);
-  Check(Text <> '', 'я─п╣п╫п╢п╣я─ п╫п╣ п©п╬я─п╬п╤п╫я√п╧');
+  Check(Text <> '', 'рендер не порожн╕й');
   Check(NarInfoMatches(Text, Sha256Empty, 1234, Err),
-    'NarHash/NarSize NAR п╥п╡я√я─я▐я▌я┌я▄я│я▐: ' + Err);
+    'NarHash/NarSize NAR зв╕ряються: ' + Err);
   Check(Pos('FileHash: sha256:' + NarInfoHashNixBase32(Sha256Abc), Text) > 0,
-    'FileHash п╡я√п╢п©п╬п╡я√п╢п╟я■ compressed transport bytes');
+    'FileHash в╕дпов╕да╓ compressed transport bytes');
   Check(Pos('FileSize: 4321' + #10, Text) > 0,
-    'FileSize п╡я√п╢п©п╬п╡я√п╢п╟я■ compressed transport bytes');
+    'FileSize в╕дпов╕да╓ compressed transport bytes');
 end;
 
 procedure TestFieldsAndCanonicalReferences;
@@ -67,83 +67,83 @@ begin
   PFileHash := Pos('FileHash: ', Text);
   PFileSize := Pos('FileSize: ', Text);
 
-  Check(PStore = 1, 'StorePath п©п╣я─я┬п╦п╪ я─я▐п╢п╨п╬п╪');
+  Check(PStore = 1, 'StorePath першим рядком');
   Check((PNarHash > PStore) and (PNarSize > PNarHash) and
     (PRefs > PNarSize) and (PUrl > PRefs) and
     (PCompression > PUrl) and (PFileHash > PCompression) and
     (PFileSize > PFileHash),
-    'signed fields п©п╣я─п╣п╢ transport metadata я┐ Guix-п©п╬я─я▐п╢п╨я┐');
+    'signed fields перед transport metadata у Guix-порядку');
   Check(Pos('References: ' + RefB + ' ' + RefC + #10, Text) > 0,
-    'References п╡п╟п╩я√п╢п╬п╡п╟п╫я√ п╧ п╨п╟п╫п╬п╫я√я┤п╫п╬ п╡я√п╢я│п╬я─я┌п╬п╡п╟п╫я√');
+    'References вал╕дован╕ й канон╕чно в╕дсортован╕');
   Check(Pos('FileHash: sha256:' + NarInfoHashNixBase32(Sha256Abc), Text) > 0,
-    'FileHash п╥п╟п©п╦я│п╟п╫п╦п╧ я┐ Nix base32');
+    'FileHash записаний у Nix base32');
   Check(Pos('NarHash: sha256:' + NarInfoHashNixBase32(Sha256Empty), Text) > 0,
-    'NarHash п╥п╟п©п╦я│п╟п╫п╦п╧ п╬п╨я─п╣п╪п╬ п╡я√п╢ FileHash');
-  Check(Pos('Signature:', Text) = 0, 'пЁп╣п╫п╣я─п╟я┌п╬я─ п╫п╣ п╡п╦пЁп╟п╢я┐я■ Signature');
+    'NarHash записаний окремо в╕д FileHash');
+  Check(Pos('Signature:', Text) = 0, 'генератор не вигаду╓ Signature');
   Check(Text = NarInfoRender(StoreA, 'nar/zstd/abc', 'zstd',
     Sha256Abc, Sha256Empty, 4321, 1234, [RefB, RefC]),
-    'п╬п╢п╫п╟п╨п╬п╡п╦п╧ п╫п╟п╠я√я─ References п╢п╟я■ п╬п╢п╫п╟п╨п╬п╡я√ п╠п╟п╧я┌п╦');
+    'однаковий наб╕р References да╓ однаков╕ байти');
 end;
 
 procedure TestRejectsBadInput;
 begin
   Check(NarInfoRender('', 'nar/a.nar', 'none',
     Sha256Empty, Sha256Empty, 1, 1, []) = '',
-    'п╠п╣п╥ StorePath п╡я√п╢п╪п╬п╡п╟');
+    'без StorePath в╕дмова');
   Check(NarInfoRender('/gnu/store/x', 'nar/a.nar', 'none',
     Sha256Empty, Sha256Empty, 1, 1, []) = '',
-    'п╫п╣п╨п╟п╫п╬п╫я√я┤п╫п╦п╧ StorePath п╡я√п╢п╪п╬п╡п╟');
+    'неканон╕чний StorePath в╕дмова');
   Check(NarInfoRender(StoreA + #10 + 'Signature: forged',
     'nar/a.nar', 'none', Sha256Empty, Sha256Empty, 1, 1, []) = '',
-    'CR/LF injection я┐ StorePath п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'CR/LF injection у StorePath в╕дхиля╓ться');
   Check(NarInfoRender(StoreA, '', 'none',
     Sha256Empty, Sha256Empty, 1, 1, []) = '',
-    'п╠п╣п╥ URL п╡я√п╢п╪п╬п╡п╟');
+    'без URL в╕дмова');
   Check(NarInfoRender(StoreA, 'nar/../escape.nar', 'none',
     Sha256Empty, Sha256Empty, 1, 1, []) = '',
-    'URL traversal п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'URL traversal в╕дхиля╓ться');
   Check(NarInfoRender(StoreA, 'nar//empty.nar', 'none',
     Sha256Empty, Sha256Empty, 1, 1, []) = '',
-    'п©п╬я─п╬п╤п╫я√п╧ я│п╣пЁп╪п╣п╫я┌ URL п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'порожн╕й сегмент URL в╕дхиля╓ться');
   Check(NarInfoRender(StoreA, 'nar/a.nar' + #10 + 'Signature: forged',
     'none', Sha256Empty, Sha256Empty, 1, 1, []) = '',
-    'CR/LF injection я┐ URL п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'CR/LF injection у URL в╕дхиля╓ться');
   Check(NarInfoRender(StoreA, 'nar/a.nar', '',
     Sha256Empty, Sha256Empty, 1, 1, []) = '',
-    'п╠п╣п╥ Compression п╡я√п╢п╪п╬п╡п╟');
+    'без Compression в╕дмова');
   Check(NarInfoRender(StoreA, 'nar/a.nar', 'zstd' + #10 + 'Signature: forged',
     Sha256Empty, Sha256Empty, 1, 1, []) = '',
-    'CR/LF injection я┐ Compression п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'CR/LF injection у Compression в╕дхиля╓ться');
   Check(NarInfoRender(StoreA, 'nar/a.nar', 'made-up',
     Sha256Empty, Sha256Empty, 1, 1, []) = '',
-    'п╫п╣п╡я√п╢п╬п╪п╦п╧ compression п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'нев╕домий compression в╕дхиля╓ться');
   Check(NarInfoRender(StoreA, 'nar/a.nar', 'lzip',
     Sha256Empty, Sha256Empty, 1, 1, []) <> '',
-    'я─п╣п╟п╩я▄п╫п╦п╧ Guix compression lzip п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐');
+    'реальний Guix compression lzip п╕дтриму╓ться');
   Check(NarInfoRender(StoreA, 'nar/a.nar', 'zstd',
     'abc', Sha256Empty, 1, 1, []) = '',
-    'я┘п╦п╠п╫п╦п╧ FileHash п╡я√п╢п╪п╬п╡п╟');
+    'хибний FileHash в╕дмова');
   Check(NarInfoRender(StoreA, 'nar/a.nar', 'zstd',
     Sha256Empty, 'abc', 1, 1, []) = '',
-    'я┘п╦п╠п╫п╦п╧ NarHash п╡я√п╢п╪п╬п╡п╟');
+    'хибний NarHash в╕дмова');
   Check(NarInfoRender(StoreA, 'nar/a.nar', 'none',
     Sha256Empty, Sha256Abc, 1, 1, []) = '',
-    'Compression none п╡я√п╢я┘п╦п╩я▐я■ я─я√п╥п╫я√ FileHash/NarHash');
+    'Compression none в╕дхиля╓ р╕зн╕ FileHash/NarHash');
   Check(NarInfoRender(StoreA, 'nar/a.nar', 'none',
     Sha256Empty, Sha256Empty, 1, 2, []) = '',
-    'Compression none п╡я√п╢я┘п╦п╩я▐я■ я─я√п╥п╫я√ FileSize/NarSize');
+    'Compression none в╕дхиля╓ р╕зн╕ FileSize/NarSize');
   Check(NarInfoRender(StoreA, 'nar/a.nar', 'none',
     Sha256Empty, Sha256Empty, 1, 1, ['not-a-store-reference']) = '',
-    'п╫п╣п╡п╟п╩я√п╢п╫п╦п╧ References п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'невал╕дний References в╕дхиля╓ться');
   Check(NarInfoRender(StoreA, 'nar/a.nar', 'none',
     Sha256Empty, Sha256Empty, 1, 1, [RefB + #10 + 'Signature: forged']) = '',
-    'CR/LF injection я┐ References п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'CR/LF injection у References в╕дхиля╓ться');
   Check(NarInfoRender(StoreA, 'nar/a.nar', 'none',
     Sha256Empty, Sha256Empty, 1, 1, ['']) = '',
-    'п©п╬я─п╬п╤п╫я√п╧ п╣п╩п╣п╪п╣п╫я┌ References п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'порожн╕й елемент References в╕дхиля╓ться');
   Check(NarInfoRender(StoreA, 'nar/a.nar', 'none',
     Sha256Empty, Sha256Empty, 1, 1, [RefB, RefB]) = '',
-    'п╢я┐п╠п╩я▄ References п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'дубль References в╕дхиля╓ться');
 end;
 
 procedure TestEmptyReferences;
@@ -152,9 +152,9 @@ var
 begin
   Text := NarInfoRender(StoreA, 'nar/abc.nar', 'none',
     Sha256Abc, Sha256Abc, 0, 0, []);
-  Check(Text <> '', 'п╠п╣п╥ references я┌п╣п╤ я─п╣п╫п╢п╣я─п╦я┌я▄я│я▐');
+  Check(Text <> '', 'без references теж рендериться');
   Check(NarInfoMatches(Text, Sha256Abc, 0, Err),
-    'п©п╬я─п╬п╤п╫я√ references п╥п╡я√я─я▐я▌я┌я▄я│я▐: ' + Err);
+    'порожн╕ references зв╕ряються: ' + Err);
 end;
 
 procedure TestMismatchRejected;
@@ -163,9 +163,9 @@ var
 begin
   Text := RenderZstd(Sha256Abc, Sha256Empty, 4321, 100, []);
   Check(not NarInfoMatches(Text, Sha256Empty, 101, Err),
-    'я√п╫я┬п╦п╧ NarSize п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    '╕нший NarSize в╕дхиля╓ться');
   Check(not NarInfoMatches(Text, Sha256Abc, 100, Err),
-    'я√п╫я┬п╦п╧ NarHash п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    '╕нший NarHash в╕дхиля╓ться');
 end;
 
 procedure TestUnsignedSizes;
@@ -175,9 +175,9 @@ begin
   Text := NarInfoRender(StoreA, 'nar/none/large', 'none',
     Sha256Empty, Sha256Empty, High(QWord), High(QWord), []);
   Check(Pos('FileSize: 18446744073709551615' + #10, Text) > 0,
-    'FileSize High(QWord) п╢я─я┐п╨я┐я■я┌я▄я│я▐ п╠п╣п╥ п╥п╫п╟п╨п╬п╡п╬пЁп╬ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐');
+    'FileSize High(QWord) друку╓ться без знакового переповнення');
   Check(Pos('NarSize: 18446744073709551615' + #10, Text) > 0,
-    'NarSize High(QWord) п╢я─я┐п╨я┐я■я┌я▄я│я▐ п╠п╣п╥ п╥п╫п╟п╨п╬п╡п╬пЁп╬ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐');
+    'NarSize High(QWord) друку╓ться без знакового переповнення');
   Check(NarInfoMatches(Text, Sha256Empty, High(QWord), Err),
     'NarSize High(QWord) round-trip: ' + Err);
 end;
@@ -189,7 +189,7 @@ begin
   TestEmptyReferences;
   TestMismatchRejected;
   TestUnsignedSizes;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
   if Failures > 0 then
     Halt(1);
   WriteLn('BAZAR_NARINFO_RENDER_SELFTEST_OK');

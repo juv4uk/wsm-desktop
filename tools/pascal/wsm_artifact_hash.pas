@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷п╣я─п╣п╡я√я─п╨п╟ п╠п╟п╧я┌я√п╡ п╢п╬п╨п╟п╥я√п╡ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐.
+{ Перев╕рка байт╕в доказ╕в обладнання.
 
-  п▓я√п╢п©п╬п╡я√п╢п╫п╦п╨ _file_sha256_problem я√п╥ wsm_install/profile.py:
-  я┬п╩я▐я┘ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п╠п╣п╥п©п╣я┤п╫п╦п╪, п╫п╣ п©я─п╬я┘п╬п╢п╦я┌п╦ п╨я─я√п╥я▄ я│п╦п╪п╡п╬п╩я▄п╫п╣
-  п©п╬я│п╦п╩п╟п╫п╫я▐, п╩п╦я┬п╟я┌п╦я│я▐ п©я√п╢ п╨п╬я─п╣п╫п╣п╪ Б─■ я√ я┘п╣я┬ я└п╟п╧п╩я┐ п╪я┐я│п╦я┌я▄ п╥п╠я√пЁп╟я┌п╦я│я▐ п╥
-  я┌п╦п╪, я┴п╬ п╥п╟п©п╦я│п╟п╫п╦п╧ я┐ п╪п╟п╫я√я└п╣я│я┌я√.
+  В╕дпов╕дник _file_sha256_problem ╕з wsm_install/profile.py:
+  шлях мусить бути безпечним, не проходити кр╕зь символьне
+  посилання, лишатися п╕д коренем - ╕ хеш файлу мусить зб╕гатися з
+  тим, що записаний у ман╕фест╕.
 
-  п╕п╣ я┌п╟ п©п╣я─п╣п╡я√я─п╨п╟, п╠п╣п╥ я▐п╨п╬я≈ б╚п╢п╬п╨п╟п╥б╩ Б─■ п╩п╦я┬п╣ п╬п╠я√я├я▐п╫п╨п╟: п╡п╬п╫п╟ п╥п╡я√я─я▐я■
-  п╪п╟п╫я√я└п╣я│я┌ я√п╥ я│п©я─п╟п╡п╤п╫я√п╪п╦ п╠п╟п╧я┌п╟п╪п╦.
+  Це та перев╕рка, без яко╖ "доказ" - лише об╕цянка: вона зв╕ря╓
+  ман╕фест ╕з справжн╕ми байтами.
 
-  п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-artifact-hash п■п·п п░п≈п≤.json п п·п═п├п²п╛ }
+  Використання: wsm-artifact-hash ДОКАЗИ.json КОР╤НЬ }
 
 program wsm_artifact_hash;
 
@@ -55,7 +55,7 @@ begin
   end;
 end;
 
-{ п║п╦п╪п╡п╬п╩я▄п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐? lstat п╫п╣ п╧п╢п╣ п╥п╟ п╫п╦п╪. }
+{ Символьне посилання? lstat не йде за ним. }
 function IsSymlink(const P: string): Boolean;
 var
   St: stat;
@@ -108,14 +108,14 @@ begin
       Rel := GetS(Arts.Items[i], 'path');
       Expected := GetS(Arts.Items[i], 'sha256');
 
-      { п▒п╣п╥п©п╣п╨п╟ я┬п╩я▐я┘я┐. }
+      { Безпека шляху. }
       if SafePathProblem(Rel, 'artifacts/' + IntToStr(i)) <> '' then
       begin
         Found.Add(SafePathProblem(Rel, 'artifacts/' + IntToStr(i)));
         Continue;
       end;
 
-      { п√п╬п╢п╫п╟ я┤п╟я│я┌п╨п╟ п╫п╣ п╪п╟я■ п╠я┐я┌п╦ я│п╦п╪п╡п╬п╩я▄п╫п╦п╪ п©п╬я│п╦п╩п╟п╫п╫я▐п╪. }
+      { Жодна частка не ма╓ бути символьним посиланням. }
       Candidate := RootReal;
       Parts := TStringList.Create;
       try
@@ -137,8 +137,8 @@ begin
       end;
       if Candidate = '' then Continue;
 
-      { п╓я√п╫п╟п╩я▄п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟, я▐п╨ resolve(strict=True) + relative_to(root)
-        п╡ п╬я─п╦пЁя√п╫п╟п╩я√: я─п╬п╥п╡й╪я▐п╥п╟п╫п╦п╧ я┬п╩я▐я┘ п╪я┐я│п╦я┌я▄ п╩п╦я┬п╦я┌п╦я│я▐ п©я√п╢ п╨п╬я─п╣п╫п╣п╪. }
+      { Ф╕нальна перев╕рка, як resolve(strict=True) + relative_to(root)
+        в ориг╕нал╕: розв'язаний шлях мусить лишитися п╕д коренем. }
       Resolved := ExpandFileName(Candidate);
       if (Resolved <> RootReal) and
          (Copy(Resolved, 1, Length(RootReal) + 1) <> RootReal + PathDelim) then
@@ -169,7 +169,7 @@ var
 begin
   if ParamCount < 2 then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-artifact-hash п■п·п п░п≈п≤.json п п·п═п├п²п╛');
+    WriteLn('Використання: wsm-artifact-hash ДОКАЗИ.json КОР╤НЬ');
     Halt(2);
   end;
   Found := TStringList.Create;

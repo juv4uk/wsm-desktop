@@ -15,49 +15,49 @@ begin
   Fails := 0; Checks := 0;
   Root := '/tmp/wsm-sandbox-test';
   ForceDirectories(Root + '/sub');
-  WriteLn('== п÷я√я│п╬я┤п╫п╦я├я▐ я┬п╩я▐я┘я√п╡ ==');
+  WriteLn('== П╕сочниця шлях╕в ==');
 
-  Check('п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩', ResolveInRoot(Root, 'a.txt', R, W) and
+  Check('звичайний файл', ResolveInRoot(Root, 'a.txt', R, W) and
     (R = Root + '/a.txt'));
-  Check('п╡п╨п╩п╟п╢п╣п╫п╦п╧', ResolveInRoot(Root, 'sub/b.txt', R, W) and
+  Check('вкладений', ResolveInRoot(Root, 'sub/b.txt', R, W) and
     (R = Root + '/sub/b.txt'));
-  Check('п╨я─п╟п©п╨п╟ я√пЁп╫п╬я─я┐я■я┌я▄я│я▐', ResolveInRoot(Root, './a.txt', R, W) and
+  Check('крапка ╕гнору╓ться', ResolveInRoot(Root, './a.txt', R, W) and
     (R = Root + '/a.txt'));
 
-  Check('п╟п╠я│п╬п╩я▌я┌п╫п╦п╧ Б─■ п╡я√п╢п╪п╬п╡п╟', not ResolveInRoot(Root, '/etc/passwd', R, W)
+  Check('абсолютний - в╕дмова', not ResolveInRoot(Root, '/etc/passwd', R, W)
     and (W = sbAbsolute));
-  Check('.. Б─■ п╡я√п╢п╪п╬п╡п╟', not ResolveInRoot(Root, '../x', R, W) and
+  Check('.. - в╕дмова', not ResolveInRoot(Root, '../x', R, W) and
     (W = sbDotDot));
-  Check('.. п╡я│п╣я─п╣п╢п╦п╫я√ Б─■ я┌п╣п╤ п╡я√п╢п╪п╬п╡п╟',
+  Check('.. всередин╕ - теж в╕дмова',
     not ResolveInRoot(Root, 'sub/../../x', R, W) and (W = sbDotDot));
-  Check('п©п╬я─п╬п╤п╫я√п╧ Б─■ п╡я√п╢п╪п╬п╡п╟', not ResolveInRoot(Root, '', R, W) and
+  Check('порожн╕й - в╕дмова', not ResolveInRoot(Root, '', R, W) and
     (W = sbEmptyPath));
-  Check('п╨п╬я─я√п╫я▄ п╫п╣ я┌п╣п╨п╟', not ResolveInRoot('/tmp/nonexistent-xyz', 'a', R, W)
+  Check('кор╕нь не тека', not ResolveInRoot('/tmp/nonexistent-xyz', 'a', R, W)
     and (W = sbRootMissing));
 
-  { п⌡я√я┌п╣я─п╟ п╢п╦я│п╨п╟. п²п╟ Linux я┌п╟п╨п╬пЁп╬ я┬п╩я▐я┘я┐ п╫п╣ я√я│п╫я┐я■, п╟п╩п╣ п©я√я│п╬я┤п╫п╦я├я▐ п╪я┐я│п╦я┌я▄
-    п╡я√п╢п╪п╬п╡п╦я┌п╦ я┴п╣ п╢п╬ п╠я┐п╢я▄-я▐п╨п╬я≈ я─п╬п╠п╬я┌п╦ п╥ п╢п╦я│п╨п╬п╪: я√п╫п╟п╨я┬п╣ п╫п╟ я√п╫я┬я√п╧ я│п╦я│я┌п╣п╪я√
-    я┌п╬п╧ я│п╟п╪п╦п╧ п╥п╟п©п╦я┌ я│я┌п╟п╡ п╠п╦ п╟п╠я│п╬п╩я▌я┌п╫п╦п╪. п═п╣п╟п╩я√п╥п╟я├я√я▐ я├п╣ п╡п╤п╣ я─п╬п╠п╦я┌я▄ Б─■
-    я┌п╣я│я┌я┐ п╫п╣ п╠я┐п╩п╬. }
-  Check('п╩я√я┌п╣я─п╟ п╢п╦я│п╨п╟ Б─■ п╡я√п╢п╪п╬п╡п╟',
+  { Л╕тера диска. На Linux такого шляху не ╕сну╓, але п╕сочниця мусить
+    в╕дмовити ще до будь-яко╖ роботи з диском: ╕накше на ╕нш╕й систем╕
+    той самий запит став би абсолютним. Реал╕зац╕я це вже робить -
+    тесту не було. }
+  Check('л╕тера диска - в╕дмова',
     not ResolveInRoot(Root, 'C:\Windows\system32', R, W) and
     (W = sbAbsolute));
 
-  { п©п╬я│п╦п╩п╟п╫п╫я▐ п╫п╟п╥п╬п╡п╫я√ Б─■ п╡я√п╢п╪п╬п╡п╟ }
+  { посилання назовн╕ - в╕дмова }
   fpSymlink('/etc/passwd', PChar(Root + '/link'));
-  Check('я│п╦п╪п╡п╬п╩я▄п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐ Б─■ п╡я√п╢п╪п╬п╡п╟',
+  Check('символьне посилання - в╕дмова',
     not ResolveInRoot(Root, 'link', R, W) and (W = sbSymlink));
 
-  { п÷п╬я│п╦п╩п╟п╫п╫я▐ п▓п║п∙п═п∙п■п≤п²п├ я┬п╩я▐я┘я┐. п÷п╣я─п╣п╡я√я─п╨п╟ п╨я√п╫я├п╣п╡п╬пЁп╬ п╨п╬п╪п©п╬п╫п╣п╫я┌п╟ п╧п╬пЁп╬ п╫п╣
-    п╩п╬п╡п╦я┌я▄: б╚sub/link/xб╩ п╫п╣ п╥п╟п╨я√п╫я┤я┐я■я┌я▄я│я▐ п╫п╟ п©п╬я│п╦п╩п╟п╫п╫я▐. п═п╣п╟п╩я√п╥п╟я├я√я▐
-    п©п╣я─п╣п╡я√я─я▐я■ п╨п╬п╤п╣п╫ п╫п╟п╨п╬п©п╦я┤п╣п╫п╦п╧ п©я─п╣я└я√п╨я│ Б─■ я├я▄п╬пЁп╬ я┌п╣п╤ п╫п╣ п╠я┐п╩п╬. }
+  { Посилання ВСЕРЕДИН╤ шляху. Перев╕рка к╕нцевого компонента його не
+    ловить: "sub/link/x" не зак╕нчу╓ться на посилання. Реал╕зац╕я
+    перев╕ря╓ кожен накопичений преф╕кс - цього теж не було. }
   fpSymlink('/etc', PChar(Root + '/sub/link'));
-  Check('п©п╬я│п╦п╩п╟п╫п╫я▐ п╡я│п╣я─п╣п╢п╦п╫я√ я┬п╩я▐я┘я┐ Б─■ п╡я√п╢п╪п╬п╡п╟',
+  Check('посилання всередин╕ шляху - в╕дмова',
     not ResolveInRoot(Root, 'sub/link/passwd', R, W) and
     (W = sbSymlink));
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Fails]));
-  if Fails > 0 then begin WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL'); Halt(1); end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Fails]));
+  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

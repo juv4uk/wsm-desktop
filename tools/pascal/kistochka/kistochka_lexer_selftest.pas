@@ -219,6 +219,70 @@ begin
     (Token.Offset = 17) and (Token.Length = 1));
 end;
 
+{ Рядковий літерал — байти KOI8-U, а не текст у якомусь кодуванні.
+
+  Кісточка читає джерело як байти: 0x80..0xFF усередині лапок не проходять
+  жодної перевірки UTF-8 і не перекодовуються. Перевіряємо саме це: токен
+  покриває рівно введені байти, а буфер джерела після розбору побайтово
+  той самий. }
+procedure TestKoi8uLiteralBytes;
+var
+  L: TLexer;
+  Token: TToken;
+  Src: array[0..255] of Char;
+  Before: array[0..255] of Char;
+  I, Total: LongInt;
+  Same: Boolean;
+begin
+  { Лапка, усі 128 старших байтів, лапка. }
+  Src[0] := #39;
+  for I := 0 to 127 do
+    Src[I + 1] := Char(Byte($80 + I));
+  Src[129] := #39;
+  Total := 130;
+  for I := 0 to Total - 1 do
+    Before[I] := Src[I];
+
+  LexerInit(L, @Src[0], Total);
+  Token := LexerNext(L);
+  Check('літерал з усіма байтами 0x80..0xFF — один токен tkString',
+    (Token.Kind = tkString) and (Token.Offset = 0) and
+    (Token.Length = Total) and (L.Error = leNone));
+
+  Same := True;
+  for I := 0 to Total - 1 do
+    if Src[I] <> Before[I] then
+      Same := False;
+  Check('байти літерала 0x80..0xFF не перекодовано', Same);
+
+  { Українське слово в KOI8-U: «Привіт» = F0 D2 C9 D7 A6 D4. }
+  Src[0] := #39;
+  Src[1] := Char(Byte($F0));
+  Src[2] := Char(Byte($D2));
+  Src[3] := Char(Byte($C9));
+  Src[4] := Char(Byte($D7));
+  Src[5] := Char(Byte($A6));
+  Src[6] := Char(Byte($D4));
+  Src[7] := #39;
+  for I := 0 to 7 do
+    Before[I] := Src[I];
+
+  LexerInit(L, @Src[0], 8);
+  Token := LexerNext(L);
+  Check('«Привіт» у KOI8-U — літерал довжиною 8 байтів',
+    (Token.Kind = tkString) and (Token.Offset = 0) and
+    (Token.Length = 8) and (L.Error = leNone));
+
+  Same := True;
+  for I := 0 to 7 do
+    if Src[I] <> Before[I] then
+      Same := False;
+  Check('«Привіт» у KOI8-U лишається тими самими байтами', Same);
+
+  { Байт 0xA6 (і) не стає парою байтів UTF-8 і не відхиляється. }
+  Check('байт 0xA6 не подвоєно', Src[5] = Char(Byte($A6)));
+end;
+
 begin
   TestOperators;
   TestNumbersAndCharacter;
@@ -227,6 +291,7 @@ begin
   TestInvalidInput;
   TestDirectives;
   TestKoi8UIdentifiers;
+  TestKoi8uLiteralBytes;
 
   if Failures <> 0 then
   begin

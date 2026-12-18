@@ -49,7 +49,7 @@ type
 
 procedure Fail(const MessageText: string);
 begin
-  WriteLn(StdErr, 'п©п╬п╪п╦п╩п╨п╟: ', MessageText);
+  WriteLn(StdErr, 'помилка: ', MessageText);
   Halt(1);
 end;
 
@@ -92,9 +92,9 @@ begin
     Result := (LoopResult = 0) and (ExitCode = 0);
     if not Result then
     begin
-      if LoopResult <> 0 then ErrorText := 'TProcess п╫п╣ п╥п╪я√пЁ п╥я√п╠я─п╟я┌п╦ п╡п╦п╡я√п╢ п╢п╬я┤я√я─п╫я▄п╬пЁп╬ п©я─п╬я├п╣я│я┐'
+      if LoopResult <> 0 then ErrorText := 'TProcess не зм╕г з╕брати вив╕д доч╕рнього процесу'
       else if Trim(OutputText) <> '' then ErrorText := Trim(OutputText)
-      else ErrorText := 'п©я─п╬я├п╣я│ п╥п╟п╡п╣я─я┬п╦п╡я│я▐ п╥ п╨п╬п╢п╬п╪ ' + IntToStr(ExitCode);
+      else ErrorText := 'процес завершився з кодом ' + IntToStr(ExitCode);
     end;
   finally
     P.Free;
@@ -110,7 +110,7 @@ function RunProcess(const Executable, WorkingDir: string; Parameters: TStrings;
   out OutputText, ErrorText: string; out ExitCode: Integer): Boolean;
 begin
   OutputText := '';
-  ErrorText := 'п╥п╟п©я┐я│п╨ п╢п╬я┤я√я─п╫я√я┘ п©я─п╬я├п╣я│я√п╡ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧ я┐ WASI';
+  ErrorText := 'запуск доч╕рн╕х процес╕в недоступний у WASI';
   ExitCode := -1;
   Result := False;
 end;
@@ -148,7 +148,7 @@ begin
   ErrorText := '';
   if not FileExists('/proc/cpuinfo') then
   begin
-    ErrorText := '/proc/cpuinfo п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧';
+    ErrorText := '/proc/cpuinfo недоступний';
     Exit;
   end;
   Lines := TStringList.Create;
@@ -181,7 +181,7 @@ begin
   finally
     Lines.Free;
   end;
-  ErrorText := 'я┐ /proc/cpuinfo п╫п╣п╪п╟я■ model name п╟п╠п╬ Hardware';
+  ErrorText := 'у /proc/cpuinfo нема╓ model name або Hardware';
 end;
 
 function FindAssemblerListing(const OutputDir, UnitDir,
@@ -241,7 +241,7 @@ var
   SourceStream, DestStream: TFileStream;
 begin
   if not FileExists(SourcePath) then
-    raise Exception.Create('assembler listing п╥п╫п╦п╨: ' + SourcePath);
+    raise Exception.Create('assembler listing зник: ' + SourcePath);
   SourceStream := TFileStream.Create(SourcePath,
     fmOpenRead or fmShareDenyWrite);
   try
@@ -287,24 +287,24 @@ begin
 
   if (VariantName <> 'baseline') and (VariantName <> 'v3') then
   begin
-    ErrorText := 'п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╣ я√п╪''я▐ п╡п╟я─я√п╟п╫я┌п╟';
+    ErrorText := 'недопустиме ╕м''я вар╕анта';
     Exit;
   end;
   if not ForceDirectories(OutputDir) then
   begin
-    ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ п╨п╟я┌п╟п╩п╬пЁ ' + OutputDir;
+    ErrorText := 'не вдалося створити каталог ' + OutputDir;
     Exit;
   end;
   UnitDir := IncludeTrailingPathDelimiter(OutputDir) + 'units';
   if not ForceDirectories(UnitDir) then
   begin
-    ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ п╨п╟я┌п╟п╩п╬пЁ unit-я└п╟п╧п╩я√п╡';
+    ErrorText := 'не вдалося створити каталог unit-файл╕в';
     Exit;
   end;
   SourcePath := IncludeTrailingPathDelimiter(SourceDir) + 'wsm_cpu_bench_child.pas';
   if not FileExists(SourcePath) then
   begin
-    ErrorText := 'п╫п╣п╪п╟я■ п╢п╤п╣я─п╣п╩п╟ wsm_cpu_bench_child.pas';
+    ErrorText := 'нема╓ джерела wsm_cpu_bench_child.pas';
     Exit;
   end;
   BinaryName := 'wsm-cpu-bench-' + VariantName;
@@ -335,7 +335,7 @@ begin
     if not RunProcess(CompilerPath, OutputDir, Parameters, OutputText,
       ProcessError, ExitCode) then
     begin
-      ErrorText := 'п╨п╬п╪п©я√п╩я▐я├я√я▐ ' + VariantName + ' п╫п╣ п©я─п╬п╧я┬п╩п╟: ' + ProcessError;
+      ErrorText := 'комп╕ляц╕я ' + VariantName + ' не пройшла: ' + ProcessError;
       SaveText(IncludeTrailingPathDelimiter(OutputDir) + 'compile.log', OutputText);
       Exit;
     end;
@@ -346,13 +346,13 @@ begin
 
   if not FileExists(Artifact.BinaryPath) then
   begin
-    ErrorText := 'FPC п╫п╣ я│я┌п╡п╬я─п╦п╡ п╡п╦п╨п╬п╫я┐п╡п╟п╫п╦п╧ я└п╟п╧п╩ ' + Artifact.BinaryPath;
+    ErrorText := 'FPC не створив виконуваний файл ' + Artifact.BinaryPath;
     Exit;
   end;
   FoundListing := FindAssemblerListing(OutputDir, UnitDir, SourceDir);
   if FoundListing = '' then
   begin
-    ErrorText := 'FPC -al п╫п╣ п╥п╟п╩п╦я┬п╦п╡ wsm_cpu_bench_child.s/.asm/.as; ' +
+    ErrorText := 'FPC -al не залишив wsm_cpu_bench_child.s/.asm/.as; ' +
       'output=[' + DirectoryEntries(OutputDir) + ']; units=[' +
       DirectoryEntries(UnitDir) + ']; source=[' + DirectoryEntries(SourceDir) + ']';
     Exit;
@@ -365,7 +365,7 @@ begin
   except
     on E: Exception do
     begin
-      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╠п╣я─п╣пЁя┌п╦ assembler listing: ' + E.Message;
+      ErrorText := 'не вдалося зберегти assembler listing: ' + E.Message;
       Exit;
     end;
   end;
@@ -402,19 +402,19 @@ begin
       (Pos('vpsubd', LowerDump) = 0) and
       (Pos('vzeroupper', LowerDump) = 0);
     if not Result then
-      ErrorText := 'baseline п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─ п╫п╣ п╢п╬п╡я√п╡ SSE2 psubd п╠п╣п╥ AVX2';
+      ErrorText := 'baseline дизасемблер не дов╕в SSE2 psubd без AVX2';
   end
   else if VariantName = 'v3' then
   begin
     Result := (Pos('vpsubd', LowerDump) > 0) and
       (Pos('vzeroupper', LowerDump) > 0);
     if not Result then
-      ErrorText := 'v3 п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─ п╫п╣ п╢п╬п╡я√п╡ AVX2 vpsubd я┌п╟ vzeroupper';
+      ErrorText := 'v3 дизасемблер не дов╕в AVX2 vpsubd та vzeroupper';
   end
   else
   begin
     Result := False;
-    ErrorText := 'п╫п╣п╡я√п╢п╬п╪п╦п╧ п╡п╟я─я√п╟п╫я┌ п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─п╟';
+    ErrorText := 'нев╕домий вар╕ант дизасемблера';
   end;
 end;
 
@@ -438,7 +438,7 @@ begin
     if not RunProcess(BinaryPath, ExtractFileDir(BinaryPath), Parameters,
       OutputText, ProcessError, ExitCode) then
     begin
-      ErrorText := VariantName + ' п╫п╣ п╡п╦п╨п╬п╫п╟п╡я│я▐: ' + ProcessError;
+      ErrorText := VariantName + ' не виконався: ' + ProcessError;
       Exit;
     end;
 
@@ -448,17 +448,17 @@ begin
     Fields.DelimitedText := Line;
     if Fields.Count <> 6 then
     begin
-      ErrorText := 'п╢п╬я┤я√я─п╫я√п╧ п©я─п╬я├п╣я│ п©п╬п╡п╣я─п╫я┐п╡ п╫п╣п╬я┤я√п╨я┐п╡п╟п╫п╦п╧ я└п╬я─п╪п╟я┌: ' + Line;
+      ErrorText := 'доч╕рн╕й процес повернув неоч╕куваний формат: ' + Line;
       Exit;
     end;
     if Fields[0] <> 'WSM_CPU_BENCH_RESULT' then
     begin
-      ErrorText := 'п╢п╬я┤я√я─п╫я√п╧ п©я─п╬я├п╣я│ п╫п╣ п©п╬п╡п╣я─п╫я┐п╡ WSM_CPU_BENCH_RESULT';
+      ErrorText := 'доч╕рн╕й процес не повернув WSM_CPU_BENCH_RESULT';
       Exit;
     end;
     if Fields[1] <> VariantName then
     begin
-      ErrorText := 'п╢п╬я┤я√я─п╫я√п╧ п©я─п╬я├п╣я│ п©п╬п╡п╣я─п╫я┐п╡ я√п╫я┬п╦п╧ п╡п╟я─я√п╟п╫я┌: ' + Fields[1];
+      ErrorText := 'доч╕рн╕й процес повернув ╕нший вар╕ант: ' + Fields[1];
       Exit;
     end;
     ExpectedLanes := 4;
@@ -467,21 +467,21 @@ begin
     if (Fields[2] <> IntToStr(ExpectedLanes)) or
        (Fields[3] <> IntToStr(Iterations)) then
     begin
-      ErrorText := 'п╢п╬я┤я√я─п╫я√п╧ п©я─п╬я├п╣я│ п©п╬п╡п╣я─п╫я┐п╡ п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ п╬п╠я│я▐пЁ я─п╬п╠п╬я┌п╦';
+      ErrorText := 'доч╕рн╕й процес повернув неправильний обсяг роботи';
       Exit;
     end;
 
     Val(Fields[4], Parsed, ParseCode);
     if (ParseCode <> 0) or (Parsed < 0) then
     begin
-      ErrorText := 'п╢п╬я┤я√я─п╫я√п╧ п©я─п╬я├п╣я│ п©п╬п╡п╣я─п╫я┐п╡ п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ я┤п╟я│';
+      ErrorText := 'доч╕рн╕й процес повернув неправильний час';
       Exit;
     end;
     ElapsedMs := QWord(Parsed);
     Val(Fields[5], Parsed, ParseCode);
     if (ParseCode <> 0) or (Parsed <> Iterations) then
     begin
-      ErrorText := 'п╢п╬я┤я√я─п╫я√п╧ п©я─п╬я├п╣я│ п©п╬п╡п╣я─п╫я┐п╡ п╫п╣п©я─п╟п╡п╦п╩я▄п╫я┐ п╨п╬п╫я┌я─п╬п╩я▄п╫я┐ я│я┐п╪я┐';
+      ErrorText := 'доч╕рн╕й процес повернув неправильну контрольну суму';
       Exit;
     end;
     Result := True;
@@ -516,7 +516,7 @@ var
 begin
   N := Length(Values);
   if N = 0 then
-    raise Exception.Create('median п╠п╣п╥ п╥я─п╟п╥п╨я√п╡');
+    raise Exception.Create('median без зразк╕в');
   SetLength(Sorted, N);
   for I := 0 to N - 1 do
     Sorted[I] := Values[I];
@@ -535,12 +535,12 @@ var
   Center, Difference: Double;
 begin
   if Length(Elapsed) = 0 then
-    raise Exception.Create('п╫п╣п╪п╟я■ п╥я─п╟п╥п╨я√п╡ п╢п╩я▐ п©я√п╢я│я┐п╪п╨я┐');
+    raise Exception.Create('нема╓ зразк╕в для п╕дсумку');
   SetLength(Rates, Length(Elapsed));
   for I := 0 to High(Elapsed) do
   begin
     if Elapsed[I] = 0 then
-      raise Exception.Create('я┤п╟я│ п╥я─п╟п╥п╨п╟ п╪п╣п╫я┬п╦п╧ п╥п╟ я─п╬п╥п╢я√п╩я▄п╫я√я│я┌я▄ я┌п╟п╧п╪п╣я─п╟');
+      raise Exception.Create('час зразка менший за розд╕льн╕сть таймера');
     Rates[I] := (Double(Iterations) * 4.0 * LaneCount * 1000.0) /
       Double(Elapsed[I]);
   end;
@@ -668,21 +668,21 @@ var
 begin
   if not ProbeFpc(CompilerPath, CpuOptions, FpuOptions,
     FpcVersion, TargetCPU, TargetOS, ErrorText) then
-    Fail('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╬п©п╦я┌п╟я┌п╦ FPC: ' + ErrorText);
+    Fail('не вдалося опитати FPC: ' + ErrorText);
   if (TargetCPU <> 'x86_64') or (TargetOS <> 'linux') then
-    Fail('acceptance harness п╫п╟я─п╟п╥я√ п©я√п╢я┌я─п╦п╪я┐я■ п╩п╦я┬п╣ FPC target x86_64-linux');
+    Fail('acceptance harness нараз╕ п╕дтриму╓ лише FPC target x86_64-linux');
 
   if not SelectFpcBuildProfile(CpuOptions, FpuOptions, 1,
     BaselineProfile, ErrorText) then
-    Fail('FPC п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╦п╡ baseline profile: ' + ErrorText);
+    Fail('FPC не п╕дтвердив baseline profile: ' + ErrorText);
   if not SelectFpcBuildProfile(CpuOptions, FpuOptions, 3,
     V3Profile, ErrorText) then
-    Fail('FPC п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╦п╡ v3 profile: ' + ErrorText);
+    Fail('FPC не п╕дтвердив v3 profile: ' + ErrorText);
 
   if not ReadCpuModel(CpuModel, ErrorText) then
-    Fail('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╡п╦п╥п╫п╟я┤п╦я┌п╦ п╪п╬п╢п╣п╩я▄ CPU: ' + ErrorText);
+    Fail('не вдалося визначити модель CPU: ' + ErrorText);
   if not DetectCpuIsaLevel('/proc/cpuinfo', CpuLevel, ErrorText) then
-    Fail('я│п©я√п╩я▄п╫п╦п╧ ISA-я─я√п╡п╣п╫я▄ CPU п╫п╣п╡я√п╢п╬п╪п╦п╧: ' + ErrorText);
+    Fail('сп╕льний ISA-р╕вень CPU нев╕домий: ' + ErrorText);
 
   if not CompileVariant(CompilerPath, SourceDir,
     IncludeTrailingPathDelimiter(OutputDir) + 'baseline',
@@ -712,7 +712,7 @@ begin
   SaveText(V3.DisassemblyPath, Dump);
 end;
 
-{ п╖п╦я│я┌я√ я└я┐п╫п╨я├я√я≈: я│я┌п╟я┌п╦я│я┌п╦п╨п╟ п╧ п╡п╣я─п╢п╦п╨я┌п╦ п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─п╟. п▒п╣п╥ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟ п╧ п╠п╣п╥ п╥п╟п©я┐я│п╨я┐. }
+{ Чист╕ функц╕╖: статистика й вердикти дизасемблера. Без комп╕лятора й без запуску. }
 procedure RunPureSelfTest(var Passed, Total: Integer);
 var
   Stats: TBenchStats;
@@ -736,10 +736,10 @@ var
 begin
   SetLength(Odd, 5);
   Odd[0] := 9; Odd[1] := 1; Odd[2] := 5; Odd[3] := 3; Odd[4] := 7;
-  Expect(Median(Odd) = 5.0, 'median п╫п╣п©п╟я─п╫п╬я≈ п╡п╦п╠я√я─п╨п╦ п╫п╣ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ п©п╬я─я▐п╢п╨я┐');
+  Expect(Median(Odd) = 5.0, 'median непарно╖ виб╕рки не залежить в╕д порядку');
   SetLength(Even, 4);
   Even[0] := 4; Even[1] := 1; Even[2] := 3; Even[3] := 2;
-  Expect(Median(Even) = 2.5, 'median п©п╟я─п╫п╬я≈ п╡п╦п╠я√я─п╨п╦ я├п╣ я│п╣я─п╣п╢п╫я■ п╢п╡п╬я┘ я├п╣п╫я┌я─п╟п╩я▄п╫п╦я┘');
+  Expect(Median(Even) = 2.5, 'median парно╖ виб╕рки це середн╓ двох центральних');
   SetLength(Empty, 0);
   Raised := False;
   try
@@ -748,24 +748,24 @@ begin
     on Exception do
       Raised := True;
   end;
-  Expect(Raised, 'median п©п╬я─п╬п╤п╫я▄п╬я≈ п╡п╦п╠я√я─п╨п╦ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+  Expect(Raised, 'median порожньо╖ виб╕рки в╕дхиля╓ться');
 
   SetLength(Flat, 5);
   Flat[0] := 100; Flat[1] := 100; Flat[2] := 100; Flat[3] := 100; Flat[4] := 100;
   Stats := Summarize(Flat, 1000000, 4);
-  { 1e6 я√я┌п╣я─п╟я├я√п╧ * 4 я√п╫я│я┌я─я┐п╨я├я√я≈ * 4 п╢п╬я─я√п╤п╨п╦ п╥п╟ 0.1 я│ = 1.6e8 п╢п╬я─я√п╤п╨п╬-п╬п©п╣я─п╟я├я√п╧/я│. }
-  Expect(Abs(Stats.Median - 160000000.0) < 1.0, 'Summarize: я┬п╡п╦п╢п╨я√я│я┌я▄ = я√я┌п╣я─п╟я├я√я≈*4*п╢п╬я─я√п╤п╨п╦/я┤п╟я│');
-  Expect((Stats.MAD = 0) and (not Stats.Noisy), 'Summarize: п╬п╢п╫п╟п╨п╬п╡я√ п╥я─п╟п╥п╨п╦ п╠п╣п╥ я┬я┐п╪я┐');
-  Expect((Stats.Minimum = Stats.Maximum), 'Summarize: п╪я√п╫ = п╪п╟п╨я│ п╢п╩я▐ п╬п╢п╫п╟п╨п╬п╡п╦я┘ п╥я─п╟п╥п╨я√п╡');
+  { 1e6 ╕терац╕й * 4 ╕нструкц╕╖ * 4 дор╕жки за 0.1 с = 1.6e8 дор╕жко-операц╕й/с. }
+  Expect(Abs(Stats.Median - 160000000.0) < 1.0, 'Summarize: швидк╕сть = ╕терац╕╖*4*дор╕жки/час');
+  Expect((Stats.MAD = 0) and (not Stats.Noisy), 'Summarize: однаков╕ зразки без шуму');
+  Expect((Stats.Minimum = Stats.Maximum), 'Summarize: м╕н = макс для однакових зразк╕в');
   Stats := Summarize(Flat, 1000000, 8);
-  Expect(Abs(Stats.Median - 320000000.0) < 1.0, 'Summarize: 8 п╢п╬я─я√п╤п╬п╨ я┐п╢п╡я√я┤я√ я┬п╡п╦п╢я┬п╣ п╥п╟ 4 п╥п╟ я┌п╬пЁп╬ п╤ я┤п╟я│я┐');
+  Expect(Abs(Stats.Median - 320000000.0) < 1.0, 'Summarize: 8 дор╕жок удв╕ч╕ швидше за 4 за того ж часу');
 
   SetLength(Spread, 5);
   Spread[0] := 150; Spread[1] := 100; Spread[2] := 300; Spread[3] := 100; Spread[4] := 200;
   Stats := Summarize(Spread, 1000000, 4);
-  Expect(Stats.Noisy, 'Summarize: п╡п╣п╩п╦п╨п╦п╧ я─п╬п╥п╨п╦п╢ п©п╬п╥п╫п╟я┤п╟я■я┌я▄я│я▐ я▐п╨ я┬я┐п╪п╫п╦п╧');
-  Expect(Stats.Minimum < Stats.Median, 'Summarize: п╪я√п╫я√п╪я┐п╪ п╪п╣п╫я┬п╦п╧ п╥п╟ median');
-  Expect(Stats.Maximum > Stats.Median, 'Summarize: п╪п╟п╨я│п╦п╪я┐п╪ п╠я√п╩я▄я┬п╦п╧ п╥п╟ median');
+  Expect(Stats.Noisy, 'Summarize: великий розкид познача╓ться як шумний');
+  Expect(Stats.Minimum < Stats.Median, 'Summarize: м╕н╕мум менший за median');
+  Expect(Stats.Maximum > Stats.Median, 'Summarize: максимум б╕льший за median');
 
   SetLength(Zero, 3);
   Zero[0] := 100; Zero[1] := 0; Zero[2] := 100;
@@ -776,7 +776,7 @@ begin
     on Exception do
       Raised := True;
   end;
-  Expect(Raised, 'Summarize: п╫я┐п╩я▄п╬п╡п╦п╧ я┤п╟я│ (п╫п╦п╤я┤п╣ я─п╬п╥п╢я√п╩я▄п╫п╬я│я┌я√ я┌п╟п╧п╪п╣я─п╟) п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+  Expect(Raised, 'Summarize: нульовий час (нижче розд╕льност╕ таймера) в╕дхиля╓ться');
   SetLength(Empty2Elapsed, 0);
   Raised := False;
   try
@@ -785,29 +785,29 @@ begin
     on Exception do
       Raised := True;
   end;
-  Expect(Raised, 'Summarize: п©п╬я─п╬п╤п╫я√п╧ п╫п╟п╠я√я─ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+  Expect(Raised, 'Summarize: порожн╕й наб╕р в╕дхиля╓ться');
 
-  Expect(NumberText(1234.5) = '1234.50', 'NumberText: п╨я─п╟п©п╨п╟ п╧ п╢п╡п╟ п╥п╫п╟п╨п╦');
-  Expect(Pos(',', NumberText(0.07)) = 0, 'NumberText: п╠п╣п╥ п╢п╣я│я▐я┌п╨п╬п╡п╬я≈ п╨п╬п╪п╦');
+  Expect(NumberText(1234.5) = '1234.50', 'NumberText: крапка й два знаки');
+  Expect(Pos(',', NumberText(0.07)) = 0, 'NumberText: без десятково╖ коми');
 
   Expect(VerifyDisassembly('  psubd %xmm1,%xmm0', 'baseline', Err),
-    'п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─: baseline п╥ psubd п©я─п╦п╧п╪п╟я■я┌я▄я│я▐');
+    'дизасемблер: baseline з psubd прийма╓ться');
   Expect(not VerifyDisassembly('  psubd xmm1  vpsubd ymm0', 'baseline', Err),
-    'п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─: baseline п╥ vpsubd п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'дизасемблер: baseline з vpsubd в╕дхиля╓ться');
   Expect(not VerifyDisassembly('  psubd xmm1  vzeroupper', 'baseline', Err),
-    'п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─: baseline п╥ vzeroupper п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'дизасемблер: baseline з vzeroupper в╕дхиля╓ться');
   Expect(not VerifyDisassembly('  paddd xmm1', 'baseline', Err),
-    'п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─: baseline п╠п╣п╥ psubd п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'дизасемблер: baseline без psubd в╕дхиля╓ться');
   Expect(VerifyDisassembly('  vpsubd ymm0  vzeroupper', 'v3', Err),
-    'п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─: v3 п╥ vpsubd я√ vzeroupper п©я─п╦п╧п╪п╟я■я┌я▄я│я▐');
+    'дизасемблер: v3 з vpsubd ╕ vzeroupper прийма╓ться');
   Expect(not VerifyDisassembly('  vpsubd ymm0', 'v3', Err),
-    'п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─: v3 п╠п╣п╥ vzeroupper п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'дизасемблер: v3 без vzeroupper в╕дхиля╓ться');
   Expect(not VerifyDisassembly('  psubd xmm0  vzeroupper', 'v3', Err),
-    'п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─: v3 п╠п╣п╥ vpsubd п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'дизасемблер: v3 без vpsubd в╕дхиля╓ться');
   Expect(VerifyDisassembly('VPSUBD YMM0 VZEROUPPER', 'v3', Err),
-    'п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─: я─п╣пЁя√я│я┌я─ п╩я√я┌п╣я─ п╫п╣ п╡п╟п╤п╩п╦п╡п╦п╧');
+    'дизасемблер: рег╕стр л╕тер не важливий');
   Expect((not VerifyDisassembly('psubd', 'v4', Err)) and (Err <> ''),
-    'п╢п╦п╥п╟я│п╣п╪п╠п╩п╣я─: п╫п╣п╡я√п╢п╬п╪п╦п╧ п╡п╟я─я√п╟п╫я┌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╥ п©я─п╦я┤п╦п╫п╬я▌');
+    'дизасемблер: нев╕домий вар╕ант в╕дхиля╓ться з причиною');
 end;
 
 procedure RunSelfTest(const CompilerPath, SourceDir: string);
@@ -826,9 +826,9 @@ begin
   Root := IncludeTrailingPathDelimiter(GetTempDir) +
     'wsm-cpu-bench-selftest-' + IntToStr(ProcessId);
   if DirectoryExists(Root) or FileExists(Root) then
-    Fail('selftest temp path п╡п╤п╣ я√я│п╫я┐я■: ' + Root);
+    Fail('selftest temp path вже ╕сну╓: ' + Root);
   if not ForceDirectories(Root) then
-    Fail('п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ selftest temp path');
+    Fail('не вдалося створити selftest temp path');
 
   PrepareArtifacts(CompilerPath, SourceDir, Root, FpcVersion,
     TargetCPU, TargetOS, CpuLevel, CpuModel, BaselineProfile,
@@ -854,7 +854,7 @@ begin
       WriteLn('FAIL: baseline SSE2 child: ', ErrorText);
   end
   else
-    WriteLn('SKIP: runtime baseline Б─■ CPU ISA evidence unavailable');
+    WriteLn('SKIP: runtime baseline - CPU ISA evidence unavailable');
 
   if DetectCpuIsaLevel('/proc/cpuinfo', CpuLevel, CpuError) and (CpuLevel >= 3) then
   begin
@@ -869,7 +869,7 @@ begin
       WriteLn('FAIL: AVX2 v3 child: ', ErrorText);
   end
   else
-    WriteLn('SKIP: runtime v3 Б─■ common CPU ISA level is below v3 or unknown');
+    WriteLn('SKIP: runtime v3 - common CPU ISA level is below v3 or unknown');
 
   Inc(Total);
   if (BaselineProfile.HardwareLevel = 1) and
@@ -883,9 +883,9 @@ begin
   else
     WriteLn('FAIL: baseline and v3 compiler profiles were not distinct');
 
-  { п п╟я┌п╟п╩п╬пЁ я│я┌п╡п╬я─п╣п╫п╬ я├п╦п╪ п©я─п╬я├п╣я│п╬п╪ (п©п╣я─п╣п╡я√я─п╣п╫п╬ п╡п╦я┴п╣): п©я─п╦п╠п╦я─п╟я■п╪п╬. }
+  { Каталог створено цим процесом (перев╕рено вище): прибира╓мо. }
   RemoveTree(Root);
-  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Total, ', п©я─п╬п╡п╟п╩я√п╡: ', Total - Passed);
+  WriteLn('Перев╕рок: ', Total, ', провал╕в: ', Total - Passed);
   if Passed <> Total then
     Halt(1);
   WriteLn('WSM_CPU_BENCH_SELFTEST_OK');
@@ -905,19 +905,19 @@ var
   ReportPath: string;
 begin
   if not ReadCpuModel(CpuModel, ErrorText) then
-    Fail('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╡п╦п╥п╫п╟я┤п╦я┌п╦ п╪п╬п╢п╣п╩я▄ CPU: ' + ErrorText);
+    Fail('не вдалося визначити модель CPU: ' + ErrorText);
   if Pos(ExpectedOwnerCpu, LowerCase(CpuModel)) = 0 then
-    Fail('acceptance п©я─п╦п╥п╫п╟я┤п╣п╫п╦п╧ п╢п╩я▐ Skylake i5-6400; п╡п╦я▐п╡п╩п╣п╫п╬: ' + CpuModel);
+    Fail('acceptance призначений для Skylake i5-6400; виявлено: ' + CpuModel);
   if not DetectCpuIsaLevel('/proc/cpuinfo', CpuLevel, ErrorText) then
-    Fail('ISA-я─я√п╡п╣п╫я▄ CPU п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬: ' + ErrorText);
+    Fail('ISA-р╕вень CPU не п╕дтверджено: ' + ErrorText);
   if CpuLevel <> 3 then
-    Fail('п╢п╩я▐ Skylake acceptance п╬я┤я√п╨я┐я■я┌я▄я│я▐ я│п©я√п╩я▄п╫п╦п╧ x86-64-v3 п╠п╣п╥ AVX-512; п╡п╦я▐п╡п╩п╣п╫п╬ v' +
+    Fail('для Skylake acceptance оч╕ку╓ться сп╕льний x86-64-v3 без AVX-512; виявлено v' +
       IntToStr(CpuLevel));
 
   if DirectoryExists(OutputDir) or FileExists(OutputDir) then
-    Fail('п╨п╟я┌п╟п╩п╬пЁ я─п╣п╥я┐п╩я▄я┌п╟я┌я√п╡ я┐п╤п╣ я√я│п╫я┐я■, п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я▌: ' + OutputDir);
+    Fail('каталог результат╕в уже ╕сну╓, не перезаписую: ' + OutputDir);
   if not ForceDirectories(OutputDir) then
-    Fail('п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ п╨п╟я┌п╟п╩п╬пЁ я─п╣п╥я┐п╩я▄я┌п╟я┌я√п╡: ' + OutputDir);
+    Fail('не вдалося створити каталог результат╕в: ' + OutputDir);
 
   PrepareArtifacts(CompilerPath, SourceDir, OutputDir, FpcVersion,
     TargetCPU, TargetOS, CpuLevel, CpuModel, BaselineProfile,
@@ -961,14 +961,14 @@ begin
     TargetOS, CpuLevel, BaselineProfile, V3Profile, Iterations,
     BaselineTimes, V3Times, BaselineStats, V3Stats);
 
-  WriteLn('п≈п╡я√я┌: ', ReportPath);
+  WriteLn('Зв╕т: ', ReportPath);
   WriteLn('baseline median lane-ops/s: ', NumberText(BaselineStats.Median));
   WriteLn('v3 median lane-ops/s: ', NumberText(V3Stats.Median));
-  WriteLn('я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╣ п╡я√п╢п╫п╬я┬п╣п╫п╫я▐ v3/baseline: ',
+  WriteLn('спостережене в╕дношення v3/baseline: ',
     NumberText(V3Stats.Median / BaselineStats.Median), 'x');
   if BaselineStats.Noisy or V3Stats.Noisy then
-    WriteLn('пёп▓п░п⌠п░: я─п╬п╥п╨п╦п╢ п©п╣я─п╣п╡п╦я┴я┐я■ 5%; п©п╬п╡я┌п╬я─я√я┌я▄ п╡п╦п╪я√я─я▌п╡п╟п╫п╫я▐ п©я√п╢ п╨п╬п╫я┌я─п╬п╩я▄п╬п╡п╟п╫п╦п╪ п╫п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐п╪.');
-  WriteLn('п■п╦п╥п╟я│п╣п╪п╠п╩п╣я─п╫я√ п╢п╬п╨п╟п╥п╦: ', Baseline.DisassemblyPath, ' ; ',
+    WriteLn('УВАГА: розкид перевищу╓ 5%; повтор╕ть вим╕рювання п╕д контрольованим навантаженням.');
+  WriteLn('Дизасемблерн╕ докази: ', Baseline.DisassemblyPath, ' ; ',
     V3.DisassemblyPath);
 end;
 
@@ -1002,7 +1002,7 @@ begin
   while I <= ParamCount do
   begin
     if I = ParamCount then
-      Fail('п©я√я│п╩я▐ ' + ParamStr(I) + ' п╫п╣п╪п╟я■ п╥п╫п╟я┤п╣п╫п╫я▐');
+      Fail('п╕сля ' + ParamStr(I) + ' нема╓ значення');
     if ParamStr(I) = '--fpc' then
       CompilerPath := ParamStr(I + 1)
     else if ParamStr(I) = '--output' then
@@ -1012,23 +1012,23 @@ begin
       Val(ParamStr(I + 1), Samples, ParseError);
       if (ParseError <> 0) or (Samples < MinimumSamples) or
          (Samples > MaximumSamples) then
-        Fail('--samples п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ 5..31');
+        Fail('--samples ма╓ бути в межах 5..31');
     end
     else if ParamStr(I) = '--iterations' then
     begin
       Val(ParamStr(I + 1), Iterations, ParseError);
       if (ParseError <> 0) or (Iterations < 1) or
          (Iterations > 1000000000) then
-        Fail('--iterations п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ 1..1000000000');
+        Fail('--iterations ма╓ бути в межах 1..1000000000');
     end
     else
-      Fail('п╫п╣п╡я√п╢п╬п╪п╦п╧ п╟я─пЁя┐п╪п╣п╫я┌: ' + ParamStr(I));
+      Fail('нев╕домий аргумент: ' + ParamStr(I));
     Inc(I, 2);
   end;
 
   SourceDir := FindSourceDir;
   if SourceDir = '' then
-    Fail('п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ tools/pascal/wsm_cpu_bench_child.pas');
+    Fail('не знайдено tools/pascal/wsm_cpu_bench_child.pas');
   if Mode = '--selftest' then
     RunSelfTest(CompilerPath, SourceDir)
   else if Mode = '--acceptance' then

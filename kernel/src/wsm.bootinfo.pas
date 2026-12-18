@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷п╬я┘п╬п╢п╤п╣п╫п╫я▐: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.bootinfo.pas; п╥п╪я√п╫п╦: п╢п╣п╨п╬п╢п╣я─ п╡п╦п╪я√я─я▐п╫п╬пЁп╬ GOP BootInfo. }
+{ Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.bootinfo.pas; зм╕ни: декодер вим╕ряного GOP BootInfo. }
 unit wsm.bootinfo;
 {$mode objfpc}{$H-}{$J-}
 interface
@@ -43,11 +43,11 @@ function WsmBootInfoReadFramebuffer(
   BootInfo: Pointer; out Framebuffer: TWsmFramebufferInfo;
   out DiagnosticValue: QWord
 ): TWsmBootInfoStatus; cdecl;
-{ п╓я√п╥п╦я┤п╫п╟ п╟п╢я─п╣я│п╟ RSDP; False, я▐п╨я┴п╬ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤ я≈я≈ п╫п╣ п╢п╟п╡. }
+{ Ф╕зична адреса RSDP; False, якщо завантажувач ╖╖ не дав. }
 function WsmBootInfoReadRsdp(BootInfo: Pointer; out Rsdp: QWord): Boolean;
 implementation
 
-{ п·п╠п╫я┐п╩п╣п╫п╫я▐ п╠п╣п╥ RTL: я┐ freestanding-п╥п╠я√я─я├я√ FillChar п╫п╣ п╡п╠я┐п╢п╬п╡я┐я■я┌я▄я│я▐ п╧ п╫п╣ п╩я√п╫п╨я┐я■я┌я▄я│я▐. }
+{ Обнулення без RTL: у freestanding-зб╕рц╕ FillChar не вбудову╓ться й не л╕нку╓ться. }
 procedure WsmZeroBytes(P: Pointer; N: PtrUInt);
 var
   Idx: PtrUInt;

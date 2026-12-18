@@ -75,4 +75,28 @@ if grep -qF -- "$lit_bytes" "$work/bad"; then
 fi
 echo "PASS: перевірка байтів розрізняє зіпсований літерал"
 
+# Ім'я змінної у KOI8-U: «від» = D7 B3 E4. Лексер має взяти цілі байти
+# одним токеном, а не розсипати їх на частини.
+src=$work/ku_ident.pas
+{
+  printf 'program koi8u_ident;\n'
+  printf '{$mode objfpc}{$H-}{$codepage koi8u}\n'
+  printf 'var \327\263\344: LongInt;\n'
+  printf 'begin\n'
+  printf '  \327\263\344 := 5;\n'
+  printf '  if \327\263\344 <> 5 then Halt(1);\n'
+  printf '  Halt(0);\n'
+  printf 'end.\n'
+} > "$src"
+if ! "$kistochka" -o "$work/ku_ident" "$src" >"$work/ident.log" 2>&1; then
+  cat "$work/ident.log"
+  echo "FAIL: ім'я з літер KOI8-U не розібралось"
+  exit 1
+fi
+if ! "$work/ku_ident" >/dev/null 2>&1; then
+  echo "FAIL: програма з ім'ям у KOI8-U повернула ненульовий код"
+  exit 1
+fi
+echo "PASS: ім'я змінної із літер KOI8-U розбирається й працює"
+
 echo "KOI8U-LITERALS-PASS"

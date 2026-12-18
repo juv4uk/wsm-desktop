@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ я└п╬я─п╪п╟я┌я┐ б╚п п╬п╪п╬я─п╟б╩ (P0): я─п╬п╥п╪я√я─п╦ п╧ п╥п╪я√я┴п╣п╫п╫я▐ п╨п╬п╤п╫п╬я≈ я│я┌я─я┐п╨я┌я┐я─п╦, п╪п╟пЁя√я≈, п©п╬я─я▐п╢п╬п╨
-  п╠п╟п╧я┌я√п╡ я√ п╠п╟п╧я┌п╬п╡п╦п╧ п╡п╣п╨я┌п╬я─ я│п╩п╬я┌п╟, п╬п╠я┤п╦я│п╩п╣п╫п╦п╧ п╬п╨я─п╣п╪п╬ (п╫п╣ я├п╦п╪ п╨п╬п╢п╬п╪). п п╬п╤п╣п╫ п╠п╟п╧я┌ я│п╩п╬я┌п╟
-  п╥я√п©я│п╬п╡п╟п╫п╬ п©п╬ я┤п╣я─п╥я√: я┤п╦п╫п╫п╦п╧ я│п╩п╬я┌ п╪п╟я■ п╥п╪я√п╫п╦я┌п╦ я┘п╣я┬. }
+{ Самотест формату "Комора" (P0): розм╕ри й зм╕щення кожно╖ структури, маг╕╖, порядок
+  байт╕в ╕ байтовий вектор слота, обчислений окремо (не цим кодом). Кожен байт слота
+  з╕псовано по черз╕: чинний слот ма╓ зм╕нити хеш. }
 {$mode objfpc}{$H+}
 
 program wsm_komora_types_selftest;
@@ -70,7 +70,7 @@ begin
   Total := 0;
   Failed := 0;
 
-  { --- я─п╬п╥п╪я√я─п╦ --- }
+  { --- розм╕ри --- }
   Check('TKmBlockPtr = 64', SizeOf(TKmBlockPtr) = 64);
   Check('TKmSlot = 512', SizeOf(TKmSlot) = KmSlotSize);
   Check('TKmDirEntry = 256', SizeOf(TKmDirEntry) = KmDirEntrySize);
@@ -86,21 +86,21 @@ begin
   Check('Ring.Name @80', Off(@Ring.Name, @Ring) = 80);
   Check('Ring.Reserved @112', Off(@Ring.Reserved, @Ring) = 112);
 
-  { --- п©п╬я┘я√п╢п╫я√ я│я┌п╟п╩я√ --- }
-  Check('п╡п╠я┐п╢п╬п╡п╟п╫п╦п╧ п╡п╪я√я│я┌ п╢п╬ 3840', KmMaxInlineBytes = 3840);
-  Check('п╡я┐п╥п╬п╩ я√п╫п╢п╣п╨я│я┐ п╡п╪я√я┴п╟я■ 42 п╥п╟п©п╦я│п╦', KmIndexCapacity = 42);
-  Check('42 п╥п╟п©п╦я│я┐ п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ я┐ п╠п╩п╬я├я√', KmIndexHeaderSize + KmIndexCapacity * KmIndexEntrySize <= KmBlockSize);
-  Check('43 п╥п╟п©п╦я│я┐ п╡п╤п╣ п╫п╣ п╡п╪я√я│я┌п╦п╩п╦я│я▄ п╠п╦', KmIndexHeaderSize + 43 * KmIndexEntrySize > KmBlockSize);
-  Check('п╠п╩п╬п╨ 1 shl 12', KmBlockSize = 1 shl KmBlockShift);
-  Check('я│п╩п╬я┌я√п╡ я┐ п╪я√я┌я├я√ = п╠п╩п╬п╨п╦ * п╫п╟ п╠п╩п╬п╨', KmSlotsPerLabel = KmLabelBlocks * KmSlotsPerBlock);
-  Check('я│п╩п╬я┌я√п╡ п╫п╟ п╠п╩п╬п╨ = 4096 / 512', KmSlotsPerBlock * KmSlotSize = KmBlockSize);
-  Check('п╡я┐п╥п╬п╩ п╢п╣я─п╣п╡п╟ я┘п╣я┬я√п╡ = п╠п╩п╬п╨', KmHashFanout * KmHashSize = KmBlockSize);
-  Check('п╢п╡я√ п╪я√я┌п╨п╦ я│п©п╣я─п╣п╢я┐', KmFirstDataBlock = 2 * KmLabelBlocks);
-  Check('п╢п╡я√ п╪я√я┌п╨п╦ п╥п╥п╟п╢я┐', KmTailReservedBlocks = 2 * KmLabelBlocks);
-  Check('я√п╪''я▐ п╥п╟п╧п╪п╟я■ я─п╣я┬я┌я┐ п╥п╟п©п╦я│я┐ я┌п╣п╨п╦',
+  { --- пох╕дн╕ стал╕ --- }
+  Check('вбудований вм╕ст до 3840', KmMaxInlineBytes = 3840);
+  Check('вузол ╕ндексу вм╕ща╓ 42 записи', KmIndexCapacity = 42);
+  Check('42 запису й заголовок у блоц╕', KmIndexHeaderSize + KmIndexCapacity * KmIndexEntrySize <= KmBlockSize);
+  Check('43 запису вже не вм╕стились би', KmIndexHeaderSize + 43 * KmIndexEntrySize > KmBlockSize);
+  Check('блок 1 shl 12', KmBlockSize = 1 shl KmBlockShift);
+  Check('слот╕в у м╕тц╕ = блоки * на блок', KmSlotsPerLabel = KmLabelBlocks * KmSlotsPerBlock);
+  Check('слот╕в на блок = 4096 / 512', KmSlotsPerBlock * KmSlotSize = KmBlockSize);
+  Check('вузол дерева хеш╕в = блок', KmHashFanout * KmHashSize = KmBlockSize);
+  Check('дв╕ м╕тки спереду', KmFirstDataBlock = 2 * KmLabelBlocks);
+  Check('дв╕ м╕тки ззаду', KmTailReservedBlocks = 2 * KmLabelBlocks);
+  Check('╕м''я займа╓ решту запису теки',
     SizeOf(TKmBlockPtr) + 4 + (KmMaxNameLen + 1) = KmDirEntrySize);
 
-  { --- п╥п╪я√я┴п╣п╫п╫я▐ п©п╬п╩я√п╡ --- }
+  { --- зм╕щення пол╕в --- }
   FillChar(Ptr, SizeOf(Ptr), 0);
   Check('Ptr.Offset @0', Off(@Ptr.Offset, @Ptr) = 0);
   Check('Ptr.Length @8', Off(@Ptr.Length, @Ptr) = 8);
@@ -156,14 +156,14 @@ begin
   FillChar(IdxE, SizeOf(IdxE), 0);
   Check('IndexEntry.Ptr @32', Off(@IdxE.Ptr, @IdxE) = 32);
 
-  { --- п©п╬я─я▐п╢п╬п╨ п╠п╟п╧я┌я√п╡: LE --- }
+  { --- порядок байт╕в: LE --- }
   Ptr.Offset := $0102030405060708;
   Raw := PByte(@Ptr);
-  Check('Offset п╥п╟п©п╦я│п╟п╫п╬ little-endian', (Raw[0] = 8) and (Raw[7] = 1));
+  Check('Offset записано little-endian', (Raw[0] = 8) and (Raw[7] = 1));
   Ptr.Length := $A1B2C3D4;
-  Check('Length п╥п╟п©п╦я│п╟п╫п╬ little-endian', (Raw[8] = $D4) and (Raw[11] = $A1));
+  Check('Length записано little-endian', (Raw[8] = $D4) and (Raw[11] = $A1));
 
-  { --- п╠п╟п╧я┌п╬п╡п╦п╧ п╡п╣п╨я┌п╬я─ я│п╩п╬я┌п╟ (п╬п╠я┤п╦я│п╩п╣п╫п╬ п╬п╨я─п╣п╪п╬) --- }
+  { --- байтовий вектор слота (обчислено окремо) --- }
   FillChar(Slot, SizeOf(Slot), 0);
   Move(KmSlotMagic[0], Slot.Magic[0], 8);
   Slot.Version := 1;
@@ -186,10 +186,10 @@ begin
   for I := 0 to 15 do
     Slot.VolumeId[I] := $A0 + I;
   Good := '971bc9778d996b0caa997f0a74ee5e3cb9a2c00bc68ecfafdc97da607131daa0';
-  Check('п╡п╣п╨я┌п╬я─ я│п╩п╬я┌п╟: SHA-256 п©п╣я─я┬п╦я┘ 480 п╠п╟п╧я┌я√п╡ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╬п╨я─п╣п╪п╦п╪ я─п╬п╥я─п╟я┘я┐п╫п╨п╬п╪',
+  Check('вектор слота: SHA-256 перших 480 байт╕в зб╕га╓ться з окремим розрахунком',
     Hex(PByte(@Slot), 480) = Good);
 
-  { --- п╨п╬п╤п╣п╫ п╠п╟п╧я┌ п©п╣я─я┬п╦я┘ 480 п╥п╪я√п╫я▌я■ я┘п╣я┬ (п╤п╬п╢п╣п╫ п╠п╟п╧я┌ я│п╩п╬я┌п╟ п╫п╣ я√пЁп╫п╬я─я┐я■я┌я▄я│я▐) --- }
+  { --- кожен байт перших 480 зм╕ню╓ хеш (жоден байт слота не ╕гнору╓ться) --- }
   Base := Hex(PByte(@Slot), 480);
   Raw := PByte(@Copy_);
   Move(Slot, Copy_, SizeOf(Slot));
@@ -199,21 +199,21 @@ begin
     Raw[I] := Raw[I] xor $01;
     if Hex(PByte(@Copy_), 480) = Base then
     begin
-      Check('п╠п╟п╧я┌ ' + IntToStr(I) + ' я│п╩п╬я┌п╟ п╡я┘п╬п╢п╦я┌я▄ я┐ я┘п╣я┬', False);
+      Check('байт ' + IntToStr(I) + ' слота входить у хеш', False);
       Break;
     end;
     Raw[I] := Raw[I] xor $01;
   end;
-  Check('я┐я│я√ 480 п╠п╟п╧я┌я√п╡ я│п╩п╬я┌п╟ п╡я┘п╬п╢я▐я┌я▄ я┐ я┘п╣я┬', Failed = 0);
+  Check('ус╕ 480 байт╕в слота входять у хеш', Failed = 0);
 
-  Check('п╪п╟пЁя√я▐ я│п╩п╬я┌п╟ KOMORA00',
+  Check('маг╕я слота KOMORA00',
     (KmSlotMagic[0] = Ord('K')) and (KmSlotMagic[5] = Ord('A')) and (KmSlotMagic[7] = Ord('0')));
-  Check('п╪п╟пЁя√я≈ я─я√п╥п╫п╦я┘ п╬п╠''я■п╨я┌я√п╡ я─я√п╥п╫я√',
+  Check('маг╕╖ р╕зних об''╓кт╕в р╕зн╕',
     (KmDirMagic[3] <> KmFileMagic[3]) and (KmFileMagic[3] <> KmTableMagic[3]) and
     (KmTableMagic[3] <> KmIndexMagic[3]) and (KmIndexMagic[3] <> KmDirMagic[3]));
 
   WriteLn;
-  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Total, ', п©я─п╬п╡п╟п╩я√п╡: ', Failed);
+  WriteLn('Перев╕рок: ', Total, ', провал╕в: ', Failed);
   if Failed <> 0 then
     Halt(1);
   WriteLn('WSM_KOMORA_TYPES_SELFTEST_OK');

@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  п║п©я√п╩я▄п╫п╦п╧ Bazar manager API.
-  п├п╪п©п╩п╣п╪п╣п╫я┌п╟я├я√я▌ п╠п╣п╥ п╨п╬п©я√п╧ п©п╣я─п╣п╫п╣я│п╣п╫п╬ п╥ bazar.pas; CLI я┌п╟ п╡я√п╨п╫п╬ Packages
-  п╨п╬я─п╦я│я┌я┐я▌я┌я▄я│я▐ п╬п╢п╫п╦п╪п╦ NAR/hash/dependency/signature п╬п©п╣я─п╟я├я√я▐п╪п╦.
+  Сп╕льний Bazar manager API.
+  ╤мплементац╕ю без коп╕й перенесено з bazar.pas; CLI та в╕кно Packages
+  користуються одними NAR/hash/dependency/signature операц╕ями.
 }
 unit bazar_manager;
 
@@ -15,8 +15,8 @@ uses
   SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF},
   bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo,
   bazar_guix_signature, bazar_trust_store, bazar_trust_bridge,
-  { vy_card п╩п╦я┬п╟я■я┌я▄я│я▐ п╥п╟я─п╟п╢п╦ п╨п╟я─я┌п╨п╦ (TCard, CardParse); пЁя─п╟п╪п╟я┌п╦п╨я┐ ID п©п╟п╨п╣я┌п╟
-    п╪п╣п╫п╣п╢п╤п╣я─ п╠п╣я─п╣ п╫п╟п©я─я▐п╪я┐ п╥ vy_package_id. }
+  { vy_card лиша╓ться заради картки (TCard, CardParse); граматику ID пакета
+    менеджер бере напряму з vy_package_id. }
   vy_card, vy_package_id;
 
 const
@@ -33,7 +33,7 @@ type
   end;
   TBazarInstalledPackages = array of TBazarInstalledPackage;
 
-{ п÷я┐п╠п╩я√я┤п╫п╦п╧ п╫п╦п╥я▄п╨п╬я─я√п╡п╫п╣п╡п╦п╧ API, я▐п╨п╦п╧ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ я┤п╦п╫п╫п╦п╧ CLI self-test. }
+{ Публ╕чний низькор╕вневий API, який використову╓ чинний CLI self-test. }
 function IsHex(const T: string): Boolean;
 function ValidPackageName(const N: string): Boolean;
 function CreateStageDir(const Parent, Prefix: string): string;
@@ -87,7 +87,7 @@ var
   TargetPath, CurrentPath, ParentPath: string;
 begin
   if Path = '' then
-    raise ENar.Create(Purpose + ': я┬п╩я▐я┘ п╫п╣ п╥п╟п╢п╟п╫п╬');
+    raise ENar.Create(Purpose + ': шлях не задано');
   TargetPath := ExcludeTrailingPathDelimiter(ExpandFileName(Path));
   if TargetPath = '' then
     TargetPath := PathDelim;
@@ -98,10 +98,10 @@ begin
     begin
       if IsLink(CurrentPath) then
         raise ENar.Create(Purpose +
-          ' п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ я│п╦п╪п╡п╬п╩я▄п╫п╦п╪ п©п╬я│п╦п╩п╟п╫п╫я▐п╪: ' + CurrentPath);
+          ' не може бути символьним посиланням: ' + CurrentPath);
       if (CurrentPath <> TargetPath) and not DirectoryExists(CurrentPath) then
         raise ENar.Create(Purpose +
-          ' п╪п╟я■ п╨п╬п╪п©п╬п╫п╣п╫я┌, я▐п╨п╦п╧ п╫п╣ я■ п╨п╟я┌п╟п╩п╬пЁп╬п╪: ' + CurrentPath);
+          ' ма╓ компонент, який не ╓ каталогом: ' + CurrentPath);
     end;
     ParentPath := ExtractFileDir(CurrentPath);
     if (ParentPath = '') or (ParentPath = CurrentPath) then
@@ -115,18 +115,18 @@ var
   Probe: string;
 begin
   if Trim(Root) = '' then
-    raise ENar.Create('п╫п╣ п╥п╟п╢п╟п╫п╬ п╨п╬я─я√п╫я▄ я│я┘п╬п╡п╦я┴п╟');
+    raise ENar.Create('не задано кор╕нь сховища');
   Probe := ExpandFileName(Root);
   Probe := ExcludeTrailingPathDelimiter(Probe);
   if Probe = '' then
     Probe := PathDelim;
-  RequireNoSymlinkPathComponents(Probe, 'п╨п╬я─я√п╫я▄ я│я┘п╬п╡п╦я┴п╟');
+  RequireNoSymlinkPathComponents(Probe, 'кор╕нь сховища');
   if IsLink(Probe) then
-    raise ENar.Create('п╨п╬я─я√п╫я▄ я│я┘п╬п╡п╦я┴п╟ п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ я│п╦п╪п╡п╬п╩я▄п╫п╦п╪ п©п╬я│п╦п╩п╟п╫п╫я▐п╪');
+    raise ENar.Create('кор╕нь сховища не може бути символьним посиланням');
   if PathExistsNoFollow(Probe) and not DirectoryExists(Probe) then
-    raise ENar.Create('п╨п╬я─я√п╫я▄ я│я┘п╬п╡п╦я┴п╟ я√я│п╫я┐я■, п╟п╩п╣ п╫п╣ я■ п╨п╟я┌п╟п╩п╬пЁп╬п╪');
+    raise ENar.Create('кор╕нь сховища ╕сну╓, але не ╓ каталогом');
   if RequireExisting and not DirectoryExists(Probe) then
-    raise ENar.Create('п╨п╟я┌п╟п╩п╬пЁ я│я┘п╬п╡п╦я┴п╟ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬: ' + Probe);
+    raise ENar.Create('каталог сховища не знайдено: ' + Probe);
   Result := IncludeTrailingPathDelimiter(Probe);
 end;
 
@@ -152,81 +152,81 @@ end;
 
 function ValidInstallId(const Id: string): Boolean;
 begin
-  { п²п╣ п╢я┐п╠п╩я▌я■п╪п╬ пЁя─п╟п╪п╟я┌п╦п╨я┐: п╨п╟я─я┌п╨п╟, п╪п╣п╫п╣п╢п╤п╣я─ я√ п╪п╟п╫я√я└п╣я│я┌ п╪п╟я▌я┌я▄ п©я─п╦п╧п╪п╟я┌п╦ я┌я√ я│п╟п╪я√ ID.
-    п■п╤п╣я─п╣п╩п╬ п©я─п╟п╡п╦п╩п╟ п╬п╢п╫п╣ Б─■ vy_package_id.PackageIdValid. }
+  { Не дублю╓мо граматику: картка, менеджер ╕ ман╕фест мають приймати т╕ сам╕ ID.
+    Джерело правила одне - vy_package_id.PackageIdValid. }
   Result := PackageIdValid(Id);
 end;
 
-{ п░я─я┘я√п╡п╦ п╡я√п╢п╨я─п╦п╡п╟я■п╪п╬ п╩п╦я┬п╣ п©я√я│п╩я▐ lstat-п©п╣я─п╣п╡я√я─п╨п╦: FIFO п╫п╣ п╪п╟я■ п©я─п╟п╡п╟ п╥п╟п╡п╦я│п╦я┌п╦ install/unpack. }
+{ Арх╕ви в╕дкрива╓мо лише п╕сля lstat-перев╕рки: FIFO не ма╓ права зависити install/unpack. }
 procedure RequireRegularInputFile(const Path, Purpose: string);
 begin
   if not IsRegularFile(Path) then
-    raise ENar.Create(Purpose + ' п╪п╟я■ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪: ' + Path);
+    raise ENar.Create(Purpose + ' ма╓ бути звичайним файлом: ' + Path);
 end;
 
-{ п▓п╦п╢п╟п╩я▐я■ п╩п╦я┬п╣ я┌п╬я┤п╫п╦п╧ ID п©п╟п╨п╣я┌п╟ п╥ п╨п╬я─п╣п╫я▐ я│я┘п╬п╡п╦я┴п╟; п╫п╟п╥п╡п╦ я┬п╩я▐я┘я√п╡ я√п╥ п╡п╡п╬п╢я┐ п╫п╣ п©я─п╦п╧п╪п╟я▌я┌я▄я│я▐. }
+{ Видаля╓ лише точний ID пакета з кореня сховища; назви шлях╕в ╕з вводу не приймаються. }
 procedure RemoveInstalled(const PackageId, Root: string);
 var
   StoreRoot, Dest, Dependents, Problem: string;
 begin
   StoreRoot := NormalizeBazarRoot(Root, True);
   if not ValidInstallId(PackageId) then
-    raise ENar.Create('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ ID п©п╟п╨п╣я┌п╟: п╬я┤я√п╨я┐я■я┌я▄я│я▐ я√п╪''я▐-п╡п╣я─я│я√я▐-7hex');
+    raise ENar.Create('недопустимий ID пакета: оч╕ку╓ться ╕м''я-верс╕я-7hex');
   Dest := StoreRoot + PackageId;
   if IsLink(Dest) then
-    raise ENar.Create('п╡я√п╢п╪п╬п╡п╩п╣п╫п╬: п╥п╟п©п╦я│ п©п╟п╨п╣я┌п╟ я■ я│п╦п╪п╡п╬п╩я▄п╫п╦п╪ п©п╬я│п╦п╩п╟п╫п╫я▐п╪');
+    raise ENar.Create('в╕дмовлено: запис пакета ╓ символьним посиланням');
   if not DirectoryExists(Dest) then
-    raise ENar.Create('п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ п©п╟п╨п╣я┌ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬: ' + PackageId);
+    raise ENar.Create('встановлений пакет не знайдено: ' + PackageId);
   if not FindInstalledDependents(PackageId, StoreRoot, Dependents, Problem) then
-    raise ENar.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╥п╡п╬я─п╬я┌п╫я√ п╥п╟п╩п╣п╤п╫п╬я│я┌я√: ' + Problem);
+    raise ENar.Create('не вдалося перев╕рити зворотн╕ залежност╕: ' + Problem);
   if Dependents <> '' then
-    raise ENar.Create('п©п╟п╨п╣я┌ п©п╬я┌я─я√п╠п╣п╫ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╪ п©п╟п╨п╣я┌п╟п╪: ' + Dependents);
+    raise ENar.Create('пакет потр╕бен встановленим пакетам: ' + Dependents);
   RemoveTree(Dest);
   if DirectoryExists(Dest) or FileExists(Dest) or IsLink(Dest) then
-    raise ENar.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▄ п©п╬п╡п╫я√я│я┌я▌ п╡п╦п╢п╟п╩п╦я┌п╦ п©п╟п╨п╣я┌: ' + PackageId);
+    raise ENar.Create('не вдалось повн╕стю видалити пакет: ' + PackageId);
 end;
 
 function InstalledNarHash(const Dir: string): string;
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
-    raise ENar.Create('я┬п╩я▐я┘ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п╫п╣ я■ п╥п╡п╦я┤п╟п╧п╫п╦п╪ п╨п╟я┌п╟п╩п╬пЁп╬п╪ п©п╟п╨п╣я┌п╟: ' + Dir);
+    raise ENar.Create('шлях встановлення не ╓ звичайним каталогом пакета: ' + Dir);
   Result := NarHash(Dir);
 end;
 
-{ п²п╣ п╢п╬п╡я√я─я▐я■п╪п╬ п╨п╟я─я┌я├я√ п©п╟п╨п╣я┌п╟, п╢п╬п╨п╦ я│п╟п╪ п╨п╟я┌п╟п╩п╬пЁ п╫п╣ п╢п╬п╡я√п╡ п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ я│п╡п╬я■п╪я┐ ID. }
+{ Не дов╕ря╓мо картц╕ пакета, доки сам каталог не дов╕в в╕дпов╕дн╕сть сво╓му ID. }
 procedure RequirePackageContentId(const Dir, PackageId: string);
 var
   ActualHash: string;
 begin
   if not ValidInstallId(PackageId) then
-    raise ENar.Create('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ ID п©п╟п╨п╣я┌п╟ п╢п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦: ' + PackageId);
+    raise ENar.Create('недопустимий ID пакета для перев╕рки: ' + PackageId);
   ActualHash := InstalledNarHash(Dir);
   if Copy(ActualHash, 1, HashChars) <>
      Copy(PackageId, Length(PackageId) - HashChars + 1, HashChars) then
-    raise ENar.Create('я┘п╣я┬ п╡п╪я√я│я┌я┐ п©п╟п╨п╣я┌п╟ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ ID ' + PackageId);
+    raise ENar.Create('хеш вм╕сту пакета не зб╕га╓ться з ID ' + PackageId);
 end;
 
-{ п÷п╬я─я√п╡п╫я▌я■ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ п╨п╟я┌п╟п╩п╬пЁ я√п╥ п╨п╬п╫п╨я─п╣я┌п╫п╦п╪ п╟я─я┘я√п╡п╬п╪ п╥п╟ п©п╬п╡п╫п╦п╪ SHA-256.
-  п░я─я┘я√п╡ я■ п╣я┌п╟п╩п╬п╫п╬п╪ п╩п╦я┬п╣ я┌п╬п╢я√, п╨п╬п╩п╦ п╧п╬пЁп╬ п╬я┌я─п╦п╪п╟п╫п╬ п╥ п╢п╬п╡я√я─п╣п╫п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟. }
+{ Пор╕вню╓ встановлений каталог ╕з конкретним арх╕вом за повним SHA-256.
+  Арх╕в ╓ еталоном лише тод╕, коли його отримано з дов╕реного джерела. }
 procedure RequirePackageMatchesArchive(const Dir, ArchiveFile: string);
 var
   F: TFileStream;
   PackageId, ArchiveName, ExpectedHash, ActualHash: string;
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
-    raise ENar.Create('п╨п╟я┌п╟п╩п╬пЁ п©п╟п╨п╣я┌п╟ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╟п╠п╬ я├п╣ я│п╦п╪п╡п╬п╩я▄п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐: ' + Dir);
-  RequireRegularInputFile(ArchiveFile, 'п╟я─я┘я√п╡ п╢п╩я▐ п©п╬п╡п╫п╬я≈ п©п╣я─п╣п╡я√я─п╨п╦');
+    raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + Dir);
+  RequireRegularInputFile(ArchiveFile, 'арх╕в для повно╖ перев╕рки');
 
   PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Dir)));
   if not ValidInstallId(PackageId) then
-    raise ENar.Create('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ ID п©п╟п╨п╣я┌п╟ п╢п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦: ' + PackageId);
+    raise ENar.Create('недопустимий ID пакета для перев╕рки: ' + PackageId);
 
   ArchiveName := ExtractFileName(ArchiveFile);
   if (Length(ArchiveName) > 4) and
      (LowerCase(Copy(ArchiveName, Length(ArchiveName) - 3, 4)) = '.nar') then
     Delete(ArchiveName, Length(ArchiveName) - 3, 4);
   if not ValidPackageName(ArchiveName) then
-    raise ENar.Create('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╣ я√п╪''я▐ п╟я─я┘я√п╡я┐ п╢п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦: ' + ArchiveName);
+    raise ENar.Create('недопустиме ╕м''я арх╕ву для перев╕рки: ' + ArchiveName);
 
   F := TFileStream.Create(ArchiveFile, fmOpenRead or fmShareDenyWrite);
   try
@@ -237,13 +237,13 @@ begin
   ActualHash := InstalledNarHash(Dir);
 
   if ActualHash <> ExpectedHash then
-    raise ENar.Create('п©п╬п╡п╫п╦п╧ SHA-256 п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╟я─я┘я√п╡п╬п╪');
+    raise ENar.Create('повний SHA-256 встановленого пакета не зб╕га╓ться з арх╕вом');
   if PackageId <> ArchiveName + '-' + Copy(ExpectedHash, 1, HashChars) then
-    raise ENar.Create('п╟я─я┘я√п╡ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ я√п╪п╣п╫я√ я┌п╟ ID п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟: ' + PackageId);
+    raise ENar.Create('арх╕в не в╕дпов╕да╓ ╕мен╕ та ID встановленого пакета: ' + PackageId);
 end;
 
-{ п═п╣п╥п╣я─п╡я┐я■п╪п╬ п╡п╩п╟я│п╫п╦п╧ staging-п╨п╟я┌п╟п╩п╬пЁ п╟я┌п╬п╪п╟я─п╫п╦п╪ CreateDir.
-  п²я√п╨п╬п╩п╦ п╫п╣ п©я─п╦п╠п╦я─п╟я■п╪п╬ п©п╣я─п╣п╢ я├п╦п╪ п╨п╟я┌п╟п╩п╬пЁ, я▐п╨п╦п╧ п╪я√пЁ п╫п╟п╩п╣п╤п╟я┌п╦ я√п╫я┬п╬п╪я┐ п©я─п╬я├п╣я│я┐. }
+{ Резерву╓мо власний staging-каталог атомарним CreateDir.
+  Н╕коли не прибира╓мо перед цим каталог, який м╕г належати ╕ншому процесу. }
 function CreateStageDir(const Parent, Prefix: string): string;
 var
   Candidate: string;
@@ -264,13 +264,13 @@ begin
       Exit(Candidate);
 {$ENDIF}
     if not (DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)) then
-      raise ENar.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▄ п╥п╟я─п╣п╥п╣я─п╡я┐п╡п╟я┌п╦ staging-п╨п╟я┌п╟п╩п╬пЁ: ' + Candidate);
+      raise ENar.Create('не вдалось зарезервувати staging-каталог: ' + Candidate);
   end;
-  raise ENar.Create('п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╡я√п╩я▄п╫п╬пЁп╬ staging-п╨п╟я┌п╟п╩п╬пЁя┐ п╡ ' + Parent);
+  raise ENar.Create('не знайдено в╕льного staging-каталогу в ' + Parent);
 end;
 
-{ True: п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬ я┴п╬п╧п╫п╬; False: я┐п╤п╣ п╠я┐п╩п╬ (я┌п╟ я│п╟п╪п╟ п©п╟п©п╨п╟ п╥п╟ я┌п╦п╪ я│п╟п╪п╦п╪ я┘п╣я┬п╣п╪). Dest п©п╬п╡п╣я─я┌п╟я■ я┬п╩я▐я┘. }
-{ п╖п╦я┌п╟я■ я└п╟п╧п╩ я├я√п╩п╨п╬п╪; п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ я√ False, я▐п╨я┴п╬ я└п╟п╧п╩п╟ п╫п╣п╪п╟. }
+{ True: встановлено щойно; False: уже було (та сама папка за тим самим хешем). Dest поверта╓ шлях. }
+{ Чита╓ файл ц╕лком; порожн╕й рядок ╕ False, якщо файла нема. }
 function ReadWhole(const Path: string; out Text: string): Boolean;
 var
   F: TFileStream;
@@ -285,10 +285,10 @@ begin
   if fpLStat(Path, St) <> 0 then
     Exit(False);
   if not fpS_ISREG(St.st_mode) then
-    raise ENar.Create('п╪п╣я┌п╟п╢п╟п╫я√ п©п╟п╨п╣я┌п╟ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪: ' + Path);
+    raise ENar.Create('метадан╕ пакета мають бути звичайним файлом: ' + Path);
 {$ELSE}
   if IsLink(Path) or DirectoryExists(Path) then
-    raise ENar.Create('п╪п╣я┌п╟п╢п╟п╫я√ п©п╟п╨п╣я┌п╟ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪: ' + Path);
+    raise ENar.Create('метадан╕ пакета мають бути звичайним файлом: ' + Path);
   if not FileExists(Path) then
     Exit(False);
 {$ENDIF}
@@ -296,7 +296,7 @@ begin
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
     if F.Size > MaxPackageMetadataBytes then
-      raise ENar.Create('я└п╟п╧п╩ п╪п╣я┌п╟п╢п╟п╫п╦я┘ п©п╟п╨п╣я┌п╟ п╥п╟п╡п╣п╩п╦п╨п╦п╧ (п©п╬п╫п╟п╢ 1 MiB): ' + Path);
+      raise ENar.Create('файл метаданих пакета завеликий (понад 1 MiB): ' + Path);
     SetLength(Text, F.Size);
     if F.Size > 0 then
       F.ReadBuffer(Text[1], F.Size);
@@ -305,9 +305,9 @@ begin
   end;
 end;
 
-{ п÷п╣я─п╣п╡я√я─я▐я■ п╨п╟я─я┌п╨я┐ п©п╟п╨п╣я┌п╟ п©я─п╟п╡п╦п╩п╟п╪п╦ я│п╦я│я┌п╣п╪п╦ (vy_card). п÷п╟п╨п╣я┌ п╠п╣п╥ п╨п╟я─я┌п╨п╦ я├п╣ п©п╟п╨п╣я┌ п╠п╣п╥ п╥п╫п╟я┤п╨п╟ п╧ п╡я√п╨п╬п╫
-  (п╫п╟п©я─п╦п╨п╩п╟п╢, я│п╦я│я┌п╣п╪п╫п╦п╧ NAR п╥ Guix): п╫п╣ п©п╬п╪п╦п╩п╨п╟. п п╟я─я┌п╨п╟, я┴п╬ я■, п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п©я─п╟п╡п╦п╩я▄п╫п╬я▌ я─п╟п╥п╬п╪ п╥я√ п╥п╫п╟я┤п╨п╬п╪.
-  True: п╨п╟я─я┌п╨п╟ я■ п╧ п╢я√п╧я│п╫п╟; False: п╨п╟я─я┌п╨п╦ п╫п╣п╪п╟. п²п╣п╢я√п╧я│п╫п╟ п╨п╟я─я┌п╨п╟ я├п╣ ENar. }
+{ Перев╕ря╓ картку пакета правилами системи (vy_card). Пакет без картки це пакет без значка й в╕кон
+  (наприклад, системний NAR з Guix): не помилка. Картка, що ╓, мусить бути правильною разом з╕ значком.
+  True: картка ╓ й д╕йсна; False: картки нема. Нед╕йсна картка це ENar. }
 function CheckCard(const Dir: string; out Title: string): Boolean;
 var
   Text, Err: string;
@@ -321,13 +321,13 @@ begin
   if not CardParse(Text, Card, Err) then
     raise ENar.Create('package.card: ' + Err);
   if not ReadWhole(IncludeTrailingPathDelimiter(Dir) + Card.Icon, Text) then
-    raise ENar.Create('package.card: п╫п╣п╪п╟я■ я└п╟п╧п╩п╟ п╥п╫п╟я┤п╨п╟ ' + Card.Icon);
+    raise ENar.Create('package.card: нема╓ файла значка ' + Card.Icon);
   if not CardIconParse(Text, Icon, Err) then
     raise ENar.Create(Card.Icon + ': ' + Err);
   if Card.Run <> '' then
   begin
     if not IsRegularFile(IncludeTrailingPathDelimiter(Dir) + Card.Run) then
-      raise ENar.Create('package.card: п©я─п╬пЁя─п╟п╪п╟ п╪п╟я■ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪ п©п╟п╨п╣я┌п╟: ' + Card.Run);
+      raise ENar.Create('package.card: програма ма╓ бути звичайним файлом пакета: ' + Card.Run);
   end;
   Title := Card.Title + ' ' + Card.Version;
 end;
@@ -341,14 +341,14 @@ begin
     Missing, Cycle, Problem) then
     Exit;
   if Problem <> '' then
-    raise ENar.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╥п╟п╩п╣п╤п╫п╬я│я┌я√: ' + Problem);
+    raise ENar.Create('не вдалося перев╕рити залежност╕: ' + Problem);
   if Cycle <> '' then
-    raise ENar.Create('я├п╦п╨п╩я√я┤п╫я√ п╥п╟п╩п╣п╤п╫п╬я│я┌я√: ' + Cycle);
+    raise ENar.Create('цикл╕чн╕ залежност╕: ' + Cycle);
   if Missing <> '' then
-    raise ENar.Create('п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬ п╥п╟п╩п╣п╤п╫п╬я│я┌я√: ' + Missing);
+    raise ENar.Create('не встановлено залежност╕: ' + Missing);
 end;
 
-{ п├п╫я│п©п╣п╨я┌я┐я■п╪п╬ п╟я─я┘я√п╡ п╢п╬ п╡п╦п╠п╬я─я┐: NAR п╪я┐я│п╦я┌я▄ п╡я√п╢я┌п╡п╬я─я▌п╡п╟я┌п╦я│я▐ п╠п╟п╧я┌-я┐-п╠п╟п╧я┌, п╟ п╨п╟я─я┌п╨п╟ Б─■ п╠я┐я┌п╦ п╡п╟п╩я√п╢п╫п╬я▌. }
+{ ╤нспекту╓мо арх╕в до вибору: NAR мусить в╕дтворюватися байт-у-байт, а картка - бути вал╕дною. }
 procedure InspectNarCandidate(const NarFile: string; out Card: TCard;
   out HasCard: Boolean; out ArchiveHash: string);
 var
@@ -356,7 +356,7 @@ var
   Stage, Payload, TreeHash, Heading, Text, Err: string;
 begin
   if IsLink(NarFile) or not IsRegularFile(NarFile) then
-    raise ENar.Create('п╡п╟я─я√п╟п╫я┌ NAR п╪п╟я■ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪: ' + NarFile);
+    raise ENar.Create('вар╕ант NAR ма╓ бути звичайним файлом: ' + NarFile);
   F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
   Stage := '';
   try
@@ -366,15 +366,15 @@ begin
     Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
     NarUnpack(F, Payload);
     if IsLink(Payload) or not DirectoryExists(Payload) then
-      raise ENar.Create('п╡п╟я─я√п╟п╫я┌ NAR п╫п╣ п╪я√я│я┌п╦я┌я▄ п╥п╡п╦я┤п╟п╧п╫п╬пЁп╬ п╨п╟я┌п╟п╩п╬пЁя┐');
+      raise ENar.Create('вар╕ант NAR не м╕стить звичайного каталогу');
     TreeHash := InstalledNarHash(Payload);
     if TreeHash <> ArchiveHash then
-      raise ENar.Create('п╡п╟я─я√п╟п╫я┌ NAR п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╧п╬пЁп╬ я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╦п╪ п╡п╪я√я│я┌п╬п╪');
+      raise ENar.Create('вар╕ант NAR не зб╕га╓ться з його розпакованим вм╕стом');
     HasCard := CheckCard(Payload, Heading);
     if HasCard then
     begin
       if not ReadWhole(IncludeTrailingPathDelimiter(Payload) + 'package.card', Text) then
-        raise ENar.Create('package.card п╥п╫п╦п╨ п©я√п╢ я┤п╟я│ я√п╫я│п©п╣п╨я├я√я≈ NAR');
+        raise ENar.Create('package.card зник п╕д час ╕нспекц╕╖ NAR');
       if not CardParse(Text, Card, Err) then
         raise ENar.Create('package.card: ' + Err);
     end
@@ -391,7 +391,7 @@ begin
   end;
 end;
 
-{ п▓п╦п╠п╦я─п╟я■ п╫п╟п╧п╡п╦я┴п╦п╧ hw, п╫п╣ п╡п╦я┴п╦п╧ п╥п╟ п╪п╬п╤п╩п╦п╡п╬я│я┌я√ CPU. п═я√п╡п╫я√ я┤п╦я│п╣п╩я▄п╫п╬ я┌п╬я┌п╬п╤п╫я√ WsmCpuLevel: 1..4. }
+{ Вибира╓ найвищий hw, не вищий за можливост╕ CPU. Р╕вн╕ чисельно тотожн╕ WsmCpuLevel: 1..4. }
 function SelectBestVariant(const VariantsDir, PackageStem: string; CpuLevel: Byte;
   out SelectedFile, SelectedHash: string; out SelectedLevel: Byte;
   out Reason: string): Boolean;
@@ -418,17 +418,17 @@ begin
   end;
   if (CpuLevel < 1) or (CpuLevel > 4) then
   begin
-    Reason := 'я─я√п╡п╣п╫я▄ CPU п╪п╟я■ п╠я┐я┌п╦ v1..v4';
+    Reason := 'р╕вень CPU ма╓ бути v1..v4';
     Exit;
   end;
   if IsLink(VariantsDir) or not DirectoryExists(VariantsDir) then
   begin
-    Reason := 'я┌п╣п╨я┐ п╡п╟я─я√п╟п╫я┌я√п╡ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╟п╠п╬ я├п╣ я│п╦п╪п╡п╬п╩я▄п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐: ' + VariantsDir;
+    Reason := 'теку вар╕ант╕в не знайдено або це символьне посилання: ' + VariantsDir;
     Exit;
   end;
   if not ValidPackageName(PackageStem) then
   begin
-    Reason := 'п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╣ я√п╪''я▐ п©п╟п╨п╣я┌п╟: ' + PackageStem;
+    Reason := 'недопустиме ╕м''я пакета: ' + PackageStem;
     Exit;
   end;
   Dir := IncludeTrailingPathDelimiter(ExpandFileName(VariantsDir));
@@ -437,7 +437,7 @@ begin
   Found := FindFirst(Dir + '*.nar', faAnyFile, SR) = 0;
   if not Found then
   begin
-    Reason := 'я┐ я┌п╣я├я√ п╡п╟я─я√п╟п╫я┌я√п╡ п╫п╣п╪п╟я■ я└п╟п╧п╩я√п╡ *.nar';
+    Reason := 'у тец╕ вар╕ант╕в нема╓ файл╕в *.nar';
     Exit;
   end;
   try
@@ -446,23 +446,23 @@ begin
       begin
         Path := Dir + SR.Name;
         if IsLink(Path) or not IsRegularFile(Path) then
-          raise ENar.Create('п╡п╟я─я√п╟п╫я┌ п╫п╣ я■ п╥п╡п╦я┤п╟п╧п╫п╦п╪ NAR-я└п╟п╧п╩п╬п╪: ' + Path);
+          raise ENar.Create('вар╕ант не ╓ звичайним NAR-файлом: ' + Path);
         InspectNarCandidate(Path, Card, HasCard, Hash);
         Inc(CandidateCount);
         if not HasCard then
-          raise ENar.Create('п╡п╟я─я√п╟п╫я┌ п╫п╣ п╪п╟я■ package.card: ' + Path);
+          raise ENar.Create('вар╕ант не ма╓ package.card: ' + Path);
         if Card.Id + '-' + Card.Version <> PackageStem then
-          raise ENar.Create('п╡п╟я─я√п╟п╫я┌ п╫п╟п╩п╣п╤п╦я┌я▄ я√п╫я┬п╬п╪я┐ п©п╟п╨п╣я┌я┐: ' +
-            Card.Id + '-' + Card.Version + ', п╬я┤я√п╨я┐п╡п╟п╡я│я▐ ' + PackageStem);
+          raise ENar.Create('вар╕ант належить ╕ншому пакету: ' +
+            Card.Id + '-' + Card.Version + ', оч╕кувався ' + PackageStem);
         if (Card.HardwareLevel < 1) or (Card.HardwareLevel > 4) then
-          raise ENar.Create('п╡п╟я─я√п╟п╫я┌ п╪п╟я■ п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ п╟п©п╟я─п╟я┌п╫п╦п╧ п╨п╩п╟я│');
-        { п▓п╦я▐п╡п╩я▐я■п╪п╬ п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫я√я│я┌я▄ п╢п╩я▐ п▓п║п├п╔ я─я√п╡п╫я√п╡, п╟ п╫п╣ п╩п╦я┬п╣ п╢п╩я▐
-          п╫п╟п╧п╨я─п╟я┴п╬пЁп╬ п╫п╟ п©п╬я┌п╬я┤п╫п╬п╪я┐ CPU. п═п╣п╥я┐п╩я▄я┌п╟я┌ п╫п╣ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ п©п╬я─я▐п╢п╨я┐ FindFirst. }
+          raise ENar.Create('вар╕ант ма╓ недопустимий апаратний клас');
+        { Виявля╓мо неоднозначн╕сть для ВС╤Х р╕вн╕в, а не лише для
+          найкращого на поточному CPU. Результат не залежить в╕д порядку FindFirst. }
         if SeenLevel[Card.HardwareLevel] then
         begin
           if LevelHashes[Card.HardwareLevel] <> Hash then
-            raise ENar.Create('п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫я√ п╡п╟я─я√п╟п╫я┌п╦ ' +
-              CardHardwareLevelName(Card.HardwareLevel) + ': я─я√п╥п╫п╦п╧ п╡п╪я√я│я┌ п╢п╩я▐ п╬п╢п╫п╬пЁп╬ п╨п╩п╟я│я┐');
+            raise ENar.Create('неоднозначн╕ вар╕анти ' +
+              CardHardwareLevelName(Card.HardwareLevel) + ': р╕зний вм╕ст для одного класу');
         end
         else
         begin
@@ -487,17 +487,17 @@ begin
   end;
   if CandidateCount = 0 then
   begin
-    Reason := 'я┐ я┌п╣я├я√ п╡п╟я─я√п╟п╫я┌я√п╡ п╫п╣п╪п╟я■ п©я─п╦п╢п╟я┌п╫п╦я┘ NAR-я└п╟п╧п╩я√п╡';
+    Reason := 'у тец╕ вар╕ант╕в нема╓ придатних NAR-файл╕в';
     Exit;
   end;
   if SelectedFile = '' then
   begin
     if MinAbove > 0 then
-      Reason := 'п╢п╩я▐ ' + PackageStem + ' п╫п╣п╪п╟я■ п╡п╟я─я√п╟п╫я┌п╟, я│я┐п╪я√я│п╫п╬пЁп╬ п╥ ' +
-        CardHardwareLevelName(CpuLevel) + '; п╫п╟п╧п╫п╦п╤я┤п╦п╧ п╫п╟я▐п╡п╫п╦п╧ п©п╬я┌я─п╣п╠я┐я■ ' +
+      Reason := 'для ' + PackageStem + ' нема╓ вар╕анта, сум╕сного з ' +
+        CardHardwareLevelName(CpuLevel) + '; найнижчий наявний потребу╓ ' +
         CardHardwareLevelName(MinAbove)
     else
-      Reason := 'п╢п╩я▐ ' + PackageStem + ' п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ я│я┐п╪я√я│п╫п╬пЁп╬ п╡п╟я─я√п╟п╫я┌п╟';
+      Reason := 'для ' + PackageStem + ' не знайдено сум╕сного вар╕анта';
     Exit;
   end;
   Result := True;
@@ -519,17 +519,17 @@ begin
   SignerKeyFingerprint := '';
   StoreRoot := NormalizeBazarRoot(Root, False);
   if (CpuLevel < 1) or (CpuLevel > 4) then
-    raise ENar.Create('--cpu-level п╪п╟я■ п╠я┐я┌п╦ v1..v4');
+    raise ENar.Create('--cpu-level ма╓ бути v1..v4');
   if (TrustedKeysDir <> '') and (NarInfoPath = '') then
-    raise ENar.Create('--trusted-keys п©п╬я┌я─п╣п╠я┐я■ --narinfo п╟п╠п╬ .narinfo п©п╬я─я┐я┤ я√п╥ NAR');
+    raise ENar.Create('--trusted-keys потребу╓ --narinfo або .narinfo поруч ╕з NAR');
   if RequireSignature and ((NarInfoPath = '') or (TrustedKeysDir = '')) then
-    raise ENar.Create('--require-signature п©п╬я┌я─п╣п╠я┐я■ narinfo я┌п╟ --trusted-keys');
+    raise ENar.Create('--require-signature потребу╓ narinfo та --trusted-keys');
 
-  RequireRegularInputFile(NarFile, 'п╟я─я┘я√п╡ п©п╟п╨п╣я┌п╟');
+  RequireRegularInputFile(NarFile, 'арх╕в пакета');
   InspectNarCandidate(NarFile, Card, HasCard, InspectedHash);
   if Card.HardwareLevel > CpuLevel then
-    raise ENar.Create('п©п╟п╨п╣я┌ п©п╬я┌я─п╣п╠я┐я■ ' + CardHardwareLevelName(Card.HardwareLevel) +
-      ', п╪п╟я┬п╦п╫п╟ п╪п╟я■ п╩п╦я┬п╣ ' + CardHardwareLevelName(CpuLevel));
+    raise ENar.Create('пакет потребу╓ ' + CardHardwareLevelName(Card.HardwareLevel) +
+      ', машина ма╓ лише ' + CardHardwareLevelName(CpuLevel));
 
   if PackageStemOverride <> '' then
     Name := PackageStemOverride
@@ -540,69 +540,69 @@ begin
       Name := Copy(Name, 1, Length(Name) - 4);
   end;
   if not ValidPackageName(Name) then
-    raise ENar.Create('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╣ я√п╪''я▐ п©п╟п╨п╣я┌п╟ (п╩я√я┌п╣я─п╦, я├п╦я└я─п╦, . _ + -): ' + Name);
+    raise ENar.Create('недопустиме ╕м''я пакета (л╕тери, цифри, . _ + -): ' + Name);
   if Length(Name) > CardPackageIdMax - HashChars - 1 then
-    raise ENar.Create('я√п╪''я▐ п©п╟п╨п╣я┌п╟ п╥п╟п╡п╣п╩п╦п╨п╣: ID п©п╣я─п╣п╡п╦я┴п╦я┌я▄ ' +
-      IntToStr(CardPackageIdMax) + ' я│п╦п╪п╡п╬п╩п╦');
+    raise ENar.Create('╕м''я пакета завелике: ID перевищить ' +
+      IntToStr(CardPackageIdMax) + ' символи');
   { Fill the intended ID before card identity validation. A rejected install
     still reports its exact destination, but never creates or publishes it. }
   Dest := StoreRoot + Name + '-' +
     Copy(InspectedHash, 1, HashChars);
   if HasCard and (Card.Id + '-' + Card.Version <> Name) then
-    raise ENar.Create('я√п╪''я▐ п©п╟п╨п╣я┌п╟ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ package.card: п╬я┤я√п╨я┐я■я┌я▄я│я▐ ' +
-      Card.Id + '-' + Card.Version + ', п╬я┌я─п╦п╪п╟п╫п╬ ' + Name);
+    raise ENar.Create('╕м''я пакета не зб╕га╓ться з package.card: оч╕ку╓ться ' +
+      Card.Id + '-' + Card.Version + ', отримано ' + Name);
   if (not HasCard) and (PackageStemOverride <> '') then
-    raise ENar.Create('п╡п╟я─я√п╟п╫я┌п╫п╦п╧ NAR п╥п╬п╠п╬п╡''я▐п╥п╟п╫п╦п╧ п╪я√я│я┌п╦я┌п╦ package.card');
+    raise ENar.Create('вар╕антний NAR зобов''язаний м╕стити package.card');
 
   F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
   try
     Hash := Sha256Stream(F);
     if Hash <> InspectedHash then
-      raise ENar.Create('п╟я─я┘я√п╡ п╥п╪я√п╫п╦п╡я│я▐ п©я√я│п╩я▐ я√п╫я│п©п╣п╨я├я√я≈; п©п╬п╡я┌п╬я─я√я┌я▄ п╡п╦п╠я√я─ п╡п╟я─я√п╟п╫я┌п╟');
+      raise ENar.Create('арх╕в зм╕нився п╕сля ╕нспекц╕╖; повтор╕ть виб╕р вар╕анта');
     if NarInfoPath <> '' then
     begin
       if not ReadWhole(NarInfoPath, NarInfoText) then
-        raise ENar.Create('narinfo п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬: ' + NarInfoPath);
+        raise ENar.Create('narinfo не знайдено: ' + NarInfoPath);
       if not NarInfoMatches(NarInfoText, Hash, QWord(F.Size), NarInfoError) then
-        raise ENar.Create('narinfo п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■ п╟я─я┘я√п╡: ' + NarInfoError);
+        raise ENar.Create('narinfo не п╕дтверджу╓ арх╕в: ' + NarInfoError);
       if HasSignatureField(RawByteString(NarInfoText)) then
       begin
         if TrustedKeysDir = '' then
-          raise ENar.Create('narinfo п╪п╟я■ Signature, п╟п╩п╣ --trusted-keys п╫п╣ п╥п╟п╢п╟п╫п╬');
+          raise ENar.Create('narinfo ма╓ Signature, але --trusted-keys не задано');
         if not VerifyGuixNarInfoSignatureWithFingerprint(NarInfoText,
           TrustedKeysDir, SignerKeyName, SignerKeyFingerprint, SignatureError) then
-          raise ENar.Create('п©я√п╢п©п╦я│ narinfo п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬: ' + SignatureError);
+          raise ENar.Create('п╕дпис narinfo не п╕дтверджено: ' + SignatureError);
       end
       else if RequireSignature then
-        raise ENar.Create('narinfo п╫п╣ п╪я√я│я┌п╦я┌я▄ п╬п╠п╬п╡Б─≥я▐п╥п╨п╬п╡п╬пЁп╬ п©п╬п╩я▐ Signature');
+        raise ENar.Create('narinfo не м╕стить обов''язкового поля Signature');
     end;
     Want := LowerCase(WantHash);
     if Want <> '' then
     begin
       if (Length(Want) < HashChars) or (not IsHex(Want)) then
-        raise ENar.Create('--hash п╪п╟я■ п╠я┐я┌п╦ я┴п╬п╫п╟п╧п╪п╣п╫я┬п╣ ' + IntToStr(HashChars) + ' hex-п╩я√я┌п╣я─');
+        raise ENar.Create('--hash ма╓ бути щонайменше ' + IntToStr(HashChars) + ' hex-л╕тер');
       if Copy(Hash, 1, Length(Want)) <> Want then
-        raise ENar.Create('я┘п╣я┬ п╟я─я┘я√п╡я┐ ' + Hash + ' п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╬я┤я√п╨я┐п╡п╟п╫п╦п╪ ' + Want);
+        raise ENar.Create('хеш арх╕ву ' + Hash + ' не зб╕га╓ться з оч╕куваним ' + Want);
     end;
     Dest := StoreRoot + Name + '-' + Copy(Hash, 1, HashChars);
     if IsLink(Dest) or FileExists(Dest) then
-      raise ENar.Create('я┬п╩я▐я┘ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п╥п╟п╧п╫я▐я┌п╦п╧ п╫п╣-п╨п╟я┌п╟п╩п╬пЁп╬п╪ п©п╟п╨п╣я┌п╟: ' + Dest);
+      raise ENar.Create('шлях встановлення зайнятий не-каталогом пакета: ' + Dest);
     if DirectoryExists(Dest) then
     begin
       ExistingHash := InstalledNarHash(Dest);
       if ExistingHash <> Hash then
-        raise ENar.Create('п╫п╟я▐п╡п╫п╦п╧ п©п╟п╨п╣я┌ п╪п╟я■ я√п╫я┬п╦п╧ п╡п╪я√я│я┌: п╨п╬п╩я√п╥я√я▐ п╨п╬я─п╬я┌п╨п╬пЁп╬ я┘п╣я┬п╟ п╟п╠п╬ п╥п╪я√п╫п╣п╫я√ я└п╟п╧п╩п╦');
+        raise ENar.Create('наявний пакет ма╓ ╕нший вм╕ст: кол╕з╕я короткого хеша або зм╕нен╕ файли');
       CheckCard(Dest, Heading);
       PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
       RequireDependencies(Dest, PackageId, StoreRoot, CpuLevel);
       if SignerKeyName <> '' then
         if not WritePackageTrustReceipt(StoreRoot, PackageId, Hash, SignerKeyName,
           SignerKeyFingerprint, TrustError) then
-          raise ENar.Create('п©п╟п╨п╣я┌ п©п╣я─п╣п╡я√я─п╣п╫п╬, п╟п╩п╣ receipt п©я√п╢п©п╦я│я┐ п╫п╣ п╥п╠п╣я─п╣п╤п╣п╫п╬: ' + TrustError);
+          raise ENar.Create('пакет перев╕рено, але receipt п╕дпису не збережено: ' + TrustError);
       Exit(False);
     end;
     if not ForceDirectories(StoreRoot) then
-      raise ENar.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▄ я│я┌п╡п╬я─п╦я┌п╦ я│я┘п╬п╡п╦я┴п╣ ' + Root);
+      raise ENar.Create('не вдалось створити сховище ' + Root);
     TmpRoot := CreateStageDir(StoreRoot, '.bazar-stage-');
     Tmp := IncludeTrailingPathDelimiter(TmpRoot) + 'payload';
     F.Position := 0;
@@ -610,22 +610,22 @@ begin
       NarUnpack(F, Tmp);
       ExistingHash := InstalledNarHash(Tmp);
       if ExistingHash <> Hash then
-        raise ENar.Create('я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╣ п╢п╣я─п╣п╡п╬ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ SHA-256 п╡я┘я√п╢п╫п╬пЁп╬ NAR');
+        raise ENar.Create('розпаковане дерево не зб╕га╓ться з SHA-256 вх╕дного NAR');
       CheckCard(Tmp, Heading);
       RequireDependencies(Tmp, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), StoreRoot, CpuLevel);
       if not RenameFile(Tmp, Dest) then
       begin
         if IsLink(Dest) or not DirectoryExists(Dest) then
-          raise ENar.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▄ п©п╬я│я┌п╟п╡п╦я┌п╦ п©п╟п╨п╣я┌ п╫п╟ п╪я√я│я├п╣: ' + Dest);
+          raise ENar.Create('не вдалось поставити пакет на м╕сце: ' + Dest);
         if InstalledNarHash(Dest) <> Hash then
-          raise ENar.Create('п©п╟я─п╟п╩п╣п╩я▄п╫п╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ п©п╟п╨п╣я┌ п╪п╟я■ я√п╫я┬п╦п╧ п╡п╪я√я│я┌: ' + Dest);
+          raise ENar.Create('паралельно встановлений пакет ма╓ ╕нший вм╕ст: ' + Dest);
         CheckCard(Dest, Heading);
         PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
         RequireDependencies(Dest, PackageId, StoreRoot, CpuLevel);
         if SignerKeyName <> '' then
           if not WritePackageTrustReceipt(StoreRoot, PackageId, Hash, SignerKeyName,
             SignerKeyFingerprint, TrustError) then
-            raise ENar.Create('п©п╟п╨п╣я┌ я┐п╤п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬, п╟п╩п╣ receipt п©я√п╢п©п╦я│я┐ п╫п╣ п╥п╠п╣я─п╣п╤п╣п╫п╬: ' + TrustError);
+            raise ENar.Create('пакет уже встановлено, але receipt п╕дпису не збережено: ' + TrustError);
         RemoveTree(TmpRoot);
         Exit(False);
       end;
@@ -642,12 +642,12 @@ begin
     PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
     if not WritePackageTrustReceipt(StoreRoot, PackageId, Hash, SignerKeyName,
       SignerKeyFingerprint, TrustError) then
-      raise ENar.Create('п©п╟п╨п╣я┌ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬, п╟п╩п╣ receipt п©я√п╢п©п╦я│я┐ п╫п╣ п╥п╠п╣я─п╣п╤п╣п╫п╬: ' + TrustError);
+      raise ENar.Create('пакет встановлено, але receipt п╕дпису не збережено: ' + TrustError);
   end;
   Result := True;
 end;
 
-{ п≈п╡п╬я─п╬я┌п╫п╟ я│я┐п╪я√я│п╫я√я│я┌я▄ п╩п╬п╨п╟п╩я▄п╫п╦я┘ п╡п╦п╨п╩п╦п╨я√п╡: п╠п╟п╥п╬п╡п╦п╧ п╨п╩п╟я│ v1, п╠п╣п╥ п╥п╪я√п╫ я┐ я│я┌п╟я─п╦я┘ я┌п╣я│я┌п╟я┘. }
+{ Зворотна сум╕сн╕сть локальних виклик╕в: базовий клас v1, без зм╕н у старих тестах. }
 function InstallNarWithTrust(const NarFile, Root, WantHash: string;
   out Dest: string; const NarInfoPath, TrustedKeysDir: string;
   RequireSignature: Boolean; out SignerKeyName: string): Boolean;
@@ -664,19 +664,19 @@ begin
     '', '', False, SignerKeyName);
 end;
 
-{ п═п╬п╥п©п╟п╨п╬п╡я┐я■п╪п╬ п╡ п©я─п╦п╡п╟я┌п╫п╦п╧ staging-п╨п╟я┌п╟п╩п╬пЁ я√ п©я┐п╠п╩я√п╨я┐я■п╪п╬ п╩п╦я┬п╣ п©п╬п╡п╫п╣ п╢п╣я─п╣п╡п╬. }
+{ Розпакову╓мо в приватний staging-каталог ╕ публ╕ку╓мо лише повне дерево. }
 procedure UnpackNarSafely(S: TStream; const DestPath: string);
 var
   Dest, Parent, Stage, Payload, ArchiveHash, UnpackedHash: string;
 begin
   Dest := ExpandFileName(DestPath);
   if IsLink(Dest) or DirectoryExists(Dest) or FileExists(Dest) then
-    raise ENar.Create('п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ п╡п╤п╣ я√я│п╫я┐я■, п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я▌: ' + Dest);
+    raise ENar.Create('призначення вже ╕сну╓, не перезаписую: ' + Dest);
   Parent := ExtractFileDir(Dest);
   if Parent = '' then
     Parent := GetCurrentDir;
   if not ForceDirectories(Parent) then
-    raise ENar.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▄ я│я┌п╡п╬я─п╦я┌п╦ п╠п╟я┌я▄п╨я√п╡я│я▄п╨п╦п╧ п╨п╟я┌п╟п╩п╬пЁ: ' + Parent);
+    raise ENar.Create('не вдалось створити батьк╕вський каталог: ' + Parent);
   Stage := CreateStageDir(Parent, '.bazar-unpack-');
   Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
   try
@@ -685,37 +685,37 @@ begin
     S.Position := 0;
     NarUnpack(S, Payload);
     if IsLink(Payload) or not DirectoryExists(Payload) then
-      raise ENar.Create('п╟я─я┘я√п╡ п╫п╣ п╪я√я│я┌п╦я┌я▄ п╥п╡п╦я┤п╟п╧п╫п╬пЁп╬ п╨п╟я┌п╟п╩п╬пЁя┐ п╡п╣я─я┘п╫я▄п╬пЁп╬ я─я√п╡п╫я▐');
+      raise ENar.Create('арх╕в не м╕стить звичайного каталогу верхнього р╕вня');
     UnpackedHash := InstalledNarHash(Payload);
     if UnpackedHash <> ArchiveHash then
-      raise ENar.Create('я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╣ п╢п╣я─п╣п╡п╬ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ SHA-256 п╡я┘я√п╢п╫п╬пЁп╬ NAR');
+      raise ENar.Create('розпаковане дерево не зб╕га╓ться з SHA-256 вх╕дного NAR');
     if IsLink(Dest) or DirectoryExists(Dest) or FileExists(Dest) then
-      raise ENar.Create('п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ п╥''я▐п╡п╦п╩п╬я│я▄ п©я√п╢ я┤п╟я│ я─п╬п╥п©п╟п╨я┐п╡п╟п╫п╫я▐: ' + Dest);
+      raise ENar.Create('призначення з''явилось п╕д час розпакування: ' + Dest);
     if not RenameFile(Payload, Dest) then
-      raise ENar.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▄ п╬п©я┐п╠п╩я√п╨я┐п╡п╟я┌п╦ я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╦п╧ п╨п╟я┌п╟п╩п╬пЁ: ' + Dest);
+      raise ENar.Create('не вдалось опубл╕кувати розпакований каталог: ' + Dest);
   finally
-    { Payload п©я√я│п╩я▐ я┐я│п©я√я┘я┐ п╡п╤п╣ п©п╣я─п╣п╧п╪п╣п╫п╬п╡п╟п╫п╬; п©я√я│п╩я▐ п©п╬п╪п╦п╩п╨п╦ я┌я┐я┌ п╩п╦я┬п╟я■я┌я▄я│я▐
-      п╩п╦я┬п╣ п╫п╟я┬ п©я─п╦п╡п╟я┌п╫п╦п╧ stage, я▐п╨п╦п╧ п╠п╣п╥п©п╣я┤п╫п╬ п©я─п╦п╠я─п╟я┌п╦. }
+    { Payload п╕сля усп╕ху вже перейменовано; п╕сля помилки тут лиша╓ться
+      лише наш приватний stage, який безпечно прибрати. }
     RemoveTree(Stage);
   end;
 end;
 
-{ п║я┌п╡п╬я─я▌я■ п╟я─я┘я√п╡ п╬п╨я─п╣п╪п╬ п╧ п©я┐п╠п╩я√п╨я┐я■ п╧п╬пЁп╬ п╩п╦я┬п╣ п©я√я│п╩я▐ п©п╬п╡п╫п╬пЁп╬ п╥п╟п©п╦я│я┐. }
+{ Створю╓ арх╕в окремо й публ╕ку╓ його лише п╕сля повного запису. }
 procedure PackNarSafely(const SourceDir, ArchivePath: string);
 var
   Dest, Parent, Stage, Payload: string;
   F: TFileStream;
 begin
   if IsLink(SourceDir) or not DirectoryExists(SourceDir) then
-    raise ENar.Create('п╢п╤п╣я─п╣п╩п╬ п©п╟п╨я┐п╡п╟п╫п╫я▐ п╪п╟я■ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪ п╨п╟я┌п╟п╩п╬пЁп╬п╪: ' + SourceDir);
+    raise ENar.Create('джерело пакування ма╓ бути звичайним каталогом: ' + SourceDir);
   Dest := ExpandFileName(ArchivePath);
   if IsLink(Dest) or FileExists(Dest) or DirectoryExists(Dest) then
-    raise ENar.Create('п╟я─я┘я√п╡ я┐п╤п╣ я√я│п╫я┐я■, п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я▌: ' + Dest);
+    raise ENar.Create('арх╕в уже ╕сну╓, не перезаписую: ' + Dest);
   Parent := ExtractFileDir(Dest);
   if Parent = '' then
     Parent := GetCurrentDir;
   if not ForceDirectories(Parent) then
-    raise ENar.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▄ я│я┌п╡п╬я─п╦я┌п╦ п╠п╟я┌я▄п╨я√п╡я│я▄п╨п╦п╧ п╨п╟я┌п╟п╩п╬пЁ: ' + Parent);
+    raise ENar.Create('не вдалось створити батьк╕вський каталог: ' + Parent);
   Stage := CreateStageDir(Parent, '.bazar-pack-');
   Payload := IncludeTrailingPathDelimiter(Stage) + 'payload.nar';
   try
@@ -726,9 +726,9 @@ begin
       F.Free;
     end;
     if IsLink(Dest) or FileExists(Dest) or DirectoryExists(Dest) then
-      raise ENar.Create('п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ п╥''я▐п╡п╦п╩п╬я│я▄ п©я√п╢ я┤п╟я│ п©п╟п╨я┐п╡п╟п╫п╫я▐: ' + Dest);
+      raise ENar.Create('призначення з''явилось п╕д час пакування: ' + Dest);
     if not RenameFile(Payload, Dest) then
-      raise ENar.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▄ п╬п©я┐п╠п╩я√п╨я┐п╡п╟я┌п╦ п╟я─я┘я√п╡: ' + Dest);
+      raise ENar.Create('не вдалось опубл╕кувати арх╕в: ' + Dest);
   finally
     RemoveTree(Stage);
   end;
@@ -770,12 +770,12 @@ begin
       PackageDir := StoreRoot + L[I];
       if ReadPackageTrustReceiptForDir(StoreRoot, L[I], PackageDir,
         SignerKeyName, SignerKeyFingerprint, TrustError) then
-        WriteLn(L[I], ' Б─■ п©я√п╢п©п╦я│п╟п╡: ', SignerKeyName,
-          ' (SHA-256 п╨п╩я▌я┤п╟ ', SignerKeyFingerprint, ')')
+        WriteLn(L[I], ' - п╕дписав: ', SignerKeyName,
+          ' (SHA-256 ключа ', SignerKeyFingerprint, ')')
       else if TrustError <> '' then
-        WriteLn(L[I], ' Б─■ п©я√п╢п©п╦я│ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬: ', TrustError)
+        WriteLn(L[I], ' - п╕дпис не п╕дтверджено: ', TrustError)
       else
-        WriteLn(L[I], ' Б─■ п©я√п╢п©п╦я│ п╫п╣ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╬');
+        WriteLn(L[I], ' - п╕дпис не заф╕ксовано');
     end;
   finally
     L.Free;
@@ -810,7 +810,7 @@ begin
       begin
         try
           repeat
-            { п п╟я┌п╟п╩п╬пЁ я■ п©п╟п╨п╣я┌п╬п╪ п╩п╦я┬п╣ я┌п╬п╢я√, п╨п╬п╩п╦ п╧п╬пЁп╬ я√п╪'я▐ п╡я√п╢п©п╬п╡я√п╢п╟я■ я│п©я√п╩я▄п╫я√п╧ пЁя─п╟п╪п╟я┌п╦я├я√ ID. }
+            { Каталог ╓ пакетом лише тод╕, коли його ╕м'я в╕дпов╕да╓ сп╕льн╕й граматиц╕ ID. }
             if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name <> '') and
                (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) and
                ValidInstallId(SR.Name) then
@@ -839,12 +839,12 @@ begin
         Title := '';
         try
           if CheckCard(Dir, Title) then
-            Detail := 'п п╟я─я┌п╨п╟ п╢я√п╧я│п╫п╟: ' + Title
+            Detail := 'Картка д╕йсна: ' + Title
           else
-            Detail := 'п▒п╣п╥ package.card';
+            Detail := 'Без package.card';
         except
           on E: Exception do
-            Detail := 'п п╟я─я┌п╨п╟/п╥п╫п╟я┤п╬п╨: ' + E.Message;
+            Detail := 'Картка/значок: ' + E.Message;
         end;
         Items[I].Title := Title;
         Items[I].Summary := Detail;
@@ -917,10 +917,10 @@ begin
   try
     StoreRoot := NormalizeBazarRoot(Root, True);
     if not ValidInstallId(PackageId) then
-      raise ENar.Create('п╫п╣п╢я√п╧я│п╫п╦п╧ ID п©п╟п╨п╣я┌п╟ п╢п╩я▐ я┤п╦я┌п╟п╫п╫я▐ trust receipt');
+      raise ENar.Create('нед╕йсний ID пакета для читання trust receipt');
     PackagePath := StoreRoot + PackageId;
     if IsLink(PackagePath) or not DirectoryExists(PackagePath) then
-      raise ENar.Create('п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ п©п╟п╨п╣я┌ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╟п╠п╬ я├п╣ я│п╦п╪п╡п╬п╩я▄п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐: ' + PackageId);
+      raise ENar.Create('встановлений пакет не знайдено або це символьне посилання: ' + PackageId);
     Result := ReadPackageTrustReceiptForDir(StoreRoot, PackageId, PackagePath,
       SignerName, SignerFingerprint, ErrorText);
   except
@@ -949,10 +949,10 @@ begin
     StoreRoot := NormalizeBazarRoot(Root, True);
     PackagePath := ExcludeTrailingPathDelimiter(ExpandFileName(PackageDir));
     if IsLink(PackagePath) or not DirectoryExists(PackagePath) then
-      raise ENar.Create('п╨п╟я┌п╟п╩п╬пЁ п©п╟п╨п╣я┌п╟ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╟п╠п╬ я├п╣ я│п╦п╪п╡п╬п╩я▄п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐: ' + PackageDir);
+      raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + PackageDir);
     PackageParent := IncludeTrailingPathDelimiter(ExtractFileDir(PackagePath));
     if PackageParent <> StoreRoot then
-      raise ENar.Create('п©п╟п╨п╣я┌ п╪п╟я■ п╠я┐я┌п╦ п╠п╣п╥п©п╬я│п╣я─п╣п╢п╫я√п╪ п╢п╬я┤я√я─п╫я√п╪ п╨п╟я┌п╟п╩п╬пЁп╬п╪ п╨п╬я─п╣п╫я▐ Bazar');
+      raise ENar.Create('пакет ма╓ бути безпосередн╕м доч╕рн╕м каталогом кореня Bazar');
     PackageId := ExtractFileName(PackagePath);
     if ArchivePath <> '' then
       RequirePackageMatchesArchive(PackagePath, ArchivePath)
@@ -960,28 +960,28 @@ begin
       RequirePackageContentId(PackagePath, PackageId);
 
     if CheckCard(PackagePath, Heading) then
-      Summary := 'п п╟я─я┌п╨п╟ п╢я√п╧я│п╫п╟: ' + Heading
+      Summary := 'Картка д╕йсна: ' + Heading
     else
-      Summary := 'п÷п╟п╨п╣я┌ п╠п╣п╥ package.card.';
+      Summary := 'Пакет без package.card.';
     if not DependencyStatus(PackagePath, PackageId, StoreRoot, Missing, Cycle, Problem) then
     begin
       if Problem <> '' then
-        raise ENar.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╥п╟п╩п╣п╤п╫п╬я│я┌я√: ' + Problem);
+        raise ENar.Create('не вдалося перев╕рити залежност╕: ' + Problem);
       if Cycle <> '' then
-        raise ENar.Create('я├п╦п╨п╩я√я┤п╫я√ п╥п╟п╩п╣п╤п╫п╬я│я┌я√: ' + Cycle);
-      raise ENar.Create('п╠я─п╟п╨я┐я■ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧: ' + Missing);
+        raise ENar.Create('цикл╕чн╕ залежност╕: ' + Cycle);
+      raise ENar.Create('браку╓ залежностей: ' + Missing);
     end;
 
     if ReadPackageTrustReceiptForDir(StoreRoot, PackageId, PackagePath,
       SignerName, SignerFingerprint, TrustError) then
-      Summary := Summary + '; п©я√п╢п©п╦я│ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬: ' + SignerName
+      Summary := Summary + '; п╕дпис п╕дтверджено: ' + SignerName
     else if TrustError <> '' then
-      raise ENar.Create('п╥п╟п©п╦я│ п╢п╬п╡я√я─п╦ п╫п╣п╢я√п╧я│п╫п╦п╧: ' + TrustError)
+      raise ENar.Create('запис дов╕ри нед╕йсний: ' + TrustError)
     else
-      Summary := Summary + '; п©я√п╢п©п╦я│ п╫п╣ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╬';
-    Summary := Summary + '; SHA-256 п╡п╪я√я│я┌я┐ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ ID';
+      Summary := Summary + '; п╕дпис не заф╕ксовано';
+    Summary := Summary + '; SHA-256 вм╕сту зб╕га╓ться з ID';
     if ArchivePath <> '' then
-      Summary := Summary + ' я┌п╟ п╥ п╟я─я┘я√п╡п╬п╪';
+      Summary := Summary + ' та з арх╕вом';
     Result := True;
   except
     on E: Exception do
@@ -997,23 +997,23 @@ function BazarManagerGcPreview(const Root: string; out Report,
 var
   StoreRoot: string;
 begin
-  { п²п╣п╪п╟я■ я─п╟я┌п╦я└я√п╨п╬п╡п╟п╫п╬я≈ п©п╬п╩я√я┌п╦п╨п╦ package roots: п©п╟п╨п╣я┌ п╠п╣п╥ reverse dependents
-    п╪п╬п╤п╣ п╠я┐я┌п╦ я│п╟п╪п╣ я┌п╦п╪ п©п╟п╨п╣я┌п╬п╪, я▐п╨п╦п╧ п╩я▌п╢п╦п╫п╟ п╡я│я┌п╟п╫п╬п╡п╦п╩п╟ п╫п╟п╡п╪п╦я│п╫п╬. п²я√я┤п╬пЁп╬ п╫п╣
-    п©п╬п╥п╫п╟я┤п╟я■п╪п╬ я│п╦я─п╬я┌п╬я▌ п╧ п╫я√я┤п╬пЁп╬ п╫п╣ п╡п╦п╢п╟п╩я▐я■п╪п╬, п╢п╬п╨п╦ п╨я─п╦я┌п╣я─я√п╧ п╫п╣ п╡п╦п╥п╫п╟я┤п╣п╫п╦п╧.
-    п²п╟п╡я√я┌я▄ dry-run я│п©п╬я┤п╟я┌п╨я┐ п©п╣я─п╣п╡я√я─я▐я■ я┌п╬п╧ я│п╟п╪п╦п╧ root boundary, я┴п╬ п╧ install,
-    remove я┌п╟ verify: п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п╟п╠п╬ symlink-я│я┘п╬п╡п╦я┴п╣ п╫п╣ я■ п╡п╟п╩я√п╢п╫п╬я▌ я├я√п╩п╩я▌. }
+  { Нема╓ ратиф╕ковано╖ пол╕тики package roots: пакет без reverse dependents
+    може бути саме тим пакетом, який людина встановила навмисно. Н╕чого не
+    познача╓мо сиротою й н╕чого не видаля╓мо, доки критер╕й не визначений.
+    Нав╕ть dry-run спочатку перев╕ря╓ той самий root boundary, що й install,
+    remove та verify: некоректне або symlink-сховище не ╓ вал╕дною ц╕ллю. }
   Report := '';
   ErrorText := '';
   Result := False;
   try
     StoreRoot := NormalizeBazarRoot(Root, False);
-    Report := 'п░п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦п╧ GC п╥п╟п╠п╩п╬п╨п╬п╡п╟п╫п╬: п╫п╣ п╡п╦п╥п╫п╟я┤п╣п╫п╬ я▐п╡п╫я√ п╨п╬я─п╣п╫п╣п╡я√ п©п╟п╨п╣я┌п╦. ' +
-      'п п╬я─я√п╫я▄: ' + StoreRoot + '. ' +
-      'п√п╬п╢п╣п╫ п©п╟п╨п╣я┌ п╫п╣ п©п╬п╥п╫п╟я┤п╣п╫п╬ п╨п╟п╫п╢п╦п╢п╟я┌п╬п╪. п√п╬п╢п╣п╫ я└п╟п╧п╩ п╫п╣ п╥п╪я√п╫п╣п╫п╬.';
+    Report := 'Автоматичний GC заблоковано: не визначено явн╕ коренев╕ пакети. ' +
+      'Кор╕нь: ' + StoreRoot + '. ' +
+      'Жоден пакет не позначено кандидатом. Жоден файл не зм╕нено.';
   except
     on E: Exception do
     begin
-      Report := 'GC п╫п╣ п╡п╦п╨п╬п╫п╟п╫п╬: п╨п╬я─я√п╫я▄ я│я┘п╬п╡п╦я┴п╟ п╡я√п╢я┘п╦п╩п╣п╫п╬.';
+      Report := 'GC не виконано: кор╕нь сховища в╕дхилено.';
       ErrorText := E.Message;
     end;
   end;
