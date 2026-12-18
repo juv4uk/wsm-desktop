@@ -96,6 +96,7 @@ const
   LoadAddress = QWord($400000);
   MaxCaseLabels = 256;
   MaxLoops = 64;
+  MaxBreakJumps = 256;
   MaxDescs = 512;
   MaxFields = 1024;
   MaxUserTypes = 256;
@@ -255,6 +256,18 @@ var
   ProgramName: TAstNodeId;
   Loops: array[0..MaxLoops - 1] of TLoopVariable;
   LoopCount: LongInt;
+  { Вкладеність циклів для break/continue: на кожен цикл — адреса
+    початку наступної ітерації та межа у списку стрибків виходу. }
+  LoopNest: LongInt;
+  ContinueTarget: array[0..MaxLoops - 1] of LongInt;
+  BreakStart: array[0..MaxLoops - 1] of LongInt;
+  BreakJumps: array[0..MaxBreakJumps - 1] of LongInt;
+  BreakCount: LongInt;
+  { continue у for стрибає вперед, до кроку лічильника, який ще не
+    згенерований, тож його стрибки теж патчаться пізніше. }
+  ContinueJumps: array[0..MaxBreakJumps - 1] of LongInt;
+  ContinueCount: LongInt;
+  ContinueStart: array[0..MaxLoops - 1] of LongInt;
   Descs: array[0..MaxDescs - 1] of TDesc;
   DescCount: LongInt;
   Fields: array[0..MaxFields - 1] of TField;
@@ -3840,6 +3853,40 @@ begin
   end;
 end;
 
+{ Облік вкладених циклів для break/continue. На кожен цикл тримаємо адресу
+  початку наступної ітерації та межу в спільному списку стрибків виходу:
+  break не знає, де закінчується його цикл, тож усі його стрибки патчаться
+  одним махом у LeaveLoop, коли цикл уже догенерований. }
+procedure EnterLoop(ContinueAt: LongInt);
+begin
+  ContinueTarget[LoopNest] := ContinueAt;
+  BreakStart[LoopNest] := BreakCount;
+  ContinueStart[LoopNest] := ContinueCount;
+  Inc(LoopNest);
+end;
+
+{ Patch continue-стрибків на поточну адресу: викликається там, де починається
+  наступна ітерація, коли ця адреса вже відома. }
+procedure LandContinues;
+var
+  I: LongInt;
+begin
+  for I := ContinueStart[LoopNest - 1] to ContinueCount - 1 do
+    Land(ContinueJumps[I]);
+  ContinueCount := ContinueStart[LoopNest - 1];
+end;
+
+procedure LeaveLoop;
+var
+  I: LongInt;
+begin
+  Dec(LoopNest);
+  for I := BreakStart[LoopNest] to BreakCount - 1 do
+    Land(BreakJumps[I]);
+  BreakCount := BreakStart[LoopNest];
+  ContinueCount := ContinueStart[LoopNest];
+end;
+
 procedure ForStatement(Node: TAstNodeId);
 var
   Variable, StartNode, EndNode, Body: TAstNodeId;
@@ -3905,6 +3952,7 @@ begin
   Loops[LoopCount].Place := Symbol.Place;
   Loops[LoopCount].Displacement := Symbol.Displacement;
   Inc(LoopCount);
+  EnterLoop(-1);
 
   Head := Size;
   EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement);
@@ -3920,6 +3968,8 @@ begin
     else Skip := Jump($0F, $8F);            { jg }
   end;
   Statement(Body);
+  { continue у for переходить до кроку лічильника, а не до перевірки умови. }
+  LandContinues;
   { Після останньої ітерації лічильник не міняємо: інакше Byte переповнився б. }
   EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement);
   Emit4($48, $3B, $04, $24);
@@ -3932,6 +3982,8 @@ begin
   JumpBack($E9, 0, Head);
   Land(Skip);
   Land(Done);
+  { break виходить до зняття межі зі стека, тому патчимо його саме тут. }
+  LeaveLoop;
   Emit4($48, $83, $C4, $08);             { add rsp, 8 }
   Dec(LoopCount);
 end;
@@ -5181,31 +5233,72 @@ begin
       begin
         Second := Tree^.Nodes[First].NextSibling;
         Start := Size;
+        EnterLoop(Start);
         Condition(First);
         SkipThen := JumpIfFalse;
         Statement(Second);
         JumpBack($E9, 0, Start);
         Land(SkipThen);
+        LeaveLoop;
       end;
 
     akRepeatStatement:
       begin
         { Оператори тіла, а останній нащадок — умова виходу. }
         Start := Size;
+        { Наступна ітерація repeat починається з перевірки умови, а не з
+          початку тіла, тож ціль continue ставимо вже після тіла. }
+        EnterLoop(-1);
         Child := First;
         while (Child >= 0) and (Tree^.Nodes[Child].NextSibling >= 0) do
         begin
           Statement(Child);
           Child := Tree^.Nodes[Child].NextSibling;
         end;
+        { Тіло вже згенероване, тож continue у ньому чекає на цю адресу. }
+        LandContinues;
         Condition(Child);
         SkipThen := JumpIfFalse;
         { Умова хибна — повернутися на початок. }
         Patch(SkipThen, Start - (SkipThen + 4));
+        LeaveLoop;
       end;
 
     akForStatement:
       ForStatement(Node);
+
+    akBreakStatement:
+      begin
+        if (LoopNest <= 0) or (BreakCount >= MaxBreakJumps) then
+        begin
+          Fail(ceUnsupported, Node);
+          Exit;
+        end;
+        BreakJumps[BreakCount] := Jump($E9, 0);   { jmp — адреса в LeaveLoop }
+        Inc(BreakCount);
+      end;
+
+    akContinueStatement:
+      begin
+        if LoopNest <= 0 then
+        begin
+          Fail(ceUnsupported, Node);
+          Exit;
+        end;
+        if ContinueTarget[LoopNest - 1] >= 0 then
+          JumpBack($E9, 0, ContinueTarget[LoopNest - 1])
+        else
+        begin
+          { for: крок лічильника ще не згенерований — патчимо пізніше. }
+          if ContinueCount >= MaxBreakJumps then
+          begin
+            Fail(ceUnsupported, Node);
+            Exit;
+          end;
+          ContinueJumps[ContinueCount] := Jump($E9, 0);
+          Inc(ContinueCount);
+        end;
+      end;
 
     akCaseStatement:
       CaseStatement(Node);
@@ -5729,7 +5822,7 @@ end;
 procedure CompileRoutine(Node: TAstNodeId);
 var
   Name, Child, Part, TypeNode, Body: TAstNodeId;
-  I, Count, FrameSlots, Operation: LongInt;
+  I, Count, FrameSlots, Operation, SavedCurrent, SavedLocalCount: LongInt;
   Symbol: TSymbol;
   D: LongInt;
   IsForwardDecl, Resolving: Boolean;
@@ -5782,6 +5875,9 @@ begin
         Patch(CallFixPosition[I], Size - (CallFixPosition[I] + 4));
   LocalCount := 0;
   LoopCount := 0;
+  LoopNest := 0;
+  BreakCount := 0;
+  ContinueCount := 0;
   FrameSlots := 0;
   AsmRoutine := False;
   Body := -1;
@@ -5908,6 +6004,20 @@ begin
     case Tree^.Nodes[Child].Kind of
       akVarSection: DeclareVariables(Child, FrameSlots);
       akConstSection: DeclareConstants(Child);
+      akRoutineDeclaration:
+        begin
+          { Вкладена підпрограма. Компілюємо її тут, зберігаючи стан
+            батька: Current і LocalCount глобальні, і без відновлення
+            батько втратив би власну рамку.
+            Захоплення зовнішніх змінних поки НЕ підтримується:
+            FindSymbol не проходить лексичні області, тож така спроба
+            впаде з ceUnknownName, а не дасть тихо хибний код. }
+          SavedCurrent := Current;
+          SavedLocalCount := LocalCount;
+          CompileRoutine(Child);
+          Current := SavedCurrent;
+          LocalCount := SavedLocalCount;
+        end;
       akCompoundStatement: Body := Child;
       akAssemblerStatement:
         begin
@@ -6269,6 +6379,8 @@ begin
   ViaActive := False;
   LocalCount := 0;
   LoopCount := 0;
+  LoopNest := 0;
+  BreakCount := 0;
   FieldCount := 0;
   UserTypeCount := 0;
   AsmRoutine := False;
