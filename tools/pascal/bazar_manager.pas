@@ -921,7 +921,8 @@ begin
             Title := '';
             Detail := Utf8FromCodePoints([$041A, $0430, $0440, $0442, $043A, $0430, $002F,
               $0437, $043D, $0430, $0447, $043E, $043A, $003A, $0020,
-              $043F, $043E, $043C, $0438, $043B, $043A, $0430]);
+              $043F, $043E, $043C, $0438, $043B, $043A, $0430]) +
+              UTF8String(E.Message);
           end;
         end;
         if not TryEncodeKoi8U(Detail, Summary) then
