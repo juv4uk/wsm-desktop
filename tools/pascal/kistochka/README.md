@@ -100,7 +100,8 @@ type-spec       = identifier | builtin-type
 
 compound        = "begin" { statement [ ";" ] } "end" ;
 statement       = compound | assignment | call | if | while | for
-                | repeat | case | restricted-asm | try-statement ;
+                | repeat | case | restricted-asm | try-statement
+                | break | continue ;
 
 try-statement   = "try" { statement [ ";" ] } "finally"
                   { statement [ ";" ] } "end" ;
@@ -360,6 +361,8 @@ LongInt subset.
   `Word`, `LongWord`, `QWord`, `ShortInt`, `SmallInt`, `LongInt`, `Int64`,
   `Boolean`, `Char`; `begin…end`, присвоєння, `if`, `while`, `for … to/downto`,
   `repeat … until`, `case` із діапазонами та `else`, `Halt`, `Inc`, `Dec`;
+  `Break` і `Continue` у всіх трьох циклах, зокрема у вкладених (`Continue`
+  у `for` переходить до кроку лічильника, у `repeat` — до перевірки умови);
 - вирази `+ - * div mod`, `and or xor not` (над `Boolean` — з коротким
   замиканням), `shl`/`shr`, порівняння, `Ord`, `Chr`;
 - `type`-секції: перелічення з окремою ідентичністю типу; без `{$Z1}` — 4 байти, з `{$Z1}` — компактна ширина (1 байт до 256 членів, 2 байти для більшого підтриманого переліку). Присвоєння приймає лише значення того самого типу; підтримано порівняння, `Ord`, `case` і лічильник `for`. `kernel_enum` перевіряє ширину 4/1/2 байти, `refuse_enum_type_mismatch` і `refuse_enum_integer_assignment` — відмову від несумісних присвоєнь; множини (`set of`) ще не реалізовані.
