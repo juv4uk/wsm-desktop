@@ -7,8 +7,10 @@
   типи звідси, тож специфікація не може розійтися з кодом. Модуль без SysUtils і без
   купи: його можна підключати у freestanding-ядро. Хешування й розбір окремо (P1).
 
-  Порядок байтів на диску: little-endian. Packed record збігається з диском лише на
-  little-endian хості, тому на big-endian збірка зупиняється (x86-64 і wasm32 це LE).
+  Порядок байтів на диску: little-endian. Поточні цілі формату — x86-64 і wasm32,
+  обидві little-endian. Big-endian цілі не підтримуються; відповідність байтів
+  перевіряє самотест на цільовому компіляторі. Умовної компіляції в модулі немає:
+  самотест перевіряє фактичне LE-подання полів у native-збірці; нова ціль має запускати його окремо.
 }
 {$mode objfpc}{$H+}
 {$packrecords 1}
@@ -17,9 +19,8 @@ unit wsm_komora_types;
 
 interface
 
-{$IFDEF ENDIAN_BIG}
-{$ERROR Комора: формат little-endian, big-endian хост не підтримується}
-{$ENDIF}
+uses
+  wsm_sha256;
 
 const
   KmBlockSize = 4096;
@@ -46,6 +47,9 @@ const
   KmMaxInlineBytes = KmBlockSize - KmFileHeaderSize;   { 3840 }
   KmIndexHeaderSize = 64;
   KmIndexEntrySize = 96;
+  KmRingRecordSize = 128;
+  KmMaxTreeLevels = 8;
+  KmMaxInlineSymlink = KmMaxInlineBytes;
   KmIndexCapacity = (KmBlockSize - KmIndexHeaderSize) div KmIndexEntrySize;   { 42 }
 
   { Вид об'єкта (TKmBlockPtr.Kind, TKmDirEntry.Kind) }
@@ -77,10 +81,11 @@ const
     Ord('D'), Ord('X'), Ord('0'), Ord('1'));
 
 type
-  TKmHash = array[0..KmHashSize - 1] of Byte;
+  TKmHash = TSha256Digest;
 
-  { Вказівник блока: адреса, довжина й хеш цілі. Мати вказівник означає мати право
-    читати ціль; підробити його не можна, бо хеш перевіряється. 64 байти. }
+  { Вказівник описує екстент і очікуваний хеш. Хеш перевіряє цілісність
+    щодо обраного кореня, але не автентифікує його автора й не надає права доступу.
+    Авторизація належить окремій політиці системи. 64 байти. }
   TKmBlockPtr = packed record
     Offset: QWord;                 {  0: номер блока (4 КіБ) початку екстента }
     Length: LongWord;              {  8: довжина вмісту в байтах }
@@ -93,7 +98,8 @@ type
     Reserved2: QWord;              { 56: нуль }
   end;                             { 64 }
 
-  { Слот кореня покоління: один сектор, записується атомарно. 512 байтів. }
+  { Слот кореня покоління: логічний запис 512 байтів; атомарність фізичного запису
+    не гарантується форматом. Читач мусить відкинути слот із хибним хешем. }
   TKmSlot = packed record
     Magic: array[0..7] of Byte;    {   0 }
     Version: LongWord;             {   8 }
@@ -151,8 +157,19 @@ type
     TypeFingerprint: TKmHash;      { 24: SHA-256 від опису полів і SizeOf }
     DataBlock: QWord;              { 56 }
     DataBlocks: QWord;             { 64 }
-    Padding: array[0..183] of Byte; { 72: нулі }
+    TreeBlock: QWord;              { 72 }
+    TreeLevels: LongWord;          { 80 }
+    Padding: array[0..171] of Byte; { 84: нулі }
   end;                             { 256 }
+
+  { Запис таблиці кілець (поколінь): 128 байтів. }
+  TKmRingRecord = packed record
+    Generation: QWord;             {  0 }
+    Timestamp: QWord;              {  8: 0 для відтворюваних образів }
+    IndexRoot: TKmBlockPtr;        { 16: корінь індексу цього покоління }
+    Name: array[0..31] of Byte;    { 80: UTF-8, добито нулями }
+    Reserved: array[0..15] of Byte; { 112: нулі }
+  end;                             { 128 }
 
   { Вузол індексу пакетів (COW B+дерево, ключ фіксований 32 байти). }
   TKmIndexHeader = packed record
