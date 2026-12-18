@@ -6,7 +6,7 @@ program kistochka_ast_selftest;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_ast;
+  SysUtils, kistochka_ast;
 
 var
   Arena: TAstArena;
@@ -26,6 +26,44 @@ begin
     Inc(Failures);
     WriteLn('FAIL: ', Name);
   end;
+end;
+
+
+function BenchmarkArena: LongInt;
+const
+  ArenaNodes = 4096;
+  InitIterations = 5000;
+  ValidateIterations = 1000;
+var
+  Started, InitElapsed, ValidateElapsed: QWord;
+  I: LongInt;
+begin
+  Result := 1;
+  Started := GetTickCount64;
+  for I := 1 to InitIterations do
+    AstInit(Arena, 0);
+  InitElapsed := GetTickCount64 - Started;
+
+  AstInit(Arena, 0);
+  for I := 1 to ArenaNodes do
+  begin
+    RootId := AstNewNode(Arena, akProgram, 0, 0, 0, 0);
+    if RootId <> I - 1 then
+      Exit;
+  end;
+  Started := GetTickCount64;
+  for I := 1 to ValidateIterations do
+    if not AstValidate(Arena) then
+      Exit;
+  ValidateElapsed := GetTickCount64 - Started;
+
+  WriteLn('AST_ARENA_BENCH init_iterations=', InitIterations,
+    ' init_total_ms=', InitElapsed,
+    ' validate_iterations=', ValidateIterations,
+    ' validate_total_ms=', ValidateElapsed,
+    ' nodes=', Arena.Count,
+    ' timer=GetTickCount64');
+  Result := 0;
 end;
 
 procedure TestTreeAndSpans;
@@ -187,6 +225,9 @@ begin
 end;
 
 begin
+  if (ParamCount = 1) and (ParamStr(1) = '--bench') then
+    Halt(BenchmarkArena);
+
   TestTreeAndSpans;
   TestSingleParent;
   TestCycles;
