@@ -95,23 +95,19 @@ type
 function TryEncodeKoi8U(const Value: UTF8String; out Encoded: TKoi8UString): Boolean;
 var
   UnicodeValue: UnicodeString;
+  Utf8Value: UTF8String;
   Koi8UValue: TKoi8UString;
-  PreviousCodePage: TSystemCodePage;
 begin
   Encoded := '';
   Result := False;
   try
-    { Value is UTF8String: the external package.card boundary is tagged first. }
+    { Value is UTF8String: decode the declared external package.card format. }
     UnicodeValue := UnicodeString(Value);
-    { FPC uses DefaultSystemCodePage for UnicodeString -> single-byte
-      conversion. Scope that setting to this conversion and restore it. }
-    PreviousCodePage := DefaultSystemCodePage;
-    try
-      SetMultiByteConversionCodePage(21866);
-      Koi8UValue := UnicodeValue;
-    finally
-      SetMultiByteConversionCodePage(PreviousCodePage);
-    end;
+    { Encode Unicode to UTF-8, then assign between two explicitly typed
+      AnsiStrings. FPC performs the real CP_UTF8 -> CP21866 conversion. }
+    Utf8Value := UTF8Encode(UnicodeValue);
+    Koi8UValue := Utf8Value;
+    { Round-trip catches every character that KOI8-U cannot represent. }
     if UnicodeString(Koi8UValue) <> UnicodeValue then
       Exit;
     Encoded := Koi8UValue;
