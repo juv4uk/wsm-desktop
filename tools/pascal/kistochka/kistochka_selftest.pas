@@ -193,7 +193,7 @@ const
     'program Bad; var Count: LongInt = ; begin end.';
 
   GoodCodepage: PChar =
-    '{$codepage UTF8} program Utf8; { укра╖нський коментар } begin end.';
+    ' program Utf8; { укра╖нський коментар } begin end.';
 
   BadCodepage: PChar =
     '{$codepage UTF16} program Bad; begin end.';

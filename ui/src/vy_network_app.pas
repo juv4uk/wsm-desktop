@@ -5,7 +5,7 @@
 }
 unit vy_network_app;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 interface
 

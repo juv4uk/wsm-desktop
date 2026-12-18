@@ -14,7 +14,7 @@
 
 unit wsm.boot_desktop;
 
-{$mode objfpc}{$H-}{$J-}{$codepage UTF8}
+{$mode objfpc}{$H-}{$J-}
 
 interface
 

@@ -2,7 +2,7 @@
 { Генератор укра╖нсько╖ про╓кц╕╖ IDE Free Pascal. }
 program wsm_gen_uk_ide;
 
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode objfpc}{$H+}
 
 uses
   SysUtils, Classes;
