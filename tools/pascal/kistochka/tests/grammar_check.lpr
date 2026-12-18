@@ -32,6 +32,19 @@ var
   DefCount: LongInt;
   Bad: LongInt;
 
+{ Шлях від кореня репозиторію або від tools/pascal — дивлячись, звідки
+  запустили. Makefile кличе чекер із tools/pascal, тому шлях мусить бути
+  однаковий в обох випадках. }
+function ExistingPath(const Path: string): string;
+begin
+  if FileExists(Path) then
+    ExistingPath := Path
+  else if FileExists('tools/pascal/' + Path) then
+    ExistingPath := 'tools/pascal/' + Path
+  else
+    ExistingPath := Path;
+end;
+
 procedure Load(const Path: string; var T: TText);
 var
   F: File;
@@ -200,8 +213,8 @@ end;
 var
   K, Real: LongInt;
 begin
-  Load('tools/pascal/kistochka/GRAMMAR.md', Grammar);
-  Load('tools/pascal/kistochka/kistochka_parser.pas', Parser);
+  Load(ExistingPath('kistochka/GRAMMAR.md'), Grammar);
+  Load(ExistingPath('kistochka/kistochka_parser.pas'), Parser);
   CollectRefs(Grammar);
   CollectDefs(Parser);
 
