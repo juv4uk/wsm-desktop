@@ -5,16 +5,16 @@
     "model": "GA-H170-Gaming 3",
     "slug": "gigabyte/ga-h170-gaming3"
   },
-  "report_id": "зам╕нити на report_id з╕ зв╕ту wsm-hwcheck",
+  "report_id": "п╥п╟п╪я√п╫п╦я┌п╦ п╫п╟ report_id п╥я√ п╥п╡я√я┌я┐ wsm-hwcheck",
   "report_schema_version": "1.1.0",
   "isa_level": "unknown",
   "verified_on": "2026-11-26",
-  "verified_by": "автори про╓кту",
+  "verified_by": "п╟п╡я┌п╬я─п╦ п©я─п╬я■п╨я┌я┐",
   "verified_functions": [
     {
       "name": "graphics",
       "status": "not-assessed",
-      "note": "що саме перев╕ряли"
+      "note": "я┴п╬ я│п╟п╪п╣ п©п╣я─п╣п╡я√я─я▐п╩п╦"
     },
     {
       "name": "storage",
@@ -30,18 +30,18 @@
     }
   ],
   "known_limitations": [
-    "кожне обмеження окремим рядком"
+    "п╨п╬п╤п╫п╣ п╬п╠п╪п╣п╤п╣п╫п╫я▐ п╬п╨я─п╣п╪п╦п╪ я─я▐п╢п╨п╬п╪"
   ],
   "not_assessed": [
     "suspend/resume",
-    "що ще не перев╕рено"
+    "я┴п╬ я┴п╣ п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬"
   ],
   "artifacts": [
     {
       "kind": "wsm-hwcheck-report",
       "path": "artifacts/wsm-hwcheck-report.json",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "note": "зам╕нити на точн╕ байти реального wsm-hwcheck report"
+      "note": "п╥п╟п╪я√п╫п╦я┌п╦ п╫п╟ я┌п╬я┤п╫я√ п╠п╟п╧я┌п╦ я─п╣п╟п╩я▄п╫п╬пЁп╬ wsm-hwcheck report"
     }
   ],
   "profile_source": {
