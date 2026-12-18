@@ -3,7 +3,7 @@
   This unit is freestanding: no SysUtils, heap, filesystem, or UI policy. }
 unit wsm.input;
 
-{$mode objfpc}{$H+}{$J-}
+{$mode objfpc}{$H-}{$J-}
 
 interface
 
