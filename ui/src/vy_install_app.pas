@@ -162,7 +162,7 @@ end;
 
 function InstallerRegisterActions: Boolean;
 var
-  ActionIndex: LongInt;
+  Registry: PActionRegistry;
   Command: TInstallerCommand;
   Id: ShortString;
 begin
@@ -175,11 +175,14 @@ begin
   else if AppTitle(AppInstaller) <> 'WSM — Інсталятор' then
     Exit;
 
+  Registry := AppActionRegistry(AppInstaller);
+  if Registry = nil then
+    Exit;
+
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
   begin
     Id := InstallerCommandId(Command);
-    ActionIndex := AppActionFind(AppInstaller, Id);
-    if ActionIndex >= 0 then
+    if ActionRegistryFindId(Registry^, Id) >= 0 then
       Continue;
     if not AppCommand(AppInstaller, Id, 'Інсталятор',
       InstallerCommandLabel(Command), '', InstallerViewCommandCode(Command)) then
@@ -230,25 +233,46 @@ function InstallerSyncActions(var Wm: TWm; var Damage: TRegion): Boolean;
 var
   Command: TInstallerCommand;
   Enabled: Boolean;
+  Availability: TActionAvailability;
+  Registry: PActionRegistry;
   ActionIndex: LongInt;
-  Action: TActionSpec;
+  Error: TActionError;
   Reason, Id: ShortString;
 begin
   Result := False;
   if not AppDeclared(AppInstaller) then
+    Exit;
+  Registry := AppActionRegistry(AppInstaller);
+  if Registry = nil then
     Exit;
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
   begin
     Id := InstallerCommandId(Command);
     Enabled := InstallerCommandAvailable(Command);
     if Enabled then
-      Reason := ''
+    begin
+      Availability := aaEnabled;
+      Reason := '';
+    end
     else
+    begin
+      Availability := aaDisabled;
       Reason := InstallerCommandReason(Command);
+    end;
 
     if not AppEnable(AppInstaller, Id, Enabled, Reason) then
       Exit;
-    { AppEnable змінює стан канонічної дії в Кроні разом із поясненням. }
+    { AppEnable skips a reason-only change while Availability is unchanged.
+      Reconcile through the shared action registry so search/menu projections
+      never retain an obsolete explanation. }
+    ActionIndex := ActionRegistryFindId(Registry^, Id);
+    if ActionIndex < 0 then
+      Exit;
+    if (Registry^.Items[ActionIndex].Availability <> Availability) or
+       (Registry^.Items[ActionIndex].DisabledReason <> Reason) then
+      if not ActionRegistrySetState(Registry^, Id, Availability, Reason,
+        False, Error) then
+        Exit;
   end;
 
   AppBuildMenu(Wm, AppInstaller);
@@ -256,12 +280,11 @@ begin
     the action's full UTF-8 explanation remains in the shared model. }
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
   begin
-    ActionIndex := AppActionFind(AppInstaller, InstallerCommandId(Command));
-    if ActionIndex >= 0 then
-      if AppActionAt(AppInstaller, ActionIndex, Action) and
-         (Action.Availability = aaDisabled) then
-        Wm.Apps[AppInstaller].MenuItems[1, Ord(Command)].Hint :=
-          InstallerMenuReasonText(Action.DisabledReason);
+    ActionIndex := ActionRegistryFindId(Registry^, InstallerCommandId(Command));
+    if (ActionIndex >= 0) and
+       (Registry^.Items[ActionIndex].Availability = aaDisabled) then
+      Wm.Apps[AppInstaller].MenuItems[1, Ord(Command)].Hint :=
+        InstallerMenuReasonText(Registry^.Items[ActionIndex].DisabledReason);
   end;
   if ActiveApp(Wm) = AppInstaller then
   begin
