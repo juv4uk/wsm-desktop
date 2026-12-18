@@ -23,7 +23,6 @@ type
   end;
 
 function FpcDiagnosticParseLine(const Text: string; out Item: TFpcDiagnostic): Boolean;
-function FpcDiagnosticKindName(Kind: TFpcDiagKind): string;
 
 implementation
 
@@ -145,17 +144,6 @@ begin
       end;
     end;
     Dec(OpenPos);
-  end;
-end;
-
-function FpcDiagnosticKindName(Kind: TFpcDiagKind): string;
-begin
-  case Kind of
-    fdkError: Result := 'Помилка';
-    fdkFatal: Result := 'Критична';
-    fdkWarning: Result := 'Попередження';
-    fdkNote: Result := 'Примітка';
-    fdkHint: Result := 'Підказка';
   end;
 end;
 
