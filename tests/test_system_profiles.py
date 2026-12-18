@@ -262,7 +262,7 @@ class RemovedServiceTests(unittest.TestCase):
         removed = ("dhcp-client-service-type",)
         offenders: list[str] = []
         for path in sorted((ROOT / "systems").glob("*.scm")):
-            text = path.read_text(encoding="utf-8")
+            text = read_source(path)
             for name in removed:
                 # Mentions in comments are documentation, not configuration.
                 for line in text.splitlines():
@@ -297,7 +297,7 @@ class HomeEnvironmentTests(unittest.TestCase):
 
     def test_pulseaudio_emulation_stays_enabled(self) -> None:
         """Without it, Plasma's volume applet and most apps see no server."""
-        text = (ROOT / "systems" / "home.scm").read_text(encoding="utf-8")
+        text = read_source(ROOT / "systems" / "home.scm")
         self.assertNotIn("(enable-pulseaudio? #f)", text)
 
     def test_home_profile_does_not_start_a_second_audio_daemon(self) -> None:
@@ -335,7 +335,7 @@ class CuirassSpecificationTests(unittest.TestCase):
     SPEC = ROOT / "ci" / "cuirass" / "wsm.scm"
 
     def test_the_specification_exists_and_names_the_images(self) -> None:
-        text = self.SPEC.read_text(encoding="utf-8")
+        text = read_source(self.SPEC)
         self.assertIn("systems/live-minimal.scm", text)
         self.assertIn("wsm-tools", text)
         self.assertIn("specification", text)
