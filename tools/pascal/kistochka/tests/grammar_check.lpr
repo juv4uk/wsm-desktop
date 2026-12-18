@@ -1,6 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Звірка: чи посилання в GRAMMAR-DIAGRAMS.md ведуть на справжні процедури розбору.
-  Читає kistochka/GRAMMAR-DIAGRAMS.md (шлях від tools/pascal), витягує пари
+{ Звірка: чи посилання в діаграмах ведуть на справжні процедури розбору.
+  Читає kistochka/GRAMMAR.md і kistochka/GRAMMAR-DIAGRAMS.md (шлях від
+  tools/pascal), витягує пари
   `ParseX` (`kistochka_parser.pas:NNNN`) і звіряє з рядками, де насправді
   оголошені ці процедури. Код виходу 1, якщо хоч одне посилання хибне. }
 program grammar_check;
@@ -97,7 +98,6 @@ var
   Name: ShortString;
   Num: LongInt;
 begin
-  RefCount := 0;
   I := 0;
   while I < T.Len - 1 do
   begin
@@ -200,14 +200,17 @@ end;
 var
   K, Real: LongInt;
 begin
-  Load('kistochka/GRAMMAR-DIAGRAMS.md', Grammar);
-  Load('kistochka/kistochka_parser.pas', Parser);
+  RefCount := 0;
+  Load('kistochka/GRAMMAR.md', Grammar);
   CollectRefs(Grammar);
+  Load('kistochka/GRAMMAR-DIAGRAMS.md', Grammar);
+  CollectRefs(Grammar);
+  Load('kistochka/kistochka_parser.pas', Parser);
   CollectDefs(Parser);
 
   if RefCount = 0 then
   begin
-    WriteLn('FAIL: у GRAMMAR-DIAGRAMS.md не знайдено жодного посилання');
+    WriteLn('FAIL: ні в GRAMMAR.md, ні в GRAMMAR-DIAGRAMS.md немає посилань');
     Halt(1);
   end;
   if DefCount = 0 then
@@ -236,7 +239,7 @@ begin
   for K := 0 to DefCount - 1 do
     if RefCountOf(Defs[K].Name) = 0 then
     begin
-      WriteLn('FAIL: ', Defs[K].Name, ' (:', Defs[K].Line, ') — немає в GRAMMAR-DIAGRAMS.md');
+      WriteLn('FAIL: ', Defs[K].Name, ' (:', Defs[K].Line, ') — немає в діаграмах (GRAMMAR.md / GRAMMAR-DIAGRAMS.md)');
       Inc(Bad);
     end;
 
