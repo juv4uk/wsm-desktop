@@ -25,6 +25,7 @@ begin
   WriteLn('== Таблиця файлів WASI ==');
 
   Fd := WasiFileOpen(F, 'a.txt');
+  Check('відкритий дескриптор має відкритий запис', WasiFileIsOpen(F, Fd));
   Check('відкриття дає дескриптор >= 3', Fd >= 3);
   N := WasiFileRead(F, Fd, 100, D);
   Check('прочитано 13 байт', N = 13);
@@ -34,6 +35,7 @@ begin
   Check('після seek читається знову', WasiFileRead(F, Fd, 100, D) = 13);
   Check('закриття', WasiFileClose(F, Fd) = 0);
   Check('після закриття — помилка', WasiFileRead(F, Fd, 10, D) < 0);
+  Check('закритий дескриптор не є відкритим', not WasiFileIsOpen(F, Fd));
 
   Check('вихід за корінь — відмова',
     WasiFileOpen(F, '../etc/passwd') < 0);
@@ -58,15 +60,24 @@ begin
   Check('корінь встановлено', H.Files.Root = Root);
   Check('видача не-теки — відмова', not WasiHostGrantDir(H, Root + '/nope'));
 
-  { Сміття в Root не має відкривати файли: локальний record у FPC не
-    обнуляється, тож «не порожній» нічого не гарантує. }
+  { Запис шляху сам по собі не видає файлову capability. }
   H := Default(TWasiHost);
   H.Files.Root := '/tmp/нема-такої-теки-xyz';
   Check('неіснуючий корінь не відкриває path_open',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
+  Check('неіснуючий корінь не відкриває fd_tell',
+    WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
   H.Files.Root := Root;
-  Check('справжній корінь відкриває path_open',
+  Check('запис наявного кореня без ініціалізації не видає path_open',
+    WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
+  Check('запис наявного кореня без ініціалізації не видає fd_tell',
+    WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
+  Check('явна видача кореня ініціалізує capability', WasiHostGrantDir(H, Root));
+  Check('ініціалізований корінь визнається capability', WasiFilesHasRoot(H.Files));
+  Check('виданий корінь відкриває path_open',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') >= 0);
+  Check('виданий корінь відкриває fd_tell',
+    WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') >= 0);
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
