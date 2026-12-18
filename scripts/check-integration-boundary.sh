@@ -41,11 +41,39 @@ WORKFLOW_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- .github/workflo
 # Перекодування ц╕лого дерева не дода╓ нових команд: рядок, який п╕сля
 # приведення до UTF-8 зб╕га╓ться з вилученим рядком того самого дифу, - це
 # той самий рядок в ╕ншому кодуванн╕, а не нова команда.
-to_utf8() { iconv -f KOI8-U -t UTF-8//TRANSLIT 2>/dev/null || cat; }
+# Рядок може бути вже UTF-8 (базова верс╕я файла) або KOI8-U (наша). Вал╕дний
+# UTF-8 лиша╓мо як ╓, ╕накше перекодову╓мо з KOI8-U - ╕накше базова сторона
+# дифу перетворилася б удруге й н╕коли не зб╕глася б ╕з нашою.
+to_utf8() {
+  local s
+  s=$(cat)
+  if printf '%s' "$s" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1; then
+    printf '%s\n' "$s"
+  else
+    printf '%s\n' "$s" | iconv -f KOI8-U -t UTF-8//TRANSLIT 2>/dev/null || printf '%s\n' "$s"
+  fi
+}
+# Приведення рядка до ╓диного вигляду: типограф╕ку, якою перекодовування
+# зам╕ню╓ символи поза KOI8-U, поверта╓мо до т╕╓╖ само╖ ASCII-форми на обох
+# боках дифу. ╤накше кожен перекодований рядок виглядав би новим.
+normalize() {
+  to_utf8 | sed \
+    -e 's/\xe2\x80\x94/-/g' -e 's/\xe2\x80\x93/-/g' \
+    -e 's/\xc2\xab/"/g' -e 's/\xc2\xbb/"/g' \
+    -e 's/\xe2\x80\x9c/"/g' -e 's/\xe2\x80\x9d/"/g' \
+    -e "s/\xe2\x80\x99/'/g" -e "s/\xca\xbc/'/g" \
+    -e 's/\xe2\x80\xa6/.../g' \
+    -e 's/\xe2\x86\x92/->/g' -e 's/\xe2\x86\x90/<-/g' \
+    -e 's/\xe2\x86\x91/^/g' -e 's/\xe2\x86\x93/v/g' \
+    -e 's/\xc3\x97/x/g' -e 's/\xe2\x84\x96/N/g' \
+    -e 's/\xc2\xa7/#/g' -e 's/\xe2\x89\xa0/!=/g' -e 's/\xc2\xb1/+-/g' \
+    -e 's/\xe2\x80\xa2/*/g' -e 's/\xc2\xb7/*/g' -e 's/\xe2\x88\xa9/\&/g' \
+    -e 's/\xe2\x82\xac/EUR/g' -e 's/\xe2\x88\x92/-/g'
+}
 net_added() { # net_added "ДИФ"
   local added removed
-  added=$(printf '%s\n' "$1" | sed -n '/^+[^+]/s/^+//p' | to_utf8 | sort || true)
-  removed=$(printf '%s\n' "$1" | sed -n '/^-[^-]/s/^-//p' | to_utf8 | sort || true)
+  added=$(printf '%s\n' "$1" | sed -n '/^+[^+]/s/^+//p' | normalize | sort || true)
+  removed=$(printf '%s\n' "$1" | sed -n '/^-[^-]/s/^-//p' | normalize | sort || true)
   comm -23 <(printf '%s\n' "$added") <(printf '%s\n' "$removed") || true
 }
 ADDED_WORKFLOW_LINES="$(
