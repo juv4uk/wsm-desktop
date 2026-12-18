@@ -50,7 +50,18 @@ jobs:
       - name: Verify privileged x86 port instructions
         run: |
           set -euo pipefail
-          objdump -d build/kernel/wsm_power_x86_64.o > build/kernel/wsm_power_x86_64.dis
+          # FPC кладе об'єкт під іменем модуля: wsm.power_x86_64.o. Деякі
+          # складальні ланцюги перейменовують крапку на підкреслення, тому
+          # приймаємо обидві форми — так само, як kernel/build-uefi-image.sh
+          # робить для wsm.entry.o / wsm_entry.o (рядки 37-38).
+          POWER_OBJ=build/kernel/wsm.power_x86_64.o
+          [[ -s "$POWER_OBJ" ]] || POWER_OBJ=build/kernel/wsm_power_x86_64.o
+          if [[ ! -s "$POWER_OBJ" ]]; then
+            echo "не знайдено об'єкт керування живленням: ні wsm.power_x86_64.o, ні wsm_power_x86_64.o" >&2
+            ls -l build/kernel >&2 || true
+            exit 1
+          fi
+          objdump -d "$POWER_OBJ" > build/kernel/wsm_power_x86_64.dis
           grep -Eq '[[:space:]]in[[:space:]]' build/kernel/wsm_power_x86_64.dis
           grep -Eq '[[:space:]]out[[:space:]]' build/kernel/wsm_power_x86_64.dis
           echo "WSM_POWER_X86_64_OBJECT_OK"
