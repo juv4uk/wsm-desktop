@@ -93,38 +93,18 @@ procedure DrawKoi8UGrid(var F: TFrame; X, Y: LongInt; const G: TKoi8UGrid);
 implementation
 
 uses
-  vy_text, fpwidestring, cpkoi8_u;
-
-type
-  { Типізований рядок має CP 21866 у метаданих; таблиця належить FPC RTL. }
-  TKoi8URawString = type AnsiString(21866);
+  vy_text, charset, cpkoi8_u;
 
 var
-  Koi8UCodePointMap: array[0..255] of Cardinal;
-
-procedure BuildKoi8UCodePointMap;
-var
-  Encoded: TKoi8URawString;
-  Decoded: UnicodeString;
-  I: LongInt;
-begin
-  for I := 0 to 255 do
-    Koi8UCodePointMap[I] := $FFFD;
-  SetLength(Encoded, 256);
-  for I := 0 to 255 do
-    Encoded[I + 1] := AnsiChar(I);
-  { Єдине джерело перетворення — штатні cpkoi8_u + fpwidestring.
-    Кеш нижче лише зберігає результат RTL для рендерера; власної
-    таблиці кодування в джерелі немає. }
-  Decoded := UnicodeString(Encoded);
-  if Length(Decoded) = 256 then
-    for I := 0 to 255 do
-      Koi8UCodePointMap[I] := Ord(Decoded[I + 1]);
-end;
+  { Вказівник на стандартну таблицю, яку cpkoi8_u зареєструвала в charset.
+    Таблицю не копіюємо й не дублюємо. }
+  Koi8UMap: punicodemap;
 
 function Koi8UCodePoint(Value: Byte): Cardinal;
 begin
-  Result := Koi8UCodePointMap[Value];
+  Result := $FFFD;
+  if Koi8UMap <> nil then
+    Result := getunicode(AnsiChar(Value), Koi8UMap);
 end;
 
 procedure GridInit(var G: TCellGrid; Cols, Rows: LongInt);
@@ -527,8 +507,7 @@ begin
 end;
 
 initialization
-  { Побудувати кеш один раз до запуску UI-подій; це також уникає гонки
-    першого декодування, якщо рендерер буде викликано з кількох потоків. }
-  BuildKoi8UCodePointMap;
+  { cpkoi8_u реєструє таблицю CP 21866 перед ініціалізацією цього модуля. }
+  Koi8UMap := getmap(21866);
 
 end.
