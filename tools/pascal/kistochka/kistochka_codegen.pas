@@ -3598,7 +3598,10 @@ begin
       Exit;
     end;
   end;
-  if Symbol.TypeId = ttNone then
+  { Множина теж іде через AssignGeneral: у неї є скалярний TypeId
+    (маска), але присвоєння множині — не скалярне. Без цього
+    S := T відмовляє, хоч S := [..] працює. }
+  if (Symbol.TypeId = ttNone) or IsSetDesc(Symbol.Desc) then
     AssignGeneral(Node, True, Symbol)
   else if Symbol.IsConst or Symbol.ReadOnly or
      IsLoopVariable(Symbol.Place, Symbol.Displacement) then
