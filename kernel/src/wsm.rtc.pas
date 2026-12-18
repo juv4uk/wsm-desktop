@@ -3,7 +3,7 @@
   показуємо те, що є в годиннику. }
 unit wsm.rtc;
 
-{$mode objfpc}{$H+}{$J-}{$asmmode intel}
+{$mode objfpc}{$H-}{$J-}{$asmmode intel}
 
 interface
 
