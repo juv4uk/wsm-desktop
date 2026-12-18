@@ -109,7 +109,7 @@ begin
       Check(Ord(RoundTrip[I + 1]) = I,
         'full-byte round-trip ' + IntToStr(I));
 
-  WriteLn('cwstring KOI8-U selftest: ', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨, ',
-    Failures, ' п©п╬п╪п╦п╩п╬п╨');
+  WriteLn('cwstring KOI8-U selftest: ', Checks, ' перев╕рок, ',
+    Failures, ' помилок');
   Halt(Failures);
 end.

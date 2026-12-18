@@ -8,7 +8,7 @@ after RC1. Someone following the testing guide would run `tar -xzf
 wsm-desktop-0.1.0-rc1-source.tar.gz` against a release that does not contain that
 file.
 
-The notes may legitimately lag the requested build Б─■ a candidate is built before
+The notes may legitimately lag the requested build - a candidate is built before
 its notes are written. What may not happen is a document that names a *file* of a
 version other than the one being requested.
 """
@@ -57,11 +57,11 @@ class ReleaseDocumentsAgreeTests(unittest.TestCase):
             [],
             "docs/RELEASE-TESTING.md pins artifact names of a specific version: "
             + ", ".join(pinned)
-            + " Б─■ take the name from the release page instead",
+            + " - take the name from the release page instead",
         )
 
     def test_testing_guide_points_at_the_release_page(self) -> None:
-        self.assertIn("я│я┌п╬я─я√п╫п╨п╦ я─п╣п╩я√п╥я┐", TESTING.read_text(encoding="utf-8"))
+        self.assertIn("стор╕нки рел╕зу", TESTING.read_text(encoding="utf-8"))
 
     def test_the_gap_between_request_and_notes_is_visible(self) -> None:
         """A candidate ahead of its notes is fine only if the notes say so."""
@@ -70,7 +70,7 @@ class ReleaseDocumentsAgreeTests(unittest.TestCase):
         if requested in notes:
             return
         self.assertIn(
-            "п╨п╟п╫п╢п╦п╢п╟я┌",
+            "кандидат",
             notes.lower(),
             "RELEASE-NOTES describes an older release than the one requested; "
             "either update it or say plainly that a candidate is being prepared",

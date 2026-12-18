@@ -15,7 +15,7 @@ def _text() -> str:
 
 class BazarJobPolicy(unittest.TestCase):
     def test_workflow_exists(self) -> None:
-        self.assertTrue(WORKFLOW.is_file(), "Bazar workflow Ð²Ñ–Ð´ÑÑƒÑ‚Ð½Ñ–Ð¹")
+        self.assertTrue(WORKFLOW.is_file(), "Bazar workflow ×¦ÄÓÕÔÎ¦Ê")
 
     def test_bazar_job_is_independent_and_not_cancelled_by_new_pushes(self) -> None:
         text = _text()
@@ -71,7 +71,7 @@ class BazarJobPolicy(unittest.TestCase):
         system = SYSTEM_WORKFLOW.read_text(encoding="utf-8")
         jobs = system.split("\njobs:\n", 1)[1]
         self.assertNotIn("\n  bazar:\n", jobs)
-        # ÐÐºÑ‚Ð¸Ð²Ð½Ñƒ Ð·Ð±Ñ–Ñ€ÐºÑƒ ÑÐ¸ÑÑ‚ÐµÐ¼Ð¸ Ð½Ð¾Ð²Ð¸Ð¹ push Ð½Ðµ ÑÐºÐ°ÑÐ¾Ð²ÑƒÑ” (#1765).
+        # áËÔÉ×ÎÕ ÚÂ¦ÒËÕ ÓÉÓÔÅÍÉ ÎÏ×ÉÊ push ÎÅ ÓËÁÓÏ×Õ¤ (#1765).
         self.assertIn("cancel-in-progress: false", system)
 
     def test_fpc_job_pins_compiler_and_never_installs_guix(self) -> None:

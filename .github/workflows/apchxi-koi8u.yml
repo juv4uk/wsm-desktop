@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   fpc-3-2-2:
-    name: FPC 3.2.2 — APCHXI/KOI8-U bridge
+    name: FPC 3.2.2 - APCHXI/KOI8-U bridge
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -66,7 +66,7 @@ jobs:
           build/apchxi-koi8u/fpc-3.2.2/apchxi_koi8u_selftest
 
   fpc-3-3-1:
-    name: FPC 3.3.1 — APCHXI/KOI8-U bridge
+    name: FPC 3.3.1 - APCHXI/KOI8-U bridge
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

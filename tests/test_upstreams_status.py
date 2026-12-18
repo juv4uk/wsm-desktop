@@ -17,11 +17,11 @@ class UpstreamStatusTests(unittest.TestCase):
         end = document.find("\n- ", start + 1)
         section = document[start:] if end < 0 else document[start:end]
 
-        self.assertIn("Ð¿Ñ€Ð¸Ð¹Ð½ÑÑ‚Ð¸Ð¹ ÐºÐ¾Ð½ÑÐµÐ½ÑÑƒÑÐ½Ð¸Ð¹ Ð´Ð¾ÐºÑƒÐ¼ÐµÐ½Ñ‚", section)
+        self.assertIn("ÐÒÉÊÎÑÔÉÊ ËÏÎÓÅÎÓÕÓÎÉÊ ÄÏËÕÍÅÎÔ", section)
         self.assertIn("20.11.2026", section)
-        self.assertIn("upstream implementation Ñ‰Ðµ Ð¾Ñ‡Ñ–ÐºÑƒÑ”", section)
-        self.assertNotIn("Ñ€ÐµÐ·ÑƒÐ»ÑŒÑ‚Ð°Ñ‚ Ð½Ð° 26.11.2026 Ð½ÐµÐ²Ñ–Ð´Ð¾Ð¼Ð¸Ð¹", section)
-        self.assertNotIn("Ð¯ÐºÑ‰Ð¾ Ñ—Ñ— Ð¿Ñ€Ð¸Ð¹Ð¼ÑƒÑ‚ÑŒ", section)
+        self.assertIn("upstream implementation ÝÅ ÏÞ¦ËÕ¤", section)
+        self.assertNotIn("ÒÅÚÕÌØÔÁÔ ÎÁ 26.11.2026 ÎÅ×¦ÄÏÍÉÊ", section)
+        self.assertNotIn("ñËÝÏ §§ ÐÒÉÊÍÕÔØ", section)
 
 
 if __name__ == "__main__":

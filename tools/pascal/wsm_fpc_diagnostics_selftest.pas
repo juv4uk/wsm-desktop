@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_fpc_diagnostics_selftest;
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode objfpc}{$H+}
 uses SysUtils, wsm_pascal_ua, wsm_fpc_diagnostics;
 var
   Fails, Checks: LongInt;
@@ -20,91 +20,91 @@ end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== п═п╬п╥п╠я√я─ п╡п╦п╡п╬п╢я┐ FPC ==');
+  WriteLn('== Розб╕р виводу FPC ==');
 
-  Check('п╥п╡п╦я┤п╟п╧п╫п╟ п©п╬п╪п╦п╩п╨п╟',
+  Check('звичайна помилка',
     ParseFpcLine('prog.pas(12,34) Error: identifier not found', D) and
     (D.FileName = 'prog.pas') and (D.Line = 12) and (D.Column = 34) and
     (D.Kind = dkError) and (D.Message = 'identifier not found'));
 
-  Check('п╨п╦я─п╦п╩п╦я┤п╫п╦п╧ я┬п╩я▐я┘',
-    ParseFpcLine('п©я─п╬пЁя─п╟п╪п╟/п╡п╦я┬п╫я▐.pas(3,7) Fatal: unexpected end', D) and
-    (D.FileName = RawByteString('п©я─п╬пЁя─п╟п╪п╟/п╡п╦я┬п╫я▐.pas')) and (D.Line = 3) and
+  Check('кириличний шлях',
+    ParseFpcLine('програма/вишня.pas(3,7) Fatal: unexpected end', D) and
+    (D.FileName = RawByteString('програма/вишня.pas')) and (D.Line = 3) and
     (D.Kind = dkFatal));
 
-  Check('п╠п╣п╥ п╨п╬п╩п╬п╫п╨п╦',
+  Check('без колонки',
     ParseFpcLine('a.pas(9) Warning: unused variable', D) and
     (D.Line = 9) and (D.Column = 0) and (D.Kind = dkWarning));
 
-  Check('п╠п╣п╥ п©п╬п╥п╦я├я√я≈',
+  Check('без позиц╕╖',
     ParseFpcLine('Fatal: Can''t find unit system', D) and
     (D.Line = 0) and (D.Kind = dkFatal) and
     (D.Message = 'Can''t find unit system'));
 
-  Check('п╫п╣ п╢я√п╟пЁп╫п╬я│я┌п╦п╨п╟ Б─■ п╥п╟пЁп╬п╩п╬п╡п╬п╨',
+  Check('не д╕агностика - заголовок',
     not ParseFpcLine('Free Pascal Compiler version 3.3.1', D));
 
-  Check('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨', not ParseFpcLine('', D));
+  Check('порожн╕й рядок', not ParseFpcLine('', D));
 
-  Check('Note я√ Hint',
-    ParseFpcLine('x.pas(1,1) Note: я┴п╬я│я▄', D) and (D.Kind = dkNote) and
-    ParseFpcLine('x.pas(1,1) Hint: я┴п╬я│я▄', D) and (D.Kind = dkHint));
+  Check('Note ╕ Hint',
+    ParseFpcLine('x.pas(1,1) Note: щось', D) and (D.Kind = dkNote) and
+    ParseFpcLine('x.pas(1,1) Hint: щось', D) and (D.Kind = dkHint));
 
-  { п║п÷п═п░п▓п√п²п├п≥ п╡п╦п╡я√п╢ FPC 3.3.1, п╥п╫я▐я┌п╦п╧ я√п╥ п╤п╦п╡п╬пЁп╬ п©я─п╬пЁп╬п╫я┐:
-    п╥пЁп╣п╫п╣я─п╬п╡п╟п╫п╬ ProjectPascalUA, п╥я√п╠я─п╟п╫п╬ fpc, п╬я│я▄ я┴п╬ п╡я√п╫ п╫п╟п╢я─я┐п╨я┐п╡п╟п╡. }
-  Check('я│п©я─п╟п╡п╤п╫я√п╧ FPC: п©п╬п╪п╦п╩п╨п╟ п╥ п©п╬п╥п╦я├я√я■я▌',
+  { СПРАВЖН╤Й вив╕д FPC 3.3.1, знятий ╕з живого прогону:
+    згенеровано ProjectPascalUA, з╕брано fpc, ось що в╕н надрукував. }
+  Check('справжн╕й FPC: помилка з позиц╕╓ю',
     ParseFpcLine('gen.pas(3,3) Error: Identifier not found "wsmua_x"', D) and
     (D.FileName = 'gen.pas') and (D.Line = 3) and (D.Column = 3) and
     (D.Kind = dkError));
-  Check('я│п©я─п╟п╡п╤п╫я√п╧ FPC: Fatal я√п╥ п©п╬п╥п╦я├я√я■я▌ п╠п╣п╥ п╨п╬п╩п╬п╫п╨п╦',
+  Check('справжн╕й FPC: Fatal ╕з позиц╕╓ю без колонки',
     ParseFpcLine('gen.pas(5) Fatal: There were 1 errors compiling module, stopping', D) and
     (D.Line = 5) and (D.Column = 0) and (D.Kind = dkFatal));
-  Check('я│п©я─п╟п╡п╤п╫я√п╧ FPC: Fatal п╠п╣п╥ п©п╬п╥п╦я├я√я≈',
+  Check('справжн╕й FPC: Fatal без позиц╕╖',
     ParseFpcLine('Fatal: Compilation aborted', D) and
     (D.Line = 0) and (D.Kind = dkFatal));
 
-  { п·п║п╒п░п²п²п╞ п⌡п░п²п п░: я│п©я─п╟п╡п╤п╫я√п╧ я─я▐п╢п╬п╨ fpc 'gen.pas(3,3)' -> п╨п╬п╬я─п╢п╦п╫п╟я┌п╦
-    я┐ я┌п╬п╪я┐ я┐п╨я─п╟я≈п╫я│я▄п╨п╬п╪я┐ п╢п╤п╣я─п╣п╩я√, п╥ я▐п╨п╬пЁп╬ п╡я√п╫ п╥пЁп╣п╫п╣я─п╬п╡п╟п╫п╦п╧. }
-  Src := 'program п╒п╣я│я┌;' + #10 + 'begin' + #10 + '  п╫п╣п╡я√п╢п╬п╪п╣ := 1;' + #10 + 'end.' + #10;
+  { ОСТАННЯ ЛАНКА: справжн╕й рядок fpc 'gen.pas(3,3)' -> координати
+    у тому укра╖нському джерел╕, з якого в╕н згенерований. }
+  Src := 'program Тест;' + #10 + 'begin' + #10 + '  нев╕доме := 1;' + #10 + 'end.' + #10;
   if ProjectPascalUA(Src, Gen, Map, Ids, ErrAt, Msg) then
   begin
     if ParseFpcLine('gen.pas(3,3) Error: Identifier not found "wsmua_x"', D) then
     begin
       SOff := SourceOffsetForGeneratedLineColumn(Gen, Map, D.Line, D.Column, Length(Src));
       OffsetToLineColumn(Src, SOff, SLine, SCol);
-      Check('я│п©я─п╟п╡п╤п╫я▐ п©п╬п╪п╦п╩п╨п╟ fpc 3:3 -> я─я▐п╢п╬п╨ 3 я┐п╨я─п╟я≈п╫я│я▄п╨п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟',
+      Check('справжня помилка fpc 3:3 -> рядок 3 укра╖нського джерела',
         SLine = 3);
     end
     else
-      Check('я│п©я─п╟п╡п╤п╫я▐ п©п╬п╪п╦п╩п╨п╟ fpc я─п╬п╥я√п╠я─п╟п╫п╟', False);
+      Check('справжня помилка fpc роз╕брана', False);
   end
   else
-    Check('п©я─п╬я■п╨я├я√я▐ п╢п╩я▐ п╬я│я┌п╟п╫п╫я▄п╬я≈ п╩п╟п╫п╨п╦', False);
+    Check('про╓кц╕я для останньо╖ ланки', False);
 
-  { п╥я│я┐п╡ -> я─я▐п╢п╬п╨ я√ я│я┌п╬п╡п©п╣я├я▄ }
+  { зсув -> рядок ╕ стовпець }
   D.Line := 0;
-  OffsetToLineColumn('п╟п╠' + #10 + 'п╡пЁ', 1, D.Line, D.Column);
-  Check('п╥я│я┐п╡ 1 -> 1:1', (D.Line = 1) and (D.Column = 1));
-  OffsetToLineColumn('п╟п╠' + #10 + 'п╡пЁ', 6, D.Line, D.Column);
-  Check('п©я√я│п╩я▐ п©п╣я─п╣п╡п╬п╢я┐ я─я▐п╢п╨п╟ -> 2:1', (D.Line = 2) and (D.Column = 1));
+  OffsetToLineColumn('аб' + #10 + 'вг', 1, D.Line, D.Column);
+  Check('зсув 1 -> 1:1', (D.Line = 1) and (D.Column = 1));
+  OffsetToLineColumn('аб' + #10 + 'вг', 6, D.Line, D.Column);
+  Check('п╕сля переводу рядка -> 2:1', (D.Line = 2) and (D.Column = 1));
   OffsetToLineColumn('abc', 3, D.Line, D.Column);
-  Check('я┌я─п╣я┌я√п╧ п╠п╟п╧я┌ -> 1:3', (D.Line = 1) and (D.Column = 3));
+  Check('трет╕й байт -> 1:3', (D.Line = 1) and (D.Column = 3));
 
-  { п╕я√п╩п╦п╧ п╩п╟п╫я├я▌пЁ: я┐п╨я─п╟я≈п╫я│я▄п╨п╣ п╢п╤п╣я─п╣п╩п╬ -> п©я─п╬я■п╨я├я√я▐ -> б╚п©п╬п╪п╦п╩п╨п╟ FPCб╩
-    я┐ п╥пЁп╣п╫п╣я─п╬п╡п╟п╫п╬п╪я┐ -> п╫п╟п╥п╟п╢ я┐ п╨п╬п╬я─п╢п╦п╫п╟я┌п╦ я┐п╨я─п╟я≈п╫я│я▄п╨п╬пЁп╬ я└п╟п╧п╩я┐. }
-  Src := 'я▐п╨я┴п╬ я√я│я┌п╦п╫п╟ я┌п╬п╢я√ п╨я√п╫п╣я├я▄' + #10;
+  { Ц╕лий ланцюг: укра╖нське джерело -> про╓кц╕я -> ~помилка FPC~
+    у згенерованому -> назад у координати укра╖нського файлу. }
+  Src := 'якщо ╕стина тод╕ к╕нець' + #10;
   if ProjectPascalUA(Src, Gen, Map, Ids, ErrAt, Msg) then
   begin
     SOff := SourceOffsetForGeneratedLineColumn(Gen, Map, 1, 1, Length(Src));
     OffsetToLineColumn(Src, SOff, SLine, SCol);
-    Check('п╩п╟п╫я├я▌пЁ: п©п╬я┤п╟я┌п╬п╨ п╥пЁп╣п╫п╣я─п╬п╡п╟п╫п╬пЁп╬ -> п©п╬я┤п╟я┌п╬п╨ п╢п╤п╣я─п╣п╩п╟',
+    Check('ланцюг: початок згенерованого -> початок джерела',
       (SLine = 1) and (SCol = 1));
   end
   else
-    Check('п╩п╟п╫я├я▌пЁ: п©я─п╬я■п╨я├я√я▐ я┐п╨я─п╟я≈п╫я│я▄п╨п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟', False);
+    Check('ланцюг: про╓кц╕я укра╖нського джерела', False);
 
   WriteLn;
-  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, ', п©я─п╬п╡п╟п╩я√п╡: ', Fails);
-  if Fails > 0 then begin WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL'); Halt(1); end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Fails);
+  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷п╬п╡п╣п╢я√п╫п╨п╬п╡п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╢п╤п╣я─п╣п╩ п©я─п╦я│я┌я─п╬я≈п╡ я√ я│п╩я┐п╤п╠ я┐ п я─п╬п╫я√. }
+{ Повед╕нкова перев╕рка джерел пристро╖в ╕ служб у Крон╕. }
 program vy_services_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_cmd, vy_wm,
@@ -41,7 +41,7 @@ begin
   ErrorText := '';
   if MockFail then
   begin
-    ErrorText := 'я┌п╣я│я┌п╬п╡п╟ п╡я√п╢п╪п╬п╡п╟ Shepherd';
+    ErrorText := 'тестова в╕дмова Shepherd';
     Exit(False);
   end;
   Snapshot.Count := 1;
@@ -77,7 +77,7 @@ begin
   ErrorText := '';
   if NetworkFail then
   begin
-    ErrorText := 'я┌п╣я│я┌п╬п╡п╟ п╡я√п╢п╪п╬п╡п╟ п╪п╣я─п╣п╤п╣п╡п╬пЁп╬ п╥я┤п╦я┌я┐п╡п╟я┤п╟';
+    ErrorText := 'тестова в╕дмова мережевого зчитувача';
     Exit(False);
   end;
   Snapshot.Count := 1;
@@ -120,58 +120,58 @@ begin
   ServicesSetReader(@MockRead);
   NetworkSetReader(@MockNetworkRead);
 
-  Check('я│п╩я┐п╤п╠п╦ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╬ я▐п╨ п╬п╨я─п╣п╪п╣ п╡я√п╨п╫п╬',
-    (ServiceApp >= AppFirstUser) and (AppTitle(ServiceApp) = 'п║п╩я┐п╤п╠п╦'));
-  Check('я─п╣я■я│я┌я─п╟я├я√я▐ п©п╬п╡я┌п╬я─я▌п╡п╟п╫п╟', ServicesRegister = ServiceApp);
-  Check('п║я┌я√п╩, п⌡я√я┤п╦п╩я▄п╫п╦п╨, п■п╦я│п╨п╦, п║п╩я┐п╤п╠п╦ п╧ п°п╣я─п╣п╤п╟ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫я√',
+  Check('служби заре╓стровано як окреме в╕кно',
+    (ServiceApp >= AppFirstUser) and (AppTitle(ServiceApp) = 'Служби'));
+  Check('ре╓страц╕я повторювана', ServicesRegister = ServiceApp);
+  Check('Ст╕л, Л╕чильник, Диски, Служби й Мережа заре╓строван╕',
     (AppCount = 5) and (DeskApp = AppFirstUser + 1));
   ActionIndex := AppActionFind(ServiceApp, ServicesActionRefresh);
-  Check('я■ п╬п╢п╫п╟ п╬пЁп╬п╩п╬я┬п╣п╫п╟ п╢я√я▐ я│п╩я┐п╤п╠', (ActionIndex >= 0) and
+  Check('╓ одна оголошена д╕я служб', (ActionIndex >= 0) and
     (AppActionCount(ServiceApp) = 1));
-  Check('п╢п╤п╣я─п╣п╩п╬ п╢я√я≈ Б─■ Shepherd, п╫п╣ п©я─п╬пЁя─п╟п╪п╟',
+  Check('джерело д╕╖ - Shepherd, не програма',
     AppActionAt(ServiceApp, ActionIndex, Action) and
     ActionSourceCreate(askService, ServicesSourceId, Source, SourceError) and
     ActionSourceEqual(Action.Source, Source));
-  Check('п╢я√я▐ п╢п╬я│я┌я┐п©п╫п╟ я┐ п╡я√п╨п╫я√', Action.Availability = aaEnabled);
+  Check('д╕я доступна у в╕кн╕', Action.Availability = aaEnabled);
 
-  Search := AppSearchActions('п·п╫п╬п╡п╦я┌п╦ я│я┌п╟п╫ я│п╩я┐п╤п╠');
-  Check('п╢я√я▐ п╥п╬п╡п╫я√я┬п╫я▄п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟ п©п╬я┌я─п╟п©п╩я▐я■ я┐ я│п©я√п╩я▄п╫п╦п╧ п©п╬я┬я┐п╨',
+  Search := AppSearchActions('Оновити стан служб');
+  Check('д╕я зовн╕шнього джерела потрапля╓ у сп╕льний пошук',
     (Search.Count > 0) and (Search.Hits[0].App = ServiceApp));
 
-  Check('п╡я√п╨п╫п╬ я│п╩я┐п╤п╠ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐',
+  Check('в╕кно служб в╕дкрива╓ться',
     AppOpen(Wm, ServiceApp, Damage));
-  Check('п╢я√я▐ п╬п╫п╬п╡п╩п╣п╫п╫я▐ п©я─п╦п╡Б─≥я▐п╥п╟п╫п╟ п╢п╬ п╪п╣п╫я▌',
-    MenuHasAction(ServiceApp, 'п·п╫п╬п╡п╦я┌п╦ я│я┌п╟п╫ я│п╩я┐п╤п╠'));
+  Check('д╕я оновлення прив~язана до меню',
+    MenuHasAction(ServiceApp, 'Оновити стан служб'));
   DispatchRefresh;
-  Check('п╨п╬п╪п╟п╫п╢п╟ п©я─п╬я┘п╬п╢п╦я┌я▄ п я─п╬п╫я┐ п╢п╬ п╥я┤п╦я┌я┐п╡п╟я┤п╟',
+  Check('команда проходить Крону до зчитувача',
     (MockCalls = 1) and ServicesRead(Snapshot, ErrorText, Loaded) and
     Loaded and (Snapshot.Count = 1) and
     (Snapshot.Item[0].Name = 'root'));
 
   MockFail := True;
   DispatchRefresh;
-  Check('п╡я√п╢п╪п╬п╡п╟ Shepherd я│я┌п╟я■ п╡п╦п╢п╦п╪п╦п╪ я│я┌п╟п╫п╬п╪, п╟ п╫п╣ я│я┌п╟я─п╦п╪п╦ п╢п╟п╫п╦п╪п╦',
+  Check('в╕дмова Shepherd ста╓ видимим станом, а не старими даними',
     (MockCalls = 2) and
     (not ServicesRead(Snapshot, ErrorText, Loaded)) and
-    (not Loaded) and (ErrorText = 'я┌п╣я│я┌п╬п╡п╟ п╡я√п╢п╪п╬п╡п╟ Shepherd'));
+    (not Loaded) and (ErrorText = 'тестова в╕дмова Shepherd'));
 
-  Check('п╪п╣я─п╣п╤п╟ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╟ я▐п╨ п╬п╨я─п╣п╪п╣ п╡я√п╨п╫п╬',
-    (NetworkApp >= AppFirstUser) and (AppTitle(NetworkApp) = 'п°п╣я─п╣п╤п╟'));
+  Check('мережа заре╓стрована як окреме в╕кно',
+    (NetworkApp >= AppFirstUser) and (AppTitle(NetworkApp) = 'Мережа'));
   NetworkActionIndex := AppActionFind(NetworkApp, NetworkActionRefresh);
-  Check('п╬п╫п╬п╡п╩п╣п╫п╫я▐ п╪п╣я─п╣п╤я√ п╫п╟п╩п╣п╤п╦я┌я▄ п©я─п╦я│я┌я─п╬я▌ net.interfaces',
+  Check('оновлення мереж╕ належить пристрою net.interfaces',
     (NetworkActionIndex >= 0) and
     AppActionAt(NetworkApp, NetworkActionIndex, Action) and
     ActionSourceCreate(askDevice, NetworkSourceId, Source, SourceError) and
     ActionSourceEqual(Action.Source, Source));
-  Search := AppSearchActions('п·п╫п╬п╡п╦я┌п╦ я│я┌п╟п╫ п╪п╣я─п╣п╤я√');
-  Check('п╢я√я▐ п╪п╣я─п╣п╤я√ п╢п╬я│я┌я┐п©п╫п╟ я┐ я│п©я√п╩я▄п╫п╬п╪я┐ п©п╬я┬я┐п╨я┐',
+  Search := AppSearchActions('Оновити стан мереж╕');
+  Check('д╕я мереж╕ доступна у сп╕льному пошуку',
     (Search.Count > 0) and (Search.Hits[0].App = NetworkApp));
-  Check('п╡я√п╨п╫п╬ п╪п╣я─п╣п╤я√ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐',
+  Check('в╕кно мереж╕ в╕дкрива╓ться',
     AppOpen(Wm, NetworkApp, Damage));
-  Check('п╬п╫п╬п╡п╩п╣п╫п╫я▐ п╪п╣я─п╣п╤я√ я■ п©я┐п╫п╨я┌п╬п╪ я≈я≈ п╪п╣п╫я▌',
-    MenuHasAction(NetworkApp, 'п·п╫п╬п╡п╦я┌п╦ я│я┌п╟п╫ п╪п╣я─п╣п╤я√'));
+  Check('оновлення мереж╕ ╓ пунктом ╖╖ меню',
+    MenuHasAction(NetworkApp, 'Оновити стан мереж╕'));
   DispatchNetworkRefresh;
-  Check('п╢я√я▐ п©я─п╬я┘п╬п╢п╦я┌я▄ п я─п╬п╫я┐ п╢п╬ п╪п╣я─п╣п╤п╣п╡п╬пЁп╬ п╥я┤п╦я┌я┐п╡п╟я┤п╟',
+  Check('д╕я проходить Крону до мережевого зчитувача',
     (NetworkCalls = 1) and
     NetworkRead(NetworkSnapshot, ErrorText, Loaded) and Loaded and
     (NetworkSnapshot.Count = 1) and
@@ -180,24 +180,24 @@ begin
 
   NetworkFail := True;
   DispatchNetworkRefresh;
-  Check('п╡я√п╢п╪п╬п╡п╟ п╪п╣я─п╣п╤п╣п╡п╬пЁп╬ п╥я┤п╦я┌я┐п╡п╟я┤п╟ п╫п╣ п╥п╟п╩п╦я┬п╟я■ п╥п╟я│я┌п╟я─я√п╩п╦п╧ я│я┌п╟п╫',
+  Check('в╕дмова мережевого зчитувача не залиша╓ застар╕лий стан',
     (NetworkCalls = 2) and
     (not NetworkRead(NetworkSnapshot, ErrorText, Loaded)) and
     (not Loaded) and
-    (ErrorText = 'я┌п╣я│я┌п╬п╡п╟ п╡я√п╢п╪п╬п╡п╟ п╪п╣я─п╣п╤п╣п╡п╬пЁп╬ п╥я┤п╦я┌я┐п╡п╟я┤п╟'));
+    (ErrorText = 'тестова в╕дмова мережевого зчитувача'));
 
-  OtherApp := AppDefine('п÷п╣я─п╣п╡я√я─п╨п╟', 8, 2, @BlankDraw);
-  Check('п╢п╬п╢п╟я┌п╨п╬п╡п╟ п©я─п╬пЁя─п╟п╪п╟ я│я┌п╡п╬я─п╣п╫п╟', OtherApp >= AppFirstUser);
+  OtherApp := AppDefine('Перев╕рка', 8, 2, @BlankDraw);
+  Check('додаткова програма створена', OtherApp >= AppFirstUser);
   Action := Default(TActionSpec);
   Action.Identifier := 'blocked.empty';
-  Action.Caption := 'п■я√я▐ п╠п╣п╥ п╬п╠я─п╬п╠п╫п╦п╨п╟';
+  Action.Caption := 'Д╕я без обробника';
   Action.Availability := aaEnabled;
   Action.Group := 'app';
   Action.Contexts := [acWindow];
-  Check('я┌п╣я│я┌п╬п╡я┐ п╢я√я▌ п╥п╡п╦я┤п╟п╧п╫п╬я≈ п©я─п╬пЁя─п╟п╪п╦ п╬пЁп╬п╩п╬я┬п╣п╫п╬',
+  Check('тестову д╕ю звичайно╖ програми оголошено',
     AppActionRegister(OtherApp, Action, SourceError));
-  Check('п╢я√я▐ п©я─п╬пЁя─п╟п╪п╦ п╠п╣п╥ п╬п╠я─п╬п╠п╫п╦п╨п╟ п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ п©я─п╦п╡Б─≥я▐п╥п╟п╫п╟ я▐п╨ п╥п╬п╡п╫я√я┬п╫я▐',
-    not AppActionBind(OtherApp, 'blocked.empty', 'п╓п╟п╧п╩', nil));
+  Check('д╕я програми без обробника не може бути прив~язана як зовн╕шня',
+    not AppActionBind(OtherApp, 'blocked.empty', 'Файл', nil));
 
   WriteLn('vy_services_selftest: checks=', Checks,
     ' failures=', Failures);

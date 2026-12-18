@@ -1,8 +1,8 @@
-# п≈п╠я√я─п╨п╟ active system я┌я√п╩я▄п╨п╦ FPC
+# Зб╕рка active system т╕льки FPC
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-п╕п╣п╧ п╢п╬п╨я┐п╪п╣п╫я┌ п╬п©п╦я│я┐я■ п©п╣я─я┬п╦п╧ п╫п╟я│п╨я─я√п╥п╫п╦п╧ я┬п╩я▐я┘ п╥п╠я√я─п╨п╦ active WSM system п╠п╣п╥ GNU Guix. п п╟п╫п╬п╫я√я┤п╫п╦п╧ entrypoint:
+Цей документ опису╓ перший наскр╕зний шлях зб╕рки active WSM system без GNU Guix. Канон╕чний entrypoint:
 
 ```sh
 FPC=/path/to/fpc-3.3.1/bin/fpc \
@@ -11,7 +11,7 @@ FPC_RTL=/path/to/x86_64-embedded/rtl \
   scripts/build-fpc-system.sh build/fpc-system
 ```
 
-п░п╠п╬ я┤п╣я─п╣п╥ Make:
+Або через Make:
 
 ```sh
 make fpc-system \
@@ -20,18 +20,18 @@ make fpc-system \
   FPC_RTL=/path/to/x86_64-embedded/rtl
 ```
 
-п═п╣п╥я┐п╩я▄я┌п╟я┌:
+Результат:
 
-- `build/fpc-system/tools/` Б─■ native Pascal utilities я┌п╟ `bazar`;
-- `build/fpc-system/ui/vyshnia-m0` Б─■ host UI;
-- `build/fpc-system/kernel/wsm-k0-uefi.img` Б─■ UEFI FAT image п╥ embedded FPC kernel;
-- `build/fpc-system/manifest.txt` я√ `SHA256SUMS` Б─■ п╬п©п╦я│ п╡я┘п╬п╢я√п╡ я√ digest я─п╣п╥я┐п╩я▄я┌п╟я┌я√п╡.
+- `build/fpc-system/tools/` - native Pascal utilities та `bazar`;
+- `build/fpc-system/ui/vyshnia-m0` - host UI;
+- `build/fpc-system/kernel/wsm-k0-uefi.img` - UEFI FAT image з embedded FPC kernel;
+- `build/fpc-system/manifest.txt` ╕ `SHA256SUMS` - опис вход╕в ╕ digest результат╕в.
 
-## п÷я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╦п╧ п©п╬п╡п╫п╦п╧ п╥п╟п©я┐я│п╨
+## П╕дтверджений повний запуск
 
-16 пЁя─я┐п╢п╫я▐ 2026 я─п╬п╨я┐ я├п╣п╧ entrypoint я┐я│п©я√я┬п╫п╬ п©я─п╬п╧я┬п╬п╡ п©п╬п╡п╫я┐ п╥п╠я√я─п╨я┐ п╡ ARM64 sandbox. Native tools я√ host UI п╠я┐п╩п╦ п╥я√п╠я─п╟п╫я√ native FPC 3.3.1 (`aarch64`), п╟ kernel Б─■ pinned `x86_64-embedded` FPC 3.3.1 я┌п╟ embedded RTL п╥ `kernel/toolchain.lock`. п·я│п╨я√п╩я▄п╨п╦ host п╠я┐п╡ ARM64, x86_64 compiler п╥п╟п©я┐я│п╨п╟п╡я│я▐ я┤п╣я─п╣п╥ `qemu-x86_64`, п╟ п╢п╩я▐ assembler/linker п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟п╡я│я▐ п©п╟п╨п╣я┌ `binutils-x86-64-linux-gnu`.
+16 грудня 2026 року цей entrypoint усп╕шно пройшов повну зб╕рку в ARM64 sandbox. Native tools ╕ host UI були з╕бран╕ native FPC 3.3.1 (`aarch64`), а kernel - pinned `x86_64-embedded` FPC 3.3.1 та embedded RTL з `kernel/toolchain.lock`. Оск╕льки host був ARM64, x86_64 compiler запускався через `qemu-x86_64`, а для assembler/linker використовувався пакет `binutils-x86-64-linux-gnu`.
 
-п≈п╠я√я─п╨п╟ п╥п╟п╡п╣я─я┬п╦п╩п╟я│я▐ я┌п╟п╨п╦п╪п╦ gate-п╟п╪п╦:
+Зб╕рка завершилася такими gate-ами:
 
 - `K0_COMPILE=PASS`;
 - `K1_INPUT_UNITS=PASS`;
@@ -41,75 +41,75 @@ make fpc-system \
 - `K0_UNRESOLVED_SYMBOLS=NONE`;
 - `FPC-SYSTEM=PASS`.
 
-п÷я√я│п╩я▐ п╥п╟п╡п╣я─я┬п╣п╫п╫я▐ п╡я│я√ п╥п╟п©п╦я│п╦ `build/fpc-system/SHA256SUMS` п╠я┐п╩п╦ п©п╣я─п╣п╡я√я─п╣п╫я√ п╥я√ я│я┌п╟я┌я┐я│п╬п╪ `OK`. п╕п╣ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■ п©п╬п╡п╫я┐ п╥п╠я√я─п╨я┐ active layers я√ UEFI image п╥ п©я√п╢пЁп╬я┌п╬п╡п╩п╣п╫п╬пЁп╬ FPC toolchain; я├п╣ п╫п╣ я■ п╢п╬п╨п╟п╥п╬п╪ я└я√п╥п╦я┤п╫п╬я≈ hardware compatibility.
+П╕сля завершення вс╕ записи `build/fpc-system/SHA256SUMS` були перев╕рен╕ з╕ статусом `OK`. Це п╕дтверджу╓ повну зб╕рку active layers ╕ UEFI image з п╕дготовленого FPC toolchain; це не ╓ доказом ф╕зично╖ hardware compatibility.
 
-## п╘п╬ я├п╣п╧ я┬п╩я▐я┘ п╢п╬п╡п╬п╢п╦я┌я▄
+## Що цей шлях доводить
 
-`build-fpc-system.sh` я▐п╡п╫п╬ п©п╣я─п╣п╢п╟я■ п╬п╢п╦п╫ native FPC я┐я│я√п╪ Pascal build targets я√ п╬п╨я─п╣п╪п╬ п╬п╢п╦п╫ `x86_64-embedded` FPC kernel compiler. п║п╨я─п╦п©я┌ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ Guix, Python п╟п╠п╬ я√п╫я┬п╦п╧ language compiler. `kernel/build-uefi-image.sh` п╢п╬п╢п╟я┌п╨п╬п╡п╬ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ я│я┌п╟п╫п╢п╟я─я┌п╫я√ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╦ п╨п╬п╪п©п╬п╫я┐п╡п╟п╫п╫я▐ я┌п╟ п©п╬п╠я┐п╢п╬п╡п╦ FAT/UEFI image: `ld`, `nm`, `objcopy`, `sgdisk`, `mkfs.vfat`, `mcopy`, `dd`.
+`build-fpc-system.sh` явно переда╓ один native FPC ус╕м Pascal build targets ╕ окремо один `x86_64-embedded` FPC kernel compiler. Скрипт не виклика╓ Guix, Python або ╕нший language compiler. `kernel/build-uefi-image.sh` додатково використову╓ стандартн╕ ╕нструменти компонування та побудови FAT/UEFI image: `ld`, `nm`, `objcopy`, `sgdisk`, `mkfs.vfat`, `mcopy`, `dd`.
 
-п╕п╣ **assembly path**, п╟ п╫п╣ я┴п╣ п©п╬п╡п╫я√я│я┌я▌ я─п╣п╟п╩я√п╥п╬п╡п╟п╫п╣ zero-to-bootstrap self-hosting. п■п╩я▐ п©п╣я─я┬п╬пЁп╬ п╥п╟п©я┐я│п╨я┐ п©п╬я┌я─я√п╠п╫я√ п╢п╡п╟ FPC inputs:
+Це **assembly path**, а не ще повн╕стю реал╕зоване zero-to-bootstrap self-hosting. Для першого запуску потр╕бн╕ два FPC inputs:
 
-1. native FPC 3.3.1 п╢п╩я▐ tools/UI;
-2. `ppcrossx64` я√ embedded RTL п╢п╩я▐ freestanding kernel.
+1. native FPC 3.3.1 для tools/UI;
+2. `ppcrossx64` ╕ embedded RTL для freestanding kernel.
 
-Native FPC п╪п╬п╤п╫п╟ п╬я┌я─п╦п╪п╟я┌п╦ я┤п╣я─п╣п╥ я┐п╤п╣ п╫п╟я▐п╡п╫п╦п╧ `scripts/build-fpc-package.sh` + `scripts/install-fpc-package.sh`. Embedded compiler п╥п╟я─п╟п╥ п©п╬я│я┌п╟я┤п╟я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╦п╪ checksum-pinned artifact, п╬п©п╦я│п╟п╫п╦п╪ я┐ `kernel/toolchain.lock`; п╡я√п╫ я┴п╣ п╫п╣ п╥п╠п╦я─п╟я■я┌я▄я│я▐ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╥ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ upstream source lock. п╕п╣ п╫п╟я│я┌я┐п©п╫п╦п╧ п╬п╨я─п╣п╪п╦п╧ п╨я─п╬п╨, п╠п╬ embedded FPC п╪п╟я■ я√п╫я┬п╦п╧ target/RTL/link contract.
+Native FPC можна отримати через уже наявний `scripts/build-fpc-package.sh` + `scripts/install-fpc-package.sh`. Embedded compiler зараз постача╓ться окремим checksum-pinned artifact, описаним у `kernel/toolchain.lock`; в╕н ще не збира╓ться автоматично з того самого upstream source lock. Це наступний окремий крок, бо embedded FPC ма╓ ╕нший target/RTL/link contract.
 
-## п∙я┌п╟п©п╦ п©п╣я─п╣я┘п╬п╢я┐ п╢п╬ п©п╬п╡п╫п╬пЁп╬ FPC-only
+## Етапи переходу до повного FPC-only
 
-### п∙я┌п╟п© 1 Б─■ п╫п╟я│п╨я─я√п╥п╫п╟ п╥п╠я√я─п╨п╟ active я┬п╟я─я√п╡
+### Етап 1 - наскр╕зна зб╕рка active шар╕в
 
-п≈я─п╬п╠п╩п╣п╫п╬ я├п╦п╪ entrypoint:
+Зроблено цим entrypoint:
 
-- native tools я√ Bazar;
+- native tools ╕ Bazar;
 - host UI;
 - freestanding UEFI kernel;
-- п╬п╢п╦п╫ manifest/checksum output;
-- п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ Guix я┐ active build command path.
+- один manifest/checksum output;
+- в╕дсутн╕сть Guix у active build command path.
 
-### п∙я┌п╟п© 2 Б─■ FPC-only CI gate
+### Етап 2 - FPC-only CI gate
 
-п²п╟я│я┌я┐п©п╫п╬ п©п╬я┌я─я√п╠п╫п╬ п╢п╬п╢п╟я┌п╦ п╬п╨я─п╣п╪п╦п╧ workflow, я▐п╨п╦п╧:
+Наступно потр╕бно додати окремий workflow, який:
 
-- п╡я│я┌п╟п╫п╬п╡п╩я▌я■/п©п╣я─п╣п╡я√я─я▐я■ pinned native FPC package;
-- п╬я┌я─п╦п╪я┐я■ embedded FPC п╩п╦я┬п╣ я┤п╣я─п╣п╥ digest-verified artifact п╟п╠п╬ п╠я┐п╢я┐я■ п╧п╬пЁп╬ п╥ pinned source;
-- п╥п╟п©я┐я│п╨п╟я■ `make fpc-system`;
-- п╥п╠п╣я─я√пЁп╟я■ image, manifest я√ `SHA256SUMS`;
-- п╥п╟п©я┐я│п╨п╟я■ QEMU acceptance п╠п╣п╥ Guix.
+- встановлю╓/перев╕ря╓ pinned native FPC package;
+- отриму╓ embedded FPC лише через digest-verified artifact або буду╓ його з pinned source;
+- запуска╓ `make fpc-system`;
+- збер╕га╓ image, manifest ╕ `SHA256SUMS`;
+- запуска╓ QEMU acceptance без Guix.
 
-### п∙я┌п╟п© 3 Б─■ я│п╟п╪п╬п╥п╠п╦я─п╟п╫п╫я▐ embedded compiler
+### Етап 3 - самозбирання embedded compiler
 
-п÷п╬я┌я─я√п╠п╣п╫ п╬п╨я─п╣п╪п╦п╧ reproducible recipe п╢п╩я▐ FPC source:
+Потр╕бен окремий reproducible recipe для FPC source:
 
-- bootstrap compiler я▐п╨ я▐п╡п╫п╬ п╬пЁп╬п╩п╬я┬п╣п╫п╦п╧ Stage 0;
-- target `x86_64-embedded` я√ я┌п╬я┤п╫п╦п╧ RTL subset;
-- source commit, compiler flags, binutils version я√ archive digest;
-- п©п╬я─я√п╡п╫я▐п╫п╫я▐ compiler version я√ produced RTL;
-- package/reuse я┤п╣я─п╣п╥ Bazar, п╠п╣п╥ Guix recipe.
+- bootstrap compiler як явно оголошений Stage 0;
+- target `x86_64-embedded` ╕ точний RTL subset;
+- source commit, compiler flags, binutils version ╕ archive digest;
+- пор╕вняння compiler version ╕ produced RTL;
+- package/reuse через Bazar, без Guix recipe.
 
-п■п╬ п╥п╟п╡п╣я─я┬п╣п╫п╫я▐ я├я▄п╬пЁп╬ п╣я┌п╟п©я┐ я┤п╣я│п╫п╣ я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ я┌п╟п╨п╣: **active system п╥п╠п╦я─п╟я■я┌я▄я│я▐ FPC-only п╥ п©я√п╢пЁп╬я┌п╬п╡п╩п╣п╫п╬пЁп╬ FPC toolchain**, п╟п╩п╣ toolchain itself я┴п╣ п╫п╣ п©п╬п╡п╫я√я│я┌я▌ self-hosted.
+До завершення цього етапу чесне твердження таке: **active system збира╓ться FPC-only з п╕дготовленого FPC toolchain**, але toolchain itself ще не повн╕стю self-hosted.
 
-### п∙я┌п╟п© 4 Б─■ FPC-native system image contents
+### Етап 4 - FPC-native system image contents
 
-Kernel image п╫п╟я─п╟п╥я√ я■ K0/K1 UEFI image я√ п╫п╣ я■ п©п╬п╡п╫п╬я▌ desktop distribution. п■п╩я▐ б╚п╡я│я√я■я≈ я│п╦я│я┌п╣п╪п╦б╩ я┴п╣ п©п╬я┌я─я√п╠п╫я√ Pascal-native я─п╣п╟п╩я√п╥п╟я├я√я≈ п╟п╠п╬ п©п╬я─я┌п╦:
+Kernel image нараз╕ ╓ K0/K1 UEFI image ╕ не ╓ повною desktop distribution. Для ~вс╕╓╖ системи~ ще потр╕бн╕ Pascal-native реал╕зац╕╖ або порти:
 
-- я└я√п╥п╦я┤п╫п╟ п©п╟п╪'я▐я┌я▄/pages я√ storage drivers;
-- п╡п╩п╟я│п╫п╟ filesystem/store integration;
-- USB, network, audio я√ GPU paths;
-- WASM/WASI runtime я┐ kernel;
-- UI windows п╢п╩я▐ Bazar/package management;
+- ф╕зична пам'ять/pages ╕ storage drivers;
+- власна filesystem/store integration;
+- USB, network, audio ╕ GPU paths;
+- WASM/WASI runtime у kernel;
+- UI windows для Bazar/package management;
 - persistent settings/filesystem;
-- installer APPLY, я▐п╨п╦п╧ п©п╬п╨п╦ п╫п╟п╡п╪п╦я│п╫п╬ disabled.
+- installer APPLY, який поки навмисно disabled.
 
-Guix removal я√п╥ п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я≈ п╟п╠п╬ п╡п╦п╢п╟п╩п╣п╫п╫я▐ legacy profiles п╫п╣ я─п╬п╠п╦я┌я▄ я├я√ runtime features я─п╣п╟п╩я√п╥п╬п╡п╟п╫п╦п╪п╦.
+Guix removal ╕з документац╕╖ або видалення legacy profiles не робить ц╕ runtime features реал╕зованими.
 
-## Security я√ provenance п©я─п╟п╡п╦п╩п╟
+## Security ╕ provenance правила
 
-- п²п╣ п©я─п╦п╧п╪п╟я┌п╦ `FPC`, `FPC_COMPILER` п╟п╠п╬ RTL я√п╥ п╫п╣п╥п╟я└я√п╨я│п╬п╡п╟п╫п╬пЁп╬ PATH я┐ release job п╠п╣п╥ version/digest п©п╣я─п╣п╡я√я─п╨п╦.
-- п²п╣ я─п╬п╥п©п╟п╨п╬п╡я┐п╡п╟я┌п╦ toolchain п╢п╬ п©п╣я─п╣п╡я√я─п╨п╦ SHA-256/signature.
-- п²п╣ п╡п╪п╦п╨п╟я┌п╦ installer APPLY п╩п╦я┬п╣ я┌п╬п╪я┐, я┴п╬ п╥'я▐п╡п╦п╡я│я▐ FPC-only build.
-- п²п╣ п╫п╟п╥п╦п╡п╟я┌п╦ QEMU image п╢п╬п╨п╟п╥п╬п╪ я└я√п╥п╦я┤п╫п╬я≈ hardware compatibility.
-- Legacy Guix profiles п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ п╬п╨я─п╣п╪п╬я▌ я√я│я┌п╬я─п╦я┤п╫п╬я▌/compatibility п╩я√п╫я√я■я▌, п╢п╬п╨п╦ п╫п╣ п╠я┐п╢п╣ п╬п╨я─п╣п╪п╬пЁп╬ я─я√я┬п╣п╫п╫я▐ п©я─п╬ я≈я┘ п╡п╦п╢п╟п╩п╣п╫п╫я▐.
+- Не приймати `FPC`, `FPC_COMPILER` або RTL ╕з незаф╕ксованого PATH у release job без version/digest перев╕рки.
+- Не розпаковувати toolchain до перев╕рки SHA-256/signature.
+- Не вмикати installer APPLY лише тому, що з'явився FPC-only build.
+- Не називати QEMU image доказом ф╕зично╖ hardware compatibility.
+- Legacy Guix profiles залишаються окремою ╕сторичною/compatibility л╕н╕╓ю, доки не буде окремого р╕шення про ╖х видалення.
 
-## п·п╠я─п╟п╥ п╢п╩я▐ п╬п©я┌п╦я┤п╫п╬пЁп╬ п╫п╬я│я√я▐
+## Образ для оптичного нос╕я
 
-п≈я√п╠я─п╟п╫п╦п╧ я│п╦я│я┌п╣п╪п╫п╦п╧ я─п╬п╥п╢я√п╩ п╥п╟пЁп╬я─я┌п╟я■я┌я▄я│я▐ п╡ п╬п╠я─п╟п╥ п╢п╩я▐ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐: [п·п╠я─п╟п╥ ISO п╢п╩я▐ UEFI](FPC-ISO-BUILD.md).
+З╕браний системний розд╕л загорта╓ться в образ для завантаження: [Образ ISO для UEFI](FPC-ISO-BUILD.md).

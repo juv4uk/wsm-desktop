@@ -11,11 +11,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def read_text(path: Path) -> str:
-    """п╖п╦я┌п╟я■ я┌п╣п╨я│я┌ п╢п╬п╨я┐п╪п╣п╫я┌п╟ п╡ KOI8-U п╟п╠п╬ UTF-8.
+    """Чита╓ текст документа в KOI8-U або UTF-8.
 
-    п■п╬п╨я┐п╪п╣п╫я┌п╦ п▓п╦я┬п╫я√ п©п╣я─п╣я┘п╬п╢я▐я┌я▄ п╫п╟ KOI8-U (#2506), я√ п©п╣я─п╣п╡я√я─п╨п╟ п╫п╣ п╪п╟я■
-    п╡пЁп╟п╢я┐п╡п╟я┌п╦ п╨п╬п╢я┐п╡п╟п╫п╫я▐ я┤п╣я─п╣п╥ п╩п╬п╨п╟п╩я▄ я┤п╦ я┌п╦я┘п╬ п©п╟п╢п╟я┌п╦: п©я─п╬п╠я┐я■п╪п╬ я─я√п╡п╫п╬ п╢п╡п╟
-    п╡я√п╢п╬п╪я√ п╨п╬п╢я┐п╡п╟п╫п╫я▐, п╟ п╫п╟ п╡я│я▄п╬п╪я┐ я√п╫я┬п╬п╪я┐ Б─■ я▐п╡п╫п╟ п╡я√п╢п╪п╬п╡п╟.
+    Документи Вишн╕ переходять на KOI8-U (#2506), ╕ перев╕рка не ма╓
+    вгадувати кодування через локаль чи тихо падати: пробу╓мо р╕вно два
+    в╕дом╕ кодування, а на всьому ╕ншому - явна в╕дмова.
     """
     data = path.read_bytes()
     for encoding in ("utf-8", "koi8-u"):
@@ -23,7 +23,7 @@ def read_text(path: Path) -> str:
             return data.decode(encoding)
         except UnicodeDecodeError:
             continue
-    raise ValueError(f"{path}: я┌п╣п╨я│я┌ п╫п╣ я■ п╫я√ UTF-8, п╫я√ KOI8-U")
+    raise ValueError(f"{path}: текст не ╓ н╕ UTF-8, н╕ KOI8-U")
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import check_docs  # noqa: E402
@@ -46,8 +46,8 @@ class CanonicalDocumentationLanguageGateTests(unittest.TestCase):
 
     def test_ukrainian_document_is_dominant(self) -> None:
         text = (
-            "п╕п╣ я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╧ я┌п╣п╨я│я┌ я√п╥ я┌п╣я┘п╫я√я┤п╫п╦п╪п╦ я┌п╣я─п╪я√п╫п╟п╪п╦: sysfs, EDID, guix graph. "
-            "п▓я√п╫ п╪я√я│я┌п╦я┌я▄ п╠п╟пЁп╟я┌п╬ п╩п╟я┌п╦п╫я│я▄п╨п╦я┘ я│п╩я√п╡, п╟п╩п╣ п╡я│п╣ п╬п╢п╫п╬ я■ я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╪."
+            "Це укра╖нський текст ╕з техн╕чними терм╕нами: sysfs, EDID, guix graph. "
+            "В╕н м╕стить багато латинських сл╕в, але все одно ╓ укра╖нським."
         )
         self.assertTrue(check_docs.is_ukrainian_dominant(text))
 
@@ -66,7 +66,7 @@ class CanonicalDocumentationLanguageGateTests(unittest.TestCase):
 
 
 class LicenseTranslationMappingTests(unittest.TestCase):
-    """п п╟п╫п╬п╫я√я┤п╫п╦п╧ я┌п╣п╨я│я┌ п╩я√я├п╣п╫п╥я√я≈ п╩п╣п╤п╦я┌я▄ я┐ LICENSE п╠п╣п╥ я─п╬п╥я┬п╦я─п╣п╫п╫я▐, я√ п╡я√п╫ п╪п╟я■ п╩п╦я┬п╟я┌п╦я│я▐ я┌п╟п╪."""
+    """Канон╕чний текст л╕ценз╕╖ лежить у LICENSE без розширення, ╕ в╕н ма╓ лишатися там."""
 
     def test_license_explainer_maps_to_extensionless_license(self) -> None:
         self.assertEqual(check_docs.canonical_of(ROOT / "LICENSE.uk.md"), ROOT / "LICENSE")
@@ -86,22 +86,22 @@ class InstallerDocumentationPolicyTests(unittest.TestCase):
     def test_installer_doc_requires_three_selectable_frontends(self) -> None:
         document = read_text(ROOT / "docs" / "INSTALLER.md")
         self.assertIn("wsm-install-live", document)
-        self.assertIn("п п╬п╫я│п╬п╩я▄п╫п╦п╧ CLI", document)
-        self.assertIn("п÷я│п╣п╡п╢п╬пЁя─п╟я└я√я┤п╫п╦п╧ TUI", document)
-        self.assertIn("п⌠я─п╟я└я√я┤п╫п╦п╧ Calamares", document)
+        self.assertIn("Консольний CLI", document)
+        self.assertIn("Псевдограф╕чний TUI", document)
+        self.assertIn("Граф╕чний Calamares", document)
         self.assertIn("WSM Installer Selector", document)
-        self.assertIn("п·я│п╫п╬п╡п╫п╦п╧ я┐п╫я√п╡п╣я─я│п╟п╩я▄п╫п╦п╧ Live Installer", document)
-        self.assertIn("п╕я√п╩я▄п╬п╡п╦п╧ workflow пЁя─п╟я└я√я┤п╫п╬пЁп╬ Calamares", document)
-        self.assertIn("пё п©п╬я┌п╬я┤п╫п╦я┘ RC APPLY п╡п╦п╪п╨п╫п╣п╫п╬", document)
-        self.assertNotIn("Calamares Б─■ deprioritized/reference-only", document)
+        self.assertIn("Основний ун╕версальний Live Installer", document)
+        self.assertIn("Ц╕льовий workflow граф╕чного Calamares", document)
+        self.assertIn("У поточних RC APPLY вимкнено", document)
+        self.assertNotIn("Calamares - deprioritized/reference-only", document)
 
 
 class DocumentationEntryPointLanguageTests(unittest.TestCase):
     def test_ukrainian_detection(self) -> None:
         self.assertTrue(
             check_docs.is_ukrainian(
-                "п▓п╫п╣я│п╬п╨ я┐ WSM Desktop. п■я▐п╨я┐я■п╪п╬ п╥п╟ я√п╫я┌п╣я─п╣я│ п╢п╬ п©я─п╬я■п╨я┌я┐; "
-                "п╫п╟п╧я├я√п╫п╫я√я┬п╦п╧ п╡п╫п╣я│п╬п╨ п╥п╟я─п╟п╥ Б─■ п©п╣я─п╣п╡я√я─я▌п╡п╟п╫я√ я┌п╣я┘п╫я√я┤п╫я√ п╢п╬я│п╩я√п╢п╤п╣п╫п╫я▐."
+                "Внесок у WSM Desktop. Дяку╓мо за ╕нтерес до про╓кту; "
+                "найц╕нн╕ший внесок зараз - перев╕рюван╕ техн╕чн╕ досл╕дження."
             )
         )
         self.assertFalse(check_docs.is_ukrainian("Contributing to WSM Desktop"))
@@ -109,16 +109,16 @@ class DocumentationEntryPointLanguageTests(unittest.TestCase):
     def test_ukrainian_detection_rejects_a_mixed_heading(self) -> None:
         # A short heading dominated by a proper name is not a Ukrainian document.
         # Pinning the boundary keeps a future relaxation visible as a decision.
-        self.assertFalse(check_docs.is_ukrainian("п▓п╫п╣я│п╬п╨ я┐ WSM Desktop"))
+        self.assertFalse(check_docs.is_ukrainian("Внесок у WSM Desktop"))
 
     def test_ukrainian_detection_tolerates_technical_terms(self) -> None:
-        body = "п■п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▐ п╡п╣п╢п╣я┌я▄я│я▐ я┐п╨я─п╟я≈п╫я│я▄п╨п╬я▌; я┌п╣я─п╪я√п╫п╦ Guix, Nix я√ Calamares п╫п╣ п©п╣я─п╣п╨п╩п╟п╢п╟я■п╪п╬. " * 10
+        body = "Документац╕я ведеться укра╖нською; терм╕ни Guix, Nix ╕ Calamares не переклада╓мо. " * 10
         self.assertTrue(check_docs.is_ukrainian(body))
 
     def test_english_text_with_a_ukrainian_fragment_is_not_ukrainian(self) -> None:
         english = (
             "This is the English documentation for setup, contribution, and security. " * 4
-            + "пёп╨я─п╟я≈п╫я│я▄п╨п╟"
+            + "Укра╖нська"
         )
         self.assertFalse(check_docs.is_ukrainian(english))
 

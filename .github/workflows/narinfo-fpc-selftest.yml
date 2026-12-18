@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-name: п║п╟п╪п╬я┌п╣я│я┌ narinfo п╫п╟ FPC
+name: Самотест narinfo на FPC
 
 on:
   push:
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   selftest:
-    name: narinfo я│п╟п╪п╬я┌п╣я│я┌ (FPC 3.3.1)
+    name: narinfo самотест (FPC 3.3.1)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -30,10 +30,10 @@ jobs:
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
 
-      - name: п≈я√п╠я─п╟я┌п╦ п╧ п╡п╦п╨п╬п╫п╟я┌п╦ FPC-я│п╟п╪п╬я┌п╣я│я┌
+      - name: З╕брати й виконати FPC-самотест
         run: make -C tools/pascal narinfo-selftest
 
-      - name: п÷п╬п╡я√п╢п╬п╪п╦я┌п╦ п©я─п╬ п╥п╠я√п╧ narinfo-я│п╟п╪п╬я┌п╣я│я┌я┐
+      - name: Пов╕домити про зб╕й narinfo-самотесту
         if: failure()
         run: |
           {

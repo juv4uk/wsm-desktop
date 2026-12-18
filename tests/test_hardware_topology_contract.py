@@ -36,17 +36,17 @@ class HardwareTopologyContractTests(unittest.TestCase):
     def test_display_edges_do_not_claim_physical_cable_topology(self) -> None:
         self.assertIn("`exposed-by`", self.text)
         self.assertIn("`edid-observed-at`", self.text)
-        self.assertIn("я└я√п╥п╦я┤п╫п╦п╧ п╨п╟п╠п╣п╩я▄п╫п╦п╧ п╪п╟я─я┬я─я┐я┌", self.lower)
-        self.assertIn("п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄", self.lower)
+        self.assertIn("ф╕зичний кабельний маршрут", self.lower)
+        self.assertIn("не доводить", self.lower)
 
     def test_sysfs_collection_is_canonical_and_read_only(self) -> None:
         self.assertIn("/sys/devices", self.text)
         self.assertIn("read-only", self.lower)
-        self.assertIn("п╫п╣ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ bind/unbind", self.lower)
+        self.assertIn("не виконувати bind/unbind", self.lower)
         self.assertIn("testing abi", self.lower)
 
     def test_relationships_require_provenance_and_valid_references(self) -> None:
-        self.assertIn("п╫п╣п©п╬я─п╬п╤п╫я√п╧ я│п©п╦я│п╬п╨ provenance", self.lower)
+        self.assertIn("непорожн╕й список provenance", self.lower)
         self.assertIn("dangling references", self.lower)
         self.assertIn("wrong direction", self.lower)
         self.assertIn("duplicate edges", self.lower)
@@ -55,12 +55,12 @@ class HardwareTopologyContractTests(unittest.TestCase):
         for term in ("serial", "mac", "uuid", "wwn", "raw edid"):
             with self.subTest(term=term):
                 self.assertIn(term, self.lower)
-        self.assertIn("п╥п╡'я▐п╥п╬п╨ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬", self.lower)
-        self.assertIn("п╫п╣ п╬п╥п╫п╟я┤п╟я■", self.lower)
+        self.assertIn("зв'язок не встановлено", self.lower)
+        self.assertIn("не означа╓", self.lower)
 
     def test_v1_is_unchanged_and_new_topology_requires_major_revision(self) -> None:
         self.assertIn("additionalproperties: false", self.lower)
-        self.assertIn("v1.0.0 п╫п╣п╥п╪я√п╫п╫п╬я▌", self.lower)
+        self.assertIn("v1.0.0 незм╕нною", self.lower)
         self.assertIn("major schema revision", self.lower)
         self.assertIn("lossy adapter", self.lower)
 

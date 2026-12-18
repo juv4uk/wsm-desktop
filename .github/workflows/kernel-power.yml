@@ -51,14 +51,14 @@ jobs:
       - name: Verify privileged x86 port instructions
         run: |
           set -euo pipefail
-          # FPC ÐºÐ»Ð°Ð´Ðµ Ð¾Ð±'Ñ”ÐºÑ‚ Ð¿Ñ–Ð´ Ñ–Ð¼ÐµÐ½ÐµÐ¼ Ð¼Ð¾Ð´ÑƒÐ»Ñ: wsm.power_x86_64.o. Ð”ÐµÑÐºÑ–
-          # ÑÐºÐ»Ð°Ð´Ð°Ð»ÑŒÐ½Ñ– Ð»Ð°Ð½Ñ†ÑŽÐ³Ð¸ Ð¿ÐµÑ€ÐµÐ¹Ð¼ÐµÐ½Ð¾Ð²ÑƒÑŽÑ‚ÑŒ ÐºÑ€Ð°Ð¿ÐºÑƒ Ð½Ð° Ð¿Ñ–Ð´ÐºÑ€ÐµÑÐ»ÐµÐ½Ð½Ñ, Ñ‚Ð¾Ð¼Ñƒ
-          # Ð¿Ñ€Ð¸Ð¹Ð¼Ð°Ñ”Ð¼Ð¾ Ð¾Ð±Ð¸Ð´Ð²Ñ– Ñ„Ð¾Ñ€Ð¼Ð¸ â€” Ñ‚Ð°Ðº ÑÐ°Ð¼Ð¾, ÑÐº kernel/build-uefi-image.sh
-          # Ñ€Ð¾Ð±Ð¸Ñ‚ÑŒ Ð´Ð»Ñ wsm.entry.o / wsm_entry.o (Ñ€ÑÐ´ÐºÐ¸ 37-38).
+          # FPC ËÌÁÄÅ ÏÂ'¤ËÔ Ð¦Ä ¦ÍÅÎÅÍ ÍÏÄÕÌÑ: wsm.power_x86_64.o. äÅÑË¦
+          # ÓËÌÁÄÁÌØÎ¦ ÌÁÎÃÀÇÉ ÐÅÒÅÊÍÅÎÏ×ÕÀÔØ ËÒÁÐËÕ ÎÁ Ð¦ÄËÒÅÓÌÅÎÎÑ, ÔÏÍÕ
+          # ÐÒÉÊÍÁ¤ÍÏ ÏÂÉÄ×¦ ÆÏÒÍÉ - ÔÁË ÓÁÍÏ, ÑË kernel/build-uefi-image.sh
+          # ÒÏÂÉÔØ ÄÌÑ wsm.entry.o / wsm_entry.o (ÒÑÄËÉ 37-38).
           POWER_OBJ=build/kernel/wsm.power_x86_64.o
           [[ -s "$POWER_OBJ" ]] || POWER_OBJ=build/kernel/wsm_power_x86_64.o
           if [[ ! -s "$POWER_OBJ" ]]; then
-            echo "Ð½Ðµ Ð·Ð½Ð°Ð¹Ð´ÐµÐ½Ð¾ Ð¾Ð±'Ñ”ÐºÑ‚ ÐºÐµÑ€ÑƒÐ²Ð°Ð½Ð½Ñ Ð¶Ð¸Ð²Ð»ÐµÐ½Ð½ÑÐ¼: Ð½Ñ– wsm.power_x86_64.o, Ð½Ñ– wsm_power_x86_64.o" >&2
+            echo "ÎÅ ÚÎÁÊÄÅÎÏ ÏÂ'¤ËÔ ËÅÒÕ×ÁÎÎÑ ÖÉ×ÌÅÎÎÑÍ: Î¦ wsm.power_x86_64.o, Î¦ wsm_power_x86_64.o" >&2
             ls -l build/kernel >&2 || true
             exit 1
           fi

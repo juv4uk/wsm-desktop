@@ -5,7 +5,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Status: **initial schema proposal; current revision 1.1.0**
-- Critical path: **yes** — preflight and the installer plan both consume this schema
+- Critical path: **yes** - preflight and the installer plan both consume this schema
 - Schema: [hardware-report.schema.json](../../schemas/hardware-report.schema.json)
 - Parent: [Issue #3](https://github.com/juv4uk/wsm-desktop/issues/3)
 - Work item: [Issue #5](https://github.com/juv4uk/wsm-desktop/issues/5)

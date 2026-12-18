@@ -9,13 +9,13 @@
   "commit": null,
   "ci": null,
   "environment": {
-    "runner": "sandbox п©я─п╬я■п╨я┌я┐",
+    "runner": "sandbox про╓кту",
     "arch": "x86_64",
     "os": null,
     "cpu": null,
     "virtualization": "container",
     "frequency_pinned": false,
-    "notes": "п╖п╟я│я┌п╬я┌п╟ п╫п╣ я└я√п╨я│я┐п╡п╟п╩п╟я│я▐; п╟п╠я│п╬п╩я▌я┌п╫я√ я┤п╦я│п╩п╟ п╫п╣ п©п╬я─я√п╡п╫я▌п╡п╟п╫я√ п╥ я√п╫я┬п╦п╪ п╥п╟п╩я√п╥п╬п╪"
+    "notes": "Частота не ф╕ксувалася; абсолютн╕ числа не пор╕внюван╕ з ╕ншим зал╕зом"
   },
   "toolchain": {
     "compiler": "fpc 3.3.1",
@@ -23,10 +23,10 @@
     "flags": "-Mobjfpc -O2"
   },
   "workload": {
-    "name": "kistochka-vs-fpc п╫п╟ 19 я└я√п╨я│я┌я┐я─п╟я┘",
-    "corpus": "tools/pascal/kistochka я└я√п╨я│я┌я┐я─п╦",
+    "name": "kistochka-vs-fpc на 19 ф╕кстурах",
+    "corpus": "tools/pascal/kistochka ф╕кстури",
     "files": 19,
-    "command": "31 п©я─п╬пЁя√п╫ п╫п╟ я│п╣я─я√я▌, я─п╣п╤п╦п╪п╦ я┤п╣я─пЁя┐я▌я┌я▄я│я▐ п╡я│п╣я─п╣п╢п╦п╫я√ я√п╫п╢п╣п╨я│я┐"
+    "command": "31 прог╕н на сер╕ю, режими чергуються всередин╕ ╕ндексу"
   },
   "params": {
     "repetitions": 31,
@@ -34,16 +34,16 @@
     "discarded_first_run": true
   },
   "results": [
-    { "metric": "end_to_end_ratio_fpc_over_kistochka", "value": 27.0, "unit": "x", "stat": "ratio", "state": "measured", "note": "п╪п╣п╢я√п╟п╫п╟ п©п╬ 19 я└я√п╨я│я┌я┐я─п╟я┘, я┌п╣, я┴п╬ п╠п╟я┤п╦я┌я▄ п╨п╬я─п╦я│я┌я┐п╡п╟я┤" },
-    { "metric": "same_work_ratio_fpc_cn_over_kistochka", "value": 17.8, "unit": "x", "stat": "ratio", "state": "measured", "note": "FPC п╠п╣п╥ п╩я√п╫п╨я┐п╡п╟п╫п╫я▐, -Cn" },
-    { "metric": "pure_compile_ratio_arithmetic", "value": 2.77, "unit": "x", "stat": "ratio", "state": "measured", "note": "п©я√я│п╩я▐ п╡я√п╢п╫я√п╪п╟п╫п╫я▐ я│я┌п╟я─я┌я┐, 95% CI 0.266-0.550" },
+    { "metric": "end_to_end_ratio_fpc_over_kistochka", "value": 27.0, "unit": "x", "stat": "ratio", "state": "measured", "note": "мед╕ана по 19 ф╕кстурах, те, що бачить користувач" },
+    { "metric": "same_work_ratio_fpc_cn_over_kistochka", "value": 17.8, "unit": "x", "stat": "ratio", "state": "measured", "note": "FPC без л╕нкування, -Cn" },
+    { "metric": "pure_compile_ratio_arithmetic", "value": 2.77, "unit": "x", "stat": "ratio", "state": "measured", "note": "п╕сля в╕дн╕мання старту, 95% CI 0.266-0.550" },
     { "metric": "pure_compile_ratio_records", "value": 1.4, "unit": "x", "stat": "ratio", "state": "measured", "note": "95% CI 0.671-0.871" },
     { "metric": "pure_compile_ratio_functions", "value": 1.66, "unit": "x", "stat": "ratio", "state": "measured", "note": "95% CI 0.544-0.659" },
-    { "metric": "setup_kistochka", "value": 0.43, "unit": "ms", "stat": "p50", "state": "measured", "note": "п©п╬я─п╬п╤п╫я▐ п©я─п╬пЁя─п╟п╪п╟ begin end." },
+    { "metric": "setup_kistochka", "value": 0.43, "unit": "ms", "stat": "p50", "state": "measured", "note": "порожня програма begin end." },
     { "metric": "setup_fpc", "value": 18.8, "unit": "ms", "stat": "p50", "state": "measured", "note": "end-to-end" },
-    { "metric": "setup_fpc_cn", "value": 12.3, "unit": "ms", "stat": "p50", "state": "measured", "note": "п╠п╣п╥ п╩я√п╫п╨я┐п╡п╟п╫п╫я▐" },
-    { "metric": "crossover_lines", "value": 613, "unit": "lines", "stat": null, "state": "measured", "note": "п╢п╣ п я√я│я┌п╬я┤п╨п╟ я√ FPC п╥я─я√п╡п╫я▌я▌я┌я▄я│я▐ п╥п╟ я├я√п╫п╬я▌ я─я▐п╢п╨п╟" },
-    { "metric": "cost_per_line_kistochka", "value": null, "unit": "us/line", "stat": null, "state": "partial", "note": "8.6 -> 36 п╪п╨я│/я─я▐п╢п╬п╨, п╥я─п╬я│я┌п╟я■; п╨п╡п╟п╢я─п╟я┌п╦я┤п╫п╦п╧ я┤п╩п╣п╫ 2.715e-5*L^2" }
+    { "metric": "setup_fpc_cn", "value": 12.3, "unit": "ms", "stat": "p50", "state": "measured", "note": "без л╕нкування" },
+    { "metric": "crossover_lines", "value": 613, "unit": "lines", "stat": null, "state": "measured", "note": "де К╕сточка ╕ FPC зр╕внюються за ц╕ною рядка" },
+    { "metric": "cost_per_line_kistochka", "value": null, "unit": "us/line", "stat": null, "state": "partial", "note": "8.6 -> 36 мкс/рядок, зроста╓; квадратичний член 2.715e-5*L^2" }
   ],
   "quality": {
     "files_total": 19,
@@ -54,7 +54,7 @@
   },
   "comparability": {
     "comparable_with": ["2026-12-17-kistochka-vs-fpc-remeasure"],
-    "not_comparable_reason": "п²п╣ п©п╬я─я√п╡п╫я▌п╡п╟я┌п╦ п╥ corpus-я│п╣я─я√я■я▌: я√п╫я┬п╦п╧ п╨п╬я─п©я┐я│, я√п╫я┬п╣ п╟пЁя─п╣пЁя┐п╡п╟п╫п╫я▐"
+    "not_comparable_reason": "Не пор╕внювати з corpus-сер╕╓ю: ╕нший корпус, ╕нше агрегування"
   },
   "raw": {
     "path": "docs/benchmarks/2026-12-17-kistochka-vs-fpc.md",
@@ -65,8 +65,8 @@
     "reconstructed": true,
     "source_paths": ["docs/benchmarks/2026-12-17-kistochka-vs-fpc.md"],
     "confidence": "high",
-    "notes": "п≈я√п╠я─п╟п╫п╬ п╥ п╫п╟я▐п╡п╫п╬пЁп╬ п╥п╡я√я┌я┐; commit я√ accepted/stable я┐ п╢п╤п╣я─п╣п╩я√ п╫п╣ п╡п╨п╟п╥п╟п╫я√, я┌п╬п╪я┐ null. п╖п╟я│ п╢п╬п╠п╦ п╫п╣ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╬."
+    "notes": "З╕брано з наявного зв╕ту; commit ╕ accepted/stable у джерел╕ не вказан╕, тому null. Час доби не заф╕ксовано."
   },
-  "conclusion": "п╒я─п╦ я─я√п╥п╫я√ я┤п╦я│п╩п╟ п╫п╟ п╬п╢п╫п╣ п©п╦я┌п╟п╫п╫я▐: 27x end-to-end, 17.8x п╥п╟ п╬п╢п╫п╟п╨п╬п╡п╬я≈ я─п╬п╠п╬я┌п╦, 1.4-2.8x п©я√я│п╩я▐ п╡я√п╢п╫я√п╪п╟п╫п╫я▐ я│я┌п╟я─я┌я┐. п÷п╣я─п╣п╡п╟пЁп╟ п я√я│я┌п╬я┤п╨п╦ Б─■ п╟п╪п╬я─я┌п╦п╥п╟я├я√я▐ я│я┌п╟я─я┌я┐ FPC, п╟ п╫п╣ п╢п╣я┬п╣п╡я┬п╟ п╨п╬п╪п©я√п╩я▐я├я√я▐.",
-  "next_action": "п°я√я─я▐я┌п╦ п╫п╟я┘п╦п╩, п╟ п╫п╣ п╬п╢п╫я┐ я┌п╬я┤п╨я┐; я┬я┐п╨п╟я┌п╦, я┤п╬п╪я┐ п я√я│я┌п╬я┤п╨п╟ п╢п╬я─п╬п╤я┤п╟я■ п╫п╟ я─я▐п╢п╬п╨ я√п╥ я─п╬п╥п╪я√я─п╬п╪"
+  "conclusion": "Три р╕зн╕ числа на одне питання: 27x end-to-end, 17.8x за однаково╖ роботи, 1.4-2.8x п╕сля в╕дн╕мання старту. Перевага К╕сточки - амортизац╕я старту FPC, а не дешевша комп╕ляц╕я.",
+  "next_action": "М╕ряти нахил, а не одну точку; шукати, чому К╕сточка дорожча╓ на рядок ╕з розм╕ром"
 }
