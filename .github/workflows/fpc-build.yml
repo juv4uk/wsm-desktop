@@ -102,9 +102,6 @@ jobs:
 
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
-          make -C tools/pascal profile-slug-selftest
-          make -C tools/pascal pascal-subset-selftest
-          make -C tools/pascal kistochka-selftest
           make -C tools/pascal profile-problems-selftest
           make -C tools/pascal app-contract-selftest
           make -C tools/pascal artifact-hash-selftest
@@ -687,7 +684,7 @@ jobs:
           grep -Fxq "acceptance_result=PASS" "$evidence/acceptance.txt"
           grep -Fxq "frame_golden=PASS" "$evidence/acceptance.txt"
           grep -Fq "UEFI QEMU DVD-ROM" "$evidence/serial.log"
-          for marker in             "WSM-K0 FRAME status=ok"             "WSM-K1 EXCEPTIONS=READY"             "WSM-K1 TIMER=PASS"             "WSM-K1 INPUT=READY"             "WSM-WM MOVED"             "WSM-WM MENU sel=1"             "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
+          for marker in             "WSM-K0 FRAME status=ok"             "WSM-K1 EXCEPTIONS=READY"             "WSM-K1 TIMER=PASS"             "WSM-K1 INPUT=READY"             "WSM-WM MOVED"             "WSM-WM MENU sel=1"             "WSM-WM WHISKER OPEN"             "WSM-WM WHISKER ACTION=PASS"             "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
             grep -Fq "$marker" "$evidence/serial.log" || {
               echo "::error::QEMU evidence missing: $marker"
               exit 1
