@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷п╬п╠я┐п╢п╬п╡п╟ п╨я─п╬п╨я√п╡ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ я┤п╣я─п╣п╥ п╫п╟я▐п╡п╫п╦п╧ я│п╦я│я┌п╣п╪п╫п╦п╧ TDialog.
+{ Побудова крок╕в ╕нсталятора через наявний системний TDialog.
 
-  п°п╬п╢я┐п╩я▄ п╥п╟п©п╬п╡п╫я▌я■ TDialog п╥п╟я│п╬п╠п╟п╪п╦ vy_ctrl. п║п╟п╪п╬я│я┌я√п╧п╫п╬пЁп╬ п╡я√п╨п╫п╟,
-  п╪п╟п╩я▌п╡п╟п╫п╫я▐, я├п╦п╨п╩я┐ п©п╬п╢я√п╧, я┤п╦я┌п╟п╫п╫я▐ я└п╟п╧п╩я√п╡ я√ п╥п╟п©я┐я│п╨я┐ п╨п╬п╪п╟п╫п╢ я┌я┐я┌ п╫п╣п╪п╟я■.
-  п▓п╩п╟я│п╫п╦п╨ п╡я√п╨п╫п╟ Б─■ я│п╦я│я┌п╣п╪п╟ б╚п▓п╦я┬п╫я▐б╩; п╡п╬п╫п╟ п╡я√п╢п╨я─п╦п╡п╟я■ п╢я√п╟п╩п╬пЁ я┤п╣я─п╣п╥ WmAddDialog.
+  Модуль заповню╓ TDialog засобами vy_ctrl. Самост╕йного в╕кна,
+  малювання, циклу под╕й, читання файл╕в ╕ запуску команд тут нема╓.
+  Власник в╕кна - система "Вишня"; вона в╕дкрива╓ д╕алог через WmAddDialog.
 
-  п■п╬п╡пЁя√ я│п©п╦я│п╨п╦ п╢п╦я│п╨я√п╡ п╬п╠п╪п╣п╤п╣п╫я√ я│я┌п╬я─я√п╫п╨п╟п╪п╦ п©п╬ 14 я─я▐п╢п╨я√п╡; я│п╟п╪ я│п©п╦я│п╬п╨ п╫я√п╨п╬п╩п╦
-  п╫п╣ п©п╣я─п╣п╡п╦я┴я┐я■ я│п╦я│я┌п╣п╪п╫п╦п╧ п╩я√п╪я√я┌ 16 я─я▐п╢п╨я√п╡ п©п╬ 47 п╠п╟п╧я┌.
+  Довг╕ списки диск╕в обмежен╕ стор╕нками по 14 рядк╕в; сам список н╕коли
+  не перевищу╓ системний л╕м╕т 16 рядк╕в по 47 байт.
 }
 {$mode objfpc}{$H+}
 unit vy_install_dlg;
@@ -46,7 +46,7 @@ function InstallerDialogSelfTest(out Failures: string): Boolean;
 implementation
 
 const
-  TextMaxW = 360;      { п╡п╦п╢п╦п╪п╟ я┬п╦я─п╦п╫п╟ п╢я√п╟п╩п╬пЁя┐ 380 п╠п╣п╥ п©п╬п╩я√п╡ }
+  TextMaxW = 360;      { видима ширина д╕алогу 380 без пол╕в }
 
 function ShortText(const S: string; MaxBytes: LongInt): string;
 var
@@ -61,9 +61,9 @@ begin
   Result := Copy(S, 1, N);
 end;
 
-{ п÷я√п╢п©п╦я│ п╫п╣ п╡я┌я─п╟я┤п╟я■ я│п╩я√п╡: п╣п╩п╣п╪п╣п╫я┌ я┌я─п╦п╪п╟я■ п╩п╦я┬п╣ 63 п╠п╟п╧я┌п╦ (п╠п╩п╦п╥я▄п╨п╬ 30 п╩я√я┌п╣я─), я┌п╬п╤ п╢п╬п╡я┬п╦п╧ я┌п╣п╨я│я┌
-  п©п╣я─п╣п╫п╬я│п╦я┌я▄я│я▐ п╫п╟ п╢я─я┐пЁп╦п╧ я─я▐п╢п╬п╨ (п╫п╟ 10 п©я√п╨я│п╣п╩я√п╡ п╫п╦п╤я┤п╣) п©п╬ п╬я│я┌п╟п╫п╫я▄п╬п╪я┐ п©я─п╬п╠я√п╩я┐, п╟ я┌п╣, я┴п╬ п╫п╣ п╡п╪я√я│я┌п╦п╩п╬я│я▐
-  п╧ я┌п╟п╪, я│п╨п╬я─п╬я┤я┐я■я┌я▄я│я▐ п╥ б╚...б╩. п═п╟п╫я√я┬п╣ п╢п╬п╡пЁп╣ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ я─я√п╥п╟п╩п╬я│я▐ п╪п╬п╡я┤п╨п╦, п╫п╟п╡я√я┌я▄ п©п╬я│п╣я─п╣п╢ п╩я√я┌п╣я─п╦. }
+{ П╕дпис не втрача╓ сл╕в: елемент трима╓ лише 63 байти (близько 30 л╕тер), тож довший текст
+  переноситься на другий рядок (на 10 п╕ксел╕в нижче) по останньому проб╕лу, а те, що не вм╕стилося
+  й там, скорочу╓ться з "...". Ран╕ше довге пов╕домлення р╕залося мовчки, нав╕ть посеред л╕тери. }
 procedure Lbl(var Dlg: TDialog; X, Y: LongInt; const S: string);
 const
   Per = 62;
@@ -97,8 +97,8 @@ end;
 function InstallerReportEvidenceMatches(const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): Boolean;
 begin
-  { п╕п╣ п╥п╡я√я─п╣п╫п╫я▐ provenance, п╫п╣ п©п╬п╡я┌п╬я─п╫п╟ п╡п╟п╩я√п╢п╟я├я√я▐ report.
-    Backend result п╪п╟я■ я│я┌п╬я│я┐п╡п╟я┌п╦я│я▐ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ report я√ schema, я┴п╬ п╧ snapshot. }
+  { Це зв╕рення provenance, не повторна вал╕дац╕я report.
+    Backend result ма╓ стосуватися того самого report ╕ schema, що й snapshot. }
   Result :=
     (Trim(Hw.ReportId) <> '') and
     (Trim(Ev.ReportId) <> '') and
@@ -111,7 +111,7 @@ end;
 function InstallerProfileEvidenceMatches(const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): Boolean;
 begin
-  { пёп╫п╦п╨п╫я┐я┌п╦ п╥п╟я│я┌п╬я│я┐п╡п╟п╫п╫я▐ п╡п╟п╩я√п╢п╬п╡п╟п╫п╬пЁп╬ evidence я√п╫я┬п╬пЁп╬ п©я─п╬я└я√п╩я▌. }
+  { Уникнути застосування вал╕дованого evidence ╕ншого проф╕лю. }
   Result :=
     (Ev.ProfileSelected = (Trim(Hw.ProfileSlug) <> '')) and
     (Ev.ProfileSlug = Hw.ProfileSlug) and
@@ -124,24 +124,24 @@ var
   Index: LongInt;
 begin
   if not InstallerReportEvidenceMatches(Hw, Ev) then
-    Exit('п÷п╣я─п╣п╢п╟п╫я√ п╢п╬п╨п╟п╥п╦ п╫п╟п╩п╣п╤п╟я┌я▄ я√п╫я┬п╬п╪я┐ п╥п╡я√я┌я┐ п╟п╠п╬ п╡п╣я─я│я√я≈ я│я┘п╣п╪п╦.');
+    Exit('Передан╕ докази належать ╕ншому зв╕ту або верс╕╖ схеми.');
   if not InstallerProfileEvidenceMatches(Hw, Ev) then
-    Exit('п÷п╣я─п╣п╢п╟п╫я√ п╢п╬п╨п╟п╥п╦ п╫п╟п╩п╣п╤п╟я┌я▄ я√п╫я┬п╬п╪я┐ п╟п©п╟я─п╟я┌п╫п╬п╪я┐ п©я─п╬я└я√п╩я▌.');
+    Exit('Передан╕ докази належать ╕ншому апаратному проф╕лю.');
   Index := Hw.SelectedDiskIndex;
   if Index < 0 then
-    Exit('п╕я√п╩я▄п╬п╡п╦п╧ п╢п╦я│п╨ п╫п╣ п╬п╠я─п╟п╫п╬.');
+    Exit('Ц╕льовий диск не обрано.');
   if Index > High(Hw.Disks) then
-    Exit('п├п╫п╢п╣п╨я│ я├я√п╩я▄п╬п╡п╬пЁп╬ п╢п╦я│п╨п╟ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ п╥п╫я√п╪п╨п╟ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐.');
+    Exit('╤ндекс ц╕льового диска поза межами зн╕мка обладнання.');
   if not Hw.Disks[Index].IdentityEvaluated then
-    Exit('п├п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╡п╦п╠я─п╟п╫п╬пЁп╬ п╢п╦я│п╨п╟ п╫п╣ п╬я├я√п╫п╣п╫п╬.');
+    Exit('╤дентичн╕сть вибраного диска не оц╕нено.');
   if Hw.Disks[Index].Removable then
-    Exit('п≈п╫я√п╪п╫п╦п╧ п╫п╬я│я√п╧ п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ я├я√п╩я▄п╬п╡п╦п╪ п╢п╦я│п╨п╬п╪.');
+    Exit('Зн╕мний нос╕й не може бути ц╕льовим диском.');
   if not Hw.Disks[Index].IdentityMatched then
-    Exit('п├п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╡п╦п╠я─п╟п╫п╬пЁп╬ п╢п╦я│п╨п╟ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п©я─п╬я└я√п╩п╣п╪.');
+    Exit('╤дентичн╕сть вибраного диска не зб╕га╓ться з проф╕лем.');
   if not Ev.TargetIdentityCaptured then
-    Exit('п║п╦я│я┌п╣п╪п╟ я┴п╣ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╦п╩п╟ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╡п╦п╠я─п╟п╫п╬пЁп╬ п╢п╦я│п╨п╟.');
+    Exit('Система ще не п╕дтвердила ╕дентичн╕сть вибраного диска.');
   if Ev.SelectedDiskIndex <> Hw.SelectedDiskIndex then
-    Exit('п■п╬п╨п╟п╥ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√ п╫п╟п╩п╣п╤п╦я┌я▄ я√п╫я┬п╬п╪я┐ п╢п╦я│п╨я┐.');
+    Exit('Доказ ╕дентичност╕ належить ╕ншому диску.');
   Result := '';
 end;
 
@@ -208,45 +208,45 @@ begin
     isHardware:
       begin
         if Hw.Report = hrsMissing then
-          Result := 'п≈п╡я√я┌ wsm-hwcheck п╡я√п╢я│я┐я┌п╫я√п╧.'
+          Result := 'Зв╕т wsm-hwcheck в╕дсутн╕й.'
         else if Hw.Report <> hrsFresh then
-          Result := 'п≈п╡я√я┌ wsm-hwcheck п╥п╟я│я┌п╟я─я√п╡ п╟п╠п╬ п╫п╣ п©я─п╬п╧я┬п╬п╡ п©п╣я─п╣п╡я√я─п╨я┐.'
+          Result := 'Зв╕т wsm-hwcheck застар╕в або не пройшов перев╕рку.'
         else if Trim(Hw.ReportId) = '' then
-          Result := 'п≈п╡я√я┌ wsm-hwcheck п╫п╣ п╪п╟я■ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╟.'
+          Result := 'Зв╕т wsm-hwcheck не ма╓ ╕дентиф╕катора.'
         else if Trim(Ev.ReportId) = '' then
-          Result := 'п║п╦я│я┌п╣п╪п╟ п©п╣я─п╣п╡я√я─п╨п╦ п╫п╣ п©п╣я─п╣п╢п╟п╩п╟ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╥п╡я√я┌я┐.'
+          Result := 'Система перев╕рки не передала ╕дентиф╕катор зв╕ту.'
         else if Ev.ReportId <> Hw.ReportId then
-          Result := 'п÷п╣я─п╣п╢п╟п╫я√ п╢п╬п╨п╟п╥п╦ п╫п╟п╩п╣п╤п╟я┌я▄ я√п╫я┬п╬п╪я┐ п╥п╡я√я┌я┐.'
+          Result := 'Передан╕ докази належать ╕ншому зв╕ту.'
         else if Ev.ReportSchemaVersion <> Hw.SchemaVersion then
-          Result := 'п÷п╣я─п╣п╢п╟п╫я√ п╢п╬п╨п╟п╥п╦ п╫п╟п╩п╣п╤п╟я┌я▄ я√п╫я┬я√п╧ п╡п╣я─я│я√я≈ я│я┘п╣п╪п╦ п╥п╡я√я┌я┐.'
+          Result := 'Передан╕ докази належать ╕нш╕й верс╕╖ схеми зв╕ту.'
         else if not InstallerReportEvidenceMatches(Hw, Ev) then
-          Result := 'п÷п╣я─п╣п╢п╟п╫я√ п╢п╬п╨п╟п╥п╦ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤я┐я▌я┌я▄ п©п╬я┌п╬я┤п╫п╦п╧ п╥п╡я√я┌.'
+          Result := 'Передан╕ докази не п╕дтверджують поточний зв╕т.'
         else
         begin
           Result := HwBlockReason(Hw);
           if Result = '' then
-            Result := 'п≈п╡я√я┌ п©я─п╬ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬.';
+            Result := 'Зв╕т про обладнання не п╕дтверджено.';
         end;
       end;
     isProfile:
       begin
         if not InstallerReportEvidenceMatches(Hw, Ev) then
-          Result := 'п÷п╣я─п╣п╢п╟п╫я√ п╢п╬п╨п╟п╥п╦ п╫п╟п╩п╣п╤п╟я┌я▄ я√п╫я┬п╬п╪я┐ п╥п╡я√я┌я┐ п╟п╠п╬ п╡п╣я─я│я√я≈ я│я┘п╣п╪п╦.'
+          Result := 'Передан╕ докази належать ╕ншому зв╕ту або верс╕╖ схеми.'
         else if not InstallerProfileEvidenceMatches(Hw, Ev) then
-          Result := 'п÷п╣я─п╣п╢п╟п╫я√ п╢п╬п╨п╟п╥п╦ п╫п╟п╩п╣п╤п╟я┌я▄ я√п╫я┬п╬п╪я┐ п╟п©п╟я─п╟я┌п╫п╬п╪я┐ п©я─п╬я└я√п╩я▌.'
+          Result := 'Передан╕ докази належать ╕ншому апаратному проф╕лю.'
         else if not Ev.ProfileSelected then
-          Result := 'п÷я─п╬я└я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬ Б─■ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╫п╣ п╬я├я√п╫п╣п╫п╬ п╢п╩я▐ я├я▄п╬пЁп╬ п©я─п╬я└я√п╩я▌.'
+          Result := 'Проф╕ль не обрано - обладнання не оц╕нено для цього проф╕лю.'
         else if Ev.ProfileState <> ipsValidated then
           Result := InstallerProfileStateText(Ev.ProfileState)
         else if not Ev.ProfileMatchesReport then
-          Result := 'п÷я─п╬я└я√п╩я▄ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п©п╬я┌п╬я┤п╫п╦п╪ п╥п╡я√я┌п╬п╪.'
+          Result := 'Проф╕ль не зб╕га╓ться з поточним зв╕том.'
         else
-          Result := 'п²п╣п╪п╟я■ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╦я┘ п╢п╬п╨п╟п╥я√п╡ п©я─п╬я└я√п╩я▌.';
+          Result := 'Нема╓ п╕дтверджених доказ╕в проф╕лю.';
       end;
     isTarget:
       begin
         if not InstallerEvidenceAllowsDownstream(Ev) then
-          Result := 'п÷я─п╬я└я√п╩я▄ п╫п╣ п©я─п╬п╧я┬п╬п╡ п©п╣я─п╣п╡я√я─п╨я┐ п╢п╬п╨п╟п╥я√п╡ я√ п╥я√я│я┌п╟п╡п╩п╣п╫п╫я▐.'
+          Result := 'Проф╕ль не пройшов перев╕рку доказ╕в ╕ з╕ставлення.'
         else
           Result := InstallerSelectedDiskBlockReason(Hw, Ev);
       end;
@@ -255,23 +255,23 @@ begin
         if not InstallerSelectedDiskEvidenceReady(Hw, Ev) then
           Result := InstallerSelectedDiskBlockReason(Hw, Ev)
         else
-          Result := 'п÷п╣я─п╣п╡я√я─п╣п╫п╦п╧ п©п╩п╟п╫ я─п╬п╥п╪я√я┌п╨п╦ я┴п╣ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬.';
+          Result := 'Перев╕рений план розм╕тки ще не передано.';
       end;
     isConsent:
       begin
         if not InstallerSelectedDiskEvidenceReady(Hw, Ev) then
           Result := InstallerSelectedDiskBlockReason(Hw, Ev)
         else if Trim(Ev.PlanDigest) = '' then
-          Result := 'п²п╣п╪п╟я■ п╡я√п╢п╠п╦я┌п╨п╟ п©п╩п╟п╫я┐.'
+          Result := 'Нема╓ в╕дбитка плану.'
         else if Trim(Ev.ConsentStepPurpose) = '' then
-          Result := 'п²п╣п╪п╟я■ п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ п╨я─п╬п╨я┐ п╥пЁп╬п╢п╦.'
+          Result := 'Нема╓ призначення кроку згоди.'
         else if Trim(Ev.ConsentStepDigest) = '' then
-          Result := 'п²п╣п╪п╟я■ п╡я√п╢п╠п╦я┌п╨п╟ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ п╨я─п╬п╨я┐ п╥пЁп╬п╢п╦.'
+          Result := 'Нема╓ в╕дбитка конкретного кроку згоди.'
         else
-          Result := 'п÷п╣я─п╣п╢я┐п╪п╬п╡п╦ п╬пЁп╩я▐п╢я┐ п╥пЁп╬п╢п╦ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬.';
+          Result := 'Передумови огляду згоди не п╕дтверджено.';
       end;
     isSummary:
-      Result := 'п╕п╣ п╬я│я┌п╟п╫п╫я√п╧ п╨я─п╬п╨.';
+      Result := 'Це останн╕й крок.';
   end;
 end;
 
@@ -282,28 +282,28 @@ begin
   case Command of
     icBack:
       if Step = isHardware then
-        Result := 'п╕п╣ п©п╣я─я┬п╦п╧ п╨я─п╬п╨.'
+        Result := 'Це перший крок.'
       else
         Result := '';
     icNext:
       Result := InstallerNextBlockReason(Step, Hw, Ev);
     icCancel:
       if Step = isSummary then
-        Result := 'п║п╣п╟п╫я│ п©п╣я─п╣пЁп╩я▐п╢я┐ п╥п╟п╡п╣я─я┬п╣п╫п╬.'
+        Result := 'Сеанс перегляду завершено.'
       else
         Result := '';
     icPreview:
       if not Ev.ReportPresent then
-        Result := 'п≈п╡я√я┌ wsm-hwcheck п╢п╩я▐ п©п╣я─п╣пЁп╩я▐п╢я┐ п╡я√п╢я│я┐я┌п╫я√п╧.'
+        Result := 'Зв╕т wsm-hwcheck для перегляду в╕дсутн╕й.'
       else
         Result := '';
     icJournal:
       if not Ev.JournalAvailable then
-        Result := 'п║п╦я│я┌п╣п╪п╟ п©п╣я─п╣п╡я√я─п╨п╦ п╫п╣ п╫п╟п╢п╟п╩п╟ п╤я┐я─п╫п╟п╩ п╢п╩я▐ я┤п╦я┌п╟п╫п╫я▐.'
+        Result := 'Система перев╕рки не надала журнал для читання.'
       else
         Result := '';
   else
-    Result := 'п п╬п╪п╟п╫п╢п╟ п╫п╣п╢п╬я│я┌я┐п©п╫п╟ п╫п╟ я├я▄п╬п╪я┐ п╨я─п╬я├я√.';
+    Result := 'Команда недоступна на цьому кроц╕.';
   end;
 end;
 
@@ -341,7 +341,7 @@ begin
   PageCount := InstallerDiskPageCount(Hw);
   if PageCount = 0 then
   begin
-    Lbl(Dlg, 4, Y, 'п■п╦я│п╨п╦: п╢п╟п╫п╦я┘ п╫п╣п╪п╟я■ Б─■ п╫п╣ п╬я├я√п╫п╣п╫п╬.');
+    Lbl(Dlg, 4, Y, 'Диски: даних нема╓ - не оц╕нено.');
     Exit;
   end;
 
@@ -356,36 +356,36 @@ begin
 
   ListIndex := DlgList(Dlg, 4, Y, 350, 112);
   if ListIndex >= 0 then
-    Dlg.Ctl[ListIndex].Sel := -1; { п²п╣п╪п╟я■ п©п╬я┤п╟я┌п╨п╬п╡п╬я≈ я├я√п╩я√ п╠п╣п╥ п╢я√я≈ п╩я▌п╢п╦п╫п╦. }
+    Dlg.Ctl[ListIndex].Sel := -1; { Нема╓ початково╖ ц╕л╕ без д╕╖ людини. }
   for I := First to Last do
   begin
-    { п═я▐п╢п╬п╨ я│п©п╦я│п╨я┐ п╬п╠п╪п╣п╤п╣п╫п╦п╧ 47 п╠п╟п╧я┌п╟п╪п╦ (п╨п╦я─п╦п╩п╦я├я▐ 2 п╠п╟п╧я┌п╦): п╠п╣п╥ б╚/dev/б╩ я√ п╥ п╨п╬я─п╬я┌п╨п╦п╪п╦ я│п╩п╬п╡п╟п╪п╦,
-      я┴п╬п╠ я│я┌п╟п╫ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√ п╫п╣ п╬п╠я─я√п╥п╟п╡я│я▐. }
+    { Рядок списку обмежений 47 байтами (кирилиця 2 байти): без "/dev/" ╕ з короткими словами,
+      щоб стан ╕дентичност╕ не обр╕зався. }
     Item := Hw.Disks[I].Name;
     if Copy(Item, 1, 5) = '/dev/' then
       Item := Copy(Item, 6, Length(Item));
     Item := Item + ' ' + Hw.Disks[I].Model;
     if Hw.Disks[I].Removable then
-      Item := Item + ' п╥п╫я√п╪п╫п╦п╧';
+      Item := Item + ' зн╕мний';
     if not Hw.Disks[I].IdentityEvaluated then
-      Item := Item + ' п╫п╣ п╬я├я√п╫п╣п╫п╬'
+      Item := Item + ' не оц╕нено'
     else if Hw.Disks[I].IdentityMatched then
-      Item := Item + ' п╥п╠я√пЁп╟я■я┌я▄я│я▐'
+      Item := Item + ' зб╕га╓ться'
     else
-      Item := Item + ' п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐';
+      Item := Item + ' не зб╕га╓ться';
     if I = Hw.SelectedDiskIndex then
-      Item := 'Б°⌠ ' + Item;
+      Item := '+ ' + Item;
     DlgListAdd(Dlg, ListIndex, ShortText(Item, 47));
   end;
 
   if (Hw.SelectedDiskIndex >= First) and (Hw.SelectedDiskIndex <= Last) then
     Dlg.Ctl[ListIndex].Sel := Hw.SelectedDiskIndex - First;
-  Lbl(Dlg, 240, Y + 116, Format('п║я┌п╬я─я√п╫п╨п╟ %d я√п╥ %d',
+  Lbl(Dlg, 240, Y + 116, Format('Стор╕нка %d ╕з %d',
     [DiskPage + 1, PageCount]));
   if DiskPage > 0 then
-    DlgButton(Dlg, 4, Y + 130, 72, 'п÷п╬п©п╣я─п╣п╢п╫я√', InstCmdDiskPrev, False);
+    DlgButton(Dlg, 4, Y + 130, 72, 'Попередн╕', InstCmdDiskPrev, False);
   if DiskPage + 1 < PageCount then
-    DlgButton(Dlg, 82, Y + 130, 72, 'п²п╟я│я┌я┐п©п╫я√', InstCmdDiskNext, False);
+    DlgButton(Dlg, 82, Y + 130, 72, 'Наступн╕', InstCmdDiskNext, False);
 end;
 
 procedure AddActionButtons(var Dlg: TDialog; Step: TInstallerStep;
@@ -409,17 +409,17 @@ begin
     begin
       BlockReason := InstallerNextBlockReason(Step, Hw, Ev);
       if (Step = isHardware) or (Step = isTarget) then
-        Lbl(Dlg, 4, 210, ShortText('п■п╟п╩я√ п╡п╦п╪п╨п╫п╣п╫п╬: ' + BlockReason, 110))
+        Lbl(Dlg, 4, 210, ShortText('Дал╕ вимкнено: ' + BlockReason, 110))
       else
-        Lbl(Dlg, 4, 188, ShortText('п■п╟п╩я√ п╡п╦п╪п╨п╫п╣п╫п╬: ' + BlockReason, 110));
+        Lbl(Dlg, 4, 188, ShortText('Дал╕ вимкнено: ' + BlockReason, 110));
     end;
   end;
 
-  { п÷п╬п©п╣я─п╣п╢п╫я√п╧ п©п╣я─п╣пЁп╩я▐п╢ я√ п╤я┐я─п╫п╟п╩ Б─■ п╬п╨я─п╣п╪я√ read-only п╨п╬п╪п╟п╫п╢п╦. }
+  { Попередн╕й перегляд ╕ журнал - окрем╕ read-only команди. }
   if Ev.ReportPresent then
-    DlgButton(Dlg, 108, 236, 78, 'п÷п╣я─п╣пЁп╩я▐п╢', InstCmdPreview, False);
+    DlgButton(Dlg, 108, 236, 78, 'Перегляд', InstCmdPreview, False);
   if Ev.JournalAvailable then
-    DlgButton(Dlg, 190, 236, 78, 'п√я┐я─п╫п╟п╩', InstCmdJournal, False);
+    DlgButton(Dlg, 190, 236, 78, 'Журнал', InstCmdJournal, False);
 
   if Step <> isSummary then
   begin
@@ -431,7 +431,7 @@ begin
   end
   else
   begin
-    { п÷я√п╢я│я┐п╪п╬п╨ п╫п╣ п╪п╟я■ п╨п╬п╪п╟п╫п╢п╦ б╚п║п╨п╟я│я┐п╡п╟я┌п╦б╩: Esc п©п╬п╡п╣я─я┌п╟я■ п╢п╬ п©п╣я─п╣пЁп╩я▐п╢я┐ п╥пЁп╬п╢п╦. }
+    { П╕дсумок не ма╓ команди "Скасувати": Esc поверта╓ до перегляду згоди. }
     Dlg.CancelCmd := InstCmdBack;
     if BackIndex >= 0 then
       Dlg.Focus := BackIndex;
@@ -441,34 +441,34 @@ end;
 function BuildHardware(var Dlg: TDialog; const Hw: THwSnapshot;
   DiskPage: LongInt): LongInt;
 begin
-  Lbl(Dlg, 4, 4, 'п·п╠п╩п╟п╢п╫п╟п╫п╫я▐');
+  Lbl(Dlg, 4, 4, 'Обладнання');
   if Trim(Hw.CpuModel) = '' then
-    Lbl(Dlg, 4, 15, 'п÷я─п╬я├п╣я│п╬я─: п╫п╣ п╬я├я√п╫п╣п╫п╬')
+    Lbl(Dlg, 4, 15, 'Процесор: не оц╕нено')
   else
-    Lbl(Dlg, 4, 15, ShortText('п÷я─п╬я├п╣я│п╬я─: ' + Hw.CpuModel, 100));
+    Lbl(Dlg, 4, 15, ShortText('Процесор: ' + Hw.CpuModel, 100));
   if Hw.MemoryMiB <= 0 then
-    Lbl(Dlg, 4, 26, 'п÷п╟п╪''я▐я┌я▄: п╫п╣ п╬я├я√п╫п╣п╫п╬')
+    Lbl(Dlg, 4, 26, 'Пам''ять: не оц╕нено')
   else
-    Lbl(Dlg, 4, 26, Format('п÷п╟п╪''я▐я┌я▄: %d п°я√п▒', [Hw.MemoryMiB]));
+    Lbl(Dlg, 4, 26, Format('Пам''ять: %d М╕Б', [Hw.MemoryMiB]));
   if Trim(Hw.Firmware) = '' then
-    Lbl(Dlg, 4, 37, 'п÷я─п╬я┬п╦п╡п╨п╟: п╫п╣ п╬я├я√п╫п╣п╫п╬')
+    Lbl(Dlg, 4, 37, 'Прошивка: не оц╕нено')
   else
-    Lbl(Dlg, 4, 37, ShortText('п÷я─п╬я┬п╦п╡п╨п╟: ' + Hw.Firmware, 100));
+    Lbl(Dlg, 4, 37, ShortText('Прошивка: ' + Hw.Firmware, 100));
   case Hw.Report of
     hrsFresh:
-      Lbl(Dlg, 4, 48, ShortText('п≈п╡я√я┌ wsm-hwcheck: я│п╡я√п╤п╦п╧; ' + Hw.ReportId, 100));
+      Lbl(Dlg, 4, 48, ShortText('Зв╕т wsm-hwcheck: св╕жий; ' + Hw.ReportId, 100));
     hrsStale:
-      Lbl(Dlg, 4, 48, 'п≈п╡я√я┌ wsm-hwcheck: п╥п╟я│я┌п╟я─я√п╩п╦п╧');
+      Lbl(Dlg, 4, 48, 'Зв╕т wsm-hwcheck: застар╕лий');
     hrsMissing:
-      Lbl(Dlg, 4, 48, 'п≈п╡я√я┌ п╡я√п╢я│я┐я┌п╫я√п╧: п╫п╣ п╬я├я√п╫п╣п╫п╬');
+      Lbl(Dlg, 4, 48, 'Зв╕т в╕дсутн╕й: не оц╕нено');
   end;
   if (Trim(Hw.SchemaVersion) = '') and (Trim(Hw.ReportSource) = '') then
-    Lbl(Dlg, 4, 59, 'п║я┘п╣п╪п╟ я┌п╟ п╢п╤п╣я─п╣п╩п╬: п╫п╣ п╬я├я√п╫п╣п╫п╬')
+    Lbl(Dlg, 4, 59, 'Схема та джерело: не оц╕нено')
   else if Trim(Hw.SchemaVersion) = '' then
-    Lbl(Dlg, 4, 59, ShortText('п■п╤п╣я─п╣п╩п╬: ' + Hw.ReportSource, 100))
+    Lbl(Dlg, 4, 59, ShortText('Джерело: ' + Hw.ReportSource, 100))
   else
-    Lbl(Dlg, 4, 59, ShortText('п║я┘п╣п╪п╟: ' + Hw.SchemaVersion +
-      '; п╢п╤п╣я─п╣п╩п╬: ' + Hw.ReportSource, 100));
+    Lbl(Dlg, 4, 59, ShortText('Схема: ' + Hw.SchemaVersion +
+      '; джерело: ' + Hw.ReportSource, 100));
   AddDiskList(Dlg, Hw, DiskPage, 76);
   Result := Dlg.Count;
 end;
@@ -476,46 +476,46 @@ end;
 function BuildProfile(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  Lbl(Dlg, 4, 4, 'п÷я─п╬я└я√п╩я▄');
-  Lbl(Dlg, 4, 18, 'п║я┌п╟п╫: ' + InstallerProfileStateText(Ev.ProfileState));
-  Lbl(Dlg, 4, 32, ShortText('п÷я─п╬я└я√п╩я▄: ' + Ev.ProfileSlug, 100));
-  Lbl(Dlg, 4, 46, ShortText('п▓я√п╢п╠п╦я┌п╬п╨ п╢п╤п╣я─п╣п╩п╟ п╢п╬п╨п╟п╥я√п╡: ' + Ev.ProfileSourceDigest, 100));
-  Lbl(Dlg, 4, 60, ShortText('п≈я√я│я┌п╟п╡п╩п╣п╫п╫я▐: ' + Ev.ProfileMatchDetails, 100));
+  Lbl(Dlg, 4, 4, 'Проф╕ль');
+  Lbl(Dlg, 4, 18, 'Стан: ' + InstallerProfileStateText(Ev.ProfileState));
+  Lbl(Dlg, 4, 32, ShortText('Проф╕ль: ' + Ev.ProfileSlug, 100));
+  Lbl(Dlg, 4, 46, ShortText('В╕дбиток джерела доказ╕в: ' + Ev.ProfileSourceDigest, 100));
+  Lbl(Dlg, 4, 60, ShortText('З╕ставлення: ' + Ev.ProfileMatchDetails, 100));
   if Length(Hw.KnownLimitations) > 0 then
-    Lbl(Dlg, 4, 76, ShortText('п·п╠п╪п╣п╤п╣п╫п╫я▐: ' + Hw.KnownLimitations[0], 100));
+    Lbl(Dlg, 4, 76, ShortText('Обмеження: ' + Hw.KnownLimitations[0], 100));
   if Length(Hw.NotAssessed) > 0 then
-    Lbl(Dlg, 4, 90, ShortText('п²п╣ п╬я├я√п╫п╣п╫п╬: ' + Hw.NotAssessed[0], 100));
+    Lbl(Dlg, 4, 90, ShortText('Не оц╕нено: ' + Hw.NotAssessed[0], 100));
   if Hw.ProfileEvidenceSource <> '' then
-    Lbl(Dlg, 4, 212, ShortText('п■п╤п╣я─п╣п╩п╬ п╢п╬п╨п╟п╥я√п╡: ' + Hw.ProfileEvidenceSource, 110))
+    Lbl(Dlg, 4, 212, ShortText('Джерело доказ╕в: ' + Hw.ProfileEvidenceSource, 110))
   else
-    Lbl(Dlg, 4, 212, 'п■п╤п╣я─п╣п╩п╬ п╢п╬п╨п╟п╥я√п╡: п╥п╡я√я┌ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ я√ п©я─п╬я└я√п╩я▄.');
+    Lbl(Dlg, 4, 212, 'Джерело доказ╕в: зв╕т обладнання ╕ проф╕ль.');
   Result := Dlg.Count;
 end;
 
 function BuildTarget(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence; DiskPage: LongInt): LongInt;
 begin
-  Lbl(Dlg, 4, 4, 'п╕я√п╩я▄ (п╢п╦я│п╨) Б─■ п╩п╦я┬п╣ п©п╣я─п╣пЁп╩я▐п╢');
-  Lbl(Dlg, 4, 18, Format('п÷я─п╦п╢п╟я┌п╫п╦я┘ п╫п╣п╥п╫я√п╪п╫п╦я┘ п╢п╦я│п╨я√п╡: %d',
+  Lbl(Dlg, 4, 4, 'Ц╕ль (диск) - лише перегляд');
+  Lbl(Dlg, 4, 18, Format('Придатних незн╕мних диск╕в: %d',
     [HwUsableDiskCount(Hw)]));
   if HwSelectedDiskAvailable(Hw) then
   begin
-    Lbl(Dlg, 4, 32, ShortText('п·п╠я─п╟п╫п╬: ' +
+    Lbl(Dlg, 4, 32, ShortText('Обрано: ' +
       Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
       Hw.Disks[Hw.SelectedDiskIndex].Model, 100));
     if InstallerSelectedDiskEvidenceReady(Hw, Ev) then
-      Lbl(Dlg, 4, 46, 'п├п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╢п╦я│п╨п╟ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬')
+      Lbl(Dlg, 4, 46, '╤дентичн╕сть диска п╕дтверджено')
     else if Ev.TargetIdentityCaptured then
       Lbl(Dlg, 4, 46, ShortText(
         InstallerSelectedDiskBlockReason(Hw, Ev), 100))
     else
-      Lbl(Dlg, 4, 46, 'п├п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╢п╦я│п╨п╟ п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬');
+      Lbl(Dlg, 4, 46, '╤дентичн╕сть диска не перев╕рено');
   end
   else if Hw.SelectedDiskIndex < 0 then
-    Lbl(Dlg, 4, 32, 'п╕я√п╩я▄п╬п╡п╦п╧ п╢п╦я│п╨ я┴п╣ п╫п╣ п╬п╠я─п╟п╫п╬')
+    Lbl(Dlg, 4, 32, 'Ц╕льовий диск ще не обрано')
   else
-    Lbl(Dlg, 4, 32, 'п╕я√п╩я▄п╬п╡п╦п╧ п╢п╦я│п╨ п╫п╣ п╪п╟я■ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬я≈ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√');
-  Lbl(Dlg, 4, 60, 'п■п╤п╣я─п╣п╩п╬: я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╢п╦я│п╨п╟.');
+    Lbl(Dlg, 4, 32, 'Ц╕льовий диск не ма╓ п╕дтверджено╖ ╕дентичност╕');
+  Lbl(Dlg, 4, 60, 'Джерело: ╕дентичн╕сть диска.');
   AddDiskList(Dlg, Hw, DiskPage, 78);
   Result := Dlg.Count;
 end;
@@ -523,12 +523,12 @@ end;
 function SelectedDiskSummary(const Hw: THwSnapshot): string;
 begin
   if HwSelectedDiskAvailable(Hw) then
-    Result := 'п╕я√п╩я▄: ' + Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
+    Result := 'Ц╕ль: ' + Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
       Hw.Disks[Hw.SelectedDiskIndex].Model
   else if Hw.SelectedDiskIndex < 0 then
-    Result := 'п╕я√п╩я▄: п╫п╣ п╬п╠я─п╟п╫п╬'
+    Result := 'Ц╕ль: не обрано'
   else
-    Result := 'п╕я√п╩я▄: я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬';
+    Result := 'Ц╕ль: ╕дентичн╕сть не п╕дтверджено';
 end;
 
 function BuildPartition(var Dlg: TDialog; const Hw: THwSnapshot;
@@ -537,10 +537,10 @@ var
   Y, P: LongInt;
   Rest: string;
 begin
-  Lbl(Dlg, 4, 4, 'п═п╬п╥п╪я√я┌п╨п╟ (п©п╣я─п╣пЁп╩я▐п╢)');
-  Lbl(Dlg, 4, 18, 'п÷п╩п╟п╫: ' + BoolToStr(Ev.PlanPreviewAvailable, 'п©п╣я─п╣п╢п╟п╫п╬', 'п╡я√п╢я│я┐я┌п╫я√п╧'));
-  Lbl(Dlg, 4, 32, ShortText('п▓я√п╢п╠п╦я┌п╬п╨ п©п╩п╟п╫я┐: ' + Ev.PlanDigest, 110));
-  Lbl(Dlg, 4, 46, Format('п·п╠п╪п╣п╤п╣п╫п╫я▐: %d; п╫п╣ п╬я├я√п╫п╣п╫п╬: %d',
+  Lbl(Dlg, 4, 4, 'Розм╕тка (перегляд)');
+  Lbl(Dlg, 4, 18, 'План: ' + BoolToStr(Ev.PlanPreviewAvailable, 'передано', 'в╕дсутн╕й'));
+  Lbl(Dlg, 4, 32, ShortText('В╕дбиток плану: ' + Ev.PlanDigest, 110));
+  Lbl(Dlg, 4, 46, Format('Обмеження: %d; не оц╕нено: %d',
     [Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
   Lbl(Dlg, 4, 62, ShortText(SelectedDiskSummary(Hw), 100));
   Y := 80;
@@ -556,15 +556,15 @@ begin
   end;
   if (Ev.PlanRefusal <> '') and not Ev.PlanPreviewAvailable then
   begin
-    Lbl(Dlg, 4, 80, 'п÷п╩п╟п╫я┐ п╫п╣п╪п╟:');
+    Lbl(Dlg, 4, 80, 'Плану нема:');
     Lbl(Dlg, 4, 94, ShortText(Ev.PlanRefusal, 100));
   end;
-  Lbl(Dlg, 4, 212, 'п■п╤п╣я─п╣п╩п╬ п╢п╬п╨п╟п╥я┐: п©п╩п╟п╫ я─п╬п╥п╪я√я┌п╨п╦.');
+  Lbl(Dlg, 4, 212, 'Джерело доказу: план розм╕тки.');
   Result := Dlg.Count;
 end;
 
-{ п÷п╟п╨п╣я┌п╦ п©п╬п╨п╬п╩я√п╫п╫я▐ п©я√п╢ п╥пЁп╬п╢п╬я▌: я┴п╬ я│п╟п╪п╣ п╠я┐п╢п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬, п╟п╠п╬ я┤п╬п╪я┐ я│п©п╦я│п╨я┐ п╫п╣п╪п╟. п²я√я┤п╬пЁп╬ п╫п╣ п©п╬п╨п╟п╥я┐я■п╪п╬,
-  п╨п╬п╩п╦ п╢п╤п╣я─п╣п╩п╬ п©п╟п╨п╣я┌я√п╡ п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬ (Ev п╠п╣п╥ п©п╬п╩я√п╡ п©п╟п╨п╣я┌я√п╡): я│я┌п╟я─я√ п╨п╟п╢я─п╦ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╠п╣п╥ п╥п╪я√п╫. }
+{ Пакети покол╕ння п╕д згодою: що саме буде встановлено, або чому списку нема. Н╕чого не показу╓мо,
+  коли джерело пакет╕в не п╕дключено (Ev без пол╕в пакет╕в): стар╕ кадри лишаються без зм╕н. }
 procedure AddPackageLines(var Dlg: TDialog; const Ev: TInstallerEvidence; Y0: LongInt);
 var
   Y, P: LongInt;
@@ -586,7 +586,7 @@ begin
   end
   else if Ev.PackagesRefusal <> '' then
   begin
-    Lbl(Dlg, 4, Y0, 'п÷п╟п╨п╣я┌я√п╡ п╫п╣п╪п╟:');
+    Lbl(Dlg, 4, Y0, 'Пакет╕в нема:');
     Lbl(Dlg, 4, Y0 + 12, ShortText(Ev.PackagesRefusal, 100));
   end;
 end;
@@ -594,30 +594,30 @@ end;
 function BuildConsent(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  Lbl(Dlg, 4, 4, 'п≈пЁп╬п╢п╟ (п©п╣я─п╣пЁп╩я▐п╢; п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐)');
-  Lbl(Dlg, 4, 18, Format('п я─п╬п╨ п╥пЁп╬п╢п╦: %d', [Ev.ConsentStepIndex]));
-  Lbl(Dlg, 4, 32, ShortText('п÷я─п╦п╥п╫п╟я┤п╣п╫п╫я▐: ' + Ev.ConsentStepPurpose, 110));
-  Lbl(Dlg, 4, 46, ShortText('п▓я√п╢п╠п╦я┌п╬п╨ п©п╩п╟п╫я┐: ' + Ev.PlanDigest, 110));
-  Lbl(Dlg, 4, 60, ShortText('п▓я√п╢п╠п╦я┌п╬п╨ п╨я─п╬п╨я┐: ' + Ev.ConsentStepDigest, 110));
+  Lbl(Dlg, 4, 4, 'Згода (перегляд; не п╕дтвердження)');
+  Lbl(Dlg, 4, 18, Format('Крок згоди: %d', [Ev.ConsentStepIndex]));
+  Lbl(Dlg, 4, 32, ShortText('Призначення: ' + Ev.ConsentStepPurpose, 110));
+  Lbl(Dlg, 4, 46, ShortText('В╕дбиток плану: ' + Ev.PlanDigest, 110));
+  Lbl(Dlg, 4, 60, ShortText('В╕дбиток кроку: ' + Ev.ConsentStepDigest, 110));
   Lbl(Dlg, 4, 76, ShortText(SelectedDiskSummary(Hw), 100));
   AddPackageLines(Dlg, Ev, 92);
-  Lbl(Dlg, 4, 212, 'п■п╤п╣я─п╣п╩п╬ п╢п╬п╨п╟п╥я┐: п╥пЁп╬п╢п╟; FPC я≈я≈ п╫п╣ я│я┌п╡п╬я─я▌я■.');
+  Lbl(Dlg, 4, 212, 'Джерело доказу: згода; FPC ╖╖ не створю╓.');
   Result := Dlg.Count;
 end;
 
 function BuildSummary(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  Lbl(Dlg, 4, 4, 'п÷я√п╢я│я┐п╪п╬п╨');
-  Lbl(Dlg, 4, 18, ShortText('п≈п╡я√я┌: ' + Ev.ReportId, 110));
-  Lbl(Dlg, 4, 32, 'п÷я─п╬я└я√п╩я▄: ' + InstallerProfileStateText(Ev.ProfileState));
-  Lbl(Dlg, 4, 46, ShortText('п▓я√п╢п╠п╦я┌п╬п╨ п©п╩п╟п╫я┐: ' + Ev.PlanDigest, 110));
-  Lbl(Dlg, 4, 60, ShortText('п▓я√п╢п╠п╦я┌п╬п╨ п╥пЁп╬п╢п╦: ' + Ev.ConsentStepDigest, 110));
-  Lbl(Dlg, 4, 74, Format('п÷я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬: %d; п╬п╠п╪п╣п╤п╣п╫п╫я▐: %d; п╫п╣ п╬я├я√п╫п╣п╫п╬: %d',
+  Lbl(Dlg, 4, 4, 'П╕дсумок');
+  Lbl(Dlg, 4, 18, ShortText('Зв╕т: ' + Ev.ReportId, 110));
+  Lbl(Dlg, 4, 32, 'Проф╕ль: ' + InstallerProfileStateText(Ev.ProfileState));
+  Lbl(Dlg, 4, 46, ShortText('В╕дбиток плану: ' + Ev.PlanDigest, 110));
+  Lbl(Dlg, 4, 60, ShortText('В╕дбиток згоди: ' + Ev.ConsentStepDigest, 110));
+  Lbl(Dlg, 4, 74, Format('П╕дтверджено: %d; обмеження: %d; не оц╕нено: %d',
     [Ev.ConfirmedCount, Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
   Lbl(Dlg, 4, 96, ShortText(SelectedDiskSummary(Hw), 100));
-  Lbl(Dlg, 4, 112, 'п≈п╟п©п╦я│ п╫п╟ я└я√п╥п╦я┤п╫п╦п╧ п╢п╦я│п╨ п╫п╣ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐.');
-  Lbl(Dlg, 4, 212, 'п■п╤п╣я─п╣п╩п╟: п╥п╡я√я┌, п╢п╬п╨п╟п╥п╦, п©п╩п╟п╫, п╥пЁп╬п╢п╟.');
+  Lbl(Dlg, 4, 112, 'Запис на ф╕зичний диск не викону╓ться.');
+  Lbl(Dlg, 4, 212, 'Джерела: зв╕т, докази, план, згода.');
   Result := Dlg.Count;
 end;
 
@@ -726,51 +726,51 @@ begin
   Machines[1] := SyntheticNoProfile;
   Machines[2] := SyntheticNoReport;
   Machines[3] := SyntheticIdentityMismatch;
-  Names[0] := 'п╥п╡я√я┌ я√ п©я─п╬я└я√п╩я▄';
-  Names[1] := 'п╥п╡я√я┌ п╠п╣п╥ п©я─п╬я└я√п╩я▌';
-  Names[2] := 'п╠п╣п╥ п╥п╡я√я┌я┐';
-  Names[3] := 'я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╢п╦я│п╨п╟ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐';
+  Names[0] := 'зв╕т ╕ проф╕ль';
+  Names[1] := 'зв╕т без проф╕лю';
+  Names[2] := 'без зв╕ту';
+  Names[3] := '╕дентичн╕сть диска не зб╕га╓ться';
 
   DialogExpect((Machines[2].CpuModel = '') and
     (Machines[2].MemoryMiB = 0) and (Machines[2].Firmware = '') and
     (Length(Machines[2].Disks) = 0),
-    Failures, 'п╠п╣п╥ п╥п╡я√я┌я┐ п╤п╬п╢п╫п╟ я┘п╟я─п╟п╨я┌п╣я─п╦я│я┌п╦п╨п╟ п╡я√п╢п╬п╪п╬я≈ п╪п╟я┬п╦п╫п╦ п╫п╣ я┐я│п©п╟п╢п╨п╬п╡я┐я■я┌я▄я│я▐');
+    Failures, 'без зв╕ту жодна характеристика в╕домо╖ машини не успадкову╓ться');
 
-  { п▓я√п╢я│я┐я┌п╫я√п╧ report п╫п╣ п╪п╬п╤п╣ я┐я│п©п╟п╢п╨я┐п╡п╟я┌п╦ я│п╦п╫я┌п╣я┌п╦я┤п╫я√ п╟п©п╟я─п╟я┌п╫я√ п╢п╟п╫я√. }
+  { В╕дсутн╕й report не може успадкувати синтетичн╕ апаратн╕ дан╕. }
   DialogExpect(Machines[2].CpuModel = '', Failures,
-    'п╠п╣п╥ п╥п╡я√я┌я┐ п©я─п╬я├п╣я│п╬я─ п╪п╟я■ п╠я┐я┌п╦ п╫п╣ п╬я├я√п╫п╣п╫п╦п╧');
+    'без зв╕ту процесор ма╓ бути не оц╕нений');
   DialogExpect(Machines[2].MemoryMiB = 0, Failures,
-    'п╠п╣п╥ п╥п╡я√я┌я┐ п╬п╠я│я▐пЁ п©п╟п╪Б─≥я▐я┌я√ п╫п╣ п╪п╟я■ п╡п╦пЁп╟п╢я┐п╡п╟я┌п╦я│я▐');
+    'без зв╕ту обсяг пам''ят╕ не ма╓ вигадуватися');
   DialogExpect(Machines[2].Firmware = '', Failures,
-    'п╠п╣п╥ п╥п╡я√я┌я┐ я─п╣п╤п╦п╪ п©я─п╬я┬п╦п╡п╨п╦ п╪п╟я■ п╠я┐я┌п╦ п╫п╣ п╬я├я√п╫п╣п╫п╦п╧');
+    'без зв╕ту режим прошивки ма╓ бути не оц╕нений');
   DialogExpect(Length(Machines[2].Disks) = 0, Failures,
-    'п╠п╣п╥ п╥п╡я√я┌я┐ я│п©п╦я│п╬п╨ п╢п╦я│п╨я√п╡ п╫п╣ п╪п╟я■ п╪я√я│я┌п╦я┌п╦ я│п╦п╫я┌п╣я┌п╦я┤п╫я√ п╥п╫п╟я┤п╣п╫п╫я▐');
+    'без зв╕ту список диск╕в не ма╓ м╕стити синтетичн╕ значення');
 
   EvidenceForSnapshot(Machines[2], Evidence);
   InstallerBuildStep(Dlg, isHardware, Machines[2], Evidence);
-  DialogExpect(DialogContains(Dlg, 'п÷я─п╬я├п╣я│п╬я─: п╫п╣ п╬я├я√п╫п╣п╫п╬'), Failures,
-    'п╣п╨я─п╟п╫ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п©п╬п╨п╟п╥я┐я■ п╫п╣п╡я√п╢п╬п╪п╦п╧ п©я─п╬я├п╣я│п╬я─ я▐п╨ п╫п╣ п╬я├я√п╫п╣п╫п╦п╧');
-  DialogExpect(DialogContains(Dlg, 'п÷п╟п╪''я▐я┌я▄: п╫п╣ п╬я├я√п╫п╣п╫п╬'), Failures,
-    'п╣п╨я─п╟п╫ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╫п╣ п©п╬п╨п╟п╥я┐я■ 0 п°я√п▒ я▐п╨ п╡п╦п╪я√я─я▐п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐');
-  DialogExpect(DialogContains(Dlg, 'п÷я─п╬я┬п╦п╡п╨п╟: п╫п╣ п╬я├я√п╫п╣п╫п╬'), Failures,
-    'п╣п╨я─п╟п╫ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п©п╬п╨п╟п╥я┐я■ п╫п╣п╡я√п╢п╬п╪п╦п╧ я─п╣п╤п╦п╪ п©я─п╬я┬п╦п╡п╨п╦ я▐п╨ п╫п╣ п╬я├я√п╫п╣п╫п╦п╧');
-  DialogExpect(DialogContains(Dlg, 'п║я┘п╣п╪п╟ я┌п╟ п╢п╤п╣я─п╣п╩п╬: п╫п╣ п╬я├я√п╫п╣п╫п╬'), Failures,
-    'п╣п╨я─п╟п╫ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п©п╬п╨п╟п╥я┐я■ п╡я√п╢я│я┐я┌п╫я■ п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ report я▐п╨ п╫п╣ п╬я├я√п╫п╣п╫п╣');
-  DialogExpect(DialogContains(Dlg, 'п■п╦я│п╨п╦: п╢п╟п╫п╦я┘ п╫п╣п╪п╟я■ Б─■ п╫п╣ п╬я├я√п╫п╣п╫п╬.'), Failures,
-    'п╡я√п╢я│я┐я┌п╫я√ п╢п╦я│п╨п╦ п╫п╣ п©п╬п╢п╟я▌я┌я▄я│я▐ я▐п╨ я┐я│п©я√я┬п╫п╬ п©п╣я─п╣п╡я√я─п╣п╫я√');
+  DialogExpect(DialogContains(Dlg, 'Процесор: не оц╕нено'), Failures,
+    'екран обладнання показу╓ нев╕домий процесор як не оц╕нений');
+  DialogExpect(DialogContains(Dlg, 'Пам''ять: не оц╕нено'), Failures,
+    'екран обладнання не показу╓ 0 М╕Б як вим╕ряне значення');
+  DialogExpect(DialogContains(Dlg, 'Прошивка: не оц╕нено'), Failures,
+    'екран обладнання показу╓ нев╕домий режим прошивки як не оц╕нений');
+  DialogExpect(DialogContains(Dlg, 'Схема та джерело: не оц╕нено'), Failures,
+    'екран обладнання показу╓ в╕дсутн╓ походження report як не оц╕нене');
+  DialogExpect(DialogContains(Dlg, 'Диски: даних нема╓ - не оц╕нено.'), Failures,
+    'в╕дсутн╕ диски не подаються як усп╕шно перев╕рен╕');
 
-  { п║п╡я√п╤п╦п╧ п╥п╡я√я┌ п╠п╣п╥ ID п╫п╣ п╪п╬п╤п╣ п╟п╨я┌п╦п╡я┐п╡п╟я┌п╦ б╚п■п╟п╩я√б╩. }
+  { Св╕жий зв╕т без ID не може активувати "Дал╕". }
   Snapshot := Machines[0];
   Snapshot.ReportId := '';
   EvidenceForSnapshot(Snapshot, Evidence);
   InstallerBuildStep(Dlg, isHardware, Snapshot, Evidence);
   DialogExpect(not InstallerStepAllowsNext(isHardware, Snapshot, Evidence),
-    Failures, 'я│п╡я√п╤п╦п╧ п╥п╡я√я┌ п╠п╣п╥ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╟ п╠п╩п╬п╨я┐я■ б╚п■п╟п╩я√б╩');
-  DialogExpect(Pos('я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╟',
+    Failures, 'св╕жий зв╕т без ╕дентиф╕катора блоку╓ "Дал╕"');
+  DialogExpect(Pos('╕дентиф╕катора',
     LowerCase(InstallerNextBlockReason(isHardware, Snapshot, Evidence))) > 0,
-    Failures, 'п╡я√п╢я│я┐я┌п╫я√п╧ ID п╥п╡я√я┌я┐ п╪п╟я■ п╬п╨я─п╣п╪я┐ п©я─п╦я┤п╦п╫я┐ п╠п╩п╬п╨я┐п╡п╟п╫п╫я▐');
+    Failures, 'в╕дсутн╕й ID зв╕ту ма╓ окрему причину блокування');
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
-    'п╢я√п╟п╩п╬пЁ п©п╬п╨п╟п╥я┐я■ п©я─п╦я┤п╦п╫я┐ п╠п╩п╬п╨я┐п╡п╟п╫п╫я▐ п╥п╡я√я┌я┐ п╠п╣п╥ ID');
+    'д╕алог показу╓ причину блокування зв╕ту без ID');
 
   for MachineIndex := 0 to High(Machines) do
   begin
@@ -779,29 +779,29 @@ begin
     begin
       InstallerBuildStep(Dlg, Step, Machines[MachineIndex], Evidence);
       DialogExpect(Dlg.Count > 0, Failures,
-        Names[MachineIndex] + ': п╢я√п╟п╩п╬пЁ п╨п╬п╤п╫п╬пЁп╬ п╨я─п╬п╨я┐ п╪п╟я■ п╡п╪я√я│я┌');
+        Names[MachineIndex] + ': д╕алог кожного кроку ма╓ вм╕ст');
       DialogExpect(Dlg.Count <= CtlMax, Failures,
-        Names[MachineIndex] + ': п╢я√п╟п╩п╬пЁ п╫п╣ п©п╣я─п╣п╡п╦я┴я┐я■ 16 п╣п╩п╣п╪п╣п╫я┌я√п╡');
+        Names[MachineIndex] + ': д╕алог не перевищу╓ 16 елемент╕в');
       if (MachineIndex = 2) and (Step = isHardware) then
       begin
-        DialogExpect(DialogContains(Dlg, 'п÷я─п╬я├п╣я│п╬я─: п╫п╣ п╬я├я√п╫п╣п╫п╬'), Failures,
-          'п╠п╣п╥ п╥п╡я√я┌я┐ п©я─п╬я├п╣я│п╬я─ п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐ я▐п╨ п╫п╣ п╬я├я√п╫п╣п╫п╦п╧');
-        DialogExpect(DialogContains(Dlg, 'п÷п╟п╪''я▐я┌я▄: п╫п╣ п╬я├я√п╫п╣п╫п╬'), Failures,
-          'п╠п╣п╥ п╥п╡я√я┌я┐ п©п╟п╪''я▐я┌я▄ п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐ я▐п╨ п╫п╣ п╬я├я√п╫п╣п╫п╟');
-        DialogExpect(DialogContains(Dlg, 'п÷я─п╬я┬п╦п╡п╨п╟: п╫п╣ п╬я├я√п╫п╣п╫п╬'), Failures,
-          'п╠п╣п╥ п╥п╡я√я┌я┐ п©я─п╬я┬п╦п╡п╨п╟ п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐ я▐п╨ п╫п╣ п╬я├я√п╫п╣п╫п╟');
-        DialogExpect(DialogContains(Dlg, 'п║я┘п╣п╪п╟ я┌п╟ п╢п╤п╣я─п╣п╩п╬: п╫п╣ п╬я├я√п╫п╣п╫п╬'), Failures,
-          'п╠п╣п╥ п╥п╡я√я┌я┐ я│я┘п╣п╪п╟ я┌п╟ п╢п╤п╣я─п╣п╩п╬ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╫п╣ п╬я├я√п╫п╣п╫п╦п╪п╦');
+        DialogExpect(DialogContains(Dlg, 'Процесор: не оц╕нено'), Failures,
+          'без зв╕ту процесор показу╓ться як не оц╕нений');
+        DialogExpect(DialogContains(Dlg, 'Пам''ять: не оц╕нено'), Failures,
+          'без зв╕ту пам''ять показу╓ться як не оц╕нена');
+        DialogExpect(DialogContains(Dlg, 'Прошивка: не оц╕нено'), Failures,
+          'без зв╕ту прошивка показу╓ться як не оц╕нена');
+        DialogExpect(DialogContains(Dlg, 'Схема та джерело: не оц╕нено'), Failures,
+          'без зв╕ту схема та джерело лишаються не оц╕неними');
         DialogExpect(not DialogContains(Dlg, 'Synthetic'), Failures,
-          'п╠п╣п╥ п╥п╡я√я┌я┐ п╢я√п╟п╩п╬пЁ п╫п╣ п©п╬п╨п╟п╥я┐я■ я┘п╟я─п╟п╨я┌п╣я─п╦я│я┌п╦п╨п╦ я√п╫я┬п╬я≈ п╪п╟я┬п╦п╫п╦');
+          'без зв╕ту д╕алог не показу╓ характеристики ╕ншо╖ машини');
       end;
       if not InstallerStepAllowsNext(Step, Machines[MachineIndex], Evidence) then
       begin
         DialogExpect(InstallerNextBlockReason(Step, Machines[MachineIndex], Evidence) <> '',
-          Failures, Names[MachineIndex] + ': п╫п╣п╢п╬я│я┌я┐п©п╫п╣ б╚п■п╟п╩я√б╩ п╪п╟я■ п©я─п╦я┤п╦п╫я┐');
+          Failures, Names[MachineIndex] + ': недоступне "Дал╕" ма╓ причину');
         if Step <> isSummary then
           DialogExpect(DialogHasDisabledReason(Dlg),
-            Failures, Names[MachineIndex] + ': п©я─п╦я┤п╦п╫п╟ п╡п╦п╪п╨п╫п╣п╫п╫я▐ п╡п╦п╢п╦п╪п╟ п╡ п╢я√п╟п╩п╬п╥я√');
+            Failures, Names[MachineIndex] + ': причина вимкнення видима в д╕алоз╕');
       end;
     end;
   end;
@@ -809,15 +809,15 @@ begin
   EvidenceForSnapshot(Machines[1], Evidence);
   InstallerInit(State, Evidence);
   DialogExpect(InstallerHandleCommand(State, icNext), Failures,
-    'я│п╡я√п╤п╦п╧ п╥п╡я√я┌ п©п╣я─п╣п╡п╬п╢п╦я┌я▄ п╫п╟ п╨я─п╬п╨ п©я─п╬я└я√п╩я▌');
+    'св╕жий зв╕т переводить на крок проф╕лю');
   DialogExpect(State.Current = isProfile, Failures,
-    'п©я√я│п╩я▐ п╥п╡я√я┌я┐ п╠п╣п╥ п©я─п╬я└я√п╩я▌ п©п╬я┌п╬я┤п╫п╦п╪ я■ п╨я─п╬п╨ п©я─п╬я└я√п╩я▌');
+    'п╕сля зв╕ту без проф╕лю поточним ╓ крок проф╕лю');
   DialogExpect(not InstallerCommandEnabled(State, icNext), Failures,
-    'п╠п╣п╥ п©я─п╬я└я√п╩я▌ б╚п■п╟п╩я√б╩ п╡п╦п╪п╨п╫п╣п╫п╬');
+    'без проф╕лю "Дал╕" вимкнено');
   DialogExpect(not InstallerHandleCommand(State, icNext), Failures,
-    'п╠п╣п╥ п©я─п╬я└я√п╩я▌ п©п╣я─п╣я┘я√п╢ п╢п╬ я├я√п╩я√/п╥пЁп╬п╢п╦ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+    'без проф╕лю перех╕д до ц╕л╕/згоди в╕дхиля╓ться');
   DialogExpect(State.Current = isProfile, Failures,
-    'п╠п╣п╥ п©я─п╬я└я√п╩я▌ п╪п╬п╢п╣п╩я▄ п╩п╦я┬п╟я■я┌я▄я│я▐ п╫п╟ п╨я─п╬я├я√ п©я─п╬я└я√п╩я▌');
+    'без проф╕лю модель лиша╓ться на кроц╕ проф╕лю');
 
   Snapshot := Machines[0];
   SetLength(Snapshot.Disks, 29);
@@ -832,10 +832,10 @@ begin
   Snapshot.SelectedDiskIndex := 0;
   EvidenceForSnapshot(Snapshot, Evidence);
   Pages := InstallerDiskPageCount(Snapshot);
-  DialogExpect(Pages = 3, Failures, 'п╢п╬п╡пЁп╦п╧ я│п©п╦я│п╬п╨ п╢п╦я│п╨я√п╡ п╢я√п╩п╦я┌я▄я│я▐ п╫п╟ я┌я─п╦ я│я┌п╬я─я√п╫п╨п╦');
+  DialogExpect(Pages = 3, Failures, 'довгий список диск╕в д╕литься на три стор╕нки');
   InstallerBuildStep(Dlg, isHardware, Snapshot, Evidence, 2);
-  DialogExpect(DialogContains(Dlg, 'п║я┌п╬я─я√п╫п╨п╟ 3 я√п╥ 3'), Failures,
-    'п╢я√п╟п╩п╬пЁ п©п╬п╨п╟п╥я┐я■ п╫п╬п╪п╣я─ п©п╬я┌п╬я┤п╫п╬я≈ я│я┌п╬я─я√п╫п╨п╦ п╢п╦я│п╨я√п╡');
+  DialogExpect(DialogContains(Dlg, 'Стор╕нка 3 ╕з 3'), Failures,
+    'д╕алог показу╓ номер поточно╖ стор╕нки диск╕в');
   InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence, 2);
   for MachineIndex := 0 to Dlg.Count - 1 do
     if Dlg.Ctl[MachineIndex].Kind = ckList then
@@ -845,7 +845,7 @@ begin
       Break;
     end;
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 2) = 28, Failures,
-    'п╡п╦п╠я√я─ п╥я√ я│я┌п╬я─я√п╫п╨п╦ п©п╬п╡п╣я─я┌п╟я■ п╟п╠я│п╬п╩я▌я┌п╫п╦п╧ я√п╫п╢п╣п╨я│ п╢п╦я│п╨п╟');
+    'виб╕р з╕ стор╕нки поверта╓ абсолютний ╕ндекс диска');
   for MachineIndex := 0 to Dlg.Count - 1 do
     if Dlg.Ctl[MachineIndex].Kind = ckButton then
     begin
@@ -854,109 +854,109 @@ begin
     end;
   DialogExpect((Dlg.Focus >= 0) and
     (Dlg.Ctl[Dlg.Focus].Kind = ckButton), Failures,
-    'я└п╬п╨я┐я│ п©я√я│п╩я▐ п╡п╦п╠п╬я─я┐ п╢п╦я│п╨п╟ п╪п╟я■ п©п╣я─п╣п╧я┌п╦ п╫п╟ п╨п╫п╬п©п╨я┐');
+    'фокус п╕сля вибору диска ма╓ перейти на кнопку');
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 2) = 28, Failures,
-    'п╡п╦п╠я√я─ п╢п╦я│п╨п╟ п╩п╦я┬п╟я■я┌я▄я│я▐ п╢п╬я│я┌я┐п©п╫п╦п╪ п©я√я│п╩я▐ п©п╣я─п╣я┘п╬п╢я┐ я└п╬п╨я┐я│я┐ п╫п╟ п╨п╫п╬п©п╨я┐');
+    'виб╕р диска лиша╓ться доступним п╕сля переходу фокусу на кнопку');
   Snapshot := Machines[0];
   Snapshot.SelectedDiskIndex := -1;
   EvidenceForSnapshot(Snapshot, Evidence);
   InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence);
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 0) = -1, Failures,
-    'я├я√п╩я▄ п╫п╣ п╬п╠п╦я─п╟я■я┌я▄я│я▐ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╢п╬ п╢я√я≈ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟');
+    'ц╕ль не обира╓ться автоматично до д╕╖ користувача');
   DialogExpect(not InstallerStepAllowsNext(isTarget, Snapshot, Evidence), Failures,
-    'п╠п╣п╥ я▐п╡п╫п╬пЁп╬ п╡п╦п╠п╬я─я┐ я├я√п╩я√ п©п╣я─п╣я┘я√п╢ п╡п╦п╪п╨п╫п╣п╫п╬');
+    'без явного вибору ц╕л╕ перех╕д вимкнено');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
   InstallerBuildStep(Dlg, isTarget, Machines[0], Evidence);
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence),
-    Failures, 'я│я┌п╟я─п╦п╧ п╢п╬п╨п╟п╥ п╫п╣ п╢п╬п╥п╡п╬п╩я▐я■ п©п╣я─п╣п╧я┌п╦ п╢п╬ я├я√п╩я√ п╥ я√п╫я┬п╦п╪ я√п╫п╢п╣п╨я│п╬п╪');
+    Failures, 'старий доказ не дозволя╓ перейти до ц╕л╕ з ╕ншим ╕ндексом');
   DialogExpect(InstallerNextBlockReason(isTarget, Machines[0], Evidence) <> '',
-    Failures, 'п╥п╟п╪я√п╫п╟ я√п╫п╢п╣п╨я│я┐ п╪п╟я■ п©п╬я▐я│п╫п╣п╫я┐ п©я─п╦я┤п╦п╫я┐ п╠п╩п╬п╨я┐п╡п╟п╫п╫я▐');
+    Failures, 'зам╕на ╕ндексу ма╓ пояснену причину блокування');
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
-    'я│я┌п╟я─п╦п╧ п╢п╬п╨п╟п╥ п╫п╣ п╡я√п╢п╬п╠я─п╟п╤п╟я■я┌я▄я│я▐ я▐п╨ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ я√п╫я┬п╬я≈ я├я√п╩я√');
+    'старий доказ не в╕добража╓ться як п╕дтвердження ╕ншо╖ ц╕л╕');
 
   EvidenceForSnapshot(Machines[3], Evidence);
   DialogExpect(not HwSelectedDiskAvailable(Machines[3]), Failures,
-    'п╢п╦я│п╨ я√п╥ п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫п╬я▌ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▌ п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ я├я√п╩п╩я▌');
+    'диск ╕з нев╕дпов╕дною ╕дентичн╕стю не може бути ц╕ллю');
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[3], Evidence), Failures,
-    'п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ я├я√п╩я√ п╠п╩п╬п╨я┐я■ п©п╣я─п╣я┘я√п╢ п╢п╬ я─п╬п╥п╪я√я┌п╨п╦');
+    'нев╕дпов╕дн╕сть ц╕л╕ блоку╓ перех╕д до розм╕тки');
   DialogExpect(InstallerNextBlockReason(isTarget, Machines[3], Evidence) <> '',
-    Failures, 'п©я─п╦я┤п╦п╫п╟ п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫п╬я│я┌я√ п╢п╦я│п╨п╟ п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐ я▐п╡п╫п╬');
+    Failures, 'причина нев╕дпов╕дност╕ диска показу╓ться явно');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence), Failures,
-    'evidence я√п╫я┬п╬пЁп╬ п╢п╦я│п╨п╟ п╫п╣ п╪п╬п╤п╣ п©я√п╢я┌п╡п╣я─п╢п╦я┌п╦ п©п╬я┌п╬я┤п╫я┐ я├я√п╩я▄');
+    'evidence ╕ншого диска не може п╕дтвердити поточну ц╕ль');
   DialogExpect(InstallerNextBlockReason(isTarget, Machines[0], Evidence) <> '',
-    Failures, 'п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ я√п╫п╢п╣п╨я│я┐ evidence п╪п╟я■ п©п╬я▐я│п╫п╣п╫п╫я▐');
+    Failures, 'нев╕дпов╕дн╕сть ╕ндексу evidence ма╓ пояснення');
 
   Snapshot := Machines[0];
   Snapshot.Disks[0].IdentityEvaluated := False;
   EvidenceForSnapshot(Snapshot, Evidence);
   DialogExpect(not InstallerStepAllowsNext(isTarget, Snapshot, Evidence), Failures,
-    'п╫п╣п╡я√п╢п╬п╪п╟ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╫п╣ п╪п╬п╤п╣ п╡п╡п╟п╤п╟я┌п╦я│я▐ pass');
+    'нев╕дома ╕дентичн╕сть не може вважатися pass');
   DialogExpect(InstallerNextBlockReason(isTarget, Snapshot, Evidence) <> '',
-    Failures, 'п╫п╣п╡я√п╢п╬п╪п╟ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╪п╟я■ п╬п╨я─п╣п╪я┐ п©я─п╦я┤п╦п╫я┐ п╠п╩п╬п╨я┐п╡п╟п╫п╫я▐');
+    Failures, 'нев╕дома ╕дентичн╕сть ма╓ окрему причину блокування');
   InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence);
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
-    'п©п╣я─п╣я┘я√п╢ я√п╥ п╫п╣п╡я√п╢п╬п╪п╬я▌ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▌ я▐п╡п╫п╬ п╡п╦п╪п╨п╫п╣п╫п╦п╧');
+    'перех╕д ╕з нев╕домою ╕дентичн╕стю явно вимкнений');
   DialogExpect(not Snapshot.Disks[0].IdentityEvaluated, Failures,
-    'п╫п╣п╡я√п╢п╬п╪п╦п╧ я│я┌п╟п╫ п╥п╫я√п╪п╨п╟ п╩п╦я┬п╟я■я┌я▄я│я▐ б╚п╫п╣ п╬я├я√п╫п╣п╫п╬б╩, п╟ п╫п╣ pass');
+    'нев╕домий стан зн╕мка лиша╓ться "не оц╕нено", а не pass');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence), Failures,
-    'evidence я√п╫я┬п╬пЁп╬ п╢п╦я│п╨п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╢п╩я▐ п©п╬я┌п╬я┤п╫п╬я≈ я├я√п╩я√');
+    'evidence ╕ншого диска в╕дхиля╓ться для поточно╖ ц╕л╕');
 
   InstallerBuildStep(Dlg, isSummary, Machines[0], Evidence);
   DialogExpect(Dlg.CancelCmd = InstCmdBack, Failures,
-    'Esc п╫п╟ п©я√п╢я│я┐п╪п╨я┐ п©п╬п╡п╣я─я┌п╟я■ п╫п╟п╥п╟п╢');
+    'Esc на п╕дсумку поверта╓ назад');
   DialogExpect((Dlg.Focus >= 0) and
     (Dlg.Ctl[Dlg.Focus].Cmd = InstCmdBack), Failures,
-    'я└п╬п╨я┐я│ п©я√п╢я│я┐п╪п╨я┐ я│я┌п╬я≈я┌я▄ п╫п╟ п╠п╣п╥п©п╣я┤п╫я√п╧ п╨п╬п╪п╟п╫п╢я√ б╚п²п╟п╥п╟п╢б╩');
+    'фокус п╕дсумку сто╖ть на безпечн╕й команд╕ "Назад"');
   for MachineIndex := 0 to Dlg.Count - 1 do
     DialogExpect(Dlg.Ctl[MachineIndex].Cmd <> InstCmdCancel, Failures,
-      'п╫п╟ п©я√п╢я│я┐п╪п╨я┐ п╫п╣п╪п╟я■ п╫п╣я┤п╦п╫п╫п╬я≈ п╨п╬п╪п╟п╫п╢п╦ б╚п║п╨п╟я│я┐п╡п╟я┌п╦б╩');
+      'на п╕дсумку нема╓ нечинно╖ команди "Скасувати"');
 
   { Backend metadata must be bound to this exact report and profile. }
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.ReportId := 'fixture-other-report';
   DialogExpect(not InstallerStepAllowsNext(isHardware, Machines[0], Evidence), Failures,
-    'я┤я┐п╤п╦п╧ report ID п╫п╣ п╢п╬п╥п╡п╬п╩я▐я■ п╡я√п╢п╨я─п╦я┌п╦ п╨я─п╬п╨ п©я─п╬я└я√п╩я▌');
-  DialogExpect(Pos('я√п╫я┬п╬п╪я┐ п╥п╡я√я┌я┐', InstallerNextBlockReason(
+    'чужий report ID не дозволя╓ в╕дкрити крок проф╕лю');
+  DialogExpect(Pos('╕ншому зв╕ту', InstallerNextBlockReason(
     isHardware, Machines[0], Evidence)) > 0, Failures,
-    'п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ report ID п╪п╟я■ п©п╬я▐я│п╫п╣п╫я┐ п©я─п╦я┤п╦п╫я┐');
+    'нев╕дпов╕дн╕сть report ID ма╓ пояснену причину');
   InstallerBuildStep(Dlg, isHardware, Machines[0], Evidence);
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
-    'п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ report ID п╡п╦п╢п╫п╬ п╡ п╢я√п╟п╩п╬п╥я√');
+    'нев╕дпов╕дн╕сть report ID видно в д╕алоз╕');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.ReportSchemaVersion := 'fixture-other-schema';
   DialogExpect(not InstallerStepAllowsNext(isHardware, Machines[0], Evidence), Failures,
-    'я┤я┐п╤п╟ п╡п╣я─я│я√я▐ я│я┘п╣п╪п╦ п╫п╣ п╢п╬п╥п╡п╬п╩я▐я■ п©п╣я─п╣п╧я┌п╦ п╢п╬ п©я─п╬я└я√п╩я▌');
-  DialogExpect(Pos('п╡п╣я─я│я√я≈ я│я┘п╣п╪п╦', InstallerNextBlockReason(
+    'чужа верс╕я схеми не дозволя╓ перейти до проф╕лю');
+  DialogExpect(Pos('верс╕╖ схеми', InstallerNextBlockReason(
     isHardware, Machines[0], Evidence)) > 0, Failures,
-    'п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ schema version п╪п╟я■ п©п╬я▐я│п╫п╣п╫я┐ п©я─п╦я┤п╦п╫я┐');
+    'нев╕дпов╕дн╕сть schema version ма╓ пояснену причину');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.ProfileSlug := 'fixture/other-profile';
   DialogExpect(not InstallerStepAllowsNext(isProfile, Machines[0], Evidence), Failures,
-    'backend evidence я√п╫я┬п╬пЁп╬ п©я─п╬я└я√п╩я▌ п╫п╣ п╢п╬п╥п╡п╬п╩я▐я■ п©п╣я─п╣п╧я┌п╦ п╢п╬ я├я√п╩я√');
-  DialogExpect(Pos('я√п╫я┬п╬п╪я┐ п╟п©п╟я─п╟я┌п╫п╬п╪я┐ п©я─п╬я└я√п╩я▌', InstallerNextBlockReason(
+    'backend evidence ╕ншого проф╕лю не дозволя╓ перейти до ц╕л╕');
+  DialogExpect(Pos('╕ншому апаратному проф╕лю', InstallerNextBlockReason(
     isProfile, Machines[0], Evidence)) > 0, Failures,
-    'п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ profile slug п╪п╟я■ п©п╬я▐я│п╫п╣п╫я┐ п©я─п╦я┤п╦п╫я┐');
+    'нев╕дпов╕дн╕сть profile slug ма╓ пояснену причину');
   InstallerBuildStep(Dlg, isProfile, Machines[0], Evidence);
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
-    'п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ profile slug п╡п╦п╢п╫п╬ п╡ п╢я√п╟п╩п╬п╥я√');
+    'нев╕дпов╕дн╕сть profile slug видно в д╕алоз╕');
 
   Provider := TStaticHwProvider.Create(Machines[0]);
   try
     Snapshot := Provider.Snapshot;
     DialogExpect(Snapshot.Report = hrsFresh, Failures,
-      'п╟п╠я│я┌я─п╟п╨я┌п╫п╦п╧ provider п©п╬п╡п╣я─я┌п╟я■ пЁп╬я┌п╬п╡п╦п╧ п╥п╫я√п╪п╬п╨ п╠п╣п╥ я└п╟п╧п╩п╬п╡п╬пЁп╬ я┤п╦я┌п╟п╫п╫я▐');
+      'абстрактний provider поверта╓ готовий зн╕мок без файлового читання');
     DialogExpect(Snapshot.ReportId = Machines[0].ReportId, Failures,
-      'provider п╥п╠п╣я─я√пЁп╟я■ report ID');
+      'provider збер╕га╓ report ID');
   finally
     Provider.Free;
   end;
