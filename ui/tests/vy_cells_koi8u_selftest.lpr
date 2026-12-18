@@ -8,6 +8,12 @@ program vy_cells_koi8u_selftest;
 uses
   SysUtils, vy_frame, vy_cells, koi8_u;
 
+function CodePointForByte(Value: Byte): Cardinal;
+begin
+  Result := $FFFFFFFF;
+  Koi8UCodePointForByte(Value, Result);
+end;
+
 var
   Checks: LongInt;
   Failures: LongInt;
@@ -27,7 +33,7 @@ end;
 procedure TestStandardAnchors;
 var
   I: LongInt;
-  Cp: LongWord;
+  Cp: Cardinal;
   Seen: array[0..$FFFF] of Boolean;
   UniqueCount: LongInt;
 begin
@@ -35,7 +41,7 @@ begin
   UniqueCount := 0;
   for I := 0 to 255 do
   begin
-    Cp := Koi8uToCodepoint(Byte(I));
+    Cp := CodePointForByte(Byte(I));
     Check('байт KOI8-U має кодову точку ' + IntToStr(I), Cp <= $FFFF);
     if Cp <= $FFFF then
     begin
