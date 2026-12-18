@@ -12,6 +12,9 @@ from __future__ import annotations
 import re
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source, read_python_source
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWED = "LicenseRef-VOLNOSTI"
@@ -32,7 +35,7 @@ def files_with_headers() -> list[tuple[Path, list[str]]]:
         if path.suffix in {".png", ".jpg", ".iso", ".zip", ".gz", ".xz", ".fd", ".pyc"}:
             continue
         try:
-            text = path.read_text(encoding="utf-8", errors="strict")
+            text =read_source( path, errors="strict")
         except (OSError, UnicodeDecodeError):
             continue
         identifiers = HEADER.findall(text)
@@ -65,13 +68,13 @@ class LicenceHeaderTests(unittest.TestCase):
                 continue
             if path.relative_to(ROOT).as_posix().startswith("LICENSES/"):
                 continue
-            text = path.read_text(encoding="utf-8", errors="replace")
+            text =read_source( path, errors="replace")
             if "SPDX-License-Identifier" not in text:
                 missing.append(path.relative_to(ROOT).as_posix())
         self.assertEqual(missing, [], f"no SPDX header: {missing}")
 
     def test_fpc_guix_package_uses_the_owner_license_object(self) -> None:
-        module = (ROOT / "wsm" / "licenses.scm").read_text(encoding="utf-8")
+        module =read_source( (ROOT / "wsm" / "licenses.scm"))
         # Guix does not export the <license> constructor, so this module calls
         # it through `(@ (guix licenses) license)`.  The behavioral assertion is
         # tests/guix/source-module-evaluation.scm, which evaluates
@@ -87,7 +90,7 @@ class LicenceHeaderTests(unittest.TestCase):
             "wsm/packages/fpc-tools.scm",
         ):
             with self.subTest(path=relative):
-                source = (ROOT / relative).read_text(encoding="utf-8")
+                source =read_source( (ROOT / relative))
                 self.assertIn("(license wsm-license)", source)
                 self.assertNotRegex(source, r"license[: ]+gpl3\+")
                 self.assertIn("(wsm licenses)", source)
@@ -95,7 +98,7 @@ class LicenceHeaderTests(unittest.TestCase):
     def test_the_compatibility_lock_is_volnist_and_valid(self) -> None:
         """The Nonguix lock is our work even though it points at someone else's channel."""
         path = ROOT / "channels" / "compatibility.lock.scm"
-        text = path.read_text(encoding="utf-8")
+        text =read_source( path)
         self.assertIn(ALLOWED, text)
         self.assertNotIn("GPL-3.0", text)
 
