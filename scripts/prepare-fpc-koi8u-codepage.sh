@@ -67,7 +67,7 @@ else
   }
 fi
 
-exec "$real_compiler" -Fm21866 -Fc21866 "$@"
+exec "$real_compiler" -Fm21866 "$@"
 WRAPPER
 chmod +x "$out/bin/fpc"
 
