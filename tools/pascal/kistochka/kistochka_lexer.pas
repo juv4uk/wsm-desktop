@@ -394,6 +394,12 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'qword') then Result := tkQWord
   else if WordIsAt(L, StartAt, WordLength, 'longint') then Result := tkLongInt
   else if WordIsAt(L, StartAt, WordLength, 'int64') then Result := tkInt64
+  { Розмірні типи x86-64: SizeInt = PtrInt = Int64, SizeUInt = PtrUInt.
+    Окремі лексеми їм не потрібні — досить тих самих, що в Int64/QWord,
+    інакше High(SizeInt) не розбирається взагалі. }
+  else if WordIsAt(L, StartAt, WordLength, 'sizeint') then Result := tkInt64
+  else if WordIsAt(L, StartAt, WordLength, 'ptrint') then Result := tkInt64
+  else if WordIsAt(L, StartAt, WordLength, 'sizeuint') then Result := tkPtrUInt
   else if WordIsAt(L, StartAt, WordLength, 'boolean') then Result := tkBoolean
   else if WordIsAt(L, StartAt, WordLength, 'char') then Result := tkChar
   else if WordIsAt(L, StartAt, WordLength, 'pointer') then Result := tkPointer
