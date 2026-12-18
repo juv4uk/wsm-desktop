@@ -34,7 +34,7 @@ function PathExistsNoFollow(const Path: string): Boolean;
 function IsRegularFile(const Path: string): Boolean;
 function IsExec(const Path: string): Boolean;
 function LinkTarget(const Path: string): string;
-function ByteLess(const A, B: string): Integer;
+function ByteLess(const A, B: RawByteString): Integer;
 { Видаля╓ дерево, не ходячи за символьними посиланнями. }
 procedure RemoveTree(const Dir: string);
 
@@ -155,9 +155,34 @@ begin
 {$ENDIF}
 end;
 
-function ByteLess(const A, B: string): Integer;
+function ByteLess(const A, B: RawByteString): Integer;
+var
+  I, CommonLength: SizeInt;
 begin
-  Result := CompareStr(A, B);   { побайтове пор╕вняння: порядок однаковий на вс╕х системах }
+  { NAR names are byte sequences, not language text. }
+  if Length(A) < Length(B) then
+    CommonLength := Length(A)
+  else
+    CommonLength := Length(B);
+  for I := 1 to CommonLength do
+  begin
+    if Ord(A[I]) < Ord(B[I]) then
+    begin
+      Result := -1;
+      Exit;
+    end;
+    if Ord(A[I]) > Ord(B[I]) then
+    begin
+      Result := 1;
+      Exit;
+    end;
+  end;
+  if Length(A) < Length(B) then
+    Result := -1
+  else if Length(A) > Length(B) then
+    Result := 1
+  else
+    Result := 0;
 end;
 
 procedure SiftDownNames(L: TStringList; Start, Count: Integer);
