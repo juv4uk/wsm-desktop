@@ -9,7 +9,7 @@ runs:
         set -euo pipefail
         scripts/apt-drop-microsoft.sh
         sudo apt-get update -qq
-        sudo apt-get install -y -qq --no-install-recommends make binutils gcc xz-utils
+        sudo apt-get install -y -qq --no-install-recommends make binutils gcc xz-utils curl
         dist="$RUNNER_TEMP/fpc-dist"
         mkdir -p "$dist"
         url=https://github.com/juv4uk/wsm-desktop/releases/download/fpc-3.3.1-9f09d0a
@@ -24,3 +24,5 @@ runs:
         echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"
         echo "$FPC_PREFIX/bin" >> "$GITHUB_PATH"
         test "$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$FPC_PREFIX/bin/fpc" -iV)" = "3.3.1"
+        PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" \
+          scripts/prepare-fpc-koi8u-codepage.sh "$FPC_PREFIX/bin/fpc" "$RUNNER_TEMP/fpc-koi8u-map"
