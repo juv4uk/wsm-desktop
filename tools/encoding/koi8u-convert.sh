@@ -122,6 +122,15 @@ convert_one() {
   else
     sed -i 's/{\$codepage [Uu][Tt][Ff]8}//g; s/{\$codepage koi8u}//g' "$work"
   fi
+  # FPC не зна╓ KOI8-U як кодову стор╕нку джерела, тож кирилиця
+  # всередин╕ рядкових л╕терал╕в мусить стати байтовими escapes.
+  case $file in
+    *.pas|*.lpr|*.inc)
+      here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+      LC_ALL=C awk -f "$here/koi8u-literals.awk" "$work" > "$work.esc"
+      mv "$work.esc" "$work"
+      ;;
+  esac
   case $mode in
     --write) mv "$work" "$file"; echo "OK: $file" ;;
     *) rm -f "$work"; echo "CHECK: $file Б─■ п©п╣я─п╣п╨п╬п╢я┐я■я┌я▄я│я▐" ;;
