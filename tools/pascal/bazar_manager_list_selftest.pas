@@ -1,9 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Регресійний тест інвентаря: лише каталоги з канонічним ID є пакетами. }
+{ òÅÇÒÅÓ¦ÊÎÉÊ ÔÅÓÔ ¦Î×ÅÎÔÁÒÑ: ÌÉÛÅ ËÁÔÁÌÏÇÉ Ú ËÁÎÏÎ¦ÞÎÉÍ ID ¤ ÐÁËÅÔÁÍÉ. }
 program bazar_manager_list_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
 
 uses
   SysUtils, Classes, bazar_manager, cpkoi8_u, fpwidestring;
@@ -11,8 +10,8 @@ uses
 var
   Root, ValidDir, InvalidDir, HiddenDir, ErrorText: string;
   CardPath, IconPath: string;
-  ExpectedUnicode: UnicodeString;
-  DisplayTitle, DisplaySummary: UTF8String;
+  CardTitleUnicode, ExpectedUnicode, NonRepresentableUnicode: UnicodeString;
+  CardTitleUtf8, DisplayTitle, DisplaySummary: UTF8String;
   Items: TBazarInstalledPackages;
   Truncated: Boolean;
   Passed: LongInt;
@@ -40,7 +39,7 @@ begin
   raise Exception.Create('cannot create Bazar inventory selftest directory');
 end;
 
-function MakeCard(const Title: string): string;
+function MakeCard(const Title: UTF8String): UTF8String;
 begin
   Result := 'card=1' + #10 +
     'id=demo' + #10 +
@@ -51,16 +50,14 @@ begin
     'icon=icon.txt' + #10;
 end;
 
-procedure WriteTextFile(const Path, Value: string);
+procedure WriteTextFile(const Path: string; const Value: UTF8String);
 var
   F: TFileStream;
-  Utf8Value: UTF8String;
 begin
-  Utf8Value := Value;
   F := TFileStream.Create(Path, fmCreate);
   try
-    if Length(Utf8Value) > 0 then
-      F.WriteBuffer(Utf8Value[1], Length(Utf8Value));
+    if Length(Value) > 0 then
+      F.WriteBuffer(Value[1], Length(Value));
   finally
     F.Free;
   end;
@@ -69,12 +66,34 @@ end;
 procedure WriteIcon(const Path: string);
 var
   I: LongInt;
-  S: string;
+  S: UTF8String;
 begin
   S := '';
   for I := 1 to 32 do
     S := S + StringOfChar('.', 32) + #10;
   WriteTextFile(Path, S);
+end;
+
+procedure BuildCardTitle;
+begin
+  SetLength(CardTitleUnicode, 17);
+  CardTitleUnicode[1] := WideChar($041F);
+  CardTitleUnicode[2] := WideChar($0440);
+  CardTitleUnicode[3] := WideChar($0438);
+  CardTitleUnicode[4] := WideChar($0432);
+  CardTitleUnicode[5] := WideChar($0456);
+  CardTitleUnicode[6] := WideChar($0442);
+  CardTitleUnicode[7] := ' ';
+  CardTitleUnicode[8] := WideChar($0490);
+  CardTitleUnicode[9] := WideChar($0430);
+  CardTitleUnicode[10] := WideChar($043D);
+  CardTitleUnicode[11] := WideChar($043E);
+  CardTitleUnicode[12] := WideChar($043A);
+  CardTitleUnicode[13] := ' ';
+  CardTitleUnicode[14] := WideChar($0407);
+  CardTitleUnicode[15] := WideChar($0436);
+  CardTitleUnicode[16] := WideChar($0430);
+  CardTitleUnicode[17] := WideChar($043A);
 end;
 
 begin
@@ -89,7 +108,10 @@ begin
     Check(CreateDir(HiddenDir), 'create a hidden staging directory');
     CardPath := IncludeTrailingPathDelimiter(ValidDir) + 'package.card';
     IconPath := IncludeTrailingPathDelimiter(ValidDir) + 'icon.txt';
-    WriteTextFile(CardPath, MakeCard('Привіт Ґанок Їжак'));
+    BuildCardTitle;
+    CardTitleUtf8 := UTF8Encode(CardTitleUnicode);
+    ExpectedUnicode := CardTitleUnicode + ' 1.0';
+    WriteTextFile(CardPath, MakeCard(CardTitleUtf8));
     WriteIcon(IconPath);
     Check(ValidInstallId('demo-1.0-0123456'),
       'fixture uses the canonical package ID grammar');
@@ -102,39 +124,46 @@ begin
       'arbitrary and hidden directories are excluded from installed packages');
     Check((Length(Items) = 1) and (Items[0].Id = 'demo-1.0-0123456'),
       'only the canonical package ID is returned');
-    ExpectedUnicode := 'Привіт Ґанок Їжак 1.0';
     Check((Length(Items) = 1) and
       (StringCodePage(Items[0].Title) = 21866),
-      'package title is returned with the official KOI8-U code page tag');
+      'internal title is tagged with the official KOI8-U code page');
     Check((Length(Items) = 1) and
       (Length(Items[0].Title) = Length(ExpectedUnicode)),
-      'KOI8-U internal title uses one byte for each represented character');
+      'each representable title character occupies one KOI8-U byte');
     Check((Length(Items) = 1) and
       (UnicodeString(Items[0].Title) = ExpectedUnicode),
-      'KOI8-U title decodes to the expected Ukrainian Unicode text');
+      'KOI8-U title decodes to the expected Unicode text');
     DisplayTitle := BazarKoi8UToUtf8(Items[0].Title);
     DisplaySummary := BazarKoi8UToUtf8(Items[0].Summary);
     Check((StringCodePage(DisplayTitle) = 65001) and
       (UnicodeString(DisplayTitle) = ExpectedUnicode),
-      'explicit host-boundary conversion restores the expected UTF-8 title');
+      'host boundary returns the expected UTF-8 title');
     Check((StringCodePage(Items[0].Summary) = 21866) and
-      (Pos('Привіт', DisplaySummary) > 0),
-      'summary is KOI8-U internally and decodes as UTF-8 for the UI');
+      (Pos('Package card valid:', DisplaySummary) > 0),
+      'summary stays KOI8-U internally and decodes through the FPC RTL');
 
-    { Euro is not in KOI8-U; never publish a replacement question mark. }
-    WriteTextFile(CardPath, MakeCard('Ціна €'));
+    SetLength(NonRepresentableUnicode, 6);
+    NonRepresentableUnicode[1] := WideChar($0426);
+    NonRepresentableUnicode[2] := WideChar($0456);
+    NonRepresentableUnicode[3] := WideChar($043D);
+    NonRepresentableUnicode[4] := WideChar($0430);
+    NonRepresentableUnicode[5] := ' ';
+    NonRepresentableUnicode[6] := WideChar($20AC);
+    CardTitleUtf8 := UTF8Encode(NonRepresentableUnicode);
+    WriteTextFile(CardPath, MakeCard(CardTitleUtf8));
     Check(BazarManagerList(Root, Items, Truncated, ErrorText),
-      'inventory still returns a result for a malformed/unrepresentable card');
+      'inventory scan completes for an unrepresentable title');
     DisplaySummary := BazarKoi8UToUtf8(Items[0].Summary);
     Check((Items[0].Title = '') and
-      (Pos('не представна в KOI8-U', DisplaySummary) > 0),
-      'an unrepresentable title is rejected explicitly');
+      (Pos('not representable in KOI8-U', DisplaySummary) > 0),
+      'unrepresentable Unicode is rejected explicitly');
     Check(Pos('?', DisplaySummary) = 0,
-      'unrepresentable text is not silently replaced with question marks');
+      'unrepresentable text is never silently replaced by question marks');
   finally
+    RemoveDir(ValidDir);  finally
     if FileExists(CardPath) then DeleteFile(CardPath);
     if FileExists(IconPath) then DeleteFile(IconPath);
-    RemoveDir(ValidDir);
+
     RemoveDir(InvalidDir);
     RemoveDir(HiddenDir);
     RemoveDir(Root);

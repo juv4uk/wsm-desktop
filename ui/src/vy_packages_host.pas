@@ -31,8 +31,7 @@ begin
   for I := 0 to High(Source) do
   begin
     Items[I].Id := Source[I].Id;
-    { Bazar's internal records carry CP21866; decode through FPC Unicode
-      before crossing into the current UTF-8 UI contract. }
+    { Decode CP21866 values at the UTF-8 host boundary. }
     Items[I].Title := BazarKoi8UToUtf8(Source[I].Title);
     Items[I].Summary := BazarKoi8UToUtf8(Source[I].Summary);
   end;
