@@ -2680,6 +2680,18 @@ begin
       L.TypeId := ttLongInt;
       L.Bits := 32;
     end
+    else if (L.TypeId = ttNone) and (L.Bits <= 32) then
+    begin
+      { Побітове and/or/xor власного TypeId не має, але клас і розрядність
+        у нього є: `(Bus and $FF) shl 16` у wsm.pci. FPC бере розрядність
+        зсуву з типу операнда — беремо її з класу виразу й розширюємо до
+        32 біт так само, як Byte і Word. }
+      if L.Cls = ecU then
+        L.TypeId := ttLongWord
+      else
+        L.TypeId := ttLongInt;
+      L.Bits := 32;
+    end
     else if not ((L.TypeId = ttLongInt) or (L.TypeId = ttLongWord)) then
     begin
       Fail(ceUnsupported, Node);
