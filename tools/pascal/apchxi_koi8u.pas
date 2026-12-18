@@ -126,6 +126,7 @@ begin
   if StringCodePage(Encoded) <> 21866 then
     Exit(False);
 
+  SetMultiByteConversionCodePage(21866);
   Decoded := UnicodeString(Encoded);
   if Length(Decoded) <> 1 then
     Exit(False);
