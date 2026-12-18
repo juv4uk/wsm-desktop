@@ -1,0 +1,43 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Чи живі посилання в таблиці «Що кодогенератор уже вміє».
+#
+# Таблиця обіцяє, що кожен рядок можна перевірити через git show. Цей
+# вартовий ловить мертві посилання: SHA, якого немає в історії, або
+# рядок таблиці без жодного посилання взагалі.
+
+set -eu
+
+here=$(dirname "$0")
+readme=$here/../README.md
+[ -f "$readme" ] || { echo "FAIL: немає $readme"; exit 1; }
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# Рядки таблиці: починаються з |, не заголовок, не роздільник.
+sed -n '/^## Що кодогенератор уже вміє/,/^## /p' "$readme" |
+  grep '^|' | grep -v '^| Що ' | grep -v '^|---' >"$work/rows.txt" || true
+
+[ -s "$work/rows.txt" ] || { echo "FAIL: таблиця не знайдена"; exit 1; }
+
+fail=0
+count=0
+while IFS= read -r row; do
+  count=$((count + 1))
+  refs=$(printf '%s' "$row" | grep -oE '`[0-9a-f]{7,40}`' | tr -d '`' || true)
+  if [ -z "$refs" ]; then
+    echo "FAIL: рядок без жодного посилання: $row"
+    fail=1
+    continue
+  fi
+  for r in $refs; do
+    if ! git -C "$here/../../../.." cat-file -e "$r^{commit}" 2>/dev/null; then
+      echo "FAIL: посилання $r не існує в історії"
+      fail=1
+    fi
+  done
+done <"$work/rows.txt"
+
+[ "$fail" = 0 ] || exit 1
+echo "README-CODEGEN-REFS-PASS: $count рядків таблиці, усі посилання живі"
