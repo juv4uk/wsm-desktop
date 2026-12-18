@@ -21,6 +21,7 @@ CHANNELS = ROOT / "channels"
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from check_scheme_module_coverage import mask_scheme_non_code  # noqa: E402
+from check_scheme_syntax import read_scheme_source  # noqa: E402
 
 DEFINE_MODULE = re.compile(r"\(define-module\s+\(([^)]+)\)")
 NONFREE_MODULE = re.compile(
@@ -65,7 +66,7 @@ def modules_under(root: Path) -> dict[Path, list[str]]:
     found: dict[Path, list[str]] = {}
     owners: dict[tuple[str, ...], Path] = {}
     for path in sorted(root.rglob("*.scm")):
-        code = mask_scheme_non_code(path.read_text(encoding="utf-8"))
+        code = mask_scheme_non_code(read_scheme_source(path))
         match = DEFINE_MODULE.search(code)
         if match is None:
             continue
