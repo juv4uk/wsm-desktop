@@ -233,6 +233,8 @@ apchxi-selftest: apchxi.pas apchxi_selftest.pas
 text-profile-selftest: wsm_text_profile.pas wsm_text_profile_selftest.pas
 	$(FPC) $(FPCFLAGS) -Fu. -otext-profile-selftest-bin wsm_text_profile_selftest.pas
 	./text-profile-selftest-bin
+	@mkdir -p ../../build/fpc/text-profile-kernel
+	$(FPC) $(FPCFLAGS) -dWSM_KERNEL -Fu. -FU../../build/fpc/text-profile-kernel wsm_text_profile.pas
 
 latynka-selftest: wsm_latynka.pas
 	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
