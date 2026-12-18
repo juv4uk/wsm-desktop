@@ -269,8 +269,15 @@ begin
         WriteLn(Format('  codegen DEP_BLOCKED %-20s залежність %s не розібрано, рядок %d',
           [Name, DepFailedName, DepFailedLine]));
       end
-      else
+      else if ErrorModule = 0 then
         WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d, модуль %d',
+          [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule]))
+      else
+        { Зсув належить модулю-залежності, а не файлу під тестом. Друкувати
+          його як «байт» без позначки означало б посилати читача шукати
+          місце в чужому файлі: саме так байт 8435 лягав за кінець
+          wsm.kheap.pas. }
+        WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d у залежності %d',
           [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule]));
     end;
   finally
