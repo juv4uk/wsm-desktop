@@ -60,7 +60,7 @@
       "driver_candidates": [
         {
           "candidate_id": "nvidia-linux-580",
-          "name": "NVIDIA Linux legacy driver 580.x (п╬я│я┌п╟п╫п╫я▐ п╩я√п╫я√я▐ п╢п╩я▐ Pascal; п╩п╦я┬п╣ п╨п╟п╫п╢п╦п╢п╟я┌)",
+          "name": "NVIDIA Linux legacy driver 580.x (остання л╕н╕я для Pascal; лише кандидат)",
           "kernel_module": "nvidia",
           "userspace_candidates": [
             "NVIDIA proprietary userspace stack (exact package unresolved)"
