@@ -26,7 +26,7 @@ BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
 
 SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
 
-.PHONY: all run selftest wasi-selftest clean check-kernel-path
+.PHONY: all run selftest wasi-selftest clean check-kernel-path koi8u-cells-selftest
 
 all: $(EXE)
 
@@ -64,6 +64,7 @@ selftest: build/install-text-selftest \
 	build/ornament-selftest \
 	build/layout-selftest \
 	build/cells-selftest \
+	build/koi8u-cells-selftest \
 	build/clock-selftest \
 	build/galaxy-selftest \
 	build/hwreport-selftest \
@@ -103,6 +104,7 @@ selftest: build/install-text-selftest \
 	build/icons-selftest --selftest
 	build/fm-selftest --selftest
 	build/cells-selftest --selftest
+	build/koi8u-cells-selftest --selftest
 	build/clock-selftest --selftest
 	build/galaxy-selftest --selftest
 	build/hwreport-selftest --selftest
@@ -141,6 +143,13 @@ build/galaxy-selftest: tests/vy_galaxy_selftest.lpr src/vy_galaxy.pas
 build/clock-selftest: tests/vy_clock_selftest.lpr src/vy_clock.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/clock-selftest tests/vy_clock_selftest.lpr
+
+build/koi8u-cells-selftest: tests/vy_cells_koi8u_selftest.lpr src/vy_cells.pas src/vy_text.pas ../tools/pascal/koi8_u.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -FEbuild -obuild/koi8u-cells-selftest tests/vy_cells_koi8u_selftest.lpr
+
+koi8u-cells-selftest: build/koi8u-cells-selftest
+	build/koi8u-cells-selftest --selftest
 
 build/cells-selftest: tests/vy_cells_selftest.lpr src/vy_cells.pas src/vy_cp437.inc
 	mkdir -p build
