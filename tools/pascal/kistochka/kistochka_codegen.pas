@@ -1479,7 +1479,12 @@ begin
           Exit;
         if IsEnumerationDesc(L.Desc) or IsEnumerationDesc(R.Desc) then
         begin
-          if (L.Desc <> R.Desc) or not IsComparison(Op) then
+          { Операнд без дескриптора — типізована стала переліку; її
+            значення і є порядковим номером, тож вона сумісна з будь-яким
+            переліком. Збігу дескрипторів вимагаємо лише тоді, коли він
+            є в ОБОХ. }
+          if not IsComparison(Op) or
+             ((L.Desc >= 0) and (R.Desc >= 0) and (L.Desc <> R.Desc)) then
           begin
             Fail(ceTypeMismatch, Node);
             Exit;
@@ -2896,7 +2901,13 @@ begin
 
   if IsEnumerationDesc(L.Desc) or IsEnumerationDesc(R.Desc) then
   begin
-    if (L.Desc <> R.Desc) or not IsComparison(Op) then
+    { Операнд без дескриптора — це типізована стала переліку: її
+      значення і є порядковим номером, тож вона сумісна з будь-яким
+      переліком. Вимагати збігу дескрипторів можна лише тоді, коли
+      він є в ОБОХ. Інакше `const S: TStatus = stOk; S <> stOk`
+      падало з ceTypeMismatch. }
+    if not IsComparison(Op) or
+       ((L.Desc >= 0) and (R.Desc >= 0) and (L.Desc <> R.Desc)) then
     begin
       Fail(ceTypeMismatch, Node);
       Exit;
@@ -5780,6 +5791,18 @@ begin
         Continue;
       end;
       ConstType := TypeOfNode(Tree^.Nodes[Name].NextSibling);
+      if ConstType = ttNone then
+      begin
+        { Перелік не має власного TTypeId — він живе в дескрипторі.
+          Беремо скалярний тип, під яким перелік зберігається, інакше
+          `const X: TEnum = stOk` падало як ceUnsupported. На цьому
+          стояли шість модулів ядра (wsm.bootinfo, wsm.desktop,
+          wsm.hwreport, wsm.kernel_hw, wsm.kernel_input,
+          wsm.boot_desktop). }
+        D := ResolveType(Tree^.Nodes[Name].NextSibling);
+        if (D >= 0) and (Descs[D].Kind = dkEnum) then
+          ConstType := ScalarOf(D);
+      end;
       if ConstType = ttNone then
       begin
         Fail(ceUnsupported, Declaration);
