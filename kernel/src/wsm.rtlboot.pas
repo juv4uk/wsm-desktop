@@ -183,13 +183,14 @@ begin
   SetLength(Dest, DestLength);
   if DestLength > 0 then
     GetUnicode(Source, Len, Mapping,
-      PUnicodeChar(Pointer(Dest)));
+      tunicodestring(Pointer(Dest)));
 end;
 
 function WsmRtlBootKoi8USelfTest: Boolean;
 var
   Source, RoundTrip: TKoi8UString;
-  Decoded: UnicodeString;
+  Decoded, Unsupported: UnicodeString;
+  Rejected: TKoi8UString;
   I: SizeInt;
   Mapping: punicodemap;
 begin
@@ -236,6 +237,13 @@ begin
   for I := 0 to 255 do
     if Ord(RoundTrip[I + 1]) <> I then
       Exit;
+
+  { A non-KOI8-U scalar must not be replaced silently with '?'. }
+  SetLength(Unsupported, 1);
+  Unsupported[1] := WideChar($2603);
+  Rejected := TKoi8UString(Unsupported);
+  if Length(Rejected) <> 0 then
+    Exit;
 
   Result := True;
 end;
