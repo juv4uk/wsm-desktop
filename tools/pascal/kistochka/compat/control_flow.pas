@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Kistochka shared-subset fixture: for, repeat/until and comparisons. }
 program control_flow;

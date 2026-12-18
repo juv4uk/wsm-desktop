@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Compile-only embedded proof that the upstream charset registry exposes
   the mapping registered by the upstream cpkoi8_u unit. No string manager,
@@ -51,7 +52,7 @@ begin
       Fail(13);
   end;
 
-  { RFC 2319 Ukrainian letters, including B4 -> U+0404 (Ð„). }
+  { RFC 2319 Ukrainian letters, including B4 -> U+0404 (´). }
   if GetUnicode(AnsiChar($A4), Mapping) <> $0454 then Fail(20);
   if GetUnicode(AnsiChar($A6), Mapping) <> $0456 then Fail(21);
   if GetUnicode(AnsiChar($A7), Mapping) <> $0457 then Fail(22);

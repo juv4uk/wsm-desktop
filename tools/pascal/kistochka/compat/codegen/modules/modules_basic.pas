@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
 program modules_basic;
@@ -18,6 +19,6 @@ begin
   Sum := Manhattan(A, B);              { |3-9| + |5+4| = 15 }
   Bump(10);
   Sum := Sum + Total;                  { Total: 5 + 5 + 23 = 33 }
-  Sum := Sum + Calls * 10 + Step;      { я┌я─п╦ п╡п╦п╨п╩п╦п╨п╦: 30 + 3 }
+  Sum := Sum + Calls * 10 + Step;      { три виклики: 30 + 3 }
   Halt(Sum);
 end.

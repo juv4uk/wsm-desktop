@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   K5 x86-64 four-level page-table walker and single-page DMA proof.

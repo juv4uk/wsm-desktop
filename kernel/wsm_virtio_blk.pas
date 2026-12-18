@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   WSM K5: bounded VirtIO 1.0 split-queue request path, sector-0 only.

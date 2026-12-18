@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 VirtIO PCI discovery self-test over synthetic configuration space. }
 {$mode objfpc}{$H+}{$Q-}{$R-}

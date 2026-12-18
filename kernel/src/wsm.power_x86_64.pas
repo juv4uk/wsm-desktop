@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   CPL0 x86-64 SystemIO primitives for wsm.power.

@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Differential fixture: packed arrays and records accepted by ObjFPC. }
 program packed_types;

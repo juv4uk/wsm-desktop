@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷п╬п╡п╣п╢я√п╫п╨п╬п╡п╦п╧ п╨п╬я─п©я┐я│ п©п╣я─я┬п╬я≈ п я√я│я┌п╬я┤п╨п╦: п©я─п╦п╧п╫я▐я┌я√ п╧ п╡я√п╢я┘п╦п╩п╣п╫я√ п©я─п╬пЁя─п╟п╪п╦. }
+{ Повед╕нковий корпус першо╖ К╕сточки: прийнят╕ й в╕дхилен╕ програми. }
 
 program kistochka_selftest;
 
@@ -193,10 +193,10 @@ const
     'program Bad; var Count: LongInt = ; begin end.';
 
   GoodCodepage: PChar =
-    '{$codepage UTF8} program Utf8; { я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╧ п╨п╬п╪п╣п╫я┌п╟я─ } begin end.';
+    '{$codepage koi8-u} program Utf8; { укра╖нський коментар } begin end.';
 
   BadCodepage: PChar =
-    '{$codepage UTF16} program Bad; begin end.';
+    '{$codepage koi8-u} program Bad; begin end.';
 
   BadDirective: PChar =
     '{$ifdef WSM} program Bad; begin end.';

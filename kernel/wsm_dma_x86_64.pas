@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   CPL0-only x86-64 adapter for the pure K5 DMA page walker.

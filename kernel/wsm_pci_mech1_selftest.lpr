@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 PCI mechanism #1 address/transaction self-test over fake port I/O. }
 {$mode objfpc}{$H+}{$Q-}{$R-}

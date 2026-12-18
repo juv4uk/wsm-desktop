@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Kistochka shared-subset fixture: typed function parameters and result. }
 program routine_call;
