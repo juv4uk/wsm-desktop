@@ -1,0 +1,62 @@
+{
+  "schema_version": "1",
+  "id": "2026-12-18-kistochka-fixture-set",
+  "date_utc": "2026-12-18T00:00:00Z",
+  "series": "kistochka-vs-fpc",
+  "methodology_id": "fixture-ab-p50-v1",
+  "subject": "kistochka",
+  "status": "ok",
+  "commit": "5f94e16a",
+  "ci": null,
+  "environment": {
+    "runner": "пісочниця проєкту",
+    "arch": "x86_64",
+    "os": "linux",
+    "cpu": "1 vCPU",
+    "virtualization": "container",
+    "frequency_pinned": false,
+    "notes": "Абсолютні числа не порівнювані з іншим залізом; порівнювати лише відношення Кісточка/FPC у межах одного прогону"
+  },
+  "toolchain": {
+    "compiler": "fpc 3.3.1",
+    "compiler_build": null,
+    "flags": "-Mobjfpc -O2; Кісточка зібрана -O2"
+  },
+  "workload": {
+    "name": "13 файлів compat/codegen/kernel_*.pas",
+    "corpus": "tools/pascal/kistochka/compat/codegen/kernel_*.pas",
+    "files": 13,
+    "command": "чергування режимів, 31 прогін на серію"
+  },
+  "params": {
+    "repetitions": 31,
+    "aggregation": "p50-p90",
+    "discarded_first_run": true
+  },
+  "results": [
+    { "metric": "kistochka_13_files", "value": 29.0, "unit": "ms", "stat": "p50", "state": "measured", "note": "p90 30 мс" },
+    { "metric": "fpc_13_files", "value": 812.0, "unit": "ms", "stat": "p50", "state": "measured", "note": "p90 у звіті не наведено" },
+    { "metric": "ratio_fpc_over_kistochka", "value": 28.0, "unit": "x", "stat": "ratio", "state": "measured", "note": "збігається з 28.4x попереднього виміру" },
+    { "metric": "process_launch_overhead", "value": 0.95, "unit": "ms", "stat": null, "state": "measured", "note": "виміряно раніше на порожній програмі; ~2.2 мс на файл усього" },
+    { "metric": "cost_per_operator", "value": null, "unit": "us", "stat": null, "state": "partial", "note": "5-6 мкс на оператор за двома A/B; точне значення не знято" },
+    { "metric": "share_of_linear_name_search", "value": 3.0, "unit": "%", "stat": null, "state": "measured", "note": "400 000 порівнянь коштують ~3% часу з 31 мс; різниця 1 мс" }
+  ],
+  "quality": { "files_total": 13, "files_accepted": null, "files_stable": null, "rejected": [], "noise": null },
+  "comparability": {
+    "comparable_with": ["2026-12-17-kistochka-vs-fpc-pilot", "2026-12-17-kistochka-vs-fpc-remeasure"],
+    "not_comparable_reason": "Інший корпус (13 файлів compat/codegen), тому з корпусною серією не порівнювати"
+  },
+  "raw": {
+    "path": "docs/benchmarks/2026-12-18-kistochka-fixture-raw.txt",
+    "sha256": "f2edba45b2b3eda707cc9d662a68d06875e0609ccffd7383afbf508a7c3999fd",
+    "facts": { "series_runs": "31", "first_run": "discarded" }
+  },
+  "provenance": {
+    "reconstructed": true,
+    "source_paths": ["docs/benchmarks/2026-12-18-kistochka-fixture-set.md", "docs/benchmarks/2026-12-18-kistochka-fixture-raw.txt"],
+    "confidence": "high",
+    "notes": "commit у джерелі короткий (main = 5f94e16a). sha256 стосується звіту; сирі часи лежать в окремому файлі з 30 значень."
+  },
+  "conclusion": "Відношення 28.0x стабільне. На цьому наборі Кісточка майже вся складається з накладних витрат запуску, тому оптимізація кодогенерації тут невимірювана.",
+  "next_action": "Великий вхід (юніт на тисячі рядків) і профіль; лінійний пошук імен виключено виміром"
+}
