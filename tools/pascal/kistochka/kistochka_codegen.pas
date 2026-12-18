@@ -232,6 +232,13 @@ var
   Size: LongInt;
   Failure: TCodeError;
   FailureOffset: LongInt;
+  { Останній запис у пам'ять: де він скінчився в буфері і що саме записано.
+    Якщо між ним і поточним місцем нічого не емітовано й не поставлено
+    мітки переходу, то читання того самого слота зайве: значення вже в rax. }
+  LastStoreEnd: LongInt;
+  LastStorePlace: TPlace;
+  LastStoreDisp: LongInt;
+  LastStoreType: TTypeId;
   Globals: array[0..KISTOCHKA_MAX_VARIABLES - 1] of TSymbol;
   GlobalCount: LongInt;
   GlobalSlots: LongInt;
@@ -385,6 +392,9 @@ end;
 procedure Land(Position: LongInt);
 begin
   Patch(Position, Size - (Position + 4));
+  { Сюди може прийти перехід, минаючи попередній запис у пам'ять: вікно
+    «запис → читання» більше не діє. }
+  LastStoreEnd := -1;
 end;
 
 procedure JumpBack(Opcode1, Opcode2: Byte; Target: LongInt);
@@ -1060,6 +1070,31 @@ end;
 
 procedure EmitLoad(T: TTypeId; Place: TPlace; Displacement: LongInt);
 begin
+  { Запис і читання того самого слота поспіль: значення вже в rax, тож
+    читати пам'ять зайве — лишається тільки розширити його до розрядності
+    читання. Знакові вузькі типи розширюються аж до 64 бітів (Rex.W):
+    інакше SmallInt 32767 + 1 після склеювання став би додатним. Вікно
+    скидають будь-яка емісія (Size зростає), мітка переходу (Land), запис
+    в інше місце і вхід у цикл, тому «поспіль» тут означає справді поспіль. }
+  if (LastStoreEnd = Size) and (LastStoreType = T) and
+     (LastStorePlace = Place) and (LastStoreDisp = Displacement) and
+     ((Place = plGlobal) or (Place = plFrame)) then
+  begin
+    LastStoreEnd := -1;
+    case T of
+      ttByte, ttBoolean, ttChar: Emit3($0F, $B6, $C0);   { movzx eax, al }
+      ttShortInt: Emit4($48, $0F, $BE, $C0);             { movsx rax, al }
+      ttWord: Emit3($0F, $B7, $C0);                      { movzx eax, ax }
+      ttSmallInt: Emit4($48, $0F, $BF, $C0);             { movsx rax, ax }
+      ttLongWord: Emit2($89, $C0);                       { mov eax, eax }
+      ttLongInt: Emit3($48, $63, $C0);                   { movsxd rax, eax }
+    else
+      begin
+        { 64-бітне читання: rax не змінився — читати нічого. }
+      end;
+    end;
+    Exit;
+  end;
   case T of
     ttByte, ttBoolean, ttChar:
       MemoryInstruction(False, False, $0F, $B6, 0, Place, Displacement);
@@ -1090,6 +1125,10 @@ begin
   else
     MemoryInstruction(False, True, $89, 0, 0, Place, Displacement);
   end;
+  LastStoreEnd := Size;
+  LastStorePlace := Place;
+  LastStoreDisp := Displacement;
+  LastStoreType := T;
 end;
 
 procedure EmitAddress(Place: TPlace; Displacement: LongInt);
@@ -5321,6 +5360,10 @@ begin
         Second := Tree^.Nodes[First].NextSibling;
         Start := Size;
         EnterLoop(Start);
+        { Сюди повертає перехід назад, тож перша інструкція умови не може
+          спиратися на те, що лишилось у rax від попереднього запису:
+          при другій ітерації rax уже інший. }
+        LastStoreEnd := -1;
         Condition(First);
         SkipThen := JumpIfFalse;
         Statement(Second);
@@ -5336,6 +5379,9 @@ begin
         { Наступна ітерація repeat починається з перевірки умови, а не з
           початку тіла, тож ціль continue ставимо вже після тіла. }
         EnterLoop(-1);
+        { Тіло — ціль переходу назад, коли умова хибна: перший запис у тілі
+          не можна склеювати з читанням, що лишилось від коду до циклу. }
+        LastStoreEnd := -1;
         Child := First;
         while (Child >= 0) and (Tree^.Nodes[Child].NextSibling >= 0) do
         begin
@@ -6485,6 +6531,7 @@ begin
   UserTypeCount := 0;
   AsmRoutine := False;
   PoolLength := 0;
+  LastStoreEnd := -1;
   PoolFixCount := 0;
   InitCount := 0;
   CallFixCount := 0;
