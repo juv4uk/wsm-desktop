@@ -71,4 +71,4 @@ exec "$real_compiler" -Fm21866 "$@"
 WRAPPER
 chmod +x "$out/bin/fpc"
 
-echo "FPC-KOI8U-SOURCE-MAP-PASS: FPC $version commit $upstream; upstream SHA-256 $expected_sha256; -Fm21866 (explicit source directive: {$codepage 21866})"
+echo "FPC-KOI8U-SOURCE-MAP-PASS: FPC $version commit $upstream; upstream SHA-256 $expected_sha256; -Fm21866 (explicit source directive: {\$codepage 21866})"
