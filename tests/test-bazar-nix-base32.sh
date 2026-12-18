@@ -28,9 +28,12 @@ make -C tools/pascal bazar-narinfo-selftest >/dev/null \
 out=$(./tools/pascal/bazar-narinfo-selftest) \
   || fail "самотест bazar_narinfo повернув помилку"
 
+# Підсумок самотесту — «bazar_narinfo selftest: <N> …»; слова після числа
+# фізично в KOI8-U (джерела Pascal у KOI8-U), тож у UTF-8 вони не збігаються
+# з жодним літералом цього файла. Звіряємось з ASCII-частиною: нуль провалів.
 case $out in
-  *"усі перевірки пройдено"*) : ;;
-  *) fail "самотест не підтвердив успіх: $out" ;;
+  *"bazar_narinfo selftest: 0 "*) : ;;
+  *) fail "самотест не підтвердив нуль провалів: $out" ;;
 esac
 
 echo "test-bazar-nix-base32: OK"
