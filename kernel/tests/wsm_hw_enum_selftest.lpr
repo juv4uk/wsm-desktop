@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ H1: Ð¿ÐµÑ€ÐµÐ»Ñ–Ðº PCI Ð½Ð° Ð²Ð¸Ð³Ð°Ð´Ð°Ð½Ñ–Ð¹ ÑˆÐ¸Ð½Ñ– Ð¹ Ñ€Ð¾Ð·Ð±Ñ–Ñ€ ÐºÐ°Ñ€Ñ‚Ð¸ Ð¿Ð°Ð¼'ÑÑ‚Ñ– Ð· Ð±Ð°Ð¹Ñ‚Ñ–Ð². Ð—Ð°Ð»Ñ–Ð·Ð° Ð½Ðµ Ñ‡Ñ–Ð¿Ð°Ñ”. }
+{ H1: ÐÅÒÅÌ¦Ë PCI ÎÁ ×ÉÇÁÄÁÎ¦Ê ÛÉÎ¦ Ê ÒÏÚÂ¦Ò ËÁÒÔÉ ÐÁÍ'ÑÔ¦ Ú ÂÁÊÔ¦×. úÁÌ¦ÚÁ ÎÅ Þ¦ÐÁ¤. }
 program wsm_hw_enum_selftest;
 
 {$mode objfpc}{$J-}
@@ -25,11 +25,11 @@ begin
   end;
 end;
 
-{ Ð’Ð¸Ð³Ð°Ð´Ð°Ð½Ð° ÑˆÐ¸Ð½Ð°:
-    00:00.0  Ð¼Ñ–ÑÑ‚ 8086:29c0, Ð¾Ð´Ð½Ð° Ñ„ÑƒÐ½ÐºÑ†Ñ–Ñ (Ñ„ÑƒÐ½ÐºÑ†Ñ–Ñ 1 Ð²Ñ–Ð´Ð¿Ð¾Ð²Ñ–Ð´Ð°Ð»Ð° Ð±, Ð°Ð»Ðµ Ñ‡Ð¸Ñ‚Ð°Ñ‚Ð¸ Ñ—Ñ— Ð½Ðµ Ð¼Ð¾Ð¶Ð½Ð°);
-    00:1f    Ð±Ð°Ð³Ð°Ñ‚Ð¾Ñ„ÑƒÐ½ÐºÑ†Ñ–Ð¾Ð½Ð°Ð»ÑŒÐ½Ð¸Ð¹: Ñ„ÑƒÐ½ÐºÑ†Ñ–Ñ— 0 Ñ– 2, Ñ„ÑƒÐ½ÐºÑ†Ñ–Ñ— 1 Ð½ÐµÐ¼Ð°;
-    03:00.0  Ð¿Ñ€Ð¸ÑÑ‚Ñ€Ñ–Ð¹ Ð·Ð° Ð¼Ð¾ÑÑ‚Ð¾Ð¼, 10de:1c82;
-    ff:1f.0  Ð¾ÑÑ‚Ð°Ð½Ð½Ñ” Ð¼Ð¾Ð¶Ð»Ð¸Ð²Ðµ Ð¼Ñ–ÑÑ†Ðµ. }
+{ ÷ÉÇÁÄÁÎÁ ÛÉÎÁ:
+    00:00.0  Í¦ÓÔ 8086:29c0, ÏÄÎÁ ÆÕÎËÃ¦Ñ (ÆÕÎËÃ¦Ñ 1 ×¦ÄÐÏ×¦ÄÁÌÁ Â, ÁÌÅ ÞÉÔÁÔÉ §§ ÎÅ ÍÏÖÎÁ);
+    00:1f    ÂÁÇÁÔÏÆÕÎËÃ¦ÏÎÁÌØÎÉÊ: ÆÕÎËÃ¦§ 0 ¦ 2, ÆÕÎËÃ¦§ 1 ÎÅÍÁ;
+    03:00.0  ÐÒÉÓÔÒ¦Ê ÚÁ ÍÏÓÔÏÍ, 10de:1c82;
+    ff:1f.0  ÏÓÔÁÎÎ¤ ÍÏÖÌÉ×Å Í¦ÓÃÅ. }
 function FakeRead(Bus, Dev, Func, Offset: LongWord): LongWord;
 var
   Vendor, Device, ClassReg, Header: LongWord;
@@ -84,7 +84,7 @@ begin
     P[I] := (V shr (I * 8)) and $FF;
 end;
 
-{ Ð’Ð¸Ð³Ð°Ð´Ð°Ð½Ð° Ñ„Ñ–Ð·Ð¸Ñ‡Ð½Ð° Ð¿Ð°Ð¼'ÑÑ‚ÑŒ ACPI: Ð²Ñ–ÐºÐ½Ð¾ Ram Ð¿Ð¾Ñ‡Ð¸Ð½Ð°Ñ”Ñ‚ÑŒÑÑ Ð· Ð°Ð´Ñ€ÐµÑÐ¸ RamBase. }
+{ ÷ÉÇÁÄÁÎÁ Æ¦ÚÉÞÎÁ ÐÁÍ'ÑÔØ ACPI: ×¦ËÎÏ Ram ÐÏÞÉÎÁ¤ÔØÓÑ Ú ÁÄÒÅÓÉ RamBase. }
 const
   RamBase = $100000;
   RsdpAt = RamBase;
@@ -119,7 +119,7 @@ begin
     Ram[At + I] := (V shr (I * 8)) and $FF;
 end;
 
-{ Ð’Ð¸ÑÑ‚Ð°Ð²Ð»ÑÑ” Ð±Ð°Ð¹Ñ‚ ÐºÐ¾Ð½Ñ‚Ñ€Ð¾Ð»ÑŒÐ½Ð¾Ñ— ÑÑƒÐ¼Ð¸ Ñ‚Ð°Ðº, Ñ‰Ð¾Ð± ÑÑƒÐ¼Ð° Ð¿ÐµÑ€ÑˆÐ¸Ñ… N Ð±Ð°Ð¹Ñ‚Ñ–Ð² ÑÑ‚Ð°Ð»Ð° Ð½ÑƒÐ»ÐµÐ¼. }
+{ ÷ÉÓÔÁ×ÌÑ¤ ÂÁÊÔ ËÏÎÔÒÏÌØÎÏ§ ÓÕÍÉ ÔÁË, ÝÏÂ ÓÕÍÁ ÐÅÒÛÉÈ N ÂÁÊÔ¦× ÓÔÁÌÁ ÎÕÌÅÍ. }
 procedure Seal(At, N, SumAt: LongInt);
 var
   I, Sum: LongInt;
@@ -154,15 +154,15 @@ begin
   PutU32(X + 36, MadtAt);
   PutU32(X + 44, HpetAt);
   PutU32(X + 52, McfgAt);
-  PutU32(X + 60, $900000);        { Ð¿Ð¾Ð·Ð° Ð²Ñ–ÐºÐ½Ð¾Ð¼: Ð¿Ð¾Ð³Ð°Ð½Ð° Ñ‚Ð°Ð±Ð»Ð¸Ñ†Ñ }
+  PutU32(X + 60, $900000);        { ÐÏÚÁ ×¦ËÎÏÍ: ÐÏÇÁÎÁ ÔÁÂÌÉÃÑ }
   Seal(X, 36 + 4 * 8, 9);
 
   M := MadtAt - RamBase;
   Header(M, 'APIC', 44 + 8 + 8 + 8 + 12 + 16);
   PutU32(M + 36, $FEE00000);
-  Ram[M + 44] := 0; Ram[M + 45] := 8; PutU32(M + 48, 1);       { ÑƒÐ²Ñ–Ð¼ÐºÐ½ÐµÐ½Ð¸Ð¹ }
-  Ram[M + 52] := 0; Ram[M + 53] := 8; PutU32(M + 56, 2);       { Ð¼Ð¾Ð¶Ð½Ð° Ð²Ð²Ñ–Ð¼ÐºÐ½ÑƒÑ‚Ð¸ }
-  Ram[M + 60] := 0; Ram[M + 61] := 8; PutU32(M + 64, 0);       { Ð²Ð¸Ð¼ÐºÐ½ÐµÐ½Ð¸Ð¹ Ð½Ð°Ð·Ð¾Ð²ÑÑ–Ð¼ }
+  Ram[M + 44] := 0; Ram[M + 45] := 8; PutU32(M + 48, 1);       { Õ×¦ÍËÎÅÎÉÊ }
+  Ram[M + 52] := 0; Ram[M + 53] := 8; PutU32(M + 56, 2);       { ÍÏÖÎÁ ××¦ÍËÎÕÔÉ }
+  Ram[M + 60] := 0; Ram[M + 61] := 8; PutU32(M + 64, 0);       { ×ÉÍËÎÅÎÉÊ ÎÁÚÏ×Ó¦Í }
   Ram[M + 68] := 1; Ram[M + 69] := 12; PutU32(M + 72, $FEC00000);
   Ram[M + 80] := 9; Ram[M + 81] := 16; PutU32(M + 88, 1);      { x2APIC }
   Seal(M, 44 + 8 + 8 + 8 + 12 + 16, 9);
@@ -181,35 +181,35 @@ var
   A: TWsmAcpiSummary;
 begin
   BuildAcpi;
-  Check('ACPI Ð¿Ñ€Ð¸Ð¹Ð¼Ð°Ñ”Ñ‚ÑŒÑÑ', WsmAcpiRead(RsdpAt, @FakeMap, A));
-  Check('Ñ‚Ñ€Ð¸ Ð´Ð¾Ð±Ñ€Ñ– Ñ‚Ð°Ð±Ð»Ð¸Ñ†Ñ– Ð¹ Ð¾Ð´Ð½Ð° Ð¿Ð¾Ð³Ð°Ð½Ð°', (A.Tables = 3) and (A.BadTables = 1));
-  Check('Ð¿Ñ€Ð¾Ñ†ÐµÑÐ¾Ñ€Ð¸: Ð´Ð²Ð° Ð¿Ñ€Ð¸Ð´Ð°Ñ‚Ð½Ñ– Ð¹ Ð¾Ð´Ð¸Ð½ x2APIC, Ð²Ð¸Ð¼ÐºÐ½ÐµÐ½Ð¸Ð¹ Ð½Ðµ Ñ€Ð°Ñ…ÑƒÑ”Ñ‚ÑŒÑÑ', A.Cpus = 3);
-  Check('IOAPIC Ñ– Ð»Ð¾ÐºÐ°Ð»ÑŒÐ½Ð¸Ð¹ APIC', (A.IoApics = 1) and (A.IoApicAddress = $FEC00000) and
+  Check('ACPI ÐÒÉÊÍÁ¤ÔØÓÑ', WsmAcpiRead(RsdpAt, @FakeMap, A));
+  Check('ÔÒÉ ÄÏÂÒ¦ ÔÁÂÌÉÃ¦ Ê ÏÄÎÁ ÐÏÇÁÎÁ', (A.Tables = 3) and (A.BadTables = 1));
+  Check('ÐÒÏÃÅÓÏÒÉ: Ä×Á ÐÒÉÄÁÔÎ¦ Ê ÏÄÉÎ x2APIC, ×ÉÍËÎÅÎÉÊ ÎÅ ÒÁÈÕ¤ÔØÓÑ', A.Cpus = 3);
+  Check('IOAPIC ¦ ÌÏËÁÌØÎÉÊ APIC', (A.IoApics = 1) and (A.IoApicAddress = $FEC00000) and
     (A.LapicAddress = $FEE00000));
-  Check('HPET Ñ– MCFG', (A.HpetAddress = $FED00000) and (A.McfgBase = $B0000000));
+  Check('HPET ¦ MCFG', (A.HpetAddress = $FED00000) and (A.McfgBase = $B0000000));
 
   BuildAcpi;
   Inc(Ram[MadtAt - RamBase + 36]);
-  Check('MADT Ð· Ñ…Ð¸Ð±Ð½Ð¾ÑŽ ÑÑƒÐ¼Ð¾ÑŽ Ð²Ñ–Ð´ÐºÐ¸Ð´Ð°Ñ”Ñ‚ÑŒÑÑ, Ñ€ÐµÑˆÑ‚Ð° Ñ‡Ð¸Ñ‚Ð°Ñ”Ñ‚ÑŒÑÑ',
+  Check('MADT Ú ÈÉÂÎÏÀ ÓÕÍÏÀ ×¦ÄËÉÄÁ¤ÔØÓÑ, ÒÅÛÔÁ ÞÉÔÁ¤ÔØÓÑ',
     WsmAcpiRead(RsdpAt, @FakeMap, A) and (A.Cpus = 0) and (A.Tables = 2) and (A.BadTables = 2));
 
   BuildAcpi;
   Ram[MadtAt - RamBase + 45] := 0;
   Seal(MadtAt - RamBase, 44 + 8 + 8 + 8 + 12 + 16, 9);
-  Check('Ð·Ð°Ð¿Ð¸Ñ MADT Ð½ÑƒÐ»ÑŒÐ¾Ð²Ð¾Ñ— Ð´Ð¾Ð²Ð¶Ð¸Ð½Ð¸ Ð½Ðµ Ð·Ð°Ñ†Ð¸ÐºÐ»ÑŽÑ”',
+  Check('ÚÁÐÉÓ MADT ÎÕÌØÏ×Ï§ ÄÏ×ÖÉÎÉ ÎÅ ÚÁÃÉËÌÀ¤',
     WsmAcpiRead(RsdpAt, @FakeMap, A) and (A.Cpus = 0));
 
   BuildAcpi;
   Inc(Ram[10]);
-  Check('RSDP Ð· Ñ…Ð¸Ð±Ð½Ð¾ÑŽ ÑÑƒÐ¼Ð¾ÑŽ Ð²Ñ–Ð´Ñ…Ð¸Ð»ÑÑ”Ñ‚ÑŒÑÑ', not WsmAcpiRead(RsdpAt, @FakeMap, A));
+  Check('RSDP Ú ÈÉÂÎÏÀ ÓÕÍÏÀ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not WsmAcpiRead(RsdpAt, @FakeMap, A));
   BuildAcpi;
   Ram[0] := Ord('X');
-  Check('Ñ‡ÑƒÐ¶Ð¸Ð¹ Ð¿Ñ–Ð´Ð¿Ð¸Ñ RSDP Ð²Ñ–Ð´Ñ…Ð¸Ð»ÑÑ”Ñ‚ÑŒÑÑ', not WsmAcpiRead(RsdpAt, @FakeMap, A));
+  Check('ÞÕÖÉÊ Ð¦ÄÐÉÓ RSDP ×¦ÄÈÉÌÑ¤ÔØÓÑ', not WsmAcpiRead(RsdpAt, @FakeMap, A));
   BuildAcpi;
-  Check('Ð½ÑƒÐ»ÑŒÐ¾Ð²Ð° Ð°Ð´Ñ€ÐµÑÐ° Ð²Ñ–Ð´Ñ…Ð¸Ð»ÑÑ”Ñ‚ÑŒÑÑ', not WsmAcpiRead(0, @FakeMap, A));
-  Check('Ð°Ð´Ñ€ÐµÑÐ° Ð¿Ð¾Ð·Ð° Ð¿Ð°Ð¼''ÑÑ‚Ñ‚ÑŽ Ð²Ñ–Ð´Ñ…Ð¸Ð»ÑÑ”Ñ‚ÑŒÑÑ', not WsmAcpiRead($900000, @FakeMap, A));
+  Check('ÎÕÌØÏ×Á ÁÄÒÅÓÁ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not WsmAcpiRead(0, @FakeMap, A));
+  Check('ÁÄÒÅÓÁ ÐÏÚÁ ÐÁÍ''ÑÔÔÀ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not WsmAcpiRead($900000, @FakeMap, A));
 
-  { ACPI 1.0: Ð·Ð°Ð¼Ñ–ÑÑ‚ÑŒ XSDT ÑÐ¿Ð¸ÑÐ¾Ðº RSDT Ð· 32-Ð±Ñ–Ñ‚Ð½Ð¸Ð¼Ð¸ Ð°Ð´Ñ€ÐµÑÐ°Ð¼Ð¸. }
+  { ACPI 1.0: ÚÁÍ¦ÓÔØ XSDT ÓÐÉÓÏË RSDT Ú 32-Â¦ÔÎÉÍÉ ÁÄÒÅÓÁÍÉ. }
   BuildAcpi;
   Ram[15] := 0;
   PutU32(16, XsdtAt);
@@ -217,7 +217,7 @@ begin
   Header(XsdtAt - RamBase, 'RSDT', 36 + 4);
   PutU32(XsdtAt - RamBase + 36, MadtAt);
   Seal(XsdtAt - RamBase, 40, 9);
-  Check('ACPI 1.0 Ñ‡ÐµÑ€ÐµÐ· RSDT', WsmAcpiRead(RsdpAt, @FakeMap, A) and (A.Cpus = 3) and
+  Check('ACPI 1.0 ÞÅÒÅÚ RSDT', WsmAcpiRead(RsdpAt, @FakeMap, A) and (A.Cpus = 3) and
     (A.Tables = 1) and (A.Revision = 0));
 end;
 
@@ -237,58 +237,58 @@ var
   S: TWsmMemSummary;
 
 begin
-  Check('Ð°Ð´Ñ€ÐµÑÐ° CF8 Ð·Ð±Ð¸Ñ€Ð°Ñ” ÑˆÐ¸Ð½Ñƒ, Ð¿Ñ€Ð¸ÑÑ‚Ñ€Ñ–Ð¹, Ñ„ÑƒÐ½ÐºÑ†Ñ–ÑŽ Ð¹ Ð·ÑÑƒÐ²',
+  Check('ÁÄÒÅÓÁ CF8 ÚÂÉÒÁ¤ ÛÉÎÕ, ÐÒÉÓÔÒ¦Ê, ÆÕÎËÃ¦À Ê ÚÓÕ×',
     WsmPciAddress(3, $1F, 2, $0B) = $8003FA08);
 
   WsmPciEnumerate(@FakeRead, List, Stored, Total);
-  Check('Ð·Ð½Ð°Ð¹Ð´ÐµÐ½Ð¾ Ð¿''ÑÑ‚ÑŒ Ñ„ÑƒÐ½ÐºÑ†Ñ–Ð¹', (Total = 5) and (Stored = 5));
-  Check('Ð¿ÐµÑ€ÑˆÐ¸Ð¹: Ð¼Ñ–ÑÑ‚ Ñ…Ð¾ÑÑ‚Ð° 8086:29c0, ÐºÐ»Ð°Ñ 06.00',
+  Check('ÚÎÁÊÄÅÎÏ Ð''ÑÔØ ÆÕÎËÃ¦Ê', (Total = 5) and (Stored = 5));
+  Check('ÐÅÒÛÉÊ: Í¦ÓÔ ÈÏÓÔÁ 8086:29c0, ËÌÁÓ 06.00',
     (List[0].VendorId = $8086) and (List[0].DeviceId = $29C0) and (List[0].ClassCode = 6) and
     (List[0].SubClass = 0) and (List[0].Dev = 0));
-  Check('Ð±Ð°Ð³Ð°Ñ‚Ð¾Ñ„ÑƒÐ½ÐºÑ†Ñ–Ð¾Ð½Ð°Ð»ÑŒÐ½Ð¸Ð¹ Ð¿Ñ€Ð¸ÑÑ‚Ñ€Ñ–Ð¹: Ñ„ÑƒÐ½ÐºÑ†Ñ–Ñ— 0 Ñ– 2',
+  Check('ÂÁÇÁÔÏÆÕÎËÃ¦ÏÎÁÌØÎÉÊ ÐÒÉÓÔÒ¦Ê: ÆÕÎËÃ¦§ 0 ¦ 2',
     (List[1].Dev = $1F) and (List[1].Func = 0) and (List[2].Func = 2) and
     (List[2].DeviceId = $2922));
-  Check('ÐºÐ»Ð°Ñ, Ð¿Ñ–Ð´ÐºÐ»Ð°Ñ, Ñ–Ð½Ñ‚ÐµÑ€Ñ„ÐµÐ¹Ñ Ñ– Ñ€ÐµÐ²Ñ–Ð·Ñ–Ñ Ñ€Ð¾Ð·Ñ–Ð±Ñ€Ð°Ð½Ñ–',
+  Check('ËÌÁÓ, Ð¦ÄËÌÁÓ, ¦ÎÔÅÒÆÅÊÓ ¦ ÒÅ×¦Ú¦Ñ ÒÏÚ¦ÂÒÁÎ¦',
     (List[2].ClassCode = 1) and (List[2].SubClass = 6) and (List[2].ProgIf = 1) and
     (List[2].Revision = 2));
-  Check('Ð±Ñ–Ñ‚ Ð±Ð°Ð³Ð°Ñ‚Ð¾Ñ„ÑƒÐ½ÐºÑ†Ñ–Ð¾Ð½Ð°Ð»ÑŒÐ½Ð¾ÑÑ‚Ñ– Ð½Ðµ Ð² Ñ‚Ð¸Ð¿Ñ– Ð·Ð°Ð³Ð¾Ð»Ð¾Ð²ÐºÐ°', List[1].HeaderType = 0);
-  Check('Ð¿Ñ€Ð¸ÑÑ‚Ñ€Ñ–Ð¹ Ð½Ð° ÑˆÐ¸Ð½Ñ– 3', (List[3].Bus = 3) and (List[3].VendorId = $10DE));
-  Check('Ð¾ÑÑ‚Ð°Ð½Ð½Ñ” Ð¼Ñ–ÑÑ†Ðµ ff:1f.0 Ñ‚ÐµÐ¶ Ð¿ÐµÑ€ÐµÐ³Ð»ÑÐ½ÑƒÑ‚Ð¾', (List[4].Bus = $FF) and (List[4].Dev = $1F));
+  Check('Â¦Ô ÂÁÇÁÔÏÆÕÎËÃ¦ÏÎÁÌØÎÏÓÔ¦ ÎÅ × ÔÉÐ¦ ÚÁÇÏÌÏ×ËÁ', List[1].HeaderType = 0);
+  Check('ÐÒÉÓÔÒ¦Ê ÎÁ ÛÉÎ¦ 3', (List[3].Bus = 3) and (List[3].VendorId = $10DE));
+  Check('ÏÓÔÁÎÎ¤ Í¦ÓÃÅ ff:1f.0 ÔÅÖ ÐÅÒÅÇÌÑÎÕÔÏ', (List[4].Bus = $FF) and (List[4].Dev = $1F));
 
   WsmPciEnumerate(@FakeRead, Short, Stored, Total);
-  Check('Ð¼Ð°Ð»Ð¸Ð¹ ÑÐ¿Ð¸ÑÐ¾Ðº: Ð·Ð°Ð¹Ð²Ñ– Ð»Ð¸ÑˆÐµ Ñ€Ð°Ñ…ÑƒÑŽÑ‚ÑŒÑÑ', (Stored = 2) and (Total = 5));
+  Check('ÍÁÌÉÊ ÓÐÉÓÏË: ÚÁÊ×¦ ÌÉÛÅ ÒÁÈÕÀÔØÓÑ', (Stored = 2) and (Total = 5));
   WsmPciEnumerate(@EmptyRead, List, Stored, Total);
-  Check('Ð¿Ð¾Ñ€Ð¾Ð¶Ð½Ñ ÑˆÐ¸Ð½Ð°', (Stored = 0) and (Total = 0));
+  Check('ÐÏÒÏÖÎÑ ÛÉÎÁ', (Stored = 0) and (Total = 0));
 
   FillChar(Map, SizeOf(Map), 0);
   Region(Map, 0, 0, $A0000, 0);
   Region(Map, 1, $100000, $500000, 1);
   Region(Map, 2, $500000, $8000000, 0);
   Region(Map, 3, $FFFC0000, $100000000, 2);
-  Check('ÐºÐ°Ñ€Ñ‚Ð° Ð¿Ñ€Ð¸Ð¹Ð¼Ð°Ñ”Ñ‚ÑŒÑÑ', WsmMemMapDecode(@Map[0], 4, S));
-  Check('Ð¾Ð±Ð»Ð°ÑÑ‚Ñ– Ð¿Ð¾Ñ€Ð°Ñ…Ð¾Ð²Ð°Ð½Ð¾', (S.Regions = 4) and (S.UsableRegions = 2));
-  Check('Ð²Ñ–Ð»ÑŒÐ½Ð° Ð¿Ð°Ð¼''ÑÑ‚ÑŒ ÑÐºÐ»Ð°Ð´ÐµÐ½Ð°', S.UsableBytes = QWord($A0000) + ($8000000 - $500000));
-  Check('Ð¿Ð°Ð¼''ÑÑ‚ÑŒ Ð·Ð°Ð²Ð°Ð½Ñ‚Ð°Ð¶ÑƒÐ²Ð°Ñ‡Ð° Ð¾ÐºÑ€ÐµÐ¼Ð¾', S.BootloaderBytes = $400000);
-  Check('Ñ–Ð½ÑˆÐµ Ð¾ÐºÑ€ÐµÐ¼Ð¾', S.OtherBytes = $40000);
-  Check('Ð½Ð°Ð¹Ð²Ð¸Ñ‰Ð¸Ð¹ ÐºÑ–Ð½ÐµÑ†ÑŒ Ð²Ñ–Ð»ÑŒÐ½Ð¾Ñ— Ð¿Ð°Ð¼''ÑÑ‚Ñ–', S.HighestUsableEnd = $8000000);
+  Check('ËÁÒÔÁ ÐÒÉÊÍÁ¤ÔØÓÑ', WsmMemMapDecode(@Map[0], 4, S));
+  Check('ÏÂÌÁÓÔ¦ ÐÏÒÁÈÏ×ÁÎÏ', (S.Regions = 4) and (S.UsableRegions = 2));
+  Check('×¦ÌØÎÁ ÐÁÍ''ÑÔØ ÓËÌÁÄÅÎÁ', S.UsableBytes = QWord($A0000) + ($8000000 - $500000));
+  Check('ÐÁÍ''ÑÔØ ÚÁ×ÁÎÔÁÖÕ×ÁÞÁ ÏËÒÅÍÏ', S.BootloaderBytes = $400000);
+  Check('¦ÎÛÅ ÏËÒÅÍÏ', S.OtherBytes = $40000);
+  Check('ÎÁÊ×ÉÝÉÊ Ë¦ÎÅÃØ ×¦ÌØÎÏ§ ÐÁÍ''ÑÔ¦', S.HighestUsableEnd = $8000000);
 
   FillChar(Info, SizeOf(Info), 0);
   PutU64(@Info[WSM_MEMMAP_PTR_OFFSET], QWord(PtrUInt(@Map[0])));
   PutU64(@Info[WSM_MEMMAP_LEN_OFFSET], 4);
-  Check('BootInfo: Ð²ÐºÐ°Ð·Ñ–Ð²Ð½Ð¸Ðº Ñ– ÐºÑ–Ð»ÑŒÐºÑ–ÑÑ‚ÑŒ Ð· Ð·ÑÑƒÐ²Ñ–Ð² 8 Ñ– 16',
+  Check('BootInfo: ×ËÁÚ¦×ÎÉË ¦ Ë¦ÌØË¦ÓÔØ Ú ÚÓÕ×¦× 8 ¦ 16',
     WsmMemMapFromBootInfo(@Info[0], S) and (S.Regions = 4));
-  Check('Ð±ÐµÐ· BootInfo Ð²Ñ–Ð´Ð¼Ð¾Ð²Ð°', not WsmMemMapFromBootInfo(nil, S));
+  Check('ÂÅÚ BootInfo ×¦ÄÍÏ×Á', not WsmMemMapFromBootInfo(nil, S));
 
-  Check('Ð½ÑƒÐ»ÑŒ Ð¾Ð±Ð»Ð°ÑÑ‚ÐµÐ¹ Ð²Ñ–Ð´Ñ…Ð¸Ð»ÑÑ”Ñ‚ÑŒÑÑ', not WsmMemMapDecode(@Map[0], 0, S));
-  Check('Ð½ÐµÑ€ÐµÐ°Ð»ÑŒÐ½Ð° ÐºÑ–Ð»ÑŒÐºÑ–ÑÑ‚ÑŒ Ð²Ñ–Ð´Ñ…Ð¸Ð»ÑÑ”Ñ‚ÑŒÑÑ', not WsmMemMapDecode(@Map[0], 5000, S));
+  Check('ÎÕÌØ ÏÂÌÁÓÔÅÊ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not WsmMemMapDecode(@Map[0], 0, S));
+  Check('ÎÅÒÅÁÌØÎÁ Ë¦ÌØË¦ÓÔØ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not WsmMemMapDecode(@Map[0], 5000, S));
   Region(Map, 0, $2000, $1000, 0);
-  Check('ÐºÑ–Ð½ÐµÑ†ÑŒ Ð¿ÐµÑ€ÐµÐ´ Ð¿Ð¾Ñ‡Ð°Ñ‚ÐºÐ¾Ð¼ Ð²Ñ–Ð´Ñ…Ð¸Ð»ÑÑ”Ñ‚ÑŒÑÑ', not WsmMemMapDecode(@Map[0], 4, S));
+  Check('Ë¦ÎÅÃØ ÐÅÒÅÄ ÐÏÞÁÔËÏÍ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not WsmMemMapDecode(@Map[0], 4, S));
   Region(Map, 0, 0, High(QWord), 0);
-  Check('Ð¿ÐµÑ€ÐµÐ¿Ð¾Ð²Ð½ÐµÐ½Ð½Ñ ÑÑƒÐ¼Ð¸ Ð²Ñ–Ð´Ñ…Ð¸Ð»ÑÑ”Ñ‚ÑŒÑÑ', not WsmMemMapDecode(@Map[0], 4, S));
+  Check('ÐÅÒÅÐÏ×ÎÅÎÎÑ ÓÕÍÉ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not WsmMemMapDecode(@Map[0], 4, S));
 
   TestAcpi;
 
-  WriteLn('ÐŸÐµÑ€ÐµÐ²Ñ–Ñ€Ð¾Ðº: ', Checks, '; Ð¿Ð¾Ð¼Ð¸Ð»Ð¾Ðº: ', Failures);
+  WriteLn('ðÅÒÅ×¦ÒÏË: ', Checks, '; ÐÏÍÉÌÏË: ', Failures);
   if Failures > 0 then
     Halt(1);
   WriteLn('WSM_HW_ENUM_SELFTEST_OK');

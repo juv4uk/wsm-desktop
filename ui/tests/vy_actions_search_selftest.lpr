@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ п©п╬я┬я┐п╨я┐ п╢я√п╧: п╫п╟п╠я─п╟п╡ я│п╩п╬п╡п╬ Б─■ п╥п╫п╟п╧я┬п╬п╡ п╨п╬п╪п╟п╫п╢я┐ (#1703). }
+{ Самотест пошуку д╕й: набрав слово - знайшов команду (#1703). }
 program vy_actions_search_selftest;
 
 {$mode objfpc}{$H+}
@@ -39,7 +39,7 @@ begin
   else
   begin
     Spec.Availability := aaDisabled;
-    Spec.DisabledReason := 'п╫п╣п╢п╬я│я┌я┐п©п╫п╬';
+    Spec.DisabledReason := 'недоступно';
   end;
   Spec.Checked := False;
   Spec.Group := 'test';
@@ -59,56 +59,56 @@ begin
   Failures := 0;
   ActionRegistryInit(R);
 
-  AddAction(R, 'fm.copy', 'п п╬п©я√я▌п╡п╟я┌п╦', True);
-  AddAction(R, 'fm.paste', 'п▓я│я┌п╟п╡п╦я┌п╦', True);
-  AddAction(R, 'fm.move', 'п÷п╣я─п╣п╪я√я│я┌п╦я┌п╦', True);
-  AddAction(R, 'system.shutdown', 'п▓п╦п╪п╨п╫я┐я┌п╦', True);
-  AddAction(R, 'system.reboot', 'п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦', False);
+  AddAction(R, 'fm.copy', 'Коп╕ювати', True);
+  AddAction(R, 'fm.paste', 'Вставити', True);
+  AddAction(R, 'fm.move', 'Перем╕стити', True);
+  AddAction(R, 'system.shutdown', 'Вимкнути', True);
+  AddAction(R, 'system.reboot', 'Перезавантажити', False);
 
-  { 1. п÷п╬я─п╬п╤п╫я√п╧ п╥п╟п©п╦я┌ Б─■ п©п╬я─п╬п╤п╫я√п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌, п╟ п╫п╣ п╡я│я√ п╢я√я≈. }
+  { 1. Порожн╕й запит - порожн╕й результат, а не вс╕ д╕╖. }
   S := ActionSearch(R, '');
-  Check(S.Count = 0, 'п©п╬я─п╬п╤п╫я√п╧ п╥п╟п©п╦я┌ Б├▓ п╫я√я┤п╬пЁп╬');
+  Check(S.Count = 0, 'порожн╕й запит -> н╕чого');
   LongQuery := StringOfChar('x', ActionSearchQueryMax + 1);
   S := ActionSearch(R, LongQuery);
-  Check(S.Count = 0, 'п╥п╟п©п╦я┌ п©п╬п╫п╟п╢ 63 я│п╦п╪п╡п╬п╩п╦ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╠п╣п╥ п╬п╠я─я√п╥п╟п╫п╫я▐');
+  Check(S.Count = 0, 'запит понад 63 символи в╕дхиля╓ться без обр╕зання');
 
-  { 2. п╒п╬я┤п╫п╦п╧ п╥п╠я√пЁ п╥ п©я√п╢п©п╦я│п╬п╪. }
-  S := ActionSearch(R, 'п п╬п©я√я▌п╡п╟я┌п╦');
-  Check(S.Count = 1, 'я┌п╬я┤п╫п╦п╧ п©я√п╢п©п╦я│ Б├▓ п╬п╢п╫п╟ п╢я√я▐');
-  Check(R.Items[S.Hits[0].Index].Identifier = 'fm.copy', 'п╥п╫п╟п╧п╢п╣п╫п╬ fm.copy');
+  { 2. Точний зб╕г з п╕дписом. }
+  S := ActionSearch(R, 'Коп╕ювати');
+  Check(S.Count = 1, 'точний п╕дпис -> одна д╕я');
+  Check(R.Items[S.Hits[0].Index].Identifier = 'fm.copy', 'знайдено fm.copy');
 
-  { 3. п≈п╠я√пЁ п╥ п©п╬я┤п╟я┌п╨я┐ п©я√п╢п©п╦я│я┐. }
-  S := ActionSearch(R, 'п÷п╣я─п╣');
-  Check(S.Count = 2, 'б╚п÷п╣я─п╣б╩ Б├▓ п╢п╡я√ п╢я√я≈ (п÷п╣я─п╣п╪я√я│я┌п╦я┌п╦, п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦)');
+  { 3. Зб╕г з початку п╕дпису. }
+  S := ActionSearch(R, 'Пере');
+  Check(S.Count = 2, '"Пере" -> дв╕ д╕╖ (Перем╕стити, Перезавантажити)');
 
-  { 4. п÷п╬я┬я┐п╨ п╥п╟ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╬п╪. }
+  { 4. Пошук за ╕дентиф╕катором. }
   S := ActionSearch(R, 'system.');
-  Check(S.Count = 2, 'б╚system.б╩ Б├▓ п╬п╠п╦п╢п╡я√ я│п╦я│я┌п╣п╪п╫я√ п╢я√я≈');
+  Check(S.Count = 2, '"system." -> обидв╕ системн╕ д╕╖');
 
-  { 5. п═п╣пЁя√я│я┌я─ ASCII п╫п╣ п╪п╟я■ п╥п╫п╟я┤п╣п╫п╫я▐. }
+  { 5. Рег╕стр ASCII не ма╓ значення. }
   S := ActionSearch(R, 'SYSTEM.SHUTDOWN');
-  Check(S.Count >= 1, 'п╡п╣п╩п╦п╨я√ п╩я√я┌п╣я─п╦ я┌п╣п╤ п╥п╫п╟я┘п╬п╢я▐я┌я▄');
-  Check(R.Items[S.Hits[0].Index].Identifier = 'system.shutdown', 'п╥п╫п╟п╧п╢п╣п╫п╬ п╡п╦п╪п╨п╫п╣п╫п╫я▐');
+  Check(S.Count >= 1, 'велик╕ л╕тери теж знаходять');
+  Check(R.Items[S.Hits[0].Index].Identifier = 'system.shutdown', 'знайдено вимкнення');
 
-  { 6. п²п╣п╪п╟я■ п╥п╠я√пЁя┐ Б─■ п©п╬я─п╬п╤п╫я▄п╬. }
-  S := ActionSearch(R, 'п╢я─я┐п╨п╟я─п╨п╟');
-  Check(S.Count = 0, 'п╫п╣п╪п╟я■ п╥п╠я√пЁя┐ Б├▓ п╫я√я┤п╬пЁп╬');
+  { 6. Нема╓ зб╕гу - порожньо. }
+  S := ActionSearch(R, 'друкарка');
+  Check(S.Count = 0, 'нема╓ зб╕гу -> н╕чого');
 
-  { 7. п²п╣п╢п╬я│я┌я┐п©п╫п╟ п╢я√я▐ п╥п╫п╟я┘п╬п╢п╦я┌я▄я│я▐, п╟п╩п╣ п╫п╦п╤я┤п╣ п╢п╬я│я┌я┐п©п╫п╦я┘. }
-  S := ActionSearch(R, 'п÷п╣я─п╣');
-  Check(S.Count = 2, 'п╬п╠п╦п╢п╡я√ б╚п÷п╣я─п╣б╩ п╥п╫п╟п╧п╢п╣п╫п╬');
+  { 7. Недоступна д╕я знаходиться, але нижче доступних. }
+  S := ActionSearch(R, 'Пере');
+  Check(S.Count = 2, 'обидв╕ "Пере" знайдено');
   Check(R.Items[S.Hits[0].Index].Availability = aaEnabled,
-    'п╢п╬я│я┌я┐п©п╫п╟ п╢я√я▐ я│я┌п╬я≈я┌я▄ п©п╣я─я┬п╬я▌');
+    'доступна д╕я сто╖ть першою');
   Check(R.Items[S.Hits[1].Index].Availability = aaDisabled,
-    'п╫п╣п╢п╬я│я┌я┐п©п╫п╟ Б─■ п╢я─я┐пЁп╬я▌');
+    'недоступна - другою');
 
-  { 8. п╒п╬я┤п╫п╦п╧ п╥п╠я√пЁ п╨я─п╟я┴п╦п╧ п╥п╟ п╥п╠я√пЁ я┐я│п╣я─п╣п╢п╦п╫я√. }
-  S := ActionSearch(R, 'п▓п╦п╪п╨п╫я┐я┌п╦');
-  Check(S.Count = 1, 'б╚п▓п╦п╪п╨п╫я┐я┌п╦б╩ Б├▓ п╬п╢п╫п╟ п╢я√я▐');
-  Check(S.Hits[0].Score > 0, 'п╬я├я√п╫п╨п╟ п╢п╬п╢п╟я┌п╫п╟');
+  { 8. Точний зб╕г кращий за зб╕г усередин╕. }
+  S := ActionSearch(R, 'Вимкнути');
+  Check(S.Count = 1, '"Вимкнути" -> одна д╕я');
+  Check(S.Hits[0].Score > 0, 'оц╕нка додатна');
 
-  WriteLn('vy_actions_search selftest: ', Failures, ' п╥п╠п╬я≈п╡');
+  WriteLn('vy_actions_search selftest: ', Failures, ' збо╖в');
   if Failures = 0 then
-    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+    WriteLn('ус╕ перев╕рки пройдено');
   Halt(Failures);
 end.
