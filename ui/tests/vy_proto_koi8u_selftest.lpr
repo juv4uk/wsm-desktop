@@ -274,6 +274,7 @@ begin
   WriteLn('vy_proto_koi8u: самоперевірка');
   TestAscii;
   TestUkrainianVectors;
+  TestEmbeddedNul;
   TestAllBytes;
   TestInvalidUtf8;
   TestNotRepresentable;
