@@ -35,6 +35,11 @@ uses
 const
   HeapBytes = 16 * 1024 * 1024;
 
+type
+  { Explicitly tagged KOI8-U string. The encoding table and conversions are
+    supplied by the standard FPC cpkoi8_u + fpwidestring units. }
+  TKoi8UString = type AnsiString(21866);
+
 var
   Heap: array[0..HeapBytes - 1] of Byte;
 
@@ -75,11 +80,6 @@ function NoEventWait(AEvent: PRTLEvent; Timeout: LongInt): Boolean;
 begin
   Result := True;
 end;
-
-type
-  { Explicitly tagged KOI8-U string. The encoding table and conversions are
-    supplied by the standard FPC cpkoi8_u + fpwidestring units. }
-  TKoi8UString = type AnsiString(21866);
 
 function WsmRtlBootKoi8USelfTest: Boolean;
 var
