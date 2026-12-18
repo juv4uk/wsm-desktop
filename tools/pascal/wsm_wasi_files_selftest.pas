@@ -129,6 +129,11 @@ begin
     'штатний FPC створює рядок з профілем KOI8-U / CP21866');
   Check(Length(Koi8Title) = Length(OriginalTitle),
     'кожна українська літера займає один байт у KOI8-U');
+  Check(Length(Koi8Title) < Length(Utf8Title),
+    'KOI8-U займає менше місця за UTF-8 для українського тексту');
+  WriteLn(Format('Розмір тексту: UTF-8=%d байт; KOI8-U=%d байт; економія=%d байт',
+    [Length(Utf8Title), Length(Koi8Title),
+     Length(Utf8Title) - Length(Koi8Title)]));
 
   FileName := IncludeTrailingPathDelimiter(Root) + 'ukrainian.txt';
   Stream := TFileStream.Create(FileName, fmCreate);
