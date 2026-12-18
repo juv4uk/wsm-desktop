@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ wsm_komora_walk: обх╕д тому ~Комори~ через читач для тест╕в ╕ хостового ╕нструмента: перел╕к пакет╕в ╕ вм╕сту у текстовому вигляд╕, що зб╕га╓ться з еталоном збирача (KbListing). }
+{ wsm_komora_walk: обх╕д тому "Комори" через читач для тест╕в ╕ хостового ╕нструмента: перел╕к пакет╕в ╕ вм╕сту у текстовому вигляд╕, що зб╕га╓ться з еталоном збирача (KbListing). }
 {$mode objfpc}{$H+}
 unit wsm_komora_walk;
 
@@ -133,7 +133,7 @@ begin
   end;
 end;
 
-{ Ус╕ пакети поточного ╕ндексу: ~pkg <ключ>~ ╕ вм╕ст. }
+{ Ус╕ пакети поточного ╕ндексу: "pkg <ключ>" ╕ вм╕ст. }
 function WalkIndex(var V: TKmVolume): string;
 var
   Keys: TKeyArr;

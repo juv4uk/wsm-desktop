@@ -40,7 +40,7 @@ begin
   Check('порядок у вход╕ не важить',
     CanonicalJson('{"a":2,"b":1}') = CanonicalJson('{"b":1,"a":2}'),
     CanonicalJson('{"a":2,"b":1}'));
-  Check('вкладений об~╓кт теж в╕дсортовано',
+  Check('вкладений об''╓кт теж в╕дсортовано',
     CanonicalJson('{"z":{"b":1,"a":2}}') = '{"z":{"a":2,"b":1}}',
     CanonicalJson('{"z":{"b":1,"a":2}}'));
 end;
@@ -61,7 +61,7 @@ begin
   Check('порядок масиву збережено',
     CanonicalJson('[3,1,2]') = '[3,1,2]', CanonicalJson('[3,1,2]'));
   Check('порожн╕й масив', CanonicalJson('[]') = '[]', CanonicalJson('[]'));
-  Check('порожн╕й об~╓кт', CanonicalJson('{}') = '{}', CanonicalJson('{}'));
+  Check('порожн╕й об''╓кт', CanonicalJson('{}') = '{}', CanonicalJson('{}'));
 end;
 
 procedure TestScalars;

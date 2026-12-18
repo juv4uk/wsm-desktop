@@ -12,11 +12,11 @@ uses
 const
   { Порожн╕й рядок. }
   EmptyDigest = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
-  { ~abc~. }
+  { "abc". }
   AbcDigest   = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
-  { ~The quick brown fox jumps over the lazy dog~. }
+  { "The quick brown fox jumps over the lazy dog". }
   FoxDigest   = 'd7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592';
-  { 64 однаков╕ л╕тери ~a~. }
+  { 64 однаков╕ л╕тери "a". }
   LongA       = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
   LongADigest = 'ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb';
 
@@ -42,14 +42,14 @@ begin
   Check(Sha256String('') = EmptyDigest, 'SHA-256 порожнього рядка');
 
   { 2. Класичний короткий вектор. }
-  Check(Sha256String('abc') = AbcDigest, 'SHA-256 ~abc~');
+  Check(Sha256String('abc') = AbcDigest, 'SHA-256 "abc"');
 
   { 3. Довший рядок, що перетина╓ межу блоку. }
   Check(Sha256String('The quick brown fox jumps over the lazy dog') = FoxDigest,
-        'SHA-256 ~quick brown fox~');
+        'SHA-256 "quick brown fox"');
 
   { 4. Р╕вно один блок ╕з повтор╕в - перев╕ря╓ доповнення. }
-  Check(Sha256String(LongA) = LongADigest, 'SHA-256 ш╕стдесяти чотирьох ~a~');
+  Check(Sha256String(LongA) = LongADigest, 'SHA-256 ш╕стдесяти чотирьох "a"');
 
   { 5. Довжина дайджесту завжди 64 ш╕стнадцятков╕ символи. }
   Check(Length(Sha256String('')) = 64, 'довжина дайджесту 64');

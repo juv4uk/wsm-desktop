@@ -183,7 +183,7 @@ begin
     Check('нульове в╕дставання', Pos('up to date', Verdict(0, 5, 20)) > 0, Total, Failures);
     Check('в╕дставання в межах порогу',
       Pos('rebase before', Verdict(5, 1, 20)) > 0, Total, Failures);
-    Check('точно на м~як╕й меж╕',
+    Check('точно на м''як╕й меж╕',
       Pos('rebase before', Verdict(20, 0, 20)) > 0, Total, Failures);
     Check('в╕дставання понад пор╕г',
       Pos('will conflict', Verdict(21, 0, 20)) > 0, Total, Failures);

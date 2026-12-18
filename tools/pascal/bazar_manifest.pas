@@ -318,13 +318,13 @@ begin
     if not PackageIdValid(Id) then
     begin
       ErrorText := 'index.txt, рядок ' + IntToStr(LineNo) +
-        ': чужий або некоректний ID пакета ~' + Id + '~';
+        ': чужий або некоректний ID пакета "' + Id + '"';
       Exit;
     end;
     if not ValidNarInfoName(InfoName) then
     begin
       ErrorText := 'index.txt, рядок ' + IntToStr(LineNo) +
-        ': некоректне ╕м''я narinfo ~' + InfoName + '~';
+        ': некоректне ╕м''я narinfo "' + InfoName + '"';
       Exit;
     end;
     if CacheCount >= BazarManifestPackageMax then

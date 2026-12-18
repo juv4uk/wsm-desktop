@@ -80,7 +80,7 @@ begin
   Check('явний список вибору буду╓ перше покол╕ння',
     BazarManifestFromIndex(CacheIndex, 1, 'none', SelectedPackages,
       Manifest, ErrorText));
-  Check('ман╕фест м╕стить лише п~ять явно вибраних пакет╕в',
+  Check('ман╕фест м╕стить лише п''ять явно вибраних пакет╕в',
     Manifest.PackageCount = 5);
   BadText := '';
   BadManifest := Manifest;
@@ -99,7 +99,7 @@ begin
     (Manifest.Packages[3].Id = 'kernel-0.1.0-3c5f803') and
     (Manifest.Packages[3].NarInfo =
       '16pxq3j6s1dxvqf62nb7agq7zy43zqcl.narinfo'));
-  Check('narinfo зв~язаний ╕з точним ID кожного пакета',
+  Check('narinfo зв''язаний ╕з точним ID кожного пакета',
     (FindNarInfo(Manifest, 'bazar-0.1.0-1f7f00f') =
       '1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo') and
     (FindNarInfo(Manifest, 'fpc-3.3.1-a1739be') =

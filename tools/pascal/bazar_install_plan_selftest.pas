@@ -57,7 +57,7 @@ begin
   Result := (not InstallPlanBuild(In_, P, Err)) and (Err <> '') and (P.Text = '') and
     (P.Digest = '') and (Pos(Needle, Err) > 0);
   if not Result then
-    WriteLn('      оч╕кувано ~', Needle, '~, отримано ~', Err, '~');
+    WriteLn('      оч╕кувано "', Needle, '", отримано "', Err, '"');
 end;
 
 var
@@ -118,7 +118,7 @@ begin
   B.TargetPath := '/tmp/x' + #10 + 'target.kind=device';
   Check('керувальн╕ символи в шляху в╕дхиляються', Refused(B, 'керувальн╕'));
   B.TargetPath := '/tmp/a/../b.img';
-  Check('~..~ у шляху в╕дхиля╓ться', Refused(B, '..'));
+  Check('".." у шляху в╕дхиля╓ться', Refused(B, '..'));
   B.TargetPath := '/tmp/dir/';
   Check('к╕нцевий розд╕льник в╕дхиля╓ться', Refused(B, 'к╕нцевого'));
   B := Good; B.TargetIdentity := '';

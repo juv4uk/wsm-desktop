@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Самотест проф╕лю текстового подання: машинн╕ ID, номери CP/MIBenum,
-  правило ~всередин╕ системи лише KOI8-U~, точний розб╕р без мовчазного
+  правило "всередин╕ системи лише KOI8-U", точний розб╕р без мовчазного
   в╕дкату на типовий проф╕ль.
 }
 program wsm_text_profile_selftest;
@@ -79,7 +79,7 @@ begin
   Check('parse by length', TextProfileParse('koi8-u;x', 6, P) and (P = tpKoi8U));
   Check('reject by length', not TextProfileParse('koi8-u;x', 7, P));
 
-  { П╕сля в╕дмови проф╕ль лиша╓ться типовим, а не ~тим, що був ран╕ше~. }
+  { П╕сля в╕дмови проф╕ль лиша╓ться типовим, а не "тим, що був ран╕ше". }
   P := tpUtf8;
   Check('reject resets to default', not IdOf('nope') and (P = tpKoi8U));
 

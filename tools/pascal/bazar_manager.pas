@@ -574,7 +574,7 @@ begin
           raise ENar.Create('п╕дпис narinfo не п╕дтверджено: ' + SignatureError);
       end
       else if RequireSignature then
-        raise ENar.Create('narinfo не м╕стить обов~язкового поля Signature');
+        raise ENar.Create('narinfo не м╕стить обов''язкового поля Signature');
     end;
     Want := LowerCase(WantHash);
     if Want <> '' then

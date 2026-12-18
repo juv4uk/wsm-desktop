@@ -12,7 +12,6 @@
 # FPC 3.2 has no WASI runtime and will fail here; that is a hard version
 # requirement, not a flag to tweak.
 
-export LC_ALL=C
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 BAZAR_CACHE_INDEX ?=
@@ -47,8 +46,8 @@ bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_nar
 bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-sign bazar_sign.pas
 
-# Î¡ŒœŒ¶ﬁŒ…  Õ¡Œ¶∆≈”‘ –œÀœÃ¶ŒŒ— ”…”‘≈Õ… Bazar.
-# Ì¡Œ¶∆≈”‘’ –œ‘“¶¬Œ¡ Ã…€≈ «“¡Õ¡‘…À¡ ID –¡À≈‘¡ (vy_package_id), Œ≈ À¡“‘À¡ –¡À≈‘¡.
+# –ö–∞–Ω–æ–Ω—ñ—á–Ω–∏–π –º–∞–Ω—ñ—Ñ–µ—Å—Ç –ø–æ–∫–æ–ª—ñ–Ω–Ω—è —Å–∏—Å—Ç–µ–º–∏ Bazar.
+# –ú–∞–Ω—ñ—Ñ–µ—Å—Ç—É –ø–æ—Ç—Ä—ñ–±–Ω–∞ –ª–∏—à–µ –≥—Ä–∞–º–∞—Ç–∏–∫–∞ ID –ø–∞–∫–µ—Ç–∞ (vy_package_id), –Ω–µ –∫–∞—Ä—Ç–∫–∞ –ø–∞–∫–µ—Ç–∞.
 bazar-manifest: bazar_manifest_tool.pas bazar_manifest.pas bazar_nar.pas bazar_sha256.pas bazar_narinfo.pas ../../ui/src/vy_package_id.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manifest bazar_manifest_tool.pas
 
@@ -56,7 +55,7 @@ bazar-manifest-selftest: bazar_manifest_selftest.pas bazar_manifest.pas ../../ui
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manifest-selftest bazar_manifest_selftest.pas
 	./bazar-manifest-selftest
 
-# Á“¡Õ¡‘…À¡ ID –¡À≈‘¡: ﬁ…”‘¡ –≈“≈◊¶“À¡ “—ƒÀ¡, ¬≈⁄ LCL ¶ ¬≈⁄ À¡“‘À….
+# –ì—Ä–∞–º–∞—Ç–∏–∫–∞ ID –ø–∞–∫–µ—Ç–∞: —á–∏—Å—Ç–∞ –ø–µ—Ä–µ–≤—ñ—Ä–∫–∞ —Ä—è–¥–∫–∞, –±–µ–∑ LCL —ñ –±–µ–∑ –∫–∞—Ä—Ç–∫–∏.
 bazar-package-id-selftest: bazar_package_id_selftest.pas ../../ui/src/vy_package_id.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-package-id-selftest bazar_package_id_selftest.pas
 	./bazar-package-id-selftest
@@ -109,19 +108,25 @@ bazar-cpu-isa-selftest: bazar_cpu_isa_selftest.pas bazar_cpu_isa.pas
 	$(FPC) $(FPCFLAGS) -obazar-cpu-isa-selftest bazar_cpu_isa_selftest.pas
 	./bazar-cpu-isa-selftest
 
-# ‚ÃœÀ ~“≈¡ÃÿŒ…  ÀœÕ–¶Ã—‘œ“~ ¬≈“≈ fpc ⁄¶ ⁄Õ¶ŒŒœß FPC ¡¬œ ⁄ PATH; ¬≈⁄ Œÿœ«œ SKIP,
-# ¡ WSM_REQUIRE_FPC=1 “œ¬…‘ÿ ◊¶ƒ”’‘Œ¶”‘ÿ ÀœÕ–¶Ã—‘œ“¡ –œÕ…ÃÀœ¿.
+# –ë–ª–æ–∫ ¬´—Ä–µ–∞–ª—å–Ω–∏–π –∫–æ–º–ø—ñ–ª—è—Ç–æ—Ä¬ª –±–µ—Ä–µ fpc –∑—ñ –∑–º—ñ–Ω–Ω–æ—ó FPC –∞–±–æ –∑ PATH; –±–µ–∑ –Ω—å–æ–≥–æ SKIP,
+# –∞ WSM_REQUIRE_FPC=1 —Ä–æ–±–∏—Ç—å –≤—ñ–¥—Å—É—Ç–Ω—ñ—Å—Ç—å –∫–æ–º–ø—ñ–ª—è—Ç–æ—Ä–∞ –ø–æ–º–∏–ª–∫–æ—é.
 bazar-cpu-build-selftest: bazar_cpu_build_selftest.pas bazar_cpu_build.pas bazar_sha256.pas bazar_nar.pas
 	$(FPC) $(FPCFLAGS) -obazar-cpu-build-selftest bazar_cpu_build_selftest.pas
 	WSM_REQUIRE_FPC=1 FPC=$(FPC) ./bazar-cpu-build-selftest
 
-# H3: ⁄¬…“¡§ baseline (SSE2) ¶ v3 (AVX2) hot-loop ⁄ FPC -al, –≈“≈◊¶“—§ Õ¡€…ŒŒ…  Àœƒ
-# ﬁ≈“≈⁄ objdump, ⁄¡–’”À¡§ v3 Ã…€≈ ÀœÃ… ”–¶ÃÿŒ…  ISA »œ”‘¡ >= v3. œ‘“¶¬Œ¶ fpc ¶ objdump.
+# H3: –∑–±–∏—Ä–∞—î baseline (SSE2) —ñ v3 (AVX2) hot-loop –∑ FPC -al, –ø–µ—Ä–µ–≤—ñ—Ä—è—î –º–∞—à–∏–Ω–Ω–∏–π –∫–æ–¥
+# —á–µ—Ä–µ–∑ objdump, –∑–∞–ø—É—Å–∫–∞—î v3 –ª–∏—à–µ –∫–æ–ª–∏ —Å–ø—ñ–ª—å–Ω–∏–π ISA —Ö–æ—Å—Ç–∞ >= v3. –ü–æ—Ç—Ä—ñ–±–Ω—ñ fpc —ñ objdump.
 wsm-cpu-bench: wsm_cpu_bench.pas wsm_cpu_bench_child.pas bazar_cpu_build.pas bazar_cpu_isa.pas bazar_nar.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsm-cpu-bench wsm_cpu_bench.pas
 
 wsm-cpu-bench-selftest: wsm-cpu-bench
 	./wsm-cpu-bench --selftest --fpc $(FPC)
+
+koi8-u-selftest: koi8_u.pas koi8_u_selftest.pas koi8_u_roundtrip.pas
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc koi8_u_selftest.pas
+	../../build/fpc/koi8_u_selftest koi8_u_oracle.txt
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc koi8_u_roundtrip.pas
+	../../build/fpc/koi8_u_roundtrip
 
 wsm-profile: wsm_profile.pas
 	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
@@ -136,7 +141,7 @@ install-selftest: wsm-install wsm_install_selftest.pas
 wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
-# ÏœÀ¡ÃÿŒ…  ⁄◊¶‘ –“œ ◊¶ƒ”‘¡◊¡ŒŒ— «¶ÃÀ…; ﬁ…‘¡§ Ã…€≈ Œ¡—◊Œ¶ Git refs.
+# –õ–æ–∫–∞–ª—å–Ω–∏–π –∑–≤—ñ—Ç –ø—Ä–æ –≤—ñ–¥—Å—Ç–∞–≤–∞–Ω–Ω—è –≥—ñ–ª–∫–∏; —á–∏—Ç–∞—î –ª–∏—à–µ –Ω–∞—è–≤–Ω—ñ Git refs.
 bazar-sha256-selftest: bazar_sha256_selftest.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-sha256-selftest bazar_sha256_selftest.pas
 	./bazar-sha256-selftest
@@ -171,17 +176,17 @@ wsm-classify-selftest: wsm_classify.pas
 	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
 	./wsm-classify --selftest
 
-# Û¡Õœ‘≈”‘ ﬁ…”‘…» ∆’ŒÀ√¶  wsm-hwcheck (CategoryOf, JsonEscape, ArchitectureName):
-# ÷œƒŒœ«œ ﬁ…‘¡ŒŒ— sysfs, ‘œ÷ ◊¶Œ –“œ»œƒ…‘ÿ ¶ ¬≈⁄ PCI-€…Œ….
+# –°–∞–º–æ—Ç–µ—Å—Ç —á–∏—Å—Ç–∏—Ö —Ñ—É–Ω–∫—Ü—ñ–π wsm-hwcheck (CategoryOf, JsonEscape, ArchitectureName):
+# –∂–æ–¥–Ω–æ–≥–æ —á–∏—Ç–∞–Ω–Ω—è sysfs, —Ç–æ–∂ –≤—ñ–Ω –ø—Ä–æ—Ö–æ–¥–∏—Ç—å —ñ –±–µ–∑ PCI-—à–∏–Ω–∏.
 wsm-hwcheck-selftest: wsm_hwcheck.pas
 	$(FPC) $(FPCFLAGS) -owsm-hwcheck wsm_hwcheck.pas
 	./wsm-hwcheck --selftest
 
-# Û¡Õœ‘≈”‘ ﬁ…”‘…» ∆’ŒÀ√¶  WASI-«¶ÃÀ… wsm-preflight (IsMountPoint, CheckIsa):
-# ÷œƒŒœ«œ ﬁ…‘¡ŒŒ— ƒ…”À¡, /proc ¶ ”≈“≈ƒœ◊…›¡. ˙¬…“¡§‘ÿ”— ⁄ -dWSM_WASI, ¬œ
-# –≈“≈◊¶“—§ ”¡Õ≈ √¿ «¶ÃÀ’, ¶ ⁄ -dWSM_SELFTEST - ”…Õ◊œÃœÕ, —Àœ«œ Œ≈ ◊…⁄Œ¡ﬁ¡§
-# ÷œƒŒ≈ ⁄ ƒ◊œ» ⁄¬…“¡Œÿ, ›œ ß» œ–…”’§ wasi-capabilities.json. ÙœÕ’ ”¡Õœ‘≈”‘ Œ≈
-# ƒœƒ¡§ Œ¶ Œ¡‘…◊Œ¶ , Œ¶ WASI-ÀœŒ∆¶«’“¡√¶ß ÷œƒŒœ«œ ¶Õ–œ“‘’.
+# –°–∞–º–æ—Ç–µ—Å—Ç —á–∏—Å—Ç–∏—Ö —Ñ—É–Ω–∫—Ü—ñ–π WASI-–≥—ñ–ª–∫–∏ wsm-preflight (IsMountPoint, CheckIsa):
+# –∂–æ–¥–Ω–æ–≥–æ —á–∏—Ç–∞–Ω–Ω—è –¥–∏—Å–∫–∞, /proc —ñ —Å–µ—Ä–µ–¥–æ–≤–∏—â–∞. –ó–±–∏—Ä–∞—î—Ç—å—Å—è –∑ -dWSM_WASI, –±–æ
+# –ø–µ—Ä–µ–≤—ñ—Ä—è—î —Å–∞–º–µ —Ü—é –≥—ñ–ª–∫—É, —ñ –∑ -dWSM_SELFTEST ‚Äî —Å–∏–º–≤–æ–ª–æ–º, —è–∫–æ–≥–æ –Ω–µ –≤–∏–∑–Ω–∞—á–∞—î
+# –∂–æ–¥–Ω–µ –∑ –¥–≤–æ—Ö –∑–±–∏—Ä–∞ÃÅ–Ω—å, —â–æ —ó—Ö –æ–ø–∏—Å—É—î wasi-capabilities.json. –¢–æ–º—É —Å–∞–º–æ—Ç–µ—Å—Ç –Ω–µ
+# –¥–æ–¥–∞—î –Ω—ñ –Ω–∞—Ç–∏–≤–Ω—ñ–π, –Ω—ñ WASI-–∫–æ–Ω—Ñ—ñ–≥—É—Ä–∞—Ü—ñ—ó –∂–æ–¥–Ω–æ–≥–æ —ñ–º–ø–æ—Ä—Ç—É.
 wsm-preflight-selftest: wsm_preflight.pas
 	$(FPC) $(FPCFLAGS) -dWSM_WASI -dWSM_SELFTEST -owsm-preflight-selftest wsm_preflight.pas
 	./wsm-preflight-selftest --selftest
@@ -198,7 +203,7 @@ bazar-manager-list-selftest: bazar_manager_list_selftest.pas bazar_manager.pas b
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-list-selftest bazar_manager_list_selftest.pas
 	./bazar-manager-list-selftest
 
-# ‰≈‘≈“Õ¶Œœ◊¡Œ…  œ–…” –œÀœÃ¶ŒŒ—: “≈¡ÃÿŒ…  index.txt ¬≈“≈‘ÿ”— ⁄ bazar-cache.
+# –î–µ—Ç–µ—Ä–º—ñ–Ω–æ–≤–∞–Ω–∏–π –æ–ø–∏—Å –ø–æ–∫–æ–ª—ñ–Ω–Ω—è: —Ä–µ–∞–ª—å–Ω–∏–π index.txt –±–µ—Ä–µ—Ç—å—Å—è –∑ bazar-cache.
 bazar-system-manifest-selftest: bazar_system_manifest_selftest.pas bazar_system_manifest.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-system-manifest-selftest bazar_system_manifest_selftest.pas
 	@if [ -n "$(BAZAR_CACHE_INDEX)" ]; then \
@@ -228,8 +233,8 @@ apchxi-selftest: apchxi.pas apchxi_selftest.pas
 	$(FPC) $(FPCFLAGS) -Fu. -oapchxi-selftest-bin apchxi_selftest.pas
 	./apchxi-selftest-bin
 
-# “œ∆¶Ãÿ ‘≈À”‘œ◊œ«œ –œƒ¡ŒŒ—: §ƒ…Œ≈ ƒ÷≈“≈Ãœ Õ¡€…ŒŒ…» ID (#2411, ◊À¡⁄¶◊À¡
-# ◊Ã¡”Œ…À¡ #2506 - ‘…–œ◊≈ –œƒ¡ŒŒ— ”…”‘≈Õ… √≈ ”‘¡Œƒ¡“‘Œ…  KOI8-U).
+# –ü—Ä–æ—Ñ—ñ–ª—å —Ç–µ–∫—Å—Ç–æ–≤–æ–≥–æ –ø–æ–¥–∞–Ω–Ω—è: —î–¥–∏–Ω–µ –¥–∂–µ—Ä–µ–ª–æ –º–∞—à–∏–Ω–Ω–∏—Ö ID (#2411, –≤–∫–∞–∑—ñ–≤–∫–∞
+# –≤–ª–∞—Å–Ω–∏–∫–∞ #2506 ‚Äî —Ç–∏–ø–æ–≤–µ –ø–æ–¥–∞–Ω–Ω—è —Å–∏—Å—Ç–µ–º–∏ —Ü–µ —Å—Ç–∞–Ω–¥–∞—Ä—Ç–Ω–∏–π KOI8-U).
 .PHONY: text-profile-selftest
 text-profile-selftest: wsm_text_profile.pas wsm_text_profile_selftest.pas
 	$(FPC) $(FPCFLAGS) -Fu. -otext-profile-selftest-bin wsm_text_profile_selftest.pas
@@ -251,10 +256,10 @@ profile-slug-selftest: wsm_profile_slug.pas
 	mkdir -p "$$d/vendor/model"; \
 	printf '{"profile":{"slug":"vendor/model"}}' > "$$d/ok.json"; \
 	printf '{"profile":{"slug":"wrong/slug"}}' > "$$d/bad.json"; \
-	[ -z "$$(./wsw-profile-slug "$$d/ok.json" "$$d/vendor/model" "$$d")" ] || { echo '⁄¬¶« slug ◊¶ƒ»…Ã≈Œœ'; exit 1; }; \
-	./wsw-profile-slug "$$d/bad.json" "$$d/vendor/model" "$$d" | grep -q 'does not match' || { echo '“œ⁄¬¶÷Œ¶”‘ÿ slug –“œ–’›≈Œœ'; exit 1; }; \
-	./wsw-profile-slug "$$d/ok.json" "$$d/nope" "$$d" | grep -q 'outside the profiles root' || { echo 'Œ≈¶”Œ’¿ﬁ’ ‘≈À’ –“œ–’›≈Œœ'; exit 1; }
-	@echo "slug ƒœÀ¡⁄¶◊: 3 ◊…–¡ƒÀ… –“œ ƒ≈Œœ"
+	[ -z "$$(./wsw-profile-slug "$$d/ok.json" "$$d/vendor/model" "$$d")" ] || { echo '–∑–±—ñ–≥ slug –≤—ñ–¥—Ö–∏–ª–µ–Ω–æ'; exit 1; }; \
+	./wsw-profile-slug "$$d/bad.json" "$$d/vendor/model" "$$d" | grep -q 'does not match' || { echo '—Ä–æ–∑–±—ñ–∂–Ω—ñ—Å—Ç—å slug –ø—Ä–æ–ø—É—â–µ–Ω–æ'; exit 1; }; \
+	./wsw-profile-slug "$$d/ok.json" "$$d/nope" "$$d" | grep -q 'outside the profiles root' || { echo '–Ω–µ—ñ—Å–Ω—É—é—á—É —Ç–µ–∫—É –ø—Ä–æ–ø—É—â–µ–Ω–æ'; exit 1; }
+	@echo "slug –¥–æ–∫–∞–∑—ñ–≤: 3 –≤–∏–ø–∞–¥–∫–∏ –ø—Ä–æ–π–¥–µ–Ω–æ"
 
 pascal-subset-selftest: wsm_pascal_subset.pas
 	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
@@ -268,11 +273,11 @@ profile-problems-selftest: wsm_profile_problems.pas
 	dup='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"a.json","kind":"x"}]}'; \
 	two='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"b.json","kind":"wsm-hwcheck-report"}]}'; \
 	chk() { echo "$$1" > /tmp/pp.json; ./wsw-profile-problems /tmp/pp.json; }; \
-	[ "$$(chk "$$ok")" = "OK" ] || { echo '◊¡Ã¶ƒŒ¶ ƒœÀ¡⁄… Œ≈ –“… Œ—‘œ'; exit 1; }; \
-	chk "$$np"  | grep -q 'no function passed' || { echo '«¶–œ‘≈⁄’ Œ≈ ◊¶ƒ»…Ã≈Œœ'; exit 1; }; \
-	chk "$$dup" | grep -q 'duplicate artifact path' || { echo 'ƒ’¬Ãÿ €Ã—»’ Œ≈ ◊¶ƒ»…Ã≈Œœ'; exit 1; }; \
-	chk "$$two" | grep -q 'exactly one wsm-hwcheck-report' || { echo 'ƒ◊¡ ⁄◊¶‘… Œ≈ ◊¶ƒ»…Ã≈Œœ'; exit 1; }; \
-	echo "ƒœÀ¡⁄…: 4 ◊…–¡ƒÀ… –“œ ƒ≈Œœ"
+	[ "$$(chk "$$ok")" = "OK" ] || { echo '–≤–∞–ª—ñ–¥–Ω—ñ –¥–æ–∫–∞–∑–∏ –Ω–µ –ø—Ä–∏–π–Ω—è—Ç–æ'; exit 1; }; \
+	chk "$$np"  | grep -q 'no function passed' || { echo '–≥—ñ–ø–æ—Ç–µ–∑—É –Ω–µ –≤—ñ–¥—Ö–∏–ª–µ–Ω–æ'; exit 1; }; \
+	chk "$$dup" | grep -q 'duplicate artifact path' || { echo '–¥—É–±–ª—å —à–ª—è—Ö—É –Ω–µ –≤—ñ–¥—Ö–∏–ª–µ–Ω–æ'; exit 1; }; \
+	chk "$$two" | grep -q 'exactly one wsm-hwcheck-report' || { echo '–¥–≤–∞ –∑–≤—ñ—Ç–∏ –Ω–µ –≤—ñ–¥—Ö–∏–ª–µ–Ω–æ'; exit 1; }; \
+	echo "–¥–æ–∫–∞–∑–∏: 4 –≤–∏–ø–∞–¥–∫–∏ –ø—Ä–æ–π–¥–µ–Ω–æ"
 
 app-contract-selftest: wsm_app_contract.pas
 	$(FPC) $(FPCFLAGS) -owsw-app-contract wsm_app_contract.pas
@@ -281,26 +286,26 @@ app-contract-selftest: wsm_app_contract.pas
 artifact-hash-selftest: wsm_artifact_hash.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-artifact-hash wsm_artifact_hash.pas
 	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
-	printf '◊Õ¶”‘' > "$$d/a.json"; \
+	printf '–≤–º—ñ—Å—Ç' > "$$d/a.json"; \
 	h=$$(sha256sum "$$d/a.json" | cut -d' ' -f1); \
 	printf '{"artifacts":[{"path":"a.json","sha256":"%s"}]}' "$$h" > "$$d/ok.json"; \
-	[ "$$(./wsw-artifact-hash "$$d/ok.json" "$$d")" = "OK" ] || { echo '–“¡◊…ÃÿŒ…  »≈€ Œ≈ –“… Œ—‘œ'; exit 1; }; \
+	[ "$$(./wsw-artifact-hash "$$d/ok.json" "$$d")" = "OK" ] || { echo '–ø—Ä–∞–≤–∏–ª—å–Ω–∏–π —Ö–µ—à –Ω–µ –ø—Ä–∏–π–Ω—è—Ç–æ'; exit 1; }; \
 	printf '{"artifacts":[{"path":"a.json","sha256":"%064d"}]}' 0 > "$$d/bad.json"; \
-	./wsw-artifact-hash "$$d/bad.json" "$$d" | grep -q 'sha256 mismatch' || { echo '–¶ƒÕ¶Œ’ Œ≈ –œÕ¶ﬁ≈Œœ'; exit 1; }; \
+	./wsw-artifact-hash "$$d/bad.json" "$$d" | grep -q 'sha256 mismatch' || { echo '–ø—ñ–¥–º—ñ–Ω—É –Ω–µ –ø–æ–º—ñ—á–µ–Ω–æ'; exit 1; }; \
 	printf '{"artifacts":[{"path":"nope.json","sha256":"%s"}]}' "$$h" > "$$d/miss.json"; \
-	./wsw-artifact-hash "$$d/miss.json" "$$d" | grep -q 'missing on disk' || { echo '◊¶ƒ”’‘Œ¶”‘ÿ Œ≈ –œÕ¶ﬁ≈Œœ'; exit 1; }; \
-	echo "⁄◊¶“À¡ ¬¡ ‘¶◊: 3 ◊…–¡ƒÀ… –“œ ƒ≈Œœ"
+	./wsw-artifact-hash "$$d/miss.json" "$$d" | grep -q 'missing on disk' || { echo '–≤—ñ–¥—Å—É—Ç–Ω—ñ—Å—Ç—å –Ω–µ –ø–æ–º—ñ—á–µ–Ω–æ'; exit 1; }; \
+	echo "–∑–≤—ñ—Ä–∫–∞ –±–∞–π—Ç—ñ–≤: 3 –≤–∏–ø–∞–¥–∫–∏ –ø—Ä–æ–π–¥–µ–Ω–æ"
 
 safe-path-selftest: wsm_safe_path.pas
 	$(FPC) $(FPCFLAGS) -owsw-safe-path wsm_safe_path.pas
 	@set -e; \
-	[ -z "$$(./wsw-safe-path evidence.json x)" ] || { echo '¬≈⁄–≈ﬁŒ…  €Ã—» ◊¶ƒ»…Ã≈Œœ'; exit 1; }; \
-	[ -z "$$(./wsw-safe-path a/b/c.json x)" ] || { echo '◊ÀÃ¡ƒ≈Œ…  €Ã—» ◊¶ƒ»…Ã≈Œœ'; exit 1; }; \
-	./wsw-safe-path /etc/passwd x | grep -q 'not a safe' || { echo '¡¬”œÃ¿‘Œ…  €Ã—» –“œ–’›≈Œœ'; exit 1; }; \
-	./wsw-safe-path ../x x | grep -q 'not a safe' || { echo '‘“¡◊≈“”¡Ã –“œ–’›≈Œœ'; exit 1; }; \
-	./wsw-safe-path a//b x | grep -q 'not a safe' || { echo '–œ“œ÷Œ— ﬁ¡”‘À¡ –“œ–’›≈Œ¡'; exit 1; }; \
-	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo '»◊œ”‘œ◊…  ”Ã≈€ –“œ–’›≈Œœ'; exit 1; }; \
-	echo "–≈“≈◊¶“À¡ €Ã—»¶◊: 6 ◊…–¡ƒÀ¶◊ –“œ ƒ≈Œœ"
+	[ -z "$$(./wsw-safe-path evidence.json x)" ] || { echo '–±–µ–∑–ø–µ—á–Ω–∏–π —à–ª—è—Ö –≤—ñ–¥—Ö–∏–ª–µ–Ω–æ'; exit 1; }; \
+	[ -z "$$(./wsw-safe-path a/b/c.json x)" ] || { echo '–≤–∫–ª–∞–¥–µ–Ω–∏–π —à–ª—è—Ö –≤—ñ–¥—Ö–∏–ª–µ–Ω–æ'; exit 1; }; \
+	./wsw-safe-path /etc/passwd x | grep -q 'not a safe' || { echo '–∞–±—Å–æ–ª—é—Ç–Ω–∏–π —à–ª—è—Ö –ø—Ä–æ–ø—É—â–µ–Ω–æ'; exit 1; }; \
+	./wsw-safe-path ../x x | grep -q 'not a safe' || { echo '—Ç—Ä–∞–≤–µ—Ä—Å–∞–ª –ø—Ä–æ–ø—É—â–µ–Ω–æ'; exit 1; }; \
+	./wsw-safe-path a//b x | grep -q 'not a safe' || { echo '–ø–æ—Ä–æ–∂–Ω—è —á–∞—Å—Ç–∫–∞ –ø—Ä–æ–ø—É—â–µ–Ω–∞'; exit 1; }; \
+	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo '—Ö–≤–æ—Å—Ç–æ–≤–∏–π —Å–ª–µ—à –ø—Ä–æ–ø—É—â–µ–Ω–æ'; exit 1; }; \
+	echo "–ø–µ—Ä–µ–≤—ñ—Ä–∫–∞ —à–ª—è—Ö—ñ–≤: 6 –≤–∏–ø–∞–¥–∫—ñ–≤ –ø—Ä–æ–π–¥–µ–Ω–æ"
 
 validate-selection-selftest: wsm_validate_selection.pas
 	$(FPC) $(FPCFLAGS) -owsw-validate-selection wsm_validate_selection.pas
@@ -310,22 +315,26 @@ validate-selection-selftest: wsm_validate_selection.pas
 	loc='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"u_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
 	col='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"WSM","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
 	check() { echo "$$1" > /tmp/sel.json; ./wsw-validate-selection /tmp/sel.json; }; \
-	[ "$$(check "$$ok")" = "OK" ] || { echo '◊¡Ã¶ƒŒ…  ◊…¬¶“ Œ≈ –“œ €œ◊'; exit 1; }; \
-	check "$$bad" | grep -q 'selection.disk' || { echo 'ƒ…”À Œ≈ ◊¶ƒ»…Ã≈Œœ'; exit 1; }; \
-	check "$$loc" | grep -q 'selection.locale' || { echo 'ÃœÀ¡Ãÿ Œ≈ ◊¶ƒ»…Ã≈Œœ'; exit 1; }; \
-	check "$$col" | grep -q 'selection.label_collision' || { echo '⁄¬¶« Õ¶‘œÀ Œ≈ ◊¶ƒ»…Ã≈Œœ'; exit 1; }; \
-	echo "–≈“≈◊¶“À¡ ◊…¬œ“’: 4 ◊…–¡ƒÀ… –“œ ƒ≈Œœ"
+	[ "$$(check "$$ok")" = "OK" ] || { echo '–≤–∞–ª—ñ–¥–Ω–∏–π –≤–∏–±—ñ—Ä –Ω–µ –ø—Ä–æ–π—à–æ–≤'; exit 1; }; \
+	check "$$bad" | grep -q 'selection.disk' || { echo '–¥–∏—Å–∫ –Ω–µ –≤—ñ–¥—Ö–∏–ª–µ–Ω–æ'; exit 1; }; \
+	check "$$loc" | grep -q 'selection.locale' || { echo '–ª–æ–∫–∞–ª—å –Ω–µ –≤—ñ–¥—Ö–∏–ª–µ–Ω–æ'; exit 1; }; \
+	check "$$col" | grep -q 'selection.label_collision' || { echo '–∑–±—ñ–≥ –º—ñ—Ç–æ–∫ –Ω–µ –≤—ñ–¥—Ö–∏–ª–µ–Ω–æ'; exit 1; }; \
+	echo "–ø–µ—Ä–µ–≤—ñ—Ä–∫–∞ –≤–∏–±–æ—Ä—É: 4 –≤–∏–ø–∞–¥–∫–∏ –ø—Ä–æ–π–¥–µ–Ω–æ"
 
 build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-build-plan wsm_build_plan.pas
 	for f in ../../tests/fixtures/hardware/*.json; do \
 	  ./wsw-build-plan $$f > /dev/null || exit 1; \
 	done
-	@echo "–Ã¡Œ ”ÀÃ¡ƒ≈Œœ ƒÃ— ◊”¶» ∆¶À”‘’“"
+	@echo "–ø–ª–∞–Ω —Å–∫–ª–∞–¥–µ–Ω–æ –¥–ª—è –≤—Å—ñ—Ö —Ñ—ñ–∫—Å—Ç—É—Ä"
 
 summarize-report-selftest: wsm_summarize_report.pas wsm_canonical.pas
 	$(FPC) $(FPCFLAGS) -owsw-summarize-report wsm_summarize_report.pas
-	@echo "⁄◊¶‘: $$(./wsw-summarize-report ../../tests/fixtures/hardware/complete-machine.json | head -1)"
+	@echo "–∑–≤—ñ—Ç: $$(./wsw-summarize-report ../../tests/fixtures/hardware/complete-machine.json | head -1)"
+
+koi8u-selftest: koi8u.pas koi8u_selftest.pas
+	$(FPC) $(FPCFLAGS) -owsm-koi8u-selftest koi8u_selftest.pas
+	./wsm-koi8u-selftest
 
 canonical-json-selftest: wsm_canonical_json.pas
 	$(FPC) $(FPCFLAGS) -owsm-canonical-json wsm_canonical_json.pas
@@ -334,9 +343,9 @@ canonical-json-selftest: wsm_canonical_json.pas
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
-# ıÀ“¡ßŒ”ÿÀ¡ –“œ§À√¶— ALGO v2.0. Û¡Õœ‘≈”‘ ‘¡Àœ÷ ”‘◊œ“¿§ “≈¡ÃÿŒ… 
-# FPC-◊»¶ƒŒ…  ∆¡ Ã: –≈“≈◊¶“—§Õœ Œ≈ Ã…€≈ ‘≈À”‘ –≈“≈ÀÃ¡ƒ¡ﬁ¡, ¡   ÀœÕ–¶Ã—√¶¿
-#  œ«œ “≈⁄’Ãÿ‘¡‘’ ‘…Õ ”¡Õ…Õ FPC, —À…  ◊…Àœ“…”‘œ◊’§ ”…”‘≈Õ¡.
+# –£–∫—Ä–∞—ó–Ω—Å—å–∫–∞ –ø—Ä–æ—î–∫—Ü—ñ—è ALGO v2.0. –°–∞–º–æ—Ç–µ—Å—Ç —Ç–∞–∫–æ–∂ —Å—Ç–≤–æ—Ä—é—î —Ä–µ–∞–ª—å–Ω–∏–π
+# FPC-–≤—Ö—ñ–¥–Ω–∏–π —Ñ–∞–π–ª: –ø–µ—Ä–µ–≤—ñ—Ä—è—î–º–æ –Ω–µ –ª–∏—à–µ —Ç–µ–∫—Å—Ç –ø–µ—Ä–µ–∫–ª–∞–¥–∞—á–∞, –∞ –π –∫–æ–º–ø—ñ–ª—è—Ü—ñ—é
+# –π–æ–≥–æ —Ä–µ–∑—É–ª—å—Ç–∞—Ç—É —Ç–∏–º —Å–∞–º–∏–º FPC, —è–∫–∏–π –≤–∏–∫–æ—Ä–∏—Å—Ç–æ–≤—É—î —Å–∏—Å—Ç–µ–º–∞.
 wsm-gen-uk-ide: wsm_gen_uk_ide.pas
 	$(FPC) $(FPCFLAGS) -owsm-gen-uk-ide wsm_gen_uk_ide.pas
 
@@ -355,7 +364,7 @@ wsm-branch-freshness: wsm_branch_freshness.pas
 wsm-branch-freshness-selftest: wsm-branch-freshness
 	./wsm-branch-freshness --selftest
 
-# Ó¡‘…◊Œ…  FPC-–≈“≈‘◊œ“¿◊¡ﬁ narinfo ƒÃ— Release assets; ¬≈⁄ Python ¶ Õ≈“≈÷¶.
+# –ù–∞—Ç–∏–≤–Ω–∏–π FPC-–ø–µ—Ä–µ—Ç–≤–æ—Ä—é–≤–∞—á narinfo –¥–ª—è Release assets; –±–µ–∑ Python —ñ –º–µ—Ä–µ–∂—ñ.
 narinfo-tool: $(NARINFO_BINARY)
 
 $(NARINFO_BINARY): wsm_narinfo_to_release_urls.pas
@@ -483,7 +492,7 @@ clean:
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
         wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest bazar-cpu-isa-selftest bazar-cpu-build-selftest bazar-source-selftest bazar-xz-selftest bazar-source wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest clean
 
-# Ôƒ…Œ ⁄¡–…” À≈€’ bazar: narinfo ƒÃ— –¡À≈‘¡   –≈“≈Œ≈”≈ŒŒ— NAR.
+# –û–¥–∏–Ω –∑–∞–ø–∏—Å –∫–µ—à—É bazar: narinfo –¥–ª—è –ø–∞–∫–µ—Ç–∞ –π –ø–µ—Ä–µ–Ω–µ—Å–µ–Ω–Ω—è NAR.
 bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-cache bazar_cache.pas
 
@@ -523,6 +532,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka
+	sh kistochka/tests/include_bounds.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/selfparse.sh ../../build/fpc/kistochka-test/kistochka kistochka/kistochka.lpr
 	../../build/fpc/kistochka-test/kistochka-selftest
 	@set -eu; \
@@ -540,18 +550,18 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	grep -F 'akNamedType' "$$test_dir/ast.out"; \
 	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
-	  echo 'Î¶”‘œﬁÀ¡ –“… Œ—Ã¡ Œ≈Àœ“≈À‘Œ…  ∆¡ Ã'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'Œ≈–“¡◊…ÃÿŒ…  Àœƒ ◊¶ƒÕœ◊…'; exit 1; }; fi; \
-	grep -F 'Kistochka: ◊¶ƒÕœ◊¡, Àœƒ –œÕ…ÃÀ… ' "$$test_dir/invalid.out"; \
+	  echo '–ö—ñ—Å—Ç–æ—á–∫–∞ –ø—Ä–∏–π–Ω—è–ª–∞ –Ω–µ–∫–æ—Ä–µ–∫—Ç–Ω–∏–π —Ñ–∞–π–ª'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo '–Ω–µ–ø—Ä–∞–≤–∏–ª—å–Ω–∏–π –∫–æ–¥ –≤—ñ–¥–º–æ–≤–∏'; exit 1; }; fi; \
+	grep -F 'Kistochka: –≤—ñ–¥–º–æ–≤–∞, –∫–æ–¥ –ø–æ–º–∏–ª–∫–∏ ' "$$test_dir/invalid.out"; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/missing.pas" > "$$test_dir/missing.out" 2>&1; then \
-	  echo 'Î¶”‘œﬁÀ¡ –“… Œ—Ã¡ ◊¶ƒ”’‘Œ¶  ∆¡ Ã'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'Œ≈–“¡◊…ÃÿŒ…  Àœƒ ƒÃ— ◊¶ƒ”’‘Œÿœ«œ ∆¡ Ã¡'; exit 1; }; fi; \
-	grep -F 'kistochka: Œ≈ ◊ƒ¡Ãœ”— ◊¶ƒÀ“…‘… ∆¡ Ã' "$$test_dir/missing.out"; \
+	  echo '–ö—ñ—Å—Ç–æ—á–∫–∞ –ø—Ä–∏–π–Ω—è–ª–∞ –≤—ñ–¥—Å—É—Ç–Ω—ñ–π —Ñ–∞–π–ª'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 2 ] || { echo '–Ω–µ–ø—Ä–∞–≤–∏–ª—å–Ω–∏–π –∫–æ–¥ –¥–ª—è –≤—ñ–¥—Å—É—Ç–Ω—å–æ–≥–æ —Ñ–∞–π–ª–∞'; exit 1; }; fi; \
+	grep -F 'kistochka: –Ω–µ –≤–¥–∞–ª–æ—Å—è –≤—ñ–¥–∫—Ä–∏—Ç–∏ —Ñ–∞–π–ª' "$$test_dir/missing.out"; \
 	printf 'program CRLF;\r\nbegin\r\n  ?\r\nend.\r\n' > "$$test_dir/crlf.pas"; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/crlf.pas" > "$$test_dir/crlf.out" 2>&1; then \
-	  echo 'Î¶”‘œﬁÀ¡ –“… Œ—Ã¡ CRLF fixture ⁄ –œÕ…ÃÀœ¿'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'Œ≈–“¡◊…ÃÿŒ…  Àœƒ ƒÃ— CRLF fixture'; exit 1; }; fi; \
-	grep -F ', “—ƒœÀ 3, ”‘œ◊–≈√ÿ 3,' "$$test_dir/crlf.out"; \
+	  echo '–ö—ñ—Å—Ç–æ—á–∫–∞ –ø—Ä–∏–π–Ω—è–ª–∞ CRLF fixture –∑ –ø–æ–º–∏–ª–∫–æ—é'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo '–Ω–µ–ø—Ä–∞–≤–∏–ª—å–Ω–∏–π –∫–æ–¥ –¥–ª—è CRLF fixture'; exit 1; }; fi; \
+	grep -F ', —Ä—è–¥–æ–∫ 3, —Å—Ç–æ–≤–ø–µ—Ü—å 3,' "$$test_dir/crlf.out"; \
 	printf '%s' 'program Exact; begin end.' > "$$test_dir/exact.pas"; \
 	exact_size=$$(wc -c < "$$test_dir/exact.pas"); \
 	padding=$$((1048576 - exact_size)); \
@@ -560,12 +570,12 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	../../build/fpc/kistochka-test/kistochka "$$test_dir/exact.pas" | grep -Fx 'Kistochka: syntax accepted'; \
 	printf ' ' >> "$$test_dir/exact.pas"; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/exact.pas" > "$$test_dir/oversize.out" 2>&1; then \
-	  echo 'Î¶”‘œﬁÀ¡ –“… Œ—Ã¡ ∆¡ Ã –œŒ¡ƒ 1 MiB'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'Œ≈–“¡◊…ÃÿŒ…  Àœƒ ƒÃ— ∆¡ Ã¡ –œŒ¡ƒ 1 MiB'; exit 1; }; fi; \
-	grep -F '∆¡ Ã ¬¶Ãÿ€…  ⁄¡ Õ≈÷’ 1 MiB' "$$test_dir/oversize.out"; \
+	  echo '–ö—ñ—Å—Ç–æ—á–∫–∞ –ø—Ä–∏–π–Ω—è–ª–∞ —Ñ–∞–π–ª –ø–æ–Ω–∞–¥ 1 MiB'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 2 ] || { echo '–Ω–µ–ø—Ä–∞–≤–∏–ª—å–Ω–∏–π –∫–æ–¥ –¥–ª—è —Ñ–∞–π–ª–∞ –ø–æ–Ω–∞–¥ 1 MiB'; exit 1; }; fi; \
+	grep -F '—Ñ–∞–π–ª –±—ñ–ª—å—à–∏–π –∑–∞ –º–µ–∂—É 1 MiB' "$$test_dir/oversize.out"; \
 	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/packed_types.pas kistochka/compat/empty_statements.pas kistochka/compat/unary_signs.pas kistochka/compat/initialized_variables.pas; do \
 	  name=$$(basename "$$source" .pas); \
-	  ../../build/fpc/kistochka-test/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Î¶”‘œﬁÀ¡ ◊¶ƒ»…Ã…Ã¡ subset fixture: $$source"; exit 1; }; \
+	  ../../build/fpc/kistochka-test/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "–ö—ñ—Å—Ç–æ—á–∫–∞ –≤—ñ–¥—Ö–∏–ª–∏–ª–∞ subset fixture: $$source"; exit 1; }; \
 	  $(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$name" "$$source"; \
 	  "../../build/fpc/kistochka-test/$$name"; \
 	  echo "PASS: Kistochka accepted and FPC compiled/executed $$name"; \
@@ -575,13 +585,13 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$excluded_name" "$$excluded"; \
 	"../../build/fpc/kistochka-test/$$excluded_name"; \
 	if ../../build/fpc/kistochka-test/kistochka -o "$$test_dir/excluded.elf" "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
-	  echo 'Î¶”‘œﬁÀ¡ –“… Œ—Ã¡ ◊…ÀÃ¿ﬁ≈Œ…  AnsiString'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'Œ≈–“¡◊…ÃÿŒ…  Àœƒ ◊¶ƒÕœ◊… ƒÃ— AnsiString'; exit 1; }; fi; \
-	grep -F 'Kistochka: Àœƒ’ Œ≈ ”‘◊œ“≈Œœ' "$$test_dir/excluded.out"; \
+	  echo '–ö—ñ—Å—Ç–æ—á–∫–∞ –ø—Ä–∏–π–Ω—è–ª–∞ –≤–∏–∫–ª—é—á–µ–Ω–∏–π AnsiString'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo '–Ω–µ–ø—Ä–∞–≤–∏–ª—å–Ω–∏–π –∫–æ–¥ –≤—ñ–¥–º–æ–≤–∏ –¥–ª—è AnsiString'; exit 1; }; fi; \
+	grep -F 'Kistochka: –∫–æ–¥—É –Ω–µ —Å—Ç–≤–æ—Ä–µ–Ω–æ' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka parses it but its code generator refuses'; \
 	grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' ../../kernel/src/wsm.memmap.pas > "$$test_dir/wsm.memmap.pas"; \
 	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
-	  echo 'ı wsm.memmap ⁄¡Ã…€…Ã…”— Œ≈ƒœ⁄◊œÃ≈Œ¶ FPC-ƒ…“≈À‘…◊…'; exit 1; \
+	  echo '–£ wsm.memmap –∑–∞–ª–∏—à–∏–ª–∏—Å—è –Ω–µ–¥–æ–∑–≤–æ–ª–µ–Ω—ñ FPC-–¥–∏—Ä–µ–∫—Ç–∏–≤–∏'; exit 1; \
 	fi; \
 	if output=$$(../../build/fpc/kistochka-test/kistochka "$$test_dir/wsm.memmap.pas" 2>&1); then \
 	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.memmap: %s\n' "$$output"; exit 1; fi; \
@@ -612,7 +622,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  if output=$$(../../build/fpc/kistochka-test/kistochka "$$source" 2>&1); then \
 	    accepted=$$((accepted + 1)); echo "PASS: $$source"; \
 	  else \
-	    echo "NOT_YET: $$source - $$output"; \
+	    echo "NOT_YET: $$source ‚Äî $$output"; \
 	  fi; \
 	done; \
 	echo "Kistochka kernel-source coverage: $$accepted/$$total"; \
@@ -626,6 +636,8 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	sh kistochka/tests/uefi.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
 	../../build/fpc/kistochka-test/kistochka-kernel-report ../../kernel/src ../../kernel ../../ui/src
+	$(FPC) $(FPCFLAGS) -owsw-koi8u-selftest koi8u_selftest.pas
+	./wsw-koi8u-selftest
 
 fpc-diagnostics-selftest: wsm_fpc_diagnostics.pas wsm_fpc_diagnostics_selftest.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-diagnostics-selftest wsm_fpc_diagnostics_selftest.pas
@@ -642,3 +654,13 @@ wasi-files-selftest: wsm_wasi_files.pas wsm_wasi_files_selftest.pas wsm_wasi_san
 fpc-system-build-selftest: wsm_fpc_system_build_selftest.pas wsm_sens_package_model.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-system-build-selftest wsm_fpc_system_build_selftest.pas
 	cd ../.. && tools/pascal/wsw-fpc-system-build-selftest
+
+# –ü–µ—Ä–µ–∫–æ–¥—É–≤–∞–Ω–Ω—è –Ω–∞ –º–µ–∂—ñ —Å–∏—Å—Ç–µ–º–∏: KOI8-U (RFC 2319, CP 21866) <-> UTF-8.
+# –°–≤–æ—î—ó —Ç–∞–±–ª–∏—Ü—ñ —ñ–Ω—Å—Ç—Ä—É–º–µ–Ω—Ç –Ω–µ —Ç—Ä–∏–º–∞—î: –±–µ—Ä–µ —à—Ç–∞—Ç–Ω–∏–π –ø–∞–∫–µ—Ç FPC (cpkoi8_u
+# —Ä–µ—î—Å—Ç—Ä—É—î –∫–æ–¥–æ–≤—É —Å—Ç–æ—Ä—ñ–Ω–∫—É 21866, fpwidestring —ó—ó –∑–∞—Å—Ç–æ—Å–æ–≤—É—î). –°–∞–º–æ—Ç–µ—Å—Ç
+# –∑–≤—ñ—Ä—è—î –±–∞–π—Ç–∏ –∑ –Ω–µ–∑–∞–ª–µ–∂–Ω–æ—é —Ä–µ–∞–ª—ñ–∑–∞—Ü—ñ—î—é glibc ‚Äî iconv.
+koi8u-iconv: koi8u_iconv.pas
+	$(FPC) $(FPCFLAGS) -okoi8u-iconv koi8u_iconv.pas
+
+koi8u-iconv-selftest: koi8u-iconv
+	sh tests/koi8u_iconv.sh ./koi8u-iconv

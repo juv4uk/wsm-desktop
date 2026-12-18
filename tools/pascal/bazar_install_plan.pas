@@ -73,7 +73,7 @@ function InstallPlanConsentValid(const Plan: TInstallPlan; const CurrentIdentity
 function InstallPlanAdvance(var Phase: TPlanPhase; Next: TPlanPhase;
   out ErrorText: string): Boolean;
 
-{ ╢дин╕ ворота перед записом: фаза ~згоду дано~, згода чинна для ПОТОЧНО╥ ╕дентичност╕ ц╕л╕,
+{ ╢дин╕ ворота перед записом: фаза "згоду дано", згода чинна для ПОТОЧНО╥ ╕дентичност╕ ц╕л╕,
   digest плану зб╕га╓ться з тим, що показано. ╤накше запис заборонено. }
 function InstallPlanMayApply(const Plan: TInstallPlan; Phase: TPlanPhase;
   const CurrentIdentity, Token, ShownDigest: string; out ErrorText: string): Boolean;
@@ -170,14 +170,14 @@ begin
   end;
   if InstallPlanPathIsDevice(Input.TargetPath) then
   begin
-    ErrorText := 'ц╕ль ~' + Input.TargetPath +
-      '~ схожа на пристр╕й: план складають лише для файла-образу';
+    ErrorText := 'ц╕ль "' + Input.TargetPath +
+      '" схожа на пристр╕й: план складають лише для файла-образу';
     Exit;
   end;
   if (Pos('/../', '/' + Input.TargetPath + '/') > 0) or
      (Input.TargetPath[Length(Input.TargetPath)] in ['/', '\']) then
   begin
-    ErrorText := 'шлях ц╕л╕ ма╓ бути точним файлом без ~..~ ╕ без к╕нцевого розд╕льника';
+    ErrorText := 'шлях ц╕л╕ ма╓ бути точним файлом без ".." ╕ без к╕нцевого розд╕льника';
     Exit;
   end;
   if (Input.TargetIdentity = '') or HasControl(Input.TargetIdentity) or
@@ -363,7 +363,7 @@ begin
   if Plan.Digest = '' then
     ErrorText := 'плану нема'
   else if Phase <> ppConsented then
-    ErrorText := 'запис дозволено лише у фаз╕ ~згоду дано~'
+    ErrorText := 'запис дозволено лише у фаз╕ "згоду дано"'
   else if ShownDigest <> Plan.Digest then
     ErrorText := 'показаний план не зб╕га╓ться з тим, що буде виконано'
   else if CurrentIdentity <> Plan.TargetIdentity then

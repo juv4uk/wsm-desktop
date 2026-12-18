@@ -52,7 +52,7 @@ begin
   Url := 'nar/' + Id + '.nar.xz';
   Text := NarInfoRender('/bazar/' + Id, Url, 'xz', FileHex, NarHex, FileSize, NarSize, []);
   if Text = '' then
-    Fail('╕м''я ~' + Name + '~ не годиться для narinfo');
+    Fail('╕м''я "' + Name + '" не годиться для narinfo');
   InfoName := Copy(NarInfoHashNixBase32(NarHex), 1, 32) + '.narinfo';
   ForceDirectories(Cache + 'nar');
   if not RenameFile(Transport, Cache + Url) then

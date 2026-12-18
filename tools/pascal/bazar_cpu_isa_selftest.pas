@@ -82,7 +82,7 @@ begin
   ExpectLevel('v2', Block(0, V2), 2);
   ExpectLevel('v3', Block(0, V3), 3);
   ExpectLevel('v4', Block(0, V4), 4);
-  { Браку╓ одного ознаки р╕вня: р╕вень нижчий, а не ~майже v2~. }
+  { Браку╓ одного ознаки р╕вня: р╕вень нижчий, а не "майже v2". }
   ExpectLevel('v2 без popcnt це v1',
     Block(0, 'sse2 lm cx16 lahf_lm pni ssse3 sse4_1 sse4_2'), 1);
   ExpectLevel('v2 без sse4_2 це v1',
@@ -155,11 +155,11 @@ procedure TestTokens;
 begin
   ExpectLevel('рег╕стр ознак не важливий', Block(0, 'SSE2 LM'), 1);
   ExpectLevel('повтори й табуляц╕╖', Block(0, 'sse2'#9'sse2   lm'#9), 1);
-  { Ключ ~vmx flags~ це не ~flags~: його ознаки не рахуються. }
+  { Ключ "vmx flags" це не "flags": його ознаки не рахуються. }
   ExpectLevel('vmx flags не п╕дм╕ня╓ flags',
     'processor'#9': 0'#10'flags'#9': ' + V2 + #10 +
     'vmx flags'#9': ' + V3 + #10#10, 2);
-  { Перше ~flags~ у блоц╕ вигра╓. }
+  { Перше "flags" у блоц╕ вигра╓. }
   ExpectLevel('друге flags у блоц╕ ╕гнору╓ться',
     'processor'#9': 0'#10'flags'#9': ' + V2 + #10 +
     'flags'#9': ' + V4 + #10#10, 2);

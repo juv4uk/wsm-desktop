@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  wsm_komora_build: хостовий збирач образу ~Комори~ для тест╕в (ADR 0044, P1).
+  wsm_komora_build: хостовий збирач образу "Комори" для тест╕в (ADR 0044, P1).
 
   Це тестова ф╕кстура, а не ╕нсталятор: збира╓ образ у пам'ят╕ з описаного дерева
   пакет╕в, пише покол╕ння (╕ндекс, к╕льця, слот у чотири м╕тки). Повноц╕нний записувач
@@ -65,7 +65,7 @@ type
 
 { Ключ пакета з числа (для тест╕в). }
 function KbKey(N: Integer): TKmHash;
-{ Еталонний перел╕к дерева: рядок на вузол ~шлях тип режим розм╕р sha256~. }
+{ Еталонний перел╕к дерева: рядок на вузол "шлях тип режим розм╕р sha256". }
 function KbListing(Root: TKbNode; const Prefix: string): string;
 function KbHex(const H: TKmHash): string;
 
