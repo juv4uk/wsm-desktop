@@ -6,6 +6,9 @@ from __future__ import annotations
 import re
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_source, read_python_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_profile.pas"
@@ -54,7 +57,7 @@ def split_configurations(text: str) -> tuple[str, str]:
 
 class FpcEvidenceContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas =read_source( SRC)
 
     def test_the_supported_schema_matches(self) -> None:
         self.assertIn("'wsm-profile-evidence/2'", self.pas)
@@ -78,7 +81,7 @@ class FpcEvidenceContractTests(unittest.TestCase):
 
 class HonestBoundaryTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas =read_source( SRC)
 
     def test_digest_verification_is_declared_as_delegated(self) -> None:
         """Shipping an unverified SHA-256 would be worse than delegating."""
@@ -114,7 +117,7 @@ class NativeAndWasiConfigurationTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas =read_source( SRC)
         self.wasi, self.native = split_configurations(self.pas)
 
     def test_the_split_is_not_vacuous(self) -> None:
