@@ -65,14 +65,18 @@ begin
     akParameter: Write('akParameter');
     akNamedType: Write('akNamedType');
     akPointerType: Write('akPointerType');
+    akProceduralType: Write('akProceduralType');
     akArrayType: Write('akArrayType');
     akRecordType: Write('akRecordType');
     akEnumerationType: Write('akEnumerationType');
+    akSetType: Write('akSetType');
     akIdentifier: Write('akIdentifier');
     akIntegerLiteral: Write('akIntegerLiteral');
     akCharacterLiteral: Write('akCharacterLiteral');
+    akStringLiteral: Write('akStringLiteral');
     akBooleanLiteral: Write('akBooleanLiteral');
     akNilLiteral: Write('akNilLiteral');
+    akSetLiteral: Write('akSetLiteral');
     akExpression: Write('akExpression');
     akUnaryExpression: Write('akUnaryExpression');
     akBinaryExpression: Write('akBinaryExpression');
@@ -203,7 +207,20 @@ begin
   if Offset > Length then
     Offset := Length;
   for K := 0 to Offset - 1 do
-    if Source[K] = #10 then
+    if Source[K] = #13 then
+    begin
+      { Самотній CR — теж переведення рядка, як у лексері. У парі CRLF
+        рядок збільшує LF, як і раніше: координати звичайних файлів не
+        змінюються. }
+      if (K + 1 < Length) and (Source[K + 1] = #10) then
+        Inc(Column)
+      else
+      begin
+        Inc(Line);
+        Column := 1;
+      end;
+    end
+    else if Source[K] = #10 then
     begin
       Inc(Line);
       Column := 1;
