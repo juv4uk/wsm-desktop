@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { x86 DMA adapter binding checks; never reads CR3 or dereferences physical RAM. }
 {$mode objfpc}{$H+}{$Q-}{$R-}

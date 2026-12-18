@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 VirtIO split-queue self-test: fake transport, bounded failures, WSMB bridge. }
 {$mode objfpc}{$H+}{$Q-}{$R-}

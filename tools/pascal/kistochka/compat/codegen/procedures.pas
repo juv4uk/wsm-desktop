@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program procedures;
 
@@ -30,7 +31,7 @@ procedure Digits(A, B, C: LongInt; var Value: LongInt);
 var
   Total: LongInt;
 begin
-  { п⌡п╬п╨п╟п╩я▄п╫п╟ Total п╥п╟я┌я┐п╩я▐я■ пЁп╩п╬п╠п╟п╩я▄п╫я┐. }
+  { Локальна Total затуля╓ глобальну. }
   Total := A * 100 + B * 10 + C;
   A := 0;
   Value := Total

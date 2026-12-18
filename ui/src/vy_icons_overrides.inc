@@ -1,2 +1,3 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║я┌п╡п╬я─п╣п╫п╬ ui/tools/icon_workbench.pas; п╫п╣ я─п╣п╢п╟пЁя┐п╡п╟я┌п╦ п╡я─я┐я┤п╫я┐. }
+{ Створено ui/tools/icon_workbench.pas; не редагувати вручну. }

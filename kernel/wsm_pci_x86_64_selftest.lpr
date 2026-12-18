@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { x86-64 PCI I/O binding self-test; privileged routines are linked, never called. }
 {$mode objfpc}{$H+}{$Q-}{$R-}

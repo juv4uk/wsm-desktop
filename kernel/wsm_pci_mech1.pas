@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   PCI configuration mechanism #1 bridge for the K5 kernel.

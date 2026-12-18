@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Runtime self-test for the public FPC charset registry API.
   The KOI8-U table is registered by upstream cpkoi8_u; no local mapping exists. }

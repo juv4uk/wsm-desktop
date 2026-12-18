@@ -3,7 +3,7 @@
 program wsm_wasi_imports_check;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+{$codepage koi8-u}
 
 uses
   SysUtils, Classes, fpjson, jsonparser;

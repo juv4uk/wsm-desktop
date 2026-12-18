@@ -1,3 +1,4 @@
+{$codepage koi8-u}
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program nested_calls;
 
@@ -20,7 +21,7 @@ procedure Inside(var V: LongInt);
 var
   Local: LongInt;
 
-  { п╨п╬п╪п╣п╫я┌п╟я─ п╪я√п╤ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐п╪п╦ }
+  { коментар м╕ж оголошеннями }
 begin
   Local := V;
   V := Mix(Twice(Local), Twice(Twice(1)), (Local))
