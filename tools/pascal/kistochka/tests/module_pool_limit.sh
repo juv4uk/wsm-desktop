@@ -30,9 +30,9 @@ prepare_linear() {
     i=$next
   done
   if [ "$units" -eq 0 ]; then
-    printf 'program kpool_main;\nbegin\nend.\n' > "$dir/main.pas"
+    printf 'program main;\nbegin\nend.\n' > "$dir/main.pas"
   else
-    printf 'program kpool_main;\nuses kpool1;\nbegin\nend.\n' > "$dir/main.pas"
+    printf 'program main;\nuses kpool1;\nbegin\nend.\n' > "$dir/main.pas"
   fi
 }
 compile_fpc() {
@@ -90,7 +90,7 @@ mkdir -p "$shared/fpc-units" "$shared/fpc-bin"
 printf 'unit kcommon;\ninterface\nimplementation\nend.\n' > "$shared/kcommon.pas"
 printf 'unit kleft;\ninterface\nuses kcommon;\nimplementation\nend.\n' > "$shared/kleft.pas"
 printf 'unit kright;\ninterface\nuses kcommon;\nimplementation\nend.\n' > "$shared/kright.pas"
-printf 'program shared_main;\nuses kleft, kright;\nbegin\nend.\n' > "$shared/main.pas"
+printf 'program main;\nuses kleft, kright;\nbegin\nend.\n' > "$shared/main.pas"
 compile_fpc "$shared"
 "$kistochka" -o "$shared/main.elf" "$shared/main.pas" > "$shared/kistochka.log" 2>&1 || {
   echo "FAIL: shared dependency graph was rejected" >&2
@@ -104,7 +104,7 @@ cycle="$work/cycle"
 mkdir -p "$cycle/fpc-units" "$cycle/fpc-bin"
 printf 'unit kcycle_a;\ninterface\nuses kcycle_b;\nimplementation\nend.\n' > "$cycle/kcycle_a.pas"
 printf 'unit kcycle_b;\ninterface\nuses kcycle_a;\nimplementation\nend.\n' > "$cycle/kcycle_b.pas"
-printf 'program cycle_main;\nuses kcycle_a;\nbegin\nend.\n' > "$cycle/main.pas"
+printf 'program main;\nuses kcycle_a;\nbegin\nend.\n' > "$cycle/main.pas"
 rc=0
 "$fpc" -Mobjfpc -Fu"$cycle" -Fu"$cycle/fpc-units" -FU"$cycle/fpc-units" \
   -FE"$cycle/fpc-bin" -o"$cycle/fpc-bin/main" "$cycle/main.pas" > "$cycle/fpc.log" 2>&1 || rc=$?
