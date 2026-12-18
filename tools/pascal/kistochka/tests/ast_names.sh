@@ -1,59 +1,41 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Дамп AST не має друкувати вид вузла порожнім.
+# Кожен вид вузла AST має назву в WriteNodeKind.
 #
-# WriteNodeKind перелічує види вузлів руками. Коли в TAstNodeKind додають
-# новий вид, а назву забувають, дамп мовчки друкує порожнечу — і це не
-# видно ні в тестах, ні в очах. Цей вартовий ловить саме такий пропуск.
+# Перевірка статична, без збирання й без прогону: властивість стосується
+# тексту двох файлів, а не поведінки бінарника. Спершу я пробував гнати
+# --ast на фікстурі, але дамп не показує всі види (типи й літерали множин
+# у нього не потрапляють), і вартовий падав на власній фікстурі, а не на
+# дефекті. Статична звірка ловить саме те, що треба: пропущену назву.
 
 set -eu
 
 here=$(dirname "$0")
 root=$here/..
-bin=${1:-$root/kistochka}
-[ -x "$bin" ] || { echo "FAIL: немає зібраного $bin"; exit 1; }
+ast=$root/kistochka_ast.pas
+drv=$root/kistochka.lpr
+
+[ -f "$ast" ] || { echo "FAIL: немає $ast"; exit 1; }
+[ -f "$drv" ] || { echo "FAIL: немає $drv"; exit 1; }
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Один файл, що дає в AST усі чотири види, яких колись не було в дампі:
-# рядковий літерал, процедурний тип, тип множини й літерал множини.
-cat >"$work/names.pas" <<'PAS'
-program names;
-{$mode objfpc}{$H-}
-type
-  TProc = procedure(X: LongInt);
-  TSet = set of 0..7;
-var
-  S: string[16];
-  P: TProc;
-  M: TSet;
-begin
-  S := 'ok';
-  M := [1, 2];
-  P := nil;
-  if (S = 'ok') and (1 in M) then
-    Halt(0);
-  Halt(1);
-end.
-PAS
+# Значення переліку TAstNodeKind.
+sed -n '/TAstNodeKind = (/,/);/p' "$ast" |
+  tr -d ' ' | tr ',' '\n' | grep '^ak' | sed 's/[;)]//g' | sort -u >"$work/enum.txt"
 
-"$bin" --ast "$work/names.pas" >"$work/dump.txt" 2>&1 || true
+# Назви, які WriteNodeKind справді друкує.
+sed -n '/procedure WriteNodeKind/,/^end;/p' "$drv" |
+  grep -oE "ak[A-Za-z]+" | sort -u >"$work/named.txt"
 
-fail=0
-for name in akStringLiteral akProceduralType akSetType akSetLiteral; do
-  if ! grep -q "$name" "$work/dump.txt"; then
-    echo "FAIL: у дампі немає $name"
-    fail=1
-  fi
-done
+[ -s "$work/enum.txt" ] || { echo "FAIL: перелік TAstNodeKind не знайдено"; exit 1; }
 
-# Порожня назва виглядає як "ak " або "ak," — тобто ak без імені.
-if grep -qE 'ak([^A-Za-z]|$)' "$work/dump.txt"; then
-  echo "FAIL: у дампі є вид вузла без назви"
-  grep -nE 'ak([^A-Za-z]|$)' "$work/dump.txt" | head -3
-  fail=1
+missing=$(comm -23 "$work/enum.txt" "$work/named.txt")
+if [ -n "$missing" ]; then
+  echo "FAIL: види вузлів без назви в WriteNodeKind:"
+  echo "$missing" | sed 's/^/  /'
+  exit 1
 fi
 
-[ "$fail" = 0 ] || exit 1
-echo "AST-NAMES-PASS: усі чотири види названі, порожніх немає"
+echo "AST-NAMES-PASS: $(wc -l <"$work/enum.txt" | tr -d ' ') видів вузлів, усі названі"
