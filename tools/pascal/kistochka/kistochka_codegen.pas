@@ -991,7 +991,8 @@ begin
 end;
 
 { Клас результату арифметики двох цілих; False, якщо поєднання не перевірене. }
-function CombineInts(const L, R: TExpr; out Cls: TClass): Boolean;
+function CombineInts(const L, R: TExpr; out Cls: TClass;
+  AllowMixed: Boolean): Boolean;
 begin
   CombineInts := True;
   Cls := ecS;
@@ -1002,7 +1003,17 @@ begin
   else if (R.Cls = ecU) and L.IsConst and (L.Value >= 0) then
     Cls := ecU
   else if (L.Cls = ecU) or (R.Cls = ecU) then
-    CombineInts := False;
+  begin
+    { Змішане знаково-беззнакове. У ПОРІВНЯННІ воно лишається
+      забороненим: незрозуміло, чи Q > I знакове, чи беззнакове —
+      на це є refuse_mixed_unsigned. В АРИФМЕТИЦІ FPC дає знаковий
+      результат (перевірено: QWord(10) + LongInt(-1) = 9, не 2^64-1),
+      тож там зводимо до ecS. }
+    if AllowMixed then
+      Cls := ecS
+    else
+      CombineInts := False;
+  end;
 end;
 
 function FoldBinary(Op: LongInt; const L, R: TExpr; out Res: TExpr;
@@ -1017,7 +1028,10 @@ begin
   B := R.Value;
   if ClassIsInt(L.Cls) and ClassIsInt(R.Cls) then
   begin
-    if not CombineInts(L, R, Cls) then
+    if not CombineInts(L, R, Cls, (Op <> Ord(tkEqual)) and
+       (Op <> Ord(tkNotEqual)) and (Op <> Ord(tkLess)) and
+       (Op <> Ord(tkGreater)) and (Op <> Ord(tkLessEqual)) and
+       (Op <> Ord(tkGreaterEqual))) then
       Exit;
     Unsigned := Cls = ecU;
     if Op = Ord(tkPlus) then Res := ConstExprOf(Cls, A + B)
@@ -2619,7 +2633,7 @@ begin
     Exit;
   end;
 
-  if not CombineInts(L, R, Cls) then
+  if not CombineInts(L, R, Cls, not IsComparison(Op)) then
   begin
     Fail(ceUnsupported, Node);
     Exit;
