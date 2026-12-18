@@ -18,7 +18,7 @@ if [ -z "$baseline" ]; then
   baseline=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)/tools/encoding/koi8u-literals-baseline.txt
 fi
 
-[ -n "$audit" ] || { echo "ПОМИЛКА: не вказано шлях до koi8u-literal-audit" >&2; exit 2; }
+[ -n "$audit" ] || { echo "ПОМИЛКА: не вказано шлях до kistochka-koi8u-literals" >&2; exit 2; }
 [ -x "$audit" ] || { echo "ПОМИЛКА: немає зібраного аудиту ($audit)" >&2; exit 2; }
 [ -s "$baseline" ] || { echo "ПОМИЛКА: немає бази ($baseline)" >&2; exit 2; }
 

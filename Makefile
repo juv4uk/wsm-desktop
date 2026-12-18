@@ -25,8 +25,8 @@ check-kernel-clock:
 	$(MAKE) --no-print-directory kernel-clock-source-policy
 check-koi8u-literals:
 	mkdir -p build/fpc/koi8u
-	$(FPC) -O2 -Mobjfpc -Sh -Futools/pascal/kistochka -FUbuild/fpc/koi8u -FEbuild/fpc/koi8u -okoi8u-literal-audit tools/encoding/koi8u_literal_audit.pas
-	sh scripts/check-koi8u-literals.sh build/fpc/koi8u/koi8u-literal-audit
+	$(FPC) -O2 -Mobjfpc -Sh -Futools/pascal/kistochka -FUbuild/fpc/koi8u -FEbuild/fpc/koi8u -okistochka-koi8u-literals tools/pascal/kistochka/kistochka_koi8u_literals.pas
+	sh scripts/check-koi8u-literals.sh build/fpc/koi8u/kistochka-koi8u-literals
 
 
 kernel-clock-source-policy:
