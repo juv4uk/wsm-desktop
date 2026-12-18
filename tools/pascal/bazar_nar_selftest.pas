@@ -10,6 +10,7 @@ uses
   SysUtils, Classes, bazar_nar, fpwidestring, cpkoi8_u;
 
 type
+  TKoi8UString = type AnsiString(21866);
   TByteArray = array of Byte;
 
 var
@@ -58,8 +59,8 @@ const
   ExpectedCodePoints: array[0..7] of Word =
     ($0454, $0456, $0457, $0491, $0404, $0406, $0407, $0490);
 var
-  Payload, RoundTrip: type AnsiString(21866);
-  RawBytes: RawByteString;
+  Payload, RoundTrip: TKoi8UString;
+  RawBytes, LeftByte, RightByte: RawByteString;
   Utf8Bytes: UTF8String;
   UnicodeText, UnicodeFromUtf8: UnicodeString;
   M: TMemoryStream;
@@ -89,7 +90,7 @@ begin
   Check(UnicodeFromUtf8 = UnicodeText,
     'KOI8-U to UTF-8 boundary preserves the same Unicode text');
 
-  RoundTrip := type(AnsiString(21866))(Utf8Bytes);
+  RoundTrip := TKoi8UString(Utf8Bytes);
   Check(StringCodePage(RoundTrip) = Koi8UCodePage,
     'FPC conversion returns the explicit KOI8-U codepage');
   Check(Length(RoundTrip) = Length(ExpectedBytes),
@@ -127,22 +128,25 @@ begin
   end;
 
   { NAR directory entries are ordered by their original bytes, not locale. }
-  RawBytes := #$80;
-  SetCodePage(RawBytes, CP_NONE, False);
-  Payload := #$A4;
-  RawBytes := #$80;
-  SetCodePage(RawBytes, CP_NONE, False);
-  Check(ByteLess(RawBytes, #$A4) < 0,
+  LeftByte := #$80;
+  RightByte := #$A4;
+  SetCodePage(LeftByte, CP_NONE, False);
+  SetCodePage(RightByte, CP_NONE, False);
+  Check(ByteLess(LeftByte, RightByte) < 0,
     'NAR byte ordering places 80 before A4 independent of locale');
 
-  RawBytes := #$A4;
-  SetCodePage(RawBytes, CP_NONE, False);
-  Check(ByteLess(RawBytes, #$A6) < 0,
+  LeftByte := #$A4;
+  RightByte := #$A6;
+  SetCodePage(LeftByte, CP_NONE, False);
+  SetCodePage(RightByte, CP_NONE, False);
+  Check(ByteLess(LeftByte, RightByte) < 0,
     'NAR byte ordering preserves KOI8-U A4 before A6');
 
-  RawBytes := #$BD;
-  SetCodePage(RawBytes, CP_NONE, False);
-  Check(ByteLess(RawBytes, #$80) > 0,
+  LeftByte := #$BD;
+  RightByte := #$80;
+  SetCodePage(LeftByte, CP_NONE, False);
+  SetCodePage(RightByte, CP_NONE, False);
+  Check(ByteLess(LeftByte, RightByte) > 0,
     'NAR byte ordering places BD after 80');
 end;
 
