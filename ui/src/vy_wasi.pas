@@ -144,6 +144,7 @@ var
   K, J: LongInt;
   IovPtr, IovLen, Total: LongWord;
   Raw, Data: AnsiString;
+  FileData: RawByteString;
   Cnt, Sz: LongWord;
   P, Q: LongWord;
   NewPosition: Int64;
@@ -219,10 +220,10 @@ begin
           IovPtr := RdLe32(Raw);
           IovLen := RdLe32(Copy(Raw, 5, 4));
           if IovLen = 0 then Continue;
-          K := WasiFileRead(H^.Files, LongInt(A[0]), LongInt(IovLen), Data);
+          K := WasiFileRead(H^.Files, LongInt(A[0]), LongInt(IovLen), FileData);
           if K < 0 then begin Res := LongWord(-K); Exit; end;
           if K = 0 then Break;
-          if not WasmMemWrite(I^, LongInt(IovPtr), Data) then
+          if not WasmMemWrite(I^, LongInt(IovPtr), FileData) then
           begin Res := ErrFault; Exit; end;
           Inc(Total, LongWord(K));
           if LongWord(K) < IovLen then Break;
