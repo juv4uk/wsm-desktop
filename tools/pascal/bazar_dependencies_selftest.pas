@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ bazar_dependencies.ReadWhole: п╡я√п╢я│я┐я┌п╫я√п╧ я└п╟п╧п╩, п╥п╡п╦я┤п╟п╧п╫п╦п╧,
-  п©п╬я─п╬п╤п╫я√п╧ я√ п╥п╟п╡п╣п╩п╦п╨п╦п╧. п÷я─п╟я├я▌я■ п╩п╦я┬п╣ п╡ я┌п╦п╪я┤п╟я│п╬п╡п╬п╪я┐ п╨п╟я┌п╟п╩п╬п╥я√. }
+{ Самотест bazar_dependencies.ReadWhole: в╕дсутн╕й файл, звичайний,
+  порожн╕й ╕ завеликий. Працю╓ лише в тимчасовому каталоз╕. }
 program bazar_dependencies_selftest;
 
 {$mode objfpc}{$H+}
@@ -58,31 +58,31 @@ begin
   Dir := IncludeTrailingPathDelimiter(GetTempDir(False)) +
          'bazar_deps_' + IntToStr(Random(1000000));
   CreateDir(Dir);
-  Missing := Dir + PathDelim + 'п╫п╣п╪п╟я■.json';
+  Missing := Dir + PathDelim + 'нема╓.json';
   Small := Dir + PathDelim + 'small.json';
   Empty := Dir + PathDelim + 'empty.json';
   Huge := Dir + PathDelim + 'huge.json';
 
-  { 1. п▓я√п╢я│я┐я┌п╫я√п╧ я└п╟п╧п╩: False я√ п©п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌, п╠п╣п╥ п╡п╦п╫я▐я┌п╨я┐. }
-  Text := 'я│п╪я√я┌я┌я▐';
+  { 1. В╕дсутн╕й файл: False ╕ порожн╕й текст, без винятку. }
+  Text := 'см╕ття';
   R := ReadWhole(Missing, Text);
-  Check(not R, 'п╡я√п╢я│я┐я┌п╫я√п╧ я└п╟п╧п╩ Б├▓ False');
-  Check(Text = '', 'п╡я√п╢я│я┐я┌п╫я√п╧ я└п╟п╧п╩ Б├▓ п©п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌');
+  Check(not R, 'в╕дсутн╕й файл -> False');
+  Check(Text = '', 'в╕дсутн╕й файл -> порожн╕й текст');
 
-  { 2. п≈п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩: True я√ я┌п╬я┤п╫п╦п╧ п╡п╪я√я│я┌. }
+  { 2. Звичайний файл: True ╕ точний вм╕ст. }
   WriteBytes(Small, 7, 'x');
   R := ReadWhole(Small, Text);
-  Check(R, 'п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩ Б├▓ True');
-  Check(Length(Text) = 7, 'п©я─п╬я┤п╦я┌п╟п╫п╬ 7 п╠п╟п╧я┌я√п╡');
-  Check(Copy(Text, 1, 1) = 'x', 'п╡п╪я√я│я┌ п╥п╠я√пЁп╟я■я┌я▄я│я▐');
+  Check(R, 'звичайний файл -> True');
+  Check(Length(Text) = 7, 'прочитано 7 байт╕в');
+  Check(Copy(Text, 1, 1) = 'x', 'вм╕ст зб╕га╓ться');
 
-  { 3. п÷п╬я─п╬п╤п╫я√п╧ я└п╟п╧п╩: True я√ п©п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌. }
+  { 3. Порожн╕й файл: True ╕ порожн╕й текст. }
   WriteBytes(Empty, 0, 'x');
   R := ReadWhole(Empty, Text);
-  Check(R, 'п©п╬я─п╬п╤п╫я√п╧ я└п╟п╧п╩ Б├▓ True');
-  Check(Text = '', 'п©п╬я─п╬п╤п╫я√п╧ я└п╟п╧п╩ Б├▓ п©п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌');
+  Check(R, 'порожн╕й файл -> True');
+  Check(Text = '', 'порожн╕й файл -> порожн╕й текст');
 
-  { 4. п≈п╟п╡п╣п╩п╦п╨п╦п╧ я└п╟п╧п╩: п╡п╦п╫я▐я┌п╬п╨, п╟ п╫п╣ я┌п╦я┘п╣ п╬п╠я─я√п╥п╟п╫п╫я▐. }
+  { 4. Завеликий файл: виняток, а не тихе обр╕зання. }
   WriteBytes(Huge, 1024 * 1024 + 1, 'y');
   Raised := False;
   try
@@ -91,15 +91,15 @@ begin
     on E: Exception do
       Raised := True;
   end;
-  Check(Raised, 'я└п╟п╧п╩ п©п╬п╫п╟п╢ 1 MiB Б├▓ п╡п╦п╫я▐я┌п╬п╨');
+  Check(Raised, 'файл понад 1 MiB -> виняток');
 
   if FileExists(Small) then DeleteFile(Small);
   if FileExists(Empty) then DeleteFile(Empty);
   if FileExists(Huge) then DeleteFile(Huge);
   RemoveDir(Dir);
 
-  WriteLn('bazar_dependencies selftest: ', Failures, ' п╥п╠п╬я≈п╡');
+  WriteLn('bazar_dependencies selftest: ', Failures, ' збо╖в');
   if Failures = 0 then
-    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+    WriteLn('ус╕ перев╕рки пройдено');
   Halt(Failures);
 end.

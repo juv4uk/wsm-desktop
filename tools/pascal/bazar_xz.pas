@@ -1,20 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  п═п╬п╥п©п╟п╨п╬п╡п╨п╟ п╨п╬п╫я┌п╣п╧п╫п╣я─п╟ .xz (LZMA2) п╫п╟ я┤п╦я│я┌п╬п╪я┐ Free Pascal, п╠п╣п╥ п╥п╬п╡п╫я√я┬п╫я√я┘ п╠я√п╠п╩я√п╬я┌п╣п╨.
+  Розпаковка контейнера .xz (LZMA2) на чистому Free Pascal, без зовн╕шн╕х б╕бл╕отек.
 
-  п■п╩я▐ п╨п╣я┬я┐ bazar (nar/<id>.nar.xz) я√ п╫п╬я│я√я▐ я┐я│я┌п╟п╫п╬п╡п╨п╦. п╕п╣ я┤п╦я┌п╟я┤, п╟ п╫п╣ п╟я─я┘я√п╡п╟я┌п╬я─: я├я√п╩п╣ п╡я┘я√п╢п╫п╣
-  п╫п╣ п╢п╬п╡я√я─я▐я■я┌я▄я│я▐, п╨п╬п╤п╫п╣ п©п╬п╩п╣ п╨п╬п╫я┌п╣п╧п╫п╣я─п╟ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐, п©п╬п╪п╦п╩п╨п╟ я├п╣ п╡я√п╢п╪п╬п╡п╟ п╥ п©я─п╦я┤п╦п╫п╬я▌.
+  Для кешу bazar (nar/<id>.nar.xz) ╕ нос╕я установки. Це читач, а не арх╕ватор: ц╕ле вх╕дне
+  не дов╕ря╓ться, кожне поле контейнера перев╕ря╓ться, помилка це в╕дмова з причиною.
 
-  п÷я√п╢я┌я─п╦п╪п╟п╫п╬: п╥п╟пЁп╬п╩п╬п╡п╬п╨ п©п╬я┌п╬п╨я┐, п╠п╩п╬п╨п╦ п╥ я■п╢п╦п╫п╦п╪ я└я√п╩я▄я┌я─п╬п╪ LZMA2, п©п╣я─п╣п╡я√я─п╨п╦ none/CRC32/CRC64,
-  п╨я√п╩я▄п╨п╟ п╠п╩п╬п╨я√п╡ (xz -T), я√п╫п╢п╣п╨я│ я√ п©я√п╢п╡п╟п╩ я√п╥ п╥п╡я√я─п╨п╬я▌ я─п╬п╥п╪я√я─я√п╡, п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п╥п╟п╧п╡п╦я┘ п╠п╟п╧я┌я√п╡ п©я√я│п╩я▐ п©п╬я┌п╬п╨я┐.
-  п²п∙ п©я√п╢я┌я─п╦п╪п╟п╫п╬ п╧ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╥ п╫п╟п╥п╡п╬я▌ п©я─п╦я┤п╦п╫п╦: я√п╫я┬я√ я└я√п╩я▄я┌я─п╦ (BCJ, delta), п©п╣я─п╣п╡я√я─п╨п╟ SHA-256,
-  п╨я√п╩я▄п╨п╟ п©п╬я┌п╬п╨я√п╡ п©п╬я│п©я√п╩я▄, я│п╩п╬п╡п╫п╦п╨ п©п╬п╫п╟п╢ XzDictMax.
+  П╕дтримано: заголовок потоку, блоки з ╓диним ф╕льтром LZMA2, перев╕рки none/CRC32/CRC64,
+  к╕лька блок╕в (xz -T), ╕ндекс ╕ п╕двал ╕з зв╕ркою розм╕р╕в, в╕дсутн╕сть зайвих байт╕в п╕сля потоку.
+  НЕ п╕дтримано й в╕дхиля╓ться з назвою причини: ╕нш╕ ф╕льтри (BCJ, delta), перев╕рка SHA-256,
+  к╕лька поток╕в посп╕ль, словник понад XzDictMax.
 
-  п≈п╟я┘п╦я│я┌ п╡я√п╢ п╠п╬п╪п╠п╦: я│я┐п╪п╟я─п╫п╦п╧ п╡п╦п╡я√п╢ п╫п╣ п╠я√п╩я▄я┬п╦п╧ п╥п╟ MaxOutput (п╧п╬пЁп╬ п╥п╟п╢п╟я■ п╡п╦п╨п╩п╦п╨п╟я┤, я┐ п╨п╣я┬я√ я├п╣ NarSize
-  п╥ narinfo), я│п╩п╬п╡п╫п╦п╨ п╡п╦п╢я√п╩я▐я■я┌я▄я│я▐ п╫п╣ п╠я√п╩я▄я┬п╣ п╥п╟ MaxOutput.
+  Захист в╕д бомби: сумарний вив╕д не б╕льший за MaxOutput (його зада╓ викликач, у кеш╕ це NarSize
+  з narinfo), словник вид╕ля╓ться не б╕льше за MaxOutput.
 
-  п╕я▐ я─п╬п╥п©п╟п╨п╬п╡п╨п╟ п╫я√я┤п╬пЁп╬ п╫п╣ п╢п╬п╡я√я─я▐я■: п╟п╡я┌п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╢п╟я▌я┌я▄ NarHash я√ п©я√п╢п©п╦я│ narinfo п╡п╦я┴п╣ п╥п╟ я│я┌п╣п╨п╬п╪.
+  Ця розпаковка н╕чого не дов╕ря╓: автентичн╕сть дають NarHash ╕ п╕дпис narinfo вище за стеком.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}
 unit bazar_xz;
@@ -27,12 +27,12 @@ uses
 const
   XzDictMax = 256 * 1024 * 1024;
 
-{ Input я┤п╦я┌п╟я■я┌я▄я│я▐ п╡я√п╢ п©п╬я┌п╬я┤п╫п╬я≈ п©п╬п╥п╦я├я√я≈ п╢п╬ п╨я√п╫я├я▐ п©п╬я┌п╬п╨я┐. Written: я│п╨я√п╩я▄п╨п╦ п╠п╟п╧я┌я√п╡ п╥п╟п©п╦я│п╟п╫п╬ п╡ Output
-  (п©я─п╦ п©п╬п╪п╦п╩я├я√ п╩п╦я┬п╟я■я┌я▄я│я▐ я┌п╣, я┴п╬ п╡я│я┌п╦пЁ п╥п╟п©п╦я│п╟я┌п╦: п╡п╦п╨п╩п╦п╨п╟я┤ п╡я√п╢п╨п╦п╢п╟я■ я─п╣п╥я┐п╩я▄я┌п╟я┌). }
+{ Input чита╓ться в╕д поточно╖ позиц╕╖ до к╕нця потоку. Written: ск╕льки байт╕в записано в Output
+  (при помилц╕ лиша╓ться те, що встиг записати: викликач в╕дкида╓ результат). }
 function XzDecode(Input, Output: TStream; MaxOutput: QWord; out Written: QWord;
   out ErrorText: string): Boolean;
 
-{ п п╬п╫я┌я─п╬п╩я▄п╫я√ я│я┐п╪п╦ п╨п╬п╫я┌п╣п╧п╫п╣я─п╟, п╡п╦п╫п╣я│п╣п╫я√ п╢п╩я▐ я│п╟п╪п╬я┌п╣я│я┌я┐. }
+{ Контрольн╕ суми контейнера, винесен╕ для самотесту. }
 function XzCrc32(const Data; Size: SizeInt; Init: LongWord): LongWord;
 function XzCrc64(const Data; Size: SizeInt; Init: QWord): QWord;
 
@@ -78,7 +78,7 @@ begin
   TablesReady := True;
 end;
 
-{ Init я├п╣ п©п╬п©п╣я─п╣п╢п╫я■ п╥п╫п╟я┤п╣п╫п╫я▐ я│я┐п╪п╦ (п╢п╩я▐ п©п╣я─я┬п╬пЁп╬ п╡п╦п╨п╩п╦п╨я┐ 0). }
+{ Init це попередн╓ значення суми (для першого виклику 0). }
 function XzCrc32(const Data; Size: SizeInt; Init: LongWord): LongWord;
 var
   P: PByte;
@@ -145,12 +145,12 @@ type
     FBlockCrc32: LongWord;
     FBlockCrc64: QWord;
     FBlockOut: QWord;
-    { я│п╩п╬п╡п╫п╦п╨ }
+    { словник }
     FDict: array of Byte;
-    FDictSize: QWord;      { п╥п╟я▐п╡п╩п╣п╫п╦п╧ я─п╬п╥п╪я√я─ я│п╩п╬п╡п╫п╦п╨п╟ }
-    FDictAlloc: SizeInt;   { я─п╬п╥п╪я√я─ п╡п╦п╢я√п╩п╣п╫п╬пЁп╬ п╨я√п╩я▄я├я▐ }
+    FDictSize: QWord;      { заявлений розм╕р словника }
+    FDictAlloc: SizeInt;   { розм╕р вид╕леного к╕льця }
     FDictPos: SizeInt;
-    FProcessed: QWord;     { п╠п╟п╧я┌я√п╡ п╡я√п╢ п╬я│я┌п╟п╫п╫я▄п╬пЁп╬ я│п╨п╦п╢п╟п╫п╫я▐ я│п╩п╬п╡п╫п╦п╨п╟ }
+    FProcessed: QWord;     { байт╕в в╕д останнього скидання словника }
     FNeedDictReset, FNeedProps: Boolean;
     { LZMA }
     FLc, FLp, FPb: LongInt;
@@ -164,7 +164,7 @@ type
     FAlign: array[0..(1 shl NumAlignBits) - 1] of Word;
     FLenMatch, FLenRep: TLenProbs;
     FLit: array of Word;
-    { п╢я√п╟п©п╟п╥п╬п╫п╫п╦п╧ п╢п╣п╨п╬п╢п╣я─ п©п╬я┌п╬я┤п╫п╬пЁп╬ LZMA-я┤п╟п╫п╨п╟ }
+    { д╕апазонний декодер поточного LZMA-чанка }
     FChunk: array[0..65535] of Byte;
     FChunkLen, FChunkPos: LongInt;
     FRange, FCode: LongWord;
@@ -219,7 +219,7 @@ begin
     if FInLen <= 0 then
     begin
       FInLen := 0;
-      Fail('п╫п╣я│п©п╬п╢я√п╡п╟п╫п╦п╧ п╨я√п╫п╣я├я▄ xz-п©п╬я┌п╬п╨я┐');
+      Fail('неспод╕ваний к╕нець xz-потоку');
     end;
   end;
   Result := FInBuf[FInPos];
@@ -252,11 +252,11 @@ begin
     if (B and $80) = 0 then
     begin
       if (B = 0) and (I > 0) then
-        Fail('п╫п╣п╨п╟п╫п╬п╫я√я┤п╫п╣ я┤п╦я│п╩п╬ п╡ xz');
+        Fail('неканон╕чне число в xz');
       Exit;
     end;
   end;
-  Fail('п╥п╟п╡п╣п╩п╦п╨п╣ я┤п╦я│п╩п╬ п╡ xz');
+  Fail('завелике число в xz');
 end;
 
 procedure TXzDecoder.FlushOut;
@@ -274,7 +274,7 @@ end;
 procedure TXzDecoder.Emit(B: Byte);
 begin
   if FWritten >= FMaxOutput then
-    Fail('п╡п╦п╡я√п╢ п©п╣я─п╣п╡п╦я┴я┐я■ п╢п╬п╥п╡п╬п╩п╣п╫п╦п╧ я─п╬п╥п╪я√я─ (' + IntToStr(FMaxOutput) + ' п╠п╟п╧я┌)');
+    Fail('вив╕д перевищу╓ дозволений розм╕р (' + IntToStr(FMaxOutput) + ' байт)');
   FDict[FDictPos] := B;
   Inc(FDictPos);
   if FDictPos >= FDictAlloc then
@@ -294,7 +294,7 @@ begin
   FProcessed := 0;
 end;
 
-{ Distance 0-п╠п╟п╥п╬п╡п╟: 0 я├п╣ п©п╬п©п╣я─п╣п╢п╫я√п╧ п╠п╟п╧я┌. }
+{ Distance 0-базова: 0 це попередн╕й байт. }
 function TXzDecoder.DictByte(Distance: LongWord): Byte;
 var
   P: Int64;
@@ -308,7 +308,7 @@ end;
 function TXzDecoder.RcByte: Byte;
 begin
   if FChunkPos >= FChunkLen then
-    Fail('LZMA-я┤п╟п╫п╨ я┤п╦я┌п╟я■ п╥п╟ п╪п╣п╤я√ я│п╡п╬я≈я┘ п╢п╟п╫п╦я┘');
+    Fail('LZMA-чанк чита╓ за меж╕ сво╖х даних');
   Result := FChunk[FChunkPos];
   Inc(FChunkPos);
 end;
@@ -318,15 +318,15 @@ var
   I: LongInt;
 begin
   if FChunkLen < 5 then
-    Fail('LZMA-я┤п╟п╫п╨ п╨п╬я─п╬я┌я┬п╦п╧ п╥п╟ 5 п╠п╟п╧я┌я√п╡');
+    Fail('LZMA-чанк коротший за 5 байт╕в');
   if RcByte <> 0 then
-    Fail('п©п╣я─я┬п╦п╧ п╠п╟п╧я┌ п╢я√п╟п©п╟п╥п╬п╫п╫п╬пЁп╬ п╨п╬п╢п╣я─п╟ п╫п╣ п╫я┐п╩я▄');
+    Fail('перший байт д╕апазонного кодера не нуль');
   FCode := 0;
   for I := 1 to 4 do
     FCode := (FCode shl 8) or RcByte;
   FRange := LongWord($FFFFFFFF);
   if FCode = FRange then
-    Fail('я┘п╦п╠п╫п╦п╧ п©п╬я┤п╟я┌п╬п╨ п╢я√п╟п©п╟п╥п╬п╫п╫п╬пЁп╬ п╨п╬п╢п╣я─п╟');
+    Fail('хибний початок д╕апазонного кодера');
 end;
 
 procedure TXzDecoder.RcNormalize;
@@ -378,7 +378,7 @@ begin
   end;
 end;
 
-{ п■п╣я─п╣п╡п╬ п╠я√я┌я√п╡ п╡я√п╢ я│я┌п╟я─я┬п╬пЁп╬: Probs я├п╣ п©п╣я─я┬п╦п╧ п╣п╩п╣п╪п╣п╫я┌ п╪п╟я│п╦п╡я┐ п╥ 1 shl NumBits я│п╩я√п╡. }
+{ Дерево б╕т╕в в╕д старшого: Probs це перший елемент масиву з 1 shl NumBits сл╕в. }
 function TXzDecoder.RcTree(var Probs: Word; NumBits: LongInt): LongWord;
 var
   P: PWord;
@@ -551,13 +551,13 @@ begin
         end;
       end;
       if Dist = LongWord($FFFFFFFF) then
-        Fail('п╪п╟я─п╨п╣я─ п╨я√п╫я├я▐ LZMA п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ я┐ LZMA2');
+        Fail('маркер к╕нця LZMA недопустимий у LZMA2');
       FRep0 := Dist;
     end
     else
     begin
       if FProcessed = 0 then
-        Fail('п©п╬п╡я┌п╬я─ п©п╣я─п╣п╢ п©п╣я─я┬п╦п╪ п╠п╟п╧я┌п╬п╪ я│п╩п╬п╡п╫п╦п╨п╟');
+        Fail('повтор перед першим байтом словника');
       if RcBit(FIsRepG0[FState]) = 0 then
       begin
         if RcBit(FIsRep0Long[FState, PosState]) = 0 then
@@ -567,7 +567,7 @@ begin
           else
             FState := 11;
           if QWord(FRep0) + 1 > FProcessed then
-            Fail('п╡я√п╢я│я┌п╟п╫я▄ п©п╬п╡я┌п╬я─я┐ п╥п╟ п╪п╣п╤п╟п╪п╦ я│п╩п╬п╡п╫п╦п╨п╟');
+            Fail('в╕дстань повтору за межами словника');
           Emit(DictByte(FRep0));
           Dec(Remaining);
           Continue;
@@ -603,18 +603,18 @@ begin
     if FDictSize < Limit then
       Limit := FDictSize;
     if QWord(FRep0) + 1 > Limit then
-      Fail('п╡я√п╢я│я┌п╟п╫я▄ п╥п╠я√пЁя┐ п╥п╟ п╪п╣п╤п╟п╪п╦ я│п╩п╬п╡п╫п╦п╨п╟');
+      Fail('в╕дстань зб╕гу за межами словника');
     if Len > Remaining then
-      Fail('п╥п╠я√пЁ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ п╪п╣п╤я√ LZMA-я┤п╟п╫п╨п╟');
+      Fail('зб╕г виходить за меж╕ LZMA-чанка');
     for I := 1 to LongInt(Len) do
       Emit(DictByte(FRep0));
     Dec(Remaining, Len);
   end;
   RcNormalize;
   if FCode <> 0 then
-    Fail('LZMA-я┤п╟п╫п╨ п╥п╟п╨я√п╫я┤п╦п╡я│я▐ п╥ п╫п╣п╫я┐п╩я▄п╬п╡п╦п╪ п╨п╬п╢п╬п╪ (п©п╬я┬п╨п╬п╢п╤п╣п╫я√ п╢п╟п╫я√)');
+    Fail('LZMA-чанк зак╕нчився з ненульовим кодом (пошкоджен╕ дан╕)');
   if FChunkPos <> FChunkLen then
-    Fail('LZMA-я┤п╟п╫п╨ п╫п╣ п╡п╦п╨п╬я─п╦я│я┌п╟п╡ я┐я│я√ я│п╡п╬я≈ п╠п╟п╧я┌п╦');
+    Fail('LZMA-чанк не використав ус╕ сво╖ байти');
 end;
 
 procedure TXzDecoder.Lzma2Stream;
@@ -641,7 +641,7 @@ begin
       FNeedProps := True;
     end
     else if FNeedDictReset then
-      Fail('п©п╣я─я┬п╦п╧ я┤п╟п╫п╨ LZMA2 п╫п╣ я│п╨п╦п╢п╟я■ я│п╩п╬п╡п╫п╦п╨');
+      Fail('перший чанк LZMA2 не скида╓ словник');
 
     if Control >= $80 then
     begin
@@ -652,23 +652,23 @@ begin
       begin
         Props := ReadByte;
         if Props > (4 * 5 + 4) * 9 + 8 then
-          Fail('я┘п╦п╠п╫я√ п╡п╩п╟я│я┌п╦п╡п╬я│я┌я√ LZMA');
+          Fail('хибн╕ властивост╕ LZMA');
         FLc := Props mod 9;
         Props := Props div 9;
         FLp := Props mod 5;
         FPb := Props div 5;
         if FLc + FLp > 4 then
-          Fail('lc+lp п©п╬п╫п╟п╢ 4 п╫п╣ п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐ п╡ LZMA2');
+          Fail('lc+lp понад 4 не п╕дтриму╓ться в LZMA2');
         SetLength(FLit, SizeInt($300) shl (FLc + FLp));
         FNeedProps := False;
         ResetState;
       end
       else if FNeedProps then
-        Fail('LZMA-я┤п╟п╫п╨ п╠п╣п╥ п╡п╩п╟я│я┌п╦п╡п╬я│я┌п╣п╧')
+        Fail('LZMA-чанк без властивостей')
       else if Control >= $A0 then
         ResetState;
       if CompSize > 65536 then
-        Fail('я┤п╟п╫п╨ п╥п╟п╡п╣п╩п╦п╨п╦п╧');
+        Fail('чанк завеликий');
       FChunkLen := LongInt(CompSize);
       FChunkPos := 0;
       ReadBytes(FChunk, FChunkLen);
@@ -678,7 +678,7 @@ begin
     else
     begin
       if Control > 2 then
-        Fail('я┘п╦п╠п╫п╦п╧ п╨п╣я─я┐п╡п╟п╩я▄п╫п╦п╧ п╠п╟п╧я┌ LZMA2');
+        Fail('хибний керувальний байт LZMA2');
       B1 := ReadByte; B2 := ReadByte;
       UncSize := ((LongWord(B1) shl 8) or B2) + 1;
       for I := 1 to LongInt(UncSize) do
@@ -707,7 +707,7 @@ var
   function HByte: Byte;
   begin
     if Pos >= HeaderSize - 4 then
-      Fail('п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╠п╩п╬п╨я┐ xz п╬п╠я√я─п╡п╟п╫п╦п╧');
+      Fail('заголовок блоку xz об╕рваний');
     Result := H[Pos];
     Inc(Pos);
   end;
@@ -725,7 +725,7 @@ var
       if (B and $80) = 0 then
         Exit;
     end;
-    Fail('п╥п╟п╡п╣п╩п╦п╨п╣ я┤п╦я│п╩п╬ п╡ п╥п╟пЁп╬п╩п╬п╡п╨я┐ п╠п╩п╬п╨я┐');
+    Fail('завелике число в заголовку блоку');
   end;
 
 begin
@@ -736,11 +736,11 @@ begin
   Crc := QWord(H[HeaderSize - 4]) or (QWord(H[HeaderSize - 3]) shl 8) or
     (QWord(H[HeaderSize - 2]) shl 16) or (QWord(H[HeaderSize - 1]) shl 24);
   if XzCrc32(H, HeaderSize - 4, 0) <> LongWord(Crc) then
-    Fail('CRC32 п╥п╟пЁп╬п╩п╬п╡п╨п╟ п╠п╩п╬п╨я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐');
+    Fail('CRC32 заголовка блоку не зб╕га╓ться');
   Pos := 1;
   Flags := HByte;
   if (Flags and $3C) <> 0 then
-    Fail('п╥п╟я─п╣п╥п╣я─п╡п╬п╡п╟п╫я√ п╠я√я┌п╦ п╥п╟пЁп╬п╩п╬п╡п╨п╟ п╠п╩п╬п╨я┐ п╫п╣п╫я┐п╩я▄п╬п╡я√');
+    Fail('зарезервован╕ б╕ти заголовка блоку ненульов╕');
   FilterCount := (Flags and 3) + 1;
   HaveComp := (Flags and $40) <> 0;
   HaveUnc := (Flags and $80) <> 0;
@@ -751,27 +751,27 @@ begin
   if HaveUnc then
     DeclUnc := HVarint;
   if FilterCount <> 1 then
-    Fail('п©я√п╢я┌я─п╦п╪п╟п╫п╬ п╩п╦я┬п╣ п╬п╢п╦п╫ я└я√п╩я▄я┌я─ (LZMA2), я┐ п╠п╩п╬я├я√ ' + IntToStr(FilterCount));
+    Fail('п╕дтримано лише один ф╕льтр (LZMA2), у блоц╕ ' + IntToStr(FilterCount));
   FilterId := HVarint;
   if FilterId <> $21 then
-    Fail('я└я√п╩я▄я┌я─ xz ' + IntToStr(FilterId) + ' п╫п╣ п©я√п╢я┌я─п╦п╪п╟п╫п╬ (п╩п╦я┬п╣ LZMA2)');
+    Fail('ф╕льтр xz ' + IntToStr(FilterId) + ' не п╕дтримано (лише LZMA2)');
   PropSize := HVarint;
   if PropSize <> 1 then
-    Fail('я┘п╦п╠п╫я√ п╡п╩п╟я│я┌п╦п╡п╬я│я┌я√ LZMA2');
+    Fail('хибн╕ властивост╕ LZMA2');
   DictByteProp := HByte;
   if DictByteProp > 40 then
-    Fail('я┘п╦п╠п╫п╦п╧ я─п╬п╥п╪я√я─ я│п╩п╬п╡п╫п╦п╨п╟ LZMA2');
+    Fail('хибний розм╕р словника LZMA2');
   if DictByteProp = 40 then
     FDictSize := QWord($FFFFFFFF)
   else
     FDictSize := QWord(2 or (DictByteProp and 1)) shl ((DictByteProp shr 1) + 11);
   if FDictSize > XzDictMax then
-    Fail('я│п╩п╬п╡п╫п╦п╨ ' + IntToStr(FDictSize) + ' п╠п╟п╧я┌ п╥п╟п╡п╣п╩п╦п╨п╦п╧ (п╪п╣п╤п╟ ' + IntToStr(XzDictMax) + ')');
+    Fail('словник ' + IntToStr(FDictSize) + ' байт завеликий (межа ' + IntToStr(XzDictMax) + ')');
   while Pos < HeaderSize - 4 do
     if HByte <> 0 then
-      Fail('п╫п╣п╫я┐п╩я▄п╬п╡п╣ п╡п╦я─я√п╡п╫я▌п╡п╟п╫п╫я▐ п╡ п╥п╟пЁп╬п╩п╬п╡п╨я┐ п╠п╩п╬п╨я┐');
+      Fail('ненульове вир╕внювання в заголовку блоку');
 
-  { п я√п╩я▄я├п╣ я│п╩п╬п╡п╫п╦п╨п╟: п╫п╣ п╠я√п╩я▄я┬п╣, п╫я√п╤ п╪п╬п╤п╣ п╠я┐я┌п╦ п╡п╦п╡п╣п╢п╣п╫п╬. }
+  { К╕льце словника: не б╕льше, н╕ж може бути виведено. }
   if FDictSize < FMaxOutput then
     FDictAlloc := SizeInt(FDictSize)
   else if FMaxOutput > 0 then
@@ -794,7 +794,7 @@ begin
   while ((FInTotal - BlockStart) and 3) <> 0 do
   begin
     if ReadByte <> 0 then
-      Fail('п╫п╣п╫я┐п╩я▄п╬п╡п╣ п╡п╦я─я√п╡п╫я▌п╡п╟п╫п╫я▐ п©я√я│п╩я▐ п╠п╩п╬п╨я┐');
+      Fail('ненульове вир╕внювання п╕сля блоку');
     Inc(I);
   end;
   CheckSize := 0;
@@ -805,9 +805,9 @@ begin
   end;
   Unpadded := (FInTotal - BlockStart) + CheckSize - QWord(I);
   if HaveComp and (DeclComp <> (FInTotal - QWord(I) - StartData)) then
-    Fail('п╥п╟я▐п╡п╩п╣п╫п╦п╧ я│я┌п╦я│п╫п╣п╫п╦п╧ я─п╬п╥п╪я√я─ п╠п╩п╬п╨я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐');
+    Fail('заявлений стиснений розм╕р блоку не зб╕га╓ться');
   if HaveUnc and (DeclUnc <> Uncomp) then
-    Fail('п╥п╟я▐п╡п╩п╣п╫п╦п╧ п╫п╣я│я┌п╦я│п╫п╣п╫п╦п╧ я─п╬п╥п╪я√я─ п╠п╩п╬п╨я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐');
+    Fail('заявлений нестиснений розм╕р блоку не зб╕га╓ться');
   if CheckSize > 0 then
   begin
     for J := 0 to LongInt(CheckSize) - 1 do
@@ -820,10 +820,10 @@ begin
     if FCheckType = 1 then
     begin
       if QWord(Calc32) <> Got then
-        Fail('CRC32 п╠п╩п╬п╨я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐: п╢п╟п╫я√ п©п╬я┬п╨п╬п╢п╤п╣п╫я√');
+        Fail('CRC32 блоку не зб╕га╓ться: дан╕ пошкоджен╕');
     end
     else if Calc64 <> Got then
-      Fail('CRC64 п╠п╩п╬п╨я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐: п╢п╟п╫я√ п©п╬я┬п╨п╬п╢п╤п╣п╫я√');
+      Fail('CRC64 блоку не зб╕га╓ться: дан╕ пошкоджен╕');
   end;
 end;
 
@@ -845,18 +845,18 @@ begin
   ReadBytes(Hdr, 12);
   if (Hdr[0] <> $FD) or (Hdr[1] <> $37) or (Hdr[2] <> $7A) or (Hdr[3] <> $58) or
      (Hdr[4] <> $5A) or (Hdr[5] <> 0) then
-    Fail('я├п╣ п╫п╣ xz: я┘п╦п╠п╫п╦п╧ п©я√п╢п©п╦я│');
+    Fail('це не xz: хибний п╕дпис');
   Flags[0] := Hdr[6];
   Flags[1] := Hdr[7];
   if (Flags[0] <> 0) or ((Flags[1] and $F0) <> 0) then
-    Fail('п╥п╟я─п╣п╥п╣я─п╡п╬п╡п╟п╫я√ п╠я√я┌п╦ п╥п╟пЁп╬п╩п╬п╡п╨п╟ п©п╬я┌п╬п╨я┐ п╫п╣п╫я┐п╩я▄п╬п╡я√');
+    Fail('зарезервован╕ б╕ти заголовка потоку ненульов╕');
   Crc := LongWord(Hdr[8]) or (LongWord(Hdr[9]) shl 8) or (LongWord(Hdr[10]) shl 16) or
     (LongWord(Hdr[11]) shl 24);
   if XzCrc32(Hdr[6], 2, 0) <> Crc then
-    Fail('CRC32 п╥п╟пЁп╬п╩п╬п╡п╨п╟ п©п╬я┌п╬п╨я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐');
+    Fail('CRC32 заголовка потоку не зб╕га╓ться');
   FCheckType := Flags[1] and $0F;
   if not (FCheckType in [0, 1, 4]) then
-    Fail('п©п╣я─п╣п╡я√я─п╨п╟ xz я┌п╦п©я┐ ' + IntToStr(FCheckType) + ' п╫п╣ п©я√п╢я┌я─п╦п╪п╟п╫п╟ (п╩п╦я┬п╣ none, CRC32, CRC64)');
+    Fail('перев╕рка xz типу ' + IntToStr(FCheckType) + ' не п╕дтримана (лише none, CRC32, CRC64)');
 
   Count := 0;
   SetLength(Recs, 0);
@@ -871,44 +871,44 @@ begin
     Inc(Count);
   until False;
 
-  { п├п╫п╢п╣п╨я│. п▒п╟п╧я┌-я√п╫п╢п╦п╨п╟я┌п╬я─ я┐п╤п╣ п©я─п╬я┤п╦я┌п╟п╫п╬. }
+  { ╤ндекс. Байт-╕ндикатор уже прочитано. }
   IndexStart := FInTotal - 1;
   FCrcOn := True;
   FCrc := XzCrc32(B, 1, 0);
   NumRec := ReadVarint;
   if NumRec <> QWord(Count) then
-    Fail('я√п╫п╢п╣п╨я│ xz п╬п©п╦я│я┐я■ ' + IntToStr(NumRec) + ' п╠п╩п╬п╨я√п╡, п©я─п╬я┤п╦я┌п╟п╫п╬ ' + IntToStr(Count));
+    Fail('╕ндекс xz опису╓ ' + IntToStr(NumRec) + ' блок╕в, прочитано ' + IntToStr(Count));
   for I := 0 to Count - 1 do
   begin
     RecU := ReadVarint;
     RecUn := ReadVarint;
     if (RecU <> Recs[I].U) or (RecUn <> Recs[I].N) then
-      Fail('п╥п╟п©п╦я│ я√п╫п╢п╣п╨я│я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╠п╩п╬п╨п╬п╪ ' + IntToStr(I + 1));
+      Fail('запис ╕ндексу не зб╕га╓ться з блоком ' + IntToStr(I + 1));
   end;
   while ((FInTotal - IndexStart) and 3) <> 0 do
     if ReadByte <> 0 then
-      Fail('п╫п╣п╫я┐п╩я▄п╬п╡п╣ п╡п╦я─я√п╡п╫я▌п╡п╟п╫п╫я▐ я√п╫п╢п╣п╨я│я┐');
+      Fail('ненульове вир╕внювання ╕ндексу');
   Crc := FCrc;
   FCrcOn := False;
   ReadBytes(Footer, 4);
   if (LongWord(Footer[0]) or (LongWord(Footer[1]) shl 8) or (LongWord(Footer[2]) shl 16) or
       (LongWord(Footer[3]) shl 24)) <> Crc then
-    Fail('CRC32 я√п╫п╢п╣п╨я│я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐');
+    Fail('CRC32 ╕ндексу не зб╕га╓ться');
   IndexSize := FInTotal - IndexStart;
   ReadBytes(Footer, 12);
   if XzCrc32(Footer[4], 6, 0) <> (LongWord(Footer[0]) or (LongWord(Footer[1]) shl 8) or
       (LongWord(Footer[2]) shl 16) or (LongWord(Footer[3]) shl 24)) then
-    Fail('CRC32 п©я√п╢п╡п╟п╩я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐');
+    Fail('CRC32 п╕двалу не зб╕га╓ться');
   Backward := QWord(Footer[4]) or (QWord(Footer[5]) shl 8) or (QWord(Footer[6]) shl 16) or
     (QWord(Footer[7]) shl 24);
   if IndexSize <> (Backward + 1) * 4 then
-    Fail('я─п╬п╥п╪я√я─ я√п╫п╢п╣п╨я│я┐ п╡ п©я√п╢п╡п╟п╩я√ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐');
+    Fail('розм╕р ╕ндексу в п╕двал╕ не зб╕га╓ться');
   if (Footer[8] <> Flags[0]) or (Footer[9] <> Flags[1]) then
-    Fail('п©я─п╟п©п╬я─я├я√ п©я√п╢п╡п╟п╩я┐ п╫п╣ п╥п╠я√пЁп╟я▌я┌я▄я│я▐ я√п╥ п╥п╟пЁп╬п╩п╬п╡п╨п╬п╪');
+    Fail('прапорц╕ п╕двалу не зб╕гаються ╕з заголовком');
   if (Footer[10] <> $59) or (Footer[11] <> $5A) then
-    Fail('я┘п╦п╠п╫п╦п╧ п╨я√п╫я├п╣п╡п╦п╧ п©я√п╢п©п╦я│ xz');
+    Fail('хибний к╕нцевий п╕дпис xz');
   if (FInPos < FInLen) or (FIn.Read(B, 1) <> 0) then
-    Fail('п©я√я│п╩я▐ xz-п©п╬я┌п╬п╨я┐ я■ п╥п╟п╧п╡я√ п╠п╟п╧я┌п╦');
+    Fail('п╕сля xz-потоку ╓ зайв╕ байти');
   FlushOut;
 end;
 

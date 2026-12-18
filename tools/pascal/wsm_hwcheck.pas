@@ -22,7 +22,7 @@ const
   SchemaVersion = '1.0.0';
 
 var
-  GStamp: string;   { я┤п╟я│ п╥п╠п╦я─п╟п╫п╫я▐, я┌п╬п╧ я│п╟п╪п╦п╧ я┐ я┬п╟п©я├я√ п╧ я┐ п╢п╬п╨п╟п╥п╟я┘ п©я─п╦я│я┌я─п╬я≈п╡ }
+  GStamp: string;   { час збирання, той самий у шапц╕ й у доказах пристро╖в }
 
 type
   TDevice = record
@@ -94,7 +94,7 @@ begin
   Base := LowerCase(ClassValue);
   if Copy(Base, 1, 2) = '0x' then
     Base := Copy(Base, 3, Length(Base) - 2);
-  { п²п╟п╥п╡п╦ п╥ enum я│я┘п╣п╪п╦ 1.0.0 (я┌п╟п╨ я│п╟п╪п╬, я▐п╨ я┐ Python-п╨п╬п╩п╣п╨я┌п╬я─я√). }
+  { Назви з enum схеми 1.0.0 (так само, як у Python-колектор╕). }
   if Copy(Base, 1, 2) = '03' then
     Result := 'gpu'
   else if Copy(Base, 1, 2) = '02' then
@@ -111,7 +111,7 @@ end;
 
 { Basename of a sysfs symlink, or '' when the link is absent.
 
-  The RTL signature is fpReadLink(name, linkname: pchar; maxlen: size_t): cint Б─■
+  The RTL signature is fpReadLink(name, linkname: pchar; maxlen: size_t): cint -
   it fills a caller buffer and returns a length. There is no one-argument
   form returning a string, and FPC 3.2.2 does not convert AnsiString to PChar
   implicitly, so the first argument must be wrapped: the compiler proved both
@@ -171,9 +171,9 @@ begin
   Write(',"category":"', JsonEscape(D.Category), '"');
   Write(',"bus":"pci"');
   Write(',"discovery_status":"discovered"');
-  { local_path п╬п╠п╬п╡й╪я▐п╥п╨п╬п╡п╦п╧: Python п╨п╩п╟п╢п╣ п╧п╬пЁп╬ п©п╣я─я┬п╦п╪ п©п╬п╩п╣п╪ identity, я√ я│п╟п╪п╣ п╥
-    п╫я▄п╬пЁп╬ я┤п╦я┌п╟я■я┌я▄я│я▐ п╟п╢я─п╣я│п╟ п©я─п╦я│я┌я─п╬я▌. п▒п╣п╥ п╫я▄п╬пЁп╬ п╢п╡я√ я─п╣п╟п╩я√п╥п╟я├я√я≈ п╫п╣п╪п╬п╤п╩п╦п╡п╬
-    п╥я√я│я┌п╟п╡п╦я┌п╦ п╥п╟ п©я─п╦я│я┌я─п╬я▐п╪п╦ Б─■ я√ п©п╟я─п╦я┌п╣я┌п╫п╦п╧ я┌п╣я│я┌ п©п╬п╨п╟п╥п╟п╡ я│п╟п╪п╣ я├п╣. }
+  { local_path обов~язковий: Python кладе його першим полем identity, ╕ саме з
+    нього чита╓ться адреса пристрою. Без нього дв╕ реал╕зац╕╖ неможливо
+    з╕ставити за пристроями - ╕ паритетний тест показав саме це. }
   Write(',"identity":{"local_path":"/bus/pci/devices/', JsonEscape(Name), '",');
   Write('"vendor_id":"', JsonEscape(D.VendorId), '"');
   Write(',"device_id":"', JsonEscape(D.ProductId), '"');
@@ -182,9 +182,9 @@ begin
   if D.SubsystemDeviceId <> '' then
     Write(',"subsystem_device_id":"', JsonEscape(D.SubsystemDeviceId), '"');
   Write('}');
-  { п║п╩п╬п╡п╫п╦п╨ я│я┌п╟я┌я┐я│я√п╡ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ я┌п╬п╧ я│п╟п╪п╦п╧, я┴п╬ п╡ Python-п╨п╬п╩п╣п╨я┌п╬я─я√:
-    bound / none-known / unknown. б╚unboundб╩ п╫п╣ п╥я┐я│я┌я─я√я┤п╟я■я┌я▄я│я▐ п╫я√п╢п╣ п╡ Python,
-    я┌п╬п╪я┐ п©п╟я─п╦я┌п╣я┌п╫п╦п╧ я┌п╣я│я┌ п╫п╟ п╫я▄п╬п╪я┐ п╠ п©п╟п╢п╟п╡ Б─■ я√ п©я─п╟п╡п╦п╩я▄п╫п╬. }
+  { Словник статус╕в мусить бути той самий, що в Python-колектор╕:
+    bound / none-known / unknown. ~unbound~ не зустр╕ча╓ться н╕де в Python,
+    тому паритетний тест на ньому б падав - ╕ правильно. }
   if D.Driver = '' then
     Write(',"driver":{"status":"none-known"}')
   else
@@ -199,8 +199,8 @@ begin
   Write('}');
 end;
 
-{ п·п╠п╬п╡'я▐п╥п╨п╬п╡я√ п©п╬п╩я▐ я│я┘п╣п╪п╦ 1.0.0, я▐п╨я√ я─п╟п╫я√я┬п╣ п╫п╣ п©п╦я│п╟п╩п╦я│я▄: п╠п╣п╥ п╫п╦я┘ п╥п╡я√я┌ п╫п╣ п©я─п╬я┘п╬п╢п╦я┌я▄
-  п©п╣я─п╣п╡я√я─п╨я┐ я│п©п╬п╤п╦п╡п╟я┤п╟. п²я√я┤п╬пЁп╬ п╫п╣ п╡пЁп╟п╢я┐я■я┌я▄я│я▐: я┴п╬ п╫п╣ п╡я√п╢п╬п╪п╬, я┌п╣ б╚unknownб╩. }
+{ Обов'язков╕ поля схеми 1.0.0, як╕ ран╕ше не писались: без них зв╕т не проходить
+  перев╕рку споживача. Н╕чого не вгаду╓ться: що не в╕домо, те ~unknown~. }
 function ArchitectureName: string;
 begin
   Result := 'unknown';
@@ -249,10 +249,10 @@ begin
         '"sensitive_identifiers_included":false,"network_requests_performed":false}');
 end;
 
-{ п║п╟п╪п╬я┌п╣я│я┌ я┤п╦я│я┌п╦я┘ я└я┐п╫п╨я├я√п╧: CategoryOf, JsonEscape я√ ArchitectureName п╫я√я┤п╬пЁп╬ п╫п╣
-  я┤п╦я┌п╟я▌я┌я▄ я√п╥ sysfs я√ п╫я√я┤п╬пЁп╬ п╫п╣ п©п╦я┬я┐я┌я▄, я┌п╬п╪я┐ я≈я┘ п╪п╬п╤п╫п╟ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╠п╣п╥ PCI-я┬п╦п╫п╦,
-  п╠п╣п╥ root я√ п╠п╣п╥ я└я√п╨я│я┌я┐я─. п≈п╟п©я┐я│п╨: ./wsm-hwcheck --selftest; п╨п╬п╢ п╡п╦я┘п╬п╢я┐ Б─■ п╨я√п╩я▄п╨я√я│я┌я▄
-  п╥п╠п╬я≈п╡, я┌п╬п╤ 0 я√ я■ п╥п╣п╩п╣п╫п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌. }
+{ Самотест чистих функц╕й: CategoryOf, JsonEscape ╕ ArchitectureName н╕чого не
+  читають ╕з sysfs ╕ н╕чого не пишуть, тому ╖х можна перев╕рити без PCI-шини,
+  без root ╕ без ф╕кстур. Запуск: ./wsm-hwcheck --selftest; код виходу - к╕льк╕сть
+  збо╖в, тож 0 ╕ ╓ зелений результат. }
 function RunSelfTest: LongInt;
 var
   Fails: LongInt;
@@ -270,43 +270,43 @@ var
 begin
   Fails := 0;
 
-  { CategoryOf: п╨п╩п╟я│ sysfs 0xCCSShh Б├▓ п╫п╟п╥п╡п╟ п╨п╟я┌п╣пЁп╬я─я√я≈ п╥ enum я│я┘п╣п╪п╦ 1.0.0. }
-  Check(CategoryOf('0x030000') = 'gpu', 'CategoryOf 0x030000 Б├▓ gpu');
-  Check(CategoryOf('0x020000') = 'network', 'CategoryOf 0x020000 Б├▓ network');
-  Check(CategoryOf('0x040300') = 'audio', 'CategoryOf 0x040300 Б├▓ audio');
+  { CategoryOf: клас sysfs 0xCCSShh -> назва категор╕╖ з enum схеми 1.0.0. }
+  Check(CategoryOf('0x030000') = 'gpu', 'CategoryOf 0x030000 -> gpu');
+  Check(CategoryOf('0x020000') = 'network', 'CategoryOf 0x020000 -> network');
+  Check(CategoryOf('0x040300') = 'audio', 'CategoryOf 0x040300 -> audio');
   Check(CategoryOf('0x010601') = 'storage-controller',
-        'CategoryOf 0x010601 Б├▓ storage-controller');
-  Check(CategoryOf('0x0c0330') = 'usb-controller', 'CategoryOf 0x0c0330 Б├▓ usb-controller');
-  Check(CategoryOf('0x060000') = 'other', 'CategoryOf 0x060000 Б├▓ other');
-  { п÷я─п╣я└я√п╨я│ 0x п╫п╣п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧, я─п╣пЁя√я│я┌я─ п╫п╣ п╪п╟я■ п╥п╫п╟я┤п╣п╫п╫я▐, п©п╬я─п╬п╤п╫я√п╧ п╨п╩п╟я│ Б─■ б╚otherб╩. }
-  Check(CategoryOf('030000') = 'gpu', 'CategoryOf п╠п╣п╥ п©я─п╣я└я√п╨я│п╟ 0x Б├▓ gpu');
-  Check(CategoryOf('0X0300') = 'gpu', 'CategoryOf я┐ п╡п╣я─я┘п╫я▄п╬п╪я┐ я─п╣пЁя√я│я┌я─я√ Б├▓ gpu');
-  Check(CategoryOf('') = 'other', 'CategoryOf п©п╬я─п╬п╤п╫я√п╧ Б├▓ other');
+        'CategoryOf 0x010601 -> storage-controller');
+  Check(CategoryOf('0x0c0330') = 'usb-controller', 'CategoryOf 0x0c0330 -> usb-controller');
+  Check(CategoryOf('0x060000') = 'other', 'CategoryOf 0x060000 -> other');
+  { Преф╕кс 0x необов'язковий, рег╕стр не ма╓ значення, порожн╕й клас - ~other~. }
+  Check(CategoryOf('030000') = 'gpu', 'CategoryOf без преф╕кса 0x -> gpu');
+  Check(CategoryOf('0X0300') = 'gpu', 'CategoryOf у верхньому рег╕стр╕ -> gpu');
+  Check(CategoryOf('') = 'other', 'CategoryOf порожн╕й -> other');
 
-  { JsonEscape: п╩п╟п©п╨п╟ п╧ п╥п╡п╬я─п╬я┌п╫п╟ п╨п╬я│п╟ п╣п╨я─п╟п╫я┐я▌я┌я▄я│я▐, п╨п╣я─я√п╡п╫я√ я│п╦п╪п╡п╬п╩п╦ Б─■ я┐ \uXXXX. }
-  Check(JsonEscape('') = '', 'JsonEscape п©п╬я─п╬п╤п╫я√п╧ Б├▓ п©п╬я─п╬п╤п╫я√п╧');
-  Check(JsonEscape('abc') = 'abc', 'JsonEscape п╫п╣ я┤я√п©п╟я■ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я┌п╣п╨я│я┌');
-  Check(JsonEscape('"') = '\"', 'JsonEscape п╩п╟п©п╨п╟ Б├▓ \"');
-  Check(JsonEscape('\') = '\\', 'JsonEscape п╥п╡п╬я─п╬я┌п╫п╟ п╨п╬я│п╟ Б├▓ \\');
-  Check(JsonEscape(#8) = '\b', 'JsonEscape #8 Б├▓ \b');
-  Check(JsonEscape(#9) = '\t', 'JsonEscape #9 Б├▓ \t');
-  Check(JsonEscape(#10) = '\n', 'JsonEscape #10 Б├▓ \n');
-  Check(JsonEscape(#12) = '\f', 'JsonEscape #12 Б├▓ \f');
-  Check(JsonEscape(#13) = '\r', 'JsonEscape #13 Б├▓ \r');
-  Check(JsonEscape(#1) = '\u0001', 'JsonEscape #1 Б├▓ \u0001');
+  { JsonEscape: лапка й зворотна коса екрануються, кер╕вн╕ символи - у \uXXXX. }
+  Check(JsonEscape('') = '', 'JsonEscape порожн╕й -> порожн╕й');
+  Check(JsonEscape('abc') = 'abc', 'JsonEscape не ч╕па╓ звичайний текст');
+  Check(JsonEscape('"') = '\"', 'JsonEscape лапка -> \"');
+  Check(JsonEscape('\') = '\\', 'JsonEscape зворотна коса -> \\');
+  Check(JsonEscape(#8) = '\b', 'JsonEscape #8 -> \b');
+  Check(JsonEscape(#9) = '\t', 'JsonEscape #9 -> \t');
+  Check(JsonEscape(#10) = '\n', 'JsonEscape #10 -> \n');
+  Check(JsonEscape(#12) = '\f', 'JsonEscape #12 -> \f');
+  Check(JsonEscape(#13) = '\r', 'JsonEscape #13 -> \r');
+  Check(JsonEscape(#1) = '\u0001', 'JsonEscape #1 -> \u0001');
   Check((Length(JsonEscape(#31)) = 6) and (Copy(JsonEscape(#31), 1, 2) = '\u'),
-        'JsonEscape #31 Б├▓ \uXXXX п╥п╟п╡п╢п╬п╡п╤п╨п╦ 6');
-  Check(JsonEscape('a"b') = 'a\"b', 'JsonEscape п╣п╨я─п╟п╫я┐я■ п╩п╟п©п╨я┐ п╡я│п╣я─п╣п╢п╦п╫я√ я─я▐п╢п╨п╟');
+        'JsonEscape #31 -> \uXXXX завдовжки 6');
+  Check(JsonEscape('a"b') = 'a\"b', 'JsonEscape екрану╓ лапку всередин╕ рядка');
 
-  { ArchitectureName: п╩п╦я┬п╣ п╥ п╡я√п╢п╬п╪п╬пЁп╬ п©п╣я─п╣п╩я√п╨я┐, п╫я√п╨п╬п╩п╦ п╫п╣ п©п╬я─п╬п╤п╫я√п╧. }
+  { ArchitectureName: лише з в╕домого перел╕ку, н╕коли не порожн╕й. }
   Arch := ArchitectureName;
   Check((Arch = 'x86_64') or (Arch = 'aarch64') or (Arch = 'i686') or (Arch = 'unknown'),
-        'ArchitectureName п╥ п╡я√п╢п╬п╪п╬пЁп╬ п©п╣я─п╣п╩я√п╨я┐, п╟ п╫п╣ п©п╬я─п╬п╤п╫я√п╧: ' + Arch);
+        'ArchitectureName з в╕домого перел╕ку, а не порожн╕й: ' + Arch);
 
   if Fails = 0 then
-    WriteLn('wsm-hwcheck selftest: 0 п╥п╠п╬я≈п╡, я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬')
+    WriteLn('wsm-hwcheck selftest: 0 збо╖в, ус╕ перев╕рки пройдено')
   else
-    WriteLn('wsm-hwcheck selftest: ', Fails, ' п╥п╠п╬я≈п╡');
+    WriteLn('wsm-hwcheck selftest: ', Fails, ' збо╖в');
   Result := Fails;
 end;
 
@@ -316,10 +316,10 @@ var
   Found: Boolean;
   Count: Integer;
 begin
-  { п║п╟п╪п╬я┌п╣я│я┌ Б─■ п╬п╨я─п╣п╪п╦п╧ я─п╣п╤п╦п╪ я─п╬п╠п╬я┌п╦, я┌п╬п╪я┐ я│я┌п╬я≈я┌я▄ п©п╣я─п╣п╢ п©п╣я─я┬п╬я▌ п©п╣я─п╣п╡я√я─п╨п╬я▌ п╟я─пЁя┐п╪п╣п╫я┌я√п╡.
-    пёп╪п╬п╡п╫п╟ п╨п╬п╪п©я√п╩я▐я├я√я▐ я┌я┐я┌ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╟: ParamCount/ParamStr п©п╬я┌я▐пЁп╩п╦ п╠ args_get я┐
-    WASI-п╥п╠п╦я─п╟п╫п╫я▐, п╟ п╡п╬п╫п╬ я├я▄п╬пЁп╬ я√п╪п©п╬я─я┌я┐ п╫п╣ п╬пЁп╬п╩п╬я┬я┐я■ Б─■ я┌п╬п╪я┐ пЁя√п╩п╨п╟ п╩п╦я┬п╟я■я┌я▄я│я▐
-    п╫п╟я┌п╦п╡п╫п╬я▌. }
+  { Самотест - окремий режим роботи, тому сто╖ть перед першою перев╕ркою аргумент╕в.
+    Умовна комп╕ляц╕я тут обов'язкова: ParamCount/ParamStr потягли б args_get у
+    WASI-збирання, а воно цього ╕мпорту не оголошу╓ - тому г╕лка лиша╓ться
+    нативною. }
   {$ifndef WSM_WASI}
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
     Halt(RunSelfTest);
@@ -344,11 +344,11 @@ begin
   First := True;
   Found := False;
   Count := 0;
-  { faAnyFile, п╟ п╫п╣ faDirectory: п╥п╟п©п╦я│п╦ /sys/bus/pci/devices Б─■ я├п╣ symlink-п╦ п╫п╟
-    п╨п╟я┌п╟п╩п╬пЁп╦, я√ я└я√п╩я▄я┌я─ п╥п╟ faDirectory п╡я√п╢п╨п╦п╢п╟п╡ я≈я┘ я┐я│я√. п÷п╟я─п╦я┌п╣я┌п╫п╦п╧ я┌п╣я│я┌ я├п╣
-    п©п╬п╨п╟п╥п╟п╡ п╬п╢я─п╟п╥я┐: Python п╠п╟я┤п╦п╡ п╢п╣я│я▐я┌п╨п╦ п©я─п╦я│я┌я─п╬я≈п╡, п╫п╟я┌п╦п╡п╫п╟ п╡п╣я─я│я√я▐ Б─■ п╫я┐п╩я▄.
-    п╒п╬п╪я┐ п╠п╣я─п╣п╪п╬ п╡я│п╣, п╟ п╨п╟я┌п╟п╩п╬пЁ п©п╣я─п╣п╡я√я─я▐я■п╪п╬ я┤п╣я─п╣п╥ DirectoryExists, я▐п╨п╟ п╧п╢п╣ п╥п╟
-    symlink-п╬п╪. }
+  { faAnyFile, а не faDirectory: записи /sys/bus/pci/devices - це symlink-и на
+    каталоги, ╕ ф╕льтр за faDirectory в╕дкидав ╖х ус╕. Паритетний тест це
+    показав одразу: Python бачив десятки пристро╖в, нативна верс╕я - нуль.
+    Тому беремо все, а каталог перев╕ря╓мо через DirectoryExists, яка йде за
+    symlink-ом. }
   if FindFirst(PciDevices + '/*', faAnyFile, SearchRec) = 0 then
   begin
     try
