@@ -1,0 +1,173 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  Синтаксичні діаграми Вірта для «Листочка».
+
+  Редактор має показувати граматику тієї конструкції, на якій стоїть
+  курсор, не відкриваючи документацію. Цей модуль — джерело цих
+  діаграм: він будує їх із частин, а не з готових рядків, тож діаграма
+  й правило не можуть розійтися.
+
+  Позначення те саме, що в docs/PASCAL-SUBSET-DIAGRAMS.uk.md:
+    ── A ──        обов'язкове
+    ──[ A ]──      необов'язкове
+    ──{ A }──      повторюється нуль або більше разів
+    ──┬─ A ─┬──    розвилка
+      └─ B ─┘
+
+  Модуль чистий: без SysUtils, без класів, без керованих рядків у
+  структурі — щоб його зібрала й Кісточка.
+}
+unit vy_wirth;
+
+{$mode objfpc}{$H+}
+
+interface
+
+const
+  WirthMaxRules = 24;
+  WirthMaxParts = 8;
+  WirthLineLen = 160;
+
+type
+  { Правило граматики: ім'я ліворуч від «=», діаграма праворуч. }
+  TWirthRule = record
+    Name: string;
+    Diagram: string;
+  end;
+
+  TWirthTable = record
+    Rules: array[0..WirthMaxRules - 1] of TWirthRule;
+    Count: LongInt;
+  end;
+
+{ Частини діаграми. Повертають готовий рядок у позначенні вище. }
+function WirthSeq(const Parts: array of string): string;
+function WirthChoice(const Parts: array of string): string;
+function WirthOptional(const Part: string): string;
+function WirthRepeat(const Part: string): string;
+
+{ Повне правило: «ім'я = діаграма». }
+function WirthRuleText(const Name, Diagram: string): string;
+
+{ Таблиця правил підмножини Кісточки. }
+procedure WirthInit(out Table: TWirthTable);
+function WirthFind(const Table: TWirthTable; const Name: string): string;
+
+{ Ім'я правила, до якого належить слово мови. Порожній рядок — не знали. }
+function WirthRuleForKeyword(const Word: string): string;
+
+implementation
+
+function WirthSeq(const Parts: array of string): string;
+var
+  I: LongInt;
+begin
+  Result := '';
+  for I := Low(Parts) to High(Parts) do
+  begin
+    if Parts[I] = '' then
+      Continue;
+    if Result <> '' then
+      Result := Result + ' ── ';
+    Result := Result + Parts[I];
+  end;
+end;
+
+function WirthChoice(const Parts: array of string): string;
+var
+  I: LongInt;
+begin
+  Result := '';
+  for I := Low(Parts) to High(Parts) do
+  begin
+    if Parts[I] = '' then
+      Continue;
+    if Result = '' then
+      Result := '┬─ ' + Parts[I] + ' ─┬'
+    else
+      Result := Result + ' └─ ' + Parts[I] + ' ─┘';
+    if I < High(Parts) then
+      Result := Result + LineEnding + '  ';
+  end;
+end;
+
+function WirthOptional(const Part: string): string;
+begin
+  Result := '[ ' + Part + ' ]';
+end;
+
+function WirthRepeat(const Part: string): string;
+begin
+  Result := '{ ' + Part + ' }';
+end;
+
+function WirthRuleText(const Name, Diagram: string): string;
+begin
+  Result := Name + ' = ── ' + Diagram + ' ──';
+end;
+
+procedure AddRule(var Table: TWirthTable; const Name, Diagram: string);
+begin
+  if Table.Count >= WirthMaxRules then
+    Exit;
+  Table.Rules[Table.Count].Name := Name;
+  Table.Rules[Table.Count].Diagram := Diagram;
+  Inc(Table.Count);
+end;
+
+procedure WirthInit(out Table: TWirthTable);
+begin
+  Table.Count := 0;
+  AddRule(Table, 'оператор',
+    WirthChoice(['складений',
+      WirthSeq(['"if"', 'вираз', '"then"', 'оператор',
+        WirthOptional(WirthSeq(['"else"', 'оператор']))]),
+      WirthSeq(['"while"', 'вираз', '"do"', 'оператор']),
+      WirthSeq(['"for"', 'ім''я', '":="', 'вираз', '"to"', 'вираз',
+        '"do"', 'оператор']),
+      WirthSeq(['"repeat"', WirthRepeat('оператор'), '"until"', 'вираз'])]));
+  AddRule(Table, 'вираз',
+    WirthSeq(['доданок',
+      WirthRepeat(WirthSeq([WirthChoice(['"="', '"<>"', '"<"', '">"',
+        '"<="', '">="']), 'доданок']))]));
+  AddRule(Table, 'доданок',
+    WirthSeq(['множник',
+      WirthRepeat(WirthSeq([WirthChoice(['"+"', '"-"', '"or"', '"xor"']),
+        'множник']))]));
+  AddRule(Table, 'множник',
+    WirthSeq(['чинник',
+      WirthRepeat(WirthSeq([WirthChoice(['"*"', '"div"', '"mod"',
+        '"and"', '"shl"', '"shr"']), 'чинник']))]));
+  AddRule(Table, 'тип',
+    WirthChoice(['ім''я', WirthSeq(['"^"', 'тип']),
+      WirthSeq(['"array"', '"["', 'межі', '"]"', '"of"', 'тип']),
+      WirthSeq(['"record"', WirthRepeat('поля'), '"end"']),
+      WirthSeq(['"("', 'ім''я', WirthRepeat(WirthSeq(['","', 'ім''я'])), '")"'])]));
+end;
+
+function WirthFind(const Table: TWirthTable; const Name: string): string;
+var
+  I: LongInt;
+begin
+  Result := '';
+  for I := 0 to Table.Count - 1 do
+    if Table.Rules[I].Name = Name then
+      Exit(Table.Rules[I].Diagram);
+end;
+
+function WirthRuleForKeyword(const Word: string): string;
+begin
+  if (Word = 'if') or (Word = 'while') or (Word = 'for') or
+     (Word = 'repeat') or (Word = 'case') or (Word = 'begin') or
+     (Word = 'asm') then
+    Exit('оператор');
+  if (Word = 'record') or (Word = 'array') or (Word = 'packed') then
+    Exit('тип');
+  if (Word = 'div') or (Word = 'mod') or (Word = 'shl') or (Word = 'shr') then
+    Exit('множник');
+  if (Word = 'or') or (Word = 'xor') then
+    Exit('доданок');
+  Result := '';
+end;
+
+end.
