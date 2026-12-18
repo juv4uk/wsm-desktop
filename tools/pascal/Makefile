@@ -631,3 +631,13 @@ wasi-files-selftest: wsm_wasi_files.pas wsm_wasi_files_selftest.pas wsm_wasi_san
 fpc-system-build-selftest: wsm_fpc_system_build_selftest.pas wsm_sens_package_model.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-system-build-selftest wsm_fpc_system_build_selftest.pas
 	cd ../.. && tools/pascal/wsw-fpc-system-build-selftest
+
+# Перекодування на межі системи: KOI8-U (RFC 2319, CP 21866) <-> UTF-8.
+# Своєї таблиці інструмент не тримає: бере штатний пакет FPC (cpkoi8_u
+# реєструє кодову сторінку 21866, fpwidestring її застосовує). Самотест
+# звіряє байти з незалежною реалізацією glibc — iconv.
+koi8u-iconv: koi8u_iconv.pas
+	$(FPC) $(FPCFLAGS) -okoi8u-iconv koi8u_iconv.pas
+
+koi8u-iconv-selftest: koi8u-iconv
+	sh tests/koi8u_iconv.sh ./koi8u-iconv
