@@ -59,38 +59,6 @@ type
 
 
 
-type
-  { Типізований рядок має CP 21866 у метаданих; таблиця належить FPC RTL. }
-  TKoi8URawString = type AnsiString(21866);
-
-var
-  Koi8UCodePointMap: array[0..255] of Cardinal;
-
-procedure BuildKoi8UCodePointMap;
-var
-  Encoded: TKoi8URawString;
-  Decoded: UnicodeString;
-  I: LongInt;
-begin
-  for I := 0 to 255 do
-    Koi8UCodePointMap[I] := $FFFD;
-  SetLength(Encoded, 256);
-  for I := 0 to 255 do
-    Encoded[I + 1] := AnsiChar(I);
-  { Єдине джерело перетворення — штатні cpkoi8_u + fpwidestring.
-    Кеш нижче лише зберігає результат RTL для рендерера; власної
-    таблиці кодування в джерелі немає. }
-  Decoded := UnicodeString(Encoded);
-  if Length(Decoded) = 256 then
-    for I := 0 to 255 do
-      Koi8UCodePointMap[I] := Ord(Decoded[I + 1]);
-end;
-
-function Koi8UCodePoint(Value: Byte): Cardinal;
-begin
-  Result := Koi8UCodePointMap[Value];
-end;
-
 procedure GridInit(var G: TCellGrid; Cols, Rows: LongInt);
 procedure GridClear(var G: TCellGrid);
 { Кладе символ у клітинку; поза сіткою нічого не робить. }
@@ -126,6 +94,38 @@ implementation
 
 uses
   vy_text, fpwidestring, cpkoi8_u;
+
+type
+  { Типізований рядок має CP 21866 у метаданих; таблиця належить FPC RTL. }
+  TKoi8URawString = type AnsiString(21866);
+
+var
+  Koi8UCodePointMap: array[0..255] of Cardinal;
+
+procedure BuildKoi8UCodePointMap;
+var
+  Encoded: TKoi8URawString;
+  Decoded: UnicodeString;
+  I: LongInt;
+begin
+  for I := 0 to 255 do
+    Koi8UCodePointMap[I] := $FFFD;
+  SetLength(Encoded, 256);
+  for I := 0 to 255 do
+    Encoded[I + 1] := AnsiChar(I);
+  { Єдине джерело перетворення — штатні cpkoi8_u + fpwidestring.
+    Кеш нижче лише зберігає результат RTL для рендерера; власної
+    таблиці кодування в джерелі немає. }
+  Decoded := UnicodeString(Encoded);
+  if Length(Decoded) = 256 then
+    for I := 0 to 255 do
+      Koi8UCodePointMap[I] := Ord(Decoded[I + 1]);
+end;
+
+function Koi8UCodePoint(Value: Byte): Cardinal;
+begin
+  Result := Koi8UCodePointMap[Value];
+end;
 
 procedure GridInit(var G: TCellGrid; Cols, Rows: LongInt);
 begin
