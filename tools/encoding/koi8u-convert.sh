@@ -63,6 +63,19 @@ is_representable() {
   iconv -f UTF-8 -t KOI8-U "$1" >/dev/null 2>&1
 }
 
+# Те саме, але після домовлених замін (--transliterate).
+translit_representable() {
+  tmp=$(mktemp)
+  cp "$1" "$tmp"
+  transliterate_file "$tmp"
+  if iconv -f UTF-8 -t KOI8-U "$tmp" >/dev/null 2>&1; then
+    rm -f "$tmp"
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
+}
+
 has_non_ascii() {
   LC_ALL=C grep -q '[^ -~	]' "$1" 2>/dev/null
 }
@@ -130,6 +143,8 @@ for target in "$@"; do
     if [ "$mode" = "--report" ]; then
       if ! is_utf8 "$file"; then
         skipped=$((skipped + 1))
+      elif [ "$translit" = 1 ] && translit_representable "$file"; then
+        changed=$((changed + 1))
       elif is_representable "$file"; then
         changed=$((changed + 1))
       else
