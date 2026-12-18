@@ -7,4 +7,4 @@
 #
 # 2026-12-18: 9 → 8. TOsStringSet став записом із процедурами
 # OsSetInit/OsSetAdd/OsSetIndexOf/OsSetGet/OsSetClear/OsSetText.
-class=8
+class=7
