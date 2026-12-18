@@ -1,4 +1,4 @@
-# WSM Desktop — "Vyshnia"
+# WSM Desktop - "Vyshnia"
 
 > English translation. The canonical document is [README.md](README.md);
 > in any disagreement the Ukrainian text wins.
@@ -9,7 +9,7 @@
 
 ## Try it
 
-The kernel in QEMU on Windows (by default a machine close to the owner's hardware, 960×540):
+The kernel in QEMU on Windows (by default a machine close to the owner's hardware, 960x540):
 
 ```powershell
 powershell -File kernel\run-qemu.ps1
@@ -17,7 +17,7 @@ powershell -File kernel\run-qemu.ps1
 
 Without a local image the script downloads one from the latest green `main` build (needs a signed-in `gh`). Details: [kernel/README.md](kernel/README.md). The same interface on Windows or Linux without the kernel: [ui/README.md](ui/README.md).
 
-Installation belongs to the Vyshnia FPC windows (`ui/src/vy_install*.pas`, Packages). The current implementation is a safe read-only preview: the production lifecycle and destructive APPLY are not implemented, and physical disks are not modified. See [INSTALLER-UI.md](docs/INSTALLER-UI.md). Former Guix/Calamares/CLI/TUI instructions are retained as [archive material](docs/ROADMAP.md#спадок-guix).
+Installation belongs to the Vyshnia FPC windows (`ui/src/vy_install*.pas`, Packages). The current implementation is a safe read-only preview: the production lifecycle and destructive APPLY are not implemented, and physical disks are not modified. See [INSTALLER-UI.md](docs/INSTALLER-UI.md). Former Guix/Calamares/CLI/TUI instructions are retained as [archive material](docs/ROADMAP.md#������-guix).
 
 ## State
 
@@ -33,6 +33,6 @@ Pre-alpha. The pre-releases `0.1.0-rc1`, `0.1.0-rc2` and `0.1.0-rc3` belong to t
 
 ## Licensing and project identity
 
-All work created for WSM Desktop in this repository — code, configuration, tests and documentation — is released under the **VOLNOSTI** licence. See [LICENSE](LICENSE) and [docs/LICENSING.md](docs/LICENSING.md).
+All work created for WSM Desktop in this repository - code, configuration, tests and documentation - is released under the **VOLNOSTI** licence. See [LICENSE](LICENSE) and [docs/LICENSING.md](docs/LICENSING.md).
 
-Third-party components — GNU Guix, Calamares, Nonguix, Linux, drivers, firmware — keep their own licences. This licence does not change them and does not relicense them.
+Third-party components - GNU Guix, Calamares, Nonguix, Linux, drivers, firmware - keep their own licences. This licence does not change them and does not relicense them.

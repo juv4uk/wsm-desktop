@@ -1,19 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  wsm-tui, п╡п╦п╢п╟п╫п╫я▐ Free Vision: п╫п╟я┌п╦п╡п╫п╦п╧ п©я│п╣п╡п╢п╬пЁя─п╟я└я√я┤п╫п╦п╧ frontend п╢п╩я▐
-  п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬ п©п╣я─п╣пЁп╩я▐п╢я┐ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п╩п╦я┬п╣ п╢п╩я▐ я┤п╦я┌п╟п╫п╫я▐.
+  wsm-tui, видання Free Vision: нативний псевдограф╕чний frontend для
+  попереднього перегляду встановлення лише для читання.
 
-  п╖п╬п╪я┐ FV, п╟ п╫п╣ п╡п╩п╟я│п╫я√ ANSI-я─я▐п╢п╨п╦: Free Vision п╡п╬п╩п╬п╢я√я■ п╣п╨я─п╟п╫п╬п╪, я┤п╣я─пЁп╬я▌ п©п╬п╢я√п╧
-  я√ п╡я√п╢п╤п╣я┌п╟п╪п╦. п·п©п╣я─п╟я┌п╬я─ п╬я┌я─п╦п╪я┐я■ я│п©я─п╟п╡п╤п╫я√ п╡я√п╨п╫п╟, я│п©п╦я│п╬п╨ я├я√п╩п╣п╧ я√ п©п╬п╩п╣
-  п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╥п╟п╪я√я│я┌я▄ я─я▐п╢п╨я√п╡, я▐п╨я√ п╪п╦ я│п╟п╪я√ п╪п╟п╩я▌я■п╪п╬ п╧ я│п©п╬п╢я√п╡п╟я■п╪п╬я│я▐ п╫п╟ п╡п╦я─я√п╡п╫я▌п╡п╟п╫п╫я▐.
-  пё Unix п©п╬я┌я─я√п╠п╫п╟ Unicode-п╡п╣я─я│я√я▐: я┐п╨я─п╟я≈п╫я│я▄п╨я√ п©я√п╢п©п╦я│п╦, я│я┌я─я√п╩п╨п╦ я┌п╟ я─п╟п╪п╨п╦ п╪п╟я▌я┌я▄
-  п©п╣я─п╣п╤п╦я┌п╦ tty, я┌п╬п╪я┐ я▌п╫я√я┌п╦ Б─■ UDrivers/UViews/UApp я─п╟п╥п╬п╪ я√п╥ cwstring.
+  Чому FV, а не власн╕ ANSI-рядки: Free Vision волод╕╓ екраном, чергою под╕й
+  ╕ в╕джетами. Оператор отриму╓ справжн╕ в╕кна, список ц╕лей ╕ поле
+  п╕дтвердження зам╕сть рядк╕в, як╕ ми сам╕ малю╓мо й спод╕ва╓мося на вир╕внювання.
+  У Unix потр╕бна Unicode-верс╕я: укра╖нськ╕ п╕дписи, стр╕лки та рамки мають
+  пережити tty, тому юн╕ти - UDrivers/UViews/UApp разом ╕з cwstring.
 
-  п╕я▐ п©я─п╬пЁя─п╟п╪п╟ п²п├п╖п·п⌠п· п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩я▌я■. п▓п╬п╫п╟ п©п╣я─п╣п╩я√я┤я┐я■ я├я√п╩я√ п╢п╦я│п╨п╦ п╥ sysfs,
-  п╥п╟п©п╦я┌я┐я■ я─п╣п╤п╦п╪ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐, п©я─п╬я│п╦я┌я▄ п©п╬п╡я┌п╬я─п╫п╬ п╡п╡п╣я│я┌п╦ я┬п╩я▐я┘ п╢п╦я│п╨п╟ я┌п╟ п╡п╦п╨п╩п╦п╨п╟я■
-  я│я┐я│я√п╢п╫я√п╧ read-only wsm-partition п╢п╩я▐ я┌п╦п©я√п╥п╬п╡п╟п╫п╬пЁп╬ п©п╩п╟п╫я┐. п▓п╬п╫п╟ п╫я√п╨п╬п╩п╦ п╫п╣
-  п╡п╦п╨п╬п╫я┐я■ sgdisk, mkfs, mount я┤п╦ guix system init. APPLY п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╦п╪п╨п╫п╣п╫п╦п╪
-  я├п╣п╫я┌я─п╟п╩я▄п╫п╬ я┐ backend-я√ WSM; я├п╣п╧ frontend п╫п╣ п╪п╬п╤п╣ п╡я√п╢п╨я─п╦я┌п╦ я├я▌ п╠я─п╟п╪я┐.
+  Ця програма Н╤ЧОГО не встановлю╓. Вона перел╕чу╓ ц╕л╕ диски з sysfs,
+  запиту╓ режим завантаження, просить повторно ввести шлях диска та виклика╓
+  сус╕дн╕й read-only wsm-partition для тип╕зованого плану. Вона н╕коли не
+  викону╓ sgdisk, mkfs, mount чи guix system init. APPLY лиша╓ться вимкненим
+  центрально у backend-╕ WSM; цей frontend не може в╕дкрити цю браму.
 }
 program wsm_tui_fv;
 
@@ -22,8 +22,8 @@ program wsm_tui_fv;
 
 uses
   BaseUnix, Classes, SysUtils, Process, Objects,
-  { п÷я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ Unicode FV: п╬п╢п╫п╬п╠п╟п╧я┌п╬п╡я√ я▌п╫я√я┌п╦ Turbo Vision п╫п╣
-    п©п╣я─п╣п╢п╟я▌я┌я▄ я┐п╨я─п╟я≈п╫я│я▄п╨я√ п©я√п╢п©п╦я│п╦ я┌п╟ я│п╦п╪п╡п╬п╩п╦ я─п╟п╪п╬п╨. }
+  { П╕дтриму╓ться лише Unicode FV: однобайтов╕ юн╕ти Turbo Vision не
+    передають укра╖нськ╕ п╕дписи та символи рамок. }
   UDrivers, UViews, UMenus, UApp, UDialogs,
   cwstring,
   FVConsts;
@@ -31,7 +31,7 @@ uses
 const
   SysBlockDir = '/sys/block';
   PartitionBinary = 'wsm-partition';
-  ApplyDisabled = 'APPLY п╡п╦п╪п╨п╫п╣п╫п╬; п╢п╦я│п╨ п╫п╣ п╥п╪я√п╫я▌п╡п╟п╡я│я▐ я√ WSM п²п∙ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬.';
+  ApplyDisabled = 'APPLY вимкнено; диск не зм╕нювався ╕ WSM НЕ встановлено.';
 
 type
   TCandidate = record
@@ -95,7 +95,7 @@ function DiskLabel(const Disk: TCandidate): UnicodeString;
 begin
   Result := Disk.Path + '  ' + HumanSize(Disk.SizeBytes);
   if Disk.Removable then
-    Result := Result + ' (п╥п╫я√п╪п╫п╦п╧)';
+    Result := Result + ' (зн╕мний)';
 end;
 
 function ReadTrimmed(const Path: string; out Value: string): Boolean;
@@ -170,7 +170,7 @@ begin
   finally
     FindClose(Info);
   end;
-  { FindFirst п╫п╣ п╬п╠я√я├я▐я■ п©п╬я─я▐п╢п╨я┐; Python-п╣п╨п╡я√п╡п╟п╩п╣п╫я┌ я│п╬я─я┌я┐я■ п╨п╟п╫п╢п╦п╢п╟я┌я√п╡ п╥п╟ п╫п╟п╥п╡п╬я▌. }
+  { FindFirst не об╕ця╓ порядку; Python-екв╕валент сорту╓ кандидат╕в за назвою. }
   for I := 1 to High(Result) do
   begin
     Tmp := Result[I];
@@ -202,7 +202,7 @@ begin
   Code := -1;
   if not FileExists(SiblingBinary(PartitionBinary)) then
   begin
-    Text := 'п²п╣ п╥п╫п╟п╧п╢п╣п╫п╬ я│я┐я│я√п╢п╫я√п╧ п╠я√п╫п╟я─п╫п╦п╨ ' + UnicodeString(PartitionBinary) + '.';
+    Text := 'Не знайдено сус╕дн╕й б╕нарник ' + UnicodeString(PartitionBinary) + '.';
     Exit;
   end;
 
@@ -217,8 +217,8 @@ begin
     Proc.Parameters.Add(string(Mode));
     Proc.Parameters.Add('--ack');
     Proc.Parameters.Add(string(Disk.Path));
-    { poStderrToOutPut я┐ FPC 3.3.1 п╩п╟п╪п╟я■ Output.Seek п╫п╟ п╨п╟п╫п╟п╩я√.
-      п╒п╬п╪я┐ я┤п╦я┌п╟я■п╪п╬ п╠п╩п╬п╨я┐п╡п╟п╩я▄п╫п╦п╪п╦ read п╥п╟п╪я√я│я┌я▄ Size/Position. }
+    { poStderrToOutPut у FPC 3.3.1 лама╓ Output.Seek на канал╕.
+      Тому чита╓мо блокувальними read зам╕сть Size/Position. }
     Proc.Options := Proc.Options + [poUsePipes, poStderrToOutPut];
     Proc.Execute;
     Raw := '';
@@ -235,7 +235,7 @@ begin
       ;
     while Proc.Output.Read(Ch, 1) > 0 do
       Raw := Raw + Ch;
-    { 3.2.2: п╨п╬п╢ я┐ ExitStatus, п╟ ExitCode п╢п╟я■ 0; 3.3.1: ExitStatus я├п╣ я│п╦я─п╦п╧ я│я┌п╟п╫ wait. }
+    { 3.2.2: код у ExitStatus, а ExitCode да╓ 0; 3.3.1: ExitStatus це сирий стан wait. }
     {$IF FPC_FULLVERSION >= 30300}
     Code := Proc.ExitCode;
     if (Code = 0) and (Proc.ExitStatus <> 0) then
@@ -252,8 +252,8 @@ end;
 
 procedure QuitApp;
 begin
-  { cmQuit п©я─п╬я┘п╬п╢п╦я┌я▄ я┤п╣я─п╣п╥ я┤п╣я─пЁя┐ п╥п╟я│я┌п╬я│я┐п╫п╨я┐ п╫п╣ п╥п╟п╡п╤п╢п╦: FV я│п©п╣я─я┬я┐ п╡я√п╢п╢п╟я■
-    п©п╬п╢я√я▌ п╟п╨я┌п╦п╡п╫п╬п╪я┐ view. п╒я┐я┌ п╪п╦ я▐п╡п╫п╬ п╥п╟п╡п╣я─я┬я┐я■п╪п╬ п╥п╟я│я┌п╬я│я┐п╫п╬п╨ я√ п©п╬п╡п╣я─я┌п╟я■п╪п╬ tty. }
+  { cmQuit проходить через чергу застосунку не завжди: FV спершу в╕дда╓
+    под╕ю активному view. Тут ми явно завершу╓мо застосунок ╕ поверта╓мо tty. }
   if Application <> nil then
     Application^.Done;
   Halt(0);
@@ -327,7 +327,7 @@ begin
     Exit;
   if not RunPartition(Candidates[Selected], Firmware, PlanText, Code) then
   begin
-    SetStatus('п²п╣ п╡п╢п╟п╩п╬я│я▐ п©я√п╢пЁп╬я┌я┐п╡п╟я┌п╦ п©п╩п╟п╫ (п╨п╬п╢ ' + UnicodeString(IntToStr(Code)) + '). '
+    SetStatus('Не вдалося п╕дготувати план (код ' + UnicodeString(IntToStr(Code)) + '). '
       + ApplyDisabled);
     Exit;
   end;
@@ -353,12 +353,12 @@ begin
   case Stage of
     stDisk:
       begin
-        Title := 'WSM Б─╒ п╡п╦п╠я√я─ п╢п╦я│п╨п╟';
+        Title := 'WSM * виб╕р диска';
         if Length(Candidates) = 0 then
-          AddLine(Lines, 'п■п╦я│п╨я√п╡ п╢п╩я▐ п©п╩п╟п╫я┐п╡п╟п╫п╫я▐ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬. п÷п╣я─п╣п╡я√я─я┌п╣ lsblk.')
+          AddLine(Lines, 'Диск╕в для планування не знайдено. Перев╕рте lsblk.')
         else
         begin
-          AddLine(Lines, 'п·п╠п╣я─я√я┌я▄ п╢п╦я│п╨. п║я┌я─я√п╩п╨п╦ п╟п╠п╬ o/п╩ Б─■ п╡п╦п╠я√я─; Enter Б─■ п╢п╟п╩я√; q/п╧ Б─■ п╡п╦я┘я√п╢.');
+          AddLine(Lines, 'Обер╕ть диск. Стр╕лки або o/л - виб╕р; Enter - дал╕; q/й - вих╕д.');
           AddLine(Lines, '');
           for I := 0 to High(Candidates) do
           begin
@@ -371,8 +371,8 @@ begin
       end;
     stFirmware:
       begin
-        Title := 'WSM Б─╒ я─п╣п╤п╦п╪ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐';
-        AddLine(Lines, 'п■п╦я│п╨: ' + Candidates[Selected].Path);
+        Title := 'WSM * режим завантаження';
+        AddLine(Lines, 'Диск: ' + Candidates[Selected].Path);
         AddLine(Lines, '');
         if Firmware = 'uefi' then
           AddLine(Lines, '  [1] UEFI  <-')
@@ -383,23 +383,23 @@ begin
         else
           AddLine(Lines, '  [2] BIOS');
         AddLine(Lines, '');
-        AddLine(Lines, '1/2 п╟п╠п╬ я│я┌я─я√п╩п╨п╦ Б─■ п╥п╪я√п╫п╦я┌п╦; Enter Б─■ п╢п╟п╩я√; q/п╧ Б─■ п╡п╦я┘я√п╢.');
+        AddLine(Lines, '1/2 або стр╕лки - зм╕нити; Enter - дал╕; q/й - вих╕д.');
       end;
     stConfirm:
       begin
-        Title := 'WSM Б─╒ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ я├я√п╩я√';
-        AddLine(Lines, 'п╕я√п╩я▄: ' + Candidates[Selected].Path
+        Title := 'WSM * п╕дтвердження ц╕л╕';
+        AddLine(Lines, 'Ц╕ль: ' + Candidates[Selected].Path
           + ' (' + HumanSize(Candidates[Selected].SizeBytes) + ').');
-        AddLine(Lines, 'п■п╦я│п╨ п╫п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦п╪п╣я┌я▄я│я▐.');
+        AddLine(Lines, 'Диск не зм╕нюватиметься.');
         AddLine(Lines, '');
-        AddLine(Lines, 'п▓п╡п╣п╢я√я┌я▄ я┬п╩я▐я┘ п╢п╦я│п╨п╟ я┴п╣ я─п╟п╥; Esc Б─■ я│п╨п╟я│я┐п╡п╟я┌п╦.');
+        AddLine(Lines, 'Введ╕ть шлях диска ще раз; Esc - скасувати.');
         AddLine(Lines, '');
         AddLine(Lines, '  > ' + Typed + '_');
       end;
     stPlan:
       begin
-        Title := 'WSM Б─╒ п©п╩п╟п╫ п╩п╦я┬п╣ п╢п╩я▐ я┤п╦я┌п╟п╫п╫я▐';
-        AddLine(Lines, 'п╕я√п╩я▄: ' + Candidates[Selected].Path
+        Title := 'WSM * план лише для читання';
+        AddLine(Lines, 'Ц╕ль: ' + Candidates[Selected].Path
           + ' / ' + Firmware);
         AddLine(Lines, '');
         Y := PlanOffset;
@@ -416,7 +416,7 @@ begin
   if Status <> '' then
     AddLine(Lines, '');
 
-  AddLine(Lines, 'Б■─' + Title);
+  AddLine(Lines, '─' + Title);
   Color := GetColor(2);
   MoveChar(B, ' ', GetColor(1), Size.X);
   MoveStr(B, Lines[0], Color);
@@ -469,14 +469,14 @@ begin
       Command := 'back'
     else if Key = #27 then
       Command := 'esc'
-    else if ((Key = 'q') or (Key = 'п╧')) and (Stage <> stConfirm) then
+    else if ((Key = 'q') or (Key = 'й')) and (Stage <> stConfirm) then
     begin
-      SetStatus('п▓п╦я┘я√п╢Б─╕');
+      SetStatus('Вих╕д...');
       QuitApp;
     end
-    else if (Key = 'j') or (Key = 'п╬') then
+    else if (Key = 'j') or (Key = 'о') then
       Command := 'down'
-    else if (Key = 'k') or (Key = 'п╩') then
+    else if (Key = 'k') or (Key = 'л') then
       Command := 'up';
   end;
 
@@ -516,7 +516,7 @@ begin
       if Typed = Candidates[Selected].Path then
         MakePlan
       else
-        SetStatus('п╗п╩я▐я┘ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐. п²я√я┤п╬пЁп╬ п╫п╣ п╡п╦п╨п╬п╫п╟п╫п╬.');
+        SetStatus('Шлях не зб╕га╓ться. Н╕чого не виконано.');
     end;
   end
   else if Stage = stPlan then
@@ -547,7 +547,7 @@ begin
   inherited Init;
   GetExtent(R);
   R.Grow(-3, -3);
-  MainWindow := New(PWindow, Init(R, 'WSM Б─■ я√п╫я│я┌п╟п╩я▐я┌п╬я─ (FV, preview)', wnNoNumber));
+  MainWindow := New(PWindow, Init(R, 'WSM - ╕нсталятор (FV, preview)', wnNoNumber));
   ViewRect.Assign(1, 1, MainWindow^.Size.X - 1, MainWindow^.Size.Y - 1);
   View := New(PWsmView, Init(ViewRect));
   MainWindow^.Insert(View);
@@ -556,8 +556,8 @@ end;
 
 procedure TWsmApp.HandleEvent(var Event: TEvent);
 begin
-  { п°п╣п╫я▌ Alt+X п╫п╟п╢я│п╦п╩п╟я■ cmQuit я┐ я┤п╣я─пЁя┐ п╥п╟я│я┌п╬я│я┐п╫п╨я┐. п÷п╣я─п╣я┘п╬п©п╩я▌я■п╪п╬ я┌я┐я┌,
-    п╠п╬ п╠п╟п╥п╬п╡п╦п╧ TApplication п╫п╣ п╥п╟п╡п╤п╢п╦ п╥п╟п╡п╣я─я┬я┐я■ я├п╣п╧ frontend я│п╟п╪. }
+  { Меню Alt+X надсила╓ cmQuit у чергу застосунку. Перехоплю╓мо тут,
+    бо базовий TApplication не завжди завершу╓ цей frontend сам. }
   if (Event.What = evCommand) and (Event.Command = cmQuit) then
     QuitApp;
   inherited HandleEvent(Event);
@@ -570,8 +570,8 @@ begin
   GetExtent(R);
   R.B.Y := R.A.Y + 1;
   MenuBar := New(PMenuBar, Init(R, NewMenu(
-    NewSubMenu('~п╓~п╟п╧п╩', hcNoContext, NewMenu(
-      NewItem('~п▓~п╦я┘я√п╢', 'q/п╧', kbNoKey, cmQuit, hcNoContext, nil)
+    NewSubMenu('~Ф~айл', hcNoContext, NewMenu(
+      NewItem('~В~их╕д', 'q/й', kbNoKey, cmQuit, hcNoContext, nil)
     ), nil)
   )));
 end;
@@ -584,7 +584,7 @@ begin
   R.A.Y := R.B.Y - 1;
   New(StatusLine, Init(R,
     NewStatusDef(0, $FFFF,
-      NewStatusKey('~q/п╧~ п▓п╦я┘я√п╢', kbNoKey, cmQuit, nil),
+      NewStatusKey('~q/й~ Вих╕д', kbNoKey, cmQuit, nil),
       nil
     )
   ));

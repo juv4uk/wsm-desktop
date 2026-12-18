@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# п п╬п╤п╣п╫ `apt-get update` я┐ .github/ п╪я┐я│п╦я┌я▄ я│п©п╣я─я┬я┐ п©я─п╦п╠я─п╟я┌п╦ п╢п╤п╣я─п╣п╩п╟
-# Microsoft. п├п╫п╟п╨я┬п╣ CDN Microsoft п╡я√п╢п╢п╟я■ 403 п╫п╟ п╟п╢я─п╣я│я┐ я─п╟п╫п╫п╣я─п╟, apt
-# п╡п╦я┘п╬п╢п╦я┌я▄ п╥ п╨п╬п╢п╬п╪ 100 Б─■ я√ п╨я─п╬п╨ я┐п╪п╦я─п╟я■ п╢п╬ я┌п╬пЁп╬, я▐п╨ п╥п╟п©я┐я│я┌п╦я┌я▄я│я▐ п╫п╟я┬ п╨п╬п╢.
+# Кожен `apt-get update` у .github/ мусить спершу прибрати джерела
+# Microsoft. ╤накше CDN Microsoft в╕дда╓ 403 на адресу раннера, apt
+# виходить з кодом 100 - ╕ крок умира╓ до того, як запуститься наш код.
 #
-# п÷я─п╦п╨п╩п╟п╢ п©п╟п╢я√п╫п╫я▐ (PR #1687):
+# Приклад пад╕ння (PR #1687):
 #   E: Failed to fetch .../noble/InRelease  403  Forbidden
 #   E: The repository '...' is no longer signed.
 set -euo pipefail
@@ -14,25 +14,25 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 DROP=apt-drop-microsoft.sh
 fail=0
 
-# grep -rn п╢п╟я■ б╚я┬п╩я▐я┘:я─я▐п╢п╬п╨:я┌п╣п╨я│я┌б╩. п╖п╦я┌п╟я■п╪п╬ п©п╣я─я┬я√ п╢п╡п╟ п©п╬п╩я▐ я┤п╣я─п╣п╥ IFS,
-# п╟ я─п╣я┬я┌я┐ я─я▐п╢п╨п╟ п╡я√п╢п╨п╦п╢п╟я■п╪п╬: я┌п╣п╨я│я┌ я┌п╣п╤ п╪я√я│я┌п╦я┌я▄ п╢п╡п╬п╨я─п╟п©п╨п╦, я√ б╚п╢п╬
-# п╬я│я┌п╟п╫п╫я▄п╬я≈б╩ п╢п╟п╩п╬ п╠ я┌п╣п╨я│я┌ п╥п╟п╪я√я│я┌я▄ п╫п╬п╪п╣я─п╟.
+# grep -rn да╓ "шлях:рядок:текст". Чита╓мо перш╕ два поля через IFS,
+# а решту рядка в╕дкида╓мо: текст теж м╕стить двокрапки, ╕ "до
+# останньо╖" дало б текст зам╕сть номера.
 while IFS=: read -r file line _rest; do
   [[ -n "${file:-}" ]] || continue
   file=${file#./}
   from=$(( line > 6 ? line - 6 : 1 ))
   if ! sed -n "${from},$((line - 1))p" "$ROOT/$file" | grep -q "$DROP"; then
-    echo "FAIL $file:$line Б─■ apt-get update п╠п╣п╥ $DROP"
+    echo "FAIL $file:$line - apt-get update без $DROP"
     fail=1
   fi
 done < <(cd "$ROOT" && grep -rn 'apt-get update' .github/)
 
-[[ -f "$ROOT/scripts/$DROP" ]] || { echo "FAIL scripts/$DROP п╡я√п╢я│я┐я┌п╫я√п╧"; fail=1; }
-[[ -x "$ROOT/scripts/$DROP" ]] || { echo "FAIL scripts/$DROP п╫п╣ п╡п╦п╨п╬п╫я┐п╡п╟п╫п╦п╧"; fail=1; }
-grep -q 'set -euo pipefail' "$ROOT/scripts/$DROP" || { echo "FAIL $DROP п╠п╣п╥ set -euo pipefail"; fail=1; }
-grep -q 'п╫я√я┤п╬пЁп╬ я─п╬п╠п╦я┌п╦' "$ROOT/scripts/$DROP" || { echo "FAIL $DROP п╫п╣ я√п╢п╣п╪п©п╬я┌п╣п╫я┌п╫п╦п╧"; fail=1; }
+[[ -f "$ROOT/scripts/$DROP" ]] || { echo "FAIL scripts/$DROP в╕дсутн╕й"; fail=1; }
+[[ -x "$ROOT/scripts/$DROP" ]] || { echo "FAIL scripts/$DROP не виконуваний"; fail=1; }
+grep -q 'set -euo pipefail' "$ROOT/scripts/$DROP" || { echo "FAIL $DROP без set -euo pipefail"; fail=1; }
+grep -q 'н╕чого робити' "$ROOT/scripts/$DROP" || { echo "FAIL $DROP не ╕демпотентний"; fail=1; }
 
 if [[ "$fail" -eq 0 ]]; then
-  echo "PASS: п╨п╬п╤п╣п╫ apt-get update п©я─п╦п╠п╦я─п╟я■ п╢п╤п╣я─п╣п╩п╟ Microsoft"
+  echo "PASS: кожен apt-get update прибира╓ джерела Microsoft"
 fi
 exit "$fail"

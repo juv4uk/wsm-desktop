@@ -52,6 +52,22 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path: Path) -> str:
+    """Текст джерела в KOI8-U або UTF-8.
+
+    Код Вишні переведено на KOI8-U (#2506), тож перевірка читає обидва
+    кодування явно: спершу UTF-8, далі KOI8-U, на всьому іншому — явна
+    відмова. Це не послаблення: зіпсований файл, як і раніше, валить тест.
+    """
+    data = path.read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 MANIFEST = ROOT / "tools" / "pascal" / "wasi-capabilities.json"
 SOURCES = ROOT / "tools" / "pascal"
 PASCAL_MAKEFILE = SOURCES / "Makefile"
@@ -173,7 +189,7 @@ def configuration_lines(text: str, configuration: str) -> list[tuple[int, str]]:
 
 
 def source_text(module: str) -> str:
-    return (SOURCES / (module.replace("-", "_") + ".pas")).read_text(encoding="utf-8")
+    return read_source_text(SOURCES / (module.replace("-", "_") + ".pas"))
 
 
 def configured(module: str, configuration: str) -> list[tuple[int, str]]:
@@ -281,7 +297,7 @@ def verdict_follows(verdict: str, imports: set[str], spawns: bool) -> bool:
 
 
 def manifest() -> dict:
-    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+    return json.loads(read_source_text(MANIFEST))
 
 
 def command_sequence(code: str, pattern: re.Pattern[str]) -> list[tuple[str, str]]:
@@ -363,7 +379,15 @@ def strip_comments(text: str) -> str:
 
 
 def normalised(text: str) -> str:
-    """Statements only: no comments, no blank lines, no trailing blanks."""
+    """Statements only: no comments, no blank lines, no trailing blanks.
+
+    Апостроф зводимо до одного вигляду: KOI8-U не має U+02BC, тож після
+    перекодування (#2506) типографський апостроф у джерелі став ASCII і в
+    літералі його довелося екранувати як ''. Зміст рядка той самий, і
+    різниця в записі не має валити звірку «нативна збірка — це той самий
+    файл до зміни».
+    """
+    text = text.replace("\u02bc", "'").replace("''", "'")
     lines = [line.rstrip() for line in strip_comments(text).splitlines()]
     return "\n".join(line for line in lines if line.strip())
 
@@ -377,7 +401,7 @@ def baseline(module: str) -> str | None:
     would agree with any later edit by construction.
     """
     path = FIXTURES / (module.replace("-", "_") + ".before.pas.txt")
-    return path.read_text(encoding="utf-8") if path.exists() else None
+    return read_source_text(path) if path.exists() else None
 
 
 # --------------------------------------------------------------------------
@@ -516,7 +540,7 @@ class ManifestTests(unittest.TestCase):
         every `{$ifdef WSM_WASI}` branch is excluded from *both* builds and the
         declaration below describes a configuration nothing produces.
         """
-        text = PASCAL_MAKEFILE.read_text(encoding="utf-8")
+        text = read_source_text(PASCAL_MAKEFILE)
         flags = [line for line in text.splitlines() if line.startswith("WASIFLAGS")]
         self.assertTrue(flags, "tools/pascal/Makefile declares no WASIFLAGS")
         self.assertIn(f"-d{DEFINE}", flags[0],
@@ -1198,7 +1222,7 @@ class EvidenceTests(unittest.TestCase):
                         path = SOURCES / match.group(1)
                         self.assertTrue(path.exists(), f"{name}: {reference} names no file")
                         number = int(match.group(2))
-                        lines = path.read_text(encoding="utf-8").splitlines()
+                        lines = read_source_text(path).splitlines()
                         self.assertLessEqual(number, len(lines),
                                              f"{name}: {reference} is past the end of the file")
                         self.assertIn(number, active,
@@ -1853,7 +1877,7 @@ SHAPES = ("options-line", "key-value", "json-document")
 
 
 def contract_text() -> str:
-    return CONTRACT.read_text(encoding="utf-8")
+    return read_source_text(CONTRACT)
 
 
 def contract_sections() -> dict[str, str]:
