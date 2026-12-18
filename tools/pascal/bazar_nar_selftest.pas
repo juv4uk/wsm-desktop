@@ -238,9 +238,9 @@ begin
   TempRoot := RawByteString(IncludeTrailingPathDelimiter(GetTempDir) +
     'wsm-koi8u-nar-' + IntToStr(GetTickCount64));
   SetCodePage(TempRoot, CP_NONE, False);
-  RootA := RawByteString(TempRoot + '-a');
-  RootB := RawByteString(TempRoot + '-b');
-  UnpackedRoot := RawByteString(TempRoot + '-unpacked');
+  RootA := JoinRawPath(TempRoot, 'a');
+  RootB := JoinRawPath(TempRoot, 'b');
+  UnpackedRoot := JoinRawPath(TempRoot, 'unpacked');
 
   for Index := 0 to High(Names) do
     SetLength(Names[Index], 1);
@@ -258,6 +258,8 @@ begin
   Payload[6] := AnsiChar($D4);
 
   try
+    if not CreateDir(TempRoot) then
+      raise Exception.Create('не вдалося створити тимчасовий NAR тестовий каталог');
     if not CreateDir(RootA) then
       raise Exception.Create('не вдалося створити перший NAR тестовий каталог');
     if not CreateDir(RootB) then
