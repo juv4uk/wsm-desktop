@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест freestanding PS/2 decoder and vy_events-compatible input queue. }
+{ �������� freestanding PS/2 decoder and vy_events-compatible input queue. }
 program wsm_input_selftest;
 
 {$mode objfpc}{$H+}
@@ -112,7 +112,7 @@ begin
   Check('queue remains readable after overflow', WsmInputPop(E) and (E.Key = Ord('a')));
 
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));
   if Failures <> 0 then Halt(1);
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
 end.
