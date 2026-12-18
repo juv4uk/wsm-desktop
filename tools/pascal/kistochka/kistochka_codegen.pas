@@ -2708,6 +2708,9 @@ begin
       Операнди вже в rax і rcx. }
     if (Op = Ord(tkPlus)) or (Op = Ord(tkMinus)) or (Op = Ord(tkStar)) then
     begin
+      WriteLn('SETOP op=', Op, ' ldesc=', L.Desc, ' rdesc=', R.Desc,
+        ' lcls=', Ord(L.Cls), ' rcls=', Ord(R.Cls), ' lconst=', L.IsConst,
+        ' rconst=', R.IsConst, ' lval=', L.Value, ' rval=', R.Value);
       if IsSetDesc(L.Desc) and IsSetDesc(R.Desc) and (L.Desc <> R.Desc) then
       begin
         Fail(ceTypeMismatch, Node);
