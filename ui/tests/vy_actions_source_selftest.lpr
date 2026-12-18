@@ -144,10 +144,10 @@ begin
 
   ConflictingAction := BuildAction('device.gp107.display.reset',
     'Конфліктний повтор', 'other', 10, 0, 0, False, [acWindow]);
-  Check('інше джерело не може зайняти вже зайнятий ID',
-    not ActionRegistryRegisterFromSource(Registry, ServiceSource,
+  Check('те саме джерело не може повторно зайняти власний ID',
+    not ActionRegistryRegisterFromSource(Registry, DeviceSource,
       ConflictingAction, Error));
-  Check('конфлікт не змінює спільний реєстр',
+  Check('повтор власного ID не змінює спільний реєстр',
     Registry.Count = 5);
   ConflictingAction := BuildAction('device.gp107.display.other',
     'Інша дія з тією самою клавішею', 'display', 30,
@@ -196,10 +196,34 @@ begin
 
   Check('ідентичний текстовий ID іншого типу джерела дозволений',
     ActionSourceCreate(askApplication, 'network', SameIdOtherKind, Error));
-  Check('від''єднання типово іншого джерела нічого не вилучає',
+  ConflictingAction := BuildAction('service.network.connect',
+    'Команда програми з таким самим ID', 'network', 15, 0, 0, False,
+    [acWindow]);
+  Check('різні власники можуть мати однаковий текстовий ID',
+    ActionRegistryRegisterFromSource(Registry, SameIdOtherKind,
+      ConflictingAction, Error) and (Registry.Count = 7));
+  Check('пошук за джерелом розрізняє однакові ID',
+    (ActionRegistryFindIdFromSource(Registry, ServiceSource,
+      'service.network.connect') >= 0) and
+    (ActionRegistryFindIdFromSource(Registry, SameIdOtherKind,
+      'service.network.connect') >= 0) and
+    (ActionRegistryFindIdFromSource(Registry, KernelSource,
+      'service.network.connect') = -1));
+  Check('власник змінює лише свою дію з повторним ID',
+    ActionRegistrySetStateFromSource(Registry, SameIdOtherKind,
+      'service.network.connect', aaDisabled, 'програма зайнята',
+      False, Error) and
+    (Registry.Items[ActionRegistryFindIdFromSource(Registry,
+      SameIdOtherKind, 'service.network.connect')].Availability = aaDisabled) and
+    (Registry.Items[ActionRegistryFindIdFromSource(Registry,
+      ServiceSource, 'service.network.connect')].Availability = aaEnabled));
+  Check('від''єднання іншого власника прибирає лише його повторний ID',
     ActionRegistryRemoveSource(Registry, SameIdOtherKind, Removed, Error) and
-    (Removed = 0) and
-    (ActionRegistryFindId(Registry, 'service.network.connect') >= 0));
+    (Removed = 1) and
+    (ActionRegistryFindIdFromSource(Registry, SameIdOtherKind,
+      'service.network.connect') = -1) and
+    (ActionRegistryFindIdFromSource(Registry, ServiceSource,
+      'service.network.connect') >= 0));
 
   Check('від''єднання драйвера атомарно вилучає обидві його дії',
     ActionRegistryRemoveSource(Registry, DeviceSource, Removed, Error) and

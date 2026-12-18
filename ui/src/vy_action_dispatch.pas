@@ -57,6 +57,12 @@ function ActionExecutorRegister(
 
 { Атомарно реєструє набір дій і одного виконавця джерела.
   При будь-якій помилці обидва початкові реєстри лишаються незмінними. }
+{ Перевіряє, чи під'єднано виконавця конкретного джерела. }
+function ActionExecutorHasSource(
+  const Registry: TActionExecutorRegistry;
+  const Source: TActionSource
+): Boolean;
+
 function ActionSourceConnect(
   var Actions: TActionRegistry;
   var Executors: TActionExecutorRegistry;
@@ -217,6 +223,18 @@ begin
   Result := True;
 end;
 
+function ActionExecutorHasSource(
+  const Registry: TActionExecutorRegistry;
+  const Source: TActionSource
+): Boolean;
+var
+  Error: TActionError;
+begin
+  Result := ActionSourceValid(Source) and
+    ActionExecutorRegistryValidate(Registry, Error) and
+    (ActionExecutorFind(Registry, Source) >= 0);
+end;
+
 function ActionSourceConnect(
   var Actions: TActionRegistry;
   var Executors: TActionExecutorRegistry;
@@ -262,7 +280,7 @@ begin
     Candidate.Source := Source;
     if not ActionSpecValidate(Candidate, Error) then
       Exit(False);
-    if ActionRegistryFindId(Actions, Candidate.Identifier) >= 0 then
+    if ActionRegistryFindIdFromSource(Actions, Source, Candidate.Identifier) >= 0 then
     begin
       Error := 'повторний ідентифікатор дії: ' + Candidate.Identifier;
       Exit(False);
@@ -389,7 +407,7 @@ function ActionDispatch(
   out ActionIndex: LongInt
 ): TActionDispatchResult;
 var
-  ExecutorIndex: LongInt;
+  ExecutorIndex, I, AnyIndex: LongInt;
   Error: TActionError;
 begin
   ActionIndex := -1;
@@ -406,14 +424,30 @@ begin
     Exit;
   end;
 
-  ActionIndex := ActionRegistryFindId(Actions, Identifier);
-  Result := adrUnknownAction;
+  { Ідентифікатор може повторюватися в різних типах джерел.
+    Спершу шукаємо пару «власник + ID», а лише потім повідомляємо,
+    що такий текстовий ID належить іншому джерелу. }
+  ActionIndex := -1;
+  AnyIndex := -1;
+  for I := 0 to Actions.Count - 1 do
+    if Actions.Items[I].Identifier = Identifier then
+    begin
+      if AnyIndex < 0 then
+        AnyIndex := I;
+      if ActionSourceEqual(Actions.Items[I].Source, Source) then
+      begin
+        ActionIndex := I;
+        Break;
+      end;
+    end;
   if ActionIndex < 0 then
+  begin
+    if AnyIndex >= 0 then
+      Result := adrWrongOwner
+    else
+      Result := adrUnknownAction;
     Exit;
-
-  Result := adrWrongOwner;
-  if not ActionSourceEqual(Actions.Items[ActionIndex].Source, Source) then
-    Exit;
+  end;
 
   Result := adrWrongContext;
   if not ActionHasContext(Actions.Items[ActionIndex], Context) then
