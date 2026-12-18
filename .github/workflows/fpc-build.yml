@@ -90,6 +90,9 @@ jobs:
       - name: install-selftest
         run: make -C tools/pascal install-selftest
 
+      - name: Ратчет підмножини (проба: чи база збігається з тим, що міряє main)
+        run: make -C tools/pascal pascal-subset-selftest
+
       - name: fpc-diagnostics-selftest
         run: make -C tools/pascal fpc-diagnostics-selftest
 
