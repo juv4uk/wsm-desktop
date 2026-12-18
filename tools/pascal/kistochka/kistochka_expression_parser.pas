@@ -696,7 +696,12 @@ begin
   begin
     OperatorToken := P.Current;
     Advance(P);
-    RightId := ParseSetLiteral(P);
+    { Праворуч — або літерал [a, b, lo..hi], або множина-значення
+      (змінна типу set of T чи вираз). }
+    if P.Current.Kind = tkLBracket then
+      RightId := ParseSetLiteral(P)
+    else
+      RightId := ParseSimpleExpression(P);
     if P.Failed then
       Exit;
     ParentId := NewNode(P, akBinaryExpression,

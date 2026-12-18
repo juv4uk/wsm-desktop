@@ -220,16 +220,37 @@ function NameEquals(const Table: TSymbolTable; const Stored: TSymbol;
   NameOffset, NameLength: LongInt): Boolean;
 var
   I: LongInt;
+  StoredChar, GivenChar: Char;
 begin
   Result := False;
-  if (Stored.NameLength <> NameLength) or
-     not IsValidNameSpan(Table, Stored.NameOffset, Stored.NameLength) or
-     not IsValidNameSpan(Table, NameOffset, NameLength) then
+  { Один прохід замість трьох: перевірка обох span-ів і порівняння йдуть
+    разом, тож кожен байт імені читається один раз, а не тричі. }
+  if (Stored.NameLength <> NameLength) or (Table.Source = nil) or
+     (NameLength <= 0) or
+     (Stored.NameOffset < 0) or (NameOffset < 0) or
+     (Stored.NameOffset > Table.SourceLength) or
+     (NameOffset > Table.SourceLength) or
+     (NameLength > Table.SourceLength - Stored.NameOffset) or
+     (NameLength > Table.SourceLength - NameOffset) then
     Exit;
-  for I := 0 to NameLength - 1 do
-    if FoldAscii(Table.Source[Stored.NameOffset + I]) <>
-       FoldAscii(Table.Source[NameOffset + I]) then
+
+  StoredChar := Table.Source[Stored.NameOffset];
+  GivenChar := Table.Source[NameOffset];
+  if not IsNameStart(StoredChar) or not IsNameStart(GivenChar) then
+    Exit;
+  if FoldAscii(StoredChar) <> FoldAscii(GivenChar) then
+    Exit;
+
+  for I := 1 to NameLength - 1 do
+  begin
+    StoredChar := Table.Source[Stored.NameOffset + I];
+    GivenChar := Table.Source[NameOffset + I];
+    if not IsNamePart(StoredChar) or not IsNamePart(GivenChar) then
       Exit;
+    if FoldAscii(StoredChar) <> FoldAscii(GivenChar) then
+      Exit;
+  end;
+
   Result := True;
 end;
 
