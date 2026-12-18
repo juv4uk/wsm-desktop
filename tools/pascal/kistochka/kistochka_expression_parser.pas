@@ -219,8 +219,10 @@ end;
 
 function ParseDesignator(var P: TExpressionParser): TAstNodeId;
 var
-  NameToken, DotToken, OpenToken, CloseToken, CaretToken: TToken;
-  BaseId, FieldId, IndexId, IndexNodeId: TAstNodeId;
+  { Тіло будує лише ім'я й базу: решту селекторів розбирає
+    ParseSelectorsFrom, тож зайвих імен тут не тримаємо. }
+  NameToken: TToken;
+  BaseId: TAstNodeId;
 begin
   Result := KISTOCHKA_AST_NO_NODE;
   if P.Failed then
