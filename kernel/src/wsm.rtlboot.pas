@@ -28,7 +28,6 @@ implementation
 uses
   heapmgr,
   wsm.kheap,
-  fpwidestring,
   charset,
   cpkoi8_u;
 
@@ -37,7 +36,7 @@ const
 
 type
   { Explicitly tagged KOI8-U string. The encoding table and conversions are
-    supplied by the standard FPC cpkoi8_u + fpwidestring units. }
+    supplied by the standard FPC charset mapping registered by cpkoi8_u. }
   TKoi8UString = type AnsiString(21866);
 
 var
@@ -79,6 +78,112 @@ end;
 function NoEventWait(AEvent: PRTLEvent; Timeout: LongInt): Boolean;
 begin
   Result := True;
+end;
+
+{ FPC's embedded RTL builds charset + cpall but omits the generic
+  widestring manager from its default target unit list. Use the same public
+  charset primitives directly; the actual mapping remains cpkoi8_u. }
+procedure KernelUnicodeToAnsi(Source: PUnicodeChar;
+  var Dest: RawByteString; CodePage: TSystemCodePage; Len: SizeInt);
+var
+  Mapping: punicodemap;
+  Current: PUnicodeChar;
+  Encoded: string;
+  I, ActualLength: SizeInt;
+  CodePoint: TUnicodeChar;
+  Size: SizeUInt;
+begin
+  SetLength(Dest, 0);
+  if Len <= 0 then
+  begin
+    SetCodePage(Dest, CodePage, False);
+    Exit;
+  end;
+
+  if CodePage = CP_UTF8 then
+  begin
+    SetLength(Dest, Len * 3);
+    Size := UnicodeToUtf8(PAnsiChar(Pointer(Dest)), Length(Dest) + 1,
+      Source, Len);
+    if Size > 0 then
+      SetLength(Dest, Size - 1)
+    else
+      SetLength(Dest, 0);
+    SetCodePage(Dest, CodePage, False);
+    Exit;
+  end;
+
+  if CodePage <> 21866 then
+  begin
+    SetCodePage(Dest, CodePage, False);
+    Exit;
+  end;
+
+  Mapping := GetMap(CodePage);
+  if Mapping = nil then
+    Exit;
+
+  { KOI8-U is single-byte: every representable Unicode scalar maps to
+    exactly one byte. Verify the reverse lookup before accepting it. }
+  SetLength(Dest, Len);
+  ActualLength := 0;
+  Current := Source;
+  for I := 1 to Len do
+  begin
+    CodePoint := TUnicodeChar(Current^);
+    Encoded := GetAscii(CodePoint, Mapping);
+    if (Length(Encoded) <> 1) or
+       (GetUnicode(Encoded[1], Mapping) <> CodePoint) then
+    begin
+      SetLength(Dest, 0);
+      SetCodePage(Dest, CodePage, False);
+      Exit;
+    end;
+    Inc(ActualLength);
+    Dest[ActualLength] := Encoded[1];
+    Inc(Current);
+  end;
+  SetLength(Dest, ActualLength);
+  SetCodePage(Dest, CodePage, False);
+end;
+
+procedure KernelAnsiToUnicode(Source: PAnsiChar;
+  CodePage: TSystemCodePage; var Dest: UnicodeString; Len: SizeInt);
+var
+  Mapping: punicodemap;
+  DestLength: LongInt;
+  Size: SizeUInt;
+begin
+  SetLength(Dest, 0);
+  if Len <= 0 then
+    Exit;
+
+  if CodePage = CP_UTF8 then
+  begin
+    SetLength(Dest, Len);
+    Size := Utf8ToUnicode(PUnicodeChar(Pointer(Dest)), Length(Dest) + 1,
+      Source, Len);
+    if Size > 0 then
+      SetLength(Dest, Size - 1)
+    else
+      SetLength(Dest, 0);
+    Exit;
+  end;
+
+  if CodePage <> 21866 then
+    Exit;
+
+  Mapping := GetMap(CodePage);
+  if Mapping = nil then
+    Exit;
+
+  DestLength := GetUnicode(Source, Len, Mapping, nil);
+  if DestLength < 0 then
+    Exit;
+  SetLength(Dest, DestLength);
+  if DestLength > 0 then
+    GetUnicode(Source, Len, Mapping,
+      PUnicodeChar(Pointer(Dest)));
 end;
 
 function WsmRtlBootKoi8USelfTest: Boolean;
@@ -137,6 +242,7 @@ end;
 
 var
   Manager: TThreadManager;
+  Strings: TUnicodeStringManager;
 
 initialization
   KHeapInit(@Heap, HeapBytes);
@@ -159,7 +265,8 @@ initialization
   Manager.RTLEventWaitFor := @NoEventAction;
   Manager.RTLEventWaitForTimeout := @NoEventWait;
   SetThreadManager(Manager);
-  { The codepage manager is stock FPC RTL. Keep the target's current default
-    page until the remaining UI UTF-8 callers are migrated; KOI8-U values use
-    explicit AnsiString(21866) and the registered cpkoi8_u mapping. }
+  GetUnicodeStringManager(Strings);
+  Strings.Unicode2AnsiMoveProc := @KernelUnicodeToAnsi;
+  Strings.Ansi2UnicodeMoveProc := @KernelAnsiToUnicode;
+  SetUnicodeStringManager(Strings);
 end.
