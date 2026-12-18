@@ -1,19 +1,21 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Бенчмарк Кісточки на справжньому корпусі: скільки часу йде на розбір і
-# кодогенерацію файлів ядра. Диференційні фікстури для цього не годяться:
-# там 1-5 мс, і майже весь час — запуск процесу, а не робота компілятора.
-#
-# Нічого не валить: це вимір, а не перевірка. Друк у ::notice, щоб число
-# було видно в CI, і рядок CORPUS_BENCH для машинного читання.
+# Корпусний вимір Кісточки. Не є перевіркою коректності: відмови
+# друкуються окремо, а exit status залишається успішним для CI-звіту.
 #
 # Використання: corpus_bench.sh КІСТОЧКА КАТАЛОГ [ПОВТОРІВ]
-
 set -eu
 
 kistochka=${1:-}
 corpus=${2:-}
-runs=${3:-3}
+runs=${3:-5}
+
+case "$runs" in
+  ''|*[!0-9]*|0)
+    echo "ПОМИЛКА: кількість повторів має бути додатним цілим числом: $runs" >&2
+    exit 2
+    ;;
+esac
 
 if [ -z "$kistochka" ] || [ ! -x "$kistochka" ]; then
   echo "SKIP: немає зібраної Кісточки ($kistochka)"
@@ -25,42 +27,67 @@ if [ -z "$corpus" ] || [ ! -d "$corpus" ]; then
 fi
 
 now_ms() {
-  # GNU date дає наносекунди; якщо ні — секунди з точністю до мілісекунд.
-  if date +%s%3N >/dev/null 2>&1; then
-    date +%s%3N
-  else
-    echo $(( $(date +%s) * 1000 ))
-  fi
+  stamp=$(date +%s%3N 2>/dev/null || true)
+  case "$stamp" in
+    ''|*[!0-9]*) echo $(( $(date +%s) * 1000 )) ;;
+    *) echo "$stamp" ;;
+  esac
+}
+
+median() {
+  # Отримує відсортований файл чисел і повертає медіану в цілих мс.
+  count=$(wc -l < "$1" | tr -d ' ')
+  lower=$(( (count + 1) / 2 ))
+  upper=$(( (count + 2) / 2 ))
+  a=$(sed -n "${lower}p" "$1")
+  b=$(sed -n "${upper}p" "$1")
+  echo $(( (a + b) / 2 ))
 }
 
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+trap 'rm -rf "$work"' EXIT HUP INT TERM
 
-total_ms=0
 files=0
 accepted=0
+stable=0
+total_median_ms=0
 
 for source in "$corpus"/*.pas; do
   [ -f "$source" ] || continue
   files=$((files + 1))
-  best=""
+  name=$(basename "$source")
+  : > "$work/samples"
   ok=0
+  failed=0
   i=0
   while [ "$i" -lt "$runs" ]; do
     start=$(now_ms)
     if "$kistochka" "$source" >"$work/out" 2>&1; then
       ok=$((ok + 1))
+    else
+      failed=$((failed + 1))
+      if [ ! -s "$work/failure" ]; then
+        {
+          echo "$name (спроба $((i + 1))/$runs)"
+          sed -n '1,5p' "$work/out"
+        } > "$work/failure"
+      fi
     fi
     end=$(now_ms)
-    ms=$((end - start))
-    if [ -z "$best" ] || [ "$ms" -lt "$best" ]; then
-      best=$ms
-    fi
+    echo $((end - start)) >> "$work/samples"
     i=$((i + 1))
   done
+  sort -n "$work/samples" > "$work/sorted"
+  med=$(median "$work/sorted")
+  min=$(sed -n '1p' "$work/sorted")
+  max=$(sed -n "${runs}p" "$work/sorted")
   [ "$ok" -gt 0 ] && accepted=$((accepted + 1))
-  total_ms=$((total_ms + best))
-  echo "$best $(basename "$source")" >>"$work/times"
+  [ "$ok" -eq "$runs" ] && stable=$((stable + 1))
+  total_median_ms=$((total_median_ms + med))
+  echo "$med $min $max $name" >> "$work/times"
+  if [ "$failed" -gt 0 ]; then
+    echo "$name: успішно $ok/$runs, відмов $failed/$runs"
+  fi
 done
 
 if [ "$files" -eq 0 ]; then
@@ -69,10 +96,15 @@ if [ "$files" -eq 0 ]; then
 fi
 
 echo "== Кісточка: корпус $corpus =="
-echo "найповільніші файли (найкращий час із $runs прогонів):"
-sort -rn "$work/times" | head -5 | while read -r ms name; do
-  echo "  $name ${ms} мс"
+echo "найповільніші файли (медіана; мінімум—максимум):"
+sort -rn "$work/times" | head -5 | while read -r med min max name; do
+  echo "  $name: ${med} мс (${min}—${max} мс)"
 done
 
-echo "CORPUS_BENCH files=$files accepted=$accepted total_ms=$total_ms runs=$runs"
-echo "::notice title=Кісточка: час на корпусі::$accepted/$files файлів, ${total_ms} мс разом (найкращий із $runs прогонів на файл)"
+if [ -s "$work/failure" ]; then
+  echo "приклад першої відмови:"
+  cat "$work/failure"
+fi
+
+echo "CORPUS_BENCH files=$files accepted=$accepted stable=$stable total_median_ms=$total_median_ms runs=$runs"
+echo "::notice title=Кісточка: час на корпусі::$stable/$files файлів стабільно прийнято; сума медіан ${total_median_ms} мс; повторів на файл $runs"
