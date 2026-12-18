@@ -411,6 +411,46 @@ begin
     AsmTokenIsWord(P, P.Current, 'finalization');
 end;
 
+{ Чи всередині дужок, що починаються з поточної '(' , є кома верхнього
+  рівня. Потрібно, щоб відрізнити список елементів сталого масиву
+  `(a, b, c)` від звичайного виразу в дужках `(a + b) * c`, коли тип
+  записано іменем, а не `array[..]` inline. }
+function ParenHoldsComma(const P: TParser): Boolean;
+var
+  I, Depth: LongInt;
+  C: Char;
+  InString: Boolean;
+begin
+  ParenHoldsComma := False;
+  if P.Current.Kind <> tkLParen then
+    Exit;
+  I := P.Current.Offset;
+  Depth := 0;
+  InString := False;
+  while I < P.Lexer.SourceLength do
+  begin
+    C := P.Lexer.Source[I];
+    if InString then
+    begin
+      if C = '''' then
+        InString := False;
+    end
+    else if C = '''' then
+      InString := True
+    else if C = '(' then
+      Inc(Depth)
+    else if C = ')' then
+    begin
+      Dec(Depth);
+      if Depth = 0 then
+        Exit;
+    end
+    else if (C = ',') and (Depth = 1) then
+      Exit(True);
+    Inc(I);
+  end;
+end;
+
 procedure ParseConstSection(var P: TParser);
 var
   NodeId, PreviousParent, DeclId, DeclPreviousParent: TAstNodeId;
@@ -429,6 +469,10 @@ begin
     begin
       IsArrayType := P.Current.Kind = tkArray;
       ParseTypeSpec(P);
+      { Іменований тип, що виявиться масивом: `TPattern = array[..]`.
+        Без цього `const X: TPattern = (0, 0, ...)` падало на комі. }
+      if not IsArrayType and (P.Current.Kind = tkEqual) then
+        IsArrayType := ParenHoldsComma(P);
     end;
     Expect(P, tkEqual);
     if IsArrayType and (P.Current.Kind = tkLParen) then
