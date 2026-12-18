@@ -175,10 +175,11 @@ end;
   Умовна компіляція, include та асемблерні директиви лишаються забороненими. }
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..8] of PChar =
+  Allowed: array[0..11] of PChar =
     ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}',
      '{$codepage UTF8}', '{$asmmode intel}',
-     '{$IFDEF CPUX86_64}', '{$ENDIF}');
+     '{$IFDEF CPUX86_64}', '{$IFDEF UNIX}', '{$ENDIF}',
+     '{$I-}', '{$I+}');
 var
   I, J: LongInt;
 begin
@@ -193,8 +194,12 @@ begin
   Result := False;
 end;
 
-{ Єдина ціль Кісточки — x86-64, тож CPUX86_64 завжди визначено, а гілка
-  {$IFDEF CPUX86_64} читається. Інша умовна компіляція лишається забороненою. }
+{ Єдина ціль Кісточки — x86-64 ELF, тож CPUX86_64 визначений
+  завжди, а UNIX — завжди на тій платформі, де Кісточка працює.
+  Обидві директиви гасяться лексером, і гілка лишається в
+  потоці: умовної компіляції як такої немає. Інші умовні
+  директиви лишаються забороненими — краще відмовити голосно,
+  ніж мовчки взяти не ту гілку. }
 function DirectiveIs(const L: TLexer; Directive: PChar): Boolean;
 var
   I: LongInt;
@@ -254,7 +259,8 @@ begin
       begin
         if IsIntelAsmModeDirective(L) then
           L.AsmModeIntel := True;
-        if DirectiveIs(L, '{$IFDEF CPUX86_64}') then
+        if DirectiveIs(L, '{$IFDEF CPUX86_64}') or
+           DirectiveIs(L, '{$IFDEF UNIX}') then
           Inc(L.IfDepth)
         else if DirectiveIs(L, '{$ENDIF}') then
           Dec(L.IfDepth);
