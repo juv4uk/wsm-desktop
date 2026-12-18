@@ -58,6 +58,6 @@ jobs:
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/koi8u-embedded-probe"
-          scripts/probe-koi8u-embedded-rtl.sh "$out"
+          bash scripts/probe-koi8u-embedded-rtl.sh "$out"
           cat "$out/unit-files.txt" >> "$GITHUB_STEP_SUMMARY"
           cat "$out/probe-results.txt" >> "$GITHUB_STEP_SUMMARY"
