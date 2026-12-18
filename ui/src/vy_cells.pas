@@ -476,10 +476,13 @@ end;
 procedure DrawKoi8UCell(var F: TFrame; X, Y: LongInt; const C: TKoi8UCell);
 var
   UnicodeCell: TCell;
+  CodePoint: Cardinal;
 begin
-  { Сирий байт лишається в TKoi8UCell. Перетворення в кодову точку —
-    тільки на межі з чинним Unicode-гліфовим рендерером. }
-  UnicodeCell.Ch := LongInt(Koi8uToCodepoint(C.Value));
+  { Сирий байт лишається в TKoi8UCell. Єдиний декодер із tools/pascal —
+    спільний koi8_u; Unicode-кодова точка існує лише на межі рендерера. }
+  if not Koi8UCodePointForByte(C.Value, CodePoint) then
+    CodePoint := $FFFD; { аварійна позначка: для KOI8-U визначені всі 256 байтів }
+  UnicodeCell.Ch := LongInt(CodePoint);
   UnicodeCell.Attr := C.Attr;
   DrawCell(F, X, Y, UnicodeCell);
 end;
