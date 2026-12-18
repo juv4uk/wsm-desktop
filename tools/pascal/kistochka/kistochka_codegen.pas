@@ -259,14 +259,6 @@ begin
     FailureOffset := Tree^.Nodes[Node].StartOffset
   else
     FailureOffset := 0;
-  { ЗОНД (тимчасово): назвати точне місце відмови. }
-  if Node >= 0 then
-    WriteLn('PROBE code=', Ord(Code), ' node=', Node,
-      ' kind=', Ord(Tree^.Nodes[Node].Kind), ' descs=', DescCount,
-      ' userTypes=', UserTypeCount)
-  else
-    WriteLn('PROBE code=', Ord(Code), ' node=-1 descs=', DescCount,
-      ' userTypes=', UserTypeCount);
 end;
 
 { ---------- байти ---------- }
