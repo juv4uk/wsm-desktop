@@ -56,7 +56,7 @@ var
   F: TFileStream;
   Utf8Value: UTF8String;
 begin
-  Utf8Value := UTF8String(Value);
+  Utf8Value := Value;
   F := TFileStream.Create(Path, fmCreate);
   try
     if Length(Utf8Value) > 0 then
@@ -102,7 +102,7 @@ begin
       'arbitrary and hidden directories are excluded from installed packages');
     Check((Length(Items) = 1) and (Items[0].Id = 'demo-1.0-0123456'),
       'only the canonical package ID is returned');
-    ExpectedUnicode := UnicodeString(UTF8String('Привіт Ґанок Їжак 1.0'));
+    ExpectedUnicode := 'Привіт Ґанок Їжак 1.0';
     Check((Length(Items) = 1) and
       (StringCodePage(Items[0].Title) = 21866),
       'package title is returned with the official KOI8-U code page tag');
