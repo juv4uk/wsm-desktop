@@ -48,11 +48,13 @@ function DeskError: string;
 implementation
 
 uses
-  vy_cells, vy_app;
+  vy_cells, vy_app, vy_layout;
 
 const
   DeskCols = 60;
   DeskRows = 10;
+  KeyboardSourceId = 'input.keyboard';
+  KeyboardActionNextLayout = 'keyboard.layout.next';
 
 var
   Me: LongInt = -1;
@@ -60,6 +62,7 @@ var
   LastRequest: LongInt = -1;
   PowerSource: TActionSource;
   PowerSourceReady: Boolean = False;
+  KeyboardSource: TActionSource;
 
 function DeskHostCapability: TPowerCapability;
 begin
@@ -135,6 +138,7 @@ var
 begin
   GridClear(G);
   GridText(G, 2, 1, 'Стіл: системні дії', AttrBold);
+  GridText(G, 2, 2, 'Розкладка клавіатури: ' + LayoutName(LayoutCur), AttrDim);
   DrawAction(G, 3, SystemActionShutdown);
   DrawAction(G, 6, SystemActionReboot);
   if (LastRequest < 0) or not AppActionAt(Me, LastRequest, Action) then
@@ -219,6 +223,59 @@ begin
   Result := True;
 end;
 
+function ExecuteKeyboardAction(OwnerContext, ActionIndex: LongInt): Boolean;
+var
+  Action: TActionSpec;
+begin
+  Result := False;
+  if (OwnerContext <> Me) or
+     not AppKronaReadAction(ActionIndex, Action) or
+     not ActionSourceEqual(Action.Source, KeyboardSource) or
+     (Action.Identifier <> KeyboardActionNextLayout) then
+    Exit;
+  LayoutToggle;
+  Result := True;
+end;
+
+function RegisterKeyboardSource: Boolean;
+var
+  Spec: TActionSpec;
+  Source: TActionSource;
+  RegErr: TActionError;
+begin
+  Result := False;
+  if not ActionSourceCreate(askDevice, KeyboardSourceId, Source, RegErr) then
+  begin
+    Err := 'джерело клавіатури некоректне: ' + RegErr;
+    Exit;
+  end;
+  Spec := Default(TActionSpec);
+  Spec.Identifier := KeyboardActionNextLayout;
+  Spec.Caption := 'Наступна розкладка';
+  Spec.Availability := aaEnabled;
+  Spec.Group := 'input';
+  Spec.Order := 10;
+  Spec.Contexts := [acDesk, acWindow];
+  if not AppKronaConnectSource(Source, [Spec], Me,
+    @ExecuteKeyboardAction, RegErr) then
+  begin
+    Err := 'дію клавіатури не під’єднано до Крони: ' + RegErr;
+    Exit;
+  end;
+  KeyboardSource := Source;
+  if not AppAddSource(Me, KeyboardSource) then
+  begin
+    Err := 'дію клавіатури не додано до проєкції Столу';
+    Exit;
+  end;
+  if not AppActionBind(Me, KeyboardActionNextLayout, 'Клавіатура', nil) then
+  begin
+    Err := AppError;
+    Exit;
+  end;
+  Result := True;
+end;
+
 function DeskRegister(const Capability: TPowerCapability): LongInt;
 var
   Specs: TSystemActionSpecs;
@@ -265,6 +322,8 @@ begin
     Err := AppError;
     Exit(-1);
   end;
+  if not RegisterKeyboardSource then
+    Exit(-1);
   Result := Me;
 end;
 
