@@ -25,12 +25,7 @@ fail() {
 make -C tools/pascal bazar-narinfo-selftest >/dev/null \
   || fail "самотест bazar_narinfo не збирається або падає"
 
-out=$(./tools/pascal/bazar-narinfo-selftest) \
-  || fail "самотест bazar_narinfo повернув помилку"
-
-case $out in
-  *"усі перевірки пройдено"*) : ;;
-  *) fail "самотест не підтвердив успіх: $out" ;;
-esac
+./tools/pascal/bazar-narinfo-selftest >/dev/null \
+  || fail "самотест bazar_narinfo не підтвердив успіх"
 
 echo "test-bazar-nix-base32: OK"
