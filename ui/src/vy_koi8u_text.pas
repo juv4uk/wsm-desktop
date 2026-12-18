@@ -1,120 +1,137 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Спільний тип внутрішнього тексту Вишні.
+  Неволодіючий байтовий зріз внутрішнього тексту Вишні.
 
-  TKoi8UText містить готові байти KOI8-U (RFC 2319). KOI8-U однобайтний:
-  один байт є однією текстовою позицією, а Length повертає кількість байтів.
+  KOI8-U — однобайтове кодування: один байт є однією текстовою позицією.
+  TKoi8UText описує вже закодований буфер KOI8-U; він НЕ володіє пам'яттю,
+  не копіює і не перекодовує байтів. Data має залишатися чинним протягом
+  усього життя зрізу. ByteLength — кількість байтів/позицій; індекси API
+  нульові.
 
-  Тип має статичну кодову сторінку CP21866. Зміна мітки через SetCodePage
-  завжди виконується з Convert=False: вона НЕ перекодовує дані. Тому
-  Koi8UTextFromBytes дозволено викликати лише для байтів, які вже є KOI8-U.
-  Перетворення з UTF-8 та інших зовнішніх кодувань належить окремому
-  строгому кодеку/адаптеру; не покладайтеся на неявне перетворення FPC RTL.
+  Такий запис придатний для хостової Вишні та freestanding-ядра: немає
+  керованих рядків, динамічної пам'яті, SysUtils, класів, винятків чи
+  залежності від RTL. Буфер виділяє і звільняє його власник.
 
-  Цей юніт не містить таблиці символів, не залежить від SysUtils і придатний
-  для спільного використання хостовою Вишнею та ядром.
+  Ідентичність профілю та його зовнішні назви визначає wsm_text_profile.
+  Таблиця Unicode↔KOI8-U та адаптери зовнішніх UTF-8 форматів живуть
+  окремо; цей зріз працює тільки з байтами й не створює власної таблиці.
 }
 unit vy_koi8u_text;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H-}{$J-}
 
 interface
 
-const
-  Koi8UCodePage = 21866;
-  Koi8UMibEnum = 2088;
-  Koi8UCharsetName = 'KOI8-U';
-  Koi8UMimeName = 'koi8-u';
-
 type
-  { Сильний тип: байти KOI8-U, а не UTF-8 або системна кодова сторінка. }
-  TKoi8UText = type AnsiString(Koi8UCodePage);
+  TKoi8UText = record
+    Data: PByte;
+    ByteLength: SizeInt;
+    Capacity: SizeInt;
+  end;
 
-{ Позначає вже закодовані байти як KOI8-U без зміни жодного байта. }
-function Koi8UTextFromBytes(const Bytes: RawByteString): TKoi8UText;
-{ Повертає ті самі байти без перекодування. Динамічна мітка CP21866 зберігається. }
-function Koi8UTextToBytes(const Value: TKoi8UText): RawByteString;
-{ Нульовий індекс; False для позиції поза межами, Value тоді дорівнює 0. }
+{ Створює зріз над наявним буфером. False для некоректних меж/вказівника;
+  у разі відмови Value скидається в порожній безпечний стан. }
+function Koi8UTextInit(out Value: TKoi8UText; Buffer: PByte;
+  ByteLength, Capacity: SizeInt): Boolean;
+{ Скидає логічну довжину, не звільняючи буфер. }
+procedure Koi8UTextClear(var Value: TKoi8UText);
+{ Читає байт за нульовим індексом. При відмові ByteValue = 0. }
 function Koi8UTextByteAt(const Value: TKoi8UText; Index: SizeInt;
   out ByteValue: Byte): Boolean;
-{ Додає один байт KOI8-U. }
-procedure Koi8UTextAppendByte(var Value: TKoi8UText; ByteValue: Byte);
-{ Додає суфікс KOI8-U без перекодування. }
-procedure Koi8UTextAppend(var Value: TKoi8UText; const Suffix: TKoi8UText);
-{ Порівнює вміст побайтно, незалежно від будь-яких зовнішніх мовних правил. }
+{ Додає один байт, якщо вистачає місткості. False — стан не змінено. }
+function Koi8UTextAppendByte(var Value: TKoi8UText;
+  ByteValue: Byte): Boolean;
+{ Додає байти іншого зрізу. Move допускає перекриття джерела й приймача. }
+function Koi8UTextAppend(var Value: TKoi8UText;
+  const Suffix: TKoi8UText): Boolean;
+{ Побайтне порівняння двох зрізів. Некоректний зріз не дорівнює жодному. }
 function Koi8UTextEqual(const Left, Right: TKoi8UText): Boolean;
 
 implementation
 
-{ Мітка CP21866 виставляється без перетворення байтів. Це потрібне після
-  операцій над порожнім рядком і для значень, що прийшли як RawByteString. }
-procedure TagAsKoi8U(var Value: TKoi8UText);
-var
-  Raw: RawByteString;
+function Koi8UTextValid(const Value: TKoi8UText): Boolean;
 begin
-  Raw := RawByteString(Value);
-  SetCodePage(Raw, Koi8UCodePage, False);
-  Value := TKoi8UText(Raw);
+  Result := (Value.ByteLength >= 0) and
+    (Value.Capacity >= Value.ByteLength) and
+    (Value.Capacity >= 0) and
+    ((Value.Capacity = 0) or (Value.Data <> nil));
 end;
 
-function Koi8UTextFromBytes(const Bytes: RawByteString): TKoi8UText;
-var
-  Raw: RawByteString;
+function Koi8UTextInit(out Value: TKoi8UText; Buffer: PByte;
+  ByteLength, Capacity: SizeInt): Boolean;
 begin
-  Raw := Bytes;
-  SetCodePage(Raw, Koi8UCodePage, False);
-  Result := TKoi8UText(Raw);
+  Value.Data := nil;
+  Value.ByteLength := 0;
+  Value.Capacity := 0;
+  Result := False;
+  if (ByteLength < 0) or (Capacity < 0) or
+     (ByteLength > Capacity) or ((Capacity > 0) and (Buffer = nil)) then
+    Exit;
+  Value.Data := Buffer;
+  Value.ByteLength := ByteLength;
+  Value.Capacity := Capacity;
+  Result := True;
 end;
 
-function Koi8UTextToBytes(const Value: TKoi8UText): RawByteString;
+procedure Koi8UTextClear(var Value: TKoi8UText);
 begin
-  Result := RawByteString(Value);
+  Value.ByteLength := 0;
 end;
 
 function Koi8UTextByteAt(const Value: TKoi8UText; Index: SizeInt;
   out ByteValue: Byte): Boolean;
 begin
   ByteValue := 0;
-  Result := (Index >= 0) and (Index < Length(Value));
+  Result := Koi8UTextValid(Value) and
+    (Index >= 0) and (Index < Value.ByteLength);
   if Result then
-    ByteValue := Ord(Value[Index + 1]);
+    ByteValue := Value.Data[Index];
 end;
 
-procedure Koi8UTextAppendByte(var Value: TKoi8UText; ByteValue: Byte);
-var
-  N: SizeInt;
+function Koi8UTextAppendByte(var Value: TKoi8UText;
+  ByteValue: Byte): Boolean;
 begin
-  N := Length(Value);
-  SetLength(Value, N + 1);
-  Value[N + 1] := AnsiChar(ByteValue);
-  TagAsKoi8U(Value);
-end;
-
-procedure Koi8UTextAppend(var Value: TKoi8UText; const Suffix: TKoi8UText);
-var
-  N, M: SizeInt;
-begin
-  N := Length(Value);
-  M := Length(Suffix);
-  if M = 0 then
-  begin
-    TagAsKoi8U(Value);
+  Result := False;
+  if not Koi8UTextValid(Value) then
     Exit;
-  end;
-  SetLength(Value, N + M);
-  Move(Suffix[1], Value[N + 1], M);
-  TagAsKoi8U(Value);
+  if Value.ByteLength >= Value.Capacity then
+    Exit;
+  Value.Data[Value.ByteLength] := ByteValue;
+  Inc(Value.ByteLength);
+  Result := True;
+end;
+
+function Koi8UTextAppend(var Value: TKoi8UText;
+  const Suffix: TKoi8UText): Boolean;
+var
+  OldLength: SizeInt;
+begin
+  Result := False;
+  if (not Koi8UTextValid(Value)) or (not Koi8UTextValid(Suffix)) then
+    Exit;
+  if Suffix.ByteLength = 0 then
+    Exit(True);
+  if (Value.ByteLength > Value.Capacity - Suffix.ByteLength) or
+     (Suffix.Data = nil) or (Value.Data = nil) then
+    Exit;
+  OldLength := Value.ByteLength;
+  Move(Suffix.Data^, Value.Data[OldLength], Suffix.ByteLength);
+  Value.ByteLength := OldLength + Suffix.ByteLength;
+  Result := True;
 end;
 
 function Koi8UTextEqual(const Left, Right: TKoi8UText): Boolean;
 var
   I: SizeInt;
 begin
-  if Length(Left) <> Length(Right) then
-    Exit(False);
-  for I := 1 to Length(Left) do
-    if Left[I] <> Right[I] then
-      Exit(False);
+  Result := False;
+  if (not Koi8UTextValid(Left)) or (not Koi8UTextValid(Right)) then
+    Exit;
+  if Left.ByteLength <> Right.ByteLength then
+    Exit;
+  for I := 0 to Left.ByteLength - 1 do
+    if Left.Data[I] <> Right.Data[I] then
+      Exit;
   Result := True;
 end;
 
