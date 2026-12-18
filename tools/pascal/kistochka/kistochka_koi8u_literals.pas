@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ áÕÄÉÔ ÔÅËÓÔÏ×ÉÈ Ì¦ÔÅÒÁÌ¦× Õ ÄÖÅÒÅÌÁÈ ÓÉÓÔÅÍÉ: ÓË¦ÌØËÉ Ú ÎÉÈ ÎÅÓÕÔØ UTF-8.
+{ Аудит текстових літералів у джерелах системи: скільки з них несуть UTF-8.
 
-  ÷ËÁÚ¦×ËÁ ×ÌÁÓÎÉËÁ #2506: ÕÓÅÒÅÄÉÎ¦ ÷ÉÛÎ¦ ÔÅËÓÔ - ÂÁÊÔÉ KOI8-U, Á UTF-8
-  ÌÉÛÁ¤ÔØÓÑ Ô¦ÌØËÉ ÎÁ ÍÅÖÁÈ ¦Ú ÚÏ×Î¦ÛÎ¦ÍÉ ÆÏÒÍÁÔÁÍÉ. ëÏÍÅÎÔÁÒ¦ Ê ÄÏËÕÍÅÎÔÉ
-  ÃÅ ÎÅ ÓÔÏÓÕ¤ÔØÓÑ, ÔÏÍÕ ÒÁÈÕ¤ÍÏ ÎÅ "ÒÑÄËÉ Ú ËÉÒÉÌÉÃÅÀ", Á ÓÁÍÅ ×Í¦ÓÔ
-  ÒÑÄËÏ×ÉÈ Ì¦ÔÅÒÁÌ¦×: §ÈÎ¦ ÂÁÊÔÉ ÐÏÔÒÁÐÌÑÀÔØ × ÏÂÒÁÚ ¦ × ÐÏÒ¦×ÎÑÎÎÑ Ú FPC.
+  Вказівка власника #2506: усередині Вишні текст — байти KOI8-U, а UTF-8
+  лишається тільки на межах із зовнішніми форматами. Коментарі й документи
+  це не стосується, тому рахуємо не «рядки з кирилицею», а саме вміст
+  рядкових літералів: їхні байти потрапляють в образ і в порівняння з FPC.
 
-  ìÅËÓÅÒ ë¦ÓÔÏÞËÉ ×ÖÅ ÚÎÁ¤, ÄÅ ÒÑÄÏË, Á ÄÅ ËÏÍÅÎÔÁÒ ÞÉ ÁÐÏÓÔÒÏÆ Õ ÓÌÏ×¦
-  ("¦Í'Ñ"), ÔÏÍÕ ÞÕÖÉÊ ÓËÁÎÅÒ ÔÕÔ ÎÅ ÐÏÔÒ¦ÂÅÎ - ÃÅ ¦ ¤ Ú×¦ÒËÁ ÎÁÛÉÍ ÖÅ
-  ÌÅËÓÅÒÏÍ.
+  Лексер Кісточки вже знає, де рядок, а де коментар чи апостроф у слові
+  («ім'я»), тому чужий сканер тут не потрібен — це і є звірка нашим же
+  лексером.
 
-  äÒÕË: ÐÏ ÏÄÎÏÍÕ ÒÑÄËÕ ÎÁ ÆÁÊÌ ¦Ú ÎÅÎÕÌØÏ×ÉÍ ÞÉÓÌÏÍ, ÐÏÔ¦Í Ð¦ÄÓÕÍÏË
-  `KOI8U_LITERALS files=N literals=M sequences=K`. ëÏÄ ×ÉÈÏÄÕ 0 ÚÁ×ÖÄÉ:
-  ÃÅ ×ÉÍ¦Ò, Á ÎÅ ÇÅÊÔ. çÅÊÔ - `scripts/check-koi8u-literals.sh`. }
+  Друк: по одному рядку на файл із ненульовим числом, потім підсумок
+  `KOI8U_LITERALS files=N literals=M sequences=K`. Код виходу 0 завжди:
+  це вимір, а не гейт. Гейт — `scripts/check-koi8u-literals.sh`. }
 {$mode objfpc}{$H+}
 program kistochka_koi8u_literals;
 
@@ -35,7 +35,7 @@ begin
   IsUtf8Tail := (B >= $80) and (B <= $BF);
 end;
 
-{ ì¦ÞÉÔØ UTF-8 ÐÏÓÌ¦ÄÏ×ÎÏÓÔ¦ ×ÓÅÒÅÄÉÎ¦ ÏÄÎÏÇÏ ÒÑÄËÏ×ÏÇÏ Ì¦ÔÅÒÁÌÁ. }
+{ Лічить UTF-8 послідовності всередині одного рядкового літерала. }
 function CountSequences(const Text: AnsiString; Start, Count: LongInt): LongInt;
 var
   I, Found: LongInt;
@@ -74,7 +74,7 @@ begin
       Free;
     end;
   except
-    WriteLn('SKIP: ÎÅ ÞÉÔÁ¤ÔØÓÑ ', Path);
+    WriteLn('SKIP: не читається ', Path);
     Exit;
   end;
 
@@ -101,7 +101,7 @@ begin
     Inc(LiteralsWithUtf8, InFile);
     Inc(Sequences, SequencesHere);
     if Verbose then
-      WriteLn(Format('  %-52s Ì¦ÔÅÒÁÌ¦× %d, ÐÏÓÌ¦ÄÏ×ÎÏÓÔÅÊ %d', [Path, InFile, SequencesHere]));
+      WriteLn(Format('  %-52s літералів %d, послідовностей %d', [Path, InFile, SequencesHere]));
   end;
 end;
 
@@ -138,13 +138,13 @@ begin
       WalkDir(ExcludeTrailingPathDelimiter(ParamStr(I)))
     else
     begin
-      WriteLn('ðïíéìëá: ÎÅÍÁ¤ ËÁÔÁÌÏÇÕ ', ParamStr(I));
+      WriteLn('ПОМИЛКА: немає каталогу ', ParamStr(I));
       Halt(2);
     end;
   end;
   if ParamCount = 0 then
   begin
-    WriteLn('÷ÉËÏÒÉÓÔÁÎÎÑ: kistochka-koi8u-literals [--quiet] ëáôáìïç [ëáôáìïç ...]');
+    WriteLn('Використання: kistochka-koi8u-literals [--quiet] КАТАЛОГ [КАТАЛОГ ...]');
     Halt(2);
   end;
   WriteLn(Format('KOI8U_LITERALS files=%d literals=%d sequences=%d',

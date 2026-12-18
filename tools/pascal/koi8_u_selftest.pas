@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ðÅÒÅ×¦ÒÑ¤ ÀÎ¦Ô koi8_u ÐÒÏÔÉ ÅÔÁÌÏÎÎÏ§ ÔÁÂÌÉÃ¦: ÕÓ¦ 256 ÂÁÊÔ¦×,
-  Á ÎÅ ×ÉÂ¦ÒËÕ. ÷ÖÉÔÏË: koi8_u_selftest åôáìïî. }
+{ Перевіряє юніт koi8_u проти еталонної таблиці: усі 256 байтів,
+  а не вибірку. Вжиток: koi8_u_selftest ЕТАЛОН. }
 program koi8_u_selftest;
 {$mode objfpc}{$H-}
 uses koi8_u, SysUtils;
@@ -12,7 +12,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('×ÖÉÔÏË: koi8_u_selftest åôáìïî');
+    WriteLn('вжиток: koi8_u_selftest ЕТАЛОН');
     Halt(2);
   end;
   Assign(F, ParamStr(1));
@@ -29,11 +29,11 @@ begin
     begin
       Inc(bad);
       if bad <= 3 then
-        WriteLn('ÒÏÚÂ¦ÖÎ¦ÓÔØ: ÂÁÊÔ ', B, ' -> $', HexStr(Koi8uToCodepoint(Byte(B)), 4), ', ÅÔÁÌÏÎ $', HexStr(C, 4));
+        WriteLn('розбіжність: байт ', B, ' -> $', HexStr(Koi8uToCodepoint(Byte(B)), 4), ', еталон $', HexStr(C, 4));
     end;
   end;
   Close(F);
-  WriteLn('ÐÅÒÅ×¦ÒÅÎÏ ', n, ', ÒÏÚÂ¦ÖÎÏÓÔÅÊ ', bad);
+  WriteLn('перевірено ', n, ', розбіжностей ', bad);
   if (n = 256) and (bad = 0) then Halt(0);
   Halt(1);
 end.
