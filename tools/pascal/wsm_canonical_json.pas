@@ -1,16 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п п╟п╫п╬п╫я√я┤п╫п╦п╧ JSON: п╢п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫п╟ я│п╣я─я√п╟п╩я√п╥п╟я├я√я▐ п╢п╩я▐ я┘п╣я┬я┐п╡п╟п╫п╫я▐.
+{ Канон╕чний JSON: детерм╕нована сер╕ал╕зац╕я для хешування.
 
-  п▓я√п╢п©п╬п╡я√п╢п╫п╦п╨ canonical_json я√п╥ wsm_install/plan.py:
+  В╕дпов╕дник canonical_json ╕з wsm_install/plan.py:
     json.dumps(v, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
-  п╒п╬п╠я┌п╬: п╨п╩я▌я┤я√ п╡я√п╢я│п╬я─я┌п╬п╡п╟п╫я√, п╠п╣п╥ п©я─п╬п╠я√п╩я√п╡, п╨п╦я─п╦п╩п╦я├я▐ п╧п╢п╣ я▐п╨ UTF-8
-  (п╟ п╫п╣ \uXXXX), true/false/null п╪п╟п╩п╦п╪п╦ п╩я√я┌п╣я─п╟п╪п╦.
+  Тобто: ключ╕ в╕дсортован╕, без проб╕л╕в, кирилиця йде як UTF-8
+  (а не \uXXXX), true/false/null малими л╕терами.
 
-  п²п╟п╡я√я┴п╬: п╬п╢п╫п╟п╨п╬п╡п╦п╧ п╡я┘я√п╢ п╪я┐я│п╦я┌я▄ п╢п╟я┌п╦ п╬п╢п╫п╟п╨п╬п╡п╦п╧ я─я▐п╢п╬п╨, я√п╫п╟п╨я┬п╣ я┘п╣я┬я√
-  п©п╩п╟п╫я┐ я√п╫я│я┌п╟п╩я▐я├я√я≈ я─п╬п╥я√п╧п╢я┐я┌я▄я│я▐ п╪я√п╤ Python я√ FPC.
+  Нав╕що: однаковий вх╕д мусить дати однаковий рядок, ╕накше хеш╕
+  плану ╕нсталяц╕╖ роз╕йдуться м╕ж Python ╕ FPC.
 
-  п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-canonical-json --selftest }
+  Використання: wsm-canonical-json --selftest }
 
 program wsm_canonical_json;
 
@@ -19,7 +19,7 @@ program wsm_canonical_json;
 uses
   SysUtils, wsm_canonical;
 
-{ --- п║п╟п╪п╬я┌п╣я│я┌: п╣я┌п╟п╩п╬п╫п╦ п╥ Python --- }
+{ --- Самотест: еталони з Python --- }
 
 var
   Failures: Integer = 0;
@@ -33,8 +33,8 @@ begin
   else
   begin
     WriteLn('  FAIL  ', Name);
-    WriteLn('        п╬я┌я─п╦п╪п╟п╫п╬: ', Got);
-    WriteLn('        п╬я┤я√п╨я┐п╡п╟п╫п╬: ', Want);
+    WriteLn('        отримано: ', Got);
+    WriteLn('        оч╕кувано: ', Want);
     Inc(Failures);
   end;
 end;
@@ -42,35 +42,35 @@ end;
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-canonical-json --selftest');
+    WriteLn('Використання: wsm-canonical-json --selftest');
     Halt(2);
   end;
 
-  WriteLn('== п∙я┌п╟п╩п╬п╫п╦ Python canonical_json ==');
+  WriteLn('== Еталони Python canonical_json ==');
 
-  { п≈п╫п╟я┤п╣п╫п╫я▐ п╫п╦п╤я┤п╣ п╬я┌я─п╦п╪п╟п╫я√ п╥п╟п©я┐я│п╨п╬п╪ я│п©я─п╟п╡п╤п╫я▄п╬пЁп╬ plan.py:
+  { Значення нижче отриман╕ запуском справжнього plan.py:
       json.dumps(v, ensure_ascii=False, sort_keys=True, separators=(",", ":")) }
-  CheckEq('п©п╬я─п╬п╤п╫я√п╧ п╬п╠''я■п╨я┌', CanonicalJson('{}'), '{}');
-  CheckEq('п╨п╩я▌я┤я√ п╡я√п╢я│п╬я─я┌п╬п╡п╟п╫п╬', CanonicalJson('{"b":1,"a":2}'), '{"a":2,"b":1}');
-  CheckEq('п╨п╦я─п╦п╩п╦я├я▐ п╠п╣п╥ п╣п╨я─п╟п╫я┐п╡п╟п╫п╫я▐', CanonicalJson('{"s":"п╞"}'), '{"s":"п╞"}');
-  CheckEq('п╪п╟я│п╦п╡ п╥ null я√ true',
-    CanonicalJson('[1,"п╢п╡п╟",true,null]'), '[1,"п╢п╡п╟",true,null]');
-  CheckEq('п╡п╨п╩п╟п╢п╣п╫п╦п╧ п╬п╠''я■п╨я┌',
+  CheckEq('порожн╕й об''╓кт', CanonicalJson('{}'), '{}');
+  CheckEq('ключ╕ в╕дсортовано', CanonicalJson('{"b":1,"a":2}'), '{"a":2,"b":1}');
+  CheckEq('кирилиця без екранування', CanonicalJson('{"s":"Я"}'), '{"s":"Я"}');
+  CheckEq('масив з null ╕ true',
+    CanonicalJson('[1,"два",true,null]'), '[1,"два",true,null]');
+  CheckEq('вкладений об''╓кт',
     CanonicalJson('{"n":{"z":0,"a":[]}}'), '{"n":{"a":[],"z":0}}');
-  CheckEq('я├я√п╩п╣ п╩п╦я┬п╟я■я┌я▄я│я▐ я├я√п╩п╦п╪', CanonicalJson('{"a":1}'), '{"a":1}');
-  CheckEq('1.0 п╩п╦я┬п╟я■я┌я▄я│я▐ 1.0', CanonicalJson('{"a":1.0}'), '{"a":1.0}');
-  CheckEq('п╣п╨я│п©п╬п╫п╣п╫я┌п╟ я│я┌п╟я■ п╢я─п╬п╠п╬п╡п╦п╪', CanonicalJson('{"a":1e3}'), '{"a":1000.0}');
-  CheckEq('п╥п╡п╦я┤п╟п╧п╫п╣ п╢я─п╬п╠п╬п╡п╣', CanonicalJson('{"a":1.5}'), '{"a":1.5}');
+  CheckEq('ц╕ле лиша╓ться ц╕лим', CanonicalJson('{"a":1}'), '{"a":1}');
+  CheckEq('1.0 лиша╓ться 1.0', CanonicalJson('{"a":1.0}'), '{"a":1.0}');
+  CheckEq('експонента ста╓ дробовим', CanonicalJson('{"a":1e3}'), '{"a":1000.0}');
+  CheckEq('звичайне дробове', CanonicalJson('{"a":1.5}'), '{"a":1.5}');
   CheckEq('0.1', CanonicalJson('{"a":0.1}'), '{"a":0.1}');
-  CheckEq('п╡п╣п╩п╦п╨п╣ 1e300', CanonicalJson('{"a":1e300}'), '{"a":1e+300}');
-  CheckEq('п╪п╟п╩п╣ 1e-300', CanonicalJson('{"a":1e-300}'), '{"a":1e-300}');
+  CheckEq('велике 1e300', CanonicalJson('{"a":1e300}'), '{"a":1e+300}');
+  CheckEq('мале 1e-300', CanonicalJson('{"a":1e-300}'), '{"a":1e-300}');
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.
