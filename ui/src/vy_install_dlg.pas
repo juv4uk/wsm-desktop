@@ -677,19 +677,6 @@ begin
       Exit(True);
 end;
 
-function DialogListContains(const Dlg: TDialog;
-  const Needle: string): Boolean;
-var
-  I, J: LongInt;
-begin
-  Result := False;
-  for I := 0 to Dlg.Count - 1 do
-    if Dlg.Ctl[I].Kind = ckList then
-      for J := 0 to Dlg.Ctl[I].ItemCount - 1 do
-        if Pos(Needle, Dlg.Ctl[I].Items[J]) > 0 then
-          Exit(True);
-end;
-
 procedure EvidenceForSnapshot(const Hw: THwSnapshot;
   var Ev: TInstallerEvidence);
 begin

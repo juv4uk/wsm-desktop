@@ -169,7 +169,6 @@ function OsDiskCount: LongInt;
 function OsTicks: Int64;
 function OsTicksResult: TOsResult;
 
-procedure OsSleep(Ms: LongInt);
 
 { --- група 3: ресурси --- }
 
@@ -523,11 +522,6 @@ end;
 function OsTicksResult: TOsResult;
 begin
   Result := ImplTicksResult;
-end;
-
-procedure OsSleep(Ms: LongInt);
-begin
-  ImplSleep(Ms);
 end;
 
 function OsFileExists(const Path: string): TOsResult;
