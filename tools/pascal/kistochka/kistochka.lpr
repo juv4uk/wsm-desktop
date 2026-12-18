@@ -557,7 +557,9 @@ begin
     begin
       if (C = '*') and (I + 1 < SourceLength) and (Source[I + 1] = ')') then
       begin
-        AppendIncludeBytes(OutBuf, OutLen, @Source[I], 2);
+        AppendIncludeBytes(OutBuf, OutLen, @C, 1);
+        C := Source[I + 1];
+        AppendIncludeBytes(OutBuf, OutLen, @C, 1);
         Inc(I, 2);
         Dec(StarDepth);
         Continue;
