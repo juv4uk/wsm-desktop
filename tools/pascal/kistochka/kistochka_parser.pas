@@ -405,6 +405,16 @@ begin
           Expect(P, tkColon);
           ParseTypeSpec(P);
         end;
+        { Конвенція виклику в процедурному типі: `T = function(...): B; cdecl;`
+          Тіло не генерується, тож директива лише позначає підпис —
+          межу сумісності перевіряє ProceduralDesc. }
+        if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) and
+           AsmTokenIsWord(P, P.Current, 'cdecl') then
+        begin
+          P.Ast^.Nodes[NodeId].Value :=
+            P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_CDECL;
+          Advance(P);
+        end;
       end;
 
     tkIdentifier:
@@ -530,6 +540,19 @@ begin
       Advance(P);
     ParseTypeSpec(P);
     Expect(P, tkSemicolon);
+    { `T = function(...): B; cdecl;` — конвенція після крапки з комою,
+      як пише FPC. Позначаємо вузол типу; межу сумісності перевіряє
+      ProceduralDesc. }
+    if (not P.Failed) and (P.Ast <> nil) and
+       AsmTokenIsWord(P, P.Current, 'cdecl') and
+       (P.Ast^.Nodes[DeclId].LastChild >= 0) then
+    begin
+      P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value :=
+        P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value or
+        KISTOCHKA_ROUTINE_CDECL;
+      Advance(P);
+      Expect(P, tkSemicolon);
+    end;
     AstLeave(P, DeclId, DeclPreviousParent);
   end;
   AstLeave(P, NodeId, PreviousParent);
