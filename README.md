@@ -98,6 +98,7 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 | Консоль, serial і recovery — три різні речі | [ADR 0038](docs/decisions/0038-console-serial-recovery.md) |
 | Межі POSIX і WASI в хост-шарі | [ADR 0037](docs/decisions/0037-posix-wasi-boundaries.md) |
 | Кодування тексту системи — KOI8-U | [Карта міграції](docs/encoding/KOI8U-MIGRATION-MAP.md) |
+| Інструменти міряння KOI8-U | [tools/encoding](tools/encoding/README.md) |
 | Коли база підмножини Паскаля може зрости | [ADR 0041](docs/decisions/0041-subset-ratchet-growth.md) |
 | Підмножина Pascal, якою пишемо UI | [PASCAL-SUBSET](docs/PASCAL-SUBSET.md) |
 
