@@ -100,7 +100,7 @@ begin
   CheckRejected('висота понад межу', 'S 80 31', Surface);
   CheckRejected('рядок за нижньою межею', 'R 3 0 1 43:00000000', Surface);
   CheckRejected('стовпець за правою межею', 'R 0 4 1 43:00000000', Surface);
-  CheckRejected('в╕д'╓мна к╕льк╕сть кл╕тинок', 'R 0 0 -1', Surface);
+  CheckRejected('в╕д''╓мна к╕льк╕сть кл╕тинок', 'R 0 0 -1', Surface);
   CheckRejected('обр╕заний рядок без кл╕тинки', 'R 0 0 1', Surface);
   CheckRejected('не hex код кл╕тинки', 'R 0 0 1 GG:00000000', Surface);
   CheckRejected('не hex атрибут', 'R 0 0 1 41:0000000Z', Surface);

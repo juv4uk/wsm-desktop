@@ -50,7 +50,7 @@ begin
   Err := Fs.ReadHead('/a.txt', 1000, Text);
   Check('читання файла без помилки', Err = '', Err);
   Check('вм╕ст непорожн╕й', Text <> '');
-  Check('вм╕ст згаду╓ ╕м'я', Pos('/a.txt', Text) > 0);
+  Check('вм╕ст згаду╓ ╕м''я', Pos('/a.txt', Text) > 0);
 
   Err := Fs.ReadHead('/a.txt', 5, Text);
   Check('обмеження довжини без помилки', Err = '', Err);
@@ -75,10 +75,10 @@ begin
 
   Check('перейменування працю╓', Fs.Move('/a.txt', '/b.txt'));
   Check('старого ╕мен╕ нема╓', not Fs.Exists('/a.txt'));
-  Check('нове ╕м'я ╕сну╓', Fs.Exists('/b.txt'));
+  Check('нове ╕м''я ╕сну╓', Fs.Exists('/b.txt'));
 
   Fs.AddFile('/c.txt', 10);
-  Check('перейменування на зайняте ╕м'я в╕дхиля╓ться',
+  Check('перейменування на зайняте ╕м''я в╕дхиля╓ться',
     not Fs.Move('/b.txt', '/c.txt'));
   Check('джерело лишилось', Fs.Exists('/b.txt'));
 

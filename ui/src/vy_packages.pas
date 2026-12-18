@@ -232,7 +232,7 @@ begin
   L := DlgList(PackageDialog, 8, 17, 336, 64);
   DlgLabel(PackageDialog, 8, 84, 'Файл NAR для встановлення:');
   DlgField(PackageDialog, 8, 94, 336, '');
-  DlgLabel(PackageDialog, 8, 109, 'NAR для додатково╖ перев╕рки (необов'язково):');
+  DlgLabel(PackageDialog, 8, 109, 'NAR для додатково╖ перев╕рки (необов''язково):');
   DlgField(PackageDialog, 8, 119, 336, '');
   DlgCheck(PackageDialog, 8, 134, 'П╕дтверджую вилучення вибраного пакета', False);
   DlgButton(PackageDialog, 8, 149, 62, 'Встановити', PackagesActionInstall, False);

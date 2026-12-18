@@ -20,7 +20,7 @@ begin
   Check('нижче меж╕ - в╕дмова', not SpaceScaleValid(SpaceScaleMin - 1));
   Check('вище меж╕ - в╕дмова', not SpaceScaleValid(SpaceScaleMax + 1));
   Check('нуль - в╕дмова', not SpaceScaleValid(0));
-  Check('в╕д'╓мний - в╕дмова', not SpaceScaleValid(-SpaceScaleOne));
+  Check('в╕д''╓мний - в╕дмова', not SpaceScaleValid(-SpaceScaleOne));
 end;
 
 procedure TestMakeFailClosed;
@@ -41,7 +41,7 @@ begin
   SpaceMake(0, 0, SpaceScaleOne, C);
   Check('центр у нуль', SpaceWorldToScreen(C, 0, 0, SX, SY) and (SX = 0) and (SY = 0));
   Check('додатн╕ координати', SpaceWorldToScreen(C, 10, 20, SX, SY) and (SX = 10) and (SY = 20));
-  Check('в╕д'╓мн╕ координати', SpaceWorldToScreen(C, -10, -20, SX, SY) and (SX = -10) and (SY = -20));
+  Check('в╕д''╓мн╕ координати', SpaceWorldToScreen(C, -10, -20, SX, SY) and (SX = -10) and (SY = -20));
   Check('зсув камери враховано',
     SpaceWorldToScreen(C, 0, 0, SX, SY));
   SpaceMake(100, 200, SpaceScaleOne, C);

@@ -59,7 +59,7 @@ begin
     поставити не╕снуючий режим. }
   Reset;
   DockApply(-1, -1, 1);
-  Check('в╕д'╓мн╕ не прийнято',
+  Check('в╕д''╓мн╕ не прийнято',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 

@@ -197,9 +197,9 @@ begin
   if (Path = '') or (Length(Path) > 1024) then
     Exit('неприпустимий шлях журналу');
   if not SafeIdentifier(Entry.Profile) then
-    Exit('неприпустиме ╕м'я проф╕лю');
+    Exit('неприпустиме ╕м''я проф╕лю');
   if not SafeIdentifier(Entry.Tool) then
-    Exit('неприпустиме ╕м'я ╕нструмента');
+    Exit('неприпустиме ╕м''я ╕нструмента');
 
   Result := AuditSanitizeJson(Entry.ArgumentsJson, SafeArgs);
   if Result <> '' then
@@ -210,7 +210,7 @@ begin
   try
     ArgsData := GetJSON(SafeArgs);
     if (ArgsData = nil) or (ArgsData.JSONType <> jtObject) then
-      Exit('аргументи ╕нструмента мають бути JSON-об'╓ктом');
+      Exit('аргументи ╕нструмента мають бути JSON-об''╓ктом');
 
     Result := AuditSanitizeJson(Entry.ResultJson, SafeResult);
     if Result <> '' then

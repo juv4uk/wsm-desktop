@@ -266,7 +266,7 @@ begin
   D := Dialog(Wm);
   Check('Bazar заре╓стровано як системну програму Крони',
     AppDeclared(AppPackages) and (AppTitle(AppPackages) = 'Bazar'));
-  Check('п'ять команд читаються без mutable pointer',
+  Check('п''ять команд читаються без mutable pointer',
     AppActionSnapshot(AppPackages, Registry) and (Registry.Count = 5));
   Check('в╕кно Bazar ма╓ власний AppId ╕ власне меню',
     (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].AppId = AppPackages) and
@@ -391,7 +391,7 @@ begin
   Check('кл╕к по прапорцю прийнято', Click(Wm, 10, 136));
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check('прапорець прив'язано до першого пакета', DlgChecked(D^, 6));
+  Check('прапорець прив''язано до першого пакета', DlgChecked(D^, 6));
   D^.Ctl[1].Sel := 1;
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
@@ -402,7 +402,7 @@ begin
   Check('повторне п╕дтвердження прийнято', Click(Wm, 10, 136));
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check('п╕дтвердження знову прив'язано до вибраного пакета',
+  Check('п╕дтвердження знову прив''язано до вибраного пакета',
     DlgChecked(D^, 6));
   FailRemove := True;
   Check('кл╕к по "Вилучити" з п╕дтвердженням прийнято', Click(Wm, 76, 151));

@@ -45,10 +45,10 @@ begin
   end;
 
   WriteLn('== JoinPath ==');
-  CheckEq('кор╕нь ╕ ╕м'я', JoinPath('/', 'x'), '/x');
-  CheckEq('тека й ╕м'я', JoinPath('/a', 'x'), '/a/x');
+  CheckEq('кор╕нь ╕ ╕м''я', JoinPath('/', 'x'), '/x');
+  CheckEq('тека й ╕м''я', JoinPath('/a', 'x'), '/a/x');
   CheckEq('порожня тека', JoinPath('', 'x'), '/x');
-  CheckEq('порожн╓ ╕м'я', JoinPath('/a', ''), '/a/');
+  CheckEq('порожн╓ ╕м''я', JoinPath('/a', ''), '/a/');
   Check('подв╕йного слеша нема╓ на простому вход╕',
     Pos('//', JoinPath('/a', 'x')) = 0);
 
@@ -61,12 +61,12 @@ begin
     (ParentPath('/a/b') = '/a') and (ParentPath('/x/y/z') = '/x/y'));
 
   WriteLn('== BaseName ==');
-  CheckEq('╕м'я з глибокого шляху', BaseName('/a/b'), 'b');
-  CheckEq('╕м'я однор╕вневого', BaseName('/a'), 'a');
+  CheckEq('╕м''я з глибокого шляху', BaseName('/a/b'), 'b');
+  CheckEq('╕м''я однор╕вневого', BaseName('/a'), 'a');
   CheckEq('кор╕нь без ╕мен╕', BaseName('/'), '');
   CheckEq('порожн╕й шлях', BaseName(''), '');
-  CheckEq('в╕дносне ╕м'я', BaseName('a'), 'a');
-  CheckEq('хвостовий слеш не робить ╕м'я порожн╕м', BaseName('a/b/'), 'b');
+  CheckEq('в╕дносне ╕м''я', BaseName('a'), 'a');
+  CheckEq('хвостовий слеш не робить ╕м''я порожн╕м', BaseName('a/b/'), 'b');
   CheckEq('два хвостов╕ слеш╕', BaseName('a/b//'), 'b');
   CheckEq('кор╕нь ╕з слешами', BaseName('//'), '');
   CheckEq('глибокий шлях з╕ слешем', BaseName('/x/y/z/'), 'z');
@@ -111,7 +111,7 @@ begin
   Check('тека з файлом не порожня', not PanelIsEmpty(P));
   P.Count := 2;
   Check('тека з двома записами не порожня', not PanelIsEmpty(P));
-  CheckEq('порожн╓ ╕м'я з хвостовим слешем', JoinPath('a/', ''), 'a/');
+  CheckEq('порожн╓ ╕м''я з хвостовим слешем', JoinPath('a/', ''), 'a/');
 
   WriteLn('== Межов╕ випадки (╕нфо, без провалу) ==');
   WriteLn('  (╕нфо) ParentPath(''a/b'')     = "', ParentPath('a/b'), '"');
