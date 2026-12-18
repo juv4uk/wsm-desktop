@@ -2774,11 +2774,24 @@ begin
   Land(Done);
 end;
 
-{ Вузол — конструктор множини [a, b], можливо загорнутий в обгортку виразу. }
+{ Вузол — конструктор множини [a, b], можливо загорнутий в обгортку виразу.
+
+  Сам конструктор — це akExpression з OperatorCode = tkLBracket; його діти —
+  елементи, тож обхід по LastChild ішов повз нього до останнього елемента і
+  завжди повертав False. Через це згортка TryConst не бачила конструктора і
+  рахувала [kA] + [kB] як 1 + 2: тихо неправильний образ. Індексація сюди не
+  потрапляє — вона має власний вид akIndexExpression. }
 function IsSetLiteralNode(Node: TAstNodeId): Boolean;
 begin
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+  begin
+    if Tree^.Nodes[Node].OperatorCode = Ord(tkLBracket) then
+    begin
+      IsSetLiteralNode := True;
+      Exit;
+    end;
     Node := Tree^.Nodes[Node].LastChild;
+  end;
   IsSetLiteralNode := (Node >= 0) and (Tree^.Nodes[Node].Kind = akSetLiteral);
 end;
 
@@ -2830,9 +2843,32 @@ begin
   if IsSetDesc(L.Desc) or IsSetDesc(R.Desc) or
      IsSetLiteralNode(Left) or IsSetLiteralNode(Right) then
   begin
-    { + - * над множинами у FPC — це побітові or / and / and not. Поки не
-      реалізовано, відмовляємо: інакше [kA] + [kA] дало б маску 2, тобто
-      [kB], і компілятор сказав би «зібралося». Порівняння лишаємо. }
+    { + - * над множинами у FPC — це побітові or / and / and not над маскою.
+      Операнди вже в rax і rcx. }
+    if (Op = Ord(tkPlus)) or (Op = Ord(tkMinus)) or (Op = Ord(tkStar)) then
+    begin
+      if IsSetDesc(L.Desc) and IsSetDesc(R.Desc) and (L.Desc <> R.Desc) then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+      if Op = Ord(tkPlus) then
+        Emit3($48, $09, $C8)             { or rax, rcx }
+      else if Op = Ord(tkStar) then
+        Emit3($48, $21, $C8)             { and rax, rcx }
+      else
+      begin
+        Emit3($48, $F7, $D1);            { not rcx }
+        Emit3($48, $21, $C8);            { and rax, rcx }
+      end;
+      if IsSetDesc(L.Desc) then
+        Result := ExprOfDesc(L.Desc)
+      else if IsSetDesc(R.Desc) then
+        Result := ExprOfDesc(R.Desc)
+      else
+        Result := ExprOfType(ttLongWord);
+      Exit;
+    end;
     if not IsComparison(Op) then
     begin
       Fail(ceUnsupported, Node);
