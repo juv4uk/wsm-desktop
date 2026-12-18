@@ -20,8 +20,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: koi8u-embedded-rtl-${{ github.ref }}
-  cancel-in-progress: false
+  group: koi8u-embedded-rtl-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   probe:
