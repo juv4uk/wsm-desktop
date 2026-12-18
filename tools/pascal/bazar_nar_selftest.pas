@@ -68,6 +68,9 @@ var
   Index: LongInt;
   SameBytes: Boolean;
 begin
+  { Select the standard FPC conversion code page explicitly; do not use host locale. }
+  SetMultiByteConversionCodePage(Koi8UCodePage);
+
   { Use the registered FPC RTL mapping, not a local KOI8-U table. }
   SetLength(Payload, Length(ExpectedBytes));
   for Index := 0 to High(ExpectedBytes) do
