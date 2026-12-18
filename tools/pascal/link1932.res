@@ -1,0 +1,71 @@
+SEARCH_DIR("/usr/lib/x86_64-linux-gnu/")
+SEARCH_DIR("/lib64/")
+SEARCH_DIR("/lib/")
+SEARCH_DIR("/usr/lib64/")
+SEARCH_DIR("/usr/lib/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fpmkunit/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-web/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/uuid/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/regexpr/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-console/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/paszlib/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-image/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-db/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-pdf/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-js/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-unicode/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-passrc/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/libtar/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-sdo/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-fpcunit/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-registry/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-net/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/pasjpeg/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-res/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/ncurses/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-extra/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-process/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-sound/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-stl/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-extra/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-objpas/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-async/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl-generics/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/hash/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-base/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/x11/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-json/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/fcl-xml/")
+SEARCH_DIR("/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/")
+INPUT(
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/si_prc.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/abitag.o
+bazar_sha256_selftest.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/system.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/objpas.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/sysutils.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/classes.o
+bazar_sha256.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/linux.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/unix.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/errors.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/sysconst.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/unixtype.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/baseunix.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/unixutil.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/types.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/typinfo.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/rtlconsts.o
+/scratch/work/fpcroot2/usr/lib/x86_64-linux-gnu/fpc/3.2.2/units/x86_64-linux/rtl/math.o
+)
+SECTIONS
+{
+  .fpcdata           :
+  {
+    KEEP (*(.fpc .fpc.n_version .fpc.n_links))
+  }
+  .threadvar : { *(.threadvar .threadvar.* .gnu.linkonce.tv.*) }
+}
+INSERT AFTER .data;
