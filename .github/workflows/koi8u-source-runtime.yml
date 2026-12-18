@@ -41,15 +41,34 @@ jobs:
           sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl
           test "$(fpc -iV)" = "3.2.2"
 
-      - name: Compile and execute the KOI8-U source file
+      - name: Fetch and pin the upstream KOI8-U compiler map
         shell: bash
         run: |
           set -euo pipefail
+          map_dir="$RUNNER_TEMP/fpc-koi8u-map-3.2.2"
+          mkdir -p "$map_dir"
+          curl --fail --location --silent --show-error --retry 3 \
+            -o "$map_dir/upstream-koi8-u.txt" \
+            "https://gitlab.com/freepascal.org/fpc/source/-/raw/0d122c49534b480be9284c21bd60b53d99904346/rtl/ucmaps/koi8-u.txt"
+          printf '%s  %s\n' \
+            "854bad6ab67c3644c7b60758cff3d0f30eb54dc45a354c3e5ce470da4015f042" \
+            "$map_dir/upstream-koi8-u.txt" | sha256sum -c
+          cp "$map_dir/upstream-koi8-u.txt" "$map_dir/21866.txt"
+
+      - name: Compile and execute the physical KOI8-U source
+        shell: bash
+        run: |
+          set -euo pipefail
+          map_dir="$RUNNER_TEMP/fpc-koi8u-map-3.2.2"
           out="$RUNNER_TEMP/koi8u-source-3.2.2"
           mkdir -p "$out"
-          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
-            -o"$out/koi8u_source_runtime" \
-            tools/pascal/tests/koi8u_source_runtime.pas
+          (
+            cd "$map_dir"
+            fpc -Fm21866 -Fc21866 -O2 -Mobjfpc -Sh \
+              -FU"$out" -FE"$out" \
+              -o"$out/koi8u_source_runtime" \
+              "$GITHUB_WORKSPACE/tools/pascal/tests/koi8u_source_runtime.pas"
+          )
           "$out/koi8u_source_runtime" | tee "$out/run.log"
           grep -qx 'KOI8U_SOURCE_RUNTIME_PASS' "$out/run.log"
 
@@ -69,14 +88,33 @@ jobs:
           set -euo pipefail
           test "$(fpc -iV)" = "3.3.1"
 
-      - name: Compile and execute the KOI8-U source file
+      - name: Fetch and pin the upstream KOI8-U compiler map
         shell: bash
         run: |
           set -euo pipefail
+          map_dir="$RUNNER_TEMP/fpc-koi8u-map-3.3.1"
+          mkdir -p "$map_dir"
+          curl --fail --location --silent --show-error --retry 3 \
+            -o "$map_dir/upstream-koi8-u.txt" \
+            "https://gitlab.com/freepascal.org/fpc/source/-/raw/9f09d0a4273d3a5430196b8404a32978938af0c1/rtl/ucmaps/koi8-u.txt"
+          printf '%s  %s\n' \
+            "854bad6ab67c3644c7b60758cff3d0f30eb54dc45a354c3e5ce470da4015f042" \
+            "$map_dir/upstream-koi8-u.txt" | sha256sum -c
+          cp "$map_dir/upstream-koi8-u.txt" "$map_dir/21866.txt"
+
+      - name: Compile and execute the physical KOI8-U source
+        shell: bash
+        run: |
+          set -euo pipefail
+          map_dir="$RUNNER_TEMP/fpc-koi8u-map-3.3.1"
           out="$RUNNER_TEMP/koi8u-source-3.3.1"
           mkdir -p "$out"
-          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
-            -o"$out/koi8u_source_runtime" \
-            tools/pascal/tests/koi8u_source_runtime.pas
+          (
+            cd "$map_dir"
+            fpc -Fm21866 -Fc21866 -O2 -Mobjfpc -Sh \
+              -FU"$out" -FE"$out" \
+              -o"$out/koi8u_source_runtime" \
+              "$GITHUB_WORKSPACE/tools/pascal/tests/koi8u_source_runtime.pas"
+          )
           "$out/koi8u_source_runtime" | tee "$out/run.log"
           grep -qx 'KOI8U_SOURCE_RUNTIME_PASS' "$out/run.log"
