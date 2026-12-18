@@ -36,6 +36,7 @@ const
   EditorCmdCancelBuild = CmdAppBase + 12;
   EditorCmdRun = CmdAppBase + 13;
   EditorCmdBuildK = CmdAppBase + 20;     { «Кісточка → Зібрати» }
+  EditorCmdDiagram = CmdAppBase + 22;    { «Вигляд → Діаграма Вірта» }
   EditorCmdRunK = CmdAppBase + 21;       { «Кісточка → Зібрати й запустити» }
   EditorDiagMax = 64;
   EditorDiagPaneRows = 8;
@@ -99,7 +100,7 @@ procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
 implementation
 
 uses
-  vy_text, vy_app;
+  vy_text, vy_app, vy_wirth;
 
 type
   TEditorSession = record
@@ -126,6 +127,10 @@ type
     OutputCount, OutputTotal: LongInt;
     PendingGotoPath: string;
     PendingGotoLine, PendingGotoColumn: LongInt;
+    { Вікно діаграми Вірта: власна сітка, бо панель діагностики
+      типізована під TFpcDiagnostic і діаграму туди не покладеш. }
+    DiagramGrid: TCellGrid;
+    DiagramShown: Boolean;
   end;
 
 var
@@ -227,6 +232,7 @@ begin
   AppCommand(E, 'editor.build', 'Файл', 'Зібрати', 'f9', EditorCmdBuild);
   AppCommand(E, 'editor.run', 'Файл', 'Запустити', 'ctrl+f9', EditorCmdRun);
   AppCommand(E, 'editor.stop', 'Файл', 'Зупинити', '', EditorCmdCancelBuild);
+  AppCommand(E, 'editor.diagram', 'Вигляд', 'Діаграма Вірта', '', EditorCmdDiagram);
   AppCommand(E, 'editor.kistochka-build', 'Кісточка', 'Зібрати Кісточкою', 'shift+f9', EditorCmdBuildK);
   AppCommand(E, 'editor.kistochka-run', 'Кісточка', 'Запустити Кісточкою', 'ctrl+shift+f9', EditorCmdRunK);
   AppCommand(E, 'editor.undo', 'Правка', 'Скасувати', 'ctrl+z', EditorCmdUndo);
@@ -1019,6 +1025,92 @@ begin
   EditInsert(Session.Buffer, S);
 end;
 
+{ Слово під курсором: літери, цифри й підкреслення. }
+function EditorWordAtCursor: string;
+var
+  LineText, Word: string;
+  LineNo, Col, I, First, Last, Count: LongInt;
+begin
+  Result := '';
+  Count := EditLineCount(Session.Buffer);
+  LineNo := Session.Buffer.Cursor.Line;
+  if (Count < 1) or (LineNo < 1) or (LineNo > Count) then
+    Exit;
+  LineText := EditLineText(Session.Buffer, LineNo);
+  if LineText = '' then
+    Exit;
+  Col := Session.Buffer.Cursor.Col;
+  if Col < 1 then
+    Col := 1;
+  if Col > Length(LineText) then
+    Col := Length(LineText);
+  First := Col;
+  while (First > 1) and (LineText[First - 1] > ' ') do
+    Dec(First);
+  Last := Col;
+  while (Last < Length(LineText)) and (LineText[Last + 1] > ' ') do
+    Inc(Last);
+  Word := '';
+  for I := First to Last do
+    if (LineText[I] >= 'A') or (LineText[I] = '_') or (LineText[I] >= 'a') then
+      Word := Word + LineText[I];
+  Result := Word;
+end;
+
+{ Показує діаграму Вірта для слова під курсором в окремому вікні.
+  Панель діагностики не годиться: вона типізована під TFpcDiagnostic. }
+procedure EditorShowDiagram(var Wm: TWm; var Damage: TRegion);
+var
+  Word, Rule, Diagram: string;
+  Table: TWirthTable;
+  Lines: array[0..2] of string;
+  I, Row, Limit: LongInt;
+begin
+  Word := EditorWordAtCursor;
+  if Word = '' then
+  begin
+    Session.Status := 'Поставте курсор на слово мови';
+    Exit;
+  end;
+  Rule := WirthRuleForKeyword(Word);
+  if Rule = '' then
+  begin
+    Session.Status := '«' + Word + '» не має діаграми';
+    Exit;
+  end;
+  WirthInit(Table);
+  Diagram := WirthFind(Table, Rule);
+  if Diagram = '' then
+  begin
+    Session.Status := 'Діаграми для «' + Rule + '» немає';
+    Exit;
+  end;
+  Lines[0] := Word + ' → ' + Rule;
+  Lines[1] := WirthRuleText(Rule, '');
+  Lines[2] := Diagram;
+  if not Session.DiagramShown then
+  begin
+    GridInit(Session.DiagramGrid, 78, 12);
+    Session.DiagramShown := True;
+    WmAddSurface(Wm, 6, 6, @Session.DiagramGrid, 'Діаграма Вірта', AppEditor);
+  end;
+  GridClear(Session.DiagramGrid);
+  Limit := Session.DiagramGrid.Rows;
+  if Limit > 3 then
+    Limit := 3;
+  for I := 0 to Limit - 1 do
+  begin
+    Row := I;
+    if Lines[I] = '' then
+      Continue;
+    if I = 0 then
+      GridText(Session.DiagramGrid, 0, Row, FitTextCells(Lines[I], Session.DiagramGrid.Cols), AttrBold)
+    else
+      GridText(Session.DiagramGrid, 0, Row, FitTextCells(Lines[I], Session.DiagramGrid.Cols), AttrDim);
+  end;
+  Session.Status := 'Діаграма: ' + Rule;
+end;
+
 procedure EditorCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
 var
   Normal: LongInt;
@@ -1041,6 +1133,8 @@ begin
       end;
     EditorCmdOpen:
       Session.Status := 'Відкрийте Pascal-файл у Командері';
+    EditorCmdDiagram:
+      EditorShowDiagram(Wm, Damage);
     EditorCmdSave: EditorRequestSave;
     EditorCmdBuild, EditorCmdRun, EditorCmdBuildK, EditorCmdRunK:
       if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
