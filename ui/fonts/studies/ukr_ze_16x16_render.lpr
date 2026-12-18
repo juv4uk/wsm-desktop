@@ -7,7 +7,7 @@
 }
 program ukr_ze_16x16_render;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif}

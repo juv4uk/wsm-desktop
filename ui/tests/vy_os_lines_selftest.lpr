@@ -3,7 +3,7 @@
 
 program vy_os_lines_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   vy_os;

@@ -4,7 +4,7 @@
   у ui/src/vy_icons_data.inc. Жодних п╕ксел╕в вручну не дублю╓мо. }
 program wsm_gen_vyshneva_theme;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   SysUtils, Classes;

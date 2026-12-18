@@ -10,7 +10,7 @@
 program wsm_validate_plan;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 uses
   SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256;

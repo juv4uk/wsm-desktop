@@ -4,7 +4,7 @@
 program vy_koi8u_keys_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage UTF8}
+
 
 uses
   vy_koi8u_keys;

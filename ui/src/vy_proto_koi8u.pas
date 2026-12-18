@@ -9,7 +9,7 @@
 }
 unit vy_proto_koi8u;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 interface
 

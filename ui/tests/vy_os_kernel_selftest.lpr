@@ -23,7 +23,7 @@
 
 program vy_os_kernel_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   { cwstring: без нього рядков╕ л╕терали стають UnicodeString, а шар

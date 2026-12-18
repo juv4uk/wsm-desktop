@@ -2,7 +2,7 @@
 unit latunka;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 interface
 

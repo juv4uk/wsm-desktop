@@ -13,7 +13,7 @@
 program wsm_gen_icons;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 {$B-}                      { коротке замикання: render() спира╓ться на порядок }
 {$linklib m}
 

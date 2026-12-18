@@ -2,7 +2,7 @@
 program koi8_u_rtl_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 uses
   SysUtils,
