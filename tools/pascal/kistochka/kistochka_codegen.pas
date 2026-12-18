@@ -134,6 +134,9 @@ type
     { Адреса імені в тексті свого модуля. }
     Offset: PtrInt;
     Length: LongInt;
+    { Модуль, у якому ім'я оголошено: те саме ім'я в іншому модулі — інше
+      ім'я, як у FPC. }
+    Module: LongInt;
     IsConst: Boolean;
     Place: TPlace;
     Displacement: LongInt;
@@ -146,6 +149,8 @@ type
   TRoutine = record
     Offset: PtrInt;
     Length: LongInt;
+    { Модуль, у якому підпрограму оголошено. }
+    Module: LongInt;
     Position: LongInt;
     IsFunction: Boolean;
     ResultType: TTypeId;
@@ -187,6 +192,8 @@ type
   TUserType = record
     NameOffset: PtrInt;
     NameLength, Desc: LongInt;
+    { Модуль, у якому тип названо. }
+    Module: LongInt;
     { Тип названо раніше, ніж оголошено: `PRec = ^TRec` перед
       `TRec = record …`. Місце в Descs уже виділене, вміст
       допишеться, коли оголошення з'явиться. }
@@ -218,6 +225,8 @@ var
   Text: PChar;
   TextLength: LongInt;
   Tree: PAstArena;
+  { Модуль, який зараз збирається: його власні імена видно першими. }
+  CompilingModule: LongInt;
   Buffer: ^TImage;
   Size: LongInt;
   Failure: TCodeError;
@@ -787,13 +796,31 @@ begin
     StoreType := ScalarOf(D);
 end;
 
-function FindUserType(Offset, Length: LongInt): LongInt;
+function FindOwnUserType(Offset, Length: LongInt): LongInt;
 var
   I: LongInt;
 begin
   for I := 0 to UserTypeCount - 1 do
-    if SameName(UserTypes[I].NameOffset, UserTypes[I].NameLength, Offset,
-      Length) then
+    if (UserTypes[I].Module = CompilingModule) and
+       SameName(UserTypes[I].NameOffset, UserTypes[I].NameLength, Offset,
+         Length) then
+      Exit(I);
+  FindOwnUserType := -1;
+end;
+
+{ Ім'я типу: спершу власне, потім з інших уже зібраних модулів — від
+  останнього до першого. Так само FPC бере ім'я з останнього модуля в uses. }
+function FindUserType(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  I := FindOwnUserType(Offset, Length);
+  if I >= 0 then
+    Exit(I);
+  for I := UserTypeCount - 1 downto 0 do
+    if (UserTypes[I].Module <> CompilingModule) and
+       SameName(UserTypes[I].NameOffset, UserTypes[I].NameLength, Offset,
+         Length) then
       Exit(I);
   FindUserType := -1;
 end;
@@ -856,22 +883,52 @@ begin
   FindLocal := -1;
 end;
 
-function FindGlobal(Offset, Length: LongInt): LongInt;
+function FindOwnGlobal(Offset, Length: LongInt): LongInt;
 var
   I: LongInt;
 begin
   for I := 0 to GlobalCount - 1 do
-    if SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
+    if (Globals[I].Module = CompilingModule) and
+       SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
+      Exit(I);
+  FindOwnGlobal := -1;
+end;
+
+function FindGlobal(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  I := FindOwnGlobal(Offset, Length);
+  if I >= 0 then
+    Exit(I);
+  for I := GlobalCount - 1 downto 0 do
+    if (Globals[I].Module <> CompilingModule) and
+       SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
       Exit(I);
   FindGlobal := -1;
+end;
+
+function FindOwnRoutine(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  for I := 0 to RoutineCount - 1 do
+    if (Routines[I].Module = CompilingModule) and
+       SameName(Routines[I].Offset, Routines[I].Length, Offset, Length) then
+      Exit(I);
+  FindOwnRoutine := -1;
 end;
 
 function FindRoutine(Offset, Length: LongInt): LongInt;
 var
   I: LongInt;
 begin
-  for I := 0 to RoutineCount - 1 do
-    if SameName(Routines[I].Offset, Routines[I].Length, Offset, Length) then
+  I := FindOwnRoutine(Offset, Length);
+  if I >= 0 then
+    Exit(I);
+  for I := RoutineCount - 1 downto 0 do
+    if (Routines[I].Module <> CompilingModule) and
+       SameName(Routines[I].Offset, Routines[I].Length, Offset, Length) then
       Exit(I);
   FindRoutine := -1;
 end;
@@ -1551,6 +1608,7 @@ begin
   Descs[D].Align := 1;
   UserTypes[UserTypeCount].NameOffset := PtrInt(Text) + Offset;
   UserTypes[UserTypeCount].NameLength := Length;
+  UserTypes[UserTypeCount].Module := CompilingModule;
   UserTypes[UserTypeCount].Desc := D;
   UserTypes[UserTypeCount].IsForward := True;
   Inc(UserTypeCount);
@@ -5082,27 +5140,28 @@ begin
     (TypeByName(Offset, Length) <> ttNone);
 end;
 
-function TakenGlobally(Node: TAstNodeId): Boolean;
+function TakenInModule(Node: TAstNodeId): Boolean;
 var
   Offset, Length: LongInt;
 begin
   NameSpan(Node, Offset, Length);
-  TakenGlobally := Reserved(Node) or (FindGlobal(Offset, Length) >= 0) or
-    (FindUserType(Offset, Length) >= 0) or
-    (FindRoutine(Offset, Length) >= 0) or
+  TakenInModule := Reserved(Node) or (FindOwnGlobal(Offset, Length) >= 0) or
+    (FindOwnUserType(Offset, Length) >= 0) or
+    (FindOwnRoutine(Offset, Length) >= 0) or
     ((ProgramName >= 0) and SameName(PtrInt(Text) + Offset, Length,
       Tree^.Nodes[ProgramName].StartOffset, NodeLength(ProgramName)));
 end;
 
 procedure AddGlobal(Node: TAstNodeId; const Symbol: TSymbol);
 begin
-  if TakenGlobally(Node) then
+  if TakenInModule(Node) then
     Fail(ceDuplicateName, Node)
   else if GlobalCount >= KISTOCHKA_MAX_VARIABLES then
     Fail(ceTooLarge, Node)
   else
   begin
     Globals[GlobalCount] := Symbol;
+    Globals[GlobalCount].Module := CompilingModule;
     NameAddress(Node, Globals[GlobalCount].Offset, Globals[GlobalCount].Length);
     Inc(GlobalCount);
   end;
@@ -5133,6 +5192,7 @@ function BlankSymbol: TSymbol;
 begin
   Result.Offset := 0;
   Result.Length := 0;
+  Result.Module := 0;
   Result.IsConst := False;
   Result.Place := plGlobal;
   Result.Displacement := 0;
@@ -5298,7 +5358,7 @@ begin
     end;
     { Вперед названий тип: дописуємо вміст у вже виділене місце,
       щоб вказівники, створені раніше, побачили справжній опис. }
-    FwdIndex := FindUserType(Tree^.Nodes[Name].StartOffset,
+    FwdIndex := FindOwnUserType(Tree^.Nodes[Name].StartOffset,
       NodeLength(Name));
     if (FwdIndex >= 0) and UserTypes[FwdIndex].IsForward then
     begin
@@ -5307,13 +5367,14 @@ begin
       Declaration := Tree^.Nodes[Declaration].NextSibling;
       Continue;
     end;
-    if TakenGlobally(Name) or (UserTypeCount >= MaxUserTypes) then
+    if TakenInModule(Name) or (UserTypeCount >= MaxUserTypes) then
     begin
       Fail(ceDuplicateName, Name);
       Exit;
     end;
     NameAddress(Name, UserTypes[UserTypeCount].NameOffset,
       UserTypes[UserTypeCount].NameLength);
+    UserTypes[UserTypeCount].Module := CompilingModule;
     UserTypes[UserTypeCount].Desc := D;
     Inc(UserTypeCount);
     if Descs[D].Kind = dkEnum then
@@ -5383,7 +5444,7 @@ begin
     Fail(ceTypeMismatch, Name);
     Exit;
   end;
-  if TakenGlobally(Name) and (Current < 0) then
+  if TakenInModule(Name) and (Current < 0) then
   begin
     Fail(ceDuplicateName, Name);
     Exit;
@@ -5441,7 +5502,7 @@ begin
     Fail(ceTooLarge, Name);
     Exit;
   end;
-  if TakenGlobally(Name) and (Current < 0) then
+  if TakenInModule(Name) and (Current < 0) then
   begin
     Fail(ceDuplicateName, Name);
     Exit;
@@ -5579,13 +5640,13 @@ begin
   IsForwardDecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0;
   { Тіло підпрограми, раніше оголошеної forward, займає її місце в таблиці. }
   NameSpan(Name, ForwardOffset, ForwardLength);
-  Current := FindRoutine(ForwardOffset, ForwardLength);
+  Current := FindOwnRoutine(ForwardOffset, ForwardLength);
   if (Current >= 0) and Routines[Current].IsForward and not IsForwardDecl then
     Resolving := True
   else
   begin
     Resolving := False;
-    if TakenGlobally(Name) then
+    if TakenInModule(Name) then
     begin
       Fail(ceDuplicateName, Name);
       Exit;
@@ -5594,6 +5655,7 @@ begin
     Inc(RoutineCount);
   end;
   NameAddress(Name, Routines[Current].Offset, Routines[Current].Length);
+  Routines[Current].Module := CompilingModule;
   Routines[Current].Position := Size;
   Routines[Current].IsForward := IsForwardDecl;
   if IsForwardDecl then
@@ -5895,7 +5957,7 @@ function NextUsedUnit(Source: PChar; SourceLength: LongInt;
   var Cursor: LongInt; out NameOffset, NameLength: LongInt;
   out Qualified: Boolean): Boolean;
 var
-  Lexer, Saved: TLexer;
+  Lexer: TLexer;
   Token: TToken;
   InUses, Expect: Boolean;
 begin
@@ -5936,19 +5998,17 @@ begin
       NameOffset := Token.Offset;
       NameLength := Token.Length;
       Expect := False;
-      { Ім'я модуля може бути крапковим: wsm.memmap — один модуль, файл
-        wsm.memmap.pas. }
+      { Складені імена модулів у uses не входять до поточного
+        контракту Кісточки. Зчитуємо все ім'я, але позначаємо його
+        як неприпустиме, щоб завантажувач відмовив до пошуку файла. }
       repeat
-        Saved := Lexer;
         Token := LexerNext(Lexer);
         if Token.Kind <> tkDot then
           Break;
+        Qualified := True;
         Token := LexerNext(Lexer);
         if Token.Kind <> tkIdentifier then
-        begin
-          Qualified := True;
           Break;
-        end;
         NameLength := Token.Offset + Token.Length - NameOffset;
       until False;
       Cursor := NameOffset + NameLength;
@@ -6025,6 +6085,7 @@ var
 begin
   Body := -1;
   Unused := 0;
+  CompilingModule := Index;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
   Tree := Modules[Index].Arena;
@@ -6090,6 +6151,7 @@ begin
   Size := HeaderSize;
   Failure := ceNone;
   FailureOffset := 0;
+  CompilingModule := 0;
   GlobalCount := 0;
   GlobalSlots := 0;
   RoutineCount := 0;
