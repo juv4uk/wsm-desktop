@@ -150,15 +150,15 @@ begin
     Check(BazarManagerList(Root, Items, Truncated, ErrorText),
       'inventory scan handles a title not representable in KOI8-U');
     DisplaySummary := UTF8Encode(UnicodeString(Items[0].Summary));
-    Check((Items[0].Title = '') and (DisplaySummary <> ''),
-      'unrepresentable Unicode title is rejected without losing the package row');
+    Check((Items[0].Title = '') and
+      (Pos('KOI8-U cannot represent', DisplaySummary) > 0),
+      'unrepresentable Unicode title is explicitly rejected');
     Check(Pos('?', DisplaySummary) = 0,
       'unrepresentable Unicode is not silently replaced with question marks');
   finally
-    RemoveDir(ValidDir);  finally
     if FileExists(CardPath) then DeleteFile(CardPath);
     if FileExists(IconPath) then DeleteFile(IconPath);
-
+    RemoveDir(ValidDir);
     RemoveDir(InvalidDir);
     RemoveDir(HiddenDir);
     RemoveDir(Root);
