@@ -25,5 +25,10 @@ begin
   if High(Word) = 65535 then
     C := C + 32;
 
+  { Розмірні типи: SizeInt = Int64. Саме так ядро перевіряє межі
+    (wsm.kheap: PtrUInt(High(SizeInt))). }
+  if High(SizeInt) = High(Int64) then
+    C := C + 64;
+
   Halt(C);
 end.
