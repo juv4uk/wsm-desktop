@@ -3614,7 +3614,10 @@ begin
     Fail(ceTypeMismatch, First)
   else
   begin
-    if IsEnumerationDesc(Symbol.Desc) then
+    { Перелік і множина мають власний дескриптор: перевіряти присвоєння
+      треба за ним, а не за скалярним TypeId, інакше `S := T` для множин
+      виглядає як «множина в LongWord» і відмовляє. }
+    if IsEnumerationDesc(Symbol.Desc) or IsSetDesc(Symbol.Desc) then
       ExpressionForDesc(Tree^.Nodes[Node].LastChild, Symbol.Desc)
     else
       ExpressionFor(Tree^.Nodes[Node].LastChild, Symbol.TypeId);
