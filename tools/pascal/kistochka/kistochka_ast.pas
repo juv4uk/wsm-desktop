@@ -34,7 +34,6 @@ const
     Межі виміру беруться з діапазону значень переліку. }
   KISTOCHKA_ARRAY_INDEX_TYPE = 2;
   KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
-  KISTOCHKA_AST_INTRINSIC_SYMBOL = -2;
 
 type
   TAstNodeId = LongInt;
