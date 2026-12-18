@@ -3,6 +3,7 @@
 program vy_editbuf_selftest;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 uses
   SysUtils, Classes, vy_editbuf, vy_editfile, fpwidestring, cpkoi8_u;
