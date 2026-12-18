@@ -246,6 +246,9 @@ var
   LocalCount: LongInt;
   { -1 — головна програма. }
   Current: LongInt;
+  { Скільки try-тіл зараз генерується. `exit` усередині них вийшов би з
+    підпрограми, не виконавши блок «нарешті», тому там він — відмова. }
+  TryDepth: LongInt;
   ResultSlot: LongInt;
   { Викликач уже поклав адресу призначення для результату-запису }
   ResultDestPending: Boolean;
@@ -2771,11 +2774,24 @@ begin
   Land(Done);
 end;
 
-{ Вузол — конструктор множини [a, b], можливо загорнутий в обгортку виразу. }
+{ Вузол — конструктор множини [a, b], можливо загорнутий в обгортку виразу.
+
+  Сам конструктор — це akExpression з OperatorCode = tkLBracket; його діти —
+  елементи, тож обхід по LastChild ішов повз нього до останнього елемента і
+  завжди повертав False. Через це згортка TryConst не бачила конструктора і
+  рахувала [kA] + [kB] як 1 + 2: тихо неправильний образ. Індексація сюди не
+  потрапляє — вона має власний вид akIndexExpression. }
 function IsSetLiteralNode(Node: TAstNodeId): Boolean;
 begin
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+  begin
+    if Tree^.Nodes[Node].OperatorCode = Ord(tkLBracket) then
+    begin
+      IsSetLiteralNode := True;
+      Exit;
+    end;
     Node := Tree^.Nodes[Node].LastChild;
+  end;
   IsSetLiteralNode := (Node >= 0) and (Tree^.Nodes[Node].Kind = akSetLiteral);
 end;
 
@@ -2827,9 +2843,32 @@ begin
   if IsSetDesc(L.Desc) or IsSetDesc(R.Desc) or
      IsSetLiteralNode(Left) or IsSetLiteralNode(Right) then
   begin
-    { + - * над множинами у FPC — це побітові or / and / and not. Поки не
-      реалізовано, відмовляємо: інакше [kA] + [kA] дало б маску 2, тобто
-      [kB], і компілятор сказав би «зібралося». Порівняння лишаємо. }
+    { + - * над множинами у FPC — це побітові or / and / and not над маскою.
+      Операнди вже в rax і rcx. }
+    if (Op = Ord(tkPlus)) or (Op = Ord(tkMinus)) or (Op = Ord(tkStar)) then
+    begin
+      if IsSetDesc(L.Desc) and IsSetDesc(R.Desc) and (L.Desc <> R.Desc) then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+      if Op = Ord(tkPlus) then
+        Emit3($48, $09, $C8)             { or rax, rcx }
+      else if Op = Ord(tkStar) then
+        Emit3($48, $21, $C8)             { and rax, rcx }
+      else
+      begin
+        Emit3($48, $F7, $D1);            { not rcx }
+        Emit3($48, $21, $C8);            { and rax, rcx }
+      end;
+      if IsSetDesc(L.Desc) then
+        Result := ExprOfDesc(L.Desc)
+      else if IsSetDesc(R.Desc) then
+        Result := ExprOfDesc(R.Desc)
+      else
+        Result := ExprOfType(ttLongWord);
+      Exit;
+    end;
     if not IsComparison(Op) then
     begin
       Fail(ceUnsupported, Node);
@@ -3486,8 +3525,9 @@ end;
 
 procedure Call(Node: TAstNodeId);
 var
-  Callee, Argument: TAstNodeId;
-  Routine: LongInt;
+  Callee, Argument, Arg1, Arg2, Arg3: TAstNodeId;
+  Routine, ArgDesc: LongInt;
+  ArgWritable: Boolean;
   After: TTokenKind;
 begin
   Callee := Tree^.Nodes[Node].FirstChild;
@@ -3518,8 +3558,60 @@ begin
     end;
     EmitExit;
   end
+  else if NameIs(Callee, 'fillchar') then
+  begin
+    { FillChar(X, Count, Value): X — за посиланням, решта — значення.
+      rep stosb: rdi — адреса, rcx — лічильник, al — значення. }
+    { Аргументи — сусіди-обгортки akExpression: [B] [8] [7].
+      Для виразу беремо обгортку, для адреси — те, що в ній. }
+    Arg1 := Argument;
+    Arg2 := Arg1;
+    Arg3 := Arg1;
+    if Arg1 >= 0 then
+      Arg2 := Tree^.Nodes[Arg1].NextSibling;
+    if Arg2 >= 0 then
+      Arg3 := Tree^.Nodes[Arg2].NextSibling;
+    if (Arg1 < 0) or (Arg2 < 0) or (Arg3 < 0) or
+       (Tree^.Nodes[Arg3].NextSibling >= 0) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if (Tree^.Nodes[Arg1].Kind = akExpression) and
+       (Tree^.Nodes[Arg1].FirstChild >= 0) then
+      Arg1 := Tree^.Nodes[Arg1].FirstChild;
+    ExpressionFor(Arg3, ttByte);         { значення }
+    Emit($50);                           { push rax }
+    ExpressionFor(Arg2, ttLongInt);      { кількість }
+    Emit($50);                           { push rax }
+    if Tree^.Nodes[Arg1].Kind = akDereferenceExpression then
+    begin
+      { P^ — адреса це значення самого вказівника; Designator тут дав би
+        адресу змінної P, а не те, на що вона вказує. }
+      Expression(Tree^.Nodes[Arg1].FirstChild);
+      if Failure <> ceNone then
+        Exit;
+    end
+    else
+    begin
+      Designator(Arg1, ArgDesc, ArgWritable);
+      if Failure <> ceNone then
+        Exit;
+    end;
+    Emit3($48, $89, $C7);                { mov rdi, rax }
+    Emit($59);                           { pop rcx }
+    Emit($58);                           { pop rax }
+    Emit2($F3, $AA);                     { rep stosb }
+  end
   else if NameIs(Callee, 'exit') then
   begin
+    if TryDepth > 0 then
+    begin
+      { FPC виконує блок «нарешті» перед виходом; наша кодогенерація поки
+        не вміє цього, тому мовчки пропускати блок не будемо. }
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
     if Argument >= 0 then
     begin
       if (not InFunction) or (Tree^.Nodes[Argument].NextSibling >= 0) then
@@ -5120,6 +5212,24 @@ begin
 
     akAssemblerStatement:
       AsmStatement(Node, AsmRoutine);
+
+    akTryFinallyStatement:
+      begin
+        { Винятків у підмножині немає, тож «нарешті» — це звичайна
+          послідовність одразу після тіла: іншого шляху вийти з try немає,
+          крім `exit`, який тут відмовлено. }
+        Second := Tree^.Nodes[First].NextSibling;
+        if (First < 0) or (Second < 0) or
+           (Tree^.Nodes[Second].NextSibling >= 0) then
+        begin
+          Fail(ceUnsupported, Node);
+          Exit;
+        end;
+        Inc(TryDepth);
+        Statement(First);
+        Dec(TryDepth);
+        Statement(Second);
+      end;
   else
     Fail(ceUnsupported, Node);
   end;

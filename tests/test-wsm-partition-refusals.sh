@@ -80,6 +80,34 @@ expect_refusal 'розмір диска змінився після огляду
   --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sda \
   --expected-size 34359738368
 
+expect_usage_refusal() {
+  name=$1
+  shift
+  checks=$((checks + 1))
+  if out=$($bin "$@" 2>&1); then
+    fail "$name — команда не відмовила"
+    return
+  else
+    status=$?
+  fi
+  if [ "$status" -ne 2 ]; then
+    fail "$name — код $status, а не 2"
+    return
+  fi
+  case $out in
+    *"must be a positive decimal integer"*) echo "  PASS  $name" ;;
+    *) fail "$name — інша причина: $out" ;;
+  esac
+}
+
+expect_usage_refusal 'нечисловий очікуваний розмір' \
+  --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sda \
+  --expected-size definitely-not-a-number
+
+expect_usage_refusal 'нульовий очікуваний розмір' \
+  --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sda \
+  --expected-size 0
+
 echo
 echo "Перевірок: $checks, невдач: $fails"
 if [ "$fails" -gt 0 ]; then
