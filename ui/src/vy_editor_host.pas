@@ -19,7 +19,8 @@ implementation
 
 uses
   Classes, Process, SysUtils,
-  vy_editor, vy_editfile, vy_wm, vy_region;
+  vy_editor, vy_editfile, vy_wm, vy_region, vy_editbuf,
+  fpwidestring, cpkoi8_u;
 
 var
   BuildProcess: TProcess = nil;
@@ -454,8 +455,20 @@ begin
   PollRun(Wm, Damage);
 end;
 
+{ Регістронезалежний пошук працює через штатну таблицю KOI8-U та
+  Unicode manager FPC. Сам буфер не містить таблиці й не змінює global CP. }
+function EditorFoldKoi8U(const S: TKoi8UString): TKoi8UString;
+var
+  U: UnicodeString;
+begin
+  U := UnicodeString(S);
+  U := LowerCase(U);
+  Result := TKoi8UString(U);
+end;
+
 procedure EditorHostBind;
 begin
+  EditSetFoldHandler(@EditorFoldKoi8U);
   EditorSetIOHandler(@EditorHostPump);
 end;
 
