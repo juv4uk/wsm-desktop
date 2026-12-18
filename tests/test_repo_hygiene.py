@@ -15,9 +15,8 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from check_scheme_syntax import read_source, read_python_source
+from check_scheme_syntax import read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -229,7 +228,7 @@ class DecisionStatusTests(unittest.TestCase):
         )
 
     def test_adr_0008_is_archived_and_not_an_active_frontend(self) -> None:
-        text = (ROOT / "docs" / "decisions" / "0008-calamares-backend-read_source(module.md"))
+        text = read_source(ROOT / "docs" / "decisions" / "0008-calamares-backend-module.md")
         self.assertIn("superseded", text.lower())
         self.assertIn("ADR 0017", text)
         self.assertIn("FPC", text)
@@ -241,7 +240,7 @@ class VersionedArtifactTests(unittest.TestCase):
         self.assertTrue(schemas, "no schemas found")
         for path in schemas:
             with self.subTest(schema=path.name):
-                document =read_source( json.loads(path))
+                document = json.loads(read_source(path))
                 properties = document.get("properties", {})
                 pinned = any(
                     "const" in properties.get(field, {})
