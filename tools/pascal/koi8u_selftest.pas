@@ -95,7 +95,7 @@ begin
       CodepointToKoi8u(Cp, B) and (B = Byte(I)));
   end;
 
-  { 3. Якорі RFC 2319: саме ці байти відрізняють KOI8-U від KOI8-R. }
+  { 3. Якорі RFC 2319: саме ці байти відрізняють KOI8-U від інших кириличних кодових сторінок. }
   Check('0xA4 = U+0454', Koi8uToCodepoint($A4) = $0454);
   Check('0xA6 = U+0456', Koi8uToCodepoint($A6) = $0456);
   Check('0xA7 = U+0457', Koi8uToCodepoint($A7) = $0457);
