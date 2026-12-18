@@ -24,6 +24,11 @@ const
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
   LoudChecksSource: PChar = '{$Q+}A';
   RangeChecksSource: PChar = '{$R+}A';
+  // Джерело мусить бути валідним UTF-8: з нього перекодовується KOI8-U
+  // (#2506). Лапка = #39, далі байти.
+  Utf8GoodSource: PChar = ''''#$D0#$9F'''';
+  Utf8TruncatedSource: PChar = ''''#$D0'''';
+  Utf8StraySource: PChar = ''''#$9F'''';
 
   OperatorKinds: array[0..21] of TTokenKind = (
     tkPlus, tkMinus, tkStar, tkSlash, tkEqual, tkNotEqual,
@@ -179,6 +184,23 @@ begin
   Token := LexerNext(L);
   Check('{$R+} відхиляється',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
+
+  { Перевірка джерела на валідний UTF-8. }
+  LexerInit(L, Utf8GoodSource, 4);
+  Token := LexerNext(L);
+  Check('валідний UTF-8 у літералі приймається',
+    (Token.Kind = tkString) and (L.Error = leNone));
+
+  LexerInit(L, Utf8TruncatedSource, 3);
+  Token := LexerNext(L);
+  Check('обірваний UTF-8 відхиляється',
+    (Token.Kind = tkInvalid) and (L.Error = leBadCharacterLiteral));
+
+  LexerInit(L, Utf8StraySource, 3);
+  Token := LexerNext(L);
+  Check('самотній байт-продовження відхиляється',
+    (Token.Kind = tkInvalid) and (L.Error = leBadCharacterLiteral));
+
 end;
 
 begin
