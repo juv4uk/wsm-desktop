@@ -9,7 +9,6 @@ unit bazar_manager;
 
 {$mode objfpc}{$H+}
 {$codepage utf8}
-{$codepage utf8}
 
 interface
 
