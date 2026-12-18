@@ -5729,7 +5729,7 @@ end;
 procedure CompileRoutine(Node: TAstNodeId);
 var
   Name, Child, Part, TypeNode, Body: TAstNodeId;
-  I, Count, FrameSlots, Operation: LongInt;
+  I, Count, FrameSlots, Operation, SavedCurrent, SavedLocalCount: LongInt;
   Symbol: TSymbol;
   D: LongInt;
   IsForwardDecl, Resolving: Boolean;
@@ -5908,6 +5908,20 @@ begin
     case Tree^.Nodes[Child].Kind of
       akVarSection: DeclareVariables(Child, FrameSlots);
       akConstSection: DeclareConstants(Child);
+      akRoutineDeclaration:
+        begin
+          { Вкладена підпрограма. Компілюємо її тут, зберігаючи стан
+            батька: Current і LocalCount глобальні, і без відновлення
+            батько втратив би власну рамку.
+            Захоплення зовнішніх змінних поки НЕ підтримується:
+            FindSymbol не проходить лексичні області, тож така спроба
+            впаде з ceUnknownName, а не дасть тихо хибний код. }
+          SavedCurrent := Current;
+          SavedLocalCount := LocalCount;
+          CompileRoutine(Child);
+          Current := SavedCurrent;
+          LocalCount := SavedLocalCount;
+        end;
       akCompoundStatement: Body := Child;
       akAssemblerStatement:
         begin
