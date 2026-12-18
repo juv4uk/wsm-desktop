@@ -12,6 +12,9 @@ from __future__ import annotations
 import re
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from check_scheme_syntax import read_scheme_source
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / "docs" / "STATELESS-CONFIGURATION.md"
@@ -82,7 +85,7 @@ class ContractShapeTests(unittest.TestCase):
 class ProfileMatchesContractTests(unittest.TestCase):
     def test_profile_does_not_mount_a_writable_usr_or_var(self) -> None:
         """A separate /usr or /var mount would invalidate the ownership table."""
-        text = PROFILE.read_text(encoding="utf-8")
+        text = read_scheme_source(PROFILE)
         mounts = re.findall(r'\(mount-point "([^"]+)"\)', text)
         for mount in mounts:
             with self.subTest(mount=mount):
