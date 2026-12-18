@@ -28,8 +28,9 @@ type
 
   TBazarInstalledPackage = record
     Id: string;
-    Title: string;
-    Summary: string;
+    { Internal inventory text uses the official KOI8-U code page, CP21866. }
+    Title: RawByteString;
+    Summary: RawByteString;
   end;
   TBazarInstalledPackages = array of TBazarInstalledPackage;
 
@@ -79,6 +80,63 @@ function BazarManagerGcPreview(const Root: string; out Report,
   ErrorText: string): Boolean;
 
 implementation
+
+uses
+  cpkoi8_u, fpwidestring;
+
+type
+  TKoi8UString = type AnsiString(21866);
+
+function Utf8FromCodePoints(const Values: array of Word): UTF8String;
+var
+  UnicodeValue: UnicodeString;
+  I: LongInt;
+begin
+  SetLength(UnicodeValue, Length(Values));
+  for I := 0 to High(Values) do
+    UnicodeValue[I + 1] := WideChar(Values[I]);
+  Result := UTF8Encode(UnicodeValue);
+end;
+
+function TryEncodeKoi8U(const Value: UTF8String; out Encoded: TKoi8UString): Boolean;
+var
+  UnicodeValue: UnicodeString;
+  Utf8Value: UTF8String;
+  Koi8UValue: TKoi8UString;
+begin
+  Encoded := '';
+  Result := False;
+  try
+    UnicodeValue := UnicodeString(Value);
+    Utf8Value := UTF8Encode(UnicodeValue);
+    Koi8UValue := Utf8Value;
+    if UnicodeString(Koi8UValue) <> UnicodeValue then
+      Exit;
+    Encoded := Koi8UValue;
+    Result := StringCodePage(Encoded) = 21866;
+    if not Result then
+      Encoded := '';
+  except
+    on E: Exception do
+    begin
+      Encoded := '';
+      Result := False;
+    end;
+  end;
+end;
+
+function BazarKoi8UToUtf8(const Text: TKoi8UString): UTF8String;
+var
+  UnicodeValue: UnicodeString;
+begin
+  if Text = '' then
+    Exit('');
+  if StringCodePage(Text) <> 21866 then
+    raise ENar.Create('Bazar text is not tagged KOI8-U/CP21866');
+  UnicodeValue := UnicodeString(Text);
+  Result := UTF8Encode(UnicodeValue);
+end;
+
 
 { Normalize the package-store path before any operation which can read, write
   or delete package data. A trailing separator must not hide a symlink root. }
@@ -318,6 +376,8 @@ begin
   Result := ReadWhole(IncludeTrailingPathDelimiter(Dir) + 'package.card', Text);
   if not Result then
     Exit;
+  { package.card is an external UTF-8 format; set its code page at this boundary. }
+  SetCodePage(Text, 65001, False);
   if not CardParse(Text, Card, Err) then
     raise ENar.Create('package.card: ' + Err);
   if not ReadWhole(IncludeTrailingPathDelimiter(Dir) + Card.Icon, Text) then
@@ -791,7 +851,9 @@ var
   SR: TSearchRec;
   Names: TStringList;
   I, N: LongInt;
-  StoreRoot, Dir, Title, Detail: string;
+  StoreRoot, Dir, Utf8Title: string;
+  CardTitleUtf8, Detail: UTF8String;
+  Title, Summary: TKoi8UString;
 begin
   SetLength(Items, 0);
   Truncated := False;
@@ -836,18 +898,36 @@ begin
       begin
         Items[I].Id := Names[I];
         Dir := StoreRoot + Names[I];
+        Utf8Title := '';
         Title := '';
+        Summary := '';
         try
-          if CheckCard(Dir, Title) then
-            Detail := 'Картка д╕йсна: ' + Title
+          if CheckCard(Dir, Utf8Title) then
+          begin
+            SetCodePage(Utf8Title, 65001, False);
+            CardTitleUtf8 := Utf8Title;
+            if not TryEncodeKoi8U(CardTitleUtf8, Title) then
+              raise ENar.Create('KOI8-U cannot represent every package title character');
+            Detail := Utf8FromCodePoints([$041A, $0430, $0440, $0442, $043A, $0430, $0020,
+              $0434, $0456, $0439, $0441, $043D, $0430, $003A, $0020]) +
+              BazarKoi8UToUtf8(Title);
+          end
           else
-            Detail := 'Без package.card';
+            Detail := Utf8FromCodePoints([$041D, $0435, $043C, $0430, $0454, $0020]) +
+              'package.card';
         except
           on E: Exception do
-            Detail := 'Картка/значок: ' + E.Message;
+          begin
+            Title := '';
+            Detail := Utf8FromCodePoints([$041A, $0430, $0440, $0442, $043A, $0430, $002F,
+              $0437, $043D, $0430, $0447, $043E, $043A, $003A, $0020,
+              $043F, $043E, $043C, $0438, $043B, $043A, $0430]);
+          end;
         end;
+        if not TryEncodeKoi8U(Detail, Summary) then
+          Summary := 'KOI8-U summary unavailable';
         Items[I].Title := Title;
-        Items[I].Summary := Detail;
+        Items[I].Summary := Summary;
       end;
       Result := True;
     except
