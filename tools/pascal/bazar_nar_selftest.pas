@@ -48,6 +48,65 @@ begin
   end;
 end;
 
+
+procedure TestKoi8UBytePreservation;
+var
+  Payload, LeftByte, RightByte: RawByteString;
+  M: TMemoryStream;
+  Data: array[0..15] of Byte;
+  Index: LongInt;
+  SameBytes: Boolean;
+begin
+  { KOI8-U Ukrainian letter bytes are opaque NAR data, not UTF-8 text.
+    Keep the byte-string code page neutral so this test detects conversions. }
+  Payload := #$A4#$A6#$A7#$AD#$B4#$B6#$B7#$BD;
+  SetCodePage(Payload, CP_NONE, False);
+
+  M := TMemoryStream.Create;
+  try
+    PutStr(M, Payload);
+    Check(M.Size = 16, 'KOI8-U 8-byte token keeps its exact length and NAR framing');
+    if M.Size = 16 then
+    begin
+      M.Position := 0;
+      M.ReadBuffer(Data[0], SizeOf(Data));
+      Check(Data[0] = 8, 'KOI8-U token length is encoded as eight bytes');
+      for Index := 1 to 7 do
+        Check(Data[Index] = 0, 'KOI8-U token length has zero high bytes');
+      SameBytes := True;
+      for Index := 0 to 7 do
+        if Data[Index + 8] <> Ord(Payload[Index + 1]) then
+          SameBytes := False;
+      Check(SameBytes,
+        'RFC 2319 Ukrainian bytes A4/A6/A7/AD and B4/B6/B7/BD stay unchanged');
+    end;
+  finally
+    M.Free;
+  end;
+
+  { NAR directory entries are ordered by their original bytes, not locale. }
+  LeftByte := #$80;
+  RightByte := #$A4;
+  SetCodePage(LeftByte, CP_NONE, False);
+  SetCodePage(RightByte, CP_NONE, False);
+  Check(ByteLess(LeftByte, RightByte) < 0,
+    'NAR byte ordering places 80 before A4 independent of locale');
+
+  LeftByte := #$A4;
+  RightByte := #$A6;
+  SetCodePage(LeftByte, CP_NONE, False);
+  SetCodePage(RightByte, CP_NONE, False);
+  Check(ByteLess(LeftByte, RightByte) < 0,
+    'NAR byte ordering preserves KOI8-U A4 before A6');
+
+  LeftByte := #$BD;
+  RightByte := #$80;
+  SetCodePage(LeftByte, CP_NONE, False);
+  SetCodePage(RightByte, CP_NONE, False);
+  Check(ByteLess(LeftByte, RightByte) > 0,
+    'NAR byte ordering places BD after 80');
+end;
+
 begin
   Failures := 0;
 
