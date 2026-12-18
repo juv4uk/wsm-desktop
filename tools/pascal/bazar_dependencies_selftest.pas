@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 { Самотест bazar_dependencies.ReadWhole: відсутній файл, звичайний,
-  порожній і завеликий. Працює лише в тимчасовому каталозі. }
+  порожній, завеликий і KOI8-U package.card. Працює лише в тимчасовому каталозі. }
 program bazar_dependencies_selftest;
 
 {$mode objfpc}{$H+}
@@ -94,7 +94,7 @@ var
   KoiTitle, RoundTrip: TKoi8UString;
   UnicodeTitle: UnicodeString;
   Parsed, ReadOk, SameBytes: Boolean;
-  I: LongInt;
+  TitleStart, I: LongInt;
 begin
   { Use the stock FPC mapping and manager, not a project-owned table. }
   SetMultiByteConversionCodePage(Koi8uCodePage);
@@ -104,6 +104,15 @@ begin
   Check(ReadOk, 'KOI8-U package.card зчитується через ReadWhole');
   if not ReadOk then
     Exit;
+
+  TitleStart := Length('card=1' + #10 +
+    'id=readwhole-test' + #10 + 'version=1.0' + #10 + 'title=') + 1;
+  SameBytes := TitleStart + High(Koi8uBytes) <= Length(Text);
+  if SameBytes then
+    for I := 0 to High(Koi8uBytes) do
+      if Ord(Text[TitleStart + I]) <> Koi8uBytes[I] then
+        SameBytes := False;
+  Check(SameBytes, 'ReadWhole повертає точні KOI8-U байти package.card');
 
   Parsed := CardParse(Text, Card, ErrorText);
   Check(Parsed, 'CardParse приймає package.card з KOI8-U title', ErrorText);
