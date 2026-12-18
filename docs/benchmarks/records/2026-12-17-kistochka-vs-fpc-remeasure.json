@@ -9,13 +9,13 @@
   "commit": null,
   "ci": null,
   "environment": {
-    "runner": "sandbox –“œ§À‘’",
+    "runner": "sandbox –ø—Ä–æ—î–∫—Ç—É",
     "arch": "x86_64",
     "os": null,
     "cpu": null,
     "virtualization": "container",
     "frequency_pinned": false,
-    "notes": "ıÕœ◊… ◊¶ƒ“¶⁄Œ—¿‘ÿ”— ◊¶ƒ –≈“€œ«œ ◊…Õ¶“’: setup ◊…“¶” (K 0.43 -> 0.95, F 18.8 -> 40.7, C 12.3 -> 26.6 Õ”), ‘œÕ’ ¡¬”œÃ¿‘Œ¶ ﬁ…”Ã¡ Œ≈ ⁄Õ¶€’◊¡‘…"
+    "notes": "–£–º–æ–≤–∏ –≤—ñ–¥—Ä—ñ–∑–Ω—è—é—Ç—å—Å—è –≤—ñ–¥ –ø–µ—Ä—à–æ–≥–æ –≤–∏–º—ñ—Ä—É: setup –≤–∏—Ä—ñ—Å (K 0.43 -> 0.95, F 18.8 -> 40.7, C 12.3 -> 26.6 –º—Å), —Ç–æ–º—É –∞–±—Å–æ–ª—é—Ç–Ω—ñ —á–∏—Å–ª–∞ –Ω–µ –∑–º—ñ—à—É–≤–∞—Ç–∏"
   },
   "toolchain": {
     "compiler": "fpc 3.3.1",
@@ -23,10 +23,10 @@
     "flags": "-Mobjfpc -O2"
   },
   "workload": {
-    "name": "–œ◊‘œ“Œ…  ◊…Õ¶“ –¶”Ã— À“œÀ¶◊ 4-7",
-    "corpus": "∆¶À”‘’“…, 20 ∆¡ Ã¶◊",
+    "name": "–ø–æ–≤—Ç–æ—Ä–Ω–∏–π –≤–∏–º—ñ—Ä –ø—ñ—Å–ª—è –∫—Ä–æ–∫—ñ–≤ 4-7",
+    "corpus": "—Ñ—ñ–∫—Å—Ç—É—Ä–∏, 20 —Ñ–∞–π–ª—ñ–≤",
     "files": 20,
-    "command": "‘¡ ”¡Õ¡ ”»≈Õ¡, ›œ ◊ pilot"
+    "command": "—Ç–∞ —Å–∞–º–∞ —Å—Ö–µ–º–∞, —â–æ –≤ pilot"
   },
   "params": {
     "repetitions": 31,
@@ -34,15 +34,15 @@
     "discarded_first_run": true
   },
   "results": [
-    { "metric": "end_to_end_ratio_fpc_over_kistochka", "value": 28.4, "unit": "x", "stat": "ratio", "state": "measured", "note": "¬’Ãœ 27x ’ pilot" },
-    { "metric": "same_work_ratio_fpc_cn_over_kistochka", "value": 19.4, "unit": "x", "stat": "ratio", "state": "measured", "note": "¬’Ãœ 17.8x" },
-    { "metric": "speedup_after_quadratic_fix_at_500_lines", "value": 6.9, "unit": "x", "stat": "ratio", "state": "measured", "note": "45.7 -> 6.63 Õ” Œ¡ 500 “—ƒÀ¡»" },
-    { "metric": "kistochka_ms_at_500_lines", "value": 6.63, "unit": "ms", "stat": "p50", "state": "measured", "note": "ƒœ ◊…–“¡◊Ã≈ŒŒ— 45.7 Õ”" }
+    { "metric": "end_to_end_ratio_fpc_over_kistochka", "value": 28.4, "unit": "x", "stat": "ratio", "state": "measured", "note": "–±—É–ª–æ 27x —É pilot" },
+    { "metric": "same_work_ratio_fpc_cn_over_kistochka", "value": 19.4, "unit": "x", "stat": "ratio", "state": "measured", "note": "–±—É–ª–æ 17.8x" },
+    { "metric": "speedup_after_quadratic_fix_at_500_lines", "value": 6.9, "unit": "x", "stat": "ratio", "state": "measured", "note": "45.7 -> 6.63 –º—Å –Ω–∞ 500 —Ä—è–¥–∫–∞—Ö" },
+    { "metric": "kistochka_ms_at_500_lines", "value": 6.63, "unit": "ms", "stat": "p50", "state": "measured", "note": "–¥–æ –≤–∏–ø—Ä–∞–≤–ª–µ–Ω–Ω—è 45.7 –º—Å" }
   ],
   "quality": { "files_total": 20, "files_accepted": null, "files_stable": null, "rejected": [], "noise": null },
   "comparability": {
     "comparable_with": ["2026-12-17-kistochka-vs-fpc-pilot"],
-    "not_comparable_reason": "Setup ¶Œ€… , Œ¶÷ ’ pilot; –œ“¶◊Œ¿◊¡‘… Õœ÷Œ¡ ◊¶ƒŒœ€≈ŒŒ—, Œ≈ ¡¬”œÃ¿‘Œ¶ Õ”"
+    "not_comparable_reason": "Setup —ñ–Ω—à–∏–π, –Ω—ñ–∂ —É pilot; –ø–æ—Ä—ñ–≤–Ω—é–≤–∞—Ç–∏ –º–æ–∂–Ω–∞ –≤—ñ–¥–Ω–æ—à–µ–Ω–Ω—è, –Ω–µ –∞–±—Å–æ–ª—é—Ç–Ω—ñ –º—Å"
   },
   "raw": {
     "path": "docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md",
@@ -53,8 +53,8 @@
     "reconstructed": true,
     "source_paths": ["docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md"],
     "confidence": "high",
-    "notes": "˙¶¬“¡Œœ ⁄ Œ¡—◊Œœ«œ ⁄◊¶‘’; commit Œ≈ ◊À¡⁄¡Œœ. ˛¡” ƒœ¬… ’Õœ◊Œ… ."
+    "notes": "–ó—ñ–±—Ä–∞–Ω–æ –∑ –Ω–∞—è–≤–Ω–æ–≥–æ –∑–≤—ñ—Ç—É; commit –Ω–µ –≤–∫–∞–∑–∞–Ω–æ. –ß–∞—Å –¥–æ–±–∏ —É–º–æ–≤–Ω–∏–π."
   },
-  "conclusion": "˜¶ƒŒœ€≈ŒŒ— ”‘¡¬¶ÃÿŒ≈ (27 -> 28.4x), ‘œ¬‘œ À“œÀ… 4-7 €◊…ƒÀœ”‘¶ Œ≈ ⁄Õ¶Œ…Ã…. ˜…–“¡◊Ã≈ŒŒ— À◊¡ƒ“¡‘…ﬁŒœ«œ ﬁÃ≈Œ¡ ƒ¡Ãœ 6.9x Œ¡ 500 “—ƒÀ¡».",
-  "next_action": "˜…Õ¶“¿◊¡‘… ¬¶Ãÿ€¶ ◊»œƒ…; ¬≈⁄ Œ…» ⁄Õ¶Œ… Œ≈ ◊…ƒŒœ ⁄¡ €’ÕœÕ"
+  "conclusion": "–í—ñ–¥–Ω–æ—à–µ–Ω–Ω—è —Å—Ç–∞–±—ñ–ª—å–Ω–µ (27 -> 28.4x), —Ç–æ–±—Ç–æ –∫—Ä–æ–∫–∏ 4-7 —à–≤–∏–¥–∫–æ—Å—Ç—ñ –Ω–µ –∑–º—ñ–Ω–∏–ª–∏. –í–∏–ø—Ä–∞–≤–ª–µ–Ω–Ω—è –∫–≤–∞–¥—Ä–∞—Ç–∏—á–Ω–æ–≥–æ —á–ª–µ–Ω–∞ –¥–∞–ª–æ 6.9x –Ω–∞ 500 —Ä—è–¥–∫–∞—Ö.",
+  "next_action": "–í–∏–º—ñ—Ä—é–≤–∞—Ç–∏ –±—ñ–ª—å—à—ñ –≤—Ö–æ–¥–∏; –±–µ–∑ –Ω–∏—Ö –∑–º—ñ–Ω–∏ –Ω–µ –≤–∏–¥–Ω–æ –∑–∞ —à—É–º–æ–º"
 }
