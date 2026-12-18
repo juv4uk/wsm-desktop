@@ -99,6 +99,7 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 | Межі POSIX і WASI в хост-шарі | [ADR 0037](docs/decisions/0037-posix-wasi-boundaries.md) |
 | Коли база підмножини Паскаля може зрости | [ADR 0041](docs/decisions/0041-subset-ratchet-growth.md) |
 | Підмножина Pascal, якою пишемо UI | [PASCAL-SUBSET](docs/PASCAL-SUBSET.md) |
+| Експериментальне українське кодування KOI8-UA | [KOI8-UA](docs/KOI8-UA.md) · [#2430](https://github.com/juv4uk/wsm-desktop/issues/2430) |
 
 Напрям задав власник; статуси самих ADR (зокрема `proposed`) змінює тільки він. Система має збирати сама себе компілятором FPC; нового Python не пишемо.
 
