@@ -3,6 +3,10 @@
 # Offline behavioral test for the byte-exact WASI witness runner.
 set -eu
 
+# KOI8-U: grep у локал╕ UTF-8 вважа╓ кирилицю дв╕йковим текстом
+# ╕ друку╓ ~binary file matches~ зам╕сть зб╕гу. C-локаль цього не робить.
+export LC_ALL=C
+
 ROOT="$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)"
 TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/wsm-wasi-smoke-test.XXXXXX")"
 trap 'rm -rf "$TMP_ROOT"' EXIT HUP INT TERM

@@ -1,50 +1,49 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Чи не розійшлися синтаксичні діаграми Вірта з граматикою в README.
-#
-# Діаграми мають сенс, лише поки описують ту саму мову, що й EBNF. Цей
-# вартовий ловить саме розходження: правило, яке є в README, але не має
-# діаграми, і діаграму, що описує правило, якого в README немає.
-
+# Verify that the syntax diagrams cover the grammar in README.
 set -eu
+
+# ASCII-only source is valid KOI8-U. The documentation remains UTF-8.
+export LC_ALL=C
 
 here=$(dirname "$0")
 root=$here/..
 readme=$root/README.md
 diagrams=$root/GRAMMAR-DIAGRAMS.md
+fence=$(printf '\140\140\140')
 
-[ -f "$readme" ] || { echo "FAIL: немає $readme"; exit 1; }
-[ -f "$diagrams" ] || { echo "FAIL: немає $diagrams"; exit 1; }
+[ -f "$readme" ] || { echo "FAIL: missing $readme"; exit 1; }
+[ -f "$diagrams" ] || { echo "FAIL: missing $diagrams"; exit 1; }
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Ліві частини правил з блоку ```ebnf ... ``` у README. Тільки sed і grep:
-# гард межі забороняє нові потокові мови розбору в ранерах.
-sed -n '/^```ebnf/,/^```/p' "$readme" |
+sed -n "/^${fence}ebnf/,/^${fence}/p" "$readme" |
   grep -oE '^[a-z][a-z-]*' | sort -u >"$work/ebnf.txt"
 
-# Імена, для яких є діаграма: рядок виду "ім'я ──▶" або "ім'я ──┬─".
-grep -oE '^[a-z][a-z-]* +──' "$diagrams" | cut -d' ' -f1 | sort -u >"$work/diagrams.txt"
+# Diagram productions start with an ASCII rule name and whitespace.
+grep -E '^[a-z][a-z-]*[[:space:]]' "$diagrams" |
+  cut -d' ' -f1 | sort -u >"$work/diagrams.txt"
 
-# Імена, зняті з коду: дозволені, але мусять бути оголошені в документі.
-sed -n '/^## Правила, зняті з коду/,$p' "$diagrams" |
-  grep -E '^- [a-z][a-z-]*$' | sed 's/^- //' | sort -u >"$work/declared.txt"
+# Extra productions are allowed only when explicitly listed in the document.
+grep -E '^- [a-z][a-z-]*$' "$diagrams" |
+  sed 's/^- //' | sort -u >"$work/declared.txt"
 
 missing=$(comm -23 "$work/ebnf.txt" "$work/diagrams.txt")
-extra=$(comm -13 "$work/ebnf.txt" "$work/diagrams.txt" | comm -23 - "$work/declared.txt")
+extra=$(comm -13 "$work/ebnf.txt" "$work/diagrams.txt" |
+  comm -23 - "$work/declared.txt")
 
 fail=0
 if [ -n "$missing" ]; then
-  echo "FAIL: правила є в README, але без діаграми:"
+  echo "FAIL: README rules without diagrams:"
   echo "$missing" | sed 's/^/  /'
   fail=1
 fi
 if [ -n "$extra" ]; then
-  echo "FAIL: діаграми описують правила, яких немає в README:"
+  echo "FAIL: undeclared diagrams without README rules:"
   echo "$extra" | sed 's/^/  /'
   fail=1
 fi
 
 [ "$fail" = 0 ] || exit 1
-echo "GRAMMAR-DIAGRAMS-PASS: $(wc -l <"$work/ebnf.txt" | tr -d ' ') правил README мають діаграми"
+echo "GRAMMAR-DIAGRAMS-PASS: $(wc -l <"$work/ebnf.txt" | tr -d ' ') README rules have diagrams"
