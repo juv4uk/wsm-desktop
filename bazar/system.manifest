@@ -1,6 +1,6 @@
 manifest=1
-generation=50
-previous=13b0adad0aedb7ff10307708b56260277a0edf01edeb6ca52949bcd9b9551ae0
+generation=51
+previous=b7818e17c72a5aaf648119fa6214663fb8846c4ba79bd07901e6d37a553da182
 package-count=6
 package.1=bazar-0.1.0-07a0cd0
 narinfo.1=00agrq7dyf64nyd61rxmc24jzjx2zw25.narinfo
