@@ -27,7 +27,6 @@ var
   OwnerApp: LongInt;
 begin
   case Action of
-    PackagesCmdOpen: PackagesOpen(Wm, Damage);
     cmClose: if EditorCloseAllowed(Wm, Damage) then WmCloseTop(Wm, Damage);
     cmZoom: WmZoomTop(Wm, Damage);
     cmNextWindow: WmNextWindow(Wm, Damage);
