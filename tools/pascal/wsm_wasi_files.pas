@@ -53,9 +53,10 @@ procedure WasiFilesCloseAll(var F: TWasiFiles);
 { Відкриває файл у межах кореня. Повертає дескриптор (>=3) або -errno. }
 function WasiFileOpen(var F: TWasiFiles; const Requested: string): LongInt;
 
-{ Читає не більше Count байт. Повертає кількість або -errno. }
+{ Читає не більше Count байт як незмінений байтовий потік (без codepage conversion).
+  Повертає кількість або -errno. }
 function WasiFileRead(var F: TWasiFiles; Fd: LongInt; Count: LongInt;
-  out Data: AnsiString): LongInt;
+  out Data: RawByteString): LongInt;
 
 { Зсуває позицію. Повертає 0 або -errno. }
 function WasiFileSeek(var F: TWasiFiles; Fd: LongInt; Offset: Int64;
@@ -138,7 +139,7 @@ begin
 end;
 
 function WasiFileRead(var F: TWasiFiles; Fd: LongInt; Count: LongInt;
-  out Data: AnsiString): LongInt;
+  out Data: RawByteString): LongInt;
 begin
   Data := '';
   if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
