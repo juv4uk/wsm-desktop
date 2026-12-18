@@ -90,6 +90,9 @@ jobs:
       - name: fpc-diagnostics-selftest
         run: make -C tools/pascal fpc-diagnostics-selftest
 
+      - name: Ратчет підмножини Паскаля (токени лексером, не рядки)
+        run: make -C tools/pascal pascal-subset-selftest
+
       - name: wasi-files-selftest
         run: make -C tools/pascal wasi-files-selftest
 
