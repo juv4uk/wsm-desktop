@@ -1,29 +1,24 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}{$J-}{$asmmode intel}{$codepage koi8-u}
+{ The source is KOI8-U; assertions run against Pascal Char values at runtime. }
+{$mode objfpc}{$H-}{$J-}{$codepage koi8-u}
 program kernel_koi8u_runtime;
 
 const
-  Phrase: PChar = 'Прив╕т ╜анок';
-  Greeting: array[0..12] of Char = (
-    'П', 'р', 'и', 'в', '╕', 'т', ' ', '╜', 'а', 'н', 'о', 'к', #10
-  );
-
-procedure EmitGreeting; assembler; nostackframe;
-asm
-  mov rax, 1           { write }
-  mov rdi, 1           { stdout }
-  lea rsi, [Greeting]
-  mov rdx, 13
-  syscall
-  ret
-end;
+  Greeting: PChar = 'Прив╕т ╜анок';
 
 begin
-  { Execute KOI8-U text semantics, not a source-file byte comparison. }
-  if Phrase[0] <> 'П' then Halt(1);
-  if Phrase[4] <> '╕' then Halt(2);
-  if Phrase[7] <> '╜' then Halt(3);
-  if Phrase[12] <> #0 then Halt(4);
-  EmitGreeting;
+  if Greeting[0] <> 'П' then Halt(1);
+  if Greeting[1] <> 'р' then Halt(2);
+  if Greeting[2] <> 'и' then Halt(3);
+  if Greeting[3] <> 'в' then Halt(4);
+  if Greeting[4] <> '╕' then Halt(5);
+  if Greeting[5] <> 'т' then Halt(6);
+  if Greeting[6] <> ' ' then Halt(7);
+  if Greeting[7] <> '╜' then Halt(8);
+  if Greeting[8] <> 'а' then Halt(9);
+  if Greeting[9] <> '{7' then Halt(10);
+  if Greeting[10] <> 'о' then Halt(11);
+  if Greeting[11] <> 'С' then Halt(12);
+  if Greeting[12] <> #0 then Halt(13);
   Halt(0);
 end.
