@@ -6108,6 +6108,7 @@ end;
   проходом тіл. }
 function DeclareRoutineHeader(Node: TAstNodeId; var FrameSlots: LongInt): LongInt;
 var
+  HasParameters: Boolean;
   Name, Child, Part, TypeNode: TAstNodeId;
   Count, Operation: LongInt;
   D: LongInt;
@@ -6164,10 +6165,24 @@ begin
   Routines[Current].IsAsm := HasAsmBody(Node);
   { cdecl і stdcall приймає парсер, але ABI ще нема: мовчки зібрати
     власною конвенцією означало б зламати зовнішнього викликача. }
+  { cdecl без параметрів безпечний уже сьогодні: у System V ABI
+    результат повертається в rax, а власна конвенція Кісточки робить
+    те саме, і стек нічим не різниться. З параметрами — відмова, бо
+    там різниця в регістрах rdi/rsi/rdx/rcx/r8/r9 уже справжня. }
   if (Tree^.Nodes[Node].Value and
       (KISTOCHKA_ROUTINE_CDECL or KISTOCHKA_ROUTINE_STDCALL or
        KISTOCHKA_ROUTINE_EXPORT)) <> 0 then
-    Fail(ceUnsupported, Node);
+  begin
+    HasParameters := False;
+    Child := Tree^.Nodes[Name].NextSibling;
+    while (Child >= 0) and (Tree^.Nodes[Child].Kind = akParameter) do
+    begin
+      HasParameters := True;
+      Child := Tree^.Nodes[Child].NextSibling;
+    end;
+    if HasParameters then
+      Fail(ceUnsupported, Node);
+  end;
 
   { Спершу порахувати параметри: від їх кількості залежать зміщення. }
   Child := Tree^.Nodes[Name].NextSibling;
