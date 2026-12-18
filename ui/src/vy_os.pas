@@ -425,12 +425,12 @@ end;
 function OsResultText(R: TOsResult): string;
 begin
   case R of
-    osOk: Result := 'ок';
-    osNotFound: Result := 'не знайдено';
-    osNotSupported: Result := 'не п╕дтриму╓ться в ц╕й конф╕гурац╕╖';
-    osFailed: Result := 'не вдалося';
+    osOk: Result := #$CF#$CB;
+    osNotFound: Result := #$CE#$C5#$20#$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF;
+    osNotSupported: Result := #$CE#$C5#$20#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$A4#$D4#$D8#$D3#$D1#$20#$D7#$20#$C3#$A6#$CA#$20#$CB#$CF#$CE#$C6#$A6#$C7#$D5#$D2#$C1#$C3#$A6#$A7;
+    osFailed: Result := #$CE#$C5#$20#$D7#$C4#$C1#$CC#$CF#$D3#$D1;
   else
-    Result := 'нев╕домий код ' + ImplIntToStr(Ord(R));
+    Result := #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA#$20#$CB#$CF#$C4#$20 + ImplIntToStr(Ord(R));
   end;
 end;
 
