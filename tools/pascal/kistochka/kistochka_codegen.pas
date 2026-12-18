@@ -3877,8 +3877,13 @@ begin
     ExpressionFor(Arg2, ttLongInt);      { кількість }
     Emit($50);                           { push rax }
     { Designator сам розуміє akDereferenceExpression: адреса змінної, а
-      тоді mov rax, [rax] — тобто адреса цілі, а не вказівника. }
-    Designator(Arg1, ArgDesc, ArgWritable);
+      тоді mov rax, [rax] — тобто адреса цілі, а не вказівника. Для
+      нетипізованого Pointer розіменування типу не має, тож адреса — це
+      значення самого вказівника: FillChar(Block^, SizeOf(Block^), 0). }
+    if UntypedPointerDeref(Arg1) then
+      Expression(Tree^.Nodes[Arg1].FirstChild)
+    else
+      Designator(Arg1, ArgDesc, ArgWritable);
     if Failure <> ceNone then
       Exit;
     Emit3($48, $89, $C7);                { mov rdi, rax }
