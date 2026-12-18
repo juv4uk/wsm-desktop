@@ -23,6 +23,21 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 
+
+def read_text(path: Path) -> str:
+    """Читає текст документа в KOI8-U або UTF-8.
+
+    Документи Вишні переходять на KOI8-U (#2506): пробуємо рівно два відомі
+    кодування, на всьому іншому — явна відмова, без вгадування локалі.
+    """
+    data = path.read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
+
 # Documents a reader or an agent can start from without following a link.
 ENTRY_POINTS = (
     "README.md",
@@ -56,7 +71,7 @@ def markdown_files(root: Path = ROOT) -> list[Path]:
 def local_links(source: Path) -> list[Path]:
     """Return resolved local markdown targets linked from ``source``."""
     targets: list[Path] = []
-    for match in LINK_PATTERN.finditer(source.read_text(encoding="utf-8")):
+    for match in LINK_PATTERN.finditer(read_text(source)):
         raw = match.group(1).strip()
         if raw.startswith("<"):
             raw = raw[1:].split(">", 1)[0]
