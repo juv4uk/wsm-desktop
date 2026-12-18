@@ -3629,7 +3629,11 @@ begin
     E := Expression(Step);
     if Failure <> ceNone then
       Exit;
-    if E.Cls <> ecS then
+    { Крок може бути беззнаковим: `Inc(Cursor, BlockBytes)`, де обидва —
+      PtrUInt, — це звичайний код wsm.kheap. Додавання в регістрі від
+      знаковості не залежить (той самий бітовий результат), тож ecU тут
+      такий самий придатний, як ecS; відмовляємо лише на нечисловому. }
+    if (E.Cls <> ecS) and (E.Cls <> ecU) then
     begin
       Fail(ceTypeMismatch, Node);
       Exit;
