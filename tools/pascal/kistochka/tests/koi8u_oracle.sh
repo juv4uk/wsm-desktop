@@ -23,12 +23,11 @@ n=$(wc -l <"$work/pairs.txt" | tr -d ' ')
 
 fail=0
 
-# Нижня половина: байт == кодова точка.
-bad_low=$(awk '$1 != $2' "$work/pairs.txt" | awk '{ if (strtonum("0x" $1) < 128) print }' 2>/dev/null || true)
-if [ -z "$bad_low" ]; then
-  # awk без strtonum: перевіряємо через порівняння шістнадцяткових рядків
-  bad_low=$(grep -E '^(0[0-7][0-9A-F]) ' "$work/pairs.txt" | awk '$1 != $2')
-fi
+# Нижня половина: байт == кодова точка. Порівнюємо самі шістнадцяткові
+# рядки, без числових обчислень — так не потрібні сторонні інструменти.
+bad_low=$(grep -E '^(0[0-7][0-9A-F]) ' "$work/pairs.txt" | while read -r b c; do
+  [ "$b" = "$c" ] || echo "$b $c"
+done)
 if [ -n "$bad_low" ]; then
   echo "FAIL: нижня половина не ASCII identity:"
   echo "$bad_low" | head -3
