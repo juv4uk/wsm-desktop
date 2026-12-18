@@ -2,6 +2,7 @@
 program apchxi_koi8u_selftest;
 
 {$mode objfpc}{$H+}
+{$codepage 21866}
 
 uses
   apchxi, apchxi_koi8u, fpwidestring, cpkoi8_u;
@@ -84,6 +85,29 @@ begin
   Result := True;
 end;
 
+procedure TestKoi8USourceLiteral;
+var
+  SourceText: TKoi8UString;
+  UnicodeText: UnicodeString;
+begin
+  SourceText := 'ðÒÉ×¦Ô ½­';
+  Check(StringCodePage(SourceText) = 21866,
+    'KOI8-U source literal carries CP21866');
+  Check(Length(SourceText) = 9,
+    'ðÒÉ×¦Ô ½­ occupies nine KOI8-U bytes');
+  UnicodeText := UnicodeString(SourceText);
+  Check(Length(UnicodeText) = 9,
+    'KOI8-U source literal decodes to nine Unicode scalars');
+  Check(Ord(UnicodeText[1]) = $041F,
+    'source literal begins with Ukrainian capital Pe');
+  Check(Ord(UnicodeText[5]) = $0456,
+    'source literal contains lowercase Ukrainian i');
+  Check(Ord(UnicodeText[8]) = $0490,
+    'source literal contains uppercase Ghe with upturn');
+  Check(Ord(UnicodeText[9]) = $0491,
+    'source literal contains lowercase Ghe with upturn');
+end;
+
 procedure TestAllAPCHXISymbols;
 var
   I, Representable: LongInt;
@@ -135,7 +159,7 @@ var
   Symbol: TAPCHXISymbolId;
 begin
   { RFC 2319's eight Ukrainian anchors, checked against the vendor FPC table.
-    B4 is U+0404 (Ð„); RFC verified erratum EID 4641 corrects Appendix A. }
+    B4 is U+0404 (´); RFC verified erratum EID 4641 corrects Appendix A. }
   CheckStatus(APCHXISymbolToKOI8UByte(apchxiYeLower, Value),
     apchxiKoi8uOK, 'lowercase Ukrainian ie encodes');
   Check(Value = $A4, 'U+0454 -> A4');
@@ -171,10 +195,10 @@ begin
   CheckStatus(KOI8UByteToAPCHXISymbol($B4, Symbol),
     apchxiKoi8uOK, 'B4 decodes through FPC KOI8-U RTL');
   Check(Symbol = apchxiYeUpper,
-    'B4 maps to U+0404 Ð„, not erroneous U+0403');
+    'B4 maps to U+0404 ´, not erroneous U+0403');
   CheckStatus(KOI8UByteToAPCHXISymbol($A4, Symbol),
     apchxiKoi8uOK, 'A4 decodes through FPC KOI8-U RTL');
-  Check(Symbol = apchxiYeLower, 'A4 maps back to lowercase Ñ”');
+  Check(Symbol = apchxiYeLower, 'A4 maps back to lowercase ¤');
 end;
 
 procedure TestAllKOI8UBytes;
@@ -208,6 +232,7 @@ end;
 
 begin
   WriteLn('APCHXI/1 -> KOI8-U FPC RTL bridge self-test');
+  TestKoi8USourceLiteral;
   TestAllAPCHXISymbols;
   TestRFC2319Anchors;
   TestAllKOI8UBytes;
