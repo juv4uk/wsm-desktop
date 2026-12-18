@@ -4,6 +4,10 @@
 # зб╕гатися з еталоном (еталон зв╕рено з дизасемблером objdump -M intel).
 # Аргументи: <к╕сточка> <тека з asm_forms.pas ╕ asm_forms.hex>
 set -eu
+
+# KOI8-U: grep я┐ п╩п╬п╨п╟п╩я√ UTF-8 п╡п╡п╟п╤п╟я■ п╨п╦я─п╦п╩п╦я├я▌ п╢п╡я√п╧п╨п╬п╡п╦п╪ я┌п╣п╨я│я┌п╬п╪
+# я√ п╢я─я┐п╨я┐я■ б╚binary file matchesб╩ п╥п╟п╪я√я│я┌я▄ п╥п╠я√пЁя┐. C-п╩п╬п╨п╟п╩я▄ я├я▄п╬пЁп╬ п╫п╣ я─п╬п╠п╦я┌я▄.
+export LC_ALL=C
 kistochka=$1; fixtures=$2
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

@@ -7,6 +7,10 @@
 # ðÉÛÅ Ô¦ÌØËÉ Õ ÔÉÍÞÁÓÏ×Õ ÔÅËÕ; ÐÒÉÓÔÒÏ§× ÎÅ ÔÏÒËÁ¤ÔØÓÑ.
 set -eu
 
+# KOI8-U: grep Ñƒ Ð»Ð¾ÐºÐ°Ð»Ñ– UTF-8 Ð²Ð²Ð°Ð¶Ð°Ñ” ÐºÐ¸Ñ€Ð¸Ð»Ð¸Ñ†ÑŽ Ð´Ð²Ñ–Ð¹ÐºÐ¾Ð²Ð¸Ð¼ Ñ‚ÐµÐºÑÑ‚Ð¾Ð¼
+# Ñ– Ð´Ñ€ÑƒÐºÑƒÑ” Â«binary file matchesÂ» Ð·Ð°Ð¼Ñ–ÑÑ‚ÑŒ Ð·Ð±Ñ–Ð³Ñƒ. C-Ð»Ð¾ÐºÐ°Ð»ÑŒ Ñ†ÑŒÐ¾Ð³Ð¾ Ð½Ðµ Ñ€Ð¾Ð±Ð¸Ñ‚ÑŒ.
+export LC_ALL=C
+
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TOOL=${WSM_GPT_IMAGE:-$ROOT/tools/pascal/wsm-gpt-image}
 [ -x "$TOOL" ] || { echo "ÎÅÍÁ¤ $TOOL (make -C tools/pascal wsm-gpt-image)" >&2; exit 1; }

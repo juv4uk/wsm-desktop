@@ -9,6 +9,10 @@
 # ����� 2 ڦ ������� ��� ��� ����.
 set -eu
 
+# KOI8-U: grep у локалі UTF-8 вважає кирилицю двійковим текстом
+# і друкує «binary file matches» замість збігу. C-локаль цього не робить.
+export LC_ALL=C
+
 kistochka=${1:-}
 if [ -z "$kistochka" ] || [ ! -x "$kistochka" ]; then
   echo "SKIP: ����� ڦ����ϧ ������� ($kistochka)"
