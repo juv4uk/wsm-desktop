@@ -92,7 +92,7 @@ type
 
 { Convert host/package-card UTF-8 text into the Bazar internal KOI8-U byte form.
   The Unicode round-trip rejects characters outside the KOI8-U repertoire. }
-function TryEncodeKoi8U(const Value: UTF8String; out Encoded: RawByteString): Boolean;
+function TryEncodeKoi8U(const Value: UTF8String; out Encoded: TKoi8UString): Boolean;
 var
   UnicodeValue: UnicodeString;
   Koi8UValue: TKoi8UString;
@@ -115,10 +115,6 @@ begin
     if UnicodeString(Koi8UValue) <> UnicodeValue then
       Exit;
     Encoded := Koi8UValue;
-    { RawByteString preserves the dynamic CP; only retag bytes whose type
-      already proves they were encoded as KOI8-U. }
-    if StringCodePage(Encoded) <> 21866 then
-      SetCodePage(Encoded, 21866, False);
     Result := StringCodePage(Encoded) = 21866;
     if not Result then
       Encoded := '';
@@ -858,7 +854,7 @@ var
   I, N: LongInt;
   StoreRoot, Dir, Utf8Title: string;
   CardTitleUtf8, Detail: UTF8String;
-  Title, Summary: RawByteString;
+  Title, Summary: TKoi8UString;
 begin
   SetLength(Items, 0);
   Truncated := False;
@@ -931,7 +927,6 @@ begin
         begin
           { ASCII is present unchanged in every single-byte code page. }
           Summary := 'KOI8-U summary unavailable';
-          SetCodePage(Summary, 21866, False);
         end;
         Items[I].Title := Title;
         Items[I].Summary := Summary;
