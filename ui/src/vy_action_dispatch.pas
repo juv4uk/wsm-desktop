@@ -55,6 +55,18 @@ function ActionExecutorRegister(
   out Error: TActionError
 ): Boolean;
 
+{ Атомарно реєструє набір дій і одного виконавця джерела.
+  При будь-якій помилці обидва початкові реєстри лишаються незмінними. }
+function ActionSourceConnect(
+  var Actions: TActionRegistry;
+  var Executors: TActionExecutorRegistry;
+  const Source: TActionSource;
+  const Specs: array of TActionSpec;
+  OwnerContext: LongInt;
+  Execute: TActionExecutorProc;
+  out Error: TActionError
+): Boolean;
+
 { Від'єднання джерела прибирає його виконавець. }
 function ActionExecutorUnregister(
   var Registry: TActionExecutorRegistry;
@@ -107,8 +119,8 @@ begin
       Exit(I);
 end;
 
-function ActionExecutorRegister(
-  var Registry: TActionExecutorRegistry;
+function ActionExecutorValidate(
+  const Registry: TActionExecutorRegistry;
   const Source: TActionSource;
   OwnerContext: LongInt;
   Execute: TActionExecutorProc;
@@ -131,14 +143,9 @@ begin
     Error := 'виконавцю потрібна процедура';
     Exit(False);
   end;
-  if Registry.Count < 0 then
+  if (Registry.Count < 0) or (Registry.Count > ActionMax) then
   begin
     Error := 'пошкоджений лічильник виконавців';
-    Exit(False);
-  end;
-  if Registry.Count > ActionMax then
-  begin
-    Error := 'переповнений лічильник виконавців';
     Exit(False);
   end;
   if ActionExecutorFind(Registry, Source) >= 0 then
@@ -151,7 +158,20 @@ begin
     Error := 'реєстр виконавців заповнений';
     Exit(False);
   end;
+  Result := True;
+end;
 
+function ActionExecutorRegister(
+  var Registry: TActionExecutorRegistry;
+  const Source: TActionSource;
+  OwnerContext: LongInt;
+  Execute: TActionExecutorProc;
+  out Error: TActionError
+): Boolean;
+begin
+  if not ActionExecutorValidate(Registry, Source, OwnerContext, Execute, Error) then
+    Exit(False);
+  Registry.Items[Registry.Count] := Default(TActionExecutorEntry);
   Registry.Items[Registry.Count].Source := Source;
   Registry.Items[Registry.Count].OwnerContext := OwnerContext;
   Registry.Items[Registry.Count].Execute := Execute;
@@ -159,6 +179,97 @@ begin
   Result := True;
 end;
 
+function ActionSourceConnect(
+  var Actions: TActionRegistry;
+  var Executors: TActionExecutorRegistry;
+  const Source: TActionSource;
+  const Specs: array of TActionSpec;
+  OwnerContext: LongInt;
+  Execute: TActionExecutorProc;
+  out Error: TActionError
+): Boolean;
+var
+  Candidate: TActionSpec;
+  I, J: LongInt;
+begin
+  Error := '';
+  if not ActionSourceValid(Source) then
+  begin
+    Error := 'некоректне джерело для під''єднання';
+    Exit(False);
+  end;
+  if Length(Specs) = 0 then
+  begin
+    Error := 'джерело має оголосити хоча б одну дію';
+    Exit(False);
+  end;
+  if (Actions.Count < 0) or (Actions.Count > ActionMax) or
+     (Executors.Count < 0) or (Executors.Count > ActionMax) then
+  begin
+    Error := 'пошкоджений реєстр під час під''єднання джерела';
+    Exit(False);
+  end;
+  if Length(Specs) > ActionMax - Actions.Count then
+  begin
+    Error := 'для набору дій бракує місця в реєстрі';
+    Exit(False);
+  end;
+  if not ActionExecutorValidate(Executors, Source, OwnerContext, Execute, Error) then
+    Exit(False);
+
+  { Спочатку перевіряємо весь набір без зміни жодного реєстру. }
+  for I := 0 to High(Specs) do
+  begin
+    Candidate := Specs[I];
+    Candidate.Source := Source;
+    if not ActionSpecValidate(Candidate, Error) then
+      Exit(False);
+    if ActionRegistryFindId(Actions, Candidate.Identifier) >= 0 then
+    begin
+      Error := 'повторний ідентифікатор дії: ' + Candidate.Identifier;
+      Exit(False);
+    end;
+    if Candidate.Shortcut.Present and
+       (ActionRegistryFindShortcut(Actions, Candidate.Shortcut.Key,
+         Candidate.Shortcut.Modifiers) >= 0) then
+    begin
+      Error := 'клавіша вже належить іншій дії: ' + Candidate.Identifier;
+      Exit(False);
+    end;
+
+    for J := 0 to I - 1 do
+    begin
+      if Specs[J].Identifier = Candidate.Identifier then
+      begin
+        Error := 'повторний ідентифікатор у наборі: ' + Candidate.Identifier;
+        Exit(False);
+      end;
+      if Candidate.Shortcut.Present and Specs[J].Shortcut.Present and
+         (Candidate.Shortcut.Key = Specs[J].Shortcut.Key) and
+         (Candidate.Shortcut.Modifiers = Specs[J].Shortcut.Modifiers) then
+      begin
+        Error := 'повторне клавішне сполучення в наборі: ' + Candidate.Identifier;
+        Exit(False);
+      end;
+    end;
+  end;
+
+  { Після повної перевірки записи додаються без викликів коду джерела
+    й без виділення великих тимчасових копій реєстрів у стеку. }
+  for I := 0 to High(Specs) do
+  begin
+    Candidate := Specs[I];
+    Candidate.Source := Source;
+    Actions.Items[Actions.Count] := Candidate;
+    Inc(Actions.Count);
+  end;
+  Executors.Items[Executors.Count] := Default(TActionExecutorEntry);
+  Executors.Items[Executors.Count].Source := Source;
+  Executors.Items[Executors.Count].OwnerContext := OwnerContext;
+  Executors.Items[Executors.Count].Execute := Execute;
+  Inc(Executors.Count);
+  Result := True;
+end;
 function ActionExecutorUnregister(
   var Registry: TActionExecutorRegistry;
   const Source: TActionSource;
