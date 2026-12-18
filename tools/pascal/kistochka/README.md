@@ -464,7 +464,7 @@ LongInt subset.
   потрапляють у спільну таблицю, тож конфлікт імен дає відмову. Складені імена
   модулів (`uses wsm.memmap` ↔ `wsm.memmap.pas`) підтримані: крапка не
   обрізається, ім'я в `uses` звіряється з іменем у заголовку `unit` (фікстури
-  `kmod.dotted` і `kmod_dotted_use`, тест `module_names.sh`). Секцій
+  `kmod.dotted` і `kmod_dotted_use`, тест `module_names.sh`). Власне ім'я unit може кваліфікувати його глобальну змінну: `kmod_self_qualified.Target` адресує глобальний символ навіть коли параметр процедури має таке саме ім'я; фікстура `kernel_qualified_self` звіряє це з FPC. Секцій
   `initialization`/`finalization`, циклів між модулями і стандартних модулів
   (`SysUtils` тощо) немає;
 - `procedure` і `function` цих типів з параметрами за значенням, `const` та

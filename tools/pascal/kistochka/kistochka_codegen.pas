@@ -320,6 +320,7 @@ var
   { Викликач уже поклав адресу призначення для результату-запису }
   ResultDestPending: Boolean;
   ProgramName: TAstNodeId;
+  ModuleName: TAstNodeId;
   Loops: array[0..MaxLoops - 1] of TLoopVariable;
   LoopCount: LongInt;
   { Вкладеність циклів для break/continue: на кожен цикл — адреса
@@ -604,6 +605,20 @@ begin
   until Token.Kind <> tkLParen;
   Offset := Start + Token.Offset;
   Length := Token.Length;
+end;
+
+function IsCurrentModuleName(Node: TAstNodeId): Boolean;
+var
+  Offset, Length: LongInt;
+begin
+  IsCurrentModuleName := False;
+  if (Node < 0) or (ModuleName < 0) or
+     (Tree^.Nodes[Node].Kind <> akIdentifier) then
+    Exit;
+  NameSpan(Node, Offset, Length);
+  IsCurrentModuleName := SameName(
+    PtrInt(Text) + Tree^.Nodes[ModuleName].StartOffset,
+    NodeLength(ModuleName), Offset, Length);
 end;
 
 procedure NameAddress(Node: TAstNodeId; out Address: PtrInt;
@@ -996,6 +1011,26 @@ begin
        SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
       Exit(I);
   FindOwnGlobal := -1;
+end;
+
+function SelfQualifiedGlobal(Node: TAstNodeId;
+  out Symbol: TSymbol): Boolean;
+var
+  Base, Member, Offset, Length, Index: LongInt;
+begin
+  SelfQualifiedGlobal := False;
+  if (Node < 0) or (Tree^.Nodes[Node].Kind <> akFieldExpression) then
+    Exit;
+  Base := Tree^.Nodes[Node].FirstChild;
+  Member := Tree^.Nodes[Node].LastChild;
+  if (Base < 0) or (Member < 0) or not IsCurrentModuleName(Base) then
+    Exit;
+  NameSpan(Member, Offset, Length);
+  Index := FindOwnGlobal(Offset, Length);
+  if Index < 0 then
+    Exit;
+  SelfQualifiedGlobal := True;
+  Symbol := Globals[Index];
 end;
 
 function FindGlobal(Offset, Length: LongInt): LongInt;
@@ -2399,9 +2434,25 @@ begin
 
     akFieldExpression:
       begin
-        Designator(Tree^.Nodes[Node].FirstChild, D, Writable);
-        if Failure = ceNone then
-          StepField(D, Tree^.Nodes[Node].LastChild);
+        if SelfQualifiedGlobal(Node, Symbol) then
+        begin
+          if Failure = ceNone then
+            if Symbol.IsConst then
+              Fail(ceTypeMismatch, Node)
+            else
+            begin
+              EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
+              D := Symbol.Desc;
+              Writable := not (Symbol.ReadOnly or
+                IsLoopVariable(Symbol.Place, Symbol.Displacement));
+            end;
+        end
+        else
+        begin
+          Designator(Tree^.Nodes[Node].FirstChild, D, Writable);
+          if Failure = ceNone then
+            StepField(D, Tree^.Nodes[Node].LastChild);
+        end;
       end;
 
     akIndexExpression:
@@ -3864,8 +3915,31 @@ begin
 
     akFieldExpression, akIndexExpression, akDereferenceExpression:
       begin
-        Designator(Node, Routine, Writable);
-        Result := LoadValue(Routine, Node);
+        if SelfQualifiedGlobal(Node, Symbol) then
+        begin
+          if Failure = ceNone then
+            if Symbol.IsConst then
+              Fail(ceUnsupported, Node)
+            else if Symbol.TypeId <> ttNone then
+            begin
+              EmitLoad(StoreType(Symbol.Desc), Symbol.Place,
+                Symbol.Displacement, Symbol.Level);
+              Result := ExprOfDesc(Symbol.Desc);
+            end
+            else if IsPointerDesc(Symbol.Desc) then
+            begin
+              EmitLoad(ttInt64, Symbol.Place, Symbol.Displacement,
+                Symbol.Level);
+              Result := ExprOfDesc(Symbol.Desc);
+            end
+            else
+              Fail(ceTypeMismatch, Node);
+        end
+        else
+        begin
+          Designator(Node, Routine, Writable);
+          Result := LoadValue(Routine, Node);
+        end;
       end;
   else
     Fail(ceUnsupported, Node);
@@ -4276,17 +4350,44 @@ var
   Tok, Inner: TToken;
   E: TExpr;
   D, D2, Depth, Count, I, Routine, CastDesc: LongInt;
-  Writable, Writable2, Done, AddressReady: Boolean;
+  QualifiedMember, QualifiedOffset, QualifiedLength, GlobalIndex: LongInt;
+  QualifiedSelf, Writable, Writable2, Done, AddressReady: Boolean;
 begin
   First := Tree^.Nodes[Node].FirstChild;
   Last := Tree^.Nodes[Node].LastChild;
   Cursor := NextOf(First);
   AddressReady := False;
   CastDesc := -1;
+  QualifiedSelf := False;
+  if not UseRoot and (TokenAfter(First) = tkDot) and
+     IsCurrentModuleName(First) then
+  begin
+    QualifiedMember := NextOf(First);
+    if (QualifiedMember < 0) or (QualifiedMember = Last) or
+       (Tree^.Nodes[QualifiedMember].Kind <> akIdentifier) then
+      Fail(ceUnsupported, Node)
+    else
+    begin
+      NameSpan(QualifiedMember, QualifiedOffset, QualifiedLength);
+      GlobalIndex := FindOwnGlobal(QualifiedOffset, QualifiedLength);
+      if GlobalIndex < 0 then
+        Fail(ceUnknownName, QualifiedMember)
+      else
+      begin
+        Symbol := Globals[GlobalIndex];
+        First := QualifiedMember;
+        Cursor := NextOf(First);
+        QualifiedSelf := True;
+      end;
+    end;
+  end;
+  if Failure <> ceNone then
+    Exit;
   { Приведення типу в цілі присвоєння: PByte(X)^ := v. PByte — ім'я типу,
     а не змінної, тож FindSymbol тут не годиться: адресу дає вираз у
     дужках, а тип цілі — те, на що вказує тип приведення. }
-  if (not UseRoot) and (TokenAfter(First) = tkLParen) then
+  if (not UseRoot) and (not QualifiedSelf) and
+     (TokenAfter(First) = tkLParen) then
   begin
     CastDesc := CastPointerDesc(First);
     if CastDesc < 0 then
@@ -4329,7 +4430,7 @@ begin
   begin
     if UseRoot then
       Symbol := Root
-    else if not FindSymbol(First, Symbol) then
+    else if not QualifiedSelf and not FindSymbol(First, Symbol) then
     begin
       Fail(ceUnknownName, First);
       Exit;
@@ -7247,6 +7348,7 @@ begin
   Tree := Modules[Index].Arena;
   Root := Modules[Index].Root;
   ProgramName := -1;
+  ModuleName := -1;
   IsProgram := Index = Count - 1;
   if (Root < 0) or (Tree^.Nodes[Root].Kind <> akProgram) and
      (Tree^.Nodes[Root].Kind <> akUnit) or
@@ -7272,7 +7374,11 @@ begin
   while (Child >= 0) and (Failure = ceNone) do
   begin
     case Tree^.Nodes[Child].Kind of
-      akIdentifier: if IsProgram and (ProgramName < 0) then ProgramName := Child;
+      akIdentifier:
+        begin
+          if ModuleName < 0 then ModuleName := Child;
+          if IsProgram and (ProgramName < 0) then ProgramName := Child;
+        end;
       akConstSection: DeclareConstants(Child);
       akTypeSection: DeclareTypes(Child);
       akRoutineDeclaration:
@@ -7363,6 +7469,7 @@ begin
   Current := -1;
   ResultSlot := 0;
   ProgramName := -1;
+  ModuleName := -1;
   Body := -1;
   Main := -1;
   ErrorModule := 0;
