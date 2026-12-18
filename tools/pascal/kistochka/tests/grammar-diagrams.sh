@@ -7,6 +7,7 @@
 # д╕аграми, ╕ д╕аграму, що опису╓ правило, якого в README нема╓.
 
 set -eu
+export LC_ALL=C
 
 here=$(dirname "$0")
 root=$here/..
@@ -22,14 +23,14 @@ trap 'rm -rf "$work"' EXIT
 # Л╕в╕ частини правил з блоку ```ebnf ... ``` у README. Т╕льки sed ╕ grep:
 # гард меж╕ забороня╓ нов╕ потоков╕ мови розбору в ранерах.
 sed -n '/^```ebnf/,/^```/p' "$readme" |
-  grep -oE '^[a-z][a-z-]*' | sort -u >"$work/ebnf.txt"
+  grep -a -oE '^[a-z][a-z-]*' | sort -u >"$work/ebnf.txt"
 
 # ╤мена, для яких ╓ д╕аграма: рядок виду "╕м'я ──>" або "╕м'я ──┬─".
-grep -oE '^[a-z][a-z-]* +──' "$diagrams" | cut -d' ' -f1 | sort -u >"$work/diagrams.txt"
+grep -a -oE '^[a-z][a-z-]* +──' "$diagrams" | cut -d' ' -f1 | sort -u >"$work/diagrams.txt"
 
 # ╤мена, знят╕ з коду: дозволен╕, але мусять бути оголошен╕ в документ╕.
 sed -n '/^## Правила, знят╕ з коду/,$p' "$diagrams" |
-  grep -E '^- [a-z][a-z-]*$' | sed 's/^- //' | sort -u >"$work/declared.txt"
+  grep -a -E '^- [a-z][a-z-]*$' | sed 's/^- //' | sort -u >"$work/declared.txt"
 
 missing=$(comm -23 "$work/ebnf.txt" "$work/diagrams.txt")
 extra=$(comm -13 "$work/ebnf.txt" "$work/diagrams.txt" | comm -23 - "$work/declared.txt")
