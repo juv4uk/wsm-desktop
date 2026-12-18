@@ -3,6 +3,10 @@
 # �������� ������Ԧ ���������� ��ͦ��; FPC �� ���Ҧ���.
 set -eu
 
+# KOI8-U: grep у локалі UTF-8 вважає кирилицю двійковим текстом
+# і друкує «binary file matches» замість збігу. C-локаль цього не робить.
+export LC_ALL=C
+
 script_dir=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 bench="$script_dir/corpus_bench.sh"
 work=$(mktemp -d)

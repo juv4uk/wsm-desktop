@@ -3,6 +3,10 @@
 # ��������, �� codegen.sh �����Ѥ Ҧ�Φ stdout, stderr � ������Φ �����.
 set -eu
 
+# KOI8-U: grep у локалі UTF-8 вважає кирилицю двійковим текстом
+# і друкує «binary file matches» замість збігу. C-локаль цього не робить.
+export LC_ALL=C
+
 script_dir=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 codegen="$script_dir/codegen.sh"
 work=$(mktemp -d)

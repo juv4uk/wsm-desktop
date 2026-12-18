@@ -3,6 +3,10 @@
 # Validate the native FPC hardware collector's JSON and exit-code contract.
 set -eu
 
+# KOI8-U: grep у локалі UTF-8 вважає кирилицю двійковим текстом
+# і друкує «binary file matches» замість збігу. C-локаль цього не робить.
+export LC_ALL=C
+
 binary="${1:-build/fpc/wsm_hwcheck}"
 test -x "$binary"
 tmp="$(mktemp)"

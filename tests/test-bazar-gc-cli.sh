@@ -1,6 +1,10 @@
 #!/bin/sh
 set -eu
 
+# KOI8-U: grep у локалі UTF-8 вважає кирилицю двійковим текстом
+# і друкує «binary file matches» замість збігу. C-локаль цього не робить.
+export LC_ALL=C
+
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 bazar="$repo_root/tools/pascal/bazar"
 test -x "$bazar"
