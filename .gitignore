@@ -24,3 +24,9 @@ guix-pinned-version.txt
 # ядро: зібрані образи й отримані файли завантажувача
 kernel/out/
 kernel/boot/
+
+# Скомпільовані артефакти FPC у tools/pascal: збираються Makefile, у git не місце
+/tools/pascal/*.o
+/tools/pascal/*.ppu
+/tools/pascal/wsm-*
+/tools/pascal/wsw-*
