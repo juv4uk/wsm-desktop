@@ -143,6 +143,32 @@ begin
       WirthSeq(['"array"', '"["', 'межі', '"]"', '"of"', 'тип']),
       WirthSeq(['"record"', WirthRepeat('поля'), '"end"']),
       WirthSeq(['"("', 'ім''я', WirthRepeat(WirthSeq(['","', 'ім''я'])), '")"'])]));
+
+  { Решта правил підмножини — ті самі, що в документі. Тримаємо їх
+    тут, а не в тексті, щоб вікно Листочка й документ не розійшлися. }
+  AddRule(Table, 'програма',
+    WirthSeq(['"program"', 'ім''я', '";"', WirthOptional('вживання'),
+      'оголошення', 'складений', '"."']));
+  AddRule(Table, 'модуль',
+    WirthSeq(['"unit"', 'ім''я', '";"', '"interface"',
+      WirthOptional('вживання'), 'оголошення', '"implementation"',
+      WirthOptional('вживання'), 'оголошення', '"end"', '"."']));
+  AddRule(Table, 'вживання',
+    WirthSeq(['"uses"', 'ім''я', WirthRepeat(WirthSeq(['","', 'ім''я'])),
+      '";"']));
+  AddRule(Table, 'оголошення',
+    WirthRepeat(WirthChoice(['розділ-сталих', 'розділ-типів',
+      'розділ-змінних', 'підпрограма'])));
+  AddRule(Table, 'підпрограма',
+    WirthChoice([WirthSeq(['"procedure"', 'ім''я', WirthOptional('параметри'),
+        '";"', 'тіло']),
+      WirthSeq(['"function"', 'ім''я', WirthOptional('параметри'), '":"',
+        'тип', '";"', 'тіло'])]));
+  AddRule(Table, 'параметри',
+    WirthSeq(['"("', WirthRepeat(WirthSeq(['ім''я', '":"', 'тип', '";"'])),
+      '")"']));
+  AddRule(Table, 'асемблер',
+    WirthSeq(['"asm"', WirthRepeat('рядок'), '"end"']));
 end;
 
 function WirthFind(const Table: TWirthTable; const Name: string): string;
@@ -158,9 +184,20 @@ end;
 function WirthRuleForKeyword(const Word: string): string;
 begin
   if (Word = 'if') or (Word = 'while') or (Word = 'for') or
-     (Word = 'repeat') or (Word = 'case') or (Word = 'begin') or
-     (Word = 'asm') then
+     (Word = 'repeat') or (Word = 'case') or (Word = 'begin') then
     Exit('оператор');
+  if Word = 'asm' then
+    Exit('асемблер');
+  if Word = 'program' then
+    Exit('програма');
+  if Word = 'unit' then
+    Exit('модуль');
+  if Word = 'uses' then
+    Exit('вживання');
+  if (Word = 'procedure') or (Word = 'function') or (Word = 'forward') then
+    Exit('підпрограма');
+  if (Word = 'const') or (Word = 'var') or (Word = 'type') then
+    Exit('оголошення');
   if (Word = 'record') or (Word = 'array') or (Word = 'packed') then
     Exit('тип');
   if (Word = 'div') or (Word = 'mod') or (Word = 'shl') or (Word = 'shr') then
