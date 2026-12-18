@@ -44,6 +44,21 @@ type
   end;
   PCellGrid = ^TCellGrid;
 
+{ Внутрішня байтова поверхня KOI8-U. Символ клітинки — рівно один
+  стандартний байт KOI8-U; Unicode-кодову точку отримуємо лише під час
+  малювання через штатний FPC RTL. Цей тип не приймає UTF-8. }
+  TKoi8UCell = record
+    Value: Byte;      { незмінений байт KOI8-U }
+    Attr: LongInt;    { сума Attr... }
+  end;
+
+  TKoi8UGrid = record
+    Cols, Rows: LongInt;
+    Cell: array[0..GridColsMax * GridRowsMax - 1] of TKoi8UCell;
+  end;
+
+
+
 procedure GridInit(var G: TCellGrid; Cols, Rows: LongInt);
 procedure GridClear(var G: TCellGrid);
 { Кладе символ у клітинку; поза сіткою нічого не робить. }
@@ -62,10 +77,35 @@ function IsBoxChar(Code: LongInt): Boolean;
 { Код CP437 (так Free Vision кладе символи) у Unicode. }
 function Cp437ToUnicode(B: LongInt): LongInt;
 
+{ Нова сітка приймає лише байти KOI8-U: один байт — одна клітинка.
+  Вона відокремлена від сумісного Unicode/UTF-8 TCellGrid. }
+procedure Koi8UGridInit(var G: TKoi8UGrid; Cols, Rows: LongInt);
+procedure Koi8UGridClear(var G: TKoi8UGrid);
+procedure Koi8UGridPut(var G: TKoi8UGrid; Col, Row: LongInt;
+  Value: Byte; Attr: LongInt);
+function Koi8UGridText(var G: TKoi8UGrid; Col, Row: LongInt;
+  const Bytes: array of Byte; Attr: LongInt): LongInt;
+function Koi8UGridPixelW(const G: TKoi8UGrid): LongInt;
+function Koi8UGridPixelH(const G: TKoi8UGrid): LongInt;
+procedure DrawKoi8UCell(var F: TFrame; X, Y: LongInt; const C: TKoi8UCell);
+procedure DrawKoi8UGrid(var F: TFrame; X, Y: LongInt; const G: TKoi8UGrid);
+
 implementation
 
 uses
-  vy_text;
+  vy_text, charset, cpkoi8_u;
+
+var
+  { Вказівник на стандартну таблицю, яку cpkoi8_u зареєструвала в charset.
+    Таблицю не копіюємо й не дублюємо. }
+  Koi8UMap: punicodemap;
+
+function Koi8UCodePoint(Value: Byte): Cardinal;
+begin
+  Result := $FFFD;
+  if Koi8UMap <> nil then
+    Result := getunicode(AnsiChar(Value), Koi8UMap);
+end;
 
 procedure GridInit(var G: TCellGrid; Cols, Rows: LongInt);
 begin
@@ -390,5 +430,84 @@ begin
     for Col := 0 to G.Cols - 1 do
       DrawCell(F, X + Col * CellW, Y + Row * CellH, G.Cell[Row * GridColsMax + Col]);
 end;
+
+procedure Koi8UGridInit(var G: TKoi8UGrid; Cols, Rows: LongInt);
+begin
+  if Cols < 1 then Cols := 1;
+  if Cols > GridColsMax then Cols := GridColsMax;
+  if Rows < 1 then Rows := 1;
+  if Rows > GridRowsMax then Rows := GridRowsMax;
+  G.Cols := Cols;
+  G.Rows := Rows;
+  Koi8UGridClear(G);
+end;
+
+procedure Koi8UGridClear(var G: TKoi8UGrid);
+var
+  I: LongInt;
+begin
+  for I := 0 to High(G.Cell) do
+  begin
+    G.Cell[I].Value := $20;
+    G.Cell[I].Attr := 0;
+  end;
+end;
+
+procedure Koi8UGridPut(var G: TKoi8UGrid; Col, Row: LongInt;
+  Value: Byte; Attr: LongInt);
+begin
+  if (Col < 0) or (Col >= G.Cols) or (Row < 0) or (Row >= G.Rows) then
+    Exit;
+  G.Cell[Row * GridColsMax + Col].Value := Value;
+  G.Cell[Row * GridColsMax + Col].Attr := Attr;
+end;
+
+function Koi8UGridText(var G: TKoi8UGrid; Col, Row: LongInt;
+  const Bytes: array of Byte; Attr: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  for I := 0 to High(Bytes) do
+  begin
+    Koi8UGridPut(G, Col, Row, Bytes[I], Attr);
+    Inc(Col);
+  end;
+  Result := Col;
+end;
+
+function Koi8UGridPixelW(const G: TKoi8UGrid): LongInt;
+begin
+  Result := G.Cols * CellW;
+end;
+
+function Koi8UGridPixelH(const G: TKoi8UGrid): LongInt;
+begin
+  Result := G.Rows * CellH;
+end;
+
+procedure DrawKoi8UCell(var F: TFrame; X, Y: LongInt; const C: TKoi8UCell);
+var
+  UnicodeCell: TCell;
+begin
+  { Сирий байт лишається в TKoi8UCell. Кодову точку на межі малювання
+    дає штатна таблиця FPC RTL cpkoi8_u через charset.getunicode. }
+  UnicodeCell.Ch := LongInt(Koi8UCodePoint(C.Value));
+  UnicodeCell.Attr := C.Attr;
+  DrawCell(F, X, Y, UnicodeCell);
+end;
+
+procedure DrawKoi8UGrid(var F: TFrame; X, Y: LongInt; const G: TKoi8UGrid);
+var
+  Col, Row: LongInt;
+begin
+  for Row := 0 to G.Rows - 1 do
+    for Col := 0 to G.Cols - 1 do
+      DrawKoi8UCell(F, X + Col * CellW, Y + Row * CellH,
+        G.Cell[Row * GridColsMax + Col]);
+end;
+
+initialization
+  { cpkoi8_u реєструє таблицю CP 21866 перед ініціалізацією цього модуля. }
+  Koi8UMap := getmap(21866);
 
 end.
