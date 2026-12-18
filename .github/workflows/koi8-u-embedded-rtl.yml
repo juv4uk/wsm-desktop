@@ -30,6 +30,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Test the upstream charset mapping API with FPC 3.2.2
+        run: |
+          set -euo pipefail
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2
+          test "$(fpc -iV)" = "3.2.2"
+          out="$RUNNER_TEMP/koi8u-charset-api-3.2.2"
+          mkdir -p "$out"
+          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
+            -o"$out/koi8_u_charset_api_selftest" \
+            tools/pascal/koi8_u_charset_api_selftest.pas
+          "$out/koi8_u_charset_api_selftest"
+
       - name: Fetch the exact checksum-pinned K0 compiler and RTL
         env:
           FPC_ARCHIVE_URL: https://github.com/juv4uk/wsm-desktop/releases/download/fpc-embedded-3.3.1-22746-gd180d7182c/fpc-3.3.1-22746-gd180d7182c.x86_64-embedded.built.on.x86_64-linux.tar.gz
