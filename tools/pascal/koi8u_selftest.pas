@@ -104,8 +104,8 @@ begin
   Check('0xB6 = U+0406', Koi8uToCodepoint($B6) = $0406);
   Check('0xB7 = U+0407', Koi8uToCodepoint($B7) = $0407);
   Check('0xBD = U+0490', Koi8uToCodepoint($BD) = $0490);
-  Check('0xAE = U+255D (рамка, не ў)', Koi8uToCodepoint($AE) = $255D);
-  Check('0xBE = U+256C (рамка, не Ў)', Koi8uToCodepoint($BE) = $256C);
+  Check('0xAE = U+255D (рамка)', Koi8uToCodepoint($AE) = $255D);
+  Check('0xBE = U+256C (рамка)', Koi8uToCodepoint($BE) = $256C);
   Check('0xA5 = U+2554', Koi8uToCodepoint($A5) = $2554);
   Check('0xC1 = U+0430 (а)', Koi8uToCodepoint($C1) = $0430);
   Check('0xE1 = U+0410 (А)', Koi8uToCodepoint($E1) = $0410);
