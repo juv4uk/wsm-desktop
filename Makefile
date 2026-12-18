@@ -317,6 +317,10 @@ check-ui-m0:
 	ui/build/vy-fm-memfs2-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-events-selftest ui/tests/vy_events_selftest.lpr
 	ui/build/vy-events-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/card-selftest ui/tests/vy_card_selftest.lpr
+	ui/build/card-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/access-selftest ui/tests/vy_access_selftest.lpr
+	ui/build/access-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-selftest ui/tests/vy_wm_selftest.lpr
 	ui/build/vy-wm-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-geom-selftest ui/tests/vy_wm_geom_selftest.lpr

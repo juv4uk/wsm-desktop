@@ -220,12 +220,44 @@ begin
   Check('icon зі шляхом відхиляється', Rejects(StringReplace(Base, 'icon=i', 'icon=../x', []) + 'id=a' + #10));
   Check('run з диском відхиляється', Rejects(Base + 'id=a' + #10 + 'run=C:evil' + #10));
   Check('system не число відхиляється', Rejects(StringReplace(Base, 'system=1', 'system=abc', []) + 'id=a' + #10));
+  Check('system із зайвим знаком після цифр відхиляється',
+        Rejects(StringReplace(Base, 'system=1', 'system=1x', []) + 'id=a' + #10));
+  Check('system із нечисловим мінором відхиляється',
+        Rejects(StringReplace(Base, 'system=1', 'system=1.2x', []) + 'id=a' + #10));
   Check('system з трьох частин відхиляється', Rejects(StringReplace(Base, 'system=1', 'system=1.2.3', []) + 'id=a' + #10));
   Check('system завеликий відхиляється', Rejects(StringReplace(Base, 'system=1', 'system=1000', []) + 'id=a' + #10));
   Check('system 0.1 приймається й дає 1',
         CardParse(StringReplace(Base, 'system=1', 'system=0.1', []) + 'id=a' + #10, C, E) and (C.System = 1), E);
   Check('system 2.15 дає 2015',
         CardParse(StringReplace(Base, 'system=1', 'system=2.15', []) + 'id=a' + #10, C, E) and (C.System = 2015), E);
+end;
+
+procedure TestHostileInput;
+var
+  C: TCard;
+  E, T: string;
+  I: Integer;
+  Lines: TStringList;
+begin
+  T := Good + 'icon=i';
+  Check('останній рядок без LF приймається', CardParse(T, C, E), E);
+  T := StringReplace(Good, 'title=Годинник', 'title=' + StringOfChar('x', 65536), []) + 'icon=i' + #10;
+  Check('наддовгий рядок відхиляється', Rejects(T));
+  T := 'card=1' + #10 + 'id=пакунок' + #10 + 'version=1' + #10 +
+       'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10;
+  Check('юнікод у машинному ідентифікаторі відхиляється', Rejects(T));
+  T := 'card=1' + #10 + 'id=bad' + #0 + 'id' + #10 + 'version=1' + #10 +
+       'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10;
+  Check('NUL у машинному ідентифікаторі відхиляється', Rejects(T));
+  Lines := TStringList.Create;
+  try
+    for I := 1 to 100000 do
+      Lines.Add('rights.net=none');
+    T := Good + 'icon=i' + #10 + Lines.Text;
+    Check('100000 повторів права відхиляються', Rejects(T));
+  finally
+    Lines.Free;
+  end;
 end;
 
 procedure TestWindows;
@@ -243,6 +275,10 @@ begin
   Check('розмір не WxH відхиляється', Rejects(Base + 'window.1.title=A' + #10 + 'window.1.size=120' + #10));
   Check('розмір завеликий відхиляється', Rejects(Base + 'window.1.title=A' + #10 + 'window.1.size=5000x90' + #10));
   Check('розмір замалий відхиляється', Rejects(Base + 'window.1.title=A' + #10 + 'window.1.size=8x90' + #10));
+  Check('індекс вікна з буквеним суфіксом відхиляється',
+        Rejects(Base + 'window.1x.title=A' + #10 + 'window.1x.size=100x100' + #10));
+  Check('розмір вікна з буквеним суфіксом відхиляється',
+        Rejects(Base + 'window.1.title=A' + #10 + 'window.1.size=100x90z' + #10));
   Check('нумерація вікон з діркою відхиляється',
         Rejects(Base + 'window.2.title=A' + #10 + 'window.2.size=100x100' + #10));
   Check('вікно 9 відхиляється',
@@ -273,6 +309,10 @@ begin
         Rejects(Base + 'menu.1.title=Ф' + #10 + 'menu.1.item.2=A|B|cmd' + #10));
   Check('пункти без title меню відхиляються', Rejects(Base + 'menu.1.item.1=A|B|cmd' + #10));
   Check('пункт 17 відхиляється', Rejects(Base + 'menu.1.title=Ф' + #10 + 'menu.1.item.17=A|B|cmd' + #10));
+  Check('індекс меню з буквеним суфіксом відхиляється',
+        Rejects(Base + 'menu.1x.title=Ф' + #10 + 'menu.1x.item.1=A|B|cmd' + #10));
+  Check('індекс пункту меню з буквеним суфіксом відхиляється',
+        Rejects(Base + 'menu.1.title=Ф' + #10 + 'menu.1.item.1x=A|B|cmd' + #10));
 end;
 
 procedure TestRights;
@@ -356,6 +396,7 @@ begin
   TestHardwareLevel;
   TestPackageIdGrammar;
   TestNames;
+  TestHostileInput;
   TestWindows;
   TestMenus;
   TestRights;
