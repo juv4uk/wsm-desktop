@@ -225,10 +225,27 @@ begin
   end;
 end;
 
-procedure ParseArrayBounds(var P: TParser);
+{ Межі масиву — або пари `низ..верх`, або єдиний тип-індекс
+  `array[TEnum] of T` (OrdinalType). Другий випадок позначаємо в Value
+  вузла масиву: межі бере кодогенератор із діапазону значень переліку.
+  Індекс-тип мусить бути голим іменем; усе інше лишається відмовою. }
+procedure ParseArrayBounds(var P: TParser; ArrayNode: TAstNodeId);
+var
+  SingleIndexType: Boolean;
 begin
+  SingleIndexType := P.Current.Kind = tkIdentifier;
   ParseExpression(P);
-  Expect(P, tkRange);
+  if P.Failed then
+    Exit;
+  if P.Current.Kind <> tkRange then
+  begin
+    if not SingleIndexType then
+      SetFailure(P, peUnexpectedToken)
+    else if (P.Ast <> nil) and (ArrayNode <> KISTOCHKA_AST_NO_NODE) then
+      P.Ast^.Nodes[ArrayNode].Value := KISTOCHKA_ARRAY_INDEX_TYPE;
+    Exit;
+  end;
+  Advance(P);
   ParseExpression(P);
   while not P.Failed and (P.Current.Kind = tkComma) do
   begin
@@ -333,7 +350,7 @@ begin
         else
         begin
           Expect(P, tkLBracket);
-          ParseArrayBounds(P);
+          ParseArrayBounds(P, NodeId);
           Expect(P, tkRBracket);
           Expect(P, tkOf);
           ParseTypeSpec(P);
@@ -411,6 +428,46 @@ begin
     AsmTokenIsWord(P, P.Current, 'finalization');
 end;
 
+{ Чи всередині дужок, що починаються з поточної '(' , є кома верхнього
+  рівня. Потрібно, щоб відрізнити список елементів сталого масиву
+  `(a, b, c)` від звичайного виразу в дужках `(a + b) * c`, коли тип
+  записано іменем, а не `array[..]` inline. }
+function ParenHoldsComma(const P: TParser): Boolean;
+var
+  I, Depth: LongInt;
+  C: Char;
+  InString: Boolean;
+begin
+  ParenHoldsComma := False;
+  if P.Current.Kind <> tkLParen then
+    Exit;
+  I := P.Current.Offset;
+  Depth := 0;
+  InString := False;
+  while I < P.Lexer.SourceLength do
+  begin
+    C := P.Lexer.Source[I];
+    if InString then
+    begin
+      if C = '''' then
+        InString := False;
+    end
+    else if C = '''' then
+      InString := True
+    else if C = '(' then
+      Inc(Depth)
+    else if C = ')' then
+    begin
+      Dec(Depth);
+      if Depth = 0 then
+        Exit;
+    end
+    else if (C = ',') and (Depth = 1) then
+      Exit(True);
+    Inc(I);
+  end;
+end;
+
 procedure ParseConstSection(var P: TParser);
 var
   NodeId, PreviousParent, DeclId, DeclPreviousParent: TAstNodeId;
@@ -431,6 +488,11 @@ begin
       ParseTypeSpec(P);
     end;
     Expect(P, tkEqual);
+    { Іменований тип, що виявиться масивом: `TPattern = array[..]`.
+      Без цього `const X: TPattern = (0, 0, ...)` падало на комі.
+      Розгляд — уже після `=`, коли поточна лексема справді `(`. }
+    if not IsArrayType then
+      IsArrayType := ParenHoldsComma(P);
     if IsArrayType and (P.Current.Kind = tkLParen) then
     begin
       { Сталий масив: (e1, e2, ...) — кожен елемент окремим виразом після типу. }
@@ -1092,6 +1154,8 @@ end;
 procedure ParseFactorBody(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
+  SavedAst: PAstArena;
+  OuterSuppressed: Boolean;
 begin
   if P.Failed then
     Exit;
@@ -1099,8 +1163,23 @@ begin
   case P.Current.Kind of
     tkLBracket:
       begin
-        { Конструктор множини: [a, b, c], [lo..hi] або []. }
-        AstEnter(P, akSetLiteral, NodeId, PreviousParent);
+        { Конструктор множини: [a, b, c], [lo..hi] або [].
+          Найзовнішній вираз дістане своє дерево з ParseExpressionAstInto,
+          тож грубий akSetLiteral тут був би дублем: літерал лежав в
+          арені двічі, по шість вузлів замість трьох. }
+        PreviousParent := P.AstParent;
+        OuterSuppressed := (P.Ast <> nil) and (P.ExpressionDepth = 1);
+        if OuterSuppressed then
+        begin
+          { Найзовнішній вираз дістане своє дерево з ParseExpressionAstInto,
+            тож грубе піддерево тут — чистий дубль: літерал лежав в арені
+            двічі. Глушимо AST на час розбору вмісту дужок. }
+          SavedAst := P.Ast;
+          NodeId := KISTOCHKA_AST_NO_NODE;
+          P.Ast := nil;
+        end
+        else
+          AstEnter(P, akSetLiteral, NodeId, PreviousParent);
         Advance(P);
         while not P.Failed and (P.Current.Kind <> tkRBracket) do
         begin
@@ -1116,6 +1195,8 @@ begin
             SetFailure(P, peUnexpectedToken);
         end;
         Expect(P, tkRBracket);
+        if OuterSuppressed then
+          P.Ast := SavedAst;
         AstLeave(P, NodeId, PreviousParent);
       end;
 
@@ -1332,6 +1413,20 @@ begin
   end;
 end;
 
+{ Послідовність операторів як один блок. Тіло try і блок «нарешті» — це
+  два окремі вузли akCompoundStatement: інакше нащадки обох послідовностей
+  злилися б в один список і межа «нарешті» загубилася б. Не ParseX, бо
+  власного правила граматики не має — це та сама послідовність, лише
+  загорнута. }
+procedure SequenceAsCompound(var P: TParser; Terminator: TTokenKind);
+var
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akCompoundStatement, NodeId, PreviousParent);
+  ParseStatementSequence(P, Terminator);
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
 { Кожна гілка case — вузол akCaseArm: мітки (вирази; діапазон a..b — два
   вирази поспіль, між ними в тексті «..»), а останній нащадок — оператор. }
 procedure ParseCaseLabel(var P: TParser);
@@ -1377,6 +1472,19 @@ begin
   Expect(P, tkEnd);
 end;
 
+{ try <оператори> finally <оператори> end.
+  Винятків у підмножині немає, тож «нарешті» — це звичайна послідовність
+  після тіла. `except` і `raise` лишаються забороненими лексемами: try ...
+  except відхиляється на своєму токені, а не приймається мовчки. }
+procedure ParseTryStatement(var P: TParser);
+begin
+  Expect(P, tkTry);
+  SequenceAsCompound(P, tkFinally);
+  Expect(P, tkFinally);
+  SequenceAsCompound(P, tkEnd);
+  Expect(P, tkEnd);
+end;
+
 procedure ParseStatementBody(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
@@ -1407,6 +1515,22 @@ begin
     Exit;
   end;
 
+  { Break і Continue у FPC — не зарезервовані слова, а стандартні
+    підпрограми, тож лексер лишає їх ідентифікаторами. Розпізнаємо їх тут, у
+    позиції оператора: інакше вони розбиралися б як виклик невідомого імені. }
+  if AsmTokenIsWord(P, P.Current, 'break') or
+     AsmTokenIsWord(P, P.Current, 'continue') then
+  begin
+    if AsmTokenIsWord(P, P.Current, 'break') then
+      NodeKind := akBreakStatement
+    else
+      NodeKind := akContinueStatement;
+    AstEnter(P, NodeKind, NodeId, PreviousParent);
+    Advance(P);
+    AstLeave(P, NodeId, PreviousParent);
+    Exit;
+  end;
+
   case P.Current.Kind of
     tkIdentifier: NodeKind := akAssignment;
     tkIf: NodeKind := akIfStatement;
@@ -1414,6 +1538,7 @@ begin
     tkFor: NodeKind := akForStatement;
     tkRepeat: NodeKind := akRepeatStatement;
     tkCase: NodeKind := akCaseStatement;
+    tkTry: NodeKind := akTryFinallyStatement;
   else
     SetFailure(P, peExpectedStatement);
     Exit;
@@ -1488,6 +1613,9 @@ begin
 
     tkCase:
       ParseCaseStatement(P);
+
+    tkTry:
+      ParseTryStatement(P);
   end;
 
   AstLeave(P, NodeId, PreviousParent);

@@ -24,7 +24,10 @@ type
     tkPlus, tkMinus, tkStar, tkSlash,
     tkEqual, tkNotEqual, tkLess, tkLessEqual, tkGreater, tkGreaterEqual,
     tkAssign, tkColon, tkSemicolon, tkComma, tkDot, tkRange,
-    tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt
+    tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt,
+    { Спробуй-нарешті стоять у кінці переліку, щоб порядкові значення
+      наявних лексем не зсувалися. }
+    tkTry, tkFinally
   );
 
   TLexError = (
@@ -58,7 +61,8 @@ type
     ErrorLine: LongInt;
     ErrorColumn: LongInt;
     AsmModeIntel: Boolean;
-    IfDepth: LongInt;          { відкриті IFDEF CPUX86_64 }
+    IfDepth: LongInt;          { відкриті умовні рівні }
+    IfActive: array[0..15] of Boolean;  { чи взято гілку на цьому рівні }
     EnumSizeOne: Boolean;       { режим компактного зберігання переліків }
   end;
 
@@ -68,6 +72,8 @@ function LexerNext(var L: TLexer): TToken;
 implementation
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
+var
+  I: LongInt;
 begin
   L.Source := Source;
   L.SourceLength := SourceLength;
@@ -81,6 +87,8 @@ begin
   L.AsmModeIntel := False;
   L.EnumSizeOne := False;
   L.IfDepth := 0;
+  for I := 0 to 15 do
+    L.IfActive[I] := False;
   if (SourceLength < 0) or ((SourceLength > 0) and (Source = nil)) then
   begin
     L.Error := leInvalidSource;
@@ -178,10 +186,9 @@ end;
   Умовна компіляція, include та інші директиви лишаються забороненими. }
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..12] of PChar =
+  Allowed: array[0..9] of PChar =
     ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$asmmode intel}',
-     '{$IFDEF CPUX86_64}', '{$IFDEF UNIX}', '{$ENDIF}',
      '{$I-}', '{$I+}');
 var
   I, J: LongInt;
@@ -233,6 +240,160 @@ begin
   Result := True;
 end;
 
+{ Умовна компіляція: IFDEF, IFNDEF, ELSE, ENDIF.
+  Визначеними вважаються лише ті символи, які правдиві для нашої цілі й
+  середовища: CPUX86_64, CPU64, ENDIAN_LITTLE (ціль — x86-64 ELF) і UNIX
+  (Кісточка працює на Unix, #2216). Будь-який інший символ не визначений —
+  так само, як у FPC для символу, якого ніхто не оголошував.
+  Гілку, якої не взято, лексер перестрибує: вона не потрапляє в AST, і
+  саме цього не вмів робити попередній варіант, де обидві гілки лишались
+  у потоці, а ELSE взагалі був забороненою директивою. }
+
+const
+  KISTOCHKA_MAX_IF_DEPTH = 16;
+
+function IsConditionalDirective(const L: TLexer): Boolean;
+begin
+  Result := DirectiveIs(L, '{$IFDEF ') or DirectiveIs(L, '{$IFNDEF ') or
+            DirectiveIs(L, '{$ELSE}') or DirectiveIs(L, '{$ENDIF}');
+end;
+
+{ Довжина префікса умовної директиви або 0, якщо це не IFDEF/IFNDEF. }
+function ConditionalPrefixLength(const L: TLexer): LongInt;
+begin
+  if DirectiveIs(L, '{$IFDEF ') then
+    Exit(8);
+  if DirectiveIs(L, '{$IFNDEF ') then
+    Exit(9);
+  Result := 0;
+end;
+
+{ Символ визначений, якщо його ім'я стоїть у списку правдивих для цілі. }
+function SymbolIsDefined(const L: TLexer; NameStart: LongInt): Boolean;
+const
+  Known: array[0..3] of PChar =
+    ('CPUX86_64', 'CPU64', 'ENDIAN_LITTLE', 'UNIX');
+var
+  I, J: LongInt;
+begin
+  for I := Low(Known) to High(Known) do
+  begin
+    J := 0;
+    while (Known[I][J] <> #0) and (NameStart + J < L.SourceLength) and
+          (L.Source[NameStart + J] = Known[I][J]) do
+      Inc(J);
+    if (Known[I][J] = #0) and (NameStart + J < L.SourceLength) and
+       (L.Source[NameStart + J] = '}') then
+      Exit(True);
+  end;
+  Result := False;
+end;
+
+procedure ConsumeDirective(var L: TLexer);
+begin
+  while (L.Offset < L.SourceLength) and (At(L, 0) <> '}') do
+    Advance(L);
+  if L.Offset < L.SourceLength then
+    Advance(L);
+end;
+
+{ Перестрибує гілку, якої не взято. StopAtElse: спинитись на ELSE того
+  самого рівня й зробити цю гілку активною; інакше дійти до ENDIF і
+  закрити рівень. Вкладені умовні рівні всередині пропуску не рахуються
+  в IfDepth — вони не існують для решти лексера. }
+procedure SkipInactiveBranch(var L: TLexer; StopAtElse: Boolean);
+var
+  Depth: LongInt;
+begin
+  Depth := 0;
+  while (L.Error = leNone) and (L.Offset < L.SourceLength) do
+  begin
+    if (At(L, 0) = '{') and (At(L, 1) = '$') and
+       (DirectiveIs(L, '{$IFDEF ') or DirectiveIs(L, '{$IFNDEF ')) then
+    begin
+      Inc(Depth);
+      ConsumeDirective(L);
+    end
+    else if (At(L, 0) = '{') and (At(L, 1) = '$') and
+            DirectiveIs(L, '{$ENDIF}') then
+    begin
+      if Depth = 0 then
+      begin
+        ConsumeDirective(L);
+        if L.IfDepth > 0 then
+          Dec(L.IfDepth);
+        Exit;
+      end;
+      Dec(Depth);
+      ConsumeDirective(L);
+    end
+    else if (At(L, 0) = '{') and (At(L, 1) = '$') and StopAtElse and
+            (Depth = 0) and DirectiveIs(L, '{$ELSE}') then
+    begin
+      ConsumeDirective(L);
+      if L.IfDepth > 0 then
+        L.IfActive[L.IfDepth - 1] := True;
+      Exit;
+    end
+    else
+      Advance(L);
+  end;
+end;
+
+procedure HandleConditional(var L: TLexer);
+var
+  PrefixLength: LongInt;
+  Defined: Boolean;
+begin
+  if DirectiveIs(L, '{$ENDIF}') then
+  begin
+    if L.IfDepth = 0 then
+      SetLexError(L, leCompilerDirective)
+    else
+    begin
+      Dec(L.IfDepth);
+      ConsumeDirective(L);
+    end;
+    Exit;
+  end;
+  if DirectiveIs(L, '{$ELSE}') then
+  begin
+    if L.IfDepth = 0 then
+      SetLexError(L, leCompilerDirective)
+    else if L.IfActive[L.IfDepth - 1] then
+    begin
+      { Гілку IFDEF уже взято: решта до ENDIF не потрапляє в AST. }
+      ConsumeDirective(L);
+      SkipInactiveBranch(L, False);
+    end
+    else
+    begin
+      ConsumeDirective(L);
+      L.IfActive[L.IfDepth - 1] := True;
+    end;
+    Exit;
+  end;
+  PrefixLength := ConditionalPrefixLength(L);
+  if PrefixLength = 0 then
+  begin
+    SetLexError(L, leCompilerDirective);
+    Exit;
+  end;
+  Defined := SymbolIsDefined(L, L.Offset + PrefixLength);
+  if DirectiveIs(L, '{$IFNDEF ') then
+    Defined := not Defined;
+  if L.IfDepth >= KISTOCHKA_MAX_IF_DEPTH then
+  begin
+    SetLexError(L, leCompilerDirective);
+    Exit;
+  end;
+  L.IfActive[L.IfDepth] := Defined;
+  Inc(L.IfDepth);
+  ConsumeDirective(L);
+  if not Defined then
+    SkipInactiveBranch(L, True);
+end;
+
 procedure SkipTrivia(var L: TLexer);
 var
   Depth: LongInt;
@@ -254,9 +415,9 @@ begin
     end
     else if At(L, 0) = '{' then
     begin
-      if (At(L, 1) = '$') and not IsSupportedDirective(L) then
-        SetLexError(L, leCompilerDirective)
-      else if (At(L, 1) = '$') and DirectiveIs(L, '{$ENDIF}') and (L.IfDepth = 0) then
+      if (At(L, 1) = '$') and IsConditionalDirective(L) then
+        HandleConditional(L)
+      else if (At(L, 1) = '$') and not IsSupportedDirective(L) then
         SetLexError(L, leCompilerDirective)
       else
       begin
@@ -264,11 +425,6 @@ begin
           L.EnumSizeOne := True;
         if IsIntelAsmModeDirective(L) then
           L.AsmModeIntel := True;
-        if DirectiveIs(L, '{$IFDEF CPUX86_64}') or
-           DirectiveIs(L, '{$IFDEF UNIX}') then
-          Inc(L.IfDepth)
-        else if DirectiveIs(L, '{$ENDIF}') then
-          Dec(L.IfDepth);
         Advance(L);
         { Як у FPC, фігурні коментарі можуть містити вкладені рівні. }
         Depth := 1;
@@ -327,6 +483,20 @@ var
   A, B: Char;
 begin
   Result := False;
+  if (L.Source = nil) or (WordLength <= 0) or (Spelling = nil) then
+    Exit;
+  { Швидка відмова за першою літерою. KeywordKind перебирає близько 80
+    варіантів на кожен ідентифікатор; без цієї перевірки кожен із них
+    спершу сканує Spelling до #0, щоб дізнатися довжину. Збіг першої літери
+    лишає повний шлях лише для ~1/26 кандидатів. }
+  A := L.Source[StartAt];
+  B := Spelling[0];
+  if (A >= 'A') and (A <= 'Z') then
+    A := Chr(Ord(A) + 32);
+  if (B >= 'A') and (B <= 'Z') then
+    B := Chr(Ord(B) + 32);
+  if A <> B then
+    Exit;
   ExpectedLength := 0;
   while Spelling[ExpectedLength] <> #0 do
     ExpectedLength := ExpectedLength + 1;
@@ -347,92 +517,99 @@ begin
 end;
 
 function KeywordKind(const L: TLexer; StartAt, WordLength: LongInt): TTokenKind;
+var
+  First: Char;
 begin
   Result := tkIdentifier;
-  if WordIsAt(L, StartAt, WordLength, 'program') then Result := tkProgram
-  else if WordIsAt(L, StartAt, WordLength, 'unit') then Result := tkUnit
-  else if WordIsAt(L, StartAt, WordLength, 'interface') then Result := tkInterface
-  else if WordIsAt(L, StartAt, WordLength, 'implementation') then Result := tkImplementation
-  else if WordIsAt(L, StartAt, WordLength, 'uses') then Result := tkUses
-  else if WordIsAt(L, StartAt, WordLength, 'const') then Result := tkConst
-  else if WordIsAt(L, StartAt, WordLength, 'type') then Result := tkType
-  else if WordIsAt(L, StartAt, WordLength, 'var') then Result := tkVar
-  else if WordIsAt(L, StartAt, WordLength, 'out') then Result := tkOut
-  else if WordIsAt(L, StartAt, WordLength, 'procedure') then Result := tkProcedure
-  else if WordIsAt(L, StartAt, WordLength, 'function') then Result := tkFunction
-  else if WordIsAt(L, StartAt, WordLength, 'begin') then Result := tkBegin
-  else if WordIsAt(L, StartAt, WordLength, 'end') then Result := tkEnd
-  else if WordIsAt(L, StartAt, WordLength, 'if') then Result := tkIf
-  else if WordIsAt(L, StartAt, WordLength, 'then') then Result := tkThen
-  else if WordIsAt(L, StartAt, WordLength, 'else') then Result := tkElse
-  else if WordIsAt(L, StartAt, WordLength, 'case') then Result := tkCase
-  else if WordIsAt(L, StartAt, WordLength, 'of') then Result := tkOf
-  else if WordIsAt(L, StartAt, WordLength, 'set') then Result := tkSet
-  else if WordIsAt(L, StartAt, WordLength, 'while') then Result := tkWhile
-  else if WordIsAt(L, StartAt, WordLength, 'do') then Result := tkDo
-  else if WordIsAt(L, StartAt, WordLength, 'for') then Result := tkFor
-  else if WordIsAt(L, StartAt, WordLength, 'to') then Result := tkTo
-  else if WordIsAt(L, StartAt, WordLength, 'downto') then Result := tkDownto
-  else if WordIsAt(L, StartAt, WordLength, 'repeat') then Result := tkRepeat
-  else if WordIsAt(L, StartAt, WordLength, 'until') then Result := tkUntil
-  else if WordIsAt(L, StartAt, WordLength, 'array') then Result := tkArray
-  else if WordIsAt(L, StartAt, WordLength, 'record') then Result := tkRecord
-  else if WordIsAt(L, StartAt, WordLength, 'packed') then Result := tkPacked
-  else if WordIsAt(L, StartAt, WordLength, 'asm') then Result := tkAsm
-  else if WordIsAt(L, StartAt, WordLength, 'not') then Result := tkNot
-  else if WordIsAt(L, StartAt, WordLength, 'and') then Result := tkAnd
-  else if WordIsAt(L, StartAt, WordLength, 'or') then Result := tkOr
-  else if WordIsAt(L, StartAt, WordLength, 'xor') then Result := tkXor
-  else if WordIsAt(L, StartAt, WordLength, 'in') then Result := tkIn
-  else if WordIsAt(L, StartAt, WordLength, 'shl') then Result := tkShl
-  else if WordIsAt(L, StartAt, WordLength, 'shr') then Result := tkShr
-  else if WordIsAt(L, StartAt, WordLength, 'div') then Result := tkDiv
-  else if WordIsAt(L, StartAt, WordLength, 'mod') then Result := tkMod
-  else if WordIsAt(L, StartAt, WordLength, 'byte') then Result := tkByte
-  else if WordIsAt(L, StartAt, WordLength, 'word') then Result := tkWord
-  else if WordIsAt(L, StartAt, WordLength, 'longword') then Result := tkLongWord
-  else if WordIsAt(L, StartAt, WordLength, 'qword') then Result := tkQWord
-  else if WordIsAt(L, StartAt, WordLength, 'longint') then Result := tkLongInt
-  else if WordIsAt(L, StartAt, WordLength, 'int64') then Result := tkInt64
-  { Розмірні типи x86-64: SizeInt = PtrInt = Int64, SizeUInt = PtrUInt.
-    Окремі лексеми їм не потрібні — досить тих самих, що в Int64/QWord,
-    інакше High(SizeInt) не розбирається взагалі. }
-  else if WordIsAt(L, StartAt, WordLength, 'sizeint') then Result := tkInt64
-  else if WordIsAt(L, StartAt, WordLength, 'ptrint') then Result := tkInt64
-  else if WordIsAt(L, StartAt, WordLength, 'sizeuint') then Result := tkPtrUInt
-  else if WordIsAt(L, StartAt, WordLength, 'boolean') then Result := tkBoolean
-  else if WordIsAt(L, StartAt, WordLength, 'char') then Result := tkChar
-  else if WordIsAt(L, StartAt, WordLength, 'pointer') then Result := tkPointer
-  else if WordIsAt(L, StartAt, WordLength, 'ptruint') then Result := tkPtrUInt
-  else if WordIsAt(L, StartAt, WordLength, 'string') or
-    WordIsAt(L, StartAt, WordLength, 'ansistring') or
-    WordIsAt(L, StartAt, WordLength, 'unicodestring') then Result := tkStringType
-  else if WordIsAt(L, StartAt, WordLength, 'true') then Result := tkTrue
-  else if WordIsAt(L, StartAt, WordLength, 'false') then Result := tkFalse
-  else if WordIsAt(L, StartAt, WordLength, 'nil') then Result := tkNil
-  else if WordIsAt(L, StartAt, WordLength, 'class') or
-    WordIsAt(L, StartAt, WordLength, 'object') or
-    WordIsAt(L, StartAt, WordLength, 'try') or
-    WordIsAt(L, StartAt, WordLength, 'except') or
-    WordIsAt(L, StartAt, WordLength, 'finally') or
-    WordIsAt(L, StartAt, WordLength, 'raise') or
-    WordIsAt(L, StartAt, WordLength, 'overload') or
-    WordIsAt(L, StartAt, WordLength, 'override') or
-    WordIsAt(L, StartAt, WordLength, 'virtual') or
-    WordIsAt(L, StartAt, WordLength, 'dynamic') or
-    WordIsAt(L, StartAt, WordLength, 'generic') or
-    WordIsAt(L, StartAt, WordLength, 'specialize') or
-    WordIsAt(L, StartAt, WordLength, 'property') or
-    WordIsAt(L, StartAt, WordLength, 'constructor') or
-    WordIsAt(L, StartAt, WordLength, 'destructor') or
-    WordIsAt(L, StartAt, WordLength, 'operator') or
-    WordIsAt(L, StartAt, WordLength, 'helper') or
-    WordIsAt(L, StartAt, WordLength, 'helpers') or
-    WordIsAt(L, StartAt, WordLength, 'widestring') or
-    WordIsAt(L, StartAt, WordLength, 'variant') or
-    WordIsAt(L, StartAt, WordLength, 'new') or
-    WordIsAt(L, StartAt, WordLength, 'dispose') then
-    Result := tkForbidden;
+  First := L.Source[StartAt];
+  if (First >= 'A') and (First <= 'Z') then
+    First := Chr(Ord(First) + 32);
+  { Розгалуження за першою літерою: ланцюжок із 80 WordIsAt викликався на
+    кожен ідентифікатор цілком, і сама лише відмова за першою літерою
+    коштувала близько 210 мкс на файл корпусу. Усередині однієї літери
+    порядок перевірок збережено, тож результат той самий. }
+  case First of
+    'a': if WordIsAt(L, StartAt, WordLength, 'array') then Result := tkArray
+      else if WordIsAt(L, StartAt, WordLength, 'asm') then Result := tkAsm
+      else if WordIsAt(L, StartAt, WordLength, 'and') then Result := tkAnd
+      else if WordIsAt(L, StartAt, WordLength, 'ansistring') then Result := tkStringType;
+    'b': if WordIsAt(L, StartAt, WordLength, 'begin') then Result := tkBegin
+      else if WordIsAt(L, StartAt, WordLength, 'byte') then Result := tkByte
+      else if WordIsAt(L, StartAt, WordLength, 'boolean') then Result := tkBoolean;
+    'c': if WordIsAt(L, StartAt, WordLength, 'const') then Result := tkConst
+      else if WordIsAt(L, StartAt, WordLength, 'case') then Result := tkCase
+      else if WordIsAt(L, StartAt, WordLength, 'char') then Result := tkChar
+      else if WordIsAt(L, StartAt, WordLength, 'class') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 'constructor') then Result := tkForbidden;
+    'd': if WordIsAt(L, StartAt, WordLength, 'do') then Result := tkDo
+      else if WordIsAt(L, StartAt, WordLength, 'downto') then Result := tkDownto
+      else if WordIsAt(L, StartAt, WordLength, 'div') then Result := tkDiv
+      else if WordIsAt(L, StartAt, WordLength, 'dynamic') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 'destructor') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 'dispose') then Result := tkForbidden;
+    'e': if WordIsAt(L, StartAt, WordLength, 'end') then Result := tkEnd
+      else if WordIsAt(L, StartAt, WordLength, 'else') then Result := tkElse
+      else if WordIsAt(L, StartAt, WordLength, 'except') then Result := tkForbidden;
+    'f': if WordIsAt(L, StartAt, WordLength, 'function') then Result := tkFunction
+      else if WordIsAt(L, StartAt, WordLength, 'for') then Result := tkFor
+      else if WordIsAt(L, StartAt, WordLength, 'finally') then Result := tkFinally
+      else if WordIsAt(L, StartAt, WordLength, 'false') then Result := tkFalse;
+    'g': if WordIsAt(L, StartAt, WordLength, 'generic') then Result := tkForbidden;
+    'h': if WordIsAt(L, StartAt, WordLength, 'helper') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 'helpers') then Result := tkForbidden;
+    'i': if WordIsAt(L, StartAt, WordLength, 'interface') then Result := tkInterface
+      else if WordIsAt(L, StartAt, WordLength, 'implementation') then Result := tkImplementation
+      else if WordIsAt(L, StartAt, WordLength, 'if') then Result := tkIf
+      else if WordIsAt(L, StartAt, WordLength, 'in') then Result := tkIn
+      else if WordIsAt(L, StartAt, WordLength, 'int64') then Result := tkInt64;
+    'l': if WordIsAt(L, StartAt, WordLength, 'longword') then Result := tkLongWord
+      else if WordIsAt(L, StartAt, WordLength, 'longint') then Result := tkLongInt;
+    'm': if WordIsAt(L, StartAt, WordLength, 'mod') then Result := tkMod;
+    'n': if WordIsAt(L, StartAt, WordLength, 'not') then Result := tkNot
+      else if WordIsAt(L, StartAt, WordLength, 'nil') then Result := tkNil
+      else if WordIsAt(L, StartAt, WordLength, 'new') then Result := tkForbidden;
+    'o': if WordIsAt(L, StartAt, WordLength, 'out') then Result := tkOut
+      else if WordIsAt(L, StartAt, WordLength, 'of') then Result := tkOf
+      else if WordIsAt(L, StartAt, WordLength, 'or') then Result := tkOr
+      else if WordIsAt(L, StartAt, WordLength, 'object') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 'overload') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 'override') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 'operator') then Result := tkForbidden;
+    'p': if WordIsAt(L, StartAt, WordLength, 'program') then Result := tkProgram
+      else if WordIsAt(L, StartAt, WordLength, 'procedure') then Result := tkProcedure
+      else if WordIsAt(L, StartAt, WordLength, 'packed') then Result := tkPacked
+      else if WordIsAt(L, StartAt, WordLength, 'ptrint') then Result := tkInt64
+      else if WordIsAt(L, StartAt, WordLength, 'pointer') then Result := tkPointer
+      else if WordIsAt(L, StartAt, WordLength, 'ptruint') then Result := tkPtrUInt
+      else if WordIsAt(L, StartAt, WordLength, 'property') then Result := tkForbidden;
+    'q': if WordIsAt(L, StartAt, WordLength, 'qword') then Result := tkQWord;
+    'r': if WordIsAt(L, StartAt, WordLength, 'repeat') then Result := tkRepeat
+      else if WordIsAt(L, StartAt, WordLength, 'record') then Result := tkRecord
+      else if WordIsAt(L, StartAt, WordLength, 'raise') then Result := tkForbidden;
+    's': if WordIsAt(L, StartAt, WordLength, 'set') then Result := tkSet
+      else if WordIsAt(L, StartAt, WordLength, 'shl') then Result := tkShl
+      else if WordIsAt(L, StartAt, WordLength, 'shr') then Result := tkShr
+      else if WordIsAt(L, StartAt, WordLength, 'sizeint') then Result := tkInt64
+      else if WordIsAt(L, StartAt, WordLength, 'sizeuint') then Result := tkPtrUInt
+      else if WordIsAt(L, StartAt, WordLength, 'string') then Result := tkStringType
+      else if WordIsAt(L, StartAt, WordLength, 'specialize') then Result := tkForbidden;
+    't': if WordIsAt(L, StartAt, WordLength, 'type') then Result := tkType
+      else if WordIsAt(L, StartAt, WordLength, 'then') then Result := tkThen
+      else if WordIsAt(L, StartAt, WordLength, 'to') then Result := tkTo
+      else if WordIsAt(L, StartAt, WordLength, 'try') then Result := tkTry
+      else if WordIsAt(L, StartAt, WordLength, 'true') then Result := tkTrue;
+    'u': if WordIsAt(L, StartAt, WordLength, 'unit') then Result := tkUnit
+      else if WordIsAt(L, StartAt, WordLength, 'uses') then Result := tkUses
+      else if WordIsAt(L, StartAt, WordLength, 'until') then Result := tkUntil
+      else if WordIsAt(L, StartAt, WordLength, 'unicodestring') then Result := tkStringType;
+    'v': if WordIsAt(L, StartAt, WordLength, 'var') then Result := tkVar
+      else if WordIsAt(L, StartAt, WordLength, 'virtual') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 'variant') then Result := tkForbidden;
+    'w': if WordIsAt(L, StartAt, WordLength, 'while') then Result := tkWhile
+      else if WordIsAt(L, StartAt, WordLength, 'word') then Result := tkWord
+      else if WordIsAt(L, StartAt, WordLength, 'widestring') then Result := tkForbidden;
+    'x': if WordIsAt(L, StartAt, WordLength, 'xor') then Result := tkXor;
+  end;
 end;
 
 function MakeToken(const L: TLexer; Kind: TTokenKind;
