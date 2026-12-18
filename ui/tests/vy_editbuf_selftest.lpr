@@ -107,8 +107,8 @@ begin
   Roundtrip('a'#10'b'#10, 'LF з кінцевим переносом');
   Roundtrip('a'#13#10'b', 'CRLF без кінцевого');
   Roundtrip('a'#13#10'b'#10'c'#13'd'#13#10, 'мішані кінці й самотній CR');
-  S := '';
-  for I := 0 to 255 do S := S + Chr(I);
+  SetLength(S, 256);
+  for I := 0 to 255 do S[I + 1] := Chr(I);
   Roundtrip(S, 'усі 256 байтів KOI8-U без змін');
   Roundtrip(#$EF#$BB#$BF'program x;'#10, 'байти EF BB BF не є UTF-8 BOM у KOI8-U');
 
@@ -227,6 +227,10 @@ begin
   Check(B.Cursor.Col = 0, 'Home удруге: на початок');
   EditWordRight(B, False);
   Check(B.Cursor.Col = 2, 'слово праворуч');
+  Fresh('a'#$A1'b');
+  At(0, 3);
+  EditWordLeft(B, False);
+  Check(B.Cursor.Col = 2, 'графічний байт KOI8-U не вважається літерою');
 
   { пошук }
   Fresh(#$F7#$C9#$DB#$CE#$D1' '#$C3#$D7#$A6#$D4#$C5#10
