@@ -13,7 +13,7 @@
 
 unit vy_os_host;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$codepage 21866}
 
 interface
 

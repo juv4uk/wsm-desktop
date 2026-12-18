@@ -24,7 +24,7 @@
 
 unit vy_os_kernel;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$codepage 21866}
 
 interface
 
