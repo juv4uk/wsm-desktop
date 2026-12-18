@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ vy_input: п©п╣я─п╣я┌п╡п╬я─п╣п╫п╫я▐ п╨п╬п╢я√п╡ Linux я√ я│я┌я√п╧п╨я√я│я┌я▄ п╢п╬ я│п╪я√я┌я┌я▐.
+{ Самотест vy_input: перетворення код╕в Linux ╕ ст╕йк╕сть до см╕ття.
 
-  п°п╬п╢я┐п╩я▄ п╡п╡п╬п╢я┐ п╫п╣ п╪п╟п╡ п©п╣я─п╣п╡я√я─п╬п╨. п╒п╣я│я┌ п©п╣я─п╣п╡я√я─я▐я■ я√п╫п╡п╟я─я√п╟п╫я┌п╦, я▐п╨я√
-  п╫п╣ п╥п╟п╩п╣п╤п╟я┌я▄ п╡я√п╢ п╨п╬п╫п╨я─п╣я┌п╫п╬я≈ я┌п╟п╠п╩п╦я├я√ п╡я√п╢п©п╬п╡я√п╢п╫п╬я│я┌я√: я│я┌п╟п╠я√п╩я▄п╫я√я│я┌я▄
-  я─п╣п╥я┐п╩я▄я┌п╟я┌я┐, п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п©п╟п╢я√п╫я▄ п╫п╟ п╣п╨я│я┌я─п╣п╪п╟п╩я▄п╫п╦я┘ п╨п╬п╢п╟я┘ я√ я┌п╣, я┴п╬
-  я─я√п╥п╫я√ п╨п╩п╟п╡я√я┬я√ п╫п╣ п╥п╩п╦п╡п╟я▌я┌я▄я│я▐ п╡ п╬п╢п╫я┐.
+  Модуль вводу не мав перев╕рок. Тест перев╕ря╓ ╕нвар╕анти, як╕
+  не залежать в╕д конкретно╖ таблиц╕ в╕дпов╕дност╕: стаб╕льн╕сть
+  результату, в╕дсутн╕сть пад╕нь на екстремальних кодах ╕ те, що
+  р╕зн╕ клав╕ш╕ не зливаються в одну.
 
-  п≈п╟п©я┐я│п╨: vy_input_selftest --selftest }
+  Запуск: vy_input_selftest --selftest }
 
 program vy_input_selftest;
 
@@ -32,7 +32,7 @@ begin
 end;
 
 const
-  { п п╬п╢п╦ Linux, я▐п╨я√ я┌п╬я┤п╫п╬ я■ п╫п╟ п╠я┐п╢я▄-я▐п╨я√п╧ п╨п╩п╟п╡я√п╟я┌я┐я─я√. }
+  { Коди Linux, як╕ точно ╓ на будь-як╕й клав╕атур╕. }
   CodeEsc = 1;
   CodeA = 30;
   CodeZ = 44;
@@ -47,30 +47,30 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_input_selftest --selftest');
+    WriteLn('Використання: vy_input_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== п║я┌п╟п╠я√п╩я▄п╫я√я│я┌я▄ ==');
+  WriteLn('== Стаб╕льн╕сть ==');
 
-  Check('я┌п╬п╧ я│п╟п╪п╦п╧ п╨п╬п╢ п╢п╟я■ я┌п╬п╧ я│п╟п╪п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌',
+  Check('той самий код да╓ той самий результат',
     LinuxKeyToKey(CodeA) = LinuxKeyToKey(CodeA));
-  Check('я√ п╢п╩я▐ Escape я┌п╣п╤',
+  Check('╕ для Escape теж',
     LinuxKeyToKey(CodeEsc) = LinuxKeyToKey(CodeEsc));
 
-  WriteLn('== п║п╪я√я┌я┌я▐ п╫п╟ п╡я┘п╬п╢я√ ==');
+  WriteLn('== См╕ття на вход╕ ==');
 
-  Check('п╨п╬п╢ 0 п╫п╣ п╡п╟п╩п╦я┌я▄ п©я─п╬пЁя─п╟п╪я┐', LinuxKeyToKey(0) = LinuxKeyToKey(0));
-  Check('п╡я√п╢й╪я■п╪п╫п╦п╧ п╨п╬п╢ п╫п╣ п╡п╟п╩п╦я┌я▄ п©я─п╬пЁя─п╟п╪я┐',
+  Check('код 0 не валить програму', LinuxKeyToKey(0) = LinuxKeyToKey(0));
+  Check('в╕д''╓мний код не валить програму',
     LinuxKeyToKey(-1) = LinuxKeyToKey(-1));
-  Check('п╡п╣п╩п╦п╨п╦п╧ п╨п╬п╢ п╫п╣ п╡п╟п╩п╦я┌я▄ п©я─п╬пЁя─п╟п╪я┐',
+  Check('великий код не валить програму',
     LinuxKeyToKey(1000000) = LinuxKeyToKey(1000000));
-  Check('п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─ п╢п╩я▐ 0 п╫п╣ п╡п╟п╩п╦я┌я▄ п©я─п╬пЁя─п╟п╪я┐',
+  Check('модиф╕катор для 0 не валить програму',
     LinuxModifier(0) = LinuxModifier(0));
-  Check('п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─ п╢п╩я▐ Б┬▓1 п╫п╣ п╡п╟п╩п╦я┌я▄ п©я─п╬пЁя─п╟п╪я┐',
+  Check('модиф╕катор для -1 не валить програму',
     LinuxModifier(-1) = LinuxModifier(-1));
 
-  WriteLn('== п═я√п╥п╫я√ п╨п╩п╟п╡я√я┬я√ п╫п╣ п╥п╩п╦п╡п╟я▌я┌я▄я│я▐ ==');
+  WriteLn('== Р╕зн╕ клав╕ш╕ не зливаються ==');
 
   Seen[0] := LinuxKeyToKey(CodeEsc);
   Seen[1] := LinuxKeyToKey(CodeA);
@@ -78,32 +78,32 @@ begin
   Seen[3] := LinuxKeyToKey(CodeSpace);
   Seen[4] := LinuxKeyToKey(CodeEnter);
 
-  { п÷п╣я─п╣п╡я√я─я▐я■п╪п╬ п©п╬п©п╟я─п╫п╬: я│я┐я│я√п╢п╫я√ я─я√п╥п╫я√. }
+  { Перев╕ря╓мо попарно: сус╕дн╕ р╕зн╕. }
   Same := False;
   for i := 0 to High(Seen) - 1 do
     if Seen[i] = Seen[i + 1] then
       Same := True;
-  Check('я│я┐я│я√п╢п╫я√ п╨п╬п╢п╦ п╢п╟я▌я┌я▄ я─я√п╥п╫я√ п╨п╩п╟п╡я√я┬я√', not Same);
+  Check('сус╕дн╕ коди дають р╕зн╕ клав╕ш╕', not Same);
 
-  WriteLn('== п°п╬п╢п╦я└я√п╨п╟я┌п╬я─п╦ ==');
+  WriteLn('== Модиф╕катори ==');
 
-  Check('Escape п╫п╣ я■ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╬п╪', LinuxModifier(CodeEsc) = 0,
+  Check('Escape не ╓ модиф╕катором', LinuxModifier(CodeEsc) = 0,
     Format('%d', [LinuxModifier(CodeEsc)]));
-  Check('A п╫п╣ я■ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╬п╪', LinuxModifier(CodeA) = 0,
+  Check('A не ╓ модиф╕катором', LinuxModifier(CodeA) = 0,
     Format('%d', [LinuxModifier(CodeA)]));
-  Check('п╩я√п╡п╦п╧ Shift (42) я■ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╬п╪', LinuxModifier(42) <> 0,
+  Check('л╕вий Shift (42) ╓ модиф╕катором', LinuxModifier(42) <> 0,
     Format('%d', [LinuxModifier(42)]));
-  Check('п╩я√п╡п╦п╧ Ctrl (29) я■ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╬п╪', LinuxModifier(29) <> 0,
+  Check('л╕вий Ctrl (29) ╓ модиф╕катором', LinuxModifier(29) <> 0,
     Format('%d', [LinuxModifier(29)]));
-  Check('п╩я√п╡п╦п╧ Alt (56) я■ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╬п╪', LinuxModifier(56) <> 0,
+  Check('л╕вий Alt (56) ╓ модиф╕катором', LinuxModifier(56) <> 0,
     Format('%d', [LinuxModifier(56)]));
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

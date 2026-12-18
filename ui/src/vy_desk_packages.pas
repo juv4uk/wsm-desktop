@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п п╟я─я┌п╨п╦ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦я┘ п©п╟п╨п╣я┌я√п╡ п╫п╟ я│я┌п╬п╩я√.
-  п°п╬п╢я┐п╩я▄ п╩п╦я┬п╣ я┤п╦я┌п╟я■ п╨п╟я┌п╟п╩п╬пЁ п©п╟п╨я┐п╫п╨я√п╡ я┤п╣я─п╣п╥ TFs: п╡я√п╫ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩я▌я■, п╫п╣ п╥п╟п©я┐я│п╨п╟я■
-  п╧ п╫п╣ п╥п╪я√п╫я▌я■ п©п╟п╨п╣я┌п╦. п п╟я─я┌п╨я┐ я┌п╟ я≈я≈ 32x32 п╥п╫п╟я┤п╬п╨ п©п╣я─п╣п╡я√я─я▐я▌я┌я▄ п╫п╟ п╡я┘п╬п╢я√.
+  Картки встановлених пакет╕в на стол╕.
+  Модуль лише чита╓ каталог пакунк╕в через TFs: в╕н не встановлю╓, не запуска╓
+  й не зм╕ню╓ пакети. Картку та ╖╖ 32x32 значок перев╕ряють на вход╕.
 }
 unit vy_desk_packages;
 
@@ -36,13 +36,13 @@ type
     Truncated: Boolean;
   end;
 
-{ п╖п╦я┌п╟я■ п╩п╦я┬п╣ я┌п╣п╨я┐ Root. п п╬п╤п╣п╫ я≈я≈ п©я√п╢п╨п╟я┌п╟п╩п╬пЁ я√п╥ package.card я┌п╟ п╡п╟п╩я√п╢п╫п╦п╪ п╥п╫п╟я┤п╨п╬п╪
-  я│я┌п╟я■ п╣п╩п╣п╪п╣п╫я┌п╬п╪. п÷п╬я┬п╨п╬п╢п╤п╣п╫я√ п╨п╟я─я┌п╨п╦ п©я─п╬п©я┐я│п╨п╟я▌я┌я▄я│я▐; п╤п╬п╢п╣п╫ п©п╟п╨п╣я┌ п╫п╣ п╥п╟п©я┐я│п╨п╟я■я┌я▄я│я▐. }
+{ Чита╓ лише теку Root. Кожен ╖╖ п╕дкаталог ╕з package.card та вал╕дним значком
+  ста╓ елементом. Пошкоджен╕ картки пропускаються; жоден пакет не запуска╓ться. }
 
 function DeskPackageHasDeskIcon(const P: TDeskPackage): Boolean;
 procedure DeskPackagesLoad(Fs: TFs; const Root: string; out Packages: TDeskPackages);
 
-{ п°п╟п╩я▌я■ 32x32 п╥п╫п╟я┤п╬п╨ п╨п╟я─я┌п╨п╦. FrameSet я│п╟п╪ п╡я√п╢я│я√п╨п╟я■ п©я√п╨я│п╣п╩я√ п╥п╟ п╪п╣п╤п╟п╪п╦ п╨п╟п╢я─я┐. }
+{ Малю╓ 32x32 значок картки. FrameSet сам в╕дс╕ка╓ п╕ксел╕ за межами кадру. }
 procedure DeskPackageDrawIcon(var F: TFrame; const P: TDeskPackage;
   X, Y: LongInt; Inverse: Boolean);
 
@@ -125,7 +125,7 @@ begin
     Dir := JoinPath(Root, Entries[I].Name);
     CardPath := JoinPath(Dir, 'package.card');
     if not Fs.Exists(CardPath) then
-      Continue;                         { п╫п╣ п╨п╬п╤п╫п╟ я┌п╣п╨п╟ я■ п©п╟п╨п╣я┌п╬п╪ }
+      Continue;                         { не кожна тека ╓ пакетом }
     Err := Fs.ReadHead(CardPath, DeskPackageCardMax, Data);
     if (Err <> '') or not CardParse(Data, Card, Err) then
     begin
@@ -151,7 +151,7 @@ begin
     end;
     if HasPackageId(Packages, Card.Id) then
     begin
-      Inc(Packages.Rejected);           { я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╪п╟я■ п╠я┐я┌п╦ п╬п╢п╫п╬п╥п╫п╟я┤п╫п╦п╪ }
+      Inc(Packages.Rejected);           { ╕дентиф╕катор ма╓ бути однозначним }
       Continue;
     end;
     if Packages.Count >= DeskPackageMax then
