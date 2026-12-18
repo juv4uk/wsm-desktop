@@ -100,7 +100,7 @@ const
   MaxFields = 1024;
   MaxUserTypes = 256;
   MaxSigs = 64;
-  MaxAggregate = 1048576;
+  MaxAggregate = 4194304;
   MaxFrame = 4194304;
   MaxPoolBytes = 65536;
   MaxPoolFixups = 1024;
