@@ -225,10 +225,27 @@ begin
   end;
 end;
 
-procedure ParseArrayBounds(var P: TParser);
+{ Межі масиву — або пари `низ..верх`, або єдиний тип-індекс
+  `array[TEnum] of T` (OrdinalType). Другий випадок позначаємо в Value
+  вузла масиву: межі бере кодогенератор із діапазону значень переліку.
+  Індекс-тип мусить бути голим іменем; усе інше лишається відмовою. }
+procedure ParseArrayBounds(var P: TParser; ArrayNode: TAstNodeId);
+var
+  SingleIndexType: Boolean;
 begin
+  SingleIndexType := P.Current.Kind = tkIdentifier;
   ParseExpression(P);
-  Expect(P, tkRange);
+  if P.Failed then
+    Exit;
+  if P.Current.Kind <> tkRange then
+  begin
+    if not SingleIndexType then
+      SetFailure(P, peUnexpectedToken)
+    else if (P.Ast <> nil) and (ArrayNode <> KISTOCHKA_AST_NO_NODE) then
+      P.Ast^.Nodes[ArrayNode].Value := KISTOCHKA_ARRAY_INDEX_TYPE;
+    Exit;
+  end;
+  Advance(P);
   ParseExpression(P);
   while not P.Failed and (P.Current.Kind = tkComma) do
   begin
@@ -333,7 +350,7 @@ begin
         else
         begin
           Expect(P, tkLBracket);
-          ParseArrayBounds(P);
+          ParseArrayBounds(P, NodeId);
           Expect(P, tkRBracket);
           Expect(P, tkOf);
           ParseTypeSpec(P);
