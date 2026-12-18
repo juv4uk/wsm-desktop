@@ -52,6 +52,7 @@ begin
   if StringCodePage(RawData) <> 21866 then
     raise Exception.Create('KOI8-U source lost CP21866 tag: ' + Path);
 
+  SetMultiByteConversionCodePage(21866);
   UnicodeData := UnicodeString(RawData);
   RoundTrip := TKoi8UString(UnicodeData);
   if (StringCodePage(RoundTrip) <> 21866) or
