@@ -682,6 +682,35 @@ begin
   end;
 end;
 
+{ Межі скалярного типу: High(T) і Low(T) для типу, а не масиву. }
+function TypeLimit(D: LongInt; Upper: Boolean): Int64;
+var
+  T: TTypeId;
+begin
+  TypeLimit := 0;
+  if D < 0 then
+    Exit;
+  T := ScalarOf(D);
+  if IsEnumerationDesc(D) then
+  begin
+    if Upper then
+      TypeLimit := Descs[D].Hi
+    else
+      TypeLimit := Descs[D].Lo;
+    Exit;
+  end;
+  case T of
+    ttByte: if Upper then TypeLimit := 255 else TypeLimit := 0;
+    ttShortInt: if Upper then TypeLimit := 127 else TypeLimit := -128;
+    ttWord: if Upper then TypeLimit := 65535 else TypeLimit := 0;
+    ttSmallInt: if Upper then TypeLimit := 32767 else TypeLimit := -32768;
+    ttLongWord: if Upper then TypeLimit := 4294967295 else TypeLimit := 0;
+    ttLongInt: if Upper then TypeLimit := 2147483647 else TypeLimit := -2147483648;
+    ttQWord: if Upper then TypeLimit := -1 else TypeLimit := 0;
+    ttInt64: if Upper then TypeLimit := $7FFFFFFFFFFFFFFF else TypeLimit := 0;
+  end;
+end;
+
 function ExprOfDesc(D: LongInt): TExpr;
 begin
   if IsPointerDesc(D) then
@@ -2799,17 +2828,31 @@ begin
     if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
        FindSymbol(Inner, Symbol) then
       D := Symbol.Desc;
-    if (D < 0) or (Descs[D].Kind <> dkArray) then
+    if (D >= 0) and (Descs[D].Kind = dkArray) then
     begin
-      Fail(ceTypeMismatch, Node);
+      if NameIs(Callee, 'high') then
+        LoadImmediate(0, Descs[D].Hi)
+      else
+        LoadImmediate(0, Descs[D].Lo);
+      Result := ExprOfType(ttLongInt);
+      Result.IsConst := False;
       Exit;
     end;
-    if NameIs(Callee, 'high') then
-      LoadImmediate(0, Descs[D].Hi)
-    else
-      LoadImmediate(0, Descs[D].Lo);
-    Result := ExprOfType(ttLongInt);
-    Result.IsConst := False;
+    { High(T)/Low(T) для типу: межі самого типу, як High(QWord). }
+    D := -1;
+    if Inner >= 0 then
+      D := ResolveType(Inner);
+    if D >= 0 then
+    begin
+      if NameIs(Callee, 'high') then
+        LoadImmediate(0, TypeLimit(D, True))
+      else
+        LoadImmediate(0, TypeLimit(D, False));
+      Result := ExprOfType(ScalarOf(D));
+      Result.IsConst := False;
+      Exit;
+    end;
+    Fail(ceTypeMismatch, Node);
     Exit;
   end;
 
