@@ -7,12 +7,28 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_source_text(path: Path) -> str:
+    """Текст джерела в KOI8-U або UTF-8.
+
+    Код Вишні переведено на KOI8-U (#2506), тож перевірка читає обидва
+    кодування явно: спершу UTF-8, далі KOI8-U, на всьому іншому — явна
+    відмова. Це не послаблення: зіпсований файл, як і раніше, валить тест.
+    """
+    data = path.read_bytes()
+    for encoding in ("utf-8", "koi8-u"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path}: текст не є ні UTF-8, ні KOI8-U")
 SRC = ROOT / "tools" / "pascal" / "wsm_partition.pas"
 
 
 class RefusalContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = read_source_text(SRC)
 
     def test_every_refusal_code_is_explicit(self) -> None:
         for code in ("disk.path", "disk.firmware", "disk.running-system",
@@ -49,7 +65,7 @@ class PlannerIsNotAnExecutorTests(unittest.TestCase):
     """The whole product promise: this unit plans and stops."""
 
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = read_source_text(SRC)
 
     def test_it_never_shells_out(self) -> None:
         for forbidden in ("ExecuteProcess", "fpsystem", "fpExec", "popen", "Shell("):
@@ -68,7 +84,7 @@ class PlannerIsNotAnExecutorTests(unittest.TestCase):
 
 class DeviceNameTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = read_source_text(SRC)
 
     def test_a_partition_is_not_a_whole_device(self) -> None:
         """sda1, nvme0n1p1 and mmcblk0p1 must all be rejected."""
