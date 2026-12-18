@@ -77,6 +77,18 @@ begin
   Check('параметри мають дужки',
     HasText(WirthFind(T, 'параметри'), '"("'));
   Check('асемблер знає asm', HasText(WirthFind(T, 'асемблер'), '"asm"'));
+  Check('розділ-сталих знає const',
+    HasText(WirthFind(T, 'розділ-сталих'), '"const"'));
+  Check('розділ-типів знає type',
+    HasText(WirthFind(T, 'розділ-типів'), '"type"'));
+  Check('розділ-змінних знає var',
+    HasText(WirthFind(T, 'розділ-змінних'), '"var"'));
+  Check('тіло знає forward', HasText(WirthFind(T, 'тіло'), '"forward"'));
+  Check('рядок знає інструкцію',
+    HasText(WirthFind(T, 'рядок'), 'інструкція'));
+  Check('поля мають двокрапку', HasText(WirthFind(T, 'поля'), '"^":') or
+    HasText(WirthFind(T, 'поля'), '":"'));
+  Check('межі мають діапазон', HasText(WirthFind(T, 'межі'), '".."'));
   Check('таблиця не переповнена', T.Count <= WirthMaxRules);
 
   Check('невідоме правило дає порожньо', WirthFind(T, 'нема такого') = '');

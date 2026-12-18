@@ -116,8 +116,11 @@ begin
 end;
 
 procedure WirthInit(out Table: TWirthTable);
+var
+  Operands: string;
 begin
   Table.Count := 0;
+  Operands := WirthOptional(WirthRepeat(WirthSeq(['операнд', '","'])));
   AddRule(Table, 'оператор',
     WirthChoice(['складений',
       WirthSeq(['"if"', 'вираз', '"then"', 'оператор',
@@ -169,6 +172,24 @@ begin
       '")"']));
   AddRule(Table, 'асемблер',
     WirthSeq(['"asm"', WirthRepeat('рядок'), '"end"']));
+  AddRule(Table, 'розділ-сталих',
+    WirthSeq(['"const"', WirthRepeat(WirthSeq(['ім''я', '"="', 'вираз',
+      '";"']))]));
+  AddRule(Table, 'розділ-типів',
+    WirthSeq(['"type"', WirthRepeat(WirthSeq(['ім''я', '"="', 'тип',
+      '";"']))]));
+  AddRule(Table, 'розділ-змінних',
+    WirthSeq(['"var"', WirthRepeat(WirthSeq(['ім''я', '":"', 'тип',
+      '";"']))]));
+  AddRule(Table, 'тіло',
+    WirthChoice([WirthSeq(['"forward"', '";"']),
+      WirthSeq(['"begin"', WirthRepeat('оператор'), '"end"', '";"'])]));
+  AddRule(Table, 'рядок',
+    WirthChoice(['місцева-мітка', WirthSeq(['інструкція', Operands])]));
+  AddRule(Table, 'поля',
+    WirthSeq(['ім''я', '":"', 'тип', '";"']));
+  AddRule(Table, 'межі',
+    WirthSeq(['вираз', '".."', 'вираз']));
 end;
 
 function WirthFind(const Table: TWirthTable; const Name: string): string;
