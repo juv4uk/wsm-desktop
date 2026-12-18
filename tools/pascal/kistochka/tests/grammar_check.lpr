@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Звірка: чи посилання в GRAMMAR.md ведуть на справжні процедури розбору.
-  Читає tools/pascal/kistochka/GRAMMAR.md, витягує пари
+  Читає kistochka/GRAMMAR.md (шлях від tools/pascal), витягує пари
   `ParseX` (`kistochka_parser.pas:NNNN`) і звіряє з рядками, де насправді
   оголошені ці процедури. Код виходу 1, якщо хоч одне посилання хибне. }
 program grammar_check;
@@ -200,8 +200,8 @@ end;
 var
   K, Real: LongInt;
 begin
-  Load('tools/pascal/kistochka/GRAMMAR.md', Grammar);
-  Load('tools/pascal/kistochka/kistochka_parser.pas', Parser);
+  Load('kistochka/GRAMMAR.md', Grammar);
+  Load('kistochka/kistochka_parser.pas', Parser);
   CollectRefs(Grammar);
   CollectDefs(Parser);
 
