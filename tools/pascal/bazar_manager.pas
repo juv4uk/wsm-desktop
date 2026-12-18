@@ -9,6 +9,7 @@ unit bazar_manager;
 
 {$mode objfpc}{$H+}
 {$codepage utf8}
+{$codepage utf8}
 
 interface
 
@@ -64,6 +65,7 @@ procedure PackNarSafely(const SourceDir, ArchivePath: string);
 procedure ListBazar(const Root: string; ShowTrust: Boolean);
 function BazarManagerList(const Root: string; out Items: TBazarInstalledPackages;
   out Truncated: Boolean; out ErrorText: string): Boolean;
+function BazarKoi8UToUtf8(const Text: RawByteString): UTF8String;
 
 { UI-facing wrappers: they convert exceptions into visible status strings. }
 function BazarManagerInstall(const NarFile, Root, WantHash, NarInfoPath,
@@ -95,18 +97,28 @@ var
   Utf8Value: UTF8String;
   UnicodeValue: UnicodeString;
   Koi8UValue: TKoi8UString;
+  PreviousCodePage: TSystemCodePage;
 begin
   Encoded := '';
   Result := False;
   try
-    Utf8Value := UTF8String(Value);
+    { Assignment to a typed UTF8String makes the source encoding explicit. }
+    Utf8Value := Value;
     UnicodeValue := UnicodeString(Utf8Value);
-    Koi8UValue := UnicodeValue;
+    { FPC uses DefaultSystemCodePage for UnicodeString -> single-byte
+      conversion. Scope that setting to this conversion and restore it. }
+    PreviousCodePage := DefaultSystemCodePage;
+    try
+      SetMultiByteConversionCodePage(21866);
+      Koi8UValue := UnicodeValue;
+    finally
+      SetMultiByteConversionCodePage(PreviousCodePage);
+    end;
     if UnicodeString(Koi8UValue) <> UnicodeValue then
       Exit;
     Encoded := Koi8UValue;
-    { RawByteString keeps the dynamic code page; retag only if the compiler
-      did not carry the source type's CP21866 metadata across the assignment. }
+    { RawByteString preserves the dynamic CP; only retag bytes whose type
+      already proves they were encoded as KOI8-U. }
     if StringCodePage(Encoded) <> 21866 then
       SetCodePage(Encoded, 21866, False);
     Result := StringCodePage(Encoded) = 21866;
@@ -119,6 +131,18 @@ begin
       Result := False;
     end;
   end;
+end;
+
+function BazarKoi8UToUtf8(const Text: RawByteString): UTF8String;
+var
+  UnicodeValue: UnicodeString;
+begin
+  if Text = '' then
+    Exit('');
+  if StringCodePage(Text) <> 21866 then
+    raise ENar.Create('текст Базару не має мітки KOI8-U/CP21866');
+  UnicodeValue := UnicodeString(Text);
+  Result := UTF8Encode(UnicodeValue);
 end;
 
 { Normalize the package-store path before any operation which can read, write
