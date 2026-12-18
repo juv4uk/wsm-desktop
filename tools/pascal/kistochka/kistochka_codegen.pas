@@ -4988,7 +4988,7 @@ begin
        ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
         (Operation <> Ord(tkVar))) or
        ((Descs[D].Kind in [dkArray, dkRecord]) and
-        (Operation <> Ord(tkVar))) then
+        (Operation <> Ord(tkVar)) and (Operation <> Ord(tkConst))) then
     begin
       Fail(ceUnsupported, Child);
       Exit;
@@ -5002,7 +5002,12 @@ begin
         Fail(ceTooLarge, Part);
         Exit;
       end;
-      Routines[Current].ByReference[Count] := Operation = Ord(tkVar);
+      { var/out — за посиланням; const складеного типу теж, бо FPC
+        копію не робить. Без цього виклик const-запису не сходився. }
+      Routines[Current].ByReference[Count] :=
+        (Operation = Ord(tkVar)) or
+        ((Operation = Ord(tkConst)) and (D >= 0) and
+         (Descs[D].Kind in [dkArray, dkRecord]));
       Routines[Current].ParameterDesc[Count] := D;
       Inc(Routines[Current].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;
@@ -5051,6 +5056,13 @@ begin
       Symbol.Displacement := I;
       Symbol.Place := plFrame;
       if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) then
+        Symbol.Place := plReference
+      else if (Operation = Ord(tkConst)) and (D >= 0) and
+              (Descs[D].Kind in [dkArray, dkRecord]) then
+        { const-запис чи const-масив FPC передає за посиланням, а не
+          копією. Без цього власні модулі Кісточки не генерувалися:
+          IsValidScope(const Table: TSymbolTable) — перша відмова
+          в kistochka_symbols.pas. }
         Symbol.Place := plReference;
       Symbol.ReadOnly := Operation = Ord(tkConst);
       AddLocal(Body, Symbol);
