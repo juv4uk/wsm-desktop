@@ -320,6 +320,12 @@ var
   { Викликач уже поклав адресу призначення для результату-запису }
   ResultDestPending: Boolean;
   ProgramName: TAstNodeId;
+  { Ім'я поточного модуля з заголовка (`unit X;` / `program X;`). Потрібне для
+    кваліфікованого посилання `X.Var` на глобальну змінну того самого модуля:
+    саме так власні джерела Кісточки пишуть `kistochka_codegen.Target := ...`
+    у SetCodeTarget. 0 — імені не видно, тоді кваліфікація не діє. }
+  UnitNameOffset: LongInt;
+  UnitNameLength: LongInt;
   Loops: array[0..MaxLoops - 1] of TLoopVariable;
   LoopCount: LongInt;
   { Вкладеність циклів для break/continue: на кожен цикл — адреса
@@ -2264,6 +2270,20 @@ end;
 function NextOf(Node: TAstNodeId): TAstNodeId;
 begin
   NextOf := Tree^.Nodes[Node].NextSibling;
+end;
+
+{ Чи це ім'я поточного модуля (`unit.Var` на початку ланцюжка дизайнатора). }
+function IsSelfUnitName(Node: TAstNodeId): Boolean;
+var
+  Offset, Length: LongInt;
+begin
+  IsSelfUnitName := False;
+  if (Node < 0) or (UnitNameLength = 0) or
+     (Tree^.Nodes[Node].Kind <> akIdentifier) then
+    Exit;
+  NameSpan(Node, Offset, Length);
+  IsSelfUnitName := SameName(PtrInt(Text) + Offset, Length, UnitNameOffset,
+    UnitNameLength);
 end;
 
 function IsDesignatorNode(Node: TAstNodeId): Boolean;
@@ -4281,6 +4301,15 @@ begin
   First := Tree^.Nodes[Node].FirstChild;
   Last := Tree^.Nodes[Node].LastChild;
   Cursor := NextOf(First);
+  { `unit.Var := ...`: база ланцюжка — ім'я власного модуля, тож справжня ціль
+    присвоєння — наступний сегмент. Без цього FindSymbol шукав би ім'я модуля
+    як змінну і давав ceUnknownName (саме на цьому падав самозбір). }
+  if (Cursor >= 0) and (Tree^.Nodes[Cursor].Kind = akIdentifier) and
+     IsSelfUnitName(First) then
+  begin
+    First := Cursor;
+    Cursor := NextOf(First);
+  end;
   AddressReady := False;
   CastDesc := -1;
   { Приведення типу в цілі присвоєння: PByte(X)^ := v. PByte — ім'я типу,
@@ -7236,6 +7265,8 @@ var
   Root, Child: TAstNodeId;
   Cursor, NameOffset, NameLength, Unused: LongInt;
   Qualified, IsProgram: Boolean;
+  Lex: TLexer;
+  Tok: TToken;
 begin
   Body := -1;
   Unused := 0;
@@ -7244,6 +7275,18 @@ begin
   NestingLevel := 0;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
+  { Ім'я модуля: перший tkIdentifier після `unit` чи `program`. }
+  UnitNameOffset := 0;
+  UnitNameLength := 0;
+  LexerInit(Lex, Text, TextLength);
+  Tok := LexerNext(Lex);
+  if (Tok.Kind = tkUnit) or (Tok.Kind = tkProgram) then
+    Tok := LexerNext(Lex);
+  if Tok.Kind = tkIdentifier then
+  begin
+    UnitNameOffset := Tok.Offset;
+    UnitNameLength := Tok.Length;
+  end;
   Tree := Modules[Index].Arena;
   Root := Modules[Index].Root;
   ProgramName := -1;
