@@ -29,7 +29,7 @@ var
   I: LongInt;
   Checks, Failures: LongInt;
 
-procedure Check(Condition: Boolean; const Name: ShortString);
+procedure Check(Condition: Boolean; const Name: string);
 begin
   Inc(Checks);
   if Condition then
@@ -42,10 +42,12 @@ begin
 end;
 
 procedure CheckCodePoint(AByte: Byte; AExpected: Word;
-  const Name: ShortString);
+  const Name: string);
 begin
-  Check((Length(UnicodeText) = 256) and
-    (Ord(UnicodeText[LongInt(AByte) + 1]) = AExpected), Name);
+  if Length(UnicodeText) <> 256 then
+    Check(False, Name + ' (Unicode buffer length mismatch)')
+  else
+    Check(Ord(UnicodeText[LongInt(AByte) + 1]) = AExpected, Name);
 end;
 
 begin
@@ -65,9 +67,10 @@ begin
   Check(Length(UnicodeText) = 256,
     'cwstring decodes every byte, including embedded NUL');
 
-  for I := 0 to 127 do
-    Check(Ord(UnicodeText[I + 1]) = I,
-      'ASCII identity ' + ShortString(IntToStr(I)));
+  if Length(UnicodeText) = 256 then
+    for I := 0 to 127 do
+      Check(Ord(UnicodeText[I + 1]) = I,
+        'ASCII identity ' + IntToStr(I));
 
   CheckCodePoint($A4, $0454, 'RFC 2319 $A4 -> U+0454');
   CheckCodePoint($A6, $0456, 'RFC 2319 $A6 -> U+0456');
@@ -98,9 +101,10 @@ begin
   Check(Length(RoundTrip) = 256,
     'UTF-8 -> KOI8-U restores all 256 byte positions');
 
-  for I := 0 to 255 do
-    Check(Ord(RoundTrip[I + 1]) = I,
-      'full-byte round-trip ' + ShortString(IntToStr(I)));
+  if Length(RoundTrip) = 256 then
+    for I := 0 to 255 do
+      Check(Ord(RoundTrip[I + 1]) = I,
+        'full-byte round-trip ' + IntToStr(I));
 
   WriteLn('cwstring KOI8-U selftest: ', Checks, ' перевірок, ',
     Failures, ' помилок');
