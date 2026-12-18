@@ -51,7 +51,7 @@ def fixed_temp_literals(source: Path) -> list[tuple[int, str]]:
 
 
 def guest_constant_lines(source: Path) -> tuple[int, int]:
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(read_python_source(source), filename=str(source))
     for node in tree.body:
         if isinstance(node, ast.Assign):
             for target in node.targets:
