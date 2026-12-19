@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The active WASI check is the direct FPC toolchain, not a Guix package job."""
 

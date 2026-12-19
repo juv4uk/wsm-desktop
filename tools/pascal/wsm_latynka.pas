@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ пёп╨я─п╟я≈п╫я│я▄п╨п╟ п╩п╟я┌п╦п╫п╦я├я▐ п╥п╟ п■п║п╒пё 9112:2021 Б─■ я│п╦я│я┌п╣п╪п╦ п░ я√ п▒, п╥п╡п╬я─п╬я┌п╫п╦п╧ п╠я√п╨.
+{ Укра╖нська латиниця за ДСТУ 9112:2021 - системи А ╕ Б, зворотний б╕к.
 
-  п╒п╟п╠п╩п╦я├я▐ п╥я√п╠я─п╟п╫п╟ п²п∙ п╥я√ я│я┌п╟п╫п╢п╟я─я┌я┐ (п╡я√п╫ п©я√п╢ п╟п╡я┌п╬я─я│я▄п╨п╦п╪ п©я─п╟п╡п╬п╪), п╟ п╥
-  п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╦я┘ п©я─п╦п╨п╩п╟п╢я√п╡ п■п║п╒пё я┐ п▓я√п╨я√п©п╣п╢я√я≈ я┌п╟ п╥ ISO 9:1995, п╫п╟ я▐п╨п╬п╪я┐
-  я│я┌п╟п╫п╢п╟я─я┌ п╠п╟п╥я┐я■я┌я▄я│я▐. п п╬п╤п╫п╟ п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ п╫п╦п╤я┤п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╟ я┘п╬я┤п╟ п╠
-  п╬п╢п╫п╦п╪ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╦п╪ п©я─п╦п╨п╩п╟п╢п╬п╪ Б─■ п╢п╦п╡. Selftest.
+  Таблиця з╕брана НЕ з╕ стандарту (в╕н п╕д авторським правом), а з
+  опубл╕кованих приклад╕в ДСТУ у В╕к╕пед╕╖ та з ISO 9:1995, на якому
+  стандарт базу╓ться. Кожна в╕дпов╕дн╕сть нижче п╕дтверджена хоча б
+  одним опубл╕кованим прикладом - див. Selftest.
 
-  п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-latynka --selftest }
+  Використання: wsm-latynka --selftest }
 
 program wsm_latynka;
 
@@ -21,76 +21,76 @@ type
   end;
 
 const
-  { п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬ п©я─п╦п╨п╩п╟п╢п╟п╪п╦: п▓я√п╫п╫п╦я├я▐, п п╦я≈п╡, п≈п╟п©п╬я─я√п╤п╤я▐, п■п╬п╫п╣я├я▄п╨,
-    п├п╡п╟п╫п╬-п╓я─п╟п╫п╨я√п╡я│я▄п╨, п я─п╬п©п╦п╡п╫п╦я├я▄п╨п╦п╧, п√п╦я┌п╬п╪п╦я─, п■п╫я√п©я─п╬ }
+  { п╕дтверджено прикладами: В╕нниця, Ки╖в, Запор╕жжя, Донецьк,
+    ╤вано-Франк╕вськ, Кропивницький, Житомир, Дн╕про }
   N = 66;
   M: array[0..N - 1] of TMap = (
-    (Cyr: 'п╟'; LatA: 'a'; LatB: 'a'),
-    (Cyr: 'п╠'; LatA: 'b'; LatB: 'b'),
-    (Cyr: 'п╡'; LatA: 'v'; LatB: 'v'),
-    (Cyr: 'пЁ'; LatA: 'g'; LatB: 'g'),
-    (Cyr: 'р▒'; LatA: 'дё'; LatB: 'g'),
-    (Cyr: 'п╢'; LatA: 'd'; LatB: 'd'),
-    (Cyr: 'п╣'; LatA: 'e'; LatB: 'e'),
-    (Cyr: 'я■'; LatA: 'je'; LatB: 'je'),
-    (Cyr: 'п╤'; LatA: 'е╬'; LatB: 'zh'),
-    (Cyr: 'п╥'; LatA: 'z'; LatB: 'z'),
-    (Cyr: 'п╦'; LatA: 'y'; LatB: 'y'),
-    (Cyr: 'я√'; LatA: 'i'; LatB: 'i'),
-    (Cyr: 'я≈'; LatA: 'ц╞'; LatB: 'ji'),
-    (Cyr: 'п╧'; LatA: 'j'; LatB: 'j'),
-    (Cyr: 'п╨'; LatA: 'k'; LatB: 'k'),
-    (Cyr: 'п╩'; LatA: 'l'; LatB: 'l'),
-    (Cyr: 'п╪'; LatA: 'm'; LatB: 'm'),
-    (Cyr: 'п╫'; LatA: 'n'; LatB: 'n'),
-    (Cyr: 'п╬'; LatA: 'o'; LatB: 'o'),
-    (Cyr: 'п©'; LatA: 'p'; LatB: 'p'),
-    (Cyr: 'я─'; LatA: 'r'; LatB: 'r'),
-    (Cyr: 'я│'; LatA: 's'; LatB: 's'),
-    (Cyr: 'я┌'; LatA: 't'; LatB: 't'),
-    (Cyr: 'я┐'; LatA: 'u'; LatB: 'u'),
-    (Cyr: 'я└'; LatA: 'f'; LatB: 'f'),
-    (Cyr: 'я┘'; LatA: 'h'; LatB: 'h'),
-    (Cyr: 'я├'; LatA: 'c'; LatB: 'c'),
-    (Cyr: 'я┤'; LatA: 'д█'; LatB: 'ch'),
-    (Cyr: 'я┬'; LatA: 'е║'; LatB: 'sh'),
-    (Cyr: 'я┴'; LatA: 'е²'; LatB: 'shch'),
-    (Cyr: 'я▄'; LatA: 'j'; LatB: 'j'),
-    (Cyr: 'я▌'; LatA: 'ju'; LatB: 'ju'),
-    (Cyr: 'я▐'; LatA: 'ja'; LatB: 'ja'),
-    (Cyr: 'п░'; LatA: 'A'; LatB: 'A'),
-    (Cyr: 'п▒'; LatA: 'B'; LatB: 'B'),
-    (Cyr: 'п▓'; LatA: 'V'; LatB: 'V'),
-    (Cyr: 'п⌠'; LatA: 'G'; LatB: 'G'),
-    (Cyr: 'р░'; LatA: 'д╒'; LatB: 'G'),
-    (Cyr: 'п■'; LatA: 'D'; LatB: 'D'),
-    (Cyr: 'п∙'; LatA: 'E'; LatB: 'E'),
-    (Cyr: 'п└'; LatA: 'Je'; LatB: 'Je'),
-    (Cyr: 'п√'; LatA: 'е╫'; LatB: 'Zh'),
-    (Cyr: 'п≈'; LatA: 'Z'; LatB: 'Z'),
-    (Cyr: 'п≤'; LatA: 'Y'; LatB: 'Y'),
-    (Cyr: 'п├'; LatA: 'I'; LatB: 'I'),
-    (Cyr: 'п┤'; LatA: 'ц▐'; LatB: 'Ji'),
-    (Cyr: 'п≥'; LatA: 'J'; LatB: 'J'),
-    (Cyr: 'п '; LatA: 'K'; LatB: 'K'),
-    (Cyr: 'п⌡'; LatA: 'L'; LatB: 'L'),
-    (Cyr: 'п°'; LatA: 'M'; LatB: 'M'),
-    (Cyr: 'п²'; LatA: 'N'; LatB: 'N'),
-    (Cyr: 'п·'; LatA: 'O'; LatB: 'O'),
-    (Cyr: 'п÷'; LatA: 'P'; LatB: 'P'),
-    (Cyr: 'п═'; LatA: 'R'; LatB: 'R'),
-    (Cyr: 'п║'; LatA: 'S'; LatB: 'S'),
-    (Cyr: 'п╒'; LatA: 'T'; LatB: 'T'),
-    (Cyr: 'пё'; LatA: 'U'; LatB: 'U'),
-    (Cyr: 'п╓'; LatA: 'F'; LatB: 'F'),
-    (Cyr: 'п╔'; LatA: 'H'; LatB: 'H'),
-    (Cyr: 'п╕'; LatA: 'C'; LatB: 'C'),
-    (Cyr: 'п╖'; LatA: 'д▄'; LatB: 'Ch'),
-    (Cyr: 'п╗'; LatA: 'е═'; LatB: 'Sh'),
-    (Cyr: 'п╘'; LatA: 'е°'; LatB: 'Shch'),
-    (Cyr: 'п╛'; LatA: 'J'; LatB: 'J'),
-    (Cyr: 'п╝'; LatA: 'Ju'; LatB: 'Ju'),
-    (Cyr: 'п╞'; LatA: 'Ja'; LatB: 'Ja')
+    (Cyr: 'а'; LatA: 'a'; LatB: 'a'),
+    (Cyr: 'б'; LatA: 'b'; LatB: 'b'),
+    (Cyr: 'в'; LatA: 'v'; LatB: 'v'),
+    (Cyr: 'г'; LatA: 'g'; LatB: 'g'),
+    (Cyr: '╜'; LatA: '?'; LatB: 'g'),
+    (Cyr: 'д'; LatA: 'd'; LatB: 'd'),
+    (Cyr: 'е'; LatA: 'e'; LatB: 'e'),
+    (Cyr: '╓'; LatA: 'je'; LatB: 'je'),
+    (Cyr: 'ж'; LatA: '?'; LatB: 'zh'),
+    (Cyr: 'з'; LatA: 'z'; LatB: 'z'),
+    (Cyr: 'и'; LatA: 'y'; LatB: 'y'),
+    (Cyr: '╕'; LatA: 'i'; LatB: 'i'),
+    (Cyr: '╖'; LatA: '?'; LatB: 'ji'),
+    (Cyr: 'й'; LatA: 'j'; LatB: 'j'),
+    (Cyr: 'к'; LatA: 'k'; LatB: 'k'),
+    (Cyr: 'л'; LatA: 'l'; LatB: 'l'),
+    (Cyr: 'м'; LatA: 'm'; LatB: 'm'),
+    (Cyr: 'н'; LatA: 'n'; LatB: 'n'),
+    (Cyr: 'о'; LatA: 'o'; LatB: 'o'),
+    (Cyr: 'п'; LatA: 'p'; LatB: 'p'),
+    (Cyr: 'р'; LatA: 'r'; LatB: 'r'),
+    (Cyr: 'с'; LatA: 's'; LatB: 's'),
+    (Cyr: 'т'; LatA: 't'; LatB: 't'),
+    (Cyr: 'у'; LatA: 'u'; LatB: 'u'),
+    (Cyr: 'ф'; LatA: 'f'; LatB: 'f'),
+    (Cyr: 'х'; LatA: 'h'; LatB: 'h'),
+    (Cyr: 'ц'; LatA: 'c'; LatB: 'c'),
+    (Cyr: 'ч'; LatA: '?'; LatB: 'ch'),
+    (Cyr: 'ш'; LatA: '?'; LatB: 'sh'),
+    (Cyr: 'щ'; LatA: '?'; LatB: 'shch'),
+    (Cyr: 'ь'; LatA: 'j'; LatB: 'j'),
+    (Cyr: 'ю'; LatA: 'ju'; LatB: 'ju'),
+    (Cyr: 'я'; LatA: 'ja'; LatB: 'ja'),
+    (Cyr: 'А'; LatA: 'A'; LatB: 'A'),
+    (Cyr: 'Б'; LatA: 'B'; LatB: 'B'),
+    (Cyr: 'В'; LatA: 'V'; LatB: 'V'),
+    (Cyr: 'Г'; LatA: 'G'; LatB: 'G'),
+    (Cyr: '╫'; LatA: '?'; LatB: 'G'),
+    (Cyr: 'Д'; LatA: 'D'; LatB: 'D'),
+    (Cyr: 'Е'; LatA: 'E'; LatB: 'E'),
+    (Cyr: '╢'; LatA: 'Je'; LatB: 'Je'),
+    (Cyr: 'Ж'; LatA: '?'; LatB: 'Zh'),
+    (Cyr: 'З'; LatA: 'Z'; LatB: 'Z'),
+    (Cyr: 'И'; LatA: 'Y'; LatB: 'Y'),
+    (Cyr: '╤'; LatA: 'I'; LatB: 'I'),
+    (Cyr: '╥'; LatA: '?'; LatB: 'Ji'),
+    (Cyr: 'Й'; LatA: 'J'; LatB: 'J'),
+    (Cyr: 'К'; LatA: 'K'; LatB: 'K'),
+    (Cyr: 'Л'; LatA: 'L'; LatB: 'L'),
+    (Cyr: 'М'; LatA: 'M'; LatB: 'M'),
+    (Cyr: 'Н'; LatA: 'N'; LatB: 'N'),
+    (Cyr: 'О'; LatA: 'O'; LatB: 'O'),
+    (Cyr: 'П'; LatA: 'P'; LatB: 'P'),
+    (Cyr: 'Р'; LatA: 'R'; LatB: 'R'),
+    (Cyr: 'С'; LatA: 'S'; LatB: 'S'),
+    (Cyr: 'Т'; LatA: 'T'; LatB: 'T'),
+    (Cyr: 'У'; LatA: 'U'; LatB: 'U'),
+    (Cyr: 'Ф'; LatA: 'F'; LatB: 'F'),
+    (Cyr: 'Х'; LatA: 'H'; LatB: 'H'),
+    (Cyr: 'Ц'; LatA: 'C'; LatB: 'C'),
+    (Cyr: 'Ч'; LatA: '?'; LatB: 'Ch'),
+    (Cyr: 'Ш'; LatA: '?'; LatB: 'Sh'),
+    (Cyr: 'Щ'; LatA: '?'; LatB: 'Shch'),
+    (Cyr: 'Ь'; LatA: 'J'; LatB: 'J'),
+    (Cyr: 'Ю'; LatA: 'Ju'; LatB: 'Ju'),
+    (Cyr: 'Я'; LatA: 'Ja'; LatB: 'Ja')
   );
 
 function FindCyr(const C: string): LongInt;
@@ -111,7 +111,7 @@ begin
   i := 1;
   while i <= Length(S) do
   begin
-    { п п╦я─п╦п╩п╦я├я▐ я┌я┐я┌ п╢п╡п╬п╠п╟п╧я┌п╬п╡п╟ п╡ UTF-8 Б─■ п╠п╣я─п╣п╪п╬ п©п╬ 2 п╠п╟п╧я┌п╦. }
+    { Кирилиця тут двобайтова в UTF-8 - беремо по 2 байти. }
     if i + 1 <= Length(S) then
     begin
       k := FindCyr(Copy(S, i, 2));
@@ -128,7 +128,7 @@ begin
   end;
 end;
 
-{ п≈п╡п╬я─п╬я┌п╫п╦п╧ п╠я√п╨: п╫п╟п╧п╢п╬п╡я┬я√ п╩п╟я┌п╦п╫п╦я┤п╫я√ п╡я√п╢п©п╬п╡я√п╢п╫п╦п╨п╦ п©п╣я─я┬п╦п╪п╦. }
+{ Зворотний б╕к: найдовш╕ латиничн╕ в╕дпов╕дники першими. }
 function ToCyrillic(const S: string; SystemB: Boolean): string;
 var
   i, j, Best, BestLen: LongInt;
@@ -152,18 +152,18 @@ begin
     end;
     if Best >= 0 then
     begin
-      { 'j' я┐ я│п╦я│я┌п╣п╪я√ п▒ п╬п╥п╫п╟я┤п╟я■ я√ 'я▄', я√ 'п╧'. п═п╬п╥я─я√п╥п╫я▐я■п╪п╬ п╥п╟ п╫п╟я│я┌я┐п©п╫п╦п╪
-        я│п╦п╪п╡п╬п╩п╬п╪: п©п╣я─п╣п╢ п©я─п╦пЁп╬п╩п╬я│п╫п╦п╪ я├п╣ 'я▄' (п■п╬п╫п╣я├я▄п╨ Б├▓ Donecjk),
-        я√п╫п╟п╨я┬п╣ 'п╧' (п я─п╬п©п╦п╡п╫п╦я├я▄п╨п╦п╧ Б├▓ Б─╕kyj). п╕п╣ п╪п╬я▐ я─п╣п╨п╬п╫я│я┌я─я┐п╨я├я√я▐
-        п©я─п╟п╡п╦п╩п╟, п╟ п╫п╣ я├п╦я┌п╟я┌п╟ п╥я√ я│я┌п╟п╫п╢п╟я─я┌я┐. }
-      if ((M[Best].Cyr = 'я▄') or (M[Best].Cyr = 'п╧')) and (i + 1 <= Length(S)) then
+      { 'j' у систем╕ Б означа╓ ╕ 'ь', ╕ 'й'. Розр╕зня╓мо за наступним
+        символом: перед приголосним це 'ь' (Донецьк -> Donecjk),
+        ╕накше 'й' (Кропивницький -> ...kyj). Це моя реконструкц╕я
+        правила, а не цитата з╕ стандарту. }
+      if ((M[Best].Cyr = 'ь') or (M[Best].Cyr = 'й')) and (i + 1 <= Length(S)) then
       begin
         if not (S[i + 1] in ['b', 'c', 'd', 'f', 'g', 'h', 'j', 'k', 'l',
                             'm', 'n', 'p', 'q', 'r', 's', 't', 'v', 'w',
                             'x', 'z']) then
-          Result := Result + 'п╧'
+          Result := Result + 'й'
         else
-          Result := Result + 'я▄';
+          Result := Result + 'ь';
       end
       else
         Result := Result + M[Best].Cyr;
@@ -189,8 +189,8 @@ begin
   else
   begin
     WriteLn('  FAIL  ', Name);
-    WriteLn('        п╬я┌я─п╦п╪п╟п╫п╬: ', Got);
-    WriteLn('        п╬я┤я√п╨я┐п╡п╟п╫п╬: ', Want);
+    WriteLn('        отримано: ', Got);
+    WriteLn('        оч╕кувано: ', Want);
     Inc(Failures);
   end;
 end;
@@ -201,52 +201,52 @@ var
 begin
   A := ToLatin(Word, False);
   B := ToLatin(Word, True);
-  WriteLn('  ', Word, ' Б├▓ A: ', A, ' | п▒: ', B);
-  CheckEq('A Б├▓ п╫п╟п╥п╟п╢: ' + Word, ToCyrillic(A, False), Word);
-  CheckEq('п▒ Б├▓ п╫п╟п╥п╟п╢: ' + Word, ToCyrillic(B, True), Word);
+  WriteLn('  ', Word, ' -> A: ', A, ' | Б: ', B);
+  CheckEq('A -> назад: ' + Word, ToCyrillic(A, False), Word);
+  CheckEq('Б -> назад: ' + Word, ToCyrillic(B, True), Word);
 end;
 
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-latynka --selftest');
+    WriteLn('Використання: wsm-latynka --selftest');
     Halt(2);
   end;
 
-  WriteLn('== п÷я─п╦п╨п╩п╟п╢п╦ п╥ п■п║п╒пё 9112:2021 (я│п╦я│я┌п╣п╪п╟ п░ / п▒) ==');
-  CheckEq('п▓я√п╫п╫п╦я├я▐ A', ToLatin('п▓я√п╫п╫п╦я├я▐', False), 'Vinnycja');
-  CheckEq('п п╦я≈п╡ A', ToLatin('п п╦я≈п╡', False), 'Kyц╞v');
-  CheckEq('п п╦я≈п╡ п▒', ToLatin('п п╦я≈п╡', True), 'Kyjiv');
-  CheckEq('п≈п╟п©п╬я─я√п╤п╤я▐ A', ToLatin('п≈п╟п©п╬я─я√п╤п╤я▐', False), 'Zaporiе╬е╬ja');
-  CheckEq('п≈п╟п©п╬я─я√п╤п╤я▐ п▒', ToLatin('п≈п╟п©п╬я─я√п╤п╤я▐', True), 'Zaporizhzhja');
-  CheckEq('п■п╬п╫п╣я├я▄п╨ A', ToLatin('п■п╬п╫п╣я├я▄п╨', False), 'Donecjk');
-  CheckEq('п√п╦я┌п╬п╪п╦я─ A', ToLatin('п√п╦я┌п╬п╪п╦я─', False), 'е╫ytomyr');
-  CheckEq('п√п╦я┌п╬п╪п╦я─ п▒', ToLatin('п√п╦я┌п╬п╪п╦я─', True), 'Zhytomyr');
-  CheckEq('п■п╫я√п©я─п╬', ToLatin('п■п╫я√п©я─п╬', False), 'Dnipro');
+  WriteLn('== Приклади з ДСТУ 9112:2021 (система А / Б) ==');
+  CheckEq('В╕нниця A', ToLatin('В╕нниця', False), 'Vinnycja');
+  CheckEq('Ки╖в A', ToLatin('Ки╖в', False), 'Ky?v');
+  CheckEq('Ки╖в Б', ToLatin('Ки╖в', True), 'Kyjiv');
+  CheckEq('Запор╕жжя A', ToLatin('Запор╕жжя', False), 'Zapori??ja');
+  CheckEq('Запор╕жжя Б', ToLatin('Запор╕жжя', True), 'Zaporizhzhja');
+  CheckEq('Донецьк A', ToLatin('Донецьк', False), 'Donecjk');
+  CheckEq('Житомир A', ToLatin('Житомир', False), '?ytomyr');
+  CheckEq('Житомир Б', ToLatin('Житомир', True), 'Zhytomyr');
+  CheckEq('Дн╕про', ToLatin('Дн╕про', False), 'Dnipro');
 
-  WriteLn('== п·п╠п╬я─п╬я┌п╫я√я│я┌я▄ ==');
-  RoundTrip('п▓я√п╫п╫п╦я├я▐');
-  RoundTrip('п≈п╟п©п╬я─я√п╤п╤я▐');
-  RoundTrip('п■п╫я√п©я─п╬');
-  RoundTrip('п▓п╦я┬п╫я▐');
-  RoundTrip('п■п╬п╫п╣я├я▄п╨');
-  RoundTrip('п я─п╬п©п╦п╡п╫п╦я├я▄п╨п╦п╧');
-  WriteLn('== п⌡я√я┌п╣я─п╦ п╠п╣п╥ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╬пЁп╬ п©я─п╦п╨п╩п╟п╢я┐: п©п╣я─п╣п╡я√я─я▐я■п╪п╬ п╩п╦я┬п╣ п╬п╠п╬я─п╬я┌п╫я√я│я┌я▄ ==');
-  { р░п╟п╫п╬п╨ я┐ я│п╦я│я┌п╣п╪я┐ п▒ п╫п╣ п╡я┘п╬п╢п╦я┌я▄: я┌п╟п╪ р▒ я√ пЁ п╬п╠п╦п╢п╡п╟ п╢п╟я▌я┌я▄ 'g',
-    я┌п╬п╤ п╥п╡п╬я─п╬я┌п╫п╦п╧ п©я─п╬я┘я√п╢ п╢п╟я■ п⌠п╟п╫п╬п╨. п╕п╣ п╪п╣п╤п╟ я│п╦я│я┌п╣п╪п╦, п╫п╣ п╢п╣я└п╣п╨я┌ п╨п╬п╢я┐. }
-  CheckEq('р░п╟п╫п╬п╨ A Б├▓ п╫п╟п╥п╟п╢', ToCyrillic(ToLatin('р░п╟п╫п╬п╨', False), False), 'р░п╟п╫п╬п╨');
-  CheckEq('р░п╟п╫п╬п╨ п▒ п╡я┌я─п╟я┤п╟я■ р▒ (п╪п╣п╤п╟ я│п╦я│я┌п╣п╪п╦)',
-    ToCyrillic(ToLatin('р░п╟п╫п╬п╨', True), True), 'п⌠п╟п╫п╬п╨');
-  RoundTrip('п╘п╟я│я┌я▐');
-  RoundTrip('п╝я─я√п╧');
-  RoundTrip('п└п╡пЁп╣п╫');
+  WriteLn('== Оборотн╕сть ==');
+  RoundTrip('В╕нниця');
+  RoundTrip('Запор╕жжя');
+  RoundTrip('Дн╕про');
+  RoundTrip('Вишня');
+  RoundTrip('Донецьк');
+  RoundTrip('Кропивницький');
+  WriteLn('== Л╕тери без опубл╕кованого прикладу: перев╕ря╓мо лише оборотн╕сть ==');
+  { ╫анок у систему Б не входить: там ╜ ╕ г обидва дають 'g',
+    тож зворотний прох╕д да╓ Ганок. Це межа системи, не дефект коду. }
+  CheckEq('╫анок A -> назад', ToCyrillic(ToLatin('╫анок', False), False), '╫анок');
+  CheckEq('╫анок Б втрача╓ ╜ (межа системи)',
+    ToCyrillic(ToLatin('╫анок', True), True), 'Ганок');
+  RoundTrip('Щастя');
+  RoundTrip('Юр╕й');
+  RoundTrip('╢вген');
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

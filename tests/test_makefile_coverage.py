@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every check-* target must actually run from `make check`.
 
@@ -76,8 +77,8 @@ class MakefileCoverageTests(unittest.TestCase):
         for name in sorted(self.python_targets):
             with self.subTest(target=name):
                 block = block_for(self.text, name)
-                # п п╬п╪п╟п╫п╢п╬я▌ п©п╣я─п╣п╡я√я─п╨п╦ я■ Python, shell-я│п╨я─п╦п©я┌ (я┌п╟п╨ п╥п╟п╪я√п╫я▌я▌я┌я▄ Python),
-                # п©я─я▐п╪п╟ п╨п╬п╪п©я√п╩я▐я├я√я▐ FPC п╟п╠п╬ я─п╣п╨я┐я─я│п╦п╡п╫п╦п╧ make.
+                # Командою перев╕рки ╓ Python, shell-скрипт (так зам╕нюють Python),
+                # пряма комп╕ляц╕я FPC або рекурсивний make.
                 self.assertTrue(
                     any(command in block for command in
                         ("$(PYTHON)", "\tsh ", "\tbash ", "\tfpc ", "$(MAKE)")),

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п▓я√п╨п╫п╬ я│я┌п╟п╫я┐ п╪п╣я─п╣п╤п╣п╡п╦я┘ я√п╫я┌п╣я─я└п╣п╧я│я√п╡. UI п©я─п╟я├я▌я■ п╥я√ п╥п╫я√п╪п╨п╬п╪ я√ п╫п╣ я┤п╦я┌п╟я■
-  я└п╟п╧п╩п╬п╡я┐ я│п╦я│я┌п╣п╪я┐ п╫п╟п©я─я▐п╪я┐; host adapter п╫п╟п╢п╟я■ п╢п╟п╫я√ п╬п╨я─п╣п╪п╬п╪я┐ п╢п╤п╣я─п╣п╩я┐ п я─п╬п╫п╦.
+  В╕кно стану мережевих ╕нтерфейс╕в. UI працю╓ з╕ зн╕мком ╕ не чита╓
+  файлову систему напряму; host adapter нада╓ дан╕ окремому джерелу Крони.
 }
 unit vy_network_app;
 
@@ -75,7 +75,7 @@ begin
   HasSnapshot := False;
   if not Assigned(ReaderProc) then
   begin
-    CurrentError := 'п≈я┤п╦я┌я┐п╡п╟я┤ п╪п╣я─п╣п╤я√ п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬.';
+    CurrentError := 'Зчитувач мереж╕ не п╕дключено.';
     Exit(False);
   end;
   ErrorText := '';
@@ -83,13 +83,13 @@ begin
   begin
     CurrentError := Copy(ErrorText, 1, 127);
     if CurrentError = '' then
-      CurrentError := 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ я│я┌п╟п╫ п╪п╣я─п╣п╤я√.';
+      CurrentError := 'Не вдалося прочитати стан мереж╕.';
     Exit(False);
   end;
   if (Fresh.Count < 0) or (Fresh.Count > NetworkInterfacesMax) or
      (Fresh.AddrCount < 0) or (Fresh.AddrCount > NetworkInterfacesMax) then
   begin
-    CurrentError := 'п≈я┤п╦я┌я┐п╡п╟я┤ п©п╬п╡п╣я─п╫я┐п╡ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ я│я┌п╟п╫ п╪п╣я─п╣п╤я√.';
+    CurrentError := 'Зчитувач повернув некоректний стан мереж╕.';
     Exit(False);
   end;
   CurrentSnapshot := Fresh;
@@ -118,11 +118,11 @@ end;
 function InterfaceState(const State: string): string;
 begin
   if State = 'up' then
-    Result := 'п©я─п╟я├я▌я■'
+    Result := 'працю╓'
   else if State = 'down' then
-    Result := 'п╡п╦п╪п╨п╫п╣п╫п╬'
+    Result := 'вимкнено'
   else
-    Result := 'п╫п╣п╡я√п╢п╬п╪п╬';
+    Result := 'нев╕домо';
 end;
 
 procedure Draw(var G: TCellGrid);
@@ -131,21 +131,21 @@ var
   Line: string;
 begin
   GridClear(G);
-  GridText(G, 0, 0, 'п°п╣я─п╣п╤п╟ Б─■ я│я┌п╟п╫ я√п╫я┌п╣я─я└п╣п╧я│я√п╡', 0);
+  GridText(G, 0, 0, 'Мережа - стан ╕нтерфейс╕в', 0);
   if not HasSnapshot then
   begin
     if CurrentError = '' then
-      GridText(G, 0, 2, 'п║я┌п╟п╫ я┴п╣ п╫п╣ п©я─п╬я┤п╦я┌п╟п╫п╬.', 0)
+      GridText(G, 0, 2, 'Стан ще не прочитано.', 0)
     else
     begin
-      GridText(G, 0, 2, 'п║я┌п╟п╫ п╪п╣я─п╣п╤я√ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧:', AttrInverse);
+      GridText(G, 0, 2, 'Стан мереж╕ недоступний:', AttrInverse);
       GridText(G, 0, 4, CurrentError, 0);
     end;
-    GridText(G, 0, 6, 'п·п╫п╬п╡я√я┌я▄ я│я┌п╟п╫ я┤п╣я─п╣п╥ п╪п╣п╫я▌ б╚п°п╣я─п╣п╤п╟б╩.', 0);
+    GridText(G, 0, 6, 'Онов╕ть стан через меню Мережа.', 0);
     Exit;
   end;
   if CurrentSnapshot.Count = 0 then
-    GridText(G, 0, 2, 'п°п╣я─п╣п╤п╣п╡п╦я┘ я√п╫я┌п╣я─я└п╣п╧я│я√п╡ п╫п╣ п╡п╦я▐п╡п╩п╣п╫п╬.', 0);
+    GridText(G, 0, 2, 'Мережевих ╕нтерфейс╕в не виявлено.', 0);
   N := CurrentSnapshot.Count;
   if N > 8 then
     N := 8;
@@ -159,13 +159,13 @@ begin
   end;
   if CurrentSnapshot.AddrCount > 0 then
   begin
-    GridText(G, 0, 11, 'п░п╢я─п╣я│п╦ IPv4:', AttrDim);
+    GridText(G, 0, 11, 'Адреси IPv4:', AttrDim);
     for I := 0 to CurrentSnapshot.AddrCount - 1 do
       GridText(G, 0, 12 + I, string(CurrentSnapshot.Addr[I]), 0);
   end;
-  GridText(G, 0, 15, 'п├п╫я┌п╣я─я└п╣п╧я│я√п╡: ' +
-    OsIntToStr(CurrentSnapshot.Count) + ', п╟п╢я─п╣я│ IPv4: ' +
-    OsIntToStr(CurrentSnapshot.AddrCount) + '. п⌡п╦я┬п╣ п©п╣я─п╣пЁп╩я▐п╢.', AttrDim);
+  GridText(G, 0, 15, '╤нтерфейс╕в: ' +
+    OsIntToStr(CurrentSnapshot.Count) + ', адрес IPv4: ' +
+    OsIntToStr(CurrentSnapshot.AddrCount) + '. Лише перегляд.', AttrDim);
 end;
 
 function NetworkRegister: LongInt;
@@ -176,14 +176,14 @@ var
 begin
   if Me >= 0 then
     Exit(Me);
-  Me := AppDefine('п°п╣я─п╣п╤п╟', 58, 17, @Draw);
+  Me := AppDefine('Мережа', 58, 17, @Draw);
   if Me < 0 then
     Exit(Me);
   if not ActionSourceCreate(askDevice, NetworkSourceId, Source, Error) then
     Exit(-1);
   Spec := Default(TActionSpec);
   Spec.Identifier := NetworkActionRefresh;
-  Spec.Caption := 'п·п╫п╬п╡п╦я┌п╦ я│я┌п╟п╫ п╪п╣я─п╣п╤я√';
+  Spec.Caption := 'Оновити стан мереж╕';
   Spec.Availability := aaEnabled;
   Spec.Group := 'device';
   Spec.Order := 20;
@@ -193,7 +193,7 @@ begin
     Exit(-1);
   if not AppAddSource(Me, Source) then
     Exit(-1);
-  if not AppActionBind(Me, NetworkActionRefresh, 'п°п╣я─п╣п╤п╟', nil) then
+  if not AppActionBind(Me, NetworkActionRefresh, 'Мережа', nil) then
     Exit(-1);
   Result := Me;
 end;

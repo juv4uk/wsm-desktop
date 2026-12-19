@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """WASI compiler acquisition is an upstream FPC toolchain, not a Guix package."""
 

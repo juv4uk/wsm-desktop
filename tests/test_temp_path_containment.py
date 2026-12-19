@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Fixed `/tmp` paths are allowed only inside the disposable guest script.
 
@@ -5,7 +6,7 @@ Omarchy's November 2026 hardening batch (#19965, #19998) is mostly about
 predictable paths in world-writable directories: fixed `/tmp` filenames,
 `mktemp`+`rm` races, and lock files that anyone can replace.
 
-WSM does use fixed `/tmp` names — but only inside `GUEST_INIT`, the shell script
+WSM does use fixed `/tmp` names - but only inside `GUEST_INIT`, the shell script
 that runs in a single-user disposable QEMU guest. That is acceptable there and
 nowhere else. The danger is not today's code; it is the next agent copying the
 pattern into host-side code, where `/tmp` really is shared.

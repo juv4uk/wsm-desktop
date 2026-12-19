@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п≈п╡я√я─п╨п╟: я┤п╦ п©п╬я│п╦п╩п╟п╫п╫я▐ п╡ GRAMMAR.md п╡п╣п╢я┐я┌я▄ п╫п╟ я│п©я─п╟п╡п╤п╫я√ п©я─п╬я├п╣п╢я┐я─п╦ я─п╬п╥п╠п╬я─я┐.
-  п╖п╦я┌п╟я■ tools/pascal/kistochka/GRAMMAR.md, п╡п╦я┌я▐пЁя┐я■ п©п╟я─п╦
-  `ParseX` (`kistochka_parser.pas:NNNN`) я√ п╥п╡я√я─я▐я■ п╥ я─я▐п╢п╨п╟п╪п╦, п╢п╣ п╫п╟я│п©я─п╟п╡п╢я√
-  п╬пЁп╬п╩п╬я┬п╣п╫я√ я├я√ п©я─п╬я├п╣п╢я┐я─п╦. п п╬п╢ п╡п╦я┘п╬п╢я┐ 1, я▐п╨я┴п╬ я┘п╬я┤ п╬п╢п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐ я┘п╦п╠п╫п╣. }
+{ Зв╕рка: чи посилання в GRAMMAR.md ведуть на справжн╕ процедури розбору.
+  Чита╓ tools/pascal/kistochka/GRAMMAR.md, витягу╓ пари
+  `ParseX` (`kistochka_parser.pas:NNNN`) ╕ зв╕ря╓ з рядками, де насправд╕
+  оголошен╕ ц╕ процедури. Код виходу 1, якщо хоч одне посилання хибне. }
 program grammar_check;
 
 {$mode objfpc}{$H+}
@@ -32,9 +32,9 @@ var
   DefCount: LongInt;
   Bad: LongInt;
 
-{ п╗п╩я▐я┘ п╡я√п╢ п╨п╬я─п╣п╫я▐ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌ п╟п╠п╬ п╡я√п╢ tools/pascal Б─■ п╢п╦п╡п╩я▐я┤п╦я│я▄, п╥п╡я√п╢п╨п╦
-  п╥п╟п©я┐я│я┌п╦п╩п╦. Makefile п╨п╩п╦я┤п╣ я┤п╣п╨п╣я─ я√п╥ tools/pascal, я┌п╬п╪я┐ я┬п╩я▐я┘ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦
-  п╬п╢п╫п╟п╨п╬п╡п╦п╧ п╡ п╬п╠п╬я┘ п╡п╦п©п╟п╢п╨п╟я┘. }
+{ Шлях в╕д кореня репозитор╕ю або в╕д tools/pascal - дивлячись, зв╕дки
+  запустили. Makefile кличе чекер ╕з tools/pascal, тому шлях мусить бути
+  однаковий в обох випадках. }
 function ExistingPath(const Path: string): string;
 begin
   if FileExists(Path) then
@@ -57,7 +57,7 @@ begin
   {$I+}
   if IOResult <> 0 then
   begin
-    WriteLn('FAIL: п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐ ', Path);
+    WriteLn('FAIL: не чита╓ться ', Path);
     Halt(1);
   end;
   BlockRead(F, T.Data, MaxBuffer, Got);
@@ -103,7 +103,7 @@ begin
       Inc(Result);
 end;
 
-{ п÷п╬я│п╦п╩п╟п╫п╫я▐ б╚`ParseX` (`kistochka_parser.pas:NNNN`)б╩ я┐ п╢п╬п╨я┐п╪п╣п╫я┌я√. }
+{ Посилання `ParseX` (`kistochka_parser.pas:NNNN`) у документ╕. }
 procedure CollectRefs(const T: TText);
 var
   I, J: LongInt;
@@ -114,7 +114,7 @@ begin
   I := 0;
   while I < T.Len - 1 do
   begin
-    { я√п╪'я▐ п╡ п╩п╟п©п╨п╟я┘: б╚`ParseX`б╩ }
+    { ╕м'я в лапках: `ParseX` }
     if (At(T, I) = '`') and StartsAt(T, I + 1, 'Parse') then
     begin
       J := I + 1;
@@ -124,7 +124,7 @@ begin
         Name := Name + At(T, J);
         Inc(J);
       end;
-      { п╢п╟п╩я√ Б─■ б╚` (`kistochka_parser.pas:NNNN`)б╩ }
+      { дал╕ - ` (`kistochka_parser.pas:NNNN`) }
       while (J < T.Len) and ((At(T, J) = '`') or (At(T, J) = ' ')) do
         Inc(J);
       if At(T, J) = '(' then
@@ -157,7 +157,7 @@ begin
   end;
 end;
 
-{ п·пЁп╬п╩п╬я┬п╣п╫п╫я▐ procedure ParseX я┐ п©п╟я─я│п╣я─я√. }
+{ Оголошення procedure ParseX у парсер╕. }
 procedure CollectDefs(const T: TText);
 var
   I, J: LongInt;
@@ -194,7 +194,7 @@ var
   K: LongInt;
 begin
   Result := -1;
-  { п╬я│я┌п╟п╫п╫я■ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐ Б─■ я┌я√п╩п╬ п©я─п╬я├п╣п╢я┐я─п╦; п©п╬п©п╣я─п╣п╢п╫я■ п╪п╬п╤п╣ п╠я┐я┌п╦ forward }
+  { останн╓ оголошення - т╕ло процедури; попередн╓ може бути forward }
   for K := 0 to DefCount - 1 do
     if Defs[K].Name = Name then
       Result := Defs[K].Line;
@@ -220,12 +220,12 @@ begin
 
   if RefCount = 0 then
   begin
-    WriteLn('FAIL: я┐ GRAMMAR.md п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╤п╬п╢п╫п╬пЁп╬ п©п╬я│п╦п╩п╟п╫п╫я▐');
+    WriteLn('FAIL: у GRAMMAR.md не знайдено жодного посилання');
     Halt(1);
   end;
   if DefCount = 0 then
   begin
-    WriteLn('FAIL: я┐ п©п╟я─я│п╣я─я√ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╤п╬п╢п╫п╬пЁп╬ procedure Parse*');
+    WriteLn('FAIL: у парсер╕ не знайдено жодного procedure Parse*');
     Halt(1);
   end;
 
@@ -235,13 +235,13 @@ begin
     Real := DefLine(Refs[K].Name);
     if Real < 0 then
     begin
-      WriteLn('FAIL: ', Refs[K].Name, ' Б─■ я┐ п©п╟я─я│п╣я─я√ я┌п╟п╨п╬я≈ п©я─п╬я├п╣п╢я┐я─п╦ п╫п╣п╪п╟я■');
+      WriteLn('FAIL: ', Refs[K].Name, ' - у парсер╕ тако╖ процедури нема╓');
       Inc(Bad);
     end
     else if Real <> Refs[K].Line then
     begin
-      WriteLn('FAIL: ', Refs[K].Name, ' Б─■ п╢п╬п╨я┐п╪п╣п╫я┌ п╨п╟п╤п╣ :', Refs[K].Line,
-        ', п╟ п╡ п╨п╬п╢я√ :', Real);
+      WriteLn('FAIL: ', Refs[K].Name, ' - документ каже :', Refs[K].Line,
+        ', а в код╕ :', Real);
       Inc(Bad);
     end;
   end;
@@ -249,12 +249,12 @@ begin
   for K := 0 to DefCount - 1 do
     if RefCountOf(Defs[K].Name) = 0 then
     begin
-      WriteLn('FAIL: ', Defs[K].Name, ' (:', Defs[K].Line, ') Б─■ п╫п╣п╪п╟я■ п╡ GRAMMAR.md');
+      WriteLn('FAIL: ', Defs[K].Name, ' (:', Defs[K].Line, ') - нема╓ в GRAMMAR.md');
       Inc(Bad);
     end;
 
-  WriteLn('GRAMMAR_CHECK: п©п╬я│п╦п╩п╟п╫я▄ ', RefCount, ', п©я─п╬я├п╣п╢я┐я─ ', DefCount,
-    ', я─п╬п╥п╠я√п╤п╫п╬я│я┌п╣п╧ ', Bad);
+  WriteLn('GRAMMAR_CHECK: посилань ', RefCount, ', процедур ', DefCount,
+    ', розб╕жностей ', Bad);
   if Bad > 0 then
     Halt(1);
 end.

@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# ÐŸÐµÑ€ÐµÐ²Ñ–Ñ€ÑÑ”, Ñ‰Ð¾ Ð½Ðµ-UTF-8 Ñ„Ð°Ð¹Ð» Ð»Ð¸ÑˆÐ°Ñ”Ñ‚ÑŒÑÑ Ð½ÐµÐ²Ð¸Ð·Ð½Ð°Ñ‡ÐµÐ½Ð¸Ð¼, Ð° Ð½Ðµ Ð¾Ð³Ð¾Ð»Ð¾ÑˆÑƒÑ”Ñ‚ÑŒÑÑ KOI8-U.
+# ðÅÒÅ×¦ÒÑ¤, ÝÏ ÎÅ-UTF-8 ÆÁÊÌ ÌÉÛÁ¤ÔØÓÑ ÎÅ×ÉÚÎÁÞÅÎÉÍ, Á ÎÅ ÏÇÏÌÏÛÕ¤ÔØÓÑ KOI8-U.
 set -eu
 
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
@@ -8,20 +8,20 @@ converter="$root/tools/encoding/koi8u-convert.sh"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
-printf 'program fixture; { ÐŸÑ€Ð¸Ð²Ñ–Ñ‚ }\nbegin end.\n' > "$work/utf8.pas"
+printf 'program fixture; { ðÒÉ×¦Ô }\nbegin end.\n' > "$work/utf8.pas"
 printf '\320\322\311\327\246\324\n' > "$work/raw.pas"
 cp "$work/raw.pas" "$work/raw.before"
 
-# Ð¦Ñ– Ð±Ð°Ð¹Ñ‚Ð¸ Ð´ÐµÐºÐ¾Ð´ÑƒÑŽÑ‚ÑŒÑÑ ÑÐº KOI8-U, Ð°Ð»Ðµ Ð½ÐµÐ²Ñ–Ð´Ð¿Ð¾Ð²Ñ–Ð´Ð½Ñ–ÑÑ‚ÑŒ UTF-8 ÑÐ°Ð¼Ð° Ð¿Ð¾ ÑÐ¾Ð±Ñ–
-# Ð½Ðµ Ñ” Ð´Ð¾ÐºÐ°Ð·Ð¾Ð¼ Ñ—Ñ…Ð½ÑŒÐ¾Ð³Ð¾ ÐºÐ¾Ð´ÑƒÐ²Ð°Ð½Ð½Ñ.
+# ã¦ ÂÁÊÔÉ ÄÅËÏÄÕÀÔØÓÑ ÑË KOI8-U, ÁÌÅ ÎÅ×¦ÄÐÏ×¦ÄÎ¦ÓÔØ UTF-8 ÓÁÍÁ ÐÏ ÓÏÂ¦
+# ÎÅ ¤ ÄÏËÁÚÏÍ §ÈÎØÏÇÏ ËÏÄÕ×ÁÎÎÑ.
 iconv -f KOI8-U -t UTF-8 "$work/raw.pas" > "$work/raw.decoded"
-grep -F 'ÐŸÑ€Ð¸Ð²Ñ–Ñ‚' "$work/raw.decoded" >/dev/null
+grep -F 'ðÒÉ×¦Ô' "$work/raw.decoded" >/dev/null
 
 report=$(sh "$converter" --report "$work")
 printf '%s\n' "$report" | grep -F 'UNCLASSIFIED: ' >/dev/null
 printf '%s\n' "$report" | grep -F 'convertible=1 unrepresentable=0 non_utf8_unclassified=1 failed=0' >/dev/null
 if printf '%s\n' "$report" | grep -F 'already_koi8u=' >/dev/null; then
-  echo 'FAIL: Ð·Ð²Ñ–Ñ‚ Ð¿Ð¾Ð¼Ð¸Ð»ÐºÐ¾Ð²Ð¾ Ð¾Ð³Ð¾Ð»Ð¾ÑˆÑƒÑ” Ð½Ðµ-UTF-8 Ñ„Ð°Ð¹Ð»Ð¸ Ð¿ÐµÑ€ÐµÐ²Ñ–Ñ€ÐµÐ½Ð¸Ð¼ KOI8-U' >&2
+  echo 'FAIL: Ú×¦Ô ÐÏÍÉÌËÏ×Ï ÏÇÏÌÏÛÕ¤ ÎÅ-UTF-8 ÆÁÊÌÉ ÐÅÒÅ×¦ÒÅÎÉÍ KOI8-U' >&2
   exit 1
 fi
 
@@ -30,7 +30,7 @@ check=$(sh "$converter" --check "$work/raw.pas")
 after=$(sha256sum "$work/raw.pas" | cut -d' ' -f1)
 printf '%s\n' "$check" | grep -F 'UNCLASSIFIED: ' >/dev/null
 [ "$before" = "$after" ] || {
-  echo 'FAIL: --check Ð·Ð¼Ñ–Ð½Ð¸Ð² Ð½ÐµÐ²Ð¸Ð·Ð½Ð°Ñ‡ÐµÐ½Ð¸Ð¹ Ñ„Ð°Ð¹Ð»' >&2
+  echo 'FAIL: --check ÚÍ¦ÎÉ× ÎÅ×ÉÚÎÁÞÅÎÉÊ ÆÁÊÌ' >&2
   exit 1
 }
 
