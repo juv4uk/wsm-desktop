@@ -39,3 +39,6 @@ tools/pascal/wsw-pascal-sources
 # Артефакт самотесту проєкції ALGO (генерується під час прогону)
 tools/pascal/wsm_pascal_ua_smoke.generated.pas
 tools/pascal/21866.txt
+
+# Карта CP21866, яку кладе в поточний каталог обгортка FPC
+21866.txt
