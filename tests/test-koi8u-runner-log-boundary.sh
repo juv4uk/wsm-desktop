@@ -15,8 +15,8 @@ RUNNER_TEMP="$work" GITHUB_ENV="$work/github-env" \
   sh "$repo/scripts/configure-koi8u-runner-logs.sh" >/dev/null
 
 [ "$(locale charmap)" = KOI8-U ] || fail "active charmap is not KOI8-U"
-[ "\${LC_CTYPE:-}" = uk_UA.KOI8-U ] || fail "LC_CTYPE is not uk_UA.KOI8-U"
-[ "\${LANG:-}" = C ] || fail "LANG is not C"
+[ "${LC_CTYPE:-}" = uk_UA.KOI8-U ] || fail "LC_CTYPE is not uk_UA.KOI8-U"
+[ "${LANG:-}" = C ] || fail "LANG is not C"
 
 filter="$work/wsm-koi8u-log-filter.bash"
 expected=$(printf '\360\322\311\327\246\324' | iconv -f KOI8-U -t UTF-8) \
