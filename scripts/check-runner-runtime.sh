@@ -105,12 +105,16 @@ for file in .github/workflows/*.yml .github/workflows/*.yaml; do
   [[ -f "$file" ]] || continue
   check_file "$file"
 
-  # Each workflow job that checks out source must lock its PATH before tests.
+  # Every hosted job must either checkout and use the composite lock,
+  # or lock PATH inline when it intentionally has no checkout.
   checkout_count=$(grep -c 'uses:[[:space:]]*actions/checkout@' "$file" || true)
   lock_count=$(grep -c 'uses:[[:space:]]*./.github/actions/fpc-only-runner' "$file" || true)
-  if [[ "$checkout_count" -ne "$lock_count" ]]; then
-    printf 'RUNNER-RUNTIME-FAIL %s: checkout jobs=%s FPC-only locks=%s\n' \
-      "$file" "$checkout_count" "$lock_count" >&2
+  runner_jobs=$(grep -c '^[[:space:]]*runs-on:' "$file" || true)
+  inline_lock_count=$(grep -c 'name: Set FPC-only command path' "$file" || true)
+  no_checkout_jobs=$((runner_jobs - checkout_count))
+  if [[ "$checkout_count" -ne "$lock_count" || "$no_checkout_jobs" -ne "$inline_lock_count" ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s: jobs=%s checkout=%s action-locks=%s no-checkout=%s inline-locks=%s\\n' \\
+      "$file" "$runner_jobs" "$checkout_count" "$lock_count" "$no_checkout_jobs" "$inline_lock_count" >&2
     failures=$((failures + 1))
   fi
 done

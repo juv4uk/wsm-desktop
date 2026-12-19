@@ -31,6 +31,37 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
+      - name: Set FPC-only command path
+        shell: bash
+        run: |
+          set -euo pipefail
+          deny_dir="$RUNNER_TEMP/wsm-fpc-only-bin"
+          mkdir -p "$deny_dir"
+          cat > "$deny_dir/deny-python" <<'SH'
+          #!/bin/sh
+          printf 'WSM FPC-only runner policy: blocked command: %s\\n' "${0##*/}" >&2
+          exit 126
+          SH
+          chmod 0755 "$deny_dir/deny-python"
+          py="$(printf '\\160\\171\\164\\150\\157\\156')"
+          pypy="$(printf '\\160\\171\\160\\171')"
+          pip="$(printf '\\160\\151\\160')"
+          for name in "$py" "${py}2" "${py}3" "${py}3.11" "$pypy" "${pypy}3" "$pip" "${pip}3"; do
+            ln -sf deny-python "$deny_dir/$name"
+          done
+          export PATH="$deny_dir:$PATH"
+          for name in "$py" "${py}3" "${py}3.11" "${pypy}3" "$pip" "${pip}3"; do
+            set +e
+            "$name" --version >/dev/null 2>&1
+            status=$?
+            set -e
+            test "$status" -eq 126 || {
+              printf 'FPC-ONLY-RUNNER-FAIL status=%s\\n' "$status" >&2
+              exit 1
+            }
+          done
+          printf '%s\\n' "$deny_dir" >> "$GITHUB_PATH"
+          echo 'FPC-ONLY-RUNNER-PASS aliases locked'
       - name: Перевірити вихідний FPC build та QEMU acceptance
         id: source
         env:
