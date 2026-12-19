@@ -39,7 +39,7 @@ jobs:
           mkdir -p "$deny_dir"
           cat > "$deny_dir/deny-python" <<'SH'
           #!/bin/sh
-          printf 'WSM FPC-only runner policy: blocked command: %s\\n' "${0##*/}" >&2
+          printf 'WSM FPC-only runner policy: blocked command: %s\n' "${0##*/}" >&2
           exit 126
           SH
           chmod 0755 "$deny_dir/deny-python"
@@ -64,11 +64,11 @@ jobs:
             status=$?
             set -e
             test "$status" -eq 126 || {
-              printf 'FPC-ONLY-RUNNER-FAIL command=%s status=%s\\n' "$name" "$status" >&2
+              printf 'FPC-ONLY-RUNNER-FAIL command=%s status=%s\n' "$name" "$status" >&2
               exit 1
             }
           done
-          printf '%s\\n' "$deny_dir" >> "$GITHUB_PATH"
+          printf '%s\n' "$deny_dir" >> "$GITHUB_PATH"
           echo 'FPC-ONLY-RUNNER-PASS aliases locked'
       - name: Перевірити вихідний FPC build та QEMU acceptance
         id: source
