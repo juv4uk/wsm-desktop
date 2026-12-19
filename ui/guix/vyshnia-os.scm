@@ -1,9 +1,9 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; п·п╠пЁп╬я─я┌п╨п╟: я│п╦я│я┌п╣п╪п╟ б╚п▓п╦я┬п╫я√б╩ я┌п╣п©п╣я─ п╤п╦п╡п╣ п╡ п╨п╟п╫п╟п╩я√ WSM, п╪п╬п╢я┐п╩я▄ (wsm systems vyshnia).
-;; п≈п╠п╦я─п╟я┌п╦ п╥ п╨п╬я─п╣п╫п╣п╪ п╨п╟п╫п╟п╩я┐ п╡ я┬п╩я▐я┘я┐ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐:
+;; Обгортка: система "Вишн╕" тепер живе в канал╕ WSM, модуль (wsm systems vyshnia).
+;; Збирати з коренем каналу в шляху завантаження:
 ;;   guix system image -L . --image-type=qcow2 ui/guix/vyshnia-os.scm
-;; (ui/guix/build-image.sh я─п╬п╠п╦я┌я▄ я├п╣ я│п╟п╪).
+;; (ui/guix/build-image.sh робить це сам).
 
 (use-modules (wsm systems vyshnia))
 

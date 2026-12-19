@@ -642,11 +642,14 @@ begin
     Error := neQueueTooSmall;
     Exit;
   end;
-  FillChar(Mem^, WSM_NVME_DMA_BYTES, 0);
 
   { 1. Тихий контролер: EN = 0, RDY = 0. Якщо не вийшло, б╕льше н╕чого не ч╕па╓мо. }
   if not DisableCtrl(C, Budget, Error) then
     Exit;
+  { Do not touch queue memory until the previous controller session is quiescent. }
+  Fence(C);
+  FillChar(Mem^, WSM_NVME_DMA_BYTES, 0);
+  Fence(C);
   { 2. Ус╕ переривання замаскован╕: працю╓мо опитуванням. }
   if not Wr(C, R_INTMS, $FFFFFFFF) then
   begin

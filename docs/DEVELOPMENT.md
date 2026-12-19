@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХІВ / LEGACY — стан 2026-12-17.** Цей посібник містить процедури bring-up попередньої Guix System/Linux-libre лінії: Guix evaluation/build, канали, live ISO та legacy Python/QEMU helpers. Вони не є поточним середовищем розробки, active build path або required CI; наведені команди не виконувати як інструкції для розробки «Вишні».
+> **АРХІВ / LEGACY - стан 2026-12-17.** Цей посібник містить процедури bring-up попередньої Guix System/Linux-libre лінії: Guix evaluation/build, канали, live ISO та legacy Python/QEMU helpers. Вони не є поточним середовищем розробки, active build path або required CI; наведені команди не виконувати як інструкції для розробки "Вишні".
 >
 > **Активна система:** FPC 3.3.1 + власне UEFI-ядро/UI + Bazar + WASM/WASI. Канонічний build entrypoint: [FPC-ONLY-BUILD.md](FPC-ONLY-BUILD.md), `make fpc-system`. Для інсталятора використовуйте [INSTALLER-UI.md](INSTALLER-UI.md); він описує лише preview, не production APPLY.
 
@@ -14,7 +14,7 @@
 
 ## Аудити
 
-- [Статичний аудит репозиторію від 2026-12-16](audit/2026-12-16-static-audit.md) — scope, підтверджені ризики та межі перевірки.
+- [Статичний аудит репозиторію від 2026-12-16](audit/2026-12-16-static-audit.md) - scope, підтверджені ризики та межі перевірки.
 
 ## Перевірка репозиторію
 
@@ -24,14 +24,14 @@
 
 Команда запускає автоматичні Python-перевірки, перевірку документації, схем, installer contracts та структурних channel locks. Вона не збирає Guix System, ISO й не запускає QEMU guest.
 
-**Потрібен `fpc`.** Дві підцілі — `check-ui-m0` і `check-ui-font` — збирають самотести ядра UI справжнім Free Pascal. Без компілятора `make check` падає з `fpc: No such file or directory` (код 127) ще до того, як дійде до решти перевірок. Це не очевидно з назви цілі, і саме так релізний прогін втрачав час.
+**Потрібен `fpc`.** Дві підцілі - `check-ui-m0` і `check-ui-font` - збирають самотести ядра UI справжнім Free Pascal. Без компілятора `make check` падає з `fpc: No such file or directory` (код 127) ще до того, як дійде до решти перевірок. Це не очевидно з назви цілі, і саме так релізний прогін втрачав час.
 
 ## Кирилиця в самотестах: локальний прогін може брехати
 
 Якщо в середовищі `DefaultSystemCodePage = 0`, кириличні літерали
 перетворюються на `?` **при компіляції**, ще до будь-якого порівняння.
 Тест, який порівнює рядок із модуля з літералом, тоді падає на рівних
-даних — і виглядає як дефект логіки, хоч його немає.
+даних - і виглядає як дефект логіки, хоч його немає.
 
 Перевірити просто: надрукувати байти.
 
@@ -39,24 +39,24 @@
 for I := 1 to Length(S) do Write(Ord(S[I]), ' ');
 ```
 
-Якщо замість `208 178 209` ви бачите `63` — це `?`, і справа не в коді.
+Якщо замість `208 178 209` ви бачите `63` - це `?`, і справа не в коді.
 
 **`Format` тут ні до чого.** Я спершу вирішив, що винні `Format` +
-кирилиця — перевірив: `vy_actions_system_selftest` має саме такий
+кирилиця - перевірив: `vy_actions_system_selftest` має саме такий
 `Format('Перевірок: %d, провалів: %d')` і працює. Тож проблема не в
 `Format`, а в розбіжності кодових сторінок між модулем і тестом.
 
-**Висновок:** локальний червоний тест із кирилицею — не доказ дефекту.
-Доказ — зелений CI, де кодова сторінка виставлена.
+**Висновок:** локальний червоний тест із кирилицею - не доказ дефекту.
+Доказ - зелений CI, де кодова сторінка виставлена.
 
-## Повільні acceptance — лише вручну
+## Повільні acceptance - лише вручну
 
 Звичайний `make check` і hosted CI не встановлюють QEMU/Guix та не запускають гостьові системи. Коли потрібна runtime-перевірка, запускайте її явно:
 
     make qemu-acceptance-manual
     make check-guix-eval
 
-Для перевірки конкретного ISO використовуйте `python scripts/qemu_boot_smoke.py --iso /absolute/path/to/image.iso`. Деталі й межі доказів — у [ручних QEMU runtime-перевірках](testing/QEMU-GUEST-CI.md).
+Для перевірки конкретного ISO використовуйте `python scripts/qemu_boot_smoke.py --iso /absolute/path/to/image.iso`. Деталі й межі доказів - у [ручних QEMU runtime-перевірках](testing/QEMU-GUEST-CI.md).
 
 ## Архівний Guix bring-up (не використовувати для active build)
 
@@ -142,24 +142,24 @@ The hardware report contract uses JSON Schema Draft 2020-12. The test suite vali
 ## Перевірка Scheme на раннері
 
 Історично `systems/*.scm` не виконувались: у середовищі розробки немає Guix. Саме
-тому пропущений `(srfi srfi-1)` доїхав до main — файл читається очима, а падає
+тому пропущений `(srfi srfi-1)` доїхав до main - файл читається очима, а падає
 на завантаженні.
 
 Станом на 2026-12-16 `check-guix-eval` (Makefile:107-113) робить таке:
 
-1. `tests/guix/source-module-evaluation.scm` через `repl` — модулі Scheme
+1. `tests/guix/source-module-evaluation.scm` через `repl` - модулі Scheme
    завантажуються;
-2. `systems/minimal.scm` — `guix system build --dry-run`;
-3. `systems/desktop.scm` — `guix system build --dry-run`;
-4. `check-compatibility-eval` — окремий lock і `systems/compatibility.scm`
+2. `systems/minimal.scm` - `guix system build --dry-run`;
+3. `systems/desktop.scm` - `guix system build --dry-run`;
+4. `check-compatibility-eval` - окремий lock і `systems/compatibility.scm`
    через `--dry-run`; це перевірка конфігурації, не побудова нового образу;
-5. `systems/home.scm` — `guix home build --dry-run`.
+5. `systems/home.scm` - `guix home build --dry-run`.
 
 **Старий `systems/live-compat.scm` прибрано разом із legacy live-ISO шляхом.**
 Новий образ має власний FPC/UEFI entrypoint у `kernel/`; його збірку
 перевіряють окремі FPC та kernel workflows.
 
-Файлів `systems/live.scm` і `systems/live-minimal.scm` у дереві **немає** —
+Файлів `systems/live.scm` і `systems/live-minimal.scm` у дереві **немає** -
 вони згадувалися в давнішій версії цього документа, і я повторив це без
 перевірки. Не покладайтеся на ці імена.
 
