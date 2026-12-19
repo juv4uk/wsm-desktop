@@ -83,7 +83,7 @@ begin
   for N := 0 to 8 do
   begin
     R := Utf8SafeTruncate(Grin + Party, N);
-    Check(Format('обрізання на %d байт валідне', [N]), ValidUtf8(R), '[' + R + ']');
+    Check('UTF-8 valid after truncation at byte ' + IntToStr(N), ValidUtf8(R), '[' + R + ']');
   end;
 
   WriteLn('== FitText із емодзі ==');
@@ -92,7 +92,7 @@ begin
   for N := 0 to 20 do
   begin
     R := FitTextUtf8(Mixed, N);
-    Check(Format('FitText(%d) валідний', [N]), ValidUtf8(R), '[' + R + ']');
+    Check('FitTextUtf8 valid at width ' + IntToStr(N), ValidUtf8(R), '[' + R + ']');
   end;
 
   WriteLn;
