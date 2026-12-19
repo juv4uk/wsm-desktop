@@ -129,7 +129,11 @@ begin
 
   { Справжн╕й FPC: в╕дкрив, зм╕нив, з╕брав ╕ запустив. }
   EditorHostSetCompilerPath('');
-  HelloPath := IncludeTrailingPathDelimiter(Root) + 'в╕тання.pas';
+  { ╤м'я файла - ASCII: FPC тлумачить шлях з argv як UTF-8 ╕ перекодову╓
+    його для файлово╖ системи, тому KOI8-U-╕м'я в╕н в╕дкрити не може
+    (перев╕рено: KOI8-U-╕м'я да╓ Cannot open file, UTF-8 ╕ ASCII - ok).
+    Укра╖нський вм╕ст програми лиша╓ться KOI8-U. }
+  HelloPath := IncludeTrailingPathDelimiter(Root) + 'hello.pas';
   EditorOpenMemory(Wm, HelloPath,
     'program Hello;'#10'begin'#10'  WriteLn(''раз'');'#10'  WriteLn(6 * 7);'#10'  Halt(3);'#10'end.', Damage);
   B := EditorBuffer;
