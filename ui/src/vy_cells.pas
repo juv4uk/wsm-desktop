@@ -366,7 +366,7 @@ begin
   end
   else
   begin
-    S := Chr(UnicodeToKoi8U(C.Ch));
+    S := Koi8uChar(C.Ch);
     W := GlyphW(C.Ch);
     Gx := (6 - W) div 2;
     if Gx < 0 then Gx := 0;
