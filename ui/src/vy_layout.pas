@@ -120,42 +120,29 @@ begin
   end;
 end;
 
-function Utf8Len(const S: string; I: LongInt): LongInt;
-begin
-  if (Ord(S[I]) and $80) = 0 then Result := 1
-  else if (Ord(S[I]) and $E0) = $C0 then Result := 2
-  else if (Ord(S[I]) and $F0) = $E0 then Result := 3
-  else Result := 4;
-end;
-
 function FpByteOfText(const S: string): LongInt;
 var
-  N, I, Idx: LongInt;
+  Idx: LongInt;
   A: string;
 begin
   Result := 0;
-  if S = '' then
-    Exit;
-  N := Utf8Len(S, 1);
-  if N <> Length(S) then
+  { Внутр╕шн╕й текст - KOI8-U: одна л╕тера це один байт, тому й шукати
+    треба байт, а не UTF-8-посл╕довн╕сть. }
+  if Length(S) <> 1 then
     Exit;                         { лише один символ }
-  if N = 1 then
+  if Ord(S[1]) < $80 then
     Exit(Ord(S[1]));
   { слоти: 0x80..0xAF, 0xE0..0xEF, 0xF4..0xF7 для великих, пот╕м малих л╕тер }
-  I := 1;
-  Idx := 0;
   A := FpUpper + FpLower;
-  while I <= Length(A) do
-  begin
-    if Copy(A, I, Utf8Len(A, I)) = S then
-    begin
-      if Idx < 48 then Exit($80 + Idx)
-      else if Idx < 64 then Exit($E0 + Idx - 48)
-      else Exit($F4 + Idx - 64);
-    end;
-    Inc(I, Utf8Len(A, I));
-    Inc(Idx);
-  end;
+  Idx := Pos(S, A) - 1;
+  if Idx < 0 then
+    Exit;                         { л╕тери нема╓ в таблиц╕ слот╕в }
+  if Idx < 48 then
+    Result := $80 + Idx
+  else if Idx < 64 then
+    Result := $E0 + Idx - 48
+  else
+    Result := $F4 + Idx - 64;
 end;
 
 end.
