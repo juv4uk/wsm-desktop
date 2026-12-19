@@ -1,20 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ ����� ������ 32x32 ����� ~���Φ~ (ADR 0024) � ���� ui/src/vy_icons_data.inc.
-  ����Φ���� ��������� FPC: byte-exact �������� ���� ������������ ������,
-  --check, frozen golden �� PNG preview. ��� LCL.
-  ������� �������: ����Ԧ ����� (������������, ̦Φ�, ����).
-  '#' ������ Ц�����, '.' ¦���, ' ' ��������.
-  ��� ������: ������� (IconArt) � �ͦ����� (IconArtDither): �������� ���� ���
-  ��'����� ���� (��������, �����, �����); ����˦ Ц�������� ���Ҧ�����
-  �������צ Ц���̦.
-  ������: wsm-gen-icons [--selftest] [--check] [--png ����] [--inc=����] }
+{ Малює іконки 32x32 столу «Вишні» (ADR 0024) і пише ui/src/vy_icons_data.inc.
+  Канонічний генератор FPC: byte-exact побудова семи затверджених іконок,
+  --check, frozen golden та PNG preview. Без LCL.
+  Власний малюнок: прості форми (прямокутники, лінії, коло).
+  '#' чорний піксель, '.' білий, ' ' прозорий.
+  Два набори: плоский (IconArt) і змішаний (IconArtDither): дизеринг лише для
+  об'ємних форм (шестерня, зерно, ягоди); пласкі піктограми зберігають
+  початкові пікселі.
+  Запуск: wsm-gen-icons [--selftest] [--check] [--png ШЛЯХ] [--inc=ШЛЯХ] }
 
 program wsm_gen_icons;
 
 {$mode objfpc}{$H+}
-
-{$B-}                      { ������� ���������: render() ���������� �� ������� }
+{$codepage utf8}
+{$B-}                      { коротке замикання: render() спирається на порядок }
 {$linklib m}
 
 uses
@@ -25,16 +25,16 @@ const
   IconCount = 7;
   PreviewScale = 4;
   PreviewBackground = 200;
-  { pi/180 ����� double - Ҧ��� ��, �� ���դ math.radians() � CPython:
-    deg * (pi / 180.0). ������ ��������� (�� ��������) ����'������: ��������
-    FPC ������ � Extended, � ��������� ��ڦ������ � � Python �� 1 ULP, � ��
-    ������ ���������� ���������� �� æ�� �̦�����. }
+  { pi/180 одним double — рівно те, що рахує math.radians() у CPython:
+    deg * (pi / 180.0). Типова константа (не безтипна) обов'язкова: безтипну
+    FPC тримає в Extended, і результат розійшовся б з Python на 1 ULP, а це
+    зсуває округлення циферблата на цілу клітинку. }
   DegToRad: Double = 0.017453292519943295;
-  { ���� �� ������������� - צ� ������ ��������Ҧ�, �� � ��������. }
+  { Шлях за замовчуванням — від кореня репозиторію, як у раннерах. }
   DefaultInc = 'ui/src/vy_icons_data.inc';
-  { Provenance ��������� צ���צ��� ����Φ����� FPC-����������. }
+  { Provenance заголовка відповідає канонічному FPC-генератору. }
   HeaderLine =
-    '{ �������� tools/pascal/wsm_gen_icons.pas, �� ������� ������. ''#'' ������, ''.'' ¦���, '' '' ��������. }';
+    '{ Створено tools/pascal/wsm_gen_icons.pas, не правити вручну. ''#'' чорний, ''.'' білий, '' '' прозорий. }';
 
 {$I wsm_gen_icons_golden.inc}
 
@@ -43,7 +43,7 @@ type
   TRows = array[0..N - 1] of AnsiString;
   TTarget = (tgInk, tgHole);
 
-  { ������� �������: (cx, cy, r). }
+  { Куляста заливка: (cx, cy, r). }
   TBlob = record
     Cx, Cy, R: Double;
   end;
@@ -55,10 +55,10 @@ type
   end;
   TIconSet = array[0..IconCount - 1] of TIcon;
 
-{ --- libm ������� -----------------------------------------------------------
-  Python ����� sin/cos/atan2/hypot/sqrt � libm. FPC ����Φ sin/cos ������
-  ���������� ������ (x87 fsin/fcos), � �¦� ��� ���Ҧ��� ¦�-�-¦�: ˦����
-  Ц���̦� ������Φ ������ �� ��֦ sin(8*th) > 0. ���� ������ �� ���� libm. }
+{ --- libm напряму -----------------------------------------------------------
+  Python кличе sin/cos/atan2/hypot/sqrt з libm. FPC власні sin/cos можуть
+  рахуватися інакше (x87 fsin/fcos), а збіг тут потрібен біт-у-біт: кілька
+  пікселів шестерні лежать на межі sin(8*th) > 0. Тому беремо ту саму libm. }
 
 function LmSin(const X: Double): Double; cdecl; external 'm' name 'sin';
 function LmCos(const X: Double): Double; cdecl; external 'm' name 'cos';
@@ -66,7 +66,7 @@ function LmAtan2(const Y, X: Double): Double; cdecl; external 'm' name 'atan2';
 function LmHypot(const X, Y: Double): Double; cdecl; external 'm' name 'hypot';
 function LmSqrt(const X: Double): Double; cdecl; external 'm' name 'sqrt';
 
-{ ���������� �� � Python: �� �����������, �������� - �� �������. }
+{ Округлення як у Python: до найближчого, половина — до парного. }
 function PyRound(const X: Double): LongInt;
 var
   Whole: Int64;
@@ -91,7 +91,7 @@ begin
   Result := LongInt(Whole);
 end;
 
-{ ��ʤҦ����� ������� 8x8, �� � gen_icons.py. }
+{ Байєрівська матриця 8x8, як у gen_icons.py. }
 const
   B8: array[0..7, 0..7] of LongInt = (
     (0, 32, 8, 40, 2, 34, 10, 42),
@@ -109,7 +109,7 @@ begin
 end;
 
 type
-  { �������: ������� �����, ���Φ ����̦ �������Φ, ¦̦ ����̦ �������Φ. }
+  { Полотно: заливка форми, чорні деталі всередині, білі деталі всередині. }
   TCanvas = class
   public
     Fill: TGrid;
@@ -211,7 +211,7 @@ begin
     begin
       if not Fill[Y][X] then
       begin
-        { ����̦ ���� ������ (��������, ڦ���) }
+        { деталі поза формою (паросток, зірки) }
         if Ink[Y][X] then
           Row := Row + '#'
         else
@@ -238,7 +238,7 @@ begin
   end;
 end;
 
-{ --- ������� --------------------------------------------------------------- }
+{ --- малюнки --------------------------------------------------------------- }
 
 function DrawCommander: TCanvas;
 var
@@ -246,26 +246,26 @@ var
   X, Y, I: LongInt;
 begin
   C := TCanvas.Create;
-  C.Rect(2, 4, 29, 27);                       { צ��� }
-  C.InkRect(3, 5, 28, 8);                     { ����� ��������� }
+  C.Rect(2, 4, 29, 27);                       { вікно }
+  C.InkRect(3, 5, 28, 8);                     { смуга заголовка }
   X := 5;
   while X <= 26 do
   begin
-    C.Hole[6][X] := True;                     { ������ �� ���ڦ }
+    C.Hole[6][X] := True;                     { крапки на смузі }
     Inc(X, 3);
   end;
-  C.VLine(15, 9, 26);                         { ��Ħ� ͦ� �������� }
+  C.VLine(15, 9, 26);                         { поділ між панелями }
   C.VLine(16, 9, 26);
   I := 0;
   Y := 11;
   while Y <= 24 do
   begin
-    C.HLine(5, 12 - (I mod 2) * 3, Y);        { ����� ̦�ϧ ����̦ }
-    C.HLine(19, 27 - (I mod 3) * 2, Y);       { ����� ����ϧ }
+    C.HLine(5, 12 - (I mod 2) * 3, Y);        { рядки лівої панелі }
+    C.HLine(19, 27 - (I mod 3) * 2, Y);       { рядки правої }
     Inc(I);
     Inc(Y, 3);
   end;
-  C.InkRect(4, 11, 6, 13);                    { ������-����� ̦�ϧ ����̦ }
+  C.InkRect(4, 11, 6, 13);                    { курсор-рядок лівої панелі }
   Result := C;
 end;
 
@@ -290,7 +290,7 @@ begin
       if R <= Radius then
         C.Fill[Y][X] := True;
       if R <= 4.2 then
-        C.Fill[Y][X] := False;                { ��צ� }
+        C.Fill[Y][X] := False;                { отвір }
     end;
   Result := C;
 end;
@@ -304,7 +304,7 @@ begin
   C := TCanvas.Create;
   C.Rect(2, 3, 29, 28);
   C.InkRect(3, 4, 28, 7);
-  C.HLine(5, 26, 25);                         { ������ ���Ʀ�� }
+  C.HLine(5, 26, 25);                         { основа графіка }
   for I := 0 to 5 do
   begin
     X := 5 + I * 4;
@@ -336,13 +336,13 @@ begin
     begin
       Dx := X - 15.5;
       Dy := Y - 20.0;
-      U := Dx * Ca + Dy * Sa;                 { ������ ����� }
+      U := Dx * Ca + Dy * Sa;                 { вздовж зерна }
       V := -Dx * Sa + Dy * Ca;
       if Sqr(U / 11.0) + Sqr(V / 6.2) <= 1.0 then
         C.Fill[Y][X] := True;
     end;
-  C.Line(8, 22, 23, 17);                      { ��������� ����� }
-  C.Line(15, 17, 15, 7);                      { �������� }
+  C.Line(8, 22, 23, 17);                      { борозенка зерна }
+  C.Line(15, 17, 15, 7);                      { паросток }
   C.Line(15, 7, 11, 5);
   C.Line(15, 7, 19, 5);
   C.Line(11, 5, 11, 7);
@@ -351,7 +351,7 @@ begin
   begin
     X := Star[Y][0];
     C.Line(X - 1, Star[Y][1], X + 1, Star[Y][1]);
-    C.Line(X, Star[Y][1] - 1, X, Star[Y][1] + 1);   { ڦ����� }
+    C.Line(X, Star[Y][1] - 1, X, Star[Y][1] + 1);   { зірочки }
   end;
   Result := C;
 end;
@@ -367,7 +367,7 @@ var
   B: LongInt;
 begin
   C := TCanvas.Create;
-  { ����� - ¦��ۦ �� ������ ��Ҧ���, ��� ������ ����� ��������� ~�������~ }
+  { ягоди — більші за перший варіант, щоб контур давав достатньо «чорнила» }
   for B := 0 to 1 do
   begin
     Cx := Berries[B][0];
@@ -378,11 +378,11 @@ begin
         if Sqr(X - Cx) + Sqr(Y - Cy) <= R * R then
           C.Fill[Y][X] := True;
   end;
-  { ������ �� �Ц���ϧ ����� }
+  { стебла до спільної точки }
   C.Line(10, 13, 16, 6);
   C.Line(21, 17, 16, 6);
   C.Line(16, 6, 16, 3);
-  { ������ - ����� ������, ��� ������ ��� ݦ��Φ��� }
+  { листок — двома дугами, щоб контур був щільніший }
   C.Line(16, 7, 20, 4);
   C.Line(20, 4, 25, 6);
   C.Line(25, 6, 26, 10);
@@ -401,7 +401,7 @@ var
   Cx, Cy, R: Double;
 begin
   C := TCanvas.Create;
-  C.Rect(2, 3, 29, 28);                       { צ��� ����� }
+  C.Rect(2, 3, 29, 28);                       { вікно щитка }
   C.InkRect(3, 4, 28, 7);
   X := 5;
   while X <= 26 do
@@ -411,7 +411,7 @@ begin
   end;
   Cx := 15.5;
   Cy := 24.0;
-  R := 12.0;                                  { ���������: ����Τ Ц����� }
+  R := 12.0;                                  { циферблат: верхнє півколо }
   I := 0;
   while I <= 180 do
   begin
@@ -423,16 +423,16 @@ begin
     Inc(I, 6);
   end;
   I := 0;
-  while I <= 180 do                           { ��Ħ��� }
+  while I <= 180 do                           { поділки }
   begin
     A := (180 - I) * DegToRad;
     C.Line(PyRound(Cx + (R - 3) * LmCos(A)), PyRound(Cy - (R - 3) * LmSin(A)),
       PyRound(Cx + R * LmCos(A)), PyRound(Cy - R * LmSin(A)));
     Inc(I, 45);
   end;
-  C.Line(15, 24, 21, 14);                     { ��Ҧ��� }
-  C.InkRect(14, 23, 17, 25);                  { צ�� }
-  C.HLine(4, 27, 26);                         { ����� ̦Φ� }
+  C.Line(15, 24, 21, 14);                     { стрілка }
+  C.InkRect(14, 23, 17, 25);                  { вісь }
+  C.HLine(4, 27, 26);                         { нижня лінія }
   Result := C;
 end;
 
@@ -442,21 +442,21 @@ var
   I: LongInt;
 begin
   C := TCanvas.Create;
-  C.Rect(2, 20, 29, 28);                      { ������ ����� }
-  C.InkRect(3, 21, 28, 22);                   { ����� }
-  C.Hole[25][6] := True;                      { ��������� }
+  C.Rect(2, 20, 29, 28);                      { корпус диска }
+  C.InkRect(3, 21, 28, 22);                   { смуга }
+  C.Hole[25][6] := True;                      { індикатор }
   C.Hole[25][7] := True;
-  C.HLine(11, 26, 25);                        { ݦ���� }
-  C.InkRect(13, 3, 18, 11);                   { ������ ��Ҧ��� ���� }
-  for I := 0 to 7 do                          { ���������� }
+  C.HLine(11, 26, 25);                        { щілина }
+  C.InkRect(13, 3, 18, 11);                   { стебло стрілки вниз }
+  for I := 0 to 7 do                          { наконечник }
     C.InkRect(8 + I, 12 + I, 23 - I, 12 + I);
   Result := C;
 end;
 
-{ --- �������� -------------------------------------------------------------- }
+{ --- дизеринг -------------------------------------------------------------- }
 
-{ ���� �� ���̦: ��Ȧ����� ��������-����� �� 2 Ц���̦ צ� �����, ���� ��
-  ���������. }
+{ Тінь на столі: шахівниця праворуч-знизу на 2 пікселі від форми, лише на
+  прозорому. }
 function TableShadow(const C: TCanvas; const OutRows: TRows): TRows;
 var
   X, Y, Sx, Sy: LongInt;
@@ -480,7 +480,7 @@ begin
   end;
 end;
 
-{ ������� �������: �צ��� �����-̦�����, �̦� � �צ�̦� ���æ. }
+{ Куляста заливка: світло згори-ліворуч, блік у світлій точці. }
 function SphereMask(const Rows: TRows; const Blobs: TBlobArray;
   const Bias, LightSpot: Double): TRows;
 var
@@ -569,10 +569,10 @@ begin
   end;
 end;
 
-{ --- ������ ---------------------------------------------------------------- }
+{ --- набори ---------------------------------------------------------------- }
 
-{ �������� ����� ��'�� ���� ��� ������; ����� ����˦� � �ͦ������ ����Ҧ
-  ��������� �������. }
+{ Дизеринг додає об'єм лише цим формам; решта значків у змішаному наборі
+  лишається пласкою. }
 const
   DitherFlags: array[0..IconCount - 1] of Boolean =
     (False, True, False, True, False, False, True);
@@ -581,20 +581,20 @@ procedure BuildArtSets(out Arts, Dithered: TIconSet);
 var
   C: TCanvas;
 begin
-  { ������� �� � ICONS � gen_icons.py }
-  Arts[0].Name := '��������';
+  { порядок як у ICONS у gen_icons.py }
+  Arts[0].Name := 'Командер';
   C := DrawCommander; Arts[0].Rows := C.Render; C.Free;
-  Arts[1].Name := '������������';
+  Arts[1].Name := 'Налаштування';
   C := DrawSettings; Arts[1].Rows := C.Render; C.Free;
-  Arts[2].Name := '���������';
+  Arts[2].Name := 'Диспетчер';
   C := DrawTaskMgr; Arts[2].Rows := C.Render; C.Free;
-  Arts[3].Name := '�����';
+  Arts[3].Name := 'Зерно';
   C := DrawSeed; Arts[3].Rows := C.Render; C.Free;
-  Arts[4].Name := '�����';
+  Arts[4].Name := 'Щиток';
   C := DrawDash; Arts[4].Rows := C.Render; C.Free;
-  Arts[5].Name := '����������';
+  Arts[5].Name := 'Інсталятор';
   C := DrawInstaller; Arts[5].Rows := C.Render; C.Free;
-  Arts[6].Name := '�����';
+  Arts[6].Name := 'Вишня';
   C := DrawCherry; Arts[6].Rows := C.Render; C.Free;
 
   Dithered := Arts;
@@ -603,7 +603,7 @@ begin
   Dithered[6].Rows := DitherCherry;
 end;
 
-{ --- ��Ҧ�̦��æ� ---------------------------------------------------------- }
+{ --- серіалізація ---------------------------------------------------------- }
 
 procedure AddLine(const Lines: TStringList; const Text: AnsiString);
 begin
@@ -626,9 +626,9 @@ begin
 
   Lines := TStringList.Create;
   try
-    { ����� ������: ����������� .inc - ����� ����� Pascal-����, �� �
-      �����, � ������ ����� ̦���ڦ� ���, �� �� ����� ��� � ������.
-      ���� �� �� ���� - ������ .inc � ����צ ��� SPDX. }
+    { Шапка першою: генерований .inc — такий самий Pascal-файл, як і
+      решта, і мусить нести ліцензію там, де її шукає око й чекери.
+      Доти її не було — єдиний .inc у дереві без SPDX. }
     AddLine(Lines, '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }');
     AddLine(Lines, HeaderLine);
     AddLine(Lines, 'const');
@@ -674,7 +674,7 @@ begin
   end;
 end;
 
-{ --- ����� ----------------------------------------------------------------- }
+{ --- файли ----------------------------------------------------------------- }
 
 function ReadRaw(const Path: AnsiString): AnsiString;
 var
@@ -1183,11 +1183,11 @@ end;
 
 procedure Usage;
 begin
-  WriteLn('������������: wsm-gen-icons [--check] [--selftest] [--png ����] [--inc=����]');
-  WriteLn('  --check       �צ���� ������� .inc, �� �ͦ����� ����');
-  WriteLn('  --selftest    ����צ���� 14 ����Ҧ� � ��������� PNG preview');
-  WriteLn('  --png ����    �������� PNG preview ���� ����Ҧ� (������� 4x)');
-  WriteLn('  --inc=����    ���� ������ ��� �� �צ���� (������ ', DefaultInc, ')');
+  WriteLn('Використання: wsm-gen-icons [--check] [--selftest] [--png ШЛЯХ] [--inc=ШЛЯХ]');
+  WriteLn('  --check       звірити наявний .inc, не змінюючи його');
+  WriteLn('  --selftest    перевірити 14 наборів і структуру PNG preview');
+  WriteLn('  --png ШЛЯХ    записати PNG preview обох наборів (масштаб 4x)');
+  WriteLn('  --inc=ШЛЯХ    куди писати або що звіряти (типово ', DefaultInc, ')');
 end;
 
 var
@@ -1220,7 +1220,7 @@ begin
       Inc(I);
       if I > ParamCount then
       begin
-        WriteLn(StdErr, '�������� --png ������դ ����');
+        WriteLn(StdErr, 'Параметр --png потребує шлях');
         Usage;
         Halt(2);
       end;
@@ -1232,7 +1232,7 @@ begin
       IncPath := Copy(Arg, 7, Length(Arg) - 6)
     else
     begin
-      WriteLn(StdErr, '��צ����� ��������: ', Arg);
+      WriteLn(StdErr, 'Невідомий аргумент: ', Arg);
       Usage;
       Halt(2);
     end;
@@ -1243,7 +1243,7 @@ begin
   begin
     if Check or (PngPath <> '') or (IncPath <> DefaultInc) then
     begin
-      WriteLn(StdErr, '--selftest ������������ ������ צ� ����� ����ͦ�');
+      WriteLn(StdErr, '--selftest запускається окремо від інших режимів');
       Halt(2);
     end;
     RunSelfTest;
@@ -1259,7 +1259,7 @@ begin
   begin
     if not FileExists(IncPath) then
     begin
-      WriteLn(StdErr, '�� ������� ��������� ', IncPath);
+      WriteLn(StdErr, 'Не вдалося прочитати ', IncPath);
       Halt(1);
     end;
     try
@@ -1267,27 +1267,27 @@ begin
     except
       on E: Exception do
       begin
-        WriteLn(StdErr, '�� ������� ��������� ', IncPath, ': ', E.Message);
+        WriteLn(StdErr, 'Не вдалося прочитати ', IncPath, ': ', E.Message);
         Halt(1);
       end;
     end;
     if Current <> Generated then
     begin
-      WriteLn(StdErr, IncPath, ' �����Ҧ�; �����Ԧ�� make icons');
+      WriteLn(StdErr, IncPath, ' застарів; запустіть make icons');
       Halt(1);
     end;
-    WriteLn('OK: ', IncPath, ' צ���צ��� tools/pascal/wsm_gen_icons.pas');
+    WriteLn('OK: ', IncPath, ' відповідає tools/pascal/wsm_gen_icons.pas');
   end;
 
   if PngPath <> '' then
   begin
     try
       WritePNGPreview(PngPath, Arts, Dithered);
-      WriteLn('�������� PNG preview: ', PngPath);
+      WriteLn('Створено PNG preview: ', PngPath);
     except
       on E: Exception do
       begin
-        WriteLn(StdErr, '�� ������� �������� PNG preview ', PngPath,
+        WriteLn(StdErr, 'Не вдалося записати PNG preview ', PngPath,
           ': ', E.Message);
         Halt(1);
       end;
@@ -1298,11 +1298,11 @@ begin
   begin
     try
       WriteRaw(IncPath, Generated);
-      WriteLn('�������� ', IncPath);
+      WriteLn('Створено ', IncPath);
     except
       on E: Exception do
       begin
-        WriteLn(StdErr, '�� ������� �������� ', IncPath, ': ', E.Message);
+        WriteLn(StdErr, 'Не вдалося записати ', IncPath, ': ', E.Message);
         Halt(1);
       end;
     end;
