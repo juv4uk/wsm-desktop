@@ -93,9 +93,9 @@ var
 begin
   SetKeep(Dest);
   Status := WireUtf8ToKoi8U(@Source[0], Length(Source), Dest);
-  Check(Name + ': '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF' '#$D1#$CB' '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' UTF-8',
+  Check(Name + ': відхилено як некоректний UTF-8',
     Status = kupsInvalidUtf8);
-  Check(Name + ': '#$D0#$D2#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C5#$CE#$C5, IsKeep(Dest));
+  Check(Name + ': призначення не змінене', IsKeep(Dest));
 end;
 
 procedure CheckNotRepresentable(const Name: string;
@@ -106,9 +106,9 @@ var
 begin
   SetKeep(Dest);
   Status := WireUtf8ToKoi8U(@Source[0], Length(Source), Dest);
-  Check(Name + ': '#$CF#$CB#$D2#$C5#$CD#$C1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C1' KOI8-U',
+  Check(Name + ': окрема відмова KOI8-U',
     Status = kupsNotRepresentable);
-  Check(Name + ': '#$D0#$D2#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C5#$CE#$C5, IsKeep(Dest));
+  Check(Name + ': призначення не змінене', IsKeep(Dest));
 end;
 
 procedure TestAllBytes;
@@ -123,33 +123,33 @@ begin
 
   Wire := '';
   Ok := Koi8UToWireUtf8(@Source[0], Length(Source), Wire) = kupsOk;
-  Check(#$D5#$D3#$A6' 256 '#$DA#$CE#$C1#$DE#$C5#$CE#$D8' KOI8-U '#$D0#$C5#$D2#$C5#$D4#$D7#$CF#$D2#$C0#$C0#$D4#$D8#$D3#$D1' '#$D5' UTF-8', Ok);
+  Check('усі 256 значень KOI8-U перетворюються у UTF-8', Ok);
   if not Ok then
     Exit;
 
-  Check('wire-'#$C2#$D5#$C6#$C5#$D2' '#$CE#$C5' '#$CD#$C1#$A4' '#$D0#$D2#$C9#$C8#$CF#$D7#$C1#$CE#$CF#$A7' codepage metadata',
+  Check('wire-буфер не має прихованої codepage metadata',
     StringCodePage(Wire) = CP_NONE);
 
   Restored := '';
   Ok := WireUtf8ToKoi8U(PByte(@Wire[1]), Length(Wire), Restored) = kupsOk;
-  Check(#$D0#$CF#$D7#$CE#$C9#$CA' UTF-8 '#$D0#$CF#$D4#$A6#$CB' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4#$D4#$D8#$D3#$D1' '#$C4#$CF' KOI8-U '#$DE#$C5#$D2#$C5#$DA' FPC RTL', Ok);
+  Check('повний UTF-8 потік повертається до KOI8-U через FPC RTL', Ok);
   if Ok then
   begin
-    Check(#$C4#$CF#$D7#$D6#$C9#$CE#$C1' '#$D7#$A6#$C4#$CE#$CF#$D7#$CC#$C5#$CE#$CF#$C7#$CF' KOI8-U '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' 256',
+    Check('довжина відновленого KOI8-U дорівнює 256',
       Length(Restored) = Length(Source));
     Same := Length(Restored) = Length(Source);
     if Same then
       for I := 0 to 255 do
         if Ord(Restored[I + 1]) <> Source[I] then
           Same := False;
-    Check(#$D7#$A6#$C4#$CE#$CF#$D7#$CC#$C5#$CE#$A6' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$D7#$D3#$A6#$C8' 256 '#$C2#$C1#$CA#$D4#$A6#$D7' '#$DA#$C2#$A6#$C7#$C1#$C0#$D4#$D8#$D3#$D1' '#$DA' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF#$CD,
+    Check('відновлені значення всіх 256 байтів збігаються з джерелом',
       Same);
     if Length(Restored) > 0 then
-      Check(#$C2#$C1#$CA#$D4' NUL '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$D7' '#$D3#$C5#$D2#$C5#$C4#$C9#$CE#$A6' '#$D0#$CF#$D7#$CE#$CF#$C7#$CF' '#$CE#$C1#$C2#$CF#$D2#$D5,
+      Check('байт NUL зберігається в середині повного набору',
         Ord(Restored[1]) = 0)
     else
-      Check(#$C2#$C1#$CA#$D4' NUL '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$D7' '#$D3#$C5#$D2#$C5#$C4#$C9#$CE#$A6' '#$D0#$CF#$D7#$CE#$CF#$C7#$CF' '#$CE#$C1#$C2#$CF#$D2#$D5, False);
-    Check(#$D2#$C5#$DA#$D5#$CC#$D8#$D4#$C1#$D4' KOI8-U '#$D4#$C1#$CB#$CF#$D6' '#$CD#$C1#$A4' '#$D1#$D7#$CE#$D5' RawByteString '#$CD#$C5#$D6#$D5,
+      Check('байт NUL зберігається в середині повного набору', False);
+    Check('результат KOI8-U також має явну RawByteString межу',
       StringCodePage(Restored) = CP_NONE);
   end;
 end;
@@ -165,7 +165,7 @@ begin
   Source[2] := $B4;
   Wire := '';
   Ok := Koi8UToWireUtf8(@Source[0], Length(Source), Wire) = kupsOk;
-  Check(#$C2#$C1#$CA#$D4' NUL '#$D5#$D3#$C5#$D2#$C5#$C4#$C9#$CE#$A6' KOI8-U '#$DA#$D2#$A6#$DA#$D5' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1, Ok);
+  Check('байт NUL усередині KOI8-U зрізу приймається', Ok);
   if not Ok then
     Exit;
 
@@ -178,7 +178,7 @@ begin
       Ok := (Ord(Restored[1]) = $A4) and (Ord(Restored[2]) = 0) and
         (Ord(Restored[3]) = $B4);
   end;
-  Check(#$D7#$CE#$D5#$D4#$D2#$A6#$DB#$CE#$A6#$CA' NUL '#$CE#$C5' '#$CF#$C2#$D2#$A6#$DA#$C1#$A4' UTF-8 wire '#$C1#$C2#$CF' KOI8-U '#$D2#$C5#$DA#$D5#$CC#$D8#$D4#$C1#$D4, Ok);
+  Check('внутрішній NUL не обрізає UTF-8 wire або KOI8-U результат', Ok);
 end;
 
 procedure TestAscii;
@@ -199,30 +199,30 @@ begin
       if Ord(Wire[I + 1]) <> I then
         Ok := False;
   end;
-  Check(#$CE#$C9#$D6#$CE#$D1' '#$D0#$CF#$CC#$CF#$D7#$C9#$CE#$C1' KOI8-U '#$D0#$D2#$CF#$C8#$CF#$C4#$C9#$D4#$D8' '#$D1#$CB' ASCII identity', Ok);
+  Check('нижня половина KOI8-U проходить як ASCII identity', Ok);
 end;
 
 procedure TestUkrainianVectors;
 begin
   { RFC 2319 Ukrainian letters, expected UTF-8 encodings of their Unicode
     scalar values. The values come from the standard FPC KOI8-U mapping. }
-  CheckForwardVector('KOI8-U A4 -> '#$A4, $A4, $D1, $94, 2);
-  CheckForwardVector('KOI8-U A6 -> '#$A6, $A6, $D1, $96, 2);
-  CheckForwardVector('KOI8-U A7 -> '#$A7, $A7, $D1, $97, 2);
-  CheckForwardVector('KOI8-U AD -> '#$AD, $AD, $D2, $91, 2);
-  CheckForwardVector('KOI8-U B4 -> '#$B4, $B4, $D0, $84, 2);
-  CheckForwardVector('KOI8-U B6 -> '#$B6, $B6, $D0, $86, 2);
-  CheckForwardVector('KOI8-U B7 -> '#$B7, $B7, $D0, $87, 2);
-  CheckForwardVector('KOI8-U BD -> '#$BD, $BD, $D2, $90, 2);
+  CheckForwardVector('KOI8-U A4 -> є', $A4, $D1, $94, 2);
+  CheckForwardVector('KOI8-U A6 -> і', $A6, $D1, $96, 2);
+  CheckForwardVector('KOI8-U A7 -> ї', $A7, $D1, $97, 2);
+  CheckForwardVector('KOI8-U AD -> ґ', $AD, $D2, $91, 2);
+  CheckForwardVector('KOI8-U B4 -> Є', $B4, $D0, $84, 2);
+  CheckForwardVector('KOI8-U B6 -> І', $B6, $D0, $86, 2);
+  CheckForwardVector('KOI8-U B7 -> Ї', $B7, $D0, $87, 2);
+  CheckForwardVector('KOI8-U BD -> Ґ', $BD, $D2, $90, 2);
 
-  CheckReverseVector('UTF-8 '#$A4' -> KOI8-U A4', $D1, $94, 2, $A4);
-  CheckReverseVector('UTF-8 '#$A6' -> KOI8-U A6', $D1, $96, 2, $A6);
-  CheckReverseVector('UTF-8 '#$A7' -> KOI8-U A7', $D1, $97, 2, $A7);
-  CheckReverseVector('UTF-8 '#$AD' -> KOI8-U AD', $D2, $91, 2, $AD);
-  CheckReverseVector('UTF-8 '#$B4' -> KOI8-U B4', $D0, $84, 2, $B4);
-  CheckReverseVector('UTF-8 '#$B6' -> KOI8-U B6', $D0, $86, 2, $B6);
-  CheckReverseVector('UTF-8 '#$B7' -> KOI8-U B7', $D0, $87, 2, $B7);
-  CheckReverseVector('UTF-8 '#$BD' -> KOI8-U BD', $D2, $90, 2, $BD);
+  CheckReverseVector('UTF-8 є -> KOI8-U A4', $D1, $94, 2, $A4);
+  CheckReverseVector('UTF-8 і -> KOI8-U A6', $D1, $96, 2, $A6);
+  CheckReverseVector('UTF-8 ї -> KOI8-U A7', $D1, $97, 2, $A7);
+  CheckReverseVector('UTF-8 ґ -> KOI8-U AD', $D2, $91, 2, $AD);
+  CheckReverseVector('UTF-8 Є -> KOI8-U B4', $D0, $84, 2, $B4);
+  CheckReverseVector('UTF-8 І -> KOI8-U B6', $D0, $86, 2, $B6);
+  CheckReverseVector('UTF-8 Ї -> KOI8-U B7', $D0, $87, 2, $B7);
+  CheckReverseVector('UTF-8 Ґ -> KOI8-U BD', $D2, $90, 2, $BD);
 end;
 
 procedure TestInvalidUtf8;
@@ -241,8 +241,8 @@ end;
 
 procedure TestNotRepresentable;
 begin
-  CheckNotRepresentable(#$A4#$D7#$D2#$CF' U+20AC', [$E2, $82, $AC]);
-  CheckNotRepresentable(#$D5#$D3#$CD#$A6#$DB#$CB#$C1' U+1F600', [$F0, $9F, $98, $80]);
+  CheckNotRepresentable('євро U+20AC', [$E2, $82, $AC]);
+  CheckNotRepresentable('усмішка U+1F600', [$F0, $9F, $98, $80]);
 end;
 
 procedure TestEmptyAndArguments;
@@ -252,32 +252,32 @@ var
 begin
   SetKeep(Dest);
   Status := Koi8UToWireUtf8(nil, 0, Dest);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' KOI8-U '#$DA#$D2#$A6#$DA' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1, Status = kupsOk);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' UTF-8 '#$D2#$C5#$DA#$D5#$CC#$D8#$D4#$C1#$D4' '#$CD#$C1#$A4' '#$CE#$D5#$CC#$D8#$CF#$D7#$D5' '#$C4#$CF#$D7#$D6#$C9#$CE#$D5, Length(Dest) = 0);
+  Check('порожній KOI8-U зріз приймається', Status = kupsOk);
+  Check('порожній UTF-8 результат має нульову довжину', Length(Dest) = 0);
 
   SetKeep(Dest);
   Status := WireUtf8ToKoi8U(nil, 0, Dest);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' UTF-8 '#$DA#$D2#$A6#$DA' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1, Status = kupsOk);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' KOI8-U '#$D2#$C5#$DA#$D5#$CC#$D8#$D4#$C1#$D4' '#$CD#$C1#$A4' '#$CE#$D5#$CC#$D8#$CF#$D7#$D5' '#$C4#$CF#$D7#$D6#$C9#$CE#$D5, Length(Dest) = 0);
+  Check('порожній UTF-8 зріз приймається', Status = kupsOk);
+  Check('порожній KOI8-U результат має нульову довжину', Length(Dest) = 0);
 
   SetKeep(Dest);
   Status := Koi8UToWireUtf8(nil, 1, Dest);
-  Check('nil '#$DA' '#$CE#$C5#$CE#$D5#$CC#$D8#$CF#$D7#$CF#$C0' '#$C4#$CF#$D7#$D6#$C9#$CE#$CF#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  Check('nil з ненульовою довжиною відхиляється',
     Status = kupsInvalidArgument);
-  Check(#$D0#$CF#$CD#$C9#$CC#$CB#$CF#$D7#$C9#$CA' '#$C1#$D2#$C7#$D5#$CD#$C5#$CE#$D4' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' Dest', IsKeep(Dest));
+  Check('помилковий аргумент не змінює Dest', IsKeep(Dest));
 
   Status := Koi8UToWireUtf8(nil, -1, Dest);
-  Check(#$D7#$A6#$C4#$27#$A4#$CD#$CE#$C1' '#$C4#$CF#$D7#$D6#$C9#$CE#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Status = kupsInvalidArgument);
-  Check(#$D7#$A6#$C4#$27#$A4#$CD#$CE#$C1' '#$C4#$CF#$D7#$D6#$C9#$CE#$C1' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' Dest', IsKeep(Dest));
+  Check('від’ємна довжина відхиляється', Status = kupsInvalidArgument);
+  Check('від’ємна довжина не змінює Dest', IsKeep(Dest));
 
   Status := WireUtf8ToKoi8U(nil, 1, Dest);
-  Check('nil UTF-8 '#$DA' '#$CE#$C5#$CE#$D5#$CC#$D8#$CF#$D7#$CF#$C0' '#$C4#$CF#$D7#$D6#$C9#$CE#$CF#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  Check('nil UTF-8 з ненульовою довжиною відхиляється',
     Status = kupsInvalidArgument);
-  Check(#$D0#$CF#$CD#$C9#$CC#$CB#$CF#$D7#$C9#$CA' UTF-8 '#$C1#$D2#$C7#$D5#$CD#$C5#$CE#$D4' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' Dest', IsKeep(Dest));
+  Check('помилковий UTF-8 аргумент не змінює Dest', IsKeep(Dest));
 end;
 
 begin
-  WriteLn('vy_proto_koi8u: '#$D3#$C1#$CD#$CF#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1);
+  WriteLn('vy_proto_koi8u: самоперевірка');
   TestAscii;
   TestUkrainianVectors;
   TestEmbeddedNul;
@@ -286,7 +286,7 @@ begin
   TestNotRepresentable;
   TestEmptyAndArguments;
   WriteLn;
-  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, '; '#$D0#$CF#$CD#$C9#$CC#$CF#$CB': ', Failures);
+  WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('VY_PROTO_KOI8U_SELFTEST_OK');

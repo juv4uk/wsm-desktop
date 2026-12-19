@@ -19,7 +19,7 @@ PASCAL
     echo "FAIL: генератор несподівано прийняв непідтриманий тип у $name.pas"
     exit 1
   fi
-  grep -F "модуль $name" "$work/$name.log" >/dev/null || {
+  iconv -f KOI8-U -t UTF-8 < "$work/$name.log" | grep -F "модуль $name" >/dev/null || {
     cat "$work/$name.log"
     echo "FAIL: діагностика втратила повну назву $name.pas"
     exit 1
