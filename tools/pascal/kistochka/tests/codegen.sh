@@ -1,7 +1,4 @@
 #!/bin/sh
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
-LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Зв╕рка генератора коду К╕сточки з FPC: та сама програма, той самий код виходу.
 # Аргументи: <к╕сточка> <fpc> <тека приклад╕в> [прапорц╕ FPC...]
@@ -28,6 +25,15 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
   esac
   name=$(basename "$source" .txt); name=${name%.pas}
   case $name in
+    reject_*)
+      if "$fpc" "$@" -Fu"$fixtures/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1; then
+        echo "FAIL: FPC accepted malformed conditional fixture $name"; exit 1
+      fi
+      if "$kistochka" "$source" >"$work/$name.parse.log" 2>&1; then
+        echo "FAIL: К╕сточка прийняла некоректну умовну директиву $name"; exit 1
+      fi
+      echo "PASS: FPC ╕ К╕сточка в╕дхилили некоректну умовну директиву $name"
+      ;;
     refuse_*)
       "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
         { cat "$work/$name.parse.log"; echo "FAIL: frontend в╕дхилив синтаксичний fixture $name"; exit 1; }
@@ -46,10 +52,18 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       "$kistochka" -Fu"$fixtures/modules" -o "$work/$name.k" "$source" ||
         { echo "FAIL: К╕сточка не з╕брала $name"; exit 1; }
       k_ms=$(( $(now_ms) - t0 ))
-      expected=0; "$work/$name.fpc" >/dev/null 2>&1 || expected=$?
-      actual=0; "$work/$name.k" >/dev/null 2>&1 || actual=$?
+      expected=0; "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
+      actual=0; "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
       [ "$expected" = "$actual" ] ||
         { echo "FAIL: $name - FPC повернув $expected, К╕сточка $actual"; exit 1; }
+      # Той самий код виходу - ще не той самий результат: програма, що друку╓,
+      # ма╓ друкувати байт у байт так само, як FPC.
+      if ! cmp -s "$work/$name.fpc.out" "$work/$name.k.out"; then
+        echo "FAIL: $name - вив╕д у stdout р╕зниться"
+        echo "  FPC:      $(od -c "$work/$name.fpc.out" | head -5)"
+        echo "  К╕сточка: $(od -c "$work/$name.k.out" | head -5)"
+        exit 1
+      fi
       fpc_bytes=$(wc -c <"$work/$name.fpc")
       k_bytes=$(wc -c <"$work/$name.k")
       case $name in
