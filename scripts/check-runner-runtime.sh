@@ -121,9 +121,7 @@ for file in .github/workflows/*.yml .github/workflows/*.yaml; do
         "$inline_python_count" -ne "$inline_lock_count" || "$inline_pypy_count" -ne "$inline_lock_count" ||
         "$inline_pip_count" -ne "$inline_lock_count" || "$inline_path_count" -ne "$inline_lock_count" ||
         "$inline_deny_count" -ne "$inline_lock_count" ]]; then
-    printf 'RUNNER-RUNTIME-FAIL %s: jobs=%s checkout=%s action-locks=%s no-checkout=%s inline-locks=%s python=%s pypy=%s pip=%s path=%s deny=%s\\n' \\
-      "$file" "$runner_jobs" "$checkout_count" "$lock_count" "$no_checkout_jobs" "$inline_lock_count" \\
-      "$inline_python_count" "$inline_pypy_count" "$inline_pip_count" "$inline_path_count" "$inline_deny_count" >&2
+    printf 'RUNNER-RUNTIME-FAIL %s: jobs=%s checkout=%s action-locks=%s no-checkout=%s inline-locks=%s python=%s pypy=%s pip=%s path=%s deny=%s\n' "$file" "$runner_jobs" "$checkout_count" "$lock_count" "$no_checkout_jobs" "$inline_lock_count" "$inline_python_count" "$inline_pypy_count" "$inline_pip_count" "$inline_path_count" "$inline_deny_count" >&2
     failures=$((failures + 1))
   fi
 done
