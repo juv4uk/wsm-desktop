@@ -3571,6 +3571,29 @@ begin
     Exit;
   end;
 
+  { Порівняння QWord із 32-бітним операндом. FPC розширює вужчий операнд
+    додаванням нулів, а не знака, і порівнює беззнаково: на 3.2.2
+    QWord(5) > LongInt(-1) дає FALSE (бо -1 стає $FFFFFFFF), а
+    QWord(2^32) > LongWord(4000000000) — TRUE. Тому обнуляємо старші 32 біти
+    вужчого операнда й беремо беззнаковий код умовного переходу.
+    QWord проти Int64 лишається відмовою: там обидва операнди 64-бітні,
+    і знак справді не визначений. Сталі не чіпаємо — їх розбирає CombineInts. }
+  if IsComparison(Op) and not L.IsConst and not R.IsConst and
+     ((L.Cls = ecU) <> (R.Cls = ecU)) and
+     (((L.Cls = ecU) and (L.Bits = 64) and (R.Bits <= 32)) or
+      ((R.Cls = ecU) and (R.Bits = 64) and (L.Bits <= 32))) then
+  begin
+    if L.Cls = ecU then
+      Emit2($89, $C9)                    { mov ecx, ecx: старші 32 біти — нулі }
+    else
+      Emit2($89, $C0);                   { mov eax, eax }
+    Emit3($48, $39, $C8);                { cmp rax, rcx }
+    Emit3($0F, ComparisonCode(Op, True), $C0);
+    Emit3($0F, $B6, $C0);                { movzx eax, al }
+    Result := ExprOfType(ttBoolean);
+    Exit;
+  end;
+
   if not CombineInts(L, R, Cls, not IsComparison(Op)) then
   begin
     Fail(ceUnsupported, Node);
