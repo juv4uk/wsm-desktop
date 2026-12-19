@@ -23,6 +23,9 @@ jobs:
       - name: Enforce KOI8-U-only source vocabulary
         run: sh scripts/check-koi8u-names.sh
 
+      - name: Keep the UTF-8 Pascal source ratchet shrinking
+        run: sh scripts/check-koi8u-tree.sh
+
       - name: Check every active runner and invoked helper
         run: bash scripts/check-runner-runtime.sh
 
