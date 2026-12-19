@@ -48,4 +48,23 @@ else
   echo "warn: таблиць локалей немає в системі — локаль пропущено, iconv працює"
 fi
 
+# 4. Чи приймає компілятор FPC кодову сторінку KOI8-U в джерелі?
+#    FPC має одиницю cpkoi8_u у RTL (додана 2017 року, rtl/charmaps/cpkoi8_u.pas,
+#    зареєстрована в cpall), але не кожна збірка компілятора вносить її до
+#    таблиці {$codepage}. Тому не падаємо, а чесно повідомляємо стан.
+if command -v fpc >/dev/null 2>&1; then
+  probe=$(mktemp -d)
+  printf 'program cpk;\n{$mode objfpc}{$codepage cpkoi8_u}\nbegin\nend.\n' > "$probe/cpk.pas"
+  if fpc -Mobjfpc -FU"$probe" -FE"$probe" -o"$probe/cpk" "$probe/cpk.pas" >"$probe/log" 2>&1; then
+    echo "ok: FPC приймає {\$codepage cpkoi8_u}"
+  elif grep -q 'Unknown codepage' "$probe/log"; then
+    echo "warn: ця збірка FPC не знає cpkoi8_u — джерела тримаємо в KOI8-U без директиви"
+  else
+    echo "warn: перевірка {\$codepage cpkoi8_u} не вдалася (див. лог вище)"
+  fi
+  rm -rf "$probe"
+else
+  echo "warn: fpc не встановлено — перевірку кодової сторінки пропущено"
+fi
+
 echo "KOI8U_RUNTIME_OK"
