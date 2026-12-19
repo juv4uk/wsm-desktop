@@ -31,6 +31,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - name: Enable KOI8-U recognition on the runner
+        run: sh scripts/enable-koi8u-runner.sh
 
       - name: Install FPC 3.2.2
         shell: bash
@@ -59,6 +61,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - name: Enable KOI8-U recognition on the runner
+        run: sh scripts/enable-koi8u-runner.sh
 
       - name: Install checksum-pinned FPC 3.3.1
         uses: ./.github/actions/fpc
