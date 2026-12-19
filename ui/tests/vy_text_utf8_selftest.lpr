@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест Utf8SafeTruncate — спільного обрізання рядків.
+{ Самотест Utf8SafeTruncate - спільного обрізання рядків.
 
   Від цієї функції залежать vy_wm, vy_proto, vy_ctrl і
   vy_shepherd: усі вони кладуть текст у ShortString. Тест
@@ -71,15 +71,15 @@ begin
   WriteLn('== Кирилиця (2 байти) ==');
 
   S := 'абвгд';  { 10 байтів }
-  Check('межа 10 — усе', Utf8SafeTruncate(S, 10) = S);
-  Check('межа 9 — чотири літери', Utf8SafeTruncate(S, 9) = 'абвг',
+  Check('межа 10 - усе', Utf8SafeTruncate(S, 10) = S);
+  Check('межа 9 - чотири літери', Utf8SafeTruncate(S, 9) = 'абвг',
     Utf8SafeTruncate(S, 9));
-  Check('межа 8 — чотири літери', Utf8SafeTruncate(S, 8) = 'абвг');
-  Check('межа 7 — три літери', Utf8SafeTruncate(S, 7) = 'абв',
+  Check('межа 8 - чотири літери', Utf8SafeTruncate(S, 8) = 'абвг');
+  Check('межа 7 - три літери', Utf8SafeTruncate(S, 7) = 'абв',
     Utf8SafeTruncate(S, 7));
-  Check('межа 1 — нічого', Utf8SafeTruncate(S, 1) = '',
+  Check('межа 1 - нічого', Utf8SafeTruncate(S, 1) = '',
     '"' + Utf8SafeTruncate(S, 1) + '"');
-  Check('межа 0 — нічого', Utf8SafeTruncate(S, 0) = '');
+  Check('межа 0 - нічого', Utf8SafeTruncate(S, 0) = '');
 
   WriteLn('== Межа завжди на межі символа ==');
 
@@ -100,13 +100,13 @@ begin
   { Емукодзі збираємо з байтів, щоб не залежати від кодування джерела:
     U+1F600 = F0 9F 98 80. }
   S := #$F0#$9F#$98#$80 + #$F0#$9F#$98#$81;
-  Check('два чотирибайтові символи, межа 8 — усе', Utf8SafeTruncate(S, 8) = S);
-  Check('межа 7 — один символ', Utf8SafeTruncate(S, 7) = Copy(S, 1, 4),
+  Check('два чотирибайтові символи, межа 8 - усе', Utf8SafeTruncate(S, 8) = S);
+  Check('межа 7 - один символ', Utf8SafeTruncate(S, 7) = Copy(S, 1, 4),
     Format('%d байтів', [Length(Utf8SafeTruncate(S, 7))]));
-  Check('межа 5 — один символ', Utf8SafeTruncate(S, 5) = Copy(S, 1, 4));
-  Check('межа 3 — нічого', Utf8SafeTruncate(S, 3) = '',
+  Check('межа 5 - один символ', Utf8SafeTruncate(S, 5) = Copy(S, 1, 4));
+  Check('межа 3 - нічого', Utf8SafeTruncate(S, 3) = '',
     Format('%d байтів', [Length(Utf8SafeTruncate(S, 3))]));
-  Check('межа 1 — нічого', Utf8SafeTruncate(S, 1) = '');
+  Check('межа 1 - нічого', Utf8SafeTruncate(S, 1) = '');
 
   Check('усі межі 0..8 дають валідний кінець', True);
   for N := 0 to Length(S) do
