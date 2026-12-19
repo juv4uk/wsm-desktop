@@ -74,6 +74,16 @@ const
     'TGate = packed record Selector: Word; Offset: QWord; end;' + #10 +
     'begin end.';
 
+  DistinctOrdinalTypeProgram: PChar =
+    'program DistinctOrdinalType;' + #10 +
+    'type TWsmBootInfoStatus = type Byte;' + #10 +
+    'begin end.';
+
+  BadDistinctOrdinalType: PChar =
+    'program BadDistinctOrdinalType;' + #10 +
+    'type TStatus = type;' + #10 +
+    'begin end.';
+
   BadPackedType: PChar =
     'program BadPacked;' + #10 +
     'type TNumber = packed LongInt;' + #10 +
@@ -726,6 +736,51 @@ begin
   AstCheck('packed type AST passes structural validation', AstValidate(AstArena));
 end;
 
+procedure TestDistinctOrdinalTypeAst;
+var
+  Error: TParseError;
+  I, ChildId, StartAt, EndAt, ChildStart: LongInt;
+  Found, HasByteBase, HasModifierSpan, HasMarker: Boolean;
+begin
+  LoadFixture(DistinctOrdinalTypeProgram);
+  AstCheck('distinct ordinal type builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+
+  Found := False;
+  HasByteBase := False;
+  HasModifierSpan := False;
+  HasMarker := False;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akDistinctType then
+    begin
+      Found := True;
+      StartAt := AstArena.Nodes[I].StartOffset;
+      EndAt := AstArena.Nodes[I].EndOffset;
+      HasMarker := AstArena.Nodes[I].OperatorCode = Ord(tkType);
+      HasModifierSpan := (StartAt >= 0) and (StartAt + 8 < FixtureLength) and
+        (EndAt >= StartAt + 9) and
+        (Fixture[StartAt] = 't') and (Fixture[StartAt + 1] = 'y') and
+        (Fixture[StartAt + 2] = 'p') and (Fixture[StartAt + 3] = 'e') and
+        (Fixture[StartAt + 4] = ' ');
+      ChildId := AstArena.Nodes[I].FirstChild;
+      if (ChildId >= 0) and (ChildId < AstArena.Count) and
+         (AstArena.Nodes[ChildId].Kind = akNamedType) then
+      begin
+        ChildStart := AstArena.Nodes[ChildId].StartOffset;
+        HasByteBase := (ChildStart = StartAt + 5) and
+          (ChildStart + 3 < FixtureLength) and
+          (Fixture[ChildStart] = 'B') and (Fixture[ChildStart + 1] = 'y') and
+          (Fixture[ChildStart + 2] = 't') and (Fixture[ChildStart + 3] = 'e');
+      end;
+    end;
+
+  AstCheck('AST preserves the distinct-type node', Found);
+  AstCheck('distinct type retains its Byte base as a child', HasByteBase);
+  AstCheck('distinct type retains its modifier token and complete span',
+    HasModifierSpan and HasMarker);
+  AstCheck('distinct type AST passes structural validation', AstValidate(AstArena));
+end;
+
 procedure TestAssemblerAst;
 var
   Error: TParseError;
@@ -840,6 +895,7 @@ begin
   TestAccepted('unary signs after binary operators', UnarySignsProgram);
   TestAccepted('empty if and while statements', EmptyStatementsProgram);
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
+  TestAccepted('explicit distinct ordinal type', DistinctOrdinalTypeProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
   TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
@@ -862,6 +918,8 @@ begin
     BadVariableInitializer, peUnexpectedToken);
   TestRejected('packed modifier requires an array or record type',
     BadPackedType, peExpectedType);
+  TestRejected('distinct type requires an explicit ordinal base type',
+    BadDistinctOrdinalType, peExpectedType);
   TestRejected('asm keyword requires explicit Intel mode',
     BadIntelAsmKeywordWithoutMode, peForbiddenConstruct);
   TestRejected('assembler modifiers require explicit Intel mode',
@@ -889,6 +947,7 @@ begin
   TestInvalidSource;
   TestProgramAst;
   TestPackedTypeAst;
+  TestDistinctOrdinalTypeAst;
   TestVariableInitializerAst;
   TestAssemblerAst;
   TestUnaryAndEmptyStatementAst;

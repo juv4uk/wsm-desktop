@@ -51,6 +51,7 @@ type
     akRoutineDeclaration,
     akParameter,
     akNamedType,
+    akDistinctType,
     akPointerType,
     akProceduralType,
     akArrayType,

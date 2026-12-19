@@ -293,6 +293,22 @@ begin
   Inc(P.Depth);
   IsFunctionType := False;
 
+  { ObjFPC's "type TBase" is a distinct ordinal type, not a plain alias.
+    Keep a separate AST node so no consumer can silently erase that boundary. }
+  if P.Current.Kind = tkType then
+  begin
+    AstEnter(P, akDistinctType, NodeId, PreviousParent);
+    Advance(P);
+    if not (P.Current.Kind in [tkByte, tkWord, tkLongWord, tkQWord,
+      tkLongInt, tkInt64, tkBoolean, tkChar]) then
+      SetFailure(P, peExpectedType)
+    else
+      ParseTypeSpec(P);
+    AstLeave(P, NodeId, PreviousParent);
+    Dec(P.Depth);
+    Exit;
+  end;
+
   IsPacked := P.Current.Kind = tkPacked;
   PackedOffset := P.Current.Offset;
   if IsPacked then
