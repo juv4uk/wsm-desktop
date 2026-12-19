@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: KOI8-U на раннері
+description: >-
+  Вчить раннер розпізнавати KOI8-U: байтовий режим для grep/sed/cmp, явні
+  конвертери koi8u2utf8 і utf82koi8u через iconv, UTF-8 для виводу Python і
+  git. Наприкінці самоперевірка: якщо KOI8-U не розпізнається, крок падає.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+
+        # 1. iconv мусить знати KOI8-U. Якщо ні — падаємо одразу, а не мовчки.
+        command -v iconv >/dev/null || { echo "::error::немає iconv"; exit 1; }
+        if ! iconv -l | tr ' ' '\n' | grep -Eix 'KOI8-U//|KOI8-U' >/dev/null 2>&1; then
+          echo "::error::iconv не знає KOI8-U"
+          exit 1
+        fi
+
+        # 2. Байтовий режим: у C-локалі grep/sed/cmp бачать кирилицю KOI8-U
+        #    як звичайний текст, а не як двійкове сміття.
+        echo "LC_ALL=C" >> "$GITHUB_ENV"
+        echo "LANG=C" >> "$GITHUB_ENV"
+
+        # 3. Python: читання файлів іде явним кодуванням у перевірках, а вивід
+        #    у консоль мусить бути UTF-8, інакше KOI8-U рядки валять print.
+        echo "PYTHONIOENCODING=utf-8" >> "$GITHUB_ENV"
+        echo "PYTHONUTF8=1" >> "$GITHUB_ENV"
+
+        # 4. git: не екранувати вісімковими послідовностями ні імена, ні текст.
+        git config --global core.quotepath false
+
+        # 5. Конвертери для інструментів, які вміють лише UTF-8.
+        bin="$RUNNER_TEMP/koi8u-bin"
+        mkdir -p "$bin"
+
+        cat > "$bin/koi8u2utf8" <<'SH'
+        #!/bin/sh
+        # KOI8-U -> UTF-8. Без аргументів читає stdin.
+        if [ "$#" -gt 0 ]; then
+          iconv -f KOI8-U -t UTF-8 "$@"
+        else
+          iconv -f KOI8-U -t UTF-8
+        fi
+        SH
+
+        cat > "$bin/utf82koi8u" <<'SH'
+        #!/bin/sh
+        # UTF-8 -> KOI8-U.
+        if [ "$#" -gt 0 ]; then
+          iconv -f UTF-8 -t KOI8-U "$@"
+        else
+          iconv -f UTF-8 -t KOI8-U
+        fi
+        SH
+
+        cat > "$bin/koi8u-grep" <<'SH'
+        #!/bin/sh
+        # grep для тексту в KOI8-U: байтовий режим і шаблон у KOI8-U.
+        # Використання: koi8u-grep ШАБЛОМ ФАЙЛ...
+        LC_ALL=C exec grep -a "$@"
+        SH
+
+        chmod +x "$bin"/koi8u2utf8 "$bin"/utf82koi8u "$bin"/koi8u-grep
+        echo "$bin" >> "$GITHUB_PATH"
+        export PATH="$bin:$PATH"
+
+        # 6. Самоперевірка: доводимо, що розпізнавання справді працює.
+        probe="$RUNNER_TEMP/koi8u-probe.txt"
+        printf 'Привіт, Вишне\n' | iconv -f UTF-8 -t KOI8-U > "$probe"
+        if koi8u2utf8 "$probe" | grep -qa 'Привіт'; then :; else
+          echo "::error::koi8u2utf8 не повернув український текст"
+          exit 1
+        fi
+        if LC_ALL=C grep -qa "$(printf 'Привіт' | iconv -f UTF-8 -t KOI8-U)" "$probe"; then :; else
+          echo "::error::grep у C-локалі не знаходить KOI8-U шаблон"
+          exit 1
+        fi
+        utf8="$RUNNER_TEMP/koi8u-probe-utf8.txt"
+        printf 'Привіт, Вишне\n' > "$utf8"
+        if [ "$(utf82koi8u "$utf8" | koi8u2utf8)" != "$(cat "$utf8")" ]; then
+          echo "::error::кругове перекодування UTF-8 -> KOI8-U -> UTF-8 не збігається"
+          exit 1
+        fi
+        echo "KOI8U_RUNNER_READY: LC_ALL=C, iconv KOI8-U, koi8u2utf8/utf82koi8u/koi8u-grep"
