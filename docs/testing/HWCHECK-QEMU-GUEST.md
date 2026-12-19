@@ -1,25 +1,25 @@
-# Запуск WSM hardware checker та installer preflight у гостьов╕й Linux-систем╕ QEMU
+# п≈п╟п©я┐я│п╨ WSM hardware checker я┌п╟ installer preflight я┐ пЁп╬я│я┌я▄п╬п╡я√п╧ Linux-я│п╦я│я┌п╣п╪я√ QEMU
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: **ручна QEMU runtime-перев╕рка; не входить у hosted CI**
-- Пов'язано: #3 (hardware preflight), #13 (власний installer CLI), #14 (QEMU integration), #16 (hardware evidence), #64 (bounded serial/stderr capture), #66
+- п║я┌п╟я┌я┐я│: **я─я┐я┤п╫п╟ QEMU runtime-п©п╣я─п╣п╡я√я─п╨п╟; п╫п╣ п╡я┘п╬п╢п╦я┌я▄ я┐ hosted CI**
+- п÷п╬п╡'я▐п╥п╟п╫п╬: #3 (hardware preflight), #13 (п╡п╩п╟я│п╫п╦п╧ installer CLI), #14 (QEMU integration), #16 (hardware evidence), #64 (bounded serial/stderr capture), #66
 - Runner: `scripts/ci_qemu_hwcheck_guest.py`
 - Host dependencies: `qemu-system-x86_64`, `busybox-static`, `cpio`, `kmod` (`modprobe`), `ldd`, `gzip`, `sudo`, `mknod`, `timeout`, `zstd`, `xz`.
-- П╕дготовка та запуск:
+- п÷я√п╢пЁп╬я┌п╬п╡п╨п╟ я┌п╟ п╥п╟п©я┐я│п╨:
 
   ```sh
   python3.11 -m pip install -r requirements-dev.txt
   make qemu-acceptance-manual
   ```
 
-  За потреби шлях до ╕нтерпретатора можна перевизначити через `QEMU_PYTHON`; ц╕ль вимага╓ ABI `cpython-311`.
+  п≈п╟ п©п╬я┌я─п╣п╠п╦ я┬п╩я▐я┘ п╢п╬ я√п╫я┌п╣я─п©я─п╣я┌п╟я┌п╬я─п╟ п╪п╬п╤п╫п╟ п©п╣я─п╣п╡п╦п╥п╫п╟я┤п╦я┌п╦ я┤п╣я─п╣п╥ `QEMU_PYTHON`; я├я√п╩я▄ п╡п╦п╪п╟пЁп╟я■ ABI `cpython-311`.
 
-## Ланцюг перев╕рки
+## п⌡п╟п╫я├я▌пЁ п©п╣я─п╣п╡я√я─п╨п╦
 
-Linux host готу╓ тимчасовий initramfs ╕з runner kernel, BusyBox та pinned CPython runtime. Усередин╕ QEMU-гостя запуска╓ться справжн╕й `wsm_hwcheck`: в╕н чита╓ власн╕ read-only `/sys` ╕ `/proc` та запису╓ Hardware Evidence Report у ╓диний шлях `WSM_HWCHECK_REPORT`.
+Linux host пЁп╬я┌я┐я■ я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ initramfs я√п╥ runner kernel, BusyBox я┌п╟ pinned CPython runtime. пёя│п╣я─п╣п╢п╦п╫я√ QEMU-пЁп╬я│я┌я▐ п╥п╟п©я┐я│п╨п╟я■я┌я▄я│я▐ я│п©я─п╟п╡п╤п╫я√п╧ `wsm_hwcheck`: п╡я√п╫ я┤п╦я┌п╟я■ п╡п╩п╟я│п╫я√ read-only `/sys` я√ `/proc` я┌п╟ п╥п╟п©п╦я│я┐я■ Hardware Evidence Report я┐ я■п╢п╦п╫п╦п╧ я┬п╩я▐я┘ `WSM_HWCHECK_REPORT`.
 
-П╕сля collector-а той самий г╕сть викону╓ власний `wsm-install --preflight --report <той самий файл> --backend guix --dry-run --quiet`. Жодного synthetic report або host `/sys` зам╕сть guest evidence не п╕дставля╓ться. CLI smoke перев╕ря╓, що план залиша╓ться:
+п÷я√я│п╩я▐ collector-п╟ я┌п╬п╧ я│п╟п╪п╦п╧ пЁя√я│я┌я▄ п╡п╦п╨п╬п╫я┐я■ п╡п╩п╟я│п╫п╦п╧ `wsm-install --preflight --report <я┌п╬п╧ я│п╟п╪п╦п╧ я└п╟п╧п╩> --backend guix --dry-run --quiet`. п√п╬п╢п╫п╬пЁп╬ synthetic report п╟п╠п╬ host `/sys` п╥п╟п╪я√я│я┌я▄ guest evidence п╫п╣ п©я√п╢я│я┌п╟п╡п╩я▐я■я┌я▄я│я▐. CLI smoke п©п╣я─п╣п╡я√я─я▐я■, я┴п╬ п©п╩п╟п╫ п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐:
 
 - `plan_status=diagnostic-only`;
 - `plan_readiness.confirmable=false`;
@@ -28,27 +28,27 @@ Linux host готу╓ тимчасовий initramfs ╕з runner kernel, BusyBox та pinned CPytho
 - `backend_invoked=false`;
 - `disk_access_performed=false`.
 
-Зв╕т прив'язу╓ться до точних raw bytes через SHA-256; canonical plan ма╓ окремий `plan_sha256`. Host прийма╓ р╕вно один bounded serial marker ╕з ф╕ксованим набором пол╕в.
+п≈п╡я√я┌ п©я─п╦п╡'я▐п╥я┐я■я┌я▄я│я▐ п╢п╬ я┌п╬я┤п╫п╦я┘ raw bytes я┤п╣я─п╣п╥ SHA-256; canonical plan п╪п╟я■ п╬п╨я─п╣п╪п╦п╧ `plan_sha256`. Host п©я─п╦п╧п╪п╟я■ я─я√п╡п╫п╬ п╬п╢п╦п╫ bounded serial marker я√п╥ я└я√п╨я│п╬п╡п╟п╫п╦п╪ п╫п╟п╠п╬я─п╬п╪ п©п╬п╩я√п╡.
 
-## Runtime Python та ABI
+## Runtime Python я┌п╟ ABI
 
-Guest використову╓ незм╕нний upstream `python-build-standalone` tag `20261123`:
+Guest п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ п╫п╣п╥п╪я√п╫п╫п╦п╧ upstream `python-build-standalone` tag `20261123`:
 
 - CPython 3.11.18, target `x86_64-unknown-linux-gnu`;
 - archive `install_only_stripped`;
 - SHA-256: `75b92c55bc6a5f58fe4d08fc5261c983b2b17930192d62946fe7c9cf6fd66316`.
 
-Для коп╕ювання native validator wheels host також ма╓ працювати п╕д CPython 3.11 з ABI `cpython-311`. Запускайте повну перев╕рку явно як `PYTHON=python3.11 make qemu-acceptance-manual`. Runner fail-closed в╕дмовля╓ться коп╕ювати wheels з ╕ншою ABI - зокрема CPython 3.12 extension не можна ╕мпортувати в Python 3.11 guest. `jsonschema[format]` обмежено верс╕╓ю 4.26.0; повний allowlist distributions форму╓ться на host ╕ коп╕ю╓ться до тимчасового initramfs. Усередин╕ гостя нема╓ pip, package manager або мереж╕.
+п■п╩я▐ п╨п╬п©я√я▌п╡п╟п╫п╫я▐ native validator wheels host я┌п╟п╨п╬п╤ п╪п╟я■ п©я─п╟я├я▌п╡п╟я┌п╦ п©я√п╢ CPython 3.11 п╥ ABI `cpython-311`. п≈п╟п©я┐я│п╨п╟п╧я┌п╣ п©п╬п╡п╫я┐ п©п╣я─п╣п╡я√я─п╨я┐ я▐п╡п╫п╬ я▐п╨ `PYTHON=python3.11 make qemu-acceptance-manual`. Runner fail-closed п╡я√п╢п╪п╬п╡п╩я▐я■я┌я▄я│я▐ п╨п╬п©я√я▌п╡п╟я┌п╦ wheels п╥ я√п╫я┬п╬я▌ ABI - п╥п╬п╨я─п╣п╪п╟ CPython 3.12 extension п╫п╣ п╪п╬п╤п╫п╟ я√п╪п©п╬я─я┌я┐п╡п╟я┌п╦ п╡ Python 3.11 guest. `jsonschema[format]` п╬п╠п╪п╣п╤п╣п╫п╬ п╡п╣я─я│я√я■я▌ 4.26.0; п©п╬п╡п╫п╦п╧ allowlist distributions я└п╬я─п╪я┐я■я┌я▄я│я▐ п╫п╟ host я√ п╨п╬п©я√я▌я■я┌я▄я│я▐ п╢п╬ я┌п╦п╪я┤п╟я│п╬п╡п╬пЁп╬ initramfs. пёя│п╣я─п╣п╢п╦п╫я√ пЁп╬я│я┌я▐ п╫п╣п╪п╟я■ pip, package manager п╟п╠п╬ п╪п╣я─п╣п╤я√.
 
-GNU/Linux runtime не назива╓ться static. Скрипт перев╕ря╓ ELF-залежност╕ через `ldd`, в╕дмовля╓ться в╕д unresolved libraries та коп╕ю╓ лише знайден╕ зовн╕шн╕ shared libraries.
+GNU/Linux runtime п╫п╣ п╫п╟п╥п╦п╡п╟я■я┌я▄я│я▐ static. п║п╨я─п╦п©я┌ п©п╣я─п╣п╡я√я─я▐я■ ELF-п╥п╟п╩п╣п╤п╫п╬я│я┌я√ я┤п╣я─п╣п╥ `ldd`, п╡я√п╢п╪п╬п╡п╩я▐я■я┌я▄я│я▐ п╡я√п╢ unresolved libraries я┌п╟ п╨п╬п©я√я▌я■ п╩п╦я┬п╣ п╥п╫п╟п╧п╢п╣п╫я√ п╥п╬п╡п╫я√я┬п╫я√ shared libraries.
 
-## ╤золяц╕я й обмеження
+## п├п╥п╬п╩я▐я├я√я▐ п╧ п╬п╠п╪п╣п╤п╣п╫п╫я▐
 
-- QEMU TCG, 2 GiB guest RAM, 1 vCPU та bounded wall-clock timeout.
-- Г╕сть завантажу╓ться з kernel та initramfs; в╕ртуального диска нема╓.
-- `-nic none`; нема╓ host block device, USB/GPU passthrough, shared folders або EFI variable store.
-- Python archive обмежено 40 MiB; tar - 50 000 запис╕в ╕ 256 MiB розпакованих файл╕в; initramfs - 256 MiB; report - 512 KiB; installer plan - 64 KiB.
-- Serial ╕ stderr мають ф╕ксован╕ л╕м╕ти; переповнення capture або в╕дсутн╕й/дубльований marker - hard failure.
-- CLI блоку╓ `subprocess.run/Popen` та мережев╕ socket APIs; Guix backend не виклика╓ться.
+- QEMU TCG, 2 GiB guest RAM, 1 vCPU я┌п╟ bounded wall-clock timeout.
+- п⌠я√я│я┌я▄ п╥п╟п╡п╟п╫я┌п╟п╤я┐я■я┌я▄я│я▐ п╥ kernel я┌п╟ initramfs; п╡я√я─я┌я┐п╟п╩я▄п╫п╬пЁп╬ п╢п╦я│п╨п╟ п╫п╣п╪п╟я■.
+- `-nic none`; п╫п╣п╪п╟я■ host block device, USB/GPU passthrough, shared folders п╟п╠п╬ EFI variable store.
+- Python archive п╬п╠п╪п╣п╤п╣п╫п╬ 40 MiB; tar - 50 000 п╥п╟п©п╦я│я√п╡ я√ 256 MiB я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╦я┘ я└п╟п╧п╩я√п╡; initramfs - 256 MiB; report - 512 KiB; installer plan - 64 KiB.
+- Serial я√ stderr п╪п╟я▌я┌я▄ я└я√п╨я│п╬п╡п╟п╫я√ п╩я√п╪я√я┌п╦; п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ capture п╟п╠п╬ п╡я√п╢я│я┐я┌п╫я√п╧/п╢я┐п╠п╩я▄п╬п╡п╟п╫п╦п╧ marker - hard failure.
+- CLI п╠п╩п╬п╨я┐я■ `subprocess.run/Popen` я┌п╟ п╪п╣я─п╣п╤п╣п╡я√ socket APIs; Guix backend п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■я┌я▄я│я▐.
 
-Усп╕х доводить лише, що QEMU guest collector створив зв╕т ╕ власний `wsm-install` сформував на ньому read-only, non-confirmable diagnostic plan. Це **не** WSM ISO boot, authenticated Guix channel build, Guix deployment, запис на диск, ╕нсталяц╕я або ф╕зична перев╕рка H170/GTX 1050 Ti. Для цього потр╕бен окремий WSM-owned ISO та disposable-disk end-to-end сценар╕й; цей harness його не зам╕ню╓.
+пёя│п©я√я┘ п╢п╬п╡п╬п╢п╦я┌я▄ п╩п╦я┬п╣, я┴п╬ QEMU guest collector я│я┌п╡п╬я─п╦п╡ п╥п╡я√я┌ я√ п╡п╩п╟я│п╫п╦п╧ `wsm-install` я│я└п╬я─п╪я┐п╡п╟п╡ п╫п╟ п╫я▄п╬п╪я┐ read-only, non-confirmable diagnostic plan. п╕п╣ **п╫п╣** WSM ISO boot, authenticated Guix channel build, Guix deployment, п╥п╟п©п╦я│ п╫п╟ п╢п╦я│п╨, я√п╫я│я┌п╟п╩я▐я├я√я▐ п╟п╠п╬ я└я√п╥п╦я┤п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ H170/GTX 1050 Ti. п■п╩я▐ я├я▄п╬пЁп╬ п©п╬я┌я─я√п╠п╣п╫ п╬п╨я─п╣п╪п╦п╧ WSM-owned ISO я┌п╟ disposable-disk end-to-end я│я├п╣п╫п╟я─я√п╧; я├п╣п╧ harness п╧п╬пЁп╬ п╫п╣ п╥п╟п╪я√п╫я▌я■.
