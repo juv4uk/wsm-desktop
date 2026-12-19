@@ -4,7 +4,9 @@ program koi8u_source_runtime;
 { FPC до 3.3 не ма╓ кодово╖ таблиц╕ KOI8-U: AnsiString(21866) там не ╕сну╓
   (перев╕рено: -FcKOI8-U, -Fc2088, -FcCP21866 - ус╕ Unknown codepage). На
   такому комп╕лятор╕ друку╓мо явний SKIP, а не вда╓мо перев╕рку. }
-{$IF FPC_FULLVERSION >= 30300}
+{ Н╕ закр╕плений 3.3.1, н╕ 3.2.2 таблиц╕ не мають, тому вмика╓ться
+  явно: fpc -dKOI8U_CODEPAGE, коли з'явиться комп╕лятор ╕з нею. }
+{$IFDEF KOI8U_CODEPAGE}
 {$DEFINE KOI8U_CODEPAGE_AVAILABLE}
 {$ENDIF}
 
