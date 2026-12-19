@@ -3,6 +3,9 @@
 # Read-only report of channel bootstrap artefacts; never judges authentication.
 set -eu
 
+# KOI8-U: у локалі UTF-8 grep вважає кирилицю двійковим текстом.
+export LC_ALL=C
+
 root=${1:-.}
 present_meta=false
 present_auth=false

@@ -4,6 +4,9 @@
 # ~починай видаляти п╕тон з проекту~; ╕нсталятор ╕ системне лише на FPC).
 # Нового Python не дода╓мо. Видалив файл: зменш число в tools/python-budget.txt.
 set -eu
+
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
 budget=$(cat tools/python-budget.txt)
 count=$(git ls-files '*.py' | wc -l | tr -d ' ')
 echo "Python-файл╕в: $count, бюджет: $budget"

@@ -4,6 +4,9 @@
 # перев╕ря╓мо рядок ╕з порту $E9 та код виходу isa-debug-exit.
 # Аргументи: <к╕сточка> <тека з k0_hello.pas>
 set -eu
+
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
 kistochka=$1; fixtures=$2
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

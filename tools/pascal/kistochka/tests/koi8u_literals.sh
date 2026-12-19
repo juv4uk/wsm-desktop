@@ -5,6 +5,9 @@
 # Аргументи: <к╕сточка>
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 kistochka=${1:-}
 if [ -z "$kistochka" ] || [ ! -x "$kistochka" ]; then
   echo "SKIP: нема╓ з╕брано╖ К╕сточки ($kistochka)"

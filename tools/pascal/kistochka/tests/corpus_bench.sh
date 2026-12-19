@@ -17,6 +17,9 @@
 # Використання: corpus_bench.sh К╤СТОЧКА КАТАЛОГ [ПОВТОР╤В]
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 kistochka=${1:-}
 corpus=${2:-}
 runs=${3:-5}

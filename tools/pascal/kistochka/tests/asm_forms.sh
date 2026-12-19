@@ -4,6 +4,9 @@
 # зб╕гатися з еталоном (еталон зв╕рено з дизасемблером objdump -M intel).
 # Аргументи: <к╕сточка> <тека з asm_forms.pas ╕ asm_forms.hex>
 set -eu
+
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
 kistochka=$1; fixtures=$2
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

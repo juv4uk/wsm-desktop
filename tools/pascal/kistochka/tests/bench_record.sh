@@ -12,6 +12,9 @@
 #              --aggregation --status --noise --out --date
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 series=''; methodology=''; workload=''; label=''; raw=''
 commit=''; ci_url=''; runner=''; arch='x86_64'; compiler=''; flags=''
 reps=''; aggregation=''; status='ok'; noise=''; out='docs/benchmarks/records'; date=''
