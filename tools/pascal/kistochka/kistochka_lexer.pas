@@ -232,7 +232,7 @@ function IsCodepageDirective(const L: TLexer): Boolean;
 const
   { PChar, а не string: індексація з нуля, як у решті коду. }
   Prefix: PChar = '{$CODEPAGE';
-  Names: array[0..3] of PChar = ('KOI8U', 'KOI8-U', 'CP21866', 'UTF8');
+  Names: array[0..4] of PChar = ('KOI8U', 'KOI8-U', 'CP21866', '21866', 'UTF8');
 var
   Text: array[0..47] of Char;
   Count, I, J: LongInt;
