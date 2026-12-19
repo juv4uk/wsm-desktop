@@ -16,6 +16,7 @@ make_fixture() {
 name: FPC
 jobs:
   build:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/fpc-only-runner
