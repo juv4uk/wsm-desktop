@@ -25,6 +25,15 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
   esac
   name=$(basename "$source" .txt); name=${name%.pas}
   case $name in
+    reject_*)
+      if "$fpc" "$@" -Fu"$fixtures/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1; then
+        echo "FAIL: FPC accepted malformed conditional fixture $name"; exit 1
+      fi
+      if "$kistochka" "$source" >"$work/$name.parse.log" 2>&1; then
+        echo "FAIL: Кісточка прийняла некоректну умовну директиву $name"; exit 1
+      fi
+      echo "PASS: FPC і Кісточка відхилили некоректну умовну директиву $name"
+      ;;
     refuse_*)
       "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
         { cat "$work/$name.parse.log"; echo "FAIL: frontend відхилив синтаксичний fixture $name"; exit 1; }
