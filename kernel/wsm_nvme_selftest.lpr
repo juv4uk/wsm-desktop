@@ -47,6 +47,7 @@ type
     FailOp: LongInt;             { код адм╕н-команди, що поверне помилку; -1 жодна }
     FailIo: Boolean;
     Dstrd: LongWord;
+    CheckArenaBeforeDisable, ArenaClearedEarly: Boolean;
     FailAt: LongInt;             { номер доступу, що в╕дмовить; -1 н╕коли }
     { обл╕к }
     Accesses, Writes, Fences: LongInt;
@@ -482,6 +483,13 @@ begin
   end
   else if (V and 1) = 0 then
   begin
+
+    if Mo.CheckArenaBeforeDisable then
+    begin
+      if (Mo.Mem = nil) or (Mo.Mem[0] <> $A5) then
+        Mo.ArenaClearedEarly := True;
+      Mo.CheckArenaBeforeDisable := False;
+    end;
     Mo.Cc := V;
     if not Mo.DisableStuck then
       Mo.Csts := Mo.Csts and not LongWord(1);
@@ -825,6 +833,37 @@ begin
   Check('читання п╕сля закриття: neNotOpen', (not Ok) and (Er = neNotOpen));
   WsmNvmeClose(D);
   Check('закриття вдруге безпечне й н╕чого не шле', (M.AdminSeen[$00] = 1) and (M.Violations = 0));
+  Acc;
+
+  { Repeat six full open/read/close cycles on the same controller. }
+  NewModel($200000, 64);
+  AllSame := True;
+  for I := 0 to 5 do
+  begin
+    if not TryOpen($200000, 1000) then
+      AllSame := False
+    else
+    begin
+      if not WsmNvmeReadSector(D, QWord(I), Buf, Er) then
+        AllSame := False
+      else if not SameBytes(M.Disk + I * 512, Buf) then
+        AllSame := False;
+      WsmNvmeClose(D);
+    end;
+  end;
+  Check('K6 NVMe reopen after six close cycles: correct data and controller disabled',
+    AllSame and ((M.Cc and 1) = 0) and ((M.Csts and 1) = 0) and (M.Violations = 0));
+  Acc;
+
+  { The DMA queue arena must remain intact until the controller is disabled. }
+  NewModel($200000, 64);
+  FillChar(Arena^, ArenaBytes, $A5);
+  M.Cc := 1; M.Csts := 1;
+  M.CheckArenaBeforeDisable := True;
+  Ok := TryOpen($200000, 1000);
+  Check('NVMe DMA arena is preserved until controller disable',
+    Ok and (not M.ArenaClearedEarly) and ((M.Cc and 1) = 1) and (M.Violations = 0));
+  WsmNvmeClose(D);
   Acc;
 
   { кадр WSMB, прочитаний через блоковий шар }
