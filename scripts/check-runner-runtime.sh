@@ -134,6 +134,8 @@ for file in \
   .github/actions/fpc/action.yml \
   .github/actions/fpc-only-runner/action.yml \
   scripts/lock-fpc-only-runner.sh \
+  scripts/configure-koi8u-runner-logs.sh \
+  tests/test-koi8u-runner-log-boundary.sh \
   kernel/build-uefi-image.sh \
   kernel/fetch-bootloader.sh \
   kernel/run-qemu.sh \
