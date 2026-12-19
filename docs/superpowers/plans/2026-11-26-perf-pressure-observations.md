@@ -1,30 +1,30 @@
-# п÷п╩п╟п╫: read-only PSI я┌п╟ zram evidence я┐ performance baseline
+# План: read-only PSI та zram evidence у performance baseline
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- п■п╟я┌п╟: 2026-11-26
-- п п╟п╫п╬п╫я√я┤п╫п╟ п╥п╟п╢п╟я┤п╟: [#151 Б─■ п╡п╦п╪я√я─я▌п╡п╟п╫п╦п╧ baseline boot, services я√ desktop workloads](https://github.com/juv4uk/wsm-desktop/issues/151)
-- п▒п╟п╥п╬п╡п╦п╧ `main`: `c50f09ca661bf1dd27948c4be42fa1fbea9a792d`
+- Дата: 2026-11-26
+- Канон╕чна задача: [#151 - вим╕рюваний baseline boot, services ╕ desktop workloads](https://github.com/juv4uk/wsm-desktop/issues/151)
+- Базовий `main`: `c50f09ca661bf1dd27948c4be42fa1fbea9a792d`
 
-## п°п╣я┌п╟
+## Мета
 
-п÷я√п╢ я┤п╟я│ я▐п╡п╫п╬пЁп╬ п╥п╟п©я┐я│п╨я┐ benchmark я└я√п╨я│я┐п╡п╟я┌п╦ я│п╦я│я┌п╣п╪п╫п╦п╧ memory/CPU/I/O pressure я┌п╟ я└п╟п╨я┌п╦я┤п╫п╦п╧ я│я┌п╟п╫ zram. п²п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦ kernel tunables, zram п╟п╠п╬ zswap; п╫п╣ п╢п╬п╢п╟п╡п╟я┌п╦ я├п╣ п╢п╬ hardware preflight.
+П╕д час явного запуску benchmark ф╕ксувати системний memory/CPU/I/O pressure та фактичний стан zram. Не зм╕нювати kernel tunables, zram або zswap; не додавати це до hardware preflight.
 
-## п═п╣п╟п╩я√п╥п╟я├я√я▐
+## Реал╕зац╕я
 
-1. п╖п╦я┌п╟я┌п╦ `/proc/pressure/{cpu,memory,io}` п╢п╬ я┌п╟ п©я√я│п╩я▐ я│п╣я─я√я≈ п╨п╬п╤п╫п╬пЁп╬ workload. п≈п╠п╣я─я√пЁп╟я┌п╦ `some/full`, avg10/60/300 я┌п╟ п╢п╣п╩я▄я┌я┐ cumulative `total` я┐ п╪я√п╨я─п╬я│п╣п╨я┐п╫п╢п╟я┘.
-2. п≈п╫я√п╪п╟я┌п╦ read-only `/sys/block/zram*/{mm_stat,io_stat,bd_stat}`, п╟п╨я┌п╦п╡п╫п╦п╧ compressor я┌п╟ backing device. п≈п╠п╣я─я√пЁп╟я┌п╦ `mm_stat` я▐п╨ raw before/after (п╥п╪я√я┬п╟п╫я√ size я┌п╟ page fields), п╟ I/O/backing counters Б─■ п╬п╨я─п╣п╪п╦п╪п╦ п╢п╣п╩я▄я┌п╟п╪п╦.
-3. п▓п╨п╟п╥я┐п╡п╟я┌п╦ system-wide scope: PSI п╧ zram п╬я┘п╬п©п╩я▌я▌я┌я▄ я┐я│я√ п©я─п╬я├п╣я│п╦ я┌п╟ п╫п╣ п╢п╬п╡п╬п╢я▐я┌я▄, я┴п╬ п╥п╟я┌я─п╦п╪п╨я┐ я│п©я─п╦я┤п╦п╫п╦п╡ я│п╟п╪п╣ benchmark workload.
-4. п▓я√п╢я│я┐я┌п╫я√ я└п╟п╧п╩п╦, я│я┌п╟я─я√ я└п╬я─п╪п╟я┌п╦ kernel я√ reset counters п©п╬п╢п╟п╡п╟я┌п╦ я▐п╨ `unknown`/partial; п╫п╣ п©я√п╢п╪я√п╫я▐я┌п╦ я≈я┘ п╫я┐п╩я▐п╪п╦.
-5. п≈п╠п╣я─п╣пЁя┌п╦ timed region п╫п╣п╥п╪я√п╫п╫п╦п╪: я┤п╦я┌п╟п╫п╫я▐ telemetry п╡я√п╢п╠я┐п╡п╟я■я┌я▄я│я▐ п©п╬п╥п╟ я┌п╟п╧п╪п╣я─п╟п╪п╦ workload. п²п╣п╪п╟я■ write я┐ procfs/sysfs.
-6. п■п╬п╢п╟я┌п╦ fixture-я┌п╣я│я┌п╦ я┌п╟ п╬п╫п╬п╡п╦я┌п╦ я┐п╨я─п╟я≈п╫я│я▄п╨я┐ п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▌. п≈п╠п╣я─п╣пЁя┌п╦ schema v1 я▐п╨ additive fields; п©я√п╢п╫я▐я┌п╦ producer version п╢п╬ 0.3.0.
-7. п≈п╠п╣я─п╣пЁя┌п╦ scope system-wide я┌п╟ п╫п╣ я─п╬п╠п╦я┌п╦ п©я─п╦я┤п╦п╫п╫п╦я┘/я─п╣пЁя─п╣я│я√п╧п╫п╦я┘ п╡п╦я│п╫п╬п╡п╨я√п╡ я┌я√п╩я▄п╨п╦ п╥п╟ pressure counters.
+1. Читати `/proc/pressure/{cpu,memory,io}` до та п╕сля сер╕╖ кожного workload. Збер╕гати `some/full`, avg10/60/300 та дельту cumulative `total` у м╕кросекундах.
+2. Зн╕мати read-only `/sys/block/zram*/{mm_stat,io_stat,bd_stat}`, активний compressor та backing device. Збер╕гати `mm_stat` як raw before/after (зм╕шан╕ size та page fields), а I/O/backing counters - окремими дельтами.
+3. Вказувати system-wide scope: PSI й zram охоплюють ус╕ процеси та не доводять, що затримку спричинив саме benchmark workload.
+4. В╕дсутн╕ файли, стар╕ формати kernel ╕ reset counters подавати як `unknown`/partial; не п╕дм╕няти ╖х нулями.
+5. Зберегти timed region незм╕нним: читання telemetry в╕дбува╓ться поза таймерами workload. Нема╓ write у procfs/sysfs.
+6. Додати fixture-тести та оновити укра╖нську документац╕ю. Зберегти schema v1 як additive fields; п╕дняти producer version до 0.3.0.
+7. Зберегти scope system-wide та не робити причинних/регрес╕йних висновк╕в т╕льки за pressure counters.
 
-## п÷п╣я─п╣п╡я√я─п╨п╦
+## Перев╕рки
 
 - `python3 -m unittest discover -s tests -p 'test_perf_baseline.py' -v`
-- п©п╬п╡п╫п╦п╧ `python -m unittest discover -s tests -p 'test_*.py' -v` я┐ GitHub Actions;
+- повний `python -m unittest discover -s tests -p 'test_*.py' -v` у GitHub Actions;
 - `python scripts/check_docs.py`;
-- exact-head CI п©п╣я─п╣п╢ merge.
+- exact-head CI перед merge.
 
-п²п╣ я─п╬п╠п╦я┌п╦ performance claims, п╫п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦ swappiness, zram size/compressor, zswap, governor п╟п╠п╬ power limits. Benchmark workload п╥п╟п©я┐я│п╨п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ я▐п╡п╫п╬я▌ CLI-п╨п╬п╪п╟п╫п╢п╬я▌, п╫п╣ п╥ preflight.
+Не робити performance claims, не зм╕нювати swappiness, zram size/compressor, zswap, governor або power limits. Benchmark workload запуска╓ться лише явною CLI-командою, не з preflight.

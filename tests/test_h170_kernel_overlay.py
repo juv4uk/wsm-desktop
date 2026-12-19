@@ -87,7 +87,7 @@ class H170LinuxLibreOverlayTests(unittest.TestCase):
     def test_documentation_keeps_runtime_and_compute_claims_unproven(self) -> None:
         text = MATRIX.read_text(encoding="utf-8").lower()
         self.assertIn("linux-libre-h170", text)
-        self.assertIn("п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄", text)
+        self.assertIn("не доводить", text)
         self.assertIn("fecs", text)
 
     def test_the_package_describes_itself_rather_than_inheriting_upstream_text(self) -> None:

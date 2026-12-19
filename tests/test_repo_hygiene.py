@@ -218,7 +218,7 @@ class DecisionStatusTests(unittest.TestCase):
             if "instal" not in text.lower()[:400]:
                 continue
             head = text[:600].lower()
-            if "я│я┌п╟я┌я┐я│: п©я─п╦п╧п╫я▐я┌п╬" in head or "status: accepted" in head:
+            if "статус: прийнято" in head or "status: accepted" in head:
                 accepted.append(path.name)
         self.assertLessEqual(
             len(accepted), 1,

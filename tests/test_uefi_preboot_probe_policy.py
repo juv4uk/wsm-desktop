@@ -16,9 +16,9 @@ class UefiPrebootProbePolicyTests(unittest.TestCase):
         cls.lower = cls.text.casefold()
 
     def test_existing_wsm_os_code_is_not_declared_safe_to_copy(self) -> None:
-        self.assertIn("п╫п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦", self.lower)
-        self.assertIn("п╡п╩п╟я│п╫я┐ я┌п╣п╨я│я┌п╬п╡я┐ п╩я√я├п╣п╫п╥я√я▌", self.lower)
-        self.assertIn("п╡п╬п╩я▄п╫п╬я│я┌я√", self.lower)
+        self.assertIn("не переносити", self.lower)
+        self.assertIn("власну текстову л╕ценз╕ю", self.lower)
+        self.assertIn("вольност╕", self.lower)
         self.assertIn("12b36c0d17e13b8cd2bb7999f82ac2511d30ea8e", self.text)
         self.assertIn("477dad9c9dd9731a94707168f72e2271b9919fd5", self.text)
         self.assertIn("ab194e332ddecf06ff1b28b8cb88f1c30de25ba9", self.text)
@@ -27,7 +27,7 @@ class UefiPrebootProbePolicyTests(unittest.TestCase):
         self.assertIn("wrmsr", self.lower)
         self.assertIn("ia32_bios_sign_id", self.lower)
         self.assertIn("strict read-only", self.lower)
-        self.assertIn("я├п╣ п╫п╣ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╫п╬п╡п╬пЁп╬ microcode", self.lower)
+        self.assertIn("це не завантаження нового microcode", self.lower)
 
     def test_raw_addresses_and_unique_inventory_identifiers_are_excluded(self) -> None:
         for value in (
@@ -37,20 +37,20 @@ class UefiPrebootProbePolicyTests(unittest.TestCase):
             "uuid",
             "asset tags",
             "raw tables",
-            "я└я√п╥п╦я┤п╫я√ п╟п╢я─п╣я│п╦",
+            "ф╕зичн╕ адреси",
         ):
             with self.subTest(value=value):
                 self.assertIn(value.casefold(), self.lower)
 
     def test_gop_is_not_a_linux_drm_or_kms_functional_pass(self) -> None:
-        self.assertIn("gop п╫п╣ я■ linux display test", self.lower)
+        self.assertIn("gop не ╓ linux display test", self.lower)
         self.assertIn("drm/kms", self.lower)
-        self.assertIn("п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ linux drm/kms binding", self.lower)
+        self.assertIn("не доводить linux drm/kms binding", self.lower)
         self.assertIn("setmode", self.lower)
 
     def test_memory_map_is_a_preboot_snapshot_not_linux_runtime_memory(self) -> None:
         self.assertIn("getmemorymap()", self.lower)
-        self.assertIn("п╢п╬ exitbootservices()", self.lower)
+        self.assertIn("до exitbootservices()", self.lower)
         self.assertIn("mapkey", self.lower)
         self.assertIn("linux memavailable", self.lower)
 
@@ -59,21 +59,21 @@ class UefiPrebootProbePolicyTests(unittest.TestCase):
         self.assertIn("physical-uefi", self.lower)
         self.assertIn("128 mib", self.lower)
         self.assertIn("115200", self.lower)
-        self.assertIn("30 я│п╣п╨я┐п╫п╢", self.lower)
+        self.assertIn("30 секунд", self.lower)
 
     def test_execution_provenance_is_not_self_asserted(self) -> None:
-        self.assertIn("п╫п╣ п╡п╦п╥п╫п╟я┤п╟я■я┌я▄я│я▐ я│п╟п╪п╦п╪ efi application", self.lower)
+        self.assertIn("не визнача╓ться самим efi application", self.lower)
         self.assertIn("capture harness", self.lower)
-        self.assertIn("п╫п╣ п╡п╦п╡п╬п╢п╦я┌п╦ п╧п╬пЁп╬ п╥ cpuid", self.lower)
+        self.assertIn("не виводити його з cpuid", self.lower)
         self.assertIn("physical-uefi", self.lower)
 
     def test_memory_map_is_not_in_the_first_m0_scope(self) -> None:
-        self.assertIn("п╫п╣ п╡я┘п╬п╢п╦я┌я▄ я┐ п©п╣я─я┬п╦п╧ m0", self.lower)
+        self.assertIn("не входить у перший m0", self.lower)
         self.assertIn("allocation", self.lower)
 
     def test_production_schema_is_not_modified_silently(self) -> None:
         self.assertIn("schema v1.0.0", self.lower)
-        self.assertIn("п╬п╨я─п╣п╪п╦п╧ pre-boot evidence envelope", self.lower)
+        self.assertIn("окремий pre-boot evidence envelope", self.lower)
         self.assertIn("#5", self.lower)
 
 

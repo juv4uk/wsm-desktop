@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ĞŸĞ¾Ğ´Ñ–Ñ”Ğ²Ğ¸Ğ¹ ÑĞ°Ğ¼Ğ¾Ñ‚ĞµÑÑ‚ Ğ²Ñ–ĞºĞ¾Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ñ€ĞµĞ´Ğ°ĞºÑ‚Ğ¾Ñ€Ğ°: ĞºĞ»Ğ°Ğ²Ñ–Ğ°Ñ‚ÑƒÑ€Ğ°, Ğ²Ğ¸Ğ´Ñ–Ğ»ĞµĞ½Ğ½Ñ, ÑĞºĞ°ÑÑƒĞ²Ğ°Ğ½Ğ½Ñ Ğ¹ Ğ·Ğ±ĞµÑ€ĞµĞ¶ĞµĞ½Ğ½Ñ. }
+{ ğÏÄ¦¤×ÉÊ ÓÁÍÏÔÅÓÔ ×¦ËÏÎÎÏÇÏ ÒÅÄÁËÔÏÒÁ: ËÌÁ×¦ÁÔÕÒÁ, ×ÉÄ¦ÌÅÎÎÑ, ÓËÁÓÕ×ÁÎÎÑ Ê ÚÂÅÒÅÖÅÎÎÑ. }
 program vy_editor_selftest;
 
 {$mode objfpc}{$H+}
@@ -38,20 +38,20 @@ end;
 
 procedure TestPascalKeywordProjection;
 begin
-  Check(EditorTokenIsKeyword('begin'), 'Ğ¿Ñ–Ğ´ÑĞ²Ñ–Ñ‡ÑƒĞ²Ğ°Ğ½Ğ½Ñ Ğ·Ğ±ĞµÑ€Ñ–Ğ³Ğ°Ñ” ĞºĞ»ÑÑ‡Ğ¾Ğ²Ğµ ÑĞ»Ğ¾Ğ²Ğ¾ FPC');
-  Check(EditorTokenIsKeyword('program'), 'Ğ¿Ñ–Ğ´ÑĞ²Ñ–Ñ‡ÑƒĞ²Ğ°Ğ½Ğ½Ñ Ğ·Ğ±ĞµÑ€Ñ–Ğ³Ğ°Ñ” program');
-  Check(EditorTokenIsKeyword('Ğ¿Ğ¾Ñ‡Ğ°Ñ‚Ğ¾Ğº'), 'ÑƒĞºÑ€Ğ°Ñ—Ğ½ÑÑŒĞºĞµ Ğ¿Ğ¾Ñ‡Ğ°Ñ‚Ğ¾Ğº Ñ€Ğ¾Ğ·Ğ¿Ñ–Ğ·Ğ½Ğ°Ñ”Ñ‚ÑŒÑÑ');
-  Check(EditorTokenIsKeyword('ĞŸĞ ĞĞ“Ğ ĞĞœĞ'), 'ÑƒĞºÑ€Ğ°Ñ—Ğ½ÑÑŒĞºÑ– ĞºĞ»ÑÑ‡Ğ¾Ğ²Ñ– ÑĞ»Ğ¾Ğ²Ğ° Ğ½Ğµ Ñ‡ÑƒÑ‚Ğ»Ğ¸Ğ²Ñ– Ğ´Ğ¾ Ñ€ĞµĞ³Ñ–ÑÑ‚Ñ€Ñƒ');
-  Check(EditorTokenIsKeyword('Ğ—ĞœĞ†ĞĞĞ†'), 'ĞºĞ¸Ñ€Ğ¸Ğ»Ğ¸Ñ‡Ğ½Ğ¸Ğ¹ Ğ† ĞºĞ¾Ñ€ĞµĞºÑ‚Ğ½Ğ¾ Ğ·Ğ²Ğ¾Ğ´Ğ¸Ñ‚ÑŒÑÑ Ğ´Ğ¾ Ğ½Ğ¸Ğ¶Ğ½ÑŒĞ¾Ğ³Ğ¾ Ñ€ĞµĞ³Ñ–ÑÑ‚Ñ€Ñƒ');
-  Check(EditorTokenIsKeyword('Ğ¤Ğ£ĞĞšĞ¦Ğ†Ğ¯'), 'ÑƒĞºÑ€Ğ°Ñ—Ğ½ÑÑŒĞºĞ° Ñ„ÑƒĞ½ĞºÑ†Ñ–Ñ Ñ€Ğ¾Ğ·Ğ¿Ñ–Ğ·Ğ½Ğ°Ñ”Ñ‚ÑŒÑÑ');
-  Check(EditorTokenIsKeyword('ĞšĞ†ĞĞ•Ğ¦Ğ¬'), 'ĞºĞ¸Ñ€Ğ¸Ğ»Ğ¸Ñ‡Ğ½Ñ– Ğ²ĞµĞ»Ğ¸ĞºÑ– Ğ»Ñ–Ñ‚ĞµÑ€Ğ¸ ĞºĞ¾Ñ€ĞµĞºÑ‚Ğ½Ğ¾ Ğ·Ğ²Ğ¾Ğ´ÑÑ‚ÑŒÑÑ');
-  Check(EditorTokenIsKeyword('Ğ²Ğ½Ğ¸Ğ·'), 'Ğ¿ĞµÑ€ÑˆĞ° Ñ‡Ğ°ÑÑ‚Ğ¸Ğ½Ğ° Ñ„Ñ€Ğ°Ğ·Ğ¸ Â«Ğ²Ğ½Ğ¸Ğ· Ğ´Ğ¾Â» Ğ¿Ñ–Ğ´ÑĞ²Ñ–Ñ‡ÑƒÑ”Ñ‚ÑŒÑÑ');
-  Check(EditorTokenIsKeyword('Ğ¹Ñ‚Ğ¸'), 'Ğ¿ĞµÑ€ÑˆĞ° Ñ‡Ğ°ÑÑ‚Ğ¸Ğ½Ğ° Ñ„Ñ€Ğ°Ğ·Ğ¸ Â«Ğ¹Ñ‚Ğ¸ Ğ´Ğ¾Â» Ğ¿Ñ–Ğ´ÑĞ²Ñ–Ñ‡ÑƒÑ”Ñ‚ÑŒÑÑ');
-  Check(EditorTokenIsKeyword('Ğ”Ğ'), 'Ğ´Ñ€ÑƒĞ³Ğ° Ñ‡Ğ°ÑÑ‚Ğ¸Ğ½Ğ° ALGO-Ñ„Ñ€Ğ°Ğ·Ğ¸ Ñ€Ğ¾Ğ·Ğ¿Ñ–Ğ·Ğ½Ğ°Ñ”Ñ‚ÑŒÑÑ');
-  Check(not EditorTokenIsKeyword('Ğ¿Ğ¾Ñ‡Ğ°Ñ‚Ğ¾Ğº_Ğ´Ğ°Ğ½Ğ¸Ñ…'),
-    'Ğ¿Ñ–Ğ´Ñ€ÑĞ´Ğ¾Ğº ÑƒĞºÑ€Ğ°Ñ—Ğ½ÑÑŒĞºĞ¾Ğ³Ğ¾ ĞºĞ»ÑÑ‡Ğ¾Ğ²Ğ¾Ğ³Ğ¾ ÑĞ»Ğ¾Ğ²Ğ° Ğ½Ğµ Ğ¿Ñ–Ğ´ÑĞ²Ñ–Ñ‡ÑƒÑ”Ñ‚ÑŒÑÑ');
-  Check(not EditorTokenIsKeyword('Ğ¼Ñ–Ğ¹Ğ¿Ğ¾Ñ‡Ğ°Ñ‚Ğ¾Ğº'),
-    'ĞºĞ»ÑÑ‡Ğ¾Ğ²Ğµ ÑĞ»Ğ¾Ğ²Ğ¾ Ğ²ÑĞµÑ€ĞµĞ´Ğ¸Ğ½Ñ– Ñ–Ğ¼ĞµĞ½Ñ– Ğ½Ğµ Ğ¿Ñ–Ğ´ÑĞ²Ñ–Ñ‡ÑƒÑ”Ñ‚ÑŒÑÑ');
+  Check(EditorTokenIsKeyword('begin'), 'Ğ¦ÄÓ×¦ŞÕ×ÁÎÎÑ ÚÂÅÒ¦ÇÁ¤ ËÌÀŞÏ×Å ÓÌÏ×Ï FPC');
+  Check(EditorTokenIsKeyword('program'), 'Ğ¦ÄÓ×¦ŞÕ×ÁÎÎÑ ÚÂÅÒ¦ÇÁ¤ program');
+  Check(EditorTokenIsKeyword('ĞÏŞÁÔÏË'), 'ÕËÒÁ§ÎÓØËÅ ĞÏŞÁÔÏË ÒÏÚĞ¦ÚÎÁ¤ÔØÓÑ');
+  Check(EditorTokenIsKeyword('ğòïçòáíá'), 'ÕËÒÁ§ÎÓØË¦ ËÌÀŞÏ×¦ ÓÌÏ×Á ÎÅ ŞÕÔÌÉ×¦ ÄÏ ÒÅÇ¦ÓÔÒÕ');
+  Check(EditorTokenIsKeyword('úí¶îî¶'), 'ËÉÒÉÌÉŞÎÉÊ ¶ ËÏÒÅËÔÎÏ Ú×ÏÄÉÔØÓÑ ÄÏ ÎÉÖÎØÏÇÏ ÒÅÇ¦ÓÔÒÕ');
+  Check(EditorTokenIsKeyword('æõîëã¶ñ'), 'ÕËÒÁ§ÎÓØËÁ ÆÕÎËÃ¦Ñ ÒÏÚĞ¦ÚÎÁ¤ÔØÓÑ');
+  Check(EditorTokenIsKeyword('ë¶îåãø'), 'ËÉÒÉÌÉŞÎ¦ ×ÅÌÉË¦ Ì¦ÔÅÒÉ ËÏÒÅËÔÎÏ Ú×ÏÄÑÔØÓÑ');
+  Check(EditorTokenIsKeyword('×ÎÉÚ'), 'ĞÅÒÛÁ ŞÁÓÔÉÎÁ ÆÒÁÚÉ ~×ÎÉÚ ÄÏ~ Ğ¦ÄÓ×¦ŞÕ¤ÔØÓÑ');
+  Check(EditorTokenIsKeyword('ÊÔÉ'), 'ĞÅÒÛÁ ŞÁÓÔÉÎÁ ÆÒÁÚÉ ~ÊÔÉ ÄÏ~ Ğ¦ÄÓ×¦ŞÕ¤ÔØÓÑ');
+  Check(EditorTokenIsKeyword('äï'), 'ÄÒÕÇÁ ŞÁÓÔÉÎÁ ALGO-ÆÒÁÚÉ ÒÏÚĞ¦ÚÎÁ¤ÔØÓÑ');
+  Check(not EditorTokenIsKeyword('ĞÏŞÁÔÏË_ÄÁÎÉÈ'),
+    'Ğ¦ÄÒÑÄÏË ÕËÒÁ§ÎÓØËÏÇÏ ËÌÀŞÏ×ÏÇÏ ÓÌÏ×Á ÎÅ Ğ¦ÄÓ×¦ŞÕ¤ÔØÓÑ');
+  Check(not EditorTokenIsKeyword('Í¦ÊĞÏŞÁÔÏË'),
+    'ËÌÀŞÏ×Å ÓÌÏ×Ï ×ÓÅÒÅÄÉÎ¦ ¦ÍÅÎ¦ ÎÅ Ğ¦ÄÓ×¦ŞÕ¤ÔØÓÑ');
 end;
 
 begin
@@ -61,16 +61,16 @@ begin
   WmInit(Wm, 480, 270);
   SetLength(Damage, 0);
   EditorHostBind;
-  Check(not EditorRequestOpen(Wm, '', Damage), 'Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ–Ğ¹ ÑˆĞ»ÑÑ… Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ');
-  WmAdd(Wm, 12, 12, 80, 40, 3, 'Ğ”ĞµĞ¼Ğ¾ Â«ĞŸÑ€Ğ¾ ÑĞ¸ÑÑ‚ĞµĞ¼ÑƒÂ»', AppEditor);
-  Check(not EditorIsActive(Wm), 'Ñ–Ğ½ÑˆĞµ Ğ²Ñ–ĞºĞ½Ğ¾ Ğ· AppEditor Ğ½Ğµ Ñ” Ñ€ĞµĞ´Ğ°ĞºÑ‚Ğ¾Ñ€Ğ¾Ğ¼');
+  Check(not EditorRequestOpen(Wm, '', Damage), 'ĞÏÒÏÖÎ¦Ê ÛÌÑÈ ×¦ÄÈÉÌÑ¤ÔØÓÑ');
+  WmAdd(Wm, 12, 12, 80, 40, 3, 'äÅÍÏ ~ğÒÏ ÓÉÓÔÅÍÕ~', AppEditor);
+  Check(not EditorIsActive(Wm), '¦ÎÛÅ ×¦ËÎÏ Ú AppEditor ÎÅ ¤ ÒÅÄÁËÔÏÒÏÍ');
 
   EditorOpenMemory(Wm, '', '', Damage);
-  Check(EditorIsActive(Wm), 'Ğ²Ğ»Ğ°ÑĞ½Ğ° ĞºĞ»Ñ–Ñ‚Ğ¸Ğ½ĞºĞ¾Ğ²Ğ° Ğ¿Ğ¾Ğ²ĞµÑ€Ñ…Ğ½Ñ Ğ²Ğ¸Ğ·Ğ½Ğ°Ñ‡Ğ°Ñ” Ñ€ĞµĞ´Ğ°ĞºÑ‚Ğ¾Ñ€');
-  Check(WmFindApp(Wm, AppEditor) >= 0, 'Ñ€ĞµĞ´Ğ°ĞºÑ‚Ğ¾Ñ€ Ğ²Ñ–Ğ´ĞºÑ€Ğ¸Ğ²Ğ°Ñ” ÑĞ¸ÑÑ‚ĞµĞ¼Ğ½Ğµ Ğ²Ñ–ĞºĞ½Ğ¾');
+  Check(EditorIsActive(Wm), '×ÌÁÓÎÁ ËÌ¦ÔÉÎËÏ×Á ĞÏ×ÅÒÈÎÑ ×ÉÚÎÁŞÁ¤ ÒÅÄÁËÔÏÒ');
+  Check(WmFindApp(Wm, AppEditor) >= 0, 'ÒÅÄÁËÔÏÒ ×¦ÄËÒÉ×Á¤ ÓÉÓÔÅÍÎÅ ×¦ËÎÏ');
   EditorOpenMemory(Wm, 'demo.pas',
     'program Demo;'#10'var'#10'  Total: Integer;'#10'begin'#10+
-    '  Total := 42; // Ğ¿Ñ€Ğ¸ĞºĞ»Ğ°Ğ´'#10'end.'#10, Damage);
+    '  Total := 42; // ĞÒÉËÌÁÄ'#10'end.'#10, Damage);
   FrameInit(F, Wm.ScreenW, Wm.ScreenH);
   WmPaintAll(Wm, F);
   if DirectoryExists('ui/build') then
@@ -79,65 +79,65 @@ begin
     SnapshotPath := 'build/editor-window.pbm';
   DeleteFile(SnapshotPath);
   Err := WritePbm(F, SnapshotPath);
-  Check(Err = '', '1-Ğ±Ñ–Ñ‚Ğ½Ğ¸Ğ¹ Ğ·Ğ½Ñ–Ğ¼Ğ¾Ğº Ğ²Ñ–ĞºĞ½Ğ° Ñ€ĞµĞ´Ğ°ĞºÑ‚Ğ¾Ñ€Ğ° ÑÑ‚Ğ²Ğ¾Ñ€ĞµĞ½Ğ¾');
+  Check(Err = '', '1-Â¦ÔÎÉÊ ÚÎ¦ÍÏË ×¦ËÎÁ ÒÅÄÁËÔÏÒÁ ÓÔ×ÏÒÅÎÏ');
   EditorOpenMemory(Wm, '', '', Damage);
   Key(Ord('b'), 0);
   Key(Ord('e'), 0);
   Key(Ord('g'), 0);
   Key(Ord('i'), 0);
   Key(Ord('n'), 0);
-  Check(EditGetText(EditorBuffer^) = 'begin', 'ĞºĞ»Ğ°Ğ²Ñ–Ğ°Ñ‚ÑƒÑ€Ğ½Ñ– Ğ¿Ğ¾Ğ´Ñ–Ñ— Ğ²ÑÑ‚Ğ°Ğ²Ğ»ÑÑÑ‚ÑŒ Ñ‚ĞµĞºÑÑ‚');
+  Check(EditGetText(EditorBuffer^) = 'begin', 'ËÌÁ×¦ÁÔÕÒÎ¦ ĞÏÄ¦§ ×ÓÔÁ×ÌÑÀÔØ ÔÅËÓÔ');
   Key(kLeft, modShift);
   Key(kLeft, modShift);
-  Check(EditHasSelection(EditorBuffer^), 'Shift+ÑÑ‚Ñ€Ñ–Ğ»ĞºĞ° ÑÑ‚Ğ²Ğ¾Ñ€ÑÑ” Ğ²Ğ¸Ğ´Ñ–Ğ»ĞµĞ½Ğ½Ñ');
+  Check(EditHasSelection(EditorBuffer^), 'Shift+ÓÔÒ¦ÌËÁ ÓÔ×ÏÒÀ¤ ×ÉÄ¦ÌÅÎÎÑ');
   Key(Ord('x'), 0);
-  Check(EditGetText(EditorBuffer^) = 'begx', 'Ğ½Ğ°Ğ±Ñ–Ñ€ Ğ·Ğ°Ğ¼Ñ–Ğ½ÑÑ” Ğ²Ğ¸Ğ´Ñ–Ğ»ĞµĞ½Ğ¸Ğ¹ Ğ¿Ñ€Ğ¾Ğ¼Ñ–Ğ¶Ğ¾Ğº');
+  Check(EditGetText(EditorBuffer^) = 'begx', 'ÎÁÂ¦Ò ÚÁÍ¦ÎÀ¤ ×ÉÄ¦ÌÅÎÉÊ ĞÒÏÍ¦ÖÏË');
   EditorCommand(Wm, EditorCmdUndo, Damage);
-  Check(EditGetText(EditorBuffer^) = 'begin', 'undo Ğ²Ñ–Ğ´Ğ½Ğ¾Ğ²Ğ»ÑÑ” Ğ²Ğ¸Ğ´Ñ–Ğ»ĞµĞ½Ğ¸Ğ¹ Ñ‚ĞµĞºÑÑ‚');
+  Check(EditGetText(EditorBuffer^) = 'begin', 'undo ×¦ÄÎÏ×ÌÀ¤ ×ÉÄ¦ÌÅÎÉÊ ÔÅËÓÔ');
   EditorCommand(Wm, EditorCmdSelectAll, Damage);
   Key(Ord('x'), 0);
-  Check(EditGetText(EditorBuffer^) = 'x', 'Ctrl+A Ñ‚Ğ° Ğ½Ğ°Ğ±Ñ–Ñ€ Ğ·Ğ°Ğ¼Ñ–Ğ½ÑÑÑ‚ÑŒ Ğ´Ğ¾ĞºÑƒĞ¼ĞµĞ½Ñ‚');
+  Check(EditGetText(EditorBuffer^) = 'x', 'Ctrl+A ÔÁ ÎÁÂ¦Ò ÚÁÍ¦ÎÀÀÔØ ÄÏËÕÍÅÎÔ');
   EditorCommand(Wm, EditorCmdUndo, Damage);
-  Check(EditGetText(EditorBuffer^) = 'begin', 'undo Ğ¿Ğ¾Ğ²ĞµÑ€Ñ‚Ğ°Ñ” Ğ´Ğ¾ĞºÑƒĞ¼ĞµĞ½Ñ‚');
+  Check(EditGetText(EditorBuffer^) = 'begin', 'undo ĞÏ×ÅÒÔÁ¤ ÄÏËÕÍÅÎÔ');
 
-  { Ğ¡ĞºĞ°ÑÑƒĞ²Ğ°Ğ½Ğ½Ñ Ğ¹ Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€ Ğ¼Ğ°ÑÑ‚ÑŒ Ğ½Ğ°Ğ·Ğ¸Ğ²Ğ°Ñ‚Ğ¸ ÑĞ²Ñ–Ğ¹ Ğ¿Ñ–Ğ´ÑÑƒĞ¼Ğ¾Ğº. Ğ Ğ°Ğ½Ñ–ÑˆĞµ Ñ€ĞµĞ·ÑƒĞ»ÑŒÑ‚Ğ°Ñ‚
-    EditUndo/EditRedo Ğ²Ñ–Ğ´ĞºĞ¸Ğ´Ğ°Ğ²ÑÑ, Ñ– Ctrl+Z Ğ½Ğ° Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ–Ğ¹ Ñ–ÑÑ‚Ğ¾Ñ€Ñ–Ñ— Ğ´Ğ°Ğ²Ğ°Ğ²
-    Ğ¿Ğ¾Ğ²Ğ½Ñƒ Ñ‚Ğ¸ÑˆÑƒ â€” Ğ»ÑĞ´Ğ¸Ğ½Ğ° Ğ½Ğµ Ğ·Ğ½Ğ°Ğ»Ğ°, Ñ‡Ğ¸ Ğ½Ğ°Ñ‚Ğ¸ÑĞ½ÑƒĞ»Ğ° Ğ²Ğ·Ğ°Ğ³Ğ°Ğ»Ñ–. }
-  { Ğ¡Ğ¿ÑƒÑÑ‚Ğ¾ÑˆÑƒÑ”Ğ¼Ğ¾ Ñ–ÑÑ‚Ğ¾Ñ€Ñ–Ñ: Ğ´Ğ¾ĞºĞ¸ ÑĞºĞ°ÑÑƒĞ²Ğ°Ğ½Ğ½Ñ Ğ½Ğµ ÑĞºĞ°Ğ¶Ğµ, Ñ‰Ğ¾ Ñ€Ğ¾Ğ±Ğ¸Ñ‚Ğ¸ Ğ½Ñ–Ñ‡Ğ¾Ğ³Ğ¾. }
+  { óËÁÓÕ×ÁÎÎÑ Ê ĞÏ×ÔÏÒ ÍÁÀÔØ ÎÁÚÉ×ÁÔÉ Ó×¦Ê Ğ¦ÄÓÕÍÏË. òÁÎ¦ÛÅ ÒÅÚÕÌØÔÁÔ
+    EditUndo/EditRedo ×¦ÄËÉÄÁ×ÓÑ, ¦ Ctrl+Z ÎÁ ĞÏÒÏÖÎ¦Ê ¦ÓÔÏÒ¦§ ÄÁ×Á×
+    ĞÏ×ÎÕ ÔÉÛÕ - ÌÀÄÉÎÁ ÎÅ ÚÎÁÌÁ, ŞÉ ÎÁÔÉÓÎÕÌÁ ×ÚÁÇÁÌ¦. }
+  { óĞÕÓÔÏÛÕ¤ÍÏ ¦ÓÔÏÒ¦À: ÄÏËÉ ÓËÁÓÕ×ÁÎÎÑ ÎÅ ÓËÁÖÅ, İÏ ÒÏÂÉÔÉ Î¦ŞÏÇÏ. }
   for I := 1 to 20 do
     EditorCommand(Wm, EditorCmdUndo, Damage);
-  Check(Pos('Ğ½Ñ–Ñ‡Ğ¾Ğ³Ğ¾', EditorStatusText) > 0,
-    'Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ” ÑĞºĞ°ÑÑƒĞ²Ğ°Ğ½Ğ½Ñ Ğ½Ğ°Ğ·Ğ¸Ğ²Ğ°Ñ” Ğ¿Ñ€Ğ¸Ñ‡Ğ¸Ğ½Ñƒ');
+  Check(Pos('Î¦ŞÏÇÏ', EditorStatusText) > 0,
+    'ĞÏÒÏÖÎ¤ ÓËÁÓÕ×ÁÎÎÑ ÎÁÚÉ×Á¤ ĞÒÉŞÉÎÕ');
   EditorCommand(Wm, EditorCmdRedo, Damage);
-  Check(Pos('ĞŸĞ¾Ğ²Ñ‚Ğ¾Ñ€ĞµĞ½Ğ¾', EditorStatusText) > 0,
-    'ÑƒÑĞ¿Ñ–ÑˆĞ½Ğ¸Ğ¹ Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€ ĞºĞ°Ğ¶Ğµ Ğ¿Ñ€Ğ¾ Ñ†Ğµ');
+  Check(Pos('ğÏ×ÔÏÒÅÎÏ', EditorStatusText) > 0,
+    'ÕÓĞ¦ÛÎÉÊ ĞÏ×ÔÏÒ ËÁÖÅ ĞÒÏ ÃÅ');
   for I := 1 to 20 do
     EditorCommand(Wm, EditorCmdRedo, Damage);
-  Check(Pos('Ğ½Ñ–Ñ‡Ğ¾Ğ³Ğ¾', EditorStatusText) > 0,
-    'Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ–Ğ¹ Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€ Ğ½Ğ°Ğ·Ğ¸Ğ²Ğ°Ñ” Ğ¿Ñ€Ğ¸Ñ‡Ğ¸Ğ½Ñƒ');
+  Check(Pos('Î¦ŞÏÇÏ', EditorStatusText) > 0,
+    'ĞÏÒÏÖÎ¦Ê ĞÏ×ÔÏÒ ÎÁÚÉ×Á¤ ĞÒÉŞÉÎÕ');
 
   Path := IncludeTrailingPathDelimiter(GetTempDir(False)) +
     'vy-editor-' + IntToStr(GetTickCount64) + '.pas';
   B := EditorBuffer;
   EditSetText(B^, 'unit Demo;'#10'begin'#10'end.'#10);
   Err := EditSaveFile(Path, B^);
-  Check(Err = '', 'host ÑÑ‚Ğ²Ğ¾Ñ€ÑÑ” Ñ„Ğ°Ğ¹Ğ» Ğ°Ñ‚Ğ¾Ğ¼Ğ°Ñ€Ğ½Ğ¸Ğ¼ Ğ·Ğ°Ğ¿Ğ¸ÑĞ¾Ğ¼');
-  Check(EditorRequestOpen(Wm, Path, Damage), 'Ñ€ĞµĞ´Ğ°ĞºÑ‚Ğ¾Ñ€ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” Pascal-Ñ„Ğ°Ğ¹Ğ»');
+  Check(Err = '', 'host ÓÔ×ÏÒÀ¤ ÆÁÊÌ ÁÔÏÍÁÒÎÉÍ ÚÁĞÉÓÏÍ');
+  Check(EditorRequestOpen(Wm, Path, Damage), 'ÒÅÄÁËÔÏÒ ĞÒÉÊÍÁ¤ Pascal-ÆÁÊÌ');
   EditorPump(Wm, Damage);
-  Check(EditGetText(B^) = 'unit Demo;'#10'begin'#10'end.'#10, 'host Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ğ² Ğ²Ñ–Ğ´ĞºÑ€Ğ¸Ñ‚Ñ‚Ñ Ñ„Ğ°Ğ¹Ğ»Ğ°');
+  Check(EditGetText(B^) = 'unit Demo;'#10'begin'#10'end.'#10, 'host ÚÁ×ÅÒÛÉ× ×¦ÄËÒÉÔÔÑ ÆÁÊÌÁ');
   Key(Ord('x'), 0);
   EditorRequestSave;
   EditorPump(Wm, Damage);
-  Check(not EditModified(B^), 'Save Ğ¿Ğ¾Ğ·Ğ½Ğ°Ñ‡Ğ°Ñ” Ğ±ÑƒÑ„ĞµÑ€ Ğ½ĞµĞ·Ğ¼Ñ–Ğ½ĞµĞ½Ğ¸Ğ¼');
+  Check(not EditModified(B^), 'Save ĞÏÚÎÁŞÁ¤ ÂÕÆÅÒ ÎÅÚÍ¦ÎÅÎÉÍ');
   EditInit(Verify);
   Err := EditLoadFile(Path, Verify);
   Check((Err = '') and (Pos('xunit Demo;', EditGetText(Verify)) = 1),
-    'Ğ·Ğ±ĞµÑ€ĞµĞ¶ĞµĞ½Ğ¸Ğ¹ Ñ„Ğ°Ğ¹Ğ» Ñ‡Ğ¸Ñ‚Ğ°Ñ”Ñ‚ÑŒÑÑ Ğ½Ğ°Ğ·Ğ°Ğ´');
+    'ÚÂÅÒÅÖÅÎÉÊ ÆÁÊÌ ŞÉÔÁ¤ÔØÓÑ ÎÁÚÁÄ');
   DeleteFile(Path);
 
   Check(EditorSupportsPath('src/unit.pas') and EditorSupportsPath('main.lpr') and
-        not EditorSupportsPath('notes.txt'), 'Ñ„Ñ–Ğ»ÑŒÑ‚Ñ€ Ñ‚Ğ¸Ğ¿Ñ–Ğ² Ñ„Ğ°Ğ¹Ğ»Ñ–Ğ²');
-  WriteLn('Ğ¿ĞµÑ€ĞµĞ²Ñ–Ñ€Ğ¾Ğº: ', Checks, ', Ğ¿Ğ¾Ğ¼Ğ¸Ğ»Ğ¾Ğº: ', Failed);
+        not EditorSupportsPath('notes.txt'), 'Æ¦ÌØÔÒ ÔÉĞ¦× ÆÁÊÌ¦×');
+  WriteLn('ĞÅÒÅ×¦ÒÏË: ', Checks, ', ĞÏÍÉÌÏË: ', Failed);
   if Failed > 0 then
     Halt(1);
 end.
