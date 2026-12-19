@@ -191,20 +191,20 @@ begin
     коротке замикання. }
   LexerInit(L, '{$S-}{$C-}{$B-}A', 16);
   Token := LexerNext(L);
-  Check('{$S-}{$C-}{$B-} гасяться, ім''я далі читається',
+  Check('{$S-}{$C-}{$B-} ��������, ��''� ��̦ ���������',
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 15) and (Token.Length = 1));
 
-  { Не кожен `{$X-}` безпечний: {$T-} міняє тип `@`, {$V-} — семантику
-    перевірок. Тихо їх приймати не можна, тому лексер відмовляє. }
+  { Unsupported switches must not silently change language semantics:
+    {$T-} changes typed @ semantics; {$V-} changes var-parameter checks. }
   LexerInit(L, '{$T-}A', 7);
   Token := LexerNext(L);
-  Check('{$T-} відхиляється (типізований @)',
+  Check('{$T-} צ����Ѥ���� (��Ц������� @)',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 
   LexerInit(L, '{$V-}A', 7);
   Token := LexerNext(L);
-  Check('{$V-} відхиляється (перевірки var-рядків)',
+  Check('{$V-} צ����Ѥ���� (����צ��� var-���˦�)',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 end;
 
