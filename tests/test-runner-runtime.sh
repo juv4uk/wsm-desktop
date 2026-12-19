@@ -98,6 +98,16 @@ make_fixture "$missing_fpc_lock"
 sed -i '/fpc-only-runner/d' "$missing_fpc_lock/.github/workflows/fpc-build.yml"
 expect_rejected "$missing_fpc_lock" "checkout job without the FPC-only runner lock"
 
+missing_inline_lock="$TMP/missing-inline-fpc-lock"
+make_fixture "$missing_inline_lock"
+cat >> "$missing_inline_lock/.github/workflows/fpc-build.yml" <<'YAML'
+  artifact:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "artifact job"
+YAML
+expect_rejected "$missing_inline_lock" "runner job without checkout or inline FPC-only path lock"
+
 apt_helper_python="$TMP/apt-helper-python"
 make_fixture "$apt_helper_python"
 printf '%s\\n' 'python3 -m unittest' > "$apt_helper_python/scripts/apt-drop-microsoft.sh"
