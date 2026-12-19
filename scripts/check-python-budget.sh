@@ -1,16 +1,16 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# п▒я▌п╢п╤п╣я┌ Python: п╨я√п╩я▄п╨я√я│я┌я▄ *.py я┐ я─п╣п©п╬п╥п╦я┌п╬я─я√я≈ п╩п╦я┬п╣ п╥п╪п╣п╫я┬я┐я■я┌я▄я│я▐ (я─я√я┬п╣п╫п╫я▐ п╡п╩п╟я│п╫п╦п╨п╟:
-# б╚п©п╬я┤п╦п╫п╟п╧ п╡п╦п╢п╟п╩я▐я┌п╦ п©я√я┌п╬п╫ п╥ п©я─п╬п╣п╨я┌я┐б╩; я√п╫я│я┌п╟п╩я▐я┌п╬я─ я√ я│п╦я│я┌п╣п╪п╫п╣ п╩п╦я┬п╣ п╫п╟ FPC).
-# п²п╬п╡п╬пЁп╬ Python п╫п╣ п╢п╬п╢п╟я■п╪п╬. п▓п╦п╢п╟п╩п╦п╡ я└п╟п╧п╩: п╥п╪п╣п╫я┬ я┤п╦я│п╩п╬ п╡ tools/python-budget.txt.
+# Бюджет Python: к╕льк╕сть *.py у репозитор╕╖ лише зменшу╓ться (р╕шення власника:
+# 'починай видаляти п╕тон з проекту'; ╕нсталятор ╕ системне лише на FPC).
+# Нового Python не дода╓мо. Видалив файл: зменш число в tools/python-budget.txt.
 set -eu
 budget=$(cat tools/python-budget.txt)
 count=$(git ls-files '*.py' | wc -l | tr -d ' ')
-echo "Python-я└п╟п╧п╩я√п╡: $count, п╠я▌п╢п╤п╣я┌: $budget"
+echo "Python-файл╕в: $count, бюджет: $budget"
 if [ "$count" -gt "$budget" ]; then
-  echo "::error::Python-я└п╟п╧п╩я√п╡ я│я┌п╟п╩п╬ п╠я√п╩я▄я┬п╣ п╥п╟ п╠я▌п╢п╤п╣я┌ ($count > $budget). п÷п╦я┬п╦ п╫п╟ FPC (tools/pascal) п╟п╠п╬ shell."
+  echo "::error::Python-файл╕в стало б╕льше за бюджет ($count > $budget). Пиши на FPC (tools/pascal) або shell."
   exit 1
 fi
 if [ "$count" -lt "$budget" ]; then
-  echo "::notice::Python п╡п╢п╟п╩п╬я│я▐ п╥п╪п╣п╫я┬п╦я┌п╦ ($count < $budget): п╥п╟п©п╦я┬п╦ $count я┐ tools/python-budget.txt"
+  echo "::notice::Python вдалося зменшити ($count < $budget): запиши $count у tools/python-budget.txt"
 fi

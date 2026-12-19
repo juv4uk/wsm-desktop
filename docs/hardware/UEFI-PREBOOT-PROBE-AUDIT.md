@@ -1,151 +1,151 @@
-# п░я┐п╢п╦я┌ п╠п╣п╥п©п╣я┤п╫п╬пЁп╬ UEFI pre-boot provider
+# Аудит безпечного UEFI pre-boot provider
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-п║я┌п╟я┌я┐я│: п╢п╬я│п╩я√п╢п╫п╦я├я▄п╨п╦п╧ п©я─п╬я┌п╬п╨п╬п╩, п╫п╣ я─п╣п╟п╩я√п╥п╟я├я√я▐ EFI application я√ п╫п╣ п╢п╬п╥п╡я√п╩ п╥п╪я√п╫я▌п╡п╟я┌п╦ report schema.
-п я─п╦я┌п╦я┤п╫п╦п╧ я┬п╩я▐я┘: **п╫я√** Б─■ п╢п╬я│п╩я√п╢п╤п╣п╫п╫я▐ п╫п╣ п╠п╩п╬п╨я┐я■ п©п╣я─я┬п╦п╧ preview-п╬п╠я─п╟п╥.
-п■п╟я┌п╟: 2026-11-25. п≈п╟п╢п╟я┤п╟: [#92](https://github.com/juv4uk/wsm-desktop/issues/92).
+Статус: досл╕дницький протокол, не реал╕зац╕я EFI application ╕ не дозв╕л зм╕нювати report schema.
+Критичний шлях: **н╕** - досл╕дження не блоку╓ перший preview-образ.
+Дата: 2026-11-25. Задача: [#92](https://github.com/juv4uk/wsm-desktop/issues/92).
 
-## п═я√я┬п╣п╫п╫я▐
+## Р╕шення
 
-п²п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦ wsm-os/probe/handoff-probe.c я┐ WSM Desktop я▐п╨ пЁп╬я┌п╬п╡п╦п╧ preflight-п╨п╬п╪п©п╬п╫п╣п╫я┌. п╕п╣ п╨п╬я─п╦я│п╫п╦п╧ п╢п╬я│п╩я√п╢п╫п╦я├я▄п╨п╦п╧ UEFI-п╥я─п╟п╥п╬п╨, п╟п╩п╣ п╡я√п╫ п╥п╠п╦я─п╟я■ п╥п╟п╧п╡п╦п╧ execution state, п╢я─я┐п╨я┐я■ я└я√п╥п╦я┤п╫я√ п╟п╢я─п╣я│п╦ я┌п╟ п╡п╦п╨п╬п╫я┐я■ WRMSR п©я√п╢ я┤п╟я│ я┤п╦я┌п╟п╫п╫я▐ microcode revision.
+Не переносити wsm-os/probe/handoff-probe.c у WSM Desktop як готовий preflight-компонент. Це корисний досл╕дницький UEFI-зразок, але в╕н збира╓ зайвий execution state, друку╓ ф╕зичн╕ адреси та викону╓ WRMSR п╕д час читання microcode revision.
 
-п═п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╦п╧ п╫п╟п©я─я▐п╪ Б─■ п╬п╨я─п╣п╪п╦п╧ п╪я√п╫я√п╪п╟п╩я▄п╫п╦п╧ UEFI application я√п╥ п╡я┐п╥я▄п╨п╦п╪ allowlist. п▓я√п╫ п╢п╬п©п╬п╡п╫я▌я■ Linux/sysfs collector, п╟п╩п╣ п╫п╣ п╥п╟п╪я√п╫я▌я■ п╢п╬п╨п╟п╥п╦ п©я─п╬ driver binding, runtime firmware, DRM/KMS п╟п╠п╬ я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫я┐ п©я─п╟я├п╣п╥п╢п╟я┌п╫я√я│я┌я▄.
+Рекомендований напрям - окремий м╕н╕мальний UEFI application ╕з вузьким allowlist. В╕н доповню╓ Linux/sysfs collector, але не зам╕ню╓ докази про driver binding, runtime firmware, DRM/KMS або функц╕ональну працездатн╕сть.
 
-п╕п╣п╧ п╟я┐п╢п╦я┌ п╫п╣ п╢п╬п╢п╟я■ EFI binary, п╫п╣ п╥п╪я√п╫я▌я■ hardware-report schema v1.0.0 я√ п╫п╣ п╡п╦п╨п╬п╫я┐я■ firmware/host operations.
+Цей аудит не дода╓ EFI binary, не зм╕ню╓ hardware-report schema v1.0.0 ╕ не викону╓ firmware/host operations.
 
-## п÷п╬я┘п╬п╢п╤п╣п╫п╫я▐ я┌п╟ п©п╬п╡я┌п╬я─п╫п╣ п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐
+## Походження та повторне використання
 
-пё juv4uk/wsm-os п╥п╫п╟п╧п╢п╣п╫п╬:
-- probe/handoff-probe.c Б─■ UEFI application, я┴п╬ я┤п╦я┌п╟я■ я│я┌п╟п╫ п╢п╬ ExitBootServices();
-- probe/build.sh Б─■ Clang target x86_64-unknown-windows я┌п╟ lld-link, п╥п╟пЁп╬п╩п╬п╡п╨п╦ gnu-efi п╠п╣п╥ runtime-п╠я√п╠п╩я√п╬я┌п╣п╨п╦;
-- probe/README.md Б─■ п╪п╣п╤я√ handoff, exit-boundary я┌п╟ physical-boot probes.
+У juv4uk/wsm-os знайдено:
+- probe/handoff-probe.c - UEFI application, що чита╓ стан до ExitBootServices();
+- probe/build.sh - Clang target x86_64-unknown-windows та lld-link, заголовки gnu-efi без runtime-б╕бл╕отеки;
+- probe/README.md - меж╕ handoff, exit-boundary та physical-boot probes.
 
-SHA я┐ issue #92 п╫п╣ я─п╣п╥п╬п╩п╡п╦я┌я▄я│я▐: 12b36c0d17e13b8cd2bb7999f82ac2511d30ea8e п©п╬п╡п╣я─я┌п╟я■ 404 п╡я√п╢ GitHub API. п╓п╟п╨я┌п╦я┤п╫п╟ я√я│я┌п╬я─я√я▐ я└п╟п╧п╩п╟:
-| Commit | п≈п╪я√п╫п╟ |
+SHA у issue #92 не резолвиться: 12b36c0d17e13b8cd2bb7999f82ac2511d30ea8e поверта╓ 404 в╕д GitHub API. Фактична ╕стор╕я файла:
+| Commit | Зм╕на |
 | --- | --- |
-| [477dad9c9dd9731a94707168f72e2271b9919fd5](https://github.com/juv4uk/wsm-os/commit/477dad9c9dd9731a94707168f72e2271b9919fd5) | п÷п╬я┤п╟я┌п╨п╬п╡п╦п╧ live UEFI handoff probe |
-| [ab194e332ddecf06ff1b28b8cb88f1c30de25ba9](https://github.com/juv4uk/wsm-os/commit/ab194e332ddecf06ff1b28b8cb88f1c30de25ba9) | п■п╬п╢п╟п╫п╬ п╡п╦п╪я√я─я▌п╡п╟п╫п╫я▐ TSC п©п╟я─п╬я▌ я┤п╦я┌п╟п╫я▄ |
+| [477dad9c9dd9731a94707168f72e2271b9919fd5](https://github.com/juv4uk/wsm-os/commit/477dad9c9dd9731a94707168f72e2271b9919fd5) | Початковий live UEFI handoff probe |
+| [ab194e332ddecf06ff1b28b8cb88f1c30de25ba9](https://github.com/juv4uk/wsm-os/commit/ab194e332ddecf06ff1b28b8cb88f1c30de25ba9) | Додано вим╕рювання TSC парою читань |
 
-п■п╤п╣я─п╣п╩п╟: [handoff-probe.c](https://github.com/juv4uk/wsm-os/blob/main/probe/handoff-probe.c), [probe README](https://github.com/juv4uk/wsm-os/blob/main/probe/README.md), [build.sh](https://github.com/juv4uk/wsm-os/blob/main/probe/build.sh).
+Джерела: [handoff-probe.c](https://github.com/juv4uk/wsm-os/blob/main/probe/handoff-probe.c), [probe README](https://github.com/juv4uk/wsm-os/blob/main/probe/README.md), [build.sh](https://github.com/juv4uk/wsm-os/blob/main/probe/build.sh).
 
-### п⌡я√я├п╣п╫п╥я√п╧п╫п╟ п╪п╣п╤п╟
+### Л╕ценз╕йна межа
 
-wsm-os п╪п╟я■ п╡п╩п╟я│п╫я┐ я┌п╣п╨я│я┌п╬п╡я┐ п╩я√я├п╣п╫п╥я√я▌ п▓п·п⌡п╛п²п·п║п╒п├. пё п©п╣я─п╣п╡я√я─п╣п╫п╬п╪я┐ handoff-probe.c п╫п╣п╪п╟я■ п╬п╨я─п╣п╪п╬пЁп╬ SPDX-я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╟ п╟п╠п╬ file-level grant, п╟п╩п╣ п╬п╠п╦п╢п╡п╟ я─п╣п©п╬п╥п╦я┌п╬я─я√я≈ п╫п╟п╩п╣п╤п╟я┌я▄ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐ п©я─п╟п╡п╬п╡п╩п╟я│п╫п╦п╨я┐ п╧ п©п╬я┬п╦я─я▌я▌я┌я▄я│я▐ п©я√п╢ п╬п╢п╫я√я■я▌ п╩я√я├п╣п╫п╥я√я■я▌ Б─■ [LICENSING.md](../../docs/LICENSING.md). п╒п╬п╪я┐ п©п╦я┌п╟п╫п╫я▐ я│я┐п╪я√я│п╫п╬я│я┌я√ п╩я√я├п╣п╫п╥я√п╧ п╪я√п╤ wsm-os я√ WSM Desktop п╥п╫я▐я┌п╬; п╩п╦я┬п╟я■я┌я▄я│я▐ я┌п╣я┘п╫я√я┤п╫п╣ я─я√я┬п╣п╫п╫я▐, я┤п╦ п╡п╟я─я┌п╬ п╡п╥п╟пЁп╟п╩я√ п©п╣я─п╣п╫п╬я│п╦я┌п╦ я├п╣п╧ probe (п╢п╦п╡. п╡п╦я│п╫п╬п╡п╬п╨ п╡п╦я┴п╣).
+wsm-os ма╓ власну текстову л╕ценз╕ю ВОЛЬНОСТ╤. У перев╕реному handoff-probe.c нема╓ окремого SPDX-╕дентиф╕катора або file-level grant, але обидва репозитор╕╖ належать тому самому правовласнику й поширюються п╕д одн╕╓ю л╕ценз╕╓ю - [LICENSING.md](../../docs/LICENSING.md). Тому питання сум╕сност╕ л╕ценз╕й м╕ж wsm-os ╕ WSM Desktop знято; лиша╓ться техн╕чне р╕шення, чи варто взагал╕ переносити цей probe (див. висновок вище).
 
-п╕п╣п╧ п╟я┐п╢п╦я┌ п╫п╣ п╨п╬п©я√я▌я■ п╡п╦я┘я√п╢п╫п╦п╧ п╨п╬п╢. п■п╩я▐ п╪п╟п╧п╠я┐я┌п╫я▄п╬я≈ я─п╣п╟п╩я√п╥п╟я├я√я≈ п©п╬я┌я─я√п╠п╫п╣ я▐п╡п╫п╣ я┐я┌п╬я┤п╫п╣п╫п╫я▐/п╢п╬п╥п╡я√п╩ п©я─п╟п╡п╬п╡п╩п╟я│п╫п╦п╨п╟ п╟п╠п╬ п╫п╣п╥п╟п╩п╣п╤п╫п╟ clean-room я─п╣п╟п╩я√п╥п╟я├я√я▐ п╥п╟ п©я┐п╠п╩я√я┤п╫п╬я▌ UEFI Specification. п²п╣ я─п╬п╠п╦я┌п╦ п╡п╦я│п╫п╬п╡п╬п╨ п©я─п╬ п╫п╣я│я┐п╪я√я│п╫я√я│я┌я▄ п╩я√я├п╣п╫п╥я√п╧ п╠п╣п╥ п╬п╨я─п╣п╪п╬пЁп╬ п©я─п╟п╡п╬п╡п╬пЁп╬ я─я√я┬п╣п╫п╫я▐.
+Цей аудит не коп╕ю╓ вих╕дний код. Для майбутньо╖ реал╕зац╕╖ потр╕бне явне уточнення/дозв╕л правовласника або незалежна clean-room реал╕зац╕я за публ╕чною UEFI Specification. Не робити висновок про несум╕сн╕сть л╕ценз╕й без окремого правового р╕шення.
 
-### п÷п╟я─п╟п╪п╣я┌я─п╦ QEMU machine profile п╥ wsm-os-lisp
+### Параметри QEMU machine profile з wsm-os-lisp
 
-п■п╩я▐ я┌п╣я│я┌п╬п╡п╬пЁп╬ harness п╢п╬я─п╣я┤п╫п╬ п©п╬п╡я┌п╬я─п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦ п©п╟я─п╟п╪п╣я┌я─п╦ [machine profile](https://github.com/juv4uk/wsm-os-lisp/blob/main/contracts/qemu-m0-machine-profile.lisp): x86_64, q35, OVMF, 128 MiB RAM, COM1 115200 8N1, display off, reboot disabled, timeout 30 я│п╣п╨я┐п╫п╢. п╕п╣п╧ я└п╟п╧п╩ п╬п©п╦я│я┐я■ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▌ я┌п╣я│я┌п╬п╡п╬пЁп╬ я│п╣я─п╣п╢п╬п╡п╦я┴п╟; п╡я√п╫ **п╫п╣ п╪я√я│я┌п╦я┌я▄ OVMF firmware image, пЁп╬я┌п╬п╡п╬пЁп╬ disk fixture я┤п╦ snapshot**. п║п╟п╪ firmware binary п╪п╟я■ п©п╬я┘п╬п╢п╦я┌п╦ п╥ п╬п╨я─п╣п╪п╬ п╡п╦п╥п╫п╟я┤п╣п╫п╬пЁп╬ я┌п╟ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟/п╢п╤п╣я─п╣п╩п╟ harness. п╕я√ п©п╟я─п╟п╪п╣я┌я─п╦ п╫п╣ я■ production machine profile п╟п╠п╬ WSM schema. п═п╣п╥я┐п╩я▄я┌п╟я┌ я┌п╟п╨п╬пЁп╬ п╥п╟п©я┐я│п╨я┐ п╪п╟я■ provenance `qemu-ovmf`, п╫п╣ `physical-uefi`.
+Для тестового harness доречно повторно використати параметри [machine profile](https://github.com/juv4uk/wsm-os-lisp/blob/main/contracts/qemu-m0-machine-profile.lisp): x86_64, q35, OVMF, 128 MiB RAM, COM1 115200 8N1, display off, reboot disabled, timeout 30 секунд. Цей файл опису╓ конф╕гурац╕ю тестового середовища; в╕н **не м╕стить OVMF firmware image, готового disk fixture чи snapshot**. Сам firmware binary ма╓ походити з окремо визначеного та заф╕ксованого пакета/джерела harness. Ц╕ параметри не ╓ production machine profile або WSM schema. Результат такого запуску ма╓ provenance `qemu-ovmf`, не `physical-uefi`.
 
-## п░я┐п╢п╦я┌ п╫п╟я▐п╡п╫п╬пЁп╬ probe
+## Аудит наявного probe
 
-| п²п╟я▐п╡п╫п╟ п╢я√я▐/п©п╬п╩п╣ | п°п╣п╤п╟ | п═я√я┬п╣п╫п╫я▐ WSM |
+| Наявна д╕я/поле | Межа | Р╕шення WSM |
 | --- | --- | --- |
-| CPUID vendor/family/model/stepping | пё QEMU п╬п©п╦я│я┐я■ п╣п╪я┐п╩я▄п╬п╡п╟п╫я┐ CPU model | п■п╬п╥п╡п╬п╩п╦я┌п╦ п╥ provenance |
-| APIC ID | п≈п╟п╧п╡п╟ я√п╢п╣п╫я┌п╦я└я√п╨п╟я├я√п╧п╫п╟ п╢п╣я┌п╟п╩я▄ | п²п╣ п╥п╠п╦я─п╟я┌п╦ |
-| CR0/CR3/CR4, EFER, RSP/RFLAGS, GDTR/IDTR | п▓п╫я┐я┌я─я√я┬п╫я√п╧ execution state я┌п╟ п╟п╢я─п╣я│п╦ | п²п╣ п╥п╠п╦я─п╟я┌п╦ |
-| п■п╬п╡я√п╩я▄п╫я√ MSR reads | п²п╣п©п╬я┌я─я√п╠п╫я√ inventory; п╥п╟п╩п╣п╤п╟я┌я▄ п╡я√п╢ CPU/platform | п²п╣ п╥п╠п╦я─п╟я┌п╦ |
-| write_msr(0x8B, 0) п©п╣я─п╣п╢ CPUID п╢п╩я▐ IA32_BIOS_SIGN_ID | п▓п╦п╨п╬п╫я┐я■ WRMSR | п²п╣ п╡п╨п╩я▌я┤п╟я┌п╦ я┐ strict read-only v1 |
-| TSC RDTSC п╢п╬/п©я√я│п╩я▐ Stall | п╒п╟п╧п╪я√п╫пЁ, п╫п╣ п╢п╬п╨п╟п╥ я│я┐п╪я√я│п╫п╬я│я┌я√ | п²п╣ п╥п╠п╦я─п╟я┌п╦ |
-| GetMemoryMap aggregate counts | Snapshot п╢п╬ ExitBootServices; allocation п╪п╬п╤п╣ п╥п╪я√п╫п╦я┌п╦ map | п⌡п╦я┬п╣ п╟пЁя─п╣пЁп╟я┌п╦ п╥п╟ я┌п╦п©п╟п╪п╦ |
-| ACPI RSDP / SMBIOS presence | п²п╣ п╢п╬п╡п╬п╢п╦я┌я▄ п╡п╟п╩я√п╢п╫я√я│я┌я▄ я┌п╟п╠п╩п╦я├я▄ | п╒я√п╩я▄п╨п╦ boolean presence |
-| GOP current mode | Firmware graphics handoff | п═п╬п╥п╢я√п╩я▄п╫я√я│я┌я▄, pixel format, pixels-per-scanline |
-| GOP FrameBufferBase | п╓я√п╥п╦я┤п╫п╟ п╟п╢я─п╣я│п╟ | п²п╣ п╡п╦п╡п╬п╢п╦я┌п╦ п╧ п╫п╣ я│п╣я─я√п╟п╩я√п╥я┐п╡п╟я┌п╦ |
+| CPUID vendor/family/model/stepping | У QEMU опису╓ емульовану CPU model | Дозволити з provenance |
+| APIC ID | Зайва ╕дентиф╕кац╕йна деталь | Не збирати |
+| CR0/CR3/CR4, EFER, RSP/RFLAGS, GDTR/IDTR | Внутр╕шн╕й execution state та адреси | Не збирати |
+| Дов╕льн╕ MSR reads | Непотр╕бн╕ inventory; залежать в╕д CPU/platform | Не збирати |
+| write_msr(0x8B, 0) перед CPUID для IA32_BIOS_SIGN_ID | Викону╓ WRMSR | Не включати у strict read-only v1 |
+| TSC RDTSC до/п╕сля Stall | Тайм╕нг, не доказ сум╕сност╕ | Не збирати |
+| GetMemoryMap aggregate counts | Snapshot до ExitBootServices; allocation може зм╕нити map | Лише агрегати за типами |
+| ACPI RSDP / SMBIOS presence | Не доводить вал╕дн╕сть таблиць | Т╕льки boolean presence |
+| GOP current mode | Firmware graphics handoff | Розд╕льн╕сть, pixel format, pixels-per-scanline |
+| GOP FrameBufferBase | Ф╕зична адреса | Не виводити й не сер╕ал╕зувати |
 
-### Microcode: я┌п╬я┤п╫п╣ я└п╬я─п╪я┐п╩я▌п╡п╟п╫п╫я▐
+### Microcode: точне формулювання
 
-read_live_microcode_revision() п╥п╟п©п╦я│я┐я■ п╫я┐п╩я▄ я┐ MSR IA32_BIOS_SIGN_ID (0x8B), п╡п╦п╨п╩п╦п╨п╟я■ CPUID(1), п©п╬я┌я√п╪ я┤п╦я┌п╟я■ MSR. Intel SDM п╬п©п╦я│я┐я■ я├п╣ я▐п╨ п╟я─я┘я√я┌п╣п╨я┌я┐я─п╫я┐ п©я─п╬я├п╣п╢я┐я─я┐ п╬я┌я─п╦п╪п╟п╫п╫я▐ signature п©п╬я┌п╬я┤п╫п╬пЁп╬ microcode; я├п╣ п╫п╣ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╫п╬п╡п╬пЁп╬ microcode я┤п╣я─п╣п╥ IA32_BIOS_UPDT_TRIG. п▓п╬п╢п╫п╬я┤п╟я│ я─п╣пЁя√я│я┌я─ п╪п╟я■ п╢п╬я│я┌я┐п© R/W я√ helper п╡п╦п╨п╬п╫я┐я■ WRMSR. п≈п╟ п©я─п╟п╡п╦п╩п╬п╪ WSM б╚preflight п╫п╣ п╥п╪я√п╫я▌я■ п╟п©п╟я─п╟я┌п╫п╦п╧ я│я┌п╟п╫б╩ я├п╣п╧ п©п╬п╨п╟п╥п╫п╦п╨ п╡я√п╢п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п╥ п©п╣я─я┬п╬я≈ п╡п╣я─я│я√я≈.
+read_live_microcode_revision() запису╓ нуль у MSR IA32_BIOS_SIGN_ID (0x8B), виклика╓ CPUID(1), пот╕м чита╓ MSR. Intel SDM опису╓ це як арх╕тектурну процедуру отримання signature поточного microcode; це не завантаження нового microcode через IA32_BIOS_UPDT_TRIG. Водночас рег╕стр ма╓ доступ R/W ╕ helper викону╓ WRMSR. За правилом WSM "preflight не зм╕ню╓ апаратний стан" цей показник в╕дклада╓ться з першо╖ верс╕╖.
 
-п■п╤п╣я─п╣п╩п╟: [Intel SDM Vol. 3A, б╖12.11.7](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf), [Intel SDM Vol. 4 Б─■ IA32_BIOS_SIGN_ID](https://cdrdv2-public.intel.com/774500/335592-sdm-vol-4.pdf).
+Джерела: [Intel SDM Vol. 3A, п.12.11.7](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf), [Intel SDM Vol. 4 - IA32_BIOS_SIGN_ID](https://cdrdv2-public.intel.com/774500/335592-sdm-vol-4.pdf).
 
-## п═п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╦п╧ allowlist
+## Рекомендований allowlist
 
-п°я√п╫я√п╪п╟п╩я▄п╫п╦п╧ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╧ UEFI application п╪п╬п╤п╣ п╥п╠п╦я─п╟я┌п╦:
-1. Execution provenance п╫п╣ п╡п╦п╥п╫п╟я┤п╟я■я┌я▄я│я▐ я│п╟п╪п╦п╪ EFI application. п п╬п╫я┌я─п╬п╩я▄п╬п╡п╟п╫п╦п╧ QEMU harness п╪п╬п╤п╣ п╡п╦я│я┌п╟п╡п╦я┌п╦ `qemu-ovmf`, п╠п╬ я│п╟п╪ п╥п╟п©я┐я│п╨п╟я■ п╥п╟я└я√п╨я│п╬п╡п╟п╫я┐ OVMF image я┐ п╡я√п╢п╬п╪я√п╧ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈. `physical-uefi` п╢п╬п╥п╡п╬п╩я▐я┌п╦ п╩п╦я┬п╣ п╥п╟ п╬п╨я─п╣п╪п╦п╪ п©п╣я─п╣п╡я√я─п╣п╫п╦п╪ п╥п╟п©п╦я│п╬п╪ п©я─п╬ я└я√п╥п╦я┤п╫п╣ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ я┌п╟ п╨п╟п╫п╟п╩ п╬я┌я─п╦п╪п╟п╫п╫я▐ п╡п╦п╡п╬п╢я┐; п╫п╣ п╡п╦п╡п╬п╢п╦я┌п╦ п╧п╬пЁп╬ п╥ CPUID, SMBIOS п╟п╠п╬ п╡я√п╢я│я┐я┌п╫п╬я│я┌я√ hypervisor bit.
-2. CPUID: vendor, normalized family/model/stepping; п╠п╣п╥ APIC ID я┌п╟ я┐п╫я√п╨п╟п╩я▄п╫п╦я┘ CPU identifiers.
-3. UEFI protocol presence: я└п╟п╨я┌ п╥п╟п©я┐я│п╨я┐ UEFI application, GOP, ACPI RSDP entry я┌п╟ SMBIOS entry; EFI variables п╫п╣ я┤п╦я┌п╟я┌п╦.
-4. GOP current mode: horizontal/vertical resolution, PixelFormat, PixelsPerScanLine; п╠п╣п╥ FrameBufferBase, PixelInformation masks я√ framebuffer contents; п╫п╣ п╡п╦п╨п╩п╦п╨п╟я┌п╦ SetMode().
-5. Memory-map summary: counts я│я┌п╬я─я√п╫п╬п╨/п╢п╣я│п╨я─п╦п©я┌п╬я─я√п╡ п╥п╟ я┌п╦п©п╟п╪п╦; п╠п╣п╥ `PhysicalStart`, `VirtualStart`, п╢я√п╟п©п╟п╥п╬п╫я√п╡ я┤п╦ п©п╬п╡п╫п╬я≈ п╨п╟я─я┌п╦. **п²п╣ п╡я┘п╬п╢п╦я┌я▄ я┐ п©п╣я─я┬п╦п╧ M0:** `GetMemoryMap()` п©п╬я┌я─п╣п╠я┐я■ п╠я┐я└п╣я─п╟, allocation я▐п╨п╬пЁп╬ я│п╟п╪п╣ п╥п╪я√п╫я▌я■ memory map; я│п©п╬я┤п╟я┌п╨я┐ п©п╬я┌я─я√п╠п╫я√ п╬п╨я─п╣п╪п╦п╧ п©п╬п╡я┌п╬я─я▌п╡п╟п╫п╦п╧ я┌п╣я│я┌ я√ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐, я┴п╬ п╟пЁя─п╣пЁп╟я┌ п╪п╟я■ п©я─п╟п╨я┌п╦я┤п╫я┐ я├я√п╫п╫я√я│я┌я▄.
-6. Firmware table presence: я┌я√п╩я▄п╨п╦ acpi_rsdp_present я√ smbios_present; п╠п╣п╥ п╟п╢я─п╣я│, raw bytes, OEM strings, serials, UUID я┤п╦ asset tags.
+М╕н╕мальний незалежний UEFI application може збирати:
+1. Execution provenance не визнача╓ться самим EFI application. Контрольований QEMU harness може виставити `qemu-ovmf`, бо сам запуска╓ заф╕ксовану OVMF image у в╕дом╕й конф╕гурац╕╖. `physical-uefi` дозволяти лише за окремим перев╕реним записом про ф╕зичне завантаження та канал отримання виводу; не виводити його з CPUID, SMBIOS або в╕дсутност╕ hypervisor bit.
+2. CPUID: vendor, normalized family/model/stepping; без APIC ID та ун╕кальних CPU identifiers.
+3. UEFI protocol presence: факт запуску UEFI application, GOP, ACPI RSDP entry та SMBIOS entry; EFI variables не читати.
+4. GOP current mode: horizontal/vertical resolution, PixelFormat, PixelsPerScanLine; без FrameBufferBase, PixelInformation masks ╕ framebuffer contents; не викликати SetMode().
+5. Memory-map summary: counts стор╕нок/дескриптор╕в за типами; без `PhysicalStart`, `VirtualStart`, д╕апазон╕в чи повно╖ карти. **Не входить у перший M0:** `GetMemoryMap()` потребу╓ буфера, allocation якого саме зм╕ню╓ memory map; спочатку потр╕бн╕ окремий повторюваний тест ╕ п╕дтвердження, що агрегат ма╓ практичну ц╕нн╕сть.
+6. Firmware table presence: т╕льки acpi_rsdp_present ╕ smbios_present; без адрес, raw bytes, OEM strings, serials, UUID чи asset tags.
 
-пёя│я√ п╥п╫п╟я┤п╣п╫п╫я▐ Б─■ pre-boot evidence п╥ я▐п╡п╫п╦п╪ provenance. Provenance п╢п╬п╢п╟я■ п╥п╬п╡п╫я√я┬п╫я√п╧ capture harness, п╟ п╫п╣ я│п╟п╪п╬п╥п╡я√я┌ EFI application. п▓я√п╢я│я┐я┌п╫я√я│я┌я▄ п©я─п╬я┌п╬п╨п╬п╩я┐/п©п╬п╩я▐ п╩п╦я┬п╟я■я┌я▄я│я▐ `unknown` п╟п╠п╬ `not-exposed`, п╟ п╫п╣ б╚п╫п╣я│я┐п╪я√я│п╫п╦п╧б╩.
+Ус╕ значення - pre-boot evidence з явним provenance. Provenance дода╓ зовн╕шн╕й capture harness, а не самозв╕т EFI application. В╕дсутн╕сть протоколу/поля лиша╓ться `unknown` або `not-exposed`, а не "несум╕сний".
 
-## п≈п╟п╠п╬я─п╬п╫п╣п╫я√ п╬п©п╣я─п╟я├я√я≈ я┌п╟ п╢п╟п╫я√
+## Заборонен╕ операц╕╖ та дан╕
 
-п■п╩я▐ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬пЁп╬ preflight п╥п╟п╠п╬я─п╬п╫п╦я┌п╦:
-- п╠я┐п╢я▄-я▐п╨п╦п╧ WRMSR, п╡п╨п╩я▌я┤п╫п╬ п╥ IA32_BIOS_SIGN_ID; п╢п╬п╡я√п╩я▄п╫я√ MSR writes/reads я┌п╟ PCI configuration-space probing;
+Для автоматичного preflight заборонити:
+- будь-який WRMSR, включно з IA32_BIOS_SIGN_ID; дов╕льн╕ MSR writes/reads та PCI configuration-space probing;
 - NVRAM, EFI variables, flash, firmware update interfaces;
-- ExitBootServices() п╟п╠п╬ п╡п╩п╟я│п╫п╦п╧ OS handoff;
-- GOP SetMode(), Blt я┐ framebuffer я┤п╦ п╥п╪я√п╫я┐ display state;
-- file writes, я─п╬п╥п╪я√я┌п╨я┐/я└п╬я─п╪п╟я┌я┐п╡п╟п╫п╫я▐ я┌п╬п╪я√п╡, writable-volume scanning, disk/USB writes;
+- ExitBootServices() або власний OS handoff;
+- GOP SetMode(), Blt у framebuffer чи зм╕ну display state;
+- file writes, розм╕тку/форматування том╕в, writable-volume scanning, disk/USB writes;
 - raw physical addresses, memory ranges, ACPI/SMBIOS raw tables, SMBIOS serial/UUID/asset tags, framebuffer base, raw CPU registers;
-- п╪п╣я─п╣п╤я┐, package downloads, telemetry п╟п╠п╬ hardware report upload.
+- мережу, package downloads, telemetry або hardware report upload.
 
-п²п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ probe/physical-boot-probe.c: п╡я√п╫ п╥п╟п©п╦я│я┐я■ log п╫п╟ п╨п╬п╤п╣п╫ п╢п╬я│я┌я┐п©п╫п╦п╧ writable volume. п²п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ probe/exit-boundary-probe.c: п╡я√п╫ п╡п╦п╨п╩п╦п╨п╟я■ ExitBootServices() я√ п╫п╟п╩п╣п╤п╦я┌я▄ п╢п╬ я√п╫я┬п╬пЁп╬ boot-handoff п╣п╨я│п©п╣я─п╦п╪п╣п╫я┌я┐. п├п╫я┬я√ entropy/ME/CSME probes п╫п╣ п╡я┘п╬п╢я▐я┌я▄ я┐ я├я▌ п╥п╟п╢п╟я┤я┐.
+Не використовувати probe/physical-boot-probe.c: в╕н запису╓ log на кожен доступний writable volume. Не використовувати probe/exit-boundary-probe.c: в╕н виклика╓ ExitBootServices() ╕ належить до ╕ншого boot-handoff експерименту. ╤нш╕ entropy/ME/CSME probes не входять у цю задачу.
 
-## п║п╣п╪п╟п╫я┌п╦я┤п╫я√ п╪п╣п╤я√
+## Семантичн╕ меж╕
 
-| Observation | п°п╬п╤п╫п╟ я│я┌п╡п╣я─п╢п╤я┐п╡п╟я┌п╦ | п²п╣ п╪п╬п╤п╫п╟ я│я┌п╡п╣я─п╢п╤я┐п╡п╟я┌п╦ |
+| Observation | Можна стверджувати | Не можна стверджувати |
 | --- | --- | --- |
-| GOP mode п╢п╬я│я┌я┐п©п╫п╦п╧ | Firmware п╫п╟п╢п╟п╩п╬ pre-boot graphics protocol я√ mode metadata | Linux DRM/KMS driver bound, connector active п╟п╠п╬ desktop display functional |
-| CPUID я┐ QEMU | п╕я√ values п©п╬п╡я√п╢п╬п╪п╦п╩п╟ п╣п╪я┐п╩я▄п╬п╡п╟п╫п╟ CPU model | п╕п╣ я└я√п╥п╦я┤п╫п╦п╧ CPU |
-| ACPI RSDP present | UEFI System Table п╪я√я│я┌п╦я┌я▄ RSDP pointer | пёя│я√ ACPI tables п╡п╟п╩я√п╢п╫я√/п©п╬п╡п╫я√ |
-| SMBIOS entry present | Firmware п╬п©я┐п╠п╩я√п╨я┐п╡п╟п╩п╟ entry point | пёя│я√ SMBIOS fields п©я─п╟п╡п╦п╩я▄п╫я√ п╟п╠п╬ п╠п╣п╥п©п╣я┤п╫я√ |
-| UEFI memory map summary | Firmware п©п╬п╡я√п╢п╬п╪п╦п╩п╬ snapshot descriptors п╢п╬ п╥п╟п╡п╣я─я┬п╣п╫п╫я▐ Boot Services | Linux MemAvailable, allocator capacity п╟п╠п╬ runtime memory pressure |
-| GOP + Linux PCI enumeration | п■п╡п╟ п╬п╨я─п╣п╪я√ evidence sources | п░п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦п╧ п╥п╡'я▐п╥п╬п╨ GOP я√п╥ п╨п╬п╫п╨я─п╣я┌п╫п╦п╪ DRM connector п╠п╣п╥ п╬п╨я─п╣п╪п╬пЁп╬ п╢п╬п╨п╟п╥я┐ |
+| GOP mode доступний | Firmware надало pre-boot graphics protocol ╕ mode metadata | Linux DRM/KMS driver bound, connector active або desktop display functional |
+| CPUID у QEMU | Ц╕ values пов╕домила емульована CPU model | Це ф╕зичний CPU |
+| ACPI RSDP present | UEFI System Table м╕стить RSDP pointer | Ус╕ ACPI tables вал╕дн╕/повн╕ |
+| SMBIOS entry present | Firmware опубл╕кувала entry point | Ус╕ SMBIOS fields правильн╕ або безпечн╕ |
+| UEFI memory map summary | Firmware пов╕домило snapshot descriptors до завершення Boot Services | Linux MemAvailable, allocator capacity або runtime memory pressure |
+| GOP + Linux PCI enumeration | Два окрем╕ evidence sources | Автоматичний зв'язок GOP ╕з конкретним DRM connector без окремого доказу |
 
-### Memory map Б─■ п╩п╦я┬п╣ pre-boot snapshot
+### Memory map - лише pre-boot snapshot
 
-UEFI GetMemoryMap() п©п╬п╡п╣я─я┌п╟я■ descriptors я┐я│я√я┘ п╬п©п╦я│п╟п╫п╦я┘ firmware memory regions, п╡п╨п╩я▌я┤п╫п╬ п╥ п╡п╦п╢я√п╩п╣п╫п╬я▌/п╥п╟я─п╣п╥п╣я─п╡п╬п╡п╟п╫п╬я▌ п©п╟п╪'я▐я┌я┌я▌. п■п╬ ExitBootServices() п╨п╟я─я┌п╟ п╫п╟п╩п╣п╤п╦я┌я▄ firmware; allocation п╠я┐я└п╣я─п╟ п╪п╬п╤п╣ п╥п╪я√п╫п╦я┌п╦ п╨п╟я─я┌я┐, п╟ MapKey п╥п╪я√п╫я▌я■я┌я▄я│я▐ п©я─п╦ я≈я≈ п╥п╪я√п╫я√. п≈п╠п╣я─я√пЁп╟я┌п╦ я┌я√п╩я▄п╨п╦ п╟пЁя─п╣пЁп╬п╡п╟п╫я√ counts п╥ provenance; п╫п╣ п©я─п╦я─я√п╡п╫я▌п╡п╟я┌п╦ п╢п╬ Linux runtime memory.
+UEFI GetMemoryMap() поверта╓ descriptors ус╕х описаних firmware memory regions, включно з вид╕леною/зарезервованою пам'яттю. До ExitBootServices() карта належить firmware; allocation буфера може зм╕нити карту, а MapKey зм╕ню╓ться при ╖╖ зм╕н╕. Збер╕гати т╕льки агрегован╕ counts з provenance; не прир╕внювати до Linux runtime memory.
 
-п■п╤п╣я─п╣п╩п╟: [UEFI 2.11 Б─■ GetMemoryMap](https://uefi.org/specs/UEFI/2.11/07_Services_Boot_Services.html), [ACPI 6.6 Б─■ UEFI GetMemoryMap](https://uefi.org/specs/ACPI/6.6/15_System_Address_Map_Interfaces.html).
+Джерела: [UEFI 2.11 - GetMemoryMap](https://uefi.org/specs/UEFI/2.11/07_Services_Boot_Services.html), [ACPI 6.6 - UEFI GetMemoryMap](https://uefi.org/specs/ACPI/6.6/15_System_Address_Map_Interfaces.html).
 
-### GOP п╫п╣ я■ Linux display test
+### GOP не ╓ Linux display test
 
-UEFI GOP Б─■ п©я─п╬пЁя─п╟п╪п╫п╟ п╟п╠я│я┌я─п╟п╨я├я√я▐ pre-boot graphics. п║п©п╣я├п╦я└я√п╨п╟я├я√я▐ п╫п╟п╢п╟я■ OS loader mode metadata я√ framebuffer access п╢п╬ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п©п╬п╡п╫п╬я├я√п╫п╫п╬пЁп╬ OS graphics driver. GOP presence п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ Linux DRM/KMS binding п╟п╠п╬ я─п╬п╠п╬я┌я┐ я─п╬п╠п╬я┤п╬пЁп╬ я│я┌п╬п╩я┐.
+UEFI GOP - програмна абстракц╕я pre-boot graphics. Специф╕кац╕я нада╓ OS loader mode metadata ╕ framebuffer access до завантаження повноц╕нного OS graphics driver. GOP presence не доводить Linux DRM/KMS binding або роботу робочого столу.
 
-п■п╤п╣я─п╣п╩п╬: [UEFI 2.11, б╖12.9 Graphics Output Protocol](https://uefi.org/specs/UEFI/2.11/12_Protocols_Console_Support.html).
+Джерело: [UEFI 2.11, п.12.9 Graphics Output Protocol](https://uefi.org/specs/UEFI/2.11/12_Protocols_Console_Support.html).
 
-### ACPI я┌п╟ SMBIOS privacy
+### ACPI та SMBIOS privacy
 
-ACPI RSDP п©я─п╦п╥п╫п╟я┤п╣п╫п╦п╧ п╢п╩я▐ п╫п╟п╢п╟п╫п╫я▐ я└я√п╥п╦я┤п╫п╬я≈ п╟п╢я─п╣я│п╦ RSDT/XSDT, п╬я┌п╤п╣ raw pointer/table addresses п╫п╣ п©п╬я┌я─п╟п©п╩я▐я▌я┌я▄ я┐ report. SMBIOS п╪п╬п╤п╣ п╪я√я│я┌п╦я┌п╦ System Serial Number я┌п╟ UUID; п╢п╩я▐ п©п╣я─я┬п╬пЁп╬ preflight п╢п╬я│я┌п╟я┌п╫я▄п╬ presence entry point.
+ACPI RSDP призначений для надання ф╕зично╖ адреси RSDT/XSDT, отже raw pointer/table addresses не потрапляють у report. SMBIOS може м╕стити System Serial Number та UUID; для першого preflight достатньо presence entry point.
 
-п■п╤п╣я─п╣п╩п╟: [ACPI 6.6, б╖5.2.5 RSDP](https://uefi.org/specs/ACPI/6.6/05_ACPI_Software_Programming_Model.html), [DMTF SMBIOS Specification 3.9.0](https://www.dmtf.org/sites/default/files/standards/documents/DSP0134_3.9.0.pdf).
+Джерела: [ACPI 6.6, п.5.2.5 RSDP](https://uefi.org/specs/ACPI/6.6/05_ACPI_Software_Programming_Model.html), [DMTF SMBIOS Specification 3.9.0](https://www.dmtf.org/sites/default/files/standards/documents/DSP0134_3.9.0.pdf).
 
-## п²п╟я│я┌я┐п©п╫п╦п╧ QEMU/OVMF fixture
+## Наступний QEMU/OVMF fixture
 
-п⌡я√я├п╣п╫п╥я√п╧п╫я┐ п╪п╣п╤я┐ п╢п╩я▐ п╡п╩п╟я│п╫п╦я┘ я└п╟п╧п╩я√п╡ WSM п╥ `wsm-os` п╥п╫я▐я┌п╬: п╬п╠п╦п╢п╡п╟ я─п╣п©п╬п╥п╦я┌п╬я─я√я≈ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я▌я┌я▄ `LicenseRef-VOLNOSTI`, п╟ п©я─п╟п╡п╬ п╫п╟ я─п╬п╠п╬я┌я┐ п╥ п╡п╩п╟я│п╫п╦п╪ п╨п╬п╢п╬п╪ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╣ я┐ [LICENSING.md](../../docs/LICENSING.md). п╕п╣ п╫п╣ я│я┌п╡п╬я─я▌я■ п©п╬я┌я─п╣п╠п╦ п╨п╬п©я√я▌п╡п╟я┌п╦ probe: п╫п╬п╡я┐ п©я─п╬пЁя─п╟п╪я┐ п╡я│п╣ п╬п╢п╫п╬ п©п╦я┬п╣п╪п╬ п╫п╣п╥п╟п╩п╣п╤п╫п╬, п╥п╟ UEFI Specification, п╠п╣п╥ п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐ п╫п╣п╠п╣п╥п©п╣я┤п╫п╦я┘ п╬п©п╣я─п╟я├я√п╧.
-- п╫п╟п©п╦я│п╟я┌п╦ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╧ п╪я√п╫я√п╪п╟п╩я▄п╫п╦п╧ EFI application п╥п╟ allowlist п╡п╦я┴п╣;
-- п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦ q35/OVMF, 128 MiB, COM1 115200 8N1, display off, reboot disabled, timeout 30s;
-- п╥п╟п©я┐я│п╨п╟я┌п╦ QEMU TCG п╠п╣п╥ host disks, NIC я√ п╢п╬п╡я√п╩я▄п╫п╬пЁп╬ folder/device passthrough; EFI payload п╣п╨я│п©п╬п╫я┐п╡п╟я┌п╦ я┤п╣я─п╣п╥ virtual FAT я┐ read-only я─п╣п╤п╦п╪я√; firmware CODE я┌п╟ VARS п©п╬п╢п╟п╡п╟я┌п╦ read-only, я▐п╨я┴п╬ п╬п╠я─п╟п╫п╦п╧ OVMF build п╪п╬п╤п╣ п╡п╦п╨п╬п╫п╟я┌п╦ fallback boot п╠п╣п╥ п╥п╟п©п╦я│я┐ NVRAM;
-- п©п╣я─п╣п╢п╟п╡п╟я┌п╦ я┌я√п╩я▄п╨п╦ п╬п╠п╪п╣п╤п╣п╫п╦п╧ sanitized report я┤п╣я─п╣п╥ serial;
-- п╪п╟я─п╨я┐п╡п╟я┌п╦ я─п╣п╥я┐п╩я▄я┌п╟я┌ qemu-ovmf, п╫п╣ п╡п╦п╢п╟п╡п╟я┌п╦ п╧п╬пЁп╬ п╥п╟ physical measurement;
-- п╢п╬п╢п╟я┌п╦ negative tests п╫п╟ address/serial/UUID/raw table/MSR write/SetMode/disk-write leakage я┌п╟ GOPБ├▓DRM conflation.
+Л╕ценз╕йну межу для власних файл╕в WSM з `wsm-os` знято: обидва репозитор╕╖ використовують `LicenseRef-VOLNOSTI`, а право на роботу з власним кодом заф╕ксоване у [LICENSING.md](../../docs/LICENSING.md). Це не створю╓ потреби коп╕ювати probe: нову програму все одно пишемо незалежно, за UEFI Specification, без перенесення небезпечних операц╕й.
+- написати незалежний м╕н╕мальний EFI application за allowlist вище;
+- використати q35/OVMF, 128 MiB, COM1 115200 8N1, display off, reboot disabled, timeout 30s;
+- запускати QEMU TCG без host disks, NIC ╕ дов╕льного folder/device passthrough; EFI payload експонувати через virtual FAT у read-only режим╕; firmware CODE та VARS подавати read-only, якщо обраний OVMF build може виконати fallback boot без запису NVRAM;
+- передавати т╕льки обмежений sanitized report через serial;
+- маркувати результат qemu-ovmf, не видавати його за physical measurement;
+- додати negative tests на address/serial/UUID/raw table/MSR write/SetMode/disk-write leakage та GOP->DRM conflation.
 
-п²п╟ я├я▄п╬п╪я┐ п╣я┌п╟п©я√ п©п╣я─п╣п╡я√я─я▐я┌п╦ п╩п╦я┬п╣ serializer я√ policy. п²п╣ п©я√п╢п╪я√п╫я▐я┌п╦ hardware-report.schema.json v1.0.0: п╬п╨я─п╣п╪п╦п╧ pre-boot evidence envelope/versioning п©п╬я┌я─п╣п╠я┐я■ п©п╬пЁп╬п╢п╤п╣п╫п╫я▐ п╥ п╡п╩п╟я│п╫п╦п╨п╬п╪ schema я┐ #5.
+На цьому етап╕ перев╕ряти лише serializer ╕ policy. Не п╕дм╕няти hardware-report.schema.json v1.0.0: окремий pre-boot evidence envelope/versioning потребу╓ погодження з власником schema у #5.
 
-## п÷п╩п╟п╫ я┌п╟ п╡п╦я│п╫п╬п╡п╬п╨
+## План та висновок
 
-1. Source/licensing/security audit я√ policy guardrails Б─■ **пЁп╬я┌п╬п╡п╬** п╡ [PR #102](https://github.com/juv4uk/wsm-desktop/pull/102).
-2. п÷п╬пЁп╬п╢п╦я┌п╦ п╥ п╡п╩п╟я│п╫п╦п╨п╬п╪ #5 п╬п╨я─п╣п╪п╦п╧ versioned pre-boot envelope; п╢п╬ я├я▄п╬пЁп╬ п╫п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦ hardware-report schema v1.0.0.
-3. п═п╣п╟п╩я√п╥я┐п╡п╟я┌п╦ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╧ п╪я√п╫я√п╪п╟п╩я▄п╫п╦п╧ UEFI application п╩п╦я┬п╣ я▐п╨ я√п╥п╬п╩я▄п╬п╡п╟п╫п╦п╧ support/test artifact.
-4. п■п╬п╢п╟я┌п╦ sanitized QEMU/OVMF fixture, provenance `qemu-ovmf` я┌п╟ negative tests.
-5. п⌡п╦я┬п╣ п©я√я│п╩я▐ fixture п╡п╦я─я√я┬п╦я┌п╦, я┤п╦ п╪п╟я■ provider п╢п╬я│я┌п╟я┌п╫я▌ я├я√п╫п╫я√я│я┌я▄ п╢п╩я▐ installer plan, я┤п╦ п╩п╦я┬п╟я■я┌я▄я│я▐ support artifact.
+1. Source/licensing/security audit ╕ policy guardrails - **готово** в [PR #102](https://github.com/juv4uk/wsm-desktop/pull/102).
+2. Погодити з власником #5 окремий versioned pre-boot envelope; до цього не зм╕нювати hardware-report schema v1.0.0.
+3. Реал╕зувати незалежний м╕н╕мальний UEFI application лише як ╕зольований support/test artifact.
+4. Додати sanitized QEMU/OVMF fixture, provenance `qemu-ovmf` та negative tests.
+5. Лише п╕сля fixture вир╕шити, чи ма╓ provider достатню ц╕нн╕сть для installer plan, чи лиша╓ться support artifact.
 
-п÷п╬я┌п╬я┤п╫п╦п╧ п╡п╦я│п╫п╬п╡п╬п╨: п╩я√я├п╣п╫п╥я√п╧п╫п╣ п©п╦я┌п╟п╫п╫я▐ п╪я√п╤ п╡п╩п╟я│п╫п╦п╪п╦ я─п╣п©п╬п╥п╦я┌п╬я─я√я▐п╪п╦ п╥п╫я▐я┌п╬; п©п╬п╡я┌п╬я─п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦ п╪п╬п╤п╫п╟ п╢п╬я│п╡я√п╢, п©п╣я─п╣п╩я√п╨ facts, toolchain discovery я┌п╟ QEMU profile. п²п╟я▐п╡п╫п╦п╧ probe я▐п╨ я■ п╫п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦; п╫п╣п╥п╟п╩п╣п╤п╫п╦п╧ provider я√ sanitized QEMU fixture я┴п╣ п╫п╣ я─п╣п╟п╩я√п╥п╬п╡п╟п╫я√; я└я√п╥п╦я┤п╫п╦п╧ п╥п╟п©я┐я│п╨ п╫п╣ п╡п╦п╨п╬п╫я┐п╡п╟п╡я│я▐. `physical-uefi` п╫п╣ п╪п╬п╤п╫п╟ п©я─п╬я│я┌п╟п╡п╩я▐я┌п╦ п╩п╦я┬п╣ п╫п╟ п©я√п╢я│я┌п╟п╡я√ я┌п╣п╨я│я┌я┐, п╡п╦п╡п╣п╢п╣п╫п╬пЁп╬ EFI application.
+Поточний висновок: л╕ценз╕йне питання м╕ж власними репозитор╕ями знято; повторно використати можна досв╕д, перел╕к facts, toolchain discovery та QEMU profile. Наявний probe як ╓ не переносити; незалежний provider ╕ sanitized QEMU fixture ще не реал╕зован╕; ф╕зичний запуск не виконувався. `physical-uefi` не можна проставляти лише на п╕дстав╕ тексту, виведеного EFI application.
 
-## п·п╫п╬п╡п╩п╣п╫п╫я▐ 2026-11-26: п╢п╡я√ п╫п╬п╡я√ п©я─п╬п╠п╦ п╡ wsm-os/probe
+## Оновлення 2026-11-26: дв╕ нов╕ проби в wsm-os/probe
 
-п÷п╣я─п╣п╡я√я─п╨п╟ `wsm-os/probe` п╫п╟ 26.11.2026 п╥п╫п╟п╧я┬п╩п╟ п╢п╡я√ п©я─п╬п╠п╦, я▐п╨п╦я┘ п╫п╣п╪п╟я■ п╡ я┌п╟п╠п╩п╦я├я√ п╡п╦я┴п╣. п·п╠п╦п╢п╡я√ я│п╡я√п╢п╬п╪п╬ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ WSM, я√ п©я─п╦я┤п╦п╫п╟ п╫п╣ п╡ я│п╪п╟п╨я┐.
+Перев╕рка `wsm-os/probe` на 26.11.2026 знайшла дв╕ проби, яких нема╓ в таблиц╕ вище. Обидв╕ св╕домо поза межами WSM, ╕ причина не в смаку.
 
-**`physical-boot-probe.c`** п©п╦я┬п╣ `\WSM-PROBE-LOG.TXT` п╫п╟ **п╨п╬п╤п╣п╫** writable FAT-я┌п╬п╪, я▐п╨п╦п╧ п╠п╟я┤п╦я┌я▄ firmware. п╕п╣ п©я─я▐п╪п╦п╧ п╨п╬п╫я└п╩я√п╨я┌ я√п╥ п©п╬п╩я√я┌п╦п╨п╬я▌ read-only preflight ([#3](https://github.com/juv4uk/wsm-desktop/issues/3)): я√п╫я│я┌я─я┐п╪п╣п╫я┌, я▐п╨п╦п╧ п╥п╪я√п╫я▌я■ я┤я┐п╤я√ п╢п╦я│п╨п╦, п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ я┤п╟я│я┌п╦п╫п╬я▌ п©п╣я─п╣п╡я√я─п╨п╦, п╫п╟п╡я√я┌я▄ я▐п╨я┴п╬ п©п╦я┬п╣ п╩п╦я┬п╣ я┌п╣п╨я│я┌п╬п╡п╦п╧ п╩п╬пЁ. п■я─я┐пЁп╦п╧ п╣я└п╣п╨я┌ Б─■ п©я─п╦п╡п╟я┌п╫я√я│я┌я▄: я┌п╬п╧ я│п╟п╪п╦п╧ п╩п╬пЁ п╪я√я│я┌п╦я┌я▄ п╟п╢я─п╣я│п╦ п╧ execution state, п╟ я└п╟п╧п╩ п╩я▐пЁп╟я■ п╫п╟ п╫п╬я│я√п╧, я▐п╨п╦п╧ п╨п╬я─п╦я│я┌я┐п╡п╟я┤ п©п╬я┌я√п╪ п╨п╬п╪я┐я│я▄ п©п╣я─п╣п╢п╟я■. п╞п╨я┴п╬ WSM п╨п╬п╩п╦я│я▄ п╥п╫п╟п╢п╬п╠п╦я┌я▄ я└я√п╥п╦я┤п╫п╦п╧ pre-boot п╥п╠я√я─, п╡я√п╫ п╪п╟я■ п©п╦я│п╟я┌п╦ п╩п╦я┬п╣ п╫п╟ п╫п╬я│я√п╧, п╥ я▐п╨п╬пЁп╬ п╥п╟п╡п╟п╫я┌п╟п╤п╦п╡я│я▐, я√ п╩п╦я┬п╣ п©я√я│п╩я▐ я▐п╡п╫п╬я≈ п╥пЁп╬п╢п╦.
+**`physical-boot-probe.c`** пише `\WSM-PROBE-LOG.TXT` на **кожен** writable FAT-том, який бачить firmware. Це прямий конфл╕кт ╕з пол╕тикою read-only preflight ([#3](https://github.com/juv4uk/wsm-desktop/issues/3)): ╕нструмент, який зм╕ню╓ чуж╕ диски, не може бути частиною перев╕рки, нав╕ть якщо пише лише текстовий лог. Другий ефект - приватн╕сть: той самий лог м╕стить адреси й execution state, а файл ляга╓ на нос╕й, який користувач пот╕м комусь переда╓. Якщо WSM колись знадобить ф╕зичний pre-boot зб╕р, в╕н ма╓ писати лише на нос╕й, з якого завантажився, ╕ лише п╕сля явно╖ згоди.
 
-**`wsm-probe-driver.c`** Б─■ п╡п╟я─я√п╟п╫я┌ я▐п╨ `EFI_FV_FILETYPE_DRIVER`, п╡п╠я┐п╢п╬п╡п╟п╫п╦п╧ я┐ firmware я√ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╡п╦п╨п╩п╦п╨п╟п╫п╦п╧ DXE-п╢п╦я│п©п╣я┌я┤п╣я─п╬п╪ п©я√п╢ я┤п╟я│ boot, я▐п╨я┴п╬ п╧п╬пЁп╬ п╡п╨п╩я▌я┤п╣п╫п╬ п╢п╬ firmware volume. п╕п╣ п╫п╣ я└п╟п╧п╩п╬п╡п╦п╧ п╩п╬пЁ, п╟п╩п╣ п╧ п╫п╣ read-only probe: п╨п╬п╢ я┤п╦я┌п╟я■ п©п╬п©п╣я─п╣п╢п╫я▌ п╡п╩п╟я│п╫я┐ EFI variable я┤п╣я─п╣п╥ `GetVariable`, п╥п╠я√п╩я▄я┬я┐я■ `BootCounter` я√ п╡п╦п╨п╩п╦п╨п╟я■ `SetVariable` п╢п╩я▐ `WsmProbeData` п╥ `EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS`. п·я┌п╤п╣, п╡я√п╫ п╥п╟п©п╦я│я┐я■ я│я┌я√п╧п╨п╦п╧ я│я┌п╟п╫ я┐ firmware NVRAM, я▐п╨п╦п╧ п©п╣я─п╣п╤п╦п╡п╟я■ п©п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐; п©п╬п╡я┌п╬я─п╫п╦п╧ п╥п╟п©я┐я│п╨ п╥п╪я√п╫я▌я■ п╥п╫п╟я┤п╣п╫п╫я▐ п╩я√я┤п╦п╩я▄п╫п╦п╨п╟. п·п╨я─я√п╪ я├я▄п╬пЁп╬, driver п╡п╦п╨п╬п╫я┐я■ `WRMSR` п╢п╩я▐ `IA32_BIOS_SIGN_ID` я┌п╟ я┤п╦я┌п╟я■ `BOOTGUARD_SACM_INFO`, п╟ я┌п╟п╨п╬п╤ п╥я┤п╦я┌я┐я■ TSC п©я√я│п╩я▐ `Stall`. п■п╩я▐ WSM я├п╣ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ п╥п╟ п╡п╦п╥п╫п╟я┤п╣п╫п╫я▐п╪: п╤п╬п╢п╫п╦я┘ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦я┘ firmware-variable writes, MSR writes п╟п╠п╬ boot-time п╨п╬п╪п©п╬п╫п╣п╫я┌я√п╡ п╠п╣п╥ я▐п╡п╫п╬пЁп╬ я─я√я┬п╣п╫п╫я▐ п╡п╩п╟я│п╫п╦п╨п╟. п·п╨я─п╣п╪п╬ я│п╩я√п╢ п╡я─п╟я┘я┐п╡п╟я┌п╦ upstream-п©п╟я│я┌п╨я┐: application я√ driver п╫п╣ п╡п╥п╟я■п╪п╬п╥п╟п╪я√п╫п╫я√ Б─■ driver п╪я┐я│п╦я┌я▄ п©п╬п╡п╣я─п╫я┐я┌п╦я│я▐, я√п╫п╟п╨я┬п╣ DXE-п╢п╦я│п©п╣я┌я┤п╣я─ п╥п╟п╠п╩п╬п╨я┐я■я┌я▄я│я▐; я│п╟п╪п╣ я┌п╬п╪я┐ п╡ wsm-os я├п╣ п╢п╡п╟ п╬п╨я─п╣п╪я√ я└п╟п╧п╩п╦.
+**`wsm-probe-driver.c`** - вар╕ант як `EFI_FV_FILETYPE_DRIVER`, вбудований у firmware ╕ автоматично викликаний DXE-диспетчером п╕д час boot, якщо його включено до firmware volume. Це не файловий лог, але й не read-only probe: код чита╓ попередню власну EFI variable через `GetVariable`, зб╕льшу╓ `BootCounter` ╕ виклика╓ `SetVariable` для `WsmProbeData` з `EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS`. Отже, в╕н запису╓ ст╕йкий стан у firmware NVRAM, який пережива╓ перезавантаження; повторний запуск зм╕ню╓ значення л╕чильника. Окр╕м цього, driver викону╓ `WRMSR` для `IA32_BIOS_SIGN_ID` та чита╓ `BOOTGUARD_SACM_INFO`, а також зчиту╓ TSC п╕сля `Stall`. Для WSM це поза межами за визначенням: жодних автоматичних firmware-variable writes, MSR writes або boot-time компонент╕в без явного р╕шення власника. Окремо сл╕д врахувати upstream-пастку: application ╕ driver не вза╓мозам╕нн╕ - driver мусить повернутися, ╕накше DXE-диспетчер заблоку╓ться; саме тому в wsm-os це два окрем╕ файли.
 
-**п⌡я√я├п╣п╫п╥я√я▐.** п·п╠п╦п╢п╡п╟ я└п╟п╧п╩п╦ п©я√п╢ я┌я√я■я▌ п╤ п╩я√я├п╣п╫п╥я√я■я▌ п▓п·п⌡п╛п²п·п║п╒п├, я┌п╬п╪я┐ п╡п╦я│п╫п╬п╡п╬п╨ я─п╬п╥п╢я√п╩я┐ б╚п⌡я√я├п╣п╫п╥я√п╧п╫п╟ п╪п╣п╤п╟б╩ п╡п╦я┴п╣ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐.
+**Л╕ценз╕я.** Обидва файли п╕д т╕╓ю ж л╕ценз╕╓ю ВОЛЬНОСТ╤, тому висновок розд╕лу "Л╕ценз╕йна межа" вище не зм╕ню╓ться.
 
-**п╘п╬ п╥ я├я▄п╬пЁп╬ п╡п╟я─я┌п╬ п╡п╥я▐я┌п╦.** п²я√я┤п╬пЁп╬ п╥ п╨п╬п╢я┐. п▓п╟я─я┌п╬ п╡п╥я▐я┌п╦ п╢п╦я│я├п╦п©п╩я√п╫я┐ п╬я└п╬я─п╪п╩п╣п╫п╫я▐: п╨п╬п╤п╫п╟ п©я─п╬п╠п╟ п╡ wsm-os п╪п╟я■ п╡п╩п╟я│п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨, я▐п╨п╦п╧ п©п╬я▐я│п╫я▌я■, я┤п╬п╪я┐ я├п╣ п╬п╨я─п╣п╪п╦п╧ я└п╟п╧п╩, п╟ п╫п╣ я─п╣п╢п╟пЁя┐п╡п╟п╫п╫я▐ п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬, я√ я▐п╨я√ я─п╣п╟п╩я▄п╫я√ п╬п╠п╪п╣п╤п╣п╫п╫я▐ я│п╣я─п╣п╢п╬п╡п╦я┴п╟ п╡я√п╫ п╬п╠я┘п╬п╢п╦я┌я▄. п■п╩я▐ п╟я┐п╢п╦я┌я┐ п╡п╟п╤п╩п╦п╡п╬ я─п╬п╥я─я√п╥п╫я▐я┌п╦ filesystem writes, persistent EFI-variable writes я┌п╟ MSR writes: я┐я│я√ я┌я─п╦ я┌п╦п©п╦ я■ п╥п╪я√п╫п╬я▌ я│я┌п╟п╫я┐ п╧ п╥п╟п╠п╬я─п╬п╫п╣п╫я√ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦п╪ WSM preflight. п╕п╣ я┌п╟ я│п╟п╪п╟ п©я─п╟п╨я┌п╦п╨п╟ п╢п╬п╨п╟п╥п╬п╡п╬я│я┌я√, я▐п╨п╬я≈ WSM п╡п╦п╪п╟пЁп╟я■ п╡я√п╢ ADR.
+**Що з цього варто взяти.** Н╕чого з коду. Варто взяти дисципл╕ну оформлення: кожна проба в wsm-os ма╓ власний заголовок, який поясню╓, чому це окремий файл, а не редагування попереднього, ╕ як╕ реальн╕ обмеження середовища в╕н обходить. Для аудиту важливо розр╕зняти filesystem writes, persistent EFI-variable writes та MSR writes: ус╕ три типи ╓ зм╕ною стану й заборонен╕ автоматичним WSM preflight. Це та сама практика доказовост╕, яко╖ WSM вимага╓ в╕д ADR.
 
-п■п╤п╣я─п╣п╩п╟: [physical-boot-probe.c](https://github.com/juv4uk/wsm-os/blob/main/probe/physical-boot-probe.c), [wsm-probe-driver.c](https://github.com/juv4uk/wsm-os/blob/main/probe/wsm-probe-driver.c), [wsm-os/LICENSE](https://github.com/juv4uk/wsm-os/blob/main/LICENSE).
+Джерела: [physical-boot-probe.c](https://github.com/juv4uk/wsm-os/blob/main/probe/physical-boot-probe.c), [wsm-probe-driver.c](https://github.com/juv4uk/wsm-os/blob/main/probe/wsm-probe-driver.c), [wsm-os/LICENSE](https://github.com/juv4uk/wsm-os/blob/main/LICENSE).

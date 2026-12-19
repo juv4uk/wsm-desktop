@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Compare two benchmark runs produced by bench.py.
@@ -71,7 +72,7 @@ def main() -> int:
         rows.append((key, a, b, delta, verdict))
 
     old_k, new_k = kernel_of(old["meta"]), kernel_of(new["meta"])
-    title = f"{old_k} → {new_k}"
+    title = f"{old_k} -> {new_k}"
     lines = [f"# Benchmark: {title}", ""]
     lines.append(f"- old: `{args.old}` (kernel {old_k})")
     lines.append(f"- new: `{args.new}` (kernel {new_k})")
@@ -80,9 +81,9 @@ def main() -> int:
     lines.append("| --- | --- | ---: | ---: | ---: | --- |")
     for (test, metric), a, b, delta, verdict in rows:
         unit = (b or a)["unit"]
-        old_v = f"{a['median']:,.2f}" if a else "—"
-        new_v = f"{b['median']:,.2f}" if b else "—"
-        d = f"{delta:+.1f}%" if delta is not None else "—"
+        old_v = f"{a['median']:,.2f}" if a else "-"
+        new_v = f"{b['median']:,.2f}" if b else "-"
+        d = f"{delta:+.1f}%" if delta is not None else "-"
         lines.append(f"| {test} | {metric} | {old_v} {unit} | {new_v} {unit} | {d} | {verdict} |")
 
     significant = [r for r in rows if r[4] in ("faster", "slower")]

@@ -1,20 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ п°п╟п╩я▌я■ я√п╨п╬п╫п╨п╦ 32x32 я│я┌п╬п╩я┐ б╚п▓п╦я┬п╫я√б╩ (ADR 0024) я√ п©п╦я┬п╣ ui/src/vy_icons_data.inc.
-  п п╟п╫п╬п╫я√я┤п╫п╦п╧ пЁп╣п╫п╣я─п╟я┌п╬я─ FPC: byte-exact п©п╬п╠я┐п╢п╬п╡п╟ я│п╣п╪п╦ п╥п╟я┌п╡п╣я─п╢п╤п╣п╫п╦я┘ я√п╨п╬п╫п╬п╨,
-  --check, frozen golden я┌п╟ PNG preview. п▒п╣п╥ LCL.
-  п▓п╩п╟я│п╫п╦п╧ п╪п╟п╩я▌п╫п╬п╨: п©я─п╬я│я┌я√ я└п╬я─п╪п╦ (п©я─я▐п╪п╬п╨я┐я┌п╫п╦п╨п╦, п╩я√п╫я√я≈, п╨п╬п╩п╬).
-  '#' я┤п╬я─п╫п╦п╧ п©я√п╨я│п╣п╩я▄, '.' п╠я√п╩п╦п╧, ' ' п©я─п╬п╥п╬я─п╦п╧.
-  п■п╡п╟ п╫п╟п╠п╬я─п╦: п©п╩п╬я│п╨п╦п╧ (IconArt) я√ п╥п╪я√я┬п╟п╫п╦п╧ (IconArtDither): п╢п╦п╥п╣я─п╦п╫пЁ п╩п╦я┬п╣ п╢п╩я▐
-  п╬п╠'я■п╪п╫п╦я┘ я└п╬я─п╪ (я┬п╣я│я┌п╣я─п╫я▐, п╥п╣я─п╫п╬, я▐пЁп╬п╢п╦); п©п╩п╟я│п╨я√ п©я√п╨я┌п╬пЁя─п╟п╪п╦ п╥п╠п╣я─я√пЁп╟я▌я┌я▄
-  п©п╬я┤п╟я┌п╨п╬п╡я√ п©я√п╨я│п╣п╩я√.
-  п≈п╟п©я┐я│п╨: wsm-gen-icons [--selftest] [--check] [--png п╗п⌡п╞п╔] [--inc=п╗п⌡п╞п╔] }
+{ Малю╓ ╕конки 32x32 столу "Вишн╕" (ADR 0024) ╕ пише ui/src/vy_icons_data.inc.
+  Канон╕чний генератор FPC: byte-exact побудова семи затверджених ╕конок,
+  --check, frozen golden та PNG preview. Без LCL.
+  Власний малюнок: прост╕ форми (прямокутники, л╕н╕╖, коло).
+  '#' чорний п╕ксель, '.' б╕лий, ' ' прозорий.
+  Два набори: плоский (IconArt) ╕ зм╕шаний (IconArtDither): дизеринг лише для
+  об'╓мних форм (шестерня, зерно, ягоди); пласк╕ п╕ктограми збер╕гають
+  початков╕ п╕ксел╕.
+  Запуск: wsm-gen-icons [--selftest] [--check] [--png ШЛЯХ] [--inc=ШЛЯХ] }
 
 program wsm_gen_icons;
 
 {$mode objfpc}{$H+}
 {$codepage utf8}
-{$B-}                      { п╨п╬я─п╬я┌п╨п╣ п╥п╟п╪п╦п╨п╟п╫п╫я▐: render() я│п©п╦я─п╟я■я┌я▄я│я▐ п╫п╟ п©п╬я─я▐п╢п╬п╨ }
+{$B-}                      { коротке замикання: render() спира╓ться на порядок }
 {$linklib m}
 
 uses
@@ -25,16 +25,16 @@ const
   IconCount = 7;
   PreviewScale = 4;
   PreviewBackground = 200;
-  { pi/180 п╬п╢п╫п╦п╪ double Б─■ я─я√п╡п╫п╬ я┌п╣, я┴п╬ я─п╟я┘я┐я■ math.radians() я┐ CPython:
-    deg * (pi / 180.0). п╒п╦п©п╬п╡п╟ п╨п╬п╫я│я┌п╟п╫я┌п╟ (п╫п╣ п╠п╣п╥я┌п╦п©п╫п╟) п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╟: п╠п╣п╥я┌п╦п©п╫я┐
-    FPC я┌я─п╦п╪п╟я■ п╡ Extended, я√ я─п╣п╥я┐п╩я▄я┌п╟я┌ я─п╬п╥я√п╧я┬п╬п╡я│я▐ п╠ п╥ Python п╫п╟ 1 ULP, п╟ я├п╣
-    п╥я│я┐п╡п╟я■ п╬п╨я─я┐пЁп╩п╣п╫п╫я▐ я├п╦я└п╣я─п╠п╩п╟я┌п╟ п╫п╟ я├я√п╩я┐ п╨п╩я√я┌п╦п╫п╨я┐. }
+  { pi/180 одним double - р╕вно те, що раху╓ math.radians() у CPython:
+    deg * (pi / 180.0). Типова константа (не безтипна) обов'язкова: безтипну
+    FPC трима╓ в Extended, ╕ результат роз╕йшовся б з Python на 1 ULP, а це
+    зсува╓ округлення циферблата на ц╕лу кл╕тинку. }
   DegToRad: Double = 0.017453292519943295;
-  { п╗п╩я▐я┘ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ Б─■ п╡я√п╢ п╨п╬я─п╣п╫я▐ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌, я▐п╨ я┐ я─п╟п╫п╫п╣я─п╟я┘. }
+  { Шлях за замовчуванням - в╕д кореня репозитор╕ю, як у раннерах. }
   DefaultInc = 'ui/src/vy_icons_data.inc';
-  { Provenance п╥п╟пЁп╬п╩п╬п╡п╨п╟ п╡я√п╢п©п╬п╡я√п╢п╟я■ п╨п╟п╫п╬п╫я√я┤п╫п╬п╪я┐ FPC-пЁп╣п╫п╣я─п╟я┌п╬я─я┐. }
+  { Provenance заголовка в╕дпов╕да╓ канон╕чному FPC-генератору. }
   HeaderLine =
-    '{ п║я┌п╡п╬я─п╣п╫п╬ tools/pascal/wsm_gen_icons.pas, п╫п╣ п©я─п╟п╡п╦я┌п╦ п╡я─я┐я┤п╫я┐. ''#'' я┤п╬я─п╫п╦п╧, ''.'' п╠я√п╩п╦п╧, '' '' п©я─п╬п╥п╬я─п╦п╧. }';
+    '{ Створено tools/pascal/wsm_gen_icons.pas, не правити вручну. ''#'' чорний, ''.'' б╕лий, '' '' прозорий. }';
 
 {$I wsm_gen_icons_golden.inc}
 
@@ -43,7 +43,7 @@ type
   TRows = array[0..N - 1] of AnsiString;
   TTarget = (tgInk, tgHole);
 
-  { п я┐п╩я▐я│я┌п╟ п╥п╟п╩п╦п╡п╨п╟: (cx, cy, r). }
+  { Куляста заливка: (cx, cy, r). }
   TBlob = record
     Cx, Cy, R: Double;
   end;
@@ -55,10 +55,10 @@ type
   end;
   TIconSet = array[0..IconCount - 1] of TIcon;
 
-{ --- libm п╫п╟п©я─я▐п╪я┐ -----------------------------------------------------------
-  Python п╨п╩п╦я┤п╣ sin/cos/atan2/hypot/sqrt п╥ libm. FPC п╡п╩п╟я│п╫я√ sin/cos п╪п╬п╤я┐я┌я▄
-  я─п╟я┘я┐п╡п╟я┌п╦я│я▐ я√п╫п╟п╨я┬п╣ (x87 fsin/fcos), п╟ п╥п╠я√пЁ я┌я┐я┌ п©п╬я┌я─я√п╠п╣п╫ п╠я√я┌-я┐-п╠я√я┌: п╨я√п╩я▄п╨п╟
-  п©я√п╨я│п╣п╩я√п╡ я┬п╣я│я┌п╣я─п╫я√ п╩п╣п╤п╟я┌я▄ п╫п╟ п╪п╣п╤я√ sin(8*th) > 0. п╒п╬п╪я┐ п╠п╣я─п╣п╪п╬ я┌я┐ я│п╟п╪я┐ libm. }
+{ --- libm напряму -----------------------------------------------------------
+  Python кличе sin/cos/atan2/hypot/sqrt з libm. FPC власн╕ sin/cos можуть
+  рахуватися ╕накше (x87 fsin/fcos), а зб╕г тут потр╕бен б╕т-у-б╕т: к╕лька
+  п╕ксел╕в шестерн╕ лежать на меж╕ sin(8*th) > 0. Тому беремо ту саму libm. }
 
 function LmSin(const X: Double): Double; cdecl; external 'm' name 'sin';
 function LmCos(const X: Double): Double; cdecl; external 'm' name 'cos';
@@ -66,7 +66,7 @@ function LmAtan2(const Y, X: Double): Double; cdecl; external 'm' name 'atan2';
 function LmHypot(const X, Y: Double): Double; cdecl; external 'm' name 'hypot';
 function LmSqrt(const X: Double): Double; cdecl; external 'm' name 'sqrt';
 
-{ п·п╨я─я┐пЁп╩п╣п╫п╫я▐ я▐п╨ я┐ Python: п╢п╬ п╫п╟п╧п╠п╩п╦п╤я┤п╬пЁп╬, п©п╬п╩п╬п╡п╦п╫п╟ Б─■ п╢п╬ п©п╟я─п╫п╬пЁп╬. }
+{ Округлення як у Python: до найближчого, половина - до парного. }
 function PyRound(const X: Double): LongInt;
 var
   Whole: Int64;
@@ -91,7 +91,7 @@ begin
   Result := LongInt(Whole);
 end;
 
-{ п▒п╟п╧я■я─я√п╡я│я▄п╨п╟ п╪п╟я┌я─п╦я├я▐ 8x8, я▐п╨ я┐ gen_icons.py. }
+{ Бай╓р╕вська матриця 8x8, як у gen_icons.py. }
 const
   B8: array[0..7, 0..7] of LongInt = (
     (0, 32, 8, 40, 2, 34, 10, 42),
@@ -109,7 +109,7 @@ begin
 end;
 
 type
-  { п÷п╬п╩п╬я┌п╫п╬: п╥п╟п╩п╦п╡п╨п╟ я└п╬я─п╪п╦, я┤п╬я─п╫я√ п╢п╣я┌п╟п╩я√ п╡я│п╣я─п╣п╢п╦п╫я√, п╠я√п╩я√ п╢п╣я┌п╟п╩я√ п╡я│п╣я─п╣п╢п╦п╫я√. }
+  { Полотно: заливка форми, чорн╕ детал╕ всередин╕, б╕л╕ детал╕ всередин╕. }
   TCanvas = class
   public
     Fill: TGrid;
@@ -211,7 +211,7 @@ begin
     begin
       if not Fill[Y][X] then
       begin
-        { п╢п╣я┌п╟п╩я√ п©п╬п╥п╟ я└п╬я─п╪п╬я▌ (п©п╟я─п╬я│я┌п╬п╨, п╥я√я─п╨п╦) }
+        { детал╕ поза формою (паросток, з╕рки) }
         if Ink[Y][X] then
           Row := Row + '#'
         else
@@ -238,7 +238,7 @@ begin
   end;
 end;
 
-{ --- п╪п╟п╩я▌п╫п╨п╦ --------------------------------------------------------------- }
+{ --- малюнки --------------------------------------------------------------- }
 
 function DrawCommander: TCanvas;
 var
@@ -246,26 +246,26 @@ var
   X, Y, I: LongInt;
 begin
   C := TCanvas.Create;
-  C.Rect(2, 4, 29, 27);                       { п╡я√п╨п╫п╬ }
-  C.InkRect(3, 5, 28, 8);                     { я│п╪я┐пЁп╟ п╥п╟пЁп╬п╩п╬п╡п╨п╟ }
+  C.Rect(2, 4, 29, 27);                       { в╕кно }
+  C.InkRect(3, 5, 28, 8);                     { смуга заголовка }
   X := 5;
   while X <= 26 do
   begin
-    C.Hole[6][X] := True;                     { п╨я─п╟п©п╨п╦ п╫п╟ я│п╪я┐п╥я√ }
+    C.Hole[6][X] := True;                     { крапки на смуз╕ }
     Inc(X, 3);
   end;
-  C.VLine(15, 9, 26);                         { п©п╬п╢я√п╩ п╪я√п╤ п©п╟п╫п╣п╩я▐п╪п╦ }
+  C.VLine(15, 9, 26);                         { под╕л м╕ж панелями }
   C.VLine(16, 9, 26);
   I := 0;
   Y := 11;
   while Y <= 24 do
   begin
-    C.HLine(5, 12 - (I mod 2) * 3, Y);        { я─я▐п╢п╨п╦ п╩я√п╡п╬я≈ п©п╟п╫п╣п╩я√ }
-    C.HLine(19, 27 - (I mod 3) * 2, Y);       { я─я▐п╢п╨п╦ п©я─п╟п╡п╬я≈ }
+    C.HLine(5, 12 - (I mod 2) * 3, Y);        { рядки л╕во╖ панел╕ }
+    C.HLine(19, 27 - (I mod 3) * 2, Y);       { рядки право╖ }
     Inc(I);
     Inc(Y, 3);
   end;
-  C.InkRect(4, 11, 6, 13);                    { п╨я┐я─я│п╬я─-я─я▐п╢п╬п╨ п╩я√п╡п╬я≈ п©п╟п╫п╣п╩я√ }
+  C.InkRect(4, 11, 6, 13);                    { курсор-рядок л╕во╖ панел╕ }
   Result := C;
 end;
 
@@ -290,7 +290,7 @@ begin
       if R <= Radius then
         C.Fill[Y][X] := True;
       if R <= 4.2 then
-        C.Fill[Y][X] := False;                { п╬я┌п╡я√я─ }
+        C.Fill[Y][X] := False;                { отв╕р }
     end;
   Result := C;
 end;
@@ -304,7 +304,7 @@ begin
   C := TCanvas.Create;
   C.Rect(2, 3, 29, 28);
   C.InkRect(3, 4, 28, 7);
-  C.HLine(5, 26, 25);                         { п╬я│п╫п╬п╡п╟ пЁя─п╟я└я√п╨п╟ }
+  C.HLine(5, 26, 25);                         { основа граф╕ка }
   for I := 0 to 5 do
   begin
     X := 5 + I * 4;
@@ -336,13 +336,13 @@ begin
     begin
       Dx := X - 15.5;
       Dy := Y - 20.0;
-      U := Dx * Ca + Dy * Sa;                 { п╡п╥п╢п╬п╡п╤ п╥п╣я─п╫п╟ }
+      U := Dx * Ca + Dy * Sa;                 { вздовж зерна }
       V := -Dx * Sa + Dy * Ca;
       if Sqr(U / 11.0) + Sqr(V / 6.2) <= 1.0 then
         C.Fill[Y][X] := True;
     end;
-  C.Line(8, 22, 23, 17);                      { п╠п╬я─п╬п╥п╣п╫п╨п╟ п╥п╣я─п╫п╟ }
-  C.Line(15, 17, 15, 7);                      { п©п╟я─п╬я│я┌п╬п╨ }
+  C.Line(8, 22, 23, 17);                      { борозенка зерна }
+  C.Line(15, 17, 15, 7);                      { паросток }
   C.Line(15, 7, 11, 5);
   C.Line(15, 7, 19, 5);
   C.Line(11, 5, 11, 7);
@@ -351,7 +351,7 @@ begin
   begin
     X := Star[Y][0];
     C.Line(X - 1, Star[Y][1], X + 1, Star[Y][1]);
-    C.Line(X, Star[Y][1] - 1, X, Star[Y][1] + 1);   { п╥я√я─п╬я┤п╨п╦ }
+    C.Line(X, Star[Y][1] - 1, X, Star[Y][1] + 1);   { з╕рочки }
   end;
   Result := C;
 end;
@@ -367,7 +367,7 @@ var
   B: LongInt;
 begin
   C := TCanvas.Create;
-  { я▐пЁп╬п╢п╦ Б─■ п╠я√п╩я▄я┬я√ п╥п╟ п©п╣я─я┬п╦п╧ п╡п╟я─я√п╟п╫я┌, я┴п╬п╠ п╨п╬п╫я┌я┐я─ п╢п╟п╡п╟п╡ п╢п╬я│я┌п╟я┌п╫я▄п╬ б╚я┤п╬я─п╫п╦п╩п╟б╩ }
+  { ягоди - б╕льш╕ за перший вар╕ант, щоб контур давав достатньо "чорнила" }
   for B := 0 to 1 do
   begin
     Cx := Berries[B][0];
@@ -378,11 +378,11 @@ begin
         if Sqr(X - Cx) + Sqr(Y - Cy) <= R * R then
           C.Fill[Y][X] := True;
   end;
-  { я│я┌п╣п╠п╩п╟ п╢п╬ я│п©я√п╩я▄п╫п╬я≈ я┌п╬я┤п╨п╦ }
+  { стебла до сп╕льно╖ точки }
   C.Line(10, 13, 16, 6);
   C.Line(21, 17, 16, 6);
   C.Line(16, 6, 16, 3);
-  { п╩п╦я│я┌п╬п╨ Б─■ п╢п╡п╬п╪п╟ п╢я┐пЁп╟п╪п╦, я┴п╬п╠ п╨п╬п╫я┌я┐я─ п╠я┐п╡ я┴я√п╩я▄п╫я√я┬п╦п╧ }
+  { листок - двома дугами, щоб контур був щ╕льн╕ший }
   C.Line(16, 7, 20, 4);
   C.Line(20, 4, 25, 6);
   C.Line(25, 6, 26, 10);
@@ -401,7 +401,7 @@ var
   Cx, Cy, R: Double;
 begin
   C := TCanvas.Create;
-  C.Rect(2, 3, 29, 28);                       { п╡я√п╨п╫п╬ я┴п╦я┌п╨п╟ }
+  C.Rect(2, 3, 29, 28);                       { в╕кно щитка }
   C.InkRect(3, 4, 28, 7);
   X := 5;
   while X <= 26 do
@@ -411,7 +411,7 @@ begin
   end;
   Cx := 15.5;
   Cy := 24.0;
-  R := 12.0;                                  { я├п╦я└п╣я─п╠п╩п╟я┌: п╡п╣я─я┘п╫я■ п©я√п╡п╨п╬п╩п╬ }
+  R := 12.0;                                  { циферблат: верхн╓ п╕вколо }
   I := 0;
   while I <= 180 do
   begin
@@ -423,16 +423,16 @@ begin
     Inc(I, 6);
   end;
   I := 0;
-  while I <= 180 do                           { п©п╬п╢я√п╩п╨п╦ }
+  while I <= 180 do                           { под╕лки }
   begin
     A := (180 - I) * DegToRad;
     C.Line(PyRound(Cx + (R - 3) * LmCos(A)), PyRound(Cy - (R - 3) * LmSin(A)),
       PyRound(Cx + R * LmCos(A)), PyRound(Cy - R * LmSin(A)));
     Inc(I, 45);
   end;
-  C.Line(15, 24, 21, 14);                     { я│я┌я─я√п╩п╨п╟ }
-  C.InkRect(14, 23, 17, 25);                  { п╡я√я│я▄ }
-  C.HLine(4, 27, 26);                         { п╫п╦п╤п╫я▐ п╩я√п╫я√я▐ }
+  C.Line(15, 24, 21, 14);                     { стр╕лка }
+  C.InkRect(14, 23, 17, 25);                  { в╕сь }
+  C.HLine(4, 27, 26);                         { нижня л╕н╕я }
   Result := C;
 end;
 
@@ -442,21 +442,21 @@ var
   I: LongInt;
 begin
   C := TCanvas.Create;
-  C.Rect(2, 20, 29, 28);                      { п╨п╬я─п©я┐я│ п╢п╦я│п╨п╟ }
-  C.InkRect(3, 21, 28, 22);                   { я│п╪я┐пЁп╟ }
-  C.Hole[25][6] := True;                      { я√п╫п╢п╦п╨п╟я┌п╬я─ }
+  C.Rect(2, 20, 29, 28);                      { корпус диска }
+  C.InkRect(3, 21, 28, 22);                   { смуга }
+  C.Hole[25][6] := True;                      { ╕ндикатор }
   C.Hole[25][7] := True;
-  C.HLine(11, 26, 25);                        { я┴я√п╩п╦п╫п╟ }
-  C.InkRect(13, 3, 18, 11);                   { я│я┌п╣п╠п╩п╬ я│я┌я─я√п╩п╨п╦ п╡п╫п╦п╥ }
-  for I := 0 to 7 do                          { п╫п╟п╨п╬п╫п╣я┤п╫п╦п╨ }
+  C.HLine(11, 26, 25);                        { щ╕лина }
+  C.InkRect(13, 3, 18, 11);                   { стебло стр╕лки вниз }
+  for I := 0 to 7 do                          { наконечник }
     C.InkRect(8 + I, 12 + I, 23 - I, 12 + I);
   Result := C;
 end;
 
-{ --- п╢п╦п╥п╣я─п╦п╫пЁ -------------------------------------------------------------- }
+{ --- дизеринг -------------------------------------------------------------- }
 
-{ п╒я√п╫я▄ п╫п╟ я│я┌п╬п╩я√: я┬п╟я┘я√п╡п╫п╦я├я▐ п©я─п╟п╡п╬я─я┐я┤-п╥п╫п╦п╥я┐ п╫п╟ 2 п©я√п╨я│п╣п╩я√ п╡я√п╢ я└п╬я─п╪п╦, п╩п╦я┬п╣ п╫п╟
-  п©я─п╬п╥п╬я─п╬п╪я┐. }
+{ Т╕нь на стол╕: шах╕вниця праворуч-знизу на 2 п╕ксел╕ в╕д форми, лише на
+  прозорому. }
 function TableShadow(const C: TCanvas; const OutRows: TRows): TRows;
 var
   X, Y, Sx, Sy: LongInt;
@@ -480,7 +480,7 @@ begin
   end;
 end;
 
-{ п я┐п╩я▐я│я┌п╟ п╥п╟п╩п╦п╡п╨п╟: я│п╡я√я┌п╩п╬ п╥пЁп╬я─п╦-п╩я√п╡п╬я─я┐я┤, п╠п╩я√п╨ я┐ я│п╡я√я┌п╩я√п╧ я┌п╬я┤я├я√. }
+{ Куляста заливка: св╕тло згори-л╕воруч, бл╕к у св╕тл╕й точц╕. }
 function SphereMask(const Rows: TRows; const Blobs: TBlobArray;
   const Bias, LightSpot: Double): TRows;
 var
@@ -569,10 +569,10 @@ begin
   end;
 end;
 
-{ --- п╫п╟п╠п╬я─п╦ ---------------------------------------------------------------- }
+{ --- набори ---------------------------------------------------------------- }
 
-{ п■п╦п╥п╣я─п╦п╫пЁ п╢п╬п╢п╟я■ п╬п╠'я■п╪ п╩п╦я┬п╣ я├п╦п╪ я└п╬я─п╪п╟п╪; я─п╣я┬я┌п╟ п╥п╫п╟я┤п╨я√п╡ я┐ п╥п╪я√я┬п╟п╫п╬п╪я┐ п╫п╟п╠п╬я─я√
-  п╩п╦я┬п╟я■я┌я▄я│я▐ п©п╩п╟я│п╨п╬я▌. }
+{ Дизеринг дода╓ об'╓м лише цим формам; решта значк╕в у зм╕шаному набор╕
+  лиша╓ться пласкою. }
 const
   DitherFlags: array[0..IconCount - 1] of Boolean =
     (False, True, False, True, False, False, True);
@@ -581,20 +581,20 @@ procedure BuildArtSets(out Arts, Dithered: TIconSet);
 var
   C: TCanvas;
 begin
-  { п©п╬я─я▐п╢п╬п╨ я▐п╨ я┐ ICONS я┐ gen_icons.py }
-  Arts[0].Name := 'п п╬п╪п╟п╫п╢п╣я─';
+  { порядок як у ICONS у gen_icons.py }
+  Arts[0].Name := 'Командер';
   C := DrawCommander; Arts[0].Rows := C.Render; C.Free;
-  Arts[1].Name := 'п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐';
+  Arts[1].Name := 'Налаштування';
   C := DrawSettings; Arts[1].Rows := C.Render; C.Free;
-  Arts[2].Name := 'п■п╦я│п©п╣я┌я┤п╣я─';
+  Arts[2].Name := 'Диспетчер';
   C := DrawTaskMgr; Arts[2].Rows := C.Render; C.Free;
-  Arts[3].Name := 'п≈п╣я─п╫п╬';
+  Arts[3].Name := 'Зерно';
   C := DrawSeed; Arts[3].Rows := C.Render; C.Free;
-  Arts[4].Name := 'п╘п╦я┌п╬п╨';
+  Arts[4].Name := 'Щиток';
   C := DrawDash; Arts[4].Rows := C.Render; C.Free;
-  Arts[5].Name := 'п├п╫я│я┌п╟п╩я▐я┌п╬я─';
+  Arts[5].Name := '╤нсталятор';
   C := DrawInstaller; Arts[5].Rows := C.Render; C.Free;
-  Arts[6].Name := 'п▓п╦я┬п╫я▐';
+  Arts[6].Name := 'Вишня';
   C := DrawCherry; Arts[6].Rows := C.Render; C.Free;
 
   Dithered := Arts;
@@ -603,7 +603,7 @@ begin
   Dithered[6].Rows := DitherCherry;
 end;
 
-{ --- я│п╣я─я√п╟п╩я√п╥п╟я├я√я▐ ---------------------------------------------------------- }
+{ --- сер╕ал╕зац╕я ---------------------------------------------------------- }
 
 procedure AddLine(const Lines: TStringList; const Text: AnsiString);
 begin
@@ -626,9 +626,9 @@ begin
 
   Lines := TStringList.Create;
   try
-    { п╗п╟п©п╨п╟ п©п╣я─я┬п╬я▌: пЁп╣п╫п╣я─п╬п╡п╟п╫п╦п╧ .inc Б─■ я┌п╟п╨п╦п╧ я│п╟п╪п╦п╧ Pascal-я└п╟п╧п╩, я▐п╨ я√
-      я─п╣я┬я┌п╟, я√ п╪я┐я│п╦я┌я▄ п╫п╣я│я┌п╦ п╩я√я├п╣п╫п╥я√я▌ я┌п╟п╪, п╢п╣ я≈я≈ я┬я┐п╨п╟я■ п╬п╨п╬ п╧ я┤п╣п╨п╣я─п╦.
-      п■п╬я┌п╦ я≈я≈ п╫п╣ п╠я┐п╩п╬ Б─■ я■п╢п╦п╫п╦п╧ .inc я┐ п╢п╣я─п╣п╡я√ п╠п╣п╥ SPDX. }
+    { Шапка першою: генерований .inc - такий самий Pascal-файл, як ╕
+      решта, ╕ мусить нести л╕ценз╕ю там, де ╖╖ шука╓ око й чекери.
+      Доти ╖╖ не було - ╓диний .inc у дерев╕ без SPDX. }
     AddLine(Lines, '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }');
     AddLine(Lines, HeaderLine);
     AddLine(Lines, 'const');
@@ -674,7 +674,7 @@ begin
   end;
 end;
 
-{ --- я└п╟п╧п╩п╦ ----------------------------------------------------------------- }
+{ --- файли ----------------------------------------------------------------- }
 
 function ReadRaw(const Path: AnsiString): AnsiString;
 var
@@ -1183,11 +1183,11 @@ end;
 
 procedure Usage;
 begin
-  WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-gen-icons [--check] [--selftest] [--png п╗п⌡п╞п╔] [--inc=п╗п⌡п╞п╔]');
-  WriteLn('  --check       п╥п╡я√я─п╦я┌п╦ п╫п╟я▐п╡п╫п╦п╧ .inc, п╫п╣ п╥п╪я√п╫я▌я▌я┤п╦ п╧п╬пЁп╬');
-  WriteLn('  --selftest    п©п╣я─п╣п╡я√я─п╦я┌п╦ 14 п╫п╟п╠п╬я─я√п╡ я√ я│я┌я─я┐п╨я┌я┐я─я┐ PNG preview');
-  WriteLn('  --png п╗п⌡п╞п╔    п╥п╟п©п╦я│п╟я┌п╦ PNG preview п╬п╠п╬я┘ п╫п╟п╠п╬я─я√п╡ (п╪п╟я│я┬я┌п╟п╠ 4x)');
-  WriteLn('  --inc=п╗п⌡п╞п╔    п╨я┐п╢п╦ п©п╦я│п╟я┌п╦ п╟п╠п╬ я┴п╬ п╥п╡я√я─я▐я┌п╦ (я┌п╦п©п╬п╡п╬ ', DefaultInc, ')');
+  WriteLn('Використання: wsm-gen-icons [--check] [--selftest] [--png ШЛЯХ] [--inc=ШЛЯХ]');
+  WriteLn('  --check       зв╕рити наявний .inc, не зм╕нюючи його');
+  WriteLn('  --selftest    перев╕рити 14 набор╕в ╕ структуру PNG preview');
+  WriteLn('  --png ШЛЯХ    записати PNG preview обох набор╕в (масштаб 4x)');
+  WriteLn('  --inc=ШЛЯХ    куди писати або що зв╕ряти (типово ', DefaultInc, ')');
 end;
 
 var
@@ -1220,7 +1220,7 @@ begin
       Inc(I);
       if I > ParamCount then
       begin
-        WriteLn(StdErr, 'п÷п╟я─п╟п╪п╣я┌я─ --png п©п╬я┌я─п╣п╠я┐я■ я┬п╩я▐я┘');
+        WriteLn(StdErr, 'Параметр --png потребу╓ шлях');
         Usage;
         Halt(2);
       end;
@@ -1232,7 +1232,7 @@ begin
       IncPath := Copy(Arg, 7, Length(Arg) - 6)
     else
     begin
-      WriteLn(StdErr, 'п²п╣п╡я√п╢п╬п╪п╦п╧ п╟я─пЁя┐п╪п╣п╫я┌: ', Arg);
+      WriteLn(StdErr, 'Нев╕домий аргумент: ', Arg);
       Usage;
       Halt(2);
     end;
@@ -1243,7 +1243,7 @@ begin
   begin
     if Check or (PngPath <> '') or (IncPath <> DefaultInc) then
     begin
-      WriteLn(StdErr, '--selftest п╥п╟п©я┐я│п╨п╟я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╬ п╡я√п╢ я√п╫я┬п╦я┘ я─п╣п╤п╦п╪я√п╡');
+      WriteLn(StdErr, '--selftest запуска╓ться окремо в╕д ╕нших режим╕в');
       Halt(2);
     end;
     RunSelfTest;
@@ -1259,7 +1259,7 @@ begin
   begin
     if not FileExists(IncPath) then
     begin
-      WriteLn(StdErr, 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ ', IncPath);
+      WriteLn(StdErr, 'Не вдалося прочитати ', IncPath);
       Halt(1);
     end;
     try
@@ -1267,27 +1267,27 @@ begin
     except
       on E: Exception do
       begin
-        WriteLn(StdErr, 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ ', IncPath, ': ', E.Message);
+        WriteLn(StdErr, 'Не вдалося прочитати ', IncPath, ': ', E.Message);
         Halt(1);
       end;
     end;
     if Current <> Generated then
     begin
-      WriteLn(StdErr, IncPath, ' п╥п╟я│я┌п╟я─я√п╡; п╥п╟п©я┐я│я┌я√я┌я▄ make icons');
+      WriteLn(StdErr, IncPath, ' застар╕в; запуст╕ть make icons');
       Halt(1);
     end;
-    WriteLn('OK: ', IncPath, ' п╡я√п╢п©п╬п╡я√п╢п╟я■ tools/pascal/wsm_gen_icons.pas');
+    WriteLn('OK: ', IncPath, ' в╕дпов╕да╓ tools/pascal/wsm_gen_icons.pas');
   end;
 
   if PngPath <> '' then
   begin
     try
       WritePNGPreview(PngPath, Arts, Dithered);
-      WriteLn('п║я┌п╡п╬я─п╣п╫п╬ PNG preview: ', PngPath);
+      WriteLn('Створено PNG preview: ', PngPath);
     except
       on E: Exception do
       begin
-        WriteLn(StdErr, 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п©п╦я│п╟я┌п╦ PNG preview ', PngPath,
+        WriteLn(StdErr, 'Не вдалося записати PNG preview ', PngPath,
           ': ', E.Message);
         Halt(1);
       end;
@@ -1298,11 +1298,11 @@ begin
   begin
     try
       WriteRaw(IncPath, Generated);
-      WriteLn('п║я┌п╡п╬я─п╣п╫п╬ ', IncPath);
+      WriteLn('Створено ', IncPath);
     except
       on E: Exception do
       begin
-        WriteLn(StdErr, 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п©п╦я│п╟я┌п╦ ', IncPath, ': ', E.Message);
+        WriteLn(StdErr, 'Не вдалося записати ', IncPath, ': ', E.Message);
         Halt(1);
       end;
     end;

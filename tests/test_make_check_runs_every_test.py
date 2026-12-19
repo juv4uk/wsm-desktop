@@ -1,9 +1,10 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """`make check` must run every test file, not the ones someone remembered.
 
 `CONTRIBUTING.md` tells a contributor to run `make check` before a pull
-request. Nine test files were not referenced by any target — including the
-compatibility verdict policy tests — so the documented command was green while
+request. Nine test files were not referenced by any target - including the
+compatibility verdict policy tests - so the documented command was green while
 those checks never executed. CI ran them through discovery, which is exactly
 why nobody noticed: the difference was invisible from the inside.
 

@@ -1,10 +1,11 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Shipped system definitions must not buy readiness with a sleep.
 
 The Omarchy regression (#20059) is a DRM hand-off race: the compositor starts
 before the kernel driver has taken over from simpledrm. The fix that agents
-reach for — a fixed ``sleep``, or a global ``udevadm settle`` before the display
-manager — makes the race rarer instead of closing it, and turns a fast machine
+reach for - a fixed ``sleep``, or a global ``udevadm settle`` before the display
+manager - makes the race rarer instead of closing it, and turns a fast machine
 into a slow one.
 
 We cannot prove on this hardware that DRM is ready before SDDM. What we can do
@@ -66,7 +67,7 @@ class SystemDefinitionReadinessTests(unittest.TestCase):
         self.assertTrue(offences('(system* "udevadm" "settle")'))
 
     def test_a_comment_is_not_an_offence(self) -> None:
-        self.assertEqual(offences("; (sleep 2) — never do this\n"), [])
+        self.assertEqual(offences("; (sleep 2) - never do this\n"), [])
 
 
 if __name__ == "__main__":

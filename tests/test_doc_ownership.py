@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Behaviour of the document-ownership gate, not the state of the repository.
 
@@ -36,8 +37,8 @@ class Fixture:
         self.root = Path(self._tmp.name)
         for name in ("AGENTS.md", "CONTRIBUTING.md", "SECURITY.md"):
             self.write(name, f"# {name}\n")
-        self.write("docs/DECISIONS.md", "# Ð ÐµÑ”ÑÑ‚Ñ€\n")
-        self.write("README.md", "# README\n\n[Ñ€ÐµÑ”ÑÑ‚Ñ€ Ñ€Ñ–ÑˆÐµÐ½ÑŒ](docs/DECISIONS.md)\n")
+        self.write("docs/DECISIONS.md", "# òÅ¤ÓÔÒ\n")
+        self.write("README.md", "# README\n\n[ÒÅ¤ÓÔÒ Ò¦ÛÅÎØ](docs/DECISIONS.md)\n")
 
     def write(self, relative: str, text: str) -> None:
         path = self.root / relative
@@ -57,8 +58,8 @@ class DocumentOwnershipTest(unittest.TestCase):
         return checker.check(self.fixture.root)
 
     def test_clean_repository_passes(self) -> None:
-        self.fixture.write("README.md", "# README\n\n[Ñ€ÐµÑ”ÑÑ‚Ñ€](docs/DECISIONS.md), [Ð¾Ð³Ð»ÑÐ´](docs/OVERVIEW.md)\n")
-        self.fixture.write("docs/OVERVIEW.md", "# ÐžÐ³Ð»ÑÐ´\n")
+        self.fixture.write("README.md", "# README\n\n[ÒÅ¤ÓÔÒ](docs/DECISIONS.md), [ÏÇÌÑÄ](docs/OVERVIEW.md)\n")
+        self.fixture.write("docs/OVERVIEW.md", "# ïÇÌÑÄ\n")
         self.assertEqual(self.errors(), [])
 
     def test_unregistered_adr_fails(self) -> None:
@@ -73,45 +74,45 @@ class DocumentOwnershipTest(unittest.TestCase):
         self.fixture.write("docs/decisions/0001-example.md", "# ADR\n")
         self.fixture.write(
             "docs/DECISIONS.md",
-            "# Ð ÐµÑ”ÑÑ‚Ñ€\n\n| Ð¢ÐµÐ¼Ð° | Ð”Ð¾ÐºÑƒÐ¼ÐµÐ½Ñ‚ |\n| --- | --- |\n"
-            "| ÐŸÑ€Ð¸ÐºÐ»Ð°Ð´ | [ADR 0001](decisions/0001-example.md) |\n",
+            "# òÅ¤ÓÔÒ\n\n| ôÅÍÁ | äÏËÕÍÅÎÔ |\n| --- | --- |\n"
+            "| ðÒÉËÌÁÄ | [ADR 0001](decisions/0001-example.md) |\n",
         )
         self.assertEqual(self.errors(), [])
 
     def test_orphan_document_fails(self) -> None:
-        self.fixture.write("docs/ORPHAN.md", "# ÐÑ–ÐºÐ¾Ð¼Ñƒ Ð½Ðµ Ð¿Ð¾Ñ‚Ñ€Ñ–Ð±ÐµÐ½\n")
+        self.fixture.write("docs/ORPHAN.md", "# î¦ËÏÍÕ ÎÅ ÐÏÔÒ¦ÂÅÎ\n")
         errors = self.errors()
         self.assertTrue(any("docs/ORPHAN.md" in error for error in errors), errors)
 
     def test_document_reachable_through_a_chain_passes(self) -> None:
-        self.fixture.write("README.md", "# README\n\n[Ñ€ÐµÑ”ÑÑ‚Ñ€](docs/DECISIONS.md), [Ð¾Ð³Ð»ÑÐ´](docs/OVERVIEW.md)\n")
-        self.fixture.write("docs/OVERVIEW.md", "# ÐžÐ³Ð»ÑÐ´\n\n[Ð´ÐµÑ‚Ð°Ð»Ñ–](DETAILS.md)\n")
-        self.fixture.write("docs/DETAILS.md", "# Ð”ÐµÑ‚Ð°Ð»Ñ–\n")
+        self.fixture.write("README.md", "# README\n\n[ÒÅ¤ÓÔÒ](docs/DECISIONS.md), [ÏÇÌÑÄ](docs/OVERVIEW.md)\n")
+        self.fixture.write("docs/OVERVIEW.md", "# ïÇÌÑÄ\n\n[ÄÅÔÁÌ¦](DETAILS.md)\n")
+        self.fixture.write("docs/DETAILS.md", "# äÅÔÁÌ¦\n")
         self.assertEqual(self.errors(), [])
 
     def test_two_orphans_linking_each_other_still_fail(self) -> None:
         """The rule is reachability from an entry point, not "someone links to me"."""
-        self.fixture.write("docs/ONE.md", "[Ð´Ð²Ð°](TWO.md)\n")
-        self.fixture.write("docs/TWO.md", "[Ð¾Ð´Ð¸Ð½](ONE.md)\n")
+        self.fixture.write("docs/ONE.md", "[Ä×Á](TWO.md)\n")
+        self.fixture.write("docs/TWO.md", "[ÏÄÉÎ](ONE.md)\n")
         errors = self.errors()
         self.assertTrue(any("docs/ONE.md" in error for error in errors), errors)
         self.assertTrue(any("docs/TWO.md" in error for error in errors), errors)
 
     def test_unlinked_translation_fails(self) -> None:
-        self.fixture.write("docs/GUIDE.md", "# ÐÐ°ÑÑ‚Ð°Ð½Ð¾Ð²Ð°\n")
+        self.fixture.write("docs/GUIDE.md", "# îÁÓÔÁÎÏ×Á\n")
         self.fixture.write("docs/GUIDE.en.md", "# Guide\n")
         errors = self.errors()
         self.assertTrue(any("GUIDE.en.md" in error for error in errors), errors)
 
     def test_linked_translation_passes(self) -> None:
-        self.fixture.write("README.md", "# README\n\n[Ñ€ÐµÑ”ÑÑ‚Ñ€](docs/DECISIONS.md), [Ð½Ð°ÑÑ‚Ð°Ð½Ð¾Ð²Ð°](docs/GUIDE.md)\n")
-        self.fixture.write("docs/GUIDE.md", "# ÐÐ°ÑÑ‚Ð°Ð½Ð¾Ð²Ð°\n\n[English](GUIDE.en.md)\n")
+        self.fixture.write("README.md", "# README\n\n[ÒÅ¤ÓÔÒ](docs/DECISIONS.md), [ÎÁÓÔÁÎÏ×Á](docs/GUIDE.md)\n")
+        self.fixture.write("docs/GUIDE.md", "# îÁÓÔÁÎÏ×Á\n\n[English](GUIDE.en.md)\n")
         self.fixture.write("docs/GUIDE.en.md", "# Guide\n")
         self.assertEqual(self.errors(), [])
 
     def test_code_directory_readme_is_out_of_scope(self) -> None:
         """A README inside a code tree documents that directory, not the project."""
-        self.fixture.write("wsm/README.md", "# ÐŸÐ°ÐºÐµÑ‚Ð¸\n")
+        self.fixture.write("wsm/README.md", "# ðÁËÅÔÉ\n")
         self.assertEqual(self.errors(), [])
 
     def test_repository_itself_passes(self) -> None:

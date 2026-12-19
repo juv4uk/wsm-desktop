@@ -1,8 +1,9 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""п║я┌я─я┐п╨я┌я┐я─п╫п╬ п©п╣я─п╣п╡я√я─я▐я■ п╬п╨я─п╣п╪я√ Free я┌п╟ Compatibility Guix channel locks.
+"""Структурно перев╕ря╓ окрем╕ Free та Compatibility Guix channel locks.
 
-п╕п╣п╧ checker п²п∙ п©п╣я─п╣п╡я√я─я▐я■ п╨я─п╦п©я┌п╬пЁя─п╟я└я√я┤п╫п╦п╧ п©я√п╢п©п╦я│. п░п╡я┌п╣п╫я┌п╦я└я√п╨п╟я├я√я▌ п╡п╦п╨п╬п╫я┐я■
-Guix time-machine п╥ я┐п╡я√п╪п╨п╫п╣п╫п╬я▌ п©п╣я─п╣п╡я√я─п╨п╬я▌ channel authentication.
+Цей checker НЕ перев╕ря╓ криптограф╕чний п╕дпис. Автентиф╕кац╕ю викону╓
+Guix time-machine з ув╕мкненою перев╕ркою channel authentication.
 """
 
 from __future__ import annotations
@@ -53,15 +54,15 @@ REQUIRED_FIELDS = {"name", "url", "branch", "commit", "introduction"}
 
 
 class ParseError(Exception):
-    """п÷п╬п╪п╦п╩п╨п╟ п╡я┐п╥я▄п╨п╬пЁп╬ Scheme-п©я√п╢п╪п╫п╬п╤п╦п╫п╦ channel lock."""
+    """Помилка вузького Scheme-п╕дмножини channel lock."""
 
 
 class SchemeSymbol(str):
-    """п²п╣п╣п╨я─п╟п╫п╬п╡п╟п╫п╦п╧ Scheme symbol."""
+    """Неекранований Scheme symbol."""
 
 
 class SchemeQuotedSymbol(str):
-    """Scheme quoted symbol, п╫п╟п©я─п╦п╨п╩п╟п╢ 'guix."""
+    """Scheme quoted symbol, наприклад 'guix."""
 
 
 class SchemeString(str):
@@ -69,7 +70,7 @@ class SchemeString(str):
 
 
 def tokenize(text: str) -> list[str]:
-    """п╒п╬п╨п╣п╫я√п╥я┐я■ Scheme lock я√ п╡я√п╢я┘п╦п╩я▐я■ п╫п╣п╥п╟п╨я─п╦я┌я√ я─я▐п╢п╨п╦."""
+    """Токен╕зу╓ Scheme lock ╕ в╕дхиля╓ незакрит╕ рядки."""
     tokens: list[str] = []
     index = 0
     while index < len(text):
@@ -114,7 +115,7 @@ def tokenize(text: str) -> list[str]:
 
 
 def parse(tokens: list[str]) -> Any:
-    """п╖п╦я┌п╟я■ п╬п╢п╫п╣ Scheme-п╡п╦я─п╟п╤п╣п╫п╫я▐ п╥я√ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐п╪ я┌п╦п©я√п╡ я│п╦п╪п╡п╬п╩я√п╡ я√ я─я▐п╢п╨я√п╡."""
+    """Чита╓ одне Scheme-вираження з╕ збереженням тип╕в символ╕в ╕ рядк╕в."""
     def read(position: int) -> tuple[Any, int]:
         if position >= len(tokens):
             raise ParseError("unexpected end of input")
@@ -150,7 +151,7 @@ def parse(tokens: list[str]) -> Any:
 
 
 def channels_of(form: Any) -> list[dict[str, Any]]:
-    """п÷п╣я─п╣я┌п╡п╬я─я▌я■ я└п╬я─п╪я┐ lock п╫п╟ п╥п╟п©п╦я│п╦, п╡я√п╢я┘п╦п╩я▐я▌я┤п╦ п╢я┐п╠п╩я√п╨п╟я┌п╦ п╧ п╫п╣п╡я√п╢п╬п╪я√ п©п╬п╩я▐."""
+    """Перетворю╓ форму lock на записи, в╕дхиляючи дубл╕кати й нев╕дом╕ поля."""
     if (
         not isinstance(form, list)
         or not form
@@ -202,7 +203,7 @@ def channels_of(form: Any) -> list[dict[str, Any]]:
 
 
 def _introduction_problems(name: str, value: Any) -> list[str]:
-    """п÷п╣я─п╣п╡я√я─я▐я■ я└п╬я─п╪я┐ introduction; п╫п╣ п╡п╦п╨п╬п╫я┐я■ GPG/channel authentication."""
+    """Перев╕ря╓ форму introduction; не викону╓ GPG/channel authentication."""
     prefix = f"channel {name!r} introduction"
     if (
         not isinstance(value, list)
@@ -243,7 +244,7 @@ def _introduction_problems(name: str, value: Any) -> list[str]:
 
 
 def check(text: str, policy: str = DEFAULT_POLICY) -> list[str]:
-    """п÷п╬п╡п╣я─я┌п╟я■ structural policy violations; п©п╬я─п╬п╤п╫я√п╧ я│п©п╦я│п╬п╨ п╫п╣ я■ GPG PASS."""
+    """Поверта╓ structural policy violations; порожн╕й список не ╓ GPG PASS."""
     rules = POLICIES.get(policy)
     if rules is None:
         return [f"unknown policy {policy!r}; choose one of {sorted(POLICIES)}"]
@@ -287,7 +288,7 @@ def check(text: str, policy: str = DEFAULT_POLICY) -> list[str]:
 
 
 def default_lock(policy: str) -> Path:
-    """п÷п╬п╡п╣я─я┌п╟я■ lock, я┴п╬ п╫п╟п╩п╣п╤п╦я┌я▄ п╡п╦п╠я─п╟п╫я√п╧ п©я─п╬п╢я┐п╨я┌п╬п╡я√п╧ п©п╬п╩я√я┌п╦я├я√."""
+    """Поверта╓ lock, що належить вибран╕й продуктов╕й пол╕тиц╕."""
     try:
         return POLICY_LOCKS[policy]
     except KeyError as exc:

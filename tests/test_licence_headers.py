@@ -1,7 +1,8 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every file of our own work carries the project licence, and only that one.
 
-The project licence is Π’ΠΠ›Π¬ΠΠΠ΅ΠΆΠ† (`LicenseRef-VOLNOSTI`), decided in #180. Files
+The project licence is χομψξοστ¶ (`LicenseRef-VOLNOSTI`), decided in #180. Files
 that arrive with a different SPDX header are not a style problem: they assert a
 different licence over the authors' own work, and a licence is not something a
 merge should change by accident.
@@ -78,7 +79,7 @@ class LicenceHeaderTests(unittest.TestCase):
         # license-name and license-uri; here we only stop a silent substitution
         # of the owner's literal metadata with a different license.
         self.assertRegex(module, r"\((?:@ \(guix licenses\) )?license\b")
-        for fragment in ('"Π’ΠΠ›Π¬ΠΠΠ΅ΠΆΠ†"', '"file://LICENSE"', "LicenseRef-VOLNOSTI"):
+        for fragment in ('"χομψξοστ¶"', '"file://LICENSE"', "LicenseRef-VOLNOSTI"):
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, module)
         self.assertTrue((ROOT / "LICENSE").is_file())

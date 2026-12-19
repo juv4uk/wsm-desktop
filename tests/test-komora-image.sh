@@ -2,16 +2,16 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # SPDX-FileCopyrightText: 2026 WSM Desktop authors
 #
-# ADR 0044, P1: п╬п╠я─п╟п╥ б╚п п╬п╪п╬я─п╦б╩, п╥я√п╠я─п╟п╫п╦п╧ wsm-komora make, п╪я┐я│п╦я┌я▄ я┤п╦я┌п╟я┌п╦я│я▐ п╒п═п╛п·п°п░ я┬п╩я▐я┘п╟п╪п╦,
-# я√ п╡я│я√ я┌я─п╦ п╪я┐я│я▐я┌я▄ п╢п╟я┌п╦ п╬п╢п╦п╫ я┌п╣п╨я│я┌: п╣я┌п╟п╩п╬п╫ п╥п╠п╦я─п╟я┤п╟, я┤п╦я┌п╟я┤ п╫п╟ Pascal (wsm-komora list) я√
-# п╫п╣п╥п╟п╩п╣п╤п╫п╦п╧ shell-я┤п╦я┌п╟я┤ (tests/komora-ref-reader.sh). п■п╟п╩я√: п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п╢п╟я▌я┌я▄ п©п╬п╪п╦п╩п╨я┐,
-# п╟ п╫п╣ я┘п╦п╠п╫я√ п╢п╟п╫я√. п÷п╦я┬п╣ п╩п╦я┬п╣ я┐ я┌п╦п╪я┤п╟я│п╬п╡я┐ я┌п╣п╨я┐.
+# ADR 0044, P1: образ 'Комори', з╕браний wsm-komora make, мусить читатися ТРЬОМА шляхами,
+# ╕ вс╕ три мусять дати один текст: еталон збирача, читач на Pascal (wsm-komora list) ╕
+# незалежний shell-читач (tests/komora-ref-reader.sh). Дал╕: пошкодження дають помилку,
+# а не хибн╕ дан╕. Пише лише у тимчасову теку.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TOOL=${WSM_KOMORA:-$ROOT/tools/pascal/wsm-komora}
 REF=$ROOT/tests/komora-ref-reader.sh
-[ -x "$TOOL" ] || { echo "п╫п╣п╪п╟я■ $TOOL (make -C tools/pascal wsm-komora)" >&2; exit 1; }
+[ -x "$TOOL" ] || { echo "нема╓ $TOOL (make -C tools/pascal wsm-komora)" >&2; exit 1; }
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -20,51 +20,51 @@ ok() { echo "ok    $1"; }
 bad() { echo "FAIL  $1"; fails=$((fails + 1)); }
 
 IMG=$WORK/store.img
-"$TOOL" make "$IMG" > "$WORK/expected.txt" || { echo "make п╫п╣ п╡п╢п╟п╡я│я▐" >&2; exit 1; }
-[ "$(wc -c < "$IMG")" -eq 1048576 ] && ok "п╬п╠я─п╟п╥ 1 п°я√п▒" || bad "я─п╬п╥п╪я√я─ п╬п╠я─п╟п╥я┐"
-[ "$(wc -l < "$WORK/expected.txt")" -ge 40 ] && ok "п╣я┌п╟п╩п╬п╫ п╪я√я│я┌п╦я┌я▄ п©п╣я─п╣п╩я√п╨ п©п╟п╨п╣я┌я√п╡" || bad "п╣я┌п╟п╩п╬п╫ п╥п╟п╨п╬я─п╬я┌п╨п╦п╧"
+"$TOOL" make "$IMG" > "$WORK/expected.txt" || { echo "make не вдався" >&2; exit 1; }
+[ "$(wc -c < "$IMG")" -eq 1048576 ] && ok "образ 1 М╕Б" || bad "розм╕р образу"
+[ "$(wc -l < "$WORK/expected.txt")" -ge 40 ] && ok "еталон м╕стить перел╕к пакет╕в" || bad "еталон закороткий"
 
 "$TOOL" list "$IMG" > "$WORK/pascal.txt" && ok "wsm-komora list" || bad "wsm-komora list"
-cmp -s "$WORK/expected.txt" "$WORK/pascal.txt" && ok "я┤п╦я┌п╟я┤ Pascal п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪ п╥п╠п╦я─п╟я┤п╟" \
-  || { bad "я┤п╦я┌п╟я┤ Pascal п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪"; diff "$WORK/expected.txt" "$WORK/pascal.txt" | head -5; }
+cmp -s "$WORK/expected.txt" "$WORK/pascal.txt" && ok "читач Pascal зб╕га╓ться з еталоном збирача" \
+  || { bad "читач Pascal не зб╕га╓ться з еталоном"; diff "$WORK/expected.txt" "$WORK/pascal.txt" | head -5; }
 
-sh "$REF" "$IMG" > "$WORK/shell.txt" && ok "shell-я┤п╦я┌п╟я┤ п╡я√п╢п©я─п╟я├я▌п╡п╟п╡" || bad "shell-я┤п╦я┌п╟я┤ п╡я√п╢п╪п╬п╡п╦п╡"
-cmp -s "$WORK/expected.txt" "$WORK/shell.txt" && ok "shell-я┤п╦я┌п╟я┤ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪ п╥п╠п╦я─п╟я┤п╟" \
-  || { bad "shell-я┤п╦я┌п╟я┤ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪"; diff "$WORK/expected.txt" "$WORK/shell.txt" | head -5; }
+sh "$REF" "$IMG" > "$WORK/shell.txt" && ok "shell-читач в╕дпрацював" || bad "shell-читач в╕дмовив"
+cmp -s "$WORK/expected.txt" "$WORK/shell.txt" && ok "shell-читач зб╕га╓ться з еталоном збирача" \
+  || { bad "shell-читач не зб╕га╓ться з еталоном"; diff "$WORK/expected.txt" "$WORK/shell.txt" | head -5; }
 
 "$TOOL" rings "$IMG" > "$WORK/rings.txt"
 [ "$(cat "$WORK/rings.txt")" = "ring 1 first
 ring 2 second
-ring 3 third" ] && ok "п╨я√п╩я▄я├я▐: first, second, third" || bad "п╨я√п╩я▄я├я▐"
+ring 3 third" ] && ok "к╕льця: first, second, third" || bad "к╕льця"
 
-# п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫я√я│я┌я▄
+# в╕дтворюван╕сть
 "$TOOL" make "$WORK/again.img" > /dev/null
-cmp -s "$IMG" "$WORK/again.img" && ok "п╬п╠я─п╟п╥ п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫п╦п╧ п©п╬п╠п╟п╧я┌п╬п╡п╬" || bad "п╬п╠я─п╟п╥ п╫п╣ п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫п╦п╧"
+cmp -s "$IMG" "$WORK/again.img" && ok "образ в╕дтворюваний побайтово" || bad "образ не в╕дтворюваний"
 
-# п╡я√п╢п╪п╬п╡п╦
-"$TOOL" make "$IMG" > /dev/null 2>&1 && bad "make п╪я┐я│п╦я┌я▄ п╡я√п╢п╪п╬п╡п╦я┌п╦ п╢п╩я▐ п╫п╟я▐п╡п╫п╬пЁп╬ я└п╟п╧п╩п╟" || ok "make п╡я√п╢п╪п╬п╡п╩я▐я■ п╢п╩я▐ п╫п╟я▐п╡п╫п╬пЁп╬ я└п╟п╧п╩п╟"
-"$TOOL" make /dev/null/x > /dev/null 2>&1 && bad "make п╪я┐я│п╦я┌я▄ п╡я√п╢п╪п╬п╡п╦я┌п╦ п╢п╩я▐ /dev" || ok "make п╡я√п╢п╪п╬п╡п╩я▐я■ п╢п╩я▐ /dev"
-"$TOOL" list "$WORK/п╫п╣п╪п╟.img" > /dev/null 2>&1 && bad "list п╠п╣п╥ я└п╟п╧п╩п╟ п╪я┐я│п╦я┌я▄ п╡п©п╟я│я┌п╦" || ok "list п╠п╣п╥ я└п╟п╧п╩п╟ п©п╟п╢п╟я■"
+# в╕дмови
+"$TOOL" make "$IMG" > /dev/null 2>&1 && bad "make мусить в╕дмовити для наявного файла" || ok "make в╕дмовля╓ для наявного файла"
+"$TOOL" make /dev/null/x > /dev/null 2>&1 && bad "make мусить в╕дмовити для /dev" || ok "make в╕дмовля╓ для /dev"
+"$TOOL" list "$WORK/нема.img" > /dev/null 2>&1 && bad "list без файла мусить впасти" || ok "list без файла пада╓"
 
-# п╥я√п©я│я┐п╡п╟я┌п╦ п╠п╟п╧я┌: п╥п╪я√п╫п╦я┌п╦ п╠п╟п╧я┌ п╥п╟ п╥п╪я√я┴п╣п╫п╫я▐п╪ я┐ п╨п╬п©я√я≈
-flip() { # flip п╓п░п≥п⌡ п≈п°п├п╘п∙п²п²п╞
+# з╕псувати байт: зм╕нити байт за зм╕щенням у коп╕╖
+flip() { # flip ФАЙЛ ЗМ╤ЩЕННЯ
   b=$(od -An -v -t u1 -j "$2" -N 1 "$1" | tr -d ' \n')
   printf "$(printf '\\%03o' $(( (b ^ 1) & 255 )))" | dd of="$1" bs=1 seek="$2" conv=notrunc 2>/dev/null
 }
 
-# 1) п╠п╟п╧я┌ я┐ п©п╣я─я┬п╬п╪я┐ п╠п╩п╬я├я√ п╢п╟п╫п╦я┘ (п╨п╬я─п╣п╫п╣п╡п╦п╧ п╨п╟я┌п╟п╩п╬пЁ я┤п╦ п©п╣я─я┬п╦п╧ п╡я┐п╥п╬п╩) -> п╬п╠п╦п╢п╡п╟ я┤п╦я┌п╟я┤я√ п╡я√п╢п╪п╬п╡п╩я▐я▌я┌я▄
+# 1) байт у першому блоц╕ даних (кореневий каталог чи перший вузол) -> обидва читач╕ в╕дмовляють
 cp "$IMG" "$WORK/bad1.img"
 flip "$WORK/bad1.img" $((32 * 4096 + 300))
 "$TOOL" list "$WORK/bad1.img" > "$WORK/bad1.out" 2>/dev/null && rc=0 || rc=$?
-if [ $rc -ne 0 ]; then ok "Pascal: п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п╠п╩п╬п╨п╟ 32 п╢п╟я■ п©п╬п╪п╦п╩п╨я┐"
-elif cmp -s "$WORK/expected.txt" "$WORK/bad1.out"; then ok "Pascal: п╠п╟п╧я┌ я┐ п╠п╩п╬я├я√ 32 п╫п╣ п╪п╟п╡ п╫п╟я│п╩я√п╢п╨я√п╡"
-else bad "Pascal п╡я√п╢п╢п╟п╡ п╔п≤п▒п²п├ п╢п╟п╫я√ п©я√я│п╩я▐ п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐"; fi
+if [ $rc -ne 0 ]; then ok "Pascal: пошкодження блока 32 да╓ помилку"
+elif cmp -s "$WORK/expected.txt" "$WORK/bad1.out"; then ok "Pascal: байт у блоц╕ 32 не мав насл╕дк╕в"
+else bad "Pascal в╕ддав ХИБН╤ дан╕ п╕сля пошкодження"; fi
 sh "$REF" "$WORK/bad1.img" > "$WORK/bad1s.out" 2>/dev/null && rc=0 || rc=$?
-if [ $rc -ne 0 ]; then ok "shell: п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п╠п╩п╬п╨п╟ 32 п╢п╟я■ п©п╬п╪п╦п╩п╨я┐"
-elif cmp -s "$WORK/expected.txt" "$WORK/bad1s.out"; then ok "shell: п╠п╟п╧я┌ я┐ п╠п╩п╬я├я√ 32 п╫п╣ п╪п╟п╡ п╫п╟я│п╩я√п╢п╨я√п╡"
-else bad "shell п╡я√п╢п╢п╟п╡ п╔п≤п▒п²п├ п╢п╟п╫я√ п©я√я│п╩я▐ п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐"; fi
+if [ $rc -ne 0 ]; then ok "shell: пошкодження блока 32 да╓ помилку"
+elif cmp -s "$WORK/expected.txt" "$WORK/bad1s.out"; then ok "shell: байт у блоц╕ 32 не мав насл╕дк╕в"
+else bad "shell в╕ддав ХИБН╤ дан╕ п╕сля пошкодження"; fi
 
-# 2) п╥я√п©я│я┐п╡п╟я┌п╦ п╨п╬п╤п╣п╫ 4-п╧ п╠п╩п╬п╨ п╢п╟п╫п╦я┘ я┐ п©п╣я─я┬п╬п╪я┐ п╠п╟п╧я┌я√: п╨п╬п╤п╣п╫ п╡п╦п©п╟п╢п╬п╨ п©п╬п╪п╦п╩п╨п╟ п╟п╠п╬ п╣я┌п╟п╩п╬п╫
+# 2) з╕псувати кожен 4-й блок даних у першому байт╕: кожен випадок помилка або еталон
 wrong=0; errs=0
 nf=$(( $("$TOOL" list "$IMG" | sed -n 's/^komora.blocks=//p') ))
 blk=32
@@ -78,16 +78,16 @@ while [ $blk -lt 120 ]; do
   fi
   blk=$((blk + 4))
 done
-[ $wrong -eq 0 ] && ok "п╤п╬п╢п╫п╟ п╥ $((errs)) п©п╬п╪п╦п╩п╬п╨/п╥п╪я√п╫ я┐ п╠п╩п╬п╨п╟я┘ 32..119 п╫п╣ п╢п╟п╩п╟ я┘п╦п╠п╫п╦я┘ п╢п╟п╫п╦я┘" || bad "$wrong я┘п╦п╠п╫п╦я┘ п╡я√п╢п©п╬п╡я√п╢п╣п╧"
-[ $errs -gt 5 ] && ok "п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п╠п╩п╬п╨я√п╡ п╢п╟п╫п╦я┘ п╡п╦я▐п╡п╩я▐я▌я┌я▄я│я▐ ($errs п╥ 22)" || bad "п╥п╟п╪п╟п╩п╬ п╡п╦я▐п╡п╩п╣п╫п╦я┘ п©п╬я┬п╨п╬п╢п╤п╣п╫я▄ ($errs)"
+[ $wrong -eq 0 ] && ok "жодна з $((errs)) помилок/зм╕н у блоках 32..119 не дала хибних даних" || bad "$wrong хибних в╕дпов╕дей"
+[ $errs -gt 5 ] && ok "пошкодження блок╕в даних виявляються ($errs з 22)" || bad "замало виявлених пошкоджень ($errs)"
 
-# 3) п╬п╠я─я√п╥п╟п╫п╦п╧ п╬п╠я─п╟п╥ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐
+# 3) обр╕заний образ не в╕дкрива╓ться
 head -c 524288 "$IMG" > "$WORK/short.img"
-"$TOOL" list "$WORK/short.img" > /dev/null 2>&1 && bad "п╬п╠я─я√п╥п╟п╫п╦п╧ п╬п╠я─п╟п╥ п╪я┐я│п╦я┌я▄ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я┌п╦я│я▄" || ok "п╬п╠я─я√п╥п╟п╫п╦п╧ п╬п╠я─п╟п╥ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐"
+"$TOOL" list "$WORK/short.img" > /dev/null 2>&1 && bad "обр╕заний образ мусить не в╕дкриватись" || ok "обр╕заний образ не в╕дкрива╓ться"
 
-# 4) п╫я┐п╩я▄п╬п╡п╦п╧ п╬п╠я─п╟п╥
+# 4) нульовий образ
 head -c 1048576 /dev/zero > "$WORK/zero.img"
-"$TOOL" list "$WORK/zero.img" > /dev/null 2>&1 && bad "п╫я┐п╩я▄п╬п╡п╦п╧ п╬п╠я─п╟п╥ п╪я┐я│п╦я┌я▄ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я┌п╦я│я▄" || ok "п╫я┐п╩я▄п╬п╡п╦п╧ п╬п╠я─п╟п╥ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐"
+"$TOOL" list "$WORK/zero.img" > /dev/null 2>&1 && bad "нульовий образ мусить не в╕дкриватись" || ok "нульовий образ не в╕дкрива╓ться"
 
-[ $fails -eq 0 ] || { echo "п©я─п╬п╡п╟п╩я√п╡: $fails"; exit 1; }
+[ $fails -eq 0 ] || { echo "провал╕в: $fails"; exit 1; }
 echo "KOMORA_IMAGE_TEST_OK"

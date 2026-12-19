@@ -3,6 +3,9 @@
 # Behavioral regression test for the read-only channel bootstrap reporter.
 set -eu
 
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+export LC_ALL=C
+
 ROOT="$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)"
 TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/wsm-channel-auth-test.XXXXXX")"
 trap 'rm -rf "$TMP_ROOT"' EXIT HUP INT TERM

@@ -17,15 +17,15 @@ bash "$ROOT/kernel/fetch-bootloader.sh"
 rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
   "$OUT/kernel-x86_64" "$OUT/wsm-k0-uefi.img"
 
-# п▒п╟п╧я┌п╦ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤п╟ п╡п╠я┐п╢п╬п╡я┐я▌я┌я▄я│я▐ п╡ wsm.entry я▐п╨ я┌п╦п©я√п╥п╬п╡п╟п╫п╟ п╨п╬п╫я│я┌п╟п╫я┌п╟.
+# Байти налаштування завантажувача вбудовуються в wsm.entry як тип╕зована константа.
 mkdir -p "$OUT/gen"
 od -An -v -tx1 "$ROOT/kernel/boot/bootloader-config.bin" \
   | tr -s ' \n' ' ' | sed 's/^ //; s/ $//; s/ /, $/g; s/^/$/' > "$OUT/gen/bootloader_config.inc"
 
-# п п╬я─я√п╫я▄ п╥п╠я√я─п╨п╦: program wsm_kernel (ADR 0033, H5). п▓я√п╫ я┌я▐пЁп╫п╣ п╪п╬п╢я┐п╩я√ я▐п╢я─п╟ п╧ б╚п▓п╦я┬п╫я▌б╩ п╥ ui/src.
-# -dWSM_KERNEL: п╨п╟п╤п╣ я┬п╟я─я┐ vy_os я┐п╥я▐я┌п╦ я▐п╢я─п╬п╡я┐ я─п╣п╟п╩я√п╥п╟я├я√я▌ (п╠п╣п╥ SysUtils) я√
-# п©я─п╦п╠п╦я─п╟я■ п╥ vy_wm я┐я│п╣, я┴п╬ п©я─п╬ п╪п╣я─п╣п╤я┐ п╧ я│п╩я┐п╤п╠п╦. п▒п╣п╥ я├я√я■я≈ п╢п╣я└я√п╫я√я├я√я≈
-# п╥п╠п╦я─п╟п╩п╟я│я▐ п╠ я┘п╬я│я┌п╬п╡п╟ пЁя√п╩п╨п╟, я√ п©п╣я─п╣п╡я√я─п╨п╟ я┬п╩я▐я┘я┐ п╢п╬ я▐п╢я─п╟ п╫я√я┤п╬пЁп╬ п╫п╣ п╡п╟я─я┌п╟.
+# Кор╕нь зб╕рки: program wsm_kernel (ADR 0033, H5). В╕н тягне модул╕ ядра й 'Вишню' з ui/src.
+# -dWSM_KERNEL: каже шару vy_os узяти ядрову реал╕зац╕ю (без SysUtils) ╕
+# прибира╓ з vy_wm усе, що про мережу й служби. Без ц╕╓╖ деф╕н╕ц╕╖
+# збиралася б хостова г╕лка, ╕ перев╕рка шляху до ядра н╕чого не варта.
 "$COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL -Fu"$RTL_DIR" \
   -Fu"$ROOT/kernel/src" -Fu"$ROOT/kernel" -Fu"$ROOT/ui/src" -Fi"$ROOT/ui/src" -Fi"$OUT/gen" \
   -FU"$OUT/units" -FE"$OUT/bin" -Cn -O2 -al \
@@ -38,7 +38,7 @@ ENTRY_OBJ="$OUT/units/wsm.entry.o"
 [[ -s "$ENTRY_OBJ" ]] || ENTRY_OBJ="$OUT/units/wsm_entry.o"
 nm -g "$ENTRY_OBJ" | grep -Eq ' T _start$' || fail "Pascal entry did not export _start"
 
-# п÷п╬п╡п╫п╦п╧ п©п╣я─п╣п╩я√п╨ п╬п╠й╪я■п╨я┌я√п╡ (п╫п╟я┬я√ п╧ RTL) FPC п╥п╟п©п╦я│я┐я■ я┐ п╡я√п╢п©п╬п╡я√п╢я▄ п╨п╬п╪п©п╬п╫я┐п╡п╟п╩я▄п╫п╦п╨п╟.
+# Повний перел╕к об''╓кт╕в (наш╕ й RTL) FPC запису╓ у в╕дпов╕дь компонувальника.
 mapfile -t LINK_RES < <(find "$OUT/bin" "$OUT/units" -maxdepth 1 -name 'link*.res')
 [[ ${#LINK_RES[@]} -eq 1 ]] || fail "expected one FPC link response file, got ${#LINK_RES[@]}"
 mapfile -t OBJECTS < <(sed -n '/\.o"\?$/p' "${LINK_RES[0]}" | tr -d '"')
