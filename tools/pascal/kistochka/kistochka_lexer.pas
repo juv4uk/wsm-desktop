@@ -641,14 +641,22 @@ procedure SkipTrivia(var L: TLexer);
 var
   Depth: LongInt;
   KeepSkipping: Boolean;
+  C: Char;
 begin
   KeepSkipping := True;
   while (L.Error = leNone) and (L.Offset < L.SourceLength) and
     KeepSkipping do
   begin
-    if IsSpace(At(L, 0)) then
+    { Байт під курсором читаємо один раз на ітерацію. Раніше тут стояло
+      три окремі At(L, 0): у IsSpace, у перевірці подвійного слеша і в
+      перевірці фігурної дужки, тобто на кожен токен припадало до трьох
+      зайвих перевірок меж і завантажень того самого байта. At не має
+      побічних ефектів і до Advance не змінюється, тож локаль дає той
+      самий результат. }
+    C := At(L, 0);
+    if IsSpace(C) then
       Advance(L)
-    else if (At(L, 0) = '/') and (At(L, 1) = '/') then
+    else if (C = '/') and (At(L, 1) = '/') then
     begin
       Advance(L);
       Advance(L);
@@ -656,7 +664,7 @@ begin
         (At(L, 0) <> #10) and (At(L, 0) <> #13) do
         Advance(L);
     end
-    else if At(L, 0) = '{' then
+    else if C = '{' then
     begin
       if (At(L, 1) = '$') and IsConditionalDirective(L) then
         HandleConditional(L)
@@ -683,7 +691,7 @@ begin
           SetLexError(L, leUnterminatedComment);
       end;
     end
-    else if (At(L, 0) = '(') and (At(L, 1) = '*') then
+    else if (C = '(') and (At(L, 1) = '*') then
     begin
       { Pascal compiler directives also use the (*$...*) comment form. }
       if At(L, 2) = '$' then
