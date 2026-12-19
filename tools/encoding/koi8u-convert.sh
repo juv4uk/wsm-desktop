@@ -20,6 +20,11 @@ mode=${1:-}
 shift || true
 
 with_directive=0
+translit=0
+if [ "${1:-}" = "--transliterate" ]; then
+  translit=1
+  shift
+fi
 if [ "${1:-}" = "--with-directive" ]; then
   with_directive=1
   shift
@@ -28,6 +33,29 @@ fi
 [ "$#" -gt 0 ] || { echo "ПОМИЛКА: немає файлів" >&2; exit 2; }
 
 command -v iconv >/dev/null 2>&1 || { echo "ПОМИЛКА: немає iconv" >&2; exit 2; }
+
+# Символи, яких немає в KOI8-U: відповідники за вказівкою власника
+# «всі файли мають бути KOI8-U». Це НЕ частина стандарту — це домовлена
+# заміна, тому вона застосовується лише з --transliterate і друкується в
+# звіті, щоб було видно, що саме змінено в тексті.
+transliterate_file() {
+  # Апостроф у коді Pascal несе сенс: ' усередині літерала закриває рядок.
+  # Тому в .pas/.lpr/.inc він стає парою '', а в текстах — одним '.
+  case $2 in
+    *.pas|*.lpr|*.inc) apo="''" ;;
+    *) apo="'" ;;
+  esac
+  sed -i \
+    -e 's/—/-/g' -e 's/–/-/g' -e 's/―/-/g' \
+    -e 's/«/"/g' -e 's/»/"/g' -e 's/“/"/g' -e 's/”/"/g' \
+    -e "s/‘/$apo/g" -e "s/’/$apo/g" -e "s/ʼ/$apo/g" \
+    -e 's/…/.../g' -e 's/×/x/g' -e 's/÷/\//g' \
+    -e 's/→/->/g' -e 's/←/<-/g' -e 's/↔/<->/g' \
+    -e 's/▶/>/g' -e 's/►/>/g' -e 's/◀/</g' -e 's/◄/</g' \
+    -e 's/•/*/g' -e 's/·/*/g' -e 's/№/N/g' \
+    -e 's/ / /g' -e 's/ / /g' -e 's/\t/ /g' \
+    "$1"
+}
 
 # Чи це UTF-8: перевіряємо саме валідність UTF-8, а не представність у
 # KOI8-U. Це різні речі: «—» чи «’» є валідним UTF-8, але відсутні в
@@ -41,6 +69,19 @@ is_representable() {
   iconv -f UTF-8 -t KOI8-U "$1" >/dev/null 2>&1
 }
 
+# Те саме, але після домовлених замін (--transliterate).
+translit_representable() {
+  tmp=$(mktemp)
+  cp "$1" "$tmp"
+  transliterate_file "$tmp" "$1" "$1"
+  if iconv -f UTF-8 -t KOI8-U "$tmp" >/dev/null 2>&1; then
+    rm -f "$tmp"
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
+}
+
 has_non_ascii() {
   LC_ALL=C grep -q '[^ -~	]' "$1" 2>/dev/null
 }
@@ -50,16 +91,28 @@ convert_one() {
   work=$(mktemp)
   if ! is_utf8 "$file"; then
     rm -f "$work"
-    echo "SKIP: $file — не UTF-8 (уже KOI8-U або інше кодування)"
+    echo "UNCLASSIFIED: $file — не UTF-8; кодування не визначене"
     return 2
   fi
-  if ! iconv -f UTF-8 -t KOI8-U "$file" > "$work"; then
-    rm -f "$work"
+  src_file=$file
+  if [ "$translit" = 1 ]; then
+    src_file=$work.src
+    cp "$file" "$src_file"
+    transliterate_file "$src_file" "$file" "$file"
+    if ! iconv -f UTF-8 -t KOI8-U "$src_file" > "$work" 2>/dev/null; then
+      rm -f "$work" "$src_file"
+      echo "UNREPRESENTABLE: $file — лишились символи поза таблицею навіть після замін"
+      return 3
+    fi
+    src_file=$work.src
+  fi
+  if ! iconv -f UTF-8 -t KOI8-U "$src_file" > "$work"; then
+    rm -f "$work" "$src_file"
     echo "UNREPRESENTABLE: $file — є символи, яких немає в KOI8-U"
     return 3
   fi
   # Зворотний перехід мусить дати ті самі байти: інакше таблиця не кругова.
-  if ! iconv -f KOI8-U -t UTF-8 "$work" | cmp -s - "$file"; then
+  if ! iconv -f KOI8-U -t UTF-8 "$work" | cmp -s - "$src_file"; then
     rm -f "$work"
     echo "FAIL: $file — зворотне перекодування не збігається"
     return 1
@@ -84,7 +137,7 @@ unrep=0
 for target in "$@"; do
   if [ -d "$target" ]; then
     set -- "$@" # зберегти argv
-    list=$(find "$target" -type f \( -name '*.pas' -o -name '*.lpr' -o -name '*.inc' \) | sort)
+    list=$(find "$target" -type f \( -name '*.pas' -o -name '*.lpr' -o -name '*.inc' -o -name '*.sh' -o -name '*.md' -o -name '*.txt' \) | sort)
   else
     list=$target
   fi
@@ -96,6 +149,9 @@ for target in "$@"; do
     if [ "$mode" = "--report" ]; then
       if ! is_utf8 "$file"; then
         skipped=$((skipped + 1))
+        echo "UNCLASSIFIED: $file — не UTF-8; кодування не визначене"
+      elif [ "$translit" = 1 ] && translit_representable "$file"; then
+        changed=$((changed + 1))
       elif is_representable "$file"; then
         changed=$((changed + 1))
       else
@@ -115,5 +171,5 @@ for target in "$@"; do
   done
 done
 
-echo "KOI8U-CONVERT mode=$mode files=$total convertible=$changed unrepresentable=$unrep already_koi8u=$skipped failed=$failed directive=$with_directive"
+echo "KOI8U-CONVERT mode=$mode files=$total convertible=$changed unrepresentable=$unrep non_utf8_unclassified=$skipped failed=$failed directive=$with_directive"
 [ "$failed" -eq 0 ]
