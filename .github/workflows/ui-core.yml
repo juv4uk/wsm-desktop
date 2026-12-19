@@ -25,6 +25,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - name: Розпізнавання KOI8-U на раннері
+        uses: ./.github/actions/koi8u
+
 
       - name: Enforce native hosted-runner boundary
         run: bash scripts/check-runner-runtime.sh

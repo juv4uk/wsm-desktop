@@ -32,6 +32,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - name: Розпізнавання KOI8-U на раннері
+        uses: ./.github/actions/koi8u
+
       - name: Install Free Pascal and binutils
         run: |
           set -euo pipefail
