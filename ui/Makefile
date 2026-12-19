@@ -1,21 +1,21 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# п╞п╢я─п╬ я■п╢п╦п╫п╬я≈ UI-я│п╦я│я┌п╣п╪п╦ WSM, п╡я√я┘п╟ M0 (#948). п÷п╬я┌я─я√п╠п╣п╫ п╩п╦я┬п╣ Free Pascal 3.2+,
-# п╠п╣п╥ LCL я√ п╠п╣п╥ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧ п╡я√п╢ п╡я√п╨п╬п╫п╫п╬я≈ я│п╦я│я┌п╣п╪п╦.
+# Ядро ╓дино╖ UI-системи WSM, в╕ха M0 (#948). Потр╕бен лише Free Pascal 3.2+,
+# без LCL ╕ без залежностей в╕д в╕конно╖ системи.
 #
-#   make          п╥я√п╠я─п╟я┌п╦ ui/build/vyshnia-m0
-#   make run      п©п╬п╨п╟п╥п╟я┌п╦ п╣я┌п╟п╩п╬п╫п╫я┐ я│я├п╣п╫я┐ п╡ я┌п╣я─п╪я√п╫п╟п╩я√
-#   make selftest п©п╣я─п╣п╡я√я─п╨п╦ п╡я√п╢я│я√п╨п╟п╫п╫я▐ п╧ я└п╬я─п╪п╟я┌я┐
+#   make          з╕брати ui/build/vyshnia-m0
+#   make run      показати еталонну сцену в терм╕нал╕
+#   make selftest перев╕рки в╕дс╕кання й формату
 
 FPC ?= fpc
-# -Fu../tools/pascal/kistochka: я─п╣п╢п╟п╨я┌п╬я─ п╡п╦п╨п╩п╦п╨п╟я■ kistochka_parser
-# п╫п╟п©я─я▐п╪я┐ (п╡п╠я┐п╢п╬п╡п╟п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ я│п╦п╫я┌п╟п╨я│п╦я│я┐ п╡ п╠я┐я└п╣я─я√, п╠п╣п╥ п©я─п╬я├п╣я│я┐).
+# -Fu../tools/pascal/kistochka: редактор виклика╓ kistochka_parser
+# напряму (вбудована перев╕рка синтаксису в буфер╕, без процесу).
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn -Fu../tools/pascal/kistochka
 EXE ?= build/vyshnia-m0
-# пёя│я√ п╪п╬п╢я┐п╩я√ src, п╟ п╫п╣ я┤п╬я┌п╦я─п╦: vyshnia_m0.lpr я┌я▐пЁп╫п╣ п╠п╩п╦п╥я▄п╨п╬ 45 я▌п╫я√я┌я√п╡.
-# п≈ п╨п╬я─п╬я┌п╨п╦п╪ я│п©п╦я│п╨п╬п╪ п©я─п╟п╡п╨п╟ п╠я┐п╢я▄-я▐п╨п╬пЁп╬ п╥ п╫п╦я┘ п╫п╣ п©п╣я─п╣п╥п╠п╦я─п╟п╩п╟ п╠я√п╫п╟я─п╫п╦п╨, я√
-# 'make run' п╥п╟п©я┐я│п╨п╟п╡ я│я┌п╟я─п╦п╧ Б─■ б╚п╥п╠п╦я─п╟я■я┌я▄я│я▐ п╬п╢п╫п╣, п╥п╟п©я┐я│п╨п╟я■я┌я▄я│я▐ я√п╫я┬п╣б╩.
-# .inc я┌п╣п╤ п©п╬я┌я─я√п╠п╫я√: я┌п╟п╠п╩п╦я├я√ п╥п╫п╟я┤п╨я√п╡ я√ п╬я─п╫п╟п╪п╣п╫я┌я┐ пЁп╣п╫п╣я─я┐я▌я┌я▄я│я▐ п╡ п╫п╦я┘.
+# Ус╕ модул╕ src, а не чотири: vyshnia_m0.lpr тягне близько 45 юн╕т╕в.
+# З коротким списком правка будь-якого з них не перезбирала б╕нарник, ╕
+# 'make run' запускав старий - "збира╓ться одне, запуска╓ться ╕нше".
+# .inc теж потр╕бн╕: таблиц╕ значк╕в ╕ орнаменту генеруються в них.
 BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
 	../tools/pascal/bazar_nar.pas \
 	../tools/pascal/bazar_sha256.pas \
@@ -203,34 +203,34 @@ build/ppm-selftest: tests/vy_ppm_selftest.lpr src/vy_ppm.pas src/vy_blit.pas src
 
 clean:
 	rm -rf build
-	# п╕я√п╩я√ я│п╟п╪п╬я┌п╣я│я┌я√п╡ п╨п╬п╪п©я√п╩я▌я▌я┌я▄ п╠п╣п╥ -FUbuild, я┌п╬п╤ .ppu я√ .o я│п╦п©п╩я▐я┌я▄я│я▐
-	# п©я─п╬я│я┌п╬ п╡ ui/. п▒п╣п╥ я├я▄п╬пЁп╬ я─я▐п╢п╨п╟ 'make clean' п╫п╣ я┤п╦я│я┌п╦п╡ п╫я√я┤п╬пЁп╬ п╥ п╫п╦я┘,
-	# я√ п╥п╟я│я┌п╟я─я√п╩п╦п╧ .ppu п╩п╦я┬п╟п╡я│я▐ п©я√я│п╩я▐ п╥п╪я√п╫п╦ я└п╩п╟пЁя√п╡ п╟п╠п╬ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟.
+	# Ц╕л╕ самотест╕в комп╕люють без -FUbuild, тож .ppu ╕ .o сипляться
+	# просто в ui/. Без цього рядка 'make clean' не чистив н╕чого з них,
+	# ╕ застар╕лий .ppu лишався п╕сля зм╕ни флаг╕в або комп╕лятора.
 	rm -f *.ppu *.o *.a
 
 build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/plan-selftest tests/vy_install_plan_selftest.lpr
 
-# п╔я─п╟п©п╬п╡п╦п╨ я┬п╟я─я┐ K3 (#1326): п╨я√п╩я▄п╨я√я│я┌я▄ п╪п╬п╢я┐п╩я√п╡, я┴п╬ я┌я▐пЁп╫я┐я┌я▄ SysUtils, п╪п╬п╤п╣
-# п╩п╦я┬п╣ п╥п╪п╣п╫я┬я┐п╡п╟я┌п╦я│я▄. п▒п╣п╥ п╫я▄п╬пЁп╬ п╫п╟я│я┌я┐п©п╫п╦п╧ PR я┌п╦я┘п╬ п©п╬п╡п╣я─п╫п╣ п╥п╟п╩п╣п╤п╫я√я│я┌я▄, я√
-# п╪я√пЁя─п╟я├я√я▐ п╫я√п╨п╬п╩п╦ п╫п╣ п╥п╟п╡п╣я─я┬п╦я┌я▄я│я▐ Б─■ я│п╟п╪п╣ я┌п╟п╨ я├п╣п╧ я─п╣п©п╬п╥п╦я┌п╬я─я√п╧ я┐п╤п╣ п╡я┌я─п╟я┤п╟п╡
-# я─п╬п╠п╬я┌я┐.
-# п═п╟я┘я┐я■п╪п╬ п╩п╦я┬п╣ я│п©я─п╟п╡п╤п╫я√п╧ uses, п╟ п╫п╣ п╥пЁп╟п╢п╨я┐ п╡ п╨п╬п╪п╣п╫я┌п╟я─я√. п═п╟п╫я√я┬п╣ я┌я┐я┌
-# я│я┌п╬я▐п╡ пЁп╬п╩п╦п╧ grep -l 'SysUtils', я√ п╡я√п╫ п╥п╟я─п╟я┘п╬п╡я┐п╡п╟п╡ п╫п╟п╡я√я┌я▄ п╨п╬п╪п╣п╫я┌п╟я─
-# б╚п╠п╣п╥ SysUtilsб╩ я┐ vy_os_kernel.pas Б─■ я┌п╬п╠я┌п╬ п╪я√я─я▐п╡ п╫п╣ я┌п╣, я┴п╬ я┌я─п╣п╠п╟.
+# Храповик шару K3 (#1326): к╕льк╕сть модул╕в, що тягнуть SysUtils, може
+# лише зменшуватись. Без нього наступний PR тихо поверне залежн╕сть, ╕
+# м╕грац╕я н╕коли не завершиться - саме так цей репозитор╕й уже втрачав
+# роботу.
+# Раху╓мо лише справжн╕й uses, а не згадку в коментар╕. Ран╕ше тут
+# стояв голий grep -l 'SysUtils', ╕ в╕н зараховував нав╕ть коментар
+# "без SysUtils" у vy_os_kernel.pas - тобто м╕ряв не те, що треба.
 OS_SYSTEM_PAT = ^[[:space:]]*(uses[[:space:]]+)?[A-Za-z0-9_,{}[:space:]]*SysUtils[[:space:]]*[,;]
 OS_SYSTEM_UNITS_MAX = 25
 
 check-os-layer:
 	@n=$$(grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas 2>/dev/null | wc -l); \
 	if [ "$$n" -gt "$(OS_SYSTEM_UNITS_MAX)" ]; then \
-	  echo "OS-LAYER-FAIL: $$n п╪п╬п╢я┐п╩я√п╡ я┌я▐пЁп╫я┐я┌я▄ SysUtils, п╪п╣п╤п╟ $(OS_SYSTEM_UNITS_MAX)"; \
+	  echo "OS-LAYER-FAIL: $$n модул╕в тягнуть SysUtils, межа $(OS_SYSTEM_UNITS_MAX)"; \
 	  grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas | sed 's/^/  /'; \
-	  echo "п≈п╟п╪я√п╫я√я┌я▄ п╫п╟ vy_os (п╢п╦п╡. ../docs/K3-DEPENDENCIES.md)."; \
+	  echo "Зам╕н╕ть на vy_os (див. ../docs/K3-DEPENDENCIES.md)."; \
 	  exit 1; \
 	fi; \
-	echo "OS-LAYER-OK: $$n п╪п╬п╢я┐п╩я√п╡ я┌я▐пЁп╫я┐я┌я▄ SysUtils (п╪п╣п╤п╟ $(OS_SYSTEM_UNITS_MAX))"
+	echo "OS-LAYER-OK: $$n модул╕в тягнуть SysUtils (межа $(OS_SYSTEM_UNITS_MAX))"
 
 build/install-pkgs-selftest: tests/vy_install_pkgs_selftest.lpr src/vy_install_pkgs.pas src/vy_install_app.pas src/vy_install_dlg.pas
 	mkdir -p build
@@ -258,24 +258,24 @@ build/os-lines-selftest: tests/vy_os_lines_selftest.lpr src/vy_os.pas src/vy_os_
 build/diski-selftest: tests/vy_diski_selftest.lpr src/vy_diski.pas src/vy_disk_view.pas src/vy_os.pas src/vy_os_types.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/diski-selftest tests/vy_diski_selftest.lpr
 
-# п╖п╦ п╪п╬п╤п╫п╟ п╥я√п╠я─п╟я┌п╦ я│я┌я√п╩ п▓я√я┬п╫я√ п╡ я▐п╢я─я√. FPC-п©п╣я─п╣п╡я√я─п╨п╟ п╫п╣ п╠п╩п╬п╨я┐я■ п╥п╠я√я─п╨я┐:
-# п╡п╬п╫п╟ п╪я√я─я▐я■ п╡я√п╢я│я┌п╟п╫я▄ п╢п╬ п╪п╣я┌п╦ п╧ п╫п╟п╥п╦п╡п╟я■ п©п╣я─п╣я┬п╨п╬п╢п╦ п©п╬я√п╪п╣п╫п╫п╬. п п╬п╩п╦
-# я│п©п╦я│п╬п╨ я│я┌п╟п╫п╣ п©п╬я─п╬п╤п╫я√п╪, п╪я√я│я┌п╬п╨ п╪п╬п╤п╫п╟ п╨п╩п╦п╨п╟я┌п╦ п╥ KMain.
+# Чи можна з╕брати ст╕л В╕шн╕ в ядр╕. FPC-перев╕рка не блоку╓ зб╕рку:
+# вона м╕ря╓ в╕дстань до мети й назива╓ перешкоди по╕менно. Коли
+# список стане порожн╕м, м╕сток можна кликати з KMain.
 check-kernel-path: build/wsm-kernel-path-check
 	build/wsm-kernel-path-check --selftest
 	@build/wsm-kernel-path-check src vy_scene || true
 
-# ADR 0043: я┐ я│п╦я│я┌п╣п╪п╫п╬п╪я┐ п╨п╬п╢я√ п╫п╣п╪п╟я■ class. п я√я│я┌п╬я┤п╨п╟ п╥п╠п╦я─п╟я■ п╥п╟п©п╦я│п╦ п╧ п©я─п╬я├п╣п╢я┐я─п╦;
-# я┘п╬я│я┌-я√п╫я│я┌я─я┐п╪п╣п╫я┌п╦ (tools/) п©я√п╢ п©я─п╟п╡п╦п╩п╬ п╫п╣ п©я√п╢п©п╟п╢п╟я▌я┌я▄. пё kernel/ п╨п╩п╟я│я√п╡ 0 п╫п╟п╥п╟п╡п╤п╢п╦,
-# я┐ ui/src я≈я┘ п╫п╣ п╠я√п╩я▄я┬п╣ п╠п╟п╥п╦ class-baseline.txt, я√ п╠п╟п╥п╟ п╩п╦я┬п╣ п╥п╪п╣п╫я┬я┐я■я┌я▄я│я▐.
+# ADR 0043: у системному код╕ нема╓ class. К╕сточка збира╓ записи й процедури;
+# хост-╕нструменти (tools/) п╕д правило не п╕дпадають. У kernel/ клас╕в 0 назавжди,
+# у ui/src ╖х не б╕льше бази class-baseline.txt, ╕ база лише зменшу╓ться.
 check-no-class:
 	@n=$$(grep -rEh '^[[:space:]]*T[A-Za-z0-9_]*[[:space:]]*=[[:space:]]*class\b' src | wc -l); \
 	b=$$(tr -d '[:space:]' < class-baseline.txt); \
-	echo "class я┐ ui/src: $$n (п╠п╟п╥п╟ $$b)"; \
-	if [ "$$n" -gt "$$b" ]; then echo "::error::п╨п╩п╟я│я√п╡ я┐ ui/src я│я┌п╟п╩п╬ п╠я√п╩я▄я┬п╣ п╥п╟ п╠п╟п╥я┐ ($$n > $$b), ADR 0043"; exit 1; fi
+	echo "class у ui/src: $$n (база $$b)"; \
+	if [ "$$n" -gt "$$b" ]; then echo "::error::клас╕в у ui/src стало б╕льше за базу ($$n > $$b), ADR 0043"; exit 1; fi
 	@if grep -rEq '=[[:space:]]*class\b' ../kernel --include='*.pas' --include='*.lpr'; then \
-	  echo "::error::class я┐ kernel/ п╥п╟п╠п╬я─п╬п╫п╣п╫п╬ (ADR 0043)"; grep -rEn '=[[:space:]]*class\b' ../kernel --include='*.pas' --include='*.lpr'; exit 1; fi
-	@echo "class я┐ kernel/: 0"
+	  echo "::error::class у kernel/ заборонено (ADR 0043)"; grep -rEn '=[[:space:]]*class\b' ../kernel --include='*.pas' --include='*.lpr'; exit 1; fi
+	@echo "class у kernel/: 0"
 
 build/wsm-kernel-path-check: ../tools/pascal/wsm_kernel_path_check.pas
 	mkdir -p build
