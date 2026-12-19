@@ -113,8 +113,7 @@ for file in .github/workflows/*.yml .github/workflows/*.yaml; do
   inline_lock_count=$(grep -c 'name: Set FPC-only command path' "$file" || true)
   no_checkout_jobs=$((runner_jobs - checkout_count))
   if [[ "$checkout_count" -ne "$lock_count" || "$no_checkout_jobs" -ne "$inline_lock_count" ]]; then
-    printf 'RUNNER-RUNTIME-FAIL %s: jobs=%s checkout=%s action-locks=%s no-checkout=%s inline-locks=%s\\n' \\
-      "$file" "$runner_jobs" "$checkout_count" "$lock_count" "$no_checkout_jobs" "$inline_lock_count" >&2
+    printf 'RUNNER-RUNTIME-FAIL %s: jobs=%s checkout=%s action-locks=%s no-checkout=%s inline-locks=%s\n' "$file" "$runner_jobs" "$checkout_count" "$lock_count" "$no_checkout_jobs" "$inline_lock_count" >&2
     failures=$((failures + 1))
   fi
 done
