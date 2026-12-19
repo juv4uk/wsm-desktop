@@ -29,17 +29,18 @@ runs:
       run: |
         set -euo pipefail
         # KOI8-U — 8-бітне кодування: молодші 128 кодів ті самі, що в ASCII,
-        # старші — українські літери. Проблема не в FPC (він і так передає
-        # байти джерела наскрізь), а в тому, що інструменти раннера вважають
-        # усе, що не UTF-8, «невалідним текстом». Ставимо локаль, у якій
-        # KOI8-U — рідна: тоді grep/sed/awk/python читають файли як текст.
+        # старші — українські літери. Проблема не в FPC (він передає байти
+        # джерела наскрізь), а в тому, що інструменти раннера вважають усе,
+        # що не UTF-8, невалідним текстом.
+        #
+        # Локаль ставимо й перевіряємо, але НЕ експортуємо в усе завдання:
+        # глобальний LC_ALL=uk_UA.KOI8-U ламає перевірки, які самі
+        # перекодовують вивід через iconv (подвійне перекодування). Хто хоче
+        # рідну локаль — бере її з KOI8U_LOCALE у своєму кроці.
         sudo apt-get install -y -qq --no-install-recommends locales
         if sudo locale-gen uk_UA.KOI8-U; then
-          echo "LANG=uk_UA.KOI8-U" >> "$GITHUB_ENV"
-          echo "LC_ALL=uk_UA.KOI8-U" >> "$GITHUB_ENV"
-          echo "PYTHONCOERCECLOCALE=0" >> "$GITHUB_ENV"
-          echo "PYTHONUTF8=0" >> "$GITHUB_ENV"
           echo "KOI8U_LOCALE=uk_UA.KOI8-U" >> "$GITHUB_ENV"
+          echo "KOI8-U локаль згенерована: uk_UA.KOI8-U"
         else
           echo "::warning::локаль uk_UA.KOI8-U не згенерувалась — лишаємось на C.UTF-8, межі кодувань читаються через iconv"
         fi
@@ -51,6 +52,7 @@ runs:
           echo "KOI8-U локаль недоступна — перевірку пропущено"
           exit 0
         fi
-        # Файл у KOI8-U мусить читатися як текст без iconv.
         printf '%s\n' 'перевірка KOI8-U' | iconv -f UTF-8 -t KOI8-U > "$RUNNER_TEMP/koi8u.txt"
-        python3 -c "import locale,sys; enc=locale.getpreferredencoding(False).upper().replace('-',''); text=open(sys.argv[1]).read().strip(); print('preferred encoding:', enc); print('прочитано:', text); sys.exit(0 if (enc=='KOI8U' and 'перевірка' in text) else 1)" "$RUNNER_TEMP/koi8u.txt"
+        # Файл у KOI8-U мусить читатися як текст без iconv — у цьому кроці.
+        LC_ALL="$KOI8U_LOCALE" LANG="$KOI8U_LOCALE" PYTHONUTF8=0 PYTHONCOERCECLOCALE=0 \
+          python3 -c "import locale,sys; enc=locale.getpreferredencoding(False).upper().replace('-',''); text=open(sys.argv[1]).read().strip(); print('preferred encoding:', enc); print('прочитано:', text); sys.exit(0 if (enc=='KOI8U' and 'перевірка' in text) else 1)" "$RUNNER_TEMP/koi8u.txt"
