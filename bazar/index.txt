@@ -3,4 +3,4 @@ vyshnia-0.1.0-e1033bd 1ndmsyx1jjgp2d3pmn3gj0maihs8waxf.narinfo
 vyshneva-theme-0.1.0-31be1b1 1h6ibz4cp64nlqj5vbym0fm721ylr4x8.narinfo
 hodynnyk-1.0-b9b6ff8 0zzgjps6wax0cjzw13l66gyas7zp9vag.narinfo
 fpc-3.3.1-a1739be 0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo
-kernel-0.1.0-499d431 029nmrlk8k74dfwklml83mr1ss0kxcgi.narinfo
+kernel-0.1.0-e65773d 1vvmvm5sqlc9jj9rnyqzkkdx7v6yqr24.narinfo
