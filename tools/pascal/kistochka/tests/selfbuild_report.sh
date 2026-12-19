@@ -1,4 +1,7 @@
 #!/bin/sh
+# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
+# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # В╕дстань до самозб╕рки - м╕ра простоти К╕сточки, а не швидкост╕.
 #
