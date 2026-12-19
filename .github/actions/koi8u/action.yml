@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: KOI8-U на раннері
+description: >-
+  Встановлює системну локаль uk_UA.KOI8-U, перевіряє iconv і надає
+  явні конвертери KOI8-U/UTF-8 для інструментів із відповідними межами.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        unset LC_ALL
+
+        fail() {
+          echo "::error::$*"
+          exit 1
+        }
+
+        # iconv потрібен для явних меж KOI8-U ↔ UTF-8.
+        command -v iconv >/dev/null || fail "немає iconv"
+        if ! iconv -l | tr ' ' '\n' | grep -Eix 'KOI8-U//|KOI8-U' >/dev/null 2>&1; then
+          fail "iconv не знає KOI8-U"
+        fi
+
+        # На стандартному GitHub runner таблиці glibc можуть бути відсутні.
+        # Ставимо пакет лише тоді, коли бракує засобу або вихідної таблиці.
+        if ! command -v localedef >/dev/null 2>&1 \
+          || [[ ! -r /usr/share/i18n/locales/uk_UA ]] \
+          || { [[ ! -r /usr/share/i18n/charmaps/KOI8-U.gz ]] \
+               && [[ ! -r /usr/share/i18n/charmaps/KOI8-U ]]; }; then
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends locales
+        fi
+
+        command -v localedef >/dev/null || fail "після встановлення немає localedef"
+        [[ -r /usr/share/i18n/locales/uk_UA ]] || fail "немає опису локалі uk_UA"
+        if [[ ! -r /usr/share/i18n/charmaps/KOI8-U.gz ]] \
+          && [[ ! -r /usr/share/i18n/charmaps/KOI8-U ]]; then
+          fail "пакет locales не надав таблицю KOI8-U"
+        fi
+
+        # Реєструємо справжню однобайтову локаль, а не підміняємо її C-локаллю.
+        sudo localedef -i uk_UA -f KOI8-U uk_UA.KOI8-U
+        export LANG=C
+        export LC_CTYPE=uk_UA.KOI8-U
+        charmap="$(locale charmap)"
+        [[ "$charmap" == "KOI8-U" ]] || fail "очікували KOI8-U, отримали $charmap"
+
+        # Для наступних кроків зберігаємо KOI8-U класифікацію байтів,
+        # але лишаємо не-символьні правила локалі нейтральними.
+        {
+          echo "LC_ALL="
+          echo "LANG=C"
+          echo "LC_CTYPE=uk_UA.KOI8-U"
+          echo "KOI8U_LOCALE=uk_UA.KOI8-U"
+          echo "PYTHONIOENCODING=utf-8"
+          echo "PYTHONUTF8=1"
+        } >> "$GITHUB_ENV"
+
+        # Git показує українські шляхи й повідомлення без octal-екранування.
+        git config --global core.quotepath false
+
+        # Інструменти з UTF-8 API отримують явні конвертери через iconv.
+        bin="$RUNNER_TEMP/koi8u-bin"
+        mkdir -p "$bin"
+
+        cat > "$bin/koi8u2utf8" <<'SH'
+        #!/bin/sh
+        if [ "$#" -gt 0 ]; then
+          exec iconv -f KOI8-U -t UTF-8 "$@"
+        fi
+        exec iconv -f KOI8-U -t UTF-8
+        SH
+
+        cat > "$bin/utf82koi8u" <<'SH'
+        #!/bin/sh
+        if [ "$#" -gt 0 ]; then
+          exec iconv -f UTF-8 -t KOI8-U "$@"
+        fi
+        exec iconv -f UTF-8 -t KOI8-U
+        SH
+
+        cat > "$bin/koi8u-grep" <<'SH'
+        #!/bin/sh
+        # Шаблон і файли мають бути в KOI8-U.
+        exec env LANG=C LC_CTYPE=uk_UA.KOI8-U grep "$@"
+        SH
+
+        chmod +x "$bin"/koi8u2utf8 "$bin"/utf82koi8u "$bin"/koi8u-grep
+        echo "$bin" >> "$GITHUB_PATH"
+        export PATH="$bin:$PATH"
+
+        # Самоперевірка: локаль класифікує KOI8-U як текст, а не як двійкові дані.
+        probe="$RUNNER_TEMP/koi8u-probe.txt"
+        printf 'Привіт, Вишне\n' | iconv -f UTF-8 -t KOI8-U > "$probe"
+        pattern="$(printf 'Привіт' | iconv -f UTF-8 -t KOI8-U)"
+        matched="$(koi8u-grep "$pattern" "$probe")" \
+          || fail "grep не знаходить український текст у KOI8-U"
+        expected="$(cat "$probe")"
+        [[ "$matched" == "$expected" ]] \
+          || fail "grep не повернув рядок KOI8-U як звичайний текст"
+
+        back="$(koi8u2utf8 "$probe")" \
+          || fail "зворотне перекодування KOI8-U не вдалося"
+        [[ "$back" == "Привіт, Вишне" ]] \
+          || fail "кругове перетворення KOI8-U ↔ UTF-8 не збігається"
+        echo "KOI8U_RUNNER_READY: uk_UA.KOI8-U, iconv, koi8u2utf8/utf82koi8u/koi8u-grep"

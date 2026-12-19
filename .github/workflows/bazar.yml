@@ -77,6 +77,9 @@ jobs:
           # є в історії; на глибині 1 git cat-file їх не бачить.
           fetch-depth: 0
 
+      - name: Розпізнавання KOI8-U на раннері
+        uses: ./.github/actions/koi8u
+
       - name: Enforce native hosted-runner boundary
         run: bash scripts/check-runner-runtime.sh
 
