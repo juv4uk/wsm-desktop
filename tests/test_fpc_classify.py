@@ -13,7 +13,7 @@ SRC = ROOT / "tools" / "pascal" / "wsm_classify.pas"
 
 class FpcClassifierContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = SRC.read_text(encoding="utf-8", errors="surrogateescape")
 
     def test_native_subsystem_set_is_explicit(self) -> None:
         names = set(re.findall(r"\(Name: '([a-z]+)'", self.pas))
@@ -54,7 +54,7 @@ class FpcClassifierContractTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = SRC.read_text(encoding="utf-8", errors="surrogateescape")
 
     def test_no_write_path(self) -> None:
         for forbidden in ("Rewrite(", "Append(", "fpWrite"):

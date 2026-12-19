@@ -21,7 +21,7 @@ FREE_PROFILES = ("desktop", "developer", "creator")
 
 
 def matrix() -> dict:
-    return json.loads(MATRIX.read_text(encoding="utf-8"))
+    return json.loads(MATRIX.read_text(encoding="utf-8", errors="surrogateescape"))
 
 
 def components(profile: dict) -> set[str]:
@@ -85,7 +85,7 @@ class IsolationTests(unittest.TestCase):
 class DesktopProfileConsistencyTests(unittest.TestCase):
     def test_fonts_in_the_profile_are_the_ones_the_matrix_lists(self) -> None:
         """The matrix and systems/desktop.scm must not drift apart."""
-        text = DESKTOP_PROFILE.read_text(encoding="utf-8")
+        text = DESKTOP_PROFILE.read_text(encoding="utf-8", errors="surrogateescape")
         declared = set(matrix()["profiles"]["desktop"]["system_packages"])
         fonts = {name for name in declared if name.startswith("font-")}
         self.assertTrue(fonts, "matrix lists no fonts")

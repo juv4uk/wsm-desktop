@@ -16,7 +16,7 @@ PACKAGE = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 
 class LeanClosureTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = PACKAGE.read_text(encoding="utf-8")
+        self.text = PACKAGE.read_text(encoding="utf-8", errors="surrogateescape")
 
     def test_compatibility_package_builds_native_pascal_tools(self) -> None:
         self.assertIn("(gnu packages pascal)", self.text)

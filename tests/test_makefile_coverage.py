@@ -47,7 +47,7 @@ class MakefileCoverageTests(unittest.TestCase):
     """Targets that need Guix are exempt: `make check` must work without it."""
 
     def setUp(self) -> None:
-        self.text = MAKEFILE.read_text(encoding="utf-8")
+        self.text = MAKEFILE.read_text(encoding="utf-8", errors="surrogateescape")
         self.all_targets = targets(self.text)
         self.guix_targets = {
             name for name in self.all_targets
@@ -88,7 +88,7 @@ class MakefileCoverageTests(unittest.TestCase):
         """A trailing backslash before `@cmd` hands the `@` to the shell: `@echo: not found`."""
         broken = []
         for path in ("Makefile", "tools/pascal/Makefile", "ui/Makefile"):
-            lines = (MAKEFILE.parent / path).read_text(encoding="utf-8").splitlines()
+            lines = (MAKEFILE.parent / path).read_text(encoding="utf-8", errors="surrogateescape").splitlines()
             broken += [
                 f"{path}:{number + 1}"
                 for number in range(1, len(lines))

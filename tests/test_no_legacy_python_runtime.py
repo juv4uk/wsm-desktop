@@ -45,7 +45,7 @@ class RuntimeRetirementTests(unittest.TestCase):
         self.assertEqual(missing, [], f"FPC source files missing: {missing}")
 
     def test_make_check_has_no_retired_python_product_targets(self) -> None:
-        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8", errors="surrogateescape")
         aggregate = next(line for line in makefile.splitlines() if line.startswith("check:"))
         for target in ("check-isa", "check-artifact-versions", "check-profile-evidence"):
             self.assertNotIn(target, aggregate)
@@ -53,9 +53,9 @@ class RuntimeRetirementTests(unittest.TestCase):
 
     def test_native_fpc_and_bazar_sources_remain(self) -> None:
         self.assertTrue((ROOT / "tools" / "pascal" / "bazar_manager.pas").is_file())
-        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8", errors="surrogateescape")
         self.assertIn("bazar", makefile)
-        package = (ROOT / "wsm" / "packages" / "fpc-tools.scm").read_text(encoding="utf-8")
+        package = (ROOT / "wsm" / "packages" / "fpc-tools.scm").read_text(encoding="utf-8", errors="surrogateescape")
         self.assertNotIn("python-build-system", package)
 
 if __name__ == "__main__":
