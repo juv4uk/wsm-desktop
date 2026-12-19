@@ -22,7 +22,67 @@ asm
   ret
 end;
 
+{ Читання файла без файлового RTL: `File`, `Assign`, `Reset`, `BlockRead`,
+  `FileSize`, `Close` і `IOResult` тягнуть за собою модуль System, якого в
+  образі немає. Тому драйвер сам кличе open(2), read(0) і close(3) - так само,
+  як уже кличе chmod(90). Це і є та частина "маленького RTL", без якої
+  самозбір упиралася в `InputFile: File`. }
+{ ShortString не гарантує нуля в кінці, а open(2) читає рядок до нуля.
+  Тому перед сисколом кладемо шлях у буфер із термінатором. }
+var
+  PathBuffer: array[0..260] of Char;
+
+function PathZ(const Path: ShortString): PChar;
+var
+  K, N: LongInt;
+begin
+  N := Length(Path);
+  if N > 259 then
+    N := 259;
+  for K := 1 to N do
+    PathBuffer[K - 1] := Path[K];
+  PathBuffer[N] := #0;
+  PathZ := @PathBuffer[0];
+end;
+
+function OpenSyscall(Path: PChar; Flags, Mode: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rax, 2
+  syscall
+  ret
+end;
+
+function ReadSyscall(Fd: LongInt; Buffer: Pointer; Count: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rax, 0
+  syscall
+  ret
+end;
+
+function CloseSyscall(Fd: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rax, 3
+  syscall
+  ret
+end;
+
+function WriteSyscall(Fd: LongInt; Buffer: Pointer; Count: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rax, 1
+  syscall
+  ret
+end;
+
 const
+  { Прапорці open(2) і права створеного файла (0755). }
+  O_RDONLY = 0;
+  O_WRONLY = 1;
+  O_CREAT = 64;
+  O_TRUNC = 512;
   MaxSourceBytes = 1048576;
   { Пул арен: рівно 16 арен. Купа драйверові не потрібна — арені досить
     статичного буфера, а New() у підмножині Кісточки немає. Це й прибирає
@@ -48,10 +108,6 @@ var
   { Скільки арен влазить у пул — це і є справжня межа кількості
     модулів; рахуємо з розміру пулу, щоб не тримати другу сталу. }
   ArenaCapacity: LongInt;
-  InputFile: File;
-  FileBytes: Int64;
-  BytesRead: LongInt;
-  IoCode: LongInt;
   ShowAst: Boolean;
   DiagMode: Boolean;          { --diag: повідомлення у форматі FPC «файл(рядок,стовпець) Error: текст» }
   OutputName: ShortString;
@@ -59,7 +115,8 @@ var
   Image: TImage;
   ImageLength, CodeOffset, CodeModule: LongInt;
   CodeError: TCodeError;
-  OutputFile: File;
+  Fd: LongInt;
+  Got: LongInt;
   Written: LongInt;
   I, CodeLine, CodeColumn: LongInt;
   Modules: TModuleList;
@@ -173,20 +230,12 @@ end;
 
 function FileExists(const Path: ShortString): Boolean;
 var
-  Probe: File;
+  Fd: LongInt;
 begin
-  Assign(Probe, Path);
-  {$I-}
-  Reset(Probe, 1);
-  {$I+}
-  FileExists := IOResult = 0;
-  if FileExists then
-  begin
-    {$I-}
-    Close(Probe);
-    {$I+}
-    IoCode := IOResult;
-  end;
+  Fd := OpenSyscall(PathZ(Path), O_RDONLY, 0);
+  FileExists := Fd >= 0;
+  if Fd >= 0 then
+    CloseSyscall(Fd);
 end;
 
 function ParseErrorText(Code: TParseErrorCode): ShortString;
@@ -260,76 +309,39 @@ begin
   Halt(Code);
 end;
 
-{ Читає файл у купу; помилки завершують програму. }
+{ Читає файл у купу через сисколи; помилки завершують програму. }
 function ReadSource(const Path: ShortString; out Length: LongInt): PChar;
 var
   Buffer: PChar;
+  Fd, Total, Got: LongInt;
 begin
-  Assign(InputFile, Path);
-  {$I-}
-  Reset(InputFile, 1);
-  IoCode := IOResult;
-  {$I+}
-  if IoCode <> 0 then
+  Fd := OpenSyscall(PathZ(Path), O_RDONLY, 0);
+  if Fd < 0 then
   begin
-    Write('kistochka: не вдалося відкрити файл, код I/O = ');
-    WriteLn(IoCode);
+    Write('kistochka: не вдалося відкрити файл, код = ');
+    WriteLn(-Fd);
     Halt(2);
   end;
-  {$I-}
-  FileBytes := FileSize(InputFile);
-  IoCode := IOResult;
-  {$I+}
-  if IoCode <> 0 then
-  begin
-    {$I-}
-    Close(InputFile);
-    {$I+}
-    Write('kistochka: не вдалося визначити розмір файла, код I/O = ');
-    WriteLn(IoCode);
-    Halt(2);
-  end;
-  if (FileBytes < 0) or (FileBytes > MaxSourceBytes) then
-  begin
-    {$I-}
-    Close(InputFile);
-    {$I+}
-    Stop('kistochka: файл більший за межу 1 MiB або має невідомий розмір', 2);
-  end;
-  Length := LongInt(FileBytes);
-  GetMem(Buffer, Length + 1);
-  BytesRead := 0;
-  if Length > 0 then
-  begin
-    {$I-}
-    BlockRead(InputFile, Buffer^, Length, BytesRead);
-    IoCode := IOResult;
-    {$I+}
-    if (IoCode <> 0) or (BytesRead <> Length) then
+  { Читаємо на один байт більше за межу: файл рівно 1 MiB мусить пройти,
+    а 1 MiB + 1 - відмовити. }
+  GetMem(Buffer, MaxSourceBytes + 2);
+  Total := 0;
+  repeat
+    Got := ReadSyscall(Fd, Buffer + Total, MaxSourceBytes + 1 - Total);
+    if Got < 0 then
     begin
-      {$I-}
-      Close(InputFile);
-      {$I+}
-      Write('kistochka: неповне читання файла, код I/O = ');
-      Write(IoCode);
-      Write(', прочитано байтів ');
-      Write(BytesRead);
-      Write(', очікувалося ');
-      WriteLn(Length);
+      CloseSyscall(Fd);
+      Write('kistochka: помилка читання файла, код = ');
+      WriteLn(-Got);
       Halt(2);
     end;
-  end;
-  Buffer[Length] := #0;
-  {$I-}
-  Close(InputFile);
-  IoCode := IOResult;
-  {$I+}
-  if IoCode <> 0 then
-  begin
-    Write('kistochka: помилка закриття файла, код I/O = ');
-    WriteLn(IoCode);
-    Halt(2);
-  end;
+    Inc(Total, Got);
+  until (Got = 0) or (Total > MaxSourceBytes);
+  CloseSyscall(Fd);
+  if Total > MaxSourceBytes then
+    Stop('kistochka: файл більший за межу 1 MiB', 2);
+  Buffer[Total] := #0;
+  Length := Total;
   ReadSource := Buffer;
 end;
 
@@ -869,27 +881,28 @@ begin
     WriteLn;
     Halt(1);
   end;
-  Assign(OutputFile, OutputName);
-  {$I-}
-  Rewrite(OutputFile, 1);
-  IoCode := IOResult;
-  if IoCode = 0 then
+  { Запис - теж сисколом: Rewrite/BlockWrite/Close так само тягнуть
+    файловий RTL. Права 0755 ставить сам open, тож окремий chmod не потрібен. }
+  Fd := OpenSyscall(PathZ(OutputName), O_WRONLY or O_CREAT or O_TRUNC, 493);
+  if Fd < 0 then
   begin
-    BlockWrite(OutputFile, Image[0], ImageLength, Written);
-    IoCode := IOResult;
-    Close(OutputFile);
-    if IoCode = 0 then
-      IoCode := IOResult;
-  end;
-  {$I+}
-  if (IoCode <> 0) or (Written <> ImageLength) then
-  begin
-    Write('kistochka: не вдалося записати файл, код I/O = ');
-    WriteLn(IoCode);
+    Write('kistochka: не вдалося створити файл, код = ');
+    WriteLn(-Fd);
     Halt(2);
   end;
-  {$IFDEF UNIX}
-  ChmodSyscall(PChar(@OutputName[1]), &755);
-  {$ENDIF}
+  Written := 0;
+  while Written < ImageLength do
+  begin
+    Got := WriteSyscall(Fd, @Image[Written], ImageLength - Written);
+    if Got <= 0 then
+    begin
+      CloseSyscall(Fd);
+      Write('kistochka: не вдалося записати файл, код = ');
+      WriteLn(-Got);
+      Halt(2);
+    end;
+    Inc(Written, Got);
+  end;
+  CloseSyscall(Fd);
   Halt(0);
 end.
