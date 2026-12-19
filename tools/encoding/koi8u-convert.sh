@@ -91,7 +91,7 @@ convert_one() {
   work=$(mktemp)
   if ! is_utf8 "$file"; then
     rm -f "$work"
-    echo "SKIP: $file — не UTF-8 (уже KOI8-U або інше кодування)"
+    echo "UNCLASSIFIED: $file — не UTF-8; кодування не визначене"
     return 2
   fi
   src_file=$file
@@ -149,6 +149,7 @@ for target in "$@"; do
     if [ "$mode" = "--report" ]; then
       if ! is_utf8 "$file"; then
         skipped=$((skipped + 1))
+        echo "UNCLASSIFIED: $file — не UTF-8; кодування не визначене"
       elif [ "$translit" = 1 ] && translit_representable "$file"; then
         changed=$((changed + 1))
       elif is_representable "$file"; then
@@ -170,5 +171,5 @@ for target in "$@"; do
   done
 done
 
-echo "KOI8U-CONVERT mode=$mode files=$total convertible=$changed unrepresentable=$unrep already_koi8u=$skipped failed=$failed directive=$with_directive"
+echo "KOI8U-CONVERT mode=$mode files=$total convertible=$changed unrepresentable=$unrep non_utf8_unclassified=$skipped failed=$failed directive=$with_directive"
 [ "$failed" -eq 0 ]
