@@ -109,8 +109,6 @@ fi
 QEMU_ARGS=(
   -machine q35,vmport=off
   -device qemu-xhci,id=xhci
-  -device usb-kbd,bus=xhci.0
-  -device usb-tablet,bus=xhci.0
   -accel tcg,thread=single
   -m 128M -vga std
   -rtc base=2026-01-01T12:34:00
