@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п║п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ я┤п╦я│я┌п╦я┘ я└я┐п╫п╨я├я√п╧ я│я┌п╟п╫я┐ п╪п╣я─п╣п╤я√.
-  п²п╣ п©п╬я┌я─п╣п╠я┐я■ Linux, LCL, я└п╟п╧п╩п╬п╡п╬я≈ я│п╦я│я┌п╣п╪п╦ я┤п╦ п╪п╣я─п╣п╤п╣п╡п╬пЁп╬ п©я√п╢п╨п╩я▌я┤п╣п╫п╫я▐.
+  Самоперев╕рка чистих функц╕й стану мереж╕.
+  Не потребу╓ Linux, LCL, файлово╖ системи чи мережевого п╕дключення.
 }
 program vy_net_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -14,7 +14,10 @@ uses
 var
   Checks, Failures: LongInt;
 
-function SameUtf8Bytes(const Actual: string; const Expected: UTF8String): Boolean;
+{ Пор╕вняння побайтово: обидва боки - KOI8-U. Параметр UTF8String тут
+  змушував комп╕лятор перекодувати оч╕куваний л╕терал у UTF-8, ╕
+  п╕дписи переставали зб╕гатися. }
+function SameUtf8Bytes(const Actual: string; const Expected: string): Boolean;
 var
   I: LongInt;
 begin
@@ -31,11 +34,11 @@ procedure Check(const Name: string; Condition: Boolean);
 begin
   Inc(Checks);
   if Condition then
-    WriteLn('пЁп╟я─п╟п╥п╢: ', Name)
+    WriteLn('гаразд: ', Name)
   else
   begin
     Inc(Failures);
-    WriteLn('п÷п·п°п≤п⌡п п░: ', Name);
+    WriteLn('ПОМИЛКА: ', Name);
   end;
 end;
 
@@ -58,15 +61,15 @@ begin
     '|-- 203.0.113.40' + LineEnding +
     ' /24 host UNICAST' + LineEnding,
     Addrs);
-  Check('я┐п╫я√п╨п╟п╩я▄п╫я√ п╩п╬п╨п╟п╩я▄п╫я√ IPv4 п╠п╣п╥ loopback я√ п©п╬п╡я┌п╬я─я√п╡',
+  Check('ун╕кальн╕ локальн╕ IPv4 без loopback ╕ повтор╕в',
     (Count = 2) and (Addrs[0] = '192.0.2.10') and
     (Addrs[1] = '198.51.100.20'));
 
-  { п÷п╬п╡я┌п╬я─п╫п╦п╧ п╡п╦п╨п╩п╦п╨ п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╥п╟п╩п╦я┬п╟я┌п╦ п©п╬п©п╣я─п╣п╢п╫я√ п╟п╢я─п╣я│п╦ п╡ п╫п╣п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╦я┘ я│п╩п╬я┌п╟я┘. }
+  { Повторний виклик не повинен залишати попередн╕ адреси в невикористаних слотах. }
   Addrs[7] := 'stale';
   Count := NetParseFibTrie('|-- 203.0.113.7' + LineEnding +
     ' /32 host LOCAL', Addrs);
-  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ я─п╬п╥п╠я√я─ п╬я┤п╦я┴п╟я■ п╫п╣п╡п╦п╨п╬я─п╦я│я┌п╟п╫я√ я│я┌п╟я─я√ я│п╩п╬я┌п╦',
+  Check('повторний розб╕р очища╓ невикористан╕ стар╕ слоти',
     (Count = 1) and (Addrs[0] = '203.0.113.7') and
     (Addrs[1] = '') and (Addrs[7] = ''));
 
@@ -76,19 +79,19 @@ begin
     '|-- 198.51.100.2' + LineEnding +
     ' /32 host LOCAL' + LineEnding,
     Small);
-  Check('я─п╣п╥я┐п╩я▄я┌п╟я┌ п╬п╠п╪п╣п╤п╣п╫п╬ п╪я√я│я┌п╨я√я│я┌я▌ п╡п╦я┘я√п╢п╫п╬пЁп╬ п╠я┐я└п╣я─п╟',
+  Check('результат обмежено м╕стк╕стю вих╕дного буфера',
     (Count = 1) and (Small[0] = '192.0.2.1'));
 
   SetLength(Empty, 0);
   Count := NetParseFibTrie(
     '|-- 192.0.2.1' + LineEnding + ' /32 host LOCAL',
     Empty);
-  Check('п╫я┐п╩я▄п╬п╡п╟ п╪я√я│я┌п╨я√я│я┌я▄ п╡п╦я┘я√п╢п╫п╬пЁп╬ п╠я┐я└п╣я─п╟ п╠п╣п╥п©п╣я┤п╫п╟', Count = 0);
+  Check('нульова м╕стк╕сть вих╕дного буфера безпечна', Count = 0);
 
   Addrs[0] := 'stale';
   Addrs[7] := 'stale';
   Count := NetParseFibTrie('', Addrs);
-  Check('п©п╬я─п╬п╤п╫я√п╧ п╡я┘я√п╢ п╬я┤п╦я┴п╟я■ п╡п╣я│я▄ п╡п╦я┘я√п╢п╫п╦п╧ п╠я┐я└п╣я─',
+  Check('порожн╕й вх╕д очища╓ весь вих╕дний буфер',
     (Count = 0) and (Addrs[0] = '') and (Addrs[7] = ''));
 
   Count := NetParseFibTrie(
@@ -99,29 +102,29 @@ begin
     ' /33 host LOCAL' + LineEnding +
     '|-- 203.0.113.9' + LineEnding,
     Addrs);
-  Check('п╬п╠я√я─п╡п╟п╫я√ я┌п╟ я┘п╦п╠п╫я√ п╥п╟п©п╦я│п╦ я√пЁп╫п╬я─я┐я▌я┌я▄я│я▐', Count = 0);
+  Check('об╕рван╕ та хибн╕ записи ╕гноруються', Count = 0);
 end;
 
 procedure TestPresentation;
 var
   I: TNetIface;
 begin
-  Check('я│я┌п╟п╫ up п╪п╟я■ я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╧ п©я√п╢п©п╦я│', SameUtf8Bytes(NetStateName('up'), UTF8String('п©я─п╟я├я▌я■')));
-  Check('я│я┌п╟п╫ down п╪п╟я■ я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╧ п©я√п╢п©п╦я│', SameUtf8Bytes(NetStateName('down'), UTF8String('п╡п╦п╪п╨п╫п╣п╫п╬')));
-  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ я√ п©п╬я─п╬п╤п╫я√п╧ я│я┌п╟п╫п╦ п╫п╣ п╡пЁп╟п╢я┐я▌я┌я▄я│я▐',
-    SameUtf8Bytes(NetStateName('unknown'), UTF8String('п╫п╣п╡я√п╢п╬п╪п╬')) and
-    SameUtf8Bytes(NetStateName(''), UTF8String('п╫п╣п╡я√п╢п╬п╪п╬')));
+  Check('стан up ма╓ укра╖нський п╕дпис', SameUtf8Bytes(NetStateName('up'), 'працю╓'));
+  Check('стан down ма╓ укра╖нський п╕дпис', SameUtf8Bytes(NetStateName('down'), 'вимкнено'));
+  Check('нев╕домий ╕ порожн╕й стани не вгадуються',
+    SameUtf8Bytes(NetStateName('unknown'), 'нев╕домо') and
+    SameUtf8Bytes(NetStateName(''), 'нев╕домо'));
 
   FillChar(I, SizeOf(I), 0);
   I.Name := 'eth0';
   I.State := 'up';
   I.Mac := '52:54:00:12:34:56';
-  Check('я─я▐п╢п╬п╨ я√п╫я┌п╣я─я└п╣п╧я│я┐ п╪я√я│я┌п╦я┌я▄ я√п╪Б─≥я▐, я│я┌п╟п╫ я√ MAC',
-    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  п©я─п╟я├я▌я■  52:54:00:12:34:56')));
+  Check('рядок ╕нтерфейсу м╕стить ╕м''я, стан ╕ MAC',
+    SameUtf8Bytes(NetIfaceLine(I), 'eth0  працю╓  52:54:00:12:34:56'));
 
   I.Mac := '';
-  Check('я─я▐п╢п╬п╨ п╠п╣п╥ MAC п╫п╣ п╪п╟я■ п╥п╟п╧п╡п╬пЁп╬ я─п╬п╥п╢я√п╩я▌п╡п╟я┤п╟',
-    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  п©я─п╟я├я▌я■')));
+  Check('рядок без MAC не ма╓ зайвого розд╕лювача',
+    SameUtf8Bytes(NetIfaceLine(I), 'eth0  працю╓'));
 end;
 
 begin
@@ -129,9 +132,9 @@ begin
   TestPresentation;
   if Failures = 0 then
   begin
-    WriteLn('VY_NET_SELFTEST_OK (', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨)');
+    WriteLn('VY_NET_SELFTEST_OK (', Checks, ' перев╕рок)');
     Halt(0);
   end;
-  WriteLn('VY_NET_SELFTEST_FAIL: ', Failures, ' я√п╥ ', Checks);
+  WriteLn('VY_NET_SELFTEST_FAIL: ', Failures, ' ╕з ', Checks);
   Halt(1);
 end.
