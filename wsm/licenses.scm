@@ -2,7 +2,7 @@
 ;;
 ;; The Guix metadata object names the owner's actual project license and points
 ;; at its complete text inside each WSM package source tree.  It deliberately
-;; does not classify Ğ’ĞĞ›Ğ¬ĞĞĞ¡Ğ¢Ğ† as GPL, non-copyleft, OSI-approved, or FSDG-free.
+;; does not classify ÷ïìøîïóô¶ as GPL, non-copyleft, OSI-approved, or FSDG-free.
 
 (define-module (wsm licenses)
   #:use-module (guix licenses)
@@ -16,6 +16,6 @@
 ;; handled by a reviewed migration, not by silently changing the license.
 (define wsm-license
   ((@ (guix licenses) license)
-   "Ğ’ĞĞ›Ğ¬ĞĞĞ¡Ğ¢Ğ†"
+   "÷ïìøîïóô¶"
    "file://LICENSE"
-   "LicenseRef-VOLNOSTI; Ğ²Ğ»Ğ°ÑĞ½Ğ° Ğ»Ñ–Ñ†ĞµĞ½Ğ·Ñ–Ñ WSM Desktop."))
+   "LicenseRef-VOLNOSTI; ×ÌÁÓÎÁ Ì¦ÃÅÎÚ¦Ñ WSM Desktop."))

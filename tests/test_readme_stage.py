@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """README must not be a release behind its own metadata.
 
-The repository shipped this defect once: README said б╚п╢п╬я│я┌я┐п©п╫п╦п╧ п╩п╦я┬п╣ Hardware
-Preview RC1б╩ while `RELEASE-INFO.json` described rc4 and the releases page
-carried rc2 and rc3. Both statements were in the same file Б─■ line 43 linked the
+The repository shipped this defect once: README said ~доступний лише Hardware
+Preview RC1~ while `RELEASE-INFO.json` described rc4 and the releases page
+carried rc2 and rc3. Both statements were in the same file - line 43 linked the
 RC3 minimal live release, line 182 called RC1 the only one.
 
 A reader who trusts the summary gets a wrong picture of the project. So the
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
 RELEASE_INFO = ROOT / "RELEASE-INFO.json"
 
-STAGE_LINE = "**п║я┌п╟п╢я√я▐ п©я─п╬я■п╨я┌я┐:**"
+STAGE_LINE = "**Стад╕я про╓кту:**"
 
 
 def stage_paragraph(text: str) -> str:
@@ -54,10 +54,10 @@ class ReadmeStageTests(unittest.TestCase):
     def test_unpublished_version_is_labelled(self) -> None:
         """Metadata may describe a release that does not exist yet; say so."""
         paragraph = stage_paragraph(self.text)
-        if self.version in paragraph and "п╫п╣ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╬" in paragraph:
+        if self.version in paragraph and "не опубл╕ковано" in paragraph:
             return
         self.assertIn(
-            "п╫п╣ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╬",
+            "не опубл╕ковано",
             paragraph,
             "if the metadata version is not released, the summary must say so",
         )

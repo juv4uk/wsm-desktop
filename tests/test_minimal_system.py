@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Ð ÐµÐ³Ñ€ÐµÑÑ–Ð¹Ð½Ñ– Ð¿ÐµÑ€ÐµÐ²Ñ–Ñ€ÐºÐ¸ Ð¼Ñ–Ð½Ñ–Ð¼Ð°Ð»ÑŒÐ½Ð¾Ð³Ð¾ Guix System VM-Ð¿Ñ€Ð¾Ñ„Ñ–Ð»ÑŽ."""
+"""òÅÇÒÅÓ¦ÊÎ¦ ÐÅÒÅ×¦ÒËÉ Í¦Î¦ÍÁÌØÎÏÇÏ Guix System VM-ÐÒÏÆ¦ÌÀ."""
 
 import unittest
 from pathlib import Path
@@ -23,8 +23,8 @@ class MinimalSystemTests(unittest.TestCase):
     def test_documentation_distinguishes_guix_vm_boot_paths(self) -> None:
         readme = (ROOT / "systems" / "README.md").read_text(encoding="utf-8")
 
-        self.assertIn("Ð·Ð°Ð²Ð°Ð½Ñ‚Ð°Ð¶ÐµÐ½Ð½Ñ Ð±ÐµÐ·Ð¿Ð¾ÑÐµÑ€ÐµÐ´Ð½ÑŒÐ¾ ÑÐ´Ñ€Ð°", readme)
-        self.assertIn("Ð½Ðµ Ð¿ÐµÑ€ÐµÐ²Ñ–Ñ€ÑÑ” bootloader", readme)
+        self.assertIn("ÚÁ×ÁÎÔÁÖÅÎÎÑ ÂÅÚÐÏÓÅÒÅÄÎØÏ ÑÄÒÁ", readme)
+        self.assertIn("ÎÅ ÐÅÒÅ×¦ÒÑ¤ bootloader", readme)
         self.assertIn("guix system vm --full-boot", readme)
         self.assertIn("guix system image --image-type=qcow2", readme)
 
@@ -40,9 +40,9 @@ class MinimalSystemTests(unittest.TestCase):
     def test_readme_does_not_claim_grub_full_boot_is_verified(self) -> None:
         readme = (ROOT / "systems" / "README.md").read_text(encoding="utf-8")
 
-        self.assertIn("Ð¿Ð¾Ð²Ð½Ð¸Ð¹ boot Ñ‡ÐµÑ€ÐµÐ· GRUB Ð½Ðµ Ð¿Ñ–Ð´Ñ‚Ð²ÐµÑ€Ð´Ð¶ÐµÐ½Ð¸Ð¹", readme)
-        self.assertIn("600 ÑÐµÐºÑƒÐ½Ð´", readme)
-        self.assertIn("Ð½Ðµ Ð°Ð²Ñ‚ÐµÐ½Ñ‚Ð¸Ñ„Ñ–ÐºÐ¾Ð²Ð°Ð½Ð¸Ð¹ lock-Ñ„Ð°Ð¹Ð»", readme)
+        self.assertIn("ÐÏ×ÎÉÊ boot ÞÅÒÅÚ GRUB ÎÅ Ð¦ÄÔ×ÅÒÄÖÅÎÉÊ", readme)
+        self.assertIn("600 ÓÅËÕÎÄ", readme)
+        self.assertIn("ÎÅ Á×ÔÅÎÔÉÆ¦ËÏ×ÁÎÉÊ lock-ÆÁÊÌ", readme)
 
     def test_readme_explains_the_uefi_override(self) -> None:
         readme = (ROOT / "systems" / "README.md").read_text(encoding="utf-8")

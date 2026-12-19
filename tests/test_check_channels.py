@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""п║я┌я─я┐п╨я┌я┐я─п╫я√ п©я─п╟п╡п╦п╩п╟ п╢п╩я▐ п╬п╨я─п╣п╪п╦я┘ Free я┌п╟ Compatibility channel locks."""
+"""Структурн╕ правила для окремих Free та Compatibility channel locks."""
 
 from __future__ import annotations
 

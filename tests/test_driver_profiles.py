@@ -104,7 +104,7 @@ class DriverProfileManifestTests(unittest.TestCase):
         self.assertFalse(self.free["policy"]["nonfree_components_included"])
         docs = (ROOT / "docs" / "drivers" / "PROFILES.md").read_text(encoding="utf-8")
         self.assertIn("enabled_by_default: true", docs)
-        self.assertIn("п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤я┐я▌я┌я▄ Free-я│я┐п╪я√я│п╫я√я│я┌я▄ п╨п╬п╤п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟", docs)
+        self.assertIn("не п╕дтверджують Free-сум╕сн╕сть кожного пакета", docs)
         for item in self.free["devices"]:
             with self.subTest(device=item["device_id"]):
                 if item["device_id"] == "intel-mei-heci":

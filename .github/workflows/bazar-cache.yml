@@ -32,7 +32,7 @@ permissions:
 
 concurrency:
   group: bazar-cache-${{ github.event.pull_request.number || github.ref }}
-  # п≈п╟я│я┌п╟я─я√п╩п╦п╧ п╥п╟п©я┐я│п╨ я│п╨п╟я│п╬п╡я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ п╡ PR: п╫п╟ main п╥п╟п©я┐я│п╨п╦ п╧п╢я┐я┌я▄ п©п╬ я┤п╣я─п╥я√ п╧ п╢п╬я┘п╬п╢я▐я┌я▄ п╢п╬ п╨я√п╫я├я▐.
+  # Застар╕лий запуск скасову╓ться лише в PR: на main запуски йдуть по черз╕ й доходять до к╕нця.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -96,8 +96,8 @@ jobs:
           previous_cache="$RUNNER_TEMP/previous-cache"
           previous_args=()
 
-          # п÷п╬п©п╣я─п╣п╢п╫я■ п©п╬п╨п╬п╩я√п╫п╫я▐ п╩п╣п╤п╦я┌я▄ я┐ bazar/ п╫п╟ main (п╟ п╫п╣ п╡ checkout я├я▄п╬пЁп╬ п╥п╟п©я┐я│п╨я┐, я▐п╨п╦п╧
-          # п╪я√пЁ п╡я√п╢я│я┌п╟я┌п╦ п╡я√п╢ п╠п╬я┌п╟). п║я┌п╟я─п╦п╧ я┬п╩я▐я┘, пЁя√п╩п╨п╟ bazar-cache, п╩п╦я┬п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п╢п╩я▐ п©п╣я─п╣я┘п╬п╢я┐.
+          # Попередн╓ покол╕ння лежить у bazar/ на main (а не в checkout цього запуску, який
+          # м╕г в╕дстати в╕д бота). Старий шлях, г╕лка bazar-cache, лиша╓ться лише для переходу.
           git fetch --no-tags --depth=1 origin main
           have_previous=0
           if git cat-file -e origin/main:bazar/system.manifest 2>/dev/null; then
@@ -135,7 +135,7 @@ jobs:
           rm -f "$next"
           "$RUNNER_TEMP/bazar-manifest" build "$cache" "$cache/selected-packages.txt" "$next" "${previous_args[@]}"
           "$RUNNER_TEMP/bazar-manifest" check "$next"
-          # п═п╣я│я┐я─я│п╫п╦п╧ п©п╟п╨п╣я┌ п╪п╟я■ п╠я┐я┌п╦ я┤п╩п╣п╫п╬п╪ я│п╟п╪п╣ я├я▄п╬пЁп╬ п©п╬п╨п╬п╩я√п╫п╫я▐, п╫п╣ п╩п╦я┬п╣ п╢п╬я│я┌я┐п©п╫п╦п╪ п╡ index.txt.
+          # Ресурсний пакет ма╓ бути членом саме цього покол╕ння, не лише доступним в index.txt.
           grep -Eq 'package[.][1-9][0-9]*=vyshneva-theme-0[.]1[.]0-[0-9a-f]{7}' "$next"
           mv "$next" "$cache/system.manifest"
           current_hash=$(sha256sum "$cache/system.manifest" | cut -d' ' -f1)
@@ -148,7 +148,7 @@ jobs:
           rm -f "$rollback_probe"
           "$RUNNER_TEMP/bazar-manifest" build "$cache" "$cache/selected-packages.txt" "$rollback_probe" "$cache/system.manifest"
           "$RUNNER_TEMP/bazar-manifest" check "$rollback_probe"
-          # п²п╬п╪п╣я─ я─п╬я│я┌п╣ п╥ п╨п╬п╤п╫п╦п╪ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╦п╪ п©п╬п╨п╬п╩я√п╫п╫я▐п╪, я┌п╬п╪я┐ я─п╟я┘я┐я■п╪п╬ п╡я√п╢ п©п╬я┌п╬я┤п╫п╬пЁп╬.
+          # Номер росте з кожним опубл╕кованим покол╕нням, тому раху╓мо в╕д поточного.
           current_generation=$(sed -n 's/^generation=//p' "$cache/system.manifest")
           grep -Fxq "generation=$((current_generation + 1))" "$rollback_probe"
           grep -Fxq "previous=$expected_previous" "$rollback_probe"
@@ -156,18 +156,18 @@ jobs:
       - name: Deploy the whole cache with our own xz reader (FPC, no xz binary)
         run: |
           set -euo pipefail
-          # п╗п╩я▐я┘ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟: bazar-source я┤п╦я┌п╟я■ я┌п╣п╨я┐ п╨п╣я┬я┐, я─п╬п╥п©п╟п╨п╬п╡я┐я■ .xz п╫п╟я┬п╦п╪ bazar_xz,
-          # п╥п╡я√я─я▐я■ FileHash/NarHash/NarSize я√ я─п╬п╥пЁп╬я─я┌п╟я■ я┐ п©п╬я─п╬п╤п╫я■ я│я┘п╬п╡п╦я┴п╣.
+          # Шлях ╕нсталятора: bazar-source чита╓ теку кешу, розпакову╓ .xz нашим bazar_xz,
+          # зв╕ря╓ FileHash/NarHash/NarSize ╕ розгорта╓ у порожн╓ сховище.
           make -C tools/pascal bazar-source FPC=fpc
           cache="$RUNNER_TEMP/cache"
           scratch="$RUNNER_TEMP/source-scratch"
           store="$RUNNER_TEMP/source-store"
           rm -rf "$scratch" "$store"
           mkdir -p "$scratch"
-          # п▒п╣п╥ ID я√п╫я│я┌я─я┐п╪п╣п╫я┌ п╠п╣я─п╣ п╡я│я√ п©п╟п╨п╣я┌п╦ п©п╬п╨п╬п╩я√п╫п╫я▐ п╥ system.manifest (ADR 0036).
+          # Без ID ╕нструмент бере вс╕ пакети покол╕ння з system.manifest (ADR 0036).
           tools/pascal/bazar-source deploy "$cache" "$scratch" 1 "$store"
           while read -r id; do test -d "$store/$id"; done < "$cache/selected-packages.txt"
-          # п÷я√я│п╩я▐ я┐я│п©я√я┘я┐ п╡ scratch п╩п╦я┬п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п©п╬я─п╬п╤п╫я▐ stage-я┌п╣п╨п╟.
+          # П╕сля усп╕ху в scratch лиша╓ться лише порожня stage-тека.
           test -z "$(find "$scratch" -type f -print -quit)"
       - uses: actions/upload-artifact@v7
         with:
@@ -203,26 +203,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # п п╣я┬ п╤п╦п╡п╣ п╡ п╢п╣я─п╣п╡я√ main (bazar/), п╟ п╫п╣ п╡ п╬п╨я─п╣п╪я√п╧ пЁя√п╩я├я√. п≈п╟п©я┐я│п╨п╦ п╫п╟ main
-          # п╡п╦п╨п╬п╫я┐я▌я┌я▄я│я▐ п©п╬ я┤п╣я─п╥я√ (concurrency), я┌п╬п╤ п╥п╪я√п╫я▐я■я┌я▄я│я▐ п╩п╦я┬п╣ bazar/.
+          # Кеш живе в дерев╕ main (bazar/), а не в окрем╕й г╕лц╕. Запуски на main
+          # виконуються по черз╕ (concurrency), тож зм╕ня╓ться лише bazar/.
           rm -rf bazar
           mkdir bazar
           cp -a "$RUNNER_TEMP/cache-new/." bazar/
           generation=$(sed -n 's/^generation=//p' bazar/system.manifest)
           git add -A bazar
           if git diff --cached --quiet; then
-            echo "bazar/ п╫п╣ п╥п╪я√п╫п╦п╡я│я▐"
+            echo "bazar/ не зм╕нився"
             exit 0
           fi
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
-            commit -qm "cache: п©п╬п╨п╬п╩я√п╫п╫я▐ $generation п╥ $GITHUB_SHA"
+            commit -qm "cache: покол╕ння $generation з $GITHUB_SHA"
           for attempt in 1 2 3; do
             if git push -q origin HEAD:main; then
               exit 0
             fi
             git pull -q --rebase origin main
           done
-          echo "п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п©я┐я┬п╦я┌п╦ bazar/ я┐ main" >&2
+          echo "не вдалося запушити bazar/ у main" >&2
           exit 1
       - name: Summarize publication failure
         if: failure()
