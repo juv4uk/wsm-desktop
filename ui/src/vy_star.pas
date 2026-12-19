@@ -25,7 +25,6 @@ const
   StarTipDX: array[0..StarDirCount - 1] of LongInt = (58, 52, 0, -52, -58, -52, 0, 52);
   StarTipDY: array[0..StarDirCount - 1] of LongInt = (0, -26, 0, -26, 0, 26, 0, 26);
 
-  StarRay = 58;     { найдовший вус }
   StarReach = 44;   { ст╕льки вб╕к досить, щоб вус ╕з п╕дменю розкрився }
   StarDead = 12;    { рад╕ус носика: в ньому н╕чого не вибрано }
   StarEyeDX = 13;   { оч╕ л╕воруч ╕ праворуч над носиком }
