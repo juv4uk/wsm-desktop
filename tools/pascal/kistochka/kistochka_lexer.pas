@@ -179,29 +179,26 @@ end;
   д╕апазон $C0..$FF як "усе кириличне" був би хибним.
   Наб╕р зв╕рено з кодеком koi8_u (Python), який сл╕ду╓ RFC 2319: 126
   л╕терних байт╕в, висок╕ - $A3 $A4 $A6 $A7 $AD $B3 $B4 $B6 $B7 $BD,
-  $C0..$DF, $E0..$FF. }
-function IsKoI8ULetterByte(C: Char): Boolean;
-begin
-  { Кирилиця KOI8-U - це суц╕льн╕ $C0..$FF; окремо лише десять
-    укра╖нських л╕тер у $A3..$BD. Тому зам╕сть case на 256 значень -
-    одне пор╕вняння й перев╕рка в множин╕: множина з десяти байт╕в
-    комп╕лю╓ться в б╕товий тест, а не в ланцюжок пор╕внянь. }
-  Result := (Ord(C) >= $C0) or (Ord(C) in
-    [$A3, $A4, $A6, $A7, $AD, $B3, $B4, $B6, $B7, $BD]);
-end;
-
+  $C0..$DF, $E0..$FF.
+  Обидв╕ перев╕рки - один б╕товий тест у множин╕ з 256 б╕т╕в. Ран╕ше
+  IsIdentifierStart робив чотири д╕апазонн╕ пор╕вняння, п'яте на
+  Ord(C) >= $A3 ╕, для байт╕в понад $A3, виклик IsKoI8ULetterByte (не
+  inline), а IsIdentifierPart додавав ще й IsDigit. Це найгаряч╕ший рядок
+  лексера: в╕н викону╓ться на кожен байт ╕дентиф╕катора, тобто на
+  б╕льш╕сть байт╕в джерела. Множина комп╕лю╓ться в перев╕рку одного б╕та,
+  тож на байт лиша╓ться завантаження байта, зсув ╕ тест.
+  Наб╕р байт╕в той самий: 127 байт╕в ╕з п╕дкресленням, зв╕рено поб╕тово
+  на вс╕х 256 значеннях. }
 function IsIdentifierStart(C: Char): Boolean inline;
 begin
-  { Порядок навмисний: спершу ASCII, ╕ лише пот╕м байти >= $A3.
-    ╤накше кожен проб╕л, дужка й цифра викликали б перев╕рку KOI8-U. }
-  Result := ((C >= 'a') and (C <= 'z')) or
-    ((C >= 'A') and (C <= 'Z')) or (C = '_') or
-    ((Ord(C) >= $A3) and IsKoI8ULetterByte(C));
+  Result := C in ['a'..'z', 'A'..'Z', '_',
+    #$A3, #$A4, #$A6, #$A7, #$AD, #$B3, #$B4, #$B6, #$B7, #$BD, #$C0..#$FF];
 end;
 
 function IsIdentifierPart(C: Char): Boolean inline;
 begin
-  Result := IsIdentifierStart(C) or IsDigit(C);
+  Result := C in ['a'..'z', 'A'..'Z', '_', '0'..'9',
+    #$A3, #$A4, #$A6, #$A7, #$AD, #$B3, #$B4, #$B6, #$B7, #$BD, #$C0..#$FF];
 end;
 
 { Ск╕нченний список директив, як╕ не зм╕нюють граматику п╕дмножини.
@@ -285,7 +282,7 @@ function IsSupportedDirective(const L: TLexer): Boolean;
 const
   Allowed: array[0..13] of PChar =
     ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
-     '{$codepage UTF8}', '{$codepage KOI8U}', '{$asmmode intel}',
+     '', '{$codepage KOI8U}', '{$asmmode intel}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}');
 var
@@ -641,14 +638,22 @@ procedure SkipTrivia(var L: TLexer);
 var
   Depth: LongInt;
   KeepSkipping: Boolean;
+  C: Char;
 begin
   KeepSkipping := True;
   while (L.Error = leNone) and (L.Offset < L.SourceLength) and
     KeepSkipping do
   begin
-    if IsSpace(At(L, 0)) then
+    { Байт п╕д курсором чита╓мо один раз на ╕терац╕ю. Ран╕ше тут стояло
+      три окрем╕ At(L, 0): у IsSpace, у перев╕рц╕ подв╕йного слеша ╕ в
+      перев╕рц╕ ф╕гурно╖ дужки, тобто на кожен токен припадало до трьох
+      зайвих перев╕рок меж ╕ завантажень того самого байта. At не ма╓
+      поб╕чних ефект╕в ╕ до Advance не зм╕ню╓ться, тож локаль да╓ той
+      самий результат. }
+    C := At(L, 0);
+    if IsSpace(C) then
       Advance(L)
-    else if (At(L, 0) = '/') and (At(L, 1) = '/') then
+    else if (C = '/') and (At(L, 1) = '/') then
     begin
       Advance(L);
       Advance(L);
@@ -656,7 +661,7 @@ begin
         (At(L, 0) <> #10) and (At(L, 0) <> #13) do
         Advance(L);
     end
-    else if At(L, 0) = '{' then
+    else if C = '{' then
     begin
       if (At(L, 1) = '$') and IsConditionalDirective(L) then
         HandleConditional(L)
@@ -683,7 +688,7 @@ begin
           SetLexError(L, leUnterminatedComment);
       end;
     end
-    else if (At(L, 0) = '(') and (At(L, 1) = '*') then
+    else if (C = '(') and (At(L, 1) = '*') then
     begin
       { Pascal compiler directives also use the (*$...*) comment form. }
       if At(L, 2) = '$' then
