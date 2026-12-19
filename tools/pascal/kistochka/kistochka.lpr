@@ -605,41 +605,48 @@ begin
       Inc(I);
       Continue;
     end;
-    if MatchIncludeDirective(Source, SourceLength, I,
-      NameStart, NameLen, AfterDir) then
+    { Фігурна дужка перевіряється до MatchIncludeDirective: директива все
+      одно вимагає її в першому байті, а виклик на кожен байт файла коштував
+      більше, ніж уся решта цього проходу. Поза дужкою обидві гілки робили
+      те саме — просте дописування байта. }
+    if C = '{' then
     begin
-      if Depth >= MaxIncludeDepth then
-        Stop('kistochka: включення вкладене глибше за межу 4', 2);
-      { Name — ShortString: відхиляємо довший шлях до першого запису в нього. }
-      if (NameLen <= 0) or (NameLen > 255) then
-        Stop('kistochka: ім''я включення довше за 255 байтів', 2);
-      Name := '';
-      K := 0;
-      while K < NameLen do
+      if MatchIncludeDirective(Source, SourceLength, I,
+        NameStart, NameLen, AfterDir) then
       begin
-        Inc(K);
-        Name[K] := Source[NameStart + K - 1];
-      end;
-      Name[0] := Chr(NameLen);
-      if not FindInclude(Name, BaseDir, Found) then
+        if Depth >= MaxIncludeDepth then
+          Stop('kistochka: включення вкладене глибше за межу 4', 2);
+        { Name — ShortString: відхиляємо довший шлях до першого запису в нього. }
+        if (NameLen <= 0) or (NameLen > 255) then
+          Stop('kistochka: ім''я включення довше за 255 байтів', 2);
+        Name := '';
+        K := 0;
+        while K < NameLen do
+        begin
+          Inc(K);
+          Name[K] := Source[NameStart + K - 1];
+        end;
+        Name[0] := Chr(NameLen);
+        if not FindInclude(Name, BaseDir, Found) then
+        begin
+          Write('kistochka: не знайдено включення ');
+          WriteLn(Name);
+          Halt(2);
+        end;
+        Inner := ReadSource(Found, InnerLen);
+        Expanded := ExpandIncludes(Inner, InnerLen, DirOf(Found), Depth + 1,
+          ExpandedLen);
+        FreeMem(Inner);
+        AppendIncludeBytes(OutBuf, OutLen, Expanded, ExpandedLen);
+        FreeMem(Expanded);
+        I := AfterDir;
+      end
+      else
       begin
-        Write('kistochka: не знайдено включення ');
-        WriteLn(Name);
-        Halt(2);
+        BraceDepth := 1;
+        AppendIncludeBytes(OutBuf, OutLen, @C, 1);
+        Inc(I);
       end;
-      Inner := ReadSource(Found, InnerLen);
-      Expanded := ExpandIncludes(Inner, InnerLen, DirOf(Found), Depth + 1,
-        ExpandedLen);
-      FreeMem(Inner);
-      AppendIncludeBytes(OutBuf, OutLen, Expanded, ExpandedLen);
-      FreeMem(Expanded);
-      I := AfterDir;
-    end
-    else if C = '{' then
-    begin
-      BraceDepth := 1;
-      AppendIncludeBytes(OutBuf, OutLen, @C, 1);
-      Inc(I);
     end
     else
     begin
