@@ -108,6 +108,7 @@ if [[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]]; then
 fi
 QEMU_ARGS=(
   -machine q35,vmport=off
+  -device qemu-xhci,id=xhci
   -accel tcg,thread=single
   -m 128M -vga std
   -rtc base=2026-01-01T12:34:00
@@ -191,6 +192,8 @@ echo "clock from CMOS: ${clock_hh}:${clock_mm}"
 wait_marker "WSM-K1 EXCEPTIONS=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 TIMER=PASS" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 INPUT=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+wait_marker "WSM-K6 XHCI status=done inventoried=1 found=1" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+wait_marker "WSM-K1 LOOP=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 
 # QEMU injects through the emulated i8042. HMP mouse_move sends relative deltas;
 # mouse_button is a bitmask: 1=left, 2=right, 4=middle, 0=released.
