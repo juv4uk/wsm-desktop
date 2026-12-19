@@ -270,7 +270,7 @@ check-kernel-path: build/wsm-kernel-path-check
 # у ui/src ╖х не б╕льше бази class-baseline.txt, ╕ база лише зменшу╓ться.
 check-no-class:
 	@n=$$(grep -rEh '^[[:space:]]*T[A-Za-z0-9_]*[[:space:]]*=[[:space:]]*class\b' src | wc -l); \
-	b=$$(tr -d '[:space:]' < class-baseline.txt); \
+	b=$$(sed -n 's/^class=//p' class-baseline.txt | tr -d '[:space:]'); \
 	echo "class у ui/src: $$n (база $$b)"; \
 	if [ "$$n" -gt "$$b" ]; then echo "::error::клас╕в у ui/src стало б╕льше за базу ($$n > $$b), ADR 0043"; exit 1; fi
 	@if grep -rEq '=[[:space:]]*class\b' ../kernel --include='*.pas' --include='*.lpr'; then \
