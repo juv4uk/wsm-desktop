@@ -17,7 +17,7 @@
 &nbsp;|_______________________|
 </samp></h5>
 
-# WSM Desktop — «Вишня»
+# WSM Desktop - "Вишня"
 
 [![Збірка FPC](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml)
 [![Bazar](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml)
@@ -26,7 +26,7 @@
 
 > Власна цілісна система на Free Pascal: ядро і є інтерфейс, а кожна програма це вікно.
 
-**«Вишня»** це одна система від завантаження до програм: вікна, меню, шрифт, пакети й керування залізом. Без терміналу й без сервера вікон; задум натхненний першим Macintosh, код і вигляд свої. Чинний інструментарій — Free Pascal Compiler (FPC) та власний пакетний менеджер Bazar. GNU Guix належить до попередньої лінії й більше не є build backend, package manager або залежністю активного CI.
+**"Вишня"** це одна система від завантаження до програм: вікна, меню, шрифт, пакети й керування залізом. Без терміналу й без сервера вікон; задум натхненний першим Macintosh, код і вигляд свої. Чинний інструментарій - Free Pascal Compiler (FPC) та власний пакетний менеджер Bazar. GNU Guix належить до попередньої лінії й більше не є build backend, package manager або залежністю активного CI.
 
 ## Принципи
 
@@ -39,7 +39,7 @@
 
 ## Спробувати
 
-Ядро в QEMU на Windows (типово машина, близька до заліза власника, 960×540):
+Ядро в QEMU на Windows (типово машина, близька до заліза власника, 960x540):
 
 ```powershell
 powershell -File kernel\run-qemu.ps1
@@ -51,19 +51,19 @@ powershell -File kernel\run-qemu.ps1
 
 ## Перевірки
 
-- [FPC build](.github/workflows/fpc-build.yml) — ядро, інтерфейс і системні програми.
-- [Bazar](.github/workflows/bazar.yml) — окрема компіляція та самотести пакетного менеджера й вікна «Пакети».
-- [FPC package](.github/workflows/fpc-package.yml) — bootstrap FPC 3.2.2, власна збірка FPC 3.3.1, пакування Bazar, встановлення та перевірка.
-- [FPC WASI build](.github/workflows/fpc-wasi-build.yml) — прямий FPC cross-compiler та byte-exact witness.
+- [FPC build](.github/workflows/fpc-build.yml) - ядро, інтерфейс і системні програми.
+- [Bazar](.github/workflows/bazar.yml) - окрема компіляція та самотести пакетного менеджера й вікна "Пакети".
+- [FPC package](.github/workflows/fpc-package.yml) - bootstrap FPC 3.2.2, власна збірка FPC 3.3.1, пакування Bazar, встановлення та перевірка.
+- [FPC WASI build](.github/workflows/fpc-wasi-build.yml) - прямий FPC cross-compiler та byte-exact witness.
 
 Наскрізна active-збірка без Guix: [FPC-only build](docs/FPC-ONLY-BUILD.md).
 Журнал продуктивності Кісточки та методика вимірювань: [KISTOCHKA-BENCHMARKS](docs/performance/KISTOCHKA-BENCHMARKS.md).
 Статичний аудит цієї лінії: [аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md).
-Локальний entrypoint — `make fpc-system`; він збирає Pascal tools, host UI та
+Локальний entrypoint - `make fpc-system`; він збирає Pascal tools, host UI та
 UEFI kernel image з явно переданих native й embedded FPC.
 
-Інсталяція належить вікнам «Вишні» (`ui/src/vy_install*.pas`, «Пакети»). Поточна
-реалізація — безпечний preview: повного production lifecycle та destructive
+Інсталяція належить вікнам "Вишні" (`ui/src/vy_install*.pas`, "Пакети"). Поточна
+реалізація - безпечний preview: повного production lifecycle та destructive
 APPLY ще немає; фізичні диски не змінюються. Межі й перевірений стан: [INSTALLER-UI](docs/INSTALLER-UI.md).
 Попередні Guix/Calamares/CLI/TUI інструкції збережені лише як [архів](docs/ROADMAP.md#спадок-guix).
 
@@ -80,7 +80,7 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 Ще не працює:
 
 - вікна в ядрі ще не мають за собою файлової системи, мережі чи пакетів і нічого не зберігають;
-- на фізичному H170 активне читання дисків не перевірене: AHCI та NVMe працюють лише в режимі огляду регістрів, без команд; фізичний запуск — `NOT_TESTED`;
+- на фізичному H170 активне читання дисків не перевірене: AHCI та NVMe працюють лише в режимі огляду регістрів, без команд; фізичний запуск - `NOT_TESTED`;
 - нема драйверів USB, мережі, звуку й апаратного прискорення відеокарти;
 - встановити систему на комп'ютер поки неможливо.
 
@@ -90,14 +90,14 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 
 | Що | Рішення |
 | --- | --- |
-| Власне ядро на FPC, «Вишня» його частина | [ADR 0032](docs/decisions/0032-fpc-kernel.md) |
+| Власне ядро на FPC, "Вишня" його частина | [ADR 0032](docs/decisions/0032-fpc-kernel.md) |
 | Цілісна система без сервера вікон | [ADR 0014](docs/decisions/0014-integral-system.md) |
 | Керування лише через інтерфейс, без терміналу | [ADR 0015](docs/decisions/0015-no-terminal-gui-managed-system.md) |
 | Система й пакетний менеджер знають залізо | [ADR 0033](docs/decisions/0033-hardware-oriented-system.md) |
 | Два рівні пакетів | [ADR 0029](docs/decisions/0029-two-level-packages.md) |
-| Консоль, serial і recovery — три різні речі | [ADR 0038](docs/decisions/0038-console-serial-recovery.md) |
+| Консоль, serial і recovery - три різні речі | [ADR 0038](docs/decisions/0038-console-serial-recovery.md) |
 | Межі POSIX і WASI в хост-шарі | [ADR 0037](docs/decisions/0037-posix-wasi-boundaries.md) |
-| Кодування тексту системи — KOI8-U | [Карта міграції](docs/encoding/KOI8U-MIGRATION-MAP.md) |
+| Кодування тексту системи - KOI8-U | [Карта міграції](docs/encoding/KOI8U-MIGRATION-MAP.md) |
 | Коли база підмножини Паскаля може зрости | [ADR 0041](docs/decisions/0041-subset-ratchet-growth.md) |
 | Підмножина Pascal, якою пишемо UI | [PASCAL-SUBSET](docs/PASCAL-SUBSET.md) |
 
@@ -109,7 +109,7 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 
 - [Архітектура](docs/ARCHITECTURE.md) і [дорожня карта](docs/ROADMAP.md)
 - [Реєстр рішень](docs/DECISIONS.md)
-- [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
+- [Інтерфейс "Вишні"](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
 - [Апаратний звіт](docs/hardware/HWCHECK.md): FPC read-only PCI report (`make -C tools/pascal wsm-hwcheck`)
 - [Поточний інсталятор](docs/INSTALLER-UI.md): FPC-вікна, read-only preview та чіткі межі безпеки.
 - [Архів попередньої лінії](docs/ROADMAP.md#спадок-guix): історичні інсталятор, канал, профілі й pre-release.
@@ -122,7 +122,7 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 
 ## Ліцензія та походження
 
-Наш підтверджений оригінальний авторський внесок — під **ВОЛЬНОСТЯМИ** ([LICENSE](LICENSE)). Чужий код, upstream, форки, vendor, submodule, залежності, тексти, дані, моделі, ваги та медіа лишаються під своїми ліцензіями, attribution і NOTICE. Кореневий LICENSE не перелицензовує автоматично все дерево.
+Наш підтверджений оригінальний авторський внесок - під **ВОЛЬНОСТЯМИ** ([LICENSE](LICENSE)). Чужий код, upstream, форки, vendor, submodule, залежності, тексти, дані, моделі, ваги та медіа лишаються під своїми ліцензіями, attribution і NOTICE. Кореневий LICENSE не перелицензовує автоматично все дерево.
 
 Переваги ВОЛЬНОСТІ за задумом: вільне користування, вивчення, зміна та творення нового; взаємність волі; рівність автора й користувача; недопущення влади над наступником; прагнення до більшої свободи й меншої залежності; короткий людський текст. Це цінності, не окремі юридичні гарантії.
 
