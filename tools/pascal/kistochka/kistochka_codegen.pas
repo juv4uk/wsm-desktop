@@ -247,6 +247,10 @@ type
     { Процедурний тип: індекс сигнатури в SigRoutines, інакше -1. Це вказівник
       (Target = -1) із підписом для непрямого виклику. }
     Sig: LongInt;
+    { ShortString: 256 байтів, [0] — довжина, [1..255] — байти. За
+      розкладкою це масив Char, але довжину треба знати окремо, інакше
+      Length(S) і S := 'літерал' не мали б звідки її взяти. }
+    ShortStr: Boolean;
   end;
 
   TField = record
@@ -800,6 +804,7 @@ begin
     Descs[Ord(T)].FirstField := 0;
     Descs[Ord(T)].FieldCount := 0;
     Descs[Ord(T)].Target := -1;
+    Descs[Ord(T)].ShortStr := False;
   end;
 end;
 
@@ -818,6 +823,7 @@ begin
   Descs[NewDesc].Elem := -1;
   Descs[NewDesc].Target := -1;
   Descs[NewDesc].Sig := -1;
+  Descs[NewDesc].ShortStr := False;
 end;
 
 function ScalarOf(D: LongInt): TTypeId;
@@ -879,6 +885,27 @@ begin
     Descs[PointerTo].Size := 8;
     Descs[PointerTo].Align := 8;
   end;
+end;
+
+{ ShortString — та сама розкладка, що в FPC: 256 байтів, байт [0] —
+  довжина, далі байти. Один опис на весь образ, щоб `S := T` і присвоєння
+  літерала бачили той самий тип. }
+function ShortStringDesc(Node: TAstNodeId): LongInt;
+var
+  I: LongInt;
+begin
+  for I := 0 to DescCount - 1 do
+    if (Descs[I].Kind = dkArray) and Descs[I].ShortStr then
+      Exit(I);
+  ShortStringDesc := NewDesc(dkArray, Node);
+  if ShortStringDesc < 0 then
+    Exit;
+  Descs[ShortStringDesc].Elem := Ord(ttChar);
+  Descs[ShortStringDesc].Lo := 0;
+  Descs[ShortStringDesc].Hi := 255;
+  Descs[ShortStringDesc].Size := 256;
+  Descs[ShortStringDesc].Align := 1;
+  Descs[ShortStringDesc].ShortStr := True;
 end;
 
 { Межі скалярного типу: High(T) і Low(T) для типу, а не масиву. }
@@ -1822,6 +1849,7 @@ begin
   if WordIs(Offset, Length, 'pint64') then Exit(PointerTo(Ord(ttInt64), Node));
   if WordIs(Offset, Length, 'pansichar') then Exit(PointerTo(Ord(ttChar), Node));
   if WordIs(Offset, Length, 'pchar') then Exit(PointerTo(Ord(ttChar), Node));
+  if WordIs(Offset, Length, 'shortstring') then Exit(ShortStringDesc(Node));
   Index := FindUserType(Offset, Length);
   if Index < 0 then
   begin
@@ -1842,7 +1870,8 @@ begin
      WordIs(Offset, Length, 'pword') or WordIs(Offset, Length, 'plongword') or
      WordIs(Offset, Length, 'pdword') or WordIs(Offset, Length, 'pqword') or
      WordIs(Offset, Length, 'plongint') or WordIs(Offset, Length, 'pint64') or
-     WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') then
+     WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') or
+     WordIs(Offset, Length, 'shortstring') then
     Exit;
   if FindUserType(Offset, Length) >= 0 then
     Exit;
@@ -3568,7 +3597,8 @@ var
   Argument, Inner: TAstNodeId;
   E: TExpr;
   Symbol: TSymbol;
-  D, Index, Disp: LongInt;
+  D, D2, Index, Disp: LongInt;
+  Writable: Boolean;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -3654,6 +3684,31 @@ begin
       Exit;
     end;
     Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+
+  { Length(ShortString): байт довжини лежить першим, як у FPC. Expression на
+    масиві відмовляє, тож адресу бере Designator, а з неї — один байт. }
+  if NameIs(Callee, 'length') then
+  begin
+    Inner := Argument;
+    while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+      Inner := Tree^.Nodes[Inner].LastChild;
+    D := -1;
+    FillChar(Symbol, SizeOf(Symbol), 0);
+    if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
+       FindSymbol(Inner, Symbol) then
+      D := Symbol.Desc;
+    if (D < 0) or not Descs[D].ShortStr then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    Designator(Inner, D2, Writable);
+    if Failure = ceNone then
+      Emit3($0F, $B6, $00);              { movzx eax, byte [rax] }
+    Result := ExprOfType(ttLongInt);
+    Result.IsConst := False;
     Exit;
   end;
 
@@ -3860,7 +3915,8 @@ begin
       begin
         Callee := Tree^.Nodes[Node].FirstChild;
         if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
-           NameIs(Callee, 'low') or NameIs(Callee, 'high') then
+           NameIs(Callee, 'low') or NameIs(Callee, 'high') or
+           NameIs(Callee, 'length') then
           Result := Intrinsic(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
           NodeLength(Callee))) then
@@ -4313,6 +4369,7 @@ var
   E: TExpr;
   D, D2, Depth, Count, I, Routine, CastDesc: LongInt;
   Writable, Writable2, Done, AddressReady: Boolean;
+  PoolOff, StrLen: LongInt;
 begin
   First := Tree^.Nodes[Node].FirstChild;
   Last := Tree^.Nodes[Node].LastChild;
@@ -4496,6 +4553,29 @@ begin
     ValueNode := Last;
     while Tree^.Nodes[ValueNode].Kind = akExpression do
       ValueNode := Tree^.Nodes[ValueNode].LastChild;
+    { ShortString приймає літерал: спершу байт довжини, далі самі байти.
+      Довжина — до 255 байтів, як у FPC; довший літерал — відмова. }
+    if (ValueNode >= 0) and Descs[D].ShortStr and
+       (Tree^.Nodes[ValueNode].Kind = akStringLiteral) then
+    begin
+      PoolOff := PoolAddLiteral(ValueNode);
+      if Failure <> ceNone then
+        Exit;
+      StrLen := PoolLength - PoolOff - 1;
+      if (StrLen < 0) or (StrLen > 255) then
+      begin
+        Fail(ceTooLarge, ValueNode);
+        Exit;
+      end;
+      Emit3($48, $89, $C7);              { mov rdi, rax: адреса призначення }
+      Emit($C6); Emit($07); EmitNumber(StrLen, 1);  { mov byte [rdi], довжина }
+      LoadPoolAddress(PoolOff, ValueNode);           { rax: байти літерала }
+      Emit3($48, $89, $C6);              { mov rsi, rax }
+      Emit3($48, $FF, $C7);              { inc rdi }
+      Emit($B9); EmitNumber(StrLen, 4);  { mov ecx, довжина }
+      Emit2($F3, $A4);                   { rep movsb }
+      Exit;
+    end;
     if not IsDesignatorNode(ValueNode) then
     begin
       { Результат-запис із виклику: адреса призначення вже в rax.
@@ -6769,16 +6849,18 @@ begin
   if Routines[Current].IsFunction then
   begin
     D := ResolveType(Child);
-    if (D < 0) or (Descs[D].Kind = dkArray) then
+    if (D < 0) or
+       ((Descs[D].Kind = dkArray) and not Descs[D].ShortStr) then
     begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
     Routines[Current].ResultType := StoreType(D);
     Routines[Current].ResultDesc := D;
-    { Запис повертається через прихований вказівник: він лежить у рамці
-      як ще один аргумент, тож окремого слота результату не потрібно. }
-    Routines[Current].ResultByRef := Descs[D].Kind = dkRecord;
+    { Запис і ShortString повертаються прихованим вказівником: він лежить
+      у рамці як ще один аргумент, тож окремого слота результату не потрібно. }
+    Routines[Current].ResultByRef := (Descs[D].Kind = dkRecord) or
+      ((Descs[D].Kind = dkArray) and Descs[D].ShortStr);
     Child := Tree^.Nodes[Child].NextSibling;
     if Routines[Current].ResultByRef then
     begin
