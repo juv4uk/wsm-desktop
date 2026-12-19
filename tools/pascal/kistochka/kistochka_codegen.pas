@@ -4087,6 +4087,198 @@ begin
   Land(Done);
 end;
 
+{ ---------- купа: GetMem / FreeMem / ReallocMem ---------- }
+
+{ Кісточка не має менеджера пам'яті й не тягне RTL: кожне виділення — це
+  mmap(2), кожне звільнення — munmap(2). Перед адресою вжитку лежить
+  заголовок у 16 байтів (вирівнювання mmap і так сторінкове, тож 16
+  нічого не коштують) із повною довжиною відображення: FreeMem і
+  ReallocMem дізнаються розмір без окремої таблиці ділянок.
+
+  Чому не спільна арена з вільними списками: драйвер бере буфери по 1 MiB
+  і звільняє їх, а самозбірка — це одиниці виділень, не мільйони. Арена
+  додала б стан у .bss, вирівнювання, злиття сусідів і власну межу
+  «скінчилося місце»; mmap дає рівно ту саму семантику сисколом, і вже
+  вживаний у драйвері стиль (open/read/write/chmod теж сисколи).
+
+  Контракт: розмір уже в rax (розширений до 64 бітів), на виході — адреса
+  вжитку в rax, а при відмові mmap — nil. FPC у цьому разі кидає
+  EOutOfMemory, але винятків у підмножині немає: nil видно одразу, а не
+  через мовчазний запис за невідомою адресою. }
+procedure EmitHeapAllocate;
+var
+  Failed, Done: LongInt;
+begin
+  Emit3($48, $83, $C0); Emit(16);        { add rax, 16 — місце під заголовок }
+  Emit($50);                             { push rax: повна довжина }
+  Emit4($48, $8B, $34, $24);             { mov rsi, [rsp] }
+  Emit2($31, $FF);                       { xor edi, edi: addr = NULL }
+  Emit($BA); EmitNumber(3, 4);           { mov edx, 3: PROT_READ|PROT_WRITE }
+  Emit2($41, $BA); EmitNumber($22, 4);   { mov r10d, $22: MAP_PRIVATE|ANONYMOUS }
+  Emit3($49, $C7, $C0); EmitNumber($FFFFFFFF, 4); { mov r8, -1: без файла }
+  Emit3($45, $31, $C9);                  { xor r9d, r9d: зсув 0 }
+  Emit($B8); EmitNumber(9, 4);           { mov eax, 9 — mmap }
+  Emit2($0F, $05);                       { syscall }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  Failed := Jump($0F, $89);              { jns: відображення вдалося }
+  Emit2($31, $C0);                       { xor eax, eax — nil }
+  Done := Jump($E9, 0);                  { jmp done }
+  Land(Failed);
+  Emit4($48, $8B, $0C, $24);             { mov rcx, [rsp]: повна довжина }
+  Emit3($48, $89, $08);                  { mov [rax], rcx — заголовок }
+  Emit3($48, $83, $C0); Emit(16);        { add rax, 16 — адреса вжитку }
+  Land(Done);
+  Emit($59);                             { pop rcx: прибрати довжину }
+end;
+
+{ Звільнити ділянку, чия адреса вжитку вже в rdi. nil — не помилка, як
+  у FPC. Заголовок лежить за 16 байтів ПЕРЕД адресою вжитку, тож спершу
+  відступаємо на нього: інакше довжиною стала б перша вісімка даних. }
+procedure EmitHeapRelease;
+var
+  Skip: LongInt;
+begin
+  Emit3($48, $85, $FF);                  { test rdi, rdi }
+  Skip := Jump($0F, $84);                { jz: нічого звільняти }
+  Emit3($48, $83, $EF); Emit(16);        { sub rdi, 16: заголовок }
+  Emit3($48, $8B, $37);                  { mov rsi, [rdi]: повна довжина }
+  Emit($B8); EmitNumber(11, 4);          { mov eax, 11 — munmap }
+  Emit2($0F, $05);                       { syscall }
+  Land(Skip);
+end;
+
+{ ReallocMem(P, Size): нова ділянка через mmap, перенесення
+  min(старе, нове) байтів, munmap старої. Вказівник у змінній і результат
+  у rax збігаються, як у FPC. Size <= 0 — це FreeMem і nil: FPC звільняє
+  ділянку й повертає nil, а не ділянку нульової довжини. }
+procedure EmitHeapResize(Node, Arg1, Arg2: TAstNodeId);
+var
+  Inner: TAstNodeId;
+  ArgDesc: LongInt;
+  ArgWritable: Boolean;
+  Zero, ZeroSkip, OverZero, Fresh, FreshFailed, FreshDone, Failed, Copied,
+    Done, Done2: LongInt;
+begin
+  Inner := Arg1;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  Designator(Inner, ArgDesc, ArgWritable);
+  if Failure <> ceNone then
+    Exit;
+  if not IsPointerDesc(ArgDesc) then
+  begin
+    Fail(ceTypeMismatch, Inner);
+    Exit;
+  end;
+  { FPC оголошує `var p: Pointer`: const-параметр приймачем бути не може. }
+  if not ArgWritable then
+  begin
+    Fail(ceUnsupported, Inner);
+    Exit;
+  end;
+  Emit($50);                             { push rax: адреса змінної }
+  ExpressionFor(Arg2, ttLongInt);        { новий розмір }
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  Zero := Jump($0F, $8E);                { jle: розмір <= 0 }
+  Emit3($48, $83, $C0); Emit(16);        { add rax, 16 }
+  Emit($50);                             { push rax: нова повна довжина }
+  Emit4($48, $8B, $7C, $24); Emit($08);  { mov rdi, [rsp+8]: адреса змінної }
+  Emit3($48, $8B, $3F);                  { mov rdi, [rdi]: стара база }
+  Emit3($48, $85, $FF);                  { test rdi, rdi }
+  Fresh := Jump($0F, $84);               { jz: ділянки ще немає }
+  Emit3($48, $83, $EF); Emit(16);        { sub rdi, 16: заголовок }
+  Emit3($48, $8B, $0F);                  { mov rcx, [rdi]: стара повна }
+  Emit3($48, $83, $E9); Emit(16);        { sub rcx, 16: стара вжитку }
+  Emit($51);                             { push rcx }
+  Emit4($48, $8B, $74, $24); Emit($08);  { mov rsi, [rsp+8]: нова повна }
+  Emit2($31, $FF);                       { xor edi, edi }
+  Emit($BA); EmitNumber(3, 4);           { mov edx, 3 }
+  Emit2($41, $BA); EmitNumber($22, 4);   { mov r10d, $22 }
+  Emit3($49, $C7, $C0); EmitNumber($FFFFFFFF, 4); { mov r8, -1 }
+  Emit3($45, $31, $C9);                  { xor r9d, r9d }
+  Emit($B8); EmitNumber(9, 4);           { mov eax, 9 — mmap }
+  Emit2($0F, $05);                       { syscall }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  Failed := Jump($0F, $88);              { js: нова ділянка не вдалася }
+  Emit($50);                             { push rax: нова база }
+  Emit4($48, $8B, $4C, $24); Emit($10);  { mov rcx, [rsp+16]: нова повна }
+  Emit3($48, $83, $E9); Emit(16);        { sub rcx, 16: нова вжитку }
+  Emit4($48, $8B, $54, $24); Emit($08);  { mov rdx, [rsp+8]: стара вжитку }
+  Emit3($48, $39, $D1);                  { cmp rcx, rdx }
+  Copied := Jump($0F, $86);              { jbe: нова не більша за стару }
+  Emit3($48, $89, $D1);                  { mov rcx, rdx }
+  Land(Copied);
+  { rep movsb копіює [rsi] -> [rdi]: джерело — стара ділянка, приймач —
+    нова. Переставити їх означало б затерти старий вміст нулями нової. }
+  Emit4($48, $8B, $3C, $24);             { mov rdi, [rsp]: нова база }
+  Emit3($48, $83, $C7); Emit(16);        { add rdi, 16: приймач — вжиток }
+  Emit4($48, $8B, $74, $24); Emit($18);  { mov rsi, [rsp+24]: адреса змінної }
+  Emit3($48, $8B, $36);                  { mov rsi, [rsi]: джерело — стара }
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit4($48, $8B, $7C, $24); Emit($18);  { mov rdi, [rsp+24]: адреса змінної }
+  Emit3($48, $8B, $3F);                  { mov rdi, [rdi]: стара база }
+  Emit3($48, $83, $EF); Emit(16);        { sub rdi, 16: заголовок }
+  Emit3($48, $8B, $37);                  { mov rsi, [rdi]: повна довжина }
+  Emit($B8); EmitNumber(11, 4);          { mov eax, 11 — munmap }
+  Emit2($0F, $05);                       { syscall }
+  Emit($58);                             { pop rax: нова база }
+  Emit4($48, $8B, $4C, $24); Emit($08);  { mov rcx, [rsp+8]: нова повна }
+  Emit3($48, $89, $08);                  { mov [rax], rcx — заголовок }
+  Emit3($48, $83, $C0); Emit(16);        { add rax, 16 }
+  Emit4($48, $8B, $7C, $24); Emit($10);  { mov rdi, [rsp+16]: адреса змінної }
+  Emit3($48, $89, $07);                  { mov [rdi], rax — новий вказівник }
+  Emit3($48, $83, $C4); Emit(24);        { add rsp, 24 }
+  Done := Jump($E9, 0);                  { jmp done }
+  Land(Failed);
+  Emit2($31, $C0);                       { xor eax, eax — nil }
+  Emit3($48, $83, $C4); Emit(24);        { add rsp, 24 }
+  Done2 := Jump($E9, 0);
+  Land(Fresh);                           { ділянки ще немає }
+  Emit4($48, $8B, $74, $24); Emit($08);  { mov rsi, [rsp+8]: нова повна }
+  Emit2($31, $FF);                       { xor edi, edi }
+  Emit($BA); EmitNumber(3, 4);           { mov edx, 3 }
+  Emit2($41, $BA); EmitNumber($22, 4);   { mov r10d, $22 }
+  Emit3($49, $C7, $C0); EmitNumber($FFFFFFFF, 4); { mov r8, -1 }
+  Emit3($45, $31, $C9);                  { xor r9d, r9d }
+  Emit($B8); EmitNumber(9, 4);           { mov eax, 9 — mmap }
+  Emit2($0F, $05);                       { syscall }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  FreshFailed := Jump($0F, $88);         { js: не вдалося }
+  Emit4($48, $8B, $0C, $24);             { mov rcx, [rsp]: нова повна }
+  Emit3($48, $89, $08);                  { mov [rax], rcx — заголовок }
+  Emit3($48, $83, $C0); Emit(16);        { add rax, 16 }
+  Emit4($48, $8B, $7C, $24); Emit($08);  { mov rdi, [rsp+8]: адреса змінної }
+  Emit3($48, $89, $07);                  { mov [rdi], rax }
+  Emit3($48, $83, $C4); Emit(16);        { add rsp, 16 }
+  FreshDone := Jump($E9, 0);
+  Land(FreshFailed);
+  Emit2($31, $C0);                       { xor eax, eax — nil }
+  Emit3($48, $83, $C4); Emit(16);        { add rsp, 16 }
+  Land(FreshDone);
+  Land(Done2);
+  { Головний шлях летить над блоком нульового розміру: він сюди не
+    потрапляє, тож блок стоїть останнім і без окремої мітки виходу. }
+  OverZero := Jump($E9, 0);
+  Land(Zero);                            { розмір <= 0: звільнити й nil }
+  Emit4($48, $8B, $3C, $24);             { mov rdi, [rsp]: адреса змінної }
+  Emit3($48, $8B, $07);                  { mov rax, [rdi]: стара база }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  ZeroSkip := Jump($0F, $84);            { jz: нема що звільняти }
+  Emit3($48, $89, $C7);                  { mov rdi, rax }
+  Emit3($48, $83, $EF); Emit(16);        { sub rdi, 16: заголовок }
+  Emit3($48, $8B, $37);                  { mov rsi, [rdi]: повна довжина }
+  Emit($B8); EmitNumber(11, 4);          { mov eax, 11 — munmap }
+  Emit2($0F, $05);                       { syscall }
+  Land(ZeroSkip);
+  Emit($59);                             { pop rcx: адреса змінної }
+  Emit2($31, $C0);                       { xor eax, eax — nil }
+  Emit3($48, $89, $01);                  { mov [rcx], rax — у змінну nil }
+  Land(OverZero);
+  Land(Done);
+end;
+
 { Значення лишається в rax. }
 function Expression(Node: TAstNodeId): TExpr;
 var
@@ -4178,6 +4370,28 @@ begin
             Copy в одному виразі тихо залежними один від одного. }
           Fail(ceUnsupported, Node);
           Exit;
+        end
+        else if NameIs(Callee, 'getmem') and (CalledRoutine(Callee) < 0) and
+                (Tree^.Nodes[Callee].NextSibling >= 0) and
+                (Tree^.Nodes[Tree^.Nodes[Callee].NextSibling].NextSibling < 0) then
+        begin
+          { GetMem(Size) — форма-функція FPC: вказівник без змінної-приймача. }
+          ExpressionFor(Tree^.Nodes[Callee].NextSibling, ttLongInt);
+          if Failure = ceNone then
+          begin
+            EmitHeapAllocate;
+            Result := ExprOfDesc(PointerTo(-1, Node));
+          end;
+        end
+        else if NameIs(Callee, 'reallocmem') and (CalledRoutine(Callee) < 0) and
+                (Tree^.Nodes[Callee].NextSibling >= 0) and
+                (Tree^.Nodes[Tree^.Nodes[Callee].NextSibling].NextSibling >= 0) and
+                (Tree^.Nodes[Tree^.Nodes[Tree^.Nodes[Callee].NextSibling].NextSibling].NextSibling < 0) then
+        begin
+          EmitHeapResize(Node, Tree^.Nodes[Callee].NextSibling,
+            Tree^.Nodes[Tree^.Nodes[Callee].NextSibling].NextSibling);
+          if Failure = ceNone then
+            Result := ExprOfDesc(PointerTo(-1, Node));
         end
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
            NameIs(Callee, 'low') or NameIs(Callee, 'high') or
@@ -4679,6 +4893,71 @@ begin
     Emit2($F3, $A4);                     { rep movsb — назад }
     Emit($FC);                           { cld: DF мусить лишитися 0 }
     Land(DoneJump);
+  end
+  else if NameIs(Callee, 'getmem') and (CalledRoutine(Callee) < 0) and
+          (Argument >= 0) and (Tree^.Nodes[Argument].NextSibling >= 0) then
+  begin
+    { GetMem(P, Size): P — var-параметр. Адресу призначення знімаємо
+      першою й кладемо на стек: вираз розміру може містити виклик, який
+      зіпсує rax. }
+    Arg1 := Argument;
+    Arg2 := Tree^.Nodes[Arg1].NextSibling;
+    if Tree^.Nodes[Arg2].NextSibling >= 0 then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    ArgInner := Arg1;
+    while (ArgInner >= 0) and (Tree^.Nodes[ArgInner].Kind = akExpression) do
+      ArgInner := Tree^.Nodes[ArgInner].LastChild;
+    Designator(ArgInner, ArgDesc, ArgWritable);
+    if Failure <> ceNone then
+      Exit;
+    if not IsPointerDesc(ArgDesc) then
+    begin
+      Fail(ceTypeMismatch, ArgInner);
+      Exit;
+    end;
+    if not ArgWritable then
+    begin
+      Fail(ceUnsupported, ArgInner);
+      Exit;
+    end;
+    Emit($50);                           { push rax: адреса змінної }
+    ExpressionFor(Arg2, ttLongInt);      { розмір }
+    if Failure <> ceNone then
+      Exit;
+    EmitHeapAllocate;                    { rax = адреса вжитку або nil }
+    Emit($5F);                           { pop rdi: адреса змінної }
+    Emit3($48, $89, $07);                { mov [rdi], rax }
+  end
+  else if NameIs(Callee, 'freemem') and (CalledRoutine(Callee) < 0) and
+          (Argument >= 0) and (Tree^.Nodes[Argument].NextSibling < 0) then
+  begin
+    { FreeMem(P): звільняємо ЗНАЧЕННЯ вказівника, а не адресу змінної.
+      Саму змінну FPC не обнуляє — і ми не обнуляємо, щоб код, який після
+      FreeMem перевіряє P на nil, поводився однаково. }
+    ArgInner := Argument;
+    while (ArgInner >= 0) and (Tree^.Nodes[ArgInner].Kind = akExpression) do
+      ArgInner := Tree^.Nodes[ArgInner].LastChild;
+    Designator(ArgInner, ArgDesc, ArgWritable);
+    if Failure <> ceNone then
+      Exit;
+    if not IsPointerDesc(ArgDesc) then
+    begin
+      Fail(ceTypeMismatch, ArgInner);
+      Exit;
+    end;
+    Emit3($48, $8B, $38);                { mov rdi, [rax]: база ділянки }
+    EmitHeapRelease;
+  end
+  else if NameIs(Callee, 'reallocmem') and (CalledRoutine(Callee) < 0) and
+          (Argument >= 0) and (Tree^.Nodes[Argument].NextSibling >= 0) and
+          (Tree^.Nodes[Tree^.Nodes[Argument].NextSibling].NextSibling < 0) then
+  begin
+    { ReallocMem(P, Size) як оператор: результат відкидається, вказівник
+      у P уже оновлено. }
+    EmitHeapResize(Node, Argument, Tree^.Nodes[Argument].NextSibling);
   end
   else if NameIs(Callee, 'exit') then
   begin
