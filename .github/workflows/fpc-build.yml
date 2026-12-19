@@ -78,6 +78,9 @@ jobs:
       - name: Enforce FPC/Bash-only hosted runner commands
         run: bash scripts/check-runner-runtime.sh
 
+      - name: Увімкнути KOI8-U на ранері
+        run: . scripts/koi8u-locale.sh
+
       - name: Install pinned Free Pascal toolchain
         uses: ./.github/actions/fpc
 
