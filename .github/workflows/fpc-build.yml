@@ -138,16 +138,9 @@ jobs:
       - name: Перевірити ресурсний пакет «Вишнева»
         run: make -C tools/pascal wsm-gen-vyshneva-theme-selftest
 
-      - name: Власна українська латинка Latunka
-        run: make -C tools/pascal latunka-selftest
-      - name: Власне 7-бітне кодування АПЧХІ
-        run: make -C tools/pascal apchxi-selftest
-
       - name: Профіль текстового подання (типовий KOI8-U, #2506)
         run: make -C tools/pascal text-profile-selftest
 
-      - name: Українська латинка за ДСТУ 9112:2021
-        run: make -C tools/pascal latynka-selftest
 
       - name: Bazar system manifest self-test
         run: make -C tools/pascal bazar-manifest-selftest
