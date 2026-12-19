@@ -14,7 +14,7 @@ uses
 var
   Checks, Failures: LongInt;
 
-function SameUtf8Bytes(const Actual: string; const Expected: UTF8String): Boolean;
+function SameUtf8Bytes(const Actual: string; const Expected: string): Boolean;
 var
   I: LongInt;
 begin
