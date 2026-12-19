@@ -21,8 +21,8 @@ WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
 class FreeVisionFrontendTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = SRC.read_text(encoding="utf-8")
-        self.make = MAKE.read_text(encoding="utf-8")
+        self.text = SRC.read_text(encoding="utf-8", errors="replace")
+        self.make = MAKE.read_text(encoding="utf-8", errors="replace")
 
     def test_unicode_free_vision_units_are_selected_on_unix(self) -> None:
         self.assertIn("{$ifdef unix}{$define fv_unicode}{$endif}", self.text)
@@ -68,7 +68,7 @@ class FreeVisionFrontendTests(unittest.TestCase):
 
     def test_ci_compiles_it_with_our_compiler(self) -> None:
         # Раннери мають наш FPC 3.3.1 з Unicode Free Vision: пропуску більше нема.
-        workflow = WORKFLOW.read_text(encoding="utf-8")
+        workflow = WORKFLOW.read_text(encoding="utf-8", errors="replace")
         self.assertNotIn('[ "$source" = "tools/pascal/wsm_tui_fv.pas" ]', workflow)
         self.assertIn("uses: ./.github/actions/fpc", workflow)
         self.assertIn("program wsm_tui_fv;", self.text)

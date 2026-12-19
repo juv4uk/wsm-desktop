@@ -12,7 +12,7 @@ POLICY = ROOT / "docs" / "HARDWARE-COMPATIBILITY-VERDICTS.md"
 class HardwareCompatibilityVerdictPolicyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = POLICY.read_text(encoding="utf-8")
+        cls.text = POLICY.read_text(encoding="utf-8", errors="replace")
         cls.lower = cls.text.casefold()
 
     def test_evidence_states_are_explicit_and_separate(self) -> None:
@@ -116,7 +116,7 @@ class DecisionLevelTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = POLICY.read_text(encoding="utf-8")
+        cls.text = POLICY.read_text(encoding="utf-8", errors="replace")
 
     def test_four_decision_levels_are_named(self) -> None:
         block = section(self.text, "## 4.1")

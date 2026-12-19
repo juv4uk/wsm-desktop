@@ -47,7 +47,7 @@ class SystemDefinitionReadinessTests(unittest.TestCase):
     def test_no_shipped_definition_waits_with_sleep(self) -> None:
         problems: list[str] = []
         for path in sorted(SYSTEMS.glob("*.scm")):
-            problems.extend(f"{path.name}: {item}" for item in offences(path.read_text(encoding="utf-8")))
+            problems.extend(f"{path.name}: {item}" for item in offences(path.read_text(encoding="utf-8", errors="replace")))
         self.assertEqual(problems, [], "\n".join(problems))
 
     def test_the_scan_is_not_empty(self) -> None:
