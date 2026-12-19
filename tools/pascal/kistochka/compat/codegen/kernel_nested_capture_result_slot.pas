@@ -1,6 +1,4 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Вкладена функція має власний результат-запис, але не повинна змінити
-  слот результату скалярної функції-обвідної. FPC — еталон. }
 {$mode objfpc}{$H-}
 program kernel_nested_capture_result_slot;
 
@@ -23,6 +21,19 @@ begin
   Parent := 42 + Data.Value;
 end;
 
+function Caller: LongInt;
+var
+  Marker: LongInt;
 begin
-  if Parent <> 51 then Halt(1);
+  Marker := 40;
+  Caller := Parent;
+  Marker := Marker + 2;
+  if Marker <> 42 then
+    Caller := 1
+  else
+    Caller := Caller + Marker;
+end;
+
+begin
+  if Caller <> 93 then Halt(1);
 end.
