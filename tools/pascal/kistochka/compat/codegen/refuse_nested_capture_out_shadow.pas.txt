@@ -1,0 +1,28 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Найближчий зовнішній out-параметр затінює однойменну змінну старшої
+  області. Кісточка має відмовити, а не перестрибнути до старшого Value. }
+{$mode objfpc}{$H-}
+program refuse_nested_capture_out_shadow;
+
+function Outer: LongInt;
+var
+  Value: LongInt;
+
+  procedure Middle(out Value: LongInt);
+    function Inner: LongInt;
+    begin
+      Inner := Value;
+    end;
+  begin
+    Value := 9;
+    Outer := Inner;
+  end;
+
+begin
+  Value := 3;
+  Middle(Value);
+end;
+
+begin
+  if Outer <> 9 then Halt(1);
+end.

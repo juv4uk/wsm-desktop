@@ -14,10 +14,10 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# «Привіт» у KOI8-U (RFC 2319): П=D0, р=D2, и=C9, в=D7, і=B3, т=D4.
-lit='\320\322\311\327\263\324'
+# «Привіт» у KOI8-U (RFC 2319): П=F0, р=D2, и=C9, в=D7, і=A6, т=D4.
+lit='\360\322\311\327\246\324'
 lit_bytes=$(printf '%b' "$lit")
-# «ґанок» — літери, яких немає в KOI8-R: ґ=AD, а=C1, н=CE, о=CF, к=CB.
+# «ґанок» у KOI8-U: ґ=AD, а=C1, н=CE, о=CF, к=CB.
 lit2='\255\301\316\317\313'
 lit2_bytes=$(printf '%b' "$lit2")
 
@@ -28,12 +28,12 @@ check_variant() {
   {
     printf 'program koi8u_%s;\n' "$name"
     printf '{$mode objfpc}{$H-}{$codepage %s}\n' "$variant"
-    printf '{ Коментар у KOI8-U: \320\322\311\327\263\324 }\n'
+    printf '{ KOI8-U source literal test }\n'
     printf 'var S, T: PChar;\n'
     printf 'begin\n'
     printf "  S := '%b';\n" "$lit"
     printf "  T := '%b';\n" "$lit2"
-    printf '  if S[0] <> #$D0 then Halt(1);\n'
+    printf '  if S[0] <> #$F0 then Halt(1);\n'
     printf '  if T[0] <> #$AD then Halt(2);\n'
     printf '  Halt(0);\n'
     printf 'end.\n'
@@ -67,7 +67,7 @@ check_variant cp21866
 
 # Негативний контроль: зіпсований байт у літералі не має збігатися з еталоном.
 src=$work/bad.pas
-printf 'program koi8u_bad;\n{$mode objfpc}{$H-}{$codepage koi8u}\nvar S: PChar;\nbegin\n  S := '"'"'%b'"'"';\n  Halt(0);\nend.\n' '\320\322\311\327\263\325' > "$src"
+printf 'program koi8u_bad;\n{$mode objfpc}{$H-}{$codepage koi8u}\nvar S: PChar;\nbegin\n  S := '"'"'%b'"'"';\n  Halt(0);\nend.\n' '\360\322\311\327\246\325' > "$src"
 "$kistochka" -o "$work/bad" "$src" >/dev/null 2>&1 || { echo "FAIL: негативний контроль не зібрався"; exit 1; }
 if grep -qF -- "$lit_bytes" "$work/bad"; then
   echo "FAIL: перевірка байтів не розрізняє зіпсований літерал"
