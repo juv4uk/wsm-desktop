@@ -80,11 +80,26 @@ never() { if has "$1" "$2"; then fail "$1: $3 (unexpected: $2)"; else pass "$1: 
 
 has_koi8u() {
   local pattern
-  pattern="$(printf '%s' "$2" | iconv -f UTF-8 -t KOI8-U)" || return 2
+  pattern="$(printf '%s' "$2" | iconv -f UTF-8 -t KOI8-U)" || {
+    echo "K6-QEMU-FAIL: cannot convert assertion to KOI8-U" >&2
+    return 2
+  }
   LC_ALL=C grep -aqE -- "$pattern" "$OUT/$1.serial.txt"
 }
-need_koi8u() { if has_koi8u "$1" "$2"; then pass "$1: $3"; else fail "$1: $3 (KOI8-U pattern: $2)"; fi; }
-never_koi8u() { if has_koi8u "$1" "$2"; then fail "$1: $3 (unexpected KOI8-U pattern: $2)"; else pass "$1: $3"; fi; }
+need_koi8u() {
+  local rc=0
+  has_koi8u "$1" "$2" || rc=$?
+  if [[ $rc -eq 0 ]]; then pass "$1: $3"; else fail "$1: $3 (KOI8-U check status=$rc; pattern: $2)"; fi
+}
+never_koi8u() {
+  local rc=0
+  has_koi8u "$1" "$2" || rc=$?
+  case "$rc" in
+    0) fail "$1: $3 (unexpected KOI8-U pattern: $2)" ;;
+    1) pass "$1: $3" ;;
+    *) fail "$1: $3 (cannot evaluate KOI8-U pattern, status=$rc: $2)" ;;
+  esac
+}
 
 # ---- active ----
 "$DISKTOOL" make "$OUT/active.disk"
