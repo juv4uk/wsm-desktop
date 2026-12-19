@@ -5061,12 +5061,16 @@ begin
     Fail(ceUnknownName, Variable);
     Exit;
   end;
-  { Л╕чильник - ц╕ла зм╕нна: у п╕дпрограм╕ лише локальна, у програм╕ глобальна. }
+  { Л╕чильник - ц╕ла зм╕нна. М╕сце не ма╓ значення: глобальна зм╕нна в
+    п╕дпрограм╕ адресу╓ться так само, як у програм╕ (база в r15, ╖╖ збер╕га╓
+    кожен виклик), тож `for I := ...` над глобальною `I` у процедур╕ - те саме,
+    що локальна. Ран╕ше тут стояла заборона "в п╕дпрограм╕ лише локальна":
+    вона лишилася в╕д першого кроку кодогенерац╕╖, коли глобальн╕ зм╕нн╕
+    з п╕дпрограм ще не читалися, ╕ тримала самозб╕р драйвера (WriteAst). }
   if Symbol.IsConst or Symbol.ReadOnly or (Symbol.Place = plReference) or
      (Symbol.Place = plStatic) or
      not IsInteger(Symbol.TypeId) or IsLoopVariable(Symbol.Place,
-       Symbol.Displacement) or ((Current >= 0) and (Symbol.Place = plGlobal)) or
-     (LoopCount >= MaxLoops) then
+       Symbol.Displacement) or (LoopCount >= MaxLoops) then
   begin
     Fail(ceUnsupported, Variable);
     Exit;
