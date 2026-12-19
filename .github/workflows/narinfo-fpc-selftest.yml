@@ -1,5 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 name: Самотест narinfo на FPC
+env:
+  # KOI8-U: у локалі UTF-8 grep вважає кирилицю двійковим текстом і друкує
+  # «binary file matches» замість збігу, а sort/uniq порівнюють не ті байти.
+  # C-локаль читає байти як є — саме те, що потрібно для KOI8-U.
+  LC_ALL: C
+  LANG: C
 
 on:
   push:
