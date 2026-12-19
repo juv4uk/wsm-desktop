@@ -1,4 +1,4 @@
-# План залежностей Plasma 6.5.5 — перевірено еталонною моделлю FPC
+# План залежностей Plasma 6.5.5 - перевірено еталонною моделлю FPC
 
 **Джерело каталогу:** `gnu/packages/kde-plasma.scm` на pinned коміті
 `4e5195be20d9b124df8a8bb69213412236e4668e`.
@@ -35,10 +35,10 @@
 
 1. **Qt, KF6, системні бібліотеки.** Вони визначені в інших модулях Guix.
    Ребра до них не включені, бо цільового визначення немає в цьому файлі.
-2. **`%base-packages` і `plasma-desktop-service-type`.** Їхній склад —
+2. **`%base-packages` і `plasma-desktop-service-type`.** Їхній склад -
    окремо, у `gnu/services/desktop.scm`.
 3. **Збірку.** `guix build` не запускався: Guix у середовищі немає
-   (`command -v guix` → порожньо, сервери Guix не в allowlist).
+   (`command -v guix` -> порожньо, сервери Guix не в allowlist).
 
 ## Межі доказу
 
