@@ -1,7 +1,8 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every file of our own work carries the project licence, and only that one.
 
-The project licence is Ð’ÐžÐ›Ð¬ÐÐžÐ¡Ð¢Ð† (`LicenseRef-VOLNOSTI`), decided in #180. Files
+The project licence is ÷ïìøîïóô¶ (`LicenseRef-VOLNOSTI`), decided in #180. Files
 that arrive with a different SPDX header are not a style problem: they assert a
 different licence over the authors' own work, and a licence is not something a
 merge should change by accident.
@@ -71,14 +72,14 @@ class LicenceHeaderTests(unittest.TestCase):
         self.assertEqual(missing, [], f"no SPDX header: {missing}")
 
     def test_fpc_guix_package_uses_the_owner_license_object(self) -> None:
-        module = (ROOT / "wsm" / "licenses.scm").read_text(encoding="utf-8")
+        module = (ROOT / "wsm" / "licenses.scm").read_text(encoding="koi8-u")
         # Guix does not export the <license> constructor, so this module calls
         # it through `(@ (guix licenses) license)`.  The behavioral assertion is
         # tests/guix/source-module-evaluation.scm, which evaluates
         # license-name and license-uri; here we only stop a silent substitution
         # of the owner's literal metadata with a different license.
         self.assertRegex(module, r"\((?:@ \(guix licenses\) )?license\b")
-        for fragment in ('"Ð’ÐžÐ›Ð¬ÐÐžÐ¡Ð¢Ð†"', '"file://LICENSE"', "LicenseRef-VOLNOSTI"):
+        for fragment in ('"÷ïìøîïóô¶"', '"file://LICENSE"', "LicenseRef-VOLNOSTI"):
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, module)
         self.assertTrue((ROOT / "LICENSE").is_file())
@@ -87,7 +88,7 @@ class LicenceHeaderTests(unittest.TestCase):
             "wsm/packages/fpc-tools.scm",
         ):
             with self.subTest(path=relative):
-                source = (ROOT / relative).read_text(encoding="utf-8")
+                source = (ROOT / relative).read_text(encoding="koi8-u")
                 self.assertIn("(license wsm-license)", source)
                 self.assertNotRegex(source, r"license[: ]+gpl3\+")
                 self.assertIn("(wsm licenses)", source)
@@ -95,7 +96,7 @@ class LicenceHeaderTests(unittest.TestCase):
     def test_the_compatibility_lock_is_volnist_and_valid(self) -> None:
         """The Nonguix lock is our work even though it points at someone else's channel."""
         path = ROOT / "channels" / "compatibility.lock.scm"
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="koi8-u")
         self.assertIn(ALLOWED, text)
         self.assertNotIn("GPL-3.0", text)
 

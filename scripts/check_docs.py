@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Check local Markdown links, status headers and documentation languages."""
 
@@ -12,11 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def read_text(path: Path) -> str:
-    """п╖п╦я┌п╟я■ я┌п╣п╨я│я┌ п╢п╬п╨я┐п╪п╣п╫я┌п╟ п╡ KOI8-U п╟п╠п╬ UTF-8.
+    """Чита╓ текст документа в KOI8-U або UTF-8.
 
-    п■п╬п╨я┐п╪п╣п╫я┌п╦ п▓п╦я┬п╫я√ п©п╣я─п╣я┘п╬п╢я▐я┌я▄ п╫п╟ KOI8-U (#2506), я√ п©п╣я─п╣п╡я√я─п╨п╟ п╫п╣ п╪п╟я■
-    п╡пЁп╟п╢я┐п╡п╟я┌п╦ п╨п╬п╢я┐п╡п╟п╫п╫я▐ я┤п╣я─п╣п╥ п╩п╬п╨п╟п╩я▄ я┤п╦ я┌п╦я┘п╬ п©п╟п╢п╟я┌п╦: п©я─п╬п╠я┐я■п╪п╬ я─я√п╡п╫п╬ п╢п╡п╟
-    п╡я√п╢п╬п╪я√ п╨п╬п╢я┐п╡п╟п╫п╫я▐, п╟ п╫п╟ п╡я│я▄п╬п╪я┐ я√п╫я┬п╬п╪я┐ Б─■ я▐п╡п╫п╟ п╡я√п╢п╪п╬п╡п╟.
+    Документи Вишн╕ переходять на KOI8-U (#2506), ╕ перев╕рка не ма╓
+    вгадувати кодування через локаль чи тихо падати: пробу╓мо р╕вно два
+    в╕дом╕ кодування, а на всьому ╕ншому - явна в╕дмова.
     """
     data = path.read_bytes()
     for encoding in ("utf-8", "koi8-u"):
@@ -24,9 +25,9 @@ def read_text(path: Path) -> str:
             return data.decode(encoding)
         except UnicodeDecodeError:
             continue
-    raise ValueError(f"{path}: я┌п╣п╨я│я┌ п╫п╣ я■ п╫я√ UTF-8, п╫я√ KOI8-U")
+    raise ValueError(f"{path}: текст не ╓ н╕ UTF-8, н╕ KOI8-U")
 LINK_PATTERN = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
-STATUS_PATTERN = re.compile(r"(?m)^-?\s*(?:п║я┌п╟я┌я┐я│|Status):")
+STATUS_PATTERN = re.compile(r"(?m)^-?\s*(?:Статус|Status):")
 STATUS_HEADER_LINES = 20
 
 # Documents a first-time visitor reads. The repository is written in Ukrainian
@@ -106,7 +107,7 @@ def check_research_status() -> list[str]:
         head = "\n".join(read_text(source).splitlines()[:STATUS_HEADER_LINES])
         if not STATUS_PATTERN.search(head):
             errors.append(
-                f"{source.relative_to(ROOT)}: missing a 'п║я┌п╟я┌я┐я│:' or 'Status:' "
+                f"{source.relative_to(ROOT)}: missing a 'Статус:' or 'Status:' "
                 f"line in the first {STATUS_HEADER_LINES} lines"
             )
     return errors
@@ -126,8 +127,8 @@ def canonical_of(path: Path) -> Path | None:
         if name.endswith(suffix):
             stem = name[: -len(suffix)]
             if stem == "LICENSE":
-                # п п╟п╫п╬п╫я√я┤п╫п╦п╧ я┌п╣п╨я│я┌ п╩я√я├п╣п╫п╥я√я≈ п╩п╣п╤п╦я┌я▄ я┐ я└п╟п╧п╩я√ LICENSE п╠п╣п╥ я─п╬п╥я┬п╦я─п╣п╫п╫я▐
-                # (п╧п╬пЁп╬ п╫п╟п╥п╡я┐ я└я√п╨я│я┐я▌я┌я▄ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╦ п╧ п©п╬я│п╦п╩п╟п╫п╫я▐ file://LICENSE).
+                # Канон╕чний текст л╕ценз╕╖ лежить у файл╕ LICENSE без розширення
+                # (його назву ф╕ксують ╕нструменти й посилання file://LICENSE).
                 return path.with_name("LICENSE")
             return path.with_name(stem + ".md")
     return None
@@ -181,28 +182,28 @@ def check_document_language() -> list[str]:
 
 
 def check_adr_numbers() -> list[str]:
-    """п■п╡п╟ я─я√я┬п╣п╫п╫я▐ п╥ п╬п╢п╫п╦п╪ п╫п╬п╪п╣я─п╬п╪ Б─■ п╫п╣ п╨п╬я│п╪п╣я┌п╦п╨п╟.
+    """Два р╕шення з одним номером - не косметика.
 
-    ADR Б─■ я├п╣ п╥п╟п╨п╬п╫ п©я─п╬я■п╨я┌я┐, п╟ п©п╬я│п╦п╩п╟п╫п╫я▐ б╚ADR 0042б╩ п╪я┐я│п╦я┌я▄ п╡п╨п╟п╥я┐п╡п╟я┌п╦ п╡
-    п╬п╢п╫п╣ п╪я√я│я├п╣. 18 пЁя─я┐п╢п╫я▐ 2026 п╢п╡п╟ я─я√п╥п╫я√ PR п©я─п╦п╫п╣я│п╩п╦ п©п╬ ADR 0042
-    (я─п╟я┌я┤п╣я┌ я√ я│п╟п╪п╬п╥п╠я√я─п╨п╟); п╨п╬п╩я√п╥я√я▌ п©п╬п╪я√я┌п╦п╩п╦ п╡п╦п©п╟п╢п╨п╬п╡п╬, п╠п╬ я┬я┐п╨п╟п╩п╦ п╥п╣п╩п╣п╫я√
-    PR. п╒я┐я┌ п╡п╬п╫п╟ п╩п╬п╡п╦я┌я▄я│я▐ п╪п╣я┘п╟п╫я√я┤п╫п╬.
+    ADR - це закон про╓кту, а посилання 'ADR 0042' мусить вказувати в
+    одне м╕сце. 18 грудня 2026 два р╕зн╕ PR принесли по ADR 0042
+    (ратчет ╕ самозб╕рка); кол╕з╕ю пом╕тили випадково, бо шукали зелен╕
+    PR. Тут вона ловиться механ╕чно.
 
-    п²п╬п╪п╣я─ п╠п╣я─п╣п╪п╬ п╥ я√п╪п╣п╫я√ я└п╟п╧п╩я┐, п╟ п╫п╣ п╥ п╥п╟пЁп╬п╩п╬п╡п╨п╟: я√п╪'я▐ Б─■ я├п╣ я┌п╣, п╫п╟ я┴п╬
-    я│п©п╦я─п╟я▌я┌я▄я│я▐ п©п╬я│п╦п╩п╟п╫п╫я▐.
+    Номер беремо з ╕мен╕ файлу, а не з заголовка: ╕м'я - це те, на що
+    спираються посилання.
     """
     errors: list[str] = []
     seen: dict[str, Path] = {}
     for path in sorted((ROOT / "docs" / "decisions").glob("*.md")):
         name = path.name
         if not name[:4].isdigit():
-            continue  # REVOKED-* я┌п╟ п©п╬п╢я√п╠п╫я√ п╫п╣ п╪п╟я▌я┌я▄ п╫п╬п╪п╣я─п╟
+            continue  # REVOKED-* та под╕бн╕ не мають номера
         number = name[:4]
         if number in seen:
             errors.append(
-                f"п╫п╬п╪п╣я─ ADR {number} я┌я─п╟п©п╩я▐я■я┌я▄я│я▐ п╢п╡я√я┤я√: "
-                f"{seen[number].relative_to(ROOT)} я√ {path.relative_to(ROOT)} Б─■ "
-                f"п©п╬я│п╦п╩п╟п╫п╫я▐ б╚ADR {number}б╩ я│я┌п╟п╩п╬ п╠ п╢п╡п╬п╥п╫п╟я┤п╫п╦п╪"
+                f"номер ADR {number} трапля╓ться дв╕ч╕: "
+                f"{seen[number].relative_to(ROOT)} ╕ {path.relative_to(ROOT)} - "
+                f"посилання 'ADR {number}' стало б двозначним"
             )
         else:
             seen[number] = path

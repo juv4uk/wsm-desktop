@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Hosted CI stays deliberately small; integration acceptance is manual."""
 
@@ -35,7 +36,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
 
     def test_fpc_draft_release_skips_non_successful_automatic_runs(self) -> None:
         workflow = yaml.load(
-            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_text(encoding="utf-8"),
+            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_text(encoding="koi8-u"),
             Loader=yaml.BaseLoader,
         )
         self.assertEqual(workflow["on"]["workflow_run"]["types"], ["completed"])
@@ -52,12 +53,12 @@ class CiAcceptancePolicyTests(unittest.TestCase):
 
     def test_fpc_preview_release_is_draft_prerelease(self) -> None:
         workflow = yaml.load(
-            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_text(encoding="utf-8"),
+            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_text(encoding="koi8-u"),
             Loader=yaml.BaseLoader,
         )
         release_step = next(
             step for step in workflow["jobs"]["draft-release"]["steps"]
-            if step["name"] == "п║я┌п╡п╬я─п╦я┌п╦ п╩п╦я┬п╣ я┤п╣я─п╫п╣я┌п╨я┐ prerelease"
+            if step["name"] == "Створити лише чернетку prerelease"
         )
         command = release_step["run"]
         self.assertIn("--draft", command)
@@ -67,7 +68,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
 
     def test_active_workflows_do_not_execute_python_or_awk(self) -> None:
         for path in sorted(self.WORKFLOW_DIR.glob("*.yml")):
-            source = path.read_text(encoding="utf-8")
+            source = path.read_text(encoding="koi8-u")
             self.assertNotIn("actions/setup-python", source, path.name)
             workflow = yaml.load(source, Loader=yaml.BaseLoader) or {}
             for job_name, job in (workflow.get("jobs") or {}).items():
@@ -88,7 +89,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
                             r"(?m)^\s*(?:awk|gawk|mawk)\b|\|\s*(?:awk|gawk|mawk)\b",
                         )
 
-        smoke = (ROOT / "scripts" / "wasi-smoke.sh").read_text(encoding="utf-8")
+        smoke = (ROOT / "scripts" / "wasi-smoke.sh").read_text(encoding="koi8-u")
         self.assertNotRegex(
             "\n".join(line for line in smoke.splitlines()
                        if not line.lstrip().startswith("#")),
@@ -96,7 +97,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         )
 
     def test_native_runner_guard_preserves_shell_only_policy_checks(self) -> None:
-        guard = (self.WORKFLOW_DIR / "native-runner-guard.yml").read_text(encoding="utf-8")
+        guard = (self.WORKFLOW_DIR / "native-runner-guard.yml").read_text(encoding="koi8-u")
         for command in (
             "bash scripts/check-runner-runtime.sh",
             "bash tests/test-runner-runtime.sh",
@@ -108,7 +109,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
                 self.assertIn(command, guard)
 
     def test_bazar_remains_a_dedicated_fpc_workflow(self) -> None:
-        source = (self.WORKFLOW_DIR / "bazar.yml").read_text(encoding="utf-8")
+        source = (self.WORKFLOW_DIR / "bazar.yml").read_text(encoding="koi8-u")
         self.assertIn("name: Bazar", source)
         self.assertIn("Build and test Bazar with FPC 3.2.2", source)
         self.assertIn("make -C tools/pascal bazar", source)
@@ -116,7 +117,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
 
     def test_slow_or_environmental_acceptance_is_not_in_hosted_ci(self) -> None:
         for path in self.WORKFLOW_DIR.glob("*.yml"):
-            source = path.read_text(encoding="utf-8")
+            source = path.read_text(encoding="koi8-u")
             with self.subTest(workflow=path.name):
                 self.assertNotIn("guix time-machine", source)
                 self.assertNotIn("guix system", source)
@@ -125,7 +126,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
     def test_read_only_permissions_are_kept_for_build_workflows(self) -> None:
         for name in ("bazar.yml", "fpc-build.yml", "fpc-wasi-build.yml", "native-runner-guard.yml", "ui-core.yml"):
             workflow = yaml.load(
-                (self.WORKFLOW_DIR / name).read_text(encoding="utf-8"),
+                (self.WORKFLOW_DIR / name).read_text(encoding="koi8-u"),
                 Loader=yaml.BaseLoader,
             )
             with self.subTest(workflow=name):
@@ -138,20 +139,20 @@ class FreePascalBuildTests(unittest.TestCase):
     WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
     def setUp(self) -> None:
-        self.text = self.WORKFLOW.read_text(encoding="utf-8")
+        self.text = self.WORKFLOW.read_text(encoding="koi8-u")
 
     def test_the_toolchain_version_is_pinned_and_checked(self) -> None:
         self.assertIn("uses: ./.github/actions/fpc", self.text)
         self.assertIn('test "$(fpc -iV)" = "3.3.1"', self.text)
-        # п²п╟я┬ п©п╟п╨п╣я┌ п╠п╣я─п╣я┌я▄я│я▐ п╥ я─п╣п╩я√п╥я┐ п╩п╦я┬п╣ п╥ я┘п╣я┬п╟п╪п╦, п╥п╟п╨я─я√п©п╩п╣п╫п╦п╪п╦ п╡ я─п╣п©п╬п╥п╦я┌п╬я─я√я≈.
-        action = (ROOT / ".github" / "actions" / "fpc" / "action.yml").read_text(encoding="utf-8")
+        # Наш пакет береться з рел╕зу лише з хешами, закр╕пленими в репозитор╕╖.
+        action = (ROOT / ".github" / "actions" / "fpc" / "action.yml").read_text(encoding="koi8-u")
         self.assertIn("scripts/fpc-package.sha256", action)
-        pins = (ROOT / "scripts" / "fpc-package.sha256").read_text(encoding="utf-8")
+        pins = (ROOT / "scripts" / "fpc-package.sha256").read_text(encoding="koi8-u")
         for name in ("bazar", "fpc-3.3.1.nar.xz"):
             self.assertRegex(pins, rf"(?m)^[0-9a-f]{{64}}  {name.replace('.', '[.]')}$")
 
     def test_selftest_pascal_source_contract_runs_in_ci(self) -> None:
-        """п÷п╣я─п╣п╡я√я─п╨п╟ п╢п╣я─п╣п╡п╟ п╫п╣ п╥п╟п╪я√п╫я▌я■ я│п╟п╪п╬я┌п╣я│я┌ я│п╟п╪п╬пЁп╬ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟."""
+        """Перев╕рка дерева не зам╕ню╓ самотест самого ╕нструмента."""
         self.assertIn("tools/pascal/wsm-pascal-sources --selftest", self.text)
 
     def test_it_compiles_every_program_in_the_tree(self) -> None:
@@ -185,7 +186,7 @@ class FpcWasiBuildTests(unittest.TestCase):
     WORKFLOW = ROOT / ".github" / "workflows" / "fpc-wasi-build.yml"
 
     def setUp(self) -> None:
-        self.text = self.WORKFLOW.read_text(encoding="utf-8")
+        self.text = self.WORKFLOW.read_text(encoding="koi8-u")
         self.data = yaml.load(self.text, Loader=yaml.BaseLoader)
         self.steps = self.data["jobs"]["build"]["steps"]
 
@@ -201,7 +202,7 @@ class FpcWasiBuildTests(unittest.TestCase):
 
     def test_it_fails_when_the_cross_compiler_is_absent(self) -> None:
         """A build that silently skips the compiler proves nothing."""
-        self.assertIn("ppcrosswasm32 п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬", self.text)
+        self.assertIn("ppcrosswasm32 не знайдено", self.text)
         self.assertIn("exit 1", self.text)
 
     def test_it_builds_with_the_define_the_guards_need(self) -> None:
@@ -261,14 +262,14 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("-Fu\"$FPCUNITROOT\"", self.text)
 
     def test_a_missing_unit_tree_fails_loudly(self) -> None:
-        self.assertIn("RTL п╢п╩я▐ я├я√п╩я√ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬", self.text)
+        self.assertIn("RTL для ц╕л╕ не знайдено", self.text)
 
     def test_it_builds_every_declared_conformant_module(self) -> None:
         """A module declared witness but never built is a claim without a build."""
         import json
 
         manifest = json.loads(
-            (ROOT / "tools" / "pascal" / "wasi-capabilities.json").read_text(encoding="utf-8")
+            (ROOT / "tools" / "pascal" / "wasi-capabilities.json").read_text(encoding="koi8-u")
         )
         conformant = {
             name.replace("-", "_")
@@ -285,7 +286,7 @@ class FpcWasiBuildTests(unittest.TestCase):
     def test_a_failure_is_attributed_to_its_module(self) -> None:
         """One module failing must not hide the state of the others."""
         self.assertIn("GITHUB_STEP_SUMMARY", self.text)
-        self.assertIn("**п╫п╣ п╥я√п╠я─п╟п╫п╬**", self.text)
+        self.assertIn("**не з╕брано**", self.text)
 
     def test_it_does_not_run_on_every_pull_request(self) -> None:
         """80 MB of toolchain per pull request is what the workflow budget forbids."""
@@ -299,14 +300,14 @@ class FpcDualConfigurationTests(unittest.TestCase):
     WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
     def setUp(self) -> None:
-        self.text = self.WORKFLOW.read_text(encoding="utf-8")
+        self.text = self.WORKFLOW.read_text(encoding="koi8-u")
 
     def test_every_program_is_compiled_in_both_configurations(self) -> None:
         self.assertIn("fpc -O2 -Mobjfpc -Sh -FUbuild/fpc", self.text)
         self.assertIn("-dWSM_WASI -FUbuild/fpc-wasi", self.text)
 
     def test_a_failure_in_either_configuration_fails_the_run(self) -> None:
-        self.assertIn("WASI-пЁя√п╩п╨п╟", self.text)
+        self.assertIn("WASI-г╕лка", self.text)
         self.assertIn("Free Pascal refused to compile", self.text)
         self.assertIn("exit 1", self.text)
 

@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every check-* target must actually run from `make check`.
 
@@ -47,7 +48,7 @@ class MakefileCoverageTests(unittest.TestCase):
     """Targets that need Guix are exempt: `make check` must work without it."""
 
     def setUp(self) -> None:
-        self.text = MAKEFILE.read_text(encoding="utf-8")
+        self.text = MAKEFILE.read_text(encoding="koi8-u")
         self.all_targets = targets(self.text)
         self.guix_targets = {
             name for name in self.all_targets
@@ -76,8 +77,8 @@ class MakefileCoverageTests(unittest.TestCase):
         for name in sorted(self.python_targets):
             with self.subTest(target=name):
                 block = block_for(self.text, name)
-                # п п╬п╪п╟п╫п╢п╬я▌ п©п╣я─п╣п╡я√я─п╨п╦ я■ Python, shell-я│п╨я─п╦п©я┌ (я┌п╟п╨ п╥п╟п╪я√п╫я▌я▌я┌я▄ Python),
-                # п©я─я▐п╪п╟ п╨п╬п╪п©я√п╩я▐я├я√я▐ FPC п╟п╠п╬ я─п╣п╨я┐я─я│п╦п╡п╫п╦п╧ make.
+                # Командою перев╕рки ╓ Python, shell-скрипт (так зам╕нюють Python),
+                # пряма комп╕ляц╕я FPC або рекурсивний make.
                 self.assertTrue(
                     any(command in block for command in
                         ("$(PYTHON)", "\tsh ", "\tbash ", "\tfpc ", "$(MAKE)")),
@@ -88,7 +89,7 @@ class MakefileCoverageTests(unittest.TestCase):
         """A trailing backslash before `@cmd` hands the `@` to the shell: `@echo: not found`."""
         broken = []
         for path in ("Makefile", "tools/pascal/Makefile", "ui/Makefile"):
-            lines = (MAKEFILE.parent / path).read_text(encoding="utf-8").splitlines()
+            lines = (MAKEFILE.parent / path).read_text(encoding="koi8-u").splitlines()
             broken += [
                 f"{path}:{number + 1}"
                 for number in range(1, len(lines))

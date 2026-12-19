@@ -1,8 +1,9 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Checks that the state-ownership contract matches the shipped profile.
 
 The contract in docs/STATELESS-CONFIGURATION.md is only worth something if it
-stays true. These tests do not prove the system behaves correctly ‚Äî they stop
+stays true. These tests do not prove the system behaves correctly - they stop
 the document from drifting away from systems/desktop.scm, and they stop a path
 from being forgotten when the profile changes.
 """
@@ -20,11 +21,11 @@ PROFILE = ROOT / "systems" / "desktop.scm"
 REQUIRED_PATHS = ("/gnu/store", "/etc", "/usr", "/var/lib", "/home", "/run", "/tmp")
 
 # Phrases that make a rollback answer explicit rather than implied.
-ROLLBACK_ANSWERS = ("–ø–æ–≤–µ—Ä—Ç–∞—î—Ç—å—Å—è", "–Ω–µ –ø–æ–≤–µ—Ä—Ç–∞—î—Ç—å—Å—è", "–∑–Ω–∏–∫–∞—î", "–≤—ñ–¥—Ç–≤–æ—Ä—é—î—Ç—å—Å—è")
+ROLLBACK_ANSWERS = ("–œ◊≈“‘¡§‘ÿ”—", "Œ≈ –œ◊≈“‘¡§‘ÿ”—", "⁄Œ…À¡§", "◊¶ƒ‘◊œ“¿§‘ÿ”—")
 
 
 def contract_text() -> str:
-    return CONTRACT.read_text(encoding="utf-8")
+    return CONTRACT.read_text(encoding="koi8-u")
 
 
 def ownership_rows() -> list[list[str]]:
@@ -37,7 +38,7 @@ def ownership_rows() -> list[list[str]]:
             inside = inside and False
             continue
         cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-        if "–ö–ª–∞—Å" in cells[0]:
+        if "ÎÃ¡”" in cells[0]:
             inside = True
             continue
         if not inside or set(stripped) <= set("|- "):
@@ -75,14 +76,14 @@ class ContractShapeTests(unittest.TestCase):
     def test_data_loss_boundary_is_stated(self) -> None:
         """A rollback returns the system, not the data. That must be explicit."""
         lowered = contract_text().lower()
-        self.assertIn("–Ω–µ –ø–æ–≤–µ—Ä—Ç–∞—î", lowered)
-        self.assertIn("–¥–∞–Ω—ñ", lowered)
+        self.assertIn("Œ≈ –œ◊≈“‘¡§", lowered)
+        self.assertIn("ƒ¡Œ¶", lowered)
 
 
 class ProfileMatchesContractTests(unittest.TestCase):
     def test_profile_does_not_mount_a_writable_usr_or_var(self) -> None:
         """A separate /usr or /var mount would invalidate the ownership table."""
-        text = PROFILE.read_text(encoding="utf-8")
+        text = PROFILE.read_text(encoding="koi8-u")
         mounts = re.findall(r'\(mount-point "([^"]+)"\)', text)
         for mount in mounts:
             with self.subTest(mount=mount):
@@ -92,7 +93,7 @@ class ProfileMatchesContractTests(unittest.TestCase):
                 )
 
     def test_profile_mounts_root_and_efi_only(self) -> None:
-        text = PROFILE.read_text(encoding="utf-8")
+        text = PROFILE.read_text(encoding="koi8-u")
         mounts = set(re.findall(r'\(mount-point "([^"]+)"\)', text))
         self.assertEqual(mounts, {"/", "/boot/efi"})
 

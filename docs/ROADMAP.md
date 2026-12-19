@@ -1,51 +1,51 @@
-# п■п╬я─п╬п╤п╫я▐ п╨п╟я─я┌п╟
+# Дорожня карта
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-п÷п╬п╥п╫п╟я┤п╨п╟ я│я┌п╬я≈я┌я▄ п╩п╦я┬п╣ п╥п╟ я┌п╦п╪, я┴п╬ п©п╣я─п╣п╡я√я─п╣п╫п╬. QEMU п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ я└я√п╥п╦я┤п╫п╣ п╥п╟п╩я√п╥п╬.
+Позначка сто╖ть лише за тим, що перев╕рено. QEMU не доводить ф╕зичне зал╕зо.
 
-## п╞п╢я─п╬
+## Ядро
 
-- [x] K0: UEFI, п╨п╟п╢я─ б╚п▓п╦я┬п╫я√б╩ п╫п╟ п╣п╨я─п╟п╫я√ (QEMU)
-- [x] K1: IDT, я┌п╟п╧п╪п╣я─, п╨п╩п╟п╡я√п╟я┌я┐я─п╟ п╧ п╪п╦я┬п╟ PS/2 (QEMU)
-- [x] п·п╢п╫п╟ п╡я√п╨п╬п╫п╫п╟ я│п╦я│я┌п╣п╪п╟ п╡ я▐п╢я─я√: я└п╬п╨я┐я│, п©п╣я─п╣я┌я▐пЁя┐п╡п╟п╫п╫я▐, п╥п╟п╨я─п╦я┌я┌я▐
-- [x] п°п╣п╫я▌, п╥п╫п╟я┤п╨п╦ п╧ п╨п╩п╟п╡я√п╟я┌я┐я─п╫я√ я│п╨п╬я─п╬я┤п╣п╫п╫я▐ (QEMU): [#1484](https://github.com/juv4uk/wsm-desktop/issues/1484)
-- [ ] K2: я└я√п╥п╦я┤п╫п╟ п©п╟п╪'я▐я┌я▄ я√ я│я┌п╬я─я√п╫п╨п╦: [#1325](https://github.com/juv4uk/wsm-desktop/issues/1325)
-- [ ] K4: WASM я√ WASI п╡ я▐п╢я─я√: [#1327](https://github.com/juv4uk/wsm-desktop/issues/1327)
-- [ ] K5: п╢п╦я│п╨п╦, п╡п╩п╟я│п╫п╟ я└п╟п╧п╩п╬п╡п╟ я│п╦я│я┌п╣п╪п╟ п╧ Bazar store: [#1328](https://github.com/juv4uk/wsm-desktop/issues/1328); п╡п╦п╠я√я─ п╓п║ п╢п╩я▐ `/bazar`: [п╢п╬я│п╩я√п╢п╤п╣п╫п╫я▐ п╧ п©я─п╬п©п╬п╥п╦я├я√я▐](BAZAR-STORE-FS.md)
-- [ ] K6: п╢я─п╟п╧п╡п╣я─п╦ virtio, п╢п╟п╩я√ п╥п╟п╩я√п╥п╬ п╡п╩п╟я│п╫п╦п╨п╟ (USB, п╢п╦я│п╨п╦, п╪п╣я─п╣п╤п╟): [#1329](https://github.com/juv4uk/wsm-desktop/issues/1329)
-- [ ] п≈п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╫п╟ я└я√п╥п╦я┤п╫я√п╧ п╪п╟я┬п╦п╫я√ (п╩п╦я┬п╣ п╡п╩п╟я│п╫п╦п╨п╬п╪)
+- [x] K0: UEFI, кадр "Вишн╕" на екран╕ (QEMU)
+- [x] K1: IDT, таймер, клав╕атура й миша PS/2 (QEMU)
+- [x] Одна в╕конна система в ядр╕: фокус, перетягування, закриття
+- [x] Меню, значки й клав╕атурн╕ скорочення (QEMU): [#1484](https://github.com/juv4uk/wsm-desktop/issues/1484)
+- [ ] K2: ф╕зична пам'ять ╕ стор╕нки: [#1325](https://github.com/juv4uk/wsm-desktop/issues/1325)
+- [ ] K4: WASM ╕ WASI в ядр╕: [#1327](https://github.com/juv4uk/wsm-desktop/issues/1327)
+- [ ] K5: диски, власна файлова система й Bazar store: [#1328](https://github.com/juv4uk/wsm-desktop/issues/1328); виб╕р ФС для `/bazar`: [досл╕дження й пропозиц╕я](BAZAR-STORE-FS.md)
+- [ ] K6: драйвери virtio, дал╕ зал╕зо власника (USB, диски, мережа): [#1329](https://github.com/juv4uk/wsm-desktop/issues/1329)
+- [ ] Завантаження на ф╕зичн╕й машин╕ (лише власником)
 
-## п║п╦я│я┌п╣п╪п╟
+## Система
 
-- [ ] п═п╣п╢п╟п╨я┌п╬я─ Pascal п╡я√п╨п╫п╬п╪: [#1473](https://github.com/juv4uk/wsm-desktop/issues/1473), [#1474](https://github.com/juv4uk/wsm-desktop/issues/1474)
-- [ ] п▓я√п╨п╫п╬ б╚п÷п╟п╨п╣я┌п╦б╩: [#1520](https://github.com/juv4uk/wsm-desktop/issues/1520)
-- [ ] п╗я─п╦я└я┌п╦, п╥п╫п╟я┤п╨п╦ п╧ п╡п╦пЁп╩я▐п╢, я▐п╨я√ п╪я√п╫я▐я▌я┌я▄я│я▐ п╡ я│п╦я│я┌п╣п╪я√: [#1445](https://github.com/juv4uk/wsm-desktop/issues/1445)Б─⌠[#1451](https://github.com/juv4uk/wsm-desktop/issues/1451)
-- [ ] п║п╟п╪п╬п╥п╠п╦я─п╟п╫п╫я▐ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╬п╪ FPC: [#1468](https://github.com/juv4uk/wsm-desktop/issues/1468)
-- [ ] п▒п╣п╥ Python п╡ active product/build/CI: [#1335](https://github.com/juv4uk/wsm-desktop/issues/1335)Б─⌠[#1339](https://github.com/juv4uk/wsm-desktop/issues/1339) (п╪я√пЁя─п╟я├я√я▐ п╪п╟я■ п╡п╩п╟я│п╫я√ п╥п╟п╢п╟я┤я√; я√я│я┌п╬я─п╦я┤п╫я√ п╥пЁп╟п╢п╨п╦ п╥п╠п╣я─я√пЁп╟я▌я┌я▄я│я▐)
+- [ ] Редактор Pascal в╕кном: [#1473](https://github.com/juv4uk/wsm-desktop/issues/1473), [#1474](https://github.com/juv4uk/wsm-desktop/issues/1474)
+- [ ] В╕кно "Пакети": [#1520](https://github.com/juv4uk/wsm-desktop/issues/1520)
+- [ ] Шрифти, значки й вигляд, як╕ м╕няються в систем╕: [#1445](https://github.com/juv4uk/wsm-desktop/issues/1445)-[#1451](https://github.com/juv4uk/wsm-desktop/issues/1451)
+- [ ] Самозбирання комп╕лятором FPC: [#1468](https://github.com/juv4uk/wsm-desktop/issues/1468)
+- [ ] Без Python в active product/build/CI: [#1335](https://github.com/juv4uk/wsm-desktop/issues/1335)-[#1339](https://github.com/juv4uk/wsm-desktop/issues/1339) (м╕грац╕я ма╓ власн╕ задач╕; ╕сторичн╕ згадки збер╕гаються)
 
-## п├п╫я│я┌п╟п╩я▐я┌п╬я─
+## ╤нсталятор
 
-п└п╢п╦п╫п╦п╧ user-facing я┬п╩я▐я┘ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ Б─■ п╡я√п╨п╬п╫п╫п╦п╧ п╪п╬п╢я┐п╩я▄ б╚п▓п╦я┬п╫я√б╩ п╫п╟ FPC; п╬п╨я─п╣п╪я√ CLI, TUI п╧ Calamares п╫п╣ я■ п©я─п╬п╢я┐п╨я┌п╬п╡п╦п╪п╦ frontend-п╟п╪п╦. п÷п╬я┌п╬я┤п╫п╟ я─п╣п╟п╩я√п╥п╟я├я√я▐ Б─■ read-only preview, п╫п╣ п╥п╟п╡п╣я─я┬п╣п╫п╦п╧ production installer: п╫п╣п╪п╟я■ п©п╬п╡п╫п╬пЁп╬ я├п╦п╨п╩я┐ п╥п╟п©п╦я│я┐ п╬п╠я─п╟п╥я┐/п©п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐/п╡я√п╢п╫п╬п╡п╩п╣п╫п╫я▐, п╟ destructive APPLY п╫п╟ я└я√п╥п╦я┤п╫я√ п╢п╦я│п╨п╦ п╡п╦п╪п╨п╫п╣п╫п╦п╧. п п╟п╫п╬п╫я√я┤п╫я√ п╪п╣п╤я√: [INSTALLER-UI.md](INSTALLER-UI.md). п²п╟я│я┌я┐п©п╫я√ я┌п╣я┘п╫я√я┤п╫я√ п╨я─п╬п╨п╦ Bazar/п©п╩п╟п╫я┐/п╬п╠я─п╟п╥я┐/QEMU п╬п©п╦я│п╟п╫я√ п╡ [#1651](https://github.com/juv4uk/wsm-desktop/issues/1651)Б─⌠[#1655](https://github.com/juv4uk/wsm-desktop/issues/1655); п╫п╣ п╡п╡п╟п╤п╟я┌п╦ я≈я┘ п╥п╟п╡п╣я─я┬п╣п╫п╦п╪п╦ п╩п╦я┬п╣ п╥п╟ п╫п╟я▐п╡п╫п╬я│я┌я√ я│я┌п╟я─п╦я┘ preview-п╢п╬п╨я┐п╪п╣п╫я┌я√п╡.
+╢диний user-facing шлях встановлення - в╕конний модуль "Вишн╕" на FPC; окрем╕ CLI, TUI й Calamares не ╓ продуктовими frontend-ами. Поточна реал╕зац╕я - read-only preview, не завершений production installer: нема╓ повного циклу запису образу/перезавантаження/в╕дновлення, а destructive APPLY на ф╕зичн╕ диски вимкнений. Канон╕чн╕ меж╕: [INSTALLER-UI.md](INSTALLER-UI.md). Наступн╕ техн╕чн╕ кроки Bazar/плану/образу/QEMU описан╕ в [#1651](https://github.com/juv4uk/wsm-desktop/issues/1651)-[#1655](https://github.com/juv4uk/wsm-desktop/issues/1655); не вважати ╖х завершеними лише за наявност╕ старих preview-документ╕в.
 
-## п║п©п╟п╢п╬п╨ Guix
+## Спадок Guix
 
-п÷п╬п©п╣я─п╣п╢п╫я▐ п╩я√п╫я√я▐: п╢п╦я│я┌я─п╦п╠я┐я┌п╦п╡ п╫п╟ GNU Guix System п©п╬п╡п╣я─я┘ linux-libre, KDE Plasma, Shepherd я√ п╬п╨я─п╣п╪п╬пЁп╬ Python/Calamares/CLI/TUI я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟. п╕п╣ я√я│я┌п╬я─п╦я┤п╫п╦п╧ п©я─п╬п╢я┐п╨я┌ я√ п╢п╤п╣я─п╣п╩п╬ provenance, п╟ п╫п╣ я─п╦я┬я┌я┐п╡п╟п╫п╫я▐ п╟п╨я┌п╦п╡п╫п╬я≈ п╥п╠я√я─п╨п╦, runtime, package manager п╟п╠п╬ required CI. п²п╬п╡п╦я┘ п╥п╪я√п╫ я┌я┐п╢п╦ п╫п╣ п©п╩п╟п╫я┐я■п╪п╬; я└п╟п╧п╩п╦ п╫п╦п╤я┤п╣ п╥п╠п╣я─п╣п╤п╣п╫я√ п╢п╩я▐ я√я│я┌п╬я─я√я≈, п╫п╣ п╢п╩я▐ п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╨п╬п╪п╟п╫п╢.
+Попередня л╕н╕я: дистрибутив на GNU Guix System поверх linux-libre, KDE Plasma, Shepherd ╕ окремого Python/Calamares/CLI/TUI ╕нсталятора. Це ╕сторичний продукт ╕ джерело provenance, а не риштування активно╖ зб╕рки, runtime, package manager або required CI. Нових зм╕н туди не плану╓мо; файли нижче збережен╕ для ╕стор╕╖, не для виконання команд.
 
-- [п├п╫я│я┌п╟п╩я▐я┌п╬я─](INSTALLER.md)
-- [п п╟п╫п╟п╩ Guix](GUIX-CHANNEL.md)
-- [п÷я─п╬я└я√п╩я√](PROFILES.md)
-- [п÷п╣я─п╣п╡я√я─п╨п╟ я─п╣п╩я√п╥я┐](RELEASE-TESTING.md)
-- [Upstream-п©я─п╬я■п╨я┌п╦](UPSTREAMS.md)
+- [╤нсталятор](INSTALLER.md)
+- [Канал Guix](GUIX-CHANNEL.md)
+- [Проф╕л╕](PROFILES.md)
+- [Перев╕рка рел╕зу](RELEASE-TESTING.md)
+- [Upstream-про╓кти](UPSTREAMS.md)
 
-## п■п╬п╡я√п╢п╨п╬п╡я√ п╢п╬п╨я┐п╪п╣п╫я┌п╦
+## Дов╕дков╕ документи
 
-- [п÷я─п╦п╪я√я┌п╨п╦ п╢п╬ я─п╣п╩я√п╥я┐](../RELEASE-NOTES.md)
-- [DeepStyle: я√я│я┌п╬я─я√я▐ я┐п╨я─п╟я≈п╫я│я▄п╨п╬пЁп╬ Linux](HISTORY-DEEPSTYLE.md)
-- [PCIe, CXL я√ RAS](hardware/PCIE-DOE-SPDM-CXL-RAS.md)
-- [п╒п╬п©п╬п╩п╬пЁя√я▐ п©я─п╦я│я┌я─п╬я≈п╡](hardware/TOPOLOGY-RELATIONSHIPS.md)
-- [п░я┐п╢п╦я┌ upstream-я√п╫я│я┌я─я┐п╪п╣п╫я┌я√п╡](hardware/UPSTREAM-TOOLING.md)
-- [п■п╬п©п╬п╡п╫п╣п╫п╫я▐ п╢п╬ п╟я┐п╢п╦я┌я┐](hardware/UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md)
-- [п·п©я┌п╦п╪я√п╥п╟я├я√я▐ п©я√п╢ п©я─п╬я├п╣я│п╬я─](performance/CPU-OPTIMIZATION-POLICY.md)
-- [п░п©п╟я─п╟я┌п╫п╦п╧ п╨п╬п╩п╣п╨я┌п╬я─](hardware/HWCHECK.md)
-- [п╓п╬я─п╪п╟я┌ п╥п╡я√я┌я┐](hardware/REPORT-FORMAT.md)
+- [Прим╕тки до рел╕зу](../RELEASE-NOTES.md)
+- [DeepStyle: ╕стор╕я укра╖нського Linux](HISTORY-DEEPSTYLE.md)
+- [PCIe, CXL ╕ RAS](hardware/PCIE-DOE-SPDM-CXL-RAS.md)
+- [Тополог╕я пристро╖в](hardware/TOPOLOGY-RELATIONSHIPS.md)
+- [Аудит upstream-╕нструмент╕в](hardware/UPSTREAM-TOOLING.md)
+- [Доповнення до аудиту](hardware/UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md)
+- [Оптим╕зац╕я п╕д процесор](performance/CPU-OPTIMIZATION-POLICY.md)
+- [Апаратний колектор](hardware/HWCHECK.md)
+- [Формат зв╕ту](hardware/REPORT-FORMAT.md)

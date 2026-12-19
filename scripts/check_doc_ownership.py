@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Check that every document has an owner and a way in.
 
@@ -25,10 +26,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def read_text(path: Path) -> str:
-    """–ß–∏—Ç–∞—î —Ç–µ–∫—Å—Ç –¥–æ–∫—É–º–µ–Ω—Ç–∞ –≤ KOI8-U –∞–±–æ UTF-8.
+    """˛…‘¡§ ‘≈À”‘ ƒœÀ’Õ≈Œ‘¡ ◊ KOI8-U ¡¬œ UTF-8.
 
-    –î–æ–∫—É–º–µ–Ω—Ç–∏ –í–∏—à–Ω—ñ –ø–µ—Ä–µ—Ö–æ–¥—è—Ç—å –Ω–∞ KOI8-U (#2506): –ø—Ä–æ–±—É—î–º–æ —Ä—ñ–≤–Ω–æ –¥–≤–∞ –≤—ñ–¥–æ–º—ñ
-    –∫–æ–¥—É–≤–∞–Ω–Ω—è, –Ω–∞ –≤—Å—å–æ–º—É —ñ–Ω—à–æ–º—É ‚Äî —è–≤–Ω–∞ –≤—ñ–¥–º–æ–≤–∞, –±–µ–∑ –≤–≥–∞–¥—É–≤–∞–Ω–Ω—è –ª–æ–∫–∞–ª—ñ.
+    ‰œÀ’Õ≈Œ‘… ˜…€Œ¶ –≈“≈»œƒ—‘ÿ Œ¡ KOI8-U (#2506): –“œ¬’§Õœ “¶◊Œœ ƒ◊¡ ◊¶ƒœÕ¶
+    Àœƒ’◊¡ŒŒ—, Œ¡ ◊”ÿœÕ’ ¶Œ€œÕ’ - —◊Œ¡ ◊¶ƒÕœ◊¡, ¬≈⁄ ◊«¡ƒ’◊¡ŒŒ— ÃœÀ¡Ã¶.
     """
     data = path.read_bytes()
     for encoding in ("utf-8", "koi8-u"):
@@ -36,7 +37,7 @@ def read_text(path: Path) -> str:
             return data.decode(encoding)
         except UnicodeDecodeError:
             continue
-    raise ValueError(f"{path}: —Ç–µ–∫—Å—Ç –Ω–µ —î –Ω—ñ UTF-8, –Ω—ñ KOI8-U")
+    raise ValueError(f"{path}: ‘≈À”‘ Œ≈ § Œ¶ UTF-8, Œ¶ KOI8-U")
 
 # Documents a reader or an agent can start from without following a link.
 ENTRY_POINTS = (
@@ -52,8 +53,8 @@ ADR_DIRECTORY = Path("docs/decisions")
 LINK_PATTERN = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
 TRANSLATION_SUFFIXES = (".uk.md", ".en.md")
 
-# README-—Ñ–∞–π–ª–∏ –≤—Å–µ—Ä–µ–¥–∏–Ω—ñ –¥–µ—Ä–µ–≤ –∫–æ–¥—É –¥–æ–∫—É–º–µ–Ω—Ç—É—é—Ç—å –∫–∞—Ç–∞–ª–æ–≥, –∞ –Ω–µ –ø—Ä–æ—î–∫—Ç.
-# –í–æ–Ω–∏ –Ω–µ –≤—Ö–æ–¥—è—Ç—å —É –≥—Ä–∞—Ñ –¥–æ–∫—É—ñ–≤ —ñ –Ω–µ –º—É—Å—è—Ç—å –±—É—Ç–∏ –¥–æ—Å—è–∂–Ω–∏–º–∏ –∑ README.
+# README-∆¡ Ã… ◊”≈“≈ƒ…Œ¶ ƒ≈“≈◊ Àœƒ’ ƒœÀ’Õ≈Œ‘’¿‘ÿ À¡‘¡Ãœ«, ¡ Œ≈ –“œ§À‘.
+# ˜œŒ… Œ≈ ◊»œƒ—‘ÿ ’ «“¡∆ ƒœÀ’¶◊ ¶ Œ≈ Õ’”—‘ÿ ¬’‘… ƒœ”—÷Œ…Õ… ⁄ README.
 CODE_DIRECTORIES = {"channels", "installer", "profiles", "systems", "schemas",
                     "tests", "scripts", "agents", "wsm"}
 

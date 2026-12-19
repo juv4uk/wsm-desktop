@@ -31,6 +31,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - name: Enable KOI8-U recognition on the runner
+        run: sh scripts/enable-koi8u-runner.sh
 
       - name: Install FPC 3.2.2
         shell: bash
@@ -47,7 +49,7 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/koi8u-source-3.2.2"
           mkdir -p "$out"
-          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
+          fpc -O2 -Mobjfpc -Sh -Fu tools/pascal -FU"$out" -FE"$out" \
             -o"$out/koi8u_source_runtime" \
             tools/pascal/tests/koi8u_source_runtime.pas
           "$out/koi8u_source_runtime" | tee "$out/run.log"
@@ -59,6 +61,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - name: Enable KOI8-U recognition on the runner
+        run: sh scripts/enable-koi8u-runner.sh
 
       - name: Install checksum-pinned FPC 3.3.1
         uses: ./.github/actions/fpc
@@ -75,7 +79,7 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/koi8u-source-3.3.1"
           mkdir -p "$out"
-          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
+          fpc -O2 -Mobjfpc -Sh -Fu tools/pascal -FU"$out" -FE"$out" \
             -o"$out/koi8u_source_runtime" \
             tools/pascal/tests/koi8u_source_runtime.pas
           "$out/koi8u_source_runtime" | tee "$out/run.log"

@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """A Guix signing key must round-trip, or the cache is unusable."""
 
@@ -21,7 +22,7 @@ NARINFO = (
 )
 
 
-@unittest.skipIf(sys.platform == "win32", "п©п╬я┌я─я√п╠п╣п╫ POSIX (sysfs, п©я─п╟п╡п╟, я┬п╩я▐я┘п╦); п©п╬п╡п╫п╦п╧ п©я─п╬пЁя√п╫: scripts/test-linux.ps1")
+@unittest.skipIf(sys.platform == "win32", "потр╕бен POSIX (sysfs, права, шляхи); повний прог╕н: scripts/test-linux.ps1")
 class KeyTests(unittest.TestCase):
     def keygen(self, directory: Path) -> tuple[Path, Path]:
         completed = subprocess.run(
@@ -34,7 +35,7 @@ class KeyTests(unittest.TestCase):
     def test_the_public_key_has_the_shape_guix_reads(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             _, public = self.keygen(Path(tmp))
-            text = public.read_text(encoding="utf-8")
+            text = public.read_text(encoding="koi8-u")
         self.assertIn("(public-key", text)
         self.assertIn("(curve Ed25519)", text)
         self.assertRegex(text, r"\(q #[0-9A-F]{64}#\)")
@@ -44,7 +45,7 @@ class KeyTests(unittest.TestCase):
     def test_the_private_key_carries_both_q_and_d(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             private, _ = self.keygen(Path(tmp))
-            text = private.read_text(encoding="utf-8")
+            text = private.read_text(encoding="koi8-u")
             mode = private.stat().st_mode & 0o777
         self.assertRegex(text, r"\(q #[0-9A-F]{64}#\)")
         self.assertRegex(text, r"\(d #[0-9A-F]{64}#\)")
@@ -93,7 +94,7 @@ class KeyTests(unittest.TestCase):
 class NoThirdPartyTests(unittest.TestCase):
     def test_the_script_uses_only_the_standard_library(self) -> None:
         """CI must run it on a runner with nothing installed."""
-        text = SCRIPT.read_text(encoding="utf-8")
+        text = SCRIPT.read_text(encoding="koi8-u")
         imports = set(re.findall(r"^(?:import|from) (\w+)", text, re.M))
         allowed = {"argparse", "base64", "hashlib", "hmac", "os", "sys", "pathlib", "secrets", "typing", "__future__"}
         self.assertEqual(imports - allowed, set())

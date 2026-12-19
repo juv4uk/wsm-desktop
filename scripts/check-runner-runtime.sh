@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# п≈п╟я┘п╦я┴п╟я■ hosted runners п╡я√п╢ п©п╬п╡п╣я─п╫п╣п╫п╫я▐ п╪п╬п╡п╫п╦я┘ runtime-п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧.
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
+# Захища╓ hosted runners в╕д повернення мовних runtime-залежностей.
 set -euo pipefail
 
 ROOT="${WSM_RUNNER_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"

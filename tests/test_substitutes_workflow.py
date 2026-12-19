@@ -14,7 +14,7 @@ class BazarWorkflowRetirementTests(unittest.TestCase):
         self.assertFalse(LEGACY.exists(), "Guix substitute publisher must be retired")
 
     def test_bazar_is_the_active_package_verification_job(self) -> None:
-        text = BAZAR.read_text(encoding="utf-8")
+        text = BAZAR.read_text(encoding="koi8-u")
         self.assertIn("name: Bazar", text)
         self.assertIn("Build and test Bazar with FPC 3.2.2", text)
         self.assertIn("make -C tools/pascal bazar", text)
@@ -24,7 +24,7 @@ class BazarWorkflowRetirementTests(unittest.TestCase):
         self.assertIn("make -C ui build/packages-selftest", text)
 
     def test_bazar_does_not_create_guix_store_users_or_daemon(self) -> None:
-        text = BAZAR.read_text(encoding="utf-8")
+        text = BAZAR.read_text(encoding="koi8-u")
         for forbidden in (
             "guix-daemon",
             "guix publish",

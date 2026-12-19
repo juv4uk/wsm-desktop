@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 # Install the native FPC package with Bazar and configure its relocated compiler.
 #
 # Usage: install-fpc-package.sh DISTRIBUTION_DIRECTORY BAZAR_STORE
@@ -55,7 +59,7 @@ install_output=$("$dist/bazar" install "$dist/fpc-3.3.1.nar" --root "$root" 2>&1
   exit 1
 }
 printf '%s\n' "$install_output" >&2
-package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^\(п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬\|я┐п╤п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬\): //p' | tail -n 1)
+package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^\(встановлено\|уже встановлено\): //p' | tail -n 1)
 [[ -n "$package_dir" ]] || fail "Bazar did not report the installed package path"
 [[ -d "$package_dir" && ! -L "$package_dir" ]] || fail "Bazar package result is not a real directory"
 [[ "$(dirname "$package_dir")" == "$root" ]] || fail "Bazar installed outside the requested store"

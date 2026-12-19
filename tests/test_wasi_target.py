@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The WASI target must exist, be opt-in, and use the name upstream actually has."""
 
@@ -13,7 +14,7 @@ DOC = ROOT / "docs" / "WASI.md"
 
 class TargetTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = MAKE.read_text(encoding="utf-8")
+        self.text = MAKE.read_text(encoding="koi8-u")
 
     def test_the_target_is_wasip1_not_wasi(self) -> None:
         """Upstream renamed it in 2025; `-T wasi` fails with 'doesn't support'."""
@@ -54,18 +55,18 @@ class TargetTests(unittest.TestCase):
 
 class DocumentationTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = DOC.read_text(encoding="utf-8")
+        self.text = DOC.read_text(encoding="koi8-u")
 
     def test_it_states_the_version_requirement(self) -> None:
         self.assertIn("3.3.1", self.text)
 
     def test_it_states_what_wasi_does_not_solve(self) -> None:
         """sysfs and process spawning are the two real limits."""
-        self.assertIn("Ð§Ð¸Ñ‚Ð°Ð½Ð½Ñ sysfs", self.text)
-        self.assertIn("Ð—Ð°Ð¿ÑƒÑÐº Ñ–Ð½ÑˆÐ¸Ñ… Ð¿Ñ€Ð¾Ð³Ñ€Ð°Ð¼", self.text)
+        self.assertIn("þÉÔÁÎÎÑ sysfs", self.text)
+        self.assertIn("úÁÐÕÓË ¦ÎÛÉÈ ÐÒÏÇÒÁÍ", self.text)
 
     def test_it_admits_the_build_never_ran(self) -> None:
-        self.assertIn("Ð·Ð±Ñ–Ñ€ÐºÐ° Ð½Ðµ Ð·Ð°Ð¿ÑƒÑÐºÐ°Ð»Ð°ÑÑ", self.text.lower())
+        self.assertIn("ÚÂ¦ÒËÁ ÎÅ ÚÁÐÕÓËÁÌÁÓÑ", self.text.lower())
 
     def test_it_names_the_guix_version_blocker(self) -> None:
         """Guix ships 3.2.2, which has no WASI backend at all."""
@@ -77,13 +78,13 @@ class DocumentationTests(unittest.TestCase):
         self.assertIn("Wasmtime 51.0.0", self.text)
 
     def test_naming_the_runtime_does_not_claim_the_proof(self) -> None:
-        self.assertIn("Ð´Ð¾ÐºÐ°Ð·Ñƒ Ñ‰Ðµ Ð½ÐµÐ¼Ð°Ñ”", self.text.lower())
+        self.assertIn("ÄÏËÁÚÕ ÝÅ ÎÅÍÁ¤", self.text.lower())
 
     def test_no_package_with_a_placeholder_hash_is_shipped(self) -> None:
         """A zero hash passes the length check and carries nothing."""
         package = ROOT / "wsm" / "packages" / "fpc-wasi.scm"
         if package.exists():
-            self.assertNotIn("0000000000000000", package.read_text(encoding="utf-8"))
+            self.assertNotIn("0000000000000000", package.read_text(encoding="koi8-u"))
 
 
 if __name__ == "__main__":

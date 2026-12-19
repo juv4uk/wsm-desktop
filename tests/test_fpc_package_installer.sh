@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 # Exercise the real FPC package installer with a tiny fake Bazar executable.
 # This tests both supported manifests without downloading compiler artifacts.
 set -euo pipefail
@@ -44,7 +48,7 @@ case "$1" in
 echo "Free Pascal 3.3.1"
 PPC
     chmod +x "$package/lib/fpc/3.3.1/ppcx64"
-    printf 'п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬: %s\n' "$package"
+    printf 'встановлено: %s\n' "$package"
     ;;
   check)
     [[ -d "$2" && ! -L "$2" ]]

@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The declared capabilities must match what the source actually does.
 
@@ -173,7 +174,7 @@ def configuration_lines(text: str, configuration: str) -> list[tuple[int, str]]:
 
 
 def source_text(module: str) -> str:
-    return (SOURCES / (module.replace("-", "_") + ".pas")).read_text(encoding="utf-8")
+    return (SOURCES / (module.replace("-", "_") + ".pas")).read_text(encoding="koi8-u")
 
 
 def configured(module: str, configuration: str) -> list[tuple[int, str]]:
@@ -281,7 +282,7 @@ def verdict_follows(verdict: str, imports: set[str], spawns: bool) -> bool:
 
 
 def manifest() -> dict:
-    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+    return json.loads(MANIFEST.read_text(encoding="koi8-u"))
 
 
 def command_sequence(code: str, pattern: re.Pattern[str]) -> list[tuple[str, str]]:
@@ -377,7 +378,7 @@ def baseline(module: str) -> str | None:
     would agree with any later edit by construction.
     """
     path = FIXTURES / (module.replace("-", "_") + ".before.pas.txt")
-    return path.read_text(encoding="utf-8") if path.exists() else None
+    return path.read_text(encoding="koi8-u") if path.exists() else None
 
 
 # --------------------------------------------------------------------------
@@ -516,7 +517,7 @@ class ManifestTests(unittest.TestCase):
         every `{$ifdef WSM_WASI}` branch is excluded from *both* builds and the
         declaration below describes a configuration nothing produces.
         """
-        text = PASCAL_MAKEFILE.read_text(encoding="utf-8")
+        text = PASCAL_MAKEFILE.read_text(encoding="koi8-u")
         flags = [line for line in text.splitlines() if line.startswith("WASIFLAGS")]
         self.assertTrue(flags, "tools/pascal/Makefile declares no WASIFLAGS")
         self.assertIn(f"-d{DEFINE}", flags[0],
@@ -1198,7 +1199,7 @@ class EvidenceTests(unittest.TestCase):
                         path = SOURCES / match.group(1)
                         self.assertTrue(path.exists(), f"{name}: {reference} names no file")
                         number = int(match.group(2))
-                        lines = path.read_text(encoding="utf-8").splitlines()
+                        lines = path.read_text(encoding="koi8-u").splitlines()
                         self.assertLessEqual(number, len(lines),
                                              f"{name}: {reference} is past the end of the file")
                         self.assertIn(number, active,
@@ -1463,7 +1464,7 @@ class PreflightCollectorTests(unittest.TestCase):
         listed = self.spec.get("not_checked_in_wasi")
         self.assertTrue(listed, "the manifest does not list what the WASI build stopped checking")
         joined = " ".join(listed)
-        for token in ("п╡п╦п╨п╬п╫я┐п╡п╟п╫п╦п╧", "uid", "/proc"):
+        for token in ("виконуваний", "uid", "/proc"):
             self.assertIn(token, joined)
 
     def test_stripping_the_directives_breaks_every_claim_about_this_module(self) -> None:
@@ -1756,11 +1757,11 @@ class InstallPlanTests(unittest.TestCase):
         listed = self.spec.get("not_checked_in_wasi")
         self.assertTrue(listed, "the manifest does not list what the WASI build stopped checking")
         joined = " ".join(listed)
-        for token in ("п╨п╬п╢п╦ п╡п╦я┘п╬п╢я┐", "argv[0]", "overall"):
+        for token in ("коди виходу", "argv[0]", "overall"):
             self.assertIn(token, joined)
 
         calls = {item["call"] for item in self.spec.get("no_wasi_equivalent", [])}
-        self.assertEqual(calls, {"TProcess.Execute", "ParamStr(0) я┐ SiblingPath", "FileExists"})
+        self.assertEqual(calls, {"TProcess.Execute", "ParamStr(0) у SiblingPath", "FileExists"})
 
     def test_stripping_the_directives_breaks_every_claim_about_this_module(self) -> None:
         """The guard is load-bearing, and the plan cannot be confused with a run.
@@ -1841,8 +1842,8 @@ class InstallPlanTests(unittest.TestCase):
 CONTRACT = ROOT / "docs" / "WASI-HOST-CONTRACT.md"
 CONTRACT_MARKER = re.compile(r"<!--\s*host-contract:([a-z-]+)(?:\s+([^>]*?))?\s*-->")
 CONTRACT_HEADING = re.compile(r"(?m)^##[ \t]+(.*)$")
-CONTRACT_MODULE_HEADING = re.compile(r"^п°п╬п╢я┐п╩я▄\s+`([a-z0-9-]+)`$")
-CONTRACT_EXIT_LINE = re.compile(r"(?m)^\*\*п п╬п╢п╦ п╡п╦я┘п╬п╢я┐:\*\*(.*)$")
+CONTRACT_MODULE_HEADING = re.compile(r"^Модуль\s+`([a-z0-9-]+)`$")
+CONTRACT_EXIT_LINE = re.compile(r"(?m)^\*\*Коди виходу:\*\*(.*)$")
 CONTRACT_BACKTICKED_NUMBER = re.compile(r"`(\d+)`")
 CONTRACT_MARKER_KEYS = ("module", "shape", "stdin-tokens", "exit-codes", "preopen")
 
@@ -1853,7 +1854,7 @@ SHAPES = ("options-line", "key-value", "json-document")
 
 
 def contract_text() -> str:
-    return CONTRACT.read_text(encoding="utf-8")
+    return CONTRACT.read_text(encoding="koi8-u")
 
 
 def contract_sections() -> dict[str, str]:
@@ -1900,7 +1901,7 @@ def wasi_code(module: str) -> str:
     """The WASI configuration's statements, as one string.
 
     Comments are *not* stripped: the patterns below match code constructs
-    (`Name = '--Б─╕'`, `Key <> 'Б─╕'`, `Halt(Б─╕)`) that no comment in these files
+    (`Name = '--...'`, `Key <> '...'`, `Halt(...)`) that no comment in these files
     spells, and a stripping step that mistook a JSON literal for a brace comment
     would silently empty a view. A comment that starts spelling `Halt(` fails
     this suite loudly instead of being swallowed.
@@ -1929,7 +1930,7 @@ def contract_stdin_tokens_of(module: str) -> list[str]:
 
     One construct per shape, so a change in the grammar cannot pass unnoticed:
       * `options-line` - `Name = '--disk'` in `ParseStdinOptions`;
-      * `key-value`    - the `(Key <> 'path') and Б─╕` refusal of unknown keys;
+      * `key-value`    - the `(Key <> 'path') and ...` refusal of unknown keys;
       * `json-document` - no token list at all: the grammar is the document.
     """
     code = wasi_code(module)
@@ -1983,7 +1984,7 @@ def contract_chain_of(module: str = "wsm-install") -> tuple[list[tuple[str, str]
     """The emitted step order as (step, gate constant) pairs, and the gate texts.
 
     Both are read from the WASI configuration: `PlanStep('wsm-hwcheck',
-    GateProbe, [])` is the step, and `GateProbe = 'Б─╕'` is the condition the
+    GateProbe, [])` is the step, and `GateProbe = '...'` is the condition the
     native build would have applied. The order is the safety rule, so it is
     compared as a list, not as a set.
     """
@@ -2119,8 +2120,8 @@ class HostContractTests(unittest.TestCase):
     def test_the_document_does_not_claim_a_build_or_a_run(self) -> None:
         """No `.wasm` of these five has ever been produced; the document says so."""
         head = "\n".join(contract_text().splitlines()[:12])
-        self.assertIn("п╫п╣ п╥п╠п╦я─п╟п╡я│я▐", head)
-        self.assertIn("п╫п╣ п╥п╟п©я┐я│п╨п╟п╡я│я▐", head)
+        self.assertIn("не збирався", head)
+        self.assertIn("не запускався", head)
         self.assertIn("ppcrosswasm32", contract_text())
 
 

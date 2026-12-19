@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The channel set that makes (wsm packages wsm) reachable without -L."""
 
@@ -12,7 +13,7 @@ CHANNEL_SET = ROOT / "channels" / "wsm.scm"
 
 class ChannelSetTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = CHANNEL_SET.read_text(encoding="utf-8")
+        self.text = CHANNEL_SET.read_text(encoding="koi8-u")
 
     def test_the_set_lists_both_channels(self) -> None:
         self.assertIn("(name 'guix)", self.text)
@@ -32,7 +33,7 @@ class ChannelSetTests(unittest.TestCase):
         self.assertNotIn("make-channel-introduction", wsm_part)
 
     def test_the_file_says_it_is_not_authenticated(self) -> None:
-        self.assertIn("Ð½Ðµ Ð°Ð²Ñ‚ÐµÐ½Ñ‚Ð¸Ñ„Ñ–ÐºÐ¾Ð²Ð°Ð½Ð¸Ð¹", self.text)
+        self.assertIn("ÎÅ Á×ÔÅÎÔÉÆ¦ËÏ×ÁÎÉÊ", self.text)
         self.assertIn("--disable-authentication", self.text)
 
     def test_it_is_a_single_list_form(self) -> None:

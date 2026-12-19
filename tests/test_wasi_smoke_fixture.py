@@ -83,7 +83,7 @@ class FixtureMatchesTheMakefileInputTests(unittest.TestCase):
     """
 
     def input_line(self, variable: str) -> dict[str, str]:
-        text = MAKE.read_text(encoding="utf-8")
+        text = MAKE.read_text(encoding="koi8-u")
         line = next(l for l in text.splitlines() if l.startswith(f"{variable} ="))
         words = line.split("=", 1)[1].split()
         return dict(zip(words[0::2], words[1::2]))
@@ -127,12 +127,12 @@ class FixtureMatchesTheMakefileInputTests(unittest.TestCase):
 
 class MakeTargetTests(unittest.TestCase):
     def test_the_smoke_target_exists_and_names_the_runtime(self) -> None:
-        text = MAKE.read_text(encoding="utf-8")
+        text = MAKE.read_text(encoding="koi8-u")
         self.assertIn("wasi-smoke:", text)
         self.assertIn("wasmtime --runtime-version 51.0.0", text)
 
     def test_the_smoke_target_uses_the_native_shell_witness(self) -> None:
-        text = MAKE.read_text(encoding="utf-8")
+        text = MAKE.read_text(encoding="koi8-u")
         self.assertIn("bash ../../scripts/wasi-smoke.sh", text)
         self.assertIn("--runtime wasmtime --runtime-version 51.0.0", text)
         self.assertIn("--stdin-text", text)
@@ -141,14 +141,14 @@ class MakeTargetTests(unittest.TestCase):
 
     def test_both_firmware_paths_are_covered(self) -> None:
         """A fixture for one branch would let the other rot unnoticed."""
-        text = MAKE.read_text(encoding="utf-8")
+        text = MAKE.read_text(encoding="koi8-u")
         self.assertIn("wasi-smoke-uefi", text)
         self.assertIn("wasi-smoke-bios", text)
         self.assertIn("--firmware bios", text)
 
     def test_the_smoke_is_not_part_of_the_default_build(self) -> None:
         """It needs a compiler that most hosts do not have."""
-        line = [l for l in MAKE.read_text(encoding="utf-8").splitlines() if l.startswith("all:")][0]
+        line = [l for l in MAKE.read_text(encoding="koi8-u").splitlines() if l.startswith("all:")][0]
         self.assertNotIn("smoke", line)
 
 

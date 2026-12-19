@@ -1,9 +1,10 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """A test that unittest never collects is not a test.
 
 This file exists because of a real defect: `tests/test_docs.py` ended up with two
 classes named `DocumentationLanguageTests`. Python keeps only the last one, so
-four tests — including the ones checking the Ukrainian-language rule — sat in the
+four tests - including the ones checking the Ukrainian-language rule - sat in the
 file, looked green in review, and never ran.
 
 The repository already refuses "coverage by filename mention" in the Omarchy
@@ -32,7 +33,7 @@ def test_modules() -> list[Path]:
 
 def declared_tests(source: Path) -> tuple[dict[str, set[str]], list[str]]:
     """Test methods written in the file, plus class names defined more than once."""
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(source.read_text(encoding="koi8-u"), filename=str(source))
     declared: dict[str, set[str]] = {}
     duplicates: list[str] = []
     seen: set[str] = set()
@@ -60,7 +61,7 @@ def main_guard_problems(source: Path) -> list[str]:
     `unittest.main()` while the later classes are still undefined: the file
     looks complete and half of it never executes when run as a script.
     """
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(source.read_text(encoding="koi8-u"), filename=str(source))
     guards = [
         index
         for index, node in enumerate(tree.body)
