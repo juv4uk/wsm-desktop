@@ -157,62 +157,28 @@ begin
   Result := (C in ['a'..'z', 'A'..'Z', '0'..'9', '_']) or (Ord(C) >= $80);
 end;
 
+{ Зводить слово до нижнього рег╕стру. Внутр╕шн╕й текст - KOI8-U: велика
+  кирилична л╕тера сто╖ть на $20 вище за малу, а ╜, ╓, ╕, ╖ та ё - на $10.
+  Без цього ключов╕ слова, набран╕ великими, не розп╕знавались. }
 function LowerPascalToken(const S: string): string;
 var
   I: LongInt;
-  B1, B2: Byte;
+  C: Byte;
 begin
-  Result := '';
-  I := 1;
-  while I <= Length(S) do
+  Result := S;
+  for I := 1 to Length(Result) do
   begin
-    B1 := Ord(S[I]);
-    if (B1 >= Ord('A')) and (B1 <= Ord('Z')) then
-    begin
-      Result := Result + AnsiChar(B1 + 32);
-      Inc(I);
-      Continue;
-    end;
-
-    if (I < Length(S)) and (B1 = $D0) then
-    begin
-      B2 := Ord(S[I + 1]);
-      if (B2 >= $80) and (B2 <= $8F) then
-      begin
-        { U+0400..U+040F -> U+0450..U+045F. }
-        Result := Result + AnsiChar($D1) + AnsiChar(B2 + $10);
-        Inc(I, 2);
-        Continue;
+    C := Ord(Result[I]);
+    if (C >= Ord('A')) and (C <= Ord('Z')) then
+      Result[I] := AnsiChar(C + 32)
+    else if (C >= $E0) then
+      Result[I] := AnsiChar(C - $20)             { А..Я -> а..я }
+    else
+      case C of
+        $B3, $B4, $B6, $B7, $BD: Result[I] := AnsiChar(C - $10);
       end;
-      if (B2 >= $90) and (B2 <= $9F) then
-      begin
-        { А..П -> а..п. }
-        Result := Result + AnsiChar($D0) + AnsiChar(B2 + $20);
-        Inc(I, 2);
-        Continue;
-      end;
-      if (B2 >= $A0) and (B2 <= $AF) then
-      begin
-        { Р..Я -> р..я. }
-        Result := Result + AnsiChar($D1) + AnsiChar(B2 - $20);
-        Inc(I, 2);
-        Continue;
-      end;
-    end;
-
-    if (I < Length(S)) and (B1 = $D2) and (Ord(S[I + 1]) = $90) then
-    begin
-      { ╫ -> ╜. }
-      Result := Result + AnsiChar($D2) + AnsiChar($91);
-      Inc(I, 2);
-      Continue;
-    end;
-
-    Result := Result + S[I];
-    Inc(I);
   end;
 end;
-
 function EditorTokenIsKeyword(const Token: string): Boolean;
 var
   W: string;
@@ -549,7 +515,7 @@ begin
     begin
       while (P <= Length(S)) and IsWordByte(S[P]) do
         Inc(P);
-      Token := LowerAscii(Copy(S, Q, P - Q));
+      Token := LowerPascalToken(Copy(S, Q, P - Q));
       if EditorTokenIsKeyword(Token) then
         Attr := AttrInverse;
       Q := P;
