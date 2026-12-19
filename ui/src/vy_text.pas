@@ -21,8 +21,8 @@ uses
 const
   GlyphGap = 1;   { порожн╕х п╕ксел╕в м╕ж л╕терами }
 
-{ Чита╓ один символ UTF-8 з S, починаючи з Pos; Pos зсува╓ться за нього.
-  З╕псована посл╕довн╕сть да╓ U+FFFD й зсува╓ Pos хоча б на 1 байт. }
+{ Decode according to the explicit string code page: CP65001 uses UTF-8;
+  unmarked and CP21866 strings use KOI8-U, one byte per character. }
 { Байт KOI8-U -> кодова точка Unicode. Нижня половина - ASCII identity. }
 function Koi8UToUnicode(B: LongInt): LongInt;
 { Зворотне: код-пункт -> байт KOI8-U. Потр╕бне там, де кл╕тинка
@@ -135,9 +135,8 @@ begin
 end;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
-{ Кодова база - KOI8-U: один байт = один символ. Unicode лиша╓ться там, де
-  в╕н справд╕ потр╕бен - у таблиц╕ гл╕ф╕в (Koi8UToUnicode) ╕ в зовн╕шньому
-  текст╕, який розбира╓ окремий Utf8-декодер. }
+{ KOI8-U is the default. Only a string explicitly tagged CP65001 is
+  decoded as UTF-8; byte patterns are never used to guess an encoding. }
 begin
   if (Pos < 1) or (Pos > Length(S)) then
   begin
