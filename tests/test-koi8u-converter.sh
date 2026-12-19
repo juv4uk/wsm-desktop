@@ -9,7 +9,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
 printf 'program fixture; { Привіт }\nbegin end.\n' > "$work/utf8.pas"
-printf '\320\322\311\327\246\324\n' > "$work/raw.pas"
+printf '\360\322\311\327\246\324\n' > "$work/raw.pas"
 cp "$work/raw.pas" "$work/raw.before"
 
 # Ці байти декодуються як KOI8-U, але невідповідність UTF-8 сама по собі

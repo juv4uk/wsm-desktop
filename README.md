@@ -58,6 +58,8 @@ powershell -File kernel\run-qemu.ps1
 
 Наскрізна active-збірка без Guix: [FPC-only build](docs/FPC-ONLY-BUILD.md).
 Журнал продуктивності Кісточки та методика вимірювань: [KISTOCHKA-BENCHMARKS](docs/performance/KISTOCHKA-BENCHMARKS.md).
+
+Кодування тексту системи (KOI8-U), ратчет і вимірювання: [tools/encoding](tools/encoding/README.md).
 Статичний аудит цієї лінії: [аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md).
 Локальний entrypoint — `make fpc-system`; він збирає Pascal tools, host UI та
 UEFI kernel image з явно переданих native й embedded FPC.

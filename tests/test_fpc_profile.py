@@ -54,7 +54,7 @@ def split_configurations(text: str) -> tuple[str, str]:
 
 class FpcEvidenceContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = SRC.read_text(encoding="utf-8", errors="surrogateescape")
 
     def test_the_supported_schema_matches(self) -> None:
         self.assertIn("'wsm-profile-evidence/2'", self.pas)
@@ -78,7 +78,7 @@ class FpcEvidenceContractTests(unittest.TestCase):
 
 class HonestBoundaryTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = SRC.read_text(encoding="utf-8", errors="surrogateescape")
 
     def test_digest_verification_is_declared_as_delegated(self) -> None:
         """Shipping an unverified SHA-256 would be worse than delegating."""
@@ -114,7 +114,7 @@ class NativeAndWasiConfigurationTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = SRC.read_text(encoding="utf-8", errors="surrogateescape")
         self.wasi, self.native = split_configurations(self.pas)
 
     def test_the_split_is_not_vacuous(self) -> None:

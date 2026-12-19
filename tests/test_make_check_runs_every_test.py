@@ -24,7 +24,7 @@ DISCOVERY = re.compile(r"-m unittest discover -s tests -p 'test_\*\.py'")
 
 
 def check_target_body() -> str:
-    text = MAKEFILE.read_text(encoding="utf-8")
+    text = MAKEFILE.read_text(encoding="utf-8", errors="surrogateescape")
     match = re.search(r"^check:.*$", text, re.MULTILINE)
     assert match is not None, "the Makefile has no `check:` target"
     aggregate = match.group(0).split(":", 1)[1].split()

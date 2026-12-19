@@ -14,8 +14,8 @@ NETWORK_PROTOCOL = ROOT / "docs" / "testing" / "NETWORK-READINESS.md"
 class ValidationProtocolPrivacyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.display = DISPLAY_PROTOCOL.read_text(encoding="utf-8")
-        cls.network = NETWORK_PROTOCOL.read_text(encoding="utf-8")
+        cls.display = DISPLAY_PROTOCOL.read_text(encoding="utf-8", errors="surrogateescape")
+        cls.network = NETWORK_PROTOCOL.read_text(encoding="utf-8", errors="surrogateescape")
 
     def test_display_protocol_never_exports_the_raw_kernel_command_line(self) -> None:
         self.assertIn("Не зберігати та не експортувати `/proc/cmdline` цілком", self.display)
@@ -36,7 +36,7 @@ class ValidationProtocolPrivacyTests(unittest.TestCase):
 
 
     def test_displayid_parser_cves_remain_a_security_gate(self) -> None:
-        audit = (ROOT / "docs" / "hardware" / "UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md").read_text(encoding="utf-8")
+        audit = (ROOT / "docs" / "hardware" / "UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md").read_text(encoding="utf-8", errors="surrogateescape")
         self.assertIn("CVE-2026-112271", audit)
         self.assertIn("CVE-2026-112272", audit)
         self.assertIn("through 0.4.0", audit)

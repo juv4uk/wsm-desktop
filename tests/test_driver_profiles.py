@@ -20,14 +20,14 @@ OWNER_PROFILE = "https://github.com/juv4uk/wsm-os/blob/40ef00079d478d43fa496ec06
 class DriverProfileManifestTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        cls.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8", errors="surrogateescape"))
         Draft202012Validator.check_schema(cls.schema)
         cls.validator = Draft202012Validator(
             cls.schema,
             format_checker=FormatChecker(),
         )
-        cls.free = json.loads((PROFILE_DIR / "h170-free.json").read_text(encoding="utf-8"))
-        cls.compat = json.loads((PROFILE_DIR / "h170-compatibility.json").read_text(encoding="utf-8"))
+        cls.free = json.loads((PROFILE_DIR / "h170-free.json").read_text(encoding="utf-8", errors="surrogateescape"))
+        cls.compat = json.loads((PROFILE_DIR / "h170-compatibility.json").read_text(encoding="utf-8", errors="surrogateescape"))
 
     def assertValidProfile(self, profile: dict) -> None:
         errors = sorted(
@@ -53,8 +53,8 @@ class DriverProfileManifestTests(unittest.TestCase):
         self.assertEqual(notes["items"]["type"], "string")
 
     def test_free_and_compatibility_profiles_reference_separate_complete_locks(self) -> None:
-        free_lock = (ROOT / "channels.lock.scm").read_text(encoding="utf-8")
-        compatibility_lock = (ROOT / "channels" / "compatibility.lock.scm").read_text(encoding="utf-8")
+        free_lock = (ROOT / "channels.lock.scm").read_text(encoding="utf-8", errors="surrogateescape")
+        compatibility_lock = (ROOT / "channels" / "compatibility.lock.scm").read_text(encoding="utf-8", errors="surrogateescape")
 
         self.assertEqual(self.free["source"]["channel_lock_file"], "channels.lock.scm")
         self.assertEqual(
@@ -102,7 +102,7 @@ class DriverProfileManifestTests(unittest.TestCase):
         self.assertEqual(self.free["profile_class"], "free")
         self.assertTrue(self.free["enabled_by_default"])
         self.assertFalse(self.free["policy"]["nonfree_components_included"])
-        docs = (ROOT / "docs" / "drivers" / "PROFILES.md").read_text(encoding="utf-8")
+        docs = (ROOT / "docs" / "drivers" / "PROFILES.md").read_text(encoding="utf-8", errors="surrogateescape")
         self.assertIn("enabled_by_default: true", docs)
         self.assertIn("не підтверджують Free-сумісність кожного пакета", docs)
         for item in self.free["devices"]:

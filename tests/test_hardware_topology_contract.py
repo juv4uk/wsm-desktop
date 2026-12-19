@@ -12,7 +12,7 @@ CONTRACT = ROOT / "docs" / "hardware" / "TOPOLOGY-RELATIONSHIPS.md"
 class HardwareTopologyContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = CONTRACT.read_text(encoding="utf-8")
+        cls.text = CONTRACT.read_text(encoding="utf-8", errors="surrogateescape")
         cls.lower = cls.text.casefold()
 
     def test_topology_is_report_local_and_typed(self) -> None:
