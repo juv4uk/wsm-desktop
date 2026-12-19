@@ -409,6 +409,16 @@ begin
     Emit(Byte((Value shr (8 * I)) and $FF));
 end;
 
+{ Межа всіх глобальних змінних залежить від цілі: у Linux вони лежать у
+  .bss образу, в UEFI — на стеку прошивки, де стеля — MaxFrame. }
+function GlobalLimit: LongInt;
+begin
+  if Target = ctUefi then
+    GlobalLimit := MaxFrame
+  else
+    GlobalLimit := MaxGlobals;
+end;
+
 procedure Patch(Position: LongInt; Value: LongInt);
 var
   I: LongInt;
@@ -6233,7 +6243,7 @@ begin
       else
       begin
         Inc(GlobalSlots, Slots);
-        if GlobalSlots * 8 > MaxGlobals then
+        if GlobalSlots * 8 > GlobalLimit then
           Fail(ceTooLarge, Child);
         Symbol.Place := plGlobal;
         Symbol.Displacement := -8 * GlobalSlots;
@@ -6385,7 +6395,7 @@ begin
   end;
   Slots := (Descs[D].Size + 7) div 8;
   Inc(GlobalSlots, Slots);
-  if GlobalSlots * 8 > MaxGlobals then
+  if GlobalSlots * 8 > GlobalLimit then
   begin
     Fail(ceTooLarge, Name);
     Exit;
@@ -6443,7 +6453,7 @@ begin
   end;
   Slots := (Descs[D].Size + 7) div 8;
   Inc(GlobalSlots, Slots);
-  if GlobalSlots * 8 > MaxGlobals then
+  if GlobalSlots * 8 > GlobalLimit then
   begin
     Fail(ceTooLarge, Name);
     Exit;
@@ -7124,7 +7134,11 @@ begin
   EmitNumber(1, 2);
   EmitNumber(0, 6);
   EmitNumber(1, 4);              { PT_LOAD }
-  EmitNumber(5, 4);              { читати й виконувати }
+  { Читати, писати, виконувати. PF_W обов'язковий: цей самий сегмент
+    доведено до кінця .bss, і глобальні змінні пишуться саме туди. Без
+    PF_W запис тримається лише на тому, що ядро віддає хвіст сегмента
+    окремою анонімною ділянкою — на це не можна спиратися. }
+  EmitNumber(7, 4);
   EmitNumber(0, 8);
   EmitNumber(LoadAddress, 8);
   EmitNumber(LoadAddress, 8);
