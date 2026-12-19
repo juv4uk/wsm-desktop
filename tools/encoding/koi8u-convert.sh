@@ -1,22 +1,22 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# п÷п╣я─п╣п╨п╬п╢я┐п╡п╟п╫п╫я▐ п╢п╤п╣я─п╣п╩ п▓п╦я┬п╫я√ п╥ UTF-8 я┐ я│я┌п╟п╫п╢п╟я─я┌п╫п╦п╧ KOI8-U (RFC 2319,
-# IANA MIBenum 2088, CP21866) я┤п╣я─п╣п╥ iconv Б─■ п©п╣я─п╣п╡я√я─п╣п╫я┐ я│п╦я│я┌п╣п╪п╫я┐
-# я─п╣п╟п╩я√п╥п╟я├я√я▌. п▓п╩п╟я│п╫п╦я┘ я┌п╟п╠п╩п╦я├я▄ я┌я┐я┌ п╫п╣п╪п╟я■: я┌п╟п╠п╩п╦я├я▐ п╤п╦п╡п╣ п╡ codec (#2507).
+# Перекодування джерел Вишн╕ з UTF-8 у стандартний KOI8-U (RFC 2319,
+# IANA MIBenum 2088, CP21866) через iconv - перев╕рену системну
+# реал╕зац╕ю. Власних таблиць тут нема╓: таблиця живе в codec (#2507).
 #
-# п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐:
-#   koi8u-convert.sh --check  п╓п░п≥п⌡...   п╩п╦я┬п╣ п╥п╡я√я┌, п╫я√я┤п╬пЁп╬ п╫п╣ п©п╦я┬п╣
-#   koi8u-convert.sh --write  п╓п░п≥п⌡...   п©п╣я─п╣п╨п╬п╢п╬п╡я┐я■ п╫п╟ п╪я√я│я├я√
-#   koi8u-convert.sh --report п╒п∙п п░...   я│п╨я√п╩я▄п╨п╦ я└п╟п╧п╩я√п╡ я√ п╠п╟п╧я┌я√п╡ п╥п╪я√п╫п╦я┌я▄я│я▐
+# Використання:
+#   koi8u-convert.sh --check  ФАЙЛ...   лише зв╕т, н╕чого не пише
+#   koi8u-convert.sh --write  ФАЙЛ...   перекодову╓ на м╕сц╕
+#   koi8u-convert.sh --report ТЕКА...   ск╕льки файл╕в ╕ байт╕в зм╕ниться
 #
-# п■п╦я─п╣п╨я┌п╦п╡п╟ п╨п╬п╢я┐п╡п╟п╫п╫я▐: п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ п©я─п╦п╠п╦я─п╟я■я┌я▄я│я▐, п╠п╬ FPC 3.2.2 п╫п╣ п╥п╫п╟я■
-# `codepage koi8u` (п©п╣я─п╣п╡я√я─п╣п╫п╬: Unknown codepage). п■п╤п╣я─п╣п╩п╬ я┌п╬п╢я√ я┤п╦я┌п╟я■я┌я▄я│я▐
-# я▐п╨ я│п╦я─я√ п╠п╟п╧я┌п╦, п╟ я├п╣ я─я√п╡п╫п╬ я┌п╣, я┴п╬ п©п╬я┌я─я√п╠п╫п╬ п╢п╩я▐ KOI8-U. п≈ --with-directive
-# п╢п╦я─п╣п╨я┌п╦п╡п╟ я│я┌п╟п╡п╦я┌я▄я│я▐, п╨п╬п╩п╦ п╡ FPC п╥'я▐п╡п╦я┌я▄я│я▐ п╡я√п╢п©п╬п╡я√п╢п╫п╟ п╨п╬п╢п╬п╡п╟ я┌п╟п╠п╩п╦я├я▐.
+# Директива кодування: за замовчуванням прибира╓ться, бо FPC 3.2.2 не зна╓
+# `codepage koi8u` (перев╕рено: Unknown codepage). Джерело тод╕ чита╓ться
+# як сир╕ байти, а це р╕вно те, що потр╕бно для KOI8-U. З --with-directive
+# директива ставиться, коли в FPC з'явиться в╕дпов╕дна кодова таблиця.
 set -eu
 
 mode=${1:-}
-[ -n "$mode" ] || { echo "п÷п·п°п≤п⌡п п░: п©п╬я┌я─я√п╠п╣п╫ я─п╣п╤п╦п╪ --check, --write п╟п╠п╬ --report" >&2; exit 2; }
+[ -n "$mode" ] || { echo "ПОМИЛКА: потр╕бен режим --check, --write або --report" >&2; exit 2; }
 shift || true
 
 with_directive=0
@@ -30,44 +30,50 @@ if [ "${1:-}" = "--with-directive" ]; then
   shift
 fi
 
-[ "$#" -gt 0 ] || { echo "п÷п·п°п≤п⌡п п░: п╫п╣п╪п╟я■ я└п╟п╧п╩я√п╡" >&2; exit 2; }
+[ "$#" -gt 0 ] || { echo "ПОМИЛКА: нема╓ файл╕в" >&2; exit 2; }
 
-command -v iconv >/dev/null 2>&1 || { echo "п÷п·п°п≤п⌡п п░: п╫п╣п╪п╟я■ iconv" >&2; exit 2; }
+command -v iconv >/dev/null 2>&1 || { echo "ПОМИЛКА: нема╓ iconv" >&2; exit 2; }
 
-# п║п╦п╪п╡п╬п╩п╦, я▐п╨п╦я┘ п╫п╣п╪п╟я■ п╡ KOI8-U: п╡я√п╢п©п╬п╡я√п╢п╫п╦п╨п╦ п╥п╟ п╡п╨п╟п╥я√п╡п╨п╬я▌ п╡п╩п╟я│п╫п╦п╨п╟
-# б╚п╡я│я√ я└п╟п╧п╩п╦ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ KOI8-Uб╩. п╕п╣ п²п∙ я┤п╟я│я┌п╦п╫п╟ я│я┌п╟п╫п╢п╟я─я┌я┐ Б─■ я├п╣ п╢п╬п╪п╬п╡п╩п╣п╫п╟
-# п╥п╟п╪я√п╫п╟, я┌п╬п╪я┐ п╡п╬п╫п╟ п╥п╟я│я┌п╬я│п╬п╡я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ п╥ --transliterate я√ п╢я─я┐п╨я┐я■я┌я▄я│я▐ п╡
-# п╥п╡я√я┌я√, я┴п╬п╠ п╠я┐п╩п╬ п╡п╦п╢п╫п╬, я┴п╬ я│п╟п╪п╣ п╥п╪я√п╫п╣п╫п╬ п╡ я┌п╣п╨я│я┌я√.
+# Символи, яких нема╓ в KOI8-U: в╕дпов╕дники за вказ╕вкою власника
+# "вс╕ файли мають бути KOI8-U". Це НЕ частина стандарту - це домовлена
+# зам╕на, тому вона застосову╓ться лише з --transliterate ╕ друку╓ться в
+# зв╕т╕, щоб було видно, що саме зм╕нено в текст╕.
 transliterate_file() {
+  # Апостроф у код╕ Pascal несе сенс: ' усередин╕ л╕терала закрива╓ рядок.
+  # Тому в .pas/.lpr/.inc в╕н ста╓ парою '', а в текстах - одним '.
+  case $2 in
+    *.pas|*.lpr|*.inc) apo="''" ;;
+    *) apo="'" ;;
+  esac
   sed -i \
-    -e 's/Б─■/-/g' -e 's/Б─⌠/-/g' -e 's/Б─∙/-/g' \
-    -e 's/б╚/"/g' -e 's/б╩/"/g' -e 's/Б─°/"/g' -e 's/Б─²/"/g' \
-    -e 's/Б─≤/'"'"'/g' -e 's/Б─≥/'"'"'/g' -e 's/й╪/'"'"'/g' \
-    -e 's/Б─╕/.../g' -e 's/ц≈/x/g' -e 's/ц╥/\//g' \
-    -e 's/Б├▓/->/g' -e 's/Б├░/<-/g' -e 's/Б├■/<->/g' \
-    -e 's/Б√╤/>/g' -e 's/Б√╨/>/g' -e 's/Б≈─/</g' -e 's/Б≈└/</g' \
-    -e 's/Б─╒/*/g' -e 's/б╥/*/g' -e 's/Б└√/N/g' \
+    -e 's/-/-/g' -e 's/-/-/g' -e 's/-/-/g' \
+    -e 's/"/"/g' -e 's/"/"/g' -e 's/"/"/g' -e 's/"/"/g' \
+    -e "s/'/$apo/g" -e "s/'/$apo/g" -e "s/'/$apo/g" \
+    -e 's/.../.../g' -e 's/x/x/g' -e 's/÷/\//g' \
+    -e 's/->/->/g' -e 's/<-/<-/g' -e 's/<->/<->/g' \
+    -e 's/>/>/g' -e 's/>/>/g' -e 's/</</g' -e 's/</</g' \
+    -e 's/*/*/g' -e 's/*/*/g' -e 's/N/N/g' \
     -e 's/ / /g' -e 's/ / /g' -e 's/\t/ /g' \
     "$1"
 }
 
-# п╖п╦ я├п╣ UTF-8: п©п╣я─п╣п╡я√я─я▐я■п╪п╬ я│п╟п╪п╣ п╡п╟п╩я√п╢п╫я√я│я┌я▄ UTF-8, п╟ п╫п╣ п©я─п╣п╢я│я┌п╟п╡п╫я√я│я┌я▄ я┐
-# KOI8-U. п╕п╣ я─я√п╥п╫я√ я─п╣я┤я√: б╚Б─■б╩ я┤п╦ б╚Б─≥б╩ я■ п╡п╟п╩я√п╢п╫п╦п╪ UTF-8, п╟п╩п╣ п╡я√п╢я│я┐я┌п╫я√ п╡
-# KOI8-U, я√ п╪п╬п╡я┤п╟п╥п╫п╣ б╚я┐п╤п╣ KOI8-Uб╩ я┌я┐я┌ п╠я┐п╩п╬ п╠ п╫п╣п©я─п╟п╡п╢п╬я▌.
+# Чи це UTF-8: перев╕ря╓мо саме вал╕дн╕сть UTF-8, а не представн╕сть у
+# KOI8-U. Це р╕зн╕ реч╕: "-" чи "'" ╓ вал╕дним UTF-8, але в╕дсутн╕ в
+# KOI8-U, ╕ мовчазне "уже KOI8-U" тут було б неправдою.
 is_utf8() {
   iconv -f UTF-8 -t UTF-8 "$1" >/dev/null 2>&1
 }
 
-# п╖п╦ п╡я│п╣ п╥ я└п╟п╧п╩я┐ п©я─п╣п╢я│я┌п╟п╡п╦п╪п╬ п╡ KOI8-U.
+# Чи все з файлу представимо в KOI8-U.
 is_representable() {
   iconv -f UTF-8 -t KOI8-U "$1" >/dev/null 2>&1
 }
 
-# п╒п╣ я│п╟п╪п╣, п╟п╩п╣ п©я√я│п╩я▐ п╢п╬п╪п╬п╡п╩п╣п╫п╦я┘ п╥п╟п╪я√п╫ (--transliterate).
+# Те саме, але п╕сля домовлених зам╕н (--transliterate).
 translit_representable() {
   tmp=$(mktemp)
   cp "$1" "$tmp"
-  transliterate_file "$tmp"
+  transliterate_file "$tmp" "$1" "$1"
   if iconv -f UTF-8 -t KOI8-U "$tmp" >/dev/null 2>&1; then
     rm -f "$tmp"
     return 0
@@ -85,30 +91,30 @@ convert_one() {
   work=$(mktemp)
   if ! is_utf8 "$file"; then
     rm -f "$work"
-    echo "SKIP: $file Б─■ п╫п╣ UTF-8 (я┐п╤п╣ KOI8-U п╟п╠п╬ я√п╫я┬п╣ п╨п╬п╢я┐п╡п╟п╫п╫я▐)"
+    echo "UNCLASSIFIED: $file - не UTF-8; кодування не визначене"
     return 2
   fi
   src_file=$file
   if [ "$translit" = 1 ]; then
     src_file=$work.src
     cp "$file" "$src_file"
-    transliterate_file "$src_file"
+    transliterate_file "$src_file" "$file" "$file"
     if ! iconv -f UTF-8 -t KOI8-U "$src_file" > "$work" 2>/dev/null; then
       rm -f "$work" "$src_file"
-      echo "UNREPRESENTABLE: $file Б─■ п╩п╦я┬п╦п╩п╦я│я▄ я│п╦п╪п╡п╬п╩п╦ п©п╬п╥п╟ я┌п╟п╠п╩п╦я├п╣я▌ п╫п╟п╡я√я┌я▄ п©я√я│п╩я▐ п╥п╟п╪я√п╫"
+      echo "UNREPRESENTABLE: $file - лишились символи поза таблицею нав╕ть п╕сля зам╕н"
       return 3
     fi
     src_file=$work.src
   fi
   if ! iconv -f UTF-8 -t KOI8-U "$src_file" > "$work"; then
     rm -f "$work" "$src_file"
-    echo "UNREPRESENTABLE: $file Б─■ я■ я│п╦п╪п╡п╬п╩п╦, я▐п╨п╦я┘ п╫п╣п╪п╟я■ п╡ KOI8-U"
+    echo "UNREPRESENTABLE: $file - ╓ символи, яких нема╓ в KOI8-U"
     return 3
   fi
-  # п≈п╡п╬я─п╬я┌п╫п╦п╧ п©п╣я─п╣я┘я√п╢ п╪я┐я│п╦я┌я▄ п╢п╟я┌п╦ я┌я√ я│п╟п╪я√ п╠п╟п╧я┌п╦: я√п╫п╟п╨я┬п╣ я┌п╟п╠п╩п╦я├я▐ п╫п╣ п╨я─я┐пЁп╬п╡п╟.
+  # Зворотний перех╕д мусить дати т╕ сам╕ байти: ╕накше таблиця не кругова.
   if ! iconv -f KOI8-U -t UTF-8 "$work" | cmp -s - "$src_file"; then
     rm -f "$work"
-    echo "FAIL: $file Б─■ п╥п╡п╬я─п╬я┌п╫п╣ п©п╣я─п╣п╨п╬п╢я┐п╡п╟п╫п╫я▐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐"
+    echo "FAIL: $file - зворотне перекодування не зб╕га╓ться"
     return 1
   fi
   if [ "$with_directive" = 1 ]; then
@@ -118,7 +124,7 @@ convert_one() {
   fi
   case $mode in
     --write) mv "$work" "$file"; echo "OK: $file" ;;
-    *) rm -f "$work"; echo "CHECK: $file Б─■ п©п╣я─п╣п╨п╬п╢я┐я■я┌я▄я│я▐" ;;
+    *) rm -f "$work"; echo "CHECK: $file - перекоду╓ться" ;;
   esac
   return 0
 }
@@ -130,8 +136,8 @@ failed=0
 unrep=0
 for target in "$@"; do
   if [ -d "$target" ]; then
-    set -- "$@" # п╥п╠п╣я─п╣пЁя┌п╦ argv
-    list=$(find "$target" -type f \( -name '*.pas' -o -name '*.lpr' -o -name '*.inc' \) | sort)
+    set -- "$@" # зберегти argv
+    list=$(find "$target" -type f \( -name '*.pas' -o -name '*.lpr' -o -name '*.inc' -o -name '*.sh' -o -name '*.md' -o -name '*.txt' \) | sort)
   else
     list=$target
   fi
@@ -143,6 +149,7 @@ for target in "$@"; do
     if [ "$mode" = "--report" ]; then
       if ! is_utf8 "$file"; then
         skipped=$((skipped + 1))
+        echo "UNCLASSIFIED: $file - не UTF-8; кодування не визначене"
       elif [ "$translit" = 1 ] && translit_representable "$file"; then
         changed=$((changed + 1))
       elif is_representable "$file"; then
@@ -164,5 +171,5 @@ for target in "$@"; do
   done
 done
 
-echo "KOI8U-CONVERT mode=$mode files=$total convertible=$changed unrepresentable=$unrep already_koi8u=$skipped failed=$failed directive=$with_directive"
+echo "KOI8U-CONVERT mode=$mode files=$total convertible=$changed unrepresentable=$unrep non_utf8_unclassified=$skipped failed=$failed directive=$with_directive"
 [ "$failed" -eq 0 ]

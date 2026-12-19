@@ -22,7 +22,7 @@ const
   DiskBytes = 1024 * 1024;
 
 var
-  Mem: array[0..WSM_BLOCK_SIZE - 1] of Byte;   { "диск" з одного блока для кодера кадру }
+  Mem: array[0..WSM_BLOCK_SIZE - 1] of Byte;   { ~диск~ з одного блока для кодера кадру }
 
 function MemRead(Context: Pointer; Index: QWord; var Buffer: TBlockBuffer): Boolean;
 begin
