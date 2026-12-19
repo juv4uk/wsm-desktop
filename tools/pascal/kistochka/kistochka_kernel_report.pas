@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п≈п╡я√я┌ п©п╬п╨я─п╦я┌я┌я▐ п╢п╤п╣я─п╣п╩ я▐п╢я─п╟ п я√я│я┌п╬я┤п╨п╬я▌.
+{ Зв╕т покриття джерел ядра К╕сточкою.
 
-  п═п╟я┘я┐я■ п╬п╨я─п╣п╪п╬ я│п╦п╫я┌п╟п╨я│п╦я┤п╫п╦п╧ я─п╬п╥п╠я√я─ я√ пЁп╣п╫п╣я─п╟я├я√я▌ ELF64 п╢п╩я▐ п╨п╬п╤п╫п╬пЁп╬ unit.
-  Unit п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ я─п╟п╥п╬п╪ я√п╥ п╪я√п╫я√п╪п╟п╩я▄п╫п╬я▌ п©я─п╬пЁя─п╟п╪п╬я▌-я│п©п╬п╤п╦п╡п╟я┤п╣п╪: я┌п╟п╨
-  GenerateElfModules п©я─п╬я┘п╬п╢п╦я┌я▄ я│п©я─п╟п╡п╤п╫я√п╧ я┬п╩я▐я┘ backend, п╟ п╫п╣ п╡я√п╢п╪п╬п╡п╩я▐я■
-  п╩п╦я┬п╣ я┌п╬п╪я┐, я┴п╬ п╬п╨я─п╣п╪п╦п╧ unit п╫п╣ я■ п©я─п╬пЁя─п╟п╪п╬я▌.
+  Раху╓ окремо синтаксичний розб╕р ╕ генерац╕ю ELF64 для кожного unit.
+  Unit перев╕ря╓ться разом ╕з м╕н╕мальною програмою-споживачем: так
+  GenerateElfModules проходить справжн╕й шлях backend, а не в╕дмовля╓
+  лише тому, що окремий unit не ╓ програмою.
 
-  п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: kistochka-kernel-report п п░п╒п░п⌡п·п⌠ }
+  Використання: kistochka-kernel-report КАТАЛОГ }
 program kistochka_kernel_report;
 
 {$mode objfpc}{$H+}{$J-}
@@ -15,34 +15,56 @@ uses
   SysUtils, Classes, kistochka_ast, kistochka_parser, kistochka_codegen;
 
 const
-  { п²п╦п╤п╫я▐ п╪п╣п╤п╟ п╫п╟ main: 24/25 unit я─п╬п╥п╠п╦я─п╟я▌я┌я▄я│я▐, 2/25 п©я─п╬я┘п╬п╢я▐я┌я▄ backend.
-    п≈п╪п╣п╫я┬п╣п╫п╫я▐ п╠я┐п╢я▄-я▐п╨п╬пЁп╬ я┤п╦я│п╩п╟ п╠п╩п╬п╨я┐я■ п©п╬п╡п╫п╦п╧ kistochka-selftest. }
+  { Нижня межа на main: 24/25 unit розбираються, 2/25 проходять backend.
+    Зменшення будь-якого числа блоку╓ повний kistochka-selftest. }
   MinimumParsed = 24;
   MinimumCodegen = 2;
   ProbeProgramText = 'program KistochkaKernelCoverage; begin end.';
-  { п║п╨я√п╩я▄п╨п╦ п╢п╬п╢п╟я┌п╨п╬п╡п╦я┘ п╨п╟я┌п╟п╩п╬пЁя√п╡ п©п╬я┬я┐п╨я┐ unit-я√п╡ п©я─п╦п╧п╪п╟я■п╪п╬. }
+  { Ск╕льки додаткових каталог╕в пошуку unit-╕в прийма╓мо. }
   MaxExtraDirs = 8;
+  { Що сканувати: юн╕ти й програми/драйвери. }
+  ScanMasks: array[0..1] of string = ('*.pas', '*.lpr');
 
 type
   TParseErrorCounts = array[0..7] of LongInt;
   TCodeErrorCounts = array[TCodeError] of LongInt;
 
 var
-  { п п╟я┌п╟п╩п╬пЁп╦, п╢п╣ я┬я┐п╨п╟я┌п╦ unit-п╦ п©п╬п╥п╟ п╨п╟я┌п╟п╩п╬пЁп╬п╪ п©я√п╢ я┌п╣я│я┌п╬п╪. }
+  { Каталоги, де шукати unit-и поза каталогом п╕д тестом. }
   ExtraDirs: array[0..MaxExtraDirs - 1] of string;
   ExtraCount: LongInt;
   ParseOk, ParseBad, CodegenOk, CodegenBad: LongInt;
   ParseByCode: TParseErrorCounts;
   CodegenByCode: TCodeErrorCounts;
-  { п║п╨я√п╩я▄п╨п╦ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧ п╫п╣ я─п╬п╥я√п╠я─п╟п╩п╬я│я▐ я√ я│п╨я√п╩я▄п╨п╦ п╪п╬п╢я┐п╩я√п╡ я┤п╣я─п╣п╥ я├п╣
-    п╬я┌я─п╦п╪п╟п╩п╦ ceUnknownName. п▒п╣п╥ я├я▄п╬пЁп╬ я┤п╦я│п╩п╟ п╥п╡я√я┌ п©п╬п╨п╟п╥я┐п╡п╟п╡ п╡я√п╢п╪п╬п╡я┐
-    п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я├я√я≈ я┌п╟п╪, п╢п╣ п╫п╟я│п©я─п╟п╡п╢я√ п╠я─п╟п╨я┐п╡п╟п╩п╬ я─п╬п╥я√п╠я─п╟п╫п╬пЁп╬ unit-п╟. }
+  { Ск╕льки залежностей не роз╕бралося ╕ ск╕льки модул╕в через це
+    отримали ceUnknownName. Без цього числа зв╕т показував в╕дмову
+    кодогенерац╕╖ там, де насправд╕ бракувало роз╕браного unit-а. }
   DepParseFailed: LongInt;
   DepMissing: LongInt;
   DepBlockedModules: LongInt;
   DepFailedName: string;
   DepFailedLine: LongInt;
   Files: TStringList;
+  MaskIndex: LongInt;
+  { Меж╕ на цей прог╕н. Корпус ядра ╕ власн╕ модул╕ К╕сточки мають р╕зн╕
+    меж╕, тож виклик зада╓ ╖х зм╕нними середовища, а не перезбиранням. }
+  MinParse, MinCodegen: LongInt;
+
+{ Межа з╕ зм╕нно╖ середовища: порожньо - лишити усталену, '-' - вимкнути
+  перев╕рку (сер╕я самозбору м╕ря╓ рух, а не абсолютну межу). }
+function FloorFromEnv(const Name: string; Default: LongInt): LongInt;
+var
+  Raw: string;
+  Value, Code: LongInt;
+begin
+  Result := Default;
+  Raw := Trim(GetEnvironmentVariable(Name));
+  if Raw = '' then Exit;
+  if Raw = '-' then Exit(-1);
+  Val(Raw, Value, Code);
+  if (Code = 0) and (Value >= 0) then
+    Result := Value;
+end;
 
 function CodeErrorName(Code: TCodeError): ShortString;
 begin
@@ -63,12 +85,12 @@ type
   TDepArenas = array[0..KISTOCHKA_MAX_MODULES - 1] of TAstArena;
 
 var
-  { п÷п╬п╥п╟ я│я┌п╣п╨п╬п╪: п╨п╬п╤п╫п╟ п╟я─п╣п╫п╟ Б─■ 1,5 п°п▒. }
+  { Поза стеком: кожна арена - 1,5 МБ. }
   DepArenas: TDepArenas;
   DepRoots: array[0..KISTOCHKA_MAX_MODULES - 1] of TAstNodeId;
   DepSources: array[0..KISTOCHKA_MAX_MODULES - 1] of AnsiString;
 
-{ п├п╪п╣п╫п╟ п╥ `uses`. п╒п╣п╨я│я┌ п╠п╣я─п╣п╪п╬ пЁя─я┐п╠п╬, п╠п╬ я─п╬п╥п╢я√п╩ uses я│я┌п╬я≈я┌я▄ п╫п╟ п©п╬я┤п╟я┌п╨я┐. }
+{ ╤мена з `uses`. Текст беремо грубо, бо розд╕л uses сто╖ть на початку. }
 function UsesNames(const Text: AnsiString): TStringList;
 var
   I, J: LongInt;
@@ -93,9 +115,9 @@ begin
       Name := StringReplace(Name, ';', '', [rfReplaceAll]);
       Name := StringReplace(Name, '{', '', [rfReplaceAll]);
       Name := StringReplace(Name, '}', '', [rfReplaceAll]);
-      { пё я─я▐п╢п╨я┐ uses п╪п╬п╤п╣ п╠я┐я┌п╦ п╨я√п╩я▄п╨п╟ я√п╪п╣п╫ я┤п╣я─п╣п╥ п╨п╬п╪я┐: п╠я─п╟я┌п╦ п╩п╦я┬п╣
-        п©п╣я─я┬п╣ п╬п╥п╫п╟я┤п╟п╩п╬ п╠ п╫п╣ п╢п╬п╡п╟п╫я┌п╟п╤п╦я┌п╦ я─п╣я┬я┌я┐ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧, я√ п╠п╟я┌я▄п╨п╬
-        п©п╟п╢п╟п╡ п╠п╦ п╥ ceUnknownName п╫п╟ п╡п╩п╟я│п╫п╬п╪я┐ п╤ uses. }
+      { У рядку uses може бути к╕лька ╕мен через кому: брати лише
+        перше означало б не довантажити решту залежностей, ╕ батько
+        падав би з ceUnknownName на власному ж uses. }
       while Name <> '' do
       begin
         J := Pos(',', Name);
@@ -116,10 +138,10 @@ begin
   end;
 end;
 
-{ п■п╬п╢п╟я┌п╨п╬п╡я√ п╨п╟я┌п╟п╩п╬пЁп╦ п©п╬я┬я┐п╨я┐ unit-я√п╡: п©п╣я─п╣п╢п╟я▌я┌я▄я│я▐ п©я√я│п╩я▐ п╬я│п╫п╬п╡п╫п╬пЁп╬.
-  п▒п╣п╥ п╫п╦я┘ unit п©п╬п╥п╟ п╨п╟я┌п╟п╩п╬пЁп╬п╪ п©я√п╢ я┌п╣я│я┌п╬п╪ (kernel/wsm_block.pas,
-  ui/src/vy_frame.pas) п╫п╣ п╥п╫п╟я┘п╬п╢п╦п╡я│я▐, я√ `uses wsm_block` я│я┌п╟п╡п╟п╩п╬
-  ceUnknownName Б─■ я├п╣ п╫п╣ п╡я√п╢п╪п╬п╡п╟ п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я├я√я≈, п╟ п╫п╣п╥п╫п╟п╧п╢п╣п╫п╦п╧ я└п╟п╧п╩. }
+{ Додатков╕ каталоги пошуку unit-╕в: передаються п╕сля основного.
+  Без них unit поза каталогом п╕д тестом (kernel/wsm_block.pas,
+  ui/src/vy_frame.pas) не знаходився, ╕ `uses wsm_block` ставало
+  ceUnknownName - це не в╕дмова кодогенерац╕╖, а незнайдений файл. }
 function DepFileFor(const Dir, Name: string): string;
 var
   I: LongInt;
@@ -138,7 +160,7 @@ begin
 end;
 
 function ProbeCodegen(const Dir: string; Source: PChar; SourceLength: LongInt;
-  var Arena: TAstArena; Root: TAstNodeId;
+  var Arena: TAstArena; Root: TAstNodeId; IsProgram: Boolean;
   out Error: TCodeError; out ErrorOffset, ErrorModule: LongInt): Boolean;
 var
   Modules: TModuleList;
@@ -157,15 +179,19 @@ begin
   Error := ceNone;
   ErrorOffset := 0;
   ErrorModule := -1;
+  { Для unit-а потр╕бна синтетична програма-споживач: сам unit програмою
+    не ╓. Для .lpr навпаки - в╕н уже програма, ╕ обгортка з╕псувала б
+    справжн╕й заголовок. }
   ProgramSource := ProbeProgramText;
-  if not ParseSourceWithAst(PChar(ProgramSource), Length(ProgramSource),
-    ProgramArena, ProgramRoot, ProgramError) then
-    Exit;
+  if not IsProgram then
+    if not ParseSourceWithAst(PChar(ProgramSource), Length(ProgramSource),
+      ProgramArena, ProgramRoot, ProgramError) then
+      Exit;
 
-  { п≈п╟п╩п╣п╤п╫п╬я│я┌я√ п╧п╢я┐я┌я▄ п÷п∙п═п∙п■ я└п╟п╧п╩п╬п╪ п©я√п╢ я┌п╣я│я┌п╬п╪: я┬п╩я▌п╥ uses п╢п╦п╡п╦я┌я▄я│я▐ п╩п╦я┬п╣
-    п╫п╟ Modules[0..Index-1], я┌п╬п╤ п©я─п╦ Index = 0 п╡я√п╫ п╫п╣ п╠п╟я┤п╦п╡ п╫я√я┤п╬пЁп╬ я√
-    п╠я┐п╢я▄-я▐п╨п╣ я√п╪'я▐ п╡ uses я│я┌п╟п╡п╟п╩п╬ б╚п╫п╣п╡я√п╢п╬п╪п╦п╪б╩. п╖п╣я─п╣п╥ я├п╣ п╥п╡я√я┌ п©п╬п╨п╟п╥я┐п╡п╟п╡
-    ceUnknownName я┌п╟п╪, п╢п╣ п╧п╬пЁп╬ п╫п╣п╪п╟я■. }
+  { Залежност╕ йдуть ПЕРЕД файлом п╕д тестом: шлюз uses дивиться лише
+    на Modules[0..Index-1], тож при Index = 0 в╕н не бачив н╕чого ╕
+    будь-яке ╕м'я в uses ставало "нев╕домим". Через це зв╕т показував
+    ceUnknownName там, де його нема╓. }
   Count := 0;
   Names := UsesNames(AnsiString(Source));
   try
@@ -214,11 +240,14 @@ begin
   Modules[Main].Root := Root;
   Inc(Count);
 
-  Modules[Count].Source := PChar(ProgramSource);
-  Modules[Count].SourceLength := Length(ProgramSource);
-  Modules[Count].Arena := @ProgramArena;
-  Modules[Count].Root := ProgramRoot;
-  Inc(Count);
+  if not IsProgram then
+  begin
+    Modules[Count].Source := PChar(ProgramSource);
+    Modules[Count].SourceLength := Length(ProgramSource);
+    Modules[Count].Arena := @ProgramArena;
+    Modules[Count].Root := ProgramRoot;
+    Inc(Count);
+  end;
 
   Result := GenerateElfModules(Modules, Count, Image, ImageLength, Error,
     ErrorOffset, ErrorModule);
@@ -246,7 +275,7 @@ begin
       Inc(ParseBad);
       if Ord(ParseError.Code) <= High(ParseByCode) then
         Inc(ParseByCode[Ord(ParseError.Code)]);
-      WriteLn(Format('  parse NOT_YET %-24s п╨п╬п╢ %d, я─я▐п╢п╬п╨ %d',
+      WriteLn(Format('  parse NOT_YET %-24s код %d, рядок %d',
         [Name, Ord(ParseError.Code), ParseError.Line]));
       Exit;
     end;
@@ -254,6 +283,7 @@ begin
     DepFailedName := '';
     DepFailedLine := 0;
     if ProbeCodegen(Dir, PChar(SourceText), Length(SourceText), Arena, Root,
+      SameText(ExtractFileExt(Path), '.lpr'),
       CodeError, ErrorOffset, ErrorModule) then
     begin
       Inc(CodegenOk);
@@ -266,11 +296,18 @@ begin
       if (CodeError = ceUnknownName) and (DepFailedName <> '') then
       begin
         Inc(DepBlockedModules);
-        WriteLn(Format('  codegen DEP_BLOCKED %-20s п╥п╟п╩п╣п╤п╫я√я│я┌я▄ %s п╫п╣ я─п╬п╥я√п╠я─п╟п╫п╬, я─я▐п╢п╬п╨ %d',
+        WriteLn(Format('  codegen DEP_BLOCKED %-20s залежн╕сть %s не роз╕брано, рядок %d',
           [Name, DepFailedName, DepFailedLine]));
       end
+      else if ErrorModule = 0 then
+        WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d, модуль %d',
+          [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule]))
       else
-        WriteLn(Format('  codegen NOT_YET %-24s %s, п╠п╟п╧я┌ %d, п╪п╬п╢я┐п╩я▄ %d',
+        { Зсув належить модулю-залежност╕, а не файлу п╕д тестом. Друкувати
+          його як "байт" без позначки означало б посилати читача шукати
+          м╕сце в чужому файл╕: саме так байт 8435 лягав за к╕нець
+          wsm.kheap.pas. }
+        WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d у залежност╕ %d',
           [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule]));
     end;
   finally
@@ -285,19 +322,19 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: kistochka-kernel-report п п░п╒п░п⌡п·п⌠ [п╘п∙_п п░п╒п░п⌡п·п⌠ ...]');
+    WriteLn('Використання: kistochka-kernel-report КАТАЛОГ [ЩЕ_КАТАЛОГ ...]');
     Halt(2);
   end;
 
-  { п■п╬п╢п╟я┌п╨п╬п╡я√ п╨п╟я┌п╟п╩п╬пЁп╦ Б─■ я┌п╦п╪, я┘я┌п╬ п╡п╦п╨п╩п╦п╨п╟я■: п╥п╡я√я┌ п╫п╣ п╪п╟я■ п╡пЁп╟п╢я┐п╡п╟я┌п╦
-    я│я┌я─я┐п╨я┌я┐я─я┐ п╢п╣я─п╣п╡п╟. }
+  { Додатков╕ каталоги - тим, хто виклика╓: зв╕т не ма╓ вгадувати
+    структуру дерева. }
   ExtraCount := 0;
   I := 2;
   while I <= ParamCount do
   begin
     if ExtraCount >= MaxExtraDirs then
     begin
-      WriteLn('п≈п╟п╠п╟пЁп╟я┌п╬ п╨п╟я┌п╟п╩п╬пЁя√п╡ п©п╬я┬я┐п╨я┐ (п╪п╣п╤п╟ ', MaxExtraDirs, ')');
+      WriteLn('Забагато каталог╕в пошуку (межа ', MaxExtraDirs, ')');
       Halt(2);
     end;
     ExtraDirs[ExtraCount] := ExcludeTrailingPathDelimiter(ParamStr(I));
@@ -317,18 +354,22 @@ begin
 
   Files := TStringList.Create;
   try
-    if FindFirst(IncludeTrailingPathDelimiter(Directory) + '*.pas',
-      faAnyFile, SR) = 0 then
-    try
-      repeat
-        if (SR.Attr and faDirectory) = 0 then
-          Files.Add(IncludeTrailingPathDelimiter(Directory) + SR.Name);
-      until FindNext(SR) <> 0;
-    finally
-      FindClose(SR);
-    end;
+    { Не лише *.pas: драйвер К╕сточки - kistochka.lpr, ╕ саме в╕н
+      справжня ц╕ль самозб╕рки. Без .lpr зв╕т показував зелене замикання
+      юн╕т╕в, хоч драйвер не збирався. }
+    for MaskIndex := Low(ScanMasks) to High(ScanMasks) do
+      if FindFirst(IncludeTrailingPathDelimiter(Directory) + ScanMasks[MaskIndex],
+        faAnyFile, SR) = 0 then
+      try
+        repeat
+          if (SR.Attr and faDirectory) = 0 then
+            Files.Add(IncludeTrailingPathDelimiter(Directory) + SR.Name);
+        until FindNext(SR) <> 0;
+      finally
+        FindClose(SR);
+      end;
     Files.Sort;
-    WriteLn('== п÷п╬п╨я─п╦я┌я┌я▐ п я√я│я┌п╬я┤п╨п╦: ', Directory, ' ==');
+    WriteLn('== Покриття К╕сточки: ', Directory, ' ==');
     for I := 0 to Files.Count - 1 do
       OneFile(Directory, Files[I]);
   finally
@@ -336,9 +377,9 @@ begin
   end;
 
   WriteLn;
-  WriteLn(Format('parse:   %d/%d (п╡я√п╢п╪п╬п╡: %d)',
+  WriteLn(Format('parse:   %d/%d (в╕дмов: %d)',
     [ParseOk, ParseOk + ParseBad, ParseBad]));
-  WriteLn(Format('codegen: %d/%d (п╫п╣ п╥пЁп╣п╫п╣я─п╬п╡п╟п╫п╬: %d)',
+  WriteLn(Format('codegen: %d/%d (не згенеровано: %d)',
     [CodegenOk, ParseOk + ParseBad, CodegenBad + ParseBad]));
   WriteLn(Format('  parse peLexical=%d peForbidden=%d peUnexpected=%d',
     [ParseByCode[1], ParseByCode[2], ParseByCode[3]]));
@@ -346,12 +387,15 @@ begin
     [CodegenByCode[ceUnsupported], CodegenByCode[ceUnknownName],
      CodegenByCode[ceTypeMismatch]]));
   if (DepParseFailed > 0) or (DepMissing > 0) or (DepBlockedModules > 0) then
-    WriteLn(Format('  deps: п╫п╣ я─п╬п╥я√п╠я─п╟п╫п╬ %d, п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ %d; я┤п╣я─п╣п╥ я├п╣ ceUnknownName я┐ %d п╪п╬п╢я┐п╩я√п╡',
+    WriteLn(Format('  deps: не роз╕брано %d, не знайдено %d; через це ceUnknownName у %d модул╕в',
       [DepParseFailed, DepMissing, DepBlockedModules]));
   WriteLn(Format('KISTOCHKA_KERNEL_COVERAGE parse=%d/%d codegen=%d/%d',
     [ParseOk, ParseOk + ParseBad, CodegenOk, ParseOk + ParseBad]));
 
-  if (ParseOk < MinimumParsed) or (CodegenOk < MinimumCodegen) then
+  MinParse := FloorFromEnv('KISTOCHKA_COVERAGE_MIN_PARSE', MinimumParsed);
+  MinCodegen := FloorFromEnv('KISTOCHKA_COVERAGE_MIN_CODEGEN', MinimumCodegen);
+  if ((MinParse >= 0) and (ParseOk < MinParse)) or
+     ((MinCodegen >= 0) and (CodegenOk < MinCodegen)) then
   begin
     WriteLn(StdErr, 'Kistochka kernel coverage fell below the accepted floor');
     Halt(1);
