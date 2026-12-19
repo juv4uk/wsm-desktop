@@ -193,7 +193,7 @@ begin
   Page:=PByte((PtrUInt(@Storage[0])+$FFF) and not PtrUInt($FFF));
   FillChar(Fake,SizeOf(Fake),0); Fake.Page:=Page; Fake.Complete:=True;
   Fake.PciCmd:=$0100;           { SERR# вже сто╖ть: Bind мусить його зберегти }
-  Fake.PciStatusHi:=$0010;      { б╕т "╓ список можливостей": не можна писати назад }
+  Fake.PciStatusHi:=$0010;      { б╕т ~╓ список можливостей~: не можна писати назад }
   Fake.DevFeatures:=WSM_VIRTIO_F_VERSION_1 or WSM_VIRTIO_BLK_F_FLUSH;
   Fake.QMax:=8; Fake.QSize:=8; Fake.QNotifyOff:=0;
   for I:=0 to WSM_BLOCK_SIZE-1 do Fake.Sector[I]:=Byte(I*7+3);

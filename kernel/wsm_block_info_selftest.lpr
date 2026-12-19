@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест тексту про диск для в╕кна "Система" (K6). Без зал╕за. }
+{ Самотест тексту про диск для в╕кна ~Система~ (K6). Без зал╕за. }
 program wsm_block_info_selftest;
 
 {$mode objfpc}{$H+}
@@ -52,7 +52,7 @@ begin
   Check('чита╓ться без кадру WSMB', LineOf(I) = 'Диск 00:03.0: без кадру WSMB');
   I.FrameOk := True;
   Check('читання з кадром', LineOf(I) = 'Диск 00:03.0: читання');
-  Check('слово "запис" не з`явля╓ться без доказаного запису', Pos('запис', LineOf(I)) = 0);
+  Check('слово ~запис~ не з`явля╓ться без доказаного запису', Pos('запис', LineOf(I)) = 0);
   I.WriteTested := True;
   Check('запис доведений', LineOf(I) = 'Диск 00:03.0: читання, запис');
 
@@ -76,7 +76,7 @@ begin
   WsmBlockInfo.State := bpsReady;
   Check('хук в╕дда╓ рядок з╕ зн╕мка', WsmBlockInfoStorageLine(L) and (Pos('Диск ff:1f.7', L) = 1));
   WsmBlockInfoReset;
-  Check('скидання поверта╓ "не пробували"', not WsmBlockInfoStorageLine(L));
+  Check('скидання поверта╓ ~не пробували~', not WsmBlockInfoStorageLine(L));
 
   { SATA (K6): рядок не об╕ця╓ б╕льше, н╕ж дов╕в режим. }
   WsmAhciInfoReset;
@@ -108,9 +108,9 @@ begin
   A.Bus := $FF; A.Dev := $1F; A.Func := 7;
   Check('SATA: найдовша адреса вм╕щу╓ться', WsmAhciInfoLine(A, L) and (Length(L) <= WsmBlockLineMax));
   A.State := bpsNotProbed;
-  Check('SATA: стан "не пробували" мовчить', not WsmAhciInfoLine(A, L));
+  Check('SATA: стан ~не пробували~ мовчить', not WsmAhciInfoLine(A, L));
 
-  { ╤ндексований хук для в╕кна "Система". }
+  { ╤ндексований хук для в╕кна ~Система~. }
   WsmBlockInfoReset;
   WsmAhciInfoReset;
   WsmAhciInfo := A;
@@ -150,7 +150,7 @@ begin
   N.Inventory := True; N.VsMajor := 255; N.VsMinor := 255;
   Check('NVMe: найдовший рядок вм╕щу╓ться', WsmNvmeInfoLine(N, L) and (Length(L) <= WsmBlockLineMax));
   N.State := bpsNotProbed;
-  Check('NVMe: стан "не пробували" мовчить', not WsmNvmeInfoLine(N, L));
+  Check('NVMe: стан ~не пробували~ мовчить', not WsmNvmeInfoLine(N, L));
 
   WsmNvmeInfoReset;
   WsmNvmeInfo := N;

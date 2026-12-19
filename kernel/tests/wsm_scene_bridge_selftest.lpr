@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперев╕рка м╕стка "ст╕л В╕шн╕ -> поверхня GOP".
+  Самоперев╕рка м╕стка ~ст╕л В╕шн╕ -> поверхня GOP~.
 
   Перев╕ря╓ться на хост╕, без екрана й без ядра, бо м╕сток - це лише
   переклад двох опис╕в. Якщо переклад неправильний, в╕н неправильний
@@ -18,7 +18,7 @@
 
 program wsm_scene_bridge_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
   SysUtils, wsm.gop_surface, vy_frame, vy_blit, wsm.scene_bridge;

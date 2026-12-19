@@ -54,7 +54,7 @@ begin
 end;
 
 const
-  { "Skylake-S": Intel, AVX2, без AVX-512 (машина власника Gigabyte H170 з i5-6400). }
+  { ~Skylake-S~: Intel, AVX2, без AVX-512 (машина власника Gigabyte H170 з i5-6400). }
   Leaf1Ecx = (1 shl 0) or (1 shl 1) or (1 shl 9) or (1 shl 12) or (1 shl 13) or (1 shl 19) or
     (1 shl 20) or (1 shl 22) or (1 shl 23) or (1 shl 25) or (1 shl 26) or (1 shl 27) or
     (1 shl 28) or (1 shl 29) or (1 shl 30);

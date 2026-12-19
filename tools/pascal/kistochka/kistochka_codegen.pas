@@ -90,6 +90,7 @@ type
   end;
 
   TModuleList = array[0..KISTOCHKA_MAX_MODULES - 1] of TModule;
+  PModuleList = ^TModuleList;
 
 { Наступне ╕м'я з речення uses; Cursor - зсув у текст╕, починати з 0.
   Поверта╓ False, коли ╕мен б╕льше нема. }
@@ -247,6 +248,10 @@ type
     { Процедурний тип: ╕ндекс сигнатури в SigRoutines, ╕накше -1. Це вказ╕вник
       (Target = -1) ╕з п╕дписом для непрямого виклику. }
     Sig: LongInt;
+    { ShortString: 256 байт╕в, [0] - довжина, [1..255] - байти. За
+      розкладкою це масив Char, але довжину треба знати окремо, ╕накше
+      Length(S) ╕ S := 'л╕терал' не мали б зв╕дки ╖╖ взяти. }
+    ShortStr: Boolean;
   end;
 
   TField = record
@@ -322,6 +327,10 @@ var
   ModuleRoutineStart: LongInt;
   Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TSymbol;
   LocalCount: LongInt;
+  { Модул╕, видим╕ з поточного: сам ╕ вс╕, що вже скомп╕льован╕ (uses
+    ╕де першим). Потр╕бн╕, щоб уп╕знати `Модуль.╤м'я`. }
+  ModulesNow: PModuleList;
+  ModulesVisible: LongInt;
   { Стек лексичних областей: StaticFrames[I] - локальн╕ п╕дпрограми р╕вня I. }
   StaticFrames: array[0..KISTOCHKA_MAX_STATIC_DEPTH - 1] of TStaticFrame;
   { Р╕вень п╕дпрограми, яку комп╕лю╓мо зараз. }
@@ -800,6 +809,7 @@ begin
     Descs[Ord(T)].FirstField := 0;
     Descs[Ord(T)].FieldCount := 0;
     Descs[Ord(T)].Target := -1;
+    Descs[Ord(T)].ShortStr := False;
   end;
 end;
 
@@ -818,6 +828,7 @@ begin
   Descs[NewDesc].Elem := -1;
   Descs[NewDesc].Target := -1;
   Descs[NewDesc].Sig := -1;
+  Descs[NewDesc].ShortStr := False;
 end;
 
 function ScalarOf(D: LongInt): TTypeId;
@@ -879,6 +890,27 @@ begin
     Descs[PointerTo].Size := 8;
     Descs[PointerTo].Align := 8;
   end;
+end;
+
+{ ShortString - та сама розкладка, що в FPC: 256 байт╕в, байт [0] -
+  довжина, дал╕ байти. Один опис на весь образ, щоб `S := T` ╕ присво╓ння
+  л╕терала бачили той самий тип. }
+function ShortStringDesc(Node: TAstNodeId): LongInt;
+var
+  I: LongInt;
+begin
+  for I := 0 to DescCount - 1 do
+    if (Descs[I].Kind = dkArray) and Descs[I].ShortStr then
+      Exit(I);
+  ShortStringDesc := NewDesc(dkArray, Node);
+  if ShortStringDesc < 0 then
+    Exit;
+  Descs[ShortStringDesc].Elem := Ord(ttChar);
+  Descs[ShortStringDesc].Lo := 0;
+  Descs[ShortStringDesc].Hi := 255;
+  Descs[ShortStringDesc].Size := 256;
+  Descs[ShortStringDesc].Align := 1;
+  Descs[ShortStringDesc].ShortStr := True;
 end;
 
 { Меж╕ скалярного типу: High(T) ╕ Low(T) для типу, а не масиву. }
@@ -1109,6 +1141,113 @@ begin
       end;
 end;
 
+{ Чи ╕м'я за адресою - назва модуля серед видимих. Поверта╓ ╕ндекс модуля
+  або -1. ╤м'я модуля чита╓мо з його тексту: перший ╕дентиф╕катор п╕сля
+  `unit`, крапков╕ ╕мена (wsm.memmap) - як одне ╕м'я. }
+function ModuleIndexByName(Offset, Length: LongInt): LongInt;
+var
+  I, Cursor, NameOff, NameLen: LongInt;
+  Lexer: TLexer;
+  Token: TToken;
+begin
+  ModuleIndexByName := -1;
+  if ModulesNow = nil then
+    Exit;
+  for I := 0 to ModulesVisible - 1 do
+    if ModulesNow^[I].Arena^.Nodes[ModulesNow^[I].Root].Kind = akUnit then
+    begin
+      LexerInit(Lexer, ModulesNow^[I].Source, ModulesNow^[I].SourceLength);
+      Token := LexerNext(Lexer);
+      Token := LexerNext(Lexer);
+      Cursor := 0;
+      NameOff := Token.Offset;
+      NameLen := Token.Length;
+      repeat
+        Token := LexerNext(Lexer);
+        if Token.Kind <> tkDot then
+          Break;
+        Token := LexerNext(Lexer);
+        if Token.Kind <> tkIdentifier then
+          Break;
+        NameLen := Token.Offset + Token.Length - NameOff;
+      until False;
+      if SameName(PtrInt(ModulesNow^[I].Source) + NameOff, NameLen, Offset,
+        Length) then
+        Exit(I);
+    end;
+end;
+
+{ `Модуль.╤м'я` для глобально╖ зм╕нно╖ чи стало╖ того модуля. FPC так
+  дозволя╓ назвати модуль явно - ╕ самозб╕р цього вжива╓:
+  `kistochka_codegen.Target := Target`. Беремо лише глобальне: поле запису
+  й п╕дпрограму розбирають ╕нш╕ г╕лки. }
+function QualifiedGlobal(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
+var
+  Base, Field, Offset, Length, Module, I: LongInt;
+begin
+  QualifiedGlobal := False;
+  { Л╕воруч в╕д `:=` парсер може обгорнути вираз у akExpression. }
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  if (Node < 0) or (Tree^.Nodes[Node].Kind <> akFieldExpression) then
+    Exit;
+  Base := Tree^.Nodes[Node].FirstChild;
+  Field := Tree^.Nodes[Node].LastChild;
+  if (Base < 0) or (Field < 0) or (Field = Base) then
+    Exit;
+  if (Tree^.Nodes[Base].Kind <> akIdentifier) or
+     (Tree^.Nodes[Field].Kind <> akIdentifier) then
+    Exit;
+  NameSpan(Base, Offset, Length);
+  Module := ModuleIndexByName(Offset, Length);
+  if Module < 0 then
+    Exit;
+  NameSpan(Field, Offset, Length);
+  for I := GlobalCount - 1 downto 0 do
+    if (Globals[I].Module = Module) and
+       SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
+    begin
+      Symbol := Globals[I];
+      Exit(True);
+    end;
+end;
+
+{ Ц╕ль присво╓ння `Модуль.╤м'я := ...`: парсер да╓ два ╕дентиф╕катори
+  п╕дряд, а не akFieldExpression. Прийма╓мо, коли перше ╕м'я - назва
+  видимого модуля, а друге - його глобальна зм╕нна. }
+function QualifiedTarget(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
+var
+  First, Second, Offset, Length, Module, I: LongInt;
+begin
+  QualifiedTarget := False;
+  if (Node < 0) or (Tree^.Nodes[Node].Kind <> akAssignment) then
+    Exit;
+  First := Tree^.Nodes[Node].FirstChild;
+  if First < 0 then
+    Exit;
+  Second := Tree^.Nodes[First].NextSibling;
+  if Second < 0 then
+    Exit;
+  if (Tree^.Nodes[First].Kind <> akIdentifier) or
+     (Tree^.Nodes[Second].Kind <> akIdentifier) then
+    Exit;
+  { За полем одразу `:=`, ╕накше це не просте ╕м'я ц╕л╕. }
+  if TokenAfter(Second) <> tkAssign then
+    Exit;
+  NameSpan(First, Offset, Length);
+  Module := ModuleIndexByName(Offset, Length);
+  if Module < 0 then
+    Exit;
+  NameSpan(Second, Offset, Length);
+  for I := GlobalCount - 1 downto 0 do
+    if (Globals[I].Module = Module) and
+       SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
+    begin
+      Symbol := Globals[I];
+      Exit(True);
+    end;
+end;
+
 { ╤м'я у зм╕нну чи сталу: локальна, зм╕нна обв╕дно╖ п╕дпрограми, Result,
   пот╕м глобальна. }
 function FindSymbol(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
@@ -1116,6 +1255,8 @@ var
   Index, Offset, Length: LongInt;
 begin
   FindSymbol := False;
+  if QualifiedGlobal(Node, Symbol) then
+    Exit(True);
   NameSpan(Node, Offset, Length);
   Index := FindLocal(Offset, Length);
   if Index >= 0 then
@@ -1822,6 +1963,7 @@ begin
   if WordIs(Offset, Length, 'pint64') then Exit(PointerTo(Ord(ttInt64), Node));
   if WordIs(Offset, Length, 'pansichar') then Exit(PointerTo(Ord(ttChar), Node));
   if WordIs(Offset, Length, 'pchar') then Exit(PointerTo(Ord(ttChar), Node));
+  if WordIs(Offset, Length, 'shortstring') then Exit(ShortStringDesc(Node));
   Index := FindUserType(Offset, Length);
   if Index < 0 then
   begin
@@ -1842,7 +1984,8 @@ begin
      WordIs(Offset, Length, 'pword') or WordIs(Offset, Length, 'plongword') or
      WordIs(Offset, Length, 'pdword') or WordIs(Offset, Length, 'pqword') or
      WordIs(Offset, Length, 'plongint') or WordIs(Offset, Length, 'pint64') or
-     WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') then
+     WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') or
+     WordIs(Offset, Length, 'shortstring') then
     Exit;
   if FindUserType(Offset, Length) >= 0 then
     Exit;
@@ -2434,6 +2577,14 @@ begin
       end;
 
     akFieldExpression:
+      if QualifiedGlobal(Node, Symbol) then
+      begin
+        EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
+        D := Symbol.Desc;
+        Writable := not (Symbol.ReadOnly or
+          IsLoopVariable(Symbol.Place, Symbol.Displacement));
+      end
+      else
       begin
         Designator(Tree^.Nodes[Node].FirstChild, D, Writable);
         if Failure = ceNone then
@@ -3420,6 +3571,29 @@ begin
     Exit;
   end;
 
+  { Пор╕вняння QWord ╕з 32-б╕тним операндом. FPC розширю╓ вужчий операнд
+    додаванням нул╕в, а не знака, ╕ пор╕вню╓ беззнаково: на 3.2.2
+    QWord(5) > LongInt(-1) да╓ FALSE (бо -1 ста╓ $FFFFFFFF), а
+    QWord(2^32) > LongWord(4000000000) - TRUE. Тому обнуля╓мо старш╕ 32 б╕ти
+    вужчого операнда й беремо беззнаковий код умовного переходу.
+    QWord проти Int64 лиша╓ться в╕дмовою: там обидва операнди 64-б╕тн╕,
+    ╕ знак справд╕ не визначений. Стал╕ не ч╕па╓мо - ╖х розбира╓ CombineInts. }
+  if IsComparison(Op) and not L.IsConst and not R.IsConst and
+     ((L.Cls = ecU) <> (R.Cls = ecU)) and
+     (((L.Cls = ecU) and (L.Bits = 64) and (R.Bits <= 32)) or
+      ((R.Cls = ecU) and (R.Bits = 64) and (L.Bits <= 32))) then
+  begin
+    if L.Cls = ecU then
+      Emit2($89, $C9)                    { mov ecx, ecx: старш╕ 32 б╕ти - нул╕ }
+    else
+      Emit2($89, $C0);                   { mov eax, eax }
+    Emit3($48, $39, $C8);                { cmp rax, rcx }
+    Emit3($0F, ComparisonCode(Op, True), $C0);
+    Emit3($0F, $B6, $C0);                { movzx eax, al }
+    Result := ExprOfType(ttBoolean);
+    Exit;
+  end;
+
   if not CombineInts(L, R, Cls, not IsComparison(Op)) then
   begin
     Fail(ceUnsupported, Node);
@@ -3568,7 +3742,8 @@ var
   Argument, Inner: TAstNodeId;
   E: TExpr;
   Symbol: TSymbol;
-  D, Index, Disp: LongInt;
+  D, D2, Index, Disp: LongInt;
+  Writable: Boolean;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -3654,6 +3829,31 @@ begin
       Exit;
     end;
     Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+
+  { Length(ShortString): байт довжини лежить першим, як у FPC. Expression на
+    масив╕ в╕дмовля╓, тож адресу бере Designator, а з не╖ - один байт. }
+  if NameIs(Callee, 'length') then
+  begin
+    Inner := Argument;
+    while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+      Inner := Tree^.Nodes[Inner].LastChild;
+    D := -1;
+    FillChar(Symbol, SizeOf(Symbol), 0);
+    if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
+       FindSymbol(Inner, Symbol) then
+      D := Symbol.Desc;
+    if (D < 0) or not Descs[D].ShortStr then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    Designator(Inner, D2, Writable);
+    if Failure = ceNone then
+      Emit3($0F, $B6, $00);              { movzx eax, byte [rax] }
+    Result := ExprOfType(ttLongInt);
+    Result.IsConst := False;
     Exit;
   end;
 
@@ -3860,7 +4060,8 @@ begin
       begin
         Callee := Tree^.Nodes[Node].FirstChild;
         if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
-           NameIs(Callee, 'low') or NameIs(Callee, 'high') then
+           NameIs(Callee, 'low') or NameIs(Callee, 'high') or
+           NameIs(Callee, 'length') then
           Result := Intrinsic(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
           NodeLength(Callee))) then
@@ -4026,6 +4227,178 @@ begin
     (Descs[Symbol.Desc].Target < 0);
 end;
 
+{ ---------- вбудован╕ Write ╕ WriteLn ---------- }
+
+{ Записати Length байт╕в за адресою в rsi у stdout: write(1, rsi, Length). }
+procedure EmitWriteSyscall(Length: LongInt);
+begin
+  Emit($BA); EmitNumber(QWord(Length), 4);   { mov edx, Length }
+  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($B8); EmitNumber(1, 4);               { mov eax, 1 - write }
+  Emit2($0F, $05);                           { syscall }
+end;
+
+{ Л╕терал уже в пул╕: rax - його адреса, довжина в╕дома з пулу. }
+procedure EmitWriteLiteral(Node: TAstNodeId);
+var
+  Offset, Length: LongInt;
+begin
+  Offset := PoolAddLiteral(Node);
+  if Failure <> ceNone then
+    Exit;
+  Length := PoolLength - Offset - 1;         { пул допису╓ нуль у к╕нець }
+  LoadPoolAddress(Offset, Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C6);                      { mov rsi, rax }
+  EmitWriteSyscall(Length);
+end;
+
+{ rax - ц╕ле; друку╓мо десятковим, як FPC для знакових тип╕в. Буфер на 40
+  байт╕в на стеку, цифри пишемо з к╕нця назад, пот╕м один write. }
+procedure EmitWriteInteger;
+var
+  Positive, Digits, WriteStart: LongInt;
+begin
+  Emit4($48, $83, $EC, 40);                  { sub rsp, 40 }
+  Emit4($4C, $8D, $4C, $24); Emit(40);       { lea r9, [rsp+40] - к╕нець буфера }
+  Emit3($4D, $89, $C8);                      { mov r8, r9 }
+  Emit3($45, $31, $DB);                      { xor r11d, r11d - знак не потр╕бен }
+  Emit3($48, $85, $C0);                      { test rax, rax }
+  Positive := Jump($0F, $89);                { jns - число додатне }
+  Emit3($48, $F7, $D8);                      { neg rax }
+  Emit2($41, $BB); EmitNumber(1, 4);         { mov r11d, 1 }
+  Land(Positive);
+  Emit3($48, $C7, $C1); EmitNumber(10, 4);   { mov rcx, 10 }
+  Digits := Size;
+  Emit2($31, $D2);                           { xor edx, edx }
+  Emit3($48, $F7, $F1);                      { div rcx: rax - частка, rdx - остача }
+  Emit3($80, $C2, 48);                       { add dl, '0' }
+  Emit3($49, $FF, $C9);                      { dec r9 }
+  Emit3($41, $88, $11);                      { mov [r9], dl }
+  Emit3($48, $85, $C0);                      { test rax, rax }
+  JumpBack($0F, $85, Digits);                { jnz - ще ╓ цифри }
+  Emit3($45, $85, $DB);                      { test r11d, r11d }
+  WriteStart := Jump($0F, $84);              { jz - м╕нус не потр╕бен }
+  Emit3($49, $FF, $C9);                      { dec r9 }
+  Emit4($41, $C6, $01, 45);                  { mov byte [r9], '-' }
+  Land(WriteStart);
+  Emit3($4C, $89, $CE);                      { mov rsi, r9 - початок цифр }
+  Emit3($4C, $89, $C2);                      { mov rdx, r8 - к╕нець буфера }
+  Emit3($48, $29, $F2);                      { sub rdx, rsi - довжина }
+  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
+  Emit2($0F, $05);                           { syscall }
+  Emit4($48, $83, $C4, 40);                  { add rsp, 40 }
+end;
+
+{ rax - адреса ShortString; довжина лежить у байт╕ [0], як у FPC. }
+procedure EmitWriteShortString;
+begin
+  Emit3($0F, $B6, $10);                      { movzx edx, byte [rax] }
+  Emit3($48, $FF, $C0);                      { inc rax - байти йдуть за [0] }
+  Emit3($48, $89, $C6);                      { mov rsi, rax }
+  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
+  Emit2($0F, $05);                           { syscall }
+end;
+
+{ rax - символ у al; друку╓мо один байт ╕з стека. }
+procedure EmitWriteChar;
+begin
+  Emit4($48, $83, $EC, 8);                   { sub rsp, 8 }
+  Emit3($88, $04, $24);                      { mov [rsp], al }
+  Emit3($48, $89, $E6);                      { mov rsi, rsp }
+  Emit($BA); EmitNumber(1, 4);               { mov edx, 1 }
+  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
+  Emit2($0F, $05);                           { syscall }
+  Emit4($48, $83, $C4, 8);                   { add rsp, 8 }
+end;
+
+procedure EmitWriteNewLine(Node: TAstNodeId);
+var
+  Offset: LongInt;
+begin
+  Offset := PoolBegin;
+  PoolByte(10, Node);
+  PoolByte(0, Node);
+  if Failure <> ceNone then
+    Exit;
+  LoadPoolAddress(Offset, Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C6);                      { mov rsi, rax }
+  EmitWriteSyscall(1);
+end;
+
+{ Write(a, b, ...) ╕ WriteLn(a, b, ...). Кожен аргумент друку╓ться окремо,
+  як у FPC: рядок - сво╖ми байтами, ShortString - довжиною з [0], ц╕ле -
+  десятковим, Char - одним байтом. WriteLn допису╓ #10. }
+procedure WriteStatement(Node, Callee, Argument: TAstNodeId);
+var
+  Arg, Inner: TAstNodeId;
+  D: LongInt;
+  Writable: Boolean;
+  E: TExpr;
+begin
+  if Target <> ctLinux then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  Arg := Argument;
+  while (Arg >= 0) and (Failure = ceNone) do
+  begin
+    Inner := Arg;
+    while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+      Inner := Tree^.Nodes[Inner].LastChild;
+    if Inner < 0 then
+    begin
+      Fail(ceUnsupported, Arg);
+      Exit;
+    end;
+    if Tree^.Nodes[Inner].Kind = akStringLiteral then
+      EmitWriteLiteral(Inner)
+    else if IsDesignatorNode(Inner) then
+    begin
+      Designator(Inner, D, Writable);
+      if Failure <> ceNone then
+        Exit;
+      if Descs[D].ShortStr then
+        EmitWriteShortString
+      else if Descs[D].Kind in [dkScalar, dkEnum] then
+      begin
+        EmitLoadAtRax(StoreType(D));
+        if ScalarOf(D) = ttChar then
+          EmitWriteChar
+        else
+          EmitWriteInteger;
+      end
+      else
+        Fail(ceUnsupported, Arg);
+    end
+    else
+    begin
+      E := Expression(Inner);
+      if Failure <> ceNone then
+        Exit;
+      if E.Cls = ecC then
+        EmitWriteChar
+      else if (E.Cls = ecS) or (E.Cls = ecU) then
+      begin
+        ExtendRaxTo(E.TypeId);
+        EmitWriteInteger;
+      end
+      else
+        Fail(ceUnsupported, Arg);
+    end;
+    Arg := Tree^.Nodes[Arg].NextSibling;
+  end;
+  if (Failure = ceNone) and NameIs(Callee, 'writeln') then
+    EmitWriteNewLine(Node);
+end;
+
 procedure Call(Node: TAstNodeId);
 var
   Callee, Argument, Arg1, Arg2, Arg3, ArgInner, ValueNode: TAstNodeId;
@@ -4050,7 +4423,7 @@ begin
   end;
   Argument := Tree^.Nodes[Callee].NextSibling;
 
-  if NameIs(Callee, 'halt') then
+  if NameIs(Callee, 'halt') or NameIs(Callee, 'runerror') then
   begin
     if Argument < 0 then
       Emit2($31, $C0)            { xor eax, eax }
@@ -4287,6 +4660,9 @@ begin
     IncDec(Node, Callee, Argument, False)
   else if NameIs(Callee, 'dec') then
     IncDec(Node, Callee, Argument, True)
+  else if (NameIs(Callee, 'write') or NameIs(Callee, 'writeln')) and
+          (CalledRoutine(Callee) < 0) then
+    WriteStatement(Node, Callee, Argument)
   else
   begin
     Routine := IndirectRoutine(Callee);
@@ -4313,6 +4689,7 @@ var
   E: TExpr;
   D, D2, Depth, Count, I, Routine, CastDesc: LongInt;
   Writable, Writable2, Done, AddressReady: Boolean;
+  PoolOff, StrLen: LongInt;
 begin
   First := Tree^.Nodes[Node].FirstChild;
   Last := Tree^.Nodes[Node].LastChild;
@@ -4496,6 +4873,29 @@ begin
     ValueNode := Last;
     while Tree^.Nodes[ValueNode].Kind = akExpression do
       ValueNode := Tree^.Nodes[ValueNode].LastChild;
+    { ShortString прийма╓ л╕терал: спершу байт довжини, дал╕ сам╕ байти.
+      Довжина - до 255 байт╕в, як у FPC; довший л╕терал - в╕дмова. }
+    if (ValueNode >= 0) and Descs[D].ShortStr and
+       (Tree^.Nodes[ValueNode].Kind = akStringLiteral) then
+    begin
+      PoolOff := PoolAddLiteral(ValueNode);
+      if Failure <> ceNone then
+        Exit;
+      StrLen := PoolLength - PoolOff - 1;
+      if (StrLen < 0) or (StrLen > 255) then
+      begin
+        Fail(ceTooLarge, ValueNode);
+        Exit;
+      end;
+      Emit3($48, $89, $C7);              { mov rdi, rax: адреса призначення }
+      Emit($C6); Emit($07); EmitNumber(StrLen, 1);  { mov byte [rdi], довжина }
+      LoadPoolAddress(PoolOff, ValueNode);           { rax: байти л╕терала }
+      Emit3($48, $89, $C6);              { mov rsi, rax }
+      Emit3($48, $FF, $C7);              { inc rdi }
+      Emit($B9); EmitNumber(StrLen, 4);  { mov ecx, довжина }
+      Emit2($F3, $A4);                   { rep movsb }
+      Exit;
+    end;
     if not IsDesignatorNode(ValueNode) then
     begin
       { Результат-запис ╕з виклику: адреса призначення вже в rax.
@@ -4546,6 +4946,20 @@ var
 begin
   First := Tree^.Nodes[Node].FirstChild;
   Symbol := BlankSymbol;
+  if QualifiedTarget(Node, Symbol) then
+  begin
+    { `Модуль.╤м'я := значення` - та сама скалярна зм╕нна, лише названа
+      явно разом ╕з модулем. }
+    if Symbol.IsConst or Symbol.ReadOnly then
+      Fail(ceTypeMismatch, First)
+    else if IsEnumerationDesc(Symbol.Desc) or IsSetDesc(Symbol.Desc) then
+      ExpressionForDesc(Tree^.Nodes[Node].LastChild, Symbol.Desc)
+    else
+      ExpressionFor(Tree^.Nodes[Node].LastChild, Symbol.TypeId);
+    if Failure = ceNone then
+      StoreTo(Symbol);
+    Exit;
+  end;
   if TokenAfter(First) <> tkAssign then
   begin
     AssignGeneral(Node, False, Symbol);
@@ -6082,6 +6496,7 @@ var
 begin
   NameSpan(Node, Offset, Length);
   Reserved := WordIs(Offset, Length, 'halt') or
+    WordIs(Offset, Length, 'runerror') or
     WordIs(Offset, Length, 'exit') or WordIs(Offset, Length, 'inc') or
     WordIs(Offset, Length, 'dec') or WordIs(Offset, Length, 'ord') or
     WordIs(Offset, Length, 'chr') or WordIs(Offset, Length, 'sizeof') or
@@ -6768,16 +7183,18 @@ begin
   if Routines[Current].IsFunction then
   begin
     D := ResolveType(Child);
-    if (D < 0) or (Descs[D].Kind = dkArray) then
+    if (D < 0) or
+       ((Descs[D].Kind = dkArray) and not Descs[D].ShortStr) then
     begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
     Routines[Current].ResultType := StoreType(D);
     Routines[Current].ResultDesc := D;
-    { Запис поверта╓ться через прихований вказ╕вник: в╕н лежить у рамц╕
-      як ще один аргумент, тож окремого слота результату не потр╕бно. }
-    Routines[Current].ResultByRef := Descs[D].Kind = dkRecord;
+    { Запис ╕ ShortString повертаються прихованим вказ╕вником: в╕н лежить
+      у рамц╕ як ще один аргумент, тож окремого слота результату не потр╕бно. }
+    Routines[Current].ResultByRef := (Descs[D].Kind = dkRecord) or
+      ((Descs[D].Kind = dkArray) and Descs[D].ShortStr);
     Child := Tree^.Nodes[Child].NextSibling;
     if Routines[Current].ResultByRef then
     begin
@@ -7297,6 +7714,11 @@ begin
   CompilingModule := Index;
   ModuleRoutineStart := RoutineCount;
   NestingLevel := 0;
+  { Видим╕ модул╕: сам ╕ вс╕, що вже скомп╕льован╕ (uses ╕де першим). }
+  { @Modules - адреса слота параметра-посилання, а не масиву: беремо
+    адресу першого елемента й приводимо до покажчика на весь масив. }
+  ModulesNow := PModuleList(@Modules[0]);
+  ModulesVisible := Index + 1;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
   Tree := Modules[Index].Arena;
