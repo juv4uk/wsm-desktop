@@ -8,7 +8,7 @@ var
   S, U, Back: RawByteString;
   Ok: Boolean;
 begin
-  S := #$A4#$A6#$AD#$AE;          { є і ґ ў }
+  S := #$A4#$A6#$AD;             { українські літери: є, і, ґ }
   U := Koi8uToUtf8(S, Ok);
   if not Ok then begin WriteLn('FAIL: кодування в UTF-8'); Halt(1); end;
   
