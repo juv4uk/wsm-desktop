@@ -119,10 +119,9 @@ begin
   Check('наявний файл не перезапису╓ться', Err <> '', 'помилки не було');
 
   After := ReadAll(Path);
-  Before := UTF8Encode('НЕ Ч╤ПАТИ');
-  { Пор╕вню╓мо байти: п╕д LANG=C рядки перекодовуються ╕ гублять л╕тери. }
-  SetCodePage(After, CP_UTF8, False);
-  SetCodePage(Before, CP_UTF8, False);
+  { Джерело тепер у KOI8-U, ╕ файл теж KOI8-U: зв╕ря╓мо т╕ сам╕ байти, без
+    UTF8Encode ╕ без м╕тки CP_UTF8 - ╕накше один б╕к перекодувався б. }
+  Before := 'НЕ Ч╤ПАТИ';
   Check('вм╕ст наявного файлу не зм╕нено', After = Before,
     '"' + After + '"');
 
