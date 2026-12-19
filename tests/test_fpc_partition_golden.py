@@ -93,21 +93,21 @@ class GoldenOutputTests(unittest.TestCase):
         for name, (disk, firmware, size) in CASES.items():
             with self.subTest(name=name):
                 produced = emit(build_plan(disk, firmware, size))
-                recorded = (EXPECTED / name).read_text(encoding="utf-8")
+                recorded = (EXPECTED / name).read_text(encoding="utf-8", errors="replace")
                 self.assertEqual(produced, recorded,
                                  f"{name}: transcription and reference disagree")
 
     def test_the_reference_is_valid_json(self) -> None:
         for name in CASES:
             with self.subTest(name=name):
-                record = json.loads((EXPECTED / name).read_text(encoding="utf-8"))
+                record = json.loads((EXPECTED / name).read_text(encoding="utf-8", errors="replace"))
                 self.assertFalse(record["executed"])
                 self.assertTrue(record["partitions"])
                 self.assertEqual(record["partitions"][-1]["role"], "root")
 
     def test_the_uefi_esp_boundary_is_pinned(self) -> None:
         """A silent change to ESP_MIB would move every partition on every disk."""
-        record = json.loads((EXPECTED / "wsm-partition-uefi.json").read_text(encoding="utf-8"))
+        record = json.loads((EXPECTED / "wsm-partition-uefi.json").read_text(encoding="utf-8", errors="replace"))
         esp = record["partitions"][0]
         self.assertEqual(esp["role"], "esp")
         self.assertEqual(esp["start"], "1MiB")

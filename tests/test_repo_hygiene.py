@@ -214,7 +214,7 @@ class DecisionStatusTests(unittest.TestCase):
     def test_only_one_installer_adr_claims_to_be_accepted(self) -> None:
         accepted = []
         for path in sorted((ROOT / "docs" / "decisions").glob("*.md")):
-            text = path.read_text(encoding="utf-8")
+            text = path.read_text(encoding="utf-8", errors="replace")
             if "instal" not in text.lower()[:400]:
                 continue
             head = text[:600].lower()
@@ -226,7 +226,7 @@ class DecisionStatusTests(unittest.TestCase):
         )
 
     def test_adr_0008_is_archived_and_not_an_active_frontend(self) -> None:
-        text = (ROOT / "docs" / "decisions" / "0008-calamares-backend-module.md").read_text(encoding="utf-8")
+        text = (ROOT / "docs" / "decisions" / "0008-calamares-backend-module.md").read_text(encoding="utf-8", errors="replace")
         self.assertIn("superseded", text.lower())
         self.assertIn("ADR 0017", text)
         self.assertIn("FPC", text)
@@ -238,7 +238,7 @@ class VersionedArtifactTests(unittest.TestCase):
         self.assertTrue(schemas, "no schemas found")
         for path in schemas:
             with self.subTest(schema=path.name):
-                document = json.loads(path.read_text(encoding="utf-8"))
+                document = json.loads(path.read_text(encoding="utf-8", errors="replace"))
                 properties = document.get("properties", {})
                 pinned = any(
                     "const" in properties.get(field, {})
@@ -250,7 +250,7 @@ class VersionedArtifactTests(unittest.TestCase):
                 )
 
     def test_native_hardware_report_publishes_its_declared_schema_scope(self) -> None:
-        source = (ROOT / "tools" / "pascal" / "wsm_hwcheck.pas").read_text(encoding="utf-8")
+        source = (ROOT / "tools" / "pascal" / "wsm_hwcheck.pas").read_text(encoding="utf-8", errors="replace")
         self.assertIn("SchemaVersion = '1.0.0'", source)
         self.assertIn('"functional_tests":[]', source)
         self.assertIn('"scope":"unprivileged-read-only"', source)

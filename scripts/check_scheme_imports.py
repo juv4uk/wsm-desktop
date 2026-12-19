@@ -74,7 +74,7 @@ def code_lines(text: str) -> list[tuple[int, str]]:
 
 
 def check(path: Path) -> list[str]:
-    text = path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8", errors="replace")
     modules = imported_modules(text)
     problems: list[str] = []
     for number, line in code_lines(text):

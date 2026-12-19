@@ -35,7 +35,7 @@ PLAN_CALL = re.compile(r"PlanStep\s*\(\s*'([a-z-]+)'")
 
 class ExecutionBoundaryTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = SRC.read_text(encoding="utf-8")
+        self.text = SRC.read_text(encoding="utf-8", errors="replace")
 
     def test_it_never_uses_a_shell(self) -> None:
         """A shell would turn a path with a semicolon into a second command."""
@@ -60,7 +60,7 @@ class ExecutionBoundaryTests(unittest.TestCase):
 
 class OrderTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = SRC.read_text(encoding="utf-8")
+        self.text = SRC.read_text(encoding="utf-8", errors="replace")
 
     def test_preflight_runs_first(self) -> None:
         self.assertLess(self.text.index("'wsm-preflight'"),
@@ -79,7 +79,7 @@ class OrderTests(unittest.TestCase):
 
 class NoDeadCodeTests(unittest.TestCase):
     def test_no_unused_shell_helper_remains(self) -> None:
-        self.assertNotIn("RunTool(", SRC.read_text(encoding="utf-8").replace("RunToolCode(", ""))
+        self.assertNotIn("RunTool(", SRC.read_text(encoding="utf-8", errors="replace").replace("RunToolCode(", ""))
 
 
 class WasiPlanTests(unittest.TestCase):

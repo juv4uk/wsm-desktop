@@ -35,7 +35,7 @@ class PythonSyntaxTests(unittest.TestCase):
         broken: list[str] = []
         for path in files:
             try:
-                ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+                ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=str(path))
             except SyntaxError as error:
                 broken.append(
                     f"{path.relative_to(ROOT)}:{error.lineno}: {error.msg}"

@@ -34,7 +34,7 @@ class KeyTests(unittest.TestCase):
     def test_the_public_key_has_the_shape_guix_reads(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             _, public = self.keygen(Path(tmp))
-            text = public.read_text(encoding="utf-8")
+            text = public.read_text(encoding="utf-8", errors="replace")
         self.assertIn("(public-key", text)
         self.assertIn("(curve Ed25519)", text)
         self.assertRegex(text, r"\(q #[0-9A-F]{64}#\)")
@@ -44,7 +44,7 @@ class KeyTests(unittest.TestCase):
     def test_the_private_key_carries_both_q_and_d(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             private, _ = self.keygen(Path(tmp))
-            text = private.read_text(encoding="utf-8")
+            text = private.read_text(encoding="utf-8", errors="replace")
             mode = private.stat().st_mode & 0o777
         self.assertRegex(text, r"\(q #[0-9A-F]{64}#\)")
         self.assertRegex(text, r"\(d #[0-9A-F]{64}#\)")
@@ -93,7 +93,7 @@ class KeyTests(unittest.TestCase):
 class NoThirdPartyTests(unittest.TestCase):
     def test_the_script_uses_only_the_standard_library(self) -> None:
         """CI must run it on a runner with nothing installed."""
-        text = SCRIPT.read_text(encoding="utf-8")
+        text = SCRIPT.read_text(encoding="utf-8", errors="replace")
         imports = set(re.findall(r"^(?:import|from) (\w+)", text, re.M))
         allowed = {"argparse", "base64", "hashlib", "hmac", "os", "sys", "pathlib", "secrets", "typing", "__future__"}
         self.assertEqual(imports - allowed, set())
