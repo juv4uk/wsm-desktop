@@ -3,20 +3,20 @@
 # (parse) і образ ELF64 (codegen). Числа лише зростають; зменшення блокує
 # kistochka-selftest. Підняти межу можна тим самим PR, що й додав модуль.
 #
-# 2026-12-19: перший замір - 15 власних модулів.
-#   parse 14/15 (відмова: kistochka_koi8u_literals.pas, рядок 68 - `with`)
-#   codegen 6/15, після злиття кваліфікованих глобальних - 7/15
-#   (kistochka_codegen.pas проходить; лишилися самотести й звіти)
-parse=14
+# 2026-12-19: 16 файлів (15 .pas + kistochka.lpr).
+#   parse 15/16 - відмова лише в kistochka_koi8u_literals.pas (рядок 68, `with`)
+#   codegen 7/16 - усі юніти замикання проходять; драйвер і самотести ні
+#   driver 0/1 - драйвер не збирається: ceUnsupported, байт 2648,
+#     InputFile: File у kistochka.lpr (файловий RTL)
+driver=0
+parse=15
 codegen=7
 #
-# Замикання uses від kistochka.lpr: саме ці модулі - стіна самозбірки,
-# решта (самотести, звіти) показується окремо й на межу не впливає.
+# Замикання uses від kistochka.lpr (обчислено з самого файла): саме ці
+# модулі - стіна самозбірки, решта (самотести, звіти) показується окремо.
+# driver - чи збирає Кісточка власний драйвер (0/1); це головна міра.
 core=kistochka_ast.pas
 core=kistochka_lexer.pas
 core=kistochka_parser.pas
 core=kistochka_codegen.pas
-core=kistochka_symbols.pas
-core=kistochka_resolver.pas
 core=kistochka_expression_parser.pas
-core=kistochka_koi8u_literals.pas
