@@ -35,8 +35,33 @@ skipped=0
 tmp=$(mktemp)
 trap 'rm -f "$tmp" "$tmp.map" "$tmp.raw"' EXIT
 
+# Межі, які НЕ перекодовуємо (див. docs/encoding/ENCODING-STANDARD.md):
+#   .github/** і *.json - GitHub не запускає перевірок із KOI8-U-воркфлоу;
+#   LICENSE*/LICENSES/** - канонічний текст ліцензії, чіпати не можна;
+#   сам конвертер - він описує UTF-8-шаблони, у KOI8-U їх не виразити;
+#   проєкція ALGO, латинка, генератор uk-ide, шрифтове дослідження й два
+#   вектори codegen - вони за задумом читають UTF-8.
+skip_path() {
+  case "$1" in
+    .github/*|*.json) return 0 ;;
+    LICENSE*|LICENSES/*) return 0 ;;
+    scripts/koi8u-convert.sh) return 0 ;;
+    tools/pascal/wsm_pascal_ua*.pas) return 0 ;;
+    tools/pascal/wsm_latynka.pas|tools/pascal/latunka*.pas) return 0 ;;
+    tools/pascal/wsm_gen_uk_ide.pas) return 0 ;;
+    tools/pascal/wsm_fpc_diagnostics_selftest.pas) return 0 ;;
+    ui/fonts/studies/*) return 0 ;;
+    tools/pascal/kistochka/compat/codegen/kernel_for_global_counter.pas) return 0 ;;
+    tools/pascal/kistochka/compat/codegen/kernel_shortstring_copy.pas) return 0 ;;
+  esac
+  return 1
+}
+
 for f in $files; do
   [ -f "$f" ] || continue
+  if skip_path "$f"; then
+    continue
+  fi
   # Уже KOI8-U або двійкове: не читається як UTF-8 — не чіпаємо.
   if ! iconv -f UTF-8 -t UTF-8 "$f" >/dev/null 2>&1; then
     continue
