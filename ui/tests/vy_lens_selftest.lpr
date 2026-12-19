@@ -69,4 +69,7 @@ begin
 
   if Failures > 0 then begin WriteLn('збо╖в: ', Failures); Halt(1); end;
   WriteLn('vy_lens: ус╕ перев╕рки пройдено');
+  { Машинний маркер латиницею: воркфлоу лиша╓ться UTF-8, а вив╕д
+    програми - KOI8-U, тому grep за укра╖нським рядком не зб╕га╓ться. }
+  WriteLn('vy_lens: SELFTEST-PASS');
 end.
