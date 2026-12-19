@@ -23,6 +23,11 @@ function Koi8UToUnicode(B: LongInt): LongInt;
 { Зворотне: код-пункт -> байт KOI8-U. Потр╕бне там, де кл╕тинка
   екрана трима╓ код-пункт, а малювати треба байтом. }
 function UnicodeToKoi8U(Cp: LongInt): Byte;
+{ Один байт KOI8-U як рядок ╕з кодовою стор╕нкою 0 (сир╕ байти).
+  Потр╕бно там, де рядок збирають для малювання: Chr() в╕дда╓ рядок
+  ╕з системною кодовою стор╕нкою, ╕ диспетчер у NextCodePoint читав би
+  його як UTF-8. }
+function Koi8uChar(Cp: LongInt): string;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
 { ╢ ли в шрифт╕ ця л╕тера. }
@@ -130,6 +135,16 @@ begin
     if LongInt(Koi8UHigh[I]) = Cp then
       Exit(Byte(I + $80));
   Result := Ord('?');
+end;
+
+function Koi8uChar(Cp: LongInt): string;
+var
+  B: Byte;
+begin
+  B := UnicodeToKoi8U(Cp);
+  SetLength(Result, 1);
+  Result[1] := AnsiChar(B);
+  SetCodePage(RawByteString(Result), 0, False);
 end;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
