@@ -1,0 +1,20 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Рядковий літерал у `var ShortString` — відмова.
+  const-параметр літерал тепер приймає (kernel_const_shortstring_arg), і
+  фікстура тримає межу: у `var` літерал не проходить, бо запис у сталу в
+  пулі — це відмова ядра (сегмент PF_R|PF_X), а не тихе псування.
+  FPC цю програму теж не приймає — «Got "Constant String" expected
+  "ShortString"», — але перевірка тут одна: Кісточка мусить відмовити сама,
+  на своєму боці, з кодом, а не впасти в генераторі. }
+{$mode objfpc}{$H-}
+program refuse_shortstring_literal_to_var;
+
+procedure Touch(var Message: ShortString);
+begin
+  Message := 'changed';
+end;
+
+begin
+  Touch('literal');
+  Halt(0);
+end.
