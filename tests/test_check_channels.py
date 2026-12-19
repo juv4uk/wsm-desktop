@@ -12,6 +12,17 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -279,7 +290,7 @@ class LockSelectionTests(unittest.TestCase):
         self.assertIn("compatibility.lock.scm", stderr.getvalue())
 
     def test_makefile_checks_compatibility_only_when_its_own_lock_exists(self) -> None:
-        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        makefile = _wsm_text((ROOT / "Makefile"))
         target = makefile.split("check-channels:", 1)[1].split("\n\n", 1)[0]
         self.assertIn("--policy free --lock channels.lock.scm", target)
         self.assertIn("if test -f channels/compatibility.lock.scm", target)

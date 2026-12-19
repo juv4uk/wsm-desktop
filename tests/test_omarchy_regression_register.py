@@ -20,6 +20,17 @@ import re
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "docs" / "LESSONS-FROM-OMARCHY.md"
 
@@ -51,7 +62,7 @@ def register_rows(text: str) -> list[list[str]]:
 
 class OmarchyRegisterTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = REGISTER.read_text(encoding="utf-8")
+        self.text = _wsm_text(REGISTER)
         self.rows = register_rows(self.text)
 
     def test_register_exists_and_is_not_empty(self) -> None:
@@ -80,7 +91,7 @@ class OmarchyRegisterTest(unittest.TestCase):
             for match in matches:
                 path = ROOT / match.group("path")
                 self.assertTrue(path.exists(), f"{row[0]}: missing file {path}")
-                source = path.read_text(encoding="utf-8")
+                source = _wsm_text(path)
                 self.assertIn(
                     f"def {match.group('method')}(",
                     source,
@@ -216,7 +227,7 @@ class RegisterCensusTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = REGISTER.read_text(encoding="utf-8")
+        cls.text = _wsm_text(REGISTER)
         cls.counts = {}
         for status in ("covered", "partial", "not-covered", "out-of-scope"):
             cls.counts[status] = 0

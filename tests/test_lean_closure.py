@@ -10,13 +10,24 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 
 
 class LeanClosureTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = PACKAGE.read_text(encoding="utf-8")
+        self.text = _wsm_text(PACKAGE)
 
     def test_compatibility_package_builds_native_pascal_tools(self) -> None:
         self.assertIn("(gnu packages pascal)", self.text)
