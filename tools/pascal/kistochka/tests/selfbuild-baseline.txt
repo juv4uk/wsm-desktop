@@ -3,11 +3,12 @@
 # (parse) і образ ELF64 (codegen). Числа лише зростають; зменшення блокує
 # kistochka-selftest. Підняти межу можна тим самим PR, що й додав модуль.
 #
-# 2026-12-19: 16 файлів (15 .pas + kistochka.lpr).
+# 2026-12-19 після #2733: 16 файлів (15 .pas + kistochka.lpr).
 #   parse 15/16 - відмова лише в kistochka_koi8u_literals.pas (рядок 68, `with`)
 #   codegen 7/16 - усі юніти замикання проходять; драйвер і самотести ні
-#   driver 0/1 - драйвер не збирається: ceUnsupported, байт 2648,
-#     InputFile: File у kistochka.lpr (файловий RTL)
+#   driver 0/1 - файловий RTL усунуто; наступна стіна: ceUnknownName,
+#     байт 5124, kistochka.lpr(134,16): виклик Write('akProgram') у WriteNodeKind.
+#     Потрібна підтримка вбудованого Write в кодогенераторі.
 driver=0
 parse=15
 codegen=7

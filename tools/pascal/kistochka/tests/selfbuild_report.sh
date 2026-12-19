@@ -24,6 +24,15 @@ set -eu
 
 report=${1:-}
 kistochka=${2:-}
+if [ -z "$kistochka" ] || [ ! -x "$kistochka" ]; then
+  echo "SKIP: немає зібраної Кісточки ($kistochka)"
+  kistochka=""
+else
+  case "$kistochka" in
+    /*) ;;
+    *) kistochka="$(CDPATH= cd -- "$(dirname -- "$kistochka")" && pwd)/$(basename -- "$kistochka")" ;;
+  esac
+fi
 if [ -z "$report" ] || [ ! -x "$report" ]; then
   echo "SKIP: немає зібраного kistochka-kernel-report ($report)"
   exit 0
@@ -62,7 +71,7 @@ fi
 driver_ok=0
 if [ -n "$kistochka" ] && [ -x "$kistochka" ] && [ -f "$dir/kistochka.lpr" ]; then
   out=$(mktemp)
-  if ( cd "$dir" && "$kistochka" -o "$out.bin" -Fu . kistochka.lpr >"$out" 2>&1 ); then
+  if ( cd "$dir" && "$kistochka" --diag -o "$out.bin" -Fu . kistochka.lpr >"$out" 2>&1 ); then
     driver_ok=1
     echo "== Самозбірка драйвера =="
     echo "  ЗІБРАНО: Кісточка зібрала kistochka.lpr"
