@@ -43,6 +43,25 @@ var
   DepFailedName: string;
   DepFailedLine: LongInt;
   Files: TStringList;
+  { Межі на цей прогін. Корпус ядра і власні модулі Кісточки мають різні
+    межі, тож виклик задає їх змінними середовища, а не перезбиранням. }
+  MinParse, MinCodegen: LongInt;
+
+{ Межа зі змінної середовища: порожньо - лишити усталену, '-' - вимкнути
+  перевірку (серія самозбору міряє рух, а не абсолютну межу). }
+function FloorFromEnv(const Name: string; Default: LongInt): LongInt;
+var
+  Raw: string;
+  Value, Code: LongInt;
+begin
+  Result := Default;
+  Raw := Trim(GetEnvironmentVariable(Name));
+  if Raw = '' then Exit;
+  if Raw = '-' then Exit(-1);
+  Val(Raw, Value, Code);
+  if (Code = 0) and (Value >= 0) then
+    Result := Value;
+end;
 
 function CodeErrorName(Code: TCodeError): ShortString;
 begin
@@ -358,7 +377,10 @@ begin
   WriteLn(Format('KISTOCHKA_KERNEL_COVERAGE parse=%d/%d codegen=%d/%d',
     [ParseOk, ParseOk + ParseBad, CodegenOk, ParseOk + ParseBad]));
 
-  if (ParseOk < MinimumParsed) or (CodegenOk < MinimumCodegen) then
+  MinParse := FloorFromEnv('KISTOCHKA_COVERAGE_MIN_PARSE', MinimumParsed);
+  MinCodegen := FloorFromEnv('KISTOCHKA_COVERAGE_MIN_CODEGEN', MinimumCodegen);
+  if ((MinParse >= 0) and (ParseOk < MinParse)) or
+     ((MinCodegen >= 0) and (CodegenOk < MinCodegen)) then
   begin
     WriteLn(StdErr, 'Kistochka kernel coverage fell below the accepted floor');
     Halt(1);
