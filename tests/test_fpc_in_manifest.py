@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The FPC readers must be in the published pack, and the Python payload must not."""
 

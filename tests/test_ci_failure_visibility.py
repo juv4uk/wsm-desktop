@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Policy tests for trusted failure reporting in GitHub Actions workflows."""
 

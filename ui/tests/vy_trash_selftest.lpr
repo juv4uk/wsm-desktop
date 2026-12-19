@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ я│п╪я√я┌п╫п╦п╨п╟: п©п╩п╟п╫ я│п©п╬я─п╬п╤п╫п╣п╫п╫я▐, п╪п╣п╤я√, п╥п╟я┘п╦я│я┌ я┴п╬п╧п╫п╬ п╡п╦п╢п╟п╩п╣п╫п╬пЁп╬, я─я┐я┤п╫п╣
-  я│п©п╬я─п╬п╤п╫п╣п╫п╫я▐ п╧ п╪я√я│я├п╣ п©я√п╢ п╨п╬п©я√я▌.
+{ Самотест см╕тника: план спорожнення, меж╕, захист щойно видаленого, ручне
+  спорожнення й м╕сце п╕д коп╕ю.
 
-  п≈п╟п©я┐я│п╨: vy_trash_selftest --selftest }
+  Запуск: vy_trash_selftest --selftest }
 program vy_trash_selftest;
 
 {$mode objfpc}{$H+}
@@ -11,7 +11,7 @@ uses
   SysUtils, vy_fm, vy_trash;
 
 type
-  { п║п╦я│я┌п╣п╪п╟ п╥ п╨п╣я─п╬п╡п╟п╫п╦п╪ п╡я√п╩я▄п╫п╦п╪ п╪я√я│я├п╣п╪. }
+  { Система з керованим в╕льним м╕сцем. }
   TSizedFs = class(TMemFs)
   public
     Space: Int64;
@@ -32,7 +32,7 @@ function TSizedFs.Remove(const P: string): Boolean;
 var
   Size: Int64;
 begin
-  Size := TreeBytes(Self, P);          { п╡я√п╩я▄п╫п╣ п╪я√я│я├п╣ я─п╬я│я┌п╣ п╫п╟ я─п╬п╥п╪я√я─ п©я─п╦п╠я─п╟п╫п╬пЁп╬ }
+  Size := TreeBytes(Self, P);          { в╕льне м╕сце росте на розм╕р прибраного }
   Result := inherited Remove(P);
   if Result and (Space >= 0) then
     Space := Space + Size;
@@ -58,9 +58,9 @@ begin
   Result.More := False;
   for I := 0 to High(Sizes) do
   begin
-    Result.E[I].Path := '/п п╬я┬п╦п╨/' + IntToStr(I);
+    Result.E[I].Path := '/Кошик/' + IntToStr(I);
     Result.E[I].Bytes := Sizes[I];
-    Result.E[I].Seq := I + 1;      { 0 п╫п╟п╧я│я┌п╟я─я√я┬п╦п╧ }
+    Result.E[I].Seq := I + 1;      { 0 найстар╕ший }
     Result.E[I].Purge := False;
   end;
 end;
@@ -78,58 +78,58 @@ var
   P: TTrashPolicy;
 begin
   TrashPolicyDefault(P);
-  Check('я┌п╦п©п╬п╡п╟ п©п╬п╩я√я┌п╦п╨п╟: п╨п╬п╩п╦ п╠я─п╟п╨я┐я■ п╪я√я│я├я▐', P.Mode = tpWhenFull);
+  Check('типова пол╕тика: коли браку╓ м╕сця', P.Mode = tpWhenFull);
 
   L := MakeList([10, 20, 30, 40]);
-  Check('п╨п╬п╩п╦ п╠я─п╟п╨я┐я■: п╪я√я│я├я▐ п╢п╬я│п╦я┌я▄ Б─■ п╫я√я┤п╬пЁп╬ п╫п╣ я┤я√п©п╟я■п╪п╬',
+  Check('коли браку╓: м╕сця досить - н╕чого не ч╕па╓мо',
     TrashPlan(Policy(tpWhenFull, 0, 0), L, 50, 100, 0) and
     (not L.E[0].Purge) and (not L.E[3].Purge));
-  Check('п╨п╬п╩п╦ п╠я─п╟п╨я┐я■: п╫п╣п╡я√п╢п╬п╪п╣ п╡я√п╩я▄п╫п╣ Б─■ п╫я√я┤п╬пЁп╬ п╫п╣ я┤я√п©п╟я■п╪п╬',
+  Check('коли браку╓: нев╕доме в╕льне - н╕чого не ч╕па╓мо',
     TrashPlan(Policy(tpWhenFull, 0, 0), L, 500, -1, 0) and (not L.E[0].Purge));
 
   L := MakeList([10, 20, 30, 40]);
-  Check('п╨п╬п╩п╦ п╠я─п╟п╨я┐я■: п╪п╣я┌я┐ п╢п╬я│я▐пЁп╫я┐я┌п╬',
+  Check('коли браку╓: мету досягнуто',
     TrashPlan(Policy(tpWhenFull, 0, 0), L, 100, 70, 0));
-  Check('п╨п╬п╩п╦ п╠я─п╟п╨я┐я■: п╫п╟п╧я│я┌п╟я─я√я┬я√, я√ я─я√п╡п╫п╬ я│я┌я√п╩я▄п╨п╦, я│п╨я√п╩я▄п╨п╦ я┌я─п╣п╠п╟',
+  Check('коли браку╓: найстар╕ш╕, ╕ р╕вно ст╕льки, ск╕льки треба',
     L.E[0].Purge and L.E[1].Purge and (not L.E[2].Purge) and (not L.E[3].Purge));
 
   L := MakeList([10, 20]);
-  Check('п╨п╬п╩п╦ п╠я─п╟п╨я┐я■: я┐я│я▄п╬пЁп╬ я│п╪я√я┌п╫п╦п╨п╟ п╪п╟п╩п╬ Б─■ п╡я√п╢п╪п╬п╡п╟',
+  Check('коли браку╓: усього см╕тника мало - в╕дмова',
     not TrashPlan(Policy(tpWhenFull, 0, 0), L, 1000, 0, 0));
-  Check('...п╟п╩п╣ п╡я│п╣ п╢п╬п╥п╡п╬п╩п╣п╫п╣ п©п╬п╥п╫п╟я┤п╣п╫п╬', L.E[0].Purge and L.E[1].Purge);
+  Check('...але все дозволене позначено', L.E[0].Purge and L.E[1].Purge);
 
   L := MakeList([10, 20, 30]);
-  Check('п╥п╟я┘п╦я┴п╣п╫п╣ п╫п╣ я┤я√п©п╟я■я┌я▄я│я▐, п╫п╟п╡я√я┌я▄ п╨п╬п╩п╦ п╪п╣я┌п╦ п╫п╣ п╢п╬я│я▐пЁп╫я┐я┌п╬',
+  Check('захищене не ч╕па╓ться, нав╕ть коли мети не досягнуто',
     (not TrashPlan(Policy(tpWhenFull, 0, 0), L, 1000, 0, 2)) and
     L.E[0].Purge and (not L.E[1].Purge) and (not L.E[2].Purge));
 
   L := MakeList([10, 20, 30]);
-  Check('я─п╣п╤п╦п╪ б╚п╫я√п╨п╬п╩п╦б╩: п╫я√я┤п╬пЁп╬ п╫п╣ п©п╬п╥п╫п╟я┤п╟я■',
+  Check('режим н╕коли: н╕чого не познача╓',
     (not TrashPlan(Policy(tpKeep, 0, 0), L, 100, 0, 0)) and (not L.E[0].Purge));
-  Check('я─п╣п╤п╦п╪ б╚п╫я√п╨п╬п╩п╦б╩: п╪я√я│я├я▐ п╢п╬я│п╦я┌я▄ Б─■ Ok',
+  Check('режим н╕коли: м╕сця досить - Ok',
     TrashPlan(Policy(tpKeep, 0, 0), L, 100, 100, 0));
 
   L := MakeList([10, 20, 30, 40]);
-  Check('п╪п╣п╤п╟ п╥п╟ п╬п╠я│я▐пЁп╬п╪ 60: п©я─п╦п╠я─п╟п╫п╬ я┌я─п╦ п╫п╟п╧я│я┌п╟я─я√я┬я√ (я│я┌п╟п╩п╬ 40)',
+  Check('межа за обсягом 60: прибрано три найстар╕ш╕ (стало 40)',
     TrashPlan(Policy(tpLimit, 60, 0), L, 0, -1, 0) and L.E[0].Purge and
     L.E[1].Purge and L.E[2].Purge and (not L.E[3].Purge));
   L := MakeList([10, 20, 30, 40]);
-  Check('п╪п╣п╤п╟ п╥п╟ я┤п╦я│п╩п╬п╪ 3: п©я─п╦п╠п╦я─п╟я■ п╬п╢п╫п╣ п╫п╟п╧я│я┌п╟я─я√я┬п╣',
+  Check('межа за числом 3: прибира╓ одне найстар╕ше',
     TrashPlan(Policy(tpLimit, 0, 3), L, 0, -1, 0) and L.E[0].Purge and
     (not L.E[1].Purge));
   L := MakeList([10, 20, 30, 40]);
-  Check('п╪п╣п╤я√ п╡ п©п╬я─я▐п╢п╨я┐: п╫я√я┤п╬пЁп╬ п╫п╣ п©я─п╦п╠п╦я─п╟я■',
+  Check('меж╕ в порядку: н╕чого не прибира╓',
     TrashPlan(Policy(tpLimit, 1000, 10), L, 0, -1, 0) and (not L.E[0].Purge));
   L := MakeList([10, 20, 30, 40]);
-  Check('п╪п╣п╤п╟ 5 п╠п╟п╧я┌я√п╡, п╟п╩п╣ п╫п╬п╡п╣ п╥п╟я┘п╦я┴п╣п╫п╣: п╪п╣п╤я┐ п╫п╣ п╢п╬я│я▐пЁп╫я┐я┌п╬, п╫п╬п╡п╣ я├я√п╩п╣',
+  Check('межа 5 байт╕в, але нове захищене: межу не досягнуто, нове ц╕ле',
     (not TrashPlan(Policy(tpLimit, 5, 0), L, 0, -1, 4)) and
     L.E[0].Purge and L.E[1].Purge and L.E[2].Purge and (not L.E[3].Purge));
 
-  { п²п╣п╡я√п╢п╬п╪я√ Seq (0) Б─■ п╫п╟п╧я│я┌п╟я─я√я┬я√. }
+  { Нев╕дом╕ Seq (0) - найстар╕ш╕. }
   L := MakeList([10, 20, 30]);
   L.E[2].Seq := 0;
   TrashPlan(Policy(tpLimit, 0, 2), L, 0, -1, 0);
-  Check('п©я─п╣п╢п╪п╣я┌ п╠п╣п╥ п╫п╬п╪п╣я─п╟ п╡п╡п╟п╤п╟я■я┌я▄я│я▐ п╫п╟п╧я│я┌п╟я─я√я┬п╦п╪', L.E[2].Purge and
+  Check('предмет без номера вважа╓ться найстар╕шим', L.E[2].Purge and
     (not L.E[0].Purge));
 end;
 
@@ -142,30 +142,30 @@ var
 begin
   Fs := TSizedFs.Create;
   Fs.Space := -1;
-  Fs.AddDir('/п п╬я┬п╦п╨');
-  Fs.AddFile('/п п╬я┬п╦п╨/a', 100);
-  Fs.AddDir('/п п╬я┬п╦п╨/d');
-  Fs.AddFile('/п п╬я┬п╦п╨/d/x', 40);
-  Fs.AddFile('/п п╬я┬п╦п╨/d/y', 60);
-  Check('я─п╬п╥п╪я√я─ п╢п╣я─п╣п╡п╟: п╨п╟я┌п╟п╩п╬пЁ я─п╟я┘я┐я■я┌я▄я│я▐ п╥ п╡п╪я√я│я┌п╬п╪',
-    TreeBytes(Fs, '/п п╬я┬п╦п╨/d') = 100);
-  Check('я─п╬п╥п╪я√я─ я└п╟п╧п╩п╟ п╠п╣я─п╣я┌я▄я│я▐ п╥ п╠п╟я┌я▄п╨п╟', TreeBytes(Fs, '/п п╬я┬п╦п╨/a') = 100);
-  Check('я│п╨п╟п╫я┐п╡п╟п╫п╫я▐ я│п╪я√я┌п╫п╦п╨п╟', TrashScan(Fs, '/п п╬я┬п╦п╨', L) and (L.N = 2) and
+  Fs.AddDir('/Кошик');
+  Fs.AddFile('/Кошик/a', 100);
+  Fs.AddDir('/Кошик/d');
+  Fs.AddFile('/Кошик/d/x', 40);
+  Fs.AddFile('/Кошик/d/y', 60);
+  Check('розм╕р дерева: каталог раху╓ться з вм╕стом',
+    TreeBytes(Fs, '/Кошик/d') = 100);
+  Check('розм╕р файла береться з батька', TreeBytes(Fs, '/Кошик/a') = 100);
+  Check('сканування см╕тника', TrashScan(Fs, '/Кошик', L) and (L.N = 2) and
     (TrashBytes(L) = 200));
-  Check('п╫п╣п╪п╟ я│п╪я√я┌п╫п╦п╨п╟ Б─■ False', not TrashScan(Fs, '/п╫п╣п╪п╟', L));
+  Check('нема см╕тника - False', not TrashScan(Fs, '/нема', L));
 
-  TrashScan(Fs, '/п п╬я┬п╦п╨', L);
+  TrashScan(Fs, '/Кошик', L);
   L.E[0].Purge := True;
   L.E[1].Purge := True;
   N := TrashPurge(Fs, L, Freed, Failed);
-  Check('п╡п╦п╨п╬п╫п╟п╫п╫я▐: я┐я│п╣ п©я─п╦п╠я─п╟п╫п╬ я─п╟п╥п╬п╪ п╥ п╡п╪я√я│я┌п╬п╪ п╨п╟я┌п╟п╩п╬пЁя┐',
+  Check('виконання: усе прибрано разом з вм╕стом каталогу',
     (N = 2) and (Freed = 200) and (Failed = 0) and
-    (not Fs.Exists('/п п╬я┬п╦п╨/d/x')) and (not Fs.Exists('/п п╬я┬п╦п╨/a')));
-  Check('я│п╟п╪ я│п╪я√я┌п╫п╦п╨ п╩п╦я┬п╟я■я┌я▄я│я▐', Fs.Exists('/п п╬я┬п╦п╨'));
+    (not Fs.Exists('/Кошик/d/x')) and (not Fs.Exists('/Кошик/a')));
+  Check('сам см╕тник лиша╓ться', Fs.Exists('/Кошик'));
 
-  Fs.AddFile('/п п╬я┬п╦п╨/q', 5);
-  Check('я─я┐я┤п╫п╣ я│п©п╬я─п╬п╤п╫п╣п╫п╫я▐', (TrashEmpty(Fs, '/п п╬я┬п╦п╨', Freed, Failed) = 1) and
-    (Freed = 5) and (not Fs.Exists('/п п╬я┬п╦п╨/q')));
+  Fs.AddFile('/Кошик/q', 5);
+  Check('ручне спорожнення', (TrashEmpty(Fs, '/Кошик', Freed, Failed) = 1) and
+    (Freed = 5) and (not Fs.Exists('/Кошик/q')));
   Fs.Space := -1;
 end;
 
@@ -187,90 +187,90 @@ var
 begin
   Fs := TSizedFs.Create;
   Fs.Space := -1;
-  Fs.AddDir('/п■п╬п╨');
-  Fs.AddFile('/п■п╬п╨/a', 100);
-  Fs.AddFile('/п■п╬п╨/b', 100);
-  Fs.AddFile('/п■п╬п╨/c', 100);
-  Fs.AddDir('/п я┐п╢п╦');
+  Fs.AddDir('/Док');
+  Fs.AddFile('/Док/a', 100);
+  Fs.AddFile('/Док/b', 100);
+  Fs.AddFile('/Док/c', 100);
+  Fs.AddDir('/Куди');
   C := TCommander.Create(Fs);
-  C.GoTo_(0, '/п■п╬п╨');
-  C.GoTo_(1, '/п я┐п╢п╦');
+  C.GoTo_(0, '/Док');
+  C.GoTo_(1, '/Куди');
   C.Active := 0;
 
-  { п°п╣п╤п╟ п╥п╟ я┤п╦я│п╩п╬п╪: я┐ я│п╪я√я┌п╫п╦п╨я┐ п╫п╣ п╠я√п╩я▄я┬п╣ п╢п╡п╬я┘, п╫п╟п╧я│я┌п╟я─я√я┬п╣ п╧п╢п╣ п©п╣я─я┬п╦п╪. }
+  { Межа за числом: у см╕тнику не б╕льше двох, найстар╕ше йде першим. }
   C.TrashMode := Ord(tpLimit);
   C.TrashMaxMB := 0;
   C.TrashMaxItems := 2;
   C.Panel[0].Cursor := 1;
   C.RequestDelete; C.Confirm;           { a }
-  C.GoTo_(0, '/п■п╬п╨');
+  C.GoTo_(0, '/Док');
   C.Panel[0].Cursor := 1;
   C.RequestDelete; C.Confirm;           { b }
-  C.GoTo_(0, '/п■п╬п╨');
+  C.GoTo_(0, '/Док');
   C.Panel[0].Cursor := 1;
-  C.RequestDelete; C.Confirm;           { c: п©п╣я─п╣п╡п╦я┴я┐я■ п╪п╣п╤я┐ }
-  Check('п╪п╣п╤п╟ 2 п©я─п╣п╢п╪п╣я┌п╦: п╫п╟п╧я│я┌п╟я─я√я┬п╣ п©я─п╦п╠я─п╟п╫п╬',
-    (not Fs.Exists('/п п╬я┬п╦п╨/a')) and Fs.Exists('/п п╬я┬п╦п╨/b') and
-    Fs.Exists('/п п╬я┬п╦п╨/c'));
-  Check('я┴п╬п╧п╫п╬ п╡п╦п╢п╟п╩п╣п╫п╣ п╩п╣п╤п╦я┌я▄ я┐ я│п╪я√я┌п╫п╦п╨я┐ (п╪п╬п╤п╫п╟ я│п╨п╟я│я┐п╡п╟я┌п╦)',
-    Fs.Exists('/п п╬я┬п╦п╨/c') and (C.LastPurged = 1));
-  Check('б╚п║п╨п╟я│я┐п╡п╟я┌п╦б╩ п©п╬п╡п╣я─я┌п╟я■ я┴п╬п╧п╫п╬ п╡п╦п╢п╟п╩п╣п╫п╣', C.Undo and Fs.Exists('/п■п╬п╨/c'));
+  C.RequestDelete; C.Confirm;           { c: перевищу╓ межу }
+  Check('межа 2 предмети: найстар╕ше прибрано',
+    (not Fs.Exists('/Кошик/a')) and Fs.Exists('/Кошик/b') and
+    Fs.Exists('/Кошик/c'));
+  Check('щойно видалене лежить у см╕тнику (можна скасувати)',
+    Fs.Exists('/Кошик/c') and (C.LastPurged = 1));
+  Check('Скасувати поверта╓ щойно видалене', C.Undo and Fs.Exists('/Док/c'));
 
-  { п═я┐я┤п╫п╣ я│п©п╬я─п╬п╤п╫п╣п╫п╫я▐. }
-  Check('п╥п╟п©п╦я┌ я│п©п╬я─п╬п╤п╫п╣п╫п╫я▐ п╠п╟я┤п╦я┌я▄ п©я─п╣п╢п╪п╣я┌п╦', C.RequestEmptyTrash and
+  { Ручне спорожнення. }
+  Check('запит спорожнення бачить предмети', C.RequestEmptyTrash and
     (C.TrashCount = 1));
-  Check('п╢п╬ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╫я√я┤п╬пЁп╬ п╫п╣ п╥п╫п╦п╨п╩п╬', Fs.Exists('/п п╬я┬п╦п╨/b'));
+  Check('до п╕дтвердження н╕чого не зникло', Fs.Exists('/Кошик/b'));
   C.Cancel;
-  Check('я│п╨п╟я│п╬п╡п╟п╫п╦п╧ п╥п╟п©п╦я┌ п╫я√я┤п╬пЁп╬ п╫п╣ п╩п╦я┬п╟я■', Fs.Exists('/п п╬я┬п╦п╨/b') and
+  Check('скасований запит н╕чого не лиша╓', Fs.Exists('/Кошик/b') and
     (C.Pend.Kind = opNone));
   C.RequestEmptyTrash;
   C.Confirm;
-  Check('п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╣ я│п©п╬я─п╬п╤п╫п╣п╫п╫я▐ п©я─п╦п╠п╦я─п╟я■ п╡я│п╣', (not Fs.Exists('/п п╬я┬п╦п╨/b')) and
+  Check('п╕дтверджене спорожнення прибира╓ все', (not Fs.Exists('/Кошик/b')) and
     (C.LastDone = 1));
-  Check('п©п╬я─п╬п╤п╫я√п╧ я│п╪я√я┌п╫п╦п╨ п╫п╣ п©я─п╬п©п╬п╫я┐я■ я│п©п╬я─п╬п╤п╫п╣п╫п╫я▐', not C.RequestEmptyTrash);
-  Check('п©я√я│п╩я▐ я│п©п╬я─п╬п╤п╫п╣п╫п╫я▐ б╚п║п╨п╟я│я┐п╡п╟я┌п╦б╩ п╡п╤п╣ п╫п╣ п©п╬я│п╦п╩п╟я■я┌я▄я│я▐ п╫п╟ п╥п╫п╦п╨п╩я√',
+  Check('порожн╕й см╕тник не пропону╓ спорожнення', not C.RequestEmptyTrash);
+  Check('п╕сля спорожнення Скасувати вже не посила╓ться на зникл╕',
     not C.Undo);
 
-  { п°я√я│я├п╣ п©я√п╢ п╨п╬п©я√я▌: я│п╪я√я┌п╫п╦п╨ п╥п╡я√п╩я▄п╫я▐я■, п╨п╬п╩п╦ п╠я─п╟п╨я┐я■. }
+  { М╕сце п╕д коп╕ю: см╕тник зв╕льня╓, коли браку╓. }
   C.TrashMode := Ord(tpWhenFull);
-  Fs.AddDir('/п п╬я┬п╦п╨');
-  Fs.AddFile('/п п╬я┬п╦п╨/old1', 300);
-  Fs.AddFile('/п п╬я┬п╦п╨/old2', 300);
-  Fs.Space := 150;                        { п©п╬я┌я─я√п╠п╫п╬ 100 + 100, п╡я√п╩я▄п╫п╬ 150 }
-  Fs.AddFile('/п■п╬п╨/a', 100);
-  Fs.AddFile('/п■п╬п╨/b', 100);
-  C.GoTo_(0, '/п■п╬п╨');
-  C.GoTo_(1, '/п я┐п╢п╦');
+  Fs.AddDir('/Кошик');
+  Fs.AddFile('/Кошик/old1', 300);
+  Fs.AddFile('/Кошик/old2', 300);
+  Fs.Space := 150;                        { потр╕бно 100 + 100, в╕льно 150 }
+  Fs.AddFile('/Док/a', 100);
+  Fs.AddFile('/Док/b', 100);
+  C.GoTo_(0, '/Док');
+  C.GoTo_(1, '/Куди');
   C.Active := 0;
   MarkAll(C, 2);
-  Check('п╥п╟п©п╦я┌ п╨п╬п©я√я▌п╡п╟п╫п╫я▐ п╢п╡п╬я┘', C.RequestCopy and (C.Pend.N = 2));
+  Check('запит коп╕ювання двох', C.RequestCopy and (C.Pend.N = 2));
   C.Confirm;
-  Check('п╪я√я│я├я▐ п╫п╣ п╡п╦я│я┌п╟я┤п╟п╩п╬: я│п╪я√я┌п╫п╦п╨ п╥п╡я√п╩я▄п╫п╦п╡ я─я√п╡п╫п╬ п©п╬я┌я─я√п╠п╫п╣, п╨п╬п©я√я▌ п╥я─п╬п╠п╩п╣п╫п╬',
+  Check('м╕сця не вистачало: см╕тник зв╕льнив р╕вно потр╕бне, коп╕ю зроблено',
     (C.LastDone = 2) and (C.LastPurged = 1) and
-    (not Fs.Exists('/п п╬я┬п╦п╨/old1')) and Fs.Exists('/п п╬я┬п╦п╨/old2'));
-  Check('п╨п╬п©я√я▐ п╫п╟ п╪я√я│я├я√', Fs.Exists('/п я┐п╢п╦/a') and Fs.Exists('/п я┐п╢п╦/b'));
+    (not Fs.Exists('/Кошик/old1')) and Fs.Exists('/Кошик/old2'));
+  Check('коп╕я на м╕сц╕', Fs.Exists('/Куди/a') and Fs.Exists('/Куди/b'));
 
-  { п═п╣п╤п╦п╪ б╚п╩п╦я┬п╣ п╡я─я┐я┤п╫я┐б╩: п╠я─п╟п╨я┐я■ п╪я√я│я├я▐ Б─■ п╡я√п╢п╪п╬п╡п╟, я│п╪я√я┌п╫п╦п╨ п╫п╣ я┤я√п©п╟я■п╪п╬. }
+  { Режим лише вручну: браку╓ м╕сця - в╕дмова, см╕тник не ч╕па╓мо. }
   C.TrashMode := Ord(tpKeep);
   Fs.Space := 10;
-  C.GoTo_(0, '/п■п╬п╨');
+  C.GoTo_(0, '/Док');
   C.Active := 0;
-  C.Panel[0].Cursor := 3;                { c.: п╧п╬пЁп╬ я┴п╣ п╫п╣п╪п╟ п╡ б╚п я┐п╢п╦б╩ }
+  C.Panel[0].Cursor := 3;                { c.: його ще нема в Куди }
   C.ToggleMark(0);
   C.RequestCopy;
   C.Confirm;
-  Check('п╩п╦я┬п╣ п╡я─я┐я┤п╫я┐: п╪я√я│я├я▐ п╫п╣п╪п╟ Б─■ п╨п╬п©я√я▌п╡п╟п╫п╫я▐ п╡я√п╢я┘п╦п╩п╣п╫п╬, я│п╪я√я┌п╫п╦п╨ я├я√п╩п╦п╧',
-    (C.LastDone = 0) and Fs.Exists('/п п╬я┬п╦п╨/old2') and (C.LastPurged = 0));
+  Check('лише вручну: м╕сця нема - коп╕ювання в╕дхилено, см╕тник ц╕лий',
+    (C.LastDone = 0) and Fs.Exists('/Кошик/old2') and (C.LastPurged = 0));
   C.Free;
   Fs.Free;
 end;
 
 begin
-  WriteLn('== п║п╪я√я┌п╫п╦п╨ ==');
+  WriteLn('== См╕тник ==');
   TestPlan;
   TestFsLevel;
   TestCommander;
   WriteLn;
-  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, ', п©я─п╬п╡п╟п╩я√п╡: ', Failures);
+  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Failures);
   if Failures <> 0 then Halt(1);
 end.

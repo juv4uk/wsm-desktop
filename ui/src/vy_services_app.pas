@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п▓я√п╨п╫п╬ я│я┌п╟п╫я┐ я│п╩я┐п╤п╠. п▓п╬п╫п╬ п╫п╣ п╨п╣я─я┐я■ п╢п╣п╪п╬п╫п╬п╪: я■п╢п╦п╫п╟ п╢я√я▐ Б─■ п©п╬п╡я┌п╬я─п╫п╬ п©я─п╬я┤п╦я┌п╟я┌п╦
-  я│я┌п╟я┌я┐я│. п═п╣п╟п╩я▄п╫п╦п╧ я┌я─п╟п╫я│п©п╬я─я┌ Shepherd я√п╥п╬п╩я▄п╬п╡п╟п╫п╦п╧ я┐ vy_services_host.
+  В╕кно стану служб. Воно не керу╓ демоном: ╓дина д╕я - повторно прочитати
+  статус. Реальний транспорт Shepherd ╕зольований у vy_services_host.
 }
 unit vy_services_app;
 
@@ -79,7 +79,7 @@ begin
   HasSnapshot := False;
   if not Assigned(ReaderProc) then
   begin
-    CurrentError := 'п≈я┤п╦я┌я┐п╡п╟я┤ я│п╩я┐п╤п╠ п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬.';
+    CurrentError := 'Зчитувач служб не п╕дключено.';
     Exit(False);
   end;
   ErrorText := '';
@@ -87,13 +87,13 @@ begin
   begin
     CurrentError := Copy(ErrorText, 1, 127);
     if CurrentError = '' then
-      CurrentError := 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ я│я┌п╟п╫ я│п╩я┐п╤п╠.';
+      CurrentError := 'Не вдалося прочитати стан служб.';
     Exit(False);
   end;
   if (Fresh.Count < 0) or (Fresh.Count > ServicesItemsMax) or
      (Fresh.Total < Fresh.Count) then
   begin
-    CurrentError := 'п≈я┤п╦я┌я┐п╡п╟я┤ п©п╬п╡п╣я─п╫я┐п╡ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ п©п╣я─п╣п╩я√п╨ я│п╩я┐п╤п╠.';
+    CurrentError := 'Зчитувач повернув некоректний перел╕к служб.';
     Exit(False);
   end;
   CurrentSnapshot := Fresh;
@@ -115,8 +115,8 @@ begin
   if not ActionSourceCreate(askService, ServicesSourceId, Source, Error) or
      not ActionSourceEqual(Action.Source, Source) then
     Exit;
-  { п²п╟п╡я√я┌я▄ п©п╬п╪п╦п╩п╨п╟ я┌я─п╟п╫я│п©п╬я─я┌я┐ я■ я─п╣п╥я┐п╩я▄я┌п╟я┌п╬п╪ п╥п╟п©п╦я┌я┐: п я─п╬п╫п╟ п╪п╟я■ п╥п╟п╡п╣я─я┬п╦я┌п╦
-    п╢я√я▌, п╟ п╡я√п╨п╫п╬ Б─■ п©п╬п╨п╟п╥п╟я┌п╦ п©п╬я▐я│п╫п╣п╫п╫я▐ п╥п╟п╪я√я│я┌я▄ я│я┌п╟я─п╬пЁп╬ я│я┌п╟п╫я┐. }
+  { Нав╕ть помилка транспорту ╓ результатом запиту: Крона ма╓ завершити
+    д╕ю, а в╕кно - показати пояснення зам╕сть старого стану. }
   ServicesRefresh;
   Result := True;
 end;
@@ -124,22 +124,22 @@ end;
 function StateText(const Item: TServicesItem): string;
 begin
   if Item.Status = 'running' then
-    Result := 'п©я─п╟я├я▌я■'
+    Result := 'працю╓'
   else if Item.Status = 'starting' then
-    Result := 'я│я┌п╟я─я┌я┐я■'
+    Result := 'старту╓'
   else if Item.Status = 'stopping' then
-    Result := 'п╥я┐п©п╦п╫я▐я■я┌я▄я│я▐'
+    Result := 'зупиня╓ться'
   else if Item.Status = 'stopped' then
   begin
     if Item.Failures > 0 then
-      Result := 'п╥п╠я√п╧'
+      Result := 'зб╕й'
     else if Item.OneShot then
-      Result := 'п╡п╦п╨п╬п╫п╟п╫п╟'
+      Result := 'виконана'
     else
-      Result := 'п╥я┐п©п╦п╫п╣п╫п╟';
+      Result := 'зупинена';
   end
   else
-    Result := 'п╫п╣п╡я√п╢п╬п╪п╬';
+    Result := 'нев╕домо';
 end;
 
 procedure Draw(var G: TCellGrid);
@@ -148,21 +148,21 @@ var
   Line, Mark: string;
 begin
   GridClear(G);
-  GridText(G, 0, 0, 'п║п╩я┐п╤п╠п╦ Shepherd Б─■ п╩п╦я┬п╣ п©п╣я─п╣пЁп╩я▐п╢', 0);
+  GridText(G, 0, 0, 'Служби Shepherd - лише перегляд', 0);
   if not HasSnapshot then
   begin
     if CurrentError = '' then
-      GridText(G, 0, 2, 'п║я┌п╟п╫ я┴п╣ п╫п╣ п©я─п╬я┤п╦я┌п╟п╫п╬.', 0)
+      GridText(G, 0, 2, 'Стан ще не прочитано.', 0)
     else
     begin
-      GridText(G, 0, 2, 'п║я┌п╟п╫ я│п╩я┐п╤п╠ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧:', AttrInverse);
+      GridText(G, 0, 2, 'Стан служб недоступний:', AttrInverse);
       GridText(G, 0, 4, CurrentError, 0);
     end;
-    GridText(G, 0, 6, 'п·п╫п╬п╡я√я┌я▄ п©п╣я─п╣п╩я√п╨ я┤п╣я─п╣п╥ п╪п╣п╫я▌ б╚п║п╩я┐п╤п╠п╦б╩.', 0);
+    GridText(G, 0, 6, 'Онов╕ть перел╕к через меню Служби.', 0);
     Exit;
   end;
   if CurrentSnapshot.Count = 0 then
-    GridText(G, 0, 2, 'п║п╩я┐п╤п╠ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬.', 0);
+    GridText(G, 0, 2, 'Служб не знайдено.', 0);
   N := CurrentSnapshot.Count;
   if N > 10 then
     N := 10;
@@ -181,10 +181,10 @@ begin
     GridText(G, 0, 2 + I, Line, 0);
   end;
   if CurrentSnapshot.Total > N then
-    GridText(G, 0, 13, 'п╘п╣ п╫п╣ п©п╬п╨п╟п╥п╟п╫п╬: ' +
+    GridText(G, 0, 13, 'Ще не показано: ' +
       OsIntToStr(CurrentSnapshot.Total - N), AttrDim);
-  GridText(G, 0, 15, 'пёя│я▄п╬пЁп╬: ' + OsIntToStr(CurrentSnapshot.Total) +
-    '. п■п╬я│я┌я┐п©п╫я√ п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐ п╧ п╬п╫п╬п╡п╩п╣п╫п╫я▐.', AttrDim);
+  GridText(G, 0, 15, 'Усього: ' + OsIntToStr(CurrentSnapshot.Total) +
+    '. Доступн╕ лише читання й оновлення.', AttrDim);
 end;
 
 function ServicesRegister: LongInt;
@@ -195,14 +195,14 @@ var
 begin
   if Me >= 0 then
     Exit(Me);
-  Me := AppDefine('п║п╩я┐п╤п╠п╦', 58, 17, @Draw);
+  Me := AppDefine('Служби', 58, 17, @Draw);
   if Me < 0 then
     Exit(Me);
   if not ActionSourceCreate(askService, ServicesSourceId, Source, Error) then
     Exit(-1);
   Spec := Default(TActionSpec);
   Spec.Identifier := ServicesActionRefresh;
-  Spec.Caption := 'п·п╫п╬п╡п╦я┌п╦ я│я┌п╟п╫ я│п╩я┐п╤п╠';
+  Spec.Caption := 'Оновити стан служб';
   Spec.Availability := aaEnabled;
   Spec.Group := 'service';
   Spec.Order := 10;
@@ -212,7 +212,7 @@ begin
     Exit(-1);
   if not AppAddSource(Me, Source) then
     Exit(-1);
-  if not AppActionBind(Me, ServicesActionRefresh, 'п║п╩я┐п╤п╠п╦', nil) then
+  if not AppActionBind(Me, ServicesActionRefresh, 'Служби', nil) then
     Exit(-1);
   Result := Me;
 end;

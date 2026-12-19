@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every Scheme module under wsm/ must be loaded by the Guix evaluation test.
 

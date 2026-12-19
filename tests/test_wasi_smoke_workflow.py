@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """WASI evidence comes from the direct, pinned FPC cross-compiler workflow."""
 

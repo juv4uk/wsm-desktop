@@ -1,15 +1,15 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# п═п╟я┌я┤п╣я┌ UTF-8 я┐ я─я▐п╢п╨п╬п╡п╦я┘ п╩я√я┌п╣я─п╟п╩п╟я┘ я│п╦я│я┌п╣п╪п╫п╦я┘ п╢п╤п╣я─п╣п╩ (п╡п╨п╟п╥я√п╡п╨п╟ п╡п╩п╟я│п╫п╦п╨п╟ #2506).
+# Ратчет UTF-8 у рядкових л╕тералах системних джерел (вказ╕вка власника #2506).
 #
-# п°я√я─я▐я■ tools/encoding/koi8u_literal_audit.pas Б─■ я┌п╬п╧ я│п╟п╪п╦п╧ п╩п╣п╨я│п╣я─ п я√я│я┌п╬я┤п╨п╦,
-# я┌п╬п╤ п╨п╬п╪п╣п╫я┌п╟я─я√, п╢п╬п╨я┐п╪п╣п╫я┌п╦ п╧ п╟п©п╬я│я┌я─п╬я└п╦ п╡ я│п╩п╬п╡п╟я┘ (б╚я√п╪'я▐б╩) п╫п╣ я─п╟я┘я┐я▌я┌я▄я│я▐.
-# п▒п╟п╥п╟ Б─■ tools/encoding/koi8u-literals-baseline.txt.
+# М╕ря╓ tools/encoding/koi8u_literal_audit.pas - той самий лексер К╕сточки,
+# тож коментар╕, документи й апострофи в словах (╕м'я) не рахуються.
+# База - tools/encoding/koi8u-literals-baseline.txt.
 #
-# п÷я─п╟п╡п╦п╩п╬: п╠п╟п╥п╟ п╩п╦я┬п╣ п╥п╪п╣п╫я┬я┐я■я┌я▄я│я▐. п÷п╣я─п╣п╡п╦я┴п╣п╫п╫я▐ Б─■ п©п╬п╪п╦п╩п╨п╟. п╞п╨я┴п╬ я│я┌п╟п╩п╬ п╪п╣п╫я┬п╣,
-# я│п╨я─п╦п©я┌ п╫п╣ п╡п╟п╩п╦я┌я▄ п╥п╠я√я─п╨я┐, п╟ п©я─п╬я│п╦я┌я▄ п╥п╫п╦п╥п╦я┌п╦ п╠п╟п╥я┐, я┴п╬п╠ п╡п╬п╫п╟ п╫п╣ п╠я─п╣я┘п╟п╩п╟.
+# Правило: база лише зменшу╓ться. Перевищення - помилка. Якщо стало менше,
+# скрипт не валить зб╕рку, а просить знизити базу, щоб вона не брехала.
 #
-# п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: check-koi8u-literals.sh п╗п⌡п╞п╔_п■п·_п░пёп■п≤п╒пё [п▒п░п≈п░]
+# Використання: check-koi8u-literals.sh ШЛЯХ_ДО_АУДИТУ [БАЗА]
 set -eu
 
 audit=${1:-}
@@ -18,15 +18,15 @@ if [ -z "$baseline" ]; then
   baseline=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)/tools/encoding/koi8u-literals-baseline.txt
 fi
 
-[ -n "$audit" ] || { echo "п÷п·п°п≤п⌡п п░: п╫п╣ п╡п╨п╟п╥п╟п╫п╬ я┬п╩я▐я┘ п╢п╬ kistochka-koi8u-literals" >&2; exit 2; }
-[ -x "$audit" ] || { echo "п÷п·п°п≤п⌡п п░: п╫п╣п╪п╟я■ п╥я√п╠я─п╟п╫п╬пЁп╬ п╟я┐п╢п╦я┌я┐ ($audit)" >&2; exit 2; }
-[ -s "$baseline" ] || { echo "п÷п·п°п≤п⌡п п░: п╫п╣п╪п╟я■ п╠п╟п╥п╦ ($baseline)" >&2; exit 2; }
+[ -n "$audit" ] || { echo "ПОМИЛКА: не вказано шлях до kistochka-koi8u-literals" >&2; exit 2; }
+[ -x "$audit" ] || { echo "ПОМИЛКА: нема╓ з╕браного аудиту ($audit)" >&2; exit 2; }
+[ -s "$baseline" ] || { echo "ПОМИЛКА: нема╓ бази ($baseline)" >&2; exit 2; }
 
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
 
 base_line=$(grep -E '^KOI8U_LITERALS literals=[0-9]+ sequences=[0-9]+$' "$baseline" | tail -1)
-[ -n "$base_line" ] || { echo "п÷п·п°п≤п⌡п п░: я┐ п╠п╟п╥я√ п╫п╣п╪п╟я■ я─я▐п╢п╨п╟ KOI8U_LITERALS" >&2; exit 2; }
+[ -n "$base_line" ] || { echo "ПОМИЛКА: у баз╕ нема╓ рядка KOI8U_LITERALS" >&2; exit 2; }
 base_literals=$(echo "$base_line" | sed 's/.*literals=\([0-9]*\).*/\1/')
 base_sequences=$(echo "$base_line" | sed 's/.*sequences=\([0-9]*\).*/\1/')
 
@@ -37,24 +37,24 @@ for dir in kernel/src ui/src tools/pascal/kistochka; do
   line=$("$audit" --quiet "$dir" | grep -E '^KOI8U_LITERALS ' | tail -1)
   l=$(echo "$line" | sed 's/.*literals=\([0-9]*\).*/\1/')
   s=$(echo "$line" | sed 's/.*sequences=\([0-9]*\).*/\1/')
-  echo "  $dir: п╩я√я┌п╣я─п╟п╩я√п╡ $l, п©п╬я│п╩я√п╢п╬п╡п╫п╬я│я┌п╣п╧ $s"
+  echo "  $dir: л╕терал╕в $l, посл╕довностей $s"
   literals=$((literals + l))
   sequences=$((sequences + s))
 done
 
-echo "KOI8U_LITERALS literals=$literals sequences=$sequences (п╠п╟п╥п╟ $base_literals / $base_sequences)"
+echo "KOI8U_LITERALS literals=$literals sequences=$sequences (база $base_literals / $base_sequences)"
 
 status=0
 if [ "$literals" -gt "$base_literals" ]; then
-  echo "FAIL: п╩я√я┌п╣я─п╟п╩я√п╡ п╥ UTF-8 п╠я√п╩я▄я┬п╣ п╥п╟ п╠п╟п╥я┐ п╫п╟ $((literals - base_literals))" >&2
+  echo "FAIL: л╕терал╕в з UTF-8 б╕льше за базу на $((literals - base_literals))" >&2
   status=1
 fi
 if [ "$sequences" -gt "$base_sequences" ]; then
-  echo "FAIL: UTF-8 п©п╬я│п╩я√п╢п╬п╡п╫п╬я│я┌п╣п╧ п╠я√п╩я▄я┬п╣ п╥п╟ п╠п╟п╥я┐ п╫п╟ $((sequences - base_sequences))" >&2
+  echo "FAIL: UTF-8 посл╕довностей б╕льше за базу на $((sequences - base_sequences))" >&2
   status=1
 fi
 if [ "$status" -eq 0 ] && { [ "$literals" -lt "$base_literals" ] || [ "$sequences" -lt "$base_sequences" ]; }; then
-  echo "п÷п═п·п╔п░п²п²п╞: я│я┌п╟п╩п╬ п╪п╣п╫я┬п╣, п╫я√п╤ я┐ п╠п╟п╥я√ Б─■ п╥п╫п╦п╥я▄ $baseline п╢п╬ $literals / $sequences"
+  echo "ПРОХАННЯ: стало менше, н╕ж у баз╕ - знизь $baseline до $literals / $sequences"
 fi
-[ "$status" -eq 0 ] && echo "PASS: KOI8-U я─п╟я┌я┤п╣я┌ п╩я√я┌п╣я─п╟п╩я√п╡ п╫п╣ п╡п╦я─я√я│"
+[ "$status" -eq 0 ] && echo "PASS: KOI8-U ратчет л╕терал╕в не вир╕с"
 exit "$status"

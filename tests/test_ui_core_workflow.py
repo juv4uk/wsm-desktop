@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Keep the UI-core FPC workflow paths and self-test CLI contract coherent."""
 
@@ -24,7 +25,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         raise AssertionError(f"workflow step not found: {name}")
 
     def test_ukrainian_ze_16x16_study_is_compiled_and_exercised(self) -> None:
-        run = self.step("Ukrainian ze 16×16 study self-test")["run"]
+        run = self.step("Ukrainian ze 16x16 study self-test")["run"]
         self.assertIn("ui/fonts/studies/ukr_ze_16x16_render.lpr", run)
         self.assertIn("-Fuui/fonts/studies", run)
         self.assertIn("ui/build/ze16-study --selftest", run)
