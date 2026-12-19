@@ -28,6 +28,7 @@ runs:
           || [[ ! -r /usr/share/i18n/locales/uk_UA ]] \
           || { [[ ! -r /usr/share/i18n/charmaps/KOI8-U.gz ]] \
                && [[ ! -r /usr/share/i18n/charmaps/KOI8-U ]]; }; then
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends locales
         fi
