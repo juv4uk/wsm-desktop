@@ -1,0 +1,54 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Вчить закріплений FPC читати KOI8-U: кладе карту CP21866 у каталог
+# компілятора і ставить обгортку `fpc`, яка додає -Fm21866 -Fc21866.
+#
+# Навіщо: FPC 3.3.1 без карти не знає `AnsiString(21866)` і падає з
+# «Unknown codepage "21866"», а джерела Вишні — KOI8-U. Карта — штатна,
+# з дерева FPC, закріплена хешем; власної таблиці не тримаємо.
+#
+# Використання: prepare-fpc-koi8u-codepage.sh ПРЕФІКС_FPC
+LC_ALL=C; export LC_ALL
+set -eu
+
+fail() { echo "FPC-KOI8U-CODEPAGE-FAIL: $*" >&2; exit 1; }
+
+[ $# -eq 1 ] || fail "usage: $0 FPC_PREFIX"
+prefix=$1
+real=$prefix/bin/fpc
+[ -x "$real" ] || fail "немає $real"
+version=$("$real" -iV)
+[ "$version" = "3.3.1" ] || fail "очікували FPC 3.3.1, маємо $version"
+
+# Та сама карта, що в дереві FPC (rtl/ucmaps/koi8-u.txt), закріплена комітом
+# і хешем: підміна непомітно не пройде.
+commit=9f09d0a4273d3a5430196b8404a32978938af0c1
+expected=854bad6ab67c3644c7b60758cff3d0f30eb54dc45a354c3e5ce470da4015f042
+url="https://raw.githubusercontent.com/fpc/FPCSource/$commit/rtl/ucmaps/koi8-u.txt"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+command -v curl >/dev/null 2>&1 || fail "потрібен curl"
+curl --fail --location --silent --show-error --retry 3 -o "$tmp/koi8-u.txt" "$url" \
+  || fail "не вдалося завантажити карту"
+printf '%s  %s\n' "$expected" "$tmp/koi8-u.txt" | sha256sum --check --status \
+  || fail "хеш карти не збігається"
+
+# Компілятор шукає <код>.txt у своєму каталозі; кладемо і в bin, і в корінь.
+cp "$tmp/koi8-u.txt" "$prefix/bin/21866.txt"
+cp "$tmp/koi8-u.txt" "$prefix/21866.txt"
+
+# Компілятор шукає <код>.txt у ПОТОЧНОМУ каталозі, а не в своєму: тому
+# обгортка кладе карту в каталог збірки (якщо її там немає) і додає прапорці.
+cat > "$prefix/bin/fpc-koi8u" <<WRAP
+#!/bin/sh
+set -eu
+real=\${FPC_KOI8U_REAL:-$prefix/bin/fpc}
+map=$prefix/21866.txt
+[ -f "\$map" ] || { echo "немає карти \$map" >&2; exit 1; }
+[ -f 21866.txt ] || cp "\$map" 21866.txt
+exec "\$real" -Fm21866 -Fc21866 "\$@"
+WRAP
+chmod +x "$prefix/bin/fpc-koi8u"
+
+echo "FPC-KOI8U-CODEPAGE-PASS: FPC $version; карта CP21866 (SHA-256 $expected) на місці"
