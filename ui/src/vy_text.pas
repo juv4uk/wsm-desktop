@@ -135,16 +135,81 @@ begin
 end;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
-{ Кодова база - KOI8-U: один байт = один символ. Unicode лиша╓ться там, де
-  в╕н справд╕ потр╕бен - у таблиц╕ гл╕ф╕в (Koi8UToUnicode) ╕ в зовн╕шньому
-  текст╕, який розбира╓ окремий Utf8-декодер. }
+{ Кодова база - KOI8-U: один байт = один символ. Але там, де в текст
+  справд╕ потрапля╓ Unicode (емодз╕, символи поза BMP), байти складають
+  коректну UTF-8-посл╕довн╕сть, ╕ тод╕ ╖╖ треба роз╕брати як одну.
+
+  Щоб не сплутати з кирилицею, UTF-8 прийма╓мо лише для 4-байтових
+  посл╕довностей (площина 1 ╕ дал╕ - емодз╕) ╕ для 3-байтових, чий
+  код-пункт лежить у д╕апазон╕ символ╕в/пунктуац╕╖ ($2000..$2BFF), а не
+  в кирилиц╕. Кирилична л╕тера KOI8-U - це один байт $C0..$FF, тож
+  укра╖нський текст завжди чита╓ться як один символ. }
+var
+  B, B2, B3, B4, Cp: LongInt;
 begin
   if (Pos < 1) or (Pos > Length(S)) then
   begin
     Pos := Length(S) + 1;
     Exit($FFFD);
   end;
-  Result := Koi8UToUnicode(Ord(S[Pos]));
+  B := Ord(S[Pos]);
+
+  { 4 байти: F0..F4 + три продовження -> площина 1 ╕ дал╕. }
+  if (B >= $F0) and (B <= $F4) and (Pos + 3 <= Length(S)) then
+  begin
+    B2 := Ord(S[Pos + 1]); B3 := Ord(S[Pos + 2]); B4 := Ord(S[Pos + 3]);
+    if ((B2 and $C0) = $80) and ((B3 and $C0) = $80) and ((B4 and $C0) = $80) then
+    begin
+      Cp := ((B and $07) shl 18) or ((B2 and $3F) shl 12) or
+            ((B3 and $3F) shl 6) or (B4 and $3F);
+      if (Cp >= $10000) and (Cp <= $10FFFF) then
+      begin
+        Inc(Pos, 4);
+        Exit(Cp);
+      end;
+    end;
+  end;
+
+  { Об╕рвана 4-байтова посл╕довн╕сть або байт поза UTF-8 ($F5..$FF):
+    це неодм╕нно Unicode-см╕ття, а не кирилична л╕тера. }
+  if (B >= $F5) and (B <= $FF) and (Pos + 3 <= Length(S)) then
+  begin
+    B2 := Ord(S[Pos + 1]);
+    if (B2 and $C0) = $80 then
+    begin
+      Inc(Pos, 4);
+      Exit($FFFD);
+    end;
+  end;
+  if (B >= $F0) and (B <= $F4) and (Pos + 3 > Length(S)) and
+     (Pos + 1 <= Length(S)) and ((Ord(S[Pos + 1]) and $C0) = $80) then
+  begin
+    Pos := Length(S) + 1;
+    Exit($FFFD);
+  end;
+
+  { 3 байти: E0..EF + два продовження, ╕ код-пункт поза кирилицею. }
+  if (B >= $E0) and (B <= $EF) and (Pos + 2 <= Length(S)) then
+  begin
+    B2 := Ord(S[Pos + 1]); B3 := Ord(S[Pos + 2]);
+    if ((B2 and $C0) = $80) and ((B3 and $C0) = $80) then
+    begin
+      Cp := ((B and $0F) shl 12) or ((B2 and $3F) shl 6) or (B3 and $3F);
+      { Сурогат у UTF-8 заборонений - це з╕псований вх╕д, не кирилиця. }
+      if (Cp >= $D800) and (Cp <= $DFFF) then
+      begin
+        Inc(Pos, 3);
+        Exit($FFFD);
+      end;
+      if (Cp >= $2000) and (Cp <= $2BFF) then
+      begin
+        Inc(Pos, 3);
+        Exit(Cp);
+      end;
+    end;
+  end;
+
+  Result := Koi8UToUnicode(B);
   Inc(Pos);
 end;
 
