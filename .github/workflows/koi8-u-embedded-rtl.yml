@@ -38,6 +38,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Test the upstream charset mapping API with FPC 3.2.2
         run: |
           set -euo pipefail
