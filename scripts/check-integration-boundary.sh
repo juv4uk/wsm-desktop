@@ -6,6 +6,28 @@
 export LC_ALL=C
 # Reject newly introduced legacy runner/build infrastructure before merge.
 set -euo pipefail
+# Перекодування всього дерева не ма╓ виглядати як додавання рядк╕в: ╕накше
+# кожен рядок перекодованого файла ста╓ новим ╕ заборони нижче спрацьовують
+# на вже наявному текст╕. Тому обидва боки зводимо до UTF-8 (кожен з╕ свого
+# кодування) ╕ пор╕вню╓мо вже зведен╕ тексти.
+norm_text() {
+  iconv -f UTF-8 -t UTF-8 2>/dev/null || iconv -f KOI8-U -t UTF-8 2>/dev/null || cat
+}
+
+diff_norm() {
+  _base=$1; _head=$2; shift 2
+  git diff --name-only "$_base" "$_head" -- "$@" 2>/dev/null | while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    b=$(mktemp); h=$(mktemp)
+    git show "$_base:$f" 2>/dev/null | norm_text > "$b" || : > "$b"
+    git show "$_head:$f" 2>/dev/null | norm_text > "$h" || : > "$h"
+    if ! cmp -s "$b" "$h"; then
+      diff -u "$b" "$h" 2>/dev/null | sed -n 's/^+//p' | grep -v '^+++' || true
+    fi
+    rm -f "$b" "$h"
+  done
+}
+
 
 fail() {
   printf 'INTEGRATION_BOUNDARY_FAIL: %s\n' "$*" >&2
@@ -38,26 +60,16 @@ if ! git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
     fail "cannot fetch policy head commit $HEAD_SHA"
 fi
 
-WORKFLOW_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- .github/workflows)"
 ADDED_WORKFLOW_LINES="$(
-  printf '%s\n' "$WORKFLOW_DIFF" |
-    sed -n '/^+[^+]/s/^+//p' |
+  diff_norm "$BASE_SHA" "$HEAD_SHA" .github/workflows |
     grep -Ev '^[[:space:]]*#' || true
 )"
 ADDED_WORKFLOWS="$(git diff --diff-filter=A --name-only "$BASE_SHA" "$HEAD_SHA" -- .github/workflows)"
-ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- . \
-  ':(exclude)scripts/check-integration-boundary.sh' \
-  ':(exclude)tests/test-integration-boundary.sh')"
 ALL_ADDED_LINES="$(
-  printf '%s\n' "$ALL_DIFF" |
-    sed -n '/^+[^+]/s/^+//p'
+  diff_norm "$BASE_SHA" "$HEAD_SHA" . | grep -Ev '^[+-]{3} ' || true
 )"
-RUNNER_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- .github/workflows Makefile ':(glob)**/Makefile' ':(glob)**/*.sh' \
-  ':(exclude)tests/test-integration-boundary.sh' \
-  ':(exclude)scripts/check-integration-boundary.sh')"
 RUNNER_ADDED_LINES="$(
-  printf '%s\n' "$RUNNER_DIFF" |
-    sed -n '/^+[^+]/s/^+//p'
+  diff_norm "$BASE_SHA" "$HEAD_SHA" .github/workflows Makefile ':(glob)**/Makefile' ':(glob)**/*.sh' || true
 )"
 VIOLATIONS=()
 
