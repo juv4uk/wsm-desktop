@@ -322,10 +322,12 @@ begin
     WriteLn(-Fd);
     Halt(2);
   end;
-  GetMem(Buffer, MaxSourceBytes + 1);
+  { Читаємо на один байт більше за межу: файл рівно 1 MiB мусить пройти,
+    а 1 MiB + 1 - відмовити. }
+  GetMem(Buffer, MaxSourceBytes + 2);
   Total := 0;
   repeat
-    Got := ReadSyscall(Fd, Buffer + Total, MaxSourceBytes - Total);
+    Got := ReadSyscall(Fd, Buffer + Total, MaxSourceBytes + 1 - Total);
     if Got < 0 then
     begin
       CloseSyscall(Fd);
@@ -334,9 +336,9 @@ begin
       Halt(2);
     end;
     Inc(Total, Got);
-  until (Got = 0) or (Total >= MaxSourceBytes);
+  until (Got = 0) or (Total > MaxSourceBytes);
   CloseSyscall(Fd);
-  if Total >= MaxSourceBytes then
+  if Total > MaxSourceBytes then
     Stop('kistochka: файл більший за межу 1 MiB', 2);
   Buffer[Total] := #0;
   Length := Total;
