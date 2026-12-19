@@ -33,6 +33,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # Політика репозиторію: кожна робота з checkout бере композитний
+      # замок FPC-only (scripts/check-runner-runtime.sh), інакше в PATH
+      # з'являється Python та інші рантайми.
+      - uses: ./.github/actions/fpc-only-runner
+
       - name: Згенерувати локаль uk_UA.KOI8-U
         run: |
           set -euo pipefail
