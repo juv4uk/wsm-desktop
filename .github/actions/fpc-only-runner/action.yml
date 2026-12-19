@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: FPC-only hosted runner
+description: Enforce the project's FPC-only hosted-runner command policy.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash scripts/lock-fpc-only-runner.sh

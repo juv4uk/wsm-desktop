@@ -6,7 +6,7 @@
 
 ## Ядро
 
-- [x] K0: UEFI, кадр «Вишні» на екрані (QEMU)
+- [x] K0: UEFI, кадр "Вишні" на екрані (QEMU)
 - [x] K1: IDT, таймер, клавіатура й миша PS/2 (QEMU)
 - [x] Одна віконна система в ядрі: фокус, перетягування, закриття
 - [x] Меню, значки й клавіатурні скорочення (QEMU): [#1484](https://github.com/juv4uk/wsm-desktop/issues/1484)
@@ -19,14 +19,14 @@
 ## Система
 
 - [ ] Редактор Pascal вікном: [#1473](https://github.com/juv4uk/wsm-desktop/issues/1473), [#1474](https://github.com/juv4uk/wsm-desktop/issues/1474)
-- [ ] Вікно «Пакети»: [#1520](https://github.com/juv4uk/wsm-desktop/issues/1520)
-- [ ] Шрифти, значки й вигляд, які міняються в системі: [#1445](https://github.com/juv4uk/wsm-desktop/issues/1445)–[#1451](https://github.com/juv4uk/wsm-desktop/issues/1451)
+- [ ] Вікно "Пакети": [#1520](https://github.com/juv4uk/wsm-desktop/issues/1520)
+- [ ] Шрифти, значки й вигляд, які міняються в системі: [#1445](https://github.com/juv4uk/wsm-desktop/issues/1445)-[#1451](https://github.com/juv4uk/wsm-desktop/issues/1451)
 - [ ] Самозбирання компілятором FPC: [#1468](https://github.com/juv4uk/wsm-desktop/issues/1468)
-- [ ] Без Python в active product/build/CI: [#1335](https://github.com/juv4uk/wsm-desktop/issues/1335)–[#1339](https://github.com/juv4uk/wsm-desktop/issues/1339) (міграція має власні задачі; історичні згадки зберігаються)
+- [ ] Без Python в active product/build/CI: [#1335](https://github.com/juv4uk/wsm-desktop/issues/1335)-[#1339](https://github.com/juv4uk/wsm-desktop/issues/1339) (міграція має власні задачі; історичні згадки зберігаються)
 
 ## Інсталятор
 
-Єдиний user-facing шлях встановлення — віконний модуль «Вишні» на FPC; окремі CLI, TUI й Calamares не є продуктовими frontend-ами. Поточна реалізація — read-only preview, не завершений production installer: немає повного циклу запису образу/перезавантаження/відновлення, а destructive APPLY на фізичні диски вимкнений. Канонічні межі: [INSTALLER-UI.md](INSTALLER-UI.md). Наступні технічні кроки Bazar/плану/образу/QEMU описані в [#1651](https://github.com/juv4uk/wsm-desktop/issues/1651)–[#1655](https://github.com/juv4uk/wsm-desktop/issues/1655); не вважати їх завершеними лише за наявності старих preview-документів.
+Єдиний user-facing шлях встановлення - віконний модуль "Вишні" на FPC; окремі CLI, TUI й Calamares не є продуктовими frontend-ами. Поточна реалізація - read-only preview, не завершений production installer: немає повного циклу запису образу/перезавантаження/відновлення, а destructive APPLY на фізичні диски вимкнений. Канонічні межі: [INSTALLER-UI.md](INSTALLER-UI.md). Наступні технічні кроки Bazar/плану/образу/QEMU описані в [#1651](https://github.com/juv4uk/wsm-desktop/issues/1651)-[#1655](https://github.com/juv4uk/wsm-desktop/issues/1655); не вважати їх завершеними лише за наявності старих preview-документів.
 
 ## Спадок Guix
 

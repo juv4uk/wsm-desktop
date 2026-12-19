@@ -22,14 +22,14 @@ make fpc-system \
 
 Результат:
 
-- `build/fpc-system/tools/` — native Pascal utilities та `bazar`;
-- `build/fpc-system/ui/vyshnia-m0` — host UI;
-- `build/fpc-system/kernel/wsm-k0-uefi.img` — UEFI FAT image з embedded FPC kernel;
-- `build/fpc-system/manifest.txt` і `SHA256SUMS` — опис входів і digest результатів.
+- `build/fpc-system/tools/` - native Pascal utilities та `bazar`;
+- `build/fpc-system/ui/vyshnia-m0` - host UI;
+- `build/fpc-system/kernel/wsm-k0-uefi.img` - UEFI FAT image з embedded FPC kernel;
+- `build/fpc-system/manifest.txt` і `SHA256SUMS` - опис входів і digest результатів.
 
 ## Підтверджений повний запуск
 
-16 грудня 2026 року цей entrypoint успішно пройшов повну збірку в ARM64 sandbox. Native tools і host UI були зібрані native FPC 3.3.1 (`aarch64`), а kernel — pinned `x86_64-embedded` FPC 3.3.1 та embedded RTL з `kernel/toolchain.lock`. Оскільки host був ARM64, x86_64 compiler запускався через `qemu-x86_64`, а для assembler/linker використовувався пакет `binutils-x86-64-linux-gnu`.
+16 грудня 2026 року цей entrypoint успішно пройшов повну збірку в ARM64 sandbox. Native tools і host UI були зібрані native FPC 3.3.1 (`aarch64`), а kernel - pinned `x86_64-embedded` FPC 3.3.1 та embedded RTL з `kernel/toolchain.lock`. Оскільки host був ARM64, x86_64 compiler запускався через `qemu-x86_64`, а для assembler/linker використовувався пакет `binutils-x86-64-linux-gnu`.
 
 Збірка завершилася такими gate-ами:
 
@@ -56,7 +56,7 @@ Native FPC можна отримати через уже наявний `scripts
 
 ## Етапи переходу до повного FPC-only
 
-### Етап 1 — наскрізна збірка active шарів
+### Етап 1 - наскрізна збірка active шарів
 
 Зроблено цим entrypoint:
 
@@ -66,7 +66,7 @@ Native FPC можна отримати через уже наявний `scripts
 - один manifest/checksum output;
 - відсутність Guix у active build command path.
 
-### Етап 2 — FPC-only CI gate
+### Етап 2 - FPC-only CI gate
 
 Наступно потрібно додати окремий workflow, який:
 
@@ -76,7 +76,7 @@ Native FPC можна отримати через уже наявний `scripts
 - зберігає image, manifest і `SHA256SUMS`;
 - запускає QEMU acceptance без Guix.
 
-### Етап 3 — самозбирання embedded compiler
+### Етап 3 - самозбирання embedded compiler
 
 Потрібен окремий reproducible recipe для FPC source:
 
@@ -88,9 +88,9 @@ Native FPC можна отримати через уже наявний `scripts
 
 До завершення цього етапу чесне твердження таке: **active system збирається FPC-only з підготовленого FPC toolchain**, але toolchain itself ще не повністю self-hosted.
 
-### Етап 4 — FPC-native system image contents
+### Етап 4 - FPC-native system image contents
 
-Kernel image наразі є K0/K1 UEFI image і не є повною desktop distribution. Для «всієї системи» ще потрібні Pascal-native реалізації або порти:
+Kernel image наразі є K0/K1 UEFI image і не є повною desktop distribution. Для "всієї системи" ще потрібні Pascal-native реалізації або порти:
 
 - фізична пам'ять/pages і storage drivers;
 - власна filesystem/store integration;
