@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
-LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # K6: приймальня AHCI (SATA) у QEMU. Завантажу╓ справжн╕й образ ядра (OVMF + TCG)
@@ -81,6 +78,29 @@ has() { grep -aqE -- "$2" "$OUT/$1.serial.txt"; }
 need() { if has "$1" "$2"; then pass "$1: $3"; else fail "$1: $3 (pattern: $2)"; fi; }
 never() { if has "$1" "$2"; then fail "$1: $3 (unexpected: $2)"; else pass "$1: $3"; fi; }
 
+has_koi8u() {
+  local pattern
+  pattern="$(printf '%s' "$2" | iconv -f UTF-8 -t KOI8-U)" || {
+    echo "K6-QEMU-FAIL: cannot convert assertion to KOI8-U" >&2
+    return 2
+  }
+  LC_ALL=C grep -aqE -- "$pattern" "$OUT/$1.serial.txt"
+}
+need_koi8u() {
+  local rc=0
+  has_koi8u "$1" "$2" || rc=$?
+  if [[ $rc -eq 0 ]]; then pass "$1: $3"; else fail "$1: $3 (KOI8-U check status=$rc; pattern: $2)"; fi
+}
+never_koi8u() {
+  local rc=0
+  has_koi8u "$1" "$2" || rc=$?
+  case "$rc" in
+    0) fail "$1: $3 (unexpected KOI8-U pattern: $2)" ;;
+    1) pass "$1: $3" ;;
+    *) fail "$1: $3 (cannot evaluate KOI8-U pattern, status=$rc: $2)" ;;
+  esac
+}
+
 # ---- active ----
 "$DISKTOOL" make "$OUT/active.disk"
 cp "$OUT/active.disk" "$OUT/active.disk.before"
@@ -97,13 +117,13 @@ need active 'WSM-K6 AHCI port=0 FRAME=NONE' 'the boot image sector 0 is not a WS
 need active 'WSM-K6 AHCI port=2 READ=PASS' 'sector 0 read on the scratch disk'
 need active 'WSM-K6 AHCI port=2 FRAME=PASS len=22 text=WSM-K6 SCRATCH INITIAL' 'scratch disk carries the expected WSMB frame'
 need active 'WSM-K6 AHCI status=done disks=2 read=2' 'both disks counted'
-need active 'WSM-K6 WINDOW line=SATA 00:1f\.2: диск 2, читання$' 'the line the System window shows names the controller and what was proven'
+need_koi8u active 'WSM-K6 WINDOW line=SATA 00:1f\.2: диск 2, читання$' 'the line the System window shows names the controller and what was proven'
 need active 'WSM-K1 INPUT=READY' 'kernel continued to the input loop after the probe'
-need active 'WSM-K6 DISKS disk=0 sectors=[0-9]+ name=SATA 00:1f\.2 порт 0$' 'the boot disk is listed for the Disks window'
-need active 'WSM-K6 DISKS disk=1 sectors=[0-9]+ name=SATA 00:1f\.2 порт 2$' 'the scratch disk is listed'
+need_koi8u active 'WSM-K6 DISKS disk=0 sectors=[0-9]+ name=SATA 00:1f\.2 порт 0$' 'the boot disk is listed for the Disks window'
+need_koi8u active 'WSM-K6 DISKS disk=1 sectors=[0-9]+ name=SATA 00:1f\.2 порт 2$' 'the scratch disk is listed'
 need active 'WSM-K6 DISKWIN disk=0 sector=1 row=4 text=0000: 45 46 49 20 50 41 52 54' 'the Disks window shows the GPT header (EFI PART) from sector 1'
 need active 'WSM-K6 DISKWIN disk=1 sector=0 row=4 text=0000: 57 53 4D 42 01 00 00 00 16 00 00 00 .*\|WSMB' 'the Disks window shows the WSMB frame of the scratch disk'
-never active 'байт╕в нема' 'no disk read failed in the Disks window'
+never_koi8u active 'байт╕в нема' 'no disk read failed in the Disks window'
 never active 'WSM-EXCEPTION' 'no CPU exception'
 never active 'AHCI port=[0-9]+ (IDENTIFY|READ)=FAIL' 'no failed command'
 cmp -s "$OUT/active.disk" "$OUT/active.disk.before" \
@@ -119,7 +139,7 @@ need inventory 'WSM-K6 AHCI found pci=00:1f\.2 .* sata=2 controllers=1 readonly=
 need inventory 'WSM-K6 AHCI port=0 det=3 ipm=1 sig=0x00000101 kind=sata' 'port 0 described from registers'
 need inventory 'WSM-K6 AHCI port=2 det=3 ipm=1 sig=0x00000101 kind=sata' 'port 2 described from registers'
 need inventory 'WSM-K6 AHCI status=done disks=2 read=0' 'nothing was read'
-need inventory 'WSM-K6 WINDOW line=SATA 00:1f\.2: диск╕в 2 \(огляд\)$' 'window line says inventory only'
+need_koi8u inventory 'WSM-K6 WINDOW line=SATA 00:1f\.2: диск╕в 2 \(огляд\)$' 'window line says inventory only'
 never inventory 'AHCI port=[0-9]+ (IDENTIFY|READ|FRAME)' 'no command was issued to any disk'
 need inventory 'WSM-K1 INPUT=READY' 'kernel continued after the inventory'
 need inventory 'WSM-K6 DISKS count=0' 'on a physical machine the Disks window has nothing to read'
@@ -140,7 +160,7 @@ cmp -s "$OUT/foreign.disk" "$OUT/foreign.disk.before" \
 # ---- absent ----
 run absent - qemu64 q35,sata=off nvme
 need absent 'WSM-K6 AHCI status=absent' 'no AHCI controller: reported absent'
-need absent 'WSM-K6 WINDOW line=SATA: контролера нема╓$' 'window line says there is no SATA controller'
+need_koi8u absent 'WSM-K6 WINDOW line=SATA: контролера нема╓$' 'window line says there is no SATA controller'
 never absent 'WSM-K6 AHCI (found|mode|port)' 'no controller activity without a controller'
 need absent 'WSM-K1 INPUT=READY' 'kernel continued without a controller'
 

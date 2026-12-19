@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ K6: ре╓стр диск╕в для в╕кна "Диски": меж╕, помилки, нул╕ зам╕сть чужих байт╕в. }
+{ K6: ре╓стр диск╕в для в╕кна ~Диски~: меж╕, помилки, нул╕ зам╕сть чужих байт╕в. }
 program wsm_disk_list_selftest;
 
 {$mode objfpc}{$J-}

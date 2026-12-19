@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Межа сер╕╖ "самозб╕р": ск╕льком ВЛАСНИМ модулям К╕сточки вона да╓ AST
+# (parse) ╕ образ ELF64 (codegen). Числа лише зростають; зменшення блоку╓
+# kistochka-selftest. П╕дняти межу можна тим самим PR, що й додав модуль.
+#
+# 2026-12-19 п╕сля #2733: 16 файл╕в (15 .pas + kistochka.lpr).
+#   parse 15/16 - в╕дмова лише в kistochka_koi8u_literals.pas (рядок 68, `with`)
+#   codegen 7/16 - ус╕ юн╕ти замикання проходять; драйвер ╕ самотести н╕
+#   driver 0/1 - Write ╕ WriteLn у кодогенератор╕ ╓ (kernel_write_stdout),
+#     тож WriteNodeKind б╕льше не ст╕на. Наступна ст╕на: ceUnsupported,
+#     kistochka.lpr(186,7): `for I := 0 to Value.Count - 1 do` у WriteAst -
+#     межа циклу в╕д поля параметра-запису з в╕дн╕манням.
+driver=0
+parse=15
+codegen=7
+#
+# Замикання uses в╕д kistochka.lpr (обчислено з самого файла): саме ц╕
+# модул╕ - ст╕на самозб╕рки, решта (самотести, зв╕ти) показу╓ться окремо.
+# driver - чи збира╓ К╕сточка власний драйвер (0/1); це головна м╕ра.
+core=kistochka_ast.pas
+core=kistochka_lexer.pas
+core=kistochka_parser.pas
+core=kistochka_codegen.pas
+core=kistochka_expression_parser.pas

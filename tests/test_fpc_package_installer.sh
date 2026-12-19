@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
-LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Exercise the real FPC package installer with a tiny fake Bazar executable.
 # This tests both supported manifests without downloading compiler artifacts.
@@ -47,7 +44,9 @@ case "$1" in
 echo "Free Pascal 3.3.1"
 PPC
     chmod +x "$package/lib/fpc/3.3.1/ppcx64"
-    printf 'встановлено: %s\n' "$package"
+    # Match the real Bazar console boundary: Ukrainian output is KOI8-U,
+    # not UTF-8. The installer must discover the package without parsing it.
+    printf 'встановлено: %s\n' "$package" | iconv -f UTF-8 -t KOI8-U
     ;;
   check)
     [[ -d "$2" && ! -L "$2" ]]
@@ -83,7 +82,10 @@ run_valid_manifest() {
   local root="$tmp/$name-store"
   local marker="$tmp/$name-bazar.log"
   make_dist "$name" "$with_source"
-  BAZAR_MARKER="$marker" PATH="$fake_bin:$PATH" "$installer" "$dist" "$root" > "$tmp/$name.env" 2> "$tmp/$name.err"
+  if ! BAZAR_MARKER="$marker" PATH="$fake_bin:$PATH" "$installer" "$dist" "$root" > "$tmp/$name.env" 2> "$tmp/$name.err"; then
+    cat "$tmp/$name.err" >&2
+    fail "$name package install failed"
+  fi
   grep -Fx "FPC_PREFIX=$root/fpc-3.3.1-deadbee" "$tmp/$name.env" >/dev/null || fail "$name did not report the installed package path"
   grep -Fx "PPC_CONFIG_PATH=$root/fpc-cfg" "$tmp/$name.env" >/dev/null || fail "$name did not report the compiler config directory"
   grep -Fx "PPC_EXEC_PATH=$root/fpc-3.3.1-deadbee/lib/fpc/3.3.1" "$tmp/$name.env" >/dev/null || fail "$name did not report the compiler backend directory"

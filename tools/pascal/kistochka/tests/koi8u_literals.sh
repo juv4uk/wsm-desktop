@@ -67,6 +67,7 @@ check_variant koi8u
 check_variant KOI8U
 check_variant koi8-u
 check_variant cp21866
+check_variant 21866
 
 # Негативний контроль: з╕псований байт у л╕терал╕ не ма╓ зб╕гатися з еталоном.
 src=$work/bad.pas
