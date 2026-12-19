@@ -39,10 +39,16 @@ command -v iconv >/dev/null 2>&1 || { echo "ПОМИЛКА: немає iconv" >&
 # заміна, тому вона застосовується лише з --transliterate і друкується в
 # звіті, щоб було видно, що саме змінено в тексті.
 transliterate_file() {
+  # Апостроф у коді Pascal несе сенс: ' усередині літерала закриває рядок.
+  # Тому в .pas/.lpr/.inc він стає парою '', а в текстах — одним '.
+  case $2 in
+    *.pas|*.lpr|*.inc) apo="''" ;;
+    *) apo="'" ;;
+  esac
   sed -i \
     -e 's/—/-/g' -e 's/–/-/g' -e 's/―/-/g' \
     -e 's/«/"/g' -e 's/»/"/g' -e 's/“/"/g' -e 's/”/"/g' \
-    -e 's/‘/'"'"'/g' -e 's/’/'"'"'/g' -e 's/ʼ/'"'"'/g' \
+    -e "s/‘/$apo/g" -e "s/’/$apo/g" -e "s/ʼ/$apo/g" \
     -e 's/…/.../g' -e 's/×/x/g' -e 's/÷/\//g' \
     -e 's/→/->/g' -e 's/←/<-/g' -e 's/↔/<->/g' \
     -e 's/▶/>/g' -e 's/►/>/g' -e 's/◀/</g' -e 's/◄/</g' \
@@ -67,7 +73,7 @@ is_representable() {
 translit_representable() {
   tmp=$(mktemp)
   cp "$1" "$tmp"
-  transliterate_file "$tmp"
+  transliterate_file "$tmp" "$1" "$1"
   if iconv -f UTF-8 -t KOI8-U "$tmp" >/dev/null 2>&1; then
     rm -f "$tmp"
     return 0
@@ -92,7 +98,7 @@ convert_one() {
   if [ "$translit" = 1 ]; then
     src_file=$work.src
     cp "$file" "$src_file"
-    transliterate_file "$src_file"
+    transliterate_file "$src_file" "$file" "$file"
     if ! iconv -f UTF-8 -t KOI8-U "$src_file" > "$work" 2>/dev/null; then
       rm -f "$work" "$src_file"
       echo "UNREPRESENTABLE: $file — лишились символи поза таблицею навіть після замін"
@@ -131,7 +137,7 @@ unrep=0
 for target in "$@"; do
   if [ -d "$target" ]; then
     set -- "$@" # зберегти argv
-    list=$(find "$target" -type f \( -name '*.pas' -o -name '*.lpr' -o -name '*.inc' \) | sort)
+    list=$(find "$target" -type f \( -name '*.pas' -o -name '*.lpr' -o -name '*.inc' -o -name '*.sh' -o -name '*.md' -o -name '*.txt' \) | sort)
   else
     list=$target
   fi
