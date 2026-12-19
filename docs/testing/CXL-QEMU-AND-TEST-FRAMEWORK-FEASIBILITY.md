@@ -1,27 +1,27 @@
-# QEMU CXL та cxl_test: результати feasibility
+# QEMU CXL я┌п╟ cxl_test: я─п╣п╥я┐п╩я▄я┌п╟я┌п╦ feasibility
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: п╕дтверджений ╕нженерний експеримент; не hardware compatibility certification
-- Дата: 2026-11-25
-- Пов'язана задача: [#94 - QEMU CXL та kernel cxl_test](https://github.com/juv4uk/wsm-desktop/issues/94)
-- Реал╕зац╕я: [#95 - QEMU Type 3 model probe](https://github.com/juv4uk/wsm-desktop/pull/95), [#104 - Linux guest sysfs enumeration](https://github.com/juv4uk/wsm-desktop/pull/104)
+- п║я┌п╟я┌я┐я│: п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╦п╧ я√п╫п╤п╣п╫п╣я─п╫п╦п╧ п╣п╨я│п©п╣я─п╦п╪п╣п╫я┌; п╫п╣ hardware compatibility certification
+- п■п╟я┌п╟: 2026-11-25
+- п÷п╬п╡'я▐п╥п╟п╫п╟ п╥п╟п╢п╟я┤п╟: [#94 - QEMU CXL я┌п╟ kernel cxl_test](https://github.com/juv4uk/wsm-desktop/issues/94)
+- п═п╣п╟п╩я√п╥п╟я├я√я▐: [#95 - QEMU Type 3 model probe](https://github.com/juv4uk/wsm-desktop/pull/95), [#104 - Linux guest sysfs enumeration](https://github.com/juv4uk/wsm-desktop/pull/104)
 
-## Р╕шення
+## п═я√я┬п╣п╫п╫я▐
 
-Для WSM доц╕льно використовувати **три окрем╕ р╕вн╕ тестування**, а не один ун╕версальний CXL тест:
+п■п╩я▐ WSM п╢п╬я├я√п╩я▄п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ **я┌я─п╦ п╬п╨я─п╣п╪я√ я─я√п╡п╫я√ я┌п╣я│я┌я┐п╡п╟п╫п╫я▐**, п╟ п╫п╣ п╬п╢п╦п╫ я┐п╫я√п╡п╣я─я│п╟п╩я▄п╫п╦п╧ CXL я┌п╣я│я┌:
 
-1. **Synthetic sysfs fixtures** - швидка обов'язкова перев╕рка parser-а та typed topology relationships у звичайному CI.
-2. **QEMU Type 3 Linux guest** - необов'язковий end-to-end smoke для реального kernel driver discovery та read-only sysfs enumeration.
-3. **Linux `cxl_test` + ndctl CXL tests** - окремий розширений test environment для повед╕нки driver stack на складн╕ш╕й емульован╕й тополог╕╖, коли WSM почне споживати ц╕ в╕дносини або п╕дтримувати decoder/region workflow.
+1. **Synthetic sysfs fixtures** - я┬п╡п╦п╢п╨п╟ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╟ п©п╣я─п╣п╡я√я─п╨п╟ parser-п╟ я┌п╟ typed topology relationships я┐ п╥п╡п╦я┤п╟п╧п╫п╬п╪я┐ CI.
+2. **QEMU Type 3 Linux guest** - п╫п╣п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧ end-to-end smoke п╢п╩я▐ я─п╣п╟п╩я▄п╫п╬пЁп╬ kernel driver discovery я┌п╟ read-only sysfs enumeration.
+3. **Linux `cxl_test` + ndctl CXL tests** - п╬п╨я─п╣п╪п╦п╧ я─п╬п╥я┬п╦я─п╣п╫п╦п╧ test environment п╢п╩я▐ п©п╬п╡п╣п╢я√п╫п╨п╦ driver stack п╫п╟ я│п╨п╩п╟п╢п╫я√я┬я√п╧ п╣п╪я┐п╩я▄п╬п╡п╟п╫я√п╧ я┌п╬п©п╬п╩п╬пЁя√я≈, п╨п╬п╩п╦ WSM п©п╬я┤п╫п╣ я│п©п╬п╤п╦п╡п╟я┌п╦ я├я√ п╡я√п╢п╫п╬я│п╦п╫п╦ п╟п╠п╬ п©я√п╢я┌я─п╦п╪я┐п╡п╟я┌п╦ decoder/region workflow.
 
-Жоден ╕з цих р╕вн╕в не ╓ доказом сум╕сност╕ ф╕зичного CXL пристрою. CXL не повинен ставати обов'язковим компонентом базового x86_64 desktop preflight.
+п√п╬п╢п╣п╫ я√п╥ я├п╦я┘ я─я√п╡п╫я√п╡ п╫п╣ я■ п╢п╬п╨п╟п╥п╬п╪ я│я┐п╪я√я│п╫п╬я│я┌я√ я└я√п╥п╦я┤п╫п╬пЁп╬ CXL п©я─п╦я│я┌я─п╬я▌. CXL п╫п╣ п©п╬п╡п╦п╫п╣п╫ я│я┌п╟п╡п╟я┌п╦ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╪ п╨п╬п╪п©п╬п╫п╣п╫я┌п╬п╪ п╠п╟п╥п╬п╡п╬пЁп╬ x86_64 desktop preflight.
 
-## QEMU model: що доведено
+## QEMU model: я┴п╬ п╢п╬п╡п╣п╢п╣п╫п╬
 
 ### Model-only probe (#95)
 
-QEMU запускали з одним synthetic volatile Type 3 пристро╓м:
+QEMU п╥п╟п©я┐я│п╨п╟п╩п╦ п╥ п╬п╢п╫п╦п╪ synthetic volatile Type 3 п©я─п╦я│я┌я─п╬я■п╪:
 
 - machine: `q35,cxl=on`;
 - accelerator: TCG;
@@ -29,26 +29,26 @@ QEMU запускали з одним synthetic volatile Type 3 пристро╓м:
 - root port: `cxl-rp`;
 - endpoint: `cxl-type3`;
 - memory backend: 256 MiB volatile RAM;
-- CXL fixed memory window задавався лише як частина модел╕ QEMU;
-- QMP `info qtree` п╕дтвердив створений об'╓кт `cxl-vmem0` ╕з типом `cxl-type3`.
+- CXL fixed memory window п╥п╟п╢п╟п╡п╟п╡я│я▐ п╩п╦я┬п╣ я▐п╨ я┤п╟я│я┌п╦п╫п╟ п╪п╬п╢п╣п╩я√ QEMU;
+- QMP `info qtree` п©я√п╢я┌п╡п╣я─п╢п╦п╡ я│я┌п╡п╬я─п╣п╫п╦п╧ п╬п╠'я■п╨я┌ `cxl-vmem0` я√п╥ я┌п╦п©п╬п╪ `cxl-type3`.
 
-Фактичне п╕дтвердження: [CXL QEMU model workflow](https://github.com/juv4uk/wsm-desktop/actions/workflows/cxl-qemu-feasibility.yml) у PR #95. Усп╕шний run доводить, що встановлений QEMU binary прийняв конф╕гурац╕ю та створив саме Type 3 object; перев╕рка одного лише `-device help` або оч╕кування timeout такого доказу не дають.
+п╓п╟п╨я┌п╦я┤п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐: [CXL QEMU model workflow](https://github.com/juv4uk/wsm-desktop/actions/workflows/cxl-qemu-feasibility.yml) я┐ PR #95. пёя│п©я√я┬п╫п╦п╧ run п╢п╬п╡п╬п╢п╦я┌я▄, я┴п╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ QEMU binary п©я─п╦п╧п╫я▐п╡ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▌ я┌п╟ я│я┌п╡п╬я─п╦п╡ я│п╟п╪п╣ Type 3 object; п©п╣я─п╣п╡я√я─п╨п╟ п╬п╢п╫п╬пЁп╬ п╩п╦я┬п╣ `-device help` п╟п╠п╬ п╬я┤я√п╨я┐п╡п╟п╫п╫я▐ timeout я┌п╟п╨п╬пЁп╬ п╢п╬п╨п╟п╥я┐ п╫п╣ п╢п╟я▌я┌я▄.
 
 ### Linux guest sysfs enumeration (#104)
 
-Окремо завантажено точний runner kernel у disposable QEMU TCG guest з одним synthetic CXL Type 3 volatile device. В╕с╕м kernel modules ╕з залежностями розпаковано до тимчасового initramfs ╕ завантажено **т╕льки всередин╕ guest**.
+п·п╨я─п╣п╪п╬ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╬ я┌п╬я┤п╫п╦п╧ runner kernel я┐ disposable QEMU TCG guest п╥ п╬п╢п╫п╦п╪ synthetic CXL Type 3 volatile device. п▓я√я│я√п╪ kernel modules я√п╥ п╥п╟п╩п╣п╤п╫п╬я│я┌я▐п╪п╦ я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╬ п╢п╬ я┌п╦п╪я┤п╟я│п╬п╡п╬пЁп╬ initramfs я√ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╬ **я┌я√п╩я▄п╨п╦ п╡я│п╣я─п╣п╢п╦п╫я√ guest**.
 
-Фактичний усп╕шний запуск:
+п╓п╟п╨я┌п╦я┤п╫п╦п╧ я┐я│п©я√я┬п╫п╦п╧ п╥п╟п©я┐я│п╨:
 
 - GitHub Actions run: [#45688904621](https://github.com/juv4uk/wsm-desktop/actions/runs/45688904621);
 - QEMU: `8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)`;
 - guest kernel: `7.0.0-1017-azure`;
-- CXL module dependency closure: 8 модул╕в, 1,162,544 байти у розпакованому вигляд╕;
+- CXL module dependency closure: 8 п╪п╬п╢я┐п╩я√п╡, 1,162,544 п╠п╟п╧я┌п╦ я┐ я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╬п╪я┐ п╡п╦пЁп╩я▐п╢я√;
 - `guest_sysfs_enumeration=observed`;
 - `cxl_memdev_count=1`;
 - `cxl_region_created=false`.
 
-У `/sys/bus/cxl/devices` виявлено 11 ╕мен вузл╕в:
+пё `/sys/bus/cxl/devices` п╡п╦я▐п╡п╩п╣п╫п╬ 11 я√п╪п╣п╫ п╡я┐п╥п╩я√п╡:
 
 ```text
 decoder0.0
@@ -66,7 +66,7 @@ root0
 
 Read-only `devtype` observations:
 
-| Вузол | Пов╕домлений `devtype` |
+| п▓я┐п╥п╬п╩ | п÷п╬п╡я√п╢п╬п╪п╩п╣п╫п╦п╧ `devtype` |
 | --- | --- |
 | `root0` | `cxl_port` |
 | `port1` | `cxl_port` |
@@ -75,67 +75,67 @@ Read-only `devtype` observations:
 | `decoder1.0` | `cxl_decoder_switch` |
 | `decoder2.0`-`decoder2.3` | `cxl_decoder_endpoint` |
 | `nvdimm-bridge0` | `cxl_nvdimm_bridge` |
-| `mem0` | node name ╕ memdev counter; `devtype` для нього цей probe не збирав |
+| `mem0` | node name я√ memdev counter; `devtype` п╢п╩я▐ п╫я▄п╬пЁп╬ я├п╣п╧ probe п╫п╣ п╥п╠п╦я─п╟п╡ |
 
-Результат п╕дтверджу╓, що ACPI CEDT/ACPI0017, QEMU Type 3 model ╕ Linux CXL drivers можуть разом породити гостьове дерево root/ports/endpoint/decoders та один memdev.
+п═п╣п╥я┐п╩я▄я┌п╟я┌ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■, я┴п╬ ACPI CEDT/ACPI0017, QEMU Type 3 model я√ Linux CXL drivers п╪п╬п╤я┐я┌я▄ я─п╟п╥п╬п╪ п©п╬я─п╬п╢п╦я┌п╦ пЁп╬я│я┌я▄п╬п╡п╣ п╢п╣я─п╣п╡п╬ root/ports/endpoint/decoders я┌п╟ п╬п╢п╦п╫ memdev.
 
-**Не виводити ф╕зичну пару `endpoint2 <-> mem0` лише з того, що обидва вузли ╕снують.** Linux CXL driver documentation прямо зазнача╓, що sysfs не збер╕га╓ в╕дношення м╕ж endpoint ╕ memdev ф╕зичного пристрою. WSM ма╓ ф╕ксувати лише явно представлен╕ symlink/parent/child edges; коли зв'язок не експону╓ться - залишати його `unknown/not-exposed`, а не реконструювати за ╕ндексами чи порядком enumeration.
+**п²п╣ п╡п╦п╡п╬п╢п╦я┌п╦ я└я√п╥п╦я┤п╫я┐ п©п╟я─я┐ `endpoint2 <-> mem0` п╩п╦я┬п╣ п╥ я┌п╬пЁп╬, я┴п╬ п╬п╠п╦п╢п╡п╟ п╡я┐п╥п╩п╦ я√я│п╫я┐я▌я┌я▄.** Linux CXL driver documentation п©я─я▐п╪п╬ п╥п╟п╥п╫п╟я┤п╟я■, я┴п╬ sysfs п╫п╣ п╥п╠п╣я─я√пЁп╟я■ п╡я√п╢п╫п╬я┬п╣п╫п╫я▐ п╪я√п╤ endpoint я√ memdev я└я√п╥п╦я┤п╫п╬пЁп╬ п©я─п╦я│я┌я─п╬я▌. WSM п╪п╟я■ я└я√п╨я│я┐п╡п╟я┌п╦ п╩п╦я┬п╣ я▐п╡п╫п╬ п©я─п╣п╢я│я┌п╟п╡п╩п╣п╫я√ symlink/parent/child edges; п╨п╬п╩п╦ п╥п╡'я▐п╥п╬п╨ п╫п╣ п╣п╨я│п©п╬п╫я┐я■я┌я▄я│я▐ - п╥п╟п╩п╦я┬п╟я┌п╦ п╧п╬пЁп╬ `unknown/not-exposed`, п╟ п╫п╣ я─п╣п╨п╬п╫я│я┌я─я┐я▌п╡п╟я┌п╦ п╥п╟ я√п╫п╢п╣п╨я│п╟п╪п╦ я┤п╦ п©п╬я─я▐п╢п╨п╬п╪ enumeration.
 
-## Пор╕вняння тестових р╕вн╕в
+## п÷п╬я─я√п╡п╫я▐п╫п╫я▐ я┌п╣я│я┌п╬п╡п╦я┘ я─я√п╡п╫я√п╡
 
-| Вар╕ант | Що перев╕ря╓ | Чого не доводить | Рекомендоване використання |
+| п▓п╟я─я√п╟п╫я┌ | п╘п╬ п©п╣я─п╣п╡я√я─я▐я■ | п╖п╬пЁп╬ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ | п═п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╣ п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐ |
 | --- | --- | --- | --- |
-| Synthetic sysfs fixtures | Parser, нормал╕зац╕ю node names, `devtype`, symlink graph, missing/permission-denied states, privacy filtering | Реальне створення kernel kobjects, driver binding, ACPI/PCI enumeration | Швидк╕ обов'язков╕ unit tests; детерм╕нован╕ edge cases |
-| QEMU Type 3 guest | Реальна повед╕нка конкретного гостьового kernel/driver stack на емульован╕й ACPI/PCI/CXL topology; фактичн╕ sysfs nodes | Cache coherency, реальна ф╕зична пам'ять, firmware конкретного vendor, ф╕зична сум╕сн╕сть, production reliability | Необов'язковий CI smoke п╕сля зм╕н topology/evidence parser-а |
-| Linux `cxl_test` + ndctl | Driver-stack повед╕нку на емульованих host bridges, switches, memory devices ╕ mailboxes; live topology/sysfs; ширш╕ сценар╕╖ порт╕в/decoder/region | Повну ф╕зичну платформу, реальну firmware, electrical/link characteristics, cache-coherency hardware | Розширен╕ kernel/driver developer tests; запускати окремо, не в базовому installer path |
-| Physical CXL system | Реальний BIOS/firmware, ф╕зичн╕ links, memory device та platform behavior | Автоматично - ус╕ ╕нш╕ платформи чи конф╕гурац╕╖ | Окремий hardware lab evidence ╕з повним provenance |
+| Synthetic sysfs fixtures | Parser, п╫п╬я─п╪п╟п╩я√п╥п╟я├я√я▌ node names, `devtype`, symlink graph, missing/permission-denied states, privacy filtering | п═п╣п╟п╩я▄п╫п╣ я│я┌п╡п╬я─п╣п╫п╫я▐ kernel kobjects, driver binding, ACPI/PCI enumeration | п╗п╡п╦п╢п╨я√ п╬п╠п╬п╡'я▐п╥п╨п╬п╡я√ unit tests; п╢п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫я√ edge cases |
+| QEMU Type 3 guest | п═п╣п╟п╩я▄п╫п╟ п©п╬п╡п╣п╢я√п╫п╨п╟ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ пЁп╬я│я┌я▄п╬п╡п╬пЁп╬ kernel/driver stack п╫п╟ п╣п╪я┐п╩я▄п╬п╡п╟п╫я√п╧ ACPI/PCI/CXL topology; я└п╟п╨я┌п╦я┤п╫я√ sysfs nodes | Cache coherency, я─п╣п╟п╩я▄п╫п╟ я└я√п╥п╦я┤п╫п╟ п©п╟п╪'я▐я┌я▄, firmware п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ vendor, я└я√п╥п╦я┤п╫п╟ я│я┐п╪я√я│п╫я√я│я┌я▄, production reliability | п²п╣п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧ CI smoke п©я√я│п╩я▐ п╥п╪я√п╫ topology/evidence parser-п╟ |
+| Linux `cxl_test` + ndctl | Driver-stack п©п╬п╡п╣п╢я√п╫п╨я┐ п╫п╟ п╣п╪я┐п╩я▄п╬п╡п╟п╫п╦я┘ host bridges, switches, memory devices я√ mailboxes; live topology/sysfs; я┬п╦я─я┬я√ я│я├п╣п╫п╟я─я√я≈ п©п╬я─я┌я√п╡/decoder/region | п÷п╬п╡п╫я┐ я└я√п╥п╦я┤п╫я┐ п©п╩п╟я┌я└п╬я─п╪я┐, я─п╣п╟п╩я▄п╫я┐ firmware, electrical/link characteristics, cache-coherency hardware | п═п╬п╥я┬п╦я─п╣п╫я√ kernel/driver developer tests; п╥п╟п©я┐я│п╨п╟я┌п╦ п╬п╨я─п╣п╪п╬, п╫п╣ п╡ п╠п╟п╥п╬п╡п╬п╪я┐ installer path |
+| Physical CXL system | п═п╣п╟п╩я▄п╫п╦п╧ BIOS/firmware, я└я√п╥п╦я┤п╫я√ links, memory device я┌п╟ platform behavior | п░п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ - я┐я│я√ я√п╫я┬я√ п©п╩п╟я┌я└п╬я─п╪п╦ я┤п╦ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ | п·п╨я─п╣п╪п╦п╧ hardware lab evidence я√п╥ п©п╬п╡п╫п╦п╪ provenance |
 
 ### QEMU limitations
 
-Оф╕ц╕йна QEMU документац╕я опису╓ Type 3 memory devices, CXL 2.0+ topology, host bridges, ports, switches, DOE/AER/IDE-related PCIe interfaces та volatile/persistent memory backends. Водночас вона прямо зазнача╓, що QEMU **не емулю╓ cache-coherency protocol**. Отже, QEMU не може сертиф╕кувати CXL.cache, реальне coherent memory sharing або ф╕зичн╕ властивост╕ fabric.
+п·я└я√я├я√п╧п╫п╟ QEMU п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▐ п╬п©п╦я│я┐я■ Type 3 memory devices, CXL 2.0+ topology, host bridges, ports, switches, DOE/AER/IDE-related PCIe interfaces я┌п╟ volatile/persistent memory backends. п▓п╬п╢п╫п╬я┤п╟я│ п╡п╬п╫п╟ п©я─я▐п╪п╬ п╥п╟п╥п╫п╟я┤п╟я■, я┴п╬ QEMU **п╫п╣ п╣п╪я┐п╩я▌я■ cache-coherency protocol**. п·я┌п╤п╣, QEMU п╫п╣ п╪п╬п╤п╣ я│п╣я─я┌п╦я└я√п╨я┐п╡п╟я┌п╦ CXL.cache, я─п╣п╟п╩я▄п╫п╣ coherent memory sharing п╟п╠п╬ я└я√п╥п╦я┤п╫я√ п╡п╩п╟я│я┌п╦п╡п╬я│я┌я√ fabric.
 
-У поточному WSM smoke ми навмисно не створювали CXL region ╕ не виконували memory allocation через CXL. Видима наявн╕сть decoder nodes не означа╓, що decoder-и committed або рег╕он активовано.
+пё п©п╬я┌п╬я┤п╫п╬п╪я┐ WSM smoke п╪п╦ п╫п╟п╡п╪п╦я│п╫п╬ п╫п╣ я│я┌п╡п╬я─я▌п╡п╟п╩п╦ CXL region я√ п╫п╣ п╡п╦п╨п╬п╫я┐п╡п╟п╩п╦ memory allocation я┤п╣я─п╣п╥ CXL. п▓п╦п╢п╦п╪п╟ п╫п╟я▐п╡п╫я√я│я┌я▄ decoder nodes п╫п╣ п╬п╥п╫п╟я┤п╟я■, я┴п╬ decoder-п╦ committed п╟п╠п╬ я─п╣пЁя√п╬п╫ п╟п╨я┌п╦п╡п╬п╡п╟п╫п╬.
 
 ### Linux `cxl_test`
 
-Upstream Linux опису╓ `cxl_test` як framework, що емулю╓ host bridges, switches, memory devices та mailboxes для тестування CXL driver stack без ф╕зичного обладнання. Документац╕я в╕др╕зня╓ його в╕д KUnit:
+Upstream Linux п╬п©п╦я│я┐я■ `cxl_test` я▐п╨ framework, я┴п╬ п╣п╪я┐п╩я▌я■ host bridges, switches, memory devices я┌п╟ mailboxes п╢п╩я▐ я┌п╣я│я┌я┐п╡п╟п╫п╫я▐ CXL driver stack п╠п╣п╥ я└я√п╥п╦я┤п╫п╬пЁп╬ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐. п■п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▐ п╡я√п╢я─я√п╥п╫я▐я■ п╧п╬пЁп╬ п╡я√п╢ KUnit:
 
-- `cxl_test` потр╕бен для повед╕нки, залежно╖ в╕д live topology ╕ sysfs ABI;
-- KUnit - для ╕зольовано╖ лог╕ки без повно╖ topology;
-- upstream build entry point для test modules: `make M=tools/testing/cxl`;
-- integration tests п╕дтримуються в ndctl repository у `test/cxl-<name>.sh`.
+- `cxl_test` п©п╬я┌я─я√п╠п╣п╫ п╢п╩я▐ п©п╬п╡п╣п╢я√п╫п╨п╦, п╥п╟п╩п╣п╤п╫п╬я≈ п╡я√п╢ live topology я√ sysfs ABI;
+- KUnit - п╢п╩я▐ я√п╥п╬п╩я▄п╬п╡п╟п╫п╬я≈ п╩п╬пЁя√п╨п╦ п╠п╣п╥ п©п╬п╡п╫п╬я≈ topology;
+- upstream build entry point п╢п╩я▐ test modules: `make M=tools/testing/cxl`;
+- integration tests п©я√п╢я┌я─п╦п╪я┐я▌я┌я▄я│я▐ п╡ ndctl repository я┐ `test/cxl-<name>.sh`.
 
-Це кращий кандидат для майбутнього розширеного тестування driver interaction, н╕ж розширювати preflight скрипт прямими control operations.
+п╕п╣ п╨я─п╟я┴п╦п╧ п╨п╟п╫п╢п╦п╢п╟я┌ п╢п╩я▐ п╪п╟п╧п╠я┐я┌п╫я▄п╬пЁп╬ я─п╬п╥я┬п╦я─п╣п╫п╬пЁп╬ я┌п╣я│я┌я┐п╡п╟п╫п╫я▐ driver interaction, п╫я√п╤ я─п╬п╥я┬п╦я─я▌п╡п╟я┌п╦ preflight я│п╨я─п╦п©я┌ п©я─я▐п╪п╦п╪п╦ control operations.
 
-## Арх╕тектура WSM: наступна робота
+## п░я─я┘я√я┌п╣п╨я┌я┐я─п╟ WSM: п╫п╟я│я┌я┐п©п╫п╟ я─п╬п╠п╬я┌п╟
 
-1. Додати synthetic sysfs fixtures для `root0 -> port -> endpoint`, decoder type та в╕дсутн╕х/недоступних attributes.
-2. Перев╕ряти т╕льки реальн╕ sysfs symlinks/parent references. Не вигадувати endpoint<->memdev relation: upstream прямо попереджа╓, що вона не експону╓ться.
-3. Розд╕лити стани: `observed`, `not-exposed`, `not-enumerated`, `permission-denied`, `not-applicable`; в╕дсутн╕сть вузла не дор╕вню╓ доведен╕й несум╕сност╕.
-4. Залишити QEMU guest scenario необов'язковим CI job, а `cxl_test` - окремою розширеною задачею, коли з'явиться конкретна повед╕нка WSM, яку треба тестувати.
-5. Не зм╕нювати report schema та core collector, доки власники #5/#6/#16/#18 не погодять typed topology contract.
+1. п■п╬п╢п╟я┌п╦ synthetic sysfs fixtures п╢п╩я▐ `root0 -> port -> endpoint`, decoder type я┌п╟ п╡я√п╢я│я┐я┌п╫я√я┘/п╫п╣п╢п╬я│я┌я┐п©п╫п╦я┘ attributes.
+2. п÷п╣я─п╣п╡я√я─я▐я┌п╦ я┌я√п╩я▄п╨п╦ я─п╣п╟п╩я▄п╫я√ sysfs symlinks/parent references. п²п╣ п╡п╦пЁп╟п╢я┐п╡п╟я┌п╦ endpoint<->memdev relation: upstream п©я─я▐п╪п╬ п©п╬п©п╣я─п╣п╢п╤п╟я■, я┴п╬ п╡п╬п╫п╟ п╫п╣ п╣п╨я│п©п╬п╫я┐я■я┌я▄я│я▐.
+3. п═п╬п╥п╢я√п╩п╦я┌п╦ я│я┌п╟п╫п╦: `observed`, `not-exposed`, `not-enumerated`, `permission-denied`, `not-applicable`; п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п╡я┐п╥п╩п╟ п╫п╣ п╢п╬я─я√п╡п╫я▌я■ п╢п╬п╡п╣п╢п╣п╫я√п╧ п╫п╣я│я┐п╪я√я│п╫п╬я│я┌я√.
+4. п≈п╟п╩п╦я┬п╦я┌п╦ QEMU guest scenario п╫п╣п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╪ CI job, п╟ `cxl_test` - п╬п╨я─п╣п╪п╬я▌ я─п╬п╥я┬п╦я─п╣п╫п╬я▌ п╥п╟п╢п╟я┤п╣я▌, п╨п╬п╩п╦ п╥'я▐п╡п╦я┌я▄я│я▐ п╨п╬п╫п╨я─п╣я┌п╫п╟ п©п╬п╡п╣п╢я√п╫п╨п╟ WSM, я▐п╨я┐ я┌я─п╣п╠п╟ я┌п╣я│я┌я┐п╡п╟я┌п╦.
+5. п²п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦ report schema я┌п╟ core collector, п╢п╬п╨п╦ п╡п╩п╟я│п╫п╦п╨п╦ #5/#6/#16/#18 п╫п╣ п©п╬пЁп╬п╢я▐я┌я▄ typed topology contract.
 
-## Безпеков╕ меж╕
+## п▒п╣п╥п©п╣п╨п╬п╡я√ п╪п╣п╤я√
 
-Поточний guest сценар╕й:
+п÷п╬я┌п╬я┤п╫п╦п╧ guest я│я├п╣п╫п╟я─я√п╧:
 
-- не ма╓ в╕ртуального диска, NIC чи host passthrough;
-- працю╓ п╕д QEMU TCG;
-- коп╕ю╓ kernel image ╕ module files т╕льки в тимчасовий workspace;
-- завантажу╓ CXL modules т╕льки всередин╕ guest;
-- монту╓ guest `/sys` та `/proc` read-only;
-- не створю╓ CXL region ╕ не програму╓ decoder-и;
-- не чита╓ serial numbers, poison lists, HPA/DPA coordinates чи firmware payloads;
-- не викону╓ scrub, ECS reset, memory repair, sanitize, erase або firmware update;
-- не зм╕ню╓ host sysfs, host module state чи ф╕зичн╕ пристро╖.
+- п╫п╣ п╪п╟я■ п╡я√я─я┌я┐п╟п╩я▄п╫п╬пЁп╬ п╢п╦я│п╨п╟, NIC я┤п╦ host passthrough;
+- п©я─п╟я├я▌я■ п©я√п╢ QEMU TCG;
+- п╨п╬п©я√я▌я■ kernel image я√ module files я┌я√п╩я▄п╨п╦ п╡ я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ workspace;
+- п╥п╟п╡п╟п╫я┌п╟п╤я┐я■ CXL modules я┌я√п╩я▄п╨п╦ п╡я│п╣я─п╣п╢п╦п╫я√ guest;
+- п╪п╬п╫я┌я┐я■ guest `/sys` я┌п╟ `/proc` read-only;
+- п╫п╣ я│я┌п╡п╬я─я▌я■ CXL region я√ п╫п╣ п©я─п╬пЁя─п╟п╪я┐я■ decoder-п╦;
+- п╫п╣ я┤п╦я┌п╟я■ serial numbers, poison lists, HPA/DPA coordinates я┤п╦ firmware payloads;
+- п╫п╣ п╡п╦п╨п╬п╫я┐я■ scrub, ECS reset, memory repair, sanitize, erase п╟п╠п╬ firmware update;
+- п╫п╣ п╥п╪я√п╫я▌я■ host sysfs, host module state я┤п╦ я└я√п╥п╦я┤п╫я√ п©я─п╦я│я┌я─п╬я≈.
 
-## Джерела
+## п■п╤п╣я─п╣п╩п╟
 
-- QEMU, [Compute Express Link (CXL) devices](https://www.qemu.org/docs/master/system/devices/cxl.html) - модель Type 3, приклади тополог╕╖ та обмеження cache-coherency emulation.
-- Linux kernel, [CXL driver operation](https://www.kernel.org/doc/html/latest/driver-api/cxl/linux/cxl-driver.html) - роль root/ports/endpoints/memdev, ACPI0017/CEDT discovery та обмеження endpoint<->memdev relation у sysfs.
-- Linux kernel, [Testing CXL](https://docs.kernel.org/next/driver-api/cxl/testing.html) - розпод╕л ролей cxl_test та KUnit, build instructions ╕ ndctl test integration.
+- QEMU, [Compute Express Link (CXL) devices](https://www.qemu.org/docs/master/system/devices/cxl.html) - п╪п╬п╢п╣п╩я▄ Type 3, п©я─п╦п╨п╩п╟п╢п╦ я┌п╬п©п╬п╩п╬пЁя√я≈ я┌п╟ п╬п╠п╪п╣п╤п╣п╫п╫я▐ cache-coherency emulation.
+- Linux kernel, [CXL driver operation](https://www.kernel.org/doc/html/latest/driver-api/cxl/linux/cxl-driver.html) - я─п╬п╩я▄ root/ports/endpoints/memdev, ACPI0017/CEDT discovery я┌п╟ п╬п╠п╪п╣п╤п╣п╫п╫я▐ endpoint<->memdev relation я┐ sysfs.
+- Linux kernel, [Testing CXL](https://docs.kernel.org/next/driver-api/cxl/testing.html) - я─п╬п╥п©п╬п╢я√п╩ я─п╬п╩п╣п╧ cxl_test я┌п╟ KUnit, build instructions я√ ndctl test integration.
 - WSM [QEMU Type 3 model workflow](https://github.com/juv4uk/wsm-desktop/actions/workflows/cxl-qemu-feasibility.yml).
 - WSM [Linux guest sysfs workflow](https://github.com/juv4uk/wsm-desktop/actions/workflows/cxl-qemu-guest.yml).
 
 ---
-**Висновок:** QEMU guest test уже ╓ корисним в╕дтворюваним regression test для CXL enumeration. Наступна ╕нженерна ц╕нн╕сть - не створювати region або виконувати RAS команди, а формал╕зувати безпечне читання topology edges та перев╕ряти ╖х на fixtures ╕ QEMU guest.
+**п▓п╦я│п╫п╬п╡п╬п╨:** QEMU guest test я┐п╤п╣ я■ п╨п╬я─п╦я│п╫п╦п╪ п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫п╦п╪ regression test п╢п╩я▐ CXL enumeration. п²п╟я│я┌я┐п©п╫п╟ я√п╫п╤п╣п╫п╣я─п╫п╟ я├я√п╫п╫я√я│я┌я▄ - п╫п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ region п╟п╠п╬ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ RAS п╨п╬п╪п╟п╫п╢п╦, п╟ я└п╬я─п╪п╟п╩я√п╥я┐п╡п╟я┌п╦ п╠п╣п╥п©п╣я┤п╫п╣ я┤п╦я┌п╟п╫п╫я▐ topology edges я┌п╟ п©п╣я─п╣п╡я√я─я▐я┌п╦ я≈я┘ п╫п╟ fixtures я√ QEMU guest.

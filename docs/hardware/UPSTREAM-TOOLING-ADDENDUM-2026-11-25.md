@@ -1,346 +1,346 @@
-# Доповнення до аудиту upstream-╕нструмент╕в WSM - 25.11.2026
+# п■п╬п©п╬п╡п╫п╣п╫п╫я▐ п╢п╬ п╟я┐п╢п╦я┌я┐ upstream-я√п╫я│я┌я─я┐п╪п╣п╫я┌я√п╡ WSM - 25.11.2026
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: **досл╕дницьке доповнення; не ╓ затвердженим ман╕фестом**
-- Критичний шлях: **н╕** - досл╕дження не блоку╓ перший preview-образ
-- Батьк╕вська задача: [#4 - аудит апаратних ╕нструмент╕в ╕ джерел](https://github.com/juv4uk/wsm-desktop/issues/4)
-- Пов'язан╕ контракти: [#16 - driver/runtime firmware evidence](https://github.com/juv4uk/wsm-desktop/issues/16), [#18 - device topology](https://github.com/juv4uk/wsm-desktop/pull/42), [#20 - display compatibility](https://github.com/juv4uk/wsm-desktop/pull/20), [#25 - network readiness](https://github.com/juv4uk/wsm-desktop/pull/25)
-- Це досл╕дження upstream-можливостей, а не затверджений пакетний ман╕фест WSM.
+- п║я┌п╟я┌я┐я│: **п╢п╬я│п╩я√п╢п╫п╦я├я▄п╨п╣ п╢п╬п©п╬п╡п╫п╣п╫п╫я▐; п╫п╣ я■ п╥п╟я┌п╡п╣я─п╢п╤п╣п╫п╦п╪ п╪п╟п╫я√я└п╣я│я┌п╬п╪**
+- п я─п╦я┌п╦я┤п╫п╦п╧ я┬п╩я▐я┘: **п╫я√** - п╢п╬я│п╩я√п╢п╤п╣п╫п╫я▐ п╫п╣ п╠п╩п╬п╨я┐я■ п©п╣я─я┬п╦п╧ preview-п╬п╠я─п╟п╥
+- п▒п╟я┌я▄п╨я√п╡я│я▄п╨п╟ п╥п╟п╢п╟я┤п╟: [#4 - п╟я┐п╢п╦я┌ п╟п©п╟я─п╟я┌п╫п╦я┘ я√п╫я│я┌я─я┐п╪п╣п╫я┌я√п╡ я√ п╢п╤п╣я─п╣п╩](https://github.com/juv4uk/wsm-desktop/issues/4)
+- п÷п╬п╡'я▐п╥п╟п╫я√ п╨п╬п╫я┌я─п╟п╨я┌п╦: [#16 - driver/runtime firmware evidence](https://github.com/juv4uk/wsm-desktop/issues/16), [#18 - device topology](https://github.com/juv4uk/wsm-desktop/pull/42), [#20 - display compatibility](https://github.com/juv4uk/wsm-desktop/pull/20), [#25 - network readiness](https://github.com/juv4uk/wsm-desktop/pull/25)
+- п╕п╣ п╢п╬я│п╩я√п╢п╤п╣п╫п╫я▐ upstream-п╪п╬п╤п╩п╦п╡п╬я│я┌п╣п╧, п╟ п╫п╣ п╥п╟я┌п╡п╣я─п╢п╤п╣п╫п╦п╧ п©п╟п╨п╣я┌п╫п╦п╧ п╪п╟п╫я√я└п╣я│я┌ WSM.
 
-## Короткий висновок
+## п п╬я─п╬я┌п╨п╦п╧ п╡п╦я│п╫п╬п╡п╬п╨
 
-WSM варто будувати не навколо одного "детектора сум╕сност╕", а навколо к╕лькох незалежних read-only джерел, кожне з яких ма╓ вузьку семантику та власне походження доказу. Жоден з ╕нструмент╕в нижче сам по соб╕ не може видати глобальний verdict "комп'ютер сум╕сний".
+WSM п╡п╟я─я┌п╬ п╠я┐п╢я┐п╡п╟я┌п╦ п╫п╣ п╫п╟п╡п╨п╬п╩п╬ п╬п╢п╫п╬пЁп╬ "п╢п╣я┌п╣п╨я┌п╬я─п╟ я│я┐п╪я√я│п╫п╬я│я┌я√", п╟ п╫п╟п╡п╨п╬п╩п╬ п╨я√п╩я▄п╨п╬я┘ п╫п╣п╥п╟п╩п╣п╤п╫п╦я┘ read-only п╢п╤п╣я─п╣п╩, п╨п╬п╤п╫п╣ п╥ я▐п╨п╦я┘ п╪п╟я■ п╡я┐п╥я▄п╨я┐ я│п╣п╪п╟п╫я┌п╦п╨я┐ я┌п╟ п╡п╩п╟я│п╫п╣ п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╢п╬п╨п╟п╥я┐. п√п╬п╢п╣п╫ п╥ я√п╫я│я┌я─я┐п╪п╣п╫я┌я√п╡ п╫п╦п╤я┤п╣ я│п╟п╪ п©п╬ я│п╬п╠я√ п╫п╣ п╪п╬п╤п╣ п╡п╦п╢п╟я┌п╦ пЁп╩п╬п╠п╟п╩я▄п╫п╦п╧ verdict "п╨п╬п╪п©'я▌я┌п╣я─ я│я┐п╪я√я│п╫п╦п╧".
 
-## Нов╕ кандидати
+## п²п╬п╡я√ п╨п╟п╫п╢п╦п╢п╟я┌п╦
 
-| Джерело | Що може додати WSM | Межа доказу | Рекомендована роль |
+| п■п╤п╣я─п╣п╩п╬ | п╘п╬ п╪п╬п╤п╣ п╢п╬п╢п╟я┌п╦ WSM | п°п╣п╤п╟ п╢п╬п╨п╟п╥я┐ | п═п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╟ я─п╬п╩я▄ |
 | --- | --- | --- | --- |
-| [hwloc 2.16.0](https://www.open-mpi.org/software/hwloc/v2.16/) | ╤╓рарх╕я CPU/cache/NUMA/CXL та locality PCI/I/O-пристро╖в, включно з окремими accelerator providers; XML topology export | I/O discovery вимкнено за замовчуванням у звичайному API та потребу╓ п╕дтримки ОС; для повного PCI discovery може знадобитися libpciaccess. Не опису╓ USB interface binding або GPU->DRM connector->monitor | Опц╕йний provider для CPU<->NUMA<->PCI locality, не зам╕на зв'язк╕в #18 |
-| [libdisplay-info 0.4.0](https://gitlab.freedesktop.org/emersion/libdisplay-info) | EDID/DisplayID decode; рел╕з додав DisplayID v1 Type IV timings та DisplayID v2 CTA-861 blocks | Advertised timing не ╓ KMS-exposed mode, active mode або functional pass. High-level API краще ╕золю╓ споживача в╕д зм╕н low-level API | Опц╕йний parser у display lane поруч ╕з kernel DRM/KMS observations |
-| [drm_info 2.10.0](https://gitlab.freedesktop.org/emersion/drm_info) | Локальний DRM device/property inventory, JSON output через `drm_info -j` | JSON може м╕стити GPU/monitor identifiers; output/version contract треба pin-ити. Не доводить, що режим реально працю╓ або що мон╕тор ф╕зично п╕дключений до конкретного GPU без явного topology edge | Опц╕йний локальний DRM provider; без upload у DRM database |
-| [systemd hwdb 262](https://www.freedesktop.org/software/systemd/man/262/hwdb.html) | Локальне з╕ставлення modalias-под╕бних ключ╕в ╕з udev property/value metadata; п╕дтриму╓ окремий query шлях | Нормал╕зац╕я назви/властивостей не доводить driver binding, runtime firmware load чи роботу пристрою | Допом╕жний шар назв ╕ quirks, не compatibility oracle |
-| [PCIe AER sysfs counters](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-bus-pci-devices-aer) | Correctable, non-fatal та fatal PCIe error counters для AER-capable пристро╖в: `aer_dev_correctable`, `aer_dev_nonfatal`, `aer_dev_fatal` ╕ root-port totals | Л╕чильники означають помилки "as seen/reported" в╕дпов╕дним компонентом. Endpoint-проблема може ╕нкрементувати link partner/root port, а endpoint - показувати нуль. В╕дсутн╕сть файла не означа╓ нуль | Додаткове read-only спостереження про PCIe link/error history з BDF джерела та timestamp |
-| [devlink health](https://docs.kernel.org/6.19/networking/devlink/devlink-health.html) | `devlink health show` може показати status/config заре╓строваних драйвером health reporters для NIC/switch/accelerator | Покриття залежить в╕д драйвера. `diagnose` виклика╓ driver callback ╕ ма╓ admin-only netlink permission; `dump show` може згенерувати новий dump; `recover`, `test`, `set`, `dump clear` не ╓ пасивними | Лише опц╕йний status query через `show`; ╕нш╕ команди - окремий consent-based support mode |
-| [VKMS](https://docs.kernel.org/gpu/vkms.html) + [IGT GPU Tools](https://gitlab.freedesktop.org/drm/igt-gpu-tools) | В╕ртуальний DRM/KMS display для headless CI/VM перев╕рок | Для VKMS потр╕бно завантажити модуль/налаштувати configfs; IGT може вимагати окремо╖ сес╕╖ без compositor-а. Це зм╕ню╓ стан тестового kernel ╕ не ╓ live preflight | ╤зольована CI/VM lane, не probe на ф╕зичному ПК |
-| [fwupd HSI](https://fwupd.github.io/hsi.html) | Окрем╕ показники firmware/platform security posture | Security posture не доводить наявн╕сть runtime firmware blob, усп╕шне виконання `request_firmware()` чи ╕н╕ц╕ал╕зац╕ю пристрою | Окремий security report; не зм╕шувати з #16 compatibility evidence |
+| [hwloc 2.16.0](https://www.open-mpi.org/software/hwloc/v2.16/) | п├я■я─п╟я─я┘я√я▐ CPU/cache/NUMA/CXL я┌п╟ locality PCI/I/O-п©я─п╦я│я┌я─п╬я≈п╡, п╡п╨п╩я▌я┤п╫п╬ п╥ п╬п╨я─п╣п╪п╦п╪п╦ accelerator providers; XML topology export | I/O discovery п╡п╦п╪п╨п╫п╣п╫п╬ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ я┐ п╥п╡п╦я┤п╟п╧п╫п╬п╪я┐ API я┌п╟ п©п╬я┌я─п╣п╠я┐я■ п©я√п╢я┌я─п╦п╪п╨п╦ п·п║; п╢п╩я▐ п©п╬п╡п╫п╬пЁп╬ PCI discovery п╪п╬п╤п╣ п╥п╫п╟п╢п╬п╠п╦я┌п╦я│я▐ libpciaccess. п²п╣ п╬п©п╦я│я┐я■ USB interface binding п╟п╠п╬ GPU->DRM connector->monitor | п·п©я├я√п╧п╫п╦п╧ provider п╢п╩я▐ CPU<->NUMA<->PCI locality, п╫п╣ п╥п╟п╪я√п╫п╟ п╥п╡'я▐п╥п╨я√п╡ #18 |
+| [libdisplay-info 0.4.0](https://gitlab.freedesktop.org/emersion/libdisplay-info) | EDID/DisplayID decode; я─п╣п╩я√п╥ п╢п╬п╢п╟п╡ DisplayID v1 Type IV timings я┌п╟ DisplayID v2 CTA-861 blocks | Advertised timing п╫п╣ я■ KMS-exposed mode, active mode п╟п╠п╬ functional pass. High-level API п╨я─п╟я┴п╣ я√п╥п╬п╩я▌я■ я│п©п╬п╤п╦п╡п╟я┤п╟ п╡я√п╢ п╥п╪я√п╫ low-level API | п·п©я├я√п╧п╫п╦п╧ parser я┐ display lane п©п╬я─я┐я┤ я√п╥ kernel DRM/KMS observations |
+| [drm_info 2.10.0](https://gitlab.freedesktop.org/emersion/drm_info) | п⌡п╬п╨п╟п╩я▄п╫п╦п╧ DRM device/property inventory, JSON output я┤п╣я─п╣п╥ `drm_info -j` | JSON п╪п╬п╤п╣ п╪я√я│я┌п╦я┌п╦ GPU/monitor identifiers; output/version contract я┌я─п╣п╠п╟ pin-п╦я┌п╦. п²п╣ п╢п╬п╡п╬п╢п╦я┌я▄, я┴п╬ я─п╣п╤п╦п╪ я─п╣п╟п╩я▄п╫п╬ п©я─п╟я├я▌я■ п╟п╠п╬ я┴п╬ п╪п╬п╫я√я┌п╬я─ я└я√п╥п╦я┤п╫п╬ п©я√п╢п╨п╩я▌я┤п╣п╫п╦п╧ п╢п╬ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ GPU п╠п╣п╥ я▐п╡п╫п╬пЁп╬ topology edge | п·п©я├я√п╧п╫п╦п╧ п╩п╬п╨п╟п╩я▄п╫п╦п╧ DRM provider; п╠п╣п╥ upload я┐ DRM database |
+| [systemd hwdb 262](https://www.freedesktop.org/software/systemd/man/262/hwdb.html) | п⌡п╬п╨п╟п╩я▄п╫п╣ п╥я√я│я┌п╟п╡п╩п╣п╫п╫я▐ modalias-п©п╬п╢я√п╠п╫п╦я┘ п╨п╩я▌я┤я√п╡ я√п╥ udev property/value metadata; п©я√п╢я┌я─п╦п╪я┐я■ п╬п╨я─п╣п╪п╦п╧ query я┬п╩я▐я┘ | п²п╬я─п╪п╟п╩я√п╥п╟я├я√я▐ п╫п╟п╥п╡п╦/п╡п╩п╟я│я┌п╦п╡п╬я│я┌п╣п╧ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ driver binding, runtime firmware load я┤п╦ я─п╬п╠п╬я┌я┐ п©я─п╦я│я┌я─п╬я▌ | п■п╬п©п╬п╪я√п╤п╫п╦п╧ я┬п╟я─ п╫п╟п╥п╡ я√ quirks, п╫п╣ compatibility oracle |
+| [PCIe AER sysfs counters](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-bus-pci-devices-aer) | Correctable, non-fatal я┌п╟ fatal PCIe error counters п╢п╩я▐ AER-capable п©я─п╦я│я┌я─п╬я≈п╡: `aer_dev_correctable`, `aer_dev_nonfatal`, `aer_dev_fatal` я√ root-port totals | п⌡я√я┤п╦п╩я▄п╫п╦п╨п╦ п╬п╥п╫п╟я┤п╟я▌я┌я▄ п©п╬п╪п╦п╩п╨п╦ "as seen/reported" п╡я√п╢п©п╬п╡я√п╢п╫п╦п╪ п╨п╬п╪п©п╬п╫п╣п╫я┌п╬п╪. Endpoint-п©я─п╬п╠п╩п╣п╪п╟ п╪п╬п╤п╣ я√п╫п╨я─п╣п╪п╣п╫я┌я┐п╡п╟я┌п╦ link partner/root port, п╟ endpoint - п©п╬п╨п╟п╥я┐п╡п╟я┌п╦ п╫я┐п╩я▄. п▓я√п╢я│я┐я┌п╫я√я│я┌я▄ я└п╟п╧п╩п╟ п╫п╣ п╬п╥п╫п╟я┤п╟я■ п╫я┐п╩я▄ | п■п╬п╢п╟я┌п╨п╬п╡п╣ read-only я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ п©я─п╬ PCIe link/error history п╥ BDF п╢п╤п╣я─п╣п╩п╟ я┌п╟ timestamp |
+| [devlink health](https://docs.kernel.org/6.19/networking/devlink/devlink-health.html) | `devlink health show` п╪п╬п╤п╣ п©п╬п╨п╟п╥п╟я┌п╦ status/config п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╦я┘ п╢я─п╟п╧п╡п╣я─п╬п╪ health reporters п╢п╩я▐ NIC/switch/accelerator | п÷п╬п╨я─п╦я┌я┌я▐ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ п╢я─п╟п╧п╡п╣я─п╟. `diagnose` п╡п╦п╨п╩п╦п╨п╟я■ driver callback я√ п╪п╟я■ admin-only netlink permission; `dump show` п╪п╬п╤п╣ п╥пЁп╣п╫п╣я─я┐п╡п╟я┌п╦ п╫п╬п╡п╦п╧ dump; `recover`, `test`, `set`, `dump clear` п╫п╣ я■ п©п╟я│п╦п╡п╫п╦п╪п╦ | п⌡п╦я┬п╣ п╬п©я├я√п╧п╫п╦п╧ status query я┤п╣я─п╣п╥ `show`; я√п╫я┬я√ п╨п╬п╪п╟п╫п╢п╦ - п╬п╨я─п╣п╪п╦п╧ consent-based support mode |
+| [VKMS](https://docs.kernel.org/gpu/vkms.html) + [IGT GPU Tools](https://gitlab.freedesktop.org/drm/igt-gpu-tools) | п▓я√я─я┌я┐п╟п╩я▄п╫п╦п╧ DRM/KMS display п╢п╩я▐ headless CI/VM п©п╣я─п╣п╡я√я─п╬п╨ | п■п╩я▐ VKMS п©п╬я┌я─я√п╠п╫п╬ п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦ п╪п╬п╢я┐п╩я▄/п╫п╟п╩п╟я┬я┌я┐п╡п╟я┌п╦ configfs; IGT п╪п╬п╤п╣ п╡п╦п╪п╟пЁп╟я┌п╦ п╬п╨я─п╣п╪п╬я≈ я│п╣я│я√я≈ п╠п╣п╥ compositor-п╟. п╕п╣ п╥п╪я√п╫я▌я■ я│я┌п╟п╫ я┌п╣я│я┌п╬п╡п╬пЁп╬ kernel я√ п╫п╣ я■ live preflight | п├п╥п╬п╩я▄п╬п╡п╟п╫п╟ CI/VM lane, п╫п╣ probe п╫п╟ я└я√п╥п╦я┤п╫п╬п╪я┐ п÷п  |
+| [fwupd HSI](https://fwupd.github.io/hsi.html) | п·п╨я─п╣п╪я√ п©п╬п╨п╟п╥п╫п╦п╨п╦ firmware/platform security posture | Security posture п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ п╫п╟я▐п╡п╫я√я│я┌я▄ runtime firmware blob, я┐я│п©я√я┬п╫п╣ п╡п╦п╨п╬п╫п╟п╫п╫я▐ `request_firmware()` я┤п╦ я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я▌ п©я─п╦я│я┌я─п╬я▌ | п·п╨я─п╣п╪п╦п╧ security report; п╫п╣ п╥п╪я√я┬я┐п╡п╟я┌п╦ п╥ #16 compatibility evidence |
 
-## Додатков╕ hardware providers: AMD SMI та CXL sysfs
+## п■п╬п╢п╟я┌п╨п╬п╡я√ hardware providers: AMD SMI я┌п╟ CXL sysfs
 
-### AMD SMI - окремий accelerator provider
+### AMD SMI - п╬п╨я─п╣п╪п╦п╧ accelerator provider
 
-AMD SMI ╓ наступником ROCm SMI та нада╓ API для GPU/device management, telemetry ╕ topology. Оф╕ц╕йна документац╕я 27.2.0 п╕дтверджу╓ п╕дтримку Linux bare metal та Linux VM guests; WSL2 позначено як experimental. Для побудови WSM adapter-а:
+AMD SMI я■ п╫п╟я│я┌я┐п©п╫п╦п╨п╬п╪ ROCm SMI я┌п╟ п╫п╟п╢п╟я■ API п╢п╩я▐ GPU/device management, telemetry я√ topology. п·я└я√я├я√п╧п╫п╟ п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▐ 27.2.0 п©я√п╢я┌п╡п╣я─п╢п╤я┐я■ п©я√п╢я┌я─п╦п╪п╨я┐ Linux bare metal я┌п╟ Linux VM guests; WSL2 п©п╬п╥п╫п╟я┤п╣п╫п╬ я▐п╨ experimental. п■п╩я▐ п©п╬п╠я┐п╢п╬п╡п╦ WSM adapter-п╟:
 
-- В╕ддати перевагу Python або C++ API. AMD прямо познача╓ CLI як приклад для розробки telemetry tools ╕ рекоменду╓ б╕бл╕отечний API як над╕йн╕ше джерело даних.
-- За наявност╕ AMD GPU та завантаженого `amdgpu` драйвера optional topology provider може пов╕домляти GPU<->GPU access, abstracted hop/weight, link type, NUMA bandwidth та P2P capabilities (coherency, atomics, DMA, bidirectional).
-- JSON output CLI може бути зручним для експеримент╕в, але не ╓ стаб╕льним WSM report schema. Adapter ма╓ бути version-pinned ╕ тримати окремо vendor-native observations та report-local device IDs.
-- AMD SMI - telemetry/topology evidence, не доказ сум╕сност╕ для boot або display path. В╕дсутн╕сть AMD SMI/ROCm не означа╓ несум╕сн╕сть AMD GPU; цей provider не повинен бути обов'язковим preflight dependency.
-- Не викликати mutating CLI commands на етап╕ inventory: документац╕я CLI також м╕стить `set` та `reset`. Використовувати т╕льки окремо reviewed read-only queries; telemetry values можуть зм╕нюватися в час╕ й не ╓ статичними hardware identity.
-- У ROCm 10.2.0 (2026-11-18) AMD SMI 27.2.0 додав ╓диний `amdsmi_get_link_topology()` API для bare metal: link weight/status/type, hop count ╕ framebuffer-sharing data; в╕н ма╓ Python та Rust bindings. У т╕й сам╕й верс╕╖ опубл╕ковано Python library `amdsmi` 27.2.0 на PyPI без вимоги встановлювати весь ROCm SDK, але залишаються вимоги Linux x86_64, glibc ≥ 2.27, драйвера `amdgpu` та `libdrm`. Це потенц╕йний спос╕б окремо пакувати optional provider, а не п╕дстава для `pip install` або мережевого встановлення п╕д час preflight.
+- п▓я√п╢п╢п╟я┌п╦ п©п╣я─п╣п╡п╟пЁя┐ Python п╟п╠п╬ C++ API. AMD п©я─я▐п╪п╬ п©п╬п╥п╫п╟я┤п╟я■ CLI я▐п╨ п©я─п╦п╨п╩п╟п╢ п╢п╩я▐ я─п╬п╥я─п╬п╠п╨п╦ telemetry tools я√ я─п╣п╨п╬п╪п╣п╫п╢я┐я■ п╠я√п╠п╩я√п╬я┌п╣я┤п╫п╦п╧ API я▐п╨ п╫п╟п╢я√п╧п╫я√я┬п╣ п╢п╤п╣я─п╣п╩п╬ п╢п╟п╫п╦я┘.
+- п≈п╟ п╫п╟я▐п╡п╫п╬я│я┌я√ AMD GPU я┌п╟ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╬пЁп╬ `amdgpu` п╢я─п╟п╧п╡п╣я─п╟ optional topology provider п╪п╬п╤п╣ п©п╬п╡я√п╢п╬п╪п╩я▐я┌п╦ GPU<->GPU access, abstracted hop/weight, link type, NUMA bandwidth я┌п╟ P2P capabilities (coherency, atomics, DMA, bidirectional).
+- JSON output CLI п╪п╬п╤п╣ п╠я┐я┌п╦ п╥я─я┐я┤п╫п╦п╪ п╢п╩я▐ п╣п╨я│п©п╣я─п╦п╪п╣п╫я┌я√п╡, п╟п╩п╣ п╫п╣ я■ я│я┌п╟п╠я√п╩я▄п╫п╦п╪ WSM report schema. Adapter п╪п╟я■ п╠я┐я┌п╦ version-pinned я√ я┌я─п╦п╪п╟я┌п╦ п╬п╨я─п╣п╪п╬ vendor-native observations я┌п╟ report-local device IDs.
+- AMD SMI - telemetry/topology evidence, п╫п╣ п╢п╬п╨п╟п╥ я│я┐п╪я√я│п╫п╬я│я┌я√ п╢п╩я▐ boot п╟п╠п╬ display path. п▓я√п╢я│я┐я┌п╫я√я│я┌я▄ AMD SMI/ROCm п╫п╣ п╬п╥п╫п╟я┤п╟я■ п╫п╣я│я┐п╪я√я│п╫я√я│я┌я▄ AMD GPU; я├п╣п╧ provider п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╠я┐я┌п╦ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╪ preflight dependency.
+- п²п╣ п╡п╦п╨п╩п╦п╨п╟я┌п╦ mutating CLI commands п╫п╟ п╣я┌п╟п©я√ inventory: п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▐ CLI я┌п╟п╨п╬п╤ п╪я√я│я┌п╦я┌я▄ `set` я┌п╟ `reset`. п▓п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ я┌я√п╩я▄п╨п╦ п╬п╨я─п╣п╪п╬ reviewed read-only queries; telemetry values п╪п╬п╤я┐я┌я▄ п╥п╪я√п╫я▌п╡п╟я┌п╦я│я▐ п╡ я┤п╟я│я√ п╧ п╫п╣ я■ я│я┌п╟я┌п╦я┤п╫п╦п╪п╦ hardware identity.
+- пё ROCm 10.2.0 (2026-11-18) AMD SMI 27.2.0 п╢п╬п╢п╟п╡ я■п╢п╦п╫п╦п╧ `amdsmi_get_link_topology()` API п╢п╩я▐ bare metal: link weight/status/type, hop count я√ framebuffer-sharing data; п╡я√п╫ п╪п╟я■ Python я┌п╟ Rust bindings. пё я┌я√п╧ я│п╟п╪я√п╧ п╡п╣я─я│я√я≈ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╬ Python library `amdsmi` 27.2.0 п╫п╟ PyPI п╠п╣п╥ п╡п╦п╪п╬пЁп╦ п╡я│я┌п╟п╫п╬п╡п╩я▌п╡п╟я┌п╦ п╡п╣я│я▄ ROCm SDK, п╟п╩п╣ п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ п╡п╦п╪п╬пЁп╦ Linux x86_64, glibc Б┴╔ 2.27, п╢я─п╟п╧п╡п╣я─п╟ `amdgpu` я┌п╟ `libdrm`. п╕п╣ п©п╬я┌п╣п╫я├я√п╧п╫п╦п╧ я│п©п╬я│я√п╠ п╬п╨я─п╣п╪п╬ п©п╟п╨я┐п╡п╟я┌п╦ optional provider, п╟ п╫п╣ п©я√п╢я│я┌п╟п╡п╟ п╢п╩я▐ `pip install` п╟п╠п╬ п╪п╣я─п╣п╤п╣п╡п╬пЁп╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п©я√п╢ я┤п╟я│ preflight.
 
-Для `amdsmi_get_link_topology()` не перетворювати поля на прост╕ verdict-и:
-- `num_hops` - абстрактн╕ кроки тополог╕╖ (обмежен╕ 255), а не к╕льк╕сть ф╕зичних xGMI links;
-- `link_status` опису╓ API status enum, але AMD окремо застер╕га╓, що це **не link-health ╕ не P2P-access status**; усп╕шн╕ bare-metal виклики нараз╕ можуть повертати `ENABLED` нав╕ть коли CLI перев╕рка доступност╕ P2P да╓ ╕нший результат;
-- `fb_sharing = 0` означа╓ "недоступний або запит не вдався", тому не можна записувати це як доведене `P2P=false` без додаткового статусу/причини;
-- API викону╓ посл╕довн╕ запити, тому результати р╕зних пар можуть належати до трохи р╕зних момент╕в часу; збер╕гати timestamp кожного спостереження або сп╕льний короткий collection window;
-- `amdsmi_init()` за замовчуванням ╕н╕ц╕ал╕зу╓ GPU. CPU initialization - окрема опц╕я й потребу╓ `amd_hsmp` та HSMP, ув╕мкненого в BIOS; за в╕дсутност╕ цього шляху не позначати AMD GPU provider як failed ╕ не робити CPU telemetry обов'язковою.
+п■п╩я▐ `amdsmi_get_link_topology()` п╫п╣ п©п╣я─п╣я┌п╡п╬я─я▌п╡п╟я┌п╦ п©п╬п╩я▐ п╫п╟ п©я─п╬я│я┌я√ verdict-п╦:
+- `num_hops` - п╟п╠я│я┌я─п╟п╨я┌п╫я√ п╨я─п╬п╨п╦ я┌п╬п©п╬п╩п╬пЁя√я≈ (п╬п╠п╪п╣п╤п╣п╫я√ 255), п╟ п╫п╣ п╨я√п╩я▄п╨я√я│я┌я▄ я└я√п╥п╦я┤п╫п╦я┘ xGMI links;
+- `link_status` п╬п©п╦я│я┐я■ API status enum, п╟п╩п╣ AMD п╬п╨я─п╣п╪п╬ п╥п╟я│я┌п╣я─я√пЁп╟я■, я┴п╬ я├п╣ **п╫п╣ link-health я√ п╫п╣ P2P-access status**; я┐я│п©я√я┬п╫я√ bare-metal п╡п╦п╨п╩п╦п╨п╦ п╫п╟я─п╟п╥я√ п╪п╬п╤я┐я┌я▄ п©п╬п╡п╣я─я┌п╟я┌п╦ `ENABLED` п╫п╟п╡я√я┌я▄ п╨п╬п╩п╦ CLI п©п╣я─п╣п╡я√я─п╨п╟ п╢п╬я│я┌я┐п©п╫п╬я│я┌я√ P2P п╢п╟я■ я√п╫я┬п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌;
+- `fb_sharing = 0` п╬п╥п╫п╟я┤п╟я■ "п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧ п╟п╠п╬ п╥п╟п©п╦я┌ п╫п╣ п╡п╢п╟п╡я│я▐", я┌п╬п╪я┐ п╫п╣ п╪п╬п╤п╫п╟ п╥п╟п©п╦я│я┐п╡п╟я┌п╦ я├п╣ я▐п╨ п╢п╬п╡п╣п╢п╣п╫п╣ `P2P=false` п╠п╣п╥ п╢п╬п╢п╟я┌п╨п╬п╡п╬пЁп╬ я│я┌п╟я┌я┐я│я┐/п©я─п╦я┤п╦п╫п╦;
+- API п╡п╦п╨п╬п╫я┐я■ п©п╬я│п╩я√п╢п╬п╡п╫я√ п╥п╟п©п╦я┌п╦, я┌п╬п╪я┐ я─п╣п╥я┐п╩я▄я┌п╟я┌п╦ я─я√п╥п╫п╦я┘ п©п╟я─ п╪п╬п╤я┐я┌я▄ п╫п╟п╩п╣п╤п╟я┌п╦ п╢п╬ я┌я─п╬я┘п╦ я─я√п╥п╫п╦я┘ п╪п╬п╪п╣п╫я┌я√п╡ я┤п╟я│я┐; п╥п╠п╣я─я√пЁп╟я┌п╦ timestamp п╨п╬п╤п╫п╬пЁп╬ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ п╟п╠п╬ я│п©я√п╩я▄п╫п╦п╧ п╨п╬я─п╬я┌п╨п╦п╧ collection window;
+- `amdsmi_init()` п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ я√п╫я√я├я√п╟п╩я√п╥я┐я■ GPU. CPU initialization - п╬п╨я─п╣п╪п╟ п╬п©я├я√я▐ п╧ п©п╬я┌я─п╣п╠я┐я■ `amd_hsmp` я┌п╟ HSMP, я┐п╡я√п╪п╨п╫п╣п╫п╬пЁп╬ п╡ BIOS; п╥п╟ п╡я√п╢я│я┐я┌п╫п╬я│я┌я√ я├я▄п╬пЁп╬ я┬п╩я▐я┘я┐ п╫п╣ п©п╬п╥п╫п╟я┤п╟я┌п╦ AMD GPU provider я▐п╨ failed я√ п╫п╣ я─п╬п╠п╦я┌п╦ CPU telemetry п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╬я▌.
 
-Джерело точних пол╕в та обмежень: [AMD SMI 27.2.0 Python API reference](https://rocm.docs.amd.com/projects/amdsmi/en/docs-10.2.0/reference/amdsmi-py-api.html), функц╕я `amdsmi_get_link_topology` ╕ розд╕л `amdsmi_init`.
+п■п╤п╣я─п╣п╩п╬ я┌п╬я┤п╫п╦я┘ п©п╬п╩я√п╡ я┌п╟ п╬п╠п╪п╣п╤п╣п╫я▄: [AMD SMI 27.2.0 Python API reference](https://rocm.docs.amd.com/projects/amdsmi/en/docs-10.2.0/reference/amdsmi-py-api.html), я└я┐п╫п╨я├я√я▐ `amdsmi_get_link_topology` я√ я─п╬п╥п╢я√п╩ `amdsmi_init`.
 
-Джерела: [AMD SMI 27.2.0, документац╕я ROCm 10.2.0](https://rocm.docs.amd.com/projects/amdsmi/en/docs-10.2.0/), [AMD SMI CLI guidance 27.2.0](https://rocm.docs.amd.com/projects/amdsmi/en/docs-10.2.0/how-to/amdsmi-cli-tool.html), [AMD SMI topology output 27.2.0](https://rocm.docs.amd.com/projects/amdsmi/en/docs-10.2.0/how-to/amdsmi-cli-tool.html#amd-smi-topology).
+п■п╤п╣я─п╣п╩п╟: [AMD SMI 27.2.0, п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▐ ROCm 10.2.0](https://rocm.docs.amd.com/projects/amdsmi/en/docs-10.2.0/), [AMD SMI CLI guidance 27.2.0](https://rocm.docs.amd.com/projects/amdsmi/en/docs-10.2.0/how-to/amdsmi-cli-tool.html), [AMD SMI topology output 27.2.0](https://rocm.docs.amd.com/projects/amdsmi/en/docs-10.2.0/how-to/amdsmi-cli-tool.html#amd-smi-topology).
 
-### CXL sysfs - тип╕зована fabric topology та memory locality
+### CXL sysfs - я┌п╦п©я√п╥п╬п╡п╟п╫п╟ fabric topology я┌п╟ memory locality
 
-Linux kernel експону╓ CXL fabric у `/sys/bus/cxl/devices/`: root/port/endpoint objects, decoders, memory devices (`memX`), regions ╕ DAX regions. Це важливий майбутн╕й source для workstation/server-class memory topology, яку плоский PCI inventory не опису╓.
+Linux kernel п╣п╨я│п©п╬п╫я┐я■ CXL fabric я┐ `/sys/bus/cxl/devices/`: root/port/endpoint objects, decoders, memory devices (`memX`), regions я√ DAX regions. п╕п╣ п╡п╟п╤п╩п╦п╡п╦п╧ п╪п╟п╧п╠я┐я┌п╫я√п╧ source п╢п╩я▐ workstation/server-class memory topology, я▐п╨я┐ п©п╩п╬я│п╨п╦п╧ PCI inventory п╫п╣ п╬п©п╦я│я┐я■.
 
-Корисн╕ read-only observations, якщо CXL subsystem присутн╕й:
-- `devtype`, `uport`, `parent_dport`, downstream port links ╕ декодери для в╕дтворення root->host bridge/switch->endpoint path;
-- decoder `start`, `size`, `target_list`, `interleave_ways`, `interleave_granularity`, `mode` (лише читання значення; не писати в атрибут);
-- `memX/numa_node`, `ram/size`, `pmem/size`, `firmware_version`, `security/state` там, де вони наявн╕;
-- endpoint `CDAT` як read-only capability/latency-bandwidth metadata source, якщо DOE mailbox та CDAT read доступн╕.
+п п╬я─п╦я│п╫я√ read-only observations, я▐п╨я┴п╬ CXL subsystem п©я─п╦я│я┐я┌п╫я√п╧:
+- `devtype`, `uport`, `parent_dport`, downstream port links я√ п╢п╣п╨п╬п╢п╣я─п╦ п╢п╩я▐ п╡я√п╢я┌п╡п╬я─п╣п╫п╫я▐ root->host bridge/switch->endpoint path;
+- decoder `start`, `size`, `target_list`, `interleave_ways`, `interleave_granularity`, `mode` (п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐ п╥п╫п╟я┤п╣п╫п╫я▐; п╫п╣ п©п╦я│п╟я┌п╦ п╡ п╟я┌я─п╦п╠я┐я┌);
+- `memX/numa_node`, `ram/size`, `pmem/size`, `firmware_version`, `security/state` я┌п╟п╪, п╢п╣ п╡п╬п╫п╦ п╫п╟я▐п╡п╫я√;
+- endpoint `CDAT` я▐п╨ read-only capability/latency-bandwidth metadata source, я▐п╨я┴п╬ DOE mailbox я┌п╟ CDAT read п╢п╬я│я┌я┐п©п╫я√.
 
-**Критична межа relationship inference:** kernel CXL driver documentation прямо зазнача╓, що endpoint ╓ лог╕чним port object ╕ один physical memory device може представляти к╕лька endpoints; в╕дпов╕дн╕сть endpoint<->memdev не гаранту╓ться окремим sysfs relationship. Якщо нема╓ прямого kernel-provided link, WSM ма╓ лишати ребро unknown, не з'╓днувати за близьк╕стю, однаковою назвою чи порядком enumeration.
+**п я─п╦я┌п╦я┤п╫п╟ п╪п╣п╤п╟ relationship inference:** kernel CXL driver documentation п©я─я▐п╪п╬ п╥п╟п╥п╫п╟я┤п╟я■, я┴п╬ endpoint я■ п╩п╬пЁя√я┤п╫п╦п╪ port object я√ п╬п╢п╦п╫ physical memory device п╪п╬п╤п╣ п©я─п╣п╢я│я┌п╟п╡п╩я▐я┌п╦ п╨я√п╩я▄п╨п╟ endpoints; п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ endpoint<->memdev п╫п╣ пЁп╟я─п╟п╫я┌я┐я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╦п╪ sysfs relationship. п╞п╨я┴п╬ п╫п╣п╪п╟я■ п©я─я▐п╪п╬пЁп╬ kernel-provided link, WSM п╪п╟я■ п╩п╦я┬п╟я┌п╦ я─п╣п╠я─п╬ unknown, п╫п╣ п╥'я■п╢п╫я┐п╡п╟я┌п╦ п╥п╟ п╠п╩п╦п╥я▄п╨я√я│я┌я▌, п╬п╢п╫п╟п╨п╬п╡п╬я▌ п╫п╟п╥п╡п╬я▌ я┤п╦ п©п╬я─я▐п╢п╨п╬п╪ enumeration.
 
-Не торкатися writable/side-effecting CXL controls п╕д час preflight: зокрема `/sys/bus/cxl/flush`, decoder mode/target configuration, unbind/reset, `cxl create`, `cxl set` або под╕бних операц╕й. Для v1 це read-only snapshot ╕з provenance, не memory reconfiguration чи security attestation.
+п²п╣ я┌п╬я─п╨п╟я┌п╦я│я▐ writable/side-effecting CXL controls п©я√п╢ я┤п╟я│ preflight: п╥п╬п╨я─п╣п╪п╟ `/sys/bus/cxl/flush`, decoder mode/target configuration, unbind/reset, `cxl create`, `cxl set` п╟п╠п╬ п©п╬п╢я√п╠п╫п╦я┘ п╬п©п╣я─п╟я├я√п╧. п■п╩я▐ v1 я├п╣ read-only snapshot я√п╥ provenance, п╫п╣ memory reconfiguration я┤п╦ security attestation.
 
-Джерела: [Linux CXL Driver Operation](https://www.kernel.org/doc/html/latest/driver-api/cxl/linux/cxl-driver.html), [Linux CXL Driver Theory of Operation](https://origin.kernel.org/doc/html/latest/driver-api/cxl/theory-of-operation.html), [Linux 6.19 CXL sysfs ABI](https://www.kernel.org/doc/html/v6.19/admin-guide/abi-testing.html).
+п■п╤п╣я─п╣п╩п╟: [Linux CXL Driver Operation](https://www.kernel.org/doc/html/latest/driver-api/cxl/linux/cxl-driver.html), [Linux CXL Driver Theory of Operation](https://origin.kernel.org/doc/html/latest/driver-api/cxl/theory-of-operation.html), [Linux 6.19 CXL sysfs ABI](https://www.kernel.org/doc/html/v6.19/admin-guide/abi-testing.html).
 
-## Детальн╕ меж╕ hwloc I/O locality
+## п■п╣я┌п╟п╩я▄п╫я√ п╪п╣п╤я√ hwloc I/O locality
 
-Оф╕ц╕йна документац╕я hwloc 2.16.0 уточню╓ к╕лька важливих умов, як╕ мають бути явними в WSM adapter-╕:
+п·я└я√я├я√п╧п╫п╟ п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▐ hwloc 2.16.0 я┐я┌п╬я┤п╫я▌я■ п╨я√п╩я▄п╨п╟ п╡п╟п╤п╩п╦п╡п╦я┘ я┐п╪п╬п╡, я▐п╨я√ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ я▐п╡п╫п╦п╪п╦ п╡ WSM adapter-я√:
 
-- **I/O discovery не активу╓ться типовим API за замовчуванням.** Його потр╕бно явно вмикати до завантаження topology, наприклад через `HWLOC_TYPE_FILTER_KEEP_IMPORTANT` або точковий filter для потр╕бних тип╕в. Не вмикати `KEEP_ALL` автоматично в preflight лише заради "повн╕шого" зв╕ту.
-- **Фактична locality I/O зараз визнача╓ться т╕льки на Linux.** На ╕нших ОС hwloc пом╕ща╓ I/O devices п╕д кореневий topology object, що не ╓ реальною NUMA locality.
-- **Повн╕ше PCI/bridge discovery залежить в╕д libpciaccess.** Без нього Linux може побачити частину PCI topology, але втратити назви пристро╖в/bridge-╕в; частина платформ може вимагати прив╕ле╖в для певних probing-операц╕й. WSM не ма╓ п╕двищувати прив╕ле╖ лише для hwloc.
-- **I/O object не несе власних CPU/node sets.** ╥хн╕ CPU/node sets ╓ NULL; locality потр╕бно отримувати проходом до найближчого non-I/O ancestor у topology tree. Не трактувати CPU set самого PCI/OS node як в╕домий.
-- **PCI function ╕ software handle не обов'язково в╕дображаються 1:1.** Один PCI device може породити к╕лька OS-device handles (наприклад, HCA та к╕лька ╕нтерфейс╕в), а PCI graphics device може не мати доступного software handle; DRM `card0`/ `renderD128` у Linux component за замовчуванням filtered out як non-important.
-- **Vendor accelerator backends - окремий optional layer.** NVML/RSMI/OpenCL/Level Zero можуть надати додатков╕ GPU/software device handles, але ╖хня доступн╕сть залежить в╕д build flags ╕ runtime libraries. Не запускати `lstopo` з широким default probing як безумовний preflight: документован╕ компоненти можуть пробуджувати GPU, ╕н╕ц╕ал╕зувати vendor runtime або виконувати додатков╕ звернення. Використовувати м╕н╕мальний explicit filter, ф╕ксувати backend/version ╕ пропускати provider, якщо його безпечн╕сть не п╕дтверджена.
+- **I/O discovery п╫п╣ п╟п╨я┌п╦п╡я┐я■я┌я▄я│я▐ я┌п╦п©п╬п╡п╦п╪ API п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪.** п≥п╬пЁп╬ п©п╬я┌я─я√п╠п╫п╬ я▐п╡п╫п╬ п╡п╪п╦п╨п╟я┌п╦ п╢п╬ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ topology, п╫п╟п©я─п╦п╨п╩п╟п╢ я┤п╣я─п╣п╥ `HWLOC_TYPE_FILTER_KEEP_IMPORTANT` п╟п╠п╬ я┌п╬я┤п╨п╬п╡п╦п╧ filter п╢п╩я▐ п©п╬я┌я─я√п╠п╫п╦я┘ я┌п╦п©я√п╡. п²п╣ п╡п╪п╦п╨п╟я┌п╦ `KEEP_ALL` п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╡ preflight п╩п╦я┬п╣ п╥п╟я─п╟п╢п╦ "п©п╬п╡п╫я√я┬п╬пЁп╬" п╥п╡я√я┌я┐.
+- **п╓п╟п╨я┌п╦я┤п╫п╟ locality I/O п╥п╟я─п╟п╥ п╡п╦п╥п╫п╟я┤п╟я■я┌я▄я│я▐ я┌я√п╩я▄п╨п╦ п╫п╟ Linux.** п²п╟ я√п╫я┬п╦я┘ п·п║ hwloc п©п╬п╪я√я┴п╟я■ I/O devices п©я√п╢ п╨п╬я─п╣п╫п╣п╡п╦п╧ topology object, я┴п╬ п╫п╣ я■ я─п╣п╟п╩я▄п╫п╬я▌ NUMA locality.
+- **п÷п╬п╡п╫я√я┬п╣ PCI/bridge discovery п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ libpciaccess.** п▒п╣п╥ п╫я▄п╬пЁп╬ Linux п╪п╬п╤п╣ п©п╬п╠п╟я┤п╦я┌п╦ я┤п╟я│я┌п╦п╫я┐ PCI topology, п╟п╩п╣ п╡я┌я─п╟я┌п╦я┌п╦ п╫п╟п╥п╡п╦ п©я─п╦я│я┌я─п╬я≈п╡/bridge-я√п╡; я┤п╟я│я┌п╦п╫п╟ п©п╩п╟я┌я└п╬я─п╪ п╪п╬п╤п╣ п╡п╦п╪п╟пЁп╟я┌п╦ п©я─п╦п╡я√п╩п╣я≈п╡ п╢п╩я▐ п©п╣п╡п╫п╦я┘ probing-п╬п©п╣я─п╟я├я√п╧. WSM п╫п╣ п╪п╟я■ п©я√п╢п╡п╦я┴я┐п╡п╟я┌п╦ п©я─п╦п╡я√п╩п╣я≈ п╩п╦я┬п╣ п╢п╩я▐ hwloc.
+- **I/O object п╫п╣ п╫п╣я│п╣ п╡п╩п╟я│п╫п╦я┘ CPU/node sets.** п┤я┘п╫я√ CPU/node sets я■ NULL; locality п©п╬я┌я─я√п╠п╫п╬ п╬я┌я─п╦п╪я┐п╡п╟я┌п╦ п©я─п╬я┘п╬п╢п╬п╪ п╢п╬ п╫п╟п╧п╠п╩п╦п╤я┤п╬пЁп╬ non-I/O ancestor я┐ topology tree. п²п╣ я┌я─п╟п╨я┌я┐п╡п╟я┌п╦ CPU set я│п╟п╪п╬пЁп╬ PCI/OS node я▐п╨ п╡я√п╢п╬п╪п╦п╧.
+- **PCI function я√ software handle п╫п╣ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╬ п╡я√п╢п╬п╠я─п╟п╤п╟я▌я┌я▄я│я▐ 1:1.** п·п╢п╦п╫ PCI device п╪п╬п╤п╣ п©п╬я─п╬п╢п╦я┌п╦ п╨я√п╩я▄п╨п╟ OS-device handles (п╫п╟п©я─п╦п╨п╩п╟п╢, HCA я┌п╟ п╨я√п╩я▄п╨п╟ я√п╫я┌п╣я─я└п╣п╧я│я√п╡), п╟ PCI graphics device п╪п╬п╤п╣ п╫п╣ п╪п╟я┌п╦ п╢п╬я│я┌я┐п©п╫п╬пЁп╬ software handle; DRM `card0`/ `renderD128` я┐ Linux component п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ filtered out я▐п╨ non-important.
+- **Vendor accelerator backends - п╬п╨я─п╣п╪п╦п╧ optional layer.** NVML/RSMI/OpenCL/Level Zero п╪п╬п╤я┐я┌я▄ п╫п╟п╢п╟я┌п╦ п╢п╬п╢п╟я┌п╨п╬п╡я√ GPU/software device handles, п╟п╩п╣ я≈я┘п╫я▐ п╢п╬я│я┌я┐п©п╫я√я│я┌я▄ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ build flags я√ runtime libraries. п²п╣ п╥п╟п©я┐я│п╨п╟я┌п╦ `lstopo` п╥ я┬п╦я─п╬п╨п╦п╪ default probing я▐п╨ п╠п╣п╥я┐п╪п╬п╡п╫п╦п╧ preflight: п╢п╬п╨я┐п╪п╣п╫я┌п╬п╡п╟п╫я√ п╨п╬п╪п©п╬п╫п╣п╫я┌п╦ п╪п╬п╤я┐я┌я▄ п©я─п╬п╠я┐п╢п╤я┐п╡п╟я┌п╦ GPU, я√п╫я√я├я√п╟п╩я√п╥я┐п╡п╟я┌п╦ vendor runtime п╟п╠п╬ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ п╢п╬п╢п╟я┌п╨п╬п╡я√ п╥п╡п╣я─п╫п╣п╫п╫я▐. п▓п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ п╪я√п╫я√п╪п╟п╩я▄п╫п╦п╧ explicit filter, я└я√п╨я│я┐п╡п╟я┌п╦ backend/version я√ п©я─п╬п©я┐я│п╨п╟я┌п╦ provider, я▐п╨я┴п╬ п╧п╬пЁп╬ п╠п╣п╥п©п╣я┤п╫я√я│я┌я▄ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╟.
 
-Практичний висновок: WSM спершу збира╓ основн╕ report-local identity/relationship факти через sysfs/DRM/udev; hwloc може доповнити т╕льки п╕дтверджену CPU<->NUMA<->PCI locality. Його object tree не зам╕ню╓ schema #18 ╕ не може самост╕йно встановити GPU->connector->display, USB composite interface binding або реальне ф╕зичне п╕дключення.
+п÷я─п╟п╨я┌п╦я┤п╫п╦п╧ п╡п╦я│п╫п╬п╡п╬п╨: WSM я│п©п╣я─я┬я┐ п╥п╠п╦я─п╟я■ п╬я│п╫п╬п╡п╫я√ report-local identity/relationship я└п╟п╨я┌п╦ я┤п╣я─п╣п╥ sysfs/DRM/udev; hwloc п╪п╬п╤п╣ п╢п╬п©п╬п╡п╫п╦я┌п╦ я┌я√п╩я▄п╨п╦ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫я┐ CPU<->NUMA<->PCI locality. п≥п╬пЁп╬ object tree п╫п╣ п╥п╟п╪я√п╫я▌я■ schema #18 я√ п╫п╣ п╪п╬п╤п╣ я│п╟п╪п╬я│я┌я√п╧п╫п╬ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ GPU->connector->display, USB composite interface binding п╟п╠п╬ я─п╣п╟п╩я▄п╫п╣ я└я√п╥п╦я┤п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╫я▐.
 
-Джерело: [hwloc 2.16.0 I/O Devices documentation](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/iodevices.html), зокрема розд╕ли *Enabling and requirements*, *OS devices*, *Consulting I/O devices and binding*; [hwloc 2.16.0 FAQ](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/faq.html) - особливост╕ lstopo та optional GPU runtimes.
+п■п╤п╣я─п╣п╩п╬: [hwloc 2.16.0 I/O Devices documentation](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/iodevices.html), п╥п╬п╨я─п╣п╪п╟ я─п╬п╥п╢я√п╩п╦ *Enabling and requirements*, *OS devices*, *Consulting I/O devices and binding*; [hwloc 2.16.0 FAQ](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/faq.html) - п╬я│п╬п╠п╩п╦п╡п╬я│я┌я√ lstopo я┌п╟ optional GPU runtimes.
 
-## Додаткове оновлення: PCIe DOE/SPDM та CXL RAS
+## п■п╬п╢п╟я┌п╨п╬п╡п╣ п╬п╫п╬п╡п╩п╣п╫п╫я▐: PCIe DOE/SPDM я┌п╟ CXL RAS
 
-### PCIe DOE, CMA-SPDM, TDISP та IDE
+### PCIe DOE, CMA-SPDM, TDISP я┌п╟ IDE
 
-Linux PCI sysfs тепер може експонувати directory `doe_features` для пристро╖в ╕з PCIe Data Object Exchange (DOE). Обов'язковий `doe_discovery` feature ма╓ значення `0001:00`; якщо пристр╕й п╕дтриму╓ CMA/SPDM та secure CMA/SPDM, документац╕я наводить додатков╕ feature IDs `0001:01` ╕ `0001:02`. Це **capability discovery**, не доказ усп╕шно╖ автентиф╕кац╕╖.
+Linux PCI sysfs я┌п╣п©п╣я─ п╪п╬п╤п╣ п╣п╨я│п©п╬п╫я┐п╡п╟я┌п╦ directory `doe_features` п╢п╩я▐ п©я─п╦я│я┌я─п╬я≈п╡ я√п╥ PCIe Data Object Exchange (DOE). п·п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧ `doe_discovery` feature п╪п╟я■ п╥п╫п╟я┤п╣п╫п╫я▐ `0001:00`; я▐п╨я┴п╬ п©я─п╦я│я┌я─я√п╧ п©я√п╢я┌я─п╦п╪я┐я■ CMA/SPDM я┌п╟ secure CMA/SPDM, п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▐ п╫п╟п╡п╬п╢п╦я┌я▄ п╢п╬п╢п╟я┌п╨п╬п╡я√ feature IDs `0001:01` я√ `0001:02`. п╕п╣ **capability discovery**, п╫п╣ п╢п╬п╨п╟п╥ я┐я│п©я√я┬п╫п╬я≈ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╟я├я√я≈.
 
-Окремий security state може з'являтися в `/sys/bus/pci/devices/<BDF>/tsm/` лише якщо ф╕зична function п╕дтриму╓ CMA-SPDM authentication ╕ TDISP та прийнята platform TSM driver-ом. Directory з'явля╓ться динам╕чно п╕сля завантаження TSM driver; до появи `/sys/class/tsm/tsm0` в╕дсутн╕сть `tsm/` не можна трактувати як unsupported.
+п·п╨я─п╣п╪п╦п╧ security state п╪п╬п╤п╣ п╥'я▐п╡п╩я▐я┌п╦я│я▐ п╡ `/sys/bus/pci/devices/<BDF>/tsm/` п╩п╦я┬п╣ я▐п╨я┴п╬ я└я√п╥п╦я┤п╫п╟ function п©я√п╢я┌я─п╦п╪я┐я■ CMA-SPDM authentication я√ TDISP я┌п╟ п©я─п╦п╧п╫я▐я┌п╟ platform TSM driver-п╬п╪. Directory п╥'я▐п╡п╩я▐я■я┌я▄я│я▐ п╢п╦п╫п╟п╪я√я┤п╫п╬ п©я√я│п╩я▐ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ TSM driver; п╢п╬ п©п╬я▐п╡п╦ `/sys/class/tsm/tsm0` п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ `tsm/` п╫п╣ п╪п╬п╤п╫п╟ я┌я─п╟п╨я┌я┐п╡п╟я┌п╦ я▐п╨ unsupported.
 
-Ключов╕ attributes мають р╕зн╕ семантики:
+п п╩я▌я┤п╬п╡я√ attributes п╪п╟я▌я┌я▄ я─я√п╥п╫я√ я│п╣п╪п╟п╫я┌п╦п╨п╦:
 
-| Attribute | Семантика | Межа / preflight rule |
+| Attribute | п║п╣п╪п╟п╫я┌п╦п╨п╟ | п°п╣п╤п╟ / preflight rule |
 | --- | --- | --- |
-| `doe_features/*` | Список DOE feature IDs, як╕ device пов╕домля╓ як п╕дтримуван╕ | Capability only; не означа╓, що SPDM session встановлено |
-| `tsm/connect` | RW: створю╓ TSM connection; зазвичай встановлю╓ SPDM over PCIe DOE ╕ може встановити PCIe IDE | **Н╕коли не писати** в автоматичному preflight |
-| `tsm/disconnect` | WO: розрива╓ TSM connection | Не викликати в preflight |
-| `tsm/dsm` | RO: назва Device Security Manager; у connected state св╕дчить про secure-session connection | Можна читати лише як уже наявне state, без connect/disconnect |
-| `tsm/bound` | RO: TSM binding для TDISP operational states LOCKED/RUN/ERROR | Це security/virtualization state, не функц╕ональна перев╕рка пристрою |
-| `authenticated` | Native CMA-SPDM authentication status, або alias до TSM connect state, коли `tsm/` присутня | Вм╕ст залежить в╕д режиму TSM; reauthentication через запис не запускати |
+| `doe_features/*` | п║п©п╦я│п╬п╨ DOE feature IDs, я▐п╨я√ device п©п╬п╡я√п╢п╬п╪п╩я▐я■ я▐п╨ п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫я√ | Capability only; п╫п╣ п╬п╥п╫п╟я┤п╟я■, я┴п╬ SPDM session п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬ |
+| `tsm/connect` | RW: я│я┌п╡п╬я─я▌я■ TSM connection; п╥п╟п╥п╡п╦я┤п╟п╧ п╡я│я┌п╟п╫п╬п╡п╩я▌я■ SPDM over PCIe DOE я√ п╪п╬п╤п╣ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ PCIe IDE | **п²я√п╨п╬п╩п╦ п╫п╣ п©п╦я│п╟я┌п╦** п╡ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬п╪я┐ preflight |
+| `tsm/disconnect` | WO: я─п╬п╥я─п╦п╡п╟я■ TSM connection | п²п╣ п╡п╦п╨п╩п╦п╨п╟я┌п╦ п╡ preflight |
+| `tsm/dsm` | RO: п╫п╟п╥п╡п╟ Device Security Manager; я┐ connected state я│п╡я√п╢я┤п╦я┌я▄ п©я─п╬ secure-session connection | п°п╬п╤п╫п╟ я┤п╦я┌п╟я┌п╦ п╩п╦я┬п╣ я▐п╨ я┐п╤п╣ п╫п╟я▐п╡п╫п╣ state, п╠п╣п╥ connect/disconnect |
+| `tsm/bound` | RO: TSM binding п╢п╩я▐ TDISP operational states LOCKED/RUN/ERROR | п╕п╣ security/virtualization state, п╫п╣ я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ п©я─п╦я│я┌я─п╬я▌ |
+| `authenticated` | Native CMA-SPDM authentication status, п╟п╠п╬ alias п╢п╬ TSM connect state, п╨п╬п╩п╦ `tsm/` п©я─п╦я│я┐я┌п╫я▐ | п▓п╪я√я│я┌ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ я─п╣п╤п╦п╪я┐ TSM; reauthentication я┤п╣я─п╣п╥ п╥п╟п©п╦я│ п╫п╣ п╥п╟п©я┐я│п╨п╟я┌п╦ |
 
-Не зм╕шувати DOE feature IDs, authentication outcome, TDISP binding, IDE link encryption, driver binding та звичайну runtime functionality. Якщо TSM ще не завантажився або sysfs status недоступний - `unknown/not-collected`, не `unauthenticated`.
+п²п╣ п╥п╪я√я┬я┐п╡п╟я┌п╦ DOE feature IDs, authentication outcome, TDISP binding, IDE link encryption, driver binding я┌п╟ п╥п╡п╦я┤п╟п╧п╫я┐ runtime functionality. п╞п╨я┴п╬ TSM я┴п╣ п╫п╣ п╥п╟п╡п╟п╫я┌п╟п╤п╦п╡я│я▐ п╟п╠п╬ sysfs status п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧ - `unknown/not-collected`, п╫п╣ `unauthenticated`.
 
-PCIe SPDM authentication належить до окремо╖ security pane. Вона не доводить, що Linux драйвер завантажено, runtime firmware blob присутн╕й/застосований, пристр╕й ╕н╕ц╕ал╕зовано або його функц╕я сум╕сна з installer-ом. Невдала authentication також не повинна непом╕тно зм╕нювати драйвер binding чи запускати автоматичний unbind/remove policy у WSM.
+PCIe SPDM authentication п╫п╟п╩п╣п╤п╦я┌я▄ п╢п╬ п╬п╨я─п╣п╪п╬я≈ security pane. п▓п╬п╫п╟ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄, я┴п╬ Linux п╢я─п╟п╧п╡п╣я─ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╬, runtime firmware blob п©я─п╦я│я┐я┌п╫я√п╧/п╥п╟я│я┌п╬я│п╬п╡п╟п╫п╦п╧, п©я─п╦я│я┌я─я√п╧ я√п╫я√я├я√п╟п╩я√п╥п╬п╡п╟п╫п╬ п╟п╠п╬ п╧п╬пЁп╬ я└я┐п╫п╨я├я√я▐ я│я┐п╪я√я│п╫п╟ п╥ installer-п╬п╪. п²п╣п╡п╢п╟п╩п╟ authentication я┌п╟п╨п╬п╤ п╫п╣ п©п╬п╡п╦п╫п╫п╟ п╫п╣п©п╬п╪я√я┌п╫п╬ п╥п╪я√п╫я▌п╡п╟я┌п╦ п╢я─п╟п╧п╡п╣я─ binding я┤п╦ п╥п╟п©я┐я│п╨п╟я┌п╦ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦п╧ unbind/remove policy я┐ WSM.
 
-### CXL memory device RAS та security
+### CXL memory device RAS я┌п╟ security
 
-Linux CXL sysfs нада╓ к╕лька потенц╕йних read-only спостережень для CXL memory devices/regions. Це не загальна функц╕я звичайного ПК без CXL hardware; provider ма╓ бути optional ╕ працювати лише коли kernel експону╓ в╕дпов╕дн╕ об'╓кти.
+Linux CXL sysfs п╫п╟п╢п╟я■ п╨я√п╩я▄п╨п╟ п©п╬я┌п╣п╫я├я√п╧п╫п╦я┘ read-only я│п©п╬я│я┌п╣я─п╣п╤п╣п╫я▄ п╢п╩я▐ CXL memory devices/regions. п╕п╣ п╫п╣ п╥п╟пЁп╟п╩я▄п╫п╟ я└я┐п╫п╨я├я√я▐ п╥п╡п╦я┤п╟п╧п╫п╬пЁп╬ п÷п  п╠п╣п╥ CXL hardware; provider п╪п╟я■ п╠я┐я┌п╦ optional я√ п©я─п╟я├я▌п╡п╟я┌п╦ п╩п╦я┬п╣ п╨п╬п╩п╦ kernel п╣п╨я│п©п╬п╫я┐я■ п╡я√п╢п©п╬п╡я√п╢п╫я√ п╬п╠'я■п╨я┌п╦.
 
 | Attribute | ABI semantics | WSM interpretation |
 | --- | --- | --- |
-| `memX/firmware_version` | RO: firmware revision ╕з Identify Memory Device output | Верс╕я, заявлена CXL device; не доказ оновлення або усп╕шно╖ runtime driver firmware request |
-| `memX/ram/size`, `memX/pmem/size` | RO: volatile та persistent capacity | Capacity evidence, не compatibility verdict |
-| `memX/numa_node` | RO: CPU NUMA affinity, коли платформа ╖╖ визначила | Допом╕жний topology/locality факт, якщо в╕н доступний |
-| `memX/security/state` | RO: CXL security state (`disabled`, `sanitize`, а для persistent memory також `locked`/`unlocked`/`frozen`) | Security state; `sanitize` - спостереження процесу, не дозв╕л його запускати |
-| `memX/trigger_poison_list` | WO: write `true` просить driver зчитати poison list з пристрою | **Не запускати** автоматично; це operation-triggering retrieval, не пасивний read |
-| `nvdimm-bridge0/ndbusX/nmemY/cxl/dirty_shutdown` | RO: persistent count можливих data-loss dirty shutdown events; counter збер╕га╓ться через power loss та може wrap | ╤сторичний risk signal ╕з provenance; ненульове значення не локал╕зу╓ причину, нуль/в╕дсутн╕сть не гаранту╓ ц╕л╕сн╕сть |
-| EDAC scrub controls | Unified sysfs controls абстрагують CXL patrol scrub, CXL ECS, ACPI RAS2/ARS та ╕нш╕ scrubbers | Для preflight не зм╕нювати scrub rates ╕ не запускати on-demand scrub; capability queries потребують окремого exact-ABI review |
+| `memX/firmware_version` | RO: firmware revision я√п╥ Identify Memory Device output | п▓п╣я─я│я√я▐, п╥п╟я▐п╡п╩п╣п╫п╟ CXL device; п╫п╣ п╢п╬п╨п╟п╥ п╬п╫п╬п╡п╩п╣п╫п╫я▐ п╟п╠п╬ я┐я│п©я√я┬п╫п╬я≈ runtime driver firmware request |
+| `memX/ram/size`, `memX/pmem/size` | RO: volatile я┌п╟ persistent capacity | Capacity evidence, п╫п╣ compatibility verdict |
+| `memX/numa_node` | RO: CPU NUMA affinity, п╨п╬п╩п╦ п©п╩п╟я┌я└п╬я─п╪п╟ я≈я≈ п╡п╦п╥п╫п╟я┤п╦п╩п╟ | п■п╬п©п╬п╪я√п╤п╫п╦п╧ topology/locality я└п╟п╨я┌, я▐п╨я┴п╬ п╡я√п╫ п╢п╬я│я┌я┐п©п╫п╦п╧ |
+| `memX/security/state` | RO: CXL security state (`disabled`, `sanitize`, п╟ п╢п╩я▐ persistent memory я┌п╟п╨п╬п╤ `locked`/`unlocked`/`frozen`) | Security state; `sanitize` - я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ п©я─п╬я├п╣я│я┐, п╫п╣ п╢п╬п╥п╡я√п╩ п╧п╬пЁп╬ п╥п╟п©я┐я│п╨п╟я┌п╦ |
+| `memX/trigger_poison_list` | WO: write `true` п©я─п╬я│п╦я┌я▄ driver п╥я┤п╦я┌п╟я┌п╦ poison list п╥ п©я─п╦я│я┌я─п╬я▌ | **п²п╣ п╥п╟п©я┐я│п╨п╟я┌п╦** п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬; я├п╣ operation-triggering retrieval, п╫п╣ п©п╟я│п╦п╡п╫п╦п╧ read |
+| `nvdimm-bridge0/ndbusX/nmemY/cxl/dirty_shutdown` | RO: persistent count п╪п╬п╤п╩п╦п╡п╦я┘ data-loss dirty shutdown events; counter п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ я┤п╣я─п╣п╥ power loss я┌п╟ п╪п╬п╤п╣ wrap | п├я│я┌п╬я─п╦я┤п╫п╦п╧ risk signal я√п╥ provenance; п╫п╣п╫я┐п╩я▄п╬п╡п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ п╩п╬п╨п╟п╩я√п╥я┐я■ п©я─п╦я┤п╦п╫я┐, п╫я┐п╩я▄/п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п╫п╣ пЁп╟я─п╟п╫я┌я┐я■ я├я√п╩я√я│п╫я√я│я┌я▄ |
+| EDAC scrub controls | Unified sysfs controls п╟п╠я│я┌я─п╟пЁя┐я▌я┌я▄ CXL patrol scrub, CXL ECS, ACPI RAS2/ARS я┌п╟ я√п╫я┬я√ scrubbers | п■п╩я▐ preflight п╫п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦ scrub rates я√ п╫п╣ п╥п╟п©я┐я│п╨п╟я┌п╦ on-demand scrub; capability queries п©п╬я┌я─п╣п╠я┐я▌я┌я▄ п╬п╨я─п╣п╪п╬пЁп╬ exact-ABI review |
 
-Особливо важливо: `trigger_poison_list` ╓ write-only, отже його не можна сприймати як read-only спос╕б д╕знатися, чи ╓ poison. Не використовувати `sanitize`, `region/commit`, scrub-rate settings, on-demand scrub або repair controls у hardware preflight. Якщо poison/error records уже наявн╕ в kernel event stream, ╖х можна анал╕зувати за окремим privacy/redaction policy; не створювати новий device query автоматично.
+п·я│п╬п╠п╩п╦п╡п╬ п╡п╟п╤п╩п╦п╡п╬: `trigger_poison_list` я■ write-only, п╬я┌п╤п╣ п╧п╬пЁп╬ п╫п╣ п╪п╬п╤п╫п╟ я│п©я─п╦п╧п╪п╟я┌п╦ я▐п╨ read-only я│п©п╬я│я√п╠ п╢я√п╥п╫п╟я┌п╦я│я▐, я┤п╦ я■ poison. п²п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ `sanitize`, `region/commit`, scrub-rate settings, on-demand scrub п╟п╠п╬ repair controls я┐ hardware preflight. п╞п╨я┴п╬ poison/error records я┐п╤п╣ п╫п╟я▐п╡п╫я√ п╡ kernel event stream, я≈я┘ п╪п╬п╤п╫п╟ п╟п╫п╟п╩я√п╥я┐п╡п╟я┌п╦ п╥п╟ п╬п╨я─п╣п╪п╦п╪ privacy/redaction policy; п╫п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ п╫п╬п╡п╦п╧ device query п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬.
 
-### Категор╕╖ evidence
+### п п╟я┌п╣пЁп╬я─я√я≈ evidence
 
-- **Capability**: пристр╕й пов╕домля╓, що ма╓ DOE feature або CXL capability.
-- **Security state**: kernel/TSM зв╕ту╓ про authentication, secure-session або TDISP state.
-- **Reliability history**: dirty-shutdown/poison/error record уже був заф╕ксований.
-- **Runtime driver evidence**: окремо п╕дтверджу╓ driver binding та firmware request semantics.
-- **Functional evidence**: доводить роботу конкретно╖ функц╕╖ в тестовому сценар╕╖.
+- **Capability**: п©я─п╦я│я┌я─я√п╧ п©п╬п╡я√п╢п╬п╪п╩я▐я■, я┴п╬ п╪п╟я■ DOE feature п╟п╠п╬ CXL capability.
+- **Security state**: kernel/TSM п╥п╡я√я┌я┐я■ п©я─п╬ authentication, secure-session п╟п╠п╬ TDISP state.
+- **Reliability history**: dirty-shutdown/poison/error record я┐п╤п╣ п╠я┐п╡ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╦п╧.
+- **Runtime driver evidence**: п╬п╨я─п╣п╪п╬ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■ driver binding я┌п╟ firmware request semantics.
+- **Functional evidence**: п╢п╬п╡п╬п╢п╦я┌я▄ я─п╬п╠п╬я┌я┐ п╨п╬п╫п╨я─п╣я┌п╫п╬я≈ я└я┐п╫п╨я├я√я≈ п╡ я┌п╣я│я┌п╬п╡п╬п╪я┐ я│я├п╣п╫п╟я─я√я≈.
 
-Жодна з цих категор╕й не п╕дм╕ня╓ ╕ншу. Збер╕гати source BDF/report-local ID, точний attribute, час/boot session ╕ versioned provider; не експортувати PCI/CXL serials або raw memory addresses за замовчуванням.
+п√п╬п╢п╫п╟ п╥ я├п╦я┘ п╨п╟я┌п╣пЁп╬я─я√п╧ п╫п╣ п©я√п╢п╪я√п╫я▐я■ я√п╫я┬я┐. п≈п╠п╣я─я√пЁп╟я┌п╦ source BDF/report-local ID, я┌п╬я┤п╫п╦п╧ attribute, я┤п╟я│/boot session я√ versioned provider; п╫п╣ п╣п╨я│п©п╬я─я┌я┐п╡п╟я┌п╦ PCI/CXL serials п╟п╠п╬ raw memory addresses п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪.
 
-Джерела:
-- [Linux PCI sysfs ABI: DOE features, TSM, SPDM and TDISP](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-bus-pci) - у поточному upstream описан╕ `doe_features`, `tsm/connect`, `tsm/dsm`, `tsm/bound` та `authenticated` semantics.
+п■п╤п╣я─п╣п╩п╟:
+- [Linux PCI sysfs ABI: DOE features, TSM, SPDM and TDISP](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-bus-pci) - я┐ п©п╬я┌п╬я┤п╫п╬п╪я┐ upstream п╬п©п╦я│п╟п╫я√ `doe_features`, `tsm/connect`, `tsm/dsm`, `tsm/bound` я┌п╟ `authenticated` semantics.
 - [Linux CXL sysfs ABI](https://gbmc.googlesource.com/linux/+/e003ef2cb1de41edda508ea1fdb21974f9f18dfb/Documentation/ABI/testing/sysfs-bus-cxl) - firmware_version, capacity, NUMA, security state, poison-list trigger, QoS, dirty-shutdown count.
-- [Linux EDAC scrub control](https://docs.kernel.org/edac/scrub.html) - CXL patrol scrub/ECS та ╕нш╕ scrub capabilities; частина operations зм╕ню╓ scrub policy або запуска╓ роботу.
-- [PCI CMA/SPDM sysfs RFC history](https://lkml.iu.edu/hypermail/linux/kernel/2602.1/03817.html) - authentication state та повторна автентиф╕кац╕я через write; WSM preflight не повинен запускати reauthentication.
+- [Linux EDAC scrub control](https://docs.kernel.org/edac/scrub.html) - CXL patrol scrub/ECS я┌п╟ я√п╫я┬я√ scrub capabilities; я┤п╟я│я┌п╦п╫п╟ operations п╥п╪я√п╫я▌я■ scrub policy п╟п╠п╬ п╥п╟п©я┐я│п╨п╟я■ я─п╬п╠п╬я┌я┐.
+- [PCI CMA/SPDM sysfs RFC history](https://lkml.iu.edu/hypermail/linux/kernel/2602.1/03817.html) - authentication state я┌п╟ п©п╬п╡я┌п╬я─п╫п╟ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╟я├я√я▐ я┤п╣я─п╣п╥ write; WSM preflight п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╥п╟п©я┐я│п╨п╟я┌п╦ reauthentication.
 
-## FWCTL - device firmware RPC, не ╕нвентаризац╕я сум╕сност╕
+## FWCTL - device firmware RPC, п╫п╣ я√п╫п╡п╣п╫я┌п╟я─п╦п╥п╟я├я√я▐ я│я┐п╪я√я│п╫п╬я│я┌я√
 
-Linux **FWCTL (Firmware Control)** - upstream userspace API для обмежених RPC до firmware конкретно╖ device function. Це сп╕льний механ╕зм транспорту й enforcement scope; payload та операц╕╖ залишаються device- ╕ driver-specific. FWCTL ор╕╓нтований на debugging, management ╕ provisioning, а не лише на пасивний hardware inventory.
+Linux **FWCTL (Firmware Control)** - upstream userspace API п╢п╩я▐ п╬п╠п╪п╣п╤п╣п╫п╦я┘ RPC п╢п╬ firmware п╨п╬п╫п╨я─п╣я┌п╫п╬я≈ device function. п╕п╣ я│п©я√п╩я▄п╫п╦п╧ п╪п╣я┘п╟п╫я√п╥п╪ я┌я─п╟п╫я│п©п╬я─я┌я┐ п╧ enforcement scope; payload я┌п╟ п╬п©п╣я─п╟я├я√я≈ п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ device- я√ driver-specific. FWCTL п╬я─я√я■п╫я┌п╬п╡п╟п╫п╦п╧ п╫п╟ debugging, management я√ provisioning, п╟ п╫п╣ п╩п╦я┬п╣ п╫п╟ п©п╟я│п╦п╡п╫п╦п╧ hardware inventory.
 
-### Виявлення та прив'язка до пристрою
+### п▓п╦я▐п╡п╩п╣п╫п╫я▐ я┌п╟ п©я─п╦п╡'я▐п╥п╨п╟ п╢п╬ п©я─п╦я│я┌я─п╬я▌
 
-- Kernel експону╓ клас \`/sys/class/fwctl/fwctlNN/\` ╕ character device \`/dev/fwctl/fwctlNN\`.
-- \`FWCTL_INFO\` поверта╓ device type та driver-defined metadata/capabilities. Це опис FW interface, а не verdict "пристр╕й сум╕сний" чи "працю╓".
-- FWCTL instance можна пов'язати з ╕ншим subsystem object через sysfs ancestry/links (наприклад, PCI function або InfiniBand device). WSM ма╓ створювати report relationship лише за реальною sysfs relation, а не за номером \`fwctlNN\`, назвою ╕нтерфейсу чи порядком enumeration.
-- Не кожна платформа або device function ма╓ FWCTL driver. В╕дсутн╕сть \`/sys/class/fwctl\` або node означа╓ \`not-collected/not-supported-by-current-kernel\`, а не несум╕сн╕сть пристрою.
+- Kernel п╣п╨я│п©п╬п╫я┐я■ п╨п╩п╟я│ \`/sys/class/fwctl/fwctlNN/\` я√ character device \`/dev/fwctl/fwctlNN\`.
+- \`FWCTL_INFO\` п©п╬п╡п╣я─я┌п╟я■ device type я┌п╟ driver-defined metadata/capabilities. п╕п╣ п╬п©п╦я│ FW interface, п╟ п╫п╣ verdict "п©я─п╦я│я┌я─я√п╧ я│я┐п╪я√я│п╫п╦п╧" я┤п╦ "п©я─п╟я├я▌я■".
+- FWCTL instance п╪п╬п╤п╫п╟ п©п╬п╡'я▐п╥п╟я┌п╦ п╥ я√п╫я┬п╦п╪ subsystem object я┤п╣я─п╣п╥ sysfs ancestry/links (п╫п╟п©я─п╦п╨п╩п╟п╢, PCI function п╟п╠п╬ InfiniBand device). WSM п╪п╟я■ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ report relationship п╩п╦я┬п╣ п╥п╟ я─п╣п╟п╩я▄п╫п╬я▌ sysfs relation, п╟ п╫п╣ п╥п╟ п╫п╬п╪п╣я─п╬п╪ \`fwctlNN\`, п╫п╟п╥п╡п╬я▌ я√п╫я┌п╣я─я└п╣п╧я│я┐ я┤п╦ п©п╬я─я▐п╢п╨п╬п╪ enumeration.
+- п²п╣ п╨п╬п╤п╫п╟ п©п╩п╟я┌я└п╬я─п╪п╟ п╟п╠п╬ device function п╪п╟я■ FWCTL driver. п▓я√п╢я│я┐я┌п╫я√я│я┌я▄ \`/sys/class/fwctl\` п╟п╠п╬ node п╬п╥п╫п╟я┤п╟я■ \`not-collected/not-supported-by-current-kernel\`, п╟ п╫п╣ п╫п╣я│я┐п╪я√я│п╫я√я│я┌я▄ п©я─п╦я│я┌я─п╬я▌.
 
 ### Kernel-enforced RPC scopes
 
-| Scope | Семантика upstream | WSM policy |
+| Scope | п║п╣п╪п╟п╫я┌п╦п╨п╟ upstream | WSM policy |
 | --- | --- | --- |
-| \`FWCTL_RPC_CONFIGURATION\` | Read/write device configuration; kernel contract says writes in this scope leave the device fully supported. Exact effect, persistence and reset requirements remain driver/device-specific | Не викликати RPC у preflight; нав╕ть query дозволяти лише через reviewed provider-specific allowlist |
-| \`FWCTL_RPC_DEBUG_READ_ONLY\` | Read-only debug information; сум╕сний ╕з kernel lockdown, без розкриття секрет╕в за контрактом FWCTL | Кандидат лише для окремого reviewed allowlist. Scope сам по соб╕ не встановлю╓, що конкретна в╕дпов╕дь корисна, стаб╕льна чи придатна до публ╕кац╕╖ |
-| \`FWCTL_RPC_DEBUG_WRITE\` | Write до debug data; може вивести пристр╕й ╕з fully-supported state та taint-ить kernel | Заборонити в автоматичному preflight |
-| \`FWCTL_RPC_DEBUG_WRITE_FULL\` | Full debug access; потребу╓ \`CAP_SYS_RAWIO\` ╕ taint-ить kernel | Заборонити в автоматичному preflight ╕ не обходити lockdown |
+| \`FWCTL_RPC_CONFIGURATION\` | Read/write device configuration; kernel contract says writes in this scope leave the device fully supported. Exact effect, persistence and reset requirements remain driver/device-specific | п²п╣ п╡п╦п╨п╩п╦п╨п╟я┌п╦ RPC я┐ preflight; п╫п╟п╡я√я┌я▄ query п╢п╬п╥п╡п╬п╩я▐я┌п╦ п╩п╦я┬п╣ я┤п╣я─п╣п╥ reviewed provider-specific allowlist |
+| \`FWCTL_RPC_DEBUG_READ_ONLY\` | Read-only debug information; я│я┐п╪я√я│п╫п╦п╧ я√п╥ kernel lockdown, п╠п╣п╥ я─п╬п╥п╨я─п╦я┌я┌я▐ я│п╣п╨я─п╣я┌я√п╡ п╥п╟ п╨п╬п╫я┌я─п╟п╨я┌п╬п╪ FWCTL | п п╟п╫п╢п╦п╢п╟я┌ п╩п╦я┬п╣ п╢п╩я▐ п╬п╨я─п╣п╪п╬пЁп╬ reviewed allowlist. Scope я│п╟п╪ п©п╬ я│п╬п╠я√ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩я▌я■, я┴п╬ п╨п╬п╫п╨я─п╣я┌п╫п╟ п╡я√п╢п©п╬п╡я√п╢я▄ п╨п╬я─п╦я│п╫п╟, я│я┌п╟п╠я√п╩я▄п╫п╟ я┤п╦ п©я─п╦п╢п╟я┌п╫п╟ п╢п╬ п©я┐п╠п╩я√п╨п╟я├я√я≈ |
+| \`FWCTL_RPC_DEBUG_WRITE\` | Write п╢п╬ debug data; п╪п╬п╤п╣ п╡п╦п╡п╣я│я┌п╦ п©я─п╦я│я┌я─я√п╧ я√п╥ fully-supported state я┌п╟ taint-п╦я┌я▄ kernel | п≈п╟п╠п╬я─п╬п╫п╦я┌п╦ п╡ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬п╪я┐ preflight |
+| \`FWCTL_RPC_DEBUG_WRITE_FULL\` | Full debug access; п©п╬я┌я─п╣п╠я┐я■ \`CAP_SYS_RAWIO\` я√ taint-п╦я┌я▄ kernel | п≈п╟п╠п╬я─п╬п╫п╦я┌п╦ п╡ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬п╪я┐ preflight я√ п╫п╣ п╬п╠я┘п╬п╢п╦я┌п╦ lockdown |
 
-### Практичне значення для WSM
+### п÷я─п╟п╨я┌п╦я┤п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╢п╩я▐ WSM
 
-- **Не в╕дкривати \`/dev/fwctl/*\` ╕ не надсилати RPC у звичайному hardware preflight.** Нав╕ть якщо API сп╕льний, формат ╕ семантика команд визначаються конкретним driver/device type; FWCTL дозволя╓ не лише читання, а й configuration, flash, debugging та provisioning.
-- Якщо в майбутньому буде потр╕бен opt-in support mode, в╕н повинен мати versioned allowlist за driver/device type, RPC opcode та scope; описувати точний effect кожно╖ операц╕╖; мати верхн╕ меж╕ request/response bytes ╕ timeout; вимагати явно╖ згоди до в╕дкриття device node; записувати provider/kernel/firmware version ╕ provenance, але не збер╕гати raw RPC payload без окремо╖ потреби.
-- Не приймати дов╕льн╕ RPC id/payload ╕з CLI, report або зовн╕шнього profile. Не використовувати \`DEBUG_WRITE\`, \`DEBUG_WRITE_FULL\`, \`CONFIGURATION\` у preflight. Нав╕ть read-only RPC не ╓ функц╕ональним тестом ╕ не да╓ загального health verdict.
-- Не п╕дм╕няти FWCTL ╕нструментами прямого доступу до PCI config space, \`/dev/mem\`, raw CR-space або старими privileged helper-модулями. Мета FWCTL - обмежений, kernel-mediated device RPC, не ще один raw hardware interface.
-- FWCTL не ╓ зам╕ною \`fwupd\`/LVFS: в╕н забезпечу╓ device-native RPC transport, тод╕ як fwupd/LVFS - окрема система firmware update metadata/distribution.
+- **п²п╣ п╡я√п╢п╨я─п╦п╡п╟я┌п╦ \`/dev/fwctl/*\` я√ п╫п╣ п╫п╟п╢я│п╦п╩п╟я┌п╦ RPC я┐ п╥п╡п╦я┤п╟п╧п╫п╬п╪я┐ hardware preflight.** п²п╟п╡я√я┌я▄ я▐п╨я┴п╬ API я│п©я√п╩я▄п╫п╦п╧, я└п╬я─п╪п╟я┌ я√ я│п╣п╪п╟п╫я┌п╦п╨п╟ п╨п╬п╪п╟п╫п╢ п╡п╦п╥п╫п╟я┤п╟я▌я┌я▄я│я▐ п╨п╬п╫п╨я─п╣я┌п╫п╦п╪ driver/device type; FWCTL п╢п╬п╥п╡п╬п╩я▐я■ п╫п╣ п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐, п╟ п╧ configuration, flash, debugging я┌п╟ provisioning.
+- п╞п╨я┴п╬ п╡ п╪п╟п╧п╠я┐я┌п╫я▄п╬п╪я┐ п╠я┐п╢п╣ п©п╬я┌я─я√п╠п╣п╫ opt-in support mode, п╡я√п╫ п©п╬п╡п╦п╫п╣п╫ п╪п╟я┌п╦ versioned allowlist п╥п╟ driver/device type, RPC opcode я┌п╟ scope; п╬п©п╦я│я┐п╡п╟я┌п╦ я┌п╬я┤п╫п╦п╧ effect п╨п╬п╤п╫п╬я≈ п╬п©п╣я─п╟я├я√я≈; п╪п╟я┌п╦ п╡п╣я─я┘п╫я√ п╪п╣п╤я√ request/response bytes я√ timeout; п╡п╦п╪п╟пЁп╟я┌п╦ я▐п╡п╫п╬я≈ п╥пЁп╬п╢п╦ п╢п╬ п╡я√п╢п╨я─п╦я┌я┌я▐ device node; п╥п╟п©п╦я│я┐п╡п╟я┌п╦ provider/kernel/firmware version я√ provenance, п╟п╩п╣ п╫п╣ п╥п╠п╣я─я√пЁп╟я┌п╦ raw RPC payload п╠п╣п╥ п╬п╨я─п╣п╪п╬я≈ п©п╬я┌я─п╣п╠п╦.
+- п²п╣ п©я─п╦п╧п╪п╟я┌п╦ п╢п╬п╡я√п╩я▄п╫я√ RPC id/payload я√п╥ CLI, report п╟п╠п╬ п╥п╬п╡п╫я√я┬п╫я▄п╬пЁп╬ profile. п²п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ \`DEBUG_WRITE\`, \`DEBUG_WRITE_FULL\`, \`CONFIGURATION\` я┐ preflight. п²п╟п╡я√я┌я▄ read-only RPC п╫п╣ я■ я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫п╦п╪ я┌п╣я│я┌п╬п╪ я√ п╫п╣ п╢п╟я■ п╥п╟пЁп╟п╩я▄п╫п╬пЁп╬ health verdict.
+- п²п╣ п©я√п╢п╪я√п╫я▐я┌п╦ FWCTL я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟п╪п╦ п©я─я▐п╪п╬пЁп╬ п╢п╬я│я┌я┐п©я┐ п╢п╬ PCI config space, \`/dev/mem\`, raw CR-space п╟п╠п╬ я│я┌п╟я─п╦п╪п╦ privileged helper-п╪п╬п╢я┐п╩я▐п╪п╦. п°п╣я┌п╟ FWCTL - п╬п╠п╪п╣п╤п╣п╫п╦п╧, kernel-mediated device RPC, п╫п╣ я┴п╣ п╬п╢п╦п╫ raw hardware interface.
+- FWCTL п╫п╣ я■ п╥п╟п╪я√п╫п╬я▌ \`fwupd\`/LVFS: п╡я√п╫ п╥п╟п╠п╣п╥п©п╣я┤я┐я■ device-native RPC transport, я┌п╬п╢я√ я▐п╨ fwupd/LVFS - п╬п╨я─п╣п╪п╟ я│п╦я│я┌п╣п╪п╟ firmware update metadata/distribution.
 
-NVIDIA MFT 4.38.0 документу╓ fwctl transport для п╕дтримуваних mlx5 NIC functions через \`/dev/fwctl/*\`; для деяких команд read ╕ write використовують р╕зн╕ scope. Наприклад, register GET позначений як \`DEBUG_READ_ONLY\`, register SET - як \`DEBUG_WRITE_FULL\`, а HCA capability query/set - як \`CONFIGURATION\`. Тому **не можна вважати весь MFT CLI read-only** лише тому, що в╕н використову╓ FWCTL. Це приклад одного vendor provider-а, не гарант╕я п╕дтримки вс╕х NVIDIA пристро╖в чи WSM kernels. [Kernel API contract](https://docs.kernel.org/userspace-api/fwctl/fwctl.html) defines the scopes; [NVIDIA MFT 4.38.0 over-FWCTL documentation](https://networking-docs.nvidia.com/mftswum/4.38.0/mft-over-fwctl) documents the mlx5 implementation (updated November 8, 2026). Its register GET/SET and HCA capability examples demonstrate that scope is selected per RPC, not per utility.
+NVIDIA MFT 4.38.0 п╢п╬п╨я┐п╪п╣п╫я┌я┐я■ fwctl transport п╢п╩я▐ п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╦я┘ mlx5 NIC functions я┤п╣я─п╣п╥ \`/dev/fwctl/*\`; п╢п╩я▐ п╢п╣я▐п╨п╦я┘ п╨п╬п╪п╟п╫п╢ read я√ write п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я▌я┌я▄ я─я√п╥п╫я√ scope. п²п╟п©я─п╦п╨п╩п╟п╢, register GET п©п╬п╥п╫п╟я┤п╣п╫п╦п╧ я▐п╨ \`DEBUG_READ_ONLY\`, register SET - я▐п╨ \`DEBUG_WRITE_FULL\`, п╟ HCA capability query/set - я▐п╨ \`CONFIGURATION\`. п╒п╬п╪я┐ **п╫п╣ п╪п╬п╤п╫п╟ п╡п╡п╟п╤п╟я┌п╦ п╡п╣я│я▄ MFT CLI read-only** п╩п╦я┬п╣ я┌п╬п╪я┐, я┴п╬ п╡я√п╫ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ FWCTL. п╕п╣ п©я─п╦п╨п╩п╟п╢ п╬п╢п╫п╬пЁп╬ vendor provider-п╟, п╫п╣ пЁп╟я─п╟п╫я┌я√я▐ п©я√п╢я┌я─п╦п╪п╨п╦ п╡я│я√я┘ NVIDIA п©я─п╦я│я┌я─п╬я≈п╡ я┤п╦ WSM kernels. [Kernel API contract](https://docs.kernel.org/userspace-api/fwctl/fwctl.html) defines the scopes; [NVIDIA MFT 4.38.0 over-FWCTL documentation](https://networking-docs.nvidia.com/mftswum/4.38.0/mft-over-fwctl) documents the mlx5 implementation (updated November 8, 2026). Its register GET/SET and HCA capability examples demonstrate that scope is selected per RPC, not per utility.
 
-**Рекомендована роль:** optional expert/service integration п╕сля окремого threat model та package/kernel compatibility review; не core preflight dependency ╕ не джерело загального compatibility verdict.
+**п═п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╟ я─п╬п╩я▄:** optional expert/service integration п©я√я│п╩я▐ п╬п╨я─п╣п╪п╬пЁп╬ threat model я┌п╟ package/kernel compatibility review; п╫п╣ core preflight dependency я√ п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╥п╟пЁп╟п╩я▄п╫п╬пЁп╬ compatibility verdict.
 
-## Правила ╕нтеграц╕╖
+## п÷я─п╟п╡п╦п╩п╟ я√п╫я┌п╣пЁя─п╟я├я√я≈
 
 ### PCIe AER
 
-- Читати т╕льки наявн╕ AER sysfs attributes; н╕чого не записувати до ratelimit/config файл╕в.
-- Збер╕гати BDF того об'╓кта, на якому фактично прочитано counter. Не переносити його на endpoint/link partner за здогадом.
-- Розд╕ляти correctable, non-fatal ╕ fatal counters; вони мають р╕зний вплив на link/function.
-- В╕дсутн╕й attribute або недоступний sysfs - `unknown/not-collected`, не нуль.
-- Значення - накопичен╕ counters у контекст╕ поточного драйвера/boot. Сам╕ по соб╕ вони не доводять поточну несправн╕сть ╕ не зам╕нюють функц╕ональний тест.
+- п╖п╦я┌п╟я┌п╦ я┌я√п╩я▄п╨п╦ п╫п╟я▐п╡п╫я√ AER sysfs attributes; п╫я√я┤п╬пЁп╬ п╫п╣ п╥п╟п©п╦я│я┐п╡п╟я┌п╦ п╢п╬ ratelimit/config я└п╟п╧п╩я√п╡.
+- п≈п╠п╣я─я√пЁп╟я┌п╦ BDF я┌п╬пЁп╬ п╬п╠'я■п╨я┌п╟, п╫п╟ я▐п╨п╬п╪я┐ я└п╟п╨я┌п╦я┤п╫п╬ п©я─п╬я┤п╦я┌п╟п╫п╬ counter. п²п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦ п╧п╬пЁп╬ п╫п╟ endpoint/link partner п╥п╟ п╥п╢п╬пЁп╟п╢п╬п╪.
+- п═п╬п╥п╢я√п╩я▐я┌п╦ correctable, non-fatal я√ fatal counters; п╡п╬п╫п╦ п╪п╟я▌я┌я▄ я─я√п╥п╫п╦п╧ п╡п©п╩п╦п╡ п╫п╟ link/function.
+- п▓я√п╢я│я┐я┌п╫я√п╧ attribute п╟п╠п╬ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧ sysfs - `unknown/not-collected`, п╫п╣ п╫я┐п╩я▄.
+- п≈п╫п╟я┤п╣п╫п╫я▐ - п╫п╟п╨п╬п©п╦я┤п╣п╫я√ counters я┐ п╨п╬п╫я┌п╣п╨я│я┌я√ п©п╬я┌п╬я┤п╫п╬пЁп╬ п╢я─п╟п╧п╡п╣я─п╟/boot. п║п╟п╪я√ п©п╬ я│п╬п╠я√ п╡п╬п╫п╦ п╫п╣ п╢п╬п╡п╬п╢я▐я┌я▄ п©п╬я┌п╬я┤п╫я┐ п╫п╣я│п©я─п╟п╡п╫я√я│я┌я▄ я√ п╫п╣ п╥п╟п╪я√п╫я▌я▌я┌я▄ я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫п╦п╧ я┌п╣я│я┌.
 
-Оф╕ц╕йний [PCIe AER guide](https://www.kernel.org/doc/html/latest/PCI/pcieaer-howto.html) поясню╓, що correctable errors можуть бути автоматично виправлен╕ апаратурою, тод╕ як uncorrectable fatal errors можуть зробити link ненад╕йним ╕ запускати recovery. Для installer-а це ма╓ бути обережний diagnostic signal, а не негайна загальна заборона ╕нсталяц╕╖.
+п·я└я√я├я√п╧п╫п╦п╧ [PCIe AER guide](https://www.kernel.org/doc/html/latest/PCI/pcieaer-howto.html) п©п╬я▐я│п╫я▌я■, я┴п╬ correctable errors п╪п╬п╤я┐я┌я▄ п╠я┐я┌п╦ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╡п╦п©я─п╟п╡п╩п╣п╫я√ п╟п©п╟я─п╟я┌я┐я─п╬я▌, я┌п╬п╢я√ я▐п╨ uncorrectable fatal errors п╪п╬п╤я┐я┌я▄ п╥я─п╬п╠п╦я┌п╦ link п╫п╣п╫п╟п╢я√п╧п╫п╦п╪ я√ п╥п╟п©я┐я│п╨п╟я┌п╦ recovery. п■п╩я▐ installer-п╟ я├п╣ п╪п╟я■ п╠я┐я┌п╦ п╬п╠п╣я─п╣п╤п╫п╦п╧ diagnostic signal, п╟ п╫п╣ п╫п╣пЁп╟п╧п╫п╟ п╥п╟пЁп╟п╩я▄п╫п╟ п╥п╟п╠п╬я─п╬п╫п╟ я√п╫я│я┌п╟п╩я▐я├я√я≈.
 
 ### devlink health
 
-- `devlink health show` - лише запит статусу/конф╕гурац╕╖ reporter-╕в, якщо команда та driver support доступн╕.
-- Не запускати `recover`, `test`, `set` або `dump clear` у preflight.
-- Не запускати `diagnose` чи `dump show` автоматично: драйвер callback може виконувати додатковий зб╕р даних, а dump може створюватися за в╕дсутност╕ збереженого.
-- В╕дсутн╕сть reporter-а означа╓ `not-collected/unsupported-by-provider`, а не "пристр╕й здоровий".
+- `devlink health show` - п╩п╦я┬п╣ п╥п╟п©п╦я┌ я│я┌п╟я┌я┐я│я┐/п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ reporter-я√п╡, я▐п╨я┴п╬ п╨п╬п╪п╟п╫п╢п╟ я┌п╟ driver support п╢п╬я│я┌я┐п©п╫я√.
+- п²п╣ п╥п╟п©я┐я│п╨п╟я┌п╦ `recover`, `test`, `set` п╟п╠п╬ `dump clear` я┐ preflight.
+- п²п╣ п╥п╟п©я┐я│п╨п╟я┌п╦ `diagnose` я┤п╦ `dump show` п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬: п╢я─п╟п╧п╡п╣я─ callback п╪п╬п╤п╣ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ п╢п╬п╢п╟я┌п╨п╬п╡п╦п╧ п╥п╠я√я─ п╢п╟п╫п╦я┘, п╟ dump п╪п╬п╤п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦я│я▐ п╥п╟ п╡я√п╢я│я┐я┌п╫п╬я│я┌я√ п╥п╠п╣я─п╣п╤п╣п╫п╬пЁп╬.
+- п▓я√п╢я│я┐я┌п╫я√я│я┌я▄ reporter-п╟ п╬п╥п╫п╟я┤п╟я■ `not-collected/unsupported-by-provider`, п╟ п╫п╣ "п©я─п╦я│я┌я─я√п╧ п╥п╢п╬я─п╬п╡п╦п╧".
 
 ### Display stack
 
-#### Безпека DisplayID parser-а
+#### п▒п╣п╥п©п╣п╨п╟ DisplayID parser-п╟
 
-EDID/DisplayID надходить в╕д зовн╕шнього пристрою або з локального файла й ма╓ трактуватися як недов╕рений вх╕д. Для `libdisplay-info` оприлюднено два дефекти читання за межами buffer у DisplayID parser-ах:
+EDID/DisplayID п╫п╟п╢я┘п╬п╢п╦я┌я▄ п╡я√п╢ п╥п╬п╡п╫я√я┬п╫я▄п╬пЁп╬ п©я─п╦я│я┌я─п╬я▌ п╟п╠п╬ п╥ п╩п╬п╨п╟п╩я▄п╫п╬пЁп╬ я└п╟п╧п╩п╟ п╧ п╪п╟я■ я┌я─п╟п╨я┌я┐п╡п╟я┌п╦я│я▐ я▐п╨ п╫п╣п╢п╬п╡я√я─п╣п╫п╦п╧ п╡я┘я√п╢. п■п╩я▐ `libdisplay-info` п╬п©я─п╦п╩я▌п╢п╫п╣п╫п╬ п╢п╡п╟ п╢п╣я└п╣п╨я┌п╦ я┤п╦я┌п╟п╫п╫я▐ п╥п╟ п╪п╣п╤п╟п╪п╦ buffer я┐ DisplayID parser-п╟я┘:
 
-- [CVE-2026-112271](https://access.redhat.com/security/cve/cve-2026-112271) - DisplayID v1 parser може читати за межами секц╕╖, коли оголошена довжина data block перевищу╓ ╖╖ меж╕.
-- [CVE-2026-112272](https://access.redhat.com/security/cve/cve-2026-112272) - аналог╕чна помилка у parser DisplayID v2; Red Hat зазнача╓, що його RHEL-рел╕зи не уражен╕, оск╕льки shipped packages не м╕стять уразливо╖ parser logic.
+- [CVE-2026-112271](https://access.redhat.com/security/cve/cve-2026-112271) - DisplayID v1 parser п╪п╬п╤п╣ я┤п╦я┌п╟я┌п╦ п╥п╟ п╪п╣п╤п╟п╪п╦ я│п╣п╨я├я√я≈, п╨п╬п╩п╦ п╬пЁп╬п╩п╬я┬п╣п╫п╟ п╢п╬п╡п╤п╦п╫п╟ data block п©п╣я─п╣п╡п╦я┴я┐я■ я≈я≈ п╪п╣п╤я√.
+- [CVE-2026-112272](https://access.redhat.com/security/cve/cve-2026-112272) - п╟п╫п╟п╩п╬пЁя√я┤п╫п╟ п©п╬п╪п╦п╩п╨п╟ я┐ parser DisplayID v2; Red Hat п╥п╟п╥п╫п╟я┤п╟я■, я┴п╬ п╧п╬пЁп╬ RHEL-я─п╣п╩я√п╥п╦ п╫п╣ я┐я─п╟п╤п╣п╫я√, п╬я│п╨я√п╩я▄п╨п╦ shipped packages п╫п╣ п╪я√я│я┌я▐я┌я▄ я┐я─п╟п╥п╩п╦п╡п╬я≈ parser logic.
 
-Публ╕чн╕ записи для upstream `libdisplay-info` вказують на вразливий код у верс╕ях **through 0.4.0** ([112271](https://explore.alas.aws.amazon.com/CVE-2026-112271.html), [112272](https://explore.alas.aws.amazon.com/CVE-2026-112272.html)). Це не означа╓, що кожен downstream package з рядком верс╕╖ `0.4.0` обов'язково уражений: vendor може вилучити DisplayID parser logic або backport-ити виправлення. Визначати affectedness треба за точним source/package revision та фактичним вм╕стом parser-а, а не лише за version string.
+п÷я┐п╠п╩я√я┤п╫я√ п╥п╟п©п╦я│п╦ п╢п╩я▐ upstream `libdisplay-info` п╡п╨п╟п╥я┐я▌я┌я▄ п╫п╟ п╡я─п╟п╥п╩п╦п╡п╦п╧ п╨п╬п╢ я┐ п╡п╣я─я│я√я▐я┘ **through 0.4.0** ([112271](https://explore.alas.aws.amazon.com/CVE-2026-112271.html), [112272](https://explore.alas.aws.amazon.com/CVE-2026-112272.html)). п╕п╣ п╫п╣ п╬п╥п╫п╟я┤п╟я■, я┴п╬ п╨п╬п╤п╣п╫ downstream package п╥ я─я▐п╢п╨п╬п╪ п╡п╣я─я│я√я≈ `0.4.0` п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╬ я┐я─п╟п╤п╣п╫п╦п╧: vendor п╪п╬п╤п╣ п╡п╦п╩я┐я┤п╦я┌п╦ DisplayID parser logic п╟п╠п╬ backport-п╦я┌п╦ п╡п╦п©я─п╟п╡п╩п╣п╫п╫я▐. п▓п╦п╥п╫п╟я┤п╟я┌п╦ affectedness я┌я─п╣п╠п╟ п╥п╟ я┌п╬я┤п╫п╦п╪ source/package revision я┌п╟ я└п╟п╨я┌п╦я┤п╫п╦п╪ п╡п╪я√я│я┌п╬п╪ parser-п╟, п╟ п╫п╣ п╩п╦я┬п╣ п╥п╟ version string.
 
-Стан конкретних vendor advisory перев╕рено **2026-11-25**:
-- AWS ALAS для [CVE-2026-112271](https://explore.alas.aws.amazon.com/CVE-2026-112271.html) познача╓ `libdisplay-info` у Amazon Linux 2023 та Amazon Linux 2027 Preview як **Pending Fix**.
-- AWS ALAS для [CVE-2026-112272](https://explore.alas.aws.amazon.com/CVE-2026-112272.html) познача╓ т╕ сам╕ downstream packages як **Not Affected**.
-- Для CVE-2026-112272 Red Hat окремо вказу╓, що RHEL releases не уражен╕, оск╕льки shipped packages не м╕стять vulnerable DisplayID parser logic: [Red Hat advisory](https://access.redhat.com/security/cve/cve-2026-112272).
+п║я┌п╟п╫ п╨п╬п╫п╨я─п╣я┌п╫п╦я┘ vendor advisory п©п╣я─п╣п╡я√я─п╣п╫п╬ **2026-11-25**:
+- AWS ALAS п╢п╩я▐ [CVE-2026-112271](https://explore.alas.aws.amazon.com/CVE-2026-112271.html) п©п╬п╥п╫п╟я┤п╟я■ `libdisplay-info` я┐ Amazon Linux 2023 я┌п╟ Amazon Linux 2027 Preview я▐п╨ **Pending Fix**.
+- AWS ALAS п╢п╩я▐ [CVE-2026-112272](https://explore.alas.aws.amazon.com/CVE-2026-112272.html) п©п╬п╥п╫п╟я┤п╟я■ я┌я√ я│п╟п╪я√ downstream packages я▐п╨ **Not Affected**.
+- п■п╩я▐ CVE-2026-112272 Red Hat п╬п╨я─п╣п╪п╬ п╡п╨п╟п╥я┐я■, я┴п╬ RHEL releases п╫п╣ я┐я─п╟п╤п╣п╫я√, п╬я│п╨я√п╩я▄п╨п╦ shipped packages п╫п╣ п╪я√я│я┌я▐я┌я▄ vulnerable DisplayID parser logic: [Red Hat advisory](https://access.redhat.com/security/cve/cve-2026-112272).
 
-Ц╕ vendor statuses не суперечать upstream affected range: вони описують конкретн╕ downstream package contents/patches. WSM ма╓ оц╕нювати саме джерельну рев╕з╕ю та наявн╕сть vulnerable parser logic, а не переносити статус одного дистрибутива на ╕нший.
+п╕я√ vendor statuses п╫п╣ я│я┐п©п╣я─п╣я┤п╟я┌я▄ upstream affected range: п╡п╬п╫п╦ п╬п©п╦я│я┐я▌я┌я▄ п╨п╬п╫п╨я─п╣я┌п╫я√ downstream package contents/patches. WSM п╪п╟я■ п╬я├я√п╫я▌п╡п╟я┌п╦ я│п╟п╪п╣ п╢п╤п╣я─п╣п╩я▄п╫я┐ я─п╣п╡я√п╥я√я▌ я┌п╟ п╫п╟я▐п╡п╫я√я│я┌я▄ vulnerable parser logic, п╟ п╫п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦ я│я┌п╟я┌я┐я│ п╬п╢п╫п╬пЁп╬ п╢п╦я│я┌я─п╦п╠я┐я┌п╦п╡п╟ п╫п╟ я√п╫я┬п╦п╧.
 
-**Правило для WSM:** не додавати `libdisplay-info 0.4.0` як обов'язковий parser до privileged/live preflight. Це доповню╓ться ч╕ткою пол╕тикою **default-off**: доки для точно╖ upstream source commit або downstream package revision не п╕дтверджено виправлення/backport ╕ в╕дсутн╕сть уразливо╖ parser logic, affected DisplayID parser не включати до стандартного live image та не запускати автоматично на отриманому EDID/DisplayID п╕д час installer preflight - ан╕ з п╕двищеними, ан╕ без п╕двищених прив╕ле╖в. У цьому стан╕ provider познача╓ться `not-used/not-collected`, а parser-specific fields - `unknown/not-collected`. Kernel DRM/KMS connector properties та active state збираються незалежно в╕д parser-а й лишаються окремими доказами. Самого version string недостатньо: треба перев╕рити точний source/package revision ╕ фактичний parser code. Лише п╕сля тако╖ перев╕рки optional parsing можна окремо розглядати в reviewed path ╕з м╕н╕мальними прив╕леями. Спец╕ально сформований EDID сл╕д вважати untrusted input.
+**п÷я─п╟п╡п╦п╩п╬ п╢п╩я▐ WSM:** п╫п╣ п╢п╬п╢п╟п╡п╟я┌п╦ `libdisplay-info 0.4.0` я▐п╨ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧ parser п╢п╬ privileged/live preflight. п╕п╣ п╢п╬п©п╬п╡п╫я▌я■я┌я▄я│я▐ я┤я√я┌п╨п╬я▌ п©п╬п╩я√я┌п╦п╨п╬я▌ **default-off**: п╢п╬п╨п╦ п╢п╩я▐ я┌п╬я┤п╫п╬я≈ upstream source commit п╟п╠п╬ downstream package revision п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬ п╡п╦п©я─п╟п╡п╩п╣п╫п╫я▐/backport я√ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ я┐я─п╟п╥п╩п╦п╡п╬я≈ parser logic, affected DisplayID parser п╫п╣ п╡п╨п╩я▌я┤п╟я┌п╦ п╢п╬ я│я┌п╟п╫п╢п╟я─я┌п╫п╬пЁп╬ live image я┌п╟ п╫п╣ п╥п╟п©я┐я│п╨п╟я┌п╦ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╫п╟ п╬я┌я─п╦п╪п╟п╫п╬п╪я┐ EDID/DisplayID п©я√п╢ я┤п╟я│ installer preflight - п╟п╫я√ п╥ п©я√п╢п╡п╦я┴п╣п╫п╦п╪п╦, п╟п╫я√ п╠п╣п╥ п©я√п╢п╡п╦я┴п╣п╫п╦я┘ п©я─п╦п╡я√п╩п╣я≈п╡. пё я├я▄п╬п╪я┐ я│я┌п╟п╫я√ provider п©п╬п╥п╫п╟я┤п╟я■я┌я▄я│я▐ `not-used/not-collected`, п╟ parser-specific fields - `unknown/not-collected`. Kernel DRM/KMS connector properties я┌п╟ active state п╥п╠п╦я─п╟я▌я┌я▄я│я▐ п╫п╣п╥п╟п╩п╣п╤п╫п╬ п╡я√п╢ parser-п╟ п╧ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╬п╨я─п╣п╪п╦п╪п╦ п╢п╬п╨п╟п╥п╟п╪п╦. п║п╟п╪п╬пЁп╬ version string п╫п╣п╢п╬я│я┌п╟я┌п╫я▄п╬: я┌я─п╣п╠п╟ п©п╣я─п╣п╡я√я─п╦я┌п╦ я┌п╬я┤п╫п╦п╧ source/package revision я√ я└п╟п╨я┌п╦я┤п╫п╦п╧ parser code. п⌡п╦я┬п╣ п©я√я│п╩я▐ я┌п╟п╨п╬я≈ п©п╣я─п╣п╡я√я─п╨п╦ optional parsing п╪п╬п╤п╫п╟ п╬п╨я─п╣п╪п╬ я─п╬п╥пЁп╩я▐п╢п╟я┌п╦ п╡ reviewed path я√п╥ п╪я√п╫я√п╪п╟п╩я▄п╫п╦п╪п╦ п©я─п╦п╡я√п╩п╣я▐п╪п╦. п║п©п╣я├я√п╟п╩я▄п╫п╬ я│я└п╬я─п╪п╬п╡п╟п╫п╦п╧ EDID я│п╩я√п╢ п╡п╡п╟п╤п╟я┌п╦ untrusted input.
 
 
-- Користуватися kernel DRM/KMS connector properties та active state як окремими джерелами.
-- `drm_info -j` та libdisplay-info - додатков╕ provider-и, output яких треба прив'язувати до exact tool version.
-- Не з'╓днувати GPU ╕ connector за ╕менем/порядком. Потр╕бен явний report-local relationship з provenance в╕д #18.
-- Не вважати EDID/DisplayID advertised timings функц╕онально перев╕реними режимами.
+- п п╬я─п╦я│я┌я┐п╡п╟я┌п╦я│я▐ kernel DRM/KMS connector properties я┌п╟ active state я▐п╨ п╬п╨я─п╣п╪п╦п╪п╦ п╢п╤п╣я─п╣п╩п╟п╪п╦.
+- `drm_info -j` я┌п╟ libdisplay-info - п╢п╬п╢п╟я┌п╨п╬п╡я√ provider-п╦, output я▐п╨п╦я┘ я┌я─п╣п╠п╟ п©я─п╦п╡'я▐п╥я┐п╡п╟я┌п╦ п╢п╬ exact tool version.
+- п²п╣ п╥'я■п╢п╫я┐п╡п╟я┌п╦ GPU я√ connector п╥п╟ я√п╪п╣п╫п╣п╪/п©п╬я─я▐п╢п╨п╬п╪. п÷п╬я┌я─я√п╠п╣п╫ я▐п╡п╫п╦п╧ report-local relationship п╥ provenance п╡я√п╢ #18.
+- п²п╣ п╡п╡п╟п╤п╟я┌п╦ EDID/DisplayID advertised timings я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫п╬ п©п╣я─п╣п╡я√я─п╣п╫п╦п╪п╦ я─п╣п╤п╦п╪п╟п╪п╦.
 
-## Optional GPU telemetry providers та стандартн╕ сенсорн╕ дан╕
+## Optional GPU telemetry providers я┌п╟ я│я┌п╟п╫п╢п╟я─я┌п╫я√ я│п╣п╫я│п╬я─п╫я√ п╢п╟п╫я√
 
-Ц╕ provider-и розширюють локальну д╕агностику, але не зам╕нюють базовий kernel/sysfs inventory. ╥хня в╕дсутн╕сть, помилка ╕н╕ц╕ал╕зац╕╖ або обмежений доступ означають `not-collected/unknown`, а не в╕дсутн╕сть чи несум╕сн╕сть GPU. Жоден telemetry provider не може самост╕йно видати compatibility verdict.
+п╕я√ provider-п╦ я─п╬п╥я┬п╦я─я▌я▌я┌я▄ п╩п╬п╨п╟п╩я▄п╫я┐ п╢я√п╟пЁп╫п╬я│я┌п╦п╨я┐, п╟п╩п╣ п╫п╣ п╥п╟п╪я√п╫я▌я▌я┌я▄ п╠п╟п╥п╬п╡п╦п╧ kernel/sysfs inventory. п┤я┘п╫я▐ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄, п©п╬п╪п╦п╩п╨п╟ я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я≈ п╟п╠п╬ п╬п╠п╪п╣п╤п╣п╫п╦п╧ п╢п╬я│я┌я┐п© п╬п╥п╫п╟я┤п╟я▌я┌я▄ `not-collected/unknown`, п╟ п╫п╣ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ я┤п╦ п╫п╣я│я┐п╪я√я│п╫я√я│я┌я▄ GPU. п√п╬п╢п╣п╫ telemetry provider п╫п╣ п╪п╬п╤п╣ я│п╟п╪п╬я│я┌я√п╧п╫п╬ п╡п╦п╢п╟я┌п╦ compatibility verdict.
 
 ### NVIDIA NVML
 
-[NVML](https://docs.nvidia.com/deploy/nvml-api/latest/index.html) - C API, на якому побудований `nvidia-smi`. В╕н ма╓ запити про стан GPU (╕дентиф╕кац╕я, пам'ять, utilization, температура, clocks, PCI information та topology), але в тому самому API присутн╕ device-control commands.
+[NVML](https://docs.nvidia.com/deploy/nvml-api/latest/index.html) - C API, п╫п╟ я▐п╨п╬п╪я┐ п©п╬п╠я┐п╢п╬п╡п╟п╫п╦п╧ `nvidia-smi`. п▓я√п╫ п╪п╟я■ п╥п╟п©п╦я┌п╦ п©я─п╬ я│я┌п╟п╫ GPU (я√п╢п╣п╫я┌п╦я└я√п╨п╟я├я√я▐, п©п╟п╪'я▐я┌я▄, utilization, я┌п╣п╪п©п╣я─п╟я┌я┐я─п╟, clocks, PCI information я┌п╟ topology), п╟п╩п╣ п╡ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐ API п©я─п╦я│я┐я┌п╫я√ device-control commands.
 
-Ключов╕ обмеження для WSM:
+п п╩я▌я┤п╬п╡я√ п╬п╠п╪п╣п╤п╣п╫п╫я▐ п╢п╩я▐ WSM:
 
-- NVIDIA вказу╓ на обмежену п╕дтримку деяких non-data-center продукт╕в, зокрема GeForce/RTX. Усп╕шний PCI/sysfs discovery залиша╓ться основним фактом, а в╕дсутн╕сть NVML, його б╕бл╕отеки чи п╕дтримки конкретно╖ GeForce не повинна бути негативним verdict.
-- Порядок NVML device enumeration/index не гаранту╓ться м╕ж перезавантаженнями. Для зв'язку з report-local device використовувати PCI BDF, зв╕рений з kernel/sysfs; н╕коли не використовувати NVML index як ст╕йкий ID.
-- Оф╕ц╕йний API reference зазнача╓, що `nvmlDeviceGetHandleByIndex_v2` ╕ `nvmlDeviceGetHandleByPciBusId_v2` можуть ╕н╕ц╕ал╕зувати ц╕льовий GPU. Тому NVML не ╓ буквально пасивним filesystem reader. До першо╖ ╕нтеграц╕╖ потр╕бно перев╕рити, чи допустима така ╕н╕ц╕ал╕зац╕я у live preflight; без такого погодження provider лиша╓ться в окремому opt-in diagnostics/support mode.
-- `NVML_ERROR_NO_PERMISSION`, `NOT_SUPPORTED`, `GPU_IS_LOST`, `NOT_FOUND`, missing library та driver/API version mismatch потр╕бно збер╕гати як р╕зн╕ результати provider-а, а не зводити до "пристрою нема╓".
-- Не викликати API ╕з груп control/configuration: set power limit, clock offsets, reset, persistence, firmware/host operations чи ╕нш╕ mutating operations. Allowlist query methods ма╓ бути явним та version-pinned.
-- Не експортувати NVML UUID, board serial, GPU hostname чи process identity. Кореляц╕я викону╓ться локально за BDF; у зовн╕шн╕й sanitized report запису╓ться лише allowlisted capability/telemetry fact з timestamp, tool/driver version ╕ provenance.
+- NVIDIA п╡п╨п╟п╥я┐я■ п╫п╟ п╬п╠п╪п╣п╤п╣п╫я┐ п©я√п╢я┌я─п╦п╪п╨я┐ п╢п╣я▐п╨п╦я┘ non-data-center п©я─п╬п╢я┐п╨я┌я√п╡, п╥п╬п╨я─п╣п╪п╟ GeForce/RTX. пёя│п©я√я┬п╫п╦п╧ PCI/sysfs discovery п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ п╬я│п╫п╬п╡п╫п╦п╪ я└п╟п╨я┌п╬п╪, п╟ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ NVML, п╧п╬пЁп╬ п╠я√п╠п╩я√п╬я┌п╣п╨п╦ я┤п╦ п©я√п╢я┌я─п╦п╪п╨п╦ п╨п╬п╫п╨я─п╣я┌п╫п╬я≈ GeForce п╫п╣ п©п╬п╡п╦п╫п╫п╟ п╠я┐я┌п╦ п╫п╣пЁп╟я┌п╦п╡п╫п╦п╪ verdict.
+- п÷п╬я─я▐п╢п╬п╨ NVML device enumeration/index п╫п╣ пЁп╟я─п╟п╫я┌я┐я■я┌я▄я│я▐ п╪я√п╤ п©п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐п╪п╦. п■п╩я▐ п╥п╡'я▐п╥п╨я┐ п╥ report-local device п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ PCI BDF, п╥п╡я√я─п╣п╫п╦п╧ п╥ kernel/sysfs; п╫я√п╨п╬п╩п╦ п╫п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ NVML index я▐п╨ я│я┌я√п╧п╨п╦п╧ ID.
+- п·я└я√я├я√п╧п╫п╦п╧ API reference п╥п╟п╥п╫п╟я┤п╟я■, я┴п╬ `nvmlDeviceGetHandleByIndex_v2` я√ `nvmlDeviceGetHandleByPciBusId_v2` п╪п╬п╤я┐я┌я▄ я√п╫я√я├я√п╟п╩я√п╥я┐п╡п╟я┌п╦ я├я√п╩я▄п╬п╡п╦п╧ GPU. п╒п╬п╪я┐ NVML п╫п╣ я■ п╠я┐п╨п╡п╟п╩я▄п╫п╬ п©п╟я│п╦п╡п╫п╦п╪ filesystem reader. п■п╬ п©п╣я─я┬п╬я≈ я√п╫я┌п╣пЁя─п╟я├я√я≈ п©п╬я┌я─я√п╠п╫п╬ п©п╣я─п╣п╡я√я─п╦я┌п╦, я┤п╦ п╢п╬п©я┐я│я┌п╦п╪п╟ я┌п╟п╨п╟ я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я▐ я┐ live preflight; п╠п╣п╥ я┌п╟п╨п╬пЁп╬ п©п╬пЁп╬п╢п╤п╣п╫п╫я▐ provider п╩п╦я┬п╟я■я┌я▄я│я▐ п╡ п╬п╨я─п╣п╪п╬п╪я┐ opt-in diagnostics/support mode.
+- `NVML_ERROR_NO_PERMISSION`, `NOT_SUPPORTED`, `GPU_IS_LOST`, `NOT_FOUND`, missing library я┌п╟ driver/API version mismatch п©п╬я┌я─я√п╠п╫п╬ п╥п╠п╣я─я√пЁп╟я┌п╦ я▐п╨ я─я√п╥п╫я√ я─п╣п╥я┐п╩я▄я┌п╟я┌п╦ provider-п╟, п╟ п╫п╣ п╥п╡п╬п╢п╦я┌п╦ п╢п╬ "п©я─п╦я│я┌я─п╬я▌ п╫п╣п╪п╟я■".
+- п²п╣ п╡п╦п╨п╩п╦п╨п╟я┌п╦ API я√п╥ пЁя─я┐п© control/configuration: set power limit, clock offsets, reset, persistence, firmware/host operations я┤п╦ я√п╫я┬я√ mutating operations. Allowlist query methods п╪п╟я■ п╠я┐я┌п╦ я▐п╡п╫п╦п╪ я┌п╟ version-pinned.
+- п²п╣ п╣п╨я│п©п╬я─я┌я┐п╡п╟я┌п╦ NVML UUID, board serial, GPU hostname я┤п╦ process identity. п п╬я─п╣п╩я▐я├я√я▐ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐ п╩п╬п╨п╟п╩я▄п╫п╬ п╥п╟ BDF; я┐ п╥п╬п╡п╫я√я┬п╫я√п╧ sanitized report п╥п╟п©п╦я│я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ allowlisted capability/telemetry fact п╥ timestamp, tool/driver version я√ provenance.
 
-Рекомендована роль: **optional NVIDIA diagnostics provider п╕сля перев╕рки side-effect boundary**. Не вимагати proprietary driver/NVML у free baseline; не п╕дм╕няти ним PCI ID, driver-binding або DRM/KMS evidence.
+п═п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╟ я─п╬п╩я▄: **optional NVIDIA diagnostics provider п©я√я│п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ side-effect boundary**. п²п╣ п╡п╦п╪п╟пЁп╟я┌п╦ proprietary driver/NVML я┐ free baseline; п╫п╣ п©я√п╢п╪я√п╫я▐я┌п╦ п╫п╦п╪ PCI ID, driver-binding п╟п╠п╬ DRM/KMS evidence.
 
-Джерела:
-- [NVML API Reference Guide](https://docs.nvidia.com/deploy/nvml-api/latest/index.html) - призначення API та под╕л query/control methods.
-- [NVML Device Queries](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) - нестаб╕льн╕сть enumeration order, PCI BDF lookup, ╕н╕ц╕ал╕зац╕я GPU та помилки доступу.
-- [NVIDIA NVML overview](https://developer.nvidia.com/management-library-nvml) - NVML як б╕бл╕отечний ╕нтерфейс п╕д `nvidia-smi`.
+п■п╤п╣я─п╣п╩п╟:
+- [NVML API Reference Guide](https://docs.nvidia.com/deploy/nvml-api/latest/index.html) - п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ API я┌п╟ п©п╬п╢я√п╩ query/control methods.
+- [NVML Device Queries](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) - п╫п╣я│я┌п╟п╠я√п╩я▄п╫я√я│я┌я▄ enumeration order, PCI BDF lookup, я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я▐ GPU я┌п╟ п©п╬п╪п╦п╩п╨п╦ п╢п╬я│я┌я┐п©я┐.
+- [NVIDIA NVML overview](https://developer.nvidia.com/management-library-nvml) - NVML я▐п╨ п╠я√п╠п╩я√п╬я┌п╣я┤п╫п╦п╧ я√п╫я┌п╣я─я└п╣п╧я│ п©я√п╢ `nvidia-smi`.
 
 ### Intel XPU-SMI / XPU Manager 2.0
 
-Верс╕йна [документац╕я Intel XPU Manager 2.0](https://intel.github.io/xpumanager/2.0/) опису╓ daemon-less CLI `xpu-smi`, побудований на Level Zero. Вона документу╓ discovery, per-field `--query-gpu`, PCI BDF selection та GPU<->CPU/GPU topology output.
+п▓п╣я─я│я√п╧п╫п╟ [п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▐ Intel XPU Manager 2.0](https://intel.github.io/xpumanager/2.0/) п╬п©п╦я│я┐я■ daemon-less CLI `xpu-smi`, п©п╬п╠я┐п╢п╬п╡п╟п╫п╦п╧ п╫п╟ Level Zero. п▓п╬п╫п╟ п╢п╬п╨я┐п╪п╣п╫я┌я┐я■ discovery, per-field `--query-gpu`, PCI BDF selection я┌п╟ GPU<->CPU/GPU topology output.
 
-- У overview саме верс╕╖ 2.0 Intel визнача╓ `xpu-smi` як локальний management CLI для **Intel Arc Pro Series GPUs**. Окрем╕ release/package pages згадують Data Center GPU та конкретн╕ Ubuntu releases. Це не да╓ п╕дстав автоматично заявляти п╕дтримку вс╕х Intel iGPU/consumer Arc; перев╕ряти точний GPU, kernel driver, Level Zero runtime та package release.
-- `xpu-smi discovery --device <BDF> -j` ╕ topology queries можуть давати structured output. Discovery properties включають SOC UUID, serial number, firmware names/versions, PCI BDF та ╕нш╕ поля. Сирий JSON не можна вважати privacy-safe; потр╕бен allowlist export, що в╕дс╕ка╓ serial/UUID/part number та ╕нш╕ ╕дентиф╕катори.
-- `--query-gpu` ╓ single-shot або looping telemetry query; для preflight не використовувати безмежний `--loop`. Якщо його буде прийнято, задавати короткий timeout ╕ обмежену к╕льк╕сть пол╕в/╕терац╕й.
-- `xpu-smi` також ма╓ mutating commands: configuration/reset ╕ firmware update. Документац╕я окремо зазнача╓, що timeout suspends п╕д час firmware write та reset. Ц╕ команди, як ╕ `dump` ╕з широким collection, заборонен╕ в automatic preflight.
-- Topology matrix познача╓ PCIe/NUMA locality (PIX/PXB/PHB/NODE/SYS), але ц╕ vendor-level labels не повинн╕ зам╕нювати typed report-local edges ╕з #18 чи подаватися як ф╕зичний маршрут без provenance.
-- Спочатку оц╕нити т╕льки daemon-less CLI/API ╕ його Level Zero/driver dependencies. XPUM daemon, REST API, Prometheus exporter чи Docker stack не потр╕бн╕ у live installer.
+- пё overview я│п╟п╪п╣ п╡п╣я─я│я√я≈ 2.0 Intel п╡п╦п╥п╫п╟я┤п╟я■ `xpu-smi` я▐п╨ п╩п╬п╨п╟п╩я▄п╫п╦п╧ management CLI п╢п╩я▐ **Intel Arc Pro Series GPUs**. п·п╨я─п╣п╪я√ release/package pages п╥пЁп╟п╢я┐я▌я┌я▄ Data Center GPU я┌п╟ п╨п╬п╫п╨я─п╣я┌п╫я√ Ubuntu releases. п╕п╣ п╫п╣ п╢п╟я■ п©я√п╢я│я┌п╟п╡ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╥п╟я▐п╡п╩я▐я┌п╦ п©я√п╢я┌я─п╦п╪п╨я┐ п╡я│я√я┘ Intel iGPU/consumer Arc; п©п╣я─п╣п╡я√я─я▐я┌п╦ я┌п╬я┤п╫п╦п╧ GPU, kernel driver, Level Zero runtime я┌п╟ package release.
+- `xpu-smi discovery --device <BDF> -j` я√ topology queries п╪п╬п╤я┐я┌я▄ п╢п╟п╡п╟я┌п╦ structured output. Discovery properties п╡п╨п╩я▌я┤п╟я▌я┌я▄ SOC UUID, serial number, firmware names/versions, PCI BDF я┌п╟ я√п╫я┬я√ п©п╬п╩я▐. п║п╦я─п╦п╧ JSON п╫п╣ п╪п╬п╤п╫п╟ п╡п╡п╟п╤п╟я┌п╦ privacy-safe; п©п╬я┌я─я√п╠п╣п╫ allowlist export, я┴п╬ п╡я√п╢я│я√п╨п╟я■ serial/UUID/part number я┌п╟ я√п╫я┬я√ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╦.
+- `--query-gpu` я■ single-shot п╟п╠п╬ looping telemetry query; п╢п╩я▐ preflight п╫п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ п╠п╣п╥п╪п╣п╤п╫п╦п╧ `--loop`. п╞п╨я┴п╬ п╧п╬пЁп╬ п╠я┐п╢п╣ п©я─п╦п╧п╫я▐я┌п╬, п╥п╟п╢п╟п╡п╟я┌п╦ п╨п╬я─п╬я┌п╨п╦п╧ timeout я√ п╬п╠п╪п╣п╤п╣п╫я┐ п╨я√п╩я▄п╨я√я│я┌я▄ п©п╬п╩я√п╡/я√я┌п╣я─п╟я├я√п╧.
+- `xpu-smi` я┌п╟п╨п╬п╤ п╪п╟я■ mutating commands: configuration/reset я√ firmware update. п■п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▐ п╬п╨я─п╣п╪п╬ п╥п╟п╥п╫п╟я┤п╟я■, я┴п╬ timeout suspends п©я√п╢ я┤п╟я│ firmware write я┌п╟ reset. п╕я√ п╨п╬п╪п╟п╫п╢п╦, я▐п╨ я√ `dump` я√п╥ я┬п╦я─п╬п╨п╦п╪ collection, п╥п╟п╠п╬я─п╬п╫п╣п╫я√ п╡ automatic preflight.
+- Topology matrix п©п╬п╥п╫п╟я┤п╟я■ PCIe/NUMA locality (PIX/PXB/PHB/NODE/SYS), п╟п╩п╣ я├я√ vendor-level labels п╫п╣ п©п╬п╡п╦п╫п╫я√ п╥п╟п╪я√п╫я▌п╡п╟я┌п╦ typed report-local edges я√п╥ #18 я┤п╦ п©п╬п╢п╟п╡п╟я┌п╦я│я▐ я▐п╨ я└я√п╥п╦я┤п╫п╦п╧ п╪п╟я─я┬я─я┐я┌ п╠п╣п╥ provenance.
+- п║п©п╬я┤п╟я┌п╨я┐ п╬я├я√п╫п╦я┌п╦ я┌я√п╩я▄п╨п╦ daemon-less CLI/API я√ п╧п╬пЁп╬ Level Zero/driver dependencies. XPUM daemon, REST API, Prometheus exporter я┤п╦ Docker stack п╫п╣ п©п╬я┌я─я√п╠п╫я√ я┐ live installer.
 
-Рекомендована роль: **optional provider для п╕дтверджених Arc Pro/Data Center configurations**. Не вмикати для вс╕х Intel GPU, не встановлювати мережево п╕д час preflight ╕ не додавати до free baseline, доки package closure, license та runtime footprint не перев╕рено за #39.
+п═п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╟ я─п╬п╩я▄: **optional provider п╢п╩я▐ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╦я┘ Arc Pro/Data Center configurations**. п²п╣ п╡п╪п╦п╨п╟я┌п╦ п╢п╩я▐ п╡я│я√я┘ Intel GPU, п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩я▌п╡п╟я┌п╦ п╪п╣я─п╣п╤п╣п╡п╬ п©я√п╢ я┤п╟я│ preflight я√ п╫п╣ п╢п╬п╢п╟п╡п╟я┌п╦ п╢п╬ free baseline, п╢п╬п╨п╦ package closure, license я┌п╟ runtime footprint п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬ п╥п╟ #39.
 
-Джерела:
-- [XPU-SMI 2.0 overview](https://intel.github.io/xpumanager/2.0/xpu-smi/overview.html) - заявлений GPU scope, query options, timeout та mutating reset/firmware operations.
-- [XPU-SMI 2.0 discovery](https://intel.github.io/xpumanager/2.0/xpu-smi/discovery.html) - JSON discovery fields, PCI BDF ╕ sensitive properties.
-- [XPU-SMI 2.0 topology](https://intel.github.io/xpumanager/2.0/xpu-smi/topology.html) - GPU/CPU interconnect matrix ╕ P2P capability statuses.
-- [Intel XPU Manager upstream](https://github.com/intel/xpumanager) - releases, supported OS/device matrix та runtime dependencies.
+п■п╤п╣я─п╣п╩п╟:
+- [XPU-SMI 2.0 overview](https://intel.github.io/xpumanager/2.0/xpu-smi/overview.html) - п╥п╟я▐п╡п╩п╣п╫п╦п╧ GPU scope, query options, timeout я┌п╟ mutating reset/firmware operations.
+- [XPU-SMI 2.0 discovery](https://intel.github.io/xpumanager/2.0/xpu-smi/discovery.html) - JSON discovery fields, PCI BDF я√ sensitive properties.
+- [XPU-SMI 2.0 topology](https://intel.github.io/xpumanager/2.0/xpu-smi/topology.html) - GPU/CPU interconnect matrix я√ P2P capability statuses.
+- [Intel XPU Manager upstream](https://github.com/intel/xpumanager) - releases, supported OS/device matrix я┌п╟ runtime dependencies.
 
-### Linux hwmon sysfs та libsensors
+### Linux hwmon sysfs я┌п╟ libsensors
 
-Linux [hwmon sysfs ABI](https://docs.kernel.org/hwmon/sysfs-interface.html) да╓ стандартизован╕ sensor attributes у `/sys/class/hwmon/hwmon*`, часто з посиланням на ф╕зичний device у sysfs. Це найкращий початковий шлях для локального читання temperature/fan/voltage/power readings, якщо в╕дпов╕дний kernel driver ╖х експону╓.
+Linux [hwmon sysfs ABI](https://docs.kernel.org/hwmon/sysfs-interface.html) п╢п╟я■ я│я┌п╟п╫п╢п╟я─я┌п╦п╥п╬п╡п╟п╫я√ sensor attributes я┐ `/sys/class/hwmon/hwmon*`, я┤п╟я│я┌п╬ п╥ п©п╬я│п╦п╩п╟п╫п╫я▐п╪ п╫п╟ я└я√п╥п╦я┤п╫п╦п╧ device я┐ sysfs. п╕п╣ п╫п╟п╧п╨я─п╟я┴п╦п╧ п©п╬я┤п╟я┌п╨п╬п╡п╦п╧ я┬п╩я▐я┘ п╢п╩я▐ п╩п╬п╨п╟п╩я▄п╫п╬пЁп╬ я┤п╦я┌п╟п╫п╫я▐ temperature/fan/voltage/power readings, я▐п╨я┴п╬ п╡я√п╢п©п╬п╡я√п╢п╫п╦п╧ kernel driver я≈я┘ п╣п╨я│п©п╬п╫я┐я■.
 
-- Стандарт ч╕тко в╕др╕зня╓ RO, WO ╕ RW; атрибути, окр╕м `name`, optional. Preflight чита╓ т╕льки явно allowlisted RO fields (наприклад `temp*_input`, `fan*_input`, `in*_input`, `power*_input` та в╕дпов╕дн╕ RO labels/alarms там, де наявн╕).
-- Не писати `*_enable`, `*_reset_history`, `*_samples`, `update_interval`, thresholds, limits або ╕нш╕ RW/WO attributes. Нав╕ть якщо доступн╕ поля в конкретному драйвер╕ фактично read-only, загальний collector не повинен пробувати write як метод discovery.
-- Номер каналу сам по соб╕ не означа╓ CPU temperature, GPU temperature, VRM або fan конкретного пристрою. Записувати raw channel name, label (якщо наданий), driver/parent provenance ╕ units; без label залишати ф╕зичне значення сенсора невизначеним.
-- Kernel documentation застер╕га╓, що motherboard wiring р╕зниться ╕ raw userspace parser ма╓ сам виконувати labeling/conversion. Оц╕нити libsensors для стандартних conversions/configuration; якщо config не да╓ над╕йного mapping, краще показати `temp2_input` як нев╕домий канал, н╕ж п╕дписувати його "CPU".
-- Sensor readings ╓ моментальними observations ╕з timestamp, а не стаб╕льною hardware identity, функц╕ональним тестом чи повною оц╕нкою теплового запасу. Не запускати stress/thermal workload, не зм╕нювати fan curve ╕ не будувати compatibility verdict на одному reading.
+- п║я┌п╟п╫п╢п╟я─я┌ я┤я√я┌п╨п╬ п╡я√п╢я─я√п╥п╫я▐я■ RO, WO я√ RW; п╟я┌я─п╦п╠я┐я┌п╦, п╬п╨я─я√п╪ `name`, optional. Preflight я┤п╦я┌п╟я■ я┌я√п╩я▄п╨п╦ я▐п╡п╫п╬ allowlisted RO fields (п╫п╟п©я─п╦п╨п╩п╟п╢ `temp*_input`, `fan*_input`, `in*_input`, `power*_input` я┌п╟ п╡я√п╢п©п╬п╡я√п╢п╫я√ RO labels/alarms я┌п╟п╪, п╢п╣ п╫п╟я▐п╡п╫я√).
+- п²п╣ п©п╦я│п╟я┌п╦ `*_enable`, `*_reset_history`, `*_samples`, `update_interval`, thresholds, limits п╟п╠п╬ я√п╫я┬я√ RW/WO attributes. п²п╟п╡я√я┌я▄ я▐п╨я┴п╬ п╢п╬я│я┌я┐п©п╫я√ п©п╬п╩я▐ п╡ п╨п╬п╫п╨я─п╣я┌п╫п╬п╪я┐ п╢я─п╟п╧п╡п╣я─я√ я└п╟п╨я┌п╦я┤п╫п╬ read-only, п╥п╟пЁп╟п╩я▄п╫п╦п╧ collector п╫п╣ п©п╬п╡п╦п╫п╣п╫ п©я─п╬п╠я┐п╡п╟я┌п╦ write я▐п╨ п╪п╣я┌п╬п╢ discovery.
+- п²п╬п╪п╣я─ п╨п╟п╫п╟п╩я┐ я│п╟п╪ п©п╬ я│п╬п╠я√ п╫п╣ п╬п╥п╫п╟я┤п╟я■ CPU temperature, GPU temperature, VRM п╟п╠п╬ fan п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ п©я─п╦я│я┌я─п╬я▌. п≈п╟п©п╦я│я┐п╡п╟я┌п╦ raw channel name, label (я▐п╨я┴п╬ п╫п╟п╢п╟п╫п╦п╧), driver/parent provenance я√ units; п╠п╣п╥ label п╥п╟п╩п╦я┬п╟я┌п╦ я└я√п╥п╦я┤п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐ я│п╣п╫я│п╬я─п╟ п╫п╣п╡п╦п╥п╫п╟я┤п╣п╫п╦п╪.
+- Kernel documentation п╥п╟я│я┌п╣я─я√пЁп╟я■, я┴п╬ motherboard wiring я─я√п╥п╫п╦я┌я▄я│я▐ я√ raw userspace parser п╪п╟я■ я│п╟п╪ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ labeling/conversion. п·я├я√п╫п╦я┌п╦ libsensors п╢п╩я▐ я│я┌п╟п╫п╢п╟я─я┌п╫п╦я┘ conversions/configuration; я▐п╨я┴п╬ config п╫п╣ п╢п╟я■ п╫п╟п╢я√п╧п╫п╬пЁп╬ mapping, п╨я─п╟я┴п╣ п©п╬п╨п╟п╥п╟я┌п╦ `temp2_input` я▐п╨ п╫п╣п╡я√п╢п╬п╪п╦п╧ п╨п╟п╫п╟п╩, п╫я√п╤ п©я√п╢п©п╦я│я┐п╡п╟я┌п╦ п╧п╬пЁп╬ "CPU".
+- Sensor readings я■ п╪п╬п╪п╣п╫я┌п╟п╩я▄п╫п╦п╪п╦ observations я√п╥ timestamp, п╟ п╫п╣ я│я┌п╟п╠я√п╩я▄п╫п╬я▌ hardware identity, я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫п╦п╪ я┌п╣я│я┌п╬п╪ я┤п╦ п©п╬п╡п╫п╬я▌ п╬я├я√п╫п╨п╬я▌ я┌п╣п©п╩п╬п╡п╬пЁп╬ п╥п╟п©п╟я│я┐. п²п╣ п╥п╟п©я┐я│п╨п╟я┌п╦ stress/thermal workload, п╫п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦ fan curve я√ п╫п╣ п╠я┐п╢я┐п╡п╟я┌п╦ compatibility verdict п╫п╟ п╬п╢п╫п╬п╪я┐ reading.
 
-Рекомендована роль: **optional read-only sensor observation provider** з низьким пр╕оритетом; корисний для support/thermal diagnostics, але не для первинного bootability gate.
+п═п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╟ я─п╬п╩я▄: **optional read-only sensor observation provider** п╥ п╫п╦п╥я▄п╨п╦п╪ п©я─я√п╬я─п╦я┌п╣я┌п╬п╪; п╨п╬я─п╦я│п╫п╦п╧ п╢п╩я▐ support/thermal diagnostics, п╟п╩п╣ п╫п╣ п╢п╩я▐ п©п╣я─п╡п╦п╫п╫п╬пЁп╬ bootability gate.
 
-Джерела:
-- [Linux hwmon sysfs interface](https://docs.kernel.org/hwmon/sysfs-interface.html) - device links, labels, units, RO/WO/RW permissions та optional attributes.
-- [Linux hwmon kernel API](https://docs.kernel.org/hwmon/hwmon-kernel-api.html) - спос╕б, у який kernel drivers експонують стандартн╕ та driver-specific attributes.
+п■п╤п╣я─п╣п╩п╟:
+- [Linux hwmon sysfs interface](https://docs.kernel.org/hwmon/sysfs-interface.html) - device links, labels, units, RO/WO/RW permissions я┌п╟ optional attributes.
+- [Linux hwmon kernel API](https://docs.kernel.org/hwmon/hwmon-kernel-api.html) - я│п©п╬я│я√п╠, я┐ я▐п╨п╦п╧ kernel drivers п╣п╨я│п©п╬п╫я┐я▌я┌я▄ я│я┌п╟п╫п╢п╟я─я┌п╫я√ я┌п╟ driver-specific attributes.
 
-### П╕дсумок прийняття
+### п÷я√п╢я│я┐п╪п╬п╨ п©я─п╦п╧п╫я▐я┌я┌я▐
 
-| Provider | Початкове р╕шення | Що може довести | Чого не доводить |
+| Provider | п÷п╬я┤п╟я┌п╨п╬п╡п╣ я─я√я┬п╣п╫п╫я▐ | п╘п╬ п╪п╬п╤п╣ п╢п╬п╡п╣я│я┌п╦ | п╖п╬пЁп╬ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ |
 | --- | --- | --- | --- |
-| NVIDIA NVML | Optional; consent-/policy-gated п╕сля перев╕рки GPU initialization side effect | Vendor GPU queries, telemetry та деяк╕ topology facts | Загальну п╕дтримку GeForce, Linux driver binding без окремого доказу, DRM/display functionality або безпечн╕сть ус╕х NVML methods |
-| Intel XPU-SMI | Optional т╕льки для документованого device/runtime matrix | Intel GPU discovery, driver/firmware metadata та vendor topology facts | П╕дтримку вс╕х Intel graphics devices, в╕дсутн╕сть device side effects або загальну функц╕ональн╕сть |
-| hwmon/libsensors | Optional read-only sensor lane | Наявн╕ sensor readings, labels, alarms ╕ driver provenance | Ун╕версальну назву каналу, довгострокову thermal health чи installation compatibility |
+| NVIDIA NVML | Optional; consent-/policy-gated п©я√я│п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ GPU initialization side effect | Vendor GPU queries, telemetry я┌п╟ п╢п╣я▐п╨я√ topology facts | п≈п╟пЁп╟п╩я▄п╫я┐ п©я√п╢я┌я─п╦п╪п╨я┐ GeForce, Linux driver binding п╠п╣п╥ п╬п╨я─п╣п╪п╬пЁп╬ п╢п╬п╨п╟п╥я┐, DRM/display functionality п╟п╠п╬ п╠п╣п╥п©п╣я┤п╫я√я│я┌я▄ я┐я│я√я┘ NVML methods |
+| Intel XPU-SMI | Optional я┌я√п╩я▄п╨п╦ п╢п╩я▐ п╢п╬п╨я┐п╪п╣п╫я┌п╬п╡п╟п╫п╬пЁп╬ device/runtime matrix | Intel GPU discovery, driver/firmware metadata я┌п╟ vendor topology facts | п÷я√п╢я┌я─п╦п╪п╨я┐ п╡я│я√я┘ Intel graphics devices, п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ device side effects п╟п╠п╬ п╥п╟пЁп╟п╩я▄п╫я┐ я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫я√я│я┌я▄ |
+| hwmon/libsensors | Optional read-only sensor lane | п²п╟я▐п╡п╫я√ sensor readings, labels, alarms я√ driver provenance | пёп╫я√п╡п╣я─я│п╟п╩я▄п╫я┐ п╫п╟п╥п╡я┐ п╨п╟п╫п╟п╩я┐, п╢п╬п╡пЁп╬я│я┌я─п╬п╨п╬п╡я┐ thermal health я┤п╦ installation compatibility |
 
-Жоден ╕з provider-╕в не повинен бути необх╕дним для усп╕шного inventory. В╕дсутн╕сть provider-а, не п╕дтримуваний GPU family, denied access, missing runtime чи unsupported field в╕дображаються як `not-collected/unknown` ╕з причиною; вони не знижують compatibility verdict автоматично й не блокують installer.
+п√п╬п╢п╣п╫ я√п╥ provider-я√п╡ п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╠я┐я┌п╦ п╫п╣п╬п╠я┘я√п╢п╫п╦п╪ п╢п╩я▐ я┐я│п©я√я┬п╫п╬пЁп╬ inventory. п▓я√п╢я│я┐я┌п╫я√я│я┌я▄ provider-п╟, п╫п╣ п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╦п╧ GPU family, denied access, missing runtime я┤п╦ unsupported field п╡я√п╢п╬п╠я─п╟п╤п╟я▌я┌я▄я│я▐ я▐п╨ `not-collected/unknown` я√п╥ п©я─п╦я┤п╦п╫п╬я▌; п╡п╬п╫п╦ п╫п╣ п╥п╫п╦п╤я┐я▌я┌я▄ compatibility verdict п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╧ п╫п╣ п╠п╩п╬п╨я┐я▌я┌я▄ installer.
 
-## Guix System VM: актуальн╕ upstream зм╕ни
+## Guix System VM: п╟п╨я┌я┐п╟п╩я▄п╫я√ upstream п╥п╪я√п╫п╦
 
-У Guix upstream 2026-11-14 були злит╕ дв╕ зм╕ни, як╕ сл╕д врахувати п╕д час bring-up WSM:
+пё Guix upstream 2026-11-14 п╠я┐п╩п╦ п╥п╩п╦я┌я√ п╢п╡я√ п╥п╪я√п╫п╦, я▐п╨я√ я│п╩я√п╢ п╡я─п╟я┘я┐п╡п╟я┌п╦ п©я√п╢ я┤п╟я│ bring-up WSM:
 
-- Commit `42d2543dd2985a904ab5f16a1c8b2abb354aa923` зм╕ню╓ `guix system vm`, щоб launcher ╕ disk image використовували ту саму OS derivation п╕сля трансформац╕й image (зокрема UUID assignment). Це усува╓ ситуац╕ю, коли VM могла посилатися на в╕дм╕нну derivation в╕д т╕╓╖, що заре╓стрована всередин╕ образу.
-- Commit `528ba9a3069a8767506f1fe6b7badeeb57a02542` дода╓ writable store у VM за замовчуванням; ран╕ше VM ╕з shared read-only store не дозволяла запускати `guix-daemon` ╕ виконувати Guix build усередин╕ guest.
+- Commit `42d2543dd2985a904ab5f16a1c8b2abb354aa923` п╥п╪я√п╫я▌я■ `guix system vm`, я┴п╬п╠ launcher я√ disk image п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟п╩п╦ я┌я┐ я│п╟п╪я┐ OS derivation п©я√я│п╩я▐ я┌я─п╟п╫я│я└п╬я─п╪п╟я├я√п╧ image (п╥п╬п╨я─п╣п╪п╟ UUID assignment). п╕п╣ я┐я│я┐п╡п╟я■ я│п╦я┌я┐п╟я├я√я▌, п╨п╬п╩п╦ VM п╪п╬пЁп╩п╟ п©п╬я│п╦п╩п╟я┌п╦я│я▐ п╫п╟ п╡я√п╢п╪я√п╫п╫я┐ derivation п╡я√п╢ я┌я√я■я≈, я┴п╬ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╟ п╡я│п╣я─п╣п╢п╦п╫я√ п╬п╠я─п╟п╥я┐.
+- Commit `528ba9a3069a8767506f1fe6b7badeeb57a02542` п╢п╬п╢п╟я■ writable store я┐ VM п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪; я─п╟п╫я√я┬п╣ VM я√п╥ shared read-only store п╫п╣ п╢п╬п╥п╡п╬п╩я▐п╩п╟ п╥п╟п©я┐я│п╨п╟я┌п╦ `guix-daemon` я√ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ Guix build я┐я│п╣я─п╣п╢п╦п╫я√ guest.
 
-Ц╕ зм╕ни не ╓ доказом, що ╖х м╕стить поточний WSM Guix environment. Перев╕ряти ╖х на фактичному `guix describe`/автентиф╕кованому channel snapshot п╕сля #39. Для базового boot smoke достатньо перев╕рити досягнення guest console; окремим наступним тестом можна перев╕рити writable store ╕ запуск `guix-daemon` усередин╕ VM.
+п╕я√ п╥п╪я√п╫п╦ п╫п╣ я■ п╢п╬п╨п╟п╥п╬п╪, я┴п╬ я≈я┘ п╪я√я│я┌п╦я┌я▄ п©п╬я┌п╬я┤п╫п╦п╧ WSM Guix environment. п÷п╣я─п╣п╡я√я─я▐я┌п╦ я≈я┘ п╫п╟ я└п╟п╨я┌п╦я┤п╫п╬п╪я┐ `guix describe`/п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╬п╡п╟п╫п╬п╪я┐ channel snapshot п©я√я│п╩я▐ #39. п■п╩я▐ п╠п╟п╥п╬п╡п╬пЁп╬ boot smoke п╢п╬я│я┌п╟я┌п╫я▄п╬ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╢п╬я│я▐пЁп╫п╣п╫п╫я▐ guest console; п╬п╨я─п╣п╪п╦п╪ п╫п╟я│я┌я┐п©п╫п╦п╪ я┌п╣я│я┌п╬п╪ п╪п╬п╤п╫п╟ п©п╣я─п╣п╡я√я─п╦я┌п╦ writable store я√ п╥п╟п©я┐я│п╨ `guix-daemon` я┐я│п╣я─п╣п╢п╦п╫я√ VM.
 
-Джерела: [Guix VM: single operating-system derivation](https://www.mail-archive.com/guix-commits%40gnu.org/msg405644.html), [Guix VM: writable store by default](https://www.mail-archive.com/guix-commits%40gnu.org/msg405638.html).
+п■п╤п╣я─п╣п╩п╟: [Guix VM: single operating-system derivation](https://www.mail-archive.com/guix-commits%40gnu.org/msg405644.html), [Guix VM: writable store by default](https://www.mail-archive.com/guix-commits%40gnu.org/msg405638.html).
 
-## QEMU як окремий ╕нструмент ручних VM-перев╕рок
+## QEMU я▐п╨ п╬п╨я─п╣п╪п╦п╧ я√п╫я│я┌я─я┐п╪п╣п╫я┌ я─я┐я┤п╫п╦я┘ VM-п©п╣я─п╣п╡я√я─п╬п╨
 
-QEMU не ╓ hardware-discovery provider ╕ не ма╓ бути обов'язковою залежн╕стю live preflight. Це контрольоване середовище для integration tests:
+QEMU п╫п╣ я■ hardware-discovery provider я√ п╫п╣ п╪п╟я■ п╠я┐я┌п╦ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╬я▌ п╥п╟п╩п╣п╤п╫я√я│я┌я▌ live preflight. п╕п╣ п╨п╬п╫я┌я─п╬п╩я▄п╬п╡п╟п╫п╣ я│п╣я─п╣п╢п╬п╡п╦я┴п╣ п╢п╩я▐ integration tests:
 
-- Оф╕ц╕йна стор╕нка QEMU на 25.11.2026 показу╓ **11.1.3** (28.10.2026) як останн╕й stable release та **11.2.0-rc1** (18.11.2026) як нов╕ший release candidate. Для основно╖ CI-матриц╕ залишати stable-верс╕ю, яку нада╓ runner/package source; RC перев╕ряти лише в окремому compatibility job п╕сля закр╕плення checksum/version.
-- Наш synthetic ISO test перев╕ря╓ саме harness, serial marker ╕ в╕дсутн╕сть host passthrough. В╕н не зам╕ню╓ Guix System build/boot або виконання `wsm-install` усередин╕ Guix guest.
-- Перед пор╕внянням результат╕в потр╕бно ф╕ксувати точну верс╕ю QEMU, machine type, firmware/BIOS, kernel/initramfs, CPU model та acceleration mode (TCG/KVM). Не зм╕шувати TCG з KVM результати як однакову платформу.
-- Для disposable install tests використовувати т╕льки тимчасовий qcow2, no-network за замовчуванням, без host block-device/USB/GPU passthrough ╕ без EFI variable store.
+- п·я└я√я├я√п╧п╫п╟ я│я┌п╬я─я√п╫п╨п╟ QEMU п╫п╟ 25.11.2026 п©п╬п╨п╟п╥я┐я■ **11.1.3** (28.10.2026) я▐п╨ п╬я│я┌п╟п╫п╫я√п╧ stable release я┌п╟ **11.2.0-rc1** (18.11.2026) я▐п╨ п╫п╬п╡я√я┬п╦п╧ release candidate. п■п╩я▐ п╬я│п╫п╬п╡п╫п╬я≈ CI-п╪п╟я┌я─п╦я├я√ п╥п╟п╩п╦я┬п╟я┌п╦ stable-п╡п╣я─я│я√я▌, я▐п╨я┐ п╫п╟п╢п╟я■ runner/package source; RC п©п╣я─п╣п╡я√я─я▐я┌п╦ п╩п╦я┬п╣ п╡ п╬п╨я─п╣п╪п╬п╪я┐ compatibility job п©я√я│п╩я▐ п╥п╟п╨я─я√п©п╩п╣п╫п╫я▐ checksum/version.
+- п²п╟я┬ synthetic ISO test п©п╣я─п╣п╡я√я─я▐я■ я│п╟п╪п╣ harness, serial marker я√ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ host passthrough. п▓я√п╫ п╫п╣ п╥п╟п╪я√п╫я▌я■ Guix System build/boot п╟п╠п╬ п╡п╦п╨п╬п╫п╟п╫п╫я▐ `wsm-install` я┐я│п╣я─п╣п╢п╦п╫я√ Guix guest.
+- п÷п╣я─п╣п╢ п©п╬я─я√п╡п╫я▐п╫п╫я▐п╪ я─п╣п╥я┐п╩я▄я┌п╟я┌я√п╡ п©п╬я┌я─я√п╠п╫п╬ я└я√п╨я│я┐п╡п╟я┌п╦ я┌п╬я┤п╫я┐ п╡п╣я─я│я√я▌ QEMU, machine type, firmware/BIOS, kernel/initramfs, CPU model я┌п╟ acceleration mode (TCG/KVM). п²п╣ п╥п╪я√я┬я┐п╡п╟я┌п╦ TCG п╥ KVM я─п╣п╥я┐п╩я▄я┌п╟я┌п╦ я▐п╨ п╬п╢п╫п╟п╨п╬п╡я┐ п©п╩п╟я┌я└п╬я─п╪я┐.
+- п■п╩я▐ disposable install tests п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ я┌я√п╩я▄п╨п╦ я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ qcow2, no-network п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪, п╠п╣п╥ host block-device/USB/GPU passthrough я√ п╠п╣п╥ EFI variable store.
 
-Upstream: [QEMU downloads and releases](https://www.qemu.org/download/), [QEMU 11.0 release notes](https://www.qemu.org/2026/04/22/qemu-11-0-0/). Статус 11.2.0-rc1 не означа╓, що його вже сл╕д ставити у звичайний CI runner.
+Upstream: [QEMU downloads and releases](https://www.qemu.org/download/), [QEMU 11.0 release notes](https://www.qemu.org/2026/04/22/qemu-11-0-0/). п║я┌п╟я┌я┐я│ 11.2.0-rc1 п╫п╣ п╬п╥п╫п╟я┤п╟я■, я┴п╬ п╧п╬пЁп╬ п╡п╤п╣ я│п╩я√п╢ я│я┌п╟п╡п╦я┌п╦ я┐ п╥п╡п╦я┤п╟п╧п╫п╦п╧ CI runner.
 
-## Packaging та в╕дтворюван╕сть
+## Packaging я┌п╟ п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫я√я│я┌я▄
 
-Цей список не п╕дтверджу╓, що будь-який пакунок уже присутн╕й у WSM live image або у Guix/Nix closure.
+п╕п╣п╧ я│п©п╦я│п╬п╨ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■, я┴п╬ п╠я┐п╢я▄-я▐п╨п╦п╧ п©п╟п╨я┐п╫п╬п╨ я┐п╤п╣ п©я─п╦я│я┐я┌п╫я√п╧ я┐ WSM live image п╟п╠п╬ я┐ Guix/Nix closure.
 
-П╕сля появи перев╕реного `channels.lock.scm` у #39 треба для кожного кандидата записати:
-1. точну pinned revision Nixpkgs або Guix;
-2. package attribute/name ╕ version;
+п÷я√я│п╩я▐ п©п╬я▐п╡п╦ п©п╣я─п╣п╡я√я─п╣п╫п╬пЁп╬ `channels.lock.scm` я┐ #39 я┌я─п╣п╠п╟ п╢п╩я▐ п╨п╬п╤п╫п╬пЁп╬ п╨п╟п╫п╢п╦п╢п╟я┌п╟ п╥п╟п©п╦я│п╟я┌п╦:
+1. я┌п╬я┤п╫я┐ pinned revision Nixpkgs п╟п╠п╬ Guix;
+2. package attribute/name я√ version;
 3. license metadata;
-4. результат evaluation;
-5. substitute availability окремо в╕д локального build;
-6. dependency/closure size, якщо доступний;
-7. чи тестувався tool runtime в live image/VM.
+4. я─п╣п╥я┐п╩я▄я┌п╟я┌ evaluation;
+5. substitute availability п╬п╨я─п╣п╪п╬ п╡я√п╢ п╩п╬п╨п╟п╩я▄п╫п╬пЁп╬ build;
+6. dependency/closure size, я▐п╨я┴п╬ п╢п╬я│я┌я┐п©п╫п╦п╧;
+7. я┤п╦ я┌п╣я│я┌я┐п╡п╟п╡я│я▐ tool runtime п╡ live image/VM.
 
-Не додавати Nonguix, nonfree firmware, substitute keys або нов╕ binary caches як поб╕чний ефект цього аудиту. П╕дтримувати free-only baseline ╕ optional compatibility profile окремо.
+п²п╣ п╢п╬п╢п╟п╡п╟я┌п╦ Nonguix, nonfree firmware, substitute keys п╟п╠п╬ п╫п╬п╡я√ binary caches я▐п╨ п©п╬п╠я√я┤п╫п╦п╧ п╣я└п╣п╨я┌ я├я▄п╬пЁп╬ п╟я┐п╢п╦я┌я┐. п÷я√п╢я┌я─п╦п╪я┐п╡п╟я┌п╦ free-only baseline я√ optional compatibility profile п╬п╨я─п╣п╪п╬.
 
-## Джерела
+## п■п╤п╣я─п╣п╩п╟
 
-- [hwloc v2.16.0 stable release](https://www.open-mpi.org/software/hwloc/v2.16/) - стаб╕льний рел╕з в╕д 2026-11-19 за оф╕ц╕йною таблицею завантажень Open MPI; SHA-256 для tar.bz2: ad05eb466b915a4f0e0228173d7e09974ac38760c38d5b6f060254c050fca12d.
-- [hwloc I/O device documentation](https://hwloc.gitlabpages.inria.fr/doc-snapshots/v2.x-html/a00369.html) - ф╕льтри I/O discovery та залежн╕сть в╕д п╕дтримки ОС/libpciaccess.
-- [libdisplay-info 0.4.0 release announcement](https://mail-archive.com/wayland-devel%40lists.freedesktop.org/msg44365.html) - DisplayID v1/v2 coverage та API compatibility notes.
-- [drm_info 2.10.0 package record](https://openmamba.org/en/rpms/base/drm_info/) - version, MIT license та build requirements; upstream source вище.
-- [systemd hwdb 262 manual](https://www.freedesktop.org/software/systemd/man/262/hwdb.html) - modalias-like mapping ╕ query semantics.
-- [Linux PCIe AER sysfs ABI](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-bus-pci-devices-aer) та [AER implementation](https://github.com/torvalds/linux/blob/master/drivers/pci/pcie/aer.c).
+- [hwloc v2.16.0 stable release](https://www.open-mpi.org/software/hwloc/v2.16/) - я│я┌п╟п╠я√п╩я▄п╫п╦п╧ я─п╣п╩я√п╥ п╡я√п╢ 2026-11-19 п╥п╟ п╬я└я√я├я√п╧п╫п╬я▌ я┌п╟п╠п╩п╦я├п╣я▌ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫я▄ Open MPI; SHA-256 п╢п╩я▐ tar.bz2: ad05eb466b915a4f0e0228173d7e09974ac38760c38d5b6f060254c050fca12d.
+- [hwloc I/O device documentation](https://hwloc.gitlabpages.inria.fr/doc-snapshots/v2.x-html/a00369.html) - я└я√п╩я▄я┌я─п╦ I/O discovery я┌п╟ п╥п╟п╩п╣п╤п╫я√я│я┌я▄ п╡я√п╢ п©я√п╢я┌я─п╦п╪п╨п╦ п·п║/libpciaccess.
+- [libdisplay-info 0.4.0 release announcement](https://mail-archive.com/wayland-devel%40lists.freedesktop.org/msg44365.html) - DisplayID v1/v2 coverage я┌п╟ API compatibility notes.
+- [drm_info 2.10.0 package record](https://openmamba.org/en/rpms/base/drm_info/) - version, MIT license я┌п╟ build requirements; upstream source п╡п╦я┴п╣.
+- [systemd hwdb 262 manual](https://www.freedesktop.org/software/systemd/man/262/hwdb.html) - modalias-like mapping я√ query semantics.
+- [Linux PCIe AER sysfs ABI](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-bus-pci-devices-aer) я┌п╟ [AER implementation](https://github.com/torvalds/linux/blob/master/drivers/pci/pcie/aer.c).
 - [Linux devlink health](https://docs.kernel.org/6.19/networking/devlink/devlink-health.html), [netlink specification](https://docs.kernel.org/netlink/specs/devlink.html), [devlink-health(8)](https://manpages.debian.org/unstable/iproute2/devlink-health.8.en.html).
 - [Linux VKMS](https://docs.kernel.org/gpu/vkms.html) - software-only KMS testing in isolated VM/CI.
 - [fwupd HSI](https://fwupd.github.io/hsi.html) - platform security posture, a separate evidence category.
 
-## Додатков╕ спостереження щодо Guix packaging
+## п■п╬п╢п╟я┌п╨п╬п╡я√ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ я┴п╬п╢п╬ Guix packaging
 
-Ц╕ факти не доводять, що в╕дпов╕дн╕ пакунки входять до WSM closure: точний висновок можливий лише п╕сля появи перев╕реного channels.lock.scm у #39.
+п╕я√ я└п╟п╨я┌п╦ п╫п╣ п╢п╬п╡п╬п╢я▐я┌я▄, я┴п╬ п╡я√п╢п©п╬п╡я√п╢п╫я√ п©п╟п╨я┐п╫п╨п╦ п╡я┘п╬п╢я▐я┌я▄ п╢п╬ WSM closure: я┌п╬я┤п╫п╦п╧ п╡п╦я│п╫п╬п╡п╬п╨ п╪п╬п╤п╩п╦п╡п╦п╧ п╩п╦я┬п╣ п©я√я│п╩я▐ п©п╬я▐п╡п╦ п©п╣я─п╣п╡я√я─п╣п╫п╬пЁп╬ channels.lock.scm я┐ #39.
 
-- У Guix upstream було знайдено оновлення пакунка hwloc до **2.15.0** у г╕лц╕ world-rebuild (commit в╕д 23.09.2026). В окремому наступному commit т╕╓╖ ж г╕лки прибрано libdrm, rocm-smi-lib, --enable-rsmi та --with-rocm через проблеми л╕нкування з р╕зними GCC. Це важливе обмеження: нав╕ть наявн╕сть hwloc у Guix не гаранту╓ AMD ROCm-SMI GPU-locality provider. Це branch-scoped upstream evidence, а не твердження про будь-який нев╕домий pinned WSM channel. Джерела: [Guix hwloc 2.15.0 update](https://www.mail-archive.com/guix-commits%40gnu.org/msg394298.html), [Guix removal of ROCm-SMI/libdrm inputs](https://www.mail-archive.com/guix-commits%40gnu.org/msg394603.html).
-- У GNU Guix з'явився native fwupd-service-type для системного серв╕су fwupd. Його варто розглядати як окрему optional firmware-management/security capability, а не як зам╕ну read-only runtime firmware evidence з #16. Джерело: [Guix fwupd-service-type commit](https://www.mail-archive.com/guix-commits%40gnu.org/msg356181.html).
-- libdisplay-info вже ф╕гуру╓ як dependency у Guix-описах граф╕чного стеку (наприклад, Weston/Mutter), але це не доводить окремий user-facing CLI provider у м╕н╕мальному WSM образ╕. drm_info ╕ дал╕ треба перев╕ряти як окремий package attribute у точн╕й locked revision.
-- hw-probe знайдено як пакет стороннього каналу Guixrus, не як п╕дтверджену частину оф╕ц╕йного default channel. Його звичний -upload workflow несум╕сний ╕з локальною privacy-first межею WSM без явно╖ згоди користувача. Джерело: [Guixrus hw-probe package listing](https://toys.whereis.social/?channel=guixrus&page=12&search=).
+- пё Guix upstream п╠я┐п╩п╬ п╥п╫п╟п╧п╢п╣п╫п╬ п╬п╫п╬п╡п╩п╣п╫п╫я▐ п©п╟п╨я┐п╫п╨п╟ hwloc п╢п╬ **2.15.0** я┐ пЁя√п╩я├я√ world-rebuild (commit п╡я√п╢ 23.09.2026). п▓ п╬п╨я─п╣п╪п╬п╪я┐ п╫п╟я│я┌я┐п©п╫п╬п╪я┐ commit я┌я√я■я≈ п╤ пЁя√п╩п╨п╦ п©я─п╦п╠я─п╟п╫п╬ libdrm, rocm-smi-lib, --enable-rsmi я┌п╟ --with-rocm я┤п╣я─п╣п╥ п©я─п╬п╠п╩п╣п╪п╦ п╩я√п╫п╨я┐п╡п╟п╫п╫я▐ п╥ я─я√п╥п╫п╦п╪п╦ GCC. п╕п╣ п╡п╟п╤п╩п╦п╡п╣ п╬п╠п╪п╣п╤п╣п╫п╫я▐: п╫п╟п╡я√я┌я▄ п╫п╟я▐п╡п╫я√я│я┌я▄ hwloc я┐ Guix п╫п╣ пЁп╟я─п╟п╫я┌я┐я■ AMD ROCm-SMI GPU-locality provider. п╕п╣ branch-scoped upstream evidence, п╟ п╫п╣ я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п©я─п╬ п╠я┐п╢я▄-я▐п╨п╦п╧ п╫п╣п╡я√п╢п╬п╪п╦п╧ pinned WSM channel. п■п╤п╣я─п╣п╩п╟: [Guix hwloc 2.15.0 update](https://www.mail-archive.com/guix-commits%40gnu.org/msg394298.html), [Guix removal of ROCm-SMI/libdrm inputs](https://www.mail-archive.com/guix-commits%40gnu.org/msg394603.html).
+- пё GNU Guix п╥'я▐п╡п╦п╡я│я▐ native fwupd-service-type п╢п╩я▐ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ я│п╣я─п╡я√я│я┐ fwupd. п≥п╬пЁп╬ п╡п╟я─я┌п╬ я─п╬п╥пЁп╩я▐п╢п╟я┌п╦ я▐п╨ п╬п╨я─п╣п╪я┐ optional firmware-management/security capability, п╟ п╫п╣ я▐п╨ п╥п╟п╪я√п╫я┐ read-only runtime firmware evidence п╥ #16. п■п╤п╣я─п╣п╩п╬: [Guix fwupd-service-type commit](https://www.mail-archive.com/guix-commits%40gnu.org/msg356181.html).
+- libdisplay-info п╡п╤п╣ я└я√пЁя┐я─я┐я■ я▐п╨ dependency я┐ Guix-п╬п©п╦я│п╟я┘ пЁя─п╟я└я√я┤п╫п╬пЁп╬ я│я┌п╣п╨я┐ (п╫п╟п©я─п╦п╨п╩п╟п╢, Weston/Mutter), п╟п╩п╣ я├п╣ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ п╬п╨я─п╣п╪п╦п╧ user-facing CLI provider я┐ п╪я√п╫я√п╪п╟п╩я▄п╫п╬п╪я┐ WSM п╬п╠я─п╟п╥я√. drm_info я√ п╢п╟п╩я√ я┌я─п╣п╠п╟ п©п╣я─п╣п╡я√я─я▐я┌п╦ я▐п╨ п╬п╨я─п╣п╪п╦п╧ package attribute я┐ я┌п╬я┤п╫я√п╧ locked revision.
+- hw-probe п╥п╫п╟п╧п╢п╣п╫п╬ я▐п╨ п©п╟п╨п╣я┌ я│я┌п╬я─п╬п╫п╫я▄п╬пЁп╬ п╨п╟п╫п╟п╩я┐ Guixrus, п╫п╣ я▐п╨ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫я┐ я┤п╟я│я┌п╦п╫я┐ п╬я└я√я├я√п╧п╫п╬пЁп╬ default channel. п≥п╬пЁп╬ п╥п╡п╦я┤п╫п╦п╧ -upload workflow п╫п╣я│я┐п╪я√я│п╫п╦п╧ я√п╥ п╩п╬п╨п╟п╩я▄п╫п╬я▌ privacy-first п╪п╣п╤п╣я▌ WSM п╠п╣п╥ я▐п╡п╫п╬я≈ п╥пЁп╬п╢п╦ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟. п■п╤п╣я─п╣п╩п╬: [Guixrus hw-probe package listing](https://toys.whereis.social/?channel=guixrus&page=12&search=).
 
-## Висновок
+## п▓п╦я│п╫п╬п╡п╬п╨
 
-Першими для реального WSM експерименту варто оц╕нити `libdisplay-info 0.4.0`, `drm_info 2.10.0`, `hwloc 2.16.0` (стаб╕льний upstream-рел╕з в╕д 2026-11-19; доц╕льно почати з ╕зольованого provider-прототипу) та read-only PCIe AER counters. Наявн╕сть hwloc 2.16.0 у точному Guix/Nix closure WSM ще не доведена; ╖╖ треба перев╕рити п╕сля автентиф╕кованого `channels.lock.scm` у #39. `devlink health show` - optional support for selected NIC/accelerator drivers. VKMS/IGT - т╕льки CI/VM. fwupd HSI - окремий security pane.
+п÷п╣я─я┬п╦п╪п╦ п╢п╩я▐ я─п╣п╟п╩я▄п╫п╬пЁп╬ WSM п╣п╨я│п©п╣я─п╦п╪п╣п╫я┌я┐ п╡п╟я─я┌п╬ п╬я├я√п╫п╦я┌п╦ `libdisplay-info 0.4.0`, `drm_info 2.10.0`, `hwloc 2.16.0` (я│я┌п╟п╠я√п╩я▄п╫п╦п╧ upstream-я─п╣п╩я√п╥ п╡я√п╢ 2026-11-19; п╢п╬я├я√п╩я▄п╫п╬ п©п╬я┤п╟я┌п╦ п╥ я√п╥п╬п╩я▄п╬п╡п╟п╫п╬пЁп╬ provider-п©я─п╬я┌п╬я┌п╦п©я┐) я┌п╟ read-only PCIe AER counters. п²п╟я▐п╡п╫я√я│я┌я▄ hwloc 2.16.0 я┐ я┌п╬я┤п╫п╬п╪я┐ Guix/Nix closure WSM я┴п╣ п╫п╣ п╢п╬п╡п╣п╢п╣п╫п╟; я≈я≈ я┌я─п╣п╠п╟ п©п╣я─п╣п╡я√я─п╦я┌п╦ п©я√я│п╩я▐ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╬п╡п╟п╫п╬пЁп╬ `channels.lock.scm` я┐ #39. `devlink health show` - optional support for selected NIC/accelerator drivers. VKMS/IGT - я┌я√п╩я▄п╨п╦ CI/VM. fwupd HSI - п╬п╨я─п╣п╪п╦п╧ security pane.
 
-Н╕ один ╕з цих ╕нструмент╕в не повинен самост╕йно виставляти загальний verdict сум╕сност╕. WSM ма╓ збер╕гати первинний факт, джерело, час, обмеження та нев╕дом╕ стани окремо в╕д policy decision.
+п²я√ п╬п╢п╦п╫ я√п╥ я├п╦я┘ я√п╫я│я┌я─я┐п╪п╣п╫я┌я√п╡ п╫п╣ п©п╬п╡п╦п╫п╣п╫ я│п╟п╪п╬я│я┌я√п╧п╫п╬ п╡п╦я│я┌п╟п╡п╩я▐я┌п╦ п╥п╟пЁп╟п╩я▄п╫п╦п╧ verdict я│я┐п╪я√я│п╫п╬я│я┌я√. WSM п╪п╟я■ п╥п╠п╣я─я√пЁп╟я┌п╦ п©п╣я─п╡п╦п╫п╫п╦п╧ я└п╟п╨я┌, п╢п╤п╣я─п╣п╩п╬, я┤п╟я│, п╬п╠п╪п╣п╤п╣п╫п╫я▐ я┌п╟ п╫п╣п╡я√п╢п╬п╪я√ я│я┌п╟п╫п╦ п╬п╨я─п╣п╪п╬ п╡я√п╢ policy decision.
