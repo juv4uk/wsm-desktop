@@ -52,10 +52,18 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       "$kistochka" -Fu"$fixtures/modules" -o "$work/$name.k" "$source" ||
         { echo "FAIL: Кісточка не зібрала $name"; exit 1; }
       k_ms=$(( $(now_ms) - t0 ))
-      expected=0; "$work/$name.fpc" >/dev/null 2>&1 || expected=$?
-      actual=0; "$work/$name.k" >/dev/null 2>&1 || actual=$?
+      expected=0; "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
+      actual=0; "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
       [ "$expected" = "$actual" ] ||
         { echo "FAIL: $name — FPC повернув $expected, Кісточка $actual"; exit 1; }
+      # Той самий код виходу — ще не той самий результат: програма, що друкує,
+      # має друкувати байт у байт так само, як FPC.
+      if ! cmp -s "$work/$name.fpc.out" "$work/$name.k.out"; then
+        echo "FAIL: $name — вивід у stdout різниться"
+        echo "  FPC:      $(od -c "$work/$name.fpc.out" | head -5)"
+        echo "  Кісточка: $(od -c "$work/$name.k.out" | head -5)"
+        exit 1
+      fi
       fpc_bytes=$(wc -c <"$work/$name.fpc")
       k_bytes=$(wc -c <"$work/$name.k")
       case $name in
