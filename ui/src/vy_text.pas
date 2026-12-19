@@ -1,13 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Текст п╕ксельним шрифтом "Вишнева" (в╕ха M3, #948).
+  Р╕дний текст WSM збер╕га╓ться в KOI8-U. Стандартн╕ функц╕╖ нижче
+  читають один байт як один символ KOI8-U. Для явно позначених UTF-8
+  даних використовуються окрем╕ функц╕╖ з суф╕ксом Utf8.
 
-  Рядки це UTF-8. Нев╕домий або з╕псований символ малю╓ться л╕терою-зам╕ною
-  (U+FFFD), а не губиться й не валить програму. Шрифт пропорц╕йний: крок л╕тери
-  це ╖╖ ширина плюс один п╕ксель.
-
-  Y у DrawText це верхн╕й рядок ком╕рки л╕тери: велик╕ л╕тери лежать у рядках
-  0..6, базова л╕н╕я в рядку 6, виносн╕ елементи (р, у, ц, щ, g) у 7..8.
+  Непредставн╕ у шрифт╕ символи малюються гл╕фом-зам╕ною.
 }
 unit vy_text;
 
@@ -21,8 +18,6 @@ uses
 const
   GlyphGap = 1;   { порожн╕х п╕ксел╕в м╕ж л╕терами }
 
-{ Decode according to the explicit string code page: CP65001 uses UTF-8;
-  unmarked and CP21866 strings use KOI8-U, one byte per character. }
 { Байт KOI8-U -> кодова точка Unicode. Нижня половина - ASCII identity. }
 function Koi8UToUnicode(B: LongInt): LongInt;
 { Зворотне: код-пункт -> байт KOI8-U. Потр╕бне там, де кл╕тинка
@@ -36,9 +31,11 @@ function HasGlyph(Code: LongInt): Boolean;
 function GlyphW(Code: LongInt): LongInt;
 { Ширина рядка в п╕кселях без к╕нцевого пром╕жку. }
 function TextWidth(const S: string): LongInt;
+function TextWidthUtf8(const S: RawByteString): LongInt;
 { Малю╓ рядок; поверта╓ X за останньою л╕терою (без к╕нцевого пром╕жку).
   Black = False малю╓ "б╕лим" (для ╕нверсного тла). Обр╕зання робить кл╕п кадру. }
 function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
+function DrawTextUtf8(var F: TFrame; X, Y: LongInt; const S: RawByteString; Black: Boolean): LongInt;
 { Те саме, але "притемненим": св╕тяться лише п╕ксел╕ шахового порядку (для вимкнених пункт╕в). }
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
 { Обр╕за╓ рядок так, щоб в╕н вм╕стився в MaxW п╕ксел╕в, к╕нчаючи "..." якщо
@@ -53,6 +50,7 @@ function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
 function FitTextCells(const S: string; MaxCells: LongInt): string;
 
 function FitText(const S: string; MaxW: LongInt): string;
+function FitTextUtf8(const S: RawByteString; MaxW: LongInt): RawByteString;
 
 
 { Обр╕за╓ рядок до MaxBytes, не розриваючи UTF-8 символ. }
@@ -135,18 +133,13 @@ begin
 end;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
-{ KOI8-U is the default. Only a string explicitly tagged CP65001 is
-  decoded as UTF-8; byte patterns are never used to guess an encoding. }
+{ The default WSM text path is strictly KOI8-U: one byte is one character.
+  Explicit UTF-8 input must use the separate Utf8 functions. }
 begin
   if (Pos < 1) or (Pos > Length(S)) then
   begin
     Pos := Length(S) + 1;
     Exit($FFFD);
-  end;
-  if StringCodePage(S) = 65001 then
-  begin
-    Result := NextUtf8CodePoint(S, Pos);
-    Exit;
   end;
   Result := Koi8UToUnicode(Ord(S[Pos]));
   Inc(Pos);
@@ -235,6 +228,18 @@ begin
   Pos := 1;
   while Pos <= Length(S) do
     Result := Result + GlyphW(NextCodePoint(S, Pos)) + GlyphGap;
+  if Result > 0 then
+    Dec(Result, GlyphGap);
+end;
+
+function TextWidthUtf8(const S: RawByteString): LongInt;
+var
+  P: LongInt;
+begin
+  Result := 0;
+  P := 1;
+  while P <= Length(S) do
+    Result := Result + GlyphW(NextUtf8CodePoint(S, P)) + GlyphGap;
   if Result > 0 then
     Dec(Result, GlyphGap);
 end;
@@ -396,6 +401,40 @@ begin
     Result := X - GlyphGap;
 end;
 
+function DrawTextUtf8(var F: TFrame; X, Y: LongInt;
+  const S: RawByteString; Black: Boolean): LongInt;
+var
+  Pos, G, Row, Col, W: LongInt;
+  Bits: Byte;
+begin
+  Pos := 1;
+  while Pos <= Length(S) do
+  begin
+    G := GlyphIndex(NextUtf8CodePoint(S, Pos));
+    W := WidthOf(G);
+    if F.Scale > 1 then
+    begin
+      DrawHi(F, X, Y, G, Black, False);
+      Inc(X, W + GlyphGap);
+      Continue;
+    end;
+    for Row := 0 to FontCellH - 1 do
+    begin
+      Bits := RowOf(G, Row);
+      if Bits = 0 then
+        Continue;
+      for Col := 0 to W - 1 do
+        if (Bits and ($80 shr Col)) <> 0 then
+          FrameSet(F, X + Col, Y + Row, Black);
+    end;
+    Inc(X, W + GlyphGap);
+  end;
+  if S = '' then
+    Result := X
+  else
+    Result := X - GlyphGap;
+end;
+
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
 var
   Pos, G, Row, Col, W: LongInt;
@@ -481,6 +520,31 @@ begin
     if W + GlyphW(Cp) + DotsW + GlyphGap > MaxW then
       Break;
     Cut := Copy(S, 1, Pos - 1);
+    W := W + GlyphW(Cp) + GlyphGap;
+  end;
+  if (Cut = '') and (DotsW > MaxW) then
+    Exit('');
+  Result := Cut + '...';
+end;
+
+function FitTextUtf8(const S: RawByteString; MaxW: LongInt): RawByteString;
+var
+  P, W, DotsW, Cp: LongInt;
+  Cut: RawByteString;
+begin
+  if TextWidthUtf8(S) <= MaxW then
+    Exit(S);
+  DotsW := 3 * GlyphW(Ord('.')) + 2 * GlyphGap;
+  Result := '';
+  Cut := '';
+  W := 0;
+  P := 1;
+  while P <= Length(S) do
+  begin
+    Cp := NextUtf8CodePoint(S, P);
+    if W + GlyphW(Cp) + DotsW + GlyphGap > MaxW then
+      Break;
+    Cut := Copy(S, 1, P - 1);
     W := W + GlyphW(Cp) + GlyphGap;
   end;
   if (Cut = '') and (DotsW > MaxW) then

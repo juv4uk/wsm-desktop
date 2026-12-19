@@ -1,7 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$codepage UTF8}
-{ п║п╟п╪п╬я┌п╣я│я┌ я▐п╡п╫п╬пЁп╬ UTF-8 п╢п╣п╨п╬п╢п╣я─п╟ п╢п╩я▐ я│п╦п╪п╡п╬п╩я√п╡ п©п╬п╥п╟ KOI8-U.
-  KOI8-U я√ UTF-8 п╪п╟я▌я┌я▄ я─я√п╥п╫я√ я▐п╡п╫я√ п╪п╣п╤я√; я├п╣п╧ я┌п╣я│я┌ п©п╣я─п╣п╡я√я─я▐я■ я│п╟п╪п╣ UTF-8. }
+{ Самотест явного UTF-8 декодера для символ╕в поза KOI8-U.
+  KOI8-U ╕ UTF-8 мають р╕зн╕ явн╕ меж╕; цей тест перев╕ря╓ саме UTF-8. }
 
 program vy_text_emoji_selftest;
 
@@ -38,7 +37,7 @@ begin
   Result := 0;
   P := 1;
   while P <= Length(S) do
-    Result := Result + GlyphW(NextCodePoint(S, P)) + GlyphGap;
+    Result := Result + GlyphW(NextUtf8CodePoint(S, P)) + GlyphGap;
   if Result > 0 then
     Dec(Result, GlyphGap);
 end;
@@ -69,7 +68,7 @@ begin
   WriteLn('== UTF-8 supplementary and BMP code points ==');
 
   P := 1;
-  Cp := NextCodePoint(Grin, P);
+  Cp := NextUtf8CodePoint(Grin, P);
   Check('U+1F600 decoded', Cp = $1F600, Format('$%x', [Cp]));
   Check('four-byte sequence advances to byte 5', P = 5, Format('%d', [P]));
 
@@ -105,8 +104,8 @@ begin
     Format('%d vs %d',
       [Utf8Width(Utf8Mixed) - Utf8Width(Utf8Cyrillic), W2 - W1]));
 
-  Check('TextWidth follows explicit UTF-8 code page',
-    TextWidth(Utf8Mixed) = Utf8Width(Utf8Mixed));
+  Check('TextWidthUtf8 follows explicit UTF-8 API',
+    TextWidthUtf8(Utf8Mixed) = Utf8Width(Utf8Mixed));
 
   WriteLn('== Truncated and malformed UTF-8 ==');
 
@@ -143,16 +142,10 @@ begin
     Format('%d', [P]));
 
   Invalid := #$F0#$D2;
-  SetCodePage(Invalid, 21866, False);
-  P := 1;
-  Cp := NextUtf8CodePoint(Invalid, P);
-  Check('KOI8-U bytes are not misread as UTF-8', Cp = $FFFD,
-    Format('$%x', [Cp]));
-  Check('wrong code page still advances', P = 2, Format('%d', [P]));
-
+  SetCodePage(Invalid, 65001, False);
   P := 1;
   Cp := NextCodePoint(Invalid, P);
-  Check('KOI8-U-tagged text remains KOI8-U', Cp = Koi8UToUnicode($F0),
+  Check('KOI8-U bytes remain KOI8-U even when tagged CP65001', Cp = Koi8UToUnicode($F0),
     Format('$%x', [Cp]));
   Check('KOI8-U advances by one byte', P = 2, Format('%d', [P]));
 

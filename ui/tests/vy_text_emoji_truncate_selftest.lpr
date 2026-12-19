@@ -1,4 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$codepage UTF8}
 { Самотест обрізання рядка з емодзі.
 
   Емодзі — 4 байти в UTF-8. Обрізання мусить рвати рядок лише на межі
@@ -14,7 +15,7 @@ program vy_text_emoji_truncate_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_text;
+  SysUtils, vy_text, vy_utf8;
 
 var
   Failures: Integer = 0;
@@ -40,7 +41,7 @@ begin
   P := 1;
   while P <= Length(S) do
   begin
-    Cp := NextCodePoint(S, P);
+    Cp := NextUtf8CodePoint(S, P);
     if Cp = $FFFD then Exit(False);
   end;
   Result := True;
@@ -87,10 +88,10 @@ begin
 
   WriteLn('== FitText із емодзі ==');
 
-  Mixed := 'Я' + Grin + 'Я';
+  Mixed := #$D0#$AF + Grin + #$D0#$AF;
   for N := 0 to 20 do
   begin
-    R := FitText(Mixed, N);
+    R := FitTextUtf8(Mixed, N);
     Check(Format('FitText(%d) валідний', [N]), ValidUtf8(R), '[' + R + ']');
   end;
 
