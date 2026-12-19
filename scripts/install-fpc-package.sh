@@ -56,6 +56,14 @@ install_output=$("$dist/bazar" install "$dist/fpc-3.3.1.nar" --root "$root" 2>&1
 }
 printf '%s\n' "$install_output" >&2
 package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^\(встановлено\|уже встановлено\): //p' | tail -n 1)
+if [[ -z "$package_dir" ]]; then
+  # Закріплений у релізі bazar уже друкує KOI8-U (RFC 2319), а цей скрипт
+  # читає UTF-8. Межа явна: перекодовуємо звіт, а не міняємо сам звіт.
+  # Без цього крок «Install the package and verify» падав з
+  # «Bazar did not report the installed package path» на кожному прогоні.
+  package_dir=$(printf '%s\n' "$install_output" | iconv -f KOI8-U -t UTF-8 2>/dev/null |
+    sed -n 's/^\(встановлено\|уже встановлено\): //p' | tail -n 1)
+fi
 [[ -n "$package_dir" ]] || fail "Bazar did not report the installed package path"
 [[ -d "$package_dir" && ! -L "$package_dir" ]] || fail "Bazar package result is not a real directory"
 [[ "$(dirname "$package_dir")" == "$root" ]] || fail "Bazar installed outside the requested store"
