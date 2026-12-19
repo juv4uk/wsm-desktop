@@ -14,6 +14,11 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 RUNNER_TEMP="$work" GITHUB_ENV="$work/github-env" \
   sh "$repo/scripts/configure-koi8u-runner-logs.sh" >/dev/null
 
+# GitHub applies GITHUB_ENV to the next step. Recreate that step boundary here.
+set -a
+. "$work/github-env"
+set +a
+
 [ "$(locale charmap)" = KOI8-U ] || fail "active charmap is not KOI8-U"
 [ "${LC_CTYPE:-}" = uk_UA.KOI8-U ] || fail "LC_CTYPE is not uk_UA.KOI8-U"
 [ "${LANG:-}" = C ] || fail "LANG is not C"
