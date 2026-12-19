@@ -411,8 +411,8 @@ begin
   XV := MenuTitleX(W0, 2) + 4;
   YI := MenuBarH + 2 + 5;   { середина першого пункту }
   R := DropRect(W0);
-  Check('меню: довг╕ кириличн╕ рядки не обр╕заються (л╕м╕т у байтах)',
-        (W0.MenuItems[2, 1].Text = 'Наступне в╕кно') and (Length(W0.MenuItems[2, 1].Text) = 27));
+  Check('меню: довг╕ кириличн╕ рядки не обр╕заються (л╕м╕т у байтах KOI8-U)',
+        (W0.MenuItems[2, 1].Text = 'Наступне в╕кно') and (Length(W0.MenuItems[2, 1].Text) = 14));
   W0.Win[0].Title := 'Дуже довга назва в╕кна для перев╕рки меж';
   Check('меню: назва в╕кна на 40 л╕тер ц╕ла', W0.Win[0].Title = 'Дуже довга назва в╕кна для перев╕рки меж');
   Check('меню: закритий список ма╓ порожн╕й прямокутник', (R.R = R.L) or (R.B = R.T));
@@ -1159,11 +1159,11 @@ begin
         (N = 1) and (A[0] = '10.0.2.15'));
   Check('мережа: порожн╕й текст не да╓ адрес', NetParseFibTrie('', A) = 0);
   Check('мережа: назви стан╕в',
-        SameRawBytes(NetStateName('up'), #$D0#$BF#$D1#$80#$D0#$B0#$D1#$86#$D1#$8E#$D1#$94) and
-        SameRawBytes(NetStateName('down'), #$D0#$B2#$D0#$B8#$D0#$BC#$D0#$BA#$D0#$BD#$D0#$B5#$D0#$BD#$D0#$BE) and
-        SameRawBytes(NetStateName('dormant'), #$D0#$BD#$D0#$B5#$D0#$B2#$D1#$96#$D0#$B4#$D0#$BE#$D0#$BC#$D0#$BE));
+        SameRawBytes(NetStateName('up'), 'працю╓') and
+        SameRawBytes(NetStateName('down'), 'вимкнено') and
+        SameRawBytes(NetStateName('dormant'), 'нев╕домо'));
   I.Name := 'eth0'; I.State := 'up'; I.Mac := '52:54:00:12:34:56';
-  Check('мережа: рядок ╕нтерфейсу', SameRawBytes(NetIfaceLine(I), 'eth0  ' + #$D0#$BF#$D1#$80#$D0#$B0#$D1#$86#$D1#$8E#$D1#$94 + '  52:54:00:12:34:56'));
+  Check('мережа: рядок ╕нтерфейсу', SameRawBytes(NetIfaceLine(I), 'eth0  працю╓  52:54:00:12:34:56'));
   NetRead(Info, 'каталогу-нема-' + IntToStr(GetProcessID), 'файлу-нема');
   Check('мережа: в╕дсутн╕ каталоги не помилка, результат порожн╕й', (Info.Count = 0) and (Info.AddrCount = 0));
   WmInit(Wm, 960, 540);
@@ -2882,8 +2882,8 @@ begin
     while Cm.Panel[0].E[I].Name <> 'bad.txt' do Inc(I);
     Cm.Panel[0].Cursor := I;
     Cm.Enter(0);
-    Check('перегляд: хибний UTF-8 ста╓ "?", табуляц╕я проб╕лами, кер╕вний "*", правильна "╖" лиша╓ться',
-          Cm.Viewing and (Length(Cm.ViewLine) = 1) and (Cm.ViewLine[0] = 'a?b    c*╖'));
+    Check('перегляд: кер╕вний символ ста╓ "*", табуляц╕я проб╕лами, л╕тери KOI8-U лишаються',
+          Cm.Viewing and (Length(Cm.ViewLine) = 1) and (Cm.ViewLine[0] = 'aЪb    c*╖'));
     Cm.KeyDown(kEsc, 0);
     I := 0;
     while Cm.Panel[0].E[I].Name <> 'empty.txt' do Inc(I);
@@ -3783,7 +3783,7 @@ begin
   I := 1;
   while I <= Length(Alphabet) do
   begin
-    N := 2;
+    N := 1;                       { у KOI8-U л╕тера це один байт }
     Ch := Copy(Alphabet, I, N);
     if Pos(Ch, Seen) = 0 then
       Result := False;
@@ -3992,17 +3992,18 @@ begin
   Check('латиниця й цифри ╓', HasGlyph(Ord('Q')) and HasGlyph(Ord('g')) and HasGlyph(Ord('0')) and HasGlyph(Ord('9')));
   Check('л╕тери чужих абеток нема╓ (╓ зам╕на)', (not HasGlyph($0436 + $1000)) and (GlyphW($4E2D) = GlyphW($FFFD)));
 
-  { UTF-8: двобайтов╕ л╕тери читаються ц╕лими, з╕псоване да╓ зам╕ну й не зациклю╓ться }
+  { KOI8-U: один байт - один символ; за межами рядка зам╕на й зсув, без зациклення }
   Pos := 1;
-  Check('╥ розбира╓ться ц╕лою', (NextCodePoint('╥', Pos) = $407) and (Pos = 3));
+  Check('╥ розбира╓ться одним байтом KOI8-U', (NextCodePoint('╥', Pos) = $407) and (Pos = 2));
   Pos := 1;
-  Check('об╕рваний двобайтовий символ да╓ зам╕ну', (NextCodePoint(#$D0, Pos) = $FFFD) and (Pos = 2));
+  Check('кожен байт рядка да╓ свою л╕теру', (NextCodePoint('аб', Pos) = $430) and
+        (NextCodePoint('аб', Pos) = $431) and (Pos = 3));
   Pos := 1;
-  Check('зайвий байт продовження да╓ зам╕ну', (NextCodePoint(#$80, Pos) = $FFFD) and (Pos = 2));
+  Check('порожн╕й рядок да╓ зам╕ну й зсува╓ позиц╕ю', (NextCodePoint('', Pos) = $FFFD) and (Pos = 1));
+  Pos := 5;
+  Check('позиц╕я за к╕нцем да╓ зам╕ну й не зациклю╓ться', (NextCodePoint('аб', Pos) = $FFFD) and (Pos = 3));
   Pos := 1;
-  Check('надм╕рне кодування "/" да╓ зам╕ну', NextCodePoint(#$C0#$AF, Pos) = $FFFD);
-  Pos := 1;
-  Check('сурогат да╓ зам╕ну', NextCodePoint(#$ED#$A0#$80, Pos) = $FFFD);
+  Check('ASCII лиша╓ться собою', (NextCodePoint('A', Pos) = Ord('A')) and (Pos = 2));
   S := 'а' + #$FF + 'б';
   Check('з╕псований байт посеред рядка не лама╓ решту', TextWidth(S) = GlyphW($430) + GlyphW($FFFD) + GlyphW($431) + 2 * GlyphGap);
   Check('порожн╕й рядок ма╓ нульову ширину', TextWidth('') = 0);
