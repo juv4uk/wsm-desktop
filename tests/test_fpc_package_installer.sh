@@ -47,9 +47,9 @@ case "$1" in
 echo "Free Pascal 3.3.1"
 PPC
     chmod +x "$package/lib/fpc/3.3.1/ppcx64"
-    # Match the real Bazar console boundary: Ukrainian output is KOI8-U,
-    # not UTF-8. The installer must discover the package without parsing it.
-    printf 'встановлено: %s\n' "$package" | iconv -f UTF-8 -t KOI8-U
+    # Справжн╕й bazar друку╓ KOI8-U, ╕ цей файл теж KOI8-U: перекодування
+    # тут не потр╕бне (iconv -f UTF-8 на KOI8-U-л╕терал╕ просто падав).
+    printf 'встановлено: %s\n' "$package"
     ;;
   check)
     [[ -d "$2" && ! -L "$2" ]]
