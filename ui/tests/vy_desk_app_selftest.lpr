@@ -7,7 +7,7 @@
 program vy_desk_app_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage UTF8}
+
 
 uses
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_wm, vy_region,

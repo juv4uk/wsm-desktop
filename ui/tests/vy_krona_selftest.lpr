@@ -3,7 +3,7 @@
 program vy_krona_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage UTF8}
+
 
 uses
   vy_actions,

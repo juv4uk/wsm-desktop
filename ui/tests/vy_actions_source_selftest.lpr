@@ -3,7 +3,7 @@
 program vy_actions_source_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage UTF8}
+
 
 uses
   vy_actions, vy_actions_search;

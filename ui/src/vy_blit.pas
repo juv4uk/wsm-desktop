@@ -18,7 +18,7 @@
 
 unit vy_blit;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 interface
 

@@ -29,8 +29,8 @@
 unit vy_proto;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
-// {$codepage utf8} потр╕бен, бо Title ╕ MenuTitle - ShortString. Без нього
+
+//  потр╕бен, бо Title ╕ MenuTitle - ShortString. Без нього
 // присво╓ння UTF-8 рядка в ShortString перекодову╓ байти в системну кодову
 // стор╕нку, ╕ п╕д локаллю без UTF-8 кириличн╕ назви в╕кон стають '?'.
 
