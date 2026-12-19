@@ -36,6 +36,9 @@ jobs:
       - name: Згенерувати локаль uk_UA.KOI8-U
         run: |
           set -euo pipefail
+          # Політика репозиторію: джерела Microsoft прибираються перед кожним
+          # apt-get update (tests/test-apt-sources.sh).
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends locales
           # Ubuntu-івський locale-gen приймає список локалей; якщо ні —
