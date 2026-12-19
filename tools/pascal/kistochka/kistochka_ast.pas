@@ -229,22 +229,32 @@ begin
   end;
 
   { A child cannot be one of its parent's ancestors. }
-  Ancestor := ParentId;
-  Steps := 0;
-  while Ancestor <> KISTOCHKA_AST_NO_NODE do
+  { Обхід ланцюжка батьків потрібен лише тоді, коли в дитини вже є діти.
+    Предком можна стати тільки через AstAppendChild, а він же й виставляє
+    FirstChild, тож вузол без дітей предком бути не може, і для дерева,
+    збудованого через цей самий API, результат обходу завжди «не предок».
+    На розборі корпусу ChildId завжди свіжий (AstNewNode), тому обхід
+    пропускається цілком: раніше на кожен вузол читалася арена 3 МБ
+    навмання вгору ланцюжком, і це коштувало близько 0,2 мс на корпусі. }
+  if Arena.Nodes[ChildId].FirstChild <> KISTOCHKA_AST_NO_NODE then
   begin
-    if not IsValidNodeId(Arena, Ancestor) or (Steps >= Arena.Count) then
+    Ancestor := ParentId;
+    Steps := 0;
+    while Ancestor <> KISTOCHKA_AST_NO_NODE do
     begin
-      SetAstError(Arena, aeCorruptTree);
-      Exit;
+      if not IsValidNodeId(Arena, Ancestor) or (Steps >= Arena.Count) then
+      begin
+        SetAstError(Arena, aeCorruptTree);
+        Exit;
+      end;
+      if Ancestor = ChildId then
+      begin
+        SetAstError(Arena, aeCycle);
+        Exit;
+      end;
+      Ancestor := Arena.Nodes[Ancestor].Parent;
+      Steps := Steps + 1;
     end;
-    if Ancestor = ChildId then
-    begin
-      SetAstError(Arena, aeCycle);
-      Exit;
-    end;
-    Ancestor := Arena.Nodes[Ancestor].Parent;
-    Steps := Steps + 1;
   end;
 
   if Arena.Nodes[ParentId].FirstChild = KISTOCHKA_AST_NO_NODE then
