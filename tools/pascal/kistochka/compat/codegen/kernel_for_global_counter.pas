@@ -3,10 +3,14 @@
   У FPC місце оголошення лічильника нічого не міняє: глобальна `I` у
   процедурі поводиться так само, як локальна. Кісточка відмовляла
   (`ceUnsupported`) на самому заголовку `for I := ...` — ця фікстура
-  тримає те, що відмову знято, і що семантика збігається з FPC:
-  лічильник видно ззовні, після циклу він лишається на останній ітерації
-  (`to` — на верхній межі, `downto` — на нижній), вкладені цикли не
-  псують зовнішній, а `Break` лишає лічильник на місці виходу.
+  тримає те, що відмову знято, і що семантика збігається з FPC.
+
+  Значення лічильника ПІСЛЯ циклу тут свідомо не перевіряється: мова
+  лишає його невизначеним, і FPC 3.2.2 та FPC 3.3.1 роблять по-різному
+  (`for I := 3 downto 1` лишає 1 у 3.2.2 і 0 у 3.3.1). Фікстура
+  проганяється обома компіляторами, тож спирається лише на визначене:
+  що цикл пише саме в глобальну (видно з виклику в тілі), що вкладені
+  цикли не псують зовнішній, і що `Break` виходить на потрібній ітерації.
   Саме на цьому трималася самозбірка драйвера: `WriteAst` у
   `kistochka.lpr` крутить `for I := 0 to Value.Count - 1 do` над
   глобальною `I`. }
@@ -14,25 +18,28 @@
 program kernel_for_global_counter;
 
 var
-  I, Sum: LongInt;
+  I, Sum, Seen: LongInt;
 
-procedure CountTo(N: LongInt);
-var
-  Inside: LongInt;
+{ Тіло циклу кличе підпрограму, і вже вона читає глобальну `I`. Якщо цикл
+  пише не в ту змінну (або виклик збиває базу глобальних), тут буде не те
+  число: Note бачить рівно те, що цикл записав на цій ітерації. }
+procedure Note;
+begin
+  Seen := Seen + I;
+end;
+
+procedure SumTo(N: LongInt);
 begin
   Sum := 0;
   for I := 1 to N do
     Sum := Sum + I;
-  Inside := I;              { FPC лишає лічильник на останній ітерації }
-  Sum := Sum + Inside;
 end;
 
-procedure CountDown(N: LongInt);
+procedure SumDown(N: LongInt);
 begin
   Sum := 0;
   for I := N downto 1 do
     Sum := Sum + I;
-  Sum := Sum + I;           { після downto — на нижній межі }
 end;
 
 procedure Nested;
@@ -54,36 +61,25 @@ begin
       Break;
     Sum := Sum + 1;
   end;
-  Sum := Sum * 10 + I;        { I = 3: break не робить кроку }
 end;
 
-{ Тіло циклу кличе підпрограму: база глобальних (r15) мусить пережити виклик,
-  інакше лічильник «переїде» на чуже місце. }
-var
-  Hits: LongInt;
-
-procedure Bump;
+procedure VisibleFromCall;
 begin
-  Hits := Hits + 1;
-end;
-
-procedure WithCall;
-begin
-  Hits := 0;
-  for I := 1 to 5 do
-    Bump;
-  Sum := Hits * 100 + I;
+  Seen := 0;
+  for I := 1 to 4 do
+    Note;                     { 1 + 2 + 3 + 4 }
+  Sum := Seen;
 end;
 
 begin
-  { 1+2+3+4 = 10, лічильник після циклу = 4 }
-  CountTo(4);
-  if Sum <> 14 then
+  { 1+2+3+4 = 10 }
+  SumTo(4);
+  if Sum <> 10 then
     Halt(1);
 
-  { 3+2+1 = 6, лічильник після циклу = 1 }
-  CountDown(3);
-  if Sum <> 7 then
+  { 3+2+1 = 6 }
+  SumDown(3);
+  if Sum <> 6 then
     Halt(2);
 
   { (11+12+13) + (21+22+23) = 102 }
@@ -91,21 +87,21 @@ begin
   if Sum <> 102 then
     Halt(3);
 
-  { 3 ітерації -> 3, лічильник 3 -> 33 }
+  { три ітерації до Break }
   EarlyExit;
-  if Sum <> 33 then
+  if Sum <> 3 then
     Halt(4);
 
-  { 5 викликів, лічильник 5 -> 505 }
-  WithCall;
-  if Sum <> 505 then
+  { глобальна видима з виклику всередині тіла: 1+2+3+4 }
+  VisibleFromCall;
+  if Sum <> 10 then
     Halt(5);
 
-  { Глобальна як лічильник у програмі — те саме, що й у підпрограмі }
+  { Глобальна як лічильник у самій програмі — те саме, що й у підпрограмі }
   Sum := 0;
   for I := 0 to 4 do
-    Sum := Sum + 1;
-  if (Sum <> 5) or (I <> 4) then
+    Sum := Sum + I;
+  if Sum <> 10 then
     Halt(6);
 
   Halt(42);
