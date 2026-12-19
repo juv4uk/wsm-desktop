@@ -509,6 +509,9 @@ jobs:
       - name: K6 NVMe, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_nvme_selftest
 
+      - name: K6 xHCI capability inventory self-test (read-only)
+        run: build/fpc/wsm_xhci_selftest
+
       - name: K6 AHCI/SATA, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_ahci_selftest
 
