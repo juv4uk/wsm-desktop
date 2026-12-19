@@ -71,9 +71,16 @@ make -C tools/pascal kistochka-selfbuild-report
 нуль. Порівнювати треба кількість модулів, а не час, інакше оптимізація
 йтиме повз самозбірку.
 
-Перший замір (2026-12-19, main): `parse 14/15`, `codegen 6/15`.
-Стіни самозбірки — дві: `unit.Var := …` у `kistochka_codegen.pas`
-(`ceUnknownName`) і `InputFile: File` у `kistochka.lpr` (`ceUnsupported`).
+Перший замір (2026-12-19): `parse 14/15`, `codegen 6/15`. Після злиття
+кваліфікованих глобальних (`unit.Var := …`) `kistochka_codegen.pas`
+проходить, і межа піднята до `parse 14/15`, `codegen 7/15`.
+
+Лишилася одна стіна в замиканні `uses`: `kistochka_koi8u_literals.pas`,
+рядок 68 — `with TFileStream.Create(...) do`. Кісточка не розбирає `with`,
+і це не привід його вчити (ADR 0043: у системному коді класів немає);
+дешевше прочитати файл через `Assign`/`Reset`/`BlockRead`, як у решті
+драйверів. Друга стіна, `InputFile: File` у `kistochka.lpr`
+(`ceUnsupported`), стосується кодогенерації, а не розбору.
 
 ## Записи
 
