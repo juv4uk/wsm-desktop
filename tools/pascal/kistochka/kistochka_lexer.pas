@@ -874,8 +874,8 @@ end;
 
 function ReadIdentifier(var L: TLexer): TToken;
 var
-  StartAt, StartLine, StartColumn: LongInt;
-  C: Char;
+  StartAt, StartLine, StartColumn, Off, Len: LongInt;
+  Src: PChar;
 begin
   StartAt := L.Offset;
   StartLine := L.Line;
@@ -886,16 +886,23 @@ begin
     Натом╕сть зника╓ другий At ╕ друга перев╕рка меж на кожен символ:
     цей цикл - найгаряч╕ше м╕сце лексера (18,5 % часу розбору за gprof).
     Меж╕ перев╕ря╓ умова циклу, а Source = nil да╓ порожн╕й цикл - так
-    само, як At повертав #0 ╕ IsIdentifierPart його не приймала. }
+    само, як At повертав #0 ╕ IsIdentifierPart його не приймала.
+    Покажчик, зсув ╕ довжину беремо в локальн╕ перед циклом: у т╕л╕ циклу
+    нема╓ виклик╕в, як╕ могли б зм╕нити L, тож повторне читання
+    L.Source/L.Offset/L.SourceLength з запису на кожен байт н╕чого не
+    давало. Стовпець дода╓мо одним додаванням у к╕нц╕: у т╕л╕
+    ╕дентиф╕катора нема╓ #10 ╕ #13, тож Advance додав би р╕вно ст╕льки
+    одиниць, ск╕льки байт╕в проковтнув цикл. }
   if L.Source <> nil then
-    while L.Offset < L.SourceLength do
-    begin
-      C := L.Source[L.Offset];
-      if not IsIdentifierPart(C) then
-        Break;
-      L.Offset := L.Offset + 1;
-      L.Column := L.Column + 1;
-    end;
+  begin
+    Src := L.Source;
+    Off := L.Offset;
+    Len := L.SourceLength;
+    while (Off < Len) and IsIdentifierPart(Src[Off]) do
+      Off := Off + 1;
+    L.Column := L.Column + (Off - L.Offset);
+    L.Offset := Off;
+  end;
   Result := MakeToken(L, KeywordKind(L, StartAt, L.Offset - StartAt),
     StartAt, StartLine, StartColumn);
   if (Result.Kind = tkAsm) and not L.AsmModeIntel then
