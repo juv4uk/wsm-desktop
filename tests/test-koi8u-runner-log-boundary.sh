@@ -10,10 +10,15 @@ RUNNER_TEMP="$work" GITHUB_ENV="$work/github-env" \
   sh "$repo/scripts/configure-koi8u-runner-logs.sh" >/dev/null
 filter="$work/wsm-koi8u-log-filter.bash"
 expected=$(printf '\360\322\311\327\246\324' | iconv -f KOI8-U -t UTF-8)
+printf '\360\322\311\327\246\324' > "$work/expected-raw"
 
 cat > "$work/probe.sh" <<'BASH'
 #!/usr/bin/env bash
 printf '\360\322\311\327\246\324\n'
+raw=$(printf '\360\322\311\327\246\324')
+[ "$raw" = "$(printf '\360\322\311\327\246\324')" ] || exit 1
+printf '%s\n' "$raw"
+printf '\360\322\311\327\246\324' > "$PROBE_RAW_FILE"
 printf 'ASCII-OUTPUT\n'
 bash -c 'printf "\\360\\322\\311\\327\\246\\324\\n"'
 sh -c 'printf "\\360\\322\\311\\327\\246\\324\\n"'
@@ -24,10 +29,12 @@ chmod +x "$work/probe.sh"
 
 rc=0
 env -u WSM_KOI8U_LOG_FILTER_ACTIVE BASH_ENV="$filter" \
-  bash "$work/probe.sh" >"$work/stdout" 2>"$work/stderr" || rc=$?
+  PROBE_RAW_FILE="$work/raw" bash "$work/probe.sh" \
+  >"$work/stdout" 2>"$work/stderr" || rc=$?
 [ "$rc" -eq 23 ] || exit 1
-[ "$(LC_ALL=C grep -F -c "$expected" "$work/stdout")" -eq 3 ] || exit 1
+[ "$(LC_ALL=C grep -F -c "$expected" "$work/stdout")" -eq 4 ] || exit 1
 LC_ALL=C grep -Fq 'ASCII-OUTPUT' "$work/stdout" || exit 1
 LC_ALL=C grep -Fq "$expected" "$work/stderr" || exit 1
+cmp -s "$work/raw" "$work/expected-raw" || exit 1
 
-printf '%s\n' 'KOI8U_LOG_BOUNDARY_TEST_PASS: stdout, stderr, nested shells and exit status'
+printf '%s\n' 'KOI8U_LOG_BOUNDARY_TEST_PASS: logs decoded; data, redirections and exit status preserved'
