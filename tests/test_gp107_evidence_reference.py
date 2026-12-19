@@ -24,7 +24,7 @@ PERFORMANCE = ROOT / "docs" / "PERFORMANCE.md"
 class Gp107EvidenceReferenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = PERFORMANCE.read_bytes().decode("utf-8", "replace")
+        cls.text = PERFORMANCE.read_text(encoding="utf-8")
         start = cls.text.find("## GPU-докази GP107")
         assert start != -1, "the GP107 section is gone"
         rest = cls.text[start:]

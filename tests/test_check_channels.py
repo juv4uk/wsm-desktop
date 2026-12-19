@@ -279,7 +279,7 @@ class LockSelectionTests(unittest.TestCase):
         self.assertIn("compatibility.lock.scm", stderr.getvalue())
 
     def test_makefile_checks_compatibility_only_when_its_own_lock_exists(self) -> None:
-        makefile = (ROOT / "Makefile").read_bytes().decode("utf-8", "replace")
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         target = makefile.split("check-channels:", 1)[1].split("\n\n", 1)[0]
         self.assertIn("--policy free --lock channels.lock.scm", target)
         self.assertIn("if test -f channels/compatibility.lock.scm", target)

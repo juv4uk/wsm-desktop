@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # SPDX-FileCopyrightText: 2026 WSM Desktop authors
 #
-# #1272: перев╕ря╓ не згенерований fixture, а NAR ╕ narinfo з опубл╕кованого
-# кешу цього репозитор╕ю. Ус╕ записи й в╕дмови в╕дбуваються лише в TMP.
+# #1272: п©п╣я─п╣п╡я√я─я▐я■ п╫п╣ п╥пЁп╣п╫п╣я─п╬п╡п╟п╫п╦п╧ fixture, п╟ NAR я√ narinfo п╥ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╬пЁп╬
+# п╨п╣я┬я┐ я├я▄п╬пЁп╬ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌. пёя│я√ п╥п╟п©п╦я│п╦ п╧ п╡я√п╢п╪п╬п╡п╦ п╡я√п╢п╠я┐п╡п╟я▌я┌я▄я│я▐ п╩п╦я┬п╣ п╡ TMP.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
@@ -19,59 +19,59 @@ pass() {
   echo "ok    $*"
 }
 
-[[ -x "$BAZAR" ]] || fail "нема╓ з╕браного Bazar: $BAZAR"
-command -v xz >/dev/null 2>&1 || fail "потр╕бен xz"
-[[ -s "$INDEX" ]] || fail "нема╓ опубл╕кованого ╕ндексу $INDEX"
+[[ -x "$BAZAR" ]] || fail "п╫п╣п╪п╟я■ п╥я√п╠я─п╟п╫п╬пЁп╬ Bazar: $BAZAR"
+command -v xz >/dev/null 2>&1 || fail "п©п╬я┌я─я√п╠п╣п╫ xz"
+[[ -s "$INDEX" ]] || fail "п╫п╣п╪п╟я■ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╬пЁп╬ я√п╫п╢п╣п╨я│я┐ $INDEX"
 
-# Hodynnyk - малий пакет, який build-bazar-cache.sh включа╓ до кожного
-# покол╕ння. Його ID та ╕м'я narinfo беремо з поточного ╕ндексу, не ф╕ксу╓мо
-# хеш у тест╕: нове покол╕ння може мати ╕нший вм╕ст.
+# Hodynnyk Б─■ п╪п╟п╩п╦п╧ п©п╟п╨п╣я┌, я▐п╨п╦п╧ build-bazar-cache.sh п╡п╨п╩я▌я┤п╟я■ п╢п╬ п╨п╬п╤п╫п╬пЁп╬
+# п©п╬п╨п╬п╩я√п╫п╫я▐. п≥п╬пЁп╬ ID я┌п╟ я√п╪'я▐ narinfo п╠п╣я─п╣п╪п╬ п╥ п©п╬я┌п╬я┤п╫п╬пЁп╬ я√п╫п╢п╣п╨я│я┐, п╫п╣ я└я√п╨я│я┐я■п╪п╬
+# я┘п╣я┬ я┐ я┌п╣я│я┌я√: п╫п╬п╡п╣ п©п╬п╨п╬п╩я√п╫п╫я▐ п╪п╬п╤п╣ п╪п╟я┌п╦ я√п╫я┬п╦п╧ п╡п╪я√я│я┌.
 ENTRY=$(grep -m 1 '^hodynnyk-' "$INDEX" || true)
-[[ -n "$ENTRY" ]] || fail "у Bazar index нема╓ hodynnyk"
+[[ -n "$ENTRY" ]] || fail "я┐ Bazar index п╫п╣п╪п╟я■ hodynnyk"
 PACKAGE_ID=
 INFO_NAME=
 EXTRA=
 IFS=' ' read -r PACKAGE_ID INFO_NAME EXTRA <<< "$ENTRY"
-[[ -z "$EXTRA" ]] || fail "запис index ма╓ б╕льше двох пол╕в"
-[[ "$PACKAGE_ID" =~ ^hodynnyk-1[.]0-[0-9a-f]{7}$ ]] || fail "некоректний ID пакета в index"
-[[ "$INFO_NAME" =~ ^[0-9a-df-np-sv-z]{32}[.]narinfo$ ]] || fail "некоректне ╕м'я narinfo в index"
+[[ -z "$EXTRA" ]] || fail "п╥п╟п©п╦я│ index п╪п╟я■ п╠я√п╩я▄я┬п╣ п╢п╡п╬я┘ п©п╬п╩я√п╡"
+[[ "$PACKAGE_ID" =~ ^hodynnyk-1[.]0-[0-9a-f]{7}$ ]] || fail "п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ ID п©п╟п╨п╣я┌п╟ п╡ index"
+[[ "$INFO_NAME" =~ ^[0-9a-df-np-sv-z]{32}[.]narinfo$ ]] || fail "п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ я√п╪'я▐ narinfo п╡ index"
 
 ARCHIVE="$CACHE/nar/$PACKAGE_ID.nar.xz"
 INFO="$CACHE/$INFO_NAME"
-[[ -s "$ARCHIVE" ]] || fail "нема╓ NAR-арх╕ву $ARCHIVE"
-[[ -s "$INFO" ]] || fail "нема╓ narinfo $INFO"
-grep -Fxq "StorePath: /bazar/$PACKAGE_ID" "$INFO" || fail "StorePath не в╕дпов╕да╓ ID"
-grep -Fxq "URL: nar/$PACKAGE_ID.nar.xz" "$INFO" || fail "URL не в╕дпов╕да╓ арх╕ву"
-grep -Eq '^NarHash: sha256:[0-9a-df-np-sv-z]{52}$' "$INFO" || fail "NarHash в╕дсутн╕й або некоректний"
-grep -Eq '^NarSize: [1-9][0-9]*$' "$INFO" || fail "NarSize в╕дсутн╕й або нульовий"
-[[ "$(grep -c '^NarHash: ' "$INFO")" -eq 1 ]] || fail "narinfo ма╓ не р╕вно один NarHash"
-[[ "$(grep -c '^NarSize: ' "$INFO")" -eq 1 ]] || fail "narinfo ма╓ не р╕вно один NarSize"
+[[ -s "$ARCHIVE" ]] || fail "п╫п╣п╪п╟я■ NAR-п╟я─я┘я√п╡я┐ $ARCHIVE"
+[[ -s "$INFO" ]] || fail "п╫п╣п╪п╟я■ narinfo $INFO"
+grep -Fxq "StorePath: /bazar/$PACKAGE_ID" "$INFO" || fail "StorePath п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ ID"
+grep -Fxq "URL: nar/$PACKAGE_ID.nar.xz" "$INFO" || fail "URL п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ п╟я─я┘я√п╡я┐"
+grep -Eq '^NarHash: sha256:[0-9a-df-np-sv-z]{52}$' "$INFO" || fail "NarHash п╡я√п╢я│я┐я┌п╫я√п╧ п╟п╠п╬ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧"
+grep -Eq '^NarSize: [1-9][0-9]*$' "$INFO" || fail "NarSize п╡я√п╢я│я┐я┌п╫я√п╧ п╟п╠п╬ п╫я┐п╩я▄п╬п╡п╦п╧"
+[[ "$(grep -c '^NarHash: ' "$INFO")" -eq 1 ]] || fail "narinfo п╪п╟я■ п╫п╣ я─я√п╡п╫п╬ п╬п╢п╦п╫ NarHash"
+[[ "$(grep -c '^NarSize: ' "$INFO")" -eq 1 ]] || fail "narinfo п╪п╟я■ п╫п╣ я─я√п╡п╫п╬ п╬п╢п╦п╫ NarSize"
 if grep -q '^Signature: ' "$INFO"; then
-  fail "цей unsigned cache entry неоч╕кувано м╕стить Signature"
+  fail "я├п╣п╧ unsigned cache entry п╫п╣п╬я┤я√п╨я┐п╡п╟п╫п╬ п╪я√я│я┌п╦я┌я▄ Signature"
 fi
-pass "╕ндекс ╕ narinfo описують $PACKAGE_ID"
+pass "я√п╫п╢п╣п╨я│ я√ narinfo п╬п©п╦я│я┐я▌я┌я▄ $PACKAGE_ID"
 
 WORK=$(mktemp -d)
 trap 'rm -rf -- "$WORK"' EXIT
 PACKAGE_STEM=${PACKAGE_ID%-???????}
-[[ "$PACKAGE_STEM" == "hodynnyk-1.0" ]] || fail "картка hodynnyk ма╓ неоч╕куван╕ name/version: $PACKAGE_STEM"
+[[ "$PACKAGE_STEM" == "hodynnyk-1.0" ]] || fail "п╨п╟я─я┌п╨п╟ hodynnyk п╪п╟я■ п╫п╣п╬я┤я√п╨я┐п╡п╟п╫я√ name/version: $PACKAGE_STEM"
 NAR="$WORK/$PACKAGE_STEM.nar"
 xz -t -- "$ARCHIVE"
 xz -dc -- "$ARCHIVE" > "$NAR"
-[[ -s "$NAR" ]] || fail "розпакований NAR порожн╕й"
-pass "реальний NAR усп╕шно розпаковано"
+[[ -s "$NAR" ]] || fail "я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╦п╧ NAR п©п╬я─п╬п╤п╫я√п╧"
+pass "я─п╣п╟п╩я▄п╫п╦п╧ NAR я┐я│п©я√я┬п╫п╬ я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╬"
 
-# Повний позитивний шлях: Bazar сам обчислю╓ SHA-256 ╕ розм╕р NAR та
-# зв╕ря╓ ╖х з╕ справжн╕м sidecar до створення staging ╕ публ╕кац╕╖.
+# п÷п╬п╡п╫п╦п╧ п©п╬п╥п╦я┌п╦п╡п╫п╦п╧ я┬п╩я▐я┘: Bazar я│п╟п╪ п╬п╠я┤п╦я│п╩я▌я■ SHA-256 я√ я─п╬п╥п╪я√я─ NAR я┌п╟
+# п╥п╡я√я─я▐я■ я≈я┘ п╥я√ я│п©я─п╟п╡п╤п╫я√п╪ sidecar п╢п╬ я│я┌п╡п╬я─п╣п╫п╫я▐ staging я√ п©я┐п╠п╩я√п╨п╟я├я√я≈.
 GOOD_STORE="$WORK/good-store"
 "$BAZAR" install "$NAR" --root "$GOOD_STORE" --narinfo "$INFO"
-[[ -s "$GOOD_STORE/$PACKAGE_ID/package.card" ]] || fail "пакет не опубл╕ковано у тимчасовому сховищ╕"
-pass "bazar install прийняв справжн╕ NarHash ╕ NarSize"
+[[ -s "$GOOD_STORE/$PACKAGE_ID/package.card" ]] || fail "п©п╟п╨п╣я┌ п╫п╣ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╬ я┐ я┌п╦п╪я┤п╟я│п╬п╡п╬п╪я┐ я│я┘п╬п╡п╦я┴я√"
+pass "bazar install п©я─п╦п╧п╫я▐п╡ я│п©я─п╟п╡п╤п╫я√ NarHash я√ NarSize"
 
-# Зм╕ню╓мо перший символ hash, лишаючи його синтаксично коректним Nix32.
-# Це перев╕ря╓ в╕дмову саме через нев╕дпов╕дн╕сть, а не через поганий формат.
+# п≈п╪я√п╫я▌я■п╪п╬ п©п╣я─я┬п╦п╧ я│п╦п╪п╡п╬п╩ hash, п╩п╦я┬п╟я▌я┤п╦ п╧п╬пЁп╬ я│п╦п╫я┌п╟п╨я│п╦я┤п╫п╬ п╨п╬я─п╣п╨я┌п╫п╦п╪ Nix32.
+# п╕п╣ п©п╣я─п╣п╡я√я─я▐я■ п╡я√п╢п╪п╬п╡я┐ я│п╟п╪п╣ я┤п╣я─п╣п╥ п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄, п╟ п╫п╣ я┤п╣я─п╣п╥ п©п╬пЁп╟п╫п╦п╧ я└п╬я─п╪п╟я┌.
 ORIGINAL_HASH=$(sed -n 's/^NarHash: sha256://p' "$INFO")
-[[ "${#ORIGINAL_HASH}" -eq 52 ]] || fail "не вдалося прочитати повний Nix32 NarHash"
+[[ "${#ORIGINAL_HASH}" -eq 52 ]] || fail "п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ п©п╬п╡п╫п╦п╧ Nix32 NarHash"
 case "${ORIGINAL_HASH:0:1}" in
   0) BAD_FIRST=1 ;;
   *) BAD_FIRST=0 ;;
@@ -80,27 +80,27 @@ BAD_HASH="${BAD_FIRST}${ORIGINAL_HASH:1}"
 sed "s/^NarHash: sha256:.*/NarHash: sha256:$BAD_HASH/" "$INFO" > "$WORK/bad-hash.narinfo"
 BAD_HASH_STORE="$WORK/rejected-hash-store"
 if "$BAZAR" install "$NAR" --root "$BAD_HASH_STORE" --narinfo "$WORK/bad-hash.narinfo" > "$WORK/bad-hash.log" 2>&1; then
-  fail "bazar install прийняв п╕дм╕нений NarHash"
+  fail "bazar install п©я─п╦п╧п╫я▐п╡ п©я√п╢п╪я√п╫п╣п╫п╦п╧ NarHash"
 fi
-[[ ! -e "$BAD_HASH_STORE" ]] || fail "п╕сля хибного NarHash було створено сховище"
-grep -q 'NarHash' "$WORK/bad-hash.log" || fail "в╕дмова не назвала поле NarHash"
-pass "п╕дм╕нений NarHash в╕дхилено до створення сховища з правильною причиною"
+[[ ! -e "$BAD_HASH_STORE" ]] || fail "п©я√я│п╩я▐ я┘п╦п╠п╫п╬пЁп╬ NarHash п╠я┐п╩п╬ я│я┌п╡п╬я─п╣п╫п╬ я│я┘п╬п╡п╦я┴п╣"
+grep -q 'NarHash' "$WORK/bad-hash.log" || fail "п╡я√п╢п╪п╬п╡п╟ п╫п╣ п╫п╟п╥п╡п╟п╩п╟ п©п╬п╩п╣ NarHash"
+pass "п©я√п╢п╪я√п╫п╣п╫п╦п╧ NarHash п╡я√п╢я┘п╦п╩п╣п╫п╬ п╢п╬ я│я┌п╡п╬я─п╣п╫п╫я▐ я│я┘п╬п╡п╦я┴п╟ п╥ п©я─п╟п╡п╦п╩я▄п╫п╬я▌ п©я─п╦я┤п╦п╫п╬я▌"
 
 sed 's/^NarSize: [0-9][0-9]*$/NarSize: 0/' "$INFO" > "$WORK/bad-size.narinfo"
-grep -Fxq 'NarSize: 0' "$WORK/bad-size.narinfo" || fail "не вдалося п╕дм╕нити NarSize"
+grep -Fxq 'NarSize: 0' "$WORK/bad-size.narinfo" || fail "п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я√п╢п╪я√п╫п╦я┌п╦ NarSize"
 BAD_SIZE_STORE="$WORK/rejected-size-store"
 if "$BAZAR" install "$NAR" --root "$BAD_SIZE_STORE" --narinfo "$WORK/bad-size.narinfo" > "$WORK/bad-size.log" 2>&1; then
-  fail "bazar install прийняв п╕дм╕нений NarSize"
+  fail "bazar install п©я─п╦п╧п╫я▐п╡ п©я√п╢п╪я√п╫п╣п╫п╦п╧ NarSize"
 fi
-[[ ! -e "$BAD_SIZE_STORE" ]] || fail "п╕сля хибного NarSize було створено сховище"
-grep -q 'NarSize' "$WORK/bad-size.log" || fail "в╕дмова не назвала поле NarSize"
-pass "п╕дм╕нений NarSize в╕дхилено до створення сховища з правильною причиною"
+[[ ! -e "$BAD_SIZE_STORE" ]] || fail "п©я√я│п╩я▐ я┘п╦п╠п╫п╬пЁп╬ NarSize п╠я┐п╩п╬ я│я┌п╡п╬я─п╣п╫п╬ я│я┘п╬п╡п╦я┴п╣"
+grep -q 'NarSize' "$WORK/bad-size.log" || fail "п╡я√п╢п╪п╬п╡п╟ п╫п╣ п╫п╟п╥п╡п╟п╩п╟ п©п╬п╩п╣ NarSize"
+pass "п©я√п╢п╪я√п╫п╣п╫п╦п╧ NarSize п╡я√п╢я┘п╦п╩п╣п╫п╬ п╢п╬ я│я┌п╡п╬я─п╣п╫п╫я▐ я│я┘п╬п╡п╦я┴п╟ п╥ п©я─п╟п╡п╦п╩я▄п╫п╬я▌ п©я─п╦я┤п╦п╫п╬я▌"
 
-# Той самий арх╕в ╕ його sidecar проходять також кр╕зь реальний host-адаптер
-# системного в╕кна. Це доводить зв'язок narinfo -> BazarManager -> видимий статус,
-# а не лише окрему повед╕нку CLI та тестового callback.
+# п╒п╬п╧ я│п╟п╪п╦п╧ п╟я─я┘я√п╡ я√ п╧п╬пЁп╬ sidecar п©я─п╬я┘п╬п╢я▐я┌я▄ я┌п╟п╨п╬п╤ п╨я─я√п╥я▄ я─п╣п╟п╩я▄п╫п╦п╧ host-п╟п╢п╟п©я┌п╣я─
+# я│п╦я│я┌п╣п╪п╫п╬пЁп╬ п╡я√п╨п╫п╟. п╕п╣ п╢п╬п╡п╬п╢п╦я┌я▄ п╥п╡'я▐п╥п╬п╨ narinfo Б├▓ BazarManager Б├▓ п╡п╦п╢п╦п╪п╦п╧ я│я┌п╟я┌я┐я│,
+# п╟ п╫п╣ п╩п╦я┬п╣ п╬п╨я─п╣п╪я┐ п©п╬п╡п╣п╢я√п╫п╨я┐ CLI я┌п╟ я┌п╣я│я┌п╬п╡п╬пЁп╬ callback.
 HOST_TEST="$ROOT/ui/build/vy-packages-host-selftest"
-[[ -x "$HOST_TEST" ]] || fail "нема╓ host-в╕конного самотесту $HOST_TEST"
+[[ -x "$HOST_TEST" ]] || fail "п╫п╣п╪п╟я■ host-п╡я√п╨п╬п╫п╫п╬пЁп╬ я│п╟п╪п╬я┌п╣я│я┌я┐ $HOST_TEST"
 
 GOOD_WINDOW_ROOT="$WORK/window-good-store"
 BAD_HASH_WINDOW_ROOT="$WORK/window-bad-hash-store"
@@ -111,8 +111,8 @@ BAD_SIZE_WINDOW_DIR="$WORK/window-bad-size"
 mkdir -p "$GOOD_WINDOW_ROOT" "$BAD_HASH_WINDOW_ROOT" "$BAD_SIZE_WINDOW_ROOT" \
   "$GOOD_WINDOW_DIR" "$BAD_HASH_WINDOW_DIR" "$BAD_SIZE_WINDOW_DIR"
 
-# HostInstall виводить id/version ╕з назви файлу, тому кожна коп╕я збер╕га╓
-# канон╕чне ~id-version.nar~, а окрем╕ теки розд╕ляють sidecar-файли.
+# HostInstall п╡п╦п╡п╬п╢п╦я┌я▄ id/version я√п╥ п╫п╟п╥п╡п╦ я└п╟п╧п╩я┐, я┌п╬п╪я┐ п╨п╬п╤п╫п╟ п╨п╬п©я√я▐ п╥п╠п╣я─я√пЁп╟я■
+# п╨п╟п╫п╬п╫я√я┤п╫п╣ б╚id-version.narб╩, п╟ п╬п╨я─п╣п╪я√ я┌п╣п╨п╦ я─п╬п╥п╢я√п╩я▐я▌я┌я▄ sidecar-я└п╟п╧п╩п╦.
 GOOD_WINDOW_NAR="$GOOD_WINDOW_DIR/$PACKAGE_STEM.nar"
 BAD_HASH_WINDOW_NAR="$BAD_HASH_WINDOW_DIR/$PACKAGE_STEM.nar"
 BAD_SIZE_WINDOW_NAR="$BAD_SIZE_WINDOW_DIR/$PACKAGE_STEM.nar"
@@ -129,6 +129,6 @@ BAZAR_ROOT="$GOOD_WINDOW_ROOT" BAZAR_TRUSTED_KEYS= BAZAR_CPU_LEVEL=v1 \
   "$BAD_HASH_WINDOW_ROOT" "$BAD_HASH_WINDOW_NAR" \
   "$BAD_SIZE_WINDOW_ROOT" "$BAD_SIZE_WINDOW_NAR" \
   "$PACKAGE_ID"
-pass "системне в╕кно прийняло справжн╕й narinfo через host-адаптер ╕ показало обидв╕ в╕дмови"
+pass "я│п╦я│я┌п╣п╪п╫п╣ п╡я√п╨п╫п╬ п©я─п╦п╧п╫я▐п╩п╬ я│п©я─п╟п╡п╤п╫я√п╧ narinfo я┤п╣я─п╣п╥ host-п╟п╢п╟п©я┌п╣я─ я√ п©п╬п╨п╟п╥п╟п╩п╬ п╬п╠п╦п╢п╡я√ п╡я√п╢п╪п╬п╡п╦"
 
 echo "BAZAR_PUBLISHED_CACHE_OK $PACKAGE_ID"

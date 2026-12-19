@@ -176,7 +176,7 @@ class FpcTrunkCacheManifestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "manifest.json"
             _write_json(output, payload, force=False)
-            parsed = json.loads(output.read_bytes().decode("utf-8", "replace"))
+            parsed = json.loads(output.read_text(encoding="utf-8"))
             self.assertFalse(parsed["publication_authorized"])
             self.assertEqual(parsed["schema"], "wsm-fpc-trunk-cache-root/1")
             with self.assertRaisesRegex(CaptureError, "already exists"):

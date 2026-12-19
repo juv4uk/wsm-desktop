@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Кеш bazar: наш╕ пакети як NAR.xz ╕з narinfo, перев╕рен╕ встановленням.
-# Narinfo без п╕дпису: ключа раннер не ма╓.
+# п п╣я┬ bazar: п╫п╟я┬я√ п©п╟п╨п╣я┌п╦ я▐п╨ NAR.xz я√п╥ narinfo, п©п╣я─п╣п╡я√я─п╣п╫я√ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐п╪.
+# Narinfo п╠п╣п╥ п©я√п╢п©п╦я│я┐: п╨п╩я▌я┤п╟ я─п╟п╫п╫п╣я─ п╫п╣ п╪п╟я■.
 #
-# Вжиток: build-bazar-cache.sh ТЕКА-КЕШУ [fpc-3.3.1.nar.xz] [KERNEL_OUT]
-# Потр╕бен fpc 3.3.1 у PATH; KERNEL_OUT - результат kernel/build-uefi-image.sh.
+# п▓п╤п╦я┌п╬п╨: build-bazar-cache.sh п╒п∙п п░-п п∙п╗пё [fpc-3.3.1.nar.xz] [KERNEL_OUT]
+# п÷п╬я┌я─я√п╠п╣п╫ fpc 3.3.1 я┐ PATH; KERNEL_OUT Б─■ я─п╣п╥я┐п╩я▄я┌п╟я┌ kernel/build-uefi-image.sh.
 set -euo pipefail
 
 # Keep the failing command visible in CI; set -E propagates ERR into functions.
 set -E
 on_error() {
   local status=$?
-  printf 'Bazar cache: зб╕й у рядку %s (код %s): %s\n' "$1" "$status" "$2" >&2
+  printf 'Bazar cache: п╥п╠я√п╧ я┐ я─я▐п╢п╨я┐ %s (п╨п╬п╢ %s): %s\n' "$1" "$status" "$2" >&2
   exit "$status"
 }
 trap 'on_error "$LINENO" "$BASH_COMMAND"' ERR
@@ -32,17 +32,17 @@ selected_packages="$cache/selected-packages.txt"
 : > "$selected_packages"
 
 LAST_PACKAGE_ID=''
-add() { # ╤М'Я-ВЕРС╤Я NAR
+add() { # п├п°'п╞-п▓п∙п═п║п├п╞ NAR
   local id info
   xz -T0 -6 -c "$2" > "$work/transport.xz"
   read -r id info < <("$entry" "$2" "$work/transport.xz" "$1" "$cache")
   LAST_PACKAGE_ID="$id"
-  # Той самий шлях, що й у людини: розпакувати, зв╕рити з narinfo, встановити.
+  # п╒п╬п╧ я│п╟п╪п╦п╧ я┬п╩я▐я┘, я┴п╬ п╧ я┐ п╩я▌п╢п╦п╫п╦: я─п╬п╥п©п╟п╨я┐п╡п╟я┌п╦, п╥п╡я√я─п╦я┌п╦ п╥ narinfo, п╡я│я┌п╟п╫п╬п╡п╦я┌п╦.
   xz -dc "$cache/nar/$id.nar.xz" > "$work/$1.nar"
   "$bazar" install "$work/$1.nar" --root "$work/store" --narinfo "$cache/$info" >&2
   test -d "$work/store/$id"
   if grep -Fxq "$id" "$selected_packages"; then
-    echo "повторний ID у вибор╕ пакет╕в: $id" >&2
+    echo "п©п╬п╡я┌п╬я─п╫п╦п╧ ID я┐ п╡п╦п╠п╬я─я√ п©п╟п╨п╣я┌я√п╡: $id" >&2
     exit 1
   fi
   printf '%s\n' "$id" >> "$selected_packages"
@@ -50,7 +50,7 @@ add() { # ╤М'Я-ВЕРС╤Я NAR
   printf '%s %s\n' "$id" "$info" >> "$cache/index.txt"
 }
 
-pack() { # ╤М'Я-ВЕРС╤Я ТЕКА
+pack() { # п├п°'п╞-п▓п∙п═п║п├п╞ п╒п∙п п░
   "$bazar" pack "$2" "$work/pack.nar" >&2
   add "$1" "$work/pack.nar"
   rm "$work/pack.nar"
@@ -106,6 +106,6 @@ if [ -n "$kernel_out" ]; then
 fi
 
 printf 'StoreDir: /bazar\nWantMassQuery: 1\nPriority: 40\n' > "$cache/nix-cache-info"
-# GitHub не прийма╓ в г╕лку файли в╕д 100 М╕Б.
+# GitHub п╫п╣ п©я─п╦п╧п╪п╟я■ п╡ пЁя√п╩п╨я┐ я└п╟п╧п╩п╦ п╡я√п╢ 100 п°я√п▒.
 test -z "$(find "$cache" -type f -size +99M)"
 cat "$cache/index.txt"

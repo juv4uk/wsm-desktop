@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Повед╕нкова перев╕рка hosted-runner guard на ╕зольованих репозитор╕ях.
+# п÷п╬п╡п╣п╢я√п╫п╨п╬п╡п╟ п©п╣я─п╣п╡я√я─п╨п╟ hosted-runner guard п╫п╟ я√п╥п╬п╩я▄п╬п╡п╟п╫п╦я┘ я─п╣п©п╬п╥п╦я┌п╬я─я√я▐я┘.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

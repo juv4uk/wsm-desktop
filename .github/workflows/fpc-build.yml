@@ -75,13 +75,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Розпізнавання KOI8-U у журналі (фільтр виводу, файли не змінюються)
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/koi8u-bin"
-          printf '#!/bin/sh\nexec bash "$GITHUB_WORKSPACE/scripts/run-koi8u.sh" /usr/bin/make "$@"\n' > "$RUNNER_TEMP/koi8u-bin/make"
-          chmod +x "$RUNNER_TEMP/koi8u-bin/make"
-          echo "$RUNNER_TEMP/koi8u-bin" >> "$GITHUB_PATH"
       - name: Enforce FPC/Bash-only hosted runner commands
         run: bash scripts/check-runner-runtime.sh
 

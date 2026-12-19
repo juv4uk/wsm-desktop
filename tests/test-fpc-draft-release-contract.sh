@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Узгоджу╓ release gate з реальною структурою FPC/OVMF workflow.
+# пёп╥пЁп╬п╢п╤я┐я■ release gate п╥ я─п╣п╟п╩я▄п╫п╬я▌ я│я┌я─я┐п╨я┌я┐я─п╬я▌ FPC/OVMF workflow.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
