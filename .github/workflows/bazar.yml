@@ -60,7 +60,7 @@ permissions:
 
 concurrency:
   group: bazar-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
-  # п п╬п╤п╣п╫ п©я─п╬пЁя√п╫ Bazar я■ п╬п╨я─п╣п╪п╦п╪ п╢п╬п╨п╟п╥п╬п╪; п╫п╬п╡п╦п╧ push п╫п╣ я│п╨п╟я│п╬п╡я┐я■ п©п╬п©п╣я─п╣п╢п╫я√п╧.
+  # Кожен прог╕н Bazar ╓ окремим доказом; новий push не скасову╓ попередн╕й.
   cancel-in-progress: false
 
 jobs:
@@ -73,8 +73,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          # п▓п╟я─я┌п╬п╡п╦п╧ readme-codegen-refs.sh п©п╣я─п╣п╡я√я─я▐я■, я┴п╬ SHA п╥ я┌п╟п╠п╩п╦я├я√ README
-          # я■ п╡ я√я│я┌п╬я─я√я≈; п╫п╟ пЁп╩п╦п╠п╦п╫я√ 1 git cat-file я≈я┘ п╫п╣ п╠п╟я┤п╦я┌я▄.
+          # Вартовий readme-codegen-refs.sh перев╕ря╓, що SHA з таблиц╕ README
+          # ╓ в ╕стор╕╖; на глибин╕ 1 git cat-file ╖х не бачить.
           fetch-depth: 0
 
       - name: Enforce native hosted-runner boundary
@@ -111,7 +111,7 @@ jobs:
 
       - name: Run Bazar end-to-end self-test
         env:
-          # п▒п╣п╥ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟ п©п╣я─п╣п╡я√я─п╨п╦ п╩п╬п╨п╟п╩я▄п╫п╬я≈ п╥п╠я√я─п╨п╦ п╫п╣ п╪п╟я▌я┌я▄ п╪п╬п╡я┤п╨п╦ п©я─п╬п©я┐я│п╨п╟я┌п╦я│я▄.
+          # Без комп╕лятора перев╕рки локально╖ зб╕рки не мають мовчки пропускатись.
           BAZAR_TEST_REQUIRE_FPC: "1"
         run: tools/pascal/bazar test
 
@@ -160,9 +160,9 @@ jobs:
           make -C tools/pascal bazar-sha256-selftest
           make -C tools/pascal bazar-nar-selftest
 
-      # п═я√п╡п╣п╫я▄ п╢п╬п╡я√я─п╦ п©п╟п╨п╣я┌п╟: я└п╟п╨я┌п╦ Б├▓ я─я√п╡п╣п╫я▄ Б├▓ я─я√я┬п╣п╫п╫я▐, я√ п╪я√я│я┌ п╪я√п╤
-      # п©п╣я─п╣п╡я√я─п╨п╬я▌ п©я√п╢п©п╦я│я┐ я┌п╟ я─я√я┬п╣п╫п╫я▐п╪. п▒п╣п╥ я├п╦я┘ п╨я─п╬п╨я√п╡ я│п╟п╪п╬я┌п╣я│я┌п╦
-      # я√я│п╫я┐я▌я┌я▄, п╟п╩п╣ п╫я√я┘я┌п╬ я≈я┘ п╫п╣ п╥п╟п©я┐я│п╨п╟я■.
+      # Р╕вень дов╕ри пакета: факти -> р╕вень -> р╕шення, ╕ м╕ст м╕ж
+      # перев╕ркою п╕дпису та р╕шенням. Без цих крок╕в самотести
+      # ╕снують, але н╕хто ╖х не запуска╓.
       - name: Verify package trust level and signature bridge
         run: |
           set -euo pipefail

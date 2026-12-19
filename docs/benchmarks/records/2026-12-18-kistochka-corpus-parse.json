@@ -9,24 +9,24 @@
   "commit": "3045632edd01528c7ed2c2f8ddbb1dcdb06ec074",
   "ci": null,
   "environment": {
-    "runner": "п©я√я│п╬я┤п╫п╦я├я▐ п╟пЁп╣п╫я┌п╟",
+    "runner": "п╕сочниця агента",
     "arch": "x86_64",
     "os": "linux",
     "cpu": "1 vCPU",
     "virtualization": "container",
     "frequency_pinned": false,
-    "notes": "п²п╣ GitHub runner: п╟п╠я│п╬п╩я▌я┌п╫я√ п╪я│ п╫п╣ п©п╬я─я√п╡п╫я▌п╡п╟я┌п╦ п╥ п©я─п╬пЁп╬п╫п╟п╪п╦ п╫п╟ я√п╫я┬п╬п╪я┐ п╥п╟п╩я√п╥я√"
+    "notes": "Не GitHub runner: абсолютн╕ мс не пор╕внювати з прогонами на ╕ншому зал╕з╕"
   },
   "toolchain": {
-    "compiler": "п я√я│я┌п╬я┤п╨п╟, п╥я√п╠я─п╟п╫п╟ FPC 3.3.1",
-    "compiler_build": "CI-п╟я─я┌п╣я└п╟п╨я┌ fpc-binaries 17256215748",
+    "compiler": "К╕сточка, з╕брана FPC 3.3.1",
+    "compiler_build": "CI-артефакт fpc-binaries 17256215748",
     "flags": "-CX -XX -Xs"
   },
   "workload": {
-    "name": "я─п╬п╥п╠я√я─ п╨п╬я─п©я┐я│я┐ я▐п╢я─п╟ (п╩п╦я┬п╣ я─п╬п╥п╠я√я─, п╠п╣п╥ п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я├я√я≈)",
+    "name": "розб╕р корпусу ядра (лише розб╕р, без кодогенерац╕╖)",
     "corpus": "kernel/src/*.pas",
     "files": 28,
-    "command": "kistochka --diag <я└п╟п╧п╩>"
+    "command": "kistochka --diag <файл>"
   },
   "params": {
     "repetitions": 5,
@@ -34,23 +34,23 @@
     "discarded_first_run": true
   },
   "results": [
-    { "metric": "total_median_ms", "value": 13.0, "unit": "ms", "stat": "median", "state": "measured", "note": "5 п╡п╦п╪я√я─я▐п╫п╦я┘ п©п╬п╡я┌п╬я─я√п╡, я┐я│я√ 13; п©п╣я─я┬п╦п╧ п©я─п╬пЁя─я√п╡п╫п╦п╧ п╢п╟п╡ 15" },
-    { "metric": "files_accepted", "value": 25.0, "unit": "files", "stat": "total", "state": "measured", "note": "п╥ 28" }
+    { "metric": "total_median_ms", "value": 13.0, "unit": "ms", "stat": "median", "state": "measured", "note": "5 вим╕ряних повтор╕в, ус╕ 13; перший прогр╕вний дав 15" },
+    { "metric": "files_accepted", "value": 25.0, "unit": "files", "stat": "total", "state": "measured", "note": "з 28" }
   ],
   "quality": {
     "files_total": 28,
     "files_accepted": 25,
     "files_stable": 25,
     "rejected": [
-      "wsm.entry.pas Б─■ я─п╬п╥п╠я√я─ п╡я√п╢п╪п╬п╡п╩п╣п╫п╬",
-      "wsm.power.pas Б─■ я─п╬п╥п╠я√я─ п╡я√п╢п╪п╬п╡п╩п╣п╫п╬",
-      "wsm.power_x86_64.pas Б─■ я─п╬п╥п╠я√я─ п╡я√п╢п╪п╬п╡п╩п╣п╫п╬"
+      "wsm.entry.pas - розб╕р в╕дмовлено",
+      "wsm.power.pas - розб╕р в╕дмовлено",
+      "wsm.power_x86_64.pas - розб╕р в╕дмовлено"
     ],
     "noise": null
   },
   "comparability": {
     "comparable_with": [],
-    "not_comparable_reason": "п⌡п╦я┬п╣ я─п╬п╥п╠я√я─ (--diag), п╪п╣п╢я√п╟п╫п╟ п╥ 5 п©п╬п╡я┌п╬я─я√п╡. п²п╣ п©п╬я─я√п╡п╫я▌п╡п╟я┌п╦ п╥ best-per-file (51 п╪я│) я√ п╥ п©п╬п╡п╫п╬я▌ п╨п╬п╪п©я√п╩я▐я├я√я■я▌: я√п╫я┬п╟ я─п╬п╠п╬я┌п╟, я√п╫я┬п╣ п╟пЁя─п╣пЁя┐п╡п╟п╫п╫я▐."
+    "not_comparable_reason": "Лише розб╕р (--diag), мед╕ана з 5 повтор╕в. Не пор╕внювати з best-per-file (51 мс) ╕ з повною комп╕ляц╕╓ю: ╕нша робота, ╕нше агрегування."
   },
   "raw": {
     "path": "docs/benchmarks/2026-12-18-kistochka-corpus-parse-raw.txt",
@@ -61,8 +61,8 @@
     "reconstructed": false,
     "source_paths": ["docs/benchmarks/2026-12-18-kistochka-corpus-parse-raw.txt"],
     "confidence": "high",
-    "notes": "п▓п╦п╪я√я─ п╥я─п╬п╠п╩п╣п╫п╬ п╠я√п╫п╟я─п╫п╦п╨п╬п╪ п╥ CI-п╟я─я┌п╣я└п╟п╨я┌я┐, я┌п╬п╠я┌п╬ я┌я√я■я▌ п╤ п╥п╠я√я─п╨п╬я▌, я┴п╬ п╡ CI, п╟п╩п╣ п╡ я√п╫я┬п╬п╪я┐ я│п╣я─п╣п╢п╬п╡п╦я┴я√."
+    "notes": "Вим╕р зроблено б╕нарником з CI-артефакту, тобто т╕╓ю ж зб╕ркою, що в CI, але в ╕ншому середовищ╕."
   },
-  "conclusion": "п═п╬п╥п╠я√я─ п╨п╬я─п©я┐я│я┐: 25 п╥ 28 я└п╟п╧п╩я√п╡, п╪п╣п╢я√п╟п╫п╟ 13 п╪я│ п╫п╟ п╡п╣я│я▄ п╨п╬я─п©я┐я│. п╒я─п╦ я└п╟п╧п╩п╦ п╫п╣ я─п╬п╥п╠п╦я─п╟я▌я┌я▄я│я▐: wsm.entry.pas, wsm.power.pas, wsm.power_x86_64.pas.",
-  "next_action": "п÷п╬п╡п╫п╟ п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я├я√я▐ п╨п╬я─п©я┐я│я┐ Б─■ 0 п╥ 28: -o п╡я√п╢п╪п╬п╡п╩я▐я■ п╫п╟ 'unit ...;', я┌п╬п╠я┌п╬ unit я▐п╨ я├я√п╩я▄ п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я├я√я≈ п╫п╣ п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐. п╕п╣ я√ я■ я│я┌я√п╫п╟ я│п╟п╪п╬п╥п╠я√я─п╨п╦."
+  "conclusion": "Розб╕р корпусу: 25 з 28 файл╕в, мед╕ана 13 мс на весь корпус. Три файли не розбираються: wsm.entry.pas, wsm.power.pas, wsm.power_x86_64.pas.",
+  "next_action": "Повна кодогенерац╕я корпусу - 0 з 28: -o в╕дмовля╓ на 'unit ...;', тобто unit як ц╕ль кодогенерац╕╖ не п╕дтриму╓ться. Це ╕ ╓ ст╕на самозб╕рки."
 }

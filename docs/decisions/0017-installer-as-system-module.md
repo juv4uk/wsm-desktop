@@ -1,137 +1,137 @@
-# ADR 0017: я√п╫я│я┌п╟п╩я▐я┌п╬я─ я▐п╨ п╪п╬п╢я┐п╩я▄ я├я√п╩я√я│п╫п╬я≈ я│п╦я│я┌п╣п╪п╦ б╚п▓п╦я┬п╫я▐б╩
+# ADR 0017: ╕нсталятор як модуль ц╕л╕сно╖ системи ~Вишня~
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- **п║я┌п╟я┌я┐я│:** п╥п╟п©я─п╬п©п╬п╫п╬п╡п╟п╫п╬ (proposed); п©п╬я┌я─п╣п╠я┐я■ я─я√я┬п╣п╫п╫я▐ п╡п╩п╟я│п╫п╦п╨п╟.
-- **п■п╟я┌п╟:** 2026-12-14.
-- **п п╟п╫п╬п╫я√я┤п╫п╣ п╥п╟п╡п╢п╟п╫п╫я▐:** [#912 Б─■ я√п╫я│я┌п╟п╩я▐я┌п╬я─ я▐п╨ п╪п╬п╢я┐п╩я▄ я│п╦я│я┌п╣п╪п╦](https://github.com/juv4uk/wsm-desktop/issues/912).
-- **п║п╦я│я┌п╣п╪п╫п╦п╧ п╫п╟п©я─я▐п╪:** [#948 Б─■ я■п╢п╦п╫п╟ UI-я│п╦я│я┌п╣п╪п╟ WSM](https://github.com/juv4uk/wsm-desktop/issues/948).
-- **п├п╫я┬я√ frontend-п╦:** [#10 Б─■ CLI, TUI, Calamares](https://github.com/juv4uk/wsm-desktop/issues/10).
-- **п■п╬п╨я┐п╪п╣п╫я┌п╦:** [INSTALLER-UI.md](../INSTALLER-UI.md), [INSTALLER-HANDOFF.md](../INSTALLER-HANDOFF.md), [UI-SYSTEM.md](../UI-SYSTEM.md), [UI-SHORTCUTS.md](../UI-SHORTCUTS.md), [UI-LISA-NOTES.md](../UI-LISA-NOTES.md).
-- **п÷п╬п╡'я▐п╥п╟п╫я√ ADR:** [0011 Б─■ я■п╢п╦п╫п╟ UI-я│п╦я│я┌п╣п╪п╟](0011-unified-ui-system.md), [0012 Б─■ FPC IDE п©я√п╢ пЁп╩п╬п╠п╟п╩я▄п╫п╦п╪ п╪п╣п╫я▌](0012-fpc-ide-under-global-menu.md), [0013 Б─■ я■п╢п╦п╫п╦п╧ я│я┌п╟п╫п╢п╟я─я┌ я│п╨п╬я─п╬я┤п╣п╫я▄](0013-single-shortcut-standard.md), [0014 Б─■ я├я√п╩я√я│п╫п╟ я│п╦я│я┌п╣п╪п╟](0014-integral-system.md), [0015 Б─■ я│п╦я│я┌п╣п╪п╟ п╨п╣я─я┐я■я┌я▄я│я▐ я┤п╣я─п╣п╥ UI](0015-no-terminal-gui-managed-system.md), [0016 Б─■ п©я─п╬пЁя─п╟п╪п╦ п▓п╦я┬п╫я√ я▐п╨ WASM-п╪п╬п╢я┐п╩я√](0016-programs-as-wasm-modules.md), [0018 Б─■ п╣п╨я─п╟п╫ я√ п╪п╟я│я┬я┌п╟п╠](0018-screen-canvas-and-scale.md).
+- **Статус:** запропоновано (proposed); потребу╓ р╕шення власника.
+- **Дата:** 2026-12-14.
+- **Канон╕чне завдання:** [#912 - ╕нсталятор як модуль системи](https://github.com/juv4uk/wsm-desktop/issues/912).
+- **Системний напрям:** [#948 - ╓дина UI-система WSM](https://github.com/juv4uk/wsm-desktop/issues/948).
+- **╤нш╕ frontend-и:** [#10 - CLI, TUI, Calamares](https://github.com/juv4uk/wsm-desktop/issues/10).
+- **Документи:** [INSTALLER-UI.md](../INSTALLER-UI.md), [INSTALLER-HANDOFF.md](../INSTALLER-HANDOFF.md), [UI-SYSTEM.md](../UI-SYSTEM.md), [UI-SHORTCUTS.md](../UI-SHORTCUTS.md), [UI-LISA-NOTES.md](../UI-LISA-NOTES.md).
+- **Пов'язан╕ ADR:** [0011 - ╓дина UI-система](0011-unified-ui-system.md), [0012 - FPC IDE п╕д глобальним меню](0012-fpc-ide-under-global-menu.md), [0013 - ╓диний стандарт скорочень](0013-single-shortcut-standard.md), [0014 - ц╕л╕сна система](0014-integral-system.md), [0015 - система керу╓ться через UI](0015-no-terminal-gui-managed-system.md), [0016 - програми Вишн╕ як WASM-модул╕](0016-programs-as-wasm-modules.md), [0018 - екран ╕ масштаб](0018-screen-canvas-and-scale.md).
 
-## 1. п п╬п╫я┌п╣п╨я│я┌
+## 1. Контекст
 
-WSM Installer п©я─п╟я├я▌я■ я┐ п╪п╣п╤п╟я┘ hardware-first п╨п╬п╫я┌я─п╟п╨я┌я┐: report п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ Б├▓ п©п╣я─п╣п╡я√я─п╣п╫п╦п╧ hardware profile Б├▓ target identity Б├▓ typed partition plan Б├▓ п╬п╨я─п╣п╪п╟ п╥пЁп╬п╢п╟ Б├▓ я│п╦я│я┌п╣п╪п╫п╦п╧ backend Б├▓ read-only п©п╣я─п╣п╡я√я─п╨п╟ п©п╬я│я┌я┐п╪п╬п╡. п╕п╣п╧ ADR п╬п©п╦я│я┐я■ **п╡п╠я┐п╢п╬п╡п╟п╫п╦п╧ native FPC п╪п╬п╢я┐п╩я▄ п▓п╦я┬п╫я√**, п╟ п╫п╣ п╫п╬п╡п╦п╧ backend я√ п╫п╣ п╥п╟п╪я√п╫я┐ я┌я─я▄п╬я┘ frontend-я√п╡ п╥ #10.
+WSM Installer працю╓ у межах hardware-first контракту: report обладнання -> перев╕рений hardware profile -> target identity -> typed partition plan -> окрема згода -> системний backend -> read-only перев╕рка постумов. Цей ADR опису╓ **вбудований native FPC модуль Вишн╕**, а не новий backend ╕ не зам╕ну трьох frontend-╕в з #10.
 
-п▓п╩п╟я│п╫п╦п╨ п╡п╦п╥п╫п╟я┤п╦п╡ п▓п╦я┬п╫я▌ я▐п╨ я├я√п╩я√я│п╫я┐ я│п╦я│я┌п╣п╪я┐ я┐ я│я┌п╦п╩я√ п©п╣я─я┬п╬пЁп╬ Macintosh/Toolbox: п╬п╢п╦п╫ я│п╦я│я┌п╣п╪п╫п╦п╧ window manager, п╬п╢п╫п╟ пЁп╩п╬п╠п╟п╩я▄п╫п╟ я│я┌я─я√я┤п╨п╟ п╪п╣п╫я▌, п╬п╢п╦п╫ п╫п╟п╠я√я─ controls, п╬п╢п╦п╫ event loop я┌п╟ п╡п╫я┐я┌я─я√я┬п╫я√ п╡п╦п╨п╩п╦п╨п╦ п╪п╬п╢я┐п╩я√п╡. п÷я─п╬пЁя─п╟п╪п╟ п╫п╣ я│я┌п╟я■ п╨п╩я√я■п╫я┌п╬п╪ window server я√ п╫п╣ я│я┌п╡п╬я─я▌я■ п╡п╩п╟я│п╫я┐ я│п╦я│я┌п╣п╪я┐ п╡п╡п╣п╢п╣п╫п╫я▐ я┤п╦ п╪п╟п╩я▌п╡п╟п╫п╫я▐.
+Власник визначив Вишню як ц╕л╕сну систему у стил╕ першого Macintosh/Toolbox: один системний window manager, одна глобальна стр╕чка меню, один наб╕р controls, один event loop та внутр╕шн╕ виклики модул╕в. Програма не ста╓ кл╕╓нтом window server ╕ не створю╓ власну систему введення чи малювання.
 
-пё п╠п╟п╥п╬п╡я√п╧ пЁя√п╩я├я√ FPC UI я┐п╤п╣ я■:
+У базов╕й г╕лц╕ FPC UI уже ╓:
 
-- vy_wm Б─■ я│п╦я│я┌п╣п╪п╫я√ п╡я√п╨п╫п╟, пЁп╩п╬п╠п╟п╩я▄п╫п╣ п╪п╣п╫я▌, app-owned п╪п╣п╫я▌ я┌п╟ я┤п╣я─пЁп╟ app-п╨п╬п╪п╟п╫п╢;
-- vy_ctrl Б─■ я│п╦я│я┌п╣п╪п╫я√ п╢я√п╟п╩п╬пЁп╦, п╨п╫п╬п©п╨п╦, п©п╬п╩я▐, я│п©п╦я│п╨п╦, я└п╬п╨я┐я│, п╨п╩п╟п╡я√п╟я┌я┐я─п╟ я┌п╟ п╪п╦я┬п╟;
-- vy_events / vy_core Б─■ я■п╢п╦п╫п╟ я┤п╣я─пЁп╟ п©п╬п╢я√п╧ я√ п╢п╦я│п©п╣я┌я┤п╣я─п╦п╥п╟я├я√я▐;
-- vy_cmd Б─■ я│п╦я│я┌п╣п╪п╫я√ п╨п╬п╪п╟п╫п╢п╦ я┌п╟ пЁп╩п╬п╠п╟п╩я▄п╫п╟ п©п╬п╩я√я┌п╦п╨п╟ я│п╨п╬я─п╬я┤п╣п╫я▄;
-- vy_frame / vy_text / vy_out Б─■ п╨п╟п╢я─, я┌п╣п╨я│я┌ я√ я│п╦я│я┌п╣п╪п╫п╦п╧ п╡п╦п╡я√п╢.
+- vy_wm - системн╕ в╕кна, глобальне меню, app-owned меню та черга app-команд;
+- vy_ctrl - системн╕ д╕алоги, кнопки, поля, списки, фокус, клав╕атура та миша;
+- vy_events / vy_core - ╓дина черга под╕й ╕ диспетчеризац╕я;
+- vy_cmd - системн╕ команди та глобальна пол╕тика скорочень;
+- vy_frame / vy_text / vy_out - кадр, текст ╕ системний вив╕д.
 
-п·я┌п╤п╣, я√п╫я│я┌п╟п╩я▐я┌п╬я─ п╪п╬п╤п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ п╫п╟я▐п╡п╫я√ я│п╦я│я┌п╣п╪п╫я√ API п╫п╟п©я─я▐п╪я┐; п╧п╬п╪я┐ п╫п╣ п©п╬я┌я─я√п╠п╫я√ п╬п╨я─п╣п╪я√ п╡я√п╨п╫п╟, renderer, event loop, adapter, driver, IPC, pty п╟п╠п╬ ncurses.
+Отже, ╕нсталятор може використовувати наявн╕ системн╕ API напряму; йому не потр╕бн╕ окрем╕ в╕кна, renderer, event loop, adapter, driver, IPC, pty або ncurses.
 
-## 2. п═я√я┬п╣п╫п╫я▐, я▐п╨п╣ п©я─п╬п©п╬п╫я┐я■я┌я▄я│я▐
+## 2. Р╕шення, яке пропону╓ться
 
-п├п╫я│я┌п╟п╩я▐я┌п╬я─ п©п╬п╢я√п╩я▐я■я┌я▄я│я▐ п╫п╟ я┬я√я│я┌я▄ п╡п╫я┐я┌я─я√я┬п╫я√я┘ п╬п╢п╦п╫п╦я├я▄:
+╤нсталятор под╕ля╓ться на ш╕сть внутр╕шн╕х одиниць:
 
-1. **vy_install.pas** Б─■ я┤п╦я│я┌п╟ п╪п╬п╢п╣п╩я▄ п╨я─п╬п╨я√п╡ я√ normalized evidence state; п╫п╣ я┤п╦я┌п╟я■ JSON, п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ п©я─п╦я│я┌я─п╬я≈, п╫п╣ я┘п╣я┬я┐я■ п©п╩п╟п╫ я√ п╫п╣ п╥п╟п©я┐я│п╨п╟я■ backend.
-2. **vy_install_hw.pas** Б─■ я┌п╦п©п╦ THwSnapshot/THwDisk я√ п╟п╠я│я┌я─п╟п╨я┌п╫п╦п╧ THwProvider; TStaticHwProvider п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ п╢п╩я▐ я│п╦п╫я┌п╣я┌п╦я┤п╫п╦я┘ я┌п╣я│я┌я√п╡. Production provider п╫п╟п╩п╣п╤п╦я┌я▄ system host-я┐ п╧ п©п╬п╡п╣я─я┌п╟я■ п╡п╤п╣ п╫п╬я─п╪п╟п╩я√п╥п╬п╡п╟п╫я√ п╢п╟п╫я√.
-3. **vy_install_dlg.pas** Б─■ InstallerBuildStep п╥п╟п©п╬п╡п╫я▌я■ TDialog п╫п╟ п╨п╬п╤п╫п╬п╪я┐ п╨я─п╬я├я√; п©п╬п╨п╟п╥я┐я■ source/reason, я│я┌п╬я─я√п╫п╨п╦ п╢п╦я│п╨я√п╡ я√ пЁп╣п╧я┌ я┌п╬я┤п╫п╬ п╬п╠я─п╟п╫п╬я≈ я├я√п╩я√.
-4. **vy_install_shell.pas** Б─■ п©я√п╢'я■п╢п╫я┐я■ п╢я√п╟п╩п╬пЁ п╢п╬ vy_wm, пЁп╩п╬п╠п╟п╩я▄п╫п╬пЁп╬ п╪п╣п╫я▌ п╧ я┤п╣я─пЁп╦ app-п╨п╬п╪п╟п╫п╢; п╫п╟п╢п╟я■ я│п╦я│я┌п╣п╪п╫п╬п╪я┐ host-я┐ read-only я√п╫п╢п╣п╨я│ п╡п╦п╠п╬я─я┐ п╢п╦я│п╨п╟.
-5. **vy_install_view.pas** Б─■ п╢п╬п╢п╟я┌п╨п╬п╡п╣ evidence-view п╢п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ п©п╬п╡п╫п╬пЁп╬ п©п╣я─п╣п╩я√п╨я┐ п╢п╬п╨п╟п╥я√п╡, я└п╬п╨я┐я│я┐ п╧ я┤п╟я│я┌п╨п╬п╡п╬пЁп╬ п╪п╟п╩я▌п╡п╟п╫п╫я▐; п╫п╣ я│я┌п╡п╬я─я▌я■ п╡п╩п╟я│п╫п╬пЁп╬ renderer.
-6. **vy_install_selftest.lpr** Б─■ п╬п╠'я■п╢п╫п╟п╫п╦п╧ selftest я√ replay synthetic fixtures; п╫п╣ я■ production entrypoint п▓п╦я┬п╫я√ я┌п╟ п╫п╣ я│я┌п╡п╬я─я▌я■ п╡п╩п╟я│п╫п╬пЁп╬ event loop.
+1. **vy_install.pas** - чиста модель крок╕в ╕ normalized evidence state; не чита╓ JSON, не в╕дкрива╓ пристро╖, не хешу╓ план ╕ не запуска╓ backend.
+2. **vy_install_hw.pas** - типи THwSnapshot/THwDisk ╕ абстрактний THwProvider; TStaticHwProvider використову╓ться лише для синтетичних тест╕в. Production provider належить system host-у й поверта╓ вже нормал╕зован╕ дан╕.
+3. **vy_install_dlg.pas** - InstallerBuildStep заповню╓ TDialog на кожному кроц╕; показу╓ source/reason, стор╕нки диск╕в ╕ гейт точно обрано╖ ц╕л╕.
+4. **vy_install_shell.pas** - п╕д'╓дну╓ д╕алог до vy_wm, глобального меню й черги app-команд; нада╓ системному host-у read-only ╕ндекс вибору диска.
+5. **vy_install_view.pas** - додаткове evidence-view для перев╕рки повного перел╕ку доказ╕в, фокусу й часткового малювання; не створю╓ власного renderer.
+6. **vy_install_selftest.lpr** - об'╓днаний selftest ╕ replay synthetic fixtures; не ╓ production entrypoint Вишн╕ та не створю╓ власного event loop.
 
-п║п╦я│я┌п╣п╪п╫п╟ п╬п╠п╬п╩п╬п╫п╨п╟ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╩п╟я│п╫п╦п╨п╬п╪ lifecycle я√ event loop. System host п©п╣я─п╣п╢ Attach п©п╣я─п╣п╢п╟я■ п╡п╩п╟я│п╫п╦п╧ THwProvider я┤п╣я─п╣п╥ InstallerShellSetHardwareFromProvider; п╪п╬п╢я┐п╩я▄ п╥я┤п╦я┌я┐я■ п╬п╢п╦п╫ THwSnapshot я√ п╫п╣ п╡п╬п╩п╬п╢я√я■ provider-п╬п╪. Shell entrypoints Б─■ Attach, Refresh, SetEvidence, UpdateHardware, SetHardwareFromProvider, SelectedDiskIndex, DispatchAppCommand, ConsumeDialogResult, Detach Б─■ п╡п╦п╨п╩п╦п╨п╟я▌я┌я▄я│я▐ я│п╦я│я┌п╣п╪п╫п╦п╪ host-п╬п╪. п║п╟п╪ я└п╟п╨я┌ я√я│п╫я┐п╡п╟п╫п╫я▐ entrypoints я┴п╣ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄, я┴п╬ lifecycle я√п╫я┌п╣пЁя─п╬п╡п╟п╫п╦п╧ я┐ п╨п╬п╤п╣п╫ production app launch; я├п╣ п╬п╨я─п╣п╪п╦п╧ п©я┐п╫п╨я┌ п©я─п╦п╧п╪п╟п╫п╫я▐ я┌п╟ п©п╦я┌п╟п╫п╫я▐ п╡п╩п╟я│п╫п╦п╨я┐ п╡ я─п╬п╥п╢я√п╩я√ 9.
+Системна оболонка лиша╓ться власником lifecycle ╕ event loop. System host перед Attach переда╓ власний THwProvider через InstallerShellSetHardwareFromProvider; модуль зчиту╓ один THwSnapshot ╕ не волод╕╓ provider-ом. Shell entrypoints - Attach, Refresh, SetEvidence, UpdateHardware, SetHardwareFromProvider, SelectedDiskIndex, DispatchAppCommand, ConsumeDialogResult, Detach - викликаються системним host-ом. Сам факт ╕снування entrypoints ще не доводить, що lifecycle ╕нтегрований у кожен production app launch; це окремий пункт приймання та питання власнику в розд╕л╕ 9.
 
-## 3. п⌠п╩п╬п╠п╟п╩я▄п╫п╣ п╪п╣п╫я▌ я┌п╟ я│п╨п╬я─п╬я┤п╣п╫п╫я▐
+## 3. Глобальне меню та скорочення
 
-п├п╫я│я┌п╟п╩я▐я┌п╬я─ п╬пЁп╬п╩п╬я┬я┐я■ п©'я▐я┌я▄ я│п╣п╪п╟п╫я┌п╦я┤п╫п╦я┘ п╨п╬п╪п╟п╫п╢:
+╤нсталятор оголошу╓ п'ять семантичних команд:
 
-| Command ID | п²п╟п╥п╡п╟ | п■п╬я│я┌я┐п©п╫я√я│я┌я▄ |
+| Command ID | Назва | Доступн╕сть |
 | --- | --- | --- |
-| installer.back | п²п╟п╥п╟п╢ | я▐п╨я┴п╬ я√я│п╫я┐я■ п©п╬п©п╣я─п╣п╢п╫я√п╧ п╨я─п╬п╨ |
-| installer.next | п■п╟п╩я√ | я▐п╨я┴п╬ п╡п╦п╨п╬п╫п╟п╫я√ п©п╣я─п╣п╢я┐п╪п╬п╡п╦ п©п╬я┌п╬я┤п╫п╬пЁп╬ п╨я─п╬п╨я┐ |
-| installer.cancel | п║п╨п╟я│я┐п╡п╟я┌п╦ | п╢п╬ п╥п╟п╡п╣я─я┬п╣п╫п╫я▐ я│п╣п╟п╫я│я┐ |
-| installer.preview | п÷п╬п©п╣я─п╣п╢п╫я√п╧ п©п╣я─п╣пЁп╩я▐п╢ | п╨п╬п╩п╦ п╫п╟я▐п╡п╫п╦п╧ report п╢п╩я▐ п©п╬п╨п╟п╥я┐ |
-| installer.journal | п√я┐я─п╫п╟п╩ | п╨п╬п╩п╦ backend п©п╬п╡я√п╢п╬п╪п╦п╡ п©я─п╬ п╫п╟я▐п╡п╫я√я│я┌я▄ п╤я┐я─п╫п╟п╩я┐ |
+| installer.back | Назад | якщо ╕сну╓ попередн╕й крок |
+| installer.next | Дал╕ | якщо виконан╕ передумови поточного кроку |
+| installer.cancel | Скасувати | до завершення сеансу |
+| installer.preview | Попередн╕й перегляд | коли наявний report для показу |
+| installer.journal | Журнал | коли backend пов╕домив про наявн╕сть журналу |
 
-App-owned command IDs я─п╬п╥п╪я√я┴я┐я▌я┌я▄я│я▐ я┐ п╡п╦п╢я√п╩п╣п╫п╬п╪я┐ п╢я√п╟п©п╟п╥п╬п╫я√ CmdAppBase + 24 + Ord(Command), п©я┐п╫п╨я┌п╟п╪п╦ п╪п╣п╫я▌ п╨п╣я─я┐я■ WmAppReplaceMenu, п╟ п╬п╠я─п╟п╫п╟ п╨п╬п╪п╟п╫п╢п╟ п╢п╬я│я┌п╟п╡п╩я▐я■я┌я▄я│я▐ я┤п╣я─п╣п╥ WmPostAppCmd / WmTakeAppCmd я√ InstallerShellDispatchAppCommand. п п╫п╬п©п╨п╦ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ п╢я√п╟п╩п╬пЁя┐ п©п╬п╡п╣я─я┌п╟я▌я┌я▄ я┌п╬п╧ я│п╟п╪п╦п╧ command ID.
+App-owned command IDs розм╕щуються у вид╕леному д╕апазон╕ CmdAppBase + 24 + Ord(Command), пунктами меню керу╓ WmAppReplaceMenu, а обрана команда доставля╓ться через WmPostAppCmd / WmTakeAppCmd ╕ InstallerShellDispatchAppCommand. Кнопки системного д╕алогу повертають той самий command ID.
 
-п▓я√п╢п©п╬п╡я√п╢п╫п╬ п╢п╬ ADR 0013 **п©я─п╬пЁя─п╟п╪п╟ п╥п╟я▐п╡п╩я▐я■ п╨п╬п╪п╟п╫п╢я┐, п╟ п╫п╣ п╨п╩п╟п╡я√я┬я┐**. п╕п╣п╧ п╪п╬п╢я┐п╩я▄ п╫п╣ п©я─п╦п╥п╫п╟я┤п╟я■ Alt+B/N/C/P/J, п╫п╣ п╢п╬п╢п╟я■ п╡п╩п╟я│п╫п╦п╧ key parser я√ п╫п╣ п©п╣я─п╣я┘п╬п©п╩я▌я■ пЁп╩п╬п╠п╟п╩я▄п╫я√ shortcuts. п÷я√п╢п╨п╟п╥п╨п╦ я┌п╟ я│п╦я│я┌п╣п╪п╫я√ я│п╨п╬я─п╬я┤п╣п╫п╫я▐ п╫п╟п╩п╣п╤п╟я┌я▄ п▓п╦я┬п╫я√. п²п╣п╢п╬я│я┌я┐п©п╫я√ п©я┐п╫п╨я┌п╦ п╪п╣п╫я▌ п╪п╟я▌я┌я▄ п╥п╫п╟я┤п╣п╫п╫я▐ MiDisabled; п╨п╬я─п╬я┌п╨п╟ п©я─п╦я┤п╦п╫п╟ п©п╣я─п╣п╢п╟я■я┌я▄я│я▐ п╡ Hint (п╢п╬ 31 п╠п╟п╧я┌п╟), п©п╬п╡п╫п╟ п©я─п╦я┤п╦п╫п╟ п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐ п╡ п╢я√п╟п╩п╬п╥я√; п╨п╫п╬п©п╨п╦ п╫п╣п╢п╬я│я┌я┐п©п╫п╬я≈ п╢я√я≈ п╫п╣ п╢п╬п╢п╟я▌я┌я▄я│я▐ п╢п╬ п╢я√п╟п╩п╬пЁя┐.
+В╕дпов╕дно до ADR 0013 **програма заявля╓ команду, а не клав╕шу**. Цей модуль не признача╓ Alt+B/N/C/P/J, не дода╓ власний key parser ╕ не перехоплю╓ глобальн╕ shortcuts. П╕дказки та системн╕ скорочення належать Вишн╕. Недоступн╕ пункти меню мають значення MiDisabled; коротка причина переда╓ться в Hint (до 31 байта), повна причина показу╓ться в д╕алоз╕; кнопки недоступно╖ д╕╖ не додаються до д╕алогу.
 
-п п╩п╟п╡я√п╟я┌я┐я─п╟/п╪п╦я┬п╟ п╫п╟п╩п╣п╤п╟я┌я▄ vy_ctrl: Tab/Shift+Tab п©п╣я─п╣п╪я√я┴я┐я■ я└п╬п╨я┐я│, Enter п╟п╨я┌п╦п╡я┐я■ я│я└п╬п╨я┐я│п╬п╡п╟п╫я┐ п╨п╫п╬п©п╨я┐, Esc п╡п╦п╨п╩п╦п╨п╟я■ я┌я┐ я│п╟п╪я┐ п╨п╬п╪п╟п╫п╢я┐ Cancel, я┴п╬ п╧ пЁп╩п╬п╠п╟п╩я▄п╫п╣ п╪п╣п╫я▌, п╪п╦я┬п╟ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ я│п╦я│я┌п╣п╪п╫п╦п╧ DlgClick.
+Клав╕атура/миша належать vy_ctrl: Tab/Shift+Tab перем╕щу╓ фокус, Enter активу╓ сфокусовану кнопку, Esc виклика╓ ту саму команду Cancel, що й глобальне меню, миша використову╓ системний DlgClick.
 
 ## 4. Hardware-first evidence gate
 
-пёя│я√ я│я┌п╟п╫п╦ п╫п╟п╢я┘п╬п╢я▐я┌я▄ п╢п╬ FPC я▐п╨ я┐п╤п╣ п╫п╬я─п╪п╟п╩я√п╥п╬п╡п╟п╫п╦п╧ TInstallerEvidence. п÷п╟я│п╨п╟п╩я▄ п╫п╣ я┤п╦я┌п╟я■ evidence.json я┤п╦ JSON Schema я┌п╟ п╫п╣ п╢я┐п╠п╩я▌я■ п╡п╟п╩я√п╢п╟я┌п╬я─п╦.
+Ус╕ стани надходять до FPC як уже нормал╕зований TInstallerEvidence. Паскаль не чита╓ evidence.json чи JSON Schema та не дублю╓ вал╕датори.
 
-| Gate | п■п╤п╣я─п╣п╩п╬ | пёп╪п╬п╡п╟ |
+| Gate | Джерело | Умова |
 | --- | --- | --- |
-| Report present/fresh | wsm_hwcheck / preflight | report п╫п╟я▐п╡п╫п╦п╧ я√ п©п╬п╥п╫п╟я┤п╣п╫п╦п╧ п©я─п╦п╢п╟я┌п╫п╦п╪/я│п╡я√п╤п╦п╪ |
-| Evidence bundle | wsm_install.profile | wsm-profile-evidence/2 п╡п╟п╩я√п╢п╬п╡п╟п╫п╦п╧; source/artifact digests п©п╣я─п╣п╡я√я─п╣п╫п╬ |
-| Strict profile match | wsm_install.profile_match | п╬п╢п╦п╫ strict match я┐ matched, п╠п╣п╥ ambiguous/skipped п╟п╩я▄я┌п╣я─п╫п╟я┌п╦п╡ |
-| Target identity | THwSnapshot + wsm_install.disk_identity | п╬п╠я─п╟п╫п╦п╧ я√п╫п╢п╣п╨я│ я┐п╨п╟п╥я┐я■ п╫п╟ п╫п╣п╥п╫я√п╪п╫п╦п╧ п╢п╦я│п╨ я√п╥ IdentityEvaluated=True я┌п╟ IdentityMatched=True; backend п©я√п╢я┌п╡п╣я─п╢п╦п╡ я├я▌ я│п╟п╪я┐ я├я√п╩я▄ |
-| Plan preview | wsm_install.partition / plan | typed plan п╢п╬я│я┌я┐п©п╫п╦п╧ я▐п╨ п╢п╟п╫я√ |
-| Consent metadata | wsm_install.plan_digest / consent | plan_digest, step_index, step_digest я√ purpose п╡п╤п╣ я│я└п╬я─п╪п╬п╡п╟п╫я√ backend-п╬п╪ |
+| Report present/fresh | wsm_hwcheck / preflight | report наявний ╕ позначений придатним/св╕жим |
+| Evidence bundle | wsm_install.profile | wsm-profile-evidence/2 вал╕дований; source/artifact digests перев╕рено |
+| Strict profile match | wsm_install.profile_match | один strict match у matched, без ambiguous/skipped альтернатив |
+| Target identity | THwSnapshot + wsm_install.disk_identity | обраний ╕ндекс указу╓ на незн╕мний диск ╕з IdentityEvaluated=True та IdentityMatched=True; backend п╕дтвердив цю саму ц╕ль |
+| Plan preview | wsm_install.partition / plan | typed plan доступний як дан╕ |
+| Consent metadata | wsm_install.plan_digest / consent | plan_digest, step_index, step_digest ╕ purpose вже сформован╕ backend-ом |
 
-п▓я√п╢я│я┐я┌п╫я√п╧/п╥п╟я│я┌п╟я─я√п╩п╦п╧ report п╠п╩п╬п╨я┐я■ п©п╣я─п╣я┘я√п╢ п╢п╬ п©я─п╬я└я√п╩я▌. п▓я√п╢я│я┐я┌п╫я√п╧ п©я─п╬я└я√п╩я▄, п╡я√п╢я│я┐я┌п╫я√ п╢п╬п╨п╟п╥п╦, п╫п╣п╡п╟п╩я√п╢п╫п╦п╧ bundle, unmatched п╟п╠п╬ ambiguous match п╡п╦п╪п╦п╨п╟я▌я┌я▄ б╚п■п╟п╩я√б╩ п╫п╟ п╨я─п╬я├я√ п©я─п╬я└я√п╩я▌; п╨п╬я─п╦я│я┌я┐п╡п╟я┤ п╠п╟я┤п╦я┌я▄ п©я─п╦я┤п╦п╫я┐ п╧ п╪п╬п╤п╣ п╬п╨я─п╣п╪п╬ п╡я√п╢п╨я─п╦я┌п╦ read-only preview. п▓п╟п╩я√п╢п╫я√я│я┌я▄ evidence bundle я│п╟п╪п╟ п©п╬ я│п╬п╠я√ **п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄** п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ п©п╬я┌п╬я┤п╫я√п╧ п╪п╟я┬п╦п╫я√.
+В╕дсутн╕й/застар╕лий report блоку╓ перех╕д до проф╕лю. В╕дсутн╕й проф╕ль, в╕дсутн╕ докази, невал╕дний bundle, unmatched або ambiguous match вимикають ~Дал╕~ на кроц╕ проф╕лю; користувач бачить причину й може окремо в╕дкрити read-only preview. Вал╕дн╕сть evidence bundle сама по соб╕ **не доводить** в╕дпов╕дн╕сть поточн╕й машин╕.
 
-пё THwSnapshot п╫п╣п╪п╟я■ п╥п╫п╟я┤п╣п╫п╫я▐ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ б╚passб╩: SelectedDiskIndex = -1 п╬п╥п╫п╟я┤п╟я■, я┴п╬ я├я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬; IdentityEvaluated=False п╬п╥п╫п╟я┤п╟я■ б╚п╫п╣ п╬я├я√п╫п╣п╫п╬б╩; п╩п╦я┬п╣ п╬п╨я─п╣п╪я√ true п╢п╩я▐ Evaluated я√ Matched п╢п╬п©я┐я│п╨п╟я▌я┌я▄ я┌п╬я┤п╫я┐ я├я√п╩я▄. п▓п╦п╠я─п╟п╫п╦п╧ я√п╫п╢п╣п╨я│ п╬я┌я─п╦п╪я┐я■я┌я▄я│я▐ я│п╦я│я┌п╣п╪п╫п╦п╪ host-п╬п╪ я┤п╣я─п╣п╥ InstallerShellSelectedDiskIndex, п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ disk_identity.py, п╟ п©п╬я┌я√п╪ п©п╬п╡п╣я─я┌п╟я■я┌я▄я│я▐ я┤п╣я─п╣п╥ InstallerShellUpdateHardware я√ InstallerShellSetEvidence. Shell п©п╬п╡я┌п╬я─п╫п╬ п╥п╟я│я┌п╬я│п╬п╡я┐я■ hardware gate п©я√п╢ я┤п╟я│ dispatch б╚п■п╟п╩я√б╩, я┌п╬п╪я┐ п©я─я▐п╪п╣ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╥ я│п╦я│я┌п╣п╪п╫п╬я≈ я┤п╣я─пЁп╦ п╫п╣ п╪п╬п╤п╣ п╬п╠я√п╧я┌п╦ п╠п╩п╬п╨я┐п╡п╟п╫п╫я▐ п╢я√п╟п╩п╬пЁя┐.
+У THwSnapshot нема╓ значення за замовчуванням ~pass~: SelectedDiskIndex = -1 означа╓, що ц╕ль не обрано; IdentityEvaluated=False означа╓ ~не оц╕нено~; лише окрем╕ true для Evaluated ╕ Matched допускають точну ц╕ль. Вибраний ╕ндекс отриму╓ться системним host-ом через InstallerShellSelectedDiskIndex, перев╕ря╓ться disk_identity.py, а пот╕м поверта╓ться через InstallerShellUpdateHardware ╕ InstallerShellSetEvidence. Shell повторно застосову╓ hardware gate п╕д час dispatch ~Дал╕~, тому пряме пов╕домлення з системно╖ черги не може об╕йти блокування д╕алогу.
 
-п²п╟ п╡я│я√я┘ п╣п╨я─п╟п╫п╟я┘ п╬п╨я─п╣п╪п╬ п╡я√п╢п╬п╠я─п╟п╤п╟я▌я┌я▄я│я▐:
-- п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫я√ я└я┐п╫п╨я├я√я≈;
-- п╡я√п╢п╬п╪я√ п╬п╠п╪п╣п╤п╣п╫п╫я▐;
-- п╫п╣ п╬я├я√п╫я▌п╡п╟п╩п╬я│я▐.
+На вс╕х екранах окремо в╕дображаються:
+- п╕дтверджен╕ функц╕╖;
+- в╕дом╕ обмеження;
+- не оц╕нювалося.
 
-п╕я√ п╨п╟я┌п╣пЁп╬я─я√я≈ п╫п╣ п╥п╡п╬п╢я▐я┌я▄я│я▐ п╢п╬ п╬п╢п╫п╬пЁп╬ compatibility score. Inventory discovery, PCI/USB ID п╟п╠п╬ driver binding п╫п╣ я┌я─п╟п╨я┌я┐я▌я┌я▄я│я▐ я▐п╨ я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫п╦п╧ pass.
+Ц╕ категор╕╖ не зводяться до одного compatibility score. Inventory discovery, PCI/USB ID або driver binding не трактуються як функц╕ональний pass.
 
-## 5. Read-only plan я√ consent metadata
+## 5. Read-only plan ╕ consent metadata
 
-FPC view п©п╬п╨п╟п╥я┐я■ я┌п╬я┤п╫я√ п╥п╫п╟я┤п╣п╫п╫я▐, п©п╣я─п╣п╢п╟п╫я√ backend-п╬п╪:
+FPC view показу╓ точн╕ значення, передан╕ backend-ом:
 
-- report ID я√ schema version;
-- profile slug, vendor/model, source digest я√ strict match details;
-- п╡я√п╢п╠п╦я┌п╬п╨ п©п╩п╟п╫я┐;
-- я√п╫п╢п╣п╨я│ п╨я─п╬п╨я┐ п╥пЁп╬п╢п╦, п╧п╬пЁп╬ п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ я┌п╟ п╡я√п╢п╠п╦я┌п╬п╨.
+- report ID ╕ schema version;
+- profile slug, vendor/model, source digest ╕ strict match details;
+- в╕дбиток плану;
+- ╕ндекс кроку згоди, його призначення та в╕дбиток.
 
-п÷п╟я│п╨п╟п╩я▄ п╫п╣ п╬п╠я┤п╦я│п╩я▌я■ SHA-256, п╫п╣ я│я┌п╡п╬я─я▌я■ ConsentGrant, п╫п╣ п╥п╪я√п╫я▌я■ п©п╩п╟п╫ я√ п╫п╣ п©я─п╦п╧п╪п╟я■ я─я√я┬п╣п╫п╫я▐ п©я─п╬ п╥пЁп╬п╢я┐. п п╟п╫п╬п╫я√я┤п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╥пЁп╬п╢п╦ п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ я┐ wsm_install.consent: plan_digest, step_index я√ step_digest п©я─п╦п╡'я▐п╥я┐я▌я┌я▄ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╢п╬ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ п╨я─п╬п╨я┐.
+Паскаль не обчислю╓ SHA-256, не створю╓ ConsentGrant, не зм╕ню╓ план ╕ не прийма╓ р╕шення про згоду. Канон╕чна перев╕рка згоди залиша╓ться у wsm_install.consent: plan_digest, step_index ╕ step_digest прив'язують п╕дтвердження до конкретного кроку.
 
-Replay runner п╪п╟я■ я┤п╬я┌п╦я─п╦ п╡п╠я┐п╢п╬п╡п╟п╫я√ я│п╦п╫я┌п╣я┌п╦я┤п╫я√ я│я├п╣п╫п╟я─я√я≈ (`no-profile`, `verified-profile`, `no-report`, `disk-mismatch`) я√ я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ я│п©п╦я│п╬п╨ п©п╬п╢я√п╧ я┐ п©п╟п╪'я▐я┌я√. п▓я√п╫ п╫п╣ я┤п╦я┌п╟я■ fixture-я└п╟п╧п╩я√п╡, п©я─п╦я│я┌я─п╬я≈п╡ я√ п╫п╣ п╥п╟п©п╦я│я┐я■ append-only backend journal. п║п©я─п╟п╡п╤п╫я√п╧ journal Б─■ я┌я√п╩я▄п╨п╦ wsm_install/journal.py я√п╥ O_APPEND я┌п╟ fsync.
+Replay runner ма╓ чотири вбудован╕ синтетичн╕ сценар╕╖ (`no-profile`, `verified-profile`, `no-report`, `disk-mismatch`) ╕ тимчасовий список под╕й у пам'ят╕. В╕н не чита╓ fixture-файл╕в, пристро╖в ╕ не запису╓ append-only backend journal. Справжн╕й journal - т╕льки wsm_install/journal.py ╕з O_APPEND та fsync.
 
-## 6. Backend я√ п╠п╣п╥п©п╣п╨п╟
+## 6. Backend ╕ безпека
 
-FPC я■ UI-п╪п╬п╢я┐п╩п╣п╪, п╫п╣ п╟я─п╠я√я┌я─п╬п╪ п╠п╣п╥п©п╣п╨п╦. п▓я√п╫ п╫п╣ п╢я┐п╠п╩я▌я■ п╧ п╫п╣ п©п╬я│п╩п╟п╠п╩я▌я■:
+FPC ╓ UI-модулем, не арб╕тром безпеки. В╕н не дублю╓ й не послаблю╓:
 
-- partition.py Б─■ п©п╩п╟п╫ я─п╬п╥п╠п╦я┌я┌я▐ я▐п╨ п╢п╟п╫я√;
-- install_steps.py Б─■ п╟п╠я│п╬п╩я▌я┌п╫я√ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╦ п╥ TRUSTED_TOOLS;
-- executor.py Б─■ п©п╬я┌п╬я┤п╫п╦п╧ preview-only executor; dry_run=False п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐;
-- disk_identity.py Б─■ п©п╬п╡я┌п╬я─п╫п╟ я√п╢п╣п╫я┌п╦я└я√п╨п╟я├я√я▐ я├я√п╩я√ п©п╣я─п╣п╢ п╪п╟п╧п╠я┐я┌п╫я▄п╬я▌ я─я┐п╧п╫я√п╡п╫п╬я▌ я└п╟п╥п╬я▌;
-- consent.py Б─■ п╥пЁп╬п╢п╟ п╫п╟ п╨я─п╬п╨ я√п╥ я┌п╬я┤п╫п╦п╪п╦ digest;
-- journal.py Б─■ append-only п╤я┐я─п╫п╟п╩ п╥ fsync;
-- verify.py Б─■ read-only п©п╣я─п╣п╡я√я─п╨п╟ п©п╬я│я┌я┐п╪п╬п╡, unknown п╩п╦я┬п╟я■я┌я▄я│я▐ unverified.
+- partition.py - план розбиття як дан╕;
+- install_steps.py - абсолютн╕ ╕нструменти з TRUSTED_TOOLS;
+- executor.py - поточний preview-only executor; dry_run=False в╕дхиля╓ться;
+- disk_identity.py - повторна ╕дентиф╕кац╕я ц╕л╕ перед майбутньою руйн╕вною фазою;
+- consent.py - згода на крок ╕з точними digest;
+- journal.py - append-only журнал з fsync;
+- verify.py - read-only перев╕рка постумов, unknown лиша╓ться unverified.
 
-пё п╪п╬п╢п╣п╩я√ п╫п╣п╪п╟я■ APPLY-п╨п╬п╪п╟п╫п╢п╦; PreviewOnly п╥п╟п╡п╤п╢п╦ True. п²п╟п╡я√я┌я▄ exact evidence/profile match я√ п╡п╟п╩я√п╢п╫п╦п╧ plan п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я▌я┌я▄ я┬п╩я▐я┘ п╢п╬ APPLY, п╢п╬п╨п╦ я┤п╦п╫п╫п╦п╧ backend preview-only. п╕п╣п╧ PR п╫п╣ п╡п╦п╨п╬п╫я┐я■ repartition, formatting, guix system init я√ п╫п╣ я┌п╬я─п╨п╟я■я┌я▄я│я▐ я└я√п╥п╦я┤п╫п╦я┘ п╢п╦я│п╨я√п╡.
+У модел╕ нема╓ APPLY-команди; PreviewOnly завжди True. Нав╕ть exact evidence/profile match ╕ вал╕дний plan не в╕дкривають шлях до APPLY, доки чинний backend preview-only. Цей PR не викону╓ repartition, formatting, guix system init ╕ не торка╓ться ф╕зичних диск╕в.
 
-## 7. FPC я┌п╟ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟п╩я▄п╫п╟ п╪п╣п╤п╟
+## 7. FPC та ╕нструментальна межа
 
-FPC trunk 3.3.1 п╥п╟п╨я─я√п©п╩п╣п╫п╦п╧ п©п╟п╨п╣я┌п╬п╪ wsm/packages/fpc-trunk.scm. п²п╟я▐п╡п╫п╣ я│п╣я─п╣п╢п╬п╡п╦я┴п╣ п╬п╠п╬п╩п╬п╫п╨п╦ п╡ я√п╫я┬п╦я┘ я│я├п╣п╫п╟я─я√я▐я┘ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ FPC 3.2.2; я├п╣п╧ ADR п╫п╣ п╥п╪я√п╫я▌я■ я│п╦я│я┌п╣п╪п╫п╦п╧ compiler package, Guix workflow, substitutes п╟п╠п╬ package archives.
+FPC trunk 3.3.1 закр╕плений пакетом wsm/packages/fpc-trunk.scm. Наявне середовище оболонки в ╕нших сценар╕ях використову╓ FPC 3.2.2; цей ADR не зм╕ню╓ системний compiler package, Guix workflow, substitutes або package archives.
 
-пё ui/Makefile я■ п╥п╡п╦я┤п╟п╧п╫п╦п╧ selftest п╢п╩я▐ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ FPC я┌п╟ п╬п╨я─п╣п╪п╦п╧ target installer-selftest-331. п▓я√п╫ п╡п╦п╪п╟пЁп╟я■ я┌п╬я┤п╫я┐ п╡п╣я─я│я√я▌ FPC 3.3.1, п╨п╬п╪п©я√п╩я▌я■ п╡ я√п╥п╬п╩я▄п╬п╡п╟п╫п╦п╧ PPU-п╨п╟я┌п╟п╩п╬пЁ UI core (vyshnia_m0.lpr), installer runner я√ self-tests, п╟ п©п╬я┌я√п╪ п╥п╟п©я┐я│п╨п╟я■ я≈я┘ я┌п╟ я┤п╬я┌п╦я─п╦ п╡п╠я┐п╢п╬п╡п╟п╫я√ replay-я│я├п╣п╫п╟я─я√я≈. UI-core workflow п╠я┐п╢я┐я■ FPC п╥ pinned Guix-я─п╣я├п╣п©я┌п╟ wsm/packages/fpc-trunk.scm я┤п╣я─п╣п╥ locked channels.lock.scm; я├п╣п╧ job я■ п╬п╨я─п╣п╪п╦п╪ п╡я√п╢ п╥п╡п╦я┤п╟п╧п╫п╬пЁп╬ FPC 3.2.2 build я√ п╫п╣ п╥п╪я√п╫я▌я■ я│п╦я│я┌п╣п╪п╫п╦п╧ Guix package. п≥п╬пЁп╬ я┐я│п©я√я┘ п╪п╟я■ п╠я┐я┌п╦ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╦п╧ exact-head CI run.
+У ui/Makefile ╓ звичайний selftest для системного FPC та окремий target installer-selftest-331. В╕н вимага╓ точну верс╕ю FPC 3.3.1, комп╕лю╓ в ╕зольований PPU-каталог UI core (vyshnia_m0.lpr), installer runner ╕ self-tests, а пот╕м запуска╓ ╖х та чотири вбудован╕ replay-сценар╕╖. UI-core workflow буду╓ FPC з pinned Guix-рецепта wsm/packages/fpc-trunk.scm через locked channels.lock.scm; цей job ╓ окремим в╕д звичайного FPC 3.2.2 build ╕ не зм╕ню╓ системний Guix package. Його усп╕х ма╓ бути п╕дтверджений exact-head CI run.
 
-## 8. п▓я√п╢п╫п╬я┬п╣п╫п╫я▐ п╢п╬ ADR 0016 я┌п╟ я┌я─я▄п╬я┘ frontend-я√п╡
+## 8. В╕дношення до ADR 0016 та трьох frontend-╕в
 
-ADR 0016 п©я─п╬п©п╬п╫я┐я■ п©я─п╬пЁя─п╟п╪п╦ п▓п╦я┬п╫я√ я▐п╨ WASM-п╪п╬п╢я┐п╩я√ п╥ Toolbox imports; п©п╬я┌п╬я┤п╫п╦п╧ я√п╫я│я┌п╟п╩я▐я┌п╬я─ я─п╣п╟п╩я√п╥п╬п╡п╟п╫п╦п╧ я▐п╨ native FPC unit, я┴п╬ п╠п╣п╥п©п╬я│п╣я─п╣п╢п╫я▄п╬ п╡п╦п╨п╩п╦п╨п╟я■ п╡п╫я┐я┌я─я√я┬п╫я√ п╪п╬п╢я┐п╩я√. п╖п╦ я■ п╡я√п╫ п╥п╟я┌п╡п╣я─п╢п╤п╣п╫п╦п╪ built-in/native system module exception, я┤п╦ п╪п╟я■ п╠я┐я┌п╦ я┐п╥пЁп╬п╢п╤п╣п╫п╦п╧ я√п╥ п╪п╟п╧п╠я┐я┌п╫я√п╪ WASM runtime Б─■ я─я√я┬п╣п╫п╫я▐ п╡п╩п╟я│п╫п╦п╨п╟. п╕п╣п╧ ADR п╫п╣ п╡п╦п╫п╟я┘п╬п╢п╦я┌я▄ ABI, bridge, transport я┤п╦ adapter п╢п╩я▐ я┐п╥пЁп╬п╢п╤п╣п╫п╫я▐.
+ADR 0016 пропону╓ програми Вишн╕ як WASM-модул╕ з Toolbox imports; поточний ╕нсталятор реал╕зований як native FPC unit, що безпосередньо виклика╓ внутр╕шн╕ модул╕. Чи ╓ в╕н затвердженим built-in/native system module exception, чи ма╓ бути узгоджений ╕з майбутн╕м WASM runtime - р╕шення власника. Цей ADR не винаходить ABI, bridge, transport чи adapter для узгодження.
 
-п╕п╣п╧ п╪п╬п╢я┐п╩я▄ п╫п╣ я│п╨п╟я│п╬п╡я┐я■ п╧ п╫п╣ п╥п╟п╪я√п╫я▌я■ CLI, TUI я┌п╟ Calamares, п╡п╦п╥п╫п╟я┤п╣п╫я√ #10. п╖п╦ я■ п╪п╬п╢я┐п╩я▄ п▓п╦я┬п╫я√ п╢п╬п╢п╟я┌п╨п╬п╡п╦п╪ desktop-я┬п╩я▐я┘п╬п╪, я┤п╦ я┤п╟я│я┌п╦п╫п╬я▌ п╬п╢п╫п╬пЁп╬ п╥ я┌я─я▄п╬я┘ frontend-я√п╡, п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╦п╪ я─я√я┬п╣п╫п╫я▐п╪ п╡п╩п╟я│п╫п╦п╨п╟.
+Цей модуль не скасову╓ й не зам╕ню╓ CLI, TUI та Calamares, визначен╕ #10. Чи ╓ модуль Вишн╕ додатковим desktop-шляхом, чи частиною одного з трьох frontend-╕в, залиша╓ться окремим р╕шенням власника.
 
-## 9. п²п╟я│п╩я√п╢п╨п╦, я─я√п╡п╣п╫я▄ п╢п╬п╨п╟п╥я┐ я┌п╟ п©п╦я┌п╟п╫п╫я▐ п╡п╩п╟я│п╫п╦п╨я┐
+## 9. Насл╕дки, р╕вень доказу та питання власнику
 
-**п²п╟п©п╦я│п╟п╫п╬:** п╪п╬п╢п╣п╩я▄ п╨я─п╬п╨я√п╡/evidence, provider boundary, п╨я─п╬п╨п╬п╡п╦п╧ TDialog builder я┤п╣я─п╣п╥ vy_ctrl, я│п╦я│я┌п╣п╪п╫п╟ п╬п╠п╬п╩п╬п╫п╨п╟ я┤п╣я─п╣п╥ vy_wm, app-menu commands я√п╥ п©я─п╦я┤п╦п╫п╟п╪п╦ disabled state, п╡п╦п╠я√я─ я├я√п╩я√ п╥ backend revalidation, selftest я√ п╡п╠я┐п╢п╬п╡п╟п╫я√ replay я│я├п╣п╫п╟я─я√я≈ п╠п╣п╥ я└п╟п╧п╩п╬п╡п╬пЁп╬ I/O.
+**Написано:** модель крок╕в/evidence, provider boundary, кроковий TDialog builder через vy_ctrl, системна оболонка через vy_wm, app-menu commands ╕з причинами disabled state, виб╕р ц╕л╕ з backend revalidation, selftest ╕ вбудован╕ replay сценар╕╖ без файлового I/O.
 
-**п÷п╣я─п╣п╡я√я─п╣п╫п╬:** п╩п╦я┬п╣ я┌я√ я─я√п╡п╫я√, я▐п╨я√ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫я√ я└п╟п╨я┌п╦я┤п╫п╦п╪ CI/log я┤п╦ п╩п╬п╨п╟п╩я▄п╫п╦п╪ п╥п╟п©я┐я│п╨п╬п╪. п²п╟я▐п╡п╫я√я│я┌я▄ п╨п╬п╢я┐ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ п╨п╬п╪п©я√п╩я▐я├я√я▌. QEMU TCG/KVM, Guix evaluation я√ я└я√п╥п╦я┤п╫п╣ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ Б─■ п╬п╨я─п╣п╪я√ я─я√п╡п╫я√ п╢п╬п╨п╟п╥я┐.
+**Перев╕рено:** лише т╕ р╕вн╕, як╕ п╕дтверджен╕ фактичним CI/log чи локальним запуском. Наявн╕сть коду не доводить комп╕ляц╕ю. QEMU TCG/KVM, Guix evaluation ╕ ф╕зичне обладнання - окрем╕ р╕вн╕ доказу.
 
-**п÷п╦я┌п╟п╫п╫я▐ п╡п╩п╟я│п╫п╦п╨я┐:**
+**Питання власнику:**
 
-1. п╞п╨п╦п╧ я│п╦я│я┌п╣п╪п╫п╦п╧ host/lifecycle я┐ production session п╡п╬п╩п╬п╢я√я■ THwProvider, п©п╣я─п╣п╢п╟я■ п╥п╫я√п╪п╨п╦/п©п╣я─п╣п╡я√я─п╣п╫я√ я─п╣п╥я┐п╩я▄я┌п╟я┌п╦, п╡п╦п╨п╩п╦п╨п╟я■ InstallerShellAttach/Refresh/DispatchAppCommand/ConsumeDialogResult я√ п╥п╟п╠п╦я─п╟я■ preview/journal requests?
-2. п╖п╦ п╥п╟я┌п╡п╣я─п╢п╤я┐я■я┌я▄я│я▐ native FPC installer я▐п╨ built-in module exception п╢п╬ ADR 0016 п©я─п╬ WASM app modules?
-3. п╖п╦ п╢п╬я│я┌п╟я┌п╫я√п╧ current report freshness gate п╢п╩я▐ п╪п╟п╧п╠я┐я┌п╫я▄п╬я≈ я└я√п╥п╦я┤п╫п╬я≈ я√п╫я│я┌п╟п╩я▐я├я√я≈, я┤п╦ п©п╬я┌я─я√п╠п╫п╟ live-session envelope?
-4. п╞п╨я√ я─п╣п╟п╩я▄п╫я√ vendor/model evidence bundles п©п╣я─я┬п╦п╪п╦ п©я─п╬я┘п╬п╢я▐я┌я▄ native Linux functional acceptance?
-5. п╞п╨п╣ QEMU disposable-image acceptance п╪п╟я■ п╠я┐я┌п╦ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╪ п╢п╬ п╪п╟п╧п╠я┐я┌п╫я▄п╬пЁп╬ п╢п╬п╥п╡п╬п╩я┐ п╫п╟ APPLY?
-6. п╖п╦ п╪п╟я■ п╪п╬п╢я┐п╩я▄ п▓п╦я┬п╫я√ п╠я┐я┌п╦ п╢п╬п╢п╟я┌п╨п╬п╡п╦п╪ desktop-п©п╬я┌п╬п╨п╬п╪ я┤п╦ я√п╫я┌п╣пЁя─я┐п╡п╟я┌п╦я│я▐ п╡ п╬п╢п╦п╫ я√п╥ CLI/TUI/Calamares я┬п╩я▐я┘я√п╡ #10?
+1. Який системний host/lifecycle у production session волод╕╓ THwProvider, переда╓ зн╕мки/перев╕рен╕ результати, виклика╓ InstallerShellAttach/Refresh/DispatchAppCommand/ConsumeDialogResult ╕ забира╓ preview/journal requests?
+2. Чи затверджу╓ться native FPC installer як built-in module exception до ADR 0016 про WASM app modules?
+3. Чи достатн╕й current report freshness gate для майбутньо╖ ф╕зично╖ ╕нсталяц╕╖, чи потр╕бна live-session envelope?
+4. Як╕ реальн╕ vendor/model evidence bundles першими проходять native Linux functional acceptance?
+5. Яке QEMU disposable-image acceptance ма╓ бути обов'язковим до майбутнього дозволу на APPLY?
+6. Чи ма╓ модуль Вишн╕ бути додатковим desktop-потоком чи ╕нтегруватися в один ╕з CLI/TUI/Calamares шлях╕в #10?
 
