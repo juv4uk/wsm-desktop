@@ -27,13 +27,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Без apt: iconv і localedef — частина glibc, яка вже є на раннері.
+      # Якщо таблиць локалей немає, локаль просто пропускається (див. скрипт).
       - name: Таблиці локалей (для uk_UA.KOI8-U)
         run: |
-          if [ ! -d /usr/share/i18n/charmaps ]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq locales || true
+          if [ -d /usr/share/i18n/charmaps ]; then
+            ls /usr/share/i18n/charmaps/ | grep -i koi8 || echo 'таблиць KOI8-U у пакеті немає'
+          else
+            echo 'таблиць локалей немає — локаль пропущено, iconv працює'
           fi
-          ls /usr/share/i18n/charmaps/ 2>/dev/null | grep -i koi8 || echo 'таблиць KOI8-U у пакеті немає'
 
       - name: Перевірити розпізнавання KOI8-U
         run: sh scripts/koi8u-runtime.sh
