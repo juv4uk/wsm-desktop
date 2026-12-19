@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п÷я√п╨я│п╣п╩я▄п╫п╦п╧ я┬я─п╦я└я┌ б╚п▓п╦я┬п╫п╣п╡п╟б╩ (#948): я└п╬я─п╪п╟я┌, п©п╬п╡п╫п╬я┌п╟ п╟п╠п╣я┌п╨п╦, п╟п╨я┌я┐п╟п╩я▄п╫я√я│я┌я▄ пЁп╣п╫п╣я─п╟я├я√я≈;
-  я┤п╦я│я┌п╦п╧ FPC (п╥п╟п╪я√п╫я▌я■ tests/test_ui_font.py).
-  п≈п╟п©я┐я│п╨: font_selftest <п╨п╬я─я√п╫я▄ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌>
+  П╕ксельний шрифт "Вишнева" (#948): формат, повнота абетки, актуальн╕сть генерац╕╖;
+  чистий FPC (зам╕ню╓ tests/test_ui_font.py).
+  Запуск: font_selftest <кор╕нь репозитор╕ю>
 }
 program font_selftest;
 
@@ -80,7 +80,7 @@ begin
   G := FontParse(Body, E);
   Result := E <> '';
   if G <> nil then
-    Result := True;   { п╫п╣п╫я┐п╩я▄п╬п╡п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌ п©я─п╦ п©п╬п╪п╦п╩я├я√ Б─■ я┌п╣п╤ п©я─п╦п╡я√п╢ }
+    Result := True;   { ненульовий результат при помилц╕ - теж прив╕д }
 end;
 
 const
@@ -97,7 +97,7 @@ var
 begin
   Text := ReadAll(IncludeTrailingPathDelimiter(Root) + 'ui' + PathDelim + 'fonts' + PathDelim + 'vyshneva.txt');
   Glyphs := FontParse(Text, ParseErr);
-  Check('п╥пЁп╣п╫п╣я─п╬п╡п╟п╫п╦п╧ vy_fontdata.pas п╟п╨я┌я┐п╟п╩я▄п╫п╦п╧',
+  Check('згенерований vy_fontdata.pas актуальний',
         FontRender(Glyphs) = ReadAll(IncludeTrailingPathDelimiter(Root) + 'ui' + PathDelim + 'src' + PathDelim + 'vy_fontdata.pas'));
 
   Missing := 0;
@@ -106,16 +106,16 @@ begin
     if not Has(UkLower[I]) then Inc(Missing);
     if not Has(UkUpper[I]) then Inc(Missing);
   end;
-  Check('я┐я│я▐ я┐п╨я─п╟я≈п╫я│я▄п╨п╟ п╟п╠п╣я┌п╨п╟ я■ (33 п╪п╟п╩п╦я┘ я√ 33 п╡п╣п╩п╦п╨п╦я┘)', Missing = 0);
-  Check('п╟п©п╬я│я┌я─п╬я└ я┐ я┌я─я▄п╬я┘ п╫п╟п©п╦я│п╟п╫п╫я▐я┘', Has($27) and Has($2019) and Has($2BC));
+  Check('уся укра╖нська абетка ╓ (33 малих ╕ 33 великих)', Missing = 0);
+  Check('апостроф у трьох написаннях', Has($27) and Has($2019) and Has($2BC));
 
   Ok := Has($FFFD);
   for I := Ord('A') to Ord('Z') do Ok := Ok and Has(I) and Has(I + 32);
   for I := Ord('0') to Ord('9') do Ok := Ok and Has(I);
-  Check('п╩п╟я┌п╦п╫п╦я├я▐, я├п╦я└я─п╦ п╧ п╩я√я┌п╣я─п╟-п╥п╟п╪я√п╫п╟', Ok);
+  Check('латиниця, цифри й л╕тера-зам╕на', Ok);
   Ok := True;
   for I := $20 to $7E do Ok := Ok and Has(I);
-  Check('я┐п╡п╣я│я▄ п╢я─я┐п╨п╬п╡п╟п╫п╦п╧ ASCII я■ (IDE fp п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ п╡я│я√ п╥п╫п╟п╨п╦)', Ok);
+  Check('увесь друкований ASCII ╓ (IDE fp використову╓ вс╕ знаки)', Ok);
 
   Ok := True;
   for I := 0 to High(Glyphs) do
@@ -126,11 +126,11 @@ begin
     for J := 0 to FontCell - 1 do
     begin
       Rows := Rows or G.Data[J];
-      if (G.Data[J] and ((1 shl (8 - G.Width)) - 1)) <> 0 then Ok := False;   { п©я√п╨я│п╣п╩я▄ п╥п╟ я┬п╦я─п╦п╫п╬я▌ }
+      if (G.Data[J] and ((1 shl (8 - G.Width)) - 1)) <> 0 then Ok := False;   { п╕ксель за шириною }
     end;
     if (Rows = 0) or (G.Width > 8) then Ok := False;
   end;
-  Check('п╨п╬п╤п╫п╟ п╡п╦п╢п╦п╪п╟ п╩я√я┌п╣я─п╟ п╪п╟я■ п©я√п╨я│п╣п╩я√ п╧ п╡п╪я√я┴я┐я■я┌я▄я│я▐ п╡ п╨п╬п╪я√я─п╨я┐', Ok);
+  Check('кожна видима л╕тера ма╓ п╕ксел╕ й вм╕щу╓ться в ком╕рку', Ok);
 
   Distinct := True;
   for I := 0 to 32 do
@@ -140,28 +140,28 @@ begin
   for I := 0 to 65 do
     for J := I + 1 to 65 do
       if SameShape(Gl(All[I]), Gl(All[J])) then Distinct := False;
-  Check('я┐п╨я─п╟я≈п╫я│я▄п╨я√ п╩я√я┌п╣я─п╦ п╪п╟я▌я┌я▄ я─я√п╥п╫я√ я└п╬я─п╪п╦ (п©п╬п╡я┌п╬я─ п╬п╥п╫п╟я┤п╟я■ п©п╬п╪п╦п╩п╨я┐ п╨п╬п©я√я▌п╡п╟п╫п╫я▐)', Distinct);
+  Check('укра╖нськ╕ л╕тери мають р╕зн╕ форми (повтор означа╓ помилку коп╕ювання)', Distinct);
 
-  Check('я≈ п╪п╟я■ п╨я─п╟п©п╨п╦ п╥п╡п╣я─я┘я┐, я√ я┌п╟ я≈, пЁ я┌п╟ р▒, п╣ я┌п╟ я■ я─я√п╥п╫я√',
+  Check('╖ ма╓ крапки зверху, ╕ та ╖, г та ╜, е та ╓ р╕зн╕',
         (Gl($457).Width = 3) and (Gl($457).Data[0] = $A0) and (not SameShape(Gl($456), Gl($457))) and
         (not SameShape(Gl($433), Gl($491))) and (not SameShape(Gl($435), Gl($454))));
-  Check('п╩п╟я┌п╦п╫я│я▄п╨я√ п╢п╡я√п╧п╫п╦п╨п╦ п╪п╟я▌я┌я▄ п╨п╦я─п╦п╩я√я┤п╫я┐ я└п╬я─п╪я┐',
+  Check('латинськ╕ дв╕йники мають кирил╕чну форму',
         SameShape(Gl(Ord('A')), Gl($410)) and SameShape(Gl(Ord('o')), Gl($43E)));
-  Check('п╡п╣п╩п╦п╨я√ п╩я√я┌п╣я─п╦ п╫п╣ я┌п╬я─п╨п╟я▌я┌я▄я│я▐ я─я▐п╢п╨я√п╡ п╡п╦п╫п╬я│п╫п╦я┘ п╣п╩п╣п╪п╣п╫я┌я√п╡, я─ я√ я┐ я≈я┘ п╪п╟я▌я┌я▄, п╪п╟п╩п╟ п╫п╣ п╡п╦я┴п╟ п╥п╟ x-п╡п╦я│п╬я┌я┐',
+  Check('велик╕ л╕тери не торкаються рядк╕в виносних елемент╕в, р ╕ у ╖х мають, мала не вища за x-висоту',
         (Gl($41F).Data[7] = 0) and (Gl($41F).Data[8] = 0) and
         ((Gl($440).Data[7] or Gl($440).Data[8]) <> 0) and ((Gl($443).Data[7] or Gl($443).Data[8]) <> 0) and
         (Gl($430).Data[0] = 0) and (Gl($430).Data[1] = 0));
 
-  Check('п╫п╣я─я√п╡п╫я√ я─я▐п╢п╨п╦ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐', Rejects('U+0041 A y=0'#10'##'#10'#'#10 + Base));
-  Check('п╥п╟п╧п╡п╦п╧ я│п╦п╪п╡п╬п╩ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Rejects('U+0041 A y=0'#10'#x'#10 + Base));
-  Check('п╢я┐п╠п╩я▄ п╨п╬п╢я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Rejects('U+0041 A y=0'#10'#'#10#10'U+0041 A y=0'#10'#'#10 + Base));
-  Check('п©я│п╣п╡п╢п╬п╫я√п╪ п╫п╟ п╡я√п╢я│я┐я┌п╫я▌ п╩я√я┌п╣я─я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Rejects('U+0041 A = U+0999'#10 + Base));
-  Check('п╩я√я┌п╣я─п╟ п╥п╟ п╪п╣п╤п╣я▌ п╨п╬п╪я√я─п╨п╦ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Rejects('U+0041 A y=8'#10'#'#10'#'#10 + Base));
-  Check('п╥п╟п╡п╣п╩п╦п╨п╟ я┬п╦я─п╦п╫п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Rejects('U+0041 A y=0'#10'#########'#10 + Base));
-  Check('п╡я√п╢я│я┐я┌п╫я▐ п╩я√я┌п╣я─п╟-п╥п╟п╪я√п╫п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Rejects('U+0041 A y=0'#10'#'#10));
-  Check('п╫п╣ п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Rejects('я├п╣ п╫п╣ п╥п╟пЁп╬п╩п╬п╡п╬п╨'#10 + Base));
+  Check('нер╕вн╕ рядки в╕дхиляються', Rejects('U+0041 A y=0'#10'##'#10'#'#10 + Base));
+  Check('зайвий символ в╕дхиля╓ться', Rejects('U+0041 A y=0'#10'#x'#10 + Base));
+  Check('дубль коду в╕дхиля╓ться', Rejects('U+0041 A y=0'#10'#'#10#10'U+0041 A y=0'#10'#'#10 + Base));
+  Check('псевдон╕м на в╕дсутню л╕теру в╕дхиля╓ться', Rejects('U+0041 A = U+0999'#10 + Base));
+  Check('л╕тера за межею ком╕рки в╕дхиля╓ться', Rejects('U+0041 A y=8'#10'#'#10'#'#10 + Base));
+  Check('завелика ширина в╕дхиля╓ться', Rejects('U+0041 A y=0'#10'#########'#10 + Base));
+  Check('в╕дсутня л╕тера-зам╕на в╕дхиля╓ться', Rejects('U+0041 A y=0'#10'#'#10));
+  Check('не заголовок в╕дхиля╓ться', Rejects('це не заголовок'#10 + Base));
   Tmp := FontParse('U+0042 B = U+0041'#10#10'U+0041 A y=0'#10'#'#10 + Base, ParseErr);
-  Check('п©я│п╣п╡п╢п╬п╫я√п╪ п╪п╬п╤п╣ я│я┌п╬я▐я┌п╦ п╢п╬ я│п╡п╬я■я≈ п╩я√я┌п╣я─п╦',
+  Check('псевдон╕м може стояти до сво╓╖ л╕тери',
         (FontFind(Tmp, $42) >= 0) and (FontFind(Tmp, $41) >= 0) and
         SameShape(Tmp[FontFind(Tmp, $42)], Tmp[FontFind(Tmp, $41)]));
 end;
@@ -169,15 +169,15 @@ end;
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: font_selftest <п╨п╬я─я√п╫я▄ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌>');
+    WriteLn('використання: font_selftest <кор╕нь репозитор╕ю>');
     Halt(2);
   end;
   Run(ParamStr(1));
   if Fails = 0 then
   begin
-    WriteLn('FONT_SELFTEST_OK (', Total, ' п©п╣я─п╣п╡я√я─п╬п╨)');
+    WriteLn('FONT_SELFTEST_OK (', Total, ' перев╕рок)');
     Halt(0);
   end;
-  WriteLn('FONT_SELFTEST_FAIL: ', Fails, ' п╥ ', Total);
+  WriteLn('FONT_SELFTEST_FAIL: ', Fails, ' з ', Total);
   Halt(1);
 end.
