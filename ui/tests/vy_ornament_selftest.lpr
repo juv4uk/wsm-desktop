@@ -1,25 +1,25 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка орнаменту SENS (ui/src/vy_ornament.pas).
+  ��������צ��� ��������� SENS (ui/src/vy_ornament.pas).
 
-  Орнамент це відображення SENS-програми на площину: трити за основою 3
-  в трикутній спіралі від центру назовні. Дані лежать у генерованому
-  vy_ornament_data.inc, тож людина їх не читає.
+  �������� �� צ���������� SENS-�������� �� �������: ����� �� ������� 3
+  � ������Φ� �Ц��̦ צ� ������ �����Φ. ��Φ ������ � ������������
+  vy_ornament_data.inc, ��� ������ �� �� �����.
 
-  Перевіряємо не «чи гарна картинка», а інваріанти відображення:
+  ����צ�Ѥ�� �� ~�� ����� ��������~, � ����Ҧ���� צ����������:
 
-    - сторона парна й додатна (інакше центр не має цілої точки);
-    - кожен трит у межах 0..2 — іншого значення не існує;
-    - точка поза стороною дає OrnWhite, а не сміття;
-    - відображення детерміноване;
-    - площина повторюється з періодом 2 * Side (це видно з Reflect:
+    - ������� ����� � ������� (������ ����� �� ��� æ�ϧ �����);
+    - ����� ���� � ����� 0..2 - ������ �������� �� ���դ;
+    - ����� ���� �������� ��� OrnWhite, � �� �ͦ���;
+    - צ���������� �����ͦ������;
+    - ������� ������������ � ��Ҧ���� 2 * Side (�� ����� � Reflect:
       M := V mod (2 * Period));
-    - Count не перевищує Side * Side — інакше індекс вийшов би за дані.
+    - Count �� �������դ Side * Side - ������ ������ ������ �� �� ��Φ.
 }
 
 program vy_ornament_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -49,10 +49,10 @@ begin
   Side := OrnamentSide;
   Count := OrnamentTritCount;
   SectorCapacity := Int64(Side div 2) * (Int64(Side div 2) + 1) div 2;
-  Check('сторона додатна', Side > 0, IntToStr(Side));
-  Check('сторона парна', (Side mod 2) = 0, IntToStr(Side));
-  Check('тритів більше нуля', Count > 0, IntToStr(Count));
-  Check('тритів уміщаються в трикутному секторі',
+  Check('������� �������', Side > 0, IntToStr(Side));
+  Check('������� �����', (Side mod 2) = 0, IntToStr(Side));
+  Check('���Ԧ� ¦���� ����', Count > 0, IntToStr(Count));
+  Check('���Ԧ� �ͦ������� � ���������� �����Ҧ',
     Int64(Count) <= SectorCapacity,
     Format('%d > %d', [Count, SectorCapacity]));
 end;
@@ -62,11 +62,11 @@ var
   Side: LongInt;
 begin
   Side := OrnamentSide;
-  Check('ліворуч поза межами — білий', OrnamentTritAt(-1, 0) = OrnWhite);
-  Check('вгорі поза межами — білий', OrnamentTritAt(0, -1) = OrnWhite);
-  Check('праворуч поза межами — білий', OrnamentTritAt(Side, 0) = OrnWhite);
-  Check('внизу поза межами — білий', OrnamentTritAt(0, Side) = OrnWhite);
-  Check('далеко поза межами — білий', OrnamentTritAt(100000, 100000) = OrnWhite);
+  Check('̦����� ���� ������ - ¦���', OrnamentTritAt(-1, 0) = OrnWhite);
+  Check('���Ҧ ���� ������ - ¦���', OrnamentTritAt(0, -1) = OrnWhite);
+  Check('�������� ���� ������ - ¦���', OrnamentTritAt(Side, 0) = OrnWhite);
+  Check('����� ���� ������ - ¦���', OrnamentTritAt(0, Side) = OrnWhite);
+  Check('������ ���� ������ - ¦���', OrnamentTritAt(100000, 100000) = OrnWhite);
 end;
 
 procedure TestTritRange;
@@ -82,7 +82,7 @@ begin
       if (T < OrnBlack) or (T > OrnWhite) then
         Inc(Bad);
     end;
-  Check('усі трити в межах 0..2', Bad = 0, Format('%d поза межами', [Bad]));
+  Check('�Ӧ ����� � ����� 0..2', Bad = 0, Format('%d ���� ������', [Bad]));
 end;
 
 procedure TestTrailingPaddingWhite;
@@ -97,7 +97,7 @@ begin
   for Y := 0 to Side - 1 do
     for X := 0 to Side - 1 do
     begin
-      { Незалежно визначаємо номер позиції трикутного сектора для точки. }
+      { ��������� ���������� ����� ����æ� ���������� ������� ��� �����. }
       DX := Abs(2 * Int64(X) + 1 - Side);
       DY := Abs(2 * Int64(Y) + 1 - Side);
       if DX > DY then
@@ -121,9 +121,9 @@ begin
           Inc(Bad);
       end;
     end;
-  Check('у трикутному секторі є хвіст після останнього триту',
+  Check('� ���������� �����Ҧ � �צ�� Ц��� ���������� �����',
     Checked > 0, IntToStr(Checked));
-  Check('усі позиції хвоста білі', Bad = 0, IntToStr(Bad));
+  Check('�Ӧ ����æ� ������ ¦̦', Bad = 0, IntToStr(Bad));
 end;
 
 procedure TestDeterministic;
@@ -150,7 +150,7 @@ begin
         Inc(Bad);
       Inc(Index);
     end;
-  Check('повторний прохід дає ті самі трити', Bad = 0, IntToStr(Bad));
+  Check('��������� ���Ȧ� ��� Ԧ ��ͦ �����', Bad = 0, IntToStr(Bad));
 end;
 
 procedure TestWorldPeriod;
@@ -168,9 +168,9 @@ begin
       if OrnamentTritWorld(OX, OY) <> OrnamentTritWorld(OX, OY + 2 * Side) then
         Inc(BadY);
     end;
-  Check('горизонтальна площина повторюється з періодом 2 * Side',
+  Check('������������� ������� ������������ � ��Ҧ���� 2 * Side',
     BadX = 0, IntToStr(BadX));
-  Check('вертикальна площина повторюється з періодом 2 * Side',
+  Check('����������� ������� ������������ � ��Ҧ���� 2 * Side',
     BadY = 0, IntToStr(BadY));
 end;
 
@@ -187,11 +187,11 @@ begin
       if (T < OrnBlack) or (T > OrnWhite) then
         Inc(Bad);
     end;
-  Check('світові трити в межах 0..2', Bad = 0, Format('%d поза межами', [Bad]));
+  Check('�צ��צ ����� � ����� 0..2', Bad = 0, Format('%d ���� ������', [Bad]));
 end;
 
 begin
-  WriteLn('vy_ornament: самоперевірка');
+  WriteLn('vy_ornament: ��������צ���');
   TestShape;
   TestOutside;
   TestTritRange;
@@ -200,10 +200,10 @@ begin
   TestWorldPeriod;
   TestWorldRange;
   WriteLn;
-  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format('����צ���: %d, ������: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('Є невдачі');
+    WriteLn('� �����ަ');
     Halt(1);
   end;
   WriteLn('WSM_ORNAMENT_SELFTEST_OK');

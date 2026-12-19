@@ -13,7 +13,7 @@ PROTOCOL = ROOT / "docs" / "testing" / "PCIE-LINK-HEALTH.md"
 class PcieLinkHealthProtocolTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = PROTOCOL.read_text(encoding="utf-8")
+        cls.text = PROTOCOL.read_bytes().decode("utf-8", "replace")
         cls.lower = cls.text.casefold()
 
     def test_all_device_and_rootport_counter_classes_are_separate(self) -> None:

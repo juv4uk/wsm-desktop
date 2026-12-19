@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Поведінкова перевірка джерел пристроїв і служб у Кроні. }
+{ ����Ħ����� ����צ��� ������ ������ϧ� � ����� � ���Φ. }
 program vy_services_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_cmd, vy_wm,
@@ -41,7 +41,7 @@ begin
   ErrorText := '';
   if MockFail then
   begin
-    ErrorText := 'тестова відмова Shepherd';
+    ErrorText := '������� צ����� Shepherd';
     Exit(False);
   end;
   Snapshot.Count := 1;
@@ -77,7 +77,7 @@ begin
   ErrorText := '';
   if NetworkFail then
   begin
-    ErrorText := 'тестова відмова мережевого зчитувача';
+    ErrorText := '������� צ����� ���������� ���������';
     Exit(False);
   end;
   Snapshot.Count := 1;
@@ -120,58 +120,58 @@ begin
   ServicesSetReader(@MockRead);
   NetworkSetReader(@MockNetworkRead);
 
-  Check('служби зареєстровано як окреме вікно',
-    (ServiceApp >= AppFirstUser) and (AppTitle(ServiceApp) = 'Служби'));
-  Check('реєстрація повторювана', ServicesRegister = ServiceApp);
-  Check('Стіл, Лічильник, Диски, Служби й Мережа зареєстровані',
+  Check('������ ���Ť�������� �� ������ צ���',
+    (ServiceApp >= AppFirstUser) and (AppTitle(ServiceApp) = '������'));
+  Check('�Ť����æ� �����������', ServicesRegister = ServiceApp);
+  Check('�Ԧ�, ��������, �����, ������ � ������ ���Ť������Φ',
     (AppCount = 5) and (DeskApp = AppFirstUser + 1));
   ActionIndex := AppActionFind(ServiceApp, ServicesActionRefresh);
-  Check('є одна оголошена дія служб', (ActionIndex >= 0) and
+  Check('� ���� ��������� Ħ� �����', (ActionIndex >= 0) and
     (AppActionCount(ServiceApp) = 1));
-  Check('джерело дії — Shepherd, не програма',
+  Check('������� Ħ� - Shepherd, �� ��������',
     AppActionAt(ServiceApp, ActionIndex, Action) and
     ActionSourceCreate(askService, ServicesSourceId, Source, SourceError) and
     ActionSourceEqual(Action.Source, Source));
-  Check('дія доступна у вікні', Action.Availability = aaEnabled);
+  Check('Ħ� �������� � צ�Φ', Action.Availability = aaEnabled);
 
-  Search := AppSearchActions('Оновити стан служб');
-  Check('дія зовнішнього джерела потрапляє у спільний пошук',
+  Search := AppSearchActions('������� ���� �����');
+  Check('Ħ� ���Φ������ ������� �������Ѥ � �Ц����� �����',
     (Search.Count > 0) and (Search.Hits[0].App = ServiceApp));
 
-  Check('вікно служб відкривається',
+  Check('צ��� ����� צ�����������',
     AppOpen(Wm, ServiceApp, Damage));
-  Check('дія оновлення прив’язана до меню',
-    MenuHasAction(ServiceApp, 'Оновити стан служб'));
+  Check('Ħ� ��������� ����~����� �� ����',
+    MenuHasAction(ServiceApp, '������� ���� �����'));
   DispatchRefresh;
-  Check('команда проходить Крону до зчитувача',
+  Check('������� ��������� ����� �� ���������',
     (MockCalls = 1) and ServicesRead(Snapshot, ErrorText, Loaded) and
     Loaded and (Snapshot.Count = 1) and
     (Snapshot.Item[0].Name = 'root'));
 
   MockFail := True;
   DispatchRefresh;
-  Check('відмова Shepherd стає видимим станом, а не старими даними',
+  Check('צ����� Shepherd ���� ������� ������, � �� ������� ������',
     (MockCalls = 2) and
     (not ServicesRead(Snapshot, ErrorText, Loaded)) and
-    (not Loaded) and (ErrorText = 'тестова відмова Shepherd'));
+    (not Loaded) and (ErrorText = '������� צ����� Shepherd'));
 
-  Check('мережа зареєстрована як окреме вікно',
-    (NetworkApp >= AppFirstUser) and (AppTitle(NetworkApp) = 'Мережа'));
+  Check('������ ���Ť�������� �� ������ צ���',
+    (NetworkApp >= AppFirstUser) and (AppTitle(NetworkApp) = '������'));
   NetworkActionIndex := AppActionFind(NetworkApp, NetworkActionRefresh);
-  Check('оновлення мережі належить пристрою net.interfaces',
+  Check('��������� ����֦ �������� �������� net.interfaces',
     (NetworkActionIndex >= 0) and
     AppActionAt(NetworkApp, NetworkActionIndex, Action) and
     ActionSourceCreate(askDevice, NetworkSourceId, Source, SourceError) and
     ActionSourceEqual(Action.Source, Source));
-  Search := AppSearchActions('Оновити стан мережі');
-  Check('дія мережі доступна у спільному пошуку',
+  Search := AppSearchActions('������� ���� ����֦');
+  Check('Ħ� ����֦ �������� � �Ц������ ������',
     (Search.Count > 0) and (Search.Hits[0].App = NetworkApp));
-  Check('вікно мережі відкривається',
+  Check('צ��� ����֦ צ�����������',
     AppOpen(Wm, NetworkApp, Damage));
-  Check('оновлення мережі є пунктом її меню',
-    MenuHasAction(NetworkApp, 'Оновити стан мережі'));
+  Check('��������� ����֦ � ������� �� ����',
+    MenuHasAction(NetworkApp, '������� ���� ����֦'));
   DispatchNetworkRefresh;
-  Check('дія проходить Крону до мережевого зчитувача',
+  Check('Ħ� ��������� ����� �� ���������� ���������',
     (NetworkCalls = 1) and
     NetworkRead(NetworkSnapshot, ErrorText, Loaded) and Loaded and
     (NetworkSnapshot.Count = 1) and
@@ -180,24 +180,24 @@ begin
 
   NetworkFail := True;
   DispatchNetworkRefresh;
-  Check('відмова мережевого зчитувача не залишає застарілий стан',
+  Check('צ����� ���������� ��������� �� ������� �����Ҧ��� ����',
     (NetworkCalls = 2) and
     (not NetworkRead(NetworkSnapshot, ErrorText, Loaded)) and
     (not Loaded) and
-    (ErrorText = 'тестова відмова мережевого зчитувача'));
+    (ErrorText = '������� צ����� ���������� ���������'));
 
-  OtherApp := AppDefine('Перевірка', 8, 2, @BlankDraw);
-  Check('додаткова програма створена', OtherApp >= AppFirstUser);
+  OtherApp := AppDefine('����צ���', 8, 2, @BlankDraw);
+  Check('��������� �������� ��������', OtherApp >= AppFirstUser);
   Action := Default(TActionSpec);
   Action.Identifier := 'blocked.empty';
-  Action.Caption := 'Дія без обробника';
+  Action.Caption := '�� ��� ���������';
   Action.Availability := aaEnabled;
   Action.Group := 'app';
   Action.Contexts := [acWindow];
-  Check('тестову дію звичайної програми оголошено',
+  Check('������� Ħ� �������ϧ �������� ���������',
     AppActionRegister(OtherApp, Action, SourceError));
-  Check('дія програми без обробника не може бути прив’язана як зовнішня',
-    not AppActionBind(OtherApp, 'blocked.empty', 'Файл', nil));
+  Check('Ħ� �������� ��� ��������� �� ���� ���� ����~����� �� ���Φ���',
+    not AppActionBind(OtherApp, 'blocked.empty', '����', nil));
 
   WriteLn('vy_services_selftest: checks=', Checks,
     ' failures=', Failures);

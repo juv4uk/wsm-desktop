@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Виводить окремий пакет даних теми з канонічних джерел Вишні.
-  Шрифт береться з ui/fonts/vyshneva.txt, значки — з першого IconArt
-  у ui/src/vy_icons_data.inc. Жодних пікселів вручну не дублюємо. }
+{ �������� ������� ����� ����� ���� � ����Φ���� ������ ���Φ.
+  ����� �������� � ui/fonts/vyshneva.txt, ������ - � ������� IconArt
+  � ui/src/vy_icons_data.inc. ������ Ц���̦� ������ �� ��������. }
 program wsm_gen_vyshneva_theme;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   SysUtils, Classes;
@@ -18,7 +18,7 @@ const
   IconNames: array[0..IconCount - 1] of string =
     ('commander', 'settings', 'tasks', 'seed', 'dashboard', 'installer', 'vyshnia');
   ExpectedNames: array[0..IconCount - 1] of string =
-    ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Інсталятор', 'Вишня');
+    ('��������', '������������', '���������', '�����', '�����', '����������', '�����');
 
 type
   TIconRows = array[0..IconSize - 1] of string;
@@ -67,7 +67,7 @@ end;
 
 procedure Fail(const MessageText: string);
 begin
-  WriteLn(StdErr, 'ПОМИЛКА: ', MessageText);
+  WriteLn(StdErr, '�������: ', MessageText);
   Halt(1);
 end;
 
@@ -94,7 +94,7 @@ begin
       end;
     end;
     if (StartAt < 0) or (StopAt <= StartAt) then
-      Fail('у vy_icons_data.inc не знайдено межі IconArt');
+      Fail('� vy_icons_data.inc �� �������� ��֦ IconArt');
 
     Cursor := StartAt + 1;
     GroupIndex := 0;
@@ -107,23 +107,23 @@ begin
         GroupName := Trim(Copy(Source[Cursor], OpenBrace + 1,
           CloseBrace - OpenBrace - 1));
         if GroupIndex >= IconCount then
-          Fail('у IconArt більше семи значків');
+          Fail('� IconArt ¦���� ���� ����˦�');
         if GroupName <> ExpectedNames[GroupIndex] then
-          Fail('значок #' + IntToStr(GroupIndex) + ': очікувався ' +
-            ExpectedNames[GroupIndex] + ', отримано ' + GroupName);
+          Fail('������ #' + IntToStr(GroupIndex) + ': �ަ������� ' +
+            ExpectedNames[GroupIndex] + ', �������� ' + GroupName);
         Inc(Cursor);
         for RowIndex := 0 to IconSize - 1 do
         begin
           while (Cursor < StopAt) and not ExtractQuoted(Source[Cursor], Row) do
             Inc(Cursor);
           if Cursor >= StopAt then
-            Fail('неповна матриця ' + GroupName);
+            Fail('������� ������� ' + GroupName);
           if Length(Row) <> IconSize then
-            Fail(GroupName + ': рядок ' + IntToStr(RowIndex + 1) +
-              ' має не 32 символи');
+            Fail(GroupName + ': ����� ' + IntToStr(RowIndex + 1) +
+              ' ��� �� 32 �������');
           for I := 1 to Length(Row) do
             if not (Row[I] in ['#', '.', ' ']) then
-              Fail(GroupName + ': заборонений піксель у рядку ' +
+              Fail(GroupName + ': ����������� Ц����� � ����� ' +
                 IntToStr(RowIndex + 1));
           Icons[GroupIndex][RowIndex] := Row;
           Inc(Cursor);
@@ -134,8 +134,8 @@ begin
         Inc(Cursor);
     end;
     if GroupIndex <> IconCount then
-      Fail('IconArt містить ' + IntToStr(GroupIndex) +
-        ' значків замість ' + IntToStr(IconCount));
+      Fail('IconArt ͦ����� ' + IntToStr(GroupIndex) +
+        ' ����˦� ��ͦ��� ' + IntToStr(IconCount));
   finally
     Source.Free;
   end;
@@ -150,10 +150,10 @@ begin
   if CheckOnly then
   begin
     if not FileExists(FullPath) then
-      Fail('не знайдено ' + FullPath + '; запустіть wsm-gen-vyshneva-theme');
+      Fail('�� �������� ' + FullPath + '; �����Ԧ�� wsm-gen-vyshneva-theme');
     Actual := ReadRaw(FullPath);
     if Actual <> Expected then
-      Fail(FullPath + ' не відповідає канонічному джерелу');
+      Fail(FullPath + ' �� צ���צ��� ����Φ����� �������');
   end
   else
     WriteRaw(FullPath, Expected);
@@ -168,19 +168,19 @@ var
 begin
   CheckOnly := False;
   if ParamCount > 1 then
-    Fail('використання: wsm-gen-vyshneva-theme [--check]');
+    Fail('������������: wsm-gen-vyshneva-theme [--check]');
   if ParamCount = 1 then
   begin
     if ParamStr(1) <> '--check' then
-      Fail('невідомий аргумент: ' + ParamStr(1));
+      Fail('��צ����� ��������: ' + ParamStr(1));
     CheckOnly := True;
   end;
 
   ReadCanonicalIcons(Icons);
   FontText := ReadRaw(FontSource);
   if FontText = '' then
-    Fail('канонічний файл шрифту порожній');
-  ThemeText := 'title=Вишнева' + #10;
+    Fail('����Φ���� ���� ������ �����Φ�');
+  ThemeText := 'title=�������' + #10;
 
   FileCount := 0;
   EmitFile('theme.conf', ThemeText, CheckOnly, FileCount);
@@ -207,7 +207,7 @@ begin
   EmitFile('icon.txt', IconText, CheckOnly, FileCount);
 
   if CheckOnly then
-    WriteLn('OK: ', FileCount, ' ресурсів пакета Вишнева збігаються з канонічними джерелами')
+    WriteLn('OK: ', FileCount, ' �����Ӧ� ������ ������� �¦������� � ����Φ����� ���������')
   else
-    WriteLn('Створено ', FileCount, ' ресурсів пакета Вишнева');
+    WriteLn('�������� ', FileCount, ' �����Ӧ� ������ �������');
 end.

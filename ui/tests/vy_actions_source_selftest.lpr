@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест походження дій: програми, ядро, драйвери та служби користуються одним реєстром. }
+{ �������� ���������� Ħ�: ��������, ����, �������� �� ������ ������������ ����� �Ť�����. }
 program vy_actions_source_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage UTF8}
+
 
 uses
   vy_actions, vy_actions_search;
@@ -64,160 +64,160 @@ begin
   Checks := 0;
   Failures := 0;
   ActionRegistryInit(Registry);
-  Check('єдиний реєстр починається порожнім', Registry.Count = 0);
+  Check('������ �Ť��� ����������� �����Φ�', Registry.Count = 0);
 
-  Check('створюється джерело ядра',
+  Check('����������� ������� ����',
     ActionSourceCreate(askKernel, 'input', KernelSource, Error));
-  Check('створюється джерело драйвера',
+  Check('����������� ������� ��������',
     ActionSourceCreate(askDevice, 'gp107', DeviceSource, Error));
-  Check('створюється джерело служби',
+  Check('����������� ������� ������',
     ActionSourceCreate(askService, 'network', ServiceSource, Error));
-  Check('створюється джерело програми',
+  Check('����������� ������� ��������',
     ActionSourceCreate(askApplication, 'editor', AppSource, Error));
-  Check('ідентичність містить і тип, і назву',
+  Check('�������Φ��� ͦ����� � ���, � �����',
     not ActionSourceEqual(DeviceSource, ServiceSource));
 
-  Check('невизначене джерело не можна створити',
+  Check('����������� ������� �� ����� ��������',
     not ActionSourceCreate(askUnowned, 'ghost', InvalidSource, Error));
-  Check('ідентифікатор джерела з пробілом відхиляється',
+  Check('������Ʀ����� ������� � ���¦��� צ����Ѥ����',
     not ActionSourceCreate(askDevice, 'bad device', InvalidSource, Error));
-  Check('невизначене джерело не рівне самому собі',
+  Check('����������� ������� �� Ҧ��� ������ ��¦',
     not ActionSourceEqual(InvalidSource, InvalidSource));
-  Check('ідентифікатор джерела понад 31 символ відхиляється',
+  Check('������Ʀ����� ������� ����� 31 ������ צ����Ѥ����',
     not ActionSourceCreate(askDevice,
       RepeatToken('a', ActionSourceIdentifierMax + 1), InvalidSource, Error));
-  Check('порожній ідентифікатор джерела відхиляється',
+  Check('�����Φ� ������Ʀ����� ������� צ����Ѥ����',
     not ActionSourceCreate(askKernel, '', InvalidSource, Error));
 
-  Action := BuildAction('kernel.input.keyboard', 'Стан клавіатури',
+  Action := BuildAction('kernel.input.keyboard', '���� ���צ�����',
     'input', 10, 0, 0, False, [acDesk, acWindow]);
-  Check('ядро публікує дію у спільний реєстр',
+  Check('���� ���̦�դ Ħ� � �Ц����� �Ť���',
     ActionRegistryRegisterFromSource(Registry, KernelSource, Action, Error));
 
-  Action := BuildAction('device.gp107.display.reset', 'Скинути дисплей',
+  Action := BuildAction('device.gp107.display.reset', '������� �������',
     'display', 10, Ord('r'), ActionModCtrl or ActionModAlt, True,
     [acWindow, acIcon]);
-  Check('драйвер публікує першу дію',
+  Check('������� ���̦�դ ����� Ħ�',
     ActionRegistryRegisterFromSource(Registry, DeviceSource, Action, Error));
 
-  Action := BuildAction('device.gp107.display.mode', 'Змінити режим',
+  Action := BuildAction('device.gp107.display.mode', '�ͦ���� �����',
     'display', 20, 0, 0, False, [acWindow]);
-  Check('той самий драйвер публікує другу дію',
+  Check('��� ����� ������� ���̦�դ ����� Ħ�',
     ActionRegistryRegisterFromSource(Registry, DeviceSource, Action, Error));
 
-  Action := BuildAction('service.network.connect', 'Під''єднати мережу',
+  Action := BuildAction('service.network.connect', '��''������ ������',
     'network', 10, 0, 0, False, [acDesk, acWindow]);
-  Check('служба публікує дію у спільний реєстр',
+  Check('������ ���̦�դ Ħ� � �Ц����� �Ť���',
     ActionRegistryRegisterFromSource(Registry, ServiceSource, Action, Error));
 
-  Action := BuildAction('app.editor.build', 'Зібрати',
+  Action := BuildAction('app.editor.build', '�������',
     'editor', 10, Ord('b'), ActionModCtrl, True, [acWindow, acSelection]);
-  Check('програма публікує дію у той самий реєстр',
+  Check('�������� ���̦�դ Ħ� � ��� ����� �Ť���',
     ActionRegistryRegisterFromSource(Registry, AppSource, Action, Error));
 
-  Check('усі чотири типи джерел користуються одним реєстром',
+  Check('�Ӧ ������ ���� ������ ������������ ����� �Ť�����',
     Registry.Count = 5);
-  Check('пошук бачить дію драйвера без окремого реєстру',
+  Check('����� ������ Ħ� �������� ��� �������� �Ť����',
     ActionRegistryFindId(Registry, 'device.gp107.display.reset') = 1);
-  Check('клавіші всіх джерел мають спільну унікальність',
+  Check('���צۦ �Ӧ� ������ ����� �Ц���� �Φ����Φ���',
     (ActionRegistryFindShortcut(Registry, Ord('r'),
       ActionModCtrl or ActionModAlt) = 1) and
     (ActionRegistryFindShortcut(Registry, Ord('b'), ActionModCtrl) = 4));
-  Check('контексти лишаються незалежними від походження',
+  Check('��������� ��������� ����������� צ� ����������',
     (ActionRegistryContextCount(Registry, acWindow) = 5) and
     (ActionRegistryContextCount(Registry, acIcon) = 1));
 
-  Check('походження дії ядра читається',
+  Check('���������� Ħ� ���� ���������',
     ActionRegistrySourceAt(Registry, 0, FoundSource) and
     ActionSourceEqual(FoundSource, KernelSource));
-  Check('походження дії драйвера читається',
+  Check('���������� Ħ� �������� ���������',
     ActionRegistrySourceAt(Registry, 1, FoundSource) and
     ActionSourceEqual(FoundSource, DeviceSource));
-  Check('походження дії служби читається',
+  Check('���������� Ħ� ������ ���������',
     ActionRegistrySourceAt(Registry, 3, FoundSource) and
     ActionSourceEqual(FoundSource, ServiceSource));
-  Check('походження дії програми читається',
+  Check('���������� Ħ� �������� ���������',
     ActionRegistrySourceAt(Registry, 4, FoundSource) and
     ActionSourceEqual(FoundSource, AppSource));
-  Check('запит поза межами реєстру не повертає джерело',
+  Check('����� ���� ������ �Ť���� �� �������� �������',
     not ActionRegistrySourceAt(Registry, Registry.Count, FoundSource));
 
   ConflictingAction := BuildAction('device.gp107.display.reset',
-    'Конфліктний повтор', 'other', 10, 0, 0, False, [acWindow]);
-  Check('те саме джерело не може повторно зайняти власний ID',
+    '����̦����� ������', 'other', 10, 0, 0, False, [acWindow]);
+  Check('�� ���� ������� �� ���� �������� ������� ������� ID',
     not ActionRegistryRegisterFromSource(Registry, DeviceSource,
       ConflictingAction, Error));
-  Check('повтор власного ID не змінює спільний реєстр',
+  Check('������ �������� ID �� �ͦ��� �Ц����� �Ť���',
     Registry.Count = 5);
   ConflictingAction := BuildAction('device.gp107.display.other',
-    'Інша дія з тією самою клавішею', 'display', 30,
+    '���� Ħ� � Ԧ�� ����� ���צ���', 'display', 30,
     Ord('r'), ActionModCtrl or ActionModAlt, True, [acWindow]);
-  Check('спільний реєстр відхиляє однакове скорочення з іншого джерела',
+  Check('�Ц����� �Ť��� צ����Ѥ �������� ���������� � ������ �������',
     not ActionRegistryRegisterFromSource(Registry, ServiceSource,
       ConflictingAction, Error) and (Registry.Count = 5));
 
-  Check('не-власник не може змінити дію драйвера',
+  Check('��-������� �� ���� �ͦ���� Ħ� ��������',
     not ActionRegistrySetStateFromSource(Registry, ServiceSource,
-      'device.gp107.display.reset', aaDisabled, 'чужа дія', False, Error));
-  Check('старий setter не обходить власність',
+      'device.gp107.display.reset', aaDisabled, '���� Ħ�', False, Error));
+  Check('������ setter �� �������� ����Φ���',
     not ActionRegistrySetState(Registry, 'device.gp107.display.reset',
-      aaDisabled, 'обхід власника', False, Error));
-  Check('відмова не змінила доступність',
+      aaDisabled, '��Ȧ� ��������', False, Error));
+  Check('צ����� �� �ͦ���� ������Φ���',
     Registry.Items[1].Availability = aaEnabled);
 
-  Check('власник вимикає власну дію з поясненням',
+  Check('������� ������� ������ Ħ� � ����������',
     ActionRegistrySetStateFromSource(Registry, DeviceSource,
       'device.gp107.display.reset', aaDisabled,
-      'дисплей не відповідає', True, Error));
-  Check('вимкнена дія лишається видимою в контексті',
+      '������� �� צ���צ���', True, Error));
+  Check('�������� Ħ� ��������� ������� � �������Ԧ',
     ActionRegistryContextCount(Registry, acIcon) = 1);
-  Check('вимкнена дія не може виконуватися',
+  Check('�������� Ħ� �� ���� ������������',
     not ActionCanRunInContext(Registry.Items[1], acIcon));
   Search := ActionSearch(Registry, 'device.gp107.display.reset');
-  Check('спільний пошук знаходить вимкнену дію драйвера',
+  Check('�Ц����� ����� ��������� �������� Ħ� ��������',
     (Search.Count = 1) and (Search.Hits[0].Index = 1) and
     (Registry.Items[Search.Hits[0].Index].Availability = aaDisabled));
-  Check('власник може знову ввімкнути власну дію',
+  Check('������� ���� ����� �צ������ ������ Ħ�',
     ActionRegistrySetStateFromSource(Registry, DeviceSource,
       'device.gp107.display.reset', aaEnabled, '', False, Error));
-  Check('повторне ввімкнення відновлює виконуваність',
+  Check('�������� �צ������� צ������� ��������Φ���',
     ActionCanRunInContext(Registry.Items[1], acWindow));
 
-  LegacyAction := BuildAction('legacy.compat', 'Перехідна дія',
+  LegacyAction := BuildAction('legacy.compat', '����Ȧ��� Ħ�',
     'legacy', 10, 0, 0, False, [acWindow]);
   LegacyAction.Source := DeviceSource;
-  Check('перехідна реєстрація очищує чужий Source з вхідного запису',
+  Check('����Ȧ��� �Ť����æ� ����դ ����� Source � �Ȧ����� ������',
     ActionRegistryRegister(Registry, LegacyAction, Error));
-  Check('перехідна дія явно лишається без власника',
+  Check('����Ȧ��� Ħ� ���� ��������� ��� ��������',
     not ActionRegistrySourceAt(Registry, Registry.Count - 1, FoundSource));
-  Check('старий setter зберігає сумісність для unowned-дій',
+  Check('������ setter ���Ҧ��� ��ͦ�Φ��� ��� unowned-Ħ�',
     ActionRegistrySetState(Registry, 'legacy.compat', aaDisabled,
-      'старий адаптер', False, Error));
+      '������ �������', False, Error));
 
-  Check('ідентичний текстовий ID іншого типу джерела дозволений',
+  Check('���������� ��������� ID ������ ���� ������� ����������',
     ActionSourceCreate(askApplication, 'network', SameIdOtherKind, Error));
   ConflictingAction := BuildAction('service.network.connect',
-    'Команда програми з таким самим ID', 'network', 15, 0, 0, False,
+    '������� �������� � ����� ����� ID', 'network', 15, 0, 0, False,
     [acWindow]);
-  Check('різні власники можуть мати однаковий текстовий ID',
+  Check('Ҧ�Φ �������� ������ ���� ��������� ��������� ID',
     ActionRegistryRegisterFromSource(Registry, SameIdOtherKind,
       ConflictingAction, Error) and (Registry.Count = 7));
-  Check('пошук за джерелом розрізняє однакові ID',
+  Check('����� �� �������� ���Ҧ��Ѥ ������צ ID',
     (ActionRegistryFindIdFromSource(Registry, ServiceSource,
       'service.network.connect') >= 0) and
     (ActionRegistryFindIdFromSource(Registry, SameIdOtherKind,
       'service.network.connect') >= 0) and
     (ActionRegistryFindIdFromSource(Registry, KernelSource,
       'service.network.connect') = -1));
-  Check('власник змінює лише свою дію з повторним ID',
+  Check('������� �ͦ��� ���� ���� Ħ� � ��������� ID',
     ActionRegistrySetStateFromSource(Registry, SameIdOtherKind,
-      'service.network.connect', aaDisabled, 'програма зайнята',
+      'service.network.connect', aaDisabled, '�������� �������',
       False, Error) and
     (Registry.Items[ActionRegistryFindIdFromSource(Registry,
       SameIdOtherKind, 'service.network.connect')].Availability = aaDisabled) and
     (Registry.Items[ActionRegistryFindIdFromSource(Registry,
       ServiceSource, 'service.network.connect')].Availability = aaEnabled));
-  Check('від''єднання іншого власника прибирає лише його повторний ID',
+  Check('צ�''������� ������ �������� �������� ���� ���� ��������� ID',
     ActionRegistryRemoveSource(Registry, SameIdOtherKind, Removed, Error) and
     (Removed = 1) and
     (ActionRegistryFindIdFromSource(Registry, SameIdOtherKind,
@@ -225,45 +225,45 @@ begin
     (ActionRegistryFindIdFromSource(Registry, ServiceSource,
       'service.network.connect') >= 0));
 
-  Check('від''єднання драйвера атомарно вилучає обидві його дії',
+  Check('צ�''������� �������� �������� ������� ����צ ���� Ħ�',
     ActionRegistryRemoveSource(Registry, DeviceSource, Removed, Error) and
     (Removed = 2));
-  Check('після від''єднання дії драйвера зникають',
+  Check('Ц��� צ�''������� Ħ� �������� ��������',
     (ActionRegistryFindId(Registry, 'device.gp107.display.reset') = -1) and
     (ActionRegistryFindId(Registry, 'device.gp107.display.mode') = -1));
-  Check('дії ядра, служби, програми та unowned лишаються',
+  Check('Ħ� ����, ������, �������� �� unowned ���������',
     (Registry.Count = 4) and
     (ActionRegistryFindId(Registry, 'kernel.input.keyboard') >= 0) and
     (ActionRegistryFindId(Registry, 'service.network.connect') >= 0) and
     (ActionRegistryFindId(Registry, 'app.editor.build') >= 0) and
     (ActionRegistryFindId(Registry, 'legacy.compat') >= 0));
-  Check('компактація зберігає джерела решти дій',
+  Check('��������æ� ���Ҧ��� ������� ����� Ħ�',
     ActionRegistrySourceAt(Registry, 1, FoundSource) and
     ActionSourceEqual(FoundSource, ServiceSource));
-  Check('повторне від''єднання є безпечним і нічого не вилучає',
+  Check('�������� צ�''������� � ��������� � Φ���� �� �������',
     ActionRegistryRemoveSource(Registry, DeviceSource, Removed, Error) and
     (Removed = 0));
-  Check('невизначене джерело не може вилучати дії',
+  Check('����������� ������� �� ���� �������� Ħ�',
     not ActionRegistryRemoveSource(Registry, InvalidSource, Removed, Error));
 
-  Action := BuildAction('device.gp107.display.reset', 'Скинути дисплей',
+  Action := BuildAction('device.gp107.display.reset', '������� �������',
     'display', 10, 0, 0, False, [acWindow]);
-  Check('після від''єднання джерело може зареєструватися знову',
+  Check('Ц��� צ�''������� ������� ���� ���Ť���������� �����',
     ActionRegistryRegisterFromSource(Registry, DeviceSource, Action, Error));
-  Check('повторна реєстрація відновлює власність',
+  Check('�������� �Ť����æ� צ������� ����Φ���',
     ActionRegistrySourceAt(Registry,
       ActionRegistryFindId(Registry, 'device.gp107.display.reset'),
       FoundSource) and ActionSourceEqual(FoundSource, DeviceSource));
 
-  Check('неправильна дія від джерела відхиляється атомарно',
+  Check('����������� Ħ� צ� ������� צ����Ѥ���� ��������',
     not ActionRegistryRegisterFromSource(Registry, DeviceSource,
-      BuildAction('Bad.ID', 'Погано', 'display', 30, 0, 0, False,
+      BuildAction('Bad.ID', '������', 'display', 30, 0, 0, False,
         [acWindow]), Error));
-  Check('неправильна дія не збільшує лічильник',
+  Check('����������� Ħ� �� �¦���դ ̦�������',
     Registry.Count = 5);
 
-  WriteLn('vy_actions_source selftest: ', Checks, ' перевірок, ',
-    Failures, ' помилок');
+  WriteLn('vy_actions_source selftest: ', Checks, ' ����צ���, ',
+    Failures, ' �������');
   if Failures = 0 then
     WriteLn('ACTION-SOURCE-SELFTEST-PASS');
   Halt(Failures);

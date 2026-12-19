@@ -1,23 +1,23 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Кадр Вішні у кольоровий файл PPM (P6).
+  ���� ���Φ � ���������� ���� PPM (P6).
 
-  Навіщо, якщо є PBM. PBM — один біт, і на ньому не видно ні кольору
-  інтерфейсу, ні того, що місток vy_blit узагалі працює: бітова маска
-  й бітова маска збігаються незалежно від того, чи правильно
-  розкладено байти в пікселі.
+  ��צ��, ���� � PBM. PBM - ���� ¦�, � �� ����� �� ����� Φ �������
+  ����������, Φ ����, �� ͦ���� vy_blit �����̦ ������: ¦���� �����
+  � ¦���� ����� �¦������� ��������� צ� ����, �� ���������
+  ���������� ����� � Ц���̦.
 
-  PPM пишеться тим самим BlitFrame, що піде в GOP ядра й у полотно
-  браузера. Тобто це не окремий шлях для звіту, а той самий, тільки
-  поверхня інша. Якщо тут видно правильну картинку — місток
-  правильний.
+  PPM �������� ��� ����� BlitFrame, �� Ц�� � GOP ���� � � �������
+  ��������. ����� �� �� ������� ���� ��� �צ��, � ��� �����, Ԧ����
+  �������� ����. ���� ��� ����� ��������� �������� - ͦ����
+  ����������.
 
-  Юніт не вживає SysUtils.
+  �Φ� �� ������ SysUtils.
 }
 
 unit vy_ppm;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 interface
 
@@ -25,24 +25,24 @@ uses
   vy_frame;
 
 type
-  { Свій тип, а не TBytes: TBytes живе в SysUtils, а цей юніт навмисно
-    його не вживає — інакше шар, від якого ми щойно позбулись
-    залежності, повернувся б через чорний хід. }
+  { �צ� ���, � �� TBytes: TBytes ���� � SysUtils, � ��� �Φ� ��������
+    ���� �� ������ - ������ ���, צ� ����� �� ����� ���������
+    ��������Ԧ, ���������� � ����� ������ Ȧ�. }
   TRgbBytes = array of Byte;
 
   TPpmColor = record
     R, G, B: Byte;
   end;
 
-{ Пише кадр як P6. Порожній рядок — успіх, інакше текст причини.
+{ ���� ���� �� P6. �����Φ� ����� - ��Ц�, ������ ����� �������.
 
-  Кольори задаються окремо для замальованого й незамальованого
-  пікселя: кадр двобарвний, і саме ці два кольори й задають вигляд. }
+  ������� ��������� ������ ��� ������������� � ���������������
+  Ц�����: ���� ����������, � ���� æ ��� ������� � ������� ������. }
 function WritePpm(const F: TFrame; const Path: string;
   const Ink, Paper: TPpmColor): string;
 
-{ Той самий кадр, але в пам'ять: корисний тестам, які не хочуть
-  чіпати диск. }
+{ ��� ����� ����, ��� � ���'���: �������� ������, �˦ �� ������
+  ަ���� ����. }
 function FrameToRgb(const F: TFrame; const Ink, Paper: TPpmColor): TRgbBytes;
 
 implementation
@@ -50,8 +50,8 @@ implementation
 uses
   vy_os_types, vy_os, vy_blit;
 
-{ Упаковує колір так, як його читає BlitFrame: молодший байт перший.
-  Для P6 порядок у файлі — R, G, B, тож саме R і буде молодшим. }
+{ ������դ ��̦� ���, �� ���� ����� BlitFrame: �������� ���� ������.
+  ��� P6 ������� � ���̦ - R, G, B, ��� ���� R � ���� ��������. }
 function PackRgb(const C: TPpmColor): LongInt;
 begin
   Result := LongInt(C.R) or (LongInt(C.G) shl 8) or (LongInt(C.B) shl 16);
@@ -89,16 +89,16 @@ var
   Header: string;
   Handle: File;
 begin
-  { Порожнє ім'я в FPC означає стандартний вивід, і CloseFile його
-    закриє — та сама пастка, що в WritePbm. }
+  { �����Τ ��'� � FPC ������� ����������� ��צ�, � CloseFile ����
+    ����ɤ - �� ���� ������, �� � WritePbm. }
   if Path = '' then
-    Exit('порожній шлях');
+    Exit('�����Φ� ����');
   if OsFileExists(Path) = osOk then
-    Exit('файл уже існує, не перезаписую: ' + Path);
+    Exit('���� ��� ���դ, �� �����������: ' + Path);
 
   Rgb := FrameToRgb(F, Ink, Paper);
   if Length(Rgb) = 0 then
-    Exit('порожній кадр');
+    Exit('�����Φ� ����');
 
   Header := 'P6' + #10 + OsIntToStr(FrameW(F)) + ' ' +
     OsIntToStr(FrameH(F)) + #10 + '255' + #10;
@@ -108,14 +108,14 @@ begin
   Rewrite(Handle, 1);
   {$I+}
   if IOResult <> 0 then
-    Exit('не вдалося створити файл: ' + Path);
+    Exit('�� ������� �������� ����: ' + Path);
   {$I-}
   BlockWrite(Handle, Header[1], Length(Header));
   {$I+}
   if IOResult <> 0 then
   begin
     CloseFile(Handle);
-    Exit('не вдалося записати заголовок: ' + Path);
+    Exit('�� ������� �������� ���������: ' + Path);
   end;
   {$I-}
   BlockWrite(Handle, Rgb[0], Length(Rgb));
@@ -123,13 +123,13 @@ begin
   if IOResult <> 0 then
   begin
     CloseFile(Handle);
-    Exit('не вдалося записати пікселі: ' + Path);
+    Exit('�� ������� �������� Ц���̦: ' + Path);
   end;
   {$I-}
   CloseFile(Handle);
   {$I+}
   if IOResult <> 0 then
-    Exit('не вдалося закрити файл: ' + Path);
+    Exit('�� ������� ������� ����: ' + Path);
   Result := '';
 end;
 

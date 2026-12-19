@@ -13,7 +13,7 @@ DOC = ROOT / "docs" / "WASI.md"
 
 class TargetTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = MAKE.read_text(encoding="utf-8")
+        self.text = MAKE.read_bytes().decode("utf-8", "replace")
 
     def test_the_target_is_wasip1_not_wasi(self) -> None:
         """Upstream renamed it in 2025; `-T wasi` fails with 'doesn't support'."""
@@ -54,7 +54,7 @@ class TargetTests(unittest.TestCase):
 
 class DocumentationTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = DOC.read_text(encoding="utf-8")
+        self.text = DOC.read_bytes().decode("utf-8", "replace")
 
     def test_it_states_the_version_requirement(self) -> None:
         self.assertIn("3.3.1", self.text)
@@ -83,7 +83,7 @@ class DocumentationTests(unittest.TestCase):
         """A zero hash passes the length check and carries nothing."""
         package = ROOT / "wsm" / "packages" / "fpc-wasi.scm"
         if package.exists():
-            self.assertNotIn("0000000000000000", package.read_text(encoding="utf-8"))
+            self.assertNotIn("0000000000000000", package.read_bytes().decode("utf-8", "replace"))
 
 
 if __name__ == "__main__":

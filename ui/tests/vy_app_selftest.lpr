@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Каркас програм: програма з каркасу одразу має вікно, стрічку меню, клавіші й вуса.
-  З параметром --selftest ФАЙЛ.pbm додатково зберігає кадр із вусами. }
+{ ������ �������: �������� � ������� ������ ��� צ���, ��Ҧ��� ����, ���צۦ � ����.
+  � ���������� --selftest ����.pbm ��������� ���Ҧ��� ���� �� ������. }
 program vy_app_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage UTF8}
+
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
@@ -32,7 +32,7 @@ begin
   CoreHandle(Wm, Reg, E, Dmg);
 end;
 
-{ Команда пункту меню активної програми за підписом; MiDisabled - 100 означає «нема». }
+{ ������� ������ ���� ������ϧ �������� �� Ц������; MiDisabled - 100 ������� ~����~. }
 function MenuCmd(const Text: string): LongInt;
 var
   M, I, A: LongInt;
@@ -61,159 +61,159 @@ begin
   RegInit(Reg);
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);
-  Check('стіл: глобальна power-група присутня й без backend-а вимкнена',
+  Check('�Ԧ�: ��������� power-����� �������� � ��� backend-� ��������',
     (Wm.Apps[0].MenuCount[0] = 4) and
-    (Wm.Apps[0].MenuItems[0, 2].Text = 'Перезавантажити') and
+    (Wm.Apps[0].MenuItems[0, 2].Text = '���������������') and
     (Wm.Apps[0].MenuItems[0, 2].Cmd = MiDisabled) and
-    (Wm.Apps[0].MenuItems[0, 2].Hint = 'Потрібне ядро') and
-    (Wm.Apps[0].MenuItems[0, 3].Text = 'Вимкнути') and
+    (Wm.Apps[0].MenuItems[0, 2].Hint = '���Ҧ��� ����') and
+    (Wm.Apps[0].MenuItems[0, 3].Text = '��������') and
     (Wm.Apps[0].MenuItems[0, 3].Cmd = MiDisabled));
   P := LichylnykRegister;
-  Check('Лічильник, Стіл, Диски, Служби й Мережа зареєстровані',
+  Check('��������, �Ԧ�, �����, ������ � ������ ���Ť������Φ',
     (P = AppFirstUser) and (AppCount = 5) and (DeskApp = AppFirstUser + 1));
-  Check('Стіл є в загальному меню запуску',
-    MenuCmd('Стіл...') = CmdLaunch + 1);
-  Check('пункт запуску в меню столу', MenuCmd('Лічильник...') = CmdLaunch);
+  Check('�Ԧ� � � ���������� ���� �������',
+    MenuCmd('�Ԧ�...') = CmdLaunch + 1);
+  Check('����� ������� � ���� �����', MenuCmd('��������...') = CmdLaunch);
 
   AppOpen(Wm, P, Dmg);
-  Check('є вікно й власна стрічка меню', (WmFindApp(Wm, P) >= 0) and
-    (ActiveApp(Wm) = P) and (MenuCmd('Додати один') = CmdAppBase + 1));
-  Check('пункт без змісту вимкнений', MenuCmd('Відняти один') = MiDisabled);
-  Check('глобальна power-група доступна з вікна програми',
-    (MenuCmd('Перезавантажити') = MiDisabled) and
-    (MenuCmd('Вимкнути') = MiDisabled));
-  Check('система додає «Закрити вікно»', MenuCmd('Закрити вікно') = cmClose);
+  Check('� צ��� � ������ ��Ҧ��� ����', (WmFindApp(Wm, P) >= 0) and
+    (ActiveApp(Wm) = P) and (MenuCmd('������ ����') = CmdAppBase + 1));
+  Check('����� ��� �ͦ��� ���������', MenuCmd('������� ����') = MiDisabled);
+  Check('��������� power-����� �������� � צ��� ��������',
+    (MenuCmd('���������������') = MiDisabled) and
+    (MenuCmd('��������') = MiDisabled));
+  Check('������� ����� ~������� צ���~', MenuCmd('������� צ���') = cmClose);
 
   Send(MakeKey(kUp, 0));
   Send(MakeKey(kUp, 0));
-  Check('власні клавіші програми', LichylnykValue = 2);
-  Check('стан меню оновлено', MenuCmd('Відняти один') = CmdAppBase + 2);
+  Check('����Φ ���צۦ ��������', LichylnykValue = 2);
+  Check('���� ���� ��������', MenuCmd('������� ����') = CmdAppBase + 2);
 
   WmPostAppCmd(Wm, P, CmdAppBase + 1);
   Send(MakeKey(kLayout, 0));
   Send(MakeMouse(evMouseMove, 5, 200));
-  Check('команда меню виконується', LichylnykValue = 3);
+  Check('������� ���� �����դ����', LichylnykValue = 3);
 
   Send(MakeKey(Ord('n'), modCtrl));
-  Check('скорочення з меню', LichylnykValue = 0);
+  Check('���������� � ����', LichylnykValue = 0);
 
   W := WmFindApp(Wm, P);
   X := Wm.Win[W].X + Wm.Win[W].W div 2;
   Y := Wm.Win[W].Y + Wm.Win[W].H div 2;
   Send(MakeMouse(evMouseMenu, X, Y));
-  Check('вуса програми: лише доступні дії', Wm.StarOpen and (Wm.StarMenu[0] = stMenuApp) and
-    (StarItemCount(stMenuApp) = 1) and (StarItem(stMenuApp, 0).Text = 'Додати один'));
+  Check('���� ��������: ���� ������Φ Ħ�', Wm.StarOpen and (Wm.StarMenu[0] = stMenuApp) and
+    (StarItemCount(stMenuApp) = 1) and (StarItem(stMenuApp, 0).Text = '������ ����'));
   Send(MakeMouse(evMouseMove, X + StarTipDX[1], Y + StarTipDY[1]));
   if (ParamCount >= 2) then
   begin
     WmPaintAll(Wm, F);
-    Check('знімок записано', WritePbm(F, ParamStr(2)) = '');
+    Check('�Φ��� ��������', WritePbm(F, ParamStr(2)) = '');
   end;
   Send(MakeMouse(evMouseUp, X + StarTipDX[1], Y + StarTipDY[1]));
-  Check('дію з вуса виконано', (LichylnykValue = 1) and not Wm.StarOpen);
+  Check('Ħ� � ���� ��������', (LichylnykValue = 1) and not Wm.StarOpen);
 
-  Check('незатверджену комбінацію відхилено',
-    not AppAction(P, 'count.bad', 'Правка', 'Погана', 'alt+f4', @Nothing) and (AppError <> ''));
-  Check('повторну комбінацію відхилено',
-    not AppAction(P, 'count.dup', 'Правка', 'Дубль', 'ctrl+n', @Nothing) and (AppError <> ''));
+  Check('������������� ���¦��æ� צ�������',
+    not AppAction(P, 'count.bad', '������', '������', 'alt+f4', @Nothing) and (AppError <> ''));
+  Check('�������� ���¦��æ� צ�������',
+    not AppAction(P, 'count.dup', '������', '�����', 'ctrl+n', @Nothing) and (AppError <> ''));
 
   WmCloseTop(Wm, Dmg);
   Send(MakeKey(kUp, 0));
-  Check('після закриття клавіші не доходять', LichylnykValue = 1);
+  Check('Ц��� �������� ���צۦ �� ��������', LichylnykValue = 1);
 
-  { Наявні програми з власним вікном: та сама стрічка меню й вуса. }
-  Check('редактор відкрито', EditorRequestOpen(Wm, 'zrazok.pas', Dmg));
+  { ����Φ �������� � ������� צ����: �� ���� ��Ҧ��� ���� � ����. }
+  Check('�������� צ������', EditorRequestOpen(Wm, 'zrazok.pas', Dmg));
   WmMenuReload(Wm);
-  Check('меню редактора з каркасу', AppDeclared(AppEditor) and
-    (MenuCmd('Зібрати') = EditorCmdBuild) and (MenuCmd('Вставити') = EditorCmdPaste) and
-    (MenuCmd('Закрити вікно') = cmClose) and (MenuCmd('Увага...') = cmAttention));
+  Check('���� ��������� � �������', AppDeclared(AppEditor) and
+    (MenuCmd('�������') = EditorCmdBuild) and (MenuCmd('��������') = EditorCmdPaste) and
+    (MenuCmd('������� צ���') = cmClose) and (MenuCmd('�����...') = cmAttention));
   W := WmFindApp(Wm, AppEditor);
   X := Wm.Win[W].X + Wm.Win[W].W div 2;
   Y := Wm.Win[W].Y + Wm.Win[W].H div 2;
   Send(MakeMouse(evMouseMenu, X, Y));
-  { «Зберегти» немає навмисно: файл щойно відкрито, змін немає, і пункт, що
-    нічого не зробить, у вуса не потрапляє (меню збирає лише доступні дії). }
-  Check('вуса редактора: обрані дії', Wm.StarOpen and (StarItemCount(stMenuApp) = 4) and
-    (StarItem(stMenuApp, 0).Text = 'Копіювати') and (StarItem(stMenuApp, 3).Text = 'Зібрати'));
+  { ~��������~ ����� ��������: ���� ����� צ������, �ͦ� �����, � �����, ��
+    Φ���� �� �������, � ���� �� �������Ѥ (���� ������ ���� ������Φ Ħ�). }
+  Check('���� ���������: ����Φ Ħ�', Wm.StarOpen and (StarItemCount(stMenuApp) = 4) and
+    (StarItem(stMenuApp, 0).Text = '��Ц�����') and (StarItem(stMenuApp, 3).Text = '�������'));
   Send(MakeMouse(evMouseMove, X + StarTipDX[1], Y + StarTipDY[1]));
   Send(MakeMouse(evMouseUp, X + StarTipDX[1], Y + StarTipDY[1]));
-  Check('вус редактора ставить його команду в чергу', (Wm.AppCmdN = 1) and
+  Check('��� ��������� ������� ���� ������� � �����', (Wm.AppCmdN = 1) and
     (Wm.AppCmdApp[0] = AppEditor) and (Wm.AppCmdId[0] = EditorCmdCopy));
 
-  { Граничні контракти Lisa-подібної стрічки меню:
-    реєстрація не може успішно приховати дію, яку не вміщує меню. }
+  { ������Φ ��������� Lisa-��Ħ��ϧ ��Ҧ��� ����:
+    �Ť����æ� �� ���� ��Ц��� ��������� Ħ�, ��� �� �ͦ�դ ����. }
   LongText := StringOfChar('N', 32);
-  Check('довга назва програми відхиляється',
+  Check('����� ����� �������� צ����Ѥ����',
     AppDefine(LongText, 2, 2, @BlankDraw) < 0);
-  Q := AppDefine('Межа Файл', 2, 2, @BlankDraw);
-  Check('програму межі Файл створено', Q = AppFirstUser + 5);
+  Q := AppDefine('���� ����', 2, 2, @BlankDraw);
+  Check('�������� ��֦ ���� ��������', Q = AppFirstUser + 5);
   LongText := StringOfChar('M', 32);
-  Check('заголовок меню понад 31 байт відхиляється',
-    not AppAction(Q, 'long.menu', LongText, 'Дія', '', @Nothing) and (AppError <> ''));
+  Check('��������� ���� ����� 31 ���� צ����Ѥ����',
+    not AppAction(Q, 'long.menu', LongText, '��', '', @Nothing) and (AppError <> ''));
   LongText := StringOfChar('C', 64);
-  Check('підпис меню понад 63 байти відхиляється',
-    not AppAction(Q, 'long.caption', 'Файл', LongText, '', @Nothing) and (AppError <> ''));
+  Check('Ц���� ���� ����� 63 ����� צ����Ѥ����',
+    not AppAction(Q, 'long.caption', '����', LongText, '', @Nothing) and (AppError <> ''));
   LongText := StringOfChar('i', 64);
-  Check('ідентифікатор понад 63 байти відхиляється',
-    not AppAction(Q, LongText, 'Файл', 'Дія', '', @Nothing) and (AppError <> ''));
+  Check('������Ʀ����� ����� 63 ����� צ����Ѥ����',
+    not AppAction(Q, LongText, '����', '��', '', @Nothing) and (AppError <> ''));
 
   for I := 1 to 11 do
-    Check('реєструється пункт Файл ' + IntToStr(I),
-      AppAction(Q, 'file.' + IntToStr(I), 'Файл', 'Пункт ' + IntToStr(I), '', @Nothing));
-  Check('пункт понад місткість Файл відхиляється',
-    not AppAction(Q, 'file.overflow', 'Файл', 'Зайвий пункт', '', @Nothing) and
+    Check('�Ť���դ���� ����� ���� ' + IntToStr(I),
+      AppAction(Q, 'file.' + IntToStr(I), '����', '����� ' + IntToStr(I), '', @Nothing));
+  Check('����� ����� ͦ��˦��� ���� צ����Ѥ����',
+    not AppAction(Q, 'file.overflow', '����', '������ �����', '', @Nothing) and
     (AppError <> ''));
   AppBuildMenu(Wm, Q);
-  Check('Файл резервує місце для power-групи й закриття вікна',
+  Check('���� ������դ ͦ��� ��� power-����� � �������� צ���',
     Wm.Apps[Q].MenuCount[0] = MenuItemMax);
-  Check('останній власний пункт Файл не загубився',
-    Wm.Apps[Q].MenuItems[0, 10].Text = 'Пункт 11');
-  Check('системні дії додані після власних команд',
-    (Wm.Apps[Q].MenuItems[0, 12].Text = 'Перезавантажити') and
+  Check('�����Φ� ������� ����� ���� �� ���������',
+    Wm.Apps[Q].MenuItems[0, 10].Text = '����� 11');
+  Check('������Φ Ħ� ����Φ Ц��� ������� ������',
+    (Wm.Apps[Q].MenuItems[0, 12].Text = '���������������') and
     (Wm.Apps[Q].MenuItems[0, 12].Cmd = MiDisabled) and
-    (Wm.Apps[Q].MenuItems[0, 13].Text = 'Вимкнути') and
+    (Wm.Apps[Q].MenuItems[0, 13].Text = '��������') and
     (Wm.Apps[Q].MenuItems[0, 13].Cmd = MiDisabled));
 
-  R := AppDefine('Межа рисок', 2, 2, @BlankDraw);
-  Check('програму межі рисок створено', R = AppFirstUser + 6);
+  R := AppDefine('���� �����', 2, 2, @BlankDraw);
+  Check('�������� ��֦ ����� ��������', R = AppFirstUser + 6);
   for I := 1 to 8 do
-    Check('реєструється пункт інструментів ' + IntToStr(I),
-      AppAction(R, 'tool.' + IntToStr(I), 'Інструменти',
-        'Інструмент ' + IntToStr(I), '', @Nothing));
+    Check('�Ť���դ���� ����� ���������Ԧ� ' + IntToStr(I),
+      AppAction(R, 'tool.' + IntToStr(I), '�����������',
+        '���������� ' + IntToStr(I), '', @Nothing));
   for I := 1 to 4 do
   begin
     AppSeparator(R);
-    Check('реєструється пункт після риски ' + IntToStr(I),
-      AppAction(R, 'tool.sep.' + IntToStr(I), 'Інструменти',
-        'Після риски ' + IntToStr(I), '', @Nothing));
+    Check('�Ť���դ���� ����� Ц��� ����� ' + IntToStr(I),
+      AppAction(R, 'tool.sep.' + IntToStr(I), '�����������',
+        '���� ����� ' + IntToStr(I), '', @Nothing));
   end;
   AppSeparator(R);
-  Check('розділювач враховується в ліміті меню',
-    not AppAction(R, 'tool.overflow', 'Інструменти', 'Зайвий пункт', '', @Nothing) and
+  Check('���Ħ����� ������դ���� � ̦ͦԦ ����',
+    not AppAction(R, 'tool.overflow', '�����������', '������ �����', '', @Nothing) and
     (AppError <> ''));
   AppBuildMenu(Wm, R);
-  Check('меню інструментів не перевищує 16 елементів',
+  Check('���� ���������Ԧ� �� �������դ 16 ������Ԧ�',
     Wm.Apps[R].MenuCount[1] = MenuItemMax);
-  Check('останній пункт після розділювача не загубився',
-    Wm.Apps[R].MenuItems[1, 15].Text = 'Після риски 4');
+  Check('�����Φ� ����� Ц��� ���Ħ������ �� ���������',
+    Wm.Apps[R].MenuItems[1, 15].Text = '���� ����� 4');
 
-  S := AppDefine('Межа заголовків', 2, 2, @BlankDraw);
-  Check('програму межі заголовків створено', S = AppFirstUser + 7);
+  S := AppDefine('���� �������˦�', 2, 2, @BlankDraw);
+  Check('�������� ��֦ �������˦� ��������', S = AppFirstUser + 7);
   for I := 1 to MenuTitles - 2 do
-    Check('реєструється заголовок ' + IntToStr(I),
-      AppAction(S, 'header.' + IntToStr(I), 'Розділ ' + IntToStr(I),
-        'Пункт ' + IntToStr(I), '', @Nothing));
-  Check('дев’ятий власний заголовок відхиляється',
-    not AppAction(S, 'header.overflow', 'Розділ 9', 'Зайвий пункт', '', @Nothing) and
+    Check('�Ť���դ���� ��������� ' + IntToStr(I),
+      AppAction(S, 'header.' + IntToStr(I), '���Ħ� ' + IntToStr(I),
+        '����� ' + IntToStr(I), '', @Nothing));
+  Check('���~���� ������� ��������� צ����Ѥ����',
+    not AppAction(S, 'header.overflow', '���Ħ� 9', '������ �����', '', @Nothing) and
     (AppError <> ''));
   AppBuildMenu(Wm, S);
   for I := 1 to MenuTitles - 2 do
-    Check('заголовок збережений ' + IntToStr(I),
-      Wm.Apps[S].MenuName[I] = 'Розділ ' + IntToStr(I));
-  Check('останнім лишається системне меню Вікно',
-    Wm.Apps[S].MenuName[MenuTitles - 1] = 'Вікно');
+    Check('��������� ���������� ' + IntToStr(I),
+      Wm.Apps[S].MenuName[I] = '���Ħ� ' + IntToStr(I));
+  Check('�����Φ� ��������� �������� ���� �����',
+    Wm.Apps[S].MenuName[MenuTitles - 1] = '�����');
 
-  WriteLn('Перевірок: ', Checks, ', невдач: ', Fails);
+  WriteLn('����צ���: ', Checks, ', ������: ', Fails);
   if Fails > 0 then
     Halt(1);
 end.

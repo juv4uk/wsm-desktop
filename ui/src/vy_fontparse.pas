@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п═п╬п╥п╠я√я─ я┬я─п╦я└я┌я┐ п╡ я┌п╣п╨я│я┌п╬п╡п╬п╪я┐ я└п╬я─п╪п╟я┌я√ (п╬п©п╦я│ я└п╬я─п╪п╟я┌я┐ я┐ ui/fonts/vyshneva.txt). п²п╦п╪ п╨п╬я─п╦я│я┌я┐я▌я┌я▄я│я▐
-  пЁп╣п╫п╣я─п╟я┌п╬я─ vy_fontdata (ui/tools) я√ я┌п╣п╪п╦ п©я√п╢ я┤п╟я│ я─п╬п╠п╬я┌п╦ я│п╦я│я┌п╣п╪п╦. п÷п╟п╢п╟я■ п╫п╟ п╠я┐п╢я▄-я▐п╨я√п╧ п©п╬п╪п╦п╩я├я√
-  я└п╬я─п╪п╟я┌я┐: п╫п╣я─я√п╡п╫я√ я─я▐п╢п╨п╦, п╥п╟п╧п╡я√ я│п╦п╪п╡п╬п╩п╦, п╢я┐п╠п╩я▄ п╨п╬п╢я┐, п╡я√п╢я│я┐я┌п╫я√п╧ п©я│п╣п╡п╢п╬п╫я√п╪, п╡п╦я┘я√п╢ п╥п╟ 9 я─я▐п╢п╨я√п╡
-  п╨п╬п╪я√я─п╨п╦ я┤п╦ я┬п╦я─п╦п╫я┐ 8.
+  Розб╕р шрифту в текстовому формат╕ (опис формату у ui/fonts/vyshneva.txt). Ним користуються
+  генератор vy_fontdata (ui/tools) ╕ теми п╕д час роботи системи. Пада╓ на будь-як╕й помилц╕
+  формату: нер╕вн╕ рядки, зайв╕ символи, дубль коду, в╕дсутн╕й псевдон╕м, вих╕д за 9 рядк╕в
+  ком╕рки чи ширину 8.
 }
 unit vy_fontparse;
 
@@ -23,13 +23,13 @@ type
   TGlyph = record
     Code: LongInt;
     Width: LongInt;
-    Data: array[0..FontCell - 1] of Byte;   { я│я┌п╟я─я┬п╦п╧ п╠я√я┌ я├п╣ п╩я√п╡п╦п╧ п©я√п╨я│п╣п╩я▄ }
+    Data: array[0..FontCell - 1] of Byte;   { старший б╕т це л╕вий п╕ксель }
   end;
 
   TGlyphs = array of TGlyph;
   TLineArray = array of string;
 
-{ п═п╬п╥п╠п╦я─п╟я■ я┌п╣п╨я│я┌ я┬я─п╦я└я┌я┐; п©п╬п╪п╦п╩п╨я┐ п╡я√п╢п╢п╟я■ п╡ Error, п╟ п╫п╣ п╨п╦п╢п╟я■. п═п╣п╥я┐п╩я▄я┌п╟я┌ п╡п©п╬я─я▐п╢п╨п╬п╡п╟п╫п╦п╧ п╥п╟ п╨п╬п╢п╬п╪. }
+{ Розбира╓ текст шрифту; помилку в╕дда╓ в Error, а не кида╓. Результат впорядкований за кодом. }
 function FontParse(const Text: string; out Error: string): TGlyphs;
 function FontFind(const G: TGlyphs; Code: LongInt): LongInt;
 
@@ -139,11 +139,11 @@ begin
     if (Raw = '') or (Raw[1] = '#') then
       Continue;
     T := Tokens(Raw);
-    { п©я│п╣п╡п╢п╬п╫я√п╪: U+XXXX п╫п╟п╥п╡п╟ = U+YYYY }
+    { псевдон╕м: U+XXXX назва = U+YYYY }
     if (Length(T) = 4) and (T[2] = '=') and ParseCode(T[0], Code) and ParseCode(T[3], Target) then
     begin
       if SeenCode(Result, AFrom, NA, Code) then
-        begin Error := 'U+' + OsIntToHex(Code, 4) + ' п╥п╟п╢п╟п╫п╬ п╢п╡я√я┤я√'; Exit(nil); end;
+        begin Error := 'U+' + OsIntToHex(Code, 4) + ' задано дв╕ч╕'; Exit(nil); end;
       SetLength(AFrom, NA + 1);
       SetLength(ATo, NA + 1);
       AFrom[NA] := Code;
@@ -154,11 +154,11 @@ begin
     Y := 0;
     if not (((Length(T) = 2) or ((Length(T) = 3) and (Copy(T[2], 1, 2) = 'y=') and
         (Length(T[2]) > 2) and (OsStrToIntDef(Copy(T[2], 3, 9), -1) >= 0))) and ParseCode(T[0], Code)) then
-      begin Error := 'я─я▐п╢п╬п╨ ' + OsIntToStr(I) + ': п╫п╣ п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╩я√я┌п╣я─п╦: ' + Raw; Exit(nil); end;
+      begin Error := 'рядок ' + OsIntToStr(I) + ': не заголовок л╕тери: ' + Raw; Exit(nil); end;
     if Length(T) = 3 then
       Y := OsStrToIntDef(Copy(T[2], 3, 9), 0);
     if SeenCode(Result, AFrom, NA, Code) then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ' п╥п╟п╢п╟п╫п╬ п╢п╡я√я┤я√'; Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ' задано дв╕ч╕'; Exit(nil); end;
     SetLength(Rows, 0);
     while (I < Length(Lines)) and OnlyDots(OsTrim(Lines[I])) do
     begin
@@ -167,15 +167,15 @@ begin
       Inc(I);
     end;
     if Length(Rows) = 0 then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ': п╫п╣п╪п╟я■ я─я▐п╢п╨я√п╡'; Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': нема╓ рядк╕в'; Exit(nil); end;
     Width := Length(Rows[0]);
     for K := 0 to High(Rows) do
       if Length(Rows[K]) <> Width then
-        begin Error := 'U+' + OsIntToHex(Code, 4) + ': я─я▐п╢п╨п╦ я─я√п╥п╫п╬я≈ п╢п╬п╡п╤п╦п╫п╦'; Exit(nil); end;
+        begin Error := 'U+' + OsIntToHex(Code, 4) + ': рядки р╕зно╖ довжини'; Exit(nil); end;
     if (Width < 1) or (Width > FontMaxW) then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ': я┬п╦я─п╦п╫п╟ ' + OsIntToStr(Width) + ' п©п╬п╥п╟ 1..' + OsIntToStr(FontMaxW); Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': ширина ' + OsIntToStr(Width) + ' поза 1..' + OsIntToStr(FontMaxW); Exit(nil); end;
     if Y + Length(Rows) > FontCell then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ': п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ ' + OsIntToStr(FontCell) + ' я─я▐п╢п╨я√п╡ п╨п╬п╪я√я─п╨п╦'; Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': виходить за ' + OsIntToStr(FontCell) + ' рядк╕в ком╕рки'; Exit(nil); end;
     FillChar(G, SizeOf(G), 0);
     G.Code := Code;
     G.Width := Width;
@@ -193,13 +193,13 @@ begin
   begin
     At := FontFind(Result, ATo[J]);
     if At < 0 then
-      begin Error := 'U+' + OsIntToHex(AFrom[J], 4) + ': п©я│п╣п╡п╢п╬п╫я√п╪ п╫п╟ п╡я√п╢я│я┐я┌п╫я▌ U+' + OsIntToHex(ATo[J], 4); Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(AFrom[J], 4) + ': псевдон╕м на в╕дсутню U+' + OsIntToHex(ATo[J], 4); Exit(nil); end;
     G := Result[At];
     G.Code := AFrom[J];
     SetLength(Result, Length(Result) + 1);
     Result[High(Result)] := G;
   end;
-  { п╥п╟ п╨п╬п╢п╬п╪ }
+  { за кодом }
   for I := 1 to High(Result) do
   begin
     G := Result[I];

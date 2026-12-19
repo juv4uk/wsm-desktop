@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Перевіряє дерево залежностей UI-модулів для ядрової збірки. }
+{ ����צ�Ѥ ������ ����������� UI-����̦� ��� �����ϧ �¦���. }
 program wsm_kernel_path_check;
 
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode objfpc}{$H+}
 
 uses
   SysUtils, Classes;
@@ -34,9 +34,9 @@ const
 
   IfNDefMarker = '{$IFNDEF WSM_KERNEL}';
   IfDefMarker = '{$IFDEF WSM_KERNEL}';
-  { Ядро збирається з -Tembedded, тобто НЕ UNIX. Тому все під
-    {$IFDEF UNIX} у збірку ядра не входить, і звати BaseUnix у
-    vy_shepherd перешкодою — неправда. Обробляємо так само, як
+  { ���� ���������� � -Tembedded, ����� �� UNIX. ���� ��� Ц�
+    {$IFDEF UNIX} � �¦��� ���� �� �������, � ����� BaseUnix �
+    vy_shepherd ���������� - ��������. ������Ѥ�� ��� ����, ��
     IFDEF WSM_KERNEL. }
   IfDefUnixMarker = '{$IFDEF UNIX}';
   EndIfMarker = '{$ENDIF}';
@@ -133,13 +133,13 @@ begin
     LineText := StripIfNDefMarker(Source[I]);
     UpperLine := UpperCase(LineText);
 
-    { Зберігаємо історичний контракт checker-а: умовний блок
-      {$IFDEF WSM_KERNEL} ... {$ENDIF} не входить до цього звіту.
-      Самі маркери IFNDEF знімаються окремо, як і в попередньому helper. }
-    { Маркер і ENDIF на одному рядку — це вбудований блок на кшталт
-      «{$IFDEF UNIX}, BaseUnix{$ENDIF};». Такий рядок пропускаємо
-      цілком, але глибину НЕ змінюємо, інакше ENDIF уже не прийде й
-      решта файла зникне зі звіту. }
+    { ���Ҧ����� ���������� �������� checker-�: ������� ����
+      {$IFDEF WSM_KERNEL} ... {$ENDIF} �� ������� �� ����� �צ��.
+      ��ͦ ������� IFNDEF �Φ������� ������, �� � � ������������ helper. }
+    { ������ � ENDIF �� ������ ����� - �� ���������� ���� �� ������
+      ~{$IFDEF UNIX}, BaseUnix{$ENDIF};~. ����� ����� �����������
+      æ����, ��� ������� �� �ͦ�����, ������ ENDIF ��� �� ������ �
+      ����� ����� ������ ڦ �צ��. }
     HasOpen := (Pos(IfDefMarker, UpperLine) > 0) or
                (Pos(IfDefUnixMarker, UpperLine) > 0);
     if HasOpen and (Pos(EndIfMarker, UpperLine) > 0) then
@@ -341,7 +341,7 @@ begin
           HasRealSysUtils := SourceUsesSysUtils(SourceLines);
           if not HasRealSysUtils then
             Vestigial.Add('  ' + UnitName +
-              ': SysUtils оголошено, але не вжито');
+              ': SysUtils ���������, ��� �� �����');
         end;
 
         BadUnits := '';
@@ -387,50 +387,50 @@ begin
     end;
 
     PrintList(
-      'KERNEL-PATH-UNVERIFIED: юніт є в базовому RTL, у embedded не перевірено',
+      'KERNEL-PATH-UNVERIFIED: �Φ� � � �������� RTL, � embedded �� ����צ����',
       Unverified
     );
 
     if Vestigial.Count > 0 then
     begin
       PrintList(
-        'KERNEL-PATH-VESTIGIAL: SysUtils оголошено, але з нього нічого не вжито',
+        'KERNEL-PATH-VESTIGIAL: SysUtils ���������, ��� � ����� Φ���� �� �����',
         Vestigial
       );
-      WriteLn('Це не залежність — досить прибрати ім''я з uses.');
+      WriteLn('�� �� �����Φ��� - ������ �������� ��''� � uses.');
       WriteLn;
     end;
 
     if HostOnly.Count > 0 then
     begin
       PrintList(
-        'KERNEL-PATH-HOST-ONLY: ці модулі ядру не потрібні взагалі',
+        'KERNEL-PATH-HOST-ONLY: æ ����̦ ���� �� ���Ҧ�Φ �����̦',
         HostOnly
       );
-      WriteLn('Їх не мігрувати, а відчепити від того, хто їх тягне.');
+      WriteLn('�� �� ͦ�������, � צ������� צ� ����, ��� �� �����.');
       WriteLn;
     end;
 
     if Blockers.Count > 0 then
     begin
       WriteLn('KERNEL-PATH-BLOCKERS (', ModuleCount,
-        ' модулів у дереві ', RootUnit, ')');
+        ' ����̦� � ����צ ', RootUnit, ')');
       for J := 0 to Blockers.Count - 1 do
         WriteLn(Blockers[J]);
-      WriteLn('Ці модулі тягнуть юніти, яких у ядрі немає.');
+      WriteLn('� ����̦ ������� �Φ��, ���� � ��Ҧ �����.');
       Exit(1);
     end;
 
     if HostOnly.Count > 0 then
     begin
       WriteLn('KERNEL-PATH-PENDING: ', ModuleCount,
-        ' модулів у дереві ', RootUnit, '.');
-      WriteLn('Мігрувати нічого — лишилось відчепити чуже.');
+        ' ����̦� � ����צ ', RootUnit, '.');
+      WriteLn('��������� Φ���� - �������� צ������� ����.');
       Exit(2);
     end;
 
     WriteLn('KERNEL-PATH-OK: ', ModuleCount,
-      ' модулів у дереві ', RootUnit, ', чужого немає');
+      ' ����̦� � ����צ ', RootUnit, ', ������ �����');
     Result := 0;
   finally
     SourceLines.Free;

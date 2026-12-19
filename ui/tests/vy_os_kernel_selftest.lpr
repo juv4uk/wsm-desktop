@@ -1,34 +1,34 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка ЯДРОВОЇ реалізації шару vy_os (K3, #1326).
+  ��������צ��� ������ ���̦��æ� ���� vy_os (K3, #1326).
 
-  Навіщо окремий тест. vy_os_selftest перевіряє vy_os із хостовою
-  реалізацією. Але в ядрі (-dWSM_KERNEL) працює vy_os_kernel — інший
-  код, і досі його не перевіряв ніхто. Його рядкові й числові функції
-  не залежать від платформи, тому їх можна прогнати ЗВИЧАЙНИМ FPC на
-  хості, без QEMU.
+  ��צ�� ������� ����. vy_os_selftest ����צ�Ѥ vy_os �� ��������
+  ���̦��æ��. ��� � ��Ҧ (-dWSM_KERNEL) ������ vy_os_kernel - �����
+  ���, � ��Ӧ ���� �� ����צ��� Φ���. ���� �����צ � �����צ ����æ�
+  �� �������� צ� ���������, ���� �� ����� �������� ��������� FPC ��
+  ���Ԧ, ��� QEMU.
 
-  Що тут закріплено:
+  �� ��� ���Ҧ�����:
 
-    - IntToStr на межах: 0, -1, High(LongInt);
-    - IntToStr64 на Low(Int64) — там, де наївне заперечення ламається;
-    - Trim не чіпає середину;
-    - регістр змінює лише ASCII: кирилиця мусить лишитись як є;
-    - Format: %d, %s, %%, і невідомий специфікатор не валить;
-    - StrToIntDef розуміє $ і 0x, а сміття дає Def;
-    - ClockNow без хука — False і нулі, з хуком — підставлені числа;
-    - файлові операції в ядрі кажуть osNotSupported, а не «все гаразд»;
-    - GetEnv у ядрі — порожній рядок, і це не помилка.
+    - IntToStr �� �����: 0, -1, High(LongInt);
+    - IntToStr64 �� Low(Int64) - ���, �� ������ ����������� ���������;
+    - Trim �� ަ��� ��������;
+    - ��Ǧ��� �ͦ��� ���� ASCII: �������� ������ �������� �� �;
+    - Format: %d, %s, %%, � ��צ����� �����Ʀ����� �� ������;
+    - StrToIntDef ����ͦ� $ � 0x, � �ͦ��� ��� Def;
+    - ClockNow ��� ���� - False � ��̦, � ����� - Ц�������Φ �����;
+    - �����צ �����æ� � ��Ҧ ������ osNotSupported, � �� ~��� ������~;
+    - GetEnv � ��Ҧ - �����Φ� �����, � �� �� �������.
 }
 
 program vy_os_kernel_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
-  { cwstring: без нього рядкові літерали стають UnicodeString, а шар
-    повертає AnsiString — і порівняння «Привіт» = «Привіт» хибне, хоч
-    байти ті самі. Саме так падали три перевірки на кирилиці. }
+  { cwstring: ��� ����� �����צ ̦������ ������ UnicodeString, � ���
+    �������� AnsiString - � ��Ҧ������ ~���צ�~ = ~���צ�~ �����, ���
+    ����� Ԧ ��ͦ. ���� ��� ������ ��� ����צ��� �� ������æ. }
   {$ifdef unix}cwstring,{$endif}
   vy_os_types, vy_os_kernel;
 
@@ -61,11 +61,11 @@ var
 begin
   Failures := 0;
 
-  { 1. Числа. }
+  { 1. �����. }
   Check(ImplIntToStr(0) = '0', 'IntToStr(0)');
   Check(ImplIntToStr(-1) = '-1', 'IntToStr(-1)');
   Check(ImplIntToStr(12345) = '12345', 'IntToStr(12345)');
-  { LongInt у FPC — 32-бітний навіть на x86_64, тому межа саме така. }
+  { LongInt � FPC - 32-¦���� ��צ�� �� x86_64, ���� ���� ���� ����. }
   Check(ImplIntToStr(High(LongInt)) = '2147483647',
         'IntToStr(High(LongInt))');
   Check(ImplIntToStr(Low(LongInt)) = '-2147483648',
@@ -73,86 +73,86 @@ begin
 
   Check(ImplIntToStr64(0) = '0', 'IntToStr64(0)');
   Check(ImplIntToStr64(Low(Int64)) = '-9223372036854775808',
-        'IntToStr64(Low(Int64)) — наївне -Value тут переповнюється');
+        'IntToStr64(Low(Int64)) - ������ -Value ��� ��������������');
   Check(ImplIntToStr64(High(Int64)) = '9223372036854775807',
         'IntToStr64(High(Int64))');
 
   { 2. Trim. }
-  Check(ImplTrim('  abc  ') = 'abc', 'Trim знімає з обох боків');
-  Check(ImplTrim('a b') = 'a b', 'Trim не чіпає середину');
-  Check(ImplTrim('') = '', 'Trim порожнього');
-  Check(ImplTrim('   ') = '', 'Trim самих пробілів');
+  Check(ImplTrim('  abc  ') = 'abc', 'Trim �Φ��� � ���� ��˦�');
+  Check(ImplTrim('a b') = 'a b', 'Trim �� ަ��� ��������');
+  Check(ImplTrim('') = '', 'Trim ����������');
+  Check(ImplTrim('   ') = '', 'Trim ����� ���¦̦�');
   Check(ImplTrimLeft('  ab  ') = 'ab  ', 'TrimLeft');
   Check(ImplTrimRight('  ab  ') = '  ab', 'TrimRight');
 
-  { 3. Регістр: лише ASCII. }
+  { 3. ��Ǧ���: ���� ASCII. }
   Check(ImplLowerCase('AbC') = 'abc', 'LowerCase ASCII');
   Check(ImplUpperCase('AbC') = 'ABC', 'UpperCase ASCII');
-  Check(ImplLowerCase('Привіт') = 'Привіт', 'LowerCase не чіпає кирилицю');
-  Check(ImplUpperCase('Привіт') = 'Привіт', 'UpperCase не чіпає кирилицю');
+  Check(ImplLowerCase('���צ�') = '���צ�', 'LowerCase �� ަ��� ��������');
+  Check(ImplUpperCase('���צ�') = '���צ�', 'UpperCase �� ަ��� ��������');
 
   { 4. Format. }
   Check(ImplFormat('%d', [42]) = '42', 'Format %d');
   Check(ImplFormat('%s', ['ok']) = 'ok', 'Format %s');
   Check(ImplFormat('%%', []) = '%', 'Format %%');
-  Check(ImplFormat('a%db%sc', [1, 'x']) = 'a1bxc', 'Format змішаний');
-  Check(ImplFormat('без специфікаторів', []) = 'без специфікаторів',
-        'Format без аргументів');
+  Check(ImplFormat('a%db%sc', [1, 'x']) = 'a1bxc', 'Format �ͦ�����');
+  Check(ImplFormat('��� �����Ʀ����Ҧ�', []) = '��� �����Ʀ����Ҧ�',
+        'Format ��� �������Ԧ�');
 
   { 5. StrToIntDef. }
-  Check(ImplStrToIntDef('42', -1) = 42, 'StrToIntDef десяткове');
-  Check(ImplStrToIntDef('-7', 0) = -7, 'StrToIntDef від''ємне');
+  Check(ImplStrToIntDef('42', -1) = 42, 'StrToIntDef ���������');
+  Check(ImplStrToIntDef('-7', 0) = -7, 'StrToIntDef צ�''����');
   Check(ImplStrToIntDef('$FF', 0) = 255, 'StrToIntDef $FF');
   Check(ImplStrToIntDef('0x10', 0) = 16, 'StrToIntDef 0x10');
-  Check(ImplStrToIntDef('сміття', 99) = 99, 'StrToIntDef сміття дає Def');
-  Check(ImplStrToIntDef('', 5) = 5, 'StrToIntDef порожнього дає Def');
+  Check(ImplStrToIntDef('�ͦ���', 99) = 99, 'StrToIntDef �ͦ��� ��� Def');
+  Check(ImplStrToIntDef('', 5) = 5, 'StrToIntDef ���������� ��� Def');
 
   { 6. IntToHex. }
   Check(ImplIntToHex(255, 2) = 'FF', 'IntToHex(255,2)');
-  Check(ImplIntToHex(255, 4) = '00FF', 'IntToHex доповнює нулями');
+  Check(ImplIntToHex(255, 4) = '00FF', 'IntToHex �������� ������');
   Check(ImplIntToHex(0, 1) = '0', 'IntToHex(0,1)');
 
-  { 7. Годинник: без хука — False і нулі. }
+  { 7. ��������: ��� ���� - False � ��̦. }
   ImplSetClockHook(nil);
-  Check(not ImplClockNow(Y, Mo, D, H, Mi, S), 'без хука ClockNow = False');
+  Check(not ImplClockNow(Y, Mo, D, H, Mi, S), '��� ���� ClockNow = False');
   Check((Y = 0) and (Mo = 0) and (D = 0) and (H = 0) and (Mi = 0) and (S = 0),
-        'без хука всі поля нулі');
+        '��� ���� �Ӧ ���� ��̦');
 
-  { 8. Годинник: з хуком — підставлені числа. }
+  { 8. ��������: � ����� - Ц�������Φ �����. }
   ImplSetClockHook(@HookOk);
-  Check(ImplClockNow(Y, Mo, D, H, Mi, S), 'з хуком ClockNow = True');
+  Check(ImplClockNow(Y, Mo, D, H, Mi, S), '� ����� ClockNow = True');
   Check((Y = 2026) and (Mo = 12) and (D = 16) and (H = 9) and (Mi = 41) and (S = 7),
-        'з хуком поля підставлені');
+        '� ����� ���� Ц�������Φ');
 
-  { 9. Годинник: хук може відмовити. }
+  { 9. ��������: ��� ���� צ�������. }
   ImplSetClockHook(@HookFail);
-  Check(not ImplClockNow(Y, Mo, D, H, Mi, S), 'хук відмовив — False');
+  Check(not ImplClockNow(Y, Mo, D, H, Mi, S), '��� צ������ - False');
 
-  { 10. Файли в ядрі — чесне «не підтримується». }
+  { 10. ����� � ��Ҧ - ����� ~�� Ц�����դ����~. }
   ImplSetClockHook(nil);
   Check(ImplFileExists('/etc/passwd') = osNotSupported,
-        'FileExists у ядрі = osNotSupported, а не osOk');
-  Check(ImplDirExists('/') = osNotSupported, 'DirExists у ядрі = osNotSupported');
-  Check(ImplDeleteFile('/tmp/x') = osNotSupported, 'DeleteFile у ядрі = osNotSupported');
-  Check(ImplForceDirs('/tmp/x') = osNotSupported, 'ForceDirs у ядрі = osNotSupported');
+        'FileExists � ��Ҧ = osNotSupported, � �� osOk');
+  Check(ImplDirExists('/') = osNotSupported, 'DirExists � ��Ҧ = osNotSupported');
+  Check(ImplDeleteFile('/tmp/x') = osNotSupported, 'DeleteFile � ��Ҧ = osNotSupported');
+  Check(ImplForceDirs('/tmp/x') = osNotSupported, 'ForceDirs � ��Ҧ = osNotSupported');
 
-  { 11. Оточення в ядрі немає. }
-  Check(ImplGetEnv('PATH') = '', 'GetEnv у ядрі порожній');
-  Check(ImplGetEnv('') = '', 'GetEnv порожнього імені');
+  { 11. �������� � ��Ҧ �����. }
+  Check(ImplGetEnv('PATH') = '', 'GetEnv � ��Ҧ �����Φ�');
+  Check(ImplGetEnv('') = '', 'GetEnv ���������� ���Φ');
 
-  { 12. Шляхи — чисті, без файлової системи. }
+  { 12. ����� - ���Ԧ, ��� ������ϧ �������. }
   Check(ImplExtractFileName('/a/b/c.txt') = 'c.txt', 'ExtractFileName');
-  Check(ImplExtractFileName('c.txt') = 'c.txt', 'ExtractFileName без теки');
+  Check(ImplExtractFileName('c.txt') = 'c.txt', 'ExtractFileName ��� ����');
   Check(ImplExtractFileDir('/a/b/c.txt') = '/a/b', 'ExtractFileDir');
-  Check(ImplIncludeTrailingPathDelimiter('/a/b') = '/a/b/', 'TrailingDelimiter додає');
-  Check(ImplIncludeTrailingPathDelimiter('/a/b/') = '/a/b/', 'TrailingDelimiter не подвоює');
-  Check(ImplIncludeTrailingPathDelimiter('') = '', 'TrailingDelimiter порожнього');
+  Check(ImplIncludeTrailingPathDelimiter('/a/b') = '/a/b/', 'TrailingDelimiter �����');
+  Check(ImplIncludeTrailingPathDelimiter('/a/b/') = '/a/b/', 'TrailingDelimiter �� �������');
+  Check(ImplIncludeTrailingPathDelimiter('') = '', 'TrailingDelimiter ����������');
 
   if Failures = 0 then
-    WriteLn('PASS: ядрова реалізація шару vy_os — контракт виконано')
+    WriteLn('PASS: ������ ���̦��æ� ���� vy_os - �������� ��������')
   else
   begin
-    WriteLn('vy_os_kernel selftest: ', Failures, ' збоїв');
+    WriteLn('vy_os_kernel selftest: ', Failures, ' ��ϧ�');
     Halt(1);
   end;
 end.

@@ -11,7 +11,7 @@ LEGACY_RECIPE = ROOT / "wsm" / "packages" / "fpc-wasi.scm"
 
 class FpcWasiToolchainTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = WORKFLOW.read_text(encoding="utf-8")
+        self.text = WORKFLOW.read_bytes().decode("utf-8", "replace")
 
     def test_the_active_workflow_fetches_the_wasip1_target(self) -> None:
         self.assertIn(

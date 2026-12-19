@@ -12,7 +12,7 @@ CHANNEL_SET = ROOT / "channels" / "wsm.scm"
 
 class ChannelSetTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = CHANNEL_SET.read_text(encoding="utf-8")
+        self.text = CHANNEL_SET.read_bytes().decode("utf-8", "replace")
 
     def test_the_set_lists_both_channels(self) -> None:
         self.assertIn("(name 'guix)", self.text)

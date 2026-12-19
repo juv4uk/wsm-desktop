@@ -51,7 +51,7 @@ def register_rows(text: str) -> list[list[str]]:
 
 class OmarchyRegisterTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = REGISTER.read_text(encoding="utf-8")
+        self.text = REGISTER.read_bytes().decode("utf-8", "replace")
         self.rows = register_rows(self.text)
 
     def test_register_exists_and_is_not_empty(self) -> None:
@@ -80,7 +80,7 @@ class OmarchyRegisterTest(unittest.TestCase):
             for match in matches:
                 path = ROOT / match.group("path")
                 self.assertTrue(path.exists(), f"{row[0]}: missing file {path}")
-                source = path.read_text(encoding="utf-8")
+                source = path.read_bytes().decode("utf-8", "replace")
                 self.assertIn(
                     f"def {match.group('method')}(",
                     source,
@@ -216,7 +216,7 @@ class RegisterCensusTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.text = REGISTER.read_text(encoding="utf-8")
+        cls.text = REGISTER.read_bytes().decode("utf-8", "replace")
         cls.counts = {}
         for status in ("covered", "partial", "not-covered", "out-of-scope"):
             cls.counts[status] = 0

@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест спільної диспетчеризації до виконавців джерел дій. }
+{ �������� �Ц���ϧ ������������æ� �� �������æ� ������ Ħ�. }
 program vy_action_dispatch_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage UTF8}
+
 
 uses
   vy_actions, vy_action_dispatch;
@@ -95,145 +95,145 @@ begin
   ActionRegistryInit(Actions);
   ActionExecutorRegistryInit(Executors);
 
-  Check('створюються джерела ядра, пристрою, служби й програми',
+  Check('����������� ������� ����, ��������, ������ � ��������',
     ActionSourceCreate(askKernel, 'input', KernelSource, Error) and
     ActionSourceCreate(askDevice, 'gp107', DeviceSource, Error) and
     ActionSourceCreate(askService, 'network', ServiceSource, Error) and
     ActionSourceCreate(askApplication, 'editor', AppSource, Error));
 
-  Action := BuildAction('kernel.input.resume', 'Продовжити ввід', [acDesk, acWindow]);
-  Check('дія ядра є у спільному реєстрі',
+  Action := BuildAction('kernel.input.resume', '���������� �צ�', [acDesk, acWindow]);
+  Check('Ħ� ���� � � �Ц������ �Ť��Ҧ',
     ActionRegistryRegisterFromSource(Actions, KernelSource, Action, Error));
 
-  Action := BuildAction('device.gp107.display.reset', 'Скинути дисплей',
+  Action := BuildAction('device.gp107.display.reset', '������� �������',
     [acWindow, acIcon]);
-  Check('дія драйвера є у спільному реєстрі',
+  Check('Ħ� �������� � � �Ц������ �Ť��Ҧ',
     ActionRegistryRegisterFromSource(Actions, DeviceSource, Action, Error));
 
-  Action := BuildAction('device.gp107.display.mode', 'Змінити режим',
+  Action := BuildAction('device.gp107.display.mode', '�ͦ���� �����',
     [acWindow]);
-  Check('друга дія того самого драйвера реєструється',
+  Check('����� Ħ� ���� ������ �������� �Ť���դ����',
     ActionRegistryRegisterFromSource(Actions, DeviceSource, Action, Error));
 
-  Action := BuildAction('service.network.connect', 'Під''єднати мережу',
+  Action := BuildAction('service.network.connect', '��''������ ������',
     [acDesk, acWindow]);
-  Check('дія служби є у спільному реєстрі',
+  Check('Ħ� ������ � � �Ц������ �Ť��Ҧ',
     ActionRegistryRegisterFromSource(Actions, ServiceSource, Action, Error));
 
-  Action := BuildAction('app.editor.build', 'Зібрати', [acWindow, acSelection]);
-  Check('дія програми є у спільному реєстрі',
+  Action := BuildAction('app.editor.build', '�������', [acWindow, acSelection]);
+  Check('Ħ� �������� � � �Ц������ �Ť��Ҧ',
     ActionRegistryRegisterFromSource(Actions, AppSource, Action, Error));
-  Check('усі джерела використовують один реєстр', Actions.Count = 5);
+  Check('�Ӧ ������� �������������� ���� �Ť���', Actions.Count = 5);
 
-  Check('від''ємний контекст власника відхиляється',
+  Check('צ�''����� �������� �������� צ����Ѥ����',
     not ActionExecutorRegister(Executors, KernelSource, -1, @ExecuteKernel, Error));
-  Check('відмова не реєструє виконавця',
+  Check('צ����� �� �Ť���դ ���������',
     Executors.Count = 0);
-  Check('виконавець ядра реєструється',
+  Check('���������� ���� �Ť���դ����',
     ActionExecutorRegister(Executors, KernelSource, 11, @ExecuteKernel, Error));
-  Check('виконавець драйвера реєструється',
+  Check('���������� �������� �Ť���դ����',
     ActionExecutorRegister(Executors, DeviceSource, 22, @ExecuteDevice, Error));
-  Check('виконавець програми реєструється',
+  Check('���������� �������� �Ť���դ����',
     ActionExecutorRegister(Executors, AppSource, 44, @ExecuteApplication, Error));
-  Check('служба поки не має виконавця', Executors.Count = 3);
+  Check('������ ���� �� ��� ���������', Executors.Count = 3);
 
-  Check('дубльований виконавець джерела відхиляється',
+  Check('����������� ���������� ������� צ����Ѥ����',
     not ActionExecutorRegister(Executors, DeviceSource, 99, @ExecuteDevice, Error));
-  Check('помилка дубльованого виконавця пояснена', Error <> '');
-  Check('виконавець без процедури відхиляється',
+  Check('������� ������������ ��������� ��������', Error <> '');
+  Check('���������� ��� ��������� צ����Ѥ����',
     not ActionExecutorRegister(Executors, ServiceSource, 33, nil, Error));
-  Check('відмова не додає порожній виконавець', Executors.Count = 3);
+  Check('צ����� �� ����� �����Φ� ����������', Executors.Count = 3);
 
   DispatchResult := ActionDispatch(Actions, Executors, KernelSource,
     'kernel.input.resume', acDesk, ActionIndex);
-  Check('дія ядра доходить до його виконавця', DispatchResult = adrExecuted);
-  Check('виконавець отримує свій контекст і номер дії',
+  Check('Ħ� ���� �������� �� ���� ���������', DispatchResult = adrExecuted);
+  Check('���������� �����դ �צ� �������� � ����� Ħ�',
     (LastExecutor = 1) and (LastOwner = 11) and
     (LastActionIndex = ActionIndex) and (ActionIndex = 0));
 
   DispatchResult := ActionDispatch(Actions, Executors, DeviceSource,
     'device.gp107.display.reset', acIcon, ActionIndex);
-  Check('дія пристрою доходить до його виконавця', DispatchResult = adrExecuted);
-  Check('виконавець пристрою отримує свій контекст',
+  Check('Ħ� �������� �������� �� ���� ���������', DispatchResult = adrExecuted);
+  Check('���������� �������� �����դ �צ� ��������',
     (LastExecutor = 2) and (LastOwner = 22) and (ActionIndex = 1));
 
   DispatchResult := ActionDispatch(Actions, Executors, AppSource,
     'app.editor.build', acSelection, ActionIndex);
-  Check('дія програми доходить до її виконавця', DispatchResult = adrExecuted);
-  Check('виконавець програми отримує свій контекст',
+  Check('Ħ� �������� �������� �� �� ���������', DispatchResult = adrExecuted);
+  Check('���������� �������� �����դ �צ� ��������',
     (LastExecutor = 4) and (LastOwner = 44) and (ActionIndex = 4));
 
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, ServiceSource,
     'service.network.connect', acDesk, ActionIndex);
-  Check('без виконавця дія не виконується',
+  Check('��� ��������� Ħ� �� �����դ����',
     (DispatchResult = adrNoExecutor) and (Calls = 0));
 
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, ServiceSource,
     'device.gp107.display.reset', acIcon, ActionIndex);
-  Check('інше джерело не може виконати дію драйвера',
+  Check('���� ������� �� ���� �������� Ħ� ��������',
     (DispatchResult = adrWrongOwner) and (Calls = 0));
 
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, DeviceSource,
     'device.gp107.display.reset', acDesk, ActionIndex);
-  Check('диспетчер не виходить за контекст дії',
+  Check('��������� �� �������� �� �������� Ħ�',
     (DispatchResult = adrWrongContext) and (Calls = 0));
 
-  Check('власник може вимкнути свою дію',
+  Check('������� ���� �������� ���� Ħ�',
     ActionRegistrySetStateFromSource(Actions, DeviceSource,
-      'device.gp107.display.reset', aaDisabled, 'дисплей не готовий',
+      'device.gp107.display.reset', aaDisabled, '������� �� �������',
       False, Error));
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, DeviceSource,
     'device.gp107.display.reset', acWindow, ActionIndex);
-  Check('вимкнена дія не доходить до виконавця',
+  Check('�������� Ħ� �� �������� �� ���������',
     (DispatchResult = adrDisabled) and (Calls = 0));
 
   DispatchResult := ActionDispatch(Actions, Executors, DeviceSource,
     'device.gp107.display.unknown', acWindow, ActionIndex);
-  Check('невідома дія відхиляється', DispatchResult = adrUnknownAction);
-  Check('невідома дія не має індексу', ActionIndex = -1);
+  Check('��צ���� Ħ� צ����Ѥ����', DispatchResult = adrUnknownAction);
+  Check('��צ���� Ħ� �� ��� �������', ActionIndex = -1);
   DispatchResult := ActionDispatch(Actions, Executors, BadSource,
     'device.gp107.display.mode', acWindow, ActionIndex);
-  Check('невизначене джерело відхиляється', DispatchResult = adrInvalidSource);
+  Check('����������� ������� צ����Ѥ����', DispatchResult = adrInvalidSource);
 
   Executors.Count := ActionMax + 1;
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, KernelSource,
     'kernel.input.resume', acDesk, ActionIndex);
-  Check('пошкоджений реєстр відхиляється до виклику',
+  Check('����������� �Ť��� צ����Ѥ���� �� �������',
     (DispatchResult = adrInvalidRegistry) and (Calls = 0));
   Executors.Count := 3;
 
   CallbackAccept := False;
   DispatchResult := ActionDispatch(Actions, Executors, AppSource,
     'app.editor.build', acWindow, ActionIndex);
-  Check('відмова виконавця повертається виклику', DispatchResult = adrRejected);
-  Check('виконавець справді отримав виклик', LastExecutor = 4);
+  Check('צ����� ��������� ������������ �������', DispatchResult = adrRejected);
+  Check('���������� �����Ħ ������� ������', LastExecutor = 4);
   CallbackAccept := True;
 
   Executors.Count := ActionMax + 1;
-  Check('пошкоджений реєстр виконавців зупиняє від''єднання',
+  Check('����������� �Ť��� �������æ� �����Ѥ צ�''�������',
     not ActionSourceDisconnect(Actions, Executors, DeviceSource,
       ActionsRemoved, ExecutorRemoved, Error));
-  Check('відмова від''єднання не змінює реєстр дій',
+  Check('צ����� צ�''������� �� �ͦ��� �Ť��� Ħ�',
     (Actions.Count = 5) and (ActionsRemoved = 0) and
     (not ExecutorRemoved));
   Executors.Count := 3;
 
-  Check('від''єднання драйвера проходить однією операцією',
+  Check('צ�''������� �������� ��������� ��Φ�� �����æ��',
     ActionSourceDisconnect(Actions, Executors, DeviceSource,
       ActionsRemoved, ExecutorRemoved, Error));
-  Check('від''єднання вилучило обидві дії драйвера й виконавця',
+  Check('צ�''������� �������� ����צ Ħ� �������� � ���������',
     (ActionsRemoved = 2) and ExecutorRemoved);
-  Check('після від''єднання дії драйвера зникли',
+  Check('Ц��� צ�''������� Ħ� �������� ������',
     (ActionRegistryFindId(Actions, 'device.gp107.display.reset') < 0) and
     (ActionRegistryFindId(Actions, 'device.gp107.display.mode') < 0));
-  Check('після від''єднання реєстри стиснулися',
+  Check('Ц��� צ�''������� �Ť���� ����������',
     (Actions.Count = 3) and (Executors.Count = 2));
-  Check('інші джерела зберегли дії й виконавців',
+  Check('��ۦ ������� �������� Ħ� � �������æ�',
     (ActionRegistryFindId(Actions, 'kernel.input.resume') >= 0) and
     (ActionRegistryFindId(Actions, 'service.network.connect') >= 0) and
     (ActionRegistryFindId(Actions, 'app.editor.build') >= 0));
@@ -241,10 +241,10 @@ begin
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, DeviceSource,
     'device.gp107.display.reset', acWindow, ActionIndex);
-  Check('від''єднане джерело більше не може виконувати свої дії',
+  Check('צ�''������ ������� ¦���� �� ���� ���������� ��ϧ Ħ�',
     (DispatchResult = adrUnknownAction) and (Calls = 0));
 
-  Check('повторне від''єднання є безпечним',
+  Check('�������� צ�''������� � ���������',
     ActionSourceDisconnect(Actions, Executors, DeviceSource,
       ActionsRemoved, ExecutorRemoved, Error) and
     (ActionsRemoved = 0) and (not ExecutorRemoved));
@@ -252,16 +252,16 @@ begin
   SavedExecutor := Executors.Items[1];
   Executors.Items[1] := Executors.Items[0];
   Calls := 0;
-  Check('повторне джерело робить реєстр виконавців недійсним для виклику',
+  Check('�������� ������� ������ �Ť��� �������æ� ��Ħ����� ��� �������',
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
-  Check('неоднозначний реєстр не викликає жодного виконавця', Calls = 0);
-  Check('неоднозначний реєстр блокує від''єднання до зміни дій',
+  Check('������������� �Ť��� �� �������� ������� ���������', Calls = 0);
+  Check('������������� �Ť��� ����դ צ�''������� �� �ͦ�� Ħ�',
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
     (ActionsRemoved = 0) and (not ExecutorRemoved));
-  Check('реєстрація блокується для неоднозначного реєстру',
+  Check('�Ť����æ� ����դ���� ��� �������������� �Ť����',
     (not ActionExecutorRegister(Executors, ServiceSource, 66,
       @ExecuteService, Error)) and (Executors.Count = 2));
   Executors.Items[1] := SavedExecutor;
@@ -269,11 +269,11 @@ begin
   SavedExecutor := Executors.Items[0];
   Executors.Items[0].Execute := nil;
   Calls := 0;
-  Check('порожній запис виконавця робить реєстр недійсним для виклику',
+  Check('�����Φ� ����� ��������� ������ �Ť��� ��Ħ����� ��� �������',
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
-  Check('порожній виконавець не викликає стороннього коду', Calls = 0);
-  Check('порожній виконавець блокує від''єднання до зміни дій',
+  Check('�����Φ� ���������� �� �������� ����������� ����', Calls = 0);
+  Check('�����Φ� ���������� ����դ צ�''������� �� �ͦ�� Ħ�',
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
@@ -283,10 +283,10 @@ begin
   SavedExecutor := Executors.Items[0];
   Executors.Items[0].OwnerContext := -1;
   Calls := 0;
-  Check('від''ємний контекст у записі робить реєстр недійсним',
+  Check('צ�''����� �������� � ����Ӧ ������ �Ť��� ��Ħ�����',
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
-  Check('від''ємний контекст блокує від''єднання без часткової зміни',
+  Check('צ�''����� �������� ����դ צ�''������� ��� �������ϧ �ͦ��',
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
@@ -296,10 +296,10 @@ begin
   SavedExecutor := Executors.Items[0];
   Executors.Items[0].Source := BadSource;
   Calls := 0;
-  Check('некоректне джерело в записі робить реєстр недійсним',
+  Check('���������� ������� � ����Ӧ ������ �Ť��� ��Ħ�����',
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
-  Check('некоректне джерело блокує від''єднання без часткової зміни',
+  Check('���������� ������� ����դ צ�''������� ��� �������ϧ �ͦ��',
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
@@ -308,133 +308,133 @@ begin
 
   ActionRegistryInit(AtomicActions);
   ActionExecutorRegistryInit(AtomicExecutors);
-  ConnectSpecs[0] := BuildAction('device.atomic.first', 'Перша дія',
+  ConnectSpecs[0] := BuildAction('device.atomic.first', '����� Ħ�',
     [acWindow]);
-  ConnectSpecs[1] := BuildAction('device.atomic.second', 'Друга дія',
+  ConnectSpecs[1] := BuildAction('device.atomic.second', '����� Ħ�',
     [acWindow]);
-  Check('під''єднання атомарно додає дії та виконавця',
+  Check('Ц�''������� �������� ����� Ħ� �� ���������',
     ActionSourceConnect(AtomicActions, AtomicExecutors, DeviceSource,
       ConnectSpecs, 55, @ExecuteDevice, Error) and
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1));
   DispatchResult := ActionDispatch(AtomicActions, AtomicExecutors,
     DeviceSource, 'device.atomic.second', acWindow, ActionIndex);
-  Check('атомарно під''єднаний виконавець уже може виконувати дії',
+  Check('�������� Ц�''������� ���������� ��� ���� ���������� Ħ�',
     (DispatchResult = adrExecuted) and (LastOwner = 55) and
     (LastActionIndex = 1));
 
   InvalidConnectSpecs[0] := BuildAction('service.network.new',
-    'Нова дія', [acWindow]);
+    '���� Ħ�', [acWindow]);
   InvalidConnectSpecs[1] := BuildAction('Bad.ID',
-    'Некоректний ідентифікатор на другому кроці', [acWindow]);
-  Check('помилка другої дії відхиляє все під''єднання',
+    '����������� ������Ʀ����� �� ������� ���æ', [acWindow]);
+  Check('������� ����ϧ Ħ� צ����Ѥ ��� Ц�''�������',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       InvalidConnectSpecs, 66, @ExecuteService, Error));
-  Check('часткові дії та виконавець не потрапили в початкові реєстри',
+  Check('������צ Ħ� �� ���������� �� ��������� � �������צ �Ť����',
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
     (ActionRegistryFindId(AtomicActions, 'service.network.new') < 0));
 
   InvalidConnectSpecs[0] := BuildAction('service.network.key.first',
-    'Перша дія з клавішею', [acWindow]);
+    '����� Ħ� � ���צ���', [acWindow]);
   InvalidConnectSpecs[0].Shortcut.Present := True;
   InvalidConnectSpecs[0].Shortcut.Key := Ord('x');
   InvalidConnectSpecs[0].Shortcut.Modifiers := ActionModCtrl;
   InvalidConnectSpecs[1] := BuildAction('service.network.key.second',
-    'Друга дія з тією самою клавішею', [acWindow]);
+    '����� Ħ� � Ԧ�� ����� ���צ���', [acWindow]);
   InvalidConnectSpecs[1].Shortcut := InvalidConnectSpecs[0].Shortcut;
-  Check('повторне сполучення в наборі відхиляє все під''єднання',
+  Check('�������� ���������� � ����Ҧ צ����Ѥ ��� Ц�''�������',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       InvalidConnectSpecs, 66, @ExecuteService, Error));
-  Check('конфлікт у наборі не додає жодної дії',
+  Check('����̦�� � ����Ҧ �� ����� ����ϧ Ħ�',
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
     (ActionRegistryFindId(AtomicActions, 'service.network.key.first') < 0));
 
   InvalidConnectSpecs[0] := BuildAction('service.network.same-id',
-    'Перше оголошення', [acWindow]);
+    '����� ����������', [acWindow]);
   InvalidConnectSpecs[1] := BuildAction('service.network.same-id',
-    'Друге оголошення', [acWindow]);
-  Check('повторний ідентифікатор усередині набору відхиляється атомарно',
+    '����� ����������', [acWindow]);
+  Check('��������� ������Ʀ����� �������Φ ������ צ����Ѥ���� ��������',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       InvalidConnectSpecs, 66, @ExecuteService, Error));
-  Check('повторний ідентифікатор не лишає часткової дії',
+  Check('��������� ������Ʀ����� �� ����� �������ϧ Ħ�',
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1));
 
   AtomicActions.Items[0].Shortcut.Present := True;
   AtomicActions.Items[0].Shortcut.Key := Ord('q');
   AtomicActions.Items[0].Shortcut.Modifiers := ActionModCtrl;
   SingleConnectSpec[0] := BuildAction('service.network.existing-key',
-    'Дія з уже зайнятим сполученням', [acWindow]);
+    '�� � ��� �������� �����������', [acWindow]);
   SingleConnectSpec[0].Shortcut := AtomicActions.Items[0].Shortcut;
-  Check('сполучення, вже зайняте реєстром, відхиляє під''єднання',
+  Check('����������, ��� ������� �Ť�����, צ����Ѥ Ц�''�������',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       SingleConnectSpec, 66, @ExecuteService, Error));
-  Check('конфлікт із наявним реєстром не лишає часткової дії',
+  Check('����̦�� �� ������� �Ť����� �� ����� �������ϧ Ħ�',
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
     (ActionRegistryFindId(AtomicActions, 'service.network.existing-key') < 0));
   AtomicActions.Items[0].Shortcut := Default(TActionShortcut);
 
   SingleConnectSpec[0] := BuildAction('device.atomic.first',
-    'Такий самий текстовий ID іншого джерела', [acWindow]);
-  Check('відсутній виконавець відхиляє під''єднання',
+    '����� ����� ��������� ID ������ �������', [acWindow]);
+  Check('צ����Φ� ���������� צ����Ѥ Ц�''�������',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       SingleConnectSpec, 66, nil, Error));
-  Check('відсутній виконавець не лишає часткової дії',
+  Check('צ����Φ� ���������� �� ����� �������ϧ Ħ�',
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
     (ActionRegistryFindId(AtomicActions, 'service.network.pending') < 0));
 
-  Check('порожній набір дій не створює порожнього джерела',
+  Check('�����Φ� ��¦� Ħ� �� ������� ���������� �������',
     ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       [], 66, @ExecuteService, Error) = False);
-  Check('атомарне під''єднання дозволяє повторний ID іншого джерела',
+  Check('�������� Ц�''������� ������Ѥ ��������� ID ������ �������',
     ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       SingleConnectSpec, 66, @ExecuteService, Error) and
     (AtomicActions.Count = 3) and (AtomicExecutors.Count = 2));
-  Check('повторний ID між джерелами виконується власним виконавцем',
+  Check('��������� ID ͦ� ��������� �����դ���� ������� ����������',
     (ActionDispatch(AtomicActions, AtomicExecutors, ServiceSource,
       'device.atomic.first', acWindow, ActionIndex) = adrExecuted) and
     (LastOwner = 66) and (LastExecutor = 3));
-  Check('від''єднання прибирає щойно під''єднану службу',
+  Check('צ�''������� �������� ����� Ц�''������ ������',
     ActionSourceDisconnect(AtomicActions, AtomicExecutors, ServiceSource,
       ActionsRemoved, ExecutorRemoved, Error) and
     (ActionsRemoved = 1) and ExecutorRemoved and
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1));
 
-  Check('невалідний контекст відмовляє без виклику',
+  Check('����̦���� �������� צ�����Ѥ ��� �������',
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acIcon, ActionIndex) = adrWrongContext);
 
   ActionRegistryInit(DuplicateIdActions);
   ActionExecutorRegistryInit(DuplicateIdExecutors);
-  Check('створюються різні типи джерел з однаковою назвою',
+  Check('����������� Ҧ�Φ ���� ������ � ��������� ������',
     ActionSourceCreate(askKernel, 'shared', DuplicateKernelSource, Error) and
     ActionSourceCreate(askDevice, 'shared', DuplicateDeviceSource, Error));
-  Action := BuildAction('shared.command', 'Команда ядра', [acWindow]);
-  Check('ядро реєструє спільний текстовий ID',
+  Action := BuildAction('shared.command', '������� ����', [acWindow]);
+  Check('���� �Ť���դ �Ц����� ��������� ID',
     ActionRegistryRegisterFromSource(DuplicateIdActions,
       DuplicateKernelSource, Action, Error));
-  Action := BuildAction('shared.command', 'Команда пристрою', [acWindow]);
-  Check('драйвер може мати той самий текстовий ID',
+  Action := BuildAction('shared.command', '������� ��������', [acWindow]);
+  Check('������� ���� ���� ��� ����� ��������� ID',
     ActionRegistryRegisterFromSource(DuplicateIdActions,
       DuplicateDeviceSource, Action, Error));
-  Check('обидва власники мають власного виконавця',
+  Check('������ �������� ����� �������� ���������',
     ActionExecutorRegister(DuplicateIdExecutors, DuplicateKernelSource,
       71, @ExecuteKernel, Error) and
     ActionExecutorRegister(DuplicateIdExecutors, DuplicateDeviceSource,
       72, @ExecuteDevice, Error));
   Calls := 0;
-  Check('диспетчер знаходить команду ядра за парою власник та ID',
+  Check('��������� ��������� ������� ���� �� ����� ������� �� ID',
     (ActionDispatch(DuplicateIdActions, DuplicateIdExecutors,
       DuplicateKernelSource, 'shared.command', acWindow, ActionIndex) = adrExecuted) and
     (LastExecutor = 1) and (LastOwner = 71) and (Calls = 1));
-  Check('диспетчер знаходить команду драйвера з тим самим ID',
+  Check('��������� ��������� ������� �������� � ��� ����� ID',
     (ActionDispatch(DuplicateIdActions, DuplicateIdExecutors,
       DuplicateDeviceSource, 'shared.command', acWindow, ActionIndex) = adrExecuted) and
     (LastExecutor = 2) and (LastOwner = 72) and (Calls = 2));
-  Check('третє джерело не може виконати чужий спільний ID',
+  Check('���Ԥ ������� �� ���� �������� ����� �Ц����� ID',
     ActionDispatch(DuplicateIdActions, DuplicateIdExecutors,
       ServiceSource, 'shared.command', acWindow, ActionIndex) = adrWrongOwner);
 
-  WriteLn('vy_action_dispatch selftest: ', Checks, ' перевірок, ',
-    Failures, ' помилок');
+  WriteLn('vy_action_dispatch selftest: ', Checks, ' ����צ���, ',
+    Failures, ' �������');
   if Failures = 0 then
     WriteLn('ACTION-DISPATCH-SELFTEST-PASS');
   Halt(Failures);

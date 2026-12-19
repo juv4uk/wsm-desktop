@@ -1,22 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка даних шрифту «Вишнева» (ui/src/vy_fontdata.pas).
+  ��������צ��� ����� ������ ~�������~ (ui/src/vy_fontdata.pas).
 
-  Файл згенерований ui/tools/gen_font.py, тож людина його не читає.
-  Ця перевірка ловить саме те, що генератор може зламати мовчки:
+  ���� ������������ ui/tools/gen_font.py, ��� ������ ���� �� �����.
+  �� ����צ��� ������ ���� ��, �� ��������� ���� ������� ������:
 
-    - масиви розійшлися з GlyphCount (додали гліф, забули константу);
-    - коди перестали зростати (дубль або неправильний порядок);
-    - зникла українська літера — шрифт без неї не шрифт «Вишні»;
-    - гліф став порожнім (недописаний рядок у джерелі);
-    - ширина нульова (гліф невидимий).
+    - ������ ��ڦ������ � GlyphCount (������ �̦�, ������ ���������);
+    - ���� ��������� �������� (����� ��� ������������ �������);
+    - ������ ���������� ̦���� - ����� ��� �ŧ �� ����� ~���Φ~;
+    - �̦� ���� �����Φ� (����������� ����� � �����̦);
+    - ������ ������� (�̦� ���������).
 
-  Кожна перевірка без відповідного рядка даних червона.
+  ����� ����צ��� ��� צ���צ����� ����� ����� �������.
 }
 
 program vy_fontdata_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -46,7 +46,7 @@ begin
   HasCode := False;
 end;
 
-{ Гліф порожній, якщо всі FontCellH байтів нульові. }
+{ �̦� �����Φ�, ���� �Ӧ FontCellH ���Ԧ� �����צ. }
 function GlyphIsBlank(Index: LongInt): Boolean;
 var
   R: LongInt;
@@ -65,29 +65,29 @@ var
   MinWidth, MaxWidth: LongInt;
 
 begin
-  { 1. Масиви збігаються з константою. }
-  Check('GlyphCode має рівно GlyphCount елементів',
+  { 1. ������ �¦������� � ����������. }
+  Check('GlyphCode ��� Ҧ��� GlyphCount ������Ԧ�',
     Length(GlyphCode) = GlyphCount);
-  Check('GlyphWidth має рівно GlyphCount елементів',
+  Check('GlyphWidth ��� Ҧ��� GlyphCount ������Ԧ�',
     Length(GlyphWidth) = GlyphCount);
-  Check('GlyphBits має GlyphCount * FontCellH байтів',
+  Check('GlyphBits ��� GlyphCount * FontCellH ���Ԧ�',
     Length(GlyphBits) = GlyphCount * FontCellH);
 
-  { 2. Коди строго зростають — без дублів і без перестановок. }
+  { 2. ���� ������ ��������� - ��� ���̦� � ��� ������������. }
   StrictlyIncreasing := True;
   for I := 1 to GlyphCount - 1 do
     if GlyphCode[I] <= GlyphCode[I - 1] then
       StrictlyIncreasing := False;
-  Check('коди гліфів строго зростають (без дублів)', StrictlyIncreasing);
+  Check('���� �̦Ʀ� ������ ��������� (��� ���̦�)', StrictlyIncreasing);
 
-  { 3. Українська абетка на місці. Без цих літер шрифт не наш. }
-  Check('є українська і (U+0456)', HasCode($0456));
-  Check('є українська ї (U+0457)', HasCode($0457));
-  Check('є українська є (U+0454)', HasCode($0454));
-  Check('є українська ґ (U+0491)', HasCode($0491));
-  Check('є апостроф-лапка (U+2019)', HasCode($2019));
+  { 3. ���������� ������ �� ͦ�æ. ��� ��� ̦��� ����� �� ���. }
+  Check('� ���������� � (U+0456)', HasCode($0456));
+  Check('� ���������� � (U+0457)', HasCode($0457));
+  Check('� ���������� � (U+0454)', HasCode($0454));
+  Check('� ���������� � (U+0491)', HasCode($0491));
+  Check('� ��������-����� (U+2019)', HasCode($2019));
 
-  { 4. Порожній гліф має бути рівно один — пробіл. }
+  { 4. �����Φ� �̦� ��� ���� Ҧ��� ���� - ���¦�. }
   BlankCount := 0;
   SpaceIndex := -1;
   for I := 0 to GlyphCount - 1 do
@@ -97,20 +97,20 @@ begin
     if GlyphIsBlank(I) then
       Inc(BlankCount);
   end;
-  Check('пробіл (U+0020) є в наборі', SpaceIndex >= 0);
-  Check('порожній гліф рівно один', BlankCount = 1);
-  Check('порожній гліф — це пробіл',
+  Check('���¦� (U+0020) � � ����Ҧ', SpaceIndex >= 0);
+  Check('�����Φ� �̦� Ҧ��� ����', BlankCount = 1);
+  Check('�����Φ� �̦� - �� ���¦�',
     (SpaceIndex >= 0) and GlyphIsBlank(SpaceIndex));
 
-  { 5. Жоден видимий гліф не порожній. }
+  { 5. ����� ������� �̦� �� �����Φ�. }
   BlankCount := 0;
   for I := 0 to GlyphCount - 1 do
     if (GlyphCode[I] <> $0020) and GlyphIsBlank(I) then
       Inc(BlankCount);
-  Check('усі не-пробільні гліфи мають хоч один непорожній рядок',
+  Check('�Ӧ ��-���¦��Φ �̦�� ����� ��� ���� �������Φ� �����',
     BlankCount = 0);
 
-  { 6. Ширини в межах комірки. }
+  { 6. ������ � ����� ��ͦ���. }
   MinWidth := 255;
   MaxWidth := 0;
   for I := 0 to GlyphCount - 1 do
@@ -120,8 +120,8 @@ begin
     if GlyphWidth[I] > MaxWidth then
       MaxWidth := GlyphWidth[I];
   end;
-  Check('немає гліфів нульової ширини', MinWidth > 0);
-  Check('ширина не перевищує комірку', MaxWidth <= 8);
+  Check('����� �̦Ʀ� ������ϧ ������', MinWidth > 0);
+  Check('������ �� �������դ ��ͦ���', MaxWidth <= 8);
 
   if Failures = 0 then
   begin

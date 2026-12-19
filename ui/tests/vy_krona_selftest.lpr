@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест єдиного стану Крони: джерела, дії та виконавці. }
+{ �������� ������� ����� �����: �������, Ħ� �� �������æ. }
 program vy_krona_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage UTF8}
+
 
 uses
   vy_actions,
@@ -87,157 +87,157 @@ begin
 
   Krona.Init;
   OtherKrona.Init;
-  Check('дві Крони мають незалежний початковий стан',
+  Check('�צ ����� ����� ���������� ���������� ����',
     (Krona.ActionCount = 0) and (OtherKrona.ActionCount = 0));
 
-  Check('створюються джерела ядра, пристрою й програми',
+  Check('����������� ������� ����, �������� � ��������',
     ActionSourceCreate(askKernel, 'input', KernelSource, Error) and
     ActionSourceCreate(askDevice, 'gp107', DeviceSource, Error) and
     ActionSourceCreate(askApplication, 'editor', AppSource, Error) and
     ActionSourceCreate(askService, 'network', ServiceSource, Error) and
     ActionSourceCreate(askService, 'other', OtherSource, Error));
 
-  KernelSpecs[0] := BuildAction('kernel.input.resume', 'Продовжити ввід',
+  KernelSpecs[0] := BuildAction('kernel.input.resume', '���������� �צ�',
     [acDesk, acWindow]);
-  KernelSpecs[1] := BuildAction('kernel.input.pause', 'Призупинити ввід',
+  KernelSpecs[1] := BuildAction('kernel.input.pause', '����������� �צ�',
     [acWindow]);
-  Check('ядро під''єднує виконавця до оголошення першої дії',
+  Check('���� Ц�''���դ ��������� �� ���������� ����ϧ Ħ�',
     Krona.RegisterSource(KernelSource, 11, @ExecuteKernel, Error) and
     (Krona.ActionCount = 0) and (Krona.SourceActionCount(KernelSource) = 0));
-  Check('повторне під''єднання того самого джерела відхиляється',
+  Check('�������� Ц�''������� ���� ������ ������� צ����Ѥ����',
     not Krona.RegisterSource(KernelSource, 11, @ExecuteKernel, Error));
-  Check('дія без під''єднаного джерела відхиляється',
+  Check('Ħ� ��� Ц�''�������� ������� צ����Ѥ����',
     not Krona.RegisterAction(AppSource, KernelSpecs[0], Error) and
     (Krona.ActionCount = 0));
-  Check('перша дія ядра додається окремо до спільного реєстру',
+  Check('����� Ħ� ���� ��������� ������ �� �Ц������ �Ť����',
     Krona.RegisterAction(KernelSource, KernelSpecs[0], Error));
-  Check('друга дія ядра додається без повторної реєстрації виконавця',
+  Check('����� Ħ� ���� ��������� ��� �������ϧ �Ť����æ� ���������',
     Krona.RegisterAction(KernelSource, KernelSpecs[1], Error));
-  Check('обидві дії ядра з''явилися в одній Кроні',
+  Check('����צ Ħ� ���� �''������� � ��Φ� ���Φ',
     (Krona.ActionCount = 2) and
     (Krona.SourceActionCount(KernelSource) = 2) and
     (Krona.FindAction('kernel.input.resume') = 0) and
     (Krona.FindAction('kernel.input.pause') = 1));
-  Check('локальний індекс джерела зіставляється з індексом спільного реєстру',
+  Check('��������� ������ ������� ڦ�����Ѥ���� � �������� �Ц������ �Ť����',
     Krona.ReadSourceAction(KernelSource, 1, Snapshot, RegistryIndex) and
     (Snapshot.Identifier = 'kernel.input.pause') and (RegistryIndex = 1));
-  Check('джерело отримує копію лише власних дій',
+  Check('������� �����դ ��Ц� ���� ������� Ħ�',
     Krona.CopySourceActions(KernelSource, SnapshotRegistry) and
     (SnapshotRegistry.Count = 2) and
     ActionSourceEqual(SnapshotRegistry.Items[0].Source, KernelSource) and
     ActionSourceEqual(SnapshotRegistry.Items[1].Source, KernelSource));
-  SnapshotRegistry.Items[0].Caption := 'Підмінений підпис';
-  Check('зміна проєкції не змінює спільний реєстр',
+  SnapshotRegistry.Items[0].Caption := '��ͦ����� Ц����';
+  Check('�ͦ�� ��Ϥ�æ� �� �ͦ��� �Ц����� �Ť���',
     Krona.ReadAction(0, Snapshot) and
     (Snapshot.Caption = KernelSpecs[0].Caption));
 
   DeviceSpecs[0] := BuildAction('device.gp107.display.reset',
-    'Скинути дисплей', [acWindow, acIcon]);
-  Check('драйвер під''єднується до тієї самої Крони',
+    '������� �������', [acWindow, acIcon]);
+  Check('������� Ц�''���դ���� �� Ԧ�� ���ϧ �����',
     Krona.ConnectSource(DeviceSource, DeviceSpecs, 22,
       @ExecuteDevice, Error));
-  Check('реєстр Крони містить дії різних джерел',
+  Check('�Ť��� ����� ͦ����� Ħ� Ҧ���� ������',
     (Krona.ActionCount = 3) and
     (Krona.FindAction('device.gp107.display.reset') = 2));
 
-  Check('читання дії повертає копію її опису',
+  Check('������� Ħ� �������� ��Ц� �� �����',
     Krona.ReadAction(2, Snapshot) and
     (Snapshot.Identifier = 'device.gp107.display.reset') and
     ActionSourceEqual(Snapshot.Source, DeviceSource));
-  Snapshot.Caption := 'Підмінений підпис';
-  Check('зміна копії не змінює запис Крони',
+  Snapshot.Caption := '��ͦ����� Ц����';
+  Check('�ͦ�� ��Ц� �� �ͦ��� ����� �����',
     Krona.ReadAction(2, Action) and
     (Action.Caption <> Snapshot.Caption));
-  Check('неіснуючий індекс не читається',
+  Check('�Ŧ������� ������ �� ���������',
     (not Krona.ReadAction(99, Snapshot)) and
     (Snapshot.Identifier = ''));
 
   Calls := 0;
   DispatchResult := Krona.Dispatch(KernelSource,
     'kernel.input.resume', acDesk, ActionIndex);
-  Check('виконання ядрової дії проходить через Крону',
+  Check('��������� �����ϧ Ħ� ��������� ����� �����',
     (DispatchResult = adrExecuted) and (Calls = 1) and
     (LastOwner = 11) and (LastActionIndex = 0));
   DispatchResult := Krona.Dispatch(DeviceSource,
     'device.gp107.display.reset', acIcon, ActionIndex);
-  Check('виконання дії драйвера проходить через ту саму Крону',
+  Check('��������� Ħ� �������� ��������� ����� �� ���� �����',
     (DispatchResult = adrExecuted) and (Calls = 2) and
     (LastOwner = 22) and (LastActionIndex = 2));
 
   Calls := 0;
-  Check('інше джерело не може виконати дію ядра',
+  Check('���� ������� �� ���� �������� Ħ� ����',
     Krona.Dispatch(DeviceSource, 'kernel.input.resume',
       acDesk, ActionIndex) = adrWrongOwner);
-  Check('невідповідний контекст не доходить до виконавця',
+  Check('��צ���צ���� �������� �� �������� �� ���������',
     (Krona.Dispatch(KernelSource, 'kernel.input.resume',
       acIcon, ActionIndex) = adrWrongContext) and (Calls = 0));
 
-  Check('власник змінює доступність своєї дії',
+  Check('������� �ͦ��� ������Φ��� ��Ϥ� Ħ�',
     Krona.SetActionState(DeviceSource,
-      'device.gp107.display.reset', aaDisabled, 'дисплей не готовий',
+      'device.gp107.display.reset', aaDisabled, '������� �� �������',
       False, Error));
   Calls := 0;
-  Check('вимкнена дія залишається видимою, але не виконується',
+  Check('�������� Ħ� ����������� �������, ��� �� �����դ����',
     (Krona.Dispatch(DeviceSource, 'device.gp107.display.reset',
       acWindow, ActionIndex) = adrDisabled) and (Calls = 0));
-  Check('інше джерело не може змінити доступність чужої дії',
+  Check('���� ������� �� ���� �ͦ���� ������Φ��� ���ϧ Ħ�',
     not Krona.SetActionState(AppSource,
       'device.gp107.display.reset', aaEnabled, '', False, Error));
 
-  Check('застосунок спершу реєструє виконавця без дій',
+  Check('���������� ������ �Ť���դ ��������� ��� Ħ�',
     Krona.RegisterSource(AppSource, 33, @ExecuteApplication, Error));
-  Check('некоректна декларація програми не змінює спільний реєстр',
+  Check('���������� �������æ� �������� �� �ͦ��� �Ц����� �Ť���',
     not Krona.RegisterAction(AppSource,
-      BuildAction('app editor open', 'Погана дія', [acWindow]), Error) and
+      BuildAction('app editor open', '������ Ħ�', [acWindow]), Error) and
     (Krona.ActionCount = 3));
-  Check('застосунок оголошує дію пізніше окремою операцією',
+  Check('���������� ������դ Ħ� Ц�Φ�� ������� �����æ��',
     Krona.RegisterAction(AppSource,
-      BuildAction('app.editor.open', 'Відкрити', [acWindow]), Error));
-  Check('зареєстрована програма виконується через спільну Крону',
+      BuildAction('app.editor.open', '��������', [acWindow]), Error));
+  Check('���Ť�������� �������� �����դ���� ����� �Ц���� �����',
     (Krona.Dispatch(AppSource, 'app.editor.open',
       acWindow, ActionIndex) = adrExecuted) and
     (LastOwner = 33));
   ServiceSpecs[0] := BuildAction('service.network.connect',
-    'Під''єднати мережу', [acDesk, acWindow]);
-  Check('служба спершу під''єднує виконавця',
+    '��''������ ������', [acDesk, acWindow]);
+  Check('������ ������ Ц�''���դ ���������',
     Krona.RegisterSource(ServiceSource, 44, @ExecuteService, Error));
-  Check('служба додає дію після під''єднання',
+  Check('������ ����� Ħ� Ц��� Ц�''�������',
     Krona.RegisterAction(ServiceSource, ServiceSpecs[0], Error));
-  Check('ядро, драйвер, програма та служба мають один реєстр',
+  Check('����, �������, �������� �� ������ ����� ���� �Ť���',
     (Krona.ActionCount = 5) and
     (Krona.FindAction('service.network.connect') = 4));
   Calls := 0;
-  Check('дія служби проходить тим самим диспетчером',
+  Check('Ħ� ������ ��������� ��� ����� �����������',
     (Krona.Dispatch(ServiceSource, 'service.network.connect',
       acDesk, ActionIndex) = adrExecuted) and
     (Calls = 1) and (LastOwner = 44) and (LastActionIndex = 4));
-  Check('інша Крона не бачить чужих джерел',
+  Check('���� ����� �� ������ ����� ������',
     (OtherKrona.ActionCount = 0) and
     (OtherKrona.FindAction('kernel.input.resume') < 0));
 
-  Check('від''єднання драйвера прибирає всі його дії та виконавця',
+  Check('צ�''������� �������� �������� �Ӧ ���� Ħ� �� ���������',
     Krona.DisconnectSource(DeviceSource, ActionsRemoved,
       ExecutorRemoved, Error) and
     (ActionsRemoved = 1) and ExecutorRemoved);
-  Check('після від''єднання дія драйвера зникла',
+  Check('Ц��� צ�''������� Ħ� �������� ������',
     (Krona.ActionCount = 4) and
     (Krona.FindAction('device.gp107.display.reset') < 0));
   Calls := 0;
-  Check('від''єднане джерело не може виконувати старі дії',
+  Check('צ�''������ ������� �� ���� ���������� ���Ҧ Ħ�',
     Krona.Dispatch(DeviceSource, 'device.gp107.display.reset',
       acWindow, ActionIndex) = adrUnknownAction);
-  Check('ядро, програма та служба лишаються у Кроні',
+  Check('����, �������� �� ������ ��������� � ���Φ',
     (Krona.FindAction('kernel.input.resume') >= 0) and
     (Krona.FindAction('app.editor.open') >= 0) and
     (Krona.FindAction('service.network.connect') >= 0));
 
-  Check('від''єднання невідомого джерела безпечне',
+  Check('צ�''������� ��צ������ ������� ��������',
     Krona.DisconnectSource(OtherSource, ActionsRemoved,
       ExecutorRemoved, Error) and
     (ActionsRemoved = 0) and (not ExecutorRemoved));
 
-  WriteLn('vy_krona selftest: ', Checks, ' перевірок, ',
-    Failures, ' помилок');
+  WriteLn('vy_krona selftest: ', Checks, ' ����צ���, ',
+    Failures, ' �������');
   if Failures = 0 then
     WriteLn('KRONA-SELFTEST-PASS');
   Halt(Failures);

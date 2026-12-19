@@ -8,10 +8,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RELEASE_INFO = json.loads((ROOT / "RELEASE-INFO.json").read_text(encoding="utf-8"))
-RELEASE_NOTES = (ROOT / "RELEASE-NOTES.md").read_text(encoding="utf-8")
-EXECUTOR_DOC = (ROOT / "docs" / "EXECUTOR.md").read_text(encoding="utf-8")
-VERIFIED_ARTIFACTS = (ROOT / "docs" / "VERIFIED-ARTIFACTS.md").read_text(encoding="utf-8")
+RELEASE_INFO = json.loads((ROOT / "RELEASE-INFO.json").read_bytes().decode("utf-8", "replace"))
+RELEASE_NOTES = (ROOT / "RELEASE-NOTES.md").read_bytes().decode("utf-8", "replace")
+EXECUTOR_DOC = (ROOT / "docs" / "EXECUTOR.md").read_bytes().decode("utf-8", "replace")
+VERIFIED_ARTIFACTS = (ROOT / "docs" / "VERIFIED-ARTIFACTS.md").read_bytes().decode("utf-8", "replace")
 
 
 class ReleaseMetadataContractTests(unittest.TestCase):

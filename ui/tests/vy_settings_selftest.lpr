@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка парсера налаштувань. Перевіряє лише текстовий контракт:
-  жодного файлу не читає й не записує, глобальні налаштування не застосовує.
+  ��������צ��� ������� �����������. ����צ�Ѥ ���� ��������� ��������:
+  ������� ����� �� ����� � �� �����դ, �������Φ ������������ �� ��������դ.
 }
 program vy_settings_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -34,7 +34,7 @@ var
   I: LongInt;
 begin
   FillChar(P, SizeOf(P), 0);
-  AccessFull(P.Access);            { як у системі: типово агентові дозволено все }
+  AccessFull(P.Access);            { �� � �����ͦ: ������ ������צ ��������� ��� }
   for I := Low(P.IconX) to High(P.IconX) do
   begin
     P.IconX[I] := -1;
@@ -72,8 +72,8 @@ var
 begin
   Before := Cfg;
   ErrorText := SettingsParse(Input, Cfg);
-  Check(Name + ': помилка повернута', ErrorText <> '', ErrorText);
-  Check(Name + ': початкові значення збережені', SamePrefs(Cfg, Before));
+  Check(Name + ': ������� ���������', ErrorText <> '', ErrorText);
+  Check(Name + ': �������צ �������� �������Φ', SamePrefs(Cfg, Before));
 end;
 
 procedure CheckAccepted(const Name, Input: string; var Cfg: TPrefs);
@@ -91,9 +91,9 @@ var
 begin
   InitPrefs(Cfg);
 
-  WriteLn('== Нижні межі ==');
+  WriteLn('== ���Φ ��֦ ==');
   Input :=
-    '# коментар' + LineEnding +
+    '# ��������' + LineEnding +
     'version=1' + LineEnding +
     'screen.canvas=0' + LineEnding +
     'screen.scale=0' + LineEnding +
@@ -107,13 +107,13 @@ begin
     'seed.value=0' + LineEnding +
     'icon.0.x=0' + LineEnding +
     'icon.0.y=0' + LineEnding;
-  CheckAccepted('нульові допустимі значення приймаються', Input, Cfg);
-  Check('мінімальний розмір полотна', Cfg.Screen.Canvas = 0);
-  Check('автоматичний масштаб', Cfg.Screen.ScaleSel = 0);
-  Check('нульове зерно', Cfg.Seed = 0);
-  Check('нульові координати іконки', (Cfg.IconX[0] = 0) and (Cfg.IconY[0] = 0));
+  CheckAccepted('�����צ �������ͦ �������� �����������', Input, Cfg);
+  Check('ͦΦ������� ���ͦ� �������', Cfg.Screen.Canvas = 0);
+  Check('������������ �������', Cfg.Screen.ScaleSel = 0);
+  Check('������� �����', Cfg.Seed = 0);
+  Check('�����צ ���������� ������', (Cfg.IconX[0] = 0) and (Cfg.IconY[0] = 0));
 
-  WriteLn('== Верхні межі ==');
+  WriteLn('== ����Φ ��֦ ==');
   Input :=
     'version=1' + LineEnding +
     'screen.canvas=2' + LineEnding +
@@ -129,59 +129,59 @@ begin
     'seed.value=2147483647' + LineEnding +
     'icon.6.x=100000' + LineEnding +
     'icon.6.y=100000' + LineEnding;
-  CheckAccepted('максимальні допустимі значення приймаються', Input, Cfg);
-  Check('останній розмір полотна', Cfg.Screen.Canvas = 2);
-  Check('найбільший масштаб', Cfg.Screen.ScaleSel = 4);
-  Check('найбільше зерно', Cfg.Seed = 2147483647);
-  Check('стиль значків з дизерингом приймається', Cfg.DeskIcons = 1);
-  Check('остання іконка на граничних координатах',
+  CheckAccepted('���������Φ �������ͦ �������� �����������', Input, Cfg);
+  Check('�����Φ� ���ͦ� �������', Cfg.Screen.Canvas = 2);
+  Check('���¦����� �������', Cfg.Screen.ScaleSel = 4);
+  Check('���¦���� �����', Cfg.Seed = 2147483647);
+  Check('����� ����˦� � ���������� �����������', Cfg.DeskIcons = 1);
+  Check('������� ������ �� ��������� �����������',
     (Cfg.IconX[6] = 100000) and (Cfg.IconY[6] = 100000));
 
-  WriteLn('== Невідомі поля й порожній ввід ==');
+  WriteLn('== ��צ��ͦ ���� � �����Φ� �צ� ==');
   Before := Cfg;
   ErrorText := SettingsParse('', Cfg);
-  Check('порожній ввід не є помилкою', ErrorText = '', ErrorText);
-  Check('порожній ввід не змінює значення', SamePrefs(Cfg, Before));
-  ErrorText := SettingsParse('# лише коментар' + LineEnding +
+  Check('�����Φ� �צ� �� � ��������', ErrorText = '', ErrorText);
+  Check('�����Φ� �צ� �� �ͦ��� ��������', SamePrefs(Cfg, Before));
+  ErrorText := SettingsParse('# ���� ��������' + LineEnding +
     'future.preference=opaque' + LineEnding, Cfg);
-  Check('коментарі й невідомі поля ігноруються', ErrorText = '', ErrorText);
-  Check('невідоме поле не змінює відомі значення', SamePrefs(Cfg, Before));
+  Check('�������Ҧ � ��צ��ͦ ���� �����������', ErrorText = '', ErrorText);
+  Check('��צ���� ���� �� �ͦ��� צ��ͦ ��������', SamePrefs(Cfg, Before));
 
-  WriteLn('== Обірвані й хибні записи ==');
-  CheckRejected('рядок без знака рівності', 'screen.canvas', Cfg);
-  CheckRejected('порожній ключ', '=1', Cfg);
-  CheckRejected('порожнє значення', 'screen.canvas=', Cfg);
-  CheckRejected('обірвана версія', 'version=', Cfg);
-  CheckRejected('нечислова версія', 'version=abc', Cfg);
-  CheckRejected('версія нижче підтримуваної', 'version=0', Cfg);
-  CheckRejected('версія вище підтримуваної', 'version=2', Cfg);
-  CheckRejected('полотно нижче межі', 'screen.canvas=-1', Cfg);
-  CheckRejected('полотно вище межі', 'screen.canvas=3', Cfg);
-  CheckRejected('нечислове полотно', 'screen.canvas=large', Cfg);
-  CheckRejected('масштаб нижче межі', 'screen.scale=-1', Cfg);
-  CheckRejected('масштаб вище межі', 'screen.scale=5', Cfg);
-  CheckRejected('обірваний вибір затримки', 'keyboard.delay=', Cfg);
-  CheckRejected('затримка вище межі', 'keyboard.delay=4', Cfg);
-  CheckRejected('темп вище межі', 'keyboard.rate=3', Cfg);
-  CheckRejected('подвійний клік вище межі', 'mouse.double=4', Cfg);
-  CheckRejected('швидкість вказівника вище межі', 'mouse.speed=4', Cfg);
-  CheckRejected('формат годинника вище межі', 'clock.format=3', Cfg);
-  CheckRejected('режим фону вище межі', 'desk.background=4', Cfg);
-  CheckRejected('стиль значків вище межі', 'desk.icons=2', Cfg);
-  CheckRejected('нечисловий стиль значків', 'desk.icons=x', Cfg);
-  CheckRejected('неприпустимий прапорець негативу', 'desk.negative=2', Cfg);
-  CheckRejected('від''ємне зерно', 'seed.value=-1', Cfg);
-  CheckRejected('переповнення зерна', 'seed.value=2147483648', Cfg);
-  CheckRejected('від''ємна координата іконки', 'icon.6.x=-1', Cfg);
-  CheckRejected('координата іконки вище межі', 'icon.6.y=100001', Cfg);
-  CheckRejected('номер іконки поза межами', 'icon.7.x=0', Cfg);
-  CheckRejected('нечисловий номер іконки', 'icon.x=0', Cfg);
+  WriteLn('== �¦���Φ � ���Φ ������ ==');
+  CheckRejected('����� ��� ����� Ҧ����Ԧ', 'screen.canvas', Cfg);
+  CheckRejected('�����Φ� ����', '=1', Cfg);
+  CheckRejected('�����Τ ��������', 'screen.canvas=', Cfg);
+  CheckRejected('�¦����� ���Ӧ�', 'version=', Cfg);
+  CheckRejected('��������� ���Ӧ�', 'version=abc', Cfg);
+  CheckRejected('���Ӧ� ����� Ц���������ϧ', 'version=0', Cfg);
+  CheckRejected('���Ӧ� ���� Ц���������ϧ', 'version=2', Cfg);
+  CheckRejected('������� ����� ��֦', 'screen.canvas=-1', Cfg);
+  CheckRejected('������� ���� ��֦', 'screen.canvas=3', Cfg);
+  CheckRejected('��������� �������', 'screen.canvas=large', Cfg);
+  CheckRejected('������� ����� ��֦', 'screen.scale=-1', Cfg);
+  CheckRejected('������� ���� ��֦', 'screen.scale=5', Cfg);
+  CheckRejected('�¦������ ��¦� ��������', 'keyboard.delay=', Cfg);
+  CheckRejected('�������� ���� ��֦', 'keyboard.delay=4', Cfg);
+  CheckRejected('���� ���� ��֦', 'keyboard.rate=3', Cfg);
+  CheckRejected('���צ���� �̦� ���� ��֦', 'mouse.double=4', Cfg);
+  CheckRejected('����˦��� ���ڦ����� ���� ��֦', 'mouse.speed=4', Cfg);
+  CheckRejected('������ ��������� ���� ��֦', 'clock.format=3', Cfg);
+  CheckRejected('����� ���� ���� ��֦', 'desk.background=4', Cfg);
+  CheckRejected('����� ����˦� ���� ��֦', 'desk.icons=2', Cfg);
+  CheckRejected('���������� ����� ����˦�', 'desk.icons=x', Cfg);
+  CheckRejected('������������� ��������� ��������', 'desk.negative=2', Cfg);
+  CheckRejected('צ�''���� �����', 'seed.value=-1', Cfg);
+  CheckRejected('������������ �����', 'seed.value=2147483648', Cfg);
+  CheckRejected('צ�''���� ���������� ������', 'icon.6.x=-1', Cfg);
+  CheckRejected('���������� ������ ���� ��֦', 'icon.6.y=100001', Cfg);
+  CheckRejected('����� ������ ���� ������', 'icon.7.x=0', Cfg);
+  CheckRejected('���������� ����� ������', 'icon.x=0', Cfg);
 
-  WriteLn('== Атомарність розбору ==');
-  CheckRejected('помилка після коректного префікса',
+  WriteLn('== ������Φ��� ������� ==');
+  CheckRejected('������� Ц��� ���������� ���Ʀ���',
     'screen.canvas=0' + LineEnding + 'screen.scale=5', Cfg);
 
-  WriteLn('== Серіалізація та зворотний розбір ==');
+  WriteLn('== ��Ҧ�̦��æ� �� ��������� ���¦� ==');
   InitPrefs(Cfg);
   Cfg.Screen.Canvas := 1;
   Cfg.Screen.ScaleSel := 2;
@@ -202,13 +202,13 @@ begin
 
   InitPrefs(Decoded);
   ErrorText := SettingsParse(Serialized, Decoded);
-  Check('серіалізований документ знову читається', ErrorText = '', ErrorText);
-  Check('серіалізація зберігає всі поля', SamePrefs(Cfg, Decoded));
-  Check('серіалізація зберігає стиль значків з дизерингом', Decoded.DeskIcons = 1);
+  Check('��Ҧ�̦������� �������� ����� ���������', ErrorText = '', ErrorText);
+  Check('��Ҧ�̦��æ� ���Ҧ��� �Ӧ ����', SamePrefs(Cfg, Decoded));
+  Check('��Ҧ�̦��æ� ���Ҧ��� ����� ����˦� � ����������', Decoded.DeskIcons = 1);
 
-  { доступ агента (MCP): входить у файл налаштувань і читається назад суворо }
+  { ������ ������ (MCP): ������� � ���� ����������� � ��������� ����� ������ }
   InitPrefs(Decoded);
-  Check('доступ за замовчуванням: усе дозволено',
+  Check('������ �� �������������: ��� ���������',
         AccessDecide(Decoded.Access, arFiles, True) = adAllow);
   Cfg.Access := Decoded.Access;
   AccessSet(Cfg.Access, arFiles, alNone, asGui);
@@ -216,18 +216,18 @@ begin
   Serialized := SettingsSerialize(Cfg);
   InitPrefs(Decoded);
   ErrorText := SettingsParse(Serialized, Decoded);
-  Check('звужений доступ читається назад', (ErrorText = '') and
+  Check('�������� ������ ��������� �����', (ErrorText = '') and
         (AccessDecide(Decoded.Access, arFiles, False) = adDeny) and
         (AccessDecide(Decoded.Access, arNet, True) = adAsk) and
         (AccessDecide(Decoded.Access, arScreen, False) = adAllow), ErrorText);
   InitPrefs(Decoded);
-  ErrorText := SettingsParse('access.agent.files=усе' + LineEnding, Decoded);
-  Check('хибний рівень доступу відхиляє файл, профіль не змінено',
+  ErrorText := SettingsParse('access.agent.files=���' + LineEnding, Decoded);
+  Check('������ Ҧ���� ������� צ����Ѥ ����, ���Ʀ�� �� �ͦ����',
         (ErrorText <> '') and (AccessDecide(Decoded.Access, arFiles, True) = adAllow));
   ErrorText := SettingsParse('access.agent.nothing=full' + LineEnding, Decoded);
-  Check('невідоме право доступу відхиляє файл', ErrorText <> '');
+  Check('��צ���� ����� ������� צ����Ѥ ����', ErrorText <> '');
 
-  { Кошик: режим і межі. }
+  { �����: ����� � ��֦. }
   InitPrefs(Cfg);
   Cfg.TrashMode := 2;
   Cfg.TrashMaxMB := 250;
@@ -235,23 +235,23 @@ begin
   Serialized := SettingsSerialize(Cfg);
   InitPrefs(Decoded);
   ErrorText := SettingsParse(Serialized, Decoded);
-  Check('Кошик: режим і межі читаються назад', (ErrorText = '') and
+  Check('�����: ����� � ��֦ ��������� �����', (ErrorText = '') and
         (Decoded.TrashMode = 2) and (Decoded.TrashMaxMB = 250) and
         (Decoded.TrashMaxItems = 40), ErrorText);
   InitPrefs(Decoded);
-  Check('Кошик: режим поза 0..2 відхилено',
+  Check('�����: ����� ���� 0..2 צ�������',
         SettingsParse('trash.mode=3' + LineEnding, Decoded) <> '');
-  Check('Кошик: мінусова межа відхилена',
+  Check('�����: ͦ������ ���� צ�������',
         SettingsParse('trash.max_mb=-1' + LineEnding, Decoded) <> '');
-  Check('Кошик: нечислова межа відхилена',
-        SettingsParse('trash.max_items=багато' + LineEnding, Decoded) <> '');
+  Check('�����: ��������� ���� צ�������',
+        SettingsParse('trash.max_items=������' + LineEnding, Decoded) <> '');
   InitPrefs(Decoded);
   Decoded.TrashMode := 1;
-  ErrorText := SettingsParse('# без ключів смітника' + LineEnding, Decoded);
-  Check('Кошик: відсутні ключі лишають значення', (ErrorText = '') and
+  ErrorText := SettingsParse('# ��� ���ަ� �ͦ�����' + LineEnding, Decoded);
+  Check('�����: צ����Φ ���ަ ������� ��������', (ErrorText = '') and
         (Decoded.TrashMode = 1));
 
-  WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
+  WriteLn('����צ���: ', Checks, '; �������: ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('VY_SETTINGS_SELFTEST_OK');

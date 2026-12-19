@@ -5,7 +5,7 @@
 program wsm_pascal_ua_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 uses
   Classes, SysUtils, wsm_pascal_ua;
@@ -345,7 +345,7 @@ begin
   Source := 'program Demo; { український коментар }' +
     'const Title = ''початок'';' +
     'var ThisIdentifierIsLongerThanSixteenChars: Integer;' +
-    '{$codepage utf8} begin end.';
+    ' begin end.';
   Check(not PascalUaSourceNeedsProjection(Source),
     'ordinary Pascal with long ASCII identifiers bypasses ALGO projection');
 

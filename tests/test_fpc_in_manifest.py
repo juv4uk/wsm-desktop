@@ -22,7 +22,7 @@ FPC_TOOLS = (
 
 class ManifestTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = MANIFEST.read_text(encoding="utf-8")
+        self.text = MANIFEST.read_bytes().decode("utf-8", "replace")
 
     def test_every_fpc_reader_is_published(self) -> None:
         for name in FPC_TOOLS:
@@ -30,7 +30,7 @@ class ManifestTests(unittest.TestCase):
 
     def test_every_published_reader_is_defined(self) -> None:
         """A manifest naming a package nobody defines fails only at build time."""
-        definitions = PACKAGES.read_text(encoding="utf-8")
+        definitions = PACKAGES.read_bytes().decode("utf-8", "replace")
         for name in FPC_TOOLS:
             self.assertIn(f"(define-public {name}", definitions)
 

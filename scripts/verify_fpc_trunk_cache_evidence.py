@@ -366,8 +366,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
-        manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-        context = json.loads(args.build_context.read_text(encoding="utf-8"))
+        manifest = json.loads(args.manifest.read_bytes().decode("utf-8", "replace"))
+        context = json.loads(args.build_context.read_bytes().decode("utf-8", "replace"))
         report = verify_evidence(
             _object(manifest, "manifest"), _object(context, "build context")
         )
