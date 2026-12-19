@@ -34,8 +34,8 @@ def stage_paragraph(text: str) -> str:
 
 class ReadmeStageTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = README.read_text(encoding="utf-8")
-        self.version = json.loads(RELEASE_INFO.read_text(encoding="utf-8"))["version"]
+        self.text = README.read_text(encoding="koi8-u")
+        self.version = json.loads(RELEASE_INFO.read_text(encoding="koi8-u"))["version"]
 
     def test_stage_names_the_metadata_version(self) -> None:
         self.assertIn(self.version, stage_paragraph(self.text))

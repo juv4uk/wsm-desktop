@@ -25,7 +25,7 @@ ROLLBACK_ANSWERS = ("поверта╓ться", "не поверта╓ться", "зника╓", "в╕дтворю╓ться"
 
 
 def contract_text() -> str:
-    return CONTRACT.read_text(encoding="utf-8")
+    return CONTRACT.read_text(encoding="koi8-u")
 
 
 def ownership_rows() -> list[list[str]]:
@@ -83,7 +83,7 @@ class ContractShapeTests(unittest.TestCase):
 class ProfileMatchesContractTests(unittest.TestCase):
     def test_profile_does_not_mount_a_writable_usr_or_var(self) -> None:
         """A separate /usr or /var mount would invalidate the ownership table."""
-        text = PROFILE.read_text(encoding="utf-8")
+        text = PROFILE.read_text(encoding="koi8-u")
         mounts = re.findall(r'\(mount-point "([^"]+)"\)', text)
         for mount in mounts:
             with self.subTest(mount=mount):
@@ -93,7 +93,7 @@ class ProfileMatchesContractTests(unittest.TestCase):
                 )
 
     def test_profile_mounts_root_and_efi_only(self) -> None:
-        text = PROFILE.read_text(encoding="utf-8")
+        text = PROFILE.read_text(encoding="koi8-u")
         mounts = set(re.findall(r'\(mount-point "([^"]+)"\)', text))
         self.assertEqual(mounts, {"/", "/boot/efi"})
 

@@ -36,7 +36,7 @@ EXPECTED = (
 
 class H170FreePackageManifestTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = MANIFEST.read_text(encoding="utf-8")
+        self.text = MANIFEST.read_text(encoding="koi8-u")
 
     def test_manifest_contains_the_fixed_upstream_package_set(self) -> None:
         match = re.search(
