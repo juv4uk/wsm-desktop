@@ -74,8 +74,6 @@ jobs:
     # перевірки, що читають український текст, хибно падають. LC_ALL=C
     # змушує інструменти працювати з байтами як з текстом; iconv KOI8-U
     # на раннері вже є (glibc).
-    env:
-      LC_ALL: C
     steps:
       - name: Checkout exact source
         uses: actions/checkout@v7
@@ -487,6 +485,8 @@ jobs:
           make -C tools/pascal bazar-narinfo-route-selftest
 
       - name: Kistochka ObjFPC subset self-test (FPC 3.3.1)
+        env:
+          LC_ALL: C
         if: always()
         run: |
           set -euo pipefail
