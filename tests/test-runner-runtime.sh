@@ -19,8 +19,10 @@ make_fixture() {
 name: FPC
 jobs:
   build:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/fpc-only-runner
       - run: fpc -iV
 YAML
   cat > "$target/.github/actions/fpc/action.yml" <<'YAML'
@@ -94,6 +96,45 @@ make_fixture "$clean"
 WSM_RUNNER_GUARD_ROOT="$clean" bash "$ROOT/scripts/check-runner-runtime.sh" >"$TMP/output"
 grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
 printf 'OK: accepts FPC and Bash only\n'
+
+missing_fpc_lock="$TMP/missing-fpc-only-lock"
+make_fixture "$missing_fpc_lock"
+sed -i '/fpc-only-runner/d' "$missing_fpc_lock/.github/workflows/fpc-build.yml"
+expect_rejected "$missing_fpc_lock" "checkout job without the FPC-only runner lock"
+
+missing_inline_lock="$TMP/missing-inline-fpc-lock"
+make_fixture "$missing_inline_lock"
+cat >> "$missing_inline_lock/.github/workflows/fpc-build.yml" <<'YAML'
+  artifact:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "artifact job"
+YAML
+expect_rejected "$missing_inline_lock" "runner job without checkout or inline FPC-only path lock"
+
+valid_inline_lock="$TMP/valid-inline-fpc-lock"
+make_fixture "$valid_inline_lock"
+cat >> "$valid_inline_lock/.github/workflows/fpc-build.yml" <<'YAML'
+  artifact:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Set FPC-only command path
+        shell: bash
+        run: |
+          py=py''thon
+          pypy=py''py
+          pip=p''ip
+          printf '%s\n' "$deny_dir" >> "$GITHUB_PATH"
+          exit 126
+YAML
+WSM_RUNNER_GUARD_ROOT="$valid_inline_lock" bash "$ROOT/scripts/check-runner-runtime.sh" >"$TMP/output"
+grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
+printf 'OK: accepts a complete no-checkout FPC-only bootstrap\n'
+
+broken_inline_lock="$TMP/broken-inline-fpc-lock"
+cp -a "$valid_inline_lock" "$broken_inline_lock"
+sed -i '/pip=p/d' "$broken_inline_lock/.github/workflows/fpc-build.yml"
+expect_rejected "$broken_inline_lock" "no-checkout runner with an incomplete Python-family quarantine"
 
 apt_helper_python="$TMP/apt-helper-python"
 make_fixture "$apt_helper_python"
