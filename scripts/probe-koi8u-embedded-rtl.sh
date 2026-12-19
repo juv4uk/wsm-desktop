@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-
-# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
-# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
-export LC_ALL=C
 # Probe the exact pinned x86_64-embedded RTL used by kernel/build-uefi-image.sh.
 # This checks upstream FPC units only; it never embeds or implements a charset table.
 set -euo pipefail
