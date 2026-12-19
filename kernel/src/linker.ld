@@ -2,17 +2,21 @@
 ENTRY(_start)
 SECTIONS {
   /*
-   * Keep the kernel image above the low-memory frames used by the UEFI
-   * bootloader while it builds its page tables and GDT. The former 1 MiB
-   * base let the kernel's large .bss (including the 16 MiB RTL heap) extend
-   * through 0x1386000, where bootloader 0.11.17 attempted to identity-map
-   * its GDT frame and stopped with PageAlreadyMapped.
+   * Keep the kernel in the canonical higher half. The bootloader maps the
+   * kernel ELF segments at their linked virtual addresses, but allocates
+   * their backing frames from usable physical memory. Its GDT is separately
+   * identity-mapped at the physical address of a newly allocated frame.
    *
-   * 32 MiB is within the minimum memory provided by our QEMU acceptance
-   * machine (128 MiB) and leaves the bootloader's low allocations disjoint
-   * from the complete ELF PT_LOAD ranges.
+   * With a low linked VMA, the growing .bss virtual range can cover that
+   * low identity address. The GDT mapping then fails with PageAlreadyMapped,
+   * even though its physical frame was freshly allocated. Moving only the
+   * image to another low address merely moves the collision (as confirmed
+   * by the 32 MiB QEMU run).
+   *
+   * The higher-half VMA keeps kernel mappings disjoint from low identity
+   * mappings while preserving the loader's required executable ELF format.
    */
-  . = 0x02000000;
+  . = 0xffffffff80000000;
   .text : ALIGN(4K) { *(.text .text.*) }
   .rodata : ALIGN(4K) { *(.rodata .rodata.*) }
   .bootloader-config : ALIGN(1) { KEEP(*(.bootloader-config)) }
