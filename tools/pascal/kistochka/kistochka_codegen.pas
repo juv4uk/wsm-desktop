@@ -90,6 +90,7 @@ type
   end;
 
   TModuleList = array[0..KISTOCHKA_MAX_MODULES - 1] of TModule;
+  PModuleList = ^TModuleList;
 
 { Наступне ім'я з речення uses; Cursor — зсув у тексті, починати з 0.
   Повертає False, коли імен більше нема. }
@@ -326,6 +327,10 @@ var
   ModuleRoutineStart: LongInt;
   Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TSymbol;
   LocalCount: LongInt;
+  { Модулі, видимі з поточного: сам і всі, що вже скомпільовані (uses
+    іде першим). Потрібні, щоб упізнати `Модуль.Ім'я`. }
+  ModulesNow: PModuleList;
+  ModulesVisible: LongInt;
   { Стек лексичних областей: StaticFrames[I] — локальні підпрограми рівня I. }
   StaticFrames: array[0..KISTOCHKA_MAX_STATIC_DEPTH - 1] of TStaticFrame;
   { Рівень підпрограми, яку компілюємо зараз. }
@@ -1136,6 +1141,113 @@ begin
       end;
 end;
 
+{ Чи ім'я за адресою — назва модуля серед видимих. Повертає індекс модуля
+  або -1. Ім'я модуля читаємо з його тексту: перший ідентифікатор після
+  `unit`, крапкові імена (wsm.memmap) — як одне ім'я. }
+function ModuleIndexByName(Offset, Length: LongInt): LongInt;
+var
+  I, Cursor, NameOff, NameLen: LongInt;
+  Lexer: TLexer;
+  Token: TToken;
+begin
+  ModuleIndexByName := -1;
+  if ModulesNow = nil then
+    Exit;
+  for I := 0 to ModulesVisible - 1 do
+    if ModulesNow^[I].Arena^.Nodes[ModulesNow^[I].Root].Kind = akUnit then
+    begin
+      LexerInit(Lexer, ModulesNow^[I].Source, ModulesNow^[I].SourceLength);
+      Token := LexerNext(Lexer);
+      Token := LexerNext(Lexer);
+      Cursor := 0;
+      NameOff := Token.Offset;
+      NameLen := Token.Length;
+      repeat
+        Token := LexerNext(Lexer);
+        if Token.Kind <> tkDot then
+          Break;
+        Token := LexerNext(Lexer);
+        if Token.Kind <> tkIdentifier then
+          Break;
+        NameLen := Token.Offset + Token.Length - NameOff;
+      until False;
+      if SameName(PtrInt(ModulesNow^[I].Source) + NameOff, NameLen, Offset,
+        Length) then
+        Exit(I);
+    end;
+end;
+
+{ `Модуль.Ім'я` для глобальної змінної чи сталої того модуля. FPC так
+  дозволяє назвати модуль явно — і самозбір цього вживає:
+  `kistochka_codegen.Target := Target`. Беремо лише глобальне: поле запису
+  й підпрограму розбирають інші гілки. }
+function QualifiedGlobal(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
+var
+  Base, Field, Offset, Length, Module, I: LongInt;
+begin
+  QualifiedGlobal := False;
+  { Ліворуч від `:=` парсер може обгорнути вираз у akExpression. }
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  if (Node < 0) or (Tree^.Nodes[Node].Kind <> akFieldExpression) then
+    Exit;
+  Base := Tree^.Nodes[Node].FirstChild;
+  Field := Tree^.Nodes[Node].LastChild;
+  if (Base < 0) or (Field < 0) or (Field = Base) then
+    Exit;
+  if (Tree^.Nodes[Base].Kind <> akIdentifier) or
+     (Tree^.Nodes[Field].Kind <> akIdentifier) then
+    Exit;
+  NameSpan(Base, Offset, Length);
+  Module := ModuleIndexByName(Offset, Length);
+  if Module < 0 then
+    Exit;
+  NameSpan(Field, Offset, Length);
+  for I := GlobalCount - 1 downto 0 do
+    if (Globals[I].Module = Module) and
+       SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
+    begin
+      Symbol := Globals[I];
+      Exit(True);
+    end;
+end;
+
+{ Ціль присвоєння `Модуль.Ім'я := ...`: парсер дає два ідентифікатори
+  підряд, а не akFieldExpression. Приймаємо, коли перше ім'я — назва
+  видимого модуля, а друге — його глобальна змінна. }
+function QualifiedTarget(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
+var
+  First, Second, Offset, Length, Module, I: LongInt;
+begin
+  QualifiedTarget := False;
+  if (Node < 0) or (Tree^.Nodes[Node].Kind <> akAssignment) then
+    Exit;
+  First := Tree^.Nodes[Node].FirstChild;
+  if First < 0 then
+    Exit;
+  Second := Tree^.Nodes[First].NextSibling;
+  if Second < 0 then
+    Exit;
+  if (Tree^.Nodes[First].Kind <> akIdentifier) or
+     (Tree^.Nodes[Second].Kind <> akIdentifier) then
+    Exit;
+  { За полем одразу `:=`, інакше це не просте ім'я цілі. }
+  if TokenAfter(Second) <> tkAssign then
+    Exit;
+  NameSpan(First, Offset, Length);
+  Module := ModuleIndexByName(Offset, Length);
+  if Module < 0 then
+    Exit;
+  NameSpan(Second, Offset, Length);
+  for I := GlobalCount - 1 downto 0 do
+    if (Globals[I].Module = Module) and
+       SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
+    begin
+      Symbol := Globals[I];
+      Exit(True);
+    end;
+end;
+
 { Ім'я у змінну чи сталу: локальна, змінна обвідної підпрограми, Result,
   потім глобальна. }
 function FindSymbol(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
@@ -1143,6 +1255,8 @@ var
   Index, Offset, Length: LongInt;
 begin
   FindSymbol := False;
+  if QualifiedGlobal(Node, Symbol) then
+    Exit(True);
   NameSpan(Node, Offset, Length);
   Index := FindLocal(Offset, Length);
   if Index >= 0 then
@@ -2463,6 +2577,14 @@ begin
       end;
 
     akFieldExpression:
+      if QualifiedGlobal(Node, Symbol) then
+      begin
+        EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
+        D := Symbol.Desc;
+        Writable := not (Symbol.ReadOnly or
+          IsLoopVariable(Symbol.Place, Symbol.Displacement));
+      end
+      else
       begin
         Designator(Tree^.Nodes[Node].FirstChild, D, Writable);
         if Failure = ceNone then
@@ -4626,6 +4748,20 @@ var
 begin
   First := Tree^.Nodes[Node].FirstChild;
   Symbol := BlankSymbol;
+  if QualifiedTarget(Node, Symbol) then
+  begin
+    { `Модуль.Ім'я := значення` — та сама скалярна змінна, лише названа
+      явно разом із модулем. }
+    if Symbol.IsConst or Symbol.ReadOnly then
+      Fail(ceTypeMismatch, First)
+    else if IsEnumerationDesc(Symbol.Desc) or IsSetDesc(Symbol.Desc) then
+      ExpressionForDesc(Tree^.Nodes[Node].LastChild, Symbol.Desc)
+    else
+      ExpressionFor(Tree^.Nodes[Node].LastChild, Symbol.TypeId);
+    if Failure = ceNone then
+      StoreTo(Symbol);
+    Exit;
+  end;
   if TokenAfter(First) <> tkAssign then
   begin
     AssignGeneral(Node, False, Symbol);
@@ -7380,6 +7516,11 @@ begin
   CompilingModule := Index;
   ModuleRoutineStart := RoutineCount;
   NestingLevel := 0;
+  { Видимі модулі: сам і всі, що вже скомпільовані (uses іде першим). }
+  { @Modules — адреса слота параметра-посилання, а не масиву: беремо
+    адресу першого елемента й приводимо до покажчика на весь масив. }
+  ModulesNow := PModuleList(@Modules[0]);
+  ModulesVisible := Index + 1;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
   Tree := Modules[Index].Arena;
