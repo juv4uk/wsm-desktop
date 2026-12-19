@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Джерело даних про обладнання для ╕нсталятора.
+{ п■п╤п╣я─п╣п╩п╬ п╢п╟п╫п╦я┘ п©я─п╬ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╢п╩я▐ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟.
 
-  Модель окремо в╕д джерела, як TFs у Командер╕: абстрактний
-  THwProvider ╕ конкретн╕ реал╕зац╕╖. ╤нсталятор не чита╓ файл╕в,
-  не запуска╓ wsm-hwcheck ╕ не парсить JSON - в╕н бере готовий
-  зн╕мок (THwSnapshot) ╕ показу╓ його.
+  п°п╬п╢п╣п╩я▄ п╬п╨я─п╣п╪п╬ п╡я√п╢ п╢п╤п╣я─п╣п╩п╟, я▐п╨ TFs я┐ п п╬п╪п╟п╫п╢п╣я─я√: п╟п╠я│я┌я─п╟п╨я┌п╫п╦п╧
+  THwProvider я√ п╨п╬п╫п╨я─п╣я┌п╫я√ я─п╣п╟п╩я√п╥п╟я├я√я≈. п├п╫я│я┌п╟п╩я▐я┌п╬я─ п╫п╣ я┤п╦я┌п╟я■ я└п╟п╧п╩я√п╡,
+  п╫п╣ п╥п╟п©я┐я│п╨п╟я■ wsm-hwcheck я√ п╫п╣ п©п╟я─я│п╦я┌я▄ JSON Б─■ п╡я√п╫ п╠п╣я─п╣ пЁп╬я┌п╬п╡п╦п╧
+  п╥п╫я√п╪п╬п╨ (THwSnapshot) я√ п©п╬п╨п╟п╥я┐я■ п╧п╬пЁп╬.
 
-  Достов╕рн╕сть зв╕ту й проф╕лю вир╕шу╓ Python (wsm_install:
-  profile.py, disk_identity.py). Тут лише те, що вже вир╕шено,
-  подане як дан╕.
+  п■п╬я│я┌п╬п╡я√я─п╫я√я│я┌я▄ п╥п╡я√я┌я┐ п╧ п©я─п╬я└я√п╩я▌ п╡п╦я─я√я┬я┐я■ Python (wsm_install:
+  profile.py, disk_identity.py). п╒я┐я┌ п╩п╦я┬п╣ я┌п╣, я┴п╬ п╡п╤п╣ п╡п╦я─я√я┬п╣п╫п╬,
+  п©п╬п╢п╟п╫п╣ я▐п╨ п╢п╟п╫я√.
 
   ADR 0017. }
 
@@ -22,30 +22,30 @@ uses
   SysUtils;
 
 type
-  { Один диск у зн╕мку. Н╕чого не обчислю╓ться - усе приходить
-    в╕д системи вже перев╕реним. }
+  { п·п╢п╦п╫ п╢п╦я│п╨ я┐ п╥п╫я√п╪п╨я┐. п²я√я┤п╬пЁп╬ п╫п╣ п╬п╠я┤п╦я│п╩я▌я■я┌я▄я│я▐ Б─■ я┐я│п╣ п©я─п╦я┘п╬п╢п╦я┌я▄
+    п╡я√п╢ я│п╦я│я┌п╣п╪п╦ п╡п╤п╣ п©п╣я─п╣п╡я√я─п╣п╫п╦п╪. }
   THwDisk = record
     Name: string;          { /dev/sda, /dev/nvme0n1 }
     SizeBytes: Int64;
     Model: string;
     Removable: Boolean;
-    IdentityEvaluated: Boolean; { False означа╓ "не оц╕нено", а не mismatch/pass }
-    IdentityMatched: Boolean;  { чи зб╕гся з ╕дентиф╕кац╕╓ю проф╕лю }
-    HoldsKnown: Boolean;       { чи вдалося визначити, який диск трима╓ працюючу систему }
-    HoldsRunning: Boolean;     { диск трима╓ систему, з яко╖ ми працю╓мо; ц╕ллю бути не може }
+    IdentityEvaluated: Boolean; { False п╬п╥п╫п╟я┤п╟я■ б╚п╫п╣ п╬я├я√п╫п╣п╫п╬б╩, п╟ п╫п╣ mismatch/pass }
+    IdentityMatched: Boolean;  { я┤п╦ п╥п╠я√пЁя│я▐ п╥ я√п╢п╣п╫я┌п╦я└я√п╨п╟я├я√я■я▌ п©я─п╬я└я√п╩я▌ }
+    HoldsKnown: Boolean;       { я┤п╦ п╡п╢п╟п╩п╬я│я▐ п╡п╦п╥п╫п╟я┤п╦я┌п╦, я▐п╨п╦п╧ п╢п╦я│п╨ я┌я─п╦п╪п╟я■ п©я─п╟я├я▌я▌я┤я┐ я│п╦я│я┌п╣п╪я┐ }
+    HoldsRunning: Boolean;     { п╢п╦я│п╨ я┌я─п╦п╪п╟я■ я│п╦я│я┌п╣п╪я┐, п╥ я▐п╨п╬я≈ п╪п╦ п©я─п╟я├я▌я■п╪п╬; я├я√п╩п╩я▌ п╠я┐я┌п╦ п╫п╣ п╪п╬п╤п╣ }
   end;
 
   THwDiskArray = array of THwDisk;
   THwTextArray = array of string;
 
-  { Стан зв╕ту wsm-hwcheck. }
+  { п║я┌п╟п╫ п╥п╡я√я┌я┐ wsm-hwcheck. }
   THwReportState = (
-    hrsMissing,    { зв╕ту нема╓ }
-    hrsStale,      { зв╕т ╓, але застар╕лий }
-    hrsFresh       { зв╕т ╓ ╕ св╕жий }
+    hrsMissing,    { п╥п╡я√я┌я┐ п╫п╣п╪п╟я■ }
+    hrsStale,      { п╥п╡я√я┌ я■, п╟п╩п╣ п╥п╟я│я┌п╟я─я√п╩п╦п╧ }
+    hrsFresh       { п╥п╡я√я┌ я■ я√ я│п╡я√п╤п╦п╧ }
   );
 
-  { Зн╕мок обладнання. Це ВСЕ, що ╕нсталятор зна╓ про зал╕зо. }
+  { п≈п╫я√п╪п╬п╨ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐. п╕п╣ п▓п║п∙, я┴п╬ я√п╫я│я┌п╟п╩я▐я┌п╬я─ п╥п╫п╟я■ п©я─п╬ п╥п╟п╩я√п╥п╬. }
   THwSnapshot = record
     Report: THwReportState;
     ReportId: string;
@@ -55,26 +55,26 @@ type
     MemoryMiB: LongInt;
     Firmware: string;      { uefi / bios }
     Disks: THwDiskArray;
-    SelectedDiskIndex: LongInt; { -1: ц╕ль ще не обрано }
-    { Проф╕ль: порожн╕й Slug означа╓ "не обрано". }
+    SelectedDiskIndex: LongInt; { -1: я├я√п╩я▄ я┴п╣ п╫п╣ п╬п╠я─п╟п╫п╬ }
+    { п÷я─п╬я└я√п╩я▄: п©п╬я─п╬п╤п╫я√п╧ Slug п╬п╥п╫п╟я┤п╟я■ б╚п╫п╣ п╬п╠я─п╟п╫п╬б╩. }
     ProfileSlug: string;
     ProfileEvidenceSource: string; { provenance evidence bundle }
     ProfileHasEvidence: Boolean;
     ProfileMatchesReport: Boolean;
-    { Обмеження, в╕дом╕ з проф╕лю. Показуються як ╓. }
+    { п·п╠п╪п╣п╤п╣п╫п╫я▐, п╡я√п╢п╬п╪я√ п╥ п©я─п╬я└я√п╩я▌. п÷п╬п╨п╟п╥я┐я▌я┌я▄я│я▐ я▐п╨ я■. }
     KnownLimitations: THwTextArray;
-    { Що не оц╕нювалося взагал╕. }
+    { п╘п╬ п╫п╣ п╬я├я√п╫я▌п╡п╟п╩п╬я│я▐ п╡п╥п╟пЁп╟п╩я√. }
     NotAssessed: THwTextArray;
   end;
 
-  { Абстрактне джерело зн╕мка. }
+  { п░п╠я│я┌я─п╟п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╥п╫я√п╪п╨п╟. }
   THwProvider = class
   public
     function Snapshot: THwSnapshot; virtual; abstract;
   end;
 
-  { Джерело з готовим зн╕мком: для тест╕в ╕ для системи, яка вже
-    все з╕брала. }
+  { п■п╤п╣я─п╣п╩п╬ п╥ пЁп╬я┌п╬п╡п╦п╪ п╥п╫я√п╪п╨п╬п╪: п╢п╩я▐ я┌п╣я│я┌я√п╡ я√ п╢п╩я▐ я│п╦я│я┌п╣п╪п╦, я▐п╨п╟ п╡п╤п╣
+    п╡я│п╣ п╥я√п╠я─п╟п╩п╟. }
   TStaticHwProvider = class(THwProvider)
   private
     FSnapshot: THwSnapshot;
@@ -83,20 +83,20 @@ type
     function Snapshot: THwSnapshot; override;
   end;
 
-{ Синтетичн╕ машини для перев╕рок. Кожна - окремий випадок, який
-  ╕нсталятор мусить обробити правильно. }
-function SyntheticVerified: THwSnapshot;      { ╓ св╕жий зв╕т ╕ проф╕ль ╕з доказами }
-function SyntheticNoProfile: THwSnapshot;     { ╓ зв╕т, проф╕лю нема╓ }
+{ п║п╦п╫я┌п╣я┌п╦я┤п╫я√ п╪п╟я┬п╦п╫п╦ п╢п╩я▐ п©п╣я─п╣п╡я√я─п╬п╨. п п╬п╤п╫п╟ Б─■ п╬п╨я─п╣п╪п╦п╧ п╡п╦п©п╟п╢п╬п╨, я▐п╨п╦п╧
+  я√п╫я│я┌п╟п╩я▐я┌п╬я─ п╪я┐я│п╦я┌я▄ п╬п╠я─п╬п╠п╦я┌п╦ п©я─п╟п╡п╦п╩я▄п╫п╬. }
+function SyntheticVerified: THwSnapshot;      { я■ я│п╡я√п╤п╦п╧ п╥п╡я√я┌ я√ п©я─п╬я└я√п╩я▄ я√п╥ п╢п╬п╨п╟п╥п╟п╪п╦ }
+function SyntheticNoProfile: THwSnapshot;     { я■ п╥п╡я√я┌, п©я─п╬я└я√п╩я▌ п╫п╣п╪п╟я■ }
 function SyntheticNoReport: THwSnapshot;
-function SyntheticIdentityMismatch: THwSnapshot; { диск не зб╕га╓ться з ╕дентиф╕кац╕╓ю }
+function SyntheticIdentityMismatch: THwSnapshot; { п╢п╦я│п╨ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я√п╢п╣п╫я┌п╦я└я√п╨п╟я├я√я■я▌ }
 
-{ Чи можна взагал╕ рухатися дал╕ кроку "Обладнання". }
+{ п╖п╦ п╪п╬п╤п╫п╟ п╡п╥п╟пЁп╟п╩я√ я─я┐я┘п╟я┌п╦я│я▐ п╢п╟п╩я√ п╨я─п╬п╨я┐ б╚п·п╠п╩п╟п╢п╫п╟п╫п╫я▐б╩. }
 function HwAllowsProfile(const A: THwSnapshot): Boolean;
 
-{ Людська причина, чому не можна. Порожн╕й рядок - можна. }
+{ п⌡я▌п╢я│я▄п╨п╟ п©я─п╦я┤п╦п╫п╟, я┤п╬п╪я┐ п╫п╣ п╪п╬п╤п╫п╟. п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ Б─■ п╪п╬п╤п╫п╟. }
 function HwBlockReason(const A: THwSnapshot): string;
 
-{ Ск╕льки диск╕в придатн╕ як ц╕ль. }
+{ п║п╨я√п╩я▄п╨п╦ п╢п╦я│п╨я√п╡ п©я─п╦п╢п╟я┌п╫я√ я▐п╨ я├я√п╩я▄. }
 function HwUsableDiskCount(const A: THwSnapshot): LongInt;
 function HwSelectedDiskAvailable(const A: THwSnapshot): Boolean;
 
@@ -153,8 +153,8 @@ begin
   Result := SyntheticVerified;
   Result.SelectedDiskIndex := -1;
 
-  { Без wsm-hwcheck нема╓ авторитетного inventory snapshot.
-    Нев╕дом╕ CPU/RAM/firmware/disks - "не оц╕нено", а не усп╕шна ╕нвентаризац╕я. }
+  { п▒п╣п╥ wsm-hwcheck п╫п╣п╪п╟я■ п╟п╡я┌п╬я─п╦я┌п╣я┌п╫п╬пЁп╬ inventory snapshot.
+    п²п╣п╡я√п╢п╬п╪я√ CPU/RAM/firmware/disks Б─■ б╚п╫п╣ п╬я├я√п╫п╣п╫п╬б╩, п╟ п╫п╣ я┐я│п©я√я┬п╫п╟ я√п╫п╡п╣п╫я┌п╟я─п╦п╥п╟я├я√я▐. }
   Result.Report := hrsMissing;
   Result.ReportId := '';
   Result.SchemaVersion := '';
@@ -178,7 +178,7 @@ begin
   Result.Disks[0].IdentityMatched := False;
   Result.KnownLimitations := nil;
   SetLength(Result.KnownLimitations, 1);
-  Result.KnownLimitations[0] := #$B6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$C4#$C9#$D3#$CB#$C1' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C5#$CD;
+  Result.KnownLimitations[0] := 'п├п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╢п╦я│п╨п╟ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п©я─п╬я└я√п╩п╣п╪';
 end;
 
 function HwAllowsProfile(const A: THwSnapshot): Boolean;
@@ -191,12 +191,12 @@ begin
   Result := '';
   case A.Report of
     hrsMissing:
-      Result := #$FA#$D7#$A6#$D4#$D5' wsm-hwcheck '#$CE#$C5#$CD#$C1#$A4' '#$2D' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF'.';
+      Result := 'п≈п╡я√я┌я┐ wsm-hwcheck п╫п╣п╪п╟я■ Б─■ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╫п╣ п╬я├я√п╫п╣п╫п╬.';
     hrsStale:
-      Result := #$FA#$D7#$A6#$D4' wsm-hwcheck '#$DA#$C1#$D3#$D4#$C1#$D2#$A6#$CC#$C9#$CA' '#$2D' '#$D0#$CF#$D4#$D2#$A6#$C2#$C5#$CE' '#$CE#$CF#$D7#$C9#$CA'.';
+      Result := 'п≈п╡я√я┌ wsm-hwcheck п╥п╟я│я┌п╟я─я√п╩п╦п╧ Б─■ п©п╬я┌я─я√п╠п╣п╫ п╫п╬п╡п╦п╧.';
     hrsFresh:
       if A.ReportId = '' then
-        Result := #$FA#$D7#$A6#$D4' '#$C2#$C5#$DA' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$C1' '#$2D' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$C9' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1'.';
+        Result := 'п≈п╡я√я┌ п╠п╣п╥ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╟ Б─■ п©я─п╦п╧п╫я▐я┌п╦ п╫п╣ п╪п╬п╤п╫п╟.';
   end;
 end;
 

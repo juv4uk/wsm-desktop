@@ -28,7 +28,7 @@ begin
   if (Source.Count < 0) or (Source.Count > NetworkInterfacesMax) or
      (Source.AddrCount < 0) or (Source.AddrCount > NetworkInterfacesMax) then
   begin
-    ErrorText := #$E8#$CF#$D3#$D4' '#$D0#$CF#$D7#$C5#$D2#$CE#$D5#$D7' '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$D5' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$CD#$C5#$D2#$C5#$D6#$C5#$D7#$C9#$C8' '#$DA#$C1#$D0#$C9#$D3#$A6#$D7'.';
+    ErrorText := 'Хост повернув некоректну кількість мережевих записів.';
     Exit(False);
   end;
   Snapshot.Count := Source.Count;

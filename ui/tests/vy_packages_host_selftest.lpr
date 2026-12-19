@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ������ host -> Bazar -> צ��� ���� ��� ����������� NAR � ��Ӧ������ narinfo. }
+{ Повний host → Bazar → вікно шлях для справжнього NAR і сусіднього narinfo. }
 
 program vy_packages_host_selftest;
 
@@ -35,7 +35,7 @@ begin
   Result := nil;
   for I := 0 to AWindow.Count - 1 do
     if (AWindow.Win[I].Dlg <> nil) and
-       (AWindow.Win[I].Title = #$ED#$C5#$CE#$C5#$C4#$D6#$C5#$D2' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' Bazar') then
+       (AWindow.Win[I].Title = 'Менеджер пакетів Bazar') then
       Exit(AWindow.Win[I].Dlg);
 end;
 
@@ -60,9 +60,9 @@ begin
   D := Dialog(Wm);
   if D <> nil then
     D^.Ctl[3].Text := NarPath;
-  Check(#$D7#$A6#$CB#$CE#$CF' '#$D0#$D2#$C9#$CA#$CE#$D1#$CC#$CF' '#$DB#$CC#$D1#$C8' ' + ExtractFileName(NarPath),
+  Check('вікно прийняло шлях ' + ExtractFileName(NarPath),
     (D <> nil) and (D^.Ctl[3].Text = NarPath));
-  Check(#$CB#$CC#$A6#$CB' '#$22#$F7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9#$22' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF' '#$C4#$CC#$D1' ' + ExtractFileName(NarPath),
+  Check('клік «Встановити» прийнято для ' + ExtractFileName(NarPath),
     Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
 end;
@@ -74,22 +74,22 @@ begin
   BuildStartDesktop(Wm, Frame);
   SetLength(Damage, 0);
   PackagesHostBind;
-  { �Ц����� UI-���� �� ��� �������� fixture. ��� ����צ�Ѥ�� ��������
-    host-������� �� צ��������� ���̦; real-cache �����Ҧ� �������� Bazar CI. }
+  { Спільний UI-цикл не має кешового fixture. Тут перевіряємо справжню
+    host-помилку на відсутньому файлі; real-cache сценарії запускає Bazar CI. }
   PackagesSetRoot('/__wsm_bazar_host_selftest_store__');
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
-  Check('host-'#$D7#$A6#$CB#$CE#$CF' Bazar '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$CF, D <> nil);
+  Check('host-вікно Bazar відкрито', D <> nil);
   if D <> nil then
   begin
     D^.Ctl[3].Text := '/__wsm_bazar_host_selftest_missing__/hodynnyk-1.0.nar';
-    Check(#$CB#$CC#$A6#$CB' '#$D0#$CF' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$C0' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF' '#$D7#$A6#$CB#$CE#$D5, Click(Wm, 10, 151));
+    Check('клік по встановленню передано вікну', Click(Wm, 10, 151));
     PackagesTake(Wm, Damage);
-    Check(#$D2#$C5#$C1#$CC#$D8#$CE#$C1' host-'#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$C4#$CF#$C8#$CF#$C4#$C9#$D4#$D8' '#$C4#$CF' '#$D3#$D4#$C1#$D4#$D5#$D3#$D5' '#$D7#$A6#$CB#$CE#$C1,
-      StatusContains(Wm, #$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9' '#$D0#$C1#$CB#$C5#$D4));
+    Check('реальна host-відмова доходить до статусу вікна',
+      StatusContains(Wm, 'Не вдалося встановити пакет'));
   end;
   WriteLn;
-  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, ', '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': ', Failures);
+  WriteLn('Перевірок: ', Checks, ', провалів: ', Failures);
   if Failures > 0 then
     Halt(1);
 end;
@@ -125,14 +125,14 @@ begin
      (not DirectoryExists(BadHashRoot)) or
      (not DirectoryExists(BadSizeRoot)) then
   begin
-    WriteLn('FAIL  '#$D5#$D3#$A6' '#$D4#$D2#$C9' '#$CB#$CF#$D2#$C5#$CE#$A6' '#$D3#$C8#$CF#$D7#$C9#$DD#$C1' '#$CD#$C1#$C0#$D4#$D8' '#$A6#$D3#$CE#$D5#$D7#$C1#$D4#$C9);
+    WriteLn('FAIL  усі три корені сховища мають існувати');
     Halt(2);
   end;
   if (not FileExists(GoodNar)) or (not FileExists(ChangeFileExt(GoodNar, '.narinfo'))) or
      (not FileExists(BadHashNar)) or (not FileExists(ChangeFileExt(BadHashNar, '.narinfo'))) or
      (not FileExists(BadSizeNar)) or (not FileExists(ChangeFileExt(BadSizeNar, '.narinfo'))) then
   begin
-    WriteLn('FAIL  '#$CB#$CF#$D6#$C5#$CE' NAR '#$D0#$CF#$D7#$C9#$CE#$C5#$CE' '#$CD#$C1#$D4#$C9' '#$D3#$D5#$D3#$A6#$C4#$CE#$A6#$CA' narinfo');
+    WriteLn('FAIL  кожен NAR повинен мати сусідній narinfo');
     Halt(2);
   end;
 
@@ -141,28 +141,28 @@ begin
   PackagesHostBind;
 
   InstallThroughWindow(GoodRoot, GoodNar);
-  Check(#$D3#$D0#$D2#$C1#$D7#$D6#$CE#$A6#$CA' '#$CE#$C1#$D2' '#$DA' '#$D0#$D2#$C1#$D7#$C9#$CC#$D8#$CE#$C9#$CD' narinfo '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CF' '#$DE#$C5#$D2#$C5#$DA' host-'#$D7#$A6#$CB#$CE#$CF,
-    StatusContains(Wm, #$F7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CF':'));
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$D3#$D0#$D2#$C1#$D7#$D6#$CE#$A6#$CA' '#$D0#$C1#$CB#$C5#$D4' '#$A4' '#$D5' '#$D3#$C8#$CF#$D7#$C9#$DD#$A6,
+  Check('справжній нар з правильним narinfo встановлено через host-вікно',
+    StatusContains(Wm, 'Встановлено:'));
+  Check('після встановлення справжній пакет є у сховищі',
     FileExists(IncludeTrailingPathDelimiter(GoodRoot) +
       PackageId + DirectorySeparator + 'package.card'));
 
   InstallThroughWindow(BadHashRoot, BadHashNar);
-  Check(#$D0#$A6#$C4#$CD#$A6#$CE#$C5#$CE#$C9#$CA' NarHash '#$D7#$C9#$C4#$CE#$CF' '#$D5' '#$D7#$A6#$CB#$CE#$A6' '#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9' host-'#$C1#$C4#$C1#$D0#$D4#$C5#$D2#$C1,
-    StatusContains(Wm, #$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9' '#$D0#$C1#$CB#$C5#$D4) and
+  Check('підмінений NarHash видно у вікні після відмови host-адаптера',
+    StatusContains(Wm, 'Не вдалося встановити пакет') and
     StatusContains(Wm, 'NarHash'));
-  Check(#$D0#$A6#$C4#$CD#$A6#$CE#$C5#$CE#$C9#$CA' NarHash '#$CE#$C5' '#$D3#$D4#$D7#$CF#$D2#$C9#$D7' '#$CB#$C1#$D4#$C1#$CC#$CF#$C7' '#$D0#$C1#$CB#$C5#$D4#$C1,
+  Check('підмінений NarHash не створив каталог пакета',
     not DirectoryExists(IncludeTrailingPathDelimiter(BadHashRoot) + PackageId));
 
   InstallThroughWindow(BadSizeRoot, BadSizeNar);
-  Check(#$D0#$A6#$C4#$CD#$A6#$CE#$C5#$CE#$C9#$CA' NarSize '#$D7#$C9#$C4#$CE#$CF' '#$D5' '#$D7#$A6#$CB#$CE#$A6' '#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9' host-'#$C1#$C4#$C1#$D0#$D4#$C5#$D2#$C1,
-    StatusContains(Wm, #$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9' '#$D0#$C1#$CB#$C5#$D4) and
+  Check('підмінений NarSize видно у вікні після відмови host-адаптера',
+    StatusContains(Wm, 'Не вдалося встановити пакет') and
     StatusContains(Wm, 'NarSize'));
-  Check(#$D0#$A6#$C4#$CD#$A6#$CE#$C5#$CE#$C9#$CA' NarSize '#$CE#$C5' '#$D3#$D4#$D7#$CF#$D2#$C9#$D7' '#$CB#$C1#$D4#$C1#$CC#$CF#$C7' '#$D0#$C1#$CB#$C5#$D4#$C1,
+  Check('підмінений NarSize не створив каталог пакета',
     not DirectoryExists(IncludeTrailingPathDelimiter(BadSizeRoot) + PackageId));
 
   WriteLn;
-  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, ', '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': ', Failures);
+  WriteLn('Перевірок: ', Checks, ', провалів: ', Failures);
   if Failures > 0 then
     Halt(1);
 end.

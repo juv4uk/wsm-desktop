@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ �������� vy_cmd: �Ť��� ������ � �������� ADR 0013 "������ �������� ���������".
-  ������ �� �ͦ������� - ���� ����צ�Ѥ����. ��� ����� � ����֦. }
+{ Самотест vy_cmd: реєстр команд і контракт ADR 0013 «єдиний стандарт скорочень».
+  Модуль не змінюється — лише перевіряється. Без диска й мережі. }
 program vy_cmd_selftest;
 
 {$mode objfpc}{$H+}
@@ -26,44 +26,44 @@ var
 begin
   Failures := 0;
 
-  { 1. �����Φ� �Ť��� Ц��� �Φæ�̦��æ�. }
+  { 1. Порожній реєстр після ініціалізації. }
   RegInit(R);
-  Check(R.Count = 0, #$D0#$A6#$D3#$CC#$D1' RegInit '#$D2#$C5#$A4#$D3#$D4#$D2' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA);
-  Check(RegFind(R, 0, 0) = -1, #$D5' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$CD#$D5' '#$D2#$C5#$A4#$D3#$D4#$D2#$A6' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$D8#$D3#$D1);
+  Check(R.Count = 0, 'після RegInit реєстр порожній');
+  Check(RegFind(R, 0, 0) = -1, 'у порожньому реєстрі нічого не знаходиться');
 
-  { 2. ������� ����� ������� - צ����� � ��������. }
-  Check(RegisterCommand(R, '', 'ctrl+n') <> '', #$D0#$CF#$D2#$CF#$D6#$CE#$D1' '#$CE#$C1#$DA#$D7#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
-  Check(R.Count = 0, #$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$CE#$C5' '#$DA#$D2#$A6#$D3);
+  { 2. Порожня назва команди — відмова з причиною. }
+  Check(RegisterCommand(R, '', 'ctrl+n') <> '', 'порожня назва відхиляється');
+  Check(R.Count = 0, 'після відмови реєстр не зріс');
 
-  { 3. ���������� ���צ�� - צ����� � ��������. }
-  Check(RegisterCommand(R, #$CD#$CF#$D1'-'#$CB#$CF#$CD#$C1#$CE#$C4#$C1, #$CE#$C5'-'#$CB#$CC#$C1#$D7#$A6#$DB#$C1) <> '',
-        #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C1' '#$CB#$CC#$C1#$D7#$A6#$DB#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
-  Check(R.Count = 0, #$D0#$A6#$D3#$CC#$D1' '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$CF#$A7' '#$CB#$CC#$C1#$D7#$A6#$DB#$A6' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$CE#$C5' '#$DA#$D2#$A6#$D3);
+  { 3. Некоректна клавіша — відмова з причиною. }
+  Check(RegisterCommand(R, 'моя-команда', 'не-клавіша') <> '',
+        'некоректна клавіша відхиляється');
+  Check(R.Count = 0, 'після некоректної клавіші реєстр не зріс');
 
-  { 4. ���������� ������� ��� ���צۦ �� �Ť���դ����. }
+  { 4. Стандартна команда без клавіші не реєструється. }
   Check(RegisterCommand(R, 'dock', 'ctrl+n') <> '',
-        #$D3#$D4#$C1#$CE#$C4#$C1#$D2#$D4#$CE#$C1' '#$CB#$CF#$CD#$C1#$CE#$C4#$C1' '#$C2#$C5#$DA' '#$CB#$CC#$C1#$D7#$A6#$DB#$A6' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
+        'стандартна команда без клавіші відхиляється');
 
-  { 5. �������� �Ť����æ� Ԧ�� ���ϧ ������� - צ�����. }
-  Check(RegisterCommand(R, #$CD#$CF#$D1'-'#$CB#$CF#$CD#$C1#$CE#$C4#$C1, 'ctrl+n') = '', #$D0#$C5#$D2#$DB#$C1' '#$D2#$C5#$A4#$D3#$D4#$D2#$C1#$C3#$A6#$D1' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1);
-  Check(RegisterCommand(R, #$CD#$CF#$D1'-'#$CB#$CF#$CD#$C1#$CE#$C4#$C1, 'ctrl+o') <> '', #$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C1' '#$D2#$C5#$A4#$D3#$D4#$D2#$C1#$C3#$A6#$D1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
-  Check(R.Count = 1, #$D0#$A6#$D3#$CC#$D1' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$CF#$A7' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9' '#$D7' '#$D2#$C5#$A4#$D3#$D4#$D2#$A6' '#$CF#$C4#$CE#$C1' '#$CB#$CF#$CD#$C1#$CE#$C4#$C1);
+  { 5. Повторна реєстрація тієї самої команди — відмова. }
+  Check(RegisterCommand(R, 'моя-команда', 'ctrl+n') = '', 'перша реєстрація приймається');
+  Check(RegisterCommand(R, 'моя-команда', 'ctrl+o') <> '', 'повторна реєстрація відхиляється');
+  Check(R.Count = 1, 'після повторної відмови в реєстрі одна команда');
 
-  { 6. ���Ť�������� ������� ����������� �� ��Ϥ� ���צ���. }
-  Check(RegFind(R, 0, 0) = -1, #$CE#$C5#$A6#$D3#$CE#$D5#$C0#$DE#$C1' '#$CB#$CC#$C1#$D7#$A6#$DB#$C1' '#$CE#$C5' '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$D8#$D3#$D1);
+  { 6. Зареєстрована команда знаходиться за своєю клавішею. }
+  Check(RegFind(R, 0, 0) = -1, 'неіснуюча клавіша не знаходиться');
 
-  { 7. ��������Φ ������� �Ц�������� �� ������. }
-  Check(StandardIndex('close') >= 0, 'close '#$2D' '#$D3#$D4#$C1#$CE#$C4#$C1#$D2#$D4#$CE#$C1' '#$CB#$CF#$CD#$C1#$CE#$C4#$C1);
-  Check(StandardIndex(#$CD#$CF#$D1'-'#$CB#$CF#$CD#$C1#$CE#$C4#$C1) = -1, #$D7#$CC#$C1#$D3#$CE#$C1' '#$CB#$CF#$CD#$C1#$CE#$C4#$C1' '#$CE#$C5' '#$D3#$D4#$C1#$CE#$C4#$C1#$D2#$D4#$CE#$C1);
-  Check(StandardId(StandardIndex('close')) = 'close', #$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$D3#$D4#$C1#$CE#$C4#$C1#$D2#$D4#$CE#$CF#$A7' '#$CB#$CF#$CD#$C1#$CE#$C4#$C9' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1);
+  { 7. Стандартні команди впізнаються за назвою. }
+  Check(StandardIndex('close') >= 0, 'close — стандартна команда');
+  Check(StandardIndex('моя-команда') = -1, 'власна команда не стандартна');
+  Check(StandardId(StandardIndex('close')) = 'close', 'ідентифікатор стандартної команди збігається');
 
-  { 8. RegisterStandard �������� �Ť���, �� ������� ��� ������. }
+  { 8. RegisterStandard наповнює реєстр, не ламаючи вже додане. }
   RegInit(R);
   RegisterStandard(R);
-  Check(R.Count > 0, 'RegisterStandard '#$CE#$C1#$D0#$CF#$D7#$CE#$C0#$A4' '#$D2#$C5#$A4#$D3#$D4#$D2);
+  Check(R.Count > 0, 'RegisterStandard наповнює реєстр');
 
-  WriteLn('vy_cmd selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7);
+  WriteLn('vy_cmd selftest: ', Failures, ' збоїв');
   if Failures = 0 then
-    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF);
+    WriteLn('усі перевірки пройдено');
   Halt(Failures);
 end.

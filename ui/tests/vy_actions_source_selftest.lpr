@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ �������� ���������� Ħ�: ��������, ����, �������� �� ������ ������������ ����� �Ť�����. }
+{ Самотест походження дій: програми, ядро, драйвери та служби користуються одним реєстром. }
 program vy_actions_source_selftest;
 
 {$mode objfpc}{$H+}
@@ -64,160 +64,160 @@ begin
   Checks := 0;
   Failures := 0;
   ActionRegistryInit(Registry);
-  Check(#$A4#$C4#$C9#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$D0#$CF#$DE#$C9#$CE#$C1#$A4#$D4#$D8#$D3#$D1' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CD, Registry.Count = 0);
+  Check('єдиний реєстр починається порожнім', Registry.Count = 0);
 
-  Check(#$D3#$D4#$D7#$CF#$D2#$C0#$A4#$D4#$D8#$D3#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$D1#$C4#$D2#$C1,
+  Check('створюється джерело ядра',
     ActionSourceCreate(askKernel, 'input', KernelSource, Error));
-  Check(#$D3#$D4#$D7#$CF#$D2#$C0#$A4#$D4#$D8#$D3#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1,
+  Check('створюється джерело драйвера',
     ActionSourceCreate(askDevice, 'gp107', DeviceSource, Error));
-  Check(#$D3#$D4#$D7#$CF#$D2#$C0#$A4#$D4#$D8#$D3#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$D3#$CC#$D5#$D6#$C2#$C9,
+  Check('створюється джерело служби',
     ActionSourceCreate(askService, 'network', ServiceSource, Error));
-  Check(#$D3#$D4#$D7#$CF#$D2#$C0#$A4#$D4#$D8#$D3#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C9,
+  Check('створюється джерело програми',
     ActionSourceCreate(askApplication, 'editor', AppSource, Error));
-  Check(#$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$A6' '#$D4#$C9#$D0', '#$A6' '#$CE#$C1#$DA#$D7#$D5,
+  Check('ідентичність містить і тип, і назву',
     not ActionSourceEqual(DeviceSource, ServiceSource));
 
-  Check(#$CE#$C5#$D7#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1' '#$D3#$D4#$D7#$CF#$D2#$C9#$D4#$C9,
+  Check('невизначене джерело не можна створити',
     not ActionSourceCreate(askUnowned, 'ghost', InvalidSource, Error));
-  Check(#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$CF#$CD' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  Check('ідентифікатор джерела з пробілом відхиляється',
     not ActionSourceCreate(askDevice, 'bad device', InvalidSource, Error));
-  Check(#$CE#$C5#$D7#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CE#$C5' '#$D2#$A6#$D7#$CE#$C5' '#$D3#$C1#$CD#$CF#$CD#$D5' '#$D3#$CF#$C2#$A6,
+  Check('невизначене джерело не рівне самому собі',
     not ActionSourceEqual(InvalidSource, InvalidSource));
-  Check(#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D0#$CF#$CE#$C1#$C4' 31 '#$D3#$C9#$CD#$D7#$CF#$CC' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  Check('ідентифікатор джерела понад 31 символ відхиляється',
     not ActionSourceCreate(askDevice,
       RepeatToken('a', ActionSourceIdentifierMax + 1), InvalidSource, Error));
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  Check('порожній ідентифікатор джерела відхиляється',
     not ActionSourceCreate(askKernel, '', InvalidSource, Error));
 
-  Action := BuildAction('kernel.input.keyboard', #$F3#$D4#$C1#$CE' '#$CB#$CC#$C1#$D7#$A6#$C1#$D4#$D5#$D2#$C9,
+  Action := BuildAction('kernel.input.keyboard', 'Стан клавіатури',
     'input', 10, 0, 0, False, [acDesk, acWindow]);
-  Check(#$D1#$C4#$D2#$CF' '#$D0#$D5#$C2#$CC#$A6#$CB#$D5#$A4' '#$C4#$A6#$C0' '#$D5' '#$D3#$D0#$A6#$CC#$D8#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2,
+  Check('ядро публікує дію у спільний реєстр',
     ActionRegistryRegisterFromSource(Registry, KernelSource, Action, Error));
 
-  Action := BuildAction('device.gp107.display.reset', #$F3#$CB#$C9#$CE#$D5#$D4#$C9' '#$C4#$C9#$D3#$D0#$CC#$C5#$CA,
+  Action := BuildAction('device.gp107.display.reset', 'Скинути дисплей',
     'display', 10, Ord('r'), ActionModCtrl or ActionModAlt, True,
     [acWindow, acIcon]);
-  Check(#$C4#$D2#$C1#$CA#$D7#$C5#$D2' '#$D0#$D5#$C2#$CC#$A6#$CB#$D5#$A4' '#$D0#$C5#$D2#$DB#$D5' '#$C4#$A6#$C0,
+  Check('драйвер публікує першу дію',
     ActionRegistryRegisterFromSource(Registry, DeviceSource, Action, Error));
 
-  Action := BuildAction('device.gp107.display.mode', #$FA#$CD#$A6#$CE#$C9#$D4#$C9' '#$D2#$C5#$D6#$C9#$CD,
+  Action := BuildAction('device.gp107.display.mode', 'Змінити режим',
     'display', 20, 0, 0, False, [acWindow]);
-  Check(#$D4#$CF#$CA' '#$D3#$C1#$CD#$C9#$CA' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2' '#$D0#$D5#$C2#$CC#$A6#$CB#$D5#$A4' '#$C4#$D2#$D5#$C7#$D5' '#$C4#$A6#$C0,
+  Check('той самий драйвер публікує другу дію',
     ActionRegistryRegisterFromSource(Registry, DeviceSource, Action, Error));
 
-  Action := BuildAction('service.network.connect', #$F0#$A6#$C4''''#$A4#$C4#$CE#$C1#$D4#$C9' '#$CD#$C5#$D2#$C5#$D6#$D5,
+  Action := BuildAction('service.network.connect', 'Під''єднати мережу',
     'network', 10, 0, 0, False, [acDesk, acWindow]);
-  Check(#$D3#$CC#$D5#$D6#$C2#$C1' '#$D0#$D5#$C2#$CC#$A6#$CB#$D5#$A4' '#$C4#$A6#$C0' '#$D5' '#$D3#$D0#$A6#$CC#$D8#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2,
+  Check('служба публікує дію у спільний реєстр',
     ActionRegistryRegisterFromSource(Registry, ServiceSource, Action, Error));
 
-  Action := BuildAction('app.editor.build', #$FA#$A6#$C2#$D2#$C1#$D4#$C9,
+  Action := BuildAction('app.editor.build', 'Зібрати',
     'editor', 10, Ord('b'), ActionModCtrl, True, [acWindow, acSelection]);
-  Check(#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$D0#$D5#$C2#$CC#$A6#$CB#$D5#$A4' '#$C4#$A6#$C0' '#$D5' '#$D4#$CF#$CA' '#$D3#$C1#$CD#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2,
+  Check('програма публікує дію у той самий реєстр',
     ActionRegistryRegisterFromSource(Registry, AppSource, Action, Error));
 
-  Check(#$D5#$D3#$A6' '#$DE#$CF#$D4#$C9#$D2#$C9' '#$D4#$C9#$D0#$C9' '#$C4#$D6#$C5#$D2#$C5#$CC' '#$CB#$CF#$D2#$C9#$D3#$D4#$D5#$C0#$D4#$D8#$D3#$D1' '#$CF#$C4#$CE#$C9#$CD' '#$D2#$C5#$A4#$D3#$D4#$D2#$CF#$CD,
+  Check('усі чотири типи джерел користуються одним реєстром',
     Registry.Count = 5);
-  Check(#$D0#$CF#$DB#$D5#$CB' '#$C2#$C1#$DE#$C9#$D4#$D8' '#$C4#$A6#$C0' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$C2#$C5#$DA' '#$CF#$CB#$D2#$C5#$CD#$CF#$C7#$CF' '#$D2#$C5#$A4#$D3#$D4#$D2#$D5,
+  Check('пошук бачить дію драйвера без окремого реєстру',
     ActionRegistryFindId(Registry, 'device.gp107.display.reset') = 1);
-  Check(#$CB#$CC#$C1#$D7#$A6#$DB#$A6' '#$D7#$D3#$A6#$C8' '#$C4#$D6#$C5#$D2#$C5#$CC' '#$CD#$C1#$C0#$D4#$D8' '#$D3#$D0#$A6#$CC#$D8#$CE#$D5' '#$D5#$CE#$A6#$CB#$C1#$CC#$D8#$CE#$A6#$D3#$D4#$D8,
+  Check('клавіші всіх джерел мають спільну унікальність',
     (ActionRegistryFindShortcut(Registry, Ord('r'),
       ActionModCtrl or ActionModAlt) = 1) and
     (ActionRegistryFindShortcut(Registry, Ord('b'), ActionModCtrl) = 4));
-  Check(#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4#$C9' '#$CC#$C9#$DB#$C1#$C0#$D4#$D8#$D3#$D1' '#$CE#$C5#$DA#$C1#$CC#$C5#$D6#$CE#$C9#$CD#$C9' '#$D7#$A6#$C4' '#$D0#$CF#$C8#$CF#$C4#$D6#$C5#$CE#$CE#$D1,
+  Check('контексти лишаються незалежними від походження',
     (ActionRegistryContextCount(Registry, acWindow) = 5) and
     (ActionRegistryContextCount(Registry, acIcon) = 1));
 
-  Check(#$D0#$CF#$C8#$CF#$C4#$D6#$C5#$CE#$CE#$D1' '#$C4#$A6#$A7' '#$D1#$C4#$D2#$C1' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1,
+  Check('походження дії ядра читається',
     ActionRegistrySourceAt(Registry, 0, FoundSource) and
     ActionSourceEqual(FoundSource, KernelSource));
-  Check(#$D0#$CF#$C8#$CF#$C4#$D6#$C5#$CE#$CE#$D1' '#$C4#$A6#$A7' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1,
+  Check('походження дії драйвера читається',
     ActionRegistrySourceAt(Registry, 1, FoundSource) and
     ActionSourceEqual(FoundSource, DeviceSource));
-  Check(#$D0#$CF#$C8#$CF#$C4#$D6#$C5#$CE#$CE#$D1' '#$C4#$A6#$A7' '#$D3#$CC#$D5#$D6#$C2#$C9' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1,
+  Check('походження дії служби читається',
     ActionRegistrySourceAt(Registry, 3, FoundSource) and
     ActionSourceEqual(FoundSource, ServiceSource));
-  Check(#$D0#$CF#$C8#$CF#$C4#$D6#$C5#$CE#$CE#$D1' '#$C4#$A6#$A7' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C9' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1,
+  Check('походження дії програми читається',
     ActionRegistrySourceAt(Registry, 4, FoundSource) and
     ActionSourceEqual(FoundSource, AppSource));
-  Check(#$DA#$C1#$D0#$C9#$D4' '#$D0#$CF#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9' '#$D2#$C5#$A4#$D3#$D4#$D2#$D5' '#$CE#$C5' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF,
+  Check('запит поза межами реєстру не повертає джерело',
     not ActionRegistrySourceAt(Registry, Registry.Count, FoundSource));
 
   ConflictingAction := BuildAction('device.gp107.display.reset',
-    #$EB#$CF#$CE#$C6#$CC#$A6#$CB#$D4#$CE#$C9#$CA' '#$D0#$CF#$D7#$D4#$CF#$D2, 'other', 10, 0, 0, False, [acWindow]);
-  Check(#$D4#$C5' '#$D3#$C1#$CD#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$CF' '#$DA#$C1#$CA#$CE#$D1#$D4#$C9' '#$D7#$CC#$C1#$D3#$CE#$C9#$CA' ID',
+    'Конфліктний повтор', 'other', 10, 0, 0, False, [acWindow]);
+  Check('те саме джерело не може повторно зайняти власний ID',
     not ActionRegistryRegisterFromSource(Registry, DeviceSource,
       ConflictingAction, Error));
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2' '#$D7#$CC#$C1#$D3#$CE#$CF#$C7#$CF' ID '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$D3#$D0#$A6#$CC#$D8#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2,
+  Check('повтор власного ID не змінює спільний реєстр',
     Registry.Count = 5);
   ConflictingAction := BuildAction('device.gp107.display.other',
-    #$B6#$CE#$DB#$C1' '#$C4#$A6#$D1' '#$DA' '#$D4#$A6#$A4#$C0' '#$D3#$C1#$CD#$CF#$C0' '#$CB#$CC#$C1#$D7#$A6#$DB#$C5#$C0, 'display', 30,
+    'Інша дія з тією самою клавішею', 'display', 30,
     Ord('r'), ActionModCtrl or ActionModAlt, True, [acWindow]);
-  Check(#$D3#$D0#$A6#$CC#$D8#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$CF#$C4#$CE#$C1#$CB#$CF#$D7#$C5' '#$D3#$CB#$CF#$D2#$CF#$DE#$C5#$CE#$CE#$D1' '#$DA' '#$A6#$CE#$DB#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1,
+  Check('спільний реєстр відхиляє однакове скорочення з іншого джерела',
     not ActionRegistryRegisterFromSource(Registry, ServiceSource,
       ConflictingAction, Error) and (Registry.Count = 5));
 
-  Check(#$CE#$C5'-'#$D7#$CC#$C1#$D3#$CE#$C9#$CB' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$DA#$CD#$A6#$CE#$C9#$D4#$C9' '#$C4#$A6#$C0' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1,
+  Check('не-власник не може змінити дію драйвера',
     not ActionRegistrySetStateFromSource(Registry, ServiceSource,
-      'device.gp107.display.reset', aaDisabled, #$DE#$D5#$D6#$C1' '#$C4#$A6#$D1, False, Error));
-  Check(#$D3#$D4#$C1#$D2#$C9#$CA' setter '#$CE#$C5' '#$CF#$C2#$C8#$CF#$C4#$C9#$D4#$D8' '#$D7#$CC#$C1#$D3#$CE#$A6#$D3#$D4#$D8,
+      'device.gp107.display.reset', aaDisabled, 'чужа дія', False, Error));
+  Check('старий setter не обходить власність',
     not ActionRegistrySetState(Registry, 'device.gp107.display.reset',
-      aaDisabled, #$CF#$C2#$C8#$A6#$C4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1, False, Error));
-  Check(#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C9#$CC#$C1' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$A6#$D3#$D4#$D8,
+      aaDisabled, 'обхід власника', False, Error));
+  Check('відмова не змінила доступність',
     Registry.Items[1].Availability = aaEnabled);
 
-  Check(#$D7#$CC#$C1#$D3#$CE#$C9#$CB' '#$D7#$C9#$CD#$C9#$CB#$C1#$A4' '#$D7#$CC#$C1#$D3#$CE#$D5' '#$C4#$A6#$C0' '#$DA' '#$D0#$CF#$D1#$D3#$CE#$C5#$CE#$CE#$D1#$CD,
+  Check('власник вимикає власну дію з поясненням',
     ActionRegistrySetStateFromSource(Registry, DeviceSource,
       'device.gp107.display.reset', aaDisabled,
-      #$C4#$C9#$D3#$D0#$CC#$C5#$CA' '#$CE#$C5' '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$C1#$A4, True, Error));
-  Check(#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$C1' '#$C4#$A6#$D1' '#$CC#$C9#$DB#$C1#$A4#$D4#$D8#$D3#$D1' '#$D7#$C9#$C4#$C9#$CD#$CF#$C0' '#$D7' '#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4#$A6,
+      'дисплей не відповідає', True, Error));
+  Check('вимкнена дія лишається видимою в контексті',
     ActionRegistryContextCount(Registry, acIcon) = 1);
-  Check(#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$C1' '#$C4#$A6#$D1' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D7#$C9#$CB#$CF#$CE#$D5#$D7#$C1#$D4#$C9#$D3#$D1,
+  Check('вимкнена дія не може виконуватися',
     not ActionCanRunInContext(Registry.Items[1], acIcon));
   Search := ActionSearch(Registry, 'device.gp107.display.reset');
-  Check(#$D3#$D0#$A6#$CC#$D8#$CE#$C9#$CA' '#$D0#$CF#$DB#$D5#$CB' '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$D8' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$D5' '#$C4#$A6#$C0' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1,
+  Check('спільний пошук знаходить вимкнену дію драйвера',
     (Search.Count = 1) and (Search.Hits[0].Index = 1) and
     (Registry.Items[Search.Hits[0].Index].Availability = aaDisabled));
-  Check(#$D7#$CC#$C1#$D3#$CE#$C9#$CB' '#$CD#$CF#$D6#$C5' '#$DA#$CE#$CF#$D7#$D5' '#$D7#$D7#$A6#$CD#$CB#$CE#$D5#$D4#$C9' '#$D7#$CC#$C1#$D3#$CE#$D5' '#$C4#$A6#$C0,
+  Check('власник може знову ввімкнути власну дію',
     ActionRegistrySetStateFromSource(Registry, DeviceSource,
       'device.gp107.display.reset', aaEnabled, '', False, Error));
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D7#$D7#$A6#$CD#$CB#$CE#$C5#$CE#$CE#$D1' '#$D7#$A6#$C4#$CE#$CF#$D7#$CC#$C0#$A4' '#$D7#$C9#$CB#$CF#$CE#$D5#$D7#$C1#$CE#$A6#$D3#$D4#$D8,
+  Check('повторне ввімкнення відновлює виконуваність',
     ActionCanRunInContext(Registry.Items[1], acWindow));
 
-  LegacyAction := BuildAction('legacy.compat', #$F0#$C5#$D2#$C5#$C8#$A6#$C4#$CE#$C1' '#$C4#$A6#$D1,
+  LegacyAction := BuildAction('legacy.compat', 'Перехідна дія',
     'legacy', 10, 0, 0, False, [acWindow]);
   LegacyAction.Source := DeviceSource;
-  Check(#$D0#$C5#$D2#$C5#$C8#$A6#$C4#$CE#$C1' '#$D2#$C5#$A4#$D3#$D4#$D2#$C1#$C3#$A6#$D1' '#$CF#$DE#$C9#$DD#$D5#$A4' '#$DE#$D5#$D6#$C9#$CA' Source '#$DA' '#$D7#$C8#$A6#$C4#$CE#$CF#$C7#$CF' '#$DA#$C1#$D0#$C9#$D3#$D5,
+  Check('перехідна реєстрація очищує чужий Source з вхідного запису',
     ActionRegistryRegister(Registry, LegacyAction, Error));
-  Check(#$D0#$C5#$D2#$C5#$C8#$A6#$C4#$CE#$C1' '#$C4#$A6#$D1' '#$D1#$D7#$CE#$CF' '#$CC#$C9#$DB#$C1#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1,
+  Check('перехідна дія явно лишається без власника',
     not ActionRegistrySourceAt(Registry, Registry.Count - 1, FoundSource));
-  Check(#$D3#$D4#$C1#$D2#$C9#$CA' setter '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' '#$D3#$D5#$CD#$A6#$D3#$CE#$A6#$D3#$D4#$D8' '#$C4#$CC#$D1' unowned-'#$C4#$A6#$CA,
+  Check('старий setter зберігає сумісність для unowned-дій',
     ActionRegistrySetState(Registry, 'legacy.compat', aaDisabled,
-      #$D3#$D4#$C1#$D2#$C9#$CA' '#$C1#$C4#$C1#$D0#$D4#$C5#$D2, False, Error));
+      'старий адаптер', False, Error));
 
-  Check(#$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$C9#$CA' '#$D4#$C5#$CB#$D3#$D4#$CF#$D7#$C9#$CA' ID '#$A6#$CE#$DB#$CF#$C7#$CF' '#$D4#$C9#$D0#$D5' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$C4#$CF#$DA#$D7#$CF#$CC#$C5#$CE#$C9#$CA,
+  Check('ідентичний текстовий ID іншого типу джерела дозволений',
     ActionSourceCreate(askApplication, 'network', SameIdOtherKind, Error));
   ConflictingAction := BuildAction('service.network.connect',
-    #$EB#$CF#$CD#$C1#$CE#$C4#$C1' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C9' '#$DA' '#$D4#$C1#$CB#$C9#$CD' '#$D3#$C1#$CD#$C9#$CD' ID', 'network', 15, 0, 0, False,
+    'Команда програми з таким самим ID', 'network', 15, 0, 0, False,
     [acWindow]);
-  Check(#$D2#$A6#$DA#$CE#$A6' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C9' '#$CD#$CF#$D6#$D5#$D4#$D8' '#$CD#$C1#$D4#$C9' '#$CF#$C4#$CE#$C1#$CB#$CF#$D7#$C9#$CA' '#$D4#$C5#$CB#$D3#$D4#$CF#$D7#$C9#$CA' ID',
+  Check('різні власники можуть мати однаковий текстовий ID',
     ActionRegistryRegisterFromSource(Registry, SameIdOtherKind,
       ConflictingAction, Error) and (Registry.Count = 7));
-  Check(#$D0#$CF#$DB#$D5#$CB' '#$DA#$C1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF#$CD' '#$D2#$CF#$DA#$D2#$A6#$DA#$CE#$D1#$A4' '#$CF#$C4#$CE#$C1#$CB#$CF#$D7#$A6' ID',
+  Check('пошук за джерелом розрізняє однакові ID',
     (ActionRegistryFindIdFromSource(Registry, ServiceSource,
       'service.network.connect') >= 0) and
     (ActionRegistryFindIdFromSource(Registry, SameIdOtherKind,
       'service.network.connect') >= 0) and
     (ActionRegistryFindIdFromSource(Registry, KernelSource,
       'service.network.connect') = -1));
-  Check(#$D7#$CC#$C1#$D3#$CE#$C9#$CB' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$CC#$C9#$DB#$C5' '#$D3#$D7#$CF#$C0' '#$C4#$A6#$C0' '#$DA' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C9#$CD' ID',
+  Check('власник змінює лише свою дію з повторним ID',
     ActionRegistrySetStateFromSource(Registry, SameIdOtherKind,
-      'service.network.connect', aaDisabled, #$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$DA#$C1#$CA#$CE#$D1#$D4#$C1,
+      'service.network.connect', aaDisabled, 'програма зайнята',
       False, Error) and
     (Registry.Items[ActionRegistryFindIdFromSource(Registry,
       SameIdOtherKind, 'service.network.connect')].Availability = aaDisabled) and
     (Registry.Items[ActionRegistryFindIdFromSource(Registry,
       ServiceSource, 'service.network.connect')].Availability = aaEnabled));
-  Check(#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$A6#$CE#$DB#$CF#$C7#$CF' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1' '#$D0#$D2#$C9#$C2#$C9#$D2#$C1#$A4' '#$CC#$C9#$DB#$C5' '#$CA#$CF#$C7#$CF' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C9#$CA' ID',
+  Check('від''єднання іншого власника прибирає лише його повторний ID',
     ActionRegistryRemoveSource(Registry, SameIdOtherKind, Removed, Error) and
     (Removed = 1) and
     (ActionRegistryFindIdFromSource(Registry, SameIdOtherKind,
@@ -225,45 +225,45 @@ begin
     (ActionRegistryFindIdFromSource(Registry, ServiceSource,
       'service.network.connect') >= 0));
 
-  Check(#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$C1#$D4#$CF#$CD#$C1#$D2#$CE#$CF' '#$D7#$C9#$CC#$D5#$DE#$C1#$A4' '#$CF#$C2#$C9#$C4#$D7#$A6' '#$CA#$CF#$C7#$CF' '#$C4#$A6#$A7,
+  Check('від''єднання драйвера атомарно вилучає обидві його дії',
     ActionRegistryRemoveSource(Registry, DeviceSource, Removed, Error) and
     (Removed = 2));
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$A6#$A7' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$DA#$CE#$C9#$CB#$C1#$C0#$D4#$D8,
+  Check('після від''єднання дії драйвера зникають',
     (ActionRegistryFindId(Registry, 'device.gp107.display.reset') = -1) and
     (ActionRegistryFindId(Registry, 'device.gp107.display.mode') = -1));
-  Check(#$C4#$A6#$A7' '#$D1#$C4#$D2#$C1', '#$D3#$CC#$D5#$D6#$C2#$C9', '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C9' '#$D4#$C1' unowned '#$CC#$C9#$DB#$C1#$C0#$D4#$D8#$D3#$D1,
+  Check('дії ядра, служби, програми та unowned лишаються',
     (Registry.Count = 4) and
     (ActionRegistryFindId(Registry, 'kernel.input.keyboard') >= 0) and
     (ActionRegistryFindId(Registry, 'service.network.connect') >= 0) and
     (ActionRegistryFindId(Registry, 'app.editor.build') >= 0) and
     (ActionRegistryFindId(Registry, 'legacy.compat') >= 0));
-  Check(#$CB#$CF#$CD#$D0#$C1#$CB#$D4#$C1#$C3#$A6#$D1' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D2#$C5#$DB#$D4#$C9' '#$C4#$A6#$CA,
+  Check('компактація зберігає джерела решти дій',
     ActionRegistrySourceAt(Registry, 1, FoundSource) and
     ActionSourceEqual(FoundSource, ServiceSource));
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$A4' '#$C2#$C5#$DA#$D0#$C5#$DE#$CE#$C9#$CD' '#$A6' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$D7#$C9#$CC#$D5#$DE#$C1#$A4,
+  Check('повторне від''єднання є безпечним і нічого не вилучає',
     ActionRegistryRemoveSource(Registry, DeviceSource, Removed, Error) and
     (Removed = 0));
-  Check(#$CE#$C5#$D7#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D7#$C9#$CC#$D5#$DE#$C1#$D4#$C9' '#$C4#$A6#$A7,
+  Check('невизначене джерело не може вилучати дії',
     not ActionRegistryRemoveSource(Registry, InvalidSource, Removed, Error));
 
-  Action := BuildAction('device.gp107.display.reset', #$F3#$CB#$C9#$CE#$D5#$D4#$C9' '#$C4#$C9#$D3#$D0#$CC#$C5#$CA,
+  Action := BuildAction('device.gp107.display.reset', 'Скинути дисплей',
     'display', 10, 0, 0, False, [acWindow]);
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CD#$CF#$D6#$C5' '#$DA#$C1#$D2#$C5#$A4#$D3#$D4#$D2#$D5#$D7#$C1#$D4#$C9#$D3#$D1' '#$DA#$CE#$CF#$D7#$D5,
+  Check('після від''єднання джерело може зареєструватися знову',
     ActionRegistryRegisterFromSource(Registry, DeviceSource, Action, Error));
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C1' '#$D2#$C5#$A4#$D3#$D4#$D2#$C1#$C3#$A6#$D1' '#$D7#$A6#$C4#$CE#$CF#$D7#$CC#$C0#$A4' '#$D7#$CC#$C1#$D3#$CE#$A6#$D3#$D4#$D8,
+  Check('повторна реєстрація відновлює власність',
     ActionRegistrySourceAt(Registry,
       ActionRegistryFindId(Registry, 'device.gp107.display.reset'),
       FoundSource) and ActionSourceEqual(FoundSource, DeviceSource));
 
-  Check(#$CE#$C5#$D0#$D2#$C1#$D7#$C9#$CC#$D8#$CE#$C1' '#$C4#$A6#$D1' '#$D7#$A6#$C4' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1' '#$C1#$D4#$CF#$CD#$C1#$D2#$CE#$CF,
+  Check('неправильна дія від джерела відхиляється атомарно',
     not ActionRegistryRegisterFromSource(Registry, DeviceSource,
-      BuildAction('Bad.ID', #$F0#$CF#$C7#$C1#$CE#$CF, 'display', 30, 0, 0, False,
+      BuildAction('Bad.ID', 'Погано', 'display', 30, 0, 0, False,
         [acWindow]), Error));
-  Check(#$CE#$C5#$D0#$D2#$C1#$D7#$C9#$CC#$D8#$CE#$C1' '#$C4#$A6#$D1' '#$CE#$C5' '#$DA#$C2#$A6#$CC#$D8#$DB#$D5#$A4' '#$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB,
+  Check('неправильна дія не збільшує лічильник',
     Registry.Count = 5);
 
-  WriteLn('vy_actions_source selftest: ', Checks, ' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB', ',
-    Failures, ' '#$D0#$CF#$CD#$C9#$CC#$CF#$CB);
+  WriteLn('vy_actions_source selftest: ', Checks, ' перевірок, ',
+    Failures, ' помилок');
   if Failures = 0 then
     WriteLn('ACTION-SOURCE-SELFTEST-PASS');
   Halt(Failures);

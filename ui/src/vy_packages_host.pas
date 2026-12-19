@@ -56,7 +56,7 @@ begin
   CpuText := GetEnvironmentVariable('BAZAR_CPU_LEVEL');
   if (CpuText <> '') and not CardHardwareLevelParse(CpuText, CpuLevel) then
   begin
-    ErrorText := 'BAZAR_CPU_LEVEL '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' v1, v2, v3 '#$C1#$C2#$CF' v4';
+    ErrorText := 'BAZAR_CPU_LEVEL має бути v1, v2, v3 або v4';
     Exit(prsFailed);
   end;
   State := BazarManagerInstall(NarPath, Root, '', NarInfoPath, TrustedKeysDir,

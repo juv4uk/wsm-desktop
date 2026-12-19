@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Û¡Õœ‘≈”‘ vy_hw_sysfs: —À¶ ⁄¡–…”… /sys/block ◊◊¡÷¡¿‘ÿ”— ”–“¡◊÷Œ¶Õ… ƒ…”À¡Õ….
+{ –°–∞–º–æ—Ç–µ—Å—Ç vy_hw_sysfs: —è–∫—ñ –∑–∞–ø–∏—Å–∏ /sys/block –≤–≤–∞–∂–∞—é—Ç—å—Å—è —Å–ø—Ä–∞–≤–∂–Ω—ñ–º–∏ –¥–∏—Å–∫–∞–º–∏.
 
-  „≈ ⁄¡–œ¬¶÷Œ…À ¶Œ”‘¡Ã—‘œ“¡: —À›œ loop ﬁ… ram –œ‘“¡–…‘ÿ ’ ”–…”œÀ √¶Ã≈ ,
-  Àœ“…”‘’◊¡ﬁ –œ¬¡ﬁ…‘ÿ —À "ƒ…”À" ‘≈, Œ¡ ›œ –…”¡‘… Œ≈ Õœ÷Œ¡.
+  –¶–µ –∑–∞–ø–æ–±—ñ–∂–Ω–∏–∫ —ñ–Ω—Å—Ç–∞–ª—è—Ç–æ—Ä–∞: —è–∫—â–æ loop —á–∏ ram –ø–æ—Ç—Ä–∞–ø–∏—Ç—å —É —Å–ø–∏—Å–æ–∫ —Ü—ñ–ª–µ–π,
+  –∫–æ—Ä–∏—Å—Ç—É–≤–∞—á –ø–æ–±–∞—á–∏—Ç—å —è–∫ ¬´–¥–∏—Å–∫¬ª —Ç–µ, –Ω–∞ —â–æ –ø–∏—Å–∞—Ç–∏ –Ω–µ –º–æ–∂–Ω–∞.
 
-  ˙¡–’”À: vy_hw_sysfs_selftest --selftest }
+  –ó–∞–ø—É—Å–∫: vy_hw_sysfs_selftest --selftest }
 
 program vy_hw_sysfs_selftest;
 
@@ -32,35 +32,35 @@ end;
 
 procedure TestRealDisks;
 begin
-  Check('sda '#$C3#$C5' '#$C4#$C9#$D3#$CB, HostIsRealDisk('sda'));
-  Check('sdb '#$C3#$C5' '#$C4#$C9#$D3#$CB, HostIsRealDisk('sdb'));
-  Check('nvme0n1 '#$C3#$C5' '#$C4#$C9#$D3#$CB, HostIsRealDisk('nvme0n1'));
-  Check('vda '#$C3#$C5' '#$C4#$C9#$D3#$CB, HostIsRealDisk('vda'));
-  Check('mmcblk0 '#$C3#$C5' '#$C4#$C9#$D3#$CB, HostIsRealDisk('mmcblk0'));
+  Check('sda —Ü–µ –¥–∏—Å–∫', HostIsRealDisk('sda'));
+  Check('sdb —Ü–µ –¥–∏—Å–∫', HostIsRealDisk('sdb'));
+  Check('nvme0n1 —Ü–µ –¥–∏—Å–∫', HostIsRealDisk('nvme0n1'));
+  Check('vda —Ü–µ –¥–∏—Å–∫', HostIsRealDisk('vda'));
+  Check('mmcblk0 —Ü–µ –¥–∏—Å–∫', HostIsRealDisk('mmcblk0'));
 end;
 
 procedure TestVirtualDisks;
 begin
-  { „¶ Œ¶ÀœÃ… Œ≈ Õ¡¿‘ÿ ”‘¡‘… √¶ÃÃ¿ ⁄¡–…”’. }
-  Check('loop0 '#$CE#$C5' '#$C4#$C9#$D3#$CB, not HostIsRealDisk('loop0'));
-  Check('loop15 '#$CE#$C5' '#$C4#$C9#$D3#$CB, not HostIsRealDisk('loop15'));
-  Check('ram0 '#$CE#$C5' '#$C4#$C9#$D3#$CB, not HostIsRealDisk('ram0'));
-  Check('zram0 '#$CE#$C5' '#$C4#$C9#$D3#$CB, not HostIsRealDisk('zram0'));
-  Check('dm-0 '#$CE#$C5' '#$C4#$C9#$D3#$CB, not HostIsRealDisk('dm-0'));
-  Check('md0 '#$CE#$C5' '#$C4#$C9#$D3#$CB, not HostIsRealDisk('md0'));
-  Check('sr0 '#$CE#$C5' '#$C4#$C9#$D3#$CB, not HostIsRealDisk('sr0'));
-  Check('fd0 '#$CE#$C5' '#$C4#$C9#$D3#$CB, not HostIsRealDisk('fd0'));
+  { –¶—ñ –Ω—ñ–∫–æ–ª–∏ –Ω–µ –º–∞—é—Ç—å —Å—Ç–∞—Ç–∏ —Ü—ñ–ª–ª—é –∑–∞–ø–∏—Å—É. }
+  Check('loop0 –Ω–µ –¥–∏—Å–∫', not HostIsRealDisk('loop0'));
+  Check('loop15 –Ω–µ –¥–∏—Å–∫', not HostIsRealDisk('loop15'));
+  Check('ram0 –Ω–µ –¥–∏—Å–∫', not HostIsRealDisk('ram0'));
+  Check('zram0 –Ω–µ –¥–∏—Å–∫', not HostIsRealDisk('zram0'));
+  Check('dm-0 –Ω–µ –¥–∏—Å–∫', not HostIsRealDisk('dm-0'));
+  Check('md0 –Ω–µ –¥–∏—Å–∫', not HostIsRealDisk('md0'));
+  Check('sr0 –Ω–µ –¥–∏—Å–∫', not HostIsRealDisk('sr0'));
+  Check('fd0 –Ω–µ –¥–∏—Å–∫', not HostIsRealDisk('fd0'));
 end;
 
 procedure TestBrokenInput;
 begin
-  { œ“œ÷Œ§ ¶ –“…»œ◊¡Œ≈ Œ≈ Õ¡¿‘ÿ –“œ»œƒ…‘…: √≈ Œ≈ ¶Õ≈Œ¡ ¬ÃœÀœ◊…» –“…”‘“œß◊. }
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$C4#$C9#$D3#$CB, not HostIsRealDisk(''));
-  Check(#$CB#$D2#$C1#$D0#$CB#$C1' '#$CE#$C1' '#$D0#$CF#$DE#$C1#$D4#$CB#$D5' '#$CE#$C5' '#$C4#$C9#$D3#$CB, not HostIsRealDisk('.hidden'));
-  Check(#$CB#$D2#$C1#$D0#$CB#$C1' '#$CE#$C5' '#$C4#$C9#$D3#$CB, not HostIsRealDisk('.'));
-  { “≈∆¶À” –≈“≈◊¶“—§‘ÿ”— ”¡Õ≈ ⁄ –œﬁ¡‘À’ “—ƒÀ¡, ¡ Œ≈ ¬’ƒÿ-ƒ≈: 'loop'
-    ’”≈“≈ƒ…Œ¶ ¶Õ≈Œ¶ Œ≈ “œ¬…‘ÿ ƒ…”À ◊¶“‘’¡ÃÿŒ…Õ. }
-  Check('loop '#$D5#$D3#$C5#$D2#$C5#$C4#$C9#$CE#$A6' '#$A6#$CD#$C5#$CE#$A6' '#$CE#$C5' '#$C6#$A6#$CC#$D8#$D4#$D2#$D5#$A4, HostIsRealDisk('sdaloo'));
+  { –ü–æ—Ä–æ–∂–Ω—î —ñ –ø—Ä–∏—Ö–æ–≤–∞–Ω–µ –Ω–µ –º–∞—é—Ç—å –ø—Ä–æ—Ö–æ–¥–∏—Ç–∏: —Ü–µ –Ω–µ —ñ–º–µ–Ω–∞ –±–ª–æ–∫–æ–≤–∏—Ö –ø—Ä–∏—Å—Ç—Ä–æ—ó–≤. }
+  Check('–ø–æ—Ä–æ–∂–Ω—ñ–π —Ä—è–¥–æ–∫ –Ω–µ –¥–∏—Å–∫', not HostIsRealDisk(''));
+  Check('–∫—Ä–∞–ø–∫–∞ –Ω–∞ –ø–æ—á–∞—Ç–∫—É –Ω–µ –¥–∏—Å–∫', not HostIsRealDisk('.hidden'));
+  Check('–∫—Ä–∞–ø–∫–∞ –Ω–µ –¥–∏—Å–∫', not HostIsRealDisk('.'));
+  { –ü—Ä–µ—Ñ—ñ–∫—Å –ø–µ—Ä–µ–≤—ñ—Ä—è—î—Ç—å—Å—è —Å–∞–º–µ –∑ –ø–æ—á–∞—Ç–∫—É —Ä—è–¥–∫–∞, –∞ –Ω–µ –±—É–¥—å-–¥–µ: 'loop'
+    —É—Å–µ—Ä–µ–¥–∏–Ω—ñ —ñ–º–µ–Ω—ñ –Ω–µ —Ä–æ–±–∏—Ç—å –¥–∏—Å–∫ –≤—ñ—Ä—Ç—É–∞–ª—å–Ω–∏–º. }
+  Check('loop —É—Å–µ—Ä–µ–¥–∏–Ω—ñ —ñ–º–µ–Ω—ñ –Ω–µ —Ñ—ñ–ª—å—Ç—Ä—É—î', HostIsRealDisk('sdaloo'));
 end;
 
 var
@@ -78,17 +78,17 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_hw_sysfs: '#$D3#$C1#$CD#$CF#$D4#$C5#$D3#$D4);
+  WriteLn('vy_hw_sysfs: —Å–∞–º–æ—Ç–µ—Å—Ç');
   TestRealDisks;
   TestVirtualDisks;
   TestBrokenInput;
   WriteLn;
-  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$CE#$C5#$D7#$C4#$C1#$DE': %d', [Checks, Failures]));
+  WriteLn(Format('–ü–µ—Ä–µ–≤—ñ—Ä–æ–∫: %d, –Ω–µ–≤–¥–∞—á: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn(#$B4' '#$CE#$C5#$D7#$C4#$C1#$DE#$A6);
+    WriteLn('–Ñ –Ω–µ–≤–¥–∞—á—ñ');
     Halt(1);
   end;
-  WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF);
+  WriteLn('—É—Å—ñ –ø–µ—Ä–µ–≤—ñ—Ä–∫–∏ –ø—Ä–æ–π–¥–µ–Ω–æ');
   Halt(0);
 end.

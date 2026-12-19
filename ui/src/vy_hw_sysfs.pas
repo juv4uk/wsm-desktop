@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Справжн╓ джерело зн╕мка обладнання для ╕нсталятора Вишн╕ (ADR 0017), лише читання.
+  п║п©я─п╟п╡п╤п╫я■ п╢п╤п╣я─п╣п╩п╬ п╥п╫я√п╪п╨п╟ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╢п╩я▐ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ п▓п╦я┬п╫я√ (ADR 0017), п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐.
 
-  Чита╓ т╕льки звичайн╕ файли /sys ╕ /proc: диски (/sys/block), пам'ять (/proc/meminfo),
-  модель процесора (/proc/cpuinfo), вид прошивки (╓ /sys/firmware/efi чи н╕). Н╕чого не
-  запуска╓, не в╕дкрива╓ пристро╖в ╕ не пише.
+  п╖п╦я┌п╟я■ я┌я√п╩я▄п╨п╦ п╥п╡п╦я┤п╟п╧п╫я√ я└п╟п╧п╩п╦ /sys я√ /proc: п╢п╦я│п╨п╦ (/sys/block), п©п╟п╪'я▐я┌я▄ (/proc/meminfo),
+  п╪п╬п╢п╣п╩я▄ п©я─п╬я├п╣я│п╬я─п╟ (/proc/cpuinfo), п╡п╦п╢ п©я─п╬я┬п╦п╡п╨п╦ (я■ /sys/firmware/efi я┤п╦ п╫я√). п²я√я┤п╬пЁп╬ п╫п╣
+  п╥п╟п©я┐я│п╨п╟я■, п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ п©я─п╦я│я┌я─п╬я≈п╡ я√ п╫п╣ п©п╦я┬п╣.
 
-  Зв╕ту обладнання (wsm-hwcheck) цей модуль не створю╓: зн╕мок чесно каже "зв╕ту нема╓"
-  (hrsMissing), проф╕ль не обрано, ╕дентиф╕кац╕ю диск╕в не оц╕нено. Достов╕рн╕сть зв╕ту й
-  проф╕лю р╕ша╓ окрема перев╕рка, а не цей модуль.
+  п≈п╡я√я┌я┐ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ (wsm-hwcheck) я├п╣п╧ п╪п╬п╢я┐п╩я▄ п╫п╣ я│я┌п╡п╬я─я▌я■: п╥п╫я√п╪п╬п╨ я┤п╣я│п╫п╬ п╨п╟п╤п╣ б╚п╥п╡я√я┌я┐ п╫п╣п╪п╟я■б╩
+  (hrsMissing), п©я─п╬я└я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬, я√п╢п╣п╫я┌п╦я└я√п╨п╟я├я√я▌ п╢п╦я│п╨я√п╡ п╫п╣ п╬я├я√п╫п╣п╫п╬. п■п╬я│я┌п╬п╡я√я─п╫я√я│я┌я▄ п╥п╡я√я┌я┐ п╧
+  п©я─п╬я└я√п╩я▌ я─я√я┬п╟я■ п╬п╨я─п╣п╪п╟ п©п╣я─п╣п╡я√я─п╨п╟, п╟ п╫п╣ я├п╣п╧ п╪п╬п╢я┐п╩я▄.
 }
 unit vy_hw_sysfs;
 
@@ -25,13 +25,13 @@ const
 type
   THostHwProvider = class(THwProvider)
   private
-    FRoot: string;     { '' у жив╕й систем╕, тимчасовий каталог у перев╕рках }
+    FRoot: string;     { '' я┐ п╤п╦п╡я√п╧ я│п╦я│я┌п╣п╪я√, я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ п╨п╟я┌п╟п╩п╬пЁ я┐ п©п╣я─п╣п╡я√я─п╨п╟я┘ }
   public
     constructor Create(const ARoot: string = '');
     function Snapshot: THwSnapshot; override;
   end;
 
-{ Чи цей запис /sys/block ╓ справжн╕м диском (не loop, ram, zram, dm, md, sr, fd). }
+{ п╖п╦ я├п╣п╧ п╥п╟п©п╦я│ /sys/block я■ я│п©я─п╟п╡п╤п╫я√п╪ п╢п╦я│п╨п╬п╪ (п╫п╣ loop, ram, zram, dm, md, sr, fd). }
 function HostIsRealDisk(const Name: string): Boolean;
 
 implementation
@@ -70,7 +70,7 @@ begin
     try
       N := F.Size;
       if N <= 0 then
-        N := 4096;            { файли /proc ╕ /sys зв╕тують розм╕р 0 }
+        N := 4096;            { я└п╟п╧п╩п╦ /proc я√ /sys п╥п╡я√я┌я┐я▌я┌я▄ я─п╬п╥п╪я√я─ 0 }
       if N > Max then
         N := Max;
       SetLength(Result, N);
@@ -117,10 +117,10 @@ begin
     Result := Trim(Copy(Result, 2, Length(Result)));
 end;
 
-{ Який ╕з диск╕в трима╓ кореневу файлову систему. Береться major:minor кореня з mountinfo ╕
-  пор╕вню╓ться з файлами dev самого диска та його розд╕л╕в у /sys/block. Якщо зб╕гу нема (кор╕нь на
-  dm, loop, мереж╕ або mountinfo недоступний), стан лиша╓ться "не в╕домо", а не "в╕льний": диск,
-  про який не зна╓мо, не можна вважати безпечною ц╕ллю. }
+{ п╞п╨п╦п╧ я√п╥ п╢п╦я│п╨я√п╡ я┌я─п╦п╪п╟я■ п╨п╬я─п╣п╫п╣п╡я┐ я└п╟п╧п╩п╬п╡я┐ я│п╦я│я┌п╣п╪я┐. п▒п╣я─п╣я┌я▄я│я▐ major:minor п╨п╬я─п╣п╫я▐ п╥ mountinfo я√
+  п©п╬я─я√п╡п╫я▌я■я┌я▄я│я▐ п╥ я└п╟п╧п╩п╟п╪п╦ dev я│п╟п╪п╬пЁп╬ п╢п╦я│п╨п╟ я┌п╟ п╧п╬пЁп╬ я─п╬п╥п╢я√п╩я√п╡ я┐ /sys/block. п╞п╨я┴п╬ п╥п╠я√пЁя┐ п╫п╣п╪п╟ (п╨п╬я─я√п╫я▄ п╫п╟
+  dm, loop, п╪п╣я─п╣п╤я√ п╟п╠п╬ mountinfo п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧), я│я┌п╟п╫ п╩п╦я┬п╟я■я┌я▄я│я▐ б╚п╫п╣ п╡я√п╢п╬п╪п╬б╩, п╟ п╫п╣ б╚п╡я√п╩я▄п╫п╦п╧б╩: п╢п╦я│п╨,
+  п©я─п╬ я▐п╨п╦п╧ п╫п╣ п╥п╫п╟я■п╪п╬, п╫п╣ п╪п╬п╤п╫п╟ п╡п╡п╟п╤п╟я┌п╦ п╠п╣п╥п©п╣я┤п╫п╬я▌ я├я√п╩п╩я▌. }
 procedure HostMarkRunningDisk(const Root: string; Names: TStringList; var Disks: THwDiskArray);
 var
   Info, Line, Dev, Dir, Found: string;
@@ -193,10 +193,10 @@ var
   Matched: Boolean;
   Idx: LongInt;
 begin
-  Result := Default(THwSnapshot);   { Initialize не обнуля╓ скалярн╕ поля: Boolean лишався см╕ттям }
+  Result := Default(THwSnapshot);   { Initialize п╫п╣ п╬п╠п╫я┐п╩я▐я■ я│п╨п╟п╩я▐я─п╫я√ п©п╬п╩я▐: Boolean п╩п╦я┬п╟п╡я│я▐ я│п╪я√я┌я┌я▐п╪ }
   Result.Report := hrsMissing;
   Result.SelectedDiskIndex := -1;
-  Result.ReportSource := 'sysfs, '#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' hwcheck';
+  Result.ReportSource := 'sysfs, п╠п╣п╥ п╥п╡я√я┌я┐ hwcheck';
   Result.CpuModel := KeyedValue(ReadSmall(FRoot + '/proc/cpuinfo'), 'model name');
   Mem := KeyedValue(ReadSmall(FRoot + '/proc/meminfo'), 'MemTotal:');
   Result.MemoryMiB := 0;
@@ -243,8 +243,8 @@ begin
   finally
     Names.Free;
   end;
-  { Зв╕т wsm-hwcheck, якщо хтось поклав його в /run/wsm. /run це tmpfs, що очища╓ться при кожному
-    завантаженн╕, тож зв╕т зв╕дти з цього сеансу; модуль його не створю╓ й не запуска╓ колектор. }
+  { п≈п╡я√я┌ wsm-hwcheck, я▐п╨я┴п╬ я┘я┌п╬я│я▄ п©п╬п╨п╩п╟п╡ п╧п╬пЁп╬ п╡ /run/wsm. /run я├п╣ tmpfs, я┴п╬ п╬я┤п╦я┴п╟я■я┌я▄я│я▐ п©я─п╦ п╨п╬п╤п╫п╬п╪я┐
+    п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я√, я┌п╬п╤ п╥п╡я√я┌ п╥п╡я√п╢я┌п╦ п╥ я├я▄п╬пЁп╬ я│п╣п╟п╫я│я┐; п╪п╬п╢я┐п╩я▄ п╧п╬пЁп╬ п╫п╣ я│я┌п╡п╬я─я▌я■ п╧ п╫п╣ п╥п╟п©я┐я│п╨п╟я■ п╨п╬п╩п╣п╨я┌п╬я─. }
   Rep := ReadLimited(FRoot + '/run/wsm/hwcheck.json', 4 * 1024 * 1024);
   if Rep <> '' then
   begin
@@ -252,11 +252,11 @@ begin
     if Err = '' then
       HwReportApply(Info, True, Result)
     else
-      Result.ReportSource := #$DA#$D7#$A6#$D4' '#$D5' /run/wsm '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF': ' + Err;
+      Result.ReportSource := 'п╥п╡я√я┌ я┐ /run/wsm п╡я√п╢я┘п╦п╩п╣п╫п╬: ' + Err;
   end;
-  { Проф╕л╕ зал╕за: /etc/wsm/profiles/hardware/<vendor>/<model>/evidence.json. П╕дходить перший
-    придатний, чий hardware_signature зб╕га╓ться з пристроями PCI ц╕╓╖ машини. Каталог не створю╓ться
-    й не пишеться; суми артефакт╕в не зв╕ряються (HwProfileApply каже про це в "не оц╕нювалось"). }
+  { п÷я─п╬я└я√п╩я√ п╥п╟п╩я√п╥п╟: /etc/wsm/profiles/hardware/<vendor>/<model>/evidence.json. п÷я√п╢я┘п╬п╢п╦я┌я▄ п©п╣я─я┬п╦п╧
+    п©я─п╦п╢п╟я┌п╫п╦п╧, я┤п╦п╧ hardware_signature п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п©я─п╦я│я┌я─п╬я▐п╪п╦ PCI я├я√я■я≈ п╪п╟я┬п╦п╫п╦. п п╟я┌п╟п╩п╬пЁ п╫п╣ я│я┌п╡п╬я─я▌я■я┌я▄я│я▐
+    п╧ п╫п╣ п©п╦я┬п╣я┌я▄я│я▐; я│я┐п╪п╦ п╟я─я┌п╣я└п╟п╨я┌я√п╡ п╫п╣ п╥п╡я√я─я▐я▌я┌я▄я│я▐ (HwProfileApply п╨п╟п╤п╣ п©я─п╬ я├п╣ п╡ б╚п╫п╣ п╬я├я√п╫я▌п╡п╟п╩п╬я│я▄б╩). }
   Matched := False;
   Rejected := '';
   Vendors := TStringList.Create;
@@ -297,13 +297,13 @@ begin
         if Why <> '' then
         begin
           if Rejected = '' then
-            Rejected := V + '/' + M + ' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF': ' + Why;
+            Rejected := V + '/' + M + ' п╡я√п╢я┘п╦п╩п╣п╫п╬: ' + Why;
           Continue;
         end;
         if Prof.Slug <> V + '/' + M then
         begin
           if Rejected = '' then
-            Rejected := V + '/' + M + ' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF': slug '#$D5' '#$C4#$CF#$CB#$C1#$DA#$C1#$C8' '#$A6#$CE#$DB#$C9#$CA;
+            Rejected := V + '/' + M + ' п╡я√п╢я┘п╦п╩п╣п╫п╬: slug я┐ п╢п╬п╨п╟п╥п╟я┘ я√п╫я┬п╦п╧';
           Continue;
         end;
         if Length(Mods) = 0 then

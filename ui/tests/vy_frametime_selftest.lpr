@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ �������� vy_frametime: ��֦ �������, ���������� ˦����, �����Φ� ����.
-  ������ �� �ͦ������� - ���� ����צ�Ѥ����. }
+{ Самотест vy_frametime: межі бюджету, обгортання кільця, порожній стан.
+  Модуль не змінюється — лише перевіряється. }
 program vy_frametime_selftest;
 
 {$mode objfpc}{$H+}
@@ -26,55 +26,55 @@ var
 begin
   Failures := 0;
 
-  { 1. �����Φ� ���� Ц��� ��������. }
+  { 1. Порожній стан після скидання. }
   FtReset;
-  Check(FtCount = 0, #$D0#$A6#$D3#$CC#$D1' '#$D3#$CB#$C9#$C4#$C1#$CE#$CE#$D1' '#$CB#$A6#$CC#$D8#$C3#$C5' '#$D0#$CF#$D2#$CF#$D6#$CE#$A4);
-  Check(FtTotal = 0, #$D0#$A6#$D3#$CC#$D1' '#$D3#$CB#$C9#$C4#$C1#$CE#$CE#$D1' '#$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA);
-  Check(FtLast = 0, #$D0#$A6#$D3#$CC#$D1' '#$D3#$CB#$C9#$C4#$C1#$CE#$CE#$D1' '#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$CB#$C1#$C4#$D2' '#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA);
-  Check(FtAvg = 0, #$D3#$C5#$D2#$C5#$C4#$CE#$A4' '#$CE#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$CD#$D5' '#$CB#$A6#$CC#$D8#$C3#$A6' '#$CE#$C5' '#$C4#$A6#$CC#$C9#$D4#$D8' '#$CE#$C1' '#$CE#$D5#$CC#$D8);
-  Check(FtMax = 0, #$CD#$C1#$CB#$D3#$C9#$CD#$D5#$CD' '#$CE#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$CD#$D5' '#$CB#$A6#$CC#$D8#$C3#$A6' '#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA);
-  Check(FtOver = 0, #$D0#$C5#$D2#$C5#$D7#$C9#$DD#$C5#$CE#$D8' '#$CE#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$CD#$D5' '#$CB#$A6#$CC#$D8#$C3#$A6' '#$CE#$C5#$CD#$C1#$A4);
+  Check(FtCount = 0, 'після скидання кільце порожнє');
+  Check(FtTotal = 0, 'після скидання лічильник нульовий');
+  Check(FtLast = 0, 'після скидання останній кадр нульовий');
+  Check(FtAvg = 0, 'середнє на порожньому кільці не ділить на нуль');
+  Check(FtMax = 0, 'максимум на порожньому кільці нульовий');
+  Check(FtOver = 0, 'перевищень на порожньому кільці немає');
 
-  { 2. ���� ������ - �� �� �� �����������. }
+  { 2. Рівно бюджет — це ще не перевищення. }
   FtReset;
   FtRecord(FtBudgetUs);
-  Check(FtOver = 0, #$D2#$A6#$D7#$CE#$CF' '#$C2#$C0#$C4#$D6#$C5#$D4' '#$CE#$C5' '#$A4' '#$D0#$C5#$D2#$C5#$D7#$C9#$DD#$C5#$CE#$CE#$D1#$CD);
-  Check(FtLast = FtBudgetUs, #$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$CB#$C1#$C4#$D2' '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$CF#$CD#$D5);
+  Check(FtOver = 0, 'рівно бюджет не є перевищенням');
+  Check(FtLast = FtBudgetUs, 'останній кадр дорівнює записаному');
 
-  { 3. �� ���� ͦ���������� ¦���� - �����������. }
+  { 3. На одну мікросекунду більше — перевищення. }
   FtReset;
   FtRecord(FtBudgetUs + 1);
-  Check(FtOver = 1, #$C2#$C0#$C4#$D6#$C5#$D4'+1 '#$A4' '#$D0#$C5#$D2#$C5#$D7#$C9#$DD#$C5#$CE#$CE#$D1#$CD);
+  Check(FtOver = 1, 'бюджет+1 є перевищенням');
 
-  { 4. �����Τ � �������� �� צ����� ������. }
+  { 4. Середнє й максимум на відомих числах. }
   FtReset;
   FtRecord(100);
   FtRecord(300);
-  Check(FtAvg = 200, #$D3#$C5#$D2#$C5#$C4#$CE#$A4' (100+300)/2 = 200');
-  Check(FtMax = 300, #$CD#$C1#$CB#$D3#$C9#$CD#$D5#$CD' 300');
+  Check(FtAvg = 200, 'середнє (100+300)/2 = 200');
+  Check(FtMax = 300, 'максимум 300');
 
-  { 5. ���������� ˦����: ¦���� �� FtRing �� �������դ����. }
+  { 5. Обгортання кільця: більше за FtRing не накопичується. }
   FtReset;
   for I := 1 to FtRing + 10 do
     FtRecord(I);
-  Check(FtCount = FtRing, #$CB#$A6#$CC#$D8#$C3#$C5' '#$D4#$D2#$C9#$CD#$C1#$A4' '#$D2#$A6#$D7#$CE#$CF' FtRing '#$CB#$C1#$C4#$D2#$A6#$D7);
-  Check(FtTotal = FtRing + 10, #$DA#$C1#$C7#$C1#$CC#$D8#$CE#$C9#$CA' '#$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$D2#$C1#$C8#$D5#$A4' '#$D7#$D3#$A6' '#$CB#$C1#$C4#$D2#$C9);
-  Check(FtLast = FtRing + 10, #$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$CB#$C1#$C4#$D2' '#$2D' '#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$C9#$CA);
+  Check(FtCount = FtRing, 'кільце тримає рівно FtRing кадрів');
+  Check(FtTotal = FtRing + 10, 'загальний лічильник рахує всі кадри');
+  Check(FtLast = FtRing + 10, 'останній кадр — останній записаний');
 
-  { 6. �������� ���� �� ����� ��������. }
+  { 6. Нульовий кадр не ламає максимум. }
   FtReset;
   FtRecord(0);
   FtRecord(0);
-  Check(FtMax = 0, #$D5#$D3#$A6' '#$CE#$D5#$CC#$A6' '#$C4#$C1#$C0#$D4#$D8' '#$CD#$C1#$CB#$D3#$C9#$CD#$D5#$CD' '#$CE#$D5#$CC#$D8);
-  Check(FtAvg = 0, #$D5#$D3#$A6' '#$CE#$D5#$CC#$A6' '#$C4#$C1#$C0#$D4#$D8' '#$D3#$C5#$D2#$C5#$C4#$CE#$A4' '#$CE#$D5#$CC#$D8);
+  Check(FtMax = 0, 'усі нулі дають максимум нуль');
+  Check(FtAvg = 0, 'усі нулі дають середнє нуль');
 
-  { 7. ������������ ̦ͦ������ �� ����� �� �����. }
-  Check(FtMs(0) <> '', 'FtMs(0) '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB);
-  Check(FtMs(1000) <> '', 'FtMs(1000) '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB);
-  Check(FtMs(1500) <> '', 'FtMs(1500) '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB);
+  { 7. Форматування мілісекунд не падає на межах. }
+  Check(FtMs(0) <> '', 'FtMs(0) повертає непорожній рядок');
+  Check(FtMs(1000) <> '', 'FtMs(1000) повертає непорожній рядок');
+  Check(FtMs(1500) <> '', 'FtMs(1500) повертає непорожній рядок');
 
-  WriteLn('vy_frametime selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7);
+  WriteLn('vy_frametime selftest: ', Failures, ' збоїв');
   if Failures = 0 then
-    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF);
+    WriteLn('усі перевірки пройдено');
   Halt(Failures);
 end.

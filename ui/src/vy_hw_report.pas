@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Розб╕р зв╕ту обладнання (схема 1.0.0, hardware-report) на чистому FPC, без Python.
+  п═п╬п╥п╠я√я─ п╥п╡я√я┌я┐ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ (я│я┘п╣п╪п╟ 1.0.0, hardware-report) п╫п╟ я┤п╦я│я┌п╬п╪я┐ FPC, п╠п╣п╥ Python.
 
-  Чиста функц╕я над рядком: файл╕в не чита╓, н╕чого не запуска╓. Перев╕ря╓ те, що вимага╓
-  docs/INSTALLER-HANDOFF.md ?2.1: JSON чита╓ться повн╕стю, major-верс╕я схеми п╕дтримана,
-  присутн╕ report_id, collected_at, environment, collectors, devices, privacy, а privacy
-  не допуска╓ мереж╕ й чутливих ╕дентиф╕катор╕в. Що не в╕домо, те лиша╓ться порожн╕м.
+  п╖п╦я│я┌п╟ я└я┐п╫п╨я├я√я▐ п╫п╟п╢ я─я▐п╢п╨п╬п╪: я└п╟п╧п╩я√п╡ п╫п╣ я┤п╦я┌п╟я■, п╫я√я┤п╬пЁп╬ п╫п╣ п╥п╟п©я┐я│п╨п╟я■. п÷п╣я─п╣п╡я√я─я▐я■ я┌п╣, я┴п╬ п╡п╦п╪п╟пЁп╟я■
+  docs/INSTALLER-HANDOFF.md б╖2.1: JSON я┤п╦я┌п╟я■я┌я▄я│я▐ п©п╬п╡п╫я√я│я┌я▌, major-п╡п╣я─я│я√я▐ я│я┘п╣п╪п╦ п©я√п╢я┌я─п╦п╪п╟п╫п╟,
+  п©я─п╦я│я┐я┌п╫я√ report_id, collected_at, environment, collectors, devices, privacy, п╟ privacy
+  п╫п╣ п╢п╬п©я┐я│п╨п╟я■ п╪п╣я─п╣п╤я√ п╧ я┤я┐я┌п╩п╦п╡п╦я┘ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─я√п╡. п╘п╬ п╫п╣ п╡я√п╢п╬п╪п╬, я┌п╣ п╩п╦я┬п╟я■я┌я▄я│я▐ п©п╬я─п╬п╤п╫я√п╪.
 
-  Св╕ж╕сть зв╕ту модуль НЕ доводить: ╖╖ гаранту╓ джерело (зв╕т у /run, який очища╓ться
-  при кожному завантаженн╕, тобто той самий сеанс). Тому HwReportApply прийма╓ це
-  твердження в╕д викликача, а не виводить ╕з часу.
+  п║п╡я√п╤я√я│я┌я▄ п╥п╡я√я┌я┐ п╪п╬п╢я┐п╩я▄ п²п∙ п╢п╬п╡п╬п╢п╦я┌я▄: я≈я≈ пЁп╟я─п╟п╫я┌я┐я■ п╢п╤п╣я─п╣п╩п╬ (п╥п╡я√я┌ я┐ /run, я▐п╨п╦п╧ п╬я┤п╦я┴п╟я■я┌я▄я│я▐
+  п©я─п╦ п╨п╬п╤п╫п╬п╪я┐ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я√, я┌п╬п╠я┌п╬ я┌п╬п╧ я│п╟п╪п╦п╧ я│п╣п╟п╫я│). п╒п╬п╪я┐ HwReportApply п©я─п╦п╧п╪п╟я■ я├п╣
+  я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╡я√п╢ п╡п╦п╨п╩п╦п╨п╟я┤п╟, п╟ п╫п╣ п╡п╦п╡п╬п╢п╦я┌я▄ я√п╥ я┤п╟я│я┐.
 }
 unit vy_hw_report;
 
@@ -32,11 +32,11 @@ type
     DeviceCount: LongInt;
   end;
 
-{ '' якщо зв╕т придатний, ╕накше причина укра╖нською (що саме не так). }
+{ '' я▐п╨я┴п╬ п╥п╡я√я┌ п©я─п╦п╢п╟я┌п╫п╦п╧, я√п╫п╟п╨я┬п╣ п©я─п╦я┤п╦п╫п╟ я┐п╨я─п╟я≈п╫я│я▄п╨п╬я▌ (я┴п╬ я│п╟п╪п╣ п╫п╣ я┌п╟п╨). }
 function HwReportCheck(const Json: string; out Info: THwReportInfo): string;
 
-{ Вносить зв╕т у зн╕мок. SameSession = True лише коли джерело саме доводить, що зв╕т з цього
-  завантаження (наприклад, лежить у tmpfs /run); тод╕ зв╕т "св╕жий", ╕накше "застар╕лий". }
+{ п▓п╫п╬я│п╦я┌я▄ п╥п╡я√я┌ я┐ п╥п╫я√п╪п╬п╨. SameSession = True п╩п╦я┬п╣ п╨п╬п╩п╦ п╢п╤п╣я─п╣п╩п╬ я│п╟п╪п╣ п╢п╬п╡п╬п╢п╦я┌я▄, я┴п╬ п╥п╡я√я┌ п╥ я├я▄п╬пЁп╬
+  п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ (п╫п╟п©я─п╦п╨п╩п╟п╢, п╩п╣п╤п╦я┌я▄ я┐ tmpfs /run); я┌п╬п╢я√ п╥п╡я√я┌ б╚я│п╡я√п╤п╦п╧б╩, я√п╫п╟п╨я┬п╣ б╚п╥п╟я│я┌п╟я─я√п╩п╦п╧б╩. }
 procedure HwReportApply(const Info: THwReportInfo; SameSession: Boolean; var Snap: THwSnapshot);
 
 implementation
@@ -82,66 +82,66 @@ begin
       Data := GetJSON(Json);
     except
       on Exception do
-        Exit('JSON '#$CE#$C5' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1' '#$D0#$CF#$D7#$CE#$A6#$D3#$D4#$C0);
+        Exit('JSON п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐ п©п╬п╡п╫я√я│я┌я▌');
     end;
     if (Data = nil) or (Data.JSONType <> jtObject) then
-      Exit(#$DA#$D7#$A6#$D4' '#$CE#$C5' '#$A4' JSON-'#$CF#$C2''''#$A4#$CB#$D4#$CF#$CD);
+      Exit('п╥п╡я√я┌ п╫п╣ я■ JSON-п╬п╠''я■п╨я┌п╬п╪');
     Root := TJSONObject(Data);
 
     Info.SchemaVersion := ObjStr(Root, 'schema_version');
     if Info.SchemaVersion = '' then
-      Exit(#$CE#$C5#$CD#$C1#$A4' schema_version');
+      Exit('п╫п╣п╪п╟я■ schema_version');
     P := Pos('.', Info.SchemaVersion);
     if P = 0 then
       Major := Info.SchemaVersion
     else
       Major := Copy(Info.SchemaVersion, 1, P - 1);
     if Major <> '1' then
-      Exit(#$CE#$C5#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$D7#$C1#$CE#$C1' '#$D7#$C5#$D2#$D3#$A6#$D1' '#$D3#$C8#$C5#$CD#$C9' ' + Info.SchemaVersion + ' ('#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$C1' 1.x)');
+      Exit('п╫п╣п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╟ п╡п╣я─я│я√я▐ я│я┘п╣п╪п╦ ' + Info.SchemaVersion + ' (п©п╬я┌я─я√п╠п╫п╟ 1.x)');
 
     Info.ReportId := ObjStr(Root, 'report_id');
     if Info.ReportId = '' then
-      Exit(#$CE#$C5#$CD#$C1#$A4' report_id');
+      Exit('п╫п╣п╪п╟я■ report_id');
     if not IdOk(Info.ReportId) then
-      Exit('report_id '#$CD#$C1#$A4' '#$CE#$C5#$D0#$D2#$C9#$D0#$D5#$D3#$D4#$C9#$CD#$C9#$CA' '#$D7#$C9#$C7#$CC#$D1#$C4);
+      Exit('report_id п╪п╟я■ п╫п╣п©я─п╦п©я┐я│я┌п╦п╪п╦п╧ п╡п╦пЁп╩я▐п╢');
     Info.CollectedAt := ObjStr(Root, 'collected_at');
     if Info.CollectedAt = '' then
-      Exit(#$CE#$C5#$CD#$C1#$A4' collected_at');
+      Exit('п╫п╣п╪п╟я■ collected_at');
 
     D := Root.Find('environment');
     if (D = nil) or (D.JSONType <> jtObject) then
-      Exit(#$CE#$C5#$CD#$C1#$A4' environment');
+      Exit('п╫п╣п╪п╟я■ environment');
     Env := TJSONObject(D);
     Info.Architecture := ObjStr(Env, 'architecture');
     Info.KernelRelease := ObjStr(Env, 'kernel_release');
     Info.BootMode := ObjStr(Env, 'boot_mode');
     Info.Virtualization := ObjStr(Env, 'virtualization');
     if (Info.Architecture = '') or (Info.KernelRelease = '') then
-      Exit(#$D7' environment '#$CE#$C5#$CD#$C1#$A4' architecture '#$C1#$C2#$CF' kernel_release');
+      Exit('п╡ environment п╫п╣п╪п╟я■ architecture п╟п╠п╬ kernel_release');
     if (Info.BootMode <> 'uefi') and (Info.BootMode <> 'bios') and (Info.BootMode <> 'unknown') then
-      Exit(#$D7' environment boot_mode '#$D0#$CF#$DA#$C1' uefi/bios/unknown');
+      Exit('п╡ environment boot_mode п©п╬п╥п╟ uefi/bios/unknown');
 
     D := Root.Find('collectors');
     if (D = nil) or (D.JSONType <> jtArray) then
-      Exit(#$CE#$C5#$CD#$C1#$A4' collectors');
+      Exit('п╫п╣п╪п╟я■ collectors');
     D := Root.Find('devices');
     if (D = nil) or (D.JSONType <> jtArray) then
-      Exit(#$CE#$C5#$CD#$C1#$A4' devices');
+      Exit('п╫п╣п╪п╟я■ devices');
     Info.DeviceCount := TJSONArray(D).Count;
 
     D := Root.Find('privacy');
     if (D = nil) or (D.JSONType <> jtObject) then
-      Exit(#$CE#$C5#$CD#$C1#$A4' privacy');
+      Exit('п╫п╣п╪п╟я■ privacy');
     Priv := TJSONObject(D);
     D := Priv.Find('network_upload_performed');
     if (D = nil) or (D.JSONType <> jtBoolean) or D.AsBoolean then
-      Exit('privacy: '#$DA#$D7#$A6#$D4' '#$CD#$A6#$C7' '#$C2#$D5#$D4#$C9' '#$CE#$C1#$C4#$A6#$D3#$CC#$C1#$CE#$C9#$CA' '#$D7' '#$CD#$C5#$D2#$C5#$D6#$D5);
+      Exit('privacy: п╥п╡я√я┌ п╪я√пЁ п╠я┐я┌п╦ п╫п╟п╢я√я│п╩п╟п╫п╦п╧ п╡ п╪п╣я─п╣п╤я┐');
     D := Priv.Find('network_requests_performed');
     if (D = nil) or (D.JSONType <> jtBoolean) or D.AsBoolean then
-      Exit('privacy: '#$DA#$C2#$C9#$D2#$C1#$CE#$CE#$D1' '#$D2#$CF#$C2#$C9#$CC#$CF' '#$CD#$C5#$D2#$C5#$D6#$C5#$D7#$A6' '#$DA#$C1#$D0#$C9#$D4#$C9);
+      Exit('privacy: п╥п╠п╦я─п╟п╫п╫я▐ я─п╬п╠п╦п╩п╬ п╪п╣я─п╣п╤п╣п╡я√ п╥п╟п©п╦я┌п╦');
     D := Priv.Find('sensitive_identifiers_included');
     if (D = nil) or (D.JSONType <> jtBoolean) or D.AsBoolean then
-      Exit('privacy: '#$D5' '#$DA#$D7#$A6#$D4#$A6' '#$A4' '#$DE#$D5#$D4#$CC#$C9#$D7#$A6' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$C9);
+      Exit('privacy: я┐ п╥п╡я√я┌я√ я■ я┤я┐я┌п╩п╦п╡я√ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╦');
   finally
     Data.Free;
   end;

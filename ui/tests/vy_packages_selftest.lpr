@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ����Ħ������ �������� צ��� Bazar: �Ӧ Ħ� ������������ ��������� DlgClick. }
+{ Поведінковий самотест вікна Bazar: усі дії викликаються реальними DlgClick. }
 program vy_packages_selftest;
 
 {$mode objfpc}{$H+}
@@ -35,11 +35,11 @@ begin
   LastRoot := Root;
   SetLength(Items, 2);
   Items[0].Id := 'hello-1.0-abcdef0';
-  Items[0].Title := #$F0#$D2#$C9#$D7#$A6#$D4;
-  Items[0].Summary := #$EB#$C1#$D2#$D4#$CB#$C1' '#$C4#$A6#$CA#$D3#$CE#$C1;
+  Items[0].Title := 'Привіт';
+  Items[0].Summary := 'Картка дійсна';
   Items[1].Id := 'other-1.0-1234567';
-  Items[1].Title := #$B6#$CE#$DB#$C9#$CA' '#$D0#$C1#$CB#$C5#$D4;
-  Items[1].Summary := #$E4#$D2#$D5#$C7#$C9#$CA' '#$DA#$C1#$D0#$C9#$D3' '#$C4#$CC#$D1' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D7#$C9#$C2#$CF#$D2#$D5;
+  Items[1].Title := 'Інший пакет';
+  Items[1].Summary := 'Другий запис для перевірки вибору';
   Truncated := False;
   ErrorText := '';
   Result := True;
@@ -67,7 +67,7 @@ begin
   for I := 0 to High(Items) do
   begin
     Items[I].Id := 'pkg-' + IntToStr(I) + '-1234567';
-    Items[I].Title := #$F0#$C1#$CB#$C5#$D4' ' + IntToStr(I);
+    Items[I].Title := 'Пакет ' + IntToStr(I);
     Items[I].Summary := '';
   end;
   Truncated := False;
@@ -104,7 +104,7 @@ begin
   LastRoot := Root;
   LastPackage := PackageId;
   if FailRemove then
-    ErrorText := #$A6#$CD#$A6#$D4#$C1#$C3#$A6#$CA#$CE#$C1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CE#$D1
+    ErrorText := 'імітаційна відмова вилучення'
   else
     ErrorText := '';
   Result := not FailRemove;
@@ -117,7 +117,7 @@ begin
   LastRoot := Root;
   LastPackage := PackageId;
   LastPath := ArchivePath;
-  Summary := 'NAR SHA-256 '#$A6' '#$C7#$D2#$C1#$C6' '#$DA#$C1#$CC#$C5#$D6#$CE#$CF#$D3#$D4#$C5#$CA' '#$DA#$C2#$A6#$C7#$C1#$C0#$D4#$D8#$D3#$D1;
+  Summary := 'NAR SHA-256 і граф залежностей збігаються';
   SignerName := 'test-signer';
   SignerFingerprint := StringOfChar('a', 64);
   ErrorText := '';
@@ -128,7 +128,7 @@ function FakeGc(const Root: string; out Report, ErrorText: string): Boolean;
 begin
   Inc(GcCalls);
   LastRoot := Root;
-  Report := 'GC '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF': '#$CB#$CF#$D2#$C5#$CE#$C5#$D7#$A6' '#$D0#$C1#$CB#$C5#$D4#$C9' '#$CE#$C5' '#$D7#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$A6'.';
+  Report := 'GC вимкнено: кореневі пакети не визначені.';
   ErrorText := '';
   Result := False;
 end;
@@ -140,7 +140,7 @@ begin
   Result := nil;
   for I := 0 to Wm.Count - 1 do
     if Wm.Win[I].Dlg <> nil then
-      if Wm.Win[I].Title = #$ED#$C5#$CE#$C5#$C4#$D6#$C5#$D2' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' Bazar' then
+      if Wm.Win[I].Title = 'Менеджер пакетів Bazar' then
         Exit(Wm.Win[I].Dlg);
 end;
 
@@ -232,257 +232,257 @@ begin
   PackagesSetRoot('/bazar');
   PackagesSetHandlers(@FakeList, @FakeInstall, @FakeRemove,
     @FakeVerify, @FakeGc);
-  Check(#$CB#$CF#$CD#$C1#$CE#$C4#$C9' '#$DA#$C1#$D0#$D5#$D3#$CB#$D5' '#$CA' '#$CB#$C5#$D2#$D5#$D7#$C1#$CE#$CE#$D1' '#$E2#$C1#$DA#$C1#$D2#$CF#$CD' '#$CC#$C5#$D6#$C1#$D4#$D8' '#$D5' '#$DE#$C5#$D2#$DA#$A6' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD,
+  Check('команди запуску й керування Базаром лежать у черзі програм',
     (PackagesCmdOpen >= CmdAppBase) and
     (PackagesCmdInstall > PackagesCmdOpen) and
     (PackagesCmdGcPreview > PackagesCmdOpen));
 
-  Check(#$E2#$C1#$DA#$C1#$D2' '#$A6' '#$CB#$CF#$CD#$C1#$CE#$C4#$C1' '#$DA#$C1#$D0#$D5#$D3#$CB#$D5' '#$D2#$C5#$A4#$D3#$D4#$D2#$D5#$C0#$D4#$D8#$D3#$D1' '#$D7' '#$EB#$D2#$CF#$CE#$A6,
+  Check('Базар і команда запуску реєструються в Кроні',
     PackagesRegisterMenu(Wm, Damage));
-  Check(#$D3#$D4#$A6#$CC' '#$A4' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF#$CD' '#$EB#$D2#$CF#$CE#$C9' '#$DA' '#$CE#$C1#$DA#$D7#$CF#$C0' '#$22#$F2#$CF#$C2#$CF#$DE#$C9#$CA' '#$D3#$D4#$A6#$CC#$22,
-    AppDeclared(AppDesktop) and (AppTitle(AppDesktop) = #$F2#$CF#$C2#$CF#$DE#$C9#$CA' '#$D3#$D4#$A6#$CC));
-  Check(#$DA#$C1#$D0#$D5#$D3#$CB' '#$E2#$C1#$DA#$C1#$D2#$C1' '#$CF#$C7#$CF#$CC#$CF#$DB#$C5#$CE#$C9#$CA' '#$CF#$CB#$D2#$C5#$CD#$CF#$C0' '#$C4#$A6#$A4#$C0' '#$EB#$D2#$CF#$CE#$C9,
+  Check('стіл є джерелом Крони з назвою «Робочий стіл»',
+    AppDeclared(AppDesktop) and (AppTitle(AppDesktop) = 'Робочий стіл'));
+  Check('запуск Базара оголошений окремою дією Крони',
     AppActionSnapshot(AppDesktop, DesktopRegistry) and
     (DesktopRegistry.Count = 1) and
     (AppSearchHasAction('desktop.packages', 'desktop.packages')));
-  Check(#$D0#$D5#$CE#$CB#$D4' '#$DA#$C1#$D0#$D5#$D3#$CB#$D5' '#$D3#$D4#$CF#$A7#$D4#$D8' '#$D5' '#$CD#$C5#$CE#$C0' '#$22#$F0#$D2#$CF#$C7#$D2#$C1#$CD#$C9#$22,
-    (Wm.Apps[AppDesktop].MenuName[1] = #$F0#$D2#$CF#$C7#$D2#$C1#$CD#$C9) and
+  Check('пункт запуску стоїть у меню «Програми»',
+    (Wm.Apps[AppDesktop].MenuName[1] = 'Програми') and
     (Wm.Apps[AppDesktop].MenuCount[1] = 1) and
     (Wm.Apps[AppDesktop].MenuItems[1, 0].Cmd = PackagesCmdOpen) and
-    (Wm.Apps[AppDesktop].MenuItems[1, 0].Text = #$ED#$C5#$CE#$C5#$C4#$D6#$C5#$D2' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7'...'));
+    (Wm.Apps[AppDesktop].MenuItems[1, 0].Text = 'Менеджер пакетів...'));
 
-  { ������ ڦ ����� ����� ��������� �������� ����� � ���צ� �����. }
-  Check(#$D0#$D5#$CE#$CB#$D4' '#$DA#$C1#$D0#$D5#$D3#$CB#$D5' '#$CE#$C1#$C4#$C8#$CF#$C4#$C9#$D4#$D8' '#$D5' '#$DE#$C5#$D2#$C7#$D5' '#$D3#$D4#$CF#$CC#$C1,
+  { Запуск зі столу також проходить загальну чергу і дозвіл Крони. }
+  Check('пункт запуску надходить у чергу стола',
     WmPostAppCmd(Wm, AppDesktop, PackagesCmdOpen));
   QueueApp := -1;
   QueueCmd := -1;
-  Check(#$DE#$C5#$D2#$C7#$C1' '#$D0#$CF#$DA#$CE#$C1#$DE#$C1#$A4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$CF#$CD' '#$DA#$C1#$D0#$D5#$D3#$CB#$D5' '#$D3#$C1#$CD#$C5' '#$D3#$D4#$A6#$CC,
+  Check('черга позначає власником запуску саме стіл',
     WmTakeAppCmd(Wm, QueueApp, QueueCmd) and
     (QueueApp = AppDesktop) and (QueueCmd = PackagesCmdOpen));
-  Check(#$EB#$D2#$CF#$CE#$C1' '#$C4#$CF#$DA#$D7#$CF#$CC#$D1#$A4' '#$DA#$C1#$D2#$C5#$A4#$D3#$D4#$D2#$CF#$D7#$C1#$CE#$C9#$CA' '#$DA#$C1#$D0#$D5#$D3#$CB' '#$E2#$C1#$DA#$C1#$D2#$C1,
+  Check('Крона дозволяє зареєстрований запуск Базара',
     AppCommandDispatch(QueueApp, QueueCmd));
-  Check(#$D7#$CC#$C1#$D3#$CE#$C9#$CB' '#$D3#$D4#$CF#$CC#$C1' '#$D0#$C5#$D2#$C5#$C4#$C1#$A4' '#$DA#$C1#$D0#$D5#$D3#$CB' '#$CD#$C5#$CE#$C5#$C4#$D6#$C5#$D2#$D5' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7,
+  Check('власник стола передає запуск менеджеру пакетів',
     PackagesCommand(Wm, QueueApp, QueueCmd, Damage));
   D := Dialog(Wm);
-  Check('Bazar '#$DA#$C1#$D2#$C5#$A4#$D3#$D4#$D2#$CF#$D7#$C1#$CE#$CF' '#$D1#$CB' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$D5' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5' '#$EB#$D2#$CF#$CE#$C9,
+  Check('Bazar зареєстровано як системну програму Крони',
     AppDeclared(AppPackages) and (AppTitle(AppPackages) = 'Bazar'));
-  Check(#$D0#$27#$D1#$D4#$D8' '#$CB#$CF#$CD#$C1#$CE#$C4' '#$DE#$C9#$D4#$C1#$C0#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' mutable pointer',
+  Check('п’ять команд читаються без mutable pointer',
     AppActionSnapshot(AppPackages, Registry) and (Registry.Count = 5));
-  Check(#$D7#$A6#$CB#$CE#$CF' Bazar '#$CD#$C1#$A4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CA' AppId '#$A6' '#$D7#$CC#$C1#$D3#$CE#$C5' '#$CD#$C5#$CE#$C0,
+  Check('вікно Bazar має власний AppId і власне меню',
     (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].AppId = AppPackages) and
     (ActiveApp(Wm) = AppPackages));
-  Check(#$CD#$C5#$CE#$C0' '#$EB#$D2#$CF#$CE#$C9' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$D5#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$CA' '#$C2#$C5#$DA#$D0#$C5#$DE#$CE#$C9#$CA' GC preview',
+  Check('меню Крони містить установлення й безпечний GC preview',
     AppMenuHasCommand(Wm, PackagesCmdInstall) and
     AppMenuHasCommand(Wm, PackagesCmdGcPreview));
-  Check(#$C7#$CC#$CF#$C2#$C1#$CC#$D8#$CE#$C9#$CA' '#$D0#$CF#$DB#$D5#$CB' '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$D8' '#$C4#$A6#$C0' '#$DA#$C1' ID '#$D4#$C1' '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$C9#$CD' '#$D0#$A6#$C4#$D0#$C9#$D3#$CF#$CD,
+  Check('глобальний пошук знаходить дію за ID та українським підписом',
     AppSearchHasAction('packages.install', 'packages.install') and
-    AppSearchHasAction(#$F7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9, 'packages.install'));
-  Check(#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$D7' '#$EB#$D2#$CF#$CE#$A6' '#$C1#$CB#$D4#$C9#$D7#$CE#$C5' '#$CC#$C9#$DB#$C5' '#$DA' host callback',
+    AppSearchHasAction('Встановити', 'packages.install'));
+  Check('встановлення в Кроні активне лише з host callback',
     AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.install'), Action) and
     (Action.Availability = aaEnabled));
-  Check(#$D7#$A6#$C4#$CB#$D2#$C9#$D7#$C1#$A4#$D4#$D8#$D3#$D1' '#$D3#$C1#$CD#$C5' '#$C4#$A6#$C1#$CC#$CF#$C7' '#$CD#$C5#$CE#$C5#$C4#$D6#$C5#$D2#$C1, D <> nil);
-  Check(#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$C6#$C1#$CB#$D4#$C9#$DE#$CE#$C9#$CA' '#$CB#$CF#$D2#$A6#$CE#$D8' '#$D3#$C8#$CF#$D7#$C9#$DD#$C1, (D <> nil) and
+  Check('відкривається саме діалог менеджера', D <> nil);
+  Check('заголовок показує фактичний корінь сховища', (D <> nil) and
     (Pos('/bazar', D^.Ctl[0].Text) > 0));
-  Check(#$D3#$D0#$C9#$D3#$CF#$CB' '#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C5#$CE#$CF' '#$DE#$C5#$D2#$C5#$DA' host callback',
+  Check('список завантажено через host callback',
     (ListCalls = 1) and (LastRoot = '/bazar'));
-  Check(#$D0#$C1#$CB#$C5#$D4' '#$D0#$CF#$CB#$C1#$DA#$C1#$CE#$CF' '#$D7' '#$D3#$D0#$C9#$D3#$CB#$D5, (D <> nil) and
+  Check('пакет показано в списку', (D <> nil) and
     (D^.Ctl[1].ItemCount = 2) and
     (Pos('hello-1.0', D^.Ctl[1].Items[0]) > 0));
 
-  { �����æ� ����� vy_run: Krona ������ ����צ�Ѥ Ħ�, ��Ԧ� �������
-    ���������� �� �� ���� ������ PackagesTake, �� � ������ Ħ�����. }
-  Check(#$CF#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$D0#$CF#$D4#$D2#$C1#$D0#$CC#$D1#$A4' '#$D7' '#$DE#$C5#$D2#$C7#$D5' '#$CF#$CB#$D2#$C5#$CD#$CF#$C7#$CF' AppId '#$E2#$C1#$DA#$C1#$D2#$C1,
+  { Емуляція черги vy_run: Krona спершу перевіряє дію, потім власник
+    переводить її до того самого PackagesTake, що й кнопка діалогу. }
+  Check('оновлення потрапляє в чергу окремого AppId Базара',
     WmPostAppCmd(Wm, AppPackages, PackagesCmdRefresh));
   QueueApp := -1;
   QueueCmd := -1;
-  Check(#$DE#$C5#$D2#$C7#$C1' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1' '#$CA' '#$CB#$CF#$CD#$C1#$CE#$C4#$D5,
+  Check('черга зберігає власника й команду',
     WmTakeAppCmd(Wm, QueueApp, QueueCmd) and
     (QueueApp = AppPackages) and (QueueCmd = PackagesCmdRefresh));
-  Check(#$EB#$D2#$CF#$CE#$C1' '#$C4#$CF#$DA#$D7#$CF#$CC#$D1#$A4' '#$DA#$C1#$D2#$C5#$A4#$D3#$D4#$D2#$CF#$D7#$C1#$CE#$D5' '#$C4#$A6#$C0' '#$CF#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1,
+  Check('Крона дозволяє зареєстровану дію оновлення',
     AppCommandDispatch(QueueApp, QueueCmd));
-  Check(#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$C1' '#$C4#$A6#$D1' '#$CE#$C1#$C4#$C8#$CF#$C4#$C9#$D4#$D8' '#$C4#$CF' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1' Bazar',
+  Check('перевірена дія надходить до власника Bazar',
     PackagesCommand(Wm, QueueApp, QueueCmd, Damage));
   PackagesTake(Wm, Damage);
-  Check(#$CD#$C5#$CE#$C0' '#$CA' '#$CB#$CE#$CF#$D0#$CB#$C9' '#$D7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$CF#$D7#$D5#$C0#$D4#$D8' '#$D4#$CF#$CA' '#$D3#$C1#$CD#$C9#$CA' host callback',
+  Check('меню й кнопки використовують той самий host callback',
     (ListCalls = 2) and (LastRoot = '/bazar'));
 
   { Reopening Bazar must raise the same dialog even when another dialog
     covers it, and restore it if the user minimized it. }
   DlgInit(OtherDialog);
-  Check(#$D0#$C5#$D2#$C5#$CB#$D2#$C9#$D7#$CE#$C9#$CA' '#$C4#$A6#$C1#$CC#$CF#$C7' '#$D7#$A6#$C4#$CB#$D2#$C9#$D7#$C1#$A4#$D4#$D8#$D3#$D1,
-    WmAddDialog(Wm, 20, 20, 100, 60, @OtherDialog, #$B6#$CE#$DB#$C5' '#$D7#$A6#$CB#$CE#$CF, 0));
-  Check(#$A6#$CE#$DB#$C5' '#$D7#$A6#$CB#$CE#$CF' '#$D3#$D0#$D2#$C1#$D7#$C4#$A6' '#$D0#$CF#$D7#$C5#$D2#$C8' Bazar',
+  Check('перекривний діалог відкривається',
+    WmAddDialog(Wm, 20, 20, 100, 60, @OtherDialog, 'Інше вікно', 0));
+  Check('інше вікно справді поверх Bazar',
     (Wm.Count = 2) and (Wm.Win[Wm.Count - 1].Dlg = @OtherDialog));
   PackagesOpen(Wm, Damage);
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$D4#$D1' '#$D0#$A6#$C4#$CE#$A6#$CD#$C1#$A4' '#$CE#$C1#$D1#$D7#$CE#$C9#$CA' Bazar '#$CE#$C1#$C4' '#$A6#$CE#$DB#$C9#$CD#$C9' '#$C4#$A6#$C1#$CC#$CF#$C7#$C1#$CD#$C9,
+  Check('повторне відкриття піднімає наявний Bazar над іншими діалогами',
     (Wm.Count = 2) and (Wm.Win[Wm.Count - 1].Dlg = D));
   WmMinimizeTop(Wm, Damage);
-  Check('Bazar '#$CD#$CF#$D6#$CE#$C1' '#$DA#$C7#$CF#$D2#$CE#$D5#$D4#$C9' '#$D0#$C5#$D2#$C5#$C4' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C9#$CD' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$D4#$D1#$CD,
+  Check('Bazar можна згорнути перед повторним відкриттям',
     (Wm.Count = 2) and (Wm.Win[0].Dlg = D) and Wm.Win[0].Minimized);
   PackagesOpen(Wm, Damage);
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$D4#$D1' '#$D7#$A6#$C4#$CE#$CF#$D7#$CC#$C0#$A4' '#$DA#$C7#$CF#$D2#$CE#$D5#$D4#$C5' '#$D7#$A6#$CB#$CE#$CF' Bazar',
+  Check('повторне відкриття відновлює згорнуте вікно Bazar',
     (Wm.Count = 2) and (Wm.Win[Wm.Count - 1].Dlg = D) and
     not Wm.Win[Wm.Count - 1].Minimized);
 
-  { Install: ���� ����� �� ������Φ� �̦� � ������. }
+  { Install: поле шляху та справжній клік у кнопку. }
   D^.Ctl[3].Text := '/tmp/hello-1.0.nar';
-  Check(#$CB#$CC#$A6#$CB' '#$D0#$CF' '#$22#$F7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9#$22' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF, Click(Wm, 10, 151));
+  Check('клік по «Встановити» прийнято', Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
-  Check(#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$CA#$C4#$C5' '#$DE#$C5#$D2#$C5#$DA' '#$CE#$C1#$D1#$D7#$CE#$C9#$CA' manager callback',
+  Check('встановлення йде через наявний manager callback',
     (InstallCalls = 1) and
     (LastRoot = '/bazar') and
     (LastPath = '/tmp/hello-1.0.nar'));
-  Check(#$D0#$A6#$D3#$CC#$D1' install '#$D0#$CF#$CB#$C1#$DA#$C1#$CE#$CF' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF#$C7#$CF' '#$D0#$A6#$C4#$D0#$C9#$D3#$C1#$CE#$D4#$C1,
+  Check('після install показано підтвердженого підписанта',
     StatusContains(Wm, 'test-signer'));
 
-  { Verify: �צ��� ID/�����������/receipt, � ��æ���� ������ archive compare. }
+  { Verify: звірка ID/залежностей/receipt, з опційним повним archive compare. }
   D := Dialog(Wm);
   D^.Ctl[5].Text := '/tmp/hello-1.0.nar';
-  Check(#$CB#$CC#$A6#$CB' '#$D0#$CF' '#$22#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$C9#$D4#$C9#$22' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF, Click(Wm, 142, 151));
+  Check('клік по «Перевірити» прийнято', Click(Wm, 142, 151));
   PackagesTake(Wm, Damage);
-  Check(#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1' '#$CF#$D4#$D2#$C9#$CD#$C1#$CC#$C1' '#$D4#$CF#$DE#$CE#$C9#$CA' '#$D0#$C1#$CB#$C5#$D4' '#$A6' '#$C1#$D2#$C8#$A6#$D7,
+  Check('перевірка отримала точний пакет і архів',
     (VerifyCalls = 1) and
     (LastPackage = 'hello-1.0-abcdef0') and
     (LastPath = '/tmp/hello-1.0.nar'));
-  Check(#$D0#$CF#$CB#$C1#$DA#$C1#$CE#$CF' '#$D2#$C5#$DA#$D5#$CC#$D8#$D4#$C1#$D4' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9, StatusContains(Wm, #$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF));
+  Check('показано результат перевірки', StatusContains(Wm, 'Перевірку пройдено'));
 
   { An unsigned local archive may be installed, but must never be shown as trusted. }
   FakeInstallTrusted := False;
   D := Dialog(Wm);
   D^.Ctl[3].Text := '/tmp/unsigned-hello.nar';
-  Check(#$CB#$CC#$A6#$CB' '#$D0#$CF' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$C0' '#$CE#$C5#$D0#$A6#$C4#$D0#$C9#$D3#$C1#$CE#$CF#$C7#$CF' NAR '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF, Click(Wm, 10, 151));
+  Check('клік по встановленню непідписаного NAR прийнято', Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
-  Check(#$CE#$C5#$D0#$A6#$C4#$D0#$C9#$D3#$C1#$CE#$C9#$CA' NAR '#$CE#$C5' '#$D0#$CF#$DA#$CE#$C1#$DE#$C1#$A4#$D4#$D8#$D3#$D1' '#$D1#$CB' '#$C4#$CF#$D7#$A6#$D2#$C5#$CE#$C9#$CA,
+  Check('непідписаний NAR не позначається як довірений',
     (InstallCalls = 2) and (LastPath = '/tmp/unsigned-hello.nar') and
-    StatusContains(Wm, #$E4#$CF#$D7#$A6#$D2#$D5' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF));
+    StatusContains(Wm, 'Довіру не підтверджено'));
   FakeInstallTrusted := True;
 
   { NarInfo verification failures must reach the visible window status. }
-  FakeInstallError := 'narinfo '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$D5#$A4' '#$C1#$D2#$C8#$A6#$D7': NarHash '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1;
+  FakeInstallError := 'narinfo не підтверджує архів: NarHash не збігається';
   D := Dialog(Wm);
   D^.Ctl[3].Text := '/tmp/hash-mismatch.nar';
-  Check(#$CB#$CC#$A6#$CB' '#$D0#$CF' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$C0' '#$DA' '#$C8#$C9#$C2#$CE#$C9#$CD' NarHash '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF,
+  Check('клік по встановленню з хибним NarHash прийнято',
     Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
-  Check(#$D0#$CF#$CD#$C9#$CC#$CB#$D5' NarHash '#$D0#$CF#$CB#$C1#$DA#$C1#$CE#$CF' '#$D5' '#$D7#$A6#$CB#$CE#$A6' Bazar',
+  Check('помилку NarHash показано у вікні Bazar',
     (InstallCalls = 3) and (LastPath = '/tmp/hash-mismatch.nar') and
-    StatusContains(Wm, #$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9' '#$D0#$C1#$CB#$C5#$D4) and
+    StatusContains(Wm, 'Не вдалося встановити пакет') and
     StatusContains(Wm, 'NarHash'));
 
-  FakeInstallError := 'narinfo '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$D5#$A4' '#$C1#$D2#$C8#$A6#$D7': NarSize '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1;
+  FakeInstallError := 'narinfo не підтверджує архів: NarSize не збігається';
   D := Dialog(Wm);
   D^.Ctl[3].Text := '/tmp/size-mismatch.nar';
-  Check(#$CB#$CC#$A6#$CB' '#$D0#$CF' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$C0' '#$DA' '#$C8#$C9#$C2#$CE#$C9#$CD' NarSize '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF,
+  Check('клік по встановленню з хибним NarSize прийнято',
     Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
-  Check(#$D0#$CF#$CD#$C9#$CC#$CB#$D5' NarSize '#$D0#$CF#$CB#$C1#$DA#$C1#$CE#$CF' '#$D5' '#$D7#$A6#$CB#$CE#$A6' Bazar',
+  Check('помилку NarSize показано у вікні Bazar',
     (InstallCalls = 4) and (LastPath = '/tmp/size-mismatch.nar') and
-    StatusContains(Wm, #$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9' '#$D0#$C1#$CB#$C5#$D4) and
+    StatusContains(Wm, 'Не вдалося встановити пакет') and
     StatusContains(Wm, 'NarSize'));
   FakeInstallError := '';
 
   { Remove is guarded by a user-controlled checkbox. }
   D := Dialog(Wm);
   D^.Ctl[1].Sel := 0;
-  Check(#$C2#$C5#$DA' '#$D0#$D2#$C1#$D0#$CF#$D2#$C3#$D1' '#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CE#$D1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Click(Wm, 76, 151));
+  Check('без прапорця вилучення відхиляється', Click(Wm, 76, 151));
   PackagesTake(Wm, Damage);
-  Check(#$D0#$D2#$C1#$D0#$CF#$D2#$C5#$C3#$D8' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1' '#$D0#$CF#$D4#$D2#$A6#$C2#$C5#$CE, RemoveCalls = 0);
+  Check('прапорець підтвердження потрібен', RemoveCalls = 0);
   D := Dialog(Wm);
-  Check(#$CB#$CC#$A6#$CB' '#$D0#$CF' '#$D0#$D2#$C1#$D0#$CF#$D2#$C3#$C0' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF, Click(Wm, 10, 136));
+  Check('клік по прапорцю прийнято', Click(Wm, 10, 136));
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check(#$D0#$D2#$C1#$D0#$CF#$D2#$C5#$C3#$D8' '#$D0#$D2#$C9#$D7#$27#$D1#$DA#$C1#$CE#$CF' '#$C4#$CF' '#$D0#$C5#$D2#$DB#$CF#$C7#$CF' '#$D0#$C1#$CB#$C5#$D4#$C1, DlgChecked(D^, 6));
+  Check('прапорець прив’язано до першого пакета', DlgChecked(D^, 6));
   D^.Ctl[1].Sel := 1;
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check(#$DA#$CD#$A6#$CE#$C1' '#$D7#$C9#$C2#$D2#$C1#$CE#$CF#$C7#$CF' '#$D0#$C1#$CB#$C5#$D4#$C1' '#$D3#$CB#$C9#$C4#$C1#$A4' '#$D3#$D4#$C1#$D2#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1,
+  Check('зміна вибраного пакета скидає старе підтвердження',
     not DlgChecked(D^, 6));
-  Check(#$DA#$CD#$A6#$CE#$C1' '#$D7#$C9#$C2#$CF#$D2#$D5' '#$CE#$C5' '#$DA#$C1#$D0#$D5#$D3#$CB#$C1#$A4' '#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CE#$D1, RemoveCalls = 0);
+  Check('зміна вибору не запускає вилучення', RemoveCalls = 0);
   D^.Ctl[1].Sel := 0;
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF, Click(Wm, 10, 136));
+  Check('повторне підтвердження прийнято', Click(Wm, 10, 136));
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check(#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1' '#$DA#$CE#$CF#$D7#$D5' '#$D0#$D2#$C9#$D7#$27#$D1#$DA#$C1#$CE#$CF' '#$C4#$CF' '#$D7#$C9#$C2#$D2#$C1#$CE#$CF#$C7#$CF' '#$D0#$C1#$CB#$C5#$D4#$C1,
+  Check('підтвердження знову прив’язано до вибраного пакета',
     DlgChecked(D^, 6));
   FailRemove := True;
-  Check(#$CB#$CC#$A6#$CB' '#$D0#$CF' '#$22#$F7#$C9#$CC#$D5#$DE#$C9#$D4#$C9#$22' '#$DA' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1#$CD' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF, Click(Wm, 76, 151));
+  Check('клік по «Вилучити» з підтвердженням прийнято', Click(Wm, 76, 151));
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$CE#$C5#$D7#$C4#$C1#$CC#$CF#$A7' '#$D3#$D0#$D2#$CF#$C2#$C9' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1' '#$D3#$CB#$C9#$CE#$D5#$D4#$CF,
+  Check('після невдалої спроби підтвердження скинуто',
     (RemoveCalls = 1) and (D <> nil) and not DlgChecked(D^, 6));
   FailRemove := False;
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CE#$D1' '#$C2#$C5#$DA' '#$CE#$CF#$D7#$CF#$C7#$CF' '#$D0#$D2#$C1#$D0#$CF#$D2#$C3#$D1' '#$CF#$C2#$D2#$CF#$C2#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Click(Wm, 76, 151));
+  Check('повторне вилучення без нового прапорця обробляється', Click(Wm, 76, 151));
   PackagesTake(Wm, Damage);
-  Check(#$CE#$C5#$D7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1' '#$CE#$C5' '#$C4#$CF#$DA#$D7#$CF#$CC#$D1#$A4' '#$C4#$D2#$D5#$C7#$D5' '#$CF#$D0#$C5#$D2#$C1#$C3#$A6#$C0,
-    (RemoveCalls = 1) and StatusContains(Wm, #$F0#$CF#$D4#$D2#$A6#$C2#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1));
+  Check('невикористане підтвердження не дозволяє другу операцію',
+    (RemoveCalls = 1) and StatusContains(Wm, 'Потрібне підтвердження'));
   D := Dialog(Wm);
-  Check(#$CE#$CF#$D7#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1' '#$CD#$CF#$D6#$CE#$C1' '#$CE#$C1#$C4#$C1#$D4#$C9' '#$D1#$D7#$CE#$CF, Click(Wm, 10, 136));
-  Check(#$CE#$CF#$D7#$C9#$CA' '#$D0#$D2#$C1#$D0#$CF#$D2#$C5#$C3#$D8' '#$D3#$D0#$D2#$C1#$D7#$C4#$A6' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CF, DlgChecked(D^, 6));
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$CE#$CF#$D7#$CF#$C7#$CF' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1' '#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CE#$D1' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF, Click(Wm, 76, 151));
+  Check('нове підтвердження можна надати явно', Click(Wm, 10, 136));
+  Check('новий прапорець справді встановлено', DlgChecked(D^, 6));
+  Check('після нового підтвердження вилучення прийнято', Click(Wm, 76, 151));
   PackagesTake(Wm, Damage);
-  Check(#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CF' '#$CC#$C9#$DB#$C5' '#$D7#$C9#$C2#$D2#$C1#$CE#$C9#$CA' '#$D4#$CF#$DE#$CE#$C9#$CA' package ID',
+  Check('вилучено лише вибраний точний package ID',
     (RemoveCalls = 2) and (LastPackage = 'hello-1.0-abcdef0'));
   D := Dialog(Wm);
-  Check(#$D5#$D3#$D0#$A6#$DB#$CE#$C5' '#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CE#$D1' '#$D4#$C5#$D6' '#$D3#$D0#$CF#$D6#$C9#$D7#$C1#$A4' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1,
+  Check('успішне вилучення теж споживає підтвердження',
     (D <> nil) and not DlgChecked(D^, 6));
-  Check(#$D5#$D3#$D0#$A6#$DB#$CE#$C5' '#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CE#$D1' '#$D0#$CF#$CB#$C1#$DA#$C1#$CE#$CF' '#$D7' '#$D3#$D4#$C1#$D4#$D5#$D3#$A6,
-    StatusContains(Wm, #$F7#$C9#$CC#$D5#$DE#$C5#$CE#$CF));
+  Check('успішне вилучення показано в статусі',
+    StatusContains(Wm, 'Вилучено'));
 
   { GC: preview must not call uninstall and must say no package was removed. }
   D := Dialog(Wm);
-  Check(#$CB#$CC#$A6#$CB' '#$D0#$CF' '#$22'GC dry-run'#$22' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF, Click(Wm, 274, 151));
+  Check('клік по «GC dry-run» прийнято', Click(Wm, 274, 151));
   PackagesTake(Wm, Damage);
-  Check('GC dry-run '#$CE#$C5' '#$D7#$C9#$CB#$CC#$C9#$CB#$C1#$A4' Remove',
+  Check('GC dry-run не викликає Remove',
     (GcCalls = 1) and (RemoveCalls = 2));
-  Check('GC dry-run '#$D1#$D7#$CE#$CF' '#$D0#$CF#$D7#$A6#$C4#$CF#$CD#$CC#$D1#$A4' '#$D0#$D2#$CF' '#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$D3#$D4#$D8' '#$D7#$C9#$C4#$C1#$CC#$C5#$CE#$D8,
-    StatusContains(Wm, #$F6#$CF#$C4#$CE#$CF#$C7#$CF' '#$D0#$C1#$CB#$C5#$D4#$C1' '#$CE#$C5' '#$D7#$C9#$C4#$C1#$CC#$C5#$CE#$CF));
+  Check('GC dry-run явно повідомляє про відсутність видалень',
+    StatusContains(Wm, 'Жодного пакета не видалено'));
 
   { Refresh re-reads the host list; Close releases the dialog. }
   D := Dialog(Wm);
-  Check(#$CB#$CC#$A6#$CB' '#$D0#$CF' '#$22#$EF#$CE#$CF#$D7#$C9#$D4#$C9#$22' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF, Click(Wm, 208, 151));
+  Check('клік по «Оновити» прийнято', Click(Wm, 208, 151));
   PackagesTake(Wm, Damage);
-  Check(#$CF#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$D0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$D5#$A4' '#$D3#$D0#$C9#$D3#$CF#$CB, ListCalls >= 3);
-  Check(#$CB#$CC#$A6#$CB' '#$D0#$CF' '#$22#$FA#$C1#$CB#$D2#$C9#$D4#$C9#$22' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF, Click(Wm, 10, 168));
+  Check('оновлення перезавантажує список', ListCalls >= 3);
+  Check('клік по «Закрити» прийнято', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
-  Check(#$D7#$A6#$CB#$CE#$CF' Bazar '#$DA#$C1#$CB#$D2#$C9#$D4#$CF, (Dialog(Wm) = nil) and (Wm.Count = 1));
+  Check('вікно Bazar закрито', (Dialog(Wm) = nil) and (Wm.Count = 1));
   WmCloseTop(Wm, Damage);
-  Check(#$D0#$C5#$D2#$C5#$CB#$D2#$C9#$D7#$CE#$C9#$CA' '#$C4#$A6#$C1#$CC#$CF#$C7' '#$D4#$C1#$CB#$CF#$D6' '#$DA#$C1#$CB#$D2#$C9#$D4#$CF, Wm.Count = 0);
+  Check('перекривний діалог також закрито', Wm.Count = 0);
 
   { Reopening without a host backend must not retain stale package rows. }
   PackagesSetHandlers(nil, nil, nil, nil, nil);
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$D4#$D1' '#$C2#$C5#$DA' host backend '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$CA#$CF#$C7#$CF' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$A6#$D3#$D4#$D8,
-    (D <> nil) and StatusContains(Wm, 'Bazar host backend '#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CF));
-  Check(#$C2#$C5#$DA' host backend '#$D3#$D0#$C9#$D3#$CF#$CB' '#$CE#$C5' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$DA#$C1#$D3#$D4#$C1#$D2#$A6#$CC#$C9#$C8' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7,
+  Check('повторне відкриття без host backend показує його недоступність',
+    (D <> nil) and StatusContains(Wm, 'Bazar host backend не підключено'));
+  Check('без host backend список не містить застарілих пакетів',
     (D <> nil) and (D^.Ctl[1].ItemCount = 0));
-  Check(#$CD#$C5#$CE#$C0' '#$EB#$D2#$CF#$CE#$C9' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$A6' install '#$D4#$C1' GC',
-    AppMenuHasDisabledCaption(Wm, #$F7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9) and
-    AppMenuHasDisabledCaption(Wm, 'GC: '#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4));
-  Check(#$EB#$D2#$CF#$CE#$C1' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' '#$D0#$CF#$D1#$D3#$CE#$C5#$CE#$CE#$D1' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF#$C7#$CF' install',
+  Check('меню Крони показує вимкнені install та GC',
+    AppMenuHasDisabledCaption(Wm, 'Встановити') and
+    AppMenuHasDisabledCaption(Wm, 'GC: попередній перегляд'));
+  Check('Крона зберігає пояснення вимкненого install',
     AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.install'), Action) and
     (Action.Availability = aaDisabled) and (Action.DisabledReason <> ''));
   BeforeDisabledInstallCalls := InstallCalls;
-  Check(#$EB#$D2#$CF#$CE#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$C5' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1,
+  Check('Крона відхиляє вимкнене встановлення',
     not AppCommandDispatch(AppPackages, PackagesCmdInstall));
-  Check(#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$C5' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$CE#$C5' '#$D7#$C9#$CB#$CC#$C9#$CB#$C1#$A4' host callback',
+  Check('відхилене встановлення не викликає host callback',
     InstallCalls = BeforeDisabledInstallCalls);
   BeforeDisabledListCalls := ListCalls;
-  Check(#$EB#$D2#$CF#$CE#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$C5' '#$CF#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1,
+  Check('Крона відхиляє вимкнене оновлення',
     not AppCommandDispatch(AppPackages, PackagesCmdRefresh));
-  Check(#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$C5' '#$CF#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$CE#$C5' '#$D7#$C9#$CB#$CC#$C9#$CB#$C1#$A4' host callback',
+  Check('відхилене оновлення не викликає host callback',
     ListCalls = BeforeDisabledListCalls);
   BeforeDisabledInstallCalls := InstallCalls;
-  Check(#$CB#$CE#$CF#$D0#$CB#$D5' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF#$C7#$CF' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$CE#$C5' '#$D7#$A6#$C4#$CB#$C9#$C4#$C1#$A4' '#$C4#$A6#$C1#$CC#$CF#$C7#$CF#$D7#$C9#$CA' '#$DB#$C1#$D2,
+  Check('кнопку вимкненого встановлення не відкидає діалоговий шар',
     Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
-  Check(#$CE#$C1#$D4#$C9#$D3#$CB#$C1#$CE#$CE#$D1' '#$CB#$CE#$CF#$D0#$CB#$C9' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$D1#$A4#$D4#$D8#$D3#$D1' '#$EB#$D2#$CF#$CE#$CF#$C0' '#$C4#$CF' host callback',
+  Check('натискання кнопки перевіряється Кроною до host callback',
     InstallCalls = BeforeDisabledInstallCalls);
-  Check(#$CB#$CE#$CF#$D0#$CB#$C1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$C3#$C5#$CE#$D4#$D2#$C1#$CC#$A6#$DA#$CF#$D7#$C1#$CE#$C5' '#$D0#$CF#$D1#$D3#$CE#$C5#$CE#$CE#$D1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9,
-    StatusContains(Wm, #$E4#$A6#$D1' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1'.'));
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7' '#$C2#$C5#$DA' host backend '#$CD#$CF#$D6#$CE#$C1' '#$DA#$C1#$CB#$D2#$C9#$D4#$C9, Click(Wm, 10, 168));
+  Check('кнопка показує централізоване пояснення відмови',
+    StatusContains(Wm, 'Дія недоступна.'));
+  Check('діалог без host backend можна закрити', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7' '#$C2#$C5#$DA' host backend '#$DA#$C1#$CB#$D2#$C9#$D4#$CF,
+  Check('діалог без host backend закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   { An empty successful host response is distinct from a missing backend. }
@@ -490,14 +490,14 @@ begin
   PackagesSetHandlers(@FakeEmptyList, nil, nil, nil, nil);
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' host list '#$D7#$C9#$CB#$CC#$C9#$CB#$C1#$A4#$D4#$D8#$D3#$D1' '#$D2#$A6#$D7#$CE#$CF' '#$CF#$C4#$C9#$CE' '#$D2#$C1#$DA,
+  Check('порожній host list викликається рівно один раз',
     (D <> nil) and (ListCalls = 1) and (LastRoot = '/bazar'));
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$D3#$C8#$CF#$D7#$C9#$DD#$C5' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$CF#$CB#$D2#$C5#$CD#$C9#$CA' empty state',
+  Check('порожнє сховище показує окремий empty state',
     (D <> nil) and (D^.Ctl[1].ItemCount = 0) and
-    StatusContains(Wm, #$F5' '#$D3#$C8#$CF#$D7#$C9#$DD#$A6' '#$DD#$C5' '#$CE#$C5#$CD#$C1#$A4' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7));
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$C7#$CF' '#$D3#$C8#$CF#$D7#$C9#$DD#$C1' '#$CD#$CF#$D6#$CE#$C1' '#$DA#$C1#$CB#$D2#$C9#$D4#$C9, Click(Wm, 10, 168));
+    StatusContains(Wm, 'У сховищі ще немає пакетів'));
+  Check('діалог порожнього сховища можна закрити', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$C7#$CF' '#$D3#$C8#$CF#$D7#$C9#$DD#$C1' '#$DA#$C1#$CB#$D2#$C9#$D4#$CF,
+  Check('діалог порожнього сховища закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   { The window list has a hard 16-row control limit; overflow stays explicit. }
@@ -505,17 +505,17 @@ begin
   PackagesSetHandlers(@FakeManyList, nil, nil, nil, nil);
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
-  Check(#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$D0#$C5#$D2#$C5#$CC#$A6#$CB' '#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$D5#$A4#$D4#$D8#$D3#$D1' '#$DE#$C5#$D2#$C5#$DA' host callback',
+  Check('великий перелік завантажується через host callback',
     (D <> nil) and (ListCalls = 1) and (LastRoot = '/bazar'));
-  Check(#$D3#$D0#$C9#$D3#$CF#$CB' '#$CF#$C2#$CD#$C5#$D6#$C5#$CE#$CF' '#$D2#$A6#$D7#$CE#$CF' 16 '#$D2#$D1#$C4#$CB#$C1#$CD#$C9,
+  Check('список обмежено рівно 16 рядками',
     (D <> nil) and (D^.Ctl[1].ItemCount = 16));
-  Check(#$CF#$D3#$D4#$C1#$CE#$CE#$D1' '#$D7#$C9#$C4#$C9#$CD#$C1' '#$D0#$CF#$DA#$C9#$C3#$A6#$D1' '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$C1#$A4' '#$DB#$A6#$D3#$D4#$CE#$C1#$C4#$C3#$D1#$D4#$CF#$CD#$D5' '#$DA#$C1#$D0#$C9#$D3#$D5,
+  Check('остання видима позиція відповідає шістнадцятому запису',
     (D <> nil) and (Pos('pkg-15-', D^.Ctl[1].Items[15]) > 0));
-  Check(#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CE#$D1' '#$D3#$D0#$C9#$D3#$CB#$D5' '#$D1#$D7#$CE#$CF' '#$D0#$CF#$D1#$D3#$CE#$C0#$A4#$D4#$D8#$D3#$D1' '#$CB#$CF#$D2#$C9#$D3#$D4#$D5#$D7#$C1#$DE#$D5,
-    StatusContains(Wm, #$F0#$CF#$CB#$C1#$DA#$C1#$CE#$CF' '#$D0#$C5#$D2#$DB#$A6' 16 '#$DA#$C1#$D0#$C9#$D3#$A6#$D7));
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7' '#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CF#$C7#$CF' '#$D3#$D0#$C9#$D3#$CB#$D5' '#$CD#$CF#$D6#$CE#$C1' '#$DA#$C1#$CB#$D2#$C9#$D4#$C9, Click(Wm, 10, 168));
+  Check('обрізання списку явно пояснюється користувачу',
+    StatusContains(Wm, 'Показано перші 16 записів'));
+  Check('діалог обрізаного списку можна закрити', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7' '#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CF#$C7#$CF' '#$D3#$D0#$C9#$D3#$CB#$D5' '#$DA#$C1#$CB#$D2#$C9#$D4#$CF,
+  Check('діалог обрізаного списку закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   { Long configured roots must fit the visible dialog rather than overrun it. }
@@ -523,20 +523,20 @@ begin
   PackagesSetHandlers(@FakeEmptyList, nil, nil, nil, nil);
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
-  Check(#$C4#$CF#$D7#$C7#$C9#$CA' '#$CB#$CF#$D2#$A6#$CE#$D8' '#$CE#$C5' '#$D2#$CF#$DA#$D4#$D1#$C7#$D5#$A4' '#$D0#$A6#$C4#$D0#$C9#$D3' '#$DA#$C1' '#$CD#$C5#$D6#$A6' '#$C4#$A6#$C1#$CC#$CF#$C7#$D5,
+  Check('довгий корінь не розтягує підпис за межі діалогу',
     (D <> nil) and (D^.Ctl[0].W <= 336));
-  Check(#$C4#$CF#$D7#$C7#$C9#$CA' '#$CB#$CF#$D2#$A6#$CE#$D8' '#$CF#$C2#$D2#$A6#$DA#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$D1#$D7#$CE#$CF#$C0' '#$D0#$CF#$DA#$CE#$C1#$DE#$CB#$CF#$C0,
+  Check('довгий корінь обрізається з явною позначкою',
     (D <> nil) and (Pos('...', D^.Ctl[0].Text) > 0));
-  Check('host '#$CF#$D4#$D2#$C9#$CD#$D5#$A4' '#$D0#$CF#$D7#$CE#$C9#$CA' '#$CB#$CF#$D2#$A6#$CE#$D8', '#$C1' '#$CE#$C5' '#$D7#$A6#$DA#$D5#$C1#$CC#$D8#$CE#$C5' '#$D3#$CB#$CF#$D2#$CF#$DE#$C5#$CE#$CE#$D1,
+  Check('host отримує повний корінь, а не візуальне скорочення',
     LastRoot = '/' + StringOfChar('x', 100));
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7' '#$C4#$CF#$D7#$C7#$CF#$C7#$CF' '#$CB#$CF#$D2#$C5#$CE#$D1' '#$CD#$CF#$D6#$CE#$C1' '#$DA#$C1#$CB#$D2#$C9#$D4#$C9, Click(Wm, 10, 168));
+  Check('діалог довгого кореня можна закрити', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7' '#$C4#$CF#$D7#$C7#$CF#$C7#$CF' '#$CB#$CF#$D2#$C5#$CE#$D1' '#$DA#$C1#$CB#$D2#$C9#$D4#$CF,
+  Check('діалог довгого кореня закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   PackagesSetHandlers(nil, nil, nil, nil, nil);
   WriteLn;
-  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, ', '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': ', Failures);
+  WriteLn('Перевірок: ', Checks, ', провалів: ', Failures);
   if Failures > 0 then
     Halt(1);
 end.

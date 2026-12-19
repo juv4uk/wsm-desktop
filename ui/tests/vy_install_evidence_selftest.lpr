@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
-{ �������� InstallerEvidenceAllowsDownstream: �� ����� �������� ��̦.
+{ Самотест InstallerEvidenceAllowsDownstream: чи можна рухатись далі.
 
-  �� ����� ����� �Ӧ�, �� ��� Ц��� ������ �����. ����� � �'��� ����
-  ������ ��������� �� ������: ���� ���� ��������� Ħ���, ����������
-  Ц�� ��̦ ��� �צ���� �צ�� ��� ��� �¦�� ���Ʀ�� - � Φ��� ��
-  ��������, ����.
+  Це брама перед усім, що йде після вибору диска. Кожна з п'яти умов
+  мусить закривати її ОКРЕМО: якщо одна перестане діяти, інсталятор
+  піде далі без свіжого звіту або без збігу профілю — і ніхто не
+  побачить, чому.
 
-  ������: vy_install_evidence_selftest --selftest }
+  Запуск: vy_install_evidence_selftest --selftest }
 
 program vy_install_evidence_selftest;
 
@@ -47,7 +47,7 @@ var
   E: TInstallerEvidence;
 begin
   FullEvidence(E);
-  Check(#$D0#$CF#$D7#$CE#$C9#$CA' '#$CE#$C1#$C2#$A6#$D2' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' '#$C4#$CF#$DA#$D7#$CF#$CC#$D1#$A4' '#$C4#$C1#$CC#$A6,
+  Check('повний набір доказів дозволяє далі',
     InstallerEvidenceAllowsDownstream(E));
 end;
 
@@ -55,22 +55,22 @@ procedure TestEachBlocks;
 var
   E: TInstallerEvidence;
 begin
-  { �� ������ - ��� ���� �����, ��� ����� ��������� Ħ���. }
+  { По одному — щоб було видно, ЯКА умова перестала діяти. }
   FullEvidence(E); E.ReportPresent := False;
-  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$2D' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1, not InstallerEvidenceAllowsDownstream(E));
+  Check('без звіту — не можна', not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ReportFresh := False;
-  Check(#$DA#$C1#$D3#$D4#$C1#$D2#$A6#$CC#$C9#$CA' '#$DA#$D7#$A6#$D4' '#$2D' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1, not InstallerEvidenceAllowsDownstream(E));
+  Check('застарілий звіт — не можна', not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ProfileSelected := False;
-  Check(#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF' '#$2D' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1, not InstallerEvidenceAllowsDownstream(E));
+  Check('профіль не обрано — не можна', not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ProfileState := ipsUnmatched;
-  Check(#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$2D' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1,
+  Check('профіль не збігається — не можна',
     not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ProfileMatchesReport := False;
-  Check(#$DA#$D7#$A6#$D4' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$D5#$A4' '#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$2D' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1,
+  Check('звіт не підтверджує профіль — не можна',
     not InstallerEvidenceAllowsDownstream(E));
 end;
 
@@ -84,8 +84,8 @@ var
   I: LongInt;
   Ok: Boolean;
 begin
-  { ���� ipsValidated צ������� �����. ipsAmbiguous - ��� Φ: ���
-    ���Ʀ̦ Ц�������, � �������� �� ������ �� �����. }
+  { Лише ipsValidated відкриває браму. ipsAmbiguous — теж ні: два
+    профілі підходять, і вибирати за людину не можна. }
   Ok := True;
   for I := 0 to High(Others) do
   begin
@@ -94,7 +94,7 @@ begin
     if InstallerEvidenceAllowsDownstream(E) then
       Ok := False;
   end;
-  Check(#$D6#$CF#$C4#$C5#$CE' '#$A6#$CE#$DB#$C9#$CA' '#$D3#$D4#$C1#$CE' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$CE#$C5' '#$D7#$A6#$C4#$CB#$D2#$C9#$D7#$C1#$A4' '#$C2#$D2#$C1#$CD#$D5, Ok);
+  Check('жоден інший стан профілю не відкриває браму', Ok);
 end;
 
 procedure TestRefresh;
@@ -104,15 +104,15 @@ begin
   FillChar(S, SizeOf(S), 0);
   FullEvidence(S.Evidence);
   InstallerRefresh(S);
-  Check(#$D0#$CF#$D7#$CE#$A6' '#$C4#$CF#$CB#$C1#$DA#$C9' '#$CE#$C5' '#$CF#$C2#$CD#$C5#$D6#$D5#$C0#$D4#$D8, not S.EvidenceRestricted);
-  { �������Φ� �������� ��������� ������ �������: APPLY ��� �� ����. }
-  Check(#$D2#$C5#$D6#$C9#$CD' '#$2D' '#$CC#$C9#$DB#$C5' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4, S.PreviewOnly);
+  Check('повні докази не обмежують', not S.EvidenceRestricted);
+  { Попередній перегляд лишається єдиним режимом: APPLY тут не живе. }
+  Check('режим — лише перегляд', S.PreviewOnly);
 
   FillChar(S, SizeOf(S), 0);
   FullEvidence(S.Evidence);
   S.Evidence.ReportFresh := False;
   InstallerRefresh(S);
-  Check(#$DA#$C1#$D3#$D4#$C1#$D2#$A6#$CC#$C9#$CA' '#$DA#$D7#$A6#$D4' '#$CF#$C2#$CD#$C5#$D6#$D5#$A4, S.EvidenceRestricted);
+  Check('застарілий звіт обмежує', S.EvidenceRestricted);
 end;
 
 var
@@ -130,18 +130,18 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_install: '#$D3#$C1#$CD#$CF#$D4#$C5#$D3#$D4' '#$C2#$D2#$C1#$CD#$C9' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7);
+  WriteLn('vy_install: самотест брами доказів');
   TestAllows;
   TestEachBlocks;
   TestProfileStateMustBeValidated;
   TestRefresh;
   WriteLn;
-  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$CE#$C5#$D7#$C4#$C1#$DE': %d', [Checks, Failures]));
+  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn(#$B4' '#$CE#$C5#$D7#$C4#$C1#$DE#$A6);
+    WriteLn('Є невдачі');
     Halt(1);
   end;
-  WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF);
+  WriteLn('усі перевірки пройдено');
   Halt(0);
 end.

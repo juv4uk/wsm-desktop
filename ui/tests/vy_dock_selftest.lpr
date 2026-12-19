@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Û¡Õœ‘≈”‘ DockApply: —À¶ ⁄Œ¡ﬁ≈ŒŒ— Œ¡Ã¡€‘’◊¡Œÿ ƒœÀ’ –“… Õ¡¿‘ÿ”—.
+{ –°–∞–º–æ—Ç–µ—Å—Ç DockApply: —è–∫—ñ –∑–Ω–∞—á–µ–Ω–Ω—è –Ω–∞–ª–∞—à—Ç—É–≤–∞–Ω—å –¥–æ–∫—É –ø—Ä–∏–π–º–∞—é—Ç—å—Å—è.
 
-  DockApply - §ƒ…Œ¡ ∆’ŒÀ√¶— Õœƒ’Ã—, ¶ ”¡Õ≈ ◊œŒ¡ ◊…“¶€’§, ﬁ… ⁄Õ¶Œ…‘ÿ”—
-  –œ◊≈ƒ¶ŒÀ¡ ƒœÀ’. œÕ…ÃÀ¡ ‘’‘ Œ≈ –¡ƒ¡§: ◊œŒ¡ –“œ”‘œ Ã…€¡§ ”‘¡“¶
-  Œ¡Ã¡€‘’◊¡ŒŒ—, ¶ Ã¿ƒ…Œ¡ ¬¡ﬁ…‘ÿ, ›œ –≈“≈Õ…À¡ﬁ Œ≈ ƒ¶§.
+  DockApply ‚Äî —î–¥–∏–Ω–∞ —Ñ—É–Ω–∫—Ü—ñ—è –º–æ–¥—É–ª—è, —ñ —Å–∞–º–µ –≤–æ–Ω–∞ –≤–∏—Ä—ñ—à—É—î, —á–∏ –∑–º—ñ–Ω–∏—Ç—å—Å—è
+  –ø–æ–≤–µ–¥—ñ–Ω–∫–∞ –¥–æ–∫—É. –ü–æ–º–∏–ª–∫–∞ —Ç—É—Ç –Ω–µ –ø–∞–¥–∞—î: –≤–æ–Ω–∞ –ø—Ä–æ—Å—Ç–æ –ª–∏—à–∞—î —Å—Ç–∞—Ä—ñ
+  –Ω–∞–ª–∞—à—Ç—É–≤–∞–Ω–Ω—è, —ñ –ª—é–¥–∏–Ω–∞ –±–∞—á–∏—Ç—å, —â–æ –ø–µ—Ä–µ–º–∏–∫–∞—á –Ω–µ –¥—ñ—î.
 
-  ˙¡–’”À: vy_dock_selftest --selftest }
+  –ó–∞–ø—É—Å–∫: vy_dock_selftest --selftest }
 
 program vy_dock_selftest;
 
@@ -42,51 +42,51 @@ procedure TestAccepts;
 begin
   Reset;
   DockApply(1, 0, 0);
-  Check(#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF' 1 '#$A6' 0', (DockShow = 1) and (DockInfo = 0),
+  Check('–ø—Ä–∏–π–Ω—è—Ç–æ 1 —ñ 0', (DockShow = 1) and (DockInfo = 0),
     Format('%d/%d', [DockShow, DockInfo]));
-  Check(#$CE#$D5#$CC#$D8' '#$D5' Layout '#$D7#$C9#$CD#$C9#$CB#$C1#$A4' '#$D0#$CF#$CB#$C1#$DA, not DockLayoutShow);
+  Check('–Ω—É–ª—å —É Layout –≤–∏–º–∏–∫–∞—î –ø–æ–∫–∞–∑', not DockLayoutShow);
 
   Reset;
   DockApply(0, 1, 1);
-  Check(#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF' 0 '#$A6' 1', (DockShow = 0) and (DockInfo = 1),
+  Check('–ø—Ä–∏–π–Ω—è—Ç–æ 0 —ñ 1', (DockShow = 0) and (DockInfo = 1),
     Format('%d/%d', [DockShow, DockInfo]));
-  Check(#$CE#$C5#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA' Layout '#$D7#$CD#$C9#$CB#$C1#$A4' '#$D0#$CF#$CB#$C1#$DA, DockLayoutShow);
+  Check('–Ω–µ–Ω—É–ª—å–æ–≤–∏–π Layout –≤–º–∏–∫–∞—î –ø–æ–∫–∞–∑', DockLayoutShow);
 end;
 
 procedure TestRejects;
 begin
-  { Ë…¬Œ¶ ⁄Œ¡ﬁ≈ŒŒ— Œ≈ Õ¡¿‘ÿ Õ¶Œ—‘… –œ‘œﬁŒ¶: À“¡›≈ Ã…€…‘… —À ¬’Ãœ, Œ¶÷
-    –œ”‘¡◊…‘… Œ≈¶”Œ’¿ﬁ…  “≈÷…Õ. }
+  { –•–∏–±–Ω—ñ –∑–Ω–∞—á–µ–Ω–Ω—è –Ω–µ –º–∞—é—Ç—å –º—ñ–Ω—è—Ç–∏ –ø–æ—Ç–æ—á–Ω—ñ: –∫—Ä–∞—â–µ –ª–∏—à–∏—Ç–∏ —è–∫ –±—É–ª–æ, –Ω—ñ–∂
+    –ø–æ—Å—Ç–∞–≤–∏—Ç–∏ –Ω–µ—ñ—Å–Ω—É—é—á–∏–π —Ä–µ–∂–∏–º. }
   Reset;
   DockApply(-1, -1, 1);
-  Check(#$D7#$A6#$C4#$27#$A4#$CD#$CE#$A6' '#$CE#$C5' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF,
+  Check('–≤—ñ–¥ º—î–º–Ω—ñ –Ω–µ –ø—Ä–∏–π–Ω—è—Ç–æ',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 
   Reset;
   DockApply(DockShowCount, DockInfoCount, 1);
-  Check(#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$CE#$C5' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF,
+  Check('–∑–∞ –º–µ–∂–µ—é –Ω–µ –ø—Ä–∏–π–Ω—è—Ç–æ',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 
   Reset;
   DockApply(100, 100, 1);
-  Check(#$C4#$C1#$CC#$C5#$CB#$CF' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$CE#$C5' '#$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF,
+  Check('–¥–∞–ª–µ–∫–æ –∑–∞ –º–µ–∂–µ—é –Ω–µ –ø—Ä–∏–π–Ω—è—Ç–æ',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 end;
 
 procedure TestLayoutAlwaysApplied;
 begin
-  { Layout ⁄¡”‘œ”œ◊’§‘ÿ”— ⁄¡◊÷ƒ…: ◊¶Œ Œ≈ Õ¡§ "»…¬Œœ«œ" ⁄Œ¡ﬁ≈ŒŒ—, Œ’Ãÿ -
-    √≈ ‘≈÷ Œ¡À¡⁄ ◊…ÕÀŒ’‘…. }
+  { Layout –∑–∞—Å—Ç–æ—Å–æ–≤—É—î—Ç—å—Å—è –∑–∞–≤–∂–¥–∏: –≤—ñ–Ω –Ω–µ –º–∞—î ¬´—Ö–∏–±–Ω–æ–≥–æ¬ª –∑–Ω–∞—á–µ–Ω–Ω—è, –Ω—É–ª—å ‚Äî
+    —Ü–µ —Ç–µ–∂ –Ω–∞–∫–∞–∑ –≤–∏–º–∫–Ω—É—Ç–∏. }
   Reset;
   DockApply(-1, -1, 0);
-  Check('Layout '#$C4#$A6#$A4' '#$CE#$C1#$D7#$A6#$D4#$D8' '#$CB#$CF#$CC#$C9' '#$A6#$CE#$DB#$A6' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF, not DockLayoutShow);
+  Check('Layout –¥—ñ—î –Ω–∞–≤—ñ—Ç—å –∫–æ–ª–∏ —ñ–Ω—à—ñ –≤—ñ–¥—Ö–∏–ª–µ–Ω–æ', not DockLayoutShow);
 
   Reset;
   DockApply(99, 99, 7);
-  Check(#$CE#$C5#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA' Layout '#$C4#$A6#$A4, DockLayoutShow);
+  Check('–Ω–µ–Ω—É–ª—å–æ–≤–∏–π Layout –¥—ñ—î', DockLayoutShow);
 end;
 
 var
@@ -104,17 +104,17 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_dock: '#$D3#$C1#$CD#$CF#$D4#$C5#$D3#$D4' DockApply');
+  WriteLn('vy_dock: —Å–∞–º–æ—Ç–µ—Å—Ç DockApply');
   TestAccepts;
   TestRejects;
   TestLayoutAlwaysApplied;
   WriteLn;
-  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$CE#$C5#$D7#$C4#$C1#$DE': %d', [Checks, Failures]));
+  WriteLn(Format('–ü–µ—Ä–µ–≤—ñ—Ä–æ–∫: %d, –Ω–µ–≤–¥–∞—á: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn(#$B4' '#$CE#$C5#$D7#$C4#$C1#$DE#$A6);
+    WriteLn('–Ñ –Ω–µ–≤–¥–∞—á—ñ');
     Halt(1);
   end;
-  WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF);
+  WriteLn('—É—Å—ñ –ø–µ—Ä–µ–≤—ñ—Ä–∫–∏ –ø—Ä–æ–π–¥–µ–Ω–æ');
   Halt(0);
 end.

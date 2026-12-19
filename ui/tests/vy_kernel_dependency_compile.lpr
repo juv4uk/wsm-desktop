@@ -14,7 +14,7 @@ uses
   vy_replay,
   vy_install_app,
   vy_editor,
-  kistochka_parser;   { редактор виклика╓ парсер напряму - без процесу }
+  kistochka_parser;   { я─п╣п╢п╟п╨я┌п╬я─ п╡п╦п╨п╩п╦п╨п╟я■ п©п╟я─я│п╣я─ п╫п╟п©я─я▐п╪я┐ Б─■ п╠п╣п╥ п©я─п╬я├п╣я│я┐ }
 
 begin
 end.

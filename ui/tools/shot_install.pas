@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  �Φ��� ���˦� ����������� ���Φ ��� ��������� �� ���Ԧ (ADR 0017): shot_install <�������>.
-  ����� ����� ���� � ����������� צ�Φ ���Φ Ц� ���������� ���� (vy_install_shell) � ����
-  PBM. ��Φ ��������� (SyntheticVerified �� ��ۦ ڦ vy_install_hw), �� �������� ���������,
-  � �� ����צ��� ������������: Φ���� �� ����� � ������, Φ���� �� ����, �Ҧ� PBM.
+  Знімки кроків інсталятора Вишні для перегляду на хості (ADR 0017): shot_install <каталог>.
+  Малює кожен крок у справжньому вікні Вишні під глобальним меню (vy_install_shell) і пише
+  PBM. Дані СИНТЕТИЧНІ (SyntheticVerified та інші зі vy_install_hw), це перегляд малювання,
+  а не перевірка встановлення: нічого не читає з машини, нічого не пише, крім PBM.
 }
 program shot_install;
 
@@ -28,21 +28,21 @@ begin
   E.ProfileVendor := 'Synthetic';
   E.ProfileModel := 'Machine';
   E.ProfileMatchesReport := Hw.ProfileMatchesReport;
-  E.ProfileMatchDetails := #$D3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$C4#$C1#$CE#$A6;
+  E.ProfileMatchDetails := 'синтетичні дані';
   E.TargetIdentityCaptured := Hw.SelectedDiskIndex >= 0;
   E.SelectedDiskIndex := Hw.SelectedDiskIndex;
   E.PlanPreviewAvailable := Hw.ProfileSlug <> '';
   E.PlanDigest := 'synthetic-plan-digest';
   E.JournalAvailable := True;
   E.ConsentStepIndex := 0;
-  E.ConsentStepPurpose := #$D3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$C9#$CA' '#$CB#$D2#$CF#$CB;
+  E.ConsentStepPurpose := 'синтетичний крок';
   E.ConsentStepDigest := 'synthetic-step-digest';
   E.ConfirmedCount := 1;
   E.KnownLimitationsCount := 1;
   E.NotAssessedCount := 1;
-  E.ConfirmedDetails := #$F3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$C4#$C1#$CE#$A6': '#$D0#$C5#$D2#$C5#$CC#$A6#$CB' PCI';
-  E.KnownLimitationsDetails := #$F3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$C4#$C1#$CE#$A6': '#$D0#$D2#$C9#$D3#$CB#$CF#$D2#$C5#$CE#$CE#$D1' '#$C7#$D2#$C1#$C6#$A6#$CB#$C9' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$CF;
-  E.NotAssessedDetails := #$F3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$C4#$C1#$CE#$A6': '#$D0#$D2#$C9#$DA#$D5#$D0#$C9#$CE#$C5#$CE#$CE#$D1' '#$D4#$C1' '#$C1#$D5#$C4#$A6#$CF;
+  E.ConfirmedDetails := 'Синтетичні дані: перелік PCI';
+  E.KnownLimitationsDetails := 'Синтетичні дані: прискорення графіки не перевірено';
+  E.NotAssessedDetails := 'Синтетичні дані: призупинення та аудіо';
 end;
 
 procedure Snap(const Name: string; const Hw: THwSnapshot; Step: TInstallerStep);
@@ -63,7 +63,7 @@ begin
   InstallerShellSetHardware(S, Hw);
   if not InstallerShellAttach(Wm, S, 1, Dmg) then
   begin
-    WriteLn(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C9#$D4#$C9' '#$A6#$CE#$D3#$D4#$C1#$CC#$D1#$D4#$CF#$D2' '#$C4#$CC#$D1' ', Name);
+    WriteLn('не вдалося підключити інсталятор для ', Name);
     Halt(1);
   end;
   S.State.Current := Step;
@@ -83,7 +83,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('shot_install <'#$CB#$C1#$D4#$C1#$CC#$CF#$C7'>');
+    WriteLn('shot_install <каталог>');
     Halt(2);
   end;
   OutDir := ParamStr(1);

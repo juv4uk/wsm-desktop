@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Append-only ������ �����˦� ���������Ԧ� ������ (#1255).
+  Append-only журнал викликів інструментів агента (#1255).
 
-  ����� �����æ� ������ - AuditAppend. ���� �������� ������Φ� ���Ʀ����æ�,
-  � �� ����������� ������. ���� צ����������� � O_APPEND, ����� ��������� 0600,
-  ����� ������ JSONL-����� ������Φ�դ���� ����� fsync �� ��Ц����� ����������.
-  ��������� � ��������� ��������� ���������� ���������� ��������� ��̦�.
+  Єдина операція запису — AuditAppend. Шлях належить системній конфігурації,
+  а не агентському запиту. Файл відкривається з O_APPEND, режим примусово 0600,
+  кожен повний JSONL-запис синхронізується через fsync до успішного повернення.
+  Аргументи й результат проходять рекурсивне маскування секретних полів.
 
-  ������ �������� �� ��� API �������, ��������, truncation, ��ͦ�� �� ���������.
-  �������� � ��̦���� ������� �������� GUI/�����ͦ, �� ������.
+  Модуль навмисно не має API читання, очищення, truncation, заміни чи вимкнення.
+  Перегляд і політика журналу належать GUI/системі, не агенту.
 }
 unit vy_audit;
 
@@ -29,10 +29,10 @@ type
     ResultJson: string;
   end;
 
-{ ����צ�Ѥ ��֦, �������� JSON � �������� ��Ц� � ����������� ��������� ��̦�. }
+{ Перевіряє межі, розбирає JSON і повертає копію з маскуванням секретних полів. }
 function AuditSanitizeJson(const Source: string; out Sanitized: string): string;
 
-{ ����� ���� JSONL-�����. �����Φ� ��������� �������: ����� � fsync ��Ц�Φ. }
+{ Додає один JSONL-запис. Порожній результат означає: запис і fsync успішні. }
 function AuditAppend(const Path: string; const Entry: TAuditEntry): string;
 
 implementation
@@ -150,21 +150,21 @@ begin
   Sanitized := '';
   Result := '';
   if not JsonBoundsOk(Source) then
-    Exit('JSON '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA', '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$C1#$C2#$CF' '#$D0#$C5#$D2#$C5#$D7#$C9#$DD#$D5#$A4' '#$CD#$C5#$D6#$D5' '#$D7#$CB#$CC#$C1#$C4#$C5#$CE#$CF#$D3#$D4#$A6);
+    Exit('JSON порожній, завеликий або перевищує межу вкладеності');
   Parsed := nil;
   Clean := nil;
   try
     try
       Parsed := GetJSON(Source);
       if Parsed = nil then
-        Exit('JSON '#$CE#$C5' '#$D2#$CF#$DA#$A6#$C2#$D2#$C1#$CE#$CF);
+        Exit('JSON не розібрано');
       Clean := SafeCopy(Parsed);
       Sanitized := Clean.AsJSON;
     except
       on E: Exception do
       begin
         Sanitized := '';
-        Exit('JSON '#$CE#$C5' '#$D0#$D2#$CF#$CA#$DB#$CF#$D7' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5': ' + E.Message);
+        Exit('JSON не пройшов перевірку: ' + E.Message);
       end;
     end;
   finally
@@ -195,26 +195,26 @@ var
 begin
   Result := '';
   if (Path = '') or (Length(Path) > 1024) then
-    Exit(#$CE#$C5#$D0#$D2#$C9#$D0#$D5#$D3#$D4#$C9#$CD#$C9#$CA' '#$DB#$CC#$D1#$C8' '#$D6#$D5#$D2#$CE#$C1#$CC#$D5);
+    Exit('неприпустимий шлях журналу');
   if not SafeIdentifier(Entry.Profile) then
-    Exit(#$CE#$C5#$D0#$D2#$C9#$D0#$D5#$D3#$D4#$C9#$CD#$C5' '#$A6#$CD#$27#$D1' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0);
+    Exit('неприпустиме ім’я профілю');
   if not SafeIdentifier(Entry.Tool) then
-    Exit(#$CE#$C5#$D0#$D2#$C9#$D0#$D5#$D3#$D4#$C9#$CD#$C5' '#$A6#$CD#$27#$D1' '#$A6#$CE#$D3#$D4#$D2#$D5#$CD#$C5#$CE#$D4#$C1);
+    Exit('неприпустиме ім’я інструмента');
 
   Result := AuditSanitizeJson(Entry.ArgumentsJson, SafeArgs);
   if Result <> '' then
-    Exit(#$C1#$D2#$C7#$D5#$CD#$C5#$CE#$D4#$C9': ' + Result);
+    Exit('аргументи: ' + Result);
   ResultData := nil;
   ArgsData := nil;
   RecordData := nil;
   try
     ArgsData := GetJSON(SafeArgs);
     if (ArgsData = nil) or (ArgsData.JSONType <> jtObject) then
-      Exit(#$C1#$D2#$C7#$D5#$CD#$C5#$CE#$D4#$C9' '#$A6#$CE#$D3#$D4#$D2#$D5#$CD#$C5#$CE#$D4#$C1' '#$CD#$C1#$C0#$D4#$D8' '#$C2#$D5#$D4#$C9' JSON-'#$CF#$C2#$27#$A4#$CB#$D4#$CF#$CD);
+      Exit('аргументи інструмента мають бути JSON-об’єктом');
 
     Result := AuditSanitizeJson(Entry.ResultJson, SafeResult);
     if Result <> '' then
-      Exit(#$D2#$C5#$DA#$D5#$CC#$D8#$D4#$C1#$D4': ' + Result);
+      Exit('результат: ' + Result);
     ResultData := GetJSON(SafeResult);
 
     RecordData := TJSONObject.Create;
@@ -233,32 +233,32 @@ begin
   end;
 
   if Length(Line) > AuditMaxLineBytes then
-    Exit(#$DA#$C1#$D0#$C9#$D3' '#$D6#$D5#$D2#$CE#$C1#$CC#$D5' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C9#$CA);
+    Exit('запис журналу завеликий');
 
   {$IFDEF UNIX}
   FD := fpOpen(PChar(Path), O_WRONLY or O_CREAT or O_APPEND or O_NOFOLLOW or O_NONBLOCK, &600);
   if FD < 0 then
-    Exit(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$C9' '#$D6#$D5#$D2#$CE#$C1#$CC' '#$C4#$CC#$D1' '#$C4#$CF#$D0#$C9#$D3#$D5#$D7#$C1#$CE#$CE#$D1);
+    Exit('не вдалося відкрити журнал для дописування');
   try
     if fpFStat(FD, Info) <> 0 then
-      Exit(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C9#$D4#$C9' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$C9#$CA' '#$C6#$C1#$CA#$CC' '#$D6#$D5#$D2#$CE#$C1#$CC#$D5);
+      Exit('не вдалося перевірити відкритий файл журналу');
     if not fpS_ISREG(Info.st_mode) then
-      Exit(#$D6#$D5#$D2#$CE#$C1#$CC' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$DA#$D7#$C9#$DE#$C1#$CA#$CE#$C9#$CD' '#$C6#$C1#$CA#$CC#$CF#$CD);
+      Exit('журнал має бути звичайним файлом');
     if (Info.st_mode and &777) <> &600 then
-      Exit(#$D0#$D2#$C1#$D7#$C1' '#$CE#$C1#$D1#$D7#$CE#$CF#$C7#$CF' '#$D6#$D5#$D2#$CE#$C1#$CC#$D5' '#$CD#$C1#$C0#$D4#$D8' '#$C2#$D5#$D4#$C9' '#$D2#$A6#$D7#$CE#$CF' 0600');
+      Exit('права наявного журналу мають бути рівно 0600');
     if fpFlock(FD, LOCK_EX) <> 0 then
-      Exit(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$DA#$C1#$C2#$CC#$CF#$CB#$D5#$D7#$C1#$D4#$C9' '#$D6#$D5#$D2#$CE#$C1#$CC' '#$C4#$CC#$D1' '#$C1#$D4#$CF#$CD#$C1#$D2#$CE#$CF#$C7#$CF' '#$C4#$CF#$D0#$C9#$D3#$D5#$D7#$C1#$CE#$CE#$D1);
+      Exit('не вдалося заблокувати журнал для атомарного дописування');
     try
       Offset := 0;
       while Offset < Length(Line) do
     begin
         Written := fpWrite(FD, @Line[Offset + 1], Length(Line) - Offset);
         if Written <= 0 then
-          Exit(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$CF#$D7#$CE#$A6#$D3#$D4#$C0' '#$C4#$CF#$D0#$C9#$D3#$C1#$D4#$C9' '#$DA#$C1#$D0#$C9#$D3' '#$D6#$D5#$D2#$CE#$C1#$CC#$D5);
+          Exit('не вдалося повністю дописати запис журналу');
         Inc(Offset, Written);
       end;
       if fpfsync(FD) <> 0 then
-        Exit('fsync '#$D6#$D5#$D2#$CE#$C1#$CC#$D5' '#$DA#$C1#$D7#$C5#$D2#$DB#$C9#$D7#$D3#$D1' '#$D0#$CF#$CD#$C9#$CC#$CB#$CF#$C0);
+        Exit('fsync журналу завершився помилкою');
     finally
       fpFlock(FD, LOCK_UN);
     end;
@@ -267,7 +267,7 @@ begin
   end;
   Result := '';
   {$ELSE}
-  Result := #$D6#$D5#$D2#$CE#$C1#$CC' '#$C1#$C7#$C5#$CE#$D4#$C1' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$CC#$C9#$DB#$C5' '#$D7' Unix-'#$D3#$C9#$D3#$D4#$C5#$CD#$A6;
+  Result := 'журнал агента доступний лише в Unix-системі';
   {$ENDIF}
 end;
 

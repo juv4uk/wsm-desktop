@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ �������� host-������ ����Ԧ� (#1654): �������� ���� � system.manifest, index.txt, narinfo � NAR
-  ��������� ����� � �������Ѥ � ������ צ���; ���������� ���� ���� צ������ � ��������.
+{ Самотест host-читача пакетів (#1654): справжня тека з system.manifest, index.txt, narinfo і NAR
+  проходить огляд і потрапляє в докази вікна; пошкоджена тека стає відмовою з причиною.
 
-  ������: vy_install_pkgs_host_selftest --selftest }
+  Запуск: vy_install_pkgs_host_selftest --selftest }
 
 program vy_install_pkgs_host_selftest;
 
@@ -65,7 +65,7 @@ begin
   RemoveDir(Dir);
 end;
 
-{ ����� ��� ���������: �ͦ�� ��צ�����, ����� ���� �� ��������. }
+{ Пакет без стиснення: вміст довільний, огляд його не розбирає. }
 procedure MakePkg(const Dir, Name, Body: string; out Id, InfoName: string);
 var
   Hex, Info: string;
@@ -75,7 +75,7 @@ begin
   WriteText(Dir + PathDelim + 'nar' + PathDelim + Id + '.nar', Body);
   Info := NarInfoRender('/bazar/' + Id, 'nar/' + Id + '.nar', 'none', Hex, Hex, Length(Body), Length(Body), []);
   if Info = '' then
-    raise Exception.Create('NarInfoRender '#$D7#$A6#$C4#$CD#$CF#$D7#$C9#$D7);
+    raise Exception.Create('NarInfoRender відмовив');
   InfoName := Copy(NarInfoHashNixBase32(Hex), 1, 32) + '.narinfo';
   WriteText(Dir + PathDelim + InfoName, Info);
 end;
@@ -106,22 +106,22 @@ var
   Ev: TInstallerEvidence;
 begin
   Dir := Work + PathDelim + 'good';
-  Check(#$C6#$A6#$CB#$D3#$D4#$D5#$D2#$C1' '#$CB#$C5#$DB#$D5' '#$D3#$D4#$D7#$CF#$D2#$C5#$CE#$C1, MakeCache(Dir, 1, IdA, IdB));
+  Check('фікстура кешу створена', MakeCache(Dir, 1, IdA, IdB));
   Hw := SyntheticVerified;
   InstallerHostBindPackages(Dir);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check(#$C4#$CF#$C2#$D2#$C1' '#$D4#$C5#$CB#$C1': '#$D0#$C1#$CB#$C5#$D4#$C9' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$A6, Ev.PackagesAvailable and (Ev.PackagesRefusal = ''), Ev.PackagesRefusal);
-  Check(#$C4#$CF#$C2#$D2#$C1' '#$D4#$C5#$CB#$C1': '#$CF#$C2#$C9#$C4#$D7#$C1' ID '#$D5' '#$D0#$CF#$CB#$C1#$DA#$A6, (Pos(IdA, Ev.PackagesSummary) > 0) and (Pos(IdB, Ev.PackagesSummary) > 0));
-  Check(#$C4#$CF#$C2#$D2#$C1' '#$D4#$C5#$CB#$C1': '#$D2#$CF#$DA#$CD#$A6#$D2#$C9' '#$DA' narinfo', (Pos(IdA + '  3 '#$EB#$A6#$E2, Ev.PackagesSummary) > 0) and
-    (Pos(IdB + '  5 '#$ED#$A6#$E2, Ev.PackagesSummary) > 0), Ev.PackagesSummary);
-  Check(#$C4#$CF#$C2#$D2#$C1' '#$D4#$C5#$CB#$C1': '#$CE#$CF#$CD#$C5#$D2' '#$D0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1' '#$DA' '#$CD#$C1#$CE#$C9#$C6#$C5#$D3#$D4#$C1, Pos(#$F0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1' 1:', Ev.PackagesSummary) = 1);
-  { ����� ����� ���� ���� ���: �ͦ�� Ц��� ������� ������ �� �����. }
+  Check('добра тека: пакети доступні', Ev.PackagesAvailable and (Ev.PackagesRefusal = ''), Ev.PackagesRefusal);
+  Check('добра тека: обидва ID у показі', (Pos(IdA, Ev.PackagesSummary) > 0) and (Pos(IdB, Ev.PackagesSummary) > 0));
+  Check('добра тека: розміри з narinfo', (Pos(IdA + '  3 КіБ', Ev.PackagesSummary) > 0) and
+    (Pos(IdB + '  5 МіБ', Ev.PackagesSummary) > 0), Ev.PackagesSummary);
+  Check('добра тека: номер покоління з манифеста', Pos('Покоління 1:', Ev.PackagesSummary) = 1);
+  { Читач читає теку один раз: зміна після першого запиту не видна. }
   DeleteFile(Dir + PathDelim + 'system.manifest');
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check(#$D4#$C5#$CB#$D5' '#$D0#$D2#$CF#$DE#$C9#$D4#$C1#$CE#$CF' '#$CF#$C4#$C9#$CE' '#$D2#$C1#$DA': '#$D7#$C9#$C4#$C1#$CC#$C5#$CE#$CE#$D1' '#$CD#$C1#$CE#$C9#$C6#$C5#$D3#$D4#$C1' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$D0#$CF#$CB#$C1#$DA, Ev.PackagesAvailable);
+  Check('теку прочитано один раз: видалення манифеста не змінює показ', Ev.PackagesAvailable);
   InstallerHostBindPackages(Dir);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CE#$D1' '#$DE#$C9#$D4#$C1#$A4' '#$D4#$C5#$CB#$D5' '#$DA#$CE#$CF#$D7#$D5' '#$CA' '#$C2#$C1#$DE#$C9#$D4#$D8' '#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA' '#$CD#$C1#$CE#$C9#$C6#$C5#$D3#$D4,
+  Check('повторне підключення читає теку знову й бачить відсутній манифест',
     (not Ev.PackagesAvailable) and (Pos('system.manifest', Ev.PackagesRefusal) > 0), Ev.PackagesRefusal);
 end;
 
@@ -134,15 +134,15 @@ begin
   Hw := SyntheticVerified;
   InstallerHostBindPackages(Work + PathDelim + 'nonexistent');
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check(#$CE#$C5#$CD#$C1' '#$D4#$C5#$CB#$C9': '#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$DA' '#$D0#$D2#$C9#$DE#$C9#$CE#$CF#$C0, (not Ev.PackagesAvailable) and (Ev.PackagesRefusal <> '') and
+  Check('нема теки: відмова з причиною', (not Ev.PackagesAvailable) and (Ev.PackagesRefusal <> '') and
     (Ev.PackagesSummary = ''));
 
   Dir := Work + PathDelim + 'garbage';
   MakeCache(Dir, 1, IdA, IdB);
-  WriteText(Dir + PathDelim + 'system.manifest', #$C3#$C5' '#$CE#$C5' '#$CD#$C1#$CE#$C9#$C6#$C5#$D3#$D4 + #10);
+  WriteText(Dir + PathDelim + 'system.manifest', 'це не манифест' + #10);
   InstallerHostBindPackages(Dir);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check(#$D3#$CD#$A6#$D4#$D4#$D1' '#$DA#$C1#$CD#$A6#$D3#$D4#$D8' '#$CD#$C1#$CE#$C9#$C6#$C5#$D3#$D4#$C1': '#$D7#$A6#$C4#$CD#$CF#$D7#$C1, (not Ev.PackagesAvailable) and (Pos('system.manifest', Ev.PackagesRefusal) > 0));
+  Check('сміття замість манифеста: відмова', (not Ev.PackagesAvailable) and (Pos('system.manifest', Ev.PackagesRefusal) > 0));
 
   Dir := Work + PathDelim + 'tampered';
   MakeCache(Dir, 1, IdA, IdB);
@@ -150,7 +150,7 @@ begin
   WriteText(Nar, StringOfChar('c', 5000000));
   InstallerHostBindPackages(Dir);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check(#$D0#$A6#$C4#$CD#$A6#$CE#$C5#$CE#$C9#$CA' NAR ('#$A6#$CE#$DB#$C9#$CA' '#$D7#$CD#$A6#$D3#$D4' '#$D4#$CF#$C7#$CF' '#$D3#$C1#$CD#$CF#$C7#$CF' '#$D2#$CF#$DA#$CD#$A6#$D2#$D5'): '#$D7#$A6#$C4#$CD#$CF#$D7#$C1', '#$D6#$CF#$C4#$CE#$CF#$C7#$CF' '#$D0#$C1#$CB#$C5#$D4#$C1' '#$D7' '#$D0#$CF#$CB#$C1#$DA#$A6,
+  Check('підмінений NAR (інший вміст того самого розміру): відмова, жодного пакета в показі',
     (not Ev.PackagesAvailable) and (Ev.PackagesSummary = '') and (Pos(IdB, Ev.PackagesRefusal) > 0), Ev.PackagesRefusal);
 
   Dir := Work + PathDelim + 'missing';
@@ -158,15 +158,15 @@ begin
   DeleteFile(Dir + PathDelim + 'nar' + PathDelim + IdA + '.nar');
   InstallerHostBindPackages(Dir);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check(#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA' NAR: '#$D7#$A6#$C4#$CD#$CF#$D7#$C1, (not Ev.PackagesAvailable) and (Pos(IdA, Ev.PackagesRefusal) > 0));
+  Check('відсутній NAR: відмова', (not Ev.PackagesAvailable) and (Pos(IdA, Ev.PackagesRefusal) > 0));
 
   Dir := Work + PathDelim + 'again';
   MakeCache(Dir, 1, IdA, IdB);
   InstallerHostBindPackages(Dir);
   InstallerHostBindPackages('');
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$D1' '#$D4#$C5#$CB#$C1' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C1#$A4' '#$CA' '#$CE#$C5' '#$D3#$CB#$C9#$C4#$C1#$A4' '#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A4,
-    Ev.PackagesAvailable and (Pos(#$F0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1' 1:', Ev.PackagesSummary) = 1), Ev.PackagesRefusal);
+  Check('порожня тека нічого не підключає й не скидає попереднє',
+    Ev.PackagesAvailable and (Pos('Покоління 1:', Ev.PackagesSummary) = 1), Ev.PackagesRefusal);
 end;
 
 begin

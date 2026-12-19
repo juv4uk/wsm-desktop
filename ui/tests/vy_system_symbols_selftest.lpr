@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ �������� ��������� Ц������� 32x32: ������Ҧ�, �����Ҧ���, �����Ӧ� � ��֦. }
+{ Самотест системних піктограм 32x32: геометрія, прозорість, інверсія й межі. }
 program vy_system_symbols_selftest;
 
 {$mode objfpc}{$H+}
@@ -10,9 +10,9 @@ uses
 
 const
   ExpectedNames: array[0..SystemSymbolCount - 1] of string = (
-    #$F3#$C9#$D3#$D4#$C5#$CD#$C1, #$E5#$CB#$D2#$C1#$CE, #$FA#$D7#$D5#$CB, #$ED#$C5#$D2#$C5#$D6#$C1, #$F6#$C9#$D7#$CC#$C5#$CE#$CE#$D1, #$F3#$C8#$CF#$D7#$C9#$DD#$C5,
-    #$EB#$CC#$C1#$D7#$A6#$C1#$D4#$D5#$D2#$C1, #$ED#$CF#$D7#$C1, #$E2#$C5#$DA#$D0#$C5#$CB#$C1, #$EF#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1, #$FE#$C1#$D3, #$EB#$CF#$D2#$C9#$D3#$D4#$D5#$D7#$C1#$DE#$A6,
-    #$ED#$C9#$DB#$C1, #$EE#$C1#$CC#$C1#$DB#$D4#$D5#$D7#$C1#$CE#$CE#$D1
+    'Система', 'Екран', 'Звук', 'Мережа', 'Живлення', 'Сховище',
+    'Клавіатура', 'Мова', 'Безпека', 'Оновлення', 'Час', 'Користувачі',
+    'Миша', 'Налаштування'
   );
 
 var
@@ -43,36 +43,36 @@ end;
 begin
   Failures := 0;
 
-  Check(SystemSymbolSize = 32, #$D2#$CF#$DA#$CD#$A6#$D2' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C9#$C8' '#$D0#$A6#$CB#$D4#$CF#$C7#$D2#$C1#$CD' 32x32');
-  Check(SystemSymbolCount = 14, #$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C9#$C8' '#$D0#$A6#$CB#$D4#$CF#$C7#$D2#$C1#$CD);
-  Check(SystemSymbolName(SystemComputer) = #$F3#$C9#$D3#$D4#$C5#$CD#$C1, #$CE#$C1#$DA#$D7#$C1' '#$22#$F3#$C9#$D3#$D4#$C5#$CD#$C1#$22);
-  Check(SystemSymbolName(SystemLanguage) = #$ED#$CF#$D7#$C1, #$CE#$C1#$DA#$D7#$C1' '#$22#$ED#$CF#$D7#$C1#$22);
-  Check(SystemSymbolName(SystemUsers) = #$EB#$CF#$D2#$C9#$D3#$D4#$D5#$D7#$C1#$DE#$A6, #$CE#$C1#$DA#$D7#$C1' '#$22#$EB#$CF#$D2#$C9#$D3#$D4#$D5#$D7#$C1#$DE#$A6#$22);
-  Check(SystemSymbolName(SystemSettings) = #$EE#$C1#$CC#$C1#$DB#$D4#$D5#$D7#$C1#$CE#$CE#$D1, #$CE#$C1#$DA#$D7#$C1' '#$22#$EE#$C1#$CC#$C1#$DB#$D4#$D5#$D7#$C1#$CE#$CE#$D1#$22);
-  Check(SystemSymbolName(-1) = '', #$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
-  Check(SystemSymbolName(SystemSymbolCount) = '', #$A6#$CE#$C4#$C5#$CB#$D3' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
-  Check(SystemSymbolInkCount(-1) = 0, #$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3);
+  Check(SystemSymbolSize = 32, 'розмір системних піктограм 32x32');
+  Check(SystemSymbolCount = 14, 'кількість системних піктограм');
+  Check(SystemSymbolName(SystemComputer) = 'Система', 'назва «Система»');
+  Check(SystemSymbolName(SystemLanguage) = 'Мова', 'назва «Мова»');
+  Check(SystemSymbolName(SystemUsers) = 'Користувачі', 'назва «Користувачі»');
+  Check(SystemSymbolName(SystemSettings) = 'Налаштування', 'назва «Налаштування»');
+  Check(SystemSymbolName(-1) = '', 'від''ємний індекс відхиляється');
+  Check(SystemSymbolName(SystemSymbolCount) = '', 'індекс за межею відхиляється');
+  Check(SystemSymbolInkCount(-1) = 0, 'лічильник відхиляє від''ємний індекс');
   Check(SystemSymbolInkCount(SystemSymbolCount) = 0,
-    #$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0);
+    'лічильник відхиляє індекс за межею');
 
   for I := 0 to SystemSymbolCount - 1 do
     Check(SystemSymbolName(I) = ExpectedNames[I],
-      #$D3#$D4#$C1#$CC#$C5' '#$A6#$CD''''#$D1' '#$D4#$C1' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$CF#$C7#$CF' '#$DA#$CE#$C1#$CB#$C1' ' + IntToStr(I));
+      'стале ім''я та індекс системного знака ' + IntToStr(I));
 
-  { ����� Ц�������� ������ ���������� � ����� ����� �������. }
+  { Кожна піктограма мусить малюватися в межах свого полотна. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
-    Check(SystemSymbolName(I) <> '', #$CB#$CF#$D6#$CE#$C1' '#$D0#$A6#$CB#$D4#$CF#$C7#$D2#$C1#$CD#$C1' '#$CD#$C1#$A4' '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$D5' '#$CE#$C1#$DA#$D7#$D5);
+    Check(SystemSymbolName(I) <> '', 'кожна піктограма має українську назву');
     Ink := SystemSymbolInkCount(I);
-    Check((Ink >= 24) and (Ink <= 500), #$D0#$A6#$CB#$D4#$CF#$C7#$D2#$C1#$CD#$C1' '#$CD#$C1#$A4' '#$D7#$C9#$D2#$C1#$DA#$CE#$D5' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$D0#$A6#$CB#$D3#$C5#$CC#$A6#$D7);
+    Check((Ink >= 24) and (Ink <= 500), 'піктограма має виразну кількість пікселів');
   end;
 
-  { ������� �� ������� ͦ����� ���� ��������� ��������� ���˦� ��� ����. }
+  { Каталог не повинен містити двох однакових растрових знаків або назв. }
   for I := 0 to SystemSymbolCount - 1 do
     for J := I + 1 to SystemSymbolCount - 1 do
     begin
       Check(SystemSymbolName(I) <> SystemSymbolName(J),
-        #$D5#$CE#$A6#$CB#$C1#$CC#$D8#$CE#$A6' '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$A6' '#$CE#$C1#$DA#$D7#$C9': ' + IntToStr(I) + ' / ' + IntToStr(J));
+        'унікальні українські назви: ' + IntToStr(I) + ' / ' + IntToStr(J));
       FrameInit(F, SystemSymbolSize, SystemSymbolSize);
       FrameInit(Other, SystemSymbolSize, SystemSymbolSize);
       DrawSystemSymbol(F, 0, 0, I, False);
@@ -83,11 +83,11 @@ begin
           if FrameGet(F, X, Y) <> FrameGet(Other, X, Y) then
             SameGlyph := False;
       Check(not SameGlyph,
-        #$D5#$CE#$A6#$CB#$C1#$CC#$D8#$CE#$A6' '#$D3#$C9#$CC#$D5#$C5#$D4#$C9': ' + SystemSymbolName(I) + ' / ' +
+        'унікальні силуети: ' + SystemSymbolName(I) + ' / ' +
         SystemSymbolName(J));
     end;
 
-  { �����Ҧ Ц���̦ �Ӧ� 14 ���˦� ���Ҧ����� צ������� Ц� ����. }
+  { Прозорі пікселі всіх 14 знаків зберігають візерунок під ними. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     FrameInit(F, SystemSymbolSize, SystemSymbolSize);
@@ -109,10 +109,10 @@ begin
           OverlaySafe := False;
       end;
     Check(OverlaySafe,
-      #$D0#$D2#$CF#$DA#$CF#$D2#$C9#$CA' '#$C6#$CF#$CE' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$D7#$CD#$A6#$D3#$D4' '#$D0#$A6#$C4' '#$DA#$CE#$C1#$CB#$CF#$CD': ' + SystemSymbolName(I));
+      'прозорий фон не змінює вміст під знаком: ' + SystemSymbolName(I));
   end;
 
-  { �������� ���������������� �� ������� �������� �� TFrame.Clip. }
+  { Часткове перемальовування не повинно виходити за TFrame.Clip. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     FrameInit(F, SystemSymbolSize, SystemSymbolSize);
@@ -139,16 +139,16 @@ begin
           ClipSafe := False;
       end;
     Check(ClipSafe,
-      #$CD#$C1#$CC#$C0#$D7#$C1#$CE#$CE#$D1' '#$D0#$CF#$D7#$C1#$D6#$C1#$A4' '#$CF#$C2#$CC#$C1#$D3#$D4#$D8' '#$DE#$C1#$D3#$D4#$CB#$CF#$D7#$CF#$C7#$CF' '#$CB#$C1#$C4#$D2#$D5': ' + SystemSymbolName(I));
+      'малювання поважає область часткового кадру: ' + SystemSymbolName(I));
   end;
 
-  { �������� ��� �� ������ ��� ������������ �ͦ��. }
+  { Прозорий кут не стирає вже намальований вміст. }
   FrameInit(F, 40, 40);
   FrameSet(F, 4, 4, True);
   DrawSystemSymbol(F, 4, 4, SystemComputer, False);
-  Check(FrameGet(F, 4, 4), #$D0#$D2#$CF#$DA#$CF#$D2#$C9#$CA' '#$D0#$A6#$CB#$D3#$C5#$CC#$D8' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$C6#$CF#$CE);
+  Check(FrameGet(F, 4, 4), 'прозорий піксель не змінює попередній фон');
 
-  { ����� Ц�������� ������� �������� ����Ц�������� ��������. }
+  { Кожна піктограма залишає прозорий однопіксельний периметр. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     FrameInit(F, 32, 32);
@@ -160,9 +160,9 @@ begin
     for Y := 1 to 30 do
       if FrameGet(F, 0, Y) or FrameGet(F, 31, Y) then
         Inc(BlackCount);
-    Check(BlackCount = 0, #$D0#$D2#$CF#$DA#$CF#$D2#$C9#$CA' '#$D0#$C5#$D2#$C9#$CD#$C5#$D4#$D2': ' + SystemSymbolName(I));
+    Check(BlackCount = 0, 'прозорий периметр: ' + SystemSymbolName(I));
   end;
-  { ������� 2x ��� ����� ����������� ����� ��Ǧ���� Ц����� ������ 2x2. }
+  { Масштаб 2× має точно повторювати кожен логічний піксель блоком 2×2. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     FrameInit(F, SystemSymbolSize, SystemSymbolSize);
@@ -177,10 +177,10 @@ begin
             if FrameGet(F, X, Y) <>
                FrameGetPhys(Scaled, X * 2 + DX, Y * 2 + DY) then
               ScaleExact := False;
-    Check(ScaleExact, #$CD#$C1#$D3#$DB#$D4#$C1#$C2' 2'#$78' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' '#$C6#$CF#$D2#$CD#$D5': ' + SystemSymbolName(I));
+    Check(ScaleExact, 'масштаб 2× зберігає форму: ' + SystemSymbolName(I));
   end;
 
-  { �����Ӧ� ������� ����� ������� ������ ���� ��� ���� ��������. }
+  { Інверсія кожного знака залишає чорним лише фон поза штрихами. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     FrameInit(F, 32, 32);
@@ -194,10 +194,10 @@ begin
         if FrameGet(F, X, Y) then
           Inc(BlackCount);
     Check(BlackCount = (32 * 32) - SystemSymbolInkCount(I),
-      #$A6#$CE#$D7#$C5#$D2#$D3#$A6#$D1' '#$C2#$C5#$DA' '#$DA#$C1#$CC#$C9#$D7#$CB#$C9' '#$D0#$D2#$CF#$DA#$CF#$D2#$CF#$C7#$CF' '#$C6#$CF#$CE#$D5': ' + SystemSymbolName(I));
+      'інверсія без заливки прозорого фону: ' + SystemSymbolName(I));
   end;
 
-  { ����� ���� �������� ��Ҧ������� � �Ӧ� �������� ��˦� �����. }
+  { Кожен знак коректно обрізається з усіх чотирьох боків кадру. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     Ink := SystemSymbolInkCount(I);
@@ -206,28 +206,28 @@ begin
     DrawSystemSymbol(F, -16, 0, I, False);
     BlackCount := CountFramePixels(F, 16, 32);
     Check((BlackCount > 0) and (BlackCount < Ink),
-      #$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CE#$D1' '#$DA#$CC#$A6#$D7#$C1': ' + SystemSymbolName(I));
+      'обрізання зліва: ' + SystemSymbolName(I));
 
     FrameInit(F, 16, 32);
     DrawSystemSymbol(F, 0, 0, I, False);
     BlackCount := CountFramePixels(F, 16, 32);
     Check((BlackCount > 0) and (BlackCount < Ink),
-      #$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CE#$D1' '#$D3#$D0#$D2#$C1#$D7#$C1': ' + SystemSymbolName(I));
+      'обрізання справа: ' + SystemSymbolName(I));
 
     FrameInit(F, 32, 16);
     DrawSystemSymbol(F, 0, -16, I, False);
     BlackCount := CountFramePixels(F, 32, 16);
     Check((BlackCount > 0) and (BlackCount < Ink),
-      #$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CE#$D1' '#$DA#$C7#$CF#$D2#$C9': ' + SystemSymbolName(I));
+      'обрізання згори: ' + SystemSymbolName(I));
 
     FrameInit(F, 32, 16);
     DrawSystemSymbol(F, 0, 0, I, False);
     BlackCount := CountFramePixels(F, 32, 16);
     Check((BlackCount > 0) and (BlackCount < Ink),
-      #$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CE#$D1' '#$DA#$CE#$C9#$DA#$D5': ' + SystemSymbolName(I));
+      'обрізання знизу: ' + SystemSymbolName(I));
   end;
 
-  { ��צ����� ���� �� ������� �ͦ������ ����. }
+  { Невідомий знак не повинен змінювати кадр. }
   FrameInit(F, 32, 32);
   DrawSystemSymbol(F, 0, 0, -1, False);
   BlackCount := 0;
@@ -235,11 +235,11 @@ begin
     for X := 0 to 31 do
       if FrameGet(F, X, Y) then
         Inc(BlackCount);
-  Check(BlackCount = 0, #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$CD#$C1#$CC#$C0#$A4);
+  Check(BlackCount = 0, 'невідомий індекс нічого не малює');
 
-  { ����צ��� ������� ���˦� � צ��� "������������" ����������� ����� �� ��� (PR #1344). }
-  WriteLn('vy_system_symbols selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7);
+  { Перевірки вставки знаків у вікно «Налаштування» повернуться разом із нею (PR #1344). }
+  WriteLn('vy_system_symbols selftest: ', Failures, ' збоїв');
   if Failures = 0 then
-    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF);
+    WriteLn('усі перевірки пройдено');
   Halt(Failures);
 end.

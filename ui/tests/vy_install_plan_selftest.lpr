@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ �������� vy_install_plan: �� ���� � æ��� ������, � �� ���Ħ���.
+{ Самотест vy_install_plan: чи шлях є цілим диском, а не розділом.
 
-  �� ����¦���� ����� �������: ���� ���Ħ� �������� �� æ��� ����,
-  ���������� ڦ��� ������� ���Ħ̦� ����� �� ��Ӧ�Φ�� ���������.
+  Це запобіжник перед записом: якщо розділ прийняти за цілий диск,
+  інсталятор зітре таблицю розділів разом із сусідніми системами.
 
-  ������: vy_install_plan_selftest --selftest }
+  Запуск: vy_install_plan_selftest --selftest }
 
 program vy_install_plan_selftest;
 
@@ -32,39 +32,39 @@ end;
 
 procedure TestWholeDisks;
 begin
-  Check('sda '#$C3#$C5' '#$C3#$A6#$CC#$C9#$CA' '#$C4#$C9#$D3#$CB, InstallerPlanWholeDevice('/dev/sda'));
-  Check('sdz '#$C3#$C5' '#$C3#$A6#$CC#$C9#$CA' '#$C4#$C9#$D3#$CB, InstallerPlanWholeDevice('/dev/sdz'));
-  Check('vda '#$C3#$C5' '#$C3#$A6#$CC#$C9#$CA' '#$C4#$C9#$D3#$CB, InstallerPlanWholeDevice('/dev/vda'));
-  Check('hdb '#$C3#$C5' '#$C3#$A6#$CC#$C9#$CA' '#$C4#$C9#$D3#$CB, InstallerPlanWholeDevice('/dev/hdb'));
-  Check('nvme0n1 '#$C3#$C5' '#$C3#$A6#$CC#$C9#$CA' '#$C4#$C9#$D3#$CB, InstallerPlanWholeDevice('/dev/nvme0n1'));
+  Check('sda це цілий диск', InstallerPlanWholeDevice('/dev/sda'));
+  Check('sdz це цілий диск', InstallerPlanWholeDevice('/dev/sdz'));
+  Check('vda це цілий диск', InstallerPlanWholeDevice('/dev/vda'));
+  Check('hdb це цілий диск', InstallerPlanWholeDevice('/dev/hdb'));
+  Check('nvme0n1 це цілий диск', InstallerPlanWholeDevice('/dev/nvme0n1'));
 end;
 
 procedure TestPartitions;
 begin
-  { ���Ħ� - �� æ��. ���� ��� æ�� ������� �������. }
-  Check('sda1 '#$C3#$C5' '#$D2#$CF#$DA#$C4#$A6#$CC, not InstallerPlanWholeDevice('/dev/sda1'));
-  Check('sda12 '#$C3#$C5' '#$D2#$CF#$DA#$C4#$A6#$CC, not InstallerPlanWholeDevice('/dev/sda12'));
-  Check('nvme0n1p1 '#$C3#$C5' '#$D2#$CF#$DA#$C4#$A6#$CC, not InstallerPlanWholeDevice('/dev/nvme0n1p1'));
-  Check('nvme0n1p12 '#$C3#$C5' '#$D2#$CF#$DA#$C4#$A6#$CC, not InstallerPlanWholeDevice('/dev/nvme0n1p12'));
-  Check('vda3 '#$C3#$C5' '#$D2#$CF#$DA#$C4#$A6#$CC, not InstallerPlanWholeDevice('/dev/vda3'));
+  { Розділ — не ціль. Саме тут ціна помилки найвища. }
+  Check('sda1 це розділ', not InstallerPlanWholeDevice('/dev/sda1'));
+  Check('sda12 це розділ', not InstallerPlanWholeDevice('/dev/sda12'));
+  Check('nvme0n1p1 це розділ', not InstallerPlanWholeDevice('/dev/nvme0n1p1'));
+  Check('nvme0n1p12 це розділ', not InstallerPlanWholeDevice('/dev/nvme0n1p12'));
+  Check('vda3 це розділ', not InstallerPlanWholeDevice('/dev/vda3'));
 end;
 
 procedure TestNotBlockDevice;
 begin
-  Check('loop0 '#$CE#$C5' '#$C4#$C9#$D3#$CB, not InstallerPlanWholeDevice('/dev/loop0'));
-  Check('mapper '#$CE#$C5' '#$C4#$C9#$D3#$CB, not InstallerPlanWholeDevice('/dev/mapper/vg-root'));
-  Check('sr0 '#$CE#$C5' '#$C4#$C9#$D3#$CB, not InstallerPlanWholeDevice('/dev/sr0'));
+  Check('loop0 не диск', not InstallerPlanWholeDevice('/dev/loop0'));
+  Check('mapper не диск', not InstallerPlanWholeDevice('/dev/mapper/vg-root'));
+  Check('sr0 не диск', not InstallerPlanWholeDevice('/dev/sr0'));
 end;
 
 procedure TestBrokenPaths;
 begin
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$DB#$CC#$D1#$C8, not InstallerPlanWholeDevice(''));
-  Check(#$C2#$C5#$DA' /dev/', not InstallerPlanWholeDevice('sda'));
-  Check(#$CC#$C9#$DB#$C5' /dev/', not InstallerPlanWholeDevice('/dev/'));
-  Check(#$D7#$A6#$C4#$CE#$CF#$D3#$CE#$C9#$CA' '#$DB#$CC#$D1#$C8, not InstallerPlanWholeDevice('./dev/sda'));
-  Check(#$C3#$C9#$C6#$D2#$C1' '#$DA#$C1#$CD#$A6#$D3#$D4#$D8' '#$CC#$A6#$D4#$C5#$D2#$C9, not InstallerPlanWholeDevice('/dev/sd1'));
-  Check(#$D7#$C5#$CC#$C9#$CB#$C1' '#$CC#$A6#$D4#$C5#$D2#$C1, not InstallerPlanWholeDevice('/dev/sdA'));
-  Check(#$DA#$C1#$CA#$D7#$C9#$CA' '#$D3#$D5#$C6#$A6#$CB#$D3, not InstallerPlanWholeDevice('/dev/sdaX'));
+  Check('порожній шлях', not InstallerPlanWholeDevice(''));
+  Check('без /dev/', not InstallerPlanWholeDevice('sda'));
+  Check('лише /dev/', not InstallerPlanWholeDevice('/dev/'));
+  Check('відносний шлях', not InstallerPlanWholeDevice('./dev/sda'));
+  Check('цифра замість літери', not InstallerPlanWholeDevice('/dev/sd1'));
+  Check('велика літера', not InstallerPlanWholeDevice('/dev/sdA'));
+  Check('зайвий суфікс', not InstallerPlanWholeDevice('/dev/sdaX'));
 end;
 
 var
@@ -85,96 +85,96 @@ begin
   Hw.Disks[0].HoldsKnown := True;
   Hw.Disks[0].HoldsRunning := False;
 
-  { ����� ����¦���� ������: ����� �� ��� ���������� ���� ��̦. }
+  { Кожен запобіжник окремо: жоден не має пропустити план далі. }
   Err := InstallerPlanPreview(Hw, -1, Summary, Digest);
-  Check(#$C2#$C5#$DA' '#$C4#$C9#$D3#$CB#$C1' '#$D0#$CC#$C1#$CE#$D5' '#$CE#$C5#$CD#$C1#$A4, Err = #$C4#$C9#$D3#$CB' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF, Err);
-  Check(#$A6' '#$DA#$D7#$C5#$C4#$C5#$CE#$CE#$D1' '#$D0#$CF#$D2#$CF#$D6#$CE#$A4, Summary = '');
+  Check('без диска плану немає', Err = 'диск не обрано', Err);
+  Check('і зведення порожнє', Summary = '');
   Err := InstallerPlanPreview(Hw, 5, Summary, Digest);
-  Check(#$A6#$CE#$C4#$C5#$CB#$D3' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF, Err = #$C4#$C9#$D3#$CB' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF, Err);
+  Check('індекс за межею відхилено', Err = 'диск не обрано', Err);
 
   Hw.Disks[0].Name := '/dev/nvme0n1p1';
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check(#$D2#$CF#$DA#$C4#$A6#$CC' '#$CE#$C5' '#$A4' '#$C3#$A6#$CC#$C9#$CD' '#$D0#$D2#$C9#$D3#$D4#$D2#$CF#$A4#$CD, Pos(#$CE#$C5' '#$A4' '#$C3#$A6#$CC#$C9#$CD, Err) > 0, Err);
+  Check('розділ не є цілим пристроєм', Pos('не є цілим', Err) > 0, Err);
   Hw.Disks[0].Name := '/dev/nvme0n1';
 
   Hw.Firmware := 'coreboot';
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$C1, Pos(#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C1' '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1, Err) > 0, Err);
+  Check('невідома прошивка відхилена', Pos('прошивка невідома', Err) > 0, Err);
   Hw.Firmware := 'uefi';
 
   Hw.Disks[0].HoldsKnown := False;
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$CF', '#$DD#$CF' '#$CE#$C1' '#$C4#$C9#$D3#$CB#$D5' '#$2D' '#$D0#$CC#$C1#$CE#$D5' '#$CE#$C5#$CD#$C1#$A4, Pos(#$CE#$C5' '#$D7#$A6#$C4#$CF#$CD#$CF, Err) > 0, Err);
+  Check('невідомо, що на диску — плану немає', Pos('не відомо', Err) > 0, Err);
   Hw.Disks[0].HoldsKnown := True;
 
   Hw.Disks[0].HoldsRunning := True;
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check(#$C4#$C9#$D3#$CB' '#$A6#$DA' '#$D2#$CF#$C2#$CF#$DE#$CF#$C0' '#$D3#$C9#$D3#$D4#$C5#$CD#$CF#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF, Pos(#$D4#$D2#$C9#$CD#$C1#$A4' '#$D3#$C9#$D3#$D4#$C5#$CD#$D5, Err) > 0, Err);
+  Check('диск із робочою системою відхилено', Pos('тримає систему', Err) > 0, Err);
   Hw.Disks[0].HoldsRunning := False;
 
   Hw.Disks[0].SizeBytes := Int64(1) * 1024 * 1024 * 1024;
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check(#$DA#$C1#$CD#$C1#$CC#$C9#$CA' '#$C4#$C9#$D3#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF, Pos(#$DA#$C1#$CD#$C1#$CC#$C9#$CA, Err) > 0, Err);
+  Check('замалий диск відхилено', Pos('замалий', Err) > 0, Err);
   Hw.Disks[0].SizeBytes := Int64(512) * 1024 * 1024 * 1024;
 
-  { ��������� ���� ��� �������Φ �������� � צ������. }
+  { Придатний диск дає непорожні зведення й відбиток. }
   Err := InstallerPlanPreview(Hw, 0, OkSummary, OkDigest);
-  Check(#$D0#$D2#$C9#$C4#$C1#$D4#$CE#$C9#$CA' '#$C4#$C9#$D3#$CB' '#$C4#$C1#$A4' '#$D0#$CC#$C1#$CE, Err = '', Err);
-  Check(#$DA#$D7#$C5#$C4#$C5#$CE#$CE#$D1' '#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A4, OkSummary <> '');
-  Check(#$D7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA, OkDigest <> '');
+  Check('придатний диск дає план', Err = '', Err);
+  Check('зведення непорожнє', OkSummary <> '');
+  Check('відбиток непорожній', OkDigest <> '');
 
-  { ��� ����� ���� - ��� ����� צ������. }
+  { Той самий диск — той самий відбиток. }
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check(#$D7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$D3#$D4#$C1#$C2#$A6#$CC#$D8#$CE#$C9#$CA, Digest = OkDigest, Digest + ' / ' + OkDigest);
+  Check('відбиток стабільний', Digest = OkDigest, Digest + ' / ' + OkDigest);
 end;
 
 procedure TestWholeDevice;
 begin
-  { �̦ ������ϧ - ��������� �����. }
-  Check('/dev/sda '#$2D' '#$C3#$A6#$CC#$C9#$CA, InstallerPlanWholeDevice('/dev/sda'));
-  Check('/dev/vda '#$2D' '#$C3#$A6#$CC#$C9#$CA, InstallerPlanWholeDevice('/dev/vda'));
-  Check('/dev/hdb '#$2D' '#$C3#$A6#$CC#$C9#$CA, InstallerPlanWholeDevice('/dev/hdb'));
-  Check('/dev/nvme0n1 '#$2D' '#$C3#$A6#$CC#$C9#$CA, InstallerPlanWholeDevice('/dev/nvme0n1'));
-  Check('/dev/mmcblk0 '#$2D' '#$C3#$A6#$CC#$C9#$CA, InstallerPlanWholeDevice('/dev/mmcblk0'));
+  { Цілі пристрої — планувати можна. }
+  Check('/dev/sda — цілий', InstallerPlanWholeDevice('/dev/sda'));
+  Check('/dev/vda — цілий', InstallerPlanWholeDevice('/dev/vda'));
+  Check('/dev/hdb — цілий', InstallerPlanWholeDevice('/dev/hdb'));
+  Check('/dev/nvme0n1 — цілий', InstallerPlanWholeDevice('/dev/nvme0n1'));
+  Check('/dev/mmcblk0 — цілий', InstallerPlanWholeDevice('/dev/mmcblk0'));
 
-  { ���Ħ�� � ������ - Φ. ���� �� �� ��� צ������������ sda1 �� ����. }
-  Check('/dev/sda1 '#$2D' '#$D2#$CF#$DA#$C4#$A6#$CC, not InstallerPlanWholeDevice('/dev/sda1'));
-  Check('/dev/nvme0n1p1 '#$2D' '#$D2#$CF#$DA#$C4#$A6#$CC,
+  { Розділи й образи — ні. Саме це не дає відформатувати sda1 як диск. }
+  Check('/dev/sda1 — розділ', not InstallerPlanWholeDevice('/dev/sda1'));
+  Check('/dev/nvme0n1p1 — розділ',
     not InstallerPlanWholeDevice('/dev/nvme0n1p1'));
-  Check('/dev/mmcblk0p1 '#$2D' '#$D2#$CF#$DA#$C4#$A6#$CC,
+  Check('/dev/mmcblk0p1 — розділ',
     not InstallerPlanWholeDevice('/dev/mmcblk0p1'));
-  Check('/dev/loop0 '#$2D' '#$CF#$C2#$D2#$C1#$DA, not InstallerPlanWholeDevice('/dev/loop0'));
-  Check('/dev/nvme0 '#$2D' '#$C2#$C5#$DA' n', not InstallerPlanWholeDevice('/dev/nvme0'));
+  Check('/dev/loop0 — образ', not InstallerPlanWholeDevice('/dev/loop0'));
+  Check('/dev/nvme0 — без n', not InstallerPlanWholeDevice('/dev/nvme0'));
 
-  { �ͦ��� �� ��� ������� ������. }
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$DB#$CC#$D1#$C8, not InstallerPlanWholeDevice(''));
-  Check(#$C2#$C5#$DA' /dev/', not InstallerPlanWholeDevice('sda'));
-  Check(#$CC#$C9#$DB#$C5' /dev/', not InstallerPlanWholeDevice('/dev/'));
-  Check('/dev/sd '#$2D' '#$DA#$C1#$CB#$CF#$D2#$CF#$D4#$CB#$C9#$CA, not InstallerPlanWholeDevice('/dev/sd'));
-  Check('/dev/sd1 '#$2D' '#$C3#$C9#$C6#$D2#$C1, not InstallerPlanWholeDevice('/dev/sd1'));
+  { Сміття не має ставати диском. }
+  Check('порожній шлях', not InstallerPlanWholeDevice(''));
+  Check('без /dev/', not InstallerPlanWholeDevice('sda'));
+  Check('лише /dev/', not InstallerPlanWholeDevice('/dev/'));
+  Check('/dev/sd — закороткий', not InstallerPlanWholeDevice('/dev/sd'));
+  Check('/dev/sd1 — цифра', not InstallerPlanWholeDevice('/dev/sd1'));
 end;
 
 procedure TestFnv1a64;
 begin
-  { ����̦����Φ ������� FNV-1a 64: �����Φ� �����, 'a', 'abc'. }
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB, Fnv1a64Text('') = 'fnv1a64:cbf29ce484222325',
+  { Опубліковані вектори FNV-1a 64: порожній рядок, 'a', 'abc'. }
+  Check('порожній рядок', Fnv1a64Text('') = 'fnv1a64:cbf29ce484222325',
     Fnv1a64Text(''));
-  Check(#$D2#$D1#$C4#$CF#$CB' a', Fnv1a64Text('a') = 'fnv1a64:af63dc4c8601ec8c',
+  Check('рядок a', Fnv1a64Text('a') = 'fnv1a64:af63dc4c8601ec8c',
     Fnv1a64Text('a'));
-  Check(#$D2#$D1#$C4#$CF#$CB' abc', Fnv1a64Text('abc') = 'fnv1a64:e71fa2190541574b',
+  Check('рядок abc', Fnv1a64Text('abc') = 'fnv1a64:e71fa2190541574b',
     Fnv1a64Text('abc'));
-  { �������� ���դ���� ���������: '�����' � UTF-8 �� 10 ���Ԧ�. }
-  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1, Fnv1a64Text(#$F7#$A6#$CB#$CE#$CF) = 'fnv1a64:74b6204e2075922f',
-    Fnv1a64Text(#$F7#$A6#$CB#$CE#$CF));
+  { Кирилиця хешується побайтово: 'Вікно' у UTF-8 це 10 байтів. }
+  Check('кирилиця', Fnv1a64Text('Вікно') = 'fnv1a64:74b6204e2075922f',
+    Fnv1a64Text('Вікно'));
 
-  { ������ ������: ���Ʀ�� � Ҧ��� 16 hex-�����̦�. }
-  Check(#$D0#$D2#$C5#$C6#$A6#$CB#$D3, Pos('fnv1a64:', Fnv1a64Text('x')) = 1, Fnv1a64Text('x'));
-  Check(#$C4#$CF#$D7#$D6#$C9#$CE#$C1' 24', Length(Fnv1a64Text('x')) = 24,
+  { Формат сталий: префікс і рівно 16 hex-символів. }
+  Check('префікс', Pos('fnv1a64:', Fnv1a64Text('x')) = 1, Fnv1a64Text('x'));
+  Check('довжина 24', Length(Fnv1a64Text('x')) = 24,
     IntToStr(Length(Fnv1a64Text('x'))));
 
-  { ��Φ ����� ����� Ҧ�Φ צ������. }
-  Check(#$D2#$A6#$DA#$CE#$A6' '#$D7#$C8#$CF#$C4#$C9' '#$D2#$A6#$DA#$CE#$D1#$D4#$D8#$D3#$D1, Fnv1a64Text('a') <> Fnv1a64Text('b'));
-  Check(#$D0#$CF#$D2#$D1#$C4#$CF#$CB' '#$D7#$C1#$D6#$CC#$C9#$D7#$C9#$CA, Fnv1a64Text('ab') <> Fnv1a64Text('ba'));
+  { Різні входи дають різні відбитки. }
+  Check('різні входи різняться', Fnv1a64Text('a') <> Fnv1a64Text('b'));
+  Check('порядок важливий', Fnv1a64Text('ab') <> Fnv1a64Text('ba'));
 end;
 
 begin
@@ -188,7 +188,7 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_install_plan: '#$D3#$C1#$CD#$CF#$D4#$C5#$D3#$D4);
+  WriteLn('vy_install_plan: самотест');
   TestWholeDisks;
   TestPreview;
   TestWholeDevice;
@@ -197,12 +197,12 @@ begin
   TestNotBlockDevice;
   TestBrokenPaths;
   WriteLn;
-  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$CE#$C5#$D7#$C4#$C1#$DE': %d', [Checks, Failures]));
+  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn(#$B4' '#$CE#$C5#$D7#$C4#$C1#$DE#$A6);
+    WriteLn('Є невдачі');
     Halt(1);
   end;
-  WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF);
+  WriteLn('усі перевірки пройдено');
   Halt(0);
 end.

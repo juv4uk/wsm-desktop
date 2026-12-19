@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  ��������� ����� � ���������� Linux /dev/fb0 (צ�� M4b � M1, #948).
+  Виведення кадру у фреймбуфер Linux /dev/fb0 (віхи M4b і M1, #948).
 
-  ����� ������� (�������� �������, �������, ��������� � ���'���) ������ �
-  ����צ�Ѥ���� �� ����-�˦� �����ͦ. ���� ������ � ������Ϥ� �������� צ� Linux.
+  Чиста частина (упаковка кольору, масштаб, малювання в пам'ять) працює й
+  перевіряється на будь-якій системі. Лише робота з пристроєм залежить від Linux.
 
-  ���� 1 ¦� �¦���դ���� � æ�� ����� ��ڦ� (��� ������������) �
-  �����դ����; ����� ������ ����������� �����. ������ Ц����� ����� ����
-  �������� ���, ¦��� �������� ����: �� �� �ͦ��� ������ ������, ����
-  ������� (��� ���� ��Ҧ���� ��� ��������ϧ ���� צ���).
+  Кадр 1 біт збільшується в ціле число разів (без згладжування) і
+  центрується; решта екрана заливається фоном. Чорний піксель кадру стає
+  кольором ІНК, білий кольором ПАПІР: це не змінює самого буфера, лише
+  подання (так само вирішено для кольорової пари вікна).
 }
 unit vy_fb;
 
@@ -21,11 +21,11 @@ uses
 
 type
   TFbInfo = record
-    Width, Height, Bpp, Stride: LongInt;  { Stride � ������ }
+    Width, Height, Bpp, Stride: LongInt;  { Stride в байтах }
     RedOff, RedLen, GreenOff, GreenLen, BlueOff, BlueLen: LongInt;
   end;
 
-{ ������� �������. }
+{ Кольори подання. }
 const
   { Linux fb.h UAPI: only this packed RGB format is written directly. }
   FbTypePackedPixels = 0;
@@ -40,11 +40,11 @@ const
   PaperR = $F2; PaperG = $F0; PaperB = $E6;
   MarginR = $28; MarginG = $30; MarginB = $40;
 
-{ ����צ�Ѥ ������ � ��������� ���ͦ� ������ ��� �������� fbdev-������. }
+{ Перевіряє формат і безпечний розмір буфера для заданого fbdev-режиму. }
 { Accept only raw packed truecolor RGB without an alpha plane. }
 function FbModeSupported(AType, ATypeAux, AVisual, TransparencyLength: LongWord): Boolean;
 function FbBufferSize(const I: TFbInfo; out RequiredBytes: QWord): Boolean;
-{ ��������� ����צ�Ѥ, �� ������� ��צ����� ������Φ� ����� צ������'�Ԧ. }
+{ Додатково перевіряє, що драйвер повідомив достатній обсяг відеопам'яті. }
 function FbMemoryFits(const I: TFbInfo; AvailableBytes: QWord;
   out RequiredBytes: QWord): Boolean;
 { Validates virtual geometry against visible mode, line_length and smem_len. }
@@ -55,9 +55,9 @@ function FbMappedBufferValid(const I: TFbInfo; MappedBytes, StagingBytes: QWord;
   out RequiredBytes: QWord): Boolean;
 
 function PackRgb(const I: TFbInfo; R, G, B: Byte): QWord;
-{ ��� �¦�������, �� �ͦ�դ ����. False, ���� ����� ������ �� ����. }
+{ Ціле збільшення, що вміщує кадр. False, якщо екран менший за кадр. }
 function FbScale(const I: TFbInfo; const F: TFrame; out Scale, OffX, OffY: LongInt): Boolean;
-{ ����� ���� � ���'��� ���ͦ��� Stride*Height. ������դ 16, 24, 32 ¦��. }
+{ Малює кадр у пам'ять розміром Stride*Height. Підтримує 16, 24, 32 біти. }
 function RenderToBuffer(const I: TFbInfo; const F: TFrame; Buf: PByte): Boolean;
 { Decode packed little-endian RGB scanout into a bounded 1-bit frame (pure memory operation). }
 function FbCaptureToFrame(const I: TFbInfo; Source: PByte; SourceBytes: QWord;
@@ -67,25 +67,25 @@ function FbCaptureReadOnly(const Path: string; MaxWidth, MaxHeight: LongInt;
   Threshold: Byte; out F: TFrame): string;
 
 type
-  { ���� צ�������� ��������. ���� �ͦ��� ���� ��� ������ (�������� mmap), ����� �� ���� �������. }
+  { Стан відкритого пристрою. Поля змінює лише цей модуль (контракт mmap), решта їх лише передає. }
   TFbDev = record
     Fd, Tty: LongInt;
     Info: TFbInfo;
     Map: Pointer;
     Mem: array of Byte;
     MappedBytes: QWord;
-    Prev: array of Byte;   { ¦�� �����, ���������� �������� ����: ���������������� ���� �ͦ��Φ ����� }
+    Prev: array of Byte;   { біти кадру, показаного минулого разу: перемальовуються лише змінені рядки }
     PrevW, PrevH: LongInt;
     IsOpen: Boolean;
   end;
 
-{ ��������� �����Ҧ�, ������ ���Ʀ���� ����� �����̦. '' ��� ����� �������. }
+{ Відкриває пристрій, вмикає графічний режим консолі. '' або текст помилки. }
 function FbOpen(const Path: string; var D: TFbDev): string;
-{ ����� ���� � ���'��� ��������. }
+{ Малює кадр у пам'ять пристрою. }
 function FbShow(var D: TFbDev; const F: TFrame): string;
 procedure FbClose(var D: TFbDev);
 
-{ �����դ ���� � ������ ����. HoldSeconds = 0 ������� "���� �� ��������". }
+{ Показує кадр і тримає його. HoldSeconds = 0 означає «поки не зупинять». }
 function ShowOnFramebuffer(const F: TFrame; const Dev: string; HoldSeconds: LongInt): string;
 
 implementation
@@ -308,14 +308,14 @@ begin
   Ink := PackRgb(I, InkR, InkG, InkB);
   Paper := PackRgb(I, PaperR, PaperG, PaperB);
   Margin := PackRgb(I, MarginR, MarginG, MarginB);
-  { ���� ��� ������ }
+  { поле над кадром }
   if OffY > 0 then
   begin
     RenderRow(I, F, -1, Scale, OffX, Buf, Ink, Paper, Margin);
     for Y := 1 to OffY - 1 do
       Move(Buf^, (Buf + Y * I.Stride)^, I.Stride);
   end;
-  { ����: ����� ����� ��������� ���� ��� � ��Ц������ Scale-1 ��ڦ� }
+  { кадр: кожен рядок малюється один раз і копіюється Scale-1 разів }
   for FY := 0 to F.Height - 1 do
   begin
     Y := OffY + FY * Scale;
@@ -323,7 +323,7 @@ begin
     for K := 1 to Scale - 1 do
       Move((Buf + Y * I.Stride)^, (Buf + (Y + K) * I.Stride)^, I.Stride);
   end;
-  { ���� Ц� ������ }
+  { поле під кадром }
   if OffY + F.Height * Scale < I.Height then
   begin
     Y := OffY + F.Height * Scale;
@@ -467,13 +467,13 @@ begin
 
   D.Fd := fpOpen(Path, O_RDWR);
   if D.Fd < 0 then
-    Exit(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$C9' ' + Path + ' ('#$CB#$CF#$C4' ' + IntToStr(fpGetErrno) + ')');
+    Exit('не вдалося відкрити ' + Path + ' (код ' + IntToStr(fpGetErrno) + ')');
   if (fpIoctl(D.Fd, FBIOGET_VSCREENINFO, @V) <> 0) or
      (fpIoctl(D.Fd, FBIOGET_FSCREENINFO, @X) <> 0) then
   begin
     fpClose(D.Fd);
     D.Fd := -1;
-    Exit('ioctl '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5' '#$D7#$C4#$C1#$D7#$D3#$D1);
+    Exit('ioctl фреймбуфера не вдався');
   end;
 
   { Storage type and visual encoding are separate fbdev ABI fields.
@@ -482,7 +482,7 @@ begin
   begin
     fpClose(D.Fd);
     D.Fd := -1;
-    Exit(#$D4#$C9#$D0' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$CE#$CE#$D1' '#$C1#$C2#$CF' '#$D7#$A6#$DA#$D5#$C1#$CC#$D8#$CE#$C9#$CA' '#$C6#$CF#$D2#$CD#$C1#$D4' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$A4#$D4#$D8#$D3#$D1);
+    Exit('тип зберігання або візуальний формат фреймбуфера не підтримується');
   end;
 
   { TFbInfo uses signed LongInt dimensions/stride. Reject values that cannot
@@ -501,7 +501,7 @@ begin
   begin
     fpClose(D.Fd);
     D.Fd := -1;
-    Exit(#$D0#$C1#$D2#$C1#$CD#$C5#$D4#$D2#$C9' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5' '#$D7#$CD#$A6#$DD#$D5#$C0#$D4#$D8#$D3#$D1' '#$D5' '#$D7#$CE#$D5#$D4#$D2#$A6#$DB#$CE#$A6#$CA' '#$C6#$CF#$D2#$CD#$C1#$D4);
+    Exit('параметри фреймбуфера не вміщуються у внутрішній формат');
   end;
   if (V.xoffset <> 0) or (V.yoffset <> 0) or
      (V.grayscale <> 0) or (V.nonstd <> 0) or (V.rotate <> 0) or
@@ -510,7 +510,7 @@ begin
   begin
     fpClose(D.Fd);
     D.Fd := -1;
-    Exit(#$DA#$D3#$D5#$D7', '#$D0#$CF#$D7#$CF#$D2#$CF#$D4' '#$C1#$C2#$CF' '#$CE#$C5#$D3#$D4#$C1#$CE#$C4#$C1#$D2#$D4#$CE#$C9#$CA' '#$C6#$CF#$D2#$CD#$C1#$D4' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$A4#$D4#$D8#$D3#$D1);
+    Exit('зсув, поворот або нестандартний формат фреймбуфера не підтримується');
   end;
 
   D.Info.Width := LongInt(V.xres);
@@ -528,7 +528,7 @@ begin
   begin
     fpClose(D.Fd);
     D.Fd := -1;
-    Exit(#$D7#$A6#$D2#$D4#$D5#$C1#$CC#$D8#$CE#$C1' '#$C7#$C5#$CF#$CD#$C5#$D4#$D2#$A6#$D1' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5' '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$C1#$A4' line_length '#$C1#$C2#$CF' smem_len');
+    Exit('віртуальна геометрія фреймбуфера не відповідає line_length або smem_len');
   end;
 
   { Map only the visible scanout area used by this renderer, after proving
@@ -537,21 +537,21 @@ begin
   begin
     fpClose(D.Fd);
     D.Fd := -1;
-    Exit(#$D2#$C5#$D6#$C9#$CD' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$C1#$C2#$CF' smem_len '#$DA#$C1#$CD#$C1#$CC#$C9#$CA);
+    Exit('режим фреймбуфера некоректний або smem_len замалий');
   end;
 
-  WriteLn(#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2': ', D.Info.Width, 'x', D.Info.Height, ' ', D.Info.Bpp, ' '#$C2#$A6#$D4', '#$D2#$D1#$C4#$CF#$CB' ',
-          D.Info.Stride, ' '#$C2#$C1#$CA#$D4', R', D.Info.RedOff, '/', D.Info.RedLen, ' G', D.Info.GreenOff,
+  WriteLn('фреймбуфер: ', D.Info.Width, 'x', D.Info.Height, ' ', D.Info.Bpp, ' біт, рядок ',
+          D.Info.Stride, ' байт, R', D.Info.RedOff, '/', D.Info.RedLen, ' G', D.Info.GreenOff,
           '/', D.Info.GreenLen, ' B', D.Info.BlueOff, '/', D.Info.BlueLen);
-  WriteLn(#$CB#$CF#$CC#$D8#$CF#$D2#$CF#$D7#$C1' '#$D4#$CF#$DE#$CE#$A6#$D3#$D4#$D8' RGB: ', FbColorFidelityStatus,
-          ' '#$2D' FB_VISUAL_TRUECOLOR '#$CD#$CF#$D6#$C5' '#$CD#$C1#$D4#$C9' '#$D0#$D2#$C9#$D3#$D4#$D2#$A6#$CA'-'#$DA#$C1#$CC#$C5#$D6#$CE#$A6' read-only LUT; ',
-          'PackRgb '#$D7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$CF#$D7#$D5#$A4' '#$CC#$A6#$CE#$A6#$CA#$CE#$C5' '#$CB#$D7#$C1#$CE#$D4#$D5#$D7#$C1#$CE#$CE#$D1'.');
+  WriteLn('кольорова точність RGB: ', FbColorFidelityStatus,
+          ' — FB_VISUAL_TRUECOLOR може мати пристрій-залежні read-only LUT; ',
+          'PackRgb використовує лінійне квантування.');
   try
     SetLength(D.Mem, SizeInt(RequiredBytes));
   except
     fpClose(D.Fd);
     D.Fd := -1;
-    Exit(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$C9#$C4#$A6#$CC#$C9#$D4#$C9' '#$C2#$D5#$C6#$C5#$D2' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1);
+    Exit('не вдалося виділити буфер фреймбуфера');
   end;
 
   D.Map := fpMMap(nil, SizeInt(RequiredBytes), PROT_READ or PROT_WRITE, MAP_SHARED, D.Fd, 0);
@@ -562,15 +562,15 @@ begin
     D.Map := nil;
     D.MappedBytes := 0;
     SetLength(D.Mem, 0);
-    Exit('mmap '#$CE#$C5' '#$D7#$C4#$C1#$D7#$D3#$D1);
+    Exit('mmap не вдався');
   end;
   D.MappedBytes := RequiredBytes;
-  { �������Ѥ�� �����̦ ������ ����� ������ �����. ������� �� ��������. }
+  { Забороняємо консолі писати текст поверх кадру. Помилка не критична. }
   D.Tty := fpOpen('/dev/tty0', O_RDWR);
   if D.Tty >= 0 then
   begin
     fpIoctl(D.Tty, KDSETMODE, Pointer(PtrUInt(KD_GRAPHICS)));
-    { fbcon � � ���Ʀ����� ����ͦ ����� ��������� ������: ������� (ESC [ ? 25 l) }
+    { fbcon і в графічному режимі малює блимаючий курсор: ховаємо (ESC [ ? 25 l) }
     fpWrite(D.Tty, HideCursor[1], Length(HideCursor));
   end;
   D.PrevW := 0;
@@ -586,26 +586,26 @@ var
   RequiredBytes: QWord;
 begin
   if not D.IsOpen then
-    Exit(#$D0#$D2#$C9#$D3#$D4#$D2#$A6#$CA' '#$CE#$C5' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$CF);
+    Exit('пристрій не відкрито');
   if (D.Map = nil) or (D.Map = MAP_FAILED) or
      not FbMappedBufferValid(D.Info, D.MappedBytes,
        QWord(Length(D.Mem)), RequiredBytes) then
-    Exit(#$D2#$CF#$DA#$CD#$A6#$D2' mmap '#$C1#$C2#$CF' '#$C2#$D5#$C6#$C5#$D2#$C1' '#$CB#$C1#$C4#$D2#$D5' '#$DA#$CD#$A6#$CE#$C9#$D7#$D3#$D1' '#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$D4#$D1' '#$D0#$D2#$C9#$D3#$D4#$D2#$CF#$C0);
+    Exit('розмір mmap або буфера кадру змінився після відкриття пристрою');
   if not FbLayoutValid(D.Info, F) then
-    Exit(#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$CB#$C1#$C4#$D2' '#$C1#$C2#$CF' '#$C6#$CF#$D2#$CD#$C1#$D4' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1);
+    Exit('некоректний кадр або формат фреймбуфера');
   if (D.PrevW <> F.Width) or (D.PrevH <> F.Height) or (Length(D.Prev) <> Length(F.Bits)) then
   begin
     if not RenderToBuffer(D.Info, F, @D.Mem[0]) then
-      Exit(#$D2#$C5#$D6#$C9#$CD' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$A4#$D4#$D8#$D3#$D1' ('#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$A6' 16/24/32 '#$C2#$A6#$D4#$C9' '#$CA' '#$C5#$CB#$D2#$C1#$CE' '#$CE#$C5' '#$CD#$C5#$CE#$DB#$C9#$CA' '#$DA#$C1' '#$CB#$C1#$C4#$D2')');
+      Exit('режим не підтримується (потрібні 16/24/32 біти й екран не менший за кадр)');
     Move(D.Mem[0], D.Map^, SizeInt(D.MappedBytes));
     D.PrevW := F.Width;
     D.PrevH := F.Height;
     D.Prev := Copy(F.Bits, 0, Length(F.Bits));
     Exit('');
   end;
-  { ���� ��� ����� �� ���ͦ����: ������� � ����������� ���� �����, �� �ͦ������ }
+  { кадр той самий за розмірами: малюємо й пересилаємо лише рядки, що змінилися }
   if not FbScale(D.Info, F, Scale, OffX, OffY) then
-    Exit(#$D2#$C5#$D6#$C9#$CD' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$A4#$D4#$D8#$D3#$D1' ('#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$A6' 16/24/32 '#$C2#$A6#$D4#$C9' '#$CA' '#$C5#$CB#$D2#$C1#$CE' '#$CE#$C5' '#$CD#$C5#$CE#$DB#$C9#$CA' '#$DA#$C1' '#$CB#$C1#$C4#$D2')');
+    Exit('режим не підтримується (потрібні 16/24/32 біти й екран не менший за кадр)');
   Ink := PackRgb(D.Info, InkR, InkG, InkB);
   Paper := PackRgb(D.Info, PaperR, PaperG, PaperB);
   Margin := PackRgb(D.Info, MarginR, MarginG, MarginB);
@@ -664,15 +664,15 @@ begin
   RequiredBytes := 0;
   FD := fpOpen(Path, O_RDONLY or O_NONBLOCK or O_NOFOLLOW);
   if FD < 0 then
-    Exit(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$C9' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2' '#$CC#$C9#$DB#$C5' '#$C4#$CC#$D1' '#$DE#$C9#$D4#$C1#$CE#$CE#$D1': ' + Path +
-      ' ('#$CB#$CF#$C4' ' + IntToStr(fpGetErrno) + ')');
+    Exit('не вдалося відкрити фреймбуфер лише для читання: ' + Path +
+      ' (код ' + IntToStr(fpGetErrno) + ')');
   try
     if (fpIoctl(FD, FBIOGET_VSCREENINFO, @V) <> 0) or
        (fpIoctl(FD, FBIOGET_FSCREENINFO, @X) <> 0) then
-      Exit(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$D2#$CF#$DE#$C9#$D4#$C1#$D4#$C9' '#$D0#$C1#$D2#$C1#$CD#$C5#$D4#$D2#$C9' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1);
+      Exit('не вдалося прочитати параметри фреймбуфера');
 
     if not FbModeSupported(X.type_, X.type_aux, X.visual, V.transp.length) then
-      Exit(#$D4#$C9#$D0' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$CE#$CE#$D1' '#$C1#$C2#$CF' '#$D7#$A6#$DA#$D5#$C1#$CC#$D8#$CE#$C9#$CA' '#$C6#$CF#$D2#$CD#$C1#$D4' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$A4#$D4#$D8#$D3#$D1);
+      Exit('тип зберігання або візуальний формат фреймбуфера не підтримується');
 
     if (V.xres = 0) or (V.yres = 0) or
        (V.xres > LongWord(High(LongInt))) or
@@ -685,13 +685,13 @@ begin
        (V.red.length > LongWord(High(LongInt))) or
        (V.green.length > LongWord(High(LongInt))) or
        (V.blue.length > LongWord(High(LongInt))) then
-      Exit(#$D0#$C1#$D2#$C1#$CD#$C5#$D4#$D2#$C9' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5' '#$D7#$CD#$A6#$DD#$D5#$C0#$D4#$D8#$D3#$D1' '#$D5' '#$D7#$CE#$D5#$D4#$D2#$A6#$DB#$CE#$A6#$CA' '#$C6#$CF#$D2#$CD#$C1#$D4);
+      Exit('параметри фреймбуфера не вміщуються у внутрішній формат');
 
     if (V.xoffset <> 0) or (V.yoffset <> 0) or
        (V.grayscale <> 0) or (V.nonstd <> 0) or (V.rotate <> 0) or
        (V.red.msb_right <> 0) or (V.green.msb_right <> 0) or
        (V.blue.msb_right <> 0) or (V.transp.msb_right <> 0) then
-      Exit(#$DA#$D3#$D5#$D7', '#$D0#$CF#$D7#$CF#$D2#$CF#$D4' '#$C1#$C2#$CF' '#$CE#$C5#$D3#$D4#$C1#$CE#$C4#$C1#$D2#$D4#$CE#$C9#$CA' '#$C6#$CF#$D2#$CD#$C1#$D4' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$A4#$D4#$D8#$D3#$D1);
+      Exit('зсув, поворот або нестандартний формат фреймбуфера не підтримується');
 
     I.Width := LongInt(V.xres);
     I.Height := LongInt(V.yres);
@@ -703,12 +703,12 @@ begin
 
     if not FbVirtualBufferFits(I, QWord(V.xres_virtual),
       QWord(V.yres_virtual), QWord(X.smem_len), VirtualBytes) then
-      Exit(#$D7#$A6#$D2#$D4#$D5#$C1#$CC#$D8#$CE#$C1' '#$C7#$C5#$CF#$CD#$C5#$D4#$D2#$A6#$D1' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5' '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$C1#$A4' line_length '#$C1#$C2#$CF' smem_len');
+      Exit('віртуальна геометрія фреймбуфера не відповідає line_length або smem_len');
 
     if not FbMemoryFits(I, QWord(X.smem_len), RequiredBytes) then
-      Exit(#$D2#$C5#$D6#$C9#$CD' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$C1#$C2#$CF' smem_len '#$DA#$C1#$CD#$C1#$CC#$C9#$CA);
+      Exit('режим фреймбуфера некоректний або smem_len замалий');
     if RequiredBytes > FbCaptureLimitSourceBytes then
-      Exit(#$D2#$CF#$DA#$CD#$A6#$D2' '#$C4#$D6#$C5#$D2#$C5#$CC#$D8#$CE#$CF#$C7#$CF' '#$C2#$D5#$C6#$C5#$D2#$C1' '#$D0#$C5#$D2#$C5#$D7#$C9#$DD#$D5#$A4' '#$CD#$C5#$D6#$D5' '#$DA#$C1#$C8#$CF#$D0#$CC#$C5#$CE#$CE#$D1);
+      Exit('розмір джерельного буфера перевищує межу захоплення');
 
     { The mapping is intentionally read-only. This path never opens a TTY,
       changes KD mode/cursor state, or writes to the framebuffer. }
@@ -716,12 +716,12 @@ begin
     if Map = MAP_FAILED then
     begin
       Map := nil;
-      Exit(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$A6#$C4#$CF#$C2#$D2#$C1#$DA#$C9#$D4#$C9' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2' '#$CC#$C9#$DB#$C5' '#$C4#$CC#$D1' '#$DE#$C9#$D4#$C1#$CE#$CE#$D1);
+      Exit('не вдалося відобразити фреймбуфер лише для читання');
     end;
 
     if not FbCaptureToFrame(I, PByte(Map), RequiredBytes,
       MaxWidth, MaxHeight, Threshold, F) then
-      Exit(#$CB#$C1#$C4#$D2' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$C1#$C2#$CF' '#$D0#$C5#$D2#$C5#$D7#$C9#$DD#$D5#$A4' '#$CD#$C5#$D6#$A6' '#$DA#$C1#$C8#$CF#$D0#$CC#$C5#$CE#$CE#$D1);
+      Exit('кадр фреймбуфера некоректний або перевищує межі захоплення');
 
     Result := '';
   finally
@@ -736,18 +736,18 @@ function FbCaptureReadOnly(const Path: string; MaxWidth, MaxHeight: LongInt;
   Threshold: Byte; out F: TFrame): string;
 begin
   FrameInit(F, 0, 0);
-  Result := #$DA#$DE#$C9#$D4#$D5#$D7#$C1#$CE#$CE#$D1' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2#$C1' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5' '#$CC#$C9#$DB#$C5' '#$CE#$C1' Linux';
+  Result := 'зчитування фреймбуфера доступне лише на Linux';
 end;
 
 function FbOpen(const Path: string; var D: TFbDev): string;
 begin
   D.IsOpen := False;
-  Result := #$D7#$C9#$D7#$A6#$C4' '#$D5' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$CC#$C9#$DB#$C5' '#$CE#$C1' Linux';
+  Result := 'вивід у фреймбуфер доступний лише на Linux';
 end;
 
 function FbShow(var D: TFbDev; const F: TFrame): string;
 begin
-  Result := #$D7#$C9#$D7#$A6#$C4' '#$D5' '#$C6#$D2#$C5#$CA#$CD#$C2#$D5#$C6#$C5#$D2' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$CC#$C9#$DB#$C5' '#$CE#$C1' Linux';
+  Result := 'вивід у фреймбуфер доступний лише на Linux';
 end;
 
 procedure FbClose(var D: TFbDev);

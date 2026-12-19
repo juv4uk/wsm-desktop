@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Зн╕мок сцени для швидко╖ перев╕рки на хост╕: shot <сцена> <файл.pbm>. Сцени: dash, icons, settings. }
+{ п≈п╫я√п╪п╬п╨ я│я├п╣п╫п╦ п╢п╩я▐ я┬п╡п╦п╢п╨п╬я≈ п©п╣я─п╣п╡я√я─п╨п╦ п╫п╟ я┘п╬я│я┌я√: shot <я│я├п╣п╫п╟> <я└п╟п╧п╩.pbm>. п║я├п╣п╫п╦: dash, icons, settings. }
 program shot;
 
 {$mode objfpc}{$H+}
@@ -16,7 +16,7 @@ var
 begin
   if ParamCount < 2 then
   begin
-    WriteLn('shot <dash|icons|settings> <'#$C6#$C1#$CA#$CC'.pbm>');
+    WriteLn('shot <dash|icons|settings> <я└п╟п╧п╩.pbm>');
     Halt(2);
   end;
   Scene := ParamStr(1);
@@ -41,7 +41,7 @@ begin
     WmSettingsOpen(Wm, Dmg)
   else if Scene <> 'icons' then
   begin
-    WriteLn(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$D3#$C3#$C5#$CE#$C1': ', Scene);
+    WriteLn('п╫п╣п╡я√п╢п╬п╪п╟ я│я├п╣п╫п╟: ', Scene);
     Halt(2);
   end;
   WmPaintAll(Wm, F);
