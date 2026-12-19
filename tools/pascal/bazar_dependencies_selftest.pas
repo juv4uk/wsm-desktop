@@ -115,7 +115,9 @@ begin
   Check(SameBytes, 'ReadWhole повертає точні KOI8-U байти package.card');
 
   Parsed := CardParse(Text, Card, ErrorText);
-  Check(Parsed, 'CardParse приймає package.card з KOI8-U title', ErrorText);
+  if not Parsed then
+    WriteLn('CardParse: ', ErrorText);
+  Check(Parsed, 'CardParse приймає package.card з KOI8-U title');
   if not Parsed then
     Exit;
 
