@@ -7,9 +7,10 @@
 #   parse 15/16 - відмова лише в kistochka_koi8u_literals.pas (рядок 68, `with`)
 #   codegen 7/16 - усі юніти замикання проходять; драйвер і самотести ні
 #   driver 0/1 - Write і WriteLn у кодогенераторі є (kernel_write_stdout),
-#     тож WriteNodeKind більше не стіна. Наступна стіна: ceUnsupported,
-#     kistochka.lpr(186,7): `for I := 0 to Value.Count - 1 do` у WriteAst —
-#     межа циклу від поля параметра-запису з відніманням.
+#     тож WriteNodeKind більше не стіна. Стіна `for` над глобальною
+#     змінною в підпрограмі (kistochka.lpr(186,7), WriteAst) знята:
+#     фікстура kernel_for_global_counter. Наступна стіна: ceUnknownName,
+#     kistochka.lpr(227,12): `Exit(Copy(Path, 1, K))` - вбудована Copy.
 driver=0
 parse=15
 codegen=7
