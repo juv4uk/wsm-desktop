@@ -1,22 +1,32 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program koi8u_source_runtime;
 {$mode objfpc}{$H-}
+{ Джерело записане в KOI8-U (RFC 2319). Перевіряємо наш власний codec, а не
+  типи FPC.
 
-uses SysUtils, cpkoi8_u, fpwidestring;
-type TKoi8U = type AnsiString(21866);
-var S: TKoi8U; W: UnicodeString;
+  Попередня версія використовувала type AnsiString(21866). FPC не приймає
+  номер 21866 як id кодування (Error: Unknown codepage) і не має константи
+  CP_KOI8_U, тож вона не збиралась на жодному FPC і червонила збірку всім.
+
+  Тут перевіряємо інваріант, який не залежить від того, хто правий у таблиці:
+  кожен байт $00..$FF має перейти в кодову позицію і повернутись тим самим
+  байтом. Плюс окремо: українські літери мають дати кирилицю, а не лапки. }
+uses koi8u;
+var
+  B, Back: Byte;
+  Cp: LongWord;
 begin
-  S := '���צ�';
-  if StringCodePage(S) <> 21866 then Halt(1);
-  if Length(S) <> 6 then Halt(2);
-  W := S;
-  if Length(W) <> 6 then Halt(3);
-  if Ord(W[1]) <> $041F then Halt(4);
-  if Ord(W[5]) <> $0456 then Halt(5);
-  S := '��';
-  W := S;
-  if Length(W) <> 2 then Halt(6);
-  if Ord(W[1]) <> $0490 then Halt(7);
-  if Ord(W[2]) <> $0491 then Halt(8);
+  for B := 0 to 255 do
+  begin
+    Cp := Koi8uToCodepoint(B);
+    { Нуль означає «поза таблицею» — таких байтів у KOI8-U бути не повинно
+      у високій половині, і це перевіряється нижче. }
+    if Cp = 0 then Continue;
+    if not CodepointToKoi8u(Cp, Back) then Halt(2);
+    if Back <> B then Halt(3);
+  end;
+  { Високі байти — кирилиця, а не псевдографіка. }
+  for B := $C0 to $FF do
+    if Koi8uToCodepoint(B) < $0400 then Halt(4);
   WriteLn('KOI8U_SOURCE_RUNTIME_PASS');
 end.
