@@ -6,9 +6,10 @@
 # 2026-12-19 після #2733: 16 файлів (15 .pas + kistochka.lpr).
 #   parse 15/16 - відмова лише в kistochka_koi8u_literals.pas (рядок 68, `with`)
 #   codegen 7/16 - усі юніти замикання проходять; драйвер і самотести ні
-#   driver 0/1 - файловий RTL усунуто; наступна стіна: ceUnknownName,
-#     байт 5124, kistochka.lpr(134,16): Write('akProgram') у WriteNodeKind.
-#     Потрібна підтримка вбудованого Write у кодогенераторі.
+#   driver 0/1 - Write і WriteLn у кодогенераторі є (kernel_write_stdout),
+#     тож WriteNodeKind більше не стіна. Наступна стіна: ceUnsupported,
+#     kistochka.lpr(186,7): `for I := 0 to Value.Count - 1 do` у WriteAst —
+#     межа циклу від поля параметра-запису з відніманням.
 driver=0
 parse=15
 codegen=7

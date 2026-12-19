@@ -4227,6 +4227,178 @@ begin
     (Descs[Symbol.Desc].Target < 0);
 end;
 
+{ ---------- вбудовані Write і WriteLn ---------- }
+
+{ Записати Length байтів за адресою в rsi у stdout: write(1, rsi, Length). }
+procedure EmitWriteSyscall(Length: LongInt);
+begin
+  Emit($BA); EmitNumber(QWord(Length), 4);   { mov edx, Length }
+  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($B8); EmitNumber(1, 4);               { mov eax, 1 — write }
+  Emit2($0F, $05);                           { syscall }
+end;
+
+{ Літерал уже в пулі: rax — його адреса, довжина відома з пулу. }
+procedure EmitWriteLiteral(Node: TAstNodeId);
+var
+  Offset, Length: LongInt;
+begin
+  Offset := PoolAddLiteral(Node);
+  if Failure <> ceNone then
+    Exit;
+  Length := PoolLength - Offset - 1;         { пул дописує нуль у кінець }
+  LoadPoolAddress(Offset, Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C6);                      { mov rsi, rax }
+  EmitWriteSyscall(Length);
+end;
+
+{ rax — ціле; друкуємо десятковим, як FPC для знакових типів. Буфер на 40
+  байтів на стеку, цифри пишемо з кінця назад, потім один write. }
+procedure EmitWriteInteger;
+var
+  Positive, Digits, WriteStart: LongInt;
+begin
+  Emit4($48, $83, $EC, 40);                  { sub rsp, 40 }
+  Emit4($4C, $8D, $4C, $24); Emit(40);       { lea r9, [rsp+40] — кінець буфера }
+  Emit3($4D, $89, $C8);                      { mov r8, r9 }
+  Emit3($45, $31, $DB);                      { xor r11d, r11d — знак не потрібен }
+  Emit3($48, $85, $C0);                      { test rax, rax }
+  Positive := Jump($0F, $89);                { jns — число додатне }
+  Emit3($48, $F7, $D8);                      { neg rax }
+  Emit2($41, $BB); EmitNumber(1, 4);         { mov r11d, 1 }
+  Land(Positive);
+  Emit3($48, $C7, $C1); EmitNumber(10, 4);   { mov rcx, 10 }
+  Digits := Size;
+  Emit2($31, $D2);                           { xor edx, edx }
+  Emit3($48, $F7, $F1);                      { div rcx: rax — частка, rdx — остача }
+  Emit3($80, $C2, 48);                       { add dl, '0' }
+  Emit3($49, $FF, $C9);                      { dec r9 }
+  Emit3($41, $88, $11);                      { mov [r9], dl }
+  Emit3($48, $85, $C0);                      { test rax, rax }
+  JumpBack($0F, $85, Digits);                { jnz — ще є цифри }
+  Emit3($45, $85, $DB);                      { test r11d, r11d }
+  WriteStart := Jump($0F, $84);              { jz — мінус не потрібен }
+  Emit3($49, $FF, $C9);                      { dec r9 }
+  Emit4($41, $C6, $01, 45);                  { mov byte [r9], '-' }
+  Land(WriteStart);
+  Emit3($4C, $89, $CE);                      { mov rsi, r9 — початок цифр }
+  Emit3($4C, $89, $C2);                      { mov rdx, r8 — кінець буфера }
+  Emit3($48, $29, $F2);                      { sub rdx, rsi — довжина }
+  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
+  Emit2($0F, $05);                           { syscall }
+  Emit4($48, $83, $C4, 40);                  { add rsp, 40 }
+end;
+
+{ rax — адреса ShortString; довжина лежить у байті [0], як у FPC. }
+procedure EmitWriteShortString;
+begin
+  Emit3($0F, $B6, $10);                      { movzx edx, byte [rax] }
+  Emit3($48, $FF, $C0);                      { inc rax — байти йдуть за [0] }
+  Emit3($48, $89, $C6);                      { mov rsi, rax }
+  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
+  Emit2($0F, $05);                           { syscall }
+end;
+
+{ rax — символ у al; друкуємо один байт із стека. }
+procedure EmitWriteChar;
+begin
+  Emit4($48, $83, $EC, 8);                   { sub rsp, 8 }
+  Emit3($88, $04, $24);                      { mov [rsp], al }
+  Emit3($48, $89, $E6);                      { mov rsi, rsp }
+  Emit($BA); EmitNumber(1, 4);               { mov edx, 1 }
+  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
+  Emit2($0F, $05);                           { syscall }
+  Emit4($48, $83, $C4, 8);                   { add rsp, 8 }
+end;
+
+procedure EmitWriteNewLine(Node: TAstNodeId);
+var
+  Offset: LongInt;
+begin
+  Offset := PoolBegin;
+  PoolByte(10, Node);
+  PoolByte(0, Node);
+  if Failure <> ceNone then
+    Exit;
+  LoadPoolAddress(Offset, Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C6);                      { mov rsi, rax }
+  EmitWriteSyscall(1);
+end;
+
+{ Write(a, b, ...) і WriteLn(a, b, ...). Кожен аргумент друкується окремо,
+  як у FPC: рядок — своїми байтами, ShortString — довжиною з [0], ціле —
+  десятковим, Char — одним байтом. WriteLn дописує #10. }
+procedure WriteStatement(Node, Callee, Argument: TAstNodeId);
+var
+  Arg, Inner: TAstNodeId;
+  D: LongInt;
+  Writable: Boolean;
+  E: TExpr;
+begin
+  if Target <> ctLinux then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  Arg := Argument;
+  while (Arg >= 0) and (Failure = ceNone) do
+  begin
+    Inner := Arg;
+    while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+      Inner := Tree^.Nodes[Inner].LastChild;
+    if Inner < 0 then
+    begin
+      Fail(ceUnsupported, Arg);
+      Exit;
+    end;
+    if Tree^.Nodes[Inner].Kind = akStringLiteral then
+      EmitWriteLiteral(Inner)
+    else if IsDesignatorNode(Inner) then
+    begin
+      Designator(Inner, D, Writable);
+      if Failure <> ceNone then
+        Exit;
+      if Descs[D].ShortStr then
+        EmitWriteShortString
+      else if Descs[D].Kind in [dkScalar, dkEnum] then
+      begin
+        EmitLoadAtRax(StoreType(D));
+        if ScalarOf(D) = ttChar then
+          EmitWriteChar
+        else
+          EmitWriteInteger;
+      end
+      else
+        Fail(ceUnsupported, Arg);
+    end
+    else
+    begin
+      E := Expression(Inner);
+      if Failure <> ceNone then
+        Exit;
+      if E.Cls = ecC then
+        EmitWriteChar
+      else if (E.Cls = ecS) or (E.Cls = ecU) then
+      begin
+        ExtendRaxTo(E.TypeId);
+        EmitWriteInteger;
+      end
+      else
+        Fail(ceUnsupported, Arg);
+    end;
+    Arg := Tree^.Nodes[Arg].NextSibling;
+  end;
+  if (Failure = ceNone) and NameIs(Callee, 'writeln') then
+    EmitWriteNewLine(Node);
+end;
+
 procedure Call(Node: TAstNodeId);
 var
   Callee, Argument, Arg1, Arg2, Arg3, ArgInner, ValueNode: TAstNodeId;
@@ -4488,6 +4660,9 @@ begin
     IncDec(Node, Callee, Argument, False)
   else if NameIs(Callee, 'dec') then
     IncDec(Node, Callee, Argument, True)
+  else if (NameIs(Callee, 'write') or NameIs(Callee, 'writeln')) and
+          (CalledRoutine(Callee) < 0) then
+    WriteStatement(Node, Callee, Argument)
   else
   begin
     Routine := IndirectRoutine(Callee);
