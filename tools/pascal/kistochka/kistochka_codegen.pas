@@ -2744,6 +2744,36 @@ begin
   PoolByte(0, Node);
 end;
 
+{ Стала ShortString у пулі: [0] — довжина, [1..255] — байти, далі нулі до
+  256. Розкладка та сама, що в змінної (ShortStringDesc), тож адресу сталої
+  можна віддати туди, де чекають const ShortString. Літерал довший за 255
+  байтів — відмова, як у FPC. Повертає зсув у пулі або -1 (Failure стоїть). }
+function PoolAddShortString(Node: TAstNodeId): LongInt;
+var
+  Start, StrLen, I: LongInt;
+begin
+  PoolAddShortString := -1;
+  Start := PoolBegin;
+  I := PoolAddLiteral(Node);            { байти літерала + кінцевий нуль }
+  if Failure <> ceNone then
+    Exit;
+  StrLen := PoolLength - I - 1;         { кінцевий нуль не входить у довжину }
+  if (StrLen < 0) or (StrLen > 255) then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  { Байт довжини мусить лягти першим: зсуваємо байти на один уперед. }
+  for I := StrLen - 1 downto 0 do
+    PoolData[Start + 1 + I] := PoolData[Start + I];
+  PoolData[Start] := Byte(StrLen);
+  PoolLength := Start + 1 + StrLen;
+  while PoolLength < Start + 256 do
+    PoolByte(0, Node);
+  if Failure = ceNone then
+    PoolAddShortString := Start;
+end;
+
 { rax := адреса рядка з пулу. }
 procedure LoadPoolAddress(Offset: LongInt; Node: TAstNodeId);
 begin
@@ -2808,11 +2838,23 @@ end;
 procedure ReferenceArgument(Node: TAstNodeId; D: LongInt;
   AllowReadOnly: Boolean);
 var
-  ArgDesc: LongInt;
+  ArgDesc, PoolOff: LongInt;
   Writable: Boolean;
 begin
   while Tree^.Nodes[Node].Kind = akExpression do
     Node := Tree^.Nodes[Node].LastChild;
+  { const ShortString приймає літерал: місця в літерала нема, тож кладемо
+    256-байтову сталу в пул і передаємо її адресу. const-параметр лише
+    читає, а пул лежить у сегменті PF_R|PF_X: запис туди — відмова ядра, не
+    тихе псування. var-параметр літерал і далі не приймає. }
+  if AllowReadOnly and (D >= 0) and Descs[D].ShortStr and
+     (Tree^.Nodes[Node].Kind = akStringLiteral) then
+  begin
+    PoolOff := PoolAddShortString(Node);
+    if Failure = ceNone then
+      LoadPoolAddress(PoolOff, Node);
+    Exit;
+  end;
   if ((Tree^.Nodes[Node].Kind = akIdentifier) and
       (Text[Tree^.Nodes[Node].StartOffset] = '(')) or
      not IsDesignatorNode(Node) then
