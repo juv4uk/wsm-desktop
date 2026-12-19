@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Test integration boundary with clean and forbidden fixtures
         run: bash tests/test-integration-boundary.sh
       - name: Enforce project name, FPC and Bazar integration boundary

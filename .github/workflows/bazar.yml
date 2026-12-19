@@ -73,6 +73,8 @@ jobs:
           # є в історії; на глибині 1 git cat-file їх не бачить.
           fetch-depth: 0
 
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Enforce native hosted-runner boundary
         run: bash scripts/check-runner-runtime.sh
 
