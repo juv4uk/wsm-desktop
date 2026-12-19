@@ -179,6 +179,7 @@ begin
   end;
   { Те, що покаже в╕кно ~Диски~: т╕ сам╕ рядки перегляду, що малю╓ програма. }
   WsmKernelDisksReport;
+  Say('WSM-K1 LOOP=READY'#10);
 
   MovePending := False;
   MoveLogged := 0;
