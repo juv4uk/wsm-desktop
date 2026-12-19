@@ -507,16 +507,22 @@ end;
 { Безпечне дописування до розгорнутого джерела. Корисна межа лишається
   рівно MaxSourceBytes; буфер має ще один байт лише для завершального нуля.
   Count і DestLength перевіряються до віднімання/копіювання, тож додавання
-  не може переповнити лічильник або вийти за межу виділення. }
+  не може переповнити лічильник або вийти за межу виділення.
+  Розгортання включень кличе цю процедуру на КОЖЕН байт джерела, а Count
+  там майже завжди 1. Виклик із Move зі змінним Count коштував виклик і
+  memmove на байт; inline прибирає виклик, а окрема гілка для одного байта —
+  ще й memmove. Поведінка та сама: один байт копіюється в Dest[DestLength]. }
 procedure AppendIncludeBytes(Dest: PChar; var DestLength: LongInt;
-  Data: PChar; Count: LongInt);
+  Data: PChar; Count: LongInt); inline;
 begin
   if (Count < 0) or (DestLength < 0) or
      (DestLength > MaxSourceBytes) then
     Stop('kistochka: після включень текст більший за межу 1 MiB', 2);
   if Count > MaxSourceBytes - DestLength then
     Stop('kistochka: після включень текст більший за межу 1 MiB', 2);
-  if Count > 0 then
+  if Count = 1 then
+    Dest[DestLength] := Data^
+  else if Count > 0 then
     Move(Data^, Dest[DestLength], Count);
   Inc(DestLength, Count);
 end;
