@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-# `wsm_pe_exports` — читач метаданих PE без виконання коду
+# `wsm_pe_exports` - читач метаданих PE без виконання коду
 
 Невелика програма Free Pascal, яка читає **тільки** заголовки PE/COFF і таблицю
-експорту: `MZ`/`PE` сигнатури, machine/bits, розділи, RVA→file offset,
+експорту: `MZ`/`PE` сигнатури, machine/bits, розділи, RVA->file offset,
 `IMAGE_EXPORT_DIRECTORY`, EAT, таблиці імен і forwarder-рядки. Вона не завантажує
 DLL, не викликає жодної експортованої функції й не читає тіло коду.
 
@@ -12,7 +12,7 @@ make
 ./wsm_pe_exports /path/to/driver.dll
 ```
 
-Вивід — один рядок канонічного JSON:
+Вивід - один рядок канонічного JSON:
 
 ```json
 {"format":"pe","machine":"amd64","bits":64,"export_count":2,"exports":[{"ordinal":1,"name":"FxDriverEntryUm","rva":114208,"forwarder":null},...]}
