@@ -182,19 +182,21 @@ end;
   $C0..$DF, $E0..$FF. }
 function IsKoI8ULetterByte(C: Char): Boolean;
 begin
-  case Ord(C) of
-    $A3, $A4, $A6, $A7, $AD, $B3, $B4, $B6, $B7, $BD,
-    $C0..$DF, $E0..$FF:
-      Result := True;
-  else
-    Result := False;
-  end;
+  { Кирилиця KOI8-U - це суцільні $C0..$FF; окремо лише десять
+    українських літер у $A3..$BD. Тому замість case на 256 значень -
+    одне порівняння й перевірка в множині: множина з десяти байтів
+    компілюється в бітовий тест, а не в ланцюжок порівнянь. }
+  Result := (Ord(C) >= $C0) or (Ord(C) in
+    [$A3, $A4, $A6, $A7, $AD, $B3, $B4, $B6, $B7, $BD]);
 end;
 
 function IsIdentifierStart(C: Char): Boolean inline;
 begin
+  { Порядок навмисний: спершу ASCII, і лише потім байти >= $A3.
+    Інакше кожен пробіл, дужка й цифра викликали б перевірку KOI8-U. }
   Result := ((C >= 'a') and (C <= 'z')) or
-    ((C >= 'A') and (C <= 'Z')) or (C = '_') or IsKoI8ULetterByte(C);
+    ((C >= 'A') and (C <= 'Z')) or (C = '_') or
+    ((Ord(C) >= $A3) and IsKoI8ULetterByte(C));
 end;
 
 function IsIdentifierPart(C: Char): Boolean inline;
