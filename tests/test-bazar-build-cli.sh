@@ -33,6 +33,23 @@ command -v "$fpc" >/dev/null 2>&1 || { echo "���Ҧ��� fpc (�ͦ��� FPC)" >&2; exi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+
+# bazar — суміш кодувань: частина модулів уже KOI8-U (ADR 0046), частина ще
+# UTF-8. Тому звіряємо і сирий вивід, і перекодований: шаблон збігається з тим
+# кодуванням, у якому його написано. Код виходу команди зберігається, інакше
+# `if out=$(...)` завжди бачив би успіх.
+command -v iconv >/dev/null 2>&1 || { echo "потрібен iconv: межа KOI8-U -> UTF-8" >&2; exit 1; }
+run() {
+  RC=0
+  "$@" >"$work/.last" 2>&1 || RC=$?
+  cat "$work/.last"
+  # Перекодовуємо ПО РЯДКАХ: суцільний iconv спиняється на першому байті не з
+  # KOI8-U, і тоді хвіст виводу губиться разом із шаблоном, який шукаємо.
+  while IFS= read -r line; do
+    printf '%s\n' "$line" | iconv -f KOI8-U -t UTF-8 2>/dev/null || printf '%s\n' "$line"
+  done <"$work/.last"
+  return $RC
+}
 src="$work/src"
 mkdir -p "$src" "$work/variants"
 
@@ -102,8 +119,8 @@ fi
 
 # 4. � --source/--project ������ � ������.
 store3="$work/store3"
-if out=$("$bin" install --variants "$work/variants" cli-smoke-1.0 \
-    --source "$src" --project smoke.lpr --fpc "$fpc" --root "$store3" 2>&1); then
+if out=$(run "$bin" install --variants "$work/variants" cli-smoke-1.0 \
+    --source "$src" --project smoke.lpr --fpc "$fpc" --root "$store3"); then
   case $out in
     *'�������� �¦��� � ������ ��� cli-smoke-1.0'*) pass 'install --variants: ������ � ������' ;;
     *) fail "install --variants: ����� ������ �������ϧ �¦���: $out" ;;

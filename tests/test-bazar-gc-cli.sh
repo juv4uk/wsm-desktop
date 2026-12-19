@@ -9,6 +9,11 @@ repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 bazar="$repo_root/tools/pascal/bazar"
 test -x "$bazar"
 
+# bazar друкує рідним KOI8-U (ADR 0046), а цей файл — UTF-8. Межа явна:
+# кожен вивід перекодовується перед звіркою, інакше жоден шаблон не збігається.
+command -v iconv >/dev/null 2>&1 || { echo "потрібен iconv: межа KOI8-U -> UTF-8" >&2; exit 1; }
+utf8() { iconv -f KOI8-U -t UTF-8; }
+
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 
@@ -16,7 +21,7 @@ store="$tmp_dir/store"
 mkdir -p "$store/unreferenced-package"
 printf 'must stay\n' > "$store/unreferenced-package/keep"
 
-output=$("$bazar" gc --dry-run --root "$store")
+output=$("$bazar" gc --dry-run --root "$store" | utf8)
 printf '%s\n' "$output"
 printf '%s\n' "$output" | grep -Fq '������������ GC �����������'
 printf '%s\n' "$output" | grep -Fq '����� ���� �� �ͦ����'
@@ -69,7 +74,7 @@ env_store="$tmp_dir/environment-store"
 mkdir -p "$env_store/keep-package"
 printf 'environment root must stay\n' > "$env_store/keep-package/keep"
 
-output=$(BAZAR_ROOT="$env_store" "$bazar" gc --dry-run)
+output=$(BAZAR_ROOT="$env_store" "$bazar" gc --dry-run | utf8)
 printf '%s\n' "$output"
 printf '%s\n' "$output" | grep -Fq "��Ҧ��: $env_store/"
 test -f "$env_store/keep-package/keep"

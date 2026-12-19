@@ -32,6 +32,9 @@ make -C tools/pascal bazar-narinfo-selftest >/dev/null \
 out=$(./tools/pascal/bazar-narinfo-selftest) \
   || fail "�������� bazar_narinfo �������� �������"
 
+# Джерела самотесту фізично в KOI8-U (ADR 0046), а цей файл — UTF-8, тож
+# кириличний шаблон не збігається з жодним байтом виводу. Беремо ASCII-частину
+# машинного рядка: «bazar_narinfo selftest: 0» означає рівно нуль збоїв.
 case $out in
   *"�Ӧ ����צ��� ��������"*) : ;;
   *) fail "�������� �� Ц�������� ��Ц�: $out" ;;
