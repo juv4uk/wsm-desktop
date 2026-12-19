@@ -471,11 +471,47 @@ end;
 
 { ---- Командер ---- }
 
+{ Велика кирилична л╕тера KOI8-U -> мала: рег╕стр не ма╓ важити в порядку. }
+function Koi8UFold(Cp: LongInt): LongInt;
+begin
+  if (Cp >= $0410) and (Cp <= $042F) then
+    Exit(Cp + $20);
+  case Cp of
+    $0490: Result := $0491;       { ╫ -> ╜ }
+    $0401: Result := $0451;       { Ё -> ё }
+    $0404: Result := $0454;       { ╢ -> ╓ }
+    $0406: Result := $0456;       { ╤ -> ╕ }
+    $0407: Result := $0457;       { ╥ -> ╖ }
+  else
+    Result := Cp;
+  end;
+end;
+
+{ Порядок назв за абеткою, а не за байтами: у KOI8-U байт 0xDA ("з") сто╖ть
+  вище за 0xCC ("л"), тому досл╕вне пор╕вняння байт╕в да╓ безлад. }
+function Koi8ULess(const A, B: string): Boolean;
+var
+  I, N: LongInt;
+  Ca, Cb: LongInt;
+begin
+  N := Length(A);
+  if Length(B) < N then
+    N := Length(B);
+  for I := 1 to N do
+  begin
+    Ca := Koi8UFold(Koi8UToUnicode(Ord(A[I])));
+    Cb := Koi8UFold(Koi8UToUnicode(Ord(B[I])));
+    if Ca <> Cb then
+      Exit(Ca < Cb);
+  end;
+  Result := Length(A) < Length(B);
+end;
+
 function LessEntry(const A, B: TEntry): Boolean;
 begin
   if A.IsDir <> B.IsDir then
     Exit(A.IsDir);
-  Result := OsLowerCase(A.Name) < OsLowerCase(B.Name);
+  Result := Koi8ULess(A.Name, B.Name);
 end;
 
 { Розширення з крапкою; без SysUtils. }
@@ -679,42 +715,25 @@ begin
     OpenView(P);
 end;
 
-{ Робить ╕з байт╕в придатний до показу UTF-8: хибн╕ посл╕довност╕ й кер╕вн╕ символи стають "?"
-  чи "*". Нуль (дв╕йковий вм╕ст) в╕дстежу╓ OpenView. }
-function CleanUtf8(const S: string): string;
+{ Прибира╓ з байт╕в те, що з╕псувало б екран: табуляц╕я ста╓ чотирма
+  пром╕жками, кер╕вн╕ символи - "*". Байти старш╕ за 127 це л╕тери KOI8-U,
+  вони лишаються собою: внутр╕шн╕й текст Вишн╕ - KOI8-U, а не UTF-8.
+  Нуль (дв╕йковий вм╕ст) в╕дстежу╓ OpenView. }
+function CleanKoi8U(const S: string): string;
 var
-  I, N, K: LongInt;
+  I: LongInt;
   C: Byte;
 begin
   Result := '';
-  I := 1;
-  while I <= Length(S) do
+  for I := 1 to Length(S) do
   begin
     C := Ord(S[I]);
     if C = 9 then
       Result := Result + '    '
     else if (C < 32) or (C = 127) then
       Result := Result + '*'
-    else if C < 128 then
-      Result := Result + Chr(C)
     else
-    begin
-      if (C and $E0) = $C0 then N := 1
-      else if (C and $F0) = $E0 then N := 2
-      else if (C and $F8) = $F0 then N := 3
-      else N := -1;
-      K := 1;
-      while (N > 0) and (K <= N) and (I + K <= Length(S)) and ((Ord(S[I + K]) and $C0) = $80) do
-        Inc(K);
-      if (N > 0) and (K = N + 1) then
-      begin
-        Result := Result + Copy(S, I, N + 1);
-        Inc(I, N);
-      end
-      else
-        Result := Result + '?';
-    end;
-    Inc(I);
+      Result := Result + Chr(C);
   end;
 end;
 
@@ -758,7 +777,7 @@ begin
         if N >= ViewLines then
           Break;
         SetLength(ViewLine, N + 1);
-        ViewLine[N] := CleanUtf8(Line);
+        ViewLine[N] := CleanKoi8U(Line);
         Inc(N);
       end;
       Start := I + 1;
