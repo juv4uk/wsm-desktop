@@ -122,6 +122,26 @@ convert_one() {
   else
     sed -i 's/{\$codepage [Uu][Tt][Ff]8}//g; s/{\$codepage koi8u}//g' "$work"
   fi
+  # FPC не зна╓ KOI8-U як кодову стор╕нку джерела: кирилиця всередин╕
+  # рядкових л╕терал╕в мусить стати байтовими escapes. Робить це
+  # власний Pascal-╕нструмент (без python/awk, так вимага╓ guard).
+  case $file in
+    *.pas|*.lpr|*.inc)
+      here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+      esc_tool=${KOI8U_LITERALS:-$here/koi8u_literals}
+      if [ ! -x "$esc_tool" ] && command -v "${FPC:-fpc}" >/dev/null 2>&1; then
+        "${FPC:-fpc}" -Mobjfpc -Sh -FU"$(mktemp -d)" -o"$esc_tool" \
+          "$here/koi8u_literals.pas" >/dev/null 2>&1 || true
+      fi
+      if [ -x "$esc_tool" ]; then
+        if "$esc_tool" "$work" >/dev/null 2>&1; then
+          mv "$work.esc" "$work"
+        fi
+      else
+        echo "УВАГА: нема╓ $esc_tool - л╕терали лишились сирими" >&2
+      fi
+      ;;
+  esac
   case $mode in
     --write) mv "$work" "$file"; echo "OK: $file" ;;
     *) rm -f "$work"; echo "CHECK: $file Б─■ п©п╣я─п╣п╨п╬п╢я┐я■я┌я▄я│я▐" ;;
