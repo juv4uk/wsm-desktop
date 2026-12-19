@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class MinimalSystemTests(unittest.TestCase):
     def test_config_selects_bios_grub_for_full_boot_vm_profile(self) -> None:
-        raw = (ROOT / "systems" / "minimal.scm").read_text(encoding="utf-8")
+        raw = (ROOT / "systems" / "minimal.scm").read_text(encoding="utf-8", errors="surrogateescape")
         config = "\n".join(
             line for line in raw.splitlines() if not line.lstrip().startswith(";;")
         )
@@ -21,7 +21,7 @@ class MinimalSystemTests(unittest.TestCase):
         self.assertNotIn("/boot/efi", config)
 
     def test_documentation_distinguishes_guix_vm_boot_paths(self) -> None:
-        readme = (ROOT / "systems" / "README.md").read_text(encoding="utf-8")
+        readme = (ROOT / "systems" / "README.md").read_text(encoding="utf-8", errors="surrogateescape")
 
         self.assertIn("завантаження безпосередньо ядра", readme)
         self.assertIn("не перевіряє bootloader", readme)
@@ -29,7 +29,7 @@ class MinimalSystemTests(unittest.TestCase):
         self.assertIn("guix system image --image-type=qcow2", readme)
 
     def test_readme_records_the_observed_direct_kernel_boot(self) -> None:
-        readme = (ROOT / "systems" / "README.md").read_text(encoding="utf-8")
+        readme = (ROOT / "systems" / "README.md").read_text(encoding="utf-8", errors="surrogateescape")
 
         self.assertIn("guix system build systems/minimal.scm", readme)
         self.assertIn("exit=0", readme)
@@ -38,14 +38,14 @@ class MinimalSystemTests(unittest.TestCase):
         self.assertIn("TCG", readme)
 
     def test_readme_does_not_claim_grub_full_boot_is_verified(self) -> None:
-        readme = (ROOT / "systems" / "README.md").read_text(encoding="utf-8")
+        readme = (ROOT / "systems" / "README.md").read_text(encoding="utf-8", errors="surrogateescape")
 
         self.assertIn("повний boot через GRUB не підтверджений", readme)
         self.assertIn("600 секунд", readme)
         self.assertIn("не автентифікований lock-файл", readme)
 
     def test_readme_explains_the_uefi_override(self) -> None:
-        readme = (ROOT / "systems" / "README.md").read_text(encoding="utf-8")
+        readme = (ROOT / "systems" / "README.md").read_text(encoding="utf-8", errors="surrogateescape")
 
         self.assertIn("grub-efi-bootloader", readme)
         self.assertIn("/boot/efi", readme)
