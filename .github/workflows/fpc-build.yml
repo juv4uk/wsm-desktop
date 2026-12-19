@@ -69,6 +69,13 @@ jobs:
     name: Compile Pascal programs with FPC 3.3.1
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # Джерела Вишні — байти KOI8-U. У UTF-8 локалі grep/sed вважають такий
+    # файл двійковим («binary file matches») і перестають бачити рядки, тому
+    # перевірки, що читають український текст, хибно падають. LC_ALL=C
+    # змушує інструменти працювати з байтами як з текстом; iconv KOI8-U
+    # на раннері вже є (glibc).
+    env:
+      LC_ALL: C
     steps:
       - name: Checkout exact source
         uses: actions/checkout@v7
