@@ -96,12 +96,22 @@ measure_artifact=
 is_valid_elf() {
   path=$1
   [ -s "$path" ] || return 1
+  size=$(wc -c < "$path" | tr -d ' ')
+  [ "$size" -ge 64 ] || return 1
   magic=$(od -An -tx1 -N4 "$path" 2>/dev/null | tr -d ' \n')
   [ "$magic" = "7f454c46" ] || return 1
   klass=$(od -An -tu1 -j4 -N1 "$path" 2>/dev/null | tr -d ' \n')
   [ "$klass" = "2" ] || return 1
+  data=$(od -An -tu1 -j5 -N1 "$path" 2>/dev/null | tr -d ' \n')
+  [ "$data" = "1" ] || return 1
+  ident_version=$(od -An -tu1 -j6 -N1 "$path" 2>/dev/null | tr -d ' \n')
+  [ "$ident_version" = "1" ] || return 1
   machine=$(od -An -tu2 -j18 -N2 "$path" 2>/dev/null | tr -d ' \n')
   [ "$machine" = "62" ] || return 1
+  version=$(od -An -tu4 -j20 -N4 "$path" 2>/dev/null | tr -d ' \n')
+  [ "$version" = "1" ] || return 1
+  header_size=$(od -An -tu2 -j52 -N2 "$path" 2>/dev/null | tr -d ' \n')
+  [ "$header_size" = "64" ] || return 1
   return 0
 }
 
