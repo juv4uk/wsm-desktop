@@ -65,7 +65,7 @@ procedure SetThemeFont(const G: TGlyphs);
 implementation
 
 uses
-  Math, vy_fontdata;
+  Math, vy_fontdata, vy_utf8;
 
 { Обр╕за╓ рядок до MaxBytes, не розриваючи UTF-8 символ навп╕л.
   ShortString на кшталт string[127] р╕же на байт╕ й лиша╓ в рядку
@@ -143,6 +143,11 @@ begin
   begin
     Pos := Length(S) + 1;
     Exit($FFFD);
+  end;
+  if StringCodePage(S) = 65001 then
+  begin
+    Result := NextUtf8CodePoint(S, Pos);
+    Exit;
   end;
   Result := Koi8UToUnicode(Ord(S[Pos]));
   Inc(Pos);
