@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
+# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Probe the exact pinned x86_64-embedded RTL used by kernel/build-uefi-image.sh.
 # This checks upstream FPC units only; it never embeds or implements a charset table.

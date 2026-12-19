@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
+# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# пёп╥пЁп╬п╢п╤я┐я■ release gate п╥ я─п╣п╟п╩я▄п╫п╬я▌ я│я┌я─я┐п╨я┌я┐я─п╬я▌ FPC/OVMF workflow.
+# Узгоджу╓ release gate з реальною структурою FPC/OVMF workflow.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

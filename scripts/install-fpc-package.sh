@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
+# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Install the native FPC package with Bazar and configure its relocated compiler.
 #
@@ -55,14 +58,12 @@ install_output=$("$dist/bazar" install "$dist/fpc-3.3.1.nar" --root "$root" 2>&1
   exit 1
 }
 printf '%s\n' "$install_output" >&2
-package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^\(п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬\|я┐п╤п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬\): //p' | tail -n 1)
+package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^\(встановлено\|уже встановлено\): //p' | tail -n 1)
 if [[ -z "$package_dir" ]]; then
-  # п≈п╟п╨я─я√п©п╩п╣п╫п╦п╧ я┐ я─п╣п╩я√п╥я√ bazar я┐п╤п╣ п╢я─я┐п╨я┐я■ KOI8-U (RFC 2319), п╟ я├п╣п╧ я│п╨я─п╦п©я┌
-  # я┤п╦я┌п╟я■ UTF-8. п°п╣п╤п╟ я▐п╡п╫п╟: п©п╣я─п╣п╨п╬п╢п╬п╡я┐я■п╪п╬ п╥п╡я√я┌, п╟ п╫п╣ п╪я√п╫я▐я■п╪п╬ я│п╟п╪ п╥п╡я√я┌.
-  # п▒п╣п╥ я├я▄п╬пЁп╬ п╨я─п╬п╨ б╚Install the package and verifyб╩ п©п╟п╢п╟п╡ п╥
-  # б╚Bazar did not report the installed package pathб╩ п╫п╟ п╨п╬п╤п╫п╬п╪я┐ п©я─п╬пЁп╬п╫я√.
-  package_dir=$(printf '%s\n' "$install_output" | iconv -f KOI8-U -t UTF-8 2>/dev/null |
-    sed -n 's/^\(п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬\|я┐п╤п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬\): //p' | tail -n 1)
+  # Запасний шлях: стар╕ший bazar м╕г друкувати UTF-8. Приводимо зв╕т до
+  # KOI8-U на меж╕, а не м╕ня╓мо сам зв╕т.
+  package_dir=$(printf '%s\n' "$install_output" | iconv -f UTF-8 -t KOI8-U 2>/dev/null |
+    sed -n 's/^\(встановлено\|уже встановлено\): //p' | tail -n 1)
 fi
 [[ -n "$package_dir" ]] || fail "Bazar did not report the installed package path"
 [[ -d "$package_dir" && ! -L "$package_dir" ]] || fail "Bazar package result is not a real directory"

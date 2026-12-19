@@ -93,7 +93,7 @@ begin
   WriteFile(Dir + '/big', Pseudo(9, 600000));
   WriteFile(Dir + '/a b', 'a b');
   WriteFile(Dir + '/Z', 'Z');
-  WriteFile(Dir + '/' + #$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB, 'utf8-name');
+  WriteFile(Dir + '/' + #$F4#$C1#$CA#$CC, 'koi8u-name');
   WriteFile(Dir + '/sub/deep/er/file', 'deep');
   ForceDirectories(Dir + '/emptydir');
   fpSymlink('bin/run', PChar(Dir + '/link'));
