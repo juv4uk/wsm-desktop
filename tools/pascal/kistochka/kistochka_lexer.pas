@@ -63,6 +63,7 @@ type
     AsmModeIntel: Boolean;
     IfDepth: LongInt;          { відкриті умовні рівні }
     IfActive: array[0..15] of Boolean;  { чи взято гілку на цьому рівні }
+    IfElseSeen: array[0..15] of Boolean; { чи вже був ELSE на цьому рівні }
     EnumSizeOne: Boolean;       { режим компактного зберігання переліків }
   end;
 
@@ -88,7 +89,10 @@ begin
   L.EnumSizeOne := False;
   L.IfDepth := 0;
   for I := 0 to 15 do
+  begin
     L.IfActive[I] := False;
+    L.IfElseSeen[I] := False;
+  end;
   if (SourceLength < 0) or ((SourceLength > 0) and (Source = nil)) then
   begin
     L.Error := leInvalidSource;
@@ -206,13 +210,22 @@ end;
   Q+ і R+ лишаються забороненими: мовчки брати гілку без перевірок не можна.
   Modeswitch advancedrecords лише вмикає синтаксис; якщо файл ним
   скористається, відмова буде на самій конструкції, а не тут.
-  Умовна компіляція, include та інші директиви лишаються забороненими. }
+  Умовна компіляція обробляється окремо нижче; include й невідомі
+  директиви лишаються відмовою. }
 { Директива кодування джерела. Регістр і написання не важливі, бо FPC
   приймає codepage utf8, UTF8 і koi8u в будь-якому регістрі.
   Профіль НЕ перекодовує байти: він лише фіксує, в якому кодуванні
   джерело вже записано. Цільовий профіль Вишні — стандартний KOI8-U
   (RFC 2319, IANA MIBenum 2088, CP21866); UTF8 лишається для файлів,
   які ще не перекодовані. }
+function AsciiUpper(C: Char): Char inline;
+begin
+  if (C >= 'a') and (C <= 'z') then
+    Result := Chr(Ord(C) - 32)
+  else
+    Result := C;
+end;
+
 function IsCodepageDirective(const L: TLexer): Boolean;
 const
   { PChar, а не string: індексація з нуля, як у решті коду. }
@@ -281,7 +294,8 @@ begin
   for I := Low(Allowed) to High(Allowed) do
   begin
     J := 0;
-    while (Allowed[I][J] <> #0) and (At(L, J) = Allowed[I][J]) do
+    while (Allowed[I][J] <> #0) and
+          (AsciiUpper(At(L, J)) = AsciiUpper(Allowed[I][J])) do
       Inc(J);
     if Allowed[I][J] = #0 then
       Exit(True);
@@ -314,12 +328,9 @@ begin
   Result := False;
 end;
 
-{ Єдина ціль Кісточки — x86-64 ELF, тож CPUX86_64 визначений
-  завжди, а UNIX — завжди на тій платформі, де Кісточка працює.
-  Обидві директиви гасяться лексером, і гілка лишається в
-  потоці: умовної компіляції як такої немає. Інші умовні
-  директиви лишаються забороненими — краще відмовити голосно,
-  ніж мовчки взяти не ту гілку. }
+{ Умовні директиви та назви підтриманих директив порівнюються без
+  урахування ASCII-регістру. Невзята гілка сканується лексично:
+  рядки й коментарі непрозорі для розпізнавання умовних директив. }
 function DirectiveIs(const L: TLexer; Directive: PChar): Boolean;
 var
   I: LongInt;
@@ -327,7 +338,7 @@ begin
   I := 0;
   while Directive[I] <> #0 do
   begin
-    if At(L, I) <> Directive[I] then
+    if AsciiUpper(At(L, I)) <> AsciiUpper(Directive[I]) then
       Exit(False);
     Inc(I);
   end;
@@ -335,19 +346,8 @@ begin
 end;
 
 function IsIntelAsmModeDirective(const L: TLexer): Boolean;
-const
-  Directive: PChar = '{$asmmode intel}';
-var
-  I: LongInt;
 begin
-  I := 0;
-  while Directive[I] <> #0 do
-  begin
-    if At(L, I) <> Directive[I] then
-      Exit(False);
-    Inc(I);
-  end;
-  Result := True;
+  Result := DirectiveIs(L, '{$asmmode intel}');
 end;
 
 { Умовна компіляція: IFDEF, IFNDEF, ELSE, ENDIF.
@@ -384,17 +384,24 @@ const
   Known: array[0..3] of PChar =
     ('CPUX86_64', 'CPU64', 'ENDIAN_LITTLE', 'UNIX');
 var
-  I, J: LongInt;
+  I, J, AfterName: LongInt;
 begin
   for I := Low(Known) to High(Known) do
   begin
     J := 0;
     while (Known[I][J] <> #0) and (NameStart + J < L.SourceLength) and
-          (L.Source[NameStart + J] = Known[I][J]) do
+          (AsciiUpper(L.Source[NameStart + J]) = Known[I][J]) do
       Inc(J);
-    if (Known[I][J] = #0) and (NameStart + J < L.SourceLength) and
-       (L.Source[NameStart + J] = '}') then
-      Exit(True);
+    if Known[I][J] = #0 then
+    begin
+      AfterName := NameStart + J;
+      while (AfterName < L.SourceLength) and
+            IsSpace(L.Source[AfterName]) do
+        Inc(AfterName);
+      if (AfterName < L.SourceLength) and
+         (L.Source[AfterName] = '}') then
+        Exit(True);
+    end;
   end;
   Result := False;
 end;
@@ -407,47 +414,161 @@ begin
     Advance(L);
 end;
 
-{ Перестрибує гілку, якої не взято. StopAtElse: спинитись на ELSE того
-  самого рівня й зробити цю гілку активною; інакше дійти до ENDIF і
-  закрити рівень. Вкладені умовні рівні всередині пропуску не рахуються
-  в IfDepth — вони не існують для решти лексера. }
-procedure SkipInactiveBranch(var L: TLexer; StopAtElse: Boolean);
-var
-  Depth: LongInt;
+procedure SkipInactiveString(var L: TLexer);
 begin
-  Depth := 0;
+  Advance(L);                         { opening quote }
   while (L.Error = leNone) and (L.Offset < L.SourceLength) do
   begin
-    if (At(L, 0) = '{') and (At(L, 1) = '$') and
-       (DirectiveIs(L, '{$IFDEF ') or DirectiveIs(L, '{$IFNDEF ')) then
+    if At(L, 0) = '''' then
     begin
-      Inc(Depth);
-      ConsumeDirective(L);
-    end
-    else if (At(L, 0) = '{') and (At(L, 1) = '$') and
-            DirectiveIs(L, '{$ENDIF}') then
-    begin
-      if Depth = 0 then
+      if At(L, 1) = '''' then
       begin
-        ConsumeDirective(L);
-        if L.IfDepth > 0 then
-          Dec(L.IfDepth);
+        Advance(L);
+        Advance(L);                   { doubled quote inside a string }
+      end
+      else
+      begin
+        Advance(L);                   { closing quote }
         Exit;
       end;
-      Dec(Depth);
-      ConsumeDirective(L);
-    end
-    else if (At(L, 0) = '{') and (At(L, 1) = '$') and StopAtElse and
-            (Depth = 0) and DirectiveIs(L, '{$ELSE}') then
-    begin
-      ConsumeDirective(L);
-      if L.IfDepth > 0 then
-        L.IfActive[L.IfDepth - 1] := True;
-      Exit;
     end
     else
       Advance(L);
   end;
+  SetLexError(L, leUnterminatedCharacter);
+end;
+
+procedure SkipInactiveBraceComment(var L: TLexer);
+var
+  Depth: LongInt;
+begin
+  Advance(L);
+  Depth := 1;
+  while (L.Error = leNone) and (L.Offset < L.SourceLength) and
+        (Depth > 0) do
+  begin
+    if At(L, 0) = '{' then
+      Inc(Depth)
+    else if At(L, 0) = '}' then
+      Dec(Depth);
+    Advance(L);
+  end;
+  if Depth <> 0 then
+    SetLexError(L, leUnterminatedComment);
+end;
+
+procedure SkipInactiveParenComment(var L: TLexer);
+var
+  Depth: LongInt;
+begin
+  Advance(L);
+  Advance(L);
+  Depth := 1;
+  while (L.Error = leNone) and (L.Offset < L.SourceLength) and
+        (Depth > 0) do
+  begin
+    if (At(L, 0) = '(') and (At(L, 1) = '*') then
+    begin
+      Inc(Depth);
+      Advance(L);
+      Advance(L);
+    end
+    else if (At(L, 0) = '*') and (At(L, 1) = ')') then
+    begin
+      Dec(Depth);
+      Advance(L);
+      Advance(L);
+    end
+    else
+      Advance(L);
+  end;
+  if Depth <> 0 then
+    SetLexError(L, leUnterminatedComment);
+end;
+
+procedure SkipInactiveLineComment(var L: TLexer);
+begin
+  Advance(L);
+  Advance(L);
+  while (L.Offset < L.SourceLength) and
+        (At(L, 0) <> #10) and (At(L, 0) <> #13) do
+    Advance(L);
+end;
+
+{ The skipped branch is still scanned lexically: strings and comments are
+  opaque, so directive-shaped text inside them cannot change nesting. }
+procedure SkipInactiveBranch(var L: TLexer; StopAtElse: Boolean);
+var
+  Depth, Index: LongInt;
+  NestedElseSeen: array[0..KISTOCHKA_MAX_IF_DEPTH - 1] of Boolean;
+begin
+  Depth := 0;
+  while (L.Error = leNone) and (L.Offset < L.SourceLength) do
+  begin
+    if At(L, 0) = '''' then
+      SkipInactiveString(L)
+    else if (At(L, 0) = '/') and (At(L, 1) = '/') then
+      SkipInactiveLineComment(L)
+    else if (At(L, 0) = '(') and (At(L, 1) = '*') then
+      SkipInactiveParenComment(L)
+    else if At(L, 0) = '{' then
+    begin
+      if (At(L, 1) = '$') and
+         (DirectiveIs(L, '{$IFDEF ') or DirectiveIs(L, '{$IFNDEF ')) then
+      begin
+        if L.IfDepth + Depth >= KISTOCHKA_MAX_IF_DEPTH then
+        begin
+          SetLexError(L, leCompilerDirective);
+          Exit;
+        end;
+        NestedElseSeen[Depth] := False;
+        Inc(Depth);
+        ConsumeDirective(L);
+      end
+      else if (At(L, 1) = '$') and DirectiveIs(L, '{$ENDIF}') then
+      begin
+        if Depth = 0 then
+        begin
+          ConsumeDirective(L);
+          if L.IfDepth > 0 then
+            Dec(L.IfDepth);
+          Exit;
+        end;
+        Dec(Depth);
+        ConsumeDirective(L);
+      end
+      else if (At(L, 1) = '$') and DirectiveIs(L, '{$ELSE}') then
+      begin
+        if Depth > 0 then
+        begin
+          Index := Depth - 1;
+          if NestedElseSeen[Index] then
+            SetLexError(L, leCompilerDirective)
+          else
+          begin
+            NestedElseSeen[Index] := True;
+            ConsumeDirective(L);
+          end;
+        end
+        else if StopAtElse and (L.IfDepth > 0) and
+                not L.IfElseSeen[L.IfDepth - 1] then
+        begin
+          ConsumeDirective(L);
+          L.IfElseSeen[L.IfDepth - 1] := True;
+          L.IfActive[L.IfDepth - 1] := True;
+          Exit;
+        end
+        else
+          SetLexError(L, leCompilerDirective);
+      end
+      else
+        SkipInactiveBraceComment(L);
+    end
+    else
+      Advance(L);
+  end;
+  if L.Error = leNone then
+    SetLexError(L, leCompilerDirective);
 end;
 
 procedure HandleConditional(var L: TLexer);
@@ -468,18 +589,22 @@ begin
   end;
   if DirectiveIs(L, '{$ELSE}') then
   begin
-    if L.IfDepth = 0 then
+    if (L.IfDepth = 0) or L.IfElseSeen[L.IfDepth - 1] then
       SetLexError(L, leCompilerDirective)
-    else if L.IfActive[L.IfDepth - 1] then
-    begin
-      { Гілку IFDEF уже взято: решта до ENDIF не потрапляє в AST. }
-      ConsumeDirective(L);
-      SkipInactiveBranch(L, False);
-    end
     else
     begin
-      ConsumeDirective(L);
-      L.IfActive[L.IfDepth - 1] := True;
+      L.IfElseSeen[L.IfDepth - 1] := True;
+      if L.IfActive[L.IfDepth - 1] then
+      begin
+        { Гілку IFDEF уже взято: решта до ENDIF не потрапляє в AST. }
+        ConsumeDirective(L);
+        SkipInactiveBranch(L, False);
+      end
+      else
+      begin
+        ConsumeDirective(L);
+        L.IfActive[L.IfDepth - 1] := True;
+      end;
     end;
     Exit;
   end;
@@ -498,6 +623,7 @@ begin
     Exit;
   end;
   L.IfActive[L.IfDepth] := Defined;
+  L.IfElseSeen[L.IfDepth] := False;
   Inc(L.IfDepth);
   ConsumeDirective(L);
   if not Defined then
