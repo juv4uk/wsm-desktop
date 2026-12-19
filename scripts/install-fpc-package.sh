@@ -73,14 +73,16 @@ if [[ -z "$package_dir" ]]; then
     || fail "Bazar install output is neither the expected KOI8-U nor valid UTF-8"
   package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^\(\xd7\xd3\xd4\xc1\xce\xcf\xd7\xcc\xc5\xce\xcf\|\xd5\xd6\xc5 \xd7\xd3\xd4\xc1\xce\xcf\xd7\xcc\xc5\xce\xcf\): //p' | tail -n 1)
 fi
-printf '%s\n' "$install_output" >&2
 [[ -n "$package_dir" ]] || fail "Bazar did not report the installed package path"
 [[ -d "$package_dir" && ! -L "$package_dir" ]] || fail "Bazar package result is not a real directory"
 [[ "$(dirname "$package_dir")" == "$root" ]] || fail "Bazar installed outside the requested store"
 [[ "$(basename "$package_dir")" == fpc-3.3.1-* ]] || fail "Bazar returned an unexpected package ID"
 
 # Re-check the installed tree through Bazar after the archive has been consumed.
-"$dist/bazar" check "$package_dir" >&2
+if ! "$dist/bazar" check "$package_dir" >/dev/null 2>&1; then
+  fail "Bazar rejected installed package: $package_dir"
+fi
+printf 'Bazar package installed and verified: %s\n' "$package_dir" >&2
 rm -f "$dist/fpc-3.3.1.nar"
 
 cfg="$root/fpc-cfg"
