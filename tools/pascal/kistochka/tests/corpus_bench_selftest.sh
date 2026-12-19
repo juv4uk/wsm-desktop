@@ -10,6 +10,48 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 mkdir -p "$work/corpus" "$work/high" "$work/fallback"
 : > "$work/corpus/sample.pas"
 
+# Генератор повного заголовка ELF64 для заглушок. Варіанти з хибними
+# полями дають змогу перевірити кожну умову валідатора окремо.
+cat > "$work/write_elf64" <<'STUB'
+#!/bin/sh
+set -eu
+path=$1
+class='\002'
+data='\001'
+ident_version='\001'
+version='\001\000\000\000'
+header_size='\100\000'
+case "${ELF_VARIANT:-valid}" in
+  valid) : ;;
+  short)
+    printf '\177ELF\002\001\001\000\000\000\000\000\000\000\000\000\002\000\076\000' > "$path"
+    exit 0
+    ;;
+  bad-class) class='\001' ;;
+  bad-data) data='\002' ;;
+  bad-ident-version) ident_version='\002' ;;
+  bad-version) version='\002\000\000\000' ;;
+  bad-ehsize) header_size='\077\000' ;;
+  *) echo "unknown ELF fixture: ${ELF_VARIANT}" >&2; exit 2 ;;
+esac
+printf '\177ELF' > "$path"
+printf '%b%b%b' "$class" "$data" "$ident_version" >> "$path"
+printf '\000\000\000\000\000\000\000\000\000' >> "$path"
+printf '\002\000\076\000' >> "$path"
+printf '%b' "$version" >> "$path"
+printf '\000\000\000\000\000\000\000\000' >> "$path"
+printf '\000\000\000\000\000\000\000\000' >> "$path"
+printf '\000\000\000\000\000\000\000\000' >> "$path"
+printf '\000\000\000\000' >> "$path"
+printf '%b' "$header_size" >> "$path"
+printf '\000\000\000\000\000\000\000\000\000\000' >> "$path"
+STUB
+chmod +x "$work/write_elf64"
+ELF_WRITER="$work/write_elf64"
+export ELF_WRITER
+"$ELF_WRITER" "$work/valid-header.elf"
+[ "$(wc -c < "$work/valid-header.elf" | tr -d ' ')" -eq 64 ]
+
 # Драйвер, що справді створює артефакт: повний прогін зараховується лише
 # тоді, коли після нульового коду є свіжий ELF64 x86_64.
 cat > "$work/kistochka" <<'STUB'
@@ -17,7 +59,7 @@ cat > "$work/kistochka" <<'STUB'
 prev=
 for arg in "$@"; do
   if [ "$prev" = "-o" ]; then
-    printf '\177ELF\002\001\001\000\000\000\000\000\000\000\000\000\002\000\076\000' > "$arg"
+    "$ELF_WRITER" "$arg"
   fi
   prev=$arg
 done
@@ -113,7 +155,7 @@ done
 if [ "$has_o" = 1 ]; then
   case "$*" in
     *_probe*)
-      [ -z "${target:-}" ] || printf '\177ELF\002\001\001\000\000\000\000\000\000\000\000\000\002\000\076\000' > "$target"
+      [ -z "${target:-}" ] || "$ELF_WRITER" "$target"
       exit 0 ;;
     *) echo 'це не програма: код створюється лише для program' >&2; exit 3 ;;
   esac
@@ -156,6 +198,25 @@ FAKE_DATE_STATE="$work/high7.state" PATH="$work/high:$PATH" \
   sh "$bench" "$work/kistochka_garbage" "$work/corpus" 1 > "$work/garbage.out"
 grep -F 'full_accepted=0 full_stable=0' "$work/garbage.out" >/dev/null
 
+# Правильний 20-байтовий префікс ELF не є повним заголовком. Також
+# перевіряємо EI_CLASS, EI_DATA, EI_VERSION, e_version та e_ehsize окремо.
+cat > "$work/kistochka_bad_elf_header" <<'STUB'
+#!/bin/sh
+prev=
+for arg in "$@"; do
+  if [ "$prev" = "-o" ]; then
+    "$ELF_WRITER" "$arg"
+  fi
+  prev=$arg
+done
+exit 0
+STUB
+chmod +x "$work/kistochka_bad_elf_header"
+for variant in short bad-class bad-data bad-ident-version bad-version bad-ehsize; do
+  ELF_VARIANT="$variant" FAKE_DATE_STATE="$work/header-$variant.state" PATH="$work/high:$PATH" \
+    sh "$bench" "$work/kistochka_bad_elf_header" "$work/corpus" 1 > "$work/header-$variant.out"
+  grep -F 'full_accepted=0 full_stable=0' "$work/header-$variant.out" >/dev/null
+done
 # Старий артефакт після невдалої спроби: перша спроба створює ELF, друга
 # падає й не чіпає файл — стабільності немає, попри наявний файл.
 cat > "$work/kistochka_stale" <<'STUB'
@@ -176,7 +237,7 @@ count=0
 count=$((count + 1))
 printf '%s\n' "$count" > "$KISTOCHKA_STATE"
 if [ "$count" -eq 1 ]; then
-  printf '\177ELF\002\001\001\000\000\000\000\000\000\000\000\000\002\000\076\000' > "$target"
+  "$ELF_WRITER" "$target"
   exit 0
 fi
 echo 'помилка: кодогенерація відмовила' >&2
