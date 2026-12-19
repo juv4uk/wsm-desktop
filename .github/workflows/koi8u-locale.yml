@@ -70,7 +70,10 @@ jobs:
             echo "::error::grep у локалі uk_UA.KOI8-U не знайшов KOI8-U шаблон у KOI8-U файлі"
             exit 1
           fi
-          if ! LC_ALL="$KOI8_LOCALE" grep -q 'Автоматичний' koi8u.txt; then
+          # Шаблон теж мусить бути KOI8-U: воркфлоу - UTF-8, і grep шукав би
+          # UTF-8-байти в KOI8-U-файлі (саме ця помилка й була в перевірках).
+          printf '%s\n' 'Автоматичний' | iconv -f UTF-8 -t KOI8-U > word.txt
+          if ! LC_ALL="$KOI8_LOCALE" grep -qFf word.txt koi8u.txt; then
             echo "::error::KOI8-U файл не читається як текст у своїй локалі"
             exit 1
           fi
