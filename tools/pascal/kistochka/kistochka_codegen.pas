@@ -4172,7 +4172,7 @@ begin
   end;
   Argument := Tree^.Nodes[Callee].NextSibling;
 
-  if NameIs(Callee, 'halt') then
+  if NameIs(Callee, 'halt') or NameIs(Callee, 'runerror') then
   begin
     if Argument < 0 then
       Emit2($31, $C0)            { xor eax, eax }
@@ -6218,6 +6218,7 @@ var
 begin
   NameSpan(Node, Offset, Length);
   Reserved := WordIs(Offset, Length, 'halt') or
+    WordIs(Offset, Length, 'runerror') or
     WordIs(Offset, Length, 'exit') or WordIs(Offset, Length, 'inc') or
     WordIs(Offset, Length, 'dec') or WordIs(Offset, Length, 'ord') or
     WordIs(Offset, Length, 'chr') or WordIs(Offset, Length, 'sizeof') or
