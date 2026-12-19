@@ -14,7 +14,7 @@ class FpcWasiWorkflowTests(unittest.TestCase):
         self.assertFalse(LEGACY.exists(), "the Guix-based WASI toolchain job must be retired")
 
     def test_the_active_job_builds_and_runs_a_real_wasip1_module(self) -> None:
-        text = ACTIVE.read_bytes().decode("utf-8", "replace")
+        text = ACTIVE.read_text(encoding="utf-8")
         self.assertIn("name: FPC WASI build", text)
         self.assertIn("Build a real wasm32-wasip1 module with FPC", text)
         self.assertIn("wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.", text)
@@ -24,7 +24,7 @@ class FpcWasiWorkflowTests(unittest.TestCase):
         self.assertIn("wsm_partition.witness.json", text)
 
     def test_the_active_job_does_not_install_or_run_guix(self) -> None:
-        text = ACTIVE.read_bytes().decode("utf-8", "replace")
+        text = ACTIVE.read_text(encoding="utf-8")
         for forbidden in (
             "apt-get install -y guix",
             "guix time-machine",

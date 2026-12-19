@@ -23,7 +23,7 @@ from test_wasi_capabilities import (  # noqa: E402
 
 class FpcVerdictTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_bytes().decode("utf-8", "replace")
+        self.pas = SRC.read_text(encoding="utf-8")
 
     def test_incomplete_is_not_a_pass(self) -> None:
         """The one rule the whole check exists to enforce."""
@@ -48,7 +48,7 @@ class FpcVerdictTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_bytes().decode("utf-8", "replace")
+        self.pas = SRC.read_text(encoding="utf-8")
 
     def test_it_never_writes_or_executes(self) -> None:
         for forbidden in ("Rewrite(", "fpOpen", "ExecuteProcess", "popen", "Shell("):

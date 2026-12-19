@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Повний прог╕н тест╕в у Linux (WSL) на коп╕╖ поточно╖ г╕лки: тести написан╕ п╕д POSIX,
-# на Windows ╖х частину св╕домо пропущено. Потр╕бно один раз у WSL (Ubuntu 24.04, в╕д root):
+# п÷п╬п╡п╫п╦п╧ п©я─п╬пЁя√п╫ я┌п╣я│я┌я√п╡ я┐ Linux (WSL) п╫п╟ п╨п╬п©я√я≈ п©п╬я┌п╬я┤п╫п╬я≈ пЁя√п╩п╨п╦: я┌п╣я│я┌п╦ п╫п╟п©п╦я│п╟п╫я√ п©я√п╢ POSIX,
+# п╫п╟ Windows я≈я┘ я┤п╟я│я┌п╦п╫я┐ я│п╡я√п╢п╬п╪п╬ п©я─п╬п©я┐я┴п╣п╫п╬. п÷п╬я┌я─я√п╠п╫п╬ п╬п╢п╦п╫ я─п╟п╥ я┐ WSL (Ubuntu 24.04, п╡я√п╢ root):
 #   apt-get install -y make jq fpc python3-venv; useradd -m wsm;
 #   su - wsm -c 'python3 -m venv ~/venv && ~/venv/bin/pip install "jsonschema[format]==4.26.0" pyyaml'
-# Файл╕в репозитор╕ю скрипт не м╕ня╓.
+# п╓п╟п╧п╩я√п╡ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌ я│п╨я─п╦п©я┌ п╫п╣ п╪я√п╫я▐я■.
 param([string]$Distro = 'Ubuntu-24.04')
 $ErrorActionPreference = 'Stop'
 $repo = (git rev-parse --show-toplevel).Trim()

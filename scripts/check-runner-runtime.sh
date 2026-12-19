@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Захища╓ hosted runners в╕д повернення мовних runtime-залежностей.
+# п≈п╟я┘п╦я┴п╟я■ hosted runners п╡я√п╢ п©п╬п╡п╣я─п╫п╣п╫п╫я▐ п╪п╬п╡п╫п╦я┘ runtime-п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧.
 set -euo pipefail
 
 ROOT="${WSM_RUNNER_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"

@@ -10,7 +10,7 @@ SYSTEM_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
 
 def _text() -> str:
-    return WORKFLOW.read_bytes().decode("utf-8", "replace")
+    return WORKFLOW.read_text(encoding="utf-8")
 
 
 class BazarJobPolicy(unittest.TestCase):
@@ -68,7 +68,7 @@ class BazarJobPolicy(unittest.TestCase):
                 self.assertEqual(text.count(f'      - "{path}"'), 2)
 
     def test_bazar_is_not_inside_the_system_workflow(self) -> None:
-        system = SYSTEM_WORKFLOW.read_bytes().decode("utf-8", "replace")
+        system = SYSTEM_WORKFLOW.read_text(encoding="utf-8")
         jobs = system.split("\njobs:\n", 1)[1]
         self.assertNotIn("\n  bazar:\n", jobs)
         # Активну збірку системи новий push не скасовує (#1765).

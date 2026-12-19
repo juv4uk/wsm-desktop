@@ -23,7 +23,7 @@ class CiParityTests(unittest.TestCase):
         forbidden_python = re.compile(r"(?m)^\s*(?:python(?:3(?:\.\d+)?)?|pypy3?)\b")
         forbidden_awk = re.compile(r"(?m)^\s*(?:awk|gawk|mawk)\b|\|\s*(?:awk|gawk|mawk)\b")
         for path in sorted(WORKFLOWS.glob("*.yml")):
-            text = path.read_bytes().decode("utf-8", "replace")
+            text = path.read_text(encoding="utf-8")
             self.assertNotIn("actions/setup-python", text, path.name)
             document = yaml.load(text, Loader=yaml.BaseLoader) or {}
             for job_name, job in (document.get("jobs") or {}).items():
@@ -39,7 +39,7 @@ class CiParityTests(unittest.TestCase):
                         self.assertIsNone(forbidden_awk.search(command))
 
     def test_native_runner_guard_checks_all_active_workflows(self) -> None:
-        guard = (WORKFLOWS / "native-runner-guard.yml").read_bytes().decode("utf-8", "replace")
+        guard = (WORKFLOWS / "native-runner-guard.yml").read_text(encoding="utf-8")
         self.assertIn("pull_request:", guard)
         self.assertIn("bash scripts/check-runner-runtime.sh", guard)
         self.assertIn("bash tests/test-runner-runtime.sh", guard)
@@ -48,7 +48,7 @@ class CiParityTests(unittest.TestCase):
         self.assertIn("sh scripts/check-channel-auth.sh .", guard)
 
     def test_wasi_witness_helper_uses_bash_builtins_not_awk(self) -> None:
-        source = (ROOT / "scripts" / "wasi-smoke.sh").read_bytes().decode("utf-8", "replace")
+        source = (ROOT / "scripts" / "wasi-smoke.sh").read_text(encoding="utf-8")
         executable = "\n".join(
             line for line in source.splitlines()
             if not line.lstrip().startswith("#")

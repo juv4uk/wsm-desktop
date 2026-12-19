@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Захища╓ довгу FPC-зб╕рку в╕д скасування кожним наступним push.
+# п≈п╟я┘п╦я┴п╟я■ п╢п╬п╡пЁя┐ FPC-п╥п╠я√я─п╨я┐ п╡я√п╢ я│п╨п╟я│я┐п╡п╟п╫п╫я▐ п╨п╬п╤п╫п╦п╪ п╫п╟я│я┌я┐п©п╫п╦п╪ push.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

@@ -35,7 +35,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
 
     def test_fpc_draft_release_skips_non_successful_automatic_runs(self) -> None:
         workflow = yaml.load(
-            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_bytes().decode("utf-8", "replace"),
+            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_text(encoding="utf-8"),
             Loader=yaml.BaseLoader,
         )
         self.assertEqual(workflow["on"]["workflow_run"]["types"], ["completed"])
@@ -52,7 +52,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
 
     def test_fpc_preview_release_is_draft_prerelease(self) -> None:
         workflow = yaml.load(
-            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_bytes().decode("utf-8", "replace"),
+            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_text(encoding="utf-8"),
             Loader=yaml.BaseLoader,
         )
         release_step = next(
@@ -67,7 +67,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
 
     def test_active_workflows_do_not_execute_python_or_awk(self) -> None:
         for path in sorted(self.WORKFLOW_DIR.glob("*.yml")):
-            source = path.read_bytes().decode("utf-8", "replace")
+            source = path.read_text(encoding="utf-8")
             self.assertNotIn("actions/setup-python", source, path.name)
             workflow = yaml.load(source, Loader=yaml.BaseLoader) or {}
             for job_name, job in (workflow.get("jobs") or {}).items():
@@ -88,7 +88,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
                             r"(?m)^\s*(?:awk|gawk|mawk)\b|\|\s*(?:awk|gawk|mawk)\b",
                         )
 
-        smoke = (ROOT / "scripts" / "wasi-smoke.sh").read_bytes().decode("utf-8", "replace")
+        smoke = (ROOT / "scripts" / "wasi-smoke.sh").read_text(encoding="utf-8")
         self.assertNotRegex(
             "\n".join(line for line in smoke.splitlines()
                        if not line.lstrip().startswith("#")),
@@ -96,7 +96,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         )
 
     def test_native_runner_guard_preserves_shell_only_policy_checks(self) -> None:
-        guard = (self.WORKFLOW_DIR / "native-runner-guard.yml").read_bytes().decode("utf-8", "replace")
+        guard = (self.WORKFLOW_DIR / "native-runner-guard.yml").read_text(encoding="utf-8")
         for command in (
             "bash scripts/check-runner-runtime.sh",
             "bash tests/test-runner-runtime.sh",
@@ -108,7 +108,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
                 self.assertIn(command, guard)
 
     def test_bazar_remains_a_dedicated_fpc_workflow(self) -> None:
-        source = (self.WORKFLOW_DIR / "bazar.yml").read_bytes().decode("utf-8", "replace")
+        source = (self.WORKFLOW_DIR / "bazar.yml").read_text(encoding="utf-8")
         self.assertIn("name: Bazar", source)
         self.assertIn("Build and test Bazar with FPC 3.2.2", source)
         self.assertIn("make -C tools/pascal bazar", source)
@@ -116,7 +116,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
 
     def test_slow_or_environmental_acceptance_is_not_in_hosted_ci(self) -> None:
         for path in self.WORKFLOW_DIR.glob("*.yml"):
-            source = path.read_bytes().decode("utf-8", "replace")
+            source = path.read_text(encoding="utf-8")
             with self.subTest(workflow=path.name):
                 self.assertNotIn("guix time-machine", source)
                 self.assertNotIn("guix system", source)
@@ -125,7 +125,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
     def test_read_only_permissions_are_kept_for_build_workflows(self) -> None:
         for name in ("bazar.yml", "fpc-build.yml", "fpc-wasi-build.yml", "native-runner-guard.yml", "ui-core.yml"):
             workflow = yaml.load(
-                (self.WORKFLOW_DIR / name).read_bytes().decode("utf-8", "replace"),
+                (self.WORKFLOW_DIR / name).read_text(encoding="utf-8"),
                 Loader=yaml.BaseLoader,
             )
             with self.subTest(workflow=name):
@@ -138,15 +138,15 @@ class FreePascalBuildTests(unittest.TestCase):
     WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
     def setUp(self) -> None:
-        self.text = self.WORKFLOW.read_bytes().decode("utf-8", "replace")
+        self.text = self.WORKFLOW.read_text(encoding="utf-8")
 
     def test_the_toolchain_version_is_pinned_and_checked(self) -> None:
         self.assertIn("uses: ./.github/actions/fpc", self.text)
         self.assertIn('test "$(fpc -iV)" = "3.3.1"', self.text)
         # Наш пакет береться з релізу лише з хешами, закріпленими в репозиторії.
-        action = (ROOT / ".github" / "actions" / "fpc" / "action.yml").read_bytes().decode("utf-8", "replace")
+        action = (ROOT / ".github" / "actions" / "fpc" / "action.yml").read_text(encoding="utf-8")
         self.assertIn("scripts/fpc-package.sha256", action)
-        pins = (ROOT / "scripts" / "fpc-package.sha256").read_bytes().decode("utf-8", "replace")
+        pins = (ROOT / "scripts" / "fpc-package.sha256").read_text(encoding="utf-8")
         for name in ("bazar", "fpc-3.3.1.nar.xz"):
             self.assertRegex(pins, rf"(?m)^[0-9a-f]{{64}}  {name.replace('.', '[.]')}$")
 
@@ -185,7 +185,7 @@ class FpcWasiBuildTests(unittest.TestCase):
     WORKFLOW = ROOT / ".github" / "workflows" / "fpc-wasi-build.yml"
 
     def setUp(self) -> None:
-        self.text = self.WORKFLOW.read_bytes().decode("utf-8", "replace")
+        self.text = self.WORKFLOW.read_text(encoding="utf-8")
         self.data = yaml.load(self.text, Loader=yaml.BaseLoader)
         self.steps = self.data["jobs"]["build"]["steps"]
 
@@ -268,7 +268,7 @@ class FpcWasiBuildTests(unittest.TestCase):
         import json
 
         manifest = json.loads(
-            (ROOT / "tools" / "pascal" / "wasi-capabilities.json").read_bytes().decode("utf-8", "replace")
+            (ROOT / "tools" / "pascal" / "wasi-capabilities.json").read_text(encoding="utf-8")
         )
         conformant = {
             name.replace("-", "_")
@@ -299,7 +299,7 @@ class FpcDualConfigurationTests(unittest.TestCase):
     WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
     def setUp(self) -> None:
-        self.text = self.WORKFLOW.read_bytes().decode("utf-8", "replace")
+        self.text = self.WORKFLOW.read_text(encoding="utf-8")
 
     def test_every_program_is_compiled_in_both_configurations(self) -> None:
         self.assertIn("fpc -O2 -Mobjfpc -Sh -FUbuild/fpc", self.text)

@@ -283,7 +283,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        manifest = json.loads(args.manifest.read_bytes().decode("utf-8", "replace"))
+        manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         print(f"wasi-imports-check: cannot read manifest {args.manifest}: {exc}", file=sys.stderr)
         return 2
