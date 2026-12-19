@@ -3,6 +3,9 @@
 # Read-only report of channel bootstrap artefacts; never judges authentication.
 set -eu
 
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+export LC_ALL=C
+
 root=${1:-.}
 present_meta=false
 present_auth=false

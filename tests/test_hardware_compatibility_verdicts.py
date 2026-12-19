@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Guardrails for the proposed hardware compatibility verdict policy."""
 
@@ -37,12 +38,12 @@ class HardwareCompatibilityVerdictPolicyTests(unittest.TestCase):
         ):
             with self.subTest(impact=impact):
                 self.assertIn(f"`{impact}`", self.text)
-        self.assertIn("я┌я─п╦ п╫п╣п╥п╟п╩п╣п╤п╫я√ п╡п╦п╪я√я─п╦", self.lower)
+        self.assertIn("три незалежн╕ вим╕ри", self.lower)
 
     def test_unknown_is_an_evidence_gate_not_incompatibility(self) -> None:
-        self.assertIn("evidence gate п╫п╣ я■ я┌п╡п╣я─п╢п╤п╣п╫п╫я▐п╪ п©я─п╬ п╫п╣я│я┐п╪я√я│п╫я√я│я┌я▄", self.lower)
-        self.assertIn("п╥я┐п©п╦п╫п╦я┌п╦ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п©п╩п╟п╫я┐", self.lower)
-        self.assertIn("п╫п╣ п╠п╩п╬п╨я┐п╡п╟я┌п╦", self.lower)
+        self.assertIn("evidence gate не ╓ твердженням про несум╕сн╕сть", self.lower)
+        self.assertIn("зупинити п╕дтвердження плану", self.lower)
+        self.assertIn("не блокувати", self.lower)
 
     def test_firmware_stages_are_not_collapsed(self) -> None:
         stages = (
@@ -58,36 +59,36 @@ class HardwareCompatibilityVerdictPolicyTests(unittest.TestCase):
         self.assertEqual(positions, sorted(positions))
 
     def test_missing_logs_are_not_success_evidence(self) -> None:
-        self.assertIn("п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п©п╬п╪п╦п╩п╨п╦ п╡ п╤я┐я─п╫п╟п╩я√ п╫п╣ я■ п╢п╬п╨п╟п╥п╬п╪", self.lower)
-        self.assertIn("п╡я√п╢я│я┐я┌п╫я√п╧ п╩п╬пЁ", self.lower)
+        self.assertIn("в╕дсутн╕сть помилки в журнал╕ не ╓ доказом", self.lower)
+        self.assertIn("в╕дсутн╕й лог", self.lower)
 
     def test_positive_test_is_scoped_to_exact_function(self) -> None:
-        self.assertIn("п╨п╬п╫п╨я─п╣я┌п╫п╬я≈ я└я┐п╫п╨я├я√я≈", self.lower)
-        self.assertIn("я▐п╢я─п╬", self.lower)
-        self.assertIn("п╪п╣я┌п╬п╢", self.lower)
-        self.assertIn("я┤п╟я│", self.lower)
+        self.assertIn("конкретно╖ функц╕╖", self.lower)
+        self.assertIn("ядро", self.lower)
+        self.assertIn("метод", self.lower)
+        self.assertIn("час", self.lower)
 
     def test_usb_composite_interfaces_are_evaluated_separately(self) -> None:
         self.assertIn("`*:1.n`", self.lower)
-        self.assertIn("sibling-я√п╫я┌п╣я─я└п╣п╧я│я√п╡", self.lower)
+        self.assertIn("sibling-╕нтерфейс╕в", self.lower)
 
     def test_privacy_and_read_only_boundaries_are_documented(self) -> None:
-        for term in ("serial numbers", "mac addresses", "я│п╦я─я√ edid blobs"):
+        for term in ("serial numbers", "mac addresses", "сир╕ edid blobs"):
             with self.subTest(term=term):
                 self.assertIn(term, self.lower)
-        self.assertIn("п╫п╣ п╥п╪я√п╫я▌я■ sysfs", self.lower)
+        self.assertIn("не зм╕ню╓ sysfs", self.lower)
 
 
     def test_not_collected_maps_to_unknown_not_not_tested_or_not_detected(self) -> None:
         self.assertIn("`not-collected`", self.text)
-        self.assertIn("verdict п╪п╟я■ п╠я┐я┌п╦ `unknown`", self.lower)
-        self.assertIn("я├п╣ п╫п╣ `not-tested`", self.lower)
-        self.assertIn("я√ п╫п╣ `not-detected`", self.lower)
-        self.assertIn("п╫п╣ п╪п╬п╤п╣ п╥п╟п╢п╬п╡п╬п╩я▄п╫я▐я┌п╦ critical evidence gate", self.lower)
+        self.assertIn("verdict ма╓ бути `unknown`", self.lower)
+        self.assertIn("це не `not-tested`", self.lower)
+        self.assertIn("╕ не `not-detected`", self.lower)
+        self.assertIn("не може задовольняти critical evidence gate", self.lower)
 
     def test_not_detected_critical_function_requires_confirmed_fallback(self) -> None:
-        self.assertIn("я▐п╨я┴п╬ п╡п╬п╫п╟ critical я√ fallback п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬", self.lower)
-        self.assertIn("п╫п╣ п╢п╬п╥п╡п╬п╩я▐я┌п╦ confirmable plan", self.lower)
+        self.assertIn("якщо вона critical ╕ fallback не п╕дтверджено", self.lower)
+        self.assertIn("не дозволяти confirmable plan", self.lower)
 
 
 
@@ -126,21 +127,21 @@ class DecisionLevelTests(unittest.TestCase):
 
     def test_hard_stop_does_not_claim_incompatibility(self) -> None:
         block = section(self.text, "## 4.1")
-        self.assertIn("п╫п╣ п╬п╥п╫п╟я┤п╟я■ б╚п╥п╟п╩я√п╥п╬ п╫п╣я│я┐п╪я√я│п╫п╣б╩", block)
-        self.assertIn("п╥п╟п╠п╬я─п╬п╫п╣п╫п╣", block)
+        self.assertIn("не означа╓ 'зал╕зо несум╕сне'", block)
+        self.assertIn("заборонене", block)
 
     def test_warning_cannot_escalate_silently(self) -> None:
         block = section(self.text, "## 4.1")
-        self.assertIn("п╫п╣ п╪п╬п╤п╣ п╫п╣п©п╬п╪я√я┌п╫п╬ я│я┌п╟я┌п╦ `hard-stop`", block)
+        self.assertIn("не може непом╕тно стати `hard-stop`", block)
 
     def test_certified_has_a_bounded_validity(self) -> None:
         """`certified` must name what invalidates it, not just what earns it."""
         block = section(self.text, "## 4.2")
-        self.assertIn("п║я┌я─п╬п╨ п╢я√я≈ `certified`", block)
-        for cause in ("profile.scm", "я─п╣п╩я√п╥ я▐п╢я─п╟", "firmware"):
+        self.assertIn("Строк д╕╖ `certified`", block)
+        for cause in ("profile.scm", "рел╕з ядра", "firmware"):
             with self.subTest(cause=cause):
                 self.assertIn(cause, block)
-        self.assertIn("п╟п╫я┐п╩я▌я■я┌я▄я│я▐", block)
+        self.assertIn("анулю╓ться", block)
 
     def test_hard_stop_covers_a_report_gap(self) -> None:
         """`not-collected` blocks too, but must not be worded as a machine verdict."""
@@ -149,14 +150,14 @@ class DecisionLevelTests(unittest.TestCase):
             line for line in block.splitlines() if line.startswith("| `hard-stop`")
         )
         self.assertIn("`not-collected`", hard_stop)
-        self.assertIn("п©я─п╬пЁп╟п╩п╦п╫п╟ я┐ п╥п╡я√я┌я√", block)
-        self.assertIn("п╟ п╫п╣ п╡п╦я─п╬п╨ п╪п╟я┬п╦п╫я√", block)
+        self.assertIn("прогалина у зв╕т╕", block)
+        self.assertIn("а не вирок машин╕", block)
 
     def test_coarse_tiers_map_only_to_known_evidence_states(self) -> None:
         """A three-word UI vocabulary may not invent a state we do not have."""
         # Only the mapping table: the validity table further down also starts
         # its rows with a backticked token.
-        block = section(self.text, "## 4.2").split("### п║я┌я─п╬п╨ п╢я√я≈")[0]
+        block = section(self.text, "## 4.2").split("### Строк д╕╖")[0]
         rows = [line for line in block.splitlines() if line.startswith("| `")]
         self.assertGreaterEqual(len(rows), 3, rows)
         for line in rows:
@@ -171,8 +172,8 @@ class DecisionLevelTests(unittest.TestCase):
 
     def test_coarse_tiers_are_declared_derived(self) -> None:
         block = section(self.text, "## 4.2")
-        self.assertIn("п╥пЁп╬я─я┌п╟п╫п╫я▐", block)
-        self.assertIn("п╫я√п╨п╬п╩п╦ п╫п╣ п©я─п╦п╧п╪п╟я▌я┌я▄я│я▐ п╥п╟ я┌я─п╦я─я√п╡п╫п╣п╡п╬я▌ п╪п╬п╡п╬я▌", block)
+        self.assertIn("згортання", block)
+        self.assertIn("н╕коли не приймаються за трир╕вневою мовою", block)
 
 
 if __name__ == "__main__":

@@ -1,22 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  п≈п╟п©п╦я│ я√ п©п╣я─п╣п╡я√я─п╨п╟ GPT я┐ п╓п░п≥п⌡-п·п▒п═п░п≈п├ (#1653, п╥я─я√п╥ 1).
+  Запис ╕ перев╕рка GPT у ФАЙЛ-ОБРАЗ╤ (#1653, зр╕з 1).
 
-  п°п╣п╤п╟ п╠п╣п╥п©п╣п╨п╦: п╪п╬п╢я┐п╩я▄ п╫я√п╨п╬п╩п╦ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ п╠п╩п╬я┤п╫п╦п╧ п©я─п╦я│я┌я─я√п╧. п╗п╩я▐я┘ п©я√п╢ /dev,
-  /proc, /sys, \\.\ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╢п╬ п╠я┐п╢я▄-я▐п╨п╬пЁп╬ п╡я√п╢п╨я─п╦я┌я┌я▐; я├я√п╩я▄ п╪я┐я│п╦я┌я▄ п╫п╣
-  я√я│п╫я┐п╡п╟я┌п╦ (п╫п╟п╡я√я┌я▄ я▐п╨ п╠п╦я┌п╦п╧ я│п╦п╪п╡п╬п╩я▄п╫п╦п╧ п╥п╡'я▐п╥п╬п╨), п╠п╬ п©п╣я─п╣п╥п╟п©п╦я│ п╫п╣ п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐.
-  п·п╠я─п╟п╥ я│п©п╣я─я┬я┐ п©п╦я┬п╣я┌я▄я│я▐ п╡ <я┬п╩я▐я┘>.partial я√ п╩п╦я┬п╣ п©п╬п╡п╫я√я│я┌я▌ пЁп╬я┌п╬п╡п╦п╧ п©п╣я─п╣п╧п╪п╣п╫п╬п╡я┐я■я┌я▄я│я▐
-  п╫п╟ я┬п╩я▐я┘: п╫п╟п©я√п╡пЁп╬я┌п╬п╡п╬пЁп╬ п╬п╠я─п╟п╥я┐ п©я√п╢ я│п©я─п╟п╡п╤п╫я√п╪ я√п╪п╣п╫п╣п╪ п╫п╣ п╠я┐п╡п╟я■.
+  Межа безпеки: модуль н╕коли не в╕дкрива╓ блочний пристр╕й. Шлях п╕д /dev,
+  /proc, /sys, \\.\ в╕дхиля╓ться до будь-якого в╕дкриття; ц╕ль мусить не
+  ╕снувати (нав╕ть як битий символьний зв'язок), бо перезапис не п╕дтриму╓ться.
+  Образ спершу пишеться в <шлях>.partial ╕ лише повн╕стю готовий перейменову╓ться
+  на шлях: нап╕вготового образу п╕д справжн╕м ╕менем не бува╓.
 
-  п╘п╬ п©п╦я┬п╣я┌я▄я│я▐: п╥п╟я┘п╦я│п╫п╦п╧ MBR, п╬я│п╫п╬п╡п╫п╟ п╧ я─п╣п╥п╣я─п╡п╫п╟ я┌п╟п╠п╩п╦я├я√ GPT (128 п╥п╟п©п╦я│я√п╡ п©п╬ 128
-  п╠п╟п╧я┌я√п╡), CRC32 п╥п╟пЁп╬п╩п╬п╡п╨я√п╡ я√ я┌п╟п╠п╩п╦я├я▄. п═п╣я┬я┌п╟ п╬п╠я─п╟п╥я┐ я─п╬п╥я─я√п╢п╤п╣п╫п╟ (п╫я┐п╩я√). п╓п║ я┐я│п╣я─п╣п╢п╦п╫я√
-  я─п╬п╥п╢я√п╩я√п╡ я│я▌п╢п╦ п╫п╣ п╡я┘п╬п╢п╦я┌я▄: я└п╬я─п╪п╟я┌я┐п╡п╟п╫п╫я▐ ESP я√ я─п╬п╥п╢я√п╩я┐ /bazar п╬п╨я─п╣п╪я√ п╥я─я√п╥п╦, п╟
-  п╡п╦п╠я√я─ п╓п║ п╢п╩я▐ /bazar п╩п╦я┬п╟я■я┌я▄я│я▐ п╥п╟ #1328. п═п╬п╥п╢я√п╩ /bazar я┌я┐я┌ п╪п╟я■ я┌п╦п© б╚Linux
-  filesystem dataб╩, п╡п╩п╟я│п╫п╬пЁп╬ GUID я┌п╦п©я┐ п╪п╦ п╫п╣ п╡п╦пЁп╟п╢я┐я■п╪п╬.
+  Що пишеться: захисний MBR, основна й резервна таблиц╕ GPT (128 запис╕в по 128
+  байт╕в), CRC32 заголовк╕в ╕ таблиць. Решта образу розр╕джена (нул╕). ФС усередин╕
+  розд╕л╕в сюди не входить: форматування ESP ╕ розд╕лу /bazar окрем╕ зр╕зи, а
+  виб╕р ФС для /bazar лиша╓ться за #1328. Розд╕л /bazar тут ма╓ тип "Linux
+  filesystem data", власного GUID типу ми не вигаду╓мо.
 
-  п▓я√п╢я┌п╡п╬я─я▌п╡п╟п╫я√я│я┌я▄: я┐я│я√ GUID п╡п╦п╡п╬п╢я▐я┌я▄я│я▐ п╥ SHA-256 п╡я√п╢ (Seed, я─п╬п╩я▄), я┌п╬п╪я┐ я┌я√ я│п╟п╪я√
-  п╡я┘п╬п╢п╦ п╢п╟я▌я┌я▄ п©п╬п╠п╟п╧я┌п╬п╡п╬ я┌п╬п╧ я│п╟п╪п╦п╧ п╬п╠я─п╟п╥.
+  В╕дтворюван╕сть: ус╕ GUID виводяться з SHA-256 в╕д (Seed, роль), тому т╕ сам╕
+  входи дають побайтово той самий образ.
 }
 {$mode objfpc}{$H+}
 
@@ -32,9 +32,9 @@ const
   GptEntryCount = 128;
   GptEntrySize = 128;
   GptTableSectors = 32;            { 128 * 128 / 512 }
-  GptHeadSectors = 34;             { MBR + п╥п╟пЁп╬п╩п╬п╡п╬п╨ + я┌п╟п╠п╩п╦я├я▐ }
-  GptTailSectors = 33;             { я─п╣п╥п╣я─п╡п╫п╟ я┌п╟п╠п╩п╦я├я▐ + п╥п╟пЁп╬п╩п╬п╡п╬п╨ }
-  GptAlignSectors = 2048;          { 1 п°я√п▒ }
+  GptHeadSectors = 34;             { MBR + заголовок + таблиця }
+  GptTailSectors = 33;             { резервна таблиця + заголовок }
+  GptAlignSectors = 2048;          { 1 М╕Б }
   GptMinImageBytes = Int64(64) * 1024 * 1024;
   GptMaxImageBytes = Int64(1) * 1024 * 1024 * 1024 * 1024;
   GptMaxNameChars = 36;
@@ -62,22 +62,22 @@ type
 
 function GptCrc32(const Data: TBytes; Offset, Count: SizeInt): LongWord;
 
-{ '' я▐п╨я┴п╬ я┬п╩я▐я┘ п╪п╬п╤п╫п╟ п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦; я√п╫п╟п╨я┬п╣ п©я─п╦я┤п╦п╫п╟ п╡я√п╢п╪п╬п╡п╦. п²я√я┤п╬пЁп╬ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■. }
+{ '' якщо шлях можна використати; ╕накше причина в╕дмови. Н╕чого не в╕дкрива╓. }
 function GptPathRefusal(const Path: string): string;
 
-{ п■п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫п╦п╧ GUID (п╡п╣я─я│я√я▐ 4, п╡п╟я─я√п╟п╫я┌ RFC 4122) п╥ Seed я√ я─п╬п╩я√. }
+{ Детерм╕нований GUID (верс╕я 4, вар╕ант RFC 4122) з Seed ╕ рол╕. }
 function GptDerivedGuid(const Seed, Role: string): string;
 
-{ ESP п╫п╟ п©п╣я─я┬п╬п╪я┐ п°я√п▒ я√ я─п╬п╥п╢я√п╩ /bazar п╡я√п╢ п╨я√п╫я├я▐ ESP п╢п╬ п╬я│я┌п╟п╫п╫я▄п╬пЁп╬ п╨п╬я─п╦я│п╫п╬пЁп╬ LBA. }
+{ ESP на першому М╕Б ╕ розд╕л /bazar в╕д к╕нця ESP до останнього корисного LBA. }
 function GptDefaultLayout(SizeBytes: Int64; EspMib: Integer; const Seed: string;
   out Entries: TGptEntries; out Err: string): Boolean;
 
-{ п÷п╣я─п╣п╡я√я─я▐я■ п╥п╟п©п╦я│п╦ п╠п╣п╥ п╥п╟п©п╦я│я┐ п╫п╟ п╢п╦я│п╨. }
+{ Перев╕ря╓ записи без запису на диск. }
 function GptValidateEntries(TotalSectors: QWord; const Entries: TGptEntries;
   out Err: string): Boolean;
 
-{ п║п╦я─п╦п╧ я│п╨п╩п╟п╢п╟п╩я▄п╫п╦п╨ я┌п╟п╠п╩п╦я├я▄ п╠п╣п╥ п©п╣я─п╣п╡я√я─п╨п╦ п╥п╟п©п╦я│я√п╡ (п╢п╩я▐ я│п╟п╪п╬я┌п╣я│я┌я┐ п╧ writer-п╟).
-  Head = п©п╣я─я┬я√ 34 я│п╣п╨я┌п╬я─п╦, Tail = п╬я│я┌п╟п╫п╫я√ 33. }
+{ Сирий складальник таблиць без перев╕рки запис╕в (для самотесту й writer-а).
+  Head = перш╕ 34 сектори, Tail = останн╕ 33. }
 procedure GptBuildTables(TotalSectors: QWord; const DiskGuid: string;
   const Entries: TGptEntries; out Head, Tail: TBytes);
 
@@ -177,7 +177,7 @@ begin
   end;
 end;
 
-{ п╒п╣п╨я│я┌п╬п╡п╦п╧ GUID -> 16 п╠п╟п╧я┌я√п╡ п╫п╟ п╢п╦я│п╨я┐ (я┌я─п╦ п©п╣я─я┬я√ пЁя─я┐п©п╦ little-endian). }
+{ Текстовий GUID -> 16 байт╕в на диску (три перш╕ групи little-endian). }
 function GuidToBytes(const S: string; out G: TBytes): Boolean;
 var
   Flat: string;
@@ -236,7 +236,7 @@ var
   Variant: Integer;
 begin
   H := UpperCase(Sha256String('wsm-gpt-guid-v1|' + Seed + '|' + Role));
-  { п╡п╣я─я│я√я▐ 4 я┐ 13-п╧ я├п╦я└я─я√, п╡п╟я─я√п╟п╫я┌ 10xx я┐ 17-п╧ }
+  { верс╕я 4 у 13-й цифр╕, вар╕ант 10xx у 17-й }
   Variant := (HexVal(H[17]) and 3) or 8;
   Result := Copy(H, 1, 8) + '-' + Copy(H, 9, 4) + '-4' + Copy(H, 14, 3) + '-' +
     Copy('0123456789ABCDEF', Variant + 1, 1) + Copy(H, 18, 3) + '-' +
@@ -249,15 +249,15 @@ var
 begin
   Result := '';
   if Path = '' then
-    Exit('п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘');
+    Exit('порожн╕й шлях');
   L := LowerCase(StringReplace(Path, '\', '/', [rfReplaceAll]));
   if (Copy(L, 1, 5) = '/dev/') or (L = '/dev') or (Copy(L, 1, 6) = '/proc/') or
      (Copy(L, 1, 5) = '/sys/') or (Copy(L, 1, 4) = '//./') or
      (Copy(L, 1, 4) = '//?/') then
-    Exit('я┬п╩я▐я┘ п╡п╣п╢п╣ п╢п╬ п©я─п╦я│я┌я─п╬я▌ п╟п╠п╬ я│п╩я┐п╤п╠п╬п╡п╬я≈ п╓п║: п©п╦я┬п╣п╪п╬ п╩п╦я┬п╣ я┐ п╥п╡п╦я┤п╟п╧п╫я√ я└п╟п╧п╩п╦-п╬п╠я─п╟п╥п╦');
+    Exit('шлях веде до пристрою або службово╖ ФС: пишемо лише у звичайн╕ файли-образи');
 end;
 
-{ п├я│п╫я┐я■ п╠я┐п╢я▄-я┴п╬ п©я√п╢ я├п╦п╪ я√п╪п╣п╫п╣п╪ (п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩, я┌п╣п╨п╟, п╥п╡'я▐п╥п╬п╨, п╠п╦я┌п╦п╧ п╥п╡'я▐п╥п╬п╨). }
+{ ╤сну╓ будь-що п╕д цим ╕менем (звичайний файл, тека, зв'язок, битий зв'язок). }
 function PathOccupied(const Path: string): Boolean;
 {$IFDEF UNIX}
 var
@@ -307,12 +307,12 @@ begin
   if (SizeBytes < GptMinImageBytes) or (SizeBytes > GptMaxImageBytes) or
      ((SizeBytes mod GptSectorSize) <> 0) then
   begin
-    Err := 'я─п╬п╥п╪я√я─ п╬п╠я─п╟п╥я┐ п╪п╟я■ п╠я┐я┌п╦ п╨я─п╟я┌п╫п╦п╪ 512 я√ п╡ п╪п╣п╤п╟я┘ 64 п°я√п▒..1 п╒я√п▒';
+    Err := 'розм╕р образу ма╓ бути кратним 512 ╕ в межах 64 М╕Б..1 Т╕Б';
     Exit;
   end;
   if (EspMib < 16) or (EspMib > 4096) then
   begin
-    Err := 'я─п╬п╥п╪я√я─ ESP п╪п╟я■ п╠я┐я┌п╦ 16..4096 п°я√п▒';
+    Err := 'розм╕р ESP ма╓ бути 16..4096 М╕Б';
     Exit;
   end;
   Total := QWord(SizeBytes) div GptSectorSize;
@@ -320,7 +320,7 @@ begin
   BazarFirst := GptAlignSectors + EspSectors;
   if BazarFirst + GptAlignSectors > Total - GptTailSectors then
   begin
-    Err := 'п╬п╠я─п╟п╥ п╥п╟п╨п╬я─п╬я┌п╨п╦п╧ п╢п╩я▐ ESP я√ я─п╬п╥п╢я√п╩я┐ /bazar';
+    Err := 'образ закороткий для ESP ╕ розд╕лу /bazar';
     Exit;
   end;
   SetLength(Entries, 2);
@@ -348,55 +348,55 @@ begin
   Err := '';
   if TotalSectors < GptHeadSectors + GptTailSectors + 1 then
   begin
-    Err := 'п╬п╠я─п╟п╥ п╥п╟п╨п╬я─п╬я┌п╨п╦п╧ п╢п╩я▐ GPT';
+    Err := 'образ закороткий для GPT';
     Exit;
   end;
   FirstUsable := GptHeadSectors;
   LastUsable := TotalSectors - GptTailSectors - 1;
   if (Length(Entries) < 1) or (Length(Entries) > GptEntryCount) then
   begin
-    Err := 'п╨я√п╩я▄п╨я√я│я┌я▄ п╥п╟п©п╦я│я√п╡ п╪п╟я■ п╠я┐я┌п╦ 1..128';
+    Err := 'к╕льк╕сть запис╕в ма╓ бути 1..128';
     Exit;
   end;
   for I := 0 to High(Entries) do
   begin
     if not ValidName(Entries[I].Name) then
     begin
-      Err := Format('п╥п╟п©п╦я│ %d: я√п╪''я▐ п╪п╟я■ п╠я┐я┌п╦ 1..36 п╢я─я┐п╨п╬п╡п╟п╫п╦я┘ ASCII-я│п╦п╪п╡п╬п╩я√п╡', [I + 1]);
+      Err := Format('запис %d: ╕м''я ма╓ бути 1..36 друкованих ASCII-символ╕в', [I + 1]);
       Exit;
     end;
     if (not GuidToBytes(Entries[I].TypeGuid, G)) or IsZeroGuid(Entries[I].TypeGuid) then
     begin
-      Err := Format('п╥п╟п©п╦я│ %d: п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ п╟п╠п╬ п╫я┐п╩я▄п╬п╡п╦п╧ GUID я┌п╦п©я┐', [I + 1]);
+      Err := Format('запис %d: некоректний або нульовий GUID типу', [I + 1]);
       Exit;
     end;
     if (not GuidToBytes(Entries[I].UniqueGuid, G)) or IsZeroGuid(Entries[I].UniqueGuid) then
     begin
-      Err := Format('п╥п╟п©п╦я│ %d: п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ п╟п╠п╬ п╫я┐п╩я▄п╬п╡п╦п╧ я┐п╫я√п╨п╟п╩я▄п╫п╦п╧ GUID', [I + 1]);
+      Err := Format('запис %d: некоректний або нульовий ун╕кальний GUID', [I + 1]);
       Exit;
     end;
     if (Entries[I].FirstLba mod GptAlignSectors) <> 0 then
     begin
-      Err := Format('п╥п╟п©п╦я│ %d: п©п╬я┤п╟я┌п╬п╨ п╫п╣ п╡п╦я─я√п╡п╫я▐п╫п╬ п╫п╟ 1 п°я√п▒', [I + 1]);
+      Err := Format('запис %d: початок не вир╕вняно на 1 М╕Б', [I + 1]);
       Exit;
     end;
     if (Entries[I].FirstLba < FirstUsable) or (Entries[I].LastLba > LastUsable) or
        (Entries[I].LastLba < Entries[I].FirstLba) then
     begin
-      Err := Format('п╥п╟п©п╦я│ %d: п╪п╣п╤я√ п©п╬п╥п╟ п╨п╬я─п╦я│п╫п╬я▌ п╬п╠п╩п╟я│я┌я▌', [I + 1]);
+      Err := Format('запис %d: меж╕ поза корисною областю', [I + 1]);
       Exit;
     end;
     for J := 0 to I - 1 do
     begin
       if SameText(Entries[I].UniqueGuid, Entries[J].UniqueGuid) then
       begin
-        Err := Format('п╥п╟п©п╦я│п╦ %d я√ %d п╪п╟я▌я┌я▄ п╬п╢п╫п╟п╨п╬п╡п╦п╧ я┐п╫я√п╨п╟п╩я▄п╫п╦п╧ GUID', [J + 1, I + 1]);
+        Err := Format('записи %d ╕ %d мають однаковий ун╕кальний GUID', [J + 1, I + 1]);
         Exit;
       end;
       if (Entries[I].FirstLba <= Entries[J].LastLba) and
          (Entries[J].FirstLba <= Entries[I].LastLba) then
       begin
-        Err := Format('п╥п╟п©п╦я│п╦ %d я√ %d п©п╣я─п╣п╨я─п╦п╡п╟я▌я┌я▄я│я▐', [J + 1, I + 1]);
+        Err := Format('записи %d ╕ %d перекриваються', [J + 1, I + 1]);
         Exit;
       end;
     end;
@@ -462,7 +462,7 @@ begin
   TableCrc := GptCrc32(Table, 0, Length(Table));
   GuidToBytes(DiskGuid, DG);
 
-  { п≈п╟я┘п╦я│п╫п╦п╧ MBR: п╬п╢п╦п╫ я─п╬п╥п╢я√п╩ я┌п╦п©я┐ EE п╫п╟ п╡п╣я│я▄ п╢п╦я│п╨ (п╢п╬ п╪п╣п╤я√ 32 п╠я√я┌). }
+  { Захисний MBR: один розд╕л типу EE на весь диск (до меж╕ 32 б╕т). }
   Mbr := 446;
   Head[Mbr + 0] := 0;
   Head[Mbr + 1] := 0; Head[Mbr + 2] := 2; Head[Mbr + 3] := 0;
@@ -504,7 +504,7 @@ begin
   if (SizeBytes < GptMinImageBytes) or (SizeBytes > GptMaxImageBytes) or
      ((SizeBytes mod GptSectorSize) <> 0) then
   begin
-    Err := 'я─п╬п╥п╪я√я─ п╬п╠я─п╟п╥я┐ п╪п╟я■ п╠я┐я┌п╦ п╨я─п╟я┌п╫п╦п╪ 512 я√ п╡ п╪п╣п╤п╟я┘ 64 п°я√п▒..1 п╒я√п▒';
+    Err := 'розм╕р образу ма╓ бути кратним 512 ╕ в межах 64 М╕Б..1 Т╕Б';
     Exit;
   end;
   Total := QWord(SizeBytes) div GptSectorSize;
@@ -513,13 +513,13 @@ begin
   Partial := Path + '.partial';
   if PathOccupied(Path) or PathOccupied(Partial) then
   begin
-    Err := 'я├я√п╩я▄ п╟п╠п╬ ' + Partial + ' я┐п╤п╣ я√я│п╫я┐я■: п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я▌';
+    Err := 'ц╕ль або ' + Partial + ' уже ╕сну╓: не перезаписую';
     Exit;
   end;
   Dir := ExtractFileDir(ExpandFileName(Path));
   if not DirectoryExists(Dir) then
   begin
-    Err := 'п╨п╟я┌п╟п╩п╬пЁ п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ я√я│п╫я┐я■: ' + Dir;
+    Err := 'каталог призначення не ╕сну╓: ' + Dir;
     Exit;
   end;
 
@@ -535,13 +535,13 @@ begin
       F.Free;
       F := nil;
       if not IsRegularFile(Partial) then
-        raise Exception.Create('я│я┌п╡п╬я─п╣п╫п╦п╧ я└п╟п╧п╩ п╫п╣ я■ п╥п╡п╦я┤п╟п╧п╫п╦п╪');
+        raise Exception.Create('створений файл не ╓ звичайним');
       if not RenameFile(Partial, Path) then
-        raise Exception.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╧п╪п╣п╫я┐п╡п╟я┌п╦ ' + Partial);
+        raise Exception.Create('не вдалося перейменувати ' + Partial);
       Done := True;
     except
       on E: Exception do
-        Err := 'п╥п╟п©п╦я│ п╬п╠я─п╟п╥я┐: ' + E.Message;
+        Err := 'запис образу: ' + E.Message;
     end;
   finally
     F.Free;
@@ -581,29 +581,29 @@ var
     if not ((B[Base] = Ord('E')) and (B[Base + 1] = Ord('F')) and (B[Base + 2] = Ord('I')) and
        (B[Base + 3] = Ord(' ')) and (B[Base + 4] = Ord('P')) and (B[Base + 5] = Ord('A')) and
        (B[Base + 6] = Ord('R')) and (B[Base + 7] = Ord('T'))) then
-      Exit(Fail(What + ': п╫п╣п╪п╟я■ п©я√п╢п©п╦я│я┐ EFI PART'));
+      Exit(Fail(What + ': нема╓ п╕дпису EFI PART'));
     if GetLE32(B, Base + 8) <> $00010000 then
-      Exit(Fail(What + ': п╫п╣п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╟ я─п╣п╡я√п╥я√я▐'));
+      Exit(Fail(What + ': неп╕дтримувана рев╕з╕я'));
     if GetLE32(B, Base + 12) <> 92 then
-      Exit(Fail(What + ': я─п╬п╥п╪я√я─ п╥п╟пЁп╬п╩п╬п╡п╨п╟ п╫п╣ 92'));
+      Exit(Fail(What + ': розм╕р заголовка не 92'));
     SetLength(Copy0, 92);
     for J := 0 to 91 do
       Copy0[J] := B[Base + J];
     Stored := GetLE32(Copy0, 16);
     PutLE32(Copy0, 16, 0);
     if GptCrc32(Copy0, 0, 92) <> Stored then
-      Exit(Fail(What + ': CRC п╥п╟пЁп╬п╩п╬п╡п╨п╟ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐'));
+      Exit(Fail(What + ': CRC заголовка не зб╕га╓ться'));
     if GetLE32(B, Base + 20) <> 0 then
-      Exit(Fail(What + ': п╥п╟я─п╣п╥п╣я─п╡п╬п╡п╟п╫п╣ п©п╬п╩п╣ п╫п╣ п╫я┐п╩я▄п╬п╡п╣'));
+      Exit(Fail(What + ': зарезервоване поле не нульове'));
     if (GetLE64(B, Base + 24) <> ExpectMy) or (GetLE64(B, Base + 32) <> ExpectAlt) then
-      Exit(Fail(What + ': MyLBA/AlternateLBA п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я▌я┌я▄ я─п╬п╥п╪я√я─я┐ п╬п╠я─п╟п╥я┐'));
+      Exit(Fail(What + ': MyLBA/AlternateLBA не в╕дпов╕дають розм╕ру образу'));
     if (GetLE64(B, Base + 40) <> GptHeadSectors) or
        (GetLE64(B, Base + 48) <> Total - GptTailSectors - 1) then
-      Exit(Fail(What + ': п╨п╬я─п╦я│п╫п╟ п╬п╠п╩п╟я│я┌я▄ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ я─п╬п╥п╪я√я─я┐ п╬п╠я─п╟п╥я┐'));
+      Exit(Fail(What + ': корисна область не в╕дпов╕да╓ розм╕ру образу'));
     if GetLE64(B, Base + 72) <> ExpectEntries then
-      Exit(Fail(What + ': PartitionEntryLBA п╫п╣ п╫п╟ п╬я┤я√п╨я┐п╡п╟п╫п╬п╪я┐ п╪я√я│я├я√'));
+      Exit(Fail(What + ': PartitionEntryLBA не на оч╕куваному м╕сц╕'));
     if (GetLE32(B, Base + 80) <> GptEntryCount) or (GetLE32(B, Base + 84) <> GptEntrySize) then
-      Exit(Fail(What + ': п╫п╣я│я┌п╟п╫п╢п╟я─я┌п╫я√ я┤п╦я│п╩п╬ п╟п╠п╬ я─п╬п╥п╪я√я─ п╥п╟п©п╦я│я√п╡'));
+      Exit(Fail(What + ': нестандартн╕ число або розм╕р запис╕в'));
     Result := True;
   end;
 
@@ -617,7 +617,7 @@ begin
     Exit;
   if not IsRegularFile(Path) then
   begin
-    Err := 'п╫п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩: ' + Path;
+    Err := 'не звичайний файл: ' + Path;
     Exit;
   end;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
@@ -625,7 +625,7 @@ begin
     Size := F.Size;
     if (Size < (GptHeadSectors + GptTailSectors + 1) * GptSectorSize) or
        ((Size mod GptSectorSize) <> 0) then
-      Exit(Fail('я─п╬п╥п╪я√я─ п╬п╠я─п╟п╥я┐ п╫п╣п╨я─п╟я┌п╫п╦п╧ 512 п╟п╠п╬ п╥п╟п╨п╬я─п╬я┌п╨п╦п╧'));
+      Exit(Fail('розм╕р образу некратний 512 або закороткий'));
     Total := QWord(Size) div GptSectorSize;
     SetLength(Head, GptHeadSectors * GptSectorSize);
     SetLength(Tail, GptTailSectors * GptSectorSize);
@@ -638,26 +638,26 @@ begin
   Summary.TotalSectors := Total;
 
   if (Head[510] <> $55) or (Head[511] <> $AA) then
-    Exit(Fail('п╥п╟я┘п╦я│п╫п╦п╧ MBR: п╫п╣п╪п╟я■ п©я√п╢п©п╦я│я┐ 55AA'));
+    Exit(Fail('захисний MBR: нема╓ п╕дпису 55AA'));
   if (Head[446 + 4] <> $EE) or (GetLE32(Head, 446 + 8) <> 1) then
-    Exit(Fail('п╥п╟я┘п╦я│п╫п╦п╧ MBR: п©п╣я─я┬п╦п╧ п╥п╟п©п╦я│ п╫п╣ я┌п╦п©я┐ EE п╥ LBA 1'));
+    Exit(Fail('захисний MBR: перший запис не типу EE з LBA 1'));
   if Total - 1 > $FFFFFFFF then
     Calc := $FFFFFFFF
   else
     Calc := LongWord(Total - 1);
   if GetLE32(Head, 446 + 12) <> Calc then
-    Exit(Fail('п╥п╟я┘п╦я│п╫п╦п╧ MBR: я─п╬п╥п╪я√я─ п╫п╣ п©п╬п╨я─п╦п╡п╟я■ п╢п╦я│п╨'));
+    Exit(Fail('захисний MBR: розм╕р не покрива╓ диск'));
   for I := 446 + 16 to 509 do
     if Head[I] <> 0 then
-      Exit(Fail('п╥п╟я┘п╦я│п╫п╦п╧ MBR: п╥п╟п╧п╡я√ я─п╬п╥п╢я√п╩п╦'));
+      Exit(Fail('захисний MBR: зайв╕ розд╕ли'));
   for I := 0 to 445 do
     if Head[I] <> 0 then
-      Exit(Fail('п╥п╟я┘п╦я│п╫п╦п╧ MBR: п╫п╣п╫я┐п╩я▄п╬п╡п╦п╧ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟п╩я▄п╫п╦п╧ п╨п╬п╢'));
+      Exit(Fail('захисний MBR: ненульовий завантажувальний код'));
 
-  if not CheckHeader(Head, GptSectorSize, 1, Total - 1, 2, 'п╬я│п╫п╬п╡п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨') then
+  if not CheckHeader(Head, GptSectorSize, 1, Total - 1, 2, 'основний заголовок') then
     Exit;
   if not CheckHeader(Tail, GptTableSectors * GptSectorSize, Total - 1, 1,
-    Total - GptTailSectors, 'я─п╣п╥п╣я─п╡п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨') then
+    Total - GptTailSectors, 'резервний заголовок') then
     Exit;
 
   SetLength(Table, GptTableSectors * GptSectorSize);
@@ -668,12 +668,12 @@ begin
     BTable[I] := Tail[I];
   end;
   if GptCrc32(Table, 0, Length(Table)) <> GetLE32(Head, GptSectorSize + 88) then
-    Exit(Fail('п╬я│п╫п╬п╡п╫п╟ я┌п╟п╠п╩п╦я├я▐: CRC п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐'));
+    Exit(Fail('основна таблиця: CRC не зб╕га╓ться'));
   if GptCrc32(BTable, 0, Length(BTable)) <> GetLE32(Tail, GptTableSectors * GptSectorSize + 88) then
-    Exit(Fail('я─п╣п╥п╣я─п╡п╫п╟ я┌п╟п╠п╩п╦я├я▐: CRC п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐'));
+    Exit(Fail('резервна таблиця: CRC не зб╕га╓ться'));
   for I := 0 to Length(Table) - 1 do
     if Table[I] <> BTable[I] then
-      Exit(Fail('п╬я│п╫п╬п╡п╫п╟ п╧ я─п╣п╥п╣я─п╡п╫п╟ я┌п╟п╠п╩п╦я├я√ я─я√п╥п╫я√'));
+      Exit(Fail('основна й резервна таблиц╕ р╕зн╕'));
   SetLength(Hdr, 16);
   SetLength(BHdr, 16);
   for I := 0 to 15 do
@@ -681,13 +681,13 @@ begin
     Hdr[I] := Head[GptSectorSize + 56 + I];
     BHdr[I] := Tail[GptTableSectors * GptSectorSize + 56 + I];
     if Hdr[I] <> BHdr[I] then
-      Exit(Fail('GUID п╢п╦я│п╨п╟ п╡ п╬я│п╫п╬п╡п╫п╬п╪я┐ п╧ я─п╣п╥п╣я─п╡п╫п╬п╪я┐ п╥п╟пЁп╬п╩п╬п╡п╨п╟я┘ я─я√п╥п╫я√'));
+      Exit(Fail('GUID диска в основному й резервному заголовках р╕зн╕'));
   end;
   Summary.DiskGuid := BytesToGuid(Hdr, 0);
   Summary.FirstUsable := GptHeadSectors;
   Summary.LastUsable := Total - GptTailSectors - 1;
   if IsZeroGuid(Summary.DiskGuid) then
-    Exit(Fail('GUID п╢п╦я│п╨п╟ п╫я┐п╩я▄п╬п╡п╦п╧'));
+    Exit(Fail('GUID диска нульовий'));
 
   for I := 0 to GptEntryCount - 1 do
   begin
@@ -700,7 +700,7 @@ begin
     begin
       for K := 0 to GptEntrySize - 1 do
         if Table[Off + K] <> 0 then
-          Exit(Fail(Format('п╥п╟п©п╦я│ %d: п©п╬я─п╬п╤п╫я√п╧ я┌п╦п©, п╟п╩п╣ п╫п╣п╫я┐п╩я▄п╬п╡я√ п╢п╟п╫я√', [I + 1])));
+          Exit(Fail(Format('запис %d: порожн╕й тип, але ненульов╕ дан╕', [I + 1])));
       Continue;
     end;
     E.TypeGuid := BytesToGuid(Table, Off);
@@ -722,22 +722,22 @@ begin
     Summary.Entries[High(Summary.Entries)] := E;
   end;
   if Length(Summary.Entries) = 0 then
-    Exit(Fail('я┌п╟п╠п╩п╦я├я▐ п╫п╣ п╪я√я│я┌п╦я┌я▄ я─п╬п╥п╢я√п╩я√п╡'));
+    Exit(Fail('таблиця не м╕стить розд╕л╕в'));
   for I := 0 to High(Summary.Entries) do
   begin
     E := Summary.Entries[I];
     if IsZeroGuid(E.UniqueGuid) then
-      Exit(Fail(Format('п╥п╟п©п╦я│ %d: п╫я┐п╩я▄п╬п╡п╦п╧ я┐п╫я√п╨п╟п╩я▄п╫п╦п╧ GUID', [I + 1])));
+      Exit(Fail(Format('запис %d: нульовий ун╕кальний GUID', [I + 1])));
     if (E.FirstLba < Summary.FirstUsable) or (E.LastLba > Summary.LastUsable) or
        (E.LastLba < E.FirstLba) then
-      Exit(Fail(Format('п╥п╟п©п╦я│ %d: п╪п╣п╤я√ п©п╬п╥п╟ п╨п╬я─п╦я│п╫п╬я▌ п╬п╠п╩п╟я│я┌я▌', [I + 1])));
+      Exit(Fail(Format('запис %d: меж╕ поза корисною областю', [I + 1])));
     for K := 0 to I - 1 do
     begin
       if SameText(E.UniqueGuid, Summary.Entries[K].UniqueGuid) then
-        Exit(Fail(Format('п╥п╟п©п╦я│п╦ %d я√ %d п╪п╟я▌я┌я▄ п╬п╢п╫п╟п╨п╬п╡п╦п╧ я┐п╫я√п╨п╟п╩я▄п╫п╦п╧ GUID', [K + 1, I + 1])));
+        Exit(Fail(Format('записи %d ╕ %d мають однаковий ун╕кальний GUID', [K + 1, I + 1])));
       if (E.FirstLba <= Summary.Entries[K].LastLba) and
          (Summary.Entries[K].FirstLba <= E.LastLba) then
-        Exit(Fail(Format('п╥п╟п©п╦я│п╦ %d я√ %d п©п╣я─п╣п╨я─п╦п╡п╟я▌я┌я▄я│я▐', [K + 1, I + 1])));
+        Exit(Fail(Format('записи %d ╕ %d перекриваються', [K + 1, I + 1])));
     end;
   end;
   Err := '';

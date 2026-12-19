@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The WASI target must exist, be opt-in, and use the name upstream actually has."""
 
@@ -61,11 +62,11 @@ class DocumentationTests(unittest.TestCase):
 
     def test_it_states_what_wasi_does_not_solve(self) -> None:
         """sysfs and process spawning are the two real limits."""
-        self.assertIn("Ð§Ð¸Ñ‚Ð°Ð½Ð½Ñ sysfs", self.text)
-        self.assertIn("Ð—Ð°Ð¿ÑƒÑÐº Ñ–Ð½ÑˆÐ¸Ñ… Ð¿Ñ€Ð¾Ð³Ñ€Ð°Ð¼", self.text)
+        self.assertIn("þÉÔÁÎÎÑ sysfs", self.text)
+        self.assertIn("úÁÐÕÓË ¦ÎÛÉÈ ÐÒÏÇÒÁÍ", self.text)
 
     def test_it_admits_the_build_never_ran(self) -> None:
-        self.assertIn("Ð·Ð±Ñ–Ñ€ÐºÐ° Ð½Ðµ Ð·Ð°Ð¿ÑƒÑÐºÐ°Ð»Ð°ÑÑ", self.text.lower())
+        self.assertIn("ÚÂ¦ÒËÁ ÎÅ ÚÁÐÕÓËÁÌÁÓÑ", self.text.lower())
 
     def test_it_names_the_guix_version_blocker(self) -> None:
         """Guix ships 3.2.2, which has no WASI backend at all."""
@@ -77,7 +78,7 @@ class DocumentationTests(unittest.TestCase):
         self.assertIn("Wasmtime 51.0.0", self.text)
 
     def test_naming_the_runtime_does_not_claim_the_proof(self) -> None:
-        self.assertIn("Ð´Ð¾ÐºÐ°Ð·Ñƒ Ñ‰Ðµ Ð½ÐµÐ¼Ð°Ñ”", self.text.lower())
+        self.assertIn("ÄÏËÁÚÕ ÝÅ ÎÅÍÁ¤", self.text.lower())
 
     def test_no_package_with_a_placeholder_hash_is_shipped(self) -> None:
         """A zero hash passes the length check and carries nothing."""
