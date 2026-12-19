@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 # CLI contract: --check is read-only, rejects stale/missing input, and --png writes.
 set -euo pipefail
 

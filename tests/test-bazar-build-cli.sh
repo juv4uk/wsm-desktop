@@ -1,6 +1,10 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # SPDX-FileCopyrightText: 2026 WSM Desktop authors
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 #
 # bazar build ╕ bazar install --variants --source: локальна зб╕рка пакета п╕д
 # апаратний клас (#1399). Перев╕ря╓ справжн╕й б╕нарник bazar ╕ справжн╕й fpc

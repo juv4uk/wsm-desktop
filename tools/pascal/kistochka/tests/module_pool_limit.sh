@@ -1,5 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 # Межа пулу арен: ланцюг uses, довший за м╕стк╕сть пулу, ма╓ в╕дмовляти
 # зрозум╕лою д╕агностикою, а не писати за межу Visiting[].
 #

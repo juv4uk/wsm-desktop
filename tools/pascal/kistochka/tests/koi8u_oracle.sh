@@ -1,5 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 # Еталон KOI8-U мусить бути повним ╕ несуперечливим.
 #
 # Таблиця згенерована з наявно╖ реал╕зац╕╖ (кодек koi8_u у Python), а не

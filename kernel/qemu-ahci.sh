@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 #
 # K6: приймальня AHCI (SATA) у QEMU. Завантажу╓ справжн╕й образ ядра (OVMF + TCG)
 # з тимчасовими дисками й перев╕ря╓ маркери сер╕алу та те, що файли диск╕в не зм╕нились.

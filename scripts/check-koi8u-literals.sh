@@ -1,5 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 # Ратчет UTF-8 у рядкових л╕тералах системних джерел (вказ╕вка власника #2506).
 #
 # М╕ря╓ tools/encoding/koi8u_literal_audit.pas - той самий лексер К╕сточки,

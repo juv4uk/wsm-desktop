@@ -1,5 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 #
 # Хеш стандартного desktop-проф╕лю: SHA-256 в╕д channels/wsm.scm без рядк╕в, що
 # ц╕лком складаються з коментаря (;) ╕ без порожн╕х рядк╕в. Так правка тексту
