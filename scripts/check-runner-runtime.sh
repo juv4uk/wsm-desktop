@@ -107,11 +107,33 @@ check_make_target() {
 for file in .github/workflows/*.yml .github/workflows/*.yaml; do
   [[ -f "$file" ]] || continue
   check_file "$file"
+
+  # Every hosted job must either checkout and use the composite lock,
+  # or lock PATH inline when it intentionally has no checkout.
+  checkout_count=$(grep -c 'uses:[[:space:]]*actions/checkout@' "$file" || true)
+  lock_count=$(grep -c 'uses:[[:space:]]*./.github/actions/fpc-only-runner' "$file" || true)
+  runner_jobs=$(grep -c '^[[:space:]]*runs-on:' "$file" || true)
+  inline_lock_count=$(grep -c 'name: Set FPC-only command path' "$file" || true)
+  inline_python_count=$(grep -F -c "py=py''thon" "$file" || true)
+  inline_pypy_count=$(grep -F -c "pypy=py''py" "$file" || true)
+  inline_pip_count=$(grep -F -c "pip=p''ip" "$file" || true)
+  inline_path_count=$(grep -F -c '>> "$GITHUB_PATH"' "$file" || true)
+  inline_deny_count=$(grep -F -c 'exit 126' "$file" || true)
+  no_checkout_jobs=$((runner_jobs - checkout_count))
+  if [[ "$checkout_count" -ne "$lock_count" || "$no_checkout_jobs" -ne "$inline_lock_count" ||
+        "$inline_python_count" -ne "$inline_lock_count" || "$inline_pypy_count" -ne "$inline_lock_count" ||
+        "$inline_pip_count" -ne "$inline_lock_count" || "$inline_path_count" -ne "$inline_lock_count" ||
+        "$inline_deny_count" -ne "$inline_lock_count" ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s: jobs=%s checkout=%s action-locks=%s no-checkout=%s inline-locks=%s python=%s pypy=%s pip=%s path=%s deny=%s\n' "$file" "$runner_jobs" "$checkout_count" "$lock_count" "$no_checkout_jobs" "$inline_lock_count" "$inline_python_count" "$inline_pypy_count" "$inline_pip_count" "$inline_path_count" "$inline_deny_count" >&2
+    failures=$((failures + 1))
+  fi
 done
 
 # Scan the shell helpers actually invoked by hosted workflows, not just YAML.
 for file in \
   .github/actions/fpc/action.yml \
+  .github/actions/fpc-only-runner/action.yml \
+  scripts/lock-fpc-only-runner.sh \
   kernel/build-uefi-image.sh \
   kernel/fetch-bootloader.sh \
   kernel/run-qemu.sh \
