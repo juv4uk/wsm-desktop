@@ -6,5 +6,12 @@
 *.iso binary
 *.img binary
 *.qcow2 binary
-# Кеш bazar: байти мають лишатися точними (хеші в narinfo), без нормалізації рядків.
+
+# GitHub renders Markdown as UTF-8; WSM Ukrainian worktrees use KOI8-U.
+*.md text eol=lf working-tree-encoding=KOI8-U
+*.en.md text eol=lf -working-tree-encoding
+LICENSE.uk.md text eol=lf -working-tree-encoding
+tools/kernel-bench/results/*.md text eol=lf -working-tree-encoding
+
+# Bazar cache: hashed bytes must remain exact.
 bazar/** -text

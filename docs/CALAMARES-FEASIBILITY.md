@@ -2,14 +2,14 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХІВ / SUPERSEDED — стан 2026-12-17.** Calamares не є активним чи альтернативним frontend-ом. Рішення власника: Calamares не потрібен; поточний user-facing інсталятор — FPC-вікна «Вишні», поки що read-only preview без destructive APPLY. Технічний аналіз нижче збережено лише для provenance; не відновлювати Calamares/Qt/Python jobmodule. Див. [INSTALLER-UI.md](INSTALLER-UI.md) та [ADR 0017](decisions/0017-installer-as-system-module.md).
+> **АРХІВ / SUPERSEDED - стан 2026-12-17.** Calamares не є активним чи альтернативним frontend-ом. Рішення власника: Calamares не потрібен; поточний user-facing інсталятор - FPC-вікна "Вишні", поки що read-only preview без destructive APPLY. Технічний аналіз нижче збережено лише для provenance; не відновлювати Calamares/Qt/Python jobmodule. Див. [INSTALLER-UI.md](INSTALLER-UI.md) та [ADR 0017](decisions/0017-installer-as-system-module.md).
 
 
-## Поточна позиція WSM — 2026-11-26
+## Поточна позиція WSM - 2026-11-26
 
-- Calamares не є обраним frontend для поточного WSM minimal-live RC3. Канонічний напрямок першого preview — **read-only CLI/TUI** поверх preflight → plan → typed Guix handoff; Calamares залишається deprioritized/reference-only до окремого рішення.
+- Calamares не є обраним frontend для поточного WSM minimal-live RC3. Канонічний напрямок першого preview - **read-only CLI/TUI** поверх preflight -> plan -> typed Guix handoff; Calamares залишається deprioritized/reference-only до окремого рішення.
 - Детальний CMake/Qt/KF6/KPMcore розбір нижче стосується **лише тегу v3.4.2**. Його не можна переносити на v3.4.3 без diff review та повторної перевірки конкретного source tag.
-- Calamares 3.4.3 Stable — новіший upstream-кандидат, але не підтверджений Guix build target. Опублікований upstream SHA, Debian repack SHA та hash власного завантаження — різні типи даних; WSM має перевірити саме отримані upstream bytes і підпис.
+- Calamares 3.4.3 Stable - новіший upstream-кандидат, але не підтверджений Guix build target. Опублікований upstream SHA, Debian repack SHA та hash власного завантаження - різні типи даних; WSM має перевірити саме отримані upstream bytes і підпис.
 - Немає доказу, що Calamares 3.4.2 або 3.4.3 зібраний у Guix, що partition module реально встановлено, що Python job API працює в live image або що сценарій пройшов QEMU. Package index і release notes не є build/acceptance evidence.
 - Будь-яке повернення до packaging spike потребує окремого перегляду issue #10 та ADR 0008; воно не може непомітно змінити поточний frontend direction або створити другий owner для partitioning, bootloader чи system activation.
 
@@ -24,7 +24,7 @@
 
 Calamares можна розглядати як графічний UI та workflow engine WSM Desktop, але він не надає готової інтеграції для Guix System. WSM повинен забезпечити власну конфігурацію Calamares, live-середовище та backend, що генерує Guix System declaration і запускає штатне розгортання Guix.
 
-Версія 3.4.2 використовує Qt 6 за замовчуванням і має окрему підтримку Python job modules. Ключова вимога до нашого інсталятора — не просто зібрати Calamares, а отримати робочий модуль `partition` з KPMcore та Python API для майбутнього WSM deployment adapter.
+Версія 3.4.2 використовує Qt 6 за замовчуванням і має окрему підтримку Python job modules. Ключова вимога до нашого інсталятора - не просто зібрати Calamares, а отримати робочий модуль `partition` з KPMcore та Python API для майбутнього WSM deployment adapter.
 
 **Наразі не підтверджено**, що повний dependency closure Calamares 3.4.2 збирається у поточному GNU Guix. До появи CMake configure log, успішної збірки та перевірки модулів не позначаємо пакет як готовий.
 
@@ -53,22 +53,22 @@ CMakeLists та модульні CMake-файли є точнішим джере
 | Qt components | Concurrent, Core, DBus, Gui, LinguistTools, Network, Svg, Widgets |
 | Qt Quick | Quick та QuickWidgets, коли ввімкнено QML |
 | ECM | пошук ECM від 6.5 |
-| KDE Frameworks | KF6 CoreAddons від 6.5 — required |
-| YAML | YAMLCPP від 0.5.1 — required |
+| KDE Frameworks | KF6 CoreAddons від 6.5 - required |
+| YAML | YAMLCPP від 0.5.1 - required |
 | Polkit Qt | PolkitQt6-1; required, якщо INSTALL_POLKIT увімкнено |
 | Python | Interpreter і Development; за відсутності development headers Python job modules вимикаються |
 | Python binding | bundled pybind11 за замовчуванням; Boost.Python потрібен лише при вимкненому WITH_PYBIND11 |
 | KCrash | optional; crash reporting можна вимкнути, якщо KDE Crash недоступний |
 
-Qt 5 шлях існує, але він не є початковим вибором WSM: Qt 5.15 і KF5 5.78 — legacy alternative, який має сенс лише за конкретної доведеної потреби.
+Qt 5 шлях існує, але він не є початковим вибором WSM: Qt 5.15 і KF5 5.78 - legacy alternative, який має сенс лише за конкретної доведеної потреби.
 
 ### Python job modules
 
 CMake 3.4.2 має параметри:
 
-- `WITH_PYTHON` — увімкнення Python modules API;
-- `WITH_PYBIND11` — Python binding через bundled pybind11, за замовчуванням ON;
-- `WITH_QML` — підтримка QML view modules, за замовчуванням ON.
+- `WITH_PYTHON` - увімкнення Python modules API;
+- `WITH_PYBIND11` - Python binding через bundled pybind11, за замовчуванням ON;
+- `WITH_QML` - підтримка QML view modules, за замовчуванням ON.
 
 Для WSM deployment adapter потрібні і `Python Development`, і активний Python modules API. Успішна збірка без цих компонентів не відповідає вимогам проєкту.
 
@@ -76,11 +76,11 @@ CMake 3.4.2 має параметри:
 
 Upstream Calamares описує три interfaces: `qtplugin` для C++/Qt view- і job-модулів, `python` для job-модулів та `process` для зовнішніх команд. Сам upstream позначає process interface як такий, що не рекомендується для звичайної інтеграції: команда проходить через shell, а автор модуля відповідає за quoting, host/target chroot semantics і привілеї. Python job-модулі мають окремі host/target process helpers із timeout.
 
-Тому, **якщо Calamares буде повторно розглянуто**, WSM preflight має залишатися окремою read-only фазою, а Guix handoff — типізованим Python job або нативним модулем. Не передавати користувацькі значення в shell command string і не дозволяти Calamares generic bootloader/user jobs дублювати власність Guix. Це умова безпечної умовної інтеграції, а не повернення Calamares до статусу основного frontend-а.
+Тому, **якщо Calamares буде повторно розглянуто**, WSM preflight має залишатися окремою read-only фазою, а Guix handoff - типізованим Python job або нативним модулем. Не передавати користувацькі значення в shell command string і не дозволяти Calamares generic bootloader/user jobs дублювати власність Guix. Це умова безпечної умовної інтеграції, а не повернення Calamares до статусу основного frontend-а.
 
 Джерело: [Calamares module interfaces and job-module guidance](https://github.com/calamares/calamares/blob/calamares/src/modules/README.md).
 
-### Partition support — обов'язкова функція WSM
+### Partition support - обов'язкова функція WSM
 
 У релізному `KPMcoreHelper.cmake` для Qt 6 Calamares шукає KPMcore мінімум **24.01.75**. Додатково потрібні:
 
@@ -128,7 +128,7 @@ FS resizer також використовує KPMcore; його доступн�
 - Python job modules ON;
 - bundled pybind11 ON;
 - QML ON, якщо всі Qt Quick компоненти доступні;
-- KPMcore ON — без тихого пропуску partition;
+- KPMcore ON - без тихого пропуску partition;
 - Polkit integration ON для повноцінного інсталяційного сценарію, поки не прийнято й не протестовано інше безпечне рішення.
 
 Не копіювати NixOS-специфічні патчі без перевірки. Патчі, які прибирають створення користувачів або змінюють LUKS behavior, відображають особливості NixOS installer і не є автоматично правильними для Guix.
@@ -154,7 +154,7 @@ FS resizer також використовує KPMcore; його доступн�
 
 ---
 
-## Оновлення upstream provenance — 2026-11-26
+## Оновлення upstream provenance - 2026-11-26
 
 Попередній GitHub upstream URL більше не є canonical source: репозиторій
 [calamares/calamares на GitHub](https://github.com/calamares/calamares)
@@ -185,13 +185,13 @@ developer documentation перенесені на
   SHA-256 `144cbbf6bdcebfb21685950db4f0777218519df095f62f4aa392f28348110d18`.
   Release notes називають дві зміни, що стосуються нас прямо: набір bugfixes і
   дрібних покращень у `partition` module та виправлення введення з клавіатури
-  для QML-модулів під Wayland. Перше — наш обов'язковий модуль, друге — наш
+  для QML-модулів під Wayland. Перше - наш обов'язковий модуль, друге - наш
   GUI-шлях; обидва є причиною переоцінити 3.4.2 як baseline.
-- SHA-256 upstream tarball (`144cbbf6…`) і Debian `orig.tar.xz` (`b6283226…`)
+- SHA-256 upstream tarball (`144cbbf6...`) і Debian `orig.tar.xz` (`b6283226...`)
   **різні**, бо Debian перепаковує джерело. Тому хеш для Guix-рецепта береться
   лише з артефакту, який ми самі завантажили й перевірили, а не з чужого
   package metadata.
-- Nixpkgs snapshot, перевірений 17–20.11.2026, ще пакував 3.4.2; bump до 3.4.3
+- Nixpkgs snapshot, перевірений 17-20.11.2026, ще пакував 3.4.2; bump до 3.4.3
   перебував у черзі. Це корисна ознака package-maintenance lag, але не доказ
   про Guix і не причина копіювати Nix patches.
 
@@ -201,14 +201,14 @@ developer documentation перенесені на
 - [Debian #1148139: archive/migration notice та 3.4.3-1 source checksums](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1148139)
 - [Debian sid package 3.4.3-1](https://packages.debian.org/unstable/utils/calamares)
 - [Nixpkgs Calamares package status](https://maintainermode.org/p/calamares)
-- [Legacy GitHub repository — archived](https://github.com/calamares/calamares)
+- [Legacy GitHub repository - archived](https://github.com/calamares/calamares)
 
 ### Що змінюється для WSM
 
-1. **Canonical source — Codeberg.** У новому packaging spike фіксувати Codeberg
+1. **Canonical source - Codeberg.** У новому packaging spike фіксувати Codeberg
    repository, tag/commit, signed source provenance і SHA-256. Не додавати
    GitHub archive як updater remote.
-2. **3.4.3 — новий кандидат, не доведений build target.** Поточний CMake/Qt/KF6/
+2. **3.4.3 - новий кандидат, не доведений build target.** Поточний CMake/Qt/KF6/
    KPMcore аналіз залишається перевіреним лише для 3.4.2, доки не виконано diff
    review та повторну перевірку CMake options/targets для 3.4.3.
 3. **Не переносити NixOS-specific patches.** Debian/Nix package metadata
