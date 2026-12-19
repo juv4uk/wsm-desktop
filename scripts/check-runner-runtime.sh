@@ -104,11 +104,22 @@ check_make_target() {
 for file in .github/workflows/*.yml .github/workflows/*.yaml; do
   [[ -f "$file" ]] || continue
   check_file "$file"
+
+  # Each workflow job that checks out source must lock its PATH before tests.
+  checkout_count=$(grep -c 'uses:[[:space:]]*actions/checkout@' "$file" || true)
+  lock_count=$(grep -c 'uses:[[:space:]]*./.github/actions/fpc-only-runner' "$file" || true)
+  if [[ "$checkout_count" -ne "$lock_count" ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s: checkout jobs=%s FPC-only locks=%s\n' \
+      "$file" "$checkout_count" "$lock_count" >&2
+    failures=$((failures + 1))
+  fi
 done
 
 # Scan the shell helpers actually invoked by hosted workflows, not just YAML.
 for file in \
   .github/actions/fpc/action.yml \
+  .github/actions/fpc-only-runner/action.yml \
+  scripts/lock-fpc-only-runner.sh \
   kernel/build-uefi-image.sh \
   kernel/fetch-bootloader.sh \
   kernel/run-qemu.sh \
