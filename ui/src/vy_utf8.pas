@@ -1,3 +1,4 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 unit vy_utf8;
 {$mode objfpc}{$H+}
 
