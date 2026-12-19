@@ -26,6 +26,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Увімкнути KOI8-U на ранері
+        run: . scripts/koi8u-locale.sh
+
       - name: Enforce native hosted-runner boundary
         run: bash scripts/check-runner-runtime.sh
 
