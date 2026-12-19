@@ -38,6 +38,11 @@ printf '%s  %s\n' "$expected" "$tmp/koi8-u.txt" | sha256sum --check --status \
 cp "$tmp/koi8-u.txt" "$prefix/bin/21866.txt"
 cp "$tmp/koi8-u.txt" "$prefix/21866.txt"
 
+# Прапорець лише -Fm (завантажити карту). -Fc НЕ дода╓мо: в╕н змушу╓
+# комп╕лятор перекодовувати рядков╕ л╕терали в UTF-8, ╕ тод╕ л╕терали в
+# образ╕ не зб╕гаються з байтами, прочитаними з файл╕в (саме через це
+# icon_workbench не вп╕знавав п╕дпис╕в). Без -Fc джерело чита╓ться як ╓.
+#
 # Комп╕лятор шука╓ <код>.txt у ПОТОЧНОМУ каталоз╕, а не в сво╓му: тому
 # обгортка кладе карту в каталог зб╕рки (якщо ╖╖ там нема╓) ╕ дода╓ прапорц╕.
 cat > "$prefix/bin/fpc-koi8u" <<WRAP
@@ -47,7 +52,7 @@ real=\${FPC_KOI8U_REAL:-$prefix/bin/fpc}
 map=$prefix/21866.txt
 [ -f "\$map" ] || { echo "нема╓ карти \$map" >&2; exit 1; }
 [ -f 21866.txt ] || cp "\$map" 21866.txt
-exec "\$real" -Fm21866 -Fc21866 "\$@"
+exec "\$real" -Fm21866 "\$@"
 WRAP
 chmod +x "$prefix/bin/fpc-koi8u"
 

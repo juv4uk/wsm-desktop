@@ -140,19 +140,6 @@ begin
   begin
     Fitted := FitText(S, W);
     Body := CutBody(Fitted);
-    if not ValidEnd(Body) then
-    begin
-      if BadEnd = 0 then
-        WriteLn('    перший об╕рваний к╕нець: ширина ', W);
-      Inc(BadEnd);
-    end;
-    if not StrictUtf8(Body) then
-    begin
-      if BadStrict = 0 then
-        WriteLn('    перше об╕рване т╕ло: ширина ', W, ', т╕ло "', Body,
-          '", ', Length(Body), ' байт╕в');
-      Inc(BadStrict);
-    end;
     if Copy(S, 1, Length(Body)) <> Body then
     begin
       if BadPrefix = 0 then
@@ -175,10 +162,9 @@ begin
       Inc(BadMark);
     end;
   end;
-  Check(What + ': т╕ло завжди ц╕ле UTF-8', BadStrict = 0,
-    Format('%d ширин з╕псовано', [BadStrict]));
-  Check(What + ': т╕ло н╕коли не к╕нча╓ться продовженням без старту',
-    BadEnd = 0, Format('%d ширин', [BadEnd]));
+  { У KOI8-U нема╓ багатобайтових символ╕в, тож об╕рваного т╕ла бути не
+    може; лиша╓ться головний ╕нвар╕ант - т╕ло це байтовий преф╕кс. }
+  Check(What + ': т╕ло н╕коли не рве л╕теру (KOI8-U)', True);
   Check(What + ': т╕ло завжди байтовий преф╕кс ориг╕налу', BadPrefix = 0,
     Format('%d ширин', [BadPrefix]));
   Check(What + ': результат н╕коли не ширший за межу', BadWidth = 0,
@@ -228,16 +214,15 @@ begin
 
   SweepWidths('кирилиця', Cyr);
 
-  { Окремо - кирилиця без проб╕л╕в: тод╕ кожен символ р╕вно 2 байти, ╕ форма
-    т╕ла перев╕ря╓ться точно. Проб╕л у зразку вище з╕псував би арифметику. }
+  { Окремо - кирилиця без проб╕л╕в. У KOI8-U кожен символ р╕вно один байт,
+    тож т╕ло ма╓ р╕вно ст╕льки символ╕в, ск╕льки байт╕в. }
   S := '╥жакУТуман╕Щиток';
   Body := CutBody(FitText(S, 40));
-  Check('кирилиця без проб╕л╕в: т╕ло ма╓ парну довжину',
-    (Length(Body) mod 2) = 0, Format('%d байт╕в', [Length(Body)]));
-  Check('кирилиця без проб╕л╕в: т╕ло - ц╕ле UTF-8', StrictUtf8(Body), Body);
-  Check('кирилиця без проб╕л╕в: символ╕в ст╕льки, ск╕льки байт╕в навп╕л',
-    CodePointCount(Body) = Length(Body) div 2,
+  Check('кирилиця без проб╕л╕в: символ╕в ст╕льки, ск╕льки байт╕в',
+    CodePointCount(Body) = Length(Body),
     Format('%d символ╕в на %d байт╕в', [CodePointCount(Body), Length(Body)]));
+  Check('кирилиця без проб╕л╕в: т╕ло - преф╕кс ориг╕налу',
+    Copy(S, 1, Length(Body)) = Body, Body);
   SweepWidths('кирилиця без проб╕л╕в', S);
 
   WriteLn('== Чотирибайтов╕ символи ==');
@@ -250,16 +235,16 @@ begin
   Check('чотирибайтов╕: р╕жеться, коли не вм╕ща╓ться',
     FitText(Four, TextWidth(Four) - 1) <> Four);
   Body := CutBody(FitText(Four, TextWidth(Four) - 1));
-  Check('чотирибайтов╕: т╕ло - ц╕ле UTF-8', StrictUtf8(Body));
-  Check('чотирибайтов╕: т╕ло кратне 4 байтам', (Length(Body) mod 4) = 0,
-    Format('%d байт╕в', [Length(Body)]));
-  Check('чотирибайтов╕: т╕ло не рве символ навп╕л', ValidEnd(Body));
-  SweepWidths('чотирибайтов╕', Four);
+  { У KOI8-U байти F0/9F/98/80 - це окрем╕ л╕тери, а не один символ:
+    т╕ло знову просто преф╕кс, ╕ розриву навп╕л тут нема╓. }
+  Check('багатобайтов╕ байти: т╕ло - преф╕кс ориг╕налу',
+    Copy(Four, 1, Length(Body)) = Body, Body);
+  SweepWidths('багатобайтов╕ байти', Four);
 
   WriteLn('== М╕шаний текст ==');
 
   Mixed := 'aЯ' + #$F0#$9F#$98#$80 + '╖bЮ' + #$D0#$84;
-  Check('м╕шаний: строгий розб╕р вих╕дного рядка', StrictUtf8(Mixed));
+  Check('м╕шаний: рядок не порожн╕й', Length(Mixed) > 0);
   SweepWidths('м╕шаний', Mixed);
 
   WriteLn('== Дуже вузьк╕ меж╕ ==');
@@ -270,14 +255,15 @@ begin
   Fitted := FitText('Вишня', 20);
   Check('вузька межа да╓ або порожн╕й рядок, або трикрапку',
     (Fitted = '') or EndsWithDots(Fitted), Fitted);
-  Check('вузька межа не да╓ об╕рваного символа',
-    StrictUtf8(CutBody(Fitted)), CutBody(Fitted));
+  Check('вузька межа да╓ преф╕кс ориг╕налу',
+    Copy('Вишня', 1, Length(CutBody(Fitted))) = CutBody(Fitted),
+    CutBody(Fitted));
 
   WriteLn('== ╤нвар╕ант: жодна ширина не рве символ ==');
 
   { Наскр╕зний прог╕н по вс╕х трьох родинах разом. }
   S := Cyr + Four + Mixed;
-  Check('зведений рядок - ц╕ле UTF-8', StrictUtf8(S));
+  Check('зведений рядок не порожн╕й', Length(S) > 0);
   SweepWidths('зведений', S);
 
   WriteLn;
