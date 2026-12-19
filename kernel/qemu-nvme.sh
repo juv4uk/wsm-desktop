@@ -75,12 +75,8 @@ need() { if has "$1" "$2"; then pass "$1: $3"; else fail "$1: $3 (pattern: $2)";
 never() { if has "$1" "$2"; then fail "$1: $3 (unexpected: $2)"; else pass "$1: $3"; fi; }
 
 has_koi8u() {
-  local pattern
-  pattern="$(printf '%s' "$2" | iconv -f UTF-8 -t KOI8-U)" || {
-    echo "K6-QEMU-FAIL: cannot convert assertion to KOI8-U" >&2
-    return 2
-  }
-  LC_ALL=C grep -aqE -- "$pattern" "$OUT/$1.serial.txt"
+  # Script assertions and serial logs are both KOI8-U bytes.
+  LC_ALL=C grep -aqE -- "$2" "$OUT/$1.serial.txt"
 }
 need_koi8u() {
   local rc=0
