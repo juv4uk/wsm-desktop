@@ -18,6 +18,7 @@ jobs:
   build:
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/fpc-only-runner
       - run: fpc -iV
 YAML
   cat > "$target/.github/actions/fpc/action.yml" <<'YAML'
@@ -91,6 +92,11 @@ make_fixture "$clean"
 WSM_RUNNER_GUARD_ROOT="$clean" bash "$ROOT/scripts/check-runner-runtime.sh" >"$TMP/output"
 grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
 printf 'OK: accepts FPC and Bash only\n'
+
+missing_fpc_lock="$TMP/missing-fpc-only-lock"
+make_fixture "$missing_fpc_lock"
+sed -i '/fpc-only-runner/d' "$missing_fpc_lock/.github/workflows/fpc-build.yml"
+expect_rejected "$missing_fpc_lock" "checkout job without the FPC-only runner lock"
 
 apt_helper_python="$TMP/apt-helper-python"
 make_fixture "$apt_helper_python"
