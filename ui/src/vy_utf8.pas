@@ -10,9 +10,6 @@ function NextUtf8CodePoint(const S: RawByteString; var Pos: LongInt): LongInt;
 
 implementation
 
-uses
-  SysUtils;
-
 function NextUtf8CodePoint(const S: RawByteString; var Pos: LongInt): LongInt;
 var
   B, Need, I, Cp, Minimum: LongInt;

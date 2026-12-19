@@ -38,7 +38,7 @@ begin
   Result := 0;
   P := 1;
   while P <= Length(S) do
-    Result := Result + GlyphW(NextUtf8CodePoint(S, P)) + GlyphGap;
+    Result := Result + GlyphW(NextCodePoint(S, P)) + GlyphGap;
   if Result > 0 then
     Dec(Result, GlyphGap);
 end;
@@ -69,7 +69,7 @@ begin
   WriteLn('== UTF-8 supplementary and BMP code points ==');
 
   P := 1;
-  Cp := NextUtf8CodePoint(Grin, P);
+  Cp := NextCodePoint(Grin, P);
   Check('U+1F600 decoded', Cp = $1F600, Format('$%x', [Cp]));
   Check('four-byte sequence advances to byte 5', P = 5, Format('%d', [P]));
 
@@ -104,6 +104,9 @@ begin
     (Utf8Width(Utf8Mixed) - Utf8Width(Utf8Cyrillic)) = (W2 - W1),
     Format('%d vs %d',
       [Utf8Width(Utf8Mixed) - Utf8Width(Utf8Cyrillic), W2 - W1]));
+
+  Check('TextWidth follows explicit UTF-8 code page',
+    TextWidth(Utf8Mixed) = Utf8Width(Utf8Mixed));
 
   WriteLn('== Truncated and malformed UTF-8 ==');
 
@@ -146,6 +149,12 @@ begin
   Check('KOI8-U bytes are not misread as UTF-8', Cp = $FFFD,
     Format('$%x', [Cp]));
   Check('wrong code page still advances', P = 2, Format('%d', [P]));
+
+  P := 1;
+  Cp := NextCodePoint(Invalid, P);
+  Check('KOI8-U-tagged text remains KOI8-U', Cp = Koi8UToUnicode($F0),
+    Format('$%x', [Cp]));
+  Check('KOI8-U advances by one byte', P = 2, Format('%d', [P]));
 
   WriteLn;
   WriteLn(Format('Checks: %d, failures: %d', [Checks, Failures]));
