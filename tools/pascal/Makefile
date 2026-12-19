@@ -552,16 +552,16 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови'; exit 1; }; fi; \
-	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/invalid.out"; \
+	iconv -f KOI8-U -t UTF-8 < "$$test_dir/invalid.out" | grep -F 'Kistochka: відмова, код помилки '; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/missing.pas" > "$$test_dir/missing.out" 2>&1; then \
 	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
-	grep -F 'kistochka: не вдалося відкрити файл' "$$test_dir/missing.out"; \
+	iconv -f KOI8-U -t UTF-8 < "$$test_dir/missing.out" | grep -F 'kistochka: не вдалося відкрити файл'; \
 	printf 'program CRLF;\r\nbegin\r\n  ?\r\nend.\r\n' > "$$test_dir/crlf.pas"; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/crlf.pas" > "$$test_dir/crlf.out" 2>&1; then \
 	  echo 'Кісточка прийняла CRLF fixture з помилкою'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код для CRLF fixture'; exit 1; }; fi; \
-	grep -F ', рядок 3, стовпець 3,' "$$test_dir/crlf.out"; \
+	iconv -f KOI8-U -t UTF-8 < "$$test_dir/crlf.out" | grep -F ', рядок 3, стовпець 3,'; \
 	printf '%s' 'program Exact; begin end.' > "$$test_dir/exact.pas"; \
 	exact_size=$$(wc -c < "$$test_dir/exact.pas"); \
 	padding=$$((1048576 - exact_size)); \
@@ -572,7 +572,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/exact.pas" > "$$test_dir/oversize.out" 2>&1; then \
 	  echo 'Кісточка прийняла файл понад 1 MiB'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для файла понад 1 MiB'; exit 1; }; fi; \
-	grep -F 'файл більший за межу 1 MiB' "$$test_dir/oversize.out"; \
+	iconv -f KOI8-U -t UTF-8 < "$$test_dir/oversize.out" | grep -F 'файл більший за межу 1 MiB'; \
 	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/packed_types.pas kistochka/compat/empty_statements.pas kistochka/compat/unary_signs.pas kistochka/compat/initialized_variables.pas; do \
 	  name=$$(basename "$$source" .pas); \
 	  ../../build/fpc/kistochka-test/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
@@ -587,7 +587,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	if ../../build/fpc/kistochka-test/kistochka -o "$$test_dir/excluded.elf" "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
 	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
-	grep -F 'Kistochka: коду не створено' "$$test_dir/excluded.out"; \
+	iconv -f KOI8-U -t UTF-8 < "$$test_dir/excluded.out" | grep -F 'Kistochka: коду не створено'; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka parses it but its code generator refuses'; \
 	grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' ../../kernel/src/wsm.memmap.pas > "$$test_dir/wsm.memmap.pas"; \
 	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
