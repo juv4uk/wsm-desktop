@@ -39,7 +39,7 @@ def python_files() -> list[Path]:
 
 def fixed_temp_literals(source: Path) -> list[tuple[int, str]]:
     """Line numbers of string literals that name a fixed path under /tmp."""
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(source.read_text(encoding="koi8-u"), filename=str(source))
     found: list[tuple[int, str]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -49,7 +49,7 @@ def fixed_temp_literals(source: Path) -> list[tuple[int, str]]:
 
 
 def guest_constant_lines(source: Path) -> tuple[int, int]:
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(source.read_text(encoding="koi8-u"), filename=str(source))
     for node in tree.body:
         if isinstance(node, ast.Assign):
             for target in node.targets:

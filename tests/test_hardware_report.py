@@ -24,7 +24,7 @@ def schema_for(report: dict) -> dict:
         path = SCHEMA_PATH
     else:
         raise ValueError(f"unsupported hardware-report schema version: {version!r}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="koi8-u"))
 
 
 def validator_for(report: dict) -> Draft202012Validator:
@@ -34,7 +34,7 @@ def validator_for(report: dict) -> Draft202012Validator:
 class HardwareReportSchemaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        cls.schema = json.loads(SCHEMA_PATH.read_text(encoding="koi8-u"))
         cls.validator = Draft202012Validator(cls.schema, format_checker=FormatChecker())
 
     def test_schema_is_valid_draft_2020_12(self) -> None:
@@ -45,7 +45,7 @@ class HardwareReportSchemaTests(unittest.TestCase):
         self.assertGreaterEqual(len(fixtures), 3)
         for fixture_path in fixtures:
             with self.subTest(fixture=fixture_path.name):
-                report = json.loads(fixture_path.read_text(encoding="utf-8"))
+                report = json.loads(fixture_path.read_text(encoding="koi8-u"))
                 errors = sorted(
                     validator_for(report).iter_errors(report),
                     key=lambda error: list(error.absolute_path),
@@ -59,7 +59,7 @@ class HardwareReportSchemaTests(unittest.TestCase):
 
     def test_sensitive_identifiers_are_rejected(self) -> None:
         report = json.loads(
-            (FIXTURE_DIR / "desktop-observed.json").read_text(encoding="utf-8")
+            (FIXTURE_DIR / "desktop-observed.json").read_text(encoding="koi8-u")
         )
         unsafe = copy.deepcopy(report)
         unsafe["devices"][0]["identity"]["serial_number"] = "DO-NOT-STORE"
@@ -67,7 +67,7 @@ class HardwareReportSchemaTests(unittest.TestCase):
 
     def test_network_requests_are_forbidden_in_v1(self) -> None:
         report = json.loads(
-            (FIXTURE_DIR / "desktop-observed.json").read_text(encoding="utf-8")
+            (FIXTURE_DIR / "desktop-observed.json").read_text(encoding="koi8-u")
         )
         unsafe = copy.deepcopy(report)
         unsafe["privacy"]["network_upload_performed"] = True
@@ -78,7 +78,7 @@ class HardwareReportSchemaTests(unittest.TestCase):
 
     def test_unknown_is_not_misrepresented_as_failure(self) -> None:
         report = json.loads(
-            (FIXTURE_DIR / "unknown-incomplete.json").read_text(encoding="utf-8")
+            (FIXTURE_DIR / "unknown-incomplete.json").read_text(encoding="koi8-u")
         )
         device = report["devices"][0]
         self.assertEqual(device["discovery_status"], "unknown")
@@ -87,7 +87,7 @@ class HardwareReportSchemaTests(unittest.TestCase):
 
     def test_current_schema_pins_its_own_version(self) -> None:
         self.assertEqual(self.schema["properties"]["schema_version"]["const"], "1.1.0")
-        frozen = json.loads(FROZEN_SCHEMA_PATH.read_text(encoding="utf-8"))
+        frozen = json.loads(FROZEN_SCHEMA_PATH.read_text(encoding="koi8-u"))
         self.assertEqual(frozen["properties"]["schema_version"]["const"], "1.0.0")
 
     def test_unsupported_versions_are_not_silently_mapped(self) -> None:

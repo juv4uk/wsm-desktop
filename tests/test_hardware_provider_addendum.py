@@ -13,7 +13,7 @@ AUDIT = ROOT / "docs" / "hardware" / "UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md"
 class OptionalHardwareProviderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.audit = AUDIT.read_text(encoding="utf-8")
+        cls.audit = AUDIT.read_text(encoding="koi8-u")
         cls.lower = cls.audit.casefold()
 
     def test_optional_providers_are_not_required_for_inventory(self) -> None:

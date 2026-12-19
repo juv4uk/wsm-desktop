@@ -188,7 +188,7 @@ def main(argv: list[str]) -> int:
     failures = 0
     for path in targets:
         try:
-            scan(path, path.read_text(encoding="utf-8"))
+            scan(path, path.read_text(encoding="koi8-u"))
         except Imbalance as problem:
             print(f"SCHEME-SYNTAX-FAIL: {problem}", file=sys.stderr)
             failures += 1
