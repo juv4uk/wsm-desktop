@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_fpc_diagnostics_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage utf8}
 uses SysUtils, wsm_pascal_ua, wsm_fpc_diagnostics;
 var
   Fails, Checks: LongInt;
@@ -20,91 +20,91 @@ end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== Úœ⁄¬¶“ ◊…◊œƒ’ FPC ==');
+  WriteLn('== –†–æ–∑–±—ñ—Ä –≤–∏–≤–æ–¥—É FPC ==');
 
-  Check('⁄◊…ﬁ¡ Œ¡ –œÕ…ÃÀ¡',
+  Check('–∑–≤–∏—á–∞–π–Ω–∞ –ø–æ–º–∏–ª–∫–∞',
     ParseFpcLine('prog.pas(12,34) Error: identifier not found', D) and
     (D.FileName = 'prog.pas') and (D.Line = 12) and (D.Column = 34) and
     (D.Kind = dkError) and (D.Message = 'identifier not found'));
 
-  Check('À…“…Ã…ﬁŒ…  €Ã—»',
-    ParseFpcLine('–“œ«“¡Õ¡/◊…€Œ—.pas(3,7) Fatal: unexpected end', D) and
-    (D.FileName = RawByteString('–“œ«“¡Õ¡/◊…€Œ—.pas')) and (D.Line = 3) and
+  Check('–∫–∏—Ä–∏–ª–∏—á–Ω–∏–π —à–ª—è—Ö',
+    ParseFpcLine('–ø—Ä–æ–≥—Ä–∞–º–∞/–≤–∏—à–Ω—è.pas(3,7) Fatal: unexpected end', D) and
+    (D.FileName = RawByteString('–ø—Ä–æ–≥—Ä–∞–º–∞/–≤–∏—à–Ω—è.pas')) and (D.Line = 3) and
     (D.Kind = dkFatal));
 
-  Check('¬≈⁄ ÀœÃœŒÀ…',
+  Check('–±–µ–∑ –∫–æ–ª–æ–Ω–∫–∏',
     ParseFpcLine('a.pas(9) Warning: unused variable', D) and
     (D.Line = 9) and (D.Column = 0) and (D.Kind = dkWarning));
 
-  Check('¬≈⁄ –œ⁄…√¶ß',
+  Check('–±–µ–∑ –ø–æ–∑–∏—Ü—ñ—ó',
     ParseFpcLine('Fatal: Can''t find unit system', D) and
     (D.Line = 0) and (D.Kind = dkFatal) and
     (D.Message = 'Can''t find unit system'));
 
-  Check('Œ≈ ƒ¶¡«Œœ”‘…À¡ - ⁄¡«œÃœ◊œÀ',
+  Check('–Ω–µ –¥—ñ–∞–≥–Ω–æ—Å—Ç–∏–∫–∞ ‚Äî –∑–∞–≥–æ–ª–æ–≤–æ–∫',
     not ParseFpcLine('Free Pascal Compiler version 3.3.1', D));
 
-  Check('–œ“œ÷Œ¶  “—ƒœÀ', not ParseFpcLine('', D));
+  Check('–ø–æ—Ä–æ–∂–Ω—ñ–π —Ä—è–¥–æ–∫', not ParseFpcLine('', D));
 
-  Check('Note ¶ Hint',
-    ParseFpcLine('x.pas(1,1) Note: ›œ”ÿ', D) and (D.Kind = dkNote) and
-    ParseFpcLine('x.pas(1,1) Hint: ›œ”ÿ', D) and (D.Kind = dkHint));
+  Check('Note —ñ Hint',
+    ParseFpcLine('x.pas(1,1) Note: —â–æ—Å—å', D) and (D.Kind = dkNote) and
+    ParseFpcLine('x.pas(1,1) Hint: —â–æ—Å—å', D) and (D.Kind = dkHint));
 
-  { ÛÚ·˜ˆÓ∂Í ◊…◊¶ƒ FPC 3.3.1, ⁄Œ—‘…  ¶⁄ ÷…◊œ«œ –“œ«œŒ’:
-    ⁄«≈Œ≈“œ◊¡Œœ ProjectPascalUA, ⁄¶¬“¡Œœ fpc, œ”ÿ ›œ ◊¶Œ Œ¡ƒ“’À’◊¡◊. }
-  Check('”–“¡◊÷Œ¶  FPC: –œÕ…ÃÀ¡ ⁄ –œ⁄…√¶§¿',
+  { –°–ü–†–ê–í–ñ–ù–Ü–ô –≤–∏–≤—ñ–¥ FPC 3.3.1, –∑–Ω—è—Ç–∏–π —ñ–∑ –∂–∏–≤–æ–≥–æ –ø—Ä–æ–≥–æ–Ω—É:
+    –∑–≥–µ–Ω–µ—Ä–æ–≤–∞–Ω–æ ProjectPascalUA, –∑—ñ–±—Ä–∞–Ω–æ fpc, –æ—Å—å —â–æ –≤—ñ–Ω –Ω–∞–¥—Ä—É–∫—É–≤–∞–≤. }
+  Check('—Å–ø—Ä–∞–≤–∂–Ω—ñ–π FPC: –ø–æ–º–∏–ª–∫–∞ –∑ –ø–æ–∑–∏—Ü—ñ—î—é',
     ParseFpcLine('gen.pas(3,3) Error: Identifier not found "wsmua_x"', D) and
     (D.FileName = 'gen.pas') and (D.Line = 3) and (D.Column = 3) and
     (D.Kind = dkError));
-  Check('”–“¡◊÷Œ¶  FPC: Fatal ¶⁄ –œ⁄…√¶§¿ ¬≈⁄ ÀœÃœŒÀ…',
+  Check('—Å–ø—Ä–∞–≤–∂–Ω—ñ–π FPC: Fatal —ñ–∑ –ø–æ–∑–∏—Ü—ñ—î—é –±–µ–∑ –∫–æ–ª–æ–Ω–∫–∏',
     ParseFpcLine('gen.pas(5) Fatal: There were 1 errors compiling module, stopping', D) and
     (D.Line = 5) and (D.Column = 0) and (D.Kind = dkFatal));
-  Check('”–“¡◊÷Œ¶  FPC: Fatal ¬≈⁄ –œ⁄…√¶ß',
+  Check('—Å–ø—Ä–∞–≤–∂–Ω—ñ–π FPC: Fatal –±–µ–∑ –ø–æ–∑–∏—Ü—ñ—ó',
     ParseFpcLine('Fatal: Compilation aborted', D) and
     (D.Line = 0) and (D.Kind = dkFatal));
 
-  { ÔÛÙ·ÓÓÒ Ï·ÓÎ·: ”–“¡◊÷Œ¶  “—ƒœÀ fpc 'gen.pas(3,3)' -> Àœœ“ƒ…Œ¡‘…
-    ’ ‘œÕ’ ’À“¡ßŒ”ÿÀœÕ’ ƒ÷≈“≈Ã¶, ⁄ —Àœ«œ ◊¶Œ ⁄«≈Œ≈“œ◊¡Œ… . }
-  Src := 'program Ù≈”‘;' + #10 + 'begin' + #10 + '  Œ≈◊¶ƒœÕ≈ := 1;' + #10 + 'end.' + #10;
+  { –û–°–¢–ê–ù–ù–Ø –õ–ê–ù–ö–ê: —Å–ø—Ä–∞–≤–∂–Ω—ñ–π —Ä—è–¥–æ–∫ fpc 'gen.pas(3,3)' -> –∫–æ–æ—Ä–¥–∏–Ω–∞—Ç–∏
+    —É —Ç–æ–º—É —É–∫—Ä–∞—ó–Ω—Å—å–∫–æ–º—É –¥–∂–µ—Ä–µ–ª—ñ, –∑ —è–∫–æ–≥–æ –≤—ñ–Ω –∑–≥–µ–Ω–µ—Ä–æ–≤–∞–Ω–∏–π. }
+  Src := 'program –¢–µ—Å—Ç;' + #10 + 'begin' + #10 + '  –Ω–µ–≤—ñ–¥–æ–º–µ := 1;' + #10 + 'end.' + #10;
   if ProjectPascalUA(Src, Gen, Map, Ids, ErrAt, Msg) then
   begin
     if ParseFpcLine('gen.pas(3,3) Error: Identifier not found "wsmua_x"', D) then
     begin
       SOff := SourceOffsetForGeneratedLineColumn(Gen, Map, D.Line, D.Column, Length(Src));
       OffsetToLineColumn(Src, SOff, SLine, SCol);
-      Check('”–“¡◊÷Œ— –œÕ…ÃÀ¡ fpc 3:3 -> “—ƒœÀ 3 ’À“¡ßŒ”ÿÀœ«œ ƒ÷≈“≈Ã¡',
+      Check('—Å–ø—Ä–∞–≤–∂–Ω—è –ø–æ–º–∏–ª–∫–∞ fpc 3:3 -> —Ä—è–¥–æ–∫ 3 —É–∫—Ä–∞—ó–Ω—Å—å–∫–æ–≥–æ –¥–∂–µ—Ä–µ–ª–∞',
         SLine = 3);
     end
     else
-      Check('”–“¡◊÷Œ— –œÕ…ÃÀ¡ fpc “œ⁄¶¬“¡Œ¡', False);
+      Check('—Å–ø—Ä–∞–≤–∂–Ω—è –ø–æ–º–∏–ª–∫–∞ fpc —Ä–æ–∑—ñ–±—Ä–∞–Ω–∞', False);
   end
   else
-    Check('–“œ§À√¶— ƒÃ— œ”‘¡ŒŒÿœß Ã¡ŒÀ…', False);
+    Check('–ø—Ä–æ—î–∫—Ü—ñ—è –¥–ª—è –æ—Å—Ç–∞–Ω–Ω—å–æ—ó –ª–∞–Ω–∫–∏', False);
 
-  { ⁄”’◊ -> “—ƒœÀ ¶ ”‘œ◊–≈√ÿ }
+  { –∑—Å—É–≤ -> —Ä—è–¥–æ–∫ —ñ —Å—Ç–æ–≤–ø–µ—Ü—å }
   D.Line := 0;
-  OffsetToLineColumn('¡¬' + #10 + '◊«', 1, D.Line, D.Column);
-  Check('⁄”’◊ 1 -> 1:1', (D.Line = 1) and (D.Column = 1));
-  OffsetToLineColumn('¡¬' + #10 + '◊«', 6, D.Line, D.Column);
-  Check('–¶”Ã— –≈“≈◊œƒ’ “—ƒÀ¡ -> 2:1', (D.Line = 2) and (D.Column = 1));
+  OffsetToLineColumn('–∞–±' + #10 + '–≤–≥', 1, D.Line, D.Column);
+  Check('–∑—Å—É–≤ 1 -> 1:1', (D.Line = 1) and (D.Column = 1));
+  OffsetToLineColumn('–∞–±' + #10 + '–≤–≥', 6, D.Line, D.Column);
+  Check('–ø—ñ—Å–ª—è –ø–µ—Ä–µ–≤–æ–¥—É —Ä—è–¥–∫–∞ -> 2:1', (D.Line = 2) and (D.Column = 1));
   OffsetToLineColumn('abc', 3, D.Line, D.Column);
-  Check('‘“≈‘¶  ¬¡ ‘ -> 1:3', (D.Line = 1) and (D.Column = 3));
+  Check('—Ç—Ä–µ—Ç—ñ–π –±–∞–π—Ç -> 1:3', (D.Line = 1) and (D.Column = 3));
 
-  { „¶Ã…  Ã¡Œ√¿«: ’À“¡ßŒ”ÿÀ≈ ƒ÷≈“≈Ãœ -> –“œ§À√¶— -> "–œÕ…ÃÀ¡ FPC"
-    ’ ⁄«≈Œ≈“œ◊¡ŒœÕ’ -> Œ¡⁄¡ƒ ’ Àœœ“ƒ…Œ¡‘… ’À“¡ßŒ”ÿÀœ«œ ∆¡ Ã’. }
-  Src := '—À›œ ¶”‘…Œ¡ ‘œƒ¶ À¶Œ≈√ÿ' + #10;
+  { –¶—ñ–ª–∏–π –ª–∞–Ω—Ü—é–≥: —É–∫—Ä–∞—ó–Ω—Å—å–∫–µ –¥–∂–µ—Ä–µ–ª–æ -> –ø—Ä–æ—î–∫—Ü—ñ—è -> ¬´–ø–æ–º–∏–ª–∫–∞ FPC¬ª
+    —É –∑–≥–µ–Ω–µ—Ä–æ–≤–∞–Ω–æ–º—É -> –Ω–∞–∑–∞–¥ —É –∫–æ–æ—Ä–¥–∏–Ω–∞—Ç–∏ —É–∫—Ä–∞—ó–Ω—Å—å–∫–æ–≥–æ —Ñ–∞–π–ª—É. }
+  Src := '—è–∫—â–æ —ñ—Å—Ç–∏–Ω–∞ —Ç–æ–¥—ñ –∫—ñ–Ω–µ—Ü—å' + #10;
   if ProjectPascalUA(Src, Gen, Map, Ids, ErrAt, Msg) then
   begin
     SOff := SourceOffsetForGeneratedLineColumn(Gen, Map, 1, 1, Length(Src));
     OffsetToLineColumn(Src, SOff, SLine, SCol);
-    Check('Ã¡Œ√¿«: –œﬁ¡‘œÀ ⁄«≈Œ≈“œ◊¡Œœ«œ -> –œﬁ¡‘œÀ ƒ÷≈“≈Ã¡',
+    Check('–ª–∞–Ω—Ü—é–≥: –ø–æ—á–∞—Ç–æ–∫ –∑–≥–µ–Ω–µ—Ä–æ–≤–∞–Ω–æ–≥–æ -> –ø–æ—á–∞—Ç–æ–∫ –¥–∂–µ—Ä–µ–ª–∞',
       (SLine = 1) and (SCol = 1));
   end
   else
-    Check('Ã¡Œ√¿«: –“œ§À√¶— ’À“¡ßŒ”ÿÀœ«œ ƒ÷≈“≈Ã¡', False);
+    Check('–ª–∞–Ω—Ü—é–≥: –ø—Ä–æ—î–∫—Ü—ñ—è —É–∫—Ä–∞—ó–Ω—Å—å–∫–æ–≥–æ –¥–∂–µ—Ä–µ–ª–∞', False);
 
   WriteLn;
-  WriteLn('≈“≈◊¶“œÀ: ', Checks, ', –“œ◊¡Ã¶◊: ', Fails);
-  if Fails > 0 then begin WriteLn('ÚÂ˙ıÏ¯Ù·Ù: FAIL'); Halt(1); end;
-  WriteLn('ÚÂ˙ıÏ¯Ù·Ù: OK');
+  WriteLn('–ü–µ—Ä–µ–≤—ñ—Ä–æ–∫: ', Checks, ', –ø—Ä–æ–≤–∞–ª—ñ–≤: ', Fails);
+  if Fails > 0 then begin WriteLn('–†–ï–ó–£–õ–¨–¢–ê–¢: FAIL'); Halt(1); end;
+  WriteLn('–†–ï–ó–£–õ–¨–¢–ê–¢: OK');
 end.
