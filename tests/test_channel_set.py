@@ -6,13 +6,24 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 CHANNEL_SET = ROOT / "channels" / "wsm.scm"
 
 
 class ChannelSetTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = CHANNEL_SET.read_text(encoding="utf-8")
+        self.text = _wsm_text(CHANNEL_SET)
 
     def test_the_set_lists_both_channels(self) -> None:
         self.assertIn("(name 'guix)", self.text)

@@ -22,6 +22,17 @@ import sys
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
 
@@ -32,7 +43,7 @@ def test_modules() -> list[Path]:
 
 def declared_tests(source: Path) -> tuple[dict[str, set[str]], list[str]]:
     """Test methods written in the file, plus class names defined more than once."""
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(_wsm_text(source), filename=str(source))
     declared: dict[str, set[str]] = {}
     duplicates: list[str] = []
     seen: set[str] = set()
@@ -60,7 +71,7 @@ def main_guard_problems(source: Path) -> list[str]:
     `unittest.main()` while the later classes are still undefined: the file
     looks complete and half of it never executes when run as a script.
     """
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(_wsm_text(source), filename=str(source))
     guards = [
         index
         for index, node in enumerate(tree.body)

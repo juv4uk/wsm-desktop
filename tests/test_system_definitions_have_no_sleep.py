@@ -22,6 +22,17 @@ import re
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 SYSTEMS = ROOT / "systems"
 
@@ -47,7 +58,7 @@ class SystemDefinitionReadinessTests(unittest.TestCase):
     def test_no_shipped_definition_waits_with_sleep(self) -> None:
         problems: list[str] = []
         for path in sorted(SYSTEMS.glob("*.scm")):
-            problems.extend(f"{path.name}: {item}" for item in offences(path.read_text(encoding="utf-8")))
+            problems.extend(f"{path.name}: {item}" for item in offences(_wsm_text(path)))
         self.assertEqual(problems, [], "\n".join(problems))
 
     def test_the_scan_is_not_empty(self) -> None:

@@ -5,6 +5,17 @@ from pathlib import Path
 import unittest
 
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = ROOT / "docs" / "hardware" / "UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md"
 
@@ -12,7 +23,7 @@ AUDIT = ROOT / "docs" / "hardware" / "UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md"
 class OptionalHardwareProviderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.audit = AUDIT.read_text(encoding="utf-8")
+        cls.audit = _wsm_text(AUDIT)
         cls.lower = cls.audit.casefold()
 
     def test_optional_providers_are_not_required_for_inventory(self) -> None:

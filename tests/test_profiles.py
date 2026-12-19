@@ -13,6 +13,17 @@ import json
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / "systems" / "profiles.json"
 DESKTOP_PROFILE = ROOT / "systems" / "desktop.scm"
@@ -21,7 +32,7 @@ FREE_PROFILES = ("desktop", "developer", "creator")
 
 
 def matrix() -> dict:
-    return json.loads(MATRIX.read_text(encoding="utf-8"))
+    return json.loads(_wsm_text(MATRIX))
 
 
 def components(profile: dict) -> set[str]:
@@ -85,7 +96,7 @@ class IsolationTests(unittest.TestCase):
 class DesktopProfileConsistencyTests(unittest.TestCase):
     def test_fonts_in_the_profile_are_the_ones_the_matrix_lists(self) -> None:
         """The matrix and systems/desktop.scm must not drift apart."""
-        text = DESKTOP_PROFILE.read_text(encoding="utf-8")
+        text = _wsm_text(DESKTOP_PROFILE)
         declared = set(matrix()["profiles"]["desktop"]["system_packages"])
         fonts = {name for name in declared if name.startswith("font-")}
         self.assertTrue(fonts, "matrix lists no fonts")

@@ -7,13 +7,24 @@ import re
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_classify.pas"
 
 
 class FpcClassifierContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = _wsm_text(SRC)
 
     def test_native_subsystem_set_is_explicit(self) -> None:
         names = set(re.findall(r"\(Name: '([a-z]+)'", self.pas))
@@ -54,7 +65,7 @@ class FpcClassifierContractTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = _wsm_text(SRC)
 
     def test_no_write_path(self) -> None:
         for forbidden in ("Rewrite(", "Append(", "fpWrite"):

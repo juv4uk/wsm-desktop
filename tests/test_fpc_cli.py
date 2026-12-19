@@ -16,6 +16,17 @@ import sys
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_install.pas"
 
@@ -35,7 +46,7 @@ PLAN_CALL = re.compile(r"PlanStep\s*\(\s*'([a-z-]+)'")
 
 class ExecutionBoundaryTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = SRC.read_text(encoding="utf-8")
+        self.text = _wsm_text(SRC)
 
     def test_it_never_uses_a_shell(self) -> None:
         """A shell would turn a path with a semicolon into a second command."""
@@ -60,7 +71,7 @@ class ExecutionBoundaryTests(unittest.TestCase):
 
 class OrderTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = SRC.read_text(encoding="utf-8")
+        self.text = _wsm_text(SRC)
 
     def test_preflight_runs_first(self) -> None:
         self.assertLess(self.text.index("'wsm-preflight'"),
@@ -79,7 +90,7 @@ class OrderTests(unittest.TestCase):
 
 class NoDeadCodeTests(unittest.TestCase):
     def test_no_unused_shell_helper_remains(self) -> None:
-        self.assertNotIn("RunTool(", SRC.read_text(encoding="utf-8").replace("RunToolCode(", ""))
+        self.assertNotIn("RunTool(", _wsm_text(SRC).replace("RunToolCode(", ""))
 
 
 class WasiPlanTests(unittest.TestCase):

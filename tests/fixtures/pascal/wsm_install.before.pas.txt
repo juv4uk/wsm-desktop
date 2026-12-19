@@ -219,7 +219,7 @@ begin
     WriteLn(StdErr, 'usage: wsm-install --report FILE [--mount-point DIR] ',
                     '[--system-file FILE] [--disk DEV --size BYTES ',
                     '--firmware uefi|bios --ack DEV]');
-    WriteLn(StdErr, 'wsm-install: --report обовʼязковий');
+    WriteLn(StdErr, 'wsm-install: --report обов''язковий');
     Halt(ExitUsage);
   end;
 

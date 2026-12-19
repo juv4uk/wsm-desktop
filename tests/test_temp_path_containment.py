@@ -21,6 +21,17 @@ import ast
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 GUEST_SCRIPT = ROOT / "scripts" / "ci_qemu_hwcheck_guest.py"
 GUEST_CONSTANT = "GUEST_INIT"
@@ -38,7 +49,7 @@ def python_files() -> list[Path]:
 
 def fixed_temp_literals(source: Path) -> list[tuple[int, str]]:
     """Line numbers of string literals that name a fixed path under /tmp."""
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(_wsm_text(source), filename=str(source))
     found: list[tuple[int, str]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -48,7 +59,7 @@ def fixed_temp_literals(source: Path) -> list[tuple[int, str]]:
 
 
 def guest_constant_lines(source: Path) -> tuple[int, int]:
-    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    tree = ast.parse(_wsm_text(source), filename=str(source))
     for node in tree.body:
         if isinstance(node, ast.Assign):
             for target in node.targets:

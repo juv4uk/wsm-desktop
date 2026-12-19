@@ -6,6 +6,17 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 
 LEGACY_PATHS = (
@@ -45,7 +56,7 @@ class RuntimeRetirementTests(unittest.TestCase):
         self.assertEqual(missing, [], f"FPC source files missing: {missing}")
 
     def test_make_check_has_no_retired_python_product_targets(self) -> None:
-        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        makefile = _wsm_text((ROOT / "Makefile"))
         aggregate = next(line for line in makefile.splitlines() if line.startswith("check:"))
         for target in ("check-isa", "check-artifact-versions", "check-profile-evidence"):
             self.assertNotIn(target, aggregate)
@@ -53,9 +64,9 @@ class RuntimeRetirementTests(unittest.TestCase):
 
     def test_native_fpc_and_bazar_sources_remain(self) -> None:
         self.assertTrue((ROOT / "tools" / "pascal" / "bazar_manager.pas").is_file())
-        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        makefile = _wsm_text((ROOT / "tools" / "pascal" / "Makefile"))
         self.assertIn("bazar", makefile)
-        package = (ROOT / "wsm" / "packages" / "fpc-tools.scm").read_text(encoding="utf-8")
+        package = _wsm_text((ROOT / "wsm" / "packages" / "fpc-tools.scm"))
         self.assertNotIn("python-build-system", package)
 
 if __name__ == "__main__":

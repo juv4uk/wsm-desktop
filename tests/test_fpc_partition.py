@@ -6,13 +6,24 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_partition.pas"
 
 
 class RefusalContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = _wsm_text(SRC)
 
     def test_every_refusal_code_is_explicit(self) -> None:
         for code in ("disk.path", "disk.firmware", "disk.running-system",
@@ -49,7 +60,7 @@ class PlannerIsNotAnExecutorTests(unittest.TestCase):
     """The whole product promise: this unit plans and stops."""
 
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = _wsm_text(SRC)
 
     def test_it_never_shells_out(self) -> None:
         for forbidden in ("ExecuteProcess", "fpsystem", "fpExec", "popen", "Shell("):
@@ -68,7 +79,7 @@ class PlannerIsNotAnExecutorTests(unittest.TestCase):
 
 class DeviceNameTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = _wsm_text(SRC)
 
     def test_a_partition_is_not_a_whole_device(self) -> None:
         """sda1, nvme0n1p1 and mmcblk0p1 must all be rejected."""

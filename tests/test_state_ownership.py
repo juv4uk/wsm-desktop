@@ -13,6 +13,17 @@ import re
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / "docs" / "STATELESS-CONFIGURATION.md"
 PROFILE = ROOT / "systems" / "desktop.scm"
@@ -24,7 +35,7 @@ ROLLBACK_ANSWERS = ("повертається", "не повертається",
 
 
 def contract_text() -> str:
-    return CONTRACT.read_text(encoding="utf-8")
+    return _wsm_text(CONTRACT)
 
 
 def ownership_rows() -> list[list[str]]:
@@ -82,7 +93,7 @@ class ContractShapeTests(unittest.TestCase):
 class ProfileMatchesContractTests(unittest.TestCase):
     def test_profile_does_not_mount_a_writable_usr_or_var(self) -> None:
         """A separate /usr or /var mount would invalidate the ownership table."""
-        text = PROFILE.read_text(encoding="utf-8")
+        text = _wsm_text(PROFILE)
         mounts = re.findall(r'\(mount-point "([^"]+)"\)', text)
         for mount in mounts:
             with self.subTest(mount=mount):
@@ -92,7 +103,7 @@ class ProfileMatchesContractTests(unittest.TestCase):
                 )
 
     def test_profile_mounts_root_and_efi_only(self) -> None:
-        text = PROFILE.read_text(encoding="utf-8")
+        text = _wsm_text(PROFILE)
         mounts = set(re.findall(r'\(mount-point "([^"]+)"\)', text))
         self.assertEqual(mounts, {"/", "/boot/efi"})
 

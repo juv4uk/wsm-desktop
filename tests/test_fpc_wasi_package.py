@@ -4,6 +4,17 @@
 from pathlib import Path
 import unittest
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "fpc-wasi-build.yml"
 LEGACY_RECIPE = ROOT / "wsm" / "packages" / "fpc-wasi.scm"
@@ -11,7 +22,7 @@ LEGACY_RECIPE = ROOT / "wsm" / "packages" / "fpc-wasi.scm"
 
 class FpcWasiToolchainTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = WORKFLOW.read_text(encoding="utf-8")
+        self.text = _wsm_text(WORKFLOW)
 
     def test_the_active_workflow_fetches_the_wasip1_target(self) -> None:
         self.assertIn(
