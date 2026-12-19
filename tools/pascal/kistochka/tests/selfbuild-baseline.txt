@@ -7,8 +7,8 @@
 #   parse 15/16 - відмова лише в kistochka_koi8u_literals.pas (рядок 68, `with`)
 #   codegen 7/16 - усі юніти замикання проходять; драйвер і самотести ні
 #   driver 0/1 - файловий RTL усунуто; наступна стіна: ceUnknownName,
-#     байт 5124, kistochka.lpr(134,16): виклик Write('akProgram') у WriteNodeKind.
-#     Потрібна підтримка вбудованого Write в кодогенераторі.
+#     байт 5124, kistochka.lpr(134,16): Write('akProgram') у WriteNodeKind.
+#     Потрібна підтримка вбудованого Write у кодогенераторі.
 driver=0
 parse=15
 codegen=7
