@@ -140,7 +140,7 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/lens-model -Fuui/src \
               -oui/build/lens-model/vy-lens-selftest ui/tests/vy_lens_selftest.lpr
           ui/build/lens-model/vy-lens-selftest | tee ui/build/lens-model/lens.out
-          grep -q "vy_lens: усі перевірки пройдено" ui/build/lens-model/lens.out
+          grep -q "vy_lens: SELFTEST-PASS" ui/build/lens-model/lens.out
 
       - name: Framebuffer scanout regression
         # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
