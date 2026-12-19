@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Ğ¡Ğ°Ğ¼Ğ¾Ñ‚ĞµÑÑ‚ vy_card: Ğ¿Ñ€Ğ°Ğ²Ğ¸Ğ»Ğ° ĞºĞ°Ñ€Ñ‚ĞºĞ¸ Ğ¿Ğ°ĞºĞµÑ‚Ğ°. ĞŸÑ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” Ğ´Ğ¾Ğ±Ñ€Ğµ, Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ” Ğ¿Ğ¾Ğ³Ğ°Ğ½Ğµ, Ñ– Ñ‰Ğ¾Ñ€Ğ°Ğ·Ñƒ ĞºĞ°Ğ¶Ğµ Ñ‡Ğ¾Ğ¼Ñƒ.
-  Ğ ĞµĞ°Ğ»ÑŒĞ½Ğ° ĞºĞ°Ñ€Ñ‚ĞºĞ° Â«Ğ“Ğ¾Ğ´Ğ¸Ğ½Ğ½Ğ¸ĞºĞ°Â» Ğ· ui/packages/hodynnyk Ğ¿ĞµÑ€ĞµĞ²Ñ–Ñ€ÑÑ”Ñ‚ÑŒÑÑ, ÑĞºÑ‰Ğ¾ Ğ·Ğ°Ğ¿ÑƒÑĞº Ñ–Ğ´Ğµ Ğ· ĞºĞ¾Ñ€ĞµĞ½Ñ Ñ€ĞµĞ¿Ğ¾Ğ·Ğ¸Ñ‚Ğ¾Ñ€Ñ–Ñ.
+{ óÁÍÏÔÅÓÔ vy_card: ĞÒÁ×ÉÌÁ ËÁÒÔËÉ ĞÁËÅÔÁ. ğÒÉÊÍÁ¤ ÄÏÂÒÅ, ×¦ÄÈÉÌÑ¤ ĞÏÇÁÎÅ, ¦ İÏÒÁÚÕ ËÁÖÅ ŞÏÍÕ.
+  òÅÁÌØÎÁ ËÁÒÔËÁ çÏÄÉÎÎÉËÁ Ú ui/packages/hodynnyk ĞÅÒÅ×¦ÒÑ¤ÔØÓÑ, ÑËİÏ ÚÁĞÕÓË ¦ÄÅ Ú ËÏÒÅÎÑ ÒÅĞÏÚÉÔÏÒ¦À.
 
-  Ğ—Ğ°Ğ¿ÑƒÑĞº: vy_card_selftest --selftest }
+  úÁĞÕÓË: vy_card_selftest --selftest }
 
 program vy_card_selftest;
 
@@ -33,7 +33,7 @@ const
     'card=1' + #10 +
     'id=hodynnyk' + #10 +
     'version=1.0' + #10 +
-    'title=Ğ“Ğ¾Ğ´Ğ¸Ğ½Ğ½Ğ¸Ğº' + #10 +
+    'title=çÏÄÉÎÎÉË' + #10 +
     'licence=LicenseRef-VOLNOSTI' + #10 +
     'system=0.1' + #10;
 
@@ -75,17 +75,17 @@ var
   E: string;
   Base: string;
 begin
-  Base := 'card=1' + #10 + 'id=hello' + #10 + 'version=1.0' + #10 + 'title=ĞŸÑ€Ğ¸Ğ²Ñ–Ñ‚' + #10 +
+  Base := 'card=1' + #10 + 'id=hello' + #10 + 'version=1.0' + #10 + 'title=ğÒÉ×¦Ô' + #10 +
           'licence=LicenseRef-VOLNOSTI' + #10 + 'system=1' + #10 + 'icon=icon.txt' + #10;
-  Check('Ğ¼Ñ–Ğ½Ñ–Ğ¼Ğ°Ğ»ÑŒĞ½Ğ° ĞºĞ°Ñ€Ñ‚ĞºĞ° Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”Ñ‚ÑŒÑÑ', CardParse(Base, C, E), E);
-  Check('Ğ¼Ñ–Ğ½Ñ–Ğ¼Ğ°Ğ»ÑŒĞ½Ğ°: Ğ¿Ğ¾Ğ»Ñ Ğ½Ğ° Ğ¼Ñ–ÑÑ†Ñ–',
-        (C.Id = 'hello') and (C.Version = '1.0') and (C.Title = 'ĞŸÑ€Ğ¸Ğ²Ñ–Ñ‚') and (C.System = 1000) and
+  Check('Í¦Î¦ÍÁÌØÎÁ ËÁÒÔËÁ ĞÒÉÊÍÁ¤ÔØÓÑ', CardParse(Base, C, E), E);
+  Check('Í¦Î¦ÍÁÌØÎÁ: ĞÏÌÑ ÎÁ Í¦ÓÃ¦',
+        (C.Id = 'hello') and (C.Version = '1.0') and (C.Title = 'ğÒÉ×¦Ô') and (C.System = 1000) and
         (C.Icon = 'icon.txt') and (C.WinCount = 0) and (C.MenuCount = 0));
-  Check('ÑƒÑÑ– Ğ¿Ñ€Ğ°Ğ²Ğ° Ğ±ĞµĞ· Ğ·Ğ°Ğ¿Ğ¸ÑÑƒ Ñ†Ğµ none',
+  Check('ÕÓ¦ ĞÒÁ×Á ÂÅÚ ÚÁĞÉÓÕ ÃÅ none',
         (C.Rights[crScreen] = 'none') and (C.Rights[crKeyboard] = 'none') and (C.Rights[crClock] = 'none') and
         (C.Rights[crFiles] = 'none') and (C.Rights[crNet] = 'none'));
-  Check('ĞºĞ¾Ğ¼ĞµĞ½Ñ‚Ğ°Ñ€Ñ–, Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ– Ñ€ÑĞ´ĞºĞ¸ Ğ¹ CRLF Ğ½Ğµ Ğ·Ğ°Ğ²Ğ°Ğ¶Ğ°ÑÑ‚ÑŒ',
-        CardParse('# Ğ¿Ğ¾Ñ‡Ğ°Ñ‚Ğ¾Ğº' + #13#10 + #13#10 + StringReplace(Base, #10, #13#10, [rfReplaceAll]), C, E), E);
+  Check('ËÏÍÅÎÔÁÒ¦, ĞÏÒÏÖÎ¦ ÒÑÄËÉ Ê CRLF ÎÅ ÚÁ×ÁÖÁÀÔØ',
+        CardParse('# ĞÏŞÁÔÏË' + #13#10 + #13#10 + StringReplace(Base, #10, #13#10, [rfReplaceAll]), C, E), E);
 end;
 
 procedure TestRequiredAndOrder;
@@ -93,20 +93,20 @@ var
   C: TCard;
   E: string;
 begin
-  Check('Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ–Ğ¹ Ñ‚ĞµĞºÑÑ‚ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(''));
-  Check('Ğ¿ĞµÑ€ÑˆĞ¸Ğ¹ ĞºĞ»ÑÑ‡ Ğ½Ğµ card=1 Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects('id=x' + #10 + 'card=1' + #10));
-  Check('card=0 Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(StringReplace(Good, 'card=1', 'card=0', []) + 'icon=i' + #10));
-  Check('card=3 Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(StringReplace(Good, 'card=1', 'card=3', []) + 'icon=i' + #10));
-  Check('card=2 Ğ±ĞµĞ· Ğ½Ğ¾Ğ²Ğ¸Ñ… ĞºĞ»ÑÑ‡Ñ–Ğ² Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”Ñ‚ÑŒÑÑ',
+  Check('ĞÏÒÏÖÎ¦Ê ÔÅËÓÔ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(''));
+  Check('ĞÅÒÛÉÊ ËÌÀŞ ÎÅ card=1 ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects('id=x' + #10 + 'card=1' + #10));
+  Check('card=0 ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(StringReplace(Good, 'card=1', 'card=0', []) + 'icon=i' + #10));
+  Check('card=3 ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(StringReplace(Good, 'card=1', 'card=3', []) + 'icon=i' + #10));
+  Check('card=2 ÂÅÚ ÎÏ×ÉÈ ËÌÀŞ¦× ĞÒÉÊÍÁ¤ÔØÓÑ',
         CardParse(StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10, C, E) and
         (C.FormatVersion = 2) and (C.NeedCount = 0), E);
-  Check('Ğ±ĞµĞ· icon Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Good));
-  Check('Ğ±ĞµĞ· id Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('ÂÅÚ icon ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Good));
+  Check('ÂÅÚ id ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects('card=1' + #10 + 'version=1' + #10 + 'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10));
-  Check('Ñ€ÑĞ´Ğ¾Ğº Ğ±ĞµĞ· = Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Good + 'icon.txt' + #10));
-  Check('Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€ ĞºĞ»ÑÑ‡Ğ° Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Good + 'icon=a' + #10 + 'icon=b' + #10));
-  Check('Ğ½ĞµĞ²Ñ–Ğ´Ğ¾Ğ¼Ğ¸Ğ¹ ĞºĞ»ÑÑ‡ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ (fail closed)', Rejects(Good + 'icon=i' + #10 + 'autostart=yes' + #10));
-  Check('ĞºĞµÑ€Ñ–Ğ²Ğ½Ğ¸Ğ¹ ÑĞ¸Ğ¼Ğ²Ğ¾Ğ» Ñƒ Ğ·Ğ½Ğ°Ñ‡ĞµĞ½Ğ½Ñ– Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Good + 'icon=i' + #10 + 'run=a' + #1 + 'b' + #10));
+  Check('ÒÑÄÏË ÂÅÚ = ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Good + 'icon.txt' + #10));
+  Check('ĞÏ×ÔÏÒ ËÌÀŞÁ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Good + 'icon=a' + #10 + 'icon=b' + #10));
+  Check('ÎÅ×¦ÄÏÍÉÊ ËÌÀŞ ×¦ÄÈÉÌÑ¤ÔØÓÑ (fail closed)', Rejects(Good + 'icon=i' + #10 + 'autostart=yes' + #10));
+  Check('ËÅÒ¦×ÎÉÊ ÓÉÍ×ÏÌ Õ ÚÎÁŞÅÎÎ¦ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Good + 'icon=i' + #10 + 'run=a' + #1 + 'b' + #10));
   Parse(Good + 'icon=i' + #10, C);
 end;
 
@@ -116,63 +116,63 @@ var
   E, Base: string;
 begin
   Base := StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10;
-  Check('card=2 Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” Ğ¾Ğ´Ğ½Ñƒ Ñ‚Ğ¾Ñ‡Ğ½Ñƒ Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ñ–ÑÑ‚ÑŒ',
+  Check('card=2 ĞÒÉÊÍÁ¤ ÏÄÎÕ ÔÏŞÎÕ ÚÁÌÅÖÎ¦ÓÔØ',
         CardParse(Base + 'needs.1=hello-1.0-0123456' + #10, C, E) and
         (C.FormatVersion = 2) and (C.NeedCount = 1) and
         (C.Needs[0] = 'hello-1.0-0123456'), E);
-  Check('card=2 Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” ĞºÑ–Ğ»ÑŒĞºĞ° Ğ¿Ğ¾ÑĞ»Ñ–Ğ´Ğ¾Ğ²Ğ½Ğ¸Ñ… Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ğ¾ÑÑ‚ĞµĞ¹',
+  Check('card=2 ĞÒÉÊÍÁ¤ Ë¦ÌØËÁ ĞÏÓÌ¦ÄÏ×ÎÉÈ ÚÁÌÅÖÎÏÓÔÅÊ',
         CardParse(Base + 'needs.1=hello-1.0-0123456' + #10 +
                   'needs.2=world-2.0-abcdef0' + #10, C, E) and
         (C.NeedCount = 2) and (C.Needs[1] = 'world-2.0-abcdef0'), E);
-  Check('Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€ Ñ‚Ğ¾Ğ³Ğ¾ ÑĞ°Ğ¼Ğ¾Ğ³Ğ¾ Ñ‚Ğ¾Ñ‡Ğ½Ğ¾Ğ³Ğ¾ ID Ğ¿Ñ–Ğ´ Ñ–Ğ½ÑˆĞ¸Ğ¼ Ğ½Ğ¾Ğ¼ĞµÑ€Ğ¾Ğ¼ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('ĞÏ×ÔÏÒ ÔÏÇÏ ÓÁÍÏÇÏ ÔÏŞÎÏÇÏ ID Ğ¦Ä ¦ÎÛÉÍ ÎÏÍÅÒÏÍ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'needs.1=hello-1.0-0123456' + #10 +
                 'needs.2=hello-1.0-0123456' + #10));
-  Check('card=1 Ğ½Ğµ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” needs',
+  Check('card=1 ÎÅ ĞÒÉÊÍÁ¤ needs',
         Rejects(Good + 'icon=i' + #10 + 'needs.1=hello-1.0-0123456' + #10));
-  Check('ID Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ğ¾ÑÑ‚Ñ– Ğ±ĞµĞ· 7 hex Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('ID ÚÁÌÅÖÎÏÓÔ¦ ÂÅÚ 7 hex ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'needs.1=hello-1.0-123456' + #10));
-  Check('ID Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ğ¾ÑÑ‚Ñ– Ğ±ĞµĞ· ÑĞµĞ³Ğ¼ĞµĞ½Ñ‚Ğ° Ğ²ĞµÑ€ÑÑ–Ñ— Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('ID ÚÁÌÅÖÎÏÓÔ¦ ÂÅÚ ÓÅÇÍÅÎÔÁ ×ÅÒÓ¦§ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'needs.1=hello-0123456' + #10));
-  Check('ID Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ğ¾ÑÑ‚Ñ– Ğ· Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ–Ğ¼ ÑĞµĞ³Ğ¼ĞµĞ½Ñ‚Ğ¾Ğ¼ Ğ²ĞµÑ€ÑÑ–Ñ— Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('ID ÚÁÌÅÖÎÏÓÔ¦ Ú ĞÏÒÏÖÎ¦Í ÓÅÇÍÅÎÔÏÍ ×ÅÒÓ¦§ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'needs.1=hello--0123456' + #10));
-  Check('ID Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ğ¾ÑÑ‚Ñ– Ğ· Ğ²ĞµĞ»Ğ¸ĞºĞ¸Ğ¼Ğ¸ hex Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('ID ÚÁÌÅÖÎÏÓÔ¦ Ú ×ÅÌÉËÉÍÉ hex ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'needs.1=hello-1.0-ABCDEF0' + #10));
-  Check('ID Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ğ¾ÑÑ‚Ñ– Ğ·Ñ– ÑˆĞ»ÑÑ…Ğ¾Ğ¼ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('ID ÚÁÌÅÖÎÏÓÔ¦ Ú¦ ÛÌÑÈÏÍ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'needs.1=../hello-1.0-0123456' + #10));
-  Check('ID Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ğ¾ÑÑ‚Ñ– Ğ¼Ğ°ĞºÑĞ¸Ğ¼Ğ°Ğ»ÑŒĞ½Ğ¾Ñ— Ğ´Ğ¾Ğ²Ğ¶Ğ¸Ğ½Ğ¸ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”Ñ‚ÑŒÑÑ',
+  Check('ID ÚÁÌÅÖÎÏÓÔ¦ ÍÁËÓÉÍÁÌØÎÏ§ ÄÏ×ÖÉÎÉ ĞÒÉÊÍÁ¤ÔØÓÑ',
         CardParse(Base + 'needs.1=' + StringOfChar('a', 63) + '-' +
                   StringOfChar('b', 31) + '-0123456' + #10, C, E) and
         (C.NeedCount = 1), E);
-  Check('ID Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ğ¾ÑÑ‚Ñ– Ğ¿Ğ¾Ğ½Ğ°Ğ´ Ğ¼Ğ°ĞºÑĞ¸Ğ¼Ğ°Ğ»ÑŒĞ½Ñƒ Ğ´Ğ¾Ğ²Ğ¶Ğ¸Ğ½Ñƒ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('ID ÚÁÌÅÖÎÏÓÔ¦ ĞÏÎÁÄ ÍÁËÓÉÍÁÌØÎÕ ÄÏ×ÖÉÎÕ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'needs.1=a-' + StringOfChar('b', CardPackageIdMax - 9) +
                 '-0123456' + #10));
-  Check('Ğ´Ñ–Ñ€ĞºĞ° Ğ² Ğ½ÑƒĞ¼ĞµÑ€Ğ°Ñ†Ñ–Ñ— Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ğ¾ÑÑ‚ĞµĞ¹ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('Ä¦ÒËÁ × ÎÕÍÅÒÁÃ¦§ ÚÁÌÅÖÎÏÓÔÅÊ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'needs.2=hello-1.0-0123456' + #10));
-  Check('Ğ½Ğ¾Ğ¼ĞµÑ€ Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ğ¾ÑÑ‚Ñ– Ğ· Ğ¿Ğ¾Ñ‡Ğ°Ñ‚ĞºĞ¾Ğ²Ğ¸Ğ¼ Ğ½ÑƒĞ»ĞµĞ¼ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('ÎÏÍÅÒ ÚÁÌÅÖÎÏÓÔ¦ Ú ĞÏŞÁÔËÏ×ÉÍ ÎÕÌÅÍ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'needs.01=hello-1.0-0123456' + #10));
-  Check('Ğ·Ğ°Ğ»ĞµĞ¶Ğ½Ñ–ÑÑ‚ÑŒ 33 Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('ÚÁÌÅÖÎ¦ÓÔØ 33 ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'needs.33=hello-1.0-0123456' + #10));
 end;
 
 procedure TestPackageIdGrammar;
 begin
-  Check('ÑĞ¿Ñ–Ğ»ÑŒĞ½Ğ° Ğ³Ñ€Ğ°Ğ¼Ğ°Ñ‚Ğ¸ĞºĞ° Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” Ñ‚Ğ¾Ñ‡Ğ½Ğ¸Ğ¹ ID', CardPackageIdValid('hello-1.0-0123456'));
-  Check('ÑĞ¿Ñ–Ğ»ÑŒĞ½Ğ° Ğ³Ñ€Ğ°Ğ¼Ğ°Ñ‚Ğ¸ĞºĞ° Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ” Ğ½ĞµĞ¿Ğ¾Ğ²Ğ½Ğ¸Ğ¹ Ñ…ĞµÑˆ', not CardPackageIdValid('hello-1.0-123456'));
-  Check('ÑĞ¿Ñ–Ğ»ÑŒĞ½Ğ° Ğ³Ñ€Ğ°Ğ¼Ğ°Ñ‚Ğ¸ĞºĞ° Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ” Ğ²Ñ–Ğ´ÑÑƒÑ‚Ğ½Ñ Ğ²ĞµÑ€ÑÑ–Ñ', not CardPackageIdValid('hello-0123456'));
-  Check('ÑĞ¿Ñ–Ğ»ÑŒĞ½Ğ° Ğ³Ñ€Ğ°Ğ¼Ğ°Ñ‚Ğ¸ĞºĞ° Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ” Ñ–Ğ¼â€™Ñ Ğ´Ğ¾Ğ²ÑˆĞµ 63 ÑĞ¸Ğ¼Ğ²Ğ¾Ğ»Ñ–Ğ²',
+  Check('ÓĞ¦ÌØÎÁ ÇÒÁÍÁÔÉËÁ ĞÒÉÊÍÁ¤ ÔÏŞÎÉÊ ID', CardPackageIdValid('hello-1.0-0123456'));
+  Check('ÓĞ¦ÌØÎÁ ÇÒÁÍÁÔÉËÁ ×¦ÄÈÉÌÑ¤ ÎÅĞÏ×ÎÉÊ ÈÅÛ', not CardPackageIdValid('hello-1.0-123456'));
+  Check('ÓĞ¦ÌØÎÁ ÇÒÁÍÁÔÉËÁ ×¦ÄÈÉÌÑ¤ ×¦ÄÓÕÔÎÀ ×ÅÒÓ¦À', not CardPackageIdValid('hello-0123456'));
+  Check('ÓĞ¦ÌØÎÁ ÇÒÁÍÁÔÉËÁ ×¦ÄÈÉÌÑ¤ ¦Í'Ñ ÄÏ×ÛÅ 63 ÓÉÍ×ÏÌ¦×',
         not CardPackageIdValid(StringOfChar('a', 64) + '-1-0123456'));
-  Check('ÑĞ¿Ñ–Ğ»ÑŒĞ½Ğ° Ğ³Ñ€Ğ°Ğ¼Ğ°Ñ‚Ğ¸ĞºĞ° Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ” Ğ²ĞµÑ€ÑÑ–Ñ Ğ´Ğ¾Ğ²ÑˆĞµ 31 ÑĞ¸Ğ¼Ğ²Ğ¾Ğ»Ğ°',
+  Check('ÓĞ¦ÌØÎÁ ÇÒÁÍÁÔÉËÁ ×¦ÄÈÉÌÑ¤ ×ÅÒÓ¦À ÄÏ×ÛÅ 31 ÓÉÍ×ÏÌÁ',
         not CardPackageIdValid('hello-' + StringOfChar('b', 32) + '-0123456'));
-  Check('ÑĞ¿Ñ–Ğ»ÑŒĞ½Ğ° Ğ³Ñ€Ğ°Ğ¼Ğ°Ñ‚Ğ¸ĞºĞ° Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ” Ğ²ĞµÑ€ÑÑ–Ñ Ğ· ĞºÑ€Ğ°Ğ¿ĞºĞ¸',
+  Check('ÓĞ¦ÌØÎÁ ÇÒÁÍÁÔÉËÁ ×¦ÄÈÉÌÑ¤ ×ÅÒÓ¦À Ú ËÒÁĞËÉ',
         not CardPackageIdValid('hello-.1-0123456'));
-  Check('ÑĞ¿Ñ–Ğ»ÑŒĞ½Ğ° Ğ³Ñ€Ğ°Ğ¼Ğ°Ñ‚Ğ¸ĞºĞ° Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” Ğ´ĞµÑ„Ñ–ÑĞ¸ Ğ² Ñ–Ğ¼ĞµĞ½Ñ– Ñ‚Ğ° Ğ²ĞµÑ€ÑÑ–Ñ—',
+  Check('ÓĞ¦ÌØÎÁ ÇÒÁÍÁÔÉËÁ ĞÒÉÊÍÁ¤ ÄÅÆ¦ÓÉ × ¦ÍÅÎ¦ ÔÁ ×ÅÒÓ¦§',
         CardPackageIdValid('hello-world-1.0-beta-0123456'));
-  Check('ÑĞ¿Ñ–Ğ»ÑŒĞ½Ğ° Ğ³Ñ€Ğ°Ğ¼Ğ°Ñ‚Ğ¸ĞºĞ° Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ” Ğ²ĞµĞ»Ğ¸ĞºÑ– Ğ»Ñ–Ñ‚ĞµÑ€Ğ¸ Ğ² id',
+  Check('ÓĞ¦ÌØÎÁ ÇÒÁÍÁÔÉËÁ ×¦ÄÈÉÌÑ¤ ×ÅÌÉË¦ Ì¦ÔÅÒÉ × id',
         not CardPackageIdValid('Hello-1.0-0123456'));
-  Check('ÑĞ¿Ñ–Ğ»ÑŒĞ½Ğ° Ğ³Ñ€Ğ°Ğ¼Ğ°Ñ‚Ğ¸ĞºĞ° Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” Ğ²ĞµĞ»Ğ¸ĞºÑ– Ğ»Ñ–Ñ‚ĞµÑ€Ğ¸ Ñƒ version',
+  Check('ÓĞ¦ÌØÎÁ ÇÒÁÍÁÔÉËÁ ĞÒÉÊÍÁ¤ ×ÅÌÉË¦ Ì¦ÔÅÒÉ Õ version',
         CardPackageIdValid('hello-1.A-0123456'));
-  Check('ÑĞ¿Ñ–Ğ»ÑŒĞ½Ğ° Ğ³Ñ€Ğ°Ğ¼Ğ°Ñ‚Ğ¸ĞºĞ° Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ” ÑˆĞ»ÑÑ…', not CardPackageIdValid('../hello-1.0-0123456'));
-  Check('ÑĞ¿Ñ–Ğ»ÑŒĞ½Ğ° Ğ³Ñ€Ğ°Ğ¼Ğ°Ñ‚Ğ¸ĞºĞ° Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ” Ğ²ĞµĞ»Ğ¸ĞºÑ– hex', not CardPackageIdValid('hello-1.0-ABCDEF0'));
+  Check('ÓĞ¦ÌØÎÁ ÇÒÁÍÁÔÉËÁ ×¦ÄÈÉÌÑ¤ ÛÌÑÈ', not CardPackageIdValid('../hello-1.0-0123456'));
+  Check('ÓĞ¦ÌØÎÁ ÇÒÁÍÁÔÉËÁ ×¦ÄÈÉÌÑ¤ ×ÅÌÉË¦ hex', not CardPackageIdValid('hello-1.0-ABCDEF0'));
 end;
 
 procedure TestHardwareLevel;
@@ -182,29 +182,29 @@ var
   Level: Byte;
 begin
   Base := StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10;
-  Check('ÑÑ‚Ğ°Ñ€Ğ¸Ğ¹ card=1 Ğ¼Ğ°Ñ” ÑÑƒĞ¼Ñ–ÑĞ½Ğ¸Ğ¹ ĞºĞ»Ğ°Ñ v1',
+  Check('ÓÔÁÒÉÊ card=1 ÍÁ¤ ÓÕÍ¦ÓÎÉÊ ËÌÁÓ v1',
         CardParse(Good + 'icon=i' + #10, C, E) and (C.HardwareLevel = 1), E);
-  Check('card=2 Ğ±ĞµĞ· hw Ğ·Ğ° Ğ·Ğ°Ğ¼Ğ¾Ğ²Ñ‡ÑƒĞ²Ğ°Ğ½Ğ½ÑĞ¼ Ğ¼Ğ°Ñ” v1',
+  Check('card=2 ÂÅÚ hw ÚÁ ÚÁÍÏ×ŞÕ×ÁÎÎÑÍ ÍÁ¤ v1',
         CardParse(Base, C, E) and (C.HardwareLevel = 1), E);
-  Check('card=2 Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” hw=v1',
+  Check('card=2 ĞÒÉÊÍÁ¤ hw=v1',
         CardParse(Base + 'hw=v1' + #10, C, E) and (C.HardwareLevel = 1), E);
-  Check('card=2 Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” hw=v2',
+  Check('card=2 ĞÒÉÊÍÁ¤ hw=v2',
         CardParse(Base + 'hw=v2' + #10, C, E) and (C.HardwareLevel = 2), E);
-  Check('card=2 Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” hw=v3',
+  Check('card=2 ĞÒÉÊÍÁ¤ hw=v3',
         CardParse(Base + 'hw=v3' + #10, C, E) and (C.HardwareLevel = 3), E);
-  Check('card=2 Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” hw=v4',
+  Check('card=2 ĞÒÉÊÍÁ¤ hw=v4',
         CardParse(Base + 'hw=v4' + #10, C, E) and (C.HardwareLevel = 4), E);
-  Check('card=1 Ğ½Ğµ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” hw', Rejects(Good + 'icon=i' + #10 + 'hw=v1' + #10));
-  Check('hw=v0 Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'hw=v0' + #10));
-  Check('hw=v5 Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'hw=v5' + #10));
-  Check('hw Ğ±ĞµĞ· Ğ¿Ñ€ĞµÑ„Ñ–ĞºÑĞ° v Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'hw=3' + #10));
-  Check('hw Ñƒ Ğ²ĞµÑ€Ñ…Ğ½ÑŒĞ¾Ğ¼Ñƒ Ñ€ĞµĞ³Ñ–ÑÑ‚Ñ€Ñ– Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'hw=V3' + #10));
-  Check('Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€ hw Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'hw=v1' + #10 + 'hw=v3' + #10));
-  Check('Ğ½Ğ°Ğ·Ğ²Ğ° ĞºĞ»Ğ°ÑÑƒ v3 ÑƒĞ·Ğ³Ğ¾Ğ´Ğ¶ĞµĞ½Ğ° Ğ· WsmCpuLevel',
+  Check('card=1 ÎÅ ĞÒÉÊÍÁ¤ hw', Rejects(Good + 'icon=i' + #10 + 'hw=v1' + #10));
+  Check('hw=v0 ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'hw=v0' + #10));
+  Check('hw=v5 ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'hw=v5' + #10));
+  Check('hw ÂÅÚ ĞÒÅÆ¦ËÓÁ v ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'hw=3' + #10));
+  Check('hw Õ ×ÅÒÈÎØÏÍÕ ÒÅÇ¦ÓÔÒ¦ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'hw=V3' + #10));
+  Check('ĞÏ×ÔÏÒ hw ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'hw=v1' + #10 + 'hw=v3' + #10));
+  Check('ÎÁÚ×Á ËÌÁÓÕ v3 ÕÚÇÏÄÖÅÎÁ Ú WsmCpuLevel',
         CardHardwareLevelParse('v3', Level) and (Level = 3) and
         (CardHardwareLevelName(Level) = 'x86-64-v3'));
-  Check('Ğ½ĞµĞ²Ñ–Ğ´Ğ¾Ğ¼Ğ¸Ğ¹ Ñ‡Ğ¸ÑĞ»Ğ¾Ğ²Ğ¸Ğ¹ ĞºĞ»Ğ°Ñ Ğ½Ğµ Ğ²Ğ¸Ğ´Ğ°Ñ”Ñ‚ÑŒÑÑ Ğ·Ğ° Ğ½Ğ°Ğ·Ğ²Ñƒ',
-        CardHardwareLevelName(0) = 'Ğ½ĞµĞ²Ñ–Ğ´Ğ¾Ğ¼Ğ¸Ğ¹');
+  Check('ÎÅ×¦ÄÏÍÉÊ ŞÉÓÌÏ×ÉÊ ËÌÁÓ ÎÅ ×ÉÄÁ¤ÔØÓÑ ÚÁ ÎÁÚ×Õ',
+        CardHardwareLevelName(0) = 'ÎÅ×¦ÄÏÍÉÊ');
 end;
 
 procedure TestNames;
@@ -213,18 +213,18 @@ var
   C: TCard;
 begin
   Base := 'card=1' + #10 + 'version=1' + #10 + 'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10;
-  Check('id Ğ· Ğ²ĞµĞ»Ğ¸ĞºĞ¾Ñ Ğ»Ñ–Ñ‚ĞµÑ€Ğ¾Ñ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'id=Hello' + #10));
-  Check('id Ğ· ĞºÑ€Ğ°Ğ¿ĞºĞ¸ Ğ½Ğ° Ğ¿Ğ¾Ñ‡Ğ°Ñ‚ĞºÑƒ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'id=.hidden' + #10));
-  Check('id Ğ·Ñ– ÑĞºÑ–ÑĞ½Ğ¾Ñ Ñ€Ğ¸ÑĞºĞ¾Ñ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'id=a/b' + #10));
-  Check('id Â«..Â» Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'id=..' + #10));
-  Check('icon Ğ·Ñ– ÑˆĞ»ÑÑ…Ğ¾Ğ¼ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(StringReplace(Base, 'icon=i', 'icon=../x', []) + 'id=a' + #10));
-  Check('run Ğ· Ğ´Ğ¸ÑĞºĞ¾Ğ¼ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'id=a' + #10 + 'run=C:evil' + #10));
-  Check('system Ğ½Ğµ Ñ‡Ğ¸ÑĞ»Ğ¾ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(StringReplace(Base, 'system=1', 'system=abc', []) + 'id=a' + #10));
-  Check('system Ğ· Ñ‚Ñ€ÑŒĞ¾Ñ… Ñ‡Ğ°ÑÑ‚Ğ¸Ğ½ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(StringReplace(Base, 'system=1', 'system=1.2.3', []) + 'id=a' + #10));
-  Check('system Ğ·Ğ°Ğ²ĞµĞ»Ğ¸ĞºĞ¸Ğ¹ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(StringReplace(Base, 'system=1', 'system=1000', []) + 'id=a' + #10));
-  Check('system 0.1 Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”Ñ‚ÑŒÑÑ Ğ¹ Ğ´Ğ°Ñ” 1',
+  Check('id Ú ×ÅÌÉËÏÀ Ì¦ÔÅÒÏÀ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'id=Hello' + #10));
+  Check('id Ú ËÒÁĞËÉ ÎÁ ĞÏŞÁÔËÕ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'id=.hidden' + #10));
+  Check('id Ú¦ ÓË¦ÓÎÏÀ ÒÉÓËÏÀ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'id=a/b' + #10));
+  Check('id .. ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'id=..' + #10));
+  Check('icon Ú¦ ÛÌÑÈÏÍ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(StringReplace(Base, 'icon=i', 'icon=../x', []) + 'id=a' + #10));
+  Check('run Ú ÄÉÓËÏÍ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'id=a' + #10 + 'run=C:evil' + #10));
+  Check('system ÎÅ ŞÉÓÌÏ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(StringReplace(Base, 'system=1', 'system=abc', []) + 'id=a' + #10));
+  Check('system Ú ÔÒØÏÈ ŞÁÓÔÉÎ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(StringReplace(Base, 'system=1', 'system=1.2.3', []) + 'id=a' + #10));
+  Check('system ÚÁ×ÅÌÉËÉÊ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(StringReplace(Base, 'system=1', 'system=1000', []) + 'id=a' + #10));
+  Check('system 0.1 ĞÒÉÊÍÁ¤ÔØÓÑ Ê ÄÁ¤ 1',
         CardParse(StringReplace(Base, 'system=1', 'system=0.1', []) + 'id=a' + #10, C, E) and (C.System = 1), E);
-  Check('system 2.15 Ğ´Ğ°Ñ” 2015',
+  Check('system 2.15 ÄÁ¤ 2015',
         CardParse(StringReplace(Base, 'system=1', 'system=2.15', []) + 'id=a' + #10, C, E) and (C.System = 2015), E);
 end;
 
@@ -236,33 +236,33 @@ var
   I: LongInt;
 begin
   T := Good + 'icon=i';
-  Check('Ğ¾ÑÑ‚Ğ°Ğ½Ğ½Ñ–Ğ¹ Ñ€ÑĞ´Ğ¾Ğº Ğ±ĞµĞ· LF Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”Ñ‚ÑŒÑÑ', CardParse(T, C, E), E);
+  Check('ÏÓÔÁÎÎ¦Ê ÒÑÄÏË ÂÅÚ LF ĞÒÉÊÍÁ¤ÔØÓÑ', CardParse(T, C, E), E);
 
-  T := StringReplace(Good, 'title=Ğ“Ğ¾Ğ´Ğ¸Ğ½Ğ½Ğ¸Ğº',
+  T := StringReplace(Good, 'title=çÏÄÉÎÎÉË',
     'title=' + StringOfChar('x', 65536), []) + 'icon=i' + #10;
-  Check('Ñ€ÑĞ´Ğ¾Ğº Ğ·Ğ°Ğ³Ğ¾Ğ»Ğ¾Ğ²ĞºĞ° Ğ½Ğ° 65536 Ğ±Ğ°Ğ¹Ñ‚Ñ–Ğ² Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(T));
+  Check('ÒÑÄÏË ÚÁÇÏÌÏ×ËÁ ÎÁ 65536 ÂÁÊÔ¦× ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(T));
 
-  T := 'card=1' + #10 + 'id=Ğ¿Ğ°ĞºÑƒĞ½Ğ¾Ğº' + #10 + 'version=1' + #10 +
+  T := 'card=1' + #10 + 'id=ĞÁËÕÎÏË' + #10 + 'version=1' + #10 +
        'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10;
-  Check('Unicode Ñƒ Ğ¼Ğ°ÑˆĞ¸Ğ½Ğ½Ğ¾Ğ¼Ñƒ ID Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(T));
+  Check('Unicode Õ ÍÁÛÉÎÎÏÍÕ ID ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(T));
 
   T := 'card=1' + #10 + 'id=bad' + #0 + 'id' + #10 + 'version=1' + #10 +
        'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10;
-  Check('NUL Ñƒ Ğ¼Ğ°ÑˆĞ¸Ğ½Ğ½Ğ¾Ğ¼Ñƒ ID Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(T));
+  Check('NUL Õ ÍÁÛÉÎÎÏÍÕ ID ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(T));
 
   T := StringReplace(Good, 'system=0.1',
     'system=' + StringOfChar('9', 1000), []) + 'icon=i' + #10;
-  Check('Ñ‡Ğ¸ÑĞ»Ğ¾ Ğ· 1000 Ñ†Ğ¸Ñ„Ñ€ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ Ğ´Ğ¾ Ğ¿ĞµÑ€ĞµĞ¿Ğ¾Ğ²Ğ½ĞµĞ½Ğ½Ñ', Rejects(T));
+  Check('ŞÉÓÌÏ Ú 1000 ÃÉÆÒ ×¦ÄÈÉÌÑ¤ÔØÓÑ ÄÏ ĞÅÒÅĞÏ×ÎÅÎÎÑ', Rejects(T));
 
   T := Good + 'icon=i' + #10 +
        'window.' + StringOfChar('9', 1000) + '.title=A' + #10;
-  Check('Ñ–Ğ½Ğ´ĞµĞºÑ Ğ²Ñ–ĞºĞ½Ğ° Ğ· 1000 Ñ†Ğ¸Ñ„Ñ€ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(T));
+  Check('¦ÎÄÅËÓ ×¦ËÎÁ Ú 1000 ÃÉÆÒ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(T));
 
   Line := 'rights.net=none' + #10;
   SetLength(T, Length(Line) * 100000);
   for I := 0 to 99999 do
     Move(Line[1], T[I * Length(Line) + 1], Length(Line));
-  Check('100000 Ğ¾Ğ´Ğ½Ğ°ĞºĞ¾Ğ²Ğ¸Ñ… ĞºĞ»ÑÑ‡Ñ–Ğ² Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑÑ‚ÑŒÑÑ', Rejects(Good + 'icon=i' + #10 + T));
+  Check('100000 ÏÄÎÁËÏ×ÉÈ ËÌÀŞ¦× ×¦ÄÈÉÌÑÀÔØÓÑ', Rejects(Good + 'icon=i' + #10 + T));
 end;
 
 procedure TestWindows;
@@ -271,20 +271,20 @@ var
   E, Base: string;
 begin
   Base := Good + 'icon=i' + #10;
-  Check('Ğ²Ñ–ĞºĞ½Ğ¾ Ğ· Ñ€Ğ¾Ğ·Ğ¼Ñ–Ñ€Ğ¾Ğ¼ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”Ñ‚ÑŒÑÑ',
-        CardParse(Base + 'window.1.title=Ğ’Ñ–ĞºĞ½Ğ¾' + #10 + 'window.1.size=120x90' + #10 + 'window.1.resize=yes' + #10 +
+  Check('×¦ËÎÏ Ú ÒÏÚÍ¦ÒÏÍ ĞÒÉÊÍÁ¤ÔØÓÑ',
+        CardParse(Base + 'window.1.title=÷¦ËÎÏ' + #10 + 'window.1.size=120x90' + #10 + 'window.1.resize=yes' + #10 +
                   'window.1.desk-icon=no' + #10, C, E), E);
-  Check('Ğ²Ñ–ĞºĞ½Ğ¾: Ñ€Ğ¾Ğ·Ğ¼Ñ–Ñ€, resize Ñ– desk-icon Ğ¿Ñ€Ğ¾Ñ‡Ğ¸Ñ‚Ğ°Ğ½Ñ–',
+  Check('×¦ËÎÏ: ÒÏÚÍ¦Ò, resize ¦ desk-icon ĞÒÏŞÉÔÁÎ¦',
         (C.WinCount = 1) and (C.Win[0].W = 120) and (C.Win[0].H = 90) and C.Win[0].Resize and (not C.Win[0].DeskIcon));
-  Check('Ğ²Ñ–ĞºĞ½Ğ¾ Ğ±ĞµĞ· size Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'window.1.title=A' + #10));
-  Check('Ñ€Ğ¾Ğ·Ğ¼Ñ–Ñ€ Ğ½Ğµ WxH Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'window.1.title=A' + #10 + 'window.1.size=120' + #10));
-  Check('Ñ€Ğ¾Ğ·Ğ¼Ñ–Ñ€ Ğ·Ğ°Ğ²ĞµĞ»Ğ¸ĞºĞ¸Ğ¹ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'window.1.title=A' + #10 + 'window.1.size=5000x90' + #10));
-  Check('Ñ€Ğ¾Ğ·Ğ¼Ñ–Ñ€ Ğ·Ğ°Ğ¼Ğ°Ğ»Ğ¸Ğ¹ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'window.1.title=A' + #10 + 'window.1.size=8x90' + #10));
-  Check('Ğ½ÑƒĞ¼ĞµÑ€Ğ°Ñ†Ñ–Ñ Ğ²Ñ–ĞºĞ¾Ğ½ Ğ· Ğ´Ñ–Ñ€ĞºĞ¾Ñ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('×¦ËÎÏ ÂÅÚ size ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'window.1.title=A' + #10));
+  Check('ÒÏÚÍ¦Ò ÎÅ WxH ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'window.1.title=A' + #10 + 'window.1.size=120' + #10));
+  Check('ÒÏÚÍ¦Ò ÚÁ×ÅÌÉËÉÊ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'window.1.title=A' + #10 + 'window.1.size=5000x90' + #10));
+  Check('ÒÏÚÍ¦Ò ÚÁÍÁÌÉÊ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'window.1.title=A' + #10 + 'window.1.size=8x90' + #10));
+  Check('ÎÕÍÅÒÁÃ¦Ñ ×¦ËÏÎ Ú Ä¦ÒËÏÀ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'window.2.title=A' + #10 + 'window.2.size=100x100' + #10));
-  Check('Ğ²Ñ–ĞºĞ½Ğ¾ 9 Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('×¦ËÎÏ 9 ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'window.9.title=A' + #10 + 'window.9.size=100x100' + #10));
-  Check('resize Ğ½Ğµ yes/no Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('resize ÎÅ yes/no ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         Rejects(Base + 'window.1.title=A' + #10 + 'window.1.size=100x100' + #10 + 'window.1.resize=maybe' + #10));
 end;
 
@@ -294,22 +294,22 @@ var
   E, Base: string;
 begin
   Base := Good + 'icon=i' + #10;
-  Check('Ğ¼ĞµĞ½Ñ Ğ· Ğ¿ÑƒĞ½ĞºÑ‚Ğ°Ğ¼Ğ¸ Ğ¹ Ñ€Ğ¾Ğ·Ğ´Ñ–Ğ»ÑŒĞ½Ğ¸ĞºĞ¾Ğ¼ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”Ñ‚ÑŒÑÑ',
-        CardParse(Base + 'menu.1.title=Ğ¤Ğ°Ğ¹Ğ»' + #10 + 'menu.1.item.1=Ğ’Ñ–Ğ´ĞºÑ€Ğ¸Ñ‚Ğ¸|Ctrl+O|file.open' + #10 +
-                  'menu.1.item.2=-' + #10 + 'menu.1.item.3=Ğ—Ğ°ĞºÑ€Ğ¸Ñ‚Ğ¸|Ctrl+W|window.close' + #10, C, E), E);
-  Check('Ğ¼ĞµĞ½Ñ: Ğ¿ÑƒĞ½ĞºÑ‚Ğ¸ Ğ¿Ñ€Ğ¾Ñ‡Ğ¸Ñ‚Ğ°Ğ½Ñ–',
-        (C.MenuCount = 1) and (C.Menu[0].Count = 3) and (C.Menu[0].Items[0].Text = 'Ğ’Ñ–Ğ´ĞºÑ€Ğ¸Ñ‚Ğ¸') and
+  Check('ÍÅÎÀ Ú ĞÕÎËÔÁÍÉ Ê ÒÏÚÄ¦ÌØÎÉËÏÍ ĞÒÉÊÍÁ¤ÔØÓÑ',
+        CardParse(Base + 'menu.1.title=æÁÊÌ' + #10 + 'menu.1.item.1=÷¦ÄËÒÉÔÉ|Ctrl+O|file.open' + #10 +
+                  'menu.1.item.2=-' + #10 + 'menu.1.item.3=úÁËÒÉÔÉ|Ctrl+W|window.close' + #10, C, E), E);
+  Check('ÍÅÎÀ: ĞÕÎËÔÉ ĞÒÏŞÉÔÁÎ¦',
+        (C.MenuCount = 1) and (C.Menu[0].Count = 3) and (C.Menu[0].Items[0].Text = '÷¦ÄËÒÉÔÉ') and
         (C.Menu[0].Items[0].Hint = 'Ctrl+O') and (C.Menu[0].Items[0].Command = 'file.open') and
         C.Menu[0].Items[1].Separator and (C.Menu[0].Items[2].Command = 'window.close'));
-  Check('Ğ¿ÑƒĞ½ĞºÑ‚ Ğ±ĞµĞ· ĞºĞ¾Ğ¼Ğ°Ğ½Ğ´Ğ¸ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'menu.1.title=Ğ¤' + #10 + 'menu.1.item.1=A|B' + #10));
-  Check('Ğ¿ÑƒĞ½ĞºÑ‚ Ğ· Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ–Ğ¼ Ñ‚ĞµĞºÑÑ‚Ğ¾Ğ¼ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
-        Rejects(Base + 'menu.1.title=Ğ¤' + #10 + 'menu.1.item.1=|B|cmd' + #10));
-  Check('ĞºĞ¾Ğ¼Ğ°Ğ½Ğ´Ğ° Ğ· Ğ¿Ñ€Ğ¾Ğ±Ñ–Ğ»Ğ¾Ğ¼ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
-        Rejects(Base + 'menu.1.title=Ğ¤' + #10 + 'menu.1.item.1=A|B|do it' + #10));
-  Check('Ğ¿ÑƒĞ½ĞºÑ‚Ğ¸ Ğ· Ğ´Ñ–Ñ€Ğ¾Ñ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑÑ‚ÑŒÑÑ',
-        Rejects(Base + 'menu.1.title=Ğ¤' + #10 + 'menu.1.item.2=A|B|cmd' + #10));
-  Check('Ğ¿ÑƒĞ½ĞºÑ‚Ğ¸ Ğ±ĞµĞ· title Ğ¼ĞµĞ½Ñ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑÑ‚ÑŒÑÑ', Rejects(Base + 'menu.1.item.1=A|B|cmd' + #10));
-  Check('Ğ¿ÑƒĞ½ĞºÑ‚ 17 Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'menu.1.title=Ğ¤' + #10 + 'menu.1.item.17=A|B|cmd' + #10));
+  Check('ĞÕÎËÔ ÂÅÚ ËÏÍÁÎÄÉ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'menu.1.title=æ' + #10 + 'menu.1.item.1=A|B' + #10));
+  Check('ĞÕÎËÔ Ú ĞÏÒÏÖÎ¦Í ÔÅËÓÔÏÍ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
+        Rejects(Base + 'menu.1.title=æ' + #10 + 'menu.1.item.1=|B|cmd' + #10));
+  Check('ËÏÍÁÎÄÁ Ú ĞÒÏÂ¦ÌÏÍ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
+        Rejects(Base + 'menu.1.title=æ' + #10 + 'menu.1.item.1=A|B|do it' + #10));
+  Check('ĞÕÎËÔÉ Ú Ä¦ÒÏÀ ×¦ÄÈÉÌÑÀÔØÓÑ',
+        Rejects(Base + 'menu.1.title=æ' + #10 + 'menu.1.item.2=A|B|cmd' + #10));
+  Check('ĞÕÎËÔÉ ÂÅÚ title ÍÅÎÀ ×¦ÄÈÉÌÑÀÔØÓÑ', Rejects(Base + 'menu.1.item.1=A|B|cmd' + #10));
+  Check('ĞÕÎËÔ 17 ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'menu.1.title=æ' + #10 + 'menu.1.item.17=A|B|cmd' + #10));
 end;
 
 procedure TestRights;
@@ -318,21 +318,21 @@ var
   E, Base: string;
 begin
   Base := Good + 'icon=i' + #10;
-  Check('Ğ¿Ñ€Ğ°Ğ²Ğ° Ğ· Ğ¿ĞµÑ€ĞµĞ»Ñ–ĞºÑƒ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°ÑÑ‚ÑŒÑÑ',
+  Check('ĞÒÁ×Á Ú ĞÅÒÅÌ¦ËÕ ĞÒÉÊÍÁÀÔØÓÑ',
         CardParse(Base + 'rights.screen=own-window' + #10 + 'rights.keyboard=when-focused' + #10 +
                   'rights.clock=read' + #10 + 'rights.files=ask' + #10 + 'rights.net=none' + #10, C, E), E);
-  Check('Ğ¿Ñ€Ğ°Ğ²Ğ° Ğ¿Ñ€Ğ¾Ñ‡Ğ¸Ñ‚Ğ°Ğ½Ñ–',
+  Check('ĞÒÁ×Á ĞÒÏŞÉÔÁÎ¦',
         (C.Rights[crScreen] = 'own-window') and (C.Rights[crKeyboard] = 'when-focused') and
         (C.Rights[crClock] = 'read') and (C.Rights[crFiles] = 'ask') and (C.Rights[crNet] = 'none'));
-  Check('Ğ½ĞµĞ²Ñ–Ğ´Ğ¾Ğ¼Ğµ Ğ¿Ñ€Ğ°Ğ²Ğ¾ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'rights.camera=yes' + #10));
-  Check('Ğ½ĞµĞ´Ğ¾Ğ·Ğ²Ğ¾Ğ»ĞµĞ½Ğµ Ğ·Ğ½Ğ°Ñ‡ĞµĞ½Ğ½Ñ Ğ¿Ñ€Ğ°Ğ²Ğ° Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'rights.net=full' + #10));
-  Check('Ğ¿Ñ€Ğ°Ğ²Ğ¾ Ğ±ĞµĞ· Ğ¾Ğ±Ğ¼ĞµĞ¶ĞµĞ½Ğ½Ñ Ğ½Ğ° Ğ¼ĞµÑ€ĞµĞ¶Ñƒ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'rights.net=any' + #10));
-  Check('CardRightAllowed Ğ·Ğ½Ğ°Ñ” Ğ¿ĞµÑ€ĞµĞ»Ñ–Ğº',
+  Check('ÎÅ×¦ÄÏÍÅ ĞÒÁ×Ï ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'rights.camera=yes' + #10));
+  Check('ÎÅÄÏÚ×ÏÌÅÎÅ ÚÎÁŞÅÎÎÑ ĞÒÁ×Á ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'rights.net=full' + #10));
+  Check('ĞÒÁ×Ï ÂÅÚ ÏÂÍÅÖÅÎÎÑ ÎÁ ÍÅÒÅÖÕ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'rights.net=any' + #10));
+  Check('CardRightAllowed ÚÎÁ¤ ĞÅÒÅÌ¦Ë',
         CardRightAllowed(crFiles, 'own-folder') and (not CardRightAllowed(crClock, 'write')) and
         (CardRightName(crNet) = 'net'));
-  Check('opens: Ñ€Ğ¾Ğ·ÑˆĞ¸Ñ€ĞµĞ½Ğ½Ñ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°ÑÑ‚ÑŒÑÑ', CardParse(Base + 'opens=txt,md,nar' + #10, C, E), E);
-  Check('opens: Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ” Ñ€Ğ¾Ğ·ÑˆĞ¸Ñ€ĞµĞ½Ğ½Ñ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'opens=txt,,md' + #10));
-  Check('opens: Ğ· ĞºÑ€Ğ°Ğ¿ĞºĞ¾Ñ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', Rejects(Base + 'opens=.txt' + #10));
+  Check('opens: ÒÏÚÛÉÒÅÎÎÑ ĞÒÉÊÍÁÀÔØÓÑ', CardParse(Base + 'opens=txt,md,nar' + #10, C, E), E);
+  Check('opens: ĞÏÒÏÖÎ¤ ÒÏÚÛÉÒÅÎÎÑ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'opens=txt,,md' + #10));
+  Check('opens: Ú ËÒÁĞËÏÀ ×¦ÄÈÉÌÑ¤ÔØÓÑ', Rejects(Base + 'opens=.txt' + #10));
 end;
 
 function Row(Ch: Char): string;
@@ -349,15 +349,15 @@ begin
   Full := '';
   for I := 1 to CardIconSize do
     Full := Full + Row('.');
-  Check('Ğ·Ğ½Ğ°Ñ‡Ğ¾Ğº 32x32 Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”Ñ‚ÑŒÑÑ', CardIconParse(Full, Ic, E), E);
-  Check('Ğ·Ğ½Ğ°Ñ‡Ğ¾Ğº: Ñ€ÑĞ´ĞºĞ¸ Ğ¿Ñ€Ğ¾Ñ‡Ğ¸Ñ‚Ğ°Ğ½Ñ–', (Length(Ic[0]) = CardIconSize) and (Ic[31][1] = '.'));
-  Check('Ğ·Ğ½Ğ°Ñ‡Ğ¾Ğº Ğ· CRLF Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”Ñ‚ÑŒÑÑ', CardIconParse(StringReplace(Full, #10, #13#10, [rfReplaceAll]), Ic, E), E);
-  Check('Ğ·Ğ½Ğ°Ñ‡Ğ¾Ğº Ğ· 31 Ñ€ÑĞ´ĞºĞ¾Ğ¼ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', not CardIconParse(Copy(Full, 1, Length(Full) - (CardIconSize + 1)), Ic, E));
-  Check('Ğ·Ğ½Ğ°Ñ‡Ğ¾Ğº Ğ· 33 Ñ€ÑĞ´ĞºĞ°Ğ¼Ğ¸ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', not CardIconParse(Full + Row('.'), Ic, E));
-  Check('Ğ·Ğ½Ğ°Ñ‡Ğ¾Ğº Ğ· Ğ´Ğ¾Ğ²Ğ³Ğ¸Ğ¼ Ñ€ÑĞ´ĞºĞ¾Ğ¼ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', not CardIconParse('.' + Full, Ic, E));
-  Check('Ğ·Ğ½Ğ°Ñ‡Ğ¾Ğº Ğ· Ñ‡ÑƒĞ¶Ğ¸Ğ¼ ÑĞ¸Ğ¼Ğ²Ğ¾Ğ»Ğ¾Ğ¼ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
+  Check('ÚÎÁŞÏË 32x32 ĞÒÉÊÍÁ¤ÔØÓÑ', CardIconParse(Full, Ic, E), E);
+  Check('ÚÎÁŞÏË: ÒÑÄËÉ ĞÒÏŞÉÔÁÎ¦', (Length(Ic[0]) = CardIconSize) and (Ic[31][1] = '.'));
+  Check('ÚÎÁŞÏË Ú CRLF ĞÒÉÊÍÁ¤ÔØÓÑ', CardIconParse(StringReplace(Full, #10, #13#10, [rfReplaceAll]), Ic, E), E);
+  Check('ÚÎÁŞÏË Ú 31 ÒÑÄËÏÍ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not CardIconParse(Copy(Full, 1, Length(Full) - (CardIconSize + 1)), Ic, E));
+  Check('ÚÎÁŞÏË Ú 33 ÒÑÄËÁÍÉ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not CardIconParse(Full + Row('.'), Ic, E));
+  Check('ÚÎÁŞÏË Ú ÄÏ×ÇÉÍ ÒÑÄËÏÍ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not CardIconParse('.' + Full, Ic, E));
+  Check('ÚÎÁŞÏË Ú ŞÕÖÉÍ ÓÉÍ×ÏÌÏÍ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
         not CardIconParse(StringReplace(Full, '.', 'x', []), Ic, E));
-  Check('Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ–Ğ¹ Ğ·Ğ½Ğ°Ñ‡Ğ¾Ğº Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', not CardIconParse('', Ic, E));
+  Check('ĞÏÒÏÖÎ¦Ê ÚÎÁŞÏË ×¦ÄÈÉÌÑ¤ÔØÓÑ', not CardIconParse('', Ic, E));
 end;
 
 procedure TestRealClock;
@@ -370,14 +370,14 @@ begin
   Dir := 'ui' + PathDelim + 'packages' + PathDelim + 'hodynnyk' + PathDelim;
   if not ReadAll(Dir + 'package.card', T) then
   begin
-    WriteLn('  SKIP  Ñ€ĞµĞ°Ğ»ÑŒĞ½Ğ° ĞºĞ°Ñ€Ñ‚ĞºĞ° Â«Ğ“Ğ¾Ğ´Ğ¸Ğ½Ğ½Ğ¸ĞºĞ°Â»: Ğ·Ğ°Ğ¿ÑƒÑĞº Ğ½Ğµ Ğ· ĞºĞ¾Ñ€ĞµĞ½Ñ Ñ€ĞµĞ¿Ğ¾Ğ·Ğ¸Ñ‚Ğ¾Ñ€Ñ–Ñ');
+    WriteLn('  SKIP  ÒÅÁÌØÎÁ ËÁÒÔËÁ çÏÄÉÎÎÉËÁ: ÚÁĞÕÓË ÎÅ Ú ËÏÒÅÎÑ ÒÅĞÏÚÉÔÏÒ¦À');
     Exit;
   end;
-  Check('Ñ€ĞµĞ°Ğ»ÑŒĞ½Ğ° ĞºĞ°Ñ€Ñ‚ĞºĞ° Â«Ğ“Ğ¾Ğ´Ğ¸Ğ½Ğ½Ğ¸ĞºĞ°Â» Ğ¿Ñ€Ğ¾Ñ…Ğ¾Ğ´Ğ¸Ñ‚ÑŒ Ğ¿Ñ€Ğ°Ğ²Ğ¸Ğ»Ğ°', CardParse(T, C, E), E);
-  Check('Ñ€ĞµĞ°Ğ»ÑŒĞ½Ğ° ĞºĞ°Ñ€Ñ‚ĞºĞ°: id, Ğ²Ñ–ĞºĞ½Ğ¾, Ğ¼ĞµĞ½Ñ, Ğ¿Ñ€Ğ°Ğ²Ğ°',
+  Check('ÒÅÁÌØÎÁ ËÁÒÔËÁ çÏÄÉÎÎÉËÁ ĞÒÏÈÏÄÉÔØ ĞÒÁ×ÉÌÁ', CardParse(T, C, E), E);
+  Check('ÒÅÁÌØÎÁ ËÁÒÔËÁ: id, ×¦ËÎÏ, ÍÅÎÀ, ĞÒÁ×Á',
         (C.Id = 'hodynnyk') and (C.WinCount = 1) and (C.MenuCount = 1) and (C.Menu[0].Count = 4) and
         (C.Rights[crClock] = 'read') and (C.Rights[crNet] = 'none') and (C.Rights[crFiles] = 'none'));
-  Check('Ñ€ĞµĞ°Ğ»ÑŒĞ½Ğ¸Ğ¹ Ğ·Ğ½Ğ°Ñ‡Ğ¾Ğº Â«Ğ“Ğ¾Ğ´Ğ¸Ğ½Ğ½Ğ¸ĞºĞ°Â» Ğ¼Ğ°Ñ” 32x32',
+  Check('ÒÅÁÌØÎÉÊ ÚÎÁŞÏË çÏÄÉÎÎÉËÁ ÍÁ¤ 32x32',
         ReadAll(Dir + C.Icon, T) and CardIconParse(T, Ic, E), E);
 end;
 
@@ -400,7 +400,7 @@ begin
   TestIcon;
   TestRealClock;
   WriteLn;
-  WriteLn(Checks - Failures, ' Ğ· ', Checks, ' Ğ¿ĞµÑ€ĞµĞ²Ñ–Ñ€Ğ¾Ğº Ğ¿Ñ€Ğ¾Ğ¹Ğ´ĞµĞ½Ğ¾');
+  WriteLn(Checks - Failures, ' Ú ', Checks, ' ĞÅÒÅ×¦ÒÏË ĞÒÏÊÄÅÎÏ');
   if Failures > 0 then
     Halt(1);
 end.

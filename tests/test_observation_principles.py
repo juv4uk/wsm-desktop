@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every native verdict distinguishes an unknown result from a failure."""
 
@@ -59,8 +60,8 @@ class DocumentationTests(unittest.TestCase):
     def test_principles_are_documented_and_attributed(self) -> None:
         text = (ROOT / "docs" / "OBSERVATION-PRINCIPLES.md").read_text(encoding="utf-8")
         self.assertIn("ecosystem-observer", text)
-        self.assertIn("unknown Б┴═ false", text)
-        self.assertIn("п║п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ Б┴═ я│я┐п╢п╤п╣п╫п╫я▐", text)
+        self.assertIn("unknown != false", text)
+        self.assertIn("Спостереження != судження", text)
 
 
 if __name__ == "__main__":

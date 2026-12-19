@@ -1,8 +1,9 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Checks that the state-ownership contract matches the shipped profile.
 
 The contract in docs/STATELESS-CONFIGURATION.md is only worth something if it
-stays true. These tests do not prove the system behaves correctly Б─■ they stop
+stays true. These tests do not prove the system behaves correctly - they stop
 the document from drifting away from systems/desktop.scm, and they stop a path
 from being forgotten when the profile changes.
 """
@@ -20,7 +21,7 @@ PROFILE = ROOT / "systems" / "desktop.scm"
 REQUIRED_PATHS = ("/gnu/store", "/etc", "/usr", "/var/lib", "/home", "/run", "/tmp")
 
 # Phrases that make a rollback answer explicit rather than implied.
-ROLLBACK_ANSWERS = ("п©п╬п╡п╣я─я┌п╟я■я┌я▄я│я▐", "п╫п╣ п©п╬п╡п╣я─я┌п╟я■я┌я▄я│я▐", "п╥п╫п╦п╨п╟я■", "п╡я√п╢я┌п╡п╬я─я▌я■я┌я▄я│я▐")
+ROLLBACK_ANSWERS = ("поверта╓ться", "не поверта╓ться", "зника╓", "в╕дтворю╓ться")
 
 
 def contract_text() -> str:
@@ -37,7 +38,7 @@ def ownership_rows() -> list[list[str]]:
             inside = inside and False
             continue
         cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-        if "п п╩п╟я│" in cells[0]:
+        if "Клас" in cells[0]:
             inside = True
             continue
         if not inside or set(stripped) <= set("|- "):
@@ -75,8 +76,8 @@ class ContractShapeTests(unittest.TestCase):
     def test_data_loss_boundary_is_stated(self) -> None:
         """A rollback returns the system, not the data. That must be explicit."""
         lowered = contract_text().lower()
-        self.assertIn("п╫п╣ п©п╬п╡п╣я─я┌п╟я■", lowered)
-        self.assertIn("п╢п╟п╫я√", lowered)
+        self.assertIn("не поверта╓", lowered)
+        self.assertIn("дан╕", lowered)
 
 
 class ProfileMatchesContractTests(unittest.TestCase):

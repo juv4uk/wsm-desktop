@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Reproducible kernel benchmark suite for the H170 / i5-6400 / GTX 1050 Ti box.
 

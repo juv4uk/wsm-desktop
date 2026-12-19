@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Lightweight source-tree contract for WSM's future Guix channel.
 
@@ -136,7 +137,7 @@ class ChannelContractTests(unittest.TestCase):
 
     def test_the_channel_documentation_states_the_trust_model(self) -> None:
         text = (CHANNELS / "README.md").read_text(encoding="utf-8")
-        for phrase in ("introduction", "п╟п╡я┌п╣п╫я┌п╦я└", "lock"):
+        for phrase in ("introduction", "автентиф", "lock"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text.lower())
 

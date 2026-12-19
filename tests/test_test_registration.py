@@ -1,9 +1,10 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """A test that unittest never collects is not a test.
 
 This file exists because of a real defect: `tests/test_docs.py` ended up with two
 classes named `DocumentationLanguageTests`. Python keeps only the last one, so
-four tests — including the ones checking the Ukrainian-language rule — sat in the
+four tests - including the ones checking the Ukrainian-language rule - sat in the
 file, looked green in review, and never ran.
 
 The repository already refuses "coverage by filename mention" in the Omarchy

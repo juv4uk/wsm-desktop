@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The hosted runner boundary stays native: FPC, Bazar and shell only."""
 

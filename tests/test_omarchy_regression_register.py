@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The Omarchy regression register must not claim coverage it does not have.
 
@@ -35,7 +36,7 @@ def register_rows(text: str) -> list[list[str]]:
     rows: list[list[str]] = []
     inside = False
     for line in text.splitlines():
-        if line.startswith("| п п╩п╟я│ |"):
+        if line.startswith("| Клас |"):
             inside = True
             continue
         if inside:
@@ -94,7 +95,7 @@ class OmarchyRegisterTest(unittest.TestCase):
         ]
         self.assertEqual(len(rows), 1, "Omarchy theme/plugin execution must have one explicit row")
         self.assertEqual(rows[0][3].strip("`"), "out-of-scope")
-        self.assertEqual(rows[0][4], "Б─■")
+        self.assertEqual(rows[0][4], "-")
 
     def test_nonfree_channel_policy_has_its_own_evidence_row(self) -> None:
         rows = [
@@ -117,13 +118,13 @@ class OmarchyRegisterTest(unittest.TestCase):
         row = self._row_for_source("Omarchy #8129")
         self.assertIn("Hyprland Lua", row[0])
         self.assertEqual(row[3].strip("`"), "out-of-scope")
-        self.assertEqual(row[4], "Б─■")
+        self.assertEqual(row[4], "-")
 
     def test_unresolved_fido2_migration_is_not_mapped_to_journal(self) -> None:
         row = self._row_for_source("Omarchy #16421")
         self.assertIn("FIDO2 migration", row[0])
         self.assertEqual(row[3].strip("`"), "out-of-scope")
-        self.assertEqual(row[4], "Б─■")
+        self.assertEqual(row[4], "-")
 
     def test_legacy_bios_layout_does_not_claim_multidisk_boot_order(self) -> None:
         """Boot order belongs to the firmware, so no QEMU test may close this.
@@ -136,14 +137,14 @@ class OmarchyRegisterTest(unittest.TestCase):
         self.assertIn("bios_grub", row[1])
         self.assertIn("Legacy/CSM", row[0])
         self.assertEqual(row[3].strip("`"), "not-covered")
-        self.assertEqual(row[4], "Б─■")
-        self.assertIn("п╫п╣ п╫п╟я┬п╟ п╡п╩п╟я│я┌п╦п╡я√я│я┌я▄", row[2])
+        self.assertEqual(row[4], "-")
+        self.assertIn("не наша властив╕сть", row[2])
         self.assertIn("bootindex", row[2])
 
     def test_late_drm_handoff_is_not_claimed_covered_before_acceptance(self) -> None:
         """A guard against the known bad fix is `partial`, never `covered`.
 
-        The property Б─■ hardware DRM is ready before SDDM Б─■ still needs QEMU
+        The property - hardware DRM is ready before SDDM - still needs QEMU
         late-KMS and physical acceptance. What changed is that the shipped
         system definitions now may not buy readiness with a fixed sleep, so the
         row has real evidence and the honest status is `partial`.
@@ -157,28 +158,28 @@ class OmarchyRegisterTest(unittest.TestCase):
             "tests/test_system_definitions_have_no_sleep.py::test_no_shipped_definition_waits_with_sleep",
             row[4],
         )
-        self.assertIn("п╢п╬п╡п╬п╢п╦я┌я▄", row[2], "the bound must stay written down")
-        self.assertIn("п╫п╣ п╥п╟п╪я√п╫я▌я■", row[2])
+        self.assertIn("доводить", row[2], "the bound must stay written down")
+        self.assertIn("не зам╕ню╓", row[2])
 
     def test_rollcall_functional_checks_are_not_claimed_by_pci_only_reader(self) -> None:
         row = self._row_for_source("Omarchy rollcall (#20107)")
         self.assertIn("PCI identity", row[1])
         self.assertIn("functional_tests", row[2])
         self.assertEqual(row[3].strip("`"), "not-covered")
-        self.assertEqual(row[4], "Б─■")
+        self.assertEqual(row[4], "-")
         self.assertIn("NOT_VERIFIED", row[2])
 
 
     def test_boot_update_esp_identity_is_not_claimed_covered_without_updater(self) -> None:
         row = self._row_for_source("Omarchy #15435")
-        self.assertIn("п╫п╣-booted ESP", row[0])
+        self.assertIn("не-booted ESP", row[0])
         self.assertEqual(row[3].strip("`"), "out-of-scope")
-        self.assertEqual(row[4], "Б─■")
+        self.assertEqual(row[4], "-")
 
     def test_fixed_tmp_path_guard_is_only_partial_coverage_of_omarchy_19965(self) -> None:
         row = self._row_for_source("Omarchy #19965")
         self.assertEqual(row[3].strip("`"), "partial")
-        self.assertIn("п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄", row[2])
+        self.assertIn("не доводить", row[2])
         self.assertIn(
             "tests/test_temp_path_containment.py::test_fixed_tmp_paths_exist_only_inside_the_guest_script",
             row[4],
@@ -188,7 +189,7 @@ class OmarchyRegisterTest(unittest.TestCase):
         row = self._row_for_source("Omarchy #19998")
         self.assertIn("lock", row[0].lower())
         self.assertEqual(row[3].strip("`"), "out-of-scope")
-        self.assertEqual(row[4], "Б─■")
+        self.assertEqual(row[4], "-")
 
 
     def test_register_class_names_are_unique(self) -> None:
@@ -201,7 +202,7 @@ class OmarchyRegisterTest(unittest.TestCase):
             if status in EVIDENCE_STATUSES:
                 continue
             self.assertEqual(
-                row[4], "Б─■", f"{row[0]}: {status} row must not cite evidence"
+                row[4], "-", f"{row[0]}: {status} row must not cite evidence"
             )
 
 
@@ -226,16 +227,16 @@ class RegisterCensusTests(unittest.TestCase):
                 cls.counts[match.group(1)] += 1
 
     def test_census_total_matches_the_table(self) -> None:
-        stated = re.search(r"я√п╥ (\d+) п╨п╩п╟я│я√п╡ я┐ я─п╣я■я│я┌я─я√", self.text)
+        stated = re.search(r"╕з (\d+) клас╕в у ре╓стр╕", self.text)
         self.assertIsNotNone(stated, "the register must publish its census")
         self.assertEqual(int(stated.group(1)), sum(self.counts.values()))
 
     def test_census_per_status_matches_the_table(self) -> None:
         expected = {
-            "п╥п╟п╨я─п╦я┌я√ я┌п╣я│я┌п╬п╪": ("covered", r"(\d+) п╥п╟п╨я─п╦я┌я√ я┌п╣я│я┌п╬п╪"),
-            "п╥п╟п╨я─п╦я┌я√ я┤п╟я│я┌п╨п╬п╡п╬": ("partial", r"(\d+) п╥п╟п╨я─п╦я┌я√ я┤п╟я│я┌п╨п╬п╡п╬"),
-            "п╫п╣ п©п╬п╨я─п╦я┌я√": ("not-covered", r"(\d+) п╫п╣ п©п╬п╨я─п╦я┌я√"),
-            "п©п╬п╥п╫п╟я┤п╣п╫я√": ("out-of-scope", r"(\d+) п©п╬п╥п╫п╟я┤п╣п╫я√\s+`?out-of-scope`?"),
+            "закрит╕ тестом": ("covered", r"(\d+) закрит╕ тестом"),
+            "закрит╕ частково": ("partial", r"(\d+) закрит╕ частково"),
+            "не покрит╕": ("not-covered", r"(\d+) не покрит╕"),
+            "позначен╕": ("out-of-scope", r"(\d+) позначен╕\s+`?out-of-scope`?"),
         }
         for phrase, (status, pattern) in expected.items():
             with self.subTest(status=status):

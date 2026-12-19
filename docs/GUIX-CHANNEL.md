@@ -1,128 +1,128 @@
-# п п╟п╫п╟п╩ GNU Guix WSM
+# Канал GNU Guix WSM
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **п░п═п╔п├п▓ / LEGACY Б─■ я│я┌п╟п╫ 2026-12-17.** п╕п╣п╧ п╢п╬п╨я┐п╪п╣п╫я┌ п╬п©п╦я│я┐я■ п©п╬п©п╣я─п╣п╢п╫я▌ Guix System/Linux-libre я┌п╟ Python/Calamares я√п╫я│я┌п╟п╩я▐я├я√п╧п╫я┐ п╩я√п╫я√я▌. п▓п╬п╫п╟ п╫п╣ я■ п╟п╨я┌п╦п╡п╫п╬я▌ п·п║, build backend, package manager, runtime п╟п╠п╬ required CI. п²п╟п╡п╣п╢п╣п╫я√ п╨п╬п╪п╟п╫п╢п╦, п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ я┌п╟ acceptance-п╨я─п╦я┌п╣я─я√я≈ п╥п╠п╣я─п╣п╤п╣п╫я√ п╩п╦я┬п╣ я▐п╨ я√я│я┌п╬я─п╦я┤п╫я√ п╢п╬п╨п╟п╥п╦ п╧ provenance; п╫п╣ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ я≈я┘ я▐п╨ п©п╬я┌п╬я┤п╫я√ я√п╫я│я┌я─я┐п╨я├я√я≈ я┌п╟ п╫п╣ п╡я√п╢п╫п╬п╡п╩я▌п╡п╟я┌п╦ я│я┌п╟я─п╦п╧ я┬п╩я▐я┘.
+> **АРХ╤В / LEGACY - стан 2026-12-17.** Цей документ опису╓ попередню Guix System/Linux-libre та Python/Calamares ╕нсталяц╕йну л╕н╕ю. Вона не ╓ активною ОС, build backend, package manager, runtime або required CI. Наведен╕ команди, конф╕гурац╕╖ та acceptance-критер╕╖ збережен╕ лише як ╕сторичн╕ докази й provenance; не виконувати ╖х як поточн╕ ╕нструкц╕╖ та не в╕дновлювати старий шлях.
 >
-> **п÷п╬я┌п╬я┤п╫п╟ я─п╣п╟п╩я▄п╫я√я│я┌я▄:** п╟п╨я┌п╦п╡п╫п╟ я│п╦я│я┌п╣п╪п╟ Б─■ FPC UEFI kernel + UI б╚п▓п╦я┬п╫я▐б╩ + Bazar + WASM/WASI. п├п╫я│я┌п╟п╩я▐я┌п╬я─ п╢п╬я│я┌я┐п©п╫п╦п╧ п╩п╦я┬п╣ я▐п╨ FPC GUI preview п╠п╣п╥ п©п╬п╡п╫п╬пЁп╬ production lifecycle я√ п╠п╣п╥ я└я√п╥п╦я┤п╫п╬пЁп╬ APPLY. п■п╦п╡. [INSTALLER-UI.md](INSTALLER-UI.md), [FPC-ONLY-BUILD.md](FPC-ONLY-BUILD.md) я┌п╟ [ROADMAP.md](ROADMAP.md).
+> **Поточна реальн╕сть:** активна система - FPC UEFI kernel + UI "Вишня" + Bazar + WASM/WASI. ╤нсталятор доступний лише як FPC GUI preview без повного production lifecycle ╕ без ф╕зичного APPLY. Див. [INSTALLER-UI.md](INSTALLER-UI.md), [FPC-ONLY-BUILD.md](FPC-ONLY-BUILD.md) та [ROADMAP.md](ROADMAP.md).
 
-- п п╟п╫п╬п╫я√я┤п╫п╣ п╥п╟п╡п╢п╟п╫п╫я▐: [#534](https://github.com/juv4uk/wsm-desktop/issues/534).
-- п║я┐п╠я│я┌п╦я┌я┐я┌п╦ п╢п╩я▐ п©п╟п╨п╣я┌я√п╡ п╨п╟п╫п╟п╩я┐: [SUBSTITUTES.md](SUBSTITUTES.md) Б─■ я│я┌п╟я┌п╦я┤п╫п╦п╧ п╨п╣я┬ п╠п╣п╥ п╬п╨я─п╣п╪п╬пЁп╬ я┘п╬я│я┌п╟.
-- п║п©я√п╩я▄п╫п╣ п╡п╦п╨п╬п╫п╟п╫п╫я▐ я┤п╣я─п╣п╥ WASI: [WASI.md](WASI.md).
-- п÷п╣я─я┬п╦п╧ hardware target: [H170 firmware matrix](hardware/H170-FIRMWARE-MATRIX.md), [Free manifest](../drivers/profiles/h170-free.json), [Compatibility manifest](../drivers/profiles/h170-compatibility.json).
-- п║я┌п╟п╫ п╢п╬п╨я┐п╪п╣п╫я┌п╟: channel skeleton; п╨я─п╦п©я┌п╬пЁя─п╟я└я√я┤п╫п╦п╧ trust bootstrap я┴п╣ п╫п╣ п╡п╦п╨п╬п╫п╟п╫п╬.
+- Канон╕чне завдання: [#534](https://github.com/juv4uk/wsm-desktop/issues/534).
+- Субститути для пакет╕в каналу: [SUBSTITUTES.md](SUBSTITUTES.md) - статичний кеш без окремого хоста.
+- Сп╕льне виконання через WASI: [WASI.md](WASI.md).
+- Перший hardware target: [H170 firmware matrix](hardware/H170-FIRMWARE-MATRIX.md), [Free manifest](../drivers/profiles/h170-free.json), [Compatibility manifest](../drivers/profiles/h170-compatibility.json).
+- Стан документа: channel skeleton; криптограф╕чний trust bootstrap ще не виконано.
 
-## п÷я─п╦п╥п╫п╟я┤п╣п╫п╫я▐
+## Призначення
 
-`juv4uk/wsm-desktop` я■ п╢п╤п╣я─п╣п╩п╬п╪ WSM-owned Guix-п╪п╬п╢я┐п╩я√п╡. п╕п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ GNU Guix channel, п╟ п╫п╣ я└п╬я─п╨ Guix я√ п╫п╣ п╢я─я┐пЁп╦п╧ package manager. Upstream-п©п╟п╨п╣я┌п╦ п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ п╡ п╬я└я√я├я√п╧п╫п╬п╪я┐ Guix/Nonguix; WSM п╢п╬п╢п╟я■ п╩п╦я┬п╣ п╡п╩п╟я│п╫я√ я√п╫я┌п╣пЁя─п╟я├я√я≈, я│п╣я─п╡я√я│п╦, package definitions я┌п╟ п©я─п╬я└я√п╩я√, п╢п╩я▐ я▐п╨п╦я┘ я■ п╨п╬п╫п╨я─п╣я┌п╫п╟ п©п╬я┌я─п╣п╠п╟.
+`juv4uk/wsm-desktop` ╓ джерелом WSM-owned Guix-модул╕в. Це звичайний GNU Guix channel, а не форк Guix ╕ не другий package manager. Upstream-пакети залишаються в оф╕ц╕йному Guix/Nonguix; WSM дода╓ лише власн╕ ╕нтеграц╕╖, серв╕си, package definitions та проф╕л╕, для яких ╓ конкретна потреба.
 
-п п╬я─п╣п╫п╣п╡п╦п╧ [`.guix-channel`](../.guix-channel) п╬пЁп╬п╩п╬я┬я┐я■ я└п╬я─п╪п╟я┌ п╪п╣я┌п╟п╢п╟п╫п╦я┘ п╨п╟п╫п╟п╩я┐ v0 я√ п╧п╬пЁп╬ canonical URL. п°п╬п╢я┐п╩я√ п╡п╤п╣ п╪п╟я▌я┌я▄ п©я─п╟п╡п╦п╩я▄п╫п╦п╧ п╨п╬я─п╣п╫п╣п╡п╦п╧ namespace:
+Кореневий [`.guix-channel`](../.guix-channel) оголошу╓ формат метаданих каналу v0 ╕ його canonical URL. Модул╕ вже мають правильний кореневий namespace:
 
-| Scheme module | п╓п╟п╧п╩ | п║я┌п╟п╫ |
+| Scheme module | Файл | Стан |
 |---|---|---|
-| `(wsm systems performance)` | `wsm/systems/performance.scm` | source-tree evaluation п╫п╟ pinned Guix; authenticated channel lookup п©п╬я┌я─п╣п╠я┐я■ п╬п╨я─п╣п╪п╬пЁп╬ Phase B bootstrap |
-| `(wsm packages wsm)` | `wsm/packages/wsm.scm` | package metadata п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ я│п©я√п╩я▄п╫п╦п╧ п╟п╡я┌п╬я─я│я▄п╨п╦п╧ п╬п╠Б─≥я■п╨я┌ `wsm-license` (`LicenseRef-VOLNOSTI`, `file://LICENSE`); я─п╣я├п╣п©я┌ я┐я│п©я√я┬п╫п╬ п╥я√п╠я─п╟п╫п╬ я│п╦я│я┌п╣п╪п╫п╦п╪ Guix 1.5.0 2026-11-28 (EET), channel lookup/authentication Б─■ п╬п╨я─п╣п╪п╦п╧ Phase B |
-| `(wsm packages fpc-trunk)` | `wsm/packages/fpc-trunk.scm` | п╫п╟я┌п╦п╡п╫п╦п╧ Free Pascal 3.3.1 (trunk), п©я√п╫ `fpc/source@9f09d0a4Б─╕`: я┌п╬п╧ я│п╟п╪п╦п╧ п╨п╬п╪п©я√п╩я▐я┌п╬я─, я▐п╨п╦п╪ п╥п╠п╦я─п╟я■я┌я▄я│я▐ п╬п╠я─п╟п╥ б╚п▓п╦я┬п╫я√б╩ (п╥я√п╠я─п╟п╫п╦п╧ я√ п©п╣я─п╣п╡я√я─п╣п╫п╦п╧ я┌п╟п╪). п⌡я√я├п╣п╫п╥я√я▌ я┐я│п©п╟п╢п╨п╬п╡п╟п╫п╬ п╡я√п╢ upstream `fpc`, п╫п╣ п╡я√п╢ `wsm-license`. п·я├я√п╫я▌я■я┌я▄я│я▐ п╡ `tests/guix/source-module-evaluation.scm`; п╥п╠я√я─п╨п╟ п╥ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╬п╡п╟п╫п╬пЁп╬ п╨п╟п╫п╟п╩я┐ п╫п╣ п╢п╬п╡п╣п╢п╣п╫п╟ |
+| `(wsm systems performance)` | `wsm/systems/performance.scm` | source-tree evaluation на pinned Guix; authenticated channel lookup потребу╓ окремого Phase B bootstrap |
+| `(wsm packages wsm)` | `wsm/packages/wsm.scm` | package metadata використову╓ сп╕льний авторський об'╓кт `wsm-license` (`LicenseRef-VOLNOSTI`, `file://LICENSE`); рецепт усп╕шно з╕брано системним Guix 1.5.0 2026-11-28 (EET), channel lookup/authentication - окремий Phase B |
+| `(wsm packages fpc-trunk)` | `wsm/packages/fpc-trunk.scm` | нативний Free Pascal 3.3.1 (trunk), п╕н `fpc/source@9f09d0a4...`: той самий комп╕лятор, яким збира╓ться образ "Вишн╕" (з╕браний ╕ перев╕рений там). Л╕ценз╕ю успадковано в╕д upstream `fpc`, не в╕д `wsm-license`. Оц╕ню╓ться в `tests/guix/source-module-evaluation.scm`; зб╕рка з автентиф╕кованого каналу не доведена |
 
-| `(wsm packages vyshnia)` | `wsm/packages/vyshnia.scm` | UI-я│п╦я│я┌п╣п╪п╟ б╚п▓п╦я┬п╫я▐б╩ ([ui/README.md](../ui/README.md)): `vyshnia-m0` (п╬п╠п╬п╩п╬п╫п╨п╟, п▓п·п⌡п╛п²п·п║п╒п├) я√ `vyshnia-fp` (IDE fp п╥ п╫п╟я┬п╦п╪п╦ п╢я─п╟п╧п╡п╣я─п╟п╪п╦). п·я├я√п╫я▌я■я┌я▄я│я▐ п╡ `tests/guix/source-module-evaluation.scm` |
-| `(wsm systems vyshnia)` | `wsm/systems/vyshnia.scm` | `vyshnia-os`: я│п╦я│я┌п╣п╪п╟ Guix б╚п▓п╦я┬п╫я√б╩ (linux-libre, п╬п╠п╬п╩п╬п╫п╨п╟ я▐п╨ я│п╩я┐п╤п╠п╟ Shepherd, DHCP) |
+| `(wsm packages vyshnia)` | `wsm/packages/vyshnia.scm` | UI-система "Вишня" ([ui/README.md](../ui/README.md)): `vyshnia-m0` (оболонка, ВОЛЬНОСТ╤) ╕ `vyshnia-fp` (IDE fp з нашими драйверами). Оц╕ню╓ться в `tests/guix/source-module-evaluation.scm` |
+| `(wsm systems vyshnia)` | `wsm/systems/vyshnia.scm` | `vyshnia-os`: система Guix "Вишн╕" (linux-libre, оболонка як служба Shepherd, DHCP) |
 
-п²п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦ п╪п╬п╢я┐п╩я√ п╥ `wsm/` п╠п╣п╥ п╫п╣п╬п╠я┘я√п╢п╫п╬я│я┌я√: я├п╣п╧ я┬п╩я▐я┘ я┐п╤п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ Scheme namespace `(wsm Б─╕)`. п╓п╟п╧п╩п╦ `systems/*.scm` п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ machine/release configurations, п╟ п╫п╣ п©я┐п╠п╩я√я┤п╫п╦п╪ API channel namespace.
+Не переносити модул╕ з `wsm/` без необх╕дност╕: цей шлях уже в╕дпов╕да╓ Scheme namespace `(wsm ...)`. Файли `systems/*.scm` залишаються machine/release configurations, а не публ╕чним API channel namespace.
 
-### б╚п▓п╦я┬п╫я▐б╩ п╥ п╨п╟п╫п╟п╩я┐
+### "Вишня" з каналу
 
-п·п╠я─п╟п╥ б╚п▓п╦я┬п╫я√б╩ п╥п╠п╦я─п╟я■я┌я▄я│я▐ п╥ я├я▄п╬пЁп╬ п╨п╟п╫п╟п╩я┐, п╟ п╫п╣ п╥ п╬п╨я─п╣п╪п╦я┘ я└п╟п╧п╩я√п╡. п п╟я┌п╟п╩п╬пЁ `ui/guix` п╪я√я│я┌п╦я┌я▄ п╩п╦я┬п╣ `vyshnia-os.scm`, п╬п╠пЁп╬я─я┌п╨я┐ п╫п╟ п╢п╡п╟ я─я▐п╢п╨п╦ (`(use-modules (wsm systems vyshnia)) vyshnia-os`), я┴п╬п╠ п╥п╡п╦я┤п╫я√ п╨п╬п╪п╟п╫п╢п╦ п©я─п╟я├я▌п╡п╟п╩п╦, п╟ я■п╢п╦п╫п╣ п╢п╤п╣я─п╣п╩п╬ п©я─п╟п╡п╢п╦ п╩п╣п╤п╟п╩п╬ п╡ `wsm/`.
+Образ "Вишн╕" збира╓ться з цього каналу, а не з окремих файл╕в. Каталог `ui/guix` м╕стить лише `vyshnia-os.scm`, обгортку на два рядки (`(use-modules (wsm systems vyshnia)) vyshnia-os`), щоб звичн╕ команди працювали, а ╓дине джерело правди лежало в `wsm/`.
 
-п÷я√п╢п╨п╩я▌я┤п╣п╫п╫я▐ п╥ п╫п╟я┬п╬пЁп╬ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌ (п╨п╟п╫п╟п╩ я┴п╣ п╫п╣ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╬п╡п╟п╫п╦п╧, п╢п╦п╡. п╫п╦п╤я┤п╣, я┌п╬п╪я┐ п©я─п╟п©п╬я─п╣я├я▄ п©п╬я┌я─я√п╠п╣п╫ я√ п╧п╬пЁп╬ п╫п╟я▐п╡п╫я√я│я┌я▄ я┤п╣я│п╫п╬ п╬п╥п╫п╟я┤п╟я■, я┴п╬ п©п╣я─п╣п╡я√я─п╨я┐ п©я√п╢п©п╦я│я√п╡ п╡п╦п╪п╨п╫п╣п╫п╬):
+П╕дключення з нашого репозитор╕ю (канал ще не автентиф╕кований, див. нижче, тому прапорець потр╕бен ╕ його наявн╕сть чесно означа╓, що перев╕рку п╕дпис╕в вимкнено):
 
 ```sh
 guix time-machine -C channels/wsm.scm --disable-authentication -- \
   system image --image-type=qcow2 ui/guix/vyshnia-os.scm
 ```
 
-п╞п╨я┴п╬ п╨п╟п╫п╟п╩ я┐п╤п╣ п╡ `~/.config/guix/channels.scm`, п©я√я│п╩я▐ `guix pull` я┐ п©я─п╬я└я√п╩я√ п╥'я▐п╡п╩я▐я▌я┌я▄я│я▐ `vyshnia-m0` я√ `vyshnia-fp`, п╟ `(wsm systems vyshnia)` п╪п╬п╤п╫п╟ п©я√п╢п╨п╩я▌я┤п╦я┌п╦ я┐ п╡п╩п╟я│п╫я√п╧ я│п╦я│я┌п╣п╪я√: `(use-modules (wsm systems vyshnia))` я√ п╢п╟п╩я√ `vyshnia-os` п╟п╠п╬ п╡п╩п╟я│п╫п╦п╧ `operating-system`, я┴п╬ п╠п╣я─п╣ п©п╟п╨п╣я┌п╦ п╥ `(wsm packages vyshnia)`.
+Якщо канал уже в `~/.config/guix/channels.scm`, п╕сля `guix pull` у проф╕л╕ з'являються `vyshnia-m0` ╕ `vyshnia-fp`, а `(wsm systems vyshnia)` можна п╕дключити у власн╕й систем╕: `(use-modules (wsm systems vyshnia))` ╕ дал╕ `vyshnia-os` або власний `operating-system`, що бере пакети з `(wsm packages vyshnia)`.
 
-п÷п╣я─п╣п╡я√я─п╣п╫п╬ 2026-12-14 (Guix `4e5195be`, `--disable-authentication`, п╨п╟п╫п╟п╩ я√п╥ пЁя√п╩п╨п╦ п╫п╟ GitHub): `guix time-machine Б─╕ -- system build -d` п╢п╟я■ п©п╬я┘я√п╢п╫я┐ `vyshnia-os`, п╟ `build -e '(@ (wsm packages vyshnia) vyshnia-m0)'` п╥п╠п╦я─п╟я■ п╬п╠п╬п╩п╬п╫п╨я┐, я√ я≈я≈ `--selftest` п©я─п╬я┘п╬п╢п╦я┌я▄. п÷п╬я┘я√п╢п╫п╟ п╥ п╨п╟п╫п╟п╩я┐ п╡я√п╢я─я√п╥п╫я▐я■я┌я▄я│я▐ п╡я√п╢ п╥п╠я√я─п╨п╦ п╥ п╢п╣я─п╣п╡п╟ п╫п╟ `/mnt/c`: п╡п╪я√я│я┌ п╢п╤п╣я─п╣п╩ я┌п╬п╧ я│п╟п╪п╦п╧, я─я√п╥п╫я√ п╩п╦я┬п╣ п╠я√я┌п╦ п╡п╦п╨п╬п╫п╟п╫п╫я▐ я└п╟п╧п╩я√п╡ (0777 я┐ Windows-я┌п╬п╪я√, 0644 я┐ я┤п╣п╨п╟я┐я┌я√ п╨п╟п╫п╟п╩я┐). п≈п╠я√я─п╨п╟ п╥ п╨п╟п╫п╟п╩я┐ п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫я√я┬п╟, я┌п╬п╤ п╬п╠я─п╟п╥п╦ п╢п╩я▐ я─п╣п╩я√п╥я┐ я│п╩я√п╢ я─п╬п╠п╦я┌п╦ п╥ п╫п╣я≈, п╟ п╫п╣ п╥ `/mnt/c`. п≈п╠я√я─п╨я┐ п©п╬п╡п╫п╬пЁп╬ п╬п╠я─п╟п╥я┐ п╥ п╨п╟п╫п╟п╩я┐ я┴п╣ п╫п╣ п╡п╦п╨п╬п╫п╟п╫п╬.
+Перев╕рено 2026-12-14 (Guix `4e5195be`, `--disable-authentication`, канал ╕з г╕лки на GitHub): `guix time-machine ... -- system build -d` да╓ пох╕дну `vyshnia-os`, а `build -e '(@ (wsm packages vyshnia) vyshnia-m0)'` збира╓ оболонку, ╕ ╖╖ `--selftest` проходить. Пох╕дна з каналу в╕др╕зня╓ться в╕д зб╕рки з дерева на `/mnt/c`: вм╕ст джерел той самий, р╕зн╕ лише б╕ти виконання файл╕в (0777 у Windows-том╕, 0644 у чекаут╕ каналу). Зб╕рка з каналу в╕дтворюван╕ша, тож образи для рел╕зу сл╕д робити з не╖, а не з `/mnt/c`. Зб╕рку повного образу з каналу ще не виконано.
 
-### п²п╟я┌п╦п╡п╫п╦п╧ FPC 3.3.1 я┐ п╨п╟п╫п╟п╩я√
+### Нативний FPC 3.3.1 у канал╕
 
-п║п╦я│я┌п╣п╪п╫п╦п╧ Guix п╫п╟п╢п╟я■ FPC 3.2.2. п═п╣я├п╣п©я┌ `fpc-trunk` п©п╬я┌я─я√п╠п╣п╫, п╠п╬ п╬п╠п╬п╩п╬п╫п╨п╟ б╚п▓п╦я┬п╫я▐б╩ п╧ IDE fp п╥п╠п╦я─п╟я▌я┌я▄я│я▐ п╥ 3.3.1. п═п╟п╫я√я┬п╣ п╡ п╨п╟п╫п╟п╩я√ п╠я┐п╡ я√п╫я┬п╦п╧, п╫п╣п©п╣я─п╣п╡я√я─п╣п╫п╦п╧ я─п╣я├п╣п©я┌ (п╥ `fpc/build`), я▐п╨п╦п╪ п╫я√я┘я┌п╬ п╫п╣ п╨п╬я─п╦я│я┌я┐п╡п╟п╡я│я▐; п╧п╬пЁп╬ п╥п╟п╪я√п╫п╣п╫п╬ я─п╣я├п╣п©я┌п╬п╪, я┴п╬ п╥я√п╠я─п╟п╫п╬ п╧ п©п╣я─п╣п╡я√я─п╣п╫п╬ п╡ п╬п╠я─п╟п╥я√, я┴п╬п╠ я┐ п╨п╟п╫п╟п╩я√ п╠я┐п╡ п╬п╢п╦п╫ п╨п╬п╪п©я√п╩я▐я┌п╬я─. п⌡п╬п╨п╟п╩я▄п╫п╦п╧ store п╪я√я│я┌п╦я┌я▄ п╥я√п╠я─п╟п╫п╦п╧ `fpc-trunk-3.3.1`; я├п╣ п╫п╣ п╢п╬п╨п╟п╥ п╥п╠я√я─п╨п╦ п╥ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╬п╡п╟п╫п╬пЁп╬ п╨п╟п╫п╟п╩я┐, release readiness я┤п╦ hardware acceptance.
+Системний Guix нада╓ FPC 3.2.2. Рецепт `fpc-trunk` потр╕бен, бо оболонка "Вишня" й IDE fp збираються з 3.3.1. Ран╕ше в канал╕ був ╕нший, неперев╕рений рецепт (з `fpc/build`), яким н╕хто не користувався; його зам╕нено рецептом, що з╕брано й перев╕рено в образ╕, щоб у канал╕ був один комп╕лятор. Локальний store м╕стить з╕браний `fpc-trunk-3.3.1`; це не доказ зб╕рки з автентиф╕кованого каналу, release readiness чи hardware acceptance.
 
-### п╖п╬п╪я┐ п╨п╟п╫п╟п╩ п╪п╟я■ п╡п╩п╟я│п╫п╦п╧ self-build
+### Чому канал ма╓ власний self-build
 
-п║я┌п╟п╫п╢п╟я─я┌п╫п╦п╧ п╥п╠п╦я─п╟я┤ п╨п╟п╫п╟п╩я√п╡ Guix п╨п╬п╪п©я√п╩я▌я■ **п╨п╬п╤п╣п╫** `.scm` п©я√п╢ п╨п╬я─п╣п╫п╣п╪ checkout я√ п╬я┤я√п╨я┐я■, я┴п╬ я└п╟п╧п╩ п╬пЁп╬п╩п╬я┬я┐я■ п╪п╬п╢я┐п╩я▄, я▐п╨п╦п╧ п╡я√п╢п©п╬п╡я√п╢п╟я■ п╧п╬пЁп╬ я┬п╩я▐я┘я┐. пё WSM п╨п╬я─я√п╫я▄ п╪я√я│я┌п╦я┌я▄ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╠п╣п╥ `define-module` (`channels.lock.scm`, `systems/*.scm`, `ci/cuirass/*.scm`), я┌п╬п╪я┐ п╥п╡п╦я┤п╟п╧п╫п╦п╧ `guix pull` п╨п╟п╫п╟п╩я┐ п©п╟п╢п╟я■ я┴п╣ п╢п╬ п╨п╬п╪п©я√п╩я▐я├я√я≈ п©п╟п╨п╣я┌я√п╡: `no code for module (channels.lock)`. п▓п╟я─я√п╟п╫я┌ `(directory "wsm")` п╫п╣ п©я√п╢я┘п╬п╢п╦я┌я▄: п╡я√п╫ п©я─п╦п╠п╦я─п╟я■ п©я─п╣я└я√п╨я│ `wsm` п╥ я√п╪п╣п╫ п╪п╬п╢я┐п╩я√п╡ я√ п╩п╟п╪п╟я■ п©я┐п╠п╩я√я┤п╫п╦п╧ API `(wsm packages wsm)`.
+Стандартний збирач канал╕в Guix комп╕лю╓ **кожен** `.scm` п╕д коренем checkout ╕ оч╕ку╓, що файл оголошу╓ модуль, який в╕дпов╕да╓ його шляху. У WSM кор╕нь м╕стить конф╕гурац╕╖ без `define-module` (`channels.lock.scm`, `systems/*.scm`, `ci/cuirass/*.scm`), тому звичайний `guix pull` каналу пада╓ ще до комп╕ляц╕╖ пакет╕в: `no code for module (channels.lock)`. Вар╕ант `(directory "wsm")` не п╕дходить: в╕н прибира╓ преф╕кс `wsm` з ╕мен модул╕в ╕ лама╓ публ╕чний API `(wsm packages wsm)`.
 
-п╒п╬п╪я┐ [`build-aux/build-self.scm`](../build-aux/build-self.scm) я─п╬п╠п╦я┌я▄ п╨п╟п╫п╟п╩ **source-only**: checkout я│п╦п╪п╩я√п╫п╨я┐я■я┌я▄я│я▐ п╡ `share/guile/site/3.0`, п╟ `.go`-я└п╟п╧п╩п╦ п╫п╣ я│я┌п╡п╬я─я▌я▌я┌я▄я│я▐. Guile п╥п╟п╡п╟п╫я┌п╟п╤я┐я■ `.scm` п╫п╟п©я─я▐п╪я┐, я┌п╬п╪я┐ п╨п╬я─я√п╫я▄ checkout п╩п╦я┬п╟я■я┌я▄я│я▐ module root, `(wsm Б─╕)` namespace я√ п╡я√п╢п╫п╬я│п╫я√ `local-file "../.."` п╫п╣ п╥п╪я√п╫я▌я▌я┌я▄я│я▐, п╟ п╥п╡п╦я┤п╟п╧п╫п╦п╧ `-L .` я√ п╢п╟п╩я√ п©я─п╟я├я▌я■ п╢п╩я▐ source-tree п©п╣я─п╣п╡я√я─п╬п╨. п║п©я─п╬п╠п╟ п╨п╬п╪п©я√п╩я▌п╡п╟я┌п╦ п╪п╬п╢я┐п╩я√ п╥ я√п╪п©п╬я─я┌п╬п╡п╟п╫п╦п╪п╦ п╪п╬п╢я┐п╩я▐п╪п╦ Guix я┐ п©п╬я─п╬п╤п╫я▄п╬п╪я┐ gexp-п╬я┌п╬я┤п╣п╫п╫я√ п©п╟п╢п╟я■ (`no code for module (guix build compile)`, п©п╬я┌я√п╪ `(git oid)`) Б─■ source-only я└п╬я─п╪п╟ я┐п╫п╦п╨п╟я■ я├я▄п╬пЁп╬ п╨п╩п╟я│я┐ п©п╬п╪п╦п╩п╬п╨ я√ п╫п╣ п╥п╪я√п╫я▌я■ API п╨п╟п╫п╟п╩я┐. п п╬п╪п©я√п╩я▐я├я√я▌ п╪п╬п╤п╫п╟ п╢п╬п╢п╟я┌п╦ п©я√п╥п╫я√я┬п╣ я┤п╣я─п╣п╥ inferior п╥ п©п╬п╡п╫п╦п╪ pinned Guix, п╨п╬п╩п╦ п╠я┐п╢я┐п╡п╟я┌п╦п╪п╣я┌я▄я│я▐ trust bootstrap.
+Тому [`build-aux/build-self.scm`](../build-aux/build-self.scm) робить канал **source-only**: checkout симл╕нку╓ться в `share/guile/site/3.0`, а `.go`-файли не створюються. Guile завантажу╓ `.scm` напряму, тому кор╕нь checkout лиша╓ться module root, `(wsm ...)` namespace ╕ в╕дносн╕ `local-file "../.."` не зм╕нюються, а звичайний `-L .` ╕ дал╕ працю╓ для source-tree перев╕рок. Спроба комп╕лювати модул╕ з ╕мпортованими модулями Guix у порожньому gexp-оточенн╕ пада╓ (`no code for module (guix build compile)`, пот╕м `(git oid)`) - source-only форма уника╓ цього класу помилок ╕ не зм╕ню╓ API каналу. Комп╕ляц╕ю можна додати п╕зн╕ше через inferior з повним pinned Guix, коли будуватиметься trust bootstrap.
 
-### п▓п╦п╪я√я─я▐п╫я√ п©п╣я─п╣п╡я√я─п╨п╦ 2026-11-28 (EET)
+### Вим╕рян╕ перев╕рки 2026-11-28 (EET)
 
-п║п╦я│я┌п╣п╪п╫п╦п╧ GNU Guix 1.5.0, п╬п╠п╪п╣п╤п╣п╫п╫я▐ `-M 2 -c 2`, п╩п╬п╨п╟п╩я▄п╫п╦п╧ checkout:
+Системний GNU Guix 1.5.0, обмеження `-M 2 -c 2`, локальний checkout:
 
-- `guix build -L <checkout> -e '(@ (wsm packages wsm) wsm-tools)'` Б─■ я┐я│п©я√я┬п╫п╬, output `/gnu/store/vxhyad24yj0cp7c9xlfmd8b3yzf5c1k3-wsm-tools-0.1.0-rc6`;
-- `guix package -L <checkout> -p <isolated-profile> -e '(@ (wsm packages wsm) wsm-tools)'` Б─■ я┐я│п©я√я┬п╫п╬, `wsm-hwcheck 0.3.0` п╥п╟п©я┐я┴п╣п╫п╬ п╥ п©я─п╬я└я√п╩я▌ п╧ п©п╬п╡п╣я─п╫я┐п╩п╬ read-only JSON report;
-- `guix repl -q -L <checkout> tests/guix/source-module-evaluation.scm` Б─■ `WSM-SOURCE-MODULE-EVAL-OK 3 services, channel package: wsm-tools 0.1.0-rc6`;
-- `guix time-machine -q -C <channels.scm> -M 2 -c 2 -- describe -f channels` Б─■ я┐я│п©я√я┬п╫п╬: WSM channel п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╬ я▐п╨ channel п╠п╣п╥ `-L .` я√ п╠п╣п╥ `--disable-authentication`, commit `82ad44d2ad64e3859385b3badaa73a4d5ec02281`;
-- я┌п╬п╧ я│п╟п╪п╦п╧ `guix time-machine Б─╕ -- repl` п╥ `(use-modules (wsm packages wsm))` Б─■ `CHANNEL-PACKAGE wsm-tools 0.1.0-rc6`; я┌п╬п╠я┌п╬ source-only self-build я│п©я─п╟п╡п╢я√ п╡я√п╢п╨я─п╦п╡п╟я■ п©я┐п╠п╩я√я┤п╫п╦п╧ п╪п╬п╢я┐п╩я▄ я┤п╣я─п╣п╥ channel, п╟ п╫п╣ п╩п╦я┬п╣ я┤п╣я─п╣п╥ source-tree `-L .`.
+- `guix build -L <checkout> -e '(@ (wsm packages wsm) wsm-tools)'` - усп╕шно, output `/gnu/store/vxhyad24yj0cp7c9xlfmd8b3yzf5c1k3-wsm-tools-0.1.0-rc6`;
+- `guix package -L <checkout> -p <isolated-profile> -e '(@ (wsm packages wsm) wsm-tools)'` - усп╕шно, `wsm-hwcheck 0.3.0` запущено з проф╕лю й повернуло read-only JSON report;
+- `guix repl -q -L <checkout> tests/guix/source-module-evaluation.scm` - `WSM-SOURCE-MODULE-EVAL-OK 3 services, channel package: wsm-tools 0.1.0-rc6`;
+- `guix time-machine -q -C <channels.scm> -M 2 -c 2 -- describe -f channels` - усп╕шно: WSM channel завантажено як channel без `-L .` ╕ без `--disable-authentication`, commit `82ad44d2ad64e3859385b3badaa73a4d5ec02281`;
+- той самий `guix time-machine ... -- repl` з `(use-modules (wsm packages wsm))` - `CHANNEL-PACKAGE wsm-tools 0.1.0-rc6`; тобто source-only self-build справд╕ в╕дкрива╓ публ╕чний модуль через channel, а не лише через source-tree `-L .`.
 
-п п╟п╫п╟п╩ WSM п╢п╬я│я√ **п╫п╣ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╬п╡п╟п╫п╦п╧** я┐ п╨я─п╦п©я┌п╬пЁя─п╟я└я√я┤п╫п╬п╪я┐ я│п╣п╫я│я√: я┐ п╫п╟п╡п╣п╢п╣п╫п╬п╪я┐ я┌п╣я│я┌я√ п╬я└я√я├я√п╧п╫п╦п╧ Guix channel п╟п╡я┌п╣п╫я┌п╦я└я√п╨я┐я■я┌я▄я│я▐ п╥п╟ introduction, п╟ WSM п╪п╟я■ п╩п╦я┬п╣ п╥п╡п╦я┤п╟п╧п╫п╣ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╠п╣п╥ authorizations. п╕я√ я─п╣п╥я┐п╩я▄я┌п╟я┌п╦ п╫п╣ п╬п╥п╫п╟я┤п╟я▌я┌я▄ authenticated channel, п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п©п╟п╨п╣я┌п╟ я▐п╨ release input п╟п╠п╬ hardware acceptance.
+Канал WSM дос╕ **не автентиф╕кований** у криптограф╕чному сенс╕: у наведеному тест╕ оф╕ц╕йний Guix channel автентиф╕ку╓ться за introduction, а WSM ма╓ лише звичайне завантаження без authorizations. Ц╕ результати не означають authenticated channel, завантаження пакета як release input або hardware acceptance.
 
-## п÷п╣я─я┬п╦п╧ я─п╣п╩я√п╥: я┌я√п╩я▄п╨п╦ H170
+## Перший рел╕з: т╕льки H170
 
-Release target Б─■ п╬п╢п╫п╟ п╨п╬п╫п╨я─п╣я┌п╫п╟ п©п╩п╟я┌я└п╬я─п╪п╟ п╡п╩п╟я│п╫п╦п╨п╟:
+Release target - одна конкретна платформа власника:
 
 - Gigabyte GA-H170-Gaming 3, BIOS F22e;
 - Intel Core i5-6400 (Skylake);
 - Intel HD Graphics 530 (i915);
 - NVIDIA GeForce GTX 1050 Ti, GP107, PCI ID `10de:1c82`;
-- я√п╫я┬я√ п╨п╬п╪п©п╬п╫п╣п╫я┌п╦ Б─■ п╩п╦я┬п╣ я┌я√, я┴п╬ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫я√ hardware inventory я┌п╟ manifests.
+- ╕нш╕ компоненти - лише т╕, що п╕дтверджен╕ hardware inventory та manifests.
 
-п п╟п╫п╬п╫я√я┤п╫я√ я└п╟п╨я┌п╦ п©я─п╦я│я┌я─п╬я≈п╡ я√ я─я√п╡п╫я√ п╢п╬п╨п╟п╥я√п╡ п╥п╠п╣я─я√пЁп╟я▌я┌я▄я│я▐ п╡ JSON manifests. п²п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ п╢я─я┐пЁя┐, я─п╬п╥п╠я√п╤п╫я┐ п╨п╬п©я√я▌ я├п╦я┘ я└п╟п╨я┌я√п╡ я┐ Scheme.
+Канон╕чн╕ факти пристро╖в ╕ р╕вн╕ доказ╕в збер╕гаються в JSON manifests. Не створювати другу, розб╕жну коп╕ю цих факт╕в у Scheme.
 
 ### H170 Free
 
-- п·я└я√я├я√п╧п╫п╦п╧ Guix channel lock, Linux-libre я┌п╟ upstream Mesa.
-- п²п╣п╪п╟я■ Nonguix, proprietary driver п╟п╠п╬ nonfree firmware я┐ default closure.
-- п■п╩я▐ GP107 п╫п╣ п╥п╟я▐п╡п╩я▐я┌п╦ Free 3D/compute п╠п╣п╥ п©п╬я┌я─я√п╠п╫п╬я≈ NVIDIA FECS/GPCCS firmware; п╠п╟п╥п╬п╡п╦п╧ display/KMS п©п╣я─п╣п╡я√я─я▐я┌п╦ п╬п╨я─п╣п╪п╬.
-- п■п╩я▐ Intel HD 530 п╡я√п╢п╬п╨я─п╣п╪п╩я▌п╡п╟я┌п╦ п╠п╟п╥п╬п╡п╦п╧ i915 graphics п╡я√п╢ DMC-backed runtime power management я┌п╟ я√п╫я┬п╦я┘ optional capabilities.
-- CPU microcode, firmware я√ п╨п╬п╤п╫п╟ п©п╣я─п╦я└п╣я─я√п╧п╫п╟ я└я┐п╫п╨я├я√я▐ п╪п╟я▌я┌я▄ п╬п╨я─п╣п╪п╦п╧ evidence state.
+- Оф╕ц╕йний Guix channel lock, Linux-libre та upstream Mesa.
+- Нема╓ Nonguix, proprietary driver або nonfree firmware у default closure.
+- Для GP107 не заявляти Free 3D/compute без потр╕бно╖ NVIDIA FECS/GPCCS firmware; базовий display/KMS перев╕ряти окремо.
+- Для Intel HD 530 в╕докремлювати базовий i915 graphics в╕д DMC-backed runtime power management та ╕нших optional capabilities.
+- CPU microcode, firmware ╕ кожна перифер╕йна функц╕я мають окремий evidence state.
 
-### H170 Compatibility Б─■ п╩п╦я┬п╣ я▐п╡п╫п╦п╧ opt-in
+### H170 Compatibility - лише явний opt-in
 
-Compatibility Б─■ я├п╣ п╬п╨я─п╣п╪п╟ я─п╬п╢п╦п╫п╟ п©я─п╬я└я√п╩я√п╡, п╟ п╫п╣ п╬п╢п╦п╫ п╥п╪я√я┬п╟п╫п╦п╧ п╫п╟п╠я√я─ п╢я─п╟п╧п╡п╣я─я√п╡. п п╬п╤п╣п╫ п╡п╟я─я√п╟п╫я┌ п╪п╟я■ п╡п╩п╟я│п╫п╦п╧ system definition, closure, release evidence я┌п╟ я┤я√я┌п╨п╬ п╡п╦п╥п╫п╟я┤п╣п╫п╦п╧ п╟п╨я┌п╦п╡п╫п╦п╧ GPU driver. пё п╪п╣п╤п╟я┘ п╬п╢п╫п╬пЁп╬ boot profile п╫п╣ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┌п╦ Nouveau я√ proprietary NVIDIA kernel driver п╬п╢п╫п╬я┤п╟я│п╫п╬.
+Compatibility - це окрема родина проф╕л╕в, а не один зм╕шаний наб╕р драйвер╕в. Кожен вар╕ант ма╓ власний system definition, closure, release evidence та ч╕тко визначений активний GPU driver. У межах одного boot profile не завантажувати Nouveau ╕ proprietary NVIDIA kernel driver одночасно.
 
-#### Nouveau + GP107 firmware Б─■ RESEARCH ONLY / NOT SHIPPABLE
+#### Nouveau + GP107 firmware - RESEARCH ONLY / NOT SHIPPABLE
 
-п╕п╣п╧ я┌п╣я┘п╫я√я┤п╫п╦п╧ п╡п╟я─я√п╟п╫я┌ п╬п©п╦я│я┐я■ п╡я√п╢п╨я─п╦я┌п╦п╧ kernel/userspace stack Nouveau + Mesa/NVK я√п╥ п╥п╬п╡п╫я√я┬п╫я▄п╬я▌ GP107 firmware. п▓я√п╫ п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ **п╢п╬я│п╩я√п╢п╫п╦я├я▄п╨п╦п╪ п╨п╟п╫п╢п╦п╢п╟я┌п╬п╪**, п╟ п╫п╣ п╢п╬п╥п╡п╬п╩п╣п╫п╦п╪ WSM Compatibility package/profile. GP107 docs/39 Б─■ source-only п╨п╟я─я┌п╟ FECS/GPCCS, ACR, SEC2 я┌п╟ NVDEC paths; п╡п╬п╫п╟ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ boot request/load, я┌п╬я┤п╫п╦п╧ runtime file set п╟п╠п╬ Guix closure.
+Цей техн╕чний вар╕ант опису╓ в╕дкритий kernel/userspace stack Nouveau + Mesa/NVK ╕з зовн╕шньою GP107 firmware. В╕н залиша╓ться **досл╕дницьким кандидатом**, а не дозволеним WSM Compatibility package/profile. GP107 docs/39 - source-only карта FECS/GPCCS, ACR, SEC2 та NVDEC paths; вона не доводить boot request/load, точний runtime file set або Guix closure.
 
-LICENCE.nvidia б╖2.1.2 п╪я√я│я┌п╦я┌я▄ я┐п╪п╬п╡я┐ я┴п╬п╢п╬ п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐ firmware п╫п╟ п·п║, я┴п╬ я─п╬п╥п©п╬п╡я│я▌п╢п╤я┐я▌я┌я▄я│я▐ п©я√п╢ OSI-approved open-source license, п╫п╣п╥п╪я√п╫п╣п╫п╦я┘ binaries я┌п╟ п╨п╬п©я√я≈ п╩я√я├п╣п╫п╥я√я≈. п║п╟п╪п╣ opt-in п©п╬п╥п╫п╟я┤п╣п╫п╫я▐ Compatibility п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■ п╡п╦п╨п╬п╫п╟п╫п╫я▐ я├я√я■я≈ я┐п╪п╬п╡п╦: `LicenseRef-VOLNOSTI` я■ п╡п╩п╟я│п╫п╬я▌ п╩я√я├п╣п╫п╥я√я■я▌ WSM я√ п╫п╣ п╢п╣п╨п╩п╟я─я┐я■я┌я▄я│я▐ я▐п╨ OSI-approved. п▓п╦п©я─п╟п╡п╩п╣п╫п╫я▐ Guix metadata п╫п╣ п╥п╪я√п╫я▌я■ я├я▌ я│я┌п╬я─п╬п╫п╫я▌ я┐п╪п╬п╡я┐. п≈пЁя√п╢п╫п╬ п╥ п©я─п╦п╧п╫я▐я┌п╦п╪ release gate #586, п╢п╬ п©п╦я│я▄п╪п╬п╡п╬пЁп╬ clearance п╢п╩я▐ п╨п╬п╫п╨я─п╣я┌п╫п╬я≈ distribution model **WSM п╫п╣ п╡п╨п╩я▌я┤п╟я■ п╧ п╫п╣ п©п╣я─п╣я─п╬п╥п©п╬п╡я│я▌п╢п╤я┐я■ NVIDIA GP107 firmware п╟п╫я√ п╡ Free, п╟п╫я√ п╡ Compatibility channel/ISO**.
+LICENCE.nvidia п.2.1.2 м╕стить умову щодо використання firmware на ОС, що розповсюджуються п╕д OSI-approved open-source license, незм╕нених binaries та коп╕╖ л╕ценз╕╖. Саме opt-in позначення Compatibility не п╕дтверджу╓ виконання ц╕╓╖ умови: `LicenseRef-VOLNOSTI` ╓ власною л╕ценз╕╓ю WSM ╕ не деклару╓ться як OSI-approved. Виправлення Guix metadata не зм╕ню╓ цю сторонню умову. Зг╕дно з прийнятим release gate #586, до письмового clearance для конкретно╖ distribution model **WSM не включа╓ й не перерозповсюджу╓ NVIDIA GP107 firmware ан╕ в Free, ан╕ в Compatibility channel/ISO**.
 
-- п²п╣ п╢п╬п╢п╟п╡п╟я┌п╦ firmware blobs, subset packages, downloader, package assets п╟п╠п╬ п╨п╬п©я√я≈ п╢п╬ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌ я┤п╦ release.
-- п²п╣ п╥п╟я▐п╡п╩я▐я┌п╦ я├п╣п╧ п╡п╟я─я√п╟п╫я┌ я▐п╨ п╢п╬я│я┌я┐п©п╫п╦п╧ п╢п╩я▐ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐, build-ready я┤п╦ shippable.
-- п²п╣ я┌я─п╟п╨я┌я┐п╡п╟я┌п╦ я│я┌п╬я─п╬п╫п╫я√п╧ Kali/NVK compute witness я▐п╨ п╢п╬п╨п╟п╥ package closure, firmware provenance, Guix runtime п╟п╠п╬ H170 acceptance.
-- п÷п╬п╡п╣я─п╫я┐я┌п╦я│я▐ п╢п╬ п╬я├я√п╫п╨п╦ я─п╬п╥п©п╬п╡я│я▌п╢п╤п╣п╫п╫я▐ п╩п╦я┬п╣ п©я√я│п╩я▐ п©п╦я│я▄п╪п╬п╡п╬пЁп╬ clearance п╢п╩я▐ п╨п╬п╫п╨я─п╣я┌п╫п╬я≈ п·п║/п╩я√я├п╣п╫п╥я√п╧п╫п╬я≈ п╪п╬п╢п╣п╩я√ я┌п╟ п╬п╨я─п╣п╪п╦я┘ closure/runtime acceptance gates.
+- Не додавати firmware blobs, subset packages, downloader, package assets або коп╕╖ до репозитор╕ю чи release.
+- Не заявляти цей вар╕ант як доступний для встановлення, build-ready чи shippable.
+- Не трактувати сторонн╕й Kali/NVK compute witness як доказ package closure, firmware provenance, Guix runtime або H170 acceptance.
+- Повернутися до оц╕нки розповсюдження лише п╕сля письмового clearance для конкретно╖ ОС/л╕ценз╕йно╖ модел╕ та окремих closure/runtime acceptance gates.
 
 #### Proprietary NVIDIA 580.x
 
-п╕п╣ я√п╫я┬п╦п╧, п╡п╥п╟я■п╪п╬п╡п╦п╨п╩я▌я┤п╫п╦п╧ boot path: proprietary NVIDIA kernel modules/userspace п╢п╩я▐ Pascal я┌п╟ я≈я┘п╫я√п╧ п╡п╩п╟я│п╫п╦п╧ firmware stack.
+Це ╕нший, вза╓мовиключний boot path: proprietary NVIDIA kernel modules/userspace для Pascal та ╖хн╕й власний firmware stack.
 
-- NVIDIA 580.x Б─■ п╩п╦я┬п╣ п╬п╨я─п╣п╪п╦п╧ п╢п╬я│п╩я√п╢п╫п╦я├я▄п╨п╦п╧ п╨п╟п╫п╢п╦п╢п╟я┌ п╢п╩я▐ Pascal, п╫п╣ package п╢п╩я▐ WSM channel/ISO я√ п╫п╣ release-ready. п▒я┐п╢я▄-я▐п╨п╣ п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐/я─п╬п╥п©п╬п╡я│я▌п╢п╤п╣п╫п╫я▐ п©п╬я┌я─п╣п╠я┐я■ п╬п╨я─п╣п╪п╬пЁп╬ owner/legal clearance п╥п╟ EULA я┌п╟ п©п╣я─п╣п╡я√я─п╨п╦ п╡я│я√я┘ п╪п╬п╢п╦я└я√п╨п╟я├я√п╧ package recipe.
-- пё pinned Nonguix recipe nvidia-firmware-580 я■ GSP firmware п╢п╩я▐ proprietary NVIDIA driver; я├п╣ **п╫п╣** Nouveau FECS/GPCCS firmware. п■п╩я▐ Nouveau п©п╬я┌я─я√п╠п╣п╫ п╬п╨я─п╣п╪п╦п╧ linux-firmware path.
-- п÷п╬я┌я─я√п╠п╫я√ я┌п╬я┤п╫п╟ п╡п╣я─я│я√я▐/source archive, kernel ABI build, module signing/runtime binding, userspace closure, firmware provenance п╧ redistribution review.
-- п÷п╣я─п╣п╡я√я─я▐я┌п╦ я┌п╟п╨п╬п╤ ELF patching/relocation я┐ package recipe п©я─п╬я┌п╦ я┐п╪п╬п╡ NVIDIA EULA; п╫п╣ п©я┐п╠п╩я√п╨я┐п╡п╟я┌п╦ п╡я√п╢п©п╬п╡я√п╢п╫я√ binary artifacts, п╢п╬п╨п╦ п╩я√я├п╣п╫п╥я√п╧п╫п╦п╧ review п╫п╣ п╥п╟п╡п╣я─я┬п╣п╫п╬.
+- NVIDIA 580.x - лише окремий досл╕дницький кандидат для Pascal, не package для WSM channel/ISO ╕ не release-ready. Будь-яке використання/розповсюдження потребу╓ окремого owner/legal clearance за EULA та перев╕рки вс╕х модиф╕кац╕й package recipe.
+- У pinned Nonguix recipe nvidia-firmware-580 ╓ GSP firmware для proprietary NVIDIA driver; це **не** Nouveau FECS/GPCCS firmware. Для Nouveau потр╕бен окремий linux-firmware path.
+- Потр╕бн╕ точна верс╕я/source archive, kernel ABI build, module signing/runtime binding, userspace closure, firmware provenance й redistribution review.
+- Перев╕ряти також ELF patching/relocation у package recipe проти умов NVIDIA EULA; не публ╕кувати в╕дпов╕дн╕ binary artifacts, доки л╕ценз╕йний review не завершено.
 
-п·п╠п╦п╢п╡п╟ Compatibility paths я■ п╢п╬я│п╩я√п╢п╫п╦я├я▄п╨п╦п╪п╦ п╨п╟п╫п╢п╦п╢п╟я┌п╟п╪п╦. п┤я┘ п╫п╣ п╪п╬п╤п╫п╟ п╡п╡п╟п╤п╟я┌п╦ пЁп╬я┌п╬п╡п╦п╪п╦ п╩п╦я┬п╣ я┤п╣я─п╣п╥ п╫п╟я▐п╡п╫я√я│я┌я▄ recipe, firmware package п╟п╠п╬ п╢я─п╟п╧п╡п╣я─п╫п╬пЁп╬ п╪п╬п╢я┐п╩я▐ п╡ ISO. Package resolution, build, closure, initrd/rootfs presence, runtime binding я┌п╟ я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫я√ я┌п╣я│я┌п╦ п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ п╬п╨я─п╣п╪п╦п╪п╦ acceptance gates.
+Обидва Compatibility paths ╓ досл╕дницькими кандидатами. ╥х не можна вважати готовими лише через наявн╕сть recipe, firmware package або драйверного модуля в ISO. Package resolution, build, closure, initrd/rootfs presence, runtime binding та функц╕ональн╕ тести залишаються окремими acceptance gates.
 
-Compatibility п╫п╣ п╥п╪я√п╫я▌я■ H170 Free closure я√ п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ п╫п╣п©п╬п╪я√я┌п╫п╬я▌ п╥п╟п╩п╣п╤п╫я√я│я┌я▌ Free channel.
+Compatibility не зм╕ню╓ H170 Free closure ╕ не може бути непом╕тною залежн╕стю Free channel.
 
-Wi-Fi, Bluetooth, Thunderbolt, webcam я┌п╟ я√п╫я┬п╟ п╫п╣я√п╫п╡п╣п╫я┌п╟я─п╦п╥п╬п╡п╟п╫п╟ п©п╣я─п╦я└п╣я─я√я▐ п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ `unknown/not-assessed`. п²п╣ п╬п╠я√я├я▐я┌п╦ я┐п╫я√п╡п╣я─я│п╟п╩я▄п╫я┐ п©я√п╢я┌я─п╦п╪п╨я┐ п÷п  я┐ п©п╣я─я┬п╬п╪я┐ я─п╣п╩я√п╥я√.
+Wi-Fi, Bluetooth, Thunderbolt, webcam та ╕нша не╕нвентаризована перифер╕я залишаються `unknown/not-assessed`. Не об╕цяти ун╕версальну п╕дтримку ПК у першому рел╕з╕.
 
-## Pinning я√ п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐
+## Pinning ╕ використання
 
-п÷п╬я┌п╬я┤п╫п╦п╧ `channels.lock.scm` п╫п╟п╡п╪п╦я│п╫п╬ п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ lock-я└п╟п╧п╩п╬п╪ п╬я└я√я├я√п╧п╫п╬пЁп╬ Guix п╢п╩я▐ п╫п╟я▐п╡п╫п╦я┘ Free acceptance gates. п²п╣ п╢п╬п╢п╟п╡п╟я┌п╦ п╢п╬ п╫я▄п╬пЁп╬ WSM channel п╫п╣п©п╬п╪я√я┌п╫п╬: я├п╣ п╥п╪я√п╫п╦я┌я▄ я┤п╦п╫п╫п╦п╧ contract я√ checker.
+Поточний `channels.lock.scm` навмисно залиша╓ться lock-файлом оф╕ц╕йного Guix для наявних Free acceptance gates. Не додавати до нього WSM channel непом╕тно: це зм╕нить чинний contract ╕ checker.
 
-п÷я√я│п╩я▐ trust bootstrap п╢п╩я▐ я─п╣п╩я√п╥я┐ п╠я┐п╢п╣ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╬ п╬п╨я─п╣п╪я√ lock-я└п╟п╧п╩п╦, я▐п╨я√ pin-я▐я┌я▄ **п╬п╠п╦п╢п╡п╟** п╢п╤п╣я─п╣п╩п╟ Б─■ Guix я┌п╟ WSM Б─■ п╫п╟ я┌п╬я┤п╫я√ commit SHA. Compatibility lock п╢п╬п╢п╟я┌п╨п╬п╡п╬ pin-п╦я┌я▄ Nonguix. п√п╬п╢п╣п╫ release lock п╫п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦п╪п╣ я─я┐я┘п╬п╪я┐ `main` я▐п╨ п╫п╣п╡п╦п╥п╫п╟я┤п╣п╫п╦п╧ input.
+П╕сля trust bootstrap для рел╕зу буде опубл╕ковано окрем╕ lock-файли, як╕ pin-ять **обидва** джерела - Guix та WSM - на точн╕ commit SHA. Compatibility lock додатково pin-ить Nonguix. Жоден release lock не використовуватиме рухому `main` як невизначений input.
 
-п╗п╟п╠п╩п╬п╫ п╥п╟п©п╦я│я┐ WSM я┐ п╨п╬я─п╦я│я┌я┐п╡п╟я├я▄п╨п╬п╪я┐ `channels.scm` (п╥п╫п╟я┤п╣п╫п╫я▐ п╡ п╨я┐я┌п╬п╡п╦я┘ п╢я┐п╤п╨п╟я┘ Б─■ п╫п╟п╡п╪п╦я│п╫я√ placeholders; я├п╣ п╫п╣ пЁп╬я┌п╬п╡п╦п╧ п╨п╬п╫я└я√пЁ):
+Шаблон запису WSM у користувацькому `channels.scm` (значення в кутових дужках - навмисн╕ placeholders; це не готовий конф╕г):
 
 ```scheme
 (channel
@@ -135,128 +135,128 @@ Wi-Fi, Bluetooth, Thunderbolt, webcam я┌п╟ я√п╫я┬п╟ п╫п╣я√п╫п╡п╣п╫я┌п╟я─п╦п╥п╬п╡
    (openpgp-fingerprint "<OWNER_OPENPGP_FINGERPRINT>"))))
 ```
 
-п²п╣ п╨п╬п©я√я▌п╡п╟я┌п╦ introduction я√п╥ п╫п╣п©п╣я─п╣п╡я√я─п╣п╫п╬пЁп╬ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐. п╒п╬я┤п╫п╦п╧ commit я√ fingerprint п╠я┐п╢я┐я┌я▄ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫я√ я─п╟п╥п╬п╪ я√п╥ п©п╣я─п╣п╡я√я─п╣п╫п╦п╪ trust bootstrap.
+Не коп╕ювати introduction ╕з неперев╕реного пов╕домлення. Точний commit ╕ fingerprint будуть опубл╕кован╕ разом ╕з перев╕реним trust bootstrap.
 
-## п░п╡я┌п╣п╫я┌п╦я└я√п╨п╟я├я√я▐ п╨п╟п╫п╟п╩я┐ Б─■ я┴п╣ п╫п╣ п╫п╟п╩п╟я┬я┌п╬п╡п╟п╫п╟
+## Автентиф╕кац╕я каналу - ще не налаштована
 
-п²п╟я▐п╡п╫я√я│я┌я▄ `.guix-channel` я│п╟п╪п╟ п©п╬ я│п╬п╠я√ **п╫п╣** я─п╬п╠п╦я┌я▄ п╨п╟п╫п╟п╩ authenticated. пё я─п╣п©п╬п╥п╦я┌п╬я─я√я≈ я┴п╣ п╫п╣п╪п╟я■ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬пЁп╬ WSM `.guix-authorizations`, signed introduction commit я√ п©я┐п╠п╩я√я┤п╫п╬пЁп╬ `.key` п╫п╟ `main`. п╒п╬п╪я┐ п╥п╟я─п╟п╥ п╫п╣ п╪п╬п╤п╫п╟ я─п╣п╨п╩п╟п╪я┐п╡п╟я┌п╦ WSM channel я▐п╨ п╨я─п╦п©я┌п╬пЁя─п╟я└я√я┤п╫п╬ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╬п╡п╟п╫п╦п╧ п╟п╠п╬ п╡п╨п╩я▌я┤п╟я┌п╦ п╧п╬пЁп╬ п╢п╬ production release lock.
+Наявн╕сть `.guix-channel` сама по соб╕ **не** робить канал authenticated. У репозитор╕╖ ще нема╓ п╕дтвердженого WSM `.guix-authorizations`, signed introduction commit ╕ публ╕чного `.key` на `main`. Тому зараз не можна рекламувати WSM channel як криптограф╕чно автентиф╕кований або включати його до production release lock.
 
-Bootstrap п╪п╟я■ п╠я┐я┌п╦ п╡п╦п╨п╬п╫п╟п╫п╦п╧ п╡п╩п╟я│п╫п╦п╨п╬п╪ п╨п╩я▌я┤п╟. п²п╦п╤я┤п╣ Б─■ я┌п╬я┤п╫п╦п╧ я└п╬я─п╪п╟я┌ я√ п©п╬я─я▐п╢п╬п╨ п╩п╬п╨п╟п╩я▄п╫п╬я≈ п╬п©п╣я─п╟я├я√я≈; placeholders п╫п╣ п╪п╬п╤п╫п╟ п╨п╬п©я√я▌п╡п╟я┌п╦ я▐п╨ пЁп╬я┌п╬п╡я√ п╥п╫п╟я┤п╣п╫п╫я▐.
+Bootstrap ма╓ бути виконаний власником ключа. Нижче - точний формат ╕ порядок локально╖ операц╕╖; placeholders не можна коп╕ювати як готов╕ значення.
 
-1. п÷п╣я─п╣п╡я√я─п╦я┌п╦ п╩п╬п╨п╟п╩я▄п╫я√ secret keys я┌п╟ п©п╬п╡п╫п╦п╧ fingerprint, п╡п╨п╩я▌я┤п╫п╬ п╥ signing subkey:
+1. Перев╕рити локальн╕ secret keys та повний fingerprint, включно з signing subkey:
    ```sh
    gpg --list-secret-keys --keyid-format=long --with-subkey-fingerprint
    ```
-   п▓п╦п╠я─п╟я┌п╦ п╨п╩я▌я┤, я▐п╨п╦п╪ я─п╣п╟п╩я▄п╫п╬ п©я√п╢п©п╦я│я┐п╡п╟я┌п╦п╪п╣я┌я▄я│я▐ introduction commit. п÷п╣я─п╣п╡я√я─п╦я┌п╦ п╧п╬пЁп╬ п©п╬п╡п╫п╦п╧ fingerprint п╩п╬п╨п╟п╩я▄п╫п╬; п╨п╬я─п╬я┌п╨п╦п╧ key ID п╫п╣ п©я√п╢я┘п╬п╢п╦я┌я▄.
-2. п║я┌п╡п╬я─п╦я┌п╦ `.guix-authorizations` я┐ я└п╬я─п╪п╟я┌я√ Guix. п■п╩я▐ п╬п╢п╫п╬пЁп╬ owner key я│я┌я─я┐п╨я┌я┐я─п╟ я┌п╟п╨п╟:
+   Вибрати ключ, яким реально п╕дписуватиметься introduction commit. Перев╕рити його повний fingerprint локально; короткий key ID не п╕дходить.
+2. Створити `.guix-authorizations` у формат╕ Guix. Для одного owner key структура така:
    ```scheme
    (authorizations
     (version 0)
     (("FULL OPENPGP FINGERPRINT WITH SPACES"
       (name "WSM channel owner"))))
    ```
-   п≈п╟п╪я√п╫п╦я┌п╦ placeholder п╫п╟ п©п╬п╡п╫п╦п╧ fingerprint п╨п╩я▌я┤п╟ п╥ п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬ п╨я─п╬п╨я┐. п╕п╣ п©я┐п╠п╩я√я┤п╫п╟ я√п╫я└п╬я─п╪п╟я├я√я▐; п©я─п╦п╡п╟я┌п╫п╦п╧ п╨п╩я▌я┤ п╫я√п╨п╬п╩п╦ п╫п╣ п©п╣я─п╣п╢п╟п╡п╟я┌п╦ п╡ я─п╣п©п╬п╥п╦я┌п╬я─я√п╧ п╟п╠п╬ я┤п╟я┌.
-3. п∙п╨я│п©п╬я─я┌я┐п╡п╟я┌п╦ **п╩п╦я┬п╣ п©я┐п╠п╩я√я┤п╫п╦п╧** п╨п╩я▌я┤ я┐ я└п╟п╧п╩ я√п╥ я─п╬п╥я┬п╦я─п╣п╫п╫я▐п╪ `.key`. п÷п╣я─п╣п╡я√я─п╦я┌п╦ fingerprint:
+   Зам╕нити placeholder на повний fingerprint ключа з попереднього кроку. Це публ╕чна ╕нформац╕я; приватний ключ н╕коли не передавати в репозитор╕й або чат.
+3. Експортувати **лише публ╕чний** ключ у файл ╕з розширенням `.key`. Перев╕рити fingerprint:
    ```sh
    FPR='FULL OPENPGP FINGERPRINT WITH SPACES'
    KEY_NAME="$(printf '%s' "$FPR" | tr -d ' ')"
    gpg --armor --export "$FPR" > "/tmp/$KEY_NAME.key"
    gpg --show-keys --with-fingerprint "/tmp/$KEY_NAME.key"
    ```
-4. п÷п╬п╨п╩п╟я│я┌п╦ п©я┐п╠п╩я√я┤п╫п╦п╧ п╨п╩я▌я┤ я┐ п╨п╬я─я√п╫я▄ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌ п╫п╟ `main`:
+4. Покласти публ╕чний ключ у кор╕нь репозитор╕ю на `main`:
    ```sh
    cp "/tmp/$KEY_NAME.key" "$KEY_NAME.key"
    ```
-   п·п╨я─п╣п╪я┐ `keyring`-пЁя√п╩п╨я┐ п╫п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦: `.guix-channel` я┐п╤п╣ п╡п╨п╟п╥я┐я■ `keyring-reference` п╫п╟ `main`. пё я─п╣п©п╬п╥п╦я┌п╬я─я√я≈ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ п╩п╦я┬п╣ п©я┐п╠п╩я√я┤п╫я√ `.key`-я└п╟п╧п╩п╦; п╫п╣ п╢п╬п╢п╟п╡п╟я┌п╦ п©я─п╦п╡п╟я┌п╫я√ exports, GPG home, revocation certificates п╟п╠п╬ я√п╫я┬я√ я│п╣п╨я─п╣я┌п╦.
-5. п÷п╣я─п╣п╡я√я─п╦я┌п╦ я┤п╦я│я┌п╦п╧ worktree я√ я│я┌п╡п╬я─п╦я┌п╦ **п╬п╢п╦п╫ п©я√п╢п©п╦я│п╟п╫п╦п╧** commit, я▐п╨п╦п╧ п╢п╬п╢п╟я■ `.guix-authorizations` я┌п╟ п©я┐п╠п╩я√я┤п╫п╦п╧ `.key`:
+   Окрему `keyring`-г╕лку не створювати: `.guix-channel` уже вказу╓ `keyring-reference` на `main`. У репозитор╕╖ мають бути лише публ╕чн╕ `.key`-файли; не додавати приватн╕ exports, GPG home, revocation certificates або ╕нш╕ секрети.
+5. Перев╕рити чистий worktree ╕ створити **один п╕дписаний** commit, який дода╓ `.guix-authorizations` та публ╕чний `.key`:
    ```sh
    git status --short
    git add .guix-authorizations "$KEY_NAME.key"
    git -c user.signingkey="$FPR" commit -S -m "security(guix): introduce channel authorizations"
    INTRO="$(git rev-parse HEAD)"
    ```
-   п²п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ GitHub web editor, REST contents API п╟п╠п╬ п╫п╣п©я√п╢п©п╦я│п╟п╫п╦п╧ PR merge п╢п╩я▐ introduction commit: п╡п╬п╫п╦ п╫п╣ п╡п╦п╨п╬п╫я┐я▌я┌я▄ owner-local OpenPGP signing.
-6. п÷п╣я─п╣п╡я√я─п╦я┌п╦ п╩п╬п╨п╟п╩я▄п╫п╦п╧ п©я√п╢п©п╦я│ я√ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╟я├я√я▌ (п╡п╨п╟п╥я┐я■п╪п╬ `main` я▐п╨ keyring):
+   Не використовувати GitHub web editor, REST contents API або неп╕дписаний PR merge для introduction commit: вони не виконують owner-local OpenPGP signing.
+6. Перев╕рити локальний п╕дпис ╕ автентиф╕кац╕ю (вказу╓мо `main` як keyring):
    ```sh
    git log -1 --show-signature --format=fuller "$INTRO"
    guix git authenticate --keyring=main "$INTRO" "$FPR"
    ```
-   п÷п╣я─п╣п╨п╬п╫п╟я┌п╦я│я▐, я┴п╬ п╨п╬п╪п╟п╫п╢п╟ п╥п╟п╡п╣я─я┬п╦п╩п╟я│я▐ п╥ exit code 0 п╠п╣п╥ `--disable-authentication`, я√ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╧ `guix time-machine` consumer п╫п╟ п╬п╨я─п╣п╪п╬п╪я┐ я┌п╦п╪я┤п╟я│п╬п╡п╬п╪я┐ channels file.
-7. п⌡п╦я┬п╣ п©я√я│п╩я▐ я┐я│п©я√я┬п╫п╬я≈ п©п╣я─п╣п╡я√я─п╨п╦ п╬п©я┐п╠п╩я√п╨я┐п╡п╟я┌п╦ introduction commit я√ fingerprint я┐ я├я▄п╬п╪я┐ п╢п╬п╨я┐п╪п╣п╫я┌я√ я┌п╟ release notes, п╟ я┌п╬я┤п╫п╦п╧ WSM commit п╡п╫п╣я│я┌п╦ п╡ п╬п╨я─п╣п╪я√ release locks.
+   Переконатися, що команда завершилася з exit code 0 без `--disable-authentication`, ╕ перев╕рити звичайний `guix time-machine` consumer на окремому тимчасовому channels file.
+7. Лише п╕сля усп╕шно╖ перев╕рки опубл╕кувати introduction commit ╕ fingerprint у цьому документ╕ та release notes, а точний WSM commit внести в окрем╕ release locks.
 
-**п я─п╦я┌п╦я┤п╫п╟ п╡п╩п╟я│я┌п╦п╡я√я│я┌я▄ я√я│я┌п╬я─я√я≈:** п╨п╬п╤п╣п╫ commit п©я√я│п╩я▐ introduction п╪п╟я■ п╠я┐я┌п╦ п©я√п╢п©п╦я│п╟п╫п╦п╧ п╨п╩я▌я┤п╣п╪, п╢п╬п╥п╡п╬п╩п╣п╫п╦п╪ я┐ `.guix-authorizations` п╧п╬пЁп╬ п╠п╟я┌я▄п╨я√п╡я│я▄п╨п╬пЁп╬ commit. Merge commit п╪п╟я■ п╠я┐я┌п╦ п©я√п╢п©п╦я│п╟п╫п╦п╧ п╨п╩я▌я┤п╣п╪, п╢п╬п╥п╡п╬п╩п╣п╫п╦п╪ п╡ п╬п╠п╬я┘ п╠п╟я┌я▄п╨я√п╡я│я▄п╨п╦я┘ пЁя√п╩п╨п╟я┘. п╒п╬п╪я┐ п╢п╬ Phase B я│п╩я√п╢ я┐п╥пЁп╬п╢п╦я┌п╦ signed fast-forward/rebase workflow; п╥п╡п╦я┤п╟п╧п╫п╦п╧ GitHub-generated merge commit п╫п╣ п╪п╬п╤п╫п╟ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╡п╡п╟п╤п╟я┌п╦ authenticated. п²п╣ п╡п╪п╦п╨п╟я┌п╦ branch protection / required authentication, п╢п╬п╨п╦ owner п╫п╣ п©п╣я─п╣п╡я√я─п╦п╡ п©п╬п╡п╫п╦п╧ я┬п╩я▐я┘ п╫п╟ я┌п╣я│я┌п╬п╡я√п╧ пЁя√п╩я├я√.
+**Критична властив╕сть ╕стор╕╖:** кожен commit п╕сля introduction ма╓ бути п╕дписаний ключем, дозволеним у `.guix-authorizations` його батьк╕вського commit. Merge commit ма╓ бути п╕дписаний ключем, дозволеним в обох батьк╕вських г╕лках. Тому до Phase B сл╕д узгодити signed fast-forward/rebase workflow; звичайний GitHub-generated merge commit не можна автоматично вважати authenticated. Не вмикати branch protection / required authentication, доки owner не перев╕рив повний шлях на тестов╕й г╕лц╕.
 
-### п╖п╬п╪я┐ п╫п╟я▐п╡п╫я√ п©я√п╢п©п╦я│п╦ п╫п╣ п╥п╟я─п╟я┘п╬п╡я┐я▌я┌я▄я│я▐ (п╡п╦п╪я√я─я▐п╫п╬ 2026-11-28)
+### Чому наявн╕ п╕дписи не зараховуються (вим╕ряно 2026-11-28)
 
-п├я│я┌п╬я─я√я▐ `main` **я┐п╤п╣ я┤п╟я│я┌п╨п╬п╡п╬ п©я√п╢п©п╦я│п╟п╫п╟**, я√ я│п╟п╪п╣ я┌п╬п╪я┐ я├п╣ п╫п╣п╠п╣п╥п©п╣я┤п╫п╣ п╪я√я│я├п╣:
+╤стор╕я `main` **уже частково п╕дписана**, ╕ саме тому це небезпечне м╕сце:
 
 ```text
 git log --format="%G? %GK" -40 origin/main
-  21  E  B5690EEEBB952194   Б├░ п╨п╩я▌я┤ GitHub web-flow
-  19  N  (п╠п╣п╥ п©я√п╢п©п╦я│я┐)
+  21  E  B5690EEEBB952194   <- ключ GitHub web-flow
+  19  N  (без п╕дпису)
 ```
 
-п п╩я▌я┤ `B5690EEEBB952194` п╫п╟п╩п╣п╤п╦я┌я▄ GitHub (committer `GitHub <noreply@github.com>`),
-п╫п╣ п╡п╩п╟я│п╫п╦п╨я┐. п²п╟я│п╩я√п╢п╨п╦:
+Ключ `B5690EEEBB952194` належить GitHub (committer `GitHub <noreply@github.com>`),
+не власнику. Насл╕дки:
 
-- **б╚п╨п╬п╪я√я┌ п©я√п╢п©п╦я│п╟п╫п╦п╧б╩ Б┴═ б╚п╨п╬п╪я√я┌ п╟п╡я┌п╣п╫я┌п╦я┤п╫п╦п╧б╩** Б─■ я│я┌п╟я┌я┐я│ `E` п╬п╥п╫п╟я┤п╟я■ п╩п╦я┬п╣, я┴п╬
-  п©я√п╢п©п╦я│ п╡п╟п╩я√п╢п╫п╦п╧, п╟ п╫п╣ я┴п╬ п╧п╬пЁп╬ п©п╬я│я┌п╟п╡п╦п╡ п╟п╡я┌п╬я─п╦п╥п╬п╡п╟п╫п╦п╧ я─п╬п╥я─п╬п╠п╫п╦п╨;
-- **п╢п╬п╢п╟я┌п╦ я├п╣п╧ fingerprint я┐ `.guix-authorizations` п╬п╥п╫п╟я┤п╟п╩п╬ п╠ п╟п╡я┌п╬я─п╦п╥я┐п╡п╟я┌п╦
-  п╨п╩я▌я┤ GitHub**, я┌п╬п╠я┌п╬ п╢п╬п╥п╡п╬п╩п╦я┌п╦ п╠я┐п╢я▄-я▐п╨п╬п╪я┐ п╡п╣п╠-п╪п╣я─п╢п╤я┐ п╡я√п╢ я√п╪п╣п╫я√ п╟п╨п╟я┐п╫я┌п╟;
-- п©я√я│п╩я▐ introduction **п╥п╡п╦я┤п╟п╧п╫п╦п╧ PR-п╪п╣я─п╢п╤ я┤п╣я─п╣п╥ п╡п╣п╠ п╩п╟п╪п╟я■ п╨п╟п╫п╟п╩**: merge commit
-  п©я√п╢п©п╦я│я┐я■ GitHub, п╟ п╫п╣ п╡п╩п╟я│п╫п╦п╨. п÷п╬я┌я─я√п╠п╣п╫ signed rebase/fast-forward.
+- **"ком╕т п╕дписаний" != "ком╕т автентичний"** - статус `E` означа╓ лише, що
+  п╕дпис вал╕дний, а не що його поставив авторизований розробник;
+- **додати цей fingerprint у `.guix-authorizations` означало б авторизувати
+  ключ GitHub**, тобто дозволити будь-якому веб-мерджу в╕д ╕мен╕ акаунта;
+- п╕сля introduction **звичайний PR-мердж через веб лама╓ канал**: merge commit
+  п╕дпису╓ GitHub, а не власник. Потр╕бен signed rebase/fast-forward.
 
-п╒п╬п╪я┐ п╨я√п╩я▄п╨я√я│я┌я▄ п©я√п╢п©п╦я│я√п╡ п╡ я√я│я┌п╬я─я√я≈ п╫п╣ я■ п╟я─пЁя┐п╪п╣п╫я┌п╬п╪ б╚п╨п╟п╫п╟п╩ п╪п╟п╧п╤п╣ пЁп╬я┌п╬п╡п╦п╧б╩: п╡п╬п╫п╟
-п©п╬п╨п╟п╥я┐я■ я─я√п╡п╫п╬ я┌п╣, п©я─п╬я┌п╦ я┤п╬пЁп╬ п╫п╟п©п╦я│п╟п╫п╦п╧ я├п╣п╧ я─п╬п╥п╢я√п╩.
+Тому к╕льк╕сть п╕дпис╕в в ╕стор╕╖ не ╓ аргументом "канал майже готовий": вона
+показу╓ р╕вно те, проти чого написаний цей розд╕л.
 
-п÷я√я│п╩я▐ introduction п╨п╬п╤п╣п╫ commit я┐ п╨п╟п╫п╟п╩я√ п╪п╟я■ п╠я┐я┌п╦ п©я√п╢п©п╦я│п╟п╫п╦п╧ п╟п╡я┌п╬я─п╦п╥п╬п╡п╟п╫п╦п╪ п╨п╩я▌я┤п╣п╪. п²п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ п╫п╣п©я√п╢п©п╦я│п╟п╫я√ GitHub-generated merge commits я┐ п╥п╟я┘п╦я┴п╣п╫я√п╧ я√я│я┌п╬я─я√я≈; я┐п╥пЁп╬п╢п╦я┌п╦ signed fast-forward/rebase workflow я┌п╟ п©я─п╟п╡п╦п╩п╟ GitHub п©п╣я─п╣п╢ п╡п╪п╦п╨п╟п╫п╫я▐п╪ channel release. п²п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ `--disable-authentication` п╢п╩я▐ acceptance.
+П╕сля introduction кожен commit у канал╕ ма╓ бути п╕дписаний авторизованим ключем. Не використовувати неп╕дписан╕ GitHub-generated merge commits у захищен╕й ╕стор╕╖; узгодити signed fast-forward/rebase workflow та правила GitHub перед вмиканням channel release. Не використовувати `--disable-authentication` для acceptance.
 
-## п▓я√п╢п╨я─п╦я┌п╣ п©п╦я┌п╟п╫п╫я▐: substitute-я│п╣я─п╡п╣я─
+## В╕дкрите питання: substitute-сервер
 
-пё `channels.lock.scm` я│я┌п╬я≈я┌я▄ я─я▐п╢п╬п╨ б╚no substitute server and no signing key are
-added hereб╩. п╕п╣ **п╬п©п╦я│ п╡п╪я√я│я┌я┐ я└п╟п╧п╩я┐, п╟ п╫п╣ я─я√я┬п╣п╫п╫я▐ п╡п╩п╟я│п╫п╦п╨п╟**: п╤п╬п╢п╫п╬пЁп╬
-п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬пЁп╬ я─я√я┬п╣п╫п╫я▐ п©я─п╬ substitute-я│п╣я─п╡п╣я─ я┐ я─п╣п©п╬п╥п╦я┌п╬я─я√я≈ п╫п╣п╪п╟я■, я√ п╤п╬п╢п╣п╫ ADR п╧п╬пЁп╬
-п╫п╣ я└я√п╨я│я┐я■ (ADR 0004 п╥пЁп╟п╢я┐я■ substitutes п╩п╦я┬п╣ я▐п╨ п╨я─п╦я┌п╣я─я√п╧ UX).
+У `channels.lock.scm` сто╖ть рядок "no substitute server and no signing key are
+added here". Це **опис вм╕сту файлу, а не р╕шення власника**: жодного
+п╕дтвердженого р╕шення про substitute-сервер у репозитор╕╖ нема╓, ╕ жоден ADR його
+не ф╕ксу╓ (ADR 0004 згаду╓ substitutes лише як критер╕й UX).
 
-п÷п╦я┌п╟п╫п╫я▐ **п╡я√п╢п╨я─п╦я┌п╣**, я√ п╡п╦я─я√я┬я┐я■ п╧п╬пЁп╬ п╡п╩п╟я│п╫п╦п╨, п╟ п╫п╣ п╟пЁп╣п╫я┌:
+Питання **в╕дкрите**, ╕ вир╕шу╓ його власник, а не агент:
 
-1. я┤п╦ п©п╬я┌я─я√п╠п╣п╫ п╡п╩п╟я│п╫п╦п╧ substitute-я│п╣я─п╡п╣я─ я┐п╥п╟пЁп╟п╩я√ (GitHub Pages / Releases / R2);
-2. я┘я┌п╬ п╡п╬п╩п╬п╢я√я■ п©я─п╦п╡п╟я┌п╫п╦п╪ п╨п╩я▌я┤п╣п╪ п©я√п╢п©п╦я│я┐ я√ п╢п╣ п╡я√п╫ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐;
-3. я┤п╦ п╡п╨п╩п╟п╢п╟я■я┌я▄я│я▐ я─п╬п╥п╪я√я─ closure `wsm-tools` я┐ п╩я√п╪я√я┌п╦ я┘п╬я│я┌п╦п╫пЁя┐. п÷п╟п╨п╣я┌
-   п╥я√п╠я─п╟п╫п╬ 2026-11-28 (EET), `guix size` п©п╬п╨п╟п╥я┐я■ **452.3 MiB** п╢п╩я▐
-   `/gnu/store/vxhyad24yj0cp7c9xlfmd8b3yzf5c1k3-wsm-tools-0.1.0-rc6`; я├п╣
-   п╡п╦п╪я√я─я▌п╡п╟п╫п╫я▐ п╫п╣ я■ я─я√я┬п╣п╫п╫я▐п╪ п©я─п╬ п©я┐п╠п╩я√п╨п╟я├я√я▌.
+1. чи потр╕бен власний substitute-сервер узагал╕ (GitHub Pages / Releases / R2);
+2. хто волод╕╓ приватним ключем п╕дпису ╕ де в╕н збер╕га╓ться;
+3. чи вклада╓ться розм╕р closure `wsm-tools` у л╕м╕ти хостингу. Пакет
+   з╕брано 2026-11-28 (EET), `guix size` показу╓ **452.3 MiB** для
+   `/gnu/store/vxhyad24yj0cp7c9xlfmd8b3yzf5c1k3-wsm-tools-0.1.0-rc6`; це
+   вим╕рювання не ╓ р╕шенням про публ╕кац╕ю.
 
-п■п╬п╨п╦ п╫п╟ я├я√ я┌я─п╦ п©п╦я┌п╟п╫п╫я▐ п╫п╣п╪п╟я■ п╡я√п╢п©п╬п╡я√п╢я√, п╠я┐п╢я▄-я▐п╨п╦п╧ workflow п╢п╩я▐ substitutes п╠я┐п╢п╣
-п©п╣я─п╣п╢я┤п╟я│п╫п╦п╪.
+Доки на ц╕ три питання нема╓ в╕дпов╕д╕, будь-який workflow для substitutes буде
+передчасним.
 
-## п╘п╬ п©п╣я─п╣п╡я√я─я▐я■ CI п╢п╬ trust bootstrap
+## Що перев╕ря╓ CI до trust bootstrap
 
-п■п╬ п©п╬я▐п╡п╦ owner-signed introduction CI п╪п╬п╤п╣ п©п╣я─п╣п╡я√я─я▐я┌п╦ Scheme API/evaluation я│я┐п╪я√я│п╫я√я│я┌я▄ WSM source tree п╥ pinned Guix. п÷п╬я┌п╬я┤п╫п╦п╧ smoke-test п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ `-L .`, я┌п╬п╪я┐ module lookup я√п╢п╣ п╥ checkout я─п╣п©п╬п╥п╦я┌п╬я─я√я▌. п≥п╬пЁп╬ я┐я│п©я√я┘ п©п╬п╥п╫п╟я┤п╟я■я┌я▄я│я▐ я┌я√п╩я▄п╨п╦ я▐п╨ `WSM-SOURCE-MODULE-EVAL-OK`; я├п╣ **п╫п╣** channel import я√ п╫п╣ authentication.
+До появи owner-signed introduction CI може перев╕ряти Scheme API/evaluation сум╕сн╕сть WSM source tree з pinned Guix. Поточний smoke-test використову╓ `-L .`, тому module lookup ╕де з checkout репозитор╕ю. Його усп╕х познача╓ться т╕льки як `WSM-SOURCE-MODULE-EVAL-OK`; це **не** channel import ╕ не authentication.
 
-п÷я√я│п╩я▐ Phase B п©п╬я┌я─я√п╠п╫п╟ п╬п╨я─п╣п╪п╟ **п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╬п╡п╟п╫п╟** п©п╣я─п╣п╡я√я─п╨п╟ channel consumer: п╥п╟я└я√п╨я│я┐п╡п╟я┌п╦ owner-approved WSM commit я┐ H170 release lock, п╥п╟п©я┐я│я┌п╦я┌п╦ я│я┌п╟п╫п╢п╟я─я┌п╫п╦п╧ `guix time-machine` п╠п╣п╥ `-L .` я√ п╠п╣п╥ `--disable-authentication`, п╟ я┌п╬п╢я√ я√п╪п©п╬я─я┌я┐п╡п╟я┌п╦ я┌п╬п╧ я│п╟п╪п╦п╧ public module. п┤я≈ п╫п╣ п╪п╬п╤п╫п╟ п╡п╪п╦п╨п╟я┌п╦ я─п╟п╫я√я┬п╣ п©я√п╢п©п╦я│п╟п╫п╬пЁп╬ introduction я┌п╟ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬я≈ authorizations chain. п▓п╦п╪я√я─я▐п╫п╦п╧ п╡п╦я┴п╣ я┌п╣я│я┌ я√п╥ п╩п╬п╨п╟п╩я▄п╫п╦п╪ mirror я│п©я─п╟п╡п╢я√ п╥п╟п╡п╟п╫я┌п╟п╤я┐я■ WSM я▐п╨ channel, п╟п╩п╣ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■ owner chain, я┌п╬п╪я┐ п╫п╣ я■ я├п╦п╪ release gate.
+П╕сля Phase B потр╕бна окрема **автентиф╕кована** перев╕рка channel consumer: заф╕ксувати owner-approved WSM commit у H170 release lock, запустити стандартний `guix time-machine` без `-L .` ╕ без `--disable-authentication`, а тод╕ ╕мпортувати той самий public module. ╥╖ не можна вмикати ран╕ше п╕дписаного introduction та п╕дтверджено╖ authorizations chain. Вим╕ряний вище тест ╕з локальним mirror справд╕ завантажу╓ WSM як channel, але не перев╕ря╓ owner chain, тому не ╓ цим release gate.
 
 ## Release gates
 
-| п═я√п╡п╣п╫я▄ | п╘п╬ п╢п╬п╡п╬п╢п╦я┌я▄ | п╖п╬пЁп╬ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ |
+| Р╕вень | Що доводить | Чого не доводить |
 |---|---|---|
-| Channel metadata | Guix я─п╬п╥п©я√п╥п╫п╟я■ я│я┌я─я┐п╨я┌я┐я─я┐ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌ | Authentication п╟п╠п╬ package correctness |
-| Authentication | Commit chain п©п╬я┘п╬п╢п╦я┌я▄ п╡я√п╢ authorized key | Scheme evaluation/build |
-| Source-tree module evaluation (CI) | WSM Scheme module imports/evaluation я│я┐п╪я√я│п╫я√ п╥ pinned Guix API п©я√п╢ я┤п╟я│ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╥ checkout (`-L .`) | п≈п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ WSM я▐п╨ channel, authentication, closure п╟п╠п╬ runtime |
-| Authenticated channel consumer test | п÷я√я│п╩я▐ owner-signed bootstrap `guix time-machine` п╥п╟п╡п╟п╫я┌п╟п╤я┐я■ я┌п╬я┤п╫п╦п╧ WSM commit п╠п╣п╥ п╩п╬п╨п╟п╩я▄п╫п╬пЁп╬ `-L .` | Package/system build п╟п╠п╬ hardware runtime |
-| Package/system build | Derivations я√ closure п╥п╠п╦я─п╟я▌я┌я▄я│я▐ | Boot п╟п╠п╬ я└я√п╥п╦я┤п╫п╣ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ |
-| QEMU boot | п≈п╟пЁп╟п╩я▄п╫п╦п╧ boot path я┐ VM | п╓я√п╥п╦я┤п╫я┐ H170/GPU я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫я√я│я┌я▄ |
-| H170 functional test | п╒п╬я┤п╫п╟ я└я┐п╫п╨я├я√я▐ п©п╣я─п╣п╡я√я─п╣п╫п╟ п╫п╟ я├я√п╩я▄п╬п╡п╬п╪я┐ п÷п  | п├п╫я┬я√ п©я─п╦я│я┌я─п╬я≈/п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ |
+| Channel metadata | Guix розп╕зна╓ структуру репозитор╕ю | Authentication або package correctness |
+| Authentication | Commit chain походить в╕д authorized key | Scheme evaluation/build |
+| Source-tree module evaluation (CI) | WSM Scheme module imports/evaluation сум╕сн╕ з pinned Guix API п╕д час завантаження з checkout (`-L .`) | Завантаження WSM як channel, authentication, closure або runtime |
+| Authenticated channel consumer test | П╕сля owner-signed bootstrap `guix time-machine` завантажу╓ точний WSM commit без локального `-L .` | Package/system build або hardware runtime |
+| Package/system build | Derivations ╕ closure збираються | Boot або ф╕зичне обладнання |
+| QEMU boot | Загальний boot path у VM | Ф╕зичну H170/GPU функц╕ональн╕сть |
+| H170 functional test | Точна функц╕я перев╕рена на ц╕льовому ПК | ╤нш╕ пристро╖/конф╕гурац╕╖ |
 
-п■п╩я▐ п╨п╬п╤п╫п╬пЁп╬ gate п╥п╠п╣я─я√пЁп╟я┌п╦ commit SHA, Guix revision, п╨п╬п╪п╟п╫п╢я┐, exit code я┌п╟ п╟я─я┌п╣я└п╟п╨я┌п╦. `unknown` п╫я√п╨п╬п╩п╦ п╫п╣ п©п╣я─п╣я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╫п╟ `pass` п╩п╦я┬п╣ я┤п╣я─п╣п╥ я┐я│п©я√я┬п╫п╦п╧ build.
+Для кожного gate збер╕гати commit SHA, Guix revision, команду, exit code та артефакти. `unknown` н╕коли не перетворю╓ться на `pass` лише через усп╕шний build.
 
-## п⌡я√я├п╣п╫п╥я√п╧п╫п╟ п╪п╣п╤п╟
+## Л╕ценз╕йна межа
 
-пёя│я√ п╡п╩п╟я│п╫я√ Guix-п©п╟п╨п╣я┌п╦ WSM п╪п╟я▌я┌я▄ п©п╣я─п╣п╢п╟п╡п╟я┌п╦ я└п╟п╨я┌п╦я┤п╫я┐ п╩я√я├п╣п╫п╥я√я▌ я┤п╣я─п╣п╥ я│п©я√п╩я▄п╫п╦п╧ `wsm-license` (`LicenseRef-VOLNOSTI`, `file://LICENSE`); я├п╣ п©я─п╦п╠п╦я─п╟я■ п©п╬п©п╣я─п╣п╢п╫я▌ я┘п╦п╠п╫я┐ п╥п╟я▐п╡я┐ `GPL-3+` п╠п╣п╥ п╥п╪я√п╫п╦ я┌п╣п╨я│я┌я┐ п▓п·п⌡п╛п²п·п║п╒п├. п╕я√ п╪п╣я┌п╟п╢п╟п╫я√ я│п╟п╪я√ п©п╬ я│п╬п╠я√ п╫п╣ п╨п╩п╟я│п╦я└я√п╨я┐я▌я┌я▄ п╩я√я├п╣п╫п╥я√я▌ я▐п╨ OSI-approved/FSDG-compatible я√ п╫п╣ п╬п╥п╫п╟я┤п╟я▌я┌я▄ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬пЁп╬ upstream GNU Guix acceptance. п·п╨я─п╣п╪п╦п╧ merged policy #586 п╥п╟п╠п╬я─п╬п╫я▐я■ п╡п╨п╩я▌я┤п╣п╫п╫я▐ п╟п╠п╬ redistribution NVIDIA GP107 firmware я┐ Free я┤п╦ Compatibility channel/ISO п╢п╬ п©п╦я│я▄п╪п╬п╡п╬пЁп╬ owner/legal clearance п╢п╩я▐ exact distribution model.
+Ус╕ власн╕ Guix-пакети WSM мають передавати фактичну л╕ценз╕ю через сп╕льний `wsm-license` (`LicenseRef-VOLNOSTI`, `file://LICENSE`); це прибира╓ попередню хибну заяву `GPL-3+` без зм╕ни тексту ВОЛЬНОСТ╤. Ц╕ метадан╕ сам╕ по соб╕ не класиф╕кують л╕ценз╕ю як OSI-approved/FSDG-compatible ╕ не означають автоматичного upstream GNU Guix acceptance. Окремий merged policy #586 забороня╓ включення або redistribution NVIDIA GP107 firmware у Free чи Compatibility channel/ISO до письмового owner/legal clearance для exact distribution model.
 
-## п■п╤п╣я─п╣п╩п╟
+## Джерела
 
-- [GNU Guix Reference Manual Б─■ Channels](https://guix.gnu.org/manual/en/html_node/Channels.html)
+- [GNU Guix Reference Manual - Channels](https://guix.gnu.org/manual/en/html_node/Channels.html)
 - [Channel Authentication](https://guix.gnu.org/manual/en/html_node/Channel-Authentication.html)
 - [Specifying Channel Authorizations](https://guix.gnu.org/manual/en/html_node/Specifying-Channel-Authorizations.html)
 - [Invoking guix git authenticate](https://guix.gnu.org/manual/en/html_node/Invoking-guix-git-authenticate.html)

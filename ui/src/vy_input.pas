@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п▓п╡п╣п╢п╣п╫п╫я▐ п╡п╨п╟п╥я√п╡п╫п╦п╨п╟ п╥ /dev/input/event* (Linux, п╡я√я┘п╟ M1, #948).
+  Введення вказ╕вника з /dev/input/event* (Linux, в╕ха M1, #948).
 
-  п÷я√п╢я┌я─п╦п╪п╟п╫п╬ п╡я√п╢п╫п╬я│п╫я√ п©я─п╦я│я┌я─п╬я≈ (п╪п╦я┬п╟) п╧ п╟п╠я│п╬п╩я▌я┌п╫я√ (п©п╩п╟п╫я┬п╣я┌ QEMU usb-tablet).
-  п÷п╬п╢я√я≈ п╡я√п╢п╢п╟я▌я┌я▄я│я▐ п╡ п©я√п╨я│п╣п╩я▐я┘ п╣п╨я─п╟п╫п╟; п╨п╫п╬п©п╨п╟ = BTN_LEFT п╟п╠п╬ BTN_TOUCH.
-  п²п╟ я√п╫я┬п╦я┘ я│п╦я│я┌п╣п╪п╟я┘ OpenInput п©п╬п╡п╣я─я┌п╟я■ 0 п©я─п╦я│я┌я─п╬я≈п╡.
+  П╕дтримано в╕дносн╕ пристро╖ (миша) й абсолютн╕ (планшет QEMU usb-tablet).
+  Под╕╖ в╕ддаються в п╕кселях екрана; кнопка = BTN_LEFT або BTN_TOUCH.
+  На ╕нших системах OpenInput поверта╓ 0 пристро╖в.
 }
 unit vy_input;
 
@@ -14,9 +14,9 @@ interface
 
 type
   TInEvent = record
-    Kind: LongInt;   { 0 я─я┐я┘, 1 п╨п╫п╬п©п╨п╟ п╫п╟я┌п╦я│п╫я┐я┌п╟, 2 п╡я√п╢п©я┐я┴п╣п╫п╟, 3 п╨п╩п╟п╡я√я┬п╟, 5 п©я─п╟п╡п╟ п╨п╫п╬п©п╨п╟ п╫п╟я┌п╦я│п╫я┐я┌п╟ }
+    Kind: LongInt;   { 0 рух, 1 кнопка натиснута, 2 в╕дпущена, 3 клав╕ша, 5 права кнопка натиснута }
     X, Y: LongInt;
-    Key, Mods: LongInt;   { п╢п╩я▐ Kind = 3, я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╦ п╥ vy_events }
+    Key, Mods: LongInt;   { для Kind = 3, ╕дентиф╕катори з vy_events }
   end;
 
   TInput = record
@@ -27,37 +27,37 @@ type
     PX, PY: LongInt;
     MinX, MaxX, MinY, MaxY: LongInt;
     W, H: LongInt;
-    Mods: LongInt;   { п╫п╟я┌п╦я│п╫я┐я┌я√ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╦: 1 shift, 2 ctrl, 4 alt, 8 super }
-    ModifierDown: array[0..31] of Byte; { п╪п╟я│п╨п╟ п╡п╬я│я▄п╪п╦ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─я√п╡ п╬п╨я─п╣п╪п╬ п╢п╩я▐ п╨п╬п╤п╫п╬пЁп╬ fd }
-    DiscardUntilSync: array[0..31] of Boolean; { SYN_DROPPED: я√пЁп╫п╬я─я┐п╡п╟я┌п╦ п╢п╬ SYN_REPORT }
-    HeldDevice: LongInt; { fd, п╥ я▐п╨п╬пЁп╬ п╫п╟п╢я√п╧я┬п╩п╟ п╨п╩п╟п╡я√я┬п╟ HeldKey }
-    SuperUsed: Boolean;   { п©п╬п╨п╦ я┌я─п╦п╪п╟п╩п╦ Super, п╫п╟я┌п╦я│п╫я┐п╩п╦ я┴п╣ я┴п╬я│я▄: я│п╟п╪ Super я┌п╬п╢я√ п╫п╣ я│п©я─п╟я├я▄п╬п╡я┐я■ }
-    HeldKey: LongInt;     { п╨п╩п╟п╡я√я┬п╟, я┴п╬ п╥п╟я─п╟п╥ п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐ (п╬я│я┌п╟п╫п╫я▐ п╫п╟я┌п╦я│п╫я┐я┌п╟ п╥ я┌п╦я┘, я┴п╬ п©п╬п╡я┌п╬я─я▌я▌я┌я▄я│я▐), п╟п╠п╬ 0 }
-    HeldCode: LongInt;    { я≈я≈ п╨п╬п╢ Linux }
-    HeldSince: Int64;     { п╪п╬п╪п╣п╫я┌ п╫п╟я┌п╦я│п╨п╟п╫п╫я▐, п╪я│ }
-    HeldSent: LongInt;    { я│п╨я√п╩я▄п╨п╦ п©п╬п╡я┌п╬я─я√п╡ я┐п╤п╣ п╡я√п╢п╢п╟п╫п╬ }
-    RemX, RemY: LongInt;  { п╥п╟п╩п╦я┬п╬п╨ п╡я√п╢ п╢я─п╬п╠п╬п╡п╬я≈ я┬п╡п╦п╢п╨п╬я│я┌я√ п╡п╨п╟п╥я√п╡п╫п╦п╨п╟ }
-    ChordUsed: Boolean;   { п©п╬п╨п╦ я┌я─п╦п╪п╟п╩п╦ Alt+Shift, п╫п╟я┌п╦я│п╫я┐п╩п╦ я┴п╣ я┴п╬я│я▄: п©п╣я─п╣п╪п╦п╨п╟п╫п╫я▐ я─п╬п╥п╨п╩п╟п╢п╨п╦ п╫п╣ я│п©я─п╟я├я▄п╬п╡я┐я■ }
+    Mods: LongInt;   { натиснут╕ модиф╕катори: 1 shift, 2 ctrl, 4 alt, 8 super }
+    ModifierDown: array[0..31] of Byte; { маска восьми модиф╕катор╕в окремо для кожного fd }
+    DiscardUntilSync: array[0..31] of Boolean; { SYN_DROPPED: ╕гнорувати до SYN_REPORT }
+    HeldDevice: LongInt; { fd, з якого над╕йшла клав╕ша HeldKey }
+    SuperUsed: Boolean;   { поки тримали Super, натиснули ще щось: сам Super тод╕ не спрацьову╓ }
+    HeldKey: LongInt;     { клав╕ша, що зараз повторю╓ться (остання натиснута з тих, що повторюються), або 0 }
+    HeldCode: LongInt;    { ╖╖ код Linux }
+    HeldSince: Int64;     { момент натискання, мс }
+    HeldSent: LongInt;    { ск╕льки повтор╕в уже в╕ддано }
+    RemX, RemY: LongInt;  { залишок в╕д дробово╖ швидкост╕ вказ╕вника }
+    ChordUsed: Boolean;   { поки тримали Alt+Shift, натиснули ще щось: перемикання розкладки не спрацьову╓ }
   end;
 
-{ п п╬п╢ п╨п╩п╟п╡я√я┬я√ Linux (linux/input-event-codes.h) я┐ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ vy_events;
-  0, я▐п╨я┴п╬ п╨п╩п╟п╡я√я┬п╟ п╫п╣ п©я√п╢я┌я─п╦п╪п╟п╫п╟. п°п╬п╢п╦я└я√п╨п╟я┌п╬я─п╦ я│я▌п╢п╦ п╫п╣ п©п╬я┌я─п╟п©п╩я▐я▌я┌я▄. }
+{ Код клав╕ш╕ Linux (linux/input-event-codes.h) у ╕дентиф╕катор vy_events;
+  0, якщо клав╕ша не п╕дтримана. Модиф╕катори сюди не потрапляють. }
 function LinuxKeyToKey(Code: LongInt): LongInt;
-{ п°п╬п╢п╦я└я√п╨п╟я┌п╬я─ п╥п╟ п╨п╬п╢п╬п╪ Linux (shift/ctrl/alt, п╩я√п╡я√ п╧ п©я─п╟п╡я√) п╟п╠п╬ 0. }
+{ Модиф╕катор за кодом Linux (shift/ctrl/alt, л╕в╕ й прав╕) або 0. }
 function LinuxModifier(Code: LongInt): LongInt;
-{ п≈п╪я√п╫я▌я■ modifier п╢п╩я▐ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ fd; п©п╬п╡п╣я─я┌п╟я■ п╟пЁя─п╣пЁп╬п╡п╟п╫я√ п╠я√я┌п╦ I.Mods. }
+{ Зм╕ню╓ modifier для конкретного fd; поверта╓ агрегован╕ б╕ти I.Mods. }
 function LinuxModifierUpdate(var I: TInput; Device, Code: LongInt; Pressed: Boolean): LongInt;
-{ п≈п╟п╪я√п╫я▌я■ п©п╬п╡п╫я┐ modifier-п╪п╟я│п╨я┐ п╬п╢п╫п╬пЁп╬ fd (п╥п╫я√п╪п╬п╨ EVIOCGKEY п╟п╠п╬ resync). }
+{ Зам╕ню╓ повну modifier-маску одного fd (зн╕мок EVIOCGKEY або resync). }
 function LinuxModifierSetDevice(var I: TInput; Device: LongInt; Mask: Byte): LongInt;
-{ п÷я√я│п╩я▐ п╡я┌я─п╟я┌п╦ я√я│я┌п╬я─я√я≈ п©я─п╦пЁп╩я┐я┬я┐я■ я│п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢я√я≈ п╡я│я√я┘ п╟п╨я┌п╦п╡п╫п╦я┘ chord. }
+{ П╕сля втрати ╕стор╕╖ приглушу╓ синтетичн╕ д╕╖ вс╕х активних chord. }
 procedure LinuxModifierHistoryLost(var I: TInput);
-{ п÷п╬п╡п╣я─я┌п╟я■ kSuper п╟п╠п╬ kLayout п╩п╦я┬п╣ п╫п╟ п╥п╟п╡п╣я─я┬п╟п╩я▄п╫п╬п╪я┐ п╡я√п╢п©я┐я│п╨п╟п╫п╫я√ п╡я√п╢п©п╬п╡я√п╢п╫п╬пЁп╬ chord. }
+{ Поверта╓ kSuper або kLayout лише на завершальному в╕дпусканн╕ в╕дпов╕дного chord. }
 function LinuxModifierReleaseKey(ModsBefore, ModsAfter, Code: LongInt;
   SuperUsed, ChordUsed: Boolean): LongInt;
 
-{ п÷п╬п╡п╣я─я┌п╟я■ п╨я√п╩я▄п╨я√я│я┌я▄ п╡я√п╢п╨я─п╦я┌п╦я┘ п©я─п╦я│я┌я─п╬я≈п╡. }
+{ Поверта╓ к╕льк╕сть в╕дкритих пристро╖в. }
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
-{ п╖п╦я┌п╟я■ п╡я│п╣, я┴п╬ п╫п╟п╨п╬п©п╦я┤п╦п╩п╬я│я▄. п÷п╬п╡п╣я─я┌п╟я■ п╨я√п╩я▄п╨я√я│я┌я▄ п©п╬п╢я√п╧ я┐ Ev. }
+{ Чита╓ все, що накопичилось. Поверта╓ к╕льк╕сть под╕й у Ev. }
 function PollInput(var I: TInput; var Ev: array of TInEvent): LongInt;
 procedure CloseInput(var I: TInput);
 
@@ -70,9 +70,9 @@ uses
 
 function LinuxKeyToKey(Code: LongInt): LongInt;
 const
-  Row1 = 'qwertyuiop';   { п╨п╬п╢п╦ 16..25 }
-  Row2 = 'asdfghjkl';    { п╨п╬п╢п╦ 30..38 }
-  Row3 = 'zxcvbnm';      { п╨п╬п╢п╦ 44..50 }
+  Row1 = 'qwertyuiop';   { коди 16..25 }
+  Row2 = 'asdfghjkl';    { коди 30..38 }
+  Row3 = 'zxcvbnm';      { коди 44..50 }
 begin
   Result := 0;
   case Code of
@@ -110,7 +110,7 @@ begin
     109: Result := 263;   { PgDn }
     110: Result := 265;   { Ins }
     111: Result := 264;   { Del }
-    125, 126: Result := 290;   { Super (Meta), б╚п╡п╦я┬п╫я▐б╩ }
+    125, 126: Result := 290;   { Super (Meta), вишня }
   end;
 end;
 
@@ -203,9 +203,9 @@ begin
   Result := 0;
   if (LinuxModifier(Code) = 8) and ((ModsBefore and 8) <> 0) and
      ((ModsAfter and 8) = 0) and (not SuperUsed) then
-    Exit(290);  { kSuper: п╩п╦я┬п╣ п╨п╬п╩п╦ п╡я√п╢п©я┐я┴п╣п╫п╬ п╬я│я┌п╟п╫п╫я√п╧ п╩я√п╡п╦п╧/п©я─п╟п╡п╦п╧ Super }
+    Exit(290);  { kSuper: лише коли в╕дпущено останн╕й л╕вий/правий Super }
   if ((ModsBefore and 5) = 5) and ((ModsAfter and 5) <> 5) and (not ChordUsed) then
-    Exit(291);  { kLayout: Alt+Shift я│п©я─п╟п╡п╢я√ п©п╣я─п╣я│я┌п╟п╡ п╠я┐я┌п╦ п╫п╟я┌п╦я│п╫я┐я┌п╦п╪ }
+    Exit(291);  { kLayout: Alt+Shift справд╕ перестав бути натиснутим }
 end;
 
 {$IFDEF LINUX}
@@ -293,8 +293,8 @@ begin
     Fd := fpOpen('/dev/input/event' + IntToStr(K), O_RDONLY or O_NONBLOCK);
     if Fd < 0 then
       Continue;
-    { п╣п╨я│п╨п╩я▌п╥п╦п╡п╫п╣ п╡п╬п╩п╬п╢я√п╫п╫я▐: п╫п╟я┌п╦я│п╫п╣п╫п╫я▐ п╫п╣ п╪п╟я▌я┌я▄ п©п╬я┌я─п╟п©п╩я▐я┌п╦ я┴п╣ п╧ я┐ п╨п╬п╫я│п╬п╩я▄ п╡я┘п╬п╢я┐
-      (getty п╫п╟ tty1 п╡я√п╢п╩я┐п╫я▌п╡п╟п╡ п╠п╦ я≈я┘ п╫п╟ п╣п╨я─п╟п╫ п©п╬п╡п╣я─я┘ п╫п╟я┬п╬пЁп╬ п╨п╟п╢я─я┐) }
+    { ексклюзивне волод╕ння: натиснення не мають потрапляти ще й у консоль входу
+      (getty на tty1 в╕длунював би ╖х на екран поверх нашого кадру) }
     fpIoctl(Fd, EVIOCGRAB, Pointer(PtrUInt(1)));
     I.Fds[I.N] := Fd;
     I.DiscardUntilSync[I.N] := False;
@@ -398,7 +398,7 @@ begin
             begin
               if Buf[K].Code = 0 then
               begin
-                { я┬п╡п╦п╢п╨я√я│я┌я▄ п╡п╨п╟п╥я√п╡п╫п╦п╨п╟: п╪п╫п╬п╤п╦п╪п╬ п╫п╟ Num/Den, п╢я─я√п╠ п©п╣я─п╣п╫п╬я│п╦п╪п╬ п╡ п╫п╟я│я┌я┐п©п╫я┐ п©п╬п╢я√я▌ }
+                { швидк╕сть вказ╕вника: множимо на Num/Den, др╕б переносимо в наступну под╕ю }
                 Delta := Buf[K].Value * PtrNumTab[PtrSel] + I.RemX;
                 I.PX := I.PX + Delta div PtrDenTab[PtrSel];
                 I.RemX := Delta mod PtrDenTab[PtrSel];
@@ -434,15 +434,15 @@ begin
             end
             else if Buf[K].Code = BTN_RIGHT then
             begin
-              { п©я─п╟п╡п╟ п╨п╫п╬п©п╨п╟: п╫п╟я┌п╦я│п╨п╟п╫п╫я▐ п╡я√п╢п╨я─п╦п╡п╟я■ п╥п╬я─я▌ (п©п╬п╢я√я▐ 5), п╡я√п╢п©я┐я│п╨п╟п╫п╫я▐ я├п╣ п╥п╡п╦я┤п╟п╧п╫п╣ б╚п╡я√п╢п©я┐я┴п╣п╫п╬б╩ }
+              { права кнопка: натискання в╕дкрива╓ зорю (под╕я 5), в╕дпускання це звичайне в╕дпущено }
               if Moved then begin Emit(0); Moved := False; end;
               if Buf[K].Value = 1 then Emit(5)
               else if Buf[K].Value = 0 then Emit(2);
             end
             else if LinuxModifier(Buf[K].Code) <> 0 then
             begin
-              { п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─: п©п╟п╪'я▐я┌п╟я■п╪п╬ я│я┌п╟п╫, п©п╬п╢я√я■я▌ п╫п╣ п╡я√п╢п╢п╟я■п╪п╬; я│п╟п╪ Super (я▐п╨ п╨п╩п╟п╡я√я┬п╟
-                б╚п÷я┐я│п╨б╩ я┐ Windows) я│п©я─п╟я├я▄п╬п╡я┐я■ п©я─п╦ п╡я√п╢п©я┐я│п╨п╟п╫п╫я√, я▐п╨я┴п╬ п╥ п╫п╦п╪ п╫я√я┤п╬пЁп╬ п╫п╣ п╫п╟я┌п╦я│п╨п╟п╩п╦ }
+              { модиф╕катор: пам'ята╓мо стан, под╕╓ю не в╕дда╓мо; сам Super (як клав╕ша
+                Пуск у Windows) спрацьову╓ при в╕дпусканн╕, якщо з ним н╕чого не натискали }
               if Buf[K].Value = 0 then
               begin
                 ModsBefore := I.Mods;
@@ -457,9 +457,9 @@ begin
             end
             else if Buf[K].Value = 0 then
             begin
-              if (D = I.HeldDevice) and (Buf[K].Code = I.HeldCode) then begin I.HeldKey := 0; I.HeldDevice := -1; end;       { п╡я√п╢п©я┐я│я┌п╦п╩п╦ п╨п╩п╟п╡я√я┬я┐, я┴п╬ п©п╬п╡я┌п╬я─я▌п╡п╟п╩п╟я│я▄ }
+              if (D = I.HeldDevice) and (Buf[K].Code = I.HeldCode) then begin I.HeldKey := 0; I.HeldDevice := -1; end;       { в╕дпустили клав╕шу, що повторювалась }
             end
-            else if Buf[K].Value = 1 then   { 2 я├п╣ п╟п╡я┌п╬п©п╬п╡я┌п╬я─ я▐п╢я─п╟: п©п╬п╡я┌п╬я─я▌я■п╪п╬ я│п╟п╪я√, п╥п╟ п©п╟я─п╟п╠п╬п╩п╬я▌ }
+            else if Buf[K].Value = 1 then   { 2 це автоповтор ядра: повторю╓мо сам╕, за параболою }
               if LinuxKeyToKey(Buf[K].Code) <> 0 then
               begin
                 if Moved then begin Emit(0); Moved := False; end;
@@ -488,7 +488,7 @@ begin
       if Moved then
         Emit(0);
     until Cnt < SizeOf(Buf);
-  { п╟п╡я┌п╬п©п╬п╡я┌п╬я─ п╥п╟ п©п╟я─п╟п╠п╬п╩п╬я▌: я│п╨я√п╩я▄п╨п╦ п©п╬п╡я┌п╬я─я√п╡ п╫п╟п╩п╣п╤п╦я┌я▄ п╫п╟ я├п╣п╧ п╪п╬п╪п╣п╫я┌ }
+  { автоповтор за параболою: ск╕льки повтор╕в належить на цей момент }
   if I.HeldKey <> 0 then
   begin
     ModsBefore := RepeatCount(LongInt(GetTickCount64 - QWord(I.HeldSince)));

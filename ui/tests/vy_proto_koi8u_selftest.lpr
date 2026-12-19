@@ -93,9 +93,9 @@ var
 begin
   SetKeep(Dest);
   Status := WireUtf8ToKoi8U(@Source[0], Length(Source), Dest);
-  Check(Name + ': п╡я√п╢я┘п╦п╩п╣п╫п╬ я▐п╨ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ UTF-8',
+  Check(Name + ': в╕дхилено як некоректний UTF-8',
     Status = kupsInvalidUtf8);
-  Check(Name + ': п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ п╥п╪я√п╫п╣п╫п╣', IsKeep(Dest));
+  Check(Name + ': призначення не зм╕нене', IsKeep(Dest));
 end;
 
 procedure CheckNotRepresentable(const Name: string;
@@ -106,9 +106,9 @@ var
 begin
   SetKeep(Dest);
   Status := WireUtf8ToKoi8U(@Source[0], Length(Source), Dest);
-  Check(Name + ': п╬п╨я─п╣п╪п╟ п╡я√п╢п╪п╬п╡п╟ KOI8-U',
+  Check(Name + ': окрема в╕дмова KOI8-U',
     Status = kupsNotRepresentable);
-  Check(Name + ': п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ п╥п╪я√п╫п╣п╫п╣', IsKeep(Dest));
+  Check(Name + ': призначення не зм╕нене', IsKeep(Dest));
 end;
 
 procedure TestAllBytes;
@@ -123,33 +123,33 @@ begin
 
   Wire := '';
   Ok := Koi8UToWireUtf8(@Source[0], Length(Source), Wire) = kupsOk;
-  Check('я┐я│я√ 256 п╥п╫п╟я┤п╣п╫я▄ KOI8-U п©п╣я─п╣я┌п╡п╬я─я▌я▌я┌я▄я│я▐ я┐ UTF-8', Ok);
+  Check('ус╕ 256 значень KOI8-U перетворюються у UTF-8', Ok);
   if not Ok then
     Exit;
 
-  Check('wire-п╠я┐я└п╣я─ п╫п╣ п╪п╟я■ п©я─п╦я┘п╬п╡п╟п╫п╬я≈ codepage metadata',
+  Check('wire-буфер не ма╓ приховано╖ codepage metadata',
     StringCodePage(Wire) = CP_NONE);
 
   Restored := '';
   Ok := WireUtf8ToKoi8U(PByte(@Wire[1]), Length(Wire), Restored) = kupsOk;
-  Check('п©п╬п╡п╫п╦п╧ UTF-8 п©п╬я┌я√п╨ п©п╬п╡п╣я─я┌п╟я■я┌я▄я│я▐ п╢п╬ KOI8-U я┤п╣я─п╣п╥ FPC RTL', Ok);
+  Check('повний UTF-8 пот╕к поверта╓ться до KOI8-U через FPC RTL', Ok);
   if Ok then
   begin
-    Check('п╢п╬п╡п╤п╦п╫п╟ п╡я√п╢п╫п╬п╡п╩п╣п╫п╬пЁп╬ KOI8-U п╢п╬я─я√п╡п╫я▌я■ 256',
+    Check('довжина в╕дновленого KOI8-U дор╕вню╓ 256',
       Length(Restored) = Length(Source));
     Same := Length(Restored) = Length(Source);
     if Same then
       for I := 0 to 255 do
         if Ord(Restored[I + 1]) <> Source[I] then
           Same := False;
-    Check('п╡я√п╢п╫п╬п╡п╩п╣п╫я√ п╥п╫п╟я┤п╣п╫п╫я▐ п╡я│я√я┘ 256 п╠п╟п╧я┌я√п╡ п╥п╠я√пЁп╟я▌я┌я▄я│я▐ п╥ п╢п╤п╣я─п╣п╩п╬п╪',
+    Check('в╕дновлен╕ значення вс╕х 256 байт╕в зб╕гаються з джерелом',
       Same);
     if Length(Restored) > 0 then
-      Check('п╠п╟п╧я┌ NUL п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ п╡ я│п╣я─п╣п╢п╦п╫я√ п©п╬п╡п╫п╬пЁп╬ п╫п╟п╠п╬я─я┐',
+      Check('байт NUL збер╕га╓ться в середин╕ повного набору',
         Ord(Restored[1]) = 0)
     else
-      Check('п╠п╟п╧я┌ NUL п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ п╡ я│п╣я─п╣п╢п╦п╫я√ п©п╬п╡п╫п╬пЁп╬ п╫п╟п╠п╬я─я┐', False);
-    Check('я─п╣п╥я┐п╩я▄я┌п╟я┌ KOI8-U я┌п╟п╨п╬п╤ п╪п╟я■ я▐п╡п╫я┐ RawByteString п╪п╣п╤я┐',
+      Check('байт NUL збер╕га╓ться в середин╕ повного набору', False);
+    Check('результат KOI8-U також ма╓ явну RawByteString межу',
       StringCodePage(Restored) = CP_NONE);
   end;
 end;
@@ -165,7 +165,7 @@ begin
   Source[2] := $B4;
   Wire := '';
   Ok := Koi8UToWireUtf8(@Source[0], Length(Source), Wire) = kupsOk;
-  Check('п╠п╟п╧я┌ NUL я┐я│п╣я─п╣п╢п╦п╫я√ KOI8-U п╥я─я√п╥я┐ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', Ok);
+  Check('байт NUL усередин╕ KOI8-U зр╕зу прийма╓ться', Ok);
   if not Ok then
     Exit;
 
@@ -178,7 +178,7 @@ begin
       Ok := (Ord(Restored[1]) = $A4) and (Ord(Restored[2]) = 0) and
         (Ord(Restored[3]) = $B4);
   end;
-  Check('п╡п╫я┐я┌я─я√я┬п╫я√п╧ NUL п╫п╣ п╬п╠я─я√п╥п╟я■ UTF-8 wire п╟п╠п╬ KOI8-U я─п╣п╥я┐п╩я▄я┌п╟я┌', Ok);
+  Check('внутр╕шн╕й NUL не обр╕за╓ UTF-8 wire або KOI8-U результат', Ok);
 end;
 
 procedure TestAscii;
@@ -199,30 +199,30 @@ begin
       if Ord(Wire[I + 1]) <> I then
         Ok := False;
   end;
-  Check('п╫п╦п╤п╫я▐ п©п╬п╩п╬п╡п╦п╫п╟ KOI8-U п©я─п╬я┘п╬п╢п╦я┌я▄ я▐п╨ ASCII identity', Ok);
+  Check('нижня половина KOI8-U проходить як ASCII identity', Ok);
 end;
 
 procedure TestUkrainianVectors;
 begin
   { RFC 2319 Ukrainian letters, expected UTF-8 encodings of their Unicode
     scalar values. The values come from the standard FPC KOI8-U mapping. }
-  CheckForwardVector('KOI8-U A4 -> я■', $A4, $D1, $94, 2);
-  CheckForwardVector('KOI8-U A6 -> я√', $A6, $D1, $96, 2);
-  CheckForwardVector('KOI8-U A7 -> я≈', $A7, $D1, $97, 2);
-  CheckForwardVector('KOI8-U AD -> р▒', $AD, $D2, $91, 2);
-  CheckForwardVector('KOI8-U B4 -> п└', $B4, $D0, $84, 2);
-  CheckForwardVector('KOI8-U B6 -> п├', $B6, $D0, $86, 2);
-  CheckForwardVector('KOI8-U B7 -> п┤', $B7, $D0, $87, 2);
-  CheckForwardVector('KOI8-U BD -> р░', $BD, $D2, $90, 2);
+  CheckForwardVector('KOI8-U A4 -> ╓', $A4, $D1, $94, 2);
+  CheckForwardVector('KOI8-U A6 -> ╕', $A6, $D1, $96, 2);
+  CheckForwardVector('KOI8-U A7 -> ╖', $A7, $D1, $97, 2);
+  CheckForwardVector('KOI8-U AD -> ╜', $AD, $D2, $91, 2);
+  CheckForwardVector('KOI8-U B4 -> ╢', $B4, $D0, $84, 2);
+  CheckForwardVector('KOI8-U B6 -> ╤', $B6, $D0, $86, 2);
+  CheckForwardVector('KOI8-U B7 -> ╥', $B7, $D0, $87, 2);
+  CheckForwardVector('KOI8-U BD -> ╫', $BD, $D2, $90, 2);
 
-  CheckReverseVector('UTF-8 я■ -> KOI8-U A4', $D1, $94, 2, $A4);
-  CheckReverseVector('UTF-8 я√ -> KOI8-U A6', $D1, $96, 2, $A6);
-  CheckReverseVector('UTF-8 я≈ -> KOI8-U A7', $D1, $97, 2, $A7);
-  CheckReverseVector('UTF-8 р▒ -> KOI8-U AD', $D2, $91, 2, $AD);
-  CheckReverseVector('UTF-8 п└ -> KOI8-U B4', $D0, $84, 2, $B4);
-  CheckReverseVector('UTF-8 п├ -> KOI8-U B6', $D0, $86, 2, $B6);
-  CheckReverseVector('UTF-8 п┤ -> KOI8-U B7', $D0, $87, 2, $B7);
-  CheckReverseVector('UTF-8 р░ -> KOI8-U BD', $D2, $90, 2, $BD);
+  CheckReverseVector('UTF-8 ╓ -> KOI8-U A4', $D1, $94, 2, $A4);
+  CheckReverseVector('UTF-8 ╕ -> KOI8-U A6', $D1, $96, 2, $A6);
+  CheckReverseVector('UTF-8 ╖ -> KOI8-U A7', $D1, $97, 2, $A7);
+  CheckReverseVector('UTF-8 ╜ -> KOI8-U AD', $D2, $91, 2, $AD);
+  CheckReverseVector('UTF-8 ╢ -> KOI8-U B4', $D0, $84, 2, $B4);
+  CheckReverseVector('UTF-8 ╤ -> KOI8-U B6', $D0, $86, 2, $B6);
+  CheckReverseVector('UTF-8 ╥ -> KOI8-U B7', $D0, $87, 2, $B7);
+  CheckReverseVector('UTF-8 ╫ -> KOI8-U BD', $D2, $90, 2, $BD);
 end;
 
 procedure TestInvalidUtf8;
@@ -241,8 +241,8 @@ end;
 
 procedure TestNotRepresentable;
 begin
-  CheckNotRepresentable('я■п╡я─п╬ U+20AC', [$E2, $82, $AC]);
-  CheckNotRepresentable('я┐я│п╪я√я┬п╨п╟ U+1F600', [$F0, $9F, $98, $80]);
+  CheckNotRepresentable('╓вро U+20AC', [$E2, $82, $AC]);
+  CheckNotRepresentable('усм╕шка U+1F600', [$F0, $9F, $98, $80]);
 end;
 
 procedure TestEmptyAndArguments;
@@ -252,32 +252,32 @@ var
 begin
   SetKeep(Dest);
   Status := Koi8UToWireUtf8(nil, 0, Dest);
-  Check('п©п╬я─п╬п╤п╫я√п╧ KOI8-U п╥я─я√п╥ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', Status = kupsOk);
-  Check('п©п╬я─п╬п╤п╫я√п╧ UTF-8 я─п╣п╥я┐п╩я▄я┌п╟я┌ п╪п╟я■ п╫я┐п╩я▄п╬п╡я┐ п╢п╬п╡п╤п╦п╫я┐', Length(Dest) = 0);
+  Check('порожн╕й KOI8-U зр╕з прийма╓ться', Status = kupsOk);
+  Check('порожн╕й UTF-8 результат ма╓ нульову довжину', Length(Dest) = 0);
 
   SetKeep(Dest);
   Status := WireUtf8ToKoi8U(nil, 0, Dest);
-  Check('п©п╬я─п╬п╤п╫я√п╧ UTF-8 п╥я─я√п╥ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', Status = kupsOk);
-  Check('п©п╬я─п╬п╤п╫я√п╧ KOI8-U я─п╣п╥я┐п╩я▄я┌п╟я┌ п╪п╟я■ п╫я┐п╩я▄п╬п╡я┐ п╢п╬п╡п╤п╦п╫я┐', Length(Dest) = 0);
+  Check('порожн╕й UTF-8 зр╕з прийма╓ться', Status = kupsOk);
+  Check('порожн╕й KOI8-U результат ма╓ нульову довжину', Length(Dest) = 0);
 
   SetKeep(Dest);
   Status := Koi8UToWireUtf8(nil, 1, Dest);
-  Check('nil п╥ п╫п╣п╫я┐п╩я▄п╬п╡п╬я▌ п╢п╬п╡п╤п╦п╫п╬я▌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('nil з ненульовою довжиною в╕дхиля╓ться',
     Status = kupsInvalidArgument);
-  Check('п©п╬п╪п╦п╩п╨п╬п╡п╦п╧ п╟я─пЁя┐п╪п╣п╫я┌ п╫п╣ п╥п╪я√п╫я▌я■ Dest', IsKeep(Dest));
+  Check('помилковий аргумент не зм╕ню╓ Dest', IsKeep(Dest));
 
   Status := Koi8UToWireUtf8(nil, -1, Dest);
-  Check('п╡я√п╢Б─≥я■п╪п╫п╟ п╢п╬п╡п╤п╦п╫п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Status = kupsInvalidArgument);
-  Check('п╡я√п╢Б─≥я■п╪п╫п╟ п╢п╬п╡п╤п╦п╫п╟ п╫п╣ п╥п╪я√п╫я▌я■ Dest', IsKeep(Dest));
+  Check('в╕д'╓мна довжина в╕дхиля╓ться', Status = kupsInvalidArgument);
+  Check('в╕д'╓мна довжина не зм╕ню╓ Dest', IsKeep(Dest));
 
   Status := WireUtf8ToKoi8U(nil, 1, Dest);
-  Check('nil UTF-8 п╥ п╫п╣п╫я┐п╩я▄п╬п╡п╬я▌ п╢п╬п╡п╤п╦п╫п╬я▌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('nil UTF-8 з ненульовою довжиною в╕дхиля╓ться',
     Status = kupsInvalidArgument);
-  Check('п©п╬п╪п╦п╩п╨п╬п╡п╦п╧ UTF-8 п╟я─пЁя┐п╪п╣п╫я┌ п╫п╣ п╥п╪я√п╫я▌я■ Dest', IsKeep(Dest));
+  Check('помилковий UTF-8 аргумент не зм╕ню╓ Dest', IsKeep(Dest));
 end;
 
 begin
-  WriteLn('vy_proto_koi8u: я│п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟');
+  WriteLn('vy_proto_koi8u: самоперев╕рка');
   TestAscii;
   TestUkrainianVectors;
   TestEmbeddedNul;
@@ -286,7 +286,7 @@ begin
   TestNotRepresentable;
   TestEmptyAndArguments;
   WriteLn;
-  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, '; п©п╬п╪п╦п╩п╬п╨: ', Failures);
+  WriteLn('Перев╕рок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('VY_PROTO_KOI8U_SELFTEST_OK');

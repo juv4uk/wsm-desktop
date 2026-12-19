@@ -13,8 +13,8 @@ uses
 
 const
   UsKeys = 'qwertyuiopasdfghjklzxcvbnm';
-  UkLowerByPhysicalKey = '–π—Ü—É–∫–µ–Ω–≥—à—â–∑—Ñ—ñ–≤–∞–ø—Ä–æ–ª–¥—è—á—Å–º–∏—Ç—å';
-  UkUpperByPhysicalKey = '–ô–¶–£–ö–ï–ù–ì–®–©–ó–§–Ü–í–ê–ü–†–û–õ–î–Ø–ß–°–ú–ò–¢–¨';
+  UkLowerByPhysicalKey = ' √’À≈Œ«€›⁄∆¶◊¡–“œÃƒ—ﬁ”Õ…‘ÿ';
+  UkUpperByPhysicalKey = 'Í„ıÎÂÓÁ˚˝˙Ê∂˜·ÚÔÏ‰Ò˛ÛÌÈÙ¯';
   LinuxLetterCodes: array[0..25] of LongInt = (
     16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
     30, 31, 32, 33, 34, 35, 36, 37, 38,
@@ -247,7 +247,7 @@ begin
   ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, Input.ChordUsed);
   Check('Alt+Shift used by a normal key does not toggle layout', ActionKey = 0);
 
-  FillChar(Input, SizeOf(Input), 0); { –ø–æ–ø–µ—Ä–µ–¥–Ω—ñ–π —Å—Ü–µ–Ω–∞—Ä—ñ–π –ª–∏—à–∏–≤ Shift —É—Ç—Ä–∏–º–∞–Ω–∏–º –Ω–∞ –ø—Ä–∏—Å—Ç—Ä–æ—ó 0 }
+  FillChar(Input, SizeOf(Input), 0); { –œ–≈“≈ƒŒ¶  ”√≈Œ¡“¶  Ã…€…◊ Shift ’‘“…Õ¡Œ…Õ Œ¡ –“…”‘“œß 0 }
   Check('unknown Linux modifier code leaves all device masks unchanged',
     (LinuxModifierUpdate(Input, 0, 999, True) = Input.Mods) and
     (Input.ModifierDown[0] = 0) and (Input.ModifierDown[1] = 0));
@@ -317,13 +317,13 @@ begin
   RunB := ReplayKeyboardSession(WordB, PairB, PunctuationB, FullB, LowerB, UpperB,
     CaretAfterBackspaceB, CaretB, FrameB);
 
-  Check('UKR physical keys produce —É–∫—Ä–∞—ó–Ω—Å—å–∫–∞', RunA and (WordA = '—É–∫—Ä–∞—ó–Ω—Å—å–∫–∞'));
-  Check('UTF-8 Left/Backspace removes whole —ó and leaves the caret at byte boundary 0',
-    RunA and (PairA = '–∞') and (CaretAfterBackspaceA = 0));
-  Check('Right moves the caret over the remaining two-byte –∞ to byte end 2',
+  Check('UKR physical keys produce ’À“¡ßŒ”ÿÀ¡', RunA and (WordA = '’À“¡ßŒ”ÿÀ¡'));
+  Check('UTF-8 Left/Backspace removes whole ß and leaves the caret at byte boundary 0',
+    RunA and (PairA = '¡') and (CaretAfterBackspaceA = 0));
+  Check('Right moves the caret over the remaining two-byte ¡ to byte end 2',
     RunA and (CaretA = 2));
-  Check('Shift and UKR punctuation produce –á apostrophe dot comma',
-    RunA and (PunctuationA = '–á''.,'));
+  Check('Shift and UKR punctuation produce ∑ apostrophe dot comma',
+    RunA and (PunctuationA = '∑''.,'));
   Check('60-byte field rejects another two-byte character without mutation',
     RunA and (Length(FullA) = 60) and (FullA = StringOfChar('x', 60)));
   Check('all 26 physical letter keys produce the full Ukrainian lowercase row set',

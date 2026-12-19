@@ -1,24 +1,24 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п║п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ п╞п■п═п·п▓п·п┤ я─п╣п╟п╩я√п╥п╟я├я√я≈ я┬п╟я─я┐ vy_os (K3, #1326).
+  Самоперев╕рка ЯДРОВО╥ реал╕зац╕╖ шару vy_os (K3, #1326).
 
-  п²п╟п╡я√я┴п╬ п╬п╨я─п╣п╪п╦п╧ я┌п╣я│я┌. vy_os_selftest п©п╣я─п╣п╡я√я─я▐я■ vy_os я√п╥ я┘п╬я│я┌п╬п╡п╬я▌
-  я─п╣п╟п╩я√п╥п╟я├я√я■я▌. п░п╩п╣ п╡ я▐п╢я─я√ (-dWSM_KERNEL) п©я─п╟я├я▌я■ vy_os_kernel Б─■ я√п╫я┬п╦п╧
-  п╨п╬п╢, я√ п╢п╬я│я√ п╧п╬пЁп╬ п╫п╣ п©п╣я─п╣п╡я√я─я▐п╡ п╫я√я┘я┌п╬. п≥п╬пЁп╬ я─я▐п╢п╨п╬п╡я√ п╧ я┤п╦я│п╩п╬п╡я√ я└я┐п╫п╨я├я√я≈
-  п╫п╣ п╥п╟п╩п╣п╤п╟я┌я▄ п╡я√п╢ п©п╩п╟я┌я└п╬я─п╪п╦, я┌п╬п╪я┐ я≈я┘ п╪п╬п╤п╫п╟ п©я─п╬пЁп╫п╟я┌п╦ п≈п▓п≤п╖п░п≥п²п≤п° FPC п╫п╟
-  я┘п╬я│я┌я√, п╠п╣п╥ QEMU.
+  Нав╕що окремий тест. vy_os_selftest перев╕ря╓ vy_os ╕з хостовою
+  реал╕зац╕╓ю. Але в ядр╕ (-dWSM_KERNEL) працю╓ vy_os_kernel - ╕нший
+  код, ╕ дос╕ його не перев╕ряв н╕хто. Його рядков╕ й числов╕ функц╕╖
+  не залежать в╕д платформи, тому ╖х можна прогнати ЗВИЧАЙНИМ FPC на
+  хост╕, без QEMU.
 
-  п╘п╬ я┌я┐я┌ п╥п╟п╨я─я√п©п╩п╣п╫п╬:
+  Що тут закр╕плено:
 
-    - IntToStr п╫п╟ п╪п╣п╤п╟я┘: 0, -1, High(LongInt);
-    - IntToStr64 п╫п╟ Low(Int64) Б─■ я┌п╟п╪, п╢п╣ п╫п╟я≈п╡п╫п╣ п╥п╟п©п╣я─п╣я┤п╣п╫п╫я▐ п╩п╟п╪п╟я■я┌я▄я│я▐;
-    - Trim п╫п╣ я┤я√п©п╟я■ я│п╣я─п╣п╢п╦п╫я┐;
-    - я─п╣пЁя√я│я┌я─ п╥п╪я√п╫я▌я■ п╩п╦я┬п╣ ASCII: п╨п╦я─п╦п╩п╦я├я▐ п╪я┐я│п╦я┌я▄ п╩п╦я┬п╦я┌п╦я│я▄ я▐п╨ я■;
-    - Format: %d, %s, %%, я√ п╫п╣п╡я√п╢п╬п╪п╦п╧ я│п©п╣я├п╦я└я√п╨п╟я┌п╬я─ п╫п╣ п╡п╟п╩п╦я┌я▄;
-    - StrToIntDef я─п╬п╥я┐п╪я√я■ $ я√ 0x, п╟ я│п╪я√я┌я┌я▐ п╢п╟я■ Def;
-    - ClockNow п╠п╣п╥ я┘я┐п╨п╟ Б─■ False я√ п╫я┐п╩я√, п╥ я┘я┐п╨п╬п╪ Б─■ п©я√п╢я│я┌п╟п╡п╩п╣п╫я√ я┤п╦я│п╩п╟;
-    - я└п╟п╧п╩п╬п╡я√ п╬п©п╣я─п╟я├я√я≈ п╡ я▐п╢я─я√ п╨п╟п╤я┐я┌я▄ osNotSupported, п╟ п╫п╣ б╚п╡я│п╣ пЁп╟я─п╟п╥п╢б╩;
-    - GetEnv я┐ я▐п╢я─я√ Б─■ п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨, я√ я├п╣ п╫п╣ п©п╬п╪п╦п╩п╨п╟.
+    - IntToStr на межах: 0, -1, High(LongInt);
+    - IntToStr64 на Low(Int64) - там, де на╖вне заперечення лама╓ться;
+    - Trim не ч╕па╓ середину;
+    - рег╕стр зм╕ню╓ лише ASCII: кирилиця мусить лишитись як ╓;
+    - Format: %d, %s, %%, ╕ нев╕домий специф╕катор не валить;
+    - StrToIntDef розум╕╓ $ ╕ 0x, а см╕ття да╓ Def;
+    - ClockNow без хука - False ╕ нул╕, з хуком - п╕дставлен╕ числа;
+    - файлов╕ операц╕╖ в ядр╕ кажуть osNotSupported, а не все гаразд;
+    - GetEnv у ядр╕ - порожн╕й рядок, ╕ це не помилка.
 }
 
 program vy_os_kernel_selftest;
@@ -26,9 +26,9 @@ program vy_os_kernel_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
-  { cwstring: п╠п╣п╥ п╫я▄п╬пЁп╬ я─я▐п╢п╨п╬п╡я√ п╩я√я┌п╣я─п╟п╩п╦ я│я┌п╟я▌я┌я▄ UnicodeString, п╟ я┬п╟я─
-    п©п╬п╡п╣я─я┌п╟я■ AnsiString Б─■ я√ п©п╬я─я√п╡п╫я▐п╫п╫я▐ б╚п÷я─п╦п╡я√я┌б╩ = б╚п÷я─п╦п╡я√я┌б╩ я┘п╦п╠п╫п╣, я┘п╬я┤
-    п╠п╟п╧я┌п╦ я┌я√ я│п╟п╪я√. п║п╟п╪п╣ я┌п╟п╨ п©п╟п╢п╟п╩п╦ я┌я─п╦ п©п╣я─п╣п╡я√я─п╨п╦ п╫п╟ п╨п╦я─п╦п╩п╦я├я√. }
+  { cwstring: без нього рядков╕ л╕терали стають UnicodeString, а шар
+    поверта╓ AnsiString - ╕ пор╕вняння Прив╕т = Прив╕т хибне, хоч
+    байти т╕ сам╕. Саме так падали три перев╕рки на кирилиц╕. }
   {$ifdef unix}cwstring,{$endif}
   vy_os_types, vy_os_kernel;
 
@@ -61,11 +61,11 @@ var
 begin
   Failures := 0;
 
-  { 1. п╖п╦я│п╩п╟. }
+  { 1. Числа. }
   Check(ImplIntToStr(0) = '0', 'IntToStr(0)');
   Check(ImplIntToStr(-1) = '-1', 'IntToStr(-1)');
   Check(ImplIntToStr(12345) = '12345', 'IntToStr(12345)');
-  { LongInt я┐ FPC Б─■ 32-п╠я√я┌п╫п╦п╧ п╫п╟п╡я√я┌я▄ п╫п╟ x86_64, я┌п╬п╪я┐ п╪п╣п╤п╟ я│п╟п╪п╣ я┌п╟п╨п╟. }
+  { LongInt у FPC - 32-б╕тний нав╕ть на x86_64, тому межа саме така. }
   Check(ImplIntToStr(High(LongInt)) = '2147483647',
         'IntToStr(High(LongInt))');
   Check(ImplIntToStr(Low(LongInt)) = '-2147483648',
@@ -73,86 +73,86 @@ begin
 
   Check(ImplIntToStr64(0) = '0', 'IntToStr64(0)');
   Check(ImplIntToStr64(Low(Int64)) = '-9223372036854775808',
-        'IntToStr64(Low(Int64)) Б─■ п╫п╟я≈п╡п╫п╣ -Value я┌я┐я┌ п©п╣я─п╣п©п╬п╡п╫я▌я■я┌я▄я│я▐');
+        'IntToStr64(Low(Int64)) - на╖вне -Value тут переповню╓ться');
   Check(ImplIntToStr64(High(Int64)) = '9223372036854775807',
         'IntToStr64(High(Int64))');
 
   { 2. Trim. }
-  Check(ImplTrim('  abc  ') = 'abc', 'Trim п╥п╫я√п╪п╟я■ п╥ п╬п╠п╬я┘ п╠п╬п╨я√п╡');
-  Check(ImplTrim('a b') = 'a b', 'Trim п╫п╣ я┤я√п©п╟я■ я│п╣я─п╣п╢п╦п╫я┐');
-  Check(ImplTrim('') = '', 'Trim п©п╬я─п╬п╤п╫я▄п╬пЁп╬');
-  Check(ImplTrim('   ') = '', 'Trim я│п╟п╪п╦я┘ п©я─п╬п╠я√п╩я√п╡');
+  Check(ImplTrim('  abc  ') = 'abc', 'Trim зн╕ма╓ з обох бок╕в');
+  Check(ImplTrim('a b') = 'a b', 'Trim не ч╕па╓ середину');
+  Check(ImplTrim('') = '', 'Trim порожнього');
+  Check(ImplTrim('   ') = '', 'Trim самих проб╕л╕в');
   Check(ImplTrimLeft('  ab  ') = 'ab  ', 'TrimLeft');
   Check(ImplTrimRight('  ab  ') = '  ab', 'TrimRight');
 
-  { 3. п═п╣пЁя√я│я┌я─: п╩п╦я┬п╣ ASCII. }
+  { 3. Рег╕стр: лише ASCII. }
   Check(ImplLowerCase('AbC') = 'abc', 'LowerCase ASCII');
   Check(ImplUpperCase('AbC') = 'ABC', 'UpperCase ASCII');
-  Check(ImplLowerCase('п÷я─п╦п╡я√я┌') = 'п÷я─п╦п╡я√я┌', 'LowerCase п╫п╣ я┤я√п©п╟я■ п╨п╦я─п╦п╩п╦я├я▌');
-  Check(ImplUpperCase('п÷я─п╦п╡я√я┌') = 'п÷я─п╦п╡я√я┌', 'UpperCase п╫п╣ я┤я√п©п╟я■ п╨п╦я─п╦п╩п╦я├я▌');
+  Check(ImplLowerCase('Прив╕т') = 'Прив╕т', 'LowerCase не ч╕па╓ кирилицю');
+  Check(ImplUpperCase('Прив╕т') = 'Прив╕т', 'UpperCase не ч╕па╓ кирилицю');
 
   { 4. Format. }
   Check(ImplFormat('%d', [42]) = '42', 'Format %d');
   Check(ImplFormat('%s', ['ok']) = 'ok', 'Format %s');
   Check(ImplFormat('%%', []) = '%', 'Format %%');
-  Check(ImplFormat('a%db%sc', [1, 'x']) = 'a1bxc', 'Format п╥п╪я√я┬п╟п╫п╦п╧');
-  Check(ImplFormat('п╠п╣п╥ я│п©п╣я├п╦я└я√п╨п╟я┌п╬я─я√п╡', []) = 'п╠п╣п╥ я│п©п╣я├п╦я└я√п╨п╟я┌п╬я─я√п╡',
-        'Format п╠п╣п╥ п╟я─пЁя┐п╪п╣п╫я┌я√п╡');
+  Check(ImplFormat('a%db%sc', [1, 'x']) = 'a1bxc', 'Format зм╕шаний');
+  Check(ImplFormat('без специф╕катор╕в', []) = 'без специф╕катор╕в',
+        'Format без аргумент╕в');
 
   { 5. StrToIntDef. }
-  Check(ImplStrToIntDef('42', -1) = 42, 'StrToIntDef п╢п╣я│я▐я┌п╨п╬п╡п╣');
-  Check(ImplStrToIntDef('-7', 0) = -7, 'StrToIntDef п╡я√п╢''я■п╪п╫п╣');
+  Check(ImplStrToIntDef('42', -1) = 42, 'StrToIntDef десяткове');
+  Check(ImplStrToIntDef('-7', 0) = -7, 'StrToIntDef в╕д''╓мне');
   Check(ImplStrToIntDef('$FF', 0) = 255, 'StrToIntDef $FF');
   Check(ImplStrToIntDef('0x10', 0) = 16, 'StrToIntDef 0x10');
-  Check(ImplStrToIntDef('я│п╪я√я┌я┌я▐', 99) = 99, 'StrToIntDef я│п╪я√я┌я┌я▐ п╢п╟я■ Def');
-  Check(ImplStrToIntDef('', 5) = 5, 'StrToIntDef п©п╬я─п╬п╤п╫я▄п╬пЁп╬ п╢п╟я■ Def');
+  Check(ImplStrToIntDef('см╕ття', 99) = 99, 'StrToIntDef см╕ття да╓ Def');
+  Check(ImplStrToIntDef('', 5) = 5, 'StrToIntDef порожнього да╓ Def');
 
   { 6. IntToHex. }
   Check(ImplIntToHex(255, 2) = 'FF', 'IntToHex(255,2)');
-  Check(ImplIntToHex(255, 4) = '00FF', 'IntToHex п╢п╬п©п╬п╡п╫я▌я■ п╫я┐п╩я▐п╪п╦');
+  Check(ImplIntToHex(255, 4) = '00FF', 'IntToHex доповню╓ нулями');
   Check(ImplIntToHex(0, 1) = '0', 'IntToHex(0,1)');
 
-  { 7. п⌠п╬п╢п╦п╫п╫п╦п╨: п╠п╣п╥ я┘я┐п╨п╟ Б─■ False я√ п╫я┐п╩я√. }
+  { 7. Годинник: без хука - False ╕ нул╕. }
   ImplSetClockHook(nil);
-  Check(not ImplClockNow(Y, Mo, D, H, Mi, S), 'п╠п╣п╥ я┘я┐п╨п╟ ClockNow = False');
+  Check(not ImplClockNow(Y, Mo, D, H, Mi, S), 'без хука ClockNow = False');
   Check((Y = 0) and (Mo = 0) and (D = 0) and (H = 0) and (Mi = 0) and (S = 0),
-        'п╠п╣п╥ я┘я┐п╨п╟ п╡я│я√ п©п╬п╩я▐ п╫я┐п╩я√');
+        'без хука вс╕ поля нул╕');
 
-  { 8. п⌠п╬п╢п╦п╫п╫п╦п╨: п╥ я┘я┐п╨п╬п╪ Б─■ п©я√п╢я│я┌п╟п╡п╩п╣п╫я√ я┤п╦я│п╩п╟. }
+  { 8. Годинник: з хуком - п╕дставлен╕ числа. }
   ImplSetClockHook(@HookOk);
-  Check(ImplClockNow(Y, Mo, D, H, Mi, S), 'п╥ я┘я┐п╨п╬п╪ ClockNow = True');
+  Check(ImplClockNow(Y, Mo, D, H, Mi, S), 'з хуком ClockNow = True');
   Check((Y = 2026) and (Mo = 12) and (D = 16) and (H = 9) and (Mi = 41) and (S = 7),
-        'п╥ я┘я┐п╨п╬п╪ п©п╬п╩я▐ п©я√п╢я│я┌п╟п╡п╩п╣п╫я√');
+        'з хуком поля п╕дставлен╕');
 
-  { 9. п⌠п╬п╢п╦п╫п╫п╦п╨: я┘я┐п╨ п╪п╬п╤п╣ п╡я√п╢п╪п╬п╡п╦я┌п╦. }
+  { 9. Годинник: хук може в╕дмовити. }
   ImplSetClockHook(@HookFail);
-  Check(not ImplClockNow(Y, Mo, D, H, Mi, S), 'я┘я┐п╨ п╡я√п╢п╪п╬п╡п╦п╡ Б─■ False');
+  Check(not ImplClockNow(Y, Mo, D, H, Mi, S), 'хук в╕дмовив - False');
 
-  { 10. п╓п╟п╧п╩п╦ п╡ я▐п╢я─я√ Б─■ я┤п╣я│п╫п╣ б╚п╫п╣ п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐б╩. }
+  { 10. Файли в ядр╕ - чесне не п╕дтриму╓ться. }
   ImplSetClockHook(nil);
   Check(ImplFileExists('/etc/passwd') = osNotSupported,
-        'FileExists я┐ я▐п╢я─я√ = osNotSupported, п╟ п╫п╣ osOk');
-  Check(ImplDirExists('/') = osNotSupported, 'DirExists я┐ я▐п╢я─я√ = osNotSupported');
-  Check(ImplDeleteFile('/tmp/x') = osNotSupported, 'DeleteFile я┐ я▐п╢я─я√ = osNotSupported');
-  Check(ImplForceDirs('/tmp/x') = osNotSupported, 'ForceDirs я┐ я▐п╢я─я√ = osNotSupported');
+        'FileExists у ядр╕ = osNotSupported, а не osOk');
+  Check(ImplDirExists('/') = osNotSupported, 'DirExists у ядр╕ = osNotSupported');
+  Check(ImplDeleteFile('/tmp/x') = osNotSupported, 'DeleteFile у ядр╕ = osNotSupported');
+  Check(ImplForceDirs('/tmp/x') = osNotSupported, 'ForceDirs у ядр╕ = osNotSupported');
 
-  { 11. п·я┌п╬я┤п╣п╫п╫я▐ п╡ я▐п╢я─я√ п╫п╣п╪п╟я■. }
-  Check(ImplGetEnv('PATH') = '', 'GetEnv я┐ я▐п╢я─я√ п©п╬я─п╬п╤п╫я√п╧');
-  Check(ImplGetEnv('') = '', 'GetEnv п©п╬я─п╬п╤п╫я▄п╬пЁп╬ я√п╪п╣п╫я√');
+  { 11. Оточення в ядр╕ нема╓. }
+  Check(ImplGetEnv('PATH') = '', 'GetEnv у ядр╕ порожн╕й');
+  Check(ImplGetEnv('') = '', 'GetEnv порожнього ╕мен╕');
 
-  { 12. п╗п╩я▐я┘п╦ Б─■ я┤п╦я│я┌я√, п╠п╣п╥ я└п╟п╧п╩п╬п╡п╬я≈ я│п╦я│я┌п╣п╪п╦. }
+  { 12. Шляхи - чист╕, без файлово╖ системи. }
   Check(ImplExtractFileName('/a/b/c.txt') = 'c.txt', 'ExtractFileName');
-  Check(ImplExtractFileName('c.txt') = 'c.txt', 'ExtractFileName п╠п╣п╥ я┌п╣п╨п╦');
+  Check(ImplExtractFileName('c.txt') = 'c.txt', 'ExtractFileName без теки');
   Check(ImplExtractFileDir('/a/b/c.txt') = '/a/b', 'ExtractFileDir');
-  Check(ImplIncludeTrailingPathDelimiter('/a/b') = '/a/b/', 'TrailingDelimiter п╢п╬п╢п╟я■');
-  Check(ImplIncludeTrailingPathDelimiter('/a/b/') = '/a/b/', 'TrailingDelimiter п╫п╣ п©п╬п╢п╡п╬я▌я■');
-  Check(ImplIncludeTrailingPathDelimiter('') = '', 'TrailingDelimiter п©п╬я─п╬п╤п╫я▄п╬пЁп╬');
+  Check(ImplIncludeTrailingPathDelimiter('/a/b') = '/a/b/', 'TrailingDelimiter дода╓');
+  Check(ImplIncludeTrailingPathDelimiter('/a/b/') = '/a/b/', 'TrailingDelimiter не подвою╓');
+  Check(ImplIncludeTrailingPathDelimiter('') = '', 'TrailingDelimiter порожнього');
 
   if Failures = 0 then
-    WriteLn('PASS: я▐п╢я─п╬п╡п╟ я─п╣п╟п╩я√п╥п╟я├я√я▐ я┬п╟я─я┐ vy_os Б─■ п╨п╬п╫я┌я─п╟п╨я┌ п╡п╦п╨п╬п╫п╟п╫п╬')
+    WriteLn('PASS: ядрова реал╕зац╕я шару vy_os - контракт виконано')
   else
   begin
-    WriteLn('vy_os_kernel selftest: ', Failures, ' п╥п╠п╬я≈п╡');
+    WriteLn('vy_os_kernel selftest: ', Failures, ' збо╖в');
     Halt(1);
   end;
 end.

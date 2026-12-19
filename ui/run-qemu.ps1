@@ -1,23 +1,23 @@
-О╩©# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+?# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# п≈п╟п©я┐я│п╨ б╚п▓п╦я┬п╫я√б╩ п╡ QEMU п╫п╟ Windows.
+# Запуск "Вишн╕" в QEMU на Windows.
 #
-#   powershell -File ui\run-qemu.ps1                  # п╡п╩п╟я│п╫п╣ я▐п╢я─п╬ (kernel\run-qemu.ps1)
-#   powershell -File ui\run-qemu.ps1 -FullScreen      # я┌п╣ я│п╟п╪п╣ п╫п╟ п╡п╣я│я▄ п╣п╨я─п╟п╫
-#   powershell -File ui\run-qemu.ps1 -Update          # я│п╡я√п╤п╦п╧ п╬п╠я─п╟п╥ я▐п╢я─п╟ п╥ CI
+#   powershell -File ui\run-qemu.ps1                  # власне ядро (kernel\run-qemu.ps1)
+#   powershell -File ui\run-qemu.ps1 -FullScreen      # те саме на весь екран
+#   powershell -File ui\run-qemu.ps1 -Update          # св╕жий образ ядра з CI
 #
-# п≈ -Image п╥п╟п©я┐я│п╨п╟я■я┌я▄я│я▐ я│я┌п╟я─п╦п╧ п╬п╠я─п╟п╥ п╫п╟ Guix (я│п©п╟п╢п╬п╨, ui/README.md):
+# З -Image запуска╓ться старий образ на Guix (спадок, ui/README.md):
 #
 #   powershell -File ui\run-qemu.ps1 -Image D:\vm\vyshnia.qcow2
-#   powershell -File ui\run-qemu.ps1 -Software        # п╠п╣п╥ whpx (п©я─п╬пЁя─п╟п╪п╫п╟ п╣п╪я┐п╩я▐я├я√я▐)
-#   powershell -File ui\run-qemu.ps1 -Persist         # п╥п╠п╣я─я√пЁп╟я┌п╦ п╥п╪я√п╫п╦ п╡ я│п╟п╪п╬п╪я┐ п╬п╠я─п╟п╥я√
-#   powershell -File ui\run-qemu.ps1 -Size 1280x800  # я√п╫я┬п╦п╧ я─п╬п╥п╪я√я─ п╣п╨я─п╟п╫п╟ пЁп╬я│я┌я▐ (п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ 960x540)
+#   powershell -File ui\run-qemu.ps1 -Software        # без whpx (програмна емуляц╕я)
+#   powershell -File ui\run-qemu.ps1 -Persist         # збер╕гати зм╕ни в самому образ╕
+#   powershell -File ui\run-qemu.ps1 -Size 1280x800  # ╕нший розм╕р екрана гостя (за замовчуванням 960x540)
 #
-# QEMU п╠п╣я─я┐я┌я▄ п╥ PATH п╟п╠п╬ п╥ C:\Program Files\qemu. п·п╠я─п╟п╥ п╥п╠п╦я─п╟я■я┌я▄я│я▐ Guix
-# (п╢п╦п╡. ui/README.md) п╟п╠п╬ п╠п╣я─п╣я┌я▄я│я▐ п╥ я┤п╣я─п╫п╣я┌п╨п╦ я─п╣п╩я√п╥я┐. п▓я√п╨п╫п╬ п╥п╟п╨я─п╦п╡п╟я■я┌я▄я│я▐ я┘я─п╣я│я┌п╦п╨п╬п╪.
+# QEMU беруть з PATH або з C:\Program Files\qemu. Образ збира╓ться Guix
+# (див. ui/README.md) або береться з чернетки рел╕зу. В╕кно закрива╓ться хрестиком.
 #
-# п≈п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ п╥п╟п©я┐я│п╨ я√п╢п╣ п╡ я─п╣п╤п╦п╪я√ -snapshot: я┐я│п╣, я┴п╬ я│п╦я│я┌п╣п╪п╟ п╥п╟п©п╦я┬п╣ п╫п╟ п╢п╦я│п╨, п╥п╫п╦п╨п╟я■
-# п©я─п╦ п╥п╟п╨я─п╦я┌я┌я√ п╡я√п╨п╫п╟, п╟ я└п╟п╧п╩ п╬п╠я─п╟п╥я┐ (я√ п╧п╬пЁп╬ .sha256) п╩п╦я┬п╟я■я┌я▄я│я▐ п╫п╣п╥п╪я√п╫п╫п╦п╪.
+# За замовчуванням запуск ╕де в режим╕ -snapshot: усе, що система запише на диск, зника╓
+# при закритт╕ в╕кна, а файл образу (╕ його .sha256) лиша╓ться незм╕нним.
 
 param(
     [string]$Image = '',
@@ -32,7 +32,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if (-not $Image) {
-    # п║п╦я│я┌п╣п╪п╟ я┌п╣п©п╣я─ я├п╣ п╡п╩п╟я│п╫п╣ я▐п╢я─п╬; п╥п╡п╦я┤п╫п╦п╧ я┬п╩я▐я┘ п╡п╣п╢п╣ п╢п╬ п╫я▄п╬пЁп╬.
+    # Система тепер це власне ядро; звичний шлях веде до нього.
     $kernelArgs = @{ Resolution = $Size; FullScreen = $FullScreen; Update = $Update }
     if ($Qemu) { $kernelArgs.Qemu = $Qemu }
     & (Join-Path $PSScriptRoot '..\kernel\run-qemu.ps1') @kernelArgs
@@ -44,30 +44,30 @@ if (-not $Qemu) {
     if ($cmd) { $Qemu = $cmd.Source } else { $Qemu = 'C:\Program Files\qemu\qemu-system-x86_64.exe' }
 }
 if (-not (Test-Path $Qemu)) {
-    Write-Error "QEMU п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬: $Qemu. п▓я│я┌п╟п╫п╬п╡я√я┌я▄: winget install SoftwareFreedomConservancy.QEMU"
+    Write-Error "QEMU не знайдено: $Qemu. Встанов╕ть: winget install SoftwareFreedomConservancy.QEMU"
 }
 if (-not (Test-Path $Image)) {
-    Write-Error "п·п╠я─п╟п╥ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬: $Image. п■п╦п╡. ui\README.md, я▐п╨ п╧п╬пЁп╬ п╥я√п╠я─п╟я┌п╦."
+    Write-Error "Образ не знайдено: $Image. Див. ui\README.md, як його з╕брати."
 }
 
 $accel = if ($Software) { 'tcg' } else { 'whpx' }
 Write-Host "QEMU: $Qemu"
-Write-Host "п·п╠я─п╟п╥: $Image"
-Write-Host "п÷я─п╦я│п╨п╬я─п╣п╫п╫я▐: $accel"
-$mode = if ($Persist) { 'п╥п╪я√п╫п╦ п╥п╠п╣я─я√пЁп╟я▌я┌я▄я│я▐ п╡ п╬п╠я─п╟п╥я√' } else { 'п╥п╪я√п╫п╦ п╥п╫п╦п╨п╫я┐я┌я▄ п©я─п╦ п╥п╟п╨я─п╦я┌я┌я√ (-snapshot)' }
-Write-Host "п═п╣п╤п╦п╪: $mode"
+Write-Host "Образ: $Image"
+Write-Host "Прискорення: $accel"
+$mode = if ($Persist) { 'зм╕ни збер╕гаються в образ╕' } else { 'зм╕ни зникнуть при закритт╕ (-snapshot)' }
+Write-Host "Режим: $mode"
 $extra = @()
 if ($Size -notmatch '^(\d{3,4})x(\d{3,4})$') {
-    Write-Error "п═п╬п╥п╪я√я─ п╣п╨я─п╟п╫п╟ п╥п╟п╢п╟я▌я┌я▄ я▐п╨ п╗п≤п═п≤п²п░xп▓п≤п║п·п╒п░, п╫п╟п©я─п╦п╨п╩п╟п╢ 960x540: $Size"
+    Write-Error "Розм╕р екрана задають як ШИРИНАxВИСОТА, наприклад 960x540: $Size"
 }
 $xres = $Matches[1]
 $yres = $Matches[2]
-Write-Host "п∙п╨я─п╟п╫ пЁп╬я│я┌я▐: ${xres}x${yres} (п╠п╣п╥ п╪п╟я│я┬я┌п╟п╠я┐п╡п╟п╫п╫я▐ п╡я√п╨п╫п╟)"
+Write-Host "Екран гостя: ${xres}x${yres} (без масштабування в╕кна)"
 if (-not $Persist) { $extra += '-snapshot' }
 
-# usb-tablet п╢п╟я■ п╟п╠я│п╬п╩я▌я┌п╫я√ п╨п╬п╬я─п╢п╦п╫п╟я┌п╦: п╪п╦я┬я┐ п╥п╟я┘п╬п©п╩я▌п╡п╟я┌п╦ п╫п╣ п©п╬я┌я─я√п╠п╫п╬.
-# п∙п╨я─п╟п╫ пЁп╬я│я┌я▐ п╥п╟п╢п╟п╫п╬ п©я─я▐п╪п╬ (EDID п╡я√п╢п╣п╬п╨п╟я─я┌п╦), п╟ п╡я√п╨п╫п╬ п╫п╣ я─п╬п╥я┌я▐пЁя┐я■я┌я▄я│я▐: я√п╫п╟п╨я┬п╣ QEMU п╪п╟я│я┬я┌п╟п╠я┐я■
-# п╨п╟я─я┌п╦п╫п╨я┐ п╫п╣ п╡ я├я√п╩п╣ я┤п╦я│п╩п╬ я─п╟п╥я√п╡ я√ п╡п╬п╫п╟ я│п©п╬я┌п╡п╬я─я▌я■я┌я▄я│я▐.
+# usb-tablet да╓ абсолютн╕ координати: мишу захоплювати не потр╕бно.
+# Екран гостя задано прямо (EDID в╕деокарти), а в╕кно не розтягу╓ться: ╕накше QEMU масштабу╓
+# картинку не в ц╕ле число раз╕в ╕ вона спотворю╓ться.
 & $Qemu -accel $accel -machine q35 -m 1024 -smp 2 -vga none `
     -device "VGA,xres=$xres,yres=$yres" `
     -device qemu-xhci -device usb-tablet `

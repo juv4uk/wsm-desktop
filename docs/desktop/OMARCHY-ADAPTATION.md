@@ -1,235 +1,235 @@
-# п░п╢п╟п©я┌п╟я├я√я▐ п©я─п╟п╨я┌п╦п╨ Omarchy п╢п╩я▐ WSM Desktop
+# Адаптац╕я практик Omarchy для WSM Desktop
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- п║я┌п╟я┌я┐я│: п╢п╬я│п╩я√п╢п╤п╣п╫п╫я▐ п╥п╟п╡п╣я─я┬п╣п╫п╬ п╫п╟ я─я√п╡п╫я√ upstream/source audit; runtime/build validation п╫п╣ п╡п╦п╨п╬п╫п╟п╫п╬.
+- Статус: досл╕дження завершено на р╕вн╕ upstream/source audit; runtime/build validation не виконано.
 - Issue: [#530](https://github.com/juv4uk/wsm-desktop/issues/530).
-- п■п╟я┌п╟ п©п╣я─п╣п╡я√я─п╨п╦: 2026-11-27.
+- Дата перев╕рки: 2026-11-27.
 - Omarchy source snapshot: [`omacom/omarchy` commit `c56cbe9235d9eea93d4963283effca5b980e40ef`](https://github.com/omacom/omarchy/commit/c56cbe9235d9eea93d4963283effca5b980e40ef).
-- Guix source snapshot: [`guix-mirror/guix` commit `4e5195be20d9b124df8a8bb69213412236e4668e`](https://github.com/guix-mirror/guix/commit/4e5195be20d9b124df8a8bb69213412236e4668e), я┌п╬п╧ я│п╟п╪п╦п╧ commit, я┴п╬ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╦п╧ я┐ `channels.lock.scm`.
+- Guix source snapshot: [`guix-mirror/guix` commit `4e5195be20d9b124df8a8bb69213412236e4668e`](https://github.com/guix-mirror/guix/commit/4e5195be20d9b124df8a8bb69213412236e4668e), той самий commit, що заф╕ксований у `channels.lock.scm`.
 
-## 1. п▓п╦я│п╫п╬п╡п╬п╨
+## 1. Висновок
 
-**п²п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦ Omarchy я▐п╨ desktop stack. п÷п╣я─п╣п╫п╣я│я┌п╦ я≈я≈ п©я─п╬п╢я┐п╨я┌п╬п╡я√ п©я─п╦п╫я├п╦п©п╦ я┌п╟ п╡п╦п╠я─п╟п╫я√ UX-п©я─п╟п╨я┌п╦п╨п╦ п╫п╟ п╡п╤п╣ п╬п╠я─п╟п╫п╦п╧ KDE Plasma 6.**
+**Не переносити Omarchy як desktop stack. Перенести ╖╖ продуктов╕ принципи та вибран╕ UX-практики на вже обраний KDE Plasma 6.**
 
-Omarchy я─п╣п╟п╩я√п╥я┐я■ я√п╫я┌п╣пЁя─п╬п╡п╟п╫п╦п╧ desktop shell п╫п╟ п╬п╢п╫п╬п╪я┐ п╢п╬п╡пЁп╬п╤п╦п╡я┐я┤п╬п╪я┐ п©я─п╬я├п╣я│я√ Quickshell: п©п╟п╫п╣п╩я▄, п╪п╣п╫я▌, п©п╟п╫п╣п╩я√ я┬п╡п╦п╢п╨п╦я┘ п╢я√п╧, overlays, я│п©п╬п╡я√я┴п╣п╫п╫я▐, OSD, lock screen я┌п╟ plugins. п╕п╣ я├я√п╩я√я│п╫п╦п╧ п©я─п╬п╢я┐п╨я┌, п╟п╩п╣ п╧п╬пЁп╬ п╟я─я┘я√я┌п╣п╨я┌я┐я─п╟ п╫п╣ я■ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╨я─п╟я┴п╬я▌ п╥п╟ KDE я√ п╫п╣ п©п╬п╡п╦п╫п╫п╟ я│я┌п╟п╡п╟я┌п╦ п╢я─я┐пЁп╦п╪ shell я┐ WSM.
+Omarchy реал╕зу╓ ╕нтегрований desktop shell на одному довгоживучому процес╕ Quickshell: панель, меню, панел╕ швидких д╕й, overlays, спов╕щення, OSD, lock screen та plugins. Це ц╕л╕сний продукт, але його арх╕тектура не ╓ автоматично кращою за KDE ╕ не повинна ставати другим shell у WSM.
 
-пё pinned Guix source п╡п╤п╣ я■ KDE Plasma 6.5.5, KWin 6.5.5, KScreen 6.5.5, Breeze 6.5.5, System Settings 6.5.5, KRunner Frameworks 6.24.0 я┌п╟ Guix service `plasma-desktop-service-type`. п╒п╬п╪я┐ п╫п╟п╧п╨п╬я─п╬я┌я┬п╦п╧ я√ п╫п╟п╧п╪п╣п╫я┬ я─п╦п╥п╦п╨п╬п╡п╦п╧ я┬п╩я▐я┘ Б─■ п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦ Plasma я▐п╨ п╠п╟п╥п╬п╡я┐ п╬п╠п╬п╩п╬п╫п╨я┐, п╟ WSM-п╨п╬п╪п©п╬п╫п╣п╫я┌п╦ п╢п╬п╢п╟п╡п╟я┌п╦ п╩п╦я┬п╣ п╢п╩я▐ я┤я√я┌п╨п╬ п╢п╬п╡п╣п╢п╣п╫п╦я┘ п©я─п╬пЁп╟п╩п╦п╫.
+У pinned Guix source вже ╓ KDE Plasma 6.5.5, KWin 6.5.5, KScreen 6.5.5, Breeze 6.5.5, System Settings 6.5.5, KRunner Frameworks 6.24.0 та Guix service `plasma-desktop-service-type`. Тому найкоротший ╕ найменш ризиковий шлях - використати Plasma як базову оболонку, а WSM-компоненти додавати лише для ч╕тко доведених прогалин.
 
-п╕п╣п╧ п╡п╦я│п╫п╬п╡п╬п╨ я┐п╥пЁп╬п╢п╤я┐я■я┌я▄я│я▐ п╥ #169/#170: п©п╣я─я┬п╦п╧ desktop target Б─■ KDE Plasma 6, backend Б─■ GNU Guix, я√п╫я│я┌п╟п╩я▐я┌п╬я─ Б─■ п╡п╩п╟я│п╫п╦п╧ WSM frontend. п■п╬п╨я┐п╪п╣п╫я┌ п╫п╣ п╥п╪я√п╫я▌я■ я├я√ я─я√я┬п╣п╫п╫я▐.
+Цей висновок узгоджу╓ться з #169/#170: перший desktop target - KDE Plasma 6, backend - GNU Guix, ╕нсталятор - власний WSM frontend. Документ не зм╕ню╓ ц╕ р╕шення.
 
-## 2. п°п╣п╤я√ п╢п╬п╨п╟п╥я√п╡
+## 2. Меж╕ доказ╕в
 
-| п═я√п╡п╣п╫я▄ | п╘п╬ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬ | п╖п╬пЁп╬ я├п╣ п²п∙ п╢п╬п╡п╬п╢п╦я┌я▄ |
+| Р╕вень | Що п╕дтверджено | Чого це НЕ доводить |
 | --- | --- | --- |
-| Omarchy source | п п╬п╢ я√ п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▐ п╥ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ commit; п╬п©п╦я│п╟п╫я√ shell, plugins, themes я┌п╟ migrations | п╘п╬ п╨п╬п╤п╫п╟ я└я┐п╫п╨я├я√я▐ п╠п╣п╥п©п╬п╪п╦п╩п╨п╬п╡п╟ п╟п╠п╬ п©п╬я┌я─я√п╠п╫п╟ WSM |
-| KDE documentation | п²п╟я▐п╡п╫я√ п╪п╬п╢я┐п╩я√ п╧ п╬п©п╦я│п╟п╫я√ п╨п╬я─п╦я│я┌я┐п╡п╟я├я▄п╨я√ п╪п╬п╤п╩п╦п╡п╬я│я┌я√ Plasma | п÷п╬п╡п╣п╢я√п╫п╨я┐ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ WSM build я┤п╦ Guix package closure |
-| Guix pinned source | п÷п╟п╨п╣я┌п╦ я┌п╟ service type п╬пЁп╬п╩п╬я┬п╣п╫я√ я┐ я┌п╬я┤п╫я√п╧ я─п╣п╡я√п╥я√я≈ п╥ WSM lock | пёя│п©я√я┬п╫п╦п╧ evaluation/build, я─п╬п╥п╪я√я─ closure, boot п╟п╠п╬ я─п╬п╠п╬я┌я┐ я│п╣я│я√я≈ |
-| Runtime / QEMU | п²п╣ п╡п╦п╨п╬п╫п╟п╫п╬ п╡ п╪п╣п╤п╟я┘ я├я▄п╬пЁп╬ п╢п╬я│п╩я√п╢п╤п╣п╫п╫я▐ | п²п╣ п╪п╬п╤п╫п╟ п╥п╟я▐п╡п╩я▐я┌п╦ п©я─п╬ п©я─п╟я├п╣п╥п╢п╟я┌п╫п╦п╧ desktop ISO |
-| п╓я√п╥п╦я┤п╫я√ п╪п╬п╫я√я┌п╬я─п╦ я┌п╟ H170 | п²п╣ я┌п╣я│я┌я┐п╡п╟п╩п╦я│я▐ | п²п╣ п╪п╬п╤п╫п╟ п╥п╟я▐п╡п╩я▐я┌п╦ п©я─п╬ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫я┐ п╠п╟пЁп╟я┌п╬п╪п╬п╫я√я┌п╬я─п╫я√я│я┌я▄ я┤п╦ H170 acceptance |
+| Omarchy source | Код ╕ документац╕я з конкретного commit; описан╕ shell, plugins, themes та migrations | Що кожна функц╕я безпомилкова або потр╕бна WSM |
+| KDE documentation | Наявн╕ модул╕ й описан╕ користувацьк╕ можливост╕ Plasma | Повед╕нку конкретного WSM build чи Guix package closure |
+| Guix pinned source | Пакети та service type оголошен╕ у точн╕й рев╕з╕╖ з WSM lock | Усп╕шний evaluation/build, розм╕р closure, boot або роботу сес╕╖ |
+| Runtime / QEMU | Не виконано в межах цього досл╕дження | Не можна заявляти про працездатний desktop ISO |
+| Ф╕зичн╕ мон╕тори та H170 | Не тестувалися | Не можна заявляти про п╕дтверджену багатомон╕торн╕сть чи H170 acceptance |
 
-п▓я√п╢я│я┐я┌п╫я√я│я┌я▄ runtime evidence п©п╬п╥п╫п╟я┤п╟я■я┌я▄я│я▐ я▐п╨ **п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬**, п╟ п╫п╣ я▐п╨ я┐я│п©я√я┘ я┤п╦ п╫п╣я│я┐п╪я√я│п╫я√я│я┌я▄.
+В╕дсутн╕сть runtime evidence познача╓ться як **не перев╕рено**, а не як усп╕х чи несум╕сн╕сть.
 
-## 3. п°п╟я┌я─п╦я├я▐ п╟п╢п╟п©я┌п╟я├я√я≈
+## 3. Матриця адаптац╕╖
 
-| п°п╬п╤п╩п╦п╡я√я│я┌я▄ Omarchy | п╘п╬ п╡п╤п╣ я■ п╡ KDE Plasma | п═я√я┬п╣п╫п╫я▐ WSM |
+| Можлив╕сть Omarchy | Що вже ╓ в KDE Plasma | Р╕шення WSM |
 | --- | --- | --- |
-| п└п╢п╦п╫п╟ я┌п╣п╪п╟ п╢п╩я▐ п╬п╠п╬п╩п╬п╫п╨п╦ я┌п╟ п©я─п╬пЁя─п╟п╪ | Global Theme, Plasma Style, Application Style, Colors, Fonts, Icons, Cursors; Breeze я√ Breeze GTK | **п²п╟п╩п╟я┬я┌я┐п╡п╟я┌п╦ upstream.** п▓п╦п╥п╫п╟я┤п╦я┌п╦ п╬п╢п╦п╫ WSM appearance profile, п╫п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ п╡п╩п╟я│п╫п╦п╧ theme engine |
-| п÷п╟п╫п╣п╩я▄, я│п╦я│я┌п╣п╪п╫п╣ п╪п╣п╫я▌, launcher | Plasma panels/widgets, Application Launcher, KRunner | **п÷п╬п╡я┌п╬я─п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦.** п²п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦ Quickshell bar/menu |
-| п╗п╡п╦п╢п╨п╦п╧ п©п╬я┬я┐п╨ я√ п╨п╩п╟п╡я√п╟я┌я┐я─п╫п╦п╧ п╥п╟п©я┐я│п╨ | KRunner: п╥п╟п©я┐я│п╨ п©я─п╬пЁя─п╟п╪, п©п╬я┬я┐п╨, п╬п╠я┤п╦я│п╩п╣п╫п╫я▐, desktop actions, plugin runners | **п÷п╬п╡я┌п╬я─п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦.** п÷п╣я─п╣п╡я√я─п╦я┌п╦ п╧ п╫п╟п╩п╟я┬я┌я┐п╡п╟я┌п╦ keyboard-first workflow |
-| п═п╬п╠п╬я┤я√ п©я─п╬я│я┌п╬я─п╦ | KWin Virtual Desktops, Activities, Desktop Grid, window rules | **п²п╟п╩п╟я┬я┌я┐п╡п╟я┌п╦ п╧ п©п╣я─п╣п╡я√я─п╦я┌п╦.** п²п╣ п╬я┌п╬я┌п╬п╤п╫я▌п╡п╟я┌п╦ Activities п╥ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╪п╦ per-monitor workspaces |
-| п²п╣п╥п╟п╩п╣п╤п╫я√ п©я─п╬я│я┌п╬я─п╦ п╫п╟ п╨п╬п╤п╫п╬п╪я┐ п╪п╬п╫я√я┌п╬я─я√ | Plasma/KWin п╪п╟я▌я┌я▄ virtual desktops я√ screen-aware window management; п©п╬п╡п╫п╟ я│п╣п╪п╟п╫я┌п╦п╨п╟ Omarchy п╫п╣ п╢п╬п╡п╣п╢п╣п╫п╟ я▐п╨ п╣п╨п╡я√п╡п╟п╩п╣п╫я┌ | **Runtime spike п©я√я│п╩я▐ п©п╣я─я┬п╬пЁп╬ ISO.** п÷п╣я─п╣п╡я√я─п╦я┌п╦ KWin п╫п╟ п╢п╡п╬я┘/я┌я─я▄п╬я┘ п╢п╦я│п©п╩п╣я▐я┘; п╫п╣ п©п╦я│п╟я┌п╦ п╡п╩п╟я│п╫п╦п╧ compositor |
-| п╒п╟п╧п╩п╬п╡п╦п╧ / floating / scrolling layout п╫п╟ я─п╬п╠п╬я┤п╦п╧ п©я─п╬я│я┌я√я─ | KWin п╪п╟я■ window rules, scripts я┌п╟ п╨я√п╩я▄п╨п╟ я─п╣п╤п╦п╪я√п╡ п╨п╣я─я┐п╡п╟п╫п╫я▐ п╡я√п╨п╫п╟п╪п╦; я┌п╬я┤п╫п╦п╧ parity п╥ Omarchy п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ | **п▓я√п╢п╨п╩п╟я│я┌п╦.** п║п©п╣я─я┬я┐ п╬я├я√п╫п╦я┌п╦ KWin scripts я┌п╟ upstream extensions; п╫п╣ п╢п╬п╢п╟п╡п╟я┌п╦ Hyprland |
-| п║п©п╬п╡я√я┴п╣п╫п╫я▐, я√я│я┌п╬я─я√я▐, Do Not Disturb | Plasma notifications: history, per-app policy, DND, п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╣ DND п©я√п╢ я┤п╟я│ screen sharing/fullscreen/mirroring, critical notifications | **п÷п╬п╡я┌п╬я─п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦.** п■п╬п╢п╟я┌п╨п╬п╡п╣ пЁя─я┐п©я┐п╡п╟п╫п╫я▐/snooze п╬я├я√п╫п╦я┌п╦ п╬п╨я─п╣п╪п╬ п╥п╟ п©п╬п╡п╣п╢я√п╫п╨п╬п╡п╦п╪п╦ я┌п╣я│я┌п╟п╪п╦ |
-| Control Center | KDE System Settings я┐п╤п╣ п╪п╟я■ Appearance, Workspace, Personalization, Network, Hardware я┌п╟ System Administration modules | **п²п╣ п╢я┐п╠п╩я▌п╡п╟я┌п╦.** WSM п╢п╬п╢п╟я■ я┌я√п╩я▄п╨п╦ hardware evidence view я√ п╫п╟п╡я√пЁп╟я├я√я▌ п╢п╬ п╡я√п╢п©п╬п╡я√п╢п╫п╦я┘ KDE modules |
-| п÷п╟п╫п╣п╩я√ п╟я┐п╢я√п╬/п╪п╣я─п╣п╤я√/Bluetooth/п╤п╦п╡п╩п╣п╫п╫я▐/п╢п╦я│п©п╩п╣я≈п╡ | Plasma applets я┌п╟ System Settings modules, NetworkManager/PipeWire integration | **п÷п╬п╡я┌п╬я─п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦.** п▓п╩п╟я│п╫я√ п╨п╬п╫я┌я─п╬п╩п╣я─п╦ п╫п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ п╠п╣п╥ п╢п╬п╡п╣п╢п╣п╫п╬я≈ п©я─п╬пЁп╟п╩п╦п╫п╦ |
-| AI/agent status я┐ п©п╟п╫п╣п╩я√ | Omarchy п╪п╟я■ agents widget/panel я┌п╟ я√п╫я┌п╣пЁя─п╟я├я√я▌ п╥ п╩п╬п╨п╟п╩я▄п╫п╦п╪п╦ п╪п╬п╢п╣п╩я▐п╪п╦; я├п╣ UI/я√п╫я┌п╣пЁя─п╟я├я√я▐, п╫п╣ п╢п╬п╨п╟п╥ п╠п╣п╥п©п╣я┤п╫п╬пЁп╬ sandbox | **п▓я√п╢п╨п╩п╟я│я┌п╦ п╬п╨я─п╣п╪п╦п╪ п╫п╟п©я─я▐п╪п╬п╪.** WSM Agent Hub п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╠я┐я┌п╦ Quickshell plugin п╟п╠п╬ root-capable shell wrapper |
-| Plugin ecosystem | Omarchy п╪п╟я■ manifest-based QML plugins я┐ я│п©я√п╩я▄п╫п╬п╪я┐ Quickshell process | **п²п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦ runtime.** Capability facade п╫п╣ я■ п©я─п╬я├п╣я│п╫п╬я▌ я√п╥п╬п╩я▐я├я√я■я▌; WSM extensions п╪п╟я▌я┌я▄ п╪п╟я┌п╦ я▐п╡п╫п╦п╧ trust model |
-| п°я√пЁя─п╟я├я√я≈ user config | Omarchy п╪п╟я■ per-user idempotent migrations я√п╥ completion state я┐ user state directory | **п÷п╣я─п╣п╫п╣я│я┌п╦ п©я─п╦п╫я├п╦п©.** п²п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦ shell scripts; я┐ WSM п╪я√пЁя─я┐п╡п╟я┌п╦ я┌я√п╩я▄п╨п╦ WSM-owned versioned user data, п╥ backup я√ tests |
-| Event-driven updates | Omarchy я─п╣п╨п╬п╪п╣п╫п╢я┐я■ native signals/IPC/file watch п╥п╟п╪я√я│я┌я▄ polling per widget | **п÷п╣я─п╣п╫п╣я│я┌п╦ п©я─п╦п╫я├п╦п©.** п²п╬п╡я√ WSM status surfaces п╪п╟я▌я┌я▄ я│п©я√п╩я▄п╫п╦п╧ event source; polling Б─■ п╩п╦я┬п╣ п╬п╠р▒я─я┐п╫я┌п╬п╡п╟п╫п╦п╧ fallback |
-| п├п╫я│я┌п╟п╩я▐я┌п╬я─ я┌п╟ п╬п╠я─п╟п╥п╦ | Omarchy п╪п╟я■ п╡п╩п╟я│п╫я√ Arch package/install assumptions | **п²п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦ п╪п╣я┘п╟п╫я√п╥п╪.** п≈п╟п╩п╦я┬п╦я┌п╦ Guix live image я┌п╟ WSM installer contracts #13/#169/#170 |
-| п÷я─п╬я└я√п╩я√ п©я─п╬пЁя─п╟п╪ | Omarchy defaults/menus я√ Arch packages | **Guix-native п©я─п╬я└я√п╩я√ п╡п╤п╣ п╪п╟я▌я┌я▄ п╡п╩п╟я│п╫п╦п╨п╟ #149.** п²п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ п╢я─я┐пЁп╦п╧ package manager |
+| ╢дина тема для оболонки та програм | Global Theme, Plasma Style, Application Style, Colors, Fonts, Icons, Cursors; Breeze ╕ Breeze GTK | **Налаштувати upstream.** Визначити один WSM appearance profile, не створювати власний theme engine |
+| Панель, системне меню, launcher | Plasma panels/widgets, Application Launcher, KRunner | **Повторно використати.** Не переносити Quickshell bar/menu |
+| Швидкий пошук ╕ клав╕атурний запуск | KRunner: запуск програм, пошук, обчислення, desktop actions, plugin runners | **Повторно використати.** Перев╕рити й налаштувати keyboard-first workflow |
+| Робоч╕ простори | KWin Virtual Desktops, Activities, Desktop Grid, window rules | **Налаштувати й перев╕рити.** Не ототожнювати Activities з незалежними per-monitor workspaces |
+| Незалежн╕ простори на кожному мон╕тор╕ | Plasma/KWin мають virtual desktops ╕ screen-aware window management; повна семантика Omarchy не доведена як екв╕валент | **Runtime spike п╕сля першого ISO.** Перев╕рити KWin на двох/трьох дисплеях; не писати власний compositor |
+| Тайловий / floating / scrolling layout на робочий прост╕р | KWin ма╓ window rules, scripts та к╕лька режим╕в керування в╕кнами; точний parity з Omarchy не встановлений | **В╕дкласти.** Спершу оц╕нити KWin scripts та upstream extensions; не додавати Hyprland |
+| Спов╕щення, ╕стор╕я, Do Not Disturb | Plasma notifications: history, per-app policy, DND, автоматичне DND п╕д час screen sharing/fullscreen/mirroring, critical notifications | **Повторно використати.** Додаткове групування/snooze оц╕нити окремо за повед╕нковими тестами |
+| Control Center | KDE System Settings уже ма╓ Appearance, Workspace, Personalization, Network, Hardware та System Administration modules | **Не дублювати.** WSM дода╓ т╕льки hardware evidence view ╕ нав╕гац╕ю до в╕дпов╕дних KDE modules |
+| Панел╕ ауд╕о/мереж╕/Bluetooth/живлення/диспле╖в | Plasma applets та System Settings modules, NetworkManager/PipeWire integration | **Повторно використати.** Власн╕ контролери не створювати без доведено╖ прогалини |
+| AI/agent status у панел╕ | Omarchy ма╓ agents widget/panel та ╕нтеграц╕ю з локальними моделями; це UI/╕нтеграц╕я, не доказ безпечного sandbox | **В╕дкласти окремим напрямом.** WSM Agent Hub не повинен бути Quickshell plugin або root-capable shell wrapper |
+| Plugin ecosystem | Omarchy ма╓ manifest-based QML plugins у сп╕льному Quickshell process | **Не переносити runtime.** Capability facade не ╓ процесною ╕золяц╕╓ю; WSM extensions мають мати явний trust model |
+| М╕грац╕╖ user config | Omarchy ма╓ per-user idempotent migrations ╕з completion state у user state directory | **Перенести принцип.** Не переносити shell scripts; у WSM м╕грувати т╕льки WSM-owned versioned user data, з backup ╕ tests |
+| Event-driven updates | Omarchy рекоменду╓ native signals/IPC/file watch зам╕сть polling per widget | **Перенести принцип.** Нов╕ WSM status surfaces мають сп╕льний event source; polling - лише об╜рунтований fallback |
+| ╤нсталятор та образи | Omarchy ма╓ власн╕ Arch package/install assumptions | **Не переносити механ╕зм.** Залишити Guix live image та WSM installer contracts #13/#169/#170 |
+| Проф╕л╕ програм | Omarchy defaults/menus ╕ Arch packages | **Guix-native проф╕л╕ вже мають власника #149.** Не створювати другий package manager |
 
-## 4. п╘п╬ я│п╟п╪п╣ Omarchy я─п╬п╠п╦я┌я▄ п╢п╬п╠я─п╣
+## 4. Що саме Omarchy робить добре
 
-### 4.1 п╕я√п╩я√я│п╫я√я│я┌я▄ п╬я└п╬я─п╪п╩п╣п╫п╫я▐
+### 4.1 Ц╕л╕сн╕сть оформлення
 
-Omarchy theme п╡п©п╩п╦п╡п╟я■ п╫п╣ п╩п╦я┬п╣ п╫п╟ я┬п©п╟п╩п╣я─я┐: upstream п╬п©п╦я│я┐я■ я│п©я√п╩я▄п╫п╦п╧ п╡п╦пЁп╩я▐п╢ desktop, terminal, Neovim, activity screen, Chromium я┌п╟ shell surfaces Б─■ bar, menu, notifications, OSD я√ lock screen. пё shell я■ я│п╣п╪п╟п╫я┌п╦я┤п╫я√ я┌п╬п╨п╣п╫п╦ п╨п╬п╩я▄п╬я─я┐, я┌п╦п©п╬пЁя─п╟я└я√п╨п╦, spacing, control states я┌п╟ motion.
+Omarchy theme вплива╓ не лише на шпалеру: upstream опису╓ сп╕льний вигляд desktop, terminal, Neovim, activity screen, Chromium та shell surfaces - bar, menu, notifications, OSD ╕ lock screen. У shell ╓ семантичн╕ токени кольору, типограф╕ки, spacing, control states та motion.
 
-п╕п╣ я│п╦п╩я▄п╫п╦п╧ п©я─п╬п╢я┐п╨я┌п╬п╡п╦п╧ п©я─п╦п╫я├п╦п©: п╨п╬я─п╦я│я┌я┐п╡п╟я┤ п╬п╠п╦я─п╟я■ я┌п╣п╪я┐, п╟ п╫п╣ п╫п╟п╩п╟я┬я┌п╬п╡я┐я■ п╢п╣я│я▐я┌п╬п╨ п╫п╣я│я┐п╪я√я│п╫п╦я┘ п╨п╬п╪п©п╬п╫п╣п╫я┌я√п╡ п╡я─я┐я┤п╫я┐.
+Це сильний продуктовий принцип: користувач обира╓ тему, а не налаштову╓ десяток несум╕сних компонент╕в вручну.
 
-**п░п╢п╟п©я┌п╟я├я√я▐ WSM:** п╬п╢п╦п╫ п╡п╣я─я│я√п╬п╫п╬п╡п╟п╫п╦п╧ appearance profile, я▐п╨п╦п╧ п╫п╟п╩п╟я┬я┌п╬п╡я┐я■ я┬я┌п╟я┌п╫я√ п╪п╣я┘п╟п╫я√п╥п╪п╦ Plasma/Qt/GTK я┌п╟ п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫я√ application themes. п²п╣ пЁп╟я─п╟п╫я┌я┐п╡п╟я┌п╦, я┴п╬ п╨п╬п╤п╫п╟ я│я┌п╬я─п╬п╫п╫я▐ п©я─п╬пЁя─п╟п╪п╟ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п©я─п╦п╧п╪п╣ я┌п╣п╪я┐. п÷я─п╬я└я√п╩я▄ п©п╬п╡п╦п╫п╣п╫ п╪п╟я┌п╦ п╠п╣п╥п©п╣я┤п╫п╦п╧ fallback п╫п╟ Breeze, п╫п╣ п©п╣я─п╣п©п╦я│я┐п╡п╟я┌п╦ п╢п╬п╡я√п╩я▄п╫я√ user configs я√ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩я▌п╡п╟я┌п╦ я│я┌п╬я─п╬п╫п╫я√ я┌п╣п╪п╦/п©п╩п╟пЁя√п╫п╦ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬.
+**Адаптац╕я WSM:** один верс╕онований appearance profile, який налаштову╓ штатн╕ механ╕зми Plasma/Qt/GTK та п╕дтримуван╕ application themes. Не гарантувати, що кожна стороння програма автоматично прийме тему. Проф╕ль повинен мати безпечний fallback на Breeze, не переписувати дов╕льн╕ user configs ╕ не встановлювати сторонн╕ теми/плаг╕ни автоматично.
 
-### 4.2 Launcher я√ п╨п╩п╟п╡я√п╟я┌я┐я─п╫п╟ п╫п╟п╡я√пЁп╟я├я√я▐
+### 4.2 Launcher ╕ клав╕атурна нав╕гац╕я
 
-KRunner я┐п╤п╣ п╡п╦п╨п╬п╫я┐я■ я─п╬п╩я▄ я┐п╫я√п╡п╣я─я│п╟п╩я▄п╫п╬пЁп╬ keyboard-first entry point: п╥п╟п©я┐я│п╨ п©я─п╬пЁя─п╟п╪, п©п╬я┬я┐п╨, п╬п╠я┤п╦я│п╩п╣п╫п╫я▐, web/bookmark search, desktop actions я┌п╟ я─п╬п╥я┬п╦я─п╣п╫п╫я▐ я┤п╣я─п╣п╥ runners. п╕п╣ п╥п╫п╟я┤п╫п╬я▌ п╪я√я─п╬я▌ п╥п╟п╨я─п╦п╡п╟я■ п©п╬я┌я─п╣п╠я┐ п╡ п╬п╨я─п╣п╪п╬п╪я┐ Omarchy-style launcher.
+KRunner уже викону╓ роль ун╕версального keyboard-first entry point: запуск програм, пошук, обчислення, web/bookmark search, desktop actions та розширення через runners. Це значною м╕рою закрива╓ потребу в окремому Omarchy-style launcher.
 
-**п░п╢п╟п©я┌п╟я├я√я▐ WSM:** п╥п╟я└я√п╨я│я┐п╡п╟я┌п╦ я─п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫я√ пЁп╟я─я▐я┤я√ п╨п╩п╟п╡я√я┬я√, п╫п╟п╩п╟я┬я┌я┐п╡п╟я┌п╦ KRunner runners я√ п©п╣я─п╣п╡я√я─п╦я┌п╦ я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╧ п╡п╡я√п╢, focus behavior я┌п╟ п╢п╬я│я┌я┐п©п╫я√я│я┌я▄. п▓п╩п╟я│п╫п╦п╧ launcher п╫п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦, п╢п╬п╨п╦ я┌п╣я│я┌п╟п╪п╦ п╫п╣ п╢п╬п╡п╣п╢п╣п╫п╬ п╨п╬п╫п╨я─п╣я┌п╫я┐ UX-п©я─п╬пЁп╟п╩п╦п╫я┐.
+**Адаптац╕я WSM:** заф╕ксувати рекомендован╕ гаряч╕ клав╕ш╕, налаштувати KRunner runners ╕ перев╕рити укра╖нський вв╕д, focus behavior та доступн╕сть. Власний launcher не створювати, доки тестами не доведено конкретну UX-прогалину.
 
-### 4.3 п═п╬п╠п╬я┤я√ п©я─п╬я│я┌п╬я─п╦ я┌п╟ п╢п╦я│п©п╩п╣я≈
+### 4.3 Робоч╕ простори та диспле╖
 
-Omarchy п╬п©п╦я│я┐я■ п╬п╨я─п╣п╪я√ п╫п╟п╠п╬я─п╦ workspaces п╫п╟ п╨п╬п╤п╫п╬п╪я┐ п╪п╬п╫я√я┌п╬я─я√, п©п╣я─п╣п╪п╦п╨п╟п╫п╫я▐ п╡ п╨п╬п╫я┌п╣п╨я│я┌я√ п╟п╨я┌п╦п╡п╫п╬пЁп╬ п╢п╦я│п©п╩п╣я▐ я┌п╟ п╥п╟п©п╟п╪'я▐я┌п╬п╡я┐п╡п╟п╫п╫я▐ п╫п╟п╠п╬я─я√п╡ п©я√я│п╩я▐ п©п╬п╡я┌п╬я─п╫п╬пЁп╬ п©я√п╢п╨п╩я▌я┤п╣п╫п╫я▐ п╪п╬п╫я√я┌п╬я─п╟. KDE п╪п╟я■ KWin virtual desktops, Activities, screen-aware task switching я√ KScreen.
+Omarchy опису╓ окрем╕ набори workspaces на кожному мон╕тор╕, перемикання в контекст╕ активного дисплея та запам'ятовування набор╕в п╕сля повторного п╕дключення мон╕тора. KDE ма╓ KWin virtual desktops, Activities, screen-aware task switching ╕ KScreen.
 
-п╕п╣ п╫п╣ п╬п╥п╫п╟я┤п╟я■, я┴п╬ п╪п╬п╢п╣п╩я√ я√п╢п╣п╫я┌п╦я┤п╫я√. Plasma Activities пЁя─я┐п©я┐я▌я┌я▄ desktop containments/widgets, я┌п╬п╢я√ я▐п╨ virtual desktops п╬я─пЁп╟п╫я√п╥я┐я▌я┌я▄ п╡я√п╨п╫п╟. п²п╣ п╪п╬п╤п╫п╟ п╫п╟п╥п╦п╡п╟я┌п╦ Activities п╣п╨п╡я√п╡п╟п╩п╣п╫я┌п╬п╪ per-monitor workspace sets.
+Це не означа╓, що модел╕ ╕дентичн╕. Plasma Activities групують desktop containments/widgets, тод╕ як virtual desktops орган╕зують в╕кна. Не можна називати Activities екв╕валентом per-monitor workspace sets.
 
-**п░п╢п╟п©я┌п╟я├я√я▐ WSM:** п╫п╣ п©п╦я│п╟я┌п╦ compositor я┤п╦ window manager. п÷я√я│п╩я▐ #170 п╥я─п╬п╠п╦я┌п╦ п╡я┐п╥я▄п╨п╦п╧ runtime spike:
-- п╬п╢п╦п╫ п╪п╬п╫я√я┌п╬я─, п╢п╡п╟ п╪п╬п╫я√я┌п╬я─п╦, я┌я─п╦ п╪п╬п╫я√я┌п╬я─п╦;
-- я─я√п╥п╫я√ я─п╬п╥п╢я√п╩я▄п╫п╬я│я┌я√, scaling я┌п╟ orientation;
-- unplug/replug я√ п╥п╪я√п╫п╟ primary display;
-- п©п╣я─п╣п╪я√я┴п╣п╫п╫я▐ п╡я√п╨п╫п╟ п╪я√п╤ п╢п╦я│п©п╩п╣я▐п╪п╦;
-- п╡я√п╢п╫п╬п╡п╩п╣п╫п╫я▐ virtual desktop п©я√я│п╩я▐ logout/login;
+**Адаптац╕я WSM:** не писати compositor чи window manager. П╕сля #170 зробити вузький runtime spike:
+- один мон╕тор, два мон╕тори, три мон╕тори;
+- р╕зн╕ розд╕льност╕, scaling та orientation;
+- unplug/replug ╕ зм╕на primary display;
+- перем╕щення в╕кна м╕ж дисплеями;
+- в╕дновлення virtual desktop п╕сля logout/login;
 - keyboard-only navigation;
-- Wayland session, п╟ X11 Б─■ п╩п╦я┬п╣ я▐п╨я┴п╬ п╡я√п╫ я─п╣п╟п╩я▄п╫п╬ п╡я┘п╬п╢п╦я┌я▄ я┐ п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╦п╧ п©я─п╬я└я√п╩я▄.
+- Wayland session, а X11 - лише якщо в╕н реально входить у п╕дтримуваний проф╕ль.
 
-п÷п╬п╨п╦ я├я√ я│я├п╣п╫п╟я─я√я≈ п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫я√, per-monitor behavior п╪п╟я■ я│я┌п╟я┌я┐я│ unknown.
+Поки ц╕ сценар╕╖ не перев╕рен╕, per-monitor behavior ма╓ статус unknown.
 
-### 4.4 п║п©п╬п╡я√я┴п╣п╫п╫я▐
+### 4.4 Спов╕щення
 
-Plasma п╡п╤п╣ п╪п╟я■ DND, я√я│я┌п╬я─я√я▌, п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ per-app/per-service, critical notifications я√ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╣ п╡п╪п╦п╨п╟п╫п╫я▐ DND п╢п╩я▐ screen mirroring, screen sharing я┌п╟ fullscreen applications. Omarchy п╢п╣п╪п╬п╫я│я┌я─я┐я■ я├я√п╨п╟п╡я√ UX-п©я─п╟п╨я┌п╦п╨п╦: пЁя─я┐п©я┐п╡п╟п╫п╫я▐ п╥п╟ sender, snooze, history я┌п╟ inline actions.
+Plasma вже ма╓ DND, ╕стор╕ю, налаштування per-app/per-service, critical notifications ╕ автоматичне вмикання DND для screen mirroring, screen sharing та fullscreen applications. Omarchy демонстру╓ ц╕кав╕ UX-практики: групування за sender, snooze, history та inline actions.
 
-**п░п╢п╟п©я┌п╟я├я√я▐ WSM:** п╥п╟п╩п╦я┬п╦я┌п╦ Plasma Notification Manager. п²п╟ я┌п╬я┤п╫п╬п╪я┐ Guix build п©п╣я─п╣п╡я√я─п╦я┌п╦:
-- я┤п╦ пЁя─я┐п©я┐я▌я┌я▄я│я▐ п©п╬п╡я┌п╬я─я▌п╡п╟п╫я√ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п©п╣я─п╣п╢п╠п╟я┤я┐п╡п╟п╫п╬;
-- я┤п╦ п╪п╬п╤п╫п╟ п╠п╣п╥ п╡я┌я─п╟я┌п╦ п╥п╪я√я│я┌я┐ п╡я√п╢п╨п╩п╟я│я┌п╦/п©я─п╦п╠я─п╟я┌п╦ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐;
-- я┤п╦ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ я√я│я┌п╬я─я√я▐ п©я√я│п╩я▐ logout/reboot я┐ п╪п╣п╤п╟я┘ п╬я┤я√п╨я┐п╡п╟п╫п╬я≈ п©п╬п╩я√я┌п╦п╨п╦;
-- я┤п╦ п╢п╬я│я┌я┐п©п╫я√ keyboard actions я√ screen-reader labels;
-- я┤п╦ critical notifications п╫п╣ пЁя┐п╠п╩я▐я┌я▄я│я▐ п╡ DND.
+**Адаптац╕я WSM:** залишити Plasma Notification Manager. На точному Guix build перев╕рити:
+- чи групуються повторюван╕ пов╕домлення передбачувано;
+- чи можна без втрати зм╕сту в╕дкласти/прибрати пов╕домлення;
+- чи збер╕га╓ться ╕стор╕я п╕сля logout/reboot у межах оч╕кувано╖ пол╕тики;
+- чи доступн╕ keyboard actions ╕ screen-reader labels;
+- чи critical notifications не губляться в DND.
 
-п²п╣ п╥п╟п╪я√п╫я▌п╡п╟я┌п╦ notification daemon п╩п╦я┬п╣ п╥п╟я─п╟п╢п╦ п╡я√п╥я┐п╟п╩я▄п╫п╬я≈ я│я┘п╬п╤п╬я│я┌я√. Upstream Omarchy п╪п╟п╩п╟ п©я┐п╠п╩я√я┤п╫п╣ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п©я─п╬ я─п╣пЁя─п╣я│я√я▌ пЁя─я┐п©я┐п╡п╟п╫п╫я▐ п©я√я│п╩я▐ п╥п╟п╪я√п╫п╦ notification backend; я├п╣ п╟я─пЁя┐п╪п╣п╫я┌ п╥п╟ regression tests, п╟ п╫п╣ п╢п╬п╨п╟п╥, я┴п╬ я≈я≈ я─п╣п╟п╩я√п╥п╟я├я√я▐ п╥п╟пЁп╟п╩п╬п╪ п╫п╣п©я─п╦п╢п╟я┌п╫п╟.
+Не зам╕нювати notification daemon лише заради в╕зуально╖ схожост╕. Upstream Omarchy мала публ╕чне пов╕домлення про регрес╕ю групування п╕сля зам╕ни notification backend; це аргумент за regression tests, а не доказ, що ╖╖ реал╕зац╕я загалом непридатна.
 
-### 4.5 Control Center я┌п╟ hardware evidence
+### 4.5 Control Center та hardware evidence
 
-KDE System Settings я┐п╤п╣ я─п╬п╥п╢я√п╩я▐я■ appearance, workspace, personalization, network, hardware я┌п╟ system administration. пё WSM п╫п╣п╪п╟я■ я│п╣п╫я│я┐ п©п╬п╡я┌п╬я─п╫п╬ я─п╣п╟п╩я√п╥п╬п╡я┐п╡п╟я┌п╦ п╨п╣я─я┐п╡п╟п╫п╫я▐ п╪п╬п╫я√я┌п╬я─п╟п╪п╦, п╪п╣я─п╣п╤п╣я▌, п╟я┐п╢я√п╬, Bluetooth, п╨п╩п╟п╡я√п╟я┌я┐я─п╬я▌ я┤п╦ п╤п╦п╡п╩п╣п╫п╫я▐п╪.
+KDE System Settings уже розд╕ля╓ appearance, workspace, personalization, network, hardware та system administration. У WSM нема╓ сенсу повторно реал╕зовувати керування мон╕торами, мережею, ауд╕о, Bluetooth, клав╕атурою чи живленням.
 
-**п░п╢п╟п©я┌п╟я├я√я▐ WSM:** п╬п╨я─п╣п╪п╦п╧ read-only Hardware Overview (#532) п©п╬п╨п╟п╥я┐я■:
-- п©я─п╦я│я┌я─я√п╧ я√ п╧п╬пЁп╬ я┌п╬я┤п╫п╦п╧ identity;
-- п╢п╤п╣я─п╣п╩п╬ я┌п╟ я┤п╟я│ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐;
-- driver candidate / module availability / actual binding я▐п╨ я─я√п╥п╫я√ я└п╟п╨я┌п╦;
-- firmware presence/load/error я▐п╨ п╬п╨я─п╣п╪я√ я└п╟п╨я┌п╦;
-- я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫я√ я┌п╣я│я┌п╦ п╧ я≈я┘п╫я√п╧ scope;
-- unknown/not-tested я┌п╟ п╡я√п╢п╬п╪я√ п╬п╠п╪п╣п╤п╣п╫п╫я▐.
+**Адаптац╕я WSM:** окремий read-only Hardware Overview (#532) показу╓:
+- пристр╕й ╕ його точний identity;
+- джерело та час спостереження;
+- driver candidate / module availability / actual binding як р╕зн╕ факти;
+- firmware presence/load/error як окрем╕ факти;
+- функц╕ональн╕ тести й ╖хн╕й scope;
+- unknown/not-tested та в╕дом╕ обмеження.
 
-п≈п╪я√п╫п╦ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ п╡ upstream KDE settings п╟п╠п╬ п╡я√п╢п©п╬п╡я√п╢п╫п╬п╪я┐ Guix-owned workflow. Hardware Overview п╫п╣ я│я┌п╟я■ п╢я─я┐пЁп╦п╪ system settings backend я√ п╫п╣ п©п╬п╨п╟п╥я┐я■ п╬п╢п╦п╫ пЁп╩п╬п╠п╟п╩я▄п╫п╦п╧ б╚compatibility scoreб╩.
+Зм╕ни конф╕гурац╕╖ залишаються в upstream KDE settings або в╕дпов╕дному Guix-owned workflow. Hardware Overview не ста╓ другим system settings backend ╕ не показу╓ один глобальний "compatibility score".
 
-### 4.6 Agent UI я┌п╟ plugins: п╡п╟п╤п╩п╦п╡п╦п╧ security boundary
+### 4.6 Agent UI та plugins: важливий security boundary
 
-Omarchy п╪п╟я■ agent panel я┌п╟ plugin registry п╥ manifest/schema. п·п╢п╫п╟п╨ upstream п©я─я▐п╪п╬ п©п╬п©п╣я─п╣п╢п╤п╟я■: third-party QML plugins п╡п╦п╨п╬п╫я┐я▌я┌я▄я│я▐ п╡ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐ п©я─п╬я├п╣я│я√ Quickshell; capability-scoped facades Б─■ я├п╣ API boundaries, п╟ п╫п╣ я│п©я─п╟п╡п╤п╫я▐ same-process sandbox. п п╬п╢ п©п╩п╟пЁя√п╫п╟ п╪п╟я■ user-level п╢п╬я│я┌я┐п© п╢п╬ я└п╟п╧п╩я√п╡ я√ п©я─п╬я├п╣я│я√п╡ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟.
+Omarchy ма╓ agent panel та plugin registry з manifest/schema. Однак upstream прямо попереджа╓: third-party QML plugins виконуються в тому самому процес╕ Quickshell; capability-scoped facades - це API boundaries, а не справжня same-process sandbox. Код плаг╕на ма╓ user-level доступ до файл╕в ╕ процес╕в користувача.
 
-п╕п╣ п©я─п╦п╫я├п╦п©п╬п╡п╬ п╡п╟п╤п╩п╦п╡п╬ п╢п╩я▐ WSM. **п²п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦ Quickshell plugin runtime я√ п╫п╣ п╡п╡п╟п╤п╟я┌п╦ manifest п╟п╠п╬ capability facade п╪п╣п╤п╣я▌ п╠п╣п╥п©п╣п╨п╦.**
+Це принципово важливо для WSM. **Не переносити Quickshell plugin runtime ╕ не вважати manifest або capability facade межею безпеки.**
 
-п■п╩я▐ п╪п╟п╧п╠я┐я┌п╫я▄п╬пЁп╬ WSM Agent Hub я─п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╟ п╪п╬п╢п╣п╩я▄:
-1. UI Б─■ п╬п╨я─п╣п╪п╦п╧ п╫п╣п©я─п╦п╡я√п╩п╣п╧п╬п╡п╟п╫п╦п╧ п╨п╩я√я■п╫я┌.
-2. п░пЁп╣п╫я┌ Б─■ п╬п╨я─п╣п╪п╦п╧ п©я─п╬я├п╣я│/я√п╥п╬п╩я▄п╬п╡п╟п╫п╣ я│п╣я─п╣п╢п╬п╡п╦я┴п╣ п╥ п╪я√п╫я√п╪п╟п╩я▄п╫п╦п╪п╦ п╢п╬п╥п╡п╬п╩п╟п╪п╦.
-3. п║п╦я│я┌п╣п╪п╫я√ п╢я√я≈ Б─■ п╩п╦я┬п╣ я┤п╣я─п╣п╥ я┌п╦п©я√п╥п╬п╡п╟п╫п╦п╧, allow-listed API.
-4. п п╬п╤п╫п╟ п╪я┐я┌п╟я├я√я▐ п╪п╟я■ preview, я▐п╡п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐, п╤я┐я─п╫п╟п╩ я┌п╟ п╪п╬п╤п╩п╦п╡я√я│я┌я▄ п╡я√п╢п╪п╬п╡п╦.
-5. Root/system backend п╫п╣ п©п╣я─п╣п╢п╟я■ п╟пЁп╣п╫я┌я┐ п╢п╬п╡я√п╩я▄п╫п╦п╧ shell.
-6. п÷п╩п╟пЁя√п╫п╦ UI п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ п╫п╣ п╬я┌я─п╦п╪я┐я▌я┌я▄ п╢п╬я│я┌я┐п© п╢п╬ я└п╟п╧п╩п╬п╡п╬я≈ я│п╦я│я┌п╣п╪п╦, я│п╣п╨я─п╣я┌я√п╡ п╟п╠п╬ authentication objects.
+Для майбутнього WSM Agent Hub рекомендована модель:
+1. UI - окремий неприв╕лейований кл╕╓нт.
+2. Агент - окремий процес/╕зольоване середовище з м╕н╕мальними дозволами.
+3. Системн╕ д╕╖ - лише через тип╕зований, allow-listed API.
+4. Кожна мутац╕я ма╓ preview, явне п╕дтвердження, журнал та можлив╕сть в╕дмови.
+5. Root/system backend не переда╓ агенту дов╕льний shell.
+6. Плаг╕ни UI за замовчуванням не отримують доступ до файлово╖ системи, секрет╕в або authentication objects.
 
-пё п╪п╣п╤п╟я┘ #530 я├п╣ threat-model recommendation; я─п╣п╟п╩я√п╥п╟я├я√я▐ Agent Hub п╫п╣ п╡я┘п╬п╢п╦я┌я▄ я┐ scope.
+У межах #530 це threat-model recommendation; реал╕зац╕я Agent Hub не входить у scope.
 
-### 4.7 п°я√пЁя─п╟я├я√я≈ я┌п╟ я│я┌п╟п╫ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟
+### 4.7 М╕грац╕╖ та стан користувача
 
-Omarchy п╬п╨я─п╣п╪п╬ я─п╣п╟п╩я√п╥я┐я■ per-user migrations: п╨п╬п╤п╫п╟ п╪п╟я■ п╠я┐я┌п╦ idempotent, я│я┌п╟п╫ п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ п╢п╩я▐ п╨п╬п╤п╫п╬пЁп╬ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟, п╟ machine-wide repairs п╫п╣ п©п╬п╡п╦п╫п╫я√ п©п╬п╡я┌п╬я─п╫п╬ п╩п╟п╪п╟я┌п╦ я│п╦я│я┌п╣п╪я┐. п╕п╣ п╨п╬я─п╦я│п╫п╬, п╠п╬ п©п╟п╨п╣я┌п╫п╣ п╬п╫п╬п╡п╩п╣п╫п╫я▐ я│п╟п╪п╣ п©п╬ я│п╬п╠я√ п╫п╣ п╪я√пЁя─я┐я■ я└п╬я─п╪п╟я┌п╦ user data.
+Omarchy окремо реал╕зу╓ per-user migrations: кожна ма╓ бути idempotent, стан виконання збер╕га╓ться для кожного користувача, а machine-wide repairs не повинн╕ повторно ламати систему. Це корисно, бо пакетне оновлення саме по соб╕ не м╕гру╓ формати user data.
 
-Guix generations п╨п╣я─я┐я▌я┌я▄ я│п╦я│я┌п╣п╪п╫п╦п╪п╦ п©п╬п╨п╬п╩я√п╫п╫я▐п╪п╦, п╟п╩п╣ п╫п╣ п╥п╟п╪я√п╫я▌я▌я┌я▄ п╪я√пЁя─п╟я├я√я▌ я└п╟п╧п╩я√п╡ я√ я└п╬я─п╪п╟я┌я√п╡ я┐ HOME.
+Guix generations керують системними покол╕ннями, але не зам╕нюють м╕грац╕ю файл╕в ╕ формат╕в у HOME.
 
-**п░п╢п╟п©я┌п╟я├я√я▐ WSM:** п╥п╟я─п╟п╥ п╫п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ migration runner. п п╬п╩п╦ п╥'я▐п╡п╦я┌я▄я│я▐ п©п╣я─я┬п╦п╧ WSM-owned user config format:
+**Адаптац╕я WSM:** зараз не створювати migration runner. Коли з'явиться перший WSM-owned user config format:
 - versioned schema;
-- я▐п╡п╫п╟ migration chain;
+- явна migration chain;
 - per-user completion state;
-- backup п©п╣я─п╣п╢ п╥п╪я√п╫п╬я▌;
-- idempotency я┌п╟ interrupted-run tests;
-- п╫п╣п╡я√п╢п╬п╪п╟ п╡п╣я─я│я√я▐ Б─■ fail safely, п╫п╣ п©п╣я─п╣п©п╦я│я┐п╡п╟я┌п╦ я└п╟п╧п╩;
-- п╤п╬п╢п╫п╦я┘ shell migrations я√п╥ п╨п╬п╫п╨п╟я┌п╣п╫п╟я├я√я■я▌ command strings.
+- backup перед зм╕ною;
+- idempotency та interrupted-run tests;
+- нев╕дома верс╕я - fail safely, не переписувати файл;
+- жодних shell migrations ╕з конкатенац╕╓ю command strings.
 
-### 4.8 Event-driven UI п╥п╟п╪я√я│я┌я▄ п©п╬я│я┌я√п╧п╫п╬пЁп╬ polling
+### 4.8 Event-driven UI зам╕сть пост╕йного polling
 
-Omarchy shell guide я─п╣п╨п╬п╪п╣п╫п╢я┐я■ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ native service signals, IPC events, file watches я┌п╟ push refresh. п╒п╟п╧п╪п╣я─ я┐ п╨п╬п╤п╫п╬п╪я┐ п╡я√п╢п╤п╣я┌я√ п╪п╫п╬п╤п╦я┌я▄ п©я─п╬я├п╣я│п╦ п╧ п╫п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╫п╟ п╨я√п╩я▄п╨я√я│я┌я▄ п╪п╬п╫я√я┌п╬я─я√п╡; polling п╩п╦я┬п╟я■я┌я▄я│я▐ п╬я│я┌п╟п╫п╫я√п╪ п╥п╟я│п╬п╠п╬п╪.
+Omarchy shell guide рекоменду╓ використовувати native service signals, IPC events, file watches та push refresh. Таймер у кожному в╕джет╕ множить процеси й навантаження на к╕льк╕сть мон╕тор╕в; polling лиша╓ться останн╕м засобом.
 
-**п░п╢п╟п©я┌п╟я├я√я▐ WSM:** я▐п╨я┴п╬ п╥'я▐п╡п╩я▐я┌я▄я│я▐ п╡п╩п╟я│п╫я√ hardware/status indicators, п╡п╬п╫п╦ п╪п╟я▌я┌я▄ п©я√п╢п©п╦я│я┐п╡п╟я┌п╦я│я▐ п╫п╟ я│п©я√п╩я▄п╫п╦п╧ event source п╟п╠п╬ я┤п╦я┌п╟я┌п╦ п╟п╨я┌я┐п╟п╩я▄п╫п╦п╧ snapshot. п²п╣ п╥п╟п©я┐я│п╨п╟я┌п╦ privileged probe п╫п╟ п╨п╬п╤п╫п╬п╪я┐ tick. п■п╩я▐ polling п©п╬я┌я─я√п╠п╫я√ п╡п╦п╪я√я─я▐п╫п╦п╧ я√п╫я┌п╣я─п╡п╟п╩, п╬п╢п╦п╫ shared worker, bounded timeout я√ п©п╬я▐я│п╫п╣п╫п╫я▐, я┤п╬п╪я┐ п╫п╣п╪п╟я■ event source.
+**Адаптац╕я WSM:** якщо з'являться власн╕ hardware/status indicators, вони мають п╕дписуватися на сп╕льний event source або читати актуальний snapshot. Не запускати privileged probe на кожному tick. Для polling потр╕бн╕ вим╕ряний ╕нтервал, один shared worker, bounded timeout ╕ пояснення, чому нема╓ event source.
 
-## 5. Guix: я┴п╬ п©п╣я─п╣п╡я√я─п╣п╫п╬ п╫п╟ я┌п╬я┤п╫п╬п╪я┐ lock
+## 5. Guix: що перев╕рено на точному lock
 
-пё `channels.lock.scm` п╥п╟я└я√п╨я│п╬п╡п╟п╫п╬ Guix commit:
+У `channels.lock.scm` заф╕ксовано Guix commit:
 
 `4e5195be20d9b124df8a8bb69213412236e4668e`
 
-п²п╟ я├я√п╧ я─п╣п╡я√п╥я√я≈ я┐ п╡п╦я┘я√п╢п╫п╬п╪я┐ п╨п╬п╢я√ Guix п╥п╫п╟п╧п╢п╣п╫п╬ я┌п╟п╨я√ package definitions:
+На ц╕й рев╕з╕╖ у вих╕дному код╕ Guix знайдено так╕ package definitions:
 
-| п÷п╟п╨п╣я┌ / service | п▓п╣я─я│я√я▐ п╡ pinned source | п▓п╦я│п╫п╬п╡п╬п╨ |
+| Пакет / service | Верс╕я в pinned source | Висновок |
 | --- | --- | --- |
-| `plasma` meta-package | 6.5.5 (п╡п╣я─я│я√я▐ п©п╬я┘п╬п╢п╦я┌я▄ п╡я√п╢ Breeze) | Aggregate package; п╪я√я│я┌п╦я┌я▄ п╥п╫п╟я┤п╫п╦п╧ п╫п╟п╠я√я─ Plasma components |
-| `plasma-desktop` | 6.5.5 | п└ definition |
-| `plasma-workspace` | 6.5.5 | п└ definition |
-| `kwin` | 6.5.5 | п└ definition |
-| `kscreen` | 6.5.5 | п└ definition |
-| `breeze`, `breeze-gtk` | 6.5.5 | п└ definitions |
-| `system-settings` | 6.5.5 | п└ definition |
-| `plasma-systemmonitor` | 6.5.5 | п└ definition |
-| `krunner` | KDE Frameworks 6.24.0 | п└ definition |
-| `plasma-desktop-service-type` | Guix service | п└ я┐ `gnu/services/desktop.scm` |
+| `plasma` meta-package | 6.5.5 (верс╕я походить в╕д Breeze) | Aggregate package; м╕стить значний наб╕р Plasma components |
+| `plasma-desktop` | 6.5.5 | ╢ definition |
+| `plasma-workspace` | 6.5.5 | ╢ definition |
+| `kwin` | 6.5.5 | ╢ definition |
+| `kscreen` | 6.5.5 | ╢ definition |
+| `breeze`, `breeze-gtk` | 6.5.5 | ╢ definitions |
+| `system-settings` | 6.5.5 | ╢ definition |
+| `plasma-systemmonitor` | 6.5.5 | ╢ definition |
+| `krunner` | KDE Frameworks 6.24.0 | ╢ definition |
+| `plasma-desktop-service-type` | Guix service | ╢ у `gnu/services/desktop.scm` |
 
-п÷п╬я│п╦п╩п╟п╫п╫я▐ п╫п╟ я┌п╬я┤п╫я√ п╢п╤п╣я─п╣п╩п╟:
+Посилання на точн╕ джерела:
 - [Guix KDE Plasma packages at pinned commit](https://github.com/guix-mirror/guix/blob/4e5195be20d9b124df8a8bb69213412236e4668e/gnu/packages/kde-plasma.scm)
 - [Guix KDE Frameworks packages at pinned commit](https://github.com/guix-mirror/guix/blob/4e5195be20d9b124df8a8bb69213412236e4668e/gnu/packages/kde-frameworks.scm)
 - [Guix desktop services at pinned commit](https://github.com/guix-mirror/guix/blob/4e5195be20d9b124df8a8bb69213412236e4668e/gnu/services/desktop.scm)
 
-пё п╡п╦п╥п╫п╟я┤п╣п╫п╫я√ `plasma-desktop-service-type` п╡п╦п╢п╫п╬ я√п╫я┌п╣пЁя─п╟я├я√я▌ п╥ polkit, system D-Bus, PAM, udev я┌п╟ system profile. Meta-package `plasma` п╬пЁп╬п╩п╬я┬п╣п╫п╦п╧ я▐п╨ п©п╟п╨п╣я┌, я▐п╨п╦п╧ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ я├п╣п╧ service type; п╬я┌п╤п╣, п©п╣я─п╣п╡п╟пЁп╟ Б─■ п╥п╟я│я┌п╬я│я┐п╡п╟я┌п╦ я┬я┌п╟я┌п╫п╦п╧ Guix service, п╟ п╫п╣ п╡я─я┐я┤п╫я┐ п╥п╠п╦я─п╟я┌п╦ я┤п╟я│я┌п╦п╫п╦ desktop я√п╥ п╡п╦п©п╟п╢п╨п╬п╡п╬пЁп╬ я│п©п╦я│п╨я┐.
+У визначенн╕ `plasma-desktop-service-type` видно ╕нтеграц╕ю з polkit, system D-Bus, PAM, udev та system profile. Meta-package `plasma` оголошений як пакет, який використову╓ цей service type; отже, перевага - застосувати штатний Guix service, а не вручну збирати частини desktop ╕з випадкового списку.
 
-**п╘п╬ п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬:** Guix evaluation, package closure, я┐я│п©я√я┬п╫п╦п╧ build, SDDM/login, Wayland session, hardware acceleration, audio/network applets, system settings runtime я┌п╟ ISO boot. Package definition п╬п╥п╫п╟я┤п╟я■ п╩п╦я┬п╣ п╫п╟я▐п╡п╫я√я│я┌я▄ я─п╣я├п╣п©я┌п╟ я┐ pinned source.
+**Що не перев╕рено:** Guix evaluation, package closure, усп╕шний build, SDDM/login, Wayland session, hardware acceleration, audio/network applets, system settings runtime та ISO boot. Package definition означа╓ лише наявн╕сть рецепта у pinned source.
 
-п°я√п╫я√п╪п╟п╩я▄п╫п╟ п╫п╟я│я┌я┐п©п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╪п╟я■ п╡я√п╢п╠я┐п╡п╟я┌п╦я│я▐ п╡ я─п╬п╠п╬я┌я√ #170 п╫п╟ disposable QEMU image я√п╥ `guix time-machine -C channels.lock.scm`. п²п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ п╬п╨я─п╣п╪п╦п╧ Guix channel п╟п╠п╬ substitute trust п╢п╩я▐ Omarchy.
+М╕н╕мальна наступна перев╕рка ма╓ в╕дбуватися в робот╕ #170 на disposable QEMU image ╕з `guix time-machine -C channels.lock.scm`. Не створювати окремий Guix channel або substitute trust для Omarchy.
 
-## 6. п═п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╟ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▐ WSM
+## 6. Рекомендована конф╕гурац╕я WSM
 
-### п÷п╣я─я┬п╦п╧ ISO Б─■ п╫п╣ я─п╬п╥я┬п╦я─я▌п╡п╟я┌п╦ scope
+### Перший ISO - не розширювати scope
 
-- п■п╬я┌я─п╦п╪я┐п╡п╟я┌п╦я│я▐ #170 я┌п╟ я√я│п╫я┐я▌я┤п╬пЁп╬ Guix Plasma service path.
-- п▓п╦п╨п╬я─п╦я│я┌п╟я┌п╦ pinned `plasma` meta-package/service я┌п╟ п╩п╦я┬п╣ п╢п╬п╢п╟я┌п╨п╬п╡я√ п╨п╬п╪п©п╬п╫п╣п╫я┌п╦, п╫п╣п╬п╠я┘я√п╢п╫я√ п╢п╩я▐ п©п╣я─п╣п╡я√я─п╣п╫п╬пЁп╬ live workflow.
-- п÷п╣я─п╣п╡я√я─п╦я┌п╦ SDDM, Wayland session, terminal, file manager, System Settings, network/audio basics я┌п╟ я┐п╨я─п╟я≈п╫я│я▄п╨я┐ п╩п╬п╨п╟п╩я▄.
-- п║я┌п╟я─я┌я┐п╡п╟я┌п╦ п╥ upstream Breeze/я│я┌п╟п╫п╢п╟я─я┌п╫п╬пЁп╬ Plasma look; п╫п╣ п╢п╬п╢п╟п╡п╟я┌п╦ Quickshell, я│я┌п╬я─п╬п╫п╫я√ я┌п╣п╪п╦ я┤п╦ п╫п╬п╡п╦п╧ plugin runtime.
-- Installer п╩п╦я┬п╟я■я┌я▄я│я▐ WSM-owned frontend п╥п╟ #13; п╧п╬пЁп╬ system actions п╫п╣ п╬п╠я┘п╬п╢я▐я┌я▄ Guix backend.
-- Closure size, boot/login evidence я┌п╟ я│п©п╦я│п╬п╨ я└я√п╥п╦я┤п╫п╦я┘ я┌п╣я│я┌я√п╡ п╥п╟я└я√п╨я│я┐п╡п╟я┌п╦ я┐ #170.
+- Дотримуватися #170 та ╕снуючого Guix Plasma service path.
+- Використати pinned `plasma` meta-package/service та лише додатков╕ компоненти, необх╕дн╕ для перев╕реного live workflow.
+- Перев╕рити SDDM, Wayland session, terminal, file manager, System Settings, network/audio basics та укра╖нську локаль.
+- Стартувати з upstream Breeze/стандартного Plasma look; не додавати Quickshell, сторонн╕ теми чи новий plugin runtime.
+- Installer лиша╓ться WSM-owned frontend за #13; його system actions не обходять Guix backend.
+- Closure size, boot/login evidence та список ф╕зичних тест╕в заф╕ксувати у #170.
 
-### п÷я√я│п╩я▐ п©п╣я─я┬п╬пЁп╬ ISO
+### П╕сля першого ISO
 
-1. Appearance profile (#531): я┐п╥пЁп╬п╢п╤п╣п╫п╦п╧ WSM п╡п╦пЁп╩я▐п╢ п╫п╟ п╠п╟п╥я√ Plasma settings.
-2. Hardware Overview (#532): read-only evidence surface п©п╬п╡п╣я─я┘ я┤п╦п╫п╫п╬я≈ schema/collector.
-3. Multi-monitor UX spike: п©п╣я─п╣п╡я√я─п╨п╟ KWin/KScreen, п╠п╣п╥ п╡п╩п╟я│п╫п╬пЁп╬ compositor.
-4. Notification behavior tests: п©п╣я─п╣п╡я√я─п╦я┌п╦ я└п╟п╨я┌п╦я┤п╫я┐ п©п╬п╡п╣п╢я√п╫п╨я┐ pinned Plasma.
-5. Agent Hub design: п╬п╨я─п╣п╪п╟ п╥п╟п╢п╟я┤п╟ п╩п╦я┬п╣ п©я√я│п╩я▐ п╡п╦п╥п╫п╟я┤п╣п╫п╫я▐ process isolation, permission model я┌п╟ API contracts.
-6. User-data migrations: п╡я√п╢п╨п╩п╟я│я┌п╦ п╢п╬ п©п╬я▐п╡п╦ я─п╣п╟п╩я▄п╫п╬пЁп╬ versioned WSM user artifact.
+1. Appearance profile (#531): узгоджений WSM вигляд на баз╕ Plasma settings.
+2. Hardware Overview (#532): read-only evidence surface поверх чинно╖ schema/collector.
+3. Multi-monitor UX spike: перев╕рка KWin/KScreen, без власного compositor.
+4. Notification behavior tests: перев╕рити фактичну повед╕нку pinned Plasma.
+5. Agent Hub design: окрема задача лише п╕сля визначення process isolation, permission model та API contracts.
+6. User-data migrations: в╕дкласти до появи реального versioned WSM user artifact.
 
-## 7. п═п╦п╥п╦п╨п╦ я┌п╟ п╥п╟п©п╬п╠я√п╤п╫п╦п╨п╦
+## 7. Ризики та запоб╕жники
 
-| п═п╦п╥п╦п╨ | п≈п╟п©п╬п╠я√п╤п╫п╦п╨ |
+| Ризик | Запоб╕жник |
 | --- | --- |
-| п■я┐п╠п╩я▌п╡п╟п╫п╫я▐ Plasma я└я┐п╫п╨я├я√п╧ п╡п╩п╟я│п╫п╦п╪ shell | п▒я┐п╢я▄-я▐п╨п╦п╧ п╡п╩п╟я│п╫п╦п╧ UI п╪п╟я■ п╢п╬п╡п╣я│я┌п╦ upstream gap |
-| QML plugin п╡п╦п╨п╬п╫я┐я■ п╢п╬п╡я√п╩я▄п╫п╦п╧ п╨п╬п╢ я┐ п╢п╬п╡пЁп╬п╤п╦п╡я┐я┤п╬п╪я┐ п©я─п╬я├п╣я│я√ | п²п╣ п╡п╡п╟п╤п╟я┌п╦ same-process facade sandbox; п╫п╣ п©п╣я─п╣п╫п╬я│п╦я┌п╦ plugin runtime |
-| Memory leak п╟п╠п╬ notification regression я┐ custom shell | п²п╣ п╢п╬п╢п╟п╡п╟я┌п╦ custom shell; behavior tests п╢п╩я▐ п╡п╦п╠я─п╟п╫п╦я┘ Plasma я└я┐п╫п╨я├я√п╧ |
-| Theme/plugin я√п╥ п╫п╣п╡я√п╢п╬п╪п╬пЁп╬ git repo | п²п╣ п╡я│я┌п╟п╫п╬п╡п╩я▌п╡п╟я┌п╦ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬; provenance, license, code review |
-| п÷п╣я─п╣п╥п╟п©п╦я│ user settings | п²п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦ я└п╟п╧п╩п╦, я▐п╨я√ п╫п╟п╩п╣п╤п╟я┌я▄ п╨п╬я─п╦я│я┌я┐п╡п╟я┤я┐; п╢п╣п╨п╩п╟я─п╟я┌п╦п╡п╫п╦п╧ п©я─п╬я└я√п╩я▄ п╥ opt-in я┌п╟ fallback |
-| п÷п╬п╪п╦п╩п╨п╬п╡я√ claims п©я─п╬ per-monitor workspaces | QEMU multi-head я√ я└я√п╥п╦я┤п╫я√ display tests п╬п╨я─п╣п╪п╬ |
-| Package recipe п©я─п╦п╧п╪п╟я■я┌я▄я│я▐ п╥п╟ пЁп╬я┌п╬п╡п╦п╧ desktop | п²п╣ п╥п╟я▐п╡п╩я▐я┌п╦ build/boot п╠п╣п╥ exact-head runtime evidence |
-| Agent п╬я┌я─п╦п╪я┐я■ п╫п╟п╢п╪я√я─п╫я√ п©я─п╟п╡п╟ | п·п╨я─п╣п╪п╦п╧ п©я─п╬я├п╣я│, п╪я√п╫я√п╪п╟п╩я▄п╫я√ п╢п╬п╥п╡п╬п╩п╦, typed API, preview/consent/audit |
+| Дублювання Plasma функц╕й власним shell | Будь-який власний UI ма╓ довести upstream gap |
+| QML plugin викону╓ дов╕льний код у довгоживучому процес╕ | Не вважати same-process facade sandbox; не переносити plugin runtime |
+| Memory leak або notification regression у custom shell | Не додавати custom shell; behavior tests для вибраних Plasma функц╕й |
+| Theme/plugin ╕з нев╕домого git repo | Не встановлювати автоматично; provenance, license, code review |
+| Перезапис user settings | Не зм╕нювати файли, як╕ належать користувачу; декларативний проф╕ль з opt-in та fallback |
+| Помилков╕ claims про per-monitor workspaces | QEMU multi-head ╕ ф╕зичн╕ display tests окремо |
+| Package recipe прийма╓ться за готовий desktop | Не заявляти build/boot без exact-head runtime evidence |
+| Agent отриму╓ надм╕рн╕ права | Окремий процес, м╕н╕мальн╕ дозволи, typed API, preview/consent/audit |
 
-## 8. п²п╟я│я┌я┐п©п╫я√ п╢я√я≈ я┌п╟ п╡п╩п╟я│п╫п╦п╨п╦
+## 8. Наступн╕ д╕╖ та власники
 
-| п÷я─я√п╬я─п╦я┌п╣я┌ | п■я√я▐ | п п╟п╫п╬п╫я√я┤п╫п╦п╧ п╡п╩п╟я│п╫п╦п╨ |
+| Пр╕оритет | Д╕я | Канон╕чний власник |
 | --- | --- | --- |
-| P0 | п≈п╟п╡п╣я─я┬п╦я┌п╦ bootable Plasma live ISO я√ п©п╣я─п╣п╡я√я─п╦я┌п╦ login/session | #169, #170 |
-| P1 | п═п╣п╟п╩я√п╥я┐п╡п╟я┌п╦ п╡п╩п╟я│п╫п╦п╧ installer frontend, п╫п╣ п╥п╪я√п╫я▌я▌я┤п╦ backend ownership | #13 |
-| P1 | п■п╣п╨п╩п╟я─п╟я┌п╦п╡п╫п╦п╧ WSM appearance profile | #531 |
+| P0 | Завершити bootable Plasma live ISO ╕ перев╕рити login/session | #169, #170 |
+| P1 | Реал╕зувати власний installer frontend, не зм╕нюючи backend ownership | #13 |
+| P1 | Декларативний WSM appearance profile | #531 |
 | P1 | Read-only WSM Hardware Overview | #532 |
-| P2 | Multi-monitor behavior spike я√ я┌п╣я│я┌п╬п╡п╟ п╪п╟я┌я─п╦я├я▐ | п≈п╟п©я─п╬п©п╬п╫я┐п╡п╟я┌п╦ п╡я┐п╥я▄п╨п╦п╧ issue п©я√я│п╩я▐ runtime п╡ #170 |
-| P2 | Agent Hub threat model/API/process isolation | п║я┌п╡п╬я─п╦я┌п╦ п╬п╨я─п╣п╪я┐ п╥п╟п╢п╟я┤я┐ п©я√я│п╩я▐ п╡п╦п╥п╫п╟я┤п╣п╫п╫я▐ owner-п╟ |
-| P2 | User config migration framework | п▓я√п╢п╨п╩п╟я│я┌п╦ п╢п╬ п©п╬я▐п╡п╦ versioned user artifact |
+| P2 | Multi-monitor behavior spike ╕ тестова матриця | Запропонувати вузький issue п╕сля runtime в #170 |
+| P2 | Agent Hub threat model/API/process isolation | Створити окрему задачу п╕сля визначення owner-а |
+| P2 | User config migration framework | В╕дкласти до появи versioned user artifact |
 | Existing | Guix Desktop/Developer/Creator profiles | #149 |
 | Existing | Performance baseline | #151 |
 | Existing | Hardware evidence/certification semantics | #5, #6, #456 |
 
-## 9. п■п╤п╣я─п╣п╩п╟
+## 9. Джерела
 
-### Omarchy Б─■ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╦п╧ upstream snapshot
+### Omarchy - заф╕ксований upstream snapshot
 
 - [Omarchy source commit](https://github.com/omacom/omarchy/commit/c56cbe9235d9eea93d4963283effca5b980e40ef)
 - [Omarchy shell architecture, plugins, IPC and trust boundary](https://github.com/omacom/omarchy/blob/c56cbe9235d9eea93d4963283effca5b980e40ef/docs/omarchy-shell.md)
@@ -238,8 +238,8 @@ Omarchy shell guide я─п╣п╨п╬п╪п╣п╫п╢я┐я■ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ native s
 - [Omarchy top bar and panel UX](https://github.com/omacom/omarchy/blob/c56cbe9235d9eea93d4963283effca5b980e40ef/manual/05-the-top-bar.md)
 - [Omarchy themes manual](https://omarchy.org/manual/themes/)
 - [Omarchy Quickshell development guidance](https://github.com/omacom/omarchy/blob/c56cbe9235d9eea93d4963283effca5b980e40ef/agents/skills/shell-dev.md)
-- [Quickshell OOM report #9897](https://github.com/omacom/omarchy/issues/9897) Б─■ individual issue report, not proof of universal failure.
-- [Notification grouping regression report #10145](https://github.com/omacom/omarchy/issues/10145) Б─■ individual regression report, useful as test motivation.
+- [Quickshell OOM report #9897](https://github.com/omacom/omarchy/issues/9897) - individual issue report, not proof of universal failure.
+- [Notification grouping regression report #10145](https://github.com/omacom/omarchy/issues/10145) - individual regression report, useful as test motivation.
 
 ### KDE upstream documentation
 
@@ -252,4 +252,4 @@ Omarchy shell guide я─п╣п╨п╬п╪п╣п╫п╢я┐я■ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ native s
 
 ---
 
-**п÷я√п╢я│я┐п╪п╨п╬п╡п╣ я─я√я┬п╣п╫п╫я▐:** Omarchy Б─■ я─п╣я└п╣я─п╣п╫я│ UX я┌п╟ я√п╫п╤п╣п╫п╣я─п╫п╦я┘ п©я─п╟п╨я┌п╦п╨, п╫п╣ п╠п╟п╥п╟ WSM Desktop. п÷п╣я─я┬п╦п╧ п©я─п╬п╢я┐п╨я┌ п╠я┐п╢я┐я■п╪п╬ п╫п╟ Guix + KDE Plasma 6. WSM п╢п╬п╢п╟я■ п╩п╦я┬п╣ п╡п╩п╟я│п╫я┐ п╟п©п╟я─п╟я┌п╫я┐ п╢п╬п╨п╟п╥п╬п╡я√я│я┌я▄, я√п╫я┌п╣пЁя─п╟я├я√я▌, п╠п╣п╥п©п╣я┤п╫я√ я│п╦я│я┌п╣п╪п╫я√ п╨п╬п╫я┌я─п╟п╨я┌п╦ я┌п╟ я├я√п╩я√я│п╫п╦п╧ п╢п╬я│п╡я√п╢; п╫п╣ п©п╣я─п╣п©п╦я│я┐я■ я└я┐п╫п╨я├я√я≈, я▐п╨я√ п╡п╤п╣ п©я√п╢я┌я─п╦п╪я┐я■ upstream.
+**П╕дсумкове р╕шення:** Omarchy - референс UX та ╕нженерних практик, не база WSM Desktop. Перший продукт буду╓мо на Guix + KDE Plasma 6. WSM дода╓ лише власну апаратну доказов╕сть, ╕нтеграц╕ю, безпечн╕ системн╕ контракти та ц╕л╕сний досв╕д; не перепису╓ функц╕╖, як╕ вже п╕дтриму╓ upstream.

@@ -1,3 +1,4 @@
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Release metadata must describe the installer behavior that actually ships."""
 
@@ -31,8 +32,8 @@ class ReleaseMetadataContractTests(unittest.TestCase):
         self.assertIn("APPLY is disabled", scope)
         self.assertIn("not-run", scope)
         self.assertIn("no installation command is launched", scope)
-        self.assertIn("APPLY п╡п╦п╪п╨п╫п╣п╫п╬", RELEASE_NOTES)
-        self.assertIn("Calamares п╩п╦я┬п╟я■я┌я▄я│я▐ deprioritized/reference-only", RELEASE_NOTES)
+        self.assertIn("APPLY вимкнено", RELEASE_NOTES)
+        self.assertIn("Calamares лиша╓ться deprioritized/reference-only", RELEASE_NOTES)
         self.assertIn("`not-run`", RELEASE_NOTES)
         self.assertIn("preview-only", EXECUTOR_DOC)
         self.assertIn("not-run", EXECUTOR_DOC)
@@ -40,15 +41,15 @@ class ReleaseMetadataContractTests(unittest.TestCase):
     def test_allowlist_is_not_described_as_execution_permission(self) -> None:
         combined = RELEASE_NOTES.lower()
 
-        self.assertIn("я├п╣ п╫п╣ п╢п╬п╥п╡я√п╩ п╫п╟ я≈я┘ п╥п╟п©я┐я│п╨", combined)
-        self.assertIn("п╫п╣ п╥п╟п©я┐я│п╨п╟я■", combined)
+        self.assertIn("це не дозв╕л на ╖х запуск", combined)
+        self.assertIn("не запуска╓", combined)
         self.assertNotIn("root executes only an allowlisted set of commands", combined)
-        self.assertNotIn("п╩п╦я┬п╣ я┌п╬п╢я√ п╡п╦п╨п╬п╫я┐я■", combined)
+        self.assertNotIn("лише тод╕ викону╓", combined)
 
     def test_preview_steps_are_not_mislabeled_as_success(self) -> None:
         self.assertIn("not-run", EXECUTOR_DOC)
         self.assertIn("not-run", RELEASE_NOTES)
-        self.assertIn("п╫п╣ `pass`", RELEASE_NOTES)
+        self.assertIn("не `pass`", RELEASE_NOTES)
         self.assertIn("APPLY is disabled", RELEASE_INFO["scope"][2])
 
     def test_compatibility_pin_is_not_mislabeled_as_authentication(self) -> None:
@@ -56,7 +57,7 @@ class ReleaseMetadataContractTests(unittest.TestCase):
         notes = RELEASE_NOTES.lower()
 
         self.assertIn("structural check alone is not cryptographic authentication", scope)
-        self.assertIn("п╫п╣ п╢п╬п╡п╬п╢я▐я┌я▄ п╨я─п╦п©я┌п╬пЁя─п╟я└я√я┤п╫п╬я≈ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╟я├я√я≈", notes)
+        self.assertIn("не доводять криптограф╕чно╖ автентиф╕кац╕╖", notes)
         self.assertNotIn("authenticated compatibility lock", scope)
 
     def test_source_recipes_are_not_claimed_as_a_verified_installed_system(self) -> None:
@@ -64,25 +65,25 @@ class ReleaseMetadataContractTests(unittest.TestCase):
 
         self.assertIn("no installation has completed", excluded)
         self.assertIn("verified bootable iso", excluded)
-        self.assertIn("п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄, я┴п╬ п╡я√п╢п©п╬п╡я√п╢п╫п╦п╧ п╬п╠я─п╟п╥ п╥я√п╠я─п╟п╫п╬", RELEASE_NOTES)
-        self.assertIn("п╫п╣ я■ п╢п╬п╨п╟п╥п╬п╪ п©п╬п╡п╫п╬пЁп╬ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ wsm installer п╟п╠п╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ я│п╦я│я┌п╣п╪п╦", RELEASE_NOTES.lower())
+        self.assertIn("не доводить, що в╕дпов╕дний образ з╕брано", RELEASE_NOTES)
+        self.assertIn("не ╓ доказом повного завантаження wsm installer або встановлення системи", RELEASE_NOTES.lower())
 
 
     def test_previous_iso_artifact_evidence_is_scoped_and_does_not_claim_boot(self) -> None:
         notes = RELEASE_NOTES.lower()
         evidence = VERIFIED_ARTIFACTS.lower()
 
-        self.assertIn("[я─п╣я■я│я┌я─я√ п©п╣я─п╣п╡я√я─п╣п╫п╦я┘ п╟я─я┌п╣я└п╟п╨я┌я√п╡](docs/verified-artifacts.md)", notes)
+        self.assertIn("[ре╓стр╕ перев╕рених артефакт╕в](docs/verified-artifacts.md)", notes)
         self.assertIn("wsm-desktop-kde-hardened-20261125.iso", notes)
         self.assertIn("d1a000f8c465b496565b0f611ae6f65095086a8457c663f212ca5b17073fd7ef", evidence)
         self.assertIn("wsm_live_ready", evidence)
-        self.assertIn("п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╡ bios", evidence)
-        self.assertIn("п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╡ uefi", evidence)
-        self.assertIn("п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬", evidence)
-        self.assertIn("я√п╫я│я┌п╟п╩я▐я┌п╬я─ я┐ п╬п╠я─п╟п╥я√ п╫п╣ п╥п╟п©я┐я│п╨п╟п╡я│я▐", evidence)
+        self.assertIn("завантаження в bios", evidence)
+        self.assertIn("завантаження в uefi", evidence)
+        self.assertIn("не перев╕рено", evidence)
+        self.assertIn("╕нсталятор у образ╕ не запускався", evidence)
 
     def test_release_notes_do_not_claim_rc4_artifact_is_published(self) -> None:
-        self.assertIn("п╫п╣ я│я┌п╡п╬я─я▌я■ п╧ п╫п╣ п©я┐п╠п╩я√п╨я┐я■ rc4", RELEASE_NOTES.lower())
+        self.assertIn("не створю╓ й не публ╕ку╓ rc4", RELEASE_NOTES.lower())
         self.assertIn("have not been built or published", RELEASE_INFO["excluded"][-1])
 
 

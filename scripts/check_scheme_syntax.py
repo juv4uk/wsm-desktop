@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: koi8-u -*-
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Check that Scheme files are structurally balanced before Guix ever sees them.
 
