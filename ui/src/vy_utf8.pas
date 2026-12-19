@@ -3,10 +3,13 @@ unit vy_utf8;
 
 interface
 
-{ Explicit UTF-8 decoder. Call this only at a boundary whose contract says
-  that the input bytes are UTF-8. It does not guess an encoding from byte
-  patterns or StringCodePage: FPC can tag raw KOI8-U literals with CP65001. }
+{ Explicit UTF-8 operations. Call only at a boundary whose contract says
+  that the input bytes are UTF-8. No encoding guessing from byte patterns
+  or StringCodePage: FPC can tag raw KOI8-U literals with CP65001. }
 function NextUtf8CodePoint(const S: RawByteString; var Pos: LongInt): LongInt;
+{ Truncate an explicitly UTF-8 byte string without splitting a code point.
+  The input and result remain RawByteString; no UnicodeString conversion. }
+function Utf8SafeTruncateBytes(const S: RawByteString; MaxBytes: LongInt): RawByteString;
 
 implementation
 
@@ -74,6 +77,21 @@ begin
     Exit($FFFD);
 
   Result := Cp;
+end;
+
+function Utf8SafeTruncateBytes(const S: RawByteString; MaxBytes: LongInt): RawByteString;
+var
+  K: LongInt;
+begin
+  if MaxBytes <= 0 then
+    Exit('');
+  if Length(S) <= MaxBytes then
+    Exit(S);
+
+  K := MaxBytes;
+  while (K > 0) and ((Ord(S[K + 1]) and $C0) = $80) do
+    Dec(K);
+  Result := Copy(S, 1, K);
 end;
 
 end.
