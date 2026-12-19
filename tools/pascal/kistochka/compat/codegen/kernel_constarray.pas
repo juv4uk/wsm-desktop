@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║я┌п╟п╩я√ п╪п╟я│п╦п╡п╦: пЁп╩п╬п╠п╟п╩я▄п╫п╦п╧ я√ п╩п╬п╨п╟п╩я▄п╫п╦п╧, я├я√п╩я√, Char, PChar, п╢я√п╟п©п╟п╥п╬п╫. }
+{ Стал╕ масиви: глобальний ╕ локальний, ц╕л╕, Char, PChar, д╕апазон. }
 {$mode objfpc}{$H-}
 {$J-}
 program kernel_constarray;
