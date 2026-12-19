@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Розпізнавання KOI8-U на раннері: перевіряємо, що середовище вміє
+# перекодовувати внутрішній текст WSM (KOI8-U, RFC 2319, CP 21866)
+# у UTF-8 і назад — байт-у-байт. Без цього будь-який крок, що читає
+# наш вивід, бачить «кракозябри» й порівняння мовчки не збігаються.
+name: KOI8-U runtime
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/koi8u-runtime.sh'
+      - '.github/workflows/koi8u-runtime.yml'
+  pull_request:
+    paths:
+      - 'scripts/koi8u-runtime.sh'
+      - '.github/workflows/koi8u-runtime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    name: Перекодування KOI8-U ↔ UTF-8
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Таблиці локалей (для uk_UA.KOI8-U)
+        run: |
+          if [ ! -d /usr/share/i18n/charmaps ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq locales || true
+          fi
+          ls /usr/share/i18n/charmaps/ 2>/dev/null | grep -i koi8 || echo 'таблиць KOI8-U у пакеті немає'
+
+      - name: Перевірити розпізнавання KOI8-U
+        run: sh scripts/koi8u-runtime.sh
+
+      - name: Показати український текст із KOI8-U
+        run: |
+          printf '%s' 'Вишня: KOI8-U на раннері' | iconv -f UTF-8 -t KOI8-U \
+            | iconv -f KOI8-U -t UTF-8
