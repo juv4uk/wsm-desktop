@@ -71,15 +71,14 @@ jobs:
     steps:
       - name: Checkout exact source
         uses: actions/checkout@v7
-
-      - name: Розпізнавання KOI8-U на раннері
-        uses: ./.github/actions/koi8u
-
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           # Вартовий readme-codegen-refs.sh перевіряє, що SHA з таблиці README
           # є в історії; на глибині 1 git cat-file їх не бачить.
           fetch-depth: 0
+
+      - name: Розпізнавання KOI8-U на раннері
+        uses: ./.github/actions/koi8u
 
       - name: Enforce native hosted-runner boundary
         run: bash scripts/check-runner-runtime.sh

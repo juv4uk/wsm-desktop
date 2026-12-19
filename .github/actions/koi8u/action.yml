@@ -1,86 +1,107 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 name: KOI8-U на раннері
 description: >-
-  Вчить раннер розпізнавати KOI8-U: байтовий режим для grep/sed/cmp, явні
-  конвертери koi8u2utf8 і utf82koi8u через iconv, UTF-8 для виводу Python і
-  git. Наприкінці самоперевірка: якщо KOI8-U не розпізнається, крок падає.
+  Встановлює системну локаль uk_UA.KOI8-U, перевіряє iconv і надає
+  явні конвертери KOI8-U/UTF-8 для інструментів із відповідними межами.
 runs:
   using: composite
   steps:
     - shell: bash
       run: |
         set -euo pipefail
+        unset LC_ALL
 
-        # 1. iconv мусить знати KOI8-U. Якщо ні — падаємо одразу, а не мовчки.
-        command -v iconv >/dev/null || { echo "::error::немає iconv"; exit 1; }
-        if ! iconv -l | tr ' ' '\n' | grep -Eix 'KOI8-U//|KOI8-U' >/dev/null 2>&1; then
-          echo "::error::iconv не знає KOI8-U"
+        fail() {
+          echo "::error::$*"
           exit 1
+        }
+
+        # iconv потрібен для явних меж KOI8-U ↔ UTF-8.
+        command -v iconv >/dev/null || fail "немає iconv"
+        if ! iconv -l | tr ' ' '\n' | grep -Eix 'KOI8-U//|KOI8-U' >/dev/null 2>&1; then
+          fail "iconv не знає KOI8-U"
         fi
 
-        # 2. Байтовий режим: у C-локалі grep/sed/cmp бачать кирилицю KOI8-U
-        #    як звичайний текст, а не як двійкове сміття.
-        echo "LC_ALL=C" >> "$GITHUB_ENV"
-        echo "LANG=C" >> "$GITHUB_ENV"
+        # На стандартному GitHub runner таблиці glibc можуть бути відсутні.
+        # Ставимо пакет лише тоді, коли бракує засобу або вихідної таблиці.
+        if ! command -v localedef >/dev/null 2>&1 \
+          || [[ ! -r /usr/share/i18n/locales/uk_UA ]] \
+          || { [[ ! -r /usr/share/i18n/charmaps/KOI8-U.gz ]] \
+               && [[ ! -r /usr/share/i18n/charmaps/KOI8-U ]]; }; then
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends locales
+        fi
 
-        # 3. Python: читання файлів іде явним кодуванням у перевірках, а вивід
-        #    у консоль мусить бути UTF-8, інакше KOI8-U рядки валять print.
-        echo "PYTHONIOENCODING=utf-8" >> "$GITHUB_ENV"
-        echo "PYTHONUTF8=1" >> "$GITHUB_ENV"
+        command -v localedef >/dev/null || fail "після встановлення немає localedef"
+        [[ -r /usr/share/i18n/locales/uk_UA ]] || fail "немає опису локалі uk_UA"
+        if [[ ! -r /usr/share/i18n/charmaps/KOI8-U.gz ]] \
+          && [[ ! -r /usr/share/i18n/charmaps/KOI8-U ]]; then
+          fail "пакет locales не надав таблицю KOI8-U"
+        fi
 
-        # 4. git: не екранувати вісімковими послідовностями ні імена, ні текст.
+        # Реєструємо справжню однобайтову локаль, а не підміняємо її C-локаллю.
+        sudo localedef -i uk_UA -f KOI8-U uk_UA.KOI8-U
+        export LANG=C
+        export LC_CTYPE=uk_UA.KOI8-U
+        charmap="$(locale charmap)"
+        [[ "$charmap" == "KOI8-U" ]] || fail "очікували KOI8-U, отримали $charmap"
+
+        # Для наступних кроків зберігаємо KOI8-U класифікацію байтів,
+        # але лишаємо не-символьні правила локалі нейтральними.
+        {
+          echo "LC_ALL="
+          echo "LANG=C"
+          echo "LC_CTYPE=uk_UA.KOI8-U"
+          echo "KOI8U_LOCALE=uk_UA.KOI8-U"
+          echo "PYTHONIOENCODING=utf-8"
+          echo "PYTHONUTF8=1"
+        } >> "$GITHUB_ENV"
+
+        # Git показує українські шляхи й повідомлення без octal-екранування.
         git config --global core.quotepath false
 
-        # 5. Конвертери для інструментів, які вміють лише UTF-8.
+        # Інструменти з UTF-8 API отримують явні конвертери через iconv.
         bin="$RUNNER_TEMP/koi8u-bin"
         mkdir -p "$bin"
 
         cat > "$bin/koi8u2utf8" <<'SH'
         #!/bin/sh
-        # KOI8-U -> UTF-8. Без аргументів читає stdin.
         if [ "$#" -gt 0 ]; then
-          iconv -f KOI8-U -t UTF-8 "$@"
-        else
-          iconv -f KOI8-U -t UTF-8
+          exec iconv -f KOI8-U -t UTF-8 "$@"
         fi
+        exec iconv -f KOI8-U -t UTF-8
         SH
 
         cat > "$bin/utf82koi8u" <<'SH'
         #!/bin/sh
-        # UTF-8 -> KOI8-U.
         if [ "$#" -gt 0 ]; then
-          iconv -f UTF-8 -t KOI8-U "$@"
-        else
-          iconv -f UTF-8 -t KOI8-U
+          exec iconv -f UTF-8 -t KOI8-U "$@"
         fi
+        exec iconv -f UTF-8 -t KOI8-U
         SH
 
         cat > "$bin/koi8u-grep" <<'SH'
         #!/bin/sh
-        # grep для тексту в KOI8-U: байтовий режим і шаблон у KOI8-U.
-        # Використання: koi8u-grep ШАБЛОМ ФАЙЛ...
-        LC_ALL=C exec grep -a "$@"
+        # Шаблон і файли мають бути в KOI8-U.
+        exec env LANG=C LC_CTYPE=uk_UA.KOI8-U grep "$@"
         SH
 
         chmod +x "$bin"/koi8u2utf8 "$bin"/utf82koi8u "$bin"/koi8u-grep
         echo "$bin" >> "$GITHUB_PATH"
         export PATH="$bin:$PATH"
 
-        # 6. Самоперевірка: доводимо, що розпізнавання справді працює.
+        # Самоперевірка: локаль класифікує KOI8-U як текст, а не як двійкові дані.
         probe="$RUNNER_TEMP/koi8u-probe.txt"
         printf 'Привіт, Вишне\n' | iconv -f UTF-8 -t KOI8-U > "$probe"
-        if koi8u2utf8 "$probe" | grep -qa 'Привіт'; then :; else
-          echo "::error::koi8u2utf8 не повернув український текст"
-          exit 1
-        fi
-        if LC_ALL=C grep -qa "$(printf 'Привіт' | iconv -f UTF-8 -t KOI8-U)" "$probe"; then :; else
-          echo "::error::grep у C-локалі не знаходить KOI8-U шаблон"
-          exit 1
-        fi
-        utf8="$RUNNER_TEMP/koi8u-probe-utf8.txt"
-        printf 'Привіт, Вишне\n' > "$utf8"
-        if [ "$(utf82koi8u "$utf8" | koi8u2utf8)" != "$(cat "$utf8")" ]; then
-          echo "::error::кругове перекодування UTF-8 -> KOI8-U -> UTF-8 не збігається"
-          exit 1
-        fi
-        echo "KOI8U_RUNNER_READY: LC_ALL=C, iconv KOI8-U, koi8u2utf8/utf82koi8u/koi8u-grep"
+        pattern="$(printf 'Привіт' | iconv -f UTF-8 -t KOI8-U)"
+        matched="$(koi8u-grep "$pattern" "$probe")" \
+          || fail "grep не знаходить український текст у KOI8-U"
+        expected="$(cat "$probe")"
+        [[ "$matched" == "$expected" ]] \
+          || fail "grep не повернув рядок KOI8-U як звичайний текст"
+
+        back="$(koi8u2utf8 "$probe")" \
+          || fail "зворотне перекодування KOI8-U не вдалося"
+        [[ "$back" == "Привіт, Вишне" ]] \
+          || fail "кругове перетворення KOI8-U ↔ UTF-8 не збігається"
+        echo "KOI8U_RUNNER_READY: uk_UA.KOI8-U, iconv, koi8u2utf8/utf82koi8u/koi8u-grep"
