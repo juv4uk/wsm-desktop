@@ -165,10 +165,10 @@ if [[ -n "$legacy_names" ]]; then
 fi
 
 # Existing files may still carry historical labels; prevent new additions instead.
-if ! grep -Fq "Публ╕чне ╕м'я про╓кту - \`WSM Desktop\`" AGENTS.md; then
+if ! grep -Fq "п÷я┐п╠п╩я√я┤п╫п╣ я√п╪'я▐ п©я─п╬я■п╨я┌я┐ Б─■ \`WSM Desktop\`" AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must declare WSM Desktop as the public project identity.")
 fi
-if ! grep -Fq 'Активна л╕н╕я CI - FPC + Bazar' AGENTS.md; then
+if ! grep -Fq 'п░п╨я┌п╦п╡п╫п╟ п╩я√п╫я√я▐ CI Б─■ FPC + Bazar' AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
 fi
 
