@@ -11,6 +11,9 @@
 # означа╓ ~роз╕брано весь комп╕лятор~.
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 kistochka=${1:-}
 source_file=${2:-kistochka/kistochka.lpr}
 

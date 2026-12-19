@@ -11,6 +11,9 @@
 # П╕сля навмисно╖ зм╕ни проф╕лю запиш╕ть новий хеш першим рядком
 # contracts/desktop-profile.lock.
 set -eu
+
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
 cd "$(dirname "$0")/.."
 digest="$(grep -Ev '^[[:space:]]*(;.*)?$' channels/wsm.scm | tr -d '\r' | sha256sum)"
 printf '%s\n' "${digest%% *}"

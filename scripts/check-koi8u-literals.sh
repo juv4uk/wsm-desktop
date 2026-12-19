@@ -12,6 +12,9 @@
 # Використання: check-koi8u-literals.sh ШЛЯХ_ДО_АУДИТУ [БАЗА]
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 audit=${1:-}
 baseline=${2:-}
 if [ -z "$baseline" ]; then

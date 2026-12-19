@@ -3,6 +3,9 @@
 # Зв╕рка генератора коду К╕сточки з FPC: та сама програма, той самий код виходу.
 # Аргументи: <к╕сточка> <fpc> <тека приклад╕в> [прапорц╕ FPC...]
 set -eu
+
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
 kistochka=$1; fpc=$2; fixtures=$3; shift 3
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

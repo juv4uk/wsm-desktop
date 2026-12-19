@@ -7,6 +7,9 @@
 # Використання: bench_index.sh [КАТАЛОГ_ЗАПИС╤В] [ФАЙЛ_╤НДЕКСУ]
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 dir=${1:-docs/benchmarks/records}
 out=${2:-docs/benchmarks/index.json}
 

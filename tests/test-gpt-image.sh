@@ -7,6 +7,9 @@
 # Пише т╕льки у тимчасову теку; пристро╖в не торка╓ться.
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TOOL=${WSM_GPT_IMAGE:-$ROOT/tools/pascal/wsm-gpt-image}
 [ -x "$TOOL" ] || { echo "нема╓ $TOOL (make -C tools/pascal wsm-gpt-image)" >&2; exit 1; }

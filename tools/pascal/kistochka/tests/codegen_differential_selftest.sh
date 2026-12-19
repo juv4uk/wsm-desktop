@@ -3,6 +3,9 @@
 # Доводить, що codegen.sh виявля╓ р╕зн╕ stdout, stderr ╕ створен╕ файли.
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 script_dir=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 codegen="$script_dir/codegen.sh"
 work=$(mktemp -d)

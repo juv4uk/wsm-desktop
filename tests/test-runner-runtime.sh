@@ -36,6 +36,9 @@ SH
   cat > "$target/scripts/check-python-budget.sh" <<'SH'
 #!/bin/sh
 set -eu
+
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
 budget=$(cat tools/python-budget.txt)
 printf '%s\\n' "$budget"
 SH

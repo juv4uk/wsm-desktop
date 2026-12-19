@@ -8,6 +8,9 @@
 # Використання: koi8u_iconv.sh ШЛЯХ_ДО_koi8u-iconv
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 tool=${1:-}
 [ -n "$tool" ] && [ -x "$tool" ] || { echo "SKIP: нема╓ з╕браного koi8u-iconv ($tool)"; exit 0; }
 command -v iconv >/dev/null 2>&1 || { echo "SKIP: нема╓ iconv"; exit 0; }

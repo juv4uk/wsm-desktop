@@ -8,6 +8,9 @@
 # а не хибн╕ дан╕. Пише лише у тимчасову теку.
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TOOL=${WSM_KOMORA:-$ROOT/tools/pascal/wsm-komora}
 REF=$ROOT/tests/komora-ref-reader.sh

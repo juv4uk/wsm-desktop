@@ -9,6 +9,9 @@
 
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 here=$(dirname "$0")
 oracle=$here/../../../pascal/koi8_u_oracle.txt
 [ -f "$oracle" ] || { echo "FAIL: нема╓ $oracle"; exit 1; }

@@ -9,6 +9,9 @@
 # ╢дина таблиця, яку ми трима╓мо, - KOI8-U (RFC 2319, CP21866).
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
 

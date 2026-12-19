@@ -8,6 +8,9 @@
 
 set -eu
 
+# KOI8-U: у локал╕ UTF-8 grep вважа╓ кирилицю дв╕йковим текстом.
+export LC_ALL=C
+
 here=$(dirname "$0")
 root=$here/..
 readme=$root/README.md
