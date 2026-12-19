@@ -25,6 +25,9 @@ const
   З╕псована посл╕довн╕сть да╓ U+FFFD й зсува╓ Pos хоча б на 1 байт. }
 { Байт KOI8-U -> кодова точка Unicode. Нижня половина - ASCII identity. }
 function Koi8UToUnicode(B: LongInt): LongInt;
+{ Зворотне: код-пункт -> байт KOI8-U. Потр╕бне там, де кл╕тинка
+  екрана трима╓ код-пункт, а малювати треба байтом. }
+function UnicodeToKoi8U(Cp: LongInt): Byte;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
 { ╢ ли в шрифт╕ ця л╕тера. }
@@ -117,6 +120,18 @@ begin
   if B < $80 then
     Exit(B);
   Result := LongInt(Koi8UHigh[B - $80]);
+end;
+
+function UnicodeToKoi8U(Cp: LongInt): Byte;
+var
+  I: LongInt;
+begin
+  if (Cp >= 0) and (Cp < $80) then
+    Exit(Byte(Cp));
+  for I := 0 to 127 do
+    if LongInt(Koi8UHigh[I]) = Cp then
+      Exit(Byte(I + $80));
+  Result := Ord('?');
 end;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
