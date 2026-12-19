@@ -59,6 +59,12 @@ install_output=$("$dist/bazar" install "$dist/fpc-3.3.1.nar" --root "$root" 2>&1
 }
 printf '%s\n' "$install_output" >&2
 package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^\(встановлено\|уже встановлено\): //p' | tail -n 1)
+if [[ -z "$package_dir" ]]; then
+  # Закр╕плений у рел╕з╕ bazar з╕браний до KOI8-U-м╕грац╕╖ й друку╓ UTF-8:
+  # перекодову╓мо на меж╕, а не зм╕ню╓мо сам зв╕т.
+  package_dir=$(printf '%s\n' "$install_output" | iconv -f UTF-8 -t KOI8-U//TRANSLIT 2>/dev/null |
+    sed -n 's/^\(встановлено\|уже встановлено\): //p' | tail -n 1)
+fi
 [[ -n "$package_dir" ]] || fail "Bazar did not report the installed package path"
 [[ -d "$package_dir" && ! -L "$package_dir" ]] || fail "Bazar package result is not a real directory"
 [[ "$(dirname "$package_dir")" == "$root" ]] || fail "Bazar installed outside the requested store"
