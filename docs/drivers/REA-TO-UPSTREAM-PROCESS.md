@@ -1,130 +1,130 @@
-# Процес REA -> незалежна реал╕зац╕я -> upstream -> Guix
+# п÷я─п╬я├п╣я│ REA -> п╫п╣п╥п╟п╩п╣п╤п╫п╟ я─п╣п╟п╩я√п╥п╟я├я√я▐ -> upstream -> Guix
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: робочий процес для #510-#514 та #519.
-- Власник low-level GP107 evidence: [juv4uk/gp107-nvidia-re](https://github.com/juv4uk/gp107-nvidia-re).
-- Власник hardware profiles, package policy та ╕нтеграц╕╖: цей репозитор╕й.
+- п║я┌п╟я┌я┐я│: я─п╬п╠п╬я┤п╦п╧ п©я─п╬я├п╣я│ п╢п╩я▐ #510-#514 я┌п╟ #519.
+- п▓п╩п╟я│п╫п╦п╨ low-level GP107 evidence: [juv4uk/gp107-nvidia-re](https://github.com/juv4uk/gp107-nvidia-re).
+- п▓п╩п╟я│п╫п╦п╨ hardware profiles, package policy я┌п╟ я√п╫я┌п╣пЁя─п╟я├я√я≈: я├п╣п╧ я─п╣п©п╬п╥п╦я┌п╬я─я√п╧.
 
-## 1. Меж╕ в╕дпов╕дальност╕
+## 1. п°п╣п╤я√ п╡я√п╢п©п╬п╡я√п╢п╟п╩я▄п╫п╬я│я┌я√
 
-Не створювати паралельн╕ джерела ╕стини.
+п²п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ п©п╟я─п╟п╩п╣п╩я▄п╫я√ п╢п╤п╣я─п╣п╩п╟ я√я│я┌п╦п╫п╦.
 
-Що з цих доказ╕в потр╕бно **десктопу** - ╕ в якому порядку - описано окремо:
-[GP107-REVERSE-NEEDS.md](GP107-REVERSE-NEEDS.md). Коротко: реверс не сто╖ть на
-критичному шляху рел╕зу; в╕н потр╕бен для незалежност╕ в╕д пропр╕╓тарного блоба.
+п╘п╬ п╥ я├п╦я┘ п╢п╬п╨п╟п╥я√п╡ п©п╬я┌я─я√п╠п╫п╬ **п╢п╣я│п╨я┌п╬п©я┐** - я√ п╡ я▐п╨п╬п╪я┐ п©п╬я─я▐п╢п╨я┐ - п╬п©п╦я│п╟п╫п╬ п╬п╨я─п╣п╪п╬:
+[GP107-REVERSE-NEEDS.md](GP107-REVERSE-NEEDS.md). п п╬я─п╬я┌п╨п╬: я─п╣п╡п╣я─я│ п╫п╣ я│я┌п╬я≈я┌я▄ п╫п╟
+п╨я─п╦я┌п╦я┤п╫п╬п╪я┐ я┬п╩я▐я┘я┐ я─п╣п╩я√п╥я┐; п╡я√п╫ п©п╬я┌я─я√п╠п╣п╫ п╢п╩я▐ п╫п╣п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╡я√п╢ п©я─п╬п©я─я√я■я┌п╟я─п╫п╬пЁп╬ п╠п╩п╬п╠п╟.
 
-| Р╕вень | Канон╕чне м╕сце | Що там збер╕гати |
+| п═я√п╡п╣п╫я▄ | п п╟п╫п╬п╫я√я┤п╫п╣ п╪я√я│я├п╣ | п╘п╬ я┌п╟п╪ п╥п╠п╣я─я√пЁп╟я┌п╦ |
 | --- | --- | --- |
-| Виявлення пристрою й апаратн╕ докази | H170 owner profile та hardware evidence | PCI/USB IDs, рев╕з╕╖, джерело й р╕вень спостереження |
-| GP107 reverse engineering та ф╕зичн╕ експерименти | [gp107-nvidia-re](https://github.com/juv4uk/gp107-nvidia-re) | REA artifacts, RM ABI observations, probes, raw logs, benchmark harness, capability matrix |
-| Р╕шення WSM | [#510](https://github.com/juv4uk/wsm-desktop/issues/510), [#512](https://github.com/juv4uk/wsm-desktop/issues/512), [#514](https://github.com/juv4uk/wsm-desktop/issues/514), [#519](https://github.com/juv4uk/wsm-desktop/issues/519) | потр╕бн╕ можливост╕, обмеження Free/Compatibility, пр╕оритети, acceptance |
-| В╕дкритий код ╕ патч╕ | в╕дпов╕дний upstream kernel/Mesa/Guix репозитор╕й | реал╕зац╕я, тести, changelog та upstream review |
-| WSM-specific ╕нтеграц╕я | цей репозитор╕й | м╕н╕мальн╕ патч╕, package manifests, system profile, регрес╕йн╕ тести |
+| п▓п╦я▐п╡п╩п╣п╫п╫я▐ п©я─п╦я│я┌я─п╬я▌ п╧ п╟п©п╟я─п╟я┌п╫я√ п╢п╬п╨п╟п╥п╦ | H170 owner profile я┌п╟ hardware evidence | PCI/USB IDs, я─п╣п╡я√п╥я√я≈, п╢п╤п╣я─п╣п╩п╬ п╧ я─я√п╡п╣п╫я▄ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ |
+| GP107 reverse engineering я┌п╟ я└я√п╥п╦я┤п╫я√ п╣п╨я│п©п╣я─п╦п╪п╣п╫я┌п╦ | [gp107-nvidia-re](https://github.com/juv4uk/gp107-nvidia-re) | REA artifacts, RM ABI observations, probes, raw logs, benchmark harness, capability matrix |
+| п═я√я┬п╣п╫п╫я▐ WSM | [#510](https://github.com/juv4uk/wsm-desktop/issues/510), [#512](https://github.com/juv4uk/wsm-desktop/issues/512), [#514](https://github.com/juv4uk/wsm-desktop/issues/514), [#519](https://github.com/juv4uk/wsm-desktop/issues/519) | п©п╬я┌я─я√п╠п╫я√ п╪п╬п╤п╩п╦п╡п╬я│я┌я√, п╬п╠п╪п╣п╤п╣п╫п╫я▐ Free/Compatibility, п©я─я√п╬я─п╦я┌п╣я┌п╦, acceptance |
+| п▓я√п╢п╨я─п╦я┌п╦п╧ п╨п╬п╢ я√ п©п╟я┌я┤я√ | п╡я√п╢п©п╬п╡я√п╢п╫п╦п╧ upstream kernel/Mesa/Guix я─п╣п©п╬п╥п╦я┌п╬я─я√п╧ | я─п╣п╟п╩я√п╥п╟я├я√я▐, я┌п╣я│я┌п╦, changelog я┌п╟ upstream review |
+| WSM-specific я√п╫я┌п╣пЁя─п╟я├я√я▐ | я├п╣п╧ я─п╣п©п╬п╥п╦я┌п╬я─я√п╧ | п╪я√п╫я√п╪п╟п╩я▄п╫я√ п©п╟я┌я┤я√, package manifests, system profile, я─п╣пЁя─п╣я│я√п╧п╫я√ я┌п╣я│я┌п╦ |
 
-WSM не коп╕ю╓ GP107 raw evidence або harness. В╕н посила╓ться на конкретний документ, commit, тест ╕ обмеження. Зм╕на статусу hardware profile потребу╓ доказу в╕дпов╕дного р╕вня.
+WSM п╫п╣ п╨п╬п©я√я▌я■ GP107 raw evidence п╟п╠п╬ harness. п▓я√п╫ п©п╬я│п╦п╩п╟я■я┌я▄я│я▐ п╫п╟ п╨п╬п╫п╨я─п╣я┌п╫п╦п╧ п╢п╬п╨я┐п╪п╣п╫я┌, commit, я┌п╣я│я┌ я√ п╬п╠п╪п╣п╤п╣п╫п╫я▐. п≈п╪я√п╫п╟ я│я┌п╟я┌я┐я│я┐ hardware profile п©п╬я┌я─п╣п╠я┐я■ п╢п╬п╨п╟п╥я┐ п╡я√п╢п©п╬п╡я√п╢п╫п╬пЁп╬ я─я√п╡п╫я▐.
 
-## 2. Класи доказ╕в
+## 2. п п╩п╟я│п╦ п╢п╬п╨п╟п╥я√п╡
 
-Кожне твердження ма╓ бути одним ╕з таких:
+п п╬п╤п╫п╣ я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╪п╟я■ п╠я┐я┌п╦ п╬п╢п╫п╦п╪ я√п╥ я┌п╟п╨п╦я┘:
 
-- **confirmed** - п╕дтверджено незалежним в╕дтворюваним тестом або авторитетним джерелом для точно╖ рев╕з╕╖;
-- **observed** - безпосередньо побачено на конкретному хост╕/пристро╖, але меж╕ спостереження обмежен╕;
-- **inferred** - лог╕чний висновок ╕з джерел або к╕лькох спостережень; причина й альтернативи зазначен╕;
-- **unknown** - доказу нема╓ або джерела суперечать одне одному.
+- **confirmed** - п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╪ п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫п╦п╪ я┌п╣я│я┌п╬п╪ п╟п╠п╬ п╟п╡я┌п╬я─п╦я┌п╣я┌п╫п╦п╪ п╢п╤п╣я─п╣п╩п╬п╪ п╢п╩я▐ я┌п╬я┤п╫п╬я≈ я─п╣п╡я√п╥я√я≈;
+- **observed** - п╠п╣п╥п©п╬я│п╣я─п╣п╢п╫я▄п╬ п©п╬п╠п╟я┤п╣п╫п╬ п╫п╟ п╨п╬п╫п╨я─п╣я┌п╫п╬п╪я┐ я┘п╬я│я┌я√/п©я─п╦я│я┌я─п╬я≈, п╟п╩п╣ п╪п╣п╤я√ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ п╬п╠п╪п╣п╤п╣п╫я√;
+- **inferred** - п╩п╬пЁя√я┤п╫п╦п╧ п╡п╦я│п╫п╬п╡п╬п╨ я√п╥ п╢п╤п╣я─п╣п╩ п╟п╠п╬ п╨я√п╩я▄п╨п╬я┘ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫я▄; п©я─п╦я┤п╦п╫п╟ п╧ п╟п╩я▄я┌п╣я─п╫п╟я┌п╦п╡п╦ п╥п╟п╥п╫п╟я┤п╣п╫я√;
+- **unknown** - п╢п╬п╨п╟п╥я┐ п╫п╣п╪п╟я■ п╟п╠п╬ п╢п╤п╣я─п╣п╩п╟ я│я┐п©п╣я─п╣я┤п╟я┌я▄ п╬п╢п╫п╣ п╬п╢п╫п╬п╪я┐.
 
-Не п╕дм╕няти одне ╕ншим:
+п²п╣ п©я√п╢п╪я√п╫я▐я┌п╦ п╬п╢п╫п╣ я√п╫я┬п╦п╪:
 
-1. пакет ╕сну╓ != пакет розв'язаний у Guix;
-2. kernel config ма╓ `=m`/`=y` != модуль потрапив у конкретний образ;
-3. модуль з╕браний != драйвер прив'язався до пристрою;
-4. драйвер прив'язався != firmware завантажився;
-5. firmware завантажився != функц╕я пройшла тест;
-6. один усп╕шний compute workload != повноц╕нний desktop/display/media stack;
-7. benchmark на ╕ншому хост╕ != доказ для H170 reference machine.
+1. п©п╟п╨п╣я┌ я√я│п╫я┐я■ != п©п╟п╨п╣я┌ я─п╬п╥п╡'я▐п╥п╟п╫п╦п╧ я┐ Guix;
+2. kernel config п╪п╟я■ `=m`/`=y` != п╪п╬п╢я┐п╩я▄ п©п╬я┌я─п╟п©п╦п╡ я┐ п╨п╬п╫п╨я─п╣я┌п╫п╦п╧ п╬п╠я─п╟п╥;
+3. п╪п╬п╢я┐п╩я▄ п╥я√п╠я─п╟п╫п╦п╧ != п╢я─п╟п╧п╡п╣я─ п©я─п╦п╡'я▐п╥п╟п╡я│я▐ п╢п╬ п©я─п╦я│я┌я─п╬я▌;
+4. п╢я─п╟п╧п╡п╣я─ п©я─п╦п╡'я▐п╥п╟п╡я│я▐ != firmware п╥п╟п╡п╟п╫я┌п╟п╤п╦п╡я│я▐;
+5. firmware п╥п╟п╡п╟п╫я┌п╟п╤п╦п╡я│я▐ != я└я┐п╫п╨я├я√я▐ п©я─п╬п╧я┬п╩п╟ я┌п╣я│я┌;
+6. п╬п╢п╦п╫ я┐я│п©я√я┬п╫п╦п╧ compute workload != п©п╬п╡п╫п╬я├я√п╫п╫п╦п╧ desktop/display/media stack;
+7. benchmark п╫п╟ я√п╫я┬п╬п╪я┐ я┘п╬я│я┌я√ != п╢п╬п╨п╟п╥ п╢п╩я▐ H170 reference machine.
 
-У manifest окремо вести `kernel_config`, `package_resolution`, `runtime_binding`, firmware stages та `functional_validation`. Не п╕двищувати статуси за аналог╕╓ю.
+пё manifest п╬п╨я─п╣п╪п╬ п╡п╣я│я┌п╦ `kernel_config`, `package_resolution`, `runtime_binding`, firmware stages я┌п╟ `functional_validation`. п²п╣ п©я√п╢п╡п╦я┴я┐п╡п╟я┌п╦ я│я┌п╟я┌я┐я│п╦ п╥п╟ п╟п╫п╟п╩п╬пЁя√я■я▌.
 
-## 3. REA та незалежна реал╕зац╕я
+## 3. REA я┌п╟ п╫п╣п╥п╟п╩п╣п╤п╫п╟ я─п╣п╟п╩я√п╥п╟я├я√я▐
 
-REA - зас╕б отримання перев╕рюваних знань, а не дозв╕л коп╕ювати закритий код.
+REA - п╥п╟я│я√п╠ п╬я┌я─п╦п╪п╟п╫п╫я▐ п©п╣я─п╣п╡я√я─я▌п╡п╟п╫п╦я┘ п╥п╫п╟п╫я▄, п╟ п╫п╣ п╢п╬п╥п╡я√п╩ п╨п╬п©я√я▌п╡п╟я┌п╦ п╥п╟п╨я─п╦я┌п╦п╧ п╨п╬п╢.
 
-Допустимий робочий результат досл╕дження:
-- опис спостережувано╖ повед╕нки або протоколу;
-- точний пристр╕й, рев╕з╕я, верс╕я драйвера/firmware та умови тесту;
-- джерело доказу, confidence level, альтернативн╕ пояснення;
-- незалежна специф╕кац╕я повед╕нки та тестов╕ vectors;
-- список прогалин у в╕дкрит╕й реал╕зац╕╖.
+п■п╬п©я┐я│я┌п╦п╪п╦п╧ я─п╬п╠п╬я┤п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌ п╢п╬я│п╩я√п╢п╤п╣п╫п╫я▐:
+- п╬п©п╦я│ я│п©п╬я│я┌п╣я─п╣п╤я┐п╡п╟п╫п╬я≈ п©п╬п╡п╣п╢я√п╫п╨п╦ п╟п╠п╬ п©я─п╬я┌п╬п╨п╬п╩я┐;
+- я┌п╬я┤п╫п╦п╧ п©я─п╦я│я┌я─я√п╧, я─п╣п╡я√п╥я√я▐, п╡п╣я─я│я√я▐ п╢я─п╟п╧п╡п╣я─п╟/firmware я┌п╟ я┐п╪п╬п╡п╦ я┌п╣я│я┌я┐;
+- п╢п╤п╣я─п╣п╩п╬ п╢п╬п╨п╟п╥я┐, confidence level, п╟п╩я▄я┌п╣я─п╫п╟я┌п╦п╡п╫я√ п©п╬я▐я│п╫п╣п╫п╫я▐;
+- п╫п╣п╥п╟п╩п╣п╤п╫п╟ я│п©п╣я├п╦я└я√п╨п╟я├я√я▐ п©п╬п╡п╣п╢я√п╫п╨п╦ я┌п╟ я┌п╣я│я┌п╬п╡я√ vectors;
+- я│п©п╦я│п╬п╨ п©я─п╬пЁп╟п╩п╦п╫ я┐ п╡я√п╢п╨я─п╦я┌я√п╧ я─п╣п╟п╩я√п╥п╟я├я√я≈.
 
-Для ново╖ реал╕зац╕╖:
-1. спершу перев╕рити, чи потр╕бна функц╕я вже ╓ в Linux/Mesa/upstream;
-2. в╕докремити апаратне обмеження в╕д обмеження драйвера, firmware, API чи конф╕гурац╕╖;
-3. написати незалежну специф╕кац╕ю з provenance;
-4. в╕докремити досл╕дника в╕д реал╕затора, якщо доступн╕ окрем╕ агенти/люди: реал╕затор отриму╓ лише незалежну специф╕кац╕ю, provenance та тестов╕ vectors, а не vendor binaries, декомп╕льований вив╕д або vendor pseudocode;
-5. реал╕зувати власний код без коп╕ювання vendor source, pseudocode або декомп╕льованих фрагмент╕в;
-6. додати unit/synthetic tests, пот╕м physical tests за дозволом;
-7. вим╕ряти регрес╕╖ та продуктивн╕сть;
-8. запропонувати загальну зм╕ну upstream; WSM-specific patch залишати лише за документовано╖ причини.
+п■п╩я▐ п╫п╬п╡п╬я≈ я─п╣п╟п╩я√п╥п╟я├я√я≈:
+1. я│п©п╣я─я┬я┐ п©п╣я─п╣п╡я√я─п╦я┌п╦, я┤п╦ п©п╬я┌я─я√п╠п╫п╟ я└я┐п╫п╨я├я√я▐ п╡п╤п╣ я■ п╡ Linux/Mesa/upstream;
+2. п╡я√п╢п╬п╨я─п╣п╪п╦я┌п╦ п╟п©п╟я─п╟я┌п╫п╣ п╬п╠п╪п╣п╤п╣п╫п╫я▐ п╡я√п╢ п╬п╠п╪п╣п╤п╣п╫п╫я▐ п╢я─п╟п╧п╡п╣я─п╟, firmware, API я┤п╦ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈;
+3. п╫п╟п©п╦я│п╟я┌п╦ п╫п╣п╥п╟п╩п╣п╤п╫я┐ я│п©п╣я├п╦я└я√п╨п╟я├я√я▌ п╥ provenance;
+4. п╡я√п╢п╬п╨я─п╣п╪п╦я┌п╦ п╢п╬я│п╩я√п╢п╫п╦п╨п╟ п╡я√п╢ я─п╣п╟п╩я√п╥п╟я┌п╬я─п╟, я▐п╨я┴п╬ п╢п╬я│я┌я┐п©п╫я√ п╬п╨я─п╣п╪я√ п╟пЁп╣п╫я┌п╦/п╩я▌п╢п╦: я─п╣п╟п╩я√п╥п╟я┌п╬я─ п╬я┌я─п╦п╪я┐я■ п╩п╦я┬п╣ п╫п╣п╥п╟п╩п╣п╤п╫я┐ я│п©п╣я├п╦я└я√п╨п╟я├я√я▌, provenance я┌п╟ я┌п╣я│я┌п╬п╡я√ vectors, п╟ п╫п╣ vendor binaries, п╢п╣п╨п╬п╪п©я√п╩я▄п╬п╡п╟п╫п╦п╧ п╡п╦п╡я√п╢ п╟п╠п╬ vendor pseudocode;
+5. я─п╣п╟п╩я√п╥я┐п╡п╟я┌п╦ п╡п╩п╟я│п╫п╦п╧ п╨п╬п╢ п╠п╣п╥ п╨п╬п©я√я▌п╡п╟п╫п╫я▐ vendor source, pseudocode п╟п╠п╬ п╢п╣п╨п╬п╪п©я√п╩я▄п╬п╡п╟п╫п╦я┘ я└я─п╟пЁп╪п╣п╫я┌я√п╡;
+6. п╢п╬п╢п╟я┌п╦ unit/synthetic tests, п©п╬я┌я√п╪ physical tests п╥п╟ п╢п╬п╥п╡п╬п╩п╬п╪;
+7. п╡п╦п╪я√я─я▐я┌п╦ я─п╣пЁя─п╣я│я√я≈ я┌п╟ п©я─п╬п╢я┐п╨я┌п╦п╡п╫я√я│я┌я▄;
+8. п╥п╟п©я─п╬п©п╬п╫я┐п╡п╟я┌п╦ п╥п╟пЁп╟п╩я▄п╫я┐ п╥п╪я√п╫я┐ upstream; WSM-specific patch п╥п╟п╩п╦я┬п╟я┌п╦ п╩п╦я┬п╣ п╥п╟ п╢п╬п╨я┐п╪п╣п╫я┌п╬п╡п╟п╫п╬я≈ п©я─п╦я┤п╦п╫п╦.
 
-Для GP107 low-level evidence лиша╓ться в [канон╕чн╕й capability matrix](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/05-gp107-capability-matrix.md). Досл╕дницьк╕ приклади й меж╕ описан╕ в [FPC clean-room probe](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/03-fpc-clean-room-probe.md), [proprietary artifact ABI facts](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/11-proprietary-shipped-artifact-abi-facts.md) та [REA/ICD boundary](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/19-rea-icd-boundary-and-memory-controls.md). WSM не створю╓ другу matrix.
+п■п╩я▐ GP107 low-level evidence п╩п╦я┬п╟я■я┌я▄я│я▐ п╡ [п╨п╟п╫п╬п╫я√я┤п╫я√п╧ capability matrix](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/05-gp107-capability-matrix.md). п■п╬я│п╩я√п╢п╫п╦я├я▄п╨я√ п©я─п╦п╨п╩п╟п╢п╦ п╧ п╪п╣п╤я√ п╬п©п╦я│п╟п╫я√ п╡ [FPC clean-room probe](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/03-fpc-clean-room-probe.md), [proprietary artifact ABI facts](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/11-proprietary-shipped-artifact-abi-facts.md) я┌п╟ [REA/ICD boundary](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/19-rea-icd-boundary-and-memory-controls.md). WSM п╫п╣ я│я┌п╡п╬я─я▌я■ п╢я─я┐пЁя┐ matrix.
 
-## 4. Л╕ценз╕йн╕ та техн╕чн╕ меж╕
+## 4. п⌡я√я├п╣п╫п╥я√п╧п╫я√ я┌п╟ я┌п╣я┘п╫я√я┤п╫я√ п╪п╣п╤я√
 
-WSM Free не залежить в╕д Nonguix, proprietary drivers або nonfree firmware. В╕дом╕ nonfree залежност╕ можна описувати в manifest як зовн╕шн╕ вимоги, але не включати до Free closure.
+WSM Free п╫п╣ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ Nonguix, proprietary drivers п╟п╠п╬ nonfree firmware. п▓я√п╢п╬п╪я√ nonfree п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╪п╬п╤п╫п╟ п╬п©п╦я│я┐п╡п╟я┌п╦ п╡ manifest я▐п╨ п╥п╬п╡п╫я√я┬п╫я√ п╡п╦п╪п╬пЁп╦, п╟п╩п╣ п╫п╣ п╡п╨п╩я▌я┤п╟я┌п╦ п╢п╬ Free closure.
 
-Особливо уважно ставитися до vendor firmware:
-- GP107 GR використову╓ FECS/GPCCS firmware через ACR; без потр╕бних blobs fallback поверта╓ `-ENODEV`. Не обходити ACR/signature chain.
-- Skylake i915 DMC потр╕бен для повного DMC-backed runtime power management; базову граф╕ку оц╕нювати окремо.
-- Intel CPU microcode може бути наданий BIOS; OS early-update package ╓ окремою залежн╕стю.
-- [NVIDIA Linux driver license](https://www.nvidia.com/en-us/drivers/nvidia-license/), [LICENCE.nvidia](https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware.git/+/133355e89e7f0ab5d61e51eaeda6166c1bb3deb3/LICENCE.nvidia), [Intel LICENSE.i915](https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware/%2B/refs/tags/20250211/LICENSE.i915) та [Intel microcode license](https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/blob/main/license) м╕стять обмеження щодо модиф╕кац╕╖, зворотного анал╕зу або перекладу firmware/microcode. Перед декомп╕ляц╕╓ю, перекладом firmware, обходом техн╕чного захисту або розповсюдженням пох╕дних матер╕ал╕в потр╕бна окрема правова оц╕нка застосовного права.
+п·я│п╬п╠п╩п╦п╡п╬ я┐п╡п╟п╤п╫п╬ я│я┌п╟п╡п╦я┌п╦я│я▐ п╢п╬ vendor firmware:
+- GP107 GR п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ FECS/GPCCS firmware я┤п╣я─п╣п╥ ACR; п╠п╣п╥ п©п╬я┌я─я√п╠п╫п╦я┘ blobs fallback п©п╬п╡п╣я─я┌п╟я■ `-ENODEV`. п²п╣ п╬п╠я┘п╬п╢п╦я┌п╦ ACR/signature chain.
+- Skylake i915 DMC п©п╬я┌я─я√п╠п╣п╫ п╢п╩я▐ п©п╬п╡п╫п╬пЁп╬ DMC-backed runtime power management; п╠п╟п╥п╬п╡я┐ пЁя─п╟я└я√п╨я┐ п╬я├я√п╫я▌п╡п╟я┌п╦ п╬п╨я─п╣п╪п╬.
+- Intel CPU microcode п╪п╬п╤п╣ п╠я┐я┌п╦ п╫п╟п╢п╟п╫п╦п╧ BIOS; OS early-update package я■ п╬п╨я─п╣п╪п╬я▌ п╥п╟п╩п╣п╤п╫я√я│я┌я▌.
+- [NVIDIA Linux driver license](https://www.nvidia.com/en-us/drivers/nvidia-license/), [LICENCE.nvidia](https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware.git/+/133355e89e7f0ab5d61e51eaeda6166c1bb3deb3/LICENCE.nvidia), [Intel LICENSE.i915](https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware/%2B/refs/tags/20250211/LICENSE.i915) я┌п╟ [Intel microcode license](https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/blob/main/license) п╪я√я│я┌я▐я┌я▄ п╬п╠п╪п╣п╤п╣п╫п╫я▐ я┴п╬п╢п╬ п╪п╬п╢п╦я└я√п╨п╟я├я√я≈, п╥п╡п╬я─п╬я┌п╫п╬пЁп╬ п╟п╫п╟п╩я√п╥я┐ п╟п╠п╬ п©п╣я─п╣п╨п╩п╟п╢я┐ firmware/microcode. п÷п╣я─п╣п╢ п╢п╣п╨п╬п╪п©я√п╩я▐я├я√я■я▌, п©п╣я─п╣п╨п╩п╟п╢п╬п╪ firmware, п╬п╠я┘п╬п╢п╬п╪ я┌п╣я┘п╫я√я┤п╫п╬пЁп╬ п╥п╟я┘п╦я│я┌я┐ п╟п╠п╬ я─п╬п╥п©п╬п╡я│я▌п╢п╤п╣п╫п╫я▐п╪ п©п╬я┘я√п╢п╫п╦я┘ п╪п╟я┌п╣я─я√п╟п╩я√п╡ п©п╬я┌я─я√п╠п╫п╟ п╬п╨я─п╣п╪п╟ п©я─п╟п╡п╬п╡п╟ п╬я├я√п╫п╨п╟ п╥п╟я│я┌п╬я│п╬п╡п╫п╬пЁп╬ п©я─п╟п╡п╟.
 
-Це не юридичний висновок про вс╕ можлив╕ interoperability exceptions. До правово╖ оц╕нки працювати з в╕дкритим upstream source, публ╕чною документац╕╓ю, незалежними hardware observations та власними clean-room реал╕зац╕ями. Не збер╕гати vendor blobs, ключ╕, дампи або декомп╕льований код у WSM.
+п╕п╣ п╫п╣ я▌я─п╦п╢п╦я┤п╫п╦п╧ п╡п╦я│п╫п╬п╡п╬п╨ п©я─п╬ п╡я│я√ п╪п╬п╤п╩п╦п╡я√ interoperability exceptions. п■п╬ п©я─п╟п╡п╬п╡п╬я≈ п╬я├я√п╫п╨п╦ п©я─п╟я├я▌п╡п╟я┌п╦ п╥ п╡я√п╢п╨я─п╦я┌п╦п╪ upstream source, п©я┐п╠п╩я√я┤п╫п╬я▌ п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я■я▌, п╫п╣п╥п╟п╩п╣п╤п╫п╦п╪п╦ hardware observations я┌п╟ п╡п╩п╟я│п╫п╦п╪п╦ clean-room я─п╣п╟п╩я√п╥п╟я├я√я▐п╪п╦. п²п╣ п╥п╠п╣я─я√пЁп╟я┌п╦ vendor blobs, п╨п╩я▌я┤я√, п╢п╟п╪п©п╦ п╟п╠п╬ п╢п╣п╨п╬п╪п©я√п╩я▄п╬п╡п╟п╫п╦п╧ п╨п╬п╢ я┐ WSM.
 
-Детал╕ пол╕тики: [ETHICS.md](../ETHICS.md) та [LICENSING.md](../LICENSING.md).
+п■п╣я┌п╟п╩я√ п©п╬п╩я√я┌п╦п╨п╦: [ETHICS.md](../ETHICS.md) я┌п╟ [LICENSING.md](../LICENSING.md).
 
-## 5. Ф╕зичн╕ експерименти та безпека
+## 5. п╓я√п╥п╦я┤п╫я√ п╣п╨я│п©п╣я─п╦п╪п╣п╫я┌п╦ я┌п╟ п╠п╣п╥п©п╣п╨п╟
 
-Ф╕зичний тест ма╓ бути вузьким, описаним ╕ явно дозволеним.
+п╓я√п╥п╦я┤п╫п╦п╧ я┌п╣я│я┌ п╪п╟я■ п╠я┐я┌п╦ п╡я┐п╥я▄п╨п╦п╪, п╬п©п╦я│п╟п╫п╦п╪ я√ я▐п╡п╫п╬ п╢п╬п╥п╡п╬п╩п╣п╫п╦п╪.
 
-Для GP107 д╕╓ окремий gate [gp107-nvidia-re #18](https://github.com/juv4uk/gp107-nvidia-re/issues/18): read-only preflight не дор╕вню╓ Vulkan enumeration. Enumeration/channel init/compute submit можуть створювати тимчасов╕ GPU objects ╕ потребують окремого owner approval. До нього не запускати `vulkaninfo`, enumeration, channel init, submit, reboot або зм╕ни драйвера/firmware.
+п■п╩я▐ GP107 п╢я√я■ п╬п╨я─п╣п╪п╦п╧ gate [gp107-nvidia-re #18](https://github.com/juv4uk/gp107-nvidia-re/issues/18): read-only preflight п╫п╣ п╢п╬я─я√п╡п╫я▌я■ Vulkan enumeration. Enumeration/channel init/compute submit п╪п╬п╤я┐я┌я▄ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ я┌п╦п╪я┤п╟я│п╬п╡я√ GPU objects я√ п©п╬я┌я─п╣п╠я┐я▌я┌я▄ п╬п╨я─п╣п╪п╬пЁп╬ owner approval. п■п╬ п╫я▄п╬пЁп╬ п╫п╣ п╥п╟п©я┐я│п╨п╟я┌п╦ `vulkaninfo`, enumeration, channel init, submit, reboot п╟п╠п╬ п╥п╪я√п╫п╦ п╢я─п╟п╧п╡п╣я─п╟/firmware.
 
-Не виконувати автоматично:
-- BIOS/UEFI, VBIOS, ME/CSME або SSD firmware update;
-- destructive storage tests або запис на ф╕зичн╕ диски;
-- модиф╕кац╕ю п╕дписаного firmware чи обх╕д ACR;
-- benchmark без ф╕ксац╕╖ температури, power/clock state, верс╕й ╕ повтор╕в.
+п²п╣ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬:
+- BIOS/UEFI, VBIOS, ME/CSME п╟п╠п╬ SSD firmware update;
+- destructive storage tests п╟п╠п╬ п╥п╟п©п╦я│ п╫п╟ я└я√п╥п╦я┤п╫я√ п╢п╦я│п╨п╦;
+- п╪п╬п╢п╦я└я√п╨п╟я├я√я▌ п©я√п╢п©п╦я│п╟п╫п╬пЁп╬ firmware я┤п╦ п╬п╠я┘я√п╢ ACR;
+- benchmark п╠п╣п╥ я└я√п╨я│п╟я├я√я≈ я┌п╣п╪п©п╣я─п╟я┌я┐я─п╦, power/clock state, п╡п╣я─я│я√п╧ я√ п©п╬п╡я┌п╬я─я√п╡.
 
-VM/QEMU перев╕ря╓ зб╕рку та boot, але не доводить ф╕зичний PCI binding, GPU firmware load або performance.
+VM/QEMU п©п╣я─п╣п╡я√я─я▐я■ п╥п╠я√я─п╨я┐ я┌п╟ boot, п╟п╩п╣ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ я└я√п╥п╦я┤п╫п╦п╧ PCI binding, GPU firmware load п╟п╠п╬ performance.
 
-## 6. Бенчмарки та критер╕й переваги
+## 6. п▒п╣п╫я┤п╪п╟я─п╨п╦ я┌п╟ п╨я─п╦я┌п╣я─я√п╧ п©п╣я─п╣п╡п╟пЁп╦
 
-Пор╕внювати в╕дкриту й закриту реал╕зац╕╖ лише за однакових:
-- ф╕зичного GPU та PCI BDF;
-- workload, input size, API, buffer memory type та correctness checks;
-- kernel, driver, Mesa, ICD, firmware та compiler revisions;
+п÷п╬я─я√п╡п╫я▌п╡п╟я┌п╦ п╡я√п╢п╨я─п╦я┌я┐ п╧ п╥п╟п╨я─п╦я┌я┐ я─п╣п╟п╩я√п╥п╟я├я√я≈ п╩п╦я┬п╣ п╥п╟ п╬п╢п╫п╟п╨п╬п╡п╦я┘:
+- я└я√п╥п╦я┤п╫п╬пЁп╬ GPU я┌п╟ PCI BDF;
+- workload, input size, API, buffer memory type я┌п╟ correctness checks;
+- kernel, driver, Mesa, ICD, firmware я┌п╟ compiler revisions;
 - power/clock/thermal conditions;
-- к╕лькост╕ повтор╕в ╕ способу статистичного п╕дсумку.
+- п╨я√п╩я▄п╨п╬я│я┌я√ п©п╬п╡я┌п╬я─я√п╡ я√ я│п©п╬я│п╬п╠я┐ я│я┌п╟я┌п╦я│я┌п╦я┤п╫п╬пЁп╬ п©я√п╢я│я┐п╪п╨я┐.
 
-Окремо вим╕рювати throughput, latency/frame time, CPU overhead, memory/VRAM, transfer, power та stability. Не називати пох╕дний `effective GB/s` ф╕зичною пропускною здатн╕стю VRAM/PCIe.
+п·п╨я─п╣п╪п╬ п╡п╦п╪я√я─я▌п╡п╟я┌п╦ throughput, latency/frame time, CPU overhead, memory/VRAM, transfer, power я┌п╟ stability. п²п╣ п╫п╟п╥п╦п╡п╟я┌п╦ п©п╬я┘я√п╢п╫п╦п╧ `effective GB/s` я└я√п╥п╦я┤п╫п╬я▌ п©я─п╬п©я┐я│п╨п╫п╬я▌ п╥п╢п╟я┌п╫я√я│я┌я▌ VRAM/PCIe.
 
-Перевага заявля╓ться для конкретного workload ╕ метрики, якщо вона в╕дтворю╓ться та не куплена регрес╕╓ю correctness, stability або security. Ун╕версальна перемога над закритим драйвером не ╓ acceptance criterion.
+п÷п╣я─п╣п╡п╟пЁп╟ п╥п╟я▐п╡п╩я▐я■я┌я▄я│я▐ п╢п╩я▐ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ workload я√ п╪п╣я┌я─п╦п╨п╦, я▐п╨я┴п╬ п╡п╬п╫п╟ п╡я√п╢я┌п╡п╬я─я▌я■я┌я▄я│я▐ я┌п╟ п╫п╣ п╨я┐п©п╩п╣п╫п╟ я─п╣пЁя─п╣я│я√я■я▌ correctness, stability п╟п╠п╬ security. пёп╫я√п╡п╣я─я│п╟п╩я▄п╫п╟ п©п╣я─п╣п╪п╬пЁп╟ п╫п╟п╢ п╥п╟п╨я─п╦я┌п╦п╪ п╢я─п╟п╧п╡п╣я─п╬п╪ п╫п╣ я■ acceptance criterion.
 
-## 7. Guix та проф╕л╕
+## 7. Guix я┌п╟ п©я─п╬я└я√п╩я√
 
-Pinned Guix channel уже ма╓ Mesa 26.2.6 з NVK для x86_64 ╕ Linux-libre 7.3.5 з kernel config для i915, nouveau, alx, HDA, AHCI, NVMe та xHCI. Це усува╓ потребу створювати fork/override лише для вв╕мкнення драйвер╕в; це не доводить build, runtime або firmware success.
+Pinned Guix channel я┐п╤п╣ п╪п╟я■ Mesa 26.2.6 п╥ NVK п╢п╩я▐ x86_64 я√ Linux-libre 7.3.5 п╥ kernel config п╢п╩я▐ i915, nouveau, alx, HDA, AHCI, NVMe я┌п╟ xHCI. п╕п╣ я┐я│я┐п╡п╟я■ п©п╬я┌я─п╣п╠я┐ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ fork/override п╩п╦я┬п╣ п╢п╩я▐ п╡п╡я√п╪п╨п╫п╣п╫п╫я▐ п╢я─п╟п╧п╡п╣я─я√п╡; я├п╣ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ build, runtime п╟п╠п╬ firmware success.
 
-`systems/wsm-gp107.modconfig` належить лише окремому proprietary NVIDIA Compatibility ISO й навмисно вимика╓ nouveau/i915. Не використовувати його для Free profile.
+`systems/wsm-gp107.modconfig` п╫п╟п╩п╣п╤п╦я┌я▄ п╩п╦я┬п╣ п╬п╨я─п╣п╪п╬п╪я┐ proprietary NVIDIA Compatibility ISO п╧ п╫п╟п╡п╪п╦я│п╫п╬ п╡п╦п╪п╦п╨п╟я■ nouveau/i915. п²п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ п╧п╬пЁп╬ п╢п╩я▐ Free profile.
 
-Guix ╕нтеграц╕я в╕дбува╓ться п╕сля source/license evaluation та package closure review. Free ╕ Compatibility залишаються окремими проф╕лями; nonfree firmware не переходить у Free через сп╕льний package list.
+Guix я√п╫я┌п╣пЁя─п╟я├я√я▐ п╡я√п╢п╠я┐п╡п╟я■я┌я▄я│я▐ п©я√я│п╩я▐ source/license evaluation я┌п╟ package closure review. Free я√ Compatibility п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ п╬п╨я─п╣п╪п╦п╪п╦ п©я─п╬я└я√п╩я▐п╪п╦; nonfree firmware п╫п╣ п©п╣я─п╣я┘п╬п╢п╦я┌я▄ я┐ Free я┤п╣я─п╣п╥ я│п©я√п╩я▄п╫п╦п╧ package list.
 
-## 8. Готовн╕сть задач╕
+## 8. п⌠п╬я┌п╬п╡п╫я√я│я┌я▄ п╥п╟п╢п╟я┤я√
 
-Зм╕на готова до merge, якщо:
-- ╓ ч╕тка проблема, пристр╕й/рев╕з╕я та evidence provenance;
-- в╕дд╕лено confirmed/observed/inferred/unknown;
-- нема╓ скоп╕йованого vendor code/firmware;
-- ╓ тести коректност╕ й regression plan;
-- benchmark ма╓ baseline та в╕дтворюван╕ умови, якщо заявля╓ться performance win;
-- package/profile statuses не п╕двищен╕ без в╕дпов╕дного proof;
-- upstream шлях перев╕рено, а WSM-specific patch ма╓ об╜рунтування;
-- exact-head CI зелений, diff перев╕рений, rollback зрозум╕лий.
+п≈п╪я√п╫п╟ пЁп╬я┌п╬п╡п╟ п╢п╬ merge, я▐п╨я┴п╬:
+- я■ я┤я√я┌п╨п╟ п©я─п╬п╠п╩п╣п╪п╟, п©я─п╦я│я┌я─я√п╧/я─п╣п╡я√п╥я√я▐ я┌п╟ evidence provenance;
+- п╡я√п╢п╢я√п╩п╣п╫п╬ confirmed/observed/inferred/unknown;
+- п╫п╣п╪п╟я■ я│п╨п╬п©я√п╧п╬п╡п╟п╫п╬пЁп╬ vendor code/firmware;
+- я■ я┌п╣я│я┌п╦ п╨п╬я─п╣п╨я┌п╫п╬я│я┌я√ п╧ regression plan;
+- benchmark п╪п╟я■ baseline я┌п╟ п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫я√ я┐п╪п╬п╡п╦, я▐п╨я┴п╬ п╥п╟я▐п╡п╩я▐я■я┌я▄я│я▐ performance win;
+- package/profile statuses п╫п╣ п©я√п╢п╡п╦я┴п╣п╫я√ п╠п╣п╥ п╡я√п╢п©п╬п╡я√п╢п╫п╬пЁп╬ proof;
+- upstream я┬п╩я▐я┘ п©п╣я─п╣п╡я√я─п╣п╫п╬, п╟ WSM-specific patch п╪п╟я■ п╬п╠р▒я─я┐п╫я┌я┐п╡п╟п╫п╫я▐;
+- exact-head CI п╥п╣п╩п╣п╫п╦п╧, diff п©п╣я─п╣п╡я√я─п╣п╫п╦п╧, rollback п╥я─п╬п╥я┐п╪я√п╩п╦п╧.

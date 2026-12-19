@@ -1,49 +1,49 @@
-# Ручн╕ QEMU runtime-перев╕рки
+# п═я┐я┤п╫я√ QEMU runtime-п©п╣я─п╣п╡я√я─п╨п╦
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: **ручне acceptance; не запуска╓ться в hosted CI**
-- Hosted checks: `.github/workflows/native-runner-guard.yml` перев╕ря╓ межу FPC/Bash на кожен PR та push; FPC/Bazar/WASI/UI workflows виконують в╕дпов╕дн╕ комп╕ляц╕йн╕ перев╕рки.
-- Ручна команда: `make qemu-acceptance-manual`
-- Сум╕жний контракт: [INSTALLER-QEMU-HARNESS.md](../INSTALLER-QEMU-HARNESS.md)
+- п║я┌п╟я┌я┐я│: **я─я┐я┤п╫п╣ acceptance; п╫п╣ п╥п╟п©я┐я│п╨п╟я■я┌я▄я│я▐ п╡ hosted CI**
+- Hosted checks: `.github/workflows/native-runner-guard.yml` п©п╣я─п╣п╡я√я─я▐я■ п╪п╣п╤я┐ FPC/Bash п╫п╟ п╨п╬п╤п╣п╫ PR я┌п╟ push; FPC/Bazar/WASI/UI workflows п╡п╦п╨п╬п╫я┐я▌я┌я▄ п╡я√п╢п©п╬п╡я√п╢п╫я√ п╨п╬п╪п©я√п╩я▐я├я√п╧п╫я√ п©п╣я─п╣п╡я√я─п╨п╦.
+- п═я┐я┤п╫п╟ п╨п╬п╪п╟п╫п╢п╟: `make qemu-acceptance-manual`
+- п║я┐п╪я√п╤п╫п╦п╧ п╨п╬п╫я┌я─п╟п╨я┌: [INSTALLER-QEMU-HARNESS.md](../INSTALLER-QEMU-HARNESS.md)
 
-## Межа швидкого CI
+## п°п╣п╤п╟ я┬п╡п╦п╢п╨п╬пЁп╬ CI
 
-Hosted checks розд╕лен╕ за призначенням: native-runner-guard перев╕ря╓ вс╕ workflow та shell-helper-и на заборонен╕ runtime-команди, а також запуска╓ Bash-перев╕рки каналу й source-budget; FPC build перев╕ря╓ Pascal-програми й системн╕ шари, Bazar ма╓ власне пакувальне самоприймання, WASI та UI - окрем╕ комп╕ляц╕йн╕ перев╕рки. Hosted runner-и не встановлюють ╕ не запускають Python/AWK. Вони не встановлюють QEMU, не збирають ISO й не запускають гостьов╕ системи; runtime acceptance залиша╓ться окремим ручним кроком.
+Hosted checks я─п╬п╥п╢я√п╩п╣п╫я√ п╥п╟ п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐п╪: native-runner-guard п©п╣я─п╣п╡я√я─я▐я■ п╡я│я√ workflow я┌п╟ shell-helper-п╦ п╫п╟ п╥п╟п╠п╬я─п╬п╫п╣п╫я√ runtime-п╨п╬п╪п╟п╫п╢п╦, п╟ я┌п╟п╨п╬п╤ п╥п╟п©я┐я│п╨п╟я■ Bash-п©п╣я─п╣п╡я√я─п╨п╦ п╨п╟п╫п╟п╩я┐ п╧ source-budget; FPC build п©п╣я─п╣п╡я√я─я▐я■ Pascal-п©я─п╬пЁя─п╟п╪п╦ п╧ я│п╦я│я┌п╣п╪п╫я√ я┬п╟я─п╦, Bazar п╪п╟я■ п╡п╩п╟я│п╫п╣ п©п╟п╨я┐п╡п╟п╩я▄п╫п╣ я│п╟п╪п╬п©я─п╦п╧п╪п╟п╫п╫я▐, WASI я┌п╟ UI - п╬п╨я─п╣п╪я√ п╨п╬п╪п©я√п╩я▐я├я√п╧п╫я√ п©п╣я─п╣п╡я√я─п╨п╦. Hosted runner-п╦ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩я▌я▌я┌я▄ я√ п╫п╣ п╥п╟п©я┐я│п╨п╟я▌я┌я▄ Python/AWK. п▓п╬п╫п╦ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩я▌я▌я┌я▄ QEMU, п╫п╣ п╥п╠п╦я─п╟я▌я┌я▄ ISO п╧ п╫п╣ п╥п╟п©я┐я│п╨п╟я▌я┌я▄ пЁп╬я│я┌я▄п╬п╡я√ я│п╦я│я┌п╣п╪п╦; runtime acceptance п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╦п╪ я─я┐я┤п╫п╦п╪ п╨я─п╬п╨п╬п╪.
 
-## Ручне QEMU acceptance
+## п═я┐я┤п╫п╣ QEMU acceptance
 
-Запускати окремо на Linux host ╕з QEMU, BusyBox, cpio, modprobe та Python-залежн╕стю `jsonschema[format]==4.26.0`:
+п≈п╟п©я┐я│п╨п╟я┌п╦ п╬п╨я─п╣п╪п╬ п╫п╟ Linux host я√п╥ QEMU, BusyBox, cpio, modprobe я┌п╟ Python-п╥п╟п╩п╣п╤п╫я√я│я┌я▌ `jsonschema[format]==4.26.0`:
 
 ```sh
 make qemu-acceptance-manual
 ```
 
-Ц╕ль посл╕довно запуска╓:
+п╕я√п╩я▄ п©п╬я│п╩я√п╢п╬п╡п╫п╬ п╥п╟п©я┐я│п╨п╟я■:
 
-1. `scripts/ci_qemu_guest_smoke.sh` - generic Linux guest boot п╕д QEMU TCG без диска й мереж╕; оч╕куваний маркер `WSM_QEMU_GUEST_INIT_OK`.
-2. `scripts/ci_qemu_hwcheck_guest.py` - реальний `wsm-hwcheck` усередин╕ disposable guest; runtime CPython завантажу╓ться за заф╕ксованим SHA-256, зв╕т переда╓ться через serial ╕ перев╕ря╓ться на host.
-3. `scripts/ci_cxl_qemu_guest.py --timeout 90` - read-only CXL Type 3 enumeration у гостьовому ядр╕; host-модул╕ не завантажуються й host sysfs не зм╕ню╓ться.
+1. `scripts/ci_qemu_guest_smoke.sh` - generic Linux guest boot п©я√п╢ QEMU TCG п╠п╣п╥ п╢п╦я│п╨п╟ п╧ п╪п╣я─п╣п╤я√; п╬я┤я√п╨я┐п╡п╟п╫п╦п╧ п╪п╟я─п╨п╣я─ `WSM_QEMU_GUEST_INIT_OK`.
+2. `scripts/ci_qemu_hwcheck_guest.py` - я─п╣п╟п╩я▄п╫п╦п╧ `wsm-hwcheck` я┐я│п╣я─п╣п╢п╦п╫я√ disposable guest; runtime CPython п╥п╟п╡п╟п╫я┌п╟п╤я┐я■я┌я▄я│я▐ п╥п╟ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╦п╪ SHA-256, п╥п╡я√я┌ п©п╣я─п╣п╢п╟я■я┌я▄я│я▐ я┤п╣я─п╣п╥ serial я√ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╫п╟ host.
+3. `scripts/ci_cxl_qemu_guest.py --timeout 90` - read-only CXL Type 3 enumeration я┐ пЁп╬я│я┌я▄п╬п╡п╬п╪я┐ я▐п╢я─я√; host-п╪п╬п╢я┐п╩я√ п╫п╣ п╥п╟п╡п╟п╫я┌п╟п╤я┐я▌я┌я▄я│я▐ п╧ host sysfs п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐.
 
-Команди можна запускати окремо для локал╕зац╕╖ проблеми. В╕дсутн╕ ╕нструменти, модул╕ або права мають завершуватися явною помилкою, а не пропуском ╕з PASS.
+п п╬п╪п╟п╫п╢п╦ п╪п╬п╤п╫п╟ п╥п╟п©я┐я│п╨п╟я┌п╦ п╬п╨я─п╣п╪п╬ п╢п╩я▐ п╩п╬п╨п╟п╩я√п╥п╟я├я√я≈ п©я─п╬п╠п╩п╣п╪п╦. п▓я√п╢я│я┐я┌п╫я√ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╦, п╪п╬п╢я┐п╩я√ п╟п╠п╬ п©я─п╟п╡п╟ п╪п╟я▌я┌я▄ п╥п╟п╡п╣я─я┬я┐п╡п╟я┌п╦я│я▐ я▐п╡п╫п╬я▌ п©п╬п╪п╦п╩п╨п╬я▌, п╟ п╫п╣ п©я─п╬п©я┐я│п╨п╬п╪ я√п╥ PASS.
 
-## Ручна перев╕рка конкретного ISO
+## п═я┐я┤п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ ISO
 
-Для перев╕рки вже з╕браного ISO використовуйте project harness:
+п■п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ п╡п╤п╣ п╥я√п╠я─п╟п╫п╬пЁп╬ ISO п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╧я┌п╣ project harness:
 
 ```sh
 python scripts/qemu_boot_smoke.py --help
 python scripts/qemu_boot_smoke.py --iso /absolute/path/to/image.iso
 ```
 
-Harness створю╓ одноразовий qcow2 у тимчасовому каталоз╕, працю╓ через TCG без мереж╕ й не п╕дключа╓ host block devices, USB/GPU passthrough, shared folders або EFI variable store. Це перев╕ря╓ лише запуск вибраного ISO в межах заданого сценар╕ю; результат не ╓ доказом ф╕зично╖ сум╕сност╕.
+Harness я│я┌п╡п╬я─я▌я■ п╬п╢п╫п╬я─п╟п╥п╬п╡п╦п╧ qcow2 я┐ я┌п╦п╪я┤п╟я│п╬п╡п╬п╪я┐ п╨п╟я┌п╟п╩п╬п╥я√, п©я─п╟я├я▌я■ я┤п╣я─п╣п╥ TCG п╠п╣п╥ п╪п╣я─п╣п╤я√ п╧ п╫п╣ п©я√п╢п╨п╩я▌я┤п╟я■ host block devices, USB/GPU passthrough, shared folders п╟п╠п╬ EFI variable store. п╕п╣ п©п╣я─п╣п╡я√я─я▐я■ п╩п╦я┬п╣ п╥п╟п©я┐я│п╨ п╡п╦п╠я─п╟п╫п╬пЁп╬ ISO п╡ п╪п╣п╤п╟я┘ п╥п╟п╢п╟п╫п╬пЁп╬ я│я├п╣п╫п╟я─я√я▌; я─п╣п╥я┐п╩я▄я┌п╟я┌ п╫п╣ я■ п╢п╬п╨п╟п╥п╬п╪ я└я√п╥п╦я┤п╫п╬я≈ я│я┐п╪я√я│п╫п╬я│я┌я√.
 
-## ╤нш╕ пов╕льн╕ перев╕рки
+## п├п╫я┬я√ п©п╬п╡я√п╩я▄п╫я√ п©п╣я─п╣п╡я√я─п╨п╦
 
-Guix evaluation також запуска╓ться лише за явною командою:
+Guix evaluation я┌п╟п╨п╬п╤ п╥п╟п©я┐я│п╨п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п╥п╟ я▐п╡п╫п╬я▌ п╨п╬п╪п╟п╫п╢п╬я▌:
 
 ```sh
 make check-guix-eval
 ```
 
-Локальн╕ unit-тести аргумент╕в ╕ harness залишаються у швидкому набор╕ тест╕в; вони не запускають QEMU guest. Повне runtime acceptance навмисно в╕докремлене в╕д `make check` ╕ hosted CI.
+п⌡п╬п╨п╟п╩я▄п╫я√ unit-я┌п╣я│я┌п╦ п╟я─пЁя┐п╪п╣п╫я┌я√п╡ я√ harness п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ я┐ я┬п╡п╦п╢п╨п╬п╪я┐ п╫п╟п╠п╬я─я√ я┌п╣я│я┌я√п╡; п╡п╬п╫п╦ п╫п╣ п╥п╟п©я┐я│п╨п╟я▌я┌я▄ QEMU guest. п÷п╬п╡п╫п╣ runtime acceptance п╫п╟п╡п╪п╦я│п╫п╬ п╡я√п╢п╬п╨я─п╣п╪п╩п╣п╫п╣ п╡я√п╢ `make check` я√ hosted CI.
