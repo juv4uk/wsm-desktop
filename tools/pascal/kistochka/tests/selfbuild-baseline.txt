@@ -9,8 +9,13 @@
 #   driver 0/1 - Write ╕ WriteLn у кодогенератор╕ ╓ (kernel_write_stdout),
 #     тож WriteNodeKind б╕льше не ст╕на. Ст╕на `for` над глобальною
 #     зм╕нною в п╕дпрограм╕ (kistochka.lpr(186,7), WriteAst) знята:
-#     ф╕кстура kernel_for_global_counter. Наступна ст╕на: ceUnknownName,
-#     kistochka.lpr(227,12): `Exit(Copy(Path, 1, K))` - вбудована Copy.
+#     ф╕кстура kernel_for_global_counter.
+#
+# 2026-12-19 п╕сля #2742: Copy(ShortString, Index, Count) ╓ - ф╕кстури
+#   kernel_shortstring_copy ╕ refuse_copy_in_expression. Ст╕на
+#   kistochka.lpr(227,12) `Exit(Copy(Path, 1, K))` знята. Наступна ст╕на:
+#   ceUnknownName, kistochka.lpr(327,3): `GetMem(Buffer, MaxSourceBytes + 2)`
+#   - вбудован╕ керування пам'яттю (GetMem/FreeMem/ReallocMem).
 driver=0
 parse=15
 codegen=7
