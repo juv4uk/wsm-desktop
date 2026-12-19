@@ -39,6 +39,9 @@ set +e
 rc=$?
 set -e
 
+# Вивід Кісточки в KOI8-U, шаблони тут у UTF-8: перевіряємо обидва подання.
+koi8u_both() { cat "$1"; iconv -f koi8-u -t utf-8 < "$1" 2>/dev/null; }
+
 if [ "$rc" -eq 0 ]; then
   echo "FAIL: Кісточка зібрала ланцюг із $chain модулів понад місткість пулу"
   sed -n '1,5p' "$work/out.txt"
@@ -51,7 +54,7 @@ if [ "$rc" -ne 2 ]; then
   exit 1
 fi
 
-if ! grep -q 'забагато модулів для пулу арен' "$work/out.txt"; then
+if ! koi8u_both "$work/out.txt" | grep -q 'забагато модулів для пулу арен'; then
   echo "FAIL: відмова без зрозумілої причини про пул арен"
   sed -n '1,5p' "$work/out.txt"
   exit 1
