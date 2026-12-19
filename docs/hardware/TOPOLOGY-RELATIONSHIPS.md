@@ -3,10 +3,10 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **proposed / review draft**
-- Критичний шлях: **ні** — контракт топології не входить у перший preview
-- Власник контракту звіту: [#5 — versioned hardware evidence report](https://github.com/juv4uk/wsm-desktop/issues/5)
-- Власник топології: [#18 — device and interface topology](https://github.com/juv4uk/wsm-desktop/issues/18)
-- Пов'язані роботи: [#6 — inventory collector](https://github.com/juv4uk/wsm-desktop/issues/6), [#12 — installer handoff](https://github.com/juv4uk/wsm-desktop/issues/12)
+- Критичний шлях: **ні** - контракт топології не входить у перший preview
+- Власник контракту звіту: [#5 - versioned hardware evidence report](https://github.com/juv4uk/wsm-desktop/issues/5)
+- Власник топології: [#18 - device and interface topology](https://github.com/juv4uk/wsm-desktop/issues/18)
+- Пов'язані роботи: [#6 - inventory collector](https://github.com/juv4uk/wsm-desktop/issues/6), [#12 - installer handoff](https://github.com/juv4uk/wsm-desktop/issues/12)
 
 ## 1. Мета і межі
 
@@ -14,10 +14,10 @@
 
 Цей контракт пропонує невеликий граф зв'язків усередині одного hardware report. Він має зберігати різницю між:
 
-- **вузлом** — пристроєм або логічним об'єктом, який має власну спостережувану ідентичність у поточному звіті;
-- **зв'язком** — спрямованим твердженням між двома вузлами;
-- **доказом** — конкретним kernel/sysfs спостереженням або явно описаним похідним висновком;
-- **силою твердження** — безпосередньо відкритий ядром зв'язок, детермінований похідний зв'язок або обережно позначена інференція.
+- **вузлом** - пристроєм або логічним об'єктом, який має власну спостережувану ідентичність у поточному звіті;
+- **зв'язком** - спрямованим твердженням між двома вузлами;
+- **доказом** - конкретним kernel/sysfs спостереженням або явно описаним похідним висновком;
+- **силою твердження** - безпосередньо відкритий ядром зв'язок, детермінований похідний зв'язок або обережно позначена інференція.
 
 Цей документ не визначає фізичну схему материнської плати, не відновлює маршрут кабелю за назвою конектора, не є функціональним тестом і не змінює колектор. Він також не дозволяє використовувати serial/MAC/UUID/WWN як ключі графа.
 
@@ -106,14 +106,14 @@
 
 | Тип | Напрямок | Достатня підстава | Обмеження |
 | --- | --- | --- | --- |
-| `interface-of` | USB interface → USB device | Канонічний sysfs path та підтверджений безпосередній parent; read-only `bInterfaceNumber`, `bInterfaceClass`, `bInterfaceSubClass`, `bInterfaceProtocol`, `modalias` | Device-level class/driver не описує кожен інтерфейс; binding одного interface не поширюється на sibling interfaces |
-| `bound-to` | PCI function або USB interface → driver | Власний resolved `driver` symlink функції | Відсутність symlink не доводить несумісність |
-| `function-of` | PCI function → `pci-slot-group` | Однакові domain:bus:device компоненти адреси | Тільки derived logical grouping, не фізичний слот/чип |
-| `virtual-function-of` | PCI VF → PF | Явні `physfn` / `virtfnN` symlink | Лише SR-IOV |
-| `exposed-by` | DRM connector → DRM card/GPU device | Resolved DRM device links і підтверджена ancestry | `cardN` та connector name — report-time handles |
-| `edid-observed-at` | Display-sink observation → DRM connector | Read-only EDID/status/modes, прив'язані до цього connector | Не доводить фізичний кабельний маршрут або працездатність mode |
-| `attached-to` | Network/block/sound child → bus device/controller | Канонічний resolved sysfs device link/ancestry | Для virtual/dm/md/loop та непокритих драйверів зв'язок залишається unknown |
-| `stacked-on` | Network interface → network interface | `iflink` зіставлений з `ifindex` у тому самому snapshot | Це логічне stacking/linking, не PCI/USB parentage |
+| `interface-of` | USB interface -> USB device | Канонічний sysfs path та підтверджений безпосередній parent; read-only `bInterfaceNumber`, `bInterfaceClass`, `bInterfaceSubClass`, `bInterfaceProtocol`, `modalias` | Device-level class/driver не описує кожен інтерфейс; binding одного interface не поширюється на sibling interfaces |
+| `bound-to` | PCI function або USB interface -> driver | Власний resolved `driver` symlink функції | Відсутність symlink не доводить несумісність |
+| `function-of` | PCI function -> `pci-slot-group` | Однакові domain:bus:device компоненти адреси | Тільки derived logical grouping, не фізичний слот/чип |
+| `virtual-function-of` | PCI VF -> PF | Явні `physfn` / `virtfnN` symlink | Лише SR-IOV |
+| `exposed-by` | DRM connector -> DRM card/GPU device | Resolved DRM device links і підтверджена ancestry | `cardN` та connector name - report-time handles |
+| `edid-observed-at` | Display-sink observation -> DRM connector | Read-only EDID/status/modes, прив'язані до цього connector | Не доводить фізичний кабельний маршрут або працездатність mode |
+| `attached-to` | Network/block/sound child -> bus device/controller | Канонічний resolved sysfs device link/ancestry | Для virtual/dm/md/loop та непокритих драйверів зв'язок залишається unknown |
+| `stacked-on` | Network interface -> network interface | `iflink` зіставлений з `ifindex` у тому самому snapshot | Це логічне stacking/linking, не PCI/USB parentage |
 
 Не додавати загальне `connected-to` для монітора лише на підставі connector name, EDID чи `status=connected`. Для цієї інформації існує точніший `edid-observed-at`: він повідомляє, де ядро спостерігало sink data, але не робить висновку про фізичну трасу кабелю.
 
@@ -139,7 +139,7 @@ Core collector має випускати лише `kernel-exposed` та обер
 2. Resolving symlink-ів виконувати до реального `/sys/devices` path.
 3. Порівнювати реальні ancestry/parent directories; не покладатися на сталу глибину дерева або порядок обходу.
 4. Читати лише documented read-only attributes і власні `driver` symlink-и потрібної функції.
-5. Розрізняти stable ABI та testing/obsolete ABI. Testing ABI має бути помічений як provisional, а помилки доступу/відсутність атрибута — як неповне покриття.
+5. Розрізняти stable ABI та testing/obsolete ABI. Testing ABI має бути помічений як provisional, а помилки доступу/відсутність атрибута - як неповне покриття.
 6. Для hotplug-sensitive джерел зберігати час snapshot та обробляти `ENOENT`, `EACCES`, `EIO` без фальшивого висновку.
 7. Не виконувати bind/unbind, rescan, remove, driver_override, force-probe чи інші записи до sysfs.
 
@@ -149,21 +149,21 @@ Core collector має випускати лише `kernel-exposed` та обер
 
 [hwloc 2.16.0](https://www.open-mpi.org/software/hwloc/) може доповнювати hardware inventory структурною інформацією про CPU, NUMA, кеші та locality I/O-пристроїв. Для WSM це лише **опційний provider локальності**, а не власник canonical topology relationships:
 
-- Базові вузли й зв'язки WSM спочатку формуються з canonical sysfs paths, resolved symlinks та ancestry. hwloc не замінює доказ USB interface → parent, PCI/USB function → driver або DRM connector → card.
+- Базові вузли й зв'язки WSM спочатку формуються з canonical sysfs paths, resolved symlinks та ancestry. hwloc не замінює доказ USB interface -> parent, PCI/USB function -> driver або DRM connector -> card.
 - I/O discovery у hwloc за замовчуванням вимкнений (крім lstopo) через вартість збору. Повніше розпізнавання PCI-пристроїв може потребувати libpciaccess; actual I/O locality upstream описує як Linux-specific. Відсутність об'єкта в hwloc output тому не є доказом відсутності пристрою або зв'язку.
 - hwloc OS indexes можуть бути непослідовними й змінюватися після оновлення BIOS або системи. Logical indexes є зручним порядком лише всередині одного topology snapshot. Жоден з цих індексів не можна використовувати як stable ID, report-local ID між звітами або зовнішній ключ; допустиме лише тимчасове зіставлення в тому самому snapshot.
 - hwloc надає структурну модель, а не виміряну performance model. NUMA distances, memory attributes (наприклад DRAM/HBM) і CPU kinds, якщо доступні, зберігаються як окремі факти зі своїм source/version/time; не виводити з дерева гарантії bandwidth, latency або працездатності пристрою.
-- Якщо optional provider відсутній, не може прочитати дані або повертає неповне дерево, canonical sysfs graph залишається доступним, а locality — unknown/not-collected. Locality enrichment не задовольняє installation-critical gate і не змінює hardware verdict.
+- Якщо optional provider відсутній, не може прочитати дані або повертає неповне дерево, canonical sysfs graph залишається доступним, а locality - unknown/not-collected. Locality enrichment не задовольняє installation-critical gate і не змінює hardware verdict.
 
-Отже, рекомендована послідовність: **sysfs topology → semantic validation → optional hwloc locality annotation**. Не додавати hwloc до обов'язкової залежності першого live preflight лише заради locality metadata.
+Отже, рекомендована послідовність: **sysfs topology -> semantic validation -> optional hwloc locality annotation**. Не додавати hwloc до обов'язкової залежності першого live preflight лише заради locality metadata.
 
 Джерела: [hwloc 2.16.0](https://www.open-mpi.org/software/hwloc/), [I/O device discovery](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/iodevices.html), [FAQ про індекси та structural model](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/faq.html).
 
 ## 4. Особливі правила для дисплеїв
 
-- `/sys/class/drm/cardN/device` та connector device links треба resolve-ити; зв'язок connector → card створюється лише після перевірки відповідної device ancestry.
-- `status`, `modes`, EDID, active mode і функціональний mode test — різні факти.
-- EDID — спостереження sink, доступне через конкретний connector; це не доказ, що EDID належить фізичному монітору напряму, а не KVM/dock/forwarded source.
+- `/sys/class/drm/cardN/device` та connector device links треба resolve-ити; зв'язок connector -> card створюється лише після перевірки відповідної device ancestry.
+- `status`, `modes`, EDID, active mode і функціональний mode test - різні факти.
+- EDID - спостереження sink, доступне через конкретний connector; це не доказ, що EDID належить фізичному монітору напряму, а не KVM/dock/forwarded source.
 - Парсити EDID лише локально та за потреби; не експортувати сирі байти, serial/name/manufacturer/product strings або ідентифікаційний hash за замовчуванням.
 - Не писати в DRM `status` для примусового probing.
 
@@ -192,7 +192,7 @@ Semantic validation та fixtures:
 
 Обов'язкові negative tests: dangling references, duplicate edges, unsupported type, wrong direction, empty evidence, inferred edge на critical gate, serial/MAC/UUID/WWN leakage, raw EDID leakage, відсутній driver symlink, відсутній `device` link та відсутній/invalid EDID.
 
-Відсутність edge означає лише «зв'язок не встановлено цим звітом». Вона не означає «зв'язку немає» або «пристрій несумісний».
+Відсутність edge означає лише "зв'язок не встановлено цим звітом". Вона не означає "зв'язку немає" або "пристрій несумісний".
 
 ## 6. Версійність і сумісність
 

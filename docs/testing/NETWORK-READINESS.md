@@ -6,15 +6,15 @@
 - Пов'язана задача: [#25](https://github.com/juv4uk/wsm-desktop/issues/25)
 - Батьківська матриця: [#8](https://github.com/juv4uk/wsm-desktop/issues/8)
 - Upstream-аудит: [#4](https://github.com/juv4uk/wsm-desktop/issues/4)
-- Контракти: [#12 — installer handoff](https://github.com/juv4uk/wsm-desktop/issues/12), [#24 — scenario capability matrix](https://github.com/juv4uk/wsm-desktop/issues/24)
+- Контракти: [#12 - installer handoff](https://github.com/juv4uk/wsm-desktop/issues/12), [#24 - scenario capability matrix](https://github.com/juv4uk/wsm-desktop/issues/24)
 
 ## 1. Мета та принцип
 
-Протокол визначає, які мережеві докази потрібні для конкретного сценарію встановлення WSM, не перетворюючи «немає Інтернету» на автоматичну несумісність комп'ютера.
+Протокол визначає, які мережеві докази потрібні для конкретного сценарію встановлення WSM, не перетворюючи "немає Інтернету" на автоматичну несумісність комп'ютера.
 
-**Мережа — це ланцюг незалежних умов, а не один прапорець online:**
+**Мережа - це ланцюг незалежних умов, а не один прапорець online:**
 
-виявлений адаптер → driver binding → link/carrier або Wi-Fi association → IP configuration → route → DNS → доступність конкретного потрібного джерела.
+виявлений адаптер -> driver binding -> link/carrier або Wi-Fi association -> IP configuration -> route -> DNS -> доступність конкретного потрібного джерела.
 
 Кожен рівень має власний доказ. Успіх попереднього рівня не доводить успіх наступного. Доступність загального Інтернету також не доводить доступність pinned channel, substitute/cache або іншого ресурсу, потрібного обраному backend-профілю.
 
@@ -22,15 +22,15 @@
 
 | Рівень | Доказ | Що можна стверджувати | Що не можна виводити |
 | --- | --- | --- | --- |
-| N0 — inventory | PCI/USB adapter, interface, explicit parent relationship | Адаптер/інтерфейс виявлено | Що драйвер прив'язаний або мережа працює |
-| N1 — driver | sysfs driver binding / відповідний kernel evidence | Драйвер прив'язаний до конкретної функції | Що є carrier, association або IP |
-| N2 — link | Ethernet carrier або факт Wi-Fi association, якщо джерело доступне | Фізичний/радіоканал повідомляє про link | Що DHCP, route, DNS або зовнішній endpoint працює |
-| N3 — addressing | IPv4/IPv6 address та стан конфігурації | Інтерфейс має адресу | Що існує придатний маршрут до потрібного ресурсу |
-| N4 — route | Таблиця маршрутів / route lookup до цільового endpoint | Поточна система має маршрут для конкретного destination | Що DNS або TLS/HTTP endpoint доступний |
-| N5 — DNS | Успішне розв'язання конкретного allowlisted hostname | Resolver повернув адресу для цього hostname | Що TCP/TLS або сервіс доступний |
-| N6 — endpoint | Явно погоджена перевірка конкретного pinned source/cache endpoint | Цей endpoint відповів у момент перевірки | Що інші дзеркала, всі пакети або весь Інтернет доступні |
+| N0 - inventory | PCI/USB adapter, interface, explicit parent relationship | Адаптер/інтерфейс виявлено | Що драйвер прив'язаний або мережа працює |
+| N1 - driver | sysfs driver binding / відповідний kernel evidence | Драйвер прив'язаний до конкретної функції | Що є carrier, association або IP |
+| N2 - link | Ethernet carrier або факт Wi-Fi association, якщо джерело доступне | Фізичний/радіоканал повідомляє про link | Що DHCP, route, DNS або зовнішній endpoint працює |
+| N3 - addressing | IPv4/IPv6 address та стан конфігурації | Інтерфейс має адресу | Що існує придатний маршрут до потрібного ресурсу |
+| N4 - route | Таблиця маршрутів / route lookup до цільового endpoint | Поточна система має маршрут для конкретного destination | Що DNS або TLS/HTTP endpoint доступний |
+| N5 - DNS | Успішне розв'язання конкретного allowlisted hostname | Resolver повернув адресу для цього hostname | Що TCP/TLS або сервіс доступний |
+| N6 - endpoint | Явно погоджена перевірка конкретного pinned source/cache endpoint | Цей endpoint відповів у момент перевірки | Що інші дзеркала, всі пакети або весь Інтернет доступні |
 
-Відсутність даних у звіті не можна трактувати як негативний або позитивний факт. `not-collected` — це **маркер покриття collector-а**, який пояснює, чому спостереження немає; це не verdict capability. Похідний verdict для такого рівня має бути `unknown` із збереженням причини `not-collected`, coverage boundary та provenance. Не змішувати його з `not-tested` (перевірку не запускали) або `not-detected` (повний релевантний enumeration pass не знайшов об'єкт). `not-collected` ніколи не задовольняє installation-/first-boot-critical evidence gate.
+Відсутність даних у звіті не можна трактувати як негативний або позитивний факт. `not-collected` - це **маркер покриття collector-а**, який пояснює, чому спостереження немає; це не verdict capability. Похідний verdict для такого рівня має бути `unknown` із збереженням причини `not-collected`, coverage boundary та provenance. Не змішувати його з `not-tested` (перевірку не запускали) або `not-detected` (повний релевантний enumeration pass не знайшов об'єкт). `not-collected` ніколи не задовольняє installation-/first-boot-critical evidence gate.
 
 ## 3. Read-only інвентаризація
 
@@ -62,9 +62,9 @@ cat /sys/class/net/INTERFACE/carrier
 
 ### 3.3 DNS
 
-Якщо systemd-resolved присутній, resolvectl status є read-only способом побачити поточний DNS стан. Вивід може містити адреси DNS-серверів, search domains та interface names — не публікувати його без редагування.
+Якщо systemd-resolved присутній, resolvectl status є read-only способом побачити поточний DNS стан. Вивід може містити адреси DNS-серверів, search domains та interface names - не публікувати його без редагування.
 
-DNS query — це вже мережевий запит. Виконувати його лише для hostname, який належить до конкретного pinned backend source allowlist і потрібен обраному сценарію. Не використовувати довільний домен як «тест Інтернету».
+DNS query - це вже мережевий запит. Виконувати його лише для hostname, який належить до конкретного pinned backend source allowlist і потрібен обраному сценарію. Не використовувати довільний домен як "тест Інтернету".
 
 Після allowlisted DNS lookup, якщо потрібно перевірити саме локальний вибір маршруту до отриманої адреси, можна виконати read-only lookup:
 
@@ -74,7 +74,7 @@ ip route get ENDPOINT_IP
 
 Підставляти лише IP, отриману для дозволеного pinned endpoint. Команда показує, який маршрут обере ядро; вона **не** надсилає пакет і не доводить доступність TCP/TLS/HTTP сервера. Не публікувати повну IP-адресу або локальні gateway/interface details без редагування. Для IPv6 використовувати `ip -6 route get ENDPOINT_IPV6`. Якщо allowlisted hostname має кілька A/AAAA відповідей, за потреби перевірити маршрут до кожної адреси окремо; результат однієї адреси не переносити на інші.
 
-## 4. Endpoint reachability — лише з явною згодою
+## 4. Endpoint reachability - лише з явною згодою
 
 N6 не є частиною безумовного inventory. Перед перевіркою installer має показати:
 - який саме backend/profile обрано;
@@ -85,9 +85,9 @@ N6 не є частиною безумовного inventory. Перед пер�
 - що відповідний resolver або endpoint може логувати ці дані; preflight не повинен збирати чи публікувати цю адресу у hardware report;
 - що перевірка не завантажує пакети, не додає ключі й не змінює систему.
 
-Перевіряти тільки endpoints, які походять із зафіксованої конфігурації обраного профілю. Не використовувати загальні «speed test», випадкові URL, порт-сканування або довільний список дзеркал.
+Перевіряти тільки endpoints, які походять із зафіксованої конфігурації обраного профілю. Не використовувати загальні "speed test", випадкові URL, порт-сканування або довільний список дзеркал.
 
-HTTP HEAD не є універсальним тестом: деякі сервери його не підтримують, а успішний DNS lookup не гарантує TLS/HTTP доступності. Якщо endpoint не підтримує безпечний короткий probe або точний метод не визначений, результат — unknown/not-tested, а не failed.
+HTTP HEAD не є універсальним тестом: деякі сервери його не підтримують, а успішний DNS lookup не гарантує TLS/HTTP доступності. Якщо endpoint не підтримує безпечний короткий probe або точний метод не визначений, результат - unknown/not-tested, а не failed.
 
 Не передавати credentials, cookies, особисті токени або повний конфігураційний файл. Не виконувати package fetch/build у межах N6. Доступність substitute перевіряється окремо від доступності upstream source.
 
@@ -103,7 +103,7 @@ HTTP HEAD не є універсальним тестом: деякі серве
 | Wired fallback | Wi-Fi відсутній, але перевірений Ethernet доступний | Використати Ethernet як альтернативу |
 | Offline fallback | Немає робочого network path, але локальні inputs повні | Залишити offline path доступним |
 
-Не припускати, що «пакет є в індексі» означає, що він уже доступний у live image або локальному store. Аналогічно, наявність мережі не доводить, що pinned revision, signing key чи substitute trust налаштовані правильно.
+Не припускати, що "пакет є в індексі" означає, що він уже доступний у live image або локальному store. Аналогічно, наявність мережі не доводить, що pinned revision, signing key чи substitute trust налаштовані правильно.
 
 Невідомий стан Wi-Fi не повинен блокувати сценарій, який має перевірений Ethernet або повністю локальні inputs. Невідомий endpoint для обов'язкового відсутнього input може блокувати лише network-assisted сценарій, доки не обрано перевірену альтернативу.
 
@@ -147,7 +147,7 @@ HTTP HEAD не є універсальним тестом: деякі серве
 
 ## 8. Взаємодія з installer-ом
 
-- Не показувати один глобальний прапорець «Internet works» як доказ усіх мережевих вимог.
+- Не показувати один глобальний прапорець "Internet works" як доказ усіх мережевих вимог.
 - Пояснювати, який саме рівень невідомий або не пройшов перевірку.
 - Не блокувати offline scenario через відсутність мережі, якщо його потрібні inputs підтверджено локально.
 - Не блокувати всі сценарії через відсутність одного мережевого адаптера, якщо є інший перевірений шлях.

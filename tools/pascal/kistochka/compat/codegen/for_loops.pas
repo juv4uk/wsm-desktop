@@ -14,9 +14,9 @@ begin
   Sum := 0;
   for I := 1 to 10 do Sum := Sum + I;                 { 55 }
   for I := 10 downto 1 do Sum := Sum + 1;             { +10 }
-  for I := 5 to 1 do Sum := Sum + 1000;               { п╤п╬п╢п╫п╬я≈ я√я┌п╣я─п╟я├я√я≈ }
+  for I := 5 to 1 do Sum := Sum + 1000;               { жодно╖ ╕терац╕╖ }
   Count := 0;
-  for B := 250 to 255 do Count := Count + 1;          { Byte п╫п╣ п©п╣я─п╣п©п╬п╡п╫я▌я■я┌я▄я│я▐ }
+  for B := 250 to 255 do Count := Count + 1;          { Byte не переповню╓ться }
   if Count = 6 then Sum := Sum + 1;
   Count := 0;
   for B := 3 downto 0 do Count := Count + 1;

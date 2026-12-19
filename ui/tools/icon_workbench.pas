@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п°п╟п╧я│я┌п╣я─п╫я▐ п╥п╫п╟я┤п╨я√п╡ WSM: HTML-я─п╣п╢п╟п╨я┌п╬я─, п╨п╬п╬я─п╢п╦п╫п╟я┌п╫п╦п╧ CSV я┌п╟ п╪п╟я┌я─п╦я├я√ override.
-  п▓п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ ui/src/vy_icons_data.inc я▐п╨ я■п╢п╦п╫п╣ п╢п╤п╣я─п╣п╩п╬ п©п╬я┤п╟я┌п╨п╬п╡п╦я┘ п©я√п╨я│п╣п╩я√п╡.
-  п п╬п╪п©я√п╩я▐я├я√я▐ п╥ п╨п╬я─п╣п╫я▐ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌:
+{ Майстерня значк╕в WSM: HTML-редактор, координатний CSV та матриц╕ override.
+  Використову╓ ui/src/vy_icons_data.inc як ╓дине джерело початкових п╕ксел╕в.
+  Комп╕ляц╕я з кореня репозитор╕ю:
     fpc -Mobjfpc -Sh -O2 -vewn -oui/build/icon-workbench ui/tools/icon_workbench.pas
 }
 program icon_workbench;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -27,7 +27,7 @@ const
     'commander', 'settings', 'taskmgr', 'seed', 'dashboard', 'installer', 'cherry'
   );
   IconNames: array[0..IconCount - 1] of string = (
-    'п п╬п╪п╟п╫п╢п╣я─', 'п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐', 'п■п╦я│п©п╣я┌я┤п╣я─', 'п≈п╣я─п╫п╬', 'п╘п╦я┌п╬п╨', 'п├п╫я│я┌п╟п╩я▐я┌п╬я─', 'п▓п╦я┬п╫я▐'
+    'Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', '╤нсталятор', 'Вишня'
   );
 
 type
@@ -41,6 +41,16 @@ var
   OverrideFlags: TOverrideFlags;
   OverrideMatrices: TOverrideMatrices;
 
+{ Пор╕вняння п╕дпис╕в ПОБАЙТОВО: обидва боки - KOI8-U, а звичайне
+  пор╕вняння рядк╕в у FPC проходить через кодову стор╕нку й псу╓ л╕тери,
+  коли в одного боку вона задана, а в другого - н╕. }
+function SameBytes(const A, B: string): Boolean;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  Result := (Length(A) = 0) or (CompareByte(A[1], B[1], Length(A)) = 0);
+end;
+
 procedure Fail(const MessageText: string);
 begin
   raise Exception.Create(MessageText);
@@ -52,7 +62,7 @@ begin
     Exit(0);
   if Style = 'mixed' then
     Exit(1);
-  Fail('п²п╣п╡я√п╢п╬п╪п╦п╧ я│я┌п╦п╩я▄ п╪п╟я┌я─п╦я├я√: ' + Style);
+  Fail('Нев╕домий стиль матриц╕: ' + Style);
   Result := -1;
 end;
 
@@ -123,7 +133,7 @@ begin
     '.': Result := 'white';
     ' ': Result := 'transparent';
   else
-    Fail('п²п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ п©я√п╨я│п╣п╩я▄: ' + Ch);
+    Fail('Недопустимий п╕ксель: ' + Ch);
     Result := '';
   end;
 end;
@@ -137,11 +147,11 @@ begin
   begin
     Row := Matrix[Y];
     if Length(Row) <> IconSize then
-      Fail(Format('п═я▐п╢п╬п╨ %d п╪п╟я■ %d я│п╦п╪п╡п╬п╩я√п╡ п╥п╟п╪я√я│я┌я▄ %d',
+      Fail(Format('Рядок %d ма╓ %d символ╕в зам╕сть %d',
         [Y + 1, Length(Row), IconSize]));
     for X := 1 to IconSize do
       if not (Row[X] in ['#', '.', ' ']) then
-        Fail(Format('п²п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ я│п╦п╪п╡п╬п╩ я┐ п╨п╬п╬я─п╢п╦п╫п╟я┌я√ x=%d, y=%d', [X - 1, Y]));
+        Fail(Format('Недопустимий символ у координат╕ x=%d, y=%d', [X - 1, Y]));
   end;
 end;
 
@@ -163,12 +173,12 @@ begin
     if (Lines.Count = IconSize + 1) and (Lines[IconSize] = '') then
       Lines.Delete(IconSize);
     if Lines.Count <> IconSize then
-      Fail(Format('п°п╟я┌я─п╦я├я▐ п╪п╟я■ %d я─я▐п╢п╨я√п╡; п©п╬я┌я─я√п╠п╫п╬ я─я√п╡п╫п╬ %d', [Lines.Count, IconSize]));
+      Fail(Format('Матриця ма╓ %d рядк╕в; потр╕бно р╕вно %d', [Lines.Count, IconSize]));
     for Y := 0 to IconSize - 1 do
     begin
       Row := Lines[Y];
       if Length(Row) <> IconSize then
-        Fail(Format('п═я▐п╢п╬п╨ %d п╪п╟я■ %d я│п╦п╪п╡п╬п╩я√п╡; п©п╬я┌я─я√п╠п╫п╬ %d',
+        Fail(Format('Рядок %d ма╓ %d символ╕в; потр╕бно %d',
           [Y + 1, Length(Row), IconSize]));
       Matrix[Y] := Row;
     end;
@@ -233,7 +243,7 @@ begin
   Lines := TStringList.Create;
   try
     if not FileExists(FileName) then
-      Fail('п²п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╨п╟п╫п╬п╫я√я┤п╫я┐ я┌п╟п╠п╩п╦я├я▌: ' + FileName);
+      Fail('Не знайдено канон╕чну таблицю: ' + FileName);
     Lines.LoadFromFile(FileName);
     FillChar(RowCounts, SizeOf(RowCounts), 0);
     Mode := -1;
@@ -267,10 +277,10 @@ begin
         Inc(IconIndex);
         RowIndex := 0;
         if IconIndex >= IconCount then
-          Fail('пё п╨п╟п╫п╬п╫я√я┤п╫я√п╧ я┌п╟п╠п╩п╦я├я√ п╥п╟п╠п╟пЁп╟я┌п╬ п╥п╫п╟я┤п╨я√п╡');
+          Fail('У канон╕чн╕й таблиц╕ забагато значк╕в');
         IconLabel := Trim(Copy(LineText, OpenBrace + 1, CloseBrace - OpenBrace - 1));
-        if IconLabel <> IconNames[IconIndex] then
-          Fail(Format('п²п╣я│п©п╬п╢я√п╡п╟п╫п╟ п╫п╟п╥п╡п╟ п╥п╫п╟я┤п╨п╟ %d: %s',
+        if not SameBytes(IconLabel, IconNames[IconIndex]) then
+          Fail(Format('Неспод╕вана назва значка %d: %s',
             [IconIndex, IconLabel]));
         Continue;
       end;
@@ -282,13 +292,13 @@ begin
         Continue;
       Quote2 := PosEx('''', LineText, Quote1 + 1);
       if Quote2 = 0 then
-        Fail('п²п╣п╥п╟п╨я─п╦я┌п╦п╧ я─я▐п╢п╬п╨ я┐ п╨п╟п╫п╬п╫я√я┤п╫я√п╧ я┌п╟п╠п╩п╦я├я√');
+        Fail('Незакритий рядок у канон╕чн╕й таблиц╕');
       RowText := Copy(LineText, Quote1 + 1, Quote2 - Quote1 - 1);
       if Length(RowText) <> IconSize then
-        Fail(Format('п п╟п╫п╬п╫я√я┤п╫п╦п╧ я─я▐п╢п╬п╨ %d п╥п╫п╟я┤п╨п╟ %s п╪п╟я■ я┬п╦я─п╦п╫я┐ %d',
+        Fail(Format('Канон╕чний рядок %d значка %s ма╓ ширину %d',
           [RowIndex + 1, IconNames[IconIndex], Length(RowText)]));
       if RowIndex >= IconSize then
-        Fail('пё п╨п╟п╫п╬п╫я√я┤п╫п╬п╪я┐ п╥п╫п╟я┤п╨я┐ п╥п╟п╠п╟пЁп╟я┌п╬ я─я▐п╢п╨я√п╡');
+        Fail('У канон╕чному значку забагато рядк╕в');
 
       if Mode = 0 then
         FlatIcons[IconIndex][RowIndex] := RowText
@@ -305,10 +315,10 @@ begin
   for Y := 0 to IconCount - 1 do
   begin
     if RowCounts[0, Y] <> IconSize then
-      Fail(Format('п÷п╩п╬я│п╨п╦п╧ п╥п╫п╟я┤п╬п╨ %s: я─я▐п╢п╨я√п╡ %d п╥п╟п╪я√я│я┌я▄ %d',
+      Fail(Format('Плоский значок %s: рядк╕в %d зам╕сть %d',
         [IconNames[Y], RowCounts[0, Y], IconSize]));
     if RowCounts[1, Y] <> IconSize then
-      Fail(Format('п≈п╪я√я┬п╟п╫п╦п╧ п╥п╫п╟я┤п╬п╨ %s: я─я▐п╢п╨я√п╡ %d п╥п╟п╪я√я│я┌я▄ %d',
+      Fail(Format('Зм╕шаний значок %s: рядк╕в %d зам╕сть %d',
         [IconNames[Y], RowCounts[1, Y], IconSize]));
   end;
 end;
@@ -357,7 +367,7 @@ var
   Position: SizeInt;
 begin
   if not FileExists(TemplateFile) then
-    Fail('п²п╣ п╥п╫п╟п╧п╢п╣п╫п╬ HTML-я┬п╟п╠п╩п╬п╫: ' + TemplateFile);
+    Fail('Не знайдено HTML-шаблон: ' + TemplateFile);
   Lines := TStringList.Create;
   try
     Lines.LoadFromFile(TemplateFile);
@@ -367,7 +377,7 @@ begin
   end;
   Position := Pos('__ICON_DATA__', HtmlText);
   if Position = 0 then
-    Fail('пё HTML-я┬п╟п╠п╩п╬п╫я√ п╫п╣п╪п╟я■ п╪п╟я─п╨п╣я─п╟ __ICON_DATA__');
+    Fail('У HTML-шаблон╕ нема╓ маркера __ICON_DATA__');
   JsonText := BuildEditorJson;
   Delete(HtmlText, Position, Length('__ICON_DATA__'));
   Insert(JsonText, HtmlText, Position);
@@ -432,7 +442,7 @@ begin
   if HadOriginal and (not RenameFile(FileName, BackupName)) then
   begin
     DeleteFile(TempName);
-    Fail('п²п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╠п╣я─п╣пЁя┌п╦ п©п╬п©п╣я─п╣п╢п╫я▌ п╡п╣я─я│я√я▌: ' + FileName);
+    Fail('Не вдалося зберегти попередню верс╕ю: ' + FileName);
   end;
 
   if not RenameFile(TempName, FileName) then
@@ -440,7 +450,7 @@ begin
     if HadOriginal then
       RenameFile(BackupName, FileName);
     DeleteFile(TempName);
-    Fail('п²п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п©п╦я│п╟я┌п╦ я└п╟п╧п╩: ' + FileName);
+    Fail('Не вдалося записати файл: ' + FileName);
   end;
 
   if HadOriginal then
@@ -477,15 +487,15 @@ begin
         Stem := ChangeFileExt(Search.Name, '');
         Dash := LastDelimiter('-', Stem);
         if Dash = 0 then
-          Fail('п²п╣п╡я√п╢п╬п╪п╦п╧ я└п╟п╧п╩ п╪п╟я┌я─п╦я├я√: ' + Search.Name);
+          Fail('Нев╕домий файл матриц╕: ' + Search.Name);
         Key := Copy(Stem, 1, Dash - 1);
         Style := Copy(Stem, Dash + 1, MaxInt);
         IconIndex := IconIndexFromKey(Key);
         StyleIndex := MatrixStyleIndex(Style);
         if IconIndex < 0 then
-          Fail('п²п╣п╡я√п╢п╬п╪п╦п╧ п╨п╩я▌я┤ п╥п╫п╟я┤п╨п╟ я┐ я└п╟п╧п╩я√: ' + Search.Name);
+          Fail('Нев╕домий ключ значка у файл╕: ' + Search.Name);
         if OverrideFlags[StyleIndex, IconIndex] then
-          Fail('п■я┐п╠п╩я▄ п╪п╟я┌я─п╦я├я√ п╥п╫п╟я┤п╨п╟: ' + Search.Name);
+          Fail('Дубль матриц╕ значка: ' + Search.Name);
         FileName := IncludeTrailingPathDelimiter(Directory) + Search.Name;
         LoadMatrixFile(FileName, Matrix);
         OverrideMatrices[StyleIndex, IconIndex] := Matrix;
@@ -505,7 +515,7 @@ begin
   Lines := TStringList.Create;
   try
     Lines.Add('{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }');
-    Lines.Add('{ п║я┌п╡п╬я─п╣п╫п╬ ui/tools/icon_workbench.pas; п╫п╣ я─п╣п╢п╟пЁя┐п╡п╟я┌п╦ п╡я─я┐я┤п╫я┐. }');
+    Lines.Add('{ Створено ui/tools/icon_workbench.pas; не редагувати вручну. }');
     for I := 0 to IconCount - 1 do
     begin
       if OverrideFlags[0, I] then
@@ -561,7 +571,7 @@ var
 begin
   IconIndex := IconIndexFromKey(Key);
   if IconIndex < 0 then
-    Fail('п²п╣п╡я√п╢п╬п╪п╦п╧ п╨п╩я▌я┤ п╥п╫п╟я┤п╨п╟: ' + Key);
+    Fail('Нев╕домий ключ значка: ' + Key);
   StyleIndex := MatrixStyleIndex(Style);
   LoadMatrixFile(MatrixFile, Matrix);
   LoadExistingOverrides(Directory);
@@ -612,7 +622,7 @@ var
 begin
   IconIndex := IconIndexFromKey(Key);
   if IconIndex < 0 then
-    Fail('п²п╣п╡я√п╢п╬п╪п╦п╧ п╨п╩я▌я┤ п╥п╫п╟я┤п╨п╟: ' + Key);
+    Fail('Нев╕домий ключ значка: ' + Key);
   StyleIndex := MatrixStyleIndex(Style);
   LoadExistingOverrides(Directory);
   Target := OverrideFileName(Directory, Key, Style);
@@ -637,7 +647,7 @@ begin
     IncludeText := BuildPascalOverrideInclude;
 
   if HadPrevious and (not DeleteFile(Target)) then
-    Fail('п²п╣ п╡п╢п╟п╩п╬я│я▐ п╡п╦п╢п╟п╩п╦я┌п╦ override: ' + Target);
+    Fail('Не вдалося видалити override: ' + Target);
 
   if GenerateInclude then
   begin
@@ -667,48 +677,48 @@ begin
   try
     Matrix[0] := StringOfChar('@', IconSize);
     ValidateMatrix(Matrix);
-    Fail('п║п╟п╪п╬я┌п╣я│я┌ п©я─п╦п╧п╫я▐п╡ п╫п╣п╡я√п╢п╬п╪п╦п╧ я│п╦п╪п╡п╬п╩');
+    Fail('Самотест прийняв нев╕домий символ');
   except
     on E: Exception do
-      if Pos('п²п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ я│п╦п╪п╡п╬п╩', E.Message) = 0 then
+      if Pos('Недопустимий символ', E.Message) = 0 then
         raise;
   end;
   Matrix[0] := StringOfChar('#', IconSize);
 
   JsonText := BuildEditorJson;
   if Pos('"name":' + JsonQuote(IconNames[0]), JsonText) = 0 then
-    Fail('JSON я─п╣п╢п╟п╨я┌п╬я─п╟ п╫п╣ п╪я√я│я┌п╦я┌я▄ п©п╣я─я┬п╬пЁп╬ п╥п╫п╟я┤п╨п╟');
+    Fail('JSON редактора не м╕стить першого значка');
   if Pos('"mixed_differs":', JsonText) = 0 then
-    Fail('JSON я─п╣п╢п╟п╨я┌п╬я─п╟ п╫п╣ п╪я√я│я┌п╦я┌я▄ я─я√п╥п╫п╦я├я▌ я│я┌п╦п╩я√п╡');
+    Fail('JSON редактора не м╕стить р╕зницю стил╕в');
 
   CsvText := BuildCsv;
   if Pos('icon_index,icon,x,y,flat,mixed,changed', CsvText) <> 1 then
-    Fail('CSV п╪п╟я■ п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨');
-  if Pos('0,"п п╬п╪п╟п╫п╢п╣я─",0,0,', CsvText) = 0 then
-    Fail('CSV п╫п╣ п╪я√я│я┌п╦я┌я▄ п©п╬я┤п╟я┌п╨п╬п╡я┐ п╨п╬п╬я─п╢п╦п╫п╟я┌я┐ п©п╣я─я┬п╬пЁп╬ п╥п╫п╟я┤п╨п╟');
-  if Pos('6,"п▓п╦я┬п╫я▐",31,31,', CsvText) = 0 then
-    Fail('CSV п╫п╣ п╪я√я│я┌п╦я┌я▄ п╬я│я┌п╟п╫п╫я▌ п╨п╬п╬я─п╢п╦п╫п╟я┌я┐ п╬я│я┌п╟п╫п╫я▄п╬пЁп╬ п╥п╫п╟я┤п╨п╟');
+    Fail('CSV ма╓ неправильний заголовок');
+  if Pos('0,"Командер",0,0,', CsvText) = 0 then
+    Fail('CSV не м╕стить початкову координату першого значка');
+  if Pos('6,"Вишня",31,31,', CsvText) = 0 then
+    Fail('CSV не м╕стить останню координату останнього значка');
 
   FillChar(OverrideFlags, SizeOf(OverrideFlags), 0);
   OverrideFlags[1, 0] := True;
   OverrideMatrices[1, 0] := Matrix;
   PascalText := BuildPascalOverrideInclude;
   if Pos('IconUserMixedEnabled[0] := True;', PascalText) = 0 then
-    Fail('Pascal include п╫п╣ п╪я√я│я┌п╦я┌я▄ п©я─п╟п©п╬я─ п╥п╪я√я┬п╟п╫п╬пЁп╬ override');
+    Fail('Pascal include не м╕стить прапор зм╕шаного override');
 
   WriteLn('icon_workbench selftest: OK');
 end;
 
 procedure PrintUsage;
 begin
-  WriteLn('п°п╟п╧я│я┌п╣я─п╫я▐ п╥п╫п╟я┤п╨я√п╡ WSM (FPC)');
-  WriteLn('  --editor-html [PATH]                    я│я┌п╡п╬я─п╦я┌п╦ п╬я└п╩п╟п╧п╫-я─п╣п╢п╟п╨я┌п╬я─ HTML');
-  WriteLn('  --pixels-csv PATH                       п╣п╨я│п©п╬я─я┌я┐п╡п╟я┌п╦ п╨п╬п╬я─п╢п╦п╫п╟я┌п╦ п©я√п╨я│п╣п╩я√п╡');
+  WriteLn('Майстерня значк╕в WSM (FPC)');
+  WriteLn('  --editor-html [PATH]                    створити офлайн-редактор HTML');
+  WriteLn('  --pixels-csv PATH                       експортувати координати п╕ксел╕в');
   WriteLn('  --apply-matrix FILE --icon KEY --style flat|mixed [--generate] [--dry-run]');
   WriteLn('  --reset-override --icon KEY --style flat|mixed [--generate] [--dry-run]');
-  WriteLn('  --override-dir DIR                      п╨п╟я┌п╟п╩п╬пЁ sidecar-п╪п╟я┌я─п╦я├я▄');
-  WriteLn('  --selftest                              я│п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ п╠п╣п╥ п╥п╟п©п╦я│я┐');
-  WriteLn('п п╩я▌я┤я√: commander settings taskmgr seed dashboard installer cherry');
+  WriteLn('  --override-dir DIR                      каталог sidecar-матриць');
+  WriteLn('  --selftest                              самоперев╕рка без запису');
+  WriteLn('Ключ╕: commander settings taskmgr seed dashboard installer cherry');
 end;
 
 procedure Run;
@@ -744,7 +754,7 @@ begin
     begin
       Action := 'csv';
       if I = ParamCount then
-        Fail('--pixels-csv п©п╬я┌я─п╣п╠я┐я■ я┬п╩я▐я┘');
+        Fail('--pixels-csv потребу╓ шлях');
       Inc(I);
       OutputFile := ParamStr(I);
     end
@@ -752,7 +762,7 @@ begin
     begin
       Action := 'apply';
       if I = ParamCount then
-        Fail('--apply-matrix п©п╬я┌я─п╣п╠я┐я■ я┬п╩я▐я┘');
+        Fail('--apply-matrix потребу╓ шлях');
       Inc(I);
       InputFile := ParamStr(I);
     end
@@ -761,21 +771,21 @@ begin
     else if ParamStr(I) = '--icon' then
     begin
       if I = ParamCount then
-        Fail('--icon п©п╬я┌я─п╣п╠я┐я■ п╨п╩я▌я┤');
+        Fail('--icon потребу╓ ключ');
       Inc(I);
       IconKey := ParamStr(I);
     end
     else if ParamStr(I) = '--style' then
     begin
       if I = ParamCount then
-        Fail('--style п©п╬я┌я─п╣п╠я┐я■ flat п╟п╠п╬ mixed');
+        Fail('--style потребу╓ flat або mixed');
       Inc(I);
       Style := ParamStr(I);
     end
     else if ParamStr(I) = '--override-dir' then
     begin
       if I = ParamCount then
-        Fail('--override-dir п©п╬я┌я─п╣п╠я┐я■ я┬п╩я▐я┘');
+        Fail('--override-dir потребу╓ шлях');
       Inc(I);
       OverrideDir := ParamStr(I);
     end
@@ -791,7 +801,7 @@ begin
       Exit;
     end
     else
-      Fail('п²п╣п╡я√п╢п╬п╪п╦п╧ п╟я─пЁя┐п╪п╣п╫я┌: ' + ParamStr(I));
+      Fail('Нев╕домий аргумент: ' + ParamStr(I));
     Inc(I);
   end;
 
@@ -813,25 +823,25 @@ begin
   if Action = 'editor' then
   begin
     if DryRun or GenerateInclude or (IconKey <> '') or (Style <> '') then
-      Fail('--editor-html п╫п╣ п©п╬я■п╢п╫я┐я■я┌я▄я│я▐ п╥ п©п╟я─п╟п╪п╣я┌я─п╟п╪п╦ п╪п╟я┌я─п╦я├я√');
+      Fail('--editor-html не по╓дну╓ться з параметрами матриц╕');
     ApplyLoadedOverridesToCanonical(OverrideDir);
     WriteEditorHtml(OutputFile, DefaultTemplate);
-    WriteLn('п═п╣п╢п╟п╨я┌п╬я─ я│я┌п╡п╬я─п╣п╫п╬: ', OutputFile);
+    WriteLn('Редактор створено: ', OutputFile);
   end
   else if Action = 'csv' then
   begin
     if DryRun or GenerateInclude or (IconKey <> '') or (Style <> '') then
-      Fail('--pixels-csv п╫п╣ п©п╬я■п╢п╫я┐я■я┌я▄я│я▐ п╥ п©п╟я─п╟п╪п╣я┌я─п╟п╪п╦ п╪п╟я┌я─п╦я├я√');
+      Fail('--pixels-csv не по╓дну╓ться з параметрами матриц╕');
     ApplyLoadedOverridesToCanonical(OverrideDir);
     WriteTextFile(OutputFile, BuildCsv);
-    WriteLn('CSV я│я┌п╡п╬я─п╣п╫п╬: ', OutputFile);
+    WriteLn('CSV створено: ', OutputFile);
   end
   else if Action = 'apply' then
   begin
     if (IconKey = '') or (Style = '') then
-      Fail('--apply-matrix п©п╬я┌я─п╣п╠я┐я■ --icon я√ --style');
+      Fail('--apply-matrix потребу╓ --icon ╕ --style');
     if IconIndexFromKey(IconKey) < 0 then
-      Fail('п²п╣п╡я√п╢п╬п╪п╦п╧ п╨п╩я▌я┤ п╥п╫п╟я┤п╨п╟: ' + IconKey);
+      Fail('Нев╕домий ключ значка: ' + IconKey);
     if DryRun then
     begin
       LoadMatrixFile(InputFile, Matrix);
@@ -841,20 +851,20 @@ begin
       OverrideFlags[StyleIndex, IconIndex] := True;
       OverrideMatrices[StyleIndex, IconIndex] := Matrix;
       BuildPascalOverrideInclude;
-      WriteLn('п°п╟я┌я─п╦я├я▐ п╨п╬я─п╣п╨я┌п╫п╟; п╤п╬п╢п╣п╫ я└п╟п╧п╩ п╫п╣ п╥п╪я√п╫п╣п╫п╬.');
+      WriteLn('Матриця коректна; жоден файл не зм╕нено.');
     end
     else
     begin
       ApplyOverride(InputFile, IconKey, Style, OverrideDir, GenerateInclude);
-      WriteLn('п°п╟я┌я─п╦я├я▌ п╥п╟я│я┌п╬я│п╬п╡п╟п╫п╬: ', OverrideFileName(OverrideDir, IconKey, Style));
+      WriteLn('Матрицю застосовано: ', OverrideFileName(OverrideDir, IconKey, Style));
     end;
   end
   else if Action = 'reset' then
   begin
     if (IconKey = '') or (Style = '') then
-      Fail('--reset-override п©п╬я┌я─п╣п╠я┐я■ --icon я√ --style');
+      Fail('--reset-override потребу╓ --icon ╕ --style');
     if IconIndexFromKey(IconKey) < 0 then
-      Fail('п²п╣п╡я√п╢п╬п╪п╦п╧ п╨п╩я▌я┤ п╥п╫п╟я┤п╨п╟: ' + IconKey);
+      Fail('Нев╕домий ключ значка: ' + IconKey);
     if DryRun then
     begin
       LoadExistingOverrides(OverrideDir);
@@ -862,17 +872,17 @@ begin
       StyleIndex := MatrixStyleIndex(Style);
       OverrideFlags[StyleIndex, IconIndex] := False;
       BuildPascalOverrideInclude;
-      WriteLn('Override п╠я┐п╢п╣ я│п╨п╦п╫я┐я┌п╬; п╤п╬п╢п╣п╫ я└п╟п╧п╩ п╫п╣ п╥п╪я√п╫п╣п╫п╬.');
+      WriteLn('Override буде скинуто; жоден файл не зм╕нено.');
     end
     else
     begin
       ResetOverride(IconKey, Style, OverrideDir, GenerateInclude);
-      WriteLn('Override я│п╨п╦п╫я┐я┌п╬: ', OverrideFileName(OverrideDir, IconKey, Style));
+      WriteLn('Override скинуто: ', OverrideFileName(OverrideDir, IconKey, Style));
     end;
   end;
 
   if GenerateInclude and ((Action = 'apply') or (Action = 'reset')) then
-    WriteLn('Pascal include п╬п╫п╬п╡п╩п╣п╫п╬: ', DefaultOverrideInclude);
+    WriteLn('Pascal include оновлено: ', DefaultOverrideInclude);
 end;
 
 begin
