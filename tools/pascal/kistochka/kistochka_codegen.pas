@@ -116,7 +116,10 @@ uses
   kistochka_lexer;
 
 const
-  LinuxHeaderSize = 120;
+  { Заголовок ELF плюс два описи сегментів: 64 + 2 × 56 = 176. Два
+    сегменти потрібні, щоб код лишався R|X, а .bss був окремим R|W —
+    один спільний сегмент змусив би зробити весь образ R|W|X. }
+  LinuxHeaderSize = 176;
   UefiHeaderSize = $200;
   LoadAddress = QWord($400000);
   MaxCaseLabels = 256;
@@ -7105,7 +7108,7 @@ end;
 
 procedure WriteHeader;
 var
-  Total, Bss: LongInt;
+  Total, Bss, BssStart: LongInt;
 begin
   if Target = ctUefi then
   begin
@@ -7114,9 +7117,10 @@ begin
   end;
   Total := Size;
   { .bss: глобальні змінні за кінцем образу, з вирівнюванням на сторінку.
-    У файлі їх немає — p_filesz лишається розміром образу, а p_memsz
-    доводить сегмент до кінця .bss; ядро віддає ці сторінки нулями. }
+    У файлі їх немає — окремий сегмент має p_filesz = 0, а p_memsz = Bss;
+    ядро віддає ці сторінки нулями. }
   Bss := 8 * GlobalSlots;
+  BssStart := (Total + $FFF) and not $FFF;
   Size := 0;
   Emit($7F); Emit(Ord('E')); Emit(Ord('L')); Emit(Ord('F'));
   Emit3(2, 1, 1);                { 64 біти, little-endian, версія 1 }
@@ -7131,25 +7135,31 @@ begin
   EmitNumber(0, 4);
   EmitNumber(64, 2);
   EmitNumber(56, 2);
-  EmitNumber(1, 2);
+  EmitNumber(2, 2);              { два описи сегментів }
   EmitNumber(0, 6);
+  { Сегмент 0: образ — заголовок і код. Лише читати й виконувати. }
   EmitNumber(1, 4);              { PT_LOAD }
-  { Читати, писати, виконувати. PF_W обов'язковий: цей самий сегмент
-    доведено до кінця .bss, і глобальні змінні пишуться саме туди. Без
-    PF_W запис тримається лише на тому, що ядро віддає хвіст сегмента
-    окремою анонімною ділянкою — на це не можна спиратися. }
-  EmitNumber(7, 4);
+  EmitNumber(5, 4);              { PF_R | PF_X }
   EmitNumber(0, 8);
   EmitNumber(LoadAddress, 8);
   EmitNumber(LoadAddress, 8);
   EmitNumber(QWord(Total), 8);
-  EmitNumber(QWord(((Total + $FFF) and not $FFF) + Bss), 8);
+  EmitNumber(QWord(Total), 8);
+  EmitNumber($1000, 8);
+  { Сегмент 1: .bss — глобальні змінні. Лише читати й писати, у файлі
+    нуль байтів, у пам'яті — Bss. Так код не стає записуваним (W^X). }
+  EmitNumber(1, 4);              { PT_LOAD }
+  EmitNumber(6, 4);              { PF_R | PF_W }
+  EmitNumber(QWord(BssStart), 8);
+  EmitNumber(QWord(LoadAddress + BssStart), 8);
+  EmitNumber(QWord(LoadAddress + BssStart), 8);
+  EmitNumber(0, 8);              { p_filesz: у файлі .bss немає }
+  EmitNumber(QWord(Bss), 8);
   EmitNumber($1000, 8);
   Size := Total;
   { Адреса кінця .bss у mov r15, imm64 — тепер, коли розмір образу відомий. }
   if GlobalBaseFix >= 0 then
-    Patch64(GlobalBaseFix, QWord(LoadAddress + ((Total + $FFF) and not $FFF) +
-      QWord(Bss)));
+    Patch64(GlobalBaseFix, QWord(LoadAddress + BssStart + QWord(Bss)));
 end;
 
 function NextUsedUnit(Source: PChar; SourceLength: LongInt;
