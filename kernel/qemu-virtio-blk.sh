@@ -73,11 +73,34 @@ has() { grep -aqE -- "$2" "$OUT/$1.serial.txt"; }
 need() { if has "$1" "$2"; then pass "$1: $3"; else fail "$1: $3 (pattern: $2)"; fi; }
 never() { if has "$1" "$2"; then fail "$1: $3 (unexpected: $2)"; else pass "$1: $3"; fi; }
 
+has_koi8u() {
+  local pattern
+  pattern="$(printf '%s' "$2" | iconv -f UTF-8 -t KOI8-U)" || {
+    echo "K6-QEMU-FAIL: cannot convert assertion to KOI8-U" >&2
+    return 2
+  }
+  LC_ALL=C grep -aqE -- "$pattern" "$OUT/$1.serial.txt"
+}
+need_koi8u() {
+  local rc=0
+  has_koi8u "$1" "$2" || rc=$?
+  if [[ $rc -eq 0 ]]; then pass "$1: $3"; else fail "$1: $3 (KOI8-U check status=$rc; pattern: $2)"; fi
+}
+never_koi8u() {
+  local rc=0
+  has_koi8u "$1" "$2" || rc=$?
+  case "$rc" in
+    0) fail "$1: $3 (unexpected KOI8-U pattern: $2)" ;;
+    1) pass "$1: $3" ;;
+    *) fail "$1: $3 (cannot evaluate KOI8-U pattern, status=$rc: $2)" ;;
+  esac
+}
+
 # ---- scratch ----
 "$DISKTOOL" make "$OUT/scratch.disk"
 run scratch "$OUT/scratch.disk" ""
 need scratch 'WSM-K1 EXCEPTIONS=READY' 'kernel reached exception handlers before the probe'
-need scratch 'WSM-K6 WINDOW line=Диск 00:03.0: читання, запис$' 'the line the System window shows names the disk and what was proven'
+need_koi8u scratch 'WSM-K6 WINDOW line=Диск 00:03.0: читання, запис$' 'the line the System window shows names the disk and what was proven'
 need scratch 'WSM-K6 VIRTIO-BLK found pci=00:0[0-9a-f]\.0' 'virtio-blk found by PCI discovery'
 need scratch 'WSM-K6 VIRTIO-BLK mmio pml4=[0-9]+ common=0x[0-9a-f]{16} notify=0x[0-9a-f]{16} mult=[0-9]+' 'BAR regions mapped and reported'
 need scratch 'WSM-K6 VIRTIO-BLK INIT=PASS features=0x0000000200000000|WSM-K6 VIRTIO-BLK INIT=PASS features=0x0000000100000200' 'VERSION_1|FLUSH negotiated, nothing else'
@@ -85,7 +108,7 @@ need scratch 'WSM-K6 VIRTIO-BLK READ=PASS' 'sector 0 read through the virtqueue'
 need scratch 'WSM-K6 VIRTIO-BLK FRAME=PASS len=22 text=WSM-K6 SCRATCH INITIAL' 'sector 0 is a valid WSMB frame with the expected payload'
 need scratch 'WSM-K6 VIRTIO-BLK WRITE=PASS READBACK=PASS' 'write + flush + read back through the device'
 need scratch 'WSM-K1 INPUT=READY' 'kernel continued to the input loop after the probe'
-need scratch 'WSM-K6 DISKS disk=[0-9] sectors=1 name=VirtIO 00:03\.0, лише сектор 0$' 'the VirtIO disk is listed with its sector-0 limit'
+need_koi8u scratch 'WSM-K6 DISKS disk=[0-9] sectors=1 name=VirtIO 00:03\.0, лише сектор 0$' 'the VirtIO disk is listed with its sector-0 limit'
 need scratch 'WSM-K6 DISKWIN disk=[0-9] sector=0 row=5 text=0010: 57 53 4D 2D 4B 36 20 53 43 52 41 54 43 48 20 57 \|WSM-K6 SCRATCH W\|' 'the Disks window shows sector 0 as written by the probe'
 never scratch 'DISKWIN disk=0 sector=1 row=[0-9]+ text=[0-9A-F]{4}: ' 'VirtIO (disk 0, registered first) shows no bytes of any sector past 0'
 never scratch 'WSM-EXCEPTION' 'no CPU exception'
@@ -100,7 +123,7 @@ run foreign "$OUT/foreign.disk" ""
 need foreign 'WSM-K6 VIRTIO-BLK INIT=PASS' 'init on a non-WSM disk'
 need foreign 'WSM-K6 VIRTIO-BLK READ=PASS' 'raw read works'
 need foreign 'WSM-K6 VIRTIO-BLK FRAME=NONE' 'no WSMB frame is reported'
-need foreign 'WSM-K6 WINDOW line=Диск 00:03.0: без кадру WSMB$' 'window line claims no frame and no write'
+need_koi8u foreign 'WSM-K6 WINDOW line=Диск 00:03.0: без кадру WSMB$' 'window line claims no frame and no write'
 never foreign 'WSM-K6 VIRTIO-BLK WRITE=(PASS|FAIL)' 'kernel never attempted a write'
 "$DISKTOOL" same "$OUT/foreign.disk" "$OUT/foreign.disk.before" > "$OUT/foreign.host-verify.txt" \
   && pass "foreign: disk file is byte-identical in sector 0" \
@@ -114,7 +137,7 @@ cmp -s "$OUT/foreign.disk" "$OUT/foreign.disk.before" \
 cp "$OUT/readonly.disk" "$OUT/readonly.disk.before"
 run readonly "$OUT/readonly.disk" ",readonly=on"
 need readonly 'WSM-K6 VIRTIO-BLK INIT=FAIL blk=11' 'read-only device refused (vbeReadOnly)'
-need readonly 'WSM-K6 WINDOW line=Диск 00:03.0: збій$' 'window line reports the failure'
+need_koi8u readonly 'WSM-K6 WINDOW line=Диск 00:03.0: збій$' 'window line reports the failure'
 never readonly 'WSM-K6 VIRTIO-BLK (READ|WRITE)=' 'no I/O on a refused device'
 need readonly 'WSM-K1 INPUT=READY' 'kernel continued after a refused device'
 cmp -s "$OUT/readonly.disk" "$OUT/readonly.disk.before" \
@@ -123,7 +146,7 @@ cmp -s "$OUT/readonly.disk" "$OUT/readonly.disk.before" \
 # ---- absent ----
 run absent - ""
 need absent 'WSM-K6 VIRTIO-BLK status=absent' 'no virtio-blk: reported absent'
-need absent 'WSM-K6 WINDOW line=Диск: VirtIO немає$' 'window line says there is no virtio disk'
+need_koi8u absent 'WSM-K6 WINDOW line=Диск: VirtIO немає$' 'window line says there is no virtio disk'
 never absent 'WSM-K6 VIRTIO-BLK (found|mmio|INIT)' 'no device activity without a device'
 need absent 'WSM-K1 INPUT=READY' 'kernel continued without a device'
 
