@@ -11,9 +11,9 @@
 
 Для WSM потрібні три різні рівні тестів. Їх не слід змішувати або подавати як взаємозамінні:
 
-1. **Synthetic sysfs fixtures** — основа швидких і детермінованих тестів парсера та семантичного валідатора. Вони перевіряють правильність читання вже сформованих об'єктів і зв'язків, але не запускають kernel driver.
-2. **Linux `cxl_test`** — найкращий upstream-шлях для перевірки поведінки CXL driver stack на живій емуляційній топології та реальному sysfs ABI. Він потребує спеціально зібраних kernel modules і окремого тестового kernel.
-3. **QEMU CXL Type 3** — end-to-end перевірка PCI/ACPI enumeration у справжньому guest kernel. Вона корисна для однієї-двох контрольних топологій, але сама собою не перевіряє повний протокол когерентності, фізичне обладнання або працездатність регіону пам'яті.
+1. **Synthetic sysfs fixtures** - основа швидких і детермінованих тестів парсера та семантичного валідатора. Вони перевіряють правильність читання вже сформованих об'єктів і зв'язків, але не запускають kernel driver.
+2. **Linux `cxl_test`** - найкращий upstream-шлях для перевірки поведінки CXL driver stack на живій емуляційній топології та реальному sysfs ABI. Він потребує спеціально зібраних kernel modules і окремого тестового kernel.
+3. **QEMU CXL Type 3** - end-to-end перевірка PCI/ACPI enumeration у справжньому guest kernel. Вона корисна для однієї-двох контрольних топологій, але сама собою не перевіряє повний протокол когерентності, фізичне обладнання або працездатність регіону пам'яті.
 
 **Рекомендація:** спочатку побудувати synthetic fixtures для майбутнього #18; паралельно перевірити наявність CXL-конфігурації та модулів у середовищі #79; окремий QEMU Type 3 smoke запускати лише після проходження цього gate. Для широкого тестування драйверів використовувати окремий `cxl_test` lane, а не роздувати базовий `make check` чи обов'язковий hardware preflight.
 
@@ -21,7 +21,7 @@
 
 ### QEMU CXL
 
-Стабільний upstream-реліз QEMU на дату перевірки — **11.1.3 від 28 жовтня 2026 року**; 11.2.0-rc1 від 18 листопада є кандидатом у випуск, а не базовою версією для відтворюваного тесту.
+Стабільний upstream-реліз QEMU на дату перевірки - **11.1.3 від 28 жовтня 2026 року**; 11.2.0-rc1 від 18 листопада є кандидатом у випуск, а не базовою версією для відтворюваного тесту.
 
 Офіційна документація описує CXL 2.0+ emulation, host bridges, root ports, switches, Type 3 volatile/persistent memory, HDM decoders, DOE, AER та IDE. Для мінімального WSM smoke достатньо одного volatile Type 3 пристрою без switch і без створення memory region.
 
@@ -45,10 +45,10 @@ qemu-system-x86_64 \
 
 - Документація прямо обмежує модель одним host і статичною topology; fabric management не моделюється.
 - QEMU не емулює CXL cache-coherency protocol. Усі твердження про когерентність, реальний bandwidth/latency, RAS recovery чи фізичну сумісність поза цим тестом.
-- QTG 0 — єдиний QTG, який зараз підтримується моделлю QEMU.
+- QTG 0 - єдиний QTG, який зараз підтримується моделлю QEMU.
 - Для першого smoke перевіряти лише discovery та read-only topology. Не запускати `cxl create-region`, не програмувати decoders і не додавати CXL memory до системного RAM: це вже інший тест із конфігураційними записами та більшим ризиком.
 
-QEMU Type 3 з volatile memory доступний і в документації гілки 8.2; тому не слід автоматично вважати, що поточний Ubuntu QEMU 8.2.x не має CXL. Але WSM має перевіряти фактичну збірку: наявність device models і успішне розбирання `q35,cxl=on` — обов'язковий preflight, а не припущення за номером пакета. Для контрольного baseline рекомендовано зафіксувати stable 11.1.3 та точний build/package origin.
+QEMU Type 3 з volatile memory доступний і в документації гілки 8.2; тому не слід автоматично вважати, що поточний Ubuntu QEMU 8.2.x не має CXL. Але WSM має перевіряти фактичну збірку: наявність device models і успішне розбирання `q35,cxl=on` - обов'язковий preflight, а не припущення за номером пакета. Для контрольного baseline рекомендовано зафіксувати stable 11.1.3 та точний build/package origin.
 
 ### Linux `cxl_test`, ndctl і KUnit
 
@@ -107,7 +107,7 @@ Kernel driver розділяє логічну topology та memory-device object
 | `portX/parent_dport`, `endpointX/parent_dport` | Який downstream port батьківського port веде до дочірнього port/endpoint | Це явний kernel edge, його можна тестувати у synthetic graph |
 | `endpointX/decoderX.Y` | Endpoint decoder та його властивості | Decoder state не дорівнює memory reliability |
 | `root0/decoderX.Y`, `portX/decoderX.Y` | Root/switch decoder object | Частина decoder attributes є writable; preflight читає лише затверджений RO allowlist |
-| `memX` | Окремий CXL memory-device object від `cxl_pci` | Kernel sysfs **не містить endpoint↔memdev relationship**; не з'єднувати їх за іменем або порядком |
+| `memX` | Окремий CXL memory-device object від `cxl_pci` | Kernel sysfs **не містить endpoint<->memdev relationship**; не з'єднувати їх за іменем або порядком |
 
 Для первинної read-only перевірки достатньо перерахувати `/sys/bus/cxl/devices`, прочитати `devtype` та дозволені symlink `uport`, `parent_dport`, `dportY`; зафіксувати наявні decoder object names і типи. Не читати `memX/serial`, firmware unique identifiers або raw poison data.
 
@@ -155,9 +155,9 @@ done
 
 Рекомендована послідовність:
 
-1. Для #18 підготувати fixture набір: один прямий root→host bridge→root port→endpoint; switch з двома downstream ports; два Type 3 devices; відсутній endpoint↔memdev edge; dangling symlink; відсутній decoder; partial/inaccessible sysfs; synthetic serial, який має бути відфільтрований.
+1. Для #18 підготувати fixture набір: один прямий root->host bridge->root port->endpoint; switch з двома downstream ports; два Type 3 devices; відсутній endpoint<->memdev edge; dangling symlink; відсутній decoder; partial/inaccessible sysfs; synthetic serial, який має бути відфільтрований.
 2. Перевірити QEMU device models і точні `CONFIG_CXL_*`/module inputs у runner. Зберегти `uname -r`, QEMU version, kernel config, `modinfo`, module hashes та exact CI image release.
-3. Якщо gate пройдено — зробити окремий disposable no-disk/no-network QEMU guest із одним volatile Type 3 device. Підтвердити лише PCI/ACPI enumeration і RO sysfs edges; не створювати region.
+3. Якщо gate пройдено - зробити окремий disposable no-disk/no-network QEMU guest із одним volatile Type 3 device. Підтвердити лише PCI/ACPI enumeration і RO sysfs edges; не створювати region.
 4. Для глибшої топології та поведінки drivers запустити `cxl_test`/ndctl на окремому kernel через dedicated QEMU test lane. Залишити destructive suite вимкненою.
 5. Лише після цього розглядати optional CXL provider у звіті #18. Не додавати CXL як обов'язкову вимогу WSM preflight.
 
@@ -166,7 +166,7 @@ done
 - Exact commit kernel, exact QEMU version/build і runner image записані в артефакті run.
 - `q35,cxl=on` та `cxl-type3` успішно створено; guest kernel має потрібні CXL options/modules.
 - У guest існує `/sys/bus/cxl/devices`; знайдено щонайменше один очікуваний CXL port/endpoint і один memdev object, якщо драйвер їх експонує.
-- Усі relationship edges виводяться лише з перевірених symlink або decoder ABI; endpoint↔memdev лишається `unknown`.
+- Усі relationship edges виводяться лише з перевірених symlink або decoder ABI; endpoint<->memdev лишається `unknown`.
 - Увесь probe read-only: немає `cxl create-region`, decoder writes, poison retrieval, scrub, sanitize, firmware actions або memory hotplug.
 - Не передаються serial numbers, HPA/DPA координати чи raw poison addresses.
 - Немає disk, NIC, host passthrough чи network у тестовому guest; output bounded і зберігає лише потрібні summary/evidence.
@@ -182,13 +182,13 @@ done
 6. [ndctl build and CXL test configuration](https://github.com/pmem/ndctl/blob/main/README.md)
 7. [ndctl-test-runner: QEMU-based CXL test harness](https://github.com/pmem/ndctl-test-runner/tree/7d5619a59f9fe27be38a8c8d643124c00968dab2)
 8. [GitHub Actions Ubuntu 24.04 runner image release 20261122.23](https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23)
-9. [QEMU RFC: initialize Type 3 regions at guest boot](https://lore-kernel.gnuweeb.org/qemu-devel/0b67947b-e4ee-4e47-b61f-c6ae06501298%40gmail.com/T/) — RFC only, not baseline behavior.
+9. [QEMU RFC: initialize Type 3 regions at guest boot](https://lore-kernel.gnuweeb.org/qemu-devel/0b67947b-e4ee-4e47-b61f-c6ae06501298%40gmail.com/T/) - RFC only, not baseline behavior.
 
 
 ## Обмеження ресурсів CXL guest runner
 
 Підготовка kernel module dependency closure має жорсткий ліміт як для archive input (128 MiB на module), так і для aggregate expanded output (128 MiB на closure). `zstd`, `xz` та `gzip` запускаються через pipe; stdout читається потоково невеликими блоками й записується лише до встановленого ліміту. На першому байті понад budget subprocess завершується, частковий файл видаляється; кожен decompressor має timeout 20 секунд. Нерозпаковані `.ko` копіюються тим самим bounded reader-ом, а aggregate remainder передається в кожний наступний виклик.
 
-Host commands використовують спільний `scripts/qemu_boot_smoke.py:run_bounded_process`: stdout/stderr мають окремі фіксовані capture budgets. QEMU guest serial обмежений 64 KiB, stderr — 16 KiB; перевищення не перевіряється постфактум після необмеженого `capture_output`.
+Host commands використовують спільний `scripts/qemu_boot_smoke.py:run_bounded_process`: stdout/stderr мають окремі фіксовані capture budgets. QEMU guest serial обмежений 64 KiB, stderr - 16 KiB; перевищення не перевіряється постфактум після необмеженого `capture_output`.
 
-Результати feasibility та межі тестового фреймворку — у [CXL-QEMU-AND-TEST-FRAMEWORK-FEASIBILITY.md](CXL-QEMU-AND-TEST-FRAMEWORK-FEASIBILITY.md).
+Результати feasibility та межі тестового фреймворку - у [CXL-QEMU-AND-TEST-FRAMEWORK-FEASIBILITY.md](CXL-QEMU-AND-TEST-FRAMEWORK-FEASIBILITY.md).

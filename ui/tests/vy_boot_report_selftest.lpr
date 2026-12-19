@@ -13,34 +13,34 @@ end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== п▓я√п╢п╪п╬п╡п╟ п©я√п╢ я┤п╟я│ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ ==');
+  WriteLn('== В╕дмова п╕д час завантаження ==');
 
-  D := DecideOnFailure('п╢п╦я│п╨', bcEssential);
-  Check('п╨я─п╦я┌п╦я┤п╫п╦п╧ п╨я─п╬п╨ Б─■ п╥я┐п©п╦п╫п╨п╟', D.Verdict = bvHalt);
-  Check('п╨я─п╦я┌п╦я┤п╫п╦п╧ п╨я─п╬п╨ Б─■ я■ я│п╩я√п╢', DecisionHasTrace(D));
-  Check('я┐ я│п╩я√п╢я√ п╫п╟п╥п╡п╟ п╨я─п╬п╨я┐', Pos('п╢п╦я│п╨', D.Message) > 0);
+  D := DecideOnFailure('диск', bcEssential);
+  Check('критичний крок - зупинка', D.Verdict = bvHalt);
+  Check('критичний крок - ╓ сл╕д', DecisionHasTrace(D));
+  Check('у сл╕д╕ назва кроку', Pos('диск', D.Message) > 0);
 
-  D := DecideOnFailure('п╪п╣я─п╣п╤п╟', bcDegradable);
-  Check('п╫п╣п╨я─п╦я┌п╦я┤п╫п╦п╧ Б─■ п©п╬п©п╣я─п╣п╢п╤п╣п╫п╫я▐', D.Verdict = bvWarnAndContinue);
-  Check('п╫п╣п╨я─п╦я┌п╦я┤п╫п╦п╧ Б─■ я┌п╣п╤ я■ я│п╩я√п╢', DecisionHasTrace(D));
+  D := DecideOnFailure('мережа', bcDegradable);
+  Check('некритичний - попередження', D.Verdict = bvWarnAndContinue);
+  Check('некритичний - теж ╓ сл╕д', DecisionHasTrace(D));
 
   D := DecideOnSummary(1, 0);
-  Check('п╬п╢п╦п╫ п╨я─п╦я┌п╦я┤п╫п╦п╧ Б─■ п╥я┐п©п╦п╫п╨п╟', D.Verdict = bvHalt);
+  Check('один критичний - зупинка', D.Verdict = bvHalt);
   D := DecideOnSummary(0, 3);
-  Check('п╩п╦я┬п╣ я┤п╟я│я┌п╨п╬п╡я√ Б─■ п©п╬п©п╣я─п╣п╢п╤п╣п╫п╫я▐', D.Verdict = bvWarnAndContinue);
+  Check('лише частков╕ - попередження', D.Verdict = bvWarnAndContinue);
   D := DecideOnSummary(0, 0);
-  Check('п╠п╣п╥ п╥п╠п╬я≈п╡ Б─■ п©я─п╬п╢п╬п╡п╤я┐п╡п╟я┌п╦', D.Verdict = bvContinue);
-  Check('п╠п╣п╥ п╥п╠п╬я≈п╡ Б─■ я│п╩я√п╢я┐ п╫п╣п╪п╟я■', not DecisionHasTrace(D));
+  Check('без збо╖в - продовжувати', D.Verdict = bvContinue);
+  Check('без збо╖в - сл╕ду нема╓', not DecisionHasTrace(D));
 
-  { пЁп╬п╩п╬п╡п╫п╣ п©я─п╟п╡п╦п╩п╬: п╪п╬п╡я┤п╟п╥п╫п╬я≈ п╡я√п╢п╪п╬п╡п╦ п╫п╣ п╠я┐п╡п╟я■ }
-  Check('п╤п╬п╢п╣п╫ п╥п╠я√п╧ п╫п╣ п╠я┐п╡п╟я■ п╠п╣п╥ я│п╩я√п╢я┐',
+  { головне правило: мовчазно╖ в╕дмови не бува╓ }
+  Check('жоден зб╕й не бува╓ без сл╕ду',
     DecisionHasTrace(DecideOnFailure('x', bcEssential)) and
     DecisionHasTrace(DecideOnFailure('x', bcDegradable)) and
     DecisionHasTrace(DecideOnSummary(1, 0)) and
     DecisionHasTrace(DecideOnSummary(0, 1)));
 
   WriteLn;
-  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, ', п©я─п╬п╡п╟п╩я√п╡: ', Fails);
-  if Fails > 0 then begin WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL'); Halt(1); end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Fails);
+  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.
