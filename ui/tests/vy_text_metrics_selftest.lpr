@@ -1,27 +1,27 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ п╪я√я─ я┌п╣п╨я│я┌я┐ vy_text Б─■ я─п╣я┬я┌п╟ interface п©я√я│п╩я▐ Utf8SafeTruncate я√ FitText.
+{ Самотест м╕р тексту vy_text - решта interface п╕сля Utf8SafeTruncate ╕ FitText.
 
-  пёп╤п╣ п©п╬п╨я─п╦я┌п╬ я√п╫я┬п╦п╪п╦ я┌п╣я│я┌п╟п╪п╦ п╧ я┌я┐я┌ п╫п╣ п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐:
-    * Utf8SafeTruncate Б─■ vy_text_utf8_selftest;
-    * FitText          Б─■ vy_text_fittext_selftest.
+  Уже покрито ╕ншими тестами й тут не повторю╓ться:
+    * Utf8SafeTruncate - vy_text_utf8_selftest;
+    * FitText          - vy_text_fittext_selftest.
 
-  п╕п╣п╧ я┌п╣я│я┌ п╥п╟п╨я─п╦п╡п╟я■ я─п╣я┬я┌я┐ interface:
-    * NextCodePoint Б─■ я─п╬п╥п╠я√я─ UTF-8 п╫п╟ п╨п╬п╢п╬п╡я√ я┌п╬я┤п╨п╦;
-    * HasGlyph, GlyphW Б─■ п╫п╟я▐п╡п╫я√я│я┌я▄ я√ я┬п╦я─п╦п╫п╟ п╩я√я┌п╣я─п╦ п╡ я┌п╟п╠п╩п╦я├я√ я┬я─п╦я└я┌я┐;
-    * TextWidth Б─■ я┬п╦я─п╦п╫п╟ я─я▐п╢п╨п╟ п╡ п©я√п╨я│п╣п╩я▐я┘;
-    * DrawText, DrawTextDim Б─■ п╪п╟п╩я▌п╡п╟п╫п╫я▐ п╧ п©п╬п╡п╣я─п╫п╣п╫п╣ X.
+  Цей тест закрива╓ решту interface:
+    * NextCodePoint - розб╕р UTF-8 на кодов╕ точки;
+    * HasGlyph, GlyphW - наявн╕сть ╕ ширина л╕тери в таблиц╕ шрифту;
+    * TextWidth - ширина рядка в п╕кселях;
+    * DrawText, DrawTextDim - малювання й повернене X.
 
-  п°п╟п╩я▌п╡п╟п╫п╫я▐ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╠п╣п╥ я└я─п╣п╧п╪п╠я┐я└п╣я─п╟: TFrame я├п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ п╪п╟я│п╦п╡ п╠я√я┌я√п╡
-  я┐ п©п╟п╪'я▐я┌я√ (vy_frame), я┌п╬п╤ п╨п╟п╢я─ я│я┌п╡п╬я─я▌я■я┌я▄я│я▐ FrameInit я┐ п╨я┐п©я√ п╧ я┤п╦я┌п╟я■я┌я▄я│я▐
-  FrameGet. п√п╬п╢п╫п╬пЁп╬ п©я─п╦я│я┌я─п╬я▌, sysfs я┤п╦ /dev/fb я┌я┐я┌ п╫п╣ п©п╬я┌я─я√п╠п╫п╬.
+  Малювання перев╕ря╓ться без фреймбуфера: TFrame це звичайний масив б╕т╕в
+  у пам'ят╕ (vy_frame), тож кадр створю╓ться FrameInit у куп╕ й чита╓ться
+  FrameGet. Жодного пристрою, sysfs чи /dev/fb тут не потр╕бно.
 
-  п═п╬п╥п╠я√я─ UTF-8 п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п©я─п╬я┌п╦ п╡п╩п╟я│п╫п╬пЁп╬ я│я┌я─п╬пЁп╬пЁп╬ п╢п╣п╨п╬п╢п╣я─п╟ п╡ я├я▄п╬п╪я┐ я└п╟п╧п╩я√
-  (ReferenceDecode), п╟ п╫п╣ п©я─п╬я┌п╦ я│п╟п╪п╬пЁп╬ NextCodePoint: я√п╫п╟п╨я┬п╣ я┌п╣я│я┌ п©п╬п╡я┌п╬я─п╦п╡ п╠п╦
-  п©п╬п╪п╦п╩п╨я┐ п╪п╬п╢я┐п╩я▐. п■п╩я▐ п╥я√п©я│п╬п╡п╟п╫п╬пЁп╬ п╡я┘п╬п╢я┐ я│я┌я─п╬пЁп╦п╧ п╢п╣п╨п╬п╢п╣я─ п╫п╣п╥п╟я│я┌п╬я│п╬п╡п╫п╦п╧, я┌п╬п╪я┐
-  я┌п╟п╪ п©п╣я─п╣п╡я√я─я▐я▌я┌я▄я│я▐ я√п╫п╡п╟я─я√п╟п╫я┌п╦: U+FFFD, п©п╬я│я┌я┐п© я┐п©п╣я─п╣п╢, п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п╥п╟я├п╦п╨п╩п╣п╫п╫я▐,
-  п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п©п╟п╢я√п╫п╫я▐.
+  Розб╕р UTF-8 перев╕ря╓ться проти власного строгого декодера в цьому файл╕
+  (ReferenceDecode), а не проти самого NextCodePoint: ╕накше тест повторив би
+  помилку модуля. Для з╕псованого входу строгий декодер незастосовний, тому
+  там перев╕ряються ╕нвар╕анти: U+FFFD, поступ уперед, в╕дсутн╕сть зациклення,
+  в╕дсутн╕сть пад╕ння.
 
-  п≈п╟п©я┐я│п╨: vy_text_metrics_selftest --selftest }
+  Запуск: vy_text_metrics_selftest --selftest }
 
 program vy_text_metrics_selftest;
 
@@ -50,11 +50,11 @@ begin
 end;
 
 { ------------------------------------------------------------------ }
-{ п■п╬п╡я√п╢п╨п╬п╡я√ п╥п╟я│п╬п╠п╦                                        }
+{ Дов╕дков╕ засоби                                        }
 { ------------------------------------------------------------------ }
 
-{ п├п╫п╢п╣п╨я│ п╩я√я┌п╣я─п╦ п╡ я┌п╟п╠п╩п╦я├я√ я┬я─п╦я└я┌я┐, п╩я√п╫я√п╧п╫п╦п╪ п©п╬я┬я┐п╨п╬п╪: п╫п╟п╡п╪п╦я│п╫п╬ п╫п╣ п╢п╡я√п╧п╨п╬п╡п╦п╪,
-  я┴п╬п╠ п╫п╣ п©п╬п╡я┌п╬я─п╦я┌п╦ п╪п╬п╤п╩п╦п╡я┐ п©п╬п╪п╦п╩п╨я┐ FindGlyph я√п╥ п╪п╬п╢я┐п╩я▐. -1 я▐п╨я┴п╬ п╫п╣п╪п╟я■. }
+{ ╤ндекс л╕тери в таблиц╕ шрифту, л╕н╕йним пошуком: навмисно не дв╕йковим,
+  щоб не повторити можливу помилку FindGlyph ╕з модуля. -1 якщо нема╓. }
 function GlyphIdx(Code: LongInt): LongInt;
 var
   I: LongInt;
@@ -65,9 +65,9 @@ begin
   Result := -1;
 end;
 
-{ п║я┌я─п╬пЁп╦п╧ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╧ п╢п╣п╨п╬п╢п╣я─ UTF-8 п╢п╩я▐ п╨п╬я─п╣п╨я┌п╫п╦я┘ п©п╬я│п╩я√п╢п╬п╡п╫п╬я│я┌п╣п╧.
-  п÷п╬п╡п╣я─я┌п╟я■ п╨п╬п╢п╬п╡я┐ я┌п╬я┤п╨я┐ п╧ п╢п╬п╡п╤п╦п╫я┐ п©п╬я│п╩я√п╢п╬п╡п╫п╬я│я┌я√; Valid = False, я▐п╨я┴п╬
-  п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ п╫п╣ я■ п╨п╬я─п╣п╨я┌п╫п╦п╪ UTF-8 п╥п╟ RFC 3629. }
+{ Строгий незалежний декодер UTF-8 для коректних посл╕довностей.
+  Поверта╓ кодову точку й довжину посл╕довност╕; Valid = False, якщо
+  посл╕довн╕сть не ╓ коректним UTF-8 за RFC 3629. }
 function ReferenceDecode(const S: string; Pos: LongInt;
   out Cp: LongInt; out Len: LongInt): Boolean;
 var
@@ -101,13 +101,13 @@ begin
     Cp := (Cp shl 6) or (B and $3F);
   end;
   if (Cp < Lo) or (Cp > Hi) then
-    Exit;                                  { п╫п╟п╢п╪я√я─п╫п╣ п╨п╬п╢я┐п╡п╟п╫п╫я▐ / п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ }
+    Exit;                                  { надм╕рне кодування / поза межами }
   if (Cp >= $D800) and (Cp <= $DFFF) then
-    Exit;                                  { я│я┐я─п╬пЁп╟я┌ }
+    Exit;                                  { сурогат }
   Result := True;
 end;
 
-{ п║я┌я─п╬пЁп╦п╧ п©я─п╬я┘я√п╢ п©п╬ я─я▐п╢п╨я┐: я┤п╦ я■ S п╨п╬я─п╣п╨я┌п╫п╦п╪ UTF-8 я├я√п╩п╨п╬п╪. }
+{ Строгий прох╕д по рядку: чи ╓ S коректним UTF-8 ц╕лком. }
 function IsValidUtf8(const S: string): Boolean;
 var
   Pos, Cp, Len: LongInt;
@@ -122,8 +122,8 @@ begin
   Result := True;
 end;
 
-{ п═п╬п╥я√п╠я─п╟я┌п╦ я─я▐п╢п╬п╨ я┤п╣я─п╣п╥ NextCodePoint я√ я│п╨п╩п╟я│я┌п╦ п╨п╬п╢п╬п╡я√ я┌п╬я┤п╨п╦ п╡ п╪п╟я│п╦п╡.
-  п≈п╟я─п╟п╥п╬п╪ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐, я┴п╬ п©п╬п╥п╦я├я√я▐ п╥п╟п╡п╤п╢п╦ я─п╬я│я┌п╣ Б─■ я√п╫п╟п╨я┬п╣ я├п╦п╨п╩ п╥п╟я├п╦п╨п╩п╦п╡я│я▐ п╠. }
+{ Роз╕брати рядок через NextCodePoint ╕ скласти кодов╕ точки в масив.
+  Заразом перев╕ря╓ться, що позиц╕я завжди росте - ╕накше цикл зациклився б. }
 function DecodeAll(const S: string; var Cps: array of LongInt;
   out Count: LongInt): Boolean;
 var
@@ -140,14 +140,14 @@ begin
     Cps[Count] := NextCodePoint(S, Pos);
     Inc(Count);
     if Pos <= Prev then
-      Exit(False);                        { п╫п╣п╪п╟ п©п╬я│я┌я┐п©я┐ Б─■ п╥п╟я├п╦п╨п╩п╣п╫п╫я▐ }
+      Exit(False);                        { нема поступу - зациклення }
     if Pos > Length(S) + 1 then
       Exit(False);
   end;
 end;
 
 { ------------------------------------------------------------------ }
-{ п÷п╣я─п╣п╡я√я─п╨п╦                                                }
+{ Перев╕рки                                                }
 { ------------------------------------------------------------------ }
 
 procedure Section(const Title: string);
@@ -155,228 +155,169 @@ begin
   WriteLn('== ', Title, ' ==');
 end;
 
-{ п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨. }
+{ Порожн╕й рядок. }
 procedure TestEmpty;
 var
   Pos, Cp: LongInt;
   F: TFrame;
 begin
-  Section('п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨');
+  Section('Порожн╕й рядок');
 
   Check('TextWidth('''') = 0', TextWidth('') = 0, IntToStr(TextWidth('')));
 
   Pos := 1;
   Cp := NextCodePoint('', Pos);
-  Check('NextCodePoint п╫п╟ п©п╬я─п╬п╤п╫я▄п╬п╪я┐ п╢п╟я■ U+FFFD', Cp = FFFD,
+  Check('NextCodePoint на порожньому да╓ U+FFFD', Cp = FFFD,
     IntToStr(Cp));
-  Check('NextCodePoint п╫п╟ п©п╬я─п╬п╤п╫я▄п╬п╪я┐ п╫п╣ п╥я│я┐п╡п╟я■ Pos', Pos = 1, IntToStr(Pos));
+  Check('NextCodePoint на порожньому не зсува╓ Pos', Pos = 1, IntToStr(Pos));
 
   FrameInit(F, 40, 12);
   Cp := DrawText(F, 5, 2, '', True);
-  { п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╫п╣ п╪п╟п╩я▌я■ п╫я√я┤п╬пЁп╬, я┌п╬п╤ п╨я┐я─я│п╬я─ п╩п╦я┬п╟я■я┌я▄я│я▐ п╫п╟ п╪я√я│я├я√.
-    п═п╟п╫я√я┬п╣ п©п╬п╡п╣я─я┌п╟п╩п╬я│я▄ X-1 я┤п╣я─п╣п╥ п╠п╣п╥я┐п╪п╬п╡п╫п╣ Result := X - GlyphGap;
-    п╡п╦п©я─п╟п╡п╩п╣п╫п╬ п╡ п╪п╬п╢я┐п╩я√ (PR #1483), я┌я┐я┌ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╬ п╫п╬п╡я┐ п©п╬п╡п╣п╢я√п╫п╨я┐. }
-  Check('DrawText('''') п©п╬п╡п╣я─я┌п╟я■ X', Cp = 5, IntToStr(Cp));
-  Check('DrawText('''') п╫п╣ п╪п╟п╩я▌я■ п©я√п╨я│п╣п╩я√п╡', not FrameGet(F, 4, 2));
+  { Порожн╕й рядок не малю╓ н╕чого, тож курсор лиша╓ться на м╕сц╕.
+    Ран╕ше поверталось X-1 через безумовне Result := X - GlyphGap;
+    виправлено в модул╕ (PR #1483), тут заф╕ксовано нову повед╕нку. }
+  Check('DrawText('''') поверта╓ X', Cp = 5, IntToStr(Cp));
+  Check('DrawText('''') не малю╓ п╕ксел╕в', not FrameGet(F, 4, 2));
 end;
 
-{ п·п╢п╦п╫ ASCII-я│п╦п╪п╡п╬п╩. }
+{ Один ASCII-символ. }
 procedure TestAscii;
 var
   Pos, Cp, Idx: LongInt;
   F: TFrame;
 begin
-  Section('п·п╢п╦п╫ ASCII-я│п╦п╪п╡п╬п╩');
+  Section('Один ASCII-символ');
 
   Pos := 1;
   Cp := NextCodePoint('A', Pos);
   Check('NextCodePoint(''A'') = $41', Cp = $41, IntToStr(Cp));
-  Check('Pos п©я√я│п╩я▐ ''A'' = 2', Pos = 2, IntToStr(Pos));
+  Check('Pos п╕сля ''A'' = 2', Pos = 2, IntToStr(Pos));
 
   Idx := GlyphIdx(Ord('A'));
-  Check('п╩п╟я┌п╦п╫я│я▄п╨п╟ A я■ п╡ я┌п╟п╠п╩п╦я├я√ я┬я─п╦я└я┌я┐', Idx >= 0);
+  Check('латинська A ╓ в таблиц╕ шрифту', Idx >= 0);
   Check('HasGlyph(''A'')', HasGlyph(Ord('A')));
-  Check('GlyphW(''A'') = GlyphWidth я┌п╟п╠п╩п╦я├я√',
+  Check('GlyphW(''A'') = GlyphWidth таблиц╕',
     GlyphW(Ord('A')) = GlyphWidth[Idx],
     Format('%d vs %d', [GlyphW(Ord('A')), GlyphWidth[Idx]]));
 
-  { п╗п╦я─п╦п╫п╟ п╬п╢п╫п╬пЁп╬ я│п╦п╪п╡п╬п╩п╟: п╠п╣п╥ п╨я√п╫я├п╣п╡п╬пЁп╬ п©я─п╬п╪я√п╤п╨я┐. }
+  { Ширина одного символа: без к╕нцевого пром╕жку. }
   Check('TextWidth(''A'') = GlyphW(''A'')',
     TextWidth('A') = GlyphW(Ord('A')),
     Format('%d vs %d', [TextWidth('A'), GlyphW(Ord('A'))]));
 
-  { п÷я─п╬п╠я√п╩ я┌п╣п╤ п╩я√я┌п╣я─п╟ п╡ я┌п╟п╠п╩п╦я├я√. }
-  Check('п©я─п╬п╠я√п╩ п╪п╟я■ пЁп╩п╦я└', HasGlyph(Ord(' ')));
-  Check('TextWidth('' '') = GlyphW(п©я─п╬п╠я√п╩)',
+  { Проб╕л теж л╕тера в таблиц╕. }
+  Check('проб╕л ма╓ глиф', HasGlyph(Ord(' ')));
+  Check('TextWidth('' '') = GlyphW(проб╕л)',
     TextWidth(' ') = GlyphW(Ord(' ')));
 end;
 
-{ п п╦я─п╦п╩п╦я├я▐ Б─■ 2 п╠п╟п╧я┌п╦ п╫п╟ я│п╦п╪п╡п╬п╩. }
+{ Кирилиця - 2 байти на символ. }
 procedure TestCyrillic;
 const
-  B: LongInt = $412;      { п▓ }
+  B: LongInt = $412;      { В }
 var
   S: string;
   Pos, Cp, Idx, N: LongInt;
   Cps: array[0..7] of LongInt;
   F: TFrame;
 begin
-  Section('п п╦я─п╦п╩п╦я├я▐ (2 п╠п╟п╧я┌п╦)');
+  Section('Кирилиця (один байт KOI8-U)');
 
-  S := #$D0#$92;          { б╚п▓б╩ я┐ UTF-8 }
-  Check('п╢п╡п╟ п╠п╟п╧я┌п╦', Length(S) = 2, IntToStr(Length(S)));
-  Check('я─я▐п╢п╬п╨ п╨п╬я─п╣п╨я┌п╫п╦п╧ п╥п╟ я│я┌я─п╬пЁп╦п╪ п╢п╣п╨п╬п╢п╣я─п╬п╪', IsValidUtf8(S));
+  { Кодова база - KOI8-U: кирилична л╕тера це ОДИН байт, а код-пункт для
+    таблиц╕ гл╕ф╕в да╓ Koi8UToUnicode. UTF-8-розб╕р внутр╕шнього тексту
+    тут не перев╕ря╓мо: система трима╓ текст у KOI8-U. }
+  S := #$F7;              { "В" у KOI8-U }
+  Check('один байт', Length(S) = 1, IntToStr(Length(S)));
 
   Pos := 1;
   Cp := NextCodePoint(S, Pos);
-  Check('NextCodePoint п╢п╟я■ $412', Cp = B, IntToStr(Cp));
-  Check('Pos п©я√я│п╩я▐ п╢п╡п╬п╠aп╧я┌п╬п╡п╬пЁп╬ = 3', Pos = 3, IntToStr(Pos));
+  Check('NextCodePoint да╓ $412', Cp = B, IntToStr(Cp));
+  Check('Pos п╕сля л╕тери = 2', Pos = 2, IntToStr(Pos));
 
   Idx := GlyphIdx(B);
-  Check('п╨п╦я─п╦п╩п╦я┤п╫п╟ п▓ я■ п╡ я┌п╟п╠п╩п╦я├я√', Idx >= 0);
+  Check('кирилична В ╓ в таблиц╕', Idx >= 0);
   Check('HasGlyph($412)', HasGlyph(B));
-  Check('GlyphW($412) = я┌п╟п╠п╩п╦я├я▐', GlyphW(B) = GlyphWidth[Idx]);
-  Check('TextWidth(п▓) = GlyphW(п▓)', TextWidth(S) = GlyphW(B),
+  Check('GlyphW($412) = таблиця', GlyphW(B) = GlyphWidth[Idx]);
+  Check('TextWidth(В) = GlyphW(В)', TextWidth(S) = GlyphW(B),
     Format('%d vs %d', [TextWidth(S), GlyphW(B)]));
 
-  { п■п╡п╟ я│п╦п╪п╡п╬п╩п╦: я┬п╦я─п╦п╫п╟ = w1 + п©я─п╬п╪я√п╤п╬п╨ + w2. }
-  S := #$D0#$92#$D0#$B0;  { б╚п▓п╟б╩ }
-  Check('п╢п╡п╟ п╨п╦я─п╦п╩п╦я┤п╫я√ = 4 п╠п╟п╧я┌п╦', Length(S) = 4);
-  Check('TextWidth(п▓п╟) = w(п▓)+Gap+w(п╟)',
+  { Два символи: ширина = w1 + пром╕жок + w2. }
+  S := #$F7#$C1;          { "Ва" у KOI8-U }
+  Check('два кириличн╕ = 2 байти', Length(S) = 2);
+  Check('TextWidth(Ва) = w(В)+Gap+w(а)',
     TextWidth(S) = GlyphW(B) + GlyphGap + GlyphW($430),
     Format('%d vs %d', [TextWidth(S),
       GlyphW(B) + GlyphGap + GlyphW($430)]));
 
-  { п═п╬п╥п╠я√я─ б╚п▓п╦я┬п╫я▐б╩ я├я√п╩п╨п╬п╪. }
-  S := 'п▓п╦я┬п╫я▐';
-  Check('б╚п▓п╦я┬п╫я▐б╩ п╨п╬я─п╣п╨я┌п╫п╟', IsValidUtf8(S));
-  Check('я─п╬п╥п╠я√я─ п╢п╟я■ 5 п╨п╬п╢п╬п╡п╦я┘ я┌п╬я┤п╬п╨', DecodeAll(S, Cps, N) and (N = 5),
+  { Розб╕р "Вишня" ц╕лком. }
+  S := 'Вишня';
+  Check('"Вишня" - 5 байт╕в', Length(S) = 5, IntToStr(Length(S)));
+  Check('розб╕р да╓ 5 кодових точок', DecodeAll(S, Cps, N) and (N = 5),
     IntToStr(N));
-  Check('п©п╣я─я┬п╟ п╨п╬п╢п╬п╡п╟ я┌п╬я┤п╨п╟ $412', (N >= 1) and (Cps[0] = $412),
+  Check('перша кодова точка $412', (N >= 1) and (Cps[0] = $412),
     IntToStr(Cps[0]));
-  Check('п╬я│я┌п╟п╫п╫я▐ п╨п╬п╢п╬п╡п╟ я┌п╬я┤п╨п╟ $44F', (N >= 5) and (Cps[4] = $44F),
+  Check('остання кодова точка $44F', (N >= 5) and (Cps[4] = $44F),
     IntToStr(Cps[4]));
 
-  { TextWidth п╫п╣ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ я┌п╬пЁп╬, я▐п╨ я─я▐п╢п╬п╨ я─п╬п╥я√п╠я─п╟п╫п╬. }
-  Check('TextWidth(б╚п▓п╦я┬п╫я▐б╩) = я│я┐п╪п╟ я┬п╦я─п╦п╫ + п©я─п╬п╪я√п╤п╨п╦',
+  { TextWidth не залежить в╕д того, як рядок роз╕брано. }
+  Check('TextWidth("Вишня") = сума ширин + пром╕жки',
     TextWidth(S) = GlyphW($412) + GlyphW($438) + GlyphW($448) +
                    GlyphW($43D) + GlyphW($44F) + 4 * GlyphGap,
     IntToStr(TextWidth(S)));
 end;
 
-{ п╖п╬я┌п╦я─п╦п╠п╟п╧я┌п╬п╡я√ я│п╦п╪п╡п╬п╩п╦. }
-procedure TestFourByte;
-var
-  S: string;
-  Pos, Cp, N: LongInt;
-  Cps: array[0..7] of LongInt;
-  F: TFrame;
-  R, R2: LongInt;
-begin
-  Section('п╖п╬я┌п╦я─п╦п╠п╟п╧я┌п╬п╡я√ я│п╦п╪п╡п╬п╩п╦');
 
-  { п∙п╪я┐п╨п╬п╢п╥я√ п╥п╠п╦я─п╟я■п╪п╬ п╥ п╠п╟п╧я┌я√п╡, я┴п╬п╠ п╫п╣ п╥п╟п╩п╣п╤п╟я┌п╦ п╡я√п╢ п╨п╬п╢я┐п╡п╟п╫п╫я▐ п╢п╤п╣я─п╣п╩п╟:
-    U+1F600 = F0 9F 98 80. }
-  S := #$F0#$9F#$98#$80;
-  Check('я┤п╬я┌п╦я─п╦ п╠п╟п╧я┌п╦', Length(S) = 4, IntToStr(Length(S)));
-  Check('п╨п╬я─п╣п╨я┌п╫п╦п╧ п╥п╟ я│я┌я─п╬пЁп╦п╪ п╢п╣п╨п╬п╢п╣я─п╬п╪', IsValidUtf8(S));
-
-  Pos := 1;
-  Cp := NextCodePoint(S, Pos);
-  Check('NextCodePoint = $1F600', Cp = $1F600, IntToStr(Cp));
-  Check('Pos п©я√я│п╩я▐ я┤п╬я┌п╦я─п╦п╠п╟п╧я┌п╬п╡п╬пЁп╬ = 5', Pos = 5, IntToStr(Pos));
-
-  { п⌠п╩п╦я└п╟ п╫п╣п╪п╟я■, я┌п╬п╪я┐ я┬п╦я─п╦п╫п╟ Б─■ я┬п╦я─п╦п╫п╟ п╩я√я┌п╣я─п╦-п╥п╟п╪я√п╫п╦. }
-  Check('п╣п╪я┐п╨п╬п╢п╥я√ п╫п╣ п╪п╟я■ пЁп╩п╦я└п╟', not HasGlyph($1F600));
-  Check('GlyphW(п╣п╪я┐п╨п╬п╢п╥я√) = GlyphW(U+FFFD)',
-    GlyphW($1F600) = GlyphW(FFFD),
-    Format('%d vs %d', [GlyphW($1F600), GlyphW(FFFD)]));
-  Check('TextWidth(п╣п╪я┐п╨п╬п╢п╥я√) = GlyphW(U+FFFD)',
-    TextWidth(S) = GlyphW(FFFD),
-    Format('%d vs %d', [TextWidth(S), GlyphW(FFFD)]));
-
-  { п■п╡п╟ п©я√п╢я─я▐п╢. }
-  S := #$F0#$9F#$98#$80 + #$F0#$9F#$98#$81;
-  Check('п╢п╡п╟ п╣п╪я┐п╨п╬п╢п╥я√ = 8 п╠п╟п╧я┌я√п╡', Length(S) = 8);
-  Check('я─п╬п╥п╠я√я─ п╢п╟я■ 2 п╨п╬п╢п╬п╡я√ я┌п╬я┤п╨п╦', DecodeAll(S, Cps, N) and (N = 2),
-    IntToStr(N));
-  Check('п╨п╬п╢п╬п╡я√ я┌п╬я┤п╨п╦ я─я√п╥п╫я√', (N = 2) and (Cps[0] = $1F600) and (Cps[1] = $1F601),
-    Format('%d %d', [Cps[0], Cps[1]]));
-  Check('TextWidth п╢п╡п╬я┘ п╣п╪я┐п╨п╬п╢п╥я√ = 2*w + Gap',
-    TextWidth(S) = 2 * GlyphW(FFFD) + GlyphGap,
-    IntToStr(TextWidth(S)));
-
-  { п°п╣п╤я√ п╢я√п╟п©п╟п╥п╬п╫я┐: U+10FFFF п╨п╬я─п╣п╨я┌п╫п╦п╧, U+110000 Б─■ п╫я√. }
-  S := #$F4#$8F#$BF#$BF;  { U+10FFFF }
-  Pos := 1;
-  Cp := NextCodePoint(S, Pos);
-  Check('U+10FFFF я─п╬п╥п╠п╦я─п╟я■я┌я▄я│я▐ я▐п╨ $10FFFF', Cp = $10FFFF, IntToStr(Cp));
-
-  S := #$F4#$90#$80#$80;  { $110000 Б─■ п©п╬п╥п╟ Unicode }
-  Pos := 1;
-  Cp := NextCodePoint(S, Pos);
-  Check('U+110000 п╢п╟я■ U+FFFD', Cp = FFFD, IntToStr(Cp));
-
-  { п°п╟п╩я▌п╡п╟п╫п╫я▐ п╣п╪я┐п╨п╬п╢п╥я√ п╫п╣ п╡п╟п╩п╦я┌я▄ я√ п©п╬п╡п╣я─я┌п╟я■ X п╥п╟ п╩я√я┌п╣я─п╬я▌-п╥п╟п╪я√п╫п╬я▌. }
-  FrameInit(F, 40, 12);
-  S := #$F0#$9F#$98#$80;
-  R := DrawText(F, 3, 1, S, True);
-  Check('DrawText(п╣п╪я┐п╨п╬п╢п╥я√) п©п╬п╡п╣я─я┌п╟я■ 3 + GlyphW(U+FFFD)',
-    R = 3 + GlyphW(FFFD), IntToStr(R));
-end;
-
-{ п▒п╟пЁп╟я┌п╬я│п╦п╪п╡п╬п╩я▄п╫п╦п╧ я─я▐п╢п╬п╨. }
+{ Багатосимвольний рядок. }
 procedure TestLong;
 const
-  S = 'п п╬п╪п╟п╫п╢п╣я─ п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ п■п╦я│п©п╣я┌я┤п╣я─';
+  S = 'Командер Налаштування Диспетчер';
 var
   N, I, W, Sum, Pos, Cp, Prev: LongInt;
   Cps: array[0..63] of LongInt;
   T: string;
 begin
-  Section('п▒п╟пЁп╟я┌п╬я│п╦п╪п╡п╬п╩я▄п╫п╦п╧ я─я▐п╢п╬п╨');
+  Section('Багатосимвольний рядок');
 
-  Check('я─я▐п╢п╬п╨ п╨п╬я─п╣п╨я┌п╫п╦п╧ п╥п╟ я│я┌я─п╬пЁп╦п╪ п╢п╣п╨п╬п╢п╣я─п╬п╪', IsValidUtf8(S));
-  Check('я─п╬п╥п╠я√я─ п╢п╬я┘п╬п╢п╦я┌я▄ п╢п╬ п╨я√п╫я├я▐', DecodeAll(S, Cps, N));
-  Check('п╨я√п╩я▄п╨я√я│я┌я▄ п╨п╬п╢п╬п╡п╦я┘ я┌п╬я┤п╬п╨ = 31', N = 31, IntToStr(N));
+  Check('розб╕р доходить до к╕нця', DecodeAll(S, Cps, N));
+  Check('к╕льк╕сть кодових точок = 31', N = 31, IntToStr(N));
 
-  { п╗п╦я─п╦п╫п╟ = я│я┐п╪п╟ я┬п╦я─п╦п╫ п╩я√я┌п╣я─ + п©я─п╬п╪я√п╤п╬п╨ п╪я√п╤ я│я┐я│я√п╢п╫я√п╪п╦. }
+  { Ширина = сума ширин л╕тер + пром╕жок м╕ж сус╕дн╕ми. }
   Sum := 0;
   for I := 0 to N - 1 do
     Sum := Sum + GlyphW(Cps[I]);
   Sum := Sum + (N - 1) * GlyphGap;
-  Check('TextWidth = я│я┐п╪п╟ я┬п╦я─п╦п╫ + п©я─п╬п╪я√п╤п╨п╦', TextWidth(S) = Sum,
+  Check('TextWidth = сума ширин + пром╕жки', TextWidth(S) = Sum,
     Format('%d vs %d', [TextWidth(S), Sum]));
 
-  { п░п╢п╦я┌п╦п╡п╫я√я│я┌я▄: width(A+B) = width(A) + Gap + width(B). }
-  T := 'п п╬п╪п╟п╫п╢п╣я─';
-  Check('п╟п╢п╦я┌п╦п╡п╫я√я│я┌я▄ я┬п╦я─п╦п╫п╦',
-    TextWidth(T + ' ' + 'п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐') =
+  { Адитивн╕сть: width(A+B) = width(A) + Gap + width(B). }
+  T := 'Командер';
+  Check('адитивн╕сть ширини',
+    TextWidth(T + ' ' + 'Налаштування') =
       TextWidth(T) + GlyphGap + TextWidth(' ') + GlyphGap +
-      TextWidth('п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐'),
-    IntToStr(TextWidth(T + ' ' + 'п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐')));
+      TextWidth('Налаштування'),
+    IntToStr(TextWidth(T + ' ' + 'Налаштування')));
 
-  { п■п╬п╡я┬п╦п╧ я─я▐п╢п╬п╨ я┬п╦я─я┬п╦п╧: TextWidth п╪п╬п╫п╬я┌п╬п╫п╫п╟ п╥п╟ п╢п╬п╢п╟п╡п╟п╫п╫я▐п╪ п╩я√я┌п╣я─п╦. }
+  { Довший рядок ширший: TextWidth монотонна за додаванням л╕тери. }
   T := '';
   W := 0;
   for I := 0 to N - 1 do
   begin
-    T := T + S[I];               { п©п╬п╠п╟п╧я┌п╬п╡п╬: я┌я┐я┌ я├п╣ п╩п╦я┬п╣ п©п╣я─п╣п╡я√я─п╨п╟ п╥я─п╬я│я┌п╟п╫п╫я▐ }
+    T := T + S[I];               { побайтово: тут це лише перев╕рка зростання }
     if I = 0 then
       Continue;
     if (Ord(S[I]) and $C0) = $80 then
-      Continue;                  { я│п╣я─п╣п╢п╦п╫п╟ я│п╦п╪п╡п╬п╩п╟ Б─■ я─я▐п╢п╬п╨ T п╬п╠я√я─п╡п╟п╫п╦п╧ }
+      Continue;                  { середина символа - рядок T об╕рваний }
     if TextWidth(T) <= W then
     begin
-      Check(Format('я┬п╦я─п╦п╫п╟ я─п╬я│я┌п╣ п╫п╟ п╨я─п╬я├я√ %d', [I]), False,
+      Check(Format('ширина росте на кроц╕ %d', [I]), False,
         Format('%d <= %d', [TextWidth(T), W]));
       Break;
     end;
     W := TextWidth(T);
   end;
-  Check('я┬п╦я─п╦п╫п╟ п╪п╬п╫п╬я┌п╬п╫п╫п╬ я─п╬я│я┌п╣ п╥ п╨п╬п╤п╫п╬я▌ п╩я√я┌п╣я─п╬я▌', True);
+  Check('ширина монотонно росте з кожною л╕терою', True);
 
-  { п÷п╬я│я┌п╬я─я√п╫п╨п╬п╡п╦п╧ я─п╬п╥п╠я√я─: Pos п╥п╟п╡п╤п╢п╦ я─п╬я│я┌п╣, п╨я√п╫я├п╣п╡п╟ п©п╬п╥п╦я├я√я▐ = Length+1. }
+  { Постор╕нковий розб╕р: Pos завжди росте, к╕нцева позиц╕я = Length+1. }
   Pos := 1;
   Prev := 0;
   I := 0;
@@ -385,110 +326,61 @@ begin
     Cp := NextCodePoint(S, Pos);
     if Pos <= Prev then
     begin
-      Check('п©п╬я│я┌я┐п© я┐п©п╣я─п╣п╢ п╫п╟ п╨п╬п╤п╫п╬п╪я┐ п╨я─п╬я├я√', False, IntToStr(Pos));
+      Check('поступ уперед на кожному кроц╕', False, IntToStr(Pos));
       Break;
     end;
     Prev := Pos;
     Inc(I);
   end;
-  Check('я─п╬п╥п╠я√я─ п╠п╟пЁп╟я┌п╬я│п╦п╪п╡п╬п╩я▄п╫п╬пЁп╬ п╫п╣ п╥п╟я├п╦п╨п╩я▌я■я┌я▄я│я▐', True);
-  Check('п╨я√п╩я▄п╨я√я│я┌я▄ п╨я─п╬п╨я√п╡ = п╨я√п╩я▄п╨я√я│я┌я▄ п╨п╬п╢п╬п╡п╦я┘ я┌п╬я┤п╬п╨', I = N,
+  Check('розб╕р багатосимвольного не зациклю╓ться', True);
+  Check('к╕льк╕сть крок╕в = к╕льк╕сть кодових точок', I = N,
     Format('%d vs %d', [I, N]));
 end;
 
-{ п≈я√п©я│п╬п╡п╟п╫п╦п╧ п╡я┘я√п╢. }
+{ Меж╕ розбору. У KOI8-U кожен байт - це л╕тера, тому з╕псованого входу
+  в розум╕нн╕ UTF-8 тут нема╓; перев╕ря╓мо те, що справд╕ може статись:
+  позиц╕я поза рядком ╕ поступ уперед. }
 procedure TestBroken;
-const
-  Cases: array[0..9] of string = (
-    #$C0#$80,                       { п╫п╟п╢п╪я√я─п╫п╣ п╨п╬п╢я┐п╡п╟п╫п╫я▐ 2 п╠п╟п╧я┌п╦ }
-    #$E0#$80#$AF,                   { п╫п╟п╢п╪я√я─п╫п╣ п╨п╬п╢я┐п╡п╟п╫п╫я▐ 3 п╠п╟п╧я┌п╦ }
-    #$F0#$80#$80#$80,               { п╫п╟п╢п╪я√я─п╫п╣ п╨п╬п╢я┐п╡п╟п╫п╫я▐ 4 п╠п╟п╧я┌п╦ }
-    #$ED#$A0#$80,                   { я│я┐я─п╬пЁп╟я┌ D800 }
-    #$F5#$80#$80#$80,               { я│я┌п╟я─я┌п╬п╡п╦п╧ п╠п╟п╧я┌ п©п╬п╥п╟ п╢я√п╟п©п╟п╥п╬п╫п╬п╪ }
-    #$80#$80#$80,                   { я│п╟п╪я√ п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐ }
-    #$FF,                           { п╫п╣п╡п╟п╩я√п╢п╫п╦п╧ п╠п╟п╧я┌ }
-    #$D0,                           { п╬п╠я√я─п╡п╟п╫п╟ 2-п╠п╟п╧я┌п╬п╡п╟ }
-    #$E2#$82,                       { п╬п╠я√я─п╡п╟п╫п╟ 3-п╠п╟п╧я┌п╬п╡п╟ }
-    #$F0#$9F#$98                    { п╬п╠я√я─п╡п╟п╫п╟ 4-п╠п╟п╧я┌п╬п╡п╟ }
-  );
 var
-  I, J, Pos, Cp, N, W: LongInt;
-  Cps: array[0..7] of LongInt;
+  Pos, Cp, N: LongInt;
   S: string;
-  F: TFrame;
 begin
-  Section('п≈я√п©я│п╬п╡п╟п╫п╦п╧ п╡я┘я√п╢');
+  Section('Меж╕ розбору');
 
-  for I := 0 to High(Cases) do
+  S := #$F7;
+  Pos := 2;
+  Cp := NextCodePoint(S, Pos);
+  Check('позиц╕я поза рядком да╓ U+FFFD', Cp = FFFD, IntToStr(Cp));
+
+  Pos := 1;
+  Cp := NextCodePoint('', Pos);
+  Check('порожн╕й рядок да╓ U+FFFD', Cp = FFFD, IntToStr(Cp));
+
+  S := '';
+  for N := 0 to 255 do
+    S := S + Chr(N);
+  Pos := 1;
+  N := 0;
+  while Pos <= Length(S) do
   begin
-    S := Cases[I];
-    Pos := 1;
     Cp := NextCodePoint(S, Pos);
-    Check(Format('п╡п╦п©п╟п╢п╬п╨ %d: п╢п╟я■ U+FFFD', [I]), Cp = FFFD,
-      Format('cp=%d', [Cp]));
-    Check(Format('п╡п╦п©п╟п╢п╬п╨ %d: п©п╬я│я┌я┐п© я┘п╬я┤п╟ п╠ п╫п╟ п╠п╟п╧я┌', [I]), Pos > 1,
-      IntToStr(Pos));
-    Check(Format('п╡п╦п©п╟п╢п╬п╨ %d: п╫п╣ п╥п╟я├п╦п╨п╩я▌я■я┌я▄я│я▐', [I]),
-      DecodeAll(S, Cps, N));
-    for J := 0 to N - 1 do
-      if Cps[J] <> FFFD then
-      begin
-        Check(Format('п╡п╦п©п╟п╢п╬п╨ %d: я┌п╬я┤п╨п╟ %d п╫п╣ U+FFFD', [I, J]), False,
-          IntToStr(Cps[J]));
-        Break;
-      end;
-    Check(Format('п╡п╦п©п╟п╢п╬п╨ %d: я┐я│я√ я┌п╬я┤п╨п╦ U+FFFD', [I]), True);
-    { п╗п╦я─п╦п╫п╟ п╫п╣ п©п╟п╢п╟я■ п╧ п╫п╣ п╡п╟п╩п╦я┌я▄. }
-    W := TextWidth(S);
-    Check(Format('п╡п╦п©п╟п╢п╬п╨ %d: TextWidth п╫п╣ п╡я√п╢''я■п╪п╫п╟', [I]), W >= 0,
-      IntToStr(W));
+    Inc(N);
+    if N > 256 then
+      Break;
   end;
-
-  { п·п╠я√я─п╡п╟п╫п╟ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ п╥я│я┐п╡п╟я■ Pos п╥п╟ п╨я√п╫п╣я├я▄ я─я▐п╢п╨п╟, п╟ п╫п╣ п╩п╦я┬п╟я■ п╧п╬пЁп╬. }
-  S := #$E2#$82;
-  Pos := 1;
-  Cp := NextCodePoint(S, Pos);
-  Check('п╬п╠я√я─п╡п╟п╫п╟ 3-п╠п╟п╧я┌п╬п╡п╟: U+FFFD', Cp = FFFD);
-  Check('п╬п╠я√я─п╡п╟п╫п╟ 3-п╠п╟п╧я┌п╬п╡п╟: Pos п╥п╟ п╨я√п╫я├п╣п╪', Pos = Length(S) + 1,
-    IntToStr(Pos));
-
-  { п║я┌п╟я─я┌п╬п╡п╦п╧ п╠п╟п╧я┌ я√п╥ п©я─п╟п╡п╦п╩я▄п╫п╦п╪ п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐п╪, п╟п╩п╣ п╢я─я┐пЁп╦п╪ п╥я√п©я│п╬п╡п╟п╫п╦п╪:
-    п╥я│я┐п╡ я─я√п╡п╫п╬ п╫п╟ 1, я┴п╬п╠ п╫п╟я│я┌я┐п©п╫п╦п╧ п╡п╦п╨п╩п╦п╨ я─п╬п╥я√п╠я─п╟п╡ я─п╣я┬я┌я┐. }
-  S := #$D0 + 'A';
-  Pos := 1;
-  Cp := NextCodePoint(S, Pos);
-  Check('я│я┌п╟я─я┌ п╠п╣п╥ п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐: U+FFFD', Cp = FFFD);
-  Check('я│я┌п╟я─я┌ п╠п╣п╥ п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐: п╥я│я┐п╡ п╫п╟ 1', Pos = 2, IntToStr(Pos));
-  Cp := NextCodePoint(S, Pos);
-  Check('п╫п╟я│я┌я┐п©п╫п╦п╧ п╠п╟п╧я┌ я─п╬п╥я√п╠я─п╟п╫п╬ я▐п╨ ''A''', Cp = $41, IntToStr(Cp));
-
-  { п≈я√п©я│п╬п╡п╟п╫п╦п╧ п╡я┘я√п╢ я┐ TextWidth п╢п╟я■ я┬п╦я─п╦п╫я┐ п╩я√я┌п╣я─п╦-п╥п╟п╪я√п╫п╦ п╫п╟ п╨п╬п╤п╣п╫ п╠п╟п╧я┌. }
-  S := #$FF#$FF;
-  Check('TextWidth(#$FF#$FF) = 2*w(FFFD) + Gap',
-    TextWidth(S) = 2 * GlyphW(FFFD) + GlyphGap, IntToStr(TextWidth(S)));
-
-  { п≈я√п©я│п╬п╡п╟п╫п╦п╧ п╡я┘я√п╢ я┐ DrawText п╫п╣ п╡п╟п╩п╦я┌я▄ я√ п©п╬п╡п╣я─я┌п╟я■ X п╥п╟ п╥п╟п╪я√п╫п╬я▌. }
-  FrameInit(F, 60, 12);
-  S := #$FF#$D0;
-  Cp := DrawText(F, 2, 1, S, True);
-  Check('DrawText(п╥я√п©я│п╬п╡п╟п╫п╦п╧) п©п╬п╡п╣я─я┌п╟я■ 2 + 2*w(FFFD) + Gap',
-    Cp = 2 + 2 * GlyphW(FFFD) + GlyphGap, IntToStr(Cp));
-
-  { п÷п╬п╥п╦я├я√я▐ п╥п╟ п╨я√п╫я├п╣п╪ я─я▐п╢п╨п╟: NextCodePoint п╫п╣ п╪п╟я■ п©п╟п╢п╟я┌п╦. }
-  Pos := Length('A') + 1;
-  Cp := NextCodePoint('A', Pos);
-  Check('Pos п╥п╟ п╨я√п╫я├п╣п╪ п╢п╟я■ U+FFFD', Cp = FFFD, IntToStr(Cp));
+  Check('ус╕ 256 байт╕в роз╕брано за 256 крок╕в', N = 256, IntToStr(N));
+  Check('п╕сля останнього байта позиц╕я за к╕нцем', Pos = 257, IntToStr(Pos));
 end;
 
-{ п╒п╟п╠п╩п╦я├я▐ пЁп╩я√я└я√п╡: я√п╫п╡п╟я─я√п╟п╫я┌п╦, п╡я√п╢ я▐п╨п╦я┘ п╥п╟п╩п╣п╤п╦я┌я▄ п╢п╡я√п╧п╨п╬п╡п╦п╧ п©п╬я┬я┐п╨. }
+{ Таблиця гл╕ф╕в: ╕нвар╕анти, в╕д яких залежить дв╕йковий пошук. }
 procedure TestGlyphTable;
 var
   I: LongInt;
   Bad: LongInt;
 begin
-  Section('п╒п╟п╠п╩п╦я├я▐ пЁп╩я√я└я√п╡');
+  Section('Таблиця гл╕ф╕в');
 
-  { п■п╡я√п╧п╨п╬п╡п╦п╧ п©п╬я┬я┐п╨ FindGlyph п╡п╦п╪п╟пЁп╟я■ п╥я─п╬я│я┌п╟п╫п╫я▐ п╨п╬п╢я√п╡. }
+  { Дв╕йковий пошук FindGlyph вимага╓ зростання код╕в. }
   Bad := -1;
   for I := 1 to GlyphCount - 1 do
     if GlyphCode[I] <= GlyphCode[I - 1] then
@@ -496,11 +388,11 @@ begin
       Bad := I;
       Break;
     end;
-  Check('я┌п╟п╠п╩п╦я├я▐ п╨п╬п╢я√п╡ я│я┌я─п╬пЁп╬ п╥я─п╬я│я┌п╟я■', Bad < 0,
-    Format('п©п╬я─я┐я┬п╣п╫п╬ п╫п╟ я√п╫п╢п╣п╨я│я√ %d', [Bad]));
+  Check('таблиця код╕в строго зроста╓', Bad < 0,
+    Format('порушено на ╕ндекс╕ %d', [Bad]));
 
-  { п■п╡я√п╧п╨п╬п╡п╦п╧ п©п╬я┬я┐п╨ я┐ п╪п╬п╢я┐п╩я√ п╪я┐я│п╦я┌я▄ п╥п╫п╟п╧я┌п╦ п╨п╬п╤п╫я┐ п╩я√я┌п╣я─я┐ я┌п╟п╠п╩п╦я├я√:
-    п╥п╡я√я─я▐я■п╪п╬ п╥ п╩я√п╫я√п╧п╫п╦п╪ п©п╬я┬я┐п╨п╬п╪ я┐ я├я▄п╬п╪я┐ я└п╟п╧п╩я√. }
+  { Дв╕йковий пошук у модул╕ мусить знайти кожну л╕теру таблиц╕:
+    зв╕ря╓мо з л╕н╕йним пошуком у цьому файл╕. }
   Bad := -1;
   for I := 0 to GlyphCount - 1 do
     if not HasGlyph(GlyphCode[I]) then
@@ -508,8 +400,8 @@ begin
       Bad := I;
       Break;
     end;
-  Check('HasGlyph я√я│я┌п╦п╫п╫п╣ п╢п╩я▐ п╨п╬п╤п╫п╬я≈ п╩я√я┌п╣я─п╦ я┌п╟п╠п╩п╦я├я√', Bad < 0,
-    Format('п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ я√п╫п╢п╣п╨я│ %d', [Bad]));
+  Check('HasGlyph ╕стинне для кожно╖ л╕тери таблиц╕', Bad < 0,
+    Format('не знайдено ╕ндекс %d', [Bad]));
 
   Bad := -1;
   for I := 0 to GlyphCount - 1 do
@@ -518,8 +410,8 @@ begin
       Bad := I;
       Break;
     end;
-  Check('GlyphW п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ GlyphWidth п╢п╩я▐ п╨п╬п╤п╫п╬я≈ п╩я√я┌п╣я─п╦', Bad < 0,
-    Format('я─п╬п╥п╠я√п╤п╫я√я│я┌я▄ п╫п╟ я√п╫п╢п╣п╨я│я√ %d', [Bad]));
+  Check('GlyphW зб╕га╓ться з GlyphWidth для кожно╖ л╕тери', Bad < 0,
+    Format('розб╕жн╕сть на ╕ндекс╕ %d', [Bad]));
 
   Bad := -1;
   for I := 0 to GlyphCount - 1 do
@@ -528,26 +420,26 @@ begin
       Bad := I;
       Break;
     end;
-  Check('я┬п╦я─п╦п╫п╟ п╨п╬п╤п╫п╬я≈ п╩я√я┌п╣я─п╦ п╢п╬п╢п╟я┌п╫п╟', Bad < 0,
-    Format('п╫я┐п╩я▄п╬п╡п╟ я┬п╦я─п╦п╫п╟ п╫п╟ я√п╫п╢п╣п╨я│я√ %d', [Bad]));
+  Check('ширина кожно╖ л╕тери додатна', Bad < 0,
+    Format('нульова ширина на ╕ндекс╕ %d', [Bad]));
 
-  { п⌡я√я┌п╣я─п╦ п©п╬п╥п╟ я┌п╟п╠п╩п╦я├п╣я▌ п╫п╣ п╪п╟я▌я┌я▄ пЁп╩п╦я└п╟. }
-  Check('U+0000 п╠п╣п╥ пЁп╩п╦я└п╟', not HasGlyph(0));
-  Check('U+0007 п╠п╣п╥ пЁп╩п╦я└п╟', not HasGlyph(7));
-  Check('U+007F п╠п╣п╥ пЁп╩п╦я└п╟', not HasGlyph($7F));
-  Check('U+0100 п╠п╣п╥ пЁп╩п╦я└п╟', not HasGlyph($100));
-  Check('U+1F600 п╠п╣п╥ пЁп╩п╦я└п╟', not HasGlyph($1F600));
-  Check('U+10FFFF п╠п╣п╥ пЁп╩п╦я└п╟', not HasGlyph($10FFFF));
+  { Л╕тери поза таблицею не мають глифа. }
+  Check('U+0000 без глифа', not HasGlyph(0));
+  Check('U+0007 без глифа', not HasGlyph(7));
+  Check('U+007F без глифа', not HasGlyph($7F));
+  Check('U+0100 без глифа', not HasGlyph($100));
+  Check('U+1F600 без глифа', not HasGlyph($1F600));
+  Check('U+10FFFF без глифа', not HasGlyph($10FFFF));
 
-  { п⌡я√я┌п╣я─п╟-п╥п╟п╪я√п╫п╟ я■ п╥п╟п╡п╤п╢п╦: я√п╫п╟п╨я┬п╣ GlyphIndex п©п╬п╡п╣я─п╫п╣ -1 я√ п╪п╬п╢я┐п╩я▄ я┐п©п╟п╢п╣. }
-  Check('U+FFFD п╪п╟я■ пЁп╩п╦я└', HasGlyph(FFFD));
-  Check('я┬п╦я─п╦п╫п╟ U+FFFD п╢п╬п╢п╟я┌п╫п╟', GlyphW(FFFD) > 0);
+  { Л╕тера-зам╕на ╓ завжди: ╕накше GlyphIndex поверне -1 ╕ модуль упаде. }
+  Check('U+FFFD ма╓ глиф', HasGlyph(FFFD));
+  Check('ширина U+FFFD додатна', GlyphW(FFFD) > 0);
 
-  { п²п╣п╡я√п╢п╬п╪п╟ п╩я√я┌п╣я─п╟ п╪п╟я■ я┬п╦я─п╦п╫я┐ п╩я√я┌п╣я─п╦-п╥п╟п╪я√п╫п╦. }
+  { Нев╕дома л╕тера ма╓ ширину л╕тери-зам╕ни. }
   Check('GlyphW(U+0000) = GlyphW(U+FFFD)', GlyphW(0) = GlyphW(FFFD));
   Check('GlyphW(U+1F600) = GlyphW(U+FFFD)', GlyphW($1F600) = GlyphW(FFFD));
 
-  { п■п╡я√п╧п╨п╬п╡п╦п╧ п©п╬я┬я┐п╨ п╫п╣ п╪п╟я■ я┘п╦п╠п╫п╦я┘ я│п©я─п╟я├я▌п╡п╟п╫я▄ п╫п╟ п╨п╬п╢п╟я┘ п╪я√п╤ п╩я√я┌п╣я─п╟п╪п╦. }
+  { Дв╕йковий пошук не ма╓ хибних спрацювань на кодах м╕ж л╕терами. }
   Bad := -1;
   for I := 1 to GlyphCount - 1 do
     if (GlyphCode[I] - GlyphCode[I - 1] > 1) and
@@ -556,12 +448,12 @@ begin
       Bad := I;
       Break;
     end;
-  Check('п╨п╬п╢ п╪я√п╤ я│я┐я│я√п╢п╫я√п╪п╦ п╩я√я┌п╣я─п╟п╪п╦ п╫п╣ п╥п╫п╟я┘п╬п╢п╦я┌я▄я│я▐', Bad < 0,
-    Format('я┘п╦п╠п╫п╣ я│п©я─п╟я├я▌п╡п╟п╫п╫я▐ п╫п╟ я√п╫п╢п╣п╨я│я√ %d', [Bad]));
+  Check('код м╕ж сус╕дн╕ми л╕терами не знаходиться', Bad < 0,
+    Format('хибне спрацювання на ╕ндекс╕ %d', [Bad]));
 end;
 
-{ п║п╨я√п╩я▄п╨п╦ п©я√п╨я│п╣п╩я√п╡ я┐ п╨п╟п╢я─я√ я─п╬п╥я√п╧я┬п╩п╦я│я▐ п╥ п╬я┤я√п╨я┐п╡п╟п╫п╦п╪п╦. п·я┤я√п╨я┐п╡п╟п╫п╣ п╠п╣я─п╣я┌я▄я│я▐
-  п©я─я▐п╪п╬ п╥ я┌п╟п╠п╩п╦я├я√ я┬я─п╦я└я┌я┐: я┌п╣я│я┌ п╫п╣ п╡я√я─п╦я┌я▄ DrawText п╫п╟ я│п╩п╬п╡п╬. }
+{ Ск╕льки п╕ксел╕в у кадр╕ роз╕йшлися з оч╕куваними. Оч╕куване береться
+  прямо з таблиц╕ шрифту: тест не в╕рить DrawText на слово. }
 function MaskMismatch(var F: TFrame; X0, Y0, Idx: LongInt;
   Black, Dim: Boolean): LongInt;
 var
@@ -586,7 +478,7 @@ begin
   end;
 end;
 
-{ п║п╨я√п╩я▄п╨п╦ я┤п╬я─п╫п╦я┘ п©я√п╨я│п╣п╩я√п╡ я┐ п©я─я▐п╪п╬п╨я┐я┌п╫п╦п╨я┐ [X1,X2) x [Y1,Y2). }
+{ Ск╕льки чорних п╕ксел╕в у прямокутнику [X1,X2) x [Y1,Y2). }
 function CountBlack(var F: TFrame; X1, Y1, X2, Y2: LongInt): LongInt;
 var
   X, Y: LongInt;
@@ -598,7 +490,7 @@ begin
         Inc(Result);
 end;
 
-{ п║п╨я√п╩я▄п╨п╦ я┤п╬я─п╫п╦я┘ п©я√п╨я│п╣п╩я√п╡ я┐ п╨п╟п╢я─я√ п©п╬п╥п╟ п©я─я▐п╪п╬п╨я┐я┌п╫п╦п╨п╬п╪ [X1,X2) x [Y1,Y2). }
+{ Ск╕льки чорних п╕ксел╕в у кадр╕ поза прямокутником [X1,X2) x [Y1,Y2). }
 function BlackOutside(var F: TFrame; X1, Y1, X2, Y2: LongInt): LongInt;
 var
   X, Y: LongInt;
@@ -610,7 +502,7 @@ begin
         Inc(Result);
 end;
 
-{ п°п╟п╩я▌п╡п╟п╫п╫я▐ п╡ п╨п╟п╢я─ я┐ п©п╟п╪'я▐я┌я√: п╠п╣п╥ я└я─п╣п╧п╪п╠я┐я└п╣я─п╟. }
+{ Малювання в кадр у пам'ят╕: без фреймбуфера. }
 procedure TestDrawing;
 const
   X0 = 2;
@@ -619,147 +511,146 @@ var
   F, G: TFrame;
   R, R2, Idx, W, I: LongInt;
 begin
-  Section('п°п╟п╩я▌п╡п╟п╫п╫я▐ п╡ п╨п╟п╢я─ я┐ п©п╟п╪''я▐я┌я√');
+  Section('Малювання в кадр у пам''ят╕');
 
   Idx := GlyphIdx(Ord('A'));
   W := GlyphWidth[Idx];
 
-  { 1. п п╟п╢я─ ц≈1: DrawText п╪п╟я■ п©п╬п╨п╩п╟я│я┌п╦ я─я√п╡п╫п╬ п╠я√я┌п╦ п╩я√я┌п╣я─п╦. }
+  { 1. Кадр x1: DrawText ма╓ покласти р╕вно б╕ти л╕тери. }
   FrameInit(F, 120, 14);
   R := DrawText(F, X0, Y0, 'A', True);
-  Check('DrawText(''A'') п©п╬п╡п╣я─я┌п╟я■ X + GlyphW(''A'')', R = X0 + W, IntToStr(R));
-  Check('DrawText(''A'') п╨п╩п╟п╢п╣ я─я√п╡п╫п╬ п╠я√я┌п╦ п╩я√я┌п╣я─п╦ A',
+  Check('DrawText(''A'') поверта╓ X + GlyphW(''A'')', R = X0 + W, IntToStr(R));
+  Check('DrawText(''A'') кладе р╕вно б╕ти л╕тери A',
     MaskMismatch(F, X0, Y0, Idx, True, False) = 0,
-    Format('%d п©я√п╨я│п╣п╩я√п╡ я─п╬п╥я√п╧я┬п╩п╦я│я▐', [MaskMismatch(F, X0, Y0, Idx, True, False)]));
-  Check('DrawText(''A'') п╫п╣ п╪п╟п╩я▌я■ п©п╬п╥п╟ п╨п╬п╪я√я─п╨п╬я▌ п╩я√я┌п╣я─п╦',
+    Format('%d п╕ксел╕в роз╕йшлися', [MaskMismatch(F, X0, Y0, Idx, True, False)]));
+  Check('DrawText(''A'') не малю╓ поза ком╕ркою л╕тери',
     BlackOutside(F, X0, Y0, X0 + W, Y0 + FontCellH) = 0,
     IntToStr(BlackOutside(F, X0, Y0, X0 + W, Y0 + FontCellH)));
 
-  { 2. п п╦я─п╦п╩п╦я┤п╫п╟ п╩я√я┌п╣я─п╟: я┌п╬п╧ я│п╟п╪п╦п╧ я┬п╩я▐я┘ я┤п╣я─п╣п╥ п╢п╡п╬п╠aп╧я┌п╬п╡п╦п╧ я─п╬п╥п╠я√я─. }
+  { 2. Кирилична л╕тера: той самий шлях через KOI8-U-байт. }
   FrameInit(F, 120, 14);
   Idx := GlyphIdx($412);
-  R := DrawText(F, X0, Y0, #$D0#$92, True);
-  Check('DrawText(п▓) п©п╬п╡п╣я─я┌п╟я■ X + GlyphW(п▓)',
+  R := DrawText(F, X0, Y0, #$F7, True);
+  Check('DrawText(В) поверта╓ X + GlyphW(В)',
     R = X0 + GlyphWidth[Idx], IntToStr(R));
-  Check('DrawText(п▓) п╨п╩п╟п╢п╣ я─я√п╡п╫п╬ п╠я√я┌п╦ п╩я√я┌п╣я─п╦ п▓',
+  Check('DrawText(В) кладе р╕вно б╕ти л╕тери В',
     MaskMismatch(F, X0, Y0, Idx, True, False) = 0,
-    Format('%d п©я√п╨я│п╣п╩я√п╡ я─п╬п╥я√п╧я┬п╩п╦я│я▐',
+    Format('%d п╕ксел╕в роз╕йшлися',
       [MaskMismatch(F, X0, Y0, Idx, True, False)]));
 
-  { 3. п■п╡п╟ я│п╦п╪п╡п╬п╩п╦: п╨я─п╬п╨ = я┬п╦я─п╦п╫п╟ + п©я─п╬п╪я√п╤п╬п╨. }
+  { 3. Два символи: крок = ширина + пром╕жок. }
   FrameInit(F, 120, 14);
   R := DrawText(F, X0, Y0, 'AB', True);
-  Check('DrawText(''AB'') п©п╬п╡п╣я─я┌п╟я■ X + TextWidth(''AB'')',
+  Check('DrawText(''AB'') поверта╓ X + TextWidth(''AB'')',
     R = X0 + TextWidth('AB'), IntToStr(R));
   Check('TextWidth(''AB'') = w(A)+Gap+w(B)',
     TextWidth('AB') = GlyphW(Ord('A')) + GlyphGap + GlyphW(Ord('B')));
-  Check('п╢я─я┐пЁп╟ п╩я√я┌п╣я─п╟ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╥п╟ п©п╣я─я┬п╬я▌',
+  Check('друга л╕тера почина╓ться за першою',
     MaskMismatch(F, X0 + GlyphW(Ord('A')) + GlyphGap, Y0,
       GlyphIdx(Ord('B')), True, False) = 0);
 
-  { 4. п÷п╬п╡п╣я─п╫п╣п╫п╣ X я┐п╥пЁп╬п╢п╤п╣п╫п╣ п╥ TextWidth п╫п╟ п╢п╬п╡я┬п╬п╪я┐ я─я▐п╢п╨я┐. }
+  { 4. Повернене X узгоджене з TextWidth на довшому рядку. }
   FrameInit(F, 200, 14);
-  R := DrawText(F, X0, Y0, 'п п╬п╪п╟п╫п╢п╣я─', True);
-  Check('DrawText(б╚п п╬п╪п╟п╫п╢п╣я─б╩) п©п╬п╡п╣я─я┌п╟я■ X + TextWidth',
-    R = X0 + TextWidth('п п╬п╪п╟п╫п╢п╣я─'),
-    Format('%d vs %d', [R, X0 + TextWidth('п п╬п╪п╟п╫п╢п╣я─')]));
+  R := DrawText(F, X0, Y0, 'Командер', True);
+  Check('DrawText("Командер") поверта╓ X + TextWidth',
+    R = X0 + TextWidth('Командер'),
+    Format('%d vs %d', [R, X0 + TextWidth('Командер')]));
 
-  { 5. Black = False п╪п╟п╩я▌я■ б╚п╠я√п╩п╦п╪б╩: п╫п╟ п╠я√п╩п╬п╪я┐ п╨п╟п╢я─я√ я│п╩я√п╢я√п╡ п╫п╣п╪п╟я■,
-       п╟ п©п╬п╡п╣я─п╫п╣п╫п╣ X я┌п╣ я│п╟п╪п╣. п п╟п╢я─п╦ я─я√п╥п╫я√, я√п╫п╟п╨я┬п╣ п╢я─я┐пЁп╦п╧ п╡п╦п╨п╩п╦п╨
-       п╥п╟п╪п╟п╩я▌п╡п╟п╡ п╠п╦ я┤п╬я─п╫п╦п╪ я│п╩я√п╢ п©п╣я─я┬п╬пЁп╬. }
+  { 5. Black = False малю╓ "б╕лим": на б╕лому кадр╕ сл╕д╕в нема╓,
+       а повернене X те саме. Кадри р╕зн╕, ╕накше другий виклик
+       замалював би чорним сл╕д першого. }
   FrameInit(F, 120, 14);
   FrameInit(G, 120, 14);
   R := DrawText(F, X0, Y0, 'A', False);
   R2 := DrawText(G, X0, Y0, 'A', True);
-  Check('Black=False п©п╬п╡п╣я─я┌п╟я■ я┌п╣ я│п╟п╪п╣ X, я┴п╬ Black=True', R = R2,
+  Check('Black=False поверта╓ те саме X, що Black=True', R = R2,
     Format('%d vs %d', [R, R2]));
-  Check('Black=False п╫п╣ п╩п╦я┬п╟я■ я┤п╬я─п╫п╦я┘ п©я√п╨я│п╣п╩я√п╡', CountBlack(F, 0, 0, 120, 14) = 0,
+  Check('Black=False не лиша╓ чорних п╕ксел╕в', CountBlack(F, 0, 0, 120, 14) = 0,
     IntToStr(CountBlack(F, 0, 0, 120, 14)));
-  Check('Black=True п╩п╦я┬п╟я■ я┤п╬я─п╫я√ п©я√п╨я│п╣п╩я√', CountBlack(G, 0, 0, 120, 14) > 0);
+  Check('Black=True лиша╓ чорн╕ п╕ксел╕', CountBlack(G, 0, 0, 120, 14) > 0);
 
-  { 6. DrawTextDim: п©я√п╨я│п╣п╩я√ п╩п╦я┬п╣ я┌п╟п╪, п╢п╣ п╡п╬п╫п╦ я■ п╡ DrawText, я√ я≈я┘ п╪п╣п╫я┬п╣. }
+  { 6. DrawTextDim: п╕ксел╕ лише там, де вони ╓ в DrawText, ╕ ╖х менше. }
   FrameInit(F, 120, 14);
   FrameInit(G, 120, 14);
   DrawText(F, X0, Y0, 'A', True);
   R := DrawTextDim(G, X0, Y0, 'A');
   Idx := GlyphIdx(Ord('A'));
-  Check('DrawTextDim п©п╬п╡п╣я─я┌п╟я■ я┌п╣ я│п╟п╪п╣ X, я┴п╬ DrawText',
+  Check('DrawTextDim поверта╓ те саме X, що DrawText',
     R = X0 + GlyphWidth[Idx], IntToStr(R));
-  Check('DrawTextDim п╨п╩п╟п╢п╣ я─я√п╡п╫п╬ п©я√п╨я│п╣п╩я√ я┬п╟я┘п╬п╡п╬пЁп╬ п©п╬я─я▐п╢п╨я┐',
+  Check('DrawTextDim кладе р╕вно п╕ксел╕ шахового порядку',
     MaskMismatch(G, X0, Y0, Idx, True, True) = 0,
-    Format('%d п©я√п╨я│п╣п╩я√п╡ я─п╬п╥я√п╧я┬п╩п╦я│я▐',
+    Format('%d п╕ксел╕в роз╕йшлися',
       [MaskMismatch(G, X0, Y0, Idx, True, True)]));
-  Check('DrawTextDim п╫п╣ п╪п╟п╩я▌я■ п©п╬п╥п╟ п╨п╬п╪я√я─п╨п╬я▌ п╩я√я┌п╣я─п╦',
+  Check('DrawTextDim не малю╓ поза ком╕ркою л╕тери',
     BlackOutside(G, X0, Y0, X0 + GlyphWidth[Idx], Y0 + FontCellH) = 0);
-  Check('DrawTextDim п╪п╟п╩я▌я■ п╪п╣п╫я┬п╣, п╫я√п╤ DrawText',
+  Check('DrawTextDim малю╓ менше, н╕ж DrawText',
     CountBlack(G, 0, 0, 120, 14) < CountBlack(F, 0, 0, 120, 14),
     Format('%d vs %d', [CountBlack(G, 0, 0, 120, 14),
       CountBlack(F, 0, 0, 120, 14)]));
-  Check('DrawTextDim п╪п╟п╩я▌я■ я┘п╬я┤ я┴п╬я│я▄', CountBlack(G, 0, 0, 120, 14) > 0);
+  Check('DrawTextDim малю╓ хоч щось', CountBlack(G, 0, 0, 120, 14) > 0);
 
-  { 7. п·п╠я─я√п╥п╟п╫п╫я▐ п╨я─п╟я■п╪ п╨п╟п╢я─я┐: п╫я√я┤п╬пЁп╬ п╫п╣ п╡п╟п╩п╦я┌я▄я│я▐, п©п╬п╥п╟ п╨п╟п╢я─п╬п╪ п╫я√я┤п╬пЁп╬ п╫п╣п╪п╟я■. }
+  { 7. Обр╕зання кра╓м кадру: н╕чого не валиться, поза кадром н╕чого нема╓. }
   FrameInit(F, 20, 12);
-  R := DrawText(F, 10, 2, 'п п╬п╪п╟п╫п╢п╣я─', True);
-  Check('п╢п╬п╡пЁп╦п╧ я─я▐п╢п╬п╨ я┐ п╡я┐п╥я▄п╨п╬п╪я┐ п╨п╟п╢я─я√ п╫п╣ п╡п╟п╩п╦я┌я▄',
-    R = 10 + TextWidth('п п╬п╪п╟п╫п╢п╣я─'), IntToStr(R));
-  Check('п©я√я│п╩я▐ п╬п╠я─я√п╥п╟п╫п╫я▐ п╨п╟п╢я─ п╪п╟я■ п©я√п╨я│п╣п╩я√', CountBlack(F, 0, 0, 20, 12) > 0);
+  R := DrawText(F, 10, 2, 'Командер', True);
+  Check('довгий рядок у вузькому кадр╕ не валить',
+    R = 10 + TextWidth('Командер'), IntToStr(R));
+  Check('п╕сля обр╕зання кадр ма╓ п╕ксел╕', CountBlack(F, 0, 0, 20, 12) > 0);
 
-  { 8. п°п╟п╩я▌п╡п╟п╫п╫я▐ п╫п╦п╤я┤п╣ п╨п╟п╢я─я┐ п╫п╣ п╡п╟п╩п╦я┌я▄ я√ п╫п╣ п©п╦я┬п╣ п╡ п╨п╟п╢я─. }
+  { 8. Малювання нижче кадру не валить ╕ не пише в кадр. }
   FrameInit(F, 40, 12);
   R := DrawText(F, 2, 20, 'A', True);
-  Check('п╪п╟п╩я▌п╡п╟п╫п╫я▐ п╫п╦п╤я┤п╣ п╨п╟п╢я─я┐ п╫п╣ п╡п╟п╩п╦я┌я▄', R = 2 + GlyphW(Ord('A')),
+  Check('малювання нижче кадру не валить', R = 2 + GlyphW(Ord('A')),
     IntToStr(R));
-  Check('п╪п╟п╩я▌п╡п╟п╫п╫я▐ п╫п╦п╤я┤п╣ п╨п╟п╢я─я┐ п╫я√я┤п╬пЁп╬ п╫п╣ п©п╦я┬п╣',
+  Check('малювання нижче кадру н╕чого не пише',
     CountBlack(F, 0, 0, 40, 12) = 0);
 
-  { 9. п п╟п╢я─ ц≈2: я┌п╣ я│п╟п╪п╣ п╩п╬пЁя√я┤п╫п╣ X, п©я√п╨я│п╣п╩я√ п╩п╦я┬п╣ п╡ п╪п╣п╤п╟я┘ п╠п╩п╬п╨п╟ п╩я√я┌п╣я─п╦. }
+  { 9. Кадр x2: те саме лог╕чне X, п╕ксел╕ лише в межах блока л╕тери. }
   FrameInitScaled(F, 60, 14, 2);
   Idx := GlyphIdx(Ord('A'));
   R := DrawText(F, X0, Y0, 'A', True);
-  Check('п╨п╟п╢я─ ц≈2: п©п╬п╡п╣я─я┌п╟я■ я┌п╣ я│п╟п╪п╣ п╩п╬пЁя√я┤п╫п╣ X', R = X0 + GlyphWidth[Idx],
+  Check('кадр x2: поверта╓ те саме лог╕чне X', R = X0 + GlyphWidth[Idx],
     IntToStr(R));
-  Check('п╨п╟п╢я─ ц≈2: п©я√п╨я│п╣п╩я√ п╩п╦я┬п╣ п╡ п╪п╣п╤п╟я┘ п╩я√я┌п╣я─п╦',
+  Check('кадр x2: п╕ксел╕ лише в межах л╕тери',
     BlackOutside(F, X0, Y0, X0 + GlyphWidth[Idx], Y0 + FontCellH) = 0,
     IntToStr(BlackOutside(F, X0, Y0, X0 + GlyphWidth[Idx], Y0 + FontCellH)));
-  Check('п╨п╟п╢я─ ц≈2: п╩я√я┌п╣я─п╟ п╥п╟п╧п╪п╟я■ п╠я√п╩я▄я┬п╣ я└я√п╥п╦я┤п╫п╦я┘ п©я√п╨я│п╣п╩я√п╡, п╫я√п╤ ц≈1',
+  Check('кадр x2: л╕тера займа╓ б╕льше ф╕зичних п╕ксел╕в, н╕ж x1',
     CountBlack(F, 0, 0, FrameW(F), FrameH(F)) > 0);
 
-  { 10. п п╟п╢я─ ц≈2, DrawTextDim: п╪п╟п╩я▌я■ п╪п╣п╫я┬п╣, п╫я√п╤ DrawText, я√ п╫п╣ п╡п╟п╩п╦я┌я▄. }
+  { 10. Кадр x2, DrawTextDim: малю╓ менше, н╕ж DrawText, ╕ не валить. }
   FrameInitScaled(F, 60, 14, 2);
   FrameInitScaled(G, 60, 14, 2);
   DrawText(F, X0, Y0, 'A', True);
   DrawTextDim(G, X0, Y0, 'A');
-  Check('п╨п╟п╢я─ ц≈2: DrawTextDim п╪п╟п╩я▌я■ п╪п╣п╫я┬п╣',
+  Check('кадр x2: DrawTextDim малю╓ менше',
     CountBlack(G, 0, 0, FrameW(G), FrameH(G)) <
       CountBlack(F, 0, 0, FrameW(F), FrameH(F)),
     Format('%d vs %d', [CountBlack(G, 0, 0, FrameW(G), FrameH(G)),
       CountBlack(F, 0, 0, FrameW(F), FrameH(F))]));
-  Check('п╨п╟п╢я─ ц≈2: DrawTextDim п╪п╟п╩я▌я■ я┘п╬я┤ я┴п╬я│я▄',
+  Check('кадр x2: DrawTextDim малю╓ хоч щось',
     CountBlack(G, 0, 0, FrameW(G), FrameH(G)) > 0);
 end;
 
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_text_metrics_selftest --selftest');
+    WriteLn('Використання: vy_text_metrics_selftest --selftest');
     Halt(2);
   end;
 
   TestEmpty;
   TestAscii;
   TestCyrillic;
-  TestFourByte;
   TestLong;
   TestBroken;
   TestGlyphTable;
   TestDrawing;
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.
