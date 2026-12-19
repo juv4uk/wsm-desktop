@@ -22,6 +22,8 @@ const
   ProbeProgramText = 'program KistochkaKernelCoverage; begin end.';
   { Скільки додаткових каталогів пошуку unit-ів приймаємо. }
   MaxExtraDirs = 8;
+  { Що сканувати: юніти й програми/драйвери. }
+  ScanMasks: array[0..1] of string = ('*.pas', '*.lpr');
 
 type
   TParseErrorCounts = array[0..7] of LongInt;
@@ -43,6 +45,26 @@ var
   DepFailedName: string;
   DepFailedLine: LongInt;
   Files: TStringList;
+  MaskIndex: LongInt;
+  { Межі на цей прогін. Корпус ядра і власні модулі Кісточки мають різні
+    межі, тож виклик задає їх змінними середовища, а не перезбиранням. }
+  MinParse, MinCodegen: LongInt;
+
+{ Межа зі змінної середовища: порожньо - лишити усталену, '-' - вимкнути
+  перевірку (серія самозбору міряє рух, а не абсолютну межу). }
+function FloorFromEnv(const Name: string; Default: LongInt): LongInt;
+var
+  Raw: string;
+  Value, Code: LongInt;
+begin
+  Result := Default;
+  Raw := Trim(GetEnvironmentVariable(Name));
+  if Raw = '' then Exit;
+  if Raw = '-' then Exit(-1);
+  Val(Raw, Value, Code);
+  if (Code = 0) and (Value >= 0) then
+    Result := Value;
+end;
 
 function CodeErrorName(Code: TCodeError): ShortString;
 begin
@@ -138,7 +160,7 @@ begin
 end;
 
 function ProbeCodegen(const Dir: string; Source: PChar; SourceLength: LongInt;
-  var Arena: TAstArena; Root: TAstNodeId;
+  var Arena: TAstArena; Root: TAstNodeId; IsProgram: Boolean;
   out Error: TCodeError; out ErrorOffset, ErrorModule: LongInt): Boolean;
 var
   Modules: TModuleList;
@@ -157,10 +179,14 @@ begin
   Error := ceNone;
   ErrorOffset := 0;
   ErrorModule := -1;
+  { Для unit-а потрібна синтетична програма-споживач: сам unit програмою
+    не є. Для .lpr навпаки - він уже програма, і обгортка зіпсувала б
+    справжній заголовок. }
   ProgramSource := ProbeProgramText;
-  if not ParseSourceWithAst(PChar(ProgramSource), Length(ProgramSource),
-    ProgramArena, ProgramRoot, ProgramError) then
-    Exit;
+  if not IsProgram then
+    if not ParseSourceWithAst(PChar(ProgramSource), Length(ProgramSource),
+      ProgramArena, ProgramRoot, ProgramError) then
+      Exit;
 
   { Залежності йдуть ПЕРЕД файлом під тестом: шлюз uses дивиться лише
     на Modules[0..Index-1], тож при Index = 0 він не бачив нічого і
@@ -214,11 +240,14 @@ begin
   Modules[Main].Root := Root;
   Inc(Count);
 
-  Modules[Count].Source := PChar(ProgramSource);
-  Modules[Count].SourceLength := Length(ProgramSource);
-  Modules[Count].Arena := @ProgramArena;
-  Modules[Count].Root := ProgramRoot;
-  Inc(Count);
+  if not IsProgram then
+  begin
+    Modules[Count].Source := PChar(ProgramSource);
+    Modules[Count].SourceLength := Length(ProgramSource);
+    Modules[Count].Arena := @ProgramArena;
+    Modules[Count].Root := ProgramRoot;
+    Inc(Count);
+  end;
 
   Result := GenerateElfModules(Modules, Count, Image, ImageLength, Error,
     ErrorOffset, ErrorModule);
@@ -254,6 +283,7 @@ begin
     DepFailedName := '';
     DepFailedLine := 0;
     if ProbeCodegen(Dir, PChar(SourceText), Length(SourceText), Arena, Root,
+      SameText(ExtractFileExt(Path), '.lpr'),
       CodeError, ErrorOffset, ErrorModule) then
     begin
       Inc(CodegenOk);
@@ -324,16 +354,20 @@ begin
 
   Files := TStringList.Create;
   try
-    if FindFirst(IncludeTrailingPathDelimiter(Directory) + '*.pas',
-      faAnyFile, SR) = 0 then
-    try
-      repeat
-        if (SR.Attr and faDirectory) = 0 then
-          Files.Add(IncludeTrailingPathDelimiter(Directory) + SR.Name);
-      until FindNext(SR) <> 0;
-    finally
-      FindClose(SR);
-    end;
+    { Не лише *.pas: драйвер Кісточки - kistochka.lpr, і саме він
+      справжня ціль самозбірки. Без .lpr звіт показував зелене замикання
+      юнітів, хоч драйвер не збирався. }
+    for MaskIndex := Low(ScanMasks) to High(ScanMasks) do
+      if FindFirst(IncludeTrailingPathDelimiter(Directory) + ScanMasks[MaskIndex],
+        faAnyFile, SR) = 0 then
+      try
+        repeat
+          if (SR.Attr and faDirectory) = 0 then
+            Files.Add(IncludeTrailingPathDelimiter(Directory) + SR.Name);
+        until FindNext(SR) <> 0;
+      finally
+        FindClose(SR);
+      end;
     Files.Sort;
     WriteLn('== Покриття Кісточки: ', Directory, ' ==');
     for I := 0 to Files.Count - 1 do
@@ -358,7 +392,10 @@ begin
   WriteLn(Format('KISTOCHKA_KERNEL_COVERAGE parse=%d/%d codegen=%d/%d',
     [ParseOk, ParseOk + ParseBad, CodegenOk, ParseOk + ParseBad]));
 
-  if (ParseOk < MinimumParsed) or (CodegenOk < MinimumCodegen) then
+  MinParse := FloorFromEnv('KISTOCHKA_COVERAGE_MIN_PARSE', MinimumParsed);
+  MinCodegen := FloorFromEnv('KISTOCHKA_COVERAGE_MIN_CODEGEN', MinimumCodegen);
+  if ((MinParse >= 0) and (ParseOk < MinParse)) or
+     ((MinCodegen >= 0) and (CodegenOk < MinCodegen)) then
   begin
     WriteLn(StdErr, 'Kistochka kernel coverage fell below the accepted floor');
     Halt(1);
