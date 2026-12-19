@@ -3,9 +3,9 @@ unit vy_utf8;
 
 interface
 
-{ Decode an explicitly tagged UTF-8 byte sequence.
-  Inputs not marked with code page 65001 are rejected as U+FFFD.
-  Invalid sequences return U+FFFD and always advance by at least one byte. }
+{ Explicit UTF-8 decoder. Call this only at a boundary whose contract says
+  that the input bytes are UTF-8. It does not guess an encoding from byte
+  patterns or StringCodePage: FPC can tag raw KOI8-U literals with CP65001. }
 function NextUtf8CodePoint(const S: RawByteString; var Pos: LongInt): LongInt;
 
 implementation
@@ -17,12 +17,6 @@ begin
   if (Pos < 1) or (Pos > Length(S)) then
   begin
     Pos := Length(S) + 1;
-    Exit($FFFD);
-  end;
-
-  if StringCodePage(S) <> 65001 then
-  begin
-    Inc(Pos);
     Exit($FFFD);
   end;
 
