@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program kernel_low_high;
 
-{ Low(X)/High(X) Б─■ п╪п╣п╤я√ п╪п╟я│п╦п╡я┐. п║п╟п╪п╣ я┌п╟п╨ п╩п╣п╨я│п╣я─ п я√я│я┌п╬я┤п╨п╦ п╬п╠я┘п╬п╢п╦я┌я▄
-  я┌п╟п╠п╩п╦я├я▌ п╢п╦я─п╣п╨я┌п╦п╡: for I := Low(Allowed) to High(Allowed). }
+{ Low(X)/High(X) - меж╕ масиву. Саме так лексер К╕сточки обходить
+  таблицю директив: for I := Low(Allowed) to High(Allowed). }
 
 {$mode objfpc}{$H-}{$J-}
 
@@ -23,7 +23,7 @@ begin
     Code := Code + 10;
   if Low(A) = 0 then
     Code := Code + 20;
-  { п°п╣п╤я√ п╫п╣ п©я─п╦п╠п╦я┌я√ п╢п╬ п╫я┐п╩я▐: п╫п╟ array[2..7] п╪п╟я■ п╠я┐я┌п╦ 7 я√ 2. }
+  { Меж╕ не прибит╕ до нуля: на array[2..7] ма╓ бути 7 ╕ 2. }
   if High(B) = 7 then
     Code := Code + 40;
   if Low(B) = 2 then

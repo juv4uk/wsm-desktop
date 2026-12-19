@@ -2,15 +2,15 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-Цей каталог є коренем Scheme namespace `(wsm …)` для власних Guix-модулів.
+Цей каталог є коренем Scheme namespace `(wsm ...)` для власних Guix-модулів.
 
 - Пакети: `wsm/packages/`.
 - Системні служби й профільні helpers: `wsm/systems/`.
-- «Вишня» (UI-система): `wsm/packages/vyshnia.scm` і `wsm/systems/vyshnia.scm`; `ui/guix/vyshnia-os.scm` лишається обгорткою.
+- "Вишня" (UI-система): `wsm/packages/vyshnia.scm` і `wsm/systems/vyshnia.scm`; `ui/guix/vyshnia-os.scm` лишається обгорткою.
 - Метадані каналу: кореневий `.guix-channel`.
 - Архітектура, trust model, pinning та H170 release scope: [docs/GUIX-CHANNEL.md](../docs/GUIX-CHANNEL.md).
 
-Не копіювати пакети GNU Guix або Nonguix лише для створення локального дубліката. Перевага — upstream package definitions; власний модуль доречний лише для WSM-specific інтеграції або доведеної прогалини.
+Не копіювати пакети GNU Guix або Nonguix лише для створення локального дубліката. Перевага - upstream package definitions; власний модуль доречний лише для WSM-specific інтеграції або доведеної прогалини.
 
 Кожне package definition мусить мати точний source origin, version, hash, build system, inputs та фактичну license metadata. Не додавати proprietary binaries без окремого правового й етичного review.
 
