@@ -3,6 +3,9 @@
 # Перевіряє, що завантажувач зберігає крапки в основі імені файла модуля.
 set -eu
 
+# Вивід Кісточки в KOI8-U, шаблони тут у UTF-8: перевіряємо обидва подання.
+koi8u_both() { cat "$1"; iconv -f koi8-u -t utf-8 < "$1" 2>/dev/null; }
+
 kistochka=${1:?вкажіть шлях до виконуваного файла Кісточки}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
@@ -19,7 +22,7 @@ PASCAL
     echo "FAIL: генератор несподівано прийняв непідтриманий тип у $name.pas"
     exit 1
   fi
-  grep -F "модуль $name" "$work/$name.log" >/dev/null || {
+  koi8u_both "$work/$name.log" | grep -F "модуль $name" >/dev/null || {
     cat "$work/$name.log"
     echo "FAIL: діагностика втратила повну назву $name.pas"
     exit 1
