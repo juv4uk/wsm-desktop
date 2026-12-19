@@ -5061,12 +5061,16 @@ begin
     Fail(ceUnknownName, Variable);
     Exit;
   end;
-  { Лічильник — ціла змінна: у підпрограмі лише локальна, у програмі глобальна. }
+  { Лічильник — ціла змінна. Місце не має значення: глобальна змінна в
+    підпрограмі адресується так само, як у програмі (база в r15, її зберігає
+    кожен виклик), тож `for I := ...` над глобальною `I` у процедурі — те саме,
+    що локальна. Раніше тут стояла заборона «в підпрограмі лише локальна»:
+    вона лишилася від першого кроку кодогенерації, коли глобальні змінні
+    з підпрограм ще не читалися, і тримала самозбір драйвера (WriteAst). }
   if Symbol.IsConst or Symbol.ReadOnly or (Symbol.Place = plReference) or
      (Symbol.Place = plStatic) or
      not IsInteger(Symbol.TypeId) or IsLoopVariable(Symbol.Place,
-       Symbol.Displacement) or ((Current >= 0) and (Symbol.Place = plGlobal)) or
-     (LoopCount >= MaxLoops) then
+       Symbol.Displacement) or (LoopCount >= MaxLoops) then
   begin
     Fail(ceUnsupported, Variable);
     Exit;
