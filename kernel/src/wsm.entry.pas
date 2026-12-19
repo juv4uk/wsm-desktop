@@ -179,7 +179,6 @@ begin
   end;
   { Те, що покаже в╕кно ~Диски~: т╕ сам╕ рядки перегляду, що малю╓ програма. }
   WsmKernelDisksReport;
-  Say('WSM-K1 LOOP=READY'#10);
 
   MovePending := False;
   MoveLogged := 0;
@@ -187,6 +186,7 @@ begin
   MoveY := 0;
   ClockSeen := 0;
   asm sti end;
+  Say('WSM-K1 LOOP=READY'#10);
   while True do
   begin
     { Переривання таймера будить цикл щом╕л╕секунди; годинник чита╓мо раз на секунду. }
