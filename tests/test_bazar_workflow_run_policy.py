@@ -4,13 +4,24 @@
 from pathlib import Path
 import unittest
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "bazar.yml"
 SYSTEM_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
 
 def _text() -> str:
-    return WORKFLOW.read_text(encoding="utf-8")
+    return _wsm_text(WORKFLOW)
 
 
 class BazarJobPolicy(unittest.TestCase):
@@ -68,7 +79,7 @@ class BazarJobPolicy(unittest.TestCase):
                 self.assertEqual(text.count(f'      - "{path}"'), 2)
 
     def test_bazar_is_not_inside_the_system_workflow(self) -> None:
-        system = SYSTEM_WORKFLOW.read_text(encoding="utf-8")
+        system = _wsm_text(SYSTEM_WORKFLOW)
         jobs = system.split("\njobs:\n", 1)[1]
         self.assertNotIn("\n  bazar:\n", jobs)
         # Активну збірку системи новий push не скасовує (#1765).

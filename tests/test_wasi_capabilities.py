@@ -51,6 +51,17 @@ import re
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "tools" / "pascal" / "wasi-capabilities.json"
 SOURCES = ROOT / "tools" / "pascal"
@@ -173,7 +184,7 @@ def configuration_lines(text: str, configuration: str) -> list[tuple[int, str]]:
 
 
 def source_text(module: str) -> str:
-    return (SOURCES / (module.replace("-", "_") + ".pas")).read_text(encoding="utf-8")
+    return _wsm_text((SOURCES / (module.replace("-", "_") + ".pas")))
 
 
 def configured(module: str, configuration: str) -> list[tuple[int, str]]:
@@ -281,7 +292,7 @@ def verdict_follows(verdict: str, imports: set[str], spawns: bool) -> bool:
 
 
 def manifest() -> dict:
-    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+    return json.loads(_wsm_text(MANIFEST))
 
 
 def command_sequence(code: str, pattern: re.Pattern[str]) -> list[tuple[str, str]]:
@@ -363,7 +374,13 @@ def strip_comments(text: str) -> str:
 
 
 def normalised(text: str) -> str:
-    """Statements only: no comments, no blank lines, no trailing blanks."""
+    """Statements only: no comments, no blank lines, no trailing blanks.
+
+    Апострофи-варіанти (ʼ, ’, ') — та сама типографіка, і перекодування в
+    KOI8-U неминуче зводить їх до ASCII, тож порівнюємо вже зведені.
+    """
+    for mark in ("\u02bc", "\u2019", "\u2018"):
+        text = text.replace(mark, "'")
     lines = [line.rstrip() for line in strip_comments(text).splitlines()]
     return "\n".join(line for line in lines if line.strip())
 
@@ -377,7 +394,7 @@ def baseline(module: str) -> str | None:
     would agree with any later edit by construction.
     """
     path = FIXTURES / (module.replace("-", "_") + ".before.pas.txt")
-    return path.read_text(encoding="utf-8") if path.exists() else None
+    return _wsm_text(path) if path.exists() else None
 
 
 # --------------------------------------------------------------------------
@@ -516,7 +533,7 @@ class ManifestTests(unittest.TestCase):
         every `{$ifdef WSM_WASI}` branch is excluded from *both* builds and the
         declaration below describes a configuration nothing produces.
         """
-        text = PASCAL_MAKEFILE.read_text(encoding="utf-8")
+        text = _wsm_text(PASCAL_MAKEFILE)
         flags = [line for line in text.splitlines() if line.startswith("WASIFLAGS")]
         self.assertTrue(flags, "tools/pascal/Makefile declares no WASIFLAGS")
         self.assertIn(f"-d{DEFINE}", flags[0],
@@ -1198,7 +1215,7 @@ class EvidenceTests(unittest.TestCase):
                         path = SOURCES / match.group(1)
                         self.assertTrue(path.exists(), f"{name}: {reference} names no file")
                         number = int(match.group(2))
-                        lines = path.read_text(encoding="utf-8").splitlines()
+                        lines = _wsm_text(path).splitlines()
                         self.assertLessEqual(number, len(lines),
                                              f"{name}: {reference} is past the end of the file")
                         self.assertIn(number, active,
@@ -1853,7 +1870,7 @@ SHAPES = ("options-line", "key-value", "json-document")
 
 
 def contract_text() -> str:
-    return CONTRACT.read_text(encoding="utf-8")
+    return _wsm_text(CONTRACT)
 
 
 def contract_sections() -> dict[str, str]:

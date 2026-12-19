@@ -16,6 +16,17 @@ import re
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 MAKEFILE = ROOT / "Makefile"
 TESTS = ROOT / "tests"
@@ -24,7 +35,7 @@ DISCOVERY = re.compile(r"-m unittest discover -s tests -p 'test_\*\.py'")
 
 
 def check_target_body() -> str:
-    text = MAKEFILE.read_text(encoding="utf-8")
+    text = _wsm_text(MAKEFILE)
     match = re.search(r"^check:.*$", text, re.MULTILINE)
     assert match is not None, "the Makefile has no `check:` target"
     aggregate = match.group(0).split(":", 1)[1].split()

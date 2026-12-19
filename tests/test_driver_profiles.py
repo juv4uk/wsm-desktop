@@ -9,6 +9,17 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "drivers" / "schema" / "profile.schema.json"
 PROFILE_DIR = ROOT / "drivers" / "profiles"
@@ -20,14 +31,14 @@ OWNER_PROFILE = "https://github.com/juv4uk/wsm-os/blob/40ef00079d478d43fa496ec06
 class DriverProfileManifestTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        cls.schema = json.loads(_wsm_text(SCHEMA_PATH))
         Draft202012Validator.check_schema(cls.schema)
         cls.validator = Draft202012Validator(
             cls.schema,
             format_checker=FormatChecker(),
         )
-        cls.free = json.loads((PROFILE_DIR / "h170-free.json").read_text(encoding="utf-8"))
-        cls.compat = json.loads((PROFILE_DIR / "h170-compatibility.json").read_text(encoding="utf-8"))
+        cls.free = json.loads(_wsm_text((PROFILE_DIR / "h170-free.json")))
+        cls.compat = json.loads(_wsm_text((PROFILE_DIR / "h170-compatibility.json")))
 
     def assertValidProfile(self, profile: dict) -> None:
         errors = sorted(
@@ -53,8 +64,8 @@ class DriverProfileManifestTests(unittest.TestCase):
         self.assertEqual(notes["items"]["type"], "string")
 
     def test_free_and_compatibility_profiles_reference_separate_complete_locks(self) -> None:
-        free_lock = (ROOT / "channels.lock.scm").read_text(encoding="utf-8")
-        compatibility_lock = (ROOT / "channels" / "compatibility.lock.scm").read_text(encoding="utf-8")
+        free_lock = _wsm_text((ROOT / "channels.lock.scm"))
+        compatibility_lock = _wsm_text((ROOT / "channels" / "compatibility.lock.scm"))
 
         self.assertEqual(self.free["source"]["channel_lock_file"], "channels.lock.scm")
         self.assertEqual(
@@ -102,7 +113,7 @@ class DriverProfileManifestTests(unittest.TestCase):
         self.assertEqual(self.free["profile_class"], "free")
         self.assertTrue(self.free["enabled_by_default"])
         self.assertFalse(self.free["policy"]["nonfree_components_included"])
-        docs = (ROOT / "docs" / "drivers" / "PROFILES.md").read_text(encoding="utf-8")
+        docs = _wsm_text((ROOT / "docs" / "drivers" / "PROFILES.md"))
         self.assertIn("enabled_by_default: true", docs)
         self.assertIn("не підтверджують Free-сумісність кожного пакета", docs)
         for item in self.free["devices"]:

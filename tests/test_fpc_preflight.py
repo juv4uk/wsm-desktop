@@ -7,6 +7,17 @@ import sys
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_preflight.pas"
 
@@ -23,7 +34,7 @@ from test_wasi_capabilities import (  # noqa: E402
 
 class FpcVerdictTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = _wsm_text(SRC)
 
     def test_incomplete_is_not_a_pass(self) -> None:
         """The one rule the whole check exists to enforce."""
@@ -48,7 +59,7 @@ class FpcVerdictTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.pas = SRC.read_text(encoding="utf-8")
+        self.pas = _wsm_text(SRC)
 
     def test_it_never_writes_or_executes(self) -> None:
         for forbidden in ("Rewrite(", "fpOpen", "ExecuteProcess", "popen", "Shell("):

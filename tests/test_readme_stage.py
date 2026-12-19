@@ -18,6 +18,17 @@ import re
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
 RELEASE_INFO = ROOT / "RELEASE-INFO.json"
@@ -33,8 +44,8 @@ def stage_paragraph(text: str) -> str:
 
 class ReadmeStageTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = README.read_text(encoding="utf-8")
-        self.version = json.loads(RELEASE_INFO.read_text(encoding="utf-8"))["version"]
+        self.text = _wsm_text(README)
+        self.version = json.loads(_wsm_text(RELEASE_INFO))["version"]
 
     def test_stage_names_the_metadata_version(self) -> None:
         self.assertIn(self.version, stage_paragraph(self.text))

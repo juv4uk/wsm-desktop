@@ -7,13 +7,24 @@ import re
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_hwcheck.pas"
 
 
 class SourceTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = SRC.read_text(encoding="utf-8")
+        self.text = _wsm_text(SRC)
 
     def test_it_is_a_program_not_a_unit(self) -> None:
         self.assertRegex(self.text, r"(?m)^program wsm_hwcheck;")
@@ -83,7 +94,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             "guix system",
         )
         for relative in active:
-            text = (ROOT / relative).read_text(encoding="utf-8")
+            text = _wsm_text((ROOT / relative))
             for marker in forbidden:
                 with self.subTest(workflow=relative, marker=marker):
                     self.assertNotIn(marker, text)
@@ -100,14 +111,14 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             ".github/workflows/profile-guard.yml",
         )
         for relative in workflows:
-            text = (ROOT / relative).read_text(encoding="utf-8")
+            text = _wsm_text((ROOT / relative))
             with self.subTest(workflow=relative):
                 self.assertNotIn("actions/setup-python", text)
                 self.assertNotRegex(text, r"(?m)^\s*(?:python(?:3(?:\.\d+)?)?|pypy3?)\b")
                 self.assertNotRegex(text, r"(?m)^\s*(?:awk|gawk|mawk)\b|\|\s*(?:awk|gawk|mawk)\b")
 
     def test_default_make_check_has_no_guix_channel_or_scheme_targets(self) -> None:
-        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        makefile = _wsm_text((ROOT / "Makefile"))
         aggregate = next(line for line in makefile.splitlines() if line.startswith("check:"))
         for legacy in (
             "check-scheme-imports",
@@ -120,7 +131,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
                 self.assertNotIn(legacy, aggregate)
 
     def test_bazar_is_the_dedicated_non_cancellable_package_job(self) -> None:
-        text = (ROOT / ".github" / "workflows" / "bazar.yml").read_text(encoding="utf-8")
+        text = _wsm_text((ROOT / ".github" / "workflows" / "bazar.yml"))
         self.assertIn("name: Bazar", text)
         self.assertIn("Build and test Bazar with FPC 3.2.2", text)
         self.assertIn("cancel-in-progress: false", text)
@@ -129,7 +140,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
         self.assertIn("make -C ui build/packages-selftest", text)
 
     def test_fpc_wasi_job_uses_the_wasip1_upstream_snapshot(self) -> None:
-        text = (ROOT / ".github" / "workflows" / "fpc-wasi-build.yml").read_text(encoding="utf-8")
+        text = _wsm_text((ROOT / ".github" / "workflows" / "fpc-wasi-build.yml"))
         self.assertIn("/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.", text)
         self.assertIn("Build a real wasm32-wasip1 module with FPC", text)
         self.assertIn("ppcrosswasm32", text)
@@ -143,8 +154,8 @@ class FpcUaProjectionTests(unittest.TestCase):
     WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
     def test_ukrainian_projection_is_native_pascal(self) -> None:
-        unit = self.UNIT.read_text(encoding="utf-8")
-        selftest = self.SELFTEST.read_text(encoding="utf-8")
+        unit = _wsm_text(self.UNIT)
+        selftest = _wsm_text(self.SELFTEST)
         self.assertIn("unit wsm_pascal_ua;", unit)
         self.assertIn("Українська проєкція ALGO v2.0", unit)
         self.assertIn("ProjectPascalUA", unit)
@@ -153,8 +164,8 @@ class FpcUaProjectionTests(unittest.TestCase):
         self.assertIn("wsm_pascal_ua_smoke.generated.pas", selftest)
 
     def test_projection_selftest_runs_on_both_fpc_toolchains(self) -> None:
-        makefile = self.MAKEFILE.read_text(encoding="utf-8")
-        workflow = self.WORKFLOW.read_text(encoding="utf-8")
+        makefile = _wsm_text(self.MAKEFILE)
+        workflow = _wsm_text(self.WORKFLOW)
         self.assertIn("wsm-pascal-ua-selftest:", makefile)
         self.assertIn("wsm-pascal-ua-selftest", makefile.split(".PHONY:", 1)[1])
         self.assertIn("wsm-pascal-ua-selftest", workflow)
@@ -173,10 +184,10 @@ class NativeFpcPackageTests(unittest.TestCase):
     MAKEFILE = ROOT / "Makefile"
 
     def setUp(self) -> None:
-        self.lock = self.LOCK.read_text(encoding="utf-8")
-        self.build = self.BUILD_SCRIPT.read_text(encoding="utf-8")
-        self.install = self.INSTALL_SCRIPT.read_text(encoding="utf-8")
-        self.workflow = self.WORKFLOW.read_text(encoding="utf-8")
+        self.lock = _wsm_text(self.LOCK)
+        self.build = _wsm_text(self.BUILD_SCRIPT)
+        self.install = _wsm_text(self.INSTALL_SCRIPT)
+        self.workflow = _wsm_text(self.WORKFLOW)
 
     def test_compiler_source_is_pinned_in_a_native_lock(self) -> None:
         values = dict(
@@ -222,15 +233,15 @@ class NativeFpcPackageTests(unittest.TestCase):
 
     def test_binary_only_and_source_distributed_installs_have_a_behavior_test(self) -> None:
         self.assertTrue(self.INSTALLER_SELFTEST.is_file())
-        test_script = self.INSTALLER_SELFTEST.read_text(encoding="utf-8")
+        test_script = _wsm_text(self.INSTALLER_SELFTEST)
         self.assertIn("binary-only no", test_script)
         self.assertIn("with-source yes", test_script)
         self.assertIn("tampered", test_script)
         self.assertIn("unsupported", test_script)
-        makefile = self.MAKEFILE.read_text(encoding="utf-8")
+        makefile = _wsm_text(self.MAKEFILE)
         target = makefile.split("check-fpc-package:", 1)[1].split("\n\n", 1)[0]
         self.assertIn("bash tests/test_fpc_package_installer.sh", target)
-        workflow = self.BAZAR_WORKFLOW.read_text(encoding="utf-8")
+        workflow = _wsm_text(self.BAZAR_WORKFLOW)
         self.assertIn("Verify FPC package installer manifest contracts", workflow)
         self.assertIn("run: bash tests/test_fpc_package_installer.sh", workflow)
         self.assertEqual(workflow.count('      - "tests/test_fpc_package_installer.sh"'), 2)
@@ -267,7 +278,7 @@ class FpcBackendActionTests(unittest.TestCase):
     ACTION = ROOT / ".github" / "actions" / "fpc" / "action.yml"
 
     def test_composite_action_exports_the_native_compiler_backend(self) -> None:
-        action = self.ACTION.read_text(encoding="utf-8")
+        action = _wsm_text(self.ACTION)
         self.assertIn('echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"', action)
         self.assertIn('PPC_EXEC_PATH="$PPC_EXEC_PATH"', action)
 
@@ -280,12 +291,12 @@ class BazarPackageManagerTests(unittest.TestCase):
     FPC_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
     def setUp(self) -> None:
-        self.text = self.MANAGER.read_text(encoding="utf-8")
+        self.text = _wsm_text(self.MANAGER)
         # Search executable bodies after declarations, not the interface prototypes.
         self.manager_text = self.text.split("implementation", 1)[1]
-        self.cli_text = self.BAZAR.read_text(encoding="utf-8")
-        self.card_text = self.CARD.read_text(encoding="utf-8")
-        self.package_id_text = self.PACKAGE_ID.read_text(encoding="utf-8")
+        self.cli_text = _wsm_text(self.BAZAR)
+        self.card_text = _wsm_text(self.CARD)
+        self.package_id_text = _wsm_text(self.PACKAGE_ID)
 
     def test_remove_accepts_only_a_canonical_package_id(self) -> None:
         # Bazar delegates to the single package-card ID grammar; it must not
@@ -338,16 +349,12 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("Жоден пакет не позначено кандидатом", block)
         self.assertIn("жоден файл не змінено", block.lower())
 
-        fixture = (ROOT / "tools" / "pascal" / "bazar_manager_gc_selftest.pas").read_text(
-            encoding="utf-8"
-        )
+        fixture = _wsm_text((ROOT / "tools" / "pascal" / "bazar_manager_gc_selftest.pas"))
         self.assertIn("BazarManagerGcPreview('', Report, ErrorText)", fixture)
         self.assertIn("fpSymlink(PChar(StoreRoot), PChar(LinkRoot))", fixture)
         self.assertIn("DirectoryExists(StoreRoot)", fixture)
 
-        workflow = (ROOT / ".github" / "workflows" / "bazar.yml").read_text(
-            encoding="utf-8"
-        )
+        workflow = _wsm_text((ROOT / ".github" / "workflows" / "bazar.yml"))
         self.assertIn("make -C tools/pascal bazar-manager-gc-selftest", workflow)
 
     def test_trust_command_uses_the_root_guarded_manager_api(self) -> None:
@@ -365,17 +372,13 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertNotIn("ReadPackageTrustReceiptForDir", trust_command)
 
     def test_trust_receipt_open_is_nofollow_and_descriptor_verified(self) -> None:
-        trust_store = (ROOT / "tools" / "pascal" / "bazar_trust_store.pas").read_text(
-            encoding="utf-8"
-        )
+        trust_store = _wsm_text((ROOT / "tools" / "pascal" / "bazar_trust_store.pas"))
         self.assertIn("O_RDONLY or O_NOFOLLOW or O_NONBLOCK", trust_store)
         self.assertIn("fpFStat(FD, St)", trust_store)
         self.assertIn("fpRead(FD,", trust_store)
         self.assertNotIn("SafeReceiptFile", trust_store)
 
-        fixture = (ROOT / "tools" / "pascal" / "bazar_trust_store_selftest.pas").read_text(
-            encoding="utf-8"
-        )
+        fixture = _wsm_text((ROOT / "tools" / "pascal" / "bazar_trust_store_selftest.pas"))
         self.assertIn("symlink to an otherwise valid receipt", fixture)
         self.assertIn("FIFO receipt is rejected without blocking", fixture)
         self.assertIn("'Signer-Key-SHA256: ' + KeyHash", fixture)
@@ -389,7 +392,7 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("FileExists(Outside + PathDelim + 'keep')", self.cli_text)
 
     def test_bazar_ci_is_separate_from_the_cancellable_system_build(self) -> None:
-        workflow = self.FPC_WORKFLOW.read_text(encoding="utf-8")
+        workflow = _wsm_text(self.FPC_WORKFLOW)
         jobs = workflow.split("jobs:", 1)[1]
         self.assertRegex(jobs, r"(?m)^  build:$")
         self.assertNotRegex(jobs, r"(?m)^  bazar:$")

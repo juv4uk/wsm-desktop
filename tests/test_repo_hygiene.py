@@ -16,6 +16,17 @@ import sys
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(ROOT))
@@ -214,7 +225,7 @@ class DecisionStatusTests(unittest.TestCase):
     def test_only_one_installer_adr_claims_to_be_accepted(self) -> None:
         accepted = []
         for path in sorted((ROOT / "docs" / "decisions").glob("*.md")):
-            text = path.read_text(encoding="utf-8")
+            text = _wsm_text(path)
             if "instal" not in text.lower()[:400]:
                 continue
             head = text[:600].lower()
@@ -226,7 +237,7 @@ class DecisionStatusTests(unittest.TestCase):
         )
 
     def test_adr_0008_is_archived_and_not_an_active_frontend(self) -> None:
-        text = (ROOT / "docs" / "decisions" / "0008-calamares-backend-module.md").read_text(encoding="utf-8")
+        text = _wsm_text((ROOT / "docs" / "decisions" / "0008-calamares-backend-module.md"))
         self.assertIn("superseded", text.lower())
         self.assertIn("ADR 0017", text)
         self.assertIn("FPC", text)
@@ -238,7 +249,7 @@ class VersionedArtifactTests(unittest.TestCase):
         self.assertTrue(schemas, "no schemas found")
         for path in schemas:
             with self.subTest(schema=path.name):
-                document = json.loads(path.read_text(encoding="utf-8"))
+                document = json.loads(_wsm_text(path))
                 properties = document.get("properties", {})
                 pinned = any(
                     "const" in properties.get(field, {})
@@ -250,7 +261,7 @@ class VersionedArtifactTests(unittest.TestCase):
                 )
 
     def test_native_hardware_report_publishes_its_declared_schema_scope(self) -> None:
-        source = (ROOT / "tools" / "pascal" / "wsm_hwcheck.pas").read_text(encoding="utf-8")
+        source = _wsm_text((ROOT / "tools" / "pascal" / "wsm_hwcheck.pas"))
         self.assertIn("SchemaVersion = '1.0.0'", source)
         self.assertIn('"functional_tests":[]', source)
         self.assertIn('"scope":"unprivileged-read-only"', source)

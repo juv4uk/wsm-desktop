@@ -9,6 +9,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -205,7 +216,7 @@ class CompareTests(unittest.TestCase):
 
     def test_every_per_module_make_target_demands_exact_imports(self) -> None:
         """A module-specific declaration is an exact set, not a superset."""
-        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        makefile = _wsm_text((ROOT / "tools" / "pascal" / "Makefile"))
         partition = makefile.split("wasi-imports:", 1)[1].split("wasi-imports-profile:", 1)[0]
         profile = makefile.split("wasi-imports-profile:", 1)[1].split("wasi-imports-preflight:", 1)[0]
         preflight = makefile.split("wasi-imports-preflight:", 1)[1].split("wasi-imports-install:", 1)[0]
@@ -227,12 +238,12 @@ class CompareTests(unittest.TestCase):
         only one that fails when a module keeps one of them. A collector set that
         nobody compares with a built module would be a comment.
         """
-        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        makefile = _wsm_text((ROOT / "tools" / "pascal" / "Makefile"))
         self.assertIn("wasi-imports-preflight: wsm-preflight.wasm", makefile)
         self.assertIn("wasi-imports-preflight", makefile.split("wasi-imports-all:", 1)[1].splitlines()[0],
                       "the preflight declaration is not part of wasi-imports-all")
 
-        declared = declared_imports(json.loads(MANIFEST.read_text(encoding="utf-8")),
+        declared = declared_imports(json.loads(_wsm_text(MANIFEST)),
                                     "wsm-preflight")
         self.assertEqual(declared, {
             "wasi_snapshot_preview1.fd_read",
@@ -255,14 +266,14 @@ class CompareTests(unittest.TestCase):
         no use for, and an exact comparison is the only one that fails when a
         module keeps one of them.
         """
-        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        makefile = _wsm_text((ROOT / "tools" / "pascal" / "Makefile"))
         self.assertIn("wasi-imports-install: wsm-install.wasm", makefile)
         self.assertIn("wasi-imports-install",
                       makefile.split("wasi-imports-all:", 1)[1].splitlines()[0] +
                       makefile.split("wasi-imports-all:", 1)[1].splitlines()[1],
                       "the install declaration is not part of wasi-imports-all")
 
-        declared = declared_imports(json.loads(MANIFEST.read_text(encoding="utf-8")),
+        declared = declared_imports(json.loads(_wsm_text(MANIFEST)),
                                     "wsm-install")
         self.assertEqual(declared, {
             "wasi_snapshot_preview1.fd_read",
@@ -276,7 +287,7 @@ class CompareTests(unittest.TestCase):
             self.assertNotIn(prohibited, declared)
 
     def test_scheduled_workflow_demands_exact_imports_for_both_modules(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "fpc-wasi-build.yml").read_text(encoding="utf-8")
+        workflow = _wsm_text((ROOT / ".github" / "workflows" / "fpc-wasi-build.yml"))
         check = workflow.split("- name: Check the modules", 1)[1].split("- name: Run a byte-exact witness", 1)[0]
         self.assertIn("--exact", check)
         self.assertIn("check_imports wsm_partition wsm-partition", check)
@@ -285,7 +296,7 @@ class CompareTests(unittest.TestCase):
 
 class ManifestTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        self.manifest = json.loads(_wsm_text(MANIFEST))
 
     def test_a_file_reading_module_gets_the_file_imports(self) -> None:
         declared = declared_imports(self.manifest, "wsm-hwcheck")

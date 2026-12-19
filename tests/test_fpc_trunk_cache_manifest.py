@@ -11,6 +11,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
+
+def _wsm_text(path):
+    """Читає текст так, як він лежить у дереві: JSON і YAML - UTF-8 (їхні
+    специфікації іншого не знають), решта джерел - KOI8-U або UTF-8."""
+    path = __import__("pathlib").Path(path)
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("koi8-u")
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -176,7 +187,7 @@ class FpcTrunkCacheManifestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "manifest.json"
             _write_json(output, payload, force=False)
-            parsed = json.loads(output.read_text(encoding="utf-8"))
+            parsed = json.loads(_wsm_text(output))
             self.assertFalse(parsed["publication_authorized"])
             self.assertEqual(parsed["schema"], "wsm-fpc-trunk-cache-root/1")
             with self.assertRaisesRegex(CaptureError, "already exists"):
