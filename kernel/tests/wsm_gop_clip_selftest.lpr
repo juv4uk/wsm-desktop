@@ -43,8 +43,8 @@ begin
   { 2. В╕д'╓мн╕ значення п╕дн╕маються до нуля. }
   S := Surface(100, 50);
   WsmGopSurfaceSetClip(S, -20, -7, 60, 30);
-  Check(S.ClipLeft = 0, #$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$CC#$A6#$D7#$C9#$CA' '#$2D#$3E' 0');
-  Check(S.ClipTop = 0, #$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$D7#$C5#$D2#$C8#$CE#$A6#$CA' '#$2D#$3E' 0');
+  Check(S.ClipLeft = 0, #$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$CC#$A6#$D7#$C9#$CA' '#$2D#$3E' 0');
+  Check(S.ClipTop = 0, #$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$D7#$C5#$D2#$C8#$CE#$A6#$CA' '#$2D#$3E' 0');
 
   { 3. Завелик╕ значення обр╕заються до розм╕ру поверхн╕. }
   S := Surface(100, 50);

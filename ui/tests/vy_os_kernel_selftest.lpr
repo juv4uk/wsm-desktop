@@ -101,7 +101,7 @@ begin
 
   { 5. StrToIntDef. }
   Check(ImplStrToIntDef('42', -1) = 42, 'StrToIntDef '#$C4#$C5#$D3#$D1#$D4#$CB#$CF#$D7#$C5);
-  Check(ImplStrToIntDef('-7', 0) = -7, 'StrToIntDef '#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C5);
+  Check(ImplStrToIntDef('-7', 0) = -7, 'StrToIntDef '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C5);
   Check(ImplStrToIntDef('$FF', 0) = 255, 'StrToIntDef $FF');
   Check(ImplStrToIntDef('0x10', 0) = 16, 'StrToIntDef 0x10');
   Check(ImplStrToIntDef(#$D3#$CD#$A6#$D4#$D4#$D1, 99) = 99, 'StrToIntDef '#$D3#$CD#$A6#$D4#$D4#$D1' '#$C4#$C1#$A4' Def');

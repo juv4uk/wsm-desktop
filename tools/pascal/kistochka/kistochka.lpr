@@ -211,8 +211,8 @@ begin
   case Code of
     ceNotProgram: Result := #$C3#$C5' '#$CE#$C5' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1': '#$CB#$CF#$C4' '#$D3#$D4#$D7#$CF#$D2#$C0#$A4#$D4#$D8#$D3#$D1' '#$CC#$C9#$DB#$C5' '#$C4#$CC#$D1' program';
     ceUnsupported: Result := #$C3#$D1' '#$CB#$CF#$CE#$D3#$D4#$D2#$D5#$CB#$C3#$A6#$D1' '#$D0#$CF#$CB#$C9' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$A4#$D4#$D8#$D3#$D1' '#$C7#$C5#$CE#$C5#$D2#$C1#$D4#$CF#$D2#$CF#$CD' '#$CB#$CF#$C4#$D5;
-    ceUnknownName: Result := #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C5' '#$A6#$CD''''''#$D1;
-    ceDuplicateName: Result := #$A6#$CD''''''#$D1' '#$D7#$D6#$C5' '#$CF#$C7#$CF#$CC#$CF#$DB#$C5#$CE#$CF;
+    ceUnknownName: Result := #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C5' '#$A6#$CD''''#$D1;
+    ceDuplicateName: Result := #$A6#$CD''''#$D1' '#$D7#$D6#$C5' '#$CF#$C7#$CF#$CC#$CF#$DB#$C5#$CE#$CF;
     ceTypeMismatch: Result := #$D4#$C9#$D0#$C9' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$C0#$D4#$D8#$D3#$D1;
     ceNumberRange: Result := #$DE#$C9#$D3#$CC#$CF' '#$D0#$CF#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9' '#$D4#$C9#$D0#$D5;
     ceTooLarge: Result := #$CE#$C1#$C4#$D4#$CF' '#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$DA#$D2#$C1#$DA#$CF#$CB' ('#$CB#$C1#$C4#$D2', '#$CD#$C1#$D3#$C9#$D7' '#$C1#$C2#$CF' '#$CF#$C2#$D2#$C1#$DA')';
@@ -612,7 +612,7 @@ begin
         Stop('kistochka: '#$D7#$CB#$CC#$C0#$DE#$C5#$CE#$CE#$D1' '#$D7#$CB#$CC#$C1#$C4#$C5#$CE#$C5' '#$C7#$CC#$C9#$C2#$DB#$C5' '#$DA#$C1' '#$CD#$C5#$D6#$D5' 4', 2);
       { Name - ShortString: в╕дхиля╓мо довший шлях до першого запису в нього. }
       if (NameLen <= 0) or (NameLen > 255) then
-        Stop('kistochka: '#$A6#$CD''''''#$D1' '#$D7#$CB#$CC#$C0#$DE#$C5#$CE#$CE#$D1' '#$C4#$CF#$D7#$DB#$C5' '#$DA#$C1' 255 '#$C2#$C1#$CA#$D4#$A6#$D7, 2);
+        Stop('kistochka: '#$A6#$CD''''#$D1' '#$D7#$CB#$CC#$C0#$DE#$C5#$CE#$CE#$D1' '#$C4#$CF#$D7#$DB#$C5' '#$DA#$C1' 255 '#$C2#$C1#$CA#$D4#$A6#$D7, 2);
       Name := '';
       K := 0;
       while K < NameLen do
@@ -731,7 +731,7 @@ begin
       крапка в ╕мен╕ не робить його ╕ншим. Межа на довжину лиша╓ться, бо
       Name - ShortString. }
     if NameLength > 60 then
-      Stop('kistochka: '#$DA#$C1#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''''#$D1' '#$CD#$CF#$C4#$D5#$CC#$D1' '#$D5' uses', 1);
+      Stop('kistochka: '#$DA#$C1#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1' '#$CD#$CF#$C4#$D5#$CC#$D1' '#$D5' uses', 1);
     SetLength(Name, NameLength);
     Move(Module.Source[NameOffset], Name[1], NameLength);
     Known := False;

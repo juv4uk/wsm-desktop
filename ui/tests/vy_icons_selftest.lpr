@@ -74,7 +74,7 @@ end;
 procedure TestStyleSelection;
 begin
   Check(IconStyleApply(0), #$D3#$D4#$C9#$CC#$D8' 0 '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1);
-  Check(not IconStyleApply(-1), #$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$D3#$D4#$C9#$CC#$D8' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
+  Check(not IconStyleApply(-1), #$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$D3#$D4#$C9#$CC#$D8' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
   Check(not IconStyleApply(IconStyleCount), #$D3#$D4#$C9#$CC#$D8' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
 
   { Невдалий виб╕р не повинен зм╕нити чинний стиль. }
@@ -118,7 +118,7 @@ begin
 
     if Expected then
       Check(Different > 0,
-        #$C4#$C9#$DA#$C5#$D2#$C9#$CE#$C7' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$CC#$C9#$DB#$C5' '#$CF#$C2''''''#$A4#$CD#$CE#$D5' '#$C6#$CF#$D2#$CD#$D5': ' + ExpectedNames[I])
+        #$C4#$C9#$DA#$C5#$D2#$C9#$CE#$C7' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$CC#$C9#$DB#$C5' '#$CF#$C2''''#$A4#$CD#$CE#$D5' '#$C6#$CF#$D2#$CD#$D5': ' + ExpectedNames[I])
     else
       Check(Different = 0,
         #$D0#$CC#$C1#$D3#$CB#$C1' '#$D0#$A6#$CB#$D4#$CF#$C7#$D2#$C1#$CD#$C1' '#$CE#$C5#$DA#$CD#$A6#$CE#$CE#$C1' '#$CD#$A6#$D6' '#$D3#$D4#$C9#$CC#$D1#$CD#$C9': ' + ExpectedNames[I]);

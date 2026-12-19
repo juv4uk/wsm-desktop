@@ -356,9 +356,9 @@ begin
   for I := 0 to High(Listing) do
     Paths := Paths + Listing[I].Path + '|';
   Check(#$A4' EFI/BOOT/BOOTX64.EFI', Pos('|EFI/BOOT/BOOTX64.EFI|', Paths) > 0);
-  Check(#$A4' '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''''#$D1' kernel-x86_64', Pos('|kernel-x86_64|', Paths) > 0);
+  Check(#$A4' '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1' kernel-x86_64', Pos('|kernel-x86_64|', Paths) > 0);
   Check(#$A4' kernel-x86_65', Pos('|kernel-x86_65|', Paths) > 0);
-  Check(#$A4' '#$A6#$CD''''''#$D1' '#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$CF#$CD, Pos('|docs/Read Me.txt|', Paths) > 0);
+  Check(#$A4' '#$A6#$CD''''#$D1' '#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$CF#$CD, Pos('|docs/Read Me.txt|', Paths) > 0);
   Check(#$A4' '#$CE#$C9#$D6#$CE#$A6#$CA' '#$D2#$C5#$C7#$A6#$D3#$D4#$D2' '#$DA' '#$CB#$D2#$C1#$D0#$CB#$C1#$CD#$C9, Pos('|EFI/boot2/lower.case.file|', Paths) > 0);
   Check(#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$C6#$C1#$CA#$CC, Pos('|EMPTY.DAT|', Paths) > 0);
   Check(#$A4' '#$D4#$C5#$CB#$C9' EFI, BOOT, docs', (Pos('|EFI|', Paths) > 0) and (Pos('|EFI/BOOT|', Paths) > 0) and

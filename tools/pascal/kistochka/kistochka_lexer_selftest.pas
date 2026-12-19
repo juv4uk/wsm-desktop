@@ -172,7 +172,7 @@ begin
   { Вимкнен╕ перев╕рки - no-op, ╕дентиф╕катор за ними чита╓ться дал╕. }
   LexerInit(L, QuietChecksSource, 11);
   Token := LexerNext(L);
-  Check('{$Q-}{$R-} '#$C7#$C1#$D3#$D1#$D4#$D8#$D3#$D1', '#$A6#$CD''''''#$D1' '#$C4#$C1#$CC#$A6' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1,
+  Check('{$Q-}{$R-} '#$C7#$C1#$D3#$D1#$D4#$D8#$D3#$D1', '#$A6#$CD''''#$D1' '#$C4#$C1#$CC#$A6' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1,
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 10) and (Token.Length = 1));
 
@@ -197,7 +197,7 @@ var
 begin
   LexerInit(L, Koi8UIdentSource, 5);
   Token := LexerNext(L);
-  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' KOI8-U '#$D7' '#$A6#$CD#$C5#$CE#$A6': '#$C3#$A6#$CC#$C5' '#$A6#$CD''''''#$D1' '#$CF#$C4#$CE#$C9#$CD' '#$D4#$CF#$CB#$C5#$CE#$CF#$CD,
+  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' KOI8-U '#$D7' '#$A6#$CD#$C5#$CE#$A6': '#$C3#$A6#$CC#$C5' '#$A6#$CD''''#$D1' '#$CF#$C4#$CE#$C9#$CD' '#$D4#$CF#$CB#$C5#$CE#$CF#$CD,
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 0) and (Token.Length = 5));
 
@@ -209,12 +209,12 @@ begin
 
   LexerInit(L, Koi8UPseudoSource, 1);
   Token := LexerNext(L);
-  Check(#$D0#$D3#$C5#$D7#$C4#$CF#$C7#$D2#$C1#$C6#$A6#$CB#$C1' KOI8-U ($80) '#$CE#$C5' '#$D0#$CF#$DE#$C9#$CE#$C1#$A4' '#$A6#$CD''''''#$D1,
+  Check(#$D0#$D3#$C5#$D7#$C4#$CF#$C7#$D2#$C1#$C6#$A6#$CB#$C1' KOI8-U ($80) '#$CE#$C5' '#$D0#$CF#$DE#$C9#$CE#$C1#$A4' '#$A6#$CD''''#$D1,
     (Token.Kind = tkInvalid) and (L.Error = leUnexpectedCharacter));
 
   LexerInit(L, Koi8UCodePageSource, 18);
   Token := LexerNext(L);
-  Check('{$codepage KOI8U} '#$C7#$C1#$D3#$C9#$D4#$D8#$D3#$D1', '#$A6#$CD''''''#$D1' '#$C4#$C1#$CC#$A6' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1,
+  Check('{$codepage KOI8U} '#$C7#$C1#$D3#$C9#$D4#$D8#$D3#$D1', '#$A6#$CD''''#$D1' '#$C4#$C1#$CC#$A6' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1,
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 17) and (Token.Length = 1));
 end;

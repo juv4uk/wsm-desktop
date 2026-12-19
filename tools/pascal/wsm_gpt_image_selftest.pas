@@ -188,8 +188,8 @@ begin
   Check('.partial '#$D0#$D2#$C9#$C2#$D2#$C1#$CE#$CF, not FileExists(Good + '.partial'));
   Check(#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1' '#$DE#$C9#$D3#$D4#$CF#$C7#$CF' '#$CF#$C2#$D2#$C1#$DA#$D5, GptVerifyImage(Good, S, Err));
   Check(#$D5' '#$D0#$A6#$C4#$D3#$D5#$CD#$CB#$D5' 2 '#$D2#$CF#$DA#$C4#$A6#$CC#$C9, Length(S.Entries) = 2);
-  Check(#$D0#$A6#$C4#$D3#$D5#$CD#$CF#$CB': '#$A6#$CD''''''#$D1' ESP', S.Entries[0].Name = 'wsm-esp');
-  Check(#$D0#$A6#$C4#$D3#$D5#$CD#$CF#$CB': '#$A6#$CD''''''#$D1' bazar', S.Entries[1].Name = 'wsm-bazar');
+  Check(#$D0#$A6#$C4#$D3#$D5#$CD#$CF#$CB': '#$A6#$CD''''#$D1' ESP', S.Entries[0].Name = 'wsm-esp');
+  Check(#$D0#$A6#$C4#$D3#$D5#$CD#$CF#$CB': '#$A6#$CD''''#$D1' bazar', S.Entries[1].Name = 'wsm-bazar');
   Check(#$D0#$A6#$C4#$D3#$D5#$CD#$CF#$CB': '#$D4#$C9#$D0' bazar', S.Entries[1].TypeGuid = GuidLinuxData);
   Check(#$D0#$A6#$C4#$D3#$D5#$CD#$CF#$CB': GUID '#$C4#$C9#$D3#$CB#$C1' '#$DA' seed', S.DiskGuid = GptDerivedGuid('seed-1', 'disk'));
   Check(#$D0#$A6#$C4#$D3#$D5#$CD#$CF#$CB': '#$D3#$C5#$CB#$D4#$CF#$D2#$C9, S.TotalSectors = QWord(TotalSec));
@@ -263,11 +263,11 @@ begin
   Check(#$DA#$C1#$D0#$C9#$D3#$C9': '#$CE#$C5'-hex '#$D5' GUID', not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1] := Entries[1];
   Bad[1].Name := '';
-  Check(#$DA#$C1#$D0#$C9#$D3#$C9': '#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$A6#$CD''''''#$D1, not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check(#$DA#$C1#$D0#$C9#$D3#$C9': '#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$A6#$CD''''#$D1, not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1].Name := StringOfChar('x', 37);
-  Check(#$DA#$C1#$D0#$C9#$D3#$C9': '#$DA#$C1#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''''#$D1, not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check(#$DA#$C1#$D0#$C9#$D3#$C9': '#$DA#$C1#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1, not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1].Name := #$CE#$CF#$D4#$C1;
-  Check(#$DA#$C1#$D0#$C9#$D3#$C9': '#$CE#$C5'-ASCII '#$A6#$CD''''''#$D1, not GptValidateEntries(QWord(TotalSec), Bad, Err));
+  Check(#$DA#$C1#$D0#$C9#$D3#$C9': '#$CE#$C5'-ASCII '#$A6#$CD''''#$D1, not GptValidateEntries(QWord(TotalSec), Bad, Err));
   Bad[1].Name := 'a' + #9 + 'b';
   Check(#$DA#$C1#$D0#$C9#$D3#$C9': '#$CB#$C5#$D2#$A6#$D7#$CE#$C9#$CA' '#$D3#$C9#$CD#$D7#$CF#$CC' '#$D7' '#$A6#$CD#$C5#$CE#$A6, not GptValidateEntries(QWord(TotalSec), Bad, Err));
   SetLength(Bad, 0);

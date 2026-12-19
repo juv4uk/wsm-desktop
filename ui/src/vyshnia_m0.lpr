@@ -103,7 +103,7 @@ begin
   Check(#$C2#$A6#$D4#$C9'-'#$DA#$C1#$D0#$CF#$D7#$CE#$C0#$D7#$C1#$DE#$A6' '#$D2#$D1#$C4#$CB#$C1' '#$CC#$C9#$DB#$C1#$C0#$D4#$D8#$D3#$D1' '#$CE#$D5#$CC#$D1#$CD#$C9, Padding);
   FillRect(F, 5, 5, 5, 5, PatBlack);
   FillRect(F, 3, 3, 2, 2, PatBlack);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$A6' '#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$D0#$D2#$D1#$CD#$CF#$CB#$D5#$D4#$CE#$C9#$CB' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$CD#$A6#$CE#$D1#$C0#$D4#$D8, CountBlack(F) = 40);
+  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$A6' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$D0#$D2#$D1#$CD#$CF#$CB#$D5#$D4#$CE#$C9#$CB' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$CD#$A6#$CE#$D1#$C0#$D4#$D8, CountBlack(F) = 40);
   FrameInit(F, 0, 0);
   FillRect(F, 0, 0, 10, 10, PatBlack);
   Check(#$CB#$C1#$C4#$D2' 0x0 '#$CE#$C5' '#$D0#$C1#$C4#$C1#$A4, Length(F.Bits) = 0);
@@ -112,7 +112,7 @@ begin
   Check(#$D3#$A6#$D2#$C5' 50% = '#$D2#$A6#$D7#$CE#$CF' '#$D0#$CF#$CC#$CF#$D7#$C9#$CE#$C1' '#$D0#$A6#$CB#$D3#$C5#$CC#$A6#$D7, CountBlack(F) = 128);
   FrameInit(F, 16, 16);
   FillRect(F, 3, 0, 11, 8, PatGray50);
-  Check(#$D7#$A6#$DA#$C5#$D2#$D5#$CE#$CF#$CB' '#$D0#$D2#$C9#$D7''''''#$D1#$DA#$C1#$CE#$C9#$CA' '#$C4#$CF' '#$C7#$CC#$CF#$C2#$C1#$CC#$D8#$CE#$C9#$C8' '#$CB#$CF#$CF#$D2#$C4#$C9#$CE#$C1#$D4, FrameGet(F, 3, 0) = FrameGet(F, 11, 8));
+  Check(#$D7#$A6#$DA#$C5#$D2#$D5#$CE#$CF#$CB' '#$D0#$D2#$C9#$D7''''#$D1#$DA#$C1#$CE#$C9#$CA' '#$C4#$CF' '#$C7#$CC#$CF#$C2#$C1#$CC#$D8#$CE#$C9#$C8' '#$CB#$CF#$CF#$D2#$C4#$C9#$CE#$C1#$D4, FrameGet(F, 3, 0) = FrameGet(F, 11, 8));
   { фреймбуфер: 32 б╕ти XRGB }
   Info.Width := 240; Info.Height := 170; Info.Bpp := 32; Info.Stride := 240 * 4;
   Info.RedOff := 16; Info.RedLen := 8; Info.GreenOff := 8; Info.GreenLen := 8;
@@ -134,7 +134,7 @@ begin
   Check(#$CD#$C1#$D3#$DB#$D4#$C1#$C2' 4x '#$C3#$C5#$CE#$D4#$D2#$D5#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$DA#$D3#$D5#$D7#$D5, (Sc = 4) and (Ox = 0) and (Oy = 0));
   FrameSet(F, 0, 0, True);
   SetLength(Buf, Info.Stride * Info.Height);
-  Check(#$CD#$C1#$CC#$C0#$D7#$C1#$CE#$CE#$D1' '#$D7' '#$D0#$C1#$CD''''''#$D1#$D4#$D8, RenderToBuffer(Info, F, @Buf[0]));
+  Check(#$CD#$C1#$CC#$C0#$D7#$C1#$CE#$CE#$D1' '#$D7' '#$D0#$C1#$CD''''#$D1#$D4#$D8, RenderToBuffer(Info, F, @Buf[0]));
   Check(#$DE#$CF#$D2#$CE#$C9#$CA' '#$D0#$A6#$CB#$D3#$C5#$CC#$D8' '#$CB#$C1#$C4#$D2#$D5' = '#$CB#$CF#$CC#$A6#$D2' '#$A6#$CE#$CB#$D5' '#$D7' '#$D5#$D3#$A6#$C8' 4x4', (Buf[0] = InkB) and (Buf[3 * Info.Stride + 12] = InkB));
   Check(#$CE#$C1#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$D0#$A6#$CB#$D3#$C5#$CC#$D8' = '#$CB#$CF#$CC#$A6#$D2' '#$D0#$C1#$D0#$C5#$D2#$D5, Buf[16] = PaperB);
 end;
@@ -191,7 +191,7 @@ begin
   SetLength(R, 0);
   RgnAddRect(R, MakeRect(0, 0, 10, 10));
   RgnAddRect(R, MakeRect(5, 5, 15, 15));
-  Check(#$CF#$C2''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$C4#$D5#$C2#$CC#$C0#$A4' '#$D0#$A6#$CB#$D3#$C5#$CC#$A6, RgnArea(R) = 100 + 100 - 25);
+  Check(#$CF#$C2''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$C4#$D5#$C2#$CC#$C0#$A4' '#$D0#$A6#$CB#$D3#$C5#$CC#$A6, RgnArea(R) = 100 + 100 - 25);
   RgnSubtractRect(R, MakeRect(0, 0, 100, 7));
   Check(#$D7#$A6#$C4#$CE#$A6#$CD#$C1#$CE#$CE#$D1' '#$DA#$CD#$C5#$CE#$DB#$D5#$A4' '#$D0#$CC#$CF#$DD#$D5, RgnArea(R) = 95);
   RgnIntersectRect(R, MakeRect(0, 0, 8, 8));
@@ -273,7 +273,7 @@ begin
   Check('alt+f4 '#$D2#$CF#$DA#$C2#$C9#$D2#$C1#$A4#$D4#$D8#$D3#$D1, ParseBinding('alt+f4', Key, Mods) and (Key = kF1 + 3) and (Mods = modAlt));
   Check('super+up '#$D2#$CF#$DA#$C2#$C9#$D2#$C1#$A4#$D4#$D8#$D3#$D1, ParseBinding('super+up', Key, Mods) and (Key = kUp) and (Mods = modSuper));
   Check(#$D0#$CF#$D2#$D1#$C4#$CF#$CB' '#$CD#$CF#$C4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$A6#$D7' '#$C4#$CF#$D7#$A6#$CC#$D8#$CE#$C9#$CA, ParseBinding('Shift+Ctrl+F10', Key, Mods) and (Key = kF1 + 9) and (Mods = modCtrl or modShift));
-  Check(#$D4#$C5#$CB#$D3#$D4' '#$D0#$D2#$C9#$D7''''''#$D1#$DA#$CB#$C9' '#$CB#$C1#$CE#$CF#$CE#$A6#$DE#$CE#$C9#$CA, BindingText(Key, Mods) = 'ctrl+shift+f10');
+  Check(#$D4#$C5#$CB#$D3#$D4' '#$D0#$D2#$C9#$D7''''#$D1#$DA#$CB#$C9' '#$CB#$C1#$CE#$CF#$CE#$A6#$DE#$CE#$C9#$CA, BindingText(Key, Mods) = 'ctrl+shift+f10');
   Check(#$D0#$CF#$D2#$CF#$D6#$CE#$D1' '#$CA' '#$C8#$C9#$C2#$CE#$C1' '#$CB#$CC#$C1#$D7#$A6#$DB#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$C0#$D4#$D8#$D3#$D1,
         (not ParseBinding('', Key, Mods)) and (not ParseBinding('ctrl+', Key, Mods)) and
         (not ParseBinding('ctrl+ctrl+w', Key, Mods)) and (not ParseBinding('foo+w', Key, Mods)) and
@@ -1538,7 +1538,7 @@ begin
   Check(#$C7#$C1#$CC#$C1#$CB#$D4#$C9#$CB#$C1': '#$C3#$C5#$CE#$D4#$D2' '#$D1#$D3#$CB#$D2#$C1#$D7#$A6#$DB#$C9#$CA' '#$DA#$C1' '#$C4#$C9#$D3#$CB', '#$C4#$C9#$D3#$CB' '#$DA#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$C5#$DE#$D5,
         (GalaxyLum(0, 0) > GalaxyLum(12, 0)) and (GalaxyLum(12, 0) > GalaxyLum(80, 80)));
   Check(#$C7#$C1#$CC#$C1#$CB#$D4#$C9#$CB#$C1': '#$DA#$C1' '#$CB#$D2#$C1#$A4#$CD' '#$C4#$C9#$D3#$CB#$C1' ('#$C2#$CC#$C9#$DA#$D8#$CB#$CF' 15,5 '#$CB#$D0#$CB') '#$CD#$C1#$CA#$D6#$C5' '#$D4#$C5#$CD#$CE#$CF, GalaxyLum(24, 0) < 0.05);
-  Check(#$C7#$C1#$CC#$C1#$CB#$D4#$C9#$CB#$C1': '#$D1#$D3#$CB#$D2#$C1#$D7#$A6#$D3#$D4#$D8' '#$CF#$C2#$CD#$C5#$D6#$C5#$CE#$C1' '#$CA' '#$CE#$C5#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C1,
+  Check(#$C7#$C1#$CC#$C1#$CB#$D4#$C9#$CB#$C1': '#$D1#$D3#$CB#$D2#$C1#$D7#$A6#$D3#$D4#$D8' '#$CF#$C2#$CD#$C5#$D6#$C5#$CE#$C1' '#$CA' '#$CE#$C5#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1,
         (GalaxyLum(0, 0) <= 1.6 + 1E-9) and (GalaxyLum(100, -100) >= 0));
   Check(#$C7#$C1#$CC#$C1#$CB#$D4#$C9#$CB#$C1': '#$CB#$D2#$C1#$CA' '#$C4#$C9#$D3#$CB#$C1' '#$CC#$C5#$D6#$C9#$D4#$D8' '#$CE#$C1' '#$CD#$C5#$D6#$A6' '#$D3#$D4#$CF#$CC#$D5' (15,5 '#$CB#$D0#$CB' '#$C3#$C5' 10^9 '#$D0#$A6#$CB#$D3#$C5#$CC#$A6#$D7')',
         Abs(15.5 * PxPerKpc - 1000000000) < 1000);
@@ -1828,10 +1828,10 @@ begin
   for I := 1 to FtRing + 10 do
     FtRecord(100);
   FtRecord(5000);
-  Check(#$CB#$C1#$C4#$D2': '#$D0#$C1#$CD''''''#$D1#$D4#$C1#$A4#$CD#$CF' '#$CC#$C9#$DB#$C5' '#$CF#$D3#$D4#$C1#$CE#$CE#$A6' FtRing '#$CB#$C1#$C4#$D2#$A6#$D7', '#$C1' '#$D7#$D3#$D8#$CF#$C7#$CF' '#$D2#$C1#$C8#$D5#$A4#$CD#$CF' '#$D7#$D3#$A6,
+  Check(#$CB#$C1#$C4#$D2': '#$D0#$C1#$CD''''#$D1#$D4#$C1#$A4#$CD#$CF' '#$CC#$C9#$DB#$C5' '#$CF#$D3#$D4#$C1#$CE#$CE#$A6' FtRing '#$CB#$C1#$C4#$D2#$A6#$D7', '#$C1' '#$D7#$D3#$D8#$CF#$C7#$CF' '#$D2#$C1#$C8#$D5#$A4#$CD#$CF' '#$D7#$D3#$A6,
         (FtCount = FtRing) and (FtTotal = FtRing + 11) and (FtMax = 5000) and (FtLast = 5000));
   FtRecord(-7);
-  Check(#$CB#$C1#$C4#$D2': '#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$DE#$C1#$D3' ('#$DA#$C2#$A6#$CA' '#$C7#$CF#$C4#$C9#$CE#$CE#$C9#$CB#$C1') '#$D2#$C1#$C8#$D5#$A4#$D4#$D8#$D3#$D1' '#$CE#$D5#$CC#$C5#$CD, FtLast = 0);
+  Check(#$CB#$C1#$C4#$D2': '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$DE#$C1#$D3' ('#$DA#$C2#$A6#$CA' '#$C7#$CF#$C4#$C9#$CE#$CE#$C9#$CB#$C1') '#$D2#$C1#$C8#$D5#$A4#$D4#$D8#$D3#$D1' '#$CE#$D5#$CC#$C5#$CD, FtLast = 0);
   T0 := FtNowUs; T1 := FtNowUs;
   Check(#$CB#$C1#$C4#$D2': '#$C7#$CF#$C4#$C9#$CE#$CE#$C9#$CB' '#$CE#$C5' '#$CA#$C4#$C5' '#$CE#$C1#$DA#$C1#$C4, T1 >= T0);
   Check(#$CB#$C1#$C4#$D2': '#$CD#$A6#$CB#$D2#$CF#$D3#$C5#$CB#$D5#$CE#$C4#$C9' '#$D1#$CB' '#$22'2,3 '#$CD#$D3#$22, (FtMs(2345) = '2,3 '#$CD#$D3) and (FtMs(0) = '0,0 '#$CD#$D3) and (FtMs(16667) = '16,7 '#$CD#$D3));
@@ -1905,7 +1905,7 @@ begin
     SampleService('networking', 'starting', False, False) + ' ' +
     SampleService('file-systems', 'stopped', True, False));
   Err := ShParseStatus(Rep, SL);
-  Check('Shepherd: '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$D8' '#$D2#$CF#$DA#$A6#$C2#$D2#$C1#$CE#$CF', '#$D0''''''#$D1#$D4#$D8' '#$D3#$CC#$D5#$D6#$C2, (Err = '') and (SL.Count = 5) and (SL.Total = 5));
+  Check('Shepherd: '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$D8' '#$D2#$CF#$DA#$A6#$C2#$D2#$C1#$CE#$CF', '#$D0''''#$D1#$D4#$D8' '#$D3#$CC#$D5#$D6#$C2, (Err = '') and (SL.Count = 5) and (SL.Total = 5));
   ShSort(SL);
   Check('Shepherd: '#$D0#$CF#$D2#$D1#$C4#$CF#$CB': '#$DA#$C2#$A6#$CA', '#$D0#$D2#$CF#$CD#$A6#$D6#$CE#$C9#$CA' '#$D3#$D4#$C1#$CE', '#$D7#$C9#$CB#$CF#$CE#$C1#$CE#$C1', '#$D0#$D2#$C1#$C3#$C0#$C0#$DE#$A6' '#$DA#$C1' '#$CE#$C1#$DA#$D7#$CF#$C0,
         (SL.Item[0].Name = 'mcron') and (SL.Item[1].Name = 'networking') and (SL.Item[2].Name = 'file-systems') and
@@ -1936,7 +1936,7 @@ begin
   WmInit(Wm, 480, 270);
   SetLength(Dmg, 0);
   WmServicesShow(Wm, SL, '', Dmg);
-  Check(#$D3#$D4#$CF#$D2#$A6#$CE#$CB#$C1' '#$22#$F3#$CC#$D5#$D6#$C2#$C9#$22': '#$D0''''''#$D1#$D4#$CE#$C1#$C4#$C3#$D1#$D4#$D8' '#$D3#$CC#$D5#$D6#$C2' '#$A6' '#$D2#$D1#$C4#$CF#$CB' '#$D0#$D2#$CF' '#$D2#$C5#$DB#$D4#$D5,
+  Check(#$D3#$D4#$CF#$D2#$A6#$CE#$CB#$C1' '#$22#$F3#$CC#$D5#$D6#$C2#$C9#$22': '#$D0''''#$D1#$D4#$CE#$C1#$C4#$C3#$D1#$D4#$D8' '#$D3#$CC#$D5#$D6#$C2' '#$A6' '#$D2#$D1#$C4#$CF#$CB' '#$D0#$D2#$CF' '#$D2#$C5#$DB#$D4#$D5,
         (Wm.SvcId <> 0) and (Wm.SvcDlg.Ctl[1].ItemCount = 16) and (Pos(#$DD#$C5' 5', string(Wm.SvcDlg.Ctl[1].Items[15])) > 0));
   Wm.SvcDlg.Result := 2;
   WmServicesTake(Wm, Dmg);
@@ -1945,7 +1945,7 @@ begin
   ShSort(SL);
   WmServicesShow(Wm, SL, '', Dmg);
   N := Wm.Count;
-  Check(#$D3#$D4#$CF#$D2#$A6#$CE#$CB#$C1' '#$22#$F3#$CC#$D5#$D6#$C2#$C9#$22': '#$D0''''''#$D1#$D4#$D8' '#$D2#$D1#$C4#$CB#$A6#$D7', '#$D0#$C5#$D2#$DB#$C9#$CA' '#$C3#$C5' '#$DA#$C2#$A6#$CA,
+  Check(#$D3#$D4#$CF#$D2#$A6#$CE#$CB#$C1' '#$22#$F3#$CC#$D5#$D6#$C2#$C9#$22': '#$D0''''#$D1#$D4#$D8' '#$D2#$D1#$C4#$CB#$A6#$D7', '#$D0#$C5#$D2#$DB#$C9#$CA' '#$C3#$C5' '#$DA#$C2#$A6#$CA,
         (Wm.SvcDlg.Ctl[1].ItemCount = 5) and (Pos('! mcron', string(Wm.SvcDlg.Ctl[1].Items[0])) = 1));
   WmServicesShow(Wm, SL, '', Dmg);
   Check(#$D3#$D4#$CF#$D2#$A6#$CE#$CB#$C1' '#$22#$F3#$CC#$D5#$D6#$C2#$C9#$22': '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$D4#$D1' '#$D0#$A6#$C4#$CE#$A6#$CD#$C1#$A4' '#$CE#$C1#$D1#$D7#$CE#$C5' '#$D7#$A6#$CB#$CE#$CF, Wm.Count = N);
@@ -1960,7 +1960,7 @@ begin
   { стор╕нка в списку налаштувань }
   SetLength(Dmg, 0);
   WmSettingsOpen(Wm, Dmg);
-  Check(#$CE#$C1#$CC#$C1#$DB#$D4#$D5#$D7#$C1#$CE#$CE#$D1': '#$C4#$C5#$D7''''''#$D1#$D4#$C9#$CA' '#$D0#$D5#$CE#$CB#$D4' '#$22#$F3#$CC#$D5#$D6#$C2#$C9#$22,
+  Check(#$CE#$C1#$CC#$C1#$DB#$D4#$D5#$D7#$C1#$CE#$CE#$D1': '#$C4#$C5#$D7''''#$D1#$D4#$C9#$CA' '#$D0#$D5#$CE#$CB#$D4' '#$22#$F3#$CC#$D5#$D6#$C2#$C9#$22,
         (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[8] = #$F3#$CC#$D5#$D6#$C2#$C9));
   Wm.SetDlg.Ctl[1].Sel := 8;
   Wm.SetDlg.Result := 1;
@@ -2160,9 +2160,9 @@ begin
     Check(#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1': '#$C4#$C9#$D3#$CB#$C9' '#$D7#$D0#$CF#$D2#$D1#$C4#$CB#$CF#$D7#$C1#$CE#$A6' '#$DA#$C1' '#$CE#$C1#$DA#$D7#$CF#$C0', sda '#$CD#$C1#$A4' '#$D2#$CF#$DA#$CD#$A6#$D2' '#$D5' '#$C2#$C1#$CA#$D4#$C1#$C8' '#$A6' '#$CD#$CF#$C4#$C5#$CC#$D8' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$A6#$D7,
           (S.Disks[0].Name = '/dev/nvme0n1') and (S.Disks[1].Name = '/dev/sda') and (S.Disks[1].SizeBytes = Int64(2097152) * 512) and
           (S.Disks[1].Model = 'QEMU HARDDISK') and (not S.Disks[1].Removable));
-    Check(#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1': '#$CE#$C1#$DA#$D7#$C1' '#$C2#$C5#$D2#$C5#$D4#$D8#$D3#$D1' '#$DA' device/name, '#$CB#$CF#$CC#$C9' model '#$CE#$C5#$CD#$C1#$A4', '#$C1' removable=1 '#$DA#$C1#$D0#$C1#$CD''''''#$D1#$D4#$CF#$D7#$D5#$A4#$D4#$D8#$D3#$D1,
+    Check(#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1': '#$CE#$C1#$DA#$D7#$C1' '#$C2#$C5#$D2#$C5#$D4#$D8#$D3#$D1' '#$DA' device/name, '#$CB#$CF#$CC#$C9' model '#$CE#$C5#$CD#$C1#$A4', '#$C1' removable=1 '#$DA#$C1#$D0#$C1#$CD''''#$D1#$D4#$CF#$D7#$D5#$A4#$D4#$D8#$D3#$D1,
           (S.Disks[0].Model = 'Samsung') and (S.Disks[2].Name = '/dev/sdb') and S.Disks[2].Removable);
-    Check(#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1': '#$D0#$C1#$CD''''''#$D1#$D4#$D8' '#$D5' '#$ED#$A6#$E2', '#$D0#$D2#$CF#$C3#$C5#$D3#$CF#$D2' '#$A6' '#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C1, (S.MemoryMiB = 2048) and (S.CpuModel = 'Test CPU @ 1GHz') and (S.Firmware = 'uefi'));
+    Check(#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1': '#$D0#$C1#$CD''''#$D1#$D4#$D8' '#$D5' '#$ED#$A6#$E2', '#$D0#$D2#$CF#$C3#$C5#$D3#$CF#$D2' '#$A6' '#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C1, (S.MemoryMiB = 2048) and (S.CpuModel = 'Test CPU @ 1GHz') and (S.Firmware = 'uefi'));
     Check(#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1': '#$DA#$D7#$A6#$D4#$D5' '#$CE#$C5#$CD#$C1#$A4', '#$C3#$A6#$CC#$D8' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF', '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$C3#$A6#$C0' '#$C4#$C9#$D3#$CB#$A6#$D7' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF,
           (S.Report = hrsMissing) and (S.SelectedDiskIndex = -1) and (S.ProfileSlug = '') and (not S.Disks[0].IdentityEvaluated) and
           (not HwAllowsProfile(S)));
@@ -2489,7 +2489,7 @@ begin
         (Info.SchemaVersion = '1.0.0') and (Info.BootMode = 'uefi') and (Info.Architecture = 'x86_64') and
         (Info.DeviceCount = 2));
   Check(#$DA#$D7#$A6#$D4': '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' JSON '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Pos('JSON', HwReportCheck('{"a":', Info)) > 0);
-  Check(#$DA#$D7#$A6#$D4': '#$CE#$C5' '#$CF#$C2''''''#$A4#$CB#$D4' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, HwReportCheck('[]', Info) <> '');
+  Check(#$DA#$D7#$A6#$D4': '#$CE#$C5' '#$CF#$C2''''#$A4#$CB#$D4' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, HwReportCheck('[]', Info) <> '');
   Check(#$DA#$D7#$A6#$D4': '#$D3#$C8#$C5#$CD#$C1' 2.x '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$D0#$CF#$D1#$D3#$CE#$C5#$CE#$CE#$D1#$CD, Pos(#$CE#$C5#$D0#$A6#$C4#$D4#$D2#$C9#$CD#$D5#$D7#$C1#$CE#$C1, Bad('"1.0.0"', '"2.0.0"')) > 0);
   Check(#$DA#$D7#$A6#$D4': '#$C2#$C5#$DA' schema_version', Bad('"schema_version":"1.0.0",', '') <> '');
   Check(#$DA#$D7#$A6#$D4': '#$C2#$C5#$DA' report_id', Pos('report_id', Bad('"report_id":"hwcheck-20261214220509-422",', '')) > 0);
@@ -2953,7 +2953,7 @@ begin
     Dm.GoTo_(0, '/');
     Dm.Panel[0].Cursor := 0;
     Dm.Enter(0);
-    Check(#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4': '#$D5' '#$C4#$C5#$CD#$CF'-'#$C6#$C1#$CA#$CC#$C1#$C8' '#$D5' '#$D0#$C1#$CD''''''#$D1#$D4#$A6' '#$D4#$C5#$D6' '#$D7#$A6#$C4#$CB#$D2#$C9#$D7#$C1#$A4#$D4#$D8#$D3#$D1, Dm.Viewing and (Length(Dm.ViewLine) = 3));
+    Check(#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4': '#$D5' '#$C4#$C5#$CD#$CF'-'#$C6#$C1#$CA#$CC#$C1#$C8' '#$D5' '#$D0#$C1#$CD''''#$D1#$D4#$A6' '#$D4#$C5#$D6' '#$D7#$A6#$C4#$CB#$D2#$C9#$D7#$C1#$A4#$D4#$D8#$D3#$D1, Dm.Viewing and (Length(Dm.ViewLine) = 3));
   finally
     Dm.Free;
     MFs.Free;
@@ -2971,13 +2971,13 @@ begin
   Check(#$DD#$C9#$D4#$CF#$CB': '#$DE#$C1#$D3' '#$D2#$CF#$C2#$CF#$D4#$C9' '#$D3#$CC#$CF#$D7#$C1#$CD#$C9,
         (FormatUptime(7) = '7 '#$D3) and (FormatUptime(252) = '4 '#$C8#$D7' 12 '#$D3) and
         (FormatUptime(11100) = '3 '#$C7#$CF#$C4' 5 '#$C8#$D7) and (FormatUptime(-5) = '0 '#$D3));
-  Check(#$DD#$C9#$D4#$CF#$CB': '#$D0''''''#$D1#$D4#$C1' '#$A6#$CB#$CF#$CE#$CB#$C1' '#$CD#$C1#$A4' '#$CE#$C1#$DA#$D7#$D5' '#$CA' '#$CD#$C1#$CC#$C0#$CE#$CF#$CB, (IconName(IconDashboard) = #$FD#$C9#$D4#$CF#$CB) and (IconInkCount(IconDashboard) > 100));
+  Check(#$DD#$C9#$D4#$CF#$CB': '#$D0''''#$D1#$D4#$C1' '#$A6#$CB#$CF#$CE#$CB#$C1' '#$CD#$C1#$A4' '#$CE#$C1#$DA#$D7#$D5' '#$CA' '#$CD#$C1#$CC#$C0#$CE#$CF#$CB, (IconName(IconDashboard) = #$FD#$C9#$D4#$CF#$CB) and (IconInkCount(IconDashboard) > 100));
   RegInit(Reg);
   RegisterStandard(Reg);
   WmInit(Wm, 480, 270);
   SetLength(Dmg, 0);
   WmDashOpen(Wm, Dmg);
-  Check(#$DD#$C9#$D4#$CF#$CB': '#$D7#$A6#$C4#$CB#$D2#$C9#$D7#$C1#$A4#$D4#$D8#$D3#$D1', '#$D5' '#$D3#$D0#$C9#$D3#$CB#$D5' '#$C4#$C5#$D7''''''#$D1#$D4#$D8' '#$D2#$D1#$C4#$CB#$A6#$D7, (Wm.DashId <> 0) and (Wm.DashDlg.Ctl[1].ItemCount = 9));
+  Check(#$DD#$C9#$D4#$CF#$CB': '#$D7#$A6#$C4#$CB#$D2#$C9#$D7#$C1#$A4#$D4#$D8#$D3#$D1', '#$D5' '#$D3#$D0#$C9#$D3#$CB#$D5' '#$C4#$C5#$D7''''#$D1#$D4#$D8' '#$D2#$D1#$C4#$CB#$A6#$D7, (Wm.DashId <> 0) and (Wm.DashDlg.Ctl[1].ItemCount = 9));
   Check(#$DD#$C9#$D4#$CF#$CB': '#$D0#$C5#$D2#$DB#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D0#$D2#$CF' '#$DE#$C1#$D3' '#$D2#$CF#$C2#$CF#$D4#$C9', '#$D4#$D2#$C5#$D4#$A6#$CA' '#$D0#$D2#$CF' '#$C5#$CB#$D2#$C1#$CE,
         (Pos(#$F0#$D2#$C1#$C3#$C0#$A4': ', string(Wm.DashDlg.Ctl[1].Items[0])) = 1) and
         (Pos('480x270', string(Wm.DashDlg.Ctl[1].Items[2])) > 0));
@@ -3179,7 +3179,7 @@ begin
     else if not SameFrames(F, G) then
       Ok := False;
   end;
-  Check(#$A6#$CB#$CF#$CE#$CB#$C9': '#$DA#$CD#$A6#$DB#$C1#$CE#$C9#$CA' '#$CE#$C1#$C2#$A6#$D2' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' '#$D0#$CC#$CF#$D3#$CB#$A6' '#$DA#$CE#$C1#$DE#$CB#$C9' '#$CA' '#$DA#$C1#$D4#$A6#$CE#$C0#$A4' '#$CF#$C2''''''#$A4#$CD#$CE#$A6, Ok);
+  Check(#$A6#$CB#$CF#$CE#$CB#$C9': '#$DA#$CD#$A6#$DB#$C1#$CE#$C9#$CA' '#$CE#$C1#$C2#$A6#$D2' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' '#$D0#$CC#$CF#$D3#$CB#$A6' '#$DA#$CE#$C1#$DE#$CB#$C9' '#$CA' '#$DA#$C1#$D4#$A6#$CE#$C0#$A4' '#$CF#$C2''''#$A4#$CD#$CE#$A6, Ok);
   Check(#$A6#$CB#$CF#$CE#$CB#$C9': '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D3#$D4#$C9#$CC#$D8' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$DA#$CD#$A6#$CE#$C9' '#$C1#$CB#$D4#$C9#$D7#$CE#$CF#$C7#$CF,
     (not IconStyleApply(-1)) and (IconStyle = 1) and
     (not IconStyleApply(IconStyleCount)) and (IconStyle = 1));
@@ -3722,9 +3722,9 @@ begin
     Art($2500, 0, ['.......', '.......', '.......', '.......', '#######', '.......', '.......', '.......', '.......']));
   Check(#$CB#$CC#$A6#$D4#$C9#$CE#$CB#$C9': '#$81' '#$C3#$C5' '#$CC#$A6#$CE#$A6#$D1' '#$DE#$C5#$D2#$C5#$DA' '#$C3#$C5#$CE#$D4#$D2,
     Art($2502, 0, ['...#...', '...#...', '...#...', '...#...', '...#...', '...#...', '...#...', '...#...', '...#...']));
-  Check(#$CB#$CC#$A6#$D4#$C9#$CE#$CB#$C9': '#$82' '#$DA''''''#$A4#$C4#$CE#$D5#$A4' '#$D0#$D2#$C1#$D7#$CF' '#$CA' '#$CE#$C9#$DA,
+  Check(#$CB#$CC#$A6#$D4#$C9#$CE#$CB#$C9': '#$82' '#$DA''''#$A4#$C4#$CE#$D5#$A4' '#$D0#$D2#$C1#$D7#$CF' '#$CA' '#$CE#$C9#$DA,
     Art($250C, 0, ['.......', '.......', '.......', '.......', '...####', '...#...', '...#...', '...#...', '...#...']));
-  Check(#$CB#$CC#$A6#$D4#$C9#$CE#$CB#$C9': '#$BE' '#$CD#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$C3#$C5#$CE#$D4#$D2' '#$A6' '#$DA''''''#$A4#$C4#$CE#$C1#$CE#$A6' '#$CB#$D5#$D4#$C9,
+  Check(#$CB#$CC#$A6#$D4#$C9#$CE#$CB#$C9': '#$BE' '#$CD#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$C3#$C5#$CE#$D4#$D2' '#$A6' '#$DA''''#$A4#$C4#$CE#$C1#$CE#$A6' '#$CB#$D5#$D4#$C9,
     Art($256C, 0, ['..#.#..', '..#.#..', '..#.#..', '###.###', '.......', '###.###', '..#.#..', '..#.#..', '..#.#..']));
   Check(#$CB#$CC#$A6#$D4#$C9#$CE#$CB#$C9': '#$A5' '#$CD#$C1#$A4' '#$D7#$C9#$C7#$CE#$D5#$D4#$A6' '#$D0#$CF#$C4#$D7#$A6#$CA#$CE#$A6' '#$CC#$A6#$CE#$A6#$A7,
     Art($2554, 0, ['.......', '.......', '.......', '..#####', '..#....', '..#.###', '..#.#..', '..#.#..', '..#.#..']));

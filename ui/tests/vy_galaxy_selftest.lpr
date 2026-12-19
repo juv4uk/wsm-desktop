@@ -51,7 +51,7 @@ begin
   Check(#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1, BgApply(BgModeCount - 1, True));
   Check(#$D0#$D2#$C1#$D0#$CF#$D2#$C5#$C3#$D8' '#$CE#$C5#$C7#$C1#$D4#$C9#$D7#$D5' '#$D3#$D4#$C1#$D7#$C9#$D4#$D8#$D3#$D1, BgNegative);
 
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, not BgApply(-1, False));
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, not BgApply(-1, False));
   Check(#$D2#$C5#$D6#$C9#$CD' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, not BgApply(BgModeCount, False));
   Check(#$D3#$D4#$C1#$CE' '#$CE#$C5' '#$DA#$A6#$D0#$D3#$CF#$D7#$C1#$CE#$CF' '#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9,
     (BgMode = BgModeCount - 1) and BgNegative,
@@ -74,7 +74,7 @@ begin
   Check(#$D4#$D5#$CD#$C1#$CE' '#$D0#$D2#$C9' Z=6 '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' 0', GalaxyFog(6) = 0.0);
   Check(#$D4#$D5#$CD#$C1#$CE' '#$D0#$D2#$C9' Z=16 '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' 1', GalaxyFog(16) = 1.0);
   Check(#$D4#$D5#$CD#$C1#$CE' '#$D0#$D2#$C9' Z=21 '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' 1', GalaxyFog(21) = 1.0);
-  Check(#$D4#$D5#$CD#$C1#$CE' '#$D0#$D2#$C9' Z=-5 '#$CE#$C5' '#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA, GalaxyFog(-5) >= 0.0);
+  Check(#$D4#$D5#$CD#$C1#$CE' '#$D0#$D2#$C9' Z=-5 '#$CE#$C5' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA, GalaxyFog(-5) >= 0.0);
 
   Bad := 0;
   Prev := GalaxyFog(0);

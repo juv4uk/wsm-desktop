@@ -54,13 +54,13 @@ begin
   { Хибний номер формату не ма╓ повертати текст, схожий на час. }
   Check(#$C8#$C9#$C2#$CE#$C9#$CA' '#$C6#$CF#$D2#$CD#$C1#$D4' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF, ClockFormat(10, 0, 99) = '',
     ClockFormat(10, 0, 99));
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$C6#$CF#$D2#$CD#$C1#$D4' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF, ClockFormat(10, 0, -1) = '',
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$C6#$CF#$D2#$CD#$C1#$D4' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF, ClockFormat(10, 0, -1) = '',
     ClockFormat(10, 0, -1));
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C1' '#$C7#$CF#$C4#$C9#$CE#$C1' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF, ClockFormat(-1, 0, clk24) = '',
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1' '#$C7#$CF#$C4#$C9#$CE#$C1' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF, ClockFormat(-1, 0, clk24) = '',
     ClockFormat(-1, 0, clk24));
   Check(#$C7#$CF#$C4#$C9#$CE#$C1' 24 '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF, ClockFormat(24, 0, clk24) = '',
     ClockFormat(24, 0, clk24));
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C1' '#$C8#$D7#$C9#$CC#$C9#$CE#$C1' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF, ClockFormat(10, -1, clk24) = '',
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1' '#$C8#$D7#$C9#$CC#$C9#$CE#$C1' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF, ClockFormat(10, -1, clk24) = '',
     ClockFormat(10, -1, clk24));
   Check(#$C8#$D7#$C9#$CC#$C9#$CE#$C1' 60 '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF, ClockFormat(10, 60, clk24) = '',
     ClockFormat(10, 60, clk24));

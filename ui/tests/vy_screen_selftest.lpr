@@ -88,7 +88,7 @@ begin
     CheckCanvasBoundaries(I);
 
   WriteLn('== '#$E8#$C9#$C2#$CE#$C1' '#$CA' '#$CE#$C5#$C4#$CF#$D3#$D4#$C1#$D4#$CE#$D1' '#$C7#$C5#$CF#$CD#$C5#$D4#$D2#$A6#$D1' ==');
-  CheckInt(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$D0#$CF#$CC#$CF#$D4#$CE#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  CheckInt(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$D0#$CF#$CC#$CF#$D4#$CE#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
     ScreenFitScale(-1, 1920, 1080), 0);
   CheckInt(#$A6#$CE#$C4#$C5#$CB#$D3' '#$D0#$A6#$D3#$CC#$D1' '#$CF#$D3#$D4#$C1#$CE#$CE#$D8#$CF#$C7#$CF' '#$D0#$CF#$CC#$CF#$D4#$CE#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
     ScreenFitScale(CanvasCount, 1920, 1080), 0);
@@ -96,9 +96,9 @@ begin
     ScreenFitScale(0, 0, 1080), 0);
   CheckInt(#$CE#$D5#$CC#$D8#$CF#$D7#$C1' '#$D7#$C9#$D3#$CF#$D4#$C1' '#$CE#$C5' '#$D7#$CD#$A6#$DD#$D5#$A4' '#$D0#$CF#$CC#$CF#$D4#$CE#$CF,
     ScreenFitScale(0, 1920, 0), 0);
-  CheckInt(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C1' '#$DB#$C9#$D2#$C9#$CE#$C1' '#$CE#$C5' '#$D7#$CD#$A6#$DD#$D5#$A4' '#$D0#$CF#$CC#$CF#$D4#$CE#$CF,
+  CheckInt(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1' '#$DB#$C9#$D2#$C9#$CE#$C1' '#$CE#$C5' '#$D7#$CD#$A6#$DD#$D5#$A4' '#$D0#$CF#$CC#$CF#$D4#$CE#$CF,
     ScreenFitScale(0, -1, 1080), 0);
-  CheckInt(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C1' '#$D7#$C9#$D3#$CF#$D4#$C1' '#$CE#$C5' '#$D7#$CD#$A6#$DD#$D5#$A4' '#$D0#$CF#$CC#$CF#$D4#$CE#$CF,
+  CheckInt(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1' '#$D7#$C9#$D3#$CF#$D4#$C1' '#$CE#$C5' '#$D7#$CD#$A6#$DD#$D5#$A4' '#$D0#$CF#$CC#$CF#$D4#$CE#$CF,
     ScreenFitScale(0, 1920, -1), 0);
   CheckInt(#$D7#$D5#$DA#$D8#$CB#$C9#$CA' '#$C5#$CB#$D2#$C1#$CE' '#$CF#$C2#$CD#$C5#$D6#$D5#$A4' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2' '#$DA#$C1' '#$DB#$C9#$D2#$C9#$CE#$CF#$C0,
     ScreenFitScale(0, 960, 540), 2);
@@ -126,7 +126,7 @@ begin
   CheckInt(#$D0#$D2#$C9#$CD#$D5#$D3#$CF#$D7#$C9#$CA' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2' '#$DA#$CD#$C5#$CE#$DB#$D5#$A4#$D4#$D8#$D3#$D1' '#$C4#$CF' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$CF#$C7#$CF,
     ScreenEffectiveScale(Cfg, 960, 540), 2);
   Cfg.ScaleSel := -1;
-  CheckInt(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$D7#$C9#$C2#$A6#$D2' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4#$D4#$D8#$D3#$D1' '#$C4#$CF' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$CF#$C7#$CF' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2#$D5,
+  CheckInt(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$D7#$C9#$C2#$A6#$D2' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4#$D4#$D8#$D3#$D1' '#$C4#$CF' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$CF#$C7#$CF' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2#$D5,
     ScreenEffectiveScale(Cfg, 960, 540), 2);
   Cfg.ScaleSel := ScaleAuto;
   CheckInt(#$CE#$C5#$C4#$CF#$D3#$D4#$C1#$D4#$CE#$A6#$CA' '#$C5#$CB#$D2#$C1#$CE' '#$C4#$C1#$A4' '#$CE#$D5#$CC#$D8#$CF#$D7#$C9#$CA' '#$C6#$C1#$CB#$D4#$C9#$DE#$CE#$C9#$CA' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2,
@@ -153,7 +153,7 @@ begin
     ScreenRevertSeconds(1000, 3000), 2);
   CheckInt(#$D0#$CF#$CE#$C1#$C4' '#$C4#$D7#$A6' '#$D3#$C5#$CB#$D5#$CE#$C4#$C9' '#$CF#$CB#$D2#$D5#$C7#$CC#$C0#$A4#$D4#$D8#$D3#$D1' '#$D7#$C7#$CF#$D2#$D5,
     ScreenRevertSeconds(1000, 3001), 3);
-  CheckInt(#$D7#$A6#$C4#$CC#$A6#$CB' '#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$C4#$CC#$D1' '#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$C8' '#$DE#$C1#$D3#$CF#$D7#$C9#$C8' '#$CD#$A6#$D4#$CF#$CB,
+  CheckInt(#$D7#$A6#$C4#$CC#$A6#$CB' '#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$C4#$CC#$D1' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$C8' '#$DE#$C1#$D3#$CF#$D7#$C9#$C8' '#$CD#$A6#$D4#$CF#$CB,
     ScreenRevertSeconds(-1000, 0), 1);
   CheckInt(#$D7#$A6#$C4#$CC#$A6#$CB' '#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$C2#$A6#$CC#$D1' '#$CE#$C9#$D6#$CE#$D8#$CF#$A7' '#$CD#$C5#$D6#$A6' Int64',
     ScreenRevertSeconds(Low(Int64), Low(Int64) + 1000), 1);

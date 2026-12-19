@@ -207,7 +207,7 @@ begin
   Check(#$DE#$D5#$D6#$C9#$CA' '#$D0#$A6#$C4#$D0#$C9#$D3' RSDP '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, not WsmAcpiRead(RsdpAt, @FakeMap, A));
   BuildAcpi;
   Check(#$CE#$D5#$CC#$D8#$CF#$D7#$C1' '#$C1#$C4#$D2#$C5#$D3#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, not WsmAcpiRead(0, @FakeMap, A));
-  Check(#$C1#$C4#$D2#$C5#$D3#$C1' '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''''#$D1#$D4#$D4#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, not WsmAcpiRead($900000, @FakeMap, A));
+  Check(#$C1#$C4#$D2#$C5#$D3#$C1' '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D4#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, not WsmAcpiRead($900000, @FakeMap, A));
 
   { ACPI 1.0: зам╕сть XSDT список RSDT з 32-б╕тними адресами. }
   BuildAcpi;
@@ -241,7 +241,7 @@ begin
     WsmPciAddress(3, $1F, 2, $0B) = $8003FA08);
 
   WsmPciEnumerate(@FakeRead, List, Stored, Total);
-  Check(#$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF' '#$D0''''''#$D1#$D4#$D8' '#$C6#$D5#$CE#$CB#$C3#$A6#$CA, (Total = 5) and (Stored = 5));
+  Check(#$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF' '#$D0''''#$D1#$D4#$D8' '#$C6#$D5#$CE#$CB#$C3#$A6#$CA, (Total = 5) and (Stored = 5));
   Check(#$D0#$C5#$D2#$DB#$C9#$CA': '#$CD#$A6#$D3#$D4' '#$C8#$CF#$D3#$D4#$C1' 8086:29c0, '#$CB#$CC#$C1#$D3' 06.00',
     (List[0].VendorId = $8086) and (List[0].DeviceId = $29C0) and (List[0].ClassCode = 6) and
     (List[0].SubClass = 0) and (List[0].Dev = 0));
@@ -267,10 +267,10 @@ begin
   Region(Map, 3, $FFFC0000, $100000000, 2);
   Check(#$CB#$C1#$D2#$D4#$C1' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1, WsmMemMapDecode(@Map[0], 4, S));
   Check(#$CF#$C2#$CC#$C1#$D3#$D4#$A6' '#$D0#$CF#$D2#$C1#$C8#$CF#$D7#$C1#$CE#$CF, (S.Regions = 4) and (S.UsableRegions = 2));
-  Check(#$D7#$A6#$CC#$D8#$CE#$C1' '#$D0#$C1#$CD''''''#$D1#$D4#$D8' '#$D3#$CB#$CC#$C1#$C4#$C5#$CE#$C1, S.UsableBytes = QWord($A0000) + ($8000000 - $500000));
-  Check(#$D0#$C1#$CD''''''#$D1#$D4#$D8' '#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$D5#$D7#$C1#$DE#$C1' '#$CF#$CB#$D2#$C5#$CD#$CF, S.BootloaderBytes = $400000);
+  Check(#$D7#$A6#$CC#$D8#$CE#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D8' '#$D3#$CB#$CC#$C1#$C4#$C5#$CE#$C1, S.UsableBytes = QWord($A0000) + ($8000000 - $500000));
+  Check(#$D0#$C1#$CD''''#$D1#$D4#$D8' '#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$D5#$D7#$C1#$DE#$C1' '#$CF#$CB#$D2#$C5#$CD#$CF, S.BootloaderBytes = $400000);
   Check(#$A6#$CE#$DB#$C5' '#$CF#$CB#$D2#$C5#$CD#$CF, S.OtherBytes = $40000);
-  Check(#$CE#$C1#$CA#$D7#$C9#$DD#$C9#$CA' '#$CB#$A6#$CE#$C5#$C3#$D8' '#$D7#$A6#$CC#$D8#$CE#$CF#$A7' '#$D0#$C1#$CD''''''#$D1#$D4#$A6, S.HighestUsableEnd = $8000000);
+  Check(#$CE#$C1#$CA#$D7#$C9#$DD#$C9#$CA' '#$CB#$A6#$CE#$C5#$C3#$D8' '#$D7#$A6#$CC#$D8#$CE#$CF#$A7' '#$D0#$C1#$CD''''#$D1#$D4#$A6, S.HighestUsableEnd = $8000000);
 
   FillChar(Info, SizeOf(Info), 0);
   PutU64(@Info[WSM_MEMMAP_PTR_OFFSET], QWord(PtrUInt(@Map[0])));

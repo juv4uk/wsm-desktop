@@ -150,25 +150,25 @@ begin
     if WsmCpuLevel(Full and not V3Need[K]) <> 2 then
     begin
       AllOk := False;
-      WriteLn('  '#$CF#$DA#$CE#$C1#$CB#$C1' v3 '#$4E#$6F, K, ' '#$CE#$C5' '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C1' '#$C4#$CC#$D1' '#$D2#$A6#$D7#$CE#$D1);
+      WriteLn('  '#$CF#$DA#$CE#$C1#$CB#$C1' v3 '#$4E#$6F, K, ' '#$CE#$C5' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' '#$C4#$CC#$D1' '#$D2#$A6#$D7#$CE#$D1);
     end;
-  Check('v3: '#$CB#$CF#$D6#$CE#$C1' '#$DA' '#$D7#$CF#$D3#$D8#$CD#$C9' '#$CF#$DA#$CE#$C1#$CB' '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C1' ('#$DA#$CE#$D1#$D4#$C1' -> v2)', AllOk);
+  Check('v3: '#$CB#$CF#$D6#$CE#$C1' '#$DA' '#$D7#$CF#$D3#$D8#$CD#$C9' '#$CF#$DA#$CE#$C1#$CB' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' ('#$DA#$CE#$D1#$D4#$C1' -> v2)', AllOk);
   AllOk := True;
   for K := 0 to High(V4Need) do
     if WsmCpuLevel(Full and not V4Need[K]) <> 3 then
     begin
       AllOk := False;
-      WriteLn('  '#$CF#$DA#$CE#$C1#$CB#$C1' v4 '#$4E#$6F, K, ' '#$CE#$C5' '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C1' '#$C4#$CC#$D1' '#$D2#$A6#$D7#$CE#$D1);
+      WriteLn('  '#$CF#$DA#$CE#$C1#$CB#$C1' v4 '#$4E#$6F, K, ' '#$CE#$C5' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' '#$C4#$CC#$D1' '#$D2#$A6#$D7#$CE#$D1);
     end;
-  Check('v4: '#$CB#$CF#$D6#$CE#$C1' '#$DA' '#$D0''''''#$D1#$D4#$C9' '#$CF#$DA#$CE#$C1#$CB' AVX-512 '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C1' ('#$DA#$CE#$D1#$D4#$C1' -> v3)', AllOk);
+  Check('v4: '#$CB#$CF#$D6#$CE#$C1' '#$DA' '#$D0''''#$D1#$D4#$C9' '#$CF#$DA#$CE#$C1#$CB' AVX-512 '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' ('#$DA#$CE#$D1#$D4#$C1' -> v3)', AllOk);
   AllOk := True;
   for K := 0 to High(V2Need) do
     if WsmCpuLevel(Full and not V2Need[K]) <> 1 then
     begin
       AllOk := False;
-      WriteLn('  '#$CF#$DA#$CE#$C1#$CB#$C1' v2 '#$4E#$6F, K, ' '#$CE#$C5' '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C1' '#$C4#$CC#$D1' '#$D2#$A6#$D7#$CE#$D1);
+      WriteLn('  '#$CF#$DA#$CE#$C1#$CB#$C1' v2 '#$4E#$6F, K, ' '#$CE#$C5' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' '#$C4#$CC#$D1' '#$D2#$A6#$D7#$CE#$D1);
     end;
-  Check('v2: '#$CB#$CF#$D6#$CE#$C1' '#$DA' '#$D3#$C5#$CD#$C9' '#$CF#$DA#$CE#$C1#$CB' '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C1' ('#$DA#$CE#$D1#$D4#$C1' -> v1)', AllOk);
+  Check('v2: '#$CB#$CF#$D6#$CE#$C1' '#$DA' '#$D3#$C5#$CD#$C9' '#$CF#$DA#$CE#$C1#$CB' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C1' ('#$DA#$CE#$D1#$D4#$C1' -> v1)', AllOk);
   Check(#$C2#$C5#$DA' '#$C4#$CF#$D7#$C7#$CF#$C7#$CF' '#$D2#$C5#$D6#$C9#$CD#$D5' '#$D2#$A6#$D7#$C5#$CE#$D8' 0', WsmCpuLevel(Full and not WSM_CPU_LONGMODE) = 0);
 
 {$IFDEF CPUX86_64}

@@ -34,7 +34,7 @@ const
   DefaultInc = 'ui/src/vy_icons_data.inc';
   { Provenance заголовка в╕дпов╕да╓ канон╕чному FPC-генератору. }
   HeaderLine =
-    '{ '#$F3#$D4#$D7#$CF#$D2#$C5#$CE#$CF' tools/pascal/wsm_gen_icons.pas, '#$CE#$C5' '#$D0#$D2#$C1#$D7#$C9#$D4#$C9' '#$D7#$D2#$D5#$DE#$CE#$D5'. ''''#'''' '#$DE#$CF#$D2#$CE#$C9#$CA', ''''.'''' '#$C2#$A6#$CC#$C9#$CA', '''' '''' '#$D0#$D2#$CF#$DA#$CF#$D2#$C9#$CA'. }';
+    '{ '#$F3#$D4#$D7#$CF#$D2#$C5#$CE#$CF' tools/pascal/wsm_gen_icons.pas, '#$CE#$C5' '#$D0#$D2#$C1#$D7#$C9#$D4#$C9' '#$D7#$D2#$D5#$DE#$CE#$D5'. ''#'' '#$DE#$CF#$D2#$CE#$C9#$CA', ''.'' '#$C2#$A6#$CC#$C9#$CA', '' '' '#$D0#$D2#$CF#$DA#$CF#$D2#$C9#$CA'. }';
 
 {$I wsm_gen_icons_golden.inc}
 

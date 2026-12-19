@@ -50,7 +50,7 @@ begin
 
   { Поза д╕апазону байта - зам╕на, а не см╕ття. }
   if Koi8UToUnicode(-1) <> $FFFD then
-    Fail(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$C2#$C1#$CA#$D4' '#$CD#$C1#$A4' '#$C4#$C1#$D7#$C1#$D4#$C9' U+FFFD');
+    Fail(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$C2#$C1#$CA#$D4' '#$CD#$C1#$A4' '#$C4#$C1#$D7#$C1#$D4#$C9' U+FFFD');
   if Koi8UToUnicode(256) <> $FFFD then
     Fail(#$C2#$C1#$CA#$D4' 256 '#$CD#$C1#$A4' '#$C4#$C1#$D7#$C1#$D4#$C9' U+FFFD');
 

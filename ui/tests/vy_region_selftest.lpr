@@ -50,8 +50,8 @@ begin
   { Об╕рваний вх╕д: нульова ширина або висота не ╓ прямокутником. }
   Check(#$CE#$D5#$CC#$D8#$CF#$D7#$C1' '#$DB#$C9#$D2#$C9#$CE#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D1, RectIsEmpty(MakeRect(5, 0, 5, 10)));
   Check(#$CE#$D5#$CC#$D8#$CF#$D7#$C1' '#$D7#$C9#$D3#$CF#$D4#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D1, RectIsEmpty(MakeRect(0, 7, 10, 7)));
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C1' '#$DB#$C9#$D2#$C9#$CE#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D1, RectIsEmpty(MakeRect(10, 0, 5, 10)));
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C1' '#$D7#$C9#$D3#$CF#$D4#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D1, RectIsEmpty(MakeRect(0, 10, 10, 5)));
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1' '#$DB#$C9#$D2#$C9#$CE#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D1, RectIsEmpty(MakeRect(10, 0, 5, 10)));
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1' '#$D7#$C9#$D3#$CF#$D4#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D1, RectIsEmpty(MakeRect(0, 10, 10, 5)));
 
   { Прямокутник нап╕вв╕дкритий: правий ╕ нижн╕й кра╖ не входять. }
   A := MakeRect(0, 0, 10, 10);
@@ -62,8 +62,8 @@ begin
 
   { В╕д''╓мн╕ координати: область може виходити за початок екрана. }
   A := MakeRect(-5, -5, 5, 5);
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$A6' '#$CB#$CF#$CF#$D2#$C4#$C9#$CE#$C1#$D4#$C9' '#$D7#$C8#$CF#$C4#$D1#$D4#$D8, RectContains(A, -5, -5));
-  Check(#$CE#$D5#$CC#$D8' '#$D5' '#$D7#$A6#$C4''''''#$A4#$CD#$CE#$A6#$CA' '#$CF#$C2#$CC#$C1#$D3#$D4#$A6' '#$D7#$C8#$CF#$C4#$C9#$D4#$D8, RectContains(A, 0, 0));
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$A6' '#$CB#$CF#$CF#$D2#$C4#$C9#$CE#$C1#$D4#$C9' '#$D7#$C8#$CF#$C4#$D1#$D4#$D8, RectContains(A, -5, -5));
+  Check(#$CE#$D5#$CC#$D8' '#$D5' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$A6#$CA' '#$CF#$C2#$CC#$C1#$D3#$D4#$A6' '#$D7#$C8#$CF#$C4#$C9#$D4#$D8, RectContains(A, 0, 0));
 
   { Перетин прямокутник╕в, що не торкаються, порожн╕й. }
   A := MakeRect(0, 0, 10, 10);
@@ -107,7 +107,7 @@ begin
 
   { Додавання прямокутника, що перекрива╓ться частково. }
   RgnAddRect(R, MakeRect(5, 5, 15, 15));
-  Check(#$CF#$C2''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C2#$C5#$DA' '#$D0#$CF#$C4#$D7#$A6#$CA#$CE#$CF#$C7#$CF' '#$CF#$C2#$CC#$A6#$CB#$D5, RgnArea(R) = 175, IntToStr(RgnArea(R)));
+  Check(#$CF#$C2''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C2#$C5#$DA' '#$D0#$CF#$C4#$D7#$A6#$CA#$CE#$CF#$C7#$CF' '#$CF#$C2#$CC#$A6#$CB#$D5, RgnArea(R) = 175, IntToStr(RgnArea(R)));
 
   { В╕дн╕мання: в╕др╕з в╕д центру робить д╕рку. }
   RgnClear(R);
@@ -144,7 +144,7 @@ begin
   RgnAddRect(R, MakeRect(0, 0, 10, 10));
   RgnAddRect(S, MakeRect(5, 5, 15, 15));
   RgnUnionRegion(R, S);
-  Check(#$CF#$C2''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$CF#$C2#$CC#$C1#$D3#$D4#$C5#$CA, RgnArea(R) = 175, IntToStr(RgnArea(R)));
+  Check(#$CF#$C2''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$CF#$C2#$CC#$C1#$D3#$D4#$C5#$CA, RgnArea(R) = 175, IntToStr(RgnArea(R)));
 
   { В╕дн╕мання област╕. }
   RgnClear(S);

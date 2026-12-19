@@ -101,19 +101,19 @@ begin
     [acDesk, acWindow]);
   KernelSpecs[1] := BuildAction('kernel.input.pause', #$F0#$D2#$C9#$DA#$D5#$D0#$C9#$CE#$C9#$D4#$C9' '#$D7#$D7#$A6#$C4,
     [acWindow]);
-  Check(#$D1#$C4#$D2#$CF' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$D5#$A4' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1' '#$C4#$CF' '#$CF#$C7#$CF#$CC#$CF#$DB#$C5#$CE#$CE#$D1' '#$D0#$C5#$D2#$DB#$CF#$A7' '#$C4#$A6#$A7,
+  Check(#$D1#$C4#$D2#$CF' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$D5#$A4' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1' '#$C4#$CF' '#$CF#$C7#$CF#$CC#$CF#$DB#$C5#$CE#$CE#$D1' '#$D0#$C5#$D2#$DB#$CF#$A7' '#$C4#$A6#$A7,
     Krona.RegisterSource(KernelSource, 11, @ExecuteKernel, Error) and
     (Krona.ActionCount = 0) and (Krona.SourceActionCount(KernelSource) = 0));
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$D4#$CF#$C7#$CF' '#$D3#$C1#$CD#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$D4#$CF#$C7#$CF' '#$D3#$C1#$CD#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
     not Krona.RegisterSource(KernelSource, 11, @ExecuteKernel, Error));
-  Check(#$C4#$A6#$D1' '#$C2#$C5#$DA' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  Check(#$C4#$A6#$D1' '#$C2#$C5#$DA' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
     not Krona.RegisterAction(AppSource, KernelSpecs[0], Error) and
     (Krona.ActionCount = 0));
   Check(#$D0#$C5#$D2#$DB#$C1' '#$C4#$A6#$D1' '#$D1#$C4#$D2#$C1' '#$C4#$CF#$C4#$C1#$A4#$D4#$D8#$D3#$D1' '#$CF#$CB#$D2#$C5#$CD#$CF' '#$C4#$CF' '#$D3#$D0#$A6#$CC#$D8#$CE#$CF#$C7#$CF' '#$D2#$C5#$A4#$D3#$D4#$D2#$D5,
     Krona.RegisterAction(KernelSource, KernelSpecs[0], Error));
   Check(#$C4#$D2#$D5#$C7#$C1' '#$C4#$A6#$D1' '#$D1#$C4#$D2#$C1' '#$C4#$CF#$C4#$C1#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$CF#$A7' '#$D2#$C5#$A4#$D3#$D4#$D2#$C1#$C3#$A6#$A7' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1,
     Krona.RegisterAction(KernelSource, KernelSpecs[1], Error));
-  Check(#$CF#$C2#$C9#$C4#$D7#$A6' '#$C4#$A6#$A7' '#$D1#$C4#$D2#$C1' '#$DA''''''#$D1#$D7#$C9#$CC#$C9#$D3#$D1' '#$D7' '#$CF#$C4#$CE#$A6#$CA' '#$EB#$D2#$CF#$CE#$A6,
+  Check(#$CF#$C2#$C9#$C4#$D7#$A6' '#$C4#$A6#$A7' '#$D1#$C4#$D2#$C1' '#$DA''''#$D1#$D7#$C9#$CC#$C9#$D3#$D1' '#$D7' '#$CF#$C4#$CE#$A6#$CA' '#$EB#$D2#$CF#$CE#$A6,
     (Krona.ActionCount = 2) and
     (Krona.SourceActionCount(KernelSource) = 2) and
     (Krona.FindAction('kernel.input.resume') = 0) and
@@ -133,7 +133,7 @@ begin
 
   DeviceSpecs[0] := BuildAction('device.gp107.display.reset',
     #$F3#$CB#$C9#$CE#$D5#$D4#$C9' '#$C4#$C9#$D3#$D0#$CC#$C5#$CA, [acWindow, acIcon]);
-  Check(#$C4#$D2#$C1#$CA#$D7#$C5#$D2' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$D5#$A4#$D4#$D8#$D3#$D1' '#$C4#$CF' '#$D4#$A6#$A4#$A7' '#$D3#$C1#$CD#$CF#$A7' '#$EB#$D2#$CF#$CE#$C9,
+  Check(#$C4#$D2#$C1#$CA#$D7#$C5#$D2' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$D5#$A4#$D4#$D8#$D3#$D1' '#$C4#$CF' '#$D4#$A6#$A4#$A7' '#$D3#$C1#$CD#$CF#$A7' '#$EB#$D2#$CF#$CE#$C9,
     Krona.ConnectSource(DeviceSource, DeviceSpecs, 22,
       @ExecuteDevice, Error));
   Check(#$D2#$C5#$A4#$D3#$D4#$D2' '#$EB#$D2#$CF#$CE#$C9' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$C4#$A6#$A7' '#$D2#$A6#$DA#$CE#$C9#$C8' '#$C4#$D6#$C5#$D2#$C5#$CC,
@@ -198,10 +198,10 @@ begin
       acWindow, ActionIndex) = adrExecuted) and
     (LastOwner = 33));
   ServiceSpecs[0] := BuildAction('service.network.connect',
-    #$F0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$D4#$C9' '#$CD#$C5#$D2#$C5#$D6#$D5, [acDesk, acWindow]);
-  Check(#$D3#$CC#$D5#$D6#$C2#$C1' '#$D3#$D0#$C5#$D2#$DB#$D5' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$D5#$A4' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1,
+    #$F0#$A6#$C4''''#$A4#$C4#$CE#$C1#$D4#$C9' '#$CD#$C5#$D2#$C5#$D6#$D5, [acDesk, acWindow]);
+  Check(#$D3#$CC#$D5#$D6#$C2#$C1' '#$D3#$D0#$C5#$D2#$DB#$D5' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$D5#$A4' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1,
     Krona.RegisterSource(ServiceSource, 44, @ExecuteService, Error));
-  Check(#$D3#$CC#$D5#$D6#$C2#$C1' '#$C4#$CF#$C4#$C1#$A4' '#$C4#$A6#$C0' '#$D0#$A6#$D3#$CC#$D1' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
+  Check(#$D3#$CC#$D5#$D6#$C2#$C1' '#$C4#$CF#$C4#$C1#$A4' '#$C4#$A6#$C0' '#$D0#$A6#$D3#$CC#$D1' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
     Krona.RegisterAction(ServiceSource, ServiceSpecs[0], Error));
   Check(#$D1#$C4#$D2#$CF', '#$C4#$D2#$C1#$CA#$D7#$C5#$D2', '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$D4#$C1' '#$D3#$CC#$D5#$D6#$C2#$C1' '#$CD#$C1#$C0#$D4#$D8' '#$CF#$C4#$C9#$CE' '#$D2#$C5#$A4#$D3#$D4#$D2,
     (Krona.ActionCount = 5) and
@@ -215,15 +215,15 @@ begin
     (OtherKrona.ActionCount = 0) and
     (OtherKrona.FindAction('kernel.input.resume') < 0));
 
-  Check(#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$D0#$D2#$C9#$C2#$C9#$D2#$C1#$A4' '#$D7#$D3#$A6' '#$CA#$CF#$C7#$CF' '#$C4#$A6#$A7' '#$D4#$C1' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1,
+  Check(#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$D0#$D2#$C9#$C2#$C9#$D2#$C1#$A4' '#$D7#$D3#$A6' '#$CA#$CF#$C7#$CF' '#$C4#$A6#$A7' '#$D4#$C1' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1,
     Krona.DisconnectSource(DeviceSource, ActionsRemoved,
       ExecutorRemoved, Error) and
     (ActionsRemoved = 1) and ExecutorRemoved);
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$A6#$D1' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$DA#$CE#$C9#$CB#$CC#$C1,
+  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$A6#$D1' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$DA#$CE#$C9#$CB#$CC#$C1,
     (Krona.ActionCount = 4) and
     (Krona.FindAction('device.gp107.display.reset') < 0));
   Calls := 0;
-  Check(#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D7#$C9#$CB#$CF#$CE#$D5#$D7#$C1#$D4#$C9' '#$D3#$D4#$C1#$D2#$A6' '#$C4#$A6#$A7,
+  Check(#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D7#$C9#$CB#$CF#$CE#$D5#$D7#$C1#$D4#$C9' '#$D3#$D4#$C1#$D2#$A6' '#$C4#$A6#$A7,
     Krona.Dispatch(DeviceSource, 'device.gp107.display.reset',
       acWindow, ActionIndex) = adrUnknownAction);
   Check(#$D1#$C4#$D2#$CF', '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$D4#$C1' '#$D3#$CC#$D5#$D6#$C2#$C1' '#$CC#$C9#$DB#$C1#$C0#$D4#$D8#$D3#$D1' '#$D5' '#$EB#$D2#$CF#$CE#$A6,
@@ -231,7 +231,7 @@ begin
     (Krona.FindAction('app.editor.open') >= 0) and
     (Krona.FindAction('service.network.connect') >= 0));
 
-  Check(#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$C2#$C5#$DA#$D0#$C5#$DE#$CE#$C5,
+  Check(#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$C2#$C5#$DA#$D0#$C5#$DE#$CE#$C5,
     Krona.DisconnectSource(OtherSource, ActionsRemoved,
       ExecutorRemoved, Error) and
     (ActionsRemoved = 0) and (not ExecutorRemoved));

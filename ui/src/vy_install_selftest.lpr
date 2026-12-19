@@ -176,7 +176,7 @@ begin
     end;
 
     InstallerInit(State, Evidence);
-    Trace.Add('Fixture: ' + Scenario + ' ('#$CC#$C9#$DB#$C5' '#$D0#$C1#$CD''''''#$D1#$D4#$D8'; '#$CE#$C5' '#$C1#$D0#$C1#$D2#$C1#$D4#$CE#$C9#$CA' '#$C4#$CF#$CB#$C1#$DA')');
+    Trace.Add('Fixture: ' + Scenario + ' ('#$CC#$C9#$DB#$C5' '#$D0#$C1#$CD''''#$D1#$D4#$D8'; '#$CE#$C5' '#$C1#$D0#$C1#$D2#$C1#$D4#$CE#$C9#$CA' '#$C4#$CF#$CB#$C1#$DA')');
     for I := 0 to ActionCount - 1 do
     begin
       Action := Actions[I];

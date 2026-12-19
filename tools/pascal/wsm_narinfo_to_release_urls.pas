@@ -354,7 +354,7 @@ begin
       TargetPath := IncludeTrailingPathDelimiter(Destination) +
         ExtractFileName(Files[I]);
       if PathExistsNoFollow(TargetPath) then
-        raise Exception.Create(#$D0#$CF#$D7#$D4#$CF#$D2#$C0#$D7#$C1#$CE#$C5' '#$A6#$CD''''''#$D1' narinfo '#$D5' '#$D7#$C9#$C8#$CF#$C4#$A6': ' +
+        raise Exception.Create(#$D0#$CF#$D7#$D4#$CF#$D2#$C0#$D7#$C1#$CE#$C5' '#$A6#$CD''''#$D1' narinfo '#$D5' '#$D7#$C9#$C8#$CF#$C4#$A6': ' +
           ExtractFileName(Files[I]));
       WriteTextFile(TargetPath, AfterText);
       Inc(Result);

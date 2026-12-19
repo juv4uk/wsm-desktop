@@ -91,7 +91,7 @@ begin
   end
   else
   begin
-    Title := #$F7#$C9#$DB#$CE#$D1' '#$EB#$CF#$CD#$C1#$CE#$C4#$C5#$D2' ('#$C4#$C5#$CD#$CF'-'#$C6#$C1#$CA#$CC#$C9' '#$D7' '#$D0#$C1#$CD''''''#$D1#$D4#$A6')';
+    Title := #$F7#$C9#$DB#$CE#$D1' '#$EB#$CF#$CD#$C1#$CE#$C4#$C5#$D2' ('#$C4#$C5#$CD#$CF'-'#$C6#$C1#$CA#$CC#$C9' '#$D7' '#$D0#$C1#$CD''''#$D1#$D4#$A6')';
     Result := SampleCommander;
   end;
 end;
@@ -235,7 +235,7 @@ const
     '0123456789 .,:;!?-',
     'ABCDEFGHIJKLMNOPQRS',
     'abcdefghijklmnopqrs',
-    #$F0#$C1#$CD''''''#$D1#$D4#$D8' '#$F7#$C1#$D3#$C9#$CC#$D1' '#$FE#$C5#$C2#$C1#$CE#$C9#$CB#$C1,
+    #$F0#$C1#$CD''''#$D1#$D4#$D8' '#$F7#$C1#$D3#$C9#$CC#$D1' '#$FE#$C5#$C2#$C1#$CE#$C9#$CB#$C1,
     #$F7#$C9#$DB#$CE#$C5#$D7#$C1': '#$FD#$C1#$D3#$D4#$D1', '#$A7#$D6#$C1#$CB', '#$AD#$C1#$CE#$CF#$CB);
 var
   I, Y: LongInt;
@@ -273,7 +273,7 @@ begin
   GridText(G, 14, 8, #$D0#$D2#$C9#$D4#$C5#$CD#$CE#$C5#$CE#$C9#$CA, AttrDim);
   GridText(G, 1, 9, 'program Hi; { #$&<>@ }', 0);
   GridText(G, 1, 10, 'begin a[1]:=b\c^; x:=~y|z end.', 0);
-  GridText(G, 1, 11, #$F0#$C1#$CD''''''#$D1#$D4#$D8' '#$F7#$C1#$D3#$C9#$CC#$D1' '#$FE#$C5#$C2#$C1#$CE#$C9#$CB#$C1' '#$AD#$A4#$A6#$A7, 0);
+  GridText(G, 1, 11, #$F0#$C1#$CD''''#$D1#$D4#$D8' '#$F7#$C1#$D3#$C9#$CC#$D1' '#$FE#$C5#$C2#$C1#$CE#$C9#$CB#$C1' '#$AD#$A4#$A6#$A7, 0);
   for C := 0 to 7 do
     GridPut(G, 31 + C, 2, $2588, 0);
   FrameInitScaled(F, GridPixelW(G), GridPixelH(G), SceneScale);

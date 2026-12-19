@@ -49,15 +49,15 @@ begin
   Check(SystemSymbolName(SystemLanguage) = #$ED#$CF#$D7#$C1, #$CE#$C1#$DA#$D7#$C1' '#$22#$ED#$CF#$D7#$C1#$22);
   Check(SystemSymbolName(SystemUsers) = #$EB#$CF#$D2#$C9#$D3#$D4#$D5#$D7#$C1#$DE#$A6, #$CE#$C1#$DA#$D7#$C1' '#$22#$EB#$CF#$D2#$C9#$D3#$D4#$D5#$D7#$C1#$DE#$A6#$22);
   Check(SystemSymbolName(SystemSettings) = #$EE#$C1#$CC#$C1#$DB#$D4#$D5#$D7#$C1#$CE#$CE#$D1, #$CE#$C1#$DA#$D7#$C1' '#$22#$EE#$C1#$CC#$C1#$DB#$D4#$D5#$D7#$C1#$CE#$CE#$D1#$22);
-  Check(SystemSymbolName(-1) = '', #$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
+  Check(SystemSymbolName(-1) = '', #$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
   Check(SystemSymbolName(SystemSymbolCount) = '', #$A6#$CE#$C4#$C5#$CB#$D3' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
-  Check(SystemSymbolInkCount(-1) = 0, #$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3);
+  Check(SystemSymbolInkCount(-1) = 0, #$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3);
   Check(SystemSymbolInkCount(SystemSymbolCount) = 0,
     #$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0);
 
   for I := 0 to SystemSymbolCount - 1 do
     Check(SystemSymbolName(I) = ExpectedNames[I],
-      #$D3#$D4#$C1#$CC#$C5' '#$A6#$CD''''''#$D1' '#$D4#$C1' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$CF#$C7#$CF' '#$DA#$CE#$C1#$CB#$C1' ' + IntToStr(I));
+      #$D3#$D4#$C1#$CC#$C5' '#$A6#$CD''''#$D1' '#$D4#$C1' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$CF#$C7#$CF' '#$DA#$CE#$C1#$CB#$C1' ' + IntToStr(I));
 
   { Кожна п╕ктограма мусить малюватися в межах свого полотна. }
   for I := 0 to SystemSymbolCount - 1 do

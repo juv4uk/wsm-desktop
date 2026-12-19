@@ -358,7 +358,7 @@ end;
 procedure CheckName(const N: string);
 begin
   if (N = '') or (N = '.') or (N = '..') or (Pos('/', N) > 0) or (Pos('\', N) > 0) or (Pos(#0, N) > 0) then
-    raise ENar.Create(#$CE#$C5#$C4#$CF#$D0#$D5#$D3#$D4#$C9#$CD#$C5' '#$A6#$CD''''''#$D1' '#$D7' '#$C1#$D2#$C8#$A6#$D7#$A6': '#$22 + N + #$22);
+    raise ENar.Create(#$CE#$C5#$C4#$CF#$D0#$D5#$D3#$D4#$C9#$CD#$C5' '#$A6#$CD''''#$D1' '#$D7' '#$C1#$D2#$C8#$A6#$D7#$A6': '#$22 + N + #$22);
 end;
 
 {$IFNDEF UNIX}

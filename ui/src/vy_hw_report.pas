@@ -85,7 +85,7 @@ begin
         Exit('JSON '#$CE#$C5' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1' '#$D0#$CF#$D7#$CE#$A6#$D3#$D4#$C0);
     end;
     if (Data = nil) or (Data.JSONType <> jtObject) then
-      Exit(#$DA#$D7#$A6#$D4' '#$CE#$C5' '#$A4' JSON-'#$CF#$C2''''''#$A4#$CB#$D4#$CF#$CD);
+      Exit(#$DA#$D7#$A6#$D4' '#$CE#$C5' '#$A4' JSON-'#$CF#$C2''''#$A4#$CB#$D4#$CF#$CD);
     Root := TJSONObject(Data);
 
     Info.SchemaVersion := ObjStr(Root, 'schema_version');

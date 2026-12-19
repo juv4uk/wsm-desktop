@@ -53,10 +53,10 @@ begin
 
   { Хибн╕ входи не мають н╕чого псувати. }
   GridPut(G, -1, 0, Ord('B'), 0);
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C1' '#$CB#$CF#$CC#$CF#$CE#$CB#$C1' '#$CE#$C5' '#$D0#$C9#$DB#$C5, G.Cell[0].Ch = Before);
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1' '#$CB#$CF#$CC#$CF#$CE#$CB#$C1' '#$CE#$C5' '#$D0#$C9#$DB#$C5, G.Cell[0].Ch = Before);
 
   GridPut(G, 0, -1, Ord('B'), 0);
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$D0#$C9#$DB#$C5, G.Cell[0].Ch = Before);
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$D0#$C9#$DB#$C5, G.Cell[0].Ch = Before);
 
   GridPut(G, 10, 0, Ord('B'), 0);
   Check(#$CB#$CF#$CC#$CF#$CE#$CB#$C1' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$CE#$C5' '#$D0#$C9#$DB#$C5, G.Cell[0].Ch = Before);

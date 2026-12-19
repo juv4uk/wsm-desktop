@@ -789,7 +789,7 @@ begin
   Check(#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$D4#$D1': '#$D3#$C5#$D2#$A6#$CA#$CE#$C9#$CA' '#$CE#$CF#$CD#$C5#$D2' '#$CE#$C5' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF' '#$D7' '#$CD#$CF#$C4#$C5#$CC#$A6' '#$C4#$C9#$D3#$CB#$C1, Pos('SERIAL', D.Model) = 0);
   Check(#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$D4#$D1': '#$D6#$CF#$C4#$CE#$CF#$A7' '#$CB#$CF#$CD#$C1#$CE#$C4#$C9' '#$D7#$D7#$CF#$C4#$D5'-'#$D7#$C9#$D7#$CF#$C4#$D5, M.IoDone = 0);
   Check(#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$D4#$D1': '#$CD#$CF#$C4#$C5#$CC#$D8' '#$CE#$C5' '#$C2#$C1#$DE#$C9#$D4#$D8' '#$D0#$CF#$D2#$D5#$DB#$C5#$CE#$D8, M.Violations = 0);
-  Check(#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$D4#$D1': '#$C2#$C1#$D2''''''#$A4#$D2#$C9' '#$D3#$D4#$C1#$D7#$C9#$CC#$C9#$D3#$D1, M.Fences >= 5);
+  Check(#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$D4#$D1': '#$C2#$C1#$D2''''#$A4#$D2#$C9' '#$D3#$D4#$C1#$D7#$C9#$CC#$C9#$D3#$D1, M.Fences >= 5);
   Ok := WsmNvmeReadSector(D, 0, Buf, Er);
   Check(#$DE#$C9#$D4#$C1#$CE#$CE#$D1': '#$D3#$C5#$CB#$D4#$CF#$D2' 0', Ok and SameBytes(M.Disk, Buf));
   Ok := WsmNvmeReadSector(D, 63, Buf, Er);
@@ -890,7 +890,7 @@ begin
   Acc;
   NewModel($200000, 64); M.EnableStuck := True;
   Ok := TryOpen($200000, 200);
-  Check('RDY '#$CE#$C5' '#$DA''''''#$D1#$D7#$CC#$D1#$A4#$D4#$D8#$D3#$D1': neEnableTimeout, '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$C5#$D2' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF, (not Ok) and (Er = neEnableTimeout) and
+  Check('RDY '#$CE#$C5' '#$DA''''#$D1#$D7#$CC#$D1#$A4#$D4#$D8#$D3#$D1': neEnableTimeout, '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$C5#$D2' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF, (not Ok) and (Er = neEnableTimeout) and
     ((M.Cc and 1) = 0) and D.Failed and (not D.Opened));
   Acc;
   NewModel($200000, 64); M.FatalOnEnable := True;
@@ -945,13 +945,13 @@ begin
   Check('SQES: '#$CE#$C1#$CA#$C2#$A6#$CC#$D8#$DB#$C9#$CA' '#$D2#$CF#$DA#$CD#$A6#$D2' 5 < 6: neIdentifyBad', (not TryOpen($200000, 1000)) and (Er = neIdentifyBad));
   Acc;
   NewModel($200000, 64); M.CtrlData[512] := $67;
-  Check('SQES '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C9#$CA' 7 > 6: neIdentifyBad', (not TryOpen($200000, 1000)) and (Er = neIdentifyBad));
+  Check('SQES '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C9#$CA' 7 > 6: neIdentifyBad', (not TryOpen($200000, 1000)) and (Er = neIdentifyBad));
   Acc;
   NewModel($200000, 64); M.CtrlData[513] := $34;
   Check('CQES: '#$CE#$C1#$CA#$C2#$A6#$CC#$D8#$DB#$C9#$CA' '#$D2#$CF#$DA#$CD#$A6#$D2' 3 < 4: neIdentifyBad', (not TryOpen($200000, 1000)) and (Er = neIdentifyBad));
   Acc;
   NewModel($200000, 64); M.CtrlData[513] := $45;
-  Check('CQES: '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C9#$CA' '#$D2#$CF#$DA#$CD#$A6#$D2' 5 > 4: neIdentifyBad', (not TryOpen($200000, 1000)) and (Er = neIdentifyBad));
+  Check('CQES: '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C9#$CA' '#$D2#$CF#$DA#$CD#$A6#$D2' 5 > 4: neIdentifyBad', (not TryOpen($200000, 1000)) and (Er = neIdentifyBad));
   Acc;
   NewModel($200000, 64); M.CtrlData[512] := $86;
   Check('SQES 6..8 '#$C4#$CF#$D0#$D5#$D3#$D4#$C9#$CD#$CF, TryOpen($200000, 1000));

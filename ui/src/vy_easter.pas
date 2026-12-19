@@ -383,7 +383,7 @@ begin
   if Frame > AlphabetCount then
   begin
     Centered(F, CX, Y + 74, #$FB#$D2#$C9#$C6#$D4' '#$22#$F7#$C9#$DB#$CE#$C5#$D7#$C1#$22);
-    Centered(F, CX, Y + 86, #$D0#$C1#$CD''''''#$D1#$D4#$A6' '#$F7#$C1#$D3#$C9#$CC#$D1' '#$FE#$C5#$C2#$C1#$CE#$C9#$CB#$C1);
+    Centered(F, CX, Y + 86, #$D0#$C1#$CD''''#$D1#$D4#$A6' '#$F7#$C1#$D3#$C9#$CC#$D1' '#$FE#$C5#$C2#$C1#$CE#$C9#$CB#$C1);
   end;
 end;
 

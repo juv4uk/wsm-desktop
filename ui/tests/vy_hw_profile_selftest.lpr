@@ -71,7 +71,7 @@ begin
   Check(#$CD#$C1#$D3#$C9#$D7' '#$CE#$C5' '#$A4' '#$D0#$D2#$CF#$C6#$A6#$CC#$C5#$CD, Err <> '', #$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF);
 
   Err := HwProfileCheck('{}', Info);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$CF#$C2''''''#$A4#$CB#$D4' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Err <> '', #$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF);
+  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$CF#$C2''''#$A4#$CB#$D4' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Err <> '', #$D0#$D2#$C9#$CA#$CE#$D1#$D4#$CF);
 end;
 
 

@@ -158,7 +158,7 @@ begin
   Calls := 0;
   Check(#$D3#$C5#$CB#$D4#$CF#$D2' '#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9' '#$CE#$C5' '#$C4#$CF#$C8#$CF#$C4#$C9#$D4#$D8' '#$C4#$CF' '#$C8#$D5#$CB#$C1,
     (OsDiskRead(0, Sectors0, Data) = OsDiskRange) and (Calls = 0));
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$A6' '#$DA#$C1#$CA#$D7#$C9#$CA' '#$C4#$C9#$D3#$CB, (OsDiskRead(-1, 0, Data) = OsDiskNone) and
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$A6' '#$DA#$C1#$CA#$D7#$C9#$CA' '#$C4#$C9#$D3#$CB, (OsDiskRead(-1, 0, Data) = OsDiskNone) and
     (OsDiskRead(2, 0, Data) = OsDiskNone) and (Calls = 0));
   Check(#$DE#$C9#$D4#$C1#$CE#$CE#$D1' '#$D0#$D2#$CF#$C8#$CF#$C4#$C9#$D4#$D8, (OsDiskRead(1, 2, Data) = OsDiskOk) and (Calls = 1) and
     (LastIndex = 1) and (LastLba = 2) and (Data[0] = Byte((2 * 7 + 100) and $FF)));
@@ -280,7 +280,7 @@ begin
   HookCount := 1;
   OsSetDiskHooks(@Info, @ReadHook);
   DiskViewRefresh;
-  Check(#$C4#$C9#$D3#$CB#$C9' '#$DA''''''#$D1#$D7#$C9#$CC#$C9#$D3#$D8': '#$D3#$D4#$C1#$CE' '#$A6#$DA' '#$CE#$D5#$CC#$D1,
+  Check(#$C4#$C9#$D3#$CB#$C9' '#$DA''''#$D1#$D7#$C9#$CC#$C9#$D3#$D8': '#$D3#$D4#$C1#$CE' '#$A6#$DA' '#$CE#$D5#$CC#$D1,
     DiskViewHasDisk and (DiskViewDiskIndex = 0) and (DiskViewSectorNumber = 0));
   HookCount := 2;
 

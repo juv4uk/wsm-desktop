@@ -43,7 +43,7 @@ procedure TestNotJson;
 begin
   ExpectReject(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, '');
   ExpectReject(#$D3#$CD#$A6#$D4#$D4#$D1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, #$CE#$C5' json');
-  ExpectReject(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$CF#$C2''''''#$A4#$CB#$D4' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, '{"schema_version": "1.0"');
+  ExpectReject(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$CF#$C2''''#$A4#$CB#$D4' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, '{"schema_version": "1.0"');
   ExpectReject(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$CD#$C1#$D3#$C9#$D7' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, '[1, 2');
 end;
 

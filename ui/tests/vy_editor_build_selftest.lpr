@@ -131,7 +131,7 @@ begin
   EditorHostSetCompilerPath('');
   HelloPath := IncludeTrailingPathDelimiter(Root) + #$D7#$A6#$D4#$C1#$CE#$CE#$D1'.pas';
   EditorOpenMemory(Wm, HelloPath,
-    'program Hello;'#10'begin'#10'  WriteLn('''''#$D2#$C1#$DA''''');'#10'  WriteLn(6 * 7);'#10'  Halt(3);'#10'end.', Damage);
+    'program Hello;'#10'begin'#10'  WriteLn('''#$D2#$C1#$DA''');'#10'  WriteLn(6 * 7);'#10'  Halt(3);'#10'end.', Damage);
   B := EditorBuffer;
   Check(EditSaveFile(HelloPath, B^) = '', #$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$C1);
   Check(WmAppKeyCommand(Wm, ActiveApp(Wm), kF1 + 8, modCtrl) = EditorCmdRun - CmdAppBase,
@@ -145,7 +145,7 @@ begin
 
   { Зм╕нив ╕ запустив знову: працю╓ вже нова програма. }
   EditorOpenMemory(Wm, HelloPath,
-    'program Hello;'#10'begin'#10'  WriteLn('''''#$C4#$D7#$C1''''');'#10'end.', Damage);
+    'program Hello;'#10'begin'#10'  WriteLn('''#$C4#$D7#$C1''');'#10'end.', Damage);
   Check(EditSaveFile(HelloPath, EditorBuffer^) = '', #$DA#$CD#$A6#$CE#$D5' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF);
   EditorCommand(Wm, EditorCmdRun, Damage);
   PumpUntilIdle(60000);

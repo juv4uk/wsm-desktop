@@ -83,7 +83,7 @@ end;
 procedure TestFormat;
 begin
   Check('%d', OsFormat('%d', [42]) = '42', OsFormat('%d', [42]));
-  Check('%d negative'''''#$A4#$CD#$CE#$C9#$CA, OsFormat('%d', [-7]) = '-7', OsFormat('%d', [-7]));
+  Check('%d negative'''#$A4#$CD#$CE#$C9#$CA, OsFormat('%d', [-7]) = '-7', OsFormat('%d', [-7]));
   Check('%s', OsFormat('%s', ['ab']) = 'ab', OsFormat('%s', ['ab']));
   Check('two arguments', OsFormat('%s=%d', ['x', 5]) = 'x=5', OsFormat('%s=%d', ['x', 5]));
   Check('%% gives percent', OsFormat('100%%', []) = '100%', OsFormat('100%%', []));

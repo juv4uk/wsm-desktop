@@ -170,9 +170,9 @@ begin
   CheckRejected(#$D3#$D4#$C9#$CC#$D8' '#$DA#$CE#$C1#$DE#$CB#$A6#$D7' '#$D7#$C9#$DD#$C5' '#$CD#$C5#$D6#$A6, 'desk.icons=2', Cfg);
   CheckRejected(#$CE#$C5#$DE#$C9#$D3#$CC#$CF#$D7#$C9#$CA' '#$D3#$D4#$C9#$CC#$D8' '#$DA#$CE#$C1#$DE#$CB#$A6#$D7, 'desk.icons=x', Cfg);
   CheckRejected(#$CE#$C5#$D0#$D2#$C9#$D0#$D5#$D3#$D4#$C9#$CD#$C9#$CA' '#$D0#$D2#$C1#$D0#$CF#$D2#$C5#$C3#$D8' '#$CE#$C5#$C7#$C1#$D4#$C9#$D7#$D5, 'desk.negative=2', Cfg);
-  CheckRejected(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C5' '#$DA#$C5#$D2#$CE#$CF, 'seed.value=-1', Cfg);
+  CheckRejected(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C5' '#$DA#$C5#$D2#$CE#$CF, 'seed.value=-1', Cfg);
   CheckRejected(#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' '#$DA#$C5#$D2#$CE#$C1, 'seed.value=2147483648', Cfg);
-  CheckRejected(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C1' '#$CB#$CF#$CF#$D2#$C4#$C9#$CE#$C1#$D4#$C1' '#$A6#$CB#$CF#$CE#$CB#$C9, 'icon.6.x=-1', Cfg);
+  CheckRejected(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1' '#$CB#$CF#$CF#$D2#$C4#$C9#$CE#$C1#$D4#$C1' '#$A6#$CB#$CF#$CE#$CB#$C9, 'icon.6.x=-1', Cfg);
   CheckRejected(#$CB#$CF#$CF#$D2#$C4#$C9#$CE#$C1#$D4#$C1' '#$A6#$CB#$CF#$CE#$CB#$C9' '#$D7#$C9#$DD#$C5' '#$CD#$C5#$D6#$A6, 'icon.6.y=100001', Cfg);
   CheckRejected(#$CE#$CF#$CD#$C5#$D2' '#$A6#$CB#$CF#$CE#$CB#$C9' '#$D0#$CF#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9, 'icon.7.x=0', Cfg);
   CheckRejected(#$CE#$C5#$DE#$C9#$D3#$CC#$CF#$D7#$C9#$CA' '#$CE#$CF#$CD#$C5#$D2' '#$A6#$CB#$CF#$CE#$CB#$C9, 'icon.x=0', Cfg);

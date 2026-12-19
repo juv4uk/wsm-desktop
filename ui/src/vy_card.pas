@@ -467,12 +467,12 @@ begin
     end
     else if Key = 'icon' then
     begin
-      if not FileName(Val) then begin Fail('icon: '#$A6#$CD''''''#$D1' '#$C6#$C1#$CA#$CC#$C1' '#$C2#$C5#$DA' '#$DB#$CC#$D1#$C8#$D5); Exit; end;
+      if not FileName(Val) then begin Fail('icon: '#$A6#$CD''''#$D1' '#$C6#$C1#$CA#$CC#$C1' '#$C2#$C5#$DA' '#$DB#$CC#$D1#$C8#$D5); Exit; end;
       Card.Icon := Val;
     end
     else if Key = 'run' then
     begin
-      if not FileName(Val) then begin Fail('run: '#$A6#$CD''''''#$D1' '#$C6#$C1#$CA#$CC#$C1' '#$C2#$C5#$DA' '#$DB#$CC#$D1#$C8#$D5); Exit; end;
+      if not FileName(Val) then begin Fail('run: '#$A6#$CD''''#$D1' '#$C6#$C1#$CA#$CC#$C1' '#$C2#$C5#$DA' '#$DB#$CC#$D1#$C8#$D5); Exit; end;
       Card.Run := Val;
     end
     else if Key = 'opens' then
@@ -522,7 +522,7 @@ begin
         end;
         if not ValidInstallId(Val) then
         begin
-          Fail(#$DA#$C1#$CC#$C5#$D6#$CE#$A6#$D3#$D4#$D8': '#$CF#$DE#$A6#$CB#$D5#$A4#$D4#$D8#$D3#$D1' '#$D4#$CF#$DE#$CE#$C9#$CA' ID '#$A6#$CD''''''#$D1'-'#$D7#$C5#$D2#$D3#$A6#$D1'-7hex');
+          Fail(#$DA#$C1#$CC#$C5#$D6#$CE#$A6#$D3#$D4#$D8': '#$CF#$DE#$A6#$CB#$D5#$A4#$D4#$D8#$D3#$D1' '#$D4#$CF#$DE#$CE#$C9#$CA' ID '#$A6#$CD''''#$D1'-'#$D7#$C5#$D2#$D3#$A6#$D1'-7hex');
           Exit;
         end;
         { Р╕зн╕ ╕ндекси не можуть оголошувати ту саму залежн╕сть дв╕ч╕. }
@@ -598,7 +598,7 @@ begin
   Req[0] := Card.Id; Req[1] := Card.Version; Req[2] := Card.Title; Req[3] := Card.Licence; Req[4] := Card.Icon;
   if (Req[0] = '') or (Req[1] = '') or (Req[2] = '') or (Req[3] = '') or (Req[4] = '') or (Card.System < 0) then
   begin
-    Err := #$C2#$D2#$C1#$CB#$D5#$A4' '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C9#$C8' '#$CB#$CC#$C0#$DE#$A6#$D7': id, version, title, licence, system, icon';
+    Err := #$C2#$D2#$C1#$CB#$D5#$A4' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C9#$C8' '#$CB#$CC#$C0#$DE#$A6#$D7': id, version, title, licence, system, icon';
     Exit;
   end;
 
