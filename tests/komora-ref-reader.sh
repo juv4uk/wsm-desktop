@@ -1,6 +1,10 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # SPDX-FileCopyrightText: 2026 WSM Desktop authors
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 #
 # Навмисно прим╕тивний ДРУГИЙ читач образу 'Комори' (ADR 0044, P1): лише od, tail, head,
 # sha256sum ╕ арифметика оболонки. Не залежить в╕д коду Pascal, тому ловить розб╕жн╕сть

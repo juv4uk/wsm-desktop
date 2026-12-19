@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 # juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, scripts/probe-fpc-embedded.sh + scripts/build-uefi-image.sh.
 # Changes: freestanding K0 UNIT build and independent UEFI image construction.
 set -euo pipefail

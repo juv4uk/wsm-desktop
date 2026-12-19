@@ -1,5 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+
+# Дерево в KOI8-U: байти >= 0x80 - це л╕тери, а не некоректний UTF-8.
+# Без LC_ALL=C grep ╕ sed у UTF-8 локал╕ тихо не знаходять н╕чого.
+export LC_ALL=C
 # Перше ядро К╕сточки: збира╓мо EFI-застосунок, вантажимо в QEMU з OVMF ╕
 # перев╕ря╓мо рядок ╕з порту $E9 та код виходу isa-debug-exit.
 # Аргументи: <к╕сточка> <тека з k0_hello.pas>
