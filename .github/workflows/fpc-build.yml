@@ -509,6 +509,9 @@ jobs:
       - name: K6 NVMe, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_nvme_selftest
 
+      - name: K6 xHCI capability inventory self-test (read-only)
+        run: build/fpc/wsm_xhci_selftest
+
       - name: K6 AHCI/SATA, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_ahci_selftest
 
@@ -705,7 +708,7 @@ jobs:
           grep -Fxq "acceptance_result=PASS" "$evidence/acceptance.txt"
           grep -Fxq "frame_golden=PASS" "$evidence/acceptance.txt"
           grep -Fq "UEFI QEMU DVD-ROM" "$evidence/serial.log"
-          for marker in             "WSM-K0 FRAME status=ok"             "WSM-K1 EXCEPTIONS=READY"             "WSM-K1 TIMER=PASS"             "WSM-K1 INPUT=READY"             "WSM-WM MOVED"             "WSM-WM MENU sel=1"             "WSM-WM WHISKER OPEN"             "WSM-WM WHISKER ACTION=PASS"             "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
+          for marker in             "WSM-K0 FRAME status=ok"             "WSM-K1 EXCEPTIONS=READY"             "WSM-K1 TIMER=PASS"             "WSM-K1 INPUT=READY"             "WSM-K1 LOOP=READY"             "WSM-WM MOVED"             "WSM-WM MENU sel=1"             "WSM-WM WHISKER OPEN"             "WSM-WM WHISKER ACTION=PASS"             "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
             grep -Fq "$marker" "$evidence/serial.log" || {
               echo "::error::QEMU evidence missing: $marker"
               exit 1
