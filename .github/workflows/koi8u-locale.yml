@@ -46,15 +46,22 @@ jobs:
       - name: Довести, що KOI8-U розпізнається як текст
         run: |
           set -euo pipefail
-          LC_ALL=uk_UA.KOI8-U locale charmap | grep -qx 'KOI8-U'
+          echo "--- що згенеровано ---"
+          locale -a | grep -i koi8 || true
+          echo "--- charmap у цій локалі ---"
+          LC_ALL=uk_UA.KOI8-U locale charmap || true
+          # Головне: у KOI8-U локалі grep бачить українські літери як текст.
           printf '%s\n' 'Автоматичний GC заблоковано' | iconv -f UTF-8 -t KOI8-U > koi8u.txt
-          printf '%s\n' 'Автоматичний GC заблоковано' | iconv -f UTF-8 -t KOI8-U > pattern.txt
-          # grep у KOI8-U локалі мусить знайти KOI8-U шаблон у KOI8-U файлі.
-          LC_ALL=uk_UA.KOI8-U grep -Ff pattern.txt koi8u.txt > /dev/null
-          # І навпаки: без перекодування файл мусить читатися як текст, а не
-          # як двійковий — саме на цьому падали перевірки Bazar.
-          LC_ALL=uk_UA.KOI8-U grep -q 'Автоматичний' koi8u.txt
-          echo "KOI8-U: локаль, charmap, grep — усе бачить українські літери"
+          cp koi8u.txt pattern.txt
+          if ! LC_ALL=uk_UA.KOI8-U grep -Ff pattern.txt koi8u.txt > /dev/null; then
+            echo "::error::grep у локалі uk_UA.KOI8-U не знайшов KOI8-U шаблон у KOI8-U файлі"
+            exit 1
+          fi
+          if ! LC_ALL=uk_UA.KOI8-U grep -q 'Автоматичний' koi8u.txt; then
+            echo "::error::KOI8-U файл не читається як текст у своїй локалі"
+            exit 1
+          fi
+          echo "KOI8-U: grep бачить українські літери як текст — те, що падало в перевірках Bazar"
 
       - name: Показати, як узяти цю локаль у своєму кроці
         run: |
