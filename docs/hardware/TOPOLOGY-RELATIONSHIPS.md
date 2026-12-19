@@ -1,31 +1,31 @@
-# Контракт тополог╕╖ обладнання WSM
+# п п╬п╫я┌я─п╟п╨я┌ я┌п╬п©п╬п╩п╬пЁя√я≈ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ WSM
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: **proposed / review draft**
-- Критичний шлях: **н╕** - контракт тополог╕╖ не входить у перший preview
-- Власник контракту зв╕ту: [#5 - versioned hardware evidence report](https://github.com/juv4uk/wsm-desktop/issues/5)
-- Власник тополог╕╖: [#18 - device and interface topology](https://github.com/juv4uk/wsm-desktop/issues/18)
-- Пов'язан╕ роботи: [#6 - inventory collector](https://github.com/juv4uk/wsm-desktop/issues/6), [#12 - installer handoff](https://github.com/juv4uk/wsm-desktop/issues/12)
+- п║я┌п╟я┌я┐я│: **proposed / review draft**
+- п я─п╦я┌п╦я┤п╫п╦п╧ я┬п╩я▐я┘: **п╫я√** - п╨п╬п╫я┌я─п╟п╨я┌ я┌п╬п©п╬п╩п╬пЁя√я≈ п╫п╣ п╡я┘п╬п╢п╦я┌я▄ я┐ п©п╣я─я┬п╦п╧ preview
+- п▓п╩п╟я│п╫п╦п╨ п╨п╬п╫я┌я─п╟п╨я┌я┐ п╥п╡я√я┌я┐: [#5 - versioned hardware evidence report](https://github.com/juv4uk/wsm-desktop/issues/5)
+- п▓п╩п╟я│п╫п╦п╨ я┌п╬п©п╬п╩п╬пЁя√я≈: [#18 - device and interface topology](https://github.com/juv4uk/wsm-desktop/issues/18)
+- п÷п╬п╡'я▐п╥п╟п╫я√ я─п╬п╠п╬я┌п╦: [#6 - inventory collector](https://github.com/juv4uk/wsm-desktop/issues/6), [#12 - installer handoff](https://github.com/juv4uk/wsm-desktop/issues/12)
 
-## 1. Мета ╕ меж╕
+## 1. п°п╣я┌п╟ я√ п╪п╣п╤я√
 
-Плоский список пристро╖в не опису╓, яка функц╕я належить USB composite device, який драйвер прив'язаний саме до USB-╕нтерфейсу, який GPU створив DRM-конектор, або до якого контролера належить мережевий чи block device.
+п÷п╩п╬я│п╨п╦п╧ я│п©п╦я│п╬п╨ п©я─п╦я│я┌я─п╬я≈п╡ п╫п╣ п╬п©п╦я│я┐я■, я▐п╨п╟ я└я┐п╫п╨я├я√я▐ п╫п╟п╩п╣п╤п╦я┌я▄ USB composite device, я▐п╨п╦п╧ п╢я─п╟п╧п╡п╣я─ п©я─п╦п╡'я▐п╥п╟п╫п╦п╧ я│п╟п╪п╣ п╢п╬ USB-я√п╫я┌п╣я─я└п╣п╧я│я┐, я▐п╨п╦п╧ GPU я│я┌п╡п╬я─п╦п╡ DRM-п╨п╬п╫п╣п╨я┌п╬я─, п╟п╠п╬ п╢п╬ я▐п╨п╬пЁп╬ п╨п╬п╫я┌я─п╬п╩п╣я─п╟ п╫п╟п╩п╣п╤п╦я┌я▄ п╪п╣я─п╣п╤п╣п╡п╦п╧ я┤п╦ block device.
 
-Цей контракт пропону╓ невеликий граф зв'язк╕в усередин╕ одного hardware report. В╕н ма╓ збер╕гати р╕зницю м╕ж:
+п╕п╣п╧ п╨п╬п╫я┌я─п╟п╨я┌ п©я─п╬п©п╬п╫я┐я■ п╫п╣п╡п╣п╩п╦п╨п╦п╧ пЁя─п╟я└ п╥п╡'я▐п╥п╨я√п╡ я┐я│п╣я─п╣п╢п╦п╫я√ п╬п╢п╫п╬пЁп╬ hardware report. п▓я√п╫ п╪п╟я■ п╥п╠п╣я─я√пЁп╟я┌п╦ я─я√п╥п╫п╦я├я▌ п╪я√п╤:
 
-- **вузлом** - пристро╓м або лог╕чним об'╓ктом, який ма╓ власну спостережувану ╕дентичн╕сть у поточному зв╕т╕;
-- **зв'язком** - спрямованим твердженням м╕ж двома вузлами;
-- **доказом** - конкретним kernel/sysfs спостереженням або явно описаним пох╕дним висновком;
-- **силою твердження** - безпосередньо в╕дкритий ядром зв'язок, детерм╕нований пох╕дний зв'язок або обережно позначена ╕нференц╕я.
+- **п╡я┐п╥п╩п╬п╪** - п©я─п╦я│я┌я─п╬я■п╪ п╟п╠п╬ п╩п╬пЁя√я┤п╫п╦п╪ п╬п╠'я■п╨я┌п╬п╪, я▐п╨п╦п╧ п╪п╟я■ п╡п╩п╟я│п╫я┐ я│п©п╬я│я┌п╣я─п╣п╤я┐п╡п╟п╫я┐ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ я┐ п©п╬я┌п╬я┤п╫п╬п╪я┐ п╥п╡я√я┌я√;
+- **п╥п╡'я▐п╥п╨п╬п╪** - я│п©я─я▐п╪п╬п╡п╟п╫п╦п╪ я┌п╡п╣я─п╢п╤п╣п╫п╫я▐п╪ п╪я√п╤ п╢п╡п╬п╪п╟ п╡я┐п╥п╩п╟п╪п╦;
+- **п╢п╬п╨п╟п╥п╬п╪** - п╨п╬п╫п╨я─п╣я┌п╫п╦п╪ kernel/sysfs я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐п╪ п╟п╠п╬ я▐п╡п╫п╬ п╬п©п╦я│п╟п╫п╦п╪ п©п╬я┘я√п╢п╫п╦п╪ п╡п╦я│п╫п╬п╡п╨п╬п╪;
+- **я│п╦п╩п╬я▌ я┌п╡п╣я─п╢п╤п╣п╫п╫я▐** - п╠п╣п╥п©п╬я│п╣я─п╣п╢п╫я▄п╬ п╡я√п╢п╨я─п╦я┌п╦п╧ я▐п╢я─п╬п╪ п╥п╡'я▐п╥п╬п╨, п╢п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫п╦п╧ п©п╬я┘я√п╢п╫п╦п╧ п╥п╡'я▐п╥п╬п╨ п╟п╠п╬ п╬п╠п╣я─п╣п╤п╫п╬ п©п╬п╥п╫п╟я┤п╣п╫п╟ я√п╫я└п╣я─п╣п╫я├я√я▐.
 
-Цей документ не визнача╓ ф╕зичну схему материнсько╖ плати, не в╕дновлю╓ маршрут кабелю за назвою конектора, не ╓ функц╕ональним тестом ╕ не зм╕ню╓ колектор. В╕н також не дозволя╓ використовувати serial/MAC/UUID/WWN як ключ╕ графа.
+п╕п╣п╧ п╢п╬п╨я┐п╪п╣п╫я┌ п╫п╣ п╡п╦п╥п╫п╟я┤п╟я■ я└я√п╥п╦я┤п╫я┐ я│я┘п╣п╪я┐ п╪п╟я┌п╣я─п╦п╫я│я▄п╨п╬я≈ п©п╩п╟я┌п╦, п╫п╣ п╡я√п╢п╫п╬п╡п╩я▌я■ п╪п╟я─я┬я─я┐я┌ п╨п╟п╠п╣п╩я▌ п╥п╟ п╫п╟п╥п╡п╬я▌ п╨п╬п╫п╣п╨я┌п╬я─п╟, п╫п╣ я■ я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫п╦п╪ я┌п╣я│я┌п╬п╪ я√ п╫п╣ п╥п╪я√п╫я▌я■ п╨п╬п╩п╣п╨я┌п╬я─. п▓я√п╫ я┌п╟п╨п╬п╤ п╫п╣ п╢п╬п╥п╡п╬п╩я▐я■ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ serial/MAC/UUID/WWN я▐п╨ п╨п╩я▌я┤я√ пЁя─п╟я└п╟.
 
-## 2. Модель даних
+## 2. п°п╬п╢п╣п╩я▄ п╢п╟п╫п╦я┘
 
 ### 2.1 Report-local topology
 
-Пропонована форма нового контракту:
+п÷я─п╬п©п╬п╫п╬п╡п╟п╫п╟ я└п╬я─п╪п╟ п╫п╬п╡п╬пЁп╬ п╨п╬п╫я┌я─п╟п╨я┌я┐:
 
 ```json
 {
@@ -75,134 +75,134 @@
 }
 ```
 
-Це ╕люстрац╕я форми, а не готовий JSON Schema або реальний hardware report. Ус╕ ╕дентиф╕катори вузл╕в та зв'язк╕в ╓ випадковими/посл╕довними лише в межах одного report. Вони не повинн╕ бути стаб╕льними м╕ж перезавантаженнями чи р╕зними зв╕тами.
+п╕п╣ я√п╩я▌я│я┌я─п╟я├я√я▐ я└п╬я─п╪п╦, п╟ п╫п╣ пЁп╬я┌п╬п╡п╦п╧ JSON Schema п╟п╠п╬ я─п╣п╟п╩я▄п╫п╦п╧ hardware report. пёя│я√ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╦ п╡я┐п╥п╩я√п╡ я┌п╟ п╥п╡'я▐п╥п╨я√п╡ я■ п╡п╦п©п╟п╢п╨п╬п╡п╦п╪п╦/п©п╬я│п╩я√п╢п╬п╡п╫п╦п╪п╦ п╩п╦я┬п╣ п╡ п╪п╣п╤п╟я┘ п╬п╢п╫п╬пЁп╬ report. п▓п╬п╫п╦ п╫п╣ п©п╬п╡п╦п╫п╫я√ п╠я┐я┌п╦ я│я┌п╟п╠я√п╩я▄п╫п╦п╪п╦ п╪я√п╤ п©п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐п╪п╦ я┤п╦ я─я√п╥п╫п╦п╪п╦ п╥п╡я√я┌п╟п╪п╦.
 
-### 2.2 Вузли
+### 2.2 п▓я┐п╥п╩п╦
 
-Рекомендован╕ види вузл╕в:
+п═п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫я√ п╡п╦п╢п╦ п╡я┐п╥п╩я√п╡:
 
-| `kind` | Призначення | М╕н╕мальн╕ атрибути, якщо доступн╕ |
+| `kind` | п÷я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ | п°я√п╫я√п╪п╟п╩я▄п╫я√ п╟я┌я─п╦п╠я┐я┌п╦, я▐п╨я┴п╬ п╢п╬я│я┌я┐п©п╫я√ |
 | --- | --- | --- |
-| `inventory-device` | Посилання на пристр╕й у наявному `devices[]` | `device_ref` на report-local `device_id` |
-| `pci-slot-group` | Лог╕чне групування PCI-функц╕й одного domain:bus:device | Задокументована пох╕дна адреса; не physical-slot ID |
-| `usb-interface` | Окрема функц╕я USB composite device | Номер ╕нтерфейсу, class/subclass/protocol, modalias |
-| `driver` | Драйвер, на який вказу╓ власний `driver` symlink функц╕╖ | Назва драйвера; не прир╕внювати автоматично до назви module |
-| `network-interface` | Netdev або лог╕чний мережевий ╕нтерфейс | Лише безпечн╕ властивост╕; не MAC та не IP |
-| `drm-card` | DRM card, пов'язана з GPU пристро╓м | Report-local посилання на inventory device |
-| `drm-connector` | Конектор, створений DRM card | Report-local назва/тип, status, modes за наявност╕ |
-| `display-sink-observation` | Сан╕тизоване спостереження EDID/status/modes | Лише allowlisted capability facts; без сирого EDID та ╕дентиф╕кац╕йних рядк╕в |
-| `storage-host` | Виявлений SCSI/NVMe/╕нший host/controller вузол | Лише доступн╕ безпечн╕ атрибути |
-| `block-device` | Block device або namespace | Report-local посилання; без UUID/WWN/serial |
-| `sound-card` / `sound-controller` | ALSA card та ╖╖ спостережуваний device/controller | Лише факти, в╕дкрит╕ конкретним драйвером |
-| `hda-codec` / `alsa-endpoint` | Доступний codec/endpoint | Лише за наявност╕ в╕дпов╕дного driver-specific ABI |
+| `inventory-device` | п÷п╬я│п╦п╩п╟п╫п╫я▐ п╫п╟ п©я─п╦я│я┌я─я√п╧ я┐ п╫п╟я▐п╡п╫п╬п╪я┐ `devices[]` | `device_ref` п╫п╟ report-local `device_id` |
+| `pci-slot-group` | п⌡п╬пЁя√я┤п╫п╣ пЁя─я┐п©я┐п╡п╟п╫п╫я▐ PCI-я└я┐п╫п╨я├я√п╧ п╬п╢п╫п╬пЁп╬ domain:bus:device | п≈п╟п╢п╬п╨я┐п╪п╣п╫я┌п╬п╡п╟п╫п╟ п©п╬я┘я√п╢п╫п╟ п╟п╢я─п╣я│п╟; п╫п╣ physical-slot ID |
+| `usb-interface` | п·п╨я─п╣п╪п╟ я└я┐п╫п╨я├я√я▐ USB composite device | п²п╬п╪п╣я─ я√п╫я┌п╣я─я└п╣п╧я│я┐, class/subclass/protocol, modalias |
+| `driver` | п■я─п╟п╧п╡п╣я─, п╫п╟ я▐п╨п╦п╧ п╡п╨п╟п╥я┐я■ п╡п╩п╟я│п╫п╦п╧ `driver` symlink я└я┐п╫п╨я├я√я≈ | п²п╟п╥п╡п╟ п╢я─п╟п╧п╡п╣я─п╟; п╫п╣ п©я─п╦я─я√п╡п╫я▌п╡п╟я┌п╦ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╢п╬ п╫п╟п╥п╡п╦ module |
+| `network-interface` | Netdev п╟п╠п╬ п╩п╬пЁя√я┤п╫п╦п╧ п╪п╣я─п╣п╤п╣п╡п╦п╧ я√п╫я┌п╣я─я└п╣п╧я│ | п⌡п╦я┬п╣ п╠п╣п╥п©п╣я┤п╫я√ п╡п╩п╟я│я┌п╦п╡п╬я│я┌я√; п╫п╣ MAC я┌п╟ п╫п╣ IP |
+| `drm-card` | DRM card, п©п╬п╡'я▐п╥п╟п╫п╟ п╥ GPU п©я─п╦я│я┌я─п╬я■п╪ | Report-local п©п╬я│п╦п╩п╟п╫п╫я▐ п╫п╟ inventory device |
+| `drm-connector` | п п╬п╫п╣п╨я┌п╬я─, я│я┌п╡п╬я─п╣п╫п╦п╧ DRM card | Report-local п╫п╟п╥п╡п╟/я┌п╦п©, status, modes п╥п╟ п╫п╟я▐п╡п╫п╬я│я┌я√ |
+| `display-sink-observation` | п║п╟п╫я√я┌п╦п╥п╬п╡п╟п╫п╣ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ EDID/status/modes | п⌡п╦я┬п╣ allowlisted capability facts; п╠п╣п╥ я│п╦я─п╬пЁп╬ EDID я┌п╟ я√п╢п╣п╫я┌п╦я└я√п╨п╟я├я√п╧п╫п╦я┘ я─я▐п╢п╨я√п╡ |
+| `storage-host` | п▓п╦я▐п╡п╩п╣п╫п╦п╧ SCSI/NVMe/я√п╫я┬п╦п╧ host/controller п╡я┐п╥п╬п╩ | п⌡п╦я┬п╣ п╢п╬я│я┌я┐п©п╫я√ п╠п╣п╥п©п╣я┤п╫я√ п╟я┌я─п╦п╠я┐я┌п╦ |
+| `block-device` | Block device п╟п╠п╬ namespace | Report-local п©п╬я│п╦п╩п╟п╫п╫я▐; п╠п╣п╥ UUID/WWN/serial |
+| `sound-card` / `sound-controller` | ALSA card я┌п╟ я≈я≈ я│п©п╬я│я┌п╣я─п╣п╤я┐п╡п╟п╫п╦п╧ device/controller | п⌡п╦я┬п╣ я└п╟п╨я┌п╦, п╡я√п╢п╨я─п╦я┌я√ п╨п╬п╫п╨я─п╣я┌п╫п╦п╪ п╢я─п╟п╧п╡п╣я─п╬п╪ |
+| `hda-codec` / `alsa-endpoint` | п■п╬я│я┌я┐п©п╫п╦п╧ codec/endpoint | п⌡п╦я┬п╣ п╥п╟ п╫п╟я▐п╡п╫п╬я│я┌я√ п╡я√п╢п©п╬п╡я√п╢п╫п╬пЁп╬ driver-specific ABI |
 
-Вузол, що представля╓ наявний `devices[]` запис, ма╓ посилатися на його `device_id`; не дублювати ╕дентичн╕сть ╕ не створювати другий незалежний опис того самого пристрою. Для лог╕чних об'╓кт╕в, як╕ не ╓ записами `devices[]`, використову╓ться окремий тип╕зований вузол.
+п▓я┐п╥п╬п╩, я┴п╬ п©я─п╣п╢я│я┌п╟п╡п╩я▐я■ п╫п╟я▐п╡п╫п╦п╧ `devices[]` п╥п╟п©п╦я│, п╪п╟я■ п©п╬я│п╦п╩п╟я┌п╦я│я▐ п╫п╟ п╧п╬пЁп╬ `device_id`; п╫п╣ п╢я┐п╠п╩я▌п╡п╟я┌п╦ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ я√ п╫п╣ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ п╢я─я┐пЁп╦п╧ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╧ п╬п©п╦я│ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ п©я─п╦я│я┌я─п╬я▌. п■п╩я▐ п╩п╬пЁя√я┤п╫п╦я┘ п╬п╠'я■п╨я┌я√п╡, я▐п╨я√ п╫п╣ я■ п╥п╟п©п╦я│п╟п╪п╦ `devices[]`, п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╦п╧ я┌п╦п©я√п╥п╬п╡п╟п╫п╦п╧ п╡я┐п╥п╬п╩.
 
-Атрибути мають бути тип╕зован╕ за `kind`; не додавати дов╕льний словник, у який колектор може непом╕тно записати serial, MAC або ╕нш╕ ╕дентиф╕катори. Кожен атрибут повинен мати зрозум╕ле походження.
+п░я┌я─п╦п╠я┐я┌п╦ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ я┌п╦п©я√п╥п╬п╡п╟п╫я√ п╥п╟ `kind`; п╫п╣ п╢п╬п╢п╟п╡п╟я┌п╦ п╢п╬п╡я√п╩я▄п╫п╦п╧ я│п╩п╬п╡п╫п╦п╨, я┐ я▐п╨п╦п╧ п╨п╬п╩п╣п╨я┌п╬я─ п╪п╬п╤п╣ п╫п╣п©п╬п╪я√я┌п╫п╬ п╥п╟п©п╦я│п╟я┌п╦ serial, MAC п╟п╠п╬ я√п╫я┬я√ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╦. п п╬п╤п╣п╫ п╟я┌я─п╦п╠я┐я┌ п©п╬п╡п╦п╫п╣п╫ п╪п╟я┌п╦ п╥я─п╬п╥я┐п╪я√п╩п╣ п©п╬я┘п╬п╢п╤п╣п╫п╫я▐.
 
-### 2.3 Тип╕зован╕ спрямован╕ зв'язки
+### 2.3 п╒п╦п©я√п╥п╬п╡п╟п╫я√ я│п©я─я▐п╪п╬п╡п╟п╫я√ п╥п╡'я▐п╥п╨п╦
 
-Початковий allowlist:
+п÷п╬я┤п╟я┌п╨п╬п╡п╦п╧ allowlist:
 
-| Тип | Напрямок | Достатня п╕дстава | Обмеження |
+| п╒п╦п© | п²п╟п©я─я▐п╪п╬п╨ | п■п╬я│я┌п╟я┌п╫я▐ п©я√п╢я│я┌п╟п╡п╟ | п·п╠п╪п╣п╤п╣п╫п╫я▐ |
 | --- | --- | --- | --- |
-| `interface-of` | USB interface -> USB device | Канон╕чний sysfs path та п╕дтверджений безпосередн╕й parent; read-only `bInterfaceNumber`, `bInterfaceClass`, `bInterfaceSubClass`, `bInterfaceProtocol`, `modalias` | Device-level class/driver не опису╓ кожен ╕нтерфейс; binding одного interface не поширю╓ться на sibling interfaces |
-| `bound-to` | PCI function або USB interface -> driver | Власний resolved `driver` symlink функц╕╖ | В╕дсутн╕сть symlink не доводить несум╕сн╕сть |
-| `function-of` | PCI function -> `pci-slot-group` | Однаков╕ domain:bus:device компоненти адреси | Т╕льки derived logical grouping, не ф╕зичний слот/чип |
-| `virtual-function-of` | PCI VF -> PF | Явн╕ `physfn` / `virtfnN` symlink | Лише SR-IOV |
-| `exposed-by` | DRM connector -> DRM card/GPU device | Resolved DRM device links ╕ п╕дтверджена ancestry | `cardN` та connector name - report-time handles |
-| `edid-observed-at` | Display-sink observation -> DRM connector | Read-only EDID/status/modes, прив'язан╕ до цього connector | Не доводить ф╕зичний кабельний маршрут або працездатн╕сть mode |
-| `attached-to` | Network/block/sound child -> bus device/controller | Канон╕чний resolved sysfs device link/ancestry | Для virtual/dm/md/loop та непокритих драйвер╕в зв'язок залиша╓ться unknown |
-| `stacked-on` | Network interface -> network interface | `iflink` з╕ставлений з `ifindex` у тому самому snapshot | Це лог╕чне stacking/linking, не PCI/USB parentage |
+| `interface-of` | USB interface -> USB device | п п╟п╫п╬п╫я√я┤п╫п╦п╧ sysfs path я┌п╟ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╦п╧ п╠п╣п╥п©п╬я│п╣я─п╣п╢п╫я√п╧ parent; read-only `bInterfaceNumber`, `bInterfaceClass`, `bInterfaceSubClass`, `bInterfaceProtocol`, `modalias` | Device-level class/driver п╫п╣ п╬п©п╦я│я┐я■ п╨п╬п╤п╣п╫ я√п╫я┌п╣я─я└п╣п╧я│; binding п╬п╢п╫п╬пЁп╬ interface п╫п╣ п©п╬я┬п╦я─я▌я■я┌я▄я│я▐ п╫п╟ sibling interfaces |
+| `bound-to` | PCI function п╟п╠п╬ USB interface -> driver | п▓п╩п╟я│п╫п╦п╧ resolved `driver` symlink я└я┐п╫п╨я├я√я≈ | п▓я√п╢я│я┐я┌п╫я√я│я┌я▄ symlink п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄ п╫п╣я│я┐п╪я√я│п╫я√я│я┌я▄ |
+| `function-of` | PCI function -> `pci-slot-group` | п·п╢п╫п╟п╨п╬п╡я√ domain:bus:device п╨п╬п╪п©п╬п╫п╣п╫я┌п╦ п╟п╢я─п╣я│п╦ | п╒я√п╩я▄п╨п╦ derived logical grouping, п╫п╣ я└я√п╥п╦я┤п╫п╦п╧ я│п╩п╬я┌/я┤п╦п© |
+| `virtual-function-of` | PCI VF -> PF | п╞п╡п╫я√ `physfn` / `virtfnN` symlink | п⌡п╦я┬п╣ SR-IOV |
+| `exposed-by` | DRM connector -> DRM card/GPU device | Resolved DRM device links я√ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╟ ancestry | `cardN` я┌п╟ connector name - report-time handles |
+| `edid-observed-at` | Display-sink observation -> DRM connector | Read-only EDID/status/modes, п©я─п╦п╡'я▐п╥п╟п╫я√ п╢п╬ я├я▄п╬пЁп╬ connector | п²п╣ п╢п╬п╡п╬п╢п╦я┌я▄ я└я√п╥п╦я┤п╫п╦п╧ п╨п╟п╠п╣п╩я▄п╫п╦п╧ п╪п╟я─я┬я─я┐я┌ п╟п╠п╬ п©я─п╟я├п╣п╥п╢п╟я┌п╫я√я│я┌я▄ mode |
+| `attached-to` | Network/block/sound child -> bus device/controller | п п╟п╫п╬п╫я√я┤п╫п╦п╧ resolved sysfs device link/ancestry | п■п╩я▐ virtual/dm/md/loop я┌п╟ п╫п╣п©п╬п╨я─п╦я┌п╦я┘ п╢я─п╟п╧п╡п╣я─я√п╡ п╥п╡'я▐п╥п╬п╨ п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ unknown |
+| `stacked-on` | Network interface -> network interface | `iflink` п╥я√я│я┌п╟п╡п╩п╣п╫п╦п╧ п╥ `ifindex` я┐ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐ snapshot | п╕п╣ п╩п╬пЁя√я┤п╫п╣ stacking/linking, п╫п╣ PCI/USB parentage |
 
-Не додавати загальне `connected-to` для мон╕тора лише на п╕дстав╕ connector name, EDID чи `status=connected`. Для ц╕╓╖ ╕нформац╕╖ ╕сну╓ точн╕ший `edid-observed-at`: в╕н пов╕домля╓, де ядро спостер╕гало sink data, але не робить висновку про ф╕зичну трасу кабелю.
+п²п╣ п╢п╬п╢п╟п╡п╟я┌п╦ п╥п╟пЁп╟п╩я▄п╫п╣ `connected-to` п╢п╩я▐ п╪п╬п╫я√я┌п╬я─п╟ п╩п╦я┬п╣ п╫п╟ п©я√п╢я│я┌п╟п╡я√ connector name, EDID я┤п╦ `status=connected`. п■п╩я▐ я├я√я■я≈ я√п╫я└п╬я─п╪п╟я├я√я≈ я√я│п╫я┐я■ я┌п╬я┤п╫я√я┬п╦п╧ `edid-observed-at`: п╡я√п╫ п©п╬п╡я√п╢п╬п╪п╩я▐я■, п╢п╣ я▐п╢я─п╬ я│п©п╬я│я┌п╣я─я√пЁп╟п╩п╬ sink data, п╟п╩п╣ п╫п╣ я─п╬п╠п╦я┌я▄ п╡п╦я│п╫п╬п╡п╨я┐ п©я─п╬ я└я√п╥п╦я┤п╫я┐ я┌я─п╟я│я┐ п╨п╟п╠п╣п╩я▌.
 
-Новий тип зв'язку потребу╓ таблиц╕ допустимих тип╕в вузл╕в для обох к╕нц╕в, напрямку, доказу та негативних приклад╕в. Не дозволяти в╕льний текст як тип ребра.
+п²п╬п╡п╦п╧ я┌п╦п© п╥п╡'я▐п╥п╨я┐ п©п╬я┌я─п╣п╠я┐я■ я┌п╟п╠п╩п╦я├я√ п╢п╬п©я┐я│я┌п╦п╪п╦я┘ я┌п╦п©я√п╡ п╡я┐п╥п╩я√п╡ п╢п╩я▐ п╬п╠п╬я┘ п╨я√п╫я├я√п╡, п╫п╟п©я─я▐п╪п╨я┐, п╢п╬п╨п╟п╥я┐ я┌п╟ п╫п╣пЁп╟я┌п╦п╡п╫п╦я┘ п©я─п╦п╨п╩п╟п╢я√п╡. п²п╣ п╢п╬п╥п╡п╬п╩я▐я┌п╦ п╡я√п╩я▄п╫п╦п╧ я┌п╣п╨я│я┌ я▐п╨ я┌п╦п© я─п╣п╠я─п╟.
 
-### 2.4 Форма зв'язку
+### 2.4 п╓п╬я─п╪п╟ п╥п╡'я▐п╥п╨я┐
 
-Пропонован╕ обов'язков╕ поля:
+п÷я─п╬п©п╬п╫п╬п╡п╟п╫я√ п╬п╠п╬п╡'я▐п╥п╨п╬п╡я√ п©п╬п╩я▐:
 
-- `relationship_id`: ун╕кальний лише всередин╕ зв╕ту;
-- `type`: значення з allowlist;
-- `from_node_id`, `to_node_id`: посилання на вузли цього самого report;
-- `assertion`: `kernel-exposed`, `derived` або `inferred`;
-- `evidence`: непорожн╕й список provenance-запис╕в.
+- `relationship_id`: я┐п╫я√п╨п╟п╩я▄п╫п╦п╧ п╩п╦я┬п╣ п╡я│п╣я─п╣п╢п╦п╫я√ п╥п╡я√я┌я┐;
+- `type`: п╥п╫п╟я┤п╣п╫п╫я▐ п╥ allowlist;
+- `from_node_id`, `to_node_id`: п©п╬я│п╦п╩п╟п╫п╫я▐ п╫п╟ п╡я┐п╥п╩п╦ я├я▄п╬пЁп╬ я│п╟п╪п╬пЁп╬ report;
+- `assertion`: `kernel-exposed`, `derived` п╟п╠п╬ `inferred`;
+- `evidence`: п╫п╣п©п╬я─п╬п╤п╫я√п╧ я│п©п╦я│п╬п╨ provenance-п╥п╟п©п╦я│я√п╡.
 
-Для provenance можна повторно використати семантику наявного `$defs/evidence` з #5: kind, source/tool, version/URL за наявност╕, observed_at, confidence, summary та optional reference. Для sysfs доказу reference ма╓ м╕стити лише нормал╕зований безпечний шлях або його шаблон, а не дов╕льний вив╕д повного каталогу.
+п■п╩я▐ provenance п╪п╬п╤п╫п╟ п©п╬п╡я┌п╬я─п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦ я│п╣п╪п╟п╫я┌п╦п╨я┐ п╫п╟я▐п╡п╫п╬пЁп╬ `$defs/evidence` п╥ #5: kind, source/tool, version/URL п╥п╟ п╫п╟я▐п╡п╫п╬я│я┌я√, observed_at, confidence, summary я┌п╟ optional reference. п■п╩я▐ sysfs п╢п╬п╨п╟п╥я┐ reference п╪п╟я■ п╪я√я│я┌п╦я┌п╦ п╩п╦я┬п╣ п╫п╬я─п╪п╟п╩я√п╥п╬п╡п╟п╫п╦п╧ п╠п╣п╥п©п╣я┤п╫п╦п╧ я┬п╩я▐я┘ п╟п╠п╬ п╧п╬пЁп╬ я┬п╟п╠п╩п╬п╫, п╟ п╫п╣ п╢п╬п╡я√п╩я▄п╫п╦п╧ п╡п╦п╡я√п╢ п©п╬п╡п╫п╬пЁп╬ п╨п╟я┌п╟п╩п╬пЁя┐.
 
-Core collector ма╓ випускати лише `kernel-exposed` та обережн╕ `derived` зв'язки. `inferred` дозволя╓ться лише окремим явним шаром, ╕з поясненням правила та без задоволення installation/first-boot critical gate. Не перетворювати в╕дсутн╕й зв'язок на негативний факт.
+Core collector п╪п╟я■ п╡п╦п©я┐я│п╨п╟я┌п╦ п╩п╦я┬п╣ `kernel-exposed` я┌п╟ п╬п╠п╣я─п╣п╤п╫я√ `derived` п╥п╡'я▐п╥п╨п╦. `inferred` п╢п╬п╥п╡п╬п╩я▐я■я┌я▄я│я▐ п╩п╦я┬п╣ п╬п╨я─п╣п╪п╦п╪ я▐п╡п╫п╦п╪ я┬п╟я─п╬п╪, я√п╥ п©п╬я▐я│п╫п╣п╫п╫я▐п╪ п©я─п╟п╡п╦п╩п╟ я┌п╟ п╠п╣п╥ п╥п╟п╢п╬п╡п╬п╩п╣п╫п╫я▐ installation/first-boot critical gate. п²п╣ п©п╣я─п╣я┌п╡п╬я─я▌п╡п╟я┌п╦ п╡я√п╢я│я┐я┌п╫я√п╧ п╥п╡'я▐п╥п╬п╨ п╫п╟ п╫п╣пЁп╟я┌п╦п╡п╫п╦п╧ я└п╟п╨я┌.
 
-## 3. Алгоритм збору з sysfs
+## 3. п░п╩пЁп╬я─п╦я┌п╪ п╥п╠п╬я─я┐ п╥ sysfs
 
-1. Використовувати `/sys/bus` та `/sys/class` як точки discovery, а не як остаточну тополог╕ю.
-2. Resolving symlink-╕в виконувати до реального `/sys/devices` path.
-3. Пор╕внювати реальн╕ ancestry/parent directories; не покладатися на сталу глибину дерева або порядок обходу.
-4. Читати лише documented read-only attributes ╕ власн╕ `driver` symlink-и потр╕бно╖ функц╕╖.
-5. Розр╕зняти stable ABI та testing/obsolete ABI. Testing ABI ма╓ бути пом╕чений як provisional, а помилки доступу/в╕дсутн╕сть атрибута - як неповне покриття.
-6. Для hotplug-sensitive джерел збер╕гати час snapshot та обробляти `ENOENT`, `EACCES`, `EIO` без фальшивого висновку.
-7. Не виконувати bind/unbind, rescan, remove, driver_override, force-probe чи ╕нш╕ записи до sysfs.
+1. п▓п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ `/sys/bus` я┌п╟ `/sys/class` я▐п╨ я┌п╬я┤п╨п╦ discovery, п╟ п╫п╣ я▐п╨ п╬я│я┌п╟я┌п╬я┤п╫я┐ я┌п╬п©п╬п╩п╬пЁя√я▌.
+2. Resolving symlink-я√п╡ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ п╢п╬ я─п╣п╟п╩я▄п╫п╬пЁп╬ `/sys/devices` path.
+3. п÷п╬я─я√п╡п╫я▌п╡п╟я┌п╦ я─п╣п╟п╩я▄п╫я√ ancestry/parent directories; п╫п╣ п©п╬п╨п╩п╟п╢п╟я┌п╦я│я▐ п╫п╟ я│я┌п╟п╩я┐ пЁп╩п╦п╠п╦п╫я┐ п╢п╣я─п╣п╡п╟ п╟п╠п╬ п©п╬я─я▐п╢п╬п╨ п╬п╠я┘п╬п╢я┐.
+4. п╖п╦я┌п╟я┌п╦ п╩п╦я┬п╣ documented read-only attributes я√ п╡п╩п╟я│п╫я√ `driver` symlink-п╦ п©п╬я┌я─я√п╠п╫п╬я≈ я└я┐п╫п╨я├я√я≈.
+5. п═п╬п╥я─я√п╥п╫я▐я┌п╦ stable ABI я┌п╟ testing/obsolete ABI. Testing ABI п╪п╟я■ п╠я┐я┌п╦ п©п╬п╪я√я┤п╣п╫п╦п╧ я▐п╨ provisional, п╟ п©п╬п╪п╦п╩п╨п╦ п╢п╬я│я┌я┐п©я┐/п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п╟я┌я─п╦п╠я┐я┌п╟ - я▐п╨ п╫п╣п©п╬п╡п╫п╣ п©п╬п╨я─п╦я┌я┌я▐.
+6. п■п╩я▐ hotplug-sensitive п╢п╤п╣я─п╣п╩ п╥п╠п╣я─я√пЁп╟я┌п╦ я┤п╟я│ snapshot я┌п╟ п╬п╠я─п╬п╠п╩я▐я┌п╦ `ENOENT`, `EACCES`, `EIO` п╠п╣п╥ я└п╟п╩я▄я┬п╦п╡п╬пЁп╬ п╡п╦я│п╫п╬п╡п╨я┐.
+7. п²п╣ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ bind/unbind, rescan, remove, driver_override, force-probe я┤п╦ я√п╫я┬я√ п╥п╟п©п╦я│п╦ п╢п╬ sysfs.
 
-Джерело визначення canonical sysfs paths: [Linux sysfs rules](https://docs.kernel.org/admin-guide/sysfs-rules.html). Меж╕ стаб╕льност╕ ABI: [ABI overview](https://docs.kernel.org/admin-guide/abi.html), [testing ABI](https://docs.kernel.org/admin-guide/abi-testing.html).
+п■п╤п╣я─п╣п╩п╬ п╡п╦п╥п╫п╟я┤п╣п╫п╫я▐ canonical sysfs paths: [Linux sysfs rules](https://docs.kernel.org/admin-guide/sysfs-rules.html). п°п╣п╤я√ я│я┌п╟п╠я√п╩я▄п╫п╬я│я┌я√ ABI: [ABI overview](https://docs.kernel.org/admin-guide/abi.html), [testing ABI](https://docs.kernel.org/admin-guide/abi-testing.html).
 
-### 3.1 Опц╕йне доповнення locality через hwloc
+### 3.1 п·п©я├я√п╧п╫п╣ п╢п╬п©п╬п╡п╫п╣п╫п╫я▐ locality я┤п╣я─п╣п╥ hwloc
 
-[hwloc 2.16.0](https://www.open-mpi.org/software/hwloc/) може доповнювати hardware inventory структурною ╕нформац╕╓ю про CPU, NUMA, кеш╕ та locality I/O-пристро╖в. Для WSM це лише **опц╕йний provider локальност╕**, а не власник canonical topology relationships:
+[hwloc 2.16.0](https://www.open-mpi.org/software/hwloc/) п╪п╬п╤п╣ п╢п╬п©п╬п╡п╫я▌п╡п╟я┌п╦ hardware inventory я│я┌я─я┐п╨я┌я┐я─п╫п╬я▌ я√п╫я└п╬я─п╪п╟я├я√я■я▌ п©я─п╬ CPU, NUMA, п╨п╣я┬я√ я┌п╟ locality I/O-п©я─п╦я│я┌я─п╬я≈п╡. п■п╩я▐ WSM я├п╣ п╩п╦я┬п╣ **п╬п©я├я√п╧п╫п╦п╧ provider п╩п╬п╨п╟п╩я▄п╫п╬я│я┌я√**, п╟ п╫п╣ п╡п╩п╟я│п╫п╦п╨ canonical topology relationships:
 
-- Базов╕ вузли й зв'язки WSM спочатку формуються з canonical sysfs paths, resolved symlinks та ancestry. hwloc не зам╕ню╓ доказ USB interface -> parent, PCI/USB function -> driver або DRM connector -> card.
-- I/O discovery у hwloc за замовчуванням вимкнений (кр╕м lstopo) через варт╕сть збору. Повн╕ше розп╕знавання PCI-пристро╖в може потребувати libpciaccess; actual I/O locality upstream опису╓ як Linux-specific. В╕дсутн╕сть об'╓кта в hwloc output тому не ╓ доказом в╕дсутност╕ пристрою або зв'язку.
-- hwloc OS indexes можуть бути непосл╕довними й зм╕нюватися п╕сля оновлення BIOS або системи. Logical indexes ╓ зручним порядком лише всередин╕ одного topology snapshot. Жоден з цих ╕ндекс╕в не можна використовувати як stable ID, report-local ID м╕ж зв╕тами або зовн╕шн╕й ключ; допустиме лише тимчасове з╕ставлення в тому самому snapshot.
-- hwloc нада╓ структурну модель, а не вим╕ряну performance model. NUMA distances, memory attributes (наприклад DRAM/HBM) ╕ CPU kinds, якщо доступн╕, збер╕гаються як окрем╕ факти з╕ сво╖м source/version/time; не виводити з дерева гарант╕╖ bandwidth, latency або працездатност╕ пристрою.
-- Якщо optional provider в╕дсутн╕й, не може прочитати дан╕ або поверта╓ неповне дерево, canonical sysfs graph залиша╓ться доступним, а locality - unknown/not-collected. Locality enrichment не задовольня╓ installation-critical gate ╕ не зм╕ню╓ hardware verdict.
+- п▒п╟п╥п╬п╡я√ п╡я┐п╥п╩п╦ п╧ п╥п╡'я▐п╥п╨п╦ WSM я│п©п╬я┤п╟я┌п╨я┐ я└п╬я─п╪я┐я▌я┌я▄я│я▐ п╥ canonical sysfs paths, resolved symlinks я┌п╟ ancestry. hwloc п╫п╣ п╥п╟п╪я√п╫я▌я■ п╢п╬п╨п╟п╥ USB interface -> parent, PCI/USB function -> driver п╟п╠п╬ DRM connector -> card.
+- I/O discovery я┐ hwloc п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ п╡п╦п╪п╨п╫п╣п╫п╦п╧ (п╨я─я√п╪ lstopo) я┤п╣я─п╣п╥ п╡п╟я─я┌я√я│я┌я▄ п╥п╠п╬я─я┐. п÷п╬п╡п╫я√я┬п╣ я─п╬п╥п©я√п╥п╫п╟п╡п╟п╫п╫я▐ PCI-п©я─п╦я│я┌я─п╬я≈п╡ п╪п╬п╤п╣ п©п╬я┌я─п╣п╠я┐п╡п╟я┌п╦ libpciaccess; actual I/O locality upstream п╬п©п╦я│я┐я■ я▐п╨ Linux-specific. п▓я√п╢я│я┐я┌п╫я√я│я┌я▄ п╬п╠'я■п╨я┌п╟ п╡ hwloc output я┌п╬п╪я┐ п╫п╣ я■ п╢п╬п╨п╟п╥п╬п╪ п╡я√п╢я│я┐я┌п╫п╬я│я┌я√ п©я─п╦я│я┌я─п╬я▌ п╟п╠п╬ п╥п╡'я▐п╥п╨я┐.
+- hwloc OS indexes п╪п╬п╤я┐я┌я▄ п╠я┐я┌п╦ п╫п╣п©п╬я│п╩я√п╢п╬п╡п╫п╦п╪п╦ п╧ п╥п╪я√п╫я▌п╡п╟я┌п╦я│я▐ п©я√я│п╩я▐ п╬п╫п╬п╡п╩п╣п╫п╫я▐ BIOS п╟п╠п╬ я│п╦я│я┌п╣п╪п╦. Logical indexes я■ п╥я─я┐я┤п╫п╦п╪ п©п╬я─я▐п╢п╨п╬п╪ п╩п╦я┬п╣ п╡я│п╣я─п╣п╢п╦п╫я√ п╬п╢п╫п╬пЁп╬ topology snapshot. п√п╬п╢п╣п╫ п╥ я├п╦я┘ я√п╫п╢п╣п╨я│я√п╡ п╫п╣ п╪п╬п╤п╫п╟ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ я▐п╨ stable ID, report-local ID п╪я√п╤ п╥п╡я√я┌п╟п╪п╦ п╟п╠п╬ п╥п╬п╡п╫я√я┬п╫я√п╧ п╨п╩я▌я┤; п╢п╬п©я┐я│я┌п╦п╪п╣ п╩п╦я┬п╣ я┌п╦п╪я┤п╟я│п╬п╡п╣ п╥я√я│я┌п╟п╡п╩п╣п╫п╫я▐ п╡ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐ snapshot.
+- hwloc п╫п╟п╢п╟я■ я│я┌я─я┐п╨я┌я┐я─п╫я┐ п╪п╬п╢п╣п╩я▄, п╟ п╫п╣ п╡п╦п╪я√я─я▐п╫я┐ performance model. NUMA distances, memory attributes (п╫п╟п©я─п╦п╨п╩п╟п╢ DRAM/HBM) я√ CPU kinds, я▐п╨я┴п╬ п╢п╬я│я┌я┐п©п╫я√, п╥п╠п╣я─я√пЁп╟я▌я┌я▄я│я▐ я▐п╨ п╬п╨я─п╣п╪я√ я└п╟п╨я┌п╦ п╥я√ я│п╡п╬я≈п╪ source/version/time; п╫п╣ п╡п╦п╡п╬п╢п╦я┌п╦ п╥ п╢п╣я─п╣п╡п╟ пЁп╟я─п╟п╫я┌я√я≈ bandwidth, latency п╟п╠п╬ п©я─п╟я├п╣п╥п╢п╟я┌п╫п╬я│я┌я√ п©я─п╦я│я┌я─п╬я▌.
+- п╞п╨я┴п╬ optional provider п╡я√п╢я│я┐я┌п╫я√п╧, п╫п╣ п╪п╬п╤п╣ п©я─п╬я┤п╦я┌п╟я┌п╦ п╢п╟п╫я√ п╟п╠п╬ п©п╬п╡п╣я─я┌п╟я■ п╫п╣п©п╬п╡п╫п╣ п╢п╣я─п╣п╡п╬, canonical sysfs graph п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ п╢п╬я│я┌я┐п©п╫п╦п╪, п╟ locality - unknown/not-collected. Locality enrichment п╫п╣ п╥п╟п╢п╬п╡п╬п╩я▄п╫я▐я■ installation-critical gate я√ п╫п╣ п╥п╪я√п╫я▌я■ hardware verdict.
 
-Отже, рекомендована посл╕довн╕сть: **sysfs topology -> semantic validation -> optional hwloc locality annotation**. Не додавати hwloc до обов'язково╖ залежност╕ першого live preflight лише заради locality metadata.
+п·я┌п╤п╣, я─п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╟ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄: **sysfs topology -> semantic validation -> optional hwloc locality annotation**. п²п╣ п╢п╬п╢п╟п╡п╟я┌п╦ hwloc п╢п╬ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╬я≈ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п©п╣я─я┬п╬пЁп╬ live preflight п╩п╦я┬п╣ п╥п╟я─п╟п╢п╦ locality metadata.
 
-Джерела: [hwloc 2.16.0](https://www.open-mpi.org/software/hwloc/), [I/O device discovery](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/iodevices.html), [FAQ про ╕ндекси та structural model](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/faq.html).
+п■п╤п╣я─п╣п╩п╟: [hwloc 2.16.0](https://www.open-mpi.org/software/hwloc/), [I/O device discovery](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/iodevices.html), [FAQ п©я─п╬ я√п╫п╢п╣п╨я│п╦ я┌п╟ structural model](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/faq.html).
 
-## 4. Особлив╕ правила для диспле╖в
+## 4. п·я│п╬п╠п╩п╦п╡я√ п©я─п╟п╡п╦п╩п╟ п╢п╩я▐ п╢п╦я│п©п╩п╣я≈п╡
 
-- `/sys/class/drm/cardN/device` та connector device links треба resolve-ити; зв'язок connector -> card створю╓ться лише п╕сля перев╕рки в╕дпов╕дно╖ device ancestry.
-- `status`, `modes`, EDID, active mode ╕ функц╕ональний mode test - р╕зн╕ факти.
-- EDID - спостереження sink, доступне через конкретний connector; це не доказ, що EDID належить ф╕зичному мон╕тору напряму, а не KVM/dock/forwarded source.
-- Парсити EDID лише локально та за потреби; не експортувати сир╕ байти, serial/name/manufacturer/product strings або ╕дентиф╕кац╕йний hash за замовчуванням.
-- Не писати в DRM `status` для примусового probing.
+- `/sys/class/drm/cardN/device` я┌п╟ connector device links я┌я─п╣п╠п╟ resolve-п╦я┌п╦; п╥п╡'я▐п╥п╬п╨ connector -> card я│я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╩п╦я┬п╣ п©я√я│п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ п╡я√п╢п©п╬п╡я√п╢п╫п╬я≈ device ancestry.
+- `status`, `modes`, EDID, active mode я√ я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫п╦п╧ mode test - я─я√п╥п╫я√ я└п╟п╨я┌п╦.
+- EDID - я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ sink, п╢п╬я│я┌я┐п©п╫п╣ я┤п╣я─п╣п╥ п╨п╬п╫п╨я─п╣я┌п╫п╦п╧ connector; я├п╣ п╫п╣ п╢п╬п╨п╟п╥, я┴п╬ EDID п╫п╟п╩п╣п╤п╦я┌я▄ я└я√п╥п╦я┤п╫п╬п╪я┐ п╪п╬п╫я√я┌п╬я─я┐ п╫п╟п©я─я▐п╪я┐, п╟ п╫п╣ KVM/dock/forwarded source.
+- п÷п╟я─я│п╦я┌п╦ EDID п╩п╦я┬п╣ п╩п╬п╨п╟п╩я▄п╫п╬ я┌п╟ п╥п╟ п©п╬я┌я─п╣п╠п╦; п╫п╣ п╣п╨я│п©п╬я─я┌я┐п╡п╟я┌п╦ я│п╦я─я√ п╠п╟п╧я┌п╦, serial/name/manufacturer/product strings п╟п╠п╬ я√п╢п╣п╫я┌п╦я└я√п╨п╟я├я√п╧п╫п╦п╧ hash п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪.
+- п²п╣ п©п╦я│п╟я┌п╦ п╡ DRM `status` п╢п╩я▐ п©я─п╦п╪я┐я│п╬п╡п╬пЁп╬ probing.
 
-Джерела: [DRM KMS](https://docs.kernel.org/gpu/drm-kms.html), [DRM sysfs implementation](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/drm_sysfs.c), [EDID admin guide](https://docs.kernel.org/admin-guide/edid.html).
+п■п╤п╣я─п╣п╩п╟: [DRM KMS](https://docs.kernel.org/gpu/drm-kms.html), [DRM sysfs implementation](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/drm_sysfs.c), [EDID admin guide](https://docs.kernel.org/admin-guide/edid.html).
 
-## 5. Вал╕дац╕я ╕ fail-safe семантика
+## 5. п▓п╟п╩я√п╢п╟я├я√я▐ я√ fail-safe я│п╣п╪п╟п╫я┌п╦п╨п╟
 
 Schema validation:
 
-- вс╕ `node_id` та `relationship_id` ун╕кальн╕ в межах report;
-- кожен `device_ref` посила╓ться на ╕снуючий `devices[].device_id`;
-- кожен `from_node_id` ╕ `to_node_id` ╕сну╓ в тому самому `topology.nodes[]`;
-- тип зв'язку п╕дтриму╓ться, а kind обох к╕нц╕в в╕дпов╕да╓ його direction table;
-- кожне ребро ма╓ хоча б один evidence item ╕ коректний `assertion`;
-- однакове ребро не може дублюватися;
-- заборонен╕ stable identifiers та raw EDID payloads в╕дхиляються;
-- нев╕дом╕ поля в╕дхиляються у межах кожного тип╕зованого вузла/ребра.
+- п╡я│я√ `node_id` я┌п╟ `relationship_id` я┐п╫я√п╨п╟п╩я▄п╫я√ п╡ п╪п╣п╤п╟я┘ report;
+- п╨п╬п╤п╣п╫ `device_ref` п©п╬я│п╦п╩п╟я■я┌я▄я│я▐ п╫п╟ я√я│п╫я┐я▌я┤п╦п╧ `devices[].device_id`;
+- п╨п╬п╤п╣п╫ `from_node_id` я√ `to_node_id` я√я│п╫я┐я■ п╡ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐ `topology.nodes[]`;
+- я┌п╦п© п╥п╡'я▐п╥п╨я┐ п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐, п╟ kind п╬п╠п╬я┘ п╨я√п╫я├я√п╡ п╡я√п╢п©п╬п╡я√п╢п╟я■ п╧п╬пЁп╬ direction table;
+- п╨п╬п╤п╫п╣ я─п╣п╠я─п╬ п╪п╟я■ я┘п╬я┤п╟ п╠ п╬п╢п╦п╫ evidence item я√ п╨п╬я─п╣п╨я┌п╫п╦п╧ `assertion`;
+- п╬п╢п╫п╟п╨п╬п╡п╣ я─п╣п╠я─п╬ п╫п╣ п╪п╬п╤п╣ п╢я┐п╠п╩я▌п╡п╟я┌п╦я│я▐;
+- п╥п╟п╠п╬я─п╬п╫п╣п╫я√ stable identifiers я┌п╟ raw EDID payloads п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐;
+- п╫п╣п╡я√п╢п╬п╪я√ п©п╬п╩я▐ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐ я┐ п╪п╣п╤п╟я┘ п╨п╬п╤п╫п╬пЁп╬ я┌п╦п©я√п╥п╬п╡п╟п╫п╬пЁп╬ п╡я┐п╥п╩п╟/я─п╣п╠я─п╟.
 
-Semantic validation та fixtures:
+Semantic validation я┌п╟ fixtures:
 
-1. USB composite device з двома interfaces ╕ р╕зними driver bindings; binding одного ╕нтерфейсу не поширю╓ться на sibling.
-2. GPU з HDMI та DP connectors; connector ownership п╕дтверджу╓ться device ancestry, а EDID observations не створюють ф╕зично╖ cable edge.
-3. Storage controller з двома block devices; ребра ╕снують лише за прямими/derived sysfs ancestry, partition не плута╓ться з controller.
-4. Virtual/stacked network interface без bus parent; hardware parent залиша╓ться unknown, але `stacked-on` може ╕снувати.
-5. Неповний sysfs collector з `EACCES` або hot-unplug; нев╕дом╕ зв'язки не домальовуються.
+1. USB composite device п╥ п╢п╡п╬п╪п╟ interfaces я√ я─я√п╥п╫п╦п╪п╦ driver bindings; binding п╬п╢п╫п╬пЁп╬ я√п╫я┌п╣я─я└п╣п╧я│я┐ п╫п╣ п©п╬я┬п╦я─я▌я■я┌я▄я│я▐ п╫п╟ sibling.
+2. GPU п╥ HDMI я┌п╟ DP connectors; connector ownership п©я√п╢я┌п╡п╣я─п╢п╤я┐я■я┌я▄я│я▐ device ancestry, п╟ EDID observations п╫п╣ я│я┌п╡п╬я─я▌я▌я┌я▄ я└я√п╥п╦я┤п╫п╬я≈ cable edge.
+3. Storage controller п╥ п╢п╡п╬п╪п╟ block devices; я─п╣п╠я─п╟ я√я│п╫я┐я▌я┌я▄ п╩п╦я┬п╣ п╥п╟ п©я─я▐п╪п╦п╪п╦/derived sysfs ancestry, partition п╫п╣ п©п╩я┐я┌п╟я■я┌я▄я│я▐ п╥ controller.
+4. Virtual/stacked network interface п╠п╣п╥ bus parent; hardware parent п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ unknown, п╟п╩п╣ `stacked-on` п╪п╬п╤п╣ я√я│п╫я┐п╡п╟я┌п╦.
+5. п²п╣п©п╬п╡п╫п╦п╧ sysfs collector п╥ `EACCES` п╟п╠п╬ hot-unplug; п╫п╣п╡я√п╢п╬п╪я√ п╥п╡'я▐п╥п╨п╦ п╫п╣ п╢п╬п╪п╟п╩я▄п╬п╡я┐я▌я┌я▄я│я▐.
 
-Обов'язков╕ negative tests: dangling references, duplicate edges, unsupported type, wrong direction, empty evidence, inferred edge на critical gate, serial/MAC/UUID/WWN leakage, raw EDID leakage, в╕дсутн╕й driver symlink, в╕дсутн╕й `device` link та в╕дсутн╕й/invalid EDID.
+п·п╠п╬п╡'я▐п╥п╨п╬п╡я√ negative tests: dangling references, duplicate edges, unsupported type, wrong direction, empty evidence, inferred edge п╫п╟ critical gate, serial/MAC/UUID/WWN leakage, raw EDID leakage, п╡я√п╢я│я┐я┌п╫я√п╧ driver symlink, п╡я√п╢я│я┐я┌п╫я√п╧ `device` link я┌п╟ п╡я√п╢я│я┐я┌п╫я√п╧/invalid EDID.
 
-В╕дсутн╕сть edge означа╓ лише "зв'язок не встановлено цим зв╕том". Вона не означа╓ "зв'язку нема╓" або "пристр╕й несум╕сний".
+п▓я√п╢я│я┐я┌п╫я√я│я┌я▄ edge п╬п╥п╫п╟я┤п╟я■ п╩п╦я┬п╣ "п╥п╡'я▐п╥п╬п╨ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬ я├п╦п╪ п╥п╡я√я┌п╬п╪". п▓п╬п╫п╟ п╫п╣ п╬п╥п╫п╟я┤п╟я■ "п╥п╡'я▐п╥п╨я┐ п╫п╣п╪п╟я■" п╟п╠п╬ "п©я─п╦я│я┌я─я√п╧ п╫п╣я│я┐п╪я√я│п╫п╦п╧".
 
-## 6. Верс╕йн╕сть ╕ сум╕сн╕сть
+## 6. п▓п╣я─я│я√п╧п╫я√я│я┌я▄ я√ я│я┐п╪я√я│п╫я√я│я┌я▄
 
-Поточна v1.0.0 schema ма╓ root-level `additionalProperties: false`; report-format опису╓ strict validation. Тому нове поле `topology` буде в╕дхилене вал╕датором v1.0.0. Не додавати його непом╕тно до v1.0.0 ╕ не називати зм╕ну backward-compatible лише тому, що поле optional.
+п÷п╬я┌п╬я┤п╫п╟ v1.0.0 schema п╪п╟я■ root-level `additionalProperties: false`; report-format п╬п©п╦я│я┐я■ strict validation. п╒п╬п╪я┐ п╫п╬п╡п╣ п©п╬п╩п╣ `topology` п╠я┐п╢п╣ п╡я√п╢я┘п╦п╩п╣п╫п╣ п╡п╟п╩я√п╢п╟я┌п╬я─п╬п╪ v1.0.0. п²п╣ п╢п╬п╢п╟п╡п╟я┌п╦ п╧п╬пЁп╬ п╫п╣п©п╬п╪я√я┌п╫п╬ п╢п╬ v1.0.0 я√ п╫п╣ п╫п╟п╥п╦п╡п╟я┌п╦ п╥п╪я√п╫я┐ backward-compatible п╩п╦я┬п╣ я┌п╬п╪я┐, я┴п╬ п©п╬п╩п╣ optional.
 
-Рекомендац╕я: зберегти v1.0.0 незм╕нною ╕ випустити нову major schema revision для topology envelope. У новому контракт╕ старий `devices[]` залиша╓ться доступним, а `topology` ╓ окремим графом. Producer пише точну schema version. Consumer, який не п╕дтриму╓ major version, ма╓ явно в╕дмовити з поясненням. За потреби можна надати окремий **явний lossy adapter** до v1.0.0, який вилуча╓ topology, дода╓ warning про втрату зв'язк╕в ╕ н╕коли не домальову╓ ╖х з╕ старих пол╕в.
+п═п╣п╨п╬п╪п╣п╫п╢п╟я├я√я▐: п╥п╠п╣я─п╣пЁя┌п╦ v1.0.0 п╫п╣п╥п╪я√п╫п╫п╬я▌ я√ п╡п╦п©я┐я│я┌п╦я┌п╦ п╫п╬п╡я┐ major schema revision п╢п╩я▐ topology envelope. пё п╫п╬п╡п╬п╪я┐ п╨п╬п╫я┌я─п╟п╨я┌я√ я│я┌п╟я─п╦п╧ `devices[]` п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ п╢п╬я│я┌я┐п©п╫п╦п╪, п╟ `topology` я■ п╬п╨я─п╣п╪п╦п╪ пЁя─п╟я└п╬п╪. Producer п©п╦я┬п╣ я┌п╬я┤п╫я┐ schema version. Consumer, я▐п╨п╦п╧ п╫п╣ п©я√п╢я┌я─п╦п╪я┐я■ major version, п╪п╟я■ я▐п╡п╫п╬ п╡я√п╢п╪п╬п╡п╦я┌п╦ п╥ п©п╬я▐я│п╫п╣п╫п╫я▐п╪. п≈п╟ п©п╬я┌я─п╣п╠п╦ п╪п╬п╤п╫п╟ п╫п╟п╢п╟я┌п╦ п╬п╨я─п╣п╪п╦п╧ **я▐п╡п╫п╦п╧ lossy adapter** п╢п╬ v1.0.0, я▐п╨п╦п╧ п╡п╦п╩я┐я┤п╟я■ topology, п╢п╬п╢п╟я■ warning п©я─п╬ п╡я┌я─п╟я┌я┐ п╥п╡'я▐п╥п╨я√п╡ я√ п╫я√п╨п╬п╩п╦ п╫п╣ п╢п╬п╪п╟п╩я▄п╬п╡я┐я■ я≈я┘ п╥я√ я│я┌п╟я─п╦я┘ п©п╬п╩я√п╡.
 
-До затвердження власником #5 це залиша╓ться дизайном, а не новим контрактом. Не зм╕нювати schema, collector, installer handoff або UI до погодження перел╕ку node kinds, edge types та compatibility policy.
+п■п╬ п╥п╟я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╡п╩п╟я│п╫п╦п╨п╬п╪ #5 я├п╣ п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ п╢п╦п╥п╟п╧п╫п╬п╪, п╟ п╫п╣ п╫п╬п╡п╦п╪ п╨п╬п╫я┌я─п╟п╨я┌п╬п╪. п²п╣ п╥п╪я√п╫я▌п╡п╟я┌п╦ schema, collector, installer handoff п╟п╠п╬ UI п╢п╬ п©п╬пЁп╬п╢п╤п╣п╫п╫я▐ п©п╣я─п╣п╩я√п╨я┐ node kinds, edge types я┌п╟ compatibility policy.
 
-## 7. Джерела
+## 7. п■п╤п╣я─п╣п╩п╟
 
 - [Linux sysfs rules](https://docs.kernel.org/admin-guide/sysfs-rules.html)
 - [Linux ABI overview](https://docs.kernel.org/admin-guide/abi.html)

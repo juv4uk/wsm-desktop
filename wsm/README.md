@@ -1,17 +1,17 @@
-# Модул╕ каналу GNU Guix WSM
+# п°п╬п╢я┐п╩я√ п╨п╟п╫п╟п╩я┐ GNU Guix WSM
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-Цей каталог ╓ коренем Scheme namespace `(wsm ...)` для власних Guix-модул╕в.
+п╕п╣п╧ п╨п╟я┌п╟п╩п╬пЁ я■ п╨п╬я─п╣п╫п╣п╪ Scheme namespace `(wsm ...)` п╢п╩я▐ п╡п╩п╟я│п╫п╦я┘ Guix-п╪п╬п╢я┐п╩я√п╡.
 
-- Пакети: `wsm/packages/`.
-- Системн╕ служби й проф╕льн╕ helpers: `wsm/systems/`.
-- "Вишня" (UI-система): `wsm/packages/vyshnia.scm` ╕ `wsm/systems/vyshnia.scm`; `ui/guix/vyshnia-os.scm` лиша╓ться обгорткою.
-- Метадан╕ каналу: кореневий `.guix-channel`.
-- Арх╕тектура, trust model, pinning та H170 release scope: [docs/GUIX-CHANNEL.md](../docs/GUIX-CHANNEL.md).
+- п÷п╟п╨п╣я┌п╦: `wsm/packages/`.
+- п║п╦я│я┌п╣п╪п╫я√ я│п╩я┐п╤п╠п╦ п╧ п©я─п╬я└я√п╩я▄п╫я√ helpers: `wsm/systems/`.
+- "п▓п╦я┬п╫я▐" (UI-я│п╦я│я┌п╣п╪п╟): `wsm/packages/vyshnia.scm` я√ `wsm/systems/vyshnia.scm`; `ui/guix/vyshnia-os.scm` п╩п╦я┬п╟я■я┌я▄я│я▐ п╬п╠пЁп╬я─я┌п╨п╬я▌.
+- п°п╣я┌п╟п╢п╟п╫я√ п╨п╟п╫п╟п╩я┐: п╨п╬я─п╣п╫п╣п╡п╦п╧ `.guix-channel`.
+- п░я─я┘я√я┌п╣п╨я┌я┐я─п╟, trust model, pinning я┌п╟ H170 release scope: [docs/GUIX-CHANNEL.md](../docs/GUIX-CHANNEL.md).
 
-Не коп╕ювати пакети GNU Guix або Nonguix лише для створення локального дубл╕ката. Перевага - upstream package definitions; власний модуль доречний лише для WSM-specific ╕нтеграц╕╖ або доведено╖ прогалини.
+п²п╣ п╨п╬п©я√я▌п╡п╟я┌п╦ п©п╟п╨п╣я┌п╦ GNU Guix п╟п╠п╬ Nonguix п╩п╦я┬п╣ п╢п╩я▐ я│я┌п╡п╬я─п╣п╫п╫я▐ п╩п╬п╨п╟п╩я▄п╫п╬пЁп╬ п╢я┐п╠п╩я√п╨п╟я┌п╟. п÷п╣я─п╣п╡п╟пЁп╟ - upstream package definitions; п╡п╩п╟я│п╫п╦п╧ п╪п╬п╢я┐п╩я▄ п╢п╬я─п╣я┤п╫п╦п╧ п╩п╦я┬п╣ п╢п╩я▐ WSM-specific я√п╫я┌п╣пЁя─п╟я├я√я≈ п╟п╠п╬ п╢п╬п╡п╣п╢п╣п╫п╬я≈ п©я─п╬пЁп╟п╩п╦п╫п╦.
 
-Кожне package definition мусить мати точний source origin, version, hash, build system, inputs та фактичну license metadata. Не додавати proprietary binaries без окремого правового й етичного review.
+п п╬п╤п╫п╣ package definition п╪я┐я│п╦я┌я▄ п╪п╟я┌п╦ я┌п╬я┤п╫п╦п╧ source origin, version, hash, build system, inputs я┌п╟ я└п╟п╨я┌п╦я┤п╫я┐ license metadata. п²п╣ п╢п╬п╢п╟п╡п╟я┌п╦ proprietary binaries п╠п╣п╥ п╬п╨я─п╣п╪п╬пЁп╬ п©я─п╟п╡п╬п╡п╬пЁп╬ п╧ п╣я┌п╦я┤п╫п╬пЁп╬ review.
 
-Поточний стан: channel skeleton доданий, але криптограф╕чна автентиф╕кац╕я ще не bootstrap-нута. Не називати канал authenticated, доки нема╓ signed introduction commit, `.guix-authorizations`, публ╕чного `.key` на `main` ╕ усп╕шного `guix git authenticate`. Метадан╕ `wsm-tools` тепер вказують на власну л╕ценз╕ю WSM через `(wsm licenses)` (`LicenseRef-VOLNOSTI`, `file://LICENSE`), а не на GPL. Це не ╓ доказом release readiness: окремо потр╕бн╕ зб╕рка, вим╕ряна closure, channel trust, а також owner-approved р╕шення щодо мови реал╕зац╕╖ та проф╕лю розповсюдження.
+п÷п╬я┌п╬я┤п╫п╦п╧ я│я┌п╟п╫: channel skeleton п╢п╬п╢п╟п╫п╦п╧, п╟п╩п╣ п╨я─п╦п©я┌п╬пЁя─п╟я└я√я┤п╫п╟ п╟п╡я┌п╣п╫я┌п╦я└я√п╨п╟я├я√я▐ я┴п╣ п╫п╣ bootstrap-п╫я┐я┌п╟. п²п╣ п╫п╟п╥п╦п╡п╟я┌п╦ п╨п╟п╫п╟п╩ authenticated, п╢п╬п╨п╦ п╫п╣п╪п╟я■ signed introduction commit, `.guix-authorizations`, п©я┐п╠п╩я√я┤п╫п╬пЁп╬ `.key` п╫п╟ `main` я√ я┐я│п©я√я┬п╫п╬пЁп╬ `guix git authenticate`. п°п╣я┌п╟п╢п╟п╫я√ `wsm-tools` я┌п╣п©п╣я─ п╡п╨п╟п╥я┐я▌я┌я▄ п╫п╟ п╡п╩п╟я│п╫я┐ п╩я√я├п╣п╫п╥я√я▌ WSM я┤п╣я─п╣п╥ `(wsm licenses)` (`LicenseRef-VOLNOSTI`, `file://LICENSE`), п╟ п╫п╣ п╫п╟ GPL. п╕п╣ п╫п╣ я■ п╢п╬п╨п╟п╥п╬п╪ release readiness: п╬п╨я─п╣п╪п╬ п©п╬я┌я─я√п╠п╫я√ п╥п╠я√я─п╨п╟, п╡п╦п╪я√я─я▐п╫п╟ closure, channel trust, п╟ я┌п╟п╨п╬п╤ owner-approved я─я√я┬п╣п╫п╫я▐ я┴п╬п╢п╬ п╪п╬п╡п╦ я─п╣п╟п╩я√п╥п╟я├я√я≈ я┌п╟ п©я─п╬я└я√п╩я▌ я─п╬п╥п©п╬п╡я│я▌п╢п╤п╣п╫п╫я▐.
