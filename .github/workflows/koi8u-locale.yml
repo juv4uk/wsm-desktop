@@ -49,7 +49,12 @@ jobs:
           # Ubuntu-івський locale-gen приймає список локалей; якщо ні —
           # прямий localedef, він не потребує /etc/locale.gen.
           sudo locale-gen uk_UA.KOI8-U || sudo localedef -i uk_UA -f KOI8-U uk_UA.KOI8-U
-          locale -a | grep -i koi8
+          # locale-gen нормалізує назву (uk_UA.KOI8-U -> uk_UA.koi8u), тож
+          # беремо те, що справді з'явилося, і передаємо далі через GITHUB_ENV.
+          KOI8_LOCALE="$(locale -a | grep -i 'koi8' | head -1)"
+          [ -n "$KOI8_LOCALE" ] || { echo "::error::локаль KOI8-U не згенерувалася" >&2; exit 1; }
+          echo "згенеровано: $KOI8_LOCALE"
+          echo "KOI8_LOCALE=$KOI8_LOCALE" >> "$GITHUB_ENV"
 
       - name: Довести, що KOI8-U розпізнається як текст
         run: |
@@ -57,15 +62,15 @@ jobs:
           echo "--- що згенеровано ---"
           locale -a | grep -i koi8 || true
           echo "--- charmap у цій локалі ---"
-          LC_ALL=uk_UA.KOI8-U locale charmap || true
+          LC_ALL="$KOI8_LOCALE" locale charmap || true
           # Головне: у KOI8-U локалі grep бачить українські літери як текст.
           printf '%s\n' 'Автоматичний GC заблоковано' | iconv -f UTF-8 -t KOI8-U > koi8u.txt
           cp koi8u.txt pattern.txt
-          if ! LC_ALL=uk_UA.KOI8-U grep -Ff pattern.txt koi8u.txt > /dev/null; then
+          if ! LC_ALL="$KOI8_LOCALE" grep -Ff pattern.txt koi8u.txt > /dev/null; then
             echo "::error::grep у локалі uk_UA.KOI8-U не знайшов KOI8-U шаблон у KOI8-U файлі"
             exit 1
           fi
-          if ! LC_ALL=uk_UA.KOI8-U grep -q 'Автоматичний' koi8u.txt; then
+          if ! LC_ALL="$KOI8_LOCALE" grep -q 'Автоматичний' koi8u.txt; then
             echo "::error::KOI8-U файл не читається як текст у своїй локалі"
             exit 1
           fi
@@ -74,4 +79,4 @@ jobs:
       - name: Показати, як узяти цю локаль у своєму кроці
         run: |
           echo "Приклад для інших воркфлоу:"
-          echo '  LC_ALL=uk_UA.KOI8-U LANG=uk_UA.KOI8-U ./your-test.sh'
+          echo '  LC_ALL="$KOI8_LOCALE" LANG=uk_UA.KOI8-U ./your-test.sh'
