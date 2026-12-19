@@ -100,6 +100,7 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 | Кодування тексту системи — KOI8-U | [Карта міграції](docs/encoding/KOI8U-MIGRATION-MAP.md) |
 | Коли база підмножини Паскаля може зрости | [ADR 0041](docs/decisions/0041-subset-ratchet-growth.md) |
 | Підмножина Pascal, якою пишемо UI | [PASCAL-SUBSET](docs/PASCAL-SUBSET.md) |
+| Експериментальне українське кодування KOI8-UA | [KOI8-UA](docs/KOI8-UA.md) · [#2430](https://github.com/juv4uk/wsm-desktop/issues/2430) |
 
 Напрям задав власник; статуси самих ADR (зокрема `proposed`) змінює тільки він. Система має збирати сама себе компілятором FPC; нового Python не пишемо.
 
