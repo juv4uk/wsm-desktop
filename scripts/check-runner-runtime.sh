@@ -136,6 +136,7 @@ for file in \
   scripts/lock-fpc-only-runner.sh \
   scripts/configure-koi8u-runner-logs.sh \
   tests/test-koi8u-runner-log-boundary.sh \
+  scripts/check-koi8u-tree.sh \
   kernel/build-uefi-image.sh \
   kernel/fetch-bootloader.sh \
   kernel/run-qemu.sh \
