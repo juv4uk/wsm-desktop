@@ -3,6 +3,9 @@
 # Межі розгорнутого джерела: включення не можуть вивести запис за MaxSourceBytes.
 set -eu
 
+# Вивід Кісточки в KOI8-U, шаблони тут у UTF-8: перевіряємо обидва подання.
+koi8u_both() { cat "$1"; iconv -f koi8-u -t utf-8 < "$1" 2>/dev/null; }
+
 kistochka=$1
 if [ -z "$kistochka" ] || [ ! -x "$kistochka" ]; then
   echo "SKIP: немає зібраної Кісточки ($kistochka)"
@@ -45,7 +48,7 @@ else
   rc=$?
   [ "$rc" -eq 2 ] || { echo "FAIL: очікували код 2, отримали $rc"; cat "$work/tail-two.log"; exit 1; }
 fi
-grep -F 'після включень текст більший за межу 1 MiB' "$work/tail-two.log" >/dev/null
+koi8u_both "$work/tail-two.log" | grep -F 'після включень текст більший за межу 1 MiB' >/dev/null
 test ! -e "$work/tail-two.elf"
 echo "PASS: перевищення на один байт контрольовано відхилено без ELF"
 
@@ -63,6 +66,6 @@ else
   rc=$?
   [ "$rc" -eq 2 ] || { echo "FAIL: очікували код 2 для довгого імені, отримали $rc"; cat "$work/long-name.log"; exit 1; }
 fi
-grep -F "ім'я включення довше за 255 байтів" "$work/long-name.log" >/dev/null
+koi8u_both "$work/long-name.log" | grep -F "ім'я включення довше за 255 байтів" >/dev/null
 test ! -e "$work/long-name.elf"
 echo "PASS: наддовге ім'я include відхилено до запису у ShortString"
