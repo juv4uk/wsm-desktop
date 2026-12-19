@@ -1,4 +1,7 @@
 #!/bin/sh
+# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
+# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Зв╕рка генератора коду К╕сточки з FPC: та сама програма, той самий код виходу.
 # Аргументи: <к╕сточка> <fpc> <тека приклад╕в> [прапорц╕ FPC...]
