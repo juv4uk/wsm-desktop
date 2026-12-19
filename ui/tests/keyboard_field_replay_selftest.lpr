@@ -318,10 +318,12 @@ begin
     CaretAfterBackspaceB, CaretB, FrameB);
 
   Check('UKR physical keys produce укра╖нська', RunA and (WordA = 'укра╖нська'));
-  Check('UTF-8 Left/Backspace removes whole ╖ and leaves the caret at byte boundary 0',
+  { Джерело й буфер тепер у KOI8-U: одна л╕тера - один байт, тому межа
+    каретки п╕сля л╕тери а - 1, а не 2, як було в UTF-8. }
+  Check('Left/Backspace removes whole ╖ and leaves the caret at byte boundary 0',
     RunA and (PairA = 'а') and (CaretAfterBackspaceA = 0));
-  Check('Right moves the caret over the remaining two-byte а to byte end 2',
-    RunA and (CaretA = 2));
+  Check('Right moves the caret over the remaining one-byte а to byte end 1',
+    RunA and (CaretA = 1));
   Check('Shift and UKR punctuation produce ╥ apostrophe dot comma',
     RunA and (PunctuationA = '╥''.,'));
   Check('60-byte field rejects another two-byte character without mutation',
