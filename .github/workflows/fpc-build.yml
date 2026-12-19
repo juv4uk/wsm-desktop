@@ -1,5 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 name: Free Pascal build
+env:
+  # KOI8-U: у локалі UTF-8 grep вважає кирилицю двійковим текстом і друкує
+  # «binary file matches» замість збігу, а sort/uniq порівнюють не ті байти.
+  # C-локаль читає байти як є — саме те, що потрібно для KOI8-U.
+  LC_ALL: C
+  LANG: C
 
 # The owner approved Free Pascal as the implementation language for WSM tools
 # (ADR-006 in juv4uk/wsm-os-lisp). Nothing in the development environment can compile
