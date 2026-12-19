@@ -41,6 +41,16 @@ var
   OverrideFlags: TOverrideFlags;
   OverrideMatrices: TOverrideMatrices;
 
+{ Пор╕вняння п╕дпис╕в ПОБАЙТОВО: обидва боки - KOI8-U, а звичайне
+  пор╕вняння рядк╕в у FPC проходить через кодову стор╕нку й псу╓ л╕тери,
+  коли в одного боку вона задана, а в другого - н╕. }
+function SameBytes(const A, B: string): Boolean;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  Result := (Length(A) = 0) or (CompareByte(A[1], B[1], Length(A)) = 0);
+end;
+
 procedure Fail(const MessageText: string);
 begin
   raise Exception.Create(MessageText);
@@ -269,7 +279,7 @@ begin
         if IconIndex >= IconCount then
           Fail('У канон╕чн╕й таблиц╕ забагато значк╕в');
         IconLabel := Trim(Copy(LineText, OpenBrace + 1, CloseBrace - OpenBrace - 1));
-        if IconLabel <> IconNames[IconIndex] then
+        if not SameBytes(IconLabel, IconNames[IconIndex]) then
           Fail(Format('Неспод╕вана назва значка %d: %s',
             [IconIndex, IconLabel]));
         Continue;
