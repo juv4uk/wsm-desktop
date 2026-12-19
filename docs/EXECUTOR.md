@@ -1,78 +1,78 @@
-# Виконання крок╕в ╕нсталятора
+# п▓п╦п╨п╬п╫п╟п╫п╫я▐ п╨я─п╬п╨я√п╡ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХ╤В - legacy installer contract (2026-12-16).** Python-модул╕ `wsm_install/`, runtime launchers ╕ стар╕ frontend-и вилучен╕. Текст нижче збер╕га╓ ╕сторичн╕ вимоги, але не опису╓ активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не в╕дновлювати стар╕ шляхи або команди.
+> **п░п═п╔п├п▓ - legacy installer contract (2026-12-16).** Python-п╪п╬п╢я┐п╩я√ `wsm_install/`, runtime launchers я√ я│я┌п╟я─я√ frontend-п╦ п╡п╦п╩я┐я┤п╣п╫я√. п╒п╣п╨я│я┌ п╫п╦п╤я┤п╣ п╥п╠п╣я─я√пЁп╟я■ я√я│я┌п╬я─п╦я┤п╫я√ п╡п╦п╪п╬пЁп╦, п╟п╩п╣ п╫п╣ п╬п©п╦я│я┐я■ п╟п╨я┌п╦п╡п╫п╦п╧ п╨п╬п╢. п÷п╬я┌п╬я┤п╫п╦п╧ FPC/UI я│я┌п╟п╫: [INSTALLER-UI.md](INSTALLER-UI.md). п²п╣ п╡я√п╢п╫п╬п╡п╩я▌п╡п╟я┌п╦ я│я┌п╟я─я√ я┬п╩я▐я┘п╦ п╟п╠п╬ п╨п╬п╪п╟п╫п╢п╦.
 
 
-- Статус: **preview-only; APPLY вимкнено в ус╕х frontend-ах**
-- ╤сторичн╕ джерела (вилучено 2026-12-16): `wsm_install/executor.py`, `wsm_install/agent.py`.
+- п║я┌п╟я┌я┐я│: **preview-only; APPLY п╡п╦п╪п╨п╫п╣п╫п╬ п╡ я┐я│я√я┘ frontend-п╟я┘**
+- п├я│я┌п╬я─п╦я┤п╫я√ п╢п╤п╣я─п╣п╩п╟ (п╡п╦п╩я┐я┤п╣п╫п╬ 2026-12-16): `wsm_install/executor.py`, `wsm_install/agent.py`.
 - Frontends: CLI, guided, TUI, Calamares
-- Тести: `tests/test_executor.py`, `tests/test_agent.py`, `tests/test_cli_install.py`, `tests/test_guided.py`, `tests/test_tui.py`
+- п╒п╣я│я┌п╦: `tests/test_executor.py`, `tests/test_agent.py`, `tests/test_cli_install.py`, `tests/test_guided.py`, `tests/test_tui.py`
 
-## ╢дина межа
+## п└п╢п╦п╫п╟ п╪п╣п╤п╟
 
-Сп╕льний `wsm_install.executor.execute()` прийма╓ лише preview-запити:
-будь-яке значення `dry_run`, кр╕м буквального `True`, поверта╓
-`execute.apply-disabled` до виводу або зовн╕шньо╖ д╕╖. У модул╕ нема╓
-`subprocess`, runner-а або verifier-а.
+п║п©я√п╩я▄п╫п╦п╧ `wsm_install.executor.execute()` п©я─п╦п╧п╪п╟я■ п╩п╦я┬п╣ preview-п╥п╟п©п╦я┌п╦:
+п╠я┐п╢я▄-я▐п╨п╣ п╥п╫п╟я┤п╣п╫п╫я▐ `dry_run`, п╨я─я√п╪ п╠я┐п╨п╡п╟п╩я▄п╫п╬пЁп╬ `True`, п©п╬п╡п╣я─я┌п╟я■
+`execute.apply-disabled` п╢п╬ п╡п╦п╡п╬п╢я┐ п╟п╠п╬ п╥п╬п╡п╫я√я┬п╫я▄п╬я≈ п╢я√я≈. пё п╪п╬п╢я┐п╩я√ п╫п╣п╪п╟я■
+`subprocess`, runner-п╟ п╟п╠п╬ verifier-п╟.
 
-Прив╕лейований `wsm-install-agent` також в╕дмовля╓ на `dry_run=False`
-з `agent.apply-disabled`. Allowlist тут використову╓ться для перев╕рки
-структури плану, а не як дозв╕л на виконання.
+п÷я─п╦п╡я√п╩п╣п╧п╬п╡п╟п╫п╦п╧ `wsm-install-agent` я┌п╟п╨п╬п╤ п╡я√п╢п╪п╬п╡п╩я▐я■ п╫п╟ `dry_run=False`
+п╥ `agent.apply-disabled`. Allowlist я┌я┐я┌ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■я┌я▄я│я▐ п╢п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦
+я│я┌я─я┐п╨я┌я┐я─п╦ п©п╩п╟п╫я┐, п╟ п╫п╣ я▐п╨ п╢п╬п╥п╡я√п╩ п╫п╟ п╡п╦п╨п╬п╫п╟п╫п╫я▐.
 
-## Статус preview-кроку
+## п║я┌п╟я┌я┐я│ preview-п╨я─п╬п╨я┐
 
-Кожен запланований крок поверта╓ться з╕ статусом `not-run` ╕ деталлю
-`command not executed`. Це означа╓, що executor перев╕рив ╕ показав нам╕р,
-але не запускав команду. `not-run` не ╓ `passed`, `skipped` або доказом
-працездатност╕ диска чи усп╕шного виконання операц╕╖. Такий стан збер╕га╓
-сп╕льний контракт спостереження WSM: в╕дсутн╕сть виконання не можна
-перетворювати на позитивний вердикт.
+п п╬п╤п╣п╫ п╥п╟п©п╩п╟п╫п╬п╡п╟п╫п╦п╧ п╨я─п╬п╨ п©п╬п╡п╣я─я┌п╟я■я┌я▄я│я▐ п╥я√ я│я┌п╟я┌я┐я│п╬п╪ `not-run` я√ п╢п╣я┌п╟п╩п╩я▌
+`command not executed`. п╕п╣ п╬п╥п╫п╟я┤п╟я■, я┴п╬ executor п©п╣я─п╣п╡я√я─п╦п╡ я√ п©п╬п╨п╟п╥п╟п╡ п╫п╟п╪я√я─,
+п╟п╩п╣ п╫п╣ п╥п╟п©я┐я│п╨п╟п╡ п╨п╬п╪п╟п╫п╢я┐. `not-run` п╫п╣ я■ `passed`, `skipped` п╟п╠п╬ п╢п╬п╨п╟п╥п╬п╪
+п©я─п╟я├п╣п╥п╢п╟я┌п╫п╬я│я┌я√ п╢п╦я│п╨п╟ я┤п╦ я┐я│п©я√я┬п╫п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╬п©п╣я─п╟я├я√я≈. п╒п╟п╨п╦п╧ я│я┌п╟п╫ п╥п╠п╣я─я√пЁп╟я■
+я│п©я√п╩я▄п╫п╦п╧ п╨п╬п╫я┌я─п╟п╨я┌ я│п©п╬я│я┌п╣я─п╣п╤п╣п╫п╫я▐ WSM: п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╫п╣ п╪п╬п╤п╫п╟
+п©п╣я─п╣я┌п╡п╬я─я▌п╡п╟я┌п╦ п╫п╟ п©п╬п╥п╦я┌п╦п╡п╫п╦п╧ п╡п╣я─п╢п╦п╨я┌.
 
-## Повед╕нка frontend-╕в
+## п÷п╬п╡п╣п╢я√п╫п╨п╟ frontend-я√п╡
 
-| Вх╕д | Дозволено | Заборонено |
+| п▓я┘я√п╢ | п■п╬п╥п╡п╬п╩п╣п╫п╬ | п≈п╟п╠п╬я─п╬п╫п╣п╫п╬ |
 | --- | --- | --- |
-| CLI `--install` | побудувати й показати план | `--execute`, нав╕ть ╕з правильним шляхом п╕дтвердження |
-| CLI `--guided` | вибрати ц╕ль ╕ показати preview | install callback ╕ destructive confirmation |
-| CLI `--tui` | нав╕гац╕я, виб╕р ╕ preview | install callback та екран "Installing" |
-| Calamares `wsm_deploy` | внутр╕шн╕й read-only preview | `None` success для не╕нстальовано╖ системи; missing/false `wsmDryRun` також в╕дхиля╓ться |
+| CLI `--install` | п©п╬п╠я┐п╢я┐п╡п╟я┌п╦ п╧ п©п╬п╨п╟п╥п╟я┌п╦ п©п╩п╟п╫ | `--execute`, п╫п╟п╡я√я┌я▄ я√п╥ п©я─п╟п╡п╦п╩я▄п╫п╦п╪ я┬п╩я▐я┘п╬п╪ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ |
+| CLI `--guided` | п╡п╦п╠я─п╟я┌п╦ я├я√п╩я▄ я√ п©п╬п╨п╟п╥п╟я┌п╦ preview | install callback я√ destructive confirmation |
+| CLI `--tui` | п╫п╟п╡я√пЁп╟я├я√я▐, п╡п╦п╠я√я─ я√ preview | install callback я┌п╟ п╣п╨я─п╟п╫ "Installing" |
+| Calamares `wsm_deploy` | п╡п╫я┐я┌я─я√я┬п╫я√п╧ read-only preview | `None` success п╢п╩я▐ п╫п╣я√п╫я│я┌п╟п╩я▄п╬п╡п╟п╫п╬я≈ я│п╦я│я┌п╣п╪п╦; missing/false `wsmDryRun` я┌п╟п╨п╬п╤ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ |
 
-Guided/TUI можуть завершити побудову preview з кодом 0, але явно пов╕домляють,
-що APPLY вимкнено й WSM **не встановлено**. Calamares required jobmodule завжди
-поверта╓ failure tuple, бо усп╕шне завершення цього job означало б, що система
-встановлена.
+Guided/TUI п╪п╬п╤я┐я┌я▄ п╥п╟п╡п╣я─я┬п╦я┌п╦ п©п╬п╠я┐п╢п╬п╡я┐ preview п╥ п╨п╬п╢п╬п╪ 0, п╟п╩п╣ я▐п╡п╫п╬ п©п╬п╡я√п╢п╬п╪п╩я▐я▌я┌я▄,
+я┴п╬ APPLY п╡п╦п╪п╨п╫п╣п╫п╬ п╧ WSM **п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬**. Calamares required jobmodule п╥п╟п╡п╤п╢п╦
+п©п╬п╡п╣я─я┌п╟я■ failure tuple, п╠п╬ я┐я│п©я√я┬п╫п╣ п╥п╟п╡п╣я─я┬п╣п╫п╫я▐ я├я▄п╬пЁп╬ job п╬п╥п╫п╟я┤п╟п╩п╬ п╠, я┴п╬ я│п╦я│я┌п╣п╪п╟
+п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╟.
 
-## Що доведено
+## п╘п╬ п╢п╬п╡п╣п╢п╣п╫п╬
 
-- Сп╕льний executor в╕дхиля╓ `dry_run=False` до будь-якого output.
-- Його API не прийма╓ runner, verifier або окремий acknowledgement рядок.
-- Root-агент не ма╓ runner/verifier API та не викону╓ план нав╕ть ╕з root.
-- CLI в╕дхиля╓ `--execute` до report loading ╕ вибору frontend-а.
-- Guided/TUI приймають лише preview callback.
-- Calamares не поверта╓ `None` для preview, в╕дсутнього або false `wsmDryRun`.
-- Жоден тест цього набору не запуска╓ `sgdisk`, `mkfs`, `mount` чи Guix deploy.
+- п║п©я√п╩я▄п╫п╦п╧ executor п╡я√п╢я┘п╦п╩я▐я■ `dry_run=False` п╢п╬ п╠я┐п╢я▄-я▐п╨п╬пЁп╬ output.
+- п≥п╬пЁп╬ API п╫п╣ п©я─п╦п╧п╪п╟я■ runner, verifier п╟п╠п╬ п╬п╨я─п╣п╪п╦п╧ acknowledgement я─я▐п╢п╬п╨.
+- Root-п╟пЁп╣п╫я┌ п╫п╣ п╪п╟я■ runner/verifier API я┌п╟ п╫п╣ п╡п╦п╨п╬п╫я┐я■ п©п╩п╟п╫ п╫п╟п╡я√я┌я▄ я√п╥ root.
+- CLI п╡я√п╢я┘п╦п╩я▐я■ `--execute` п╢п╬ report loading я√ п╡п╦п╠п╬я─я┐ frontend-п╟.
+- Guided/TUI п©я─п╦п╧п╪п╟я▌я┌я▄ п╩п╦я┬п╣ preview callback.
+- Calamares п╫п╣ п©п╬п╡п╣я─я┌п╟я■ `None` п╢п╩я▐ preview, п╡я√п╢я│я┐я┌п╫я▄п╬пЁп╬ п╟п╠п╬ false `wsmDryRun`.
+- п√п╬п╢п╣п╫ я┌п╣я│я┌ я├я▄п╬пЁп╬ п╫п╟п╠п╬я─я┐ п╫п╣ п╥п╟п©я┐я│п╨п╟я■ `sgdisk`, `mkfs`, `mount` я┤п╦ Guix deploy.
 
-## Умови для майбутнього APPLY
+## пёп╪п╬п╡п╦ п╢п╩я▐ п╪п╟п╧п╠я┐я┌п╫я▄п╬пЁп╬ APPLY
 
-Реальний виконавець може повернутися лише окремим reviewed PR п╕сля виконання
-вс╕х умов:
+п═п╣п╟п╩я▄п╫п╦п╧ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п╪п╬п╤п╣ п©п╬п╡п╣я─п╫я┐я┌п╦я│я▐ п╩п╦я┬п╣ п╬п╨я─п╣п╪п╦п╪ reviewed PR п©я√я│п╩я▐ п╡п╦п╨п╬п╫п╟п╫п╫я▐
+п╡я│я√я┘ я┐п╪п╬п╡:
 
-1. Immutable typed plan ╕з target identity, filesystem, layout, mount facts
-   та digest одного snapshot.
-2. Повторна перев╕рка block-device type, major/minor, stable identity,
-   capacity, sector size, partition table ╕ topology перед кожною destructive
+1. Immutable typed plan я√п╥ target identity, filesystem, layout, mount facts
+   я┌п╟ digest п╬п╢п╫п╬пЁп╬ snapshot.
+2. п÷п╬п╡я┌п╬я─п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ block-device type, major/minor, stable identity,
+   capacity, sector size, partition table я√ topology п©п╣я─п╣п╢ п╨п╬п╤п╫п╬я▌ destructive
    boundary.
-3. Digest-bound consent, яке перев╕ря╓ться перед кожним записом; повторне
-   введення `/dev/...` саме по соб╕ не ╓ дозволом.
-4. Закрита й перев╕рена Guix package closure для кожного executable.
-5. Postconditions п╕сля GPT write, partprobe/udev, mkfs ╕ mount: реальн╕
-   partition nodes, type/offset/size, filesystem UUID/type та mountinfo.
-6. Recovery journal ╕з перев╕ркою фактичного стану п╕сля переривання; журнал
-   не ╓ дозволом повторювати destructive д╕ю.
-7. Disposable-QEMU acceptance з п╕дм╕ною target, interruption ╕ доказом,
-   що сус╕дн╕й диск не зм╕ню╓ться.
+3. Digest-bound consent, я▐п╨п╣ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п©п╣я─п╣п╢ п╨п╬п╤п╫п╦п╪ п╥п╟п©п╦я│п╬п╪; п©п╬п╡я┌п╬я─п╫п╣
+   п╡п╡п╣п╢п╣п╫п╫я▐ `/dev/...` я│п╟п╪п╣ п©п╬ я│п╬п╠я√ п╫п╣ я■ п╢п╬п╥п╡п╬п╩п╬п╪.
+4. п≈п╟п╨я─п╦я┌п╟ п╧ п©п╣я─п╣п╡я√я─п╣п╫п╟ Guix package closure п╢п╩я▐ п╨п╬п╤п╫п╬пЁп╬ executable.
+5. Postconditions п©я√я│п╩я▐ GPT write, partprobe/udev, mkfs я√ mount: я─п╣п╟п╩я▄п╫я√
+   partition nodes, type/offset/size, filesystem UUID/type я┌п╟ mountinfo.
+6. Recovery journal я√п╥ п©п╣я─п╣п╡я√я─п╨п╬я▌ я└п╟п╨я┌п╦я┤п╫п╬пЁп╬ я│я┌п╟п╫я┐ п©я√я│п╩я▐ п©п╣я─п╣я─п╦п╡п╟п╫п╫я▐; п╤я┐я─п╫п╟п╩
+   п╫п╣ я■ п╢п╬п╥п╡п╬п╩п╬п╪ п©п╬п╡я┌п╬я─я▌п╡п╟я┌п╦ destructive п╢я√я▌.
+7. Disposable-QEMU acceptance п╥ п©я√п╢п╪я√п╫п╬я▌ target, interruption я√ п╢п╬п╨п╟п╥п╬п╪,
+   я┴п╬ я│я┐я│я√п╢п╫я√п╧ п╢п╦я│п╨ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐.
 
-До виконання цих умов п╕дтримуваний шлях зак╕нчу╓ться на preflight, typed plan
-╕ preview. Не запускайте код на ф╕зичному диску.
+п■п╬ п╡п╦п╨п╬п╫п╟п╫п╫я▐ я├п╦я┘ я┐п╪п╬п╡ п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╦п╧ я┬п╩я▐я┘ п╥п╟п╨я√п╫я┤я┐я■я┌я▄я│я▐ п╫п╟ preflight, typed plan
+я√ preview. п²п╣ п╥п╟п©я┐я│п╨п╟п╧я┌п╣ п╨п╬п╢ п╫п╟ я└я√п╥п╦я┤п╫п╬п╪я┐ п╢п╦я│п╨я┐.

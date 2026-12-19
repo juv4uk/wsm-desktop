@@ -1,57 +1,57 @@
-# Ручний QEMU harness для WSM installer
+# п═я┐я┤п╫п╦п╧ QEMU harness п╢п╩я▐ WSM installer
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХ╤В / LEGACY - стан 2026-12-17.** Цей документ опису╓ попередню Guix System/Linux-libre та Python/Calamares ╕нсталяц╕йну л╕н╕ю. Вона не ╓ активною ОС, build backend, package manager, runtime або required CI. Наведен╕ команди, конф╕гурац╕╖ та acceptance-критер╕╖ збережен╕ лише як ╕сторичн╕ докази й provenance; не виконувати ╖х як поточн╕ ╕нструкц╕╖ та не в╕дновлювати старий шлях.
+> **п░п═п╔п├п▓ / LEGACY - я│я┌п╟п╫ 2026-12-17.** п╕п╣п╧ п╢п╬п╨я┐п╪п╣п╫я┌ п╬п©п╦я│я┐я■ п©п╬п©п╣я─п╣п╢п╫я▌ Guix System/Linux-libre я┌п╟ Python/Calamares я√п╫я│я┌п╟п╩я▐я├я√п╧п╫я┐ п╩я√п╫я√я▌. п▓п╬п╫п╟ п╫п╣ я■ п╟п╨я┌п╦п╡п╫п╬я▌ п·п║, build backend, package manager, runtime п╟п╠п╬ required CI. п²п╟п╡п╣п╢п╣п╫я√ п╨п╬п╪п╟п╫п╢п╦, п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ я┌п╟ acceptance-п╨я─п╦я┌п╣я─я√я≈ п╥п╠п╣я─п╣п╤п╣п╫я√ п╩п╦я┬п╣ я▐п╨ я√я│я┌п╬я─п╦я┤п╫я√ п╢п╬п╨п╟п╥п╦ п╧ provenance; п╫п╣ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ я≈я┘ я▐п╨ п©п╬я┌п╬я┤п╫я√ я√п╫я│я┌я─я┐п╨я├я√я≈ я┌п╟ п╫п╣ п╡я√п╢п╫п╬п╡п╩я▌п╡п╟я┌п╦ я│я┌п╟я─п╦п╧ я┬п╩я▐я┘.
 >
-> **Поточна реальн╕сть:** активна система - FPC UEFI kernel + UI "Вишня" + Bazar + WASM/WASI. ╤нсталятор доступний лише як FPC GUI preview без повного production lifecycle ╕ без ф╕зичного APPLY. Див. [INSTALLER-UI.md](INSTALLER-UI.md), [FPC-ONLY-BUILD.md](FPC-ONLY-BUILD.md) та [ROADMAP.md](ROADMAP.md).
+> **п÷п╬я┌п╬я┤п╫п╟ я─п╣п╟п╩я▄п╫я√я│я┌я▄:** п╟п╨я┌п╦п╡п╫п╟ я│п╦я│я┌п╣п╪п╟ - FPC UEFI kernel + UI "п▓п╦я┬п╫я▐" + Bazar + WASM/WASI. п├п╫я│я┌п╟п╩я▐я┌п╬я─ п╢п╬я│я┌я┐п©п╫п╦п╧ п╩п╦я┬п╣ я▐п╨ FPC GUI preview п╠п╣п╥ п©п╬п╡п╫п╬пЁп╬ production lifecycle я√ п╠п╣п╥ я└я√п╥п╦я┤п╫п╬пЁп╬ APPLY. п■п╦п╡. [INSTALLER-UI.md](INSTALLER-UI.md), [FPC-ONLY-BUILD.md](FPC-ONLY-BUILD.md) я┌п╟ [ROADMAP.md](ROADMAP.md).
 
-- Арх╕вний статус: **ручний Python harness для попереднього live ISO; не ╓ required acceptance активного FPC kernel build**
-- Реал╕зац╕я: `scripts/qemu_boot_smoke.py`
-- Ручн╕ guest checks: [testing/QEMU-GUEST-CI.md](testing/QEMU-GUEST-CI.md)
+- п░я─я┘я√п╡п╫п╦п╧ я│я┌п╟я┌я┐я│: **я─я┐я┤п╫п╦п╧ Python harness п╢п╩я▐ п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬ live ISO; п╫п╣ я■ required acceptance п╟п╨я┌п╦п╡п╫п╬пЁп╬ FPC kernel build**
+- п═п╣п╟п╩я√п╥п╟я├я√я▐: `scripts/qemu_boot_smoke.py`
+- п═я┐я┤п╫я√ guest checks: [testing/QEMU-GUEST-CI.md](testing/QEMU-GUEST-CI.md)
 
-## Що робить harness
+## п╘п╬ я─п╬п╠п╦я┌я▄ harness
 
-Project harness прийма╓ наявний ISO-файл, перев╕ря╓ обмеження диска/RAM/CPU/часу, створю╓ новий qcow2 у тимчасовому каталоз╕ й запуска╓ QEMU з TCG та вимкненою мережею. За потреби можна вимагати точний boot marker.
+Project harness п©я─п╦п╧п╪п╟я■ п╫п╟я▐п╡п╫п╦п╧ ISO-я└п╟п╧п╩, п©п╣я─п╣п╡я√я─я▐я■ п╬п╠п╪п╣п╤п╣п╫п╫я▐ п╢п╦я│п╨п╟/RAM/CPU/я┤п╟я│я┐, я│я┌п╡п╬я─я▌я■ п╫п╬п╡п╦п╧ qcow2 я┐ я┌п╦п╪я┤п╟я│п╬п╡п╬п╪я┐ п╨п╟я┌п╟п╩п╬п╥я√ п╧ п╥п╟п©я┐я│п╨п╟я■ QEMU п╥ TCG я┌п╟ п╡п╦п╪п╨п╫п╣п╫п╬я▌ п╪п╣я─п╣п╤п╣я▌. п≈п╟ п©п╬я┌я─п╣п╠п╦ п╪п╬п╤п╫п╟ п╡п╦п╪п╟пЁп╟я┌п╦ я┌п╬я┤п╫п╦п╧ boot marker.
 
-Serial stdout ╕ QEMU stderr читаються паралельно в буфери обмеженого розм╕ру. JSON-зв╕т м╕стить хв╕ст виводу, к╕льк╕сть побачених байт╕в ╕ прапорц╕ обр╕зання. Marker шука╓ться в усьому serial stream, нав╕ть якщо його байти вже не входять у збережений хв╕ст. П╕сля timeout процес QEMU завершу╓ться, а потоки закриваються.
+Serial stdout я√ QEMU stderr я┤п╦я┌п╟я▌я┌я▄я│я▐ п©п╟я─п╟п╩п╣п╩я▄п╫п╬ п╡ п╠я┐я└п╣я─п╦ п╬п╠п╪п╣п╤п╣п╫п╬пЁп╬ я─п╬п╥п╪я√я─я┐. JSON-п╥п╡я√я┌ п╪я√я│я┌п╦я┌я▄ я┘п╡я√я│я┌ п╡п╦п╡п╬п╢я┐, п╨я√п╩я▄п╨я√я│я┌я▄ п©п╬п╠п╟я┤п╣п╫п╦я┘ п╠п╟п╧я┌я√п╡ я√ п©я─п╟п©п╬я─я├я√ п╬п╠я─я√п╥п╟п╫п╫я▐. Marker я┬я┐п╨п╟я■я┌я▄я│я▐ п╡ я┐я│я▄п╬п╪я┐ serial stream, п╫п╟п╡я√я┌я▄ я▐п╨я┴п╬ п╧п╬пЁп╬ п╠п╟п╧я┌п╦ п╡п╤п╣ п╫п╣ п╡я┘п╬п╢я▐я┌я▄ я┐ п╥п╠п╣я─п╣п╤п╣п╫п╦п╧ я┘п╡я√я│я┌. п÷я√я│п╩я▐ timeout п©я─п╬я├п╣я│ QEMU п╥п╟п╡п╣я─я┬я┐я■я┌я▄я│я▐, п╟ п©п╬я┌п╬п╨п╦ п╥п╟п╨я─п╦п╡п╟я▌я┌я▄я│я▐.
 
-Блоков╕ пристро╖ передаються через структурован╕ QEMU `-blockdev` arguments. Host block devices не п╕дключаються. Нема╓ USB/GPU passthrough, shared folders або EFI variable store.
+п▒п╩п╬п╨п╬п╡я√ п©я─п╦я│я┌я─п╬я≈ п©п╣я─п╣п╢п╟я▌я┌я▄я│я▐ я┤п╣я─п╣п╥ я│я┌я─я┐п╨я┌я┐я─п╬п╡п╟п╫я√ QEMU `-blockdev` arguments. Host block devices п╫п╣ п©я√п╢п╨п╩я▌я┤п╟я▌я┌я▄я│я▐. п²п╣п╪п╟я■ USB/GPU passthrough, shared folders п╟п╠п╬ EFI variable store.
 
-## Ручний запуск
+## п═я┐я┤п╫п╦п╧ п╥п╟п©я┐я│п╨
 
 ```sh
 python scripts/qemu_boot_smoke.py --help
 python scripts/qemu_boot_smoke.py --iso /absolute/path/to/image.iso
 ```
 
-Для повного набору disposable guest checks:
+п■п╩я▐ п©п╬п╡п╫п╬пЁп╬ п╫п╟п╠п╬я─я┐ disposable guest checks:
 
 ```sh
 make qemu-acceptance-manual
 ```
 
-Ц╕ перев╕рки не запускаються автоматично в GitHub Actions. Hosted CI обмежений швидкими unit/policy tests, документац╕╓ю та структурними channel checks.
+п╕я√ п©п╣я─п╣п╡я√я─п╨п╦ п╫п╣ п╥п╟п©я┐я│п╨п╟я▌я┌я▄я│я▐ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╬ п╡ GitHub Actions. Hosted CI п╬п╠п╪п╣п╤п╣п╫п╦п╧ я┬п╡п╦п╢п╨п╦п╪п╦ unit/policy tests, п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я■я▌ я┌п╟ я│я┌я─я┐п╨я┌я┐я─п╫п╦п╪п╦ channel checks.
 
-## Що означа╓ усп╕х
+## п╘п╬ п╬п╥п╫п╟я┤п╟я■ я┐я│п©я√я┘
 
-Усп╕шний generic guest boot доводить, що конкретне ядро та init-процес запустилися п╕д QEMU TCG. Запуск конкретного ISO доводить лише, що harness зм╕г стартувати цей ISO та заф╕ксувати потр╕бний marker у вибраному сценар╕╖.
+пёя│п©я√я┬п╫п╦п╧ generic guest boot п╢п╬п╡п╬п╢п╦я┌я▄, я┴п╬ п╨п╬п╫п╨я─п╣я┌п╫п╣ я▐п╢я─п╬ я┌п╟ init-п©я─п╬я├п╣я│ п╥п╟п©я┐я│я┌п╦п╩п╦я│я▐ п©я√п╢ QEMU TCG. п≈п╟п©я┐я│п╨ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ ISO п╢п╬п╡п╬п╢п╦я┌я▄ п╩п╦я┬п╣, я┴п╬ harness п╥п╪я√пЁ я│я┌п╟я─я┌я┐п╡п╟я┌п╦ я├п╣п╧ ISO я┌п╟ п╥п╟я└я√п╨я│я┐п╡п╟я┌п╦ п©п╬я┌я─я√п╠п╫п╦п╧ marker я┐ п╡п╦п╠я─п╟п╫п╬п╪я┐ я│я├п╣п╫п╟я─я√я≈.
 
-Це не доводить:
+п╕п╣ п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄:
 
-- що ISO ╓ Guix-generated WSM image;
-- що WSM installer виконав встановлення;
-- що система завантажу╓ться на ф╕зичному ПК;
-- що GPU, Wi-Fi, audio, display, storage або firmware ф╕зичного хоста сум╕сн╕.
+- я┴п╬ ISO я■ Guix-generated WSM image;
+- я┴п╬ WSM installer п╡п╦п╨п╬п╫п╟п╡ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐;
+- я┴п╬ я│п╦я│я┌п╣п╪п╟ п╥п╟п╡п╟п╫я┌п╟п╤я┐я■я┌я▄я│я▐ п╫п╟ я└я√п╥п╦я┤п╫п╬п╪я┐ п÷п ;
+- я┴п╬ GPU, Wi-Fi, audio, display, storage п╟п╠п╬ firmware я└я√п╥п╦я┤п╫п╬пЁп╬ я┘п╬я│я┌п╟ я│я┐п╪я√я│п╫я√.
 
-Не використовуйте generic guest marker як hardware compatibility evidence або як заяву про готовн╕сть ╕нсталятора.
+п²п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╧я┌п╣ generic guest marker я▐п╨ hardware compatibility evidence п╟п╠п╬ я▐п╨ п╥п╟я▐п╡я┐ п©я─п╬ пЁп╬я┌п╬п╡п╫я√я│я┌я▄ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟.
 
-## ╤золяц╕я
+## п├п╥п╬п╩я▐я├я√я▐
 
-- QEMU працю╓ через TCG; KVM ╕ host CPU passthrough не потр╕бн╕.
-- Guest networking вимкнено.
-- Writable qcow2 та тимчасов╕ файли створюються у приватному тимчасовому каталоз╕ й видаляються п╕сля запуску.
-- Нема╓ host disks, host block devices, USB/GPU passthrough, shared host folders або EFI variable store.
-- Harness не запуска╓ Guix/Nix deployment, firmware updater чи installer APPLY.
+- QEMU п©я─п╟я├я▌я■ я┤п╣я─п╣п╥ TCG; KVM я√ host CPU passthrough п╫п╣ п©п╬я┌я─я√п╠п╫я√.
+- Guest networking п╡п╦п╪п╨п╫п╣п╫п╬.
+- Writable qcow2 я┌п╟ я┌п╦п╪я┤п╟я│п╬п╡я√ я└п╟п╧п╩п╦ я│я┌п╡п╬я─я▌я▌я┌я▄я│я▐ я┐ п©я─п╦п╡п╟я┌п╫п╬п╪я┐ я┌п╦п╪я┤п╟я│п╬п╡п╬п╪я┐ п╨п╟я┌п╟п╩п╬п╥я√ п╧ п╡п╦п╢п╟п╩я▐я▌я┌я▄я│я▐ п©я√я│п╩я▐ п╥п╟п©я┐я│п╨я┐.
+- п²п╣п╪п╟я■ host disks, host block devices, USB/GPU passthrough, shared host folders п╟п╠п╬ EFI variable store.
+- Harness п╫п╣ п╥п╟п©я┐я│п╨п╟я■ Guix/Nix deployment, firmware updater я┤п╦ installer APPLY.
 
-Документи harness-у: [QEMU-GUEST-CI.md](testing/QEMU-GUEST-CI.md) - CI-джоби й обов'язковий acceptance; [QEMU-HARNESS-INTEGRATION.md](testing/QEMU-HARNESS-INTEGRATION.md) - ╕нтеграц╕йний експеримент; [HWCHECK-QEMU-GUEST.md](testing/HWCHECK-QEMU-GUEST.md) - прог╕н колектора в гостьов╕й систем╕.
+п■п╬п╨я┐п╪п╣п╫я┌п╦ harness-я┐: [QEMU-GUEST-CI.md](testing/QEMU-GUEST-CI.md) - CI-п╢п╤п╬п╠п╦ п╧ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧ acceptance; [QEMU-HARNESS-INTEGRATION.md](testing/QEMU-HARNESS-INTEGRATION.md) - я√п╫я┌п╣пЁя─п╟я├я√п╧п╫п╦п╧ п╣п╨я│п©п╣я─п╦п╪п╣п╫я┌; [HWCHECK-QEMU-GUEST.md](testing/HWCHECK-QEMU-GUEST.md) - п©я─п╬пЁя√п╫ п╨п╬п╩п╣п╨я┌п╬я─п╟ п╡ пЁп╬я│я┌я▄п╬п╡я√п╧ я│п╦я│я┌п╣п╪я√.
