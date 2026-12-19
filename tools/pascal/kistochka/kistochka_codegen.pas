@@ -7139,7 +7139,7 @@ begin
   EmitNumber(0, 6);
   { Сегмент 0: образ — заголовок і код. Лише читати й виконувати. }
   EmitNumber(1, 4);              { PT_LOAD }
-  EmitNumber(5, 4);              { PF_R | PF_X }
+  EmitNumber(5, 4);              { ������ � ���������� }
   EmitNumber(0, 8);
   EmitNumber(LoadAddress, 8);
   EmitNumber(LoadAddress, 8);
