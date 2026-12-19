@@ -14,7 +14,10 @@ uses
 var
   Checks, Failures: LongInt;
 
-function SameUtf8Bytes(const Actual: string; const Expected: UTF8String): Boolean;
+{ Пор╕вняння побайтово: обидва боки - KOI8-U. Параметр UTF8String тут
+  змушував комп╕лятор перекодувати оч╕куваний л╕терал у UTF-8, ╕
+  п╕дписи переставали зб╕гатися. }
+function SameUtf8Bytes(const Actual: string; const Expected: string): Boolean;
 var
   I: LongInt;
 begin
@@ -106,22 +109,22 @@ procedure TestPresentation;
 var
   I: TNetIface;
 begin
-  Check('стан up ма╓ укра╖нський п╕дпис', SameUtf8Bytes(NetStateName('up'), UTF8String('працю╓')));
-  Check('стан down ма╓ укра╖нський п╕дпис', SameUtf8Bytes(NetStateName('down'), UTF8String('вимкнено')));
+  Check('стан up ма╓ укра╖нський п╕дпис', SameUtf8Bytes(NetStateName('up'), 'працю╓'));
+  Check('стан down ма╓ укра╖нський п╕дпис', SameUtf8Bytes(NetStateName('down'), 'вимкнено'));
   Check('нев╕домий ╕ порожн╕й стани не вгадуються',
-    SameUtf8Bytes(NetStateName('unknown'), UTF8String('нев╕домо')) and
-    SameUtf8Bytes(NetStateName(''), UTF8String('нев╕домо')));
+    SameUtf8Bytes(NetStateName('unknown'), 'нев╕домо') and
+    SameUtf8Bytes(NetStateName(''), 'нев╕домо'));
 
   FillChar(I, SizeOf(I), 0);
   I.Name := 'eth0';
   I.State := 'up';
   I.Mac := '52:54:00:12:34:56';
   Check('рядок ╕нтерфейсу м╕стить ╕м''я, стан ╕ MAC',
-    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  працю╓  52:54:00:12:34:56')));
+    SameUtf8Bytes(NetIfaceLine(I), 'eth0  працю╓  52:54:00:12:34:56'));
 
   I.Mac := '';
   Check('рядок без MAC не ма╓ зайвого розд╕лювача',
-    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  працю╓')));
+    SameUtf8Bytes(NetIfaceLine(I), 'eth0  працю╓'));
 end;
 
 begin
