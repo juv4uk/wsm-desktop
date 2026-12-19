@@ -3,7 +3,7 @@
 program vy_action_dispatch_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage UTF8}
+
 
 uses
   vy_actions, vy_action_dispatch;

@@ -16,7 +16,7 @@
 
 program vy_out_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, vy_frame, vy_out;

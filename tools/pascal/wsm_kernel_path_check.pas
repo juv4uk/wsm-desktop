@@ -2,7 +2,7 @@
 { Перев╕ря╓ дерево залежностей UI-модул╕в для ядрово╖ зб╕рки. }
 program wsm_kernel_path_check;
 
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode objfpc}{$H+}
 
 uses
   SysUtils, Classes;

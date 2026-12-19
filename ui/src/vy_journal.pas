@@ -21,7 +21,7 @@
   абсолютно, дал╕ лише зм╕ни. }
 unit vy_journal;
 
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode objfpc}{$H+}
 
 interface
 

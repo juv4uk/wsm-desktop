@@ -5,7 +5,7 @@
 program vy_diski_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage UTF8}
+
 
 uses
   cwstring, SysUtils, Classes, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,

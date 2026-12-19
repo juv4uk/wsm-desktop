@@ -19,7 +19,7 @@
 
 program vy_realfs_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, Classes, vy_fm, vy_realfs;

@@ -2,7 +2,7 @@
 { Повед╕нкова перев╕рка джерел пристро╖в ╕ служб у Крон╕. }
 program vy_services_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_cmd, vy_wm,

@@ -2,7 +2,7 @@
 program latunka_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 uses
   latunka;

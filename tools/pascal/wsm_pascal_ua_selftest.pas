@@ -5,7 +5,7 @@
 program wsm_pascal_ua_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 uses
   Classes, SysUtils, wsm_pascal_ua;

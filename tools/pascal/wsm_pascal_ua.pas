@@ -14,7 +14,7 @@
 unit wsm_pascal_ua;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 interface
 

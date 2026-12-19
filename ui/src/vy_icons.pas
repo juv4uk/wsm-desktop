@@ -7,7 +7,7 @@
 unit vy_icons;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 interface
 

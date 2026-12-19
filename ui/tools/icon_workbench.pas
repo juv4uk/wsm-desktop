@@ -7,7 +7,7 @@
 program icon_workbench;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
