@@ -1,7 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Frozen pixel golden from the original vy_icons_data.inc; do not regenerate with the FPC generator. }
 { Створено ui/tools/gen_icons.py, не правити вручну. '#' чорний, '.' б╕лий, ' ' прозорий. }
-  GoldenIconNames: array[0..6] of UnicodeString = (
+  { AnsiString, а не UnicodeString: обидва боки зв╕рки - т╕ сам╕ байти KOI8-U.
+    З UnicodeString пор╕вняння йшло через таблицю перетворень, ╕ без карти
+    CP21866 у комп╕лятор╕ давало хибний FAIL. }
+  GoldenIconNames: array[0..6] of AnsiString = (
     'Командер', 'Налаштування', 'Диспетчер', 'Зерно',
     'Щиток', '╤нсталятор', 'Вишня'
   );
