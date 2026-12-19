@@ -25,21 +25,21 @@ if "$bazar" gc --root "$store" >"$tmp_dir/missing-dry-run.log" 2>&1; then
   echo "FAIL: gc without --dry-run unexpectedly succeeded" >&2
   exit 1
 fi
-grep -Fq 'лише з --dry-run'
+grep -Fq 'лише з --dry-run' "$tmp_dir/missing-dry-run.log"
 test -f "$store/unreferenced-package/keep"
 
 if BAZAR_ROOT="$store" "$bazar" gc --dry-run --root >"$tmp_dir/missing-root.log" 2>&1; then
   echo "FAIL: gc silently accepted --root without a value" >&2
   exit 1
 fi
-grep -Fq 'п╕сля --root нема╓ значення'
+grep -Fq 'п╕сля --root нема╓ значення' "$tmp_dir/missing-root.log"
 test -f "$store/unreferenced-package/keep"
 
 if BAZAR_ROOT="$store" "$bazar" gc --dry-run --root "" >"$tmp_dir/empty-root.log" 2>&1; then
   echo "FAIL: gc silently accepted an empty --root value" >&2
   exit 1
 fi
-grep -Fq 'п╕сля --root нема╓ шляху'
+grep -Fq 'п╕сля --root нема╓ шляху' "$tmp_dir/empty-root.log"
 test -f "$store/unreferenced-package/keep"
 
 if "$bazar" gc --dry-run --hash deadbee --root "$store" >"$tmp_dir/unexpected-option.log" 2>&1; then
@@ -53,14 +53,14 @@ if "$bazar" gc --dry-run --root "$tmp_dir/store-link" >"$tmp_dir/symlink.log" 2>
   echo "FAIL: symlink store root unexpectedly succeeded" >&2
   exit 1
 fi
-grep -Fq 'не може бути символьним посиланням'
+grep -Fq 'не може бути символьним посиланням' "$tmp_dir/symlink.log"
 
 # A trailing separator must not hide the symlink from the root-path guard.
 if "$bazar" gc --dry-run --root "$tmp_dir/store-link/" >"$tmp_dir/symlink-trailing.log" 2>&1; then
   echo "FAIL: symlink store root with trailing slash unexpectedly succeeded" >&2
   exit 1
 fi
-grep -Fq 'не може бути символьним посиланням'
+grep -Fq 'не може бути символьним посиланням' "$tmp_dir/symlink-trailing.log"
 test -f "$store/unreferenced-package/keep"
 
 # BAZAR_ROOT is the default when --root is omitted.
