@@ -157,7 +157,7 @@ begin
         Exit('evidence.json '#$CE#$C5' '#$DE#$C9#$D4#$C1#$A4#$D4#$D8#$D3#$D1' '#$D0#$CF#$D7#$CE#$A6#$D3#$D4#$C0);
     end;
     if (Data = nil) or (Data.JSONType <> jtObject) then
-      Exit('evidence.json '#$CE#$C5' '#$A4' JSON-'#$CF#$C2''''''#$A4#$CB#$D4#$CF#$CD);
+      Exit('evidence.json '#$CE#$C5' '#$A4' JSON-'#$CF#$C2''''#$A4#$CB#$D4#$CF#$CD);
     Root := TJSONObject(Data);
 
     if ObjStr(Root, 'schema') <> 'wsm-profile-evidence/2' then
@@ -186,7 +186,7 @@ begin
     for I := 0 to A.Count - 1 do
     begin
       if A.Items[I].JSONType <> jtObject then
-        Exit('verified_functions: '#$C5#$CC#$C5#$CD#$C5#$CE#$D4' ' + IntToStr(I) + ' '#$CE#$C5' '#$A4' '#$CF#$C2''''''#$A4#$CB#$D4#$CF#$CD);
+        Exit('verified_functions: '#$C5#$CC#$C5#$CD#$C5#$CE#$D4' ' + IntToStr(I) + ' '#$CE#$C5' '#$A4' '#$CF#$C2''''#$A4#$CB#$D4#$CF#$CD);
       Fn := TJSONObject(A.Items[I]);
       if ObjStr(Fn, 'name') = '' then
         Exit('verified_functions: '#$C6#$D5#$CE#$CB#$C3#$A6#$D1' '#$C2#$C5#$DA' '#$CE#$C1#$DA#$D7#$C9);
@@ -219,7 +219,7 @@ begin
     for I := 0 to A.Count - 1 do
     begin
       if A.Items[I].JSONType <> jtObject then
-        Exit('artifacts: '#$C5#$CC#$C5#$CD#$C5#$CE#$D4' ' + IntToStr(I) + ' '#$CE#$C5' '#$A4' '#$CF#$C2''''''#$A4#$CB#$D4#$CF#$CD);
+        Exit('artifacts: '#$C5#$CC#$C5#$CD#$C5#$CE#$D4' ' + IntToStr(I) + ' '#$CE#$C5' '#$A4' '#$CF#$C2''''#$A4#$CB#$D4#$CF#$CD);
       Art := TJSONObject(A.Items[I]);
       P := ObjStr(Art, 'path');
       if not SafeRelPath(P) then
@@ -251,7 +251,7 @@ begin
     if D <> nil then
     begin
       if D.JSONType <> jtObject then
-        Exit('target_disk '#$CE#$C5' '#$A4' '#$CF#$C2''''''#$A4#$CB#$D4#$CF#$CD);
+        Exit('target_disk '#$CE#$C5' '#$A4' '#$CF#$C2''''#$A4#$CB#$D4#$CF#$CD);
       Info.DiskModel := Trim(ObjStr(TJSONObject(D), 'model'));
       D := TJSONObject(D).Find('size_bytes');
       if (Info.DiskModel = '') or (D = nil) or not (D.JSONType in [jtNumber]) or

@@ -168,7 +168,7 @@ begin
     (not Fs.Exists('/dst/a.txt')) and (Fs.CopyCalls = 0));
   Fs.AddFile('/dst/b.txt', 1);
   R := Go(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
-  Check(#$A6#$CD''''''#$D1' '#$D7#$D6#$C5' '#$A4' '#$D7' '#$C3#$A6#$CC#$A6': '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$D3#$CB#$CF#$D0#$A6#$CA#$CF#$D7#$C1#$CE#$CF,
+  Check(#$A6#$CD''''#$D1' '#$D7#$D6#$C5' '#$A4' '#$D7' '#$C3#$A6#$CC#$A6': '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$D3#$CB#$CF#$D0#$A6#$CA#$CF#$D7#$C1#$CE#$CF,
     (R.Result = trTargetExists) and (R.Failed = 1) and
     (not Fs.Exists('/dst/a.txt')) and Fs.Exists('/src/a.txt'));
   Fs.AddDir('/other');
@@ -269,7 +269,7 @@ begin
   Fs.AddFile('/s/a', 1); Fs.AddFile('/s/b', 2); Fs.AddFile('/s/c', 3);
   Fs.AddFile('/d/c', 9);       { ╕м'я зайняте - в╕дмова вже на план╕ }
   R := Go(Fs, ['/s/a', '/s/b', '/s/c'], '/d', tmRename, 0, 0);
-  Check(#$DA#$C1#$CA#$CE#$D1#$D4#$C5' '#$A6#$CD''''''#$D1': '#$D0#$C5#$D2#$C5#$CA#$CD#$C5#$CE#$D5#$D7#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$D0#$CF#$DE#$C9#$CE#$C1#$CC#$CF#$D3#$D1,
+  Check(#$DA#$C1#$CA#$CE#$D1#$D4#$C5' '#$A6#$CD''''#$D1': '#$D0#$C5#$D2#$C5#$CA#$CD#$C5#$CE#$D5#$D7#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$D0#$CF#$DE#$C9#$CE#$C1#$CC#$CF#$D3#$D1,
     (R.Result = trTargetExists) and Fs.Exists('/s/a') and
     Fs.Exists('/s/b') and (not Fs.Exists('/d/a')));
   Fs.Free;

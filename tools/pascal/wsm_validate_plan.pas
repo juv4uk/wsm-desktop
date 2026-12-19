@@ -360,9 +360,9 @@ begin
   CheckPlanCode(#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' source_report '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1, GoodSource, '');
   CheckPlanCode('report_id '#$DA' '#$D7#$C5#$D2#$C8#$CE#$D8#$CF#$C0' '#$CD#$C5#$D6#$C5#$C0' 80 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1,
     MaxIdSource, '');
-  CheckPlanCode('source_report '#$A4' '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C9#$CD' '#$CF#$C2''''''#$A4#$CB#$D4#$CF#$CD, '', 'plan.provenance');
+  CheckPlanCode('source_report '#$A4' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C9#$CD' '#$CF#$C2''''#$A4#$CB#$D4#$CF#$CD, '', 'plan.provenance');
   CheckPlanCode('source_report '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$CD#$C1#$D3#$C9#$D7, '[]', 'plan.provenance');
-  CheckPlanCode('report_id '#$A4' '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C9#$CD,
+  CheckPlanCode('report_id '#$A4' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C9#$CD,
     '{"sha256":"' + GoodSha + '"}', 'plan.report_id');
   CheckPlanCode('report_id '#$CD#$D5#$D3#$C9#$D4#$D8' '#$C2#$D5#$D4#$C9' '#$D2#$D1#$C4#$CB#$CF#$CD,
     '{"report_id":1234567890123456,"sha256":"' + GoodSha + '"}',
@@ -376,7 +376,7 @@ begin
   CheckPlanCode('report_id '#$C4#$CF#$D0#$D5#$D3#$CB#$C1#$A4' '#$CC#$C9#$DB#$C5' ASCII alnum, dash '#$D4#$C1' underscore',
     '{"report_id":"0123456789abcde!","sha256":"' + GoodSha + '"}',
     'plan.report_id');
-  CheckPlanCode('sha256 '#$A4' '#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C9#$CD,
+  CheckPlanCode('sha256 '#$A4' '#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C9#$CD,
     '{"report_id":"' + GoodId + '"}', 'plan.report_sha256');
   CheckPlanCode('sha256 '#$CD#$D5#$D3#$C9#$D4#$D8' '#$C2#$D5#$D4#$C9' '#$D2#$D1#$C4#$CB#$CF#$CD,
     '{"report_id":"' + GoodId + '","sha256":123}',

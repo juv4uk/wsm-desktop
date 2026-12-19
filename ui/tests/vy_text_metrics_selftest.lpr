@@ -176,8 +176,8 @@ begin
   { Порожн╕й рядок не малю╓ н╕чого, тож курсор лиша╓ться на м╕сц╕.
     Ран╕ше поверталось X-1 через безумовне Result := X - GlyphGap;
     виправлено в модул╕ (PR #1483), тут заф╕ксовано нову повед╕нку. }
-  Check('DrawText('''''''') '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' X', Cp = 5, IntToStr(Cp));
-  Check('DrawText('''''''') '#$CE#$C5' '#$CD#$C1#$CC#$C0#$A4' '#$D0#$A6#$CB#$D3#$C5#$CC#$A6#$D7, not FrameGet(F, 4, 2));
+  Check('DrawText('''') '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' X', Cp = 5, IntToStr(Cp));
+  Check('DrawText('''') '#$CE#$C5' '#$CD#$C1#$CC#$C0#$A4' '#$D0#$A6#$CB#$D3#$C5#$CC#$A6#$D7, not FrameGet(F, 4, 2));
 end;
 
 { Один ASCII-символ. }
@@ -191,12 +191,12 @@ begin
   Pos := 1;
   Cp := NextCodePoint('A', Pos);
   Check('NextCodePoint(''A'') = $41', Cp = $41, IntToStr(Cp));
-  Check('Pos '#$D0#$A6#$D3#$CC#$D1' ''''A'''' = 2', Pos = 2, IntToStr(Pos));
+  Check('Pos '#$D0#$A6#$D3#$CC#$D1' ''A'' = 2', Pos = 2, IntToStr(Pos));
 
   Idx := GlyphIdx(Ord('A'));
   Check(#$CC#$C1#$D4#$C9#$CE#$D3#$D8#$CB#$C1' A '#$A4' '#$D7' '#$D4#$C1#$C2#$CC#$C9#$C3#$A6' '#$DB#$D2#$C9#$C6#$D4#$D5, Idx >= 0);
   Check('HasGlyph(''A'')', HasGlyph(Ord('A')));
-  Check('GlyphW(''''A'''') = GlyphWidth '#$D4#$C1#$C2#$CC#$C9#$C3#$A6,
+  Check('GlyphW(''A'') = GlyphWidth '#$D4#$C1#$C2#$CC#$C9#$C3#$A6,
     GlyphW(Ord('A')) = GlyphWidth[Idx],
     Format('%d vs %d', [GlyphW(Ord('A')), GlyphWidth[Idx]]));
 
@@ -207,7 +207,7 @@ begin
 
   { Проб╕л теж л╕тера в таблиц╕. }
   Check(#$D0#$D2#$CF#$C2#$A6#$CC' '#$CD#$C1#$A4' '#$C7#$CC#$C9#$C6, HasGlyph(Ord(' ')));
-  Check('TextWidth('''' '''') = GlyphW('#$D0#$D2#$CF#$C2#$A6#$CC')',
+  Check('TextWidth('' '') = GlyphW('#$D0#$D2#$CF#$C2#$A6#$CC')',
     TextWidth(' ') = GlyphW(Ord(' ')));
 end;
 
@@ -440,7 +440,7 @@ begin
     Check(Format(#$D7#$C9#$D0#$C1#$C4#$CF#$CB' %d: '#$D5#$D3#$A6' '#$D4#$CF#$DE#$CB#$C9' U+FFFD', [I]), True);
     { Ширина не пада╓ й не валить. }
     W := TextWidth(S);
-    Check(Format(#$D7#$C9#$D0#$C1#$C4#$CF#$CB' %d: TextWidth '#$CE#$C5' '#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C1, [I]), W >= 0,
+    Check(Format(#$D7#$C9#$D0#$C1#$C4#$CF#$CB' %d: TextWidth '#$CE#$C5' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C1, [I]), W >= 0,
       IntToStr(W));
   end;
 
@@ -460,7 +460,7 @@ begin
   Check(#$D3#$D4#$C1#$D2#$D4' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$C4#$CF#$D7#$D6#$C5#$CE#$CE#$D1': U+FFFD', Cp = FFFD);
   Check(#$D3#$D4#$C1#$D2#$D4' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$C4#$CF#$D7#$D6#$C5#$CE#$CE#$D1': '#$DA#$D3#$D5#$D7' '#$CE#$C1' 1', Pos = 2, IntToStr(Pos));
   Cp := NextCodePoint(S, Pos);
-  Check(#$CE#$C1#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$C2#$C1#$CA#$D4' '#$D2#$CF#$DA#$A6#$C2#$D2#$C1#$CE#$CF' '#$D1#$CB' ''''A''''', Cp = $41, IntToStr(Cp));
+  Check(#$CE#$C1#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$C2#$C1#$CA#$D4' '#$D2#$CF#$DA#$A6#$C2#$D2#$C1#$CE#$CF' '#$D1#$CB' ''A''', Cp = $41, IntToStr(Cp));
 
   { З╕псований вх╕д у TextWidth да╓ ширину л╕тери-зам╕ни на кожен байт. }
   S := #$FF#$FF;
@@ -619,7 +619,7 @@ var
   F, G: TFrame;
   R, R2, Idx, W, I: LongInt;
 begin
-  Section(#$ED#$C1#$CC#$C0#$D7#$C1#$CE#$CE#$D1' '#$D7' '#$CB#$C1#$C4#$D2' '#$D5' '#$D0#$C1#$CD''''''#$D1#$D4#$A6);
+  Section(#$ED#$C1#$CC#$C0#$D7#$C1#$CE#$CE#$D1' '#$D7' '#$CB#$C1#$C4#$D2' '#$D5' '#$D0#$C1#$CD''''#$D1#$D4#$A6);
 
   Idx := GlyphIdx(Ord('A'));
   W := GlyphWidth[Idx];
@@ -627,11 +627,11 @@ begin
   { 1. Кадр x1: DrawText ма╓ покласти р╕вно б╕ти л╕тери. }
   FrameInit(F, 120, 14);
   R := DrawText(F, X0, Y0, 'A', True);
-  Check('DrawText(''''A'''') '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' X + GlyphW(''''A'''')', R = X0 + W, IntToStr(R));
-  Check('DrawText(''''A'''') '#$CB#$CC#$C1#$C4#$C5' '#$D2#$A6#$D7#$CE#$CF' '#$C2#$A6#$D4#$C9' '#$CC#$A6#$D4#$C5#$D2#$C9' A',
+  Check('DrawText(''A'') '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' X + GlyphW(''A'')', R = X0 + W, IntToStr(R));
+  Check('DrawText(''A'') '#$CB#$CC#$C1#$C4#$C5' '#$D2#$A6#$D7#$CE#$CF' '#$C2#$A6#$D4#$C9' '#$CC#$A6#$D4#$C5#$D2#$C9' A',
     MaskMismatch(F, X0, Y0, Idx, True, False) = 0,
     Format('%d '#$D0#$A6#$CB#$D3#$C5#$CC#$A6#$D7' '#$D2#$CF#$DA#$A6#$CA#$DB#$CC#$C9#$D3#$D1, [MaskMismatch(F, X0, Y0, Idx, True, False)]));
-  Check('DrawText(''''A'''') '#$CE#$C5' '#$CD#$C1#$CC#$C0#$A4' '#$D0#$CF#$DA#$C1' '#$CB#$CF#$CD#$A6#$D2#$CB#$CF#$C0' '#$CC#$A6#$D4#$C5#$D2#$C9,
+  Check('DrawText(''A'') '#$CE#$C5' '#$CD#$C1#$CC#$C0#$A4' '#$D0#$CF#$DA#$C1' '#$CB#$CF#$CD#$A6#$D2#$CB#$CF#$C0' '#$CC#$A6#$D4#$C5#$D2#$C9,
     BlackOutside(F, X0, Y0, X0 + W, Y0 + FontCellH) = 0,
     IntToStr(BlackOutside(F, X0, Y0, X0 + W, Y0 + FontCellH)));
 
@@ -649,7 +649,7 @@ begin
   { 3. Два символи: крок = ширина + пром╕жок. }
   FrameInit(F, 120, 14);
   R := DrawText(F, X0, Y0, 'AB', True);
-  Check('DrawText(''''AB'''') '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' X + TextWidth(''''AB'''')',
+  Check('DrawText(''AB'') '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' X + TextWidth(''AB'')',
     R = X0 + TextWidth('AB'), IntToStr(R));
   Check('TextWidth(''AB'') = w(A)+Gap+w(B)',
     TextWidth('AB') = GlyphW(Ord('A')) + GlyphGap + GlyphW(Ord('B')));

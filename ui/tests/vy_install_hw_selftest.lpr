@@ -95,7 +95,7 @@ begin
   Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$CE#$C1#$DA#$D7#$C1#$CE#$C1, Pos(#$CE#$C5#$CD#$C1#$A4, HwBlockReason(Hw)) > 0);
   Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$D2#$C9#$C4#$C1#$D4#$CE#$C9#$C8' '#$C4#$C9#$D3#$CB#$A6#$D7' '#$CE#$D5#$CC#$D8, HwUsableDiskCount(Hw) = 0);
   Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$D2#$CF#$C3#$C5#$D3#$CF#$D2' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF, Hw.CpuModel = '');
-  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$C1#$CD''''''#$D1#$D4#$D8' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF, Hw.MemoryMiB = 0);
+  Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$C1#$CD''''#$D1#$D4#$D8' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF, Hw.MemoryMiB = 0);
   Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C1' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF, Hw.Firmware = '');
   Check(#$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5': '#$D3#$D0#$C9#$D3#$CF#$CB' '#$C4#$C9#$D3#$CB#$A6#$D7' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA, Length(Hw.Disks) = 0);
   Ev := MakeEv(Hw);

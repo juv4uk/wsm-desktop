@@ -64,7 +64,7 @@ begin
   Check(#$C4#$CF#$C4#$C1#$D4#$CE#$C5' '#$DE#$C9#$D3#$CC#$CF, ImplFormat('%d', [42]) = '42', ImplFormat('%d', [42]));
   Check(#$CE#$D5#$CC#$D8, ImplFormat('%d', [0]) = '0', ImplFormat('%d', [0]));
   { М╕нус мусить бути, а не загубитись. }
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C5' '#$DE#$C9#$D3#$CC#$CF, ImplFormat('%d', [-7]) = '-7', ImplFormat('%d', [-7]));
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C5' '#$DE#$C9#$D3#$CC#$CF, ImplFormat('%d', [-7]) = '-7', ImplFormat('%d', [-7]));
   Check(#$DE#$C9#$D3#$CC#$CF' '#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D2#$C1#$DA#$CF#$CD, ImplFormat('%d %s', [1, 'x']) = '1 x',
     ImplFormat('%d %s', [1, 'x']));
 end;
@@ -91,7 +91,7 @@ end;
 procedure TestIntHelpers;
 begin
   Check('IntToStr '#$C4#$CF#$C4#$C1#$D4#$CE#$C5, ImplIntToStr(5) = '5', ImplIntToStr(5));
-  Check('IntToStr '#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C5, ImplIntToStr(-5) = '-5', ImplIntToStr(-5));
+  Check('IntToStr '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C5, ImplIntToStr(-5) = '-5', ImplIntToStr(-5));
   Check('IntToStr64 '#$D7#$C5#$CC#$C9#$CB#$C5, ImplIntToStr64(Int64(1) shl 40) = '1099511627776',
     ImplIntToStr64(Int64(1) shl 40));
 end;

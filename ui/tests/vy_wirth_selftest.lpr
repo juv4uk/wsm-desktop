@@ -36,14 +36,14 @@ begin
     WirthSeq(['a', 'b']) = 'a '#$80#$80' b');
   Check(#$D0#$CF#$D2#$CF#$D6#$CE#$D1' '#$DE#$C1#$D3#$D4#$C9#$CE#$C1' '#$CE#$C5' '#$CC#$C9#$DB#$C1#$A4' '#$DA#$C1#$CA#$D7#$C9#$C8' '#$D2#$C9#$D3#$CF#$CB,
     WirthSeq(['a', '', 'b']) = 'a '#$80#$80' b');
-  Check(#$CE#$C5#$CF#$C2#$CF#$D7''''''#$D1#$DA#$CB#$CF#$D7#$C5' '#$D7' '#$C4#$D5#$D6#$CB#$C1#$C8,
+  Check(#$CE#$C5#$CF#$C2#$CF#$D7''''#$D1#$DA#$CB#$CF#$D7#$C5' '#$D7' '#$C4#$D5#$D6#$CB#$C1#$C8,
     WirthOptional('x') = '[ x ]');
   Check(#$D0#$CF#$D7#$D4#$CF#$D2#$C5#$CE#$CE#$D1' '#$D5' '#$C6#$A6#$C7#$D5#$D2#$CE#$C9#$C8,
     WirthRepeat('x') = '{ x }');
   Check(#$D2#$CF#$DA#$D7#$C9#$CC#$CB#$C1' '#$CD#$C1#$A4' '#$CF#$C2#$C9#$C4#$D7#$A6' '#$C7#$A6#$CC#$CB#$C9,
     HasText(WirthChoice(['a', 'b']), #$88#$80' a '#$80#$88) and
     HasText(WirthChoice(['a', 'b']), #$84#$80' b '#$80#$85));
-  Check(#$D0#$D2#$C1#$D7#$C9#$CC#$CF' '#$CD#$C1#$A4' '#$A6#$CD''''''#$D1' '#$A6' '#$C4#$A6#$C1#$C7#$D2#$C1#$CD#$D5,
+  Check(#$D0#$D2#$C1#$D7#$C9#$CC#$CF' '#$CD#$C1#$A4' '#$A6#$CD''''#$D1' '#$A6' '#$C4#$A6#$C1#$C7#$D2#$C1#$CD#$D5,
     HasText(WirthRuleText(#$D7#$C9#$D2#$C1#$DA, 'x'), #$D7#$C9#$D2#$C1#$DA' = '#$80#$80' x '#$80#$80));
 
   WirthInit(T);
@@ -89,11 +89,11 @@ begin
   Check(#$D0#$CF#$CC#$D1' '#$CD#$C1#$C0#$D4#$D8' '#$C4#$D7#$CF#$CB#$D2#$C1#$D0#$CB#$D5, HasText(WirthFind(T, #$D0#$CF#$CC#$D1), '"^":') or
     HasText(WirthFind(T, #$D0#$CF#$CC#$D1), '":"'));
   Check(#$CD#$C5#$D6#$A6' '#$CD#$C1#$C0#$D4#$D8' '#$C4#$A6#$C1#$D0#$C1#$DA#$CF#$CE, HasText(WirthFind(T, #$CD#$C5#$D6#$A6), '".."'));
-  Check(#$A4' '#$D0#$D2#$C1#$D7#$C9#$CC#$CF' '#$A6#$CD#$C5#$CE#$A6, WirthFind(T, #$A6#$CD''''''#$D1) <> '');
-  Check(#$A4' '#$D3#$CB#$CC#$C1#$C4#$C5#$CE#$C5' '#$A6#$CD''''''#$D1, HasText(WirthFind(T, #$D3#$CB#$CC#$C1#$C4#$C5#$CE#$C5'-'#$A6#$CD''''''#$D1), '"."'));
+  Check(#$A4' '#$D0#$D2#$C1#$D7#$C9#$CC#$CF' '#$A6#$CD#$C5#$CE#$A6, WirthFind(T, #$A6#$CD''''#$D1) <> '');
+  Check(#$A4' '#$D3#$CB#$CC#$C1#$C4#$C5#$CE#$C5' '#$A6#$CD''''#$D1, HasText(WirthFind(T, #$D3#$CB#$CC#$C1#$C4#$C5#$CE#$C5'-'#$A6#$CD''''#$D1), '"."'));
   Check(#$A4' '#$DE#$C9#$CE#$CE#$C9#$CB, WirthFind(T, #$DE#$C9#$CE#$CE#$C9#$CB) <> '');
   Check(#$A4' '#$CE#$C1#$CC#$C5#$D6#$C9#$D4#$D8, HasText(WirthFind(T, #$CE#$C1#$CC#$C5#$D6#$C9#$D4#$D8), '"in"'));
-  Check(#$A4' '#$D0#$C1#$CD''''''#$D1#$D4#$D8, HasText(WirthFind(T, #$D0#$C1#$CD''''''#$D1#$D4#$D8), '"["'));
+  Check(#$A4' '#$D0#$C1#$CD''''#$D1#$D4#$D8, HasText(WirthFind(T, #$D0#$C1#$CD''''#$D1#$D4#$D8), '"["'));
   Check(#$A4' '#$CD#$A6#$D4#$CB#$C9, WirthFind(T, #$CD#$A6#$D4#$CB#$C9) <> '');
   Check(#$D0#$CF#$CB#$D2#$C9#$D4#$D4#$D1' '#$C4#$CF#$CB#$D5#$CD#$C5#$CE#$D4#$C1': 36 '#$D0#$D2#$C1#$D7#$C9#$CC, T.Count = 36);
   Check(#$D4#$C1#$C2#$CC#$C9#$C3#$D1' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$C1, T.Count <= WirthMaxRules);

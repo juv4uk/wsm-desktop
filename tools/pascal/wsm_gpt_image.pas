@@ -362,7 +362,7 @@ begin
   begin
     if not ValidName(Entries[I].Name) then
     begin
-      Err := Format(#$DA#$C1#$D0#$C9#$D3' %d: '#$A6#$CD''''''#$D1' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' 1..36 '#$C4#$D2#$D5#$CB#$CF#$D7#$C1#$CE#$C9#$C8' ASCII-'#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7, [I + 1]);
+      Err := Format(#$DA#$C1#$D0#$C9#$D3' %d: '#$A6#$CD''''#$D1' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' 1..36 '#$C4#$D2#$D5#$CB#$CF#$D7#$C1#$CE#$C9#$C8' ASCII-'#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7, [I + 1]);
       Exit;
     end;
     if (not GuidToBytes(Entries[I].TypeGuid, G)) or IsZeroGuid(Entries[I].TypeGuid) then

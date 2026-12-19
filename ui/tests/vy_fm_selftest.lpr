@@ -114,8 +114,8 @@ begin
   CheckEq(#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$A6#$CD#$27#$D1' '#$DA' '#$C8#$D7#$CF#$D3#$D4#$CF#$D7#$C9#$CD' '#$D3#$CC#$C5#$DB#$C5#$CD, JoinPath('a/', ''), 'a/');
 
   WriteLn('== '#$ED#$C5#$D6#$CF#$D7#$A6' '#$D7#$C9#$D0#$C1#$C4#$CB#$C9' ('#$A6#$CE#$C6#$CF', '#$C2#$C5#$DA' '#$D0#$D2#$CF#$D7#$C1#$CC#$D5') ==');
-  WriteLn('  ('#$A6#$CE#$C6#$CF') ParentPath(''''a/b'''')     = "', ParentPath('a/b'), '"');
-  WriteLn('  ('#$A6#$CE#$C6#$CF') JoinPath(''''/'''', '''''''')    = "', JoinPath('/', ''), '"');
+  WriteLn('  ('#$A6#$CE#$C6#$CF') ParentPath(''a/b'')     = "', ParentPath('a/b'), '"');
+  WriteLn('  ('#$A6#$CE#$C6#$CF') JoinPath(''/'', '''')    = "', JoinPath('/', ''), '"');
 
   WriteLn;
   WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));

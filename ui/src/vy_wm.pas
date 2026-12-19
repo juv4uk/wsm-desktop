@@ -986,7 +986,7 @@ begin
         HLine(F, Win.X + 4, Win.X + 30, Base + 8, True);
         HLine(F, Win.X + 4, Win.X + 34, Base + 12, True);
       end;
-    3: DrawLines(F, Win, Base, [#$F7#$C9#$DB#$CE#$D1, 'WSM Desktop', #$FB#$D2#$C9#$C6#$D4' '#$F7#$C9#$DB#$CE#$C5#$D7#$C1, #$F0#$C1#$CD''''''#$D1#$D4#$A6' '#$F7#$C1#$D3#$C9#$CC#$D1, #$FE#$C5#$C2#$C1#$CE#$C9#$CB#$C1]);
+    3: DrawLines(F, Win, Base, [#$F7#$C9#$DB#$CE#$D1, 'WSM Desktop', #$FB#$D2#$C9#$C6#$D4' '#$F7#$C9#$DB#$CE#$C5#$D7#$C1, #$F0#$C1#$CD''''#$D1#$D4#$A6' '#$F7#$C1#$D3#$C9#$CC#$D1, #$FE#$C5#$C2#$C1#$CE#$C9#$CB#$C1]);
     4: DrawLines(F, Win, Base, [#$F0#$D2#$C9#$D7#$A6#$D4', '#$D3#$D7#$A6#$D4#$C5'!', #$B7#$D6#$C1#$CB', '#$AD#$C1#$CE#$CF#$CB', '#$A4#$CE#$CF#$D4',', #$DD#$D5#$CB#$C1', '#$C0#$DB#$CB#$C1', '#$D1#$C2#$CC#$D5#$CB#$CF'.']);
     5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k super+up', '3  m 120 40', '4  d', '5  u', '6  k super']);
     6: if Win.Grid <> nil then
@@ -1459,7 +1459,7 @@ begin
     DlgListAdd(Wm.DashDlg, L, #$FE#$C1#$D3': ' + string(Wm.ClockText));
   DlgListAdd(Wm.DashDlg, L, #$E5#$CB#$D2#$C1#$CE': ' + OsIntToStr(Wm.ScreenW) + 'x' + OsIntToStr(Wm.ScreenH));
   DlgListAdd(Wm.DashDlg, L, #$F7#$A6#$CB#$CF#$CE' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$CF': ' + OsIntToStr(Wm.Count));
-  DlgListAdd(Wm.DashDlg, L, #$F0#$C1#$CD''''''#$D1#$D4#$D8': ' + OsIntToStr(GetFPCHeapStatus.CurrHeapUsed div 1024) + ' '#$CB#$E2);
+  DlgListAdd(Wm.DashDlg, L, #$F0#$C1#$CD''''#$D1#$D4#$D8': ' + OsIntToStr(GetFPCHeapStatus.CurrHeapUsed div 1024) + ' '#$CB#$E2);
   DlgListAdd(Wm.DashDlg, L, #$EB#$C1#$C4#$D2': ' + FtMs(FtAvg) + ', '#$C7#$A6#$D2#$DB#$C9#$CA' ' + FtMs(FtMax));
   if Info.Count = 0 then
     DlgListAdd(Wm.DashDlg, L, #$ED#$C5#$D2#$C5#$D6#$C1': '#$CE#$C5#$CD#$C1#$A4' '#$D0#$D2#$C9#$D3#$D4#$D2#$CF#$A7#$D7)
@@ -1862,7 +1862,7 @@ begin
   DlgLabel(Wm.DeskDlg, 8, 188, #$FA#$CE#$C1#$DE#$CB#$C9);
   Ic := DlgList(Wm.DeskDlg, 8, 198, 150, 24);
   DlgListAdd(Wm.DeskDlg, Ic, #$F0#$CC#$CF#$D3#$CB#$A6);
-  DlgListAdd(Wm.DeskDlg, Ic, #$FA' '#$C4#$C9#$DA#$C5#$D2#$C9#$CE#$C7#$CF#$CD' ('#$CF#$C2''''''#$A4#$CD#$CE#$A6')');
+  DlgListAdd(Wm.DeskDlg, Ic, #$FA' '#$C4#$C9#$DA#$C5#$D2#$C9#$CE#$C7#$CF#$CD' ('#$CF#$C2''''#$A4#$CD#$CE#$A6')');
   Wm.DeskDlg.Ctl[Ic].Sel := IconStyle;
   DlgLabel(Wm.DeskDlg, 8, 228, #$F0#$C5#$D2#$C5#$CA#$D4#$C9' '#$C4#$CF);
   G := DlgList(Wm.DeskDlg, 8, 238, 150, 40);

@@ -343,14 +343,14 @@ begin
   { Ordinary FPC programs must not inherit ALGO's 16-character limit.
     Unicode in comments, strings, and directives is prose, not ALGO code. }
   Source := 'program Demo; { '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$C9#$CA' '#$CB#$CF#$CD#$C5#$CE#$D4#$C1#$D2' }' +
-    'const Title = '''''#$D0#$CF#$DE#$C1#$D4#$CF#$CB''''';' +
+    'const Title = '''#$D0#$CF#$DE#$C1#$D4#$CF#$CB''';' +
     'var ThisIdentifierIsLongerThanSixteenChars: Integer;' +
     '{$codepage utf8} begin end.';
   Check(not PascalUaSourceNeedsProjection(Source),
     'ordinary Pascal with long ASCII identifiers bypasses ALGO projection');
 
   Source := 'program Demo; { '#$D0#$CF#$DE#$C1#$D4#$CF#$CB' } (* '#$DA#$CD#$A6#$CE#$CE#$A6' *) // '#$CB#$A6#$CE#$C5#$C3#$D8 + #10 +
-    'const Title = '''''#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$C9#$CA' '#$D4#$C5#$CB#$D3#$D4'''''; begin end.';
+    'const Title = '''#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$C9#$CA' '#$D4#$C5#$CB#$D3#$D4'''; begin end.';
   Check(not PascalUaSourceNeedsProjection(Source),
     'Ukrainian comments and strings do not trigger ALGO projection');
 

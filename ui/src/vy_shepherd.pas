@@ -525,7 +525,7 @@ end;
 {$ELSE}
 begin
   Reply := '';
-  Result := #$DA#$D7''''''#$D1#$DA#$CF#$CB' '#$A6#$DA' Shepherd '#$A4' '#$CC#$C9#$DB#$C5' '#$D7' Linux';
+  Result := #$DA#$D7''''#$D1#$DA#$CF#$CB' '#$A6#$DA' Shepherd '#$A4' '#$CC#$C9#$DB#$C5' '#$D7' Linux';
 end;
 {$ENDIF}
 

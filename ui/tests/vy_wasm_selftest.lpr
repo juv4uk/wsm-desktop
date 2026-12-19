@@ -232,7 +232,7 @@ begin
     '07 0B 02 02 6C 64 00 00 02 73 74 00 01 ' +
     '0A 13 02 07 00 20 00 28 02 00 0B 09 00 20 00 20 01 36 02 00 0B ' +
     '0B 08 01 00 41 10 0B 02 48 69', 100000);
-  Check(#$D0#$C1#$CD''''''#$D1#$D4#$D8': '#$CD#$CF#$C4#$D5#$CC#$D8' '#$A6#$DA' '#$D3#$C5#$C7#$CD#$C5#$CE#$D4#$CF#$CD' '#$C4#$C1#$CE#$C9#$C8' '#$D3#$D4#$D7#$CF#$D2#$C5#$CE#$CF, Err = '');
+  Check(#$D0#$C1#$CD''''#$D1#$D4#$D8': '#$CD#$CF#$C4#$D5#$CC#$D8' '#$A6#$DA' '#$D3#$C5#$C7#$CD#$C5#$CE#$D4#$CF#$CD' '#$C4#$C1#$CE#$C9#$C8' '#$D3#$D4#$D7#$CF#$D2#$C5#$CE#$CF, Err = '');
   T := Run1('ld', 16, R);
   Check(#$D3#$C5#$C7#$CD#$C5#$CE#$D4' '#$C4#$C1#$CE#$C9#$C8' '#$22'Hi'#$22' '#$CC#$C5#$D6#$C9#$D4#$D8' '#$DA#$C1' '#$C1#$C4#$D2#$C5#$D3#$CF#$C0' 16', (T = wtNone) and (R = $6948));
   T := Run2('st', 8, $DEADBEEF, R);
@@ -243,13 +243,13 @@ begin
   T := Run1('ld', 65533, R);
   Check('load '#$DE#$C5#$D2#$C5#$DA' '#$CB#$CF#$D2#$C4#$CF#$CE' '#$D3#$D4#$CF#$D2#$A6#$CE#$CB#$C9': wtMemory', T = wtMemory);
   T := Run1('ld', 65536, R);
-  Check('load '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D0#$C1#$CD''''''#$D1#$D4#$A6': wtMemory', T = wtMemory);
+  Check('load '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D0#$C1#$CD''''#$D1#$D4#$A6': wtMemory', T = wtMemory);
   T := Run1('ld', $FFFFFFFF, R);
   Check('load '#$DA#$C1' '#$C1#$C4#$D2#$C5#$D3#$CF#$C0' 2^32-1: wtMemory, '#$C2#$C5#$DA' '#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1, T = wtMemory);
-  Check(#$C8#$CF#$D3#$D4' '#$DE#$C9#$D4#$C1#$A4' '#$D0#$C1#$CD''''''#$D1#$D4#$D8' '#$CD#$CF#$C4#$D5#$CC#$D1, WasmMemRead(Inst, 16, 2, Back) and (Back = 'Hi'));
-  Check(#$C8#$CF#$D3#$D4' '#$CE#$C5' '#$DE#$C9#$D4#$C1#$A4' '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''''#$D1#$D4#$D4#$C0, not WasmMemRead(Inst, 65535, 2, Back));
-  Check(#$C8#$CF#$D3#$D4' '#$D0#$C9#$DB#$C5' '#$D7' '#$D0#$C1#$CD''''''#$D1#$D4#$D8' '#$CD#$CF#$C4#$D5#$CC#$D1, WasmMemWrite(Inst, 20, 'ok'));
-  Check(#$C8#$CF#$D3#$D4' '#$CE#$C5' '#$D0#$C9#$DB#$C5' '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''''#$D1#$D4#$D4#$C0, not WasmMemWrite(Inst, 65535, 'xx'));
+  Check(#$C8#$CF#$D3#$D4' '#$DE#$C9#$D4#$C1#$A4' '#$D0#$C1#$CD''''#$D1#$D4#$D8' '#$CD#$CF#$C4#$D5#$CC#$D1, WasmMemRead(Inst, 16, 2, Back) and (Back = 'Hi'));
+  Check(#$C8#$CF#$D3#$D4' '#$CE#$C5' '#$DE#$C9#$D4#$C1#$A4' '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D4#$C0, not WasmMemRead(Inst, 65535, 2, Back));
+  Check(#$C8#$CF#$D3#$D4' '#$D0#$C9#$DB#$C5' '#$D7' '#$D0#$C1#$CD''''#$D1#$D4#$D8' '#$CD#$CF#$C4#$D5#$CC#$D1, WasmMemWrite(Inst, 20, 'ok'));
+  Check(#$C8#$CF#$D3#$D4' '#$CE#$C5' '#$D0#$C9#$DB#$C5' '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D4#$C0, not WasmMemWrite(Inst, 65535, 'xx'));
 
   { ╕мпорти: що видано, те й працю╓ }
   AllowEnv := True;
@@ -375,7 +375,7 @@ begin
   Err := Boot('01 0B 02 60 02 7F 7E 00 60 01 7F 01 7E 03 04 03 00 01 01 05 03 01 00 01 ' +
     '07 10 03 02 73 74 00 00 02 6C 64 00 01 02 6C 73 00 02 ' +
     '0A 1B 03 09 00 20 00 20 01 37 03 00 0B 07 00 20 00 29 03 00 0B 07 00 20 00 34 02 00 0B', 1000);
-  Check('i64 '#$D0#$C1#$CD''''''#$D1#$D4#$D8': '#$CD#$CF#$C4#$D5#$CC#$D8' '#$D3#$D4#$D7#$CF#$D2#$C5#$CE#$CF, Err = '');
+  Check('i64 '#$D0#$C1#$CD''''#$D1#$D4#$D8': '#$CD#$CF#$C4#$D5#$CC#$D8' '#$D3#$D4#$D7#$CF#$D2#$C5#$CE#$CF, Err = '');
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'st'), [8, QWord($0123456789ABCDEF)], R, Has);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ld'), [8], R, Has);
   Check('i64.store/load: 0123456789ABCDEF', (T = wtNone) and (R = QWord($0123456789ABCDEF)));
@@ -446,10 +446,10 @@ begin
     '0A 0D 01 0B 00 20 00 41 07 36 02 00 41 00 0B', 1000);
   Inst.Fuel := 1000;
   T := Run1('f', 65532, R);
-  Check('i32.store '#$D7' '#$CF#$D3#$D4#$C1#$CE#$CE#$A6' '#$DE#$CF#$D4#$C9#$D2#$C9' '#$C2#$C1#$CA#$D4#$C9' '#$D0#$C1#$CD''''''#$D1#$D4#$A6, (Err = '') and (T = wtNone));
+  Check('i32.store '#$D7' '#$CF#$D3#$D4#$C1#$CE#$CE#$A6' '#$DE#$CF#$D4#$C9#$D2#$C9' '#$C2#$C1#$CA#$D4#$C9' '#$D0#$C1#$CD''''#$D1#$D4#$A6, (Err = '') and (T = wtNone));
   Inst.Fuel := 1000;
   T := Run1('f', 65533, R);
-  Check('i32.store '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D0#$C1#$CD''''''#$D1#$D4#$A6' -> wtMemory', T = wtMemory);
+  Check('i32.store '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D0#$C1#$CD''''#$D1#$D4#$A6' -> wtMemory', T = wtMemory);
   Inst.Fuel := 1000;
   T := Run1('f', $FFFFFFFF, R);
   Check('i32.store '#$DA#$C1' '#$C1#$C4#$D2#$C5#$D3#$CF#$C0' 2^32-1 -> wtMemory, '#$CE#$C5' '#$CB#$D2#$C1#$C8, T = wtMemory);

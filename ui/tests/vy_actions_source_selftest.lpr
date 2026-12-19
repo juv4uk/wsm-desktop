@@ -105,7 +105,7 @@ begin
   Check(#$D4#$CF#$CA' '#$D3#$C1#$CD#$C9#$CA' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2' '#$D0#$D5#$C2#$CC#$A6#$CB#$D5#$A4' '#$C4#$D2#$D5#$C7#$D5' '#$C4#$A6#$C0,
     ActionRegistryRegisterFromSource(Registry, DeviceSource, Action, Error));
 
-  Action := BuildAction('service.network.connect', #$F0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$D4#$C9' '#$CD#$C5#$D2#$C5#$D6#$D5,
+  Action := BuildAction('service.network.connect', #$F0#$A6#$C4''''#$A4#$C4#$CE#$C1#$D4#$C9' '#$CD#$C5#$D2#$C5#$D6#$D5,
     'network', 10, 0, 0, False, [acDesk, acWindow]);
   Check(#$D3#$CC#$D5#$D6#$C2#$C1' '#$D0#$D5#$C2#$CC#$A6#$CB#$D5#$A4' '#$C4#$A6#$C0' '#$D5' '#$D3#$D0#$A6#$CC#$D8#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2,
     ActionRegistryRegisterFromSource(Registry, ServiceSource, Action, Error));
@@ -217,7 +217,7 @@ begin
       SameIdOtherKind, 'service.network.connect')].Availability = aaDisabled) and
     (Registry.Items[ActionRegistryFindIdFromSource(Registry,
       ServiceSource, 'service.network.connect')].Availability = aaEnabled));
-  Check(#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$A6#$CE#$DB#$CF#$C7#$CF' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1' '#$D0#$D2#$C9#$C2#$C9#$D2#$C1#$A4' '#$CC#$C9#$DB#$C5' '#$CA#$CF#$C7#$CF' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C9#$CA' ID',
+  Check(#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$A6#$CE#$DB#$CF#$C7#$CF' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1' '#$D0#$D2#$C9#$C2#$C9#$D2#$C1#$A4' '#$CC#$C9#$DB#$C5' '#$CA#$CF#$C7#$CF' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C9#$CA' ID',
     ActionRegistryRemoveSource(Registry, SameIdOtherKind, Removed, Error) and
     (Removed = 1) and
     (ActionRegistryFindIdFromSource(Registry, SameIdOtherKind,
@@ -225,10 +225,10 @@ begin
     (ActionRegistryFindIdFromSource(Registry, ServiceSource,
       'service.network.connect') >= 0));
 
-  Check(#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$C1#$D4#$CF#$CD#$C1#$D2#$CE#$CF' '#$D7#$C9#$CC#$D5#$DE#$C1#$A4' '#$CF#$C2#$C9#$C4#$D7#$A6' '#$CA#$CF#$C7#$CF' '#$C4#$A6#$A7,
+  Check(#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$C1#$D4#$CF#$CD#$C1#$D2#$CE#$CF' '#$D7#$C9#$CC#$D5#$DE#$C1#$A4' '#$CF#$C2#$C9#$C4#$D7#$A6' '#$CA#$CF#$C7#$CF' '#$C4#$A6#$A7,
     ActionRegistryRemoveSource(Registry, DeviceSource, Removed, Error) and
     (Removed = 2));
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$A6#$A7' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$DA#$CE#$C9#$CB#$C1#$C0#$D4#$D8,
+  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$A6#$A7' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$DA#$CE#$C9#$CB#$C1#$C0#$D4#$D8,
     (ActionRegistryFindId(Registry, 'device.gp107.display.reset') = -1) and
     (ActionRegistryFindId(Registry, 'device.gp107.display.mode') = -1));
   Check(#$C4#$A6#$A7' '#$D1#$C4#$D2#$C1', '#$D3#$CC#$D5#$D6#$C2#$C9', '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C9' '#$D4#$C1' unowned '#$CC#$C9#$DB#$C1#$C0#$D4#$D8#$D3#$D1,
@@ -240,7 +240,7 @@ begin
   Check(#$CB#$CF#$CD#$D0#$C1#$CB#$D4#$C1#$C3#$A6#$D1' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D2#$C5#$DB#$D4#$C9' '#$C4#$A6#$CA,
     ActionRegistrySourceAt(Registry, 1, FoundSource) and
     ActionSourceEqual(FoundSource, ServiceSource));
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$A4' '#$C2#$C5#$DA#$D0#$C5#$DE#$CE#$C9#$CD' '#$A6' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$D7#$C9#$CC#$D5#$DE#$C1#$A4,
+  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$A4' '#$C2#$C5#$DA#$D0#$C5#$DE#$CE#$C9#$CD' '#$A6' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$D7#$C9#$CC#$D5#$DE#$C1#$A4,
     ActionRegistryRemoveSource(Registry, DeviceSource, Removed, Error) and
     (Removed = 0));
   Check(#$CE#$C5#$D7#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D7#$C9#$CC#$D5#$DE#$C1#$D4#$C9' '#$C4#$A6#$A7,
@@ -248,7 +248,7 @@ begin
 
   Action := BuildAction('device.gp107.display.reset', #$F3#$CB#$C9#$CE#$D5#$D4#$C9' '#$C4#$C9#$D3#$D0#$CC#$C5#$CA,
     'display', 10, 0, 0, False, [acWindow]);
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CD#$CF#$D6#$C5' '#$DA#$C1#$D2#$C5#$A4#$D3#$D4#$D2#$D5#$D7#$C1#$D4#$C9#$D3#$D1' '#$DA#$CE#$CF#$D7#$D5,
+  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CD#$CF#$D6#$C5' '#$DA#$C1#$D2#$C5#$A4#$D3#$D4#$D2#$D5#$D7#$C1#$D4#$C9#$D3#$D1' '#$DA#$CE#$CF#$D7#$D5,
     ActionRegistryRegisterFromSource(Registry, DeviceSource, Action, Error));
   Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C1' '#$D2#$C5#$A4#$D3#$D4#$D2#$C1#$C3#$A6#$D1' '#$D7#$A6#$C4#$CE#$CF#$D7#$CC#$C0#$A4' '#$D7#$CC#$C1#$D3#$CE#$A6#$D3#$D4#$D8,
     ActionRegistrySourceAt(Registry,

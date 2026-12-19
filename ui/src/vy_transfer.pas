@@ -214,7 +214,7 @@ begin
     trSourceMissing: Result := #$D7#$C9#$C8#$A6#$C4#$CE#$CF#$C7#$CF' '#$D0#$D2#$C5#$C4#$CD#$C5#$D4#$C1' '#$CE#$C5#$CD#$C1;
     trTargetMissing: Result := #$C3#$A6#$CC#$D8#$CF#$D7#$CF#$C7#$CF' '#$CB#$C1#$D4#$C1#$CC#$CF#$C7#$D5' '#$CE#$C5#$CD#$C1;
     trTargetExists: Result := #$D5' '#$C3#$A6#$CC#$A6' '#$D7#$D6#$C5' '#$A4' '#$D0#$D2#$C5#$C4#$CD#$C5#$D4' '#$A6#$DA' '#$D4#$C1#$CB#$C9#$CD' '#$A6#$CD#$C5#$CE#$C5#$CD;
-    trDuplicateName: Result := #$C4#$D7#$C1' '#$D0#$D2#$C5#$C4#$CD#$C5#$D4#$C9' '#$CD#$C1#$C0#$D4#$D8' '#$CF#$C4#$CE#$C1#$CB#$CF#$D7#$C5' '#$A6#$CD''''''#$D1;
+    trDuplicateName: Result := #$C4#$D7#$C1' '#$D0#$D2#$C5#$C4#$CD#$C5#$D4#$C9' '#$CD#$C1#$C0#$D4#$D8' '#$CF#$C4#$CE#$C1#$CB#$CF#$D7#$C5' '#$A6#$CD''''#$D1;
     trIntoSelf: Result := #$CB#$C1#$D4#$C1#$CC#$CF#$C7' '#$CE#$C5' '#$CD#$CF#$D6#$CE#$C1' '#$D0#$CF#$CB#$CC#$C1#$D3#$D4#$C9' '#$D7' '#$D3#$C5#$C2#$C5;
     trNoSpace: Result := #$C2#$D2#$C1#$CB#$D5#$A4' '#$CD#$A6#$D3#$C3#$D1;
     trCopyFailed: Result := #$DA#$C2#$A6#$CA' '#$CB#$CF#$D0#$A6#$C0#$D7#$C1#$CE#$CE#$D1', '#$DA#$D2#$CF#$C2#$CC#$C5#$CE#$C5' '#$D0#$D2#$C9#$C2#$D2#$C1#$CE#$CF;

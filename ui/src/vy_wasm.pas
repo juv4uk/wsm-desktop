@@ -150,7 +150,7 @@ begin
     wtStack: Result := #$D3#$D4#$C5#$CB': '#$CE#$C5#$D3#$D4#$C1#$DE#$C1' '#$C1#$C2#$CF' '#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1;
     wtDivZero: Result := #$C4#$A6#$CC#$C5#$CE#$CE#$D1' '#$CE#$C1' '#$CE#$D5#$CC#$D8;
     wtOverflow: Result := #$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' '#$C3#$A6#$CC#$CF#$C7#$CF;
-    wtMemory: Result := #$DA#$D7#$C5#$D2#$CE#$C5#$CE#$CE#$D1' '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''''#$D1#$D4#$D4#$C0;
+    wtMemory: Result := #$DA#$D7#$C5#$D2#$CE#$C5#$CE#$CE#$D1' '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D4#$C0;
     wtFuel: Result := #$D0#$C1#$CC#$C9#$D7#$CF' '#$D7#$C9#$DE#$C5#$D2#$D0#$C1#$CE#$CF;
     wtDepth: Result := #$CE#$C1#$C4#$D4#$CF' '#$C7#$CC#$C9#$C2#$CF#$CB#$A6' '#$D7#$C9#$CB#$CC#$C9#$CB#$C9;
     wtHost: Result := #$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$C8#$CF#$D3#$D4#$C1;
@@ -261,7 +261,7 @@ var
       Exit;
     if (L > 256) or (LongInt(L) > N - P + 1) then
     begin
-      Fail(#$A6#$CD''''''#$D1' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C5' '#$C1#$C2#$CF' '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C5);
+      Fail(#$A6#$CD''''#$D1' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C5' '#$C1#$C2#$CF' '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C5);
       Exit;
     end;
     SetLength(Result, L);
@@ -462,14 +462,14 @@ var
             RdU32;
             RdU32;
             if (Bad = '') and not M.HasMem then
-              Fail(#$C4#$CF#$D3#$D4#$D5#$D0' '#$C4#$CF' '#$D0#$C1#$CD''''''#$D1#$D4#$A6' '#$C2#$C5#$DA' '#$D0#$C1#$CD''''''#$D1#$D4#$A6);
+              Fail(#$C4#$CF#$D3#$D4#$D5#$D0' '#$C4#$CF' '#$D0#$C1#$CD''''#$D1#$D4#$A6' '#$C2#$C5#$DA' '#$D0#$C1#$CD''''#$D1#$D4#$A6);
           end;
         $3F, $40:
           begin
             if RdByte <> 0 then
               Fail(#$DA#$C1#$D2#$C5#$DA#$C5#$D2#$D7#$CF#$D7#$C1#$CE#$C9#$CA' '#$C2#$C1#$CA#$D4' memory.size/grow');
             if (Bad = '') and not M.HasMem then
-              Fail('memory.* '#$C2#$C5#$DA' '#$D0#$C1#$CD''''''#$D1#$D4#$A6);
+              Fail('memory.* '#$C2#$C5#$DA' '#$D0#$C1#$CD''''#$D1#$D4#$A6);
           end;
         $41: RdS32;
         $42: RdS64;
@@ -668,16 +668,16 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Bad = '') and (Count <> 1) then
-            Fail('v0: '#$D2#$A6#$D7#$CE#$CF' '#$CF#$C4#$CE#$C1' '#$D0#$C1#$CD''''''#$D1#$D4#$D8);
+            Fail('v0: '#$D2#$A6#$D7#$CE#$CF' '#$CF#$C4#$CE#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D8);
           Fl := RdU32;
           M.MemMin := LongInt(RdU32);
           M.HasMem := True;
           if (Bad = '') and (Fl = 1) then
             M.MemMax := LongInt(RdU32)
           else if (Bad = '') and (Fl <> 0) then
-            Fail(#$CD#$C5#$D6#$A6' '#$D0#$C1#$CD''''''#$D1#$D4#$A6': '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D0#$D2#$C1#$D0#$CF#$D2);
+            Fail(#$CD#$C5#$D6#$A6' '#$D0#$C1#$CD''''#$D1#$D4#$A6': '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D0#$D2#$C1#$D0#$CF#$D2);
           if (Bad = '') and ((M.MemMin < 0) or (M.MemMin > WasmPagesCap)) then
-            Fail(#$D0#$C1#$CD''''''#$D1#$D4#$A6' '#$DA#$C1#$C2#$C1#$C7#$C1#$D4#$CF' '#$D3#$D4#$CF#$D2#$A6#$CE#$CF#$CB);
+            Fail(#$D0#$C1#$CD''''#$D1#$D4#$A6' '#$DA#$C1#$C2#$C1#$C7#$C1#$D4#$CF' '#$D3#$D4#$CF#$D2#$A6#$CE#$CF#$CB);
         end;
       6:
         begin
@@ -767,7 +767,7 @@ begin
               Break;
             if RdU32 <> 0 then
             begin
-              Fail('v0: '#$CC#$C9#$DB#$C5' '#$C1#$CB#$D4#$C9#$D7#$CE#$A6' '#$D3#$C5#$C7#$CD#$C5#$CE#$D4#$C9' '#$D0#$C1#$CD''''''#$D1#$D4#$A6' 0');
+              Fail('v0: '#$CC#$C9#$DB#$C5' '#$C1#$CB#$D4#$C9#$D7#$CE#$A6' '#$D3#$C5#$C7#$CD#$C5#$CE#$D4#$C9' '#$D0#$C1#$CD''''#$D1#$D4#$A6' 0');
               Break;
             end;
             M.Segs[K].Off := LongInt(LongWord(RdInitExpr));
@@ -2087,7 +2087,7 @@ begin
   if M.HasMem then
   begin
     if M.MemMin > Cap then
-      Exit(#$D0#$C1#$CD''''''#$D1#$D4#$A6' '#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$CF' ' + IntStr(M.MemMin) + ' '#$D3#$D4#$CF#$D2#$A6#$CE#$CF#$CB', '#$C4#$CF#$DA#$D7#$CF#$CC#$C5#$CE#$CF' ' + IntStr(Cap));
+      Exit(#$D0#$C1#$CD''''#$D1#$D4#$A6' '#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$CF' ' + IntStr(M.MemMin) + ' '#$D3#$D4#$CF#$D2#$A6#$CE#$CF#$CB', '#$C4#$CF#$DA#$D7#$CF#$CC#$C5#$CE#$CF' ' + IntStr(Cap));
     if (M.MemMax >= 0) and (M.MemMax < Cap) then
       I.MaxPages := M.MemMax;
     SetLength(I.Mem, M.MemMin * WasmPage);
@@ -2096,7 +2096,7 @@ begin
     begin
       Seg := M.Segs[K];
       if Int64(Seg.Off) + Seg.Len > Length(I.Mem) then
-        Exit(#$D3#$C5#$C7#$CD#$C5#$CE#$D4' '#$C4#$C1#$CE#$C9#$C8' '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' '#$D0#$C1#$CD''''''#$D1#$D4#$D8);
+        Exit(#$D3#$C5#$C7#$CD#$C5#$CE#$D4' '#$C4#$C1#$CE#$C9#$C8' '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D8);
       for J := 0 to Seg.Len - 1 do
         I.Mem[Seg.Off + J] := Byte(M.Data[Seg.Pos + J]);
     end;

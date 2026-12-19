@@ -147,12 +147,12 @@ begin
   CheckRoundTrip('Yotated vowels', #$F1' '#$B4' '#$B7' '#$E0, 'Ja Je Ji Jy');
 
   CheckRoundTrip('Soft sign', #$CD#$A6#$CC#$D8#$D1#$D2#$C4, 'mil''jard');
-  CheckRoundTrip('Prefix apostrophe', #$D0#$A6#$C4''''''#$A7#$DA#$C4, 'pid''jizd');
-  CheckRoundTrip('Foreign-word apostrophe', #$A6#$CE''''''#$A4#$CB#$C3#$A6#$D1, 'in''jekcija');
-  CheckRoundTrip('Prefix apostrophe 2', #$D3#$D5#$C2''''''#$A4#$CB#$D4, 'syb''jekt');
-  CheckRoundTrip('Burian', #$C2#$D5#$D2''''''#$D1#$CE, 'byr''jan');
+  CheckRoundTrip('Prefix apostrophe', #$D0#$A6#$C4''''#$A7#$DA#$C4, 'pid''jizd');
+  CheckRoundTrip('Foreign-word apostrophe', #$A6#$CE''''#$A4#$CB#$C3#$A6#$D1, 'in''jekcija');
+  CheckRoundTrip('Prefix apostrophe 2', #$D3#$D5#$C2''''#$A4#$CB#$D4, 'syb''jekt');
+  CheckRoundTrip('Burian', #$C2#$D5#$D2''''#$D1#$CE, 'byr''jan');
   CheckRoundTrip('Upper soft sign', #$F3#$B6#$EC#$F8, 'SIL''');
-  CheckRoundTrip('Upper apostrophe', #$ED''''''#$F1#$F4#$E1, 'M''JaTA');
+  CheckRoundTrip('Upper apostrophe', #$ED''''#$F1#$F4#$E1, 'M''JaTA');
 
   CheckRoundTrip('Full alphabet lower',
     #$C1' '#$C2' '#$D7' '#$C7' '#$AD' '#$C4' '#$C5' '#$A4' '#$D6' '#$DA' '#$C9' '#$A6' '#$A7' '#$CA' '#$CB' '#$CC' '#$CD' '#$CE' '#$CF' '#$D0' '#$D2' '#$D3' '#$D4' '#$D5' '#$C6' '#$C8' '#$C3' '#$DE' '#$DB' '#$DD' '#$D8' '#$C0' '#$D1,
@@ -169,12 +169,12 @@ begin
   CheckRoundTrip('Digits punctuation', #$4E#$6F' 42: '#$D4#$C5#$D3#$D4'!', '~E2~84~96 42: test!');
 
   CheckCorpusRoundTrip('Natural Ukrainian prose',
-    #$FD#$CF#$D2#$C1#$CE#$CB#$D5' '#$ED#$C1#$D2''''''#$D1#$CE#$C1' '#$D7#$A6#$C4#$DE#$C9#$CE#$D1#$A4' '#$D7#$A6#$CB#$CE#$CF' '#$CA' '#$C4#$C9#$D7#$C9#$D4#$D8#$D3#$D1' '#$CE#$C1' '#$D0#$CF#$C4#$D7#$A6#$D2''''''#$D1'. '#$EE#$C1' '#$AD#$C1#$CE#$CB#$D5' ' +
+    #$FD#$CF#$D2#$C1#$CE#$CB#$D5' '#$ED#$C1#$D2''''#$D1#$CE#$C1' '#$D7#$A6#$C4#$DE#$C9#$CE#$D1#$A4' '#$D7#$A6#$CB#$CE#$CF' '#$CA' '#$C4#$C9#$D7#$C9#$D4#$D8#$D3#$D1' '#$CE#$C1' '#$D0#$CF#$C4#$D7#$A6#$D2''''#$D1'. '#$EE#$C1' '#$AD#$C1#$CE#$CB#$D5' ' +
     #$DE#$C5#$CB#$C1#$A4' '#$CB#$A6#$D4' '#$FB#$CF#$CB#$CF#$CC#$C1#$C4', '#$C1' '#$C2#$A6#$CC#$D1' '#$D3#$D4#$C1#$D2#$CF#$A7' '#$D7#$C9#$DB#$CE#$A6' '#$C4#$DA#$C9#$D6#$DE#$C1#$D4#$D8' '#$C2#$C4#$D6#$CF#$CC#$C9'. '#$F0#$A6#$D3#$CC#$D1' '#$C4#$CF#$DD#$D5' ' +
     #$D3#$D4#$C5#$D6#$CB#$C1' '#$C2#$CC#$C9#$DD#$C9#$D4#$D8', '#$D5' '#$CB#$C1#$CC#$C0#$D6#$C1#$C8' '#$D7#$A6#$C4#$C2#$C9#$D7#$C1#$C0#$D4#$D8#$D3#$D1' '#$C8#$CD#$C1#$D2#$C9', '#$A6' '#$D3#$CF#$CE#$C3#$C5' '#$D0#$CF#$D7#$CF#$CC#$A6' ' +
     #$DA#$A6#$C7#$D2#$A6#$D7#$C1#$A4' '#$DA#$C5#$CD#$CC#$C0'.' + #10 +
     #$F5' '#$D3#$D5#$C2#$CF#$D4#$D5' '#$C4#$D2#$D5#$DA#$A6' '#$A7#$C4#$D5#$D4#$D8' '#$C4#$CF' '#$EB#$C9#$A4#$D7#$C1': '#$D7#$CF#$CE#$C9' '#$C2#$C5#$D2#$D5#$D4#$D8' '#$CB#$CE#$C9#$D6#$CB#$C9', '#$DA#$CF#$DB#$C9#$D4', '#$D1#$C2#$CC#$D5#$CB#$C1' ' +
-    #$D4#$C1' '#$D0#$CC#$D1#$DB#$CB#$D5' '#$D7#$CF#$C4#$C9'. '#$22#$EE#$C5' '#$DA#$C1#$C2#$D5#$C4#$D8' '#$D0#$A6#$C4''''''#$A7#$DA#$C4' '#$A6' '#$CB#$CC#$C0#$DE#$A6#$22', '#$2D' '#$CE#$C1#$C7#$C1#$C4#$D5#$A4' '#$D3#$C5#$D3#$D4#$D2#$C1'. ' +
+    #$D4#$C1' '#$D0#$CC#$D1#$DB#$CB#$D5' '#$D7#$CF#$C4#$C9'. '#$22#$EE#$C5' '#$DA#$C1#$C2#$D5#$C4#$D8' '#$D0#$A6#$C4''''#$A7#$DA#$C4' '#$A6' '#$CB#$CC#$C0#$DE#$A6#$22', '#$2D' '#$CE#$C1#$C7#$C1#$C4#$D5#$A4' '#$D3#$C5#$D3#$D4#$D2#$C1'. ' +
     #$EE#$C1' '#$D7#$CF#$CB#$DA#$C1#$CC#$A6' '#$CF#$C7#$CF#$CC#$CF#$DB#$D5#$C0#$D4#$D8': '#$22#$F0#$CF#$A7#$DA#$C4' '#$D7#$C9#$D2#$D5#$DB#$C1#$A4' '#$CF' 18:45; '#$D0#$CF#$D3#$C1#$C4#$CB#$C1' '#$D4#$D2#$C9#$D7#$C1#$A4' ' +
     #$DD#$C5' '#$C4#$C5#$D3#$D1#$D4#$D8' '#$C8#$D7#$C9#$CC#$C9#$CE#$22'.' + #10#10 +
     #$BD#$C1#$CE#$CF#$CB' '#$D3#$D4#$C1#$D2#$CF#$A7' '#$C8#$C1#$D4#$C9' '#$D0#$D2#$C9#$CB#$D2#$C1#$DB#$C5#$CE#$C9#$CA' '#$D2#$A6#$DA#$D8#$C2#$CC#$C5#$CE#$C9#$CD#$C9' '#$C4#$CF#$DB#$CB#$C1#$CD#$C9'; '#$C7#$CF#$D3#$D0#$CF#$C4#$C1#$D2' '#$CB#$C1#$D6#$C5', ' +

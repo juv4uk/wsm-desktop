@@ -173,7 +173,7 @@ begin
   end;
   if not PowerSourceReady then
   begin
-    Err := #$C4#$D6#$C5#$D2#$C5#$CC#$CF' kernel.power '#$CE#$C5' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CF;
+    Err := #$C4#$D6#$C5#$D2#$C5#$CC#$CF' kernel.power '#$CE#$C5' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CF;
     Exit;
   end;
   if Capability.CanShutdown then
@@ -302,7 +302,7 @@ begin
   end;
   if not AppKronaConnectSource(Source, Specs, Me, @ExecuteDeskPower, RegErr) then
   begin
-    Err := #$C4#$D6#$C5#$D2#$C5#$CC#$CF' kernel.power '#$CE#$C5' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CC#$CF#$D3#$D1' '#$C4#$CF' '#$EB#$D2#$CF#$CE#$C9': ' + RegErr;
+    Err := #$C4#$D6#$C5#$D2#$C5#$CC#$CF' kernel.power '#$CE#$C5' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CC#$CF#$D3#$D1' '#$C4#$CF' '#$EB#$D2#$CF#$CE#$C9': ' + RegErr;
     Exit(-1);
   end;
   PowerSource := Source;

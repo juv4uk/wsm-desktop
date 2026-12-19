@@ -397,7 +397,7 @@ begin
         'KERNEL-PATH-VESTIGIAL: SysUtils '#$CF#$C7#$CF#$CC#$CF#$DB#$C5#$CE#$CF', '#$C1#$CC#$C5' '#$DA' '#$CE#$D8#$CF#$C7#$CF' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$D7#$D6#$C9#$D4#$CF,
         Vestigial
       );
-      WriteLn(#$E3#$C5' '#$CE#$C5' '#$DA#$C1#$CC#$C5#$D6#$CE#$A6#$D3#$D4#$D8' '#$2D' '#$C4#$CF#$D3#$C9#$D4#$D8' '#$D0#$D2#$C9#$C2#$D2#$C1#$D4#$C9' '#$A6#$CD''''''#$D1' '#$DA' uses.');
+      WriteLn(#$E3#$C5' '#$CE#$C5' '#$DA#$C1#$CC#$C5#$D6#$CE#$A6#$D3#$D4#$D8' '#$2D' '#$C4#$CF#$D3#$C9#$D4#$D8' '#$D0#$D2#$C9#$C2#$D2#$C1#$D4#$C9' '#$A6#$CD''''#$D1' '#$DA' uses.');
       WriteLn;
     end;
 

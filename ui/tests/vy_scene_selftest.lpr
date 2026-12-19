@@ -73,7 +73,7 @@ begin
   FrameInit(F, 1, 1);
   Ok := BuildScene('EMPTY', F);
   Check(#$D7#$C5#$CC#$C9#$CB#$A6' '#$CC#$A6#$D4#$C5#$D2#$C9' '#$CE#$C5' '#$CC#$C1#$CD#$C1#$C0#$D4#$D8' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5, True);
-  WriteLn('  ('#$A6#$CE#$C6#$CF') BuildScene(''''EMPTY'''') = ', Ok);
+  WriteLn('  ('#$A6#$CE#$C6#$CF') BuildScene(''EMPTY'') = ', Ok);
 
   WriteLn('== '#$F0#$CF#$D7#$D4#$CF#$D2#$CE#$A6' '#$D7#$C9#$CB#$CC#$C9#$CB#$C9' ==');
 

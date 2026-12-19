@@ -147,7 +147,7 @@ begin
     end;
     if Registry.Items[I].OwnerContext < 0 then
     begin
-      Error := #$D2#$C5#$A4#$D3#$D4#$D2' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1;
+      Error := #$D2#$C5#$A4#$D3#$D4#$D2' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1;
       Exit(False);
     end;
     if not Assigned(Registry.Items[I].Execute) then
@@ -182,7 +182,7 @@ begin
   end;
   if OwnerContext < 0 then
   begin
-    Error := #$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$C2#$D5#$D4#$C9' '#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CD;
+    Error := #$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$C2#$D5#$D4#$C9' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CD;
     Exit(False);
   end;
   if not Assigned(Execute) then
@@ -251,7 +251,7 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$CC#$D1' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1;
+    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$CC#$D1' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1;
     Exit(False);
   end;
   if Length(Specs) = 0 then
@@ -262,7 +262,7 @@ begin
   if (Actions.Count < 0) or (Actions.Count > ActionMax) or
      (Executors.Count < 0) or (Executors.Count > ActionMax) then
   begin
-    Error := #$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$D0#$A6#$C4' '#$DE#$C1#$D3' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1;
+    Error := #$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$D0#$A6#$C4' '#$DE#$C1#$D3' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1;
     Exit(False);
   end;
   if Length(Specs) > ActionMax - Actions.Count then
@@ -378,12 +378,12 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$CC#$D1' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1;
+    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$CC#$D1' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1;
     Exit(False);
   end;
   if (Actions.Count < 0) or (Actions.Count > ActionMax) then
   begin
-    Error := #$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$D0#$A6#$C4' '#$DE#$C1#$D3' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1;
+    Error := #$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$D0#$A6#$C4' '#$DE#$C1#$D3' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1;
     Exit(False);
   end;
   if not ActionExecutorRegistryValidate(Executors, Error) then

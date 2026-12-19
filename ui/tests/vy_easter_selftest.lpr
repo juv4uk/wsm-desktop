@@ -182,7 +182,7 @@ begin
   EggSeenDay := 0;
   EggInit(E);
   Check(not EggDate(E, 1970, 4, 20), #$C4#$C1#$D7#$CE#$A6#$CA' '#$C7#$CF#$C4#$C9#$CE#$CE#$C9#$CB': '#$CE#$A6#$DE#$CF#$C7#$CF);
-  Check((EggFirstRun = 0) and (E.Kind = eeNone), #$C4#$C1#$D7#$CE#$A6#$CA' '#$C7#$CF#$C4#$C9#$CE#$CE#$C9#$CB' '#$CE#$C5' '#$DA#$C1#$D0#$C1#$CD''''''#$D1#$D4#$CF#$D7#$D5#$A4#$D4#$D8#$D3#$D1);
+  Check((EggFirstRun = 0) and (E.Kind = eeNone), #$C4#$C1#$D7#$CE#$A6#$CA' '#$C7#$CF#$C4#$C9#$CE#$CE#$C9#$CB' '#$CE#$C5' '#$DA#$C1#$D0#$C1#$CD''''#$D1#$D4#$CF#$D7#$D5#$A4#$D4#$D8#$D3#$D1);
   Check(EggDate(E, 2027, 2, 1) and (EggFirstRun = 20270201) and (E.Kind = eeNone), #$D0#$C5#$D2#$DB#$C9#$CA' '#$DA#$C1#$D0#$D5#$D3#$CB);
   Check(not EggDate(E, 2027, 2, 1), #$D5#$C4#$D2#$D5#$C7#$C5' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$D4#$C9' '#$CE#$A6#$DE#$CF#$C7#$CF);
   Check(EggDate(E, 2027, 4, 20) and (E.Kind = eeBlossom), #$D7#$C5#$D3#$CE#$CF#$C0' '#$C3#$D7#$A6#$D4#$C5);

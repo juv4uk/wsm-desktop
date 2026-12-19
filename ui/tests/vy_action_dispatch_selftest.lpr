@@ -115,7 +115,7 @@ begin
   Check(#$C4#$D2#$D5#$C7#$C1' '#$C4#$A6#$D1' '#$D4#$CF#$C7#$CF' '#$D3#$C1#$CD#$CF#$C7#$CF' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$D2#$C5#$A4#$D3#$D4#$D2#$D5#$A4#$D4#$D8#$D3#$D1,
     ActionRegistryRegisterFromSource(Actions, DeviceSource, Action, Error));
 
-  Action := BuildAction('service.network.connect', #$F0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$D4#$C9' '#$CD#$C5#$D2#$C5#$D6#$D5,
+  Action := BuildAction('service.network.connect', #$F0#$A6#$C4''''#$A4#$C4#$CE#$C1#$D4#$C9' '#$CD#$C5#$D2#$C5#$D6#$D5,
     [acDesk, acWindow]);
   Check(#$C4#$A6#$D1' '#$D3#$CC#$D5#$D6#$C2#$C9' '#$A4' '#$D5' '#$D3#$D0#$A6#$CC#$D8#$CE#$CF#$CD#$D5' '#$D2#$C5#$A4#$D3#$D4#$D2#$A6,
     ActionRegistryRegisterFromSource(Actions, ServiceSource, Action, Error));
@@ -125,7 +125,7 @@ begin
     ActionRegistryRegisterFromSource(Actions, AppSource, Action, Error));
   Check(#$D5#$D3#$A6' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$CF#$D7#$D5#$C0#$D4#$D8' '#$CF#$C4#$C9#$CE' '#$D2#$C5#$A4#$D3#$D4#$D2, Actions.Count = 5);
 
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
     not ActionExecutorRegister(Executors, KernelSource, -1, @ExecuteKernel, Error));
   Check(#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$CE#$C5' '#$D2#$C5#$A4#$D3#$D4#$D2#$D5#$A4' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1,
     Executors.Count = 0);
@@ -215,23 +215,23 @@ begin
   CallbackAccept := True;
 
   Executors.Count := ActionMax + 1;
-  Check(#$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$A6#$D7' '#$DA#$D5#$D0#$C9#$CE#$D1#$A4' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
+  Check(#$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$A6#$D7' '#$DA#$D5#$D0#$C9#$CE#$D1#$A4' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
     not ActionSourceDisconnect(Actions, Executors, DeviceSource,
       ActionsRemoved, ExecutorRemoved, Error));
-  Check(#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$C4#$A6#$CA,
+  Check(#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$C4#$A6#$CA,
     (Actions.Count = 5) and (ActionsRemoved = 0) and
     (not ExecutorRemoved));
   Executors.Count := 3;
 
-  Check(#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$D0#$D2#$CF#$C8#$CF#$C4#$C9#$D4#$D8' '#$CF#$C4#$CE#$A6#$A4#$C0' '#$CF#$D0#$C5#$D2#$C1#$C3#$A6#$A4#$C0,
+  Check(#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$D0#$D2#$CF#$C8#$CF#$C4#$C9#$D4#$D8' '#$CF#$C4#$CE#$A6#$A4#$C0' '#$CF#$D0#$C5#$D2#$C1#$C3#$A6#$A4#$C0,
     ActionSourceDisconnect(Actions, Executors, DeviceSource,
       ActionsRemoved, ExecutorRemoved, Error));
-  Check(#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$D7#$C9#$CC#$D5#$DE#$C9#$CC#$CF' '#$CF#$C2#$C9#$C4#$D7#$A6' '#$C4#$A6#$A7' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$CA' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1,
+  Check(#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$D7#$C9#$CC#$D5#$DE#$C9#$CC#$CF' '#$CF#$C2#$C9#$C4#$D7#$A6' '#$C4#$A6#$A7' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$CA' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1,
     (ActionsRemoved = 2) and ExecutorRemoved);
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$A6#$A7' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$DA#$CE#$C9#$CB#$CC#$C9,
+  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$A6#$A7' '#$C4#$D2#$C1#$CA#$D7#$C5#$D2#$C1' '#$DA#$CE#$C9#$CB#$CC#$C9,
     (ActionRegistryFindId(Actions, 'device.gp107.display.reset') < 0) and
     (ActionRegistryFindId(Actions, 'device.gp107.display.mode') < 0));
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$D2#$C5#$A4#$D3#$D4#$D2#$C9' '#$D3#$D4#$C9#$D3#$CE#$D5#$CC#$C9#$D3#$D1,
+  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$D2#$C5#$A4#$D3#$D4#$D2#$C9' '#$D3#$D4#$C9#$D3#$CE#$D5#$CC#$C9#$D3#$D1,
     (Actions.Count = 3) and (Executors.Count = 2));
   Check(#$A6#$CE#$DB#$A6' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$DA#$C2#$C5#$D2#$C5#$C7#$CC#$C9' '#$C4#$A6#$A7' '#$CA' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$A6#$D7,
     (ActionRegistryFindId(Actions, 'kernel.input.resume') >= 0) and
@@ -241,10 +241,10 @@ begin
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, DeviceSource,
     'device.gp107.display.reset', acWindow, ActionIndex);
-  Check(#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C2#$A6#$CC#$D8#$DB#$C5' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D7#$C9#$CB#$CF#$CE#$D5#$D7#$C1#$D4#$C9' '#$D3#$D7#$CF#$A7' '#$C4#$A6#$A7,
+  Check(#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C2#$A6#$CC#$D8#$DB#$C5' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D7#$C9#$CB#$CF#$CE#$D5#$D7#$C1#$D4#$C9' '#$D3#$D7#$CF#$A7' '#$C4#$A6#$A7,
     (DispatchResult = adrUnknownAction) and (Calls = 0));
 
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$A4' '#$C2#$C5#$DA#$D0#$C5#$DE#$CE#$C9#$CD,
+  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$A4' '#$C2#$C5#$DA#$D0#$C5#$DE#$CE#$C9#$CD,
     ActionSourceDisconnect(Actions, Executors, DeviceSource,
       ActionsRemoved, ExecutorRemoved, Error) and
     (ActionsRemoved = 0) and (not ExecutorRemoved));
@@ -256,7 +256,7 @@ begin
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
   Check(#$CE#$C5#$CF#$C4#$CE#$CF#$DA#$CE#$C1#$DE#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$CE#$C5' '#$D7#$C9#$CB#$CC#$C9#$CB#$C1#$A4' '#$D6#$CF#$C4#$CE#$CF#$C7#$CF' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1, Calls = 0);
-  Check(#$CE#$C5#$CF#$C4#$CE#$CF#$DA#$CE#$C1#$DE#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$C2#$CC#$CF#$CB#$D5#$A4' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$CF' '#$DA#$CD#$A6#$CE#$C9' '#$C4#$A6#$CA,
+  Check(#$CE#$C5#$CF#$C4#$CE#$CF#$DA#$CE#$C1#$DE#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$C2#$CC#$CF#$CB#$D5#$A4' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$CF' '#$DA#$CD#$A6#$CE#$C9' '#$C4#$A6#$CA,
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
@@ -273,7 +273,7 @@ begin
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
   Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C5#$C3#$D8' '#$CE#$C5' '#$D7#$C9#$CB#$CC#$C9#$CB#$C1#$A4' '#$D3#$D4#$CF#$D2#$CF#$CE#$CE#$D8#$CF#$C7#$CF' '#$CB#$CF#$C4#$D5, Calls = 0);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C5#$C3#$D8' '#$C2#$CC#$CF#$CB#$D5#$A4' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$CF' '#$DA#$CD#$A6#$CE#$C9' '#$C4#$A6#$CA,
+  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C5#$C3#$D8' '#$C2#$CC#$CF#$CB#$D5#$A4' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$CF' '#$DA#$CD#$A6#$CE#$C9' '#$C4#$A6#$CA,
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
@@ -283,10 +283,10 @@ begin
   SavedExecutor := Executors.Items[0];
   Executors.Items[0].OwnerContext := -1;
   Calls := 0;
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$D5' '#$DA#$C1#$D0#$C9#$D3#$A6' '#$D2#$CF#$C2#$C9#$D4#$D8' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$CE#$C5#$C4#$A6#$CA#$D3#$CE#$C9#$CD,
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$D5' '#$DA#$C1#$D0#$C9#$D3#$A6' '#$D2#$CF#$C2#$C9#$D4#$D8' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$CE#$C5#$C4#$A6#$CA#$D3#$CE#$C9#$CD,
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
-  Check(#$D7#$A6#$C4''''''#$A4#$CD#$CE#$C9#$CA' '#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$C2#$CC#$CF#$CB#$D5#$A4' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C2#$C5#$DA' '#$DE#$C1#$D3#$D4#$CB#$CF#$D7#$CF#$A7' '#$DA#$CD#$A6#$CE#$C9,
+  Check(#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$C2#$CC#$CF#$CB#$D5#$A4' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C2#$C5#$DA' '#$DE#$C1#$D3#$D4#$CB#$CF#$D7#$CF#$A7' '#$DA#$CD#$A6#$CE#$C9,
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
@@ -299,7 +299,7 @@ begin
   Check(#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$D7' '#$DA#$C1#$D0#$C9#$D3#$A6' '#$D2#$CF#$C2#$C9#$D4#$D8' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$CE#$C5#$C4#$A6#$CA#$D3#$CE#$C9#$CD,
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
-  Check(#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C2#$CC#$CF#$CB#$D5#$A4' '#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C2#$C5#$DA' '#$DE#$C1#$D3#$D4#$CB#$CF#$D7#$CF#$A7' '#$DA#$CD#$A6#$CE#$C9,
+  Check(#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C2#$CC#$CF#$CB#$D5#$A4' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C2#$C5#$DA' '#$DE#$C1#$D3#$D4#$CB#$CF#$D7#$CF#$A7' '#$DA#$CD#$A6#$CE#$C9,
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
@@ -312,13 +312,13 @@ begin
     [acWindow]);
   ConnectSpecs[1] := BuildAction('device.atomic.second', #$E4#$D2#$D5#$C7#$C1' '#$C4#$A6#$D1,
     [acWindow]);
-  Check(#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C1#$D4#$CF#$CD#$C1#$D2#$CE#$CF' '#$C4#$CF#$C4#$C1#$A4' '#$C4#$A6#$A7' '#$D4#$C1' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1,
+  Check(#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C1#$D4#$CF#$CD#$C1#$D2#$CE#$CF' '#$C4#$CF#$C4#$C1#$A4' '#$C4#$A6#$A7' '#$D4#$C1' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1,
     ActionSourceConnect(AtomicActions, AtomicExecutors, DeviceSource,
       ConnectSpecs, 55, @ExecuteDevice, Error) and
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1));
   DispatchResult := ActionDispatch(AtomicActions, AtomicExecutors,
     DeviceSource, 'device.atomic.second', acWindow, ActionIndex);
-  Check(#$C1#$D4#$CF#$CD#$C1#$D2#$CE#$CF' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$C9#$CA' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C5#$C3#$D8' '#$D5#$D6#$C5' '#$CD#$CF#$D6#$C5' '#$D7#$C9#$CB#$CF#$CE#$D5#$D7#$C1#$D4#$C9' '#$C4#$A6#$A7,
+  Check(#$C1#$D4#$CF#$CD#$C1#$D2#$CE#$CF' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$C9#$CA' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C5#$C3#$D8' '#$D5#$D6#$C5' '#$CD#$CF#$D6#$C5' '#$D7#$C9#$CB#$CF#$CE#$D5#$D7#$C1#$D4#$C9' '#$C4#$A6#$A7,
     (DispatchResult = adrExecuted) and (LastOwner = 55) and
     (LastActionIndex = 1));
 
@@ -326,7 +326,7 @@ begin
     #$EE#$CF#$D7#$C1' '#$C4#$A6#$D1, [acWindow]);
   InvalidConnectSpecs[1] := BuildAction('Bad.ID',
     #$EE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$CE#$C1' '#$C4#$D2#$D5#$C7#$CF#$CD#$D5' '#$CB#$D2#$CF#$C3#$A6, [acWindow]);
-  Check(#$D0#$CF#$CD#$C9#$CC#$CB#$C1' '#$C4#$D2#$D5#$C7#$CF#$A7' '#$C4#$A6#$A7' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D7#$D3#$C5' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
+  Check(#$D0#$CF#$CD#$C9#$CC#$CB#$C1' '#$C4#$D2#$D5#$C7#$CF#$A7' '#$C4#$A6#$A7' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D7#$D3#$C5' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       InvalidConnectSpecs, 66, @ExecuteService, Error));
   Check(#$DE#$C1#$D3#$D4#$CB#$CF#$D7#$A6' '#$C4#$A6#$A7' '#$D4#$C1' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C5#$C3#$D8' '#$CE#$C5' '#$D0#$CF#$D4#$D2#$C1#$D0#$C9#$CC#$C9' '#$D7' '#$D0#$CF#$DE#$C1#$D4#$CB#$CF#$D7#$A6' '#$D2#$C5#$A4#$D3#$D4#$D2#$C9,
@@ -341,7 +341,7 @@ begin
   InvalidConnectSpecs[1] := BuildAction('service.network.key.second',
     #$E4#$D2#$D5#$C7#$C1' '#$C4#$A6#$D1' '#$DA' '#$D4#$A6#$A4#$C0' '#$D3#$C1#$CD#$CF#$C0' '#$CB#$CC#$C1#$D7#$A6#$DB#$C5#$C0, [acWindow]);
   InvalidConnectSpecs[1].Shortcut := InvalidConnectSpecs[0].Shortcut;
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D3#$D0#$CF#$CC#$D5#$DE#$C5#$CE#$CE#$D1' '#$D7' '#$CE#$C1#$C2#$CF#$D2#$A6' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D7#$D3#$C5' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
+  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$D3#$D0#$CF#$CC#$D5#$DE#$C5#$CE#$CE#$D1' '#$D7' '#$CE#$C1#$C2#$CF#$D2#$A6' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D7#$D3#$C5' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       InvalidConnectSpecs, 66, @ExecuteService, Error));
   Check(#$CB#$CF#$CE#$C6#$CC#$A6#$CB#$D4' '#$D5' '#$CE#$C1#$C2#$CF#$D2#$A6' '#$CE#$C5' '#$C4#$CF#$C4#$C1#$A4' '#$D6#$CF#$C4#$CE#$CF#$A7' '#$C4#$A6#$A7,
@@ -364,7 +364,7 @@ begin
   SingleConnectSpec[0] := BuildAction('service.network.existing-key',
     #$E4#$A6#$D1' '#$DA' '#$D5#$D6#$C5' '#$DA#$C1#$CA#$CE#$D1#$D4#$C9#$CD' '#$D3#$D0#$CF#$CC#$D5#$DE#$C5#$CE#$CE#$D1#$CD, [acWindow]);
   SingleConnectSpec[0].Shortcut := AtomicActions.Items[0].Shortcut;
-  Check(#$D3#$D0#$CF#$CC#$D5#$DE#$C5#$CE#$CE#$D1', '#$D7#$D6#$C5' '#$DA#$C1#$CA#$CE#$D1#$D4#$C5' '#$D2#$C5#$A4#$D3#$D4#$D2#$CF#$CD', '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
+  Check(#$D3#$D0#$CF#$CC#$D5#$DE#$C5#$CE#$CE#$D1', '#$D7#$D6#$C5' '#$DA#$C1#$CA#$CE#$D1#$D4#$C5' '#$D2#$C5#$A4#$D3#$D4#$D2#$CF#$CD', '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       SingleConnectSpec, 66, @ExecuteService, Error));
   Check(#$CB#$CF#$CE#$C6#$CC#$A6#$CB#$D4' '#$A6#$DA' '#$CE#$C1#$D1#$D7#$CE#$C9#$CD' '#$D2#$C5#$A4#$D3#$D4#$D2#$CF#$CD' '#$CE#$C5' '#$CC#$C9#$DB#$C1#$A4' '#$DE#$C1#$D3#$D4#$CB#$CF#$D7#$CF#$A7' '#$C4#$A6#$A7,
@@ -374,7 +374,7 @@ begin
 
   SingleConnectSpec[0] := BuildAction('device.atomic.first',
     #$F4#$C1#$CB#$C9#$CA' '#$D3#$C1#$CD#$C9#$CA' '#$D4#$C5#$CB#$D3#$D4#$CF#$D7#$C9#$CA' ID '#$A6#$CE#$DB#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1, [acWindow]);
-  Check(#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C5#$C3#$D8' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
+  Check(#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C5#$C3#$D8' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1,
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       SingleConnectSpec, 66, nil, Error));
   Check(#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C5#$C3#$D8' '#$CE#$C5' '#$CC#$C9#$DB#$C1#$A4' '#$DE#$C1#$D3#$D4#$CB#$CF#$D7#$CF#$A7' '#$C4#$A6#$A7,
@@ -384,7 +384,7 @@ begin
   Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$CE#$C1#$C2#$A6#$D2' '#$C4#$A6#$CA' '#$CE#$C5' '#$D3#$D4#$D7#$CF#$D2#$C0#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1,
     ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       [], 66, @ExecuteService, Error) = False);
-  Check(#$C1#$D4#$CF#$CD#$C1#$D2#$CE#$C5' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$CF#$DA#$D7#$CF#$CC#$D1#$A4' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C9#$CA' ID '#$A6#$CE#$DB#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1,
+  Check(#$C1#$D4#$CF#$CD#$C1#$D2#$CE#$C5' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$CF#$DA#$D7#$CF#$CC#$D1#$A4' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C9#$CA' ID '#$A6#$CE#$DB#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1,
     ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       SingleConnectSpec, 66, @ExecuteService, Error) and
     (AtomicActions.Count = 3) and (AtomicExecutors.Count = 2));
@@ -392,7 +392,7 @@ begin
     (ActionDispatch(AtomicActions, AtomicExecutors, ServiceSource,
       'device.atomic.first', acWindow, ActionIndex) = adrExecuted) and
     (LastOwner = 66) and (LastExecutor = 3));
-  Check(#$D7#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$D0#$D2#$C9#$C2#$C9#$D2#$C1#$A4' '#$DD#$CF#$CA#$CE#$CF' '#$D0#$A6#$C4''''''#$A4#$C4#$CE#$C1#$CE#$D5' '#$D3#$CC#$D5#$D6#$C2#$D5,
+  Check(#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$D0#$D2#$C9#$C2#$C9#$D2#$C1#$A4' '#$DD#$CF#$CA#$CE#$CF' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$D5' '#$D3#$CC#$D5#$D6#$C2#$D5,
     ActionSourceDisconnect(AtomicActions, AtomicExecutors, ServiceSource,
       ActionsRemoved, ExecutorRemoved, Error) and
     (ActionsRemoved = 1) and ExecutorRemoved and

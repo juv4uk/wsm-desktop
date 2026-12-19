@@ -323,7 +323,7 @@ begin
   Check('Right moves the caret over the remaining two-byte '#$C1' to byte end 2',
     RunA and (CaretA = 2));
   Check('Shift and UKR punctuation produce '#$B7' apostrophe dot comma',
-    RunA and (PunctuationA = #$B7'''''.,'));
+    RunA and (PunctuationA = #$B7'''.,'));
   Check('60-byte field rejects another two-byte character without mutation',
     RunA and (Length(FullA) = 60) and (FullA = StringOfChar('x', 60)));
   Check('all 26 physical letter keys produce the full Ukrainian lowercase row set',

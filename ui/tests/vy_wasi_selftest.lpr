@@ -280,7 +280,7 @@ begin
   Good := Hx(Head + Types + Imports + Rest +
     '0A 12 01 10 00 41 01 41 FF FF 03 41 01 41 14 10 00 10 01 0B ' + Data);
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('iovec '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''''#$D1#$D4#$D4#$C0': EFAULT, '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$CF, (Err = '') and (H.Out = '') and (H.ExitCode = 21));
+  Check('iovec '#$D0#$CF#$DA#$C1' '#$D0#$C1#$CD''''#$D1#$D4#$D4#$C0': EFAULT, '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$DA#$C1#$D0#$C9#$D3#$C1#$CE#$CF, (Err = '') and (H.Out = '') and (H.ExitCode = 21));
 
   { ╕мпорт поза allowlist (path_open) не вида╓ться }
   Good := Hx(Head + '01 04 01 60 00 00 02 24 01 16 ' + Wasi + '09 70 61 74 68 5F 6F 70 65 6E 00 00 ' +

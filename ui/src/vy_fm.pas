@@ -303,7 +303,7 @@ begin
   Result := '';
   if (Find(P) < 0) or IsDir(P) then
     Exit(#$CE#$C5#$CD#$C1#$A4' '#$D4#$C1#$CB#$CF#$C7#$CF' '#$C6#$C1#$CA#$CC#$C1);
-  Text := #$E4#$C5#$CD#$CF#$CE#$D3#$D4#$D2#$C1#$C3#$A6#$CA#$CE#$C9#$CA' '#$C6#$C1#$CA#$CC' ' + P + #10 + #$F7#$CD#$A6#$D3#$D4' '#$D5' '#$D0#$C1#$CD''''''#$D1#$D4#$A6' '#$CE#$C5' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1'.' + #10 + #$B7#$D6#$C1#$CB', '#$AD#$C1#$CE#$CF#$CB', '#$A4#$CE#$CF#$D4', '#$DD#$D5#$CB#$C1', '#$C0#$DB#$CB#$C1', '#$D1#$C2#$CC#$D5#$CB#$CF'.' + #10;
+  Text := #$E4#$C5#$CD#$CF#$CE#$D3#$D4#$D2#$C1#$C3#$A6#$CA#$CE#$C9#$CA' '#$C6#$C1#$CA#$CC' ' + P + #10 + #$F7#$CD#$A6#$D3#$D4' '#$D5' '#$D0#$C1#$CD''''#$D1#$D4#$A6' '#$CE#$C5' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1'.' + #10 + #$B7#$D6#$C1#$CB', '#$AD#$C1#$CE#$CF#$CB', '#$A4#$CE#$CF#$D4', '#$DD#$D5#$CB#$C1', '#$C0#$DB#$CB#$C1', '#$D1#$C2#$CC#$D5#$CB#$CF'.' + #10;
   if Length(Text) > Max then
     SetLength(Text, Max);
 end;

@@ -129,11 +129,11 @@ begin
   Result := False;
   Err := '';
   if (N = '') or (Length(N) > 255) then
-    Err := #$A6#$CD''''''#$D1' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' 1..255 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7
+    Err := #$A6#$CD''''#$D1' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' 1..255 '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7
   else if (N = '.') or (N = '..') then
-    Err := #$A6#$CD''''''#$D1' . '#$A6' .. '#$DA#$C1#$C2#$CF#$D2#$CF#$CE#$C5#$CE#$A6
+    Err := #$A6#$CD''''#$D1' . '#$A6' .. '#$DA#$C1#$C2#$CF#$D2#$CF#$CE#$C5#$CE#$A6
   else if (N[Length(N)] = ' ') or (N[Length(N)] = '.') or (N[1] = ' ') then
-    Err := #$A6#$CD''''''#$D1' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D0#$CF#$DE#$C9#$CE#$C1#$D4#$C9#$D3#$D1' '#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$D5' '#$C1#$C2#$CF' '#$DA#$C1#$CB#$A6#$CE#$DE#$D5#$D7#$C1#$D4#$C9#$D3#$D1' '#$D0#$D2#$CF#$C2#$A6#$CC#$CF#$CD' '#$DE#$C9' '#$CB#$D2#$C1#$D0#$CB#$CF#$C0
+    Err := #$A6#$CD''''#$D1' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D0#$CF#$DE#$C9#$CE#$C1#$D4#$C9#$D3#$D1' '#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$D5' '#$C1#$C2#$CF' '#$DA#$C1#$CB#$A6#$CE#$DE#$D5#$D7#$C1#$D4#$C9#$D3#$D1' '#$D0#$D2#$CF#$C2#$A6#$CC#$CF#$CD' '#$DE#$C9' '#$CB#$D2#$C1#$D0#$CB#$CF#$C0
   else
   begin
     for I := 1 to Length(N) do
@@ -406,7 +406,7 @@ begin
         Inc(K);
         if K > 999999 then
         begin
-          Err := #$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$A6#$C4#$A6#$C2#$D2#$C1#$D4#$C9' '#$CB#$CF#$D2#$CF#$D4#$CB#$C5' '#$A6#$CD''''''#$D1' '#$C4#$CC#$D1' ' + Nodes[I].Name;
+          Err := #$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$A6#$C4#$A6#$C2#$D2#$C1#$D4#$C9' '#$CB#$CF#$D2#$CF#$D4#$CB#$C5' '#$A6#$CD''''#$D1' '#$C4#$CC#$D1' ' + Nodes[I].Name;
           Exit;
         end;
       until Hit = 0;
@@ -997,7 +997,7 @@ var
       if HaveLfn then
       begin
         if LfnNext <> 0 then
-          Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''''#$D1' '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C5));
+          Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1' '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C5));
         if LfnCheck <> LfnChecksum(ShortRaw) then
           Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$CB#$CF#$CE#$D4#$D2#$CF#$CC#$D8#$CE#$C1' '#$D3#$D5#$CD#$C1' '#$C4#$CF#$D7#$C7#$CF#$C7#$CF' '#$A6#$CD#$C5#$CE#$A6' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' ' + Full));
         LongName := '';
@@ -1007,18 +1007,18 @@ var
           begin
             for X := J + 1 to LfnCount * 13 - 1 do
               if LfnChars[X] <> $FFFF then
-                Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''''#$D1' '#$CE#$C5' '#$C4#$CF#$C2#$C9#$D4#$C5' $FFFF '#$D0#$A6#$D3#$CC#$D1' '#$CE#$D5#$CC#$D1));
+                Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1' '#$CE#$C5' '#$C4#$CF#$C2#$C9#$D4#$C5' $FFFF '#$D0#$A6#$D3#$CC#$D1' '#$CE#$D5#$CC#$D1));
             Break;
           end;
           if (LfnChars[J] < 32) or (LfnChars[J] > 126) then
-            Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''''#$D1' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$CE#$C5'-ASCII'));
+            Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$CE#$C5'-ASCII'));
           LongName := LongName + Chr(LfnChars[J]);
         end;
         Full := LongName;
         HaveLfn := False;
       end;
       if Full = '' then
-        Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$A6#$CD''''''#$D1' '#$DA#$C1#$D0#$C9#$D3#$D5));
+        Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$A6#$CD''''#$D1' '#$DA#$C1#$D0#$C9#$D3#$D5));
       if Prefix <> '' then
         Full := Prefix + '/' + Full;
 
@@ -1067,7 +1067,7 @@ var
       Inc(Pos, 32);
     end;
     if HaveLfn then
-      Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''''#$D1' '#$C2#$C5#$DA' '#$CB#$CF#$D2#$CF#$D4#$CB#$CF#$C7#$CF' '#$DA#$C1#$D0#$C9#$D3#$D5));
+      Exit(Fail(#$D4#$C5#$CB#$C1' ' + Prefix + ': '#$C4#$CF#$D7#$C7#$C5' '#$A6#$CD''''#$D1' '#$C2#$C5#$DA' '#$CB#$CF#$D2#$CF#$D4#$CB#$CF#$C7#$CF' '#$DA#$C1#$D0#$C9#$D3#$D5));
     Result := True;
   end;
 

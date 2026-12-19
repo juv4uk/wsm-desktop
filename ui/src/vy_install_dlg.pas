@@ -447,9 +447,9 @@ begin
   else
     Lbl(Dlg, 4, 15, ShortText(#$F0#$D2#$CF#$C3#$C5#$D3#$CF#$D2': ' + Hw.CpuModel, 100));
   if Hw.MemoryMiB <= 0 then
-    Lbl(Dlg, 4, 26, #$F0#$C1#$CD''''''#$D1#$D4#$D8': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF)
+    Lbl(Dlg, 4, 26, #$F0#$C1#$CD''''#$D1#$D4#$D8': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF)
   else
-    Lbl(Dlg, 4, 26, Format(#$F0#$C1#$CD''''''#$D1#$D4#$D8': %d '#$ED#$A6#$E2, [Hw.MemoryMiB]));
+    Lbl(Dlg, 4, 26, Format(#$F0#$C1#$CD''''#$D1#$D4#$D8': %d '#$ED#$A6#$E2, [Hw.MemoryMiB]));
   if Trim(Hw.Firmware) = '' then
     Lbl(Dlg, 4, 37, #$F0#$D2#$CF#$DB#$C9#$D7#$CB#$C1': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF)
   else
@@ -750,7 +750,7 @@ begin
   InstallerBuildStep(Dlg, isHardware, Machines[2], Evidence);
   DialogExpect(DialogContains(Dlg, #$F0#$D2#$CF#$C3#$C5#$D3#$CF#$D2': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
     #$C5#$CB#$D2#$C1#$CE' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D0#$D2#$CF#$C3#$C5#$D3#$CF#$D2' '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C9#$CA);
-  DialogExpect(DialogContains(Dlg, #$F0#$C1#$CD''''''#$D1#$D4#$D8': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
+  DialogExpect(DialogContains(Dlg, #$F0#$C1#$CD''''#$D1#$D4#$D8': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
     #$C5#$CB#$D2#$C1#$CE' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' 0 '#$ED#$A6#$E2' '#$D1#$CB' '#$D7#$C9#$CD#$A6#$D2#$D1#$CE#$C5' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1);
   DialogExpect(DialogContains(Dlg, #$F0#$D2#$CF#$DB#$C9#$D7#$CB#$C1': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
     #$C5#$CB#$D2#$C1#$CE' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C9' '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C9#$CA);
@@ -786,8 +786,8 @@ begin
       begin
         DialogExpect(DialogContains(Dlg, #$F0#$D2#$CF#$C3#$C5#$D3#$CF#$D2': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
           #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D0#$D2#$CF#$C3#$C5#$D3#$CF#$D2' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4#$D4#$D8#$D3#$D1' '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C9#$CA);
-        DialogExpect(DialogContains(Dlg, #$F0#$C1#$CD''''''#$D1#$D4#$D8': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
-          #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D0#$C1#$CD''''''#$D1#$D4#$D8' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4#$D4#$D8#$D3#$D1' '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C1);
+        DialogExpect(DialogContains(Dlg, #$F0#$C1#$CD''''#$D1#$D4#$D8': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
+          #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D0#$C1#$CD''''#$D1#$D4#$D8' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4#$D4#$D8#$D3#$D1' '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C1);
         DialogExpect(DialogContains(Dlg, #$F0#$D2#$CF#$DB#$C9#$D7#$CB#$C1': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
           #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4#$D4#$D8#$D3#$D1' '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C1);
         DialogExpect(DialogContains(Dlg, #$F3#$C8#$C5#$CD#$C1' '#$D4#$C1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
