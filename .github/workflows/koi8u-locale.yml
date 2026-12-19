@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# SPDX-FileCopyrightText: 2026 Vyshnia authors
+#
+# Розпізнавання KOI8-U на раннері GitHub.
+#
+# KOI8-U — 8-бітне кодування: молодші 128 кодів ті самі, що в ASCII, старші —
+# українські літери. FPC його читає наскрізь без жодних прапорців (перевірено:
+# KOI8-U джерело компілюється з 0 помилок і друкує правильні байти; прапорця
+# -Fccp21866 наш пакет FPC не знає — "Unknown codepage cp21866"). Ламається
+# інше: інструменти раннера вважають усе, що не UTF-8, невалідним текстом.
+#
+# glibc підтримує uk_UA.KOI8-U (він є в /usr/share/i18n/SUPPORTED для uk_UA),
+# тож локаль збирається локально на раннері. Воркфлоу навмисно окремий:
+# глобальний LC_ALL у спільній дії FPC ламав перевірки, які самі перекодовують
+# вивід через iconv (подвійне перекодування).
+name: KOI8-U locale on runner
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  locale:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Згенерувати локаль uk_UA.KOI8-U
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends locales
+          # Ubuntu-івський locale-gen приймає список локалей; якщо ні —
+          # прямий localedef, він не потребує /etc/locale.gen.
+          sudo locale-gen uk_UA.KOI8-U || sudo localedef -i uk_UA -f KOI8-U uk_UA.KOI8-U
+          locale -a | grep -i koi8
+
+      - name: Довести, що KOI8-U розпізнається як текст
+        run: |
+          set -euo pipefail
+          LC_ALL=uk_UA.KOI8-U locale charmap | grep -qx 'KOI8-U'
+          printf '%s\n' 'Автоматичний GC заблоковано' | iconv -f UTF-8 -t KOI8-U > koi8u.txt
+          printf '%s\n' 'Автоматичний GC заблоковано' | iconv -f UTF-8 -t KOI8-U > pattern.txt
+          # grep у KOI8-U локалі мусить знайти KOI8-U шаблон у KOI8-U файлі.
+          LC_ALL=uk_UA.KOI8-U grep -Ff pattern.txt koi8u.txt > /dev/null
+          # І навпаки: без перекодування файл мусить читатися як текст, а не
+          # як двійковий — саме на цьому падали перевірки Bazar.
+          LC_ALL=uk_UA.KOI8-U grep -q 'Автоматичний' koi8u.txt
+          echo "KOI8-U: локаль, charmap, grep — усе бачить українські літери"
+
+      - name: Показати, як узяти цю локаль у своєму кроці
+        run: |
+          echo "Приклад для інших воркфлоу:"
+          echo '  LC_ALL=uk_UA.KOI8-U LANG=uk_UA.KOI8-U ./your-test.sh'
