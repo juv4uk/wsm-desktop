@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v7
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Enforce KOI8-U-only source vocabulary
         run: sh scripts/check-koi8u-names.sh
 

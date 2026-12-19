@@ -44,6 +44,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Install the bootstrap compiler
         run: |
           set -euo pipefail
@@ -105,6 +107,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - uses: actions/download-artifact@v8
         with:
           name: fpc-3.3.1-package

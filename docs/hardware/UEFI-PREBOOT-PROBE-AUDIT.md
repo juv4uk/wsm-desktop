@@ -3,23 +3,23 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Статус: дослідницький протокол, не реалізація EFI application і не дозвіл змінювати report schema.
-Критичний шлях: **ні** — дослідження не блокує перший preview-образ.
+Критичний шлях: **ні** - дослідження не блокує перший preview-образ.
 Дата: 2026-11-25. Задача: [#92](https://github.com/juv4uk/wsm-desktop/issues/92).
 
 ## Рішення
 
 Не переносити wsm-os/probe/handoff-probe.c у WSM Desktop як готовий preflight-компонент. Це корисний дослідницький UEFI-зразок, але він збирає зайвий execution state, друкує фізичні адреси та виконує WRMSR під час читання microcode revision.
 
-Рекомендований напрям — окремий мінімальний UEFI application із вузьким allowlist. Він доповнює Linux/sysfs collector, але не замінює докази про driver binding, runtime firmware, DRM/KMS або функціональну працездатність.
+Рекомендований напрям - окремий мінімальний UEFI application із вузьким allowlist. Він доповнює Linux/sysfs collector, але не замінює докази про driver binding, runtime firmware, DRM/KMS або функціональну працездатність.
 
 Цей аудит не додає EFI binary, не змінює hardware-report schema v1.0.0 і не виконує firmware/host operations.
 
 ## Походження та повторне використання
 
 У juv4uk/wsm-os знайдено:
-- probe/handoff-probe.c — UEFI application, що читає стан до ExitBootServices();
-- probe/build.sh — Clang target x86_64-unknown-windows та lld-link, заголовки gnu-efi без runtime-бібліотеки;
-- probe/README.md — межі handoff, exit-boundary та physical-boot probes.
+- probe/handoff-probe.c - UEFI application, що читає стан до ExitBootServices();
+- probe/build.sh - Clang target x86_64-unknown-windows та lld-link, заголовки gnu-efi без runtime-бібліотеки;
+- probe/README.md - межі handoff, exit-boundary та physical-boot probes.
 
 SHA у issue #92 не резолвиться: 12b36c0d17e13b8cd2bb7999f82ac2511d30ea8e повертає 404 від GitHub API. Фактична історія файла:
 | Commit | Зміна |
@@ -31,7 +31,7 @@ SHA у issue #92 не резолвиться: 12b36c0d17e13b8cd2bb7999f82ac2511d
 
 ### Ліцензійна межа
 
-wsm-os має власну текстову ліцензію ВОЛЬНОСТІ. У перевіреному handoff-probe.c немає окремого SPDX-ідентифікатора або file-level grant, але обидва репозиторії належать тому самому правовласнику й поширюються під однією ліцензією — [LICENSING.md](../../docs/LICENSING.md). Тому питання сумісності ліцензій між wsm-os і WSM Desktop знято; лишається технічне рішення, чи варто взагалі переносити цей probe (див. висновок вище).
+wsm-os має власну текстову ліцензію ВОЛЬНОСТІ. У перевіреному handoff-probe.c немає окремого SPDX-ідентифікатора або file-level grant, але обидва репозиторії належать тому самому правовласнику й поширюються під однією ліцензією - [LICENSING.md](../../docs/LICENSING.md). Тому питання сумісності ліцензій між wsm-os і WSM Desktop знято; лишається технічне рішення, чи варто взагалі переносити цей probe (див. висновок вище).
 
 Цей аудит не копіює вихідний код. Для майбутньої реалізації потрібне явне уточнення/дозвіл правовласника або незалежна clean-room реалізація за публічною UEFI Specification. Не робити висновок про несумісність ліцензій без окремого правового рішення.
 
@@ -56,9 +56,9 @@ wsm-os має власну текстову ліцензію ВОЛЬНОСТІ.
 
 ### Microcode: точне формулювання
 
-read_live_microcode_revision() записує нуль у MSR IA32_BIOS_SIGN_ID (0x8B), викликає CPUID(1), потім читає MSR. Intel SDM описує це як архітектурну процедуру отримання signature поточного microcode; це не завантаження нового microcode через IA32_BIOS_UPDT_TRIG. Водночас регістр має доступ R/W і helper виконує WRMSR. За правилом WSM «preflight не змінює апаратний стан» цей показник відкладається з першої версії.
+read_live_microcode_revision() записує нуль у MSR IA32_BIOS_SIGN_ID (0x8B), викликає CPUID(1), потім читає MSR. Intel SDM описує це як архітектурну процедуру отримання signature поточного microcode; це не завантаження нового microcode через IA32_BIOS_UPDT_TRIG. Водночас регістр має доступ R/W і helper виконує WRMSR. За правилом WSM "preflight не змінює апаратний стан" цей показник відкладається з першої версії.
 
-Джерела: [Intel SDM Vol. 3A, §12.11.7](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf), [Intel SDM Vol. 4 — IA32_BIOS_SIGN_ID](https://cdrdv2-public.intel.com/774500/335592-sdm-vol-4.pdf).
+Джерела: [Intel SDM Vol. 3A, #12.11.7](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf), [Intel SDM Vol. 4 - IA32_BIOS_SIGN_ID](https://cdrdv2-public.intel.com/774500/335592-sdm-vol-4.pdf).
 
 ## Рекомендований allowlist
 
@@ -70,7 +70,7 @@ read_live_microcode_revision() записує нуль у MSR IA32_BIOS_SIGN_ID 
 5. Memory-map summary: counts сторінок/дескрипторів за типами; без `PhysicalStart`, `VirtualStart`, діапазонів чи повної карти. **Не входить у перший M0:** `GetMemoryMap()` потребує буфера, allocation якого саме змінює memory map; спочатку потрібні окремий повторюваний тест і підтвердження, що агрегат має практичну цінність.
 6. Firmware table presence: тільки acpi_rsdp_present і smbios_present; без адрес, raw bytes, OEM strings, serials, UUID чи asset tags.
 
-Усі значення — pre-boot evidence з явним provenance. Provenance додає зовнішній capture harness, а не самозвіт EFI application. Відсутність протоколу/поля лишається `unknown` або `not-exposed`, а не «несумісний».
+Усі значення - pre-boot evidence з явним provenance. Provenance додає зовнішній capture harness, а не самозвіт EFI application. Відсутність протоколу/поля лишається `unknown` або `not-exposed`, а не "несумісний".
 
 ## Заборонені операції та дані
 
@@ -96,23 +96,23 @@ read_live_microcode_revision() записує нуль у MSR IA32_BIOS_SIGN_ID 
 | UEFI memory map summary | Firmware повідомило snapshot descriptors до завершення Boot Services | Linux MemAvailable, allocator capacity або runtime memory pressure |
 | GOP + Linux PCI enumeration | Два окремі evidence sources | Автоматичний зв'язок GOP із конкретним DRM connector без окремого доказу |
 
-### Memory map — лише pre-boot snapshot
+### Memory map - лише pre-boot snapshot
 
 UEFI GetMemoryMap() повертає descriptors усіх описаних firmware memory regions, включно з виділеною/зарезервованою пам'яттю. До ExitBootServices() карта належить firmware; allocation буфера може змінити карту, а MapKey змінюється при її зміні. Зберігати тільки агреговані counts з provenance; не прирівнювати до Linux runtime memory.
 
-Джерела: [UEFI 2.11 — GetMemoryMap](https://uefi.org/specs/UEFI/2.11/07_Services_Boot_Services.html), [ACPI 6.6 — UEFI GetMemoryMap](https://uefi.org/specs/ACPI/6.6/15_System_Address_Map_Interfaces.html).
+Джерела: [UEFI 2.11 - GetMemoryMap](https://uefi.org/specs/UEFI/2.11/07_Services_Boot_Services.html), [ACPI 6.6 - UEFI GetMemoryMap](https://uefi.org/specs/ACPI/6.6/15_System_Address_Map_Interfaces.html).
 
 ### GOP не є Linux display test
 
-UEFI GOP — програмна абстракція pre-boot graphics. Специфікація надає OS loader mode metadata і framebuffer access до завантаження повноцінного OS graphics driver. GOP presence не доводить Linux DRM/KMS binding або роботу робочого столу.
+UEFI GOP - програмна абстракція pre-boot graphics. Специфікація надає OS loader mode metadata і framebuffer access до завантаження повноцінного OS graphics driver. GOP presence не доводить Linux DRM/KMS binding або роботу робочого столу.
 
-Джерело: [UEFI 2.11, §12.9 Graphics Output Protocol](https://uefi.org/specs/UEFI/2.11/12_Protocols_Console_Support.html).
+Джерело: [UEFI 2.11, #12.9 Graphics Output Protocol](https://uefi.org/specs/UEFI/2.11/12_Protocols_Console_Support.html).
 
 ### ACPI та SMBIOS privacy
 
 ACPI RSDP призначений для надання фізичної адреси RSDT/XSDT, отже raw pointer/table addresses не потрапляють у report. SMBIOS може містити System Serial Number та UUID; для першого preflight достатньо presence entry point.
 
-Джерела: [ACPI 6.6, §5.2.5 RSDP](https://uefi.org/specs/ACPI/6.6/05_ACPI_Software_Programming_Model.html), [DMTF SMBIOS Specification 3.9.0](https://www.dmtf.org/sites/default/files/standards/documents/DSP0134_3.9.0.pdf).
+Джерела: [ACPI 6.6, #5.2.5 RSDP](https://uefi.org/specs/ACPI/6.6/05_ACPI_Software_Programming_Model.html), [DMTF SMBIOS Specification 3.9.0](https://www.dmtf.org/sites/default/files/standards/documents/DSP0134_3.9.0.pdf).
 
 ## Наступний QEMU/OVMF fixture
 
@@ -122,13 +122,13 @@ ACPI RSDP призначений для надання фізичної адре
 - запускати QEMU TCG без host disks, NIC і довільного folder/device passthrough; EFI payload експонувати через virtual FAT у read-only режимі; firmware CODE та VARS подавати read-only, якщо обраний OVMF build може виконати fallback boot без запису NVRAM;
 - передавати тільки обмежений sanitized report через serial;
 - маркувати результат qemu-ovmf, не видавати його за physical measurement;
-- додати negative tests на address/serial/UUID/raw table/MSR write/SetMode/disk-write leakage та GOP→DRM conflation.
+- додати negative tests на address/serial/UUID/raw table/MSR write/SetMode/disk-write leakage та GOP->DRM conflation.
 
 На цьому етапі перевіряти лише serializer і policy. Не підміняти hardware-report.schema.json v1.0.0: окремий pre-boot evidence envelope/versioning потребує погодження з власником schema у #5.
 
 ## План та висновок
 
-1. Source/licensing/security audit і policy guardrails — **готово** в [PR #102](https://github.com/juv4uk/wsm-desktop/pull/102).
+1. Source/licensing/security audit і policy guardrails - **готово** в [PR #102](https://github.com/juv4uk/wsm-desktop/pull/102).
 2. Погодити з власником #5 окремий versioned pre-boot envelope; до цього не змінювати hardware-report schema v1.0.0.
 3. Реалізувати незалежний мінімальний UEFI application лише як ізольований support/test artifact.
 4. Додати sanitized QEMU/OVMF fixture, provenance `qemu-ovmf` та negative tests.
@@ -140,11 +140,11 @@ ACPI RSDP призначений для надання фізичної адре
 
 Перевірка `wsm-os/probe` на 26.11.2026 знайшла дві проби, яких немає в таблиці вище. Обидві свідомо поза межами WSM, і причина не в смаку.
 
-**`physical-boot-probe.c`** пише `\WSM-PROBE-LOG.TXT` на **кожен** writable FAT-том, який бачить firmware. Це прямий конфлікт із політикою read-only preflight ([#3](https://github.com/juv4uk/wsm-desktop/issues/3)): інструмент, який змінює чужі диски, не може бути частиною перевірки, навіть якщо пише лише текстовий лог. Другий ефект — приватність: той самий лог містить адреси й execution state, а файл лягає на носій, який користувач потім комусь передає. Якщо WSM колись знадобить фізичний pre-boot збір, він має писати лише на носій, з якого завантажився, і лише після явної згоди.
+**`physical-boot-probe.c`** пише `\WSM-PROBE-LOG.TXT` на **кожен** writable FAT-том, який бачить firmware. Це прямий конфлікт із політикою read-only preflight ([#3](https://github.com/juv4uk/wsm-desktop/issues/3)): інструмент, який змінює чужі диски, не може бути частиною перевірки, навіть якщо пише лише текстовий лог. Другий ефект - приватність: той самий лог містить адреси й execution state, а файл лягає на носій, який користувач потім комусь передає. Якщо WSM колись знадобить фізичний pre-boot збір, він має писати лише на носій, з якого завантажився, і лише після явної згоди.
 
-**`wsm-probe-driver.c`** — варіант як `EFI_FV_FILETYPE_DRIVER`, вбудований у firmware і автоматично викликаний DXE-диспетчером під час boot, якщо його включено до firmware volume. Це не файловий лог, але й не read-only probe: код читає попередню власну EFI variable через `GetVariable`, збільшує `BootCounter` і викликає `SetVariable` для `WsmProbeData` з `EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS`. Отже, він записує стійкий стан у firmware NVRAM, який переживає перезавантаження; повторний запуск змінює значення лічильника. Окрім цього, driver виконує `WRMSR` для `IA32_BIOS_SIGN_ID` та читає `BOOTGUARD_SACM_INFO`, а також зчитує TSC після `Stall`. Для WSM це поза межами за визначенням: жодних автоматичних firmware-variable writes, MSR writes або boot-time компонентів без явного рішення власника. Окремо слід врахувати upstream-пастку: application і driver не взаємозамінні — driver мусить повернутися, інакше DXE-диспетчер заблокується; саме тому в wsm-os це два окремі файли.
+**`wsm-probe-driver.c`** - варіант як `EFI_FV_FILETYPE_DRIVER`, вбудований у firmware і автоматично викликаний DXE-диспетчером під час boot, якщо його включено до firmware volume. Це не файловий лог, але й не read-only probe: код читає попередню власну EFI variable через `GetVariable`, збільшує `BootCounter` і викликає `SetVariable` для `WsmProbeData` з `EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS`. Отже, він записує стійкий стан у firmware NVRAM, який переживає перезавантаження; повторний запуск змінює значення лічильника. Окрім цього, driver виконує `WRMSR` для `IA32_BIOS_SIGN_ID` та читає `BOOTGUARD_SACM_INFO`, а також зчитує TSC після `Stall`. Для WSM це поза межами за визначенням: жодних автоматичних firmware-variable writes, MSR writes або boot-time компонентів без явного рішення власника. Окремо слід врахувати upstream-пастку: application і driver не взаємозамінні - driver мусить повернутися, інакше DXE-диспетчер заблокується; саме тому в wsm-os це два окремі файли.
 
-**Ліцензія.** Обидва файли під тією ж ліцензією ВОЛЬНОСТІ, тому висновок розділу «Ліцензійна межа» вище не змінюється.
+**Ліцензія.** Обидва файли під тією ж ліцензією ВОЛЬНОСТІ, тому висновок розділу "Ліцензійна межа" вище не змінюється.
 
 **Що з цього варто взяти.** Нічого з коду. Варто взяти дисципліну оформлення: кожна проба в wsm-os має власний заголовок, який пояснює, чому це окремий файл, а не редагування попереднього, і які реальні обмеження середовища він обходить. Для аудиту важливо розрізняти filesystem writes, persistent EFI-variable writes та MSR writes: усі три типи є зміною стану й заборонені автоматичним WSM preflight. Це та сама практика доказовості, якої WSM вимагає від ADR.
 
