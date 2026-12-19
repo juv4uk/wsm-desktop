@@ -1,0 +1,10 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Відмова: ім'я файла — не вказівник на символи. FPC тут не збирає
+  програму, і Кісточка теж мусить відмовити, а не взяти 42 за адресу. }
+program RefuseFileAssignName;
+
+var
+  F: File;
+begin
+  Assign(F, 42);
+end.
