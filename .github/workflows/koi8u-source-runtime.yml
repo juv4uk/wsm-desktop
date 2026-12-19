@@ -52,6 +52,14 @@ jobs:
             tools/pascal/tests/koi8u_source_runtime.pas
           "$out/koi8u_source_runtime" | tee "$out/run.log"
           grep -qx 'KOI8U_SOURCE_RUNTIME_PASS' "$out/run.log"
+      - name: Лишити читабельну причину збою
+        if: failure()
+        run: |
+          echo "::error::робота впала - причина в журналі кроку вище"
+          {
+            echo "### Збій у ${{ github.workflow }}"
+            echo "Який крок упав і чому - у журналі цього запуску (вкладка Actions)."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   fpc-3-3-1:
     name: Execute KOI8-U source with pinned FPC 3.3.1
@@ -80,3 +88,11 @@ jobs:
             tools/pascal/tests/koi8u_source_runtime.pas
           "$out/koi8u_source_runtime" | tee "$out/run.log"
           grep -qx 'KOI8U_SOURCE_RUNTIME_PASS' "$out/run.log"
+      - name: Лишити читабельну причину збою
+        if: failure()
+        run: |
+          echo "::error::робота впала - причина в журналі кроку вище"
+          {
+            echo "### Збій у ${{ github.workflow }}"
+            echo "Який крок упав і чому - у журналі цього запуску (вкладка Actions)."
+          } >> "$GITHUB_STEP_SUMMARY"

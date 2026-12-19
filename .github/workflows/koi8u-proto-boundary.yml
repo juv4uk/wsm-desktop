@@ -51,6 +51,14 @@ jobs:
             -o"$out/vy_proto_koi8u_selftest" \
             ui/tests/vy_proto_koi8u_selftest.lpr
           "$out/vy_proto_koi8u_selftest"
+      - name: Лишити читабельну причину збою
+        if: failure()
+        run: |
+          echo "::error::робота впала - причина в журналі кроку вище"
+          {
+            echo "### Збій у ${{ github.workflow }}"
+            echo "Який крок упав і чому - у журналі цього запуску (вкладка Actions)."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   fpc-3-3-1:
     name: Protocol boundary with pinned FPC 3.3.1
@@ -74,3 +82,11 @@ jobs:
             -o"$out/vy_proto_koi8u_selftest" \
             ui/tests/vy_proto_koi8u_selftest.lpr
           "$out/vy_proto_koi8u_selftest"
+      - name: Лишити читабельну причину збою
+        if: failure()
+        run: |
+          echo "::error::робота впала - причина в журналі кроку вище"
+          {
+            echo "### Збій у ${{ github.workflow }}"
+            echo "Який крок упав і чому - у журналі цього запуску (вкладка Actions)."
+          } >> "$GITHUB_STEP_SUMMARY"

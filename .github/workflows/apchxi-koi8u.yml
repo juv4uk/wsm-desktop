@@ -64,6 +64,14 @@ jobs:
             -o"build/apchxi-koi8u/fpc-3.2.2/apchxi_koi8u_selftest" \
             tools/pascal/apchxi_koi8u_selftest.pas
           build/apchxi-koi8u/fpc-3.2.2/apchxi_koi8u_selftest
+      - name: Лишити читабельну причину збою
+        if: failure()
+        run: |
+          echo "::error::робота впала - причина в журналі кроку вище"
+          {
+            echo "### Збій у ${{ github.workflow }}"
+            echo "Який крок упав і чому - у журналі цього запуску (вкладка Actions)."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   fpc-3-3-1:
     name: FPC 3.3.1 — APCHXI/KOI8-U bridge
@@ -95,3 +103,11 @@ jobs:
             -o"build/apchxi-koi8u/fpc-3.3.1/apchxi_koi8u_selftest" \
             tools/pascal/apchxi_koi8u_selftest.pas
           build/apchxi-koi8u/fpc-3.3.1/apchxi_koi8u_selftest
+      - name: Лишити читабельну причину збою
+        if: failure()
+        run: |
+          echo "::error::робота впала - причина в журналі кроку вище"
+          {
+            echo "### Збій у ${{ github.workflow }}"
+            echo "Який крок упав і чому - у журналі цього запуску (вкладка Actions)."
+          } >> "$GITHUB_STEP_SUMMARY"

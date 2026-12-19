@@ -83,3 +83,11 @@ jobs:
           bash scripts/probe-koi8u-embedded-rtl.sh "$out"
           cat "$out/unit-files.txt" >> "$GITHUB_STEP_SUMMARY"
           cat "$out/probe-results.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Лишити читабельну причину збою
+        if: failure()
+        run: |
+          echo "::error::робота впала - причина в журналі кроку вище"
+          {
+            echo "### Збій у ${{ github.workflow }}"
+            echo "Який крок упав і чому - у журналі цього запуску (вкладка Actions)."
+          } >> "$GITHUB_STEP_SUMMARY"
