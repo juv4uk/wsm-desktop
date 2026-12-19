@@ -173,6 +173,8 @@ begin
       Result[I] := AnsiChar(C + 32)
     else if (C >= $E0) then
       Result[I] := AnsiChar(C - $20)             { á..ñ -> Á..Ñ }
+    else if (C = $B3) or (C = $B4) or (C = $B6) or (C = $B7) or (C = $BD) then
+      Result[I] := AnsiChar(C - $10)             { ³ ´ ¶ · ½ -> £ ¤ ¦ § ­ }
     else
       case C of
         $B3, $B4, $B6, $B7, $BD: Result[I] := AnsiChar(C - $10);
