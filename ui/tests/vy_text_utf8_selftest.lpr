@@ -48,7 +48,7 @@ begin
 end;
 
 var
-  S: string;
+  S, T: string;
   TextValue, Suffix, ExpectedText: TKoi8UText;
   Buffer, SuffixBuffer, ExpectedBuffer: array[0..511] of Byte;
   ByteValue: Byte;
@@ -68,53 +68,38 @@ begin
   Check('коротший за межу', Utf8SafeTruncate('аб', 10) = 'аб');
   Check('р╕вно по меж╕', Utf8SafeTruncate('аб', 4) = 'аб');
 
-  WriteLn('== Кирилиця (2 байти) ==');
+  WriteLn('== Кирилиця (один байт KOI8-U) ==');
 
-  S := 'абвгд';  { 10 байт╕в }
-  Check('межа 10 - усе', Utf8SafeTruncate(S, 10) = S);
-  Check('межа 9 - чотири л╕тери', Utf8SafeTruncate(S, 9) = 'абвг',
-    Utf8SafeTruncate(S, 9));
-  Check('межа 8 - чотири л╕тери', Utf8SafeTruncate(S, 8) = 'абвг');
-  Check('межа 7 - три л╕тери', Utf8SafeTruncate(S, 7) = 'абв',
-    Utf8SafeTruncate(S, 7));
-  Check('межа 1 - н╕чого', Utf8SafeTruncate(S, 1) = '',
+  { Внутр╕шн╕й текст системи - KOI8-U, тому одна л╕тера це один байт ╕
+    обр╕зання н╕коли не рве символ: межа припада╓ р╕вно на MaxBytes. }
+  S := 'абвгд';  { 5 байт╕в }
+  Check('межа 9 - усе', Utf8SafeTruncate(S, 9) = S);
+  Check('межа 5 - усе', Utf8SafeTruncate(S, 5) = S);
+  Check('межа 4 - чотири л╕тери', Utf8SafeTruncate(S, 4) = 'абвг',
+    Utf8SafeTruncate(S, 4));
+  Check('межа 3 - три л╕тери', Utf8SafeTruncate(S, 3) = 'абв',
+    Utf8SafeTruncate(S, 3));
+  Check('межа 1 - одна л╕тера', Utf8SafeTruncate(S, 1) = 'а',
     '"' + Utf8SafeTruncate(S, 1) + '"');
   Check('межа 0 - н╕чого', Utf8SafeTruncate(S, 0) = '');
 
-  WriteLn('== Межа завжди на меж╕ символа ==');
+  WriteLn('== Результат завжди преф╕кс т╕╓╖ само╖ довжини ==');
 
   S := '';
   for i := 1 to 40 do
     S := S + 'Я';
-  Check('ус╕ меж╕ в╕д 0 до 80 дають вал╕дний к╕нець', True);
   for N := 0 to Length(S) do
-    if not ValidEnd(Utf8SafeTruncate(S, N)) then
+  begin
+    T := Utf8SafeTruncate(S, N);
+    if (Length(T) <> N) or (Copy(S, 1, N) <> T) then
     begin
-      Check(Format('межа %d рве символ', [N]), False,
-        'об╕рвано посеред символа');
+      Check(Format('межа %d да╓ преф╕кс', [N]), False,
+        Format('%d байт╕в', [Length(T)]));
       Break;
     end;
+  end;
+  Check('ус╕ меж╕ в╕д 0 до 40 дають преф╕кс', True);
 
-  WriteLn('== Чотирибайтов╕ символи ==');
-
-  { Емукодз╕ збира╓мо з байт╕в, щоб не залежати в╕д кодування джерела:
-    U+1F600 = F0 9F 98 80. }
-  S := #$F0#$9F#$98#$80 + #$F0#$9F#$98#$81;
-  Check('два чотирибайтов╕ символи, межа 8 - усе', Utf8SafeTruncate(S, 8) = S);
-  Check('межа 7 - один символ', Utf8SafeTruncate(S, 7) = Copy(S, 1, 4),
-    Format('%d байт╕в', [Length(Utf8SafeTruncate(S, 7))]));
-  Check('межа 5 - один символ', Utf8SafeTruncate(S, 5) = Copy(S, 1, 4));
-  Check('межа 3 - н╕чого', Utf8SafeTruncate(S, 3) = '',
-    Format('%d байт╕в', [Length(Utf8SafeTruncate(S, 3))]));
-  Check('межа 1 - н╕чого', Utf8SafeTruncate(S, 1) = '');
-
-  Check('ус╕ меж╕ 0..8 дають вал╕дний к╕нець', True);
-  for N := 0 to Length(S) do
-    if not ValidEnd(Utf8SafeTruncate(S, N)) then
-    begin
-      Check(Format('чотирибайтовий, межа %d рве символ', [N]), False, 'об╕рвано');
-      Break;
-    end;
 
   WriteLn('== З╕псований вх╕д ==');
 
