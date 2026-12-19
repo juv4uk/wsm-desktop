@@ -47,7 +47,7 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/koi8u-source-3.2.2"
           mkdir -p "$out"
-          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
+          fpc -O2 -Mobjfpc -Sh -Futools/pascal -FU"$out" -FE"$out" \
             -o"$out/koi8u_source_runtime" \
             tools/pascal/tests/koi8u_source_runtime.pas
           "$out/koi8u_source_runtime" | tee "$out/run.log"
@@ -75,7 +75,7 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/koi8u-source-3.3.1"
           mkdir -p "$out"
-          fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
+          fpc -O2 -Mobjfpc -Sh -Futools/pascal -FU"$out" -FE"$out" \
             -o"$out/koi8u_source_runtime" \
             tools/pascal/tests/koi8u_source_runtime.pas
           "$out/koi8u_source_runtime" | tee "$out/run.log"
