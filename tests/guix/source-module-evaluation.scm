@@ -31,10 +31,10 @@
   (error "WSM performance module exported no service definitions"))
 
 (unless (and (license? wsm-license)
-             (string=? (license-name wsm-license) "Ğ’ĞĞ›Ğ¬ĞĞĞ¡Ğ¢Ğ†")
+             (string=? (license-name wsm-license) "÷ïìøîïóô¶")
              (string=? (license-uri wsm-license) "file://LICENSE")
              (string=? (license-comment wsm-license)
-                       "LicenseRef-VOLNOSTI; Ğ²Ğ»Ğ°ÑĞ½Ğ° Ğ»Ñ–Ñ†ĞµĞ½Ğ·Ñ–Ñ WSM Desktop."))
+                       "LicenseRef-VOLNOSTI; ×ÌÁÓÎÁ Ì¦ÃÅÎÚ¦Ñ WSM Desktop."))
   (error "WSM Guix license metadata does not preserve LicenseRef-VOLNOSTI"))
 
 ;; H170 Free overlay: preserve upstream kernel metadata and append exactly one patch.

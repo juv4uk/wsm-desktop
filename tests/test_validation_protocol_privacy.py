@@ -18,21 +18,21 @@ class ValidationProtocolPrivacyTests(unittest.TestCase):
         cls.network = NETWORK_PROTOCOL.read_text(encoding="utf-8")
 
     def test_display_protocol_never_exports_the_raw_kernel_command_line(self) -> None:
-        self.assertIn("п²п╣ п╥п╠п╣я─я√пЁп╟я┌п╦ я┌п╟ п╫п╣ п╣п╨я│п©п╬я─я┌я┐п╡п╟я┌п╦ `/proc/cmdline` я├я√п╩п╨п╬п╪", self.display)
+        self.assertIn("Не збер╕гати та не експортувати `/proc/cmdline` ц╕лком", self.display)
         self.assertNotIn("cat /proc/cmdline", self.display)
         self.assertIn("allowlisted parser", self.display)
 
     def test_display_identity_is_opaque_by_default(self) -> None:
-        self.assertIn("opaque report-local display ID я√п╥ я│п╟п╫я√я┌п╦п╥п╬п╡п╟п╫п╦п╪п╦ capability facts", self.display)
-        self.assertIn("manufacturer/model/name strings п╥ EDID п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪", self.display)
-        self.assertIn("я▐п╡п╫п╬я≈ п╥пЁп╬п╢п╦", self.display)
+        self.assertIn("opaque report-local display ID ╕з сан╕тизованими capability facts", self.display)
+        self.assertIn("manufacturer/model/name strings з EDID за замовчуванням", self.display)
+        self.assertIn("явно╖ згоди", self.display)
 
     def test_network_not_collected_is_coverage_not_a_verdict(self) -> None:
-        self.assertIn("`not-collected` Б─■ я├п╣ **п╪п╟я─п╨п╣я─ п©п╬п╨я─п╦я┌я┌я▐ collector-п╟**", self.network)
-        self.assertIn("п÷п╬я┘я√п╢п╫п╦п╧ verdict п╢п╩я▐ я┌п╟п╨п╬пЁп╬ я─я√п╡п╫я▐ п╪п╟я■ п╠я┐я┌п╦ `unknown`", self.network)
+        self.assertIn("`not-collected` - це **маркер покриття collector-а**", self.network)
+        self.assertIn("Пох╕дний verdict для такого р╕вня ма╓ бути `unknown`", self.network)
         self.assertIn("`not-tested`", self.network)
         self.assertIn("`not-detected`", self.network)
-        self.assertIn("п╫п╣ п╥п╟п╢п╬п╡п╬п╩я▄п╫я▐я■ installation-/first-boot-critical evidence gate", self.network)
+        self.assertIn("не задовольня╓ installation-/first-boot-critical evidence gate", self.network)
 
 
     def test_displayid_parser_cves_remain_a_security_gate(self) -> None:
@@ -40,19 +40,19 @@ class ValidationProtocolPrivacyTests(unittest.TestCase):
         self.assertIn("CVE-2026-112271", audit)
         self.assertIn("CVE-2026-112272", audit)
         self.assertIn("through 0.4.0", audit)
-        self.assertIn("RHEL-я─п╣п╩я√п╥п╦ п╫п╣ я┐я─п╟п╤п╣п╫я√", audit)
-        self.assertIn("п©п╬п╩я√я┌п╦п╨п╬я▌ **default-off**", audit)
-        self.assertIn("п╟п╫я√ п╥ п©я√п╢п╡п╦я┴п╣п╫п╦п╪п╦, п╟п╫я√ п╠п╣п╥ п©я√п╢п╡п╦я┴п╣п╫п╦я┘ п©я─п╦п╡я√п╩п╣я≈п╡", audit)
-        self.assertIn("п║п©п╣я├я√п╟п╩я▄п╫п╬ я│я└п╬я─п╪п╬п╡п╟п╫п╦п╧ EDID я│п╩я√п╢ п╡п╡п╟п╤п╟я┌п╦ untrusted input", audit)
-        self.assertIn("Amazon Linux 2023 я┌п╟ Amazon Linux 2027 Preview я▐п╨ **Pending Fix**", audit)
-        self.assertIn("я┌я√ я│п╟п╪я√ downstream packages я▐п╨ **Not Affected**", audit)
+        self.assertIn("RHEL-рел╕зи не уражен╕", audit)
+        self.assertIn("пол╕тикою **default-off**", audit)
+        self.assertIn("ан╕ з п╕двищеними, ан╕ без п╕двищених прив╕ле╖в", audit)
+        self.assertIn("Спец╕ально сформований EDID сл╕д вважати untrusted input", audit)
+        self.assertIn("Amazon Linux 2023 та Amazon Linux 2027 Preview як **Pending Fix**", audit)
+        self.assertIn("т╕ сам╕ downstream packages як **Not Affected**", audit)
         self.assertIn("2026-11-25", audit)
 
     def test_network_endpoint_consent_discloses_source_ip_visibility(self) -> None:
         self.assertIn("source/egress-IP visibility", self.network)
         self.assertIn("NAT/proxy egress address", self.network)
-        self.assertIn("resolver п╟п╠п╬ endpoint п╪п╬п╤п╣ п╩п╬пЁя┐п╡п╟я┌п╦ я├я√ п╢п╟п╫я√", self.network)
-        self.assertIn("source/egress IP п╫п╣ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ п╡ п©я┐п╠п╩я√я┤п╫п╬п╪я┐ profile record", self.network)
+        self.assertIn("resolver або endpoint може логувати ц╕ дан╕", self.network)
+        self.assertIn("source/egress IP не збер╕га╓ться в публ╕чному profile record", self.network)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""п≈п╫я√п╪п╬п╨ я│я├п╣п╫п╦ б╚п▓п╦я┬п╫я√б╩ п╫п╟ я┘п╬я│я┌я√: python -X utf8 ui/tools/shot.py dash|icons|settings.
+"""Зн╕мок сцени ~Вишн╕~ на хост╕: python -X utf8 ui/tools/shot.py dash|icons|settings.
 
-п≈п╠п╦я─п╟я■ tools/shot.pas, п╪п╟п╩я▌я■ я│я├п╣п╫я┐ я┐ PBM я√ п©п╣я─п╣я┌п╡п╬я─я▌я■ п╫п╟ PNG (п╥п╠я√п╩я▄я┬п╣п╫п╫я▐ п╡п╢п╡я√я┤я√).
-п■я─я┐п╨я┐я■ я┬п╩я▐я┘ п╢п╬ PNG. п╕п╣ п©п╣я─п╣пЁп╩я▐п╢ п╪п╟п╩я▌п╡п╟п╫п╫я▐, п╟ п╫п╣ п©п╣я─п╣п╡я√я─п╨п╟ п╬п╠я─п╟п╥я┐.
+Збира╓ tools/shot.pas, малю╓ сцену у PBM ╕ перетворю╓ на PNG (зб╕льшення вдв╕ч╕).
+Друку╓ шлях до PNG. Це перегляд малювання, а не перев╕рка образу.
 """
 import struct
 import subprocess

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# п п╟я─я┌п╨п╟ пЁп╣п╫п╣я─я┐я■я┌я▄я│я▐ build-bazar-cache.sh п╥ я┌п╬я┤п╫п╦п╪ ID п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬я≈ п▓п╦я┬п╫я√.
+# Картка генеру╓ться build-bazar-cache.sh з точним ID встановлено╖ Вишн╕.
 card=2
 id=vyshneva-theme
 version=0.1.0
-title=п▓п╦я┬п╫п╣п╡п╟
+title=Вишнева
 licence=LicenseRef-VOLNOSTI
 system=0.1
 needs.1=@VYSHNIA_PACKAGE_ID@

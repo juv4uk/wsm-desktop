@@ -1,50 +1,50 @@
-# п═п╬п╥п╢я√п╩п╣п╫п╫я▐ п©я─п╦п╡я√п╩п╣я≈п╡
+# Розд╕лення прив╕ле╖в
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **п░п═п╔п├п▓ Б─■ legacy installer contract (2026-12-16).** Python-п╪п╬п╢я┐п╩я√ `wsm_install/`, runtime launchers я√ я│я┌п╟я─я√ frontend-п╦ п╡п╦п╩я┐я┤п╣п╫я√. п╒п╣п╨я│я┌ п╫п╦п╤я┤п╣ п╥п╠п╣я─я√пЁп╟я■ я√я│я┌п╬я─п╦я┤п╫я√ п╡п╦п╪п╬пЁп╦, п╟п╩п╣ п╫п╣ п╬п©п╦я│я┐я■ п╟п╨я┌п╦п╡п╫п╦п╧ п╨п╬п╢. п÷п╬я┌п╬я┤п╫п╦п╧ FPC/UI я│я┌п╟п╫: [INSTALLER-UI.md](INSTALLER-UI.md). п²п╣ п╡я√п╢п╫п╬п╡п╩я▌п╡п╟я┌п╦ я│я┌п╟я─я√ я┬п╩я▐я┘п╦ п╟п╠п╬ п╨п╬п╪п╟п╫п╢п╦.
+> **АРХ╤В - legacy installer contract (2026-12-16).** Python-модул╕ `wsm_install/`, runtime launchers ╕ стар╕ frontend-и вилучен╕. Текст нижче збер╕га╓ ╕сторичн╕ вимоги, але не опису╓ активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не в╕дновлювати стар╕ шляхи або команди.
 
 
-- п║я┌п╟я┌я┐я│: **preview-only; п╤п╬п╢п╣п╫ installer frontend п╫п╣ п╡п╦п╨п╬п╫я┐я■ п╢п╦я│п╨п╬п╡я√ п╨п╬п╪п╟п╫п╢п╦**
-- п п╬п╢: `wsm_install/executor.py`, `wsm_install/cli.py`, `wsm_install/guided.py`, `wsm_install/tui.py`, `wsm_install/agent.py` я┌п╟ Calamares module
-- п╒п╣я│я┌п╦: `tests/test_executor.py`, `tests/test_cli_install.py`, `tests/test_guided.py`, `tests/test_tui.py`, `tests/test_agent.py`
+- Статус: **preview-only; жоден installer frontend не викону╓ дисков╕ команди**
+- Код: `wsm_install/executor.py`, `wsm_install/cli.py`, `wsm_install/guided.py`, `wsm_install/tui.py`, `wsm_install/agent.py` та Calamares module
+- Тести: `tests/test_executor.py`, `tests/test_cli_install.py`, `tests/test_guided.py`, `tests/test_tui.py`, `tests/test_agent.py`
 
-## п÷п╬п╩я√я┌п╦п╨п╟
+## Пол╕тика
 
-CLI, Guided, TUI, Calamares я√ privileged agent п©я─п╟я├я▌я▌я┌я▄ я┐ я─п╣п╤п╦п╪я√ preview-only.
-п▒я┐п╢я▄-я▐п╨п╦п╧ п╥п╟п©п╦я┌ APPLY п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╢п╬ п╡п╦п╨п╩п╦п╨я┐ п╥п╬п╡п╫я√я┬п╫я▄п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡я├я▐:
+CLI, Guided, TUI, Calamares ╕ privileged agent працюють у режим╕ preview-only.
+Будь-який запит APPLY в╕дхиля╓ться до виклику зовн╕шнього виконавця:
 
-- `wsm-install --execute` п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ я┴п╣ п╢п╬ п╬п╠я─п╬п╠п╨п╦ п╥п╡я√я┌я┐ я┌п╟ п╡п╦п╠п╬я─я┐ frontend;
-- Guided я√ TUI п©п╬п╨п╟п╥я┐я▌я┌я▄ п©п╩п╟п╫, п╟п╩п╣ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я▌я┌я▄ install callback;
-- Calamares п╡п╦п╪п╟пЁп╟я■ п╠я┐п╨п╡п╟п╩я▄п╫п╣ `wsmDryRun=True`, п╟ preview п©п╬п╡п╣я─я┌п╟я■ non-success я─п╣п╥я┐п╩я▄я┌п╟я┌, я┴п╬п╠ п╧п╬пЁп╬ п╫п╣ п╪п╬п╤п╫п╟ п╠я┐п╩п╬ я│п©п╩я┐я┌п╟я┌п╦ п╥ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐п╪;
-- privileged agent п╡п╦п╪п╟пЁп╟я■ `--dry-run`; п╠п╣п╥ я├я▄п╬пЁп╬ п©п╬п╡п╣я─я┌п╟я■ `agent.apply-disabled`;
-- executor п╪п╟я■ preview-only API: `dry_run` п©п╬п╡п╦п╫п╣п╫ п╠я┐я┌п╦ я│п╟п╪п╣ `True`, я√п╫п╟п╨я┬п╣ п©п╬п╡п╣я─я┌п╟я■я┌я▄я│я▐ `execute.apply-disabled`.
+- `wsm-install --execute` в╕дхиля╓ться ще до обробки зв╕ту та вибору frontend;
+- Guided ╕ TUI показують план, але не викликають install callback;
+- Calamares вимага╓ буквальне `wsmDryRun=True`, а preview поверта╓ non-success результат, щоб його не можна було сплутати з встановленням;
+- privileged agent вимага╓ `--dry-run`; без цього поверта╓ `agent.apply-disabled`;
+- executor ма╓ preview-only API: `dry_run` повинен бути саме `True`, ╕накше поверта╓ться `execute.apply-disabled`.
 
-## п÷п╣я─п╣п╡я√я─п╨п╦ п©п╩п╟п╫я┐
+## Перев╕рки плану
 
-Executor п©п╣я─п╣п╡я√я─я▐я■:
+Executor перев╕ря╓:
 
-1. whole-device target п╥п╟ allow-listed я└п╬я─п╪п╬я▌ `/dev/...`;
-2. я┴п╬ п╨п╬п╤п╫п╣ я▐п╡п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐ `/dev/...` п╡ argv, п╡п╨п╩я▌я┤п╫п╬ п╥ п╟я─пЁя┐п╪п╣п╫я┌п╟п╪п╦ п╫п╟ п╨я┬я┌п╟п╩я┌ `--device=/dev/sda1`, п╫п╟п╩п╣п╤п╦я┌я▄ я│п╟п╪п╣ target-п╢п╦я│п╨я┐ п╟п╠п╬ п╧п╬пЁп╬ partition;
-3. я┌п╦п©п╦ п╨я─п╬п╨я√п╡, п╫п╣п©п╬я─п╬п╤п╫я√п╧ argv, п╨п╬п╫я┌я─п╬п╩я▄п╫я√ я│п╦п╪п╡п╬п╩п╦, purpose я┌п╟ destructive flag.
+1. whole-device target за allow-listed формою `/dev/...`;
+2. що кожне явне посилання `/dev/...` в argv, включно з аргументами на кшталт `--device=/dev/sda1`, належить саме target-диску або його partition;
+3. типи крок╕в, непорожн╕й argv, контрольн╕ символи, purpose та destructive flag.
 
-Partition naming я─п╬п╥я─я√п╥п╫я▐я■я┌я▄я│я▐ п╢п╩я▐ SATA/SCSI (`/dev/sda1`) я┌п╟ NVMe/MMC (`/dev/nvme0n1p1`). п²п╣п╡я√п╢п©п╬п╡я√п╢п╫я√я│я┌я▄ п╥п╟п╡п╣я─я┬я┐я■я┌я▄я│я▐ `execute.device-mismatch`; preview я√п╫я┬п╬пЁп╬ п╢п╦я│п╨п╟ п╫п╣ я└п╬я─п╪я┐я■я┌я▄я│я▐.
+Partition naming розр╕зня╓ться для SATA/SCSI (`/dev/sda1`) та NVMe/MMC (`/dev/nvme0n1p1`). Нев╕дпов╕дн╕сть завершу╓ться `execute.device-mismatch`; preview ╕ншого диска не форму╓ться.
 
-Allowlist я┐ privileged agent я■ п╩п╦я┬п╣ п╬п╠п╪п╣п╤п╣п╫п╫я▐п╪ п╢п╩я▐ п©п╩п╟п╫я┐, я▐п╨п╦п╧ п©п╬п╨п╟п╥я┐я▌я┌я▄. п▓п╬п╫п╟ **п╫п╣ п╢п╬п╥п╡п╬п╩я▐я■ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦** `partprobe`, `mkfs`, `mount` я┤п╦ я√п╫я┬я√ п╨п╬п╪п╟п╫п╢п╦.
+Allowlist у privileged agent ╓ лише обмеженням для плану, який показують. Вона **не дозволя╓ виконувати** `partprobe`, `mkfs`, `mount` чи ╕нш╕ команди.
 
 ## Recovery
 
-`wsm-install-agent --recover --plan PATH` я┤п╦я┌п╟я■ п╤я┐я─п╫п╟п╩ я√ я└п╬я─п╪я┐я■ п╥п╡я√я┌; п╫п╣ п╥п╪я√п╫я▌я■ п╢п╦я│п╨п╦. `--recover` п╠п╣п╥ `--plan` п╥п╟п╡п╣я─я┬я┐я■я┌я▄я│я▐ п╨п╬п╫я┌я─п╬п╩я▄п╬п╡п╟п╫п╦п╪ exit code 2. п╕п╣ п╡п╟п╤п╩п╦п╡п╬: п╡я√п╢я│я┐я┌п╫я■ п╢п╤п╣я─п╣п╩п╬ recovery п╢п╟п╫п╦я┘ п╫п╣ п©п╬п╡п╦п╫п╫п╬ п©п╬я─п╬п╢п╤я┐п╡п╟я┌п╦ traceback п╟п╠п╬ я└п╟п╩я▄я┬п╦п╡п╦п╧ п╥п╡я√я┌.
+`wsm-install-agent --recover --plan PATH` чита╓ журнал ╕ форму╓ зв╕т; не зм╕ню╓ диски. `--recover` без `--plan` завершу╓ться контрольованим exit code 2. Це важливо: в╕дсутн╓ джерело recovery даних не повинно породжувати traceback або фальшивий зв╕т.
 
-## пёп╪п╬п╡п╦ п©п╬п╡п╣я─п╫п╣п╫п╫я▐ APPLY
+## Умови повернення APPLY
 
-п═п╣п╟п╩я▄п╫п╦п╧ APPLY п╪п╬п╤п╣ п©п╬п╡п╣я─п╫я┐я┌п╦я│я▐ п╩п╦я┬п╣ п╬п╨я─п╣п╪п╦п╪ reviewed change, я▐п╨п╦п╧ п╢п╬п╡п╬п╢п╦я┌я▄:
+Реальний APPLY може повернутися лише окремим reviewed change, який доводить:
 
-- я│я┌п╟п╠я√п╩я▄п╫я┐ identity block device я√ п©п╬п╡я┌п╬я─п╫я┐ п©п╣я─п╣п╡я√я─п╨я┐ п©п╣я─п╣п╢ п╨п╬п╤п╫п╬я▌ destructive boundary;
-- п╫п╣п╥п╪я√п╫п╫п╦п╧ typed plan я√п╥ digest-bound consent;
-- п╥п╡я√я─п╨я┐ п╨п╬п╤п╫п╬пЁп╬ target path п╥ immutable plan;
-- п╬п╠п╪п╣п╤п╣п╫п╦п╧ я┌п╟ п©п╣я─п╣п╡я√я─п╣п╫п╦п╧ п╫п╟п╠я√я─ п╡п╦п╨п╬п╫я┐п╡п╟п╫п╦я┘ я√п╫я│я┌я─я┐п╪п╣п╫я┌я√п╡;
-- п©п╣я─п╣п╡я√я─я▌п╡п╟п╫я√ postconditions я√ п╨п╬п╫я┌я─п╬п╩я▄п╬п╡п╟п╫п╣ п╡я√п╢п╫п╬п╡п╩п╣п╫п╫я▐ п©я√я│п╩я▐ п©п╣я─п╣я─п╦п╡п╟п╫п╫я▐;
-- destructive acceptance я┐ disposable QEMU-п╢п╦я│п╨п╟я┘, п╡п╨п╩я▌я┤п╫п╬ п╥ п©п╣я─п╣я─п╦п╡п╟п╫п╫я▐п╪ п╫п╟ п╨п╬п╤п╫я√п╧ destructive boundary.
+- стаб╕льну identity block device ╕ повторну перев╕рку перед кожною destructive boundary;
+- незм╕нний typed plan ╕з digest-bound consent;
+- зв╕рку кожного target path з immutable plan;
+- обмежений та перев╕рений наб╕р виконуваних ╕нструмент╕в;
+- перев╕рюван╕ postconditions ╕ контрольоване в╕дновлення п╕сля переривання;
+- destructive acceptance у disposable QEMU-дисках, включно з перериванням на кожн╕й destructive boundary.
 
-п╕п╣п╧ PR п╫п╣ п╡п╦п╨п╬п╫я┐я■ п╤п╬п╢п╫п╦я┘ п╬п©п╣я─п╟я├я√п╧ я└п╬я─п╪п╟я┌я┐п╡п╟п╫п╫я▐, п╪п╬п╫я┌я┐п╡п╟п╫п╫я▐, bootloader install п╟п╠п╬ п╥п╟п©п╦я│я┐ п╫п╟ я─п╣п╟п╩я▄п╫я√ п╢п╦я│п╨п╦.
+Цей PR не викону╓ жодних операц╕й форматування, монтування, bootloader install або запису на реальн╕ диски.

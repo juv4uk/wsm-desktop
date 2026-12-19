@@ -2,7 +2,7 @@
 unit latunka;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 interface
 
@@ -31,39 +31,39 @@ type
 const
   HexDigits: ShortString = '0123456789ABCDEF';
   Maps: array[0..32] of TMapEntry = (
-    (CodePoint: $0430; Token: 'a'),    { Ð° }
-    (CodePoint: $0431; Token: 'b'),    { Ð± }
-    (CodePoint: $0432; Token: 'v'),    { Ð² }
-    (CodePoint: $0433; Token: 'g'),    { Ð³ }
-    (CodePoint: $0491; Token: 'gg'),   { Ò‘ }
-    (CodePoint: $0434; Token: 'd'),    { Ð´ }
-    (CodePoint: $0435; Token: 'e'),    { Ðµ }
-    (CodePoint: $0454; Token: 'je'),   { Ñ” }
-    (CodePoint: $0436; Token: 'zh'),   { Ð¶ }
-    (CodePoint: $0437; Token: 'z'),    { Ð· }
-    (CodePoint: $0438; Token: 'u'),    { Ð¸ }
-    (CodePoint: $0456; Token: 'i'),    { Ñ– }
-    (CodePoint: $0457; Token: 'ji'),   { Ñ— }
-    (CodePoint: $0439; Token: 'j'),    { Ð¹ }
-    (CodePoint: $043A; Token: 'k'),    { Ðº }
-    (CodePoint: $043B; Token: 'l'),    { Ð» }
-    (CodePoint: $043C; Token: 'm'),    { Ð¼ }
-    (CodePoint: $043D; Token: 'n'),    { Ð½ }
-    (CodePoint: $043E; Token: 'o'),    { Ð¾ }
-    (CodePoint: $043F; Token: 'p'),    { Ð¿ }
-    (CodePoint: $0440; Token: 'r'),    { Ñ€ }
-    (CodePoint: $0441; Token: 's'),    { Ñ }
-    (CodePoint: $0442; Token: 't'),    { Ñ‚ }
-    (CodePoint: $0443; Token: 'y'),    { Ñƒ }
-    (CodePoint: $0444; Token: 'f'),    { Ñ„ }
-    (CodePoint: $0445; Token: 'x'),    { Ñ… }
-    (CodePoint: $0446; Token: 'c'),    { Ñ† }
-    (CodePoint: $0447; Token: 'ch'),   { Ñ‡ }
-    (CodePoint: $0448; Token: 'sh'),   { Ñˆ }
-    (CodePoint: $0449; Token: 'shch'), { Ñ‰ }
-    (CodePoint: $044C; Token: ''''),   { ÑŒ }
-    (CodePoint: $044E; Token: 'jy'),   { ÑŽ }
-    (CodePoint: $044F; Token: 'ja')    { Ñ }
+    (CodePoint: $0430; Token: 'a'),    { Á }
+    (CodePoint: $0431; Token: 'b'),    { Â }
+    (CodePoint: $0432; Token: 'v'),    { × }
+    (CodePoint: $0433; Token: 'g'),    { Ç }
+    (CodePoint: $0491; Token: 'gg'),   { ­ }
+    (CodePoint: $0434; Token: 'd'),    { Ä }
+    (CodePoint: $0435; Token: 'e'),    { Å }
+    (CodePoint: $0454; Token: 'je'),   { ¤ }
+    (CodePoint: $0436; Token: 'zh'),   { Ö }
+    (CodePoint: $0437; Token: 'z'),    { Ú }
+    (CodePoint: $0438; Token: 'u'),    { É }
+    (CodePoint: $0456; Token: 'i'),    { ¦ }
+    (CodePoint: $0457; Token: 'ji'),   { § }
+    (CodePoint: $0439; Token: 'j'),    { Ê }
+    (CodePoint: $043A; Token: 'k'),    { Ë }
+    (CodePoint: $043B; Token: 'l'),    { Ì }
+    (CodePoint: $043C; Token: 'm'),    { Í }
+    (CodePoint: $043D; Token: 'n'),    { Î }
+    (CodePoint: $043E; Token: 'o'),    { Ï }
+    (CodePoint: $043F; Token: 'p'),    { Ð }
+    (CodePoint: $0440; Token: 'r'),    { Ò }
+    (CodePoint: $0441; Token: 's'),    { Ó }
+    (CodePoint: $0442; Token: 't'),    { Ô }
+    (CodePoint: $0443; Token: 'y'),    { Õ }
+    (CodePoint: $0444; Token: 'f'),    { Æ }
+    (CodePoint: $0445; Token: 'x'),    { È }
+    (CodePoint: $0446; Token: 'c'),    { Ã }
+    (CodePoint: $0447; Token: 'ch'),   { Þ }
+    (CodePoint: $0448; Token: 'sh'),   { Û }
+    (CodePoint: $0449; Token: 'shch'), { Ý }
+    (CodePoint: $044C; Token: ''''),   { Ø }
+    (CodePoint: $044E; Token: 'jy'),   { À }
+    (CodePoint: $044F; Token: 'ja')    { Ñ }
   );
 
   ApostrophePrefixes: array[0..18] of ShortString = (
@@ -231,7 +231,7 @@ begin
     if Maps[I].CodePoint = LowerCP then
     begin
       Token := Maps[I].Token;
-      { ÐÐ¿Ð¾ÑÑ‚Ñ€Ð¾Ñ„ ÑÐº Ð·Ð½Ð°Ðº Ð¼'ÑÐºÐ¾ÑÑ‚Ñ– Ð½Ðµ Ð¼Ð°Ñ” Ñ€ÐµÐ³Ñ–ÑÑ‚Ñ€Ñƒ. }
+      { áÐÏÓÔÒÏÆ ÑË ÚÎÁË Í'ÑËÏÓÔ¦ ÎÅ ÍÁ¤ ÒÅÇ¦ÓÔÒÕ. }
       if IsUpper and (Length(Token) > 0) and (Token[1] <> '''') then
         Token[1] := Chr(Ord(Token[1]) - 32);
       Result := True;
