@@ -24,35 +24,3 @@ runs:
         echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"
         echo "$FPC_PREFIX/bin" >> "$GITHUB_PATH"
         test "$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$FPC_PREFIX/bin/fpc" -iV)" = "3.3.1"
-    - name: Увімкнути KOI8-U на раннері
-      shell: bash
-      run: |
-        set -euo pipefail
-        # KOI8-U — 8-бітне кодування: молодші 128 кодів ті самі, що в ASCII,
-        # старші — українські літери. Проблема не в FPC (він передає байти
-        # джерела наскрізь), а в тому, що інструменти раннера вважають усе,
-        # що не UTF-8, невалідним текстом.
-        #
-        # Локаль ставимо й перевіряємо, але НЕ експортуємо в усе завдання:
-        # глобальний LC_ALL=uk_UA.KOI8-U ламає перевірки, які самі
-        # перекодовують вивід через iconv (подвійне перекодування). Хто хоче
-        # рідну локаль — бере її з KOI8U_LOCALE у своєму кроці.
-        sudo apt-get install -y -qq --no-install-recommends locales
-        if sudo locale-gen uk_UA.KOI8-U; then
-          echo "KOI8U_LOCALE=uk_UA.KOI8-U" >> "$GITHUB_ENV"
-          echo "KOI8-U локаль згенерована: uk_UA.KOI8-U"
-        else
-          echo "::warning::локаль uk_UA.KOI8-U не згенерувалась — лишаємось на C.UTF-8, межі кодувань читаються через iconv"
-        fi
-    - name: Перевірити, що KOI8-U справді розпізнається
-      shell: bash
-      run: |
-        set -euo pipefail
-        if [ "${KOI8U_LOCALE:-}" = "" ]; then
-          echo "KOI8-U локаль недоступна — перевірку пропущено"
-          exit 0
-        fi
-        printf '%s\n' 'перевірка KOI8-U' | iconv -f UTF-8 -t KOI8-U > "$RUNNER_TEMP/koi8u.txt"
-        # Файл у KOI8-U мусить читатися як текст без iconv — у цьому кроці.
-        LC_ALL="$KOI8U_LOCALE" LANG="$KOI8U_LOCALE" PYTHONUTF8=0 PYTHONCOERCECLOCALE=0 \
-          python3 -c "import locale,sys; enc=locale.getpreferredencoding(False).upper().replace('-',''); text=open(sys.argv[1]).read().strip(); print('preferred encoding:', enc); print('прочитано:', text); sys.exit(0 if (enc=='KOI8U' and 'перевірка' in text) else 1)" "$RUNNER_TEMP/koi8u.txt"
