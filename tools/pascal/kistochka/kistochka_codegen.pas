@@ -117,7 +117,10 @@ uses
   kistochka_lexer;
 
 const
-  LinuxHeaderSize = 120;
+  { Заголовок ELF плюс два описи сегментів: 64 + 2 × 56 = 176. Два
+    сегменти потрібні, щоб код лишався R|X, а .bss був окремим R|W —
+    один спільний сегмент змусив би зробити весь образ R|W|X. }
+  LinuxHeaderSize = 176;
   UefiHeaderSize = $200;
   LoadAddress = QWord($400000);
   MaxCaseLabels = 256;
@@ -128,6 +131,14 @@ const
   MaxUserTypes = 256;
   MaxSigs = 64;
   MaxAggregate = 4194304;
+  { Межа статичного масиву — окремо від MaxAggregate. Глобальні змінні в
+    Linux лежать у .bss образу, а не в рамці, тож 4 МБ тут не про стек:
+    стеля .bss — це те, що влазить у власне зображення на диску (нульові
+    сторінки ядро не зберігає). 64 МБ із запасом покривають пул арен
+    драйвера (16 × 3 145 728 = 50 331 648 байтів). }
+  MaxStaticAggregate = 67108864;
+  { Межа всіх глобальних змінних програми разом — те саме .bss. }
+  MaxGlobals = 67108864;
   MaxFrame = 4194304;
   MaxPoolBytes = 65536;
   MaxPoolFixups = 1024;
@@ -284,6 +295,10 @@ var
   CompilingModule: LongInt;
   Buffer: ^TImage;
   Size: LongInt;
+  { Зсув у буфері, де стоїть 8-байтова адреса кінця .bss (mov r15, imm64).
+    Адреса відома лише після заголовка, тож поле дописується в кінці.
+    -1 — полів немає (ціль UEFI або глобальних змінних не було). }
+  GlobalBaseFix: LongInt;
   Failure: TCodeError;
   FailureOffset: LongInt;
   { Останній запис у пам'ять: де він скінчився в буфері і що саме записано.
@@ -402,6 +417,16 @@ begin
     Emit(Byte((Value shr (8 * I)) and $FF));
 end;
 
+{ Межа всіх глобальних змінних залежить від цілі: у Linux вони лежать у
+  .bss образу, в UEFI — на стеку прошивки, де стеля — MaxFrame. }
+function GlobalLimit: LongInt;
+begin
+  if Target = ctUefi then
+    GlobalLimit := MaxFrame
+  else
+    GlobalLimit := MaxGlobals;
+end;
+
 procedure Patch(Position: LongInt; Value: LongInt);
 var
   I: LongInt;
@@ -412,6 +437,17 @@ begin
   Bits := LongWord(Value);
   for I := 0 to 3 do
     Buffer^[Position + I] := Byte((Bits shr (8 * I)) and $FF);
+end;
+
+{ Те саме для 64-бітової адреси: mov r15, imm64 несе повну адресу .bss. }
+procedure Patch64(Position: LongInt; Value: QWord);
+var
+  I: LongInt;
+begin
+  if Failure <> ceNone then
+    Exit;
+  for I := 0 to 7 do
+    Buffer^[Position + I] := Byte((Value shr (8 * I)) and $FF);
 end;
 
 { rel32 до підпрограми: відома — одразу, forward — з виправленням згодом. }
@@ -2001,7 +2037,7 @@ begin
       Exit;
     Total := (Int64(Descs[IndexDesc].Hi) - Descs[IndexDesc].Lo + 1) *
       Descs[Elem].Size;
-    if Total > MaxAggregate then
+    if Total > MaxStaticAggregate then
     begin
       Fail(ceTooLarge, Node);
       Exit;
@@ -2060,7 +2096,7 @@ begin
   for I := Dims - 1 downto 0 do
   begin
     Total := (Bounds[2 * I + 1] - Bounds[2 * I] + 1) * Descs[Elem].Size;
-    if Total > MaxAggregate then
+    if Total > MaxStaticAggregate then
     begin
       Fail(ceTooLarge, Node);
       Exit;
@@ -6346,7 +6382,7 @@ begin
       else
       begin
         Inc(GlobalSlots, Slots);
-        if GlobalSlots * 8 > MaxFrame then
+        if GlobalSlots * 8 > GlobalLimit then
           Fail(ceTooLarge, Child);
         Symbol.Place := plGlobal;
         Symbol.Displacement := -8 * GlobalSlots;
@@ -6498,7 +6534,7 @@ begin
   end;
   Slots := (Descs[D].Size + 7) div 8;
   Inc(GlobalSlots, Slots);
-  if GlobalSlots * 8 > MaxFrame then
+  if GlobalSlots * 8 > GlobalLimit then
   begin
     Fail(ceTooLarge, Name);
     Exit;
@@ -6556,7 +6592,7 @@ begin
   end;
   Slots := (Descs[D].Size + 7) div 8;
   Inc(GlobalSlots, Slots);
-  if GlobalSlots * 8 > MaxFrame then
+  if GlobalSlots * 8 > GlobalLimit then
   begin
     Fail(ceTooLarge, Name);
     Exit;
@@ -7208,7 +7244,7 @@ end;
 
 procedure WriteHeader;
 var
-  Total: LongInt;
+  Total, Bss, BssStart: LongInt;
 begin
   if Target = ctUefi then
   begin
@@ -7216,6 +7252,11 @@ begin
     Exit;
   end;
   Total := Size;
+  { .bss: глобальні змінні за кінцем образу, з вирівнюванням на сторінку.
+    У файлі їх немає — окремий сегмент має p_filesz = 0, а p_memsz = Bss;
+    ядро віддає ці сторінки нулями. }
+  Bss := 8 * GlobalSlots;
+  BssStart := (Total + $FFF) and not $FFF;
   Size := 0;
   Emit($7F); Emit(Ord('E')); Emit(Ord('L')); Emit(Ord('F'));
   Emit3(2, 1, 1);                { 64 біти, little-endian, версія 1 }
@@ -7230,17 +7271,31 @@ begin
   EmitNumber(0, 4);
   EmitNumber(64, 2);
   EmitNumber(56, 2);
-  EmitNumber(1, 2);
+  EmitNumber(2, 2);              { два описи сегментів }
   EmitNumber(0, 6);
+  { Сегмент 0: образ — заголовок і код. Лише читати й виконувати. }
   EmitNumber(1, 4);              { PT_LOAD }
-  EmitNumber(5, 4);              { читати й виконувати }
+  EmitNumber(5, 4);              { PF_R | PF_X }
   EmitNumber(0, 8);
   EmitNumber(LoadAddress, 8);
   EmitNumber(LoadAddress, 8);
   EmitNumber(QWord(Total), 8);
   EmitNumber(QWord(Total), 8);
   EmitNumber($1000, 8);
+  { Сегмент 1: .bss — глобальні змінні. Лише читати й писати, у файлі
+    нуль байтів, у пам'яті — Bss. Так код не стає записуваним (W^X). }
+  EmitNumber(1, 4);              { PT_LOAD }
+  EmitNumber(6, 4);              { PF_R | PF_W }
+  EmitNumber(QWord(BssStart), 8);
+  EmitNumber(QWord(LoadAddress + BssStart), 8);
+  EmitNumber(QWord(LoadAddress + BssStart), 8);
+  EmitNumber(0, 8);              { p_filesz: у файлі .bss немає }
+  EmitNumber(QWord(Bss), 8);
+  EmitNumber($1000, 8);
   Size := Total;
+  { Адреса кінця .bss у mov r15, imm64 — тепер, коли розмір образу відомий. }
+  if GlobalBaseFix >= 0 then
+    Patch64(GlobalBaseFix, QWord(LoadAddress + BssStart + QWord(Bss)));
 end;
 
 function NextUsedUnit(Source: PChar; SourceLength: LongInt;
@@ -7483,6 +7538,7 @@ begin
   CompilingModule := 0;
   GlobalCount := 0;
   GlobalSlots := 0;
+  GlobalBaseFix := -1;
   RoutineCount := 0;
   SigCount := 0;
   ViaActive := False;
@@ -7538,10 +7594,24 @@ begin
       Emit2($57, $56);           { push rdi; push rsi }
       Emit2($41, $57);           { push r15 }
     end;
-    Emit3($49, $89, $E7);        { mov r15, rsp }
-    Emit3($48, $81, $EC);        { sub rsp, imm32 }
-    EmitNumber(16 * ((8 * GlobalSlots + 15) div 16), 4);
-    EmitZeroSlots(plGlobal, GlobalSlots);
+    if Target = ctUefi then
+    begin
+      Emit3($49, $89, $E7);      { mov r15, rsp }
+      Emit3($48, $81, $EC);      { sub rsp, imm32 }
+      EmitNumber(16 * ((8 * GlobalSlots + 15) div 16), 4);
+      EmitZeroSlots(plGlobal, GlobalSlots);
+    end
+    else
+    begin
+      { Linux: глобальні змінні живуть у .bss за кінцем образу. r15
+        указує на кінець .bss, тож зсуви лишаються від'ємними, як і в
+        рамці. Саму адресу знаємо лише після того, як складено весь код,
+        тому тут лишається поле під неї (GlobalBaseFix). Нулити .bss не
+        треба: ядро віддає ці сторінки нулями. }
+      Emit2($49, $BF);           { mov r15, imm64 }
+      GlobalBaseFix := Size;
+      EmitNumber(0, 8);
+    end;
     for M := 0 to InitCount - 1 do
       JumpBack($E8, 0, InitThunk[M]);    { call ініціалізатора }
     Statement(Main);
