@@ -70,12 +70,15 @@ make -C tools/pascal kistochka-selfbuild-report
 Ратчет — `tools/pascal/kistochka/tests/selfbuild-baseline.txt`; числа можуть
 лише зростати, зменшення валить `kistochka-selftest`.
 
-Замір на 2026-12-19: `driver=0`, `parse 15/16`, `codegen 7/16`.
-Усі юніти замикання проходять; стіна одна — `kistochka.lpr`,
-`ceUnsupported`, байт 2648: `InputFile: File` і файловий RTL
-(`Assign`/`Reset`/`BlockRead`). Заміна на три системні виклики
-(`open`/`read`/`close`) у стилі `ChmodSyscall` знімає її, не чіпаючи
-кодогенератор.
+Замір на 2026-12-19 після #2733: `driver=0`, `parse 15/16`, `codegen 7/16`.
+Усі юніти замикання проходять. Файлова стіна (`InputFile: File`,
+`Assign`/`Reset`/`BlockRead`) уже усунута: драйвер читає й записує файли
+прямими системними викликами `open`/`read`/`write`/`close`.
+
+Наступна стіна — `kistochka.lpr(134,16)`, `ceUnknownName`, байт 5124:
+виклик `Write('akProgram')` у `WriteNodeKind`. Перший блокер після файлового
+RTL — вбудований `Write`, якого ще немає в кодогенераторі. Після його
+підтримки наступний прогін покаже, чи є окрема перепона з enum-значеннями.
 
 ## Записи
 

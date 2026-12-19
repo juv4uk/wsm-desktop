@@ -643,8 +643,9 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 # Відстань до самозбірки: скільком ВЛАСНИМ модулям Кісточка дає AST і образ.
 # Міра простоти, а не швидкості: числа в tests/selfbuild-baseline.txt лише
 # зростають, зменшення блокує kistochka-selftest.
-kistochka-selfbuild-report: kistochka/kistochka_kernel_report.pas
+kistochka-selfbuild-report: kistochka/kistochka.lpr kistochka/kistochka_kernel_report.pas
 	mkdir -p ../../build/fpc/kistochka-test
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
 	sh kistochka/tests/selfbuild_report.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
 
