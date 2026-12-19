@@ -15,7 +15,7 @@ MATRIX = ROOT / "docs" / "hardware" / "H170-FIRMWARE-MATRIX.md"
 
 class H170LinuxLibreOverlayTests(unittest.TestCase):
     def test_patch_hunk_line_counts_match_the_unified_diff(self) -> None:
-        patch = PATCH.read_text(encoding="utf-8").splitlines()
+        patch = PATCH.read_bytes().decode("utf-8", "replace").splitlines()
         hunk_re = re.compile(r"^@@ -(?:[0-9]+)(?:,([0-9]+))? \+(?:[0-9]+)(?:,([0-9]+))? @@")
         hunks = [index for index, line in enumerate(patch) if hunk_re.match(line)]
         self.assertTrue(hunks, "the upstream patch must contain unified-diff hunks")
@@ -45,7 +45,7 @@ class H170LinuxLibreOverlayTests(unittest.TestCase):
             self.assertEqual(new_count, expected_new, f"new hunk count mismatch at line {start + 1}")
 
     def test_patch_is_the_upstream_gp107_atomic_modesetting_fix(self) -> None:
-        patch = PATCH.read_text(encoding="utf-8")
+        patch = PATCH.read_bytes().decode("utf-8", "replace")
         self.assertIn(
             "From ed7fb901fce31588bd12ab95adc36ebcb51bc8ea ",
             patch,
@@ -57,7 +57,7 @@ class H170LinuxLibreOverlayTests(unittest.TestCase):
         self.assertIn("drm_drv_uses_atomic_modeset(dev)", patch)
 
     def test_package_inherits_upstream_recipe_and_appends_existing_patches(self) -> None:
-        scheme = SCHEME.read_text(encoding="utf-8")
+        scheme = SCHEME.read_bytes().decode("utf-8", "replace")
         self.assertIn("(inherit linux-libre)", scheme)
         self.assertIn("(inherit (package-source linux-libre))", scheme)
         self.assertIn("(origin-patches (package-source linux-libre))", scheme)
@@ -67,7 +67,7 @@ class H170LinuxLibreOverlayTests(unittest.TestCase):
         self.assertIn('(name "linux-libre-h170")', scheme)
 
     def test_overlay_does_not_add_proprietary_driver_or_firmware_packages(self) -> None:
-        scheme = SCHEME.read_text(encoding="utf-8")
+        scheme = SCHEME.read_bytes().decode("utf-8", "replace")
         code = "\n".join(line.split(";;", 1)[0] for line in scheme.splitlines()).lower()
         self.assertNotIn("nonguix", code)
         self.assertNotIn("nvidia-firmware", code)
@@ -85,21 +85,21 @@ class H170LinuxLibreOverlayTests(unittest.TestCase):
         self.assertNotIn("guix time-machine", active_fpc)
 
     def test_documentation_keeps_runtime_and_compute_claims_unproven(self) -> None:
-        text = MATRIX.read_text(encoding="utf-8").lower()
+        text = MATRIX.read_bytes().decode("utf-8", "replace").lower()
         self.assertIn("linux-libre-h170", text)
         self.assertIn("не доводить", text)
         self.assertIn("fecs", text)
 
     def test_the_package_describes_itself_rather_than_inheriting_upstream_text(self) -> None:
         """`guix show linux-libre-h170` must not read as plain upstream linux-libre."""
-        scheme = SCHEME.read_text(encoding="utf-8")
+        scheme = SCHEME.read_bytes().decode("utf-8", "replace")
         self.assertIn("(synopsis ", scheme)
         self.assertIn("(description", scheme)
         self.assertIn("H170 candidate", scheme)
         self.assertIn("ed7fb901fce3", scheme)
 
     def test_the_description_does_not_claim_what_the_patch_cannot_do(self) -> None:
-        scheme = SCHEME.read_text(encoding="utf-8")
+        scheme = SCHEME.read_bytes().decode("utf-8", "replace")
         # The description is wrapped across lines in the source, so compare it as
         # text rather than as lines.
         flat = " ".join(scheme.split())

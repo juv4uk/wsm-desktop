@@ -1,25 +1,25 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Розбір виводу FPC: рядок компілятора -> координати й текст.
+{ ���¦� ������ FPC: ����� ���Ц������ -> ���������� � �����.
 
-  Ланка, якої бракувало: проєкція wsm_pascal_ua вміє перекласти
-  українське джерело в FPC-код і має PositionMap для зворотного
-  відображення, але ніщо не читало вивід fpc, щоб це відображення
-  застосувати.
+  �����, ��ϧ ���������: ��Ϥ�æ� wsm_pascal_ua �ͦ� ����������
+  ���������� ������� � FPC-��� � ��� PositionMap ��� ����������
+  צ����������, ��� Φ�� �� ������ ��צ� fpc, ��� �� צ����������
+  �����������.
 
-  Цей модуль не чіпає GUI й не викликає компілятор: він лише читає
-  рядки, які той уже надрукував.
+  ��� ������ �� ަ��� GUI � �� �������� ���Ц�����: צ� ���� �����
+  �����, �˦ ��� ��� ����������.
 
-  Формати, які розуміємо:
-    path(line,col) Error: текст
-    path(line,col) Fatal: текст
-    path(line) Warning: текст
-    Fatal: текст                     (без позиції)
-  Шлях може бути кириличним — працюємо з байтами, не з літерами. }
+  �������, �˦ ����ͦ���:
+    path(line,col) Error: �����
+    path(line,col) Fatal: �����
+    path(line) Warning: �����
+    Fatal: �����                     (��� ����æ�)
+  ���� ���� ���� ���������� - �������� � �������, �� � ̦������. }
 
 unit wsm_fpc_diagnostics;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 interface
 
@@ -31,21 +31,21 @@ type
 
   TFpcDiag = record
     FileName: RawByteString;
-    Line: LongInt;      { 0 — позиції немає }
-    Column: LongInt;    { 0 — колонки немає }
+    Line: LongInt;      { 0 - ����æ� ����� }
+    Column: LongInt;    { 0 - ������� ����� }
     Kind: TDiagKind;
     Message: RawByteString;
   end;
 
-{ Розбирає один рядок виводу. False — рядок не є діагностикою
-  (наприклад, «Free Pascal Compiler version ...» або порожній). }
+{ �������� ���� ����� ������. False - ����� �� � Ħ����������
+  (���������, ~Free Pascal Compiler version ...~ ��� �����Φ�). }
 function ParseFpcLine(const S: RawByteString; out D: TFpcDiag): Boolean;
 
 function KindName(K: TDiagKind): RawByteString;
 
-{ Байтовий зсув (1-based) у джерелі -> рядок і стовпець (1-based).
-  Потрібно, щоб після зворотного відображення позиції показати
-  людині координати ЇЇ файлу, а не згенерованого. }
+{ �������� ���� (1-based) � �����̦ -> ����� � �������� (1-based).
+  ���Ҧ���, ��� Ц��� ���������� צ���������� ����æ� ��������
+  ����Φ ���������� �� �����, � �� �������������. }
 procedure OffsetToLineColumn(const Source: RawByteString;
   Offset: SizeInt; out Line, Column: LongInt);
 
@@ -111,7 +111,7 @@ begin
   Kinds[3] := 'Note: ';
   Kinds[4] := 'Hint: ';
 
-  { Випадок без позиції: рядок починається з виду діагностики. }
+  { ������� ��� ����æ�: ����� ����������� � ���� Ħ���������. }
   for K := 0 to 4 do
     if StartsWithWord(S, Kinds[K], 1) then
     begin
@@ -126,12 +126,12 @@ begin
       Exit(True);
     end;
 
-  { Випадок з позицією: шукаємо «(число» після імені файлу. }
+  { ������� � ����æ��: ������� ~(�����~ Ц��� ���Φ �����. }
   P := Pos('(', S);
   if P < 2 then Exit;
   D.FileName := Copy(S, 1, P - 1);
 
-  { після «(» має йти число }
+  { Ц��� ~(~ ��� ��� ����� }
   Q := P + 1;
   Num := '';
   while (Q <= Length(S)) and (S[Q] in ['0'..'9']) do
@@ -173,7 +173,7 @@ begin
       Exit(True);
     end;
 
-  { Позиція є, виду немає — усе одно корисно. }
+  { ����æ� �, ���� ����� - ��� ���� �������. }
   D.Message := Copy(S, Q, MaxInt);
   Result := True;
 end;

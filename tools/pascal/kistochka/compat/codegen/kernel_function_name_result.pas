@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п▓п╩п╟я│п╫п╣ я√п╪'я▐ я└я┐п╫п╨я├я√я≈ п╡ я┌я√п╩я√ Б─■ я┌п╣ я│п╟п╪п╣, я┴п╬ Result, я√ я┤п╦я┌п╟я┌п╦ п╧п╬пЁп╬ п╪п╬п╤п╫п╟.
+  Власне ╕м'я функц╕╖ в т╕л╕ - те саме, що Result, ╕ читати його можна.
 
-  п╕п╣ п╠я┐п╨п╡п╟п╩я▄п╫п╦п╧ п╨п╬п╢ kistochka_codegen.pas:721 Б─■
+  Це буквальний код kistochka_codegen.pas:721 -
   `NewDesc := DescCount; Inc(DescCount); Descs[NewDesc] := Descs[0];`.
-  FPC п©я─п╦п╧п╪п╟я■ я┤п╦я┌п╟п╫п╫я▐ я√п╪п╣п╫я√ я└я┐п╫п╨я├я√я≈ я▐п╨ п╡п╦я─п╟п╥я┐. п я√я│я┌п╬я┤п╨п╟ я─п╟п╫я√я┬п╣
-  п╡я√п╢п╪п╬п╡п╩я▐п╩п╟ ceTypeMismatch п╫п╟ я√п╫п╢п╣п╨я│я√: FindSymbol п╥п╫п╟п╡ п╩п╦я┬п╣ `Result`,
-  п╟ я√п╪'я▐ я└я┐п╫п╨я├я√я≈ я─п╬п╥п©я√п╥п╫п╟п╡п╟п╩п╬я│я▄ я┌я√п╩я▄п╨п╦ п╩я√п╡п╬я─я┐я┤ п╡я√п╢ `:=`.
+  FPC прийма╓ читання ╕мен╕ функц╕╖ як виразу. К╕сточка ран╕ше
+  в╕дмовляла ceTypeMismatch на ╕ндекс╕: FindSymbol знав лише `Result`,
+  а ╕м'я функц╕╖ розп╕знавалось т╕льки л╕воруч в╕д `:=`.
 }
 {$mode objfpc}{$H-}{$J-}
 program kernel_function_name_result;
@@ -15,21 +15,21 @@ var
   Descs: array[0..7] of LongInt;
   Sum: LongInt;
 
-{ п├п╪'я▐ я▐п╨ я√п╫п╢п╣п╨я│ п╪п╟я│п╦п╡я┐ Б─■ п╡п╦п©п╟п╢п╬п╨ я√п╥ п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─п╟. }
+{ ╤м'я як ╕ндекс масиву - випадок ╕з кодогенератора. }
 function NewDesc(Value: LongInt): LongInt;
 begin
   NewDesc := Value;
   Descs[NewDesc] := Descs[0];
 end;
 
-{ п├п╪'я▐ я▐п╨ п╬п©п╣я─п╟п╫п╢ п╟я─п╦я└п╪п╣я┌п╦п╨п╦. }
+{ ╤м'я як операнд арифметики. }
 function Twice(Value: LongInt): LongInt;
 begin
   Twice := Value;
   Twice := Twice + Twice;
 end;
 
-{ п├п╪'я▐ п╡ п©п╬я─я√п╡п╫я▐п╫п╫я√. }
+{ ╤м'я в пор╕внянн╕. }
 function Bump(Value: LongInt): LongInt;
 begin
   Bump := Value;
@@ -41,17 +41,17 @@ begin
   Sum := 0;
   Descs[0] := 7;
 
-  { Descs[3] := Descs[0] я┤п╣я─п╣п╥ п╡п╩п╟я│п╫п╣ я√п╪'я▐ я▐п╨ я√п╫п╢п╣п╨я│. }
+  { Descs[3] := Descs[0] через власне ╕м'я як ╕ндекс. }
   if NewDesc(3) = 3 then
     Sum := Sum + 1;
   if Descs[3] = 7 then
     Sum := Sum + 2;
 
-  { Twice := Twice + Twice п╫п╟п╢ я─п╣п╥я┐п╩я▄я┌п╟я┌п╬п╪ 5 п╢п╟я■ 10. }
+  { Twice := Twice + Twice над результатом 5 да╓ 10. }
   if Twice(5) = 10 then
     Sum := Sum + 4;
 
-  { Bump я┤п╦я┌п╟я■ я│п╡п╬я■ я√п╪'я▐ п╡ я┐п╪п╬п╡я√: 4 > 3, п╬я┌п╤п╣ 5; п╟ 2 > 3 я┘п╦п╠п╫п╣, п╬я┌п╤п╣ 2. }
+  { Bump чита╓ сво╓ ╕м'я в умов╕: 4 > 3, отже 5; а 2 > 3 хибне, отже 2. }
   if Bump(4) = 5 then
     Sum := Sum + 8;
   if Bump(2) = 2 then

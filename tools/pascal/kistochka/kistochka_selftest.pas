@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Поведінковий корпус першої Кісточки: прийняті й відхилені програми. }
+{ ����Ħ������ ������ ����ϧ �������: ������Ԧ � צ�����Φ ��������. }
 
 program kistochka_selftest;
 
@@ -193,7 +193,7 @@ const
     'program Bad; var Count: LongInt = ; begin end.';
 
   GoodCodepage: PChar =
-    '{$codepage UTF8} program Utf8; { український коментар } begin end.';
+    ' program Utf8; { ����������� �������� } begin end.';
 
   BadCodepage: PChar =
     '{$codepage UTF16} program Bad; begin end.';

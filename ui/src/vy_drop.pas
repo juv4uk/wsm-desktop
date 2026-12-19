@@ -1,22 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Що можна кинути на що.
+{ �� ����� ������ �� ��.
 
-  Пряма маніпуляція без прихованої магії: якщо кидок неможливий —
-  інтерфейс не дає його зробити взагалі, а не повідомляє про помилку
-  після. Тому рішення ухвалюється ДО дії, чистою функцією над двома
-  видами обʼєктів.
+  ����� ��Φ����æ� ��� ��������ϧ ��Ǧ�: ���� ����� ���������� -
+  ��������� �� ��� ���� ������� �����̦, � �� ��צ����Ѥ ��� �������
+  Ц���. ���� Ҧ����� ����������� �� Ħ�, ������ ����æ�� ��� �����
+  ������ ��~��Ԧ�.
 
-  Три відповіді, не дві:
-    dvAllow         — можна, без питань;
-    dvNeedsConfirm  — можна, але з явним підтвердженням (руйнівне);
-    dvDeny          — не можна, і крапка.
+  ��� צ���צĦ, �� �צ:
+    dvAllow         - �����, ��� ������;
+    dvNeedsConfirm  - �����, ��� � ����� Ц������������ (���Φ���);
+    dvDeny          - �� �����, � ������.
 
-  Двох відповідей мало: «видалити пакет» і «встановити пакет» — обидва
-  дозволені, але одне з них незворотне. }
+  ���� צ���צ��� ����: ~�������� �����~ � ~���������� �����~ - ������
+  �������Φ, ��� ���� � ��� ����������. }
 
 unit vy_drop;
 
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode objfpc}{$H+}
 
 interface
 
@@ -26,46 +26,46 @@ type
 
   TDropVerdict = (dvAllow, dvNeedsConfirm, dvDeny);
 
-{ Рішення про кидок. Ніколи не кидає винятків і не має стану. }
+{ ������ ��� �����. ����� �� ����� �����˦� � �� ��� �����. }
 function DropVerdict(Source, Target: TObjectKind): TDropVerdict;
 
-{ Коротке пояснення зрозумілою мовою — для підказки під курсором. }
+{ ������� ��������� �����ͦ��� ����� - ��� Ц������ Ц� ��������. }
 function DropReason(Source, Target: TObjectKind): string;
 
-{ Рішення з урахуванням обставин: ідея з Lisa — ціль підсвічується лише
-  тоді, коли кидок справді можливий, а не лише коли він можливий за видами.
-  Перевірки йдуть від найважливішої: спершу «чому ні», і лише тоді вид. }
+{ ������ � ����������� ��������: ���� � Lisa - æ�� Ц��צ�դ���� ����
+  ��Ħ, ���� ����� �����Ħ ��������, � �� ���� ���� צ� �������� �� ������.
+  ����צ��� ����� צ� ��������צ�ϧ: ������ ~���� Φ~, � ���� ��Ħ ���. }
 type
   TDropWhy = (
-    dwOk,              { причин відмовляти нема }
-    dwKindDenied,      { цей вид на цей вид не кладуть }
-    dwIntoSelf,        { тека сама в себе чи у свого нащадка: петля }
-    dwDiskWithOthers,  { диск разом із чимось іншим }
-    dwTargetBusy,      { ціль зараз копіюється або переноситься }
-    dwNoSpace          { на цілі бракує місця }
+    dwOk,              { ������ צ�������� ���� }
+    dwKindDenied,      { ��� ��� �� ��� ��� �� ������� }
+    dwIntoSelf,        { ���� ���� � ���� �� � ����� �������: ����� }
+    dwDiskWithOthers,  { ���� ����� �� ������ ����� }
+    dwTargetBusy,      { æ�� ����� ��Ц������ ��� ������������ }
+    dwNoSpace          { �� æ̦ ����դ ͦ��� }
   );
 
   TDropContext = record
-    SourceCount: LongInt;      { скільки предметів кидають разом }
-    HasDisk: Boolean;          { серед них є диск }
+    SourceCount: LongInt;      { �˦���� ������Ԧ� ������� ����� }
+    HasDisk: Boolean;          { ����� ��� � ���� }
     IntoSelfOrDescendant: Boolean;
     TargetBusy: Boolean;
-    NeededBlocks: Int64;       { скільки місця потрібно; 0 якщо невідомо }
-    FreeBlocks: Int64;         { скільки вільно; береться до уваги лише при Needed > 0 }
+    NeededBlocks: Int64;       { �˦���� ͦ��� ���Ҧ���; 0 ���� ��צ���� }
+    FreeBlocks: Int64;         { �˦���� צ����; �������� �� ����� ���� ��� Needed > 0 }
   end;
 
-{ Контекст для одного предмета: усе нейтральне. }
+{ �������� ��� ������ ��������: ��� ����������. }
 procedure DropContextInit(out Context: TDropContext);
 
-{ Чому кидок неможливий (dwOk — можливий). }
+{ ���� ����� ���������� (dwOk - ��������). }
 function DropWhy(Source, Target: TObjectKind;
   const Context: TDropContext): TDropWhy;
 
-{ Підсумкове рішення: те, що й DropVerdict, але dvDeny при будь-якій причині. }
+{ ��������� Ҧ�����: ��, �� � DropVerdict, ��� dvDeny ��� ����-�˦� �����Φ. }
 function DropVerdictIn(Source, Target: TObjectKind;
   const Context: TDropContext): TDropVerdict;
 
-{ Назва виду обʼєкта — для показу й для тестів. }
+{ ����� ���� ��~���� - ��� ������ � ��� ���Ԧ�. }
 function ObjectKindName(K: TObjectKind): string;
 
 implementation
@@ -73,25 +73,25 @@ implementation
 function ObjectKindName(K: TObjectKind): string;
 begin
   case K of
-    okFile: Result := 'файл';
-    okFolder: Result := 'тека';
-    okPackage: Result := 'пакет';
-    okProgram: Result := 'програма';
-    okDevice: Result := 'пристрій';
-    okDisk: Result := 'диск';
-    okTrash: Result := 'кошик';
+    okFile: Result := '����';
+    okFolder: Result := '����';
+    okPackage: Result := '�����';
+    okProgram: Result := '��������';
+    okDevice: Result := '�����Ҧ�';
+    okDisk: Result := '����';
+    okTrash: Result := '�����';
   else
-    { Невідомий вид не маскуємо порожнім рядком: підказка під курсором
-      мусить чесно сказати, що об'єкт невідомий. }
-    Result := 'невідомий обʼєкт';
+    { ��צ����� ��� �� ����դ�� �����Φ� ������: Ц������ Ц� ��������
+      ������ ����� �������, �� ��'��� ��צ�����. }
+    Result := '��צ����� ��~���';
   end;
 end;
 
 function DropVerdict(Source, Target: TObjectKind): TDropVerdict;
 begin
-  { Кошик: приймає файли, теки, пакети, програми. Пристрої й диски —
-    ніколи: викинути залізо в кошик не має сенсу, і краще, щоб
-    інтерфейс цього не дозволяв, ніж пояснював. }
+  { �����: ������� �����, ����, ������, ��������. ������ϧ � ����� -
+    Φ����: �������� ��̦�� � ����� �� ��� �����, � �����, ���
+    ��������� ����� �� ��������, Φ� ���������. }
   if Target = okTrash then
   begin
     case Source of
@@ -100,8 +100,8 @@ begin
     end;
   end;
 
-  { Диск приймає пакет (встановити) і файли (покласти). Пристрій на
-    диск не кладуть. }
+  { ���� ������� ����� (����������) � ����� (��������). �����Ҧ� ��
+    ���� �� �������. }
   if Target = okDisk then
   begin
     case Source of
@@ -110,7 +110,7 @@ begin
     end;
   end;
 
-  { Програма відкриває файл або теку. Пакет на програму — ні. }
+  { �������� צ������� ���� ��� ����. ����� �� �������� - Φ. }
   if Target = okProgram then
   begin
     case Source of
@@ -119,7 +119,7 @@ begin
     end;
   end;
 
-  { Тека приймає файли й теки. }
+  { ���� ������� ����� � ����. }
   if Target = okFolder then
   begin
     case Source of
@@ -128,10 +128,10 @@ begin
     end;
   end;
 
-  { На пристрій не кидають нічого: залізо не приймає вміст. }
+  { �� �����Ҧ� �� ������� Φ����: ��̦�� �� ������� �ͦ��. }
   if Target = okDevice then Exit(dvDeny);
 
-  { Файл, пакет, програма як ціль — не приймають нічого. }
+  { ����, �����, �������� �� æ�� - �� ��������� Φ����. }
   Result := dvDeny;
 end;
 
@@ -156,7 +156,7 @@ begin
     Exit(dwDiskWithOthers);
   if Context.TargetBusy then
     Exit(dwTargetBusy);
-  { У кошик «місце» не потрібне: це відкладене видалення. }
+  { � ����� ~ͦ���~ �� ���Ҧ���: �� צ�������� ���������. }
   if (Target <> okTrash) and (Context.NeededBlocks > 0) and
      (Context.NeededBlocks > Context.FreeBlocks) then
     Exit(dwNoSpace);
@@ -177,18 +177,18 @@ begin
     dvAllow:
       begin
         if (Target = okDisk) and (Source = okPackage) then
-          Result := 'встановити пакет на диск'
+          Result := '���������� ����� �� ����'
         else if (Target = okProgram) and (Source = okFile) then
-          Result := 'відкрити файл програмою'
+          Result := 'צ������ ���� ���������'
         else
-          Result := UTF8String('покласти ') + ObjectKindName(Source) +
-            UTF8String(' у ') + ObjectKindName(Target);
+          Result := UTF8String('�������� ') + ObjectKindName(Source) +
+            UTF8String(' � ') + ObjectKindName(Target);
       end;
     dvNeedsConfirm:
-      Result := UTF8String('видалити ') + ObjectKindName(Source) +
-        UTF8String(' — це незворотно');
+      Result := UTF8String('�������� ') + ObjectKindName(Source) +
+        UTF8String(' - �� ����������');
     dvDeny:
-      Result := ObjectKindName(Source) + UTF8String(' не можна покласти на ') +
+      Result := ObjectKindName(Source) + UTF8String(' �� ����� �������� �� ') +
         ObjectKindName(Target);
   end;
 end;

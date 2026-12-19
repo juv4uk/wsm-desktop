@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Стан мережі для вікна «Налаштування → Мережа» (ADR 0019). Тільки читання: система нічого не
-  змінює в мережі, лише показує, що бачить ядро. Джерела: `/sys/class/net/<ім'я>/operstate` і
-  `address`, `/proc/net/fib_trie` (локальні адреси IPv4). Розбір тексту винесено в чисті функції,
-  щоб перевіряти їх без Linux.
+  ���� ����֦ ��� צ��� ~������������ -> ������~ (ADR 0019). ������ �������: ������� Φ���� ��
+  �ͦ��� � ����֦, ���� �����դ, �� ������ ����. �������: `/sys/class/net/<��'�>/operstate` �
+  `address`, `/proc/net/fib_trie` (������Φ ������ IPv4). ���¦� ������ �������� � ���Ԧ ����æ�,
+  ��� ����צ���� �� ��� Linux.
 }
 unit vy_net;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 interface
 
@@ -17,7 +17,7 @@ const
 type
   TNetIface = record
     Name: string[15];
-    State: string[15];    { up, down, unknown, ... як у ядра }
+    State: string[15];    { up, down, unknown, ... �� � ���� }
     Mac: string[17];
   end;
 
@@ -28,13 +28,13 @@ type
     Addr: array[0..NetMax - 1] of string[15];
   end;
 
-{ Локальні адреси IPv4 з тексту fib_trie (без 127.*), без повторів; повертає їх кількість. }
+{ ������Φ ������ IPv4 � ������ fib_trie (��� 127.*), ��� �����Ҧ�; �������� �� ˦��˦���. }
 function NetParseFibTrie(const Text: string; out Addrs: array of string): LongInt;
-{ Українська назва стану ядра: up → «працює», down → «вимкнено», решта → «невідомо». }
+{ ���������� ����� ����� ����: up -> ~������~, down -> ~��������~, ����� -> ~��צ����~. }
 function NetStateName(const State: string): string;
-{ Один рядок списку: «eth0  працює  52:54:00:12:34:56». }
+{ ���� ����� ������: ~eth0  ������  52:54:00:12:34:56~. }
 function NetIfaceLine(const I: TNetIface): string;
-{ Читає стан з /sys і /proc. Без Linux (немає каталогів) повертає порожній результат. }
+{ ����� ���� � /sys � /proc. ��� Linux (����� ������Ǧ�) �������� �����Φ� ���������. }
 procedure NetRead(out Info: TNetInfo; const SysDir: string = '/sys/class/net';
   const FibFile: string = '/proc/net/fib_trie');
 
@@ -83,11 +83,11 @@ end;
 function NetStateName(const State: string): string;
 begin
   if State = 'up' then
-    Result := 'працює'
+    Result := '������'
   else if State = 'down' then
-    Result := 'вимкнено'
+    Result := '��������'
   else
-    Result := 'невідомо';
+    Result := '��צ����';
 end;
 
 function NetIfaceLine(const I: TNetIface): string;

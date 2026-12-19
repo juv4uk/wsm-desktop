@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Іконки програм на столі (ADR 0024): 32x32, один біт, з прозорими кутами. Малюнок власний,
-  створений tools/pascal/wsm_gen_icons.pas (прості форми), у файлі vy_icons_data.inc.
-  '#' чорний піксель, '.' білий, ' ' прозорий.
+  ������ ������� �� ���̦ (ADR 0024): 32x32, ���� ¦�, � ��������� ������. ������� �������,
+  ��������� tools/pascal/wsm_gen_icons.pas (����Ԧ �����), � ���̦ vy_icons_data.inc.
+  '#' ������ Ц�����, '.' ¦���, ' ' ��������.
 }
 unit vy_icons;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 interface
 
@@ -21,31 +21,31 @@ const
   IconSettings = 1;
   IconTasks = 2;
   IconSeed = 3;
-  IconCherry = 6;   { вишня — айдентика WSM }
+  IconCherry = 6;   { ����� - ��������� WSM }
   IconDashboard = 4;
   IconInstaller = 5;
-  IconStyleCount = 2;   { 0 плоскі, 1 змішаний: дизеринг лише на об'ємних формах }
+  IconStyleCount = 2;   { 0 ����˦, 1 �ͦ�����: �������� ���� �� ��'����� ������ }
 
 var
-  { Збережене місце іконок на столі: -1 означає початкове (налаштування icon.N.x, icon.N.y). }
+  { ��������� ͦ��� ������ �� ���̦: -1 ������� ��������� (������������ icon.N.x, icon.N.y). }
   IconSavedX, IconSavedY: array[0..IconCount - 1] of LongInt;
-  { Стиль малюнка значків: 0 плоскі, 1 змішаний (дизеринг лише на об'ємних формах). }
+  { ����� ������� ����˦�: 0 ����˦, 1 �ͦ����� (�������� ���� �� ��'����� ������). }
   IconStyle: LongInt = 0;
 
-{ Ставить стиль; повертає False (стиль не змінено), якщо поза 0..IconStyleCount - 1. }
+{ ������� �����; �������� False (����� �� �ͦ����), ���� ���� 0..IconStyleCount - 1. }
 function IconStyleApply(Style: LongInt): Boolean;
 
 function IconName(Icon: LongInt): string;
-{ Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
+{ ����� ������ � ̦��� ����Φ� ����� (X, Y); Inverse ͦ�Ѥ ����� � ¦�� (�������). }
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
-{ Малює іконку з двох шарів — малюнок і маска силуету, як IconData у Lisa:
-  піксель видно, лише якщо в масці '#'; '#' у малюнку чорний, '.' білий. }
+{ ����� ������ � ���� ��Ҧ� - ������� � ����� �������, �� IconData � Lisa:
+  Ц����� �����, ���� ���� � ���æ '#'; '#' � ������� ������, '.' ¦���. }
 procedure DrawMaskedIcon(var F: TFrame; X, Y: LongInt;
   const Art, Mask: array of string; Inverse: Boolean);
-{ Скільки чорних пікселів у малюнку (для перевірки, що він не порожній). }
+{ �˦���� ������ Ц���̦� � ������� (��� ����צ���, �� צ� �� �����Φ�). }
 function IconInkCount(Icon: LongInt): LongInt;
-{ Значок теми замість вбудованого (в обох стилях): IconSize рядків по IconSize знаків
-  '#', '.', ' '. Інакше False, і нічого не змінено. }
+{ ������ ���� ��ͦ��� ����������� (� ���� ������): IconSize ���˦� �� IconSize ���˦�
+  '#', '.', ' '. ������ False, � Φ���� �� �ͦ����. }
 function IconThemeSet(Icon: LongInt; const Rows: array of string): Boolean;
 procedure IconThemeClear;
 
@@ -83,13 +83,13 @@ var
   IconUserMixedEnabled: array[0..IconCount - 1] of Boolean;
   IconUserFlatRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
   IconUserMixedRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
-  { Значки теми: порожній рядок 0 означає «вбудований». }
+  { ������ ����: �����Φ� ����� 0 ������� ~����������~. }
   ThemeArt: array[0..IconCount - 1, 0..IconSize - 1] of string;
 
 {$I vy_icons_data.inc}
 
 const
-  Names: array[0..IconCount - 1] of string = ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Інсталятор', 'Вишня');
+  Names: array[0..IconCount - 1] of string = ('��������', '������������', '���������', '�����', '�����', '����������', '�����');
 
 function IconName(Icon: LongInt): string;
 begin
@@ -107,8 +107,8 @@ end;
 
 function IconUsesVolumeDither(Icon: LongInt): Boolean;
 begin
-  { Дизеринг потрібен лише формам, яким він додає об'єм: шестерні, зерну й ягодам.
-    Плоскі інтерфейсні значки лишаються піксель-в-піксель такими самими в обох стилях. }
+  { �������� ���Ҧ��� ���� ������, ���� צ� ����� ��'��: ������Φ, ����� � ������.
+    ����˦ ���������Φ ������ ��������� Ц�����-�-Ц����� ������ ������ � ���� ������. }
   Result := False;
   if (Icon < 0) or (Icon >= IconCount) then
     Exit;
@@ -117,7 +117,7 @@ end;
 
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
-  { Порядок: значок теми, тоді власна матриця з верстата, тоді вбудований. }
+  { �������: ������ ����, ��Ħ ������ ������� � ��������, ��Ħ ����������. }
   if ThemeArt[Icon, R] <> '' then
     Result := ThemeArt[Icon, R][C + 1]
   else if (IconStyle = 0) and IconUserFlatEnabled[Icon] then

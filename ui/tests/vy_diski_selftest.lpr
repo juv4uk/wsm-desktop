@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Вікно «Диски»: перегляд сектора на підставних дисках. Перевіряє логіку (vy_disk_view), шар ОС
-  (vy_os) і саму програму каркаса (vy_diski): меню, клавіші, малювання. Читає лише підставні
-  хуки, а не справжні диски. }
+{ ����� ~�����~: �������� ������� �� Ц�������� ������. ����צ�Ѥ ��Ǧ�� (vy_disk_view), ��� ��
+  (vy_os) � ���� �������� ������� (vy_diski): ����, ���צۦ, ���������. ����� ���� Ц�����Φ
+  ����, � �� ������Φ �����. }
 program vy_diski_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage UTF8}
+
 
 uses
   cwstring, SysUtils, Classes, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
@@ -25,7 +25,7 @@ var
   Calls: LongInt;
   LastIndex: LongInt;
   LastLba: QWord;
-  FailLba: QWord = QWord(-1);   { сектор диска 1, на якому драйвер «збоїть» }
+  FailLba: QWord = QWord(-1);   { ������ ����� 1, �� ����� ������� ~��ϧ��~ }
   HookCount: LongInt = 2;
 
 procedure Check(const Name: string; Cond: Boolean);
@@ -68,7 +68,7 @@ begin
     Exit(OsDiskFail);
   for I := 0 to 511 do
     Data[I] := Byte((Lba * 7 + QWord(I) + QWord(Index) * 100) and $FF);
-  { Підпис, щоб було що читати: ASCII у перших байтах. }
+  { �����, ��� ���� �� ������: ASCII � ������ ������. }
   if Lba = 0 then
   begin
     Data[0] := Ord('W'); Data[1] := Ord('S'); Data[2] := Ord('M'); Data[3] := Ord('B');
@@ -93,7 +93,7 @@ begin
         Exit(Wm.Apps[A].MenuItems[M, I].Cmd);
 end;
 
-{ Чи збігаються два файли побайтово. }
+{ �� �¦������� ��� ����� ���������. }
 function SameFile(const A, B: string): Boolean;
 var
   FA, FB: TFileStream;
@@ -137,218 +137,218 @@ var
   N: QWord;
   Line: string;
 begin
-  { --- без хуків: нічого не вигадується --- }
-  Check('без хуків дисків нема', (OsDiskCount = 0) and (not OsDiskInfo(0, Name, N)));
+  { --- ��� ��˦�: Φ���� �� �����դ���� --- }
+  Check('��� ��˦� ���˦� ����', (OsDiskCount = 0) and (not OsDiskInfo(0, Name, N)));
   FillChar(Data, SizeOf(Data), $AA);
-  Check('без хуків читання відмовляє кодом «вимкнено»', OsDiskRead(0, 0, Data) = OsDiskOff);
-  Check('відмова не лишає чужих байтів', Data[0] = 0);
+  Check('��� ��˦� ������� צ�����Ѥ ����� ~��������~', OsDiskRead(0, 0, Data) = OsDiskOff);
+  Check('צ����� �� ����� ����� ���Ԧ�', Data[0] = 0);
   DiskViewReset;
-  Check('без дисків вікно пояснює причину',
-    (DiskViewLine(0) = 'Дисків для читання нема') and (not DiskViewHasDisk));
-  Check('без дисків немає рядків байтів', DiskViewLine(DiskViewFirstByteRow) = '');
+  Check('��� ���˦� צ��� ������� �������',
+    (DiskViewLine(0) = '���˦� ��� ������� ����') and (not DiskViewHasDisk));
+  Check('��� ���˦� ����� ���˦� ���Ԧ�', DiskViewLine(DiskViewFirstByteRow) = '');
   DiskViewNextDisk;
   DiskViewMoveSector(5);
   DiskViewLast;
-  Check('без дисків дії нічого не ламають', DiskViewSectorNumber = 0);
+  Check('��� ���˦� Ħ� Φ���� �� �������', DiskViewSectorNumber = 0);
 
-  { --- шар ОС з хуками --- }
+  { --- ��� �� � ������ --- }
   OsSetDiskHooks(@Info, @ReadHook);
-  Check('є два диски', OsDiskCount = 2);
-  Check('межа кількості: 9-й диск не питається', not OsDiskInfo(OsDiskMax, Name, N));
+  Check('� ��� �����', OsDiskCount = 2);
+  Check('���� ˦�����Ԧ: 9-� ���� �� ���������', not OsDiskInfo(OsDiskMax, Name, N));
   Calls := 0;
-  Check('сектор за межами не доходить до хука',
+  Check('������ �� ������ �� �������� �� ����',
     (OsDiskRead(0, Sectors0, Data) = OsDiskRange) and (Calls = 0));
-  Check('від''ємний індекс і зайвий диск', (OsDiskRead(-1, 0, Data) = OsDiskNone) and
+  Check('צ�''����� ������ � ������ ����', (OsDiskRead(-1, 0, Data) = OsDiskNone) and
     (OsDiskRead(2, 0, Data) = OsDiskNone) and (Calls = 0));
-  Check('читання проходить', (OsDiskRead(1, 2, Data) = OsDiskOk) and (Calls = 1) and
+  Check('������� ���������', (OsDiskRead(1, 2, Data) = OsDiskOk) and (Calls = 1) and
     (LastIndex = 1) and (LastLba = 2) and (Data[0] = Byte((2 * 7 + 100) and $FF)));
   FailLba := 5;
-  Check('збій драйвера: код і нульові байти',
+  Check('�¦� ��������: ��� � �����צ �����',
     (OsDiskRead(1, 5, Data) = OsDiskFail) and (Data[0] = 0) and (Data[511] = 0));
   FailLba := QWord(-1);
 
-  { --- перегляд --- }
+  { --- �������� --- }
   DiskViewReset;
-  Check('перший диск, сектор 0', (DiskViewDiskIndex = 0) and (DiskViewSectorNumber = 0) and
+  Check('������ ����, ������ 0', (DiskViewDiskIndex = 0) and (DiskViewSectorNumber = 0) and
     (DiskViewHalfIndex = 0) and DiskViewIsFirst);
-  Check('шапка', DiskViewLine(0) = 'Диск 1 з 2: VirtIO 00:03.0');
-  Check('сектор і межі байтів', DiskViewLine(1) = 'Сектор 0 з 3, байти 0000-00FF');
+  Check('�����', DiskViewLine(0) = '���� 1 � 2: VirtIO 00:03.0');
+  Check('������ � ��֦ ���Ԧ�', DiskViewLine(1) = '������ 0 � 3, ����� 0000-00FF');
   Line := DiskViewLine(DiskViewFirstByteRow);
-  Check('перший рядок байтів: зсув, hex і ASCII',
+  Check('������ ����� ���Ԧ�: ����, hex � ASCII',
     (Copy(Line, 1, 18) = '0000: 57 53 4D 42 ') and (Copy(Line, 55, 6) = '|WSMB.'));
-  Check('довжина рядка байтів у межах вікна', Length(Line) = 72);
-  Check('усі рядки не ширші за вікно', True);
+  Check('������� ����� ���Ԧ� � ����� צ���', Length(Line) = 72);
+  Check('�Ӧ ����� �� ���ۦ �� צ���', True);
   for I := 0 to DiskViewRows - 1 do
-    if Length(DiskViewLine(I)) > DiskViewCols * 2 then   { UTF-8: до двох байтів на літеру }
-      Check('рядок ' + IntToStr(I) + ' влазить', False);
-  Check('останній рядок байтів починається зі зсуву 00F0',
+    if Length(DiskViewLine(I)) > DiskViewCols * 2 then   { UTF-8: �� ���� ���Ԧ� �� ̦���� }
+      Check('����� ' + IntToStr(I) + ' �������', False);
+  Check('�����Φ� ����� ���Ԧ� ����������� ڦ ����� 00F0',
     Copy(DiskViewLine(DiskViewFirstByteRow + 15), 1, 5) = '00F0:');
   DiskViewToggleHalf;
-  Check('друга половина: зсуви 0100-01FF',
-    (DiskViewLine(1) = 'Сектор 0 з 3, байти 0100-01FF') and
+  Check('����� ��������: ����� 0100-01FF',
+    (DiskViewLine(1) = '������ 0 � 3, ����� 0100-01FF') and
     (Copy(DiskViewLine(DiskViewFirstByteRow), 1, 5) = '0100:'));
   Calls := 0;
   DiskViewToggleHalf;
-  Check('перемикання половини не читає диск', Calls = 0);
+  Check('����������� �������� �� ����� ����', Calls = 0);
 
-  { --- рух --- }
+  { --- ��� --- }
   DiskViewMoveSector(1);
-  Check('сектор +1', DiskViewSectorNumber = 1);
+  Check('������ +1', DiskViewSectorNumber = 1);
   DiskViewMoveSector(100);
-  Check('понад кінець: стоїть на останньому', DiskViewSectorNumber = Sectors0 - 1);
+  Check('����� ˦����: ��ϧ�� �� ����������', DiskViewSectorNumber = Sectors0 - 1);
   DiskViewMoveSector(-100);
-  Check('перед початок: стоїть на нулі', DiskViewSectorNumber = 0);
+  Check('����� �������: ��ϧ�� �� ��̦', DiskViewSectorNumber = 0);
   DiskViewLast;
-  Check('останній сектор', DiskViewSectorNumber = Sectors0 - 1);
+  Check('�����Φ� ������', DiskViewSectorNumber = Sectors0 - 1);
   DiskViewFirst;
-  Check('сектор 0', DiskViewSectorNumber = 0);
+  Check('������ 0', DiskViewSectorNumber = 0);
   DiskViewStepDown;
-  Check('вниз: друга половина того ж сектора',
+  Check('����: ����� �������� ���� � �������',
     (DiskViewSectorNumber = 0) and (DiskViewHalfIndex = 1));
   DiskViewStepDown;
-  Check('вниз ще раз: наступний сектор, перша половина',
+  Check('���� �� ���: ��������� ������, ����� ��������',
     (DiskViewSectorNumber = 1) and (DiskViewHalfIndex = 0));
   DiskViewStepUp;
-  Check('вгору: попередній сектор, друга половина',
+  Check('�����: �������Φ� ������, ����� ��������',
     (DiskViewSectorNumber = 0) and (DiskViewHalfIndex = 1));
   DiskViewLast;
   DiskViewStepDown;
   DiskViewStepDown;
-  Check('вниз на останньому секторі далі не йде',
+  Check('���� �� ���������� �����Ҧ ��̦ �� ���',
     (DiskViewSectorNumber = Sectors0 - 1) and (DiskViewHalfIndex = 1) and DiskViewIsLast);
   DiskViewFirst;
   DiskViewStepUp;
-  Check('вгору на нулі далі не йде', DiskViewIsFirst);
+  Check('����� �� ��̦ ��̦ �� ���', DiskViewIsFirst);
 
-  { --- ввід номера --- }
+  { --- �צ� ������ --- }
   DiskViewDigit(2);
-  Check('рядок вводу', DiskViewLine(2) = 'Перейти до сектора: 2_');
+  Check('����� �����', DiskViewLine(2) = '������� �� �������: 2_');
   DiskViewEnter;
-  Check('Enter переходить', DiskViewSectorNumber = 2);
+  Check('Enter ����������', DiskViewSectorNumber = 2);
   DiskViewDigit(9); DiskViewDigit(9);
   DiskViewEnter;
-  Check('сектор за межами: лишається, є помилка',
+  Check('������ �� ������: ���������, � �������',
     (DiskViewSectorNumber = 2) and (DiskViewStatus = OsDiskRange) and
-    (DiskViewLine(3) = 'Сектор за межами диска'));
-  Check('після відмови поточні байти лишаються на екрані',
+    (DiskViewLine(3) = '������ �� ������ �����'));
+  Check('Ц��� צ����� �����Φ ����� ��������� �� ����Φ',
     Copy(DiskViewLine(DiskViewFirstByteRow), 1, 6) = '0000: ');
   DiskViewToggleHalf;
-  Check('примітка зникає, коли людина рухається далі', DiskViewLine(3) = '');
+  Check('���ͦ��� ������, ���� ������ ��������� ��̦', DiskViewLine(3) = '');
   DiskViewToggleHalf;
   DiskViewDigit(1);
   DiskViewBackspace;
   DiskViewBackspace;
-  Check('Backspace на порожньому не ламає', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
+  Check('Backspace �� ���������� �� �����', DiskViewLine(2) = '����� � Enter: ������� �� �������');
   DiskViewDigit(1);
   DiskViewClearInput;
-  Check('Esc чистить ввід', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
+  Check('Esc ������� �צ�', DiskViewLine(2) = '����� � Enter: ������� �� �������');
   for I := 1 to 30 do
     DiskViewDigit(7);
   Line := DiskViewLine(2);
-  Check('довжина вводу обмежена 18 цифрами', Copy(Line, Length(Line) - 19, 20) = ' 777777777777777777_');
+  Check('������� ����� �������� 18 �������', Copy(Line, Length(Line) - 19, 20) = ' 777777777777777777_');
   DiskViewEnter;
-  Check('величезний номер це помилка, а не обгортання', DiskViewStatus = OsDiskRange);
+  Check('���������� ����� �� �������, � �� ����������', DiskViewStatus = OsDiskRange);
   DiskViewDigit(0); DiskViewDigit(0); DiskViewDigit(1);
   DiskViewEnter;
-  Check('ведучі нулі', DiskViewSectorNumber = 1);
+  Check('����ަ ��̦', DiskViewSectorNumber = 1);
 
-  { --- диски --- }
+  { --- ����� --- }
   DiskViewNextDisk;
-  Check('наступний диск, сектор 0', (DiskViewDiskIndex = 1) and (DiskViewSectorNumber = 0) and
-    (DiskViewLine(0) = 'Диск 2 з 2: NVMe 00:04.0'));
+  Check('��������� ����, ������ 0', (DiskViewDiskIndex = 1) and (DiskViewSectorNumber = 0) and
+    (DiskViewLine(0) = '���� 2 � 2: NVMe 00:04.0'));
   DiskViewNextDisk;
-  Check('після останнього диска перший', DiskViewDiskIndex = 0);
+  Check('Ц��� ���������� ����� ������', DiskViewDiskIndex = 0);
   DiskViewNextDisk;
   DiskViewMoveSector(1000);
-  Check('на диску 2 останній сектор 39', DiskViewSectorNumber = Sectors1 - 1);
+  Check('�� ����� 2 �����Φ� ������ 39', DiskViewSectorNumber = Sectors1 - 1);
 
-  { --- збій читання: байтів нема, є причина --- }
+  { --- �¦� �������: ���Ԧ� ����, � ������� --- }
   FailLba := 5;
   DiskViewFirst;
   DiskViewMoveSector(5);
-  Check('збій: причина в рядку 3', DiskViewLine(3) = 'Диск не прочитався; байтів нема');
-  Check('збій: рядків байтів нема', DiskViewLine(DiskViewFirstByteRow) = '');
+  Check('�¦�: ������� � ����� 3', DiskViewLine(3) = '���� �� ����������; ���Ԧ� ����');
+  Check('�¦�: ���˦� ���Ԧ� ����', DiskViewLine(DiskViewFirstByteRow) = '');
   FailLba := QWord(-1);
   DiskViewReload;
-  Check('«Прочитати знову» знімає помилку', (DiskViewStatus = OsDiskOk) and
+  Check('~��������� �����~ �Φ��� �������', (DiskViewStatus = OsDiskOk) and
     (DiskViewLine(DiskViewFirstByteRow) <> ''));
 
-  { --- набір дисків змінився: стан не лишається застарілим --- }
+  { --- ��¦� ���˦� �ͦ�����: ���� �� ��������� �����Ҧ��� --- }
   OsSetDiskHooks(nil, nil);
   DiskViewRefresh;
-  Check('без хуків після хуків: дисків нема', not DiskViewHasDisk);
+  Check('��� ��˦� Ц��� ��˦�: ���˦� ����', not DiskViewHasDisk);
   HookCount := 1;
   OsSetDiskHooks(@Info, @ReadHook);
   DiskViewRefresh;
-  Check('диски з''явились: стан із нуля',
+  Check('����� �''�������: ���� �� ����',
     DiskViewHasDisk and (DiskViewDiskIndex = 0) and (DiskViewSectorNumber = 0));
   HookCount := 2;
 
-  { --- програма каркаса --- }
+  { --- �������� ������� --- }
   RegInit(Reg);
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);
   P := DiskiRegister;
-  Check('програму зареєстровано один раз', (P >= AppFirstUser) and (DiskiRegister = P));
-  Check('пункт запуску в меню столу', MenuCmd('Диски...') = CmdLaunch + (P - AppFirstUser));
+  Check('�������� ���Ť�������� ���� ���', (P >= AppFirstUser) and (DiskiRegister = P));
+  Check('����� ������� � ���� �����', MenuCmd('�����...') = CmdLaunch + (P - AppFirstUser));
   AppOpen(Wm, P, Dmg);
-  Check('є вікно й власне меню', (WmFindApp(Wm, P) >= 0) and (ActiveApp(Wm) = P) and
-    (MenuCmd('Наступний диск') <> -100) and (MenuCmd('Сектор 0') <> -100) and
-    (MenuCmd('Прочитати сектор знову') <> -100));
+  Check('� צ��� � ������ ����', (WmFindApp(Wm, P) >= 0) and (ActiveApp(Wm) = P) and
+    (MenuCmd('��������� ����') <> -100) and (MenuCmd('������ 0') <> -100) and
+    (MenuCmd('��������� ������ �����') <> -100));
   I := AppActionFind(P, 'disk.reload');
-  Check('читання сектора належить драйверу block.disks',
+  Check('������� ������� �������� �������� block.disks',
     (I >= 0) and AppActionAt(P, I, Action) and
     (Action.Source.Kind = askDevice) and
     (Action.Source.Identifier = 'block.disks'));
-  Check('«Сектор 0» вимкнено на нульовому секторі', MenuCmd('Сектор 0') = MiDisabled);
-  Check('«Попередній сектор» вимкнено на нулі', MenuCmd('Попередній сектор') = MiDisabled);
+  Check('~������ 0~ �������� �� ��������� �����Ҧ', MenuCmd('������ 0') = MiDisabled);
+  Check('~�������Φ� ������~ �������� �� ��̦', MenuCmd('�������Φ� ������') = MiDisabled);
   Send(MakeKey(kRight, 0));
   Send(MakeKey(kRight, 0));
-  Check('клавіша вправо читає наступні сектори', DiskViewSectorNumber = 2);
-  Check('меню оновлено: «Наступний сектор» ще доступний на половині', MenuCmd('Наступний сектор') <> MiDisabled);
+  Check('���צ�� ������ ����� ������Φ �������', DiskViewSectorNumber = 2);
+  Check('���� ��������: ~��������� ������~ �� ��������� �� ������Φ', MenuCmd('��������� ������') <> MiDisabled);
   Send(MakeKey(kEnd, 0));
-  Check('End: останній сектор', DiskViewSectorNumber = Sectors0 - 1);
+  Check('End: �����Φ� ������', DiskViewSectorNumber = Sectors0 - 1);
   Send(MakeKey(kHome, 0));
   Send(MakeKey(kTab, 0));
-  Check('Tab: другий диск', DiskViewDiskIndex = 1);
+  Check('Tab: ������ ����', DiskViewDiskIndex = 1);
   Send(MakeKey(Ord('1'), 0));
   Send(MakeKey(Ord('7'), 0));
   Send(MakeKey(kEnter, 0));
-  Check('цифри й Enter: сектор 17', DiskViewSectorNumber = 17);
+  Check('����� � Enter: ������ 17', DiskViewSectorNumber = 17);
   Send(MakeKey(kEsc, 0));
   Send(MakeKey(Ord('x'), 0));
-  Check('чужі клавіші не змінюють стан', DiskViewSectorNumber = 17);
+  Check('��֦ ���צۦ �� �ͦ����� ����', DiskViewSectorNumber = 17);
   Send(MakeKey(Ord('5'), modCtrl));
-  Check('цифра з Ctrl не вводиться', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
+  Check('����� � Ctrl �� ���������', DiskViewLine(2) = '����� � Enter: ������� �� �������');
   WmPostAppCmd(Wm, P, CmdAppBase + 0);
   Send(MakeKey(kLayout, 0));
   Send(MakeMouse(evMouseMove, 5, 200));
-  Check('команда меню «Наступний диск» виконується', DiskViewDiskIndex = 0);
+  Check('������� ���� ~��������� ����~ �����դ����', DiskViewDiskIndex = 0);
   Calls := 0;
   WmPostAppCmd(Wm, P, CmdAppBase + I);
   Send(MakeKey(kLayout, 0));
   Send(MakeMouse(evMouseMove, 5, 200));
-  Check('команда читання йде до виконавця драйвера',
+  Check('������� ������� ��� �� ��������� ��������',
     (Calls = 1) and (LastIndex = DiskViewDiskIndex) and
     (LastLba = DiskViewSectorNumber));
-  { --frame ФАЙЛ записує кадр вікна; --check ФАЙЛ звіряє кадр із записаним (еталон ui/expected/diski-window.pbm). }
+  { --frame ���� �����դ ���� צ���; --check ���� �צ�Ѥ ���� �� ��������� (������ ui/expected/diski-window.pbm). }
   if (ParamCount >= 2) and (ParamStr(1) = '--frame') then
   begin
     WmPaintAll(Wm, F);
-    Check('знімок записано', WritePbm(F, ParamStr(2)) = '');
+    Check('�Φ��� ��������', WritePbm(F, ParamStr(2)) = '');
   end;
   if (ParamCount >= 2) and (ParamStr(1) = '--check') then
   begin
     WmPaintAll(Wm, F);
-    Check('кадр записано для звірки', WritePbm(F, ParamStr(2) + '.now') = '');
-    Check('кадр збігається з еталоном', SameFile(ParamStr(2), ParamStr(2) + '.now'));
+    Check('���� �������� ��� �צ���', WritePbm(F, ParamStr(2) + '.now') = '');
+    Check('���� �¦������� � ��������', SameFile(ParamStr(2), ParamStr(2) + '.now'));
     DeleteFile(ParamStr(2) + '.now');
   end;
 
   N := DiskViewSectorNumber;
   WmCloseTop(Wm, Dmg);
   Send(MakeKey(kRight, 0));
-  Check('після закриття клавіші не доходять', DiskViewSectorNumber = N);
+  Check('Ц��� �������� ���צۦ �� ��������', DiskViewSectorNumber = N);
 
   if Fails = 0 then
   begin

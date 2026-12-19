@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка геометрії логічного полотна й таймера підтвердження екрана.
-  Перевіряє чисті функції vy_screen без доступу до екрана, файлів або обладнання.
+  ��������צ��� ������Ҧ� ��Ǧ����� ������� � ������� Ц����������� ������.
+  ����צ�Ѥ ���Ԧ ����æ� vy_screen ��� ������� �� ������, ���̦� ��� ����������.
 }
 program vy_screen_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -29,14 +29,14 @@ end;
 
 procedure CheckInt(const Name: string; Actual, Expected: LongInt);
 begin
-  Check(Name + ' (отримано ' + IntToStr(Actual) +
-    ', очікувалося ' + IntToStr(Expected) + ')', Actual = Expected);
+  Check(Name + ' (�������� ' + IntToStr(Actual) +
+    ', �ަ�������� ' + IntToStr(Expected) + ')', Actual = Expected);
 end;
 
 procedure CheckText(const Name, Actual, Expected: string);
 begin
-  Check(Name + ' (отримано «' + Actual +
-    '», очікувалося «' + Expected + '»)', Actual = Expected);
+  Check(Name + ' (�������� ~' + Actual +
+    '~, �ަ�������� ~' + Expected + '~)', Actual = Expected);
 end;
 
 procedure CheckCanvasBoundaries(Canvas: LongInt);
@@ -46,22 +46,22 @@ begin
   W := CanvasWidths[Canvas];
   H := CanvasHeights[Canvas];
 
-  CheckInt('полотно ' + IntToStr(Canvas) + ': точний розмір дає x1',
+  CheckInt('������� ' + IntToStr(Canvas) + ': ������ ���ͦ� ��� x1',
     ScreenFitScale(Canvas, W, H), 1);
-  CheckInt('полотно ' + IntToStr(Canvas) + ': подвійний розмір дає x2',
+  CheckInt('������� ' + IntToStr(Canvas) + ': ���צ���� ���ͦ� ��� x2',
     ScreenFitScale(Canvas, W * 2, H * 2), 2);
-  CheckInt('полотно ' + IntToStr(Canvas) + ': чотириразовий розмір дає x4',
+  CheckInt('������� ' + IntToStr(Canvas) + ': ������������� ���ͦ� ��� x4',
     ScreenFitScale(Canvas, W * ScaleMax, H * ScaleMax), ScaleMax);
 
-  CheckInt('полотно ' + IntToStr(Canvas) + ': ширина на піксель менша за x1',
+  CheckInt('������� ' + IntToStr(Canvas) + ': ������ �� Ц����� ����� �� x1',
     ScreenFitScale(Canvas, W - 1, H), 0);
-  CheckInt('полотно ' + IntToStr(Canvas) + ': висота на піксель менша за x1',
+  CheckInt('������� ' + IntToStr(Canvas) + ': ������ �� Ц����� ����� �� x1',
     ScreenFitScale(Canvas, W, H - 1), 0);
-  CheckInt('полотно ' + IntToStr(Canvas) + ': ширина на піксель менша за x2',
+  CheckInt('������� ' + IntToStr(Canvas) + ': ������ �� Ц����� ����� �� x2',
     ScreenFitScale(Canvas, W * 2 - 1, H * 2), 1);
-  CheckInt('полотно ' + IntToStr(Canvas) + ': висота на піксель менша за x2',
+  CheckInt('������� ' + IntToStr(Canvas) + ': ������ �� Ц����� ����� �� x2',
     ScreenFitScale(Canvas, W * 2, H * 2 - 1), 1);
-  CheckInt('полотно ' + IntToStr(Canvas) + ': один піксель запасу над x2',
+  CheckInt('������� ' + IntToStr(Canvas) + ': ���� Ц����� ������ ��� x2',
     ScreenFitScale(Canvas, W * 2 + 1, H * 2 + 1), 2);
 end;
 
@@ -69,105 +69,105 @@ var
   Cfg: TScreenCfg;
   I, DefaultCanvas: LongInt;
 begin
-  WriteLn('== Типова конфігурація ==');
+  WriteLn('== ������ ���Ʀ����æ� ==');
   DefaultCanvas := ScreenDefaultCanvas;
-  Check('типове полотно в межах CanvasCount',
+  Check('������ ������� � ����� CanvasCount',
     (DefaultCanvas >= 0) and (DefaultCanvas < CanvasCount));
   ScreenCfgDefault(Cfg);
-  CheckInt('ScreenCfgDefault задає полотно збірки',
+  CheckInt('ScreenCfgDefault ����� ������� �¦���',
     Cfg.Canvas, DefaultCanvas);
-  CheckInt('ScreenCfgDefault задає автоматичний масштаб',
+  CheckInt('ScreenCfgDefault ����� ������������ �������',
     Cfg.ScaleSel, ScaleAuto);
-  CheckInt('глобальна конфігурація має типове полотно',
+  CheckInt('��������� ���Ʀ����æ� ��� ������ �������',
     ScreenCfg.Canvas, DefaultCanvas);
-  CheckInt('глобальна конфігурація має автоматичний масштаб',
+  CheckInt('��������� ���Ʀ����æ� ��� ������������ �������',
     ScreenCfg.ScaleSel, ScaleAuto);
 
-  WriteLn('== Геометрія кожного полотна ==');
+  WriteLn('== ������Ҧ� ������� ������� ==');
   for I := 0 to CanvasCount - 1 do
     CheckCanvasBoundaries(I);
 
-  WriteLn('== Хибна й недостатня геометрія ==');
-  CheckInt('від''ємний індекс полотна відхиляється',
+  WriteLn('== ����� � ���������� ������Ҧ� ==');
+  CheckInt('צ�''����� ������ ������� צ����Ѥ����',
     ScreenFitScale(-1, 1920, 1080), 0);
-  CheckInt('індекс після останнього полотна відхиляється',
+  CheckInt('������ Ц��� ���������� ������� צ����Ѥ����',
     ScreenFitScale(CanvasCount, 1920, 1080), 0);
-  CheckInt('нульова ширина не вміщує полотно',
+  CheckInt('������� ������ �� �ͦ�դ �������',
     ScreenFitScale(0, 0, 1080), 0);
-  CheckInt('нульова висота не вміщує полотно',
+  CheckInt('������� ������ �� �ͦ�դ �������',
     ScreenFitScale(0, 1920, 0), 0);
-  CheckInt('від''ємна ширина не вміщує полотно',
+  CheckInt('צ�''���� ������ �� �ͦ�դ �������',
     ScreenFitScale(0, -1, 1080), 0);
-  CheckInt('від''ємна висота не вміщує полотно',
+  CheckInt('צ�''���� ������ �� �ͦ�դ �������',
     ScreenFitScale(0, 1920, -1), 0);
-  CheckInt('вузький екран обмежує масштаб за шириною',
+  CheckInt('������� ����� �����դ ������� �� �������',
     ScreenFitScale(0, 960, 540), 2);
-  CheckInt('низький екран обмежує масштаб за висотою',
+  CheckInt('������� ����� �����դ ������� �� �������',
     ScreenFitScale(0, 1920, 270), 1);
-  CheckInt('дуже великий екран не переповнює проміжне ділення',
+  CheckInt('���� ������� ����� �� ���������� ���ͦ��� Ħ�����',
     ScreenFitScale(0, High(LongInt), High(LongInt)),
     High(LongInt) div CanvasWidths[0]);
 
-  WriteLn('== Вибір фактичного масштабу ==');
+  WriteLn('== ��¦� ���������� �������� ==');
   Cfg.Canvas := 0;
   Cfg.ScaleSel := ScaleAuto;
-  CheckInt('автоматичний масштаб бере найбільший доступний',
+  CheckInt('������������ ������� ���� ���¦����� ���������',
     ScreenEffectiveScale(Cfg, 1920, 1080), 4);
   Cfg.ScaleSel := 1;
-  CheckInt('примусовий x1 зберігається',
+  CheckInt('���������� x1 ���Ҧ�������',
     ScreenEffectiveScale(Cfg, 1920, 1080), 1);
   Cfg.ScaleSel := 2;
-  CheckInt('примусовий x2 зберігається',
+  CheckInt('���������� x2 ���Ҧ�������',
     ScreenEffectiveScale(Cfg, 1920, 1080), 2);
   Cfg.ScaleSel := 4;
-  CheckInt('примусовий x4 зберігається',
+  CheckInt('���������� x4 ���Ҧ�������',
     ScreenEffectiveScale(Cfg, 1920, 1080), 4);
   Cfg.ScaleSel := 3;
-  CheckInt('примусовий масштаб зменшується до доступного',
+  CheckInt('���������� ������� �����դ���� �� ����������',
     ScreenEffectiveScale(Cfg, 960, 540), 2);
   Cfg.ScaleSel := -1;
-  CheckInt('від''ємний вибір повертається до доступного масштабу',
+  CheckInt('צ�''����� ��¦� ������������ �� ���������� ��������',
     ScreenEffectiveScale(Cfg, 960, 540), 2);
   Cfg.ScaleSel := ScaleAuto;
-  CheckInt('недостатній екран дає нульовий фактичний масштаб',
+  CheckInt('��������Φ� ����� ��� �������� ��������� �������',
     ScreenEffectiveScale(Cfg, 479, 270), 0);
   Cfg.Canvas := CanvasCount;
   Cfg.ScaleSel := 1;
-  CheckInt('хибний індекс полотна дає нульовий фактичний масштаб',
+  CheckInt('������ ������ ������� ��� �������� ��������� �������',
     ScreenEffectiveScale(Cfg, 1920, 1080), 0);
 
-  WriteLn('== Зворотний відлік підтвердження ==');
-  CheckInt('рівно на дедлайні — час вичерпано',
+  WriteLn('== ��������� צ�̦� Ц����������� ==');
+  CheckInt('Ҧ��� �� ������Φ - ��� ���������',
     ScreenRevertSeconds(1000, 1000), 0);
-  CheckInt('після дедлайну — час вичерпано',
+  CheckInt('Ц��� �������� - ��� ���������',
     ScreenRevertSeconds(1001, 1000), 0);
-  CheckInt('одна мілісекунда залишку округлюється вгору',
+  CheckInt('���� ̦ͦ������� ������� ������������ �����',
     ScreenRevertSeconds(1000, 1001), 1);
-  CheckInt('999 мілісекунд залишку — одна секунда',
+  CheckInt('999 ̦ͦ������ ������� - ���� �������',
     ScreenRevertSeconds(1000, 1999), 1);
-  CheckInt('рівно 1000 мілісекунд — одна секунда',
+  CheckInt('Ҧ��� 1000 ̦ͦ������ - ���� �������',
     ScreenRevertSeconds(1000, 2000), 1);
-  CheckInt('1001 мілісекунда — дві секунди',
+  CheckInt('1001 ̦ͦ������� - �צ �������',
     ScreenRevertSeconds(1000, 2001), 2);
-  CheckInt('рівно дві секунди — дві секунди',
+  CheckInt('Ҧ��� �צ ������� - �צ �������',
     ScreenRevertSeconds(1000, 3000), 2);
-  CheckInt('понад дві секунди округлюється вгору',
+  CheckInt('����� �צ ������� ������������ �����',
     ScreenRevertSeconds(1000, 3001), 3);
-  CheckInt('відлік коректний для від''ємних часових міток',
+  CheckInt('צ�̦� ��������� ��� צ�''����� ������� ͦ���',
     ScreenRevertSeconds(-1000, 0), 1);
-  CheckInt('відлік коректний біля нижньої межі Int64',
+  CheckInt('צ�̦� ��������� ¦�� �����ϧ ��֦ Int64',
     ScreenRevertSeconds(Low(Int64), Low(Int64) + 1000), 1);
-  CheckInt('відлік коректний біля верхньої межі Int64',
+  CheckInt('צ�̦� ��������� ¦�� ������ϧ ��֦ Int64',
     ScreenRevertSeconds(High(Int64) - 1000, High(Int64)), 1);
 
-  WriteLn('== Назви вибору масштабу ==');
-  CheckText('автоматичний масштаб має українську назву',
-    ScaleSelName(ScaleAuto), 'Авто');
+  WriteLn('== ����� ������ �������� ==');
+  CheckText('������������ ������� ��� ���������� �����',
+    ScaleSelName(ScaleAuto), '����');
   for I := 1 to ScaleMax do
-    CheckText('назва примусового масштабу x' + IntToStr(I),
+    CheckText('����� ����������� �������� x' + IntToStr(I),
       ScaleSelName(I), 'x' + IntToStr(I));
 
-  WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
+  WriteLn('����צ���: ', Checks, '; �������: ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('VY_SCREEN_SELFTEST_OK');

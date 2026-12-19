@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка чистих функцій стану мережі.
-  Не потребує Linux, LCL, файлової системи чи мережевого підключення.
+  ��������צ��� ������ ����æ� ����� ����֦.
+  �� ������դ Linux, LCL, ������ϧ ������� �� ���������� Ц���������.
 }
 program vy_net_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -31,11 +31,11 @@ procedure Check(const Name: string; Condition: Boolean);
 begin
   Inc(Checks);
   if Condition then
-    WriteLn('гаразд: ', Name)
+    WriteLn('������: ', Name)
   else
   begin
     Inc(Failures);
-    WriteLn('ПОМИЛКА: ', Name);
+    WriteLn('�������: ', Name);
   end;
 end;
 
@@ -58,15 +58,15 @@ begin
     '|-- 203.0.113.40' + LineEnding +
     ' /24 host UNICAST' + LineEnding,
     Addrs);
-  Check('унікальні локальні IPv4 без loopback і повторів',
+  Check('�Φ����Φ ������Φ IPv4 ��� loopback � �����Ҧ�',
     (Count = 2) and (Addrs[0] = '192.0.2.10') and
     (Addrs[1] = '198.51.100.20'));
 
-  { Повторний виклик не повинен залишати попередні адреси в невикористаних слотах. }
+  { ��������� ������ �� ������� �������� �������Φ ������ � �������������� ������. }
   Addrs[7] := 'stale';
   Count := NetParseFibTrie('|-- 203.0.113.7' + LineEnding +
     ' /32 host LOCAL', Addrs);
-  Check('повторний розбір очищає невикористані старі слоти',
+  Check('��������� ���¦� ������ �����������Φ ���Ҧ �����',
     (Count = 1) and (Addrs[0] = '203.0.113.7') and
     (Addrs[1] = '') and (Addrs[7] = ''));
 
@@ -76,19 +76,19 @@ begin
     '|-- 198.51.100.2' + LineEnding +
     ' /32 host LOCAL' + LineEnding,
     Small);
-  Check('результат обмежено місткістю вихідного буфера',
+  Check('��������� �������� ͦ��˦��� ��Ȧ����� ������',
     (Count = 1) and (Small[0] = '192.0.2.1'));
 
   SetLength(Empty, 0);
   Count := NetParseFibTrie(
     '|-- 192.0.2.1' + LineEnding + ' /32 host LOCAL',
     Empty);
-  Check('нульова місткість вихідного буфера безпечна', Count = 0);
+  Check('������� ͦ��˦��� ��Ȧ����� ������ ��������', Count = 0);
 
   Addrs[0] := 'stale';
   Addrs[7] := 'stale';
   Count := NetParseFibTrie('', Addrs);
-  Check('порожній вхід очищає весь вихідний буфер',
+  Check('�����Φ� �Ȧ� ������ ���� ��Ȧ���� �����',
     (Count = 0) and (Addrs[0] = '') and (Addrs[7] = ''));
 
   Count := NetParseFibTrie(
@@ -99,29 +99,29 @@ begin
     ' /33 host LOCAL' + LineEnding +
     '|-- 203.0.113.9' + LineEnding,
     Addrs);
-  Check('обірвані та хибні записи ігноруються', Count = 0);
+  Check('�¦���Φ �� ���Φ ������ �����������', Count = 0);
 end;
 
 procedure TestPresentation;
 var
   I: TNetIface;
 begin
-  Check('стан up має український підпис', SameUtf8Bytes(NetStateName('up'), UTF8String('працює')));
-  Check('стан down має український підпис', SameUtf8Bytes(NetStateName('down'), UTF8String('вимкнено')));
-  Check('невідомий і порожній стани не вгадуються',
-    SameUtf8Bytes(NetStateName('unknown'), UTF8String('невідомо')) and
-    SameUtf8Bytes(NetStateName(''), UTF8String('невідомо')));
+  Check('���� up ��� ����������� Ц����', SameUtf8Bytes(NetStateName('up'), UTF8String('������')));
+  Check('���� down ��� ����������� Ц����', SameUtf8Bytes(NetStateName('down'), UTF8String('��������')));
+  Check('��צ����� � �����Φ� ����� �� ����������',
+    SameUtf8Bytes(NetStateName('unknown'), UTF8String('��צ����')) and
+    SameUtf8Bytes(NetStateName(''), UTF8String('��צ����')));
 
   FillChar(I, SizeOf(I), 0);
   I.Name := 'eth0';
   I.State := 'up';
   I.Mac := '52:54:00:12:34:56';
-  Check('рядок інтерфейсу містить ім’я, стан і MAC',
-    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  працює  52:54:00:12:34:56')));
+  Check('����� ���������� ͦ����� ��~�, ���� � MAC',
+    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  ������  52:54:00:12:34:56')));
 
   I.Mac := '';
-  Check('рядок без MAC не має зайвого розділювача',
-    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  працює')));
+  Check('����� ��� MAC �� ��� ������� ���Ħ������',
+    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  ������')));
 end;
 
 begin
@@ -129,9 +129,9 @@ begin
   TestPresentation;
   if Failures = 0 then
   begin
-    WriteLn('VY_NET_SELFTEST_OK (', Checks, ' перевірок)');
+    WriteLn('VY_NET_SELFTEST_OK (', Checks, ' ����צ���)');
     Halt(0);
   end;
-  WriteLn('VY_NET_SELFTEST_FAIL: ', Failures, ' із ', Checks);
+  WriteLn('VY_NET_SELFTEST_FAIL: ', Failures, ' �� ', Checks);
   Halt(1);
 end.

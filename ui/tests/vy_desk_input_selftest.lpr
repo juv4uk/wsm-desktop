@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Перевіряє дію розкладки клавіатури через джерело Крони input.keyboard. }
+{ ����צ�Ѥ Ħ� ��������� ���צ����� ����� ������� ����� input.keyboard. }
 program vy_desk_input_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_cmd,
@@ -59,40 +59,40 @@ begin
   LayoutCur := LayoutUs;
 
   App := DeskRegister(DeskHostCapability);
-  Check('Стіл зареєстровано', (App >= AppFirstUser) and
+  Check('�Ԧ� ���Ť��������', (App >= AppFirstUser) and
     (AppTitle(App) = DeskName));
-  Check('усі системні та клавіатурні можливості в одному застосунку',
+  Check('�Ӧ ������Φ �� ���צ����Φ ��������Ԧ � ������ ����������',
     DeskActionCount = 3);
 
   ActionIndex := DeskActionIndex('keyboard.layout.next');
-  Check('дію розкладки знайдено', ActionIndex >= 0);
-  Check('джерело дії — пристрій input.keyboard',
+  Check('Ħ� ��������� ��������', ActionIndex >= 0);
+  Check('������� Ħ� - �����Ҧ� input.keyboard',
     AppActionAt(App, ActionIndex, Action) and
     (Action.Source.Kind = askDevice) and
     (Action.Source.Identifier = 'input.keyboard'));
-  Check('підпис і група дії',
-    (Action.Caption = 'Наступна розкладка') and (Action.Group = 'input'));
-  Check('дія доступна без штучної причини',
+  Check('Ц���� � ����� Ħ�',
+    (Action.Caption = '�������� ���������') and (Action.Group = 'input'));
+  Check('Ħ� �������� ��� �����ϧ �������',
     (Action.Availability = aaEnabled) and (Action.DisabledReason = ''));
-  Check('дія доступна у контекстах столу й вікна',
+  Check('Ħ� �������� � ���������� ����� � צ���',
     ActionHasContext(Action, acDesk) and ActionHasContext(Action, acWindow));
 
   AppBuildMenu(Wm, App);
-  Check('пункт розкладки має власне меню',
-    MenuHasTitle('Клавіатура') and
-    (MenuCommand('Наступна розкладка') =
+  Check('����� ��������� ��� ������ ����',
+    MenuHasTitle('���צ�����') and
+    (MenuCommand('�������� ���������') =
       CmdAppBase + ActionIndex));
-  Check('відкриття Столу успішне', AppOpen(Wm, App, Damage));
+  Check('צ������� ����� ��Ц���', AppOpen(Wm, App, Damage));
 
-  Check('початкова розкладка ENG', LayoutCur = LayoutUs);
+  Check('��������� ��������� ENG', LayoutCur = LayoutUs);
   DispatchLayout;
-  Check('команда меню проходить Крону й перемикає на УКР',
+  Check('������� ���� ��������� ����� � ��������� �� ���',
     LayoutCur = LayoutUk);
   DispatchLayout;
-  Check('повторна команда повертає ENG',
+  Check('�������� ������� �������� ENG',
     LayoutCur = LayoutUs);
-  Check('пункт меню лишається доступним',
-    MenuCommand('Наступна розкладка') =
+  Check('����� ���� ��������� ���������',
+    MenuCommand('�������� ���������') =
       CmdAppBase + ActionIndex);
 
   WriteLn('vy_desk_input_selftest: checks=', Checks,

@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Майстерня значків WSM: HTML-редактор, координатний CSV та матриці override.
-  Використовує ui/src/vy_icons_data.inc як єдине джерело початкових пікселів.
-  Компіляція з кореня репозиторію:
+{ ��������� ����˦� WSM: HTML-��������, ������������ CSV �� �����æ override.
+  ����������դ ui/src/vy_icons_data.inc �� ����� ������� ���������� Ц���̦�.
+  ���Ц��æ� � ������ ��������Ҧ�:
     fpc -Mobjfpc -Sh -O2 -vewn -oui/build/icon-workbench ui/tools/icon_workbench.pas
 }
 program icon_workbench;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -27,7 +27,7 @@ const
     'commander', 'settings', 'taskmgr', 'seed', 'dashboard', 'installer', 'cherry'
   );
   IconNames: array[0..IconCount - 1] of string = (
-    'Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Інсталятор', 'Вишня'
+    '��������', '������������', '���������', '�����', '�����', '����������', '�����'
   );
 
 type
@@ -52,7 +52,7 @@ begin
     Exit(0);
   if Style = 'mixed' then
     Exit(1);
-  Fail('Невідомий стиль матриці: ' + Style);
+  Fail('��צ����� ����� �����æ: ' + Style);
   Result := -1;
 end;
 
@@ -123,7 +123,7 @@ begin
     '.': Result := 'white';
     ' ': Result := 'transparent';
   else
-    Fail('Недопустимий піксель: ' + Ch);
+    Fail('������������ Ц�����: ' + Ch);
     Result := '';
   end;
 end;
@@ -137,11 +137,11 @@ begin
   begin
     Row := Matrix[Y];
     if Length(Row) <> IconSize then
-      Fail(Format('Рядок %d має %d символів замість %d',
+      Fail(Format('����� %d ��� %d �����̦� ��ͦ��� %d',
         [Y + 1, Length(Row), IconSize]));
     for X := 1 to IconSize do
       if not (Row[X] in ['#', '.', ' ']) then
-        Fail(Format('Недопустимий символ у координаті x=%d, y=%d', [X - 1, Y]));
+        Fail(Format('������������ ������ � ��������Ԧ x=%d, y=%d', [X - 1, Y]));
   end;
 end;
 
@@ -163,12 +163,12 @@ begin
     if (Lines.Count = IconSize + 1) and (Lines[IconSize] = '') then
       Lines.Delete(IconSize);
     if Lines.Count <> IconSize then
-      Fail(Format('Матриця має %d рядків; потрібно рівно %d', [Lines.Count, IconSize]));
+      Fail(Format('������� ��� %d ���˦�; ���Ҧ��� Ҧ��� %d', [Lines.Count, IconSize]));
     for Y := 0 to IconSize - 1 do
     begin
       Row := Lines[Y];
       if Length(Row) <> IconSize then
-        Fail(Format('Рядок %d має %d символів; потрібно %d',
+        Fail(Format('����� %d ��� %d �����̦�; ���Ҧ��� %d',
           [Y + 1, Length(Row), IconSize]));
       Matrix[Y] := Row;
     end;
@@ -233,7 +233,7 @@ begin
   Lines := TStringList.Create;
   try
     if not FileExists(FileName) then
-      Fail('Не знайдено канонічну таблицю: ' + FileName);
+      Fail('�� �������� ����Φ��� �������: ' + FileName);
     Lines.LoadFromFile(FileName);
     FillChar(RowCounts, SizeOf(RowCounts), 0);
     Mode := -1;
@@ -267,10 +267,10 @@ begin
         Inc(IconIndex);
         RowIndex := 0;
         if IconIndex >= IconCount then
-          Fail('У канонічній таблиці забагато значків');
+          Fail('� ����Φ�Φ� �����æ �������� ����˦�');
         IconLabel := Trim(Copy(LineText, OpenBrace + 1, CloseBrace - OpenBrace - 1));
         if IconLabel <> IconNames[IconIndex] then
-          Fail(Format('Несподівана назва значка %d: %s',
+          Fail(Format('�����Ħ���� ����� ������ %d: %s',
             [IconIndex, IconLabel]));
         Continue;
       end;
@@ -282,13 +282,13 @@ begin
         Continue;
       Quote2 := PosEx('''', LineText, Quote1 + 1);
       if Quote2 = 0 then
-        Fail('Незакритий рядок у канонічній таблиці');
+        Fail('���������� ����� � ����Φ�Φ� �����æ');
       RowText := Copy(LineText, Quote1 + 1, Quote2 - Quote1 - 1);
       if Length(RowText) <> IconSize then
-        Fail(Format('Канонічний рядок %d значка %s має ширину %d',
+        Fail(Format('����Φ���� ����� %d ������ %s ��� ������ %d',
           [RowIndex + 1, IconNames[IconIndex], Length(RowText)]));
       if RowIndex >= IconSize then
-        Fail('У канонічному значку забагато рядків');
+        Fail('� ����Φ����� ������ �������� ���˦�');
 
       if Mode = 0 then
         FlatIcons[IconIndex][RowIndex] := RowText
@@ -305,10 +305,10 @@ begin
   for Y := 0 to IconCount - 1 do
   begin
     if RowCounts[0, Y] <> IconSize then
-      Fail(Format('Плоский значок %s: рядків %d замість %d',
+      Fail(Format('������� ������ %s: ���˦� %d ��ͦ��� %d',
         [IconNames[Y], RowCounts[0, Y], IconSize]));
     if RowCounts[1, Y] <> IconSize then
-      Fail(Format('Змішаний значок %s: рядків %d замість %d',
+      Fail(Format('�ͦ����� ������ %s: ���˦� %d ��ͦ��� %d',
         [IconNames[Y], RowCounts[1, Y], IconSize]));
   end;
 end;
@@ -357,7 +357,7 @@ var
   Position: SizeInt;
 begin
   if not FileExists(TemplateFile) then
-    Fail('Не знайдено HTML-шаблон: ' + TemplateFile);
+    Fail('�� �������� HTML-������: ' + TemplateFile);
   Lines := TStringList.Create;
   try
     Lines.LoadFromFile(TemplateFile);
@@ -367,7 +367,7 @@ begin
   end;
   Position := Pos('__ICON_DATA__', HtmlText);
   if Position = 0 then
-    Fail('У HTML-шаблоні немає маркера __ICON_DATA__');
+    Fail('� HTML-�����Φ ����� ������� __ICON_DATA__');
   JsonText := BuildEditorJson;
   Delete(HtmlText, Position, Length('__ICON_DATA__'));
   Insert(JsonText, HtmlText, Position);
@@ -432,7 +432,7 @@ begin
   if HadOriginal and (not RenameFile(FileName, BackupName)) then
   begin
     DeleteFile(TempName);
-    Fail('Не вдалося зберегти попередню версію: ' + FileName);
+    Fail('�� ������� �������� ��������� ���Ӧ�: ' + FileName);
   end;
 
   if not RenameFile(TempName, FileName) then
@@ -440,7 +440,7 @@ begin
     if HadOriginal then
       RenameFile(BackupName, FileName);
     DeleteFile(TempName);
-    Fail('Не вдалося записати файл: ' + FileName);
+    Fail('�� ������� �������� ����: ' + FileName);
   end;
 
   if HadOriginal then
@@ -477,15 +477,15 @@ begin
         Stem := ChangeFileExt(Search.Name, '');
         Dash := LastDelimiter('-', Stem);
         if Dash = 0 then
-          Fail('Невідомий файл матриці: ' + Search.Name);
+          Fail('��צ����� ���� �����æ: ' + Search.Name);
         Key := Copy(Stem, 1, Dash - 1);
         Style := Copy(Stem, Dash + 1, MaxInt);
         IconIndex := IconIndexFromKey(Key);
         StyleIndex := MatrixStyleIndex(Style);
         if IconIndex < 0 then
-          Fail('Невідомий ключ значка у файлі: ' + Search.Name);
+          Fail('��צ����� ���� ������ � ���̦: ' + Search.Name);
         if OverrideFlags[StyleIndex, IconIndex] then
-          Fail('Дубль матриці значка: ' + Search.Name);
+          Fail('����� �����æ ������: ' + Search.Name);
         FileName := IncludeTrailingPathDelimiter(Directory) + Search.Name;
         LoadMatrixFile(FileName, Matrix);
         OverrideMatrices[StyleIndex, IconIndex] := Matrix;
@@ -505,7 +505,7 @@ begin
   Lines := TStringList.Create;
   try
     Lines.Add('{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }');
-    Lines.Add('{ Створено ui/tools/icon_workbench.pas; не редагувати вручну. }');
+    Lines.Add('{ �������� ui/tools/icon_workbench.pas; �� ���������� ������. }');
     for I := 0 to IconCount - 1 do
     begin
       if OverrideFlags[0, I] then
@@ -561,7 +561,7 @@ var
 begin
   IconIndex := IconIndexFromKey(Key);
   if IconIndex < 0 then
-    Fail('Невідомий ключ значка: ' + Key);
+    Fail('��צ����� ���� ������: ' + Key);
   StyleIndex := MatrixStyleIndex(Style);
   LoadMatrixFile(MatrixFile, Matrix);
   LoadExistingOverrides(Directory);
@@ -612,7 +612,7 @@ var
 begin
   IconIndex := IconIndexFromKey(Key);
   if IconIndex < 0 then
-    Fail('Невідомий ключ значка: ' + Key);
+    Fail('��צ����� ���� ������: ' + Key);
   StyleIndex := MatrixStyleIndex(Style);
   LoadExistingOverrides(Directory);
   Target := OverrideFileName(Directory, Key, Style);
@@ -637,7 +637,7 @@ begin
     IncludeText := BuildPascalOverrideInclude;
 
   if HadPrevious and (not DeleteFile(Target)) then
-    Fail('Не вдалося видалити override: ' + Target);
+    Fail('�� ������� �������� override: ' + Target);
 
   if GenerateInclude then
   begin
@@ -667,48 +667,48 @@ begin
   try
     Matrix[0] := StringOfChar('@', IconSize);
     ValidateMatrix(Matrix);
-    Fail('Самотест прийняв невідомий символ');
+    Fail('�������� ������� ��צ����� ������');
   except
     on E: Exception do
-      if Pos('Недопустимий символ', E.Message) = 0 then
+      if Pos('������������ ������', E.Message) = 0 then
         raise;
   end;
   Matrix[0] := StringOfChar('#', IconSize);
 
   JsonText := BuildEditorJson;
   if Pos('"name":' + JsonQuote(IconNames[0]), JsonText) = 0 then
-    Fail('JSON редактора не містить першого значка');
+    Fail('JSON ��������� �� ͦ����� ������� ������');
   if Pos('"mixed_differs":', JsonText) = 0 then
-    Fail('JSON редактора не містить різницю стилів');
+    Fail('JSON ��������� �� ͦ����� Ҧ����� ���̦�');
 
   CsvText := BuildCsv;
   if Pos('icon_index,icon,x,y,flat,mixed,changed', CsvText) <> 1 then
-    Fail('CSV має неправильний заголовок');
-  if Pos('0,"Командер",0,0,', CsvText) = 0 then
-    Fail('CSV не містить початкову координату першого значка');
-  if Pos('6,"Вишня",31,31,', CsvText) = 0 then
-    Fail('CSV не містить останню координату останнього значка');
+    Fail('CSV ��� ������������ ���������');
+  if Pos('0,"��������",0,0,', CsvText) = 0 then
+    Fail('CSV �� ͦ����� ��������� ���������� ������� ������');
+  if Pos('6,"�����",31,31,', CsvText) = 0 then
+    Fail('CSV �� ͦ����� ������� ���������� ���������� ������');
 
   FillChar(OverrideFlags, SizeOf(OverrideFlags), 0);
   OverrideFlags[1, 0] := True;
   OverrideMatrices[1, 0] := Matrix;
   PascalText := BuildPascalOverrideInclude;
   if Pos('IconUserMixedEnabled[0] := True;', PascalText) = 0 then
-    Fail('Pascal include не містить прапор змішаного override');
+    Fail('Pascal include �� ͦ����� ������ �ͦ������ override');
 
   WriteLn('icon_workbench selftest: OK');
 end;
 
 procedure PrintUsage;
 begin
-  WriteLn('Майстерня значків WSM (FPC)');
-  WriteLn('  --editor-html [PATH]                    створити офлайн-редактор HTML');
-  WriteLn('  --pixels-csv PATH                       експортувати координати пікселів');
+  WriteLn('��������� ����˦� WSM (FPC)');
+  WriteLn('  --editor-html [PATH]                    �������� ������-�������� HTML');
+  WriteLn('  --pixels-csv PATH                       ������������ ���������� Ц���̦�');
   WriteLn('  --apply-matrix FILE --icon KEY --style flat|mixed [--generate] [--dry-run]');
   WriteLn('  --reset-override --icon KEY --style flat|mixed [--generate] [--dry-run]');
-  WriteLn('  --override-dir DIR                      каталог sidecar-матриць');
-  WriteLn('  --selftest                              самоперевірка без запису');
-  WriteLn('Ключі: commander settings taskmgr seed dashboard installer cherry');
+  WriteLn('  --override-dir DIR                      ������� sidecar-�������');
+  WriteLn('  --selftest                              ��������צ��� ��� ������');
+  WriteLn('���ަ: commander settings taskmgr seed dashboard installer cherry');
 end;
 
 procedure Run;
@@ -744,7 +744,7 @@ begin
     begin
       Action := 'csv';
       if I = ParamCount then
-        Fail('--pixels-csv потребує шлях');
+        Fail('--pixels-csv ������դ ����');
       Inc(I);
       OutputFile := ParamStr(I);
     end
@@ -752,7 +752,7 @@ begin
     begin
       Action := 'apply';
       if I = ParamCount then
-        Fail('--apply-matrix потребує шлях');
+        Fail('--apply-matrix ������դ ����');
       Inc(I);
       InputFile := ParamStr(I);
     end
@@ -761,21 +761,21 @@ begin
     else if ParamStr(I) = '--icon' then
     begin
       if I = ParamCount then
-        Fail('--icon потребує ключ');
+        Fail('--icon ������դ ����');
       Inc(I);
       IconKey := ParamStr(I);
     end
     else if ParamStr(I) = '--style' then
     begin
       if I = ParamCount then
-        Fail('--style потребує flat або mixed');
+        Fail('--style ������դ flat ��� mixed');
       Inc(I);
       Style := ParamStr(I);
     end
     else if ParamStr(I) = '--override-dir' then
     begin
       if I = ParamCount then
-        Fail('--override-dir потребує шлях');
+        Fail('--override-dir ������դ ����');
       Inc(I);
       OverrideDir := ParamStr(I);
     end
@@ -791,7 +791,7 @@ begin
       Exit;
     end
     else
-      Fail('Невідомий аргумент: ' + ParamStr(I));
+      Fail('��צ����� ��������: ' + ParamStr(I));
     Inc(I);
   end;
 
@@ -813,25 +813,25 @@ begin
   if Action = 'editor' then
   begin
     if DryRun or GenerateInclude or (IconKey <> '') or (Style <> '') then
-      Fail('--editor-html не поєднується з параметрами матриці');
+      Fail('--editor-html �� �Ϥ��դ���� � ����������� �����æ');
     ApplyLoadedOverridesToCanonical(OverrideDir);
     WriteEditorHtml(OutputFile, DefaultTemplate);
-    WriteLn('Редактор створено: ', OutputFile);
+    WriteLn('�������� ��������: ', OutputFile);
   end
   else if Action = 'csv' then
   begin
     if DryRun or GenerateInclude or (IconKey <> '') or (Style <> '') then
-      Fail('--pixels-csv не поєднується з параметрами матриці');
+      Fail('--pixels-csv �� �Ϥ��դ���� � ����������� �����æ');
     ApplyLoadedOverridesToCanonical(OverrideDir);
     WriteTextFile(OutputFile, BuildCsv);
-    WriteLn('CSV створено: ', OutputFile);
+    WriteLn('CSV ��������: ', OutputFile);
   end
   else if Action = 'apply' then
   begin
     if (IconKey = '') or (Style = '') then
-      Fail('--apply-matrix потребує --icon і --style');
+      Fail('--apply-matrix ������դ --icon � --style');
     if IconIndexFromKey(IconKey) < 0 then
-      Fail('Невідомий ключ значка: ' + IconKey);
+      Fail('��צ����� ���� ������: ' + IconKey);
     if DryRun then
     begin
       LoadMatrixFile(InputFile, Matrix);
@@ -841,20 +841,20 @@ begin
       OverrideFlags[StyleIndex, IconIndex] := True;
       OverrideMatrices[StyleIndex, IconIndex] := Matrix;
       BuildPascalOverrideInclude;
-      WriteLn('Матриця коректна; жоден файл не змінено.');
+      WriteLn('������� ��������; ����� ���� �� �ͦ����.');
     end
     else
     begin
       ApplyOverride(InputFile, IconKey, Style, OverrideDir, GenerateInclude);
-      WriteLn('Матрицю застосовано: ', OverrideFileName(OverrideDir, IconKey, Style));
+      WriteLn('������� �����������: ', OverrideFileName(OverrideDir, IconKey, Style));
     end;
   end
   else if Action = 'reset' then
   begin
     if (IconKey = '') or (Style = '') then
-      Fail('--reset-override потребує --icon і --style');
+      Fail('--reset-override ������դ --icon � --style');
     if IconIndexFromKey(IconKey) < 0 then
-      Fail('Невідомий ключ значка: ' + IconKey);
+      Fail('��צ����� ���� ������: ' + IconKey);
     if DryRun then
     begin
       LoadExistingOverrides(OverrideDir);
@@ -862,17 +862,17 @@ begin
       StyleIndex := MatrixStyleIndex(Style);
       OverrideFlags[StyleIndex, IconIndex] := False;
       BuildPascalOverrideInclude;
-      WriteLn('Override буде скинуто; жоден файл не змінено.');
+      WriteLn('Override ���� �������; ����� ���� �� �ͦ����.');
     end
     else
     begin
       ResetOverride(IconKey, Style, OverrideDir, GenerateInclude);
-      WriteLn('Override скинуто: ', OverrideFileName(OverrideDir, IconKey, Style));
+      WriteLn('Override �������: ', OverrideFileName(OverrideDir, IconKey, Style));
     end;
   end;
 
   if GenerateInclude and ((Action = 'apply') or (Action = 'reset')) then
-    WriteLn('Pascal include оновлено: ', DefaultOverrideInclude);
+    WriteLn('Pascal include ��������: ', DefaultOverrideInclude);
 end;
 
 begin

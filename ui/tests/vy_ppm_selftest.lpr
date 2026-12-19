@@ -1,17 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка кольорового виводу (K3, #1326).
+  ��������צ��� ����������� ������ (K3, #1326).
 
-  Головне тут — не «файл створився», а що БАЙТИ в ньому правильні:
-  порядок R, G, B і те, що замальований піксель дійсно дістав колір
-  чорнила, а не паперу. PBM цього не показує, бо там один біт.
+  ������� ��� - �� ~���� ���������~, � �� ����� � ����� �������Φ:
+  ������� R, G, B � ��, �� ������������ Ц����� Ħ���� Ħ���� ��̦�
+  �������, � �� ������. PBM ����� �� �����դ, �� ��� ���� ¦�.
 
-  Вивід латиницею: консоль CI не UTF-8.
+  ��צ� ���������: ������� CI �� UTF-8.
 }
 
 program vy_ppm_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -47,7 +47,7 @@ var
   F: TFrame;
   Rgb: TRgbBytes;
 begin
-  { 1x1, піксель замальований: мусить бути рівно чорнило в порядку R,G,B. }
+  { 1x1, Ц����� ������������: ������ ���� Ҧ��� ������� � ������� R,G,B. }
   FrameInit(F, 1, 1);
   FrameSet(F, 0, 0, True);
   Rgb := FrameToRgb(F, Ink, Paper);
@@ -61,7 +61,7 @@ var
   F: TFrame;
   Rgb: TRgbBytes;
 begin
-  { Порожній кадр: усі пікселі — папір. }
+  { �����Φ� ����: �Ӧ Ц���̦ - ��Ц�. }
   FrameInit(F, 2, 1);
   Rgb := FrameToRgb(F, Ink, Paper);
   Check('empty frame is paper', Length(Rgb) = 6, IntToStr(Length(Rgb)));
@@ -74,7 +74,7 @@ var
   F: TFrame;
   Rgb: TRgbBytes;
 begin
-  { Нульовий кадр проходить ранній вихід і повертає порожній результат. }
+  { �������� ���� ��������� ���Φ� ��Ȧ� � �������� �����Φ� ���������. }
   FrameInit(F, 0, 0);
   Rgb := FrameToRgb(F, Ink, Paper);
   Check('zero-size frame has no pixels', Length(Rgb) = 0, IntToStr(Length(Rgb)));
@@ -85,8 +85,8 @@ var
   F: TFrame;
   Rgb: TRgbBytes;
 begin
-  { 2x1: лівий замальований, правий ні. Перевіряє, що колір залежить
-    від пікселя, а не від рядка. }
+  { 2x1: ̦��� ������������, ������ Φ. ����צ�Ѥ, �� ��̦� ��������
+    צ� Ц�����, � �� צ� �����. }
   FrameInit(F, 2, 1);
   FrameSet(F, 0, 0, True);
   Rgb := FrameToRgb(F, Ink, Paper);
@@ -102,8 +102,8 @@ var
   F: TFrame;
   Rgb: TRgbBytes;
 begin
-  { 1x2: верхній папір, нижній чорнило. Ловить плутанину рядків —
-    класична помилка, коли Stride беруть за ширину. }
+  { 1x2: ����Φ� ��Ц�, ���Φ� �������. ������ ��������� ���˦� -
+    �������� �������, ���� Stride ������ �� ������. }
   FrameInit(F, 1, 2);
   FrameSet(F, 0, 1, True);
   Rgb := FrameToRgb(F, Ink, Paper);
@@ -127,8 +127,8 @@ begin
   FrameSet(F, 0, 0, True);
   Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_ppm_selftest.ppm';
 
-  { Прибираємо попередній, інакше WritePpm чесно відмовиться
-    перезаписувати — і тест перевіряв би не те. }
+  { ���������� �������Φ�, ������ WritePpm ����� צ���������
+    �������������� - � ���� ����צ��� �� �� ��. }
   if FileExists(Path) then
     DeleteFile(Path);
 
@@ -153,7 +153,7 @@ begin
       if N > 0 then
         Move(Buf[0], Head[1], N);
       Check('header starts with P6', Copy(Head, 1, 2) = 'P6', Copy(Head, 1, 2));
-      { Заголовок 'P6\n1 1\n255\n' — 11 байтів, далі три байти пікселя. }
+      { ��������� 'P6\n1 1\n255\n' - 11 ���Ԧ�, ��̦ ��� ����� Ц�����. }
       Check('pixel follows header',
         (Length(Head) >= 14) and
         (B2H(Buf[11]) + B2H(Buf[12]) + B2H(Buf[13]) = '112233'),

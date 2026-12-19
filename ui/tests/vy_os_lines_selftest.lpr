@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Прямий самотест контракту OsSplitLines. }
+{ ������ �������� ��������� OsSplitLines. }
 
 program vy_os_lines_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   vy_os;
@@ -33,13 +33,13 @@ var
 begin
   Actual := OsSplitLines(Input);
   Ok := Length(Actual) = Length(Expected);
-  Detail := 'кількість рядків не збігається';
+  Detail := '˦��˦��� ���˦� �� �¦�������';
   if Ok then
     for I := 0 to High(Expected) do
       if Actual[I] <> Expected[I] then
       begin
         Ok := False;
-        Detail := 'вміст рядка не збігається';
+        Detail := '�ͦ�� ����� �� �¦�������';
         Break;
       end;
   Check(Name, Ok, Detail);
@@ -60,19 +60,19 @@ begin
     Halt(2);
   end;
 
-  CheckLines('порожній ввід', '', []);
-  CheckLines('один рядок без LF', 'alpha', ['alpha']);
-  CheckLines('два рядки з LF', 'alpha'#10'beta', ['alpha', 'beta']);
-  CheckLines('CRLF нормалізується', 'alpha'#13#10'beta'#13#10,
+  CheckLines('�����Φ� �צ�', '', []);
+  CheckLines('���� ����� ��� LF', 'alpha', ['alpha']);
+  CheckLines('��� ����� � LF', 'alpha'#10'beta', ['alpha', 'beta']);
+  CheckLines('CRLF �����̦�դ����', 'alpha'#13#10'beta'#13#10,
     ['alpha', 'beta']);
-  CheckLines('порожній рядок між рядками зберігається',
+  CheckLines('�����Φ� ����� ͦ� ������� ���Ҧ�������',
     'alpha'#10#10'beta', ['alpha', '', 'beta']);
-  CheckLines('окремий LF означає один порожній рядок', #10, ['']);
-  CheckLines('хвіст після завершального LF не додається',
+  CheckLines('������� LF ������� ���� �����Φ� �����', #10, ['']);
+  CheckLines('�צ�� Ц��� ������������� LF �� ���������',
     'alpha'#10, ['alpha']);
 
-  WriteLn('OsSplitLines: ', OsIntToStr(Checks), ' перевірок, ',
-    OsIntToStr(Failures), ' невдач');
+  WriteLn('OsSplitLines: ', OsIntToStr(Checks), ' ����צ���, ',
+    OsIntToStr(Failures), ' ������');
   if Failures <> 0 then
     Halt(1);
 end.

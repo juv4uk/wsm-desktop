@@ -14,7 +14,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse(LEGACY.exists(), "obsolete WASI compiler-presence witness is still active")
 
     def test_active_wasi_workflow_builds_with_upstream_fpc(self) -> None:
-        text = ACTIVE.read_text(encoding="utf-8")
+        text = ACTIVE.read_bytes().decode("utf-8", "replace")
         self.assertIn("name: FPC WASI build", text)
         self.assertIn("wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.", text)
         self.assertIn("ppcrosswasm32", text)
@@ -23,7 +23,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("--runtime wasmtime --runtime-version 51.0.0", text)
 
     def test_active_wasi_workflow_does_not_use_guix(self) -> None:
-        text = ACTIVE.read_text(encoding="utf-8")
+        text = ACTIVE.read_bytes().decode("utf-8", "replace")
         for forbidden in ("guix time-machine", "guix-daemon", "apt-get install -y guix"):
             self.assertNotIn(forbidden, text)
 

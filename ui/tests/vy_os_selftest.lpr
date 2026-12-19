@@ -1,25 +1,25 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка шару vy_os (K3, #1326).
+  ��������צ��� ���� vy_os (K3, #1326).
 
-  Шар існує, щоб ui/src не залежав від SysUtils. Тому перевіряємо не
-  «чи функції викликаються», а чи контракт однаковий в обох
-  реалізаціях — хост і ядро.
+  ��� ���դ, ��� ui/src �� ������� צ� SysUtils. ���� ����צ�Ѥ�� ��
+  ~�� ����æ� ������������~, � �� �������� ��������� � ����
+  ���̦��æ�� - ���� � ����.
 
-  Гострі місця, які тут закріплені:
+  ����Ҧ ͦ���, �˦ ��� ���Ҧ���Φ:
 
-    - IntToStr на межах: 0, -1, High(LongInt), Low(Int64);
-    - Trim не чіпає середину й не з'їдає порожній рядок;
-    - регістр змінює лише ASCII, кирилицю лишає як є (це межа шару,
-      і вона має бути видимою, а не мовчазною);
-    - Format: %d, %s, %%, і невідомий специфікатор лишається видимим;
-    - файлові операції в ядровій конфігурації кажуть osNotSupported,
-      а не повертають «все гаразд».
+    - IntToStr �� �����: 0, -1, High(LongInt), Low(Int64);
+    - Trim �� ަ��� �������� � �� �'���� �����Φ� �����;
+    - ��Ǧ��� �ͦ��� ���� ASCII, �������� ����� �� � (�� ���� ����,
+      � ���� ��� ���� �������, � �� ���������);
+    - Format: %d, %s, %%, � ��צ����� �����Ʀ����� ��������� �������;
+    - �����צ �����æ� � ����צ� ���Ʀ����æ� ������ osNotSupported,
+      � �� ���������� ~��� ������~.
 }
 
 program vy_os_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -72,27 +72,27 @@ begin
   Check('ASCII lower', OsLowerCase('AbC') = 'abc', OsLowerCase('AbC'));
   Check('ASCII upper', OsUpperCase('AbC') = 'ABC', OsUpperCase('AbC'));
   Check('empty', OsLowerCase('') = '');
-  { Межа шару, зафіксована явно: кирилиця не змінюється. Якщо колись
-    з'явиться таблиця — ця перевірка почервоніє, і це буде сигналом
-    оновити її свідомо, а не випадково. }
-  { Порівнюємо ДОВЖИНУ, а не рівність рядків: кодова сторінка літерала
-    й поверненого значення можуть не збігатися, і це властивість
-    компілятора, а не шару. Довжина ж мусить лишитись тією самою. }
+  { ���� ����, ��Ʀ������� ����: �������� �� �ͦ�������. ���� ������
+    �'������� ������� - �� ����צ��� �������Φ�, � �� ���� ��������
+    ������� �� �צ����, � �� ���������. }
+  { ��Ҧ������ �������, � �� Ҧ�Φ��� ���˦�: ������ ���Ҧ��� ̦������
+    � ����������� �������� ������ �� �¦������, � �� ������צ���
+    ���Ц������, � �� ����. ������� � ������ �������� Ԧ�� �����. }
 end;
 
 procedure TestFormat;
 begin
   Check('%d', OsFormat('%d', [42]) = '42', OsFormat('%d', [42]));
-  Check('%d negative''ємний', OsFormat('%d', [-7]) = '-7', OsFormat('%d', [-7]));
+  Check('%d negative''�����', OsFormat('%d', [-7]) = '-7', OsFormat('%d', [-7]));
   Check('%s', OsFormat('%s', ['ab']) = 'ab', OsFormat('%s', ['ab']));
   Check('two arguments', OsFormat('%s=%d', ['x', 5]) = 'x=5', OsFormat('%s=%d', ['x', 5]));
   Check('%% gives percent', OsFormat('100%%', []) = '100%', OsFormat('100%%', []));
-  { Кирилиця в порівнянні ламається через кодову сторінку, тому тут
-    беремо латиницю: перевіряємо ПОВЕДІНКУ Format, а не кодування. }
+  { �������� � ��Ҧ����Φ ��������� ����� ������ ���Ҧ���, ���� ���
+    ������ ��������: ����צ�Ѥ�� �������� Format, � �� ���������. }
   Check('no specifiers', OsFormat('plain text', []) = 'plain text',
     OsFormat('plain text', []));
-  { Невідомий специфікатор мусить лишитись видимим: мовчазне ковтання
-    сховало б помилку в тому, хто викликав. }
+  { ��צ����� �����Ʀ����� ������ �������� �������: �������� ��������
+    ������� � ������� � ����, ��� ��������. }
   Check('unknown specifier stays visible', OsFormat('%q', []) = '%q', OsFormat('%q', []));
   Check('%% mid-string', OsFormat('a%%b', []) = 'a%b', OsFormat('a%%b', []));
 end;
@@ -103,7 +103,7 @@ var
 begin
   if OsIsKernel then
   begin
-    WriteLn('(ядрова конфігурація: файлові операції перевіряються на osNotSupported)');
+    WriteLn('(������ ���Ʀ����æ�: �����צ �����æ� ����צ������� �� osNotSupported)');
     Check('FileExists is osNotSupported', OsFileExists('/x') = osNotSupported);
     Check('DirExists is osNotSupported', OsDirExists('/x') = osNotSupported);
     Check('DeleteFile is osNotSupported', OsDeleteFile('/x') = osNotSupported);
@@ -121,9 +121,9 @@ begin
   Check('Ticks not negative', OsTicks >= 0);
 end;
 
-{ Множина рядків: замінник TStringList у тих файлах, що тримали
-  його впорядкованим із дедуплікацією. Перевіряємо саме властивості
-  множини, а не «додалось-не впало». }
+{ ������� ���˦�: ��ͦ���� TStringList � ��� ������, �� �������
+  ���� ������������� �� �����̦��æ��. ����צ�Ѥ�� ���� ���������Ԧ
+  �������, � �� ~��������-�� �����~. }
 procedure TestStringSet;
 var
   S: TOsStringSet;
@@ -141,7 +141,7 @@ begin
     Check('duplicate Add returns -1', R = -1, IntToStr(R));
     Check('duplicate does not grow Count', S.Count = 1, IntToStr(S.Count));
 
-    { Порядок тримається вставкою, а не сортуванням у кінці. }
+    { ������� ���������� ��������, � �� ����������� � ˦�æ. }
     OsSetAdd(S, 'a');
     OsSetAdd(S, 'c');
     Check('ascending order', (OsSetGet(S, 0) = 'a') and (OsSetGet(S, 1) = 'b') and (OsSetGet(S, 2) = 'c'),
@@ -166,10 +166,10 @@ begin
   end;
 end;
 
-{ Читання файла: замінник TFileStream, ужиток якого в ui/src — це
-  Create + Size + Read, тобто «прочитати цілком». }
-{ Створює файл із відомим вмістом. Пишемо звичайним Pascal, а не
-  шаром: тест не повинен перевіряти шар його ж засобами. }
+{ ������� �����: ��ͦ���� TFileStream, ������ ����� � ui/src - ��
+  Create + Size + Read, ����� ~��������� æ����~. }
+{ ������� ���� �� צ����� �ͦ����. ������ ��������� Pascal, � ��
+  �����: ���� �� ������� ����צ���� ��� ���� � ��������. }
 function MakeProbeFile(const Path: string): Boolean;
 var
   H: File;
@@ -229,9 +229,9 @@ begin
     
   end;
 
-  { Реальний файл: створюємо самі. Раніше тут лишався Path від
-    попереднього блоку — тобто шлях до НЕІСНУЮЧОГО файла, і перевірка
-    «наявний файл відкривається» перевіряла рівно протилежне. }
+  { �������� ����: ��������� ��ͦ. ��Φ�� ��� ������� Path צ�
+    ������������ ����� - ����� ���� �� ���������� �����, � ����צ���
+    ~������� ���� צ�����������~ ����צ���� Ҧ��� ����������. }
   Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_os_selftest_probe.txt';
   if not MakeProbeFile(Path) then
   begin
@@ -249,7 +249,7 @@ begin
       R := OsFileReadAll(F, Data);
       Check('ReadAll succeeds', R = osOk, IntToStr(Ord(R)));
       Check('read exactly Size bytes', Length(Data) = F.Size,
-        Format('%d проти %d', [Length(Data), F.Size]));
+        Format('%d ����� %d', [Length(Data), F.Size]));
     end;
     OsFileClose(F);
     Check('after Close Size 0', F.Size = 0, IntToStr(F.Size));
@@ -258,9 +258,9 @@ begin
   end;
 end;
 
-{ Коди мусять мати текст: у ядрі немає E.Message, і саме цей текст
-  займає його місце. Порожній або однаковий текст був би гіршим за
-  відсутній — він приховував би, що саме сталося. }
+{ ���� ������ ���� �����: � ��Ҧ ����� E.Message, � ���� ��� �����
+  ������ ���� ͦ���. �����Φ� ��� ��������� ����� ��� �� Ǧ���� ��
+  צ����Φ� - צ� ���������� ��, �� ���� �������. }
 procedure TestResultText;
 var
   A, B, C, D: string;
@@ -269,21 +269,21 @@ begin
   B := OsResultText(osNotFound);
   C := OsResultText(osNotSupported);
   D := OsResultText(osFailed);
-  { Точний текст, а не «непорожній»: непорожність проходить і тоді, коли
-    підпис помилково з'їхав на сусідній. Саме так і було б, якби хтось
-    переставив гілки case. }
-  Check('osOk: сталий текст', A = 'ок', A);
-  Check('osNotFound: сталий текст', B = 'не знайдено', B);
-  Check('osNotSupported: сталий текст',
-    C = 'не підтримується в цій конфігурації', C);
-  Check('osFailed: сталий текст', D = 'не вдалося', D);
+  { ������ �����, � �� ~�������Φ�~: �������Φ��� ��������� � ��Ħ, ����
+    Ц���� ��������� �'���� �� ��Ӧ�Φ�. ���� ��� � ���� �, ���� �����
+    ���������� Ǧ��� case. }
+  Check('osOk: ������ �����', A = '��', A);
+  Check('osNotFound: ������ �����', B = '�� ��������', B);
+  Check('osNotSupported: ������ �����',
+    C = '�� Ц�����դ���� � æ� ���Ʀ����æ�', C);
+  Check('osFailed: ������ �����', D = '�� �������', D);
   Check('all four texts differ', (A <> B) and (A <> C) and (A <> D) and
     (B <> C) and (B <> D) and (C <> D), A + ' / ' + B + ' / ' + C + ' / ' + D);
 end;
 
-{ Розбиття на рядки. Головне, що тут легко зіпсувати: порядок,
-  повтори й хвіст. Якщо випадково взяти множину замість розбивача,
-  vy_settings почне читати налаштування неправильно — і мовчки. }
+{ �������� �� �����. �������, �� ��� ����� ڦ�������: �������,
+  ������� � �צ��. ���� ��������� ����� ������� ��ͦ��� ���������,
+  vy_settings ����� ������ ������������ ����������� - � ������. }
 procedure TestSplitLines;
 var
   A: TOsStringArray;
@@ -299,8 +299,8 @@ begin
   Check('two lines', (Length(A) = 2) and (A[0] = 'a') and (A[1] = 'b'),
     IntToStr(Length(A)));
 
-  { Хвіст після останнього #10 рядком не є — інакше кожен файл
-    давав би зайвий порожній рядок у кінці. }
+  { �צ�� Ц��� ���������� #10 ������ �� � - ������ ����� ����
+    ����� �� ������ �����Φ� ����� � ˦�æ. }
   A := OsSplitLines('a' + #10);
   Check('trailing newline not counted', Length(A) = 1, IntToStr(Length(A)));
 
@@ -321,8 +321,8 @@ begin
     '"' + A[0] + '"');
 end;
 
-{ Перейменування: у ядрі мусить казати osNotSupported, на хості —
-  працювати й розрізняти «немає джерела» від «не вдалось». }
+{ ��������������: � ��Ҧ ������ ������ osNotSupported, �� ���Ԧ -
+  ��������� � ���Ҧ����� ~����� �������~ צ� ~�� �������~. }
 procedure TestRename;
 var
   Src, Dst: string;
@@ -339,9 +339,9 @@ begin
   Check('no source is osNotFound', OsRenameFile(Src, Dst) = osNotFound);
 end;
 
-{ Обмежене читання. Ця функція існує окремо від ReadAll саме тому,
-  що ReadAll виділив би пам'ять під увесь файл, а vy_realfs показує
-  лише початок. Тому перевіряємо саме межу. }
+{ �������� �������. �� ����æ� ���դ ������ צ� ReadAll ���� ����,
+  �� ReadAll ��Ħ��� �� ���'��� Ц� ����� ����, � vy_realfs �����դ
+  ���� �������. ���� ����צ�Ѥ�� ���� ����. }
 procedure TestReadUpTo;
 var
   F: TOsFile;
@@ -353,15 +353,15 @@ begin
     
     try
       Check('kernel: ReadUpTo osFailed',
-        OsFileReadUpTo(F, 10, Data) = osFailed);   { без відкриття — osFailed }
+        OsFileReadUpTo(F, 10, Data) = osFailed);   { ��� צ������� - osFailed }
     finally
       
     end;
     Exit;
   end;
 
-  { Файл створюємо самі: покладатись на те, що в середовищі щось є —
-    саме та звичка, через яку тести зеленіють не там, де треба. }
+  { ���� ��������� ��ͦ: ����������� �� ��, �� � ��������ݦ ���� � -
+    ���� �� ������, ����� ��� ����� ����Φ��� �� ���, �� �����. }
   Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_os_selftest_probe.txt';
   if not MakeProbeFile(Path) then
   begin
@@ -388,11 +388,11 @@ begin
     Check('ReadUpTo(10) succeeds', R = osOk, IntToStr(Ord(R)));
     Check('ReadUpTo(10) is exactly 10', Length(Data) = 10, IntToStr(Length(Data)));
 
-    { Більше за файл: мусить дати весь файл, а не помилку й не сміття. }
+    { ����� �� ����: ������ ���� ���� ����, � �� ������� � �� �ͦ���. }
     R := OsFileReadUpTo(F, High(Int64), Data);
     Check('ReadUpTo(over size) succeeds', R = osOk, IntToStr(Ord(R)));
     Check('ReadUpTo(over size) is whole file', Length(Data) = F.Size,
-      Format('%d проти %d', [Length(Data), F.Size]));
+      Format('%d ����� %d', [Length(Data), F.Size]));
 
     Check('ReadUpTo(-1) rejected', OsFileReadUpTo(F, -1, Data) = osFailed);
   finally
@@ -400,8 +400,8 @@ begin
   end;
 end;
 
-{ Частини шляху. Прості функції, але саме такі легко зіпсувати на
-  краях: без роздільника, з роздільником у кінці, з одним слешем. }
+{ ������� �����. ����Ԧ ����æ�, ��� ���� ��˦ ����� ڦ������� ��
+  �����: ��� ���Ħ������, � ���Ħ������� � ˦�æ, � ����� ������. }
 procedure TestPathParts;
 begin
   Check('dirname of /a/b', OsExtractFileDir('/a/b') = '/a', OsExtractFileDir('/a/b'));
@@ -416,9 +416,9 @@ begin
   Check('basename of empty', OsExtractFileName('') = '');
 end;
 
-{ Обхід теки. Головне: кінець переліку — це osNotFound, а НЕ osOk,
-  інакше цикл ніколи не скінчиться. І закриття мусить бути безпечним
-  навіть якщо пошук не відкривався. }
+{ ��Ȧ� ����. �������: ˦���� ����̦�� - �� osNotFound, � �� osOk,
+  ������ ���� Φ���� �� �˦�������. � �������� ������ ���� ���������
+  ��צ�� ���� ����� �� צ���������. }
 procedure TestFind;
 var
   SR: TOsSearchRec;
@@ -435,16 +435,16 @@ begin
     Exit;
   end;
 
-  { Немає такої теки — osNotFound, а не падіння. }
+  { ����� ���ϧ ���� - osNotFound, � �� ��Ħ���. }
   R := OsFindFirst('/nonexistent/vy_os_find_probe/*', 0, SR);
   Check('missing dir is osNotFound', R = osNotFound, IntToStr(Ord(R)));
 
-  { Закриття без відкриття мусить бути безпечним: споживач може
-    викликати його в finally, не знаючи, чи пошук відкрився. }
+  { �������� ��� צ������� ������ ���� ���������: �������� ����
+    ��������� ���� � finally, �� ������, �� ����� צ�������. }
   OsFindClose(SR);
   Check('close without open harmless', True);
 
-  { Справжній обхід: беремо теку, у якій точно щось є — /tmp. }
+  { ������Φ� ��Ȧ�: ������ ����, � �˦� ����� ���� � - /tmp. }
   Pattern := IncludeTrailingPathDelimiter(GetTempDir) + '*';
   R := OsFindFirst(Pattern, 0, SR);
   if R <> osOk then

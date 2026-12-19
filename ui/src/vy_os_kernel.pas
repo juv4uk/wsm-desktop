@@ -1,30 +1,30 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Ядрова реалізація шару vy_os: без SysUtils і без Classes.
+  ������ ���̦��æ� ���� vy_os: ��� SysUtils � ��� Classes.
 
-  Коли цей файл збирається: лише під $IFDEF WSM_KERNEL у vy_os.
-  Дефайн ставить kernel/build-uefi-image.sh (рядок 29) — тобто файл
-  входить в образ ядра. Але довго НЕ входив у свідок
-  ui/tests/vy_kernel_dependency_compile.lpr: той збирався без
-  -dWSM_KERNEL, тобто перевіряв хазову гілку vy_os, а не ту, що в образі.
+  ���� ��� ���� ����������: ���� Ц� $IFDEF WSM_KERNEL � vy_os.
+  ������ ������� kernel/build-uefi-image.sh (����� 29) - ����� ����
+  ������� � ����� ����. ��� ����� �� ������ � �צ���
+  ui/tests/vy_kernel_dependency_compile.lpr: ��� �������� ���
+  -dWSM_KERNEL, ����� ����צ��� ������ Ǧ��� vy_os, � �� ��, �� � ����ڦ.
 
-  Правило цього файлу просте: у `uses` не може бути нічого, крім System.
-  Якщо колись знадобиться щось інше — це означає, що шар протік, і
-  правити треба API, а не тягнути юніт.
+  ������� ����� ����� ������: � `uses` �� ���� ���� Φ����, �Ҧ� System.
+  ���� ������ ����������� ���� ���� - �� �������, �� ��� ���Ԧ�, �
+  ������� ����� API, � �� ������� �Φ�.
 
-  Що вже працює тут: перетворення чисел, обрізання пробілів, регістр
-  (лише ASCII — кирилиця потребує таблиці, її ще немає), Format для
-  %d і %s.
+  �� ��� ������ ���: ������������ �����, ��Ҧ����� ���¦̦�, ��Ǧ���
+  (���� ASCII - �������� ������դ �����æ, �� �� �����), Format ���
+  %d � %s.
 
-  Що НЕ працює й каже про це вголос: час і файли. Це не «заглушки, які
-  колись допишемо» — вони повертають osNotSupported, щоб споживач не
-  отримав нуль і не вирішив, що все гаразд. Час приходить із K1
-  (#1324), файли — з K5 (#1328).
+  �� �� ������ � ���� ��� �� ������: ��� � �����. �� �� ~��������, �˦
+  ������ ��������~ - ���� ���������� osNotSupported, ��� �������� ��
+  ������� ���� � �� ��Ҧ���, �� ��� ������. ��� ��������� �� K1
+  (#1324), ����� - � K5 (#1328).
 }
 
 unit vy_os_kernel;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 interface
 
@@ -92,7 +92,7 @@ begin
   if Value < 0 then
   begin
     Neg := True;
-    U := QWord(-(Value + 1)) + 1;   { -Low(Int64) не переповнює }
+    U := QWord(-(Value + 1)) + 1;   { -Low(Int64) �� ���������� }
   end
   else
   begin
@@ -147,9 +147,9 @@ begin
   Result := ImplTrimLeft(ImplTrimRight(S));
 end;
 
-{ Лише ASCII. Кирилиця потребує таблиці відповідності, і робити
-  вигляд, що вона тут є, не можна: мовчазно неправильний регістр
-  гірший за відсутній. }
+{ ���� ASCII. �������� ������դ �����æ צ���צ����Ԧ, � ������
+  ������, �� ���� ��� �, �� �����: �������� ������������ ��Ǧ���
+  Ǧ���� �� צ����Φ�. }
 function ImplLowerCase(const S: string): string;
 var
   I: LongInt;
@@ -202,7 +202,7 @@ begin
           Inc(A);
         end
         else
-          Result := Result + '%s';   { аргументів менше — лишаємо видимим }
+          Result := Result + '%s';   { �������Ԧ� ����� - ������� ������� }
       end
       else if C = 'd' then
       begin
@@ -221,8 +221,8 @@ begin
       end
       else
       begin
-        { Невідомий специфікатор лишаємо як є: помилка має бути
-          видима у виводі, а не проковтнута. }
+        { ��צ����� �����Ʀ����� ������� �� �: ������� ��� ����
+          ������ � ����Ħ, � �� �����������. }
         Result := Result + '%' + C;
       end;
     end
@@ -239,19 +239,19 @@ end;
 
 function ImplTicksResult: TOsResult;
 begin
-  Result := osNotSupported;   { час приходить із K1, #1324 }
+  Result := osNotSupported;   { ��� ��������� �� K1, #1324 }
 end;
 
 procedure ImplSleep(Ms: LongInt);
 begin
-  { Нічого не робимо: у ядрі сон це очікування переривання, і воно
-    з'явиться разом із K1. Порожнє тіло тут чесніше за зайняте
-    очікування, яке з'їло б процесор. }
+  { ����� �� ������: � ��Ҧ ��� �� �ަ������� �����������, � ����
+    �'������� ����� �� K1. �����Τ Ԧ�� ��� ���Φ�� �� �������
+    �ަ�������, ��� �'��� � ��������. }
 end;
 
 function ImplFileExists(const Path: string): TOsResult;
 begin
-  Result := osNotSupported;   { файли приходять із K5, #1328 }
+  Result := osNotSupported;   { ����� ��������� �� K5, #1328 }
 end;
 
 function ImplDirExists(const Path: string): TOsResult;
@@ -272,7 +272,7 @@ end;
 function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
 begin
   Size := 0;
-  Result := osNotSupported;   { файли приходять із K5, #1328 }
+  Result := osNotSupported;   { ����� ��������� �� K5, #1328 }
 end;
 
 function ImplFileReadAll(var H: File; Size: Int64; out Data: string): TOsResult;
@@ -287,7 +287,7 @@ end;
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 begin
-  Result := osNotSupported;   { файли приходять із K5, #1328 }
+  Result := osNotSupported;   { ����� ��������� �� K5, #1328 }
 end;
 
 function ImplFileReadUpTo(var H: File; Size, Max: Int64; out Data: string): TOsResult;
@@ -316,9 +316,9 @@ begin
   if I > Length(S) then
     Exit;
 
-  { Префікс $ або 0x — шістнадцяткове, як у StrToInt з SysUtils.
-    Без цього код літери «$41» не розібрався б у ядрі, хоч на хості
-    розбирається: дві реалізації розійшлися б. }
+  { ���Ʀ�� $ ��� 0x - ۦ������������, �� � StrToInt � SysUtils.
+    ��� ����� ��� ̦���� ~$41~ �� ��ڦ������ � � ��Ҧ, ��� �� ���Ԧ
+    ������������: �צ ���̦��æ� ��ڦ������ �. }
   if (S[I] = '$') or ((S[I] = '0') and (I < Length(S)) and
      ((S[I + 1] = 'x') or (S[I + 1] = 'X'))) then
   begin
@@ -354,8 +354,8 @@ begin
   while I <= Length(S) do
   begin
     if (S[I] < '0') or (S[I] > '9') then
-      Exit;                       { не число — повертаємо запас }
-    { переповнення: Acc * 10 + d > High(LongInt) }
+      Exit;                       { �� ����� - ���������� ����� }
+    { ������������: Acc * 10 + d > High(LongInt) }
     if Acc > (High(LongInt) - (Ord(S[I]) - Ord('0'))) div 10 then
       Exit;
     Acc := Acc * 10 + (Ord(S[I]) - Ord('0'));
@@ -397,7 +397,7 @@ begin
   Rec.Size := 0;
   Rec.Attr := 0;
   Rec.Handle := -1;
-  Result := osNotSupported;   { теки прийдуть із K5, #1328 }
+  Result := osNotSupported;   { ���� �������� �� K5, #1328 }
 end;
 
 function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
@@ -432,8 +432,8 @@ end;
 
 function ImplGetEnv(const Name: string): string;
 begin
-  { В ядрі оточення немає. Порожній рядок — не помилка: той, хто
-    питає, просто не отримає підказки ззовні. }
+  { � ��Ҧ �������� �����. �����Φ� ����� - �� �������: ���, ���
+    �����, ������ �� ������� Ц������ ����Φ. }
   Result := '';
 end;
 
@@ -456,8 +456,8 @@ function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
 begin
   if Assigned(ClockHook) then
     Exit(ClockHook(Y, Mo, D, H, Mi, S));
-  { Годинника ще не завели: ядро підставить WsmRtcRead. Нулі тут чесніші
-    за вигадану дату. }
+  { ��������� �� �� ������: ���� Ц�������� WsmRtcRead. ��̦ ��� ���Φۦ
+    �� �������� ����. }
   Y := 0; Mo := 0; D := 0; H := 0; Mi := 0; S := 0;
   Result := False;
 end;

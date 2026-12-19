@@ -2,7 +2,7 @@
 program latunka_selftest;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 uses
   latunka;
@@ -129,62 +129,62 @@ begin
 end;
 
 begin
-  CheckRoundTrip('Ukraine', 'Україна', 'Ykrajina');
-  CheckRoundTrip('Kyiv', 'Київ', 'Kujiv');
-  CheckRoundTrip('Shchuka', 'Щука', 'Shchyka');
-  CheckRoundTrip('Shchastia', 'Щастя', 'Shchastja');
-  CheckRoundTrip('School', 'Школа', 'Shkola');
-  CheckRoundTrip('Chocolate', 'Шоколад', 'Shokolad');
-  CheckRoundTrip('Khata', 'Хата', 'Xata');
-  CheckRoundTrip('Vyshnia', 'Вишня', 'Vushnja');
-  CheckRoundTrip('HardG', 'гора', 'gora');
-  CheckRoundTrip('SoftG', 'ґанок', 'gganok');
-  CheckRoundTrip('SoftGInWord', 'ґудзик', 'ggydzuk');
-  CheckRoundTrip('GAndGg', 'грати ґрати', 'gratu ggratu');
+  CheckRoundTrip('Ukraine', '�������', 'Ykrajina');
+  CheckRoundTrip('Kyiv', '�ɧ�', 'Kujiv');
+  CheckRoundTrip('Shchuka', '����', 'Shchyka');
+  CheckRoundTrip('Shchastia', '�����', 'Shchastja');
+  CheckRoundTrip('School', '�����', 'Shkola');
+  CheckRoundTrip('Chocolate', '�������', 'Shokolad');
+  CheckRoundTrip('Khata', '����', 'Xata');
+  CheckRoundTrip('Vyshnia', '�����', 'Vushnja');
+  CheckRoundTrip('HardG', '����', 'gora');
+  CheckRoundTrip('SoftG', '�����', 'gganok');
+  CheckRoundTrip('SoftGInWord', '������', 'ggydzuk');
+  CheckRoundTrip('GAndGg', '����� �����', 'gratu ggratu');
 
-  CheckRoundTrip('J plus O', 'йод район', 'jod rajon');
-  CheckRoundTrip('Yotated boundary', 'майя його', 'majja jogo');
-  CheckRoundTrip('Yotated vowels', 'Я Є Ї Ю', 'Ja Je Ji Jy');
+  CheckRoundTrip('J plus O', '��� �����', 'jod rajon');
+  CheckRoundTrip('Yotated boundary', '���� ����', 'majja jogo');
+  CheckRoundTrip('Yotated vowels', '� � � �', 'Ja Je Ji Jy');
 
-  CheckRoundTrip('Soft sign', 'мільярд', 'mil''jard');
-  CheckRoundTrip('Prefix apostrophe', 'під''їзд', 'pid''jizd');
-  CheckRoundTrip('Foreign-word apostrophe', 'ін''єкція', 'in''jekcija');
-  CheckRoundTrip('Prefix apostrophe 2', 'суб''єкт', 'syb''jekt');
-  CheckRoundTrip('Burian', 'бур''ян', 'byr''jan');
-  CheckRoundTrip('Upper soft sign', 'СІЛЬ', 'SIL''');
-  CheckRoundTrip('Upper apostrophe', 'М''ЯТА', 'M''JaTA');
+  CheckRoundTrip('Soft sign', 'ͦ�����', 'mil''jard');
+  CheckRoundTrip('Prefix apostrophe', 'Ц�''���', 'pid''jizd');
+  CheckRoundTrip('Foreign-word apostrophe', '��''��æ�', 'in''jekcija');
+  CheckRoundTrip('Prefix apostrophe 2', '���''���', 'syb''jekt');
+  CheckRoundTrip('Burian', '���''��', 'byr''jan');
+  CheckRoundTrip('Upper soft sign', '���', 'SIL''');
+  CheckRoundTrip('Upper apostrophe', '�''���', 'M''JaTA');
 
   CheckRoundTrip('Full alphabet lower',
-    'а б в г ґ д е є ж з и і ї й к л м н о п р с т у ф х ц ч ш щ ь ю я',
+    '� � � � � � � � � � � � � � � � � � � � � � � � � � � � � � � � �',
     'a b v g gg d e je zh z u i ji j k l m n o p r s t y f x c ch sh shch ' +
       ''' jy ja');
   CheckRoundTrip('Full alphabet upper',
-    'А Б В Г Ґ Д Е Є Ж З И І Ї Й К Л М Н О П Р С Т У Ф Х Ц Ч Ш Щ Ю Я',
+    '� � � � � � � � � � � � � � � � � � � � � � � � � � � � � � � �',
     'A B V G Gg D E Je Zh Z U I Ji J K L M N O P R S T Y F X C Ch Sh Shch Jy Ja');
 
   CheckRoundTrip('Mixed ASCII', 'WSM 2.0', '~57~53~4D 2.0');
-  CheckRoundTrip('Mixed foreign Unicode', 'Київ — Kyiv',
+  CheckRoundTrip('Mixed foreign Unicode', '�ɧ� - Kyiv',
     'Kujiv ~E2~80~94 ~4B~79~69~76');
-  CheckRoundTrip('Literal tilde', 'тест ~ знак', 'test ~7E znak');
-  CheckRoundTrip('Digits punctuation', '№ 42: тест!', '~E2~84~96 42: test!');
+  CheckRoundTrip('Literal tilde', '���� ~ ����', 'test ~7E znak');
+  CheckRoundTrip('Digits punctuation', 'N 42: ����!', '~E2~84~96 42: test!');
 
   CheckCorpusRoundTrip('Natural Ukrainian prose',
-    'Щоранку Мар''яна відчиняє вікно й дивиться на подвір''я. На ґанку ' +
-    'чекає кіт Шоколад, а біля старої вишні дзижчать бджоли. Після дощу ' +
-    'стежка блищить, у калюжах відбиваються хмари, і сонце поволі ' +
-    'зігріває землю.' + #10 +
-    'У суботу друзі їдуть до Києва: вони беруть книжки, зошит, яблука ' +
-    'та пляшку води. «Не забудь під''їзд і ключі», — нагадує сестра. ' +
-    'На вокзалі оголошують: «Поїзд вирушає о 18:45; посадка триває ' +
-    'ще десять хвилин».' + #10#10 +
-    'Ґанок старої хати прикрашений різьбленими дошками; господар каже, ' +
-    'що щастя — це коли поруч рідні, є час на розмову й можна спокійно ' +
-    'працювати над важливою справою. Він додає: «Знання, уважність і ' +
-    'чесність допомагають знаходити рішення навіть у складних ситуаціях».');
+    '������� ���''��� צ����Ѥ צ��� � �������� �� ���צ�''�. �� ����� ' +
+    '����� ˦� �������, � ¦�� ����ϧ ���Φ �������� ������. ���� ���� ' +
+    '������ �������, � ������� צ���������� �����, � ����� ����̦ ' +
+    'ڦ�Ҧ��� �����.' + #10 +
+    '� ������ ���ڦ ����� �� �ɤ��: ���� ������ ������, �����, ������ ' +
+    '�� ������ ����. ~�� ������ Ц�''��� � ���ަ~, - �����դ ������. ' +
+    '�� �����̦ ����������: ~�ϧ�� ������� � 18:45; ������� ������ ' +
+    '�� ������ ������~.' + #10#10 +
+    '����� ����ϧ ���� ����������� Ҧ��������� �������; �������� ����, ' +
+    '�� ����� - �� ���� ����� Ҧ�Φ, � ��� �� ������� � ����� ���˦��� ' +
+    '��������� ��� �������� �������. ��� �����: ~������, ����Φ��� � ' +
+    '���Φ��� ����������� ��������� Ҧ����� ��צ�� � �������� �����æ��~.');
 
-  CheckDecode('Soft sign is contextual', 'l''on', 'льон');
-  CheckDecode('Shch longest token', 'Shchyka', 'Щука');
-  CheckDecode('Gg longest token', 'Gganok', 'Ґанок');
+  CheckDecode('Soft sign is contextual', 'l''on', '����');
+  CheckDecode('Shch longest token', 'Shchyka', '����');
+  CheckDecode('Gg longest token', 'Gganok', '�����');
 
   CheckEncodeError('Reject malformed UTF-8', #$C0#$AF, latunkaInvalidUtf8);
   CheckDecodeError('Reject non-ASCII Latin bytes', #$D0#$90, latunkaInvalidLatin);

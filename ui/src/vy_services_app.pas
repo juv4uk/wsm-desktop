@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Вікно стану служб. Воно не керує демоном: єдина дія — повторно прочитати
-  статус. Реальний транспорт Shepherd ізольований у vy_services_host.
+  ����� ����� �����. ���� �� ���դ �������: ����� Ħ� - �������� ���������
+  ������. �������� ��������� Shepherd ����������� � vy_services_host.
 }
 unit vy_services_app;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}
 
 interface
 
@@ -79,7 +79,7 @@ begin
   HasSnapshot := False;
   if not Assigned(ReaderProc) then
   begin
-    CurrentError := 'Зчитувач служб не підключено.';
+    CurrentError := '�������� ����� �� Ц��������.';
     Exit(False);
   end;
   ErrorText := '';
@@ -87,13 +87,13 @@ begin
   begin
     CurrentError := Copy(ErrorText, 1, 127);
     if CurrentError = '' then
-      CurrentError := 'Не вдалося прочитати стан служб.';
+      CurrentError := '�� ������� ��������� ���� �����.';
     Exit(False);
   end;
   if (Fresh.Count < 0) or (Fresh.Count > ServicesItemsMax) or
      (Fresh.Total < Fresh.Count) then
   begin
-    CurrentError := 'Зчитувач повернув некоректний перелік служб.';
+    CurrentError := '�������� �������� ����������� ����̦� �����.';
     Exit(False);
   end;
   CurrentSnapshot := Fresh;
@@ -115,8 +115,8 @@ begin
   if not ActionSourceCreate(askService, ServicesSourceId, Source, Error) or
      not ActionSourceEqual(Action.Source, Source) then
     Exit;
-  { Навіть помилка транспорту є результатом запиту: Крона має завершити
-    дію, а вікно — показати пояснення замість старого стану. }
+  { ��צ�� ������� ���������� � ����������� ������: ����� ��� ���������
+    Ħ�, � צ��� - �������� ��������� ��ͦ��� ������� �����. }
   ServicesRefresh;
   Result := True;
 end;
@@ -124,22 +124,22 @@ end;
 function StateText(const Item: TServicesItem): string;
 begin
   if Item.Status = 'running' then
-    Result := 'працює'
+    Result := '������'
   else if Item.Status = 'starting' then
-    Result := 'стартує'
+    Result := '�����դ'
   else if Item.Status = 'stopping' then
-    Result := 'зупиняється'
+    Result := '�����Ѥ����'
   else if Item.Status = 'stopped' then
   begin
     if Item.Failures > 0 then
-      Result := 'збій'
+      Result := '�¦�'
     else if Item.OneShot then
-      Result := 'виконана'
+      Result := '��������'
     else
-      Result := 'зупинена';
+      Result := '��������';
   end
   else
-    Result := 'невідомо';
+    Result := '��צ����';
 end;
 
 procedure Draw(var G: TCellGrid);
@@ -148,21 +148,21 @@ var
   Line, Mark: string;
 begin
   GridClear(G);
-  GridText(G, 0, 0, 'Служби Shepherd — лише перегляд', 0);
+  GridText(G, 0, 0, '������ Shepherd - ���� ��������', 0);
   if not HasSnapshot then
   begin
     if CurrentError = '' then
-      GridText(G, 0, 2, 'Стан ще не прочитано.', 0)
+      GridText(G, 0, 2, '���� �� �� ���������.', 0)
     else
     begin
-      GridText(G, 0, 2, 'Стан служб недоступний:', AttrInverse);
+      GridText(G, 0, 2, '���� ����� �����������:', AttrInverse);
       GridText(G, 0, 4, CurrentError, 0);
     end;
-    GridText(G, 0, 6, 'Оновіть перелік через меню «Служби».', 0);
+    GridText(G, 0, 6, '���צ�� ����̦� ����� ���� ~������~.', 0);
     Exit;
   end;
   if CurrentSnapshot.Count = 0 then
-    GridText(G, 0, 2, 'Служб не знайдено.', 0);
+    GridText(G, 0, 2, '����� �� ��������.', 0);
   N := CurrentSnapshot.Count;
   if N > 10 then
     N := 10;
@@ -181,10 +181,10 @@ begin
     GridText(G, 0, 2 + I, Line, 0);
   end;
   if CurrentSnapshot.Total > N then
-    GridText(G, 0, 13, 'Ще не показано: ' +
+    GridText(G, 0, 13, '�� �� ��������: ' +
       OsIntToStr(CurrentSnapshot.Total - N), AttrDim);
-  GridText(G, 0, 15, 'Усього: ' + OsIntToStr(CurrentSnapshot.Total) +
-    '. Доступні лише читання й оновлення.', AttrDim);
+  GridText(G, 0, 15, '������: ' + OsIntToStr(CurrentSnapshot.Total) +
+    '. ������Φ ���� ������� � ���������.', AttrDim);
 end;
 
 function ServicesRegister: LongInt;
@@ -195,14 +195,14 @@ var
 begin
   if Me >= 0 then
     Exit(Me);
-  Me := AppDefine('Служби', 58, 17, @Draw);
+  Me := AppDefine('������', 58, 17, @Draw);
   if Me < 0 then
     Exit(Me);
   if not ActionSourceCreate(askService, ServicesSourceId, Source, Error) then
     Exit(-1);
   Spec := Default(TActionSpec);
   Spec.Identifier := ServicesActionRefresh;
-  Spec.Caption := 'Оновити стан служб';
+  Spec.Caption := '������� ���� �����';
   Spec.Availability := aaEnabled;
   Spec.Group := 'service';
   Spec.Order := 10;
@@ -212,7 +212,7 @@ begin
     Exit(-1);
   if not AppAddSource(Me, Source) then
     Exit(-1);
-  if not AppActionBind(Me, ServicesActionRefresh, 'Служби', nil) then
+  if not AppActionBind(Me, ServicesActionRefresh, '������', nil) then
     Exit(-1);
   Result := Me;
 end;

@@ -2,7 +2,7 @@
 unit latunka;
 
 {$mode objfpc}{$H+}
-{$codepage utf8}
+
 
 interface
 
@@ -31,39 +31,39 @@ type
 const
   HexDigits: ShortString = '0123456789ABCDEF';
   Maps: array[0..32] of TMapEntry = (
-    (CodePoint: $0430; Token: 'a'),    { а }
-    (CodePoint: $0431; Token: 'b'),    { б }
-    (CodePoint: $0432; Token: 'v'),    { в }
-    (CodePoint: $0433; Token: 'g'),    { г }
-    (CodePoint: $0491; Token: 'gg'),   { ґ }
-    (CodePoint: $0434; Token: 'd'),    { д }
-    (CodePoint: $0435; Token: 'e'),    { е }
-    (CodePoint: $0454; Token: 'je'),   { є }
-    (CodePoint: $0436; Token: 'zh'),   { ж }
-    (CodePoint: $0437; Token: 'z'),    { з }
-    (CodePoint: $0438; Token: 'u'),    { и }
-    (CodePoint: $0456; Token: 'i'),    { і }
-    (CodePoint: $0457; Token: 'ji'),   { ї }
-    (CodePoint: $0439; Token: 'j'),    { й }
-    (CodePoint: $043A; Token: 'k'),    { к }
-    (CodePoint: $043B; Token: 'l'),    { л }
-    (CodePoint: $043C; Token: 'm'),    { м }
-    (CodePoint: $043D; Token: 'n'),    { н }
-    (CodePoint: $043E; Token: 'o'),    { о }
-    (CodePoint: $043F; Token: 'p'),    { п }
-    (CodePoint: $0440; Token: 'r'),    { р }
-    (CodePoint: $0441; Token: 's'),    { с }
-    (CodePoint: $0442; Token: 't'),    { т }
-    (CodePoint: $0443; Token: 'y'),    { у }
-    (CodePoint: $0444; Token: 'f'),    { ф }
-    (CodePoint: $0445; Token: 'x'),    { х }
-    (CodePoint: $0446; Token: 'c'),    { ц }
-    (CodePoint: $0447; Token: 'ch'),   { ч }
-    (CodePoint: $0448; Token: 'sh'),   { ш }
-    (CodePoint: $0449; Token: 'shch'), { щ }
-    (CodePoint: $044C; Token: ''''),   { ь }
-    (CodePoint: $044E; Token: 'jy'),   { ю }
-    (CodePoint: $044F; Token: 'ja')    { я }
+    (CodePoint: $0430; Token: 'a'),    { � }
+    (CodePoint: $0431; Token: 'b'),    { � }
+    (CodePoint: $0432; Token: 'v'),    { � }
+    (CodePoint: $0433; Token: 'g'),    { � }
+    (CodePoint: $0491; Token: 'gg'),   { � }
+    (CodePoint: $0434; Token: 'd'),    { � }
+    (CodePoint: $0435; Token: 'e'),    { � }
+    (CodePoint: $0454; Token: 'je'),   { � }
+    (CodePoint: $0436; Token: 'zh'),   { � }
+    (CodePoint: $0437; Token: 'z'),    { � }
+    (CodePoint: $0438; Token: 'u'),    { � }
+    (CodePoint: $0456; Token: 'i'),    { � }
+    (CodePoint: $0457; Token: 'ji'),   { � }
+    (CodePoint: $0439; Token: 'j'),    { � }
+    (CodePoint: $043A; Token: 'k'),    { � }
+    (CodePoint: $043B; Token: 'l'),    { � }
+    (CodePoint: $043C; Token: 'm'),    { � }
+    (CodePoint: $043D; Token: 'n'),    { � }
+    (CodePoint: $043E; Token: 'o'),    { � }
+    (CodePoint: $043F; Token: 'p'),    { � }
+    (CodePoint: $0440; Token: 'r'),    { � }
+    (CodePoint: $0441; Token: 's'),    { � }
+    (CodePoint: $0442; Token: 't'),    { � }
+    (CodePoint: $0443; Token: 'y'),    { � }
+    (CodePoint: $0444; Token: 'f'),    { � }
+    (CodePoint: $0445; Token: 'x'),    { � }
+    (CodePoint: $0446; Token: 'c'),    { � }
+    (CodePoint: $0447; Token: 'ch'),   { � }
+    (CodePoint: $0448; Token: 'sh'),   { � }
+    (CodePoint: $0449; Token: 'shch'), { � }
+    (CodePoint: $044C; Token: ''''),   { � }
+    (CodePoint: $044E; Token: 'jy'),   { � }
+    (CodePoint: $044F; Token: 'ja')    { � }
   );
 
   ApostrophePrefixes: array[0..18] of ShortString = (
@@ -231,7 +231,7 @@ begin
     if Maps[I].CodePoint = LowerCP then
     begin
       Token := Maps[I].Token;
-      { Апостроф як знак м'якості не має регістру. }
+      { �������� �� ���� �'����Ԧ �� ��� ��Ǧ����. }
       if IsUpper and (Length(Token) > 0) and (Token[1] <> '''') then
         Token[1] := Chr(Ord(Token[1]) - 32);
       Result := True;
