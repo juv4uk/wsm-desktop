@@ -32,6 +32,23 @@ command -v "$fpc" >/dev/null 2>&1 || { echo "потр╕бен fpc (зм╕нна FPC)" >&2; exi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+
+# bazar - сум╕ш кодувань: частина модул╕в уже KOI8-U (ADR 0046), частина ще
+# UTF-8. Тому зв╕ря╓мо ╕ сирий вив╕д, ╕ перекодований: шаблон зб╕га╓ться з тим
+# кодуванням, у якому його написано. Код виходу команди збер╕га╓ться, ╕накше
+# `if out=$(...)` завжди бачив би усп╕х.
+command -v iconv >/dev/null 2>&1 || { echo "потр╕бен iconv: межа KOI8-U -> UTF-8" >&2; exit 1; }
+run() {
+  RC=0
+  "$@" >"$work/.last" 2>&1 || RC=$?
+  cat "$work/.last"
+  # Перекодову╓мо ПО РЯДКАХ: суц╕льний iconv спиня╓ться на першому байт╕ не з
+  # KOI8-U, ╕ тод╕ хв╕ст виводу губиться разом ╕з шаблоном, який шука╓мо.
+  while IFS= read -r line; do
+    printf '%s\n' "$line" | iconv -f KOI8-U -t UTF-8 2>/dev/null || printf '%s\n' "$line"
+  done <"$work/.last"
+  return $RC
+}
 src="$work/src"
 mkdir -p "$src" "$work/variants"
 
@@ -58,7 +75,7 @@ before=$(ls -A "$src" | tr '\n' ' ')
 
 # 1. build збира╓, паку╓, ставить.
 store="$work/store"
-if out=$("$bin" build "$src" smoke.lpr --fpc "$fpc" --root "$store" 2>&1); then
+if out=$(run "$bin" build "$src" smoke.lpr --fpc "$fpc" --root "$store"); then
   pass 'build: усп╕х'
 else
   fail "build завершився помилкою: $out"
@@ -76,7 +93,7 @@ after=$(ls -A "$src" | tr '\n' ' ')
   fail "build: у джерелах лишилось зайве: до=[$before] п╕сля=[$after]"
 
 # 2. Повторна зб╕рка бере кеш.
-if out=$("$bin" build "$src" smoke.lpr --fpc "$fpc" --root "$store" 2>&1); then
+if out=$(run "$bin" build "$src" smoke.lpr --fpc "$fpc" --root "$store"); then
   case $out in
     *'кеш: v1-'*) pass 'build: повторний запуск бере кеш' ;;
     *) fail "build: повторний запуск не з кешу: $out" ;;
@@ -91,7 +108,7 @@ fi
 
 # 3. install --variants: без готового вар╕анта ╕ без джерел це в╕дмова, сховище не створю╓ться.
 store2="$work/store2"
-if out=$("$bin" install --variants "$work/variants" cli-smoke-1.0 --root "$store2" 2>&1); then
+if out=$(run "$bin" install --variants "$work/variants" cli-smoke-1.0 --root "$store2"); then
   fail "install --variants без вар╕анта й джерел мав в╕дмовити: $out"
 else
   pass 'install --variants: без вар╕анта й джерел в╕дмова'
@@ -101,8 +118,8 @@ fi
 
 # 4. З --source/--project збира╓ з джерел.
 store3="$work/store3"
-if out=$("$bin" install --variants "$work/variants" cli-smoke-1.0 \
-    --source "$src" --project smoke.lpr --fpc "$fpc" --root "$store3" 2>&1); then
+if out=$(run "$bin" install --variants "$work/variants" cli-smoke-1.0 \
+    --source "$src" --project smoke.lpr --fpc "$fpc" --root "$store3"); then
   case $out in
     *'локальна зб╕рка з джерел для cli-smoke-1.0'*) pass 'install --variants: збира╓ з джерел' ;;
     *) fail "install --variants: нема╓ ознаки локально╖ зб╕рки: $out" ;;
@@ -117,8 +134,8 @@ fi
 #     до комп╕ляц╕╖, н╕чого не ставиться.
 mkdir "$work/keys"
 rc=0
-out=$("$bin" install --variants "$work/variants" cli-smoke-1.0 --source "$src" --project smoke.lpr \
-  --fpc "$fpc" --trusted-keys "$work/keys" --require-signature --root "$work/store8" 2>&1) || rc=$?
+out=$(run "$bin" install --variants "$work/variants" cli-smoke-1.0 --source "$src" --project smoke.lpr \
+  --fpc "$fpc" --trusted-keys "$work/keys" --require-signature --root "$work/store8") || rc=$?
 [ "$rc" -ne 0 ] && pass 'install --variants --require-signature: локальна зб╕рка в╕дхилена' ||
   fail "локальна зб╕рка без п╕дпису пройшла попри --require-signature: $out"
 case $out in
@@ -127,15 +144,15 @@ case $out in
 esac
 [ ! -e "$work/store8" ] && pass 'в╕дмова через п╕дпис н╕чого не створила' || fail 'в╕дмова через п╕дпис створила сховище'
 rc=0
-out=$("$bin" install --variants "$work/variants" cli-smoke-1.0 --source "$src" --project smoke.lpr \
-  --fpc "$fpc" --hash abcdef0 --root "$work/store9" 2>&1) || rc=$?
+out=$(run "$bin" install --variants "$work/variants" cli-smoke-1.0 --source "$src" --project smoke.lpr \
+  --fpc "$fpc" --hash abcdef0 --root "$work/store9") || rc=$?
 [ "$rc" -ne 0 ] && pass 'install --variants --hash: локальна зб╕рка в╕дхилена' ||
   fail "локальна зб╕рка пройшла попри --hash: $out"
 [ ! -e "$work/store9" ] && pass 'в╕дмова через --hash н╕чого не створила' || fail 'в╕дмова через --hash створила сховище'
 
 # 5. ╤нше ╕м'я пакета, н╕ж у джерелах: в╕дмова.
-if out=$("$bin" install --variants "$work/variants" other-pkg-1.0 \
-    --source "$src" --project smoke.lpr --fpc "$fpc" --root "$work/store4" 2>&1); then
+if out=$(run "$bin" install --variants "$work/variants" other-pkg-1.0 \
+    --source "$src" --project smoke.lpr --fpc "$fpc" --root "$work/store4"); then
   fail "install --variants: чуж╕ джерела для ╕ншого пакета мали в╕дмовити: $out"
 else
   case $out in
@@ -168,7 +185,7 @@ expect_failure 'в╕дсутн╕й комп╕лятор' build "$src" smoke.lpr --fpc "$work/нема/f
 expect_failure 'про╓кт з╕ шляхом' build "$src" ../smoke.lpr --fpc "$fpc" --root "$work/s6"
 # Клас v2, а package.card каже v1: ц╕ль ма╓ зб╕гатися з карткою.
 rc=0
-out=$("$bin" build "$src" smoke.lpr --cpu-level v2 --fpc "$fpc" --root "$work/s7" 2>&1) || rc=$?
+out=$(run "$bin" build "$src" smoke.lpr --cpu-level v2 --fpc "$fpc" --root "$work/s7") || rc=$?
 [ "$rc" -ne 0 ] && pass 'build --cpu-level v2 для hw=v1: в╕дмова' || fail "build --cpu-level v2 для hw=v1 мав в╕дмовити: $out"
 case $out in
   *'не зб╕га╓ться з вибраною ц╕ллю'*) pass 'build: в╕дмова саме через розб╕жн╕сть класу з карткою' ;;
