@@ -4,8 +4,8 @@
 # The final log conversion is safe only after producers inherit the same locale.
 set -eu
 
-: "\${RUNNER_TEMP:?RUNNER_TEMP is required}"
-: "\${GITHUB_ENV:?GITHUB_ENV is required}"
+: "${RUNNER_TEMP:?RUNNER_TEMP is required}"
+: "${GITHUB_ENV:?GITHUB_ENV is required}"
 
 command -v iconv >/dev/null 2>&1 || {
   printf '%s\n' 'KOI8U_LOG_BOUNDARY_FAIL: iconv is missing' >&2
@@ -66,7 +66,7 @@ iconv -f UTF-8 -t KOI8-U < "$display" | cmp -s - "$probe" || {
 
 filter="$RUNNER_TEMP/wsm-koi8u-log-filter.bash"
 cat > "$filter" <<'BASH'
-if [[ "\${WSM_KOI8U_LOG_FILTER_ACTIVE:-}" != "1" ]]; then
+if [[ "${WSM_KOI8U_LOG_FILTER_ACTIVE:-}" != "1" ]]; then
   command -v iconv >/dev/null 2>&1 || {
     printf '%s\n' 'KOI8U_LOG_BOUNDARY_FAIL: iconv is missing' >&2
     exit 127
