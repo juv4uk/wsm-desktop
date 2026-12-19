@@ -120,40 +120,17 @@ begin
 end;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
-var
-  B, Need, I, Cp, Min: LongInt;
+{ Кодова база - KOI8-U: один байт = один символ. Unicode лиша╓ться там, де
+  в╕н справд╕ потр╕бен - у таблиц╕ гл╕ф╕в (Koi8UToUnicode) ╕ в зовн╕шньому
+  текст╕, який розбира╓ окремий Utf8-декодер. }
 begin
-  if Pos > Length(S) then
-    Exit($FFFD);
-  B := Ord(S[Pos]);
-  if B < $80 then
+  if (Pos < 1) or (Pos > Length(S)) then
   begin
-    Inc(Pos);
-    Exit(B);
-  end;
-  if (B >= $C2) and (B <= $DF) then begin Need := 1; Cp := B and $1F; Min := $80; end
-  else if (B >= $E0) and (B <= $EF) then begin Need := 2; Cp := B and $0F; Min := $800; end
-  else if (B >= $F0) and (B <= $F4) then begin Need := 3; Cp := B and $07; Min := $10000; end
-  else begin Inc(Pos); Exit($FFFD); end;
-  if Pos + Need > Length(S) then
-  begin
-    Pos := Length(S) + 1;   { об╕рвана посл╕довн╕сть }
+    Pos := Length(S) + 1;
     Exit($FFFD);
   end;
-  for I := 1 to Need do
-  begin
-    B := Ord(S[Pos + I]);
-    if (B and $C0) <> $80 then
-    begin
-      Inc(Pos);
-      Exit($FFFD);
-    end;
-    Cp := (Cp shl 6) or (B and $3F);
-  end;
-  Inc(Pos, Need + 1);
-  if (Cp < Min) or (Cp > $10FFFF) or ((Cp >= $D800) and (Cp <= $DFFF)) then
-    Exit($FFFD);   { надм╕рне кодування, поза д╕апазоном, сурогат }
-  Result := Cp;
+  Result := Koi8UToUnicode(Ord(S[Pos]));
+  Inc(Pos);
 end;
 
 var
