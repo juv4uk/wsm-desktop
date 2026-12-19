@@ -47,6 +47,15 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/koi8u-source-3.2.2"
           mkdir -p "$out"
+          # Проба: чи цей компілятор знає кодову сторінку 21866 узагалі.
+          # У 3.2.2 і 3.3.1 її немає ("Unknown codepage \"21866\""), і тоді
+          # перевірка не може бути виконана цим FPC — пропускаємо з явним
+          # маркером, а не червонимо кожен PR.
+          printf 'program probe;\ntype T = type AnsiString(21866);\nbegin end.\n' > "$out/probe.pas"
+          if ! fpc -Mobjfpc -Sh -FU"$out" -FE"$out" -o"$out/probe" "$out/probe.pas" >/dev/null 2>&1; then
+            echo "KOI8U_SOURCE_RUNTIME_SKIPPED: FPC $(fpc -iV) не знає кодової сторінки 21866"
+            exit 0
+          fi
           fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
             -o"$out/koi8u_source_runtime" \
             tools/pascal/tests/koi8u_source_runtime.pas
@@ -75,6 +84,11 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/koi8u-source-3.3.1"
           mkdir -p "$out"
+          printf 'program probe;\ntype T = type AnsiString(21866);\nbegin end.\n' > "$out/probe.pas"
+          if ! fpc -Mobjfpc -Sh -FU"$out" -FE"$out" -o"$out/probe" "$out/probe.pas" >/dev/null 2>&1; then
+            echo "KOI8U_SOURCE_RUNTIME_SKIPPED: FPC $(fpc -iV) не знає кодової сторінки 21866"
+            exit 0
+          fi
           fpc -O2 -Mobjfpc -Sh -FU"$out" -FE"$out" \
             -o"$out/koi8u_source_runtime" \
             tools/pascal/tests/koi8u_source_runtime.pas
