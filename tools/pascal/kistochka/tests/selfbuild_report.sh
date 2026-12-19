@@ -14,17 +14,23 @@
 # Межа (ратчет) у selfbuild-baseline.txt: числа можуть лише зростати.
 # Зменшення - FAIL: це регресія самозбору, навіть якщо все інше зелене.
 #
-# Використання: selfbuild_report.sh ШЛЯХ_ДО_kistochka-kernel-report [КАТАЛОГ]
+# Дві частини:
+#   1) справжня спроба самозбірки - Кісточка збирає власний драйвер
+#      (вона сама тягне залежності рекурсивно, тож це найточніша міра);
+#   2) звіт по модулях - що вже готове, а що ні.
+#
+# Використання: selfbuild_report.sh ШЛЯХ_ДО_kistochka-kernel-report ШЛЯХ_ДО_kistochka [КАТАЛОГ]
 set -eu
 
 report=${1:-}
+kistochka=${2:-}
 if [ -z "$report" ] || [ ! -x "$report" ]; then
   echo "SKIP: немає зібраного kistochka-kernel-report ($report)"
   exit 0
 fi
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-dir=${2:-$here/..}
+dir=${3:-$here/..}
 dir=$(CDPATH= cd -- "$dir" && pwd)
 baseline=$here/selfbuild-baseline.txt
 log=$(mktemp)
@@ -52,10 +58,29 @@ if [ -z "$parse" ] || [ -z "$codegen" ]; then
   exit 1
 fi
 
+# --- 1. Справжня спроба самозбірки -------------------------------------
+driver_ok=0
+if [ -n "$kistochka" ] && [ -x "$kistochka" ] && [ -f "$dir/kistochka.lpr" ]; then
+  out=$(mktemp)
+  if ( cd "$dir" && "$kistochka" -o "$out.bin" -Fu . kistochka.lpr >"$out" 2>&1 ); then
+    driver_ok=1
+    echo "== Самозбірка драйвера =="
+    echo "  ЗІБРАНО: Кісточка зібрала kistochka.lpr"
+  else
+    echo "== Самозбірка драйвера =="
+    echo "  СТІНА: $(tail -1 "$out")"
+  fi
+  rm -f "$out" "$out.bin"
+fi
+
+# --- 2. Звіт по модулях -------------------------------------------------
 # Перелік того, що лишилося: саме він і є "що робити далі".
 # Спершу - модулі, без яких kistochka.lpr не збереться (замикання uses).
 # Самотести й звіти теж показуємо, але окремо: вони не стіна самозбірки.
-not_yet=$(grep -E '^  (parse|codegen) NOT_YET' "$log" | sed 's/^  //' || true)
+# .lpr показуємо лише в частині 1 (справжня спроба): у звіті по модулях
+# він виглядає як відмова через синтетичну обгортку, і це заплутує.
+not_yet=$(grep -E '^  (parse|codegen) NOT_YET' "$log" | sed 's/^  //' |
+  grep -v 'kistochka\.lpr ' || true)
 core=$(sed -n 's/^core=//p' "$baseline" 2>/dev/null)
 
 echo "== Потрібні для самозбірки =="
@@ -84,9 +109,16 @@ base_codegen=$(sed -n 's/^codegen=//p' "$baseline" 2>/dev/null | head -1)
 [ -n "$base_parse" ] || base_parse=0
 [ -n "$base_codegen" ] || base_codegen=0
 
-echo "parse=$parse (база $base_parse) codegen=$codegen (база $base_codegen)"
+base_driver=$(sed -n 's/^driver=//p' "$baseline" 2>/dev/null | head -1)
+[ -n "$base_driver" ] || base_driver=0
+
+echo "driver=$driver_ok (база $base_driver) parse=$parse (база $base_parse) codegen=$codegen (база $base_codegen)"
 
 status=0
+if [ "$driver_ok" -lt "$base_driver" ]; then
+  echo "FAIL: самозбірка драйвера просла: $driver_ok < $base_driver"
+  status=1
+fi
 if [ "$parse" -lt "$base_parse" ]; then
   echo "FAIL: розбір власних модулів просів: $parse < $base_parse"
   status=1
@@ -100,4 +132,4 @@ if [ "$parse" -gt "$base_parse" ] || [ "$codegen" -gt "$base_codegen" ]; then
 fi
 [ "$status" -eq 0 ] || exit 1
 
-echo "SELFBUILD-REPORT-PASS: parse=$parse codegen=$codegen"
+echo "SELFBUILD-REPORT-PASS: driver=$driver_ok parse=$parse codegen=$codegen"
