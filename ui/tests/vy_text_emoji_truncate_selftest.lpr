@@ -15,7 +15,12 @@ program vy_text_emoji_truncate_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_text, vy_utf8;
+  SysUtils, vy_text, vy_utf8
+{$IFDEF UNIX}
+  , cwstring   { менеджер широких рядків: без нього {$codepage UTF8}
+                 і перекодування рядків падають ENoWideStringSupport }
+{$ENDIF}
+  ;
 
 var
   Failures: Integer = 0;
