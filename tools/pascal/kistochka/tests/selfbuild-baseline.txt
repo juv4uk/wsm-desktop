@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Межа серії "самозбір": скільком ВЛАСНИМ модулям Кісточки вона дає AST
+# (parse) і образ ELF64 (codegen). Числа лише зростають; зменшення блокує
+# kistochka-selftest. Підняти межу можна тим самим PR, що й додав модуль.
+#
+# 2026-12-19: перший замір на main - 15 власних модулів.
+#   parse 14/15 (відмова: kistochka_koi8u_literals.pas, рядок 68)
+#   codegen 6/15 (ceUnknownName: kistochka_codegen.pas та інші)
+parse=14
+codegen=6
+#
+# Замикання uses від kistochka.lpr: саме ці модулі - стіна самозбірки,
+# решта (самотести, звіти) показується окремо й на межу не впливає.
+core=kistochka_ast.pas
+core=kistochka_lexer.pas
+core=kistochka_parser.pas
+core=kistochka_codegen.pas
+core=kistochka_symbols.pas
+core=kistochka_resolver.pas
+core=kistochka_expression_parser.pas
+core=kistochka_koi8u_literals.pas
