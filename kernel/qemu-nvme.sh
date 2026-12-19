@@ -116,7 +116,7 @@ need active 'WSM-K1 INPUT=READY' 'kernel continued to the input loop after the p
 need_koi8u active 'WSM-K6 DISKS disk=[0-9] sectors=2048 name=NVMe 00:[0-9a-f]{2}\.0$' 'the NVMe disk is listed for the Disks window'
 need active 'WSM-K6 DISKWIN disk=[0-9] sector=0 row=4 text=0000: 57 53 4D 42 01 00 00 00 16 00 00 00 .*\|WSMB' 'the Disks window shows the WSMB frame header read from the NVMe disk'
 need active 'WSM-K6 DISKWIN disk=0 sector=1 row=4 text=0000: 45 46 49 20 50 41 52 54' 'the Disks window shows the GPT header (EFI PART) from sector 1 of the boot disk'
-need_koi8u active 'WSM-K6 DISKWIN disk=[0-9] sector=2048 row=3 text=Сектор за межами диска$' 'a sector past the end is refused with a message, not read'
+need active 'WSM-K6 DISKWIN disk=[0-9] sector=2048 row=3 text=Сектор за межами диска$' 'a sector past the end is refused with a message, not read'
 never_koi8u active 'байтів нема' 'no disk read failed in the Disks window'
 never active 'NVME DISKREAD' 'no NVMe reopen failure'
 never active 'WSM-EXCEPTION' 'no CPU exception'
@@ -136,7 +136,7 @@ need_koi8u inventory 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: v1\.[0-9] \(о�
 never inventory 'NVME (IDENTIFY|READ|FRAME|CLOSE)' 'no command was issued to the controller'
 need inventory 'WSM-K1 INPUT=READY' 'kernel continued after the inventory'
 need inventory 'WSM-K6 DISKS count=0' 'on a physical machine the Disks window has nothing to read'
-need_koi8u inventory 'WSM-K6 DISKWIN disk=[-0-9]+ sector=0 row=0 text=Дисків для читання нема$' 'the window says why there are no disks'
+need inventory 'WSM-K6 DISKWIN disk=[-0-9]+ sector=0 row=0 text=Дисків для читання нема$' 'the window says why there are no disks'
 never inventory 'DISKWIN disk=[0-9] ' 'no sector was read'
 never inventory 'WSM-EXCEPTION' 'no CPU exception'
 cmp -s "$OUT/inventory.disk" "$OUT/inventory.disk.before" \
