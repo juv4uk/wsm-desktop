@@ -31,10 +31,11 @@ function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
 function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
 
-{ Обр╕за╓ рядок до MaxBytes, не розриваючи UTF-8 символ навп╕л.
+{ Обр╕за╓ рядок до MaxBytes байт╕в. Внутр╕шн╕й текст - KOI8-U: один байт
+  це одна л╕тера, тому межа байта завжди межа л╕тери й розривати н╕чого.
   Винесено в interface, бо це ╓дина частина в╕зуально╖ частини
   ╕нсталятора, яку можна перев╕рити без кадру. }
-function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
+function Koi8UPrefix(const Value: string; MaxBytes: LongInt): string;
 
 implementation
 
@@ -49,16 +50,15 @@ begin
   Result := InstallerViewCommandBase + Ord(Command);
 end;
 
-function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
+function Koi8UPrefix(const Value: string; MaxBytes: LongInt): string;
 var
   Count: LongInt;
 begin
+  if MaxBytes <= 0 then
+    Exit('');
   Count := Length(Value);
   if Count > MaxBytes then
     Count := MaxBytes;
-  while (Count > 0) and (Count < Length(Value)) and
-        ((Ord(Value[Count + 1]) and $C0) = $80) do
-    Dec(Count);
   Result := Copy(Value, 1, Count);
 end;
 
@@ -67,19 +67,19 @@ begin
   if Length(Value) <= 60 then
     Result := Value
   else
-    Result := Utf8Prefix(Value, 57) + '...';
+    Result := Koi8UPrefix(Value, 57) + '...';
 end;
 
-function NextUtf8Chunk(const Value: string; Start: LongInt;
+{ Шматок рядка до MaxBytes байт╕в. У KOI8-U байт це л╕тера, тому р╕зати
+  можна на будь-як╕й меж╕; порожн╕й шматок неможливий - ╕накше цикл
+  виклик╕в не зсунувся б з м╕сця. }
+function NextKoi8UChunk(const Value: string; Start: LongInt;
   MaxBytes: LongInt; out Count: LongInt): string;
 begin
   Count := Length(Value) - Start + 1;
   if Count > MaxBytes then
     Count := MaxBytes;
-  while (Count > 0) and (Start + Count <= Length(Value)) and
-        ((Ord(Value[Start + Count]) and $C0) = $80) do
-    Dec(Count);
-  if Count = 0 then
+  if Count < 1 then
     Count := 1;
   Result := Copy(Value, Start, Count);
 end;
@@ -110,7 +110,7 @@ begin
       while (ChunkLength < Length(Fact)) and
             (View.Ctl[ListIndex].ItemCount < ListMax) do
       begin
-        Chunk := NextUtf8Chunk(Fact, ChunkLength + 1, 44, ChunkSize);
+        Chunk := NextKoi8UChunk(Fact, ChunkLength + 1, 44, ChunkSize);
         DlgListAdd(View, ListIndex, Chunk);
         Inc(ChunkLength, ChunkSize);
       end;
@@ -156,7 +156,7 @@ procedure AddEvidenceGroup(var View: TDialog; ListIndex: LongInt;
 begin
   if View.Ctl[ListIndex].ItemCount >= ListMax then
     Exit;
-  DlgListAdd(View, ListIndex, Utf8Prefix(Category, 47));
+  DlgListAdd(View, ListIndex, Koi8UPrefix(Category, 47));
   AddDetailItems(View, ListIndex, Details, EmptyText);
 end;
 
@@ -165,7 +165,7 @@ procedure AddMetadataValue(var View: TDialog; ListIndex: LongInt;
 begin
   if View.Ctl[ListIndex].ItemCount >= ListMax then
     Exit;
-  DlgListAdd(View, ListIndex, Utf8Prefix(Caption, 47));
+  DlgListAdd(View, ListIndex, Koi8UPrefix(Caption, 47));
   AddDetailItems(View, ListIndex, Value, 'значення не передано');
 end;
 
@@ -321,7 +321,13 @@ begin
 end;
 
 const
-  InstallerGoldenFrameFingerprint = '492E9C17';
+  { Еталон кадру ╕нсталятора. Оновлено разом ╕з KOI8-U-кл╕тинкою екрана:
+  до перекодування той самий кадр обр╕зав текст на п╕вслов╕ ("Зв╕т ...
+  hwcheck-fixture-1 - ..."), бо ширина рядка м╕рялася байтами UTF-8.
+  П╕сля переходу на KOI8-U рядки вкладаються ц╕лком ("... - с╕чний",
+  "докази перев╕рено", "довгим текстом"). Зн╕мок кадру до ╕ п╕сля
+  зв╕рено п╕ксельно: 476 байт╕в р╕зниц╕, ус╕ - в рядках тексту. }
+  InstallerGoldenFrameFingerprint = 'DE67435C';
 
 {$push}
 {$Q-}

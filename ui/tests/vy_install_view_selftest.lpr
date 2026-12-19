@@ -1,11 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест Utf8Prefix ╕з vy_install_view: обр╕зання тексту д╕алогу без
-  розр╕зання UTF-8 символа.
+{ Самотест Koi8UPrefix ╕з vy_install_view: обр╕зання тексту д╕алогу.
 
-  Нав╕що окремо в╕д vy_text: тут ╕нша реал╕зац╕я, ╕ саме вона году╓
-  написи ╕нсталятора. Половинка кирилично╖ л╕тери в напис╕ - це вже
-  видно оком, а не абстракц╕я.
+  Внутр╕шн╕й текст - KOI8-U: один байт це одна л╕тера, тому обр╕зання
+  по байту не може лишити половинку л╕тери. Перев╕ря╓мо саме це: межа
+  байта зб╕га╓ться з межею л╕тери, а обр╕зок лиша╓ться преф╕ксом.
 
   Запуск: vy_install_view_selftest --selftest }
 
@@ -32,40 +31,13 @@ begin
   end;
 end;
 
-{ Чи ╓ рядок коректним UTF-8: жодного об╕рваного символа. }
-function WellFormed(const S: string): Boolean;
-var
-  I, N: LongInt;
-  B: Byte;
-begin
-  Result := True;
-  I := 1;
-  while I <= Length(S) do
-  begin
-    B := Ord(S[I]);
-    if B < $80 then
-      N := 0
-    else if (B and $E0) = $C0 then
-      N := 1
-    else if (B and $F0) = $E0 then
-      N := 2
-    else if (B and $F8) = $F0 then
-      N := 3
-    else
-      Exit(False);
-    if I + N > Length(S) then
-      Exit(False);
-    Inc(I, N + 1);
-  end;
-end;
-
 procedure TestShort;
 begin
-  Check('короткий ASCII без зм╕н', Utf8Prefix('abc', 10) = 'abc',
-    Utf8Prefix('abc', 10));
-  Check('р╕вно по меж╕', Utf8Prefix('abc', 3) = 'abc', Utf8Prefix('abc', 3));
-  Check('порожн╕й рядок', Utf8Prefix('', 5) = '');
-  Check('нуль байт╕в', Utf8Prefix('abc', 0) = '', Utf8Prefix('abc', 0));
+  Check('короткий ASCII без зм╕н', Koi8UPrefix('abc', 10) = 'abc',
+    Koi8UPrefix('abc', 10));
+  Check('р╕вно по меж╕', Koi8UPrefix('abc', 3) = 'abc', Koi8UPrefix('abc', 3));
+  Check('порожн╕й рядок', Koi8UPrefix('', 5) = '');
+  Check('нуль байт╕в', Koi8UPrefix('abc', 0) = '', Koi8UPrefix('abc', 0));
 end;
 
 procedure TestCyrillic;
@@ -73,15 +45,17 @@ var
   S: string;
 begin
   S := 'В╕кно';
-  Check('кирилиця ц╕лком', Utf8Prefix(S, 10) = S, Utf8Prefix(S, 10));
-  { 5 байт╕в р╕же третю л╕теру навп╕л - мусить лишитись 4. }
-  Check('обр╕зання по меж╕ символа', Utf8Prefix(S, 5) = 'В╕',
-    Utf8Prefix(S, 5));
-  Check('обр╕зане коректне', WellFormed(Utf8Prefix(S, 5)));
-  Check('три байти - одна л╕тера', Utf8Prefix(S, 3) = 'В', Utf8Prefix(S, 3));
+  Check('кирилиця ц╕лком', Koi8UPrefix(S, 10) = S, Koi8UPrefix(S, 10));
+  { У KOI8-U 5 байт╕в - це р╕вно 5 л╕тер, р╕зати навп╕л н╕чого. }
+  Check('п''ять байт╕в - п''ять л╕тер', Koi8UPrefix(S, 5) = S,
+    Koi8UPrefix(S, 5));
+  Check('обр╕зок це преф╕кс', Koi8UPrefix(S, 3) = 'В╕к',
+    Koi8UPrefix(S, 3));
+  Check('три байти - три л╕тери', Length(Koi8UPrefix(S, 3)) = 3,
+    IntToStr(Length(Koi8UPrefix(S, 3))));
 end;
 
-procedure TestWellFormedAlways;
+procedure TestPrefixAlways;
 var
   S: string;
   K: LongInt;
@@ -90,9 +64,9 @@ begin
   S := 'В╕кно Ст╕л ╫анок';
   Ok := True;
   for K := 0 to Length(S) do
-    if not WellFormed(Utf8Prefix(S, K)) then
+    if Copy(S, 1, Length(Koi8UPrefix(S, K))) <> Koi8UPrefix(S, K) then
       Ok := False;
-  Check('за будь-яко╖ меж╕ результат коректний', Ok);
+  Check('за будь-яко╖ меж╕ результат це преф╕кс', Ok);
 end;
 
 procedure TestNeverGrows;
@@ -105,7 +79,7 @@ begin
   S := 'В╕кно';
   Ok := True;
   for K := 0 to Length(S) + 5 do
-    if Length(Utf8Prefix(S, K)) > K then
+    if Length(Koi8UPrefix(S, K)) > K then
       Ok := False;
   Check('результат не довший за межу', Ok);
 end;
@@ -212,10 +186,10 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_install_view: самотест Utf8Prefix');
+  WriteLn('vy_install_view: самотест Koi8UPrefix');
   TestShort;
   TestCyrillic;
-  TestWellFormedAlways;
+  TestPrefixAlways;
   TestNeverGrows;
   TestCommandCodes;
   TestBuild;
