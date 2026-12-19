@@ -18,7 +18,7 @@ mkdir -p "$store/unreferenced-package"
 printf 'must stay\n' > "$store/unreferenced-package/keep"
 
 output=$(env -u LC_ALL "$bazar" gc --dry-run --root "$store")
-printf '%s\\n' "$output" | show_koi8u
+printf '%s\n' "$output" | show_koi8u
 printf '%s\n' "$output" | LC_ALL=C grep -Fq 'á×ÔÏÍÁÔÉÞÎÉÊ GC ÚÁÂÌÏËÏ×ÁÎÏ'
 printf '%s\n' "$output" | LC_ALL=C grep -Fq 'öÏÄÅÎ ÆÁÊÌ ÎÅ ÚÍ¦ÎÅÎÏ'
 test -f "$store/unreferenced-package/keep"
@@ -71,7 +71,7 @@ mkdir -p "$env_store/keep-package"
 printf 'environment root must stay\n' > "$env_store/keep-package/keep"
 
 output=$(env -u LC_ALL BAZAR_ROOT="$env_store" "$bazar" gc --dry-run)
-printf '%s\\n' "$output" | show_koi8u
+printf '%s\n' "$output" | show_koi8u
 printf '%s\n' "$output" | LC_ALL=C grep -Fq "ëÏÒ¦ÎØ: $env_store/"
 test -f "$env_store/keep-package/keep"
 

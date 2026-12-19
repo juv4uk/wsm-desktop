@@ -28,7 +28,7 @@ fi
 
 if [ -n "$found" ]; then
   printf 'KOI8U_NAMES_FAIL: matching tracked files\n' >&2
-  printf '%s\\n' "$found" | sed -n '1,20p' >&2
+  printf '%s\n' "$found" | sed -n '1,20p' >&2
   exit 1
 fi
 
