@@ -5,6 +5,7 @@
 program wsm_rtc_selftest;
 
 {$mode objfpc}{$H+}
+{$codepage koi8-u}
 
 uses
   SysUtils, wsm.rtc;
