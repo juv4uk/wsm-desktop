@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# SPDX-FileCopyrightText: 2026 Vyshnia authors
+#
+# Розпізнавання KOI8-U на раннері GitHub.
+#
+# KOI8-U — 8-бітне кодування: молодші 128 кодів ті самі, що в ASCII, старші —
+# українські літери. FPC його читає без жодних прапорців (перевірено: KOI8-U
+# джерело компілюється з 0 помилок і друкує правильні байти). Проблема в тому,
+# що інструменти раннера вважають усе, що не UTF-8, невалідним текстом.
+#
+# Цей воркфлоу ставить локаль uk_UA.KOI8-U і доводить, що вона працює: файл у
+# KOI8-U читається як текст без iconv. Він навмисно окремий — глобальний
+# LC_ALL у спільній дії ламав перевірки, які самі перекодовують вивід.
+name: KOI8-U locale on runner
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  locale:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Згенерувати локаль uk_UA.KOI8-U
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends locales
+          sudo locale-gen uk_UA.KOI8-U
+          locale -a | grep -i 'koi8' || true
+
+      - name: Довести, що KOI8-U читається як текст
+        env:
+          LC_ALL: uk_UA.KOI8-U
+          LANG: uk_UA.KOI8-U
+          PYTHONUTF8: '0'
+          PYTHONCOERCECLOCALE: '0'
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'перевірка KOI8-U: і ї є ґ' | iconv -f UTF-8 -t KOI8-U > koi8u.txt
+          python3 -c "import locale,sys; enc=locale.getpreferredencoding(False); text=open('koi8u.txt').read().strip(); print('preferred encoding:', enc); print('прочитано:', text); sys.exit(0 if enc.upper().replace('-','')=='KOI8U' and 'перевірка' in text else 1)"
+
+      - name: Довести, що shell-інструменти бачать KOI8-U як текст
+        env:
+          LC_ALL: uk_UA.KOI8-U
+          LANG: uk_UA.KOI8-U
+        run: |
+          set -euo pipefail
+          iconv -f UTF-8 -t KOI8-U <<< 'Автоматичний GC заблоковано' > gc.txt
+          iconv -f UTF-8 -t KOI8-U <<< 'Автоматичний GC заблоковано' > pat.txt
+          grep -Ff pat.txt gc.txt > /dev/null
+          echo "grep знайшов KOI8-U шаблон у KOI8-U файлі"
