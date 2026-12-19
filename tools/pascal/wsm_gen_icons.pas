@@ -1094,7 +1094,9 @@ begin
 
   for I := 0 to IconCount - 1 do
   begin
-    SelfTestExpect(SelfTestChecks, SelfTestFailures, UTF8Decode(Arts[I].Name) = GoldenIconNames[I],
+    { Джерело тепер у KOI8-U: обидва боки - т╕ сам╕ байти, тож зв╕ря╓мо
+      досл╕вно; UTF8Decode тут перетворив би KOI8-U на см╕ття. }
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, Arts[I].Name = GoldenIconNames[I],
       'icon order/name: ' + IntToStr(I));
     SelfTestExpect(SelfTestChecks, SelfTestFailures, DitherFlags[I] = IconDitherEnabledGolden[I],
       'volume-dither policy: ' + Arts[I].Name);
