@@ -3975,6 +3975,118 @@ begin
   Result := ExprOfType(T);
 end;
 
+{ ---------- вбудована Copy для ShortString ---------- }
+
+{ Copy(S, Index, Count) — саме виклик, а не ім'я змінної чи типу. }
+function IsCopyCall(Node: TAstNodeId): Boolean;
+begin
+  IsCopyCall := (Node >= 0) and (Tree^.Nodes[Node].Kind = akCallExpression) and
+    NameIs(Tree^.Nodes[Node].FirstChild, 'copy');
+end;
+
+{ Copy(S, Index, Count) пише ПРЯМО в місце призначення: на вході rax —
+  адреса 256-байтового ShortString-призначення.
+
+  Окремого буфера під результат немає навмисно. Спільний буфер зробив би
+  два Copy в одному виразі тихо залежними один від одного (`F(Copy(A,...),
+  Copy(B,...))` — перший аргумент почав би читати дані другого), а буфер
+  на майданчик виклику вимагав би знати наперед, скільки їх у тілі. Тому
+  Copy підтримана рівно там, де призначення вже відоме — `X := Copy(...)`
+  і `Exit(Copy(...))`; у решті місць Expression відмовляє, а не вигадує
+  буфер.
+
+  Семантика — як у FPC: Index < 1 зводиться до 1, Count <= 0 або
+  Index > Length(S) дають порожній рядок, довжина обрізається до
+  Length(S) - Index + 1. }
+procedure EmitCopyToDest(Node: TAstNodeId);
+var
+  Callee, Source, IndexNode, CountNode, Inner: TAstNodeId;
+  Symbol: TSymbol;
+  D, D2, ClampIndex, ClampCount, None, Empty, Done: LongInt;
+  Writable: Boolean;
+  E: TExpr;
+begin
+  Callee := Tree^.Nodes[Node].FirstChild;
+  Source := Tree^.Nodes[Callee].NextSibling;
+  IndexNode := -1;
+  CountNode := -1;
+  if Source >= 0 then
+    IndexNode := Tree^.Nodes[Source].NextSibling;
+  if IndexNode >= 0 then
+    CountNode := Tree^.Nodes[IndexNode].NextSibling;
+  if (CountNode < 0) or (Tree^.Nodes[CountNode].NextSibling >= 0) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  { Джерело — місце ShortString: змінна, параметр чи елемент. }
+  Inner := Source;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  D := -1;
+  FillChar(Symbol, SizeOf(Symbol), 0);
+  if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
+     FindSymbol(Inner, Symbol) then
+    D := Symbol.Desc;
+  if (D < 0) or not Descs[D].ShortStr then
+  begin
+    Fail(ceTypeMismatch, Source);
+    Exit;
+  end;
+  Emit($50);                             { push rax: призначення }
+  Designator(Inner, D2, Writable);       { rax: адреса джерела }
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push rax: джерело }
+  E := Expression(IndexNode);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, IndexNode);
+    Exit;
+  end;
+  Emit($50);                             { push rax: Index }
+  E := Expression(CountNode);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, CountNode);
+    Exit;
+  end;
+  Emit($50);                             { push rax: Count }
+  Emit($5A);                             { pop rdx: Count }
+  Emit($59);                             { pop rcx: Index }
+  Emit($5E);                             { pop rsi: джерело }
+  Emit($5F);                             { pop rdi: призначення }
+  Emit3($0F, $B6, $06);                  { movzx eax, byte [rsi]: Length(S) }
+  Emit4($48, $83, $F9, $01);             { cmp rcx, 1 }
+  ClampIndex := Jump($0F, $8D);          { jge: Index уже >= 1 }
+  Emit($B9); EmitNumber(1, 4);           { mov ecx, 1 }
+  Land(ClampIndex);
+  Emit3($49, $89, $C0);                  { mov r8, rax }
+  Emit3($49, $29, $C8);                  { sub r8, rcx }
+  Emit3($49, $FF, $C0);                  { inc r8: Length - Index + 1 }
+  Empty := Jump($0F, $8E);               { jle: за кінцем рядка }
+  Emit3($4C, $39, $C2);                  { cmp rdx, r8 }
+  ClampCount := Jump($0F, $8E);          { jle: Count менший за лишок }
+  Emit3($4C, $89, $C2);                  { mov rdx, r8 }
+  Land(ClampCount);
+  Emit3($48, $85, $D2);                  { test rdx, rdx }
+  None := Jump($0F, $8E);                { jle: Count <= 0 }
+  Emit2($88, $17);                       { mov [rdi], dl: довжина }
+  Emit4($48, $8D, $34, $0E);             { lea rsi, [rsi+rcx] }
+  Emit3($48, $FF, $C7);                  { inc rdi }
+  Emit3($48, $89, $D1);                  { mov rcx, rdx }
+  Emit2($F3, $A4);                       { rep movsb }
+  Done := Jump($E9, 0);
+  Land(Empty);
+  Land(None);
+  Emit3($C6, $07, $00);                  { mov byte [rdi], 0: '' }
+  Land(Done);
+end;
+
 { Значення лишається в rax. }
 function Expression(Node: TAstNodeId): TExpr;
 var
@@ -4059,7 +4171,15 @@ begin
     akCallExpression:
       begin
         Callee := Tree^.Nodes[Node].FirstChild;
-        if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
+        if NameIs(Callee, 'copy') then
+        begin
+          { Copy підтримана лише там, де відоме призначення: `X := Copy(...)`
+            і `Exit(Copy(...))`. Окремий буфер під результат зробив би два
+            Copy в одному виразі тихо залежними один від одного. }
+          Fail(ceUnsupported, Node);
+          Exit;
+        end
+        else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
            NameIs(Callee, 'low') or NameIs(Callee, 'high') or
            NameIs(Callee, 'length') then
           Result := Intrinsic(Node, Callee)
@@ -4642,6 +4762,16 @@ begin
           Exit;
         end;
       end
+      else if Descs[Routines[Current].ResultDesc].ShortStr and
+              IsCopyCall(ValueNode) then
+      begin
+        { Exit(Copy(...)): результат-ShortString повертається прихованим
+          вказівником, тож Copy пише просто в нього. }
+        EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount, 0);
+        EmitCopyToDest(ValueNode);
+        if Failure <> ceNone then
+          Exit;
+      end
       else
       begin
         ExpressionForDesc(Argument, Routines[Current].ResultDesc);
@@ -4894,6 +5024,13 @@ begin
       Emit3($48, $FF, $C7);              { inc rdi }
       Emit($B9); EmitNumber(StrLen, 4);  { mov ecx, довжина }
       Emit2($F3, $A4);                   { rep movsb }
+      Exit;
+    end;
+    { ShortString приймає і Copy(...): адреса призначення вже в rax, тож
+      Copy пише прямо в неї. }
+    if (ValueNode >= 0) and Descs[D].ShortStr and IsCopyCall(ValueNode) then
+    begin
+      EmitCopyToDest(ValueNode);
       Exit;
     end;
     if not IsDesignatorNode(ValueNode) then
