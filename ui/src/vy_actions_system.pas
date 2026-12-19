@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Системн╕ д╕╖: "Вимкнути" ╕ "Перезавантажити".
+{ п║п╦я│я┌п╣п╪п╫я√ п╢я√я≈: б╚п▓п╦п╪п╨п╫я┐я┌п╦б╩ я√ б╚п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦б╩.
 
-  Оголошення д╕й для глобального меню в╕д джерела ядра kernel.power. Контекст
-  показу не визнача╓ власника. Самого виконання тут нема╓ -
-  це модель: що показати, чи доступно ╕ чому н╕.
+  п·пЁп╬п╩п╬я┬п╣п╫п╫я▐ п╢я√п╧ п╢п╩я▐ пЁп╩п╬п╠п╟п╩я▄п╫п╬пЁп╬ п╪п╣п╫я▌ п╡я√п╢ п╢п╤п╣я─п╣п╩п╟ я▐п╢я─п╟ kernel.power. п п╬п╫я┌п╣п╨я│я┌
+  п©п╬п╨п╟п╥я┐ п╫п╣ п╡п╦п╥п╫п╟я┤п╟я■ п╡п╩п╟я│п╫п╦п╨п╟. п║п╟п╪п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╫п╫я▐ я┌я┐я┌ п╫п╣п╪п╟я■ Б─■
+  я├п╣ п╪п╬п╢п╣п╩я▄: я┴п╬ п©п╬п╨п╟п╥п╟я┌п╦, я┤п╦ п╢п╬я│я┌я┐п©п╫п╬ я√ я┤п╬п╪я┐ п╫я√.
 
-  Коли вимкнути н╕чим (хост-режим без власного ядра), д╕я лиша╓ться
-  в меню, але позначена недоступною з причиною. Ховати ╖╖ не можна:
-  людина ма╓ бачити, що д╕я ╕сну╓, ╕ розум╕ти, чому вона с╕ра. }
+  п п╬п╩п╦ п╡п╦п╪п╨п╫я┐я┌п╦ п╫я√я┤п╦п╪ (я┘п╬я│я┌-я─п╣п╤п╦п╪ п╠п╣п╥ п╡п╩п╟я│п╫п╬пЁп╬ я▐п╢я─п╟), п╢я√я▐ п╩п╦я┬п╟я■я┌я▄я│я▐
+  п╡ п╪п╣п╫я▌, п╟п╩п╣ п©п╬п╥п╫п╟я┤п╣п╫п╟ п╫п╣п╢п╬я│я┌я┐п©п╫п╬я▌ п╥ п©я─п╦я┤п╦п╫п╬я▌. п╔п╬п╡п╟я┌п╦ я≈я≈ п╫п╣ п╪п╬п╤п╫п╟:
+  п╩я▌п╢п╦п╫п╟ п╪п╟я■ п╠п╟я┤п╦я┌п╦, я┴п╬ п╢я√я▐ я√я│п╫я┐я■, я√ я─п╬п╥я┐п╪я√я┌п╦, я┤п╬п╪я┐ п╡п╬п╫п╟ я│я√я─п╟. }
 
 unit vy_actions_system;
 
@@ -23,9 +23,9 @@ const
   SystemActionReboot = 'system.reboot';
   SystemActionSourceId = 'power';
 
-  { Причини, чому д╕я недоступна. }
-  ReasonHostMode = #$E8#$CF#$D3#$D4'-'#$D2#$C5#$D6#$C9#$CD': '#$D7#$C9#$CD#$CB#$CE#$D5#$D4#$C9' '#$CD#$CF#$D6#$CE#$C1' '#$CC#$C9#$DB#$C5' '#$DA' '#$D7#$CC#$C1#$D3#$CE#$CF#$C7#$CF' '#$D1#$C4#$D2#$C1;
-  ReasonNoKernel = #$F1#$C4#$D2#$CF' '#$CE#$C5' '#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C5#$CE#$C5;
+  { п÷я─п╦я┤п╦п╫п╦, я┤п╬п╪я┐ п╢я√я▐ п╫п╣п╢п╬я│я┌я┐п©п╫п╟. }
+  ReasonHostMode = 'п╔п╬я│я┌-я─п╣п╤п╦п╪: п╡п╦п╪п╨п╫я┐я┌п╦ п╪п╬п╤п╫п╟ п╩п╦я┬п╣ п╥ п╡п╩п╟я│п╫п╬пЁп╬ я▐п╢я─п╟';
+  ReasonNoKernel = 'п╞п╢я─п╬ п╫п╣ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╣';
 
 type
   TPowerCapability = record
@@ -35,17 +35,17 @@ type
 
   TSystemActionSpecs = array[0..1] of TActionSpec;
 
-{ Причина, чому д╕я недоступна, однакова для обох д╕й.
-  Хост-режим (жодно╖ можливост╕) ма╓ власну причину: людина бачить одне
-  пояснення, а не два р╕зн╕ для т╕╓╖ само╖ в╕дсутност╕ ядра.
-  ReasonNoKernel лиша╓ться для випадку, коли можлив╕сть ╓ частково: тод╕
-  причина стосу╓ться саме т╕╓╖ д╕╖, яко╖ ядро не да╓. }
+{ п÷я─п╦я┤п╦п╫п╟, я┤п╬п╪я┐ п╢я√я▐ п╫п╣п╢п╬я│я┌я┐п©п╫п╟, п╬п╢п╫п╟п╨п╬п╡п╟ п╢п╩я▐ п╬п╠п╬я┘ п╢я√п╧.
+  п╔п╬я│я┌-я─п╣п╤п╦п╪ (п╤п╬п╢п╫п╬я≈ п╪п╬п╤п╩п╦п╡п╬я│я┌я√) п╪п╟я■ п╡п╩п╟я│п╫я┐ п©я─п╦я┤п╦п╫я┐: п╩я▌п╢п╦п╫п╟ п╠п╟я┤п╦я┌я▄ п╬п╢п╫п╣
+  п©п╬я▐я│п╫п╣п╫п╫я▐, п╟ п╫п╣ п╢п╡п╟ я─я√п╥п╫я√ п╢п╩я▐ я┌я√я■я≈ я│п╟п╪п╬я≈ п╡я√п╢я│я┐я┌п╫п╬я│я┌я√ я▐п╢я─п╟.
+  ReasonNoKernel п╩п╦я┬п╟я■я┌я▄я│я▐ п╢п╩я▐ п╡п╦п©п╟п╢п╨я┐, п╨п╬п╩п╦ п╪п╬п╤п╩п╦п╡я√я│я┌я▄ я■ я┤п╟я│я┌п╨п╬п╡п╬: я┌п╬п╢я√
+  п©я─п╦я┤п╦п╫п╟ я│я┌п╬я│я┐я■я┌я▄я│я▐ я│п╟п╪п╣ я┌я√я■я≈ п╢я√я≈, я▐п╨п╬я≈ я▐п╢я─п╬ п╫п╣ п╢п╟я■. }
 function SystemActionsReason(const Capability: TPowerCapability): TActionReason;
-{ Форму╓ два описи без створення повного TActionRegistry на стеку. }
+{ п╓п╬я─п╪я┐я■ п╢п╡п╟ п╬п©п╦я│п╦ п╠п╣п╥ я│я┌п╡п╬я─п╣п╫п╫я▐ п©п╬п╡п╫п╬пЁп╬ TActionRegistry п╫п╟ я│я┌п╣п╨я┐. }
 function BuildSystemActionSpecs(const Capability: TPowerCapability;
   out Specs: TSystemActionSpecs; out Error: TActionError): Boolean;
 
-{ Ре╓стру╓ обидв╕ д╕╖. Поверта╓ False, якщо хоч одна не стала. }
+{ п═п╣я■я│я┌я─я┐я■ п╬п╠п╦п╢п╡я√ п╢я√я≈. п÷п╬п╡п╣я─я┌п╟я■ False, я▐п╨я┴п╬ я┘п╬я┤ п╬п╢п╫п╟ п╫п╣ я│я┌п╟п╩п╟. }
 function RegisterSystemActions(var Registry: TActionRegistry;
   const Capability: TPowerCapability; out Error: TActionError): Boolean;
 
@@ -84,7 +84,7 @@ begin
     Result := ReasonNoKernel;
 end;
 
-{ Форму╓ два описи без створення повного TActionRegistry на стеку. }
+{ п╓п╬я─п╪я┐я■ п╢п╡п╟ п╬п©п╦я│п╦ п╠п╣п╥ я│я┌п╡п╬я─п╣п╫п╫я▐ п©п╬п╡п╫п╬пЁп╬ TActionRegistry п╫п╟ я│я┌п╣п╨я┐. }
 function BuildSystemActionSpecs(const Capability: TPowerCapability;
   out Specs: TSystemActionSpecs; out Error: TActionError): Boolean;
 var
@@ -92,9 +92,9 @@ var
 begin
   Error := '';
   Reason := SystemActionsReason(Capability);
-  Specs[0] := MakeSystemAction(SystemActionReboot, #$F0#$C5#$D2#$C5#$DA#$C1#$D7#$C1#$CE#$D4#$C1#$D6#$C9#$D4#$C9,
+  Specs[0] := MakeSystemAction(SystemActionReboot, 'п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦',
     Capability.CanReboot, Reason, 10);
-  Specs[1] := MakeSystemAction(SystemActionShutdown, #$F7#$C9#$CD#$CB#$CE#$D5#$D4#$C9,
+  Specs[1] := MakeSystemAction(SystemActionShutdown, 'п▓п╦п╪п╨п╫я┐я┌п╦',
     Capability.CanShutdown, Reason, 20);
   Result := ActionSpecValidate(Specs[0], Error) and
     ActionSpecValidate(Specs[1], Error);

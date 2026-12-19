@@ -29,27 +29,27 @@ var
   E: TJournalEvent;
 begin
   JournalInit(J);
-  Check(#$CB#$CC#$C1#$D7#$A6#$DB#$C1' '#$DA#$C1#$D0#$C9#$D3#$D5#$A4#$D4#$D8#$D3#$D1, JournalKey(J, 65, True));
-  Check(#$D0#$C5#$D2#$DB#$C1' '#$D0#$CF#$DA#$C9#$C3#$A6#$D1' '#$CD#$C9#$DB#$A6' '#$C1#$C2#$D3#$CF#$CC#$C0#$D4#$CE#$C1': 5 '#$C2#$C1#$CA#$D4#$A6#$D7,
+  Check('клавіша записується', JournalKey(J, 65, True));
+  Check('перша позиція миші абсолютна: 5 байтів',
     JournalMouse(J, 300, 200) and (J.Count = 2 + 5));
-  Check(#$D4#$C1' '#$D3#$C1#$CD#$C1' '#$D0#$CF#$DA#$C9#$C3#$A6#$D1' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$D0#$C9#$DB#$C5,
+  Check('та сама позиція нічого не пише',
     JournalMouse(J, 300, 200) and (J.Count = 7));
-  Check(#$CD#$C1#$CC#$C9#$CA' '#$CB#$D2#$CF#$CB' '#$CD#$C9#$DB#$A6': 2 '#$C2#$C1#$CA#$D4#$C9,
+  Check('малий крок миші: 2 байти',
     JournalMouse(J, 303, 195) and (J.Count = 9));
-  Check(#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$D3#$D4#$D2#$C9#$C2#$CF#$CB' '#$DA#$CE#$CF#$D7#$D5' '#$C1#$C2#$D3#$CF#$CC#$C0#$D4#$CE#$C9#$CA,
+  Check('великий стрибок знову абсолютний',
     JournalMouse(J, 10, 10) and (J.Count = 14));
-  Check(#$CB#$CE#$CF#$D0#$CB#$C1, JournalButton(J, True) and (J.Count = 15));
+  Check('кнопка', JournalButton(J, True) and (J.Count = 15));
 
   JournalRewind(J);
-  Check(#$DE#$C9#$D4#$C1#$CE#$CE#$D1': '#$CB#$CC#$C1#$D7#$A6#$DB#$C1, JournalNext(J, E) and (E.Kind = jkKey) and
+  Check('читання: клавіша', JournalNext(J, E) and (E.Kind = jkKey) and
     (E.Key = 65) and E.Down);
-  Check(#$DE#$C9#$D4#$C1#$CE#$CE#$D1': '#$D0#$C5#$D2#$DB#$C1' '#$D0#$CF#$DA#$C9#$C3#$A6#$D1, JournalNext(J, E) and (E.Kind = jkMouse) and
+  Check('читання: перша позиція', JournalNext(J, E) and (E.Kind = jkMouse) and
     (E.X = 300) and (E.Y = 200));
-  Check(#$DE#$C9#$D4#$C1#$CE#$CE#$D1': '#$CD#$C1#$CC#$C9#$CA' '#$CB#$D2#$CF#$CB' '#$D7#$A6#$C4#$CE#$CF#$D7#$CC#$C0#$A4' '#$D0#$CF#$D7#$CE#$D5' '#$D0#$CF#$DA#$C9#$C3#$A6#$C0,
+  Check('читання: малий крок відновлює повну позицію',
     JournalNext(J, E) and (E.X = 303) and (E.Y = 195));
-  Check(#$DE#$C9#$D4#$C1#$CE#$CE#$D1': '#$D3#$D4#$D2#$C9#$C2#$CF#$CB, JournalNext(J, E) and (E.X = 10) and (E.Y = 10));
-  Check(#$DE#$C9#$D4#$C1#$CE#$CE#$D1': '#$CB#$CE#$CF#$D0#$CB#$C1, JournalNext(J, E) and (E.Kind = jkButton) and E.Down);
-  Check(#$CB#$A6#$CE#$C5#$C3#$D8' '#$D6#$D5#$D2#$CE#$C1#$CC#$D5, not JournalNext(J, E) and (E.Kind = jkEnd));
+  Check('читання: стрибок', JournalNext(J, E) and (E.X = 10) and (E.Y = 10));
+  Check('читання: кнопка', JournalNext(J, E) and (E.Kind = jkButton) and E.Down);
+  Check('кінець журналу', not JournalNext(J, E) and (E.Kind = jkEnd));
 end;
 
 procedure TestTime;
@@ -58,19 +58,19 @@ var
   E: TJournalEvent;
 begin
   JournalInit(J);
-  Check('30 '#$CD#$D3' '#$2D' '#$DD#$C5' '#$CE#$C5' '#$CF#$C4#$C9#$CE#$C9#$C3#$D1', '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$D0#$C9#$DB#$C5#$CD#$CF,
+  Check('30 мс — ще не одиниця, нічого не пишемо',
     JournalElapsed(J, 30) and (J.Count = 0));
-  Check(#$DD#$C5' 30 '#$CD#$D3' '#$2D' '#$DA#$C1#$CC#$C9#$DB#$CF#$CB' '#$D3#$CB#$CC#$C1#$C4#$C1#$A4#$D4#$D8#$D3#$D1' '#$C4#$CF' '#$CF#$C4#$CE#$A6#$A4#$A7' '#$CF#$C4#$C9#$CE#$C9#$C3#$A6,
+  Check('ще 30 мс — залишок складається до однієї одиниці',
     JournalElapsed(J, 30) and (J.Count = 2));
   JournalRewind(J);
-  Check(#$CF#$C4#$CE#$C1' '#$CF#$C4#$C9#$CE#$C9#$C3#$D1' 50 '#$CD#$D3, JournalNext(J, E) and (E.Kind = jkTime) and
+  Check('одна одиниця 50 мс', JournalNext(J, E) and (E.Kind = jkTime) and
     (E.Units = 1));
   JournalInit(J);
-  Check(#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$D0#$D2#$CF#$CD#$A6#$D6#$CF#$CB' '#$D5' '#$C4#$D7#$CF#$C8' '#$C2#$C1#$CA#$D4#$C1#$C8,
+  Check('великий проміжок у двох байтах',
     JournalElapsed(J, 50 * 1000) and (J.Count = 3));
   JournalRewind(J);
-  Check('1000 '#$CF#$C4#$C9#$CE#$C9#$C3#$D8, JournalNext(J, E) and (E.Units = 1000));
-  Check(#$CD#$A6#$CE#$D5#$D3#$CF#$D7#$C9#$CA' '#$DE#$C1#$D3' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF, not JournalElapsed(J, -1));
+  Check('1000 одиниць', JournalNext(J, E) and (E.Units = 1000));
+  Check('мінусовий час відхилено', not JournalElapsed(J, -1));
 end;
 
 procedure TestLimits;
@@ -80,9 +80,9 @@ var
   Ok: Boolean;
 begin
   JournalInit(J);
-  Check(#$CB#$CF#$C4' '#$CB#$CC#$C1#$D7#$A6#$DB#$A6' '#$D0#$CF#$DA#$C1' '#$C4#$A6#$C1#$D0#$C1#$DA#$CF#$CE#$CF#$CD' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF,
+  Check('код клавіші поза діапазоном відхилено',
     not JournalKey(J, 256, True) and not JournalKey(J, -1, True));
-  Check(#$CB#$CF#$CF#$D2#$C4#$C9#$CE#$C1#$D4#$C9' '#$D0#$CF#$DA#$C1' '#$C4#$A6#$C1#$D0#$C1#$DA#$CF#$CE#$CF#$CD' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF,
+  Check('координати поза діапазоном відхилено',
     not JournalMouse(J, -1, 0) and not JournalMouse(J, 0, 70000));
   Ok := True;
   for I := 1 to JOURNAL_CAPACITY do
@@ -91,12 +91,12 @@ begin
       Ok := False;
       Break;
     end;
-  Check(#$D2#$A6#$D7#$CE#$CF' '#$CD#$A6#$D3#$D4#$CB#$A6#$D3#$D4#$D8' '#$C2#$C1#$CA#$D4#$A6#$D7' '#$D0#$CF#$CD#$A6#$DD#$C1#$A4#$D4#$D8#$D3#$D1, Ok and (J.Count = JOURNAL_CAPACITY));
-  Check(#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' '#$CE#$C5' '#$D0#$C9#$DB#$C5' '#$CA' '#$D0#$CF#$DA#$CE#$C1#$DE#$C1#$A4#$D4#$D8#$D3#$D1,
+  Check('рівно місткість байтів поміщається', Ok and (J.Count = JOURNAL_CAPACITY));
+  Check('переповнення не пише й позначається',
     not JournalKey(J, 1, True) and J.Overflow and (J.Count = JOURNAL_CAPACITY));
   JournalInit(J);
   J.Count := JOURNAL_CAPACITY - 1;
-  Check(#$C4#$D7#$CF#$C2#$C1#$CA#$D4#$CF#$D7#$C9#$CA' '#$DA#$C1#$D0#$C9#$D3' '#$D0#$D2#$C9' '#$CF#$C4#$CE#$CF#$CD#$D5' '#$D7#$A6#$CC#$D8#$CE#$CF#$CD#$D5' '#$C2#$C1#$CA#$D4#$A6' '#$CE#$C5' '#$D0#$C9#$DB#$C5#$D4#$D8#$D3#$D1' '#$CE#$C1#$D7#$D0#$A6#$CC,
+  Check('двобайтовий запис при одному вільному байті не пишеться навпіл',
     not JournalKey(J, 7, True) and (J.Count = JOURNAL_CAPACITY - 1));
 end;
 
@@ -108,15 +108,15 @@ begin
   JournalInit(J);
   J.Data[0] := $F0;
   J.Count := 1;
-  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$CB#$CF#$C4' '#$2D' '#$D6#$D5#$D2#$CE#$C1#$CC' '#$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$CF, not JournalNext(J, E));
+  Check('невідомий код — журнал пошкоджено', not JournalNext(J, E));
   JournalInit(J);
   J.Data[0] := $11;
   J.Count := 1;
-  Check(#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C9#$CA' '#$DA#$C1#$D0#$C9#$D3' '#$CB#$CC#$C1#$D7#$A6#$DB#$A6' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF, not JournalNext(J, E));
+  Check('обрізаний запис клавіші відхилено', not JournalNext(J, E));
   JournalInit(J);
   J.Data[0] := $52; J.Data[1] := 1;
   J.Count := 2;
-  Check(#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C9#$CA' '#$DA#$C1#$D0#$C9#$D3' '#$DE#$C1#$D3#$D5' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF, not JournalNext(J, E));
+  Check('обрізаний запис часу відхилено', not JournalNext(J, E));
 end;
 
 procedure TestMonkey;
@@ -135,7 +135,7 @@ begin
     MonkeyNext(B, EB);
     if not Same(EA, EB) then SameRun := False;
   end;
-  Check(#$D4#$C5' '#$D3#$C1#$CD#$C5' '#$DA#$C5#$D2#$CE#$CF' '#$C4#$C1#$A4' '#$D4#$D5' '#$D3#$C1#$CD#$D5' '#$D0#$CF#$D3#$CC#$A6#$C4#$CF#$D7#$CE#$A6#$D3#$D4#$D8, SameRun);
+  Check('те саме зерно дає ту саму послідовність', SameRun);
 
   MonkeyInit(A, 1, 640, 480);
   MonkeyInit(B, 2, 640, 480);
@@ -146,10 +146,10 @@ begin
     MonkeyNext(B, EB);
     if not Same(EA, EB) then SameRun := False;
   end;
-  Check(#$A6#$CE#$DB#$C5' '#$DA#$C5#$D2#$CE#$CF' '#$C4#$C1#$A4' '#$A6#$CE#$DB#$D5' '#$D0#$CF#$D3#$CC#$A6#$C4#$CF#$D7#$CE#$A6#$D3#$D4#$D8, not SameRun);
+  Check('інше зерно дає іншу послідовність', not SameRun);
 
   MonkeyInit(A, 99, 100, 50);
-  Check(#$DA#$C1#$C2#$CF#$D2#$CF#$CE#$C5#$CE#$C1' '#$CB#$CC#$C1#$D7#$A6#$DB#$C1' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1, MonkeySkipKey(A, 46));
+  Check('заборонена клавіша приймається', MonkeySkipKey(A, 46));
   InRange := True;
   NoSkipped := True;
   for I := 1 to 5000 do
@@ -165,15 +165,15 @@ begin
       if (EA.Key < 1) or (EA.Key > 127) then InRange := False;
     end;
   end;
-  Check(#$CD#$C1#$D7#$D0#$C1' '#$CE#$C5' '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' '#$C5#$CB#$D2#$C1#$CE' '#$A6' '#$CE#$C5' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$22#$CB#$A6#$CE#$C5#$C3#$D8#$22, InRange);
-  Check(#$CD#$C1#$D7#$D0#$C1' '#$CE#$C5' '#$CE#$C1#$D4#$C9#$D3#$CB#$C1#$A4' '#$DA#$C1#$C2#$CF#$D2#$CF#$CE#$C5#$CE#$D5' '#$CB#$CC#$C1#$D7#$A6#$DB#$D5, NoSkipped);
+  Check('мавпа не виходить за екран і не повертає «кінець»', InRange);
+  Check('мавпа не натискає заборонену клавішу', NoSkipped);
 
   MonkeyInit(A, 7, 10, 10);
   for I := 1 to MONKEY_MAX_SKIP do
     MonkeySkipKey(A, I);
-  Check(#$D3#$D0#$C9#$D3#$CF#$CB' '#$DA#$C1#$C2#$CF#$D2#$CF#$CE#$C5#$CE#$C9#$C8' '#$CD#$C1#$A4' '#$CD#$C5#$D6#$D5, not MonkeySkipKey(A, 100));
+  Check('список заборонених має межу', not MonkeySkipKey(A, 100));
 
-  { ������� ����� 1x1: ��� ���� ��� ������ �� ��֦. }
+  { Вузький екран 1x1: усе одно без виходу за межі. }
   MonkeyInit(A, 5, 1, 1);
   InRange := True;
   for I := 1 to 500 do
@@ -182,10 +182,10 @@ begin
     if (EA.Kind = jkMouse) and ((EA.X <> 0) or (EA.Y <> 0)) then
       InRange := False;
   end;
-  Check(#$C5#$CB#$D2#$C1#$CE' 1'#$78'1 '#$D4#$D2#$C9#$CD#$C1#$A4' '#$CD#$C1#$D7#$D0#$D5' '#$D7' '#$CE#$D5#$CC#$A6, InRange);
+  Check('екран 1×1 тримає мавпу в нулі', InRange);
 end;
 
-{ �������: �� ����� �������, �� ������ � צ�������. }
+{ Головне: що мавпа зробила, те журнал і відтворює. }
 procedure TestRoundTrip;
 var
   M: TMonkey;
@@ -208,7 +208,7 @@ begin
     MonkeyNext(M, E);
     if not JournalAdd(J, E) then Break;
     Inc(N);
-    { ���ͦ���� ����æ� ��ۦ ������ �� ���� - � ������ �� ��� �� �������. }
+    { Незмінену позицію миші журнал не пише — в еталон її теж не кладемо. }
     if (E.Kind = jkMouse) and Have and (E.X = LastX) and (E.Y = LastY) then
       Continue;
     if E.Kind = jkMouse then
@@ -220,7 +220,7 @@ begin
     Exp[Want] := E;
     Inc(Want);
   end;
-  Check('2000 '#$D0#$CF#$C4#$A6#$CA' '#$CD#$C1#$D7#$D0#$C9' '#$D0#$CF#$CD#$A6#$D3#$D4#$C9#$CC#$C9#$D3#$D1, N = 2000);
+  Check('2000 подій мавпи помістилися', N = 2000);
 
   JournalRewind(J);
   Equal := True;
@@ -231,15 +231,15 @@ begin
       Equal := False;
     Inc(Got);
   end;
-  Check(#$D7#$A6#$C4#$D4#$D7#$CF#$D2#$C5#$CE#$CE#$D1' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$D4#$C9#$CD', '#$DD#$CF' '#$D2#$CF#$C2#$C9#$CC#$C1' '#$CD#$C1#$D7#$D0#$C1, Equal and (Got = Want));
-  Check(#$D6#$D5#$D2#$CE#$C1#$CC' '#$C4#$CF#$DE#$C9#$D4#$C1#$CE#$CF' '#$C4#$CF' '#$CB#$A6#$CE#$C3#$D1, J.Cursor = J.Count);
-  Check(#$D6#$D5#$D2#$CE#$C1#$CC' '#$D3#$D4#$C9#$D3#$CE#$D5#$D4#$C9#$CA': '#$CD#$C5#$CE#$DB' '#$D1#$CB' 3 '#$C2#$C1#$CA#$D4#$C9' '#$CE#$C1' '#$D0#$CF#$C4#$A6#$C0,
+  Check('відтворення збігається з тим, що робила мавпа', Equal and (Got = Want));
+  Check('журнал дочитано до кінця', J.Cursor = J.Count);
+  Check('журнал стиснутий: менш як 3 байти на подію',
     J.Count < N * 3);
 end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== '#$F6#$D5#$D2#$CE#$C1#$CC' '#$D7#$D7#$C5#$C4#$C5#$CE#$CE#$D1' '#$CA' '#$CD#$C1#$D7#$D0#$C1' ==');
+  WriteLn('== Журнал введення й мавпа ==');
   TestBasics;
   TestTime;
   TestLimits;
@@ -247,6 +247,6 @@ begin
   TestMonkey;
   TestRoundTrip;
   WriteLn;
-  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, ', '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': ', Fails);
+  WriteLn('Перевірок: ', Checks, ', провалів: ', Fails);
   if Fails <> 0 then Halt(1);
 end.

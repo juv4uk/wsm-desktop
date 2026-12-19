@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ �������� vy_wm, ������Ҧ�: �� ���Ҧ������� ��, �� ��������.
+{ Самотест vy_wm, геометрія: чи зберігається те, що передали.
 
-  ������ ���� vy_wm ����צ��� ���� ���� WinMax. ��� - �� WmAdd
-  �����Ħ ����� X, Y, W, H, ��� � ��������� � צ���, �� ��� צ���
-  �� �������� ������Ҧ� � �� �������� ��������� �� ������.
+  Перший тест vy_wm перевіряв лише межу WinMax. Тут — що WmAdd
+  справді кладе X, Y, W, H, вид і заголовок у вікно, що два вікна
+  не плутають геометрію й що задовгий заголовок не валить.
 
-  ������: vy_wm_geom_selftest --selftest }
+  Запуск: vy_wm_geom_selftest --selftest }
 
 program vy_wm_geom_selftest;
 
@@ -38,61 +38,61 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': vy_wm_geom_selftest --selftest');
+    WriteLn('Використання: vy_wm_geom_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== '#$E7#$C5#$CF#$CD#$C5#$D4#$D2#$A6#$D1' '#$CF#$C4#$CE#$CF#$C7#$CF' '#$D7#$A6#$CB#$CE#$C1' ==');
+  WriteLn('== Геометрія одного вікна ==');
 
   WmInit(Wm, 80, 30);
-  Check(#$D7#$A6#$CB#$CE#$CF' '#$C4#$CF#$C4#$C1#$CE#$CF, WmAdd(Wm, 2, 3, 20, 10, 0, #$F4#$C5#$D3#$D4));
+  Check('вікно додано', WmAdd(Wm, 2, 3, 20, 10, 0, 'Тест'));
   i := Wm.Count - 1;
-  Check('X '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF, Wm.Win[i].X = 2, Format('%d', [Wm.Win[i].X]));
-  Check('Y '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF, Wm.Win[i].Y = 3, Format('%d', [Wm.Win[i].Y]));
-  Check('W '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF, Wm.Win[i].W = 20, Format('%d', [Wm.Win[i].W]));
-  Check('H '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF, Wm.Win[i].H = 10, Format('%d', [Wm.Win[i].H]));
-  Check(#$D7#$C9#$C4' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF, Wm.Win[i].Kind = 0, Format('%d', [Wm.Win[i].Kind]));
-  Check(#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF, Wm.Win[i].Title = #$F4#$C5#$D3#$D4, Wm.Win[i].Title);
+  Check('X збережено', Wm.Win[i].X = 2, Format('%d', [Wm.Win[i].X]));
+  Check('Y збережено', Wm.Win[i].Y = 3, Format('%d', [Wm.Win[i].Y]));
+  Check('W збережено', Wm.Win[i].W = 20, Format('%d', [Wm.Win[i].W]));
+  Check('H збережено', Wm.Win[i].H = 10, Format('%d', [Wm.Win[i].H]));
+  Check('вид збережено', Wm.Win[i].Kind = 0, Format('%d', [Wm.Win[i].Kind]));
+  Check('заголовок збережено', Wm.Win[i].Title = 'Тест', Wm.Win[i].Title);
 
-  WriteLn('== '#$E4#$D7#$C1' '#$D7#$A6#$CB#$CE#$C1' '#$CE#$C5' '#$D0#$CC#$D5#$D4#$C1#$C0#$D4#$D8#$D3#$D1' ==');
+  WriteLn('== Два вікна не плутаються ==');
 
   WmInit(Wm, 80, 30);
-  WmAdd(Wm, 1, 1, 10, 5, 0, #$D0#$C5#$D2#$DB#$C5);
-  WmAdd(Wm, 40, 20, 30, 8, 0, #$C4#$D2#$D5#$C7#$C5);
+  WmAdd(Wm, 1, 1, 10, 5, 0, 'перше');
+  WmAdd(Wm, 40, 20, 30, 8, 0, 'друге');
   A := 0;
   B := 1;
-  Check(#$D0#$C5#$D2#$DB#$C5' '#$DA#$C2#$C5#$D2#$C5#$C7#$CC#$CF' '#$D3#$D7#$CF#$C0' '#$C7#$C5#$CF#$CD#$C5#$D4#$D2#$A6#$C0,
-    (Wm.Win[A].X = 1) and (Wm.Win[A].W = 10) and (Wm.Win[A].Title = #$D0#$C5#$D2#$DB#$C5));
-  Check(#$C4#$D2#$D5#$C7#$C5' '#$DA#$C2#$C5#$D2#$C5#$C7#$CC#$CF' '#$D3#$D7#$CF#$C0' '#$C7#$C5#$CF#$CD#$C5#$D4#$D2#$A6#$C0,
-    (Wm.Win[B].X = 40) and (Wm.Win[B].W = 30) and (Wm.Win[B].Title = #$C4#$D2#$D5#$C7#$C5));
-  Check(#$CE#$CF#$CD#$C5#$D2#$C9' '#$D7#$A6#$CB#$CF#$CE' '#$D2#$A6#$DA#$CE#$A6, Wm.Win[A].Id <> Wm.Win[B].Id,
-    Format('%d '#$A6' %d', [Wm.Win[A].Id, Wm.Win[B].Id]));
+  Check('перше зберегло свою геометрію',
+    (Wm.Win[A].X = 1) and (Wm.Win[A].W = 10) and (Wm.Win[A].Title = 'перше'));
+  Check('друге зберегло свою геометрію',
+    (Wm.Win[B].X = 40) and (Wm.Win[B].W = 30) and (Wm.Win[B].Title = 'друге'));
+  Check('номери вікон різні', Wm.Win[A].Id <> Wm.Win[B].Id,
+    Format('%d і %d', [Wm.Win[A].Id, Wm.Win[B].Id]));
 
-  WriteLn('== '#$FA#$C1#$C4#$CF#$D7#$C7#$C9#$CA' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB' ==');
+  WriteLn('== Задовгий заголовок ==');
 
   WmInit(Wm, 80, 30);
   Long := '';
   for i := 1 to 400 do
-    Long := Long + #$F1;
-  Check(#$D7#$A6#$CB#$CE#$CF' '#$DA' '#$C4#$CF#$D7#$C7#$C9#$CD' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CB#$CF#$CD' '#$C4#$CF#$C4#$C1#$A4#$D4#$D8#$D3#$D1,
+    Long := Long + 'Я';
+  Check('вікно з довгим заголовком додається',
     WmAdd(Wm, 0, 0, 10, 5, 0, Long));
-  Check(#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB' '#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CF', '#$C1' '#$CE#$C5' '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$CF' '#$D0#$CF#$D3#$C5#$D2#$C5#$C4' '#$C2#$C1#$CA#$D4#$C1,
+  Check('заголовок обрізано, а не обірвано посеред байта',
     Length(Wm.Win[Wm.Count - 1].Title) <= 127,
     Format('%d', [Length(Wm.Win[Wm.Count - 1].Title)]));
 
-  WriteLn('== '#$E7#$C5#$CF#$CD#$C5#$D4#$D2#$A6#$D1' '#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9' '#$C5#$CB#$D2#$C1#$CE#$C1' ==');
+  WriteLn('== Геометрія за межами екрана ==');
 
   WmInit(Wm, 80, 30);
-  Check(#$D7#$A6#$CB#$CE#$CF' '#$DB#$C9#$D2#$DB#$C5' '#$DA#$C1' '#$C5#$CB#$D2#$C1#$CE' '#$C4#$CF#$C4#$C1#$A4#$D4#$D8#$D3#$D1, WmAdd(Wm, 0, 0, 200, 100, 0, #$DB#$C9#$D2#$CF#$CB#$C5));
+  Check('вікно ширше за екран додається', WmAdd(Wm, 0, 0, 200, 100, 0, 'широке'));
   i := Wm.Count - 1;
-  WriteLn('  ('#$A6#$CE#$C6#$CF') W=200 '#$CE#$C1' '#$C5#$CB#$D2#$C1#$CE#$A6' 80 '#$2D#$3E' W=', Wm.Win[i].W);
+  WriteLn('  (інфо) W=200 на екрані 80 → W=', Wm.Win[i].W);
 
   WriteLn;
-  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

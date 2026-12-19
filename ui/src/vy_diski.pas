@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  "Диски": в╕кно, з якого читають сектори диск╕в, що ╖х знайшло ядро (K6). Лише читання.
-  Лог╕ка в vy_disk_view; тут д╕╖ меню, клав╕ш╕ й малювання. Диск╕в без ядра нема (хост,
-  ф╕зична машина в режим╕ огляду): в╕кно тод╕ каже про це, а не показу╓ вигадан╕ байти.
+  б╚п■п╦я│п╨п╦б╩: п╡я√п╨п╫п╬, п╥ я▐п╨п╬пЁп╬ я┤п╦я┌п╟я▌я┌я▄ я│п╣п╨я┌п╬я─п╦ п╢п╦я│п╨я√п╡, я┴п╬ я≈я┘ п╥п╫п╟п╧я┬п╩п╬ я▐п╢я─п╬ (K6). п⌡п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐.
+  п⌡п╬пЁя√п╨п╟ п╡ vy_disk_view; я┌я┐я┌ п╢я√я≈ п╪п╣п╫я▌, п╨п╩п╟п╡я√я┬я√ п╧ п╪п╟п╩я▌п╡п╟п╫п╫я▐. п■п╦я│п╨я√п╡ п╠п╣п╥ я▐п╢я─п╟ п╫п╣п╪п╟ (я┘п╬я│я┌,
+  я└я√п╥п╦я┤п╫п╟ п╪п╟я┬п╦п╫п╟ п╡ я─п╣п╤п╦п╪я√ п╬пЁп╩я▐п╢я┐): п╡я√п╨п╫п╬ я┌п╬п╢я√ п╨п╟п╤п╣ п©я─п╬ я├п╣, п╟ п╫п╣ п©п╬п╨п╟п╥я┐я■ п╡п╦пЁп╟п╢п╟п╫я√ п╠п╟п╧я┌п╦.
 }
 unit vy_diski;
 
@@ -10,7 +10,7 @@ unit vy_diski;
 
 interface
 
-{ Ре╓стру╓ програму; повторний виклик н╕чого не робить. Поверта╓ ╖╖ номер. }
+{ п═п╣я■я│я┌я─я┐я■ п©я─п╬пЁя─п╟п╪я┐; п©п╬п╡я┌п╬я─п╫п╦п╧ п╡п╦п╨п╩п╦п╨ п╫я√я┤п╬пЁп╬ п╫п╣ я─п╬п╠п╦я┌я▄. п÷п╬п╡п╣я─я┌п╟я■ я≈я≈ п╫п╬п╪п╣я─. }
 function DiskiRegister: LongInt;
 
 implementation
@@ -26,7 +26,7 @@ var
   Me: LongInt = -1;
   DiskSource: TActionSource;
 
-{ Draw виклика╓ Sync, оголошену нижче. }
+{ Draw п╡п╦п╨п╩п╦п╨п╟я■ Sync, п╬пЁп╬п╩п╬я┬п╣п╫я┐ п╫п╦п╤я┤п╣. }
 procedure Sync; forward;
 
 function ExecuteDiskAction(OwnerContext, ActionIndex: LongInt): Boolean;
@@ -56,9 +56,9 @@ begin
     Exit;
   Spec := Default(TActionSpec);
   Spec.Identifier := DiskDeviceActionReload;
-  Spec.Caption := #$F0#$D2#$CF#$DE#$C9#$D4#$C1#$D4#$C9' '#$D3#$C5#$CB#$D4#$CF#$D2' '#$DA#$CE#$CF#$D7#$D5;
+  Spec.Caption := 'п÷я─п╬я┤п╦я┌п╟я┌п╦ я│п╣п╨я┌п╬я─ п╥п╫п╬п╡я┐';
   Spec.Availability := aaDisabled;
-  Spec.DisabledReason := #$C4#$C9#$D3#$CB#$A6#$D7' '#$CE#$C5#$CD#$C1;
+  Spec.DisabledReason := 'п╢п╦я│п╨я√п╡ п╫п╣п╪п╟';
   Spec.Group := 'device';
   Spec.Order := 10;
   Spec.Contexts := [acWindow];
@@ -67,7 +67,7 @@ begin
     Exit;
   if not AppAddSource(Me, DiskSource) then
     Exit;
-  Result := AppActionBind(Me, DiskDeviceActionReload, #$E4#$C9#$D3#$CB, nil);
+  Result := AppActionBind(Me, DiskDeviceActionReload, 'п■п╦я│п╨', nil);
 end;
 
 procedure Draw(var G: TCellGrid);
@@ -76,26 +76,26 @@ var
 begin
   DiskViewRefresh;
   Sync;
-  { Рядок помилки ╕нверсний; байти звичайн╕. }
+  { п═я▐п╢п╬п╨ п©п╬п╪п╦п╩п╨п╦ я√п╫п╡п╣я─я│п╫п╦п╧; п╠п╟п╧я┌п╦ п╥п╡п╦я┤п╟п╧п╫я√. }
   for Row := 0 to DiskViewRows - 1 do
     GridText(G, 0, Row, DiskViewLine(Row), 0);
   if (DiskViewStatus <> 0) and DiskViewHasDisk then
     GridText(G, 0, 3, DiskViewLine(3), AttrInverse);
 end;
 
-{ Д╕я без зм╕сту вимкнена й поясню╓ чому. }
+{ п■я√я▐ п╠п╣п╥ п╥п╪я√я│я┌я┐ п╡п╦п╪п╨п╫п╣п╫п╟ п╧ п©п╬я▐я│п╫я▌я■ я┤п╬п╪я┐. }
 procedure Sync;
 var
   Has: Boolean;
 begin
   Has := DiskViewHasDisk;
-  AppEnable(Me, 'disk.next', Has, #$C4#$C9#$D3#$CB#$A6#$D7' '#$CE#$C5#$CD#$C1);
-  AppEnable(Me, 'disk.reload', Has, #$C4#$C9#$D3#$CB#$A6#$D7' '#$CE#$C5#$CD#$C1);
-  AppEnable(Me, 'sector.prev', Has and (DiskViewSectorNumber > 0), #$C3#$C5' '#$D0#$C5#$D2#$DB#$C9#$CA' '#$D3#$C5#$CB#$D4#$CF#$D2);
-  AppEnable(Me, 'sector.next', Has and not DiskViewIsLast, #$C3#$C5' '#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$D3#$C5#$CB#$D4#$CF#$D2);
-  AppEnable(Me, 'sector.first', Has and not DiskViewIsFirst, #$D5#$D6#$C5' '#$D3#$C5#$CB#$D4#$CF#$D2' 0');
-  AppEnable(Me, 'sector.last', Has, #$C4#$C9#$D3#$CB#$A6#$D7' '#$CE#$C5#$CD#$C1);
-  AppEnable(Me, 'sector.half', Has, #$C4#$C9#$D3#$CB#$A6#$D7' '#$CE#$C5#$CD#$C1);
+  AppEnable(Me, 'disk.next', Has, 'п╢п╦я│п╨я√п╡ п╫п╣п╪п╟');
+  AppEnable(Me, 'disk.reload', Has, 'п╢п╦я│п╨я√п╡ п╫п╣п╪п╟');
+  AppEnable(Me, 'sector.prev', Has and (DiskViewSectorNumber > 0), 'я├п╣ п©п╣я─я┬п╦п╧ я│п╣п╨я┌п╬я─');
+  AppEnable(Me, 'sector.next', Has and not DiskViewIsLast, 'я├п╣ п╬я│я┌п╟п╫п╫я√п╧ я│п╣п╨я┌п╬я─');
+  AppEnable(Me, 'sector.first', Has and not DiskViewIsFirst, 'я┐п╤п╣ я│п╣п╨я┌п╬я─ 0');
+  AppEnable(Me, 'sector.last', Has, 'п╢п╦я│п╨я√п╡ п╫п╣п╪п╟');
+  AppEnable(Me, 'sector.half', Has, 'п╢п╦я│п╨я√п╡ п╫п╣п╪п╟');
 end;
 
 procedure NextDisk;
@@ -167,15 +167,15 @@ function DiskiRegister: LongInt;
 begin
   if Me >= 0 then
     Exit(Me);
-  Me := AppDefine(#$E4#$C9#$D3#$CB#$C9, DiskViewCols, DiskViewRows, @Draw);
+  Me := AppDefine('п■п╦я│п╨п╦', DiskViewCols, DiskViewRows, @Draw);
   if Me < 0 then
     Exit(Me);
-  AppAction(Me, 'disk.next', #$E4#$C9#$D3#$CB, #$EE#$C1#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$C4#$C9#$D3#$CB, '', @NextDisk);
-  AppAction(Me, 'sector.prev', #$F3#$C5#$CB#$D4#$CF#$D2, #$F0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$D3#$C5#$CB#$D4#$CF#$D2, '', @PrevSector);
-  AppAction(Me, 'sector.next', #$F3#$C5#$CB#$D4#$CF#$D2, #$EE#$C1#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$D3#$C5#$CB#$D4#$CF#$D2, '', @NextSector);
-  AppAction(Me, 'sector.first', #$F3#$C5#$CB#$D4#$CF#$D2, #$F3#$C5#$CB#$D4#$CF#$D2' 0', '', @FirstSector);
-  AppAction(Me, 'sector.last', #$F3#$C5#$CB#$D4#$CF#$D2, #$EF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$D3#$C5#$CB#$D4#$CF#$D2, '', @LastSector);
-  AppAction(Me, 'sector.half', #$F3#$C5#$CB#$D4#$CF#$D2, #$E4#$D2#$D5#$C7#$C1' '#$C1#$C2#$CF' '#$D0#$C5#$D2#$DB#$C1' '#$D0#$CF#$CC#$CF#$D7#$C9#$CE#$C1, '', @Half);
+  AppAction(Me, 'disk.next', 'п■п╦я│п╨', 'п²п╟я│я┌я┐п©п╫п╦п╧ п╢п╦я│п╨', '', @NextDisk);
+  AppAction(Me, 'sector.prev', 'п║п╣п╨я┌п╬я─', 'п÷п╬п©п╣я─п╣п╢п╫я√п╧ я│п╣п╨я┌п╬я─', '', @PrevSector);
+  AppAction(Me, 'sector.next', 'п║п╣п╨я┌п╬я─', 'п²п╟я│я┌я┐п©п╫п╦п╧ я│п╣п╨я┌п╬я─', '', @NextSector);
+  AppAction(Me, 'sector.first', 'п║п╣п╨я┌п╬я─', 'п║п╣п╨я┌п╬я─ 0', '', @FirstSector);
+  AppAction(Me, 'sector.last', 'п║п╣п╨я┌п╬я─', 'п·я│я┌п╟п╫п╫я√п╧ я│п╣п╨я┌п╬я─', '', @LastSector);
+  AppAction(Me, 'sector.half', 'п║п╣п╨я┌п╬я─', 'п■я─я┐пЁп╟ п╟п╠п╬ п©п╣я─я┬п╟ п©п╬п╩п╬п╡п╦п╫п╟', '', @Half);
   if not RegisterDiskSource then
     Exit(-1);
   AppOnKey(Me, @Keys);

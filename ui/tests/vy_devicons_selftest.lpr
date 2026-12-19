@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ �������� ��������� �̦Ʀ� WSM: ��֦, ���ͦ��, ����ͦ��� �� �����Ӧ�. }
+{ Самотест системних гліфів WSM: межі, розміри, видимість та інверсія. }
 program vy_devicons_selftest;
 
 {$mode objfpc}{$H+}
@@ -26,23 +26,23 @@ end;
 begin
   if (ParamCount <> 0) and ((ParamCount <> 2) or (ParamStr(1) <> '--preview')) then
   begin
-    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': vy_devicons_selftest [--preview '#$FB#$EC#$F1#$E8']');
+    WriteLn('Використання: vy_devicons_selftest [--preview ШЛЯХ]');
     Halt(2);
   end;
 
   Failures := 0;
-  Check(#$D2#$A6#$D7#$CE#$CF' '#$C4#$D7#$C1#$CE#$C1#$C4#$C3#$D1#$D4#$D8' '#$D3#$C9#$D3#$D4#$C5#$CD#$CE#$C9#$C8' '#$C7#$CC#$A6#$C6#$A6#$D7, DevIconCount = 12);
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2' '#$D0#$CF#$CC#$CF#$D4#$CE#$C1' 32', DevIconSize = 32);
-  Check(#$A6#$CE#$C4#$C5#$CB#$D3' '#$D0#$CF#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA, DevIconName(-1) = '');
-  Check(#$A6#$CE#$C4#$C5#$CB#$D3' '#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA, DevIconName(DevIconCount) = '');
-  Check(#$A4' '#$D0#$D2#$CF#$C3#$C5#$D3#$CF#$D2, DevIconName(DevIconCpu) = #$F0#$D2#$CF#$C3#$C5#$D3#$CF#$D2);
-  Check(#$A4' '#$CF#$D0#$C5#$D2#$C1#$D4#$C9#$D7#$CE#$C1' '#$D0#$C1#$CD#$27#$D1#$D4#$D8, DevIconName(DevIconMemory) = #$F0#$C1#$CD#$27#$D1#$D4#$D8);
-  Check(#$A4' '#$C7#$D2#$C1#$C6#$A6#$DE#$CE#$C9#$CA' '#$C1#$C4#$C1#$D0#$D4#$C5#$D2, DevIconName(DevIconGraphics) = #$E7#$D2#$C1#$C6#$A6#$CB#$C1);
-  Check(#$A4' USB', DevIconName(DevIconUsb) = 'USB');
+  Check('рівно дванадцять системних гліфів', DevIconCount = 12);
+  Check('розмір полотна 32', DevIconSize = 32);
+  Check('індекс поза межами порожній', DevIconName(-1) = '');
+  Check('індекс за межею порожній', DevIconName(DevIconCount) = '');
+  Check('є процесор', DevIconName(DevIconCpu) = 'Процесор');
+  Check('є оперативна пам’ять', DevIconName(DevIconMemory) = 'Пам’ять');
+  Check('є графічний адаптер', DevIconName(DevIconGraphics) = 'Графіка');
+  Check('є USB', DevIconName(DevIconUsb) = 'USB');
 
   for I := 0 to DevIconCount - 1 do
   begin
-    Check(#$A4' '#$CE#$C1#$DA#$D7#$C1' ' + IntToStr(I), DevIconName(I) <> '');
+    Check('є назва ' + IntToStr(I), DevIconName(I) <> '');
     FrameInit(F, DevIconSize, DevIconSize);
     DrawDevIcon(F, 0, 0, I, False);
     BlackPixels := 0;
@@ -50,11 +50,11 @@ begin
       for X := 0 to DevIconSize - 1 do
         if FrameGet(F, X, Y) then
           Inc(BlackPixels);
-    Check(#$C7#$CC#$A6#$C6' ' + IntToStr(I) + ' '#$CE#$C5' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA, BlackPixels > 12);
-    Check(#$C7#$CC#$A6#$C6' ' + IntToStr(I) + ' '#$CE#$C5' '#$DA#$C1#$CC#$C9#$D7' '#$D5#$D3#$C5' '#$D0#$CF#$CC#$CF#$D4#$CE#$CF, BlackPixels < 500);
+    Check('гліф ' + IntToStr(I) + ' не порожній', BlackPixels > 12);
+    Check('гліф ' + IntToStr(I) + ' не залив усе полотно', BlackPixels < 500);
   end;
 
-  { ������ �� צ������� �� ���������� ���Φ������ 2-Ц��������� ����. }
+  { Значок із відступом не торкається зовнішнього 2-піксельного поля. }
   for I := 0 to DevIconCount - 1 do
   begin
     FrameInit(F, DevIconSize + 4, DevIconSize + 4);
@@ -65,13 +65,13 @@ begin
         if (X < 2) or (Y < 2) or (X >= DevIconSize + 2) or (Y >= DevIconSize + 2) then
           if FrameGet(F, X, Y) then
             Inc(BlackPixels);
-    Check(#$C7#$CC#$A6#$C6' ' + IntToStr(I) + ' '#$CE#$C5' '#$D7#$C9#$C8#$CF#$C4#$C9#$D4#$D8' '#$DA#$C1' '#$CD#$C5#$D6#$A6' '#$D0#$CF#$CC#$CF#$D4#$CE#$C1, BlackPixels = 0);
+    Check('гліф ' + IntToStr(I) + ' не виходить за межі полотна', BlackPixels = 0);
   end;
 
   FrameInit(F, DevIconSize + 4, DevIconSize + 4);
   DrawDevIcon(F, 2, 2, DevIconNetwork, False);
-  Check(#$CD#$C1#$CC#$C0#$D7#$C1#$CE#$CE#$D1' '#$CD#$C1#$A4' '#$DA#$CD#$A6#$DD#$C5#$CE#$CE#$D1' 2,2', FrameGet(F, 22, 18));
-  Check(#$D0#$CF#$DA#$C1' '#$DA#$CE#$C1#$DE#$CB#$CF#$CD' '#$C6#$CF#$CE' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4#$D4#$D8#$D3#$D1, not FrameGet(F, 0, 0));
+  Check('малювання має зміщення 2,2', FrameGet(F, 22, 18));
+  Check('поза значком фон не змінюється', not FrameGet(F, 0, 0));
 
   FrameInit(F, DevIconSize, DevIconSize);
   FillRect(F, 0, 0, DevIconSize, DevIconSize, PatBlack);
@@ -81,9 +81,9 @@ begin
     for X := 0 to DevIconSize - 1 do
       if not FrameGet(F, X, Y) then
         Inc(WhitePixels);
-  Check(#$A6#$CE#$D7#$C5#$D2#$D3#$CE#$C9#$CA' '#$C7#$CC#$A6#$C6' '#$CD#$C1#$CC#$C0#$A4' '#$D3#$D7#$A6#$D4#$CC#$A6' '#$D0#$A6#$CB#$D3#$C5#$CC#$A6, WhitePixels > 12);
+  Check('інверсний гліф малює світлі пікселі', WhitePixels > 12);
 
-  { ���� PBM-������� ��� צ��������� ������ �Ӧ�� ��Ҧ�: 4 ������� x 3 �����. }
+  { Одне PBM-полотно для візуального огляду всієї серії: 4 колонки × 3 рядки. }
   if ParamCount = 2 then
   begin
     PreviewPath := ParamStr(2);
@@ -92,9 +92,9 @@ begin
       DrawDevIcon(Atlas, (I mod 4) * DevIconSize,
         (I div 4) * DevIconSize, I, False);
     Err := WritePbm(Atlas, PreviewPath);
-    Check(#$D3#$D4#$D7#$CF#$D2#$C5#$CE#$CF' PBM-'#$D0#$D2#$C5#$D7#$27#$C0' 4'#$78'3', Err = '');
+    Check('створено PBM-прев’ю 4×3', Err = '');
   end;
 
-  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB' '#$DA#$C1#$D7#$C5#$D2#$DB#$C5#$CE#$CF'; '#$DA#$C2#$CF#$A7#$D7': ', Failures);
+  WriteLn('Перевірок завершено; збоїв: ', Failures);
   Halt(Failures);
 end.

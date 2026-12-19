@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ �������� vy_scene: ��¦� ����� �� ������, ���Φ � ����צ �����.
+{ Самотест vy_scene: вибір сцени за назвою, хибні й межові входи.
 
-  ������ (304 �����) �� ��� ����צ���. ���� ����צ�Ѥ, �� �����
-  ��������� ����� ���դ����, � ��צ���� ����� צ����Ѥ���� ���
-  ��¦���� ����Ԧ�.
+  Модуль (304 рядки) не мав перевірок. Тест перевіряє, що кожна
+  оголошена сцена будується, а невідома назва відхиляється без
+  побічних ефектів.
 
-  ������: vy_scene_selftest --selftest }
+  Запуск: vy_scene_selftest --selftest }
 
 program vy_scene_selftest;
 
@@ -39,7 +39,7 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': vy_scene_selftest --selftest');
+    WriteLn('Використання: vy_scene_selftest --selftest');
     Halt(2);
   end;
 
@@ -50,46 +50,46 @@ begin
   Names[4] := 'commander-confirm';
   Names[5] := 'dialog';
 
-  WriteLn('== '#$EF#$C7#$CF#$CC#$CF#$DB#$C5#$CE#$A6' '#$D3#$C3#$C5#$CE#$C9' ==');
+  WriteLn('== Оголошені сцени ==');
   for i := 0 to High(Names) do
   begin
     FrameInit(F, 1, 1);
     Ok := BuildScene(Names[i], F);
-    Check(#$D3#$C3#$C5#$CE#$C1' "' + Names[i] + '" '#$C2#$D5#$C4#$D5#$A4#$D4#$D8#$D3#$D1, Ok);
-    Check(#$D3#$C3#$C5#$CE#$C1' "' + Names[i] + '" '#$C4#$C1#$A4' '#$CB#$C1#$C4#$D2, (F.Width > 0) and (F.Height > 0),
+    Check('сцена "' + Names[i] + '" будується', Ok);
+    Check('сцена "' + Names[i] + '" дає кадр', (F.Width > 0) and (F.Height > 0),
       Format('%dx%d', [F.Width, F.Height]));
   end;
 
-  WriteLn('== '#$E8#$C9#$C2#$CE#$A6' '#$CE#$C1#$DA#$D7#$C9' ==');
+  WriteLn('== Хибні назви ==');
 
   FrameInit(F, 1, 1);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$D1' '#$CE#$C1#$DA#$D7#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, not BuildScene('', F));
-  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$CE#$C1#$DA#$D7#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, not BuildScene(#$D4#$C1#$CB#$CF#$A7'-'#$D3#$C3#$C5#$CE#$C9'-'#$CE#$C5#$CD#$C1, F));
-  Check(#$CE#$C1#$DA#$D7#$C1' '#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$CF#$CD' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, not BuildScene(' empty', F));
-  Check(#$CE#$C1#$DA#$D7#$C1' '#$DA' '#$C8#$D7#$CF#$D3#$D4#$CF#$D7#$C9#$CD' '#$D0#$D2#$CF#$C2#$A6#$CC#$CF#$CD' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, not BuildScene('empty ', F));
+  Check('порожня назва відхиляється', not BuildScene('', F));
+  Check('невідома назва відхиляється', not BuildScene('такої-сцени-нема', F));
+  Check('назва з пробілом відхиляється', not BuildScene(' empty', F));
+  Check('назва з хвостовим пробілом відхиляється', not BuildScene('empty ', F));
 
-  WriteLn('== '#$F2#$C5#$C7#$A6#$D3#$D4#$D2' ==');
+  WriteLn('== Регістр ==');
 
   FrameInit(F, 1, 1);
   Ok := BuildScene('EMPTY', F);
-  Check(#$D7#$C5#$CC#$C9#$CB#$A6' '#$CC#$A6#$D4#$C5#$D2#$C9' '#$CE#$C5' '#$CC#$C1#$CD#$C1#$C0#$D4#$D8' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5, True);
-  WriteLn('  ('#$A6#$CE#$C6#$CF') BuildScene(''EMPTY'') = ', Ok);
+  Check('великі літери не ламають програму', True);
+  WriteLn('  (інфо) BuildScene(''EMPTY'') = ', Ok);
 
-  WriteLn('== '#$F0#$CF#$D7#$D4#$CF#$D2#$CE#$A6' '#$D7#$C9#$CB#$CC#$C9#$CB#$C9' ==');
+  WriteLn('== Повторні виклики ==');
 
   FrameInit(F, 1, 1);
   BuildScene('empty', F);
   BuildScene('rect', F);
   BuildScene('showcase', F);
-  Check(#$D4#$D2#$C9' '#$D2#$A6#$DA#$CE#$A6' '#$D3#$C3#$C5#$CE#$C9' '#$D0#$CF#$D3#$D0#$A6#$CC#$D8' '#$CE#$C5' '#$D7#$C1#$CC#$D1#$D4#$D8' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5, True);
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$D4#$D2#$D8#$CF#$C8' '#$D3#$C3#$C5#$CE' '#$CB#$C1#$C4#$D2' '#$CE#$C5' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA, (F.Width > 0) and (F.Height > 0));
+  Check('три різні сцени поспіль не валять програму', True);
+  Check('після трьох сцен кадр не порожній', (F.Width > 0) and (F.Height > 0));
 
   WriteLn;
-  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Теми вигляду (#1444). Тема це тека, у як╕й ╓ лише дан╕, без коду:
+  п╒п╣п╪п╦ п╡п╦пЁп╩я▐п╢я┐ (#1444). п╒п╣п╪п╟ я├п╣ я┌п╣п╨п╟, я┐ я▐п╨я√п╧ я■ п╩п╦я┬п╣ п╢п╟п╫я√, п╠п╣п╥ п╨п╬п╢я┐:
 
-    theme.conf            обов'язковий; рядки `ключ=значення`, `#` коментар:
-                            title=Назва для людини
-                            desk.pattern=AA55AA55AA55AA55   в╕зерунок 8x8 тла столу
-    font.txt              л╕тери у формат╕ ui/fonts/vyshneva.txt
-    icons/<╕м'я>.txt      значок 32x32 знаками '#', '.', пропуск; ╕мена в ThemeIconNames
+    theme.conf            п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧; я─я▐п╢п╨п╦ `п╨п╩я▌я┤=п╥п╫п╟я┤п╣п╫п╫я▐`, `#` п╨п╬п╪п╣п╫я┌п╟я─:
+                            title=п²п╟п╥п╡п╟ п╢п╩я▐ п╩я▌п╢п╦п╫п╦
+                            desk.pattern=AA55AA55AA55AA55   п╡я√п╥п╣я─я┐п╫п╬п╨ 8x8 я┌п╩п╟ я│я┌п╬п╩я┐
+    font.txt              п╩я√я┌п╣я─п╦ я┐ я└п╬я─п╪п╟я┌я√ ui/fonts/vyshneva.txt
+    icons/<я√п╪'я▐>.txt      п╥п╫п╟я┤п╬п╨ 32x32 п╥п╫п╟п╨п╟п╪п╦ '#', '.', п©я─п╬п©я┐я│п╨; я√п╪п╣п╫п╟ п╡ ThemeIconNames
 
-  Чого в тем╕ нема╓, те береться з вбудовано╖ "Вишн╕". Тема застосову╓ться ц╕лою або н╕як:
-  за будь-яко╖ помилки лиша╓ться вбудована, а причина в ThemeError.
+  п╖п╬пЁп╬ п╡ я┌п╣п╪я√ п╫п╣п╪п╟я■, я┌п╣ п╠п╣я─п╣я┌я▄я│я▐ п╥ п╡п╠я┐п╢п╬п╡п╟п╫п╬я≈ б╚п▓п╦я┬п╫я√б╩. п╒п╣п╪п╟ п╥п╟я│я┌п╬я│п╬п╡я┐я■я┌я▄я│я▐ я├я√п╩п╬я▌ п╟п╠п╬ п╫я√я▐п╨:
+  п╥п╟ п╠я┐п╢я▄-я▐п╨п╬я≈ п©п╬п╪п╦п╩п╨п╦ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╠я┐п╢п╬п╡п╟п╫п╟, п╟ п©я─п╦я┤п╦п╫п╟ п╡ ThemeError.
 }
 unit vy_theme;
 
@@ -21,29 +21,29 @@ uses
   vy_frame, vy_icons;
 
 const
-  ThemeFileMax = 512 * 1024;   { б╕льших файл╕в тема мати не може }
+  ThemeFileMax = 512 * 1024;   { п╠я√п╩я▄я┬п╦я┘ я└п╟п╧п╩я√п╡ я┌п╣п╪п╟ п╪п╟я┌п╦ п╫п╣ п╪п╬п╤п╣ }
   ThemeIconNames: array[0..IconCount - 1] of string =
     ('commander', 'settings', 'tasks', 'seed', 'dashboard', 'installer', 'vyshnia');
 
 var
-  ThemeName: string = '';     { яку тему вибрано (збер╕га╓ться); '' це вбудована "Вишня" }
-  ThemeError: string = '';    { чому вибрана тема не д╕╓; '' якщо все гаразд }
-  ThemeTitle: string = #$F7#$C9#$DB#$CE#$D1;
-  DeskPattern: TPattern;      { с╕ре тло столу }
-  CalmPattern: TPattern;      { св╕тле тло, з якого система почина╓ }
+  ThemeName: string = '';     { я▐п╨я┐ я┌п╣п╪я┐ п╡п╦п╠я─п╟п╫п╬ (п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐); '' я├п╣ п╡п╠я┐п╢п╬п╡п╟п╫п╟ б╚п▓п╦я┬п╫я▐б╩ }
+  ThemeError: string = '';    { я┤п╬п╪я┐ п╡п╦п╠я─п╟п╫п╟ я┌п╣п╪п╟ п╫п╣ п╢я√я■; '' я▐п╨я┴п╬ п╡я│п╣ пЁп╟я─п╟п╥п╢ }
+  ThemeTitle: string = 'п▓п╦я┬п╫я▐';
+  DeskPattern: TPattern;      { я│я√я─п╣ я┌п╩п╬ я│я┌п╬п╩я┐ }
+  CalmPattern: TPattern;      { я│п╡я√я┌п╩п╣ я┌п╩п╬, п╥ я▐п╨п╬пЁп╬ я│п╦я│я┌п╣п╪п╟ п©п╬я┤п╦п╫п╟я■ }
 
-{ Назва теки теми: без шлях╕в, не довша за 64 байти. }
+{ п²п╟п╥п╡п╟ я┌п╣п╨п╦ я┌п╣п╪п╦: п╠п╣п╥ я┬п╩я▐я┘я√п╡, п╫п╣ п╢п╬п╡я┬п╟ п╥п╟ 64 п╠п╟п╧я┌п╦. }
 function ThemeNameValid(const Name: string): Boolean;
-{ Каталоги теми з окремого пакета у сховищ╕ Bazar. }
+{ п п╟я┌п╟п╩п╬пЁп╦ я┌п╣п╪п╦ п╥ п╬п╨я─п╣п╪п╬пЁп╬ п©п╟п╨п╣я┌п╟ я┐ я│я┘п╬п╡п╦я┴я√ Bazar. }
 function ThemeBazarDirs(const Root: string): string;
-{ Де шукати теми: VY_THEMES, системн╕ каталоги та встановлений пакет Вишнево╖. }
+{ п■п╣ я┬я┐п╨п╟я┌п╦ я┌п╣п╪п╦: VY_THEMES, я│п╦я│я┌п╣п╪п╫я√ п╨п╟я┌п╟п╩п╬пЁп╦ я┌п╟ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ п©п╟п╨п╣я┌ п▓п╦я┬п╫п╣п╡п╬я≈. }
 function ThemeDirs: string;
-{ Вибира╓ тему за назвою й одразу застосову╓. False: д╕╓ вбудована, причина в ThemeError;
-  виб╕р (ThemeName) при цьому лиша╓ться, щоб виправлена тема запрацювала. }
+{ п▓п╦п╠п╦я─п╟я■ я┌п╣п╪я┐ п╥п╟ п╫п╟п╥п╡п╬я▌ п╧ п╬п╢я─п╟п╥я┐ п╥п╟я│я┌п╬я│п╬п╡я┐я■. False: п╢я√я■ п╡п╠я┐п╢п╬п╡п╟п╫п╟, п©я─п╦я┤п╦п╫п╟ п╡ ThemeError;
+  п╡п╦п╠я√я─ (ThemeName) п©я─п╦ я├я▄п╬п╪я┐ п╩п╦я┬п╟я■я┌я▄я│я▐, я┴п╬п╠ п╡п╦п©я─п╟п╡п╩п╣п╫п╟ я┌п╣п╪п╟ п╥п╟п©я─п╟я├я▌п╡п╟п╩п╟. }
 function ThemeSelect(const Name: string): Boolean;
-{ Застосову╓ теку теми; '' або опис помилки (тод╕ д╕╓ вбудована). }
+{ п≈п╟я│я┌п╬я│п╬п╡я┐я■ я┌п╣п╨я┐ я┌п╣п╪п╦; '' п╟п╠п╬ п╬п©п╦я│ п©п╬п╪п╦п╩п╨п╦ (я┌п╬п╢я√ п╢я√я■ п╡п╠я┐п╢п╬п╡п╟п╫п╟). }
 function ThemeLoad(const Dir: string): string;
-{ Поверта╓ вбудований вигляд (виб╕р не зм╕ню╓). }
+{ п÷п╬п╡п╣я─я┌п╟я■ п╡п╠я┐п╢п╬п╡п╟п╫п╦п╧ п╡п╦пЁп╩я▐п╢ (п╡п╦п╠я√я─ п╫п╣ п╥п╪я√п╫я▌я■). }
 procedure ThemeReset;
 
 const
@@ -134,11 +134,11 @@ begin
   IconThemeClear;
   DeskPattern := PatGray50;
   CalmPattern := CalmBuiltIn;
-  ThemeTitle := #$F7#$C9#$DB#$CE#$D1;
+  ThemeTitle := 'п▓п╦я┬п╫я▐';
 end;
 
-{ Лише звичайний файл розумного розм╕ру: канал чи пристр╕й на м╕сц╕ файла п╕дв╕сив би
-  систему. }
+{ п⌡п╦я┬п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩ я─п╬п╥я┐п╪п╫п╬пЁп╬ я─п╬п╥п╪я√я─я┐: п╨п╟п╫п╟п╩ я┤п╦ п©я─п╦я│я┌я─я√п╧ п╫п╟ п╪я√я│я├я√ я└п╟п╧п╩п╟ п©я√п╢п╡я√я│п╦п╡ п╠п╦
+  я│п╦я│я┌п╣п╪я┐. }
 function ReadThemeFile(const Path: string; out Text: string): string;
 var
   F: TOsFile;
@@ -151,16 +151,16 @@ begin
   Text := '';
   {$IFDEF UNIX}
   if (FpStat(Path, St) <> 0) or not FpS_ISREG(St.st_mode) then
-    Exit(OsExtractFileName(Path) + ': '#$CE#$C5' '#$DA#$D7#$C9#$DE#$C1#$CA#$CE#$C9#$CA' '#$C6#$C1#$CA#$CC);
+    Exit(OsExtractFileName(Path) + ': п╫п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩');
   {$ENDIF}
-  { Без try..except: TOsFile поверта╓ код, а не кида╓. }
+  { п▒п╣п╥ try..except: TOsFile п©п╬п╡п╣я─я┌п╟я■ п╨п╬п╢, п╟ п╫п╣ п╨п╦п╢п╟я■. }
   try
     OsFileInit(F);
     R := OsFileOpen(F, Path);
     if R <> osOk then
       Exit(OsExtractFileName(Path) + ': ' + OsResultText(R));
     if F.Size > ThemeFileMax then
-      Exit(OsExtractFileName(Path) + ': '#$C6#$C1#$CA#$CC' '#$DA#$C1#$D7#$C5#$CC#$C9#$CB#$C9#$CA);
+      Exit(OsExtractFileName(Path) + ': я└п╟п╧п╩ п╥п╟п╡п╣п╩п╦п╨п╦п╧');
     R := OsFileReadAll(F, Text);
     if R <> osOk then
     begin
@@ -207,7 +207,7 @@ begin
         Continue;
       E := Pos('=', Line);
       if E < 2 then
-        Exit('theme.conf, '#$D2#$D1#$C4#$CF#$CB' ' + OsIntToStr(I + 1) + ': '#$CF#$DE#$A6#$CB#$D5#$A4#$D4#$D8#$D3#$D1' '#$CB#$CC#$C0#$DE'='#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1);
+        Exit('theme.conf, я─я▐п╢п╬п╨ ' + OsIntToStr(I + 1) + ': п╬я┤я√п╨я┐я■я┌я▄я│я▐ п╨п╩я▌я┤=п╥п╫п╟я┤п╣п╫п╫я▐');
       Key := OsTrim(Copy(Line, 1, E - 1));
       Value := OsTrim(Copy(Line, E + 1, Length(Line)));
       if Key = 'title' then
@@ -215,15 +215,15 @@ begin
       else if Key = 'desk.pattern' then
       begin
         if not ParsePattern(Value, Pattern) then
-          Exit('theme.conf: desk.pattern '#$C3#$C5' 16 '#$DB#$A6#$D3#$D4#$CE#$C1#$C4#$C3#$D1#$D4#$CB#$CF#$D7#$C9#$C8' '#$C3#$C9#$C6#$D2);
+          Exit('theme.conf: desk.pattern я├п╣ 16 я┬я√я│я┌п╫п╟п╢я├я▐я┌п╨п╬п╡п╦я┘ я├п╦я└я─');
         HasPattern := True;
       end;
-      { нев╕дом╕ ключ╕ ╕гнору╓мо: нов╕ша тема лиша╓ться придатною }
+      { п╫п╣п╡я√п╢п╬п╪я√ п╨п╩я▌я┤я√ я√пЁп╫п╬я─я┐я■п╪п╬: п╫п╬п╡я√я┬п╟ я┌п╣п╪п╟ п╩п╦я┬п╟я■я┌я▄я│я▐ п©я─п╦п╢п╟я┌п╫п╬я▌ }
     end;
   end;
 end;
 
-{ Р╕вно IconSize рядк╕в; обр╕зан╕ редактором к╕нцев╕ пропуски доповнюються. }
+{ п═я√п╡п╫п╬ IconSize я─я▐п╢п╨я√п╡; п╬п╠я─я√п╥п╟п╫я√ я─п╣п╢п╟п╨я┌п╬я─п╬п╪ п╨я√п╫я├п╣п╡я√ п©я─п╬п©я┐я│п╨п╦ п╢п╬п©п╬п╡п╫я▌я▌я┌я▄я│я▐. }
 function ParseIcon(const Name, Text: string; out Rows: TIconRows): string;
 var
   L: TOsStringArray;
@@ -234,17 +234,17 @@ begin
   L := OsSplitLines(Text);
   begin
     if Length(L) <> IconSize then
-      Exit(Name + ': '#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$CF' ' + OsIntToStr(IconSize) + ' '#$D2#$D1#$C4#$CB#$C9);
+      Exit(Name + ': п©п╬я┌я─я√п╠п╫п╬ ' + OsIntToStr(IconSize) + ' я─я▐п╢п╨п╦');
     for R := 0 to IconSize - 1 do
     begin
       S := L[R];
       if Length(S) > IconSize then
-        Exit(Name + ', '#$D2#$D1#$C4#$CF#$CB' ' + OsIntToStr(R + 1) + ': '#$C4#$CF#$D7#$DB#$C9#$CA' '#$DA#$C1' ' + OsIntToStr(IconSize));
+        Exit(Name + ', я─я▐п╢п╬п╨ ' + OsIntToStr(R + 1) + ': п╢п╬п╡я┬п╦п╧ п╥п╟ ' + OsIntToStr(IconSize));
       while Length(S) < IconSize do
         S := S + ' ';
       for C := 1 to IconSize do
         if not (S[C] in ['#', '.', ' ']) then
-          Exit(Name + ', '#$D2#$D1#$C4#$CF#$CB' ' + OsIntToStr(R + 1) + ': '#$C4#$CF#$DA#$D7#$CF#$CC#$C5#$CE#$CF' '#$CC#$C9#$DB#$C5' # . '#$A6' '#$D0#$D2#$CF#$D0#$D5#$D3#$CB);
+          Exit(Name + ', я─я▐п╢п╬п╨ ' + OsIntToStr(R + 1) + ': п╢п╬п╥п╡п╬п╩п╣п╫п╬ п╩п╦я┬п╣ # . я√ п©я─п╬п©я┐я│п╨');
       Rows[R] := S;
     end;
   end;
@@ -263,7 +263,7 @@ begin
   ThemeReset;
   Base := OsIncludeTrailingPathDelimiter(Dir);
   if OsFileExists(Base + 'theme.conf') <> osOk then
-    Exit(#$CE#$C5#$CD#$C1#$A4' theme.conf '#$D5' '#$D4#$C5#$C3#$A6' ' + Dir);
+    Exit('п╫п╣п╪п╟я■ theme.conf я┐ я┌п╣я├я√ ' + Dir);
   Title := '';
   Pattern := PatGray50;
   HasPattern := False;
@@ -273,16 +273,16 @@ begin
   if Result <> '' then
     Exit;
 
-  { спершу все прочитати й перев╕рити, ╕ лише тод╕ застосовувати }
+  { я│п©п╣я─я┬я┐ п╡я│п╣ п©я─п╬я┤п╦я┌п╟я┌п╦ п╧ п©п╣я─п╣п╡я√я─п╦я┌п╦, я√ п╩п╦я┬п╣ я┌п╬п╢я√ п╥п╟я│я┌п╬я│п╬п╡я┐п╡п╟я┌п╦ }
   SetLength(Glyphs, 0);
   if OsFileExists(Base + 'font.txt') = osOk then
   begin
     Result := ReadThemeFile(Base + 'font.txt', Text);
     if Result <> '' then
       Exit;
-    { FontParse б╕льше не кида╓: помилку в╕дда╓ в зм╕нну. Це не
-      зручн╕ше - це ╓диний спос╕б, яким модуль може працювати в ядр╕,
-      де винятк╕в нема╓. }
+    { FontParse п╠я√п╩я▄я┬п╣ п╫п╣ п╨п╦п╢п╟я■: п©п╬п╪п╦п╩п╨я┐ п╡я√п╢п╢п╟я■ п╡ п╥п╪я√п╫п╫я┐. п╕п╣ п╫п╣
+      п╥я─я┐я┤п╫я√я┬п╣ Б─■ я├п╣ я■п╢п╦п╫п╦п╧ я│п©п╬я│я√п╠, я▐п╨п╦п╪ п╪п╬п╢я┐п╩я▄ п╪п╬п╤п╣ п©я─п╟я├я▌п╡п╟я┌п╦ п╡ я▐п╢я─я√,
+      п╢п╣ п╡п╦п╫я▐я┌п╨я√п╡ п╫п╣п╪п╟я■. }
     Glyphs := FontParse(Text, FErr);
     if FErr <> '' then
       Exit('font.txt: ' + FErr);
@@ -325,7 +325,7 @@ begin
     Exit(True);
   if not ThemeNameValid(Name) then
   begin
-    ThemeError := #$CE#$C5#$C7#$CF#$C4#$D1#$DD#$C1' '#$CE#$C1#$DA#$D7#$C1' '#$D4#$C5#$CD#$C9;
+    ThemeError := 'п╫п╣пЁп╬п╢я▐я┴п╟ п╫п╟п╥п╡п╟ я┌п╣п╪п╦';
     Exit(False);
   end;
   Rest := ThemeDirs;
@@ -342,7 +342,7 @@ begin
       Exit(ThemeError = '');
     end;
   end;
-  ThemeError := #$D4#$C5#$CD#$D5' '#$22 + Name + #$22' '#$CE#$C5' '#$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF;
+  ThemeError := 'я┌п╣п╪я┐ б╚' + Name + 'б╩ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬';
   Result := False;
 end;
 

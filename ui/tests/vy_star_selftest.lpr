@@ -1,24 +1,24 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ��������צ��� ��Ǧ�� �������� ���� (vy_star).
+{ Самоперевірка логіки зоряного меню (vy_star).
 
-  ������ ������: ������� ���������, ���̦� �� �����-������. ����צ�Ѥ�� ����
-  ��, �� ���� צ� ���� ���� ���������:
+  Модуль чистий: жодного малювання, файлів чи вводу-виводу. Перевіряємо саме
+  те, на чому він може тихо зламатися:
 
-  - ���� "�����ϧ" ���� ������ (��Ħ�� 12: Ҧ��� 12 �� ��� ��������, 11 Φ);
-  - ������ 22o, �˦ צ�Ҧ������ �������������� � ������������ ���ͦ�� צ�
-    Ħ�����������, � ���� ��˦� ������;
-  - צ����Φ��� ������������ �� ������� ������ (������ ���դ � Int64);
-  - �������Φ��� StarDX/StarDY ڦ StarDirection (�Ӧ צӦ� ������˦� �
-    ��������Φ ��);
-  - �����Φ� � ������ �Ȧ�: ��צ���� ����, ������ ���� ������, ��������,
-    ����� � ���� �����;
-  - ����Ҧ���� ����: �������� � ����� 0..7 � �� ������������, ������ ��� Ħ�,
-    Ц����� �� ��� Ħ�.
+  - межа «мертвої» зони центру (радіус 12: рівно 12 це вже напрямок, 11 ні);
+  - пороги 22°, які відрізняють горизонтальний і вертикальний промінь від
+    діагонального, з обох боків порога;
+  - відсутність переповнення на великих зсувах (модуль рахує в Int64);
+  - узгодженість StarDX/StarDY зі StarDirection (усі вісім напрямків і
+    протилежні їм);
+  - порожній і хибний вхід: невідоме меню, індекс поза межами, напрямок,
+    якого в меню немає;
+  - інваріанти меню: напрямки в межах 0..7 і не повторюються, листок має дію,
+    підменю не має дії.
 
-  ����� ����צ��� ������ ��������� �����Ӧ�: ��� ����������� ���� �������,
-  � ������������ ������.
+  Кожна перевірка ловить конкретну регресію: без виправлення вона червона,
+  з виправленням зелена.
 
-  ������: vy_star_selftest --selftest }
+  Запуск: vy_star_selftest --selftest }
 
 program vy_star_selftest;
 
@@ -45,7 +45,7 @@ end;
 
 function DirText(D: LongInt): string;
 begin
-  Result := #$CE#$C1#$D0#$D2#$D1#$CD#$CF#$CB'=' + IntToStr(D);
+  Result := 'напрямок=' + IntToStr(D);
 end;
 
 function PointText(DX, DY, Got: LongInt): string;
@@ -58,55 +58,55 @@ var
   Got: LongInt;
 begin
   Got := StarDirection(DX, DY);
-  Check(Name, Got = Want, PointText(DX, DY, Got) + ', '#$D4#$D2#$C5#$C2#$C1' ' + IntToStr(Want));
+  Check(Name, Got = Want, PointText(DX, DY, Got) + ', треба ' + IntToStr(Want));
 end;
 
-{ ����� ���� �� "������" ����: � Φ� Φ���� �� �������. ���� Ҧ��� 12. }
+{ Центр меню це «мертва» зона: у ній нічого не вибрано. Межа рівно 12. }
 procedure TestDeadZone;
 begin
-  CheckDir(#$C3#$C5#$CE#$D4#$D2' '#$CE#$C5' '#$CD#$C1#$A4' '#$CE#$C1#$D0#$D2#$D1#$CD#$CB#$D5, 0, 0, -1);
-  CheckDir(#$C2#$CC#$C9#$DA#$D8#$CB#$C1' '#$D4#$CF#$DE#$CB#$C1' '#$D7#$D3#$C5#$D2#$C5#$C4#$C9#$CE#$A6' '#$CD#$C5#$D2#$D4#$D7#$CF#$A7' '#$DA#$CF#$CE#$C9, 5, 5, -1);
-  CheckDir(#$CF#$D3#$D4#$C1#$CE#$CE#$D1' '#$D4#$CF#$DE#$CB#$C1' '#$CD#$C5#$D2#$D4#$D7#$CF#$A7' '#$DA#$CF#$CE#$C9' '#$D0#$CF' '#$CF#$D3#$A6' X', 11, 0, -1);
-  CheckDir(#$CF#$D3#$D4#$C1#$CE#$CE#$D1' '#$D4#$CF#$DE#$CB#$C1' '#$CD#$C5#$D2#$D4#$D7#$CF#$A7' '#$DA#$CF#$CE#$C9' '#$D0#$CF' '#$CF#$D3#$A6' Y', 0, -11, -1);
-  CheckDir(#$CF#$D3#$D4#$C1#$CE#$CE#$D1' '#$D4#$CF#$DE#$CB#$C1' '#$CD#$C5#$D2#$D4#$D7#$CF#$A7' '#$DA#$CF#$CE#$C9' '#$D0#$CF' '#$C4#$A6#$C1#$C7#$CF#$CE#$C1#$CC#$A6, 8, 8, -1);
-  CheckDir(#$D2#$A6#$D7#$CE#$CF' '#$D2#$C1#$C4#$A6#$D5#$D3' '#$D5#$D6#$C5' '#$C4#$C1#$A4' '#$CE#$C1#$D0#$D2#$D1#$CD#$CF#$CB' ('#$D3#$C8#$A6#$C4')', 12, 0, 0);
-  CheckDir(#$D0#$D2#$D1#$CD#$CF' '#$D7#$CE#$C9#$DA' '#$D7#$D5#$D3#$C1' '#$CE#$C5#$CD#$C1#$A4, 0, 12, -1);
-  CheckDir(#$D0#$D2#$D1#$CD#$CF' '#$D7#$C7#$CF#$D2#$D5' '#$D7#$D5#$D3#$C1' '#$CE#$C5#$CD#$C1#$A4, 0, -12, -1);
-  CheckDir(#$D2#$A6#$D7#$CE#$CF' '#$D2#$C1#$C4#$A6#$D5#$D3' '#$D5#$D6#$C5' '#$C4#$C1#$A4' '#$CE#$C1#$D0#$D2#$D1#$CD#$CF#$CB' ('#$DA#$C1#$C8#$A6#$C4')', -12, 0, 4);
+  CheckDir('центр не має напрямку', 0, 0, -1);
+  CheckDir('близька точка всередині мертвої зони', 5, 5, -1);
+  CheckDir('остання точка мертвої зони по осі X', 11, 0, -1);
+  CheckDir('остання точка мертвої зони по осі Y', 0, -11, -1);
+  CheckDir('остання точка мертвої зони по діагоналі', 8, 8, -1);
+  CheckDir('рівно радіус уже дає напрямок (схід)', 12, 0, 0);
+  CheckDir('прямо вниз вуса немає', 0, 12, -1);
+  CheckDir('прямо вгору вуса немає', 0, -12, -1);
+  CheckDir('рівно радіус уже дає напрямок (захід)', -12, 0, 4);
 end;
 
-{ �����Φ ���� � ������: ������� ��� �� �����Φ� ���, ������ �� ��� Φ���. }
+{ Середні вуса й пороги: пологий рух це середній вус, крутий це вже нічий. }
 procedure TestCardinalAndThresholds;
 begin
-  CheckDir(#$D3#$C8#$A6#$C4, 100, 0, 0);
-  CheckDir(#$DA#$C1#$C8#$A6#$C4, -100, 0, 4);
-  CheckDir(#$D0#$D2#$D1#$CD#$CF' '#$D7#$C7#$CF#$D2#$D5' '#$CE#$A6#$DE#$CF#$C7#$CF, 0, -100, -1);
-  CheckDir(#$D0#$D2#$D1#$CD#$CF' '#$D7#$CE#$C9#$DA' '#$CE#$A6#$DE#$CF#$C7#$CF, 0, 100, -1);
+  CheckDir('схід', 100, 0, 0);
+  CheckDir('захід', -100, 0, 4);
+  CheckDir('прямо вгору нічого', 0, -100, -1);
+  CheckDir('прямо вниз нічого', 0, 100, -1);
 
-  { AY*4 < AX: �����Φ� ���. }
-  CheckDir(#$D3#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$D0#$D2#$C1#$D7#$C9#$CA' '#$D5' '#$CD#$C5#$D6#$C1#$C8' '#$D0#$CF#$D2#$CF#$C7#$C1, 100, 24, 0);
-  CheckDir(#$CE#$C1' '#$D0#$CF#$D2#$CF#$DA#$A6' '#$D7#$D6#$C5' '#$CE#$C9#$D6#$CE#$A6#$CA' '#$D0#$D2#$C1#$D7#$C9#$CA, 100, 25, 7);
-  CheckDir(#$D3#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$CC#$A6#$D7#$C9#$CA' '#$D5' '#$CD#$C5#$D6#$C1#$C8' '#$D0#$CF#$D2#$CF#$C7#$C1, -100, 24, 4);
-  CheckDir(#$DA#$C1' '#$D0#$CF#$D2#$CF#$C7#$CF#$CD' '#$CE#$C9#$D6#$CE#$A6#$CA' '#$CC#$A6#$D7#$C9#$CA, -100, 26, 5);
+  { AY*4 < AX: середній вус. }
+  CheckDir('середній правий у межах порога', 100, 24, 0);
+  CheckDir('на порозі вже нижній правий', 100, 25, 7);
+  CheckDir('середній лівий у межах порога', -100, 24, 4);
+  CheckDir('за порогом нижній лівий', -100, 26, 5);
 
-  { AY > AX*2: ͦ� ������ ��������. }
-  CheckDir(#$CB#$D2#$D5#$D4#$C9#$CA' '#$D5#$CE#$C9#$DA' '#$DD#$C5' '#$D7#$D5#$D3, 50, 100, 7);
-  CheckDir(#$CB#$D2#$D5#$D4#$A6#$DB#$C9#$CA' '#$DA#$C1' '#$D0#$CF#$D2#$A6#$C7' '#$D5#$D6#$C5' '#$CE#$A6#$DE#$C9#$CA, 49, 100, -1);
-  CheckDir(#$CB#$D2#$D5#$D4#$C9#$CA' '#$D5#$C7#$CF#$D2#$D5' '#$DD#$C5' '#$D7#$D5#$D3, -50, -100, 3);
-  CheckDir(#$CB#$D2#$D5#$D4#$A6#$DB#$C9#$CA' '#$D5#$C7#$CF#$D2#$D5' '#$CE#$A6#$DE#$C9#$CA, -49, -100, -1);
+  { AY > AX*2: між вусами порожньо. }
+  CheckDir('крутий униз ще вус', 50, 100, 7);
+  CheckDir('крутіший за поріг уже нічий', 49, 100, -1);
+  CheckDir('крутий угору ще вус', -50, -100, 3);
+  CheckDir('крутіший угору нічий', -49, -100, -1);
 end;
 
 procedure TestDiagonals;
 begin
-  CheckDir(#$D0#$A6#$D7#$CE#$A6#$DE#$CE#$C9#$CA' '#$D3#$C8#$A6#$C4, 100, -100, 1);
-  CheckDir(#$D0#$A6#$D7#$CE#$A6#$DE#$CE#$C9#$CA' '#$DA#$C1#$C8#$A6#$C4, -100, -100, 3);
-  CheckDir(#$D0#$A6#$D7#$C4#$C5#$CE#$CE#$C9#$CA' '#$DA#$C1#$C8#$A6#$C4, -100, 100, 5);
-  CheckDir(#$D0#$A6#$D7#$C4#$C5#$CE#$CE#$C9#$CA' '#$D3#$C8#$A6#$C4, 100, 100, 7);
-  CheckDir(#$D2#$A6#$D7#$CE#$C1' '#$C4#$A6#$C1#$C7#$CF#$CE#$C1#$CC#$D8' '#$CE#$C1' '#$CD#$C5#$D6#$A6' '#$CD#$C5#$D2#$D4#$D7#$CF#$A7' '#$DA#$CF#$CE#$C9, 12, -12, 1);
-  CheckDir(#$CC#$C5#$C4#$D8' '#$D0#$CF#$CD#$A6#$D4#$CE#$C9#$CA' '#$D0#$C5#$D2#$C5#$CB#$A6#$D3' '#$D5' '#$C2#$A6#$CB' '#$D3#$C8#$CF#$C4#$D5, 13, -12, 1);
+  CheckDir('північний схід', 100, -100, 1);
+  CheckDir('північний захід', -100, -100, 3);
+  CheckDir('південний захід', -100, 100, 5);
+  CheckDir('південний схід', 100, 100, 7);
+  CheckDir('рівна діагональ на межі мертвої зони', 12, -12, 1);
+  CheckDir('ледь помітний перекіс у бік сходу', 13, -12, 1);
 end;
 
-{ ����� ˦���� ���� ��� �������� ���� �צ� ���: ������ ��� ������ ���� ����� ��. }
+{ Кожен кінець вуса має вибирати саме свій вус: інакше рух уздовж вуса хибив би. }
 procedure TestDirectionTableAgrees;
 var
   D, Got: LongInt;
@@ -115,44 +115,44 @@ begin
   begin
     if (D = 2) or (D = 6) then
     begin
-      Check(#$D7#$C7#$CF#$D2#$D5' '#$CA' '#$D5#$CE#$C9#$DA' '#$D7#$D5#$D3#$A6#$D7' '#$CE#$C5#$CD#$C1#$A4', '#$CE#$C1#$D0#$D2#$D1#$CD#$CF#$CB' ' + IntToStr(D),
+      Check('вгору й униз вусів немає, напрямок ' + IntToStr(D),
         (StarTipDX[D] = 0) and (StarTipDY[D] = 0));
       Continue;
     end;
     Got := StarDirection(StarTipDX[D], StarTipDY[D]);
-    Check(#$CB#$A6#$CE#$C5#$C3#$D8' '#$D7#$D5#$D3#$C1' '#$D7#$C9#$C2#$C9#$D2#$C1#$A4' '#$D3#$D7#$A6#$CA' '#$D7#$D5#$D3', '#$CE#$C1#$D0#$D2#$D1#$CD#$CF#$CB' ' + IntToStr(D), Got = D, DirText(Got));
-    Check(#$D7#$D5#$D3' '#$A6#$DA' '#$D0#$A6#$C4#$CD#$C5#$CE#$C0' '#$D2#$CF#$DA#$CB#$D2#$C9#$D7#$C1#$A4#$D4#$D8#$D3#$D1' '#$C2#$A6#$CC#$D1' '#$CB#$A6#$CE#$C3#$D1', '#$CE#$C1#$D0#$D2#$D1#$CD#$CF#$CB' ' + IntToStr(D),
+    Check('кінець вуса вибирає свій вус, напрямок ' + IntToStr(D), Got = D, DirText(Got));
+    Check('вус із підменю розкривається біля кінця, напрямок ' + IntToStr(D),
       Abs(StarTipDX[D]) >= StarReach);
   end;
 end;
 
-{ ������ ���դ � Int64: ����˦ ����� �� ����� ������������� ��Ҧ������. }
+{ Модуль рахує в Int64: великі зсуви не мають переповнювати порівняння. }
 procedure TestLargeOffsets;
 begin
-  CheckDir(#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$DA#$D3#$D5#$D7' '#$D0#$CF' '#$C4#$A6#$C1#$C7#$CF#$CE#$C1#$CC#$A6, 2000000000, 2000000000, 7);
-  CheckDir(#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$DA#$D3#$D5#$D7' '#$CE#$C1' '#$DA#$C1#$C8#$A6#$C4, -2000000000, 0, 4);
-  CheckDir(#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$DA#$D3#$D5#$D7' '#$D5#$DA#$C4#$CF#$D7#$D6' '#$CF#$D3#$A6' X '#$DA' '#$CD#$C1#$CC#$C9#$CD' Y', 2000000000, 1, 0);
-  CheckDir(#$D7#$C5#$CC#$C9#$CB#$C9#$CA' '#$DA#$D3#$D5#$D7' '#$D0#$D2#$D1#$CD#$CF' '#$D7#$C7#$CF#$D2#$D5' '#$CE#$A6#$DE#$C9#$CA, 0, -2000000000, -1);
+  CheckDir('великий зсув по діагоналі', 2000000000, 2000000000, 7);
+  CheckDir('великий зсув на захід', -2000000000, 0, 4);
+  CheckDir('великий зсув уздовж осі X з малим Y', 2000000000, 1, 0);
+  CheckDir('великий зсув прямо вгору нічий', 0, -2000000000, -1);
 end;
 
 procedure TestItemCount;
 begin
-  Check(#$CB#$CF#$D2#$C5#$CE#$C5#$D7#$C5' '#$CD#$C5#$CE#$C0' '#$CD#$C1#$A4' 4 '#$D0#$D2#$CF#$CD#$C5#$CE#$A6, StarItemCount(stMenuRoot) = 4,
+  Check('кореневе меню має 4 промені', StarItemCount(stMenuRoot) = 4,
     IntToStr(StarItemCount(stMenuRoot)));
-  Check(#$CD#$C5#$CE#$C0' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2#$D5' '#$CD#$C1#$A4' '#$D3#$D4#$A6#$CC#$D8#$CB#$C9' '#$D0#$D2#$CF#$CD#$C5#$CE#$A6#$D7', '#$D3#$CB#$A6#$CC#$D8#$CB#$C9' '#$D2#$A6#$D7#$CE#$A6#$D7,
+  Check('меню масштабу має стільки променів, скільки рівнів',
     StarItemCount(stMenuZoom) = StarZoomCount,
     IntToStr(StarItemCount(stMenuZoom)));
-  Check(#$CD#$C5#$CE#$C0' '#$22#$F0#$C5#$D2#$C5#$CA#$D4#$C9' '#$C4#$CF#$22' '#$CD#$C1#$A4' '#$D3#$D4#$A6#$CC#$D8#$CB#$C9' '#$D0#$D2#$CF#$CD#$C5#$CE#$A6#$D7', '#$D3#$CB#$A6#$CC#$D8#$CB#$C9' '#$D4#$CF#$DE#$CF#$CB,
+  Check('меню «Перейти до» має стільки променів, скільки точок',
     StarItemCount(stMenuGo) = GoCount, IntToStr(StarItemCount(stMenuGo)));
-  Check(#$CD#$C5#$CE#$C0' '#$CE#$C5' '#$C2#$A6#$CC#$D8#$DB#$C5' '#$DA#$C1' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$CE#$C1#$D0#$D2#$D1#$CD#$CB#$A6#$D7,
+  Check('меню не більше за кількість напрямків',
     StarItemCount(stMenuRoot) <= StarDirCount);
-  Check(#$CB#$CF#$D2#$C5#$CE#$C5#$D7#$C5' '#$CD#$C5#$CE#$C0' '#$D7#$CB#$CC#$C1#$C4#$C1#$A4#$D4#$D8#$D3#$D1' '#$D7' '#$CC#$A6#$CD#$A6#$D4' '#$DB#$C5#$D3#$D4#$C9' '#$D7#$D5#$D3#$A6#$D7,
+  Check('кореневе меню вкладається в ліміт шести вусів',
     StarItemCount(stMenuRoot) <= StarAppMax);
-  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C5' '#$CD#$C5#$CE#$C0' -1 '#$D0#$CF#$D2#$CF#$D6#$CE#$A4, StarItemCount(-1) = 0,
+  Check('невідоме меню -1 порожнє', StarItemCount(-1) = 0,
     IntToStr(StarItemCount(-1)));
-  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C5' '#$CD#$C5#$CE#$C0' 99 '#$D0#$CF#$D2#$CF#$D6#$CE#$A4, StarItemCount(99) = 0,
+  Check('невідоме меню 99 порожнє', StarItemCount(99) = 0,
     IntToStr(StarItemCount(99)));
-  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C5' '#$CD#$C5#$CE#$C0' '#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9' '#$D7#$A6#$C4#$CF#$CD#$C9#$C8' '#$D0#$CF#$D2#$CF#$D6#$CE#$A4,
+  Check('невідоме меню за межами відомих порожнє',
     StarItemCount(StarMenuCount) = 0, IntToStr(StarItemCount(StarMenuCount)));
 end;
 
@@ -161,27 +161,27 @@ var
   It: TStarItem;
 begin
   It := StarItem(stMenuRoot, 0);
-  Check(#$CB#$CF#$D2#$A6#$CE#$D8': '#$22#$ED#$C1#$D3#$DB#$D4#$C1#$C2#$22' '#$D0#$D2#$C1#$D7#$CF#$D2#$D5#$DE' '#$D5#$C7#$CF#$D2#$A6' '#$D7#$A6#$C4#$CB#$D2#$C9#$D7#$C1#$A4' '#$D0#$A6#$C4#$CD#$C5#$CE#$C0,
+  Check('корінь: «Масштаб» праворуч угорі відкриває підменю',
     (It.Dir = 1) and (It.Sub = stMenuZoom) and (It.Act = saNone),
     DirText(It.Dir) + ' sub=' + IntToStr(It.Sub));
-  Check(#$CB#$CF#$D2#$A6#$CE#$D8': '#$22#$ED#$C1#$D3#$DB#$D4#$C1#$C2#$22' '#$CD#$C1#$A4' '#$D0#$A6#$C4#$D0#$C9#$D3, It.Text = #$ED#$C1#$D3#$DB#$D4#$C1#$C2, It.Text);
+  Check('корінь: «Масштаб» має підпис', It.Text = 'Масштаб', It.Text);
 
   It := StarItem(stMenuRoot, 1);
-  Check(#$CB#$CF#$D2#$A6#$CE#$D8': '#$22#$F0#$C5#$D2#$C5#$CA#$D4#$C9' '#$C4#$CF#$22' '#$CE#$C1' '#$D3#$C8#$CF#$C4#$A6' '#$D7#$A6#$C4#$CB#$D2#$C9#$D7#$C1#$A4' '#$D0#$A6#$C4#$CD#$C5#$CE#$C0,
+  Check('корінь: «Перейти до» на сході відкриває підменю',
     (It.Dir = 0) and (It.Sub = stMenuGo) and (It.Act = saNone),
     DirText(It.Dir) + ' sub=' + IntToStr(It.Sub));
 
   It := StarItem(stMenuRoot, 2);
-  Check(#$CB#$CF#$D2#$A6#$CE#$D8': '#$22#$EE#$C1' '#$CD#$A6#$D3#$C3#$C5#$22' '#$D0#$D2#$C1#$D7#$CF#$D2#$D5#$DE' '#$D5#$CE#$C9#$DA#$D5' '#$C3#$C5' '#$C4#$A6#$D1', '#$CE#$C5' '#$D0#$A6#$C4#$CD#$C5#$CE#$C0,
+  Check('корінь: «На місце» праворуч унизу це дія, не підменю',
     (It.Dir = 7) and (It.Sub = -1) and (It.Act = saHome),
     DirText(It.Dir) + ' act=' + IntToStr(It.Act));
 
   It := StarItem(stMenuRoot, 3);
-  Check(#$CB#$CF#$D2#$A6#$CE#$D8': '#$22#$E6#$CF#$CE' '#$A6' '#$D7#$C9#$C7#$CC#$D1#$C4#$22' '#$CE#$C1' '#$DA#$C1#$C8#$CF#$C4#$A6' '#$C3#$C5' '#$C4#$A6#$D1', '#$CE#$C5' '#$D0#$A6#$C4#$CD#$C5#$CE#$C0,
+  Check('корінь: «Фон і вигляд» на заході це дія, не підменю',
     (It.Dir = 4) and (It.Sub = -1) and (It.Act = saDesk),
     DirText(It.Dir) + ' act=' + IntToStr(It.Act));
 
-  Check(#$CF#$DE#$A6': '#$CC#$A6#$D7#$C5' '#$CA' '#$D0#$D2#$C1#$D7#$C5' '#$CE#$C1#$C4' '#$CE#$CF#$D3#$C9#$CB#$CF#$CD', '#$CD#$A6#$D6' '#$CE#$C9#$CD#$C9' '#$CA' '#$CE#$C9#$D6#$DE#$C5' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF,
+  Check('очі: ліве й праве над носиком, між ними й нижче порожньо',
     (StarEye(-StarEyeDX, StarEyeDY) = seLeft) and (StarEye(StarEyeDX, StarEyeDY) = seRight) and
     (StarEye(0, StarEyeDY) = 0) and (StarEye(0, 0) = 0) and (StarEye(StarTipDX[1], StarTipDY[1]) = 0),
     'StarEye');
@@ -195,15 +195,15 @@ begin
   for K := 0 to StarZoomCount - 1 do
   begin
     It := StarItem(stMenuZoom, K);
-    Check(#$CD#$C1#$D3#$DB#$D4#$C1#$C2': '#$D0#$D5#$CE#$CB#$D4' ' + IntToStr(K) + ' '#$C3#$C5' '#$C4#$A6#$D1' '#$D2#$A6#$D7#$CE#$D1,
+    Check('масштаб: пункт ' + IntToStr(K) + ' це дія рівня',
       (It.Act = saZoom + K) and (It.Sub = -1),
       'act=' + IntToStr(It.Act) + ' sub=' + IntToStr(It.Sub));
-    Check(#$CD#$C1#$D3#$DB#$D4#$C1#$C2': '#$D0#$D5#$CE#$CB#$D4' ' + IntToStr(K) + ' '#$CD#$C1#$A4' '#$D0#$A6#$C4#$D0#$C9#$D3' '#$D2#$A6#$D7#$CE#$D1,
+    Check('масштаб: пункт ' + IntToStr(K) + ' має підпис рівня',
       It.Text = StarZoomName[K], It.Text);
   end;
-  Check(#$CD#$C1#$D3#$DB#$D4#$C1#$C2': '#$CE#$C1#$CA#$C2#$CC#$C9#$D6#$DE#$C9#$CA' '#$D2#$A6#$D7#$C5#$CE#$D8' '#$CC#$A6#$D7#$CF#$D2#$D5#$DE' '#$D5#$C7#$CF#$D2#$A6,
+  Check('масштаб: найближчий рівень ліворуч угорі',
     StarItem(stMenuZoom, 0).Dir = 3, DirText(StarItem(stMenuZoom, 0).Dir));
-  Check(#$CD#$C1#$D3#$DB#$D4#$C1#$C2': '#$CE#$C1#$CA#$C4#$C1#$CC#$D8#$DB#$C9#$CA' '#$D2#$A6#$D7#$C5#$CE#$D8' '#$D0#$D2#$C1#$D7#$CF#$D2#$D5#$DE,
+  Check('масштаб: найдальший рівень праворуч',
     StarItem(stMenuZoom, StarZoomCount - 1).Dir = 0,
     DirText(StarItem(stMenuZoom, StarZoomCount - 1).Dir));
 end;
@@ -216,21 +216,21 @@ begin
   for K := 0 to GoCount - 1 do
   begin
     It := StarItem(stMenuGo, K);
-    Check(#$D0#$C5#$D2#$C5#$C8#$A6#$C4': '#$D0#$D5#$CE#$CB#$D4' ' + IntToStr(K) + ' '#$C3#$C5' '#$C4#$A6#$D1' '#$D4#$CF#$DE#$CB#$C9,
+    Check('перехід: пункт ' + IntToStr(K) + ' це дія точки',
       (It.Act = saGo + K) and (It.Sub = -1),
       'act=' + IntToStr(It.Act) + ' sub=' + IntToStr(It.Sub));
-    Check(#$D0#$C5#$D2#$C5#$C8#$A6#$C4': '#$D0#$D5#$CE#$CB#$D4' ' + IntToStr(K) + ' '#$CD#$C1#$A4' '#$D0#$A6#$C4#$D0#$C9#$D3' '#$D4#$CF#$DE#$CB#$C9,
+    Check('перехід: пункт ' + IntToStr(K) + ' має підпис точки',
       It.Text = GoNames[K], It.Text);
   end;
-  Check(#$D0#$C5#$D2#$C5#$C8#$A6#$C4': '#$D4#$CF#$DE#$CB#$C1' 0 '#$CE#$C1' '#$D0#$A6#$D7#$CE#$CF#$DE#$A6,
+  Check('перехід: точка 0 на півночі',
     StarItem(stMenuGo, 0).Dir = 1, DirText(StarItem(stMenuGo, 0).Dir));
-  Check(#$D0#$C5#$D2#$C5#$C8#$A6#$C4': '#$CF#$D3#$D4#$C1#$CE#$CE#$D1' '#$D4#$CF#$DE#$CB#$C1' '#$CE#$C1' '#$D0#$A6#$D7#$C4#$C5#$CE#$CE#$CF#$CD#$D5' '#$D3#$C8#$CF#$C4#$A6,
+  Check('перехід: остання точка на південному сході',
     StarItem(stMenuGo, GoCount - 1).Dir = 7,
     DirText(StarItem(stMenuGo, GoCount - 1).Dir));
 end;
 
-{ ������ ������ �� ��� ���������� �����: �����Φ� Ц����, ����ϧ Ħ�,
-  ������� Ц�����. }
+{ Хибний індекс не має вигадувати пункт: порожній підпис, жодної дії,
+  жодного підменю. }
 procedure TestItemOutOfRange;
 var
   It: TStarItem;
@@ -238,22 +238,22 @@ var
   procedure ExpectEmpty(const What: string; Menu, K: LongInt);
   begin
     It := StarItem(Menu, K);
-    Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D0#$D5#$CE#$CB#$D4': ' + What,
+    Check('порожній пункт: ' + What,
       (It.Text = '') and (It.Act = saNone) and (It.Sub = -1),
       'text="' + It.Text + '" act=' + IntToStr(It.Act) + ' sub=' + IntToStr(It.Sub));
   end;
 
 begin
-  ExpectEmpty(#$CB#$CF#$D2#$A6#$CE#$D8', '#$A6#$CE#$C4#$C5#$CB#$D3' -1', stMenuRoot, -1);
-  ExpectEmpty(#$CB#$CF#$D2#$A6#$CE#$D8', '#$A6#$CE#$C4#$C5#$CB#$D3' 5 ('#$DA#$C1' '#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CD')', stMenuRoot, 5);
-  ExpectEmpty(#$CD#$C1#$D3#$DB#$D4#$C1#$C2', '#$A6#$CE#$C4#$C5#$CB#$D3' '#$DA#$C1' '#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CD, stMenuZoom, StarZoomCount);
-  ExpectEmpty(#$D0#$C5#$D2#$C5#$C8#$A6#$C4', '#$A6#$CE#$C4#$C5#$CB#$D3' '#$DA#$C1' '#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CD, stMenuGo, GoCount);
-  ExpectEmpty(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C5' '#$CD#$C5#$CE#$C0', '#$A6#$CE#$C4#$C5#$CB#$D3' 0', 99, 0);
-  ExpectEmpty(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C5' '#$CD#$C5#$CE#$C0', '#$A6#$CE#$C4#$C5#$CB#$D3' -7', -7, -7);
+  ExpectEmpty('корінь, індекс -1', stMenuRoot, -1);
+  ExpectEmpty('корінь, індекс 5 (за останнім)', stMenuRoot, 5);
+  ExpectEmpty('масштаб, індекс за останнім', stMenuZoom, StarZoomCount);
+  ExpectEmpty('перехід, індекс за останнім', stMenuGo, GoCount);
+  ExpectEmpty('невідоме меню, індекс 0', 99, 0);
+  ExpectEmpty('невідоме меню, індекс -7', -7, -7);
 end;
 
-{ ����� ������� �� ���������: ����� ������� ����� ����������� �� �������
-  ���������, � צ����� �������� ��� -1. }
+{ Пошук променя за напрямком: кожен наявний пункт знаходиться за власним
+  напрямком, а вільний напрямок дає -1. }
 procedure TestFind;
 var
   Menu, K, Dir, Back: LongInt;
@@ -263,22 +263,22 @@ begin
     begin
       Dir := StarItem(Menu, K).Dir;
       Back := StarFind(Menu, Dir);
-      Check(Format(#$D0#$CF#$DB#$D5#$CB': '#$CD#$C5#$CE#$C0' %d, '#$D0#$D5#$CE#$CB#$D4' %d '#$DA#$C1' '#$CE#$C1#$D0#$D2#$D1#$CD#$CB#$CF#$CD' %d', [Menu, K, Dir]),
-        Back = K, #$DA#$CE#$C1#$CA#$C4#$C5#$CE#$CF' ' + IntToStr(Back));
+      Check(Format('пошук: меню %d, пункт %d за напрямком %d', [Menu, K, Dir]),
+        Back = K, 'знайдено ' + IntToStr(Back));
     end;
 
-  Check(#$D0#$CF#$DB#$D5#$CB': '#$CC#$A6#$D7#$C9#$CA' '#$CE#$C9#$D6#$CE#$A6#$CA' '#$D7#$D5#$D3' '#$D5' '#$CB#$CF#$D2#$C5#$CE#$A6' '#$D7#$A6#$CC#$D8#$CE#$C9#$CA,
+  Check('пошук: лівий нижній вус у корені вільний',
     StarFind(stMenuRoot, 5) = -1, IntToStr(StarFind(stMenuRoot, 5)));
-  Check(#$D0#$CF#$DB#$D5#$CB': '#$CE#$C1#$D0#$D2#$D1#$CD#$CF#$CB' -1 '#$CE#$C5' '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$D8#$D3#$D1,
+  Check('пошук: напрямок -1 не знаходиться',
     StarFind(stMenuRoot, -1) = -1, IntToStr(StarFind(stMenuRoot, -1)));
-  Check(#$D0#$CF#$DB#$D5#$CB': '#$CE#$C1#$D0#$D2#$D1#$CD#$CF#$CB' 8 '#$CE#$C5' '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$D8#$D3#$D1,
+  Check('пошук: напрямок 8 не знаходиться',
     StarFind(stMenuRoot, 8) = -1, IntToStr(StarFind(stMenuRoot, 8)));
-  Check(#$D0#$CF#$DB#$D5#$CB': '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C5' '#$CD#$C5#$CE#$C0' '#$CE#$C5' '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$D8' '#$CE#$A6#$DE#$CF#$C7#$CF,
+  Check('пошук: невідоме меню не знаходить нічого',
     StarFind(99, 0) = -1, IntToStr(StarFind(99, 0)));
 end;
 
-{ ����Ҧ����, �Ц��Φ ��� �Ӧ� ����: �������� � ����� 0..7, �� ������������;
-  ������ ��� Ħ�, Ц����� Ħ� �� ���; Ц����� ���դ. }
+{ Інваріанти, спільні для всіх меню: напрямки в межах 0..7, не повторюються;
+  листок має дію, підменю дії не має; підменю існує. }
 procedure TestMenuInvariants;
 var
   Menu, K, J, Dir: LongInt;
@@ -294,7 +294,7 @@ begin
     for K := 0 to StarItemCount(Menu) - 1 do
     begin
       It := StarItem(Menu, K);
-      Check(Format(#$CD#$C5#$CE#$C0' %d, '#$D0#$D5#$CE#$CB#$D4' %d: '#$CE#$C1#$D0#$D2#$D1#$CD#$CF#$CB' '#$D5' '#$CD#$C5#$D6#$C1#$C8' 0..7', [Menu, K]),
+      Check(Format('меню %d, пункт %d: напрямок у межах 0..7', [Menu, K]),
         (It.Dir >= 0) and (It.Dir < StarDirCount), DirText(It.Dir));
       if (It.Dir >= 0) and (It.Dir < StarDirCount) then
       begin
@@ -302,17 +302,17 @@ begin
           Dup := True;
         Seen[It.Dir] := True;
       end;
-      Check(Format(#$CD#$C5#$CE#$C0' %d, '#$D0#$D5#$CE#$CB#$D4' %d: '#$CC#$C9#$D3#$D4#$CF#$CB' '#$CD#$C1#$A4' '#$C4#$A6#$C0', '#$D0#$A6#$C4#$CD#$C5#$CE#$C0' '#$CE#$C5' '#$CD#$C1#$A4, [Menu, K]),
+      Check(Format('меню %d, пункт %d: листок має дію, підменю не має', [Menu, K]),
         ((It.Sub >= 0) and (It.Act = saNone)) or
         ((It.Sub < 0) and (It.Act <> saNone)),
         'act=' + IntToStr(It.Act) + ' sub=' + IntToStr(It.Sub));
       if It.Sub >= 0 then
-        Check(Format(#$CD#$C5#$CE#$C0' %d, '#$D0#$D5#$CE#$CB#$D4' %d: '#$D0#$A6#$C4#$CD#$C5#$CE#$C0' '#$A6#$D3#$CE#$D5#$A4, [Menu, K]),
+        Check(Format('меню %d, пункт %d: підменю існує', [Menu, K]),
           (It.Sub >= 0) and (It.Sub < StarMenuCount) and
           (StarItemCount(It.Sub) > 0), IntToStr(It.Sub));
-      Check(Format(#$CD#$C5#$CE#$C0' %d, '#$D0#$D5#$CE#$CB#$D4' %d: '#$D0#$A6#$C4#$D0#$C9#$D3' '#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA, [Menu, K]),
+      Check(Format('меню %d, пункт %d: підпис непорожній', [Menu, K]),
         It.Text <> '', 'text="' + It.Text + '"');
-      { ����� �� ��� �¦������ � ����� ������� ���� ������ ����. }
+      { Пункт не має збігатися з іншим пунктом того самого меню. }
       for J := K + 1 to StarItemCount(Menu) - 1 do
       begin
         Other := StarItem(Menu, J);
@@ -320,11 +320,11 @@ begin
           Dup := True;
       end;
     end;
-    Check(Format(#$CD#$C5#$CE#$C0' %d: '#$D0#$D5#$CE#$CB#$D4#$C9' '#$D2#$A6#$DA#$CE#$A6' ('#$CE#$C1#$D0#$D2#$D1#$CD#$CF#$CB' '#$A6' '#$D0#$A6#$C4#$D0#$C9#$D3')', [Menu]), not Dup);
+    Check(Format('меню %d: пункти різні (напрямок і підпис)', [Menu]), not Dup);
   end;
 end;
 
-{ ��Φ �������� ��������� � ������ � ����� ���������. }
+{ Рівні масштабу зростають і лежать у межах галактики. }
 procedure TestZoomLevels;
 var
   K: LongInt;
@@ -342,11 +342,11 @@ begin
       if StarZoomLevel[K] <= StarZoomLevel[K - 1] then
         Growing := False;
   end;
-  Check(#$D2#$A6#$D7#$CE#$A6' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2#$D5' '#$DA#$D2#$CF#$D3#$D4#$C1#$C0#$D4#$D8, Growing);
-  Check(#$D2#$A6#$D7#$CE#$A6' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2#$D5' '#$D7' '#$CD#$C5#$D6#$C1#$C8' 0..ZoomMax', InRange);
-  Check(#$CE#$C1#$CA#$C2#$CC#$C9#$D6#$DE#$C9#$CA' '#$D2#$A6#$D7#$C5#$CE#$D8' '#$C3#$C5' 1:1', StarZoomLevel[0] = 0,
+  Check('рівні масштабу зростають', Growing);
+  Check('рівні масштабу в межах 0..ZoomMax', InRange);
+  Check('найближчий рівень це 1:1', StarZoomLevel[0] = 0,
     IntToStr(StarZoomLevel[0]));
-  Check(#$CE#$C1#$CA#$C4#$C1#$CC#$D8#$DB#$C9#$CA' '#$D2#$A6#$D7#$C5#$CE#$D8' '#$C3#$C5' '#$D7#$D3#$D1' '#$C7#$C1#$CC#$C1#$CB#$D4#$C9#$CB#$C1,
+  Check('найдальший рівень це вся галактика',
     StarZoomLevel[StarZoomCount - 1] = ZoomMax,
     IntToStr(StarZoomLevel[StarZoomCount - 1]));
 end;
@@ -361,21 +361,21 @@ var
   I, J: LongInt;
 begin
   StarAppClear;
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$CD#$C5#$CE#$C0' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD, StarItemCount(stMenuApp) = 0,
+  Check('порожнє меню програм', StarItemCount(stMenuApp) = 0,
     IntToStr(StarItemCount(stMenuApp)));
 
-  StarAppAdd(#$F4#$C5#$D2#$CD#$A6#$CE#$C1#$CC, 101);
-  StarAppAdd(#$F3#$D4#$CF#$CC, 102);
-  Check(#$C4#$CF#$C4#$C1#$CE#$CF' '#$C4#$D7#$A6' '#$C4#$A6#$A7, StarItemCount(stMenuApp) = 2,
+  StarAppAdd('Термінал', 101);
+  StarAppAdd('Стол', 102);
+  Check('додано дві дії', StarItemCount(stMenuApp) = 2,
     IntToStr(StarItemCount(stMenuApp)));
 
   It := StarItem(stMenuApp, 0);
-  Check(#$D4#$C5#$CB#$D3#$D4' '#$D0#$C5#$D2#$DB#$CF#$A7' '#$C4#$A6#$A7, It.Text = #$F4#$C5#$D2#$CD#$A6#$CE#$C1#$CC, It.Text);
-  Check(#$CB#$CF#$CD#$C1#$CE#$C4#$C1' '#$D0#$C5#$D2#$DB#$CF#$A7' '#$C4#$A6#$A7, It.Act = 101, IntToStr(It.Act));
-  Check(#$D0#$A6#$C4#$CD#$C5#$CE#$C0' '#$CE#$C5#$CD#$C1#$A4, It.Sub = -1, IntToStr(It.Sub));
+  Check('текст першої дії', It.Text = 'Термінал', It.Text);
+  Check('команда першої дії', It.Act = 101, IntToStr(It.Act));
+  Check('підменю немає', It.Sub = -1, IntToStr(It.Sub));
 
-  { ����� Ħ� Ӧ��� �� ���� ���: ������ ��� ������ ����������� �
-    ���� ����� ����������. }
+  { Кожна дія сідає на СВІЙ вус: інакше два пункти накладуться і
+    один стане недосяжним. }
   Dup := False;
   for K := 0 to StarItemCount(stMenuApp) - 1 do
     Dirs[K] := StarItem(stMenuApp, K).Dir;
@@ -383,17 +383,17 @@ begin
     for J := I + 1 to StarItemCount(stMenuApp) - 1 do
       if Dirs[I] = Dirs[J] then
         Dup := True;
-  Check(#$CE#$C1#$D0#$D2#$D1#$CD#$CB#$C9' '#$D2#$A6#$DA#$CE#$A6, not Dup);
+  Check('напрямки різні', not Dup);
 
-  { ������ ��� - ���� ������. }
+  { Шостий вус — межа носика. }
   StarAppClear;
   for K := 0 to StarAppMax + 2 do
-    StarAppAdd(#$E4#$A6#$D1' ' + IntToStr(K), 200 + K);
-  Check(#$C2#$A6#$CC#$D8#$DB#$C5' '#$DB#$C5#$D3#$D4#$C9' '#$CE#$C5' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4#$D4#$D8#$D3#$D1, StarItemCount(stMenuApp) = StarAppMax,
+    StarAppAdd('Дія ' + IntToStr(K), 200 + K);
+  Check('більше шести не приймається', StarItemCount(stMenuApp) = StarAppMax,
     IntToStr(StarItemCount(stMenuApp)));
 
   StarAppClear;
-  Check(#$CF#$DE#$C9#$DD#$C5#$CE#$CE#$D1' '#$D3#$CB#$C9#$C4#$C1#$A4' '#$CD#$C5#$CE#$C0, StarItemCount(stMenuApp) = 0,
+  Check('очищення скидає меню', StarItemCount(stMenuApp) = 0,
     IntToStr(StarItemCount(stMenuApp)));
 end;
 
@@ -402,12 +402,12 @@ var
   K, Idx: LongInt;
   Ok: Boolean;
 begin
-  { StarFind �� ��������� ������ ��������� Ҧ��� ��� ������, ��� ��
-    ���. ������ ������ �� ��� צ���ɤ �� �� Ħ�. }
+  { StarFind за напрямком мусить повертати рівно той індекс, чий це
+    вус. Інакше натиск на вус відкриє не ту дію. }
   StarAppClear;
-  StarAppAdd(#$F0#$C5#$D2#$DB#$C1, 11);
-  StarAppAdd(#$E4#$D2#$D5#$C7#$C1, 12);
-  StarAppAdd(#$F4#$D2#$C5#$D4#$D1, 13);
+  StarAppAdd('Перша', 11);
+  StarAppAdd('Друга', 12);
+  StarAppAdd('Третя', 13);
 
   Ok := True;
   for K := 0 to StarItemCount(stMenuApp) - 1 do
@@ -416,15 +416,15 @@ begin
     if Idx <> K then
       Ok := False;
   end;
-  Check(#$CB#$CF#$D6#$C5#$CE' '#$D7#$D5#$D3' '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$D8' '#$D3#$D7#$A6#$CA' '#$D0#$D5#$CE#$CB#$D4, Ok);
+  Check('кожен вус знаходить свій пункт', Ok);
 
-  { ��������, ����� � ���� �����, �� ��� ��������� �� ����� �����. }
-  Check(#$D7#$A6#$CC#$D8#$CE#$C9#$CA' '#$D7#$D5#$D3' '#$CE#$C5' '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$D8#$D3#$D1,
+  { Напрямок, якого в меню немає, не має вказувати на чужий пункт. }
+  Check('вільний вус не знаходиться',
     StarFind(stMenuApp, 2) = -1, IntToStr(StarFind(stMenuApp, 2)));
 
-  { �����Τ ����: ����� �������� �� �����������. }
+  { Порожнє меню: жоден напрямок не знаходиться. }
   StarAppClear;
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A4' '#$CD#$C5#$CE#$C0' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$CE#$C5' '#$DA#$CE#$C1#$C8#$CF#$C4#$C9#$D4#$D8,
+  Check('порожнє меню нічого не знаходить',
     StarFind(stMenuApp, 1) = -1, IntToStr(StarFind(stMenuApp, 1)));
 end;
 
@@ -435,16 +435,16 @@ var
   It: TStarItem;
   Ok: Boolean;
 begin
-  { StarItem ������ ���� ��������� �� ����-����� �������: ���������
-    �����Φ� �����, � �� ������ ���� ������� � �� צ������� ��������
-    ��Ӧ������. �������� ����� ���� � ���� ��˦�. }
+  { StarItem мусить бути безпечним за будь-якого індексу: повертати
+    порожній пункт, а не читати поза масивом і не віддавати половину
+    сусіднього. Обходимо кожне меню з обох боків. }
   Menus[0] := stMenuRoot;
   Menus[1] := stMenuZoom;
   Menus[2] := stMenuGo;
   Menus[3] := stMenuApp;
 
   StarAppClear;
-  StarAppAdd(#$B4#$C4#$C9#$CE#$C1, 1);
+  StarAppAdd('Єдина', 1);
 
   Ok := True;
   for M := 0 to High(Menus) do
@@ -458,16 +458,16 @@ begin
           Ok := False;
       end;
   end;
-  Check(#$D0#$CF#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9' '#$2D' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D0#$D5#$CE#$CB#$D4' '#$D5' '#$CB#$CF#$D6#$CE#$CF#$CD#$D5' '#$CD#$C5#$CE#$C0, Ok);
+  Check('поза межами — порожній пункт у кожному меню', Ok);
 
-  { ��צ���� ���� ��� �� ��� Φ���� ����������. }
+  { Невідоме меню теж не має нічого вигадувати. }
   It := StarItem(99, 0);
-  Check(#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C5' '#$CD#$C5#$CE#$C0' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D0#$D5#$CE#$CB#$D4,
+  Check('невідоме меню дає порожній пункт',
     (It.Text = '') and (It.Sub = -1) and (It.Dir = 0));
 
-  { � � ����� - ����������. }
+  { А в межах — заповнений. }
   It := StarItem(stMenuRoot, 0);
-  Check(#$D5' '#$CD#$C5#$D6#$C1#$C8' '#$D0#$D5#$CE#$CB#$D4' '#$DA#$C1#$D0#$CF#$D7#$CE#$C5#$CE#$C9#$CA, It.Text <> '', It.Text);
+  Check('у межах пункт заповнений', It.Text <> '', It.Text);
 
   StarAppClear;
 end;
@@ -481,10 +481,10 @@ var
   Dup: Boolean;
   I, J: LongInt;
 begin
-  { ����� ����� �������� ������ ���� Ц����, �צ� �������� � ��� Ħ�
-    saZoom + K. �����Φ� Ц���� ������� �� ��� ��� ������. }
+  { Кожен пункт масштабу мусить мати підпис, свій напрямок і код дії
+    saZoom + K. Порожній підпис означав би вус без напису. }
   N := StarItemCount(stMenuZoom);
-  Check(#$CD#$C5#$CE#$C0' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2#$D5' '#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A4, N > 0, IntToStr(N));
+  Check('меню масштабу непорожнє', N > 0, IntToStr(N));
 
   Ok := True;
   Dup := False;
@@ -495,17 +495,17 @@ begin
       Ok := False;
     Dirs[K] := It.Dir;
   end;
-  Check(#$CB#$CF#$D6#$C5#$CE' '#$D0#$D5#$CE#$CB#$D4' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2#$D5' '#$CD#$C1#$A4' '#$D0#$A6#$C4#$D0#$C9#$D3' '#$A6' '#$D3#$D7#$A6#$CA' '#$CB#$CF#$C4, Ok);
+  Check('кожен пункт масштабу має підпис і свій код', Ok);
 
   for I := 0 to N - 1 do
     for J := I + 1 to N - 1 do
       if Dirs[I] = Dirs[J] then
         Dup := True;
-  Check(#$CE#$C1#$D0#$D2#$D1#$CD#$CB#$C9' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2#$D5' '#$D2#$A6#$DA#$CE#$A6, not Dup);
+  Check('напрямки масштабу різні', not Dup);
 
-  { �� ���� ��� "������� ��". }
+  { Те саме для «Перейти до». }
   N := StarItemCount(stMenuGo);
-  Check(#$CD#$C5#$CE#$C0' '#$D0#$C5#$D2#$C5#$C8#$CF#$C4#$D5' '#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A4, N > 0, IntToStr(N));
+  Check('меню переходу непорожнє', N > 0, IntToStr(N));
 
   Ok := True;
   Dup := False;
@@ -516,13 +516,13 @@ begin
       Ok := False;
     Dirs[K] := It.Dir;
   end;
-  Check(#$CB#$CF#$D6#$C5#$CE' '#$D0#$D5#$CE#$CB#$D4' '#$D0#$C5#$D2#$C5#$C8#$CF#$C4#$D5' '#$CD#$C1#$A4' '#$D0#$A6#$C4#$D0#$C9#$D3' '#$A6' '#$D3#$D7#$A6#$CA' '#$CB#$CF#$C4, Ok);
+  Check('кожен пункт переходу має підпис і свій код', Ok);
 
   for I := 0 to N - 1 do
     for J := I + 1 to N - 1 do
       if Dirs[I] = Dirs[J] then
         Dup := True;
-  Check(#$CE#$C1#$D0#$D2#$D1#$CD#$CB#$C9' '#$D0#$C5#$D2#$C5#$C8#$CF#$C4#$D5' '#$D2#$A6#$DA#$CE#$A6, not Dup);
+  Check('напрямки переходу різні', not Dup);
 end;
 
 procedure TestSubTargets;
@@ -532,8 +532,8 @@ var
   It: TStarItem;
   Ok, Found: Boolean;
 begin
-  { ����� Sub ������ ��������� �� ������� ����, � �� �� ���������
-    �����: ������ ��� ���� � ���������, � Ц����� �� צ���ɤ����. }
+  { Кожен Sub мусить указувати на РЕАЛЬНЕ меню, а не на вигаданий
+    номер: інакше вус веде в порожнечу, і підменю не відкриється. }
   Menus[0] := stMenuRoot;
   Menus[1] := stMenuZoom;
   Menus[2] := stMenuGo;
@@ -547,7 +547,7 @@ begin
       if Sub <> -1 then
       begin
         Found := False;
-        { ������ �ͦ���: FPC �������Ѥ ����������� �ͦ�Φ� �����. }
+        { Окрема змінна: FPC забороняє присвоювати змінній циклу. }
         for N := 0 to High(Menus) do
           if Menus[N] = Sub then
             Found := True;
@@ -555,10 +555,10 @@ begin
           Ok := False;
       end;
     end;
-  Check(#$CB#$CF#$D6#$C5#$CE' Sub '#$D7#$CB#$C1#$DA#$D5#$A4' '#$CE#$C1' '#$CE#$C1#$D1#$D7#$CE#$C5' '#$CD#$C5#$CE#$C0, Ok);
+  Check('кожен Sub вказує на наявне меню', Ok);
 
-  { ����� �� Ц����� �� ��� �������� ���� ������ Ħ� - ������
-    �������ͦ��, �� ��������� ��� �������. }
+  { Пункт із підменю не має водночас мати власну дію — інакше
+    незрозуміло, що станеться при натиску. }
   Ok := True;
   for M := 0 to High(Menus) do
     for K := 0 to StarItemCount(Menus[M]) - 1 do
@@ -567,9 +567,9 @@ begin
       if (It.Sub <> -1) and (It.Act <> saNone) then
         Ok := False;
     end;
-  Check(#$D0#$D5#$CE#$CB#$D4' '#$A6#$DA' '#$D0#$A6#$C4#$CD#$C5#$CE#$C0' '#$CE#$C5' '#$CD#$C1#$A4' '#$D7#$CC#$C1#$D3#$CE#$CF#$A7' '#$C4#$A6#$A7, Ok);
+  Check('пункт із підменю не має власної дії', Ok);
 
-  { ��������: ����� ��� Ц����� ������ ���� Ħ�, ������ צ� �������. }
+  { Зворотне: пункт без підменю мусить мати дію, інакше він мертвий. }
   Ok := True;
   for M := 0 to High(Menus) do
     for K := 0 to StarItemCount(Menus[M]) - 1 do
@@ -578,33 +578,33 @@ begin
       if (It.Sub = -1) and (It.Act = saNone) then
         Ok := False;
     end;
-  Check(#$D0#$D5#$CE#$CB#$D4' '#$C2#$C5#$DA' '#$D0#$A6#$C4#$CD#$C5#$CE#$C0' '#$CD#$C1#$A4' '#$C4#$A6#$C0, Ok);
+  Check('пункт без підменю має дію', Ok);
 end;
 
 procedure TestEye;
 begin
-  { �ަ ������ �� (+/-13, -20) � ��Ħ���� 8. ������ � ����Ҧ - ��� ����. }
-  Check(#$C3#$C5#$CE#$D4#$D2' '#$CE#$C5' '#$D7' '#$CF#$C3#$A6, StarEye(0, 0) = 0, IntToStr(StarEye(0, 0)));
-  Check(#$CD#$A6#$D6' '#$CF#$DE#$C9#$CD#$C1' '#$CF#$CB#$C1' '#$CE#$C5#$CD#$C1, StarEye(0, -20) = 0, IntToStr(StarEye(0, -20)));
+  { Очі сидять на (±13, -20) з радіусом 8. Курсор у центрі — ока нема. }
+  Check('центр не в оці', StarEye(0, 0) = 0, IntToStr(StarEye(0, 0)));
+  Check('між очима ока нема', StarEye(0, -20) = 0, IntToStr(StarEye(0, -20)));
 
-  { ���Φ ������ ����. }
-  Check(#$CC#$A6#$D7#$C5' '#$CF#$CB#$CF, StarEye(-13, -20) = seLeft, IntToStr(StarEye(-13, -20)));
-  Check(#$D0#$D2#$C1#$D7#$C5' '#$CF#$CB#$CF, StarEye(13, -20) = seRight, IntToStr(StarEye(13, -20)));
+  { Точні центри очей. }
+  Check('ліве око', StarEye(-13, -20) = seLeft, IntToStr(StarEye(-13, -20)));
+  Check('праве око', StarEye(13, -20) = seRight, IntToStr(StarEye(13, -20)));
 
-  { ���� �������: ����� "> R*R", � �� ">=". }
-  Check(#$D2#$A6#$D7#$CE#$CF' '#$CE#$C1' '#$CD#$C5#$D6#$A6' '#$CC#$A6#$D7#$CF#$C7#$CF' '#$CF#$CB#$C1, StarEye(-13 + 8, -20) = seLeft,
+  { Межа ВХОДИТЬ: умова «> R*R», а не «>=». }
+  Check('рівно на межі лівого ока', StarEye(-13 + 8, -20) = seLeft,
     IntToStr(StarEye(-13 + 8, -20)));
-  Check(#$DA#$C1' '#$CD#$C5#$D6#$C5#$C0' '#$CE#$C1' '#$CF#$C4#$C9#$CE' '#$D0#$A6#$CB#$D3#$C5#$CC#$D8, StarEye(-13 + 9, -20) = 0,
+  Check('за межею на один піксель', StarEye(-13 + 9, -20) = 0,
     IntToStr(StarEye(-13 + 9, -20)));
 
-  { �����Ҧ�: �� ���� צ������ ̦����� � �������� ��� �� ���� ���. }
-  Check(#$D3#$C9#$CD#$C5#$D4#$D2#$A6#$D1' '#$D0#$CF' '#$D7#$C5#$D2#$D4#$C9#$CB#$C1#$CC#$A6, StarEye(-13, -20 - 8) = seLeft,
+  { Симетрія: та сама відстань ліворуч і праворуч дає те саме око. }
+  Check('симетрія по вертикалі', StarEye(-13, -20 - 8) = seLeft,
     IntToStr(StarEye(-13, -20 - 8)));
-  Check(#$DA#$C1' '#$D7#$C5#$D2#$D4#$C9#$CB#$C1#$CC#$D8#$CE#$CF#$C0' '#$CD#$C5#$D6#$C5#$C0, StarEye(-13, -20 - 9) = 0,
+  Check('за вертикальною межею', StarEye(-13, -20 - 9) = 0,
     IntToStr(StarEye(-13, -20 - 9)));
 
-  { ������ צ� ������ - ������� ���. }
-  Check(#$C4#$C1#$CC#$C5#$CB#$CF, StarEye(200, 200) = 0, IntToStr(StarEye(200, 200)));
+  { Далеко від носика — жодного ока. }
+  Check('далеко', StarEye(200, 200) = 0, IntToStr(StarEye(200, 200)));
 end;
 var
   WantSelftest: Boolean;
@@ -621,7 +621,7 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_star: '#$D3#$C1#$CD#$CF#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1' '#$CC#$CF#$C7#$A6#$CB#$C9' '#$DA#$CF#$D2#$D1#$CE#$CF#$C7#$CF' '#$CD#$C5#$CE#$C0);
+  WriteLn('vy_star: самоперевірка логіки зоряного меню');
   TestDeadZone;
   TestCardinalAndThresholds;
   TestDiagonals;
@@ -642,12 +642,12 @@ begin
   TestAppFind;
   TestEye;
   WriteLn;
-  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$CE#$C5#$D7#$C4#$C1#$DE': %d', [Checks, Failures]));
+  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn(#$B4' '#$CE#$C5#$D7#$C4#$C1#$DE#$A6);
+    WriteLn('Є невдачі');
     Halt(1);
   end;
-  WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF);
+  WriteLn('усі перевірки пройдено');
   Halt(0);
 end.

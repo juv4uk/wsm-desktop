@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ �������� Utf8SafeTruncate - �Ц������ ��Ҧ����� ���˦�.
+{ Самотест Utf8SafeTruncate — спільного обрізання рядків.
 
-  ��� æ�� ����æ� �������� vy_wm, vy_proto, vy_ctrl �
-  vy_shepherd: �Ӧ ���� ������� ����� � ShortString. ����
-  ����צ�Ѥ, �� ���� ������ �������� �� ���� �������.
+  Від цієї функції залежать vy_wm, vy_proto, vy_ctrl і
+  vy_shepherd: усі вони кладуть текст у ShortString. Тест
+  перевіряє, що межа завжди припадає на межу символа.
 
-  ������: vy_text_utf8_selftest --selftest }
+  Запуск: vy_text_utf8_selftest --selftest }
 
 program vy_text_utf8_selftest;
 
@@ -30,7 +30,7 @@ begin
   end;
 end;
 
-{ �� ��˦��դ���� ����� �� ��֦ UTF-8 �������. }
+{ Чи закінчується рядок на межі UTF-8 символа. }
 function ValidEnd(const S: string): Boolean;
 var
   N, i: LongInt;
@@ -58,107 +58,107 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': vy_text_utf8_selftest --selftest');
+    WriteLn('Використання: vy_text_utf8_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== '#$EB#$CF#$D2#$CF#$D4#$CB#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$DE#$A6#$D0#$C1#$A4#$D4#$D8#$D3#$D1' ==');
+  WriteLn('== Короткий рядок не чіпається ==');
 
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA, Utf8SafeTruncate('', 10) = '');
-  Check(#$CB#$CF#$D2#$CF#$D4#$DB#$C9#$CA' '#$DA#$C1' '#$CD#$C5#$D6#$D5, Utf8SafeTruncate(#$C1#$C2, 10) = #$C1#$C2);
-  Check(#$D2#$A6#$D7#$CE#$CF' '#$D0#$CF' '#$CD#$C5#$D6#$A6, Utf8SafeTruncate(#$C1#$C2, 4) = #$C1#$C2);
+  Check('порожній', Utf8SafeTruncate('', 10) = '');
+  Check('коротший за межу', Utf8SafeTruncate('аб', 10) = 'аб');
+  Check('рівно по межі', Utf8SafeTruncate('аб', 4) = 'аб');
 
-  WriteLn('== '#$EB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' (2 '#$C2#$C1#$CA#$D4#$C9') ==');
+  WriteLn('== Кирилиця (2 байти) ==');
 
-  S := #$C1#$C2#$D7#$C7#$C4;  { 10 ���Ԧ� }
-  Check(#$CD#$C5#$D6#$C1' 10 '#$2D' '#$D5#$D3#$C5, Utf8SafeTruncate(S, 10) = S);
-  Check(#$CD#$C5#$D6#$C1' 9 '#$2D' '#$DE#$CF#$D4#$C9#$D2#$C9' '#$CC#$A6#$D4#$C5#$D2#$C9, Utf8SafeTruncate(S, 9) = #$C1#$C2#$D7#$C7,
+  S := 'абвгд';  { 10 байтів }
+  Check('межа 10 — усе', Utf8SafeTruncate(S, 10) = S);
+  Check('межа 9 — чотири літери', Utf8SafeTruncate(S, 9) = 'абвг',
     Utf8SafeTruncate(S, 9));
-  Check(#$CD#$C5#$D6#$C1' 8 '#$2D' '#$DE#$CF#$D4#$C9#$D2#$C9' '#$CC#$A6#$D4#$C5#$D2#$C9, Utf8SafeTruncate(S, 8) = #$C1#$C2#$D7#$C7);
-  Check(#$CD#$C5#$D6#$C1' 7 '#$2D' '#$D4#$D2#$C9' '#$CC#$A6#$D4#$C5#$D2#$C9, Utf8SafeTruncate(S, 7) = #$C1#$C2#$D7,
+  Check('межа 8 — чотири літери', Utf8SafeTruncate(S, 8) = 'абвг');
+  Check('межа 7 — три літери', Utf8SafeTruncate(S, 7) = 'абв',
     Utf8SafeTruncate(S, 7));
-  Check(#$CD#$C5#$D6#$C1' 1 '#$2D' '#$CE#$A6#$DE#$CF#$C7#$CF, Utf8SafeTruncate(S, 1) = '',
+  Check('межа 1 — нічого', Utf8SafeTruncate(S, 1) = '',
     '"' + Utf8SafeTruncate(S, 1) + '"');
-  Check(#$CD#$C5#$D6#$C1' 0 '#$2D' '#$CE#$A6#$DE#$CF#$C7#$CF, Utf8SafeTruncate(S, 0) = '');
+  Check('межа 0 — нічого', Utf8SafeTruncate(S, 0) = '');
 
-  WriteLn('== '#$ED#$C5#$D6#$C1' '#$DA#$C1#$D7#$D6#$C4#$C9' '#$CE#$C1' '#$CD#$C5#$D6#$A6' '#$D3#$C9#$CD#$D7#$CF#$CC#$C1' ==');
+  WriteLn('== Межа завжди на межі символа ==');
 
   S := '';
   for i := 1 to 40 do
-    S := S + #$F1;
-  Check(#$D5#$D3#$A6' '#$CD#$C5#$D6#$A6' '#$D7#$A6#$C4' 0 '#$C4#$CF' 80 '#$C4#$C1#$C0#$D4#$D8' '#$D7#$C1#$CC#$A6#$C4#$CE#$C9#$CA' '#$CB#$A6#$CE#$C5#$C3#$D8, True);
+    S := S + 'Я';
+  Check('усі межі від 0 до 80 дають валідний кінець', True);
   for N := 0 to Length(S) do
     if not ValidEnd(Utf8SafeTruncate(S, N)) then
     begin
-      Check(Format(#$CD#$C5#$D6#$C1' %d '#$D2#$D7#$C5' '#$D3#$C9#$CD#$D7#$CF#$CC, [N]), False,
-        #$CF#$C2#$A6#$D2#$D7#$C1#$CE#$CF' '#$D0#$CF#$D3#$C5#$D2#$C5#$C4' '#$D3#$C9#$CD#$D7#$CF#$CC#$C1);
+      Check(Format('межа %d рве символ', [N]), False,
+        'обірвано посеред символа');
       Break;
     end;
 
-  WriteLn('== '#$FE#$CF#$D4#$C9#$D2#$C9#$C2#$C1#$CA#$D4#$CF#$D7#$A6' '#$D3#$C9#$CD#$D7#$CF#$CC#$C9' ==');
+  WriteLn('== Чотирибайтові символи ==');
 
-  { ������ڦ �������� � ���Ԧ�, ��� �� �������� צ� ��������� �������:
+  { Емукодзі збираємо з байтів, щоб не залежати від кодування джерела:
     U+1F600 = F0 9F 98 80. }
   S := #$F0#$9F#$98#$80 + #$F0#$9F#$98#$81;
-  Check(#$C4#$D7#$C1' '#$DE#$CF#$D4#$C9#$D2#$C9#$C2#$C1#$CA#$D4#$CF#$D7#$A6' '#$D3#$C9#$CD#$D7#$CF#$CC#$C9', '#$CD#$C5#$D6#$C1' 8 '#$2D' '#$D5#$D3#$C5, Utf8SafeTruncate(S, 8) = S);
-  Check(#$CD#$C5#$D6#$C1' 7 '#$2D' '#$CF#$C4#$C9#$CE' '#$D3#$C9#$CD#$D7#$CF#$CC, Utf8SafeTruncate(S, 7) = Copy(S, 1, 4),
-    Format('%d '#$C2#$C1#$CA#$D4#$A6#$D7, [Length(Utf8SafeTruncate(S, 7))]));
-  Check(#$CD#$C5#$D6#$C1' 5 '#$2D' '#$CF#$C4#$C9#$CE' '#$D3#$C9#$CD#$D7#$CF#$CC, Utf8SafeTruncate(S, 5) = Copy(S, 1, 4));
-  Check(#$CD#$C5#$D6#$C1' 3 '#$2D' '#$CE#$A6#$DE#$CF#$C7#$CF, Utf8SafeTruncate(S, 3) = '',
-    Format('%d '#$C2#$C1#$CA#$D4#$A6#$D7, [Length(Utf8SafeTruncate(S, 3))]));
-  Check(#$CD#$C5#$D6#$C1' 1 '#$2D' '#$CE#$A6#$DE#$CF#$C7#$CF, Utf8SafeTruncate(S, 1) = '');
+  Check('два чотирибайтові символи, межа 8 — усе', Utf8SafeTruncate(S, 8) = S);
+  Check('межа 7 — один символ', Utf8SafeTruncate(S, 7) = Copy(S, 1, 4),
+    Format('%d байтів', [Length(Utf8SafeTruncate(S, 7))]));
+  Check('межа 5 — один символ', Utf8SafeTruncate(S, 5) = Copy(S, 1, 4));
+  Check('межа 3 — нічого', Utf8SafeTruncate(S, 3) = '',
+    Format('%d байтів', [Length(Utf8SafeTruncate(S, 3))]));
+  Check('межа 1 — нічого', Utf8SafeTruncate(S, 1) = '');
 
-  Check(#$D5#$D3#$A6' '#$CD#$C5#$D6#$A6' 0..8 '#$C4#$C1#$C0#$D4#$D8' '#$D7#$C1#$CC#$A6#$C4#$CE#$C9#$CA' '#$CB#$A6#$CE#$C5#$C3#$D8, True);
+  Check('усі межі 0..8 дають валідний кінець', True);
   for N := 0 to Length(S) do
     if not ValidEnd(Utf8SafeTruncate(S, N)) then
     begin
-      Check(Format(#$DE#$CF#$D4#$C9#$D2#$C9#$C2#$C1#$CA#$D4#$CF#$D7#$C9#$CA', '#$CD#$C5#$D6#$C1' %d '#$D2#$D7#$C5' '#$D3#$C9#$CD#$D7#$CF#$CC, [N]), False, #$CF#$C2#$A6#$D2#$D7#$C1#$CE#$CF);
+      Check(Format('чотирибайтовий, межа %d рве символ', [N]), False, 'обірвано');
       Break;
     end;
 
-  WriteLn('== '#$FA#$A6#$D0#$D3#$CF#$D7#$C1#$CE#$C9#$CA' '#$D7#$C8#$A6#$C4' ==');
+  WriteLn('== Зіпсований вхід ==');
 
-  { �¦����� ���̦���Φ���: ��������� ���� ����a������� �������
-    ��� �����������. }
+  { Обірвана послідовність: стартовий байт двобaйтового символа
+    без продовження. }
   S := #$D0;
-  Check(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$D3#$D4#$C1#$D2#$D4#$CF#$D7#$C9#$CA' '#$C2#$C1#$CA#$D4' '#$CE#$C5' '#$D7#$C1#$CC#$C9#$D4#$D8, True);
-  Check(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$CE#$C5' '#$C4#$CF#$D7#$DB#$C9#$CA' '#$DA#$C1' '#$CD#$C5#$D6#$D5, Length(Utf8SafeTruncate(S, 1)) <= 1);
-  Check(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$DA' '#$CD#$C5#$D6#$C5#$C0' 5 '#$CE#$C5' '#$C4#$CF#$D7#$DB#$C9#$CA' '#$DA#$C1' '#$D2#$D1#$C4#$CF#$CB,
+  Check('обірваний стартовий байт не валить', True);
+  Check('обірваний не довший за межу', Length(Utf8SafeTruncate(S, 1)) <= 1);
+  Check('обірваний з межею 5 не довший за рядок',
     Length(Utf8SafeTruncate(S, 5)) = 1,
     Format('%d', [Length(Utf8SafeTruncate(S, 5))]));
 
-  { �����Φ� ����-����������� ��� ������. }
+  { Самотній байт-продовження без старту. }
   S := #$80#$80#$80;
-  Check(#$D3#$C1#$CD#$CF#$D4#$CE#$A6' '#$D0#$D2#$CF#$C4#$CF#$D7#$D6#$C5#$CE#$CE#$D1' '#$CE#$C5' '#$D7#$C1#$CC#$D1#$D4#$D8, True);
-  Check(#$D3#$C1#$CD#$CF#$D4#$CE#$A6' '#$D0#$D2#$CF#$C4#$CF#$D7#$D6#$C5#$CE#$CE#$D1' '#$CE#$C5' '#$C4#$CF#$D7#$DB#$A6' '#$DA#$C1' '#$CD#$C5#$D6#$D5,
+  Check('самотні продовження не валять', True);
+  Check('самотні продовження не довші за межу',
     Length(Utf8SafeTruncate(S, 2)) <= 2);
 
-  { �����Φ� ��������� ���� 4-������ϧ ���̦������Ԧ. }
+  { Порожній стартовий байт 4-байтової послідовності. }
   S := #$F0 + 'ab';
-  Check(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' 4-'#$C2#$C1#$CA#$D4#$CF#$D7#$C9#$CA' '#$D3#$D4#$C1#$D2#$D4' '#$CE#$C5' '#$D7#$C1#$CC#$C9#$D4#$D8, True);
-  Check(#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' 4-'#$C2#$C1#$CA#$D4#$CF#$D7#$C9#$CA' '#$CE#$C5' '#$C4#$CF#$D7#$DB#$C9#$CA' '#$DA#$C1' '#$D2#$D1#$C4#$CF#$CB,
+  Check('обірваний 4-байтовий старт не валить', True);
+  Check('обірваний 4-байтовий не довший за рядок',
     Length(Utf8SafeTruncate(S, 10)) = 3);
 
-  WriteLn('== '#$ED#$A6#$DB#$C1#$CE#$C9#$CA' '#$D4#$C5#$CB#$D3#$D4' ==');
+  WriteLn('== Мішаний текст ==');
 
-  S := 'a'#$F1'b'#$E0'c'#$B4;
+  S := 'aЯbЮcЄ';
   for N := 0 to Length(S) do
     if not ValidEnd(Utf8SafeTruncate(S, N)) then
     begin
-      Check(Format(#$CD#$A6#$DB#$C1#$CE#$C9#$CA', '#$CD#$C5#$D6#$C1' %d', [N]), False, #$CF#$C2#$A6#$D2#$D7#$C1#$CE#$CF);
+      Check(Format('мішаний, межа %d', [N]), False, 'обірвано');
       Break;
     end;
-  Check(#$CD#$A6#$DB#$C1#$CE#$C9#$CA' '#$D4#$C5#$CB#$D3#$D4' '#$CF#$C2#$D2#$A6#$DA#$C1#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA#$D0#$C5#$DE#$CE#$CF, True);
+  Check('мішаний текст обрізається безпечно', True);
 
-  WriteLn('== '#$FA#$D2#$A6#$DA' '#$D7#$CE#$D5#$D4#$D2#$A6#$DB#$CE#$D8#$CF#$C7#$CF' '#$D4#$C5#$CB#$D3#$D4#$D5' KOI8-U ==');
+  WriteLn('== Зріз внутрішнього тексту KOI8-U ==');
 
-  { �Ҧ� �� ����Ħ� ������� � �� ���������դ ����. ����� ��������
-    00..FF ��� �������� ������ ������ � ��Φ�� ��������� ����æ��. }
+  { Зріз не володіє буфером і не перекодовує його. Кожне значення
+    00..FF має лишитися точним байтом і однією текстовою позицією. }
   for i := 0 to 255 do
     Buffer[i] := i;
   InitOk := Koi8UTextInit(TextValue, @Buffer[0], 256, 512);
-  Check(#$A6#$CE#$A6#$C3#$A6#$C1#$CC#$A6#$DA#$C1#$C3#$A6#$D1' '#$DA#$D2#$A6#$DA#$D5' '#$CE#$C1#$C4' '#$C7#$CF#$D4#$CF#$D7#$C9#$CD' KOI8-U '#$C2#$D5#$C6#$C5#$D2#$CF#$CD, InitOk);
-  Check(#$C4#$CF#$D7#$D6#$C9#$CE#$C1' '#$DA#$D2#$A6#$DA#$D5' '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' '#$CB#$A6#$CC#$D8#$CB#$CF#$D3#$D4#$A6' '#$C2#$C1#$CA#$D4#$A6#$D7,
+  Check('ініціалізація зрізу над готовим KOI8-U буфером', InitOk);
+  Check('довжина зрізу дорівнює кількості байтів',
     TextValue.ByteLength = 256);
   AllBytesOk := InitOk;
   if InitOk then
@@ -166,53 +166,53 @@ begin
       if (not Koi8UTextByteAt(TextValue, i, ByteValue)) or
          (ByteValue <> i) or (TextValue.Data[i] <> i) then
         AllBytesOk := False;
-  Check(#$D5#$D3#$A6' '#$C2#$C1#$CA#$D4#$C9' 00..FF '#$DE#$C9#$D4#$C1#$C0#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$DA#$CD#$A6#$CE, AllBytesOk);
+  Check('усі байти 00..FF читаються без змін', AllBytesOk);
 
   ByteValue := $FF;
-  Check(#$DE#$C9#$D4#$C1#$CE#$CE#$D1' '#$DA#$C1' '#$CB#$A6#$CE#$C3#$C5#$CD' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1' '#$CA' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$CE#$D5#$CC#$D8,
+  Check('читання за кінцем відхиляється й повертає нуль',
     (not Koi8UTextByteAt(TextValue, 256, ByteValue)) and
     (ByteValue = 0));
-  Check(#$CE#$C5#$C7#$C1#$D4#$C9#$D7#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  Check('негативний індекс відхиляється',
     not Koi8UTextByteAt(TextValue, -1, ByteValue));
 
-  { ��������Φ �����, NUL �� append. }
+  { Контрольні байти, NUL та append. }
   Buffer[0] := $00;
   Buffer[1] := $A4;
   Buffer[2] := $B4;
-  Check(#$D0#$C5#$D2#$C5#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$C4#$CF#$D7#$D6#$C9#$CE#$C9' '#$CC#$C9#$DB#$C1#$A4' NUL/A4/B4',
+  Check('перевстановлення довжини лишає NUL/A4/B4',
     Koi8UTextInit(TextValue, @Buffer[0], 3, 5));
-  Check(#$C4#$CF#$C4#$C1#$D7#$C1#$CE#$CE#$D1' $FF '#$CD#$C1#$A4' '#$D5#$D3#$D0#$A6#$C8,
+  Check('додавання $FF має успіх',
     Koi8UTextAppendByte(TextValue, $FF));
   SuffixBuffer[0] := $A6;
-  Check(#$A6#$CE#$A6#$C3#$A6#$C1#$CC#$A6#$DA#$C1#$C3#$A6#$D1' '#$D3#$D5#$C6#$A6#$CB#$D3#$C1, Koi8UTextInit(Suffix, @SuffixBuffer[0], 1, 1));
-  Check(#$C4#$CF#$C4#$C1#$D7#$C1#$CE#$CE#$D1' '#$D3#$D5#$C6#$A6#$CB#$D3#$C1' '#$CD#$C1#$A4' '#$D5#$D3#$D0#$A6#$C8, Koi8UTextAppend(TextValue, Suffix));
+  Check('ініціалізація суфікса', Koi8UTextInit(Suffix, @SuffixBuffer[0], 1, 1));
+  Check('додавання суфікса має успіх', Koi8UTextAppend(TextValue, Suffix));
 
   ExpectedBuffer[0] := $00;
   ExpectedBuffer[1] := $A4;
   ExpectedBuffer[2] := $B4;
   ExpectedBuffer[3] := $FF;
   ExpectedBuffer[4] := $A6;
-  Check(#$CF#$DE#$A6#$CB#$D5#$D7#$C1#$CE#$C9#$CA' '#$DA#$D2#$A6#$DA' '#$A6#$CE#$A6#$C3#$A6#$C1#$CC#$A6#$DA#$CF#$D7#$C1#$CE#$CF,
+  Check('очікуваний зріз ініціалізовано',
     Koi8UTextInit(ExpectedText, @ExpectedBuffer[0], 5, 5));
-  Check('append '#$DA#$C2#$C5#$D2#$A6#$C7' '#$D4#$CF#$DE#$CE#$A6' '#$C2#$C1#$CA#$D4#$C9' '#$D4#$C1' '#$A7#$C8#$CE#$A6#$CA' '#$D0#$CF#$D2#$D1#$C4#$CF#$CB,
+  Check('append зберіг точні байти та їхній порядок',
     Koi8UTextEqual(TextValue, ExpectedText));
 
-  { ������������ ��� ���� ���������: �Φ �������, �Φ ����� �� �ͦ�������. }
-  Check(#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1' append '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  { Переповнення має бути атомарним: ані довжина, ані байти не змінюються. }
+  Check('переповнення append відхиляється',
     not Koi8UTextAppendByte(TextValue, $55));
-  Check(#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CD#$CF#$D7#$C9' '#$C2#$D5#$C6#$C5#$D2' '#$A6' '#$C4#$CF#$D7#$D6#$C9#$CE#$C1' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C9#$CC#$C9#$D3#$D1,
+  Check('після відмови буфер і довжина не змінилися',
     Koi8UTextEqual(TextValue, ExpectedText) and (TextValue.ByteLength = 5));
-  Check(#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$C2#$D5#$C6#$C5#$D2' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1,
+  Check('некоректний буфер відхиляється',
     not Koi8UTextInit(Suffix, nil, 1, 1));
   Koi8UTextClear(TextValue);
-  Check(#$CF#$DE#$C9#$DD#$C5#$CE#$CE#$D1' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' '#$C2#$D5#$C6#$C5#$D2' '#$A6' '#$D3#$CB#$C9#$C4#$C1#$A4' '#$C4#$CF#$D7#$D6#$C9#$CE#$D5,
+  Check('очищення зберігає буфер і скидає довжину',
     (TextValue.Data = @Buffer[0]) and (TextValue.ByteLength = 0));
   WriteLn;
-  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

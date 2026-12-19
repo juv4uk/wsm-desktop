@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Сп╕льна диспетчеризац╕я д╕й до виконавц╕в ╖хн╕х джерел.
+  п║п©я√п╩я▄п╫п╟ п╢п╦я│п©п╣я┌я┤п╣я─п╦п╥п╟я├я√я▐ п╢я√п╧ п╢п╬ п╡п╦п╨п╬п╫п╟п╡я├я√п╡ я≈я┘п╫я√я┘ п╢п╤п╣я─п╣п╩.
 
-  Ре╓стр д╕й залиша╓ться ╓диним джерелом опису, стану, контекст╕в ╕ клав╕ш.
-  Цей модуль збер╕га╓ лише зв'язок "джерело -> виконавець"; в╕н не коп╕ю╓
-  д╕╖ й не залежить в╕д в╕конного менеджера, граф╕ки, ОС чи SysUtils.
+  п═п╣я■я│я┌я─ п╢я√п╧ п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ я■п╢п╦п╫п╦п╪ п╢п╤п╣я─п╣п╩п╬п╪ п╬п©п╦я│я┐, я│я┌п╟п╫я┐, п╨п╬п╫я┌п╣п╨я│я┌я√п╡ я√ п╨п╩п╟п╡я√я┬.
+  п╕п╣п╧ п╪п╬п╢я┐п╩я▄ п╥п╠п╣я─я√пЁп╟я■ п╩п╦я┬п╣ п╥п╡'я▐п╥п╬п╨ б╚п╢п╤п╣я─п╣п╩п╬ -> п╡п╦п╨п╬п╫п╟п╡п╣я├я▄б╩; п╡я√п╫ п╫п╣ п╨п╬п©я√я▌я■
+  п╢я√я≈ п╧ п╫п╣ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ п╡я√п╨п╬п╫п╫п╬пЁп╬ п╪п╣п╫п╣п╢п╤п╣я─п╟, пЁя─п╟я└я√п╨п╦, п·п║ я┤п╦ SysUtils.
 
-  Джерело ма╓ той самий обл╕ковий сенс, що й у vy_actions: воно не ╓
-  криптограф╕чним посв╕дченням коду, який виклика╓ диспетчер.
+  п■п╤п╣я─п╣п╩п╬ п╪п╟я■ я┌п╬п╧ я│п╟п╪п╦п╧ п╬п╠п╩я√п╨п╬п╡п╦п╧ я│п╣п╫я│, я┴п╬ п╧ я┐ vy_actions: п╡п╬п╫п╬ п╫п╣ я■
+  п╨я─п╦п©я┌п╬пЁя─п╟я└я√я┤п╫п╦п╪ п©п╬я│п╡я√п╢я┤п╣п╫п╫я▐п╪ п╨п╬п╢я┐, я▐п╨п╦п╧ п╡п╦п╨п╩п╦п╨п╟я■ п╢п╦я│п©п╣я┌я┤п╣я─.
 }
 unit vy_action_dispatch;
 
@@ -46,7 +46,7 @@ type
 
 procedure ActionExecutorRegistryInit(var Registry: TActionExecutorRegistry);
 
-{ Одне джерело ре╓стру╓ один виконавець для вс╕х сво╖х д╕й. }
+{ п·п╢п╫п╣ п╢п╤п╣я─п╣п╩п╬ я─п╣я■я│я┌я─я┐я■ п╬п╢п╦п╫ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п╢п╩я▐ п╡я│я√я┘ я│п╡п╬я≈я┘ п╢я√п╧. }
 function ActionExecutorRegister(
   var Registry: TActionExecutorRegistry;
   const Source: TActionSource;
@@ -55,9 +55,9 @@ function ActionExecutorRegister(
   out Error: TActionError
 ): Boolean;
 
-{ Атомарно ре╓стру╓ наб╕р д╕й ╕ одного виконавця джерела.
-  При будь-як╕й помилц╕ обидва початков╕ ре╓стри лишаються незм╕нними. }
-{ Перев╕ря╓, чи п╕д'╓днано виконавця конкретного джерела. }
+{ п░я┌п╬п╪п╟я─п╫п╬ я─п╣я■я│я┌я─я┐я■ п╫п╟п╠я√я─ п╢я√п╧ я√ п╬п╢п╫п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡я├я▐ п╢п╤п╣я─п╣п╩п╟.
+  п÷я─п╦ п╠я┐п╢я▄-я▐п╨я√п╧ п©п╬п╪п╦п╩я├я√ п╬п╠п╦п╢п╡п╟ п©п╬я┤п╟я┌п╨п╬п╡я√ я─п╣я■я│я┌я─п╦ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╫п╣п╥п╪я√п╫п╫п╦п╪п╦. }
+{ п÷п╣я─п╣п╡я√я─я▐я■, я┤п╦ п©я√п╢'я■п╢п╫п╟п╫п╬ п╡п╦п╨п╬п╫п╟п╡я├я▐ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟. }
 function ActionExecutorHasSource(
   const Registry: TActionExecutorRegistry;
   const Source: TActionSource
@@ -73,7 +73,7 @@ function ActionSourceConnect(
   out Error: TActionError
 ): Boolean;
 
-{ В╕д'╓днання джерела прибира╓ його виконавець. }
+{ п▓я√п╢'я■п╢п╫п╟п╫п╫я▐ п╢п╤п╣я─п╣п╩п╟ п©я─п╦п╠п╦я─п╟я■ п╧п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄. }
 function ActionExecutorUnregister(
   var Registry: TActionExecutorRegistry;
   const Source: TActionSource;
@@ -81,7 +81,7 @@ function ActionExecutorUnregister(
   out Error: TActionError
 ): Boolean;
 
-{ ╢дина операц╕я в╕д'╓днання прибира╓ ╕ д╕╖ джерела, ╕ його виконавця. }
+{ п└п╢п╦п╫п╟ п╬п©п╣я─п╟я├я√я▐ п╡я√п╢'я■п╢п╫п╟п╫п╫я▐ п©я─п╦п╠п╦я─п╟я■ я√ п╢я√я≈ п╢п╤п╣я─п╣п╩п╟, я√ п╧п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡я├я▐. }
 function ActionSourceDisconnect(
   var Actions: TActionRegistry;
   var Executors: TActionExecutorRegistry;
@@ -91,8 +91,8 @@ function ActionSourceDisconnect(
   out Error: TActionError
 ): Boolean;
 
-{ ╢диний шлях доставки команди: перев╕рка джерела, контексту й доступност╕,
-  п╕сля чого виклика╓ться виконавець, заре╓стрований саме цим джерелом. }
+{ п└п╢п╦п╫п╦п╧ я┬п╩я▐я┘ п╢п╬я│я┌п╟п╡п╨п╦ п╨п╬п╪п╟п╫п╢п╦: п©п╣я─п╣п╡я√я─п╨п╟ п╢п╤п╣я─п╣п╩п╟, п╨п╬п╫я┌п╣п╨я│я┌я┐ п╧ п╢п╬я│я┌я┐п©п╫п╬я│я┌я√,
+  п©я√я│п╩я▐ я┤п╬пЁп╬ п╡п╦п╨п╩п╦п╨п╟я■я┌я▄я│я▐ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄, п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╦п╧ я│п╟п╪п╣ я├п╦п╪ п╢п╤п╣я─п╣п╩п╬п╪. }
 function ActionDispatch(
   const Actions: TActionRegistry;
   const Executors: TActionExecutorRegistry;
@@ -135,31 +135,31 @@ begin
   Error := '';
   if (Registry.Count < 0) or (Registry.Count > ActionMax) then
   begin
-    Error := #$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$C9#$CA' '#$CC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$A6#$D7;
+    Error := 'п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ п╩я√я┤п╦п╩я▄п╫п╦п╨ п╡п╦п╨п╬п╫п╟п╡я├я√п╡';
     Exit(False);
   end;
   for I := 0 to Registry.Count - 1 do
   begin
     if not ActionSourceValid(Registry.Items[I].Source) then
     begin
-      Error := #$D2#$C5#$A4#$D3#$D4#$D2' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1;
+      Error := 'я─п╣я■я│я┌я─ п╪я√я│я┌п╦я┌я▄ п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╡п╦п╨п╬п╫п╟п╡я├я▐';
       Exit(False);
     end;
     if Registry.Items[I].OwnerContext < 0 then
     begin
-      Error := #$D2#$C5#$A4#$D3#$D4#$D2' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CA' '#$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1;
+      Error := 'я─п╣я■я│я┌я─ п╪я√я│я┌п╦я┌я▄ п╡я√п╢''я■п╪п╫п╦п╧ п╨п╬п╫я┌п╣п╨я│я┌ п╡п╩п╟я│п╫п╦п╨п╟';
       Exit(False);
     end;
     if not Assigned(Registry.Items[I].Execute) then
     begin
-      Error := #$D2#$C5#$A4#$D3#$D4#$D2' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$C7#$CF' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1;
+      Error := 'я─п╣я■я│я┌я─ п╪я√я│я┌п╦я┌я▄ п©п╬я─п╬п╤п╫я▄п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡я├я▐';
       Exit(False);
     end;
     for J := 0 to I - 1 do
       if ActionSourceEqual(Registry.Items[J].Source,
         Registry.Items[I].Source) then
       begin
-        Error := #$D2#$C5#$A4#$D3#$D4#$D2' '#$CD#$A6#$D3#$D4#$C9#$D4#$D8' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1;
+        Error := 'я─п╣я■я│я┌я─ п╪я√я│я┌п╦я┌я▄ п©п╬п╡я┌п╬я─п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╡п╦п╨п╬п╫п╟п╡я├я▐';
         Exit(False);
       end;
   end;
@@ -177,29 +177,29 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1;
+    Error := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╡п╦п╨п╬п╫п╟п╡я├я▐';
     Exit(False);
   end;
   if OwnerContext < 0 then
   begin
-    Error := #$CB#$CF#$CE#$D4#$C5#$CB#$D3#$D4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$C2#$D5#$D4#$C9' '#$D7#$A6#$C4''''#$A4#$CD#$CE#$C9#$CD;
+    Error := 'п╨п╬п╫я┌п╣п╨я│я┌ п╡п╩п╟я│п╫п╦п╨п╟ п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ п╡я√п╢''я■п╪п╫п╦п╪';
     Exit(False);
   end;
   if not Assigned(Execute) then
   begin
-    Error := #$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$C0' '#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$C1' '#$D0#$D2#$CF#$C3#$C5#$C4#$D5#$D2#$C1;
+    Error := 'п╡п╦п╨п╬п╫п╟п╡я├я▌ п©п╬я┌я─я√п╠п╫п╟ п©я─п╬я├п╣п╢я┐я─п╟';
     Exit(False);
   end;
   if not ActionExecutorRegistryValidate(Registry, Error) then
     Exit(False);
   if ActionExecutorFind(Registry, Source) >= 0 then
   begin
-    Error := #$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$D7#$D6#$C5' '#$CD#$C1#$A4' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1;
+    Error := 'п╢п╤п╣я─п╣п╩п╬ п╡п╤п╣ п╪п╟я■ п╡п╦п╨п╬п╫п╟п╡я├я▐';
     Exit(False);
   end;
   if Registry.Count >= ActionMax then
   begin
-    Error := #$D2#$C5#$A4#$D3#$D4#$D2' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$A6#$D7' '#$DA#$C1#$D0#$CF#$D7#$CE#$C5#$CE#$C9#$CA;
+    Error := 'я─п╣я■я│я┌я─ п╡п╦п╨п╬п╫п╟п╡я├я√п╡ п╥п╟п©п╬п╡п╫п╣п╫п╦п╧';
     Exit(False);
   end;
   Result := True;
@@ -251,29 +251,29 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$CC#$D1' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1;
+    Error := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╢п╩я▐ п©я√п╢''я■п╢п╫п╟п╫п╫я▐';
     Exit(False);
   end;
   if Length(Specs) = 0 then
   begin
-    Error := #$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CD#$C1#$A4' '#$CF#$C7#$CF#$CC#$CF#$D3#$C9#$D4#$C9' '#$C8#$CF#$DE#$C1' '#$C2' '#$CF#$C4#$CE#$D5' '#$C4#$A6#$C0;
+    Error := 'п╢п╤п╣я─п╣п╩п╬ п╪п╟я■ п╬пЁп╬п╩п╬я│п╦я┌п╦ я┘п╬я┤п╟ п╠ п╬п╢п╫я┐ п╢я√я▌';
     Exit(False);
   end;
   if (Actions.Count < 0) or (Actions.Count > ActionMax) or
      (Executors.Count < 0) or (Executors.Count > ActionMax) then
   begin
-    Error := #$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$D0#$A6#$C4' '#$DE#$C1#$D3' '#$D0#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1;
+    Error := 'п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ я─п╣я■я│я┌я─ п©я√п╢ я┤п╟я│ п©я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢п╤п╣я─п╣п╩п╟';
     Exit(False);
   end;
   if Length(Specs) > ActionMax - Actions.Count then
   begin
-    Error := #$C4#$CC#$D1' '#$CE#$C1#$C2#$CF#$D2#$D5' '#$C4#$A6#$CA' '#$C2#$D2#$C1#$CB#$D5#$A4' '#$CD#$A6#$D3#$C3#$D1' '#$D7' '#$D2#$C5#$A4#$D3#$D4#$D2#$A6;
+    Error := 'п╢п╩я▐ п╫п╟п╠п╬я─я┐ п╢я√п╧ п╠я─п╟п╨я┐я■ п╪я√я│я├я▐ п╡ я─п╣я■я│я┌я─я√';
     Exit(False);
   end;
   if not ActionExecutorValidate(Executors, Source, OwnerContext, Execute, Error) then
     Exit(False);
 
-  { Спочатку перев╕ря╓мо весь наб╕р без зм╕ни жодного ре╓стру. }
+  { п║п©п╬я┤п╟я┌п╨я┐ п©п╣я─п╣п╡я√я─я▐я■п╪п╬ п╡п╣я│я▄ п╫п╟п╠я√я─ п╠п╣п╥ п╥п╪я√п╫п╦ п╤п╬п╢п╫п╬пЁп╬ я─п╣я■я│я┌я─я┐. }
   for I := 0 to High(Specs) do
   begin
     Candidate := Specs[I];
@@ -282,14 +282,14 @@ begin
       Exit(False);
     if ActionRegistryFindIdFromSource(Actions, Source, Candidate.Identifier) >= 0 then
     begin
-      Error := #$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C9#$CA' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$C4#$A6#$A7': ' + Candidate.Identifier;
+      Error := 'п©п╬п╡я┌п╬я─п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╢я√я≈: ' + Candidate.Identifier;
       Exit(False);
     end;
     if Candidate.Shortcut.Present and
        (ActionRegistryFindShortcut(Actions, Candidate.Shortcut.Key,
          Candidate.Shortcut.Modifiers) >= 0) then
     begin
-      Error := #$CB#$CC#$C1#$D7#$A6#$DB#$C1' '#$D7#$D6#$C5' '#$CE#$C1#$CC#$C5#$D6#$C9#$D4#$D8' '#$A6#$CE#$DB#$A6#$CA' '#$C4#$A6#$A7': ' + Candidate.Identifier;
+      Error := 'п╨п╩п╟п╡я√я┬п╟ п╡п╤п╣ п╫п╟п╩п╣п╤п╦я┌я▄ я√п╫я┬я√п╧ п╢я√я≈: ' + Candidate.Identifier;
       Exit(False);
     end;
 
@@ -297,21 +297,21 @@ begin
     begin
       if Specs[J].Identifier = Candidate.Identifier then
       begin
-        Error := #$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C9#$CA' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$D5' '#$CE#$C1#$C2#$CF#$D2#$A6': ' + Candidate.Identifier;
+        Error := 'п©п╬п╡я┌п╬я─п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ я┐ п╫п╟п╠п╬я─я√: ' + Candidate.Identifier;
         Exit(False);
       end;
       if Candidate.Shortcut.Present and Specs[J].Shortcut.Present and
          (Candidate.Shortcut.Key = Specs[J].Shortcut.Key) and
          (Candidate.Shortcut.Modifiers = Specs[J].Shortcut.Modifiers) then
       begin
-        Error := #$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$CB#$CC#$C1#$D7#$A6#$DB#$CE#$C5' '#$D3#$D0#$CF#$CC#$D5#$DE#$C5#$CE#$CE#$D1' '#$D7' '#$CE#$C1#$C2#$CF#$D2#$A6': ' + Candidate.Identifier;
+        Error := 'п©п╬п╡я┌п╬я─п╫п╣ п╨п╩п╟п╡я√я┬п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╡ п╫п╟п╠п╬я─я√: ' + Candidate.Identifier;
         Exit(False);
       end;
     end;
   end;
 
-  { П╕сля повно╖ перев╕рки записи додаються без виклик╕в коду джерела
-    й без вид╕лення великих тимчасових коп╕й ре╓стр╕в у стеку. }
+  { п÷я√я│п╩я▐ п©п╬п╡п╫п╬я≈ п©п╣я─п╣п╡я√я─п╨п╦ п╥п╟п©п╦я│п╦ п╢п╬п╢п╟я▌я┌я▄я│я▐ п╠п╣п╥ п╡п╦п╨п╩п╦п╨я√п╡ п╨п╬п╢я┐ п╢п╤п╣я─п╣п╩п╟
+    п╧ п╠п╣п╥ п╡п╦п╢я√п╩п╣п╫п╫я▐ п╡п╣п╩п╦п╨п╦я┘ я┌п╦п╪я┤п╟я│п╬п╡п╦я┘ п╨п╬п©я√п╧ я─п╣я■я│я┌я─я√п╡ я┐ я│я┌п╣п╨я┐. }
   for I := 0 to High(Specs) do
   begin
     Candidate := Specs[I];
@@ -339,7 +339,7 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$D7#$C9#$CB#$CF#$CE#$C1#$D7#$C3#$D1;
+    Error := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╡п╦п╨п╬п╫п╟п╡я├я▐';
     Exit(False);
   end;
   if not ActionExecutorRegistryValidate(Registry, Error) then
@@ -378,19 +378,19 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := #$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C5' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$CC#$D1' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1;
+    Error := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╢п╩я▐ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐';
     Exit(False);
   end;
   if (Actions.Count < 0) or (Actions.Count > ActionMax) then
   begin
-    Error := #$D0#$CF#$DB#$CB#$CF#$C4#$D6#$C5#$CE#$C9#$CA' '#$D2#$C5#$A4#$D3#$D4#$D2' '#$D0#$A6#$C4' '#$DE#$C1#$D3' '#$D7#$A6#$C4''''#$A4#$C4#$CE#$C1#$CE#$CE#$D1' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1;
+    Error := 'п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ я─п╣я■я│я┌я─ п©я√п╢ я┤п╟я│ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢п╤п╣я─п╣п╩п╟';
     Exit(False);
   end;
   if not ActionExecutorRegistryValidate(Executors, Error) then
     Exit(False);
 
-  { П╕сля попередньо╖ перев╕рки обидв╕ операц╕╖ не можуть в╕дмовити:
-    модуль не виклика╓ стороннього коду м╕ж двома зм╕нами ре╓стр╕в. }
+  { п÷я√я│п╩я▐ п©п╬п©п╣я─п╣п╢п╫я▄п╬я≈ п©п╣я─п╣п╡я√я─п╨п╦ п╬п╠п╦п╢п╡я√ п╬п©п╣я─п╟я├я√я≈ п╫п╣ п╪п╬п╤я┐я┌я▄ п╡я√п╢п╪п╬п╡п╦я┌п╦:
+    п╪п╬п╢я┐п╩я▄ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ я│я┌п╬я─п╬п╫п╫я▄п╬пЁп╬ п╨п╬п╢я┐ п╪я√п╤ п╢п╡п╬п╪п╟ п╥п╪я√п╫п╟п╪п╦ я─п╣я■я│я┌я─я√п╡. }
   if not ActionRegistryRemoveSource(Actions, Source, ActionsRemoved, Error) then
     Exit(False);
   if not ActionExecutorUnregister(Executors, Source, ExecutorRemoved, Error) then
@@ -424,9 +424,9 @@ begin
     Exit;
   end;
 
-  { ╤дентиф╕катор може повторюватися в р╕зних типах джерел.
-    Спершу шука╓мо пару "власник + ID", а лише пот╕м пов╕домля╓мо,
-    що такий текстовий ID належить ╕ншому джерелу. }
+  { п├п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╪п╬п╤п╣ п©п╬п╡я┌п╬я─я▌п╡п╟я┌п╦я│я▐ п╡ я─я√п╥п╫п╦я┘ я┌п╦п©п╟я┘ п╢п╤п╣я─п╣п╩.
+    п║п©п╣я─я┬я┐ я┬я┐п╨п╟я■п╪п╬ п©п╟я─я┐ б╚п╡п╩п╟я│п╫п╦п╨ + IDб╩, п╟ п╩п╦я┬п╣ п©п╬я┌я√п╪ п©п╬п╡я√п╢п╬п╪п╩я▐я■п╪п╬,
+    я┴п╬ я┌п╟п╨п╦п╧ я┌п╣п╨я│я┌п╬п╡п╦п╧ ID п╫п╟п╩п╣п╤п╦я┌я▄ я√п╫я┬п╬п╪я┐ п╢п╤п╣я─п╣п╩я┐. }
   ActionIndex := -1;
   AnyIndex := -1;
   for I := 0 to Actions.Count - 1 do

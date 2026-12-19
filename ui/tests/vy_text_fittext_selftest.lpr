@@ -1,22 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ �������� FitText - ��Ҧ����� ����� Ц� ������ � Ц������.
+{ Самотест FitText — обрізання рядка під ширину в пікселях.
 
-  FitText Ҧ�� �����, ���� צ� �� �ͦ�������, � �����դ "...". �������, �� ���
-  צ���צ��� ��� ����: �� ���� ������ �������� �� ���� UTF-8 �������.
+  FitText ріже рядок, коли він не вміщається, і дописує «...». Питання, на яке
+  відповідає цей тест: чи межа завжди припадає на межу UTF-8 символа.
 
-  ���� ������� ����צ��� ��� �������� �����:
+  Двох слабких перевірок тут навмисно немає:
 
-  * "�����Φ� ���� �� � ������������" Φ���� �� �����, �� FitText �����դ
-    "...", ��� �����Φ� ���� ���������� - ������. ���� (��������� ��� "...")
-    ����צ�Ѥ���� ������.
-  * "���¦� NextCodePoint �������� �� ˦���" ��� �� ������ ������: �¦�����
-    ���̦���Φ��� ��� U+FFFD � ������ ����æ� �� ˦���� �����. ���� Ԧ��
-    ����צ�Ѥ���� ������� �������� UTF-8 �� ��������� ������.
+  * «останній байт не є продовженням» нічого не варта, бо FitText дописує
+    «...», тож останній байт результату — крапка. Тіло (результат без «...»)
+    перевіряється окремо.
+  * «розбір NextCodePoint доходить до кінця» теж не ловить обриву: обірвана
+    послідовність дає U+FFFD і зсуває позицію за кінець рядка. Тому тіло
+    перевіряється строгим розбором UTF-8 за стартовим байтом.
 
-  ����צ ����˦ ����צ��� ���������� ������� ���̦��æ� FitText, �� Ҧ��
-  �������� ���Ц�. ������� ���¦� �� ������.
+  Обидві слабкі перевірки пропускали байтову реалізацію FitText, що ріже
+  кирилицю навпіл. Строгий розбір її ловить.
 
-  ������: vy_text_fittext_selftest --selftest }
+  Запуск: vy_text_fittext_selftest --selftest }
 
 program vy_text_fittext_selftest;
 
@@ -41,7 +41,7 @@ begin
   end;
 end;
 
-{ ���� ����������: FitText ��� ˦����ϧ ���������. }
+{ Тіло результату: FitText без кінцевої трикрапки. }
 function CutBody(const Fitted: string): string;
 begin
   Result := Fitted;
@@ -54,7 +54,7 @@ begin
   Result := (Length(S) >= 3) and (Copy(S, Length(S) - 2, 3) = '...');
 end;
 
-{ �����Φ� ���� �� � ������������ UTF-8 ��� ������. }
+{ Останній байт не є продовженням UTF-8 без старту. }
 function ValidEnd(const S: string): Boolean;
 var
   N, i: LongInt;
@@ -71,11 +71,11 @@ begin
   Result := i > 0;
 end;
 
-{ ������ ����צ���: ����� � æ��� ���̦���Φ��� UTF-8 �����̦�.
+{ Строга перевірка: рядок є цілою послідовністю UTF-8 символів.
 
-  ��������� ���� ����� �������, � Ҧ��� �Ԧ���� ���Ԧ�-���������� ������ ��
-  ��� ���. �¦������ �צ�� - �� �� ����� �����������, �� �� ��������� ����
-  ��� ��ϧ� ���������� - ��� False. ���� ����� �� ������ �Φ ValidEnd, �Φ
+  Стартовий байт задає довжину, і рівно стільки байтів-продовжень мусить за
+  ним іти. Обірваний хвіст — чи то зайве продовження, чи то стартовий байт
+  без своїх продовжень — дає False. Саме цього не ловить ані ValidEnd, ані
   NextCodePoint. }
 function StrictUtf8(const S: string): Boolean;
 var
@@ -96,9 +96,9 @@ begin
     else if (B >= $F0) and (B <= $F4) then
       Need := 3
     else
-      Exit;   { ����������� ��� ������ ��� ������������ ��������� ���� }
+      Exit;   { продовження без старту або недозволений стартовий байт }
     if i + Need > Length(S) then
-      Exit;   { �¦������ �צ��: ��������� ���� ��� ���������� }
+      Exit;   { обірваний хвіст: стартовий байт без продовжень }
     for k := 1 to Need do
       if (Ord(S[i + k]) and $C0) <> $80 then
         Exit;
@@ -107,7 +107,7 @@ begin
   Result := True;
 end;
 
-{ ���˦��� �����̦� � ����� (��� ����צ���, �� Ԧ�� �� ������� � �� �����). }
+{ Кількість символів у рядку (для перевірки, що тіло не втрачає й не додає). }
 function CodePointCount(const S: string): LongInt;
 var
   Pos: LongInt;
@@ -121,14 +121,14 @@ begin
   end;
 end;
 
-{ ������ ���Ǧ� ������ ����� �� �Ӧ� ������� צ� 0 �� TextWidth(S) + 4.
+{ Повний прогін одного рядка по всіх ширинах від 0 до TextWidth(S) + 4.
 
-  ��� ����ϧ ������ ����צ�Ѥ��:
-    * Ԧ�� - �������� ���Ʀ�� ���Ǧ���� (FitText �� �����դ �����̦�);
-    * Ԧ�� - æ�� ���̦���Φ��� UTF-8 (������� �¦������� �������);
-    * Ԧ�� ˦�������� �� ������� �������;
-    * ��������� �� ������ �� ����;
-    * ��������� - ���Ǧ���, �����Φ� ����� ��� ˦�������� "...". }
+  Для кожної ширини перевіряємо:
+    * тіло — байтовий префікс оригіналу (FitText не вигадує символів);
+    * тіло — ціла послідовність UTF-8 (жодного обірваного символа);
+    * тіло кінчається не посеред символа;
+    * результат не ширший за межу;
+    * результат — оригінал, порожній рядок або кінчається «...». }
 procedure SweepWidths(const What, S: string);
 var
   W, Limit, BadEnd, BadStrict, BadPrefix, BadWidth, BadMark: LongInt;
@@ -143,48 +143,48 @@ begin
     if not ValidEnd(Body) then
     begin
       if BadEnd = 0 then
-        WriteLn('    '#$D0#$C5#$D2#$DB#$C9#$CA' '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C9#$CA' '#$CB#$A6#$CE#$C5#$C3#$D8': '#$DB#$C9#$D2#$C9#$CE#$C1' ', W);
+        WriteLn('    перший обірваний кінець: ширина ', W);
       Inc(BadEnd);
     end;
     if not StrictUtf8(Body) then
     begin
       if BadStrict = 0 then
-        WriteLn('    '#$D0#$C5#$D2#$DB#$C5' '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$C5' '#$D4#$A6#$CC#$CF': '#$DB#$C9#$D2#$C9#$CE#$C1' ', W, ', '#$D4#$A6#$CC#$CF' '#$22, Body,
-          #$22', ', Length(Body), ' '#$C2#$C1#$CA#$D4#$A6#$D7);
+        WriteLn('    перше обірване тіло: ширина ', W, ', тіло «', Body,
+          '», ', Length(Body), ' байтів');
       Inc(BadStrict);
     end;
     if Copy(S, 1, Length(Body)) <> Body then
     begin
       if BadPrefix = 0 then
-        WriteLn('    '#$D0#$C5#$D2#$DB#$C9#$CA' '#$CE#$C5'-'#$D0#$D2#$C5#$C6#$A6#$CB#$D3': '#$DB#$C9#$D2#$C9#$CE#$C1' ', W);
+        WriteLn('    перший не-префікс: ширина ', W);
       Inc(BadPrefix);
     end;
     if TextWidth(Fitted) > W then
     begin
       if BadWidth = 0 then
-        WriteLn('    '#$D0#$C5#$D2#$DB#$C5' '#$D0#$C5#$D2#$C5#$D0#$CF#$D7#$CE#$C5#$CE#$CE#$D1': '#$DB#$C9#$D2#$C9#$CE#$C1' ', W, ', '#$D4#$C5#$CB#$D3#$D4' ',
+        WriteLn('    перше переповнення: ширина ', W, ', текст ',
           TextWidth(Fitted));
       Inc(BadWidth);
     end;
-    { �����Φ� ��������� - ��������: ���� ͦ��� ����� ��צ�� �� "...",
-      FitText �������� '' (Ǧ��� "if (Cut = '') and (DotsW > MaxW)"). }
+    { Порожній результат — законний: коли місця немає навіть на «...»,
+      FitText повертає '' (гілка «if (Cut = '') and (DotsW > MaxW)»). }
     if (Fitted <> S) and (Fitted <> '') and (not EndsWithDots(Fitted)) then
     begin
       if BadMark = 0 then
-        WriteLn('    '#$D0#$C5#$D2#$DB#$C5' '#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CE#$D1' '#$C2#$C5#$DA' '#$D4#$D2#$C9#$CB#$D2#$C1#$D0#$CB#$C9': '#$DB#$C9#$D2#$C9#$CE#$C1' ', W);
+        WriteLn('    перше обрізання без трикрапки: ширина ', W);
       Inc(BadMark);
     end;
   end;
-  Check(What + ': '#$D4#$A6#$CC#$CF' '#$DA#$C1#$D7#$D6#$C4#$C9' '#$C3#$A6#$CC#$C5' UTF-8', BadStrict = 0,
-    Format('%d '#$DB#$C9#$D2#$C9#$CE' '#$DA#$A6#$D0#$D3#$CF#$D7#$C1#$CE#$CF, [BadStrict]));
-  Check(What + ': '#$D4#$A6#$CC#$CF' '#$CE#$A6#$CB#$CF#$CC#$C9' '#$CE#$C5' '#$CB#$A6#$CE#$DE#$C1#$A4#$D4#$D8#$D3#$D1' '#$D0#$D2#$CF#$C4#$CF#$D7#$D6#$C5#$CE#$CE#$D1#$CD' '#$C2#$C5#$DA' '#$D3#$D4#$C1#$D2#$D4#$D5,
-    BadEnd = 0, Format('%d '#$DB#$C9#$D2#$C9#$CE, [BadEnd]));
-  Check(What + ': '#$D4#$A6#$CC#$CF' '#$DA#$C1#$D7#$D6#$C4#$C9' '#$C2#$C1#$CA#$D4#$CF#$D7#$C9#$CA' '#$D0#$D2#$C5#$C6#$A6#$CB#$D3' '#$CF#$D2#$C9#$C7#$A6#$CE#$C1#$CC#$D5, BadPrefix = 0,
-    Format('%d '#$DB#$C9#$D2#$C9#$CE, [BadPrefix]));
-  Check(What + ': '#$D2#$C5#$DA#$D5#$CC#$D8#$D4#$C1#$D4' '#$CE#$A6#$CB#$CF#$CC#$C9' '#$CE#$C5' '#$DB#$C9#$D2#$DB#$C9#$CA' '#$DA#$C1' '#$CD#$C5#$D6#$D5, BadWidth = 0,
-    Format('%d '#$DB#$C9#$D2#$C9#$CE, [BadWidth]));
-  Check(What + ': '#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CE#$D1' '#$DA#$C1#$D7#$D6#$C4#$C9' '#$D0#$CF#$DA#$CE#$C1#$DE#$C5#$CE#$C5' '#$D4#$D2#$C9#$CB#$D2#$C1#$D0#$CB#$CF#$C0' '#$C1#$C2#$CF' '#$D0#$CF#$D2#$CF#$D6#$CE#$A4,
-    BadMark = 0, Format('%d '#$DB#$C9#$D2#$C9#$CE, [BadMark]));
+  Check(What + ': тіло завжди ціле UTF-8', BadStrict = 0,
+    Format('%d ширин зіпсовано', [BadStrict]));
+  Check(What + ': тіло ніколи не кінчається продовженням без старту',
+    BadEnd = 0, Format('%d ширин', [BadEnd]));
+  Check(What + ': тіло завжди байтовий префікс оригіналу', BadPrefix = 0,
+    Format('%d ширин', [BadPrefix]));
+  Check(What + ': результат ніколи не ширший за межу', BadWidth = 0,
+    Format('%d ширин', [BadWidth]));
+  Check(What + ': обрізання завжди позначене трикрапкою або порожнє',
+    BadMark = 0, Format('%d ширин', [BadMark]));
 end;
 
 var
@@ -193,99 +193,99 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': vy_text_fittext_selftest --selftest');
+    WriteLn('Використання: vy_text_fittext_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== '#$F0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' ==');
+  WriteLn('== Порожній рядок ==');
 
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$D2#$A6#$D6#$C5#$D4#$D8#$D3#$D1, FitText('', 10) = '');
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D0#$D2#$C9' '#$CE#$D5#$CC#$D8#$CF#$D7#$A6#$CA' '#$DB#$C9#$D2#$C9#$CE#$A6, FitText('', 0) = '');
-  Check(#$DB#$C9#$D2#$C9#$CE#$C1' '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$C7#$CF' '#$D2#$D1#$C4#$CB#$C1' '#$2D' 0', TextWidth('') = 0);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$CF#$D4#$D2#$C9#$CD#$D5#$A4' '#$D4#$D2#$C9#$CB#$D2#$C1#$D0#$CB#$C9,
+  Check('порожній рядок не ріжеться', FitText('', 10) = '');
+  Check('порожній рядок при нульовій ширині', FitText('', 0) = '');
+  Check('ширина порожнього рядка — 0', TextWidth('') = 0);
+  Check('порожній рядок не отримує трикрапки',
     not EndsWithDots(FitText('', 1)));
 
-  WriteLn('== '#$F4#$C5#$CB#$D3#$D4', '#$CB#$CF#$D2#$CF#$D4#$DB#$C9#$CA' '#$DA#$C1' '#$DB#$C9#$D2#$C9#$CE#$D5' ==');
+  WriteLn('== Текст, коротший за ширину ==');
 
-  Cyr := #$F7#$C9#$DB#$CE#$D1;
-  Check(#$CB#$CF#$D2#$CF#$D4#$CB#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$DA#$CD#$A6#$CE, FitText(Cyr, 10000) = Cyr);
-  Check(#$D2#$D1#$C4#$CF#$CB' '#$D2#$A6#$D7#$CE#$CF' '#$D0#$CF' '#$CD#$C5#$D6#$A6' '#$CE#$C5' '#$D2#$A6#$D6#$C5#$D4#$D8#$D3#$D1,
+  Cyr := 'Вишня';
+  Check('короткий рядок повертається без змін', FitText(Cyr, 10000) = Cyr);
+  Check('рядок рівно по межі не ріжеться',
     FitText(Cyr, TextWidth(Cyr)) = Cyr);
-  Check(#$D2#$D1#$C4#$CF#$CB' '#$CE#$C1' '#$D0#$A6#$CB#$D3#$C5#$CC#$D8' '#$D7#$D5#$D6#$DE#$C9#$CA' '#$DA#$C1' '#$CD#$C5#$D6#$D5' '#$CE#$C5' '#$D2#$A6#$D6#$C5#$D4#$D8#$D3#$D1,
+  Check('рядок на піксель вужчий за межу не ріжеться',
     FitText(Cyr, TextWidth(Cyr) + 1) = Cyr);
-  Check(#$CB#$CF#$D2#$CF#$D4#$CB#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$CF#$D4#$D2#$C9#$CD#$D5#$A4' '#$D4#$D2#$C9#$CB#$D2#$C1#$D0#$CB#$C9,
+  Check('короткий рядок не отримує трикрапки',
     not EndsWithDots(FitText(Cyr, TextWidth(Cyr))));
 
-  WriteLn('== '#$EB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' (2 '#$C2#$C1#$CA#$D4#$C9') ==');
+  WriteLn('== Кирилиця (2 байти) ==');
 
-  Cyr := #$B7#$D6#$C1#$CB' '#$D5' '#$D4#$D5#$CD#$C1#$CE#$A6' '#$FD#$C9#$D4#$CF#$CB;
-  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' '#$DB#$C9#$D2#$DB#$C1' '#$DA#$C1' '#$CD#$C5#$D6#$D5' '#$D2#$A6#$D6#$C5#$D4#$D8#$D3#$D1,
+  Cyr := 'Їжак у тумані Щиток';
+  Check('кирилиця ширша за межу ріжеться',
     Length(FitText(Cyr, 40)) < Length(Cyr), FitText(Cyr, 40));
-  Check(#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C1' '#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' '#$CB#$A6#$CE#$DE#$C1#$A4#$D4#$D8#$D3#$D1' '#$D4#$D2#$C9#$CB#$D2#$C1#$D0#$CB#$CF#$C0,
+  Check('обрізана кирилиця кінчається трикрапкою',
     EndsWithDots(FitText(Cyr, 40)));
-  Check(#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$C1' '#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' '#$D7#$CD#$A6#$DD#$C1#$A4#$D4#$D8#$D3#$D1' '#$D7' '#$CD#$C5#$D6#$D5,
+  Check('обрізана кирилиця вміщається в межу',
     TextWidth(FitText(Cyr, 40)) <= 40);
 
-  SweepWidths(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1, Cyr);
+  SweepWidths('кирилиця', Cyr);
 
-  { ������ - �������� ��� ���¦̦�: ��Ħ ����� ������ Ҧ��� 2 �����, � �����
-    Ԧ�� ����צ�Ѥ���� �����. ���¦� � ������ ���� ڦ������ �� ����������. }
-  S := #$B7#$D6#$C1#$CB#$F5#$F4#$D5#$CD#$C1#$CE#$A6#$FD#$C9#$D4#$CF#$CB;
+  { Окремо — кирилиця без пробілів: тоді кожен символ рівно 2 байти, і форма
+    тіла перевіряється точно. Пробіл у зразку вище зіпсував би арифметику. }
+  S := 'ЇжакУТуманіЩиток';
   Body := CutBody(FitText(S, 40));
-  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$A6#$D7': '#$D4#$A6#$CC#$CF' '#$CD#$C1#$A4' '#$D0#$C1#$D2#$CE#$D5' '#$C4#$CF#$D7#$D6#$C9#$CE#$D5,
-    (Length(Body) mod 2) = 0, Format('%d '#$C2#$C1#$CA#$D4#$A6#$D7, [Length(Body)]));
-  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$A6#$D7': '#$D4#$A6#$CC#$CF' '#$2D' '#$C3#$A6#$CC#$C5' UTF-8', StrictUtf8(Body), Body);
-  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$A6#$D7': '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7' '#$D3#$D4#$A6#$CC#$D8#$CB#$C9', '#$D3#$CB#$A6#$CC#$D8#$CB#$C9' '#$C2#$C1#$CA#$D4#$A6#$D7' '#$CE#$C1#$D7#$D0#$A6#$CC,
+  Check('кирилиця без пробілів: тіло має парну довжину',
+    (Length(Body) mod 2) = 0, Format('%d байтів', [Length(Body)]));
+  Check('кирилиця без пробілів: тіло — ціле UTF-8', StrictUtf8(Body), Body);
+  Check('кирилиця без пробілів: символів стільки, скільки байтів навпіл',
     CodePointCount(Body) = Length(Body) div 2,
-    Format('%d '#$D3#$C9#$CD#$D7#$CF#$CC#$A6#$D7' '#$CE#$C1' %d '#$C2#$C1#$CA#$D4#$A6#$D7, [CodePointCount(Body), Length(Body)]));
-  SweepWidths(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$A6#$D7, S);
+    Format('%d символів на %d байтів', [CodePointCount(Body), Length(Body)]));
+  SweepWidths('кирилиця без пробілів', S);
 
-  WriteLn('== '#$FE#$CF#$D4#$C9#$D2#$C9#$C2#$C1#$CA#$D4#$CF#$D7#$A6' '#$D3#$C9#$CD#$D7#$CF#$CC#$C9' ==');
+  WriteLn('== Чотирибайтові символи ==');
 
-  { ������ڦ �������� � ���Ԧ�, ��� �� �������� צ� ��������� �������:
+  { Емукодзі збираємо з байтів, щоб не залежати від кодування джерела:
     U+1F600 = F0 9F 98 80. }
   Four := #$F0#$9F#$98#$80 + #$F0#$9F#$98#$81 + #$F0#$9F#$98#$82;
-  Check(#$DE#$CF#$D4#$C9#$D2#$C9#$C2#$C1#$CA#$D4#$CF#$D7#$A6': '#$D2#$D1#$C4#$CF#$CB' '#$C3#$A6#$CC#$C9#$CA', '#$D1#$CB#$DD#$CF' '#$D7#$CD#$A6#$DD#$C1#$A4#$D4#$D8#$D3#$D1,
+  Check('чотирибайтові: рядок цілий, якщо вміщається',
     FitText(Four, TextWidth(Four)) = Four);
-  Check(#$DE#$CF#$D4#$C9#$D2#$C9#$C2#$C1#$CA#$D4#$CF#$D7#$A6': '#$D2#$A6#$D6#$C5#$D4#$D8#$D3#$D1', '#$CB#$CF#$CC#$C9' '#$CE#$C5' '#$D7#$CD#$A6#$DD#$C1#$A4#$D4#$D8#$D3#$D1,
+  Check('чотирибайтові: ріжеться, коли не вміщається',
     FitText(Four, TextWidth(Four) - 1) <> Four);
   Body := CutBody(FitText(Four, TextWidth(Four) - 1));
-  Check(#$DE#$CF#$D4#$C9#$D2#$C9#$C2#$C1#$CA#$D4#$CF#$D7#$A6': '#$D4#$A6#$CC#$CF' '#$2D' '#$C3#$A6#$CC#$C5' UTF-8', StrictUtf8(Body));
-  Check(#$DE#$CF#$D4#$C9#$D2#$C9#$C2#$C1#$CA#$D4#$CF#$D7#$A6': '#$D4#$A6#$CC#$CF' '#$CB#$D2#$C1#$D4#$CE#$C5' 4 '#$C2#$C1#$CA#$D4#$C1#$CD, (Length(Body) mod 4) = 0,
-    Format('%d '#$C2#$C1#$CA#$D4#$A6#$D7, [Length(Body)]));
-  Check(#$DE#$CF#$D4#$C9#$D2#$C9#$C2#$C1#$CA#$D4#$CF#$D7#$A6': '#$D4#$A6#$CC#$CF' '#$CE#$C5' '#$D2#$D7#$C5' '#$D3#$C9#$CD#$D7#$CF#$CC' '#$CE#$C1#$D7#$D0#$A6#$CC, ValidEnd(Body));
-  SweepWidths(#$DE#$CF#$D4#$C9#$D2#$C9#$C2#$C1#$CA#$D4#$CF#$D7#$A6, Four);
+  Check('чотирибайтові: тіло — ціле UTF-8', StrictUtf8(Body));
+  Check('чотирибайтові: тіло кратне 4 байтам', (Length(Body) mod 4) = 0,
+    Format('%d байтів', [Length(Body)]));
+  Check('чотирибайтові: тіло не рве символ навпіл', ValidEnd(Body));
+  SweepWidths('чотирибайтові', Four);
 
-  WriteLn('== '#$ED#$A6#$DB#$C1#$CE#$C9#$CA' '#$D4#$C5#$CB#$D3#$D4' ==');
+  WriteLn('== Мішаний текст ==');
 
-  Mixed := 'a'#$F1 + #$F0#$9F#$98#$80 + #$A7'b'#$E0 + #$D0#$84;
-  Check(#$CD#$A6#$DB#$C1#$CE#$C9#$CA': '#$D3#$D4#$D2#$CF#$C7#$C9#$CA' '#$D2#$CF#$DA#$C2#$A6#$D2' '#$D7#$C9#$C8#$A6#$C4#$CE#$CF#$C7#$CF' '#$D2#$D1#$C4#$CB#$C1, StrictUtf8(Mixed));
-  SweepWidths(#$CD#$A6#$DB#$C1#$CE#$C9#$CA, Mixed);
+  Mixed := 'aЯ' + #$F0#$9F#$98#$80 + 'їbЮ' + #$D0#$84;
+  Check('мішаний: строгий розбір вихідного рядка', StrictUtf8(Mixed));
+  SweepWidths('мішаний', Mixed);
 
-  WriteLn('== '#$E4#$D5#$D6#$C5' '#$D7#$D5#$DA#$D8#$CB#$A6' '#$CD#$C5#$D6#$A6' ==');
+  WriteLn('== Дуже вузькі межі ==');
 
-  Check(#$DB#$C9#$D2#$C9#$CE#$C1' 0 '#$CE#$C1' '#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$A6' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB, FitText(#$F7#$C9#$DB#$CE#$D1, 0) = '');
-  Check(#$DB#$C9#$D2#$C9#$CE#$C1' 1 '#$CE#$C1' '#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$A6' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB, FitText(#$F7#$C9#$DB#$CE#$D1, 1) = '');
-  Check(#$DB#$C9#$D2#$C9#$CE#$C1' 3 '#$CE#$C1' '#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$A6' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB, FitText(#$F7#$C9#$DB#$CE#$D1, 3) = '');
-  Fitted := FitText(#$F7#$C9#$DB#$CE#$D1, 20);
-  Check(#$D7#$D5#$DA#$D8#$CB#$C1' '#$CD#$C5#$D6#$C1' '#$C4#$C1#$A4' '#$C1#$C2#$CF' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB', '#$C1#$C2#$CF' '#$D4#$D2#$C9#$CB#$D2#$C1#$D0#$CB#$D5,
+  Check('ширина 0 на кирилиці дає порожній рядок', FitText('Вишня', 0) = '');
+  Check('ширина 1 на кирилиці дає порожній рядок', FitText('Вишня', 1) = '');
+  Check('ширина 3 на кирилиці дає порожній рядок', FitText('Вишня', 3) = '');
+  Fitted := FitText('Вишня', 20);
+  Check('вузька межа дає або порожній рядок, або трикрапку',
     (Fitted = '') or EndsWithDots(Fitted), Fitted);
-  Check(#$D7#$D5#$DA#$D8#$CB#$C1' '#$CD#$C5#$D6#$C1' '#$CE#$C5' '#$C4#$C1#$A4' '#$CF#$C2#$A6#$D2#$D7#$C1#$CE#$CF#$C7#$CF' '#$D3#$C9#$CD#$D7#$CF#$CC#$C1,
+  Check('вузька межа не дає обірваного символа',
     StrictUtf8(CutBody(Fitted)), CutBody(Fitted));
 
-  WriteLn('== '#$B6#$CE#$D7#$C1#$D2#$A6#$C1#$CE#$D4': '#$D6#$CF#$C4#$CE#$C1' '#$DB#$C9#$D2#$C9#$CE#$C1' '#$CE#$C5' '#$D2#$D7#$C5' '#$D3#$C9#$CD#$D7#$CF#$CC' ==');
+  WriteLn('== Інваріант: жодна ширина не рве символ ==');
 
-  { ����Ҧ���� ���Ǧ� �� �Ӧ� ����� ������� �����. }
+  { Наскрізний прогін по всіх трьох родинах разом. }
   S := Cyr + Four + Mixed;
-  Check(#$DA#$D7#$C5#$C4#$C5#$CE#$C9#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$2D' '#$C3#$A6#$CC#$C5' UTF-8', StrictUtf8(S));
-  SweepWidths(#$DA#$D7#$C5#$C4#$C5#$CE#$C9#$CA, S);
+  Check('зведений рядок — ціле UTF-8', StrictUtf8(S));
+  SweepWidths('зведений', S);
 
   WriteLn;
-  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

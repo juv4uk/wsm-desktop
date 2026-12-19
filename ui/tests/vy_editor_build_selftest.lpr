@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ �������æ���� �������� FPC: ������ �� ����դ UI, ��צ� ���������, ������ ������դ����. }
+{ Інтеграційний самотест FPC: процес не блокує UI, вивід парситься, процес скасовується. }
 program vy_editor_build_selftest;
 
 {$mode objfpc}{$H+}
@@ -35,10 +35,10 @@ begin
     F.Free;
   end;
   if fpChmod(PChar(Path), &755) <> 0 then
-    raise Exception.Create(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$DA#$D2#$CF#$C2#$C9#$D4#$C9' '#$D4#$C5#$D3#$D4#$CF#$D7#$C9#$CA' '#$CB#$CF#$CD#$D0#$A6#$CC#$D1#$D4#$CF#$D2' '#$D7#$C9#$CB#$CF#$CE#$D5#$D7#$C1#$CE#$C9#$CD);
+    raise Exception.Create('не вдалося зробити тестовий компілятор виконуваним');
 end;
 
-{ ������� ���� UI, ���� ��� �������� �� �������� ��������. }
+{ Крутить цикл UI, доки йде збирання чи запущена програма. }
 procedure PumpUntilIdle(TimeoutMs: QWord);
 var
   Quiet: LongInt;
@@ -70,16 +70,16 @@ begin
   Root := IncludeTrailingPathDelimiter(GetTempDir(False)) +
     'wsm-editor-build-' + IntToStr(GetTickCount64);
   if not ForceDirectories(Root) then
-    raise Exception.Create(#$CE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D3#$D4#$D7#$CF#$D2#$C9#$D4#$C9' '#$D4#$C9#$CD#$DE#$C1#$D3#$CF#$D7#$D5' '#$D4#$C5#$CB#$D5);
+    raise Exception.Create('не вдалося створити тимчасову теку');
 
-  SourcePath := IncludeTrailingPathDelimiter(Root) + #$F0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$DA' '#$D0#$D2#$CF#$C2#$A6#$CC#$CF#$CD'.pas';
+  SourcePath := IncludeTrailingPathDelimiter(Root) + 'Програма з пробілом.pas';
   FakeCompiler := IncludeTrailingPathDelimiter(Root) + 'fake-fpc.sh';
   SlowCompiler := IncludeTrailingPathDelimiter(Root) + 'slow-fpc.sh';
   WriteExecutable(FakeCompiler,
     '#!/bin/sh'#10 +
     'src=""'#10 +
     'for arg in "$@"; do src="$arg"; done'#10 +
-    'printf "%s\n" "${src}(5,7) Error: '#$DB#$D4#$D5#$DE#$CE#$C1' '#$D0#$CF#$CD#$C9#$CC#$CB#$C1'"'#10 +
+    'printf "%s\n" "${src}(5,7) Error: штучна помилка"'#10 +
     'sleep 1'#10 +
     'exit 1'#10);
   WriteExecutable(SlowCompiler, '#!/bin/sh'#10'exec /bin/sleep 30'#10);
@@ -91,77 +91,77 @@ begin
   EditorOpenMemory(Wm, SourcePath,
     'program Demo;'#10'begin'#10'  WriteLn(42);'#10'  WriteLn(7);'#10'  WriteLn(13);'#10'end.', Damage);
   B := EditorBuffer;
-  Check(B <> nil, #$C2#$D5#$C6#$C5#$D2' '#$D2#$C5#$C4#$C1#$CB#$D4#$CF#$D2#$C1' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA);
-  Check(EditSaveFile(SourcePath, B^) = '', #$D7#$C9#$C8#$A6#$C4#$CE#$C9#$CA' Pascal-'#$C6#$C1#$CA#$CC' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$C9#$CA);
-  Check(EditorHandleKey(Wm, Ord('x'), 0, Damage), #$D2#$C5#$C4#$C1#$CB#$D4#$CF#$D2' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' '#$DA#$CD#$A6#$CE#$D5' '#$D0#$C5#$D2#$C5#$C4' '#$DA#$C2#$C9#$D2#$C1#$CE#$CE#$D1#$CD);
-  Check(EditModified(B^), #$D0#$C5#$D2#$C5#$C4' '#$DA#$C2#$C9#$D2#$C1#$CE#$CE#$D1#$CD' '#$A4' '#$CE#$C5#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$C1' '#$DA#$CD#$A6#$CE#$C1);
+  Check(B <> nil, 'буфер редактора доступний');
+  Check(EditSaveFile(SourcePath, B^) = '', 'вихідний Pascal-файл збережений');
+  Check(EditorHandleKey(Wm, Ord('x'), 0, Damage), 'редактор приймає зміну перед збиранням');
+  Check(EditModified(B^), 'перед збиранням є незбережена зміна');
 
   EditorCommand(Wm, EditorCmdBuild, Damage);
   EditorPump(Wm, Damage);
-  Check(EditorBuildIsBusy, 'FPC '#$DA#$C1#$D0#$D5#$D3#$CB#$C1#$A4#$D4#$D8#$D3#$D1' '#$C1#$D3#$C9#$CE#$C8#$D2#$CF#$CE#$CE#$CF', '#$C3#$C9#$CB#$CC' UI '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4#$D4#$D8#$D3#$D1);
+  Check(EditorBuildIsBusy, 'FPC запускається асинхронно, цикл UI повертається');
   PumpUntilFinished(4000);
-  Check(not EditorBuildIsBusy, #$D0#$A6#$C4#$D3#$D4#$C1#$D7#$CE#$C9#$CA' '#$CB#$CF#$CD#$D0#$A6#$CC#$D1#$D4#$CF#$D2' '#$DA#$C1#$D7#$C5#$D2#$DB#$D5#$A4#$D4#$D8#$D3#$D1' '#$C2#$C5#$DA' '#$C2#$CC#$CF#$CB#$D5#$D7#$C1#$CE#$CE#$D1' UI');
-  Check(EditorDiagnosticCount = 1, 'stdout/stderr FPC '#$D0#$C5#$D2#$C5#$D4#$D7#$CF#$D2#$C5#$CE#$CF' '#$CE#$C1' '#$C4#$A6#$C1#$C7#$CE#$CF#$D3#$D4#$C9#$CB#$D5);
-  Check(not EditModified(B^), #$DA#$CD#$A6#$CE#$C9' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF' '#$C4#$CF' '#$DA#$C1#$D0#$D5#$D3#$CB#$D5' '#$CB#$CF#$CD#$D0#$A6#$CC#$D1#$D4#$CF#$D2#$C1);
+  Check(not EditorBuildIsBusy, 'підставний компілятор завершується без блокування UI');
+  Check(EditorDiagnosticCount = 1, 'stdout/stderr FPC перетворено на діагностику');
+  Check(not EditModified(B^), 'зміни збережено до запуску компілятора');
 
   WinIndex := ActiveTop(Wm);
   GridRows := Wm.Win[WinIndex].Grid^.Rows;
-  DiagRow := GridRows - 6; { �'���� ����� ����̦ Ħ�������� ����������� ��� }
+  DiagRow := GridRows - 6; { п'ятий рядок панелі діагностик починається тут }
   EditorMouseDown(Wm, Wm.Win[WinIndex].X + 4,
     Wm.Win[WinIndex].Y + TitleH + DiagRow * CellH + 1, Damage);
   Check((B^.Cursor.Line = 4) and (EditColumn(B^, B^.Cursor) = 6),
-    #$CB#$CC#$A6#$CB' '#$D0#$CF' '#$D0#$CF#$D7#$A6#$C4#$CF#$CD#$CC#$C5#$CE#$CE#$C0' '#$D7#$C5#$C4#$C5' '#$CE#$C1' '#$D2#$D1#$C4#$CF#$CB' 5, '#$D3#$D4#$CF#$D7#$D0#$C5#$C3#$D8' 7');
+    'клік по повідомленню веде на рядок 5, стовпець 7');
 
   EditorHostSetCompilerPath(SlowCompiler);
-  Check(EditorHandleKey(Wm, Ord('y'), 0, Damage), #$D2#$C5#$C4#$C1#$CB#$D4#$CF#$D2' '#$D0#$D2#$C9#$CA#$CD#$C1#$A4' '#$DA#$CD#$A6#$CE#$D5' '#$D0#$C5#$D2#$C5#$C4' '#$D7#$A6#$C4#$CB#$CC#$C1#$C4#$C5#$CE#$C9#$CD' F9');
+  Check(EditorHandleKey(Wm, Ord('y'), 0, Damage), 'редактор приймає зміну перед відкладеним F9');
   EditorCommand(Wm, EditorCmdBuild, Damage);
   EditorCommand(Wm, EditorCmdCancelBuild, Damage);
   EditorPump(Wm, Damage);
   Check((not EditorBuildIsBusy) and (EditorDiagnosticCount = 1),
-    #$D3#$CB#$C1#$D3#$D5#$D7#$C1#$CE#$CE#$D1' '#$C4#$CF' '#$D3#$D4#$C1#$D2#$D4#$D5' '#$D0#$D2#$C9#$C2#$C9#$D2#$C1#$A4' '#$DA#$C1#$D0#$C9#$D4' '#$D0#$A6#$D3#$CC#$D1' '#$C1#$D7#$D4#$CF#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CE#$D1);
+    'скасування до старту прибирає запит після автозбереження');
 
   EditorCommand(Wm, EditorCmdBuild, Damage);
   EditorPump(Wm, Damage);
-  Check(EditorBuildIsBusy, #$D4#$D2#$C9#$D7#$C1#$CC#$C9#$CA' '#$D4#$C5#$D3#$D4#$CF#$D7#$C9#$CA' '#$D0#$D2#$CF#$C3#$C5#$D3' '#$DA#$C1#$D0#$D5#$DD#$C5#$CE#$CF);
+  Check(EditorBuildIsBusy, 'тривалий тестовий процес запущено');
   EditorCommand(Wm, EditorCmdCancelBuild, Damage);
   PumpUntilFinished(3000);
-  Check(not EditorBuildIsBusy, #$D3#$CB#$C1#$D3#$D5#$D7#$C1#$CE#$CE#$D1' '#$DA#$C1#$D7#$C5#$D2#$DB#$D5#$A4' '#$D0#$D2#$CF#$C3#$C5#$D3' '#$C2#$C5#$DA' '#$CF#$DE#$A6#$CB#$D5#$D7#$C1#$CE#$CE#$D1' '#$CB#$CF#$CD#$D0#$A6#$CC#$D1#$C3#$A6#$A7);
+  Check(not EditorBuildIsBusy, 'скасування завершує процес без очікування компіляції');
 
-  { ������Φ� FPC: צ�����, �ͦ���, ڦ���� � ��������. }
+  { Справжній FPC: відкрив, змінив, зібрав і запустив. }
   EditorHostSetCompilerPath('');
-  HelloPath := IncludeTrailingPathDelimiter(Root) + #$D7#$A6#$D4#$C1#$CE#$CE#$D1'.pas';
+  HelloPath := IncludeTrailingPathDelimiter(Root) + 'вітання.pas';
   EditorOpenMemory(Wm, HelloPath,
-    'program Hello;'#10'begin'#10'  WriteLn('''#$D2#$C1#$DA''');'#10'  WriteLn(6 * 7);'#10'  Halt(3);'#10'end.', Damage);
+    'program Hello;'#10'begin'#10'  WriteLn(''раз'');'#10'  WriteLn(6 * 7);'#10'  Halt(3);'#10'end.', Damage);
   B := EditorBuffer;
-  Check(EditSaveFile(HelloPath, B^) = '', #$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$C1);
+  Check(EditSaveFile(HelloPath, B^) = '', 'програма збережена');
   Check(WmAppKeyCommand(Wm, ActiveApp(Wm), kF1 + 8, modCtrl) = EditorCmdRun - CmdAppBase,
-    'Ctrl+F9 '#$D5' '#$D2#$C5#$C4#$C1#$CB#$D4#$CF#$D2#$A6' '#$C3#$C5' '#$22#$FA#$C1#$D0#$D5#$D3#$D4#$C9#$D4#$C9#$22);
+    'Ctrl+F9 у редакторі це «Запустити»');
   EditorCommand(Wm, EditorCmdRun, Damage);
   PumpUntilIdle(60000);
-  Check(EditorRunOutputCount = 2, #$D7#$C9#$D7#$A6#$C4' '#$DA#$A6#$C2#$D2#$C1#$CE#$CF#$A7' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C9' '#$D0#$CF#$CB#$C1#$DA#$C1#$CE#$CF' '#$D5' '#$D7#$A6#$CB#$CE#$A6);
-  Check((EditorRunOutputText(0) = #$D2#$C1#$DA) and (EditorRunOutputText(1) = '42'),
-    #$D2#$D1#$C4#$CB#$C9' '#$D7#$C9#$D7#$CF#$C4#$D5' '#$D4#$A6' '#$D3#$C1#$CD#$A6', '#$DD#$CF' '#$CE#$C1#$C4#$D2#$D5#$CB#$D5#$D7#$C1#$CC#$C1' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1);
-  Check(not FileExists(ChangeFileExt(HelloPath, '.o')), #$D4#$C5#$CB#$C1' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$CE#$C5' '#$DA#$C1#$D3#$CD#$A6#$DE#$D5#$A4#$D4#$D8#$D3#$D1);
+  Check(EditorRunOutputCount = 2, 'вивід зібраної програми показано у вікні');
+  Check((EditorRunOutputText(0) = 'раз') and (EditorRunOutputText(1) = '42'),
+    'рядки виводу ті самі, що надрукувала програма');
+  Check(not FileExists(ChangeFileExt(HelloPath, '.o')), 'тека джерела не засмічується');
 
-  { �ͦ��� � �������� �����: ������ ��� ���� ��������. }
+  { Змінив і запустив знову: працює вже нова програма. }
   EditorOpenMemory(Wm, HelloPath,
-    'program Hello;'#10'begin'#10'  WriteLn('''#$C4#$D7#$C1''');'#10'end.', Damage);
-  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', #$DA#$CD#$A6#$CE#$D5' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF);
+    'program Hello;'#10'begin'#10'  WriteLn(''два'');'#10'end.', Damage);
+  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'зміну збережено');
   EditorCommand(Wm, EditorCmdRun, Damage);
   PumpUntilIdle(60000);
-  Check((EditorRunOutputCount = 1) and (EditorRunOutputText(0) = #$C4#$D7#$C1), #$D0#$A6#$D3#$CC#$D1' '#$DA#$CD#$A6#$CE#$C9' '#$DA#$C1#$D0#$D5#$DD#$C5#$CE#$CF' '#$CE#$CF#$D7#$D5' '#$D7#$C5#$D2#$D3#$A6#$C0);
+  Check((EditorRunOutputCount = 1) and (EditorRunOutputText(0) = 'два'), 'після зміни запущено нову версію');
 
-  { ������� � ��Ħ: Φ���� �� ������������, � Ħ���������. }
-  EditorOpenMemory(Wm, HelloPath, 'program Hello;'#10'begin'#10'  '#$C3#$C5#$EE#$C5'Pascal'#10'end.', Damage);
-  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', #$DA#$A6#$D0#$D3#$CF#$D7#$C1#$CE#$C9#$CA' '#$D4#$C5#$CB#$D3#$D4' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF);
+  { Помилка в коді: нічого не запускається, є діагностика. }
+  EditorOpenMemory(Wm, HelloPath, 'program Hello;'#10'begin'#10'  цеНеPascal'#10'end.', Damage);
+  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'зіпсований текст збережено');
   EditorCommand(Wm, EditorCmdRun, Damage);
   PumpUntilIdle(60000);
-  Check((EditorDiagnosticCount > 0) and (not EditorRunIsBusy), #$DA' '#$D0#$CF#$CD#$C9#$CC#$CB#$CF#$C0' '#$CB#$CF#$CD#$D0#$A6#$CC#$D1#$C3#$A6#$A7' '#$DA#$C1#$D0#$D5#$D3#$CB#$D5' '#$CE#$C5#$CD#$C1);
+  Check((EditorDiagnosticCount > 0) and (not EditorRunIsBusy), 'з помилкою компіляції запуску нема');
 
-  { ��������, �� �� ������դ����, ����� ��������. }
+  { Програму, що не завершується, можна зупинити. }
   EditorOpenMemory(Wm, HelloPath,
     'program Hello;'#10'begin'#10'  while True do ;'#10'end.', Damage);
-  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', #$C2#$C5#$DA#$CB#$A6#$CE#$C5#$DE#$CE#$C9#$CA' '#$C3#$C9#$CB#$CC' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF);
+  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'безкінечний цикл збережено');
   EditorCommand(Wm, EditorCmdRun, Damage);
   StartedAt := GetTickCount64;
   while (not EditorRunIsBusy) and (GetTickCount64 - StartedAt < 60000) do
@@ -169,13 +169,13 @@ begin
     EditorPump(Wm, Damage);
     Sleep(10);
   end;
-  Check(EditorRunIsBusy, #$C4#$CF#$D7#$C7#$C1' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$C1' '#$D0#$D2#$C1#$C3#$C0#$A4', '#$C3#$C9#$CB#$CC' UI '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4#$D4#$D8#$D3#$D1);
+  Check(EditorRunIsBusy, 'довга програма працює, цикл UI повертається');
   EditorCommand(Wm, EditorCmdCancelBuild, Damage);
   PumpUntilIdle(5000);
-  Check(not EditorRunIsBusy, #$22#$FA#$D5#$D0#$C9#$CE#$C9#$D4#$C9#$22' '#$DA#$C1#$D7#$C5#$D2#$DB#$D5#$A4' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5);
+  Check(not EditorRunIsBusy, '«Зупинити» завершує програму');
 
-  { �������: ��� ����� ����Ť�, ����� ������. ��������� kistochka ����צ�Ѥ
-    ������æ � צ���� Ħ��������� � �����Ԧ FPC. }
+  { Кісточка: той самий конвеєр, інший збирач. Підставний kistochka перевіряє
+    прапорці й віддає діагностику у форматі FPC. }
   FakeKistochka := IncludeTrailingPathDelimiter(Root) + 'fake-kistochka.sh';
   WriteExecutable(FakeKistochka,
     '#!/bin/sh'#10 +
@@ -185,63 +185,63 @@ begin
     '  src="$arg"'#10 +
     'done'#10 +
     'if [ $diag = yes ] && [ $out = yes ]; then'#10 +
-    '  printf "%s\n" "${src}(3,4) Error: '#$D0#$A6#$C4#$D3#$D4#$C1#$D7#$CE#$C1' '#$D0#$CF#$CD#$C9#$CC#$CB#$C1' '#$EB#$A6#$D3#$D4#$CF#$DE#$CB#$C9'"'#10 +
+    '  printf "%s\n" "${src}(3,4) Error: підставна помилка Кісточки"'#10 +
     'else'#10 +
-    '  printf "%s\n" "${src}(1,1) Error: '#$EB#$A6#$D3#$D4#$CF#$DE#$CB#$D5' '#$DA#$C1#$D0#$D5#$DD#$C5#$CE#$CF' '#$C2#$C5#$DA' --diag '#$C1#$C2#$CF' -o"'#10 +
+    '  printf "%s\n" "${src}(1,1) Error: Кісточку запущено без --diag або -o"'#10 +
     'fi'#10 +
     'exit 1'#10);
   EditorHostSetKistochkaPath(FakeKistochka);
   EditorOpenMemory(Wm, HelloPath,
     'program Hello;'#10'begin'#10'  Halt(5);'#10'end.', Damage);
-  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', #$D4#$C5#$CB#$D3#$D4' '#$C4#$CC#$D1' '#$EB#$A6#$D3#$D4#$CF#$DE#$CB#$C9' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF);
+  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'текст для Кісточки збережено');
   EditorCommand(Wm, EditorCmdBuildK, Damage);
   EditorPump(Wm, Damage);
-  Check(EditorBuildIsBusy and EditorBuildUsesKistochka, #$DA#$C2#$C9#$D2#$C1#$CE#$CE#$D1' '#$EB#$A6#$D3#$D4#$CF#$DE#$CB#$CF#$C0' '#$DA#$C1#$D0#$D5#$DD#$C5#$CE#$CF', '#$C1' '#$CE#$C5' FPC');
+  Check(EditorBuildIsBusy and EditorBuildUsesKistochka, 'збирання Кісточкою запущено, а не FPC');
   PumpUntilFinished(4000);
-  Check(EditorDiagnosticCount = 1, #$C4#$A6#$C1#$C7#$CE#$CF#$D3#$D4#$C9#$CB#$C1' '#$EB#$A6#$D3#$D4#$CF#$DE#$CB#$C9' '#$D0#$CF#$D4#$D2#$C1#$D0#$C9#$CC#$C1' '#$D7' '#$D3#$D0#$A6#$CC#$D8#$CE#$D5' '#$D0#$C1#$CE#$C5#$CC#$D8);
+  Check(EditorDiagnosticCount = 1, 'діагностика Кісточки потрапила в спільну панель');
   EditorHostSetKistochkaPath('');
   DeleteFile(FakeKistochka);
 
-  { �������� �������, ���� �� ��������� � ����צ: ������ � ��������. }
+  { Справжня Кісточка, якщо її збудовано в дереві: збирає й запускає. }
   if FileExists('tools/pascal/kistochka/kistochka') then
   begin
     EditorHostSetKistochkaPath(ExpandFileName('tools/pascal/kistochka/kistochka'));
     EditorOpenMemory(Wm, HelloPath,
       'program Hello;'#10'begin'#10'  Halt(5);'#10'end.', Damage);
-    Check(EditSaveFile(HelloPath, EditorBuffer^) = '', #$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5' '#$C4#$CC#$D1' '#$D3#$D0#$D2#$C1#$D7#$D6#$CE#$D8#$CF#$A7' '#$EB#$A6#$D3#$D4#$CF#$DE#$CB#$C9' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF);
+    Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'програму для справжньої Кісточки збережено');
     EditorCommand(Wm, EditorCmdRunK, Damage);
     PumpUntilIdle(30000);
-    WriteLn(#$F3#$D4#$C1#$D4#$D5#$D3' '#$D0#$A6#$D3#$CC#$D1' '#$DA#$C1#$D0#$D5#$D3#$CB#$D5': ', EditorStatusText);
+    WriteLn('Статус після запуску: ', EditorStatusText);
     Check((EditorDiagnosticCount = 0) and (not EditorRunIsBusy) and
-      (Pos('5', EditorStatusText) > 0), #$D3#$D0#$D2#$C1#$D7#$D6#$CE#$D1' '#$EB#$A6#$D3#$D4#$CF#$DE#$CB#$C1' '#$DA#$A6#$C2#$D2#$C1#$CC#$C1' '#$CA' '#$DA#$C1#$D0#$D5#$D3#$D4#$C9#$CC#$C1' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5);
+      (Pos('5', EditorStatusText) > 0), 'справжня Кісточка зібрала й запустила програму');
     EditorOpenMemory(Wm, HelloPath,
       'program Hello;'#10'begin'#10'  X := 1;'#10'end.', Damage);
-    Check(EditSaveFile(HelloPath, EditorBuffer^) = '', #$DA#$A6#$D0#$D3#$CF#$D7#$C1#$CE#$D5' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$D5' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF);
+    Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'зіпсовану програму збережено');
     EditorCommand(Wm, EditorCmdBuildK, Damage);
     PumpUntilIdle(30000);
-    Check(EditorDiagnosticCount = 1, #$D0#$CF#$CD#$C9#$CC#$CB#$D5' '#$EB#$A6#$D3#$D4#$CF#$DE#$CB#$C9' '#$D0#$CF#$CB#$C1#$DA#$C1#$CE#$CF' '#$C4#$A6#$C1#$C7#$CE#$CF#$D3#$D4#$C9#$CB#$CF#$C0' '#$D2#$D1#$C4#$CB#$C1);
+    Check(EditorDiagnosticCount = 1, 'помилку Кісточки показано діагностикою рядка');
     EditorHostSetKistochkaPath('');
   end;
 
-  { �������� "�������" ����� ������ FPC. }
+  { Звичайне «Зібрати» знову вживає FPC. }
   EditorHostSetCompilerPath(SlowCompiler);
   EditorCommand(Wm, EditorCmdBuild, Damage);
   EditorPump(Wm, Damage);
-  Check(EditorBuildIsBusy and (not EditorBuildUsesKistochka), #$DA#$D7#$C9#$DE#$C1#$CA#$CE#$C5' '#$22#$FA#$A6#$C2#$D2#$C1#$D4#$C9#$22' '#$D7#$D6#$C9#$D7#$C1#$A4' FPC');
+  Check(EditorBuildIsBusy and (not EditorBuildUsesKistochka), 'звичайне «Зібрати» вживає FPC');
   EditorCommand(Wm, EditorCmdCancelBuild, Damage);
   PumpUntilFinished(3000);
   EditorHostSetCompilerPath('');
 
-  { ������� ���� ����� � ���������: ��� ����� F9, ��� ������ ������æ�. }
+  { Зібрати саму Вишню з редактора: той самий F9, без жодних прапорців. }
   if FileExists('ui/src/vyshnia_m0.lpr') then
   begin
     Check(EditorRequestOpen(Wm, ExpandFileName('ui/src/vyshnia_m0.lpr'), Damage),
-      #$D7#$A6#$C4#$CB#$D2#$C9#$D4#$CF' '#$D7#$C9#$C8#$A6#$C4#$CE#$C9#$CA' '#$CB#$CF#$C4' '#$F7#$C9#$DB#$CE#$A6);
+      'відкрито вихідний код Вишні');
     EditorPump(Wm, Damage);
     EditorCommand(Wm, EditorCmdBuild, Damage);
     PumpUntilIdle(240000);
-    Check((not EditorBuildIsBusy) and (Pos(#$D5#$D3#$D0#$A6#$C8, EditorStatusText) > 0),
-      #$F7#$C9#$DB#$CE#$D1' '#$DA#$C2#$C9#$D2#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$D7#$CC#$C1#$D3#$CE#$CF#$C7#$CF' '#$D2#$C5#$C4#$C1#$CB#$D4#$CF#$D2#$C1);
+    Check((not EditorBuildIsBusy) and (Pos('успіх', EditorStatusText) > 0),
+      'Вишня збирається з власного редактора');
   end;
 
   DeleteFile(HelloPath);
@@ -249,6 +249,6 @@ begin
   DeleteFile(FakeCompiler);
   DeleteFile(SlowCompiler);
   RemoveDir(Root);
-  WriteLn(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': ', Checks, ', '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': ', Failed);
+  WriteLn('Перевірок: ', Checks, ', провалів: ', Failed);
   if Failed > 0 then Halt(1);
 end.

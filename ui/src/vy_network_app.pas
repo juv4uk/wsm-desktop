@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  ����� ����� ��������� ��������Ӧ�. UI ������ ڦ �Φ���� � �� �����
-  ������� ������� �������; host adapter ����� ��Φ �������� ������� �����.
+  Вікно стану мережевих інтерфейсів. UI працює зі знімком і не читає
+  файлову систему напряму; host adapter надає дані окремому джерелу Крони.
 }
 unit vy_network_app;
 
@@ -75,7 +75,7 @@ begin
   HasSnapshot := False;
   if not Assigned(ReaderProc) then
   begin
-    CurrentError := #$FA#$DE#$C9#$D4#$D5#$D7#$C1#$DE' '#$CD#$C5#$D2#$C5#$D6#$A6' '#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CF'.';
+    CurrentError := 'Зчитувач мережі не підключено.';
     Exit(False);
   end;
   ErrorText := '';
@@ -83,13 +83,13 @@ begin
   begin
     CurrentError := Copy(ErrorText, 1, 127);
     if CurrentError = '' then
-      CurrentError := #$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$D2#$CF#$DE#$C9#$D4#$C1#$D4#$C9' '#$D3#$D4#$C1#$CE' '#$CD#$C5#$D2#$C5#$D6#$A6'.';
+      CurrentError := 'Не вдалося прочитати стан мережі.';
     Exit(False);
   end;
   if (Fresh.Count < 0) or (Fresh.Count > NetworkInterfacesMax) or
      (Fresh.AddrCount < 0) or (Fresh.AddrCount > NetworkInterfacesMax) then
   begin
-    CurrentError := #$FA#$DE#$C9#$D4#$D5#$D7#$C1#$DE' '#$D0#$CF#$D7#$C5#$D2#$CE#$D5#$D7' '#$CE#$C5#$CB#$CF#$D2#$C5#$CB#$D4#$CE#$C9#$CA' '#$D3#$D4#$C1#$CE' '#$CD#$C5#$D2#$C5#$D6#$A6'.';
+    CurrentError := 'Зчитувач повернув некоректний стан мережі.';
     Exit(False);
   end;
   CurrentSnapshot := Fresh;
@@ -118,11 +118,11 @@ end;
 function InterfaceState(const State: string): string;
 begin
   if State = 'up' then
-    Result := #$D0#$D2#$C1#$C3#$C0#$A4
+    Result := 'працює'
   else if State = 'down' then
-    Result := #$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF
+    Result := 'вимкнено'
   else
-    Result := #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$CF;
+    Result := 'невідомо';
 end;
 
 procedure Draw(var G: TCellGrid);
@@ -131,21 +131,21 @@ var
   Line: string;
 begin
   GridClear(G);
-  GridText(G, 0, 0, #$ED#$C5#$D2#$C5#$D6#$C1' '#$2D' '#$D3#$D4#$C1#$CE' '#$A6#$CE#$D4#$C5#$D2#$C6#$C5#$CA#$D3#$A6#$D7, 0);
+  GridText(G, 0, 0, 'Мережа — стан інтерфейсів', 0);
   if not HasSnapshot then
   begin
     if CurrentError = '' then
-      GridText(G, 0, 2, #$F3#$D4#$C1#$CE' '#$DD#$C5' '#$CE#$C5' '#$D0#$D2#$CF#$DE#$C9#$D4#$C1#$CE#$CF'.', 0)
+      GridText(G, 0, 2, 'Стан ще не прочитано.', 0)
     else
     begin
-      GridText(G, 0, 2, #$F3#$D4#$C1#$CE' '#$CD#$C5#$D2#$C5#$D6#$A6' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA':', AttrInverse);
+      GridText(G, 0, 2, 'Стан мережі недоступний:', AttrInverse);
       GridText(G, 0, 4, CurrentError, 0);
     end;
-    GridText(G, 0, 6, #$EF#$CE#$CF#$D7#$A6#$D4#$D8' '#$D3#$D4#$C1#$CE' '#$DE#$C5#$D2#$C5#$DA' '#$CD#$C5#$CE#$C0' '#$22#$ED#$C5#$D2#$C5#$D6#$C1#$22'.', 0);
+    GridText(G, 0, 6, 'Оновіть стан через меню «Мережа».', 0);
     Exit;
   end;
   if CurrentSnapshot.Count = 0 then
-    GridText(G, 0, 2, #$ED#$C5#$D2#$C5#$D6#$C5#$D7#$C9#$C8' '#$A6#$CE#$D4#$C5#$D2#$C6#$C5#$CA#$D3#$A6#$D7' '#$CE#$C5' '#$D7#$C9#$D1#$D7#$CC#$C5#$CE#$CF'.', 0);
+    GridText(G, 0, 2, 'Мережевих інтерфейсів не виявлено.', 0);
   N := CurrentSnapshot.Count;
   if N > 8 then
     N := 8;
@@ -159,13 +159,13 @@ begin
   end;
   if CurrentSnapshot.AddrCount > 0 then
   begin
-    GridText(G, 0, 11, #$E1#$C4#$D2#$C5#$D3#$C9' IPv4:', AttrDim);
+    GridText(G, 0, 11, 'Адреси IPv4:', AttrDim);
     for I := 0 to CurrentSnapshot.AddrCount - 1 do
       GridText(G, 0, 12 + I, string(CurrentSnapshot.Addr[I]), 0);
   end;
-  GridText(G, 0, 15, #$B6#$CE#$D4#$C5#$D2#$C6#$C5#$CA#$D3#$A6#$D7': ' +
-    OsIntToStr(CurrentSnapshot.Count) + ', '#$C1#$C4#$D2#$C5#$D3' IPv4: ' +
-    OsIntToStr(CurrentSnapshot.AddrCount) + '. '#$EC#$C9#$DB#$C5' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'.', AttrDim);
+  GridText(G, 0, 15, 'Інтерфейсів: ' +
+    OsIntToStr(CurrentSnapshot.Count) + ', адрес IPv4: ' +
+    OsIntToStr(CurrentSnapshot.AddrCount) + '. Лише перегляд.', AttrDim);
 end;
 
 function NetworkRegister: LongInt;
@@ -176,14 +176,14 @@ var
 begin
   if Me >= 0 then
     Exit(Me);
-  Me := AppDefine(#$ED#$C5#$D2#$C5#$D6#$C1, 58, 17, @Draw);
+  Me := AppDefine('Мережа', 58, 17, @Draw);
   if Me < 0 then
     Exit(Me);
   if not ActionSourceCreate(askDevice, NetworkSourceId, Source, Error) then
     Exit(-1);
   Spec := Default(TActionSpec);
   Spec.Identifier := NetworkActionRefresh;
-  Spec.Caption := #$EF#$CE#$CF#$D7#$C9#$D4#$C9' '#$D3#$D4#$C1#$CE' '#$CD#$C5#$D2#$C5#$D6#$A6;
+  Spec.Caption := 'Оновити стан мережі';
   Spec.Availability := aaEnabled;
   Spec.Group := 'device';
   Spec.Order := 20;
@@ -193,7 +193,7 @@ begin
     Exit(-1);
   if not AppAddSource(Me, Source) then
     Exit(-1);
-  if not AppActionBind(Me, NetworkActionRefresh, #$ED#$C5#$D2#$C5#$D6#$C1, nil) then
+  if not AppActionBind(Me, NetworkActionRefresh, 'Мережа', nil) then
     Exit(-1);
   Result := Me;
 end;

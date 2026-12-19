@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Пакети покол╕ння для в╕кна ╕нсталятора (#1654): ЛИШЕ ПОКАЗ.
+  п÷п╟п╨п╣я┌п╦ п©п╬п╨п╬п╩я√п╫п╫я▐ п╢п╩я▐ п╡я√п╨п╫п╟ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ (#1654): п⌡п≤п╗п∙ п÷п·п п░п≈.
 
-  В╕кно не чита╓ н╕ теки, н╕ кешу: те саме UI збира╓ться в host ╕ в ядро. Джерело пакет╕в це
-  процедура TPkgSource (без клас╕в ╕ динам╕чних масив╕в: ратчет "просто╖ п╕дмножини"): host
-  п╕дставля╓ читач кешу, ядро поки не п╕дставля╓ н╕чого. Зв╕т без п╕дтвердженого вм╕сту не
-  показу╓ться як "готово": зам╕сть списку в╕кно каже, чому списку нема.
+  п▓я√п╨п╫п╬ п╫п╣ я┤п╦я┌п╟я■ п╫я√ я┌п╣п╨п╦, п╫я√ п╨п╣я┬я┐: я┌п╣ я│п╟п╪п╣ UI п╥п╠п╦я─п╟я■я┌я▄я│я▐ п╡ host я√ п╡ я▐п╢я─п╬. п■п╤п╣я─п╣п╩п╬ п©п╟п╨п╣я┌я√п╡ я├п╣
+  п©я─п╬я├п╣п╢я┐я─п╟ TPkgSource (п╠п╣п╥ п╨п╩п╟я│я√п╡ я√ п╢п╦п╫п╟п╪я√я┤п╫п╦я┘ п╪п╟я│п╦п╡я√п╡: я─п╟я┌я┤п╣я┌ б╚п©я─п╬я│я┌п╬я≈ п©я√п╢п╪п╫п╬п╤п╦п╫п╦б╩): host
+  п©я√п╢я│я┌п╟п╡п╩я▐я■ я┤п╦я┌п╟я┤ п╨п╣я┬я┐, я▐п╢я─п╬ п©п╬п╨п╦ п╫п╣ п©я√п╢я│я┌п╟п╡п╩я▐я■ п╫я√я┤п╬пЁп╬. п≈п╡я√я┌ п╠п╣п╥ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬пЁп╬ п╡п╪я√я│я┌я┐ п╫п╣
+  п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐ я▐п╨ б╚пЁп╬я┌п╬п╡п╬б╩: п╥п╟п╪я√я│я┌я▄ я│п©п╦я│п╨я┐ п╡я√п╨п╫п╬ п╨п╟п╤п╣, я┤п╬п╪я┐ я│п©п╦я│п╨я┐ п╫п╣п╪п╟.
 
-  Модуль не раху╓ хеш╕в, не перев╕ря╓ NAR ╕ не встановлю╓: в╕н лише зводить зв╕т джерела до
-  безпечного тексту. Тому в╕н не п╕дстава дозволити запис; дозв╕л да╓ план ╕ згода (#1652).
+  п°п╬п╢я┐п╩я▄ п╫п╣ я─п╟я┘я┐я■ я┘п╣я┬я√п╡, п╫п╣ п©п╣я─п╣п╡я√я─я▐я■ NAR я√ п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩я▌я■: п╡я√п╫ п╩п╦я┬п╣ п╥п╡п╬п╢п╦я┌я▄ п╥п╡я√я┌ п╢п╤п╣я─п╣п╩п╟ п╢п╬
+  п╠п╣п╥п©п╣я┤п╫п╬пЁп╬ я┌п╣п╨я│я┌я┐. п╒п╬п╪я┐ п╡я√п╫ п╫п╣ п©я√п╢я│я┌п╟п╡п╟ п╢п╬п╥п╡п╬п╩п╦я┌п╦ п╥п╟п©п╦я│; п╢п╬п╥п╡я√п╩ п╢п╟я■ п©п╩п╟п╫ я√ п╥пЁп╬п╢п╟ (#1652).
 }
 unit vy_install_pkgs;
 
@@ -22,37 +22,37 @@ const
   PkgSizeMax = Int64(4) * 1024 * 1024 * 1024;
 
 type
-  TPkgId = string[99];        { ╕м'я-верс╕я-7hex }
-  TPkgText = string[200];     { причина в╕дмови }
-  TPkgSize = string[24];      { '425 М╕Б' }
-  TPkgPath = string[255];     { тека джерела пакет╕в }
+  TPkgId = string[99];        { я√п╪'я▐-п╡п╣я─я│я√я▐-7hex }
+  TPkgText = string[200];     { п©я─п╦я┤п╦п╫п╟ п╡я√п╢п╪п╬п╡п╦ }
+  TPkgSize = string[24];      { '425 п°я√п▒' }
+  TPkgPath = string[255];     { я┌п╣п╨п╟ п╢п╤п╣я─п╣п╩п╟ п©п╟п╨п╣я┌я√п╡ }
 
   TPkgItem = record
     Id: TPkgId;
-    Size: Int64;       { байти нестисненого NAR }
+    Size: Int64;       { п╠п╟п╧я┌п╦ п╫п╣я│я┌п╦я│п╫п╣п╫п╬пЁп╬ NAR }
   end;
 
   TPkgReport = record
     Available: Boolean;
-    Refusal: TPkgText;   { причина, коли Available = False }
+    Refusal: TPkgText;   { п©я─п╦я┤п╦п╫п╟, п╨п╬п╩п╦ Available = False }
     Generation: Int64;
     Count: LongInt;
     Items: array[0..PkgItemMax - 1] of TPkgItem;
   end;
 
-  { Джерело заповню╓ зв╕т заново при кожному виклику. }
+  { п■п╤п╣я─п╣п╩п╬ п╥п╟п©п╬п╡п╫я▌я■ п╥п╡я√я┌ п╥п╟п╫п╬п╡п╬ п©я─п╦ п╨п╬п╤п╫п╬п╪я┐ п╡п╦п╨п╩п╦п╨я┐. }
   TPkgSource = procedure(out R: TPkgReport);
 
 procedure PkgClear(out R: TPkgReport);
 
-{ Нормал╕зу╓ зв╕т на м╕сц╕: нед╕йсний вм╕ст ста╓ в╕дмовою з причиною, список очищу╓ться. }
+{ п²п╬я─п╪п╟п╩я√п╥я┐я■ п╥п╡я√я┌ п╫п╟ п╪я√я│я├я√: п╫п╣п╢я√п╧я│п╫п╦п╧ п╡п╪я√я│я┌ я│я┌п╟я■ п╡я√п╢п╪п╬п╡п╬я▌ п╥ п©я─п╦я┤п╦п╫п╬я▌, я│п©п╦я│п╬п╨ п╬я┤п╦я┴я┐я■я┌я▄я│я▐. }
 procedure PkgSettle(var R: TPkgReport);
 
-{ '12 М╕Б', '3 К╕Б', '512 Б'; ц╕ле округлення вгору, щоб мале не стало "0". }
+{ '12 п°я√п▒', '3 п я√п▒', '512 п▒'; я├я√п╩п╣ п╬п╨я─я┐пЁп╩п╣п╫п╫я▐ п╡пЁп╬я─я┐, я┴п╬п╠ п╪п╟п╩п╣ п╫п╣ я│я┌п╟п╩п╬ б╚0б╩. }
 function PkgSizeText(Bytes: Int64): TPkgSize;
 
-{ Рядки через #10: "Покол╕ння N: пакет╕в K, разом S" ╕ по рядку на пакет (не б╕льше MaxLines,
-  решта зводиться до "...ще N"). Порожн╕й рядок, якщо зв╕т нед╕йсний. }
+{ п═я▐п╢п╨п╦ я┤п╣я─п╣п╥ #10: б╚п÷п╬п╨п╬п╩я√п╫п╫я▐ N: п©п╟п╨п╣я┌я√п╡ K, я─п╟п╥п╬п╪ Sб╩ я√ п©п╬ я─я▐п╢п╨я┐ п╫п╟ п©п╟п╨п╣я┌ (п╫п╣ п╠я√п╩я▄я┬п╣ MaxLines,
+  я─п╣я┬я┌п╟ п╥п╡п╬п╢п╦я┌я▄я│я▐ п╢п╬ б╚Б─╕я┴п╣ Nб╩). п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨, я▐п╨я┴п╬ п╥п╡я√я┌ п╫п╣п╢я√п╧я│п╫п╦п╧. }
 function PkgSummaryText(const R: TPkgReport; MaxLines: LongInt): string;
 
 implementation
@@ -89,25 +89,25 @@ begin
       Exit(False);
 end;
 
-{ Порожн╕й рядок, якщо Available-зв╕т придатний для показу; ╕накше причина. }
+{ п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨, я▐п╨я┴п╬ Available-п╥п╡я√я┌ п©я─п╦п╢п╟я┌п╫п╦п╧ п╢п╩я▐ п©п╬п╨п╟п╥я┐; я√п╫п╟п╨я┬п╣ п©я─п╦я┤п╦п╫п╟. }
 function WhyInvalid(const R: TPkgReport): TPkgText;
 var
   I, J: LongInt;
 begin
   Result := '';
   if (R.Count < 1) or (R.Count > PkgItemMax) then
-    Exit(#$D5' '#$DA#$D7#$A6#$D4#$A6' '#$D0#$D2#$CF' '#$D0#$C1#$CB#$C5#$D4#$C9' '#$C8#$C9#$C2#$CE#$C1' '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8': ' + IntText(R.Count));
+    Exit('я┐ п╥п╡я√я┌я√ п©я─п╬ п©п╟п╨п╣я┌п╦ я┘п╦п╠п╫п╟ п╨я√п╩я▄п╨я√я│я┌я▄: ' + IntText(R.Count));
   if R.Generation < 1 then
-    Exit(#$D5' '#$DA#$D7#$A6#$D4#$A6' '#$D0#$D2#$CF' '#$D0#$C1#$CB#$C5#$D4#$C9' '#$CE#$C5#$CD#$C1' '#$CE#$CF#$CD#$C5#$D2#$C1' '#$D0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1);
+    Exit('я┐ п╥п╡я√я┌я√ п©я─п╬ п©п╟п╨п╣я┌п╦ п╫п╣п╪п╟ п╫п╬п╪п╣я─п╟ п©п╬п╨п╬п╩я√п╫п╫я▐');
   for I := 0 to R.Count - 1 do
   begin
     if not IdOk(R.Items[I].Id) then
-      Exit(#$D5' '#$DA#$D7#$A6#$D4#$A6' '#$D0#$D2#$CF' '#$D0#$C1#$CB#$C5#$D4#$C9' '#$C8#$C9#$C2#$CE#$C9#$CA' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$4E#$6F + IntText(I + 1));
+      Exit('я┐ п╥п╡я√я┌я√ п©я─п╬ п©п╟п╨п╣я┌п╦ я┘п╦п╠п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ Б└√' + IntText(I + 1));
     if (R.Items[I].Size < 1) or (R.Items[I].Size > PkgSizeMax) then
-      Exit(#$D5' '#$DA#$D7#$A6#$D4#$A6' '#$D0#$D2#$CF' '#$D0#$C1#$CB#$C5#$D4#$C9' '#$C8#$C9#$C2#$CE#$C9#$CA' '#$D2#$CF#$DA#$CD#$A6#$D2': ' + R.Items[I].Id);
+      Exit('я┐ п╥п╡я√я┌я√ п©я─п╬ п©п╟п╨п╣я┌п╦ я┘п╦п╠п╫п╦п╧ я─п╬п╥п╪я√я─: ' + R.Items[I].Id);
     for J := 0 to I - 1 do
       if R.Items[J].Id = R.Items[I].Id then
-        Exit(#$D5' '#$DA#$D7#$A6#$D4#$A6' '#$D0#$D2#$CF' '#$D0#$C1#$CB#$C5#$D4#$C9' '#$D0#$CF#$D7#$D4#$CF#$D2#$C0#$A4#$D4#$D8#$D3#$D1' ' + R.Items[I].Id);
+        Exit('я┐ п╥п╡я√я┌я√ п©я─п╬ п©п╟п╨п╣я┌п╦ п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐ ' + R.Items[I].Id);
   end;
 end;
 
@@ -126,7 +126,7 @@ begin
     R.Refusal := Why;
   end
   else if R.Refusal = '' then
-    R.Refusal := #$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' '#$CE#$C5' '#$D0#$CF#$D7#$A6#$C4#$CF#$CD#$C9#$CC#$CF' '#$D0#$D2#$C9#$DE#$C9#$CE#$C9;
+    R.Refusal := 'п╢п╤п╣я─п╣п╩п╬ п©п╟п╨п╣я┌я√п╡ п╫п╣ п©п╬п╡я√п╢п╬п╪п╦п╩п╬ п©я─п╦я┤п╦п╫п╦';
   R.Available := False;
   R.Generation := 0;
   R.Count := 0;
@@ -141,13 +141,13 @@ begin
   if Bytes < 0 then
     Bytes := 0;
   if Bytes >= Gi then
-    Result := IntText((Bytes + Gi - 1) div Gi) + ' '#$E7#$A6#$E2
+    Result := IntText((Bytes + Gi - 1) div Gi) + ' п⌠я√п▒'
   else if Bytes >= Mi then
-    Result := IntText((Bytes + Mi - 1) div Mi) + ' '#$ED#$A6#$E2
+    Result := IntText((Bytes + Mi - 1) div Mi) + ' п°я√п▒'
   else if Bytes >= Ki then
-    Result := IntText((Bytes + Ki - 1) div Ki) + ' '#$EB#$A6#$E2
+    Result := IntText((Bytes + Ki - 1) div Ki) + ' п я√п▒'
   else
-    Result := IntText(Bytes) + ' '#$E2;
+    Result := IntText(Bytes) + ' п▒';
 end;
 
 function PkgSummaryText(const R: TPkgReport; MaxLines: LongInt): string;
@@ -161,8 +161,8 @@ begin
   Total := 0;
   for I := 0 to R.Count - 1 do
     Inc(Total, R.Items[I].Size);
-  Result := #$F0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1' ' + IntText(R.Generation) + ': '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' ' + IntText(R.Count) +
-    ', '#$D2#$C1#$DA#$CF#$CD' ' + PkgSizeText(Total);
+  Result := 'п÷п╬п╨п╬п╩я√п╫п╫я▐ ' + IntText(R.Generation) + ': п©п╟п╨п╣я┌я√п╡ ' + IntText(R.Count) +
+    ', я─п╟п╥п╬п╪ ' + PkgSizeText(Total);
   if MaxLines < 1 then
     Exit;
   Shown := R.Count;
@@ -171,7 +171,7 @@ begin
   for I := 0 to Shown - 1 do
     Result := Result + #10 + R.Items[I].Id + '  ' + PkgSizeText(R.Items[I].Size);
   if Shown < R.Count then
-    Result := Result + #10 + #$2E#$2E#$2E#$DD#$C5' ' + IntText(R.Count - Shown);
+    Result := Result + #10 + 'Б─╕я┴п╣ ' + IntText(R.Count - Shown);
 end;
 
 end.

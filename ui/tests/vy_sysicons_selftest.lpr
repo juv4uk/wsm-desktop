@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ �������� ��������� ���˦� 32x32: ��֦, �Φ����Φ���, �����Ҧ���, �����Ӧ� �� �������. }
+{ Самотест системних знаків 32×32: межі, унікальність, прозорість, інверсія та масштаб. }
 program vy_sysicons_selftest;
 
 {$mode objfpc}{$H+}
@@ -71,7 +71,7 @@ var
   PX, PY: LongInt;
   Wanted: Boolean;
 begin
-  { �����Ҧ Ц���̦ ������ ���Ҧ���� ��Ȧ����� Ц� ������. }
+  { Прозорі пікселі мусять зберігати шахівницю під знаком. }
   FrameInit(F, SystemIconSize, SystemIconSize);
   for PY := 0 to SystemIconSize - 1 do
     for PX := 0 to SystemIconSize - 1 do
@@ -83,7 +83,7 @@ begin
     begin
       Wanted := FrameGet(Glyph, PX, PY) or (((PX + PY) mod 2) = 0);
       Check(FrameGet(F, PX, PY) = Wanted,
-        #$D0#$D2#$CF#$DA#$CF#$D2#$A6#$D3#$D4#$D8' '#$DA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$C1': ' + SystemIconName(Icon));
+        'прозорість збережена: ' + SystemIconName(Icon));
     end;
 end;
 
@@ -91,7 +91,7 @@ procedure CheckInverseDrawing(Icon: TSystemIcon; const Glyph: TFrame);
 var
   PX, PY: LongInt;
 begin
-  { �� ������� �̦ �����Ӧ� ��� �ͦ���� ���� Ц���̦ ������. }
+  { На чорному тлі інверсія має змінити лише пікселі штриха. }
   FrameInit(Inverse, SystemIconSize, SystemIconSize);
   for PY := 0 to SystemIconSize - 1 do
     for PX := 0 to SystemIconSize - 1 do
@@ -101,14 +101,14 @@ begin
   for PY := 0 to SystemIconSize - 1 do
     for PX := 0 to SystemIconSize - 1 do
       Check(FrameGet(Inverse, PX, PY) = (not FrameGet(Glyph, PX, PY)),
-        #$D4#$CF#$DE#$CE#$C1' '#$A6#$CE#$D7#$C5#$D2#$D3#$A6#$D1': ' + SystemIconName(Icon));
+        'точна інверсія: ' + SystemIconName(Icon));
 end;
 
 procedure CheckScaledDrawing(Icon: TSystemIcon; const Glyph: TFrame);
 var
   PX, PY, SX, SY: LongInt;
 begin
-  { ����� ��Ǧ���� Ц����� ������ ����� ������ ������ 2x2. }
+  { Кожен логічний піксель мусить стати точним блоком 2×2. }
   FrameInitScaled(Scaled, SystemIconSize, SystemIconSize, 2);
   DrawSystemIcon(Scaled, 0, 0, Icon, False);
   for PY := 0 to SystemIconSize - 1 do
@@ -117,28 +117,28 @@ begin
         for SX := 0 to 1 do
           Check(FrameGetPhys(Scaled, PX * 2 + SX, PY * 2 + SY) =
             FrameGet(Glyph, PX, PY),
-            #$D4#$CF#$DE#$CE#$C9#$CA' '#$CD#$C1#$D3#$DB#$D4#$C1#$C2' 2'#$78': ' + SystemIconName(Icon));
+            'точний масштаб 2×: ' + SystemIconName(Icon));
 end;
 
 procedure CheckIconBounds(Icon: TSystemIcon);
 var
   PX: LongInt;
 begin
-  { ���� Ц����� ������ � ������� ����: ����� ����� �� �������� �� 32x32. }
+  { Один піксель запасу з кожного боку: жоден штрих не виходить за 32×32. }
   FrameInit(Bounds, SystemIconSize + 2, SystemIconSize + 2);
   DrawSystemIcon(Bounds, 1, 1, Icon, False);
   for PX := 0 to SystemIconSize + 1 do
   begin
-    Check(not FrameGet(Bounds, PX, 0), #$D7#$C5#$D2#$C8#$CE#$D1' '#$CD#$C5#$D6#$C1' 32'#$78'32: ' + SystemIconName(Icon));
-    Check(not FrameGet(Bounds, PX, SystemIconSize + 1), #$CE#$C9#$D6#$CE#$D1' '#$CD#$C5#$D6#$C1' 32'#$78'32: ' + SystemIconName(Icon));
-    Check(not FrameGet(Bounds, 0, PX), #$CC#$A6#$D7#$C1' '#$CD#$C5#$D6#$C1' 32'#$78'32: ' + SystemIconName(Icon));
-    Check(not FrameGet(Bounds, SystemIconSize + 1, PX), #$D0#$D2#$C1#$D7#$C1' '#$CD#$C5#$D6#$C1' 32'#$78'32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, PX, 0), 'верхня межа 32×32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, PX, SystemIconSize + 1), 'нижня межа 32×32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, 0, PX), 'ліва межа 32×32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, SystemIconSize + 1, PX), 'права межа 32×32: ' + SystemIconName(Icon));
   end;
 end;
 
 
 
-{ ��������� ������� TRegion: ���� ������� ����������� ���� �� �ͦ�������. }
+{ Малювання поважає TRegion: поза областю пошкодження кадр не змінюється. }
 procedure CheckRegionClipping(Icon: TSystemIcon);
 var
   Full, Partial, FullInverse, PartialInverse: TFrame;
@@ -159,7 +159,7 @@ begin
       FrameSet(PartialInverse, PX, PY, True);
     end;
 
-  { �צ ����ͦ Ħ����� �ͦ����� ���������� � ���Ҧ��� ����� �����. }
+  { Дві окремі ділянки імітують неперервну й острівну шкоду кадру. }
   SetLength(Partial.Clip, 2);
   Partial.Clip[0] := MakeRect(2, 3, 14, 29);
   Partial.Clip[1] := MakeRect(20, 5, 30, 24);
@@ -182,28 +182,28 @@ begin
         Expected := FrameGet(Full, PX, PY);
         Actual := FrameGet(Partial, PX, PY);
         Check(Actual = Expected,
-          #$D3#$D7#$A6#$D4#$CC#$C9#$CA' '#$DA#$CE#$C1#$CB' '#$D0#$CF#$D7#$C1#$D6#$C1#$A4' TRegion: ' + SystemIconName(Icon));
+          'світлий знак поважає TRegion: ' + SystemIconName(Icon));
 
         Expected := FrameGet(FullInverse, PX, PY);
         Actual := FrameGet(PartialInverse, PX, PY);
         Check(Actual = Expected,
-          #$A6#$CE#$D7#$C5#$D2#$D3#$CE#$C9#$CA' '#$DA#$CE#$C1#$CB' '#$D0#$CF#$D7#$C1#$D6#$C1#$A4' TRegion: ' + SystemIconName(Icon));
+          'інверсний знак поважає TRegion: ' + SystemIconName(Icon));
       end
       else
       begin
         Expected := ((PX + PY) mod 2) = 0;
         Actual := FrameGet(Partial, PX, PY);
         Check(Actual = Expected,
-          #$D3#$D7#$A6#$D4#$CC#$C9#$CA' '#$DA#$CE#$C1#$CB' '#$CE#$C5' '#$CD#$C1#$CC#$C0#$A4' '#$D0#$CF#$DA#$C1' TRegion: ' + SystemIconName(Icon));
+          'світлий знак не малює поза TRegion: ' + SystemIconName(Icon));
 
         Actual := FrameGet(PartialInverse, PX, PY);
         Check(Actual,
-          #$A6#$CE#$D7#$C5#$D2#$D3#$CE#$C9#$CA' '#$DA#$CE#$C1#$CB' '#$CE#$C5' '#$CD#$C1#$CC#$C0#$A4' '#$D0#$CF#$DA#$C1' TRegion: ' + SystemIconName(Icon));
+          'інверсний знак не малює поза TRegion: ' + SystemIconName(Icon));
       end;
     end;
 end;
 
-{ ����צ�Ѥ�� ����� ��Ҧ����� � �Ӧ� �������� ���Ҧ� � �������� ��Ԧ�. }
+{ Перевіряємо точне обрізання з усіх чотирьох сторін і чотирьох кутів. }
 procedure CheckClippedDrawing(Icon: TSystemIcon; OffsetX, OffsetY: LongInt);
 const
   Margin = 16;
@@ -214,7 +214,7 @@ begin
   FrameInit(Clipped, SystemIconSize, SystemIconSize);
   DrawSystemIcon(Clipped, OffsetX, OffsetY, Icon, False);
 
-  { ������ ������� ���Ҧ��� ������ ����; ���� ������ ���� ���� ������ צ����. }
+  { Велике полотно зберігає повний знак; мале мусить бути його точним вікном. }
   FrameInit(Reference, SystemIconSize + Margin * 2,
     SystemIconSize + Margin * 2);
   DrawSystemIcon(Reference, Margin + OffsetX, Margin + OffsetY, Icon, False);
@@ -223,7 +223,7 @@ begin
     for PX := 0 to SystemIconSize - 1 do
       Check(FrameGet(Clipped, PX, PY) =
         FrameGet(Reference, PX + Margin, PY + Margin),
-        #$D4#$CF#$DE#$CE#$C5' '#$CF#$C2#$D2#$A6#$DA#$C1#$CE#$CE#$D1' ' + SystemIconName(Icon) + ' (' +
+        'точне обрізання ' + SystemIconName(Icon) + ' (' +
         IntToStr(OffsetX) + ',' + IntToStr(OffsetY) + ')');
 end;
 
@@ -241,7 +241,7 @@ begin
 end;
 
 
-{ �����դ�� ������� ������� ������� �������; �̦�� ��������� 32x32. }
+{ Підписуємо реальне полотно шрифтом Вишнева; гліфи лишаються 32×32. }
 procedure DrawCenteredText(var Sheet: TFrame; CenterX, Y: LongInt; const S: string);
 begin
   DrawText(Sheet, CenterX - TextWidth(S) div 2, Y, S, True);
@@ -251,9 +251,9 @@ function PreviewCaptionWidth(Icon: TSystemIcon): LongInt;
 begin
   if Icon = siNextWindow then
   begin
-    Result := TextWidth(#$EE#$C1#$D3#$D4#$D5#$D0#$CE#$C5);
-    if TextWidth(#$D7#$A6#$CB#$CE#$CF) > Result then
-      Result := TextWidth(#$D7#$A6#$CB#$CE#$CF);
+    Result := TextWidth('Наступне');
+    if TextWidth('вікно') > Result then
+      Result := TextWidth('вікно');
   end
   else
     Result := TextWidth(SystemIconName(Icon));
@@ -266,16 +266,16 @@ begin
   FrameInit(CaptionFrame, 80, 18);
   if Icon = siNextWindow then
   begin
-    DrawCenteredText(CaptionFrame, 40, 0, #$EE#$C1#$D3#$D4#$D5#$D0#$CE#$C5);
-    DrawCenteredText(CaptionFrame, 40, 9, #$D7#$A6#$CB#$CE#$CF);
+    DrawCenteredText(CaptionFrame, 40, 0, 'Наступне');
+    DrawCenteredText(CaptionFrame, 40, 9, 'вікно');
   end
   else
     DrawCenteredText(CaptionFrame, 40, 4, SystemIconName(Icon));
   Check(BlackPixels(CaptionFrame) > 0,
-    #$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$C9#$CA' '#$D0#$A6#$C4#$D0#$C9#$D3' '#$D3#$D0#$D2#$C1#$D7#$C4#$A6' '#$CD#$C1#$CC#$C0#$A4#$D4#$D8#$D3#$D1': ' + SystemIconName(Icon));
+    'український підпис справді малюється: ' + SystemIconName(Icon));
 end;
 
-{ �����դ ������� ������� �Ӧ� ���˦� � PBM P1; �צ ������� ����� ͦ��� ����������� ������. }
+{ Записує реальне полотно всіх знаків у PBM P1; дві колонки дають місце українським назвам. }
 procedure WritePreview(const Path: string);
 const
   PreviewColumns = 2;
@@ -295,7 +295,7 @@ var
   Caption: string;
 begin
   FrameInit(Sheet, PreviewWidth, PreviewHeight);
-  DrawText(Sheet, MarginX, 2, #$F3#$C9#$D3#$D4#$C5#$CD#$CE#$A6' '#$C4#$A6#$A7' 32x32', True);
+  DrawText(Sheet, MarginX, 2, 'Системні дії 32x32', True);
   HLine(Sheet, MarginX, PreviewWidth - MarginX, 13, True);
 
   for K := 0 to SystemIconCount - 1 do
@@ -310,8 +310,8 @@ begin
     Caption := SystemIconName(Icon);
     if Icon = siNextWindow then
     begin
-      DrawCenteredText(Sheet, CenterX, CellY + 34, #$EE#$C1#$D3#$D4#$D5#$D0#$CE#$C5);
-      DrawCenteredText(Sheet, CenterX, CellY + 42, #$D7#$A6#$CB#$CE#$CF);
+      DrawCenteredText(Sheet, CenterX, CellY + 34, 'Наступне');
+      DrawCenteredText(Sheet, CenterX, CellY + 42, 'вікно');
     end
     else
       DrawCenteredText(Sheet, CenterX, CellY + 36, Caption);
@@ -341,11 +341,11 @@ begin
   finally
     CloseFile(PBM);
   end;
-  WriteLn(#$FA#$C2#$C5#$D2#$C5#$D6#$C5#$CE#$CF' '#$CB#$CF#$CE#$D4#$C1#$CB#$D4#$CE#$C9#$CA' '#$C1#$D2#$CB#$D5#$DB' 32'#$78'32 '#$DA' '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$C9#$CD#$C9' '#$D0#$A6#$C4#$D0#$C9#$D3#$C1#$CD#$C9': ', Path);
+  WriteLn('Збережено контактний аркуш 32×32 з українськими підписами: ', Path);
 end;
 
 
-{ ��צ��ͦ ������� - �������� ������� �����æ�: ���� �� �ͦ�������. }
+{ Невідомі індекси — безпечна порожня операція: кадр не змінюється. }
 procedure CheckInvalidIcon(Index: LongInt);
 var
   PX, PY: LongInt;
@@ -353,9 +353,9 @@ var
 begin
   InvalidIcon := TSystemIcon(Index);
   Check(SystemIconName(InvalidIcon) = '',
-    #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$CE#$C5' '#$CD#$C1#$A4' '#$CE#$C1#$DA#$D7#$C9': ' + IntToStr(Index));
+    'невідомий індекс не має назви: ' + IntToStr(Index));
   Check(SystemIconInkCount(InvalidIcon) = 0,
-    #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$CE#$C5' '#$CD#$C1#$A4' '#$DE#$CF#$D2#$CE#$C9#$CC#$D8#$CE#$C9#$C8' '#$D0#$A6#$CB#$D3#$C5#$CC#$A6#$D7': ' + IntToStr(Index));
+    'невідомий індекс не має чорнильних пікселів: ' + IntToStr(Index));
 
   FrameInit(Plain, SystemIconSize, SystemIconSize);
   for PY := 0 to SystemIconSize - 1 do
@@ -364,7 +364,7 @@ begin
   BeforeInvalidDraw := Signature(Plain);
   DrawSystemIcon(Plain, 0, 0, InvalidIcon, False);
   Check(Signature(Plain) = BeforeInvalidDraw,
-    #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$CB#$C1#$C4#$D2': ' + IntToStr(Index));
+    'невідомий індекс не змінює кадр: ' + IntToStr(Index));
 end;
 
 begin
@@ -376,40 +376,40 @@ begin
   if (ParamCount <> 0) and
      not ((ParamCount = 1) and (ParamStr(1) = '--selftest')) then
   begin
-    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': sysicons-selftest [--selftest | --preview PATH]');
+    WriteLn('Використання: sysicons-selftest [--selftest | --preview PATH]');
     Halt(2);
   end;
 
   Failures := 0;
-  Check(SystemIconCount = Ord(High(TSystemIcon)) + 1, #$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$C1#$A4' '#$D0#$C5#$D2#$C5#$CC#$A6#$CB#$D5);
-  Check(HasAllGlyphs(#$F3#$D7#$A6#$D4#$CC#$C5), #$DB#$D2#$C9#$C6#$D4' '#$CD#$C1#$A4' '#$D7#$D3#$A6' '#$D3#$C9#$CD#$D7#$CF#$CC#$C9' '#$CD#$A6#$D4#$CB#$C9' '#$D3#$D7#$A6#$D4#$CC#$CF#$C7#$CF' '#$D2#$C5#$D6#$C9#$CD#$D5);
-  Check(HasAllGlyphs(#$F4#$C5#$CD#$CE#$C5), #$DB#$D2#$C9#$C6#$D4' '#$CD#$C1#$A4' '#$D7#$D3#$A6' '#$D3#$C9#$CD#$D7#$CF#$CC#$C9' '#$CD#$A6#$D4#$CB#$C9' '#$D4#$C5#$CD#$CE#$CF#$C7#$CF' '#$D2#$C5#$D6#$C9#$CD#$D5);
-  Check(TextWidth(#$F3#$D7#$A6#$D4#$CC#$C5) <= 56, #$CD#$A6#$D4#$CB#$C1' '#$D3#$D7#$A6#$D4#$CC#$CF#$C7#$CF' '#$D2#$C5#$D6#$C9#$CD#$D5' '#$D7#$CD#$A6#$DD#$D5#$A4#$D4#$D8#$D3#$D1' '#$D5' '#$D3#$D7#$CF#$C0' '#$CB#$CF#$CC#$CF#$CE#$CB#$D5);
-  Check(TextWidth(#$F4#$C5#$CD#$CE#$C5) <= 56, #$CD#$A6#$D4#$CB#$C1' '#$D4#$C5#$CD#$CE#$CF#$C7#$CF' '#$D2#$C5#$D6#$C9#$CD#$D5' '#$D7#$CD#$A6#$DD#$D5#$A4#$D4#$D8#$D3#$D1' '#$D5' '#$D3#$D7#$CF#$C0' '#$CB#$CF#$CC#$CF#$CE#$CB#$D5);
+  Check(SystemIconCount = Ord(High(TSystemIcon)) + 1, 'кількість відповідає переліку');
+  Check(HasAllGlyphs('Світле'), 'шрифт має всі символи мітки світлого режиму');
+  Check(HasAllGlyphs('Темне'), 'шрифт має всі символи мітки темного режиму');
+  Check(TextWidth('Світле') <= 56, 'мітка світлого режиму вміщується у свою колонку');
+  Check(TextWidth('Темне') <= 56, 'мітка темного режиму вміщується у свою колонку');
 
   for I := Ord(Low(TSystemIcon)) to Ord(High(TSystemIcon)) do
   begin
     Icon := TSystemIcon(I);
-    Check(SystemIconName(Icon) <> '', #$CB#$CF#$D6#$C5#$CE' '#$DA#$CE#$C1#$CB' '#$CD#$C1#$A4' '#$D5#$CB#$D2#$C1#$A7#$CE#$D3#$D8#$CB#$D5' '#$CE#$C1#$DA#$D7#$D5);
+    Check(SystemIconName(Icon) <> '', 'кожен знак має українську назву');
     Check(HasAllGlyphs(SystemIconName(Icon)),
-      #$DB#$D2#$C9#$C6#$D4' '#$F7#$C9#$DB#$CE#$C5#$D7#$C1' '#$CD#$C1#$A4' '#$D7#$D3#$A6' '#$CC#$A6#$D4#$C5#$D2#$C9' '#$D0#$A6#$C4#$D0#$C9#$D3#$D5': ' + SystemIconName(Icon));
+      'шрифт Вишнева має всі літери підпису: ' + SystemIconName(Icon));
     Check(PreviewCaptionWidth(Icon) <= 76,
-      #$CE#$C1#$DA#$D7#$C1' '#$D7#$CD#$A6#$DD#$D5#$A4#$D4#$D8#$D3#$D1' '#$D7' '#$D0#$A6#$C4#$D0#$C9#$D3': ' + SystemIconName(Icon));
+      'назва вміщується в підпис: ' + SystemIconName(Icon));
     CheckCaptionDrawing(Icon);
 
     FrameInit(Plain, SystemIconSize, SystemIconSize);
     DrawSystemIcon(Plain, 0, 0, Icon, False);
-    Check(BlackPixels(Plain) > 0, #$DA#$CE#$C1#$CB' '#$CE#$C5' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA': ' + SystemIconName(Icon));
+    Check(BlackPixels(Plain) > 0, 'знак не порожній: ' + SystemIconName(Icon));
     Check(BlackPixels(Plain) = SystemIconInkCount(Icon),
-      #$D0#$A6#$C4#$D2#$C1#$C8#$D5#$CE#$CF#$CB' '#$DB#$D4#$D2#$C9#$C8#$A6#$D7': ' + SystemIconName(Icon));
+      'підрахунок штрихів: ' + SystemIconName(Icon));
     Signatures[Icon] := Signature(Plain);
     if Icon = siCancel then
     begin
-      Check(FrameGet(Plain, 16, 16), #$D3#$CB#$C1#$D3#$D5#$D7#$C1#$CE#$CE#$D1' '#$CD#$C1#$A4' '#$C3#$C5#$CE#$D4#$D2#$C1#$CC#$D8#$CE#$C5' '#$D0#$C5#$D2#$C5#$C8#$D2#$C5#$D3#$D4#$D1);
+      Check(FrameGet(Plain, 16, 16), 'скасування має центральне перехрестя');
       Check(FrameGet(Plain, 10, 10) and FrameGet(Plain, 22, 22),
-        #$D3#$CB#$C1#$D3#$D5#$D7#$C1#$CE#$CE#$D1' '#$CD#$C1#$A4' '#$D0#$C5#$D2#$DB#$D5' '#$C4#$A6#$C1#$C7#$CF#$CE#$C1#$CC#$D8);
+        'скасування має першу діагональ');
       Check(FrameGet(Plain, 22, 10) and FrameGet(Plain, 10, 22),
-        #$D3#$CB#$C1#$D3#$D5#$D7#$C1#$CE#$CE#$D1' '#$CD#$C1#$A4' '#$C4#$D2#$D5#$C7#$D5' '#$C4#$A6#$C1#$C7#$CF#$CE#$C1#$CC#$D8);
+        'скасування має другу діагональ');
     end;
 
     CheckTransparentDrawing(Icon, Plain);
@@ -423,19 +423,19 @@ begin
   for I := Ord(Low(TSystemIcon)) to Ord(High(TSystemIcon)) do
     for J := I + 1 to Ord(High(TSystemIcon)) do
       Check(Signatures[TSystemIcon(I)] <> Signatures[TSystemIcon(J)],
-        #$DA#$CE#$C1#$CB#$C9' '#$CE#$C5' '#$C4#$D5#$C2#$CC#$C0#$C0#$D4#$D8#$D3#$D1': ' + SystemIconName(TSystemIcon(I)) + ' / ' +
+        'знаки не дублюються: ' + SystemIconName(TSystemIcon(I)) + ' / ' +
         SystemIconName(TSystemIcon(J)));
 
   CheckInvalidIcon(-1);
   CheckInvalidIcon(SystemIconCount);
 
-  { �������� ��������� �� ���� ���� צ�Ӧ������� �������� �������. }
+  { Частково винесений за край знак відсікається кадровим буфером. }
   FrameInit(F, 10, 10);
   DrawSystemIcon(F, -4, -4, siMenu, False);
-  Check(BlackPixels(F) > 0, #$DE#$C1#$D3#$D4#$CB#$CF#$D7#$C9#$CA' '#$DA#$CE#$C1#$CB' '#$CF#$C2#$D2#$A6#$DA#$C1#$A4#$D4#$D8#$D3#$D1', '#$C1' '#$CE#$C5' '#$DA#$CE#$C9#$CB#$C1#$A4);
+  Check(BlackPixels(F) > 0, 'частковий знак обрізається, а не зникає');
 
-  WriteLn('vy_sysicons selftest: ', Failures, ' '#$DA#$C2#$CF#$A7#$D7);
+  WriteLn('vy_sysicons selftest: ', Failures, ' збоїв');
   if Failures = 0 then
-    WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF);
+    WriteLn('усі перевірки пройдено');
   Halt(Failures);
 end.

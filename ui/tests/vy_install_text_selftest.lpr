@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
-{ �������� ����Ԧ� ����� �����������: InstallerProfileStateText �
+{ Самотест текстів стану інсталятора: InstallerProfileStateText і
   InstallerCommandLabel.
 
-  � ����� - ��, �� ������ ����� ��ͦ��� ����. ���� ���� ���Ʀ��
-  ���������� �� "��צ����� ����", Φ��� �� �����ͦ�, ���� ������ "��̦"
-  �� Ħ�. ���� ����צ�Ѥ��, �� ����� ���� ��� ������� �����, � ��
-  ������������ � Ǧ��� else.
+  Ці рядки — те, що людина читає замість коду. Якщо стан профілю
+  покажеться як «невідомий стан», ніхто не зрозуміє, чому кнопка «Далі»
+  не діє. Тому перевіряємо, що КОЖЕН стан має власний текст, а не
+  провалюється у гілку else.
 
-  ������: vy_install_text_selftest --selftest }
+  Запуск: vy_install_text_selftest --selftest }
 
 program vy_install_text_selftest;
 
@@ -55,19 +55,19 @@ begin
   for I := 0 to High(ProfileStates) do
   begin
     Seen[I] := InstallerProfileStateText(ProfileStates[I]);
-    if (Seen[I] = '') or (Seen[I] = #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D3#$D4#$C1#$CE' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0) then
+    if (Seen[I] = '') or (Seen[I] = 'невідомий стан профілю') then
       Bad := True;
   end;
-  Check(#$CB#$CF#$D6#$C5#$CE' '#$D3#$D4#$C1#$CE' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$CD#$C1#$A4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CA' '#$D4#$C5#$CB#$D3#$D4, not Bad);
+  Check('кожен стан профілю має власний текст', not Bad);
 
-  { ���Φ ��� ����� �� ����� �������� ��������: ������ ������ ��
-    צ�Ҧ����� "����� ����ڦ�" צ� "������ ����̦�Φ". }
+  { Жодні два стани не мають читатись однаково: інакше людина не
+    відрізнить «немає доказів» від «докази невалідні». }
   Dup := False;
   for I := 0 to High(ProfileStates) do
     for J := I + 1 to High(ProfileStates) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check(#$D4#$C5#$CB#$D3#$D4#$C9' '#$D3#$D4#$C1#$CE#$A6#$D7' '#$D2#$A6#$DA#$CE#$D1#$D4#$D8#$D3#$D1, not Dup);
+  Check('тексти станів різняться', not Dup);
 end;
 
 procedure TestSteps;
@@ -81,15 +81,15 @@ begin
   for I := 0 to High(Steps) do
   begin
     Seen[I] := InstallerStepTitle(Steps[I]);
-    if (Seen[I] = '') or (Seen[I] = #$EE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$CB#$D2#$CF#$CB) then
+    if (Seen[I] = '') or (Seen[I] = 'Невідомий крок') then
       Bad := True;
   end;
   for I := 0 to High(Steps) do
     for J := I + 1 to High(Steps) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check(#$CB#$CF#$D6#$C5#$CE' '#$CB#$D2#$CF#$CB' '#$CD#$C1#$A4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CA' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB, not Bad);
-  Check(#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CB#$C9' '#$CB#$D2#$CF#$CB#$A6#$D7' '#$D2#$A6#$DA#$CE#$D1#$D4#$D8#$D3#$D1, not Dup);
+  Check('кожен крок має власний заголовок', not Bad);
+  Check('заголовки кроків різняться', not Dup);
 end;
 
 procedure TestCommands;
@@ -103,15 +103,15 @@ begin
   for I := 0 to High(Commands) do
   begin
     Seen[I] := InstallerCommandLabel(Commands[I]);
-    if (Seen[I] = '') or (Seen[I] = #$EE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$CB#$CF#$CD#$C1#$CE#$C4#$C1) then
+    if (Seen[I] = '') or (Seen[I] = 'Невідома команда') then
       Bad := True;
   end;
   for I := 0 to High(Commands) do
     for J := I + 1 to High(Commands) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check(#$CB#$CF#$D6#$CE#$C1' '#$CB#$CF#$CD#$C1#$CE#$C4#$C1' '#$CD#$C1#$A4' '#$D7#$CC#$C1#$D3#$CE#$C9#$CA' '#$D0#$A6#$C4#$D0#$C9#$D3, not Bad);
-  Check(#$D0#$A6#$C4#$D0#$C9#$D3#$C9' '#$CB#$CF#$CD#$C1#$CE#$C4' '#$D2#$A6#$DA#$CE#$D1#$D4#$D8#$D3#$D1, not Dup);
+  Check('кожна команда має власний підпис', not Bad);
+  Check('підписи команд різняться', not Dup);
 end;
 
 var
@@ -129,17 +129,17 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_install: '#$D3#$C1#$CD#$CF#$D4#$C5#$D3#$D4' '#$D4#$C5#$CB#$D3#$D4#$A6#$D7' '#$D3#$D4#$C1#$CE#$D5);
+  WriteLn('vy_install: самотест текстів стану');
   TestProfileStates;
   TestSteps;
   TestCommands;
   WriteLn;
-  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$CE#$C5#$D7#$C4#$C1#$DE': %d', [Checks, Failures]));
+  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn(#$B4' '#$CE#$C5#$D7#$C4#$C1#$DE#$A6);
+    WriteLn('Є невдачі');
     Halt(1);
   end;
-  WriteLn(#$D5#$D3#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF);
+  WriteLn('усі перевірки пройдено');
   Halt(0);
 end.

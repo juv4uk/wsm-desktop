@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ ������ ����������� �� ������ ������� ����� (ADR 0017).
+{ Модель інсталятора як модуля системи Вишня (ADR 0017).
 
-  ��� unit ������� ���� �����̦����Φ ���������� wsm_install. ��� �� �����
-  JSON/evidence.json, �� �����Ѥ �����, �� �������� digest-�, �� �����դ
-  ���Φ�Φ ������� � �� ��� ����� ��Ħ�.
+  Цей unit приймає лише нормалізовані результати wsm_install. Він не читає
+  JSON/evidence.json, не виявляє диски, не обчислює digest-и, не виконує
+  зовнішні команди й не має циклу подій.
 
-  executor.py � ��������� �������Ԧ preview-only. ���� PreviewOnly ������
-  True: ��̦���� hardware profile �� ������� ������� �� APPLY. }
+  executor.py у поточному контракті preview-only. Тому PreviewOnly завжди
+  True: валідний hardware profile не створює дозволу на APPLY. }
 
 {$mode objfpc}{$H+}
 unit vy_install;
@@ -53,8 +53,8 @@ type
     isConsentPreview
   );
 
-  { �Ӧ �������� � record ��� �����̦����Φ backend-��.
-    � ���� � read-only metadata ��� ������, � �� �������, ��������� FPC. }
+  { Усі значення в record вже нормалізовані backend-ом.
+    Ці поля є read-only metadata для показу, а не доказом, створеним FPC. }
   TInstallerEvidence = record
     ReportPresent: Boolean;
     ReportFresh: Boolean;
@@ -74,11 +74,11 @@ type
     ProfileSourceDigest: string;
     ProfileMatchDetails: string;
     PlanDigest: string;
-    PlanRefusal: string;      { ���� ����� ����: �����դ���� ��ͦ��� �������� }
-    PlanSummary: string;      { ����� ���ͦ��� ����� #10; ���� ��� ������ }
-    PackagesAvailable: Boolean; { ������� ����Ԧ� ���� ����צ����� �צ�; ���� ��� ������ }
-    PackagesSummary: string;  { ����� ����� #10: ����̦��� � ������ }
-    PackagesRefusal: string[200]; { ���� ������ ����Ԧ� ���� }
+    PlanRefusal: string;      { чому плану нема: показується замість мовчання }
+    PlanSummary: string;      { рядки розмітки через #10; лише для показу }
+    PackagesAvailable: Boolean; { джерело пакетів дало перевірений звіт; лише для показу }
+    PackagesSummary: string;  { рядки через #10: покоління й пакети }
+    PackagesRefusal: string[200]; { чому списку пакетів нема }
     ConsentStepIndex: LongInt;
     ConsentStepPurpose: string;
     ConsentStepDigest: string;
@@ -137,7 +137,7 @@ end;
 function EvidenceDetailsOrPlaceholder(const Value: string): UTF8String;
 begin
   if Trim(Value) = '' then
-    Result := #$C4#$C5#$D4#$C1#$CC#$A6' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF
+    Result := 'деталі доказів не передано'
   else
     Result := UTF8String(Value);
 end;
@@ -145,14 +145,14 @@ end;
 function InstallerStepTitle(Step: TInstallerStep): string;
 begin
   case Step of
-    isHardware:  Result := #$EF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1;
-    isProfile:   Result := #$F0#$D2#$CF#$C6#$A6#$CC#$D8;
-    isTarget:    Result := #$E3#$A6#$CC#$D8' ('#$C4#$C9#$D3#$CB')';
-    isPartition: Result := #$F2#$CF#$DA#$CD#$A6#$D4#$CB#$C1' ('#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4')';
-    isConsent:   Result := #$FA#$C7#$CF#$C4#$C1' ('#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4')';
-    isSummary:   Result := #$F0#$A6#$C4#$D3#$D5#$CD#$CF#$CB;
+    isHardware:  Result := 'Обладнання';
+    isProfile:   Result := 'Профіль';
+    isTarget:    Result := 'Ціль (диск)';
+    isPartition: Result := 'Розмітка (перегляд)';
+    isConsent:   Result := 'Згода (перегляд)';
+    isSummary:   Result := 'Підсумок';
   else
-    Result := #$EE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$CB#$D2#$CF#$CB;
+    Result := 'Невідомий крок';
   end;
 end;
 
@@ -160,27 +160,27 @@ function InstallerProfileStateText(
   ProfileState: TInstallerProfileState): string;
 begin
   case ProfileState of
-    ipsNoProfile:       Result := #$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF;
-    ipsEvidenceMissing: Result := #$D5' '#$D0#$D2#$CF#$C6#$A6#$CC#$A6' '#$CE#$C5#$CD#$C1#$A4' '#$C6#$C1#$CA#$CC#$C1' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' evidence.json';
-    ipsEvidenceInvalid: Result := #$D0#$C1#$CB#$C5#$D4' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' '#$CE#$C5#$D7#$C1#$CC#$A6#$C4#$CE#$C9#$CA;
-    ipsUnmatched:       Result := #$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA#$A6' '#$DA#$D7#$A6#$D4#$CF#$CD;
-    ipsAmbiguous:       Result := #$DA#$C2#$A6#$C7' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$CE#$C5#$CF#$C4#$CE#$CF#$DA#$CE#$C1#$DE#$CE#$C9#$CA;
-    ipsValidated:       Result := #$C4#$CF#$CB#$C1#$DA#$C9' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$CF;
+    ipsNoProfile:       Result := 'профіль не обрано';
+    ipsEvidenceMissing: Result := 'у профілі немає файла доказів evidence.json';
+    ipsEvidenceInvalid: Result := 'пакет доказів невалідний';
+    ipsUnmatched:       Result := 'профіль не збігається зі звітом';
+    ipsAmbiguous:       Result := 'збіг профілю неоднозначний';
+    ipsValidated:       Result := 'докази перевірено';
   else
-    Result := #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D3#$D4#$C1#$CE' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0;
+    Result := 'невідомий стан профілю';
   end;
 end;
 
 function InstallerCommandLabel(Command: TInstallerCommand): string;
 begin
   case Command of
-    icBack:    Result := #$EE#$C1#$DA#$C1#$C4;
-    icNext:    Result := #$E4#$C1#$CC#$A6;
-    icCancel:  Result := #$F3#$CB#$C1#$D3#$D5#$D7#$C1#$D4#$C9;
-    icPreview: Result := #$F0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4;
-    icJournal: Result := #$F6#$D5#$D2#$CE#$C1#$CC;
+    icBack:    Result := 'Назад';
+    icNext:    Result := 'Далі';
+    icCancel:  Result := 'Скасувати';
+    icPreview: Result := 'Попередній перегляд';
+    icJournal: Result := 'Журнал';
   else
-    Result := #$EE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$CB#$CF#$CD#$C1#$CE#$C4#$C1;
+    Result := 'Невідома команда';
   end;
 end;
 
@@ -198,8 +198,8 @@ begin
   State.EvidenceRestricted :=
     not InstallerEvidenceAllowsDownstream(State.Evidence);
 
-  { �����ϧ APPLY-������� � ��Ц TInstallerCommand �����.
-    ��צ�� ������ ��¦� evidence �� �ͦ��� �������� ��������� ���� ��� ������������ ���������. }
+  { Окремої APPLY-команди в типі TInstallerCommand немає.
+    Навіть повний набір evidence не змінює контракт виконання лише для попереднього перегляду. }
   State.PreviewOnly := True;
 end;
 
@@ -261,7 +261,7 @@ begin
       Result := State.Evidence.ReportPresent and State.Evidence.ReportFresh
         and (Trim(State.Evidence.ReportId) <> '');
 
-    { ��� ������� ���Ʀ�� "��̦" ��������. ������������ �������� - ������ read-only �������. }
+    { Без точного профілю «Далі» вимкнено. Діагностичний перегляд — окрема read-only команда. }
     isProfile:
       Result := InstallerEvidenceAllowsDownstream(State.Evidence);
 
@@ -274,7 +274,7 @@ begin
         and State.Evidence.TargetIdentityCaptured
         and State.Evidence.PlanPreviewAvailable;
 
-    { �� ���� ����� ������ digest-��; Pascal �� ������� ConsentGrant. }
+    { Це лише огляд точних digest-ів; Pascal не створює ConsentGrant. }
     isConsent:
       Result := InstallerStepAvailable(State, isConsentPreview);
 
@@ -337,12 +337,12 @@ begin
 
   if not State.Evidence.ReportPresent then
   begin
-    Result := #$FA#$D7#$A6#$D4' wsm-hwcheck '#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA'.';
+    Result := 'Звіт wsm-hwcheck відсутній.';
     Exit;
   end;
   if not State.Evidence.ReportFresh then
   begin
-    Result := #$FA#$D7#$A6#$D4' wsm-hwcheck '#$DA#$C1#$D3#$D4#$C1#$D2#$A6#$D7'; '#$D0#$CF#$D4#$D2#$A6#$C2#$CE#$C5' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C5' '#$DA#$DE#$C9#$D4#$D5#$D7#$C1#$CE#$CE#$D1'.';
+    Result := 'Звіт wsm-hwcheck застарів; потрібне повторне зчитування.';
     Exit;
   end;
 
@@ -350,71 +350,71 @@ begin
   begin
     case State.Evidence.ProfileState of
       ipsNoProfile:
-        Result := #$E1#$D0#$C1#$D2#$C1#$D4#$CE#$C9#$CA' '#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF'.';
+        Result := 'Апаратний профіль не обрано.';
       ipsEvidenceMissing:
-        Result := #$F5' '#$D0#$D2#$CF#$C6#$A6#$CC#$A6' '#$CE#$C5#$CD#$C1#$A4' '#$C6#$C1#$CA#$CC#$C1' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' evidence.json.';
+        Result := 'У профілі немає файла доказів evidence.json.';
       ipsEvidenceInvalid:
-        Result := #$F0#$C1#$CB#$C5#$D4' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' '#$CE#$C5' '#$D0#$D2#$CF#$CA#$DB#$CF#$D7' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5'.';
+        Result := 'Пакет доказів не пройшов перевірку.';
       ipsUnmatched:
-        Result := #$F0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$D0#$CF#$D4#$CF#$DE#$CE#$C9#$CD' '#$DA#$D7#$A6#$D4#$CF#$CD' '#$D0#$D2#$CF' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1'.';
+        Result := 'Профіль не збігається з поточним звітом про обладнання.';
       ipsAmbiguous:
-        Result := #$EB#$A6#$CC#$D8#$CB#$C1' '#$D0#$D2#$CF#$C6#$A6#$CC#$A6#$D7' '#$DA#$C2#$A6#$C7#$C1#$C0#$D4#$D8#$D3#$D1'; '#$C1#$D7#$D4#$CF#$CD#$C1#$D4#$C9#$DE#$CE#$C9#$CA' '#$D7#$C9#$C2#$A6#$D2' '#$DA#$C1#$C2#$CF#$D2#$CF#$CE#$C5#$CE#$C9#$CA'.';
+        Result := 'Кілька профілів збігаються; автоматичний вибір заборонений.';
       ipsValidated:
-        Result := #$F0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$C9#$CA' '#$D0#$C1#$CB#$C5#$D4' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' '#$CE#$C5' '#$CD#$C1#$A4' '#$A4#$C4#$C9#$CE#$CF#$C7#$CF' '#$D4#$CF#$DE#$CE#$CF#$C7#$CF' '#$DA#$C2#$A6#$C7#$D5' '#$DA#$A6' '#$DA#$D7#$A6#$D4#$CF#$CD'.';
+        Result := 'Перевірений пакет доказів не має єдиного точного збігу зі звітом.';
     end;
     Exit;
   end;
 
   if not State.Evidence.TargetIdentityCaptured then
   begin
-    Result := #$B6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$C3#$A6#$CC#$D8#$CF#$D7#$CF#$C7#$CF' '#$C4#$C9#$D3#$CB#$C1' '#$DD#$C5' '#$CE#$C5' '#$DA#$C1#$C6#$A6#$CB#$D3#$CF#$D7#$C1#$CE#$C1'.';
+    Result := 'Ідентичність цільового диска ще не зафіксована.';
     Exit;
   end;
   if not State.Evidence.PlanPreviewAvailable then
   begin
-    Result := #$E4#$A6#$C1#$C7#$CE#$CF#$D3#$D4#$C9#$DE#$CE#$C9#$CA' '#$D0#$CC#$C1#$CE' '#$D2#$CF#$DA#$C2#$C9#$D4#$D4#$D1' '#$DD#$C5' '#$CE#$C5' '#$D3#$C6#$CF#$D2#$CD#$CF#$D7#$C1#$CE#$CF'.';
+    Result := 'Діагностичний план розбиття ще не сформовано.';
     Exit;
   end;
   if Trim(State.Evidence.PlanDigest) = '' then
   begin
-    Result := #$F3#$C9#$D3#$D4#$C5#$CD#$C1' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CC#$C1' '#$D7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$D0#$CC#$C1#$CE#$D5'.';
+    Result := 'Система перевірки не передала відбиток плану.';
     Exit;
   end;
   if Trim(State.Evidence.ConsentStepPurpose) = '' then
   begin
-    Result := #$F3#$C9#$D3#$D4#$C5#$CD#$C1' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CC#$C1' '#$D0#$D2#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$CB#$D2#$CF#$CB#$D5' '#$DA#$C7#$CF#$C4#$C9'.';
+    Result := 'Система перевірки не передала призначення кроку згоди.';
     Exit;
   end;
   if Trim(State.Evidence.ConsentStepDigest) = '' then
-    Result := #$F3#$C9#$D3#$D4#$C5#$CD#$C1' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CC#$C1' '#$D7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$CB#$CF#$CE#$CB#$D2#$C5#$D4#$CE#$CF#$C7#$CF' '#$CB#$D2#$CF#$CB#$D5' '#$DA#$C7#$CF#$C4#$C9'.';
+    Result := 'Система перевірки не передала відбиток конкретного кроку згоди.';
 end;
 
 function InstallerPreviewOnlyReason(const State: TInstallerState): string;
 begin
   if not State.Evidence.ReportPresent then
-    Exit(#$FA#$D7#$A6#$D4' wsm-hwcheck '#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA'; '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF'.');
+    Exit('Звіт wsm-hwcheck відсутній; обладнання не оцінено.');
   if not State.Evidence.ReportFresh then
-    Exit(#$FA#$D7#$A6#$D4' wsm-hwcheck '#$DA#$C1#$D3#$D4#$C1#$D2#$A6#$D7'; '#$C4#$CF#$DA#$D7#$CF#$CC#$C5#$CE#$CF' '#$CC#$C9#$DB#$C5' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4' '#$D3#$D4#$C1#$D2#$CF#$C7#$CF' '#$DA#$D7#$A6#$D4#$D5'.');
+    Exit('Звіт wsm-hwcheck застарів; дозволено лише перегляд старого звіту.');
 
   if not InstallerEvidenceAllowsDownstream(State.Evidence) then
   begin
     case State.Evidence.ProfileState of
       ipsNoProfile:
-        Exit(#$E1#$D0#$C1#$D2#$C1#$D4#$CE#$C9#$CA' '#$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF'; '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$CC#$C9#$DB#$C5' '#$C4#$A6#$C1#$C7#$CE#$CF#$D3#$D4#$C9#$DE#$CE#$C9#$CA' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'.');
+        Exit('Апаратний профіль не обрано; доступний лише діагностичний перегляд.');
       ipsEvidenceMissing:
-        Exit(#$F5' '#$D0#$D2#$CF#$C6#$A6#$CC#$A6' '#$CE#$C5#$CD#$C1#$A4' '#$C6#$C1#$CA#$CC#$C1' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' evidence.json; '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$CC#$C9#$DB#$C5' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'.');
+        Exit('У профілі немає файла доказів evidence.json; доступний лише перегляд.');
       ipsEvidenceInvalid:
-        Exit(#$F0#$C1#$CB#$C5#$D4' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' '#$CE#$C5' '#$D0#$D2#$CF#$CA#$DB#$CF#$D7' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5'; '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$CC#$C9#$DB#$C5' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'.');
+        Exit('Пакет доказів не пройшов перевірку; доступний лише перегляд.');
       ipsUnmatched:
-        Exit(#$F0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$D0#$CF#$D4#$CF#$DE#$CE#$C9#$CD' '#$DA#$D7#$A6#$D4#$CF#$CD'; '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$CC#$C9#$DB#$C5' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'.');
+        Exit('Профіль не збігається з поточним звітом; доступний лише перегляд.');
       ipsAmbiguous:
-        Exit(#$FA#$C2#$A6#$C7' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$CE#$C5#$CF#$C4#$CE#$CF#$DA#$CE#$C1#$DE#$CE#$C9#$CA'; '#$C1#$D7#$D4#$CF#$CD#$C1#$D4#$C9#$DE#$CE#$C9#$CA' '#$D7#$C9#$C2#$A6#$D2' '#$DA#$C1#$C2#$CF#$D2#$CF#$CE#$C5#$CE#$C9#$CA'.');
+        Exit('Збіг профілю неоднозначний; автоматичний вибір заборонений.');
       ipsValidated:
-        Exit(#$EE#$C5#$CD#$C1#$A4' '#$A4#$C4#$C9#$CE#$CF#$C7#$CF' '#$D4#$CF#$DE#$CE#$CF#$C7#$CF' '#$DA#$C2#$A6#$C7#$D5' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$DA' '#$D0#$CF#$D4#$CF#$DE#$CE#$C9#$CD' '#$DA#$D7#$A6#$D4#$CF#$CD'.');
+        Exit('Немає єдиного точного збігу профілю з поточним звітом.');
     end;
   end;
 
-  Result := #$FA#$C1#$D0#$C9#$D3' '#$CE#$C1' '#$C4#$C9#$D3#$CB' '#$DA#$C1#$D2#$C1#$DA' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA': '#$A6#$CE#$D3#$D4#$C1#$CC#$D1#$D4#$CF#$D2' '#$CC#$C9#$DB#$C5' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$D0#$CC#$C1#$CE' (APPLY '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF').';
+  Result := 'Запис на диск зараз недоступний: інсталятор лише показує план (APPLY вимкнено).';
 end;
 
 function InstallerHandleCommand(var State: TInstallerState;
@@ -479,29 +479,29 @@ begin
   if Evidence.ProfileSlug <> '' then
     ProfileLabel := Trim(ProfileLabel + ' (' + Evidence.ProfileSlug + ')');
   if ProfileLabel = '' then
-    ProfileLabel := #$D0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF;
+    ProfileLabel := 'профіль не обрано';
 
   if Evidence.ConsentStepIndex > 0 then
     ConsentIndexText := IntToStr(Evidence.ConsentStepIndex)
   else
-    ConsentIndexText := #$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF;
+    ConsentIndexText := 'не передано';
 
   Result := '';
-  AddLine(Result, #$B6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$DA#$D7#$A6#$D4#$D5': ' + EvidenceDetailsOrPlaceholder(Evidence.ReportId));
-  AddLine(Result, #$F7#$C5#$D2#$D3#$A6#$D1' '#$D3#$C8#$C5#$CD#$C9' '#$DA#$D7#$A6#$D4#$D5': ' + EvidenceDetailsOrPlaceholder(Evidence.ReportSchemaVersion));
-  AddLine(Result, #$E1#$D0#$C1#$D2#$C1#$D4#$CE#$C9#$CA' '#$D0#$D2#$CF#$C6#$A6#$CC#$D8': ' + UTF8String(ProfileLabel));
-  AddLine(Result, #$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0': ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileSourceDigest));
-  AddLine(Result, #$FA#$A6#$D3#$D4#$C1#$D7#$CC#$C5#$CE#$CE#$D1' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0': ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileMatchDetails));
-  AddLine(Result, #$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$D0#$CC#$C1#$CE#$D5': ' + EvidenceDetailsOrPlaceholder(Evidence.PlanDigest));
-  AddLine(Result, #$EB#$D2#$CF#$CB' '#$DA#$C7#$CF#$C4#$C9': ' + UTF8String(ConsentIndexText) +
-    ' '#$2D' ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepPurpose));
-  AddLine(Result, #$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$CB#$CF#$CD#$C1#$CE#$C4#$C9' '#$DA#$C7#$CF#$C4#$C9': ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepDigest));
-  AddLine(Result, #$F0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF' (' + UTF8String(IntToStr(Evidence.ConfirmedCount)) +
+  AddLine(Result, 'Ідентифікатор звіту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportId));
+  AddLine(Result, 'Версія схеми звіту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportSchemaVersion));
+  AddLine(Result, 'Апаратний профіль: ' + UTF8String(ProfileLabel));
+  AddLine(Result, 'Відбиток джерела профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileSourceDigest));
+  AddLine(Result, 'Зіставлення профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileMatchDetails));
+  AddLine(Result, 'Відбиток плану: ' + EvidenceDetailsOrPlaceholder(Evidence.PlanDigest));
+  AddLine(Result, 'Крок згоди: ' + UTF8String(ConsentIndexText) +
+    ' — ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepPurpose));
+  AddLine(Result, 'Відбиток команди згоди: ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepDigest));
+  AddLine(Result, 'Підтверджено (' + UTF8String(IntToStr(Evidence.ConfirmedCount)) +
     '): ' + EvidenceDetailsOrPlaceholder(Evidence.ConfirmedDetails));
-  AddLine(Result, #$F7#$A6#$C4#$CF#$CD#$A6' '#$CF#$C2#$CD#$C5#$D6#$C5#$CE#$CE#$D1' (' +
+  AddLine(Result, 'Відомі обмеження (' +
     UTF8String(IntToStr(Evidence.KnownLimitationsCount)) + '): ' +
     EvidenceDetailsOrPlaceholder(Evidence.KnownLimitationsDetails));
-  AddLine(Result, #$EE#$C5' '#$CF#$C3#$A6#$CE#$C0#$D7#$C1#$CC#$CF#$D3#$D1' (' +
+  AddLine(Result, 'Не оцінювалося (' +
     UTF8String(IntToStr(Evidence.NotAssessedCount)) + '): ' +
     EvidenceDetailsOrPlaceholder(Evidence.NotAssessedDetails));
 end;
@@ -535,17 +535,17 @@ begin
   Evidence.ProfileVendor := 'FixtureVendor';
   Evidence.ProfileModel := 'FixtureModel';
   Evidence.ProfileSourceDigest := 'sha256:fixture-profile';
-  Evidence.ProfileMatchDetails := #$CF#$C4#$C9#$CE' '#$D4#$CF#$DE#$CE#$C9#$CA' '#$DA#$C2#$A6#$C7' ('#$D3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$C4#$C1#$CE#$A6')';
+  Evidence.ProfileMatchDetails := 'один точний збіг (синтетичні дані)';
   Evidence.PlanDigest := 'sha256:fixture-plan';
   Evidence.ConsentStepIndex := 4;
-  Evidence.ConsentStepPurpose := #$D3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$C9#$CA' '#$CB#$D2#$CF#$CB' '#$DA#$C7#$CF#$C4#$C9;
+  Evidence.ConsentStepPurpose := 'синтетичний крок згоди';
   Evidence.ConsentStepDigest := 'sha256:fixture-step';
   Evidence.ConfirmedCount := 1;
   Evidence.KnownLimitationsCount := 1;
   Evidence.NotAssessedCount := 1;
-  Evidence.ConfirmedDetails := #$D3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$C4#$C1#$CE#$A6': '#$D0#$C5#$D2#$C5#$CC#$A6#$CB' PCI';
-  Evidence.KnownLimitationsDetails := #$D3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$C4#$C1#$CE#$A6': '#$C6#$D5#$CE#$CB#$C3#$A6#$CF#$CE#$C1#$CC#$D8#$CE#$A6#$D3#$D4#$D8' '#$C7#$D2#$C1#$C6#$A6#$CB#$C9' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$CF;
-  Evidence.NotAssessedDetails := #$D3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$C4#$C1#$CE#$A6': '#$D0#$D2#$C9#$DA#$D5#$D0#$C9#$CE#$C5#$CE#$CE#$D1' '#$D4#$C1' '#$C1#$D5#$C4#$A6#$CF;
+  Evidence.ConfirmedDetails := 'синтетичні дані: перелік PCI';
+  Evidence.KnownLimitationsDetails := 'синтетичні дані: функціональність графіки не перевірено';
+  Evidence.NotAssessedDetails := 'синтетичні дані: призупинення та аудіо';
 end;
 
 function InstallerSelfTest(out Failures: string): Boolean;
@@ -557,21 +557,21 @@ var
 begin
   Failures := '';
 
-  { ����� ���� � ���� ������ �������, �� � ��������� ��Ԧ�. }
-  Expect(InstallerStepTitle(isHardware) = #$EF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1, Failures,
+  { Шість назв у тому самому порядку, що й системний потік. }
+  Expect(InstallerStepTitle(isHardware) = 'Обладнання', Failures,
     'hardware step title must be Ukrainian and stable');
-  Expect(InstallerStepTitle(isProfile) = #$F0#$D2#$CF#$C6#$A6#$CC#$D8, Failures,
+  Expect(InstallerStepTitle(isProfile) = 'Профіль', Failures,
     'profile step title must match the six-step contract');
-  Expect(InstallerStepTitle(isTarget) = #$E3#$A6#$CC#$D8' ('#$C4#$C9#$D3#$CB')', Failures,
+  Expect(InstallerStepTitle(isTarget) = 'Ціль (диск)', Failures,
     'target step title must identify the selected disk');
-  Expect(InstallerStepTitle(isPartition) = #$F2#$CF#$DA#$CD#$A6#$D4#$CB#$C1' ('#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4')', Failures,
+  Expect(InstallerStepTitle(isPartition) = 'Розмітка (перегляд)', Failures,
     'partition step title must remain preview-only');
-  Expect(InstallerStepTitle(isConsent) = #$FA#$C7#$CF#$C4#$C1' ('#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4')', Failures,
+  Expect(InstallerStepTitle(isConsent) = 'Згода (перегляд)', Failures,
     'consent step title must remain review-only');
-  Expect(InstallerStepTitle(isSummary) = #$F0#$A6#$C4#$D3#$D5#$CD#$CF#$CB, Failures,
+  Expect(InstallerStepTitle(isSummary) = 'Підсумок', Failures,
     'summary must be the final step');
 
-  { 1. ��� report ���������� �� ���������� �� ���Ʀ��. }
+  { 1. Без report інсталятор не переходить до профілю. }
   InstallerEvidenceClear(Evidence);
   InstallerInit(State, Evidence);
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
@@ -583,21 +583,21 @@ begin
   Expect(InstallerPreviewOnlyReason(State) <> '', Failures,
     'missing report must have a visible reason');
 
-  { 2. �����Ҧ��� report �� � ��������� ��� downstream-��������. }
+  { 2. Застарілий report не є придатним для downstream-переходу. }
   Evidence.ReportPresent := True;
   Evidence.ReportFresh := False;
   InstallerInit(State, Evidence);
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
     'stale report must block Next');
 
-  { 2�. �צ��� �צ� ��� ������Ʀ������ �� ������Ѥ ������� ��̦. }
+  { 2а. Свіжий звіт без ідентифікатора не дозволяє перейти далі. }
   Evidence.ReportFresh := True;
   Evidence.ReportId := '';
   InstallerInit(State, Evidence);
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
     'fresh report without an identifier must block Next');
 
-  { 3. Report �, ���Ʀ�� �����: �� ���æ ���Ʀ�� "��̦" ��������. }
+  { 3. Report є, профілю немає: на кроці профілю «Далі» вимкнено. }
   Evidence.ReportId := 'fixture-report-no-profile';
   Evidence.ProfileSelected := False;
   Evidence.ProfileState := ipsNoProfile;
@@ -621,7 +621,7 @@ begin
   Expect(InstallerCommandEnabled(State, icPreview), Failures,
     'read-only diagnostic preview remains a separate available command');
 
-  { 4. Evidence bundle ��� exact match �� צ������� downstream. }
+  { 4. Evidence bundle без exact match не відкриває downstream. }
   SetExactSyntheticEvidence(Evidence);
   Evidence.ProfileMatchesReport := False;
   InstallerInit(State, Evidence);
@@ -632,7 +632,7 @@ begin
   Expect(InstallerPreviewOnlyReason(State) <> '', Failures,
     'profile mismatch must explain preview-only mode');
 
-  { 5. �Ӧ �������Φ profile states ��������� fail-closed. }
+  { 5. Усі негативні profile states лишаються fail-closed. }
   SetExactSyntheticEvidence(Evidence);
   for ProfileState := ipsNoProfile to ipsAmbiguous do
   begin
@@ -646,7 +646,7 @@ begin
       'target preview must remain disabled for every negative profile state');
   end;
 
-  { 6. ��̦���� evidence �� �������� target identity ��� typed plan. }
+  { 6. Валідний evidence не обходить target identity або typed plan. }
   SetExactSyntheticEvidence(Evidence);
   Evidence.TargetIdentityCaptured := False;
   InstallerInit(State, Evidence);
@@ -676,13 +676,13 @@ begin
     'missing consent purpose must disable consent review');
   Expect(InstallerStepDisabledReason(State, isConsentPreview) <> '', Failures,
     'missing consent purpose must have a non-empty disabled reason');
-  Evidence.ConsentStepPurpose := #$D3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$C9#$CA' '#$CB#$D2#$CF#$CB' '#$DA#$C7#$CF#$C4#$C9;
+  Evidence.ConsentStepPurpose := 'синтетичний крок згоди';
   Evidence.ConsentStepDigest := '';
   InstallerInit(State, Evidence);
   Expect(not InstallerStepAvailable(State, isConsentPreview), Failures,
     'missing step digest must disable consent review');
 
-  { 8. ������ evidence gate ������Ѥ Ԧ���� read-only preview flow. }
+  { 8. Повний evidence gate дозволяє тільки read-only preview flow. }
   SetExactSyntheticEvidence(Evidence);
   InstallerInit(State, Evidence);
   Expect(InstallerEvidenceAllowsDownstream(State.Evidence), Failures,
@@ -719,7 +719,7 @@ begin
   Expect(State.PreviewOnly, Failures,
     'APPLY must remain disabled even after all evidence checks');
 
-  { 9. ������� preview � journal � ������������ read-only ��������. }
+  { 9. Команди preview і journal є одноразовими read-only запитами. }
   Expect(InstallerCommandEnabled(State, icPreview), Failures,
     'diagnostic preview remains available at summary');
   Expect(InstallerHandleCommand(State, icPreview), Failures,
@@ -731,7 +731,7 @@ begin
   Expect(State.JournalRequested, Failures,
     'journal request must be visible to its system owner');
 
-  { 10. ���� ���������� navigation ����դ����, read-only journal ���������. }
+  { 10. Після скасування navigation блокується, read-only journal лишається. }
   InstallerInit(State, Evidence);
   Expect(InstallerHandleCommand(State, icCancel), Failures,
     'cancel command must be accepted');

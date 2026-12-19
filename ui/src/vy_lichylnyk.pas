@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  "ì¦ÞÉÌØÎÉË": ÚÒÁÚÏË ÐÒÏÇÒÁÍÉ ÎÁ ËÁÒËÁÓ¦ vy_app. õ×ÅÓØ §§ ËÏÄ ÔÕÔ: ÓÔÁÎ, Ä¦§
-  Ê ÍÁÌÀ×ÁÎÎÑ. ÷¦ËÎÁ, ÍÅÎÀ, ËÌÁ×¦Û ¦ ×ÕÓ¦× ×ÏÎÁ ÎÅ ÒÏÂÉÔØ: ÃÅ ÄÁ¤ ÓÉÓÔÅÍÁ.
-  îÏ×Õ ÐÒÏÇÒÁÍÕ ÐÏÞÉÎÁÀÔØ ¦Ú ËÏÐ¦§ ÃØÏÇÏ ÍÏÄÕÌÑ.
+  Â«Ð›Ñ–Ñ‡Ð¸Ð»ÑŒÐ½Ð¸ÐºÂ»: Ð·Ñ€Ð°Ð·Ð¾Ðº Ð¿Ñ€Ð¾Ð³Ñ€Ð°Ð¼Ð¸ Ð½Ð° ÐºÐ°Ñ€ÐºÐ°ÑÑ– vy_app. Ð£Ð²ÐµÑÑŒ Ñ—Ñ— ÐºÐ¾Ð´ Ñ‚ÑƒÑ‚: ÑÑ‚Ð°Ð½, Ð´Ñ–Ñ—
+  Ð¹ Ð¼Ð°Ð»ÑŽÐ²Ð°Ð½Ð½Ñ. Ð’Ñ–ÐºÐ½Ð°, Ð¼ÐµÐ½ÑŽ, ÐºÐ»Ð°Ð²Ñ–Ñˆ Ñ– Ð²ÑƒÑÑ–Ð² Ð²Ð¾Ð½Ð° Ð½Ðµ Ñ€Ð¾Ð±Ð¸Ñ‚ÑŒ: Ñ†Ðµ Ð´Ð°Ñ” ÑÐ¸ÑÑ‚ÐµÐ¼Ð°.
+  ÐÐ¾Ð²Ñƒ Ð¿Ñ€Ð¾Ð³Ñ€Ð°Ð¼Ñƒ Ð¿Ð¾Ñ‡Ð¸Ð½Ð°ÑŽÑ‚ÑŒ Ñ–Ð· ÐºÐ¾Ð¿Ñ–Ñ— Ñ†ÑŒÐ¾Ð³Ð¾ Ð¼Ð¾Ð´ÑƒÐ»Ñ.
 }
 unit vy_lichylnyk;
 
@@ -10,7 +10,7 @@ unit vy_lichylnyk;
 
 interface
 
-{ òÅ¤ÓÔÒÕ¤ ÐÒÏÇÒÁÍÕ; ÐÏ×ÔÏÒÎÉÊ ×ÉËÌÉË Î¦ÞÏÇÏ ÎÅ ÒÏÂÉÔØ. ðÏ×ÅÒÔÁ¤ §§ ÎÏÍÅÒ. }
+{ Ð ÐµÑ”ÑÑ‚Ñ€ÑƒÑ” Ð¿Ñ€Ð¾Ð³Ñ€Ð°Ð¼Ñƒ; Ð¿Ð¾Ð²Ñ‚Ð¾Ñ€Ð½Ð¸Ð¹ Ð²Ð¸ÐºÐ»Ð¸Ðº Ð½Ñ–Ñ‡Ð¾Ð³Ð¾ Ð½Ðµ Ñ€Ð¾Ð±Ð¸Ñ‚ÑŒ. ÐŸÐ¾Ð²ÐµÑ€Ñ‚Ð°Ñ” Ñ—Ñ— Ð½Ð¾Ð¼ÐµÑ€. }
 function LichylnykRegister: LongInt;
 function LichylnykValue: LongInt;
 
@@ -33,15 +33,15 @@ var
   S: string[15];
 begin
   Str(Value, S);
-  GridText(G, 2, 1, #$EE#$C1#$D2#$C1#$C8#$CF#$D7#$C1#$CE#$CF': ' + S, 0);
-  GridText(G, 2, 3, #$F3#$D4#$D2#$A6#$CC#$CB#$C9' '#$D7#$C7#$CF#$D2#$D5' '#$CA' '#$D5#$CE#$C9#$DA, 0);
+  GridText(G, 2, 1, 'ÐÐ°Ñ€Ð°Ñ…Ð¾Ð²Ð°Ð½Ð¾: ' + S, 0);
+  GridText(G, 2, 3, 'Ð¡Ñ‚Ñ€Ñ–Ð»ÐºÐ¸ Ð²Ð³Ð¾Ñ€Ñƒ Ð¹ ÑƒÐ½Ð¸Ð·', 0);
 end;
 
-{ ä¦Ñ ÂÅÚ ÚÍ¦ÓÔÕ ×ÉÍËÎÅÎÁ Ê ÐÏÑÓÎÀ¤ ÞÏÍÕ. }
+{ Ð”Ñ–Ñ Ð±ÐµÐ· Ð·Ð¼Ñ–ÑÑ‚Ñƒ Ð²Ð¸Ð¼ÐºÐ½ÐµÐ½Ð° Ð¹ Ð¿Ð¾ÑÑÐ½ÑŽÑ” Ñ‡Ð¾Ð¼Ñƒ. }
 procedure Sync;
 begin
-  AppEnable(Me, 'count.sub', Value > 0, #$D5#$D6#$C5' '#$CE#$D5#$CC#$D8);
-  AppEnable(Me, 'count.reset', Value > 0, #$D5#$D6#$C5' '#$CE#$D5#$CC#$D8);
+  AppEnable(Me, 'count.sub', Value > 0, 'ÑƒÐ¶Ðµ Ð½ÑƒÐ»ÑŒ');
+  AppEnable(Me, 'count.reset', Value > 0, 'ÑƒÐ¶Ðµ Ð½ÑƒÐ»ÑŒ');
 end;
 
 procedure Add;
@@ -76,12 +76,12 @@ function LichylnykRegister: LongInt;
 begin
   if Me >= 0 then
     Exit(Me);
-  Me := AppDefine(#$EC#$A6#$DE#$C9#$CC#$D8#$CE#$C9#$CB, 26, 5, @Draw);
+  Me := AppDefine('Ð›Ñ–Ñ‡Ð¸Ð»ÑŒÐ½Ð¸Ðº', 26, 5, @Draw);
   if Me < 0 then
     Exit(Me);
-  AppAction(Me, 'count.reset', #$E6#$C1#$CA#$CC, #$F0#$CF#$DE#$C1#$D4#$C9' '#$D3#$D0#$CF#$DE#$C1#$D4#$CB#$D5, 'ctrl+n', @Reset);
-  AppAction(Me, 'count.add', #$F0#$D2#$C1#$D7#$CB#$C1, #$E4#$CF#$C4#$C1#$D4#$C9' '#$CF#$C4#$C9#$CE, '', @Add);
-  AppAction(Me, 'count.sub', #$F0#$D2#$C1#$D7#$CB#$C1, #$F7#$A6#$C4#$CE#$D1#$D4#$C9' '#$CF#$C4#$C9#$CE, '', @Sub);
+  AppAction(Me, 'count.reset', 'Ð¤Ð°Ð¹Ð»', 'ÐŸÐ¾Ñ‡Ð°Ñ‚Ð¸ ÑÐ¿Ð¾Ñ‡Ð°Ñ‚ÐºÑƒ', 'ctrl+n', @Reset);
+  AppAction(Me, 'count.add', 'ÐŸÑ€Ð°Ð²ÐºÐ°', 'Ð”Ð¾Ð´Ð°Ñ‚Ð¸ Ð¾Ð´Ð¸Ð½', '', @Add);
+  AppAction(Me, 'count.sub', 'ÐŸÑ€Ð°Ð²ÐºÐ°', 'Ð’Ñ–Ð´Ð½ÑÑ‚Ð¸ Ð¾Ð´Ð¸Ð½', '', @Sub);
   AppOnKey(Me, @Keys);
   Sync;
   Result := Me;

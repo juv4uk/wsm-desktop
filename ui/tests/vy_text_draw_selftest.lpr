@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ �������� vy_text: ��������� ������� �� ���������� �����.
+{ Самотест vy_text: повернене курсора на порожньому рядку.
 
-  DrawText � DrawTextDim ��Φ�� ��������� X - GlyphGap ��צ�� ��Ħ,
-  ���� Φ���� �� �������� (PR #1483, #1494). ��� �� ��Ʀ�������,
-  ��� ������ �� ����������.
+  DrawText і DrawTextDim раніше повертали X - GlyphGap навіть тоді,
+  коли нічого не малювали (PR #1483, #1494). Тут це зафіксовано,
+  щоб дефект не повернувся.
 
-  ������: vy_text_draw_selftest --selftest }
+  Запуск: vy_text_draw_selftest --selftest }
 
 program vy_text_draw_selftest;
 
@@ -37,7 +37,7 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn(#$F7#$C9#$CB#$CF#$D2#$C9#$D3#$D4#$C1#$CE#$CE#$D1': vy_text_draw_selftest --selftest');
+    WriteLn('Використання: vy_text_draw_selftest --selftest');
     Halt(2);
   end;
 
@@ -45,52 +45,52 @@ begin
 
   FrameInit(F, 40, 12);
   R := DrawText(F, 5, 2, '', True);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' X', R = 5, Format('%d', [R]));
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C5' '#$CD#$C1#$CC#$C0#$A4' '#$D0#$A6#$CB#$D3#$C5#$CC#$A6#$D7, not FrameGet(F, 4, 2));
+  Check('порожній рядок повертає X', R = 5, Format('%d', [R]));
+  Check('порожній рядок не малює пікселів', not FrameGet(F, 4, 2));
 
   FrameInit(F, 40, 12);
   R := DrawText(F, 0, 0, '', True);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C1' '#$CE#$D5#$CC#$A6' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' 0', R = 0, Format('%d', [R]));
+  Check('порожній рядок на нулі повертає 0', R = 0, Format('%d', [R]));
 
   FrameInit(F, 40, 12);
   R := DrawText(F, 5, 2, 'A', True);
-  Check(#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$DA#$D3#$D5#$D7#$C1#$A4' '#$CB#$D5#$D2#$D3#$CF#$D2' '#$D0#$D2#$C1#$D7#$CF#$D2#$D5#$DE, R > 5,
+  Check('непорожній рядок зсуває курсор праворуч', R > 5,
     Format('%d', [R]));
-  Check(#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' X + TextWidth',
-    R = 5 + TextWidth('A'), Format('%d '#$D0#$D2#$CF#$D4#$C9' %d', [R, 5 + TextWidth('A')]));
+  Check('непорожній рядок повертає X + TextWidth',
+    R = 5 + TextWidth('A'), Format('%d проти %d', [R, 5 + TextWidth('A')]));
 
   WriteLn('== DrawTextDim ==');
 
   FrameInit(F, 40, 12);
   R := DrawTextDim(F, 5, 2, '');
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' X', R = 5, Format('%d', [R]));
+  Check('порожній рядок повертає X', R = 5, Format('%d', [R]));
 
   FrameInit(F, 40, 12);
   R := DrawTextDim(F, 0, 0, '');
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$CE#$C1' '#$CE#$D5#$CC#$A6' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' 0', R = 0, Format('%d', [R]));
+  Check('порожній рядок на нулі повертає 0', R = 0, Format('%d', [R]));
 
   FrameInit(F, 40, 12);
   R := DrawTextDim(F, 5, 2, 'A');
-  Check(#$CE#$C5#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D2#$D1#$C4#$CF#$CB' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' X + TextWidth',
-    R = 5 + TextWidth('A'), Format('%d '#$D0#$D2#$CF#$D4#$C9' %d', [R, 5 + TextWidth('A')]));
+  Check('непорожній рядок повертає X + TextWidth',
+    R = 5 + TextWidth('A'), Format('%d проти %d', [R, 5 + TextWidth('A')]));
 
-  WriteLn('== '#$F5#$DA#$C7#$CF#$C4#$D6#$C5#$CE#$A6#$D3#$D4#$D8' '#$A6#$DA' TextWidth ==');
+  WriteLn('== Узгодженість із TextWidth ==');
 
   FrameInit(F, 40, 12);
-  Check('TextWidth '#$D0#$CF#$D2#$CF#$D6#$CE#$D8#$CF#$C7#$CF' '#$C4#$CF#$D2#$A6#$D7#$CE#$C0#$A4' 0', TextWidth('') = 0,
+  Check('TextWidth порожнього дорівнює 0', TextWidth('') = 0,
     Format('%d', [TextWidth('')]));
 
   FrameInit(F, 40, 12);
-  R := DrawText(F, 3, 3, #$E1#$E2, True);
-  Check(#$CB#$C9#$D2#$C9#$CC#$C9#$C3#$D1': '#$CB#$D5#$D2#$D3#$CF#$D2' = X + TextWidth',
-    R = 3 + TextWidth(#$E1#$E2), Format('%d '#$D0#$D2#$CF#$D4#$C9' %d', [R, 3 + TextWidth(#$E1#$E2)]));
+  R := DrawText(F, 3, 3, 'АБ', True);
+  Check('кирилиця: курсор = X + TextWidth',
+    R = 3 + TextWidth('АБ'), Format('%d проти %d', [R, 3 + TextWidth('АБ')]));
 
   WriteLn;
-  WriteLn(Format(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CF#$CB': %d, '#$D0#$D2#$CF#$D7#$C1#$CC#$A6#$D7': %d', [Checks, Failures]));
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn(#$F2#$E5#$FA#$F5#$EC#$F8#$F4#$E1#$F4': OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

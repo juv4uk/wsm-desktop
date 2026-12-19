@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  �������� ��������� Bazar (#1520).
+  Віконний інтерфейс Bazar (#1520).
 
-  �� UI-only ������: ������� SysUtils, ��������� API, NAR-���� �� �����Ӧ�.
-  ������Φ �����æ� ��� �������� ��������� ����� callback-� צ� host adapter.
-  ���� ��� ����� Ħ���� ����� ڦ����� � freestanding UI-core, �� Ħ� �����
-  ��������� unavailable, ���� ���� �� ������ ��������� �������.
+  Це UI-only модуль: жодного SysUtils, файлового API, NAR-коду чи процесів.
+  Справжні операції над сховищем приходять через callback-и від host adapter.
+  Тому той самий діалог можна зібрати в freestanding UI-core, де дії чесно
+  показують unavailable, доки ядро не матиме файлового бекенда.
 }
 unit vy_packages;
 
@@ -17,9 +17,9 @@ uses
   vy_region, vy_wm, vy_ctrl, vy_app;
 
 const
-  AppDesktop = 0;                 { ���� ����� �� ������� ������ ����� }
-  AppPackages = 2;                { ������� ��������� ����; 4 �������� Pascal runner }
-  PackagesCmdOpen = cmFmLast + 1;  { ������� צ������� � ���� "��������" }
+  AppDesktop = 0;                 { меню столу як джерело команд Крони }
+  AppPackages = 2;                { окремий системний слот; 4 належить Pascal runner }
+  PackagesCmdOpen = cmFmLast + 1;  { команда відкриття з меню «Програми» }
   PackagesCmdInstall = PackagesCmdOpen + 1;
   PackagesCmdRemove = PackagesCmdOpen + 2;
   PackagesCmdRefresh = PackagesCmdOpen + 3;
@@ -158,15 +158,15 @@ begin
   PackageDialog.Ctl[ListControl].Top := 0;
   if not Assigned(PackageList) then
   begin
-    SetStatus('Bazar host backend '#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CF'.',
-      #$F0#$C5#$D2#$C5#$CC#$A6#$CB' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$D5' '#$C3#$D8#$CF#$CD#$D5' '#$D3#$C5#$D2#$C5#$C4#$CF#$D7#$C9#$DD#$A6'.', Wm, Damage);
+    SetStatus('Bazar host backend не підключено.',
+      'Перелік пакетів недоступний у цьому середовищі.', Wm, Damage);
     Exit;
   end;
   ErrorText := '';
   Truncated := False;
   if not PackageList(PackageRoot, Fresh, Truncated, ErrorText) then
   begin
-    SetStatus(#$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$D2#$CF#$DE#$C9#$D4#$C1#$D4#$C9' '#$D3#$C8#$CF#$D7#$C9#$DD#$C5' Bazar.', ErrorText, Wm, Damage);
+    SetStatus('Не вдалося прочитати сховище Bazar.', ErrorText, Wm, Damage);
     Exit;
   end;
   PackageItems := Fresh;
@@ -174,14 +174,14 @@ begin
   for I := 0 to High(PackageItems) do
     DlgListAdd(PackageDialog, ListControl, ItemDisplay(PackageItems[I]));
   if Length(PackageItems) = 0 then
-    SetStatus(#$F5' '#$D3#$C8#$CF#$D7#$C9#$DD#$A6' '#$DD#$C5' '#$CE#$C5#$CD#$C1#$A4' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7'.',
-      #$F7#$CB#$C1#$D6#$A6#$D4#$D8' '#$DB#$CC#$D1#$C8' '#$C4#$CF' NAR, '#$DD#$CF#$C2' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9' '#$D0#$C1#$CB#$C5#$D4'.', Wm, Damage)
+    SetStatus('У сховищі ще немає пакетів.',
+      'Вкажіть шлях до NAR, щоб встановити пакет.', Wm, Damage)
   else if PackageTruncated then
-    SetStatus(#$F0#$CF#$CB#$C1#$DA#$C1#$CE#$CF' '#$D0#$C5#$D2#$DB#$A6' 16 '#$DA#$C1#$D0#$C9#$D3#$A6#$D7'.',
-      #$F3#$C8#$CF#$D7#$C9#$DD#$C5' '#$CD#$C1#$A4' '#$C2#$A6#$CC#$D8#$DB#$C5' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7'; '#$D0#$C5#$D2#$C5#$CC#$A6#$CB' '#$CF#$C2#$CD#$C5#$D6#$C5#$CE#$CF'.', Wm, Damage)
+    SetStatus('Показано перші 16 записів.',
+      'Сховище має більше пакетів; перелік обмежено.', Wm, Damage)
   else
-    SetStatus(#$F0#$C5#$D2#$C5#$CC#$A6#$CB' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' '#$CF#$CE#$CF#$D7#$CC#$C5#$CE#$CF'.',
-      #$F7#$C9#$C2#$C5#$D2#$A6#$D4#$D8' '#$DA#$C1#$D0#$C9#$D3' '#$A6' '#$CE#$C1#$D4#$C9#$D3#$CE#$A6#$D4#$D8' '#$C4#$A6#$C0' '#$CE#$C9#$D6#$DE#$C5'.', Wm, Damage);
+    SetStatus('Перелік пакетів оновлено.',
+      'Виберіть запис і натисніть дію нижче.', Wm, Damage);
 end;
 
 function SelectedPackageId: string;
@@ -230,17 +230,17 @@ begin
   DlgLabel(PackageDialog, 8, 5,
     FitText('Bazar: ' + PackageRoot, DialogW - 16));
   L := DlgList(PackageDialog, 8, 17, 336, 64);
-  DlgLabel(PackageDialog, 8, 84, #$E6#$C1#$CA#$CC' NAR '#$C4#$CC#$D1' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1':');
+  DlgLabel(PackageDialog, 8, 84, 'Файл NAR для встановлення:');
   DlgField(PackageDialog, 8, 94, 336, '');
-  DlgLabel(PackageDialog, 8, 109, 'NAR '#$C4#$CC#$D1' '#$C4#$CF#$C4#$C1#$D4#$CB#$CF#$D7#$CF#$A7' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' ('#$CE#$C5#$CF#$C2#$CF#$D7#$27#$D1#$DA#$CB#$CF#$D7#$CF'):');
+  DlgLabel(PackageDialog, 8, 109, 'NAR для додаткової перевірки (необов’язково):');
   DlgField(PackageDialog, 8, 119, 336, '');
-  DlgCheck(PackageDialog, 8, 134, #$F0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$D5#$C0' '#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CE#$D1' '#$D7#$C9#$C2#$D2#$C1#$CE#$CF#$C7#$CF' '#$D0#$C1#$CB#$C5#$D4#$C1, False);
-  DlgButton(PackageDialog, 8, 149, 62, #$F7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9, PackagesActionInstall, False);
-  DlgButton(PackageDialog, 74, 149, 62, #$F7#$C9#$CC#$D5#$DE#$C9#$D4#$C9, PackagesActionRemove, False);
-  DlgButton(PackageDialog, 140, 149, 62, #$F0#$C5#$D2#$C5#$D7#$A6#$D2#$C9#$D4#$C9, PackagesActionVerify, False);
-  DlgButton(PackageDialog, 206, 149, 62, #$EF#$CE#$CF#$D7#$C9#$D4#$C9, PackagesActionRefresh, False);
+  DlgCheck(PackageDialog, 8, 134, 'Підтверджую вилучення вибраного пакета', False);
+  DlgButton(PackageDialog, 8, 149, 62, 'Встановити', PackagesActionInstall, False);
+  DlgButton(PackageDialog, 74, 149, 62, 'Вилучити', PackagesActionRemove, False);
+  DlgButton(PackageDialog, 140, 149, 62, 'Перевірити', PackagesActionVerify, False);
+  DlgButton(PackageDialog, 206, 149, 62, 'Оновити', PackagesActionRefresh, False);
   DlgButton(PackageDialog, 272, 149, 72, 'GC dry-run', PackagesActionGcPreview, False);
-  DlgButton(PackageDialog, 8, 166, 62, #$FA#$C1#$CB#$D2#$C9#$D4#$C9, PackagesActionClose, True);
+  DlgButton(PackageDialog, 8, 166, 62, 'Закрити', PackagesActionClose, True);
   DlgLabel(PackageDialog, 8, 182, '');
   DlgLabel(PackageDialog, 8, 194, '');
   { ListControl is the second control; keep this assertion local and cheap. }
@@ -276,19 +276,19 @@ begin
   begin
     if AppDeclared(AppDesktop) then
     begin
-      if AppTitle(AppDesktop) <> #$F2#$CF#$C2#$CF#$DE#$C9#$CA' '#$D3#$D4#$A6#$CC then
+      if AppTitle(AppDesktop) <> 'Робочий стіл' then
       begin
-        PackageStatus := #$F3#$C9#$D3#$D4#$C5#$CD#$CE#$C9#$CA' '#$D3#$CC#$CF#$D4' '#$D3#$D4#$CF#$CC#$C1' '#$D7#$D6#$C5' '#$CD#$C1#$A4' '#$A6#$CE#$DB#$CF#$C7#$CF' '#$D7#$CC#$C1#$D3#$CE#$C9#$CB#$C1'.';
+        PackageStatus := 'Системний слот стола вже має іншого власника.';
         Exit;
       end;
     end
-    else if AppAdopt(#$F2#$CF#$C2#$CF#$DE#$C9#$CA' '#$D3#$D4#$A6#$CC, AppDesktop, 0) < 0 then
+    else if AppAdopt('Робочий стіл', AppDesktop, 0) < 0 then
     begin
-      PackageStatus := #$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$DA#$C1#$D2#$C5#$A4#$D3#$D4#$D2#$D5#$D7#$C1#$D4#$C9' '#$D3#$D4#$A6#$CC' '#$D5' '#$EB#$D2#$CF#$CE#$A6': ' + AppError;
+      PackageStatus := 'Не вдалося зареєструвати стіл у Кроні: ' + AppError;
       Exit;
     end;
-    if not AppCommand(AppDesktop, 'desktop.packages', #$F0#$D2#$CF#$C7#$D2#$C1#$CD#$C9,
-      #$ED#$C5#$CE#$C5#$C4#$D6#$C5#$D2' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7'...', '', PackagesCmdOpen) then
+    if not AppCommand(AppDesktop, 'desktop.packages', 'Програми',
+      'Менеджер пакетів...', '', PackagesCmdOpen) then
     begin
       PackageStatus := AppError;
       Exit;
@@ -303,39 +303,39 @@ begin
   begin
     if AppTitle(AppPackages) <> 'Bazar' then
     begin
-      PackageStatus := #$F3#$C9#$D3#$D4#$C5#$CD#$CE#$C9#$CA' '#$D3#$CC#$CF#$D4' Bazar '#$D5#$D6#$C5' '#$DA#$C1#$CA#$CE#$D1#$D4#$CF' '#$A6#$CE#$DB#$CF#$C0' '#$D0#$D2#$CF#$C7#$D2#$C1#$CD#$CF#$C0'.';
+      PackageStatus := 'Системний слот Bazar уже зайнято іншою програмою.';
       Exit;
     end;
   end
   else if AppAdopt('Bazar', AppPackages, 7) < 0 then
   begin
-    PackageStatus := #$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$DA#$C1#$D2#$C5#$A4#$D3#$D4#$D2#$D5#$D7#$C1#$D4#$C9' Bazar '#$D5' '#$EB#$D2#$CF#$CE#$A6': ' + AppError;
+    PackageStatus := 'Не вдалося зареєструвати Bazar у Кроні: ' + AppError;
     Exit;
   end;
 
-  if not AppCommand(AppPackages, 'packages.install', #$F0#$C1#$CB#$C5#$D4,
-    #$F7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9, '', PackagesCmdInstall) then
+  if not AppCommand(AppPackages, 'packages.install', 'Пакет',
+    'Встановити', '', PackagesCmdInstall) then
     PackageStatus := AppError
-  else if not AppCommand(AppPackages, 'packages.remove', #$F0#$C1#$CB#$C5#$D4,
-    #$F7#$C9#$CC#$D5#$DE#$C9#$D4#$C9, '', PackagesCmdRemove) then
+  else if not AppCommand(AppPackages, 'packages.remove', 'Пакет',
+    'Вилучити', '', PackagesCmdRemove) then
     PackageStatus := AppError
   else
   begin
     AppSeparator(AppPackages);
-    if not AppCommand(AppPackages, 'packages.refresh', #$F0#$C1#$CB#$C5#$D4,
-      #$EF#$CE#$CF#$D7#$C9#$D4#$C9' '#$D0#$C5#$D2#$C5#$CC#$A6#$CB, '', PackagesCmdRefresh) then
+    if not AppCommand(AppPackages, 'packages.refresh', 'Пакет',
+      'Оновити перелік', '', PackagesCmdRefresh) then
       PackageStatus := AppError
     else
     begin
       AppSeparator(AppPackages);
-      if not AppCommand(AppPackages, 'packages.verify', #$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1,
-        #$F0#$C5#$D2#$C5#$D7#$A6#$D2#$C9#$D4#$C9' '#$D0#$C1#$CB#$C5#$D4, '', PackagesCmdVerify) then
+      if not AppCommand(AppPackages, 'packages.verify', 'Перевірка',
+        'Перевірити пакет', '', PackagesCmdVerify) then
         PackageStatus := AppError
       else
       begin
         AppSeparator(AppPackages);
-        if not AppCommand(AppPackages, 'packages.gc-preview', #$F3#$C8#$CF#$D7#$C9#$DD#$C5,
-          'GC: '#$D0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4, '', PackagesCmdGcPreview) then
+        if not AppCommand(AppPackages, 'packages.gc-preview', 'Сховище',
+          'GC: попередній перегляд', '', PackagesCmdGcPreview) then
           PackageStatus := AppError
         else
           PackageAppReady := True;
@@ -351,19 +351,19 @@ begin
   if not PackageAppReady then
     Exit;
   if not AppEnable(AppPackages, 'packages.install', Assigned(PackageInstall),
-      'Bazar host backend '#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CF) then
+      'Bazar host backend не підключено') then
     Exit;
   if not AppEnable(AppPackages, 'packages.remove', Assigned(PackageRemove),
-      'Bazar host backend '#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CF) then
+      'Bazar host backend не підключено') then
     Exit;
   if not AppEnable(AppPackages, 'packages.refresh', Assigned(PackageList),
-      #$FE#$C9#$D4#$C1#$CE#$CE#$D1' '#$D3#$C8#$CF#$D7#$C9#$DD#$C1' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5' '#$D7' '#$C3#$D8#$CF#$CD#$D5' '#$D3#$C5#$D2#$C5#$C4#$CF#$D7#$C9#$DD#$A6) then
+      'Читання сховища недоступне в цьому середовищі') then
     Exit;
   if not AppEnable(AppPackages, 'packages.verify', Assigned(PackageVerify),
-      #$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1' '#$D0#$C1#$CB#$C5#$D4#$C1' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1' '#$D7' '#$C3#$D8#$CF#$CD#$D5' '#$D3#$C5#$D2#$C5#$C4#$CF#$D7#$C9#$DD#$A6) then
+      'Перевірка пакета недоступна в цьому середовищі') then
     Exit;
   if not AppEnable(AppPackages, 'packages.gc-preview', Assigned(PackageGc),
-      'GC '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA' '#$D5' '#$C3#$D8#$CF#$CD#$D5' '#$D3#$C5#$D2#$C5#$C4#$CF#$D7#$C9#$DD#$A6) then
+      'GC недоступний у цьому середовищі') then
     Exit;
   Result := True;
 end;
@@ -379,7 +379,7 @@ begin
   ActionIndex := AppActionFind(AppDesktop, 'desktop.packages');
   if (ActionIndex < 0) or not AppActionAt(AppDesktop, ActionIndex, Action) then
     Exit;
-  if not WmAppSetMenuName(Wm, AppDesktop, 1, #$F0#$D2#$CF#$C7#$D2#$C1#$CD#$C9) then
+  if not WmAppSetMenuName(Wm, AppDesktop, 1, 'Програми') then
     Exit;
   for I := 0 to Wm.Apps[AppDesktop].MenuCount[1] - 1 do
     if Wm.Apps[AppDesktop].MenuItems[1, I].Cmd = PackagesCmdOpen then
@@ -404,9 +404,9 @@ begin
     PackagesOpen(Wm, Damage);
     Exit(True);
   end;
-  { AppAdopt-������� ������������ ���� Ц��� ��Ц��ϧ AppCommandDispatch
-    � �Ц��Φ� ���ڦ vy_run. ������ ����� - ���� � ������ - ������������
-    ����� DlgTakeResult/PackagesTake. }
+  { AppAdopt-команда викликається лише після успішної AppCommandDispatch
+    у спільній черзі vy_run. Обидва входи — меню й кнопка — завершуються
+    одним DlgTakeResult/PackagesTake. }
   if (App <> AppPackages) or (PackageDialogId = 0) or
      (DialogIndex(Wm) < 0) then
     Exit;
@@ -449,12 +449,12 @@ var
 begin
   if not RegisterPackageApp then
   begin
-    PackageStatus := #$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D0#$A6#$C4#$C7#$CF#$D4#$D5#$D7#$C1#$D4#$C9' Bazar '#$D5' '#$EB#$D2#$CF#$CE#$A6': ' + PackageStatus;
+    PackageStatus := 'Не вдалося підготувати Bazar у Кроні: ' + PackageStatus;
     Exit;
   end;
   if not SyncPackageAppActions then
   begin
-    PackageStatus := #$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$CF#$CE#$CF#$D7#$C9#$D4#$C9' '#$C4#$A6#$A7' Bazar: ' + AppError;
+    PackageStatus := 'Не вдалося оновити дії Bazar: ' + AppError;
     Exit;
   end;
   AppBuildMenu(Wm, AppPackages);
@@ -475,7 +475,7 @@ begin
   if X < 0 then X := 0;
   if Y < MenuBarH + 1 then Y := MenuBarH + 1;
   if WmAddDialog(Wm, X, Y, DialogW, DialogH, @PackageDialog,
-    #$ED#$C5#$CE#$C5#$C4#$D6#$C5#$D2' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' Bazar', AppPackages) then
+    'Менеджер пакетів Bazar', AppPackages) then
   begin
     PackageDialogId := Wm.Win[Wm.Count - 1].Id;
     WmMenuSync(Wm, Damage);
@@ -483,7 +483,7 @@ begin
     ReloadPackages(Wm, Damage);
   end
   else
-    PackageStatus := #$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$C9' '#$D7#$A6#$CB#$CE#$CF' Bazar.';
+    PackageStatus := 'Не вдалося відкрити вікно Bazar.';
 end;
 
 procedure CloseDialog(var Wm: TWm; Index: LongInt; var Damage: TRegion);
@@ -519,8 +519,8 @@ begin
   if Action < 0 then
     Exit;
 
-  { ����Ҧ�Φ ������ Ħ����� - Ԧ ��ͦ Ħ� �����, �� � ������ ����.
-    �� ������Ѥ�� �¦��� AppEnable ����� ��������� Dlg Result. }
+  { Внутрішні кнопки діалогу — ті самі дії Крони, що й пункти меню.
+    Не дозволяємо обійти AppEnable через локальний Dlg Result. }
   Command := -1;
   ActionId := '';
   case Action of
@@ -541,9 +541,9 @@ begin
       ActionIndex := AppActionFind(AppPackages, ActionId);
       if (ActionIndex >= 0) and AppActionAt(AppPackages, ActionIndex, ActionSpec) and
          (ActionSpec.DisabledReason <> '') then
-        SetStatus(#$E4#$A6#$D1' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1'.', ActionSpec.DisabledReason, Wm, Damage)
+        SetStatus('Дія недоступна.', ActionSpec.DisabledReason, Wm, Damage)
       else
-        SetStatus(#$E4#$A6#$C0' '#$D7#$A6#$C4#$C8#$C9#$CC#$C5#$CE#$CF' '#$EB#$D2#$CF#$CE#$CF#$C0'.', #$F3#$D4#$C1#$CE' '#$C4#$CF#$DA#$D7#$CF#$CC#$D5' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF'.', Wm, Damage);
+        SetStatus('Дію відхилено Кроною.', 'Стан дозволу не підтверджено.', Wm, Damage);
       Exit;
     end;
 
@@ -559,9 +559,9 @@ begin
       begin
         Path := DlgFieldText(PackageDialog, NarPathControl);
         if Path = '' then
-          SetStatus(#$EE#$C5' '#$DA#$C1#$C4#$C1#$CE#$CF' '#$DB#$CC#$D1#$C8' '#$C4#$CF' NAR.', #$F7#$D7#$C5#$C4#$A6#$D4#$D8' '#$DB#$CC#$D1#$C8' '#$C4#$CF' '#$DA#$D7#$C9#$DE#$C1#$CA#$CE#$CF#$C7#$CF' .nar-'#$C6#$C1#$CA#$CC#$C1'.', Wm, Damage)
+          SetStatus('Не задано шлях до NAR.', 'Введіть шлях до звичайного .nar-файла.', Wm, Damage)
         else if not Assigned(PackageInstall) then
-          SetStatus(#$F7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CE#$D1' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'.', 'Bazar host backend '#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CF'.', Wm, Damage)
+          SetStatus('Встановлення недоступне.', 'Bazar host backend не підключено.', Wm, Damage)
         else
         begin
           Dest := '';
@@ -573,17 +573,17 @@ begin
               begin
                 ReloadPackages(Wm, Damage);
                 if Signer <> '' then
-                  SetStatus(#$F7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CF': ' + Dest, #$F0#$A6#$C4#$D0#$C9#$D3' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF': ' + Signer, Wm, Damage)
+                  SetStatus('Встановлено: ' + Dest, 'Підпис підтверджено: ' + Signer, Wm, Damage)
                 else
-                  SetStatus(#$F7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CF': ' + Dest, #$E4#$CF#$D7#$A6#$D2#$D5' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF'.', Wm, Damage);
+                  SetStatus('Встановлено: ' + Dest, 'Довіру не підтверджено.', Wm, Damage);
               end;
             prsUnchanged:
               begin
                 ReloadPackages(Wm, Damage);
-                SetStatus(#$F0#$C1#$CB#$C5#$D4' '#$D5#$D6#$C5' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$CC#$C5#$CE#$CF': ' + Dest, #$F7#$CD#$A6#$D3#$D4' '#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$CF' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$CF'.', Wm, Damage);
+                SetStatus('Пакет уже встановлено: ' + Dest, 'Вміст повторно перевірено.', Wm, Damage);
               end;
             prsFailed:
-              SetStatus(#$EE#$C5' '#$D7#$C4#$C1#$CC#$CF#$D3#$D1' '#$D7#$D3#$D4#$C1#$CE#$CF#$D7#$C9#$D4#$C9' '#$D0#$C1#$CB#$C5#$D4'.', ErrorText, Wm, Damage);
+              SetStatus('Не вдалося встановити пакет.', ErrorText, Wm, Damage);
           end;
         end;
       end;
@@ -596,30 +596,30 @@ begin
           authorization available for the next package. }
         ResetRemoveConfirmation;
         if PackageId = '' then
-          SetStatus(#$EE#$C5' '#$D7#$C9#$C2#$D2#$C1#$CE#$CF' '#$D0#$C1#$CB#$C5#$D4'.', #$F3#$D0#$C5#$D2#$DB#$D5' '#$D7#$C9#$C2#$C5#$D2#$A6#$D4#$D8' '#$DA#$C1#$D0#$C9#$D3' '#$D5' '#$D0#$C5#$D2#$C5#$CC#$A6#$CB#$D5'.', Wm, Damage)
+          SetStatus('Не вибрано пакет.', 'Спершу виберіть запис у переліку.', Wm, Damage)
         else if ConfirmedPackageId <> PackageId then
-          SetStatus(#$F0#$CF#$D4#$D2#$A6#$C2#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1' '#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CE#$D1'.', #$F0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$A6#$D4#$D8' '#$D3#$C1#$CD#$C5' '#$D7#$C9#$C2#$D2#$C1#$CE#$C9#$CA' '#$D0#$C1#$CB#$C5#$D4'.', Wm, Damage)
+          SetStatus('Потрібне підтвердження вилучення.', 'Підтвердіть саме вибраний пакет.', Wm, Damage)
         else if not Assigned(PackageRemove) then
-          SetStatus(#$F7#$C9#$CC#$D5#$DE#$C5#$CE#$CE#$D1' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5'.', 'Bazar host backend '#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CF'.', Wm, Damage)
+          SetStatus('Вилучення недоступне.', 'Bazar host backend не підключено.', Wm, Damage)
         else
         begin
           ErrorText := '';
           if PackageRemove(PackageRoot, PackageId, ErrorText) then
           begin
             ReloadPackages(Wm, Damage);
-            SetStatus(#$F7#$C9#$CC#$D5#$DE#$C5#$CE#$CF': ' + PackageId, #$FA#$C1#$CC#$C5#$D6#$CE#$CF#$D3#$D4#$A6' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$CF' '#$D0#$C5#$D2#$C5#$C4' '#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CE#$D1#$CD'.', Wm, Damage);
+            SetStatus('Вилучено: ' + PackageId, 'Залежності перевірено перед вилученням.', Wm, Damage);
           end
           else
-            SetStatus(#$F0#$C1#$CB#$C5#$D4' '#$CE#$C5' '#$D7#$C9#$CC#$D5#$DE#$C5#$CE#$CF'.', ErrorText, Wm, Damage);
+            SetStatus('Пакет не вилучено.', ErrorText, Wm, Damage);
         end;
       end;
     PackagesActionVerify:
       begin
         PackageId := SelectedPackageId;
         if PackageId = '' then
-          SetStatus(#$EE#$C5' '#$D7#$C9#$C2#$D2#$C1#$CE#$CF' '#$D0#$C1#$CB#$C5#$D4'.', #$F3#$D0#$C5#$D2#$DB#$D5' '#$D7#$C9#$C2#$C5#$D2#$A6#$D4#$D8' '#$DA#$C1#$D0#$C9#$D3' '#$D5' '#$D0#$C5#$D2#$C5#$CC#$A6#$CB#$D5'.', Wm, Damage)
+          SetStatus('Не вибрано пакет.', 'Спершу виберіть запис у переліку.', Wm, Damage)
         else if not Assigned(PackageVerify) then
-          SetStatus(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1'.', 'Bazar host backend '#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CF'.', Wm, Damage)
+          SetStatus('Перевірка недоступна.', 'Bazar host backend не підключено.', Wm, Damage)
         else
         begin
           ArchivePath := DlgFieldText(PackageDialog, VerifyArchiveControl);
@@ -630,13 +630,13 @@ begin
           if PackageVerify(PackageRoot, PackageId, ArchivePath,
             Summary, Signer, Fingerprint, ErrorText) then
             if Signer <> '' then
-              SetStatus(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$CF': ' + PackageId,
-                Utf8SafeTruncate(Summary + '; '#$CB#$CC#$C0#$DE' ' + Fingerprint, 63), Wm, Damage)
+              SetStatus('Перевірку пройдено: ' + PackageId,
+                Utf8SafeTruncate(Summary + '; ключ ' + Fingerprint, 63), Wm, Damage)
             else
-              SetStatus(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$CF' '#$D7#$CD#$A6#$D3#$D4': ' + PackageId,
+              SetStatus('Перевірено вміст: ' + PackageId,
                 Utf8SafeTruncate(Summary, 63), Wm, Damage)
           else
-            SetStatus(#$F0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C1' '#$CE#$C5' '#$D0#$D2#$CF#$CA#$C4#$C5#$CE#$C1'.', ErrorText, Wm, Damage);
+            SetStatus('Перевірка не пройдена.', ErrorText, Wm, Damage);
         end;
       end;
     PackagesActionGcPreview:
@@ -644,13 +644,13 @@ begin
         Report := '';
         ErrorText := '';
         if not Assigned(PackageGc) then
-          SetStatus('GC '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CA'.', 'Bazar host backend '#$CE#$C5' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CF'.', Wm, Damage)
+          SetStatus('GC недоступний.', 'Bazar host backend не підключено.', Wm, Damage)
         else
         begin
           if PackageGc(PackageRoot, Report, ErrorText) then
-            SetStatus(#$F0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6#$CA' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4' GC '#$DA#$C1#$D7#$C5#$D2#$DB#$C5#$CE#$CF'.', Report, Wm, Damage)
+            SetStatus('Попередній перегляд GC завершено.', Report, Wm, Damage)
           else
-            SetStatus(#$F6#$CF#$C4#$CE#$CF#$C7#$CF' '#$D0#$C1#$CB#$C5#$D4#$C1' '#$CE#$C5' '#$D7#$C9#$C4#$C1#$CC#$C5#$CE#$CF'.', Report + ' ' + ErrorText, Wm, Damage);
+            SetStatus('Жодного пакета не видалено.', Report + ' ' + ErrorText, Wm, Damage);
         end;
       end;
   end;

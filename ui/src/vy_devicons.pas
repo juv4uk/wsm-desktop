@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ������Φ �̦�� WSM: 32x32, 1 ¦�, �������� ���. }
+{ Системні гліфи WSM: 32x32, 1 біт, прозорий фон. }
 unit vy_devicons;
 
 {$mode objfpc}{$H+}
@@ -32,9 +32,9 @@ implementation
 
 const
   Names: array[0..DevIconCount - 1] of string =
-    (#$ED#$C5#$D2#$C5#$D6#$C1, #$FA#$D7#$D5#$CB, #$E5#$CB#$D2#$C1#$CE, #$EB#$CC#$C1#$D7#$A6#$C1#$D4#$D5#$D2#$C1,
-     #$EE#$C1#$CB#$CF#$D0#$C9#$DE#$D5#$D7#$C1#$DE, #$F6#$C9#$D7#$CC#$C5#$CE#$CE#$D1, #$E2#$C1#$D4#$C1#$D2#$C5#$D1, #$FA#$C1#$CD#$CF#$CB,
-     #$F0#$D2#$CF#$C3#$C5#$D3#$CF#$D2, #$F0#$C1#$CD#$27#$D1#$D4#$D8, #$E7#$D2#$C1#$C6#$A6#$CB#$C1, 'USB');
+    ('Мережа', 'Звук', 'Екран', 'Клавіатура',
+     'Накопичувач', 'Живлення', 'Батарея', 'Замок',
+     'Процесор', 'Пам’ять', 'Графіка', 'USB');
 
 function DevIconName(Icon: LongInt): string;
 begin

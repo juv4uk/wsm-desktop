@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ �������� ����Ԧ� ����̦��� � צ�Φ ����������� (#1654): �צ� ����������, �����̦��æ�,
-  �����, ������ � ������Φ� Ħ���� ����� "�����".
+{ Самотест пакетів покоління у вікні інсталятора (#1654): звіт провайдера, нормалізація,
+  текст, докази й справжній діалог кроку «Згода».
 
-  ������: vy_install_pkgs_selftest --selftest }
+  Запуск: vy_install_pkgs_selftest --selftest }
 
 program vy_install_pkgs_selftest;
 
@@ -71,15 +71,15 @@ end;
 
 procedure TestSizes;
 begin
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2': 0 '#$C2#$C1#$CA#$D4#$A6#$D7, PkgSizeText(0) = '0 '#$E2);
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2': 1 '#$C2#$C1#$CA#$D4, PkgSizeText(1) = '1 '#$E2);
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2': 1023 '#$C2#$C1#$CA#$D4#$C9, PkgSizeText(1023) = '1023 '#$E2);
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2': 1024 '#$C3#$C5' 1 '#$EB#$A6#$E2, PkgSizeText(1024) = '1 '#$EB#$A6#$E2);
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2': 1025 '#$CF#$CB#$D2#$D5#$C7#$CC#$C0#$A4#$D4#$D8#$D3#$D1' '#$D7#$C7#$CF#$D2#$D5, PkgSizeText(1025) = '2 '#$EB#$A6#$E2);
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2': 1 '#$ED#$A6#$E2, PkgSizeText(1024 * 1024) = '1 '#$ED#$A6#$E2);
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2': 445483000 '#$C3#$C5' 425 '#$ED#$A6#$E2, PkgSizeText(445483000) = '425 '#$ED#$A6#$E2);
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2': 1 '#$E7#$A6#$E2, PkgSizeText(Int64(1024) * 1024 * 1024) = '1 '#$E7#$A6#$E2);
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2': '#$D7#$A6#$C4#$27#$A4#$CD#$CE#$C5' '#$CE#$C5' '#$CC#$C9#$DB#$C1#$A4#$D4#$D8#$D3#$D1' '#$D7#$A6#$C4#$27#$A4#$CD#$CE#$C9#$CD, PkgSizeText(-5) = '0 '#$E2);
+  Check('розмір: 0 байтів', PkgSizeText(0) = '0 Б');
+  Check('розмір: 1 байт', PkgSizeText(1) = '1 Б');
+  Check('розмір: 1023 байти', PkgSizeText(1023) = '1023 Б');
+  Check('розмір: 1024 це 1 КіБ', PkgSizeText(1024) = '1 КіБ');
+  Check('розмір: 1025 округлюється вгору', PkgSizeText(1025) = '2 КіБ');
+  Check('розмір: 1 МіБ', PkgSizeText(1024 * 1024) = '1 МіБ');
+  Check('розмір: 445483000 це 425 МіБ', PkgSizeText(445483000) = '425 МіБ');
+  Check('розмір: 1 ГіБ', PkgSizeText(Int64(1024) * 1024 * 1024) = '1 ГіБ');
+  Check('розмір: від’ємне не лишається від’ємним', PkgSizeText(-5) = '0 Б');
 end;
 
 procedure TestNormalize;
@@ -88,39 +88,39 @@ var
 begin
   C := Good;
   PkgSettle(C);
-  Check(#$C4#$CF#$C2#$D2#$C9#$CA' '#$DA#$D7#$A6#$D4' '#$CC#$C9#$DB#$C1#$A4#$D4#$D8#$D3#$D1' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CD, C.Available and (C.Refusal = '') and (C.Count = 3));
+  Check('добрий звіт лишається доступним', C.Available and (C.Refusal = '') and (C.Count = 3));
   PkgClear(R);
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$DA#$D7#$A6#$D4' '#$C3#$C5' '#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$DA' '#$D0#$D2#$C9#$DE#$C9#$CE#$CF#$C0, Refused(R));
+  Check('порожній звіт це відмова з причиною', Refused(R));
   R := Good;
   R.Available := False;
   C := R;
   PkgSettle(C);
-  Check('Available=False '#$C2#$C5#$DA' '#$D0#$D2#$C9#$DE#$C9#$CE#$C9' '#$CF#$D4#$D2#$C9#$CD#$D5#$A4' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5, C.Refusal <> '');
-  R.Refusal := #$CE#$CF#$D3#$A6#$CA' '#$CE#$C5' '#$D7#$D3#$D4#$C1#$D7#$CC#$C5#$CE#$CF;
+  Check('Available=False без причини отримує причину', C.Refusal <> '');
+  R.Refusal := 'носій не вставлено';
   C := R;
   PkgSettle(C);
-  Check(#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1, C.Refusal = #$CE#$CF#$D3#$A6#$CA' '#$CE#$C5' '#$D7#$D3#$D4#$C1#$D7#$CC#$C5#$CE#$CF);
-  Check(#$D0#$D2#$C9' '#$D7#$A6#$C4#$CD#$CF#$D7#$A6' '#$D3#$D0#$C9#$D3#$CF#$CB' '#$CF#$DE#$C9#$DD#$C5#$CE#$CF, C.Count = 0);
+  Check('причина джерела зберігається', C.Refusal = 'носій не вставлено');
+  Check('при відмові список очищено', C.Count = 0);
   R := Good; R.Generation := 0;
-  Check(#$D0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1' 0 '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Refused(R));
+  Check('покоління 0 відхиляється', Refused(R));
   R := Good; R.Count := 0;
-  Check('Available '#$C2#$C5#$DA' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Refused(R));
+  Check('Available без пакетів відхиляється', Refused(R));
   R := Good; R.Count := PkgItemMax + 1;
-  Check(#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$D8' '#$D0#$CF#$CE#$C1#$C4' '#$CC#$A6#$CD#$A6#$D4' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Refused(R));
+  Check('кількість понад ліміт відхиляється', Refused(R));
   R := Good; R.Items[1].Id := '';
-  Check(#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' ID '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Refused(R));
+  Check('порожній ID відхиляється', Refused(R));
   R := Good; R.Items[1].Id := 'a b-1.0-1234567';
-  Check(#$D0#$D2#$CF#$C2#$A6#$CC' '#$D7' ID '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Refused(R));
+  Check('пробіл в ID відхиляється', Refused(R));
   R := Good; R.Items[1].Id := 'x' + #10 + 'yyyyyyyy';
-  Check(#$CB#$C5#$D2#$D5#$D7#$C1#$CC#$D8#$CE#$C9#$CA' '#$D3#$C9#$CD#$D7#$CF#$CC' '#$D7' ID '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Refused(R));
+  Check('керувальний символ в ID відхиляється', Refused(R));
   R := Good; R.Items[1].Id := 'ab';
-  Check(#$DA#$C1#$CB#$CF#$D2#$CF#$D4#$CB#$C9#$CA' ID '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Refused(R));
+  Check('закороткий ID відхиляється', Refused(R));
   R := Good; R.Items[1].Size := 0;
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2' 0 '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Refused(R));
+  Check('розмір 0 відхиляється', Refused(R));
   R := Good; R.Items[1].Size := Int64(5) * 1024 * 1024 * 1024;
-  Check(#$D2#$CF#$DA#$CD#$A6#$D2' '#$D0#$CF#$CE#$C1#$C4' 4 '#$E7#$A6#$E2' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Refused(R));
+  Check('розмір понад 4 ГіБ відхиляється', Refused(R));
   R := Good; R.Items[2].Id := R.Items[0].Id;
-  Check(#$D0#$CF#$D7#$D4#$CF#$D2#$CE#$C9#$CA' ID '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1, Refused(R));
+  Check('повторний ID відхиляється', Refused(R));
 end;
 
 procedure TestSummary;
@@ -130,20 +130,20 @@ var
   I: LongInt;
 begin
   S := PkgSummaryText(Good, 7);
-  Check(#$D4#$C5#$CB#$D3#$D4': '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB' '#$DA' '#$D0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1#$CD', '#$CB#$A6#$CC#$D8#$CB#$A6#$D3#$D4#$C0' '#$CA' '#$D3#$D5#$CD#$CF#$C0,
-    Pos(#$F0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1' 33: '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' 3, '#$D2#$C1#$DA#$CF#$CD' 432 '#$ED#$A6#$E2, S) = 1, S);
-  Check(#$D4#$C5#$CB#$D3#$D4': '#$CB#$CF#$D6#$C5#$CE' '#$D0#$C1#$CB#$C5#$D4' '#$CF#$CB#$D2#$C5#$CD#$C9#$CD' '#$D2#$D1#$C4#$CB#$CF#$CD,
-    (Pos(#10 + 'bazar-0.1.0-cf9ad0f  3 '#$ED#$A6#$E2, S) > 0) and (Pos(#10 + 'fpc-3.3.1-a1739be  425 '#$ED#$A6#$E2, S) > 0));
-  Check(#$D4#$C5#$CB#$D3#$D4': '#$D0#$CF#$D2#$D1#$C4#$CF#$CB' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' '#$D1#$CB' '#$D5' '#$DA#$D7#$A6#$D4#$A6, Pos('bazar', S) < Pos('fpc', S));
+  Check('текст: заголовок з поколінням, кількістю й сумою',
+    Pos('Покоління 33: пакетів 3, разом 432 МіБ', S) = 1, S);
+  Check('текст: кожен пакет окремим рядком',
+    (Pos(#10 + 'bazar-0.1.0-cf9ad0f  3 МіБ', S) > 0) and (Pos(#10 + 'fpc-3.3.1-a1739be  425 МіБ', S) > 0));
+  Check('текст: порядок пакетів як у звіті', Pos('bazar', S) < Pos('fpc', S));
   R := Good;
   R.Items[0].Size := 0;
-  Check(#$D4#$C5#$CB#$D3#$D4': '#$CE#$C5#$C4#$A6#$CA#$D3#$CE#$C9#$CA' '#$DA#$D7#$A6#$D4' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D4#$C5#$CB#$D3#$D4, PkgSummaryText(R, 7) = '');
+  Check('текст: недійсний звіт дає порожній текст', PkgSummaryText(R, 7) = '');
   PkgClear(R);
-  Check(#$D4#$C5#$CB#$D3#$D4': '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$DA#$D7#$A6#$D4' '#$C4#$C1#$A4' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CA' '#$D4#$C5#$CB#$D3#$D4, PkgSummaryText(R, 7) = '');
+  Check('текст: порожній звіт дає порожній текст', PkgSummaryText(R, 7) = '');
   S := PkgSummaryText(Good, 1);
-  Check(#$D4#$C5#$CB#$D3#$D4': '#$CF#$C2#$CD#$C5#$D6#$C5#$CE#$CE#$D1' '#$D2#$D1#$C4#$CB#$A6#$D7' '#$DA#$D7#$CF#$C4#$C9#$D4#$D8#$D3#$D1' '#$C4#$CF' '#$22#$DD#$C5' N'#$22, Pos(#$2E#$2E#$2E#$DD#$C5' 2', S) > 0, S);
+  Check('текст: обмеження рядків зводиться до «ще N»', Pos('…ще 2', S) > 0, S);
   S := PkgSummaryText(Good, 0);
-  Check(#$D4#$C5#$CB#$D3#$D4': '#$C2#$C5#$DA' '#$D2#$D1#$C4#$CB#$A6#$D7' '#$CC#$C9#$DB#$C5' '#$DA#$C1#$C7#$CF#$CC#$CF#$D7#$CF#$CB, (Pos(#10, S) = 0) and (S <> ''));
+  Check('текст: без рядків лише заголовок', (Pos(#10, S) = 0) and (S <> ''));
   R := Good;
   R.Count := PkgItemMax;
   for I := 0 to PkgItemMax - 1 do
@@ -151,9 +151,9 @@ begin
     R.Items[I].Id := 'pkg' + IntToStr(1000 + I) + '-1.0-abcdef' + IntToStr(I mod 10);
     R.Items[I].Size := 1000;
   end;
-  Check(#$D4#$C5#$CB#$D3#$D4': 256 '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' '#$D0#$D2#$CF#$C8#$CF#$C4#$D1#$D4#$D8, Pos(#$D0#$C1#$CB#$C5#$D4#$A6#$D7' 256', PkgSummaryText(R, 3)) > 0);
+  Check('текст: 256 пакетів проходять', Pos('пакетів 256', PkgSummaryText(R, 3)) > 0);
   R.Count := PkgItemMax + 1;
-  Check(#$D4#$C5#$CB#$D3#$D4': 257 '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' '#$C3#$C5' '#$D7#$A6#$C4#$CD#$CF#$D7#$C1, Refused(R) and (PkgSummaryText(R, 3) = ''));
+  Check('текст: 257 пакетів це відмова', Refused(R) and (PkgSummaryText(R, 3) = ''));
 end;
 
 procedure TestEvidence;
@@ -162,20 +162,20 @@ var
   R: TPkgReport;
 begin
   InstallerEvidenceClear(Ev);
-  Check(#$C4#$CF#$CB#$C1#$DA#$C9': '#$DA#$C1' '#$DA#$C1#$CD#$CF#$D7#$DE#$D5#$D7#$C1#$CE#$CE#$D1#$CD' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' '#$CE#$C5#$CD#$C1, (not Ev.PackagesAvailable) and
+  Check('докази: за замовчуванням пакетів нема', (not Ev.PackagesAvailable) and
     (Ev.PackagesSummary = '') and (Ev.PackagesRefusal = ''));
   InstallerAppEvidenceFromPackages(nil, Ev);
-  Check(#$C4#$CF#$CB#$C1#$DA#$C9': '#$C2#$C5#$DA' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$CC#$C9#$DB#$C1#$C0#$D4#$D8#$D3#$D1' '#$D0#$CF#$D2#$CF#$D6#$CE#$A6#$CD#$C9, (not Ev.PackagesAvailable) and
+  Check('докази: без джерела лишаються порожніми', (not Ev.PackagesAvailable) and
     (Ev.PackagesSummary = '') and (Ev.PackagesRefusal = ''));
   GRep := Good;
   InstallerAppEvidenceFromPackages(@SrcGlobal, Ev);
-  Check(#$C4#$CF#$CB#$C1#$DA#$C9': '#$C4#$CF#$C2#$D2#$C9#$CA' '#$DA#$D7#$A6#$D4' '#$DA#$C1#$D0#$CF#$D7#$CE#$C0#$A4' '#$D0#$CF#$CB#$C1#$DA, Ev.PackagesAvailable and (Ev.PackagesRefusal = '') and
+  Check('докази: добрий звіт заповнює показ', Ev.PackagesAvailable and (Ev.PackagesRefusal = '') and
     (Pos('fpc-3.3.1-a1739be', Ev.PackagesSummary) > 0));
   R := Good;
   R.Items[0].Size := 0;
   GRep := R;
   InstallerAppEvidenceFromPackages(@SrcGlobal, Ev);
-  Check(#$C4#$CF#$CB#$C1#$DA#$C9': '#$CE#$C5#$C4#$A6#$CA#$D3#$CE#$C9#$CA' '#$DA#$D7#$A6#$D4' '#$D3#$D4#$C1#$A4' '#$D7#$A6#$C4#$CD#$CF#$D7#$CF#$C0' '#$CA' '#$CF#$DE#$C9#$DD#$C1#$A4' '#$D3#$D0#$C9#$D3#$CF#$CB, (not Ev.PackagesAvailable) and
+  Check('докази: недійсний звіт стає відмовою й очищає список', (not Ev.PackagesAvailable) and
     (Ev.PackagesSummary = '') and (Ev.PackagesRefusal <> ''));
 end;
 
@@ -187,16 +187,16 @@ begin
   Hw := SyntheticVerified;
   InstallerAppSetPackageSource(nil);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check(#$D7#$A6#$CB#$CE#$CF': '#$C2#$C5#$DA' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$C4#$CF#$CB#$C1#$DA#$C9' '#$C2#$C5#$DA' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7, (not Ev.PackagesAvailable) and (Ev.PackagesSummary = ''));
+  Check('вікно: без джерела докази без пакетів', (not Ev.PackagesAvailable) and (Ev.PackagesSummary = ''));
   GRep := Good;
   InstallerAppSetPackageSource(@SrcGlobal);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check(#$D7#$A6#$CB#$CE#$CF': '#$C4#$CF#$CB#$C1#$DA#$C9' '#$CE#$C5#$D3#$D5#$D4#$D8' '#$D0#$C1#$CB#$C5#$D4#$C9' '#$D0#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CF#$C7#$CF' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1, Ev.PackagesAvailable and
-    (Pos(#$F0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1' 33', Ev.PackagesSummary) = 1));
-  Check(#$D7#$A6#$CB#$CE#$CF': '#$C4#$CF#$CB#$C1#$DA#$C9' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$CC#$C9#$DB#$C9#$CC#$C9#$D3#$D8, Ev.ReportPresent and (Ev.ReportId = Hw.ReportId));
+  Check('вікно: докази несуть пакети підключеного джерела', Ev.PackagesAvailable and
+    (Pos('Покоління 33', Ev.PackagesSummary) = 1));
+  Check('вікно: докази обладнання лишились', Ev.ReportPresent and (Ev.ReportId = Hw.ReportId));
   InstallerAppSetPackageSource(nil);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check(#$D7#$A6#$CB#$CE#$CF': '#$D0#$A6#$D3#$CC#$D1' '#$D7#$A6#$C4#$CB#$CC#$C0#$DE#$C5#$CE#$CE#$D1' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' '#$DA#$CE#$CF#$D7#$D5' '#$CE#$C5#$CD#$C1, (not Ev.PackagesAvailable) and (Ev.PackagesSummary = ''));
+  Check('вікно: після відключення пакетів знову нема', (not Ev.PackagesAvailable) and (Ev.PackagesSummary = ''));
 end;
 
 procedure TestDialog;
@@ -213,22 +213,22 @@ begin
   Allows := InstallerStepAllowsNext(isConsent, Hw, Ev);
   InstallerBuildStep(Dlg, isConsent, Hw, Ev, 0);
   Base := DialogText(Dlg);
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7': '#$C2#$C5#$DA' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$CE#$A6#$DE#$CF#$C7#$CF' '#$D0#$D2#$CF' '#$D0#$C1#$CB#$C5#$D4#$C9, (Pos(#$F0#$C1#$CB#$C5#$D4#$A6#$D7' '#$CE#$C5#$CD#$C1, Base) = 0) and (Pos(#$F0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1, Base) = 0));
+  Check('діалог: без джерела нічого про пакети', (Pos('Пакетів нема', Base) = 0) and (Pos('Покоління', Base) = 0));
   GRep := Good;
   InstallerAppEvidenceFromPackages(@SrcGlobal, Ev);
   InstallerBuildStep(Dlg, isConsent, Hw, Ev, 0);
   T := DialogText(Dlg);
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7': '#$DA#$C7#$CF#$C4#$C1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$D0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1, Pos(#$F0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1' 33', T) > 0, T);
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7': '#$DA#$C7#$CF#$C4#$C1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$D0#$C1#$CB#$C5#$D4' fpc '#$DA' '#$D2#$CF#$DA#$CD#$A6#$D2#$CF#$CD, Pos('fpc-3.3.1-a1739be  425 '#$ED#$A6#$E2, T) > 0, T);
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7': '#$D2#$C5#$DB#$D4#$C1' '#$CB#$D2#$CF#$CB#$D5' '#$CE#$C5' '#$DA#$CE#$C9#$CB#$CC#$C1, Pos(#$FA#$C7#$CF#$C4#$C1' ('#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4, T) > 0);
+  Check('діалог: згода показує покоління', Pos('Покоління 33', T) > 0, T);
+  Check('діалог: згода показує пакет fpc з розміром', Pos('fpc-3.3.1-a1739be  425 МіБ', T) > 0, T);
+  Check('діалог: решта кроку не зникла', Pos('Згода (перегляд', T) > 0);
   InstallerEvidenceClear(Ev);
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Ev.PackagesRefusal := #$CE#$CF#$D3#$A6#$CA' '#$CE#$C5' '#$D7#$D3#$D4#$C1#$D7#$CC#$C5#$CE#$CF;
+  Ev.PackagesRefusal := 'носій не вставлено';
   InstallerBuildStep(Dlg, isConsent, Hw, Ev, 0);
   T := DialogText(Dlg);
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7': '#$D7#$A6#$C4#$CD#$CF#$D7#$C1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5' '#$DA#$C1#$CD#$A6#$D3#$D4#$D8' '#$D3#$D0#$C9#$D3#$CB#$D5, (Pos(#$F0#$C1#$CB#$C5#$D4#$A6#$D7' '#$CE#$C5#$CD#$C1, T) > 0) and
-    (Pos(#$CE#$CF#$D3#$A6#$CA' '#$CE#$C5' '#$D7#$D3#$D4#$C1#$D7#$CC#$C5#$CE#$CF, T) > 0) and (Pos(#$F0#$CF#$CB#$CF#$CC#$A6#$CE#$CE#$D1, T) = 0), T);
-  Check(#$C4#$A6#$C1#$CC#$CF#$C7': '#$D0#$CF#$CB#$C1#$DA' '#$D0#$C1#$CB#$C5#$D4#$A6#$D7' '#$CE#$C5' '#$DA#$CD#$A6#$CE#$C0#$A4' '#$C4#$CF#$DA#$D7#$A6#$CC' '#$CB#$D2#$CF#$CB#$D5' '#$22#$E4#$C1#$CC#$A6#$22,
+  Check('діалог: відмова показує причину замість списку', (Pos('Пакетів нема', T) > 0) and
+    (Pos('носій не вставлено', T) > 0) and (Pos('Покоління', T) = 0), T);
+  Check('діалог: показ пакетів не змінює дозвіл кроку «Далі»',
     InstallerStepAllowsNext(isConsent, Hw, Ev) = Allows);
 end;
 

@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ �������� ���˦� ����������� ����� ������� ��������� TDialog.
+{ Побудова кроків інсталятора через наявний системний TDialog.
 
-  ������ �������� TDialog �������� vy_ctrl. �����Ԧ����� צ���,
-  ���������, ����� ��Ħ�, ������� ���̦� � ������� ������ ��� �����.
-  ������� צ��� - ������� "�����"; ���� צ������� Ħ���� ����� WmAddDialog.
+  Модуль заповнює TDialog засобами vy_ctrl. Самостійного вікна,
+  малювання, циклу подій, читання файлів і запуску команд тут немає.
+  Власник вікна — система «Вишня»; вона відкриває діалог через WmAddDialog.
 
-  ���Ǧ ������ ���˦� ������Φ ���Ҧ����� �� 14 ���˦�; ��� ������ Φ����
-  �� �������դ ��������� ̦ͦ� 16 ���˦� �� 47 ����.
+  Довгі списки дисків обмежені сторінками по 14 рядків; сам список ніколи
+  не перевищує системний ліміт 16 рядків по 47 байт.
 }
 {$mode objfpc}{$H+}
 unit vy_install_dlg;
@@ -46,7 +46,7 @@ function InstallerDialogSelfTest(out Failures: string): Boolean;
 implementation
 
 const
-  TextMaxW = 360;      { ������ ������ Ħ����� 380 ��� ��̦� }
+  TextMaxW = 360;      { видима ширина діалогу 380 без полів }
 
 function ShortText(const S: string; MaxBytes: LongInt): string;
 var
@@ -61,9 +61,9 @@ begin
   Result := Copy(S, 1, N);
 end;
 
-{ ����� �� ������� �̦�: ������� ������ ���� 63 ����� (������� 30 ̦���), ��� ������ �����
-  ������������ �� ������ ����� (�� 10 Ц���̦� �����) �� ���������� ���¦��, � ��, �� �� �ͦ�������
-  � ���, ������դ���� � "...". ��Φ�� ����� ��צ�������� Ҧ������ ������, ��צ�� ������� ̦����. }
+{ Підпис не втрачає слів: елемент тримає лише 63 байти (близько 30 літер), тож довший текст
+  переноситься на другий рядок (на 10 пікселів нижче) по останньому пробілу, а те, що не вмістилося
+  й там, скорочується з «...». Раніше довге повідомлення різалося мовчки, навіть посеред літери. }
 procedure Lbl(var Dlg: TDialog; X, Y: LongInt; const S: string);
 const
   Per = 62;
@@ -97,8 +97,8 @@ end;
 function InstallerReportEvidenceMatches(const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): Boolean;
 begin
-  { �� �צ����� provenance, �� �������� ��̦��æ� report.
-    Backend result ��� ����������� ���� ������ report � schema, �� � snapshot. }
+  { Це звірення provenance, не повторна валідація report.
+    Backend result має стосуватися того самого report і schema, що й snapshot. }
   Result :=
     (Trim(Hw.ReportId) <> '') and
     (Trim(Ev.ReportId) <> '') and
@@ -111,7 +111,7 @@ end;
 function InstallerProfileEvidenceMatches(const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): Boolean;
 begin
-  { �������� ������������ ��̦�������� evidence ������ ���Ʀ��. }
+  { Уникнути застосування валідованого evidence іншого профілю. }
   Result :=
     (Ev.ProfileSelected = (Trim(Hw.ProfileSlug) <> '')) and
     (Ev.ProfileSlug = Hw.ProfileSlug) and
@@ -124,24 +124,24 @@ var
   Index: LongInt;
 begin
   if not InstallerReportEvidenceMatches(Hw, Ev) then
-    Exit(#$F0#$C5#$D2#$C5#$C4#$C1#$CE#$A6' '#$C4#$CF#$CB#$C1#$DA#$C9' '#$CE#$C1#$CC#$C5#$D6#$C1#$D4#$D8' '#$A6#$CE#$DB#$CF#$CD#$D5' '#$DA#$D7#$A6#$D4#$D5' '#$C1#$C2#$CF' '#$D7#$C5#$D2#$D3#$A6#$A7' '#$D3#$C8#$C5#$CD#$C9'.');
+    Exit('Передані докази належать іншому звіту або версії схеми.');
   if not InstallerProfileEvidenceMatches(Hw, Ev) then
-    Exit(#$F0#$C5#$D2#$C5#$C4#$C1#$CE#$A6' '#$C4#$CF#$CB#$C1#$DA#$C9' '#$CE#$C1#$CC#$C5#$D6#$C1#$D4#$D8' '#$A6#$CE#$DB#$CF#$CD#$D5' '#$C1#$D0#$C1#$D2#$C1#$D4#$CE#$CF#$CD#$D5' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0'.');
+    Exit('Передані докази належать іншому апаратному профілю.');
   Index := Hw.SelectedDiskIndex;
   if Index < 0 then
-    Exit(#$E3#$A6#$CC#$D8#$CF#$D7#$C9#$CA' '#$C4#$C9#$D3#$CB' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF'.');
+    Exit('Цільовий диск не обрано.');
   if Index > High(Hw.Disks) then
-    Exit(#$B6#$CE#$C4#$C5#$CB#$D3' '#$C3#$A6#$CC#$D8#$CF#$D7#$CF#$C7#$CF' '#$C4#$C9#$D3#$CB#$C1' '#$D0#$CF#$DA#$C1' '#$CD#$C5#$D6#$C1#$CD#$C9' '#$DA#$CE#$A6#$CD#$CB#$C1' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1'.');
+    Exit('Індекс цільового диска поза межами знімка обладнання.');
   if not Hw.Disks[Index].IdentityEvaluated then
-    Exit(#$B6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$D7#$C9#$C2#$D2#$C1#$CE#$CF#$C7#$CF' '#$C4#$C9#$D3#$CB#$C1' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF'.');
+    Exit('Ідентичність вибраного диска не оцінено.');
   if Hw.Disks[Index].Removable then
-    Exit(#$FA#$CE#$A6#$CD#$CE#$C9#$CA' '#$CE#$CF#$D3#$A6#$CA' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$C2#$D5#$D4#$C9' '#$C3#$A6#$CC#$D8#$CF#$D7#$C9#$CD' '#$C4#$C9#$D3#$CB#$CF#$CD'.');
+    Exit('Знімний носій не може бути цільовим диском.');
   if not Hw.Disks[Index].IdentityMatched then
-    Exit(#$B6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$D7#$C9#$C2#$D2#$C1#$CE#$CF#$C7#$CF' '#$C4#$C9#$D3#$CB#$C1' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C5#$CD'.');
+    Exit('Ідентичність вибраного диска не збігається з профілем.');
   if not Ev.TargetIdentityCaptured then
-    Exit(#$F3#$C9#$D3#$D4#$C5#$CD#$C1' '#$DD#$C5' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$C9#$CC#$C1' '#$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$D7#$C9#$C2#$D2#$C1#$CE#$CF#$C7#$CF' '#$C4#$C9#$D3#$CB#$C1'.');
+    Exit('Система ще не підтвердила ідентичність вибраного диска.');
   if Ev.SelectedDiskIndex <> Hw.SelectedDiskIndex then
-    Exit(#$E4#$CF#$CB#$C1#$DA' '#$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$CF#$D3#$D4#$A6' '#$CE#$C1#$CC#$C5#$D6#$C9#$D4#$D8' '#$A6#$CE#$DB#$CF#$CD#$D5' '#$C4#$C9#$D3#$CB#$D5'.');
+    Exit('Доказ ідентичності належить іншому диску.');
   Result := '';
 end;
 
@@ -208,45 +208,45 @@ begin
     isHardware:
       begin
         if Hw.Report = hrsMissing then
-          Result := #$FA#$D7#$A6#$D4' wsm-hwcheck '#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA'.'
+          Result := 'Звіт wsm-hwcheck відсутній.'
         else if Hw.Report <> hrsFresh then
-          Result := #$FA#$D7#$A6#$D4' wsm-hwcheck '#$DA#$C1#$D3#$D4#$C1#$D2#$A6#$D7' '#$C1#$C2#$CF' '#$CE#$C5' '#$D0#$D2#$CF#$CA#$DB#$CF#$D7' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5'.'
+          Result := 'Звіт wsm-hwcheck застарів або не пройшов перевірку.'
         else if Trim(Hw.ReportId) = '' then
-          Result := #$FA#$D7#$A6#$D4' wsm-hwcheck '#$CE#$C5' '#$CD#$C1#$A4' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$C1'.'
+          Result := 'Звіт wsm-hwcheck не має ідентифікатора.'
         else if Trim(Ev.ReportId) = '' then
-          Result := #$F3#$C9#$D3#$D4#$C5#$CD#$C1' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CC#$C1' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2' '#$DA#$D7#$A6#$D4#$D5'.'
+          Result := 'Система перевірки не передала ідентифікатор звіту.'
         else if Ev.ReportId <> Hw.ReportId then
-          Result := #$F0#$C5#$D2#$C5#$C4#$C1#$CE#$A6' '#$C4#$CF#$CB#$C1#$DA#$C9' '#$CE#$C1#$CC#$C5#$D6#$C1#$D4#$D8' '#$A6#$CE#$DB#$CF#$CD#$D5' '#$DA#$D7#$A6#$D4#$D5'.'
+          Result := 'Передані докази належать іншому звіту.'
         else if Ev.ReportSchemaVersion <> Hw.SchemaVersion then
-          Result := #$F0#$C5#$D2#$C5#$C4#$C1#$CE#$A6' '#$C4#$CF#$CB#$C1#$DA#$C9' '#$CE#$C1#$CC#$C5#$D6#$C1#$D4#$D8' '#$A6#$CE#$DB#$A6#$CA' '#$D7#$C5#$D2#$D3#$A6#$A7' '#$D3#$C8#$C5#$CD#$C9' '#$DA#$D7#$A6#$D4#$D5'.'
+          Result := 'Передані докази належать іншій версії схеми звіту.'
         else if not InstallerReportEvidenceMatches(Hw, Ev) then
-          Result := #$F0#$C5#$D2#$C5#$C4#$C1#$CE#$A6' '#$C4#$CF#$CB#$C1#$DA#$C9' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$D5#$C0#$D4#$D8' '#$D0#$CF#$D4#$CF#$DE#$CE#$C9#$CA' '#$DA#$D7#$A6#$D4'.'
+          Result := 'Передані докази не підтверджують поточний звіт.'
         else
         begin
           Result := HwBlockReason(Hw);
           if Result = '' then
-            Result := #$FA#$D7#$A6#$D4' '#$D0#$D2#$CF' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF'.';
+            Result := 'Звіт про обладнання не підтверджено.';
         end;
       end;
     isProfile:
       begin
         if not InstallerReportEvidenceMatches(Hw, Ev) then
-          Result := #$F0#$C5#$D2#$C5#$C4#$C1#$CE#$A6' '#$C4#$CF#$CB#$C1#$DA#$C9' '#$CE#$C1#$CC#$C5#$D6#$C1#$D4#$D8' '#$A6#$CE#$DB#$CF#$CD#$D5' '#$DA#$D7#$A6#$D4#$D5' '#$C1#$C2#$CF' '#$D7#$C5#$D2#$D3#$A6#$A7' '#$D3#$C8#$C5#$CD#$C9'.'
+          Result := 'Передані докази належать іншому звіту або версії схеми.'
         else if not InstallerProfileEvidenceMatches(Hw, Ev) then
-          Result := #$F0#$C5#$D2#$C5#$C4#$C1#$CE#$A6' '#$C4#$CF#$CB#$C1#$DA#$C9' '#$CE#$C1#$CC#$C5#$D6#$C1#$D4#$D8' '#$A6#$CE#$DB#$CF#$CD#$D5' '#$C1#$D0#$C1#$D2#$C1#$D4#$CE#$CF#$CD#$D5' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0'.'
+          Result := 'Передані докази належать іншому апаратному профілю.'
         else if not Ev.ProfileSelected then
-          Result := #$F0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF' '#$2D' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF' '#$C4#$CC#$D1' '#$C3#$D8#$CF#$C7#$CF' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0'.'
+          Result := 'Профіль не обрано — обладнання не оцінено для цього профілю.'
         else if Ev.ProfileState <> ipsValidated then
           Result := InstallerProfileStateText(Ev.ProfileState)
         else if not Ev.ProfileMatchesReport then
-          Result := #$F0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1' '#$DA' '#$D0#$CF#$D4#$CF#$DE#$CE#$C9#$CD' '#$DA#$D7#$A6#$D4#$CF#$CD'.'
+          Result := 'Профіль не збігається з поточним звітом.'
         else
-          Result := #$EE#$C5#$CD#$C1#$A4' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$C9#$C8' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0'.';
+          Result := 'Немає підтверджених доказів профілю.';
       end;
     isTarget:
       begin
         if not InstallerEvidenceAllowsDownstream(Ev) then
-          Result := #$F0#$D2#$CF#$C6#$A6#$CC#$D8' '#$CE#$C5' '#$D0#$D2#$CF#$CA#$DB#$CF#$D7' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$D5' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7' '#$A6' '#$DA#$A6#$D3#$D4#$C1#$D7#$CC#$C5#$CE#$CE#$D1'.'
+          Result := 'Профіль не пройшов перевірку доказів і зіставлення.'
         else
           Result := InstallerSelectedDiskBlockReason(Hw, Ev);
       end;
@@ -255,23 +255,23 @@ begin
         if not InstallerSelectedDiskEvidenceReady(Hw, Ev) then
           Result := InstallerSelectedDiskBlockReason(Hw, Ev)
         else
-          Result := #$F0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$C9#$CA' '#$D0#$CC#$C1#$CE' '#$D2#$CF#$DA#$CD#$A6#$D4#$CB#$C9' '#$DD#$C5' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF'.';
+          Result := 'Перевірений план розмітки ще не передано.';
       end;
     isConsent:
       begin
         if not InstallerSelectedDiskEvidenceReady(Hw, Ev) then
           Result := InstallerSelectedDiskBlockReason(Hw, Ev)
         else if Trim(Ev.PlanDigest) = '' then
-          Result := #$EE#$C5#$CD#$C1#$A4' '#$D7#$A6#$C4#$C2#$C9#$D4#$CB#$C1' '#$D0#$CC#$C1#$CE#$D5'.'
+          Result := 'Немає відбитка плану.'
         else if Trim(Ev.ConsentStepPurpose) = '' then
-          Result := #$EE#$C5#$CD#$C1#$A4' '#$D0#$D2#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1' '#$CB#$D2#$CF#$CB#$D5' '#$DA#$C7#$CF#$C4#$C9'.'
+          Result := 'Немає призначення кроку згоди.'
         else if Trim(Ev.ConsentStepDigest) = '' then
-          Result := #$EE#$C5#$CD#$C1#$A4' '#$D7#$A6#$C4#$C2#$C9#$D4#$CB#$C1' '#$CB#$CF#$CE#$CB#$D2#$C5#$D4#$CE#$CF#$C7#$CF' '#$CB#$D2#$CF#$CB#$D5' '#$DA#$C7#$CF#$C4#$C9'.'
+          Result := 'Немає відбитка конкретного кроку згоди.'
         else
-          Result := #$F0#$C5#$D2#$C5#$C4#$D5#$CD#$CF#$D7#$C9' '#$CF#$C7#$CC#$D1#$C4#$D5' '#$DA#$C7#$CF#$C4#$C9' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF'.';
+          Result := 'Передумови огляду згоди не підтверджено.';
       end;
     isSummary:
-      Result := #$E3#$C5' '#$CF#$D3#$D4#$C1#$CE#$CE#$A6#$CA' '#$CB#$D2#$CF#$CB'.';
+      Result := 'Це останній крок.';
   end;
 end;
 
@@ -282,28 +282,28 @@ begin
   case Command of
     icBack:
       if Step = isHardware then
-        Result := #$E3#$C5' '#$D0#$C5#$D2#$DB#$C9#$CA' '#$CB#$D2#$CF#$CB'.'
+        Result := 'Це перший крок.'
       else
         Result := '';
     icNext:
       Result := InstallerNextBlockReason(Step, Hw, Ev);
     icCancel:
       if Step = isSummary then
-        Result := #$F3#$C5#$C1#$CE#$D3' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4#$D5' '#$DA#$C1#$D7#$C5#$D2#$DB#$C5#$CE#$CF'.'
+        Result := 'Сеанс перегляду завершено.'
       else
         Result := '';
     icPreview:
       if not Ev.ReportPresent then
-        Result := #$FA#$D7#$A6#$D4' wsm-hwcheck '#$C4#$CC#$D1' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4#$D5' '#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA'.'
+        Result := 'Звіт wsm-hwcheck для перегляду відсутній.'
       else
         Result := '';
     icJournal:
       if not Ev.JournalAvailable then
-        Result := #$F3#$C9#$D3#$D4#$C5#$CD#$C1' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$CB#$C9' '#$CE#$C5' '#$CE#$C1#$C4#$C1#$CC#$C1' '#$D6#$D5#$D2#$CE#$C1#$CC' '#$C4#$CC#$D1' '#$DE#$C9#$D4#$C1#$CE#$CE#$D1'.'
+        Result := 'Система перевірки не надала журнал для читання.'
       else
         Result := '';
   else
-    Result := #$EB#$CF#$CD#$C1#$CE#$C4#$C1' '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C1' '#$CE#$C1' '#$C3#$D8#$CF#$CD#$D5' '#$CB#$D2#$CF#$C3#$A6'.';
+    Result := 'Команда недоступна на цьому кроці.';
   end;
 end;
 
@@ -341,7 +341,7 @@ begin
   PageCount := InstallerDiskPageCount(Hw);
   if PageCount = 0 then
   begin
-    Lbl(Dlg, 4, Y, #$E4#$C9#$D3#$CB#$C9': '#$C4#$C1#$CE#$C9#$C8' '#$CE#$C5#$CD#$C1#$A4' '#$2D' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF'.');
+    Lbl(Dlg, 4, Y, 'Диски: даних немає — не оцінено.');
     Exit;
   end;
 
@@ -356,36 +356,36 @@ begin
 
   ListIndex := DlgList(Dlg, 4, Y, 350, 112);
   if ListIndex >= 0 then
-    Dlg.Ctl[ListIndex].Sel := -1; { ����� ��������ϧ æ̦ ��� Ħ� ������. }
+    Dlg.Ctl[ListIndex].Sel := -1; { Немає початкової цілі без дії людини. }
   for I := First to Last do
   begin
-    { ����� ������ ��������� 47 ������� (�������� 2 �����): ��� "/dev/" � � ��������� �������,
-      ��� ���� ����������Ԧ �� ��Ҧ�����. }
+    { Рядок списку обмежений 47 байтами (кирилиця 2 байти): без «/dev/» і з короткими словами,
+      щоб стан ідентичності не обрізався. }
     Item := Hw.Disks[I].Name;
     if Copy(Item, 1, 5) = '/dev/' then
       Item := Copy(Item, 6, Length(Item));
     Item := Item + ' ' + Hw.Disks[I].Model;
     if Hw.Disks[I].Removable then
-      Item := Item + ' '#$DA#$CE#$A6#$CD#$CE#$C9#$CA;
+      Item := Item + ' знімний';
     if not Hw.Disks[I].IdentityEvaluated then
-      Item := Item + ' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF
+      Item := Item + ' не оцінено'
     else if Hw.Disks[I].IdentityMatched then
-      Item := Item + ' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1
+      Item := Item + ' збігається'
     else
-      Item := Item + ' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1;
+      Item := Item + ' не збігається';
     if I = Hw.SelectedDiskIndex then
-      Item := #$2B' ' + Item;
+      Item := '✓ ' + Item;
     DlgListAdd(Dlg, ListIndex, ShortText(Item, 47));
   end;
 
   if (Hw.SelectedDiskIndex >= First) and (Hw.SelectedDiskIndex <= Last) then
     Dlg.Ctl[ListIndex].Sel := Hw.SelectedDiskIndex - First;
-  Lbl(Dlg, 240, Y + 116, Format(#$F3#$D4#$CF#$D2#$A6#$CE#$CB#$C1' %d '#$A6#$DA' %d',
+  Lbl(Dlg, 240, Y + 116, Format('Сторінка %d із %d',
     [DiskPage + 1, PageCount]));
   if DiskPage > 0 then
-    DlgButton(Dlg, 4, Y + 130, 72, #$F0#$CF#$D0#$C5#$D2#$C5#$C4#$CE#$A6, InstCmdDiskPrev, False);
+    DlgButton(Dlg, 4, Y + 130, 72, 'Попередні', InstCmdDiskPrev, False);
   if DiskPage + 1 < PageCount then
-    DlgButton(Dlg, 82, Y + 130, 72, #$EE#$C1#$D3#$D4#$D5#$D0#$CE#$A6, InstCmdDiskNext, False);
+    DlgButton(Dlg, 82, Y + 130, 72, 'Наступні', InstCmdDiskNext, False);
 end;
 
 procedure AddActionButtons(var Dlg: TDialog; Step: TInstallerStep;
@@ -409,17 +409,17 @@ begin
     begin
       BlockReason := InstallerNextBlockReason(Step, Hw, Ev);
       if (Step = isHardware) or (Step = isTarget) then
-        Lbl(Dlg, 4, 210, ShortText(#$E4#$C1#$CC#$A6' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF': ' + BlockReason, 110))
+        Lbl(Dlg, 4, 210, ShortText('Далі вимкнено: ' + BlockReason, 110))
       else
-        Lbl(Dlg, 4, 188, ShortText(#$E4#$C1#$CC#$A6' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF': ' + BlockReason, 110));
+        Lbl(Dlg, 4, 188, ShortText('Далі вимкнено: ' + BlockReason, 110));
     end;
   end;
 
-  { �������Φ� �������� � ������ - ����ͦ read-only �������. }
+  { Попередній перегляд і журнал — окремі read-only команди. }
   if Ev.ReportPresent then
-    DlgButton(Dlg, 108, 236, 78, #$F0#$C5#$D2#$C5#$C7#$CC#$D1#$C4, InstCmdPreview, False);
+    DlgButton(Dlg, 108, 236, 78, 'Перегляд', InstCmdPreview, False);
   if Ev.JournalAvailable then
-    DlgButton(Dlg, 190, 236, 78, #$F6#$D5#$D2#$CE#$C1#$CC, InstCmdJournal, False);
+    DlgButton(Dlg, 190, 236, 78, 'Журнал', InstCmdJournal, False);
 
   if Step <> isSummary then
   begin
@@ -431,7 +431,7 @@ begin
   end
   else
   begin
-    { ������� �� ��� ������� "���������": Esc �������� �� ��������� �����. }
+    { Підсумок не має команди «Скасувати»: Esc повертає до перегляду згоди. }
     Dlg.CancelCmd := InstCmdBack;
     if BackIndex >= 0 then
       Dlg.Focus := BackIndex;
@@ -441,34 +441,34 @@ end;
 function BuildHardware(var Dlg: TDialog; const Hw: THwSnapshot;
   DiskPage: LongInt): LongInt;
 begin
-  Lbl(Dlg, 4, 4, #$EF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1);
+  Lbl(Dlg, 4, 4, 'Обладнання');
   if Trim(Hw.CpuModel) = '' then
-    Lbl(Dlg, 4, 15, #$F0#$D2#$CF#$C3#$C5#$D3#$CF#$D2': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF)
+    Lbl(Dlg, 4, 15, 'Процесор: не оцінено')
   else
-    Lbl(Dlg, 4, 15, ShortText(#$F0#$D2#$CF#$C3#$C5#$D3#$CF#$D2': ' + Hw.CpuModel, 100));
+    Lbl(Dlg, 4, 15, ShortText('Процесор: ' + Hw.CpuModel, 100));
   if Hw.MemoryMiB <= 0 then
-    Lbl(Dlg, 4, 26, #$F0#$C1#$CD''''#$D1#$D4#$D8': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF)
+    Lbl(Dlg, 4, 26, 'Пам''ять: не оцінено')
   else
-    Lbl(Dlg, 4, 26, Format(#$F0#$C1#$CD''''#$D1#$D4#$D8': %d '#$ED#$A6#$E2, [Hw.MemoryMiB]));
+    Lbl(Dlg, 4, 26, Format('Пам''ять: %d МіБ', [Hw.MemoryMiB]));
   if Trim(Hw.Firmware) = '' then
-    Lbl(Dlg, 4, 37, #$F0#$D2#$CF#$DB#$C9#$D7#$CB#$C1': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF)
+    Lbl(Dlg, 4, 37, 'Прошивка: не оцінено')
   else
-    Lbl(Dlg, 4, 37, ShortText(#$F0#$D2#$CF#$DB#$C9#$D7#$CB#$C1': ' + Hw.Firmware, 100));
+    Lbl(Dlg, 4, 37, ShortText('Прошивка: ' + Hw.Firmware, 100));
   case Hw.Report of
     hrsFresh:
-      Lbl(Dlg, 4, 48, ShortText(#$FA#$D7#$A6#$D4' wsm-hwcheck: '#$D3#$D7#$A6#$D6#$C9#$CA'; ' + Hw.ReportId, 100));
+      Lbl(Dlg, 4, 48, ShortText('Звіт wsm-hwcheck: свіжий; ' + Hw.ReportId, 100));
     hrsStale:
-      Lbl(Dlg, 4, 48, #$FA#$D7#$A6#$D4' wsm-hwcheck: '#$DA#$C1#$D3#$D4#$C1#$D2#$A6#$CC#$C9#$CA);
+      Lbl(Dlg, 4, 48, 'Звіт wsm-hwcheck: застарілий');
     hrsMissing:
-      Lbl(Dlg, 4, 48, #$FA#$D7#$A6#$D4' '#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF);
+      Lbl(Dlg, 4, 48, 'Звіт відсутній: не оцінено');
   end;
   if (Trim(Hw.SchemaVersion) = '') and (Trim(Hw.ReportSource) = '') then
-    Lbl(Dlg, 4, 59, #$F3#$C8#$C5#$CD#$C1' '#$D4#$C1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF)
+    Lbl(Dlg, 4, 59, 'Схема та джерело: не оцінено')
   else if Trim(Hw.SchemaVersion) = '' then
-    Lbl(Dlg, 4, 59, ShortText(#$E4#$D6#$C5#$D2#$C5#$CC#$CF': ' + Hw.ReportSource, 100))
+    Lbl(Dlg, 4, 59, ShortText('Джерело: ' + Hw.ReportSource, 100))
   else
-    Lbl(Dlg, 4, 59, ShortText(#$F3#$C8#$C5#$CD#$C1': ' + Hw.SchemaVersion +
-      '; '#$C4#$D6#$C5#$D2#$C5#$CC#$CF': ' + Hw.ReportSource, 100));
+    Lbl(Dlg, 4, 59, ShortText('Схема: ' + Hw.SchemaVersion +
+      '; джерело: ' + Hw.ReportSource, 100));
   AddDiskList(Dlg, Hw, DiskPage, 76);
   Result := Dlg.Count;
 end;
@@ -476,46 +476,46 @@ end;
 function BuildProfile(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  Lbl(Dlg, 4, 4, #$F0#$D2#$CF#$C6#$A6#$CC#$D8);
-  Lbl(Dlg, 4, 18, #$F3#$D4#$C1#$CE': ' + InstallerProfileStateText(Ev.ProfileState));
-  Lbl(Dlg, 4, 32, ShortText(#$F0#$D2#$CF#$C6#$A6#$CC#$D8': ' + Ev.ProfileSlug, 100));
-  Lbl(Dlg, 4, 46, ShortText(#$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$C4#$D6#$C5#$D2#$C5#$CC#$C1' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7': ' + Ev.ProfileSourceDigest, 100));
-  Lbl(Dlg, 4, 60, ShortText(#$FA#$A6#$D3#$D4#$C1#$D7#$CC#$C5#$CE#$CE#$D1': ' + Ev.ProfileMatchDetails, 100));
+  Lbl(Dlg, 4, 4, 'Профіль');
+  Lbl(Dlg, 4, 18, 'Стан: ' + InstallerProfileStateText(Ev.ProfileState));
+  Lbl(Dlg, 4, 32, ShortText('Профіль: ' + Ev.ProfileSlug, 100));
+  Lbl(Dlg, 4, 46, ShortText('Відбиток джерела доказів: ' + Ev.ProfileSourceDigest, 100));
+  Lbl(Dlg, 4, 60, ShortText('Зіставлення: ' + Ev.ProfileMatchDetails, 100));
   if Length(Hw.KnownLimitations) > 0 then
-    Lbl(Dlg, 4, 76, ShortText(#$EF#$C2#$CD#$C5#$D6#$C5#$CE#$CE#$D1': ' + Hw.KnownLimitations[0], 100));
+    Lbl(Dlg, 4, 76, ShortText('Обмеження: ' + Hw.KnownLimitations[0], 100));
   if Length(Hw.NotAssessed) > 0 then
-    Lbl(Dlg, 4, 90, ShortText(#$EE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF': ' + Hw.NotAssessed[0], 100));
+    Lbl(Dlg, 4, 90, ShortText('Не оцінено: ' + Hw.NotAssessed[0], 100));
   if Hw.ProfileEvidenceSource <> '' then
-    Lbl(Dlg, 4, 212, ShortText(#$E4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7': ' + Hw.ProfileEvidenceSource, 110))
+    Lbl(Dlg, 4, 212, ShortText('Джерело доказів: ' + Hw.ProfileEvidenceSource, 110))
   else
-    Lbl(Dlg, 4, 212, #$E4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$CF#$CB#$C1#$DA#$A6#$D7': '#$DA#$D7#$A6#$D4' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$A6' '#$D0#$D2#$CF#$C6#$A6#$CC#$D8'.');
+    Lbl(Dlg, 4, 212, 'Джерело доказів: звіт обладнання і профіль.');
   Result := Dlg.Count;
 end;
 
 function BuildTarget(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence; DiskPage: LongInt): LongInt;
 begin
-  Lbl(Dlg, 4, 4, #$E3#$A6#$CC#$D8' ('#$C4#$C9#$D3#$CB') '#$2D' '#$CC#$C9#$DB#$C5' '#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4);
-  Lbl(Dlg, 4, 18, Format(#$F0#$D2#$C9#$C4#$C1#$D4#$CE#$C9#$C8' '#$CE#$C5#$DA#$CE#$A6#$CD#$CE#$C9#$C8' '#$C4#$C9#$D3#$CB#$A6#$D7': %d',
+  Lbl(Dlg, 4, 4, 'Ціль (диск) — лише перегляд');
+  Lbl(Dlg, 4, 18, Format('Придатних незнімних дисків: %d',
     [HwUsableDiskCount(Hw)]));
   if HwSelectedDiskAvailable(Hw) then
   begin
-    Lbl(Dlg, 4, 32, ShortText(#$EF#$C2#$D2#$C1#$CE#$CF': ' +
+    Lbl(Dlg, 4, 32, ShortText('Обрано: ' +
       Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
       Hw.Disks[Hw.SelectedDiskIndex].Model, 100));
     if InstallerSelectedDiskEvidenceReady(Hw, Ev) then
-      Lbl(Dlg, 4, 46, #$B6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$C4#$C9#$D3#$CB#$C1' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF)
+      Lbl(Dlg, 4, 46, 'Ідентичність диска підтверджено')
     else if Ev.TargetIdentityCaptured then
       Lbl(Dlg, 4, 46, ShortText(
         InstallerSelectedDiskBlockReason(Hw, Ev), 100))
     else
-      Lbl(Dlg, 4, 46, #$B6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$C4#$C9#$D3#$CB#$C1' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$CF);
+      Lbl(Dlg, 4, 46, 'Ідентичність диска не перевірено');
   end
   else if Hw.SelectedDiskIndex < 0 then
-    Lbl(Dlg, 4, 32, #$E3#$A6#$CC#$D8#$CF#$D7#$C9#$CA' '#$C4#$C9#$D3#$CB' '#$DD#$C5' '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF)
+    Lbl(Dlg, 4, 32, 'Цільовий диск ще не обрано')
   else
-    Lbl(Dlg, 4, 32, #$E3#$A6#$CC#$D8#$CF#$D7#$C9#$CA' '#$C4#$C9#$D3#$CB' '#$CE#$C5' '#$CD#$C1#$A4' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF#$A7' '#$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$CF#$D3#$D4#$A6);
-  Lbl(Dlg, 4, 60, #$E4#$D6#$C5#$D2#$C5#$CC#$CF': '#$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$C4#$C9#$D3#$CB#$C1'.');
+    Lbl(Dlg, 4, 32, 'Цільовий диск не має підтвердженої ідентичності');
+  Lbl(Dlg, 4, 60, 'Джерело: ідентичність диска.');
   AddDiskList(Dlg, Hw, DiskPage, 78);
   Result := Dlg.Count;
 end;
@@ -523,12 +523,12 @@ end;
 function SelectedDiskSummary(const Hw: THwSnapshot): string;
 begin
   if HwSelectedDiskAvailable(Hw) then
-    Result := #$E3#$A6#$CC#$D8': ' + Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
+    Result := 'Ціль: ' + Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
       Hw.Disks[Hw.SelectedDiskIndex].Model
   else if Hw.SelectedDiskIndex < 0 then
-    Result := #$E3#$A6#$CC#$D8': '#$CE#$C5' '#$CF#$C2#$D2#$C1#$CE#$CF
+    Result := 'Ціль: не обрано'
   else
-    Result := #$E3#$A6#$CC#$D8': '#$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF;
+    Result := 'Ціль: ідентичність не підтверджено';
 end;
 
 function BuildPartition(var Dlg: TDialog; const Hw: THwSnapshot;
@@ -537,10 +537,10 @@ var
   Y, P: LongInt;
   Rest: string;
 begin
-  Lbl(Dlg, 4, 4, #$F2#$CF#$DA#$CD#$A6#$D4#$CB#$C1' ('#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4')');
-  Lbl(Dlg, 4, 18, #$F0#$CC#$C1#$CE': ' + BoolToStr(Ev.PlanPreviewAvailable, #$D0#$C5#$D2#$C5#$C4#$C1#$CE#$CF, #$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA));
-  Lbl(Dlg, 4, 32, ShortText(#$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$D0#$CC#$C1#$CE#$D5': ' + Ev.PlanDigest, 110));
-  Lbl(Dlg, 4, 46, Format(#$EF#$C2#$CD#$C5#$D6#$C5#$CE#$CE#$D1': %d; '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF': %d',
+  Lbl(Dlg, 4, 4, 'Розмітка (перегляд)');
+  Lbl(Dlg, 4, 18, 'План: ' + BoolToStr(Ev.PlanPreviewAvailable, 'передано', 'відсутній'));
+  Lbl(Dlg, 4, 32, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
+  Lbl(Dlg, 4, 46, Format('Обмеження: %d; не оцінено: %d',
     [Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
   Lbl(Dlg, 4, 62, ShortText(SelectedDiskSummary(Hw), 100));
   Y := 80;
@@ -556,15 +556,15 @@ begin
   end;
   if (Ev.PlanRefusal <> '') and not Ev.PlanPreviewAvailable then
   begin
-    Lbl(Dlg, 4, 80, #$F0#$CC#$C1#$CE#$D5' '#$CE#$C5#$CD#$C1':');
+    Lbl(Dlg, 4, 80, 'Плану нема:');
     Lbl(Dlg, 4, 94, ShortText(Ev.PlanRefusal, 100));
   end;
-  Lbl(Dlg, 4, 212, #$E4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$CF#$CB#$C1#$DA#$D5': '#$D0#$CC#$C1#$CE' '#$D2#$CF#$DA#$CD#$A6#$D4#$CB#$C9'.');
+  Lbl(Dlg, 4, 212, 'Джерело доказу: план розмітки.');
   Result := Dlg.Count;
 end;
 
-{ ������ ����̦��� Ц� ������: �� ���� ���� �����������, ��� ���� ������ ����. ����� �� �����դ��,
-  ���� ������� ����Ԧ� �� Ц�������� (Ev ��� ��̦� ����Ԧ�): ���Ҧ ����� ��������� ��� �ͦ�. }
+{ Пакети покоління під згодою: що саме буде встановлено, або чому списку нема. Нічого не показуємо,
+  коли джерело пакетів не підключено (Ev без полів пакетів): старі кадри лишаються без змін. }
 procedure AddPackageLines(var Dlg: TDialog; const Ev: TInstallerEvidence; Y0: LongInt);
 var
   Y, P: LongInt;
@@ -586,7 +586,7 @@ begin
   end
   else if Ev.PackagesRefusal <> '' then
   begin
-    Lbl(Dlg, 4, Y0, #$F0#$C1#$CB#$C5#$D4#$A6#$D7' '#$CE#$C5#$CD#$C1':');
+    Lbl(Dlg, 4, Y0, 'Пакетів нема:');
     Lbl(Dlg, 4, Y0 + 12, ShortText(Ev.PackagesRefusal, 100));
   end;
 end;
@@ -594,30 +594,30 @@ end;
 function BuildConsent(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  Lbl(Dlg, 4, 4, #$FA#$C7#$CF#$C4#$C1' ('#$D0#$C5#$D2#$C5#$C7#$CC#$D1#$C4'; '#$CE#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1')');
-  Lbl(Dlg, 4, 18, Format(#$EB#$D2#$CF#$CB' '#$DA#$C7#$CF#$C4#$C9': %d', [Ev.ConsentStepIndex]));
-  Lbl(Dlg, 4, 32, ShortText(#$F0#$D2#$C9#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1': ' + Ev.ConsentStepPurpose, 110));
-  Lbl(Dlg, 4, 46, ShortText(#$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$D0#$CC#$C1#$CE#$D5': ' + Ev.PlanDigest, 110));
-  Lbl(Dlg, 4, 60, ShortText(#$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$CB#$D2#$CF#$CB#$D5': ' + Ev.ConsentStepDigest, 110));
+  Lbl(Dlg, 4, 4, 'Згода (перегляд; не підтвердження)');
+  Lbl(Dlg, 4, 18, Format('Крок згоди: %d', [Ev.ConsentStepIndex]));
+  Lbl(Dlg, 4, 32, ShortText('Призначення: ' + Ev.ConsentStepPurpose, 110));
+  Lbl(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
+  Lbl(Dlg, 4, 60, ShortText('Відбиток кроку: ' + Ev.ConsentStepDigest, 110));
   Lbl(Dlg, 4, 76, ShortText(SelectedDiskSummary(Hw), 100));
   AddPackageLines(Dlg, Ev, 92);
-  Lbl(Dlg, 4, 212, #$E4#$D6#$C5#$D2#$C5#$CC#$CF' '#$C4#$CF#$CB#$C1#$DA#$D5': '#$DA#$C7#$CF#$C4#$C1'; FPC '#$A7#$A7' '#$CE#$C5' '#$D3#$D4#$D7#$CF#$D2#$C0#$A4'.');
+  Lbl(Dlg, 4, 212, 'Джерело доказу: згода; FPC її не створює.');
   Result := Dlg.Count;
 end;
 
 function BuildSummary(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  Lbl(Dlg, 4, 4, #$F0#$A6#$C4#$D3#$D5#$CD#$CF#$CB);
-  Lbl(Dlg, 4, 18, ShortText(#$FA#$D7#$A6#$D4': ' + Ev.ReportId, 110));
-  Lbl(Dlg, 4, 32, #$F0#$D2#$CF#$C6#$A6#$CC#$D8': ' + InstallerProfileStateText(Ev.ProfileState));
-  Lbl(Dlg, 4, 46, ShortText(#$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$D0#$CC#$C1#$CE#$D5': ' + Ev.PlanDigest, 110));
-  Lbl(Dlg, 4, 60, ShortText(#$F7#$A6#$C4#$C2#$C9#$D4#$CF#$CB' '#$DA#$C7#$CF#$C4#$C9': ' + Ev.ConsentStepDigest, 110));
-  Lbl(Dlg, 4, 74, Format(#$F0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CF': %d; '#$CF#$C2#$CD#$C5#$D6#$C5#$CE#$CE#$D1': %d; '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF': %d',
+  Lbl(Dlg, 4, 4, 'Підсумок');
+  Lbl(Dlg, 4, 18, ShortText('Звіт: ' + Ev.ReportId, 110));
+  Lbl(Dlg, 4, 32, 'Профіль: ' + InstallerProfileStateText(Ev.ProfileState));
+  Lbl(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
+  Lbl(Dlg, 4, 60, ShortText('Відбиток згоди: ' + Ev.ConsentStepDigest, 110));
+  Lbl(Dlg, 4, 74, Format('Підтверджено: %d; обмеження: %d; не оцінено: %d',
     [Ev.ConfirmedCount, Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
   Lbl(Dlg, 4, 96, ShortText(SelectedDiskSummary(Hw), 100));
-  Lbl(Dlg, 4, 112, #$FA#$C1#$D0#$C9#$D3' '#$CE#$C1' '#$C6#$A6#$DA#$C9#$DE#$CE#$C9#$CA' '#$C4#$C9#$D3#$CB' '#$CE#$C5' '#$D7#$C9#$CB#$CF#$CE#$D5#$A4#$D4#$D8#$D3#$D1'.');
-  Lbl(Dlg, 4, 212, #$E4#$D6#$C5#$D2#$C5#$CC#$C1': '#$DA#$D7#$A6#$D4', '#$C4#$CF#$CB#$C1#$DA#$C9', '#$D0#$CC#$C1#$CE', '#$DA#$C7#$CF#$C4#$C1'.');
+  Lbl(Dlg, 4, 112, 'Запис на фізичний диск не виконується.');
+  Lbl(Dlg, 4, 212, 'Джерела: звіт, докази, план, згода.');
   Result := Dlg.Count;
 end;
 
@@ -726,51 +726,51 @@ begin
   Machines[1] := SyntheticNoProfile;
   Machines[2] := SyntheticNoReport;
   Machines[3] := SyntheticIdentityMismatch;
-  Names[0] := #$DA#$D7#$A6#$D4' '#$A6' '#$D0#$D2#$CF#$C6#$A6#$CC#$D8;
-  Names[1] := #$DA#$D7#$A6#$D4' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0;
-  Names[2] := #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5;
-  Names[3] := #$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$C4#$C9#$D3#$CB#$C1' '#$CE#$C5' '#$DA#$C2#$A6#$C7#$C1#$A4#$D4#$D8#$D3#$D1;
+  Names[0] := 'звіт і профіль';
+  Names[1] := 'звіт без профілю';
+  Names[2] := 'без звіту';
+  Names[3] := 'ідентичність диска не збігається';
 
   DialogExpect((Machines[2].CpuModel = '') and
     (Machines[2].MemoryMiB = 0) and (Machines[2].Firmware = '') and
     (Length(Machines[2].Disks) = 0),
-    Failures, #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D6#$CF#$C4#$CE#$C1' '#$C8#$C1#$D2#$C1#$CB#$D4#$C5#$D2#$C9#$D3#$D4#$C9#$CB#$C1' '#$D7#$A6#$C4#$CF#$CD#$CF#$A7' '#$CD#$C1#$DB#$C9#$CE#$C9' '#$CE#$C5' '#$D5#$D3#$D0#$C1#$C4#$CB#$CF#$D7#$D5#$A4#$D4#$D8#$D3#$D1);
+    Failures, 'без звіту жодна характеристика відомої машини не успадковується');
 
-  { ������Φ� report �� ���� ����������� ��������Φ ������Φ ��Φ. }
+  { Відсутній report не може успадкувати синтетичні апаратні дані. }
   DialogExpect(Machines[2].CpuModel = '', Failures,
-    #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D0#$D2#$CF#$C3#$C5#$D3#$CF#$D2' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C9#$CA);
+    'без звіту процесор має бути не оцінений');
   DialogExpect(Machines[2].MemoryMiB = 0, Failures,
-    #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$CF#$C2#$D3#$D1#$C7' '#$D0#$C1#$CD#$27#$D1#$D4#$A6' '#$CE#$C5' '#$CD#$C1#$A4' '#$D7#$C9#$C7#$C1#$C4#$D5#$D7#$C1#$D4#$C9#$D3#$D1);
+    'без звіту обсяг пам’яті не має вигадуватися');
   DialogExpect(Machines[2].Firmware = '', Failures,
-    #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D2#$C5#$D6#$C9#$CD' '#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C9' '#$CD#$C1#$A4' '#$C2#$D5#$D4#$C9' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C9#$CA);
+    'без звіту режим прошивки має бути не оцінений');
   DialogExpect(Length(Machines[2].Disks) = 0, Failures,
-    #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D3#$D0#$C9#$D3#$CF#$CB' '#$C4#$C9#$D3#$CB#$A6#$D7' '#$CE#$C5' '#$CD#$C1#$A4' '#$CD#$A6#$D3#$D4#$C9#$D4#$C9' '#$D3#$C9#$CE#$D4#$C5#$D4#$C9#$DE#$CE#$A6' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1);
+    'без звіту список дисків не має містити синтетичні значення');
 
   EvidenceForSnapshot(Machines[2], Evidence);
   InstallerBuildStep(Dlg, isHardware, Machines[2], Evidence);
-  DialogExpect(DialogContains(Dlg, #$F0#$D2#$CF#$C3#$C5#$D3#$CF#$D2': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
-    #$C5#$CB#$D2#$C1#$CE' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D0#$D2#$CF#$C3#$C5#$D3#$CF#$D2' '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C9#$CA);
-  DialogExpect(DialogContains(Dlg, #$F0#$C1#$CD''''#$D1#$D4#$D8': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
-    #$C5#$CB#$D2#$C1#$CE' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$CE#$C5' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' 0 '#$ED#$A6#$E2' '#$D1#$CB' '#$D7#$C9#$CD#$A6#$D2#$D1#$CE#$C5' '#$DA#$CE#$C1#$DE#$C5#$CE#$CE#$D1);
-  DialogExpect(DialogContains(Dlg, #$F0#$D2#$CF#$DB#$C9#$D7#$CB#$C1': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
-    #$C5#$CB#$D2#$C1#$CE' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D2#$C5#$D6#$C9#$CD' '#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C9' '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C9#$CA);
-  DialogExpect(DialogContains(Dlg, #$F3#$C8#$C5#$CD#$C1' '#$D4#$C1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
-    #$C5#$CB#$D2#$C1#$CE' '#$CF#$C2#$CC#$C1#$C4#$CE#$C1#$CE#$CE#$D1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A4' '#$D0#$CF#$C8#$CF#$C4#$D6#$C5#$CE#$CE#$D1' report '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C5);
-  DialogExpect(DialogContains(Dlg, #$E4#$C9#$D3#$CB#$C9': '#$C4#$C1#$CE#$C9#$C8' '#$CE#$C5#$CD#$C1#$A4' '#$2D' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF'.'), Failures,
-    #$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6' '#$C4#$C9#$D3#$CB#$C9' '#$CE#$C5' '#$D0#$CF#$C4#$C1#$C0#$D4#$D8#$D3#$D1' '#$D1#$CB' '#$D5#$D3#$D0#$A6#$DB#$CE#$CF' '#$D0#$C5#$D2#$C5#$D7#$A6#$D2#$C5#$CE#$A6);
+  DialogExpect(DialogContains(Dlg, 'Процесор: не оцінено'), Failures,
+    'екран обладнання показує невідомий процесор як не оцінений');
+  DialogExpect(DialogContains(Dlg, 'Пам''ять: не оцінено'), Failures,
+    'екран обладнання не показує 0 МіБ як виміряне значення');
+  DialogExpect(DialogContains(Dlg, 'Прошивка: не оцінено'), Failures,
+    'екран обладнання показує невідомий режим прошивки як не оцінений');
+  DialogExpect(DialogContains(Dlg, 'Схема та джерело: не оцінено'), Failures,
+    'екран обладнання показує відсутнє походження report як не оцінене');
+  DialogExpect(DialogContains(Dlg, 'Диски: даних немає — не оцінено.'), Failures,
+    'відсутні диски не подаються як успішно перевірені');
 
-  { �צ��� �צ� ��� ID �� ���� ���������� "��̦". }
+  { Свіжий звіт без ID не може активувати «Далі». }
   Snapshot := Machines[0];
   Snapshot.ReportId := '';
   EvidenceForSnapshot(Snapshot, Evidence);
   InstallerBuildStep(Dlg, isHardware, Snapshot, Evidence);
   DialogExpect(not InstallerStepAllowsNext(isHardware, Snapshot, Evidence),
-    Failures, #$D3#$D7#$A6#$D6#$C9#$CA' '#$DA#$D7#$A6#$D4' '#$C2#$C5#$DA' '#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$C1' '#$C2#$CC#$CF#$CB#$D5#$A4' '#$22#$E4#$C1#$CC#$A6#$22);
-  DialogExpect(Pos(#$A6#$C4#$C5#$CE#$D4#$C9#$C6#$A6#$CB#$C1#$D4#$CF#$D2#$C1,
+    Failures, 'свіжий звіт без ідентифікатора блокує «Далі»');
+  DialogExpect(Pos('ідентифікатора',
     LowerCase(InstallerNextBlockReason(isHardware, Snapshot, Evidence))) > 0,
-    Failures, #$D7#$A6#$C4#$D3#$D5#$D4#$CE#$A6#$CA' ID '#$DA#$D7#$A6#$D4#$D5' '#$CD#$C1#$A4' '#$CF#$CB#$D2#$C5#$CD#$D5' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5' '#$C2#$CC#$CF#$CB#$D5#$D7#$C1#$CE#$CE#$D1);
+    Failures, 'відсутній ID звіту має окрему причину блокування');
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
-    #$C4#$A6#$C1#$CC#$CF#$C7' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5' '#$C2#$CC#$CF#$CB#$D5#$D7#$C1#$CE#$CE#$D1' '#$DA#$D7#$A6#$D4#$D5' '#$C2#$C5#$DA' ID');
+    'діалог показує причину блокування звіту без ID');
 
   for MachineIndex := 0 to High(Machines) do
   begin
@@ -779,29 +779,29 @@ begin
     begin
       InstallerBuildStep(Dlg, Step, Machines[MachineIndex], Evidence);
       DialogExpect(Dlg.Count > 0, Failures,
-        Names[MachineIndex] + ': '#$C4#$A6#$C1#$CC#$CF#$C7' '#$CB#$CF#$D6#$CE#$CF#$C7#$CF' '#$CB#$D2#$CF#$CB#$D5' '#$CD#$C1#$A4' '#$D7#$CD#$A6#$D3#$D4);
+        Names[MachineIndex] + ': діалог кожного кроку має вміст');
       DialogExpect(Dlg.Count <= CtlMax, Failures,
-        Names[MachineIndex] + ': '#$C4#$A6#$C1#$CC#$CF#$C7' '#$CE#$C5' '#$D0#$C5#$D2#$C5#$D7#$C9#$DD#$D5#$A4' 16 '#$C5#$CC#$C5#$CD#$C5#$CE#$D4#$A6#$D7);
+        Names[MachineIndex] + ': діалог не перевищує 16 елементів');
       if (MachineIndex = 2) and (Step = isHardware) then
       begin
-        DialogExpect(DialogContains(Dlg, #$F0#$D2#$CF#$C3#$C5#$D3#$CF#$D2': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
-          #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D0#$D2#$CF#$C3#$C5#$D3#$CF#$D2' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4#$D4#$D8#$D3#$D1' '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C9#$CA);
-        DialogExpect(DialogContains(Dlg, #$F0#$C1#$CD''''#$D1#$D4#$D8': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
-          #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D0#$C1#$CD''''#$D1#$D4#$D8' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4#$D4#$D8#$D3#$D1' '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C1);
-        DialogExpect(DialogContains(Dlg, #$F0#$D2#$CF#$DB#$C9#$D7#$CB#$C1': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
-          #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D0#$D2#$CF#$DB#$C9#$D7#$CB#$C1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4#$D4#$D8#$D3#$D1' '#$D1#$CB' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C1);
-        DialogExpect(DialogContains(Dlg, #$F3#$C8#$C5#$CD#$C1' '#$D4#$C1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF': '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF), Failures,
-          #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$D3#$C8#$C5#$CD#$C1' '#$D4#$C1' '#$C4#$D6#$C5#$D2#$C5#$CC#$CF' '#$CC#$C9#$DB#$C1#$C0#$D4#$D8#$D3#$D1' '#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$C9#$CD#$C9);
+        DialogExpect(DialogContains(Dlg, 'Процесор: не оцінено'), Failures,
+          'без звіту процесор показується як не оцінений');
+        DialogExpect(DialogContains(Dlg, 'Пам''ять: не оцінено'), Failures,
+          'без звіту пам''ять показується як не оцінена');
+        DialogExpect(DialogContains(Dlg, 'Прошивка: не оцінено'), Failures,
+          'без звіту прошивка показується як не оцінена');
+        DialogExpect(DialogContains(Dlg, 'Схема та джерело: не оцінено'), Failures,
+          'без звіту схема та джерело лишаються не оціненими');
         DialogExpect(not DialogContains(Dlg, 'Synthetic'), Failures,
-          #$C2#$C5#$DA' '#$DA#$D7#$A6#$D4#$D5' '#$C4#$A6#$C1#$CC#$CF#$C7' '#$CE#$C5' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$C8#$C1#$D2#$C1#$CB#$D4#$C5#$D2#$C9#$D3#$D4#$C9#$CB#$C9' '#$A6#$CE#$DB#$CF#$A7' '#$CD#$C1#$DB#$C9#$CE#$C9);
+          'без звіту діалог не показує характеристики іншої машини');
       end;
       if not InstallerStepAllowsNext(Step, Machines[MachineIndex], Evidence) then
       begin
         DialogExpect(InstallerNextBlockReason(Step, Machines[MachineIndex], Evidence) <> '',
-          Failures, Names[MachineIndex] + ': '#$CE#$C5#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C5' '#$22#$E4#$C1#$CC#$A6#$22' '#$CD#$C1#$A4' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5);
+          Failures, Names[MachineIndex] + ': недоступне «Далі» має причину');
         if Step <> isSummary then
           DialogExpect(DialogHasDisabledReason(Dlg),
-            Failures, Names[MachineIndex] + ': '#$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CE#$D1' '#$D7#$C9#$C4#$C9#$CD#$C1' '#$D7' '#$C4#$A6#$C1#$CC#$CF#$DA#$A6);
+            Failures, Names[MachineIndex] + ': причина вимкнення видима в діалозі');
       end;
     end;
   end;
@@ -809,15 +809,15 @@ begin
   EvidenceForSnapshot(Machines[1], Evidence);
   InstallerInit(State, Evidence);
   DialogExpect(InstallerHandleCommand(State, icNext), Failures,
-    #$D3#$D7#$A6#$D6#$C9#$CA' '#$DA#$D7#$A6#$D4' '#$D0#$C5#$D2#$C5#$D7#$CF#$C4#$C9#$D4#$D8' '#$CE#$C1' '#$CB#$D2#$CF#$CB' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0);
+    'свіжий звіт переводить на крок профілю');
   DialogExpect(State.Current = isProfile, Failures,
-    #$D0#$A6#$D3#$CC#$D1' '#$DA#$D7#$A6#$D4#$D5' '#$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$D0#$CF#$D4#$CF#$DE#$CE#$C9#$CD' '#$A4' '#$CB#$D2#$CF#$CB' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0);
+    'після звіту без профілю поточним є крок профілю');
   DialogExpect(not InstallerCommandEnabled(State, icNext), Failures,
-    #$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$22#$E4#$C1#$CC#$A6#$22' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF);
+    'без профілю «Далі» вимкнено');
   DialogExpect(not InstallerHandleCommand(State, icNext), Failures,
-    #$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$D0#$C5#$D2#$C5#$C8#$A6#$C4' '#$C4#$CF' '#$C3#$A6#$CC#$A6'/'#$DA#$C7#$CF#$C4#$C9' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1);
+    'без профілю перехід до цілі/згоди відхиляється');
   DialogExpect(State.Current = isProfile, Failures,
-    #$C2#$C5#$DA' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$CD#$CF#$C4#$C5#$CC#$D8' '#$CC#$C9#$DB#$C1#$A4#$D4#$D8#$D3#$D1' '#$CE#$C1' '#$CB#$D2#$CF#$C3#$A6' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0);
+    'без профілю модель лишається на кроці профілю');
 
   Snapshot := Machines[0];
   SetLength(Snapshot.Disks, 29);
@@ -832,10 +832,10 @@ begin
   Snapshot.SelectedDiskIndex := 0;
   EvidenceForSnapshot(Snapshot, Evidence);
   Pages := InstallerDiskPageCount(Snapshot);
-  DialogExpect(Pages = 3, Failures, #$C4#$CF#$D7#$C7#$C9#$CA' '#$D3#$D0#$C9#$D3#$CF#$CB' '#$C4#$C9#$D3#$CB#$A6#$D7' '#$C4#$A6#$CC#$C9#$D4#$D8#$D3#$D1' '#$CE#$C1' '#$D4#$D2#$C9' '#$D3#$D4#$CF#$D2#$A6#$CE#$CB#$C9);
+  DialogExpect(Pages = 3, Failures, 'довгий список дисків ділиться на три сторінки');
   InstallerBuildStep(Dlg, isHardware, Snapshot, Evidence, 2);
-  DialogExpect(DialogContains(Dlg, #$F3#$D4#$CF#$D2#$A6#$CE#$CB#$C1' 3 '#$A6#$DA' 3'), Failures,
-    #$C4#$A6#$C1#$CC#$CF#$C7' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4' '#$CE#$CF#$CD#$C5#$D2' '#$D0#$CF#$D4#$CF#$DE#$CE#$CF#$A7' '#$D3#$D4#$CF#$D2#$A6#$CE#$CB#$C9' '#$C4#$C9#$D3#$CB#$A6#$D7);
+  DialogExpect(DialogContains(Dlg, 'Сторінка 3 із 3'), Failures,
+    'діалог показує номер поточної сторінки дисків');
   InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence, 2);
   for MachineIndex := 0 to Dlg.Count - 1 do
     if Dlg.Ctl[MachineIndex].Kind = ckList then
@@ -845,7 +845,7 @@ begin
       Break;
     end;
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 2) = 28, Failures,
-    #$D7#$C9#$C2#$A6#$D2' '#$DA#$A6' '#$D3#$D4#$CF#$D2#$A6#$CE#$CB#$C9' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$C1#$C2#$D3#$CF#$CC#$C0#$D4#$CE#$C9#$CA' '#$A6#$CE#$C4#$C5#$CB#$D3' '#$C4#$C9#$D3#$CB#$C1);
+    'вибір зі сторінки повертає абсолютний індекс диска');
   for MachineIndex := 0 to Dlg.Count - 1 do
     if Dlg.Ctl[MachineIndex].Kind = ckButton then
     begin
@@ -854,109 +854,109 @@ begin
     end;
   DialogExpect((Dlg.Focus >= 0) and
     (Dlg.Ctl[Dlg.Focus].Kind = ckButton), Failures,
-    #$C6#$CF#$CB#$D5#$D3' '#$D0#$A6#$D3#$CC#$D1' '#$D7#$C9#$C2#$CF#$D2#$D5' '#$C4#$C9#$D3#$CB#$C1' '#$CD#$C1#$A4' '#$D0#$C5#$D2#$C5#$CA#$D4#$C9' '#$CE#$C1' '#$CB#$CE#$CF#$D0#$CB#$D5);
+    'фокус після вибору диска має перейти на кнопку');
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 2) = 28, Failures,
-    #$D7#$C9#$C2#$A6#$D2' '#$C4#$C9#$D3#$CB#$C1' '#$CC#$C9#$DB#$C1#$A4#$D4#$D8#$D3#$D1' '#$C4#$CF#$D3#$D4#$D5#$D0#$CE#$C9#$CD' '#$D0#$A6#$D3#$CC#$D1' '#$D0#$C5#$D2#$C5#$C8#$CF#$C4#$D5' '#$C6#$CF#$CB#$D5#$D3#$D5' '#$CE#$C1' '#$CB#$CE#$CF#$D0#$CB#$D5);
+    'вибір диска лишається доступним після переходу фокусу на кнопку');
   Snapshot := Machines[0];
   Snapshot.SelectedDiskIndex := -1;
   EvidenceForSnapshot(Snapshot, Evidence);
   InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence);
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 0) = -1, Failures,
-    #$C3#$A6#$CC#$D8' '#$CE#$C5' '#$CF#$C2#$C9#$D2#$C1#$A4#$D4#$D8#$D3#$D1' '#$C1#$D7#$D4#$CF#$CD#$C1#$D4#$C9#$DE#$CE#$CF' '#$C4#$CF' '#$C4#$A6#$A7' '#$CB#$CF#$D2#$C9#$D3#$D4#$D5#$D7#$C1#$DE#$C1);
+    'ціль не обирається автоматично до дії користувача');
   DialogExpect(not InstallerStepAllowsNext(isTarget, Snapshot, Evidence), Failures,
-    #$C2#$C5#$DA' '#$D1#$D7#$CE#$CF#$C7#$CF' '#$D7#$C9#$C2#$CF#$D2#$D5' '#$C3#$A6#$CC#$A6' '#$D0#$C5#$D2#$C5#$C8#$A6#$C4' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$CF);
+    'без явного вибору цілі перехід вимкнено');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
   InstallerBuildStep(Dlg, isTarget, Machines[0], Evidence);
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence),
-    Failures, #$D3#$D4#$C1#$D2#$C9#$CA' '#$C4#$CF#$CB#$C1#$DA' '#$CE#$C5' '#$C4#$CF#$DA#$D7#$CF#$CC#$D1#$A4' '#$D0#$C5#$D2#$C5#$CA#$D4#$C9' '#$C4#$CF' '#$C3#$A6#$CC#$A6' '#$DA' '#$A6#$CE#$DB#$C9#$CD' '#$A6#$CE#$C4#$C5#$CB#$D3#$CF#$CD);
+    Failures, 'старий доказ не дозволяє перейти до цілі з іншим індексом');
   DialogExpect(InstallerNextBlockReason(isTarget, Machines[0], Evidence) <> '',
-    Failures, #$DA#$C1#$CD#$A6#$CE#$C1' '#$A6#$CE#$C4#$C5#$CB#$D3#$D5' '#$CD#$C1#$A4' '#$D0#$CF#$D1#$D3#$CE#$C5#$CE#$D5' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5' '#$C2#$CC#$CF#$CB#$D5#$D7#$C1#$CE#$CE#$D1);
+    Failures, 'заміна індексу має пояснену причину блокування');
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
-    #$D3#$D4#$C1#$D2#$C9#$CA' '#$C4#$CF#$CB#$C1#$DA' '#$CE#$C5' '#$D7#$A6#$C4#$CF#$C2#$D2#$C1#$D6#$C1#$A4#$D4#$D8#$D3#$D1' '#$D1#$CB' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$D6#$C5#$CE#$CE#$D1' '#$A6#$CE#$DB#$CF#$A7' '#$C3#$A6#$CC#$A6);
+    'старий доказ не відображається як підтвердження іншої цілі');
 
   EvidenceForSnapshot(Machines[3], Evidence);
   DialogExpect(not HwSelectedDiskAvailable(Machines[3]), Failures,
-    #$C4#$C9#$D3#$CB' '#$A6#$DA' '#$CE#$C5#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$CE#$CF#$C0' '#$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$C0' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$C2#$D5#$D4#$C9' '#$C3#$A6#$CC#$CC#$C0);
+    'диск із невідповідною ідентичністю не може бути ціллю');
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[3], Evidence), Failures,
-    #$CE#$C5#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$CE#$A6#$D3#$D4#$D8' '#$C3#$A6#$CC#$A6' '#$C2#$CC#$CF#$CB#$D5#$A4' '#$D0#$C5#$D2#$C5#$C8#$A6#$C4' '#$C4#$CF' '#$D2#$CF#$DA#$CD#$A6#$D4#$CB#$C9);
+    'невідповідність цілі блокує перехід до розмітки');
   DialogExpect(InstallerNextBlockReason(isTarget, Machines[3], Evidence) <> '',
-    Failures, #$D0#$D2#$C9#$DE#$C9#$CE#$C1' '#$CE#$C5#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$CE#$CF#$D3#$D4#$A6' '#$C4#$C9#$D3#$CB#$C1' '#$D0#$CF#$CB#$C1#$DA#$D5#$A4#$D4#$D8#$D3#$D1' '#$D1#$D7#$CE#$CF);
+    Failures, 'причина невідповідності диска показується явно');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence), Failures,
-    'evidence '#$A6#$CE#$DB#$CF#$C7#$CF' '#$C4#$C9#$D3#$CB#$C1' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D0#$A6#$C4#$D4#$D7#$C5#$D2#$C4#$C9#$D4#$C9' '#$D0#$CF#$D4#$CF#$DE#$CE#$D5' '#$C3#$A6#$CC#$D8);
+    'evidence іншого диска не може підтвердити поточну ціль');
   DialogExpect(InstallerNextBlockReason(isTarget, Machines[0], Evidence) <> '',
-    Failures, #$CE#$C5#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$CE#$A6#$D3#$D4#$D8' '#$A6#$CE#$C4#$C5#$CB#$D3#$D5' evidence '#$CD#$C1#$A4' '#$D0#$CF#$D1#$D3#$CE#$C5#$CE#$CE#$D1);
+    Failures, 'невідповідність індексу evidence має пояснення');
 
   Snapshot := Machines[0];
   Snapshot.Disks[0].IdentityEvaluated := False;
   EvidenceForSnapshot(Snapshot, Evidence);
   DialogExpect(not InstallerStepAllowsNext(isTarget, Snapshot, Evidence), Failures,
-    #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$CE#$C5' '#$CD#$CF#$D6#$C5' '#$D7#$D7#$C1#$D6#$C1#$D4#$C9#$D3#$D1' pass');
+    'невідома ідентичність не може вважатися pass');
   DialogExpect(InstallerNextBlockReason(isTarget, Snapshot, Evidence) <> '',
-    Failures, #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C1' '#$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$D8' '#$CD#$C1#$A4' '#$CF#$CB#$D2#$C5#$CD#$D5' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5' '#$C2#$CC#$CF#$CB#$D5#$D7#$C1#$CE#$CE#$D1);
+    Failures, 'невідома ідентичність має окрему причину блокування');
   InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence);
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
-    #$D0#$C5#$D2#$C5#$C8#$A6#$C4' '#$A6#$DA' '#$CE#$C5#$D7#$A6#$C4#$CF#$CD#$CF#$C0' '#$A6#$C4#$C5#$CE#$D4#$C9#$DE#$CE#$A6#$D3#$D4#$C0' '#$D1#$D7#$CE#$CF' '#$D7#$C9#$CD#$CB#$CE#$C5#$CE#$C9#$CA);
+    'перехід із невідомою ідентичністю явно вимкнений');
   DialogExpect(not Snapshot.Disks[0].IdentityEvaluated, Failures,
-    #$CE#$C5#$D7#$A6#$C4#$CF#$CD#$C9#$CA' '#$D3#$D4#$C1#$CE' '#$DA#$CE#$A6#$CD#$CB#$C1' '#$CC#$C9#$DB#$C1#$A4#$D4#$D8#$D3#$D1' '#$22#$CE#$C5' '#$CF#$C3#$A6#$CE#$C5#$CE#$CF#$22', '#$C1' '#$CE#$C5' pass');
+    'невідомий стан знімка лишається «не оцінено», а не pass');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence), Failures,
-    'evidence '#$A6#$CE#$DB#$CF#$C7#$CF' '#$C4#$C9#$D3#$CB#$C1' '#$D7#$A6#$C4#$C8#$C9#$CC#$D1#$A4#$D4#$D8#$D3#$D1' '#$C4#$CC#$D1' '#$D0#$CF#$D4#$CF#$DE#$CE#$CF#$A7' '#$C3#$A6#$CC#$A6);
+    'evidence іншого диска відхиляється для поточної цілі');
 
   InstallerBuildStep(Dlg, isSummary, Machines[0], Evidence);
   DialogExpect(Dlg.CancelCmd = InstCmdBack, Failures,
-    'Esc '#$CE#$C1' '#$D0#$A6#$C4#$D3#$D5#$CD#$CB#$D5' '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$CE#$C1#$DA#$C1#$C4);
+    'Esc на підсумку повертає назад');
   DialogExpect((Dlg.Focus >= 0) and
     (Dlg.Ctl[Dlg.Focus].Cmd = InstCmdBack), Failures,
-    #$C6#$CF#$CB#$D5#$D3' '#$D0#$A6#$C4#$D3#$D5#$CD#$CB#$D5' '#$D3#$D4#$CF#$A7#$D4#$D8' '#$CE#$C1' '#$C2#$C5#$DA#$D0#$C5#$DE#$CE#$A6#$CA' '#$CB#$CF#$CD#$C1#$CE#$C4#$A6' '#$22#$EE#$C1#$DA#$C1#$C4#$22);
+    'фокус підсумку стоїть на безпечній команді «Назад»');
   for MachineIndex := 0 to Dlg.Count - 1 do
     DialogExpect(Dlg.Ctl[MachineIndex].Cmd <> InstCmdCancel, Failures,
-      #$CE#$C1' '#$D0#$A6#$C4#$D3#$D5#$CD#$CB#$D5' '#$CE#$C5#$CD#$C1#$A4' '#$CE#$C5#$DE#$C9#$CE#$CE#$CF#$A7' '#$CB#$CF#$CD#$C1#$CE#$C4#$C9' '#$22#$F3#$CB#$C1#$D3#$D5#$D7#$C1#$D4#$C9#$22);
+      'на підсумку немає нечинної команди «Скасувати»');
 
   { Backend metadata must be bound to this exact report and profile. }
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.ReportId := 'fixture-other-report';
   DialogExpect(not InstallerStepAllowsNext(isHardware, Machines[0], Evidence), Failures,
-    #$DE#$D5#$D6#$C9#$CA' report ID '#$CE#$C5' '#$C4#$CF#$DA#$D7#$CF#$CC#$D1#$A4' '#$D7#$A6#$C4#$CB#$D2#$C9#$D4#$C9' '#$CB#$D2#$CF#$CB' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0);
-  DialogExpect(Pos(#$A6#$CE#$DB#$CF#$CD#$D5' '#$DA#$D7#$A6#$D4#$D5, InstallerNextBlockReason(
+    'чужий report ID не дозволяє відкрити крок профілю');
+  DialogExpect(Pos('іншому звіту', InstallerNextBlockReason(
     isHardware, Machines[0], Evidence)) > 0, Failures,
-    #$CE#$C5#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$CE#$A6#$D3#$D4#$D8' report ID '#$CD#$C1#$A4' '#$D0#$CF#$D1#$D3#$CE#$C5#$CE#$D5' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5);
+    'невідповідність report ID має пояснену причину');
   InstallerBuildStep(Dlg, isHardware, Machines[0], Evidence);
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
-    #$CE#$C5#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$CE#$A6#$D3#$D4#$D8' report ID '#$D7#$C9#$C4#$CE#$CF' '#$D7' '#$C4#$A6#$C1#$CC#$CF#$DA#$A6);
+    'невідповідність report ID видно в діалозі');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.ReportSchemaVersion := 'fixture-other-schema';
   DialogExpect(not InstallerStepAllowsNext(isHardware, Machines[0], Evidence), Failures,
-    #$DE#$D5#$D6#$C1' '#$D7#$C5#$D2#$D3#$A6#$D1' '#$D3#$C8#$C5#$CD#$C9' '#$CE#$C5' '#$C4#$CF#$DA#$D7#$CF#$CC#$D1#$A4' '#$D0#$C5#$D2#$C5#$CA#$D4#$C9' '#$C4#$CF' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0);
-  DialogExpect(Pos(#$D7#$C5#$D2#$D3#$A6#$A7' '#$D3#$C8#$C5#$CD#$C9, InstallerNextBlockReason(
+    'чужа версія схеми не дозволяє перейти до профілю');
+  DialogExpect(Pos('версії схеми', InstallerNextBlockReason(
     isHardware, Machines[0], Evidence)) > 0, Failures,
-    #$CE#$C5#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$CE#$A6#$D3#$D4#$D8' schema version '#$CD#$C1#$A4' '#$D0#$CF#$D1#$D3#$CE#$C5#$CE#$D5' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5);
+    'невідповідність schema version має пояснену причину');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.ProfileSlug := 'fixture/other-profile';
   DialogExpect(not InstallerStepAllowsNext(isProfile, Machines[0], Evidence), Failures,
-    'backend evidence '#$A6#$CE#$DB#$CF#$C7#$CF' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0' '#$CE#$C5' '#$C4#$CF#$DA#$D7#$CF#$CC#$D1#$A4' '#$D0#$C5#$D2#$C5#$CA#$D4#$C9' '#$C4#$CF' '#$C3#$A6#$CC#$A6);
-  DialogExpect(Pos(#$A6#$CE#$DB#$CF#$CD#$D5' '#$C1#$D0#$C1#$D2#$C1#$D4#$CE#$CF#$CD#$D5' '#$D0#$D2#$CF#$C6#$A6#$CC#$C0, InstallerNextBlockReason(
+    'backend evidence іншого профілю не дозволяє перейти до цілі');
+  DialogExpect(Pos('іншому апаратному профілю', InstallerNextBlockReason(
     isProfile, Machines[0], Evidence)) > 0, Failures,
-    #$CE#$C5#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$CE#$A6#$D3#$D4#$D8' profile slug '#$CD#$C1#$A4' '#$D0#$CF#$D1#$D3#$CE#$C5#$CE#$D5' '#$D0#$D2#$C9#$DE#$C9#$CE#$D5);
+    'невідповідність profile slug має пояснену причину');
   InstallerBuildStep(Dlg, isProfile, Machines[0], Evidence);
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
-    #$CE#$C5#$D7#$A6#$C4#$D0#$CF#$D7#$A6#$C4#$CE#$A6#$D3#$D4#$D8' profile slug '#$D7#$C9#$C4#$CE#$CF' '#$D7' '#$C4#$A6#$C1#$CC#$CF#$DA#$A6);
+    'невідповідність profile slug видно в діалозі');
 
   Provider := TStaticHwProvider.Create(Machines[0]);
   try
     Snapshot := Provider.Snapshot;
     DialogExpect(Snapshot.Report = hrsFresh, Failures,
-      #$C1#$C2#$D3#$D4#$D2#$C1#$CB#$D4#$CE#$C9#$CA' provider '#$D0#$CF#$D7#$C5#$D2#$D4#$C1#$A4' '#$C7#$CF#$D4#$CF#$D7#$C9#$CA' '#$DA#$CE#$A6#$CD#$CF#$CB' '#$C2#$C5#$DA' '#$C6#$C1#$CA#$CC#$CF#$D7#$CF#$C7#$CF' '#$DE#$C9#$D4#$C1#$CE#$CE#$D1);
+      'абстрактний provider повертає готовий знімок без файлового читання');
     DialogExpect(Snapshot.ReportId = Machines[0].ReportId, Failures,
-      'provider '#$DA#$C2#$C5#$D2#$A6#$C7#$C1#$A4' report ID');
+      'provider зберігає report ID');
   finally
     Provider.Free;
   end;
