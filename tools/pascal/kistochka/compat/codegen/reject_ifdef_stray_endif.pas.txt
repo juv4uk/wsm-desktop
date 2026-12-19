@@ -1,0 +1,5 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$H-}
+program reject_ifdef_stray_endif;
+{$ENDIF}
+begin end.
