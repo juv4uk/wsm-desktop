@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Кор╕нь зб╕рки ядра. Саме program, а не unit: лише для нього FPC склада╓ таблицю
-  initialization, яку виклика╓ wsm.runtime. Головний блок не викону╓ться, вх╕д це _start. }
+{ п п╬я─я√п╫я▄ п╥п╠я√я─п╨п╦ я▐п╢я─п╟. п║п╟п╪п╣ program, п╟ п╫п╣ unit: п╩п╦я┬п╣ п╢п╩я▐ п╫я▄п╬пЁп╬ FPC я│п╨п╩п╟п╢п╟я■ я┌п╟п╠п╩п╦я├я▌
+  initialization, я▐п╨я┐ п╡п╦п╨п╩п╦п╨п╟я■ wsm.runtime. п⌠п╬п╩п╬п╡п╫п╦п╧ п╠п╩п╬п╨ п╫п╣ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐, п╡я┘я√п╢ я├п╣ _start. }
 program wsm_kernel;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
