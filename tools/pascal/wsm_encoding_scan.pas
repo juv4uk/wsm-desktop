@@ -30,10 +30,179 @@ begin P:=1; while P<=Length(S) do if not NextUtf8(S,P,C) then Exit(False); Resul
 function WrongGlyph(C:LongInt):Boolean;
 var I:LongInt;
 begin for I:=0 to High(Wrong) do if Wrong[I]=C then Exit(True); Result:=False; end;
+
+function CodePageByte(C, CodePage: LongInt; out B: Byte): Boolean;
+begin
+  Result := True;
+  if C < $80 then
+  begin
+    B := C;
+    Exit;
+  end;
+
+  if CodePage = 1252 then
+  begin
+    if (C >= $A0) and (C <= $FF) then
+    begin
+      B := C;
+      Exit;
+    end;
+    case C of
+      $20AC: B := $80;
+      $201A: B := $82;
+      $0192: B := $83;
+      $201E: B := $84;
+      $2026: B := $85;
+      $2020: B := $86;
+      $2021: B := $87;
+      $02C6: B := $88;
+      $2030: B := $89;
+      $0160: B := $8A;
+      $2039: B := $8B;
+      $0152: B := $8C;
+      $017D: B := $8E;
+      $2018: B := $91;
+      $2019: B := $92;
+      $201C: B := $93;
+      $201D: B := $94;
+      $2022: B := $95;
+      $2013: B := $96;
+      $2014: B := $97;
+      $02DC: B := $98;
+      $2122: B := $99;
+      $0161: B := $9A;
+      $203A: B := $9B;
+      $0153: B := $9C;
+      $017E: B := $9E;
+      $0178: B := $9F;
+    else
+      Result := False;
+    end;
+    Exit;
+  end;
+
+  if CodePage = 1251 then
+  begin
+    if (C >= $0410) and (C <= $042F) then
+    begin
+      B := C - $0410 + $C0;
+      Exit;
+    end;
+    if (C >= $0430) and (C <= $044F) then
+    begin
+      B := C - $0430 + $E0;
+      Exit;
+    end;
+    case C of
+      $0402: B := $80;
+      $0403: B := $81;
+      $201A: B := $82;
+      $0453: B := $83;
+      $201E: B := $84;
+      $2026: B := $85;
+      $2020: B := $86;
+      $2021: B := $87;
+      $20AC: B := $88;
+      $2030: B := $89;
+      $0409: B := $8A;
+      $2039: B := $8B;
+      $040A: B := $8C;
+      $040C: B := $8D;
+      $040B: B := $8E;
+      $040F: B := $8F;
+      $0452: B := $90;
+      $2018: B := $91;
+      $2019: B := $92;
+      $201C: B := $93;
+      $201D: B := $94;
+      $2022: B := $95;
+      $2013: B := $96;
+      $2014: B := $97;
+      $2122: B := $99;
+      $0459: B := $9A;
+      $203A: B := $9B;
+      $045A: B := $9C;
+      $045C: B := $9D;
+      $045B: B := $9E;
+      $045F: B := $9F;
+      $00A0: B := $A0;
+      $040E: B := $A1;
+      $045E: B := $A2;
+      $0408: B := $A3;
+      $00A4: B := $A4;
+      $0490: B := $A5;
+      $00A6: B := $A6;
+      $00A7: B := $A7;
+      $0401: B := $A8;
+      $00A9: B := $A9;
+      $0404: B := $AA;
+      $00AB: B := $AB;
+      $00AC: B := $AC;
+      $00AD: B := $AD;
+      $00AE: B := $AE;
+      $0407: B := $AF;
+      $00B0..$00B1: B := C - $00B0 + $B0;
+      $0406: B := $B2;
+      $0456: B := $B3;
+      $0491: B := $B4;
+      $00B5..$00B7: B := C - $00B5 + $B5;
+      $0451: B := $B8;
+      $2116: B := $B9;
+      $0454: B := $BA;
+      $00BB: B := $BB;
+      $0458: B := $BC;
+      $0405: B := $BD;
+      $0455: B := $BE;
+      $0457: B := $BF;
+    else
+      Result := False;
+    end;
+    Exit;
+  end;
+
+  Result := False;
+end;
+
+function TryRecoverAsCodePage(const S: RawByteString; CodePage: LongInt;
+  out Recovered: RawByteString; out RecoveredCyrillic: LongInt): Boolean;
+var
+  P, OutLength: SizeInt;
+  C: LongInt;
+  B: Byte;
+begin
+  Result := False;
+  Recovered := '';
+  RecoveredCyrillic := 0;
+  SetLength(Recovered, Length(S));
+  P := 1;
+  OutLength := 0;
+  while P <= Length(S) do
+  begin
+    if not NextUtf8(S, P, C) then
+      Exit;
+    if not CodePageByte(C, CodePage, B) then
+      Exit;
+    Inc(OutLength);
+    Recovered[OutLength] := AnsiChar(B);
+  end;
+  SetLength(Recovered, OutLength);
+  if not ValidUtf8(Recovered) then
+    Exit;
+
+  P := 1;
+  while P <= Length(Recovered) do
+  begin
+    if not NextUtf8(Recovered, P, C) then
+      Exit;
+    if Cyrillic(C) then
+      Inc(RecoveredCyrillic);
+  end;
+  Result := True;
+end;
 procedure Issue(const Kind,Path:string; LineNo:LongInt);
 begin WriteLn('ENCODING_SCAN_FAIL: ',Kind,' ',Path,':',LineNo); Inc(BadLines); end;
 procedure CheckUtf8Line(const Path:string; LineNo:LongInt; const S:RawByteString);
-var P:SizeInt; C,LatinCount,MappedCyr,OriginalCyr:LongInt; Rep,WrongFound,Reported:Boolean;
+var P:SizeInt; C,LatinCount,MappedCyr,OriginalCyr,RecoveredCyr:LongInt; Rep,WrongFound,Reported:Boolean; Recovered:RawByteString;
 begin
  P:=1; LatinCount:=0; MappedCyr:=0; OriginalCyr:=0; Rep:=False; WrongFound:=False;
  while P<=Length(S) do begin
@@ -46,7 +215,13 @@ begin
  Reported:=False;
  if Rep then begin Issue('UNICODE_REPLACEMENT_CHARACTER',Path,LineNo); Reported:=True; end;
  if WrongFound then begin Issue('KOI8U_PSEUDOGRAPHIC_SUBSTITUTE',Path,LineNo); Reported:=True; end;
- if (LatinCount>=5) and (MappedCyr>=5) and (MappedCyr*100>=LatinCount*65) and (MappedCyr>OriginalCyr) then begin
+ if TryRecoverAsCodePage(S,1252,Recovered,RecoveredCyr) and (RecoveredCyr>=5) then begin
+  Issue('UTF8_MOJIBAKE_AS_Windows1252',Path,LineNo); Reported:=True;
+ end
+ else if TryRecoverAsCodePage(S,1251,Recovered,RecoveredCyr) and (RecoveredCyr>=5) then begin
+  Issue('UTF8_MOJIBAKE_AS_Windows1251',Path,LineNo); Reported:=True;
+ end
+ else if (LatinCount>=5) and (MappedCyr>=5) and (MappedCyr*100>=LatinCount*65) and (MappedCyr>OriginalCyr) then begin
   Issue('KOI8U_AS_LATIN1_MOJIBAKE',Path,LineNo); Reported:=True;
  end;
  if Reported then Inc(BadFiles);
@@ -111,7 +286,8 @@ begin
   if (R.Name='.') or (R.Name='..') then Continue;
   Full:=IncludeTrailingPathDelimiter(Dir)+R.Name;
   if Relative='' then Rel:=R.Name else Rel:=Relative+'/'+R.Name;
-  if (R.Attr and faDirectory)<>0 then ScanDir(Full,Rel) else ScanFile(Full,Rel);
+  if (R.Attr and faDirectory)<>0 then ScanDir(Full,Rel)
+  else if (R.Attr and faSymLink)=0 then ScanFile(Full,Rel);
  until FindNext(R)<>0; finally FindClose(R); end;
 end;
 procedure LoadMap(const Path:string);

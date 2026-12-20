@@ -154,11 +154,6 @@ begin
   Result := 1;
   if WsmBootInfoReadFramebuffer(BootInfo, FB, Diagnostic) <> WSM_BOOTINFO_STATUS_OK then
     Exit;
-  Say('WSM-K0 GOP width=');
-  SayDec(QWord(FB.Width));
-  Say(' height=');
-  SayDec(QWord(FB.Height));
-  Say(#10);
   Result := 2;
   if WsmGopSurfaceInit(Surface, FB.Buffer, FB.ByteLength, FB.Width, FB.Height,
     FB.Stride, FB.BytesPerPixel, FB.PixelFormat) <> WSM_GOP_STATUS_OK then

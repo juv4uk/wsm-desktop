@@ -6,7 +6,6 @@
 *.iso binary
 *.img binary
 *.qcow2 binary
-ui/expected/*.pbm.gz binary
 
 # GitHub renders Markdown as UTF-8; WSM Ukrainian worktrees use KOI8-U.
 *.md text eol=lf working-tree-encoding=KOI8-U
@@ -21,16 +20,9 @@ bazar/nar/** -text
 # These source files are native KOI8-U in WSM worktrees; Git blobs stay UTF-8.
 ui/src/vy_cmd.pas text eol=lf working-tree-encoding=KOI8-U
 ui/tests/vy_cmd_selftest.lpr text eol=lf working-tree-encoding=KOI8-U
-ui/src/vy_frame.pas text eol=lf working-tree-encoding=KOI8-U
-ui/tests/vy_frame_selftest.lpr text eol=lf working-tree-encoding=KOI8-U
 kernel/src/wsm.entry.pas text eol=lf working-tree-encoding=KOI8-U
-kernel/tests/wsm_kernel_frame_ppm_verify.lpr text eol=lf working-tree-encoding=KOI8-U
 tools/pascal/kistochka/kistochka_lexer.pas text eol=lf working-tree-encoding=KOI8-U
 # These technical documents contain characters outside the KOI8-U repertoire.
 docs/NATIVE-KERNEL-PARITY.md text eol=lf -working-tree-encoding
 docs/UI-SYSTEM.md text eol=lf -working-tree-encoding
 docs/WORKSTREAMS.md text eol=lf -working-tree-encoding
-
-ui/src/vy_screen.pas text eol=lf working-tree-encoding=KOI8-U
-
-ui/tests/vy_screen_selftest.lpr text eol=lf working-tree-encoding=KOI8-U

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# п▒п╟п╧я┌п╦, п╟ п╫п╣ п╩п╬п╨п╟п╩я▄: п╢п╤п╣я─п╣п╩п╟ п╧ п╢п╬п╨я┐п╪п╣п╫я┌п╦ - KOI8-U, я√ grep я┐ UTF-8
-# п╩п╬п╨п╟п╩я√ п╡п╡п╟п╤п╟п╡ п╠п╦ я≈я┘ п╢п╡я√п╧п╨п╬п╡п╦п╪п╦ (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
+# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, scripts/probe-fpc-embedded.sh + scripts/build-uefi-image.sh.
 # Changes: freestanding K0 UNIT build and independent UEFI image construction.
@@ -20,30 +20,15 @@ bash "$ROOT/kernel/fetch-bootloader.sh"
 rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
   "$OUT/kernel-x86_64" "$OUT/wsm-k0-uefi.img"
 
-# п▒п╟п╧я┌п╦ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤п╟ п╡п╠я┐п╢п╬п╡я┐я▌я┌я▄я│я▐ п╡ wsm.entry я▐п╨ я┌п╦п©я√п╥п╬п╡п╟п╫п╟ п╨п╬п╫я│я┌п╟п╫я┌п╟.
-mkdir -p "$OUT/gen" "$OUT/gen/boot-config-units"
-HOST_COMPILER="${WSM_HOST_FPC:-fpc}"
-command -v "$HOST_COMPILER" >/dev/null 2>&1 || fail "pinned host FPC 3.3.1 is required to build the GOP config generator"
-HOST_FPC_VERSION=$("$HOST_COMPILER" -iV)
-[[ "$HOST_FPC_VERSION" == "3.3.1" ]] || fail "host FPC version must be 3.3.1, got $HOST_FPC_VERSION"
-"$HOST_COMPILER" -Sh -O2 -FU"$OUT/gen/boot-config-units" -FE"$OUT/bin" \
-  "$ROOT/kernel/tools/wsm_boot_config.lpr" > "$OUT/boot-config-compile.txt" 2>&1 || {
-    cat "$OUT/boot-config-compile.txt" >&2
-    fail "pinned host FPC GOP boot-config generator compilation failed"
-  }
-"$OUT/bin/wsm_boot_config" "$ROOT/kernel/boot/bootloader-config.bin" \
-  "$OUT/gen/bootloader-config.bin" > "$OUT/boot-config.txt" 2>&1 || {
-    cat "$OUT/boot-config.txt" >&2
-    fail "GOP boot-config generation failed"
-  }
-cat "$OUT/boot-config.txt"
-od -An -v -tx1 "$OUT/gen/bootloader-config.bin" \
+# Байти налаштування завантажувача вбудовуються в wsm.entry як тип╕зована константа.
+mkdir -p "$OUT/gen"
+od -An -v -tx1 "$ROOT/kernel/boot/bootloader-config.bin" \
   | tr -s ' \n' ' ' | sed 's/^ //; s/ $//; s/ /, $/g; s/^/$/' > "$OUT/gen/bootloader_config.inc"
 
-# п п╬я─я√п╫я▄ п╥п╠я√я─п╨п╦: program wsm_kernel (ADR 0033, H5). п▓я√п╫ я┌я▐пЁп╫п╣ п╪п╬п╢я┐п╩я√ я▐п╢я─п╟ п╧ "п▓п╦я┬п╫я▌" п╥ ui/src.
-# -dWSM_KERNEL: п╨п╟п╤п╣ я┬п╟я─я┐ vy_os я┐п╥я▐я┌п╦ я▐п╢я─п╬п╡я┐ я─п╣п╟п╩я√п╥п╟я├я√я▌ (п╠п╣п╥ SysUtils) я√
-# п©я─п╦п╠п╦я─п╟я■ п╥ vy_wm я┐я│п╣, я┴п╬ п©я─п╬ п╪п╣я─п╣п╤я┐ п╧ я│п╩я┐п╤п╠п╦. п▒п╣п╥ я├я√я■я≈ п╢п╣я└я√п╫я√я├я√я≈
-# п╥п╠п╦я─п╟п╩п╟я│я▐ п╠ я┘п╬я│я┌п╬п╡п╟ пЁя√п╩п╨п╟, я√ п©п╣я─п╣п╡я√я─п╨п╟ я┬п╩я▐я┘я┐ п╢п╬ я▐п╢я─п╟ п╫я√я┤п╬пЁп╬ п╫п╣ п╡п╟я─я┌п╟.
+# Кор╕нь зб╕рки: program wsm_kernel (ADR 0033, H5). В╕н тягне модул╕ ядра й "Вишню" з ui/src.
+# -dWSM_KERNEL: каже шару vy_os узяти ядрову реал╕зац╕ю (без SysUtils) ╕
+# прибира╓ з vy_wm усе, що про мережу й служби. Без ц╕╓╖ деф╕н╕ц╕╖
+# збиралася б хостова г╕лка, ╕ перев╕рка шляху до ядра н╕чого не варта.
 "$COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL -Fu"$RTL_DIR" \
   -Fu"$ROOT/kernel/src" -Fu"$ROOT/kernel" -Fu"$ROOT/ui/src" -Fi"$ROOT/ui/src" -Fi"$OUT/gen" \
   -FU"$OUT/units" -FE"$OUT/bin" -Cn -O2 -al \
@@ -56,7 +41,7 @@ ENTRY_OBJ="$OUT/units/wsm.entry.o"
 [[ -s "$ENTRY_OBJ" ]] || ENTRY_OBJ="$OUT/units/wsm_entry.o"
 nm -g "$ENTRY_OBJ" | grep -Eq ' T _start$' || fail "Pascal entry did not export _start"
 
-# п÷п╬п╡п╫п╦п╧ п©п╣я─п╣п╩я√п╨ п╬п╠'я■п╨я┌я√п╡ (п╫п╟я┬я√ п╧ RTL) FPC п╥п╟п©п╦я│я┐я■ я┐ п╡я√п╢п©п╬п╡я√п╢я▄ п╨п╬п╪п©п╬п╫я┐п╡п╟п╩я▄п╫п╦п╨п╟.
+# Повний перел╕к об'╓кт╕в (наш╕ й RTL) FPC запису╓ у в╕дпов╕дь компонувальника.
 mapfile -t LINK_RES < <(find "$OUT/bin" "$OUT/units" -maxdepth 1 -name 'link*.res')
 [[ ${#LINK_RES[@]} -eq 1 ]] || fail "expected one FPC link response file, got ${#LINK_RES[@]}"
 mapfile -t OBJECTS < <(sed -n '/\.o"\?$/p' "${LINK_RES[0]}" | tr -d '"')
@@ -76,8 +61,8 @@ objcopy --dump-section .bootloader-config="$CONFIG_FROM_ELF" \
   }
 CONFIG_SIZE=$(wc -c < "$CONFIG_FROM_ELF")
 [[ "$CONFIG_SIZE" -eq 133 ]] || fail "linked bootloader config has unexpected size: $CONFIG_SIZE (expected 133)"
-cmp -s "$OUT/gen/bootloader-config.bin" "$CONFIG_FROM_ELF" \
-  || fail "linked .bootloader-config differs from the generated WSM GOP config"
+cmp -s "$ROOT/kernel/boot/bootloader-config.bin" "$CONFIG_FROM_ELF" \
+  || fail "linked .bootloader-config differs from the pinned bootloader config"
 echo "K0_BOOTLOADER_CONFIG=PASS bytes=$CONFIG_SIZE"
 nm -u "$OUT/kernel-x86_64" > "$OUT/kernel-undefined-symbols.txt" 2>&1 || true
 [[ ! -s "$OUT/kernel-undefined-symbols.txt" ]] || {

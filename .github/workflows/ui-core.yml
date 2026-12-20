@@ -31,7 +31,7 @@ jobs:
           sh scripts/check-encoding-maps.sh
           sh tests/test-encoding-map-guard.sh
           sh tests/test-koi8u-display-guard.sh
-          bash scripts/check-koi8u-display.sh
+          sh scripts/check-koi8u-display.sh
 
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
