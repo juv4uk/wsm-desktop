@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
-{ Самотест текст╕в стану ╕нсталятора: InstallerProfileStateText ╕
+{ п║п╟п╪п╬я┌п╣я│я┌ я┌п╣п╨я│я┌я√п╡ я│я┌п╟п╫я┐ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟: InstallerProfileStateText я√
   InstallerCommandLabel.
 
-  Ц╕ рядки - те, що людина чита╓ зам╕сть коду. Якщо стан проф╕лю
-  покажеться як "нев╕домий стан", н╕хто не зрозум╕╓, чому кнопка "Дал╕"
-  не д╕╓. Тому перев╕ря╓мо, що КОЖЕН стан ма╓ власний текст, а не
-  провалю╓ться у г╕лку else.
+  п╕я√ я─я▐п╢п╨п╦ - я┌п╣, я┴п╬ п╩я▌п╢п╦п╫п╟ я┤п╦я┌п╟я■ п╥п╟п╪я√я│я┌я▄ п╨п╬п╢я┐. п╞п╨я┴п╬ я│я┌п╟п╫ п©я─п╬я└я√п╩я▌
+  п©п╬п╨п╟п╤п╣я┌я▄я│я▐ я▐п╨ "п╫п╣п╡я√п╢п╬п╪п╦п╧ я│я┌п╟п╫", п╫я√я┘я┌п╬ п╫п╣ п╥я─п╬п╥я┐п╪я√я■, я┤п╬п╪я┐ п╨п╫п╬п©п╨п╟ "п■п╟п╩я√"
+  п╫п╣ п╢я√я■. п╒п╬п╪я┐ п©п╣я─п╣п╡я√я─я▐я■п╪п╬, я┴п╬ п п·п√п∙п² я│я┌п╟п╫ п╪п╟я■ п╡п╩п╟я│п╫п╦п╧ я┌п╣п╨я│я┌, п╟ п╫п╣
+  п©я─п╬п╡п╟п╩я▌я■я┌я▄я│я▐ я┐ пЁя√п╩п╨я┐ else.
 
-  Запуск: vy_install_text_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_install_text_selftest --selftest }
 
 program vy_install_text_selftest;
 
@@ -55,19 +55,19 @@ begin
   for I := 0 to High(ProfileStates) do
   begin
     Seen[I] := InstallerProfileStateText(ProfileStates[I]);
-    if (Seen[I] = '') or (Seen[I] = 'нев╕домий стан проф╕лю') then
+    if (Seen[I] = '') or (Seen[I] = 'п╫п╣п╡я√п╢п╬п╪п╦п╧ я│я┌п╟п╫ п©я─п╬я└я√п╩я▌') then
       Bad := True;
   end;
-  Check('кожен стан проф╕лю ма╓ власний текст', not Bad);
+  Check('п╨п╬п╤п╣п╫ я│я┌п╟п╫ п©я─п╬я└я√п╩я▌ п╪п╟я■ п╡п╩п╟я│п╫п╦п╧ я┌п╣п╨я│я┌', not Bad);
 
-  { Жодн╕ два стани не мають читатись однаково: ╕накше людина не
-    в╕др╕знить "нема╓ доказ╕в" в╕д "докази невал╕дн╕". }
+  { п√п╬п╢п╫я√ п╢п╡п╟ я│я┌п╟п╫п╦ п╫п╣ п╪п╟я▌я┌я▄ я┤п╦я┌п╟я┌п╦я│я▄ п╬п╢п╫п╟п╨п╬п╡п╬: я√п╫п╟п╨я┬п╣ п╩я▌п╢п╦п╫п╟ п╫п╣
+    п╡я√п╢я─я√п╥п╫п╦я┌я▄ "п╫п╣п╪п╟я■ п╢п╬п╨п╟п╥я√п╡" п╡я√п╢ "п╢п╬п╨п╟п╥п╦ п╫п╣п╡п╟п╩я√п╢п╫я√". }
   Dup := False;
   for I := 0 to High(ProfileStates) do
     for J := I + 1 to High(ProfileStates) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check('тексти стан╕в р╕зняться', not Dup);
+  Check('я┌п╣п╨я│я┌п╦ я│я┌п╟п╫я√п╡ я─я√п╥п╫я▐я┌я▄я│я▐', not Dup);
 end;
 
 procedure TestSteps;
@@ -81,15 +81,15 @@ begin
   for I := 0 to High(Steps) do
   begin
     Seen[I] := InstallerStepTitle(Steps[I]);
-    if (Seen[I] = '') or (Seen[I] = 'Нев╕домий крок') then
+    if (Seen[I] = '') or (Seen[I] = 'п²п╣п╡я√п╢п╬п╪п╦п╧ п╨я─п╬п╨') then
       Bad := True;
   end;
   for I := 0 to High(Steps) do
     for J := I + 1 to High(Steps) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check('кожен крок ма╓ власний заголовок', not Bad);
-  Check('заголовки крок╕в р╕зняться', not Dup);
+  Check('п╨п╬п╤п╣п╫ п╨я─п╬п╨ п╪п╟я■ п╡п╩п╟я│п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨', not Bad);
+  Check('п╥п╟пЁп╬п╩п╬п╡п╨п╦ п╨я─п╬п╨я√п╡ я─я√п╥п╫я▐я┌я▄я│я▐', not Dup);
 end;
 
 procedure TestCommands;
@@ -103,15 +103,15 @@ begin
   for I := 0 to High(Commands) do
   begin
     Seen[I] := InstallerCommandLabel(Commands[I]);
-    if (Seen[I] = '') or (Seen[I] = 'Нев╕дома команда') then
+    if (Seen[I] = '') or (Seen[I] = 'п²п╣п╡я√п╢п╬п╪п╟ п╨п╬п╪п╟п╫п╢п╟') then
       Bad := True;
   end;
   for I := 0 to High(Commands) do
     for J := I + 1 to High(Commands) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check('кожна команда ма╓ власний п╕дпис', not Bad);
-  Check('п╕дписи команд р╕зняться', not Dup);
+  Check('п╨п╬п╤п╫п╟ п╨п╬п╪п╟п╫п╢п╟ п╪п╟я■ п╡п╩п╟я│п╫п╦п╧ п©я√п╢п©п╦я│', not Bad);
+  Check('п©я√п╢п©п╦я│п╦ п╨п╬п╪п╟п╫п╢ я─я√п╥п╫я▐я┌я▄я│я▐', not Dup);
 end;
 
 var
@@ -119,7 +119,7 @@ var
   I: Integer;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   WantSelftest := False;
@@ -132,17 +132,17 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_install: самотест текст╕в стану');
+  WriteLn('vy_install: я│п╟п╪п╬я┌п╣я│я┌ я┌п╣п╨я│я┌я√п╡ я│я┌п╟п╫я┐');
   TestProfileStates;
   TestSteps;
   TestCommands;
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('╢ невдач╕');
+    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
     Halt(1);
   end;
-  WriteLn('ус╕ перев╕рки пройдено');
+  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(0);
 end.
