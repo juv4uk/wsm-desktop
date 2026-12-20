@@ -19,9 +19,10 @@ if ! git diff --quiet --; then
   echo "ENCODING_SCAN_ERROR: tracked worktree differs from Git index; stage or restore changes first" >&2
   exit 2
 fi
-git ls-files --others --exclude-standard -z > "$tmp/untracked-paths"
+git ls-files --others --exclude-standard > "$tmp/untracked-paths"
 if [ -s "$tmp/untracked-paths" ]; then
-  echo "ENCODING_SCAN_ERROR: untracked, non-ignored files are outside the Git index; add or ignore them first" >&2
+  echo "ENCODING_SCAN_ERROR: untracked, non-ignored files are outside the Git index:" >&2
+  sed -n '1,80p' "$tmp/untracked-paths" >&2
   exit 2
 fi
 
