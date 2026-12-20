@@ -26,17 +26,18 @@ for file in "$widestr" "$cpall" "$makefile" "$fpmake" "$namespaces" "$config" "$
   [ -f "$file" ] || fail "required FPC policy file is missing: $file"
 done
 
-count=$(grep -Fxc '      cpkoi8_u,' "$widestr" || true)
+# Upstream FPC files may use CRLF; normalize only the inspected input streams.
+count=$(tr -d '\r' < "$widestr" | grep -Fxc '      cpkoi8_u,' || true)
 [ "$count" -eq 1 ] || fail "compiler must statically register exactly one KOI8-U map"
 if grep -Fq 'registerbinarymapping' "$widestr"; then
   fail "compiler must not dynamically register external code-page maps"
 fi
 
-dotted_group=$(sed -n '/^{\$IFDEF FPC_DOTTEDUNITS}$/,/^{\$ELSE FPC_DOTTEDUNITS}$/p' "$cpall" | sed -n '/{ cyrillic code pages }/,/{ greek code pages }/p')
+dotted_group=$(tr -d '\r' < "$cpall" | sed -n '/^{\$IFDEF FPC_DOTTEDUNITS}$/,/^{\$ELSE FPC_DOTTEDUNITS}$/p' | sed -n '/{ cyrillic code pages }/,/{ greek code pages }/p')
 dotted_maps=$(printf '%s\n' "$dotted_group" | grep -Eo 'System\.CodePages\.[A-Za-z0-9_.]+' | tr '\n' ' ')
 [ "$dotted_maps" = "System.CodePages.CPkoi8_u " ] || fail "dotted cpall Cyrillic group must contain only KOI8-U"
 
-plain_group=$(sed -n '/^{\$ELSE FPC_DOTTEDUNITS}$/,/^{\$ENDIF FPC_DOTTEDUNITS}$/p' "$cpall" | sed -n '/{ cyrillic code pages }/,/{ greek code pages }/p')
+plain_group=$(tr -d '\r' < "$cpall" | sed -n '/^{\$ELSE FPC_DOTTEDUNITS}$/,/^{\$ENDIF FPC_DOTTEDUNITS}$/p' | sed -n '/{ cyrillic code pages }/,/{ greek code pages }/p')
 plain_maps=$(printf '%s\n' "$plain_group" | grep -Eo 'cp[a-z0-9_]+' | tr '\n' ' ')
 [ "$plain_maps" = "cpkoi8_u " ] || fail "plain cpall Cyrillic group must contain only KOI8-U"
 
