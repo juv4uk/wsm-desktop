@@ -140,7 +140,7 @@ var
   I: Integer;
   Rc: Integer;
 begin
-  Result := '';
+  SetLength(Result, 0);
   SetLength(GKeys, 0);
   Rc := KmIndexEach(V, @CollectKey, nil);
   if Rc <> KmOk then
@@ -152,8 +152,8 @@ begin
   GKeys := nil;
   for I := 0 to High(Keys) do
   begin
-    Result := Result + 'pkg ' + KbHex(Keys[I].Key) + #10;
-    Result := Result + WalkDir(V, Keys[I].Ptr, '');
+    AppendBytes(Result, 'pkg ' + KbHex(Keys[I].Key) + #10);
+    AppendBytes(Result, WalkDir(V, Keys[I].Ptr, ''));
     if WalkErr <> KmOk then Exit;
   end;
 end;
