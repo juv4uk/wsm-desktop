@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Реальний результат виконання: stdout ╕ result.bin. Використову╓ лише
-  п╕дтриманий обмежений asm/syscall, без нового RTL або Pascal intrinsic.
-  Harness запуска╓ кожен комп╕лятор у власн╕й тимчасов╕й тец╕.
+  п═п╣п╟п╩я▄п╫п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌ п╡п╦п╨п╬п╫п╟п╫п╫я▐: stdout я√ result.bin. п▓п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ п╩п╦я┬п╣
+  п©я√п╢я┌я─п╦п╪п╟п╫п╦п╧ п╬п╠п╪п╣п╤п╣п╫п╦п╧ asm/syscall, п╠п╣п╥ п╫п╬п╡п╬пЁп╬ RTL п╟п╠п╬ Pascal intrinsic.
+  Harness п╥п╟п©я┐я│п╨п╟я■ п╨п╬п╤п╣п╫ п╨п╬п╪п©я√п╩я▐я┌п╬я─ я┐ п╡п╩п╟я│п╫я√п╧ я┌п╦п╪я┤п╟я│п╬п╡я√п╧ я┌п╣я├я√.
 }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 {$asmmode intel}
 program kernel_runtime_output;
 

@@ -1,19 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Виконувана оболонка К╕сточки: чита╓ файл, перев╕ря╓ граматику й буду╓ AST;
-  з -o збира╓ ELF разом з ус╕ма модулями з uses (шука╓ ╖х поруч ╕з програмою
-  та в теках -Fu). }
+{ п▓п╦п╨п╬п╫я┐п╡п╟п╫п╟ п╬п╠п╬п╩п╬п╫п╨п╟ п я√я│я┌п╬я┤п╨п╦: я┤п╦я┌п╟я■ я└п╟п╧п╩, п©п╣я─п╣п╡я√я─я▐я■ пЁя─п╟п╪п╟я┌п╦п╨я┐ п╧ п╠я┐п╢я┐я■ AST;
+  п╥ -o п╥п╠п╦я─п╟я■ ELF я─п╟п╥п╬п╪ п╥ я┐я│я√п╪п╟ п╪п╬п╢я┐п╩я▐п╪п╦ п╥ uses (я┬я┐п╨п╟я■ я≈я┘ п©п╬я─я┐я┤ я√п╥ п©я─п╬пЁя─п╟п╪п╬я▌
+  я┌п╟ п╡ я┌п╣п╨п╟я┘ -Fu). }
 
 program kistochka;
 
-{$mode fpc}{$H-}{$J-}{$asmmode intel}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode fpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
 uses
   kistochka_parser, kistochka_ast, kistochka_codegen;
 
-{ Права доступу без BaseUnix: прямий syscall chmod (90 на x86-64).
-  Аргументи вже лежать у rdi (шлях) ╕ rsi (режим), тож т╕ло - це лише
-  номер виклику. Так драйвер лиша╓ться в п╕дмножин╕, яку К╕сточка збира╓
-  сама, ╕ не тягне динам╕чного л╕нкування. }
+{ п÷я─п╟п╡п╟ п╢п╬я│я┌я┐п©я┐ п╠п╣п╥ BaseUnix: п©я─я▐п╪п╦п╧ syscall chmod (90 п╫п╟ x86-64).
+  п░я─пЁя┐п╪п╣п╫я┌п╦ п╡п╤п╣ п╩п╣п╤п╟я┌я▄ я┐ rdi (я┬п╩я▐я┘) я√ rsi (я─п╣п╤п╦п╪), я┌п╬п╤ я┌я√п╩п╬ - я├п╣ п╩п╦я┬п╣
+  п╫п╬п╪п╣я─ п╡п╦п╨п╩п╦п╨я┐. п╒п╟п╨ п╢я─п╟п╧п╡п╣я─ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡ п©я√п╢п╪п╫п╬п╤п╦п╫я√, я▐п╨я┐ п я√я│я┌п╬я┤п╨п╟ п╥п╠п╦я─п╟я■
+  я│п╟п╪п╟, я√ п╫п╣ я┌я▐пЁп╫п╣ п╢п╦п╫п╟п╪я√я┤п╫п╬пЁп╬ п╩я√п╫п╨я┐п╡п╟п╫п╫я▐. }
 function ChmodSyscall(Path: PChar; Mode: LongWord): LongInt;
   assembler; nostackframe;
 asm
@@ -22,13 +22,13 @@ asm
   ret
 end;
 
-{ Читання файла без файлового RTL: `File`, `Assign`, `Reset`, `BlockRead`,
-  `FileSize`, `Close` ╕ `IOResult` тягнуть за собою модуль System, якого в
-  образ╕ нема╓. Тому драйвер сам кличе open(2), read(0) ╕ close(3) - так само,
-  як уже кличе chmod(90). Це ╕ ╓ та частина "маленького RTL", без яко╖
-  самозб╕р упиралася в `InputFile: File`. }
-{ ShortString не гаранту╓ нуля в к╕нц╕, а open(2) чита╓ рядок до нуля.
-  Тому перед сисколом кладемо шлях у буфер ╕з терм╕натором. }
+{ п╖п╦я┌п╟п╫п╫я▐ я└п╟п╧п╩п╟ п╠п╣п╥ я└п╟п╧п╩п╬п╡п╬пЁп╬ RTL: `File`, `Assign`, `Reset`, `BlockRead`,
+  `FileSize`, `Close` я√ `IOResult` я┌я▐пЁп╫я┐я┌я▄ п╥п╟ я│п╬п╠п╬я▌ п╪п╬п╢я┐п╩я▄ System, я▐п╨п╬пЁп╬ п╡
+  п╬п╠я─п╟п╥я√ п╫п╣п╪п╟я■. п╒п╬п╪я┐ п╢я─п╟п╧п╡п╣я─ я│п╟п╪ п╨п╩п╦я┤п╣ open(2), read(0) я√ close(3) - я┌п╟п╨ я│п╟п╪п╬,
+  я▐п╨ я┐п╤п╣ п╨п╩п╦я┤п╣ chmod(90). п╕п╣ я√ я■ я┌п╟ я┤п╟я│я┌п╦п╫п╟ "п╪п╟п╩п╣п╫я▄п╨п╬пЁп╬ RTL", п╠п╣п╥ я▐п╨п╬я≈
+  я│п╟п╪п╬п╥п╠я√я─ я┐п©п╦я─п╟п╩п╟я│я▐ п╡ `InputFile: File`. }
+{ ShortString п╫п╣ пЁп╟я─п╟п╫я┌я┐я■ п╫я┐п╩я▐ п╡ п╨я√п╫я├я√, п╟ open(2) я┤п╦я┌п╟я■ я─я▐п╢п╬п╨ п╢п╬ п╫я┐п╩я▐.
+  п╒п╬п╪я┐ п©п╣я─п╣п╢ я│п╦я│п╨п╬п╩п╬п╪ п╨п╩п╟п╢п╣п╪п╬ я┬п╩я▐я┘ я┐ п╠я┐я└п╣я─ я√п╥ я┌п╣я─п╪я√п╫п╟я┌п╬я─п╬п╪. }
 var
   PathBuffer: array[0..260] of Char;
   MappedBuffer: PChar;
@@ -109,23 +109,23 @@ asm
 end;
 
 const
-  { Прапорц╕ open(2) ╕ права створеного файла (0755). }
+  { п÷я─п╟п©п╬я─я├я√ open(2) я√ п©я─п╟п╡п╟ я│я┌п╡п╬я─п╣п╫п╬пЁп╬ я└п╟п╧п╩п╟ (0755). }
   O_RDONLY = 0;
   O_WRONLY = 1;
   O_CREAT = 64;
   O_TRUNC = 512;
   MaxSourceBytes = 1048576;
   CommandLinePath: PChar = '/proc/self/cmdline';
-  { Пул арен: р╕вно 16 арен. Купа драйверов╕ не потр╕бна - арен╕ досить
-    статичного буфера, а New() у п╕дмножин╕ К╕сточки нема╓. Це й прибира╓
-    останню ст╕ну саморозбору: New(Module.Arena).
-    Розм╕р арени зада╓ KISTOCHKA_AST_MAX_NODES (65536 вузл╕в x 48 байт =
-    3145728), тож 16 арен - це 50331648 байт. Ск╕льки арен реально влазить,
-    раху╓ ArenaCapacity у рантайм╕ через SizeOf(TAstArena): якщо TAstNode
-    виросте, м╕стк╕сть зменшиться, ╕ драйвер в╕дмовить ╕з поясненням, а не
-    напише за межу. 16 - бо самозб╕рка К╕сточки це 15 власних модул╕в плюс
-    головна програма; 8 арен (як було п╕сля п╕дняття меж╕ вузл╕в) на
-    самозб╕рку не вистача╓. }
+  { п÷я┐п╩ п╟я─п╣п╫: я─я√п╡п╫п╬ 16 п╟я─п╣п╫. п я┐п©п╟ п╢я─п╟п╧п╡п╣я─п╬п╡я√ п╫п╣ п©п╬я┌я─я√п╠п╫п╟ - п╟я─п╣п╫я√ п╢п╬я│п╦я┌я▄
+    я│я┌п╟я┌п╦я┤п╫п╬пЁп╬ п╠я┐я└п╣я─п╟, п╟ New() я┐ п©я√п╢п╪п╫п╬п╤п╦п╫я√ п я√я│я┌п╬я┤п╨п╦ п╫п╣п╪п╟я■. п╕п╣ п╧ п©я─п╦п╠п╦я─п╟я■
+    п╬я│я┌п╟п╫п╫я▌ я│я┌я√п╫я┐ я│п╟п╪п╬я─п╬п╥п╠п╬я─я┐: New(Module.Arena).
+    п═п╬п╥п╪я√я─ п╟я─п╣п╫п╦ п╥п╟п╢п╟я■ KISTOCHKA_AST_MAX_NODES (65536 п╡я┐п╥п╩я√п╡ x 48 п╠п╟п╧я┌ =
+    3145728), я┌п╬п╤ 16 п╟я─п╣п╫ - я├п╣ 50331648 п╠п╟п╧я┌. п║п╨я√п╩я▄п╨п╦ п╟я─п╣п╫ я─п╣п╟п╩я▄п╫п╬ п╡п╩п╟п╥п╦я┌я▄,
+    я─п╟я┘я┐я■ ArenaCapacity я┐ я─п╟п╫я┌п╟п╧п╪я√ я┤п╣я─п╣п╥ SizeOf(TAstArena): я▐п╨я┴п╬ TAstNode
+    п╡п╦я─п╬я│я┌п╣, п╪я√я│я┌п╨я√я│я┌я▄ п╥п╪п╣п╫я┬п╦я┌я▄я│я▐, я√ п╢я─п╟п╧п╡п╣я─ п╡я√п╢п╪п╬п╡п╦я┌я▄ я√п╥ п©п╬я▐я│п╫п╣п╫п╫я▐п╪, п╟ п╫п╣
+    п╫п╟п©п╦я┬п╣ п╥п╟ п╪п╣п╤я┐. 16 - п╠п╬ я│п╟п╪п╬п╥п╠я√я─п╨п╟ п я√я│я┌п╬я┤п╨п╦ я├п╣ 15 п╡п╩п╟я│п╫п╦я┘ п╪п╬п╢я┐п╩я√п╡ п©п╩я▌я│
+    пЁп╬п╩п╬п╡п╫п╟ п©я─п╬пЁя─п╟п╪п╟; 8 п╟я─п╣п╫ (я▐п╨ п╠я┐п╩п╬ п©я√я│п╩я▐ п©я√п╢п╫я▐я┌я┌я▐ п╪п╣п╤я√ п╡я┐п╥п╩я√п╡) п╫п╟
+    я│п╟п╪п╬п╥п╠я√я─п╨я┐ п╫п╣ п╡п╦я│я┌п╟я┤п╟я■. }
   ArenaPoolModules = 16;
   ArenaPoolBytes = ArenaPoolModules * 3145728;
 
@@ -135,11 +135,11 @@ type
 var
   ArenaPool: TArenaPool;
   ArenaUsed: LongInt;
-  { Ск╕льки арен влазить у пул - це ╕ ╓ справжня межа к╕лькост╕
-    модул╕в; раху╓мо з розм╕ру пулу, щоб не тримати другу сталу. }
+  { п║п╨я√п╩я▄п╨п╦ п╟я─п╣п╫ п╡п╩п╟п╥п╦я┌я▄ я┐ п©я┐п╩ - я├п╣ я√ я■ я│п©я─п╟п╡п╤п╫я▐ п╪п╣п╤п╟ п╨я√п╩я▄п╨п╬я│я┌я√
+    п╪п╬п╢я┐п╩я√п╡; я─п╟я┘я┐я■п╪п╬ п╥ я─п╬п╥п╪я√я─я┐ п©я┐п╩я┐, я┴п╬п╠ п╫п╣ я┌я─п╦п╪п╟я┌п╦ п╢я─я┐пЁя┐ я│я┌п╟п╩я┐. }
   ArenaCapacity: LongInt;
   ShowAst: Boolean;
-  DiagMode: Boolean;          { --diag: пов╕домлення у формат╕ FPC "файл(рядок,стовпець) Error: текст" }
+  DiagMode: Boolean;          { --diag: п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ я┐ я└п╬я─п╪п╟я┌я√ FPC "я└п╟п╧п╩(я─я▐п╢п╬п╨,я│я┌п╬п╡п©п╣я├я▄) Error: я┌п╣п╨я│я┌" }
   OutputName: ShortString;
   MainName: ShortString;
   Image: TImage;
@@ -391,36 +391,36 @@ end;
 function ParseErrorText(Code: TParseErrorCode): ShortString;
 begin
   case Code of
-    peLexical: ParseErrorText := 'лексична помилка (символ, л╕терал або директива поза п╕дмножиною)';
-    peForbiddenConstruct: ParseErrorText := 'конструкц╕я поза п╕дмножиною К╕сточки';
-    peUnexpectedToken: ParseErrorText := 'неоч╕куваний елемент';
-    peExpectedIdentifier: ParseErrorText := 'оч╕кувався ╕дентиф╕катор';
-    peExpectedType: ParseErrorText := 'оч╕кувався тип';
-    peExpectedStatement: ParseErrorText := 'оч╕кувався оператор';
-    peTrailingInput: ParseErrorText := 'зайвий текст п╕сля програми';
-    peAstFailure: ParseErrorText := 'дерево програми завелике (межа вузл╕в)';
-    peNestingLimit: ParseErrorText := 'перевищено межу вкладеност╕';
+    peLexical: ParseErrorText := 'п╩п╣п╨я│п╦я┤п╫п╟ п©п╬п╪п╦п╩п╨п╟ (я│п╦п╪п╡п╬п╩, п╩я√я┌п╣я─п╟п╩ п╟п╠п╬ п╢п╦я─п╣п╨я┌п╦п╡п╟ п©п╬п╥п╟ п©я√п╢п╪п╫п╬п╤п╦п╫п╬я▌)';
+    peForbiddenConstruct: ParseErrorText := 'п╨п╬п╫я│я┌я─я┐п╨я├я√я▐ п©п╬п╥п╟ п©я√п╢п╪п╫п╬п╤п╦п╫п╬я▌ п я√я│я┌п╬я┤п╨п╦';
+    peUnexpectedToken: ParseErrorText := 'п╫п╣п╬я┤я√п╨я┐п╡п╟п╫п╦п╧ п╣п╩п╣п╪п╣п╫я┌';
+    peExpectedIdentifier: ParseErrorText := 'п╬я┤я√п╨я┐п╡п╟п╡я│я▐ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─';
+    peExpectedType: ParseErrorText := 'п╬я┤я√п╨я┐п╡п╟п╡я│я▐ я┌п╦п©';
+    peExpectedStatement: ParseErrorText := 'п╬я┤я√п╨я┐п╡п╟п╡я│я▐ п╬п©п╣я─п╟я┌п╬я─';
+    peTrailingInput: ParseErrorText := 'п╥п╟п╧п╡п╦п╧ я┌п╣п╨я│я┌ п©я√я│п╩я▐ п©я─п╬пЁя─п╟п╪п╦';
+    peAstFailure: ParseErrorText := 'п╢п╣я─п╣п╡п╬ п©я─п╬пЁя─п╟п╪п╦ п╥п╟п╡п╣п╩п╦п╨п╣ (п╪п╣п╤п╟ п╡я┐п╥п╩я√п╡)';
+    peNestingLimit: ParseErrorText := 'п©п╣я─п╣п╡п╦я┴п╣п╫п╬ п╪п╣п╤я┐ п╡п╨п╩п╟п╢п╣п╫п╬я│я┌я√';
   else
-    ParseErrorText := 'нев╕дома в╕дмова';
+    ParseErrorText := 'п╫п╣п╡я√п╢п╬п╪п╟ п╡я√п╢п╪п╬п╡п╟';
   end;
 end;
 
 function CodeErrorText(Code: TCodeError): ShortString;
 begin
   case Code of
-    ceNotProgram: CodeErrorText := 'це не програма: код створю╓ться лише для program';
-    ceUnsupported: CodeErrorText := 'ця конструкц╕я поки не п╕дтриму╓ться генератором коду';
-    ceUnknownName: CodeErrorText := 'нев╕доме ╕м''я';
-    ceDuplicateName: CodeErrorText := '╕м''я вже оголошено';
-    ceTypeMismatch: CodeErrorText := 'типи не зб╕гаються';
-    ceNumberRange: CodeErrorText := 'число поза межами типу';
-    ceTooLarge: CodeErrorText := 'надто великий зразок (кадр, масив або образ)';
+    ceNotProgram: CodeErrorText := 'я├п╣ п╫п╣ п©я─п╬пЁя─п╟п╪п╟: п╨п╬п╢ я│я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╩п╦я┬п╣ п╢п╩я▐ program';
+    ceUnsupported: CodeErrorText := 'я├я▐ п╨п╬п╫я│я┌я─я┐п╨я├я√я▐ п©п╬п╨п╦ п╫п╣ п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐ пЁп╣п╫п╣я─п╟я┌п╬я─п╬п╪ п╨п╬п╢я┐';
+    ceUnknownName: CodeErrorText := 'п╫п╣п╡я√п╢п╬п╪п╣ я√п╪''я▐';
+    ceDuplicateName: CodeErrorText := 'я√п╪''я▐ п╡п╤п╣ п╬пЁп╬п╩п╬я┬п╣п╫п╬';
+    ceTypeMismatch: CodeErrorText := 'я┌п╦п©п╦ п╫п╣ п╥п╠я√пЁп╟я▌я┌я▄я│я▐';
+    ceNumberRange: CodeErrorText := 'я┤п╦я│п╩п╬ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ я┌п╦п©я┐';
+    ceTooLarge: CodeErrorText := 'п╫п╟п╢я┌п╬ п╡п╣п╩п╦п╨п╦п╧ п╥я─п╟п╥п╬п╨ (п╨п╟п╢я─, п╪п╟я│п╦п╡ п╟п╠п╬ п╬п╠я─п╟п╥)';
   else
-    CodeErrorText := 'код не створено';
+    CodeErrorText := 'п╨п╬п╢ п╫п╣ я│я┌п╡п╬я─п╣п╫п╬';
   end;
 end;
 
-{ Рядок ╕ стовпець (з 1) для зсуву в текст╕. }
+{ п═я▐п╢п╬п╨ я√ я│я┌п╬п╡п©п╣я├я▄ (п╥ 1) п╢п╩я▐ п╥я│я┐п╡я┐ п╡ я┌п╣п╨я│я┌я√. }
 procedure LineColumnOf(Source: PChar; Length, Offset: LongInt;
   var Line, Column: LongInt);
 var
@@ -433,9 +433,9 @@ begin
   for K := 0 to Offset - 1 do
     if Source[K] = #13 then
     begin
-      { Самотн╕й CR - теж переведення рядка, як у лексер╕. У пар╕ CRLF
-        рядок зб╕льшу╓ LF, як ╕ ран╕ше: координати звичайних файл╕в не
-        зм╕нюються. }
+      { п║п╟п╪п╬я┌п╫я√п╧ CR - я┌п╣п╤ п©п╣я─п╣п╡п╣п╢п╣п╫п╫я▐ я─я▐п╢п╨п╟, я▐п╨ я┐ п╩п╣п╨я│п╣я─я√. пё п©п╟я─я√ CRLF
+        я─я▐п╢п╬п╨ п╥п╠я√п╩я▄я┬я┐я■ LF, я▐п╨ я√ я─п╟п╫я√я┬п╣: п╨п╬п╬я─п╢п╦п╫п╟я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦я┘ я└п╟п╧п╩я√п╡ п╫п╣
+        п╥п╪я√п╫я▌я▌я┌я▄я│я▐. }
       if (K + 1 < Length) and (Source[K + 1] = #10) then
         Inc(Column)
       else
@@ -466,7 +466,7 @@ begin
     Halt(2);
 end;
 
-{ Чита╓ файл у купу через сисколи; помилки завершують програму. }
+{ п╖п╦я┌п╟я■ я└п╟п╧п╩ я┐ п╨я┐п©я┐ я┤п╣я─п╣п╥ я│п╦я│п╨п╬п╩п╦; п©п╬п╪п╦п╩п╨п╦ п╥п╟п╡п╣я─я┬я┐я▌я┌я▄ п©я─п╬пЁя─п╟п╪я┐. }
 function ReadSource(const Path: ShortString; var Length: LongInt): PChar;
 var
   Buffer: PChar;
@@ -475,12 +475,12 @@ begin
   Fd := OpenSyscall(PathZ(Path), O_RDONLY, 0);
   if Fd < 0 then
   begin
-    Write('kistochka: не вдалося в╕дкрити файл, код = ');
+    Write('kistochka: п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╡я√п╢п╨я─п╦я┌п╦ я└п╟п╧п╩, п╨п╬п╢ = ');
     WriteLn(-Fd);
     Halt(2);
   end;
-  { Чита╓мо на один байт б╕льше за межу: файл р╕вно 1 MiB мусить пройти,
-    а 1 MiB + 1 - в╕дмовити. }
+  { п╖п╦я┌п╟я■п╪п╬ п╫п╟ п╬п╢п╦п╫ п╠п╟п╧я┌ п╠я√п╩я▄я┬п╣ п╥п╟ п╪п╣п╤я┐: я└п╟п╧п╩ я─я√п╡п╫п╬ 1 MiB п╪я┐я│п╦я┌я▄ п©я─п╬п╧я┌п╦,
+    п╟ 1 MiB + 1 - п╡я√п╢п╪п╬п╡п╦я┌п╦. }
   Buffer := AllocateBuffer(MaxSourceBytes + 2);
   Total := 0;
   repeat
@@ -488,7 +488,7 @@ begin
     if Got < 0 then
     begin
       CloseSyscall(Fd);
-      Write('kistochka: помилка читання файла, код = ');
+      Write('kistochka: п©п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ я└п╟п╧п╩п╟, п╨п╬п╢ = ');
       WriteLn(-Got);
       Halt(2);
     end;
@@ -497,7 +497,7 @@ begin
   CloseSyscall(Fd);
   if Total > MaxSourceBytes then
 begin
-    WriteLn('kistochka: файл б╕льший за межу 1 MiB');
+    WriteLn('kistochka: я└п╟п╧п╩ п╠я√п╩я▄я┬п╦п╧ п╥п╟ п╪п╣п╤я┐ 1 MiB');
     Halt(2);
   end;
   Buffer[Total] := #0;
@@ -505,33 +505,33 @@ begin
   ReadSource := Buffer;
 end;
 
-{ М╕сце п╕д арену з пулу. AstInit усередин╕ розбору сам ╖╖ ╕н╕ц╕ал╕зу╓,
-  тому зануляти наперед не треба. }
+{ п°я√я│я├п╣ п©я√п╢ п╟я─п╣п╫я┐ п╥ п©я┐п╩я┐. AstInit я┐я│п╣я─п╣п╢п╦п╫я√ я─п╬п╥п╠п╬я─я┐ я│п╟п╪ я≈я≈ я√п╫я√я├я√п╟п╩я√п╥я┐я■,
+  я┌п╬п╪я┐ п╥п╟п╫я┐п╩я▐я┌п╦ п╫п╟п©п╣я─п╣п╢ п╫п╣ я┌я─п╣п╠п╟. }
 function AllocArena: PAstArena;
 begin
   if ArenaUsed + SizeOf(TAstArena) > ArenaPoolBytes then
   begin
-    WriteLn('kistochka: арени не вл╕зли в пул, зб╕льш ArenaPoolBytes');
+    WriteLn('kistochka: п╟я─п╣п╫п╦ п╫п╣ п╡п╩я√п╥п╩п╦ п╡ п©я┐п╩, п╥п╠я√п╩я▄я┬ ArenaPoolBytes');
     Halt(2);
   end;
   AllocArena := PAstArena(@ArenaPool[ArenaUsed]);
   Inc(ArenaUsed, SizeOf(TAstArena));
 end;
 
-{ --- директива включення: текстове включення до розбору ----------------
+{ --- п╢п╦я─п╣п╨я┌п╦п╡п╟ п╡п╨п╩я▌я┤п╣п╫п╫я▐: я┌п╣п╨я│я┌п╬п╡п╣ п╡п╨п╩я▌я┤п╣п╫п╫я▐ п╢п╬ я─п╬п╥п╠п╬я─я┐ ----------------
 
-  Включення розгортаються в драйвер╕, до розбору, а не стеком буфер╕в
-  у лексер╕: лексер трима╓ один буфер, ╕ LexerInit кличуть п'ять раз╕в
-  ╕з п╕дд╕апазон╕в того самого тексту. Розгортання тут не ч╕па╓ жодного
-  з цих виклик╕в.
+  п▓п╨п╩я▌я┤п╣п╫п╫я▐ я─п╬п╥пЁп╬я─я┌п╟я▌я┌я▄я│я▐ п╡ п╢я─п╟п╧п╡п╣я─я√, п╢п╬ я─п╬п╥п╠п╬я─я┐, п╟ п╫п╣ я│я┌п╣п╨п╬п╪ п╠я┐я└п╣я─я√п╡
+  я┐ п╩п╣п╨я│п╣я─я√: п╩п╣п╨я│п╣я─ я┌я─п╦п╪п╟я■ п╬п╢п╦п╫ п╠я┐я└п╣я─, я√ LexerInit п╨п╩п╦я┤я┐я┌я▄ п©'я▐я┌я▄ я─п╟п╥я√п╡
+  я√п╥ п©я√п╢п╢я√п╟п©п╟п╥п╬п╫я√п╡ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ я┌п╣п╨я│я┌я┐. п═п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ я┌я┐я┌ п╫п╣ я┤я√п©п╟я■ п╤п╬п╢п╫п╬пЁп╬
+  п╥ я├п╦я┘ п╡п╦п╨п╩п╦п╨я√п╡.
 
-  Ц╕на: байти й рядки в пов╕домленнях розбору рахуються вже за
-  розгорнутим текстом, а не за файлом на диску. }
+  п╕я√п╫п╟: п╠п╟п╧я┌п╦ п╧ я─я▐п╢п╨п╦ п╡ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐я┘ я─п╬п╥п╠п╬я─я┐ я─п╟я┘я┐я▌я┌я▄я│я▐ п╡п╤п╣ п╥п╟
+  я─п╬п╥пЁп╬я─п╫я┐я┌п╦п╪ я┌п╣п╨я│я┌п╬п╪, п╟ п╫п╣ п╥п╟ я└п╟п╧п╩п╬п╪ п╫п╟ п╢п╦я│п╨я┐. }
 
 const
   MaxIncludeDepth = 4;
 
-{ Тека файла: усе до останнього '/', разом ╕з ним. }
+{ п╒п╣п╨п╟ я└п╟п╧п╩п╟: я┐я│п╣ п╢п╬ п╬я│я┌п╟п╫п╫я▄п╬пЁп╬ '/', я─п╟п╥п╬п╪ я√п╥ п╫п╦п╪. }
 function DirOf(const Path: ShortString): ShortString;
 var
   I: LongInt;
@@ -558,16 +558,16 @@ begin
     UpperChar := C;
 end;
 
-{ Директива включення (I або INCLUDE у ф╕гурних дужках з $) на позиц╕╖ Pos.
-  NameStart ╕ NameLen вказують на ╕м'я, AfterDir - позиц╕я одразу за
-  закривною дужкою. }
+{ п■п╦я─п╣п╨я┌п╦п╡п╟ п╡п╨п╩я▌я┤п╣п╫п╫я▐ (I п╟п╠п╬ INCLUDE я┐ я└я√пЁя┐я─п╫п╦я┘ п╢я┐п╤п╨п╟я┘ п╥ $) п╫п╟ п©п╬п╥п╦я├я√я≈ Pos.
+  NameStart я√ NameLen п╡п╨п╟п╥я┐я▌я┌я▄ п╫п╟ я√п╪'я▐, AfterDir - п©п╬п╥п╦я├я√я▐ п╬п╢я─п╟п╥я┐ п╥п╟
+  п╥п╟п╨я─п╦п╡п╫п╬я▌ п╢я┐п╤п╨п╬я▌. }
 function MatchIncludeDirective(const Source: PChar; SourceLength, Pos: LongInt;
   var NameStart, NameLen, AfterDir: LongInt): Boolean;
 var
   I, K: LongInt;
-  { Ран╕ше тут був ShortString - керований рядок, якого К╕сточка не
-    зна╓, ╕ саморозб╕р падав на оголошенн╕. Слово директиви коротке
-    й в╕доме, тож досить масиву символ╕в. }
+  { п═п╟п╫я√я┬п╣ я┌я┐я┌ п╠я┐п╡ ShortString - п╨п╣я─п╬п╡п╟п╫п╦п╧ я─я▐п╢п╬п╨, я▐п╨п╬пЁп╬ п я√я│я┌п╬я┤п╨п╟ п╫п╣
+    п╥п╫п╟я■, я√ я│п╟п╪п╬я─п╬п╥п╠я√я─ п©п╟п╢п╟п╡ п╫п╟ п╬пЁп╬п╩п╬я┬п╣п╫п╫я√. п║п╩п╬п╡п╬ п╢п╦я─п╣п╨я┌п╦п╡п╦ п╨п╬я─п╬я┌п╨п╣
+    п╧ п╡я√п╢п╬п╪п╣, я┌п╬п╤ п╢п╬я│п╦я┌я▄ п╪п╟я│п╦п╡я┐ я│п╦п╪п╡п╬п╩я√п╡. }
   DirWord: array[0..7] of Char;
   IsInclude: Boolean;
 begin
@@ -598,8 +598,8 @@ begin
     IsInclude := True;
   if not IsInclude then
     Exit;
-  { П╕сля слова мусить бути проб╕л: директиви FPC про контроль
-    вводу-виводу (I з м╕нусом або плюсом) - не включення. }
+  { п÷я√я│п╩я▐ я│п╩п╬п╡п╟ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п©я─п╬п╠я√п╩: п╢п╦я─п╣п╨я┌п╦п╡п╦ FPC п©я─п╬ п╨п╬п╫я┌я─п╬п╩я▄
+    п╡п╡п╬п╢я┐-п╡п╦п╡п╬п╢я┐ (I п╥ п╪я√п╫я┐я│п╬п╪ п╟п╠п╬ п©п╩я▌я│п╬п╪) - п╫п╣ п╡п╨п╩я▌я┤п╣п╫п╫я▐. }
   if (I >= SourceLength) or not IsSpaceChar(Source[I]) then
     Exit;
   while (I < SourceLength) and IsSpaceChar(Source[I]) do
@@ -616,7 +616,7 @@ begin
   MatchIncludeDirective := NameLen > 0;
 end;
 
-{ Шука╓ включення поруч ╕з файлом, дал╕ в теках -Fu. }
+{ п╗я┐п╨п╟я■ п╡п╨п╩я▌я┤п╣п╫п╫я▐ п©п╬я─я┐я┤ я√п╥ я└п╟п╧п╩п╬п╪, п╢п╟п╩я√ п╡ я┌п╣п╨п╟я┘ -Fu. }
 function FindInclude(const Name, BaseDir: ShortString;
   var Found: ShortString): Boolean;
 var
@@ -646,22 +646,22 @@ begin
   end;
 end;
 
-{ Безпечне дописування до розгорнутого джерела. Корисна межа лиша╓ться
-  р╕вно MaxSourceBytes; буфер ма╓ ще один байт лише для завершального нуля.
-  Count ╕ DestLength перев╕ряються до в╕дн╕мання/коп╕ювання, тож додавання
-  не може переповнити л╕чильник або вийти за межу вид╕лення.
-  Розгортання включень кличе цю процедуру на КОЖЕН байт джерела, а Count
-  там майже завжди 1. Виклик ╕з Move з╕ зм╕нним Count коштував виклик ╕
-  memmove на байт; inline прибира╓ виклик, а окрема г╕лка для одного байта -
-  ще й memmove. Повед╕нка та сама: один байт коп╕ю╓ться в Dest[DestLength]. }
+{ п▒п╣п╥п©п╣я┤п╫п╣ п╢п╬п©п╦я│я┐п╡п╟п╫п╫я▐ п╢п╬ я─п╬п╥пЁп╬я─п╫я┐я┌п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟. п п╬я─п╦я│п╫п╟ п╪п╣п╤п╟ п╩п╦я┬п╟я■я┌я▄я│я▐
+  я─я√п╡п╫п╬ MaxSourceBytes; п╠я┐я└п╣я─ п╪п╟я■ я┴п╣ п╬п╢п╦п╫ п╠п╟п╧я┌ п╩п╦я┬п╣ п╢п╩я▐ п╥п╟п╡п╣я─я┬п╟п╩я▄п╫п╬пЁп╬ п╫я┐п╩я▐.
+  Count я√ DestLength п©п╣я─п╣п╡я√я─я▐я▌я┌я▄я│я▐ п╢п╬ п╡я√п╢п╫я√п╪п╟п╫п╫я▐/п╨п╬п©я√я▌п╡п╟п╫п╫я▐, я┌п╬п╤ п╢п╬п╢п╟п╡п╟п╫п╫я▐
+  п╫п╣ п╪п╬п╤п╣ п©п╣я─п╣п©п╬п╡п╫п╦я┌п╦ п╩я√я┤п╦п╩я▄п╫п╦п╨ п╟п╠п╬ п╡п╦п╧я┌п╦ п╥п╟ п╪п╣п╤я┐ п╡п╦п╢я√п╩п╣п╫п╫я▐.
+  п═п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ п╡п╨п╩я▌я┤п╣п╫я▄ п╨п╩п╦я┤п╣ я├я▌ п©я─п╬я├п╣п╢я┐я─я┐ п╫п╟ п п·п√п∙п² п╠п╟п╧я┌ п╢п╤п╣я─п╣п╩п╟, п╟ Count
+  я┌п╟п╪ п╪п╟п╧п╤п╣ п╥п╟п╡п╤п╢п╦ 1. п▓п╦п╨п╩п╦п╨ я√п╥ Move п╥я√ п╥п╪я√п╫п╫п╦п╪ Count п╨п╬я┬я┌я┐п╡п╟п╡ п╡п╦п╨п╩п╦п╨ я√
+  memmove п╫п╟ п╠п╟п╧я┌; inline п©я─п╦п╠п╦я─п╟я■ п╡п╦п╨п╩п╦п╨, п╟ п╬п╨я─п╣п╪п╟ пЁя√п╩п╨п╟ п╢п╩я▐ п╬п╢п╫п╬пЁп╬ п╠п╟п╧я┌п╟ -
+  я┴п╣ п╧ memmove. п÷п╬п╡п╣п╢я√п╫п╨п╟ я┌п╟ я│п╟п╪п╟: п╬п╢п╦п╫ п╠п╟п╧я┌ п╨п╬п©я√я▌я■я┌я▄я│я▐ п╡ Dest[DestLength]. }
 procedure AppendIncludeBytes(Dest: PChar; var DestLength: LongInt;
   Data: PChar; Count: LongInt); inline;
 begin
   if (Count < 0) or (DestLength < 0) or
      (DestLength > MaxSourceBytes) then
-    begin WriteLn('kistochka: п╕сля включень текст б╕льший за межу 1 MiB'); Halt(2); end;
+    begin WriteLn('kistochka: п©я√я│п╩я▐ п╡п╨п╩я▌я┤п╣п╫я▄ я┌п╣п╨я│я┌ п╠я√п╩я▄я┬п╦п╧ п╥п╟ п╪п╣п╤я┐ 1 MiB'); Halt(2); end;
   if Count > MaxSourceBytes - DestLength then
-    begin WriteLn('kistochka: п╕сля включень текст б╕льший за межу 1 MiB'); Halt(2); end;
+    begin WriteLn('kistochka: п©я√я│п╩я▐ п╡п╨п╩я▌я┤п╣п╫я▄ я┌п╣п╨я│я┌ п╠я√п╩я▄я┬п╦п╧ п╥п╟ п╪п╣п╤я┐ 1 MiB'); Halt(2); end;
   if Count = 1 then
     Dest[DestLength] := Data^
   else if Count > 0 then
@@ -669,12 +669,12 @@ begin
   Inc(DestLength, Count);
 end;
 
-{ Завершальний нуль ма╓ власну перев╕рку: AppendIncludeBytes гаранту╓,
-  що довжина корисного тексту не перевищу╓ MaxSourceBytes. }
+{ п≈п╟п╡п╣я─я┬п╟п╩я▄п╫п╦п╧ п╫я┐п╩я▄ п╪п╟я■ п╡п╩п╟я│п╫я┐ п©п╣я─п╣п╡я√я─п╨я┐: AppendIncludeBytes пЁп╟я─п╟п╫я┌я┐я■,
+  я┴п╬ п╢п╬п╡п╤п╦п╫п╟ п╨п╬я─п╦я│п╫п╬пЁп╬ я┌п╣п╨я│я┌я┐ п╫п╣ п©п╣я─п╣п╡п╦я┴я┐я■ MaxSourceBytes. }
 procedure FinishIncludeBuffer(Dest: PChar; DestLength: LongInt);
 begin
   if (DestLength < 0) or (DestLength > MaxSourceBytes) then
-    begin WriteLn('kistochka: п╕сля включень текст б╕льший за межу 1 MiB'); Halt(2); end;
+    begin WriteLn('kistochka: п©я√я│п╩я▐ п╡п╨п╩я▌я┤п╣п╫я▄ я┌п╣п╨я│я┌ п╠я√п╩я▄я┬п╦п╧ п╥п╟ п╪п╣п╤я┐ 1 MiB'); Halt(2); end;
   Dest[DestLength] := #0;
 end;
 
@@ -690,7 +690,7 @@ var
   InString, InLineComment: Boolean;
   BraceDepth, StarDepth: LongInt;
 begin
-  { Один додатковий байт - лише п╕д NUL; корисна межа не росте. }
+  { п·п╢п╦п╫ п╢п╬п╢п╟я┌п╨п╬п╡п╦п╧ п╠п╟п╧я┌ - п╩п╦я┬п╣ п©я√п╢ NUL; п╨п╬я─п╦я│п╫п╟ п╪п╣п╤п╟ п╫п╣ я─п╬я│я┌п╣. }
   OutBuf := AllocateBuffer(MaxSourceBytes + 1);
   OutLen := 0;
   I := 0;
@@ -765,20 +765,20 @@ begin
       Inc(I);
       Continue;
     end;
-    { Ф╕гурна дужка перев╕ря╓ться до MatchIncludeDirective: директива все одно
-      вимага╓ ф╕гурну дужку в першому байт╕, тож виклик на кожному байт╕
-      файла - це робота з тим самим результатом. Поза дужкою обидв╕ стар╕
-      г╕лки робили одне й те саме - дописували байт як ╓. }
+    { п╓я√пЁя┐я─п╫п╟ п╢я┐п╤п╨п╟ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╢п╬ MatchIncludeDirective: п╢п╦я─п╣п╨я┌п╦п╡п╟ п╡я│п╣ п╬п╢п╫п╬
+      п╡п╦п╪п╟пЁп╟я■ я└я√пЁя┐я─п╫я┐ п╢я┐п╤п╨я┐ п╡ п©п╣я─я┬п╬п╪я┐ п╠п╟п╧я┌я√, я┌п╬п╤ п╡п╦п╨п╩п╦п╨ п╫п╟ п╨п╬п╤п╫п╬п╪я┐ п╠п╟п╧я┌я√
+      я└п╟п╧п╩п╟ - я├п╣ я─п╬п╠п╬я┌п╟ п╥ я┌п╦п╪ я│п╟п╪п╦п╪ я─п╣п╥я┐п╩я▄я┌п╟я┌п╬п╪. п÷п╬п╥п╟ п╢я┐п╤п╨п╬я▌ п╬п╠п╦п╢п╡я√ я│я┌п╟я─я√
+      пЁя√п╩п╨п╦ я─п╬п╠п╦п╩п╦ п╬п╢п╫п╣ п╧ я┌п╣ я│п╟п╪п╣ - п╢п╬п©п╦я│я┐п╡п╟п╩п╦ п╠п╟п╧я┌ я▐п╨ я■. }
     if C = '{' then
     begin
       if MatchIncludeDirective(Source, SourceLength, I,
         NameStart, NameLen, AfterDir) then
       begin
         if Depth >= MaxIncludeDepth then
-          begin WriteLn('kistochka: включення вкладене глибше за межу 4'); Halt(2); end;
-        { Name - ShortString: в╕дхиля╓мо довший шлях до першого запису в нього. }
+          begin WriteLn('kistochka: п╡п╨п╩я▌я┤п╣п╫п╫я▐ п╡п╨п╩п╟п╢п╣п╫п╣ пЁп╩п╦п╠я┬п╣ п╥п╟ п╪п╣п╤я┐ 4'); Halt(2); end;
+        { Name - ShortString: п╡я√п╢я┘п╦п╩я▐я■п╪п╬ п╢п╬п╡я┬п╦п╧ я┬п╩я▐я┘ п╢п╬ п©п╣я─я┬п╬пЁп╬ п╥п╟п©п╦я│я┐ п╡ п╫я▄п╬пЁп╬. }
         if (NameLen <= 0) or (NameLen > 255) then
-          begin WriteLn('kistochka: ╕м''я включення довше за 255 байт╕в'); Halt(2); end;
+          begin WriteLn('kistochka: я√п╪''я▐ п╡п╨п╩я▌я┤п╣п╫п╫я▐ п╢п╬п╡я┬п╣ п╥п╟ 255 п╠п╟п╧я┌я√п╡'); Halt(2); end;
         Name := '';
         K := 0;
         while K < NameLen do
@@ -789,7 +789,7 @@ begin
         Name[0] := Chr(NameLen);
         if not FindInclude(Name, BaseDir, Found) then
         begin
-          Write('kistochka: не знайдено включення ');
+          Write('kistochka: п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╡п╨п╩я▌я┤п╣п╫п╫я▐ ');
           WriteLn(Name);
           Halt(2);
         end;
@@ -842,17 +842,17 @@ begin
       WriteLn(ParseErrorText(Error.Code));
       Halt(1);
     end;
-    Write('Kistochka: в╕дмова, код помилки ');
+    Write('Kistochka: п╡я√п╢п╪п╬п╡п╟, п╨п╬п╢ п©п╬п╪п╦п╩п╨п╦ ');
     Write(Ord(Error.Code));
-    Write(', рядок ');
+    Write(', я─я▐п╢п╬п╨ ');
     Write(Error.Line);
-    Write(', стовпець ');
+    Write(', я│я┌п╬п╡п©п╣я├я▄ ');
     Write(Error.Column);
-    Write(', байт ');
+    Write(', п╠п╟п╧я┌ ');
     Write(Error.Offset);
     if ModuleCount + VisitingCount > 0 then
     begin
-      Write(', файл ');
+      Write(', я└п╟п╧п╩ ');
       Write(Path);
     end;
     WriteLn;
@@ -894,7 +894,7 @@ begin
   end;
 end;
 
-{ Завантажу╓ модуль ╕, спершу, усе, що в╕н використову╓. }
+{ п≈п╟п╡п╟п╫я┌п╟п╤я┐я■ п╪п╬п╢я┐п╩я▄ я√, я│п©п╣я─я┬я┐, я┐я│п╣, я┴п╬ п╡я√п╫ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■. }
 procedure LoadModule(const Path: ShortString);
 var
   Module: TModule;
@@ -905,10 +905,10 @@ var
   C: Char;
   Known: Boolean;
 begin
-  { Visiting[] ма╓ р╕вно KISTOCHKA_MAX_MODULES ком╕рок: ланцюг uses, довший
-    за це, ран╕ше писав би за межу масиву. }
+  { Visiting[] п╪п╟я■ я─я√п╡п╫п╬ KISTOCHKA_MAX_MODULES п╨п╬п╪я√я─п╬п╨: п╩п╟п╫я├я▌пЁ uses, п╢п╬п╡я┬п╦п╧
+    п╥п╟ я├п╣, я─п╟п╫я√я┬п╣ п©п╦я│п╟п╡ п╠п╦ п╥п╟ п╪п╣п╤я┐ п╪п╟я│п╦п╡я┐. }
   if VisitingCount >= KISTOCHKA_MAX_MODULES then
-    begin WriteLn('kistochka: занадто глибокий ланцюг uses'); Halt(1); end;
+    begin WriteLn('kistochka: п╥п╟п╫п╟п╢я┌п╬ пЁп╩п╦п╠п╬п╨п╦п╧ п╩п╟п╫я├я▌пЁ uses'); Halt(1); end;
   ParseModule(Path, Module);
   Visiting[VisitingCount] := Path;
   Inc(VisitingCount);
@@ -916,11 +916,11 @@ begin
   while NextUsedUnit(Module.Source, Module.SourceLength, Cursor, NameOffset,
     NameLength, Qualified) do
   begin
-    { Складен╕ ╕мена (wsm.memmap, wsm.serial) - це звичайн╕ модул╕ ядра:
-      крапка в ╕мен╕ не робить його ╕ншим. Межа на довжину лиша╓ться, бо
+    { п║п╨п╩п╟п╢п╣п╫я√ я√п╪п╣п╫п╟ (wsm.memmap, wsm.serial) - я├п╣ п╥п╡п╦я┤п╟п╧п╫я√ п╪п╬п╢я┐п╩я√ я▐п╢я─п╟:
+      п╨я─п╟п©п╨п╟ п╡ я√п╪п╣п╫я√ п╫п╣ я─п╬п╠п╦я┌я▄ п╧п╬пЁп╬ я√п╫я┬п╦п╪. п°п╣п╤п╟ п╫п╟ п╢п╬п╡п╤п╦п╫я┐ п╩п╦я┬п╟я■я┌я▄я│я▐, п╠п╬
       Name - ShortString. }
     if NameLength > 60 then
-      begin WriteLn('kistochka: задовге ╕м''я модуля у uses'); Halt(1); end;
+      begin WriteLn('kistochka: п╥п╟п╢п╬п╡пЁп╣ я√п╪''я▐ п╪п╬п╢я┐п╩я▐ я┐ uses'); Halt(1); end;
     Name[0] := Chr(NameLength);
     for K := 1 to NameLength do
       Name[K] := Module.Source[NameOffset + K - 1];
@@ -933,19 +933,19 @@ begin
     UnitPath := FindUnitFile(Name);
     if Length(UnitPath) = 0 then
     begin
-      Write('kistochka: модуль не знайдено: ');
+      Write('kistochka: п╪п╬п╢я┐п╩я▄ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬: ');
       WriteLn(Name);
       Halt(1);
     end;
     for K := 0 to VisitingCount - 1 do
       if SameShortString(Visiting[K], UnitPath) then
-        begin WriteLn('kistochka: цикл м╕ж модулями'); Halt(1); end;
+        begin WriteLn('kistochka: я├п╦п╨п╩ п╪я√п╤ п╪п╬п╢я┐п╩я▐п╪п╦'); Halt(1); end;
     if ModuleCount >= KISTOCHKA_MAX_MODULES - 1 then
-      begin WriteLn('kistochka: забагато модул╕в'); Halt(1); end;
-    { Арену вже взято кожним роз╕браним модулем ╕ кожним, що зараз у стеку
-      обходу, тож м╕сце в пул╕ раху╓мо як ModuleCount + VisitingCount. }
+      begin WriteLn('kistochka: п╥п╟п╠п╟пЁп╟я┌п╬ п╪п╬п╢я┐п╩я√п╡'); Halt(1); end;
+    { п░я─п╣п╫я┐ п╡п╤п╣ п╡п╥я▐я┌п╬ п╨п╬п╤п╫п╦п╪ я─п╬п╥я√п╠я─п╟п╫п╦п╪ п╪п╬п╢я┐п╩п╣п╪ я√ п╨п╬п╤п╫п╦п╪, я┴п╬ п╥п╟я─п╟п╥ я┐ я│я┌п╣п╨я┐
+      п╬п╠я┘п╬п╢я┐, я┌п╬п╤ п╪я√я│я├п╣ п╡ п©я┐п╩я√ я─п╟я┘я┐я■п╪п╬ я▐п╨ ModuleCount + VisitingCount. }
     if ModuleCount + VisitingCount >= ArenaCapacity then
-      begin WriteLn('kistochka: забагато модул╕в для пулу арен'); Halt(2); end;
+      begin WriteLn('kistochka: п╥п╟п╠п╟пЁп╟я┌п╬ п╪п╬п╢я┐п╩я√п╡ п╢п╩я▐ п©я┐п╩я┐ п╟я─п╣п╫'); Halt(2); end;
     LoadModule(UnitPath);
   end;
   Dec(VisitingCount);
@@ -1053,11 +1053,11 @@ begin
   end;
   if (Length(MainName) = 0) or (ShowAst and (Length(OutputName) <> 0)) then
   begin
-    WriteLn('Використання: kistochka [--diag] [--ast | -o ВИХ╤Д [-Tlinux|-Tuefi] [-Fu ТЕКА]...] ФАЙЛ.pas');
+    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: kistochka [--diag] [--ast | -o п▓п≤п╔п├п■ [-Tlinux|-Tuefi] [-Fu п╒п∙п п░]...] п╓п░п≥п⌡.pas');
     Halt(2);
   end;
 
-  { Тека програми шука╓ться першою. }
+  { п╒п╣п╨п╟ п©я─п╬пЁя─п╟п╪п╦ я┬я┐п╨п╟я■я┌я▄я│я▐ п©п╣я─я┬п╬я▌. }
   for I := SearchCount downto 1 do
     SearchDirs[I] := SearchDirs[I - 1];
   SearchDirs[0] := DirectoryOf(MainName);
@@ -1090,24 +1090,24 @@ begin
       WriteLn(CodeErrorText(CodeError));
       Halt(1);
     end;
-    Write('Kistochka: коду не створено, причина ');
+    Write('Kistochka: п╨п╬п╢я┐ п╫п╣ я│я┌п╡п╬я─п╣п╫п╬, п©я─п╦я┤п╦п╫п╟ ');
     Write(Ord(CodeError));
-    Write(', байт ');
+    Write(', п╠п╟п╧я┌ ');
     Write(CodeOffset);
     if (CodeModule >= 0) and (CodeModule < ModuleCount) then
     begin
-      Write(', модуль ');
+      Write(', п╪п╬п╢я┐п╩я▄ ');
       Write(ModuleNames[CodeModule]);
     end;
     WriteLn;
     Halt(1);
   end;
-  { Запис - теж сисколом: Rewrite/BlockWrite/Close так само тягнуть
-    файловий RTL. Права 0755 ставить сам open, тож окремий chmod не потр╕бен. }
+  { п≈п╟п©п╦я│ - я┌п╣п╤ я│п╦я│п╨п╬п╩п╬п╪: Rewrite/BlockWrite/Close я┌п╟п╨ я│п╟п╪п╬ я┌я▐пЁп╫я┐я┌я▄
+    я└п╟п╧п╩п╬п╡п╦п╧ RTL. п÷я─п╟п╡п╟ 0755 я│я┌п╟п╡п╦я┌я▄ я│п╟п╪ open, я┌п╬п╤ п╬п╨я─п╣п╪п╦п╧ chmod п╫п╣ п©п╬я┌я─я√п╠п╣п╫. }
   Fd := OpenSyscall(PathZ(OutputName), O_WRONLY or O_CREAT or O_TRUNC, 493);
   if Fd < 0 then
   begin
-    Write('kistochka: не вдалося створити файл, код = ');
+    Write('kistochka: п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ я└п╟п╧п╩, п╨п╬п╢ = ');
     WriteLn(-Fd);
     Halt(2);
   end;
@@ -1118,7 +1118,7 @@ begin
     if Got <= 0 then
     begin
       CloseSyscall(Fd);
-      Write('kistochka: не вдалося записати файл, код = ');
+      Write('kistochka: п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п©п╦я│п╟я┌п╦ я└п╟п╧п╩, п╨п╬п╢ = ');
       WriteLn(-Got);
       Halt(2);
     end;

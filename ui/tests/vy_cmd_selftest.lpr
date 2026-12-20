@@ -4,7 +4,7 @@
   Модуль не змінюється - лише перевіряється. Без диска й мережі. }
 program vy_cmd_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, vy_cmd;

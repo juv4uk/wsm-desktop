@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { x86-64 PCI I/O binding self-test; privileged routines are linked, never called. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_pci_x86_64_selftest;
 
 uses wsm_pci_mech1, wsm_pci_x86_64;

@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Модуль ╕з глобальною зм╕нною, яку видно ╕ з нього самого, ╕ ззовн╕. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ п°п╬п╢я┐п╩я▄ я√п╥ пЁп╩п╬п╠п╟п╩я▄п╫п╬я▌ п╥п╪я√п╫п╫п╬я▌, я▐п╨я┐ п╡п╦п╢п╫п╬ я√ п╥ п╫я▄п╬пЁп╬ я│п╟п╪п╬пЁп╬, я√ п╥п╥п╬п╡п╫я√. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 unit kmod_qualified;
 
 interface
@@ -13,8 +13,8 @@ function GetBase: LongInt;
 
 implementation
 
-{ Явно названий власний модуль - саме так `kistochka_codegen` присвою╓
-  свою `Target`: `kistochka_codegen.Target := Target`. }
+{ п╞п╡п╫п╬ п╫п╟п╥п╡п╟п╫п╦п╧ п╡п╩п╟я│п╫п╦п╧ п╪п╬п╢я┐п╩я▄ - я│п╟п╪п╣ я┌п╟п╨ `kistochka_codegen` п©я─п╦я│п╡п╬я▌я■
+  я│п╡п╬я▌ `Target`: `kistochka_codegen.Target := Target`. }
 procedure SetBase(V: LongInt);
 begin
   kmod_qualified.Base := V;

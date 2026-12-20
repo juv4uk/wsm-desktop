@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Û¡Õœ‘≈”‘ “¶◊Œ— ƒœ◊¶“…: ∆¡À‘… -> “¶◊≈Œÿ -> “¶€≈ŒŒ—. }
+{ –°–∞–º–æ—Ç–µ—Å—Ç —Ä—ñ–≤–Ω—è –¥–æ–≤—ñ—Ä–∏: —Ñ–∞–∫—Ç–∏ -> —Ä—ñ–≤–µ–Ω—å -> —Ä—ñ—à–µ–Ω–Ω—è. }
 program bazar_trust_selftest;
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 uses SysUtils, bazar_trust;
 var Failures: LongInt;
 procedure Check(const N: string; Got, Want: LongInt);
@@ -11,24 +11,24 @@ begin
 end;
 begin
   Failures := 0;
-  { Ê¡À‘… -> “¶◊≈Œÿ }
-  Check('◊¶ƒœÕ…  ÀÃ¿ﬁ -> ƒœ◊¶“≈Œœ', Ord(TrustOf(ssValidKnown)), Ord(tlTrusted));
-  Check('ﬁ’÷…  ÀÃ¿ﬁ -> ﬁ’÷…  ÀÃ¿ﬁ', Ord(TrustOf(ssValidUnknown)), Ord(tlUnknownKey));
-  Check('¬≈⁄ –¶ƒ–…”’ -> ¬≈⁄ –¶ƒ–…”’', Ord(TrustOf(ssAbsent)), Ord(tlUnsigned));
-  Check('»…¬Œ…  –¶ƒ–…” -> ⁄¶–”œ◊¡Œœ', Ord(TrustOf(ssInvalid)), Ord(tlBroken));
+  { –§–∞–∫—Ç–∏ -> —Ä—ñ–≤–µ–Ω—å }
+  Check('–≤—ñ–¥–æ–º–∏–π –∫–ª—é—á -> –¥–æ–≤—ñ—Ä–µ–Ω–æ', Ord(TrustOf(ssValidKnown)), Ord(tlTrusted));
+  Check('—á—É–∂–∏–π –∫–ª—é—á -> —á—É–∂–∏–π –∫–ª—é—á', Ord(TrustOf(ssValidUnknown)), Ord(tlUnknownKey));
+  Check('–±–µ–∑ –ø—ñ–¥–ø–∏—Å—É -> –±–µ–∑ –ø—ñ–¥–ø–∏—Å—É', Ord(TrustOf(ssAbsent)), Ord(tlUnsigned));
+  Check('—Ö–∏–±–Ω–∏–π –ø—ñ–¥–ø–∏—Å -> –∑—ñ–ø—Å–æ–≤–∞–Ω–æ', Ord(TrustOf(ssInvalid)), Ord(tlBroken));
 
-  { Ú¶€≈ŒŒ— –“œ ◊”‘¡Œœ◊Ã≈ŒŒ— }
-  Check('ƒœ◊¶“≈Œœ -> ”‘¡◊…‘… Õœ÷Œ¡', Ord(TrustAllowsInstall(tlTrusted)), 1);
-  Check('ﬁ’÷…  ÀÃ¿ﬁ -> ¬≈⁄ ƒœ⁄◊œÃ’ Œ≈ Õœ÷Œ¡', Ord(TrustAllowsInstall(tlUnknownKey)), 0);
-  Check('¬≈⁄ –¶ƒ–…”’ -> ¬≈⁄ ƒœ⁄◊œÃ’ Œ≈ Õœ÷Œ¡', Ord(TrustAllowsInstall(tlUnsigned)), 0);
-  Check('⁄¶–”œ◊¡Œœ -> Œ≈ Õœ÷Œ¡', Ord(TrustAllowsInstall(tlBroken)), 0);
+  { –†—ñ—à–µ–Ω–Ω—è –ø—Ä–æ –≤—Å—Ç–∞–Ω–æ–≤–ª–µ–Ω–Ω—è }
+  Check('–¥–æ–≤—ñ—Ä–µ–Ω–æ -> —Å—Ç–∞–≤–∏—Ç–∏ –º–æ–∂–Ω–∞', Ord(TrustAllowsInstall(tlTrusted)), 1);
+  Check('—á—É–∂–∏–π –∫–ª—é—á -> –±–µ–∑ –¥–æ–∑–≤–æ–ª—É –Ω–µ –º–æ–∂–Ω–∞', Ord(TrustAllowsInstall(tlUnknownKey)), 0);
+  Check('–±–µ–∑ –ø—ñ–¥–ø–∏—Å—É -> –±–µ–∑ –¥–æ–∑–≤–æ–ª—É –Ω–µ –º–æ–∂–Ω–∞', Ord(TrustAllowsInstall(tlUnsigned)), 0);
+  Check('–∑—ñ–ø—Å–æ–≤–∞–Ω–æ -> –Ω–µ –º–æ–∂–Ω–∞', Ord(TrustAllowsInstall(tlBroken)), 0);
 
-  { ¶ƒ‘◊≈“ƒ÷≈ŒŒ— }
-  Check('¬≈⁄ –¶ƒ–…”’ -> –…‘¡‘…', Ord(TrustNeedsConfirmation(tlUnsigned)), 1);
-  Check('ﬁ’÷…  ÀÃ¿ﬁ -> –…‘¡‘…', Ord(TrustNeedsConfirmation(tlUnknownKey)), 1);
-  Check('⁄¶–”œ◊¡Œœ -> ÓÂ –…‘¡‘… (⁄¡¬œ“œŒ¡)', Ord(TrustNeedsConfirmation(tlBroken)), 0);
-  Check('ƒœ◊¶“≈Œœ -> Œ≈ –…‘¡‘…', Ord(TrustNeedsConfirmation(tlTrusted)), 0);
+  { –ü—ñ–¥—Ç–≤–µ—Ä–¥–∂–µ–Ω–Ω—è }
+  Check('–±–µ–∑ –ø—ñ–¥–ø–∏—Å—É -> –ø–∏—Ç–∞—Ç–∏', Ord(TrustNeedsConfirmation(tlUnsigned)), 1);
+  Check('—á—É–∂–∏–π –∫–ª—é—á -> –ø–∏—Ç–∞—Ç–∏', Ord(TrustNeedsConfirmation(tlUnknownKey)), 1);
+  Check('–∑—ñ–ø—Å–æ–≤–∞–Ω–æ -> –ù–ï –ø–∏—Ç–∞—Ç–∏ (–∑–∞–±–æ—Ä–æ–Ω–∞)', Ord(TrustNeedsConfirmation(tlBroken)), 0);
+  Check('–¥–æ–≤—ñ—Ä–µ–Ω–æ -> –Ω–µ –ø–∏—Ç–∞—Ç–∏', Ord(TrustNeedsConfirmation(tlTrusted)), 0);
 
-  if Failures > 0 then begin WriteLn('⁄¬œß◊: ', Failures); Halt(1); end;
-  WriteLn('bazar_trust: ’”¶ –≈“≈◊¶“À… –“œ ƒ≈Œœ');
+  if Failures > 0 then begin WriteLn('–∑–±–æ—ó–≤: ', Failures); Halt(1); end;
+  WriteLn('bazar_trust: —É—Å—ñ –ø–µ—Ä–µ–≤—ñ—Ä–∫–∏ –ø—Ä–æ–π–¥–µ–Ω–æ');
 end.

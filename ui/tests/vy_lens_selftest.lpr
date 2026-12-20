@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест модел╕ л╕нз: яка л╕нза до якого об'╓кта ╕ чи вона лише чита╓. }
+{ п║п╟п╪п╬я┌п╣я│я┌ п╪п╬п╢п╣п╩я√ п╩я√п╫п╥: я▐п╨п╟ п╩я√п╫п╥п╟ п╢п╬ я▐п╨п╬пЁп╬ п╬п╠'я■п╨я┌п╟ я√ я┤п╦ п╡п╬п╫п╟ п╩п╦я┬п╣ я┤п╦я┌п╟я■. }
 program vy_lens_selftest;
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 uses SysUtils, vy_lens;
 var Failures: LongInt;
     S: TLensSubject;
@@ -18,61 +18,61 @@ begin
   else WriteLn('PASS: ', N);
 end;
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   Failures := 0;
-  Check('пакет -> дов╕ра', Ord(LensFor(lsPackage)), Ord(lkTrust));
-  Check('пристр╕й -> зал╕зо', Ord(LensFor(lsDevice)), Ord(lkHardware));
-  Check('програма -> програма', Ord(LensFor(lsProgram)), Ord(lkProgram));
-  Check('документ -> без л╕нзи', Ord(LensFor(lsDocument)), Ord(lkNone));
-  Check('порожн╓ м╕сце -> без л╕нзи', Ord(LensFor(lsNothing)), Ord(lkNone));
-  Check('пакет показу╓', Ord(LensShows(lsPackage)), 1);
-  Check('документ не показу╓', Ord(LensShows(lsDocument)), 0);
+  Check('п©п╟п╨п╣я┌ -> п╢п╬п╡я√я─п╟', Ord(LensFor(lsPackage)), Ord(lkTrust));
+  Check('п©я─п╦я│я┌я─я√п╧ -> п╥п╟п╩я√п╥п╬', Ord(LensFor(lsDevice)), Ord(lkHardware));
+  Check('п©я─п╬пЁя─п╟п╪п╟ -> п©я─п╬пЁя─п╟п╪п╟', Ord(LensFor(lsProgram)), Ord(lkProgram));
+  Check('п╢п╬п╨я┐п╪п╣п╫я┌ -> п╠п╣п╥ п╩я√п╫п╥п╦', Ord(LensFor(lsDocument)), Ord(lkNone));
+  Check('п©п╬я─п╬п╤п╫я■ п╪я√я│я├п╣ -> п╠п╣п╥ п╩я√п╫п╥п╦', Ord(LensFor(lsNothing)), Ord(lkNone));
+  Check('п©п╟п╨п╣я┌ п©п╬п╨п╟п╥я┐я■', Ord(LensShows(lsPackage)), 1);
+  Check('п╢п╬п╨я┐п╪п╣п╫я┌ п╫п╣ п©п╬п╨п╟п╥я┐я■', Ord(LensShows(lsDocument)), 0);
 
-  { LensShows мусить узгоджуватись ╕з LensFor для КОЖНОГО предмета:
-    показ ╓, р╕вно коли ╓ л╕нза. ╤накше ст╕л покаже л╕нзу, яко╖ нема,
-    або схова╓ ту, що ╓. }
+  { LensShows п╪я┐я│п╦я┌я▄ я┐п╥пЁп╬п╢п╤я┐п╡п╟я┌п╦я│я▄ я√п╥ LensFor п╢п╩я▐ п п·п√п²п·п⌠п· п©я─п╣п╢п╪п╣я┌п╟:
+    п©п╬п╨п╟п╥ я■, я─я√п╡п╫п╬ п╨п╬п╩п╦ я■ п╩я√п╫п╥п╟. п├п╫п╟п╨я┬п╣ я│я┌я√п╩ п©п╬п╨п╟п╤п╣ п╩я√п╫п╥я┐, я▐п╨п╬я≈ п╫п╣п╪п╟,
+    п╟п╠п╬ я│я┘п╬п╡п╟я■ я┌я┐, я┴п╬ я■. }
   OkAll := True;
   for S := Low(TLensSubject) to High(TLensSubject) do
     if LensShows(S) <> (LensFor(S) <> lkNone) then
       OkAll := False;
-  Check('показ зб╕га╓ться з наявн╕стю л╕нзи', Ord(OkAll), 1);
+  Check('п©п╬п╨п╟п╥ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╫п╟я▐п╡п╫я√я│я┌я▌ п╩я√п╫п╥п╦', Ord(OkAll), 1);
 
-  CheckS('п╕дпис дов╕ри', LensInfo(lsPackage).Title, 'дов╕ра');
-  CheckS('п╕дпис зал╕за', LensInfo(lsDevice).Title, 'зал╕зо');
-  CheckS('без л╕нзи - без п╕дпису', LensInfo(lsNothing).Title, '');
-  Check('л╕нза лише чита╓ (пакет)', Ord(LensInfo(lsPackage).ReadOnly), 1);
-  Check('л╕нза лише чита╓ (пристр╕й)', Ord(LensInfo(lsDevice).ReadOnly), 1);
-  { Л╕нза з╕ значенням в╕д джерела даних. }
-  CheckS('пакет: значення передано', LensWithValue(lsPackage, 'дов╕рено').Value, 'дов╕рено');
-  CheckS('пакет: п╕дпис лишився', LensWithValue(lsPackage, 'дов╕рено').Title, 'дов╕ра');
-  CheckS('порожн╓ значення не ста╓ "гаразд"', LensWithValue(lsPackage, '').Value, '');
+  CheckS('п©я√п╢п©п╦я│ п╢п╬п╡я√я─п╦', LensInfo(lsPackage).Title, 'п╢п╬п╡я√я─п╟');
+  CheckS('п©я√п╢п©п╦я│ п╥п╟п╩я√п╥п╟', LensInfo(lsDevice).Title, 'п╥п╟п╩я√п╥п╬');
+  CheckS('п╠п╣п╥ п╩я√п╫п╥п╦ - п╠п╣п╥ п©я√п╢п©п╦я│я┐', LensInfo(lsNothing).Title, '');
+  Check('п╩я√п╫п╥п╟ п╩п╦я┬п╣ я┤п╦я┌п╟я■ (п©п╟п╨п╣я┌)', Ord(LensInfo(lsPackage).ReadOnly), 1);
+  Check('п╩я√п╫п╥п╟ п╩п╦я┬п╣ я┤п╦я┌п╟я■ (п©я─п╦я│я┌я─я√п╧)', Ord(LensInfo(lsDevice).ReadOnly), 1);
+  { п⌡я√п╫п╥п╟ п╥я√ п╥п╫п╟я┤п╣п╫п╫я▐п╪ п╡я√п╢ п╢п╤п╣я─п╣п╩п╟ п╢п╟п╫п╦я┘. }
+  CheckS('п©п╟п╨п╣я┌: п╥п╫п╟я┤п╣п╫п╫я▐ п©п╣я─п╣п╢п╟п╫п╬', LensWithValue(lsPackage, 'п╢п╬п╡я√я─п╣п╫п╬').Value, 'п╢п╬п╡я√я─п╣п╫п╬');
+  CheckS('п©п╟п╨п╣я┌: п©я√п╢п©п╦я│ п╩п╦я┬п╦п╡я│я▐', LensWithValue(lsPackage, 'п╢п╬п╡я√я─п╣п╫п╬').Title, 'п╢п╬п╡я√я─п╟');
+  CheckS('п©п╬я─п╬п╤п╫я■ п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ я│я┌п╟я■ "пЁп╟я─п╟п╥п╢"', LensWithValue(lsPackage, '').Value, '');
 
-  { LensWithValue лише впису╓ значення. Вид, п╕дпис ╕ "лише чита╓"
-    мусять лишитися тими самими для КОЖНОГО предмета - ╕накше п╕дпис
-    п╕д л╕нзою роз╕йдеться з тим, що вона насправд╕ показу╓. }
+  { LensWithValue п╩п╦я┬п╣ п╡п©п╦я│я┐я■ п╥п╫п╟я┤п╣п╫п╫я▐. п▓п╦п╢, п©я√п╢п©п╦я│ я√ "п╩п╦я┬п╣ я┤п╦я┌п╟я■"
+    п╪я┐я│я▐я┌я▄ п╩п╦я┬п╦я┌п╦я│я▐ я┌п╦п╪п╦ я│п╟п╪п╦п╪п╦ п╢п╩я▐ п п·п√п²п·п⌠п· п©я─п╣п╢п╪п╣я┌п╟ - я√п╫п╟п╨я┬п╣ п©я√п╢п©п╦я│
+    п©я√п╢ п╩я√п╫п╥п╬я▌ я─п╬п╥я√п╧п╢п╣я┌я▄я│я▐ п╥ я┌п╦п╪, я┴п╬ п╡п╬п╫п╟ п╫п╟я│п©я─п╟п╡п╢я√ п©п╬п╨п╟п╥я┐я■. }
   OkAll := True;
   for S := Low(TLensSubject) to High(TLensSubject) do
   begin
     Plain := LensInfo(S);
-    Filled := LensWithValue(S, 'перев╕рка');
+    Filled := LensWithValue(S, 'п©п╣я─п╣п╡я√я─п╨п╟');
     if (Filled.Kind <> Plain.Kind) or
        (Filled.Title <> Plain.Title) or
        (Filled.ReadOnly <> Plain.ReadOnly) then
       OkAll := False;
-    if Filled.Value <> 'перев╕рка' then
+    if Filled.Value <> 'п©п╣я─п╣п╡я√я─п╨п╟' then
       OkAll := False;
   end;
-  Check('значення не зм╕ню╓ вид, п╕дпис ╕ ReadOnly', Ord(OkAll), 1);
+  Check('п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ п╥п╪я√п╫я▌я■ п╡п╦п╢, п©я√п╢п©п╦я│ я√ ReadOnly', Ord(OkAll), 1);
 
-  CheckS('документ: значення не потр╕бне', LensWithValue(lsDocument, 'x').Value, 'x');
-  Check('документ: л╕нзи все одно нема╓', Ord(LensWithValue(lsDocument, 'x').Kind), Ord(lkNone));
-  Check('л╕нза з╕ значенням лише чита╓', Ord(LensWithValue(lsDevice, 'b350').ReadOnly), 1);
+  CheckS('п╢п╬п╨я┐п╪п╣п╫я┌: п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ п©п╬я┌я─я√п╠п╫п╣', LensWithValue(lsDocument, 'x').Value, 'x');
+  Check('п╢п╬п╨я┐п╪п╣п╫я┌: п╩я√п╫п╥п╦ п╡я│п╣ п╬п╢п╫п╬ п╫п╣п╪п╟я■', Ord(LensWithValue(lsDocument, 'x').Kind), Ord(lkNone));
+  Check('п╩я√п╫п╥п╟ п╥я√ п╥п╫п╟я┤п╣п╫п╫я▐п╪ п╩п╦я┬п╣ я┤п╦я┌п╟я■', Ord(LensWithValue(lsDevice, 'b350').ReadOnly), 1);
 
-  if Failures > 0 then begin WriteLn('збо╖в: ', Failures); Halt(1); end;
-  WriteLn('vy_lens: ус╕ перев╕рки пройдено');
-  { Машинний маркер латиницею: воркфлоу лиша╓ться UTF-8, а вив╕д
-    програми - KOI8-U, тому grep за укра╖нським рядком не зб╕га╓ться. }
+  if Failures > 0 then begin WriteLn('п╥п╠п╬я≈п╡: ', Failures); Halt(1); end;
+  WriteLn('vy_lens: я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+  { п°п╟я┬п╦п╫п╫п╦п╧ п╪п╟я─п╨п╣я─ п╩п╟я┌п╦п╫п╦я├п╣я▌: п╡п╬я─п╨я└п╩п╬я┐ п╩п╦я┬п╟я■я┌я▄я│я▐ UTF-8, п╟ п╡п╦п╡я√п╢
+    п©я─п╬пЁя─п╟п╪п╦ - KOI8-U, я┌п╬п╪я┐ grep п╥п╟ я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╪ я─я▐п╢п╨п╬п╪ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐. }
   WriteLn('vy_lens: SELFTEST-PASS');
 end.

@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Повед╕нковий корпус першо╖ К╕сточки: прийнят╕ й в╕дхилен╕ програми. }
+{ п÷п╬п╡п╣п╢я√п╫п╨п╬п╡п╦п╧ п╨п╬я─п©я┐я│ п©п╣я─я┬п╬я≈ п я√я│я┌п╬я┤п╨п╦: п©я─п╦п╧п╫я▐я┌я√ п╧ п╡я√п╢я┘п╦п╩п╣п╫я√ п©я─п╬пЁя─п╟п╪п╦. }
 
 program kistochka_selftest;
 
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_parser, kistochka_lexer, kistochka_ast;
@@ -200,7 +200,7 @@ const
   LegacyObjFpcMode: PChar =
     '{$mode objfpc} program ObjFpcMode; begin end.';
   GoodCodepage: PChar =
-    '{$codepage UTF8} program Utf8; { укра╖нський коментар } begin end.';
+    '{$codepage UTF8} program Utf8; { я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╧ п╨п╬п╪п╣п╫я┌п╟я─ } begin end.';
 
   BadCodepage: PChar =
     '{$codepage UTF16} program Bad; begin end.';

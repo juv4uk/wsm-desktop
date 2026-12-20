@@ -1,19 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  В╕дтворення журналу под╕й (в╕хи M1 ╕ M2, #948): записаний сеанс да╓ той самий
-  к╕нцевий кадр. Формат рядк╕в описано в vy_events (m, d, u, k).
+  п▓я√п╢я┌п╡п╬я─п╣п╫п╫я▐ п╤я┐я─п╫п╟п╩я┐ п©п╬п╢я√п╧ (п╡я√я┘п╦ M1 я√ M2, #948): п╥п╟п©п╦я│п╟п╫п╦п╧ я│п╣п╟п╫я│ п╢п╟я■ я┌п╬п╧ я│п╟п╪п╦п╧
+  п╨я√п╫я├п╣п╡п╦п╧ п╨п╟п╢я─. п╓п╬я─п╪п╟я┌ я─я▐п╢п╨я√п╡ п╬п©п╦я│п╟п╫п╬ п╡ vy_events (m, d, u, k).
 }
 unit vy_replay;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
   vy_region, vy_frame, vy_wm;
 
-{ Викону╓ один рядок журналу. Поверта╓ '' або текст помилки. Перемальову╓ F по областях.
-  PX, PY це поточна точка вказ╕вника (для d ╕ u). }
+{ п▓п╦п╨п╬п╫я┐я■ п╬п╢п╦п╫ я─я▐п╢п╬п╨ п╤я┐я─п╫п╟п╩я┐. п÷п╬п╡п╣я─я┌п╟я■ '' п╟п╠п╬ я┌п╣п╨я│я┌ п©п╬п╪п╦п╩п╨п╦. п÷п╣я─п╣п╪п╟п╩я▄п╬п╡я┐я■ F п©п╬ п╬п╠п╩п╟я│я┌я▐я┘.
+  PX, PY я├п╣ п©п╬я┌п╬я┤п╫п╟ я┌п╬я┤п╨п╟ п╡п╨п╟п╥я√п╡п╫п╦п╨п╟ (п╢п╩я▐ d я√ u). }
 function ReplayLine(var Wm: TWm; var F: TFrame; var PX, PY: LongInt; const Line: string): string;
 
 implementation
@@ -35,7 +35,7 @@ begin
   RegisterStandard(Reg);
   QueueInit(Q);
   if not QueuePush(Q, E) then
-    Exit('черга под╕й переповнена');
+    Exit('я┤п╣я─пЁп╟ п©п╬п╢я√п╧ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╟');
   SetLength(Damage, 0);
   while QueuePop(Q, Got) do
   begin

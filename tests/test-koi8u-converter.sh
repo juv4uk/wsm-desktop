@@ -10,7 +10,7 @@ converter="$root/tools/encoding/koi8u-convert.sh"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
-# UTF-8 source fixture: "ðÒÉ×¦Ô" is written as explicit UTF-8 bytes.
+# UTF-8 source fixture: "ÐŸÑ€Ð¸Ð²Ñ–Ñ‚" is written as explicit UTF-8 bytes.
 printf 'program fixture; { \320\237\321\200\320\270\320\262\321\226\321\202 }\nbegin end.\n' > "$work/utf8.pas"
 # KOI8-U source fixture for the same text.
 printf '\360\322\311\327\246\324\n' > "$work/raw.pas"

@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ `cdecl` на скалярному п╕дпис╕: System V - аргумент i у rdi, rsi, rdx, rcx,
-  r8, r9, повернення в rax. Саме так╕ заголовки стоять у ядр╕
-  (`wsm.bootinfo`, `wsm.kernel_ahci`), тому К╕сточка мусить ╖х приймати. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ `cdecl` п╫п╟ я│п╨п╟п╩я▐я─п╫п╬п╪я┐ п©я√п╢п©п╦я│я√: System V - п╟я─пЁя┐п╪п╣п╫я┌ i я┐ rdi, rsi, rdx, rcx,
+  r8, r9, п©п╬п╡п╣я─п╫п╣п╫п╫я▐ п╡ rax. п║п╟п╪п╣ я┌п╟п╨я√ п╥п╟пЁп╬п╩п╬п╡п╨п╦ я│я┌п╬я▐я┌я▄ я┐ я▐п╢я─я√
+  (`wsm.bootinfo`, `wsm.kernel_ahci`), я┌п╬п╪я┐ п я√я│я┌п╬я┤п╨п╟ п╪я┐я│п╦я┌я▄ я≈я┘ п©я─п╦п╧п╪п╟я┌п╦. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_cdecl;
 
 type

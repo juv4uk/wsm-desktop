@@ -1,20 +1,20 @@
 #!/bin/sh
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# п▒п╟п╧я┌п╦, п╟ п╫п╣ п╩п╬п╨п╟п╩я▄: п╢п╤п╣я─п╣п╩п╟ п╧ п╢п╬п╨я┐п╪п╣п╫я┌п╦ - KOI8-U, я√ grep я┐ UTF-8
+# п╩п╬п╨п╟п╩я√ п╡п╡п╟п╤п╟п╡ п╠п╦ я≈я┘ п╢п╡я√п╧п╨п╬п╡п╦п╪п╦ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # SPDX-FileCopyrightText: 2026 VOLNOSTI authors
 #
-# В╕дмови wsm-partition.
+# п▓я√п╢п╪п╬п╡п╦ wsm-partition.
 #
-# ValidateTarget - це остання брама перед зам╕ною таблиц╕ розд╕л╕в. Кожна
-# ╖╖ в╕дмова мусить спрацьовувати ОКРЕМО: якщо злама╓ться одна, решта
-# мовчки пропустить небезпечну ц╕ль.
+# ValidateTarget - я├п╣ п╬я│я┌п╟п╫п╫я▐ п╠я─п╟п╪п╟ п©п╣я─п╣п╢ п╥п╟п╪я√п╫п╬я▌ я┌п╟п╠п╩п╦я├я√ я─п╬п╥п╢я√п╩я√п╡. п п╬п╤п╫п╟
+# я≈я≈ п╡я√п╢п╪п╬п╡п╟ п╪я┐я│п╦я┌я▄ я│п©я─п╟я├я▄п╬п╡я┐п╡п╟я┌п╦ п·п п═п∙п°п·: я▐п╨я┴п╬ п╥п╩п╟п╪п╟я■я┌я▄я│я▐ п╬п╢п╫п╟, я─п╣я┬я┌п╟
+# п╪п╬п╡я┤п╨п╦ п©я─п╬п©я┐я│я┌п╦я┌я▄ п╫п╣п╠п╣п╥п©п╣я┤п╫я┐ я├я√п╩я▄.
 #
-# Refuse() завершу╓ процес кодом 10, тож усередин╕ самотесту це не
-# перев╕рити - запуска╓мо програму як п╕дпроцес.
+# Refuse() п╥п╟п╡п╣я─я┬я┐я■ п©я─п╬я├п╣я│ п╨п╬п╢п╬п╪ 10, я┌п╬п╤ я┐я│п╣я─п╣п╢п╦п╫я√ я│п╟п╪п╬я┌п╣я│я┌я┐ я├п╣ п╫п╣
+# п©п╣я─п╣п╡я√я─п╦я┌п╦ - п╥п╟п©я┐я│п╨п╟я■п╪п╬ п©я─п╬пЁя─п╟п╪я┐ я▐п╨ п©я√п╢п©я─п╬я├п╣я│.
 #
-# Запуск: sh tests/test-wsm-partition-refusals.sh
+# п≈п╟п©я┐я│п╨: sh tests/test-wsm-partition-refusals.sh
 
 set -eu
 
@@ -30,56 +30,56 @@ fail() {
   fails=$((fails + 1))
 }
 
-# Чека╓мо в╕дмову з конкретним кодом. Код в╕дмови важлив╕ший за текст:
-# саме за ним розр╕зняють, ЯКА перев╕рка спрацювала.
+# п╖п╣п╨п╟я■п╪п╬ п╡я√п╢п╪п╬п╡я┐ п╥ п╨п╬п╫п╨я─п╣я┌п╫п╦п╪ п╨п╬п╢п╬п╪. п п╬п╢ п╡я√п╢п╪п╬п╡п╦ п╡п╟п╤п╩п╦п╡я√я┬п╦п╧ п╥п╟ я┌п╣п╨я│я┌:
+# я│п╟п╪п╣ п╥п╟ п╫п╦п╪ я─п╬п╥я─я√п╥п╫я▐я▌я┌я▄, п╞п п░ п©п╣я─п╣п╡я√я─п╨п╟ я│п©я─п╟я├я▌п╡п╟п╩п╟.
 expect_refusal() {
   name=$1
   code=$2
   shift 2
   checks=$((checks + 1))
   if out=$("$bin" "$@" 2>&1); then
-    fail "$name - команда не в╕дмовила"
+    fail "$name - п╨п╬п╪п╟п╫п╢п╟ п╫п╣ п╡я√п╢п╪п╬п╡п╦п╩п╟"
     return
   else
-    # Захоплю╓мо статус саме невдало╖ команди. П╕сля fi статус compound
-    # if може бути нульовим, нав╕ть коли умова була хибною.
+    # п≈п╟я┘п╬п©п╩я▌я■п╪п╬ я│я┌п╟я┌я┐я│ я│п╟п╪п╣ п╫п╣п╡п╢п╟п╩п╬я≈ п╨п╬п╪п╟п╫п╢п╦. п÷я√я│п╩я▐ fi я│я┌п╟я┌я┐я│ compound
+    # if п╪п╬п╤п╣ п╠я┐я┌п╦ п╫я┐п╩я▄п╬п╡п╦п╪, п╫п╟п╡я√я┌я▄ п╨п╬п╩п╦ я┐п╪п╬п╡п╟ п╠я┐п╩п╟ я┘п╦п╠п╫п╬я▌.
     status=$?
   fi
   if [ "$status" -ne 10 ]; then
-    fail "$name - код $status, а не 10"
+    fail "$name - п╨п╬п╢ $status, п╟ п╫п╣ 10"
     return
   fi
   case $out in
     *"refused:$code:"*) echo "  PASS  $name" ;;
-    *) fail "$name - ╕нша причина: $out" ;;
+    *) fail "$name - я√п╫я┬п╟ п©я─п╦я┤п╦п╫п╟: $out" ;;
   esac
 }
 
 [ -x "$bin" ] || make -C tools/pascal wsm-partition >/dev/null
 
-# Ц╕ла ц╕ль, в╕д яко╖ в╕дмовля╓мось по одному правилу за раз.
-good_size=68719476736   # 64 Г╕Б
+# п╕я√п╩п╟ я├я√п╩я▄, п╡я√п╢ я▐п╨п╬я≈ п╡я√п╢п╪п╬п╡п╩я▐я■п╪п╬я│я▄ п©п╬ п╬п╢п╫п╬п╪я┐ п©я─п╟п╡п╦п╩я┐ п╥п╟ я─п╟п╥.
+good_size=68719476736   # 64 п⌠я√п▒
 
-expect_refusal 'розд╕л зам╕сть диска' 'disk.path' \
+expect_refusal 'я─п╬п╥п╢я√п╩ п╥п╟п╪я√я│я┌я▄ п╢п╦я│п╨п╟' 'disk.path' \
   --disk /dev/sda1 --size "$good_size" --firmware uefi --ack /dev/sda1
 
-expect_refusal 'нев╕дома прошивка' 'disk.firmware' \
+expect_refusal 'п╫п╣п╡я√п╢п╬п╪п╟ п©я─п╬я┬п╦п╡п╨п╟' 'disk.firmware' \
   --disk /dev/sda --size "$good_size" --firmware coreboot --ack /dev/sda
 
-expect_refusal 'диск трима╓ робочу систему' 'disk.running-system' \
+expect_refusal 'п╢п╦я│п╨ я┌я─п╦п╪п╟я■ я─п╬п╠п╬я┤я┐ я│п╦я│я┌п╣п╪я┐' 'disk.running-system' \
   --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sda \
   --holds-running-system
 
-expect_refusal 'замалий диск' 'disk.too-small' \
+expect_refusal 'п╥п╟п╪п╟п╩п╦п╧ п╢п╦я│п╨' 'disk.too-small' \
   --disk /dev/sda --size 1073741824 --firmware uefi --ack /dev/sda
 
-expect_refusal 'п╕дтвердження не назива╓ диск' 'disk.acknowledgement' \
+expect_refusal 'п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╫п╣ п╫п╟п╥п╦п╡п╟я■ п╢п╦я│п╨' 'disk.acknowledgement' \
   --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sdb
 
-# Розм╕р, прошивка й п╕дтвердження вал╕дн╕, але фактичний розм╕р
-# в╕др╕зня╓ться в╕д того, який було заф╕ксовано п╕д час попереднього огляду.
-# 64 Г╕Б проти 32 Г╕Б - навмисно б╕льше за дозволений в╕дсоток дрейфу.
-expect_refusal 'розм╕р диска зм╕нився п╕сля огляду' 'disk.size-drift' \
+# п═п╬п╥п╪я√я─, п©я─п╬я┬п╦п╡п╨п╟ п╧ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╡п╟п╩я√п╢п╫я√, п╟п╩п╣ я└п╟п╨я┌п╦я┤п╫п╦п╧ я─п╬п╥п╪я√я─
+# п╡я√п╢я─я√п╥п╫я▐я■я┌я▄я│я▐ п╡я√п╢ я┌п╬пЁп╬, я▐п╨п╦п╧ п╠я┐п╩п╬ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╬ п©я√п╢ я┤п╟я│ п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬ п╬пЁп╩я▐п╢я┐.
+# 64 п⌠я√п▒ п©я─п╬я┌п╦ 32 п⌠я√п▒ - п╫п╟п╡п╪п╦я│п╫п╬ п╠я√п╩я▄я┬п╣ п╥п╟ п╢п╬п╥п╡п╬п╩п╣п╫п╦п╧ п╡я√п╢я│п╬я┌п╬п╨ п╢я─п╣п╧я└я┐.
+expect_refusal 'я─п╬п╥п╪я√я─ п╢п╦я│п╨п╟ п╥п╪я√п╫п╦п╡я│я▐ п©я√я│п╩я▐ п╬пЁп╩я▐п╢я┐' 'disk.size-drift' \
   --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sda \
   --expected-size 34359738368
 
@@ -88,33 +88,33 @@ expect_usage_refusal() {
   shift
   checks=$((checks + 1))
   if out=$($bin "$@" 2>&1); then
-    fail "$name - команда не в╕дмовила"
+    fail "$name - п╨п╬п╪п╟п╫п╢п╟ п╫п╣ п╡я√п╢п╪п╬п╡п╦п╩п╟"
     return
   else
     status=$?
   fi
   if [ "$status" -ne 2 ]; then
-    fail "$name - код $status, а не 2"
+    fail "$name - п╨п╬п╢ $status, п╟ п╫п╣ 2"
     return
   fi
   case $out in
     *"must be a positive decimal integer"*) echo "  PASS  $name" ;;
-    *) fail "$name - ╕нша причина: $out" ;;
+    *) fail "$name - я√п╫я┬п╟ п©я─п╦я┤п╦п╫п╟: $out" ;;
   esac
 }
 
-expect_usage_refusal 'нечисловий оч╕куваний розм╕р' \
+expect_usage_refusal 'п╫п╣я┤п╦я│п╩п╬п╡п╦п╧ п╬я┤я√п╨я┐п╡п╟п╫п╦п╧ я─п╬п╥п╪я√я─' \
   --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sda \
   --expected-size definitely-not-a-number
 
-expect_usage_refusal 'нульовий оч╕куваний розм╕р' \
+expect_usage_refusal 'п╫я┐п╩я▄п╬п╡п╦п╧ п╬я┤я√п╨я┐п╡п╟п╫п╦п╧ я─п╬п╥п╪я√я─' \
   --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sda \
   --expected-size 0
 
 echo
-echo "Перев╕рок: $checks, невдач: $fails"
+echo "п÷п╣я─п╣п╡я√я─п╬п╨: $checks, п╫п╣п╡п╢п╟я┤: $fails"
 if [ "$fails" -gt 0 ]; then
-  echo '╢ невдач╕' >&2
+  echo 'п└ п╫п╣п╡п╢п╟я┤я√' >&2
   exit 1
 fi
-echo 'ус╕ перев╕рки пройдено'
+echo 'я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬'

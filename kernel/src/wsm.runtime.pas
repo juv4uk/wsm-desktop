@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Запуск секц╕й initialization ус╕х модул╕в у в╕льностоячому ядр╕ (без цього рядки,
-  динам╕чн╕ масиви й класи ~Вишн╕~ не працюють) ╕ два символи, яких вимага╓ system.
+  п≈п╟п©я┐я│п╨ я│п╣п╨я├я√п╧ initialization я┐я│я√я┘ п╪п╬п╢я┐п╩я√п╡ я┐ п╡я√п╩я▄п╫п╬я│я┌п╬я▐я┤п╬п╪я┐ я▐п╢я─я√ (п╠п╣п╥ я├я▄п╬пЁп╬ я─я▐п╢п╨п╦,
+  п╢п╦п╫п╟п╪я√я┤п╫я√ п╪п╟я│п╦п╡п╦ п╧ п╨п╩п╟я│п╦ ~п▓п╦я┬п╫я√~ п╫п╣ п©я─п╟я├я▌я▌я┌я▄) я√ п╢п╡п╟ я│п╦п╪п╡п╬п╩п╦, я▐п╨п╦я┘ п╡п╦п╪п╟пЁп╟я■ system.
 }
 unit wsm.runtime;
 
-{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -18,10 +18,10 @@ uses
   wsm.serial;
 
 var
-  { Ц╕ два ╕мен╕ вимага╓ system ╕з embedded RTL. }
+  { п╕я√ п╢п╡п╟ я√п╪п╣п╫я√ п╡п╦п╪п╟пЁп╟я■ system я√п╥ embedded RTL. }
   StackTopMark: Pointer; export name '_stack_top';
 
-{ Сюди веде будь-яка помилка часу виконання: кажемо код ╕ м╕сце, а не мовчимо. }
+{ п║я▌п╢п╦ п╡п╣п╢п╣ п╠я┐п╢я▄-я▐п╨п╟ п©п╬п╪п╦п╩п╨п╟ я┤п╟я│я┐ п╡п╦п╨п╬п╫п╟п╫п╫я▐: п╨п╟п╤п╣п╪п╬ п╨п╬п╢ я√ п╪я√я│я├п╣, п╟ п╫п╣ п╪п╬п╡я┤п╦п╪п╬. }
 procedure HaltProc; [public, alias: '_haltproc'];
 begin
   Say('WSM-RT HALT code=');

@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_install_plan: чи шлях ╓ ц╕лим диском, а не розд╕лом.
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_install_plan: я┤п╦ я┬п╩я▐я┘ я■ я├я√п╩п╦п╪ п╢п╦я│п╨п╬п╪, п╟ п╫п╣ я─п╬п╥п╢я√п╩п╬п╪.
 
-  Це запоб╕жник перед записом: якщо розд╕л прийняти за ц╕лий диск,
-  ╕нсталятор з╕тре таблицю розд╕л╕в разом ╕з сус╕дн╕ми системами.
+  п╕п╣ п╥п╟п©п╬п╠я√п╤п╫п╦п╨ п©п╣я─п╣п╢ п╥п╟п©п╦я│п╬п╪: я▐п╨я┴п╬ я─п╬п╥п╢я√п╩ п©я─п╦п╧п╫я▐я┌п╦ п╥п╟ я├я√п╩п╦п╧ п╢п╦я│п╨,
+  я√п╫я│я┌п╟п╩я▐я┌п╬я─ п╥я√я┌я─п╣ я┌п╟п╠п╩п╦я├я▌ я─п╬п╥п╢я√п╩я√п╡ я─п╟п╥п╬п╪ я√п╥ я│я┐я│я√п╢п╫я√п╪п╦ я│п╦я│я┌п╣п╪п╟п╪п╦.
 
-  Запуск: vy_install_plan_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_install_plan_selftest --selftest }
 
 program vy_install_plan_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, vy_install_hw, vy_install_plan;
@@ -32,39 +32,39 @@ end;
 
 procedure TestWholeDisks;
 begin
-  Check('sda це ц╕лий диск', InstallerPlanWholeDevice('/dev/sda'));
-  Check('sdz це ц╕лий диск', InstallerPlanWholeDevice('/dev/sdz'));
-  Check('vda це ц╕лий диск', InstallerPlanWholeDevice('/dev/vda'));
-  Check('hdb це ц╕лий диск', InstallerPlanWholeDevice('/dev/hdb'));
-  Check('nvme0n1 це ц╕лий диск', InstallerPlanWholeDevice('/dev/nvme0n1'));
+  Check('sda я├п╣ я├я√п╩п╦п╧ п╢п╦я│п╨', InstallerPlanWholeDevice('/dev/sda'));
+  Check('sdz я├п╣ я├я√п╩п╦п╧ п╢п╦я│п╨', InstallerPlanWholeDevice('/dev/sdz'));
+  Check('vda я├п╣ я├я√п╩п╦п╧ п╢п╦я│п╨', InstallerPlanWholeDevice('/dev/vda'));
+  Check('hdb я├п╣ я├я√п╩п╦п╧ п╢п╦я│п╨', InstallerPlanWholeDevice('/dev/hdb'));
+  Check('nvme0n1 я├п╣ я├я√п╩п╦п╧ п╢п╦я│п╨', InstallerPlanWholeDevice('/dev/nvme0n1'));
 end;
 
 procedure TestPartitions;
 begin
-  { Розд╕л - не ц╕ль. Саме тут ц╕на помилки найвища. }
-  Check('sda1 це розд╕л', not InstallerPlanWholeDevice('/dev/sda1'));
-  Check('sda12 це розд╕л', not InstallerPlanWholeDevice('/dev/sda12'));
-  Check('nvme0n1p1 це розд╕л', not InstallerPlanWholeDevice('/dev/nvme0n1p1'));
-  Check('nvme0n1p12 це розд╕л', not InstallerPlanWholeDevice('/dev/nvme0n1p12'));
-  Check('vda3 це розд╕л', not InstallerPlanWholeDevice('/dev/vda3'));
+  { п═п╬п╥п╢я√п╩ - п╫п╣ я├я√п╩я▄. п║п╟п╪п╣ я┌я┐я┌ я├я√п╫п╟ п©п╬п╪п╦п╩п╨п╦ п╫п╟п╧п╡п╦я┴п╟. }
+  Check('sda1 я├п╣ я─п╬п╥п╢я√п╩', not InstallerPlanWholeDevice('/dev/sda1'));
+  Check('sda12 я├п╣ я─п╬п╥п╢я√п╩', not InstallerPlanWholeDevice('/dev/sda12'));
+  Check('nvme0n1p1 я├п╣ я─п╬п╥п╢я√п╩', not InstallerPlanWholeDevice('/dev/nvme0n1p1'));
+  Check('nvme0n1p12 я├п╣ я─п╬п╥п╢я√п╩', not InstallerPlanWholeDevice('/dev/nvme0n1p12'));
+  Check('vda3 я├п╣ я─п╬п╥п╢я√п╩', not InstallerPlanWholeDevice('/dev/vda3'));
 end;
 
 procedure TestNotBlockDevice;
 begin
-  Check('loop0 не диск', not InstallerPlanWholeDevice('/dev/loop0'));
-  Check('mapper не диск', not InstallerPlanWholeDevice('/dev/mapper/vg-root'));
-  Check('sr0 не диск', not InstallerPlanWholeDevice('/dev/sr0'));
+  Check('loop0 п╫п╣ п╢п╦я│п╨', not InstallerPlanWholeDevice('/dev/loop0'));
+  Check('mapper п╫п╣ п╢п╦я│п╨', not InstallerPlanWholeDevice('/dev/mapper/vg-root'));
+  Check('sr0 п╫п╣ п╢п╦я│п╨', not InstallerPlanWholeDevice('/dev/sr0'));
 end;
 
 procedure TestBrokenPaths;
 begin
-  Check('порожн╕й шлях', not InstallerPlanWholeDevice(''));
-  Check('без /dev/', not InstallerPlanWholeDevice('sda'));
-  Check('лише /dev/', not InstallerPlanWholeDevice('/dev/'));
-  Check('в╕дносний шлях', not InstallerPlanWholeDevice('./dev/sda'));
-  Check('цифра зам╕сть л╕тери', not InstallerPlanWholeDevice('/dev/sd1'));
-  Check('велика л╕тера', not InstallerPlanWholeDevice('/dev/sdA'));
-  Check('зайвий суф╕кс', not InstallerPlanWholeDevice('/dev/sdaX'));
+  Check('п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘', not InstallerPlanWholeDevice(''));
+  Check('п╠п╣п╥ /dev/', not InstallerPlanWholeDevice('sda'));
+  Check('п╩п╦я┬п╣ /dev/', not InstallerPlanWholeDevice('/dev/'));
+  Check('п╡я√п╢п╫п╬я│п╫п╦п╧ я┬п╩я▐я┘', not InstallerPlanWholeDevice('./dev/sda'));
+  Check('я├п╦я└я─п╟ п╥п╟п╪я√я│я┌я▄ п╩я√я┌п╣я─п╦', not InstallerPlanWholeDevice('/dev/sd1'));
+  Check('п╡п╣п╩п╦п╨п╟ п╩я√я┌п╣я─п╟', not InstallerPlanWholeDevice('/dev/sdA'));
+  Check('п╥п╟п╧п╡п╦п╧ я│я┐я└я√п╨я│', not InstallerPlanWholeDevice('/dev/sdaX'));
 end;
 
 var
@@ -85,101 +85,101 @@ begin
   Hw.Disks[0].HoldsKnown := True;
   Hw.Disks[0].HoldsRunning := False;
 
-  { Кожен запоб╕жник окремо: жоден не ма╓ пропустити план дал╕. }
+  { п п╬п╤п╣п╫ п╥п╟п©п╬п╠я√п╤п╫п╦п╨ п╬п╨я─п╣п╪п╬: п╤п╬п╢п╣п╫ п╫п╣ п╪п╟я■ п©я─п╬п©я┐я│я┌п╦я┌п╦ п©п╩п╟п╫ п╢п╟п╩я√. }
   Err := InstallerPlanPreview(Hw, -1, Summary, Digest);
-  Check('без диска плану нема╓', Err = 'диск не обрано', Err);
-  Check('╕ зведення порожн╓', Summary = '');
+  Check('п╠п╣п╥ п╢п╦я│п╨п╟ п©п╩п╟п╫я┐ п╫п╣п╪п╟я■', Err = 'п╢п╦я│п╨ п╫п╣ п╬п╠я─п╟п╫п╬', Err);
+  Check('я√ п╥п╡п╣п╢п╣п╫п╫я▐ п©п╬я─п╬п╤п╫я■', Summary = '');
   Err := InstallerPlanPreview(Hw, 5, Summary, Digest);
-  Check('╕ндекс за межею в╕дхилено', Err = 'диск не обрано', Err);
+  Check('я√п╫п╢п╣п╨я│ п╥п╟ п╪п╣п╤п╣я▌ п╡я√п╢я┘п╦п╩п╣п╫п╬', Err = 'п╢п╦я│п╨ п╫п╣ п╬п╠я─п╟п╫п╬', Err);
 
   Hw.Disks[0].Name := '/dev/nvme0n1p1';
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check('розд╕л не ╓ ц╕лим пристро╓м', Pos('не ╓ ц╕лим', Err) > 0, Err);
+  Check('я─п╬п╥п╢я√п╩ п╫п╣ я■ я├я√п╩п╦п╪ п©я─п╦я│я┌я─п╬я■п╪', Pos('п╫п╣ я■ я├я√п╩п╦п╪', Err) > 0, Err);
   Hw.Disks[0].Name := '/dev/nvme0n1';
 
   Hw.Firmware := 'coreboot';
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check('нев╕дома прошивка в╕дхилена', Pos('прошивка нев╕дома', Err) > 0, Err);
+  Check('п╫п╣п╡я√п╢п╬п╪п╟ п©я─п╬я┬п╦п╡п╨п╟ п╡я√п╢я┘п╦п╩п╣п╫п╟', Pos('п©я─п╬я┬п╦п╡п╨п╟ п╫п╣п╡я√п╢п╬п╪п╟', Err) > 0, Err);
   Hw.Firmware := 'uefi';
 
   Hw.Disks[0].HoldsKnown := False;
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check('нев╕домо, що на диску - плану нема╓', Pos('не в╕домо', Err) > 0, Err);
+  Check('п╫п╣п╡я√п╢п╬п╪п╬, я┴п╬ п╫п╟ п╢п╦я│п╨я┐ - п©п╩п╟п╫я┐ п╫п╣п╪п╟я■', Pos('п╫п╣ п╡я√п╢п╬п╪п╬', Err) > 0, Err);
   Hw.Disks[0].HoldsKnown := True;
 
   Hw.Disks[0].HoldsRunning := True;
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check('диск ╕з робочою системою в╕дхилено', Pos('трима╓ систему', Err) > 0, Err);
+  Check('п╢п╦я│п╨ я√п╥ я─п╬п╠п╬я┤п╬я▌ я│п╦я│я┌п╣п╪п╬я▌ п╡я√п╢я┘п╦п╩п╣п╫п╬', Pos('я┌я─п╦п╪п╟я■ я│п╦я│я┌п╣п╪я┐', Err) > 0, Err);
   Hw.Disks[0].HoldsRunning := False;
 
   Hw.Disks[0].SizeBytes := Int64(1) * 1024 * 1024 * 1024;
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check('замалий диск в╕дхилено', Pos('замалий', Err) > 0, Err);
+  Check('п╥п╟п╪п╟п╩п╦п╧ п╢п╦я│п╨ п╡я√п╢я┘п╦п╩п╣п╫п╬', Pos('п╥п╟п╪п╟п╩п╦п╧', Err) > 0, Err);
   Hw.Disks[0].SizeBytes := Int64(512) * 1024 * 1024 * 1024;
 
-  { Придатний диск да╓ непорожн╕ зведення й в╕дбиток. }
+  { п÷я─п╦п╢п╟я┌п╫п╦п╧ п╢п╦я│п╨ п╢п╟я■ п╫п╣п©п╬я─п╬п╤п╫я√ п╥п╡п╣п╢п╣п╫п╫я▐ п╧ п╡я√п╢п╠п╦я┌п╬п╨. }
   Err := InstallerPlanPreview(Hw, 0, OkSummary, OkDigest);
-  Check('придатний диск да╓ план', Err = '', Err);
-  Check('зведення непорожн╓', OkSummary <> '');
-  Check('в╕дбиток непорожн╕й', OkDigest <> '');
+  Check('п©я─п╦п╢п╟я┌п╫п╦п╧ п╢п╦я│п╨ п╢п╟я■ п©п╩п╟п╫', Err = '', Err);
+  Check('п╥п╡п╣п╢п╣п╫п╫я▐ п╫п╣п©п╬я─п╬п╤п╫я■', OkSummary <> '');
+  Check('п╡я√п╢п╠п╦я┌п╬п╨ п╫п╣п©п╬я─п╬п╤п╫я√п╧', OkDigest <> '');
 
-  { Той самий диск - той самий в╕дбиток. }
+  { п╒п╬п╧ я│п╟п╪п╦п╧ п╢п╦я│п╨ - я┌п╬п╧ я│п╟п╪п╦п╧ п╡я√п╢п╠п╦я┌п╬п╨. }
   Err := InstallerPlanPreview(Hw, 0, Summary, Digest);
-  Check('в╕дбиток стаб╕льний', Digest = OkDigest, Digest + ' / ' + OkDigest);
+  Check('п╡я√п╢п╠п╦я┌п╬п╨ я│я┌п╟п╠я√п╩я▄п╫п╦п╧', Digest = OkDigest, Digest + ' / ' + OkDigest);
 end;
 
 procedure TestWholeDevice;
 begin
-  { Ц╕л╕ пристро╖ - планувати можна. }
-  Check('/dev/sda - ц╕лий', InstallerPlanWholeDevice('/dev/sda'));
-  Check('/dev/vda - ц╕лий', InstallerPlanWholeDevice('/dev/vda'));
-  Check('/dev/hdb - ц╕лий', InstallerPlanWholeDevice('/dev/hdb'));
-  Check('/dev/nvme0n1 - ц╕лий', InstallerPlanWholeDevice('/dev/nvme0n1'));
-  Check('/dev/mmcblk0 - ц╕лий', InstallerPlanWholeDevice('/dev/mmcblk0'));
+  { п╕я√п╩я√ п©я─п╦я│я┌я─п╬я≈ - п©п╩п╟п╫я┐п╡п╟я┌п╦ п╪п╬п╤п╫п╟. }
+  Check('/dev/sda - я├я√п╩п╦п╧', InstallerPlanWholeDevice('/dev/sda'));
+  Check('/dev/vda - я├я√п╩п╦п╧', InstallerPlanWholeDevice('/dev/vda'));
+  Check('/dev/hdb - я├я√п╩п╦п╧', InstallerPlanWholeDevice('/dev/hdb'));
+  Check('/dev/nvme0n1 - я├я√п╩п╦п╧', InstallerPlanWholeDevice('/dev/nvme0n1'));
+  Check('/dev/mmcblk0 - я├я√п╩п╦п╧', InstallerPlanWholeDevice('/dev/mmcblk0'));
 
-  { Розд╕ли й образи - н╕. Саме це не да╓ в╕дформатувати sda1 як диск. }
-  Check('/dev/sda1 - розд╕л', not InstallerPlanWholeDevice('/dev/sda1'));
-  Check('/dev/nvme0n1p1 - розд╕л',
+  { п═п╬п╥п╢я√п╩п╦ п╧ п╬п╠я─п╟п╥п╦ - п╫я√. п║п╟п╪п╣ я├п╣ п╫п╣ п╢п╟я■ п╡я√п╢я└п╬я─п╪п╟я┌я┐п╡п╟я┌п╦ sda1 я▐п╨ п╢п╦я│п╨. }
+  Check('/dev/sda1 - я─п╬п╥п╢я√п╩', not InstallerPlanWholeDevice('/dev/sda1'));
+  Check('/dev/nvme0n1p1 - я─п╬п╥п╢я√п╩',
     not InstallerPlanWholeDevice('/dev/nvme0n1p1'));
-  Check('/dev/mmcblk0p1 - розд╕л',
+  Check('/dev/mmcblk0p1 - я─п╬п╥п╢я√п╩',
     not InstallerPlanWholeDevice('/dev/mmcblk0p1'));
-  Check('/dev/loop0 - образ', not InstallerPlanWholeDevice('/dev/loop0'));
-  Check('/dev/nvme0 - без n', not InstallerPlanWholeDevice('/dev/nvme0'));
+  Check('/dev/loop0 - п╬п╠я─п╟п╥', not InstallerPlanWholeDevice('/dev/loop0'));
+  Check('/dev/nvme0 - п╠п╣п╥ n', not InstallerPlanWholeDevice('/dev/nvme0'));
 
-  { См╕ття не ма╓ ставати диском. }
-  Check('порожн╕й шлях', not InstallerPlanWholeDevice(''));
-  Check('без /dev/', not InstallerPlanWholeDevice('sda'));
-  Check('лише /dev/', not InstallerPlanWholeDevice('/dev/'));
-  Check('/dev/sd - закороткий', not InstallerPlanWholeDevice('/dev/sd'));
-  Check('/dev/sd1 - цифра', not InstallerPlanWholeDevice('/dev/sd1'));
+  { п║п╪я√я┌я┌я▐ п╫п╣ п╪п╟я■ я│я┌п╟п╡п╟я┌п╦ п╢п╦я│п╨п╬п╪. }
+  Check('п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘', not InstallerPlanWholeDevice(''));
+  Check('п╠п╣п╥ /dev/', not InstallerPlanWholeDevice('sda'));
+  Check('п╩п╦я┬п╣ /dev/', not InstallerPlanWholeDevice('/dev/'));
+  Check('/dev/sd - п╥п╟п╨п╬я─п╬я┌п╨п╦п╧', not InstallerPlanWholeDevice('/dev/sd'));
+  Check('/dev/sd1 - я├п╦я└я─п╟', not InstallerPlanWholeDevice('/dev/sd1'));
 end;
 
 procedure TestFnv1a64;
 begin
-  { Опубл╕кован╕ вектори FNV-1a 64: порожн╕й рядок, 'a', 'abc'. }
-  Check('порожн╕й рядок', Fnv1a64Text('') = 'fnv1a64:cbf29ce484222325',
+  { п·п©я┐п╠п╩я√п╨п╬п╡п╟п╫я√ п╡п╣п╨я┌п╬я─п╦ FNV-1a 64: п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨, 'a', 'abc'. }
+  Check('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨', Fnv1a64Text('') = 'fnv1a64:cbf29ce484222325',
     Fnv1a64Text(''));
-  Check('рядок a', Fnv1a64Text('a') = 'fnv1a64:af63dc4c8601ec8c',
+  Check('я─я▐п╢п╬п╨ a', Fnv1a64Text('a') = 'fnv1a64:af63dc4c8601ec8c',
     Fnv1a64Text('a'));
-  Check('рядок abc', Fnv1a64Text('abc') = 'fnv1a64:e71fa2190541574b',
+  Check('я─я▐п╢п╬п╨ abc', Fnv1a64Text('abc') = 'fnv1a64:e71fa2190541574b',
     Fnv1a64Text('abc'));
-  { Кирилиця хешу╓ться побайтово: 'В╕кно' у KOI8-U це 5 байт╕в
-    (f7 a6 cb ce cf), а не 10, як було в UTF-8. }
-  Check('кирилиця', Fnv1a64Text('В╕кно') = 'fnv1a64:43bb9a3eeb46d916',
-    Fnv1a64Text('В╕кно'));
+  { п п╦я─п╦п╩п╦я├я▐ я┘п╣я┬я┐я■я┌я▄я│я▐ п©п╬п╠п╟п╧я┌п╬п╡п╬: 'п▓я√п╨п╫п╬' я┐ KOI8-U я├п╣ 5 п╠п╟п╧я┌я√п╡
+    (f7 a6 cb ce cf), п╟ п╫п╣ 10, я▐п╨ п╠я┐п╩п╬ п╡ UTF-8. }
+  Check('п╨п╦я─п╦п╩п╦я├я▐', Fnv1a64Text('п▓я√п╨п╫п╬') = 'fnv1a64:43bb9a3eeb46d916',
+    Fnv1a64Text('п▓я√п╨п╫п╬'));
 
-  { Формат сталий: преф╕кс ╕ р╕вно 16 hex-символ╕в. }
-  Check('преф╕кс', Pos('fnv1a64:', Fnv1a64Text('x')) = 1, Fnv1a64Text('x'));
-  Check('довжина 24', Length(Fnv1a64Text('x')) = 24,
+  { п╓п╬я─п╪п╟я┌ я│я┌п╟п╩п╦п╧: п©я─п╣я└я√п╨я│ я√ я─я√п╡п╫п╬ 16 hex-я│п╦п╪п╡п╬п╩я√п╡. }
+  Check('п©я─п╣я└я√п╨я│', Pos('fnv1a64:', Fnv1a64Text('x')) = 1, Fnv1a64Text('x'));
+  Check('п╢п╬п╡п╤п╦п╫п╟ 24', Length(Fnv1a64Text('x')) = 24,
     IntToStr(Length(Fnv1a64Text('x'))));
 
-  { Р╕зн╕ входи дають р╕зн╕ в╕дбитки. }
-  Check('р╕зн╕ входи р╕зняться', Fnv1a64Text('a') <> Fnv1a64Text('b'));
-  Check('порядок важливий', Fnv1a64Text('ab') <> Fnv1a64Text('ba'));
+  { п═я√п╥п╫я√ п╡я┘п╬п╢п╦ п╢п╟я▌я┌я▄ я─я√п╥п╫я√ п╡я√п╢п╠п╦я┌п╨п╦. }
+  Check('я─я√п╥п╫я√ п╡я┘п╬п╢п╦ я─я√п╥п╫я▐я┌я▄я│я▐', Fnv1a64Text('a') <> Fnv1a64Text('b'));
+  Check('п©п╬я─я▐п╢п╬п╨ п╡п╟п╤п╩п╦п╡п╦п╧', Fnv1a64Text('ab') <> Fnv1a64Text('ba'));
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   WantSelftest := False;
@@ -192,7 +192,7 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_install_plan: самотест');
+  WriteLn('vy_install_plan: я│п╟п╪п╬я┌п╣я│я┌');
   TestWholeDisks;
   TestPreview;
   TestWholeDevice;
@@ -201,12 +201,12 @@ begin
   TestNotBlockDevice;
   TestBrokenPaths;
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('╢ невдач╕');
+    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
     Halt(1);
   end;
-  WriteLn('ус╕ перев╕рки пройдено');
+  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(0);
 end.
