@@ -31,6 +31,7 @@ end;
   Тому перед сисколом кладемо шлях у буфер ╕з терм╕натором. }
 var
   PathBuffer: array[0..260] of Char;
+  MappedBuffer: PChar;
 
 function PathZ(const Path: ShortString): PChar;
 var
@@ -77,6 +78,36 @@ asm
   ret
 end;
 
+function MapSyscall(Count: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rsi, rdi
+  xor rdi, rdi
+  mov rdx, 3
+  mov r10, 34
+  mov r8, -1
+  xor r9, r9
+  mov rax, 9
+  syscall
+  mov qword ptr [rip + MappedBuffer], rax
+  test rax, rax
+  jl @failed
+  xor eax, eax
+  jmp @done
+@failed:
+  mov eax, 1
+@done:
+  ret
+end;
+
+function UnmapSyscall(Buffer: Pointer; Count: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rax, 11
+  syscall
+  ret
+end;
+
 const
   { Прапорц╕ open(2) ╕ права створеного файла (0755). }
   O_RDONLY = 0;
@@ -98,8 +129,6 @@ const
   ArenaPoolBytes = ArenaPoolModules * 3145728;
 
 type
-  TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
-  PSourceBuffer = ^TSourceBuffer;
   TArenaPool = array[0..ArenaPoolBytes - 1] of Byte;
 
 var
@@ -310,6 +339,19 @@ begin
 end;
 
 { Чита╓ файл у купу через сисколи; помилки завершують програму. }
+function AllocateBuffer(Size: LongInt): PChar;
+begin
+  if MapSyscall(Size) <> 0 then
+    Halt(2);
+  AllocateBuffer := MappedBuffer;
+end;
+
+procedure ReleaseBuffer(Buffer: PChar; Size: LongInt);
+begin
+  if UnmapSyscall(Buffer, Size) <> 0 then
+    Halt(2);
+end;
+
 function ReadSource(const Path: ShortString; out Length: LongInt): PChar;
 var
   Buffer: PChar;
@@ -324,7 +366,7 @@ begin
   end;
   { Чита╓мо на один байт б╕льше за межу: файл р╕вно 1 MiB мусить пройти,
     а 1 MiB + 1 - в╕дмовити. }
-  GetMem(Buffer, MaxSourceBytes + 2);
+  Buffer := AllocateBuffer(MaxSourceBytes + 2);
   Total := 0;
   repeat
     Got := ReadSyscall(Fd, Buffer + Total, MaxSourceBytes + 1 - Total);
@@ -549,7 +591,7 @@ var
   BraceDepth, StarDepth: LongInt;
 begin
   { Один додатковий байт - лише п╕д NUL; корисна межа не росте. }
-  OutBuf := GetMem(MaxSourceBytes + 1);
+  OutBuf := AllocateBuffer(MaxSourceBytes + 1);
   OutLen := 0;
   I := 0;
   InString := False;
@@ -648,9 +690,9 @@ begin
       Inner := ReadSource(Found, InnerLen);
       Expanded := ExpandIncludes(Inner, InnerLen, DirOf(Found), Depth + 1,
         ExpandedLen);
-      FreeMem(Inner);
+      ReleaseBuffer(Inner, MaxSourceBytes + 2);
       AppendIncludeBytes(OutBuf, OutLen, Expanded, ExpandedLen);
-      FreeMem(Expanded);
+      ReleaseBuffer(Expanded, MaxSourceBytes + 1);
       I := AfterDir;
     end
     else if C = '{' then
@@ -679,7 +721,7 @@ begin
   Raw := ReadSource(Path, RawLength);
   Module.Source := ExpandIncludes(Raw, RawLength, DirOf(Path), 0,
     Module.SourceLength);
-  FreeMem(Raw);
+  ReleaseBuffer(Raw, MaxSourceBytes + 2);
   Module.Arena := AllocArena;
   if not ParseSourceWithAst(Module.Source, Module.SourceLength, Module.Arena^,
     Module.Root, Error) then
