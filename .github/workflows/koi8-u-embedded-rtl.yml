@@ -43,7 +43,7 @@ jobs:
       - name: Test the upstream charset mapping API with FPC 3.2.2
         run: |
           set -euo pipefail
-          scripts/apt-drop-microsoft.sh
+          bash scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl
           test "$(fpc -iV)" = "3.2.2"
@@ -77,6 +77,19 @@ jobs:
           grep -F "$FPC_VERSION" "$root/compiler-version.txt"
           echo "FPC_COMPILER=$compiler" >> "$GITHUB_ENV"
           echo "FPC_RTL=$rtl" >> "$GITHUB_ENV"
+
+      - name: Fetch checksum-pinned upstream FPC 3.2.2 KOI8-U unit source
+        env:
+          FPC_KOI8U_SOURCE_URL: https://gitlab.com/freepascal.org/fpc/source/-/raw/0d122c49534b480be9284c21bd60b53d99904346/rtl/charmaps/cpkoi8_u.pas
+          FPC_KOI8U_SOURCE_SHA256: d3afabc3ab34cd506a95e703f3643ae5f845ea58dc13b4ed1a3564d2852598cd
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/fpc-koi8u-source"
+          mkdir -p "$root"
+          source="$root/cpkoi8_u.pas"
+          curl --fail --location --retry 3 --retry-delay 2 "$FPC_KOI8U_SOURCE_URL" -o "$source"
+          echo "$FPC_KOI8U_SOURCE_SHA256  $source" | sha256sum --check
+          echo "FPC_KOI8U_SOURCE=$source" >> "$GITHUB_ENV"
 
       - name: Probe cpkoi8_u, charset and fpwidestring using K0 flags
         run: |

@@ -14,6 +14,7 @@ fail() {
 
 [[ -n "${FPC_COMPILER:-}" && -x "${FPC_COMPILER:-}" ]] || fail "FPC_COMPILER must point to ppcrossx64"
 [[ -n "${FPC_RTL:-}" && -d "${FPC_RTL:-}" ]] || fail "FPC_RTL must point to x86_64-embedded RTL"
+[[ -n "${FPC_KOI8U_SOURCE:-}" && -f "${FPC_KOI8U_SOURCE:-}" ]] || fail "FPC_KOI8U_SOURCE must point to the checksum-verified upstream cpkoi8_u.pas"
 [[ $# -eq 1 ]] || fail "usage: $0 OUTPUT_DIRECTORY"
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
@@ -67,6 +68,30 @@ compile_probe() {
   compile_probe fpwidestring kernel/tests/koi8u_embedded_fpwidestring_probe.lpr
   compile_probe combined kernel/tests/koi8u_embedded_combined_probe.lpr
   compile_probe charset_mapping kernel/tests/koi8u_embedded_charset_mapping_probe.lpr
+
+  echo "== Compile the checksum-pinned official FPC 3.2.2 KOI8-U unit =="
+  upstream_dir="$OUT/upstream-cpkoi8u"
+  mkdir -p "$upstream_dir"
+  if ! "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL \
+       -Fu"$FPC_RTL" -FU"$upstream_dir" -FE"$upstream_dir" -Cn -O2 \
+       "$FPC_KOI8U_SOURCE" >"$OUT/upstream-cpkoi8u.log" 2>&1; then
+    cat "$OUT/upstream-cpkoi8u.log" >&2
+    fail "official upstream cpkoi8_u.pas does not compile against the pinned embedded RTL"
+  fi
+  test -s "$upstream_dir/cpkoi8_u.ppu" || fail "upstream cpkoi8_u.ppu was not produced"
+
+  echo "== Compile charset API probe with the upstream PPU available =="
+  dir="$OUT/charset-mapping-upstream"
+  mkdir -p "$dir"
+  if ! "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL \
+       -Fu"$upstream_dir" -Fu"$FPC_RTL" -FU"$dir" -FE"$dir" -Cn -O2 \
+       "$ROOT/kernel/tests/koi8u_embedded_charset_mapping_probe.lpr" \
+       >"$OUT/charset-mapping-upstream.log" 2>&1; then
+    cat "$OUT/charset-mapping-upstream.log" >&2
+    fail "charset/GetMap/GetUnicode probe did not compile with upstream cpkoi8_u"
+  fi
+  echo "official_fpc_3_2_2_source_to_embedded=COMPILED"
+  echo "official_cpkoi8u_ppu=$upstream_dir/cpkoi8_u.ppu"
 } | tee "$OUT/probe-results.txt"
 
 echo "KOI8U_EMBEDDED_PROBE=PASS"
