@@ -3,7 +3,7 @@
 
 program kistochka_symbols_selftest;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   kistochka_symbols;

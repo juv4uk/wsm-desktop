@@ -17,7 +17,7 @@
   Походження ╕де╖ посл╕довност╕: juv4uk/wsm-os-lisp @ f5b78005d448d91bb3f1e3688e49cd47bc49ea88,
   src/runtime.s (M2 #82). Код тут новий на FPC, не перенесений.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 unit wsm_virtio_blk_pci;
 
 interface

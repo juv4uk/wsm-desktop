@@ -5,9 +5,14 @@ LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Чи жив╕ посилання в таблиц╕ "Що кодогенератор уже вм╕╓".
 #
-# Таблиця об╕ця╓, що кожен рядок можна перев╕рити через git show. Цей
-# вартовий ловить мертв╕ посилання: SHA, якого нема╓ в ╕стор╕╖, або
-# рядок таблиц╕ без жодного посилання взагал╕.
+# Посилання - номери PR, а не SHA. ╤стор╕я main перепису╓ться (перекодування
+# в KOI8-U, cache-покол╕ння), тож прибитий SHA гни╓ за години: ком╕т лиша╓ться
+# т╕льки в refs/pull/*/head, а в ╕стор╕╖ його вже нема╓. Номер PR не зм╕ню╓ться
+# н╕коли, а зм╕ну за ним знаходимо в ╕стор╕╖ за заголовком ком╕та: "(#2311)" у
+# squash-ком╕т╕ або "Merge pull request #2311" у merge-ком╕т╕.
+#
+# Вартовий ловить мертв╕ посилання: номера нема╓ в ╕стор╕╖ К╕сточки, або рядок
+# таблиц╕ без жодного посилання взагал╕.
 
 set -eu
 
@@ -16,8 +21,8 @@ repo=$(cd "$here/../../../.." && pwd)
 readme=$here/../README.md
 [ -f "$readme" ] || { echo "FAIL: нема╓ $readme"; exit 1; }
 
-# У shallow-клон╕ (CI бере fetch-depth 1) старих SHA просто нема╓ в ╕стор╕╖,
-# тому перев╕ряти ╖хн╓ ╕снування марно - це не мертве посилання, а вузький клон.
+# У shallow-клон╕ (CI бере fetch-depth 1) ╕стор╕╖ нема╓, тому перев╕ряти
+# посилання марно - це не мертве посилання, а вузький клон.
 shallow=0
 if [ "$(git -C "$repo" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = true ]; then
   shallow=1
@@ -32,13 +37,16 @@ sed -n '/^## Що кодогенератор уже вм╕╓/,/^## /p' "$readme" |
 
 [ -s "$work/rows.txt" ] || { echo "FAIL: таблиця не знайдена"; exit 1; }
 
+# Один прох╕д ус╕╓╖ ╕стор╕╖: заголовки ком╕т╕в. Шукати треба саме по вс╕й
+# ╕стор╕╖, а не по стежц╕ К╕сточки: git log -- <тека> пропуска╓ merge-ком╕ти,
+# а половина зм╕н прийшла саме ними ("Merge pull request #2306 from ...").
+git -C "$repo" log --format='%H %s' >"$work/log.txt" 2>/dev/null || true
+
 fail=0
-missing=0
 count=0
-checked=0
 while IFS= read -r row; do
   count=$((count + 1))
-  refs=$(printf '%s' "$row" | grep -oE '`[0-9a-f]{7,40}`' | tr -d '`' || true)
+  refs=$(printf '%s' "$row" | grep -oE '#[0-9]+' | tr -d '#' || true)
   if [ -z "$refs" ]; then
     echo "FAIL: рядок без жодного посилання: $row"
     fail=1
@@ -46,36 +54,27 @@ while IFS= read -r row; do
   fi
   [ "$shallow" = 0 ] || continue
   for r in $refs; do
-    if ! git -C "$repo" cat-file -e "$r^{commit}" 2>/dev/null; then
-      # ╤стор╕ю переписували: стар╕ SHA зникли у св╕жих клонах.
-      # Це не мертве посилання, а неможлив╕сть перев╕рки -
-      # розр╕зня╓мо за тим, чи ╓ в ╕стор╕╖ хоч одне посилання.
-      missing=$((missing + 1))
-      continue
+    hit=$(grep -F "(#$r)" "$work/log.txt" | head -1 | cut -d' ' -f1 || true)
+    if [ -z "$hit" ]; then
+      hit=$(grep -F "Merge pull request #$r" "$work/log.txt" | head -1 | cut -d' ' -f1 || true)
+    fi
+    if [ -z "$hit" ]; then
+      echo "FAIL: посилання #$r не знайдено в ╕стор╕╖"
+      fail=1
       continue
     fi
     # Посилання мусить вести на зм╕ну в сам╕й К╕сточц╕, а не на будь-який
-    # ком╕т дерева: ╕накше рядок таблиц╕ п╕дкр╕плений чужим ком╕том ╕
-    # перев╕рити його через git show не вийде.
-    if ! git -C "$repo" show --name-only --format= "$r" |
-         grep -qE '^tools/pascal/kistochka/'; then
-      echo "FAIL: $r не ч╕па╓ tools/pascal/kistochka/"
+    # ком╕т дерева: ╕накше рядок п╕дкр╕плений чужим ком╕том. --first-parent
+    # потр╕бен, щоб merge-ком╕т показав сво╖ файли, а не порожн╕й diff.
+    if ! git -C "$repo" show --first-parent --name-only --format= "$hit" |
+         grep -q '^tools/pascal/kistochka/'; then
+      echo "FAIL: #$r ($hit) не ч╕па╓ tools/pascal/kistochka/"
       fail=1
     fi
   done
 done <"$work/rows.txt"
 
 [ "$fail" = 0 ] || exit 1
-if [ "$missing" -gt 0 ] && [ "$checked" -eq 0 ]; then
-  # Жодного посилання з таблиц╕ нема╓ в ╕стор╕╖: ╖╖ переписали.
-  # Перев╕рити неможливо - кажемо це прямо, а не валимо зб╕рку.
-  echo "README-CODEGEN-REFS-PARTIAL: $count рядк╕в таблиц╕; ╕стор╕ю переписано, посилань у н╕й нема╓ (потр╕бне перез╕ставлення SHA)"
-  exit 0
-fi
-if [ "$missing" -gt 0 ]; then
-  echo "FAIL: $missing посилань нема╓ в ╕стор╕╖, решта ╓ - це мертв╕ посилання"
-  exit 1
-fi
 if [ "$shallow" = 1 ]; then
   echo "README-CODEGEN-REFS-PARTIAL: $count рядк╕в таблиц╕, форма посилань ок (shallow-клон, ╕стор╕ю не перев╕рено)"
 else

@@ -2,7 +2,7 @@
 { Коло KOI8-U -> UTF-8 -> KOI8-U мусить зб╕гтися, а символ поза
   таблицею - дати ConversionOk=False, а не тиху п╕дм╕ну. }
 program koi8_u_roundtrip;
-{$mode objfpc}{$H-}
+{$mode objfpc}{$H-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 uses koi8_u;
 var
   S, U, Back: RawByteString;
