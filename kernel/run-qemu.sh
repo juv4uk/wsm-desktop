@@ -302,9 +302,10 @@ fi
 
 # Close the second top-bar menu before opening the system attention dialog.
 # Its modal event path otherwise keeps keyboard navigation inside the menu.
+menu_closed_before=$(seen "WSM-WM MENU closed")
 key esc
 key esc
-wait_marker "WSM-WM MENU closed" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+wait_more "WSM-WM MENU closed" "$menu_closed_before"
 
 # Exercise the native logical-canvas setting through the real system UI.
 # Ctrl+Alt+Del opens system actions. Three forward Tabs select Settings from
