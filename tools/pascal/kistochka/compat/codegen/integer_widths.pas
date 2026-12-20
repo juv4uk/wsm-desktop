@@ -1,5 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program integer_widths;
 var
   B: Byte; W: Word; L: LongWord; Q: QWord; S: ShortInt; M: SmallInt;

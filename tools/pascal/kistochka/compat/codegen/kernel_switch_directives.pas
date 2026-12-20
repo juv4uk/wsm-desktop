@@ -6,6 +6,7 @@
   Саме через {$Q-}{$R-} не розбирався kernel/wsm_block.pas, а в╕д
   нього залежали чотири модул╕ ядра. }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$B-}{$S-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_switch_directives;
 
 var

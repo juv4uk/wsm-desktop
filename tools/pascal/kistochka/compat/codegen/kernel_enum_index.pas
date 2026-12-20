@@ -4,6 +4,7 @@
   К╕сточка мусить дати той самий образ ╕ той самий код виходу.
   Другий масив (4 члени) перев╕ря╓, що межа не прибита до 3. }
 {$mode objfpc}{$H-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_enum_index;
 
 type

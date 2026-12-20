@@ -5,6 +5,7 @@ program kernel_const_pchar;
   лексер╕ К╕сточки оголошено директиви ({$asmmode intel} тощо). }
 
 {$mode objfpc}{$H-}{$J-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 const
   Directive: PChar = 'intel';
