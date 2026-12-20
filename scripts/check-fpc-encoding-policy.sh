@@ -114,7 +114,7 @@ if grep -Fq -- '-FM' "$config" || grep -Fq -- '-FM' "$embedded_config"; then
   fail "default compiler configuration still enables external Unicode maps"
 fi
 
-runtime_files="$src/rtl/objpas/sysutils/syscodepages.inc $src/rtl/unix/unixcp.pp $src/rtl/java/jwin2javacharset.inc $src/packages/rtl-console/src/unix/video.pp $src/packages/libogcfpc/src/wiikeyboard/wsksymdef.inc"
+runtime_files="$src/rtl/objpas/sysutils/syscodepages.inc $src/rtl/unix/unixcp.pp $src/rtl/java/jwin2javacharset.inc $src/packages/rtl-console/src/unix/video.pp $src/packages/libogcfpc/src/wiikeyboard/wsksymdef.inc $src/rtl/unix/cwstring.pp $src/rtl/os2/sysucode.inc $src/utils/dotutils/known.txt"
 for file in $runtime_files; do
   [ -f "$file" ] || fail "required runtime code-page map is missing: $file"
 done
@@ -148,4 +148,20 @@ for file in $runtime_files; do
     fail "a non-Ukrainian alias remains in runtime registry: $file"
   fi
 done
+os2_maps="$src/rtl/os2/sysucode.inc"
+cwstrings="$src/rtl/unix/cwstring.pp"
+known_units="$src/utils/dotutils/known.txt"
+for digits in "$digits_1" "$digits_2" "$digits_3" "$digits_4" "$digits_5"; do
+  marker="${cp_upper}${digits}"
+  if grep -Fq "WinCP: ${marker};" "$os2_maps"; then
+    fail "a non-KOI8-U map remains in the OS/2 mapping table"
+  fi
+  if grep -Fq "${marker}=" "$known_units"; then
+    fail "a removed code-page unit remains in the namespace index"
+  fi
+done
+if grep -Eq "cp[[:space:]]*=[[:space:]]*(866|28595)" "$cwstrings"; then
+  fail "the AIX wide-string runtime still has a removed map workaround"
+fi
+[ ! -e "$src/rtl/unix/cwstraix.inc" ] || fail "the obsolete AIX Cyrillic conversion helper reappeared"
 echo "FPC_ENCODING_POLICY_PASS: KOI8-U-only Cyrillic registration; other Cyrillic maps removed; external map loading disabled"
