@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# âÁÊÔÉ, Á ÎÅ ÌÏËÁÌØ: ÄÖÅÒÅÌÁ Ê ÄÏËÕÍÅÎÔÉ - KOI8-U, ¦ grep Õ UTF-8
-# ÌÏËÁÌ¦ ××ÁÖÁ× ÂÉ §È Ä×¦ÊËÏ×ÉÍÉ (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
+# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, scripts/run-qemu-uefi.sh + scripts/ovmf-env.sh.
 # Changes: capture GOP evidence, force TCG and prove clean QEMU shutdown.
@@ -109,9 +109,9 @@ if [[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]]; then
   # A CD-ROM drive is read-only by definition; it is never attached as a writable disk.
   BOOT_MEDIA_ARGS=(-cdrom "$IMAGE" -boot order=d)
 fi
-# çÏÓÔØÏ×ÉÊ ÇÏÄÉÎÎÉË: ÓÐÒÁ×ÖÎ¦Ê UTC ÎÁ ÍÏÍÅÎÔ ÐÒÏÇÏÎÕ, Á ÎÅ ×ÉÇÁÄÁÎÁ ÓÔÁÌÁ ÄÁÔÁ
-# (ÒÁÎ¦ÛÅ ÔÕÔ ÓÔÏÑÌÏ 2026-01-01T12:34:00, ¦ × ÄÏËÁÚ¦ ÂÕ× ÞÁÓ ÎÁ Ò¦Ë Õ ÍÉÎÕÌÏÍÕ).
-# äÌÑ ×¦ÄÔ×ÏÒÀ×ÁÎÏÇÏ ÐÒÏÇÏÎÕ ÂÁÚÕ ÍÏÖÎÁ ÚÁËÒ¦ÐÉÔÉ: WSM_K0_RTC_BASE=...
+# Гостьовий годинник: справжній UTC на момент прогону, а не вигадана стала дата
+# (раніше тут стояло 2026-01-01T12:34:00, і в доказі був час на рік у минулому).
+# Для відтворюваного прогону базу можна закріпити: WSM_K0_RTC_BASE=...
 RTC_BASE="${WSM_K0_RTC_BASE:-$(date -u +%Y-%m-%dT%H:%M:%S)}"
 printf 'qemu: rtc base=%s\n' "$RTC_BASE"
 QEMU_ARGS=(
@@ -191,18 +191,18 @@ while [[ ! -S "$MONITOR" ]] && (( SECONDS < monitor_deadline )); do sleep 0.1; d
 printf 'screendump %s\n' "$SCREENSHOT" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/screendump.txt"
 [[ -s "$SCREENSHOT" ]] || { cat "$RUN/screendump.txt" >&2; echo "screendump missing" >&2; exit 1; }
 [[ "$(head -c 2 "$SCREENSHOT")" == "P6" ]] || { echo "screendump is not binary PPM" >&2; exit 1; }
-# H1: ÑÄÒÏ ÍÁ¤ ÎÁÚ×ÁÔÉ Ó×Ï¤ ÚÁÌ¦ÚÏ. 8086:29c0 ÃÅ Í¦ÓÔ ÈÏÓÔÁ ÍÁÛÉÎÉ q35.
+# H1: ядро має назвати своє залізо. 8086:29c0 це міст хоста машини q35.
 for expected in 'WSM-HW cpu vendor=' 'WSM-HW mem regions=' 'WSM-HW pci 00:00.0 8086:29c0 class=060000' 'WSM-HW acpi revision='; do
   grep -Fq "$expected" "$SERIAL" || { cat "$SERIAL" >&2; echo "H1 missing: $expected" >&2; exit 1; }
 done
-# çÏÄÉÎÎÉË: ÄÖÅÒÅÌÏ ÞÁÓÕ ÍÕÓÉÔØ ÂÕÔÉ Ð¦ÄÓÔÁ×ÌÅÎÅ äï ÍÁÌÀ×ÁÎÎÑ ÓÔÏÌÕ,
-# ¦ÎÁËÛÅ vy_clock Õ ÑÄÒ¦ ÐÏËÁÚÕ¤ ÎÕÌ¦. íÁÒËÅÒ ÓÔÁ×ÉÔØÓÑ ÏÄÒÁÚÕ Ð¦ÓÌÑ
-# OsSetClockHook Õ KMain.
+# Годинник: джерело часу мусить бути підставлене ДО малювання столу,
+# інакше vy_clock у ядрі показує нулі. Маркер ставиться одразу після
+# OsSetClockHook у KMain.
 wait_marker "WSM-K1 CLOCK source=rtc" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 
-# íÁÌÏ Ð¦ÄÓÔÁ×ÉÔÉ ÄÖÅÒÅÌÏ - ÔÒÅÂÁ ÚÎÁÔÉ, ÝÏ ×ÏÎÏ ÷¶ääá´. ñÄÒÏ ÄÒÕËÕ¤
-# ÐÒÏÞÉÔÁÎ¦ Ú CMOS ÇÏÄÉÎÉ Ê È×ÉÌÉÎÉ; ÐÅÒÅ×¦ÒÑ¤ÍÏ, ÝÏ ÃÅ ÞÉÓÌÁ × ÍÅÖÁÈ,
-# Á ÎÅ ÓÍ¦ÔÔÑ Ê ÎÅ -1.
+# Мало підставити джерело - треба знати, що воно ВІДДАЄ. Ядро друкує
+# прочитані з CMOS години й хвилини; перевіряємо, що це числа в межах,
+# а не сміття й не -1.
 clock_line=$(grep -F 'WSM-K1 CLOCK source=rtc' "$SERIAL" | tail -n 1 || true)
 clock_hh=$(printf '%s' "$clock_line" | sed -n 's/.* hh=\([0-9-]*\).*/\1/p')
 clock_mm=$(printf '%s' "$clock_line" | sed -n 's/.* mm=\([0-9-]*\).*/\1/p')
@@ -230,11 +230,11 @@ wait_marker "WSM-K1 LOOP=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 printf 'sendkey a\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key-initial.txt"
 wait_marker "WSM-K1 KEY" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
-# óÔ¦Ì ÔÏÊ ÓÁÍÉÊ, ÝÏ × ÖÉ×¦Ê ÓÉÓÔÅÍ¦: ÚÎÁÞËÉ Ê ÍÅÎÀ (vy_scene.BuildBootDesktop),
-# ÐÏÄ¦§ ÊÄÕÔØ Õ ÓÐ¦ÌØÎÉÊ ÏÂÒÏÂÎÉË vy_core. äÅËÏÄÅÒ ÓÔÁÒÔÕ¤ × (480,270).
+# Стіл той самий, що в живій системі: значки й меню (vy_scene.BuildBootDesktop),
+# події йдуть у спільний обробник vy_core. Декодер стартує в (480,270).
 PX=480
 PY=270
-# äÏ×ÅÓÔÉ ×ËÁÚ¦×ÎÉË Õ ÔÏÞËÕ ËÁÄÒÕ ËÒÏËÁÍÉ, ÑË¦ ×Í¦ÝÕÀÔØÓÑ × ÐÁËÅÔ PS/2.
+# Довести вказівник у точку кадру кроками, які вміщуються в пакет PS/2.
 goto() {
   local tx=$1 ty=$2 dx dy
   while (( PX != tx || PY != ty )); do
@@ -252,7 +252,7 @@ button() {
 key() {
   printf 'sendkey %s\n' "$1" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key.txt"
 }
-# óË¦ÌØËÉ ÒÁÚ¦× ÒÑÄÏË ÕÖÅ Ú'Ñ×ÌÑ×ÓÑ Ê ÏÞ¦ËÕ×ÁÎÎÑ ÎÁÓÔÕÐÎÏÇÏ.
+# Скільки разів рядок уже з'являвся й очікування наступного.
 seen() { grep -Fc "$1" "$SERIAL" || true; }
 wait_more() {
   local marker=$1 before=$2 deadline=$((SECONDS + WSM_K1_INPUT_TIMEOUT))
@@ -267,22 +267,22 @@ wait_more() {
   done
 }
 
-# ðÏÄ×¦ÊÎÉÊ ËÌ¦Ë ÐÏ ÚÎÁÞËÕ ëÏÍÁÎÄÅÒÁ ×¦ÄËÒÉ×Á¤ ×¦ËÎÏ.
+# Подвійний клік по значку Командера відкриває вікно.
 goto 913 36
 button 1; button 0; button 1; button 0
 wait_marker "WSM-WM OPENED id=" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 read -r WID WX WY < <(sed -n 's/^WSM-WM OPENED id=\([0-9]*\) x=\([0-9]*\) y=\([0-9]*\).*/\1 \2 \3/p' "$SERIAL" | head -1)
 [[ -n "${WY:-}" ]] || { cat "$SERIAL" >&2; echo "cannot read the opened window position" >&2; exit 1; }
-# ðÅÒÅÔÑÇÕ×ÁÎÎÑ ÚÁ ÚÁÇÏÌÏ×ÏË ÎÁ (+30,+35).
+# Перетягування за заголовок на (+30,+35).
 goto $((WX + 100)) $((WY + 4))
 button 1
 goto $((WX + 130)) $((WY + 39))
 wait_marker "WSM-WM MOVED id=$WID x=$((WX + 30)) y=$((WY + 35))" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 button 0
-# óËÏÒÏÞÅÎÎÑ Ú ÒÅ¤ÓÔÒÕ ËÏÍÁÎÄ ÚÁËÒÉ×Á¤ ×¦ËÎÏ.
+# Скорочення з реєстру команд закриває вікно.
 key alt-f4
 wait_marker "WSM-WM CLOSED id=$WID" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-# Super+E ×¦ÄËÒÉ×Á¤ ëÏÍÁÎÄÅÒ. ðÅÒÅ×¦ÒÑ¤ÍÏ ÊÏÇÏ ×ÕÓÁ ÓÐÒÁ×ÖÎØÏÀ ÐÒÁ×ÏÀ ËÎÏÐËÏÀ PS/2.
+# Super+E відкриває Командер. Перевіряємо його вуса справжньою правою кнопкою PS/2.
 opened=$(seen "WSM-WM OPENED id=")
 key meta_l-e
 wait_more "WSM-WM OPENED id=" "$opened"
@@ -290,7 +290,7 @@ read -r STAR_WID STAR_WX STAR_WY < <(
   sed -n 's/^WSM-WM OPENED id=\([0-9]*\) x=\([0-9]*\) y=\([0-9]*\).*/\1 \2 \3/p' "$SERIAL" | tail -1
 )
 [[ -n "${STAR_WY:-}" ]] || { cat "$SERIAL" >&2; echo "cannot read Commander position for whisker test" >&2; exit 1; }
-# ðÅÒÛÉÊ ×ÕÓ ëÏÍÁÎÄÅÒÁ - "ëÏÐ¦À×ÁÔÉ", ÐÒÏÍ¦ÎØ ÎÁ Ð¦×Î¦ÞÎÉÊ ÓÈ¦Ä (Dir=1).
+# Перший вус Командера - "Копіювати", промінь на північний схід (Dir=1).
 goto $((STAR_WX + 140)) $((STAR_WY + 80))
 button 2
 wait_marker "WSM-WM WHISKER OPEN" "$WSM_K1_INPUT_TIMEOUT" || exit 1
@@ -299,21 +299,21 @@ opened=$(seen "WSM-WM OPENED id=")
 button 0
 wait_marker "WSM-WM WHISKER ACTION=PASS" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 wait_more "WSM-WM OPENED id=" "$opened"
-# "ëÏÐ¦À×ÁÔÉ" ÍÕÓÉÔØ ×¦ÄËÒÉÔÉ Ä¦ÁÌÏÇ Ð¦ÄÔ×ÅÒÄÖÅÎÎÑ; ÓËÁÓÏ×Õ¤ÍÏ ÊÏÇÏ ÂÅÚ ÚÍ¦Î ÆÁÊÌ¦×.
+# "Копіювати" мусить відкрити діалог підтвердження; скасовуємо його без змін файлів.
 closed=$(seen "WSM-WM CLOSED id=")
 key esc
 wait_more "WSM-WM CLOSED id=" "$closed"
 closed=$(seen "WSM-WM CLOSED id=")
 key alt-f4
 wait_more "WSM-WM CLOSED id=" "$closed"
-# íÅÎÀ ×¦ÄËÒÉ×Á¤ÔØÓÑ ËÌÁÃÁÎÎÑÍ ÐÏ ÚÁÇÏÌÏ×ËÕ; ÐÅÒÛÉÊ Esc ÚÇÏÒÔÁ¤ ÓÐÉÓÏË, ÄÒÕÇÉÊ ÚÎ¦ÍÁ¤ ×ÉÂ¦Ò.
+# Меню відкривається клацанням по заголовку; перший Esc згортає список, другий знімає вибір.
 goto 30 4
 button 1; button 0
 wait_marker "WSM-WM MENU sel=0" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 key esc
 key esc
 wait_marker "WSM-WM MENU closed" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-# äÌÑ ÚÎ¦ÍËÁ ÌÉÛÁ¤ÍÏ ×¦ÄËÒÉÔÉÍ ÍÅÎÀ "÷¦ËÎÏ".
+# Для знімка лишаємо відкритим меню "Вікно".
 goto 64 4
 button 1; button 0
 wait_marker "WSM-WM MENU sel=1" "$WSM_K1_INPUT_TIMEOUT" || exit 1
@@ -351,7 +351,7 @@ wait_more "$small_marker" "$small_before"
 wait_more "$default_marker" "$default_before"
 echo "K2_SCREEN_CANVAS_ROLLBACK=PASS"
 
-# Apply again and explicitly choose "ìÉÛÉÔÉ" instead of the default rollback.
+# Apply again and explicitly choose "Лишити" instead of the default rollback.
 opened_before=$(seen "WSM-WM OPENED id=")
 small_before=$(seen "$small_marker")
 default_before=$(seen "$default_marker")
