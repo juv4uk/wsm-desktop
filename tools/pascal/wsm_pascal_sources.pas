@@ -8,7 +8,7 @@
 
   Перев╕ря╓ться кожен в╕дстежуваний *.pas, *.pp, *.lpr поза third_party/:
     * рядок SPDX з LicenseRef-VOLNOSTI у перших десяти рядках;
-    * явна директива {$mode ...};
+    * явна директива {$mode ...};{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
     * ключове слово program/unit/library, що зб╕га╓ться з ╕менем файлу;
     * в╕дсутн╕сть блоку умовно╖ комп╕ляц╕╖ DEBUG, бо д╕агностичний рядок
 

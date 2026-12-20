@@ -3,7 +3,7 @@
   пр╕оритет значка теми та атомарну в╕дмову на некоректн╕й матриц╕. }
 program icons_override_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, vy_icons;

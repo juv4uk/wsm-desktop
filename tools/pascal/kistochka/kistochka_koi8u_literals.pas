@@ -13,7 +13,7 @@
   Друк: по одному рядку на файл ╕з ненульовим числом, пот╕м п╕дсумок
   `KOI8U_LITERALS files=N literals=M sequences=K`. Код виходу 0 завжди:
   це вим╕р, а не гейт. Гейт - `scripts/check-koi8u-literals.sh`. }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 program kistochka_koi8u_literals;
 
 uses

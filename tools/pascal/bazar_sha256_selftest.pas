@@ -4,7 +4,7 @@
   Якщо дайджест не зб╕га╓ться з опубл╕кованим - реал╕зац╕я зламана. }
 program bazar_sha256_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, Classes, bazar_sha256;

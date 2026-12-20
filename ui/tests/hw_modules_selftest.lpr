@@ -7,7 +7,7 @@
 }
 program hw_modules_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, vy_hw_modules;

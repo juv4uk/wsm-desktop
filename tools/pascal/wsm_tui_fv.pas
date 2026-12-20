@@ -17,7 +17,7 @@
 }
 program wsm_tui_fv;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 {$ifdef unix}{$define fv_unicode}{$endif}
 
 uses

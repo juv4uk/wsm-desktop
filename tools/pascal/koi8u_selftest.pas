@@ -7,7 +7,7 @@
   некоректному UTF-8 ╕ на символах поза KOI8-U. }
 program koi8u_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, koi8u;

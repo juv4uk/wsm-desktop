@@ -9,10 +9,10 @@
 #   koi8u-convert.sh --write  ФАЙЛ...   перекодову╓ на м╕сц╕
 #   koi8u-convert.sh --report ТЕКА...   ск╕льки файл╕в ╕ байт╕в зм╕ниться
 #
-# Директива кодування: за замовчуванням прибира╓ться, бо FPC 3.2.2 не зна╓
-# `codepage koi8u` (перев╕рено: Unknown codepage). Джерело тод╕ чита╓ться
-# як сир╕ байти, а це р╕вно те, що потр╕бно для KOI8-U. З --with-directive
-# директива ставиться, коли в FPC з'явиться в╕дпов╕дна кодова таблиця.
+# Для виробничого Pascal-коду передавайте --with-directive: в╕н ставить
+# умовну {$CODEPAGE KOI8-U}. Закр╕плений FPC 3.3.1 отриму╓ карту CP21866
+# (-Fm21866) ╕ визначення WSM_CODEPAGE_KOI8U через fpc-koi8u; FPC 3.2.2
+# пропуска╓ умовний блок. Режим без директиви - лише для старих тест╕в.
 set -eu
 
 mode=${1:-}
@@ -118,9 +118,9 @@ convert_one() {
     return 1
   fi
   if [ "$with_directive" = 1 ]; then
-    sed -i 's/{\$codepage [Uu][Tt][Ff]8}/{$codepage koi8u}/g' "$work"
+    sed -i 's/{\$codepage [Uu][Tt][Ff]8}/{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}/g; s/{\$codepage [Kk][Oo][Ii]8[Uu]}/{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}/g' "$work"
   else
-    sed -i 's/{\$codepage [Uu][Tt][Ff]8}//g; s/{\$codepage koi8u}//g' "$work"
+    sed -i 's/{\$codepage [Uu][Tt][Ff]8}//g; s/{\$IFDEF WSM_CODEPAGE_KOI8U}{\$CODEPAGE KOI8-U}{\$ENDIF}//g; s/{\$codepage koi8u}//g' "$work"
   fi
   case $mode in
     --write) mv "$work" "$file"; echo "OK: $file" ;;

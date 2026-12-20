@@ -20,7 +20,7 @@
 }
 program vyshnia_m0;
 
-{$mode objfpc}{$H+}{$X+}
+{$mode objfpc}{$H+}{$X+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 { Модул╕ поза текою програми. Редактор переда╓ цей шлях комп╕лятору для вс╕х
   модул╕в, тож Вишню можна з╕брати з ╖╖ ж редактора клав╕шею F9. }
 {$UNITPATH ../../tools/pascal}

@@ -52,8 +52,23 @@ real=\${FPC_KOI8U_REAL:-$prefix/bin/fpc}
 map=$prefix/21866.txt
 [ -f "\$map" ] || { echo "нема╓ карти \$map" >&2; exit 1; }
 [ -f 21866.txt ] || cp "\$map" 21866.txt
-exec "\$real" -Fm21866 "\$@"
+# Activate the per-file {$CODEPAGE KOI8-U} declarations.
+exec "\$real" -Fm21866 -dWSM_CODEPAGE_KOI8U "\$@"
 WRAP
 chmod +x "$prefix/bin/fpc-koi8u"
+# Verify that the source-local KOI8-U directive is active and lossless.
+probe_dir="$tmp/codepage-directive-probe"
+mkdir -p "$probe_dir"
+repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+
+probe_source="$repo/tools/pascal/koi8u_codepage_directive_selftest.lpr"
+probe_bin="$probe_dir/koi8u-codepage-directive-selftest"
+(
+  cd "$probe_dir"
+  "$prefix/bin/fpc-koi8u" -Mobjfpc -Sh -FU"$probe_dir" -FE"$probe_dir" \
+    -o"$probe_bin" "$probe_source"
+)
+"$probe_bin"
+
 
 echo "FPC-KOI8U-CODEPAGE-PASS: FPC $version; карта CP21866 (SHA-256 $expected) на м╕сц╕"

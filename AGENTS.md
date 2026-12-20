@@ -151,6 +151,22 @@ QEMU/runtime acceptance, жодна з цих команд не є дозвол�
 
 ## Кодування тексту
 
+
+Кожен власний файл Pascal (.pas, .pp, .lpr) мусить явно оголошувати кодування
+вихідного тексту до першого рядкового літерала:
+- KOI8-U та його ASCII-сумісна підмножина: {$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF};
+- файл, фізично збережений у UTF-8: {$CODEPAGE UTF8}.
+
+Закріплений FPC 3.3.1 запускається через fpc-koi8u: обгортка завантажує
+карту CP21866 і визначає WSM_CODEPAGE_KOI8U, тому директива KOI8-U активна.
+Глобальний -Fc не використовувати: сторінка належить конкретному файлу.
+FPC 3.2.2 лишається лише сумісним тестовим fallback і компілює з умовною
+директивою KOI8-U неактивною, бо його компілятор не знає CP21866.
+
+Фрагменти .inc успадковують сторінку файла, який їх підключає. Файли
+tools/pascal/kistochka/compat/ є незмінними вхідними зразками парсера,
+а не виробничими модулями; їхні байти не переписувати.
+
 Стандарт: [docs/encoding/ENCODING-STANDARD.md](docs/encoding/ENCODING-STANDARD.md), задача #2751.
 
 Рідне кодування українського тексту - **KOI8-U**. Порядок вибору: KOI8-U ->
@@ -196,3 +212,17 @@ ASCII-7 (сумісність) -> явно названий профіль ASCII
 
 Нормативний опис, повний scope та першоджерела: https://github.com/juv4uk/ecosystem/blob/master/docs/policy/UKRAINIAN-LATINIZATION-DSTU-9112-2021.md
 <!-- OWNER-DSTU-9112-SYSTEM-B-20261216:END -->
+
+
+## Git authorship and attribution
+
+Кожен новий коміт, створений власником проєкту або агентом, який працює від його імені, MUST use one identity for both author and committer:
+
+- Name: `AHAPXICT`
+- Email: the GitHub account's configured `@users.noreply.github.com` address.
+
+Before committing, configure `git config user.name AHAPXICT` and `git config user.email` to the account's GitHub noreply address. Remove conflicting `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`, and `GIT_COMMITTER_EMAIL` overrides. Install the tracked checks once with `git config core.hooksPath .githooks`.
+
+Do not add `Co-authored-by` trailers, AI/agent co-author attributions, generated-by footers, or agent-session URLs. AI tools are tools, not authors or co-authors of the owner's work. The tracked `.githooks/pre-commit`, `.githooks/commit-msg`, and `.githooks/pre-push` checks enforce the identity and attribution rules for new local commits and outgoing commits.
+
+Preserve truthful author and committer metadata for genuine upstream/third-party commits and GitHub-generated merge records already present in the project's history. Do not relabel another person's original work as `AHAPXICT`. Those historical records document provenance; they do not make those people co-authors of the owner's new work.

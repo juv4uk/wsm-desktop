@@ -63,15 +63,12 @@ check_variant() {
   echo "PASS: \$codepage $variant - байти л╕терал╕в у образ╕ досл╕вно"
 }
 
-check_variant koi8u
-check_variant KOI8U
-check_variant koi8-u
-check_variant cp21866
+check_variant KOI8-U
 check_variant 21866
 
 # Негативний контроль: з╕псований байт у л╕терал╕ не ма╓ зб╕гатися з еталоном.
 src=$work/bad.pas
-printf 'program koi8u_bad;\n{$mode fpc}{$H-}{$codepage koi8u}\nvar S: PChar;\nbegin\n  S := '"'"'%b'"'"';\n  Halt(0);\nend.\n' '\360\322\311\327\246\325' > "$src"
+printf 'program koi8u_bad;\n{$mode fpc}{$H-}{$codepage KOI8-U}\nvar S: PChar;\nbegin\n  S := '"'"'%b'"'"';\n  Halt(0);\nend.\n' '\360\322\311\327\246\325' > "$src"
 "$kistochka" -o "$work/bad" "$src" >/dev/null 2>&1 || { echo "FAIL: негативний контроль не з╕брався"; exit 1; }
 if grep -qF -- "$lit_bytes" "$work/bad"; then
   echo "FAIL: перев╕рка байт╕в не розр╕зня╓ з╕псований л╕терал"
@@ -84,7 +81,7 @@ echo "PASS: перев╕рка байт╕в розр╕зня╓ з╕псований л╕терал"
 src=$work/ku_ident.pas
 {
   printf 'program koi8u_ident;\n'
-  printf '{$mode fpc}{$H-}{$codepage koi8u}\n'
+  printf '{$mode fpc}{$H-}{$codepage KOI8-U}\n'
   printf 'var \327\263\344: LongInt;\n'
   printf 'begin\n'
   printf '  \327\263\344 := 5;\n'

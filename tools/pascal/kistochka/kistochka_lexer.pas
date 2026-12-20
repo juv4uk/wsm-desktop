@@ -212,7 +212,7 @@ end;
   Умовна комп╕ляц╕я обробля╓ться окремо нижче; include й нев╕дом╕
   директиви лишаються в╕дмовою. }
 { Директива кодування джерела. Рег╕стр ╕ написання не важлив╕, бо FPC
-  прийма╓ codepage utf8, UTF8 ╕ koi8u в будь-якому рег╕стр╕.
+  FPC accepts UTF8, KOI8-U and 21866; rejects KOI8U and CP21866.
   Проф╕ль НЕ перекодову╓ байти: в╕н лише ф╕ксу╓, в якому кодуванн╕
   джерело вже записано. Ц╕льовий проф╕ль Вишн╕ - стандартний KOI8-U
   (RFC 2319, IANA MIBenum 2088, CP21866); UTF8 лиша╓ться для файл╕в,
@@ -229,7 +229,7 @@ function IsCodepageDirective(const L: TLexer): Boolean;
 const
   { PChar, а не string: ╕ндексац╕я з нуля, як у решт╕ коду. }
   Prefix: PChar = '{$CODEPAGE';
-  Names: array[0..4] of PChar = ('KOI8U', 'KOI8-U', 'CP21866', '21866', 'UTF8');
+  Names: array[0..2] of PChar = ('KOI8-U', '21866', 'UTF8');
 var
   Text: array[0..47] of Char;
   Count, I, J: LongInt;
@@ -285,7 +285,7 @@ function IsSupportedDirective(const L: TLexer): Boolean;
 const
   Allowed: array[0..14] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
-     '{$codepage UTF8}', '{$codepage KOI8U}', '{$asmmode intel}',
+     '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}');
 var

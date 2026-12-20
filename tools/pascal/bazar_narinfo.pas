@@ -5,7 +5,7 @@
   Перев╕ряються NarHash (SHA-256 у Nix/Guix base32) та NarSize.
   Цей модуль не завантажу╓ metadata ╕ не автентиф╕ку╓ Signature.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 unit bazar_narinfo;
 
 interface

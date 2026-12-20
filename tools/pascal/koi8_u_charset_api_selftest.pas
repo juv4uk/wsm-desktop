@@ -3,7 +3,7 @@
   The KOI8-U table is registered by upstream cpkoi8_u; no local mapping exists. }
 program koi8_u_charset_api_selftest;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   charset,

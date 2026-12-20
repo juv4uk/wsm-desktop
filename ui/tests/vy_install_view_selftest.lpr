@@ -10,7 +10,7 @@
 
 program vy_install_view_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, vy_install, vy_install_view, vy_ctrl;

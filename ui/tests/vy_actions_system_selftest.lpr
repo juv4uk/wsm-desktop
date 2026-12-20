@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_actions_system_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 uses SysUtils, vy_actions, vy_actions_system, vy_wm, vy_app, vy_cells,
   vy_actions_power_menu;
 var Fails, Checks: LongInt; R: TActionRegistry; E: TActionError;

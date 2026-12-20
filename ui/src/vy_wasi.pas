@@ -14,7 +14,7 @@
 
   Без SysUtils ╕ винятк╕в, як ╕ vy_wasm.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 {$Q-}{$R-}
 unit vy_wasi;
 

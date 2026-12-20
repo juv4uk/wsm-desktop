@@ -4,7 +4,7 @@
   Малювання не перев╕ря╓ться - воно пише в кадр, а не поверта╓ значення. }
 program vy_text_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, vy_frame, vy_text;

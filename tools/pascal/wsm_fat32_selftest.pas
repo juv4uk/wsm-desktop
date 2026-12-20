@@ -2,7 +2,7 @@
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест FAT32 для ESP (#1653): запис дерева, читання назад з SHA-256, довг╕ ╕мена,
   в╕дтворюван╕сть, в╕дмови й кожне окреме пошкодження структури. }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 program wsm_fat32_selftest;
 

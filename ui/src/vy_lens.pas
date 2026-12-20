@@ -10,7 +10,7 @@
   Головне правило: л╕нза НЕ ЗМ╤НЮ╢ об'╓кт. Вона лише показу╓. Л╕нза,
   яка може зм╕нити, - це небезпечна кнопка п╕д виглядом скла.
 }
-{$mode objfpc}{$H-}
+{$mode objfpc}{$H-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 unit vy_lens;
 
 interface

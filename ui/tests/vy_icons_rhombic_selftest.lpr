@@ -3,7 +3,7 @@
 { Самотест ромб╕чних ╕конок: малюнок ╕ маска силуету. }
 program vy_icons_rhombic_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, vy_icons_rhombic;

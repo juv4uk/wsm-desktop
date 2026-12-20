@@ -2,7 +2,7 @@
 { Системн╕ гл╕фи WSM: 32x32, 1 б╕т, прозорий фон. }
 unit vy_devicons;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 interface
 

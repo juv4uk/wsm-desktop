@@ -37,7 +37,7 @@
 
   Модуль без SysUtils, Classes ╕ купи. Доступ до зал╕за через явн╕ callback-и.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 unit wsm_nvme;
 

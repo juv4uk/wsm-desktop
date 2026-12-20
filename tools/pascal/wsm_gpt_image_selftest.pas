@@ -3,7 +3,7 @@
 { Самотест запису й перев╕рки GPT у файл-образ╕ (#1653): вектори CRC32 ╕ GUID,
   в╕дтворюван╕сть, в╕дмови для пристро╖в ╕ некоректних запис╕в, кожне окреме
   пошкодження структури ма╓ бути виявлене. }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 program wsm_gpt_image_selftest;
 

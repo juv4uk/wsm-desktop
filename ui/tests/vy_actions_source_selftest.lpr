@@ -2,7 +2,7 @@
 { Самотест походження д╕й: програми, ядро, драйвери та служби користуються одним ре╓стром. }
 program vy_actions_source_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 
 uses

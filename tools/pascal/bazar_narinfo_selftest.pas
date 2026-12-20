@@ -4,7 +4,7 @@
   Два опубл╕кован╕ вектори - порожн╕й рядок ╕ "abc" - плюс ╕нвар╕анти. }
 program bazar_narinfo_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, bazar_narinfo;
