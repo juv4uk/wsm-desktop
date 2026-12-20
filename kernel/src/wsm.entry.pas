@@ -144,6 +144,7 @@ begin
     Stop;
   end;
 
+  WsmDesktopInputReady;
   WsmKernelIrqInit;
   Say('WSM-K1 EXCEPTIONS=READY'#10);
   if WsmKernelIrqTimerSelfTest = 0 then
