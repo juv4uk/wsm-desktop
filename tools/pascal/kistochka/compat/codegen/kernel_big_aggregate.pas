@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Агрегат, б╕льший за 1 МБ. Межа MaxAggregate була 1048576, а арена
-  AST К╕сточки - 1 572 864 байт (32768 вузл╕в по 48), тож
-  kistochka_ast.pas не генерувався. Тепер межа 4 МБ. }
+{ п░пЁя─п╣пЁп╟я┌, п╠я√п╩я▄я┬п╦п╧ п╥п╟ 1 п°п▒. п°п╣п╤п╟ MaxAggregate п╠я┐п╩п╟ 1048576, п╟ п╟я─п╣п╫п╟
+  AST п я√я│я┌п╬я┤п╨п╦ - 1 572 864 п╠п╟п╧я┌ (32768 п╡я┐п╥п╩я√п╡ п©п╬ 48), я┌п╬п╤
+  kistochka_ast.pas п╫п╣ пЁп╣п╫п╣я─я┐п╡п╟п╡я│я▐. п╒п╣п©п╣я─ п╪п╣п╤п╟ 4 п°п▒. }
 {$mode objfpc}{$H-}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_big_aggregate;

@@ -1,25 +1,25 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: ядро шука╓ VirtIO-блочний пристр╕й на PCI, п╕дн╕ма╓ його й чита╓ сектор 0.
+  K6: я▐п╢я─п╬ я┬я┐п╨п╟я■ VirtIO-п╠п╩п╬я┤п╫п╦п╧ п©я─п╦я│я┌я─я√п╧ п╫п╟ PCI, п©я√п╢п╫я√п╪п╟я■ п╧п╬пЁп╬ п╧ я┤п╦я┌п╟я■ я│п╣п╨я┌п╬я─ 0.
 
-  Це склейка модул╕в kernel/wsm_*.pas ╕з живим зал╕зом: PCI через CF8/CFC, власне в╕кно
-  MMIO для BAR, доведена DMA-стор╕нка. Вона н╕чого не вигаду╓: адреси BAR беруться з
-  конф╕гурац╕йного простору пристрою, в╕дображення буду╓ться лише поза ОЗП за картою
-  пам'ят╕ завантажувача, а кожна в╕дмова друку╓ться окремим маркером ╕ НЕ зупиня╓ ядро.
-  Якщо пристрою нема (так ╓ на H170), друку╓ться `status=absent`, а в таблицях стор╕нок
-  не зм╕ню╓ться н╕чого.
+  п╕п╣ я│п╨п╩п╣п╧п╨п╟ п╪п╬п╢я┐п╩я√п╡ kernel/wsm_*.pas я√п╥ п╤п╦п╡п╦п╪ п╥п╟п╩я√п╥п╬п╪: PCI я┤п╣я─п╣п╥ CF8/CFC, п╡п╩п╟я│п╫п╣ п╡я√п╨п╫п╬
+  MMIO п╢п╩я▐ BAR, п╢п╬п╡п╣п╢п╣п╫п╟ DMA-я│я┌п╬я─я√п╫п╨п╟. п▓п╬п╫п╟ п╫я√я┤п╬пЁп╬ п╫п╣ п╡п╦пЁп╟п╢я┐я■: п╟п╢я─п╣я│п╦ BAR п╠п╣я─я┐я┌я▄я│я▐ п╥
+  п╨п╬п╫я└я√пЁя┐я─п╟я├я√п╧п╫п╬пЁп╬ п©я─п╬я│я┌п╬я─я┐ п©я─п╦я│я┌я─п╬я▌, п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ п╠я┐п╢я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ п©п╬п╥п╟ п·п≈п÷ п╥п╟ п╨п╟я─я┌п╬я▌
+  п©п╟п╪'я▐я┌я√ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤п╟, п╟ п╨п╬п╤п╫п╟ п╡я√п╢п╪п╬п╡п╟ п╢я─я┐п╨я┐я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╦п╪ п╪п╟я─п╨п╣я─п╬п╪ я√ п²п∙ п╥я┐п©п╦п╫я▐я■ я▐п╢я─п╬.
+  п╞п╨я┴п╬ п©я─п╦я│я┌я─п╬я▌ п╫п╣п╪п╟ (я┌п╟п╨ я■ п╫п╟ H170), п╢я─я┐п╨я┐я■я┌я▄я│я▐ `status=absent`, п╟ п╡ я┌п╟п╠п╩п╦я├я▐я┘ я│я┌п╬я─я√п╫п╬п╨
+  п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐ п╫я√я┤п╬пЁп╬.
 
-  Читання завжди безпечне. Запис у сектор 0 робиться лише якщо сектор 0 уже м╕стить
-  кадр WSMB з корисним вм╕стом, що почина╓ться з `WSM-K6 SCRATCH`: так ядро н╕коли не
-  перезапише чужий диск.
+  п╖п╦я┌п╟п╫п╫я▐ п╥п╟п╡п╤п╢п╦ п╠п╣п╥п©п╣я┤п╫п╣. п≈п╟п©п╦я│ я┐ я│п╣п╨я┌п╬я─ 0 я─п╬п╠п╦я┌я▄я│я▐ п╩п╦я┬п╣ я▐п╨я┴п╬ я│п╣п╨я┌п╬я─ 0 я┐п╤п╣ п╪я√я│я┌п╦я┌я▄
+  п╨п╟п╢я─ WSMB п╥ п╨п╬я─п╦я│п╫п╦п╪ п╡п╪я√я│я┌п╬п╪, я┴п╬ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╥ `WSM-K6 SCRATCH`: я┌п╟п╨ я▐п╢я─п╬ п╫я√п╨п╬п╩п╦ п╫п╣
+  п©п╣я─п╣п╥п╟п©п╦я┬п╣ я┤я┐п╤п╦п╧ п╢п╦я│п╨.
 
-  Маркери для приймальн╕ (сер╕ал COM1), у порядку появи:
+  п°п╟я─п╨п╣я─п╦ п╢п╩я▐ п©я─п╦п╧п╪п╟п╩я▄п╫я√ (я│п╣я─я√п╟п╩ COM1), я┐ п©п╬я─я▐п╢п╨я┐ п©п╬я▐п╡п╦:
     WSM-K6 VIRTIO-BLK found pci=BB:DD.F
     WSM-K6 VIRTIO-BLK mmio pml4=N common=0x... notify=0x... mult=N
     WSM-K6 VIRTIO-BLK INIT=PASS features=0x...
     WSM-K6 VIRTIO-BLK READ=PASS
     WSM-K6 VIRTIO-BLK FRAME=PASS len=N text=...
-    WSM-K6 VIRTIO-BLK WRITE=PASS READBACK=PASS      (лише на scratch-диску)
+    WSM-K6 VIRTIO-BLK WRITE=PASS READBACK=PASS      (п╩п╦я┬п╣ п╫п╟ scratch-п╢п╦я│п╨я┐)
 }
 unit wsm.kernel_virtio;
 
@@ -47,12 +47,12 @@ uses
   wsm.kernel_hw;
 
 const
-  PollBudget = 200000000;      { спроб читання used ring; ~сотн╕ мс у г╕ршому раз╕ }
+  PollBudget = 200000000;      { я│п©я─п╬п╠ я┤п╦я┌п╟п╫п╫я▐ used ring; ~я│п╬я┌п╫я√ п╪я│ я┐ пЁя√я─я┬п╬п╪я┐ я─п╟п╥я√ }
   ScratchTag = 'WSM-K6 SCRATCH';
   ScratchWritten = 'WSM-K6 SCRATCH WRITTEN';
 
 var
-  { Арена DMA: стор╕нка для к╕лець ╕ буфер╕в VirtIO, плюс запас на вир╕внювання. }
+  { п░я─п╣п╫п╟ DMA: я│я┌п╬я─я√п╫п╨п╟ п╢п╩я▐ п╨я√п╩п╣я├я▄ я√ п╠я┐я└п╣я─я√п╡ VirtIO, п©п╩я▌я│ п╥п╟п©п╟я│ п╫п╟ п╡п╦я─я√п╡п╫я▌п╡п╟п╫п╫я▐. }
   Arena: array[0..2 * 4096 - 1] of Byte;
   Transport: TVirtioPciTransport;
   Drv: TVirtioBlkPci;
@@ -106,7 +106,7 @@ begin
   Result := True;
 end;
 
-{ В╕кно ~Диски~ чита╓ лише сектор 0: так задумано драйвером K5. }
+{ п▓я√п╨п╫п╬ ~п■п╦я│п╨п╦~ я┤п╦я┌п╟я■ п╩п╦я┬п╣ я│п╣п╨я┌п╬я─ 0: я┌п╟п╨ п╥п╟п╢я┐п╪п╟п╫п╬ п╢я─п╟п╧п╡п╣я─п╬п╪ K5. }
 function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
 var
   E: TVirtioBlkError;
@@ -134,7 +134,7 @@ begin
   WsmBlockInfo.ReadOk := True;
   Say('WSM-K6 VIRTIO-BLK READ=PASS'#10);
   WsmDiskAdd('VirtIO ' + WsmHwBdfName(WsmBlockInfo.Bus, WsmBlockInfo.Dev, WsmBlockInfo.Func) +
-    ', лише сектор 0', 1, @DiskRead, 0);
+    ', п╩п╦я┬п╣ я│п╣п╨я┌п╬я─ 0', 1, @DiskRead, 0);
 
   WsmVirtioBlkAsBlockDevice(Dev, Blk);
   if not WsmBlockRead(Blk, 0, Payload, Len, BErr) then
@@ -152,7 +152,7 @@ begin
   SayText(Payload, Len);
   Say(#10);
 
-  { Запис лише на явно позначений scratch-диск. }
+  { п≈п╟п©п╦я│ п╩п╦я┬п╣ п╫п╟ я▐п╡п╫п╬ п©п╬п╥п╫п╟я┤п╣п╫п╦п╧ scratch-п╢п╦я│п╨. }
   if not StartsWith(Payload, Len, ScratchTag) then
   begin
     Say('WSM-K6 VIRTIO-BLK WRITE=SKIP reason=not-scratch'#10);
@@ -233,7 +233,7 @@ begin
   SayDec(Transport.NotifyMultiplier);
   Say(#10);
 
-  { Одна стор╕нка DMA, доведена обходом таблиць ╕з CR3. }
+  { п·п╢п╫п╟ я│я┌п╬я─я√п╫п╨п╟ DMA, п╢п╬п╡п╣п╢п╣п╫п╟ п╬п╠я┘п╬п╢п╬п╪ я┌п╟п╠п╩п╦я├я▄ я√п╥ CR3. }
   ArenaPage := WsmHwAlignedPage(@Arena[0]);
   if not WsmDmaX86ProveSinglePage(Hw.DmaMap, ArenaPage, DmaProof, DErr) then
   begin

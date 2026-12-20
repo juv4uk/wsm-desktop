@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
-{ Той самий `Mark`, що й у kmod_scope_a, але ╕нше значення. Програма, яка
-  вжива╓ обидва модул╕, бере ╕м'я з останнього в uses - як FPC. }
+{ п╒п╬п╧ я│п╟п╪п╦п╧ `Mark`, я┴п╬ п╧ я┐ kmod_scope_a, п╟п╩п╣ я√п╫я┬п╣ п╥п╫п╟я┤п╣п╫п╫я▐. п÷я─п╬пЁя─п╟п╪п╟, я▐п╨п╟
+  п╡п╤п╦п╡п╟я■ п╬п╠п╦п╢п╡п╟ п╪п╬п╢я┐п╩я√, п╠п╣я─п╣ я√п╪'я▐ п╥ п╬я│я┌п╟п╫п╫я▄п╬пЁп╬ п╡ uses - я▐п╨ FPC. }
 unit kmod_scope_b;
 
 interface

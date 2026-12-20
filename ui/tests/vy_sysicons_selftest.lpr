@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест системних знак╕в 32x32: меж╕, ун╕кальн╕сть, прозор╕сть, ╕нверс╕я та масштаб. }
+{ п║п╟п╪п╬я┌п╣я│я┌ я│п╦я│я┌п╣п╪п╫п╦я┘ п╥п╫п╟п╨я√п╡ 32x32: п╪п╣п╤я√, я┐п╫я√п╨п╟п╩я▄п╫я√я│я┌я▄, п©я─п╬п╥п╬я─я√я│я┌я▄, я√п╫п╡п╣я─я│я√я▐ я┌п╟ п╪п╟я│я┬я┌п╟п╠. }
 program vy_sysicons_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
@@ -71,7 +71,7 @@ var
   PX, PY: LongInt;
   Wanted: Boolean;
 begin
-  { Прозор╕ п╕ксел╕ мусять збер╕гати шах╕вницю п╕д знаком. }
+  { п÷я─п╬п╥п╬я─я√ п©я√п╨я│п╣п╩я√ п╪я┐я│я▐я┌я▄ п╥п╠п╣я─я√пЁп╟я┌п╦ я┬п╟я┘я√п╡п╫п╦я├я▌ п©я√п╢ п╥п╫п╟п╨п╬п╪. }
   FrameInit(F, SystemIconSize, SystemIconSize);
   for PY := 0 to SystemIconSize - 1 do
     for PX := 0 to SystemIconSize - 1 do
@@ -83,7 +83,7 @@ begin
     begin
       Wanted := FrameGet(Glyph, PX, PY) or (((PX + PY) mod 2) = 0);
       Check(FrameGet(F, PX, PY) = Wanted,
-        'прозор╕сть збережена: ' + SystemIconName(Icon));
+        'п©я─п╬п╥п╬я─я√я│я┌я▄ п╥п╠п╣я─п╣п╤п╣п╫п╟: ' + SystemIconName(Icon));
     end;
 end;
 
@@ -91,7 +91,7 @@ procedure CheckInverseDrawing(Icon: TSystemIcon; const Glyph: TFrame);
 var
   PX, PY: LongInt;
 begin
-  { На чорному тл╕ ╕нверс╕я ма╓ зм╕нити лише п╕ксел╕ штриха. }
+  { п²п╟ я┤п╬я─п╫п╬п╪я┐ я┌п╩я√ я√п╫п╡п╣я─я│я√я▐ п╪п╟я■ п╥п╪я√п╫п╦я┌п╦ п╩п╦я┬п╣ п©я√п╨я│п╣п╩я√ я┬я┌я─п╦я┘п╟. }
   FrameInit(Inverse, SystemIconSize, SystemIconSize);
   for PY := 0 to SystemIconSize - 1 do
     for PX := 0 to SystemIconSize - 1 do
@@ -101,14 +101,14 @@ begin
   for PY := 0 to SystemIconSize - 1 do
     for PX := 0 to SystemIconSize - 1 do
       Check(FrameGet(Inverse, PX, PY) = (not FrameGet(Glyph, PX, PY)),
-        'точна ╕нверс╕я: ' + SystemIconName(Icon));
+        'я┌п╬я┤п╫п╟ я√п╫п╡п╣я─я│я√я▐: ' + SystemIconName(Icon));
 end;
 
 procedure CheckScaledDrawing(Icon: TSystemIcon; const Glyph: TFrame);
 var
   PX, PY, SX, SY: LongInt;
 begin
-  { Кожен лог╕чний п╕ксель мусить стати точним блоком 2x2. }
+  { п п╬п╤п╣п╫ п╩п╬пЁя√я┤п╫п╦п╧ п©я√п╨я│п╣п╩я▄ п╪я┐я│п╦я┌я▄ я│я┌п╟я┌п╦ я┌п╬я┤п╫п╦п╪ п╠п╩п╬п╨п╬п╪ 2x2. }
   FrameInitScaled(Scaled, SystemIconSize, SystemIconSize, 2);
   DrawSystemIcon(Scaled, 0, 0, Icon, False);
   for PY := 0 to SystemIconSize - 1 do
@@ -117,28 +117,28 @@ begin
         for SX := 0 to 1 do
           Check(FrameGetPhys(Scaled, PX * 2 + SX, PY * 2 + SY) =
             FrameGet(Glyph, PX, PY),
-            'точний масштаб 2x: ' + SystemIconName(Icon));
+            'я┌п╬я┤п╫п╦п╧ п╪п╟я│я┬я┌п╟п╠ 2x: ' + SystemIconName(Icon));
 end;
 
 procedure CheckIconBounds(Icon: TSystemIcon);
 var
   PX: LongInt;
 begin
-  { Один п╕ксель запасу з кожного боку: жоден штрих не виходить за 32x32. }
+  { п·п╢п╦п╫ п©я√п╨я│п╣п╩я▄ п╥п╟п©п╟я│я┐ п╥ п╨п╬п╤п╫п╬пЁп╬ п╠п╬п╨я┐: п╤п╬п╢п╣п╫ я┬я┌я─п╦я┘ п╫п╣ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ 32x32. }
   FrameInit(Bounds, SystemIconSize + 2, SystemIconSize + 2);
   DrawSystemIcon(Bounds, 1, 1, Icon, False);
   for PX := 0 to SystemIconSize + 1 do
   begin
-    Check(not FrameGet(Bounds, PX, 0), 'верхня межа 32x32: ' + SystemIconName(Icon));
-    Check(not FrameGet(Bounds, PX, SystemIconSize + 1), 'нижня межа 32x32: ' + SystemIconName(Icon));
-    Check(not FrameGet(Bounds, 0, PX), 'л╕ва межа 32x32: ' + SystemIconName(Icon));
-    Check(not FrameGet(Bounds, SystemIconSize + 1, PX), 'права межа 32x32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, PX, 0), 'п╡п╣я─я┘п╫я▐ п╪п╣п╤п╟ 32x32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, PX, SystemIconSize + 1), 'п╫п╦п╤п╫я▐ п╪п╣п╤п╟ 32x32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, 0, PX), 'п╩я√п╡п╟ п╪п╣п╤п╟ 32x32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, SystemIconSize + 1, PX), 'п©я─п╟п╡п╟ п╪п╣п╤п╟ 32x32: ' + SystemIconName(Icon));
   end;
 end;
 
 
 
-{ Малювання поважа╓ TRegion: поза областю пошкодження кадр не зм╕ню╓ться. }
+{ п°п╟п╩я▌п╡п╟п╫п╫я▐ п©п╬п╡п╟п╤п╟я■ TRegion: п©п╬п╥п╟ п╬п╠п╩п╟я│я┌я▌ п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п╨п╟п╢я─ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐. }
 procedure CheckRegionClipping(Icon: TSystemIcon);
 var
   Full, Partial, FullInverse, PartialInverse: TFrame;
@@ -159,7 +159,7 @@ begin
       FrameSet(PartialInverse, PX, PY, True);
     end;
 
-  { Дв╕ окрем╕ д╕лянки ╕м╕тують неперервну й остр╕вну шкоду кадру. }
+  { п■п╡я√ п╬п╨я─п╣п╪я√ п╢я√п╩я▐п╫п╨п╦ я√п╪я√я┌я┐я▌я┌я▄ п╫п╣п©п╣я─п╣я─п╡п╫я┐ п╧ п╬я│я┌я─я√п╡п╫я┐ я┬п╨п╬п╢я┐ п╨п╟п╢я─я┐. }
   SetLength(Partial.Clip, 2);
   Partial.Clip[0] := MakeRect(2, 3, 14, 29);
   Partial.Clip[1] := MakeRect(20, 5, 30, 24);
@@ -182,28 +182,28 @@ begin
         Expected := FrameGet(Full, PX, PY);
         Actual := FrameGet(Partial, PX, PY);
         Check(Actual = Expected,
-          'св╕тлий знак поважа╓ TRegion: ' + SystemIconName(Icon));
+          'я│п╡я√я┌п╩п╦п╧ п╥п╫п╟п╨ п©п╬п╡п╟п╤п╟я■ TRegion: ' + SystemIconName(Icon));
 
         Expected := FrameGet(FullInverse, PX, PY);
         Actual := FrameGet(PartialInverse, PX, PY);
         Check(Actual = Expected,
-          '╕нверсний знак поважа╓ TRegion: ' + SystemIconName(Icon));
+          'я√п╫п╡п╣я─я│п╫п╦п╧ п╥п╫п╟п╨ п©п╬п╡п╟п╤п╟я■ TRegion: ' + SystemIconName(Icon));
       end
       else
       begin
         Expected := ((PX + PY) mod 2) = 0;
         Actual := FrameGet(Partial, PX, PY);
         Check(Actual = Expected,
-          'св╕тлий знак не малю╓ поза TRegion: ' + SystemIconName(Icon));
+          'я│п╡я√я┌п╩п╦п╧ п╥п╫п╟п╨ п╫п╣ п╪п╟п╩я▌я■ п©п╬п╥п╟ TRegion: ' + SystemIconName(Icon));
 
         Actual := FrameGet(PartialInverse, PX, PY);
         Check(Actual,
-          '╕нверсний знак не малю╓ поза TRegion: ' + SystemIconName(Icon));
+          'я√п╫п╡п╣я─я│п╫п╦п╧ п╥п╫п╟п╨ п╫п╣ п╪п╟п╩я▌я■ п©п╬п╥п╟ TRegion: ' + SystemIconName(Icon));
       end;
     end;
 end;
 
-{ Перев╕ря╓мо точне обр╕зання з ус╕х чотирьох стор╕н ╕ чотирьох кут╕в. }
+{ п÷п╣я─п╣п╡я√я─я▐я■п╪п╬ я┌п╬я┤п╫п╣ п╬п╠я─я√п╥п╟п╫п╫я▐ п╥ я┐я│я√я┘ я┤п╬я┌п╦я─я▄п╬я┘ я│я┌п╬я─я√п╫ я√ я┤п╬я┌п╦я─я▄п╬я┘ п╨я┐я┌я√п╡. }
 procedure CheckClippedDrawing(Icon: TSystemIcon; OffsetX, OffsetY: LongInt);
 const
   Margin = 16;
@@ -214,7 +214,7 @@ begin
   FrameInit(Clipped, SystemIconSize, SystemIconSize);
   DrawSystemIcon(Clipped, OffsetX, OffsetY, Icon, False);
 
-  { Велике полотно збер╕га╓ повний знак; мале мусить бути його точним в╕кном. }
+  { п▓п╣п╩п╦п╨п╣ п©п╬п╩п╬я┌п╫п╬ п╥п╠п╣я─я√пЁп╟я■ п©п╬п╡п╫п╦п╧ п╥п╫п╟п╨; п╪п╟п╩п╣ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п╧п╬пЁп╬ я┌п╬я┤п╫п╦п╪ п╡я√п╨п╫п╬п╪. }
   FrameInit(Reference, SystemIconSize + Margin * 2,
     SystemIconSize + Margin * 2);
   DrawSystemIcon(Reference, Margin + OffsetX, Margin + OffsetY, Icon, False);
@@ -223,7 +223,7 @@ begin
     for PX := 0 to SystemIconSize - 1 do
       Check(FrameGet(Clipped, PX, PY) =
         FrameGet(Reference, PX + Margin, PY + Margin),
-        'точне обр╕зання ' + SystemIconName(Icon) + ' (' +
+        'я┌п╬я┤п╫п╣ п╬п╠я─я√п╥п╟п╫п╫я▐ ' + SystemIconName(Icon) + ' (' +
         IntToStr(OffsetX) + ',' + IntToStr(OffsetY) + ')');
 end;
 
@@ -241,7 +241,7 @@ begin
 end;
 
 
-{ П╕дпису╓мо реальне полотно шрифтом Вишнева; гл╕фи лишаються 32x32. }
+{ п÷я√п╢п©п╦я│я┐я■п╪п╬ я─п╣п╟п╩я▄п╫п╣ п©п╬п╩п╬я┌п╫п╬ я┬я─п╦я└я┌п╬п╪ п▓п╦я┬п╫п╣п╡п╟; пЁп╩я√я└п╦ п╩п╦я┬п╟я▌я┌я▄я│я▐ 32x32. }
 procedure DrawCenteredText(var Sheet: TFrame; CenterX, Y: LongInt; const S: string);
 begin
   DrawText(Sheet, CenterX - TextWidth(S) div 2, Y, S, True);
@@ -251,9 +251,9 @@ function PreviewCaptionWidth(Icon: TSystemIcon): LongInt;
 begin
   if Icon = siNextWindow then
   begin
-    Result := TextWidth('Наступне');
-    if TextWidth('в╕кно') > Result then
-      Result := TextWidth('в╕кно');
+    Result := TextWidth('п²п╟я│я┌я┐п©п╫п╣');
+    if TextWidth('п╡я√п╨п╫п╬') > Result then
+      Result := TextWidth('п╡я√п╨п╫п╬');
   end
   else
     Result := TextWidth(SystemIconName(Icon));
@@ -266,16 +266,16 @@ begin
   FrameInit(CaptionFrame, 80, 18);
   if Icon = siNextWindow then
   begin
-    DrawCenteredText(CaptionFrame, 40, 0, 'Наступне');
-    DrawCenteredText(CaptionFrame, 40, 9, 'в╕кно');
+    DrawCenteredText(CaptionFrame, 40, 0, 'п²п╟я│я┌я┐п©п╫п╣');
+    DrawCenteredText(CaptionFrame, 40, 9, 'п╡я√п╨п╫п╬');
   end
   else
     DrawCenteredText(CaptionFrame, 40, 4, SystemIconName(Icon));
   Check(BlackPixels(CaptionFrame) > 0,
-    'укра╖нський п╕дпис справд╕ малю╓ться: ' + SystemIconName(Icon));
+    'я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╧ п©я√п╢п©п╦я│ я│п©я─п╟п╡п╢я√ п╪п╟п╩я▌я■я┌я▄я│я▐: ' + SystemIconName(Icon));
 end;
 
-{ Запису╓ реальне полотно вс╕х знак╕в у PBM P1; дв╕ колонки дають м╕сце укра╖нським назвам. }
+{ п≈п╟п©п╦я│я┐я■ я─п╣п╟п╩я▄п╫п╣ п©п╬п╩п╬я┌п╫п╬ п╡я│я√я┘ п╥п╫п╟п╨я√п╡ я┐ PBM P1; п╢п╡я√ п╨п╬п╩п╬п╫п╨п╦ п╢п╟я▌я┌я▄ п╪я√я│я├п╣ я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╪ п╫п╟п╥п╡п╟п╪. }
 procedure WritePreview(const Path: string);
 const
   PreviewColumns = 2;
@@ -295,7 +295,7 @@ var
   Caption: string;
 begin
   FrameInit(Sheet, PreviewWidth, PreviewHeight);
-  DrawText(Sheet, MarginX, 2, 'Системн╕ д╕╖ 32x32', True);
+  DrawText(Sheet, MarginX, 2, 'п║п╦я│я┌п╣п╪п╫я√ п╢я√я≈ 32x32', True);
   HLine(Sheet, MarginX, PreviewWidth - MarginX, 13, True);
 
   for K := 0 to SystemIconCount - 1 do
@@ -310,8 +310,8 @@ begin
     Caption := SystemIconName(Icon);
     if Icon = siNextWindow then
     begin
-      DrawCenteredText(Sheet, CenterX, CellY + 34, 'Наступне');
-      DrawCenteredText(Sheet, CenterX, CellY + 42, 'в╕кно');
+      DrawCenteredText(Sheet, CenterX, CellY + 34, 'п²п╟я│я┌я┐п©п╫п╣');
+      DrawCenteredText(Sheet, CenterX, CellY + 42, 'п╡я√п╨п╫п╬');
     end
     else
       DrawCenteredText(Sheet, CenterX, CellY + 36, Caption);
@@ -341,11 +341,11 @@ begin
   finally
     CloseFile(PBM);
   end;
-  WriteLn('Збережено контактний аркуш 32x32 з укра╖нськими п╕дписами: ', Path);
+  WriteLn('п≈п╠п╣я─п╣п╤п╣п╫п╬ п╨п╬п╫я┌п╟п╨я┌п╫п╦п╧ п╟я─п╨я┐я┬ 32x32 п╥ я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╪п╦ п©я√п╢п©п╦я│п╟п╪п╦: ', Path);
 end;
 
 
-{ Нев╕дом╕ ╕ндекси - безпечна порожня операц╕я: кадр не зм╕ню╓ться. }
+{ п²п╣п╡я√п╢п╬п╪я√ я√п╫п╢п╣п╨я│п╦ - п╠п╣п╥п©п╣я┤п╫п╟ п©п╬я─п╬п╤п╫я▐ п╬п©п╣я─п╟я├я√я▐: п╨п╟п╢я─ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐. }
 procedure CheckInvalidIcon(Index: LongInt);
 var
   PX, PY: LongInt;
@@ -353,9 +353,9 @@ var
 begin
   InvalidIcon := TSystemIcon(Index);
   Check(SystemIconName(InvalidIcon) = '',
-    'нев╕домий ╕ндекс не ма╓ назви: ' + IntToStr(Index));
+    'п╫п╣п╡я√п╢п╬п╪п╦п╧ я√п╫п╢п╣п╨я│ п╫п╣ п╪п╟я■ п╫п╟п╥п╡п╦: ' + IntToStr(Index));
   Check(SystemIconInkCount(InvalidIcon) = 0,
-    'нев╕домий ╕ндекс не ма╓ чорнильних п╕ксел╕в: ' + IntToStr(Index));
+    'п╫п╣п╡я√п╢п╬п╪п╦п╧ я√п╫п╢п╣п╨я│ п╫п╣ п╪п╟я■ я┤п╬я─п╫п╦п╩я▄п╫п╦я┘ п©я√п╨я│п╣п╩я√п╡: ' + IntToStr(Index));
 
   FrameInit(Plain, SystemIconSize, SystemIconSize);
   for PY := 0 to SystemIconSize - 1 do
@@ -364,7 +364,7 @@ begin
   BeforeInvalidDraw := Signature(Plain);
   DrawSystemIcon(Plain, 0, 0, InvalidIcon, False);
   Check(Signature(Plain) = BeforeInvalidDraw,
-    'нев╕домий ╕ндекс не зм╕ню╓ кадр: ' + IntToStr(Index));
+    'п╫п╣п╡я√п╢п╬п╪п╦п╧ я√п╫п╢п╣п╨я│ п╫п╣ п╥п╪я√п╫я▌я■ п╨п╟п╢я─: ' + IntToStr(Index));
 end;
 
 begin
@@ -376,40 +376,40 @@ begin
   if (ParamCount <> 0) and
      not ((ParamCount = 1) and (ParamStr(1) = '--selftest')) then
   begin
-    WriteLn('Використання: sysicons-selftest [--selftest | --preview PATH]');
+    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: sysicons-selftest [--selftest | --preview PATH]');
     Halt(2);
   end;
 
   Failures := 0;
-  Check(SystemIconCount = Ord(High(TSystemIcon)) + 1, 'к╕льк╕сть в╕дпов╕да╓ перел╕ку');
-  Check(HasAllGlyphs('Св╕тле'), 'шрифт ма╓ вс╕ символи м╕тки св╕тлого режиму');
-  Check(HasAllGlyphs('Темне'), 'шрифт ма╓ вс╕ символи м╕тки темного режиму');
-  Check(TextWidth('Св╕тле') <= 56, 'м╕тка св╕тлого режиму вм╕щу╓ться у свою колонку');
-  Check(TextWidth('Темне') <= 56, 'м╕тка темного режиму вм╕щу╓ться у свою колонку');
+  Check(SystemIconCount = Ord(High(TSystemIcon)) + 1, 'п╨я√п╩я▄п╨я√я│я┌я▄ п╡я√п╢п©п╬п╡я√п╢п╟я■ п©п╣я─п╣п╩я√п╨я┐');
+  Check(HasAllGlyphs('п║п╡я√я┌п╩п╣'), 'я┬я─п╦я└я┌ п╪п╟я■ п╡я│я√ я│п╦п╪п╡п╬п╩п╦ п╪я√я┌п╨п╦ я│п╡я√я┌п╩п╬пЁп╬ я─п╣п╤п╦п╪я┐');
+  Check(HasAllGlyphs('п╒п╣п╪п╫п╣'), 'я┬я─п╦я└я┌ п╪п╟я■ п╡я│я√ я│п╦п╪п╡п╬п╩п╦ п╪я√я┌п╨п╦ я┌п╣п╪п╫п╬пЁп╬ я─п╣п╤п╦п╪я┐');
+  Check(TextWidth('п║п╡я√я┌п╩п╣') <= 56, 'п╪я√я┌п╨п╟ я│п╡я√я┌п╩п╬пЁп╬ я─п╣п╤п╦п╪я┐ п╡п╪я√я┴я┐я■я┌я▄я│я▐ я┐ я│п╡п╬я▌ п╨п╬п╩п╬п╫п╨я┐');
+  Check(TextWidth('п╒п╣п╪п╫п╣') <= 56, 'п╪я√я┌п╨п╟ я┌п╣п╪п╫п╬пЁп╬ я─п╣п╤п╦п╪я┐ п╡п╪я√я┴я┐я■я┌я▄я│я▐ я┐ я│п╡п╬я▌ п╨п╬п╩п╬п╫п╨я┐');
 
   for I := Ord(Low(TSystemIcon)) to Ord(High(TSystemIcon)) do
   begin
     Icon := TSystemIcon(I);
-    Check(SystemIconName(Icon) <> '', 'кожен знак ма╓ укра╖нську назву');
+    Check(SystemIconName(Icon) <> '', 'п╨п╬п╤п╣п╫ п╥п╫п╟п╨ п╪п╟я■ я┐п╨я─п╟я≈п╫я│я▄п╨я┐ п╫п╟п╥п╡я┐');
     Check(HasAllGlyphs(SystemIconName(Icon)),
-      'шрифт Вишнева ма╓ вс╕ л╕тери п╕дпису: ' + SystemIconName(Icon));
+      'я┬я─п╦я└я┌ п▓п╦я┬п╫п╣п╡п╟ п╪п╟я■ п╡я│я√ п╩я√я┌п╣я─п╦ п©я√п╢п©п╦я│я┐: ' + SystemIconName(Icon));
     Check(PreviewCaptionWidth(Icon) <= 76,
-      'назва вм╕щу╓ться в п╕дпис: ' + SystemIconName(Icon));
+      'п╫п╟п╥п╡п╟ п╡п╪я√я┴я┐я■я┌я▄я│я▐ п╡ п©я√п╢п©п╦я│: ' + SystemIconName(Icon));
     CheckCaptionDrawing(Icon);
 
     FrameInit(Plain, SystemIconSize, SystemIconSize);
     DrawSystemIcon(Plain, 0, 0, Icon, False);
-    Check(BlackPixels(Plain) > 0, 'знак не порожн╕й: ' + SystemIconName(Icon));
+    Check(BlackPixels(Plain) > 0, 'п╥п╫п╟п╨ п╫п╣ п©п╬я─п╬п╤п╫я√п╧: ' + SystemIconName(Icon));
     Check(BlackPixels(Plain) = SystemIconInkCount(Icon),
-      'п╕драхунок штрих╕в: ' + SystemIconName(Icon));
+      'п©я√п╢я─п╟я┘я┐п╫п╬п╨ я┬я┌я─п╦я┘я√п╡: ' + SystemIconName(Icon));
     Signatures[Icon] := Signature(Plain);
     if Icon = siCancel then
     begin
-      Check(FrameGet(Plain, 16, 16), 'скасування ма╓ центральне перехрестя');
+      Check(FrameGet(Plain, 16, 16), 'я│п╨п╟я│я┐п╡п╟п╫п╫я▐ п╪п╟я■ я├п╣п╫я┌я─п╟п╩я▄п╫п╣ п©п╣я─п╣я┘я─п╣я│я┌я▐');
       Check(FrameGet(Plain, 10, 10) and FrameGet(Plain, 22, 22),
-        'скасування ма╓ першу д╕агональ');
+        'я│п╨п╟я│я┐п╡п╟п╫п╫я▐ п╪п╟я■ п©п╣я─я┬я┐ п╢я√п╟пЁп╬п╫п╟п╩я▄');
       Check(FrameGet(Plain, 22, 10) and FrameGet(Plain, 10, 22),
-        'скасування ма╓ другу д╕агональ');
+        'я│п╨п╟я│я┐п╡п╟п╫п╫я▐ п╪п╟я■ п╢я─я┐пЁя┐ п╢я√п╟пЁп╬п╫п╟п╩я▄');
     end;
 
     CheckTransparentDrawing(Icon, Plain);
@@ -423,19 +423,19 @@ begin
   for I := Ord(Low(TSystemIcon)) to Ord(High(TSystemIcon)) do
     for J := I + 1 to Ord(High(TSystemIcon)) do
       Check(Signatures[TSystemIcon(I)] <> Signatures[TSystemIcon(J)],
-        'знаки не дублюються: ' + SystemIconName(TSystemIcon(I)) + ' / ' +
+        'п╥п╫п╟п╨п╦ п╫п╣ п╢я┐п╠п╩я▌я▌я┌я▄я│я▐: ' + SystemIconName(TSystemIcon(I)) + ' / ' +
         SystemIconName(TSystemIcon(J)));
 
   CheckInvalidIcon(-1);
   CheckInvalidIcon(SystemIconCount);
 
-  { Частково винесений за край знак в╕дс╕ка╓ться кадровим буфером. }
+  { п╖п╟я│я┌п╨п╬п╡п╬ п╡п╦п╫п╣я│п╣п╫п╦п╧ п╥п╟ п╨я─п╟п╧ п╥п╫п╟п╨ п╡я√п╢я│я√п╨п╟я■я┌я▄я│я▐ п╨п╟п╢я─п╬п╡п╦п╪ п╠я┐я└п╣я─п╬п╪. }
   FrameInit(F, 10, 10);
   DrawSystemIcon(F, -4, -4, siMenu, False);
-  Check(BlackPixels(F) > 0, 'частковий знак обр╕за╓ться, а не зника╓');
+  Check(BlackPixels(F) > 0, 'я┤п╟я│я┌п╨п╬п╡п╦п╧ п╥п╫п╟п╨ п╬п╠я─я√п╥п╟я■я┌я▄я│я▐, п╟ п╫п╣ п╥п╫п╦п╨п╟я■');
 
-  WriteLn('vy_sysicons selftest: ', Failures, ' збо╖в');
+  WriteLn('vy_sysicons selftest: ', Failures, ' п╥п╠п╬я≈п╡');
   if Failures = 0 then
-    WriteLn('ус╕ перев╕рки пройдено');
+    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(Failures);
 end.

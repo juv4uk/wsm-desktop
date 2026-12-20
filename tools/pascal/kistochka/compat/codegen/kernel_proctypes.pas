@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Процедурн╕ типи: зм╕нна, параметр, @п╕дпрограма, nil, виклик через зм╕нну. }
+{ п÷я─п╬я├п╣п╢я┐я─п╫я√ я┌п╦п©п╦: п╥п╪я√п╫п╫п╟, п©п╟я─п╟п╪п╣я┌я─, @п©я√п╢п©я─п╬пЁя─п╟п╪п╟, nil, п╡п╦п╨п╩п╦п╨ я┤п╣я─п╣п╥ п╥п╪я√п╫п╫я┐. }
 {$mode objfpc}{$H-}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_proctypes;

@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Джерело пакет╕в установки (#1651): реальн╕ NAR, narinfo, index.txt ╕ манифест у тимчасов╕й тец╕.
-  Перев╕ря╓, що п╕дм╕нений байт, в╕дсутн╕й пакет, чужий хеш ╕ под╕бне зупиняють усе до запису, а
-  зб╕й посеред розгортання в╕дкочу╓ться до порожнього сховища. Н╕чого поза TMP не ч╕па╓. }
+{ п■п╤п╣я─п╣п╩п╬ п©п╟п╨п╣я┌я√п╡ я┐я│я┌п╟п╫п╬п╡п╨п╦ (#1651): я─п╣п╟п╩я▄п╫я√ NAR, narinfo, index.txt я√ п╪п╟п╫п╦я└п╣я│я┌ я┐ я┌п╦п╪я┤п╟я│п╬п╡я√п╧ я┌п╣я├я√.
+  п÷п╣я─п╣п╡я√я─я▐я■, я┴п╬ п©я√п╢п╪я√п╫п╣п╫п╦п╧ п╠п╟п╧я┌, п╡я√п╢я│я┐я┌п╫я√п╧ п©п╟п╨п╣я┌, я┤я┐п╤п╦п╧ я┘п╣я┬ я√ п©п╬п╢я√п╠п╫п╣ п╥я┐п©п╦п╫я▐я▌я┌я▄ я┐я│п╣ п╢п╬ п╥п╟п©п╦я│я┐, п╟
+  п╥п╠я√п╧ п©п╬я│п╣я─п╣п╢ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ п╡я√п╢п╨п╬я┤я┐я■я┌я▄я│я▐ п╢п╬ п©п╬я─п╬п╤п╫я▄п╬пЁп╬ я│я┘п╬п╡п╦я┴п╟. п²я√я┤п╬пЁп╬ п©п╬п╥п╟ TMP п╫п╣ я┤я√п©п╟я■. }
 program bazar_source_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
@@ -15,10 +15,10 @@ var
   Total, Failed: LongInt;
   Work: string;
   Counter: LongInt = 0;
-  CardIdOverride: string = '';   { якщо не порожн╕й, id у картц╕ в╕др╕зня╓ться в╕д ╕мен╕ пакета }
-  DepName: string = 'alpha';     { ╕м'я залежност╕ }
-  TopName: string = 'beta';      { ╕м'я залежного }
-  Salt: string = '';             { дом╕шка до вм╕сту пакета без картки: р╕зн╕ id при однаковому ╕мен╕ }
+  CardIdOverride: string = '';   { я▐п╨я┴п╬ п╫п╣ п©п╬я─п╬п╤п╫я√п╧, id я┐ п╨п╟я─я┌я├я√ п╡я√п╢я─я√п╥п╫я▐я■я┌я▄я│я▐ п╡я√п╢ я√п╪п╣п╫я√ п©п╟п╨п╣я┌п╟ }
+  DepName: string = 'alpha';     { я√п╪'я▐ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ }
+  TopName: string = 'beta';      { я√п╪'я▐ п╥п╟п╩п╣п╤п╫п╬пЁп╬ }
+  Salt: string = '';             { п╢п╬п╪я√я┬п╨п╟ п╢п╬ п╡п╪я√я│я┌я┐ п©п╟п╨п╣я┌п╟ п╠п╣п╥ п╨п╟я─я┌п╨п╦: я─я√п╥п╫я√ id п©я─п╦ п╬п╢п╫п╟п╨п╬п╡п╬п╪я┐ я√п╪п╣п╫я√ }
 
 procedure Check(const Name: string; Condition: Boolean);
 begin
@@ -68,7 +68,7 @@ begin
   T := ReadText(Path);
   P := Pos(Old, T);
   if P = 0 then
-    raise Exception.Create('у ' + Path + ' нема "' + Old + '"');
+    raise Exception.Create('я┐ ' + Path + ' п╫п╣п╪п╟ "' + Old + '"');
   WriteText(Path, Copy(T, 1, P - 1) + New + Copy(T, P + Length(Old), Length(T)));
 end;
 
@@ -91,13 +91,13 @@ end;
 
 type
   TFix = record
-    Src: string;        { тека джерела }
+    Src: string;        { я┌п╣п╨п╟ п╢п╤п╣я─п╣п╩п╟ }
     IdA, IdB: string;
     InfoA, InfoB: string;
     Manifest: TBazarManifest;
   end;
 
-{ Один пакет: тека з карткою, NAR, narinfo; поверта╓ ID ╕ ╕м'я narinfo. }
+{ п·п╢п╦п╫ п©п╟п╨п╣я┌: я┌п╣п╨п╟ п╥ п╨п╟я─я┌п╨п╬я▌, NAR, narinfo; п©п╬п╡п╣я─я┌п╟я■ ID я√ я√п╪'я▐ narinfo. }
 procedure MakePackage(const Src, Name: string; const CardTail: string;
   const Refs: array of string; WithCard: Boolean; out Id, InfoName: string);
 var
@@ -111,10 +111,10 @@ begin
   ForceDirectories(Pkg);
   if WithCard then
     WriteText(Pkg + PathDelim + 'package.card',
-      'card=2' + #10 + 'id=' + CardIdOr(Name) + #10 + 'version=1.0' + #10 + 'title=Тест ' + Name + #10 +
+      'card=2' + #10 + 'id=' + CardIdOr(Name) + #10 + 'version=1.0' + #10 + 'title=п╒п╣я│я┌ ' + Name + #10 +
       'licence=LicenseRef-VOLNOSTI' + #10 + 'system=0.1' + #10 + 'icon=icon.txt' + #10 + CardTail)
   else
-    WriteText(Pkg + PathDelim + 'readme.txt', 'без картки' + Salt);
+    WriteText(Pkg + PathDelim + 'readme.txt', 'п╠п╣п╥ п╨п╟я─я┌п╨п╦' + Salt);
   WriteText(Pkg + PathDelim + 'icon.txt', IconText);
   Tmp := Work + PathDelim + 'nar' + IntToStr(Counter) + '.nar';
   PackNarSafely(Pkg, Tmp);
@@ -129,15 +129,15 @@ begin
   NarTmp := Src + PathDelim + 'nar' + PathDelim + Id + '.nar';
   ForceDirectories(ExtractFileDir(NarTmp));
   if not RenameFile(Tmp, NarTmp) then
-    raise Exception.Create('не вдалося покласти NAR');
+    raise Exception.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╬п╨п╩п╟я│я┌п╦ NAR');
   Info := NarInfoRender('/bazar/' + Id, 'nar/' + Id + '.nar', 'none', Hex, Hex, Size, Size, Refs);
   if Info = '' then
-    raise Exception.Create('NarInfoRender в╕дмовив для ' + Id);
+    raise Exception.Create('NarInfoRender п╡я√п╢п╪п╬п╡п╦п╡ п╢п╩я▐ ' + Id);
   InfoName := Copy(NarInfoHashNixBase32(Hex), 1, 32) + '.narinfo';
   WriteText(Src + PathDelim + InfoName, Info);
 end;
 
-{ Два пакети: A без залежностей ╕ B, що потребу╓ A. BExtra дода╓ться до картки B. }
+{ п■п╡п╟ п©п╟п╨п╣я┌п╦: A п╠п╣п╥ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧ я√ B, я┴п╬ п©п╬я┌я─п╣п╠я┐я■ A. BExtra п╢п╬п╢п╟я■я┌я▄я│я▐ п╢п╬ п╨п╟я─я┌п╨п╦ B. }
 function Build(const BExtra: string; BRefsExtra: Boolean): TFix;
 var
   Index, Err: string;
@@ -159,7 +159,7 @@ begin
   Sel[0] := Result.IdA;
   Sel[1] := Result.IdB;
   if not BazarManifestFromIndex(Index, 1, 'none', Sel, Result.Manifest, Err) then
-    raise Exception.Create('манифест: ' + Err);
+    raise Exception.Create('п╪п╟п╫п╦я└п╣я│я┌: ' + Err);
 end;
 
 function NewRoot: string;
@@ -187,7 +187,7 @@ begin
   T := ReadText(Path);
   P := Pos(Key + ': ', T);
   if P = 0 then
-    raise Exception.Create('нема поля ' + Key);
+    raise Exception.Create('п╫п╣п╪п╟ п©п╬п╩я▐ ' + Key);
   E := P;
   while (E <= Length(T)) and (T[E] <> #10) do
     Inc(E);
@@ -196,8 +196,8 @@ end;
 
 {$I bazar_xz_makexz.inc}
 
-{ Переклада╓ пакет у передачу xz: nar/<id>.nar.xz ╕ narinfo ╕з Compression: xz.
-  NarSizeLie ╕ FileSizeLie (якщо не нуль) п╕дм╕няють в╕дпов╕дн╕ поля. }
+{ п÷п╣я─п╣п╨п╩п╟п╢п╟я■ п©п╟п╨п╣я┌ я┐ п©п╣я─п╣п╢п╟я┤я┐ xz: nar/<id>.nar.xz я√ narinfo я√п╥ Compression: xz.
+  NarSizeLie я√ FileSizeLie (я▐п╨я┴п╬ п╫п╣ п╫я┐п╩я▄) п©я√п╢п╪я√п╫я▐я▌я┌я▄ п╡я√п╢п©п╬п╡я√п╢п╫я√ п©п╬п╩я▐. }
 procedure ToXz(const Src, Id, InfoName: string; NarSizeLie, FileSizeLie: Int64);
 var
   NarPath, XzPath, Nar, Xz, Info, NarHex, XzHex: string;
@@ -219,7 +219,7 @@ begin
     FSize := FileSizeLie;
   Info := NarInfoRender('/bazar/' + Id, 'nar/' + Id + '.nar.xz', 'xz', XzHex, NarHex, FSize, NSize, []);
   if Info = '' then
-    raise Exception.Create('NarInfoRender в╕дмовив для xz ' + Id);
+    raise Exception.Create('NarInfoRender п╡я√п╢п╪п╬п╡п╦п╡ п╢п╩я▐ xz ' + Id);
   WriteText(Src + PathDelim + InfoName, Info);
 end;
 
@@ -281,143 +281,143 @@ begin
     IntToStr(GetTickCount64);
   ForceDirectories(Work);
   try
-    { --- нормальний шлях --- }
+    { --- п╫п╬я─п╪п╟п╩я▄п╫п╦п╧ я┬п╩я▐я┘ --- }
     Fix := Build('', False);
-    Check('перев╕рка джерела проходить', BazarSourceVerify(Fix.Src, Fix.Manifest, 1, '', Src, Err));
-    Check('залежн╕сть ╕де перед залежним',
+    Check('п©п╣я─п╣п╡я√я─п╨п╟ п╢п╤п╣я─п╣п╩п╟ п©я─п╬я┘п╬п╢п╦я┌я▄', BazarSourceVerify(Fix.Src, Fix.Manifest, 1, '', Src, Err));
+    Check('п╥п╟п╩п╣п╤п╫я√я│я┌я▄ я√п╢п╣ п©п╣я─п╣п╢ п╥п╟п╩п╣п╤п╫п╦п╪',
       (Src.Count = 2) and (Src.Packages[0].Id = Fix.IdA) and (Src.Packages[1].Id = Fix.IdB));
-    Check('SHA-256 NAR записано', (Length(Src.Packages[0].NarSha256) = 64) and
+    Check('SHA-256 NAR п╥п╟п©п╦я│п╟п╫п╬', (Length(Src.Packages[0].NarSha256) = 64) and
       (Src.Packages[0].NarSize > 0));
-    Check('порядок детерм╕нований',
+    Check('п©п╬я─я▐п╢п╬п╨ п╢п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫п╦п╧',
       BazarSourceVerify(Fix.Src, Fix.Manifest, 1, '', Src2, Err) and (Src2.Count = 2) and
       (Src2.Packages[0].Id = Src.Packages[0].Id) and (Src2.Packages[1].Id = Src.Packages[1].Id));
-    Check('Verify н╕чого не створю╓ поза джерелом', not DirectoryExists(Work + PathDelim + 'rootx'));
+    Check('Verify п╫я√я┤п╬пЁп╬ п╫п╣ я│я┌п╡п╬я─я▌я■ п©п╬п╥п╟ п╢п╤п╣я─п╣п╩п╬п╪', not DirectoryExists(Work + PathDelim + 'rootx'));
 
     Root := NewRoot;
-    Check('розгортання в нове сховище', BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err));
-    Check('встановлено обидва пакети', (Installed = 2) and (StoreCount(Root) = 2));
-    Check('ID встановлених зб╕гаються з манифестом',
+    Check('я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ п╡ п╫п╬п╡п╣ я│я┘п╬п╡п╦я┴п╣', BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err));
+    Check('п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬ п╬п╠п╦п╢п╡п╟ п©п╟п╨п╣я┌п╦', (Installed = 2) and (StoreCount(Root) = 2));
+    Check('ID п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦я┘ п╥п╠я√пЁп╟я▌я┌я▄я│я▐ п╥ п╪п╟п╫п╦я└п╣я│я┌п╬п╪',
       DirectoryExists(Root + PathDelim + Fix.IdA) and DirectoryExists(Root + PathDelim + Fix.IdB));
-    Check('повторне розгортання в непорожн╓ сховище в╕дмовля╓',
+    Check('п©п╬п╡я┌п╬я─п╫п╣ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ п╡ п╫п╣п©п╬я─п╬п╤п╫я■ я│я┘п╬п╡п╦я┴п╣ п╡я√п╢п╪п╬п╡п╩я▐я■',
       (not BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err)) and (Installed = 0) and
-      (StoreCount(Root) = 2) and (Pos('не порожн╓', Err) > 0));
+      (StoreCount(Root) = 2) and (Pos('п╫п╣ п©п╬я─п╬п╤п╫я■', Err) > 0));
 
-    { --- п╕дм╕на й в╕дсутн╕сть: Verify зупиня╓, сховища не ╕сну╓ --- }
+    { --- п©я√п╢п╪я√п╫п╟ п╧ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄: Verify п╥я┐п©п╦п╫я▐я■, я│я┘п╬п╡п╦я┴п╟ п╫п╣ я√я│п╫я┐я■ --- }
     Fix2 := Build('', False);
     FlipByte(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar');
-    Check('п╕дм╕нений байт у NAR зупиня╓ перев╕рку',
+    Check('п©я√п╢п╪я√п╫п╣п╫п╦п╧ п╠п╟п╧я┌ я┐ NAR п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Src.Count = 0));
 
     Fix2 := Build('', False);
     DeleteFile(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdB + '.nar');
-    Check('в╕дсутн╕й NAR зупиня╓ перев╕рку',
+    Check('п╡я√п╢я│я┐я┌п╫я√п╧ NAR п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos(Fix2.IdB, Err) > 0));
 
     Fix2 := Build('', False);
     DeleteFile(Fix2.Src + PathDelim + Fix2.InfoA);
-    Check('в╕дсутн╕й narinfo зупиня╓ перев╕рку',
+    Check('п╡я√п╢я│я┐я┌п╫я√п╧ narinfo п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
 
     Fix2 := Build('', False);
     DeleteFile(Fix2.Src + PathDelim + 'index.txt');
-    Check('в╕дсутн╕й index.txt зупиня╓ перев╕рку',
+    Check('п╡я√п╢я│я┐я┌п╫я√п╧ index.txt п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
 
     Fix2 := Build('', False);
     WriteText(Fix2.Src + PathDelim + 'index.txt', Fix2.IdA + ' ' + Fix2.InfoA + #10);
-    Check('пакет манифеста поза index.txt зупиня╓ перев╕рку',
+    Check('п©п╟п╨п╣я┌ п╪п╟п╫п╦я└п╣я│я┌п╟ п©п╬п╥п╟ index.txt п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('index.txt', Err) > 0));
 
     Fix2 := Build('', False);
     WriteText(Fix2.Src + PathDelim + 'index.txt', Fix2.IdA + ' ' + Fix2.InfoA + #10 +
       Fix2.IdA + ' ' + Fix2.InfoA + #10 + Fix2.IdB + ' ' + Fix2.InfoB + #10);
-    Check('повтор id в index.txt неоднозначний',
-      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('к╕лька раз╕в', Err) > 0));
+    Check('п©п╬п╡я┌п╬я─ id п╡ index.txt п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫п╦п╧',
+      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('п╨я√п╩я▄п╨п╟ я─п╟п╥я√п╡', Err) > 0));
 
     Fix2 := Build('', False);
     WriteText(Fix2.Src + PathDelim + 'index.txt', Fix2.IdA + ' ' + Fix2.InfoB + #10 +
       Fix2.IdB + ' ' + Fix2.InfoB + #10);
-    Check('index.txt з чужим narinfo в╕дхиля╓ться',
+    Check('index.txt п╥ я┤я┐п╤п╦п╪ narinfo п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
 
-    { --- поля narinfo --- }
+    { --- п©п╬п╩я▐ narinfo --- }
     Fix2 := Build('', False);
     Replace(Fix2.Src + PathDelim + Fix2.InfoA, 'Compression: none', 'Compression: xz');
-    Check('Compression: xz з URL без .xz в╕дхиля╓ться',
+    Check('Compression: xz п╥ URL п╠п╣п╥ .xz п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('URL', Err) > 0));
 
     Fix2 := Build('', False);
     Replace(Fix2.Src + PathDelim + Fix2.InfoA, 'Compression: none', 'Compression: zstd');
-    Check('╕нше стиснення в╕дхиля╓ться', not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
+    Check('я√п╫я┬п╣ я│я┌п╦я│п╫п╣п╫п╫я▐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
 
     Fix2 := Build('', False);
     Replace(Fix2.Src + PathDelim + Fix2.InfoA, 'URL: nar/' + Fix2.IdA + '.nar', 'URL: nar/../' + Fix2.IdA + '.nar');
-    Check('обх╕д каталог╕в в URL в╕дхиля╓ться',
+    Check('п╬п╠я┘я√п╢ п╨п╟я┌п╟п╩п╬пЁя√п╡ п╡ URL п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('URL', Err) > 0));
 
     Fix2 := Build('', False);
     Replace(Fix2.Src + PathDelim + Fix2.InfoA, 'StorePath: /bazar/' + Fix2.IdA, 'StorePath: /bazar/' + Fix2.IdB);
-    Check('StorePath не за ID в╕дхиля╓ться', not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
+    Check('StorePath п╫п╣ п╥п╟ ID п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
 
     Fix2 := Build('', False);
     Replace(Fix2.Src + PathDelim + Fix2.InfoA, 'NarSize: ', 'NarSize: 1');
-    Check('NarSize, що не зб╕га╓ться, в╕дхиля╓ться',
+    Check('NarSize, я┴п╬ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐, п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
 
     Fix2 := Build('', False);
     Replace(Fix2.Src + PathDelim + Fix2.InfoA, 'FileSize: ', 'FileSize: 1');
-    Check('FileSize, що не зб╕га╓ться при none, в╕дхиля╓ться',
+    Check('FileSize, я┴п╬ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п©я─п╦ none, п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
 
     Fix2 := Build('', False);
     Replace(Fix2.Src + PathDelim + Fix2.InfoA, 'URL: nar/' + Fix2.IdA + '.nar' + #10, 'URL: nar/' + Fix2.IdA +
       '.nar' + #10 + 'URL: nar/' + Fix2.IdA + '.nar' + #10);
-    Check('повтор поля narinfo в╕дхиля╓ться', not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
+    Check('п©п╬п╡я┌п╬я─ п©п╬п╩я▐ narinfo п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
 
     Fix2 := Build('', False);
     Replace(Fix2.Src + PathDelim + Fix2.InfoA, 'NarSize: ', 'Zzz: x' + #10 + 'NarSize: ');
-    Check('зайве поле narinfo не заважа╓, а хеш╕ все одно зв╕ряються',
+    Check('п╥п╟п╧п╡п╣ п©п╬п╩п╣ narinfo п╫п╣ п╥п╟п╡п╟п╤п╟я■, п╟ я┘п╣я┬я√ п╡я│п╣ п╬п╢п╫п╬ п╥п╡я√я─я▐я▌я┌я▄я│я▐',
       BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
 
-    { повтор поля в к╕нц╕ narinfo, коли вс╕ обов'язков╕ поля вже ╓ }
+    { п©п╬п╡я┌п╬я─ п©п╬п╩я▐ п╡ п╨я√п╫я├я√ narinfo, п╨п╬п╩п╦ п╡я│я√ п╬п╠п╬п╡'я▐п╥п╨п╬п╡я√ п©п╬п╩я▐ п╡п╤п╣ я■ }
     Fix2 := Build('', False);
     WriteText(Fix2.Src + PathDelim + Fix2.InfoA, ReadText(Fix2.Src + PathDelim + Fix2.InfoA) +
       'URL: nar/' + Fix2.IdA + '.nar' + #10);
-    Check('повтор поля п╕сля повного набору в╕дхиля╓ться',
+    Check('п©п╬п╡я┌п╬я─ п©п╬п╩я▐ п©я√я│п╩я▐ п©п╬п╡п╫п╬пЁп╬ п╫п╟п╠п╬я─я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
 
-    { narinfo п╕д ╕менем, що не в╕дпов╕да╓ хешу NAR (index ╕ манифест узгоджен╕) }
+    { narinfo п©я√п╢ я√п╪п╣п╫п╣п╪, я┴п╬ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ я┘п╣я┬я┐ NAR (index я√ п╪п╟п╫п╦я└п╣я│я┌ я┐п╥пЁп╬п╢п╤п╣п╫я√) }
     Fix2 := Build('', False);
     Id1 := StringOfChar('a', 32) + '.narinfo';
-    Check('п╕дготовка: narinfo перейменовано',
+    Check('п©я√п╢пЁп╬я┌п╬п╡п╨п╟: narinfo п©п╣я─п╣п╧п╪п╣п╫п╬п╡п╟п╫п╬',
       RenameFile(Fix2.Src + PathDelim + Fix2.InfoA, Fix2.Src + PathDelim + Id1));
     Replace(Fix2.Src + PathDelim + 'index.txt', Fix2.InfoA, Id1);
-    Check('манифест для перейменованого narinfo збира╓ться',
+    Check('п╪п╟п╫п╦я└п╣я│я┌ п╢п╩я▐ п©п╣я─п╣п╧п╪п╣п╫п╬п╡п╟п╫п╬пЁп╬ narinfo п╥п╠п╦я─п╟я■я┌я▄я│я▐',
       BazarManifestFromIndex(ReadText(Fix2.Src + PathDelim + 'index.txt'), 1, 'none',
         [Fix2.IdA, Fix2.IdB], M, Err));
-    Check('╕м''я narinfo не за хешем NAR зупиня╓ перев╕рку',
-      (not BazarSourceVerify(Fix2.Src, M, 1, '', Src, Err)) and (Pos('╕м''я narinfo', Err) > 0));
+    Check('я√п╪''я▐ narinfo п╫п╣ п╥п╟ я┘п╣я┬п╣п╪ NAR п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
+      (not BazarSourceVerify(Fix2.Src, M, 1, '', Src, Err)) and (Pos('я√п╪''я▐ narinfo', Err) > 0));
 
-    { NarHash ╕ FileHash п╕дм╕нен╕ узгоджено: перев╕рка проти реального NAR мусить зупинити }
+    { NarHash я√ FileHash п©я√п╢п╪я√п╫п╣п╫я√ я┐п╥пЁп╬п╢п╤п╣п╫п╬: п©п╣я─п╣п╡я√я─п╨п╟ п©я─п╬я┌п╦ я─п╣п╟п╩я▄п╫п╬пЁп╬ NAR п╪я┐я│п╦я┌я▄ п╥я┐п©п╦п╫п╦я┌п╦ }
     Fix2 := Build('', False);
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'NarHash', 'sha256:' + NarInfoHashNixBase32(StringOfChar('a', 64)));
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'FileHash', 'sha256:' + NarInfoHashNixBase32(StringOfChar('a', 64)));
-    Check('п╕дм╕нений NarHash ╕ FileHash у narinfo зупиня╓ перев╕рку',
+    Check('п©я√п╢п╪я√п╫п╣п╫п╦п╧ NarHash я√ FileHash я┐ narinfo п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('narinfo', Err) > 0));
 
     Fix2 := Build('', False);
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'NarSize', '99999');
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'FileSize', '99999');
-    Check('узгоджено п╕дм╕нений розм╕р у narinfo зупиня╓ перев╕рку',
+    Check('я┐п╥пЁп╬п╢п╤п╣п╫п╬ п©я√п╢п╪я√п╫п╣п╫п╦п╧ я─п╬п╥п╪я√я─ я┐ narinfo п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('narinfo', Err) > 0));
 
-    { --- ID прив'язаний до вм╕сту --- }
+    { --- ID п©я─п╦п╡'я▐п╥п╟п╫п╦п╧ п╢п╬ п╡п╪я√я│я┌я┐ --- }
     Fix2 := Build('', False);
     I := 0;
     Id1 := Fix2.IdA;
     Id2 := Copy(Id1, 1, Length(Id1) - 7) + '0000000';
     Info1 := Fix2.InfoA;
-    Check('чужий 7hex у ID в╕дхиля╓ться',
+    Check('я┤я┐п╤п╦п╧ 7hex я┐ ID п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (Id1 <> Id2) and (RenameFile(Fix2.Src + PathDelim + 'nar' + PathDelim + Id1 + '.nar',
         Fix2.Src + PathDelim + 'nar' + PathDelim + Id2 + '.nar')));
     Replace(Fix2.Src + PathDelim + Info1, 'StorePath: /bazar/' + Id1, 'StorePath: /bazar/' + Id2);
@@ -427,231 +427,231 @@ begin
     for I := 0 to M.PackageCount - 1 do
       if M.Packages[I].Id = Id1 then
         M.Packages[I].Id := Id2;
-    Check('ID з ╕ншим хешем, н╕ж NAR, зупиня╓ перев╕рку',
+    Check('ID п╥ я√п╫я┬п╦п╪ я┘п╣я┬п╣п╪, п╫я√п╤ NAR, п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       (not BazarSourceVerify(Fix2.Src, M, 1, '', Src, Err)) and (Pos('7 hex', Err) > 0));
 
-    { --- залежност╕ й апаратний клас --- }
+    { --- п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╧ п╟п©п╟я─п╟я┌п╫п╦п╧ п╨п╩п╟я│ --- }
     Fix2 := Build('', True);
-    Check('посилання narinfo поза манифестом зупиня╓ перев╕рку',
+    Check('п©п╬я│п╦п╩п╟п╫п╫я▐ narinfo п©п╬п╥п╟ п╪п╟п╫п╦я└п╣я│я┌п╬п╪ п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('ghost', Err) > 0));
 
     Fix2 := Build('needs.2=other-1.0-abcdef1' + #10, False);
-    Check('залежн╕сть картки поза манифестом зупиня╓ перев╕рку',
+    Check('п╥п╟п╩п╣п╤п╫я√я│я┌я▄ п╨п╟я─я┌п╨п╦ п©п╬п╥п╟ п╪п╟п╫п╦я└п╣я│я┌п╬п╪ п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('other-1.0', Err) > 0));
 
     Fix2 := Build('hw=v3' + #10, False);
-    Check('пакет вищого апаратного класу в╕дхиля╓ться',
-      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('потребу╓', Err) > 0));
-    Check('той самий пакет прийма╓ться на машин╕ v3', BazarSourceVerify(Fix2.Src, Fix2.Manifest, 3, '', Src, Err));
-    Check('клас машини поза 1..4 в╕дхиля╓ться',
+    Check('п©п╟п╨п╣я┌ п╡п╦я┴п╬пЁп╬ п╟п©п╟я─п╟я┌п╫п╬пЁп╬ п╨п╩п╟я│я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('п©п╬я┌я─п╣п╠я┐я■', Err) > 0));
+    Check('я┌п╬п╧ я│п╟п╪п╦п╧ п©п╟п╨п╣я┌ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐ п╫п╟ п╪п╟я┬п╦п╫я√ v3', BazarSourceVerify(Fix2.Src, Fix2.Manifest, 3, '', Src, Err));
+    Check('п╨п╩п╟я│ п╪п╟я┬п╦п╫п╦ п©п╬п╥п╟ 1..4 п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 0, '', Src, Err)) and
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 5, '', Src, Err)));
 
-    { id у картц╕ не зб╕га╓ться з ╕менем пакета в ID }
+    { id я┐ п╨п╟я─я┌я├я√ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я√п╪п╣п╫п╣п╪ п©п╟п╨п╣я┌п╟ п╡ ID }
     CardIdOverride := 'other';
     Fix2 := Build('', False);
     CardIdOverride := '';
-    Check('id у картц╕ не за ID пакета зупиня╓ перев╕рку',
+    Check('id я┐ п╨п╟я─я┌я├я√ п╫п╣ п╥п╟ ID п©п╟п╨п╣я┌п╟ п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('id-version', Err) > 0));
 
-    { залежн╕сть, що за ╕менем ╕де п╕сля залежного, все одно ставиться першою }
+    { п╥п╟п╩п╣п╤п╫я√я│я┌я▄, я┴п╬ п╥п╟ я√п╪п╣п╫п╣п╪ я√п╢п╣ п©я√я│п╩я▐ п╥п╟п╩п╣п╤п╫п╬пЁп╬, п╡я│п╣ п╬п╢п╫п╬ я│я┌п╟п╡п╦я┌я▄я│я▐ п©п╣я─я┬п╬я▌ }
     DepName := 'zulu';
     TopName := 'alpha';
     Fix2 := Build('', False);
     DepName := 'alpha';
     TopName := 'beta';
-    Check('манифест сорту╓ залежного перед залежн╕стю', Fix2.Manifest.Packages[0].Id = Fix2.IdB);
-    Check('залежн╕сть ставиться першою попри порядок манифеста',
+    Check('п╪п╟п╫п╦я└п╣я│я┌ я│п╬я─я┌я┐я■ п╥п╟п╩п╣п╤п╫п╬пЁп╬ п©п╣я─п╣п╢ п╥п╟п╩п╣п╤п╫я√я│я┌я▌', Fix2.Manifest.Packages[0].Id = Fix2.IdB);
+    Check('п╥п╟п╩п╣п╤п╫я√я│я┌я▄ я│я┌п╟п╡п╦я┌я▄я│я▐ п©п╣я─я┬п╬я▌ п©п╬п©я─п╦ п©п╬я─я▐п╢п╬п╨ п╪п╟п╫п╦я└п╣я│я┌п╟',
       BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err) and (Src.Count = 2) and
       (Src.Packages[0].Id = Fix2.IdA) and (Src.Packages[1].Id = Fix2.IdB));
     Root := NewRoot;
-    Check('╕ розгорта╓ться в цьому порядку',
+    Check('я√ я─п╬п╥пЁп╬я─я┌п╟я■я┌я▄я│я▐ п╡ я├я▄п╬п╪я┐ п©п╬я─я▐п╢п╨я┐',
       BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err) and (StoreCount(Root) = 2));
 
-    { --- пакет без картки --- }
+    { --- п©п╟п╨п╣я┌ п╠п╣п╥ п╨п╟я─я┌п╨п╦ --- }
     Fix3.Src := Work + PathDelim + 'nocard';
     MakePackage(Fix3.Src, 'plain', '', [], False, Fix3.IdA, Fix3.InfoA);
     WriteText(Fix3.Src + PathDelim + 'index.txt', Fix3.IdA + ' ' + Fix3.InfoA + #10);
     SetLength(Sel, 1);
     Sel[0] := Fix3.IdA;
-    Check('манифест для пакета без картки збира╓ться',
+    Check('п╪п╟п╫п╦я└п╣я│я┌ п╢п╩я▐ п©п╟п╨п╣я┌п╟ п╠п╣п╥ п╨п╟я─я┌п╨п╦ п╥п╠п╦я─п╟я■я┌я▄я│я▐',
       BazarManifestFromIndex(Fix3.IdA + ' ' + Fix3.InfoA + #10, 1, 'none', Sel, Fix3.Manifest, Err));
-    Check('пакет без картки без scratch-теки в╕дхиля╓ться з причиною',
+    Check('п©п╟п╨п╣я┌ п╠п╣п╥ п╨п╟я─я┌п╨п╦ п╠п╣п╥ scratch-я┌п╣п╨п╦ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╥ п©я─п╦я┤п╦п╫п╬я▌',
       (not BazarSourceVerify(Fix3.Src, Fix3.Manifest, 1, '', Src, Err)) and (Pos('scratch', Err) > 0));
     Scr := NewScratch;
-    Check('пакет без картки проходить перев╕рку з╕ scratch-текою',
+    Check('п©п╟п╨п╣я┌ п╠п╣п╥ п╨п╟я─я┌п╨п╦ п©я─п╬я┘п╬п╢п╦я┌я▄ п©п╣я─п╣п╡я√я─п╨я┐ п╥я√ scratch-я┌п╣п╨п╬я▌',
       BazarSourceVerify(Fix3.Src, Fix3.Manifest, 1, Scr, Src, Err) and (Src.Count = 1) and Src.Packages[0].NoCard);
     Root := NewRoot;
-    Check('пакет без картки розгорта╓ться п╕д сво╖м ID',
+    Check('п©п╟п╨п╣я┌ п╠п╣п╥ п╨п╟я─я┌п╨п╦ я─п╬п╥пЁп╬я─я┌п╟я■я┌я▄я│я▐ п©я√п╢ я│п╡п╬я≈п╪ ID',
       BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err) and (Installed = 1) and
       DirectoryExists(Root + PathDelim + Fix3.IdA));
-    Check('stage порожн╕й п╕сля розгортання, NAR джерела не ч╕пано',
+    Check('stage п©п╬я─п╬п╤п╫я√п╧ п©я√я│п╩я▐ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐, NAR п╢п╤п╣я─п╣п╩п╟ п╫п╣ я┤я√п©п╟п╫п╬',
       (ScratchFiles(Scr + PathDelim + 'stage') = 0) and
       FileExists(Fix3.Src + PathDelim + 'nar' + PathDelim + Fix3.IdA + '.nar'));
     ToXz(Fix3.Src, Fix3.IdA, Fix3.InfoA, 0, 0);
     Scr := NewScratch;
-    Check('xz-пакет без картки проходить перев╕рку',
+    Check('xz-п©п╟п╨п╣я┌ п╠п╣п╥ п╨п╟я─я┌п╨п╦ п©я─п╬я┘п╬п╢п╦я┌я▄ п©п╣я─п╣п╡я√я─п╨я┐',
       BazarSourceVerify(Fix3.Src, Fix3.Manifest, 1, Scr, Src, Err) and Src.Packages[0].NoCard and
       Src.Packages[0].Temp);
     Root := NewRoot;
-    Check('xz-пакет без картки розгорта╓ться, розпакований NAR переходить у stage й зника╓',
+    Check('xz-п©п╟п╨п╣я┌ п╠п╣п╥ п╨п╟я─я┌п╨п╦ я─п╬п╥пЁп╬я─я┌п╟я■я┌я▄я│я▐, я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╦п╧ NAR п©п╣я─п╣я┘п╬п╢п╦я┌я▄ я┐ stage п╧ п╥п╫п╦п╨п╟я■',
       BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err) and DirectoryExists(Root + PathDelim + Fix3.IdA) and
       (ScratchFiles(Scr + PathDelim + 'stage') = 0) and (ScratchFiles(Scr) = 1));
 
-    { Два пакети без картки з однаковим ╕м'ям-верс╕╓ю, але р╕зним вм╕стом, ╕ чужий файл у stage. }
+    { п■п╡п╟ п©п╟п╨п╣я┌п╦ п╠п╣п╥ п╨п╟я─я┌п╨п╦ п╥ п╬п╢п╫п╟п╨п╬п╡п╦п╪ я√п╪'я▐п╪-п╡п╣я─я│я√я■я▌, п╟п╩п╣ я─я√п╥п╫п╦п╪ п╡п╪я√я│я┌п╬п╪, я√ я┤я┐п╤п╦п╧ я└п╟п╧п╩ я┐ stage. }
     Fix3.Src := Work + PathDelim + 'dups';
     Salt := 'a';
     MakePackage(Fix3.Src, 'dup', '', [], False, Fix3.IdA, Fix3.InfoA);
     Salt := 'b';
     MakePackage(Fix3.Src, 'dup', '', [], False, Fix3.IdB, Fix3.InfoB);
     Salt := '';
-    Check('однакове ╕м''я-верс╕я з р╕зним вм╕стом да╓ р╕зн╕ ID', Fix3.IdA <> Fix3.IdB);
+    Check('п╬п╢п╫п╟п╨п╬п╡п╣ я√п╪''я▐-п╡п╣я─я│я√я▐ п╥ я─я√п╥п╫п╦п╪ п╡п╪я√я│я┌п╬п╪ п╢п╟я■ я─я√п╥п╫я√ ID', Fix3.IdA <> Fix3.IdB);
     WriteText(Fix3.Src + PathDelim + 'index.txt', Fix3.IdA + ' ' + Fix3.InfoA + #10 + Fix3.IdB + ' ' + Fix3.InfoB + #10);
-    Check('манифест для двох dup збира╓ться',
+    Check('п╪п╟п╫п╦я└п╣я│я┌ п╢п╩я▐ п╢п╡п╬я┘ dup п╥п╠п╦я─п╟я■я┌я▄я│я▐',
       BazarManifestFromIndex(ReadText(Fix3.Src + PathDelim + 'index.txt'), 1, 'none',
         [Fix3.IdA, Fix3.IdB], Fix3.Manifest, Err));
     Scr := NewScratch;
     ForceDirectories(Scr + PathDelim + 'stage');
-    WriteText(Scr + PathDelim + 'stage' + PathDelim + 'dup-1.0.nar', 'чужий файл');
-    Check('перев╕рка dup проходить', BazarSourceVerify(Fix3.Src, Fix3.Manifest, 1, Scr, Src, Err));
+    WriteText(Scr + PathDelim + 'stage' + PathDelim + 'dup-1.0.nar', 'я┤я┐п╤п╦п╧ я└п╟п╧п╩');
+    Check('п©п╣я─п╣п╡я√я─п╨п╟ dup п©я─п╬я┘п╬п╢п╦я┌я▄', BazarSourceVerify(Fix3.Src, Fix3.Manifest, 1, Scr, Src, Err));
     Root := NewRoot;
-    Check('зайнятий stage зупиня╓ розгортання й не затира╓ться',
+    Check('п╥п╟п╧п╫я▐я┌п╦п╧ stage п╥я┐п©п╦п╫я▐я■ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ п╧ п╫п╣ п╥п╟я┌п╦я─п╟я■я┌я▄я│я▐',
       (not BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err)) and (Pos('stage', Err) > 0) and
-      (ReadText(Scr + PathDelim + 'stage' + PathDelim + 'dup-1.0.nar') = 'чужий файл') and (StoreCount(Root) <= 0));
+      (ReadText(Scr + PathDelim + 'stage' + PathDelim + 'dup-1.0.nar') = 'я┤я┐п╤п╦п╧ я└п╟п╧п╩') and (StoreCount(Root) <= 0));
     DeleteFile(Scr + PathDelim + 'stage' + PathDelim + 'dup-1.0.nar');
     Root := NewRoot;
-    Check('без чужого файла обидва dup ставляться по черз╕, кожен п╕д сво╖м ID',
+    Check('п╠п╣п╥ я┤я┐п╤п╬пЁп╬ я└п╟п╧п╩п╟ п╬п╠п╦п╢п╡п╟ dup я│я┌п╟п╡п╩я▐я┌я▄я│я▐ п©п╬ я┤п╣я─п╥я√, п╨п╬п╤п╣п╫ п©я√п╢ я│п╡п╬я≈п╪ ID',
       BazarSourceVerify(Fix3.Src, Fix3.Manifest, 1, Scr, Src, Err) and
       BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err) and (Installed = 2) and
       DirectoryExists(Root + PathDelim + Fix3.IdA) and DirectoryExists(Root + PathDelim + Fix3.IdB));
 
-    { --- Швидкий огляд для в╕кна (BazarSourceSurvey): без розпаковки й запису --- }
+    { --- п╗п╡п╦п╢п╨п╦п╧ п╬пЁп╩я▐п╢ п╢п╩я▐ п╡я√п╨п╫п╟ (BazarSourceSurvey): п╠п╣п╥ я─п╬п╥п©п╟п╨п╬п╡п╨п╦ п╧ п╥п╟п©п╦я│я┐ --- }
     Fix2 := Build('', False);
-    Check('огляд: добре джерело да╓ ID ╕ розм╕ри в порядку манифеста',
+    Check('п╬пЁп╩я▐п╢: п╢п╬п╠я─п╣ п╢п╤п╣я─п╣п╩п╬ п╢п╟я■ ID я√ я─п╬п╥п╪я√я─п╦ п╡ п©п╬я─я▐п╢п╨я┐ п╪п╟п╫п╦я└п╣я│я┌п╟',
       BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err) and (Length(SvIds) = 2) and
       (Length(SvSizes) = 2) and (SvIds[0] = Fix2.IdA) and (SvIds[1] = Fix2.IdB));
-    Check('огляд: розм╕р це NarSize файла NAR',
+    Check('п╬пЁп╩я▐п╢: я─п╬п╥п╪я√я─ я├п╣ NarSize я└п╟п╧п╩п╟ NAR',
       (SvSizes[0] = Length(ReadText(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar'))) and
       (SvSizes[1] = Length(ReadText(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdB + '.nar'))));
     Scr := NewScratch;
-    Check('огляд н╕чого не пише в scratch', ScratchFiles(Scr) = 0);
+    Check('п╬пЁп╩я▐п╢ п╫я√я┤п╬пЁп╬ п╫п╣ п©п╦я┬п╣ п╡ scratch', ScratchFiles(Scr) = 0);
     ToXz(Fix2.Src, Fix2.IdA, Fix2.InfoA, 0, 0);
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
-    Check('огляд: xz-джерело проходить без розпаковки',
+    Check('п╬пЁп╩я▐п╢: xz-п╢п╤п╣я─п╣п╩п╬ п©я─п╬я┘п╬п╢п╦я┌я▄ п╠п╣п╥ я─п╬п╥п©п╟п╨п╬п╡п╨п╦',
       BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err) and (SvSizes[0] > 0) and
       (not FileExists(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar')));
     Xz1 := ReadText(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdB + '.nar.xz');
     Xz1[Length(Xz1) div 2] := Chr(Ord(Xz1[Length(Xz1) div 2]) xor 1);
     WriteText(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdB + '.nar.xz', Xz1);
-    Check('огляд: п╕дм╕нений .xz в╕дхиля╓ться за FileHash ╕ порожн╕╓',
+    Check('п╬пЁп╩я▐п╢: п©я√п╢п╪я√п╫п╣п╫п╦п╧ .xz п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╥п╟ FileHash я√ п©п╬я─п╬п╤п╫я√я■',
       (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('FileHash', Err) > 0) and
       (Pos(Fix2.IdB, Err) > 0) and (Length(SvIds) = 0) and (Length(SvSizes) = 0));
 
     Fix2 := Build('', False);
     DeleteFile(Fix2.Src + PathDelim + Fix2.InfoB);
-    Check('огляд: в╕дсутн╕й narinfo в╕дхиля╓ться',
+    Check('п╬пЁп╩я▐п╢: п╡я√п╢я│я┐я┌п╫я√п╧ narinfo п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos(Fix2.IdB, Err) > 0));
     Fix2 := Build('', False);
     DeleteFile(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar');
-    Check('огляд: в╕дсутн╕й файл передач╕ в╕дхиля╓ться',
+    Check('п╬пЁп╩я▐п╢: п╡я√п╢я│я┐я┌п╫я√п╧ я└п╟п╧п╩ п©п╣я─п╣п╢п╟я┤я√ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos(Fix2.IdA, Err) > 0));
     Fix2 := Build('', False);
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'NarSize', '0');
-    Check('огляд: NarSize 0 в╕дхиля╓ться',
+    Check('п╬пЁп╩я▐п╢: NarSize 0 п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('NarSize', Err) > 0));
     Fix2 := Build('', False);
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'StorePath', '/bazar/other-1.0-abcdef0');
-    Check('огляд: чужий StorePath в╕дхиля╓ться',
+    Check('п╬пЁп╩я▐п╢: я┤я┐п╤п╦п╧ StorePath п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('StorePath', Err) > 0));
     Fix2 := Build('', False);
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'NarSize', '5368709121');
-    Check('огляд: NarSize понад 4 GiB в╕дхиля╓ться',
+    Check('п╬пЁп╩я▐п╢: NarSize п©п╬п╫п╟п╢ 4 GiB п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('NarSize', Err) > 0));
     Fix2 := Build('', False);
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'FileSize', '1');
-    Check('огляд: хибний FileSize в╕дхиля╓ться',
+    Check('п╬пЁп╩я▐п╢: я┘п╦п╠п╫п╦п╧ FileSize п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('FileSize', Err) > 0));
     Fix2 := Build('', False);
     Fix2.Manifest.Packages[0].NarInfo := Fix2.Manifest.Packages[1].NarInfo;
-    Check('огляд: narinfo з манифеста, що не зб╕га╓ться з index.txt, в╕дхиля╓ться',
+    Check('п╬пЁп╩я▐п╢: narinfo п╥ п╪п╟п╫п╦я└п╣я│я┌п╟, я┴п╬ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ index.txt, п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err));
     Fix2 := Build('', False);
     Fix2.Manifest.PackageCount := 0;
-    Check('огляд: порожн╕й манифест в╕дхиля╓ться',
+    Check('п╬пЁп╩я▐п╢: п©п╬я─п╬п╤п╫я√п╧ п╪п╟п╫п╦я└п╣я│я┌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err));
     Fix2 := Build('', False);
     DeleteFile(Fix2.Src + PathDelim + 'index.txt');
-    Check('огляд: без index.txt в╕дхиля╓ться',
+    Check('п╬пЁп╩я▐п╢: п╠п╣п╥ index.txt п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceSurvey(Fix2.Src, Fix2.Manifest, SvIds, SvSizes, Err)) and (Pos('index.txt', Err) > 0));
 
-    { --- порожн╕й ╕ пошкоджений вв╕д --- }
+    { --- п©п╬я─п╬п╤п╫я√п╧ я√ п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ п╡п╡я√п╢ --- }
     FillChar(M, SizeOf(M), 0);
-    Check('манифест без пакет╕в в╕дхиля╓ться', not BazarSourceVerify(Fix.Src, M, 1, '', Src, Err));
-    Check('порожня тека джерела в╕дхиля╓ться', not BazarSourceVerify('', Fix.Manifest, 1, '', Src, Err));
-    Check('нема теки джерела', not BazarSourceVerify(Work + PathDelim + 'nope', Fix.Manifest, 1, '', Src, Err));
+    Check('п╪п╟п╫п╦я└п╣я│я┌ п╠п╣п╥ п©п╟п╨п╣я┌я√п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not BazarSourceVerify(Fix.Src, M, 1, '', Src, Err));
+    Check('п©п╬я─п╬п╤п╫я▐ я┌п╣п╨п╟ п╢п╤п╣я─п╣п╩п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not BazarSourceVerify('', Fix.Manifest, 1, '', Src, Err));
+    Check('п╫п╣п╪п╟ я┌п╣п╨п╦ п╢п╤п╣я─п╣п╩п╟', not BazarSourceVerify(Work + PathDelim + 'nope', Fix.Manifest, 1, '', Src, Err));
 
     {$IFDEF UNIX}
     Fix2 := Build('', False);
     Id1 := Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar';
     RenameFile(Id1, Fix2.Src + PathDelim + 'real.nar');
-    Check('символ╕чне посилання зам╕сть NAR в╕дхиля╓ться',
+    Check('я│п╦п╪п╡п╬п╩я√я┤п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐ п╥п╟п╪я√я│я┌я▄ NAR п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (FpSymlink(PChar(Fix2.Src + PathDelim + 'real.nar'), PChar(Id1)) = 0) and
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)));
     {$ENDIF}
 
-    { --- Compression: xz (#1651, крок 2) --- }
+    { --- Compression: xz (#1651, п╨я─п╬п╨ 2) --- }
     Fix2 := Build('', False);
     ToXz(Fix2.Src, Fix2.IdA, Fix2.InfoA, 0, 0);
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
-    Check('xz без scratch-теки в╕дхиля╓ться з причиною',
+    Check('xz п╠п╣п╥ scratch-я┌п╣п╨п╦ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╥ п©я─п╦я┤п╦п╫п╬я▌',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err)) and (Pos('scratch', Err) > 0));
     Scr := NewScratch;
-    Check('xz-джерело проходить перев╕рку',
+    Check('xz-п╢п╤п╣я─п╣п╩п╬ п©я─п╬я┘п╬п╢п╦я┌я▄ п©п╣я─п╣п╡я√я─п╨я┐',
       BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err) and (Src.Count = 2));
-    Check('розпакован╕ NAR у scratch, пакети позначен╕ тимчасовими',
+    Check('я─п╬п╥п©п╟п╨п╬п╡п╟п╫я√ NAR я┐ scratch, п©п╟п╨п╣я┌п╦ п©п╬п╥п╫п╟я┤п╣п╫я√ я┌п╦п╪я┤п╟я│п╬п╡п╦п╪п╦',
       Src.Packages[0].Temp and Src.Packages[1].Temp and (ScratchFiles(Scr) = 2) and
       (Pos(Scr, Src.Packages[0].NarPath) = 1));
-    Check('залежн╕сть ╕де перед залежним ╕ для xz',
+    Check('п╥п╟п╩п╣п╤п╫я√я│я┌я▄ я√п╢п╣ п©п╣я─п╣п╢ п╥п╟п╩п╣п╤п╫п╦п╪ я√ п╢п╩я▐ xz',
       (Src.Packages[0].Id = Fix2.IdA) and (Src.Packages[1].Id = Fix2.IdB));
     Root := NewRoot;
-    Check('xz-джерело розгорта╓ться', BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err) and
+    Check('xz-п╢п╤п╣я─п╣п╩п╬ я─п╬п╥пЁп╬я─я┌п╟я■я┌я▄я│я▐', BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err) and
       (Installed = 2) and (StoreCount(Root) = 2));
     BazarSourceCleanup(Src);
-    Check('Cleanup зн╕ма╓ розпакован╕ NAR з╕ scratch', ScratchFiles(Scr) = 0);
-    Check('Cleanup не ч╕па╓ теку-джерело', FileExists(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar.xz'));
+    Check('Cleanup п╥п╫я√п╪п╟я■ я─п╬п╥п©п╟п╨п╬п╡п╟п╫я√ NAR п╥я√ scratch', ScratchFiles(Scr) = 0);
+    Check('Cleanup п╫п╣ я┤я√п©п╟я■ я┌п╣п╨я┐-п╢п╤п╣я─п╣п╩п╬', FileExists(Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar.xz'));
 
-    { Зм╕шане: A без стиснення, B у xz. }
+    { п≈п╪я√я┬п╟п╫п╣: A п╠п╣п╥ я│я┌п╦я│п╫п╣п╫п╫я▐, B я┐ xz. }
     Fix2 := Build('', False);
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
     Scr := NewScratch;
-    Check('зм╕шане джерело (none + xz) проходить',
+    Check('п╥п╪я√я┬п╟п╫п╣ п╢п╤п╣я─п╣п╩п╬ (none + xz) п©я─п╬я┘п╬п╢п╦я┌я▄',
       BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err) and (Src.Count = 2) and
       (not Src.Packages[0].Temp) and Src.Packages[1].Temp and (ScratchFiles(Scr) = 1));
     BazarSourceCleanup(Src);
 
-    { П╕дм╕на: байт у .xz, FileHash у narinfo п╕длаштовано - перев╕ря╓ розпаковка й NarHash. }
+    { п÷я√п╢п╪я√п╫п╟: п╠п╟п╧я┌ я┐ .xz, FileHash я┐ narinfo п©я√п╢п╩п╟я┬я┌п╬п╡п╟п╫п╬ - п©п╣я─п╣п╡я√я─я▐я■ я─п╬п╥п©п╟п╨п╬п╡п╨п╟ п╧ NarHash. }
     Fix2 := Build('', False);
     ToXz(Fix2.Src, Fix2.IdA, Fix2.InfoA, 0, 0);
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
     Id1 := Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar.xz';
     FlipByte(Id1);
     Scr := NewScratch;
-    Check('п╕дм╕нений байт у .xz зупиня╓ перев╕рку',
+    Check('п©я√п╢п╪я√п╫п╣п╫п╦п╧ п╠п╟п╧я┌ я┐ .xz п╥я┐п©п╦п╫я▐я■ п©п╣я─п╣п╡я√я─п╨я┐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (Src.Count = 0));
-    Check('п╕сля в╕дмови у scratch н╕чого не лишилось', ScratchFiles(Scr) = 0);
+    Check('п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ я┐ scratch п╫я√я┤п╬пЁп╬ п╫п╣ п╩п╦я┬п╦п╩п╬я│я▄', ScratchFiles(Scr) = 0);
 
-    { П╕дм╕на даних ╕ перерахунок усього контейнера й FileHash: тод╕ в╕дмовля╓ NarHash. }
+    { п÷я√п╢п╪я√п╫п╟ п╢п╟п╫п╦я┘ я√ п©п╣я─п╣я─п╟я┘я┐п╫п╬п╨ я┐я│я▄п╬пЁп╬ п╨п╬п╫я┌п╣п╧п╫п╣я─п╟ п╧ FileHash: я┌п╬п╢я√ п╡я√п╢п╪п╬п╡п╩я▐я■ NarHash. }
     Fix2 := Build('', False);
     ToXz(Fix2.Src, Fix2.IdA, Fix2.InfoA, 0, 0);
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
     Id1 := Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdA + '.nar.xz';
     Xz1 := ReadText(Id1);
-    Xz1 := MakeXz('не той NAR');
+    Xz1 := MakeXz('п╫п╣ я┌п╬п╧ NAR');
     WriteText(Id1, Xz1);
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'FileSize', IntToStr(Length(Xz1)));
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'FileHash', 'sha256:' + NarInfoHashNixBase32(Sha256String(Xz1)));
     Scr := NewScratch;
-    Check('ц╕лий .xz з ╕ншим вм╕стом зупиня╓ться на NarHash/NarSize',
+    Check('я├я√п╩п╦п╧ .xz п╥ я√п╫я┬п╦п╪ п╡п╪я√я│я┌п╬п╪ п╥я┐п©п╦п╫я▐я■я┌я▄я│я▐ п╫п╟ NarHash/NarSize',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (ScratchFiles(Scr) = 0));
 
     Fix2 := Build('', False);
@@ -659,7 +659,7 @@ begin
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'FileSize', '1');
     Scr := NewScratch;
-    Check('неправдивий FileSize в╕дхиля╓ться',
+    Check('п╫п╣п©я─п╟п╡п╢п╦п╡п╦п╧ FileSize п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (Pos('FileSize', Err) > 0));
 
     Fix2 := Build('', False);
@@ -667,24 +667,24 @@ begin
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'FileHash', 'sha256:' + NarInfoHashNixBase32(StringOfChar('a', 64)));
     Scr := NewScratch;
-    Check('неправдивий FileHash в╕дхиля╓ться',
+    Check('п╫п╣п©я─п╟п╡п╢п╦п╡п╦п╧ FileHash п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (Pos('FileHash', Err) > 0));
 
-    { Бомба: NarSize менший за справжн╕й вив╕д. }
+    { п▒п╬п╪п╠п╟: NarSize п╪п╣п╫я┬п╦п╧ п╥п╟ я│п©я─п╟п╡п╤п╫я√п╧ п╡п╦п╡я√п╢. }
     Fix2 := Build('', False);
     ToXz(Fix2.Src, Fix2.IdA, Fix2.InfoA, 100, 0);
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
     Scr := NewScratch;
-    Check('NarSize менший за вив╕д зупиня╓ розпаковку (бомба)',
-      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (Pos('розпаковка', Err) > 0) and
+    Check('NarSize п╪п╣п╫я┬п╦п╧ п╥п╟ п╡п╦п╡я√п╢ п╥я┐п©п╦п╫я▐я■ я─п╬п╥п©п╟п╨п╬п╡п╨я┐ (п╠п╬п╪п╠п╟)',
+      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (Pos('я─п╬п╥п©п╟п╨п╬п╡п╨п╟', Err) > 0) and
       (ScratchFiles(Scr) = 0));
 
     Fix2 := Build('', False);
     ToXz(Fix2.Src, Fix2.IdA, Fix2.InfoA, 999999999, 0);
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
     Scr := NewScratch;
-    Check('NarSize б╕льший за вив╕д в╕дхиля╓ться через розб╕жн╕сть виводу',
-      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (Pos('розпаковано', Err) > 0) and
+    Check('NarSize п╠я√п╩я▄я┬п╦п╧ п╥п╟ п╡п╦п╡я√п╢ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ я┤п╣я─п╣п╥ я─п╬п╥п╠я√п╤п╫я√я│я┌я▄ п╡п╦п╡п╬п╢я┐',
+      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (Pos('я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╬', Err) > 0) and
       (ScratchFiles(Scr) = 0));
 
     Fix2 := Build('', False);
@@ -692,93 +692,93 @@ begin
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
     SetLine(Fix2.Src + PathDelim + Fix2.InfoA, 'NarSize', '0');
     Scr := NewScratch;
-    Check('NarSize 0 в╕дхиля╓ться до розпаковки',
-      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (Pos('поза межами', Err) > 0) and
+    Check('NarSize 0 п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╢п╬ я─п╬п╥п©п╟п╨п╬п╡п╨п╦',
+      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (Pos('п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦', Err) > 0) and
       (ScratchFiles(Scr) = 0));
 
     Fix2 := Build('', False);
     ToXz(Fix2.Src, Fix2.IdA, Fix2.InfoA, Int64(5) * 1024 * 1024 * 1024, 0);
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
     Scr := NewScratch;
-    Check('NarSize понад межу 4 GiB в╕дхиля╓ться до розпаковки',
-      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (Pos('поза межами', Err) > 0) and
+    Check('NarSize п©п╬п╫п╟п╢ п╪п╣п╤я┐ 4 GiB п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╢п╬ я─п╬п╥п©п╟п╨п╬п╡п╨п╦',
+      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and (Pos('п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦', Err) > 0) and
       (ScratchFiles(Scr) = 0));
 
     Fix2 := Build('', False);
     ToXz(Fix2.Src, Fix2.IdA, Fix2.InfoA, 0, 0);
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
     Replace(Fix2.Src + PathDelim + Fix2.InfoA, 'Compression: xz', 'Compression: none');
-    Check('Compression: none з URL .nar.xz в╕дхиля╓ться',
+    Check('Compression: none п╥ URL .nar.xz п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, NewScratch, Src, Err));
 
     Fix2 := Build('', False);
     ToXz(Fix2.Src, Fix2.IdA, Fix2.InfoA, 0, 0);
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);
-    Check('scratch, яко╖ нема, в╕дхиля╓ться',
-      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Work + PathDelim + 'нема-scratch', Src, Err)) and
+    Check('scratch, я▐п╨п╬я≈ п╫п╣п╪п╟, п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+      (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Work + PathDelim + 'п╫п╣п╪п╟-scratch', Src, Err)) and
       (Pos('scratch', Err) > 0));
-    Check('scratch усередин╕ джерела в╕дхиля╓ться',
+    Check('scratch я┐я│п╣я─п╣п╢п╦п╫я√ п╢п╤п╣я─п╣п╩п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Fix2.Src + PathDelim + 'nar', Src, Err)) and
       (Pos('scratch', Err) > 0));
     {$IFDEF UNIX}
     Scr := NewScratch;
     ForceDirectories(Work + PathDelim + 'real-scr');
     Id1 := Work + PathDelim + 'link-scr' + IntToStr(Counter);
-    Check('scratch-символ╕чне посилання в╕дхиля╓ться',
+    Check('scratch-я│п╦п╪п╡п╬п╩я√я┤п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (FpSymlink(PChar(Work + PathDelim + 'real-scr'), PChar(Id1)) = 0) and
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Id1, Src, Err)));
     Scr := NewScratch;
     Id2 := Work + PathDelim + 'victim' + IntToStr(Counter);
-    WriteText(Id2, 'не ч╕пати');
-    Check('символ╕чне посилання на м╕сц╕ вих╕дного NAR у scratch в╕дхиля╓ться',
+    WriteText(Id2, 'п╫п╣ я┤я√п©п╟я┌п╦');
+    Check('я│п╦п╪п╡п╬п╩я√я┤п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐ п╫п╟ п╪я√я│я├я√ п╡п╦я┘я√п╢п╫п╬пЁп╬ NAR я┐ scratch п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       (FpSymlink(PChar(Id2), PChar(Scr + PathDelim + Fix2.IdA + '.nar')) = 0) and
       (not BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, Scr, Src, Err)) and
-      (ReadText(Id2) = 'не ч╕пати'));
+      (ReadText(Id2) = 'п╫п╣ я┤я√п©п╟я┌п╦'));
     {$ENDIF}
 
-    { --- меж╕ розгортання --- }
+    { --- п╪п╣п╤я√ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ --- }
     Root := NewRoot;
     FillChar(Src, SizeOf(Src), 0);
-    Check('порожн╓ Source в╕дмовля╓ й н╕чого не створю╓',
+    Check('п©п╬я─п╬п╤п╫я■ Source п╡я√п╢п╪п╬п╡п╩я▐я■ п╧ п╫я√я┤п╬пЁп╬ п╫п╣ я│я┌п╡п╬я─я▌я■',
       (not BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err)) and (not DirectoryExists(Root)));
 
     BazarSourceVerify(Fix.Src, Fix.Manifest, 1, '', Src, Err);
-    Check('п╕дпис без теки ключ╕в в╕дмовля╓ до першого запису',
+    Check('п©я√п╢п©п╦я│ п╠п╣п╥ я┌п╣п╨п╦ п╨п╩я▌я┤я√п╡ п╡я√п╢п╪п╬п╡п╩я▐я■ п╢п╬ п©п╣я─я┬п╬пЁп╬ п╥п╟п©п╦я│я┐',
       (not BazarSourceDeploy(Src, Root, '', True, 1, Installed, Err)) and (not DirectoryExists(Root)) and
-      (Pos('дов╕рених', Err) > 0));
-    Check('сховище в тец╕ джерела в╕дмовля╓ до запису',
+      (Pos('п╢п╬п╡я√я─п╣п╫п╦я┘', Err) > 0));
+    Check('я│я┘п╬п╡п╦я┴п╣ п╡ я┌п╣я├я√ п╢п╤п╣я─п╣п╩п╟ п╡я√п╢п╪п╬п╡п╩я▐я■ п╢п╬ п╥п╟п©п╦я│я┐',
       (not BazarSourceDeploy(Src, Fix.Src + PathDelim + 'store', '', False, 1, Installed, Err)) and
       (not DirectoryExists(Fix.Src + PathDelim + 'store')));
-    Check('клас машини для розгортання перев╕ря╓ться',
+    Check('п╨п╩п╟я│ п╪п╟я┬п╦п╫п╦ п╢п╩я▐ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐',
       (not BazarSourceDeploy(Src, Root, '', False, 9, Installed, Err)) and (not DirectoryExists(Root)));
 
     Root := NewRoot;
     ForceDirectories(Root + PathDelim + 'demo-1.0-0123456');
-    Check('непорожн╓ сховище не зм╕ню╓ться',
+    Check('п╫п╣п©п╬я─п╬п╤п╫я■ я│я┘п╬п╡п╦я┴п╣ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐',
       (not BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err)) and (StoreCount(Root) = 1) and
       (not DirectoryExists(Root + PathDelim + Fix.IdA)));
 
-    { --- зб╕й посеред розгортання: в╕дкат до порожнього сховища --- }
+    { --- п╥п╠я√п╧ п©п╬я│п╣я─п╣п╢ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐: п╡я√п╢п╨п╟я┌ п╢п╬ п©п╬я─п╬п╤п╫я▄п╬пЁп╬ я│я┘п╬п╡п╦я┴п╟ --- }
     Fix2 := Build('', False);
-    Check('перев╕рка до п╕дм╕ни проходить', BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
+    Check('п©п╣я─п╣п╡я√я─п╨п╟ п╢п╬ п©я√п╢п╪я√п╫п╦ п©я─п╬я┘п╬п╢п╦я┌я▄', BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err));
     Id1 := Fix2.Src + PathDelim + 'nar' + PathDelim + Fix2.IdB + '.nar';
     FlipByte(Id1);
     Root := NewRoot;
-    Check('п╕дм╕на п╕сля перев╕рки зупиня╓ розгортання',
+    Check('п©я√п╢п╪я√п╫п╟ п©я√я│п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ п╥я┐п©п╦п╫я▐я■ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐',
       (not BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err)) and (Installed = 0));
-    Check('в╕дкат залиша╓ сховище порожн╕м', StoreCount(Root) = 0);
-    Check('текст помилки назива╓ пакет ╕ в╕дкат', (Pos(Fix2.IdB, Err) > 0) and (Pos('в╕дкат', Err) > 0));
+    Check('п╡я√п╢п╨п╟я┌ п╥п╟п╩п╦я┬п╟я■ я│я┘п╬п╡п╦я┴п╣ п©п╬я─п╬п╤п╫я√п╪', StoreCount(Root) = 0);
+    Check('я┌п╣п╨я│я┌ п©п╬п╪п╦п╩п╨п╦ п╫п╟п╥п╦п╡п╟я■ п©п╟п╨п╣я┌ я√ п╡я√п╢п╨п╟я┌', (Pos(Fix2.IdB, Err) > 0) and (Pos('п╡я√п╢п╨п╟я┌', Err) > 0));
 
-    { --- п╕сля в╕дкату те саме джерело з ц╕лим NAR розгорта╓ться в це ж сховище --- }
+    { --- п©я√я│п╩я▐ п╡я√п╢п╨п╟я┌я┐ я┌п╣ я│п╟п╪п╣ п╢п╤п╣я─п╣п╩п╬ п╥ я├я√п╩п╦п╪ NAR я─п╬п╥пЁп╬я─я┌п╟я■я┌я▄я│я▐ п╡ я├п╣ п╤ я│я┘п╬п╡п╦я┴п╣ --- }
     Fix2 := Build('', False);
     BazarSourceVerify(Fix2.Src, Fix2.Manifest, 1, '', Src, Err);
-    Check('п╕сля в╕дкату сховище придатне до нового розгортання',
+    Check('п©я√я│п╩я▐ п╡я√п╢п╨п╟я┌я┐ я│я┘п╬п╡п╦я┴п╣ п©я─п╦п╢п╟я┌п╫п╣ п╢п╬ п╫п╬п╡п╬пЁп╬ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐',
       BazarSourceDeploy(Src, Root, '', False, 1, Installed, Err) and (Installed = 2) and
       (StoreCount(Root) = 2));
   finally
     RemoveTree(Work);
   end;
-  WriteLn('перев╕рок: ', Total, ', невдач: ', Failed);
+  WriteLn('п©п╣я─п╣п╡я√я─п╬п╨: ', Total, ', п╫п╣п╡п╢п╟я┤: ', Failed);
   if Failed <> 0 then
     Halt(1);
   WriteLn('BAZAR_SOURCE_SELFTEST_OK');

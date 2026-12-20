@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ЗГЕНЕРОВАНО з ui/fonts/vyshneva.txt командою ui/tools/gen_font. Не правити вручну. }
+{ п≈п⌠п∙п²п∙п═п·п▓п░п²п· п╥ ui/fonts/vyshneva.txt п╨п╬п╪п╟п╫п╢п╬я▌ ui/tools/gen_font. п²п╣ п©я─п╟п╡п╦я┌п╦ п╡я─я┐я┤п╫я┐. }
 unit vy_fontdata;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
@@ -7,8 +7,8 @@ unit vy_fontdata;
 interface
 
 const
-  FontCellH = 9;   { рядк╕в у ком╕рц╕; велик╕ л╕тери займають 0..6 }
-  FontBaseRow = 6;   { рядок базово╖ л╕н╕╖ }
+  FontCellH = 9;   { я─я▐п╢п╨я√п╡ я┐ п╨п╬п╪я√я─я├я√; п╡п╣п╩п╦п╨я√ п╩я√я┌п╣я─п╦ п╥п╟п╧п╪п╟я▌я┌я▄ 0..6 }
+  FontBaseRow = 6;   { я─я▐п╢п╬п╨ п╠п╟п╥п╬п╡п╬я≈ п╩я√п╫я√я≈ }
   GlyphCount = 168;
 
   GlyphCode: array[0..167] of LongInt = (
@@ -49,7 +49,7 @@ const
     1, 3, 5, 4, 5, 6, 1, 5
   );
 
-  { 9 байт╕в на л╕теру, старший б╕т це л╕вий п╕ксель }
+  { 9 п╠п╟п╧я┌я√п╡ п╫п╟ п╩я√я┌п╣я─я┐, я│я┌п╟я─я┬п╦п╧ п╠я√я┌ я├п╣ п╩я√п╡п╦п╧ п©я√п╨я│п╣п╩я▄ }
   GlyphBits: array[0..1511] of Byte = (
     $00, $00, $00, $00, $00, $00, $00, $00, $00,
     $80, $80, $80, $80, $80, $00, $80, $00, $00,

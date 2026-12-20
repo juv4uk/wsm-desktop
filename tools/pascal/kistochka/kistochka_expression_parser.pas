@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  К╕сточка: expression parser, який буду╓ справжн╓ AST.
+  п я√я│я┌п╬я┤п╨п╟: expression parser, я▐п╨п╦п╧ п╠я┐п╢я┐я■ я│п©я─п╟п╡п╤п╫я■ AST.
 
-  Це окремий завершений етап: один expression -> одне AST-дерево.
-  Повний parser програми поки лиша╓ться вал╕датором граматики.
+  п╕п╣ п╬п╨я─п╣п╪п╦п╧ п╥п╟п╡п╣я─я┬п╣п╫п╦п╧ п╣я┌п╟п©: п╬п╢п╦п╫ expression -> п╬п╢п╫п╣ AST-п╢п╣я─п╣п╡п╬.
+  п÷п╬п╡п╫п╦п╧ parser п©я─п╬пЁя─п╟п╪п╦ п©п╬п╨п╦ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╟п╩я√п╢п╟я┌п╬я─п╬п╪ пЁя─п╟п╪п╟я┌п╦п╨п╦.
 }
 unit kistochka_expression_parser;
 
@@ -38,9 +38,9 @@ function ParseExpressionAst(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; out Root: TAstNodeId;
   var Error: TExpressionError): Boolean;
 
-{ Дода╓ вираз до вже наявно╖ арени як дитину ParentId.
-  BaseOffset переводить локальн╕ меж╕ зр╕зу у меж╕ повного файла.
-  Арену ╕н╕ц╕ал╕зу╓ викликач ╕ перев╕ря╓ ╖╖ ц╕л╕сн╕сть п╕сля завершення. }
+{ п■п╬п╢п╟я■ п╡п╦я─п╟п╥ п╢п╬ п╡п╤п╣ п╫п╟я▐п╡п╫п╬я≈ п╟я─п╣п╫п╦ я▐п╨ п╢п╦я┌п╦п╫я┐ ParentId.
+  BaseOffset п©п╣я─п╣п╡п╬п╢п╦я┌я▄ п╩п╬п╨п╟п╩я▄п╫я√ п╪п╣п╤я√ п╥я─я√п╥я┐ я┐ п╪п╣п╤я√ п©п╬п╡п╫п╬пЁп╬ я└п╟п╧п╩п╟.
+  п░я─п╣п╫я┐ я√п╫я√я├я√п╟п╩я√п╥я┐я■ п╡п╦п╨п╩п╦п╨п╟я┤ я√ п©п╣я─п╣п╡я√я─я▐я■ я≈я≈ я├я√п╩я√я│п╫я√я│я┌я▄ п©я√я│п╩я▐ п╥п╟п╡п╣я─я┬п╣п╫п╫я▐. }
 function ParseExpressionAstInto(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; ParentId: TAstNodeId; BaseOffset: LongInt;
   out Root: TAstNodeId; var Error: TExpressionError): Boolean;
@@ -219,8 +219,8 @@ end;
 
 function ParseDesignator(var P: TExpressionParser): TAstNodeId;
 var
-  { Т╕ло буду╓ лише ╕м'я й базу: решту селектор╕в розбира╓
-    ParseSelectorsFrom, тож зайвих ╕мен тут не трима╓мо. }
+  { п╒я√п╩п╬ п╠я┐п╢я┐я■ п╩п╦я┬п╣ я√п╪'я▐ п╧ п╠п╟п╥я┐: я─п╣я┬я┌я┐ я│п╣п╩п╣п╨я┌п╬я─я√п╡ я─п╬п╥п╠п╦я─п╟я■
+    ParseSelectorsFrom, я┌п╬п╤ п╥п╟п╧п╡п╦я┘ я√п╪п╣п╫ я┌я┐я┌ п╫п╣ я┌я─п╦п╪п╟я■п╪п╬. }
   NameToken: TToken;
   BaseId: TAstNodeId;
 begin
@@ -243,7 +243,7 @@ begin
   Result := ParseSelectorsFrom(P, BaseId);
 end;
 
-{ Селектори .поле, [╕ндекс], ^ п╕сля вже роз╕брано╖ бази. }
+{ п║п╣п╩п╣п╨я┌п╬я─п╦ .п©п╬п╩п╣, [я√п╫п╢п╣п╨я│], ^ п©я√я│п╩я▐ п╡п╤п╣ я─п╬п╥я√п╠я─п╟п╫п╬я≈ п╠п╟п╥п╦. }
 function ParseSelectorsFrom(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId;
 var
   NameToken, DotToken, OpenToken, CloseToken, CaretToken: TToken;
@@ -333,7 +333,7 @@ begin
   Result := BaseId;
 end;
 
-{ Роз╕менування результату виклику чи приведення: PByte(X)^. }
+{ п═п╬п╥я√п╪п╣п╫я┐п╡п╟п╫п╫я▐ я─п╣п╥я┐п╩я▄я┌п╟я┌я┐ п╡п╦п╨п╩п╦п╨я┐ я┤п╦ п©я─п╦п╡п╣п╢п╣п╫п╫я▐: PByte(X)^. }
 function ParseDerefSuffix(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId;
 var
   CaretToken: TToken;
@@ -350,7 +350,7 @@ begin
     AppendChild(P, NodeId, Result);
     Result := NodeId;
   end;
-  { PHw(X)^.Поле, PByte(X)[I]: п╕сля роз╕менування селектори тривають. }
+  { PHw(X)^.п÷п╬п╩п╣, PByte(X)[I]: п©я√я│п╩я▐ я─п╬п╥я√п╪п╣п╫я┐п╡п╟п╫п╫я▐ я│п╣п╩п╣п╨я┌п╬я─п╦ я┌я─п╦п╡п╟я▌я┌я▄. }
   if (not P.Failed) and ((P.Current.Kind = tkDot) or
      (P.Current.Kind = tkLBracket)) then
     Result := ParseSelectorsFrom(P, Result);
@@ -370,7 +370,7 @@ begin
   Token := P.Current;
   case Token.Kind of
     tkLBracket:
-      { Множина як значення: [a, b] праворуч в╕д присво╓ння. }
+      { п°п╫п╬п╤п╦п╫п╟ я▐п╨ п╥п╫п╟я┤п╣п╫п╫я▐: [a, b] п©я─п╟п╡п╬я─я┐я┤ п╡я√п╢ п©я─п╦я│п╡п╬я■п╫п╫я▐. }
       Result := ParseSetLiteral(P);
 
     tkNot, tkMinus, tkPlus:
@@ -393,7 +393,7 @@ begin
         if P.Current.Kind = tkLParen then
         begin
           ChildId := ParseCallSuffix(P, ChildId);
-          ChildId := ParseDerefSuffix(P, ChildId);   { @PHw(X)^.Поле }
+          ChildId := ParseDerefSuffix(P, ChildId);   { @PHw(X)^.п÷п╬п╩п╣ }
         end;
         if P.Failed then
           Exit;
@@ -446,7 +446,7 @@ begin
         Result := NewNode(P, akCharacterLiteral, Token.Offset,
           TokenEnd(Token), Token.NumberValue, 0);
         Advance(P);
-        { 'ab'#10 ╕ #13#10: поруч записан╕ л╕терали склеюються в рядок. }
+        { 'ab'#10 я√ #13#10: п©п╬я─я┐я┤ п╥п╟п©п╦я│п╟п╫я√ п╩я√я┌п╣я─п╟п╩п╦ я│п╨п╩п╣я▌я▌я┌я▄я│я▐ п╡ я─я▐п╢п╬п╨. }
         if (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) then
         begin
           P.Arena^.Nodes[Result].Kind := akStringLiteral;
@@ -622,8 +622,8 @@ begin
   Result := LeftId;
 end;
 
-{ [a, b, lo..hi]: akExpression з OperatorCode tkLBracket; елементи - вирази
-  або akBinaryExpression з OperatorCode tkRange (д╕апазон). }
+{ [a, b, lo..hi]: akExpression п╥ OperatorCode tkLBracket; п╣п╩п╣п╪п╣п╫я┌п╦ - п╡п╦я─п╟п╥п╦
+  п╟п╠п╬ akBinaryExpression п╥ OperatorCode tkRange (п╢я√п╟п©п╟п╥п╬п╫). }
 function ParseSetLiteral(var P: TExpressionParser): TAstNodeId;
 var
   SetId, ItemId, HighId, RangeId: TAstNodeId;
@@ -698,8 +698,8 @@ begin
   begin
     OperatorToken := P.Current;
     Advance(P);
-    { Праворуч - або л╕терал [a, b, lo..hi], або множина-значення
-      (зм╕нна типу set of T чи вираз). }
+    { п÷я─п╟п╡п╬я─я┐я┤ - п╟п╠п╬ п╩я√я┌п╣я─п╟п╩ [a, b, lo..hi], п╟п╠п╬ п╪п╫п╬п╤п╦п╫п╟-п╥п╫п╟я┤п╣п╫п╫я▐
+      (п╥п╪я√п╫п╫п╟ я┌п╦п©я┐ set of T я┤п╦ п╡п╦я─п╟п╥). }
     if P.Current.Kind = tkLBracket then
       RightId := ParseSetLiteral(P)
     else
@@ -783,9 +783,9 @@ begin
     if not AstAppendChild(Arena, ParentId, Root) then
       SetAstFailure(P);
 
-  { Арена сп╕льна з парсером: для виразу всередин╕ дерева (ParentId задано) повну
-    перев╕рку робить парсер один раз у к╕нц╕. Перев╕рка на кожен вираз була O(n)
-    по вс╕й арен╕, тобто квадратичною за розм╕ром файла. }
+  { п░я─п╣п╫п╟ я│п©я√п╩я▄п╫п╟ п╥ п©п╟я─я│п╣я─п╬п╪: п╢п╩я▐ п╡п╦я─п╟п╥я┐ п╡я│п╣я─п╣п╢п╦п╫я√ п╢п╣я─п╣п╡п╟ (ParentId п╥п╟п╢п╟п╫п╬) п©п╬п╡п╫я┐
+    п©п╣я─п╣п╡я√я─п╨я┐ я─п╬п╠п╦я┌я▄ п©п╟я─я│п╣я─ п╬п╢п╦п╫ я─п╟п╥ я┐ п╨я√п╫я├я√. п÷п╣я─п╣п╡я√я─п╨п╟ п╫п╟ п╨п╬п╤п╣п╫ п╡п╦я─п╟п╥ п╠я┐п╩п╟ O(n)
+    п©п╬ п╡я│я√п╧ п╟я─п╣п╫я√, я┌п╬п╠я┌п╬ п╨п╡п╟п╢я─п╟я┌п╦я┤п╫п╬я▌ п╥п╟ я─п╬п╥п╪я√я─п╬п╪ я└п╟п╧п╩п╟. }
   if not P.Failed and (ParentId = KISTOCHKA_AST_NO_NODE) and
      not AstValidate(Arena) then
     SetAstFailure(P);

@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Службовий вх╕д до wsm_gpt_image для зб╕рки й CI (не ╕нтерфейс для людини, #1653):
-    wsm-gpt-image make ФАЙЛ РОЗМ╤Р_М╕Б ESP_М╕Б SEED [ШЛЯХ_В_ESP=ФАЙЛ ...]
-    wsm-gpt-image verify ФАЙЛ
-  Пише лише у звичайний файл, який ще не ╕сну╓; пристро╖ в╕дхиляються модулем. }
+{ п║п╩я┐п╤п╠п╬п╡п╦п╧ п╡я┘я√п╢ п╢п╬ wsm_gpt_image п╢п╩я▐ п╥п╠я√я─п╨п╦ п╧ CI (п╫п╣ я√п╫я┌п╣я─я└п╣п╧я│ п╢п╩я▐ п╩я▌п╢п╦п╫п╦, #1653):
+    wsm-gpt-image make п╓п░п≥п⌡ п═п·п≈п°п├п═_п°я√п▒ ESP_п°я√п▒ SEED [п╗п⌡п╞п╔_п▓_ESP=п╓п░п≥п⌡ ...]
+    wsm-gpt-image verify п╓п░п≥п⌡
+  п÷п╦я┬п╣ п╩п╦я┬п╣ я┐ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩, я▐п╨п╦п╧ я┴п╣ п╫п╣ я√я│п╫я┐я■; п©я─п╦я│я┌я─п╬я≈ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐ п╪п╬п╢я┐п╩п╣п╪. }
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 program wsm_gpt_image_tool;
@@ -49,24 +49,24 @@ begin
     Val(ParamStr(3), Size, Code);
     if (Code <> 0) or (Size < 1) or (Size > 1024 * 1024) then
     begin
-      WriteLn(StdErr, 'помилка: SIZE_MIB ма╓ бути числом 1..1048576');
+      WriteLn(StdErr, 'п©п╬п╪п╦п╩п╨п╟: SIZE_MIB п╪п╟я■ п╠я┐я┌п╦ я┤п╦я│п╩п╬п╪ 1..1048576');
       Halt(2);
     end;
     Size := Size * 1024 * 1024;
     Val(ParamStr(4), EspMib, Code);
     if Code <> 0 then
     begin
-      WriteLn(StdErr, 'помилка: ESP_MIB ма╓ бути числом');
+      WriteLn(StdErr, 'п©п╬п╪п╦п╩п╨п╟: ESP_MIB п╪п╟я■ п╠я┐я┌п╦ я┤п╦я│п╩п╬п╪');
       Halt(2);
     end;
     if not GptDefaultLayout(Size, EspMib, ParamStr(5), Entries, Err) then
     begin
-      WriteLn(StdErr, 'в╕дмова: ', Err);
+      WriteLn(StdErr, 'п╡я√п╢п╪п╬п╡п╟: ', Err);
       Halt(1);
     end;
     if not GptWriteImage(ParamStr(2), Size, ParamStr(5), Entries, Err) then
     begin
-      WriteLn(StdErr, 'в╕дмова: ', Err);
+      WriteLn(StdErr, 'п╡я√п╢п╪п╬п╡п╟: ', Err);
       Halt(1);
     end;
     if ParamCount > 5 then
@@ -77,7 +77,7 @@ begin
         Eq := Pos('=', ParamStr(I));
         if Eq < 2 then
         begin
-          WriteLn(StdErr, 'помилка: оч╕ку╓ться ШЛЯХ_В_ESP=ФАЙЛ, а не ', ParamStr(I));
+          WriteLn(StdErr, 'п©п╬п╪п╦п╩п╨п╟: п╬я┤я√п╨я┐я■я┌я▄я│я▐ п╗п⌡п╞п╔_п▓_ESP=п╓п░п≥п⌡, п╟ п╫п╣ ', ParamStr(I));
           DeleteFile(ParamStr(2));
           Halt(2);
         end;
@@ -86,14 +86,14 @@ begin
       end;
       if not EspPopulate(ParamStr(2), ParamStr(5), Sources, Err) then
       begin
-        WriteLn(StdErr, 'в╕дмова ESP: ', Err);
+        WriteLn(StdErr, 'п╡я√п╢п╪п╬п╡п╟ ESP: ', Err);
         DeleteFile(ParamStr(2));
         Halt(1);
       end;
     end;
     if not GptVerifyImage(ParamStr(2), Summary, Err) then
     begin
-      WriteLn(StdErr, 'щойно записаний образ не пройшов перев╕рку: ', Err);
+      WriteLn(StdErr, 'я┴п╬п╧п╫п╬ п╥п╟п©п╦я│п╟п╫п╦п╧ п╬п╠я─п╟п╥ п╫п╣ п©я─п╬п╧я┬п╬п╡ п©п╣я─п╣п╡я√я─п╨я┐: ', Err);
       DeleteFile(ParamStr(2));
       Halt(1);
     end;
@@ -108,7 +108,7 @@ begin
       Usage;
     if not GptVerifyImage(ParamStr(2), Summary, Err) then
     begin
-      WriteLn(StdErr, 'в╕дмова: ', Err);
+      WriteLn(StdErr, 'п╡я√п╢п╪п╬п╡п╟: ', Err);
       Halt(1);
     end;
     PrintSummary(Summary);

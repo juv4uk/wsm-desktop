@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест wsm.bootinfo: читання RSDP з╕ структури завантажувача.
-  Буду╓ буфер у пам'ят╕, н╕чого не чита╓ ззовн╕. }
+{ п║п╟п╪п╬я┌п╣я│я┌ wsm.bootinfo: я┤п╦я┌п╟п╫п╫я▐ RSDP п╥я√ я│я┌я─я┐п╨я┌я┐я─п╦ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤п╟.
+  п▒я┐п╢я┐я■ п╠я┐я└п╣я─ я┐ п©п╟п╪'я▐я┌я√, п╫я√я┤п╬пЁп╬ п╫п╣ я┤п╦я┌п╟я■ п╥п╥п╬п╡п╫я√. }
 program wsm_bootinfo_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
@@ -34,37 +34,37 @@ var
 begin
   Failures := 0;
 
-  { 1. Н╕чого не передано - в╕дмова, значення обнулене. }
+  { 1. п²я√я┤п╬пЁп╬ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬ - п╡я√п╢п╪п╬п╡п╟, п╥п╫п╟я┤п╣п╫п╫я▐ п╬п╠п╫я┐п╩п╣п╫п╣. }
   Rsdp := 12345;
   Check(not WsmBootInfoReadRsdp(nil, Rsdp), 'nil -> False');
   Check(Rsdp = 0, 'nil -> Rsdp = 0');
 
-  { 2. Тег не той - в╕дмова. }
+  { 2. п╒п╣пЁ п╫п╣ я┌п╬п╧ - п╡я√п╢п╪п╬п╡п╟. }
   FillChar(Buf, SizeOf(Buf), 0);
   Buf[TagOffset] := 7;
   Rsdp := 12345;
-  Check(not WsmBootInfoReadRsdp(@Buf[0], Rsdp), 'чужий тег -> False');
-  Check(Rsdp = 0, 'чужий тег -> Rsdp = 0');
+  Check(not WsmBootInfoReadRsdp(@Buf[0], Rsdp), 'я┤я┐п╤п╦п╧ я┌п╣пЁ -> False');
+  Check(Rsdp = 0, 'я┤я┐п╤п╦п╧ я┌п╣пЁ -> Rsdp = 0');
 
-  { 3. Тег правильний, але значення нульове - False. }
+  { 3. п╒п╣пЁ п©я─п╟п╡п╦п╩я▄п╫п╦п╧, п╟п╩п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╫я┐п╩я▄п╬п╡п╣ - False. }
   FillChar(Buf, SizeOf(Buf), 0);
   Buf[TagOffset] := 0;
   Rsdp := 12345;
-  Check(not WsmBootInfoReadRsdp(@Buf[0], Rsdp), 'нульове значення -> False');
-  Check(Rsdp = 0, 'нульове значення -> Rsdp = 0');
+  Check(not WsmBootInfoReadRsdp(@Buf[0], Rsdp), 'п╫я┐п╩я▄п╬п╡п╣ п╥п╫п╟я┤п╣п╫п╫я▐ -> False');
+  Check(Rsdp = 0, 'п╫я┐п╩я▄п╬п╡п╣ п╥п╫п╟я┤п╣п╫п╫я▐ -> Rsdp = 0');
 
-  { 4. Тег правильний ╕ значення ненульове - True ╕ точне значення. }
+  { 4. п╒п╣пЁ п©я─п╟п╡п╦п╩я▄п╫п╦п╧ я√ п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣п╫я┐п╩я▄п╬п╡п╣ - True я√ я┌п╬я┤п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐. }
   FillChar(Buf, SizeOf(Buf), 0);
   Buf[TagOffset] := 0;
   V := QWord($00000000DEADBEEF);
   Move(V, Buf[ValueOffset], 8);
   Rsdp := 0;
   R := WsmBootInfoReadRsdp(@Buf[0], Rsdp);
-  Check(R, 'правильний тег ╕ значення -> True');
-  Check(Rsdp = V, 'Rsdp дор╕вню╓ записаному значенню');
+  Check(R, 'п©я─п╟п╡п╦п╩я▄п╫п╦п╧ я┌п╣пЁ я√ п╥п╫п╟я┤п╣п╫п╫я▐ -> True');
+  Check(Rsdp = V, 'Rsdp п╢п╬я─я√п╡п╫я▌я■ п╥п╟п©п╦я│п╟п╫п╬п╪я┐ п╥п╫п╟я┤п╣п╫п╫я▌');
 
-  WriteLn('wsm.bootinfo selftest: ', Failures, ' збо╖в');
+  WriteLn('wsm.bootinfo selftest: ', Failures, ' п╥п╠п╬я≈п╡');
   if Failures = 0 then
-    WriteLn('ус╕ перев╕рки пройдено');
+    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(Failures);
 end.

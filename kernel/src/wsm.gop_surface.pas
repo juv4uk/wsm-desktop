@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.gop_surface.pas; зм╕ни: походження та п╕дключення до K0. }
+{ п÷п╬я┘п╬п╢п╤п╣п╫п╫я▐: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.gop_surface.pas; п╥п╪я√п╫п╦: п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ я┌п╟ п©я√п╢п╨п╩я▌я┤п╣п╫п╫я▐ п╢п╬ K0. }
 unit wsm.gop_surface;
 
 {$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
@@ -62,8 +62,8 @@ procedure WsmGopSurfaceSetClip(
 
 procedure WsmGopSurfaceSetClipWhole(var Surface: TWsmGopSurface);
 
-{ Найб╕льше ц╕ле зб╕льшення кадру W x H, що вм╕щу╓ться в екран (1..4). Ц╕ле, щоб
-  п╕ксел╕ шрифту й значк╕в лишались р╕зкими (як на хост╕). }
+{ п²п╟п╧п╠я√п╩я▄я┬п╣ я├я√п╩п╣ п╥п╠я√п╩я▄я┬п╣п╫п╫я▐ п╨п╟п╢я─я┐ W x H, я┴п╬ п╡п╪я√я┴я┐я■я┌я▄я│я▐ п╡ п╣п╨я─п╟п╫ (1..4). п╕я√п╩п╣, я┴п╬п╠
+  п©я√п╨я│п╣п╩я√ я┬я─п╦я└я┌я┐ п╧ п╥п╫п╟я┤п╨я√п╡ п╩п╦я┬п╟п╩п╦я│я▄ я─я√п╥п╨п╦п╪п╦ (я▐п╨ п╫п╟ я┘п╬я│я┌я√). }
 function WsmGopIntegerScale(const Surface: TWsmGopSurface; W, H: LongInt): LongInt;
 
 function WsmGopSurfacePutPixel(
@@ -94,7 +94,7 @@ begin
     Inc(Result);
 end;
 
-{ Обнулення без RTL: у freestanding-зб╕рц╕ FillChar не вбудову╓ться й не л╕нку╓ться. }
+{ п·п╠п╫я┐п╩п╣п╫п╫я▐ п╠п╣п╥ RTL: я┐ freestanding-п╥п╠я√я─я├я√ FillChar п╫п╣ п╡п╠я┐п╢п╬п╡я┐я■я┌я▄я│я▐ п╧ п╫п╣ п╩я√п╫п╨я┐я■я┌я▄я│я▐. }
 procedure WsmZeroBytes(P: Pointer; N: PtrUInt);
 var
   Idx: PtrUInt;
@@ -281,7 +281,7 @@ begin
 
   if Surface.BytesPerPixel = 4 then
   begin
-    { Один 32-б╕тний запис на п╕ксель зам╕сть трьох байтових: кадровий буфер пов╕льний. }
+    { п·п╢п╦п╫ 32-п╠я√я┌п╫п╦п╧ п╥п╟п©п╦я│ п╫п╟ п©я√п╨я│п╣п╩я▄ п╥п╟п╪я√я│я┌я▄ я┌я─я▄п╬я┘ п╠п╟п╧я┌п╬п╡п╦я┘: п╨п╟п╢я─п╬п╡п╦п╧ п╠я┐я└п╣я─ п©п╬п╡я√п╩я▄п╫п╦п╧. }
     if Surface.PixelFormat = WSM_GOP_PIXEL_RGB then
       Value := LongWord(Color.Red) or (LongWord(Color.Green) shl 8) or (LongWord(Color.Blue) shl 16)
     else

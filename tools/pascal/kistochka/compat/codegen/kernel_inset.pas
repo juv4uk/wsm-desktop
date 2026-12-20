@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Приналежн╕сть до перел╕ку: X in [a, b, lo..hi]. }
+{ п÷я─п╦п╫п╟п╩п╣п╤п╫я√я│я┌я▄ п╢п╬ п©п╣я─п╣п╩я√п╨я┐: X in [a, b, lo..hi]. }
 {$mode objfpc}{$H-}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_inset;

@@ -63,7 +63,7 @@ procedure WsmInputInit(Width, Height: LongInt);
 { Raw word: bits 7..0 = byte; bit 8 = 1 for mouse, 0 for keyboard. }
 procedure WsmInputFeedRaw(Raw: LongInt);
 function WsmInputPop(out Event: TWsmInputEvent): Boolean;
-{ Абсолютна миша (в╕ртуальна машина): позиц╕я вже в п╕кселях кадру. }
+{ п░п╠я│п╬п╩я▌я┌п╫п╟ п╪п╦я┬п╟ (п╡я√я─я┌я┐п╟п╩я▄п╫п╟ п╪п╟я┬п╦п╫п╟): п©п╬п╥п╦я├я√я▐ п╡п╤п╣ п╡ п©я√п╨я│п╣п╩я▐я┘ п╨п╟п╢я─я┐. }
 procedure WsmInputFeedAbsolute(X, Y, Buttons: LongInt);
 function WsmInputDropped: LongInt;
 function WsmInputMouseX: LongInt;
@@ -84,7 +84,7 @@ var
   GMouseX: LongInt = 0;
   GMouseY: LongInt = 0;
   GMouseButtons: Byte = 0;
-  { Кнопки з двох джерел: порожн╕й PS/2-пакет абсолютно╖ миш╕ не ~в╕дпуска╓~ кнопку. }
+  { п п╫п╬п©п╨п╦ п╥ п╢п╡п╬я┘ п╢п╤п╣я─п╣п╩: п©п╬я─п╬п╤п╫я√п╧ PS/2-п©п╟п╨п╣я┌ п╟п╠я│п╬п╩я▌я┌п╫п╬я≈ п╪п╦я┬я√ п╫п╣ ~п╡я√п╢п©я┐я│п╨п╟я■~ п╨п╫п╬п©п╨я┐. }
   GPsButtons: Byte = 0;
   GAbsButtons: Byte = 0;
   GMousePhase: Byte = 0;
@@ -95,7 +95,7 @@ var
   GCtrl: Boolean = False;
   GAlt: Boolean = False;
   GSuper: Boolean = False;
-  { Чи натискали щось ╕ще, поки тримали Super або Alt+Shift. }
+  { п╖п╦ п╫п╟я┌п╦я│п╨п╟п╩п╦ я┴п╬я│я▄ я√я┴п╣, п©п╬п╨п╦ я┌я─п╦п╪п╟п╩п╦ Super п╟п╠п╬ Alt+Shift. }
   GSuperUsed: Boolean = False;
   GChordUsed: Boolean = False;
 
@@ -286,7 +286,7 @@ begin
   Result := Current;
 end;
 
-{ Под╕ю да╓ лише зм╕на об~╓днаного стану кнопок. }
+{ п÷п╬п╢я√я▌ п╢п╟я■ п╩п╦я┬п╣ п╥п╪я√п╫п╟ п╬п╠~я■п╢п╫п╟п╫п╬пЁп╬ я│я┌п╟п╫я┐ п╨п╫п╬п©п╬п╨. }
 procedure SetButtons;
 var
   NewButtons: Byte;

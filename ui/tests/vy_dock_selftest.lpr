@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест DockApply: як╕ значення налаштувань доку приймаються.
+{ п║п╟п╪п╬я┌п╣я│я┌ DockApply: я▐п╨я√ п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄ п╢п╬п╨я┐ п©я─п╦п╧п╪п╟я▌я┌я▄я│я▐.
 
-  DockApply - ╓дина функц╕я модуля, ╕ саме вона вир╕шу╓, чи зм╕ниться
-  повед╕нка доку. Помилка тут не пада╓: вона просто лиша╓ стар╕
-  налаштування, ╕ людина бачить, що перемикач не д╕╓.
+  DockApply - я■п╢п╦п╫п╟ я└я┐п╫п╨я├я√я▐ п╪п╬п╢я┐п╩я▐, я√ я│п╟п╪п╣ п╡п╬п╫п╟ п╡п╦я─я√я┬я┐я■, я┤п╦ п╥п╪я√п╫п╦я┌я▄я│я▐
+  п©п╬п╡п╣п╢я√п╫п╨п╟ п╢п╬п╨я┐. п÷п╬п╪п╦п╩п╨п╟ я┌я┐я┌ п╫п╣ п©п╟п╢п╟я■: п╡п╬п╫п╟ п©я─п╬я│я┌п╬ п╩п╦я┬п╟я■ я│я┌п╟я─я√
+  п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐, я√ п╩я▌п╢п╦п╫п╟ п╠п╟я┤п╦я┌я▄, я┴п╬ п©п╣я─п╣п╪п╦п╨п╟я┤ п╫п╣ п╢я√я■.
 
-  Запуск: vy_dock_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_dock_selftest --selftest }
 
 program vy_dock_selftest;
 
@@ -42,51 +42,51 @@ procedure TestAccepts;
 begin
   Reset;
   DockApply(1, 0, 0);
-  Check('прийнято 1 ╕ 0', (DockShow = 1) and (DockInfo = 0),
+  Check('п©я─п╦п╧п╫я▐я┌п╬ 1 я√ 0', (DockShow = 1) and (DockInfo = 0),
     Format('%d/%d', [DockShow, DockInfo]));
-  Check('нуль у Layout вимика╓ показ', not DockLayoutShow);
+  Check('п╫я┐п╩я▄ я┐ Layout п╡п╦п╪п╦п╨п╟я■ п©п╬п╨п╟п╥', not DockLayoutShow);
 
   Reset;
   DockApply(0, 1, 1);
-  Check('прийнято 0 ╕ 1', (DockShow = 0) and (DockInfo = 1),
+  Check('п©я─п╦п╧п╫я▐я┌п╬ 0 я√ 1', (DockShow = 0) and (DockInfo = 1),
     Format('%d/%d', [DockShow, DockInfo]));
-  Check('ненульовий Layout вмика╓ показ', DockLayoutShow);
+  Check('п╫п╣п╫я┐п╩я▄п╬п╡п╦п╧ Layout п╡п╪п╦п╨п╟я■ п©п╬п╨п╟п╥', DockLayoutShow);
 end;
 
 procedure TestRejects;
 begin
-  { Хибн╕ значення не мають м╕няти поточн╕: краще лишити як було, н╕ж
-    поставити не╕снуючий режим. }
+  { п╔п╦п╠п╫я√ п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ п╪п╟я▌я┌я▄ п╪я√п╫я▐я┌п╦ п©п╬я┌п╬я┤п╫я√: п╨я─п╟я┴п╣ п╩п╦я┬п╦я┌п╦ я▐п╨ п╠я┐п╩п╬, п╫я√п╤
+    п©п╬я│я┌п╟п╡п╦я┌п╦ п╫п╣я√я│п╫я┐я▌я┤п╦п╧ я─п╣п╤п╦п╪. }
   Reset;
   DockApply(-1, -1, 1);
-  Check('в╕д''╓мн╕ не прийнято',
+  Check('п╡я√п╢''я■п╪п╫я√ п╫п╣ п©я─п╦п╧п╫я▐я┌п╬',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 
   Reset;
   DockApply(DockShowCount, DockInfoCount, 1);
-  Check('за межею не прийнято',
+  Check('п╥п╟ п╪п╣п╤п╣я▌ п╫п╣ п©я─п╦п╧п╫я▐я┌п╬',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 
   Reset;
   DockApply(100, 100, 1);
-  Check('далеко за межею не прийнято',
+  Check('п╢п╟п╩п╣п╨п╬ п╥п╟ п╪п╣п╤п╣я▌ п╫п╣ п©я─п╦п╧п╫я▐я┌п╬',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 end;
 
 procedure TestLayoutAlwaysApplied;
 begin
-  { Layout застосову╓ться завжди: в╕н не ма╓ "хибного" значення, нуль -
-    це теж наказ вимкнути. }
+  { Layout п╥п╟я│я┌п╬я│п╬п╡я┐я■я┌я▄я│я▐ п╥п╟п╡п╤п╢п╦: п╡я√п╫ п╫п╣ п╪п╟я■ "я┘п╦п╠п╫п╬пЁп╬" п╥п╫п╟я┤п╣п╫п╫я▐, п╫я┐п╩я▄ -
+    я├п╣ я┌п╣п╤ п╫п╟п╨п╟п╥ п╡п╦п╪п╨п╫я┐я┌п╦. }
   Reset;
   DockApply(-1, -1, 0);
-  Check('Layout д╕╓ нав╕ть коли ╕нш╕ в╕дхилено', not DockLayoutShow);
+  Check('Layout п╢я√я■ п╫п╟п╡я√я┌я▄ п╨п╬п╩п╦ я√п╫я┬я√ п╡я√п╢я┘п╦п╩п╣п╫п╬', not DockLayoutShow);
 
   Reset;
   DockApply(99, 99, 7);
-  Check('ненульовий Layout д╕╓', DockLayoutShow);
+  Check('п╫п╣п╫я┐п╩я▄п╬п╡п╦п╧ Layout п╢я√я■', DockLayoutShow);
 end;
 
 var
@@ -104,17 +104,17 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_dock: самотест DockApply');
+  WriteLn('vy_dock: я│п╟п╪п╬я┌п╣я│я┌ DockApply');
   TestAccepts;
   TestRejects;
   TestLayoutAlwaysApplied;
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('╢ невдач╕');
+    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
     Halt(1);
   end;
-  WriteLn('ус╕ перев╕рки пройдено');
+  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(0);
 end.

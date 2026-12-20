@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Зн╕мки крок╕в ╕нсталятора Вишн╕ для перегляду на хост╕ (ADR 0017): shot_install <каталог>.
-  Малю╓ кожен крок у справжньому в╕кн╕ Вишн╕ п╕д глобальним меню (vy_install_shell) ╕ пише
-  PBM. Дан╕ СИНТЕТИЧН╤ (SyntheticVerified та ╕нш╕ з╕ vy_install_hw), це перегляд малювання,
-  а не перев╕рка встановлення: н╕чого не чита╓ з машини, н╕чого не пише, кр╕м PBM.
+  п≈п╫я√п╪п╨п╦ п╨я─п╬п╨я√п╡ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ п▓п╦я┬п╫я√ п╢п╩я▐ п©п╣я─п╣пЁп╩я▐п╢я┐ п╫п╟ я┘п╬я│я┌я√ (ADR 0017): shot_install <п╨п╟я┌п╟п╩п╬пЁ>.
+  п°п╟п╩я▌я■ п╨п╬п╤п╣п╫ п╨я─п╬п╨ я┐ я│п©я─п╟п╡п╤п╫я▄п╬п╪я┐ п╡я√п╨п╫я√ п▓п╦я┬п╫я√ п©я√п╢ пЁп╩п╬п╠п╟п╩я▄п╫п╦п╪ п╪п╣п╫я▌ (vy_install_shell) я√ п©п╦я┬п╣
+  PBM. п■п╟п╫я√ п║п≤п²п╒п∙п╒п≤п╖п²п├ (SyntheticVerified я┌п╟ я√п╫я┬я√ п╥я√ vy_install_hw), я├п╣ п©п╣я─п╣пЁп╩я▐п╢ п╪п╟п╩я▌п╡п╟п╫п╫я▐,
+  п╟ п╫п╣ п©п╣я─п╣п╡я√я─п╨п╟ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐: п╫я√я┤п╬пЁп╬ п╫п╣ я┤п╦я┌п╟я■ п╥ п╪п╟я┬п╦п╫п╦, п╫я√я┤п╬пЁп╬ п╫п╣ п©п╦я┬п╣, п╨я─я√п╪ PBM.
 }
 program shot_install;
 
@@ -28,21 +28,21 @@ begin
   E.ProfileVendor := 'Synthetic';
   E.ProfileModel := 'Machine';
   E.ProfileMatchesReport := Hw.ProfileMatchesReport;
-  E.ProfileMatchDetails := 'синтетичн╕ дан╕';
+  E.ProfileMatchDetails := 'я│п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√';
   E.TargetIdentityCaptured := Hw.SelectedDiskIndex >= 0;
   E.SelectedDiskIndex := Hw.SelectedDiskIndex;
   E.PlanPreviewAvailable := Hw.ProfileSlug <> '';
   E.PlanDigest := 'synthetic-plan-digest';
   E.JournalAvailable := True;
   E.ConsentStepIndex := 0;
-  E.ConsentStepPurpose := 'синтетичний крок';
+  E.ConsentStepPurpose := 'я│п╦п╫я┌п╣я┌п╦я┤п╫п╦п╧ п╨я─п╬п╨';
   E.ConsentStepDigest := 'synthetic-step-digest';
   E.ConfirmedCount := 1;
   E.KnownLimitationsCount := 1;
   E.NotAssessedCount := 1;
-  E.ConfirmedDetails := 'Синтетичн╕ дан╕: перел╕к PCI';
-  E.KnownLimitationsDetails := 'Синтетичн╕ дан╕: прискорення граф╕ки не перев╕рено';
-  E.NotAssessedDetails := 'Синтетичн╕ дан╕: призупинення та ауд╕о';
+  E.ConfirmedDetails := 'п║п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√: п©п╣я─п╣п╩я√п╨ PCI';
+  E.KnownLimitationsDetails := 'п║п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√: п©я─п╦я│п╨п╬я─п╣п╫п╫я▐ пЁя─п╟я└я√п╨п╦ п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬';
+  E.NotAssessedDetails := 'п║п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√: п©я─п╦п╥я┐п©п╦п╫п╣п╫п╫я▐ я┌п╟ п╟я┐п╢я√п╬';
 end;
 
 procedure Snap(const Name: string; const Hw: THwSnapshot; Step: TInstallerStep);
@@ -63,7 +63,7 @@ begin
   InstallerShellSetHardware(S, Hw);
   if not InstallerShellAttach(Wm, S, 1, Dmg) then
   begin
-    WriteLn('не вдалося п╕дключити ╕нсталятор для ', Name);
+    WriteLn('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я√п╢п╨п╩я▌я┤п╦я┌п╦ я√п╫я│я┌п╟п╩я▐я┌п╬я─ п╢п╩я▐ ', Name);
     Halt(1);
   end;
   S.State.Current := Step;
@@ -83,7 +83,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('shot_install <каталог>');
+    WriteLn('shot_install <п╨п╟я┌п╟п╩п╬пЁ>');
     Halt(2);
   end;
   OutDir := ParamStr(1);

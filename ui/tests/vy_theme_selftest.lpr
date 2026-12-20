@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Теми вигляду (#1444): вбудована не зм╕ню╓ н╕чого, тема м╕ня╓ лише те, що в н╕й ╓,
-  зламана лиша╓ вбудовану й поясню╓ чому. }
+{ п╒п╣п╪п╦ п╡п╦пЁп╩я▐п╢я┐ (#1444): п╡п╠я┐п╢п╬п╡п╟п╫п╟ п╫п╣ п╥п╪я√п╫я▌я■ п╫я√я┤п╬пЁп╬, я┌п╣п╪п╟ п╪я√п╫я▐я■ п╩п╦я┬п╣ я┌п╣, я┴п╬ п╡ п╫я√п╧ я■,
+  п╥п╩п╟п╪п╟п╫п╟ п╩п╦я┬п╟я■ п╡п╠я┐п╢п╬п╡п╟п╫я┐ п╧ п©п╬я▐я│п╫я▌я■ я┤п╬п╪я┐. }
 program vy_theme_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
@@ -18,7 +18,7 @@ begin
   if not Ok then
   begin
     Inc(Fails);
-    WriteLn('НЕ ПРОЙШЛО: ', Name);
+    WriteLn('п²п∙ п÷п═п·п≥п╗п⌡п·: ', Name);
   end;
 end;
 
@@ -57,14 +57,14 @@ begin
   RemoveDir(Dir);
 end;
 
-{ Кадр з текстом ╕ вс╕ма значками: на ньому видно будь-яку зм╕ну шрифту чи значка. }
+{ п п╟п╢я─ п╥ я┌п╣п╨я│я┌п╬п╪ я√ п╡я│я√п╪п╟ п╥п╫п╟я┤п╨п╟п╪п╦: п╫п╟ п╫я▄п╬п╪я┐ п╡п╦п╢п╫п╬ п╠я┐п╢я▄-я▐п╨я┐ п╥п╪я√п╫я┐ я┬я─п╦я└я┌я┐ я┤п╦ п╥п╫п╟я┤п╨п╟. }
 function Sample: string;
 var
   F: TFrame;
   I, X, Y: LongInt;
 begin
   FrameInit(F, 300, 80);
-  DrawText(F, 0, 0, 'ABC абв', True);
+  DrawText(F, 0, 0, 'ABC п╟п╠п╡', True);
   for I := 0 to IconCount - 1 do
     DrawIcon(F, I * 34, 20, I, False);
   SetLength(Result, F.Width * F.Height);
@@ -95,8 +95,8 @@ var
 procedure Broken(const Name, Why: string);
 begin
   Err := ThemeLoad(Root + Name);
-  Check(Err <> '', Why + ': помилка названа');
-  Check(Sample = Built, Why + ': лиша╓ться вбудований вигляд');
+  Check(Err <> '', Why + ': п©п╬п╪п╦п╩п╨п╟ п╫п╟п╥п╡п╟п╫п╟');
+  Check(Sample = Built, Why + ': п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╠я┐п╢п╬п╡п╟п╫п╦п╧ п╡п╦пЁп╩я▐п╢');
 end;
 
 begin
@@ -107,20 +107,20 @@ begin
   Built := Sample;
   Wide := TextWidth('A');
 
-  { тема з одним значком м╕ня╓ лише його }
-  Put('one/theme.conf', 'title=Проба' + LineEnding);
-  Put('one/icons/tasks.txt', IconText('##'));      { коротк╕ рядки доповнюються }
-  Check(ThemeLoad(Root + 'one') = '', 'тема з одним значком чита╓ться');
-  Check(ThemeTitle = 'Проба', 'назва з theme.conf');
+  { я┌п╣п╪п╟ п╥ п╬п╢п╫п╦п╪ п╥п╫п╟я┤п╨п╬п╪ п╪я√п╫я▐я■ п╩п╦я┬п╣ п╧п╬пЁп╬ }
+  Put('one/theme.conf', 'title=п÷я─п╬п╠п╟' + LineEnding);
+  Put('one/icons/tasks.txt', IconText('##'));      { п╨п╬я─п╬я┌п╨я√ я─я▐п╢п╨п╦ п╢п╬п©п╬п╡п╫я▌я▌я┌я▄я│я▐ }
+  Check(ThemeLoad(Root + 'one') = '', 'я┌п╣п╪п╟ п╥ п╬п╢п╫п╦п╪ п╥п╫п╟я┤п╨п╬п╪ я┤п╦я┌п╟я■я┌я▄я│я▐');
+  Check(ThemeTitle = 'п÷я─п╬п╠п╟', 'п╫п╟п╥п╡п╟ п╥ theme.conf');
   Cur := Sample;
-  Check(Cur <> Built, 'значок зм╕нився');
-  Check(Copy(Cur, 1, 300 * 20) = Copy(Built, 1, 300 * 20), 'текст не зм╕нився');
+  Check(Cur <> Built, 'п╥п╫п╟я┤п╬п╨ п╥п╪я√п╫п╦п╡я│я▐');
+  Check(Copy(Cur, 1, 300 * 20) = Copy(Built, 1, 300 * 20), 'я┌п╣п╨я│я┌ п╫п╣ п╥п╪я√п╫п╦п╡я│я▐');
   ThemeReset;
-  Check((Sample = Built) and (ThemeTitle = 'Вишня'), 'скидання поверта╓ Вишню');
+  Check((Sample = Built) and (ThemeTitle = 'п▓п╦я┬п╫я▐'), 'я│п╨п╦п╢п╟п╫п╫я▐ п©п╬п╡п╣я─я┌п╟я■ п▓п╦я┬п╫я▌');
 
-  { Ресурси теми знаходяться всередин╕ окремого пакета в сховищ╕ Bazar. }
+  { п═п╣я│я┐я─я│п╦ я┌п╣п╪п╦ п╥п╫п╟я┘п╬п╢я▐я┌я▄я│я▐ п╡я│п╣я─п╣п╢п╦п╫я√ п╬п╨я─п╣п╪п╬пЁп╬ п©п╟п╨п╣я┌п╟ п╡ я│я┘п╬п╡п╦я┴я√ Bazar. }
   Put('bazar/vyshneva-theme-0.1.0-abcdef0/share/vyshnia/themes/vyshneva/theme.conf',
-    'title=Пакетна Вишнева' + LineEnding);
+    'title=п÷п╟п╨п╣я┌п╫п╟ п▓п╦я┬п╫п╣п╡п╟' + LineEnding);
   Put('bazar/vyshneva-theme-0.1.0-abcdef0/share/vyshnia/themes/vyshneva/font.txt',
     'U+0041 A y=0' + LineEnding + '########' + LineEnding);
   Put('bazar/vyshneva-theme-0.1.0-abcdef0/share/vyshnia/themes/vyshneva/icons/tasks.txt',
@@ -128,96 +128,96 @@ begin
   BazarDirs := ThemeBazarDirs(Root + 'bazar');
   Check((BazarDirs <> '') and
     (Pos('vyshneva-theme-0.1.0-abcdef0', BazarDirs) > 0),
-    'каталог теми знайдено за ID встановленого Bazar-пакета');
+    'п╨п╟я┌п╟п╩п╬пЁ я┌п╣п╪п╦ п╥п╫п╟п╧п╢п╣п╫п╬ п╥п╟ ID п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬пЁп╬ Bazar-п©п╟п╨п╣я┌п╟');
   PackageTheme := BazarDirs + PathDelim + 'vyshneva';
   Err := ThemeLoad(PackageTheme);
-  Check(Err = '', 'тему з окремого Bazar-пакета прочитано: ' + Err);
-  Check((ThemeTitle = 'Пакетна Вишнева') and (TextWidth('A') = 8),
-    'пакет п╕д''╓днав назву та зовн╕шн╕й шрифт');
-  Check(Sample <> Built, 'пакетний значок застосовано');
+  Check(Err = '', 'я┌п╣п╪я┐ п╥ п╬п╨я─п╣п╪п╬пЁп╬ Bazar-п©п╟п╨п╣я┌п╟ п©я─п╬я┤п╦я┌п╟п╫п╬: ' + Err);
+  Check((ThemeTitle = 'п÷п╟п╨п╣я┌п╫п╟ п▓п╦я┬п╫п╣п╡п╟') and (TextWidth('A') = 8),
+    'п©п╟п╨п╣я┌ п©я√п╢''я■п╢п╫п╟п╡ п╫п╟п╥п╡я┐ я┌п╟ п╥п╬п╡п╫я√я┬п╫я√п╧ я┬я─п╦я└я┌');
+  Check(Sample <> Built, 'п©п╟п╨п╣я┌п╫п╦п╧ п╥п╫п╟я┤п╬п╨ п╥п╟я│я┌п╬я│п╬п╡п╟п╫п╬');
   ThemeReset;
-  Check(Sample = Built, 'скидання прибира╓ пакетн╕ ресурси');
+  Check(Sample = Built, 'я│п╨п╦п╢п╟п╫п╫я▐ п©я─п╦п╠п╦я─п╟я■ п©п╟п╨п╣я┌п╫я√ я─п╣я│я┐я─я│п╦');
 
-  { св╕й шрифт: л╕тера теми з перевагою, решта з Вишнево╖ }
-  Put('font/theme.conf', '# лише шрифт' + LineEnding);
+  { я│п╡я√п╧ я┬я─п╦я└я┌: п╩я√я┌п╣я─п╟ я┌п╣п╪п╦ п╥ п©п╣я─п╣п╡п╟пЁп╬я▌, я─п╣я┬я┌п╟ п╥ п▓п╦я┬п╫п╣п╡п╬я≈ }
+  Put('font/theme.conf', '# п╩п╦я┬п╣ я┬я─п╦я└я┌' + LineEnding);
   Put('font/font.txt', 'U+0041 A y=0' + LineEnding + '########' + LineEnding);
   Err := ThemeLoad(Root + 'font');
-  Check(Err = '', 'тема з╕ шрифтом чита╓ться: ' + Err);
-  Check((TextWidth('A') = 8) and (TextWidth('B') = TextWidth('B')), 'ширина з теми');
-  Check(HasGlyph(Ord('B')) and HasGlyph($0430), 'в╕дсутн╕ л╕тери з Вишнево╖');
-  Check(Sample <> Built, 'текст намальовано новим шрифтом');
+  Check(Err = '', 'я┌п╣п╪п╟ п╥я√ я┬я─п╦я└я┌п╬п╪ я┤п╦я┌п╟я■я┌я▄я│я▐: ' + Err);
+  Check((TextWidth('A') = 8) and (TextWidth('B') = TextWidth('B')), 'я┬п╦я─п╦п╫п╟ п╥ я┌п╣п╪п╦');
+  Check(HasGlyph(Ord('B')) and HasGlyph($0430), 'п╡я√п╢я│я┐я┌п╫я√ п╩я√я┌п╣я─п╦ п╥ п▓п╦я┬п╫п╣п╡п╬я≈');
+  Check(Sample <> Built, 'я┌п╣п╨я│я┌ п╫п╟п╪п╟п╩я▄п╬п╡п╟п╫п╬ п╫п╬п╡п╦п╪ я┬я─п╦я└я┌п╬п╪');
   FrameInitScaled(F, 20, 12, 2);
   DrawText(F, 0, 0, 'A', True);
-  Check(FrameGet(F, 7, 0), 'великий масштаб бере л╕теру теми');
+  Check(FrameGet(F, 7, 0), 'п╡п╣п╩п╦п╨п╦п╧ п╪п╟я│я┬я┌п╟п╠ п╠п╣я─п╣ п╩я√я┌п╣я─я┐ я┌п╣п╪п╦');
   ThemeReset;
-  Check((TextWidth('A') = Wide) and (Sample = Built), 'шрифт повернувся');
+  Check((TextWidth('A') = Wide) and (Sample = Built), 'я┬я─п╦я└я┌ п©п╬п╡п╣я─п╫я┐п╡я│я▐');
   FrameInitScaled(G, 20, 12, 2);
   DrawText(G, 0, 0, 'A', True);
-  Check(not FrameGet(G, 7, 0), 'кеш великих л╕тер скинуто разом з темою');
+  Check(not FrameGet(G, 7, 0), 'п╨п╣я┬ п╡п╣п╩п╦п╨п╦я┘ п╩я√я┌п╣я─ я│п╨п╦п╫я┐я┌п╬ я─п╟п╥п╬п╪ п╥ я┌п╣п╪п╬я▌');
 
-  { тло столу }
+  { я┌п╩п╬ я│я┌п╬п╩я┐ }
   FrameInit(F, 120, 80);
   FrameInit(G, 120, 80);
   WmInit(Wm, 120, 80);
   Wm.BgMode := 0;
   WmPaintAll(Wm, F);
   Put('pat/theme.conf', 'desk.pattern=FF00FF00FF00FF00' + LineEnding);
-  Check(ThemeLoad(Root + 'pat') = '', 'тема з в╕зерунком чита╓ться');
+  Check(ThemeLoad(Root + 'pat') = '', 'я┌п╣п╪п╟ п╥ п╡я√п╥п╣я─я┐п╫п╨п╬п╪ я┤п╦я┌п╟я■я┌я▄я│я▐');
   WmPaintAll(Wm, G);
   Check(FrameGet(G, 3, 40) and FrameGet(G, 4, 40) and not FrameGet(G, 3, 41) and
-    (FrameGet(F, 3, 40) <> FrameGet(F, 4, 40)), 'тло столу з теми');
-  Check(ThemeLoad(Root + 'pat') = '', 'тема з в╕зерунком ще раз');
+    (FrameGet(F, 3, 40) <> FrameGet(F, 4, 40)), 'я┌п╩п╬ я│я┌п╬п╩я┐ п╥ я┌п╣п╪п╦');
+  Check(ThemeLoad(Root + 'pat') = '', 'я┌п╣п╪п╟ п╥ п╡я√п╥п╣я─я┐п╫п╨п╬п╪ я┴п╣ я─п╟п╥');
   Wm.BgMode := bgCalm;
   WmPaintAll(Wm, G);
-  Check(FrameGet(G, 3, 40) and not FrameGet(G, 3, 41), 'в╕зерунок теми й на св╕тлому тл╕');
+  Check(FrameGet(G, 3, 40) and not FrameGet(G, 3, 41), 'п╡я√п╥п╣я─я┐п╫п╬п╨ я┌п╣п╪п╦ п╧ п╫п╟ я│п╡я√я┌п╩п╬п╪я┐ я┌п╩я√');
   ThemeReset;
   WmPaintAll(Wm, G);
   Check(FrameGet(G, 0, 40) and not FrameGet(G, 1, 40) and not FrameGet(G, 0, 41),
-    'типове св╕тле тло: р╕дк╕ крапки');
+    'я┌п╦п©п╬п╡п╣ я│п╡я√я┌п╩п╣ я┌п╩п╬: я─я√п╢п╨я√ п╨я─п╟п©п╨п╦');
 
-  { зламане: ц╕ла тема або н╕чого }
+  { п╥п╩п╟п╪п╟п╫п╣: я├я√п╩п╟ я┌п╣п╪п╟ п╟п╠п╬ п╫я√я┤п╬пЁп╬ }
   Put('nofont/theme.conf', '');
-  Put('nofont/font.txt', 'не шрифт' + LineEnding);
+  Put('nofont/font.txt', 'п╫п╣ я┬я─п╦я└я┌' + LineEnding);
   Put('nofont/icons/tasks.txt', IconText('##'));
-  Broken('nofont', 'поганий шрифт');
+  Broken('nofont', 'п©п╬пЁп╟п╫п╦п╧ я┬я─п╦я└я┌');
   Put('badicon/theme.conf', '');
   Put('badicon/icons/tasks.txt', 'xxx' + LineEnding);
-  Broken('badicon', 'поганий значок');
-  Put('badconf/theme.conf', 'см╕ття' + LineEnding);
-  Broken('badconf', 'поганий theme.conf');
+  Broken('badicon', 'п©п╬пЁп╟п╫п╦п╧ п╥п╫п╟я┤п╬п╨');
+  Put('badconf/theme.conf', 'я│п╪я√я┌я┌я▐' + LineEnding);
+  Broken('badconf', 'п©п╬пЁп╟п╫п╦п╧ theme.conf');
   Put('badpat/theme.conf', 'desk.pattern=12' + LineEnding);
-  Broken('badpat', 'поганий в╕зерунок');
+  Broken('badpat', 'п©п╬пЁп╟п╫п╦п╧ п╡я√п╥п╣я─я┐п╫п╬п╨');
   Put('huge/theme.conf', '');
   Put('huge/font.txt', StringOfChar('#', ThemeFileMax + 1));
-  Broken('huge', 'завеликий файл');
-  Broken('nothing', 'нема╓ теки');
+  Broken('huge', 'п╥п╟п╡п╣п╩п╦п╨п╦п╧ я└п╟п╧п╩');
+  Broken('nothing', 'п╫п╣п╪п╟я■ я┌п╣п╨п╦');
 
-  { назви: жодних шлях╕в }
-  Check(ThemeNameValid('Моя тема') and ThemeNameValid('dark-2'), 'звичайн╕ назви');
+  { п╫п╟п╥п╡п╦: п╤п╬п╢п╫п╦я┘ я┬п╩я▐я┘я√п╡ }
+  Check(ThemeNameValid('п°п╬я▐ я┌п╣п╪п╟') and ThemeNameValid('dark-2'), 'п╥п╡п╦я┤п╟п╧п╫я√ п╫п╟п╥п╡п╦');
   Check(not ThemeNameValid('') and not ThemeNameValid('..') and not ThemeNameValid('a/b') and
     not ThemeNameValid('a\b') and not ThemeNameValid('.x') and
-    not ThemeNameValid(StringOfChar('a', 65)), 'негодящ╕ назви');
-  Check(not ThemeSelect('нема-тако╖') and (ThemeError <> '') and (ThemeName = 'нема-тако╖') and
-    (Sample = Built), 'в╕дсутня тема: Вишня, виб╕р лиша╓ться');
-  Check(ThemeSelect('') and (ThemeError = ''), 'вбудована за порожньою назвою');
+    not ThemeNameValid(StringOfChar('a', 65)), 'п╫п╣пЁп╬п╢я▐я┴я√ п╫п╟п╥п╡п╦');
+  Check(not ThemeSelect('п╫п╣п╪п╟-я┌п╟п╨п╬я≈') and (ThemeError <> '') and (ThemeName = 'п╫п╣п╪п╟-я┌п╟п╨п╬я≈') and
+    (Sample = Built), 'п╡я√п╢я│я┐я┌п╫я▐ я┌п╣п╪п╟: п▓п╦я┬п╫я▐, п╡п╦п╠я√я─ п╩п╦я┬п╟я■я┌я▄я│я▐');
+  Check(ThemeSelect('') and (ThemeError = ''), 'п╡п╠я┐п╢п╬п╡п╟п╫п╟ п╥п╟ п©п╬я─п╬п╤п╫я▄п╬я▌ п╫п╟п╥п╡п╬я▌');
 
-  { виб╕р пережива╓ запис налаштувань }
-  ThemeName := 'Моя тема';
+  { п╡п╦п╠я√я─ п©п╣я─п╣п╤п╦п╡п╟я■ п╥п╟п©п╦я│ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄ }
+  ThemeName := 'п°п╬я▐ я┌п╣п╪п╟';
   PrefsCollect(Prefs);
   Back := Prefs;
   Back.Theme := '';
-  Check((SettingsParse(SettingsSerialize(Prefs), Back) = '') and (Back.Theme = 'Моя тема'),
-    'theme.name збер╕га╓ться');
+  Check((SettingsParse(SettingsSerialize(Prefs), Back) = '') and (Back.Theme = 'п°п╬я▐ я┌п╣п╪п╟'),
+    'theme.name п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐');
   Check((SettingsParse('theme.name=../etc', Back) = '') and (Back.Theme = ''),
-    'негодяща назва в налаштуваннях це вбудована');
+    'п╫п╣пЁп╬п╢я▐я┴п╟ п╫п╟п╥п╡п╟ п╡ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐я┘ я├п╣ п╡п╠я┐п╢п╬п╡п╟п╫п╟');
   ThemeName := '';
 
   Remove(ExcludeTrailingPathDelimiter(Root));
   if Fails = 0 then
-    WriteLn('vy_theme: ус╕ ', Checks, ' перев╕рок пройшли')
+    WriteLn('vy_theme: я┐я│я√ ', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨ п©я─п╬п╧я┬п╩п╦')
   else
   begin
-    WriteLn('vy_theme: не пройшло ', Fails, ' з ', Checks);
+    WriteLn('vy_theme: п╫п╣ п©я─п╬п╧я┬п╩п╬ ', Fails, ' п╥ ', Checks);
     Halt(1);
   end;
 end.

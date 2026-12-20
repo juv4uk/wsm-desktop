@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  ÷ÌÁÓÎÅ ¦Í'Ñ ÆÕÎËÃ¦§ × Ô¦Ì¦ - ÔÅ ÓÁÍÅ, ÝÏ Result, ¦ ÞÉÔÁÔÉ ÊÏÇÏ ÍÏÖÎÁ.
+  Ð’Ð»Ð°ÑÐ½Ðµ Ñ–Ð¼'Ñ Ñ„ÑƒÐ½ÐºÑ†Ñ–Ñ— Ð² Ñ‚Ñ–Ð»Ñ– - Ñ‚Ðµ ÑÐ°Ð¼Ðµ, Ñ‰Ð¾ Result, Ñ– Ñ‡Ð¸Ñ‚Ð°Ñ‚Ð¸ Ð¹Ð¾Ð³Ð¾ Ð¼Ð¾Ð¶Ð½Ð°.
 
-  ãÅ ÂÕË×ÁÌØÎÉÊ ËÏÄ kistochka_codegen.pas:721 -
+  Ð¦Ðµ Ð±ÑƒÐºÐ²Ð°Ð»ÑŒÐ½Ð¸Ð¹ ÐºÐ¾Ð´ kistochka_codegen.pas:721 -
   `NewDesc := DescCount; Inc(DescCount); Descs[NewDesc] := Descs[0];`.
-  FPC ÐÒÉÊÍÁ¤ ÞÉÔÁÎÎÑ ¦ÍÅÎ¦ ÆÕÎËÃ¦§ ÑË ×ÉÒÁÚÕ. ë¦ÓÔÏÞËÁ ÒÁÎ¦ÛÅ
-  ×¦ÄÍÏ×ÌÑÌÁ ceTypeMismatch ÎÁ ¦ÎÄÅËÓ¦: FindSymbol ÚÎÁ× ÌÉÛÅ `Result`,
-  Á ¦Í'Ñ ÆÕÎËÃ¦§ ÒÏÚÐ¦ÚÎÁ×ÁÌÏÓØ Ô¦ÌØËÉ Ì¦×ÏÒÕÞ ×¦Ä `:=`.
+  FPC Ð¿Ñ€Ð¸Ð¹Ð¼Ð°Ñ” Ñ‡Ð¸Ñ‚Ð°Ð½Ð½Ñ Ñ–Ð¼ÐµÐ½Ñ– Ñ„ÑƒÐ½ÐºÑ†Ñ–Ñ— ÑÐº Ð²Ð¸Ñ€Ð°Ð·Ñƒ. ÐšÑ–ÑÑ‚Ð¾Ñ‡ÐºÐ° Ñ€Ð°Ð½Ñ–ÑˆÐµ
+  Ð²Ñ–Ð´Ð¼Ð¾Ð²Ð»ÑÐ»Ð° ceTypeMismatch Ð½Ð° Ñ–Ð½Ð´ÐµÐºÑÑ–: FindSymbol Ð·Ð½Ð°Ð² Ð»Ð¸ÑˆÐµ `Result`,
+  Ð° Ñ–Ð¼'Ñ Ñ„ÑƒÐ½ÐºÑ†Ñ–Ñ— Ñ€Ð¾Ð·Ð¿Ñ–Ð·Ð½Ð°Ð²Ð°Ð»Ð¾ÑÑŒ Ñ‚Ñ–Ð»ÑŒÐºÐ¸ Ð»Ñ–Ð²Ð¾Ñ€ÑƒÑ‡ Ð²Ñ–Ð´ `:=`.
 }
 {$mode objfpc}{$H-}{$J-}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
@@ -16,21 +16,21 @@ var
   Descs: array[0..7] of LongInt;
   Sum: LongInt;
 
-{ ¶Í'Ñ ÑË ¦ÎÄÅËÓ ÍÁÓÉ×Õ - ×ÉÐÁÄÏË ¦Ú ËÏÄÏÇÅÎÅÒÁÔÏÒÁ. }
+{ Ð†Ð¼'Ñ ÑÐº Ñ–Ð½Ð´ÐµÐºÑ Ð¼Ð°ÑÐ¸Ð²Ñƒ - Ð²Ð¸Ð¿Ð°Ð´Ð¾Ðº Ñ–Ð· ÐºÐ¾Ð´Ð¾Ð³ÐµÐ½ÐµÑ€Ð°Ñ‚Ð¾Ñ€Ð°. }
 function NewDesc(Value: LongInt): LongInt;
 begin
   NewDesc := Value;
   Descs[NewDesc] := Descs[0];
 end;
 
-{ ¶Í'Ñ ÑË ÏÐÅÒÁÎÄ ÁÒÉÆÍÅÔÉËÉ. }
+{ Ð†Ð¼'Ñ ÑÐº Ð¾Ð¿ÐµÑ€Ð°Ð½Ð´ Ð°Ñ€Ð¸Ñ„Ð¼ÐµÑ‚Ð¸ÐºÐ¸. }
 function Twice(Value: LongInt): LongInt;
 begin
   Twice := Value;
   Twice := Twice + Twice;
 end;
 
-{ ¶Í'Ñ × ÐÏÒ¦×ÎÑÎÎ¦. }
+{ Ð†Ð¼'Ñ Ð² Ð¿Ð¾Ñ€Ñ–Ð²Ð½ÑÐ½Ð½Ñ–. }
 function Bump(Value: LongInt): LongInt;
 begin
   Bump := Value;
@@ -42,17 +42,17 @@ begin
   Sum := 0;
   Descs[0] := 7;
 
-  { Descs[3] := Descs[0] ÞÅÒÅÚ ×ÌÁÓÎÅ ¦Í'Ñ ÑË ¦ÎÄÅËÓ. }
+  { Descs[3] := Descs[0] Ñ‡ÐµÑ€ÐµÐ· Ð²Ð»Ð°ÑÐ½Ðµ Ñ–Ð¼'Ñ ÑÐº Ñ–Ð½Ð´ÐµÐºÑ. }
   if NewDesc(3) = 3 then
     Sum := Sum + 1;
   if Descs[3] = 7 then
     Sum := Sum + 2;
 
-  { Twice := Twice + Twice ÎÁÄ ÒÅÚÕÌØÔÁÔÏÍ 5 ÄÁ¤ 10. }
+  { Twice := Twice + Twice Ð½Ð°Ð´ Ñ€ÐµÐ·ÑƒÐ»ÑŒÑ‚Ð°Ñ‚Ð¾Ð¼ 5 Ð´Ð°Ñ” 10. }
   if Twice(5) = 10 then
     Sum := Sum + 4;
 
-  { Bump ÞÉÔÁ¤ Ó×Ï¤ ¦Í'Ñ × ÕÍÏ×¦: 4 > 3, ÏÔÖÅ 5; Á 2 > 3 ÈÉÂÎÅ, ÏÔÖÅ 2. }
+  { Bump Ñ‡Ð¸Ñ‚Ð°Ñ” ÑÐ²Ð¾Ñ” Ñ–Ð¼'Ñ Ð² ÑƒÐ¼Ð¾Ð²Ñ–: 4 > 3, Ð¾Ñ‚Ð¶Ðµ 5; Ð° 2 > 3 Ñ…Ð¸Ð±Ð½Ðµ, Ð¾Ñ‚Ð¶Ðµ 2. }
   if Bump(4) = 5 then
     Sum := Sum + 8;
   if Bump(2) = 2 then

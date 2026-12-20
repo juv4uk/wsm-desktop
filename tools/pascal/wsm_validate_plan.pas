@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Порт початку validate_plan ╕з wsm_install/backend_guix.py.
+{ п÷п╬я─я┌ п©п╬я┤п╟я┌п╨я┐ validate_plan я√п╥ wsm_install/backend_guix.py.
 
-  Перев╕ря╓, що план - це п╕дтверджений план верс╕╖ 0.1.0 для
-  одного бекенда, без блокер╕в. Поверта╓ код ╕ пов╕домлення першо╖
-  ж невдач╕ або порожн╕й код, якщо план прийнятний.
+  п÷п╣я─п╣п╡я√я─я▐я■, я┴п╬ п©п╩п╟п╫ - я├п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╦п╧ п©п╩п╟п╫ п╡п╣я─я│я√я≈ 0.1.0 п╢п╩я▐
+  п╬п╢п╫п╬пЁп╬ п╠п╣п╨п╣п╫п╢п╟, п╠п╣п╥ п╠п╩п╬п╨п╣я─я√п╡. п÷п╬п╡п╣я─я┌п╟я■ п╨п╬п╢ я√ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п©п╣я─я┬п╬я≈
+  п╤ п╫п╣п╡п╢п╟я┤я√ п╟п╠п╬ п©п╬я─п╬п╤п╫я√п╧ п╨п╬п╢, я▐п╨я┴п╬ п©п╩п╟п╫ п©я─п╦п╧п╫я▐я┌п╫п╦п╧.
 
-  Використання: wsm-validate-plan ПЛАН.json | --selftest }
+  п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-validate-plan п÷п⌡п░п².json | --selftest }
 
 program wsm_validate_plan;
 
@@ -242,7 +242,7 @@ begin
       'plan carries no plan_sha256; it cannot be confirmed');
     if FailCode <> '' then Exit;
 
-    { Ориг╕нал: sha256(canonical_json(plan без plan_sha256)). }
+    { п·я─п╦пЁя√п╫п╟п╩: sha256(canonical_json(plan п╠п╣п╥ plan_sha256)). }
     Copy := Plan.Clone;
     try
       TJSONObject(Copy).Delete('plan_sha256');
@@ -266,8 +266,8 @@ begin
     Require(MatchesSha256(GetS(Source, 'sha256')), 'plan.report_sha256',
       'source_report.sha256 must be exactly 64 lowercase hexadecimal characters');
 
-    { Паритет ╕з backend_guix.validate_plan: provenance перев╕ря╓ться
-      п╕сля дайджесту плану, але до будь-якого handoff. }
+    { п÷п╟я─п╦я┌п╣я┌ я√п╥ backend_guix.validate_plan: provenance п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐
+      п©я√я│п╩я▐ п╢п╟п╧п╢п╤п╣я│я┌я┐ п©п╩п╟п╫я┐, п╟п╩п╣ п╢п╬ п╠я┐п╢я▄-я▐п╨п╬пЁп╬ handoff. }
     SourceReport := Plan.FindPath('source_report');
     Require((SourceReport <> nil) and
       (SourceReport.JSONType = jtObject),
@@ -295,7 +295,7 @@ begin
 end;
 
 
-{ --- Еталонн╕ перев╕рки source_report provenance --- }
+{ --- п∙я┌п╟п╩п╬п╫п╫я√ п©п╣я─п╣п╡я√я─п╨п╦ source_report provenance --- }
 
 function BuildSelfTestPlan(const SourceReportJSON: string): string;
 var
@@ -334,8 +334,8 @@ begin
   begin
     Inc(SelfFailures);
     WriteLn('FAIL: ', Name);
-    WriteLn('  отримано: ', FailCode);
-    WriteLn('  оч╕кувано: ', ExpectedCode);
+    WriteLn('  п╬я┌я─п╦п╪п╟п╫п╬: ', FailCode);
+    WriteLn('  п╬я┤я√п╨я┐п╡п╟п╫п╬: ', ExpectedCode);
   end;
 end;
 
@@ -356,50 +356,50 @@ begin
   MaxIdSource := '{"report_id":"' + MaxId +
     '","sha256":"' + GoodSha + '"}';
 
-  WriteLn('== Самотест provenance плану ╕нсталяц╕╖ ==');
-  CheckPlanCode('коректний source_report прийма╓ться', GoodSource, '');
-  CheckPlanCode('report_id з верхньою межею 80 символ╕в прийма╓ться',
+  WriteLn('== п║п╟п╪п╬я┌п╣я│я┌ provenance п©п╩п╟п╫я┐ я√п╫я│я┌п╟п╩я▐я├я√я≈ ==');
+  CheckPlanCode('п╨п╬я─п╣п╨я┌п╫п╦п╧ source_report п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', GoodSource, '');
+  CheckPlanCode('report_id п╥ п╡п╣я─я┘п╫я▄п╬я▌ п╪п╣п╤п╣я▌ 80 я│п╦п╪п╡п╬п╩я√п╡ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐',
     MaxIdSource, '');
-  CheckPlanCode('source_report ╓ обов''язковим об''╓ктом', '', 'plan.provenance');
-  CheckPlanCode('source_report в╕дхиля╓ масив', '[]', 'plan.provenance');
-  CheckPlanCode('report_id ╓ обов''язковим',
+  CheckPlanCode('source_report я■ п╬п╠п╬п╡''я▐п╥п╨п╬п╡п╦п╪ п╬п╠''я■п╨я┌п╬п╪', '', 'plan.provenance');
+  CheckPlanCode('source_report п╡я√п╢я┘п╦п╩я▐я■ п╪п╟я│п╦п╡', '[]', 'plan.provenance');
+  CheckPlanCode('report_id я■ п╬п╠п╬п╡''я▐п╥п╨п╬п╡п╦п╪',
     '{"sha256":"' + GoodSha + '"}', 'plan.report_id');
-  CheckPlanCode('report_id мусить бути рядком',
+  CheckPlanCode('report_id п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ я─я▐п╢п╨п╬п╪',
     '{"report_id":1234567890123456,"sha256":"' + GoodSha + '"}',
     'plan.report_id');
-  CheckPlanCode('report_id ма╓ щонайменше 16 символ╕в',
+  CheckPlanCode('report_id п╪п╟я■ я┴п╬п╫п╟п╧п╪п╣п╫я┬п╣ 16 я│п╦п╪п╡п╬п╩я√п╡',
     '{"report_id":"0123456789abcde","sha256":"' + GoodSha + '"}',
     'plan.report_id');
-  CheckPlanCode('report_id ма╓ не б╕льше 80 символ╕в',
+  CheckPlanCode('report_id п╪п╟я■ п╫п╣ п╠я√п╩я▄я┬п╣ 80 я│п╦п╪п╡п╬п╩я√п╡',
     '{"report_id":"' + LongId + '","sha256":"' + GoodSha + '"}',
     'plan.report_id');
-  CheckPlanCode('report_id допуска╓ лише ASCII alnum, dash та underscore',
+  CheckPlanCode('report_id п╢п╬п©я┐я│п╨п╟я■ п╩п╦я┬п╣ ASCII alnum, dash я┌п╟ underscore',
     '{"report_id":"0123456789abcde!","sha256":"' + GoodSha + '"}',
     'plan.report_id');
-  CheckPlanCode('sha256 ╓ обов''язковим',
+  CheckPlanCode('sha256 я■ п╬п╠п╬п╡''я▐п╥п╨п╬п╡п╦п╪',
     '{"report_id":"' + GoodId + '"}', 'plan.report_sha256');
-  CheckPlanCode('sha256 мусить бути рядком',
+  CheckPlanCode('sha256 п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ я─я▐п╢п╨п╬п╪',
     '{"report_id":"' + GoodId + '","sha256":123}',
     'plan.report_sha256');
-  CheckPlanCode('sha256 ма╓ р╕вно 64 символи',
+  CheckPlanCode('sha256 п╪п╟я■ я─я√п╡п╫п╬ 64 я│п╦п╪п╡п╬п╩п╦',
     '{"report_id":"' + GoodId + '","sha256":"' +
       StringOfChar('a', REPORT_SHA256_LEN - 1) + '"}',
     'plan.report_sha256');
-  CheckPlanCode('sha256 ма╓ бути у нижньому рег╕стр╕',
+  CheckPlanCode('sha256 п╪п╟я■ п╠я┐я┌п╦ я┐ п╫п╦п╤п╫я▄п╬п╪я┐ я─п╣пЁя√я│я┌я─я√',
     '{"report_id":"' + GoodId + '","sha256":"' + UpperSha + '"}',
     'plan.report_sha256');
-  CheckPlanCode('sha256 м╕стить лише hex-символи',
+  CheckPlanCode('sha256 п╪я√я│я┌п╦я┌я▄ п╩п╦я┬п╣ hex-я│п╦п╪п╡п╬п╩п╦',
     '{"report_id":"' + GoodId + '","sha256":"' +
       StringOfChar('a', REPORT_SHA256_LEN - 1) + 'g"}',
     'plan.report_sha256');
 
-  WriteLn('Перев╕рок: ', IntToStr(SelfChecks), ', провал╕в: ', IntToStr(SelfFailures));
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', IntToStr(SelfChecks), ', п©я─п╬п╡п╟п╩я√п╡: ', IntToStr(SelfFailures));
   if SelfFailures <> 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end;
 
 var
@@ -412,7 +412,7 @@ begin
   end;
   if ParamCount <> 1 then
   begin
-    WriteLn('Використання: wsm-validate-plan ПЛАН.json | --selftest');
+    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-validate-plan п÷п⌡п░п².json | --selftest');
     Halt(2);
   end;
   F := TStringList.Create;

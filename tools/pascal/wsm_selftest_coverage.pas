@@ -1,16 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Вартовий: кожен ui/*_selftest.lpr мусить бути досяжним ╕з CI.
+{ п▓п╟я─я┌п╬п╡п╦п╧: п╨п╬п╤п╣п╫ ui/*_selftest.lpr п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п╢п╬я│я▐п╤п╫п╦п╪ я√п╥ CI.
 
-  Нав╕що. Самотести ре╓струються у двох м╕сцях - Makefile ╕
-  .github/workflows/ui-core.yml - ╕ вони розходяться. Тести, як╕
-  лежать у Makefile, але не запускаються workflow, мають бути видим╕.
+  п²п╟п╡я√я┴п╬. п║п╟п╪п╬я┌п╣я│я┌п╦ я─п╣я■я│я┌я─я┐я▌я┌я▄я│я▐ я┐ п╢п╡п╬я┘ п╪я√я│я├я▐я┘ - Makefile я√
+  .github/workflows/ui-core.yml - я√ п╡п╬п╫п╦ я─п╬п╥я┘п╬п╢я▐я┌я▄я│я▐. п╒п╣я│я┌п╦, я▐п╨я√
+  п╩п╣п╤п╟я┌я▄ я┐ Makefile, п╟п╩п╣ п╫п╣ п╥п╟п©я┐я│п╨п╟я▌я┌я▄я│я▐ workflow, п╪п╟я▌я┌я▄ п╠я┐я┌п╦ п╡п╦п╢п╦п╪я√.
 
-  Тест вважа╓ться п╕дключеним, якщо у workflow згадано його базове
-  ╕м'я або ╕м'я файлу. Для ui/tests також прийма╓ться загальний glob
-  ui/tests/vy_*_selftest.lpr, але лише коли цикл ╕ комп╕лю╓ кожен "$t",
-  ╕ запуска╓ з╕браний "$name" через timeout.
+  п╒п╣я│я┌ п╡п╡п╟п╤п╟я■я┌я▄я│я▐ п©я√п╢п╨п╩я▌я┤п╣п╫п╦п╪, я▐п╨я┴п╬ я┐ workflow п╥пЁп╟п╢п╟п╫п╬ п╧п╬пЁп╬ п╠п╟п╥п╬п╡п╣
+  я√п╪'я▐ п╟п╠п╬ я√п╪'я▐ я└п╟п╧п╩я┐. п■п╩я▐ ui/tests я┌п╟п╨п╬п╤ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐ п╥п╟пЁп╟п╩я▄п╫п╦п╧ glob
+  ui/tests/vy_*_selftest.lpr, п╟п╩п╣ п╩п╦я┬п╣ п╨п╬п╩п╦ я├п╦п╨п╩ я√ п╨п╬п╪п©я√п╩я▌я■ п╨п╬п╤п╣п╫ "$t",
+  я√ п╥п╟п©я┐я│п╨п╟я■ п╥я√п╠я─п╟п╫п╦п╧ "$name" я┤п╣я─п╣п╥ timeout.
 
-  Використання: wsm-selftest-coverage [--selftest] }
+  п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-selftest-coverage [--selftest] }
 
 program wsm_selftest_coverage;
 
@@ -43,9 +43,9 @@ begin
   Result := string(Raw);
 end;
 
-{ М╕ня╓ п╕дкреслення на деф╕с: vy_seed -> vy-seed. }
-{ Пошук п╕дрядка з позиц╕╖. Сво╓, щоб не тягнути StrUtils заради
-  одного виклику. }
+{ п°я√п╫я▐я■ п©я√п╢п╨я─п╣я│п╩п╣п╫п╫я▐ п╫п╟ п╢п╣я└я√я│: vy_seed -> vy-seed. }
+{ п÷п╬я┬я┐п╨ п©я√п╢я─я▐п╢п╨п╟ п╥ п©п╬п╥п╦я├я√я≈. п║п╡п╬я■, я┴п╬п╠ п╫п╣ я┌я▐пЁп╫я┐я┌п╦ StrUtils п╥п╟я─п╟п╢п╦
+  п╬п╢п╫п╬пЁп╬ п╡п╦п╨п╩п╦п╨я┐. }
 function FindFrom(const Sub, S: string; Start: LongInt): LongInt;
 var
   I: LongInt;
@@ -56,9 +56,9 @@ begin
     if Copy(S, I, Length(Sub)) = Sub then Exit(I);
 end;
 
-{ Зворотний б╕к: ╕мена у списку workflow, для яких тесту НЕМА╢.
-  Прямий б╕к (тест без п╕дключення) ловився й ран╕ше, а зворотний - н╕.
-  Через це vy_actions_system вис╕в у списку, не маючи жодного тесту. }
+{ п≈п╡п╬я─п╬я┌п╫п╦п╧ п╠я√п╨: я√п╪п╣п╫п╟ я┐ я│п©п╦я│п╨я┐ workflow, п╢п╩я▐ я▐п╨п╦я┘ я┌п╣я│я┌я┐ п²п∙п°п░п└.
+  п÷я─я▐п╪п╦п╧ п╠я√п╨ (я┌п╣я│я┌ п╠п╣п╥ п©я√п╢п╨п╩я▌я┤п╣п╫п╫я▐) п╩п╬п╡п╦п╡я│я▐ п╧ я─п╟п╫я√я┬п╣, п╟ п╥п╡п╬я─п╬я┌п╫п╦п╧ - п╫я√.
+  п╖п╣я─п╣п╥ я├п╣ vy_actions_system п╡п╦я│я√п╡ я┐ я│п©п╦я│п╨я┐, п╫п╣ п╪п╟я▌я┤п╦ п╤п╬п╢п╫п╬пЁп╬ я┌п╣я│я┌я┐. }
 function NamesWithoutTests(const Wf: string; out List: string): LongInt;
 var
   P, Q, I: LongInt;
@@ -95,7 +95,7 @@ begin
         end;
         if not Found then
         begin
-          WriteLn('  У СПИСКУ БЕЗ ТЕСТУ: ', Name);
+          WriteLn('  пё п║п÷п≤п║п пё п▒п∙п≈ п╒п∙п║п╒пё: ', Name);
           List := List + ' ' + Name;
           Inc(Result);
         end;
@@ -105,12 +105,12 @@ begin
   end;
 end;
 
-{ Повтор ╕мен╕ в списку запуску.
+{ п÷п╬п╡я┌п╬я─ я√п╪п╣п╫я√ п╡ я│п©п╦я│п╨я┐ п╥п╟п©я┐я│п╨я┐.
 
-  Нав╕що: перел╕к у `for t in ...` пишуть руками, ╕ там уже з'являвся
-  дубль (`vy_editor_diag_goto` дв╕ч╕). Дубль нешк╕дливий, але означа╓,
-  що список вели руками без перев╕рки - а отже в ньому може бути й
-  пропуск, який цей самий дубль ╕ маску╓. Краще назвати вголос. }
+  п²п╟п╡я√я┴п╬: п©п╣я─п╣п╩я√п╨ я┐ `for t in ...` п©п╦я┬я┐я┌я▄ я─я┐п╨п╟п╪п╦, я√ я┌п╟п╪ я┐п╤п╣ п╥'я▐п╡п╩я▐п╡я│я▐
+  п╢я┐п╠п╩я▄ (`vy_editor_diag_goto` п╢п╡я√я┤я√). п■я┐п╠п╩я▄ п╫п╣я┬п╨я√п╢п╩п╦п╡п╦п╧, п╟п╩п╣ п╬п╥п╫п╟я┤п╟я■,
+  я┴п╬ я│п©п╦я│п╬п╨ п╡п╣п╩п╦ я─я┐п╨п╟п╪п╦ п╠п╣п╥ п©п╣я─п╣п╡я√я─п╨п╦ - п╟ п╬я┌п╤п╣ п╡ п╫я▄п╬п╪я┐ п╪п╬п╤п╣ п╠я┐я┌п╦ п╧
+  п©я─п╬п©я┐я│п╨, я▐п╨п╦п╧ я├п╣п╧ я│п╟п╪п╦п╧ п╢я┐п╠п╩я▄ я√ п╪п╟я│п╨я┐я■. п я─п╟я┴п╣ п╫п╟п╥п╡п╟я┌п╦ п╡пЁп╬п╩п╬я│. }
 function DuplicateNames(const Wf: string): LongInt;
 var
   P, Q, I, J: LongInt;
@@ -143,7 +143,7 @@ begin
           if Seen[J] = Name then Repeated := True;
         if Repeated then
         begin
-          WriteLn('  ПОВТОР У СПИСКУ: ', Name);
+          WriteLn('  п÷п·п▓п╒п·п═ пё п║п÷п≤п║п пё: ', Name);
           Inc(Result);
         end
         else
@@ -179,7 +179,7 @@ begin
   Result := (Length(S) > 0) and (S[1] = '#');
 end;
 
-{ Перев╕ря╓мо командн╕ рядки, а не коментар╕ або випадков╕ зб╕ги тексту. }
+{ п÷п╣я─п╣п╡я√я─я▐я■п╪п╬ п╨п╬п╪п╟п╫п╢п╫я√ я─я▐п╢п╨п╦, п╟ п╫п╣ п╨п╬п╪п╣п╫я┌п╟я─я√ п╟п╠п╬ п╡п╦п©п╟п╢п╨п╬п╡я√ п╥п╠я√пЁп╦ я┌п╣п╨я│я┌я┐. }
 function HasShellLine(const Block, Prefix, RequiredFragment: string): Boolean;
 var
   LineAt, LineEnd: LongInt;
@@ -209,7 +209,7 @@ begin
   end;
 end;
 
-{ Один активний shell-цикл ма╓ м╕стити ╕ комп╕ляц╕ю, ╕ запуск того самого $name. }
+{ п·п╢п╦п╫ п╟п╨я┌п╦п╡п╫п╦п╧ shell-я├п╦п╨п╩ п╪п╟я■ п╪я√я│я┌п╦я┌п╦ я√ п╨п╬п╪п©я√п╩я▐я├я√я▌, я√ п╥п╟п©я┐я│п╨ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ $name. }
 function RunBlockCoversVyTestGlob(const RunBlock: string): Boolean;
 const
   LoopStart = 'for t in ui/tests/vy_*_selftest.lpr; do';
@@ -282,8 +282,8 @@ begin
       'timeout 60 "ui/build/all/$name"');
 end;
 
-{ Вартовий прийма╓ лише доказ з одного YAML run: | блоку.
-  Коментар╕, ╕нш╕ кроки та сус╕дн╕ run-блоки не можуть скласти хибний доказ. }
+{ п▓п╟я─я┌п╬п╡п╦п╧ п©я─п╦п╧п╪п╟я■ п╩п╦я┬п╣ п╢п╬п╨п╟п╥ п╥ п╬п╢п╫п╬пЁп╬ YAML run: | п╠п╩п╬п╨я┐.
+  п п╬п╪п╣п╫я┌п╟я─я√, я√п╫я┬я√ п╨я─п╬п╨п╦ я┌п╟ я│я┐я│я√п╢п╫я√ run-п╠п╩п╬п╨п╦ п╫п╣ п╪п╬п╤я┐я┌я▄ я│п╨п╩п╟я│я┌п╦ я┘п╦п╠п╫п╦п╧ п╢п╬п╨п╟п╥. }
 function WorkflowCoversVyTestGlob(const WorkflowText: string): Boolean;
 var
   LineAt, LineEnd, RunIndent: LongInt;
@@ -343,7 +343,7 @@ begin
 
       if RunBlockCoversVyTestGlob(RunBlock) then
         Exit(True);
-      { На dedent LineAt вказу╓ на наступний YAML-рядок поза цим run-блоком. }
+      { п²п╟ dedent LineAt п╡п╨п╟п╥я┐я■ п╫п╟ п╫п╟я│я┌я┐п©п╫п╦п╧ YAML-я─я▐п╢п╬п╨ п©п╬п╥п╟ я├п╦п╪ run-п╠п╩п╬п╨п╬п╪. }
       Continue;
     end;
 
@@ -436,7 +436,7 @@ begin
     WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL commands across run blocks accepted');
     Halt(1);
   end;
-  { Дубль у списку: мусить бути названий, ╕накше список ведуть навпомацки. }
+  { п■я┐п╠п╩я▄ я┐ я│п©п╦я│п╨я┐: п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п╫п╟п╥п╡п╟п╫п╦п╧, я√п╫п╟п╨я┬п╣ я│п©п╦я│п╬п╨ п╡п╣п╢я┐я┌я▄ п╫п╟п╡п©п╬п╪п╟я├п╨п╦. }
   if DuplicateNames('run: |' + LineEnding +
        '  for t in vy_a vy_b vy_a; do' + LineEnding) <> 1 then
   begin
@@ -468,17 +468,17 @@ begin
   end;
   if ParamCount <> 0 then
   begin
-    WriteLn(StdErr, 'Використання: wsm-selftest-coverage [--selftest]');
+    WriteLn(StdErr, 'п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-selftest-coverage [--selftest]');
     Halt(2);
   end;
 
-  { Звичайний CI-виклик спершу викону╓ чотири self-check-и самого вартового. }
+  { п≈п╡п╦я┤п╟п╧п╫п╦п╧ CI-п╡п╦п╨п╩п╦п╨ я│п©п╣я─я┬я┐ п╡п╦п╨п╬п╫я┐я■ я┤п╬я┌п╦я─п╦ self-check-п╦ я│п╟п╪п╬пЁп╬ п╡п╟я─я┌п╬п╡п╬пЁп╬. }
   RunSelfTest;
 
   Wf := ReadAll(Workflow);
   if Wf = '' then
   begin
-    WriteLn(StdErr, 'wsm-selftest-coverage: не прочитав ', Workflow);
+    WriteLn(StdErr, 'wsm-selftest-coverage: п╫п╣ п©я─п╬я┤п╦я┌п╟п╡ ', Workflow);
     Halt(2);
   end;
 
@@ -486,9 +486,9 @@ begin
   Count := 0;
   NotWired := 0;
   Missing := '';
-  { Тести лежать не лише в ui/tests: vy_install_selftest.lpr -
-    у ui/src. Glob у workflow покрива╓ т╕льки ui/tests/vy_*; ╕нш╕
-    каталоги й ╕мена й дал╕ вимагають явно╖ згадки. }
+  { п╒п╣я│я┌п╦ п╩п╣п╤п╟я┌я▄ п╫п╣ п╩п╦я┬п╣ п╡ ui/tests: vy_install_selftest.lpr -
+    я┐ ui/src. Glob я┐ workflow п©п╬п╨я─п╦п╡п╟я■ я┌я√п╩я▄п╨п╦ ui/tests/vy_*; я√п╫я┬я√
+    п╨п╟я┌п╟п╩п╬пЁп╦ п╧ я√п╪п╣п╫п╟ п╧ п╢п╟п╩я√ п╡п╦п╪п╟пЁп╟я▌я┌я▄ я▐п╡п╫п╬я≈ п╥пЁп╟п╢п╨п╦. }
   for D := Low(TestDirs) to High(TestDirs) do
   begin
     rc := FindFirst(TestDirs[D] + '/*' + Suffix, faAnyFile, Info);
@@ -505,7 +505,7 @@ begin
              not ((TestDirs[D] = 'ui/tests') and
                   (Copy(Base, 1, 3) = 'vy_') and HasUiTestGlob) then
           begin
-            WriteLn('  НЕ П╤ДКЛЮЧЕНО: ', TestDirs[D], '/', Info.Name);
+            WriteLn('  п²п∙ п÷п├п■п п⌡п╝п╖п∙п²п·: ', TestDirs[D], '/', Info.Name);
             Missing := Missing + ' ' + Base;
             Inc(NotWired);
           end;
@@ -517,38 +517,38 @@ begin
     end;
   end;
 
-  { Дубль у списку запуску: нешк╕дливий сам по соб╕, але означа╓,
-    що список вели руками без перев╕рки. }
+  { п■я┐п╠п╩я▄ я┐ я│п©п╦я│п╨я┐ п╥п╟п©я┐я│п╨я┐: п╫п╣я┬п╨я√п╢п╩п╦п╡п╦п╧ я│п╟п╪ п©п╬ я│п╬п╠я√, п╟п╩п╣ п╬п╥п╫п╟я┤п╟я■,
+    я┴п╬ я│п©п╦я│п╬п╨ п╡п╣п╩п╦ я─я┐п╨п╟п╪п╦ п╠п╣п╥ п©п╣я─п╣п╡я√я─п╨п╦. }
   Dup := DuplicateNames(Wf);
   if Dup > 0 then
     WriteLn(StdErr, 'wsm-selftest-coverage: ', Dup,
-      ' повтор(╕в) у списку запуску - список вели руками');
+      ' п©п╬п╡я┌п╬я─(я√п╡) я┐ я│п©п╦я│п╨я┐ п╥п╟п©я┐я│п╨я┐ - я│п©п╦я│п╬п╨ п╡п╣п╩п╦ я─я┐п╨п╟п╪п╦');
 
   if Count = 0 then
   begin
-    WriteLn(StdErr, 'wsm-selftest-coverage: не знайдено жодного *', Suffix,
-      ' - щось не так ╕з шляхами');
+    WriteLn(StdErr, 'wsm-selftest-coverage: п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╤п╬п╢п╫п╬пЁп╬ *', Suffix,
+      ' - я┴п╬я│я▄ п╫п╣ я┌п╟п╨ я√п╥ я┬п╩я▐я┘п╟п╪п╦');
     Halt(2);
   end;
 
-  { Зворотний б╕к: ╕мена у списку, для яких тесту не ╕сну╓. }
+  { п≈п╡п╬я─п╬я┌п╫п╦п╧ п╠я√п╨: я√п╪п╣п╫п╟ я┐ я│п©п╦я│п╨я┐, п╢п╩я▐ я▐п╨п╦я┘ я┌п╣я│я┌я┐ п╫п╣ я√я│п╫я┐я■. }
   Orphan := NamesWithoutTests(Wf, OrphanList);
 
-  WriteLn(Format('Тест╕в: %d, не п╕дключено: %d, у списку без тесту: %d',
+  WriteLn(Format('п╒п╣я│я┌я√п╡: %d, п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬: %d, я┐ я│п©п╦я│п╨я┐ п╠п╣п╥ я┌п╣я│я┌я┐: %d',
     [Count, NotWired, Orphan]));
   if Orphan > 0 then
   begin
-    WriteLn(StdErr, '::error::у списку ╓ тести, яких не ╕сну╓:', OrphanList);
-    WriteLn(StdErr, 'Або створи тест, або прибери ╕м''я з╕ списку ', Workflow);
+    WriteLn(StdErr, '::error::я┐ я│п©п╦я│п╨я┐ я■ я┌п╣я│я┌п╦, я▐п╨п╦я┘ п╫п╣ я√я│п╫я┐я■:', OrphanList);
+    WriteLn(StdErr, 'п░п╠п╬ я│я┌п╡п╬я─п╦ я┌п╣я│я┌, п╟п╠п╬ п©я─п╦п╠п╣я─п╦ я√п╪''я▐ п╥я√ я│п©п╦я│п╨я┐ ', Workflow);
     Halt(1);
   end;
 
   if NotWired > 0 then
   begin
-    WriteLn(StdErr, '::error::ц╕ тести не запускаються в CI:', Missing);
-    WriteLn(StdErr, 'Додай ╖х у ', Workflow, ' - ╕накше вони мертвий вантаж.');
+    WriteLn(StdErr, '::error::я├я√ я┌п╣я│я┌п╦ п╫п╣ п╥п╟п©я┐я│п╨п╟я▌я┌я▄я│я▐ п╡ CI:', Missing);
+    WriteLn(StdErr, 'п■п╬п╢п╟п╧ я≈я┘ я┐ ', Workflow, ' - я√п╫п╟п╨я┬п╣ п╡п╬п╫п╦ п╪п╣я─я┌п╡п╦п╧ п╡п╟п╫я┌п╟п╤.');
     Halt(1);
   end;
 
-  WriteLn('Ус╕ тести досяжн╕ з ', Workflow);
+  WriteLn('пёя│я√ я┌п╣я│я┌п╦ п╢п╬я│я▐п╤п╫я√ п╥ ', Workflow);
 end.

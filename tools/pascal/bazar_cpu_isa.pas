@@ -147,7 +147,7 @@ begin
 
     if BlockCount = 0 then
     begin
-      ErrorText := 'cpuinfo.empty: нема╓ жодного непорожнього CPU-блоку';
+      ErrorText := 'cpuinfo.empty: п╫п╣п╪п╟я■ п╤п╬п╢п╫п╬пЁп╬ п╫п╣п©п╬я─п╬п╤п╫я▄п╬пЁп╬ CPU-п╠п╩п╬п╨я┐';
       Exit;
     end;
 
@@ -158,12 +158,12 @@ begin
 
     if (ProcessorCount > 0) and (ProcessorCount <> BlockCount) then
     begin
-      ErrorText := 'cpuinfo.processor-block-incomplete: не вс╕ блоки мають processor';
+      ErrorText := 'cpuinfo.processor-block-incomplete: п╫п╣ п╡я│я√ п╠п╩п╬п╨п╦ п╪п╟я▌я┌я▄ processor';
       Exit;
     end;
     if (ProcessorCount = 0) and (BlockCount <> 1) then
     begin
-      ErrorText := 'cpuinfo.processor-block-incomplete: к╕лька блок╕в без processor';
+      ErrorText := 'cpuinfo.processor-block-incomplete: п╨я√п╩я▄п╨п╟ п╠п╩п╬п╨я√п╡ п╠п╣п╥ processor';
       Exit;
     end;
 
@@ -172,7 +172,7 @@ begin
     begin
       if Trim(Blocks[I].Flags) = '' then
       begin
-        ErrorText := 'cpuinfo.flags-incomplete: блок CPU не ма╓ непорожнього flags';
+        ErrorText := 'cpuinfo.flags-incomplete: п╠п╩п╬п╨ CPU п╫п╣ п╪п╟я■ п╫п╣п©п╬я─п╬п╤п╫я▄п╬пЁп╬ flags';
         Exit;
       end;
 
@@ -180,7 +180,7 @@ begin
       AddTokens(Blocks[I].Flags, BlockFlags);
       if BlockFlags.Count = 0 then
       begin
-        ErrorText := 'cpuinfo.flags-incomplete: flags не м╕стить ознак';
+        ErrorText := 'cpuinfo.flags-incomplete: flags п╫п╣ п╪я√я│я┌п╦я┌я▄ п╬п╥п╫п╟п╨';
         Exit;
       end;
 
@@ -201,7 +201,7 @@ begin
     { Require the actual x86-64-v1 ABI baseline; absent flags mean unknown. }
     if not HasAll(CommonFlags, V1Features) then
     begin
-      ErrorText := 'cpuinfo.baseline-incomplete: нема╓ сп╕льних sse2 ╕ lm';
+      ErrorText := 'cpuinfo.baseline-incomplete: п╫п╣п╪п╟я■ я│п©я√п╩я▄п╫п╦я┘ sse2 я√ lm';
       Exit;
     end;
     Level := 1;
@@ -249,10 +249,10 @@ begin
     Lines.Free;
   end;
 {$ELSE}
-  ErrorText := 'cpuinfo.architecture: автоматичне визначення п╕дтримано лише x86-64';
+  ErrorText := 'cpuinfo.architecture: п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╣ п╡п╦п╥п╫п╟я┤п╣п╫п╫я▐ п©я√п╢я┌я─п╦п╪п╟п╫п╬ п╩п╦я┬п╣ x86-64';
 {$ENDIF}
 {$ELSE}
-  ErrorText := 'cpuinfo.unavailable: автоматичне визначення ISA зараз п╕дтримано лише Linux';
+  ErrorText := 'cpuinfo.unavailable: п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╣ п╡п╦п╥п╫п╟я┤п╣п╫п╫я▐ ISA п╥п╟я─п╟п╥ п©я√п╢я┌я─п╦п╪п╟п╫п╬ п╩п╦я┬п╣ Linux';
 {$ENDIF}
 end;
 

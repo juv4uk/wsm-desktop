@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program kernel_forward_ptr;
 
-{ Вказ╕вник на тип, названий п╕зн╕ше: `PRec = ^TRec` перед самим
-  TRec. Саме так почина╓ться kistochka_ast.pas (PAstArena). }
+{ п▓п╨п╟п╥я√п╡п╫п╦п╨ п╫п╟ я┌п╦п©, п╫п╟п╥п╡п╟п╫п╦п╧ п©я√п╥п╫я√я┬п╣: `PRec = ^TRec` п©п╣я─п╣п╢ я│п╟п╪п╦п╪
+  TRec. п║п╟п╪п╣ я┌п╟п╨ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ kistochka_ast.pas (PAstArena). }
 
 {$mode objfpc}{$H-}{$J-}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}

@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Самотест записувача "Комори" (P2, ADR 0044). Усе у тимчасов╕й тец╕ й у пам'ят╕/файл╕
-  в н╕й; пристро╖в не торка╓ться. Перев╕ря╓: том з реальних тек чита╓ться читачем
-  з тими самими ╕менами, режимами, розм╕рами й SHA-256; детерм╕нован╕сть; в╕дступ
-  Base; в╕дмови (канал FIFO, ╕м'я 188 байт╕в, файл ≥ 4 Г╕Б, замалий розд╕л, дубль
-  ключа, нема теки, глибина); з╕псований образ не проходить перев╕рку.
+  п║п╟п╪п╬я┌п╣я│я┌ п╥п╟п©п╦я│я┐п╡п╟я┤п╟ "п п╬п╪п╬я─п╦" (P2, ADR 0044). пёя│п╣ я┐ я┌п╦п╪я┤п╟я│п╬п╡я√п╧ я┌п╣я├я√ п╧ я┐ п©п╟п╪'я▐я┌я√/я└п╟п╧п╩я√
+  п╡ п╫я√п╧; п©я─п╦я│я┌я─п╬я≈п╡ п╫п╣ я┌п╬я─п╨п╟я■я┌я▄я│я▐. п÷п╣я─п╣п╡я√я─я▐я■: я┌п╬п╪ п╥ я─п╣п╟п╩я▄п╫п╦я┘ я┌п╣п╨ я┤п╦я┌п╟я■я┌я▄я│я▐ я┤п╦я┌п╟я┤п╣п╪
+  п╥ я┌п╦п╪п╦ я│п╟п╪п╦п╪п╦ я√п╪п╣п╫п╟п╪п╦, я─п╣п╤п╦п╪п╟п╪п╦, я─п╬п╥п╪я√я─п╟п╪п╦ п╧ SHA-256; п╢п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫я√я│я┌я▄; п╡я√п╢я│я┌я┐п©
+  Base; п╡я√п╢п╪п╬п╡п╦ (п╨п╟п╫п╟п╩ FIFO, я√п╪'я▐ 188 п╠п╟п╧я┌я√п╡, я└п╟п╧п╩ Б┴╔ 4 п⌠я√п▒, п╥п╟п╪п╟п╩п╦п╧ я─п╬п╥п╢я√п╩, п╢я┐п╠п╩я▄
+  п╨п╩я▌я┤п╟, п╫п╣п╪п╟ я┌п╣п╨п╦, пЁп╩п╦п╠п╦п╫п╟); п╥я√п©я│п╬п╡п╟п╫п╦п╧ п╬п╠я─п╟п╥ п╫п╣ п©я─п╬я┘п╬п╢п╦я┌я▄ п©п╣я─п╣п╡я√я─п╨я┐.
 }
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program wsm_komora_write_selftest;
@@ -141,58 +141,58 @@ begin
   SetLength(Pkgs, 3);
   Pkgs[0].Key := Key(1); Pkgs[0].Dir := Dir1;
   Pkgs[1].Key := Key(2); Pkgs[1].Dir := Dir2;
-  Pkgs[2].Key := Key(3); Pkgs[2].Dir := Dir3;   { порожн╕й пакет }
+  Pkgs[2].Key := Key(3); Pkgs[2].Dir := Dir3;   { п©п╬я─п╬п╤п╫я√п╧ п©п╟п╨п╣я┌ }
 
   Blocks := 512;
-  Base := 3 * 4096 + 512;   { в╕дступ не кратний блоку: розд╕л GPT вир╕вняний, але перев╕ря╓мо Base }
+  Base := 3 * 4096 + 512;   { п╡я√п╢я│я┌я┐п© п╫п╣ п╨я─п╟я┌п╫п╦п╧ п╠п╩п╬п╨я┐: я─п╬п╥п╢я√п╩ GPT п╡п╦я─я√п╡п╫я▐п╫п╦п╧, п╟п╩п╣ п©п╣я─п╣п╡я√я─я▐я■п╪п╬ Base }
   Base := 1048576;
   M := TMemoryStream.Create;
-  M.SetSize(Base + Blocks * KmBlockSize + KmBlockSize);   { ще блок п╕сля розд╕лу }
-  FillChar(M.Memory^, M.Size, $A5);          { см╕ття: форматування не лиша╓ старого }
+  M.SetSize(Base + Blocks * KmBlockSize + KmBlockSize);   { я┴п╣ п╠п╩п╬п╨ п©я√я│п╩я▐ я─п╬п╥п╢я√п╩я┐ }
+  FillChar(M.Memory^, M.Size, $A5);          { я│п╪я√я┌я┌я▐: я└п╬я─п╪п╟я┌я┐п╡п╟п╫п╫я▐ п╫п╣ п╩п╦я┬п╟я■ я│я┌п╟я─п╬пЁп╬ }
   Ok := KomoraFormat(M, Base, Blocks, 'seed-1', Pkgs, Err);
-  Check('KomoraFormat: три пакети записано', Ok);
+  Check('KomoraFormat: я┌я─п╦ п©п╟п╨п╣я┌п╦ п╥п╟п©п╦я│п╟п╫п╬', Ok);
   if not Ok then WriteLn('  ', Err);
   Ok := KomoraVerify(M, Base, Blocks, Pkgs, Gen, Err);
-  Check('KomoraVerify: читач бачить т╕ сам╕ пакети', Ok and (Gen = 1));
+  Check('KomoraVerify: я┤п╦я┌п╟я┤ п╠п╟я┤п╦я┌я▄ я┌я√ я│п╟п╪я√ п©п╟п╨п╣я┌п╦', Ok and (Gen = 1));
   if not Ok then WriteLn('  ', Err);
   Err := '';
-  Check('перел╕к вих╕дно╖ теки м╕стить об╕рване символьне посилання',
+  Check('п©п╣я─п╣п╩я√п╨ п╡п╦я┘я√п╢п╫п╬я≈ я┌п╣п╨п╦ п╪я√я│я┌п╦я┌я▄ п╬п╠я√я─п╡п╟п╫п╣ я│п╦п╪п╡п╬п╩я▄п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐',
     Pos('dangling link 0 21 ', KomoraHostListing(Dir1, Err)) > 0);
-  Check('область до Base не зачеплена', (PByte(M.Memory)[0] = $A5) and (PByte(M.Memory)[Base - 1] = $A5));
-  Check('область п╕сля розд╕лу не зачеплена', PByte(M.Memory)[M.Size - 1] = $A5);
+  Check('п╬п╠п╩п╟я│я┌я▄ п╢п╬ Base п╫п╣ п╥п╟я┤п╣п©п╩п╣п╫п╟', (PByte(M.Memory)[0] = $A5) and (PByte(M.Memory)[Base - 1] = $A5));
+  Check('п╬п╠п╩п╟я│я┌я▄ п©я√я│п╩я▐ я─п╬п╥п╢я√п╩я┐ п╫п╣ п╥п╟я┤п╣п©п╩п╣п╫п╟', PByte(M.Memory)[M.Size - 1] = $A5);
 
-  { детерм╕нован╕сть: т╕ сам╕ входи й те саме см╕ття дають побайтово той самий том }
+  { п╢п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫я√я│я┌я▄: я┌я√ я│п╟п╪я√ п╡я┘п╬п╢п╦ п╧ я┌п╣ я│п╟п╪п╣ я│п╪я√я┌я┌я▐ п╢п╟я▌я┌я▄ п©п╬п╠п╟п╧я┌п╬п╡п╬ я┌п╬п╧ я│п╟п╪п╦п╧ я┌п╬п╪ }
   M2 := TMemoryStream.Create;
   M2.SetSize(Base + Blocks * KmBlockSize + KmBlockSize);
   FillChar(M2.Memory^, M2.Size, $5A);
   Ok := KomoraFormat(M2, Base, Blocks, 'seed-1', Pkgs, Err);
-  Check('повторний запис у ╕нше см╕ття да╓ т╕ сам╕ байти розд╕лу (до NextFree й м╕тки)',
+  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ п╥п╟п©п╦я│ я┐ я√п╫я┬п╣ я│п╪я√я┌я┌я▐ п╢п╟я■ я┌я√ я│п╟п╪я√ п╠п╟п╧я┌п╦ я─п╬п╥п╢я√п╩я┐ (п╢п╬ NextFree п╧ п╪я√я┌п╨п╦)',
     Ok and CompareMem(PByte(M.Memory) + Base, PByte(M2.Memory) + Base,
       KmFirstDataBlock * KmBlockSize));
-  Check('вм╕ст тому однаковий у вс╕х живих блоках',
+  Check('п╡п╪я√я│я┌ я┌п╬п╪я┐ п╬п╢п╫п╟п╨п╬п╡п╦п╧ я┐ п╡я│я√я┘ п╤п╦п╡п╦я┘ п╠п╩п╬п╨п╟я┘',
     CompareMem(PByte(M.Memory) + Base + KmFirstDataBlock * KmBlockSize,
       PByte(M2.Memory) + Base + KmFirstDataBlock * KmBlockSize, 100 * KmBlockSize));
   M2.Free;
 
-  { ╕нший seed зм╕ню╓ лише ╕дентиф╕катор тому }
+  { я√п╫я┬п╦п╧ seed п╥п╪я√п╫я▌я■ п╩п╦я┬п╣ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ я┌п╬п╪я┐ }
   M2 := TMemoryStream.Create;
   M2.SetSize(Base + Blocks * KmBlockSize);
   FillChar(M2.Memory^, M2.Size, $A5);
   KomoraFormat(M2, Base, Blocks, 'seed-2', Pkgs, Err);
-  Check('╕нший seed да╓ ╕нший том', not CompareMem(PByte(M.Memory) + Base, PByte(M2.Memory) + Base, KmBlockSize));
-  Check('╕нший seed: том усе одно проходить перев╕рку', KomoraVerify(M2, Base, Blocks, Pkgs, Gen, Err));
+  Check('я√п╫я┬п╦п╧ seed п╢п╟я■ я√п╫я┬п╦п╧ я┌п╬п╪', not CompareMem(PByte(M.Memory) + Base, PByte(M2.Memory) + Base, KmBlockSize));
+  Check('я√п╫я┬п╦п╧ seed: я┌п╬п╪ я┐я│п╣ п╬п╢п╫п╬ п©я─п╬я┘п╬п╢п╦я┌я▄ п©п╣я─п╣п╡я√я─п╨я┐', KomoraVerify(M2, Base, Blocks, Pkgs, Gen, Err));
   M2.Free;
 
-  { вих╕дна тека зм╕нилась п╕сля запису: перев╕рка це бачить }
+  { п╡п╦я┘я√п╢п╫п╟ я┌п╣п╨п╟ п╥п╪я√п╫п╦п╩п╟я│я▄ п©я√я│п╩я▐ п╥п╟п©п╦я│я┐: п©п╣я─п╣п╡я√я─п╨п╟ я├п╣ п╠п╟я┤п╦я┌я▄ }
   WriteFile(Dir2 + '/only', 'one filE');
-  Check('зм╕нений вих╕дний файл: перев╕рка в╕дхиля╓', not KomoraVerify(M, Base, Blocks, Pkgs, Gen, Err));
+  Check('п╥п╪я√п╫п╣п╫п╦п╧ п╡п╦я┘я√п╢п╫п╦п╧ я└п╟п╧п╩: п©п╣я─п╣п╡я√я─п╨п╟ п╡я√п╢я┘п╦п╩я▐я■', not KomoraVerify(M, Base, Blocks, Pkgs, Gen, Err));
   WriteFile(Dir2 + '/only', 'one file');
-  Check('в╕дновлений вих╕дний файл: перев╕рка знову проходить', KomoraVerify(M, Base, Blocks, Pkgs, Gen, Err));
+  Check('п╡я√п╢п╫п╬п╡п╩п╣п╫п╦п╧ п╡п╦я┘я√п╢п╫п╦п╧ я└п╟п╧п╩: п©п╣я─п╣п╡я√я─п╨п╟ п╥п╫п╬п╡я┐ п©я─п╬я┘п╬п╢п╦я┌я▄', KomoraVerify(M, Base, Blocks, Pkgs, Gen, Err));
   WriteFile(Dir2 + '/extra', 'x');
-  Check('зайвий файл у вих╕дн╕й тец╕: перев╕рка в╕дхиля╓', not KomoraVerify(M, Base, Blocks, Pkgs, Gen, Err));
+  Check('п╥п╟п╧п╡п╦п╧ я└п╟п╧п╩ я┐ п╡п╦я┘я√п╢п╫я√п╧ я┌п╣я├я√: п©п╣я─п╣п╡я√я─п╨п╟ п╡я√п╢я┘п╦п╩я▐я■', not KomoraVerify(M, Base, Blocks, Pkgs, Gen, Err));
   fpUnlink(Dir2 + '/extra');
 
-  { з╕псований образ: кожна зм╕на в м╕тках ╕ живих блоках або виявля╓ться, або не зм╕ню╓ вм╕ст }
+  { п╥я√п©я│п╬п╡п╟п╫п╦п╧ п╬п╠я─п╟п╥: п╨п╬п╤п╫п╟ п╥п╪я√п╫п╟ п╡ п╪я√я┌п╨п╟я┘ я√ п╤п╦п╡п╦я┘ п╠п╩п╬п╨п╟я┘ п╟п╠п╬ п╡п╦я▐п╡п╩я▐я■я┌я▄я│я▐, п╟п╠п╬ п╫п╣ п╥п╪я√п╫я▌я■ п╡п╪я√я│я┌ }
   Bad := 0; Good := 0;
   I := 0;
   while I < Base + 4096 * 200 do
@@ -207,63 +207,63 @@ begin
     end;
     if I < Base then I := I + 4096 * 8 else I := I + 997;
   end;
-  Check('зм╕ни байт╕в виявляються або безпечн╕ (обидва результати трапляються)', (Bad > 20));
-  Check('образ п╕сля в╕дновлення знову ц╕лий', KomoraVerify(M, Base, Blocks, Pkgs, Gen, Err));
+  Check('п╥п╪я√п╫п╦ п╠п╟п╧я┌я√п╡ п╡п╦я▐п╡п╩я▐я▌я┌я▄я│я▐ п╟п╠п╬ п╠п╣п╥п©п╣я┤п╫я√ (п╬п╠п╦п╢п╡п╟ я─п╣п╥я┐п╩я▄я┌п╟я┌п╦ я┌я─п╟п©п╩я▐я▌я┌я▄я│я▐)', (Bad > 20));
+  Check('п╬п╠я─п╟п╥ п©я√я│п╩я▐ п╡я√п╢п╫п╬п╡п╩п╣п╫п╫я▐ п╥п╫п╬п╡я┐ я├я√п╩п╦п╧', KomoraVerify(M, Base, Blocks, Pkgs, Gen, Err));
   M.Free;
 
-  { в╕дмови }
+  { п╡я√п╢п╪п╬п╡п╦ }
   M := TMemoryStream.Create;
   M.SetSize(Base + Blocks * KmBlockSize);
-  Check('розд╕л менший за м╕н╕мум: в╕дмова', not KomoraFormat(M, Base, 100, 's', Pkgs, Err));
+  Check('я─п╬п╥п╢я√п╩ п╪п╣п╫я┬п╦п╧ п╥п╟ п╪я√п╫я√п╪я┐п╪: п╡я√п╢п╪п╬п╡п╟', not KomoraFormat(M, Base, 100, 's', Pkgs, Err));
   SetLength(Pkgs, 4);
   Pkgs[3].Key := Key(1); Pkgs[3].Dir := Dir2;
-  Check('дубль ключа: в╕дмова', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
+  Check('п╢я┐п╠п╩я▄ п╨п╩я▌я┤п╟: п╡я√п╢п╪п╬п╡п╟', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
   SetLength(Pkgs, 3);
-  Pkgs[2].Dir := Work + '/нема';
-  Check('нема теки пакета: в╕дмова', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
+  Pkgs[2].Dir := Work + '/п╫п╣п╪п╟';
+  Check('п╫п╣п╪п╟ я┌п╣п╨п╦ п©п╟п╨п╣я┌п╟: п╡я√п╢п╪п╬п╡п╟', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
   Pkgs[2].Dir := Dir3;
 
   fpMkfifo(PChar(Dir3 + '/fifo'), &600);
-  Check('канал FIFO у дерев╕: в╕дмова', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
+  Check('п╨п╟п╫п╟п╩ FIFO я┐ п╢п╣я─п╣п╡я√: п╡я√п╢п╪п╬п╡п╟', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
   fpUnlink(Dir3 + '/fifo');
 
   WriteFile(Dir3 + '/' + StringOfChar('n', 188), 'x');
-  Check('╕м''я 188 байт╕в: в╕дмова', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
+  Check('я√п╪''я▐ 188 п╠п╟п╧я┌я√п╡: п╡я√п╢п╪п╬п╡п╟', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
   fpUnlink(Dir3 + '/' + StringOfChar('n', 188));
   WriteFile(Dir3 + '/' + StringOfChar('n', 187), 'x');
-  Check('╕м''я 187 байт╕в: прийнято', KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
+  Check('я√п╪''я▐ 187 п╠п╟п╧я┌я√п╡: п©я─п╦п╧п╫я▐я┌п╬', KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
   fpUnlink(Dir3 + '/' + StringOfChar('n', 187));
 
-  Check('символьне посилання з довгою ц╕ллю створено', fpSymlink(PChar(StringOfChar('t', KmMaxInlineSymlink + 1)), PChar(Dir3 + '/longlink')) = 0);
-  Check('ц╕ль посилання довша за 3840: в╕дмова', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
+  Check('я│п╦п╪п╡п╬п╩я▄п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐ п╥ п╢п╬п╡пЁп╬я▌ я├я√п╩п╩я▌ я│я┌п╡п╬я─п╣п╫п╬', fpSymlink(PChar(StringOfChar('t', KmMaxInlineSymlink + 1)), PChar(Dir3 + '/longlink')) = 0);
+  Check('я├я√п╩я▄ п©п╬я│п╦п╩п╟п╫п╫я▐ п╢п╬п╡я┬п╟ п╥п╟ 3840: п╡я√п╢п╪п╬п╡п╟', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
   fpUnlink(Dir3 + '/longlink');
 
   F := TFileStream.Create(Dir3 + '/huge', fmCreate);
-  F.Size := Int64(1) shl 32;               { розр╕джений файл 4 Г╕Б }
+  F.Size := Int64(1) shl 32;               { я─п╬п╥я─я√п╢п╤п╣п╫п╦п╧ я└п╟п╧п╩ 4 п⌠я√п▒ }
   F.Free;
-  Check('файл 4 Г╕Б: в╕дмова', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
+  Check('я└п╟п╧п╩ 4 п⌠я√п▒: п╡я√п╢п╪п╬п╡п╟', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
   fpUnlink(Dir3 + '/huge');
 
-  { м╕сця не вистача╓ для великого файла }
+  { п╪я√я│я├я▐ п╫п╣ п╡п╦я│я┌п╟я┤п╟я■ п╢п╩я▐ п╡п╣п╩п╦п╨п╬пЁп╬ я└п╟п╧п╩п╟ }
   SetLength(Pkgs, 1);
   Pkgs[0].Dir := Dir1;
   WriteFile(Work + '/fat/f', Pseudo(5, 900000));
   Pkgs[0].Dir := Work + '/fat';
-  Check('900000 байт╕в не вл╕зе у 256 блок╕в: в╕дмова', not KomoraFormat(M, Base, 256, 's', Pkgs, Err));
-  Check('...з поясненням про м╕сце', Pos('м╕сця', Err) > 0);
+  Check('900000 п╠п╟п╧я┌я√п╡ п╫п╣ п╡п╩я√п╥п╣ я┐ 256 п╠п╩п╬п╨я√п╡: п╡я√п╢п╪п╬п╡п╟', not KomoraFormat(M, Base, 256, 's', Pkgs, Err));
+  Check('...п╥ п©п╬я▐я│п╫п╣п╫п╫я▐п╪ п©я─п╬ п╪я√я│я├п╣', Pos('п╪я√я│я├я▐', Err) > 0);
 
-  { глибина: 16 компонент╕в можна, 17 н╕ }
+  { пЁп╩п╦п╠п╦п╫п╟: 16 п╨п╬п╪п©п╬п╫п╣п╫я┌я√п╡ п╪п╬п╤п╫п╟, 17 п╫я√ }
   ForceDirectories(Work + '/d16/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o');
   WriteFile(Work + '/d16/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/f', 'x');
   Pkgs[0].Dir := Work + '/d16';
-  Check('шлях з 16 компонент╕в прийма╓ться', KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
+  Check('я┬п╩я▐я┘ п╥ 16 п╨п╬п╪п©п╬п╫п╣п╫я┌я√п╡ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
   ForceDirectories(Work + '/d17/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p');
   WriteFile(Work + '/d17/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p/f', 'x');
   Pkgs[0].Dir := Work + '/d17';
-  Check('шлях з 17 компонент╕в в╕дхиля╓ться', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
+  Check('я┬п╩я▐я┘ п╥ 17 п╨п╬п╪п©п╬п╫п╣п╫я┌я√п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not KomoraFormat(M, Base, Blocks, 's', Pkgs, Err));
   M.Free;
 
-  { 100 пакет╕в: ╕ндекс з двох р╕вн╕в (по 42 запису у вузл╕) }
+  { 100 п©п╟п╨п╣я┌я√п╡: я√п╫п╢п╣п╨я│ п╥ п╢п╡п╬я┘ я─я√п╡п╫я√п╡ (п©п╬ 42 п╥п╟п©п╦я│я┐ я┐ п╡я┐п╥п╩я√) }
   M := TMemoryStream.Create;
   SetLength(Pkgs, 100);
   for I := 0 to 99 do
@@ -273,27 +273,27 @@ begin
     Pkgs[I].Dir := Work + '/many/' + IntToStr(I);
   end;
   M.SetSize(Base + 1024 * KmBlockSize);
-  Check('100 пакет╕в: форматування й перев╕рка читачем',
+  Check('100 п©п╟п╨п╣я┌я√п╡: я└п╬я─п╪п╟я┌я┐п╡п╟п╫п╫я▐ п╧ п©п╣я─п╣п╡я√я─п╨п╟ я┤п╦я┌п╟я┤п╣п╪',
     KomoraFormat(M, Base, 1024, 'many', Pkgs, Err) and KomoraVerify(M, Base, 1024, Pkgs, Gen, Err));
   M.Free;
 
-  { порожн╕й список пакет╕в: том без пакет╕в }
+  { п©п╬я─п╬п╤п╫я√п╧ я│п©п╦я│п╬п╨ п©п╟п╨п╣я┌я√п╡: я┌п╬п╪ п╠п╣п╥ п©п╟п╨п╣я┌я√п╡ }
   M := TMemoryStream.Create;
   M.SetSize(Base + Blocks * KmBlockSize);
   SetLength(Pkgs, 0);
-  Check('без пакет╕в: форматування й перев╕рка', KomoraFormat(M, Base, Blocks, 's', Pkgs, Err) and
+  Check('п╠п╣п╥ п©п╟п╨п╣я┌я√п╡: я└п╬я─п╪п╟я┌я┐п╡п╟п╫п╫я▐ п╧ п©п╣я─п╣п╡я√я─п╨п╟', KomoraFormat(M, Base, Blocks, 's', Pkgs, Err) and
     KomoraVerify(M, Base, Blocks, Pkgs, Gen, Err));
   M.Free;
 
-  { ключ з hex }
-  Check('KomoraKeyFromHex: правильний ключ', KomoraKeyFromHex(StringOfChar('a', 64), Hx) and (Hx[0] = $AA));
-  Check('KomoraKeyFromHex: коротший ключ в╕дхилено', not KomoraKeyFromHex('abc', Hx));
-  Check('KomoraKeyFromHex: недопустим╕ символи', not KomoraKeyFromHex(StringOfChar('g', 64), Hx));
-  Check('KomoraKeyFromHex: знак у середин╕', not KomoraKeyFromHex('-1' + StringOfChar('a', 62), Hx));
+  { п╨п╩я▌я┤ п╥ hex }
+  Check('KomoraKeyFromHex: п©я─п╟п╡п╦п╩я▄п╫п╦п╧ п╨п╩я▌я┤', KomoraKeyFromHex(StringOfChar('a', 64), Hx) and (Hx[0] = $AA));
+  Check('KomoraKeyFromHex: п╨п╬я─п╬я┌я┬п╦п╧ п╨п╩я▌я┤ п╡я√п╢я┘п╦п╩п╣п╫п╬', not KomoraKeyFromHex('abc', Hx));
+  Check('KomoraKeyFromHex: п╫п╣п╢п╬п©я┐я│я┌п╦п╪я√ я│п╦п╪п╡п╬п╩п╦', not KomoraKeyFromHex(StringOfChar('g', 64), Hx));
+  Check('KomoraKeyFromHex: п╥п╫п╟п╨ я┐ я│п╣я─п╣п╢п╦п╫я√', not KomoraKeyFromHex('-1' + StringOfChar('a', 62), Hx));
 
   RemoveTree(Work);
   WriteLn;
-  WriteLn('Перев╕рок: ', Total, ', провал╕в: ', Failed);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Total, ', п©я─п╬п╡п╟п╩я√п╡: ', Failed);
   if Failed <> 0 then Halt(1);
   WriteLn('WSM_KOMORA_WRITE_SELFTEST_OK');
 end.
