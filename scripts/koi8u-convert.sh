@@ -32,6 +32,8 @@ fi
 
 changed=0
 skipped=0
+mixed=0
+utf8_line=$(printf '[\320\321][\200-\277]')
 tmp=$(mktemp)
 trap 'rm -f "$tmp" "$tmp.map" "$tmp.raw"' EXIT
 
@@ -64,6 +66,13 @@ for f in $files; do
   fi
   # Уже KOI8-U або двійкове: не читається як UTF-8 — не чіпаємо.
   if ! iconv -f UTF-8 -t UTF-8 "$f" >/dev/null 2>&1; then
+    # Файл уже не UTF-8. Але в ньому можуть бути окремі UTF-8-рядки (так у main
+    # з'явилися 32 зіпсовані рядки): цей конвертер їх не лікує і раніше мовчав.
+    if LC_ALL=C grep -q '[^ -~\t]' "$f" && \
+       LC_ALL=C grep -qE "$utf8_line" "$f"; then
+      echo "KOI8U_CONVERT змішаний (лишено як є): $f"
+      mixed=$((mixed + 1))
+    fi
     continue
   fi
   # Чистий ASCII перекодовувати нема сенсу.
@@ -71,7 +80,7 @@ for f in $files; do
     continue
   fi
 
-  LC_ALL=C.UTF-8 sed -e 's/«/~/g' -e 's/»/~/g' \
+  LC_ALL=C.UTF-8 sed -e 's/«/"/g' -e 's/»/"/g' \
       -e 's/—/-/g' -e 's/–/-/g' -e 's/…/.../g' \
       -e 's/“/"/g' -e 's/”/"/g' -e 's/ / /g' \
       -e 's/→/->/g' -e 's/←/<-/g' -e 's/↑/^/g' -e 's/↓/v/g' \
@@ -109,5 +118,5 @@ done
 if [ "$write" -eq 1 ]; then
   echo "KOI8U_CONVERT changed=$changed skipped=$skipped"
 else
-  echo "KOI8U_CONVERT dry-run changed=$changed skipped=$skipped (додай --write)"
+  echo "KOI8U_CONVERT dry-run changed=$changed skipped=$skipped mixed=$mixed (додай --write)"
 fi
