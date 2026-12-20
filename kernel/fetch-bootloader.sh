@@ -49,12 +49,14 @@ case "$HOST_FPC_VERSION" in
 esac
 HOST_TOOLS="$OUT/host-tools"
 mkdir -p "$HOST_TOOLS/units" "$HOST_TOOLS/bin"
-for tool in wsm_patch_uefi_bootloader wsm_boot_config; do
+for tool_path in "$BOOTLOADER_TRANSFORMER" "$BOOT_CONFIG_GENERATOR"; do
+  tool_name=${tool_path##*/}
+  tool_name=${tool_name%.lpr}
   "$HOST_COMPILER" -n -Mobjfpc -Sh -O2 \
     -FU"$HOST_TOOLS/units" -FE"$HOST_TOOLS/bin" \
-    "$ROOT/${tool}.lpr" > "$HOST_TOOLS/$tool.compile.log" 2>&1 || {
-      cat "$HOST_TOOLS/$tool.compile.log" >&2
-      echo "FPC UEFI preparation tool failed to compile: $tool" >&2
+    "$ROOT/$tool_path" > "$HOST_TOOLS/$tool_name.compile.log" 2>&1 || {
+      cat "$HOST_TOOLS/$tool_name.compile.log" >&2
+      echo "FPC UEFI preparation tool failed to compile: $tool_name" >&2
       exit 1
     }
 done
