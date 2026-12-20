@@ -40,7 +40,10 @@ procedure DrawSystemSymbol(var F: TFrame; X, Y, Symbol: LongInt; Inverse: Boolea
 implementation
 
 const
-  SystemNames: array[0..SystemSymbolCount - 1] of string[31] = (
+  { Типізацію string[31] знято: Unicode-літерал не конвертується в
+    ShortString на етапі компіляції, а "Користувачі" й "Налаштування"
+    в UTF-8 займають 22 і 24 байти. }
+  SystemNames: array[0..SystemSymbolCount - 1] of string = (
     'Система', 'Екран', 'Звук', 'Мережа', 'Живлення', 'Сховище',
     'Клавіатура', 'Мова', 'Безпека', 'Оновлення', 'Час', 'Користувачі', 'Миша',
     'Налаштування'
