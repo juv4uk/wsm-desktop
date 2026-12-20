@@ -72,7 +72,20 @@ rm -f \
   "$fpcmkcfg_dir/fppkg.inc" \
   "$fpcmkcfg_dir/default.inc"
 
-make -C "$src" all FPC="$(command -v fpc)" NOGDB=1 > "$work/make-all.log" 2>&1 || {
+# FPMake launches data2inc from utils, but its inputs and outputs live in
+# utils/fpcmkcfg. The bridge fixes that working directory and resolves the tool
+# after the base utils package creates it midway through this make invocation.
+bootstrap_utils="$src/utils/bin/x86_64-linux"
+data2inc_bridge="$work/data2inc-bridge"
+mkdir -p "$bootstrap_utils" "$data2inc_bridge"
+cat > "$data2inc_bridge/data2inc" <<EOF
+#!/bin/sh
+set -eu
+cd "$fpcmkcfg_dir"
+exec "$bootstrap_utils/data2inc" "\$@"
+EOF
+chmod u+x "$data2inc_bridge/data2inc"
+PATH="$data2inc_bridge:$bootstrap_utils:$PATH" make -C "$src" all FPC="$(command -v fpc)" NOGDB=1 > "$work/make-all.log" 2>&1 || {
   tail -80 "$work/make-all.log" >&2
   exit 1
 }
