@@ -4491,6 +4491,25 @@ begin
   Emit2($0F, $05);                           { syscall }
 end;
 
+{ rax - адреса PChar: рядок зак╕нчу╓ться нулем, як у FPC. Довжину беремо
+  з самого рядка, бо Write(PChar) у FPC пише байти до першого #0. }
+procedure EmitWritePChar;
+var
+  Again, Done: LongInt;
+begin
+  Emit3($48, $89, $C6);                      { mov rsi, rax - початок рядка }
+  Emit2($31, $D2);                           { xor edx, edx - довжина }
+  Again := Size;
+  Emit4($80, $3C, $16, 0);                   { cmp byte [rsi+rdx], 0 }
+  Done := Jump($0F, $84);                    { je - рядок ск╕нчився }
+  Emit3($48, $FF, $C2);                      { inc rdx }
+  JumpBack($E9, 0, Again);                   { jmp - наступний байт }
+  Land(Done);
+  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($B8); EmitNumber(1, 4);               { mov eax, 1 - write }
+  Emit2($0F, $05);                           { syscall }
+end;
+
 { rax - символ у al; друку╓мо один байт ╕з стека. }
 procedure EmitWriteChar;
 begin
@@ -4555,6 +4574,12 @@ begin
         Exit;
       if Descs[D].ShortStr then
         EmitWriteShortString
+      else if IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar)) then
+      begin
+        { PChar: адреса рядка в rax, довжина - до першого нуля. }
+        EmitLoadAtRax(StoreType(D));
+        EmitWritePChar;
+      end
       else if Descs[D].Kind in [dkScalar, dkEnum] then
       begin
         EmitLoadAtRax(StoreType(D));
@@ -4573,6 +4598,9 @@ begin
         Exit;
       if E.Cls = ecC then
         EmitWriteChar
+      else if (E.Cls = ecP) and (E.Desc >= 0) and
+              (Descs[E.Desc].Target = Ord(ttChar)) then
+        EmitWritePChar
       else if (E.Cls = ecS) or (E.Cls = ecU) then
       begin
         ExtendRaxTo(E.TypeId);
