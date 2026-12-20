@@ -176,9 +176,9 @@ if [[ -z "$gop_line" ]]; then
   echo "missing physical GOP geometry from UEFI BootInfo" >&2
   exit 1
 fi
-gop_width=\${gop_line#*width=}
-gop_width=\${gop_width%% *}
-gop_height=\${gop_line#*height=}
+gop_width=${gop_line#*width=}
+gop_width=${gop_width%% *}
+gop_height=${gop_line#*height=}
 if [[ ! "$gop_width" =~ ^[0-9]+$ || ! "$gop_height" =~ ^[0-9]+$ ]]; then
   cat "$SERIAL" >&2
   echo "invalid GOP geometry marker: $gop_line" >&2
@@ -189,7 +189,7 @@ GOP_HEIGHT=$gop_height
 if (( gop_width != 1920 || gop_height != 1080 )); then
   GOP_FULL_HD=FAIL
   cat "$SERIAL" >&2
-  echo "UEFI GOP must be exactly Full HD 1920x1080; received \${gop_width}x\${gop_height}" >&2
+  echo "UEFI GOP must be exactly Full HD 1920x1080; received ${gop_width}x${gop_height}" >&2
   exit 1
 fi
 GOP_FULL_HD=PASS

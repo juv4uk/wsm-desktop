@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  óÔ¦Ì ~÷ÉÛÎ¦~ × ÑÄÒ¦: ÔÏÊ ÓÁÍÉÊ vy_wm, ÝÏ Ê ÎÁ ÈÏÓÔ¦ (ÏÄÎÁ ×¦ËÏÎÎÁ ÓÉÓÔÅÍÁ, #1326).
-  ôÕÔ ÌÉÛÅ Í¦ÓÔÏË: ËÁÄÒ vy_wm ÎÁ GOP ¦ ÐÏÄ¦§ ××ÏÄÕ × ÓÐ¦ÌØÎÉÊ ÏÂÒÏÂÎÉË vy_core,
-  ÔÏÖ ÍÅÎÀ, ÚÎÁÞËÉ Ê ËÌÁ×¦Û¦ ÐÏ×ÏÄÑÔØÓÑ ÔÁË ÓÁÍÏ, ÑË ÎÁ ÈÏÓÔ¦.
+  Стіл ~Вишні~ в ядрі: той самий vy_wm, що й на хості (одна віконна система, #1326).
+  Тут лише місток: кадр vy_wm на GOP і події вводу в спільний обробник vy_core,
+  тож меню, значки й клавіші поводяться так само, як на хості.
 }
 unit wsm.desktop;
 
@@ -15,10 +15,10 @@ uses
 
 procedure WsmDesktopInputReady;
 
-{ 0 = ÇÁÒÁÚÄ; ¦ÎÁËÛÅ ËÒÏË, ÎÁ ÑËÏÍÕ ×¦ÄÍÏ×ÉÌÏ. }
+{ 0 = гаразд; інакше крок, на якому відмовило. }
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
 procedure WsmDesktopEvent(const Event: TWsmInputEvent);
-{ ïÎÏ×ÌÀ¤ ÇÏÄÉÎÎÉË Õ ÄÏËÕ, ËÏÌÉ ÚÍ¦ÎÉÌÁÓØ È×ÉÌÉÎÁ. }
+{ Оновлює годинник у доку, коли змінилась хвилина. }
 procedure WsmDesktopTick;
 
 implementation
@@ -51,7 +51,7 @@ var
   ScreenConfirmDeadline: Int64;
   ScreenConfirmLeft: LongInt;
 
-{ ðÅÒÅÎÏÓÉÔØ ÐÒÑÍÏËÕÔÎÉË ËÁÄÒÕ ÎÁ ÅËÒÁÎ, ÚÌÉ×ÁÀÞÉ ÓÕÓ¦ÄÎ¦ Ð¦ËÓÅÌ¦ ÏÄÎÏÇÏ ËÏÌØÏÒÕ. }
+{ Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору. }
 procedure Blit(const R: TRect);
 var
   X, Y, Row, RunStart: LongInt;
@@ -136,11 +136,11 @@ end;
 
 function ClockNowString: string;
 begin
-  { þÅÒÅÚ ÛÁÒ, Á ÎÅ ÐÒÏÓÔÏ Ú RTC. ¶ÎÁËÛÅ × ÑÄÒ¦ ÂÕÌÏ Â ä÷á ÄÖÅÒÅÌÁ ÞÁÓÕ:
-    ÃÅ - Ú CMOS ÎÁÐÒÑÍÕ, ¦ vy_clock - ÞÅÒÅÚ OsClockNow. ÷ÏÎÉ ÍÏÖÕÔØ
-    ÒÏÚ¦ÊÔÉÓÑ, ¦ ÔÏÄ¦ ÍÁÒËÅÒ Õ ÓÅÒ¦ÁÌ¦ ÐÏËÁÚÕ¤ ÏÄÎÅ, Á ÎÁ ÅËÒÁÎ¦ ¦ÎÛÅ.
+  { Через шар, а не просто з RTC. Інакше в ядрі було б ДВА джерела часу:
+    це - з CMOS напряму, і vy_clock - через OsClockNow. Вони можуть
+    розійтися, і тоді маркер у серіалі показує одне, а на екрані інше.
 
-    ôÅÐÅÒ ÄÖÅÒÅÌÏ ÏÄÎÅ: vy_clock -> OsClockNow -> ÈÕË -> CMOS. }
+    Тепер джерело одне: vy_clock -> OsClockNow -> хук -> CMOS. }
   Result := ClockNowText;
 end;
 
@@ -231,7 +231,7 @@ var
   I, Count, Id, X, Y, Menu, ScreenResult: LongInt;
   StarWasOpen, WhiskerOpened, WhiskerAction: Boolean;
 begin
-  { TWsmInputEvent ¦ TEvent ÍÁÀÔØ ÏÄÎÁËÏ×¦ ÐÏÌÑ Ê ÏÄÎÁËÏ×¦ ËÏÄÉ. }
+  { TWsmInputEvent і TEvent мають однакові поля й однакові коди. }
   E.Kind := Event.Kind;
   E.X := Event.X;
   E.Y := Event.Y;
@@ -262,13 +262,13 @@ begin
 
   WsmKernelInputHideCursor;
   CoreHandle(Wm, Reg, E, Damage);
-  { äÏËÁÚÉ Æ¦ËÓÕ¤ÍÏ ÑË ÕÍÏ×É ÐÅÒÅÈÏÄÕ ÍÏÄÅÌ¦, ÁÌÅ ÄÒÕËÕ¤ÍÏ ÌÉÛÅ Ð¦ÓÌÑ Blit:
-    QEMU acceptance ÂÁÞÉÔØ ÍÁÒËÅÒ Ð¦ÓÌÑ ÆÁËÔÉÞÎÏÇÏ ÍÁÌÀ×ÁÎÎÑ ÎÏ×ÏÇÏ ÓÔÁÎÕ ÎÁ GOP. }
+  { Докази фіксуємо як умови переходу моделі, але друкуємо лише після Blit:
+    QEMU acceptance бачить маркер після фактичного малювання нового стану на GOP. }
   WhiskerOpened := (E.Kind = evMouseMenu) and (not StarWasOpen) and Wm.StarOpen;
   WhiskerAction := StarWasOpen and (E.Kind = evMouseUp) and
     (not Wm.StarOpen) and (Wm.FmId <> 0);
 
-  { ÷ÉÈÏÄÉÔÉ Ú ÑÄÒÁ Î¦ËÕÄÉ: ÓÔ¦Ì ¦ ¤ ÓÉÓÔÅÍÁ. }
+  { Виходити з ядра нікуди: стіл і є система. }
   Wm.QuitRequested := False;
 
 
@@ -319,17 +319,17 @@ begin
       Blit(Damage[I]);
   end;
 
-  { OPEN - right-click ×¦ÄËÒÉ× ×ÕÓÁ; ACTION - ×ÉÂÒÁÎÁ Ä¦Ñ ×ÓÔÁÎÏ×ÉÌÁ Wm.FmId,
-    ÔÏÂÔÏ ÓÁÍÅ Ä¦ÁÌÏÇ Ð¦ÄÔ×ÅÒÄÖÅÎÎÑ ëÏÍÁÎÄÅÒÁ, ¦ ×¦Î ÕÖÅ ÎÁÍÁÌØÏ×ÁÎÉÊ ÎÁ GOP. }
+  { OPEN - right-click відкрив вуса; ACTION - вибрана дія встановила Wm.FmId,
+    тобто саме діалог підтвердження Командера, і він уже намальований на GOP. }
   if WhiskerOpened then
     Say('WSM-WM WHISKER OPEN'#10);
   if WhiskerAction then
     Say('WSM-WM WHISKER ACTION=PASS'#10);
 
-  { ú×¦Ô Ð¦ÓÌÑ ÍÁÌÀ×ÁÎÎÑ: ÐÏÚÎÁÞËÁ × ÖÕÒÎÁÌ¦ ÏÚÎÁÞÁ¤, ÝÏ ËÁÄÒ ÕÖÅ ÎÁ ÅËÒÁÎ¦. }
+  { Звіт після малювання: позначка в журналі означає, що кадр уже на екрані. }
   if Wm.MenuSel <> Menu then
   begin
-    { SayDec ÂÅÚÚÎÁËÏ×ÉÊ, ÔÏÍÕ ~ÍÅÎÀ ÎÅÍÁ¤~ ÎÁÚÉ×Á¤ÍÏ ÓÌÏ×ÏÍ. }
+    { SayDec беззнаковий, тому ~меню немає~ називаємо словом. }
     if Wm.MenuSel < 0 then
       Say('WSM-WM MENU closed'#10)
     else

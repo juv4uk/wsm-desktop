@@ -23,7 +23,7 @@ diff --git a/uefi/src/main.rs b/uefi/src/main.rs
 +                            res.0.saturating_mul(res.1)
 +                        })
 +                })
-+            }
++            },
 +            (Some(height), None) => modes
 +                .filter(|m| m.info().resolution().1 >= height)
 +                .min_by_key(|m| {
