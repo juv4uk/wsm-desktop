@@ -103,6 +103,10 @@ cp "$tmp/gitattributes.good" "$repo/.gitattributes"
 
 # Every one of the eight wrong glyphs must be refused under both declarations.
 for declaration in "$koi_decl" "$utf8_decl"; do
+  cp "$tmp/gitattributes.good" "$repo/.gitattributes"
+  if [ "$declaration" = "$utf8_decl" ]; then
+    printf 'bad-all.pas text eol=lf -working-tree-encoding\\n' >> "$repo/.gitattributes"
+  fi
   write_source "$declaration" "$repo/bad-all.pas" "$wrong_bytes"
   git -C "$repo" add bad-all.pas
   if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
@@ -118,6 +122,7 @@ for declaration in "$koi_decl" "$utf8_decl"; do
   done
   rm "$repo/bad-all.pas"
   git -C "$repo" add -u
+  cp "$tmp/gitattributes.good" "$repo/.gitattributes"
 done
 
 # Nested .lpr files are scanned too: this mirrors ui/tests/vy_cmd_selftest.lpr.
