@@ -11,10 +11,6 @@ cp "$root/tools/encoding/maps/koi8u-display-conflicts.tsv" "$repo/tools/encoding
 git -C "$repo" init -q
 git -C "$repo" config user.name "WSM encoding test"
 git -C "$repo" config user.email "encoding-test@example.invalid"
-cat > "$repo/.gitattributes" <<'EOF'
-working-tree-koi8u.pas text eol=lf working-tree-encoding=KOI8-U
-EOF
-git -C "$repo" add .gitattributes
 
 mkdir -p "$repo/ui/src"
 cat > "$repo/ui/src/vy_wm.pas" <<'EOF'
@@ -59,23 +55,15 @@ write_source() {
 
 git -C "$repo" add .
 write_source "$koi_decl" "$repo/native-all.pas" "$native_bytes"
-write_source "$koi_decl" "$repo/working-tree-koi8u.pas" '\321'
 write_source "$utf8_decl" "$repo/utf8-all.pas" "$utf8_bytes"
-{
-  printf '%s\n' "$koi_decl"
-  printf 'program RawKoi8uWithUtf8BytePair; const S='
-  printf "'"
-  printf '\303\251'
-  printf "';\nbegin end.\n"
-} > "$repo/raw-koi8u-valid-utf8.pas"
-git -C "$repo" add native-all.pas working-tree-koi8u.pas utf8-all.pas raw-koi8u-valid-utf8.pas
-(cd "$repo" && bash scripts/check-koi8u-display.sh)
+git -C "$repo" add native-all.pas utf8-all.pas
+(cd "$repo" && sh scripts/check-koi8u-display.sh)
 
 # Every one of the eight wrong glyphs must be refused under both declarations.
 for declaration in "$koi_decl" "$utf8_decl"; do
   write_source "$declaration" "$repo/bad-all.pas" "$wrong_bytes"
   git -C "$repo" add bad-all.pas
-  if (cd "$repo" && bash scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+  if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
     echo "KOI8U_DISPLAY_TEST_FAIL: corrupted glyphs passed" >&2
     exit 1
   fi
@@ -94,7 +82,7 @@ done
 write_source "$utf8_decl" "$repo/invalid-utf8.pas" "plain-ascii"
 printf '\377\n' >> "$repo/invalid-utf8.pas"
 git -C "$repo" add invalid-utf8.pas
-if (cd "$repo" && bash scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
   echo "KOI8U_DISPLAY_TEST_FAIL: invalid UTF-8 passed" >&2; exit 1
 fi
 grep -q 'declares UTF-8 but contains invalid bytes' "$tmp/out" || {
@@ -111,7 +99,7 @@ git -C "$repo" add -u
   printf "';\nbegin end.\n"
 } > "$repo/comment-only.pas"
 git -C "$repo" add comment-only.pas
-if (cd "$repo" && bash scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
   echo "KOI8U_DISPLAY_TEST_FAIL: commented directive was accepted" >&2; exit 1
 fi
 grep -q 'without an active codepage directive' "$tmp/out" || {

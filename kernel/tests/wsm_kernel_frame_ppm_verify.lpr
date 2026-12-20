@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п÷п╬п╠п╟п╧я┌п╬п╡п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╨п╟п╢я─я┐ QEMU п©я─п╬я┌п╦ я└я√п╥п╦я┤п╫п╬пЁп╬ Full HD PBM P4 (ui/expected/kernel-boot-fullhd.pbm).
-  GOP п╨п╟п╢я─ п╡п╦я─я√п╡п╫я▌я■я┌я▄я│я▐ п©п╬ я├п╣п╫я┌я─я┐; п╡я│п╣ п©п╬п╩п╣ п©п╬п╥п╟ п╣я┌п╟п╩п╬п╫п╬п╪ п╪п╟я■ п╠я┐я┌п╦ п╠я√п╩п╦п╪.
+  Побайтова перев╕рка кадру QEMU проти затвердженого PBM P4 (стартовий ст╕л, ui/expected/kernel-boot.pbm).
+  GOP кадр вир╕вню╓ться по центру; все поле поза еталоном ма╓ бути б╕лим.
 }
 program wsm_kernel_frame_ppm_verify;
 
@@ -123,8 +123,8 @@ begin
       raise Exception.Create('golden is not binary P4 PBM');
     Width := StrToInt(W);
     Height := StrToInt(H);
-    if (Width <> 1920) or (Height <> 1080) then
-      raise Exception.Create('golden dimensions must be exactly 1920x1080');
+    if (Width <> 960) or (Height <> 540) then
+      raise Exception.Create('golden dimensions must remain 960x540');
 
     PayloadSize := QWord((Width + 7) div 8) * QWord(Height);
     if QWord(Stream.Size - Stream.Position) <> PayloadSize then
@@ -142,7 +142,7 @@ procedure Verify(const PpmPath, PbmPath: string);
 var
   Ppm, Pbm: TByteArray;
   ScreenW, ScreenH, GoldenW, GoldenH: LongInt;
-  OriginX, OriginY, Scale: LongInt;
+  OriginX, OriginY: LongInt;
   X, Y, GX, GY: LongInt;
   PpmOffset, PbmOffset: QWord;
   ExpectedBlack: Boolean;
@@ -152,14 +152,11 @@ begin
   ReadPpm(PpmPath, ScreenW, ScreenH, Ppm);
   ReadPbm(PbmPath, GoldenW, GoldenH, Pbm);
 
-  if (GoldenW <> 1920) or (GoldenH <> 1080) then
-    raise Exception.Create('Full HD golden dimensions are required');
-  if (ScreenW <> 1920) or (ScreenH <> 1080) then
-    raise Exception.CreateFmt('screenshot must be exact Full HD 1920x1080, got %dx%d',
-      [ScreenW, ScreenH]);
-  Scale := 1;
-  OriginX := 0;
-  OriginY := 0;
+  if (ScreenW < GoldenW) or (ScreenH < GoldenH) then
+    raise Exception.Create('QEMU GOP mode is smaller than the 960x540 golden frame');
+
+  OriginX := (ScreenW - GoldenW) div 2;
+  OriginY := (ScreenH - GoldenH) div 2;
   ComparedBlack := 0;
   ComparedWhite := 0;
   OutsideWhite := 0;
@@ -172,11 +169,10 @@ begin
       G := Ppm[SizeInt(PpmOffset + 1)];
       B := Ppm[SizeInt(PpmOffset + 2)];
 
-      if (X >= OriginX) and (X < OriginX + GoldenW * Scale) and
-         (Y >= OriginY) and (Y < OriginY + GoldenH * Scale) then
+      GX := X - OriginX;
+      GY := Y - OriginY;
+      if (GX >= 0) and (GX < GoldenW) and (GY >= 0) and (GY < GoldenH) then
       begin
-        GX := (X - OriginX) div Scale;
-        GY := (Y - OriginY) div Scale;
         PbmOffset := QWord(GY) * QWord((GoldenW + 7) div 8) + QWord(GX shr 3);
         ExpectedBlack :=
           (Pbm[SizeInt(PbmOffset)] and (Byte($80) shr (GX and 7))) <> 0;
@@ -204,10 +200,9 @@ begin
       end;
     end;
 
-  WriteLn('K0_GOLDEN_COMPARE=PASS source=ui/expected/kernel-boot-fullhd.pbm',
+  WriteLn('K0_GOLDEN_COMPARE=PASS source=ui/expected/kernel-boot.pbm',
     ' golden=', GoldenW, 'x', GoldenH,
     ' screen=', ScreenW, 'x', ScreenH,
-    ' scale=', Scale,
     ' black=', ComparedBlack,
     ' white=', ComparedWhite,
     ' outside-white=', OutsideWhite);

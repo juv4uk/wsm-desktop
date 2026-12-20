@@ -6,7 +6,7 @@
 # і (б) читаються як UTF-8. Це і є "ще не перекодовані": KOI8-U-файл як UTF-8
 # не читається, тож у лічильник не потрапляє.
 #
-# Правило: база лише зменшується. KOI8-U виключається за Git working-tree-encoding, а не за евристикою байтів.
+# Правило: база лише зменшується. Перевищення - помилка збірки.
 # Стало менше - скрипт просить знизити базу, щоб вона не брехала.
 set -eu
 
@@ -21,18 +21,11 @@ base=$(grep -E '^KOI8U_TREE utf8=[0-9]+$' "$baseline" | tail -1 | sed 's/.*utf8=
 now=0
 for f in $(git ls-files '*.pas' '*.lpr' '*.pp'); do
   [ -f "$f" ] || continue
-  # A KOI8-U worktree can accidentally be valid UTF-8 byte-for-byte.
-  # Trust Git's declared encoding instead of inferring UTF-8 from bytes alone.
-  attr_line=$(git check-attr --cached working-tree-encoding -- "$f")
-  working_tree_encoding=${attr_line##*: }
-  case "$working_tree_encoding" in
-    KOI8-U|KOI8U|CP21866) continue ;;
-  esac
-  LC_ALL=C grep -q '[^ -~\t]' "$f" 2>/dev/null || continue
+  LC_ALL=C grep -q '[^ -~	]' "$f" 2>/dev/null || continue
   iconv -f UTF-8 -t UTF-8 "$f" >/dev/null 2>&1 || continue
   now=$((now + 1))
-  printf 'KOI8U_TREE_UTF8_SOURCE=%s; working-tree-encoding=%s\n' "$f" "$working_tree_encoding"
 done
+
 echo "KOI8U_TREE utf8=$now база=$base"
 if [ "$now" -gt "$base" ]; then
   echo "ПОМИЛКА: джерел у UTF-8 побільшало ($now > $base). Перекодуй: sh scripts/koi8u-convert.sh --write <шлях>" >&2

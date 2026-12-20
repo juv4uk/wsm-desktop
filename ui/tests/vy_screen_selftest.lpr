@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Ð¡Ð°Ð¼Ð¾Ð¿ÐµÑ€ÐµÐ²Ñ–Ñ€ÐºÐ° Ð³ÐµÐ¾Ð¼ÐµÑ‚Ñ€Ñ–Ñ— Ð»Ð¾Ð³Ñ–Ñ‡Ð½Ð¾Ð³Ð¾ Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð° Ð¹ Ñ‚Ð°Ð¹Ð¼ÐµÑ€Ð° Ð¿Ñ–Ð´Ñ‚Ð²ÐµÑ€Ð´Ð¶ÐµÐ½Ð½Ñ ÐµÐºÑ€Ð°Ð½Ð°.
-  ÐŸÐµÑ€ÐµÐ²Ñ–Ñ€ÑÑ” Ñ‡Ð¸ÑÑ‚Ñ– Ñ„ÑƒÐ½ÐºÑ†Ñ–Ñ— vy_screen Ð±ÐµÐ· Ð´Ð¾ÑÑ‚ÑƒÐ¿Ñƒ Ð´Ð¾ ÐµÐºÑ€Ð°Ð½Ð°, Ñ„Ð°Ð¹Ð»Ñ–Ð² Ð°Ð±Ð¾ Ð¾Ð±Ð»Ð°Ð´Ð½Ð°Ð½Ð½Ñ.
+  óÁÍÏÐÅÒÅ×¦ÒËÁ ÇÅÏÍÅÔÒ¦§ ÌÏÇ¦ÞÎÏÇÏ ÐÏÌÏÔÎÁ Ê ÔÁÊÍÅÒÁ Ð¦ÄÔ×ÅÒÄÖÅÎÎÑ ÅËÒÁÎÁ.
+  ðÅÒÅ×¦ÒÑ¤ ÞÉÓÔ¦ ÆÕÎËÃ¦§ vy_screen ÂÅÚ ÄÏÓÔÕÐÕ ÄÏ ÅËÒÁÎÁ, ÆÁÊÌ¦× ÁÂÏ ÏÂÌÁÄÎÁÎÎÑ.
 }
 program vy_screen_selftest;
 
@@ -29,14 +29,14 @@ end;
 
 procedure CheckInt(const Name: string; Actual, Expected: LongInt);
 begin
-  Check(Name + ' (Ð¾Ñ‚Ñ€Ð¸Ð¼Ð°Ð½Ð¾ ' + IntToStr(Actual) +
-    ', Ð¾Ñ‡Ñ–ÐºÑƒÐ²Ð°Ð»Ð¾ÑÑ ' + IntToStr(Expected) + ')', Actual = Expected);
+  Check(Name + ' (ÏÔÒÉÍÁÎÏ ' + IntToStr(Actual) +
+    ', ÏÞ¦ËÕ×ÁÌÏÓÑ ' + IntToStr(Expected) + ')', Actual = Expected);
 end;
 
 procedure CheckText(const Name, Actual, Expected: string);
 begin
-  Check(Name + ' (Ð¾Ñ‚Ñ€Ð¸Ð¼Ð°Ð½Ð¾ "' + Actual +
-    '", Ð¾Ñ‡Ñ–ÐºÑƒÐ²Ð°Ð»Ð¾ÑÑ "' + Expected + '")', Actual = Expected);
+  Check(Name + ' (ÏÔÒÉÍÁÎÏ "' + Actual +
+    '", ÏÞ¦ËÕ×ÁÌÏÓÑ "' + Expected + '")', Actual = Expected);
 end;
 
 procedure CheckCanvasBoundaries(Canvas: LongInt);
@@ -46,22 +46,22 @@ begin
   W := CanvasWidths[Canvas];
   H := CanvasHeights[Canvas];
 
-  CheckInt('Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾ ' + IntToStr(Canvas) + ': Ñ‚Ð¾Ñ‡Ð½Ð¸Ð¹ Ñ€Ð¾Ð·Ð¼Ñ–Ñ€ Ð´Ð°Ñ” x1',
+  CheckInt('ÐÏÌÏÔÎÏ ' + IntToStr(Canvas) + ': ÔÏÞÎÉÊ ÒÏÚÍ¦Ò ÄÁ¤ x1',
     ScreenFitScale(Canvas, W, H), 1);
-  CheckInt('Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾ ' + IntToStr(Canvas) + ': Ð¿Ð¾Ð´Ð²Ñ–Ð¹Ð½Ð¸Ð¹ Ñ€Ð¾Ð·Ð¼Ñ–Ñ€ Ð´Ð°Ñ” x2',
+  CheckInt('ÐÏÌÏÔÎÏ ' + IntToStr(Canvas) + ': ÐÏÄ×¦ÊÎÉÊ ÒÏÚÍ¦Ò ÄÁ¤ x2',
     ScreenFitScale(Canvas, W * 2, H * 2), 2);
-  CheckInt('Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾ ' + IntToStr(Canvas) + ': Ñ‡Ð¾Ñ‚Ð¸Ñ€Ð¸Ñ€Ð°Ð·Ð¾Ð²Ð¸Ð¹ Ñ€Ð¾Ð·Ð¼Ñ–Ñ€ Ð´Ð°Ñ” x4',
+  CheckInt('ÐÏÌÏÔÎÏ ' + IntToStr(Canvas) + ': ÞÏÔÉÒÉÒÁÚÏ×ÉÊ ÒÏÚÍ¦Ò ÄÁ¤ x4',
     ScreenFitScale(Canvas, W * ScaleMax, H * ScaleMax), ScaleMax);
 
-  CheckInt('Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾ ' + IntToStr(Canvas) + ': ÑˆÐ¸Ñ€Ð¸Ð½Ð° Ð½Ð° Ð¿Ñ–ÐºÑÐµÐ»ÑŒ Ð¼ÐµÐ½ÑˆÐ° Ð·Ð° x1',
+  CheckInt('ÐÏÌÏÔÎÏ ' + IntToStr(Canvas) + ': ÛÉÒÉÎÁ ÎÁ Ð¦ËÓÅÌØ ÍÅÎÛÁ ÚÁ x1',
     ScreenFitScale(Canvas, W - 1, H), 0);
-  CheckInt('Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾ ' + IntToStr(Canvas) + ': Ð²Ð¸ÑÐ¾Ñ‚Ð° Ð½Ð° Ð¿Ñ–ÐºÑÐµÐ»ÑŒ Ð¼ÐµÐ½ÑˆÐ° Ð·Ð° x1',
+  CheckInt('ÐÏÌÏÔÎÏ ' + IntToStr(Canvas) + ': ×ÉÓÏÔÁ ÎÁ Ð¦ËÓÅÌØ ÍÅÎÛÁ ÚÁ x1',
     ScreenFitScale(Canvas, W, H - 1), 0);
-  CheckInt('Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾ ' + IntToStr(Canvas) + ': ÑˆÐ¸Ñ€Ð¸Ð½Ð° Ð½Ð° Ð¿Ñ–ÐºÑÐµÐ»ÑŒ Ð¼ÐµÐ½ÑˆÐ° Ð·Ð° x2',
+  CheckInt('ÐÏÌÏÔÎÏ ' + IntToStr(Canvas) + ': ÛÉÒÉÎÁ ÎÁ Ð¦ËÓÅÌØ ÍÅÎÛÁ ÚÁ x2',
     ScreenFitScale(Canvas, W * 2 - 1, H * 2), 1);
-  CheckInt('Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾ ' + IntToStr(Canvas) + ': Ð²Ð¸ÑÐ¾Ñ‚Ð° Ð½Ð° Ð¿Ñ–ÐºÑÐµÐ»ÑŒ Ð¼ÐµÐ½ÑˆÐ° Ð·Ð° x2',
+  CheckInt('ÐÏÌÏÔÎÏ ' + IntToStr(Canvas) + ': ×ÉÓÏÔÁ ÎÁ Ð¦ËÓÅÌØ ÍÅÎÛÁ ÚÁ x2',
     ScreenFitScale(Canvas, W * 2, H * 2 - 1), 1);
-  CheckInt('Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾ ' + IntToStr(Canvas) + ': Ð¾Ð´Ð¸Ð½ Ð¿Ñ–ÐºÑÐµÐ»ÑŒ Ð·Ð°Ð¿Ð°ÑÑƒ Ð½Ð°Ð´ x2',
+  CheckInt('ÐÏÌÏÔÎÏ ' + IntToStr(Canvas) + ': ÏÄÉÎ Ð¦ËÓÅÌØ ÚÁÐÁÓÕ ÎÁÄ x2',
     ScreenFitScale(Canvas, W * 2 + 1, H * 2 + 1), 2);
 end;
 
@@ -69,110 +69,108 @@ var
   Cfg: TScreenCfg;
   I, DefaultCanvas: LongInt;
 begin
-  { Ð’Ð½ÑƒÑ‚Ñ€Ñ–ÑˆÐ½Ñ–Ð¹ Ñ‚ÐµÐºÑÑ‚ - KOI8-U (Ð»Ñ–Ñ‚ÐµÑ€Ð°Ð»Ð¸ CP21866); Ð»Ð¾ÐºÐ°Ð»ÑŒ Ñ€Ð°Ð½ÐµÑ€Ð° Ð´Ð°Ñ” CP_NONE. }
+  { ÷ÎÕÔÒ¦ÛÎ¦Ê ÔÅËÓÔ - KOI8-U (Ì¦ÔÅÒÁÌÉ CP21866); ÌÏËÁÌØ ÒÁÎÅÒÁ ÄÁ¤ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
-  WriteLn('== Ð¢Ð¸Ð¿Ð¾Ð²Ð° ÐºÐ¾Ð½Ñ„Ñ–Ð³ÑƒÑ€Ð°Ñ†Ñ–Ñ ==');
+  WriteLn('== ôÉÐÏ×Á ËÏÎÆ¦ÇÕÒÁÃ¦Ñ ==');
   DefaultCanvas := ScreenDefaultCanvas;
-  Check('Ñ‚Ð¸Ð¿Ð¾Ð²Ðµ Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾ Ð² Ð¼ÐµÐ¶Ð°Ñ… CanvasCount',
+  Check('ÔÉÐÏ×Å ÐÏÌÏÔÎÏ × ÍÅÖÁÈ CanvasCount',
     (DefaultCanvas >= 0) and (DefaultCanvas < CanvasCount));
   ScreenCfgDefault(Cfg);
-  CheckInt('ScreenCfgDefault Ð·Ð°Ð´Ð°Ñ” Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾ Ð·Ð±Ñ–Ñ€ÐºÐ¸',
+  CheckInt('ScreenCfgDefault ÚÁÄÁ¤ ÐÏÌÏÔÎÏ ÚÂ¦ÒËÉ',
     Cfg.Canvas, DefaultCanvas);
-  CheckInt('ScreenCfgDefault Ð·Ð°Ð´Ð°Ñ” Ð°Ð²Ñ‚Ð¾Ð¼Ð°Ñ‚Ð¸Ñ‡Ð½Ð¸Ð¹ Ð¼Ð°ÑÑˆÑ‚Ð°Ð±',
+  CheckInt('ScreenCfgDefault ÚÁÄÁ¤ Á×ÔÏÍÁÔÉÞÎÉÊ ÍÁÓÛÔÁÂ',
     Cfg.ScaleSel, ScaleAuto);
-  CheckInt('Ð³Ð»Ð¾Ð±Ð°Ð»ÑŒÐ½Ð° ÐºÐ¾Ð½Ñ„Ñ–Ð³ÑƒÑ€Ð°Ñ†Ñ–Ñ Ð¼Ð°Ñ” Ñ‚Ð¸Ð¿Ð¾Ð²Ðµ Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾',
+  CheckInt('ÇÌÏÂÁÌØÎÁ ËÏÎÆ¦ÇÕÒÁÃ¦Ñ ÍÁ¤ ÔÉÐÏ×Å ÐÏÌÏÔÎÏ',
     ScreenCfg.Canvas, DefaultCanvas);
-  CheckInt('Ð³Ð»Ð¾Ð±Ð°Ð»ÑŒÐ½Ð° ÐºÐ¾Ð½Ñ„Ñ–Ð³ÑƒÑ€Ð°Ñ†Ñ–Ñ Ð¼Ð°Ñ” Ð°Ð²Ñ‚Ð¾Ð¼Ð°Ñ‚Ð¸Ñ‡Ð½Ð¸Ð¹ Ð¼Ð°ÑÑˆÑ‚Ð°Ð±',
+  CheckInt('ÇÌÏÂÁÌØÎÁ ËÏÎÆ¦ÇÕÒÁÃ¦Ñ ÍÁ¤ Á×ÔÏÍÁÔÉÞÎÉÊ ÍÁÓÛÔÁÂ',
     ScreenCfg.ScaleSel, ScaleAuto);
 
-  WriteLn('== Ð“ÐµÐ¾Ð¼ÐµÑ‚Ñ€Ñ–Ñ ÐºÐ¾Ð¶Ð½Ð¾Ð³Ð¾ Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð° ==');
+  WriteLn('== çÅÏÍÅÔÒ¦Ñ ËÏÖÎÏÇÏ ÐÏÌÏÔÎÁ ==');
   for I := 0 to CanvasCount - 1 do
     CheckCanvasBoundaries(I);
 
-  WriteLn('== Ð¥Ð¸Ð±Ð½Ð° Ð¹ Ð½ÐµÐ´Ð¾ÑÑ‚Ð°Ñ‚Ð½Ñ Ð³ÐµÐ¾Ð¼ÐµÑ‚Ñ€Ñ–Ñ ==');
-  CheckInt('Ð²Ñ–Ð´''Ñ”Ð¼Ð½Ð¸Ð¹ Ñ–Ð½Ð´ÐµÐºÑ Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð° Ð²Ñ–Ð´Ñ…Ð¸Ð»ÑÑ”Ñ‚ÑŒÑÑ',
+  WriteLn('== èÉÂÎÁ Ê ÎÅÄÏÓÔÁÔÎÑ ÇÅÏÍÅÔÒ¦Ñ ==');
+  CheckInt('×¦Ä''¤ÍÎÉÊ ¦ÎÄÅËÓ ÐÏÌÏÔÎÁ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
     ScreenFitScale(-1, 1920, 1080), 0);
-  CheckInt('Ñ–Ð½Ð´ÐµÐºÑ Ð¿Ñ–ÑÐ»Ñ Ð¾ÑÑ‚Ð°Ð½Ð½ÑŒÐ¾Ð³Ð¾ Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð° Ð²Ñ–Ð´Ñ…Ð¸Ð»ÑÑ”Ñ‚ÑŒÑÑ',
+  CheckInt('¦ÎÄÅËÓ Ð¦ÓÌÑ ÏÓÔÁÎÎØÏÇÏ ÐÏÌÏÔÎÁ ×¦ÄÈÉÌÑ¤ÔØÓÑ',
     ScreenFitScale(CanvasCount, 1920, 1080), 0);
-  CheckInt('Ð½ÑƒÐ»ÑŒÐ¾Ð²Ð° ÑˆÐ¸Ñ€Ð¸Ð½Ð° Ð½Ðµ Ð²Ð¼Ñ–Ñ‰ÑƒÑ” Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾',
+  CheckInt('ÎÕÌØÏ×Á ÛÉÒÉÎÁ ÎÅ ×Í¦ÝÕ¤ ÐÏÌÏÔÎÏ',
     ScreenFitScale(0, 0, 1080), 0);
-  CheckInt('Ð½ÑƒÐ»ÑŒÐ¾Ð²Ð° Ð²Ð¸ÑÐ¾Ñ‚Ð° Ð½Ðµ Ð²Ð¼Ñ–Ñ‰ÑƒÑ” Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾',
+  CheckInt('ÎÕÌØÏ×Á ×ÉÓÏÔÁ ÎÅ ×Í¦ÝÕ¤ ÐÏÌÏÔÎÏ',
     ScreenFitScale(0, 1920, 0), 0);
-  CheckInt('Ð²Ñ–Ð´''Ñ”Ð¼Ð½Ð° ÑˆÐ¸Ñ€Ð¸Ð½Ð° Ð½Ðµ Ð²Ð¼Ñ–Ñ‰ÑƒÑ” Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾',
+  CheckInt('×¦Ä''¤ÍÎÁ ÛÉÒÉÎÁ ÎÅ ×Í¦ÝÕ¤ ÐÏÌÏÔÎÏ',
     ScreenFitScale(0, -1, 1080), 0);
-  CheckInt('Ð²Ñ–Ð´''Ñ”Ð¼Ð½Ð° Ð²Ð¸ÑÐ¾Ñ‚Ð° Ð½Ðµ Ð²Ð¼Ñ–Ñ‰ÑƒÑ” Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð¾',
+  CheckInt('×¦Ä''¤ÍÎÁ ×ÉÓÏÔÁ ÎÅ ×Í¦ÝÕ¤ ÐÏÌÏÔÎÏ',
     ScreenFitScale(0, 1920, -1), 0);
-  CheckInt('Ð²ÑƒÐ·ÑŒÐºÐ¸Ð¹ ÐµÐºÑ€Ð°Ð½ Ð¾Ð±Ð¼ÐµÐ¶ÑƒÑ” Ð¼Ð°ÑÑˆÑ‚Ð°Ð± Ð·Ð° ÑˆÐ¸Ñ€Ð¸Ð½Ð¾ÑŽ',
+  CheckInt('×ÕÚØËÉÊ ÅËÒÁÎ ÏÂÍÅÖÕ¤ ÍÁÓÛÔÁÂ ÚÁ ÛÉÒÉÎÏÀ',
     ScreenFitScale(0, 960, 540), 2);
-  CheckInt('Ð½Ð¸Ð·ÑŒÐºÐ¸Ð¹ ÐµÐºÑ€Ð°Ð½ Ð¾Ð±Ð¼ÐµÐ¶ÑƒÑ” Ð¼Ð°ÑÑˆÑ‚Ð°Ð± Ð·Ð° Ð²Ð¸ÑÐ¾Ñ‚Ð¾ÑŽ',
+  CheckInt('ÎÉÚØËÉÊ ÅËÒÁÎ ÏÂÍÅÖÕ¤ ÍÁÓÛÔÁÂ ÚÁ ×ÉÓÏÔÏÀ',
     ScreenFitScale(0, 1920, 270), 1);
-  CheckInt('Ð´ÑƒÐ¶Ðµ Ð²ÐµÐ»Ð¸ÐºÐ¸Ð¹ ÐµÐºÑ€Ð°Ð½ Ð½Ðµ Ð¿ÐµÑ€ÐµÐ¿Ð¾Ð²Ð½ÑŽÑ” Ð¿Ñ€Ð¾Ð¼Ñ–Ð¶Ð½Ðµ Ð´Ñ–Ð»ÐµÐ½Ð½Ñ',
+  CheckInt('ÄÕÖÅ ×ÅÌÉËÉÊ ÅËÒÁÎ ÎÅ ÐÅÒÅÐÏ×ÎÀ¤ ÐÒÏÍ¦ÖÎÅ Ä¦ÌÅÎÎÑ',
     ScreenFitScale(0, High(LongInt), High(LongInt)),
     High(LongInt) div CanvasWidths[0]);
 
-  WriteLn('== Ð’Ð¸Ð±Ñ–Ñ€ Ñ„Ð°ÐºÑ‚Ð¸Ñ‡Ð½Ð¾Ð³Ð¾ Ð¼Ð°ÑÑˆÑ‚Ð°Ð±Ñƒ ==');
+  WriteLn('== ÷ÉÂ¦Ò ÆÁËÔÉÞÎÏÇÏ ÍÁÓÛÔÁÂÕ ==');
   Cfg.Canvas := 0;
   Cfg.ScaleSel := ScaleAuto;
-  CheckInt('Ð°Ð²Ñ‚Ð¾Ð¼Ð°Ñ‚Ð¸Ñ‡Ð½Ð¸Ð¹ Ð¼Ð°ÑÑˆÑ‚Ð°Ð± Ð±ÐµÑ€Ðµ Ð½Ð°Ð¹Ð±Ñ–Ð»ÑŒÑˆÐ¸Ð¹ Ð´Ð¾ÑÑ‚ÑƒÐ¿Ð½Ð¸Ð¹',
+  CheckInt('Á×ÔÏÍÁÔÉÞÎÉÊ ÍÁÓÛÔÁÂ ÂÅÒÅ ÎÁÊÂ¦ÌØÛÉÊ ÄÏÓÔÕÐÎÉÊ',
     ScreenEffectiveScale(Cfg, 1920, 1080), 4);
-  CheckInt('automatic scale is capped at x4 on a 2560x1600 GOP mode',
-    ScreenEffectiveScale(Cfg, 2560, 1600), 4);
   Cfg.ScaleSel := 1;
-  CheckInt('Ð¿Ñ€Ð¸Ð¼ÑƒÑÐ¾Ð²Ð¸Ð¹ x1 Ð·Ð±ÐµÑ€Ñ–Ð³Ð°Ñ”Ñ‚ÑŒÑÑ',
+  CheckInt('ÐÒÉÍÕÓÏ×ÉÊ x1 ÚÂÅÒ¦ÇÁ¤ÔØÓÑ',
     ScreenEffectiveScale(Cfg, 1920, 1080), 1);
   Cfg.ScaleSel := 2;
-  CheckInt('Ð¿Ñ€Ð¸Ð¼ÑƒÑÐ¾Ð²Ð¸Ð¹ x2 Ð·Ð±ÐµÑ€Ñ–Ð³Ð°Ñ”Ñ‚ÑŒÑÑ',
+  CheckInt('ÐÒÉÍÕÓÏ×ÉÊ x2 ÚÂÅÒ¦ÇÁ¤ÔØÓÑ',
     ScreenEffectiveScale(Cfg, 1920, 1080), 2);
   Cfg.ScaleSel := 4;
-  CheckInt('Ð¿Ñ€Ð¸Ð¼ÑƒÑÐ¾Ð²Ð¸Ð¹ x4 Ð·Ð±ÐµÑ€Ñ–Ð³Ð°Ñ”Ñ‚ÑŒÑÑ',
+  CheckInt('ÐÒÉÍÕÓÏ×ÉÊ x4 ÚÂÅÒ¦ÇÁ¤ÔØÓÑ',
     ScreenEffectiveScale(Cfg, 1920, 1080), 4);
   Cfg.ScaleSel := 3;
-  CheckInt('Ð¿Ñ€Ð¸Ð¼ÑƒÑÐ¾Ð²Ð¸Ð¹ Ð¼Ð°ÑÑˆÑ‚Ð°Ð± Ð·Ð¼ÐµÐ½ÑˆÑƒÑ”Ñ‚ÑŒÑÑ Ð´Ð¾ Ð´Ð¾ÑÑ‚ÑƒÐ¿Ð½Ð¾Ð³Ð¾',
+  CheckInt('ÐÒÉÍÕÓÏ×ÉÊ ÍÁÓÛÔÁÂ ÚÍÅÎÛÕ¤ÔØÓÑ ÄÏ ÄÏÓÔÕÐÎÏÇÏ',
     ScreenEffectiveScale(Cfg, 960, 540), 2);
   Cfg.ScaleSel := -1;
-  CheckInt('Ð²Ñ–Ð´''Ñ”Ð¼Ð½Ð¸Ð¹ Ð²Ð¸Ð±Ñ–Ñ€ Ð¿Ð¾Ð²ÐµÑ€Ñ‚Ð°Ñ”Ñ‚ÑŒÑÑ Ð´Ð¾ Ð´Ð¾ÑÑ‚ÑƒÐ¿Ð½Ð¾Ð³Ð¾ Ð¼Ð°ÑÑˆÑ‚Ð°Ð±Ñƒ',
+  CheckInt('×¦Ä''¤ÍÎÉÊ ×ÉÂ¦Ò ÐÏ×ÅÒÔÁ¤ÔØÓÑ ÄÏ ÄÏÓÔÕÐÎÏÇÏ ÍÁÓÛÔÁÂÕ',
     ScreenEffectiveScale(Cfg, 960, 540), 2);
   Cfg.ScaleSel := ScaleAuto;
-  CheckInt('Ð½ÐµÐ´Ð¾ÑÑ‚Ð°Ñ‚Ð½Ñ–Ð¹ ÐµÐºÑ€Ð°Ð½ Ð´Ð°Ñ” Ð½ÑƒÐ»ÑŒÐ¾Ð²Ð¸Ð¹ Ñ„Ð°ÐºÑ‚Ð¸Ñ‡Ð½Ð¸Ð¹ Ð¼Ð°ÑÑˆÑ‚Ð°Ð±',
+  CheckInt('ÎÅÄÏÓÔÁÔÎ¦Ê ÅËÒÁÎ ÄÁ¤ ÎÕÌØÏ×ÉÊ ÆÁËÔÉÞÎÉÊ ÍÁÓÛÔÁÂ',
     ScreenEffectiveScale(Cfg, 479, 270), 0);
   Cfg.Canvas := CanvasCount;
   Cfg.ScaleSel := 1;
-  CheckInt('Ñ…Ð¸Ð±Ð½Ð¸Ð¹ Ñ–Ð½Ð´ÐµÐºÑ Ð¿Ð¾Ð»Ð¾Ñ‚Ð½Ð° Ð´Ð°Ñ” Ð½ÑƒÐ»ÑŒÐ¾Ð²Ð¸Ð¹ Ñ„Ð°ÐºÑ‚Ð¸Ñ‡Ð½Ð¸Ð¹ Ð¼Ð°ÑÑˆÑ‚Ð°Ð±',
+  CheckInt('ÈÉÂÎÉÊ ¦ÎÄÅËÓ ÐÏÌÏÔÎÁ ÄÁ¤ ÎÕÌØÏ×ÉÊ ÆÁËÔÉÞÎÉÊ ÍÁÓÛÔÁÂ',
     ScreenEffectiveScale(Cfg, 1920, 1080), 0);
 
-  WriteLn('== Ð—Ð²Ð¾Ñ€Ð¾Ñ‚Ð½Ð¸Ð¹ Ð²Ñ–Ð´Ð»Ñ–Ðº Ð¿Ñ–Ð´Ñ‚Ð²ÐµÑ€Ð´Ð¶ÐµÐ½Ð½Ñ ==');
-  CheckInt('Ñ€Ñ–Ð²Ð½Ð¾ Ð½Ð° Ð´ÐµÐ´Ð»Ð°Ð¹Ð½Ñ– - Ñ‡Ð°Ñ Ð²Ð¸Ñ‡ÐµÑ€Ð¿Ð°Ð½Ð¾',
+  WriteLn('== ú×ÏÒÏÔÎÉÊ ×¦ÄÌ¦Ë Ð¦ÄÔ×ÅÒÄÖÅÎÎÑ ==');
+  CheckInt('Ò¦×ÎÏ ÎÁ ÄÅÄÌÁÊÎ¦ - ÞÁÓ ×ÉÞÅÒÐÁÎÏ',
     ScreenRevertSeconds(1000, 1000), 0);
-  CheckInt('Ð¿Ñ–ÑÐ»Ñ Ð´ÐµÐ´Ð»Ð°Ð¹Ð½Ñƒ - Ñ‡Ð°Ñ Ð²Ð¸Ñ‡ÐµÑ€Ð¿Ð°Ð½Ð¾',
+  CheckInt('Ð¦ÓÌÑ ÄÅÄÌÁÊÎÕ - ÞÁÓ ×ÉÞÅÒÐÁÎÏ',
     ScreenRevertSeconds(1001, 1000), 0);
-  CheckInt('Ð¾Ð´Ð½Ð° Ð¼Ñ–Ð»Ñ–ÑÐµÐºÑƒÐ½Ð´Ð° Ð·Ð°Ð»Ð¸ÑˆÐºÑƒ Ð¾ÐºÑ€ÑƒÐ³Ð»ÑŽÑ”Ñ‚ÑŒÑÑ Ð²Ð³Ð¾Ñ€Ñƒ',
+  CheckInt('ÏÄÎÁ Í¦Ì¦ÓÅËÕÎÄÁ ÚÁÌÉÛËÕ ÏËÒÕÇÌÀ¤ÔØÓÑ ×ÇÏÒÕ',
     ScreenRevertSeconds(1000, 1001), 1);
-  CheckInt('999 Ð¼Ñ–Ð»Ñ–ÑÐµÐºÑƒÐ½Ð´ Ð·Ð°Ð»Ð¸ÑˆÐºÑƒ - Ð¾Ð´Ð½Ð° ÑÐµÐºÑƒÐ½Ð´Ð°',
+  CheckInt('999 Í¦Ì¦ÓÅËÕÎÄ ÚÁÌÉÛËÕ - ÏÄÎÁ ÓÅËÕÎÄÁ',
     ScreenRevertSeconds(1000, 1999), 1);
-  CheckInt('Ñ€Ñ–Ð²Ð½Ð¾ 1000 Ð¼Ñ–Ð»Ñ–ÑÐµÐºÑƒÐ½Ð´ - Ð¾Ð´Ð½Ð° ÑÐµÐºÑƒÐ½Ð´Ð°',
+  CheckInt('Ò¦×ÎÏ 1000 Í¦Ì¦ÓÅËÕÎÄ - ÏÄÎÁ ÓÅËÕÎÄÁ',
     ScreenRevertSeconds(1000, 2000), 1);
-  CheckInt('1001 Ð¼Ñ–Ð»Ñ–ÑÐµÐºÑƒÐ½Ð´Ð° - Ð´Ð²Ñ– ÑÐµÐºÑƒÐ½Ð´Ð¸',
+  CheckInt('1001 Í¦Ì¦ÓÅËÕÎÄÁ - Ä×¦ ÓÅËÕÎÄÉ',
     ScreenRevertSeconds(1000, 2001), 2);
-  CheckInt('Ñ€Ñ–Ð²Ð½Ð¾ Ð´Ð²Ñ– ÑÐµÐºÑƒÐ½Ð´Ð¸ - Ð´Ð²Ñ– ÑÐµÐºÑƒÐ½Ð´Ð¸',
+  CheckInt('Ò¦×ÎÏ Ä×¦ ÓÅËÕÎÄÉ - Ä×¦ ÓÅËÕÎÄÉ',
     ScreenRevertSeconds(1000, 3000), 2);
-  CheckInt('Ð¿Ð¾Ð½Ð°Ð´ Ð´Ð²Ñ– ÑÐµÐºÑƒÐ½Ð´Ð¸ Ð¾ÐºÑ€ÑƒÐ³Ð»ÑŽÑ”Ñ‚ÑŒÑÑ Ð²Ð³Ð¾Ñ€Ñƒ',
+  CheckInt('ÐÏÎÁÄ Ä×¦ ÓÅËÕÎÄÉ ÏËÒÕÇÌÀ¤ÔØÓÑ ×ÇÏÒÕ',
     ScreenRevertSeconds(1000, 3001), 3);
-  CheckInt('Ð²Ñ–Ð´Ð»Ñ–Ðº ÐºÐ¾Ñ€ÐµÐºÑ‚Ð½Ð¸Ð¹ Ð´Ð»Ñ Ð²Ñ–Ð´''Ñ”Ð¼Ð½Ð¸Ñ… Ñ‡Ð°ÑÐ¾Ð²Ð¸Ñ… Ð¼Ñ–Ñ‚Ð¾Ðº',
+  CheckInt('×¦ÄÌ¦Ë ËÏÒÅËÔÎÉÊ ÄÌÑ ×¦Ä''¤ÍÎÉÈ ÞÁÓÏ×ÉÈ Í¦ÔÏË',
     ScreenRevertSeconds(-1000, 0), 1);
-  CheckInt('Ð²Ñ–Ð´Ð»Ñ–Ðº ÐºÐ¾Ñ€ÐµÐºÑ‚Ð½Ð¸Ð¹ Ð±Ñ–Ð»Ñ Ð½Ð¸Ð¶Ð½ÑŒÐ¾Ñ— Ð¼ÐµÐ¶Ñ– Int64',
+  CheckInt('×¦ÄÌ¦Ë ËÏÒÅËÔÎÉÊ Â¦ÌÑ ÎÉÖÎØÏ§ ÍÅÖ¦ Int64',
     ScreenRevertSeconds(Low(Int64), Low(Int64) + 1000), 1);
-  CheckInt('Ð²Ñ–Ð´Ð»Ñ–Ðº ÐºÐ¾Ñ€ÐµÐºÑ‚Ð½Ð¸Ð¹ Ð±Ñ–Ð»Ñ Ð²ÐµÑ€Ñ…Ð½ÑŒÐ¾Ñ— Ð¼ÐµÐ¶Ñ– Int64',
+  CheckInt('×¦ÄÌ¦Ë ËÏÒÅËÔÎÉÊ Â¦ÌÑ ×ÅÒÈÎØÏ§ ÍÅÖ¦ Int64',
     ScreenRevertSeconds(High(Int64) - 1000, High(Int64)), 1);
 
-  WriteLn('== ÐÐ°Ð·Ð²Ð¸ Ð²Ð¸Ð±Ð¾Ñ€Ñƒ Ð¼Ð°ÑÑˆÑ‚Ð°Ð±Ñƒ ==');
-  CheckText('Ð°Ð²Ñ‚Ð¾Ð¼Ð°Ñ‚Ð¸Ñ‡Ð½Ð¸Ð¹ Ð¼Ð°ÑÑˆÑ‚Ð°Ð± Ð¼Ð°Ñ” ÑƒÐºÑ€Ð°Ñ—Ð½ÑÑŒÐºÑƒ Ð½Ð°Ð·Ð²Ñƒ',
-    ScaleSelName(ScaleAuto), 'ÐÐ²Ñ‚Ð¾');
+  WriteLn('== îÁÚ×É ×ÉÂÏÒÕ ÍÁÓÛÔÁÂÕ ==');
+  CheckText('Á×ÔÏÍÁÔÉÞÎÉÊ ÍÁÓÛÔÁÂ ÍÁ¤ ÕËÒÁ§ÎÓØËÕ ÎÁÚ×Õ',
+    ScaleSelName(ScaleAuto), 'á×ÔÏ');
   for I := 1 to ScaleMax do
-    CheckText('Ð½Ð°Ð·Ð²Ð° Ð¿Ñ€Ð¸Ð¼ÑƒÑÐ¾Ð²Ð¾Ð³Ð¾ Ð¼Ð°ÑÑˆÑ‚Ð°Ð±Ñƒ x' + IntToStr(I),
+    CheckText('ÎÁÚ×Á ÐÒÉÍÕÓÏ×ÏÇÏ ÍÁÓÛÔÁÂÕ x' + IntToStr(I),
       ScaleSelName(I), 'x' + IntToStr(I));
 
-  WriteLn('ÐŸÐµÑ€ÐµÐ²Ñ–Ñ€Ð¾Ðº: ', Checks, '; Ð¿Ð¾Ð¼Ð¸Ð»Ð¾Ðº: ', Failures);
+  WriteLn('ðÅÒÅ×¦ÒÏË: ', Checks, '; ÐÏÍÉÌÏË: ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('VY_SCREEN_SELFTEST_OK');

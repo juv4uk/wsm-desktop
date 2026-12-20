@@ -1,0 +1,25 @@
+diff --git a/uefi/src/main.rs b/uefi/src/main.rs
+--- a/uefi/src/main.rs
++++ b/uefi/src/main.rs
+@@ -361,13 +361,17 @@ fn init_logger(config: &BootConfig) -> Option<RawFrameBufferInfo> {
+                 .map(|v| usize::try_from(v).unwrap()),
+         ) {
+-            (Some(height), Some(width)) => modes
+-                .filter(|m| {
+-                    let res = m.info().resolution();
+-                    res.1 >= height && res.0 >= width
++            (Some(height), Some(width)) => {
++                let exact = modes.find(|m| m.info().resolution() == (width, height));
++                exact.or_else(|| {
++                    gop.modes()
++                        .filter(|m| {
++                            let res = m.info().resolution();
++                            res.1 >= height && res.0 >= width
++                        })
++                        .last()
+                 })
+-                .last(),
++            }
+             (Some(height), None) => modes.filter(|m| m.info().resolution().1 >= height).last(),
+             (None, Some(width)) => modes.filter(|m| m.info().resolution().0 >= width).last(),
+             _ => None,

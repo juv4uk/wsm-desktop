@@ -42,7 +42,8 @@ Upstream inputs зафіксовані на `f5b78005d448d91bb3f1e3688e49cd47bc4
 - `kernel/src/wsm.bootinfo.pas`: `wsm-os-lisp/src/wsm.bootinfo.pas`; розширено декодером GOP.
 - `kernel/src/wsm.gop_surface.pas`: `wsm-os-lisp/src/wsm.gop_surface.pas`.
 - `kernel/src/wsm.desktop.pas`: місток між `ui/src/vy_wm` і GOP ([ONE-WM.md](ONE-WM.md)).
-- `kernel/fetch-bootloader.sh` отримує `artifacts/bootx64.efi` (blob SHA `6178ad2aec669fa0727552c37c5bd16d7fa81ef4`) та `src/bootloader-config.bin` (blob SHA `3eec812997bbd748b9fb8ae5dd9694985f32181b`) після перевірки Git blob ID.
+- `kernel/fetch-bootloader.sh` відтворювано збирає лише pre-boot UEFI loader із `rust-osdev/bootloader` v0.11.17 (commit `ec8a8b4b59bd94f3c0280adc1bcdae530251b003`) та патча `kernel/patches/bootloader-v0.11.17-prefer-exact-gop.patch`: точний GOP режим із заданими minimum width/height має пріоритет над fallback. Rust використовується лише для цього зовнішнього EFI bootstrap; ядро, UI та системні програми Вишні збираються FPC. `kernel/bootloader.lock` закріплює source, patch target і nightly toolchain.
+- `src/bootloader-config.bin` окремо береться з `juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88` і перевіряється Git blob SHA `3eec812997bbd748b9fb8ae5dd9694985f32181b`.
 - Після link `.bootloader-config` витягується з готового ELF, перевіряється розмір `133` байти й виконується побайтове порівняння з pinned config; завантаження файлу саме по собі не вважається доказом.
 
 ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`; framebuffer layout виміряний для `bootloader_api 0.11.17`.
