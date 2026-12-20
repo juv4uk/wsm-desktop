@@ -2,7 +2,7 @@
 { Перев╕ря╓ юн╕т koi8_u проти еталонно╖ таблиц╕: ус╕ 256 байт╕в,
   а не виб╕рку. Вжиток: koi8_u_selftest ЕТАЛОН. }
 program koi8_u_selftest;
-{$mode objfpc}{$H-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 uses koi8_u, SysUtils;
 var
   F: Text;

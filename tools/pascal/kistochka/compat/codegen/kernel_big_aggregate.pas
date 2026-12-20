@@ -2,8 +2,7 @@
 { Агрегат, б╕льший за 1 МБ. Межа MaxAggregate була 1048576, а арена
   AST К╕сточки - 1 572 864 байт (32768 вузл╕в по 48), тож
   kistochka_ast.pas не генерувався. Тепер межа 4 МБ. }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_big_aggregate;
 const
   Count = 32768;

@@ -4,7 +4,7 @@
   безпечний п╕дпис. Сам перев╕рювач п╕дпису не запуска╓ться. }
 program bazar_guix_signature_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, bazar_guix_signature;

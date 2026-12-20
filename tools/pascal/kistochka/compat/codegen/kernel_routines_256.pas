@@ -7,8 +7,7 @@
   в╕дхиляла вже наявний слот як ceTooLarge, тож юн╕т ╕з р╕вно 256
   п╕дпрограмами не збирався взагал╕.
 }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_routines_256;
 
 var

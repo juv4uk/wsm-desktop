@@ -14,6 +14,7 @@
 
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
+KISTOCHKA_FPCFLAGS ?= -Mfpc -Sh -O2 -vewn
 BAZAR_CACHE_INDEX ?=
 TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install bazar
 
@@ -512,7 +513,7 @@ KISTOCHKA_SIZE_FLAGS ?= -CX -XX -Xs
 
 kistochka-corpus-bench: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
+	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/corpus_bench.sh ../../build/fpc/kistochka-test/kistochka ../../kernel/src
 
 kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
@@ -534,7 +535,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-lexer-selftest kistochka/kistochka_lexer_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-lexer-selftest
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
+	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/include_bounds.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/selfparse.sh ../../build/fpc/kistochka-test/kistochka kistochka/kistochka.lpr
@@ -593,7 +594,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код в╕дмови для AnsiString'; exit 1; }; fi; \
 	grep -F 'Kistochka: коду не створено' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka parses it but its code generator refuses'; \
-	sed 's/{$$IFDEF WSM_CODEPAGE_KOI8U}{$$codepage KOI8U}{$$ENDIF}//' ../../kernel/src/wsm.memmap.pas | grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' > "$$test_dir/wsm.memmap.pas"; \
+	sed 's/{$$IFDEF WSM_CODEPAGE_KOI8U}{$$CODEPAGE 21866}{$$ENDIF}//' ../../kernel/src/wsm.memmap.pas | grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' > "$$test_dir/wsm.memmap.pas"; \
 	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
 	  echo 'У wsm.memmap залишилися недозволен╕ FPC-директиви'; exit 1; \
 	fi; \
@@ -634,7 +635,8 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 
 	sh kistochka/tests/corpus_bench_selftest.sh
 	sh kistochka/tests/koi8u_literals.sh ../../build/fpc/kistochka-test/kistochka
-	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS)
+	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS) -Mfpc
+	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/objfpc $(FPCFLAGS)
 	sh kistochka/tests/module_names.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/asm_forms.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
 	sh kistochka/tests/uefi.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
@@ -649,7 +651,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 # п╥я─п╬я│я┌п╟я▌я┌я▄, п╥п╪п╣п╫я┬п╣п╫п╫я▐ п╠п╩п╬п╨я┐я■ kistochka-selftest.
 kistochka-selfbuild-report: kistochka/kistochka.lpr kistochka/kistochka_kernel_report.pas
 	mkdir -p ../../build/fpc/kistochka-test
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
+	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
 	sh kistochka/tests/selfbuild_report.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
 

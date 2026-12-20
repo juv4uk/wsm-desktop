@@ -10,7 +10,7 @@
   FAIL-CLOSED у кожному переход╕: якщо факт нев╕домий, р╕вень не
   п╕двищу╓ться.
 }
-{$mode objfpc}{$H-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit bazar_trust_bridge;
 
 interface

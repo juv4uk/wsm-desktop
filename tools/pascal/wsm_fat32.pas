@@ -17,7 +17,7 @@
   Не вм╕╓: FAT12/16, видалення, зм╕ну наявно╖ ФС, часов╕ м╕тки з вх╕дних даних.
   М╕н╕мум 65525 кластер╕в (╕накше це за стандартом уже не FAT32): ESP не менше ~33 М╕Б.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 unit wsm_fat32;
 

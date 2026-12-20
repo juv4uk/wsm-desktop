@@ -4,7 +4,7 @@
   згенерувати запис у read-only пам'ять. }
 program refuse_move_const_dest;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 type
   TRec = record

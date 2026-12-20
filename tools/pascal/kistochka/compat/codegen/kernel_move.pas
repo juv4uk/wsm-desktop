@@ -8,8 +8,7 @@
   перев╕рка спинить програму (#2485). Стара верс╕я ц╕╓╖ ф╕кстури брала
   два однаков╕ нульов╕ масиви, тому проходила й на зламаному генератор╕.
   Перекриття д╕лянок не п╕дтриму╓ться - коп╕ю╓мо вперед. }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_move;
 
 var

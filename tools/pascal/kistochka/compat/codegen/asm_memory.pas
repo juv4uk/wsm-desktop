@@ -1,7 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Асемблер ╕з пам'яттю: [reg+зсув], [reg+reg*scale+зсув], [rip+Зм╕нна], розм╕ри байт/слово/подв╕йне/четверте. }
-{$mode objfpc}{$H-}{$asmmode intel}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$asmmode intel}
 program asm_memory;
 var
   Arr: array[0..3] of LongInt;

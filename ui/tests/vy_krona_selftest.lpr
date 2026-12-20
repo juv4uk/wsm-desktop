@@ -2,7 +2,7 @@
 { Самотест ╓диного стану Крони: джерела, д╕╖ та виконавц╕. }
 program vy_krona_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 
 uses

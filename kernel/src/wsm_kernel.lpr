@@ -3,7 +3,7 @@
   initialization, яку виклика╓ wsm.runtime. Головний блок не викону╓ться, вх╕д це _start. }
 program wsm_kernel;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   wsm.rtlboot,

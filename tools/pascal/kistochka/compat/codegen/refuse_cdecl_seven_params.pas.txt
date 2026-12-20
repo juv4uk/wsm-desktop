@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { cdecl ╕з с╕мома параметрами: сьомий System V кладе на стек, а К╕сточка
   стекових аргумент╕в не розклада╓ - отже в╕дмова, а не мовчазна зб╕рка. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_cdecl_seven_params;
 
 function Seven(A, B, C, D, E, F, G: LongInt): LongInt; cdecl;

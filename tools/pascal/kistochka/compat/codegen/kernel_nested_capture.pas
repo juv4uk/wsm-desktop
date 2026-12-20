@@ -2,8 +2,7 @@
 { Вкладена п╕дпрограма бачить зм╕нн╕ обв╕дно╖ через статичну ланку:
   читання, запис, виклик сус╕да (ще одна вкладена в ту саму обв╕дну) ╕
   два р╕вн╕ вкладеност╕. FPC - еталон: той самий код виходу. }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_nested_capture;
 
 var

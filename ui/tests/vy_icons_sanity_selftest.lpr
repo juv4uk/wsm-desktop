@@ -39,7 +39,7 @@
 
 program vy_icons_sanity_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 { Без директиви codepage utf8 навмисно: вона перекодову╓ л╕терали в кодову
   стор╕нку комп╕лятора, ╕ в CI-раннер╕ (локаль C) кирилиця в пов╕домленнях
   виходить знаками '?'. Решта самотест╕в у ui/tests так само без не╖, ╕ ╖хн╕й

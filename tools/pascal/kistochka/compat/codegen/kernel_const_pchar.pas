@@ -4,8 +4,7 @@ program kernel_const_pchar;
 { Тип╕зована стала-вказ╕вник: `const D: PChar = '...'`. Саме так у
   лексер╕ К╕сточки оголошено директиви ({$asmmode intel} тощо). }
 
-{$mode objfpc}{$H-}{$J-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 const
   Directive: PChar = 'intel';
