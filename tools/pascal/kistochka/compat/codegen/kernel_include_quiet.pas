@@ -4,6 +4,7 @@
   ("не знайдено включення") на кожн╕й так╕й згадц╕. Коди виходу мусять
   зб╕гатися з FPC. }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 program kernel_include_quiet;
 
 var

@@ -5,6 +5,7 @@ program kernel_low_high;
   таблицю директив: for I := Low(Allowed) to High(Allowed). }
 
 {$mode objfpc}{$H-}{$J-}
+{$codepage KOI8U}
 
 type
   TNames = array[0..3] of LongInt;

@@ -4,6 +4,7 @@
 unit kmod_call_below;
 
 {$mode objfpc}{$H-}{$J-}
+{$codepage KOI8U}
 
 interface
 

@@ -6,6 +6,7 @@ program kernel_pointer_arith;
   Regions + PtrUInt(I) * WSM_MEMMAP_REGION_BYTES. }
 
 {$mode objfpc}{$H-}{$J-}
+{$codepage KOI8U}
 
 type
   TBytes = array[0..7] of Byte;

@@ -1,5 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 { Два модул╕ можуть мати п╕дпрограми з однаковими ╕менами: ╕м'я належить
   модулю, а не всьому образу. Тут `Mark` - власний, ╕ `FromA` кличе саме
   його, хоч у kmod_scope_b ╓ ╕нший `Mark`. }

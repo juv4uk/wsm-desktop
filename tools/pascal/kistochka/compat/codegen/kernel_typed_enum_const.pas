@@ -4,6 +4,7 @@
   з будь-яким перел╕ком того самого скалярного типу.
   На цьому стояли ш╕сть модул╕в ядра. }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 program kernel_typed_enum_const;
 
 type

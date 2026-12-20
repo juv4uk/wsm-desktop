@@ -1,6 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Модуль ╕з глобальною зм╕нною, яку видно ╕ з нього самого, ╕ ззовн╕. }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 unit kmod_qualified;
 
 interface

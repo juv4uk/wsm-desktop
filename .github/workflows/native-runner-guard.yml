@@ -32,6 +32,9 @@ jobs:
       - name: Keep the UTF-8 Pascal source ratchet shrinking
         run: sh scripts/check-koi8u-tree.sh
 
+      - name: Every Pascal source declares its own code page
+        run: sh scripts/check-codepage-declared.sh
+
       - name: Check every active runner and invoked helper
         run: bash scripts/check-runner-runtime.sh
 

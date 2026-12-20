@@ -9,6 +9,17 @@ set -eu
 kistochka=$1; fpc=$2; fixtures=$3; shift 3
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+
+# Модул╕-ф╕кстури теж кажуть {$codepage KOI8U}. Стандартний FPC 3.2.2 зна╓
+# лише номер 21866, тож для прогону FPC трима╓мо коп╕ю з числовою формою:
+# байти т╕ сам╕, джерело в репозитор╕╖ лиша╓ться з назвою.
+if [ -d "$fixtures/modules" ]; then
+  mkdir -p "$work/modules"
+  for m in "$fixtures"/modules/*.pas "$fixtures"/modules/*.pas.txt; do
+    [ -f "$m" ] || continue
+    LC_ALL=C sed 's/{\$codepage KOI8U}/{\$codepage 21866}/' "$m" > "$work/modules/$(basename "$m")"
+  done
+fi
 passed=0
 
 # Час у м╕л╕секундах. Якщо date не вм╕╓ %N - поверта╓мо 0, ╕ час просто не показу╓ться.
@@ -29,7 +40,7 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
   name=$(basename "$source" .txt); name=${name%.pas}
   case $name in
     reject_*)
-      if "$fpc" "$@" -Fu"$fixtures/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1; then
+      if "$fpc" "$@" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1; then
         echo "FAIL: FPC accepted malformed conditional fixture $name"; exit 1
       fi
       if "$kistochka" "$source" >"$work/$name.parse.log" 2>&1; then
@@ -48,7 +59,17 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       ;;
     *)
       t0=$(now_ms)
-      "$fpc" "$@" -Fu"$fixtures/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.log" 2>&1 ||
+      # Джерело каже сво╓ кодування прямо: {$codepage KOI8U}. Назву KOI8U
+      # зна╓ лише FPC 3.3.1 з╕ з╕браною картою; стандартний 3.2.2 зна╓ т╕льки
+      # номер 21866. Байти в╕д цього не зм╕нюються, тож для прогону FPC
+      # п╕дставля╓мо числову форму в тимчасову коп╕ю - джерело лиша╓ться
+      # правдивим, а обидва комп╕лятори бачать те саме.
+      fpc_src=$source
+      if LC_ALL=C grep -q '{\$codepage KOI8U}' "$source"; then
+        fpc_src=$work/$name.fpc.pas
+        LC_ALL=C sed 's/{\$codepage KOI8U}/{\$codepage 21866}/' "$source" > "$fpc_src"
+      fi
+      "$fpc" "$@" -Fm21866 -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
         { cat "$work/$name.log"; exit 1; }
       fpc_ms=$(( $(now_ms) - t0 ))
       t0=$(now_ms)

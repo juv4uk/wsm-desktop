@@ -1,6 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Зсуви: зм╕нна довжина, Byte/Word, LongInt/LongWord/QWord. }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 program kernel_shifts;
 var
   B: Byte;
