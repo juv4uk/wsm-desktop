@@ -69,6 +69,9 @@ var
   Cfg: TScreenCfg;
   I, DefaultCanvas: LongInt;
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   WriteLn('== Типова конф╕гурац╕я ==');
   DefaultCanvas := ScreenDefaultCanvas;
   Check('типове полотно в межах CanvasCount',
