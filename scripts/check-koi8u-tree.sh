@@ -31,6 +31,7 @@ for f in $(git ls-files '*.pas' '*.lpr' '*.pp'); do
   LC_ALL=C grep -q '[^ -~\t]' "$f" 2>/dev/null || continue
   iconv -f UTF-8 -t UTF-8 "$f" >/dev/null 2>&1 || continue
   now=$((now + 1))
+  printf 'KOI8U_TREE_UTF8_SOURCE=%s; working-tree-encoding=%s\n' "$f" "$working_tree_encoding"
 done
 echo "KOI8U_TREE utf8=$now база=$base"
 if [ "$now" -gt "$base" ]; then
