@@ -13,14 +13,17 @@ check_file() {
   file=$1
   [ -f "$file" ] || return 0
   file_bad=0
+  source_hex=$(od -An -tx1 -v "$file" | tr -d ' \\n' | tr 'a-f' 'A-F')
 
+  # Compare raw byte signatures, not terminal glyphs or locale-dependent text.
   while IFS=';' read -r byte good goodhex goodoct wrong wronghex wrongoct; do
-    case "$byte" in ""|\#*) continue;; esac
-    glyph=$(printf '%b' "$wrongoct")
-    if LC_ALL=C grep -Fq "$glyph" "$file"; then
-      echo "KOI8U_DISPLAY_GUARD_FAIL: $file contains wrong glyph $wrong; expected $good at KOI8-U byte $byte" >&2
-      file_bad=1
-    fi
+    case "$byte" in ""|\\#*) continue;; esac
+    case "$source_hex" in
+      *"$wronghex"*)
+        echo "KOI8U_DISPLAY_GUARD_FAIL: $file contains wrong UTF-8 glyph $wrong ($wronghex); expected $good at KOI8-U byte $byte" >&2
+        file_bad=1
+        ;;
+    esac
   done < "$map"
 
   active_header=$(sed -n '1,60p' "$file" | grep -vE '^[[:space:]]*//' || true)
