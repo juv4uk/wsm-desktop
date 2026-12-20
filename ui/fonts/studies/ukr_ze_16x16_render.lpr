@@ -7,7 +7,7 @@
 }
 program ukr_ze_16x16_render;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   {$ifdef unix}cwstring,{$endif}

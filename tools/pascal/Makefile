@@ -593,7 +593,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код в╕дмови для AnsiString'; exit 1; }; fi; \
 	grep -F 'Kistochka: коду не створено' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka parses it but its code generator refuses'; \
-	grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' ../../kernel/src/wsm.memmap.pas > "$$test_dir/wsm.memmap.pas"; \
+	sed 's/{$$IFDEF WSM_CODEPAGE_KOI8U}{$$codepage KOI8U}{$$ENDIF}//' ../../kernel/src/wsm.memmap.pas | grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' > "$$test_dir/wsm.memmap.pas"; \
 	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
 	  echo 'У wsm.memmap залишилися недозволен╕ FPC-директиви'; exit 1; \
 	fi; \

@@ -2,7 +2,7 @@
 { Перев╕ря╓ д╕ю розкладки клав╕атури через джерело Крони input.keyboard. }
 program vy_desk_input_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_cmd,
