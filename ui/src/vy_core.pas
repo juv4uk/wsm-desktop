@@ -34,6 +34,7 @@ begin
     cmDock: WmDockToggle(Wm, Damage);
     cmQuit: Wm.QuitRequested := True;
     cmAttention: WmAttentionOpen(Wm, Damage);
+    cmActionSearch: WmActionSearchOpen(Wm, Damage);
     cmTaskMgr: WmTaskOpen(Wm, Damage);
     cmTaskFocus, cmTaskCloseSelected: WmTaskCommand(Wm, Action, Damage);
     cmScreen: WmScreenOpen(Wm, Damage);
@@ -56,13 +57,19 @@ end;
 
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
 var
-  I, PackageIndex: LongInt;
+  I, PackageIndex, SearchApp, SearchCommand: LongInt;
 begin
   WmEggWatch(Wm, E, Int64(GetTickCount64), Damage);
   if (E.Kind = evKey) and (E.Key = kLayout) then
   begin
     LayoutToggle;
     WmLayoutDamage(Wm, Damage);    { індикатор розкладки в стрічці меню }
+    Exit;
+  end;
+  if (E.Kind = evKey) and (E.Key = Ord('p')) and
+     ((E.Mods and (modCtrl or modShift)) = (modCtrl or modShift)) then
+  begin
+    WmActionSearchOpen(Wm, Damage);
     Exit;
   end;
   case E.Kind of
@@ -193,7 +200,14 @@ begin
             WmCommanderKey(Wm, E.Key, E.Mods, Damage);
       end;
   end;
-  AppDispatch(Wm, Damage);   { меню й вуса програм каркасу }
+  if WmActionSearchTake(Wm, Damage, SearchApp, SearchCommand) then
+  begin
+    if AppOwns(SearchApp) then
+      WmPostAppCmd(Wm, SearchApp, SearchCommand)
+    else
+      RunAction(Wm, SearchCommand, Damage);
+  end;
+  AppDispatch(Wm, Damage);   { меню й вуса програм каркасу; пошук додає дію в чергу перед dispatch }
   { вікно «Увага»: обрана дія виконується системою }
   case WmAttentionTake(Wm, Damage) of
     1: WmCloseTop(Wm, Damage);

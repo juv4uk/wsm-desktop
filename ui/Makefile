@@ -60,6 +60,7 @@ selftest: build/install-text-selftest \
 	build/fontdata-selftest \
 	build/settings-selftest \
 	build/task-manager-selftest \
+	build/action-search-window-selftest \
 	build/hwprofile-selftest \
 	build/hwsysfs-selftest \
 	build/input-selftest \
@@ -99,6 +100,7 @@ selftest: build/install-text-selftest \
 	build/fontdata-selftest
 	build/settings-selftest
 	build/task-manager-selftest --selftest
+	build/action-search-window-selftest --selftest
 
 build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
@@ -236,6 +238,10 @@ build/view-selftest: tests/vy_install_view_selftest.lpr src/vy_install_view.pas
 
 build/install-text-selftest: tests/vy_install_text_selftest.lpr src/vy_install.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-text-selftest tests/vy_install_text_selftest.lpr
+
+build/action-search-window-selftest: tests/vy_action_search_window_selftest.lpr src/vy_wm.pas src/vy_core.pas src/vy_app.pas src/vy_actions_search.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/action-search-window-selftest tests/vy_action_search_window_selftest.lpr
 
 build/task-manager-selftest: tests/vy_task_manager_selftest.lpr src/vy_wm.pas src/vy_core.pas src/vy_app.pas
 	mkdir -p build

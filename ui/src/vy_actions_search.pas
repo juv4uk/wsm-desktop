@@ -37,7 +37,7 @@ type
 
 { Порожній запит дає порожній результат: показати всі дії — це не пошук. }
 function ActionSearch(const Registry: TActionRegistry;
-  const Query: string): TActionSearchResult;
+  const Query: ShortString): TActionSearchResult;
 
 implementation
 
@@ -144,7 +144,7 @@ begin
 end;
 
 function ActionSearch(const Registry: TActionRegistry;
-  const Query: string): TActionSearchResult;
+  const Query: ShortString): TActionSearchResult;
 var
   I, S: LongInt;
   Q: string;
