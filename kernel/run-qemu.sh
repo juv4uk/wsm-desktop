@@ -300,6 +300,12 @@ if [[ -n "${WSM_K2_SCREENSHOT:-}" ]]; then
   printf 'screendump %s\n' "$WSM_K2_SCREENSHOT" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/screendump2.txt"
 fi
 
+# Close the second top-bar menu before opening the system attention dialog.
+# Its modal event path otherwise keeps keyboard navigation inside the menu.
+key esc
+key esc
+wait_marker "WSM-WM MENU closed" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+
 # Exercise the native logical-canvas setting through the real system UI.
 # Ctrl+Alt+Del opens system actions. Three forward Tabs select Settings from
 # the safe default Cancel button; Enter opens Settings -> Screen; Up chooses
