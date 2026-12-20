@@ -32,7 +32,8 @@ jobs:
           git show :ui/src/vy_wm.pas > "$RUNNER_TEMP/vy_wm.blob"
           wc -c "$RUNNER_TEMP/vy_wm.blob"
           od -An -tx1 -N128 "$RUNNER_TEMP/vy_wm.blob"
-          od -An -tx1 -v "$RUNNER_TEMP/vy_wm.blob" | grep -oF 'e2 95 95' | wc -l
+          # A missing UTF-8 byte signature is valid for this KOI8-U source; report zero without failing.
+          od -An -tx1 -v "$RUNNER_TEMP/vy_wm.blob" | grep -oF 'e2 95 95' | wc -l || true
 
       - name: Test the guard against distorted display
         run: sh tests/test-koi8u-display-guard.sh && sh scripts/check-koi8u-display.sh
