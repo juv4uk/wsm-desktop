@@ -283,11 +283,12 @@ end;
 
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..14] of PChar =
+  Allowed: array[0..16] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
-     '{$modeswitch advancedrecords}');
+     '{$modeswitch advancedrecords}', '{$modeswitch out}',
+     '{$modeswitch result}');
 var
   I, J: LongInt;
 begin
