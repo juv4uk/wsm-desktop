@@ -197,11 +197,32 @@ begin
     Arena.Error = aeInvalidSpan);
 end;
 
+procedure TestSparseArenaValidation;
+var
+  OneNode: TAstNodeId;
+begin
+  AstInit(Arena, 8);
+  Check('empty arena validates', AstValidate(Arena));
+
+  OneNode := AstNewNode(Arena, akBlock, 0, 8, 0, 0);
+  Check('single node is allocated at zero', OneNode = 0);
+  Check('single-node arena validates', AstValidate(Arena));
+
+  { Data beyond Count is deliberately stale and invalid. }
+  Arena.Nodes[1].StartOffset := -1;
+  Arena.Nodes[1].Parent := KISTOCHKA_AST_MAX_NODES;
+  Check('unused node slots are ignored', AstValidate(Arena));
+
+  AstInit(Arena, 8);
+  Check('reinitialized empty arena ignores stale nodes', AstValidate(Arena));
+end;
+
 procedure TestCapacity;
 begin
   AstInit(Arena, 0);
   for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
     NodeId := AstNewNode(Arena, akEmptyStatement, 0, 0, 0, 0);
+  Check('full-capacity arena validates', AstValidate(Arena));
 
   Check('арена прийма╓ р╕вно KISTOCHKA_AST_MAX_NODES вузл╕в',
     Arena.Count = KISTOCHKA_AST_MAX_NODES);
@@ -235,6 +256,7 @@ begin
   TestInvalidSpan;
   TestCapacity;
   TestBadInitialization;
+  TestSparseArenaValidation;
 
   if Failures <> 0 then
   begin
