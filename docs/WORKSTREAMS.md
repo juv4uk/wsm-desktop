@@ -16,13 +16,17 @@
 | :--- | :--- | :--- |
 | UI та оболонка | `ui/src/vy_*`, `ui/tests/` | Перший фізичний запуск 20.12.2026 підтверджено; зміна роздільної здатності не працює. QEMU та інші фізичні перевірки лишаються окремими доказами. |
 | Інсталятор | `ui/src/vy_install*.pas`, `tools/pascal/wsm_install*.pas` | Єдине user-facing керування - GUI "Вишні"; нині preview-only, production lifecycle та APPLY відсутні. |
-| Ядро й образ | `kernel/`, `kernel/build-uefi-image.sh` | Перший фізичний запуск на Gigabyte H170 Gaming 3 підтверджений власником 20.12.2026; повне hardware acceptance не проведене, перемикання роздільної здатності не працює. |
+| Ядро й образ | `kernel/`, `kernel/build-uefi-image.sh`, [native-kernel parity](NATIVE-KERNEL-PARITY.md) | Перший фізичний boot на Gigabyte H170 Gaming 3 підтверджений власником 20.12.2026; це `H170-OBSERVED`, не повне hardware acceptance. Перемикання роздільної здатності не працює; USB, мережа, диски, живлення й повний input path перевіряються окремо. Координація: [#2828](https://github.com/juv4uk/wsm-desktop/issues/2828), матриця: [#2829](https://github.com/juv4uk/wsm-desktop/issues/2829). |
 | Пакети | `tools/pascal/bazar*.pas`, `/bazar`, `wsm/packages/` | Bazar/NAR self-tests не доводять повний system install, persistent generations або physical storage. |
 | CI та збірка | `.github/workflows/fpc-*.yml`, `bazar.yml` | Активна лінія FPC + Bazar; Guix channel/substitutes не є required build path. |
 | WASM/WASI | `tools/pascal/vy_wasm*`, `docs/WASI*.md` | CI збирає declared FPC `wasip1` modules; byte-exact witness є для конкретного fixture, не для повного user app runtime. |
 | Документація | `docs/`, `docs/DECISIONS.md` | Зафіксувати звіт про фізичний запуск 20.12.2026; ADR statuses owned by the user; archive/provenance stays, legacy commands are not active instructions. |
 
 **Архівна межа:** `wsm_install/` Python runtime, Guix System/Linux-libre, KDE/Shepherd, Calamares і старі CLI/TUI інсталятори не розвиваються як продукт. Їхні документи, релізи та provenance зберігаються з явною позначкою `legacy`; не відновлюйте їхні команди чи залежності.
+
+## Перехід на власне ядро: паритет можливостей (2026-12-20)
+
+Те, що раніше працювало в Guix/Linux, не переноситься автоматично разом зі спільним UI-кодом. Linux надавав драйвери, мережевий стек, файлові системи й системні інтерфейси; Guix/Shepherd — складання й служби. Під власним FPC-ядром кожен такий механізм має бути реалізований і перевірений окремо. Перший фізичний boot Вишні на Gigabyte H170 Gaming 3 власник підтвердив 20.12.2026; повне hardware acceptance лишається окремою роботою. Активна програма переходу — [#2828](https://github.com/juv4uk/wsm-desktop/issues/2828), реєстр доказів — [NATIVE-KERNEL-PARITY.md](NATIVE-KERNEL-PARITY.md). Підзадачі #2829–#2834 охоплюють інвентаризацію, дисплей/введення, системні служби, desktop/apps, storage/Bazar/recovery та WASM/WASI. Статуси QEMU й H170 ніколи не взаємозамінні.
 
 ## Правила оркестру
 
