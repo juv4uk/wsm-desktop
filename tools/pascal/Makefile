@@ -104,6 +104,10 @@ bazar-install-plan-selftest: bazar_install_plan_selftest.pas bazar_install_plan.
 	$(FPC) $(FPCFLAGS) -obazar-install-plan-selftest bazar_install_plan_selftest.pas
 	./bazar-install-plan-selftest
 
+bazar-hex-selftest: bazar_hex_selftest.pas bazar_hex.pas
+	$(FPC) $(FPCFLAGS) -obazar-hex-selftest bazar_hex_selftest.pas
+	./bazar-hex-selftest
+
 bazar-cpu-isa-selftest: bazar_cpu_isa_selftest.pas bazar_cpu_isa.pas
 	$(FPC) $(FPCFLAGS) -obazar-cpu-isa-selftest bazar_cpu_isa_selftest.pas
 	./bazar-cpu-isa-selftest
