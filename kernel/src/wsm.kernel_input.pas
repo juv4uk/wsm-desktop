@@ -12,9 +12,10 @@ uses
 
 function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
 function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
-{ Поверта╓ п╕ксел╕ п╕д курсором: перед перемальовуванням частини екрана. }
+{ ц╟ц▐ц≈ц┘ц▓ц■ц│б╓ ц░б╕ц▀ц⌠ц┘ц▄б╕ ц░б╕ц└ ц▀ц∙ц▓ц⌠ц▐ц▓ц▐ц█: ц░ц┘ц▓ц┘ц└ ц░ц┘ц▓ц┘ц█ц│ц▄ц≤ц▐ц≈ц∙ц≈ц│ц▌ц▌ц▒ц█ ц·ц│ц⌠ц■ц┴ц▌ц┴ ц┘ц▀ц▓ц│ц▌ц│. }
 procedure WsmKernelInputHideCursor;
 procedure WsmKernelInputDrawCursor;
+procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
 
 implementation
 
@@ -34,7 +35,7 @@ const
   CursorBox = 12;
 
 type
-  { Курсор вм╕щу╓ться в CursorBox лог╕чних п╕ксел╕в; на екран╕ до 4 раз╕в б╕льший. }
+  { ц╚ц∙ц▓ц⌠ц▐ц▓ ц≈ц█б╕ц²ц∙б╓ц■ц≤ц⌠ц▒ ц≈ CursorBox ц▄ц▐ц┤б╕ц·ц▌ц┴ц┬ ц░б╕ц▀ц⌠ц┘ц▄б╕ц≈; ц▌ц│ ц┘ц▀ц▓ц│ц▌б╕ ц└ц▐ 4 ц▓ц│ц б╕ц≈ ц┌б╕ц▄ц≤ц⌡ц┴ц┼. }
   TCursorSaved = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1, 0..3] of Byte;
   TCursorValid = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1] of Boolean;
 
@@ -48,8 +49,10 @@ var
   GKeyIndicator: Boolean = False;
   GFrameOriginX: LongInt = 0;
   GFrameOriginY: LongInt = 0;
+  GFrameWidth: LongInt = 960;
+  GFrameHeight: LongInt = 540;
   GScale: LongInt = 1;
-  { Стр╕лка з vy_wm, намальована на б╕лому й на чорному: що зб╕глося, те непрозоре. }
+  { цЁц■ц▓б╕ц▄ц▀ц│ ц  vy_wm, ц▌ц│ц█ц│ц▄ц≤ц▐ц≈ц│ц▌ц│ ц▌ц│ ц┌б╕ц▄ц▐ц█ц∙ ц┼ ц▌ц│ ц·ц▐ц▓ц▌ц▐ц█ц∙: ц²ц▐ ц ц┌б╕ц┤ц▄ц▐ц⌠ц▒, ц■ц┘ ц▌ц┘ц░ц▓ц▐ц ц▐ц▓ц┘. }
   GCursorOnWhite, GCursorOnBlack: TFrame;
 
 function PixelAddress(X, Y: LongInt): PByte;
@@ -61,7 +64,7 @@ begin
   Result := PByte(PtrUInt(GSurface.Base) + PtrUInt(Offset));
 end;
 
-{ Та сама стр╕лка, що й на хост╕, з б╕лою облям╕вкою на п╕ксель довкола. }
+{ ц╢ц│ ц⌠ц│ц█ц│ ц⌠ц■ц▓б╕ц▄ц▀ц│, ц²ц▐ ц┼ ц▌ц│ ц┬ц▐ц⌠ц■б╕, ц  ц┌б╕ц▄ц▐ц─ ц▐ц┌ц▄ц▒ц█б╕ц≈ц▀ц▐ц─ ц▌ц│ ц░б╕ц▀ц⌠ц┘ц▄ц≤ ц└ц▐ц≈ц▀ц▐ц▄ц│. }
 procedure CursorInit;
 var
   X, Y: LongInt;
@@ -81,7 +84,7 @@ begin
     FrameGet(GCursorOnWhite, X, Y) and FrameGet(GCursorOnBlack, X, Y);
 end;
 
-{ False = прозоро; ╕накше Black каже кол╕р. }
+{ False = ц░ц▓ц▐ц ц▐ц▓ц▐; б╕ц▌ц│ц▀ц⌡ц┘ Black ц▀ц│ц√ц┘ ц▀ц▐ц▄б╕ц▓. }
 function CursorPixel(X, Y: LongInt; out Black: Boolean): Boolean;
 var
   DX, DY: LongInt;
@@ -89,7 +92,7 @@ begin
   Black := CursorInk(X, Y);
   if Black then
     Exit(True);
-  { Б╕ле всередин╕ стр╕лки: лишилось б╕лим ╕ на чорному тл╕. }
+  { ц╒б╕ц▄ц┘ ц≈ц⌠ц┘ц▓ц┘ц└ц┴ц▌б╕ ц⌠ц■ц▓б╕ц▄ц▀ц┴: ц▄ц┴ц⌡ц┴ц▄ц▐ц⌠ц≤ ц┌б╕ц▄ц┴ц█ б╕ ц▌ц│ ц·ц▐ц▓ц▌ц▐ц█ц∙ ц■ц▄б╕. }
   if not FrameGet(GCursorOnBlack, X, Y) then
     Exit(True);
   for DY := -1 to 1 do
@@ -181,17 +184,19 @@ begin
     Exit;
   end;
 
-  if (GSurface.Width < InputFrameWidth) or
-     (GSurface.Height < InputFrameHeight) then
+  if (GSurface.Width < 480) or
+     (GSurface.Height < 270) then
   begin
     Result := 3;
     Exit;
   end;
   WsmGopSurfaceSetClipWhole(GSurface);
-  GScale := WsmGopIntegerScale(GSurface, InputFrameWidth, InputFrameHeight);
-  GFrameOriginX := (LongInt(GSurface.Width) - InputFrameWidth * GScale) div 2;
-  GFrameOriginY := (LongInt(GSurface.Height) - InputFrameHeight * GScale) div 2;
-  WsmInputInit(InputFrameWidth, InputFrameHeight);
+  GFrameWidth := InputFrameWidth;
+  GFrameHeight := InputFrameHeight;
+  GScale := WsmGopIntegerScale(GSurface, GFrameWidth, GFrameHeight);
+  GFrameOriginX := (LongInt(GSurface.Width) - GFrameWidth * GScale) div 2;
+  GFrameOriginY := (LongInt(GSurface.Height) - GFrameHeight * GScale) div 2;
+  WsmInputInit(GFrameWidth, GFrameHeight);
   GCursorVisible := False;
   CursorInit;
   if WsmVmMouseInit then
@@ -215,8 +220,7 @@ begin
     Inc(Budget);
   end;
 
-  if Budget > 0 then
-    while WsmVmMouseRead(P) do
+  while WsmVmMouseRead(P) do
       WsmInputFeedAbsolute(
         (LongInt(Int64(P.X) * GSurface.Width div 65536) - GFrameOriginX) div GScale,
         (LongInt(Int64(P.Y) * GSurface.Height div 65536) - GFrameOriginY) div GScale,
@@ -225,6 +229,24 @@ begin
   if not WsmInputPop(Event) then Exit;
   { The caller dispatches the event first, then paints the cursor above any windows. }
   Result := 1;
+end;
+
+
+procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
+begin
+  if (Width < 1) or (Height < 1) or (Scale < 1) or (Scale > 4) then
+    Exit;
+  if (OriginX < 0) or (OriginY < 0) or
+     (QWord(OriginX) + QWord(Width) * QWord(Scale) > GSurface.Width) or
+     (QWord(OriginY) + QWord(Height) * QWord(Scale) > GSurface.Height) then
+    Exit;
+  RestoreCursor;
+  GFrameWidth := Width;
+  GFrameHeight := Height;
+  GFrameOriginX := OriginX;
+  GFrameOriginY := OriginY;
+  GScale := Scale;
+  WsmInputInit(GFrameWidth, GFrameHeight);
 end;
 
 procedure WsmKernelInputHideCursor;
