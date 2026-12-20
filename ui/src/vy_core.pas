@@ -34,6 +34,7 @@ begin
     cmDock: WmDockToggle(Wm, Damage);
     cmQuit: Wm.QuitRequested := True;
     cmAttention: WmAttentionOpen(Wm, Damage);
+    cmActionSearch: WmActionSearchOpen(Wm, Damage);
     cmTaskMgr: WmTaskOpen(Wm, Damage);
     cmScreen: WmScreenOpen(Wm, Damage);
     cmSettings: WmSettingsOpen(Wm, Damage);
@@ -65,6 +66,7 @@ end;
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
 var
   I, PackageIndex, QueueApp, QueueCmd, InstallerCount: LongInt;
+  SearchApp, SearchCommand: LongInt;
   InstallerApps: array[0..AppCmdMax - 1] of LongInt;
   InstallerCommands: array[0..AppCmdMax - 1] of LongInt;
 begin
@@ -207,7 +209,16 @@ begin
             WmCommanderKey(Wm, E.Key, E.Mods, Damage);
       end;
   end;
-  AppDispatch(Wm, Damage);   { меню й вуса програм каркасу }
+  { Виб╕р пошуку д╕й ╕де т╕╓ю самою дорогою, що й пункт меню: програма отриму╓
+    команду сво╓ю чергою, системна д╕я викону╓ться в RunAction. }
+  if WmActionSearchTake(Wm, Damage, SearchApp, SearchCommand) then
+  begin
+    if AppOwns(SearchApp) then
+      WmPostAppCmd(Wm, SearchApp, SearchCommand)
+    else
+      RunAction(Wm, SearchCommand, Damage);
+  end;
+  AppDispatch(Wm, Damage);   { меню й вуса програм каркасу; пошук дода╓ д╕ю в чергу перед dispatch }
   { в╕кно "Увага": обрана д╕я викону╓ться системою }
   case WmAttentionTake(Wm, Damage) of
     1: WmCloseTop(Wm, Damage);
