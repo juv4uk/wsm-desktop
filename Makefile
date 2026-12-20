@@ -43,6 +43,7 @@ check-fpc-encoding-policy:
 
 check-encoding-maps:
 	sh scripts/check-encoding-maps.sh
+	sh tests/test-encoding-map-guard.sh
 	sh tests/test-koi8u-display-guard.sh
 
 check-koi8u-display:

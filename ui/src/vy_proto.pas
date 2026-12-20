@@ -28,7 +28,7 @@
 }
 unit vy_proto;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 // {$codepage utf8} потр╕бен, бо Title ╕ MenuTitle - ShortString. Без нього
 // присво╓ння UTF-8 рядка в ShortString перекодову╓ байти в системну кодову
