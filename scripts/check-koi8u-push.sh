@@ -34,14 +34,35 @@ checked=0
 
 # Один файл у конкретному ком╕т╕: беремо блоб ╕з git, а не з робочого дерева,
 # бо хук ма╓ бачити саме те, що п╕де на сервер.
+violation() {
+  printf 'ПОРУШЕННЯ: %s (%s) %s\n' "$1" "$(git rev-parse --short "$2")" "$3" >&2
+  bad=$((bad + 1))
+}
+
 check_blob() {
   commit=$1
   path=$2
   git show "$commit:$path" > "$tmp/blob" 2>/dev/null || return 0
+
+  # 1. Символ зам╕ни U+FFFD: сл╕д з╕рваного перекодування або вставки з чужого
+  #    джерела. Такий байт не несе ╕нформац╕╖ - його видно як ромбик.
+  if LC_ALL=C grep -qF "$(printf '\357\277\275')" "$tmp/blob"; then
+    violation "$path" "$commit" 'м╕стить символ зам╕ни U+FFFD'
+    return 0
+  fi
+
+  # 2. Керуюч╕ байти, кр╕м табуляц╕╖ та переносу рядка: джерело мусить бути
+  #    текстом, який видно на екран╕, а не сум╕шшю з дв╕йковим см╕ттям.
+  if LC_ALL=C tr -d '\11\12\15' < "$tmp/blob" | LC_ALL=C grep -q '[[:cntrl:]]'; then
+    violation "$path" "$commit" 'м╕стить нев╕дображуван╕ керуюч╕ байти'
+    return 0
+  fi
+
+  # 3. Не-ASCII, який чита╓ться як UTF-8: джерело ще в UTF-8. Справжн╓ KOI8-U
+  #    як UTF-8 не чита╓ться, тож ця перев╕рка його не зач╕па╓.
   LC_ALL=C grep -q '[^ -~	]' "$tmp/blob" 2>/dev/null || return 0
   iconv -f UTF-8 -t UTF-8 < "$tmp/blob" > /dev/null 2>&1 || return 0
-  printf 'ПОРУШЕННЯ: %s (%s) ще в UTF-8\n' "$path" "$(git rev-parse --short "$commit")" >&2
-  bad=$((bad + 1))
+  violation "$path" "$commit" 'ще в UTF-8'
 }
 
 check_range() {

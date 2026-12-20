@@ -8,7 +8,9 @@
 #   2) UTF-8 джерело в╕дхиля╓ться з кодом 1 ╕ згадкою шляху;
 #   3) перекодоване джерело знову проходить;
 #   4) зм╕на, що не торка╓ться Pascal-джерел, проходить;
-#   5) чисто ASCII джерело проходить.
+#   5) файл ╕з символом зам╕ни U+FFFD в╕дхиля╓ться;
+#   6) файл ╕з нев╕дображуваними керуючими байтами в╕дхиля╓ться;
+#   7) чисто ASCII джерело проходить.
 set -eu
 
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
@@ -79,10 +81,36 @@ else
   fail 'гвард зачепив файл, який не судить'
 fi
 
-# 5. Чисто ASCII джерело проходить.
+# 5. Символ зам╕ни U+FFFD в╕дхиля╓ться нав╕ть у KOI8-U-файл╕.
+printf 'unit d;\ninterface\n{ \357\277\275 }\nimplementation\nend.\n' > ui/src/d.pas
+c5=$(commit 'replacement char')
+if sh scripts/check-koi8u-push.sh "$c4" "$c5" > /dev/null 2> "$tmp/err5"; then
+  fail 'файл ╕з U+FFFD мав бути в╕дхилений'
+else
+  if grep -q 'U+FFFD' "$tmp/err5"; then
+    pass 'символ зам╕ни U+FFFD в╕дхилено'
+  else
+    fail 'в╕дмова ╓, але без пояснення про U+FFFD'
+  fi
+fi
+
+# 6. Нев╕дображуван╕ керуюч╕ байти в╕дхиляються.
+printf 'unit e;\ninterface\n{ \001 }\nimplementation\nend.\n' > ui/src/e.pas
+c6=$(commit 'control byte')
+if sh scripts/check-koi8u-push.sh "$c5" "$c6" > /dev/null 2> "$tmp/err6"; then
+  fail 'файл ╕з керуючим байтом мав бути в╕дхилений'
+else
+  if grep -q 'керуюч╕' "$tmp/err6"; then
+    pass 'нев╕дображуван╕ керуюч╕ байти в╕дхилено'
+  else
+    fail 'в╕дмова ╓, але без пояснення про керуюч╕ байти'
+  fi
+fi
+
+# 7. Чисто ASCII джерело проходить.
 printf 'unit c;\ninterface\nimplementation\nend.\n' > ui/src/c.pas
-c5=$(commit 'ascii source')
-if sh scripts/check-koi8u-push.sh "$c4" "$c5" > /dev/null 2>&1; then
+c8=$(commit 'ascii source')
+if sh scripts/check-koi8u-push.sh "$c6" "$c8" > /dev/null 2>&1; then
   pass 'чисто ASCII джерело проходить'
 else
   fail 'ASCII джерело мало пройти'
