@@ -85,7 +85,7 @@ begin
     IndexPath := ParamStr(1);
     if not ReadTextFile(IndexPath, IndexText) then
     begin
-      WriteLn(StdErr, 'не вдалося прочитати index.txt: ', IndexPath);
+      WriteLn(StdErr, 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ index.txt: ', IndexPath);
       Halt(2);
     end;
   end;

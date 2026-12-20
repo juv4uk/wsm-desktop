@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Кл╕╓нтська перев╕рка живого AF_UNIX-сокета: п╕дключа╓ться до вже
-  запущеного vy_mcp_server_host --socket ╕ вимага╓ в╕дпов╕дей
-  server/discover ╕ tools/list.
+{ п п╩я√я■п╫я┌я│я▄п╨п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╤п╦п╡п╬пЁп╬ AF_UNIX-я│п╬п╨п╣я┌п╟: п©я√п╢п╨п╩я▌я┤п╟я■я┌я▄я│я▐ п╢п╬ п╡п╤п╣
+  п╥п╟п©я┐я┴п╣п╫п╬пЁп╬ vy_mcp_server_host --socket я√ п╡п╦п╪п╟пЁп╟я■ п╡я√п╢п©п╬п╡я√п╢п╣п╧
+  server/discover я√ tools/list.
 
-  Це не самотест у сенс╕ ui/tests/vy_*_selftest.lpr: без шляху до
-  сокета в╕н н╕чого не перев╕ря╓, тому загальний glob самотест╕в у
-  .github/workflows/ui-core.yml його не п╕дхоплю╓. Запуска╓ться явно з
-  .github/workflows/mcp-server.yml п╕сля старту сервера. }
+  п╕п╣ п╫п╣ я│п╟п╪п╬я┌п╣я│я┌ я┐ я│п╣п╫я│я√ ui/tests/vy_*_selftest.lpr: п╠п╣п╥ я┬п╩я▐я┘я┐ п╢п╬
+  я│п╬п╨п╣я┌п╟ п╡я√п╫ п╫я√я┤п╬пЁп╬ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■, я┌п╬п╪я┐ п╥п╟пЁп╟п╩я▄п╫п╦п╧ glob я│п╟п╪п╬я┌п╣я│я┌я√п╡ я┐
+  .github/workflows/ui-core.yml п╧п╬пЁп╬ п╫п╣ п©я√п╢я┘п╬п©п╩я▌я■. п≈п╟п©я┐я│п╨п╟я■я┌я▄я│я▐ я▐п╡п╫п╬ п╥
+  .github/workflows/mcp-server.yml п©я√я│п╩я▐ я│я┌п╟я─я┌я┐ я│п╣я─п╡п╣я─п╟. }
 program vy_mcp_socket_check;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}

@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  wsm_sha256: SHA-256 (FIPS 180-4) без жодно╖ залежност╕: н╕ SysUtils, н╕ Classes, н╕
-  купи. Придатний для freestanding-ядра й для читача "Комори" (ADR 0044). ╤нкрементальний:
-  Init, Update (ск╕льки завгодно раз╕в), Final. Самотест зв╕ря╓ його з bazar_sha256 на
-  довжинах навколо меж блока й з в╕домими векторами.
+  wsm_sha256: SHA-256 (FIPS 180-4) п╠п╣п╥ п╤п╬п╢п╫п╬я≈ п╥п╟п╩п╣п╤п╫п╬я│я┌я√: п╫я√ SysUtils, п╫я√ Classes, п╫я√
+  п╨я┐п©п╦. п÷я─п╦п╢п╟я┌п╫п╦п╧ п╢п╩я▐ freestanding-я▐п╢я─п╟ п╧ п╢п╩я▐ я┤п╦я┌п╟я┤п╟ "п п╬п╪п╬я─п╦" (ADR 0044). п├п╫п╨я─п╣п╪п╣п╫я┌п╟п╩я▄п╫п╦п╧:
+  Init, Update (я│п╨я√п╩я▄п╨п╦ п╥п╟п╡пЁп╬п╢п╫п╬ я─п╟п╥я√п╡), Final. п║п╟п╪п╬я┌п╣я│я┌ п╥п╡я√я─я▐я■ п╧п╬пЁп╬ п╥ bazar_sha256 п╫п╟
+  п╢п╬п╡п╤п╦п╫п╟я┘ п╫п╟п╡п╨п╬п╩п╬ п╪п╣п╤ п╠п╩п╬п╨п╟ п╧ п╥ п╡я√п╢п╬п╪п╦п╪п╦ п╡п╣п╨я┌п╬я─п╟п╪п╦.
 }
 {$mode objfpc}{$Q-}{$R-}{$POINTERMATH ON}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit wsm_sha256;
@@ -24,7 +24,7 @@ type
 procedure Sha256Init(var C: TSha256Ctx);
 procedure Sha256Update(var C: TSha256Ctx; Data: Pointer; N: PtrUInt);
 procedure Sha256Final(var C: TSha256Ctx; out D: TSha256Digest);
-{ Одним викликом. }
+{ п·п╢п╫п╦п╪ п╡п╦п╨п╩п╦п╨п╬п╪. }
 procedure Sha256Buf(Data: Pointer; N: PtrUInt; out D: TSha256Digest);
 function Sha256Equal(const A, B: TSha256Digest): Boolean;
 
@@ -120,7 +120,7 @@ begin
   end;
   if N > 0 then
   begin
-    { Тут C.Fill = 0: часткове накопичення вже скинуте вище. }
+    { п╒я┐я┌ C.Fill = 0: я┤п╟я│я┌п╨п╬п╡п╣ п╫п╟п╨п╬п©п╦я┤п╣п╫п╫я▐ п╡п╤п╣ я│п╨п╦п╫я┐я┌п╣ п╡п╦я┴п╣. }
     I := 0;
     while I < N do
     begin

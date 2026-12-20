@@ -12,38 +12,38 @@ begin
 end;
 
 begin
-  { ˜Œ’‘“¶€Œ¶  ‘≈À”‘ - KOI8-U (Ã¶‘≈“¡Ã… CP21866); ÃœÀ¡Ãÿ “¡Œ≈“¡ ƒ¡§ CP_NONE. }
+  { √∑–Ω—É—Ç—Ä—ñ—à–Ω—ñ–π —Ç–µ–∫—Å—Ç - KOI8-U (–ª—ñ—Ç–µ—Ä–∞–ª–∏ CP21866); –ª–æ–∫–∞–ª—å —Ä–∞–Ω–µ—Ä–∞ –¥–∞—î CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   Fails := 0; Checks := 0;
-  WriteLn('== ˜¶ƒÕœ◊¡ –¶ƒ ﬁ¡” ⁄¡◊¡Œ‘¡÷≈ŒŒ— ==');
+  WriteLn('== √∑—ñ–¥–º–æ–≤–∞ –ø—ñ–¥ —á–∞—Å –∑–∞–≤–∞–Ω—Ç–∞–∂–µ–Ω–Ω—è ==');
 
-  D := DecideOnFailure('ƒ…”À', bcEssential);
-  Check('À“…‘…ﬁŒ…  À“œÀ - ⁄’–…ŒÀ¡', D.Verdict = bvHalt);
-  Check('À“…‘…ﬁŒ…  À“œÀ - § ”Ã¶ƒ', DecisionHasTrace(D));
-  Check('’ ”Ã¶ƒ¶ Œ¡⁄◊¡ À“œÀ’', Pos('ƒ…”À', D.Message) > 0);
+  D := DecideOnFailure('–¥–∏—Å–∫', bcEssential);
+  Check('–∫—Ä–∏—Ç–∏—á–Ω–∏–π –∫—Ä–æ–∫ - –∑—É–ø–∏–Ω–∫–∞', D.Verdict = bvHalt);
+  Check('–∫—Ä–∏—Ç–∏—á–Ω–∏–π –∫—Ä–æ–∫ - —î —Å–ª—ñ–¥', DecisionHasTrace(D));
+  Check('—É —Å–ª—ñ–¥—ñ –Ω–∞–∑–≤–∞ –∫—Ä–æ–∫—É', Pos('–¥–∏—Å–∫', D.Message) > 0);
 
-  D := DecideOnFailure('Õ≈“≈÷¡', bcDegradable);
-  Check('Œ≈À“…‘…ﬁŒ…  - –œ–≈“≈ƒ÷≈ŒŒ—', D.Verdict = bvWarnAndContinue);
-  Check('Œ≈À“…‘…ﬁŒ…  - ‘≈÷ § ”Ã¶ƒ', DecisionHasTrace(D));
+  D := DecideOnFailure('–º–µ—Ä–µ–∂–∞', bcDegradable);
+  Check('–Ω–µ–∫—Ä–∏—Ç–∏—á–Ω–∏–π - –ø–æ–ø–µ—Ä–µ–¥–∂–µ–Ω–Ω—è', D.Verdict = bvWarnAndContinue);
+  Check('–Ω–µ–∫—Ä–∏—Ç–∏—á–Ω–∏–π - —Ç–µ–∂ —î —Å–ª—ñ–¥', DecisionHasTrace(D));
 
   D := DecideOnSummary(1, 0);
-  Check('œƒ…Œ À“…‘…ﬁŒ…  - ⁄’–…ŒÀ¡', D.Verdict = bvHalt);
+  Check('–æ–¥–∏–Ω –∫—Ä–∏—Ç–∏—á–Ω–∏–π - –∑—É–ø–∏–Ω–∫–∞', D.Verdict = bvHalt);
   D := DecideOnSummary(0, 3);
-  Check('Ã…€≈ ﬁ¡”‘Àœ◊¶ - –œ–≈“≈ƒ÷≈ŒŒ—', D.Verdict = bvWarnAndContinue);
+  Check('–ª–∏—à–µ —á–∞—Å—Ç–∫–æ–≤—ñ - –ø–æ–ø–µ—Ä–µ–¥–∂–µ–Ω–Ω—è', D.Verdict = bvWarnAndContinue);
   D := DecideOnSummary(0, 0);
-  Check('¬≈⁄ ⁄¬œß◊ - –“œƒœ◊÷’◊¡‘…', D.Verdict = bvContinue);
-  Check('¬≈⁄ ⁄¬œß◊ - ”Ã¶ƒ’ Œ≈Õ¡§', not DecisionHasTrace(D));
+  Check('–±–µ–∑ –∑–±–æ—ó–≤ - –ø—Ä–æ–¥–æ–≤–∂—É–≤–∞—Ç–∏', D.Verdict = bvContinue);
+  Check('–±–µ–∑ –∑–±–æ—ó–≤ - —Å–ª—ñ–¥—É –Ω–µ–º–∞—î', not DecisionHasTrace(D));
 
-  { «œÃœ◊Œ≈ –“¡◊…Ãœ: Õœ◊ﬁ¡⁄Œœß ◊¶ƒÕœ◊… Œ≈ ¬’◊¡§ }
-  Check('÷œƒ≈Œ ⁄¬¶  Œ≈ ¬’◊¡§ ¬≈⁄ ”Ã¶ƒ’',
+  { –≥–æ–ª–æ–≤–Ω–µ –ø—Ä–∞–≤–∏–ª–æ: –º–æ–≤—á–∞–∑–Ω–æ—ó –≤—ñ–¥–º–æ–≤–∏ –Ω–µ –±—É–≤–∞—î }
+  Check('–∂–æ–¥–µ–Ω –∑–±—ñ–π –Ω–µ –±—É–≤–∞—î –±–µ–∑ —Å–ª—ñ–¥—É',
     DecisionHasTrace(DecideOnFailure('x', bcEssential)) and
     DecisionHasTrace(DecideOnFailure('x', bcDegradable)) and
     DecisionHasTrace(DecideOnSummary(1, 0)) and
     DecisionHasTrace(DecideOnSummary(0, 1)));
 
   WriteLn;
-  WriteLn('≈“≈◊¶“œÀ: ', Checks, ', –“œ◊¡Ã¶◊: ', Fails);
-  if Fails > 0 then begin WriteLn('ÚÂ˙ıÏ¯Ù·Ù: FAIL'); Halt(1); end;
-  WriteLn('ÚÂ˙ıÏ¯Ù·Ù: OK');
+  WriteLn('–ü–µ—Ä–µ–≤—ñ—Ä–æ–∫: ', Checks, ', –ø—Ä–æ–≤–∞–ª—ñ–≤: ', Fails);
+  if Fails > 0 then begin WriteLn('–†–ï–ó–£–õ–¨–¢–ê–¢: FAIL'); Halt(1); end;
+  WriteLn('–†–ï–ó–£–õ–¨–¢–ê–¢: OK');
 end.

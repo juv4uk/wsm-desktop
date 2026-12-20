@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Виводить окремий пакет даних теми з канон╕чних джерел Вишн╕.
-  Шрифт береться з ui/fonts/vyshneva.txt, значки - з першого IconArt
-  у ui/src/vy_icons_data.inc. Жодних п╕ксел╕в вручну не дублю╓мо. }
+{ ц╥п╦п╡п╬п╢п╦я┌я▄ п╬п╨я─п╣п╪п╦п╧ п©п╟п╨п╣я┌ п╢п╟п╫п╦я┘ я┌п╣п╪п╦ п╥ п╨п╟п╫п╬п╫я√я┤п╫п╦я┘ п╢п╤п╣я─п╣п╩ ц╥п╦я┬п╫я√.
+  п╗я─п╦я└я┌ п╠п╣я─п╣я┌я▄я│я▐ п╥ ui/fonts/vyshneva.txt, п╥п╫п╟я┤п╨п╦ - п╥ п©п╣я─я┬п╬пЁп╬ IconArt
+  я┐ ui/src/vy_icons_data.inc. п√п╬п╢п╫п╦я┘ п©я√п╨я│п╣п╩я√п╡ п╡я─я┐я┤п╫я┐ п╫п╣ п╢я┐п╠п╩я▌я■п╪п╬. }
 program wsm_gen_vyshneva_theme;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
@@ -18,7 +18,7 @@ const
   IconNames: array[0..IconCount - 1] of string =
     ('commander', 'settings', 'tasks', 'seed', 'dashboard', 'installer', 'vyshnia');
   ExpectedNames: array[0..IconCount - 1] of string =
-    ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', '╤нсталятор', 'Вишня');
+    ('п п╬п╪п╟п╫п╢п╣я─', 'п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐', 'п■п╦я│п©п╣я┌я┤п╣я─', 'п≈п╣я─п╫п╬', 'п╘п╦я┌п╬п╨', 'п├п╫я│я┌п╟п╩я▐я┌п╬я─', 'ц╥п╦я┬п╫я▐');
 
 type
   TIconRows = array[0..IconSize - 1] of string;
@@ -67,7 +67,7 @@ end;
 
 procedure Fail(const MessageText: string);
 begin
-  WriteLn(StdErr, 'ПОМИЛКА: ', MessageText);
+  WriteLn(StdErr, 'п÷п·п°п≤п⌡п п░: ', MessageText);
   Halt(1);
 end;
 
@@ -94,7 +94,7 @@ begin
       end;
     end;
     if (StartAt < 0) or (StopAt <= StartAt) then
-      Fail('у vy_icons_data.inc не знайдено меж╕ IconArt');
+      Fail('я┐ vy_icons_data.inc п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╪п╣п╤я√ IconArt');
 
     Cursor := StartAt + 1;
     GroupIndex := 0;
@@ -107,23 +107,23 @@ begin
         GroupName := Trim(Copy(Source[Cursor], OpenBrace + 1,
           CloseBrace - OpenBrace - 1));
         if GroupIndex >= IconCount then
-          Fail('у IconArt б╕льше семи значк╕в');
+          Fail('я┐ IconArt п╠я√п╩я▄я┬п╣ я│п╣п╪п╦ п╥п╫п╟я┤п╨я√п╡');
         if GroupName <> ExpectedNames[GroupIndex] then
-          Fail('значок #' + IntToStr(GroupIndex) + ': оч╕кувався ' +
-            ExpectedNames[GroupIndex] + ', отримано ' + GroupName);
+          Fail('п╥п╫п╟я┤п╬п╨ #' + IntToStr(GroupIndex) + ': п╬я┤я√п╨я┐п╡п╟п╡я│я▐ ' +
+            ExpectedNames[GroupIndex] + ', п╬я┌я─п╦п╪п╟п╫п╬ ' + GroupName);
         Inc(Cursor);
         for RowIndex := 0 to IconSize - 1 do
         begin
           while (Cursor < StopAt) and not ExtractQuoted(Source[Cursor], Row) do
             Inc(Cursor);
           if Cursor >= StopAt then
-            Fail('неповна матриця ' + GroupName);
+            Fail('п╫п╣п©п╬п╡п╫п╟ п╪п╟я┌я─п╦я├я▐ ' + GroupName);
           if Length(Row) <> IconSize then
-            Fail(GroupName + ': рядок ' + IntToStr(RowIndex + 1) +
-              ' ма╓ не 32 символи');
+            Fail(GroupName + ': я─я▐п╢п╬п╨ ' + IntToStr(RowIndex + 1) +
+              ' п╪п╟я■ п╫п╣ 32 я│п╦п╪п╡п╬п╩п╦');
           for I := 1 to Length(Row) do
             if not (Row[I] in ['#', '.', ' ']) then
-              Fail(GroupName + ': заборонений п╕ксель у рядку ' +
+              Fail(GroupName + ': п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╧ п©я√п╨я│п╣п╩я▄ я┐ я─я▐п╢п╨я┐ ' +
                 IntToStr(RowIndex + 1));
           Icons[GroupIndex][RowIndex] := Row;
           Inc(Cursor);
@@ -134,8 +134,8 @@ begin
         Inc(Cursor);
     end;
     if GroupIndex <> IconCount then
-      Fail('IconArt м╕стить ' + IntToStr(GroupIndex) +
-        ' значк╕в зам╕сть ' + IntToStr(IconCount));
+      Fail('IconArt п╪я√я│я┌п╦я┌я▄ ' + IntToStr(GroupIndex) +
+        ' п╥п╫п╟я┤п╨я√п╡ п╥п╟п╪я√я│я┌я▄ ' + IntToStr(IconCount));
   finally
     Source.Free;
   end;
@@ -150,10 +150,10 @@ begin
   if CheckOnly then
   begin
     if not FileExists(FullPath) then
-      Fail('не знайдено ' + FullPath + '; запуст╕ть wsm-gen-vyshneva-theme');
+      Fail('п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ ' + FullPath + '; п╥п╟п©я┐я│я┌я√я┌я▄ wsm-gen-vyshneva-theme');
     Actual := ReadRaw(FullPath);
     if Actual <> Expected then
-      Fail(FullPath + ' не в╕дпов╕да╓ канон╕чному джерелу');
+      Fail(FullPath + ' п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ п╨п╟п╫п╬п╫я√я┤п╫п╬п╪я┐ п╢п╤п╣я─п╣п╩я┐');
   end
   else
     WriteRaw(FullPath, Expected);
@@ -168,19 +168,19 @@ var
 begin
   CheckOnly := False;
   if ParamCount > 1 then
-    Fail('використання: wsm-gen-vyshneva-theme [--check]');
+    Fail('п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-gen-vyshneva-theme [--check]');
   if ParamCount = 1 then
   begin
     if ParamStr(1) <> '--check' then
-      Fail('нев╕домий аргумент: ' + ParamStr(1));
+      Fail('п╫п╣п╡я√п╢п╬п╪п╦п╧ п╟я─пЁя┐п╪п╣п╫я┌: ' + ParamStr(1));
     CheckOnly := True;
   end;
 
   ReadCanonicalIcons(Icons);
   FontText := ReadRaw(FontSource);
   if FontText = '' then
-    Fail('канон╕чний файл шрифту порожн╕й');
-  ThemeText := 'title=Вишнева' + #10;
+    Fail('п╨п╟п╫п╬п╫я√я┤п╫п╦п╧ я└п╟п╧п╩ я┬я─п╦я└я┌я┐ п©п╬я─п╬п╤п╫я√п╧');
+  ThemeText := 'title=ц╥п╦я┬п╫п╣п╡п╟' + #10;
 
   FileCount := 0;
   EmitFile('theme.conf', ThemeText, CheckOnly, FileCount);
@@ -207,7 +207,7 @@ begin
   EmitFile('icon.txt', IconText, CheckOnly, FileCount);
 
   if CheckOnly then
-    WriteLn('OK: ', FileCount, ' ресурс╕в пакета Вишнева зб╕гаються з канон╕чними джерелами')
+    WriteLn('OK: ', FileCount, ' я─п╣я│я┐я─я│я√п╡ п©п╟п╨п╣я┌п╟ ц╥п╦я┬п╫п╣п╡п╟ п╥п╠я√пЁп╟я▌я┌я▄я│я▐ п╥ п╨п╟п╫п╬п╫я√я┤п╫п╦п╪п╦ п╢п╤п╣я─п╣п╩п╟п╪п╦')
   else
-    WriteLn('Створено ', FileCount, ' ресурс╕в пакета Вишнева');
+    WriteLn('п║я┌п╡п╬я─п╣п╫п╬ ', FileCount, ' я─п╣я│я┐я─я│я√п╡ п©п╟п╨п╣я┌п╟ ц╥п╦я┬п╫п╣п╡п╟');
 end.

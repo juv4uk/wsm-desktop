@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ wsm_komora_walk: обх╕д тому "Комори" через читач для тест╕в ╕ хостового ╕нструмента: перел╕к пакет╕в ╕ вм╕сту у текстовому вигляд╕, що зб╕га╓ться з еталоном збирача (KbListing). }
+{ wsm_komora_walk: п╬п╠я┘я√п╢ я┌п╬п╪я┐ "п п╬п╪п╬я─п╦" я┤п╣я─п╣п╥ я┤п╦я┌п╟я┤ п╢п╩я▐ я┌п╣я│я┌я√п╡ я√ я┘п╬я│я┌п╬п╡п╬пЁп╬ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟: п©п╣я─п╣п╩я√п╨ п©п╟п╨п╣я┌я√п╡ я√ п╡п╪я√я│я┌я┐ я┐ я┌п╣п╨я│я┌п╬п╡п╬п╪я┐ п╡п╦пЁп╩я▐п╢я√, я┴п╬ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪ п╥п╠п╦я─п╟я┤п╟ (KbListing). }
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit wsm_komora_walk;
 
@@ -146,7 +146,7 @@ begin
   end;
 end;
 
-{ Ус╕ пакети поточного ╕ндексу: "pkg <ключ>" ╕ вм╕ст. }
+{ пёя│я√ п©п╟п╨п╣я┌п╦ п©п╬я┌п╬я┤п╫п╬пЁп╬ я√п╫п╢п╣п╨я│я┐: "pkg <п╨п╩я▌я┤>" я√ п╡п╪я√я│я┌. }
 function WalkIndex(var V: TKmVolume): RawByteString;
 var
   Keys: TKeyArr;

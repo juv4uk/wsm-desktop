@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# K6: приймальня NVMe у QEMU. Завантажу╓ справжн╕й образ ядра (OVMF + TCG) з тимчасовими
-# дисками й перев╕ря╓ маркери сер╕алу та те, що файли диск╕в не зм╕нились.
+# K6: п©я─п╦п╧п╪п╟п╩я▄п╫я▐ NVMe я┐ QEMU. п≈п╟п╡п╟п╫я┌п╟п╤я┐я■ я│п©я─п╟п╡п╤п╫я√п╧ п╬п╠я─п╟п╥ я▐п╢я─п╟ (OVMF + TCG) п╥ я┌п╦п╪я┤п╟я│п╬п╡п╦п╪п╦
+# п╢п╦я│п╨п╟п╪п╦ п╧ п©п╣я─п╣п╡я√я─я▐я■ п╪п╟я─п╨п╣я─п╦ я│п╣я─я√п╟п╩я┐ я┌п╟ я┌п╣, я┴п╬ я└п╟п╧п╩п╦ п╢п╦я│п╨я√п╡ п╫п╣ п╥п╪я√п╫п╦п╩п╦я│я▄.
 #
-#   bash kernel/qemu-nvme.sh <wsm-k0-uefi.img> <каталог-артефакт╕в> <шлях-до-wsm_k6_disk>
+#   bash kernel/qemu-nvme.sh <wsm-k0-uefi.img> <п╨п╟я┌п╟п╩п╬пЁ-п╟я─я┌п╣я└п╟п╨я┌я√п╡> <я┬п╩я▐я┘-п╢п╬-wsm_k6_disk>
 #
-# Зм╕нн╕: OVMF_CODE, OVMF_VARS (типово Debian/Ubuntu `ovmf`), QEMU (типово qemu-system-x86_64).
+# п≈п╪я√п╫п╫я√: OVMF_CODE, OVMF_VARS (я┌п╦п©п╬п╡п╬ Debian/Ubuntu `ovmf`), QEMU (я┌п╦п©п╬п╡п╬ qemu-system-x86_64).
 #
-# Сценар╕╖ (кожен це окремий запуск ядра; образ ядра в╕дкрито лише на читання, snapshot):
-#   active     образ ядра на вбудованому AHCI q35, scratch-диск з╕ кадром WSMB на NVMe. Режим
-#              active (г╕перв╕зор видно): Identify, I/O-черги, читання сектора 0, кадр
-#              "WSM-K6 SCRATCH INITIAL" розп╕знано, файл диска побайтово той самий.
-#   inventory  те саме, але `-cpu qemu64,-hypervisor`: ядро вважа╓ машину ф╕зичною. Лише огляд
-#              рег╕стр╕в: жодного Identify, жодного читання. Це шлях, яким ядро п╕де на H170.
-#   foreign    диск без кадру WSMB: читання проходить, кадру нема╓, файл не зм╕нився.
-#   fourk      прост╕р ╕мен ╕з 4096-байтовим сектором: в╕дмова з кодом neSectorSize, а не
-#              мовчазне читання, файл не зм╕нився, ядро живе дал╕.
-#   absent     машина без NVMe: status=absent, ст╕л п╕днявся.
+# п║я├п╣п╫п╟я─я√я≈ (п╨п╬п╤п╣п╫ я├п╣ п╬п╨я─п╣п╪п╦п╧ п╥п╟п©я┐я│п╨ я▐п╢я─п╟; п╬п╠я─п╟п╥ я▐п╢я─п╟ п╡я√п╢п╨я─п╦я┌п╬ п╩п╦я┬п╣ п╫п╟ я┤п╦я┌п╟п╫п╫я▐, snapshot):
+#   active     п╬п╠я─п╟п╥ я▐п╢я─п╟ п╫п╟ п╡п╠я┐п╢п╬п╡п╟п╫п╬п╪я┐ AHCI q35, scratch-п╢п╦я│п╨ п╥я√ п╨п╟п╢я─п╬п╪ WSMB п╫п╟ NVMe. п═п╣п╤п╦п╪
+#              active (пЁя√п©п╣я─п╡я√п╥п╬я─ п╡п╦п╢п╫п╬): Identify, I/O-я┤п╣я─пЁп╦, я┤п╦я┌п╟п╫п╫я▐ я│п╣п╨я┌п╬я─п╟ 0, п╨п╟п╢я─
+#              "WSM-K6 SCRATCH INITIAL" я─п╬п╥п©я√п╥п╫п╟п╫п╬, я└п╟п╧п╩ п╢п╦я│п╨п╟ п©п╬п╠п╟п╧я┌п╬п╡п╬ я┌п╬п╧ я│п╟п╪п╦п╧.
+#   inventory  я┌п╣ я│п╟п╪п╣, п╟п╩п╣ `-cpu qemu64,-hypervisor`: я▐п╢я─п╬ п╡п╡п╟п╤п╟я■ п╪п╟я┬п╦п╫я┐ я└я√п╥п╦я┤п╫п╬я▌. п⌡п╦я┬п╣ п╬пЁп╩я▐п╢
+#              я─п╣пЁя√я│я┌я─я√п╡: п╤п╬п╢п╫п╬пЁп╬ Identify, п╤п╬п╢п╫п╬пЁп╬ я┤п╦я┌п╟п╫п╫я▐. п╕п╣ я┬п╩я▐я┘, я▐п╨п╦п╪ я▐п╢я─п╬ п©я√п╢п╣ п╫п╟ H170.
+#   foreign    п╢п╦я│п╨ п╠п╣п╥ п╨п╟п╢я─я┐ WSMB: я┤п╦я┌п╟п╫п╫я▐ п©я─п╬я┘п╬п╢п╦я┌я▄, п╨п╟п╢я─я┐ п╫п╣п╪п╟я■, я└п╟п╧п╩ п╫п╣ п╥п╪я√п╫п╦п╡я│я▐.
+#   fourk      п©я─п╬я│я┌я√я─ я√п╪п╣п╫ я√п╥ 4096-п╠п╟п╧я┌п╬п╡п╦п╪ я│п╣п╨я┌п╬я─п╬п╪: п╡я√п╢п╪п╬п╡п╟ п╥ п╨п╬п╢п╬п╪ neSectorSize, п╟ п╫п╣
+#              п╪п╬п╡я┤п╟п╥п╫п╣ я┤п╦я┌п╟п╫п╫я▐, я└п╟п╧п╩ п╫п╣ п╥п╪я√п╫п╦п╡я│я▐, я▐п╢я─п╬ п╤п╦п╡п╣ п╢п╟п╩я√.
+#   absent     п╪п╟я┬п╦п╫п╟ п╠п╣п╥ NVMe: status=absent, я│я┌я√п╩ п©я√п╢п╫я▐п╡я│я▐.
 #
-# Це доводить повед╕нку емульованого контролера QEMU, а не ф╕зичного Kingston.
+# п╕п╣ п╢п╬п╡п╬п╢п╦я┌я▄ п©п╬п╡п╣п╢я√п╫п╨я┐ п╣п╪я┐п╩я▄п╬п╡п╟п╫п╬пЁп╬ п╨п╬п╫я┌я─п╬п╩п╣я─п╟ QEMU, п╟ п╫п╣ я└я√п╥п╦я┤п╫п╬пЁп╬ Kingston.
 set -euo pipefail
 
 IMAGE="${1:?usage: qemu-nvme.sh IMAGE OUTDIR DISKTOOL}"
@@ -39,7 +39,7 @@ failures=0
 fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 pass() { echo "PASS $*"; }
 
-# run <сценар╕й> <файл-диска|-> <cpu> <додатков╕ параметри пристрою NVMe>
+# run <я│я├п╣п╫п╟я─я√п╧> <я└п╟п╧п╩-п╢п╦я│п╨п╟|-> <cpu> <п╢п╬п╢п╟я┌п╨п╬п╡я√ п©п╟я─п╟п╪п╣я┌я─п╦ п©я─п╦я│я┌я─п╬я▌ NVMe>
 run() {
   local name="$1" disk="$2" cpu="$3" nvme_opts="$4"
   local log="$OUT/$name.serial.txt" vars="$OUT/$name.vars.fd" pid
@@ -63,7 +63,7 @@ run() {
     sleep 1; waited=$((waited + 1))
     [[ $waited -lt $LIMIT ]] || break
   done
-  # Дати ядру дописати рядок ╕ п╕днятися до циклу под╕й.
+  # п■п╟я┌п╦ я▐п╢я─я┐ п╢п╬п©п╦я│п╟я┌п╦ я─я▐п╢п╬п╨ я√ п©я√п╢п╫я▐я┌п╦я│я▐ п╢п╬ я├п╦п╨п╩я┐ п©п╬п╢я√п╧.
   sleep 3
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
@@ -106,14 +106,14 @@ need active 'WSM-K6 NVME READ=PASS' 'sector 0 read through the I/O queue'
 need active 'WSM-K6 NVME FRAME=PASS len=22 text=WSM-K6 SCRATCH INITIAL' 'scratch disk carries the expected WSMB frame'
 need active 'WSM-K6 NVME CLOSE=PASS' 'queues deleted and controller disabled'
 need active 'WSM-K6 NVME status=done read=1' 'probe finished with one disk read'
-need_koi8u active 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: диск, читання$' 'the line the System window shows names the controller and what was proven'
+need_koi8u active 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: п╢п╦я│п╨, я┤п╦я┌п╟п╫п╫я▐$' 'the line the System window shows names the controller and what was proven'
 need active 'WSM-K6 AHCI status=done disks=1 read=1' 'the AHCI probe still works alongside NVMe'
 need active 'WSM-K1 INPUT=READY' 'kernel continued to the input loop after the probe'
 need_koi8u active 'WSM-K6 DISKS disk=[0-9] sectors=2048 name=NVMe 00:[0-9a-f]{2}\.0$' 'the NVMe disk is listed for the Disks window'
 need active 'WSM-K6 DISKWIN disk=[0-9] sector=0 row=4 text=0000: 57 53 4D 42 01 00 00 00 16 00 00 00 .*\|WSMB' 'the Disks window shows the WSMB frame header read from the NVMe disk'
 need active 'WSM-K6 DISKWIN disk=0 sector=1 row=4 text=0000: 45 46 49 20 50 41 52 54' 'the Disks window shows the GPT header (EFI PART) from sector 1 of the boot disk'
-need active 'WSM-K6 DISKWIN disk=[0-9] sector=2048 row=3 text=Сектор за межами диска$' 'a sector past the end is refused with a message, not read'
-never_koi8u active 'байт╕в нема' 'no disk read failed in the Disks window'
+need active 'WSM-K6 DISKWIN disk=[0-9] sector=2048 row=3 text=п║п╣п╨я┌п╬я─ п╥п╟ п╪п╣п╤п╟п╪п╦ п╢п╦я│п╨п╟$' 'a sector past the end is refused with a message, not read'
+never_koi8u active 'п╠п╟п╧я┌я√п╡ п╫п╣п╪п╟' 'no disk read failed in the Disks window'
 never active 'NVME DISKREAD' 'no NVMe reopen failure'
 never active 'WSM-EXCEPTION' 'no CPU exception'
 never active 'NVME (IDENTIFY|READ)=FAIL' 'no failed command'
@@ -121,24 +121,24 @@ cmp -s "$OUT/active.disk" "$OUT/active.disk.before" \
   && pass "active: scratch disk file is byte-identical (nothing was written)" \
   || fail "active: scratch disk file changed"
 
-# ---- inventory (ядро вважа╓ машину ф╕зичною) ----
+# ---- inventory (я▐п╢я─п╬ п╡п╡п╟п╤п╟я■ п╪п╟я┬п╦п╫я┐ я└я√п╥п╦я┤п╫п╬я▌) ----
 "$DISKTOOL" make "$OUT/inventory.disk"
 cp "$OUT/inventory.disk" "$OUT/inventory.disk.before"
 run inventory "$OUT/inventory.disk" qemu64,-hypervisor ""
 need inventory 'WSM-K6 NVME mode=inventory reason=physical' 'no hypervisor bit: inventory mode chosen'
 need inventory 'WSM-K6 NVME found pci=00:[0-9a-f]{2}\.0 .* css=1 page4k=1 .* controllers=1 readonly=1' 'controller seen by register reads only'
 need inventory 'WSM-K6 NVME status=done read=0' 'nothing was read'
-need_koi8u inventory 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: v1\.[0-9] \(огляд\)$' 'window line says inventory only and shows the version'
+need_koi8u inventory 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: v1\.[0-9] \(п╬пЁп╩я▐п╢\)$' 'window line says inventory only and shows the version'
 never inventory 'NVME (IDENTIFY|READ|FRAME|CLOSE)' 'no command was issued to the controller'
 need inventory 'WSM-K1 INPUT=READY' 'kernel continued after the inventory'
 need inventory 'WSM-K6 DISKS count=0' 'on a physical machine the Disks window has nothing to read'
-need inventory 'WSM-K6 DISKWIN disk=[-0-9]+ sector=0 row=0 text=Диск╕в для читання нема$' 'the window says why there are no disks'
+need inventory 'WSM-K6 DISKWIN disk=[-0-9]+ sector=0 row=0 text=п■п╦я│п╨я√п╡ п╢п╩я▐ я┤п╦я┌п╟п╫п╫я▐ п╫п╣п╪п╟$' 'the window says why there are no disks'
 never inventory 'DISKWIN disk=[0-9] ' 'no sector was read'
 never inventory 'WSM-EXCEPTION' 'no CPU exception'
 cmp -s "$OUT/inventory.disk" "$OUT/inventory.disk.before" \
   && pass "inventory: disk file is byte-identical" || fail "inventory: disk file changed"
 
-# ---- foreign (диск без кадру WSMB) ----
+# ---- foreign (п╢п╦я│п╨ п╠п╣п╥ п╨п╟п╢я─я┐ WSMB) ----
 "$DISKTOOL" make-raw "$OUT/foreign.disk"
 cp "$OUT/foreign.disk" "$OUT/foreign.disk.before"
 run foreign "$OUT/foreign.disk" qemu64 ""
@@ -148,13 +148,13 @@ need foreign 'WSM-K6 NVME status=done read=1' 'disk read, no frame needed'
 cmp -s "$OUT/foreign.disk" "$OUT/foreign.disk.before" \
   && pass "foreign: disk file is byte-identical" || fail "foreign: disk file changed"
 
-# ---- fourk (сектор 4096: в╕дмова, не мовчазне читання) ----
+# ---- fourk (я│п╣п╨я┌п╬я─ 4096: п╡я√п╢п╪п╬п╡п╟, п╫п╣ п╪п╬п╡я┤п╟п╥п╫п╣ я┤п╦я┌п╟п╫п╫я▐) ----
 "$DISKTOOL" make "$OUT/fourk.disk"
 cp "$OUT/fourk.disk" "$OUT/fourk.disk.before"
 run fourk "$OUT/fourk.disk" qemu64 ",logical_block_size=4096,physical_block_size=4096"
 need fourk 'WSM-K6 NVME IDENTIFY=FAIL err=18 status=0' 'a 4096-byte sector namespace is refused with neSectorSize'
 never fourk 'NVME (READ|FRAME)=' 'no read on a refused namespace'
-need_koi8u fourk 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: зб╕й$' 'window line reports the failure'
+need_koi8u fourk 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: п╥п╠я√п╧$' 'window line reports the failure'
 need fourk 'WSM-K1 INPUT=READY' 'kernel continued after a refused namespace'
 never fourk 'WSM-K6 DISKS disk=[0-9] sectors=[0-9]+ name=NVMe' 'a refused namespace is not offered to the window'
 cmp -s "$OUT/fourk.disk" "$OUT/fourk.disk.before" \
@@ -163,7 +163,7 @@ cmp -s "$OUT/fourk.disk" "$OUT/fourk.disk.before" \
 # ---- absent ----
 run absent - qemu64 ""
 need absent 'WSM-K6 NVME status=absent' 'no NVMe controller: reported absent'
-need_koi8u absent 'WSM-K6 WINDOW line=NVMe: контролера нема╓$' 'window line says there is no NVMe controller'
+need_koi8u absent 'WSM-K6 WINDOW line=NVMe: п╨п╬п╫я┌я─п╬п╩п╣я─п╟ п╫п╣п╪п╟я■$' 'window line says there is no NVMe controller'
 never absent 'WSM-K6 NVME (found|mode|IDENTIFY)' 'no controller activity without a controller'
 need absent 'WSM-K1 INPUT=READY' 'kernel continued without a controller'
 

@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест InstallerShellSelectedDiskIndex: який диск ╕нсталятор
-  вважа╓ обраним.
+{ п║п╟п╪п╬я┌п╣я│я┌ InstallerShellSelectedDiskIndex: я▐п╨п╦п╧ п╢п╦я│п╨ я√п╫я│я┌п╟п╩я▐я┌п╬я─
+  п╡п╡п╟п╤п╟я■ п╬п╠я─п╟п╫п╦п╪.
 
-  Це та функц╕я, п╕сля яко╖ склада╓ться план запису. Якщо вона
-  поверне ╕ндекс, якого нема╓ в списку диск╕в, наступний крок упаде
-  або - г╕рше - в╕зьме чужий диск. Тому перев╕ря╓мо саме меж╕.
+  п╕п╣ я┌п╟ я└я┐п╫п╨я├я√я▐, п©я√я│п╩я▐ я▐п╨п╬я≈ я│п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п©п╩п╟п╫ п╥п╟п©п╦я│я┐. п╞п╨я┴п╬ п╡п╬п╫п╟
+  п©п╬п╡п╣я─п╫п╣ я√п╫п╢п╣п╨я│, я▐п╨п╬пЁп╬ п╫п╣п╪п╟я■ п╡ я│п©п╦я│п╨я┐ п╢п╦я│п╨я√п╡, п╫п╟я│я┌я┐п©п╫п╦п╧ п╨я─п╬п╨ я┐п©п╟п╢п╣
+  п╟п╠п╬ - пЁя√я─я┬п╣ - п╡я√п╥я▄п╪п╣ я┤я┐п╤п╦п╧ п╢п╦я│п╨. п╒п╬п╪я┐ п©п╣я─п╣п╡я√я─я▐я■п╪п╬ я│п╟п╪п╣ п╪п╣п╤я√.
 
-  Запуск: vy_install_shell_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_install_shell_selftest --selftest }
 
 program vy_install_shell_selftest;
 
@@ -33,7 +33,7 @@ begin
   end;
 end;
 
-{ Сес╕я з двома дисками й списком на два рядки. }
+{ п║п╣я│я√я▐ п╥ п╢п╡п╬п╪п╟ п╢п╦я│п╨п╟п╪п╦ п╧ я│п©п╦я│п╨п╬п╪ п╫п╟ п╢п╡п╟ я─я▐п╢п╨п╦. }
 procedure BuildSession(out S: TInstallerShellSession);
 var
   L: LongInt;
@@ -41,8 +41,8 @@ begin
   FillChar(S, SizeOf(S), 0);
   DlgInit(S.Dialog);
   S.DiskPage := DlgList(S.Dialog, 0, 0, 20, 30);
-  DlgListAdd(S.Dialog, S.DiskPage, 'перший');
-  DlgListAdd(S.Dialog, S.DiskPage, 'другий');
+  DlgListAdd(S.Dialog, S.DiskPage, 'п©п╣я─я┬п╦п╧');
+  DlgListAdd(S.Dialog, S.DiskPage, 'п╢я─я┐пЁп╦п╧');
   SetLength(S.Hw.Disks, 2);
   S.Attached := True;
   S.State.Current := isTarget;
@@ -55,16 +55,16 @@ begin
   BuildSession(S);
 
   S.Dialog.Ctl[S.DiskPage].Sel := 0;
-  Check('виб╕р першого рядка', InstallerShellSelectedDiskIndex(S) = 0,
+  Check('п╡п╦п╠я√я─ п©п╣я─я┬п╬пЁп╬ я─я▐п╢п╨п╟', InstallerShellSelectedDiskIndex(S) = 0,
     IntToStr(InstallerShellSelectedDiskIndex(S)));
 
   S.Dialog.Ctl[S.DiskPage].Sel := 1;
-  Check('виб╕р другого рядка', InstallerShellSelectedDiskIndex(S) = 1,
+  Check('п╡п╦п╠я√я─ п╢я─я┐пЁп╬пЁп╬ я─я▐п╢п╨п╟', InstallerShellSelectedDiskIndex(S) = 1,
     IntToStr(InstallerShellSelectedDiskIndex(S)));
 
-  { Виб╕р за межами списку диск╕в не ма╓ ставати ╕ндексом диска. }
+  { ц╥п╦п╠я√я─ п╥п╟ п╪п╣п╤п╟п╪п╦ я│п©п╦я│п╨я┐ п╢п╦я│п╨я√п╡ п╫п╣ п╪п╟я■ я│я┌п╟п╡п╟я┌п╦ я√п╫п╢п╣п╨я│п╬п╪ п╢п╦я│п╨п╟. }
   S.Dialog.Ctl[S.DiskPage].Sel := 5;
-  Check('виб╕р за межами диск╕в в╕дхилено',
+  Check('п╡п╦п╠я√я─ п╥п╟ п╪п╣п╤п╟п╪п╦ п╢п╦я│п╨я√п╡ п╡я√п╢я┘п╦п╩п╣п╫п╬',
     InstallerShellSelectedDiskIndex(S) = -1,
     IntToStr(InstallerShellSelectedDiskIndex(S)));
 end;
@@ -75,21 +75,21 @@ var
 begin
   BuildSession(S);
   S.Attached := False;
-  Check('непри╓днана сес╕я не ма╓ диска',
+  Check('п╫п╣п©я─п╦я■п╢п╫п╟п╫п╟ я│п╣я│я√я▐ п╫п╣ п╪п╟я■ п╢п╦я│п╨п╟',
     InstallerShellSelectedDiskIndex(S) = -1,
     IntToStr(InstallerShellSelectedDiskIndex(S)));
 
   BuildSession(S);
   S.State.Current := isPartition;
-  Check('не та стор╕нка не ма╓ диска',
+  Check('п╫п╣ я┌п╟ я│я┌п╬я─я√п╫п╨п╟ п╫п╣ п╪п╟я■ п╢п╦я│п╨п╟',
     InstallerShellSelectedDiskIndex(S) = -1,
     IntToStr(InstallerShellSelectedDiskIndex(S)));
 
-  { Порожн╕й список диск╕в: ╕ндекс 0 не ма╓ пройти. }
+  { п÷п╬я─п╬п╤п╫я√п╧ я│п©п╦я│п╬п╨ п╢п╦я│п╨я√п╡: я√п╫п╢п╣п╨я│ 0 п╫п╣ п╪п╟я■ п©я─п╬п╧я┌п╦. }
   BuildSession(S);
   SetLength(S.Hw.Disks, 0);
   S.Dialog.Ctl[S.DiskPage].Sel := 0;
-  Check('без диск╕в ╕ндексу нема╓',
+  Check('п╠п╣п╥ п╢п╦я│п╨я√п╡ я√п╫п╢п╣п╨я│я┐ п╫п╣п╪п╟я■',
     InstallerShellSelectedDiskIndex(S) = -1,
     IntToStr(InstallerShellSelectedDiskIndex(S)));
 end;
@@ -124,27 +124,27 @@ begin
   InstallerAppSetHardwareProvider(nil);
   InstallerAppOpen(Wm, Damage);
 
-  Check('AppAdopt ре╓стру╓ ╤нсталятор як системну програму',
-    AppDeclared(AppInstaller) and (AppTitle(AppInstaller) = 'WSM - ╤нсталятор'));
-  Check('глобальний заголовок меню походить з╕ сп╕льно╖ модел╕',
-    Wm.Apps[AppInstaller].MenuName[1] = '╤нсталятор');
-  Check('п''ять д╕й оголошено через AppCommand',
+  Check('AppAdopt я─п╣я■я│я┌я─я┐я■ п├п╫я│я┌п╟п╩я▐я┌п╬я─ я▐п╨ я│п╦я│я┌п╣п╪п╫я┐ п©я─п╬пЁя─п╟п╪я┐',
+    AppDeclared(AppInstaller) and (AppTitle(AppInstaller) = 'WSM - п├п╫я│я┌п╟п╩я▐я┌п╬я─'));
+  Check('пЁп╩п╬п╠п╟п╩я▄п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╪п╣п╫я▌ п©п╬я┘п╬п╢п╦я┌я▄ п╥я√ я│п©я√п╩я▄п╫п╬я≈ п╪п╬п╢п╣п╩я√',
+    Wm.Apps[AppInstaller].MenuName[1] = 'п├п╫я│я┌п╟п╩я▐я┌п╬я─');
+  Check('п©''я▐я┌я▄ п╢я√п╧ п╬пЁп╬п╩п╬я┬п╣п╫п╬ я┤п╣я─п╣п╥ AppCommand',
     Wm.Apps[AppInstaller].MenuCount[1] = InstallerCommandCount);
-  Check('Назад ╕ Дал╕ видим╕, але вимкнен╕ без апаратного зв╕ту',
-    (InstallerMenuCommand(Wm, 'Назад') = MiDisabled) and
-    (InstallerMenuCommand(Wm, 'Дал╕') = MiDisabled));
-  Check('вимкнена д╕я показу╓ пояснення з╕ стану модел╕',
-    InstallerMenuHint(Wm, 'Назад') <> '');
-  Check('Скасувати ма╓ app-scoped command code',
-    InstallerMenuCommand(Wm, 'Скасувати') = InstCmdCancel);
+  Check('п²п╟п╥п╟п╢ я√ п■п╟п╩я√ п╡п╦п╢п╦п╪я√, п╟п╩п╣ п╡п╦п╪п╨п╫п╣п╫я√ п╠п╣п╥ п╟п©п╟я─п╟я┌п╫п╬пЁп╬ п╥п╡я√я┌я┐',
+    (InstallerMenuCommand(Wm, 'п²п╟п╥п╟п╢') = MiDisabled) and
+    (InstallerMenuCommand(Wm, 'п■п╟п╩я√') = MiDisabled));
+  Check('п╡п╦п╪п╨п╫п╣п╫п╟ п╢я√я▐ п©п╬п╨п╟п╥я┐я■ п©п╬я▐я│п╫п╣п╫п╫я▐ п╥я√ я│я┌п╟п╫я┐ п╪п╬п╢п╣п╩я√',
+    InstallerMenuHint(Wm, 'п²п╟п╥п╟п╢') <> '');
+  Check('п║п╨п╟я│я┐п╡п╟я┌п╦ п╪п╟я■ app-scoped command code',
+    InstallerMenuCommand(Wm, 'п║п╨п╟я│я┐п╡п╟я┌п╦') = InstCmdCancel);
 
-  Check('меню може поставити системну команду в чергу',
+  Check('п╪п╣п╫я▌ п╪п╬п╤п╣ п©п╬я│я┌п╟п╡п╦я┌п╦ я│п╦я│я┌п╣п╪п╫я┐ п╨п╬п╪п╟п╫п╢я┐ п╡ я┤п╣я─пЁя┐',
     WmPostAppCmd(Wm, AppInstaller, InstCmdCancel));
   InstallerAppTake(Wm, Damage);
-  Check('╤нсталятор спожива╓ лише свою команду з черги',
+  Check('п├п╫я│я┌п╟п╩я▐я┌п╬я─ я│п©п╬п╤п╦п╡п╟я■ п╩п╦я┬п╣ я│п╡п╬я▌ п╨п╬п╪п╟п╫п╢я┐ п╥ я┤п╣я─пЁп╦',
     Wm.AppCmdN = 0);
-  Check('зм╕на стану в╕дбилась у сп╕льному меню',
-    InstallerMenuCommand(Wm, 'Скасувати') = MiDisabled);
+  Check('п╥п╪я√п╫п╟ я│я┌п╟п╫я┐ п╡я√п╢п╠п╦п╩п╟я│я▄ я┐ я│п©я√п╩я▄п╫п╬п╪я┐ п╪п╣п╫я▌',
+    InstallerMenuCommand(Wm, 'п║п╨п╟я│я┐п╡п╟я┌п╦') = MiDisabled);
 
   WmCloseApp(Wm, AppInstaller, Damage);
   InstallerAppTake(Wm, Damage);
@@ -155,7 +155,7 @@ var
   I: Integer;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   WantSelftest := False;
@@ -168,17 +168,17 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_install_shell: самотест вибору диска');
+  WriteLn('vy_install_shell: я│п╟п╪п╬я┌п╣я│я┌ п╡п╦п╠п╬я─я┐ п╢п╦я│п╨п╟');
   TestSelected;
   TestGuards;
   TestAppFramework;
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('╢ невдач╕');
+    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
     Halt(1);
   end;
-  WriteLn('ус╕ перев╕рки пройдено');
+  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(0);
 end.

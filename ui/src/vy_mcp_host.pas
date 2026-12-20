@@ -1,20 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  М╕н╕мальний MCP JSON-RPC 2.0-сервер для Вишн╕ (#1252, #1256).
+  п°я√п╫я√п╪п╟п╩я▄п╫п╦п╧ MCP JSON-RPC 2.0-я│п╣я─п╡п╣я─ п╢п╩я▐ п▓п╦я┬п╫я√ (#1252, #1256).
 
-  Це ХОСТОВА одиниця: вона тягне fpjson, jsonparser, Classes ╕ BaseUnix,
-  тобто н╕чого з того, що ╓ в ядр╕ на -Tembedded. Тому ╕м'я файла ма╓
-  суф╕кс _host, а tools/pascal/wsm_kernel_path_check.pas трима╓
-  vy_mcp_host у списку HostOnlyUnits. Якщо колись знадобиться ╕нше ╕м'я -
-  спершу переконайтеся, що перев╕рка шляху ядра бачить цей модуль.
+  п╕п╣ п╔п·п║п╒п·п▓п░ п╬п╢п╦п╫п╦я├я▐: п╡п╬п╫п╟ я┌я▐пЁп╫п╣ fpjson, jsonparser, Classes я√ BaseUnix,
+  я┌п╬п╠я┌п╬ п╫я√я┤п╬пЁп╬ п╥ я┌п╬пЁп╬, я┴п╬ я■ п╡ я▐п╢я─я√ п╫п╟ -Tembedded. п╒п╬п╪я┐ я√п╪'я▐ я└п╟п╧п╩п╟ п╪п╟я■
+  я│я┐я└я√п╨я│ _host, п╟ tools/pascal/wsm_kernel_path_check.pas я┌я─п╦п╪п╟я■
+  vy_mcp_host я┐ я│п©п╦я│п╨я┐ HostOnlyUnits. п╞п╨я┴п╬ п╨п╬п╩п╦я│я▄ п╥п╫п╟п╢п╬п╠п╦я┌я▄я│я▐ я√п╫я┬п╣ я√п╪'я▐ -
+  я│п©п╣я─я┬я┐ п©п╣я─п╣п╨п╬п╫п╟п╧я┌п╣я│я▐, я┴п╬ п©п╣я─п╣п╡я√я─п╨п╟ я┬п╩я▐я┘я┐ я▐п╢я─п╟ п╠п╟я┤п╦я┌я▄ я├п╣п╧ п╪п╬п╢я┐п╩я▄.
 
-  П╕дтриму╓ сучасний stateless MCP 2026-07-28 (server/discover та _meta
-  на кожному запит╕) ╕ legacy initialize 2025-11-25 для старих кл╕╓нт╕в.
-  Транспортний шар окремо обмежу╓ рядки й переда╓ сюди р╕вно одне пов╕домлення.
+  п÷я√п╢я┌я─п╦п╪я┐я■ я│я┐я┤п╟я│п╫п╦п╧ stateless MCP 2026-07-28 (server/discover я┌п╟ _meta
+  п╫п╟ п╨п╬п╤п╫п╬п╪я┐ п╥п╟п©п╦я┌я√) я√ legacy initialize 2025-11-25 п╢п╩я▐ я│я┌п╟я─п╦я┘ п╨п╩я√я■п╫я┌я√п╡.
+  п╒я─п╟п╫я│п©п╬я─я┌п╫п╦п╧ я┬п╟я─ п╬п╨я─п╣п╪п╬ п╬п╠п╪п╣п╤я┐я■ я─я▐п╢п╨п╦ п╧ п©п╣я─п╣п╢п╟я■ я│я▌п╢п╦ я─я√п╡п╫п╬ п╬п╢п╫п╣ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐.
 
-  Перший ╕нструмент v0: services.status. Поки нативного ре╓стру служб нема╓,
-  виклик поверта╓ явний код unavailable ╕ не зверта╓ться до стороннього менеджера.
-  Нема╓ TCP/HTTP, shell чи запуску зовн╕шн╕х команд.
+  п÷п╣я─я┬п╦п╧ я√п╫я│я┌я─я┐п╪п╣п╫я┌ v0: services.status. п÷п╬п╨п╦ п╫п╟я┌п╦п╡п╫п╬пЁп╬ я─п╣я■я│я┌я─я┐ я│п╩я┐п╤п╠ п╫п╣п╪п╟я■,
+  п╡п╦п╨п╩п╦п╨ п©п╬п╡п╣я─я┌п╟я■ я▐п╡п╫п╦п╧ п╨п╬п╢ unavailable я√ п╫п╣ п╥п╡п╣я─я┌п╟я■я┌я▄я│я▐ п╢п╬ я│я┌п╬я─п╬п╫п╫я▄п╬пЁп╬ п╪п╣п╫п╣п╢п╤п╣я─п╟.
+  п²п╣п╪п╟я■ TCP/HTTP, shell я┤п╦ п╥п╟п©я┐я│п╨я┐ п╥п╬п╡п╫я√я┬п╫я√я┘ п╨п╬п╪п╟п╫п╢.
 }
 unit vy_mcp_host;
 
@@ -39,10 +39,10 @@ type
 
 procedure McpSessionInit(var Session: TMcpSession);
 
-{ Завантажу╓ проф╕ль: лише ENOENT означа╓ проф╕ль власника; ус╕ помилки fail-closed. }
+{ п≈п╟п╡п╟п╫я┌п╟п╤я┐я■ п©я─п╬я└я√п╩я▄: п╩п╦я┬п╣ ENOENT п╬п╥п╫п╟я┤п╟я■ п©я─п╬я└я√п╩я▄ п╡п╩п╟я│п╫п╦п╨п╟; я┐я│я√ п©п╬п╪п╦п╩п╨п╦ fail-closed. }
 function McpLoadAccessProfile(const Path: string; out Profile: TAccessProfile; out Err: string): Boolean;
 
-{ Обробля╓ одне JSON-RPC пов╕домлення. Порожн╕й рядок означа╓ notification. }
+{ п·п╠я─п╬п╠п╩я▐я■ п╬п╢п╫п╣ JSON-RPC п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐. п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╬п╥п╫п╟я┤п╟я■ notification. }
 function McpHandle(const Message: string; var Session: TMcpSession): string;
 
 implementation
@@ -256,7 +256,7 @@ begin
     Result.Add('_meta', Meta);
     Meta := nil;
     Result.Add('instructions',
-      'Контракт MCP для host-перев╕рок; services.status поверта╓ unavailable до появи нативного ре╓стру служб.');
+      'п п╬п╫я┌я─п╟п╨я┌ MCP п╢п╩я▐ host-п©п╣я─п╣п╡я√я─п╬п╨; services.status п©п╬п╡п╣я─я┌п╟я■ unavailable п╢п╬ п©п╬я▐п╡п╦ п╫п╟я┌п╦п╡п╫п╬пЁп╬ я─п╣я■я│я┌я─я┐ я│п╩я┐п╤п╠.');
   except
     Result.Free;
     Result := nil;
@@ -305,7 +305,7 @@ begin
   Properties := nil;
   Schema.Add('additionalProperties', False);
   Tool.Add('name', 'services.status');
-  Tool.Add('description', 'Поверта╓ стан служб лише через нативний ре╓стр; доки його не реал╕зовано, поверта╓ unavailable.');
+  Tool.Add('description', 'п÷п╬п╡п╣я─я┌п╟я■ я│я┌п╟п╫ я│п╩я┐п╤п╠ п╩п╦я┬п╣ я┤п╣я─п╣п╥ п╫п╟я┌п╦п╡п╫п╦п╧ я─п╣я■я│я┌я─; п╢п╬п╨п╦ п╧п╬пЁп╬ п╫п╣ я─п╣п╟п╩я√п╥п╬п╡п╟п╫п╬, п©п╬п╡п╣я─я┌п╟я■ unavailable.');
   Tool.Add('inputSchema', Schema);
   Schema := nil;
   Result := Tool;
@@ -334,17 +334,17 @@ begin
   Result := False;
 
   if Path = '' then
-    Exit(Reject('порожн╕й шлях проф╕лю доступу'));
+    Exit(Reject('п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘ п©я─п╬я└я√п╩я▌ п╢п╬я│я┌я┐п©я┐'));
 
-  { В╕дсутн╕й конф╕г - штатний проф╕ль власника. Ус╕ ╕нш╕ помилки open
-    мають бути fail-closed: не можна трактувати EACCES/ELOOP як в╕дсутн╕сть. }
+  { п▓я√п╢я│я┐я┌п╫я√п╧ п╨п╬п╫я└я√пЁ - я┬я┌п╟я┌п╫п╦п╧ п©я─п╬я└я√п╩я▄ п╡п╩п╟я│п╫п╦п╨п╟. пёя│я√ я√п╫я┬я√ п©п╬п╪п╦п╩п╨п╦ open
+    п╪п╟я▌я┌я▄ п╠я┐я┌п╦ fail-closed: п╫п╣ п╪п╬п╤п╫п╟ я┌я─п╟п╨я┌я┐п╡п╟я┌п╦ EACCES/ELOOP я▐п╨ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄. }
   FD := fpOpen(PChar(Path), O_RDONLY or O_NOFOLLOW or O_NONBLOCK);
   if FD < 0 then
   begin
     ErrorCode := fpGetErrno;
     if ErrorCode = ESysENOENT then
       Exit(True);
-    Exit(Reject('не вдалося безпечно в╕дкрити проф╕ль доступу (errno ' +
+    Exit(Reject('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╠п╣п╥п©п╣я┤п╫п╬ п╡я√п╢п╨я─п╦я┌п╦ п©я─п╬я└я√п╩я▄ п╢п╬я│я┌я┐п©я┐ (errno ' +
       IntToStr(ErrorCode) + ')'));
   end;
 
@@ -352,13 +352,13 @@ begin
     if fpFStat(FD, St) <> 0 then
     begin
       ErrorCode := fpGetErrno;
-      Exit(Reject('не вдалося перев╕рити файл проф╕лю доступу (errno ' +
+      Exit(Reject('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╡я√я─п╦я┌п╦ я└п╟п╧п╩ п©я─п╬я└я√п╩я▌ п╢п╬я│я┌я┐п©я┐ (errno ' +
         IntToStr(ErrorCode) + ')'));
     end;
     if not fpS_ISREG(St.st_mode) then
-      Exit(Reject('проф╕ль доступу ма╓ бути звичайним файлом'));
+      Exit(Reject('п©я─п╬я└я√п╩я▄ п╢п╬я│я┌я┐п©я┐ п╪п╟я■ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪'));
     if (St.st_size < 0) or (St.st_size > 65536) then
-      Exit(Reject('файл налаштувань перевищу╓ межу 65536 байт╕в'));
+      Exit(Reject('я└п╟п╧п╩ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄ п©п╣я─п╣п╡п╦я┴я┐я■ п╪п╣п╤я┐ 65536 п╠п╟п╧я┌я√п╡'));
 
     SetLength(Text, St.st_size);
     Offset := 0;
@@ -370,15 +370,15 @@ begin
         ErrorCode := fpGetErrno;
         if ErrorCode = ESysEINTR then
           Continue;
-        Exit(Reject('помилка читання проф╕лю доступу (errno ' +
+        Exit(Reject('п©п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ п©я─п╬я└я√п╩я▌ п╢п╬я│я┌я┐п©я┐ (errno ' +
           IntToStr(ErrorCode) + ')'));
       end;
       if ReadCount = 0 then
-        Exit(Reject('файл проф╕лю зм╕нився п╕д час читання'));
+        Exit(Reject('я└п╟п╧п╩ п©я─п╬я└я√п╩я▌ п╥п╪я√п╫п╦п╡я│я▐ п©я√п╢ я┤п╟я│ я┤п╦я┌п╟п╫п╫я▐'));
       Inc(Offset, ReadCount);
     end;
 
-    { Не дозволя╓мо файлу вирости п╕сля fstat ╕ об╕йти межу пам'ят╕. }
+    { п²п╣ п╢п╬п╥п╡п╬п╩я▐я■п╪п╬ я└п╟п╧п╩я┐ п╡п╦я─п╬я│я┌п╦ п©я√я│п╩я▐ fstat я√ п╬п╠я√п╧я┌п╦ п╪п╣п╤я┐ п©п╟п╪'я▐я┌я√. }
     repeat
       ReadCount := fpRead(FD, Extra, 1);
       if (ReadCount < 0) and (fpGetErrno = ESysEINTR) then
@@ -388,11 +388,11 @@ begin
     if ReadCount < 0 then
     begin
       ErrorCode := fpGetErrno;
-      Exit(Reject('не вдалося завершити читання проф╕лю (errno ' +
+      Exit(Reject('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п╡п╣я─я┬п╦я┌п╦ я┤п╦я┌п╟п╫п╫я▐ п©я─п╬я└я√п╩я▌ (errno ' +
         IntToStr(ErrorCode) + ')'));
     end;
     if ReadCount > 0 then
-      Exit(Reject('файл налаштувань вир╕с понад межу 65536 байт╕в'));
+      Exit(Reject('я└п╟п╧п╩ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄ п╡п╦я─я√я│ п©п╬п╫п╟п╢ п╪п╣п╤я┐ 65536 п╠п╟п╧я┌я√п╡'));
   finally
     fpClose(FD);
   end;
@@ -610,7 +610,7 @@ begin
       Params := TJSONObject(ParamsData);
     end;
 
-    { Ус╕ notification (без id) залишаються без в╕дпов╕д╕, як вимага╓ JSON-RPC. }
+    { пёя│я√ notification (п╠п╣п╥ id) п╥п╟п╩п╦я┬п╟я▌я┌я▄я│я▐ п╠п╣п╥ п╡я√п╢п©п╬п╡я√п╢я√, я▐п╨ п╡п╦п╪п╟пЁп╟я■ JSON-RPC. }
     if not HasId then
     begin
       if MethodName = 'notifications/initialized' then
@@ -706,26 +706,26 @@ begin
 
       if not ToolRequirement(ToolName, ToolRight, ToolWrite) or ToolWrite then
         Exit(ResultReply(Id, ToolErrorResult('not_registered',
-          '╤нструмент не заре╓стрований у модел╕ прав.'), Version = McpProtocolCurrent));
+          'п├п╫я│я┌я─я┐п╪п╣п╫я┌ п╫п╣ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╦п╧ я┐ п╪п╬п╢п╣п╩я√ п©я─п╟п╡.'), Version = McpProtocolCurrent));
       if not LoadAgentAccess(AgentAccess, AccessError) then
         Exit(ResultReply(Id, ToolErrorResult('access_profile_unavailable',
-          'Проф╕ль доступу не прочитано; ╕нструмент закрито: ' + AccessError),
+          'п÷я─п╬я└я√п╩я▄ п╢п╬я│я┌я┐п©я┐ п╫п╣ п©я─п╬я┤п╦я┌п╟п╫п╬; я√п╫я│я┌я─я┐п╪п╣п╫я┌ п╥п╟п╨я─п╦я┌п╬: ' + AccessError),
           Version = McpProtocolCurrent));
       Decision := AccessDecide(AgentAccess, ToolRight, False);
       case Decision of
         adDeny:
           Exit(ResultReply(Id, ToolErrorResult('access_denied',
-            'Доступ до services.status заборонено проф╕лем власника.'),
+            'п■п╬я│я┌я┐п© п╢п╬ services.status п╥п╟п╠п╬я─п╬п╫п╣п╫п╬ п©я─п╬я└я√п╩п╣п╪ п╡п╩п╟я│п╫п╦п╨п╟.'),
             Version = McpProtocolCurrent));
         adAsk:
           Exit(ResultReply(Id, ToolErrorResult('confirmation_required',
-            'services.status потребу╓ п╕дтвердження людини; канал п╕дтвердження ще не п╕дключений.'),
+            'services.status п©п╬я┌я─п╣п╠я┐я■ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╩я▌п╢п╦п╫п╦; п╨п╟п╫п╟п╩ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ я┴п╣ п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╦п╧.'),
             Version = McpProtocolCurrent));
       end;
-      { До появи нативного ре╓стру служб не зверта╓мося до Shepherd,
-        systemd чи зовн╕шнього менеджера служб. }
+      { п■п╬ п©п╬я▐п╡п╦ п╫п╟я┌п╦п╡п╫п╬пЁп╬ я─п╣я■я│я┌я─я┐ я│п╩я┐п╤п╠ п╫п╣ п╥п╡п╣я─я┌п╟я■п╪п╬я│я▐ п╢п╬ Shepherd,
+        systemd я┤п╦ п╥п╬п╡п╫я√я┬п╫я▄п╬пЁп╬ п╪п╣п╫п╣п╢п╤п╣я─п╟ я│п╩я┐п╤п╠. }
       Exit(ResultReply(Id, ToolErrorResult('unavailable',
-        'Стан служб недоступний: нативний ре╓стр служб ще не реал╕зовано.'),
+        'п║я┌п╟п╫ я│п╩я┐п╤п╠ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧: п╫п╟я┌п╦п╡п╫п╦п╧ я─п╣я■я│я┌я─ я│п╩я┐п╤п╠ я┴п╣ п╫п╣ я─п╣п╟п╩я√п╥п╬п╡п╟п╫п╬.'),
         Version = McpProtocolCurrent));
     end;
 

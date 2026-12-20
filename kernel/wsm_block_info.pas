@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: що ядро довело про блочний пристр╕й, у вигляд╕, який бачить ~Вишня~.
+  K6: я┴п╬ я▐п╢я─п╬ п╢п╬п╡п╣п╩п╬ п©я─п╬ п╠п╩п╬я┤п╫п╦п╧ п©я─п╦я│я┌я─я√п╧, я┐ п╡п╦пЁп╩я▐п╢я√, я▐п╨п╦п╧ п╠п╟я┤п╦я┌я▄ ~ц╥п╦я┬п╫я▐~.
 
-  Чиста лог╕ка без зал╕за: запис про результат проби й текст для в╕кна ~Система~.
-  Пробу пише wsm.kernel_virtio, текст чита╓ vy_wm через хук шару ОС (OsSetStorageHook).
-  Модуль у режим╕ довгих рядк╕в (H+), бо хук в╕дда╓ звичайний string, а ядров╕ модул╕ за
-  замовчуванням працюють ╕з коротким.
+  п╖п╦я│я┌п╟ п╩п╬пЁя√п╨п╟ п╠п╣п╥ п╥п╟п╩я√п╥п╟: п╥п╟п©п╦я│ п©я─п╬ я─п╣п╥я┐п╩я▄я┌п╟я┌ п©я─п╬п╠п╦ п╧ я┌п╣п╨я│я┌ п╢п╩я▐ п╡я√п╨п╫п╟ ~п║п╦я│я┌п╣п╪п╟~.
+  п÷я─п╬п╠я┐ п©п╦я┬п╣ wsm.kernel_virtio, я┌п╣п╨я│я┌ я┤п╦я┌п╟я■ vy_wm я┤п╣я─п╣п╥ я┘я┐п╨ я┬п╟я─я┐ п·п║ (OsSetStorageHook).
+  п°п╬п╢я┐п╩я▄ я┐ я─п╣п╤п╦п╪я√ п╢п╬п╡пЁп╦я┘ я─я▐п╢п╨я√п╡ (H+), п╠п╬ я┘я┐п╨ п╡я√п╢п╢п╟я■ п╥п╡п╦я┤п╟п╧п╫п╦п╧ string, п╟ я▐п╢я─п╬п╡я√ п╪п╬п╢я┐п╩я√ п╥п╟
+  п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ п©я─п╟я├я▌я▌я┌я▄ я√п╥ п╨п╬я─п╬я┌п╨п╦п╪.
 
-  Текст не об╕ця╓ б╕льше, н╕ж доведено: ~читання~ лише якщо сектор 0 справд╕ прочитано,
-  ~запис~ лише якщо запис ╕ читання назад пройшли на scratch-диску.
+  п╒п╣п╨я│я┌ п╫п╣ п╬п╠я√я├я▐я■ п╠я√п╩я▄я┬п╣, п╫я√п╤ п╢п╬п╡п╣п╢п╣п╫п╬: ~я┤п╦я┌п╟п╫п╫я▐~ п╩п╦я┬п╣ я▐п╨я┴п╬ я│п╣п╨я┌п╬я─ 0 я│п©я─п╟п╡п╢я√ п©я─п╬я┤п╦я┌п╟п╫п╬,
+  ~п╥п╟п©п╦я│~ п╩п╦я┬п╣ я▐п╨я┴п╬ п╥п╟п©п╦я│ я√ я┤п╦я┌п╟п╫п╫я▐ п╫п╟п╥п╟п╢ п©я─п╬п╧я┬п╩п╦ п╫п╟ scratch-п╢п╦я│п╨я┐.
 }
 unit wsm_block_info;
 
@@ -22,39 +22,39 @@ type
   TWsmKernelBlockInfo = record
     State: TWsmBlockProbeState;
     Bus, Dev, Func: Byte;
-    ReadOk: Boolean;           { сектор 0 прочитано }
-    FrameOk: Boolean;          { ╕ це кадр WSMB з правильною сумою }
+    ReadOk: Boolean;           { я│п╣п╨я┌п╬я─ 0 п©я─п╬я┤п╦я┌п╟п╫п╬ }
+    FrameOk: Boolean;          { я√ я├п╣ п╨п╟п╢я─ WSMB п╥ п©я─п╟п╡п╦п╩я▄п╫п╬я▌ я│я┐п╪п╬я▌ }
     PayloadLength: LongWord;
-    WriteTested: Boolean;      { scratch-диск: запис ╕ читання назад пройшли }
+    WriteTested: Boolean;      { scratch-п╢п╦я│п╨: п╥п╟п©п╦я│ я√ я┤п╦я┌п╟п╫п╫я▐ п╫п╟п╥п╟п╢ п©я─п╬п╧я┬п╩п╦ }
   end;
 
 const
-  { Найдовший рядок, який в╕кно ~Система~ покаже без обр╕зання. }
+  { п²п╟п╧п╢п╬п╡я┬п╦п╧ я─я▐п╢п╬п╨, я▐п╨п╦п╧ п╡я√п╨п╫п╬ ~п║п╦я│я┌п╣п╪п╟~ п©п╬п╨п╟п╤п╣ п╠п╣п╥ п╬п╠я─я√п╥п╟п╫п╫я▐. }
   WsmBlockLineMax = 44;
 
 var
-  { ╢диний зн╕мок. Пише проба ядра, читають в╕кна. До проби це нул╕: bpsNotProbed. }
+  { п└п╢п╦п╫п╦п╧ п╥п╫я√п╪п╬п╨. п÷п╦я┬п╣ п©я─п╬п╠п╟ я▐п╢я─п╟, я┤п╦я┌п╟я▌я┌я▄ п╡я√п╨п╫п╟. п■п╬ п©я─п╬п╠п╦ я├п╣ п╫я┐п╩я√: bpsNotProbed. }
   WsmBlockInfo: TWsmKernelBlockInfo;
 
-{ Скида╓ зн╕мок у ~не пробували~. }
+{ п║п╨п╦п╢п╟я■ п╥п╫я√п╪п╬п╨ я┐ ~п╫п╣ п©я─п╬п╠я┐п╡п╟п╩п╦~. }
 procedure WsmBlockInfoReset;
 
-{ Рядок для в╕кна. False, коли проби ще не було: в╕кно тод╕ н╕чого не показу╓. }
+{ п═я▐п╢п╬п╨ п╢п╩я▐ п╡я√п╨п╫п╟. False, п╨п╬п╩п╦ п©я─п╬п╠п╦ я┴п╣ п╫п╣ п╠я┐п╩п╬: п╡я√п╨п╫п╬ я┌п╬п╢я√ п╫я√я┤п╬пЁп╬ п╫п╣ п©п╬п╨п╟п╥я┐я■. }
 function WsmBlockInfoLine(const Info: TWsmKernelBlockInfo; out Line: string): Boolean;
 
-{ Рядок про VirtIO для зн╕мка WsmBlockInfo (╕ндекс 0 у WsmStorageLine). }
+{ п═я▐п╢п╬п╨ п©я─п╬ VirtIO п╢п╩я▐ п╥п╫я√п╪п╨п╟ WsmBlockInfo (я√п╫п╢п╣п╨я│ 0 я┐ WsmStorageLine). }
 function WsmBlockInfoStorageLine(out Line: string): Boolean;
 
 type
-  { SATA: що ядро довело про контролер AHCI. Огляд (Inventory) лише чита╓ рег╕стри, тому на
-    справжньому зал╕з╕ н╕чого не зм╕ню╓; читання сектор╕в робиться лише у в╕ртуальн╕й машин╕. }
+  { SATA: я┴п╬ я▐п╢я─п╬ п╢п╬п╡п╣п╩п╬ п©я─п╬ п╨п╬п╫я┌я─п╬п╩п╣я─ AHCI. п·пЁп╩я▐п╢ (Inventory) п╩п╦я┬п╣ я┤п╦я┌п╟я■ я─п╣пЁя√я│я┌я─п╦, я┌п╬п╪я┐ п╫п╟
+    я│п©я─п╟п╡п╤п╫я▄п╬п╪я┐ п╥п╟п╩я√п╥я√ п╫я√я┤п╬пЁп╬ п╫п╣ п╥п╪я√п╫я▌я■; я┤п╦я┌п╟п╫п╫я▐ я│п╣п╨я┌п╬я─я√п╡ я─п╬п╠п╦я┌я▄я│я▐ п╩п╦я┬п╣ я┐ п╡я√я─я┌я┐п╟п╩я▄п╫я√п╧ п╪п╟я┬п╦п╫я√. }
   TWsmAhciInfo = record
     State: TWsmBlockProbeState;
     Bus, Dev, Func: Byte;
-    Inventory: Boolean;        { лише огляд, без команд }
-    Ports: Byte;               { реал╕зованих порт╕в }
-    SataDisks: Byte;           { живих SATA-диск╕в за сигнатурою }
-    ReadOk: Byte;              { диск╕в, чий сектор 0 прочитано }
+    Inventory: Boolean;        { п╩п╦я┬п╣ п╬пЁп╩я▐п╢, п╠п╣п╥ п╨п╬п╪п╟п╫п╢ }
+    Ports: Byte;               { я─п╣п╟п╩я√п╥п╬п╡п╟п╫п╦я┘ п©п╬я─я┌я√п╡ }
+    SataDisks: Byte;           { п╤п╦п╡п╦я┘ SATA-п╢п╦я│п╨я√п╡ п╥п╟ я│п╦пЁп╫п╟я┌я┐я─п╬я▌ }
+    ReadOk: Byte;              { п╢п╦я│п╨я√п╡, я┤п╦п╧ я│п╣п╨я┌п╬я─ 0 п©я─п╬я┤п╦я┌п╟п╫п╬ }
   end;
 
 var
@@ -64,14 +64,14 @@ procedure WsmAhciInfoReset;
 function WsmAhciInfoLine(const Info: TWsmAhciInfo; out Line: string): Boolean;
 
 type
-  { NVMe: що ядро довело про контролер. Огляд (Inventory) лише чита╓ рег╕стри; в╕дкриття й
-    читання сектора робиться лише у в╕ртуальн╕й машин╕. }
+  { NVMe: я┴п╬ я▐п╢я─п╬ п╢п╬п╡п╣п╩п╬ п©я─п╬ п╨п╬п╫я┌я─п╬п╩п╣я─. п·пЁп╩я▐п╢ (Inventory) п╩п╦я┬п╣ я┤п╦я┌п╟я■ я─п╣пЁя√я│я┌я─п╦; п╡я√п╢п╨я─п╦я┌я┌я▐ п╧
+    я┤п╦я┌п╟п╫п╫я▐ я│п╣п╨я┌п╬я─п╟ я─п╬п╠п╦я┌я▄я│я▐ п╩п╦я┬п╣ я┐ п╡я√я─я┌я┐п╟п╩я▄п╫я√п╧ п╪п╟я┬п╦п╫я√. }
   TWsmNvmeInfo = record
     State: TWsmBlockProbeState;
     Bus, Dev, Func: Byte;
-    Inventory: Boolean;        { лише огляд, без команд }
-    VsMajor, VsMinor: Byte;    { верс╕я з рег╕стра VS }
-    ReadOk: Boolean;           { сектор 0 прочитано }
+    Inventory: Boolean;        { п╩п╦я┬п╣ п╬пЁп╩я▐п╢, п╠п╣п╥ п╨п╬п╪п╟п╫п╢ }
+    VsMajor, VsMinor: Byte;    { п╡п╣я─я│я√я▐ п╥ я─п╣пЁя√я│я┌я─п╟ VS }
+    ReadOk: Boolean;           { я│п╣п╨я┌п╬я─ 0 п©я─п╬я┤п╦я┌п╟п╫п╬ }
   end;
 
 var
@@ -81,10 +81,10 @@ procedure WsmNvmeInfoReset;
 function WsmNvmeInfoLine(const Info: TWsmNvmeInfo; out Line: string): Boolean;
 
 const
-  { Ск╕льки рядк╕в про сховище може в╕ддати ядро в╕кну. }
+  { п║п╨я√п╩я▄п╨п╦ я─я▐п╢п╨я√п╡ п©я─п╬ я│я┘п╬п╡п╦я┴п╣ п╪п╬п╤п╣ п╡я√п╢п╢п╟я┌п╦ я▐п╢я─п╬ п╡я√п╨п╫я┐. }
   WsmStorageLines = 3;
 
-{ Рядок за номером для в╕кна ~Система~: 0 VirtIO, 1 SATA, 2 NVMe. П╕дходить як TOsStorageHook. }
+{ п═я▐п╢п╬п╨ п╥п╟ п╫п╬п╪п╣я─п╬п╪ п╢п╩я▐ п╡я√п╨п╫п╟ ~п║п╦я│я┌п╣п╪п╟~: 0 VirtIO, 1 SATA, 2 NVMe. п÷я√п╢я┘п╬п╢п╦я┌я▄ я▐п╨ TOsStorageHook. }
 function WsmStorageLine(Index: LongInt; out Line: string): Boolean;
 
 implementation
@@ -128,19 +128,19 @@ begin
   Line := '';
   Result := True;
   case Info.State of
-    bpsAbsent:  Line := 'Диск: VirtIO нема╓';
-    bpsSkipped: Line := 'Диск: пропущено';
-    bpsFailed:  Line := 'Диск ' + Bdf(Info) + ': зб╕й';
+    bpsAbsent:  Line := 'п■п╦я│п╨: VirtIO п╫п╣п╪п╟я■';
+    bpsSkipped: Line := 'п■п╦я│п╨: п©я─п╬п©я┐я┴п╣п╫п╬';
+    bpsFailed:  Line := 'п■п╦я│п╨ ' + Bdf(Info) + ': п╥п╠я√п╧';
     bpsReady:
       begin
         if not Info.ReadOk then
-          Line := 'Диск ' + Bdf(Info) + ': не чита╓ться'
+          Line := 'п■п╦я│п╨ ' + Bdf(Info) + ': п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐'
         else if not Info.FrameOk then
-          Line := 'Диск ' + Bdf(Info) + ': без кадру WSMB'
+          Line := 'п■п╦я│п╨ ' + Bdf(Info) + ': п╠п╣п╥ п╨п╟п╢я─я┐ WSMB'
         else if Info.WriteTested then
-          Line := 'Диск ' + Bdf(Info) + ': читання, запис'
+          Line := 'п■п╦я│п╨ ' + Bdf(Info) + ': я┤п╦я┌п╟п╫п╫я▐, п╥п╟п©п╦я│'
         else
-          Line := 'Диск ' + Bdf(Info) + ': читання';
+          Line := 'п■п╦я│п╨ ' + Bdf(Info) + ': я┤п╦я┌п╟п╫п╫я▐';
       end;
   else
     Result := False;
@@ -167,22 +167,22 @@ begin
   Result := True;
   Where := 'SATA ' + Hex2(Info.Bus) + ':' + Hex2(Info.Dev) + '.' + HexNibble(Info.Func and 7);
   case Info.State of
-    bpsAbsent:  Line := 'SATA: контролера нема╓';
-    bpsSkipped: Line := 'SATA: пропущено';
-    bpsFailed:  Line := Where + ': зб╕й';
+    bpsAbsent:  Line := 'SATA: п╨п╬п╫я┌я─п╬п╩п╣я─п╟ п╫п╣п╪п╟я■';
+    bpsSkipped: Line := 'SATA: п©я─п╬п©я┐я┴п╣п╫п╬';
+    bpsFailed:  Line := Where + ': п╥п╠я√п╧';
     bpsReady:
       begin
         if Info.Inventory then
         begin
           if Info.SataDisks = 0 then
-            Line := Where + ': диск╕в нема (огляд)'
+            Line := Where + ': п╢п╦я│п╨я√п╡ п╫п╣п╪п╟ (п╬пЁп╩я▐п╢)'
           else
-            Line := Where + ': диск╕в ' + DecByte(Info.SataDisks) + ' (огляд)';
+            Line := Where + ': п╢п╦я│п╨я√п╡ ' + DecByte(Info.SataDisks) + ' (п╬пЁп╩я▐п╢)';
         end
         else if Info.ReadOk = 0 then
-          Line := Where + ': не чита╓ться'
+          Line := Where + ': п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐'
         else
-          Line := Where + ': диск ' + DecByte(Info.ReadOk) + ', читання';
+          Line := Where + ': п╢п╦я│п╨ ' + DecByte(Info.ReadOk) + ', я┤п╦я┌п╟п╫п╫я▐';
       end;
   else
     Result := False;
@@ -204,17 +204,17 @@ begin
   Result := True;
   Where := 'NVMe ' + Hex2(Info.Bus) + ':' + Hex2(Info.Dev) + '.' + HexNibble(Info.Func and 7);
   case Info.State of
-    bpsAbsent:  Line := 'NVMe: контролера нема╓';
-    bpsSkipped: Line := 'NVMe: пропущено';
-    bpsFailed:  Line := Where + ': зб╕й';
+    bpsAbsent:  Line := 'NVMe: п╨п╬п╫я┌я─п╬п╩п╣я─п╟ п╫п╣п╪п╟я■';
+    bpsSkipped: Line := 'NVMe: п©я─п╬п©я┐я┴п╣п╫п╬';
+    bpsFailed:  Line := Where + ': п╥п╠я√п╧';
     bpsReady:
       begin
         if Info.Inventory then
-          Line := Where + ': v' + DecByte(Info.VsMajor) + '.' + DecByte(Info.VsMinor) + ' (огляд)'
+          Line := Where + ': v' + DecByte(Info.VsMajor) + '.' + DecByte(Info.VsMinor) + ' (п╬пЁп╩я▐п╢)'
         else if Info.ReadOk then
-          Line := Where + ': диск, читання'
+          Line := Where + ': п╢п╦я│п╨, я┤п╦я┌п╟п╫п╫я▐'
         else
-          Line := Where + ': не чита╓ться';
+          Line := Where + ': п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐';
       end;
   else
     Result := False;

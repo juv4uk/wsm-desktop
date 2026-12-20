@@ -1,30 +1,30 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  Перев╕рка точних залежностей Bazar. Пакетний ID ╓ ключем у сховищ╕;
-  жодного пошуку сум╕сно╖ верс╕╖ чи п╕дстановки за назвою нема╓.
+  п÷п╣я─п╣п╡я√я─п╨п╟ я┌п╬я┤п╫п╦я┘ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧ Bazar. п÷п╟п╨п╣я┌п╫п╦п╧ ID я■ п╨п╩я▌я┤п╣п╪ я┐ я│я┘п╬п╡п╦я┴я√;
+  п╤п╬п╢п╫п╬пЁп╬ п©п╬я┬я┐п╨я┐ я│я┐п╪я√я│п╫п╬я≈ п╡п╣я─я│я√я≈ я┤п╦ п©я√п╢я│я┌п╟п╫п╬п╡п╨п╦ п╥п╟ п╫п╟п╥п╡п╬я▌ п╫п╣п╪п╟я■.
 }
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit bazar_dependencies;
 
 interface
 
-{ Перев╕ря╓ граф залежностей пакета.
-  PackageDir може бути staging-каталогом майбутнього пакета; PackageId - його
-  остаточний ╕м'я-верс╕я-7hex ID. Root м╕стить уже встановлен╕ пакети.
-  False супроводжу╓ться одним ╕з Missing, Cycle або Problem. }
+{ п÷п╣я─п╣п╡я√я─я▐я■ пЁя─п╟я└ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧ п©п╟п╨п╣я┌п╟.
+  PackageDir п╪п╬п╤п╣ п╠я┐я┌п╦ staging-п╨п╟я┌п╟п╩п╬пЁп╬п╪ п╪п╟п╧п╠я┐я┌п╫я▄п╬пЁп╬ п©п╟п╨п╣я┌п╟; PackageId - п╧п╬пЁп╬
+  п╬я│я┌п╟я┌п╬я┤п╫п╦п╧ я√п╪'я▐-п╡п╣я─я│я√я▐-7hex ID. Root п╪я√я│я┌п╦я┌я▄ я┐п╤п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫я√ п©п╟п╨п╣я┌п╦.
+  False я│я┐п©я─п╬п╡п╬п╢п╤я┐я■я┌я▄я│я▐ п╬п╢п╫п╦п╪ я√п╥ Missing, Cycle п╟п╠п╬ Problem. }
 function DependencyStatus(const PackageDir, PackageId, Root: string;
   out Missing, Cycle, Problem: string): Boolean;
-{ Те саме, але кожна картка в граф╕ мусить бути сум╕сна з апаратним класом CPU.
-  CpuLevel - TWsmCpuInfo.Level: 1..4. Застосову╓ться ╕ до кореня, ╕ до кожно╖ needs.N. }
+{ п╒п╣ я│п╟п╪п╣, п╟п╩п╣ п╨п╬п╤п╫п╟ п╨п╟я─я┌п╨п╟ п╡ пЁя─п╟я└я√ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ я│я┐п╪я√я│п╫п╟ п╥ п╟п©п╟я─п╟я┌п╫п╦п╪ п╨п╩п╟я│п╬п╪ CPU.
+  CpuLevel - TWsmCpuInfo.Level: 1..4. п≈п╟я│я┌п╬я│п╬п╡я┐я■я┌я▄я│я▐ я√ п╢п╬ п╨п╬я─п╣п╫я▐, я√ п╢п╬ п╨п╬п╤п╫п╬я≈ needs.N. }
 function DependencyStatusForCpuLevel(const PackageDir, PackageId, Root: string;
   CpuLevel: Byte; out Missing, Cycle, Problem: string): Boolean;
 { True means the scan completed; Dependents lists exact installed IDs that
   refer to PackageId. A damaged/unreadable store returns False and Problem. }
 function FindInstalledDependents(const PackageId, Root: string;
   out Dependents, Problem: string): Boolean;
-{ Чита╓ файл метаданих або значок ц╕лком. False, якщо шляху нема╓;
-  виняток, якщо це не звичайний файл або в╕н понад 1 MiB. }
+{ п╖п╦я┌п╟я■ я└п╟п╧п╩ п╪п╣я┌п╟п╢п╟п╫п╦я┘ п╟п╠п╬ п╥п╫п╟я┤п╬п╨ я├я√п╩п╨п╬п╪. False, я▐п╨я┴п╬ я┬п╩я▐я┘я┐ п╫п╣п╪п╟я■;
+  п╡п╦п╫я▐я┌п╬п╨, я▐п╨я┴п╬ я├п╣ п╫п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩ п╟п╠п╬ п╡я√п╫ п©п╬п╫п╟п╢ 1 MiB. }
 function ReadWhole(const Path: string; out Text: string): Boolean;
 
 implementation
@@ -39,7 +39,7 @@ const
 function PackageNarHash(const Dir: string): string;
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
-    raise ENar.Create('шлях залежност╕ не ╓ звичайним каталогом: ' + Dir);
+    raise ENar.Create('я┬п╩я▐я┘ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╫п╣ я■ п╥п╡п╦я┤п╟п╧п╫п╦п╪ п╨п╟я┌п╟п╩п╬пЁп╬п╪: ' + Dir);
   Result := NarHash(Dir);
 end;
 
@@ -54,11 +54,11 @@ begin
   if not Result then
     Exit;
   if not IsRegularFile(Path) then
-    raise ENar.Create('файл метаданих або значок залежност╕ не ╓ звичайним файлом: ' + Path);
+    raise ENar.Create('я└п╟п╧п╩ п╪п╣я┌п╟п╢п╟п╫п╦я┘ п╟п╠п╬ п╥п╫п╟я┤п╬п╨ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╫п╣ я■ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪: ' + Path);
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
     if F.Size > (1024 * 1024) then
-      raise ENar.Create('картка залежност╕ завелика (понад 1 MiB): ' + Path);
+      raise ENar.Create('п╨п╟я─я┌п╨п╟ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╥п╟п╡п╣п╩п╦п╨п╟ (п©п╬п╫п╟п╢ 1 MiB): ' + Path);
     SetLength(Text, F.Size);
     if F.Size > 0 then
       F.ReadBuffer(Text[1], F.Size);
@@ -67,8 +67,8 @@ begin
   end;
 end;
 
-{ Перев╕ря╓мо залежн╕сть так само строго, як пакет на вход╕ install/check:
-  картка, ╖╖ значок ╕ оголошена програма мають ╕снувати та бути звичайними файлами. }
+{ п÷п╣я─п╣п╡я√я─я▐я■п╪п╬ п╥п╟п╩п╣п╤п╫я√я│я┌я▄ я┌п╟п╨ я│п╟п╪п╬ я│я┌я─п╬пЁп╬, я▐п╨ п©п╟п╨п╣я┌ п╫п╟ п╡я┘п╬п╢я√ install/check:
+  п╨п╟я─я┌п╨п╟, я≈я≈ п╥п╫п╟я┤п╬п╨ я√ п╬пЁп╬п╩п╬я┬п╣п╫п╟ п©я─п╬пЁя─п╟п╪п╟ п╪п╟я▌я┌я▄ я√я│п╫я┐п╡п╟я┌п╦ я┌п╟ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪п╦ я└п╟п╧п╩п╟п╪п╦. }
 function ValidatePackageCard(const Dir, Id: string; out Card: TCard;
   out Problem: string): Boolean;
 var
@@ -80,46 +80,46 @@ begin
   CardPath := IncludeTrailingPathDelimiter(Dir) + 'package.card';
   if IsLink(CardPath) or not ReadWhole(CardPath, Text) then
   begin
-    Problem := 'нема╓ звичайно╖ package.card: ' + Id;
+    Problem := 'п╫п╣п╪п╟я■ п╥п╡п╦я┤п╟п╧п╫п╬я≈ package.card: ' + Id;
     Exit;
   end;
   if not CardParse(Text, Card, Err) then
   begin
-    Problem := 'нед╕йсна картка залежност╕ ' + Id + ': ' + Err;
+    Problem := 'п╫п╣п╢я√п╧я│п╫п╟ п╨п╟я─я┌п╨п╟ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ ' + Id + ': ' + Err;
     Exit;
   end;
   if Card.Id + '-' + Card.Version <> Copy(Id, 1, Length(Id) - 8) then
   begin
-    Problem := 'ID картки не зб╕га╓ться з ID пакета ' + Id;
+    Problem := 'ID п╨п╟я─я┌п╨п╦ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ ID п©п╟п╨п╣я┌п╟ ' + Id;
     Exit;
   end;
 
   IconPath := IncludeTrailingPathDelimiter(Dir) + Card.Icon;
   if IsLink(IconPath) then
   begin
-    Problem := 'значок залежност╕ ╓ символьним посиланням: ' + Card.Icon + ' у ' + Id;
+    Problem := 'п╥п╫п╟я┤п╬п╨ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ я■ я│п╦п╪п╡п╬п╩я▄п╫п╦п╪ п©п╬я│п╦п╩п╟п╫п╫я▐п╪: ' + Card.Icon + ' я┐ ' + Id;
     Exit;
   end;
   { lstat distinguishes a missing icon from a present special node.
     Neither case may be opened: a FIFO can block indefinitely. }
   if not PathExistsNoFollow(IconPath) then
   begin
-    Problem := 'нема╓ звичайного файла значка ' + Card.Icon + ' у залежност╕ ' + Id;
+    Problem := 'п╫п╣п╪п╟я■ п╥п╡п╦я┤п╟п╧п╫п╬пЁп╬ я└п╟п╧п╩п╟ п╥п╫п╟я┤п╨п╟ ' + Card.Icon + ' я┐ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ ' + Id;
     Exit;
   end;
   if not IsRegularFile(IconPath) then
   begin
-    Problem := 'файл значка залежност╕ не ╓ звичайним файлом: ' + Card.Icon + ' у ' + Id;
+    Problem := 'я└п╟п╧п╩ п╥п╫п╟я┤п╨п╟ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╫п╣ я■ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪: ' + Card.Icon + ' я┐ ' + Id;
     Exit;
   end;
   if not ReadWhole(IconPath, Text) then
   begin
-    Problem := 'нема╓ звичайного файла значка ' + Card.Icon + ' у залежност╕ ' + Id;
+    Problem := 'п╫п╣п╪п╟я■ п╥п╡п╦я┤п╟п╧п╫п╬пЁп╬ я└п╟п╧п╩п╟ п╥п╫п╟я┤п╨п╟ ' + Card.Icon + ' я┐ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ ' + Id;
     Exit;
   end;
   if not CardIconParse(Text, Icon, Err) then
   begin
-    Problem := 'нед╕йсний значок залежност╕ ' + Id + ': ' + Err;
+    Problem := 'п╫п╣п╢я√п╧я│п╫п╦п╧ п╥п╫п╟я┤п╬п╨ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ ' + Id + ': ' + Err;
     Exit;
   end;
 
@@ -128,7 +128,7 @@ begin
     RunPath := IncludeTrailingPathDelimiter(Dir) + Card.Run;
     if not IsRegularFile(RunPath) then
     begin
-      Problem := 'нема╓ звичайно╖ програми ' + Card.Run + ' у залежност╕ ' + Id;
+      Problem := 'п╫п╣п╪п╟я■ п╥п╡п╦я┤п╟п╧п╫п╬я≈ п©я─п╬пЁя─п╟п╪п╦ ' + Card.Run + ' я┐ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ ' + Id;
       Exit;
     end;
   end;
@@ -168,7 +168,7 @@ var
       Exit;
     if not CardPackageIdValid(Id) then
     begin
-      Problem := 'некоректний ID пакета у граф╕: ' + Id;
+      Problem := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ ID п©п╟п╨п╣я┌п╟ я┐ пЁя─п╟я└я√: ' + Id;
       Exit;
     end;
 
@@ -182,14 +182,14 @@ var
       Exit;
     if Stack.Count >= DependencyDepthMax then
     begin
-      Problem := 'перевищено глибину графа залежностей (' +
+      Problem := 'п©п╣я─п╣п╡п╦я┴п╣п╫п╬ пЁп╩п╦п╠п╦п╫я┐ пЁя─п╟я└п╟ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧ (' +
         IntToStr(DependencyDepthMax) + ')';
       Exit;
     end;
     if Visited.Count >= DependencyNodeMax then
     begin
-      Problem := 'граф залежностей завеликий (понад ' +
-        IntToStr(DependencyNodeMax) + ' пакет╕в)';
+      Problem := 'пЁя─п╟я└ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧ п╥п╟п╡п╣п╩п╦п╨п╦п╧ (п©п╬п╫п╟п╢ ' +
+        IntToStr(DependencyNodeMax) + ' п©п╟п╨п╣я┌я√п╡)';
       Exit;
     end;
     if IsLink(Dir) or not DirectoryExists(Dir) then
@@ -210,19 +210,19 @@ var
         except
           on E: Exception do
           begin
-            Problem := 'помилка перев╕рки картки ' + Id + ': ' + E.Message;
+            Problem := 'п©п╬п╪п╦п╩п╨п╟ п©п╣я─п╣п╡я√я─п╨п╦ п╨п╟я─я┌п╨п╦ ' + Id + ': ' + E.Message;
             Exit;
           end;
         end;
         if (CpuLevel < 1) or (CpuLevel > 4) then
         begin
-          Problem := 'р╕вень CPU ма╓ бути в межах x86-64-v1..v4';
+          Problem := 'я─я√п╡п╣п╫я▄ CPU п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ x86-64-v1..v4';
           Exit;
         end;
         if Card.HardwareLevel > CpuLevel then
         begin
-          Problem := 'пакет ' + Id + ' потребу╓ ' +
-            CardHardwareLevelName(Card.HardwareLevel) + ', машина ма╓ лише ' +
+          Problem := 'п©п╟п╨п╣я┌ ' + Id + ' п©п╬я┌я─п╣п╠я┐я■ ' +
+            CardHardwareLevelName(Card.HardwareLevel) + ', п╪п╟я┬п╦п╫п╟ п╪п╟я■ п╩п╦я┬п╣ ' +
             CardHardwareLevelName(CpuLevel);
           Exit;
         end;
@@ -238,21 +238,21 @@ var
       Stack.Delete(Stack.Count - 1);
     end;
 
-    { Залежн╕сть ╓ точною лише тод╕, коли ╖╖ вм╕ст да╓ той самий 7-hex ID. }
-    { Кореневий пакет окремо перев╕ря╓ bazar install; тут перев╕ря╓мо кожну needs-ц╕ль. }
+    { п≈п╟п╩п╣п╤п╫я√я│я┌я▄ я■ я┌п╬я┤п╫п╬я▌ п╩п╦я┬п╣ я┌п╬п╢я√, п╨п╬п╩п╦ я≈я≈ п╡п╪я√я│я┌ п╢п╟я■ я┌п╬п╧ я│п╟п╪п╦п╧ 7-hex ID. }
+    { п п╬я─п╣п╫п╣п╡п╦п╧ п©п╟п╨п╣я┌ п╬п╨я─п╣п╪п╬ п©п╣я─п╣п╡я√я─я▐я■ bazar install; я┌я┐я┌ п©п╣я─п╣п╡я√я─я▐я■п╪п╬ п╨п╬п╤п╫я┐ needs-я├я√п╩я▄. }
     if VerifyContentId then
     begin
       if (Length(Id) <= 8) or (Id[Length(Id) - 7] <> '-') then
-        Problem := 'некоректний ID залежност╕: ' + Id
+        Problem := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ ID п╥п╟п╩п╣п╤п╫п╬я│я┌я√: ' + Id
       else
       begin
         try
           ActualHash := PackageNarHash(Dir);
           if Copy(ActualHash, 1, 7) <> Copy(Id, Length(Id) - 6, 7) then
-            Problem := 'хеш вм╕сту залежност╕ не зб╕га╓ться з ID ' + Id;
+            Problem := 'я┘п╣я┬ п╡п╪я√я│я┌я┐ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ ID ' + Id;
         except
           on E: Exception do
-            Problem := 'не вдалося перев╕рити вм╕ст залежност╕ ' + Id + ': ' + E.Message;
+            Problem := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╡п╪я√я│я┌ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ ' + Id + ': ' + E.Message;
         end;
       end;
     end;
@@ -270,12 +270,12 @@ begin
   Problem := '';
   if (CpuLevel < 1) or (CpuLevel > 4) then
   begin
-    Problem := 'р╕вень CPU ма╓ бути в межах x86-64-v1..v4';
+    Problem := 'я─я√п╡п╣п╫я▄ CPU п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ x86-64-v1..v4';
     Exit(False);
   end;
   if not CardPackageIdValid(PackageId) then
   begin
-    Problem := 'некоректний ID пакета: ' + PackageId;
+    Problem := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ ID п©п╟п╨п╣я┌п╟: ' + PackageId;
     Exit(False);
   end;
   Stack := TStringList.Create;
@@ -301,8 +301,8 @@ begin
   end;
 end;
 
-{ Сум╕сний ╕нтерфейс для команд, яким потр╕бна лише ц╕л╕сн╕сть графа.
-  Р╕вень v4 не в╕дс╕ка╓ жоден допустимий пакет; install переда╓ фактичний CPU. }
+{ п║я┐п╪я√я│п╫п╦п╧ я√п╫я┌п╣я─я└п╣п╧я│ п╢п╩я▐ п╨п╬п╪п╟п╫п╢, я▐п╨п╦п╪ п©п╬я┌я─я√п╠п╫п╟ п╩п╦я┬п╣ я├я√п╩я√я│п╫я√я│я┌я▄ пЁя─п╟я└п╟.
+  п═я√п╡п╣п╫я▄ v4 п╫п╣ п╡я√п╢я│я√п╨п╟я■ п╤п╬п╢п╣п╫ п╢п╬п©я┐я│я┌п╦п╪п╦п╧ п©п╟п╨п╣я┌; install п©п╣я─п╣п╢п╟я■ я└п╟п╨я┌п╦я┤п╫п╦п╧ CPU. }
 function DependencyStatus(const PackageDir, PackageId, Root: string;
   out Missing, Cycle, Problem: string): Boolean;
 begin
@@ -310,10 +310,10 @@ begin
     Missing, Cycle, Problem);
 end;
 
-{ Зворотна перев╕рка для безпечного видалення.
-  Не дозволя╓мо прибрати пакет, на який посила╓ться картка ╕ншого встановленого
-  пакета. Нев╕дому або пошкоджену картку тракту╓мо як блокування: видалення
-  ма╓ бути безпечним нав╕ть тод╕, коли сховище пошкоджене. }
+{ п≈п╡п╬я─п╬я┌п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╢п╩я▐ п╠п╣п╥п©п╣я┤п╫п╬пЁп╬ п╡п╦п╢п╟п╩п╣п╫п╫я▐.
+  п²п╣ п╢п╬п╥п╡п╬п╩я▐я■п╪п╬ п©я─п╦п╠я─п╟я┌п╦ п©п╟п╨п╣я┌, п╫п╟ я▐п╨п╦п╧ п©п╬я│п╦п╩п╟я■я┌я▄я│я▐ п╨п╟я─я┌п╨п╟ я√п╫я┬п╬пЁп╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬пЁп╬
+  п©п╟п╨п╣я┌п╟. п²п╣п╡я√п╢п╬п╪я┐ п╟п╠п╬ п©п╬я┬п╨п╬п╢п╤п╣п╫я┐ п╨п╟я─я┌п╨я┐ я┌я─п╟п╨я┌я┐я■п╪п╬ я▐п╨ п╠п╩п╬п╨я┐п╡п╟п╫п╫я▐: п╡п╦п╢п╟п╩п╣п╫п╫я▐
+  п╪п╟я■ п╠я┐я┌п╦ п╠п╣п╥п©п╣я┤п╫п╦п╪ п╫п╟п╡я√я┌я▄ я┌п╬п╢я√, п╨п╬п╩п╦ я│я┘п╬п╡п╦я┴п╣ п©п╬я┬п╨п╬п╢п╤п╣п╫п╣. }
 function FindInstalledDependents(const PackageId, Root: string;
   out Dependents, Problem: string): Boolean;
 var
@@ -328,13 +328,13 @@ begin
   Result := False;
   if not CardPackageIdValid(PackageId) then
   begin
-    Problem := 'некоректний ID пакета: ' + PackageId;
+    Problem := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ ID п©п╟п╨п╣я┌п╟: ' + PackageId;
     Exit;
   end;
   RootPath := IncludeTrailingPathDelimiter(ExpandFileName(Root));
   if not DirectoryExists(ExcludeTrailingPathDelimiter(RootPath)) then
   begin
-    Problem := 'кор╕нь сховища не ╕сну╓: ' + Root;
+    Problem := 'п╨п╬я─я√п╫я▄ я│я┘п╬п╡п╦я┴п╟ п╫п╣ я√я│п╫я┐я■: ' + Root;
     Exit;
   end;
 
@@ -343,7 +343,7 @@ begin
     DependentsList.CaseSensitive := True;
     if FindFirst(RootPath + '*', faAnyFile, SR) <> 0 then
     begin
-      Problem := 'не вдалося перел╕чити сховище: ' + RootPath;
+      Problem := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╩я√я┤п╦я┌п╦ я│я┘п╬п╡п╦я┴п╣: ' + RootPath;
       Exit;
     end;
     try
@@ -352,56 +352,56 @@ begin
            ((SR.Name <> '') and (SR.Name[1] = '.')) then
           Continue;
         PackageDir := RootPath + SR.Name;
-        { Symlink-и треба виявляти до faDirectory: на Unix посилання на теку
-          може мати лише faSymLink ╕накше його можна було б тихо пропустити. }
+        { Symlink-п╦ я┌я─п╣п╠п╟ п╡п╦я▐п╡п╩я▐я┌п╦ п╢п╬ faDirectory: п╫п╟ Unix п©п╬я│п╦п╩п╟п╫п╫я▐ п╫п╟ я┌п╣п╨я┐
+          п╪п╬п╤п╣ п╪п╟я┌п╦ п╩п╦я┬п╣ faSymLink я√п╫п╟п╨я┬п╣ п╧п╬пЁп╬ п╪п╬п╤п╫п╟ п╠я┐п╩п╬ п╠ я┌п╦я┘п╬ п©я─п╬п©я┐я│я┌п╦я┌п╦. }
         if IsLink(PackageDir) then
         begin
-          Problem := 'запис сховища ╓ символьним посиланням: ' + SR.Name;
+          Problem := 'п╥п╟п©п╦я│ я│я┘п╬п╡п╦я┴п╟ я■ я│п╦п╪п╡п╬п╩я▄п╫п╦п╪ п©п╬я│п╦п╩п╟п╫п╫я▐п╪: ' + SR.Name;
           Exit;
         end;
         if (SR.Attr and faDirectory) = 0 then
           Continue;
         if not CardPackageIdValid(SR.Name) then
         begin
-          Problem := 'ID каталогу пакета ма╓ неправильний формат: ' + SR.Name;
+          Problem := 'ID п╨п╟я┌п╟п╩п╬пЁя┐ п©п╟п╨п╣я┌п╟ п╪п╟я■ п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ я└п╬я─п╪п╟я┌: ' + SR.Name;
           Exit;
         end;
 
-        { Спершу перев╕ря╓мо каталог як об'╓кт сховища - нав╕ть якщо package.card
-          видалили, це не повинно перетворювати пошкоджений пакет на "старий без картки". }
+        { п║п©п╣я─я┬я┐ п©п╣я─п╣п╡я√я─я▐я■п╪п╬ п╨п╟я┌п╟п╩п╬пЁ я▐п╨ п╬п╠'я■п╨я┌ я│я┘п╬п╡п╦я┴п╟ - п╫п╟п╡я√я┌я▄ я▐п╨я┴п╬ package.card
+          п╡п╦п╢п╟п╩п╦п╩п╦, я├п╣ п╫п╣ п©п╬п╡п╦п╫п╫п╬ п©п╣я─п╣я┌п╡п╬я─я▌п╡п╟я┌п╦ п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ п©п╟п╨п╣я┌ п╫п╟ "я│я┌п╟я─п╦п╧ п╠п╣п╥ п╨п╟я─я┌п╨п╦". }
         if (Length(SR.Name) <= 8) or
            (SR.Name[Length(SR.Name) - 7] <> '-') then
         begin
-          Problem := 'ID каталогу пакета ма╓ неправильний формат: ' + SR.Name;
+          Problem := 'ID п╨п╟я┌п╟п╩п╬пЁя┐ п©п╟п╨п╣я┌п╟ п╪п╟я■ п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ я└п╬я─п╪п╟я┌: ' + SR.Name;
           Exit;
         end;
         Identity := Copy(SR.Name, 1, Length(SR.Name) - 8);
         for I := Length(SR.Name) - 6 to Length(SR.Name) do
           if not (SR.Name[I] in ['0'..'9', 'a'..'f']) then
           begin
-            Problem := 'ID каталогу ма╓ некоректний SHA-256 преф╕кс: ' + SR.Name;
+            Problem := 'ID п╨п╟я┌п╟п╩п╬пЁя┐ п╪п╟я■ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ SHA-256 п©я─п╣я└я√п╨я│: ' + SR.Name;
             Exit;
           end;
 
-        { Не дов╕ря╓мо н╕ наявн╕й, н╕ в╕дсутн╕й картц╕, доки NAR не п╕дтвердить ID. }
+        { п²п╣ п╢п╬п╡я√я─я▐я■п╪п╬ п╫я√ п╫п╟я▐п╡п╫я√п╧, п╫я√ п╡я√п╢я│я┐я┌п╫я√п╧ п╨п╟я─я┌я├я√, п╢п╬п╨п╦ NAR п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╦я┌я▄ ID. }
         try
           ActualHash := PackageNarHash(PackageDir);
         except
           on E: Exception do
           begin
-            Problem := 'не вдалося перев╕рити вм╕ст пакета ' + SR.Name + ': ' + E.Message;
+            Problem := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╡п╪я√я│я┌ п©п╟п╨п╣я┌п╟ ' + SR.Name + ': ' + E.Message;
             Exit;
           end;
         end;
         if Copy(ActualHash, 1, 7) <> Copy(SR.Name, Length(SR.Name) - 6, 7) then
         begin
-          Problem := 'хеш вм╕сту пакета не зб╕га╓ться з ID ' + SR.Name;
+          Problem := 'я┘п╣я┬ п╡п╪я√я│я┌я┐ п©п╟п╨п╣я┌п╟ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ ID ' + SR.Name;
           Exit;
         end;
 
         CardPath := IncludeTrailingPathDelimiter(PackageDir) + 'package.card';
         if not PathExistsNoFollow(CardPath) then
-          Continue; { старий пакет без картки: ID ╕ NAR уже перев╕рено вище }
+          Continue; { я│я┌п╟я─п╦п╧ п©п╟п╨п╣я┌ п╠п╣п╥ п╨п╟я─я┌п╨п╦: ID я√ NAR я┐п╤п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬ п╡п╦я┴п╣ }
 
         try
           if not ValidatePackageCard(PackageDir, SR.Name, Card, Problem) then
@@ -409,14 +409,14 @@ begin
         except
           on E: Exception do
           begin
-            Problem := 'помилка перев╕рки package.card у ' + SR.Name + ': ' + E.Message;
+            Problem := 'п©п╬п╪п╦п╩п╨п╟ п©п╣я─п╣п╡я√я─п╨п╦ package.card я┐ ' + SR.Name + ': ' + E.Message;
             Exit;
           end;
         end;
 
         if Card.Id + '-' + Card.Version <> Identity then
         begin
-          Problem := 'ID картки не зб╕га╓ться з ID пакета ' + SR.Name;
+          Problem := 'ID п╨п╟я─я┌п╨п╦ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ ID п©п╟п╨п╣я┌п╟ ' + SR.Name;
           Exit;
         end;
 

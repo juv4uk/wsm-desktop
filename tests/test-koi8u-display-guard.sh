@@ -12,7 +12,14 @@ git -C "$repo" init -q
 git -C "$repo" config user.name "WSM encoding test"
 git -C "$repo" config user.email "encoding-test@example.invalid"
 
-mkdir -p "$repo/ui/src"
+cat > "$repo/.gitattributes" <<'EOF'
+*.pas text eol=lf working-tree-encoding=KOI8-U
+*.lpr text eol=lf working-tree-encoding=KOI8-U
+utf8-all.pas text eol=lf -working-tree-encoding
+invalid-utf8.pas text eol=lf -working-tree-encoding
+EOF
+
+mkdir -p "$repo/ui/src" "$repo/ui/tests"
 cat > "$repo/ui/src/vy_wm.pas" <<'EOF'
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program WindowManagerSentinelFixture;
@@ -53,14 +60,53 @@ write_source() {
   } > "$output"
 }
 
+write_source "$koi_decl" "$repo/ui/tests/vy_cmd_selftest.lpr" "$native_bytes"
 git -C "$repo" add .
 write_source "$koi_decl" "$repo/native-all.pas" "$native_bytes"
 write_source "$utf8_decl" "$repo/utf8-all.pas" "$utf8_bytes"
 git -C "$repo" add native-all.pas utf8-all.pas
 (cd "$repo" && sh scripts/check-koi8u-display.sh)
 
+# A native KOI8-U source without the Git display mapping must be refused.
+cp "$repo/.gitattributes" "$tmp/gitattributes.good"
+cat > "$repo/.gitattributes" <<'EOF'
+*.pas text eol=lf -working-tree-encoding
+*.lpr text eol=lf working-tree-encoding=KOI8-U
+utf8-all.pas text eol=lf -working-tree-encoding
+invalid-utf8.pas text eol=lf -working-tree-encoding
+EOF
+if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+  echo "KOI8U_DISPLAY_TEST_FAIL: native Pascal without Git display mapping passed" >&2
+  exit 1
+fi
+grep -q 'lacks working-tree-encoding=KOI8-U' "$tmp/out" || {
+  cat "$tmp/out" >&2
+  exit 1
+}
+
+# A UTF-8 Pascal island must opt out of KOI8-U transcoding.
+cat > "$repo/.gitattributes" <<'EOF'
+*.pas text eol=lf working-tree-encoding=KOI8-U
+*.lpr text eol=lf working-tree-encoding=KOI8-U
+invalid-utf8.pas text eol=lf -working-tree-encoding
+EOF
+if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+  echo "KOI8U_DISPLAY_TEST_FAIL: UTF-8 Pascal island with KOI8-U filter passed" >&2
+  exit 1
+fi
+grep -q 'declares UTF-8 but Git would transcode it as KOI8-U' "$tmp/out" || {
+  cat "$tmp/out" >&2
+  exit 1
+}
+cp "$tmp/gitattributes.good" "$repo/.gitattributes"
+
+
 # Every one of the eight wrong glyphs must be refused under both declarations.
 for declaration in "$koi_decl" "$utf8_decl"; do
+  cp "$tmp/gitattributes.good" "$repo/.gitattributes"
+  if [ "$declaration" = "$utf8_decl" ]; then
+    printf 'bad-all.pas text eol=lf -working-tree-encoding\\n' >> "$repo/.gitattributes"
+  fi
   write_source "$declaration" "$repo/bad-all.pas" "$wrong_bytes"
   git -C "$repo" add bad-all.pas
   if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
@@ -76,7 +122,25 @@ for declaration in "$koi_decl" "$utf8_decl"; do
   done
   rm "$repo/bad-all.pas"
   git -C "$repo" add -u
+  cp "$tmp/gitattributes.good" "$repo/.gitattributes"
 done
+
+# Nested .lpr files are scanned too: this mirrors ui/tests/vy_cmd_selftest.lpr.
+write_source "$koi_decl" "$repo/ui/tests/vy_cmd_selftest.lpr" "$wrong_bytes"
+git -C "$repo" add ui/tests/vy_cmd_selftest.lpr
+if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+  echo "KOI8U_DISPLAY_TEST_FAIL: corrupted nested .lpr passed" >&2
+  exit 1
+fi
+for codepoint in $wrong_codes; do
+  grep -Fq "$codepoint" "$tmp/out" || {
+    cat "$tmp/out" >&2
+    echo "KOI8U_DISPLAY_TEST_FAIL: nested .lpr did not identify $codepoint" >&2
+    exit 1
+  }
+done
+write_source "$koi_decl" "$repo/ui/tests/vy_cmd_selftest.lpr" "$native_bytes"
+git -C "$repo" add ui/tests/vy_cmd_selftest.lpr
 
 # Invalid UTF-8 must not pass a source that explicitly declares UTF-8.
 write_source "$utf8_decl" "$repo/invalid-utf8.pas" "plain-ascii"

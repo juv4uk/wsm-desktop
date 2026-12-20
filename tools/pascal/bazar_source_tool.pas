@@ -1,17 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  bazar-source: перев╕рка й розгортання пакет╕в з теки-джерела (нос╕й або checkout г╕лки
-  bazar-cache). ╤нструмент зб╕рки й приймання, не ╕нтерфейс користувача: людина встановлю╓ з в╕кна.
+  bazar-source: п©п╣я─п╣п╡я√я─п╨п╟ п╧ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ п©п╟п╨п╣я┌я√п╡ п╥ я┌п╣п╨п╦-п╢п╤п╣я─п╣п╩п╟ (п╫п╬я│я√п╧ п╟п╠п╬ checkout пЁя√п╩п╨п╦
+  bazar-cache). п├п╫я│я┌я─я┐п╪п╣п╫я┌ п╥п╠я√я─п╨п╦ п╧ п©я─п╦п╧п╪п╟п╫п╫я▐, п╫п╣ я√п╫я┌п╣я─я└п╣п╧я│ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟: п╩я▌п╢п╦п╫п╟ п╡я│я┌п╟п╫п╬п╡п╩я▌я■ п╥ п╡я√п╨п╫п╟.
 
-    bazar-source verify  ТЕКА SCRATCH Р╤ВЕНЬ [ID...]
-    bazar-source deploy  ТЕКА SCRATCH Р╤ВЕНЬ СХОВИЩЕ [ID...]
+    bazar-source verify  п╒п∙п п░ SCRATCH п═п├ц╥п∙п²п╛ [ID...]
+    bazar-source deploy  п╒п∙п п░ SCRATCH п═п├ц╥п∙п²п╛ п║п╔п·ц╥п≤п╘п∙ [ID...]
 
-  Без ID беруться вс╕ пакети покол╕ння з ТЕКА/system.manifest (ADR 0036: його буду╓ CI разом
-  ╕з кешем). З ID: лише ц╕ пакети з index.txt, для виб╕ркового приймання.
+  п▒п╣п╥ ID п╠п╣я─я┐я┌я▄я│я▐ п╡я│я√ п©п╟п╨п╣я┌п╦ п©п╬п╨п╬п╩я√п╫п╫я▐ п╥ п╒п∙п п░/system.manifest (ADR 0036: п╧п╬пЁп╬ п╠я┐п╢я┐я■ CI я─п╟п╥п╬п╪
+  я√п╥ п╨п╣я┬п╣п╪). п≈ ID: п╩п╦я┬п╣ я├я√ п©п╟п╨п╣я┌п╦ п╥ index.txt, п╢п╩я▐ п╡п╦п╠я√я─п╨п╬п╡п╬пЁп╬ п©я─п╦п╧п╪п╟п╫п╫я▐.
 
-  ТЕКА ма╓ index.txt, <nix32>.narinfo ╕ nar/. SCRATCH це наявна тека для розпакованих NAR
-  (поза ТЕКОЮ). Р╤ВЕНЬ 1..4 це клас машини. Код виходу 0 лише якщо все перев╕рено.
+  п╒п∙п п░ п╪п╟я■ index.txt, <nix32>.narinfo я√ nar/. SCRATCH я├п╣ п╫п╟я▐п╡п╫п╟ я┌п╣п╨п╟ п╢п╩я▐ я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╦я┘ NAR
+  (п©п╬п╥п╟ п╒п∙п п·п╝). п═п├ц╥п∙п²п╛ 1..4 я├п╣ п╨п╩п╟я│ п╪п╟я┬п╦п╫п╦. п п╬п╢ п╡п╦я┘п╬п╢я┐ 0 п╩п╦я┬п╣ я▐п╨я┴п╬ п╡я│п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬.
 }
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program bazar_source_tool;
@@ -48,51 +48,51 @@ var
   Source: TBazarSource;
 begin
   if ParamCount < 4 then
-    Fail('потр╕бно: verify|deploy ТЕКА SCRATCH Р╤ВЕНЬ [СХОВИЩЕ] [ID...]', 2);
+    Fail('п©п╬я┌я─я√п╠п╫п╬: verify|deploy п╒п∙п п░ SCRATCH п═п├ц╥п∙п²п╛ [п║п╔п·ц╥п≤п╘п∙] [ID...]', 2);
   Mode := ParamStr(1);
   Dir := ParamStr(2);
   Scratch := ParamStr(3);
   if (not TryStrToInt(ParamStr(4), Level)) or (Level < 1) or (Level > 4) then
-    Fail('Р╤ВЕНЬ ма╓ бути 1..4', 2);
+    Fail('п═п├ц╥п∙п²п╛ п╪п╟я■ п╠я┐я┌п╦ 1..4', 2);
   Root := '';
   FirstId := 5;
   if Mode = 'deploy' then
   begin
     if ParamCount < 5 then
-      Fail('deploy потребу╓ СХОВИЩЕ', 2);
+      Fail('deploy п©п╬я┌я─п╣п╠я┐я■ п║п╔п·ц╥п≤п╘п∙', 2);
     Root := ParamStr(5);
     FirstId := 6;
   end
   else if Mode <> 'verify' then
-    Fail('режим ма╓ бути verify або deploy', 2);
+    Fail('я─п╣п╤п╦п╪ п╪п╟я■ п╠я┐я┌п╦ verify п╟п╠п╬ deploy', 2);
   SetLength(Ids, ParamCount - FirstId + 1);
   for I := FirstId to ParamCount do
     Ids[I - FirstId] := ParamStr(I);
   if Length(Ids) = 0 then
   begin
     if not FileExists(IncludeTrailingPathDelimiter(Dir) + 'system.manifest') then
-      Fail('у тец╕ нема system.manifest: вкаж╕ть ID пакет╕в', 1);
+      Fail('я┐ я┌п╣я├я√ п╫п╣п╪п╟ system.manifest: п╡п╨п╟п╤я√я┌я▄ ID п©п╟п╨п╣я┌я√п╡', 1);
     if not BazarManifestParse(ReadAll(IncludeTrailingPathDelimiter(Dir) + 'system.manifest'),
       Manifest, Err) then
       Fail('system.manifest: ' + Err, 1);
-    WriteLn('покол╕ння ', Manifest.Generation, ', пакет╕в ', Manifest.PackageCount);
+    WriteLn('п©п╬п╨п╬п╩я√п╫п╫я▐ ', Manifest.Generation, ', п©п╟п╨п╣я┌я√п╡ ', Manifest.PackageCount);
   end
   else if not BazarManifestFromIndex(ReadAll(IncludeTrailingPathDelimiter(Dir) + 'index.txt'), 1, 'none',
     Ids, Manifest, Err) then
-    Fail('манифест: ' + Err, 1);
+    Fail('п╪п╟п╫п╦я└п╣я│я┌: ' + Err, 1);
   if not BazarSourceVerify(Dir, Manifest, Level, Scratch, Source, Err) then
-    Fail('перев╕рка: ' + Err, 1);
+    Fail('п©п╣я─п╣п╡я√я─п╨п╟: ' + Err, 1);
   for I := 0 to Source.Count - 1 do
-    WriteLn('перев╕рено ', Source.Packages[I].Id, ' ', Source.Packages[I].NarSize, ' байт',
+    WriteLn('п©п╣я─п╣п╡я√я─п╣п╫п╬ ', Source.Packages[I].Id, ' ', Source.Packages[I].NarSize, ' п╠п╟п╧я┌',
       ' sha256:', Source.Packages[I].NarSha256);
   if Mode = 'deploy' then
   begin
     if not BazarSourceDeploy(Source, Root, '', False, Level, Installed, Err) then
     begin
       BazarSourceCleanup(Source);
-      Fail('розгортання: ' + Err, 1);
+      Fail('я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐: ' + Err, 1);
     end;
-    WriteLn('розгорнуто пакет╕в: ', Installed);
+    WriteLn('я─п╬п╥пЁп╬я─п╫я┐я┌п╬ п©п╟п╨п╣я┌я√п╡: ', Installed);
   end;
   BazarSourceCleanup(Source);
 end.

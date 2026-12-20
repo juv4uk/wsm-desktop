@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_access: проф╕ль "агент власника" ма╓ все, звужу╓ться лише з ╕нтерфейсу,
-  агент не зм╕ню╓ власний доступ, налаштування читаються суворо.
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_access: п©я─п╬я└я√п╩я▄ "п╟пЁп╣п╫я┌ п╡п╩п╟я│п╫п╦п╨п╟" п╪п╟я■ п╡я│п╣, п╥п╡я┐п╤я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ п╥ я√п╫я┌п╣я─я└п╣п╧я│я┐,
+  п╟пЁп╣п╫я┌ п╫п╣ п╥п╪я√п╫я▌я■ п╡п╩п╟я│п╫п╦п╧ п╢п╬я│я┌я┐п©, п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ я┤п╦я┌п╟я▌я┌я▄я│я▐ я│я┐п╡п╬я─п╬.
 
-  Запуск: vy_access_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_access_selftest --selftest }
 
 program vy_access_selftest;
 
@@ -39,13 +39,13 @@ begin
   for R := Low(TAgentRight) to High(TAgentRight) do
     if (AccessDecide(P, R, False) <> adAllow) or (AccessDecide(P, R, True) <> adAllow) then
       All := False;
-  Check('"агент власника": усе дозволено, ╕ читання, ╕ запис', All);
+  Check('"п╟пЁп╣п╫я┌ п╡п╩п╟я│п╫п╦п╨п╟": я┐я│п╣ п╢п╬п╥п╡п╬п╩п╣п╫п╬, я√ я┤п╦я┌п╟п╫п╫я▐, я√ п╥п╟п©п╦я│', All);
   AccessNone(P);
   All := True;
   for R := Low(TAgentRight) to High(TAgentRight) do
     if (AccessDecide(P, R, False) <> adDeny) or (AccessDecide(P, R, True) <> adDeny) then
       All := False;
-  Check('проф╕ль "н╕чого": усе заборонено', All);
+  Check('п©я─п╬я└я√п╩я▄ "п╫я√я┤п╬пЁп╬": я┐я│п╣ п╥п╟п╠п╬я─п╬п╫п╣п╫п╬', All);
 end;
 
 procedure TestLevels;
@@ -54,12 +54,12 @@ var
 begin
   AccessNone(P);
   AccessSet(P, arFiles, alRead, asGui);
-  Check('read: читання можна, запис н╕',
+  Check('read: я┤п╦я┌п╟п╫п╫я▐ п╪п╬п╤п╫п╟, п╥п╟п©п╦я│ п╫я√',
         (AccessDecide(P, arFiles, False) = adAllow) and (AccessDecide(P, arFiles, True) = adDeny));
   AccessSet(P, arFiles, alAsk, asGui);
-  Check('ask: ╕ читання, ╕ запис питають людину',
+  Check('ask: я√ я┤п╦я┌п╟п╫п╫я▐, я√ п╥п╟п©п╦я│ п©п╦я┌п╟я▌я┌я▄ п╩я▌п╢п╦п╫я┐',
         (AccessDecide(P, arFiles, False) = adAsk) and (AccessDecide(P, arFiles, True) = adAsk));
-  Check('право не вплива╓ на ╕нш╕ права', AccessDecide(P, arNet, False) = adDeny);
+  Check('п©я─п╟п╡п╬ п╫п╣ п╡п©п╩п╦п╡п╟я■ п╫п╟ я√п╫я┬я√ п©я─п╟п╡п╟', AccessDecide(P, arNet, False) = adDeny);
 end;
 
 procedure TestSelfProtection;
@@ -67,12 +67,12 @@ var
   P: TAccessProfile;
 begin
   AccessFull(P);
-  Check('людина з ╕нтерфейсу звужу╓ доступ', AccessSet(P, arNet, alNone, asGui) and (P.Level[arNet] = alNone));
-  Check('агент не може розширити доступ',
+  Check('п╩я▌п╢п╦п╫п╟ п╥ я√п╫я┌п╣я─я└п╣п╧я│я┐ п╥п╡я┐п╤я┐я■ п╢п╬я│я┌я┐п©', AccessSet(P, arNet, alNone, asGui) and (P.Level[arNet] = alNone));
+  Check('п╟пЁп╣п╫я┌ п╫п╣ п╪п╬п╤п╣ я─п╬п╥я┬п╦я─п╦я┌п╦ п╢п╬я│я┌я┐п©',
         (not AccessSet(P, arNet, alFull, asAgent)) and (P.Level[arNet] = alNone));
-  Check('агент не може звузити доступ, який людина не звужувала, ╕ тим самим теж н╕чого не м╕ня╓',
+  Check('п╟пЁп╣п╫я┌ п╫п╣ п╪п╬п╤п╣ п╥п╡я┐п╥п╦я┌п╦ п╢п╬я│я┌я┐п©, я▐п╨п╦п╧ п╩я▌п╢п╦п╫п╟ п╫п╣ п╥п╡я┐п╤я┐п╡п╟п╩п╟, я√ я┌п╦п╪ я│п╟п╪п╦п╪ я┌п╣п╤ п╫я√я┤п╬пЁп╬ п╫п╣ п╪я√п╫я▐я■',
         (not AccessSet(P, arFiles, alNone, asAgent)) and (P.Level[arFiles] = alFull));
-  Check('спроба агента не м╕ня╓ проф╕ль взагал╕',
+  Check('я│п©я─п╬п╠п╟ п╟пЁп╣п╫я┌п╟ п╫п╣ п╪я√п╫я▐я■ п©я─п╬я└я√п╩я▄ п╡п╥п╟пЁп╟п╩я√',
         (not AccessSet(P, arScreen, alRead, asAgent)) and (P.Level[arScreen] = alFull));
 end;
 
@@ -81,13 +81,13 @@ var
   R: TAgentRight;
   W: Boolean;
 begin
-  Check('screen.read це читання екрана', ToolRequirement('screen.read', R, W) and (R = arScreen) and (not W));
-  Check('files.write це запис у файлах', ToolRequirement('files.write', R, W) and (R = arFiles) and W);
-  Check('packages.install це запис у пакетах', ToolRequirement('packages.install', R, W) and (R = arPackages) and W);
-  Check('packages.check це читання в пакетах', ToolRequirement('packages.check', R, W) and (R = arPackages) and (not W));
-  Check('нев╕домий ╕нструмент в╕дхиля╓ться', not ToolRequirement('system.shutdown', R, W));
-  Check('порожн╕й ╕нструмент в╕дхиля╓ться', not ToolRequirement('', R, W));
-  Check('╕нструмента для зм╕ни доступу чи журналу нема',
+  Check('screen.read я├п╣ я┤п╦я┌п╟п╫п╫я▐ п╣п╨я─п╟п╫п╟', ToolRequirement('screen.read', R, W) and (R = arScreen) and (not W));
+  Check('files.write я├п╣ п╥п╟п©п╦я│ я┐ я└п╟п╧п╩п╟я┘', ToolRequirement('files.write', R, W) and (R = arFiles) and W);
+  Check('packages.install я├п╣ п╥п╟п©п╦я│ я┐ п©п╟п╨п╣я┌п╟я┘', ToolRequirement('packages.install', R, W) and (R = arPackages) and W);
+  Check('packages.check я├п╣ я┤п╦я┌п╟п╫п╫я▐ п╡ п©п╟п╨п╣я┌п╟я┘', ToolRequirement('packages.check', R, W) and (R = arPackages) and (not W));
+  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ я√п╫я│я┌я─я┐п╪п╣п╫я┌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not ToolRequirement('system.shutdown', R, W));
+  Check('п©п╬я─п╬п╤п╫я√п╧ я√п╫я│я┌я─я┐п╪п╣п╫я┌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not ToolRequirement('', R, W));
+  Check('я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟ п╢п╩я▐ п╥п╪я√п╫п╦ п╢п╬я│я┌я┐п©я┐ я┤п╦ п╤я┐я─п╫п╟п╩я┐ п╫п╣п╪п╟',
         (not ToolRequirement('access.set', R, W)) and (not ToolRequirement('access.write', R, W)) and
         (not ToolRequirement('log.clear', R, W)) and (not ToolRequirement('log.disable', R, W)) and
         (not ToolRequirement('settings.access', R, W)));
@@ -106,30 +106,30 @@ begin
   AccessSet(P, arInput, alRead, asGui);
   S := AccessSerialize(P);
   AccessNone(Q);
-  Check('збережене чита╓ться назад', AccessParse(S, Q, E), E);
+  Check('п╥п╠п╣я─п╣п╤п╣п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐ п╫п╟п╥п╟п╢', AccessParse(S, Q, E), E);
   Same := True;
   for R := Low(TAgentRight) to High(TAgentRight) do
     if P.Level[R] <> Q.Level[R] then
       Same := False;
-  Check('проф╕ль п╕сля збереження й читання той самий', Same);
-  Check('збер╕га╓ться по рядку на право', Length(S) > 0);
+  Check('п©я─п╬я└я√п╩я▄ п©я√я│п╩я▐ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ п╧ я┤п╦я┌п╟п╫п╫я▐ я┌п╬п╧ я│п╟п╪п╦п╧', Same);
+  Check('п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ п©п╬ я─я▐п╢п╨я┐ п╫п╟ п©я─п╟п╡п╬', Length(S) > 0);
 
   AccessFull(Q);
-  Check('чуж╕ ключ╕ налаштувань пропускаються',
+  Check('я┤я┐п╤я√ п╨п╩я▌я┤я√ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄ п©я─п╬п©я┐я│п╨п╟я▌я┌я▄я│я▐',
         AccessParse('desk.background=1' + #10 + 'access.agent.net=none' + #10 + 'clock.format=0' + #10, Q, E) and
         (Q.Level[arNet] = alNone) and (Q.Level[arFiles] = alFull), E);
 
   AccessFull(Q);
-  Check('нев╕доме право в╕дхиля╓ться й проф╕ль не м╕ня╓ться',
+  Check('п╫п╣п╡я√п╢п╬п╪п╣ п©я─п╟п╡п╬ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╧ п©я─п╬я└я√п╩я▄ п╫п╣ п╪я√п╫я▐я■я┌я▄я│я▐',
         (not AccessParse('access.agent.net=none' + #10 + 'access.agent.camera=full' + #10, Q, E)) and
         (Q.Level[arNet] = alFull));
-  Check('нев╕домий р╕вень в╕дхиля╓ться', not AccessParse('access.agent.net=maybe' + #10, Q, E));
-  Check('повтор права в╕дхиля╓ться',
+  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ я─я√п╡п╣п╫я▄ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not AccessParse('access.agent.net=maybe' + #10, Q, E));
+  Check('п©п╬п╡я┌п╬я─ п©я─п╟п╡п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
         not AccessParse('access.agent.net=none' + #10 + 'access.agent.net=full' + #10, Q, E));
-  Check('рядок без = в╕дхиля╓ться', not AccessParse('access.agent.net' + #10, Q, E));
-  Check('CRLF ╕ проб╕ли в к╕нц╕ рядка терпить',
+  Check('я─я▐п╢п╬п╨ п╠п╣п╥ = п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not AccessParse('access.agent.net' + #10, Q, E));
+  Check('CRLF я√ п©я─п╬п╠я√п╩п╦ п╡ п╨я√п╫я├я√ я─я▐п╢п╨п╟ я┌п╣я─п©п╦я┌я▄',
         AccessParse('access.agent.net=none ' + #13#10, Q, E) and (Q.Level[arNet] = alNone), E);
-  Check('╕мена прав ╕ р╕вн╕в стаб╕льн╕',
+  Check('я√п╪п╣п╫п╟ п©я─п╟п╡ я√ я─я√п╡п╫я√п╡ я│я┌п╟п╠я√п╩я▄п╫я√',
         (AgentRightName(arPackages) = 'packages') and (AccessLevelName(alAsk) = 'ask'));
 end;
 
@@ -141,21 +141,21 @@ var
   I: LongInt;
 begin
   AccessFull(P);
-  Check('останн╕й параметр без LF прийма╓ться',
+  Check('п╬я│я┌п╟п╫п╫я√п╧ п©п╟я─п╟п╪п╣я┌я─ п╠п╣п╥ LF п©я─п╦п╧п╪п╟я■я┌я▄я│я▐',
         AccessParse('access.agent.net=none', P, E) and (P.Level[arNet] = alNone), E);
 
   AccessFull(P);
-  Check('Unicode в ╕мен╕ права в╕дхиля╓ться без зм╕ни проф╕лю',
-        (not AccessParse('access.agent.мережа=none' + #10, P, E)) and
+  Check('Unicode п╡ я√п╪п╣п╫я√ п©я─п╟п╡п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╠п╣п╥ п╥п╪я√п╫п╦ п©я─п╬я└я√п╩я▌',
+        (not AccessParse('access.agent.п╪п╣я─п╣п╤п╟=none' + #10, P, E)) and
         (P.Level[arNet] = alFull), E);
 
   AccessFull(P);
-  Check('NUL в ╕мен╕ права в╕дхиля╓ться без зм╕ни проф╕лю',
+  Check('NUL п╡ я√п╪п╣п╫я√ п©я─п╟п╡п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╠п╣п╥ п╥п╪я√п╫п╦ п©я─п╬я└я√п╩я▌',
         (not AccessParse('access.agent.' + #0 + 'net=none' + #10, P, E)) and
         (P.Level[arNet] = alFull), E);
 
   AccessFull(P);
-  Check('значення права на 65536 байт╕в в╕дхиля╓ться',
+  Check('п╥п╫п╟я┤п╣п╫п╫я▐ п©я─п╟п╡п╟ п╫п╟ 65536 п╠п╟п╧я┌я√п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
         (not AccessParse('access.agent.net=' + StringOfChar('x', 65536), P, E)) and
         (P.Level[arNet] = alFull), E);
 
@@ -165,12 +165,12 @@ begin
     Move(Line[1], T[I * Length(Line) + 1], Length(Line));
 
   AccessFull(P);
-  Check('100000 повтор╕в права в╕дхиляються атомарно',
+  Check('100000 п©п╬п╡я┌п╬я─я√п╡ п©я─п╟п╡п╟ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐ п╟я┌п╬п╪п╟я─п╫п╬',
         (not AccessParse(T, P, E)) and (P.Level[arNet] = alFull), E);
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
@@ -185,7 +185,7 @@ begin
   TestSettings;
   TestHostileInput;
   WriteLn;
-  WriteLn(Checks - Failures, ' з ', Checks, ' перев╕рок пройдено');
+  WriteLn(Checks - Failures, ' п╥ ', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨ п©я─п╬п╧п╢п╣п╫п╬');
   if Failures > 0 then
     Halt(1);
 end.

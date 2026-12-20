@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  bazar-cache: один запис кешу bazar.
+  bazar-cache: п╬п╢п╦п╫ п╥п╟п©п╦я│ п╨п╣я┬я┐ bazar.
 
-    bazar-cache NAR ФАЙЛ-ПЕРЕДАЧ╤.xz ╤М'Я-ВЕРС╤Я ТЕКА-КЕШУ
+    bazar-cache NAR п╓п░п≥п⌡-п÷п∙п═п∙п■п░п╖п├.xz п├п°'п╞-ц╥п∙п═п║п├п╞ п╒п∙п п░-п п∙п╗пё
 
-  Пише ТЕКА-КЕШУ/<32 nix32>.narinfo (без п╕дпису) ╕ переносить файл передач╕ в
-  ТЕКА-КЕШУ/nar/<╕м'я-верс╕я-7hex>.nar.xz. Друку╓ ╕м'я-верс╕ю-7hex ╕ назву narinfo.
-  7hex т╕ сам╕, що ╖х да╓ bazar install: початок SHA-256 нестисненого NAR.
+  п÷п╦я┬п╣ п╒п∙п п░-п п∙п╗пё/<32 nix32>.narinfo (п╠п╣п╥ п©я√п╢п©п╦я│я┐) я√ п©п╣я─п╣п╫п╬я│п╦я┌я▄ я└п╟п╧п╩ п©п╣я─п╣п╢п╟я┤я√ п╡
+  п╒п∙п п░-п п∙п╗пё/nar/<я√п╪'я▐-п╡п╣я─я│я√я▐-7hex>.nar.xz. п■я─я┐п╨я┐я■ я√п╪'я▐-п╡п╣я─я│я√я▌-7hex я√ п╫п╟п╥п╡я┐ narinfo.
+  7hex я┌я√ я│п╟п╪я√, я┴п╬ я≈я┘ п╢п╟я■ bazar install: п©п╬я┤п╟я┌п╬п╨ SHA-256 п╫п╣я│я┌п╦я│п╫п╣п╫п╬пЁп╬ NAR.
 }
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program bazar_cache;
@@ -41,7 +41,7 @@ var
   Out_: TFileStream;
 begin
   if ParamCount <> 4 then
-    Fail('потр╕бно: NAR ФАЙЛ.xz ╤М''Я-ВЕРС╤Я ТЕКА-КЕШУ');
+    Fail('п©п╬я┌я─я√п╠п╫п╬: NAR п╓п░п≥п⌡.xz п├п°''п╞-ц╥п∙п═п║п├п╞ п╒п∙п п░-п п∙п╗пё');
   Nar := ParamStr(1);
   Transport := ParamStr(2);
   Name := ParamStr(3);
@@ -52,11 +52,11 @@ begin
   Url := 'nar/' + Id + '.nar.xz';
   Text := NarInfoRender('/bazar/' + Id, Url, 'xz', FileHex, NarHex, FileSize, NarSize, []);
   if Text = '' then
-    Fail('╕м''я "' + Name + '" не годиться для narinfo');
+    Fail('я√п╪''я▐ "' + Name + '" п╫п╣ пЁп╬п╢п╦я┌я▄я│я▐ п╢п╩я▐ narinfo');
   InfoName := Copy(NarInfoHashNixBase32(NarHex), 1, 32) + '.narinfo';
   ForceDirectories(Cache + 'nar');
   if not RenameFile(Transport, Cache + Url) then
-    Fail('не вдалося перенести ' + Transport);
+    Fail('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╫п╣я│я┌п╦ ' + Transport);
   Out_ := TFileStream.Create(Cache + InfoName, fmCreate);
   try
     Out_.WriteBuffer(Text[1], Length(Text));
