@@ -1,30 +1,30 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Локальний receipt про перев╕рений п╕дпис пакета.
+  п⌡п╬п╨п╟п╩я▄п╫п╦п╧ receipt п©я─п╬ п©п╣я─п╣п╡я√я─п╣п╫п╦п╧ п©я√п╢п©п╦я│ п©п╟п╨п╣я┌п╟.
 
-  Receipt живе поза NAR, тому не зм╕ню╓ його вм╕ст ╕ хеш. В╕н прив'язаний
-  до повного SHA-256 встановленого дерева та в╕дбитка дов╕реного *.pub.
-  Каталоги й файли не можуть бути доступн╕ на запис груп╕/╕ншим користувачам.
+  Receipt п╤п╦п╡п╣ п©п╬п╥п╟ NAR, я┌п╬п╪я┐ п╫п╣ п╥п╪я√п╫я▌я■ п╧п╬пЁп╬ п╡п╪я√я│я┌ я√ я┘п╣я┬. ц╥я√п╫ п©я─п╦п╡'я▐п╥п╟п╫п╦п╧
+  п╢п╬ п©п╬п╡п╫п╬пЁп╬ SHA-256 п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬пЁп╬ п╢п╣я─п╣п╡п╟ я┌п╟ п╡я√п╢п╠п╦я┌п╨п╟ п╢п╬п╡я√я─п╣п╫п╬пЁп╬ *.pub.
+  п п╟я┌п╟п╩п╬пЁп╦ п╧ я└п╟п╧п╩п╦ п╫п╣ п╪п╬п╤я┐я┌я▄ п╠я┐я┌п╦ п╢п╬я│я┌я┐п©п╫я√ п╫п╟ п╥п╟п©п╦я│ пЁя─я┐п©я√/я√п╫я┬п╦п╪ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟п╪.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit bazar_trust_store;
 
 interface
 
-{ Безпечне ╕м'я дов╕реного ключа (basename без суф╕кса .pub). }
+{ п▒п╣п╥п©п╣я┤п╫п╣ я√п╪'я▐ п╢п╬п╡я√я─п╣п╫п╬пЁп╬ п╨п╩я▌я┤п╟ (basename п╠п╣п╥ я│я┐я└я√п╨я│п╟ .pub). }
 function PackageTrustSignerNameValid(const Name: string): Boolean;
 
-{ Запису╓ provenance лише в окреме локальне сховище, не вм╕ст пакета. }
+{ п≈п╟п©п╦я│я┐я■ provenance п╩п╦я┬п╣ п╡ п╬п╨я─п╣п╪п╣ п╩п╬п╨п╟п╩я▄п╫п╣ я│я┘п╬п╡п╦я┴п╣, п╫п╣ п╡п╪я√я│я┌ п©п╟п╨п╣я┌п╟. }
 function WritePackageTrustReceipt(const BazarRoot, PackageId, NarSha256,
   SignerKeyName, SignerKeySha256: string; out ErrorText: string): Boolean;
 
-{ Чита╓ receipt лише якщо ID та поточний повний хеш пакета зб╕гаються.
-  В╕дсутн╕й receipt: False з порожн╕м ErrorText; пошкоджений/небезпечний - з поясненням. }
+{ п╖п╦я┌п╟я■ receipt п╩п╦я┬п╣ я▐п╨я┴п╬ ID я┌п╟ п©п╬я┌п╬я┤п╫п╦п╧ п©п╬п╡п╫п╦п╧ я┘п╣я┬ п©п╟п╨п╣я┌п╟ п╥п╠я√пЁп╟я▌я┌я▄я│я▐.
+  ц╥я√п╢я│я┐я┌п╫я√п╧ receipt: False п╥ п©п╬я─п╬п╤п╫я√п╪ ErrorText; п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧/п╫п╣п╠п╣п╥п©п╣я┤п╫п╦п╧ - п╥ п©п╬я▐я│п╫п╣п╫п╫я▐п╪. }
 function ReadPackageTrustReceipt(const BazarRoot, PackageId, NarSha256: string;
   out SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
 
-{ Хешу╓ встановлений каталог як канон╕чний NAR та чита╓ лише його в╕дпов╕дний receipt. }
+{ п╔п╣я┬я┐я■ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ п╨п╟я┌п╟п╩п╬пЁ я▐п╨ п╨п╟п╫п╬п╫я√я┤п╫п╦п╧ NAR я┌п╟ я┤п╦я┌п╟я■ п╩п╦я┬п╣ п╧п╬пЁп╬ п╡я√п╢п©п╬п╡я√п╢п╫п╦п╧ receipt. }
 function ReadPackageTrustReceiptForDir(const BazarRoot, PackageId, PackageDir: string;
   out SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
 
@@ -102,23 +102,23 @@ begin
   ActualOwner := 0;
   if fpLStat(PChar(Path), St) <> 0 then
   begin
-    ErrorText := 'каталог trust store в╕дсутн╕й або недоступний: ' + Path;
+    ErrorText := 'п╨п╟я┌п╟п╩п╬пЁ trust store п╡я√п╢я│я┐я┌п╫я√п╧ п╟п╠п╬ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧: ' + Path;
     Exit;
   end;
   if not fpS_ISDIR(St.st_mode) then
   begin
-    ErrorText := 'каталог trust store не ╓ звичайною текою: ' + Path;
+    ErrorText := 'п╨п╟я┌п╟п╩п╬пЁ trust store п╫п╣ я■ п╥п╡п╦я┤п╟п╧п╫п╬я▌ я┌п╣п╨п╬я▌: ' + Path;
     Exit;
   end;
   if (St.st_mode and &022) <> 0 then
   begin
-    ErrorText := 'каталог trust store доступний на запис груп╕ або ╕ншим: ' + Path;
+    ErrorText := 'п╨п╟я┌п╟п╩п╬пЁ trust store п╢п╬я│я┌я┐п©п╫п╦п╧ п╫п╟ п╥п╟п©п╦я│ пЁя─я┐п©я√ п╟п╠п╬ я√п╫я┬п╦п╪: ' + Path;
     Exit;
   end;
   ActualOwner := QWord(St.st_uid);
   if CheckOwner and (ActualOwner <> ExpectedOwner) then
   begin
-    ErrorText := 'власник каталогу trust store не зб╕га╓ться з власником Bazar root: ' + Path;
+    ErrorText := 'п╡п╩п╟я│п╫п╦п╨ п╨п╟я┌п╟п╩п╬пЁя┐ trust store п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╡п╩п╟я│п╫п╦п╨п╬п╪ Bazar root: ' + Path;
     Exit;
   end;
   Result := True;
@@ -140,39 +140,39 @@ begin
   if FD < 0 then
   begin
     if fpGetErrno <> ESysENOENT then
-      ErrorText := 'не вдалося безпечно в╕дкрити trust receipt: ' + Path;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╠п╣п╥п©п╣я┤п╫п╬ п╡я√п╢п╨я─п╦я┌п╦ trust receipt: ' + Path;
     Exit;
   end;
   try
     if fpFStat(FD, St) <> 0 then
     begin
-      ErrorText := 'не вдалося перев╕рити в╕дкритий trust receipt: ' + Path;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╡я√п╢п╨я─п╦я┌п╦п╧ trust receipt: ' + Path;
       Exit;
     end;
     if not fpS_ISREG(St.st_mode) then
     begin
-      ErrorText := 'receipt не ╓ звичайним файлом (symlink/FIFO/device в╕дхилено): ' + Path;
+      ErrorText := 'receipt п╫п╣ я■ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪ (symlink/FIFO/device п╡я√п╢я┘п╦п╩п╣п╫п╬): ' + Path;
       Exit;
     end;
     if QWord(St.st_uid) <> ExpectedOwner then
     begin
-      ErrorText := 'власник receipt не зб╕га╓ться з власником trust store: ' + Path;
+      ErrorText := 'п╡п╩п╟я│п╫п╦п╨ receipt п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╡п╩п╟я│п╫п╦п╨п╬п╪ trust store: ' + Path;
       Exit;
     end;
     if (St.st_mode and &022) <> 0 then
     begin
-      ErrorText := 'receipt доступний на запис груп╕ або ╕ншим: ' + Path;
+      ErrorText := 'receipt п╢п╬я│я┌я┐п©п╫п╦п╧ п╫п╟ п╥п╟п©п╦я│ пЁя─я┐п©я√ п╟п╠п╬ я√п╫я┬п╦п╪: ' + Path;
       Exit;
     end;
     if St.st_size < 0 then
     begin
-      ErrorText := 'нед╕йсний розм╕р receipt: ' + Path;
+      ErrorText := 'п╫п╣п╢я√п╧я│п╫п╦п╧ я─п╬п╥п╪я√я─ receipt: ' + Path;
       Exit;
     end;
     ReceiptSize := QWord(St.st_size);
     if ReceiptSize > MaxReceiptBytes then
     begin
-      ErrorText := 'receipt завеликий (понад 4 KiB): ' + Path;
+      ErrorText := 'receipt п╥п╟п╡п╣п╩п╦п╨п╦п╧ (п©п╬п╫п╟п╢ 4 KiB): ' + Path;
       Exit;
     end;
 
@@ -183,13 +183,13 @@ begin
       ReadCount := fpRead(FD, Text[Offset + 1], TSize(ReceiptSize - QWord(Offset)));
       if ReadCount < 0 then
       begin
-        ErrorText := 'помилка читання trust receipt: ' + Path;
+        ErrorText := 'п©п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐ trust receipt: ' + Path;
         Text := '';
         Exit;
       end;
       if ReadCount = 0 then
       begin
-        ErrorText := 'receipt зм╕нився п╕д час читання: ' + Path;
+        ErrorText := 'receipt п╥п╪я√п╫п╦п╡я│я▐ п©я√п╢ я┤п╟я│ я┤п╦я┌п╟п╫п╫я▐: ' + Path;
         Text := '';
         Exit;
       end;
@@ -216,7 +216,7 @@ begin
   ErrorText := '';
   if Trim(BazarRoot) = '' then
   begin
-    ErrorText := 'порожн╕й Bazar root для trust store';
+    ErrorText := 'п©п╬я─п╬п╤п╫я√п╧ Bazar root п╢п╩я▐ trust store';
     Exit;
   end;
   RootPath := ExcludeTrailingPathDelimiter(ExpandFileName(BazarRoot));
@@ -228,7 +228,7 @@ begin
 {$ELSE}
   if not DirectoryExists(RootPath) then
   begin
-    ErrorText := 'Bazar root не ╕сну╓: ' + RootPath;
+    ErrorText := 'Bazar root п╫п╣ я√я│п╫я┐я■: ' + RootPath;
     Exit;
   end;
   RootOwner := 0;
@@ -241,13 +241,13 @@ begin
       Exit;
     if not CreateDir(MetaPath) then
     begin
-      ErrorText := 'не вдалося створити каталог Bazar metadata: ' + MetaPath;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ п╨п╟я┌п╟п╩п╬пЁ Bazar metadata: ' + MetaPath;
       Exit;
     end;
 {$IFDEF UNIX}
     if fpChmod(PChar(MetaPath), &755) <> 0 then
     begin
-      ErrorText := 'не вдалося встановити права каталогу Bazar metadata: ' + MetaPath;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п©я─п╟п╡п╟ п╨п╟я┌п╟п╩п╬пЁя┐ Bazar metadata: ' + MetaPath;
       Exit;
     end;
 {$ENDIF}
@@ -271,14 +271,14 @@ begin
     end;
     if not CreateDir(TrustDir) then
     begin
-      ErrorText := 'не вдалося створити каталог дов╕ри пакет╕в: ' + TrustDir;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ п╨п╟я┌п╟п╩п╬пЁ п╢п╬п╡я√я─п╦ п©п╟п╨п╣я┌я√п╡: ' + TrustDir;
       TrustDir := '';
       Exit;
     end;
 {$IFDEF UNIX}
     if fpChmod(PChar(TrustDir), &755) <> 0 then
     begin
-      ErrorText := 'не вдалося встановити права каталогу дов╕ри пакет╕в: ' + TrustDir;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п©я─п╟п╡п╟ п╨п╟я┌п╟п╩п╬пЁя┐ п╢п╬п╡я√я─п╦ п©п╟п╨п╣я┌я√п╡: ' + TrustDir;
       TrustDir := '';
       Exit;
     end;
@@ -333,27 +333,27 @@ begin
   ErrorText := '';
   if not PackageIdValid(PackageId) then
   begin
-    ErrorText := 'нед╕йсний ID пакета для trust receipt';
+    ErrorText := 'п╫п╣п╢я√п╧я│п╫п╦п╧ ID п©п╟п╨п╣я┌п╟ п╢п╩я▐ trust receipt';
     Exit;
   end;
   if not IsLowerHex64(NarSha256) then
   begin
-    ErrorText := 'Nar SHA-256 для trust receipt ма╓ бути 64 lowercase hex';
+    ErrorText := 'Nar SHA-256 п╢п╩я▐ trust receipt п╪п╟я■ п╠я┐я┌п╦ 64 lowercase hex';
     Exit;
   end;
   if not PackageIdMatchesHash(PackageId, NarSha256) then
   begin
-    ErrorText := 'короткий хеш ID пакета не в╕дпов╕да╓ повному Nar SHA-256';
+    ErrorText := 'п╨п╬я─п╬я┌п╨п╦п╧ я┘п╣я┬ ID п©п╟п╨п╣я┌п╟ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ п©п╬п╡п╫п╬п╪я┐ Nar SHA-256';
     Exit;
   end;
   if not PackageTrustSignerNameValid(SignerKeyName) then
   begin
-    ErrorText := 'нед╕йсне ╕м''я дов╕реного ключа для trust receipt';
+    ErrorText := 'п╫п╣п╢я√п╧я│п╫п╣ я√п╪''я▐ п╢п╬п╡я√я─п╣п╫п╬пЁп╬ п╨п╩я▌я┤п╟ п╢п╩я▐ trust receipt';
     Exit;
   end;
   if not IsLowerHex64(SignerKeySha256) then
   begin
-    ErrorText := 'SHA-256 дов╕реного ключа ма╓ бути 64 lowercase hex';
+    ErrorText := 'SHA-256 п╢п╬п╡я√я─п╣п╫п╬пЁп╬ п╨п╩я▌я┤п╟ п╪п╟я■ п╠я┐я┌п╦ 64 lowercase hex';
     Exit;
   end;
   if not ResolveTrustDir(BazarRoot, True, TrustDir, TrustOwner, ErrorText) then
@@ -366,7 +366,7 @@ begin
     if (not fpS_ISREG(St.st_mode)) or (QWord(St.st_uid) <> TrustOwner) or
        ((St.st_mode and &022) <> 0) then
     begin
-      ErrorText := 'наявний trust receipt ма╓ небезпечний тип або права: ' + ReceiptPath;
+      ErrorText := 'п╫п╟я▐п╡п╫п╦п╧ trust receipt п╪п╟я■ п╫п╣п╠п╣п╥п©п╣я┤п╫п╦п╧ я┌п╦п© п╟п╠п╬ п©я─п╟п╡п╟: ' + ReceiptPath;
       Exit;
     end;
   end;
@@ -389,7 +389,7 @@ begin
   end;
   if FD < 0 then
   begin
-    ErrorText := 'не вдалося створити тимчасовий trust receipt';
+    ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ trust receipt';
     Exit;
   end;
   try
@@ -398,16 +398,16 @@ begin
     begin
       Written := fpWrite(FD, @ReceiptText[Offset + 1], Length(ReceiptText) - Offset);
       if Written <= 0 then
-        raise Exception.Create('помилка запису trust receipt');
+        raise Exception.Create('п©п╬п╪п╦п╩п╨п╟ п╥п╟п©п╦я│я┐ trust receipt');
       Inc(Offset, Written);
     end;
     if fpFsync(FD) <> 0 then
-      raise Exception.Create('не вдалося синхрон╕зувати trust receipt');
+      raise Exception.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│п╦п╫я┘я─п╬п╫я√п╥я┐п╡п╟я┌п╦ trust receipt');
     if fpClose(FD) <> 0 then
-      raise Exception.Create('не вдалося закрити trust receipt');
+      raise Exception.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п╨я─п╦я┌п╦ trust receipt');
     FD := -1;
     if not RenameFile(TempPath, ReceiptPath) then
-      raise Exception.Create('не вдалося атомарно опубл╕кувати trust receipt');
+      raise Exception.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╟я┌п╬п╪п╟я─п╫п╬ п╬п©я┐п╠п╩я√п╨я┐п╡п╟я┌п╦ trust receipt');
     Result := True;
   except
     on E: Exception do
@@ -430,7 +430,7 @@ begin
     if FileExists(ReceiptPath) then
       DeleteFile(ReceiptPath);
     if not RenameFile(TempPath, ReceiptPath) then
-      raise Exception.Create('не вдалося опубл╕кувати trust receipt');
+      raise Exception.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╬п©я┐п╠п╩я√п╨я┐п╡п╟я┌п╦ trust receipt');
     Result := True;
   except
     on E: Exception do
@@ -440,7 +440,7 @@ begin
     DeleteFile(TempPath);
 {$ENDIF}
   if not Result and (ErrorText = '') then
-    ErrorText := 'не вдалося записати trust receipt';
+    ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п©п╦я│п╟я┌п╦ trust receipt';
 end;
 
 function ReadPackageTrustReceipt(const BazarRoot, PackageId, NarSha256: string;
@@ -459,17 +459,17 @@ begin
   ErrorText := '';
   if not PackageIdValid(PackageId) then
   begin
-    ErrorText := 'нед╕йсний ID пакета для читання trust receipt';
+    ErrorText := 'п╫п╣п╢я√п╧я│п╫п╦п╧ ID п©п╟п╨п╣я┌п╟ п╢п╩я▐ я┤п╦я┌п╟п╫п╫я▐ trust receipt';
     Exit;
   end;
   if not IsLowerHex64(NarSha256) then
   begin
-    ErrorText := 'поточний Nar SHA-256 пакета нед╕йсний';
+    ErrorText := 'п©п╬я┌п╬я┤п╫п╦п╧ Nar SHA-256 п©п╟п╨п╣я┌п╟ п╫п╣п╢я√п╧я│п╫п╦п╧';
     Exit;
   end;
   if not PackageIdMatchesHash(PackageId, NarSha256) then
   begin
-    ErrorText := 'короткий хеш ID пакета не в╕дпов╕да╓ повному Nar SHA-256';
+    ErrorText := 'п╨п╬я─п╬я┌п╨п╦п╧ я┘п╣я┬ ID п©п╟п╨п╣я┌п╟ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ п©п╬п╡п╫п╬п╪я┐ Nar SHA-256';
     Exit;
   end;
   if not ResolveTrustDir(BazarRoot, False, TrustDir, TrustOwner, ErrorText) then
@@ -486,13 +486,13 @@ begin
     try
       if F.Size < 0 then
       begin
-        ErrorText := 'нед╕йсний розм╕р receipt';
+        ErrorText := 'п╫п╣п╢я√п╧я│п╫п╦п╧ я─п╬п╥п╪я√я─ receipt';
         Exit;
       end;
       ReceiptSize := QWord(F.Size);
       if ReceiptSize > MaxReceiptBytes then
       begin
-        ErrorText := 'receipt завеликий (понад 4 KiB)';
+        ErrorText := 'receipt п╥п╟п╡п╣п╩п╦п╨п╦п╧ (п©п╬п╫п╟п╢ 4 KiB)';
         Exit;
       end;
       SetLength(Text, Integer(ReceiptSize));
@@ -504,7 +504,7 @@ begin
   except
     on E: Exception do
     begin
-      ErrorText := 'не вдалося прочитати trust receipt: ' + E.Message;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ trust receipt: ' + E.Message;
       Exit;
     end;
   end;
@@ -513,35 +513,35 @@ begin
   Rest := Text;
   if not NextLine(Rest, Line) or (Line <> TrustMagic) then
   begin
-    ErrorText := 'нев╕дома верс╕я trust receipt';
+    ErrorText := 'п╫п╣п╡я√п╢п╬п╪п╟ п╡п╣я─я│я√я▐ trust receipt';
     Exit;
   end;
   if not NextLine(Rest, Line) or (Line <> 'Package-Id: ' + PackageId) then
   begin
-    ErrorText := 'trust receipt ма╓ ╕нший package ID';
+    ErrorText := 'trust receipt п╪п╟я■ я√п╫я┬п╦п╧ package ID';
     Exit;
   end;
   if not NextLine(Rest, Line) or (Line <> 'Nar-SHA256: ' + NarSha256) then
   begin
-    ErrorText := 'вм╕ст пакета зм╕нився п╕сля перев╕рки п╕дпису';
+    ErrorText := 'п╡п╪я√я│я┌ п©п╟п╨п╣я┌п╟ п╥п╪я√п╫п╦п╡я│я▐ п©я√я│п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ п©я√п╢п©п╦я│я┐';
     Exit;
   end;
   if not NextLine(Rest, Line) or (Copy(Line, 1, 12) <> 'Signer-Key: ') then
   begin
-    ErrorText := 'у trust receipt нема╓ ╕мен╕ п╕дписанта';
+    ErrorText := 'я┐ trust receipt п╫п╣п╪п╟я■ я√п╪п╣п╫я√ п©я√п╢п©п╦я│п╟п╫я┌п╟';
     Exit;
   end;
   SignerKeyName := Copy(Line, 13, MaxInt);
   if not PackageTrustSignerNameValid(SignerKeyName) then
   begin
     SignerKeyName := '';
-    ErrorText := 'нед╕йсне ╕м''я ключа у trust receipt';
+    ErrorText := 'п╫п╣п╢я√п╧я│п╫п╣ я√п╪''я▐ п╨п╩я▌я┤п╟ я┐ trust receipt';
     Exit;
   end;
   if not NextLine(Rest, Line) or (Copy(Line, 1, 19) <> 'Signer-Key-SHA256: ') then
   begin
     SignerKeyName := '';
-    ErrorText := 'у trust receipt нема╓ в╕дбитка ключа';
+    ErrorText := 'я┐ trust receipt п╫п╣п╪п╟я■ п╡я√п╢п╠п╦я┌п╨п╟ п╨п╩я▌я┤п╟';
     Exit;
   end;
   SignerKeySha256 := Copy(Line, 20, MaxInt);
@@ -549,7 +549,7 @@ begin
   begin
     SignerKeyName := '';
     SignerKeySha256 := '';
-    ErrorText := 'пошкоджений в╕дбиток або зайв╕ дан╕ у trust receipt';
+    ErrorText := 'п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ п╡я√п╢п╠п╦я┌п╬п╨ п╟п╠п╬ п╥п╟п╧п╡я√ п╢п╟п╫я√ я┐ trust receipt';
     Exit;
   end;
   Result := True;
@@ -566,7 +566,7 @@ begin
   ErrorText := '';
   if (Trim(PackageDir) = '') or IsLink(PackageDir) or not DirectoryExists(PackageDir) then
   begin
-    ErrorText := 'встановлений пакет не ╓ звичайним каталогом';
+    ErrorText := 'п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ п©п╟п╨п╣я┌ п╫п╣ я■ п╥п╡п╦я┤п╟п╧п╫п╦п╪ п╨п╟я┌п╟п╩п╬пЁп╬п╪';
     Exit;
   end;
   try
@@ -574,7 +574,7 @@ begin
   except
     on E: Exception do
     begin
-      ErrorText := 'не вдалося обчислити NAR-хеш пакета: ' + E.Message;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╬п╠я┤п╦я│п╩п╦я┌п╦ NAR-я┘п╣я┬ п©п╟п╨п╣я┌п╟: ' + E.Message;
       Exit;
     end;
   end;
