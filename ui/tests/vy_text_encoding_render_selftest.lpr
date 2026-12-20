@@ -14,6 +14,19 @@ const
     ($0454, $0456, $0457, $0491, $0404, $0406, $0407, $0490);
   WrongCodePoints: array[0..7] of LongInt =
     ($2553, $2555, $2556, $255C, $2562, $2564, $2565, $256B);
+  GoldenWidths: array[0..7] of Byte =
+    (4, 1, 3, 4, 5, 3, 3, 5);
+  { Independent 9-row, 8-bit-wide glyph references; not read from font data. }
+  GoldenGlyphRows: array[0..71] of Byte = (
+    $00, $00, $70, $80, $E0, $80, $70, $00, $00,
+    $80, $00, $80, $80, $80, $80, $80, $00, $00,
+    $A0, $00, $40, $40, $40, $40, $40, $00, $00,
+    $00, $10, $F0, $80, $80, $80, $80, $00, $00,
+    $70, $88, $80, $E0, $80, $88, $70, $00, $00,
+    $E0, $40, $40, $40, $40, $40, $E0, $00, $00,
+    $A0, $E0, $40, $40, $40, $40, $E0, $00, $00,
+    $08, $F8, $80, $80, $80, $80, $80, $00, $00
+  );
   Labels: array[0..7] of string = (
     'lowercase ie', 'lowercase i', 'lowercase yi', 'lowercase ghe upturn',
     'uppercase ie', 'uppercase i', 'uppercase yi', 'uppercase ghe upturn'
@@ -73,26 +86,35 @@ begin
 
     Check(Labels[I] + ': glyph width is valid',
       (GlyphWidth[Glyph] > 0) and (GlyphWidth[Glyph] <= 8));
+    Check(Labels[I] + ': glyph width matches independent reference',
+      GlyphWidth[Glyph] = GoldenWidths[I]);
 
     SetLength(S, 1);
     S[1] := AnsiChar(ByteValues[I]);
     FrameInit(F, 8, FontCellH);
     CursorX := DrawText(F, 0, 0, S, True);
-    Check(Labels[I] + ': DrawText advances by glyph width',
-      CursorX = GlyphWidth[Glyph]);
+    Check(Labels[I] + ': DrawText advances by expected glyph width',
+      CursorX = GoldenWidths[I]);
 
-    Mismatches := 0;
+    BitmapMismatches := 0;
+    FrameMismatches := 0;
     for Y := 0 to FontCellH - 1 do
+    begin
+      if GlyphBits[Glyph * FontCellH + Y] <> GoldenGlyphRows[I * FontCellH + Y] then
+        Inc(BitmapMismatches);
       for X := 0 to 7 do
       begin
-        Expected := (X < GlyphWidth[Glyph]) and
-          ((GlyphBits[Glyph * FontCellH + Y] and ($80 shr X)) <> 0);
+        Expected := (X < GoldenWidths[I]) and
+          ((GoldenGlyphRows[I * FontCellH + Y] and ($80 shr X)) <> 0);
         Actual := FrameGet(F, X, Y);
         if Actual <> Expected then
-          Inc(Mismatches);
+          Inc(FrameMismatches);
       end;
-    Check(Labels[I] + ': framebuffer pixels equal the expected glyph bitmap',
-      Mismatches = 0);
+    end;
+    Check(Labels[I] + ': stored font bitmap matches independent reference',
+      BitmapMismatches = 0);
+    Check(Labels[I] + ': framebuffer pixels match independent reference',
+      FrameMismatches = 0);
   end;
 
   WriteLn('KOI8-U render checks: ', Checks, ', failures: ', Failures);

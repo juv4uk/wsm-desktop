@@ -8,6 +8,34 @@ maps="$root/tools/encoding/maps"
 koi="$maps/koi8u-to-unicode.tsv"; ascii="$maps/ascii7-to-unicode.tsv"; conflicts="$maps/koi8u-display-conflicts.tsv"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 fail() { echo "ENCODING_MAP_FAIL: $*" >&2; exit 1; }
+
+# WSM-owned Unicode scalar -> UTF-8 byte sequence. UTF-8 is algorithmic,
+# so validate its rules instead of maintaining a misleading one-byte table.
+unicode_to_utf8_hex() {
+  scalar=${1#U+}
+  value=$(printf '%d' "0x$scalar")
+  if [ "$value" -le 127 ]; then
+    printf '%02X' "$value"
+  elif [ "$value" -le 2047 ]; then
+    b1=$((192 | (value >> 6)))
+    b2=$((128 | (value & 63)))
+    printf '%02X%02X' "$b1" "$b2"
+  elif [ "$value" -le 65535 ]; then
+    [ "$value" -lt 55296 ] || [ "$value" -gt 57343 ] || return 1
+    b1=$((224 | (value >> 12)))
+    b2=$((128 | ((value >> 6) & 63)))
+    b3=$((128 | (value & 63)))
+    printf '%02X%02X%02X' "$b1" "$b2" "$b3"
+  elif [ "$value" -le 1114111 ]; then
+    b1=$((240 | (value >> 18)))
+    b2=$((128 | ((value >> 12) & 63)))
+    b3=$((128 | ((value >> 6) & 63)))
+    b4=$((128 | (value & 63)))
+    printf '%02X%02X%02X%02X' "$b1" "$b2" "$b3" "$b4"
+  else
+    return 1
+  fi
+}
 [ -s "$koi" ] || fail "missing KOI8-U table"
 [ -s "$ascii" ] || fail "missing ASCII-7 table"
 [ -s "$conflicts" ] || fail "missing display-conflict table"
@@ -48,10 +76,13 @@ count=$(grep -Ec '^[0-9A-F]{2};U\+[0-9A-F]{4};[0-9A-F]+;\\[0-7]{3}(\\[0-7]{3}){1
 while IFS=';' read -r b cp h octal wrongcp wronghex wrongoct; do
   case "$b" in ""|\#*) continue;; esac
   grep -Fqx "$b;$cp;$h" "$koi" || fail "KOI8-U byte $b does not map to $cp"
-  printf '%b' "$octal" > "$tmp/expected"; got=$(od -An -tx1 "$tmp/expected" | tr -d ' \n' | tr 'a-f' 'A-F')
+  actual_cp_hex=$(unicode_to_utf8_hex "$cp") || fail "invalid Unicode scalar $cp"
+  [ "$actual_cp_hex" = "$h" ] || fail "Unicode scalar $cp encodes to $actual_cp_hex, expected $h"
+  printf '%b' "$octal" > "$tmp/expected"; got=$(od -An -tx1 "$tmp/expected" | tr -d ' \\n' | tr 'a-f' 'A-F')
   [ "$got" = "$h" ] || fail "invalid expected UTF-8 signature for $cp"
-  printf '%b' "$wrongoct" > "$tmp/wrong"; got=$(od -An -tx1 "$tmp/wrong" | tr -d ' \n' | tr 'a-f' 'A-F')
+  wrong_cp_hex=$(unicode_to_utf8_hex "$wrongcp") || fail "invalid negative-control scalar $wrongcp"
+  [ "$wrong_cp_hex" = "$wronghex" ] || fail "negative-control scalar $wrongcp encodes to $wrong_cp_hex, expected $wronghex"
+  printf '%b' "$wrongoct" > "$tmp/wrong"; got=$(od -An -tx1 "$tmp/wrong" | tr -d ' \\n' | tr 'a-f' 'A-F')
   [ "$got" = "$wronghex" ] || fail "invalid wrong-glyph signature for $wrongcp"
-  # Wrong-codepoint bytes are checked independently from the expected KOI8-U bytes.
 done < "$conflicts"
 echo "ENCODING_MAP_PASS: KOI8-U=256 ASCII-7=128 runtime=128 pseudo-graphic-negative-control=8"
