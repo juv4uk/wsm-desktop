@@ -4,8 +4,7 @@ program kernel_const_forward;
 { const-параметр переда╓ться дал╕ в ╕ншу п╕дпрограму. Саме так
   DirectiveIs у лексер╕ К╕сточки кличе At(L, I). }
 
-{$mode objfpc}{$H-}{$J-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 type
   TLexer = record

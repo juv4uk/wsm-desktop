@@ -2,7 +2,7 @@
 { Strict WebAssembly Core Module / WASI Preview 1 import checker. }
 program wsm_wasi_imports_check;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, Classes, fpjson, jsonparser;

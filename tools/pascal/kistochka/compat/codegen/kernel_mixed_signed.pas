@@ -5,8 +5,7 @@ program kernel_mixed_signed;
   результат: QWord(10) + LongInt(-1) = 9, а не 2^64-1. Саме так
   ядро раху╓ зсуви й л╕чильники (wsm.memmap). }
 
-{$mode objfpc}{$H-}{$J-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 var
   Q: QWord;

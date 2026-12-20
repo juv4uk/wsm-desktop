@@ -5,8 +5,7 @@
   в парн╕й ф╕кстур╕, тож нахил м╕ж двома розм╕рами да╓ варт╕сть одного
   оператора без не╖. Див. issue #2422 ╕ #2387.
 }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_operator_bytes_a;
 
 var

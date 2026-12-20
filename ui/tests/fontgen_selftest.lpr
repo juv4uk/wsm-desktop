@@ -4,7 +4,7 @@
   розб╕р не пада╓, л╕тера-зам╕на ╓, пошук за кодом працю╓, рендер да╓ текст. }
 program fontgen_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, Classes, vy_fontgen;

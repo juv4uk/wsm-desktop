@@ -3,6 +3,9 @@
 # (parse) ╕ образ ELF64 (codegen). Числа лише зростають; зменшення блоку╓
 # kistochka-selftest. П╕дняти межу можна тим самим PR, що й додав модуль.
 #
+# 2026-12-20: самозб╕рка драйвера п╕дтверджена (1/1); parse 16/16.
+#   kistochka_koi8u_literals.pas: явне читання TFileStream зам╕сть with
+#   та try..except; парсер збер╕га╓ fail-closed межу без розширення граматики.
 # 2026-12-19 п╕сля #2733: 16 файл╕в (15 .pas + kistochka.lpr).
 #   parse 15/16 - в╕дмова лише в kistochka_koi8u_literals.pas (рядок 68, `with`)
 #   codegen 7/16 - ус╕ юн╕ти замикання проходять; драйвер ╕ самотести н╕
@@ -16,8 +19,8 @@
 #   kistochka.lpr(227,12) `Exit(Copy(Path, 1, K))` знята. Наступна ст╕на:
 #   ceUnknownName, kistochka.lpr(327,3): `GetMem(Buffer, MaxSourceBytes + 2)`
 #   - вбудован╕ керування пам'яттю (GetMem/FreeMem/ReallocMem).
-driver=0
-parse=15
+driver=1
+parse=16
 codegen=7
 #
 # Замикання uses в╕д kistochka.lpr (обчислено з самого файла): саме ц╕

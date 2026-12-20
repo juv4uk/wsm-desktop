@@ -10,7 +10,7 @@
   KOMORA_FUZZ_STRIDE=n зада╓ крок фаззу (типово 12; 1 = кожен байт; перш╕ 256 байт╕в кожного блока завжди повн╕стю).
   Окр╕м того: зб╕й читання на кожн╕й позиц╕╖, торн-ком╕т, конфл╕кт слот╕в, меж╕.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program wsm_komora_selftest;
 
 uses

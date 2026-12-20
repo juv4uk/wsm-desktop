@@ -2,7 +2,7 @@
 { H1: перел╕к PCI на вигадан╕й шин╕ й розб╕р карти пам'ят╕ з байт╕в. Зал╕за не ч╕па╓. }
 program wsm_hw_enum_selftest;
 
-{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   wsm.acpi,

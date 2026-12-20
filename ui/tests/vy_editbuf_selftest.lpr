@@ -2,7 +2,7 @@
 { Текстовий буфер редактора: KOI8-U, байтов╕ позиц╕╖, вид╕лення, скасування, пошук, файли. }
 program vy_editbuf_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, Classes, vy_editbuf, vy_editfile;

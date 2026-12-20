@@ -17,7 +17,7 @@
   в╕дхиляють усю картку. Нов╕ можливост╕ потребують ново╖ верс╕╖ card.
   Права: усе, чого в картц╕ нема, заборонено; кожне право ма╓ ск╕нченний перел╕к значень.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit vy_card;
 
 interface

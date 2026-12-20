@@ -3,8 +3,7 @@
   Ус╕ форми вбудованого асемблера К╕сточки в одному м╕сц╕: сам виконуватися
   не мусить, лише збиратися й дизасемблюватися (tests/asm_forms.sh).
 }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 {$asmmode intel}
 program asm_forms;
 

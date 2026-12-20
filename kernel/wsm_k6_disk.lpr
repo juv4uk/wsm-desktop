@@ -12,7 +12,7 @@
   Кадр коду╓ й розбира╓ той самий wsm_block, що й ядро: тест не ма╓ власно╖ коп╕╖ формату.
   Код виходу 0 лише коли перев╕рка справд╕ пройшла.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program wsm_k6_disk;
 
 uses
