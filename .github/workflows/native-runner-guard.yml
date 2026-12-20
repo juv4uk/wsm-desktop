@@ -20,6 +20,13 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Verify WSM encoding correspondence tables
+        run: sh scripts/check-encoding-maps.sh
+
+      - name: Test the guard against distorted display
+        run: sh tests/test-koi8u-display-guard.sh && sh scripts/check-koi8u-display.sh
+
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
       - name: Verify repository line endings are LF
@@ -32,12 +39,6 @@ jobs:
         run: make check-encoding-identifiers
       - name: Test the pinned FPC encoding policy
         run: sh tests/test-fpc-encoding-policy.sh
-
-      - name: Verify WSM encoding correspondence tables
-        run: sh scripts/check-encoding-maps.sh
-
-      - name: Test the guard against distorted display
-        run: sh tests/test-koi8u-display-guard.sh && sh scripts/check-koi8u-display.sh
 
       - name: Keep the UTF-8 Pascal source ratchet shrinking
         run: sh scripts/check-koi8u-tree.sh
