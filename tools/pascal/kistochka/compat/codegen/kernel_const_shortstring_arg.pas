@@ -23,6 +23,7 @@
   Пор╕вню╓ться весь stdout побайтово й код виходу; FPC ╕ К╕сточка мусять дати
   те саме. }
 {$mode objfpc}{$H-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_const_shortstring_arg;
 
 var
