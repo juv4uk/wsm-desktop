@@ -7,7 +7,7 @@
   в╕дмови окремий негативний тест. Модель не ╓ доказом повед╕нки справжнього пристрою:
   це робить QEMU-прог╕н ядра (kernel/qemu-virtio-blk.sh).
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program wsm_virtio_blk_pci_selftest;
 uses wsm_block,wsm_dma,wsm_virtio_pci,wsm_virtio_blk,wsm_virtio_blk_pci;
 

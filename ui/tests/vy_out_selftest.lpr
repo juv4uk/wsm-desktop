@@ -16,7 +16,7 @@
 
 program vy_out_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, vy_frame, vy_out;
@@ -63,7 +63,7 @@ begin
   CloseFile(Handle);
 end;
 
-procedure WriteAll(const Path: string; const Data: string);
+procedure WriteAll(const Path: string; const Data: RawByteString);
 var
   Handle: File;
 begin
@@ -76,6 +76,18 @@ begin
   if Length(Data) > 0 then
     BlockWrite(Handle, Data[1], Length(Data));
   CloseFile(Handle);
+end;
+
+function BytesEqual(const A, B: RawByteString): Boolean;
+var
+  I: LongInt;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  for I := 1 to Length(A) do
+    if Byte(A[I]) <> Byte(B[I]) then
+      Exit(False);
+  Result := True;
 end;
 
 procedure TestFreshWrite;
@@ -122,7 +134,7 @@ begin
   { Джерело тепер у KOI8-U, ╕ файл теж KOI8-U: зв╕ря╓мо т╕ сам╕ байти, без
     UTF8Encode ╕ без м╕тки CP_UTF8 - ╕накше один б╕к перекодувався б. }
   Before := 'НЕ Ч╤ПАТИ';
-  Check('вм╕ст наявного файлу не зм╕нено', After = Before,
+  Check('вм╕ст наявного файлу не зм╕нено', BytesEqual(After, Before),
     '"' + After + '"');
 
   DeleteFile(Path);
@@ -158,6 +170,11 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст самотесту - KOI8-U (л╕терали CP21866). Локаль ранера да╓
+    CP_NONE, ╕ тод╕ присво╓ння л╕терала в RawByteString перекодову╓ байти, тож
+    зв╕рка з вм╕стом файлу хибно пада╓. Ф╕ксу╓мо стор╕нку явно. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   WriteLn('vy_out: самоперев╕рка');
   TestFreshWrite;
   TestRefusesOverwrite;

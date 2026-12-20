@@ -13,7 +13,7 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 mkdir -p "$work/fixtures"
 cat > "$work/fixtures/probe.pas" <<'PAS'
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program probe;
 begin
 end.

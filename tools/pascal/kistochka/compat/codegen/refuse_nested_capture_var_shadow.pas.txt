@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Найближчий зовн╕шн╕й var-параметр зат╕ню╓ однойменну зм╕нну старшо╖
   област╕. К╕сточка ма╓ в╕дмовити, а не перестрибнути до старшого Value. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_nested_capture_var_shadow;
 
 function Outer: LongInt;

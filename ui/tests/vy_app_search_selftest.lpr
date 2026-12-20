@@ -3,7 +3,7 @@
 { Самотест пошуку д╕й у вс╕х програмах каркаса. }
 program vy_app_search_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_actions, vy_app, vy_cells;
@@ -35,6 +35,9 @@ var
   ProgramName: ShortString;
   CommandId: LongInt;
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Failures := 0;
 
   A := AppDefine('Перша', 4, 2, @BlankDraw);

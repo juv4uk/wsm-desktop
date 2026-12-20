@@ -2,8 +2,7 @@
 { Константа як операнд asm: `mov eax, Magic`. FPC ставить значення
   безпосередньо. Доти К╕сточка в╕дкидала таке ╕м'я як ceUnknownName -
   на цьому падав kernel/src/wsm.vmmouse.pas. }
-{$mode objfpc}{$H-}{$asmmode intel}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$asmmode intel}
 program kernel_asm_const;
 const
   Magic = LongWord($564D5868);

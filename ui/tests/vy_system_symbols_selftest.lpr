@@ -3,7 +3,7 @@
 { Самотест системних п╕ктограм 32x32: геометр╕я, прозор╕сть, ╕нверс╕я й меж╕. }
 program vy_system_symbols_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_region, vy_frame, vy_system_symbols;
@@ -41,6 +41,9 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Failures := 0;
 
   Check(SystemSymbolSize = 32, 'розм╕р системних п╕ктограм 32x32');

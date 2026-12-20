@@ -4,7 +4,7 @@
   розб╕р не пада╓, л╕тера-зам╕на ╓, пошук за кодом працю╓, рендер да╓ текст. }
 program fontgen_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, Classes, vy_fontgen;
@@ -50,6 +50,9 @@ var
   Raised, Parsed: Boolean;
   ParseErr: string;
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Failures := 0;
 
   { 1. Порожн╕й текст - виняток: без л╕тери-зам╕ни шрифт нед╕йсний. }

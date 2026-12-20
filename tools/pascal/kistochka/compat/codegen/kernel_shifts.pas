@@ -1,7 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Зсуви: зм╕нна довжина, Byte/Word, LongInt/LongWord/QWord. }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_shifts;
 var
   B: Byte;
@@ -13,12 +12,12 @@ var
 
 function Hex(V: LongWord; I: LongInt): LongInt;
 begin
-  Result := LongInt((V shr (I * 4)) and $F);
+  Hex := LongInt((V shr (I * 4)) and $F);
 end;
 
 function BcdToBin(X: Byte): LongInt;
 begin
-  Result := (X shr 4) * 10 + (X and $0F);
+  BcdToBin := (X shr 4) * 10 + (X and $0F);
 end;
 
 begin

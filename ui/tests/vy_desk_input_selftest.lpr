@@ -2,7 +2,7 @@
 { Перев╕ря╓ д╕ю розкладки клав╕атури через джерело Крони input.keyboard. }
 program vy_desk_input_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_cmd,
@@ -52,6 +52,9 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Checks := 0;
   Failures := 0;
   RgnClear(Damage);

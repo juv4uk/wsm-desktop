@@ -6,7 +6,7 @@
 }
 unit vy_fontgen;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 interface
 
@@ -51,7 +51,7 @@ begin
   S := '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
     '{ ЗГЕНЕРОВАНО з ui/fonts/vyshneva.txt командою ui/tools/gen_font. Не правити вручну. }'#10 +
     'unit vy_fontdata;'#10#10 +
-    '{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}'#10#10 +
+    '{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10#10 +
     'interface'#10#10 +
     'const'#10 +
     '  FontCellH = ' + IntToStr(FontCell) + ';   { рядк╕в у ком╕рц╕; велик╕ л╕тери займають 0..6 }'#10 +

@@ -2,7 +2,7 @@
 { Самотест сп╕льно╖ диспетчеризац╕╖ до виконавц╕в джерел д╕й. }
 program vy_action_dispatch_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 
 uses
@@ -83,6 +83,9 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Checks := 0;
   Failures := 0;
   Calls := 0;

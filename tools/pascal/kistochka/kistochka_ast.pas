@@ -10,7 +10,7 @@
 }
 unit kistochka_ast;
 
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 interface
 
@@ -133,9 +133,12 @@ function AstValidate(const Arena: TAstArena): Boolean;
 
 implementation
 
-function IsValidNodeId(const Arena: TAstArena; NodeId: TAstNodeId): Boolean;
+type
+  PAstNode = ^TAstNode;
+
+function IsValidNodeId(const Arena: TAstArena; NodeId: TAstNodeId): Boolean; inline;
 begin
-  Result := (NodeId >= 0) and (NodeId < Arena.Count);
+  IsValidNodeId := (NodeId >= 0) and (NodeId < Arena.Count);
 end;
 
 procedure SetAstError(var Arena: TAstArena; Error: TAstError);
@@ -165,8 +168,9 @@ function AstNewNode(var Arena: TAstArena; Kind: TAstNodeKind;
   OperatorCode: LongInt): TAstNodeId;
 var
   NodeId: TAstNodeId;
+  Node: PAstNode;
 begin
-  Result := KISTOCHKA_AST_NO_NODE;
+  AstNewNode := KISTOCHKA_AST_NO_NODE;
   if Arena.Error <> aeNone then
     Exit;
 
@@ -184,19 +188,22 @@ begin
   end;
 
   NodeId := Arena.Count;
-  Arena.Nodes[NodeId].Kind := Kind;
-  Arena.Nodes[NodeId].StartOffset := StartOffset;
-  Arena.Nodes[NodeId].EndOffset := EndOffset;
-  Arena.Nodes[NodeId].Parent := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].FirstChild := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].LastChild := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].NextSibling := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].Value := Value;
-  Arena.Nodes[NodeId].OperatorCode := OperatorCode;
-  Arena.Nodes[NodeId].ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
+  { NodeId < KISTOCHKA_AST_MAX_NODES вже перев╕рено вище, тож адресу вузла
+    беремо один раз, а поля пишемо через нього. }
+  Node := @Arena.Nodes[NodeId];
+  Node^.Kind := Kind;
+  Node^.StartOffset := StartOffset;
+  Node^.EndOffset := EndOffset;
+  Node^.Parent := KISTOCHKA_AST_NO_NODE;
+  Node^.FirstChild := KISTOCHKA_AST_NO_NODE;
+  Node^.LastChild := KISTOCHKA_AST_NO_NODE;
+  Node^.NextSibling := KISTOCHKA_AST_NO_NODE;
+  Node^.Value := Value;
+  Node^.OperatorCode := OperatorCode;
+  Node^.ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
 
   Arena.Count := Arena.Count + 1;
-  Result := NodeId;
+  AstNewNode := NodeId;
 end;
 
 function AstAppendChild(var Arena: TAstArena; ParentId,
@@ -204,7 +211,7 @@ function AstAppendChild(var Arena: TAstArena; ParentId,
 var
   Ancestor, Steps, LastId: TAstNodeId;
 begin
-  Result := False;
+  AstAppendChild := False;
   if Arena.Error <> aeNone then
     Exit;
 
@@ -281,7 +288,7 @@ begin
 
   Arena.Nodes[ParentId].LastChild := ChildId;
   Arena.Nodes[ChildId].Parent := ParentId;
-  Result := True;
+  AstAppendChild := True;
 end;
 
 function AstValidate(const Arena: TAstArena): Boolean;
@@ -290,7 +297,7 @@ var
   SeenChildren: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Boolean;
   ParentState: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Byte;
 begin
-  Result := False;
+  AstValidate := False;
   if (Arena.Error <> aeNone) or
      (Arena.Count < 0) or
      (Arena.Count > KISTOCHKA_AST_MAX_NODES) or
@@ -386,7 +393,7 @@ begin
     end;
   end;
 
-  Result := True;
+  AstValidate := True;
 end;
 
 end.

@@ -48,7 +48,7 @@
   призначення не перезапису╓ться, пакет спершу розпакову╓ться в тимчасову папку поруч ╕ лише
   пот╕м перейменову╓ться на м╕сце, тож нап╕врозпакованого пакета в сховищ╕ не бува╓.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program bazar;
 
 uses

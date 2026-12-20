@@ -9,7 +9,7 @@
   build бере лише ID з╕ списку вибору, зв╕ря╓ ╖х з index.txt та перев╕ря╓
   narinfo ╕ SHA-256 NAR.xz. Попередн╕й ман╕фест зада╓ generation+1 ╕ SHA-256.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program bazar_manifest_tool;
 
 uses

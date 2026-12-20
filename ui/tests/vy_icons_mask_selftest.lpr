@@ -3,7 +3,7 @@
 { Самотест DrawMaskedIcon: малюнок видно лише там, де в масц╕ '#'. }
 program vy_icons_mask_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_frame, vy_icons;
@@ -36,6 +36,9 @@ var
   F: TFrame;
   R, C: LongInt;
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Failures := 0;
 
   FrameInit(F, 32, 32);

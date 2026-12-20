@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 {
   Печхол "запис -> читання того самого слота": п╕сля запису в зм╕нну
   наступний оператор чита╓ ╖╖ ж. Кодогенератор ма╓ право не читати
@@ -12,7 +12,7 @@
   LongInt, QWord/Int64 (читання взагал╕ не потр╕бне), а також межа
   г╕лки: м╕тка переходу м╕ж записом ╕ читанням забороня╓ склеювання.
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_peephole;
 
 var

@@ -4,7 +4,7 @@
     wsm-gpt-image make ФАЙЛ РОЗМ╤Р_М╕Б ESP_М╕Б SEED [ШЛЯХ_В_ESP=ФАЙЛ ...]
     wsm-gpt-image verify ФАЙЛ
   Пише лише у звичайний файл, який ще не ╕сну╓; пристро╖ в╕дхиляються модулем. }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 program wsm_gpt_image_tool;
 

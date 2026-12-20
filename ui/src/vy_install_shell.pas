@@ -2,7 +2,7 @@
 { Пряме подання ╕нсталятора в систем╕ "Вишня".
   Модуль лише використову╓ наявн╕ vy_wm ╕ vy_ctrl як б╕бл╕отеки. Цикл под╕й,
   перемикання активного app ╕ доставка черги залишаються власн╕стю оболонки. }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit vy_install_shell;
 
 interface

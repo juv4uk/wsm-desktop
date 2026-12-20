@@ -7,7 +7,7 @@
 
 program vy_install_pkgs_host_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -170,6 +170,12 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст самотесту - KOI8-U (л╕терали CP21866). Локаль ранера
+    не гаранту╓ ц╕╓╖ стор╕нки: cwstring в╕дда╓ CP_NONE для uk_UA.KOI8-U, ╕ тод╕
+    конкатенац╕я л╕терала з рядком CP_NONE перекодову╓ байти й Pos не знаходить
+    текст. Ф╕ксу╓мо стор╕нку явно, щоб результат не залежав в╕д локал╕. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Work := GetTempDir(False) + 'vy_pkgs_host_' + IntToStr(GetProcessID);
   RemoveTree(Work);
   ForceDirectories(Work);

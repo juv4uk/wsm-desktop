@@ -21,7 +21,7 @@
   Запис лише в Root (сховище); тека-джерело чита╓ться й не зм╕ню╓ться. Ф╕зичн╕ диски не ч╕паються:
   Root зада╓ той, хто виклика╓.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit bazar_source;
 
 interface

@@ -15,7 +15,7 @@
   Саме на цьому трималася самозбірка драйвера: `WriteAst` у
   `kistochka.lpr` крутить `for I := 0 to Value.Count - 1 do` над
   глобальною `I`. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_for_global_counter;
 
 var

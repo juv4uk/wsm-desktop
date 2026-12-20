@@ -18,7 +18,7 @@
 
   Без SysUtils, рядк╕в ╕ винятк╕в: модуль придатний до freestanding-зб╕рки ядра. }
 unit wsm.cpu;
-{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 {$asmmode intel}
 interface
 

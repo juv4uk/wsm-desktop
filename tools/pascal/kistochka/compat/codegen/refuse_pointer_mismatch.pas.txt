@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_pointer_mismatch;
 var I: LongInt; B: Byte; P: ^LongInt;
 begin

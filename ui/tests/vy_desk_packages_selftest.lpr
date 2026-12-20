@@ -3,7 +3,7 @@
 
 program vy_desk_packages_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   Classes, SysUtils, vy_fm, vy_card, vy_frame, vy_region, vy_wm, vy_icons,
@@ -464,6 +464,9 @@ var
   Ev: TEvent;
   Pkg: LongInt;
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   if (ParamCount > 0) and (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_desk_packages_selftest [--selftest]');

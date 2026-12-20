@@ -3,8 +3,7 @@
   рядок - сво╖ми байтами, ShortString - довжиною з байта [0], ц╕ле -
   десятковим з╕ знаком, Char - одним байтом. tests/codegen.sh зв╕ря╓ ╕
   код виходу, ╕ сам вив╕д. }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_write_stdout;
 
 var

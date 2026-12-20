@@ -6,7 +6,7 @@
 }
 program keyboard_field_replay_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_region, vy_frame, vy_wm, vy_replay, vy_ctrl, vy_layout, vy_input, vy_events;
@@ -306,6 +306,9 @@ var
   RunA, RunB: Boolean;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   ModifierStateSelfTest;
   Check('Linux evdev QWERTY letter codes map to all 26 physical key IDs', LinuxPhysicalKeyMapMatches);
   Check('Linux left/right Shift and Alt codes map to the expected modifiers',

@@ -3,8 +3,7 @@
   сто╖ть вище за т╕ло викликаного, мусить знайти заголовок. }
 unit kmod_call_below;
 
-{$mode objfpc}{$H-}{$J-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 interface
 

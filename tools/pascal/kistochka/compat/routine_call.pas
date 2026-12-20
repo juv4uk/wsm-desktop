@@ -2,7 +2,7 @@
 { Kistochka shared-subset fixture: typed function parameters and result. }
 program routine_call;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 function AddValues(LeftValue, RightValue: LongInt): LongInt;
 begin
