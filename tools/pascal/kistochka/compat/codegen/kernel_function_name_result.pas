@@ -9,7 +9,7 @@
   а ╕м'я функц╕╖ розп╕знавалось т╕льки л╕воруч в╕д `:=`.
 }
 {$mode objfpc}{$H-}{$J-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_function_name_result;
 
 var

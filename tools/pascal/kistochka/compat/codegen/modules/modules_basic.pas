@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program modules_basic;
 
 uses kmod_counter, kmod_geometry;

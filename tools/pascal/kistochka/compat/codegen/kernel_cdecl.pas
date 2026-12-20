@@ -3,7 +3,7 @@
   r8, r9, повернення в rax. Саме так╕ заголовки стоять у ядр╕
   (`wsm.bootinfo`, `wsm.kernel_ahci`), тому К╕сточка мусить ╖х приймати. }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_cdecl;
 
 type

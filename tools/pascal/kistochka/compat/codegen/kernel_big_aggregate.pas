@@ -3,7 +3,7 @@
   AST К╕сточки - 1 572 864 байт (32768 вузл╕в по 48), тож
   kistochka_ast.pas не генерувався. Тепер межа 4 МБ. }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_big_aggregate;
 const
   Count = 32768;

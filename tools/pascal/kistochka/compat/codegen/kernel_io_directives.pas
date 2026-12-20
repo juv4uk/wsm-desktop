@@ -9,7 +9,7 @@
 program kernel_io_directives;
 
 {$mode objfpc}{$H-}{$J-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 var
   G: LongInt;

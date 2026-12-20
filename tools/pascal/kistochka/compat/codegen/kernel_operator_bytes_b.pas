@@ -6,7 +6,7 @@
   оператора без не╖. Див. issue #2422 ╕ #2387.
 }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_operator_bytes_b;
 
 var

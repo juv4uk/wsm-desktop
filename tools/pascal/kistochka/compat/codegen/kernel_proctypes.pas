@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Процедурн╕ типи: зм╕нна, параметр, @п╕дпрограма, nil, виклик через зм╕нну. }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_proctypes;
 type
   TBinary = function(A, B: LongInt): LongInt;

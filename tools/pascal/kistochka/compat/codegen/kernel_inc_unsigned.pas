@@ -8,7 +8,7 @@
   залежить, тож беззнаковий крок мусить працювати так само, як FPC.
 }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_inc_unsigned;
 
 var

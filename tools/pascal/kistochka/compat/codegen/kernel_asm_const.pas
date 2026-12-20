@@ -3,7 +3,7 @@
   безпосередньо. Доти К╕сточка в╕дкидала таке ╕м'я як ceUnknownName -
   на цьому падав kernel/src/wsm.vmmouse.pas. }
 {$mode objfpc}{$H-}{$asmmode intel}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_asm_const;
 const
   Magic = LongWord($564D5868);

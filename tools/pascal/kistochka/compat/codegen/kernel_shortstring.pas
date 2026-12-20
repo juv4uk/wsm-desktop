@@ -7,7 +7,7 @@
   параметром ╕ повернення функц╕╓ю через прихований вказ╕вник. Код виходу
   мусить зб╕гтися з FPC: 20. }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_shortstring;
 
 type
