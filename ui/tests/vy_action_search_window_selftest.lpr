@@ -15,6 +15,7 @@ var
   Damage: TRegion;
   Reg: TCmdRegistry;
   Checks, Failures, ProgramId, SystemApp, GroupId: LongInt;
+  Cap: ShortString;
   I: LongInt;
   ActionRuns: LongInt;
 
@@ -166,8 +167,13 @@ begin
     познача╓ обр╕зку, а не мовчки губить решту. }
   GroupId := AppDefine('Гурт', 2, 2, @BlankDraw);
   for I := 1 to ActionSearchRows + 1 do
-    AppAction(GroupId, 'group.item' + IntToStr(I), 'Д╕я',
-      'Зразок ' + IntToStr(I), '', @FindActionRun);
+  begin
+    { П╕дпис збира╓мо в ShortString: лише так кирилиця лиша╓ться байтами
+      KOI8-U. У string склеювання з IntToStr перекодову╓ ╖╖ в UTF-8, ╕ пошук за
+      укра╖нським запитом не знаходить власних д╕й. }
+    Cap := 'Зразок ' + IntToStr(I);
+    AppAction(GroupId, 'group.item' + IntToStr(I), 'Д╕я', Cap, '', @FindActionRun);
+  end;
   SendKey(Ord('p'), modCtrl or modShift);
   SetQuery('Зразок');
   Check('список обр╕зано до рядк╕в в╕кна',
