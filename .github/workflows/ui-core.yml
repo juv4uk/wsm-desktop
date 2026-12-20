@@ -26,6 +26,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
+      - name: Reject encoding or display corruption before UI build
+        run: |
+          sh scripts/check-encoding-maps.sh
+          sh tests/test-encoding-map-guard.sh
+          sh tests/test-koi8u-display-guard.sh
+          sh scripts/check-koi8u-display.sh
+
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
       - name: Enforce native hosted-runner boundary
