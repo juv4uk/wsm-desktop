@@ -158,7 +158,7 @@ begin
 end;
 
 { Зводить слово до нижнього рег╕стру. Внутр╕шн╕й текст - KOI8-U: велика
-  кирилична л╕тера сто╖ть на $20 вище за малу, а ╜, ╓, ╕, ╖ та ё - на $10.
+  кирилична л╕тера сто╖ть на $20 вище за малу, а ╜, ╓, ╕, ╖ та U+0451 - на $10.
   Без цього ключов╕ слова, набран╕ великими, не розп╕знавались. }
 function LowerPascalToken(const S: string): string;
 var
@@ -174,7 +174,7 @@ begin
     else if (C >= $E0) then
       Result[I] := AnsiChar(C - $20)             { А..Я -> а..я }
     else if (C = $B3) or (C = $B4) or (C = $B6) or (C = $B7) or (C = $BD) then
-      Result[I] := AnsiChar(C - $10)             { Ё ╢ ╤ ╥ ╫ -> ё ╓ ╕ ╖ ╜ }
+      Result[I] := AnsiChar(C - $10)             { U+0401 U+0404 U+0406 U+0407 U+0490 -> U+0451 U+0454 U+0456 U+0457 U+0491 }
     else
       case C of
         $B3, $B4, $B6, $B7, $BD: Result[I] := AnsiChar(C - $10);

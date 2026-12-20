@@ -176,6 +176,21 @@ for f in $(git ls-files); do
 done
 echo "RENDER files=$render_files violations=$render_bad"
 
+# Рос╕йськ╕ л╕тери у джерелах KOI8-U - заборонено: укра╖нський текст ╖х не
+# вжива╓, а поява ы/э/ъ/ё означа╓ або чужий текст, або сл╕д чужо╖ таблиц╕.
+# Виняток один ╕ названий явно: у ui/src/vyshnia_m0.lpr рядок 'aЪb' - це
+# л╕терал самотесту редактора, в╕н перев╕ря╓ саме цей байт.
+ru_letters=$(printf '\331\334\337\243\371\374\377\263')
+for f in $(git ls-files '*.pas' '*.lpr' '*.inc' Makefile); do
+  [ -f "$f" ] || continue
+  [ "$f" = "ui/src/vyshnia_m0.lpr" ] && continue
+  # тильки в UTF-8 (свидомии винятки) не вививаямо: там Все свидома налевнжисть винятками.
+  iconv -f UTF-8 -t UTF-8 "$f" >/dev/null 2>&1 && continue
+  LC_ALL=C grep -q "[$ru_letters]" "$f" 2>/dev/null || continue
+  echo "RUSSIAN_LETTERS $f"
+  bad=$((bad + 1))
+done
+
 echo "FOREIGN_ENCODING files=$checked violations=$bad"
 if [ "$bad" -gt 0 ] || [ "$render_bad" -gt 0 ]; then
   echo "ПОМИЛКА: кодування - $bad порушень, в╕дображення - $render_bad порушень." >&2
