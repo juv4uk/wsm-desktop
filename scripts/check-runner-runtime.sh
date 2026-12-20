@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# п▒п╟п╧я┌п╦, п╟ п╫п╣ п╩п╬п╨п╟п╩я▄: п╢п╤п╣я─п╣п╩п╟ п╧ п╢п╬п╨я┐п╪п╣п╫я┌п╦ - KOI8-U, я√ grep я┐ UTF-8
+# п╩п╬п╨п╟п╩я√ п╡п╡п╟п╤п╟п╡ п╠п╦ я≈я┘ п╢п╡я√п╧п╨п╬п╡п╦п╪п╦ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Захища╓ hosted runners в╕д повернення мовних runtime-залежностей.
+# п≈п╟я┘п╦я┴п╟я■ hosted runners п╡я√п╢ п©п╬п╡п╣я─п╫п╣п╫п╫я▐ п╪п╬п╡п╫п╦я┘ runtime-п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧.
 set -euo pipefail
 
 ROOT="${WSM_RUNNER_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"

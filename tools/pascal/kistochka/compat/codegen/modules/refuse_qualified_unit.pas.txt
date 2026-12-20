@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
-{ Складене ╕м'я модуля саме собою не ╓ в╕дмовою: в╕дмова тут тому, що
-  файла kmod_counter.extra.pas нема╓. Дзеркальна позитивна ф╕кстура -
+{ п║п╨п╩п╟п╢п╣п╫п╣ я√п╪'я▐ п╪п╬п╢я┐п╩я▐ я│п╟п╪п╣ я│п╬п╠п╬я▌ п╫п╣ я■ п╡я√п╢п╪п╬п╡п╬я▌: п╡я√п╢п╪п╬п╡п╟ я┌я┐я┌ я┌п╬п╪я┐, я┴п╬
+  я└п╟п╧п╩п╟ kmod_counter.extra.pas п╫п╣п╪п╟я■. п■п╥п╣я─п╨п╟п╩я▄п╫п╟ п©п╬п╥п╦я┌п╦п╡п╫п╟ я└я√п╨я│я┌я┐я─п╟ -
   kmod_dotted_use. }
 program refuse_qualified_unit;
 uses kmod_counter.extra;
