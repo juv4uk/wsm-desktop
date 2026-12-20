@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ðÏ×ÅÄ¦ÎËÏ×¦ ÔÅÓÔÉ expression parser -> AST. }
+{ ÐŸÐ¾Ð²ÐµÐ´Ñ–Ð½ÐºÐ¾Ð²Ñ– Ñ‚ÐµÑÑ‚Ð¸ expression parser -> AST. }
 
 program kistochka_expression_selftest;
 

@@ -79,12 +79,12 @@ begin
   try
     P.Executable := ExpandFileName(ParamStr(0));
     P.Parameters.Add(Option);
-    { RunCommandLoop чита╓ канали п╕д час роботи процесу. poWaitOnExit тут
-      заборонений: доч╕рн╕й процес може заповнити pipe ╕ чекати читача. }
+    { RunCommandLoop я┤п╦я┌п╟я■ п╨п╟п╫п╟п╩п╦ п©я√п╢ я┤п╟я│ я─п╬п╠п╬я┌п╦ п©я─п╬я├п╣я│я┐. poWaitOnExit я┌я┐я┌
+      п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╧: п╢п╬я┤я√я─п╫я√п╧ п©я─п╬я├п╣я│ п╪п╬п╤п╣ п╥п╟п©п╬п╡п╫п╦я┌п╦ pipe я√ я┤п╣п╨п╟я┌п╦ я┤п╦я┌п╟я┤п╟. }
     P.Options := [poUsePipes];
     RunError := P.RunCommandLoop(Output, ErrorOutput, ExitStatus);
     Result := (RunError = 0) and (ExitStatus = 0) and
-      (Pos('Використання', Output) > 0);
+      (Pos('ц╥п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐', Output) > 0);
   finally
     P.Free;
   end;
@@ -180,20 +180,20 @@ begin
   Randomize;
   WriteLn('WSM branch freshness - FPC self-test');
   try
-    Check('нульове в╕дставання', Pos('up to date', Verdict(0, 5, 20)) > 0, Total, Failures);
-    Check('в╕дставання в межах порогу',
+    Check('п╫я┐п╩я▄п╬п╡п╣ п╡я√п╢я│я┌п╟п╡п╟п╫п╫я▐', Pos('up to date', Verdict(0, 5, 20)) > 0, Total, Failures);
+    Check('п╡я√п╢я│я┌п╟п╡п╟п╫п╫я▐ п╡ п╪п╣п╤п╟я┘ п©п╬я─п╬пЁя┐',
       Pos('rebase before', Verdict(5, 1, 20)) > 0, Total, Failures);
-    Check('точно на м''як╕й меж╕',
+    Check('я┌п╬я┤п╫п╬ п╫п╟ п╪''я▐п╨я√п╧ п╪п╣п╤я√',
       Pos('rebase before', Verdict(20, 0, 20)) > 0, Total, Failures);
-    Check('в╕дставання понад пор╕г',
+    Check('п╡я√п╢я│я┌п╟п╡п╟п╫п╫я▐ п©п╬п╫п╟п╢ п©п╬я─я√пЁ',
       Pos('will conflict', Verdict(21, 0, 20)) > 0, Total, Failures);
-    Check('дов╕дка через --help', HelpInvocationWorks('--help'), Total, Failures);
-    Check('коротка дов╕дка через -h', HelpInvocationWorks('-h'), Total, Failures);
+    Check('п╢п╬п╡я√п╢п╨п╟ я┤п╣я─п╣п╥ --help', HelpInvocationWorks('--help'), Total, Failures);
+    Check('п╨п╬я─п╬я┌п╨п╟ п╢п╬п╡я√п╢п╨п╟ я┤п╣я─п╣п╥ -h', HelpInvocationWorks('-h'), Total, Failures);
 
     Root := MakeTestRepository;
     try
-      Check('три ком╕ти позаду', BehindCount(Root, 'main', 'topic') = 3, Total, Failures);
-      Check('один ком╕т попереду', AheadCount(Root, 'main', 'topic') = 1, Total, Failures);
+      Check('я┌я─п╦ п╨п╬п╪я√я┌п╦ п©п╬п╥п╟п╢я┐', BehindCount(Root, 'main', 'topic') = 3, Total, Failures);
+      Check('п╬п╢п╦п╫ п╨п╬п╪я√я┌ п©п╬п©п╣я─п╣п╢я┐', AheadCount(Root, 'main', 'topic') = 1, Total, Failures);
       Raised := False;
       try
         BehindCount(Root, 'no-such-base', 'topic');
@@ -201,7 +201,7 @@ begin
         on E: Exception do
           Raised := True;
       end;
-      Check('в╕дсутня базова г╕лка в╕дхиля╓ться', Raised, Total, Failures);
+      Check('п╡я√п╢я│я┐я┌п╫я▐ п╠п╟п╥п╬п╡п╟ пЁя√п╩п╨п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Raised, Total, Failures);
     finally
       RemoveTree(Root);
     end;
@@ -210,24 +210,24 @@ begin
     begin
       Inc(Failures);
       Inc(Total);
-      WriteLn(StdErr, '  FAIL: виняток самотесту: ', E.Message);
+      WriteLn(StdErr, '  FAIL: п╡п╦п╫я▐я┌п╬п╨ я│п╟п╪п╬я┌п╣я│я┌я┐: ', E.Message);
     end;
   end;
   if Failures = 0 then
   begin
-    WriteLn('PASS: ', Total, ' перев╕рок');
+    WriteLn('PASS: ', Total, ' п©п╣я─п╣п╡я√я─п╬п╨');
     Result := 0;
   end
   else
   begin
-    WriteLn(StdErr, 'FAIL: ', Failures, ' з ', Total, ' перев╕рок');
+    WriteLn(StdErr, 'FAIL: ', Failures, ' п╥ ', Total, ' п©п╣я─п╣п╡я√я─п╬п╨');
     Result := 1;
   end;
 end;
 
 procedure Usage;
 begin
-  WriteLn('Використання: wsm-branch-freshness [--root PATH] [--base REF] [--head REF] [--soft-limit N]');
+  WriteLn('ц╥п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-branch-freshness [--root PATH] [--base REF] [--head REF] [--soft-limit N]');
   WriteLn('               wsm-branch-freshness --selftest');
 end;
 
@@ -255,7 +255,7 @@ begin
       Inc(I);
       if I > ParamCount then
       begin
-        WriteLn(StdErr, 'check-branch-freshness: --root потребу╓ шлях');
+        WriteLn(StdErr, 'check-branch-freshness: --root п©п╬я┌я─п╣п╠я┐я■ я┬п╩я▐я┘');
         Exit(2);
       end;
       Root := ParamStr(I);
@@ -265,7 +265,7 @@ begin
       Inc(I);
       if I > ParamCount then
       begin
-        WriteLn(StdErr, 'check-branch-freshness: --base потребу╓ посилання');
+        WriteLn(StdErr, 'check-branch-freshness: --base п©п╬я┌я─п╣п╠я┐я■ п©п╬я│п╦п╩п╟п╫п╫я▐');
         Exit(2);
       end;
       Base := ParamStr(I);
@@ -275,7 +275,7 @@ begin
       Inc(I);
       if I > ParamCount then
       begin
-        WriteLn(StdErr, 'check-branch-freshness: --head потребу╓ посилання');
+        WriteLn(StdErr, 'check-branch-freshness: --head п©п╬я┌я─п╣п╠я┐я■ п©п╬я│п╦п╩п╟п╫п╫я▐');
         Exit(2);
       end;
       Head := ParamStr(I);
@@ -285,13 +285,13 @@ begin
       Inc(I);
       if (I > ParamCount) or (not TryStrToInt(ParamStr(I), SoftLimit)) then
       begin
-        WriteLn(StdErr, 'check-branch-freshness: --soft-limit потребу╓ ц╕лого числа');
+        WriteLn(StdErr, 'check-branch-freshness: --soft-limit п©п╬я┌я─п╣п╠я┐я■ я├я√п╩п╬пЁп╬ я┤п╦я│п╩п╟');
         Exit(2);
       end;
     end
     else
     begin
-      WriteLn(StdErr, 'check-branch-freshness: нев╕домий аргумент ', Arg);
+      WriteLn(StdErr, 'check-branch-freshness: п╫п╣п╡я√п╢п╬п╪п╦п╧ п╟я─пЁя┐п╪п╣п╫я┌ ', Arg);
       Usage;
       Exit(2);
     end;

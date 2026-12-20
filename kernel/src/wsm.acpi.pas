@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  H1 (ADR 0033): таблиц╕ ACPI, лише читання. RSDP, XSDT або RSDT, MADT (процесори й IOAPIC),
-  HPET ╕ MCFG. Доступ до ф╕зичних адрес да╓ викликач (TWsmAcpiMap), тому розб╕р перев╕ря╓ться
-  на байтах ╕з буфера. Кожна таблиця прийма╓ться лише з правильною контрольною сумою. Без RTL.
+  H1 (ADR 0033): я┌п╟п╠п╩п╦я├я√ ACPI, п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐. RSDP, XSDT п╟п╠п╬ RSDT, MADT (п©я─п╬я├п╣я│п╬я─п╦ п╧ IOAPIC),
+  HPET я√ MCFG. п■п╬я│я┌я┐п© п╢п╬ я└я√п╥п╦я┤п╫п╦я┘ п╟п╢я─п╣я│ п╢п╟я■ п╡п╦п╨п╩п╦п╨п╟я┤ (TWsmAcpiMap), я┌п╬п╪я┐ я─п╬п╥п╠я√я─ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐
+  п╫п╟ п╠п╟п╧я┌п╟я┘ я√п╥ п╠я┐я└п╣я─п╟. п п╬п╤п╫п╟ я┌п╟п╠п╩п╦я├я▐ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п╥ п©я─п╟п╡п╦п╩я▄п╫п╬я▌ п╨п╬п╫я┌я─п╬п╩я▄п╫п╬я▌ я│я┐п╪п╬я▌. п▒п╣п╥ RTL.
 }
 unit wsm.acpi;
 
@@ -15,7 +15,7 @@ const
   WSM_ACPI_MAX_ENTRIES = 128;
 
 type
-  { Поверта╓ вказ╕вник, за яким читаються Length байт╕в ф╕зично╖ адреси Phys, або nil. }
+  { п÷п╬п╡п╣я─я┌п╟я■ п╡п╨п╟п╥я√п╡п╫п╦п╨, п╥п╟ я▐п╨п╦п╪ я┤п╦я┌п╟я▌я┌я▄я│я▐ Length п╠п╟п╧я┌я√п╡ я└я√п╥п╦я┤п╫п╬я≈ п╟п╢я─п╣я│п╦ Phys, п╟п╠п╬ nil. }
   TWsmAcpiMap = function(Phys: QWord; Length: LongWord): PByte;
 
   TWsmAcpiPowerInfo = record
@@ -43,7 +43,7 @@ type
     Power: TWsmAcpiPowerInfo;
   end;
 
-{ False, якщо RSDP або кореневий список нед╕йсн╕. Окрема погана таблиця лише раху╓ться. }
+{ False, я▐п╨я┴п╬ RSDP п╟п╠п╬ п╨п╬я─п╣п╫п╣п╡п╦п╧ я│п©п╦я│п╬п╨ п╫п╣п╢я√п╧я│п╫я√. п·п╨я─п╣п╪п╟ п©п╬пЁп╟п╫п╟ я┌п╟п╠п╩п╦я├я▐ п╩п╦я┬п╣ я─п╟я┘я┐я■я┌я▄я│я▐. }
 function WsmAcpiRead(Rsdp: QWord; Map: TWsmAcpiMap; out Summary: TWsmAcpiSummary): Boolean;
 
 implementation
@@ -84,7 +84,7 @@ begin
   Result := (P[0] = Ord(A)) and (P[1] = Ord(B)) and (P[2] = Ord(C)) and (P[3] = Ord(D));
 end;
 
-{ Таблиця за ф╕зичною адресою: спершу заголовок (довжина), дал╕ вся таблиця й сума. }
+{ п╒п╟п╠п╩п╦я├я▐ п╥п╟ я└я√п╥п╦я┤п╫п╬я▌ п╟п╢я─п╣я│п╬я▌: я│п©п╣я─я┬я┐ п╥п╟пЁп╬п╩п╬п╡п╬п╨ (п╢п╬п╡п╤п╦п╫п╟), п╢п╟п╩я√ п╡я│я▐ я┌п╟п╠п╩п╦я├я▐ п╧ я│я┐п╪п╟. }
 function OpenTable(Phys: QWord; Map: TWsmAcpiMap; out Table: PByte; out Length: LongWord): Boolean;
 var
   Head: PByte;
@@ -119,11 +119,11 @@ begin
   begin
     Kind := T[Offset];
     EntryLength := T[Offset + 1];
-    { Нульова чи обр╕зана довжина зациклила б розб╕р. }
+    { п²я┐п╩я▄п╬п╡п╟ я┤п╦ п╬п╠я─я√п╥п╟п╫п╟ п╢п╬п╡п╤п╦п╫п╟ п╥п╟я├п╦п╨п╩п╦п╩п╟ п╠ я─п╬п╥п╠я√я─. }
     if (EntryLength < 2) or (Offset + EntryLength > Length) then
       Exit;
     case Kind of
-      0:  { процесор: локальний APIC }
+      0:  { п©я─п╬я├п╣я│п╬я─: п╩п╬п╨п╟п╩я▄п╫п╦п╧ APIC }
         if EntryLength >= 8 then
         begin
           Flags := ReadU32(T + Offset + 4);
@@ -137,10 +137,10 @@ begin
             S.IoApicAddress := ReadU32(T + Offset + 4);
           Inc(S.IoApics);
         end;
-      5:  { 64-б╕тна адреса локального APIC }
+      5:  { 64-п╠я√я┌п╫п╟ п╟п╢я─п╣я│п╟ п╩п╬п╨п╟п╩я▄п╫п╬пЁп╬ APIC }
         if EntryLength >= 12 then
           S.LapicAddress := ReadU64(T + Offset + 4);
-      9:  { процесор: x2APIC }
+      9:  { п©я─п╬я├п╣я│п╬я─: x2APIC }
         if EntryLength >= 16 then
         begin
           Flags := ReadU32(T + Offset + 8);

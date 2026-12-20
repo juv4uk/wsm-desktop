@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самотест AHCI (K6) на хост╕, з моделлю контролера.
+  п║п╟п╪п╬я┌п╣я│я┌ AHCI (K6) п╫п╟ я┘п╬я│я┌я√, п╥ п╪п╬п╢п╣п╩п╩я▌ п╨п╬п╫я┌я─п╬п╩п╣я─п╟.
 
-  Модель в╕дтворю╓ правила HBA, як╕ драйвер об╕ця╓ дотримуватись: порядок зупинки двигуна,
-  вир╕внювання списку команд, обов'язков╕ поля FIS, одну PRDT. Вона запису╓ порушення,
-  а не лише в╕дпов╕да╓: тест червон╕╓, якщо драйвер зм╕нив CLB п╕д час роботи двигуна,
-  видав команду не з двох дозволених, поставив б╕т запису чи вийшов за арену.
+  п°п╬п╢п╣п╩я▄ п╡я√п╢я┌п╡п╬я─я▌я■ п©я─п╟п╡п╦п╩п╟ HBA, я▐п╨я√ п╢я─п╟п╧п╡п╣я─ п╬п╠я√я├я▐я■ п╢п╬я┌я─п╦п╪я┐п╡п╟я┌п╦я│я▄: п©п╬я─я▐п╢п╬п╨ п╥я┐п©п╦п╫п╨п╦ п╢п╡п╦пЁя┐п╫п╟,
+  п╡п╦я─я√п╡п╫я▌п╡п╟п╫п╫я▐ я│п©п╦я│п╨я┐ п╨п╬п╪п╟п╫п╢, п╬п╠п╬п╡'я▐п╥п╨п╬п╡я√ п©п╬п╩я▐ FIS, п╬п╢п╫я┐ PRDT. ц╥п╬п╫п╟ п╥п╟п©п╦я│я┐я■ п©п╬я─я┐я┬п╣п╫п╫я▐,
+  п╟ п╫п╣ п╩п╦я┬п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■: я┌п╣я│я┌ я┤п╣я─п╡п╬п╫я√я■, я▐п╨я┴п╬ п╢я─п╟п╧п╡п╣я─ п╥п╪я√п╫п╦п╡ CLB п©я√п╢ я┤п╟я│ я─п╬п╠п╬я┌п╦ п╢п╡п╦пЁя┐п╫п╟,
+  п╡п╦п╢п╟п╡ п╨п╬п╪п╟п╫п╢я┐ п╫п╣ п╥ п╢п╡п╬я┘ п╢п╬п╥п╡п╬п╩п╣п╫п╦я┘, п©п╬я│я┌п╟п╡п╦п╡ п╠я√я┌ п╥п╟п©п╦я│я┐ я┤п╦ п╡п╦п╧я┬п╬п╡ п╥п╟ п╟я─п╣п╫я┐.
 
-  Це доводить лог╕ку драйвера й чесн╕сть модел╕ за специф╕кац╕╓ю, а не повед╕нку справжнього PCH.
+  п╕п╣ п╢п╬п╡п╬п╢п╦я┌я▄ п╩п╬пЁя√п╨я┐ п╢я─п╟п╧п╡п╣я─п╟ п╧ я┤п╣я│п╫я√я│я┌я▄ п╪п╬п╢п╣п╩я√ п╥п╟ я│п©п╣я├п╦я└я√п╨п╟я├я√я■я▌, п╟ п╫п╣ п©п╬п╡п╣п╢я√п╫п╨я┐ я│п©я─п╟п╡п╤п╫я▄п╬пЁп╬ PCH.
 }
 program wsm_ahci_selftest;
 
@@ -34,11 +34,11 @@ type
     Disk: PByte;
     Sectors: QWord;
     Ident: array[0..511] of Byte;
-    { повед╕нка пристрою }
+    { п©п╬п╡п╣п╢я√п╫п╨п╟ п©я─п╦я│я┌я─п╬я▌ }
     CrStuck, FrStuck, BusyForever, NoComplete: Boolean;
     FailTfes, FailErrTfd, FailSerr, FailBus, ShortPrdbc, AeStuck: Boolean;
-    FailAt: LongInt;           { номер доступу, що в╕дмовить; -1 н╕коли }
-    { обл╕к }
+    FailAt: LongInt;           { п╫п╬п╪п╣я─ п╢п╬я│я┌я┐п©я┐, я┴п╬ п╡я√п╢п╪п╬п╡п╦я┌я▄; -1 п╫я√п╨п╬п╩п╦ }
+    { п╬п╠п╩я√п╨ }
     Accesses, Writes, Fences: LongInt;
     Violations, Forbidden: LongInt;
     Issued: LongInt;
@@ -97,42 +97,42 @@ begin
   Pt := @Mo.P[Idx];
   Inc(Mo.Issued);
   if ((Pt^.Cmd and $01) = 0) or ((Pt^.Cmd and $10) = 0) then
-    Violate(Mo, 'команда при зупиненому двигун╕');
+    Violate(Mo, 'п╨п╬п╪п╟п╫п╢п╟ п©я─п╦ п╥я┐п©п╦п╫п╣п╫п╬п╪я┐ п╢п╡п╦пЁя┐п╫я√');
   Clb := QWord(Pt^.Clb) or (QWord(Pt^.Clbu) shl 32);
   if not InArena(Mo, Clb, 32) then
   begin
-    Violate(Mo, 'CLB поза ареною');
+    Violate(Mo, 'CLB п©п╬п╥п╟ п╟я─п╣п╫п╬я▌');
     Exit;
   end;
   if (Clb and 1023) <> 0 then
-    Violate(Mo, 'CLB не вир╕вняно на 1К');
+    Violate(Mo, 'CLB п╫п╣ п╡п╦я─я√п╡п╫я▐п╫п╬ п╫п╟ 1п ');
   Hdr := PtrOf(Mo, Clb);
   Dw0 := Rd32(Hdr);
-  if (Dw0 and $1F) <> 5 then Violate(Mo, 'CFL не 5');
-  if (Dw0 and $40) <> 0 then Violate(Mo, 'б╕т запису W у заголовку');
-  if (Dw0 shr 16) <> 1 then Violate(Mo, 'PRDTL не 1');
+  if (Dw0 and $1F) <> 5 then Violate(Mo, 'CFL п╫п╣ 5');
+  if (Dw0 and $40) <> 0 then Violate(Mo, 'п╠я√я┌ п╥п╟п©п╦я│я┐ W я┐ п╥п╟пЁп╬п╩п╬п╡п╨я┐');
+  if (Dw0 shr 16) <> 1 then Violate(Mo, 'PRDTL п╫п╣ 1');
   CtPhys := QWord(Rd32(Hdr + 8)) or (QWord(Rd32(Hdr + 12)) shl 32);
   if not InArena(Mo, CtPhys, 144) then
   begin
-    Violate(Mo, 'CTBA поза ареною');
+    Violate(Mo, 'CTBA п©п╬п╥п╟ п╟я─п╣п╫п╬я▌');
     Exit;
   end;
-  if (CtPhys and 127) <> 0 then Violate(Mo, 'CTBA не вир╕вняно на 128');
+  if (CtPhys and 127) <> 0 then Violate(Mo, 'CTBA п╫п╣ п╡п╦я─я√п╡п╫я▐п╫п╬ п╫п╟ 128');
   Ct := PtrOf(Mo, CtPhys);
-  if Ct[0] <> $27 then Violate(Mo, 'FIS не H2D');
-  if (Ct[1] and $80) = 0 then Violate(Mo, 'FIS без б╕та C');
+  if Ct[0] <> $27 then Violate(Mo, 'FIS п╫п╣ H2D');
+  if (Ct[1] and $80) = 0 then Violate(Mo, 'FIS п╠п╣п╥ п╠я√я┌п╟ C');
   Cmd := Ct[2];
   Inc(Mo.CmdsSeen[Cmd]);
   if (Cmd <> $EC) and (Cmd <> $25) then
     Inc(Mo.Forbidden);
   Dba := QWord(Rd32(Ct + 128)) or (QWord(Rd32(Ct + 132)) shl 32);
   Dbc := Rd32(Ct + 140);
-  if (Dbc and $7FFFFFFF) <> 511 then Violate(Mo, 'DBC не 511 або переривання');
-  if (Dbc and $80000000) <> 0 then Violate(Mo, 'PRDT просить переривання');
-  if (Dba and 1) <> 0 then Violate(Mo, 'DBA непарна');
+  if (Dbc and $7FFFFFFF) <> 511 then Violate(Mo, 'DBC п╫п╣ 511 п╟п╠п╬ п©п╣я─п╣я─п╦п╡п╟п╫п╫я▐');
+  if (Dbc and $80000000) <> 0 then Violate(Mo, 'PRDT п©я─п╬я│п╦я┌я▄ п©п╣я─п╣я─п╦п╡п╟п╫п╫я▐');
+  if (Dba and 1) <> 0 then Violate(Mo, 'DBA п╫п╣п©п╟я─п╫п╟');
   if not InArena(Mo, Dba, 512) then
   begin
-    Violate(Mo, 'буфер даних поза ареною');
+    Violate(Mo, 'п╠я┐я└п╣я─ п╢п╟п╫п╦я┘ п©п╬п╥п╟ п╟я─п╣п╫п╬я▌');
     Exit;
   end;
   if Mo.NoComplete then
@@ -144,8 +144,8 @@ begin
   begin
     Lba := QWord(Ct[4]) or (QWord(Ct[5]) shl 8) or (QWord(Ct[6]) shl 16) or
       (QWord(Ct[8]) shl 24) or (QWord(Ct[9]) shl 32) or (QWord(Ct[10]) shl 40);
-    if Ct[7] <> $40 then Violate(Mo, 'READ DMA EXT без режиму LBA');
-    if (Ct[12] <> 1) or (Ct[13] <> 0) then Violate(Mo, 'л╕чильник сектор╕в не 1');
+    if Ct[7] <> $40 then Violate(Mo, 'READ DMA EXT п╠п╣п╥ я─п╣п╤п╦п╪я┐ LBA');
+    if (Ct[12] <> 1) or (Ct[13] <> 0) then Violate(Mo, 'п╩я√я┤п╦п╩я▄п╫п╦п╨ я│п╣п╨я┌п╬я─я√п╡ п╫п╣ 1');
     if Lba >= Mo.Sectors then
       Pt^.Isr := Pt^.Isr or LongWord($40000000)
     else
@@ -178,7 +178,7 @@ begin
     Exit(False);
   if (Width <> 4) or (Physical < Base) or (Physical >= Base + $1100) then
   begin
-    Violate(Mo^, 'читання поза BAR чи не 32 б╕ти');
+    Violate(Mo^, 'я┤п╦я┌п╟п╫п╫я▐ п©п╬п╥п╟ BAR я┤п╦ п╫п╣ 32 п╠я√я┌п╦');
     Exit(False);
   end;
   Off := Physical - Base;
@@ -196,7 +196,7 @@ begin
   Idx := (Off - $100) div $80;
   Reg := (Off - $100) mod $80;
   if (Mo^.Pi shr Idx) and 1 = 0 then
-    Violate(Mo^, 'доступ до нереал╕зованого порту');
+    Violate(Mo^, 'п╢п╬я│я┌я┐п© п╢п╬ п╫п╣я─п╣п╟п╩я√п╥п╬п╡п╟п╫п╬пЁп╬ п©п╬я─я┌я┐');
   Pt := @Mo^.P[Idx];
   case Reg of
     $00: Value := Pt^.Clb;
@@ -235,7 +235,7 @@ begin
     Exit(False);
   if (Width <> 4) or (Physical < Base) or (Physical >= Base + $1100) then
   begin
-    Violate(Mo^, 'запис поза BAR чи не 32 б╕ти');
+    Violate(Mo^, 'п╥п╟п©п╦я│ п©п╬п╥п╟ BAR я┤п╦ п╫п╣ 32 п╠я√я┌п╦');
     Exit(False);
   end;
   Off := Physical - Base;
@@ -244,12 +244,12 @@ begin
     if Off = $04 then
     begin
       if (Value and not LongWord($80000000)) <> (Mo^.Ghc and not LongWord($80000000)) then
-        Violate(Mo^, 'запис у GHC зм╕ню╓ не лише AE (скидання HBA?)');
+        Violate(Mo^, 'п╥п╟п©п╦я│ я┐ GHC п╥п╪я√п╫я▌я■ п╫п╣ п╩п╦я┬п╣ AE (я│п╨п╦п╢п╟п╫п╫я▐ HBA?)');
       if not Mo^.AeStuck then
         Mo^.Ghc := Value;
     end
     else
-      Violate(Mo^, 'запис у рег╕стр HBA, окр╕м GHC');
+      Violate(Mo^, 'п╥п╟п©п╦я│ я┐ я─п╣пЁя√я│я┌я─ HBA, п╬п╨я─я√п╪ GHC');
     Exit(True);
   end;
   Idx := (Off - $100) div $80;
@@ -259,7 +259,7 @@ begin
     $00, $04, $08, $0C:
       begin
         if Pt^.CrBit or Pt^.FrBit then
-          Violate(Mo^, 'адреси CLB/FB зм╕нено при працюючому двигун╕');
+          Violate(Mo^, 'п╟п╢я─п╣я│п╦ CLB/FB п╥п╪я√п╫п╣п╫п╬ п©я─п╦ п©я─п╟я├я▌я▌я┤п╬п╪я┐ п╢п╡п╦пЁя┐п╫я√');
         case Reg of
           $00: Pt^.Clb := Value;
           $04: Pt^.Clbu := Value;
@@ -288,7 +288,7 @@ begin
         end;
       end;
   else
-    Violate(Mo^, 'запис у неспод╕ваний рег╕стр порту');
+    Violate(Mo^, 'п╥п╟п©п╦я│ я┐ п╫п╣я│п©п╬п╢я√п╡п╟п╫п╦п╧ я─п╣пЁя√я│я┌я─ п©п╬я─я┌я┐');
   end;
   Result := True;
 end;
@@ -349,10 +349,10 @@ begin
   GetMem(Mo.Disk, Sectors * 512);
   for I := 0 to Sectors * 512 - 1 do
     Mo.Disk[I] := Byte((I * 7 + I div 512) and $FF);
-  Mo.P[0].Ssts := $113; Mo.P[0].Sig := WSM_AHCI_SIG_ATA;    { SATA, д╕╓ }
+  Mo.P[0].Ssts := $113; Mo.P[0].Sig := WSM_AHCI_SIG_ATA;    { SATA, п╢я√я■ }
   Mo.P[1].Ssts := $113; Mo.P[1].Sig := WSM_AHCI_SIG_ATAPI; { ATAPI }
-  Mo.P[2].Ssts := $000; Mo.P[2].Sig := $FFFFFFFF;           { порожньо }
-  Mo.P[3].Ssts := $213; Mo.P[3].Sig := WSM_AHCI_SIG_ATA;    { SATA, частковий IPM }
+  Mo.P[2].Ssts := $000; Mo.P[2].Sig := $FFFFFFFF;           { п©п╬я─п╬п╤п╫я▄п╬ }
+  Mo.P[3].Ssts := $213; Mo.P[3].Sig := WSM_AHCI_SIG_ATA;    { SATA, я┤п╟я│я┌п╨п╬п╡п╦п╧ IPM }
   for I := 0 to 3 do
     Mo.P[I].Tfd := $50;
   DefaultIdent(Mo);
@@ -430,54 +430,54 @@ begin
   GetMem(ArenaRaw, ArenaBytes + 4096);
   Arena := PByte((PtrUInt(ArenaRaw) + 4095) and not PtrUInt(4095));
 
-  { ================= огляд ================= }
+  { ================= п╬пЁп╩я▐п╢ ================= }
   NewModel($10000, 64);
   Ok := WsmAhciInventory(H, Env, Base, Er);
-  Check('огляд: контролер розп╕знано', Ok and (Er = aeNone) and H.Inventoried);
-  Check('огляд: огляд н╕чого не пише в рег╕стри', M.Writes = 0);
-  Check('огляд: CAP роз╕брано (64 б╕ти, 6 порт╕в, 32 слоти)',
+  Check('п╬пЁп╩я▐п╢: п╨п╬п╫я┌я─п╬п╩п╣я─ я─п╬п╥п©я√п╥п╫п╟п╫п╬', Ok and (Er = aeNone) and H.Inventoried);
+  Check('п╬пЁп╩я▐п╢: п╬пЁп╩я▐п╢ п╫я√я┤п╬пЁп╬ п╫п╣ п©п╦я┬п╣ п╡ я─п╣пЁя√я│я┌я─п╦', M.Writes = 0);
+  Check('п╬пЁп╩я▐п╢: CAP я─п╬п╥я√п╠я─п╟п╫п╬ (64 п╠я√я┌п╦, 6 п©п╬я─я┌я√п╡, 32 я│п╩п╬я┌п╦)',
     H.Addr64 and (H.PortLimit = 6) and (H.SlotCount = 32));
-  Check('огляд: AE видно', H.AhciEnabled);
-  Check('огляд: порт 0 SATA', H.Ports[0].Kind = apkSata);
-  Check('огляд: порт 1 ATAPI', H.Ports[1].Kind = apkAtapi);
-  Check('огляд: порт 2 порожн╕й', H.Ports[2].Kind = apkNone);
-  Check('огляд: порт 3 SATA при частковому IPM', (H.Ports[3].Kind = apkSata) and (H.Ports[3].Ipm = 2));
-  Check('огляд: нереал╕зований порт 5 не читався ╕ порожн╕й', not H.Ports[5].Implemented);
-  Check('огляд: SATA-диск╕в два (0 ╕ 3)', H.SataCount = 2);
-  Check('огляд: жодних порушень модел╕', M.Violations = 0);
+  Check('п╬пЁп╩я▐п╢: AE п╡п╦п╢п╫п╬', H.AhciEnabled);
+  Check('п╬пЁп╩я▐п╢: п©п╬я─я┌ 0 SATA', H.Ports[0].Kind = apkSata);
+  Check('п╬пЁп╩я▐п╢: п©п╬я─я┌ 1 ATAPI', H.Ports[1].Kind = apkAtapi);
+  Check('п╬пЁп╩я▐п╢: п©п╬я─я┌ 2 п©п╬я─п╬п╤п╫я√п╧', H.Ports[2].Kind = apkNone);
+  Check('п╬пЁп╩я▐п╢: п©п╬я─я┌ 3 SATA п©я─п╦ я┤п╟я│я┌п╨п╬п╡п╬п╪я┐ IPM', (H.Ports[3].Kind = apkSata) and (H.Ports[3].Ipm = 2));
+  Check('п╬пЁп╩я▐п╢: п╫п╣я─п╣п╟п╩я√п╥п╬п╡п╟п╫п╦п╧ п©п╬я─я┌ 5 п╫п╣ я┤п╦я┌п╟п╡я│я▐ я√ п©п╬я─п╬п╤п╫я√п╧', not H.Ports[5].Implemented);
+  Check('п╬пЁп╩я▐п╢: SATA-п╢п╦я│п╨я√п╡ п╢п╡п╟ (0 я√ 3)', H.SataCount = 2);
+  Check('п╬пЁп╩я▐п╢: п╤п╬п╢п╫п╦я┘ п©п╬я─я┐я┬п╣п╫я▄ п╪п╬п╢п╣п╩я√', M.Violations = 0);
   Acc;
 
   NewModel($10000, 64);
   EnvNoRead := Env;
   EnvNoRead.MmioRead := nil;
-  Check('огляд: порожн╕й MmioRead в╕дхилено', (not WsmAhciInventory(H, EnvNoRead, Base, Er)) and
+  Check('п╬пЁп╩я▐п╢: п©п╬я─п╬п╤п╫я√п╧ MmioRead п╡я√п╢я┘п╦п╩п╣п╫п╬', (not WsmAhciInventory(H, EnvNoRead, Base, Er)) and
     (Er = aeBadArgument));
-  Check('огляд: нульова база', (not WsmAhciInventory(H, Env, 0, Er)) and (Er = aeBadArgument));
-  Check('огляд: невир╕вняна база', (not WsmAhciInventory(H, Env, Base + 2, Er)) and (Er = aeBadArgument));
-  Check('огляд: переповнення бази', (not WsmAhciInventory(H, Env, High(QWord) - 16, Er)) and
+  Check('п╬пЁп╩я▐п╢: п╫я┐п╩я▄п╬п╡п╟ п╠п╟п╥п╟', (not WsmAhciInventory(H, Env, 0, Er)) and (Er = aeBadArgument));
+  Check('п╬пЁп╩я▐п╢: п╫п╣п╡п╦я─я√п╡п╫я▐п╫п╟ п╠п╟п╥п╟', (not WsmAhciInventory(H, Env, Base + 2, Er)) and (Er = aeBadArgument));
+  Check('п╬пЁп╩я▐п╢: п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ п╠п╟п╥п╦', (not WsmAhciInventory(H, Env, High(QWord) - 16, Er)) and
     (Er = aeBadArgument));
   Acc;
 
   NewModel($10000, 64); M.Vs := 0;
-  Check('огляд: VS=0 це не AHCI', (not WsmAhciInventory(H, Env, Base, Er)) and (Er = aeNotAhci) and
+  Check('п╬пЁп╩я▐п╢: VS=0 я├п╣ п╫п╣ AHCI', (not WsmAhciInventory(H, Env, Base, Er)) and (Er = aeNotAhci) and
     (not H.Inventoried));
   Acc;
   NewModel($10000, 64); M.Vs := $FFFFFFFF;
-  Check('огляд: VS=ус╕ одиниц╕ (знятий пристр╕й)', (not WsmAhciInventory(H, Env, Base, Er)) and
+  Check('п╬пЁп╩я▐п╢: VS=я┐я│я√ п╬п╢п╦п╫п╦я├я√ (п╥п╫я▐я┌п╦п╧ п©я─п╦я│я┌я─я√п╧)', (not WsmAhciInventory(H, Env, Base, Er)) and
     (Er = aeNotAhci));
   Acc;
   NewModel($10000, 64); M.Ghc := $FFFFFFFF;
-  Check('огляд: GHC=ус╕ одиниц╕', (not WsmAhciInventory(H, Env, Base, Er)) and (Er = aeNotAhci));
+  Check('п╬пЁп╩я▐п╢: GHC=я┐я│я√ п╬п╢п╦п╫п╦я├я√', (not WsmAhciInventory(H, Env, Base, Er)) and (Er = aeNotAhci));
   Acc;
   NewModel($10000, 64); M.Pi := 0;
-  Check('огляд: PI=0 нема порт╕в', (not WsmAhciInventory(H, Env, Base, Er)) and (Er = aeNoPorts));
+  Check('п╬пЁп╩я▐п╢: PI=0 п╫п╣п╪п╟ п©п╬я─я┌я√п╡', (not WsmAhciInventory(H, Env, Base, Er)) and (Er = aeNoPorts));
   Acc;
   NewModel($10000, 64); M.Pi := $FF;
-  Check('огляд: PI ма╓ б╕льше порт╕в, н╕ж CAP.NP', (not WsmAhciInventory(H, Env, Base, Er)) and
+  Check('п╬пЁп╩я▐п╢: PI п╪п╟я■ п╠я√п╩я▄я┬п╣ п©п╬я─я┌я√п╡, п╫я√п╤ CAP.NP', (not WsmAhciInventory(H, Env, Base, Er)) and
     (Er = aeNotAhci));
   Acc;
 
-  { в╕дмова MMIO на кожному читанн╕ огляду }
+  { п╡я√п╢п╪п╬п╡п╟ MMIO п╫п╟ п╨п╬п╤п╫п╬п╪я┐ я┤п╦я┌п╟п╫п╫я√ п╬пЁп╩я▐п╢я┐ }
   NewModel($10000, 64);
   Ok := WsmAhciInventory(H, Env, Base, Er);
   TotalAccesses := M.Accesses;
@@ -488,75 +488,75 @@ begin
     M.FailAt := K;
     Ok := WsmAhciInventory(H, Env, Base, Er);
     if Ok or H.Inventoried or (Er <> aeMmio) then
-      Check('огляд: зб╕й MMIO на доступ╕ ' + IntToStr(K) + ' не да╓ готового огляду', False);
+      Check('п╬пЁп╩я▐п╢: п╥п╠я√п╧ MMIO п╫п╟ п╢п╬я│я┌я┐п©я√ ' + IntToStr(K) + ' п╫п╣ п╢п╟я■ пЁп╬я┌п╬п╡п╬пЁп╬ п╬пЁп╩я▐п╢я┐', False);
     Acc;
   end;
-  Check('огляд: зб╕й на кожному з ' + IntToStr(TotalAccesses) + ' доступ╕в в╕дхилено', True);
+  Check('п╬пЁп╩я▐п╢: п╥п╠я√п╧ п╫п╟ п╨п╬п╤п╫п╬п╪я┐ п╥ ' + IntToStr(TotalAccesses) + ' п╢п╬я│я┌я┐п©я√п╡ п╡я√п╢я┘п╦п╩п╣п╫п╬', True);
 
-  { ================= вв╕мкнення AHCI ================= }
+  { ================= п╡п╡я√п╪п╨п╫п╣п╫п╫я▐ AHCI ================= }
   NewModel($10000, 64); M.Ghc := 0;
   WsmAhciInventory(H, Env, Base, Er);
-  Check('AE: до вв╕мкнення AE=0', not H.AhciEnabled);
-  Check('AE: вв╕мкнення проходить', WsmAhciEnableAhci(H, Er) and H.AhciEnabled and
+  Check('AE: п╢п╬ п╡п╡я√п╪п╨п╫п╣п╫п╫я▐ AE=0', not H.AhciEnabled);
+  Check('AE: п╡п╡я√п╪п╨п╫п╣п╫п╫я▐ п©я─п╬я┘п╬п╢п╦я┌я▄', WsmAhciEnableAhci(H, Er) and H.AhciEnabled and
     (M.Ghc = LongWord($80000000)));
-  Check('AE: модель не бачить ╕нших запис╕в у GHC', M.Violations = 0);
+  Check('AE: п╪п╬п╢п╣п╩я▄ п╫п╣ п╠п╟я┤п╦я┌я▄ я√п╫я┬п╦я┘ п╥п╟п©п╦я│я√п╡ я┐ GHC', M.Violations = 0);
   Acc;
   NewModel($10000, 64); M.Ghc := 0; M.AeStuck := True;
   WsmAhciInventory(H, Env, Base, Er);
-  Check('AE: контролер не вмика╓ться, в╕дмова', (not WsmAhciEnableAhci(H, Er)) and (Er = aeNotEnabled));
+  Check('AE: п╨п╬п╫я┌я─п╬п╩п╣я─ п╫п╣ п╡п╪п╦п╨п╟я■я┌я▄я│я▐, п╡я√п╢п╪п╬п╡п╟', (not WsmAhciEnableAhci(H, Er)) and (Er = aeNotEnabled));
   Acc;
   FillChar(H, SizeOf(H), 0);
-  Check('AE: без огляду в╕дмова', (not WsmAhciEnableAhci(H, Er)) and (Er = aeBadArgument));
+  Check('AE: п╠п╣п╥ п╬пЁп╩я▐п╢я┐ п╡я√п╢п╪п╬п╡п╟', (not WsmAhciEnableAhci(H, Er)) and (Er = aeBadArgument));
 
-  { ================= в╕дкриття, читання ================= }
+  { ================= п╡я√п╢п╨я─п╦я┌я┌я▐, я┤п╦я┌п╟п╫п╫я▐ ================= }
   NewModel($10000, 64);
   Sum0 := DiskSum(M);
   Ok := TryOpen(0, $10000, 1000);
-  Check('в╕дкриття: порт 0 в╕дкрито', Ok and (Er = aeNone) and D.Opened);
-  Check('в╕дкриття: ╓мн╕сть з IDENTIFY', D.Sectors = 64);
-  Check('в╕дкриття: модель ╕з IDENTIFY, проб╕ли обр╕зано', D.Model = 'WSM TEST DISK');
-  Check('в╕дкриття: двигун ╕ приймач FIS запущен╕',
+  Check('п╡я√п╢п╨я─п╦я┌я┌я▐: п©п╬я─я┌ 0 п╡я√п╢п╨я─п╦я┌п╬', Ok and (Er = aeNone) and D.Opened);
+  Check('п╡я√п╢п╨я─п╦я┌я┌я▐: я■п╪п╫я√я│я┌я▄ п╥ IDENTIFY', D.Sectors = 64);
+  Check('п╡я√п╢п╨я─п╦я┌я┌я▐: п╪п╬п╢п╣п╩я▄ я√п╥ IDENTIFY, п©я─п╬п╠я√п╩п╦ п╬п╠я─я√п╥п╟п╫п╬', D.Model = 'WSM TEST DISK');
+  Check('п╡я√п╢п╨я─п╦я┌я┌я▐: п╢п╡п╦пЁя┐п╫ я√ п©я─п╦п╧п╪п╟я┤ FIS п╥п╟п©я┐я┴п╣п╫я√',
     ((M.P[0].Cmd and $11) = $11) and M.P[0].CrBit and M.P[0].FrBit);
-  Check('в╕дкриття: CLB ╕ FB дор╕внюють арен╕', (M.P[0].Clb = $10000) and (M.P[0].Fb = $10000 + 1024) and
+  Check('п╡я√п╢п╨я─п╦я┌я┌я▐: CLB я√ FB п╢п╬я─я√п╡п╫я▌я▌я┌я▄ п╟я─п╣п╫я√', (M.P[0].Clb = $10000) and (M.P[0].Fb = $10000 + 1024) and
     (M.P[0].Clbu = 0) and (M.P[0].Fbu = 0));
-  Check('в╕дкриття: переривання порту вимкнено', M.P[0].Ie = 0);
-  Check('в╕дкриття: ╓дина команда була IDENTIFY', (M.CmdsSeen[$EC] = 1) and (M.Issued = 1));
-  Check('в╕дкриття: модель не бачить порушень', M.Violations = 0);
-  Check('в╕дкриття: бар'#39'╓ри ставилися', M.Fences >= 2);
+  Check('п╡я√п╢п╨я─п╦я┌я┌я▐: п©п╣я─п╣я─п╦п╡п╟п╫п╫я▐ п©п╬я─я┌я┐ п╡п╦п╪п╨п╫п╣п╫п╬', M.P[0].Ie = 0);
+  Check('п╡я√п╢п╨я─п╦я┌я┌я▐: я■п╢п╦п╫п╟ п╨п╬п╪п╟п╫п╢п╟ п╠я┐п╩п╟ IDENTIFY', (M.CmdsSeen[$EC] = 1) and (M.Issued = 1));
+  Check('п╡я√п╢п╨я─п╦я┌я┌я▐: п╪п╬п╢п╣п╩я▄ п╫п╣ п╠п╟я┤п╦я┌я▄ п©п╬я─я┐я┬п╣п╫я▄', M.Violations = 0);
+  Check('п╡я√п╢п╨я─п╦я┌я┌я▐: п╠п╟я─'#39'я■я─п╦ я│я┌п╟п╡п╦п╩п╦я│я▐', M.Fences >= 2);
   Ok := WsmAhciReadSector(D, 0, Buf, Er);
-  Check('читання: сектор 0', Ok and SameBytes(M.Disk, Buf));
+  Check('я┤п╦я┌п╟п╫п╫я▐: я│п╣п╨я┌п╬я─ 0', Ok and SameBytes(M.Disk, Buf));
   Ok := WsmAhciReadSector(D, 63, Buf, Er);
-  Check('читання: останн╕й сектор', Ok and SameBytes(M.Disk + 63 * 512, Buf));
+  Check('я┤п╦я┌п╟п╫п╫я▐: п╬я│я┌п╟п╫п╫я√п╧ я│п╣п╨я┌п╬я─', Ok and SameBytes(M.Disk + 63 * 512, Buf));
   Ok := WsmAhciReadSector(D, 17, Buf, Er);
-  Check('читання: дов╕льний сектор', Ok and SameBytes(M.Disk + 17 * 512, Buf));
+  Check('я┤п╦я┌п╟п╫п╫я▐: п╢п╬п╡я√п╩я▄п╫п╦п╧ я│п╣п╨я┌п╬я─', Ok and SameBytes(M.Disk + 17 * 512, Buf));
   Ok := WsmAhciReadSector(D, 64, Buf, Er);
-  Check('читання: LBA за межею в╕дхилено без команди', (not Ok) and (Er = aeOutOfRange) and
+  Check('я┤п╦я┌п╟п╫п╫я▐: LBA п╥п╟ п╪п╣п╤п╣я▌ п╡я√п╢я┘п╦п╩п╣п╫п╬ п╠п╣п╥ п╨п╬п╪п╟п╫п╢п╦', (not Ok) and (Er = aeOutOfRange) and
     (M.Issued = 4) and (not D.Failed));
   Ok := WsmAhciReadSector(D, QWord($FFFFFFFFFFFF), Buf, Er);
-  Check('читання: величезний LBA в╕дхилено', (not Ok) and (Er = aeOutOfRange));
+  Check('я┤п╦я┌п╟п╫п╫я▐: п╡п╣п╩п╦я┤п╣п╥п╫п╦п╧ LBA п╡я√п╢я┘п╦п╩п╣п╫п╬', (not Ok) and (Er = aeOutOfRange));
   WsmAhciAsBlockDevice(D, Dev);
-  Check('блок: розм╕р ╕ к╕льк╕сть', (Dev.BlockSize = 512) and (Dev.BlockCount = 64));
-  Check('блок: запису й flush нема╓', (not Assigned(Dev.WriteBlock)) and (not Assigned(Dev.Flush)));
-  Check('блок: читання через адаптер', Dev.ReadBlock(Dev.Context, 5, Buf) and SameBytes(M.Disk + 5 * 512, Buf));
-  Check('блок: WSMB-читання сектора без кадру да╓ помилку', not WsmBlockRead(Dev, 1, Payload, PLen, BErr));
+  Check('п╠п╩п╬п╨: я─п╬п╥п╪я√я─ я√ п╨я√п╩я▄п╨я√я│я┌я▄', (Dev.BlockSize = 512) and (Dev.BlockCount = 64));
+  Check('п╠п╩п╬п╨: п╥п╟п©п╦я│я┐ п╧ flush п╫п╣п╪п╟я■', (not Assigned(Dev.WriteBlock)) and (not Assigned(Dev.Flush)));
+  Check('п╠п╩п╬п╨: я┤п╦я┌п╟п╫п╫я▐ я┤п╣я─п╣п╥ п╟п╢п╟п©я┌п╣я─', Dev.ReadBlock(Dev.Context, 5, Buf) and SameBytes(M.Disk + 5 * 512, Buf));
+  Check('п╠п╩п╬п╨: WSMB-я┤п╦я┌п╟п╫п╫я▐ я│п╣п╨я┌п╬я─п╟ п╠п╣п╥ п╨п╟п╢я─я┐ п╢п╟я■ п©п╬п╪п╦п╩п╨я┐', not WsmBlockRead(Dev, 1, Payload, PLen, BErr));
   WsmAhciPortClose(D);
-  Check('закриття: двигун зупинено', ((M.P[0].Cmd and $11) = 0) and (not M.P[0].CrBit) and (not M.P[0].FrBit));
-  Check('закриття: порт не в╕дкритий ╕ читати не да╓',
+  Check('п╥п╟п╨я─п╦я┌я┌я▐: п╢п╡п╦пЁя┐п╫ п╥я┐п©п╦п╫п╣п╫п╬', ((M.P[0].Cmd and $11) = 0) and (not M.P[0].CrBit) and (not M.P[0].FrBit));
+  Check('п╥п╟п╨я─п╦я┌я┌я▐: п©п╬я─я┌ п╫п╣ п╡я√п╢п╨я─п╦я┌п╦п╧ я√ я┤п╦я┌п╟я┌п╦ п╫п╣ п╢п╟я■',
     (not WsmAhciReadSector(D, 0, Buf, Er)) and (Er = aeNotOpen));
   WsmAhciPortClose(D);
-  Check('закриття: дв╕ч╕ безпечно', not D.Opened);
-  Check('читання лишило диск без зм╕н', DiskSum(M) = Sum0);
-  Check('читання: жодних порушень модел╕ й заборонених команд', (M.Violations = 0) and (M.Forbidden = 0));
+  Check('п╥п╟п╨я─п╦я┌я┌я▐: п╢п╡я√я┤я√ п╠п╣п╥п©п╣я┤п╫п╬', not D.Opened);
+  Check('я┤п╦я┌п╟п╫п╫я▐ п╩п╦я┬п╦п╩п╬ п╢п╦я│п╨ п╠п╣п╥ п╥п╪я√п╫', DiskSum(M) = Sum0);
+  Check('я┤п╦я┌п╟п╫п╫я▐: п╤п╬п╢п╫п╦я┘ п©п╬я─я┐я┬п╣п╫я▄ п╪п╬п╢п╣п╩я√ п╧ п╥п╟п╠п╬я─п╬п╫п╣п╫п╦я┘ п╨п╬п╪п╟п╫п╢', (M.Violations = 0) and (M.Forbidden = 0));
   Acc;
 
-  { кадр WSMB на сектор╕ 0 }
+  { п╨п╟п╢я─ WSMB п╫п╟ я│п╣п╨я┌п╬я─я√ 0 }
   NewModel($10000, 64);
   begin
     FillChar(Buf, SizeOf(Buf), 0);
     Buf[0] := Ord('W'); Buf[1] := Ord('S'); Buf[2] := Ord('M'); Buf[3] := Ord('B'); Buf[4] := 1;
     Buf[8] := 4;
     Buf[16] := Ord('T'); Buf[17] := Ord('E'); Buf[18] := Ord('S'); Buf[19] := Ord('T');
-    { FNV-1a("TEST") = 0xAFFD9F56? обчислю╓мо тим самим кодом, що перев╕ря╓ блок }
+    { FNV-1a("TEST") = 0xAFFD9F56? п╬п╠я┤п╦я│п╩я▌я■п╪п╬ я┌п╦п╪ я│п╟п╪п╦п╪ п╨п╬п╢п╬п╪, я┴п╬ п©п╣я─п╣п╡я√я─я▐я■ п╠п╩п╬п╨ }
     PLen := $811C9DC5;
     for I := 16 to 19 do PLen := (PLen xor Buf[I]) * $01000193;
     Buf[12] := Byte(PLen and $FF); Buf[13] := Byte((PLen shr 8) and $FF);
@@ -565,143 +565,143 @@ begin
   end;
   Ok := TryOpen(0, $10000, 1000);
   WsmAhciAsBlockDevice(D, Dev);
-  Check('кадр WSMB через AHCI чита╓ться', Ok and WsmBlockRead(Dev, 0, Payload, PLen, BErr) and
+  Check('п╨п╟п╢я─ WSMB я┤п╣я─п╣п╥ AHCI я┤п╦я┌п╟я■я┌я▄я│я▐', Ok and WsmBlockRead(Dev, 0, Payload, PLen, BErr) and
     (PLen = 4) and (Payload[0] = Ord('T')) and (Payload[3] = Ord('T')));
   Acc;
 
-  { 64-б╕тна арена }
+  { 64-п╠я√я┌п╫п╟ п╟я─п╣п╫п╟ }
   NewModel(QWord($123456000), 64);
   Ok := TryOpen(0, QWord($123456000), 1000);
-  Check('64 б╕ти: арена вище 4 Г╕Б працю╓, коли HBA вм╕╓ S64A',
+  Check('64 п╠я√я┌п╦: п╟я─п╣п╫п╟ п╡п╦я┴п╣ 4 п⌠я√п▒ п©я─п╟я├я▌я■, п╨п╬п╩п╦ HBA п╡п╪я√я■ S64A',
     Ok and (M.P[0].Clb = LongWord($23456000)) and (M.P[0].Clbu = 1) and (M.P[0].Fbu = 1));
   Ok := Ok and WsmAhciReadSector(D, 3, Buf, Er) and SameBytes(M.Disk + 3 * 512, Buf);
-  Check('64 б╕ти: читання з високо╖ арени', Ok and (M.Violations = 0));
+  Check('64 п╠я√я┌п╦: я┤п╦я┌п╟п╫п╫я▐ п╥ п╡п╦я│п╬п╨п╬я≈ п╟я─п╣п╫п╦', Ok and (M.Violations = 0));
   Acc;
   NewModel(QWord($123456000), 64);
   M.Cap := M.Cap and not LongWord($80000000);
-  Check('без S64A арена вище 4 Г╕Б в╕дхиля╓ться до торкання порту',
+  Check('п╠п╣п╥ S64A п╟я─п╣п╫п╟ п╡п╦я┴п╣ 4 п⌠я√п▒ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╢п╬ я┌п╬я─п╨п╟п╫п╫я▐ п©п╬я─я┌я┐',
     (not TryOpen(0, QWord($123456000), 1000)) and (Er = aeNoDma64) and (M.Writes = 0));
   Acc;
   NewModel($FFFFF000, 64);
   M.Cap := M.Cap and not LongWord($80000000);
-  Check('без S64A арена, що зак╕нчу╓ться на меж╕ 4 Г╕Б, прийнята', TryOpen(0, $FFFFF000, 1000));
+  Check('п╠п╣п╥ S64A п╟я─п╣п╫п╟, я┴п╬ п╥п╟п╨я√п╫я┤я┐я■я┌я▄я│я▐ п╫п╟ п╪п╣п╤я√ 4 п⌠я√п▒, п©я─п╦п╧п╫я▐я┌п╟', TryOpen(0, $FFFFF000, 1000));
   Acc;
 
-  { двигун працював до нас (залишок прошивки) }
+  { п╢п╡п╦пЁя┐п╫ п©я─п╟я├я▌п╡п╟п╡ п╢п╬ п╫п╟я│ (п╥п╟п╩п╦я┬п╬п╨ п©я─п╬я┬п╦п╡п╨п╦) }
   NewModel($10000, 64);
   M.P[0].Cmd := $11; M.P[0].CrBit := True; M.P[0].FrBit := True;
   Ok := TryOpen(0, $10000, 1000);
-  Check('двигун прошивки зупинено до зм╕ни CLB, порушень нема', Ok and (M.Violations = 0));
+  Check('п╢п╡п╦пЁя┐п╫ п©я─п╬я┬п╦п╡п╨п╦ п╥я┐п©п╦п╫п╣п╫п╬ п╢п╬ п╥п╪я√п╫п╦ CLB, п©п╬я─я┐я┬п╣п╫я▄ п╫п╣п╪п╟', Ok and (M.Violations = 0));
   Acc;
 
-  { ================= в╕дмови в╕дкриття ================= }
+  { ================= п╡я√п╢п╪п╬п╡п╦ п╡я√п╢п╨я─п╦я┌я┌я▐ ================= }
   NewModel($10000, 64);
   WsmAhciInventory(H, Env, Base, Er);
-  Check('порт 5 не реал╕зований', (not WsmAhciPortOpen(H, 5, Arena, $10000, 100, D, Er)) and (Er = aeBadPort));
-  Check('порт 32 поза д╕апазоном', (not WsmAhciPortOpen(H, 32, Arena, $10000, 100, D, Er)) and (Er = aeBadPort));
-  Check('порожн╕й порт 2: нема пристрою', (not WsmAhciPortOpen(H, 2, Arena, $10000, 100, D, Er)) and (Er = aeNoDevice));
-  Check('порт 1: ATAPI не диск', (not WsmAhciPortOpen(H, 1, Arena, $10000, 100, D, Er)) and (Er = aePortNotSata));
-  Check('порт 3: канал не активний', (not WsmAhciPortOpen(H, 3, Arena, $10000, 100, D, Er)) and (Er = aePhyNotReady));
-  Check('порожня арена', (not WsmAhciPortOpen(H, 0, nil, $10000, 100, D, Er)) and (Er = aeBadArena));
-  Check('арена з нульовою ф╕зичною адресою', (not WsmAhciPortOpen(H, 0, Arena, 0, 100, D, Er)) and (Er = aeBadArena));
-  Check('невир╕вняна ф╕зична адреса арени', (not WsmAhciPortOpen(H, 0, Arena, $10200, 100, D, Er)) and (Er = aeBadArena));
-  Check('нульовий бюджет', (not WsmAhciPortOpen(H, 0, Arena, $10000, 0, D, Er)) and (Er = aeBadArgument));
-  Check('в╕дмови до д╕╖ не торкаються рег╕стр╕в', M.Writes = 0);
+  Check('п©п╬я─я┌ 5 п╫п╣ я─п╣п╟п╩я√п╥п╬п╡п╟п╫п╦п╧', (not WsmAhciPortOpen(H, 5, Arena, $10000, 100, D, Er)) and (Er = aeBadPort));
+  Check('п©п╬я─я┌ 32 п©п╬п╥п╟ п╢я√п╟п©п╟п╥п╬п╫п╬п╪', (not WsmAhciPortOpen(H, 32, Arena, $10000, 100, D, Er)) and (Er = aeBadPort));
+  Check('п©п╬я─п╬п╤п╫я√п╧ п©п╬я─я┌ 2: п╫п╣п╪п╟ п©я─п╦я│я┌я─п╬я▌', (not WsmAhciPortOpen(H, 2, Arena, $10000, 100, D, Er)) and (Er = aeNoDevice));
+  Check('п©п╬я─я┌ 1: ATAPI п╫п╣ п╢п╦я│п╨', (not WsmAhciPortOpen(H, 1, Arena, $10000, 100, D, Er)) and (Er = aePortNotSata));
+  Check('п©п╬я─я┌ 3: п╨п╟п╫п╟п╩ п╫п╣ п╟п╨я┌п╦п╡п╫п╦п╧', (not WsmAhciPortOpen(H, 3, Arena, $10000, 100, D, Er)) and (Er = aePhyNotReady));
+  Check('п©п╬я─п╬п╤п╫я▐ п╟я─п╣п╫п╟', (not WsmAhciPortOpen(H, 0, nil, $10000, 100, D, Er)) and (Er = aeBadArena));
+  Check('п╟я─п╣п╫п╟ п╥ п╫я┐п╩я▄п╬п╡п╬я▌ я└я√п╥п╦я┤п╫п╬я▌ п╟п╢я─п╣я│п╬я▌', (not WsmAhciPortOpen(H, 0, Arena, 0, 100, D, Er)) and (Er = aeBadArena));
+  Check('п╫п╣п╡п╦я─я√п╡п╫я▐п╫п╟ я└я√п╥п╦я┤п╫п╟ п╟п╢я─п╣я│п╟ п╟я─п╣п╫п╦', (not WsmAhciPortOpen(H, 0, Arena, $10200, 100, D, Er)) and (Er = aeBadArena));
+  Check('п╫я┐п╩я▄п╬п╡п╦п╧ п╠я▌п╢п╤п╣я┌', (not WsmAhciPortOpen(H, 0, Arena, $10000, 0, D, Er)) and (Er = aeBadArgument));
+  Check('п╡я√п╢п╪п╬п╡п╦ п╢п╬ п╢я√я≈ п╫п╣ я┌п╬я─п╨п╟я▌я┌я▄я│я▐ я─п╣пЁя√я│я┌я─я√п╡', M.Writes = 0);
   FillChar(H, SizeOf(H), 0);
-  Check('без огляду в╕дкрити не можна', (not WsmAhciPortOpen(H, 0, Arena, $10000, 100, D, Er)) and (Er = aeBadArgument));
+  Check('п╠п╣п╥ п╬пЁп╩я▐п╢я┐ п╡я√п╢п╨я─п╦я┌п╦ п╫п╣ п╪п╬п╤п╫п╟', (not WsmAhciPortOpen(H, 0, Arena, $10000, 100, D, Er)) and (Er = aeBadArgument));
   Acc;
 
   NewModel($10000, 64); M.Ghc := 0;
-  Check('AE вимкнено: в╕дкриття в╕дмовля╓', (not TryOpen(0, $10000, 100)) and (Er = aeNotEnabled) and (M.Writes = 0));
+  Check('AE п╡п╦п╪п╨п╫п╣п╫п╬: п╡я√п╢п╨я─п╦я┌я┌я▐ п╡я√п╢п╪п╬п╡п╩я▐я■', (not TryOpen(0, $10000, 100)) and (Er = aeNotEnabled) and (M.Writes = 0));
   Acc;
 
   NewModel($10000, 64);
   M.P[0].Cmd := $11; M.P[0].CrBit := True; M.P[0].FrBit := True; M.CrStuck := True;
-  Check('CR не зника╓: aeEngineStuck ╕ адреси не ч╕пались', (not TryOpen(0, $10000, 50)) and
+  Check('CR п╫п╣ п╥п╫п╦п╨п╟я■: aeEngineStuck я√ п╟п╢я─п╣я│п╦ п╫п╣ я┤я√п©п╟п╩п╦я│я▄', (not TryOpen(0, $10000, 50)) and
     (Er = aeEngineStuck) and (M.P[0].Clb = 0) and (M.Violations = 0));
   Acc;
   NewModel($10000, 64);
   M.P[0].Cmd := $10; M.P[0].FrBit := True; M.FrStuck := True;
-  Check('FR не зника╓: aeEngineStuck', (not TryOpen(0, $10000, 50)) and (Er = aeEngineStuck) and (M.Violations = 0));
+  Check('FR п╫п╣ п╥п╫п╦п╨п╟я■: aeEngineStuck', (not TryOpen(0, $10000, 50)) and (Er = aeEngineStuck) and (M.Violations = 0));
   Acc;
 
   NewModel($10000, 64); M.BusyForever := True;
-  Check('пристр╕й зайнятий: aeDeviceBusy, без команд, двигун жодного разу не стартував',
+  Check('п©я─п╦я│я┌я─я√п╧ п╥п╟п╧п╫я▐я┌п╦п╧: aeDeviceBusy, п╠п╣п╥ п╨п╬п╪п╟п╫п╢, п╢п╡п╦пЁя┐п╫ п╤п╬п╢п╫п╬пЁп╬ я─п╟п╥я┐ п╫п╣ я│я┌п╟я─я┌я┐п╡п╟п╡',
     (not TryOpen(0, $10000, 50)) and (Er = aeDeviceBusy) and (M.Issued = 0) and (M.StStarts = 0) and
     ((M.P[0].Cmd and 1) = 0));
   Acc;
 
   NewModel($10000, 64); M.NoComplete := True;
-  Check('команда не завершу╓ться: aeCommandTimeout', (not TryOpen(0, $10000, 50)) and (Er = aeCommandTimeout));
-  Check('п╕сля таймауту двигун зупинено', ((M.P[0].Cmd and $11) = 0) and (not M.P[0].CrBit));
-  Check('п╕сля таймауту читати не можна', (not WsmAhciReadSector(D, 0, Buf, Er)) and (Er = aeNotOpen));
+  Check('п╨п╬п╪п╟п╫п╢п╟ п╫п╣ п╥п╟п╡п╣я─я┬я┐я■я┌я▄я│я▐: aeCommandTimeout', (not TryOpen(0, $10000, 50)) and (Er = aeCommandTimeout));
+  Check('п©я√я│п╩я▐ я┌п╟п╧п╪п╟я┐я┌я┐ п╢п╡п╦пЁя┐п╫ п╥я┐п©п╦п╫п╣п╫п╬', ((M.P[0].Cmd and $11) = 0) and (not M.P[0].CrBit));
+  Check('п©я√я│п╩я▐ я┌п╟п╧п╪п╟я┐я┌я┐ я┤п╦я┌п╟я┌п╦ п╫п╣ п╪п╬п╤п╫п╟', (not WsmAhciReadSector(D, 0, Buf, Er)) and (Er = aeNotOpen));
   Acc;
 
   NewModel($10000, 64); M.FailTfes := True;
-  Check('TFES при IDENTIFY: aeTaskFile', (not TryOpen(0, $10000, 100)) and (Er = aeTaskFile) and
+  Check('TFES п©я─п╦ IDENTIFY: aeTaskFile', (not TryOpen(0, $10000, 100)) and (Er = aeTaskFile) and
     ((M.P[0].Cmd and 1) = 0));
   Acc;
   NewModel($10000, 64); M.FailErrTfd := True;
-  Check('ERR у TFD: aeTaskFile', (not TryOpen(0, $10000, 100)) and (Er = aeTaskFile));
+  Check('ERR я┐ TFD: aeTaskFile', (not TryOpen(0, $10000, 100)) and (Er = aeTaskFile));
   Acc;
   NewModel($10000, 64); M.FailSerr := True;
-  Check('фатальн╕ б╕ти SERR: aeSataError', (not TryOpen(0, $10000, 100)) and (Er = aeSataError));
+  Check('я└п╟я┌п╟п╩я▄п╫я√ п╠я√я┌п╦ SERR: aeSataError', (not TryOpen(0, $10000, 100)) and (Er = aeSataError));
   Acc;
   NewModel($10000, 64); M.FailBus := True;
-  Check('помилка шини в IS: aeSataError', (not TryOpen(0, $10000, 100)) and (Er = aeSataError));
+  Check('п©п╬п╪п╦п╩п╨п╟ я┬п╦п╫п╦ п╡ IS: aeSataError', (not TryOpen(0, $10000, 100)) and (Er = aeSataError));
   Acc;
   NewModel($10000, 64); M.ShortPrdbc := True;
-  Check('PRDBC не 512: aeShortTransfer', (not TryOpen(0, $10000, 100)) and (Er = aeShortTransfer));
+  Check('PRDBC п╫п╣ 512: aeShortTransfer', (not TryOpen(0, $10000, 100)) and (Er = aeShortTransfer));
   Acc;
 
-  { зб╕й посеред читання отрую╓ порт }
+  { п╥п╠я√п╧ п©п╬я│п╣я─п╣п╢ я┤п╦я┌п╟п╫п╫я▐ п╬я┌я─я┐я▌я■ п©п╬я─я┌ }
   NewModel($10000, 64);
   Ok := TryOpen(0, $10000, 100);
   M.FailTfes := True;
-  Check('читання з TFES: помилка', Ok and (not WsmAhciReadSector(D, 2, Buf, Er)) and (Er = aeTaskFile));
+  Check('я┤п╦я┌п╟п╫п╫я▐ п╥ TFES: п©п╬п╪п╦п╩п╨п╟', Ok and (not WsmAhciReadSector(D, 2, Buf, Er)) and (Er = aeTaskFile));
   M.FailTfes := False;
-  Check('п╕сля збою читання порт мертвий, нова команда не вида╓ться', (not WsmAhciReadSector(D, 2, Buf, Er)) and
+  Check('п©я√я│п╩я▐ п╥п╠п╬я▌ я┤п╦я┌п╟п╫п╫я▐ п©п╬я─я┌ п╪п╣я─я┌п╡п╦п╧, п╫п╬п╡п╟ п╨п╬п╪п╟п╫п╢п╟ п╫п╣ п╡п╦п╢п╟я■я┌я▄я│я▐', (not WsmAhciReadSector(D, 2, Buf, Er)) and
     (Er = aeNotOpen) and (M.Issued = 2) and ((M.P[0].Cmd and 1) = 0));
   Acc;
 
   { ================= IDENTIFY ================= }
   NewModel($10000, 64); FillChar(M.Ident, 512, 0);
-  Check('IDENTIFY з нул╕в', (not TryOpen(0, $10000, 100)) and (Er = aeIdentifyBad));
+  Check('IDENTIFY п╥ п╫я┐п╩я√п╡', (not TryOpen(0, $10000, 100)) and (Er = aeIdentifyBad));
   Acc;
   NewModel($10000, 64); FillChar(M.Ident, 512, $FF);
-  Check('IDENTIFY з одиниць', (not TryOpen(0, $10000, 100)) and (Er = aeIdentifyBad));
+  Check('IDENTIFY п╥ п╬п╢п╦п╫п╦я├я▄', (not TryOpen(0, $10000, 100)) and (Er = aeIdentifyBad));
   Acc;
   NewModel($10000, 64); PutIdent(M, 'X', 64, $4400, $4000, 0, $8040);
-  Check('IDENTIFY: ATAPI-пристр╕й', (not TryOpen(0, $10000, 100)) and (Er = aeIdentifyBad));
+  Check('IDENTIFY: ATAPI-п©я─п╦я│я┌я─я√п╧', (not TryOpen(0, $10000, 100)) and (Er = aeIdentifyBad));
   Acc;
   NewModel($10000, 64); PutIdent(M, 'X', 64, $4000, $4000, 0, $0040);
-  Check('IDENTIFY: без LBA48', (not TryOpen(0, $10000, 100)) and (Er = aeNoLba48));
+  Check('IDENTIFY: п╠п╣п╥ LBA48', (not TryOpen(0, $10000, 100)) and (Er = aeNoLba48));
   Acc;
   NewModel($10000, 64); PutIdent(M, 'X', 64, $0400, $4000, 0, $0040);
-  Check('IDENTIFY: слово 83 нед╕йсне (б╕т 14 не сто╖ть)', (not TryOpen(0, $10000, 100)) and (Er = aeNoLba48));
+  Check('IDENTIFY: я│п╩п╬п╡п╬ 83 п╫п╣п╢я√п╧я│п╫п╣ (п╠я√я┌ 14 п╫п╣ я│я┌п╬я≈я┌я▄)', (not TryOpen(0, $10000, 100)) and (Er = aeNoLba48));
   Acc;
   NewModel($10000, 64); PutIdent(M, 'X', 0, $4400, $4000, 0, $0040);
-  Check('IDENTIFY: ╓мн╕сть нуль', (not TryOpen(0, $10000, 100)) and (Er = aeEmptyDevice));
+  Check('IDENTIFY: я■п╪п╫я√я│я┌я▄ п╫я┐п╩я▄', (not TryOpen(0, $10000, 100)) and (Er = aeEmptyDevice));
   Acc;
   NewModel($10000, 64); PutIdent(M, 'X', QWord($FFFFFFFFFFFFFFFF), $4400, $4000, 0, $0040);
-  Check('IDENTIFY: ╓мн╕сть поза 48 б╕тами', (not TryOpen(0, $10000, 100)) and (Er = aeIdentifyBad));
+  Check('IDENTIFY: я■п╪п╫я√я│я┌я▄ п©п╬п╥п╟ 48 п╠я√я┌п╟п╪п╦', (not TryOpen(0, $10000, 100)) and (Er = aeIdentifyBad));
   Acc;
   NewModel($10000, 64); PutIdent(M, 'X', 64, $4400, $5000, 2048, $0040);
-  Check('IDENTIFY: лог╕чний сектор 4096 (4Kn) в╕дхилено', (not TryOpen(0, $10000, 100)) and (Er = aeSectorSize));
+  Check('IDENTIFY: п╩п╬пЁя√я┤п╫п╦п╧ я│п╣п╨я┌п╬я─ 4096 (4Kn) п╡я√п╢я┘п╦п╩п╣п╫п╬', (not TryOpen(0, $10000, 100)) and (Er = aeSectorSize));
   Acc;
   NewModel($10000, 64); PutIdent(M, 'X', 64, $4400, $5000, 256, $0040);
-  Check('IDENTIFY: явно оголошений сектор 512 прийнято', TryOpen(0, $10000, 100));
+  Check('IDENTIFY: я▐п╡п╫п╬ п╬пЁп╬п╩п╬я┬п╣п╫п╦п╧ я│п╣п╨я┌п╬я─ 512 п©я─п╦п╧п╫я▐я┌п╬', TryOpen(0, $10000, 100));
   Acc;
   NewModel($10000, 64); PutIdent(M, 'X', 64, $4400, $D000, 2048, $0040);
-  Check('IDENTIFY: слово 106 ╕з б╕том 15 нед╕йсне й ╕гнору╓ться', TryOpen(0, $10000, 100));
+  Check('IDENTIFY: я│п╩п╬п╡п╬ 106 я√п╥ п╠я√я┌п╬п╪ 15 п╫п╣п╢я√п╧я│п╫п╣ п╧ я√пЁп╫п╬я─я┐я■я┌я▄я│я▐', TryOpen(0, $10000, 100));
   Acc;
   NewModel($10000, 64); PutIdent(M, 'A'#1'B'#127'C   ', 64, $4400, $4000, 0, $0040);
-  Check('IDENTIFY: небезпечн╕ символи модел╕ зам╕нено на ?', TryOpen(0, $10000, 100) and (D.Model = 'A?B?C'));
+  Check('IDENTIFY: п╫п╣п╠п╣п╥п©п╣я┤п╫я√ я│п╦п╪п╡п╬п╩п╦ п╪п╬п╢п╣п╩я√ п╥п╟п╪я√п╫п╣п╫п╬ п╫п╟ ?', TryOpen(0, $10000, 100) and (D.Model = 'A?B?C'));
   Acc;
 
-  { ================= в╕дмова MMIO на кожному доступ╕ в╕дкриття+читання ================= }
-  { Кожен доступ щасливого шляху перев╕ря╓ться драйвером, тож зб╕й будь-якого з них мусить
-    зупинити в╕дкриття або читання й лишити двигун вимкненим. }
+  { ================= п╡я√п╢п╪п╬п╡п╟ MMIO п╫п╟ п╨п╬п╤п╫п╬п╪я┐ п╢п╬я│я┌я┐п©я√ п╡я√п╢п╨я─п╦я┌я┌я▐+я┤п╦я┌п╟п╫п╫я▐ ================= }
+  { п п╬п╤п╣п╫ п╢п╬я│я┌я┐п© я┴п╟я│п╩п╦п╡п╬пЁп╬ я┬п╩я▐я┘я┐ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╢я─п╟п╧п╡п╣я─п╬п╪, я┌п╬п╤ п╥п╠я√п╧ п╠я┐п╢я▄-я▐п╨п╬пЁп╬ п╥ п╫п╦я┘ п╪я┐я│п╦я┌я▄
+    п╥я┐п©п╦п╫п╦я┌п╦ п╡я√п╢п╨я─п╦я┌я┌я▐ п╟п╠п╬ я┤п╦я┌п╟п╫п╫я▐ п╧ п╩п╦я┬п╦я┌п╦ п╢п╡п╦пЁя┐п╫ п╡п╦п╪п╨п╫п╣п╫п╦п╪. }
   NewModel($10000, 64);
   WsmAhciInventory(H, Env, Base, Er);
   InvAccesses := M.Accesses;
@@ -709,7 +709,7 @@ begin
   Ok := Ok and WsmAhciReadSector(D, 1, Buf, Er);
   TotalAccesses := M.Accesses - InvAccesses;
   Acc;
-  Check('MMIO: щасливий шлях робить багато доступ╕в', Ok and (TotalAccesses > 20));
+  Check('MMIO: я┴п╟я│п╩п╦п╡п╦п╧ я┬п╩я▐я┘ я─п╬п╠п╦я┌я▄ п╠п╟пЁп╟я┌п╬ п╢п╬я│я┌я┐п©я√п╡', Ok and (TotalAccesses > 20));
   Swallowed := 0;
   Running := 0;
   NoCode := 0;
@@ -726,14 +726,14 @@ begin
     if (not Ok) and (Er = aeNone) then Inc(NoCode);
     Acc;
   end;
-  Check('MMIO: зб╕й на жодному з ' + IntToStr(TotalAccesses) + ' доступ╕в не пройшов непом╕чено',
+  Check('MMIO: п╥п╠я√п╧ п╫п╟ п╤п╬п╢п╫п╬п╪я┐ п╥ ' + IntToStr(TotalAccesses) + ' п╢п╬я│я┌я┐п©я√п╡ п╫п╣ п©я─п╬п╧я┬п╬п╡ п╫п╣п©п╬п╪я√я┤п╣п╫п╬',
     Swallowed = 0);
-  Check('MMIO: п╕сля жодного збою двигун не лишився запущеним', Running = 0);
-  Check('MMIO: кожен зб╕й дав код помилки', NoCode = 0);
+  Check('MMIO: п©я√я│п╩я▐ п╤п╬п╢п╫п╬пЁп╬ п╥п╠п╬я▌ п╢п╡п╦пЁя┐п╫ п╫п╣ п╩п╦я┬п╦п╡я│я▐ п╥п╟п©я┐я┴п╣п╫п╦п╪', Running = 0);
+  Check('MMIO: п╨п╬п╤п╣п╫ п╥п╠я√п╧ п╢п╟п╡ п╨п╬п╢ п©п╬п╪п╦п╩п╨п╦', NoCode = 0);
 
-  { ================= читання не зм╕ню╓ диск ================= }
-  Check('жодна модель не бачила заборонених команд (лише EC ╕ 25)', TotalForbidden = 0);
-  Check('жодна модель не бачила порушень', TotalViolations = 0);
+  { ================= я┤п╦я┌п╟п╫п╫я▐ п╫п╣ п╥п╪я√п╫я▌я■ п╢п╦я│п╨ ================= }
+  Check('п╤п╬п╢п╫п╟ п╪п╬п╢п╣п╩я▄ п╫п╣ п╠п╟я┤п╦п╩п╟ п╥п╟п╠п╬я─п╬п╫п╣п╫п╦я┘ п╨п╬п╪п╟п╫п╢ (п╩п╦я┬п╣ EC я√ 25)', TotalForbidden = 0);
+  Check('п╤п╬п╢п╫п╟ п╪п╬п╢п╣п╩я▄ п╫п╣ п╠п╟я┤п╦п╩п╟ п©п╬я─я┐я┬п╣п╫я▄', TotalViolations = 0);
 
   FreeMem(ArenaRaw);
   WriteLn('checks=', Checks, ' failures=', Failures);

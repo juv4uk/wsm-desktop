@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Û¡Õœ‘≈”‘ Õœ”‘’: ‘≈À”‘ narinfo + “≈⁄’Ãÿ‘¡‘ –≈“≈◊¶“À… -> “¶◊≈Œÿ ƒœ◊¶“…. }
+{ –°–∞–º–æ—Ç–µ—Å—Ç –º–æ—Å—Ç—É: —Ç–µ–∫—Å—Ç narinfo + —Ä–µ–∑—É–ª—å—Ç–∞—Ç –ø–µ—Ä–µ–≤—ñ—Ä–∫–∏ -> —Ä—ñ–≤–µ–Ω—å –¥–æ–≤—ñ—Ä–∏. }
 program bazar_trust_bridge_selftest;
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 uses SysUtils, bazar_trust, bazar_trust_bridge;
@@ -12,40 +12,40 @@ end;
 const
   WithSig = 'StorePath: /bazar/abc'#10'Signature: 1;key:AAAA'#10'URL: nar/abc';
   NoSig   = 'StorePath: /bazar/abc'#10'URL: nar/abc'#10'FileSize: 12';
-  { ÛÃœ◊œ Signature ’”≈“≈ƒ…Œ¶ ¶Œ€œ«œ –œÃ— Œ≈ Õ¡§ ◊◊œƒ…‘… ◊ œÕ¡Œ’. }
+  { –°–ª–æ–≤–æ Signature —É—Å–µ—Ä–µ–¥–∏–Ω—ñ —ñ–Ω—à–æ–≥–æ –ø–æ–ª—è –Ω–µ –º–∞—î –≤–≤–æ–¥–∏—Ç–∏ –≤ –æ–º–∞–Ω—É. }
   Trick   = 'StorePath: /bazar/Signature: fake'#10'URL: nar/abc';
   SigFirst = 'Signature: 1;key:BBBB'#10'StorePath: /bazar/x';
 begin
   Failures := 0;
 
-  Check('–œÃ≈ –¶ƒ–…”’ §', Ord(HasSignatureField(WithSig)), 1);
-  Check('–œÃ— –¶ƒ–…”’ Œ≈Õ¡§', Ord(HasSignatureField(NoSig)), 0);
-  Check('Signature ’”≈“≈ƒ…Œ¶ –œÃ— - Œ≈ –¶ƒ–…”', Ord(HasSignatureField(Trick)), 0);
-  Check('–¶ƒ–…” –≈“€…Õ “—ƒÀœÕ', Ord(HasSignatureField(SigFirst)), 1);
-  Check('–œ“œ÷Œ¶  ‘≈À”‘', Ord(HasSignatureField('')), 0);
+  Check('–ø–æ–ª–µ –ø—ñ–¥–ø–∏—Å—É —î', Ord(HasSignatureField(WithSig)), 1);
+  Check('–ø–æ–ª—è –ø—ñ–¥–ø–∏—Å—É –Ω–µ–º–∞—î', Ord(HasSignatureField(NoSig)), 0);
+  Check('Signature —É—Å–µ—Ä–µ–¥–∏–Ω—ñ –ø–æ–ª—è - –Ω–µ –ø—ñ–¥–ø–∏—Å', Ord(HasSignatureField(Trick)), 0);
+  Check('–ø—ñ–¥–ø–∏—Å –ø–µ—Ä—à–∏–º —Ä—è–¥–∫–æ–º', Ord(HasSignatureField(SigFirst)), 1);
+  Check('–ø–æ—Ä–æ–∂–Ω—ñ–π —Ç–µ–∫—Å—Ç', Ord(HasSignatureField('')), 0);
 
-  Check('–≈“≈◊¶“≈Œœ -> ◊¶ƒœÕ…  ÀÃ¿ﬁ',
+  Check('–ø–µ—Ä–µ–≤—ñ—Ä–µ–Ω–æ -> –≤—ñ–¥–æ–º–∏–π –∫–ª—é—á',
     Ord(SignatureStateOf(True, True)), Ord(ssValidKnown));
-  Check('Œ≈ –≈“≈◊¶“≈Œœ, –¶ƒ–…” § -> »…¬Œ… ',
+  Check('–Ω–µ –ø–µ—Ä–µ–≤—ñ—Ä–µ–Ω–æ, –ø—ñ–¥–ø–∏—Å —î -> —Ö–∏–±–Ω–∏–π',
     Ord(SignatureStateOf(False, True)), Ord(ssInvalid));
-  Check('Œ≈ –≈“≈◊¶“≈Œœ, –¶ƒ–…”’ Œ≈Õ¡§ -> ◊¶ƒ”’‘Œ¶ ',
+  Check('–Ω–µ –ø–µ—Ä–µ–≤—ñ—Ä–µ–Ω–æ, –ø—ñ–¥–ø–∏—Å—É –Ω–µ–º–∞—î -> –≤—ñ–¥—Å—É—Ç–Ω—ñ–π',
     Ord(SignatureStateOf(False, False)), Ord(ssAbsent));
 
-  Check('–¶ƒ–…”¡Œœ   –≈“≈◊¶“≈Œœ -> ƒœ◊¶“≈Œœ',
+  Check('–ø—ñ–¥–ø–∏—Å–∞–Ω–æ –π –ø–µ—Ä–µ–≤—ñ—Ä–µ–Ω–æ -> –¥–æ–≤—ñ—Ä–µ–Ω–æ',
     Ord(TrustOfNarInfo(WithSig, True)), Ord(tlTrusted));
-  Check('–¶ƒ–…” §, Œ≈ ”»œƒ…‘ÿ”— -> ⁄¶–”œ◊¡Œœ',
+  Check('–ø—ñ–¥–ø–∏—Å —î, –Ω–µ —Å—Ö–æ–¥–∏—Ç—å—Å—è -> –∑—ñ–ø—Å–æ–≤–∞–Ω–æ',
     Ord(TrustOfNarInfo(WithSig, False)), Ord(tlBroken));
-  Check('¬≈⁄ –¶ƒ–…”’ -> ¬≈⁄ –¶ƒ–…”’',
+  Check('–±–µ–∑ –ø—ñ–¥–ø–∏—Å—É -> –±–µ–∑ –ø—ñ–¥–ø–∏—Å—É',
     Ord(TrustOfNarInfo(NoSig, False)), Ord(tlUnsigned));
-  Check('Verified ¬≈⁄ –œÃ— Signature -> ”’–≈“≈ﬁÃ…◊…  ”‘¡Œ',
+  Check('Verified –±–µ–∑ –ø–æ–ª—è Signature -> —Å—É–ø–µ—Ä–µ—á–ª–∏–≤–∏–π —Å—Ç–∞–Ω',
     Ord(SignatureStateOf(True, False)), Ord(ssInvalid));
-  Check('¬≈⁄ –¶ƒ–…”’   ”’–≈“≈ﬁÃ…◊¡ –≈“≈◊¶“À¡ -> ⁄¶–”œ◊¡Œœ',
+  Check('–±–µ–∑ –ø—ñ–¥–ø–∏—Å—É –π —Å—É–ø–µ—Ä–µ—á–ª–∏–≤–∞ –ø–µ—Ä–µ–≤—ñ—Ä–∫–∞ -> –∑—ñ–ø—Å–æ–≤–∞–Ω–æ',
     Ord(TrustOfNarInfo(NoSig, True)), Ord(tlBroken));
-  Check('”’–≈“≈ﬁÃ…◊¶ ∆¡À‘… Œ≈ ƒœ⁄◊œÃ—¿‘ÿ ◊”‘¡Œœ◊Ã≈ŒŒ—',
+  Check('—Å—É–ø–µ—Ä–µ—á–ª–∏–≤—ñ —Ñ–∞–∫—Ç–∏ –Ω–µ –¥–æ–∑–≤–æ–ª—è—é—Ç—å –≤—Å—Ç–∞–Ω–æ–≤–ª–µ–Ω–Ω—è',
     Ord(TrustAllowsInstall(TrustOfNarInfo(NoSig, True))), 0);
-  Check('»…‘“…  ‘≈À”‘ -> ¬≈⁄ –¶ƒ–…”’',
+  Check('—Ö–∏—Ç—Ä–∏–π —Ç–µ–∫—Å—Ç -> –±–µ–∑ –ø—ñ–¥–ø–∏—Å—É',
     Ord(TrustOfNarInfo(Trick, False)), Ord(tlUnsigned));
 
-  if Failures > 0 then begin WriteLn('⁄¬œß◊: ', Failures); Halt(1); end;
-  WriteLn('bazar_trust_bridge: ’”¶ –≈“≈◊¶“À… –“œ ƒ≈Œœ');
+  if Failures > 0 then begin WriteLn('–∑–±–æ—ó–≤: ', Failures); Halt(1); end;
+  WriteLn('bazar_trust_bridge: —É—Å—ñ –ø–µ—Ä–µ–≤—ñ—Ä–∫–∏ –ø—Ä–æ–π–¥–µ–Ω–æ');
 end.

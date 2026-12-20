@@ -128,7 +128,7 @@ begin
   fpSignal(SIGPIPE, SignalHandler(SIG_IGN));
   if (SocketPath = '') or (Length(SocketPath) >= SizeOf(Addr.path)) then
   begin
-    WriteLn(StdErr, 'неприпустимий шлях Unix-сокета');
+    WriteLn(StdErr, 'п╫п╣п©я─п╦п©я┐я│я┌п╦п╪п╦п╧ я┬п╩я▐я┘ Unix-я│п╬п╨п╣я┌п╟');
     Exit;
   end;
 
@@ -136,48 +136,48 @@ begin
   fpUmask(&077);
   if (ParentDir <> '') and not ForceDirectories(ParentDir) then
   begin
-    WriteLn(StdErr, 'не вдалося створити каталог сокета');
+    WriteLn(StdErr, 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ п╨п╟я┌п╟п╩п╬пЁ я│п╬п╨п╣я┌п╟');
     Exit;
   end;
   if ParentDir <> '' then
   begin
     if (fpLStat(PChar(ParentDir), St) <> 0) or not fpS_ISDIR(St.st_mode) then
     begin
-      WriteLn(StdErr, 'каталог сокета не ╓ звичайним каталогом');
+      WriteLn(StdErr, 'п╨п╟я┌п╟п╩п╬пЁ я│п╬п╨п╣я┌п╟ п╫п╣ я■ п╥п╡п╦я┤п╟п╧п╫п╦п╪ п╨п╟я┌п╟п╩п╬пЁп╬п╪');
       Exit;
     end;
     { Never chmod an existing parent: SocketPath may point into /tmp, /run,
       or another shared directory. Create a dedicated private directory instead. }
     if St.st_uid <> fpGetEUid then
     begin
-      WriteLn(StdErr, 'каталог сокета належить ╕ншому користувачу; в╕дмовлено без зм╕н');
+      WriteLn(StdErr, 'п╨п╟я┌п╟п╩п╬пЁ я│п╬п╨п╣я┌п╟ п╫п╟п╩п╣п╤п╦я┌я▄ я√п╫я┬п╬п╪я┐ п╨п╬я─п╦я│я┌я┐п╡п╟я┤я┐; п╡я√п╢п╪п╬п╡п╩п╣п╫п╬ п╠п╣п╥ п╥п╪я√п╫');
       Exit;
     end;
     if (St.st_mode and &077) <> 0 then
     begin
-      WriteLn(StdErr, 'каталог сокета не приватний (потр╕бн╕ права 0700); сп╕льн╕ каталоги не зм╕нюються');
+      WriteLn(StdErr, 'п╨п╟я┌п╟п╩п╬пЁ я│п╬п╨п╣я┌п╟ п╫п╣ п©я─п╦п╡п╟я┌п╫п╦п╧ (п©п╬я┌я─я√п╠п╫я√ п©я─п╟п╡п╟ 0700); я│п©я√п╩я▄п╫я√ п╨п╟я┌п╟п╩п╬пЁп╦ п╫п╣ п╥п╪я√п╫я▌я▌я┌я▄я│я▐');
       Exit;
     end;
   end;
 
-  { Прибира╓мо лише застар╕лий socket inode. Файли й symlink не ч╕па╓мо. }
+  { п÷я─п╦п╠п╦я─п╟я■п╪п╬ п╩п╦я┬п╣ п╥п╟я│я┌п╟я─я√п╩п╦п╧ socket inode. п╓п╟п╧п╩п╦ п╧ symlink п╫п╣ я┤я√п©п╟я■п╪п╬. }
   if fpLStat(PChar(SocketPath), St) = 0 then
   begin
     if not fpS_ISSOCK(St.st_mode) then
     begin
-      WriteLn(StdErr, 'шлях сокета вже зайнятий не-socket файлом');
+      WriteLn(StdErr, 'я┬п╩я▐я┘ я│п╬п╨п╣я┌п╟ п╡п╤п╣ п╥п╟п╧п╫я▐я┌п╦п╧ п╫п╣-socket я└п╟п╧п╩п╬п╪');
       Exit;
     end;
     if fpUnlink(PChar(SocketPath)) <> 0 then
     begin
-      WriteLn(StdErr, 'не вдалося прибрати застар╕лий socket inode');
+      WriteLn(StdErr, 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╦п╠я─п╟я┌п╦ п╥п╟я│я┌п╟я─я√п╩п╦п╧ socket inode');
       Exit;
     end;
   end;
   ListenFD := fpSocket(AF_UNIX, SOCK_STREAM, 0);
   if ListenFD < 0 then
   begin
-    WriteLn(StdErr, 'не вдалося створити Unix-сокет');
+    WriteLn(StdErr, 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ Unix-я│п╬п╨п╣я┌');
     Exit;
   end;
   try
@@ -186,18 +186,18 @@ begin
     Move(SocketPath[1], Addr.path[0], Length(SocketPath));
     if fpBind(ListenFD, @Addr, SizeOf(Addr)) <> 0 then
     begin
-      WriteLn(StdErr, 'bind Unix-сокета завершився помилкою');
+      WriteLn(StdErr, 'bind Unix-я│п╬п╨п╣я┌п╟ п╥п╟п╡п╣я─я┬п╦п╡я│я▐ п©п╬п╪п╦п╩п╨п╬я▌');
       Exit;
     end;
     Bound := True;
     if fpChmod(PChar(SocketPath), &600) <> 0 then
     begin
-      WriteLn(StdErr, 'не вдалося встановити права сокета 0600');
+      WriteLn(StdErr, 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п©я─п╟п╡п╟ я│п╬п╨п╣я┌п╟ 0600');
       Exit;
     end;
     if fpListen(ListenFD, 8) <> 0 then
     begin
-      WriteLn(StdErr, 'listen Unix-сокета завершився помилкою');
+      WriteLn(StdErr, 'listen Unix-я│п╬п╨п╣я┌п╟ п╥п╟п╡п╣я─я┬п╦п╡я│я▐ п©п╬п╪п╦п╩п╨п╬я▌');
       Exit;
     end;
 
@@ -235,6 +235,6 @@ begin
     Halt(ServeUnixSocket(Mode));
   end;
 
-  WriteLn(StdErr, 'використання: vy-mcp-server --stdio | --socket /run/wsm/mcp.sock');
+  WriteLn(StdErr, 'п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy-mcp-server --stdio | --socket /run/wsm/mcp.sock');
   Halt(2);
 end.

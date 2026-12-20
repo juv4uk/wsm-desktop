@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_hw_report: розб╕р зв╕ту hwcheck ╕ в╕дмови на хибному вход╕.
-  Перев╕ряються лише чист╕ в╕дмови - файлово╖ системи не торка╓мось.
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_hw_report: я─п╬п╥п╠я√я─ п╥п╡я√я┌я┐ hwcheck я√ п╡я√п╢п╪п╬п╡п╦ п╫п╟ я┘п╦п╠п╫п╬п╪я┐ п╡я┘п╬п╢я√.
+  п÷п╣я─п╣п╡я√я─я▐я▌я┌я▄я│я▐ п╩п╦я┬п╣ я┤п╦я│я┌я√ п╡я√п╢п╪п╬п╡п╦ - я└п╟п╧п╩п╬п╡п╬я≈ я│п╦я│я┌п╣п╪п╦ п╫п╣ я┌п╬я─п╨п╟я■п╪п╬я│я▄.
 
-  Запуск: vy_hw_report_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_hw_report_selftest --selftest }
 
 program vy_hw_report_selftest;
 
@@ -28,40 +28,40 @@ begin
   end;
 end;
 
-{ В╕дмова мусить бути непорожньою: мовчазне прийняття хибного зв╕ту г╕рше
-  за будь-яке пов╕домлення. }
+{ ц╥я√п╢п╪п╬п╡п╟ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п╫п╣п©п╬я─п╬п╤п╫я▄п╬я▌: п╪п╬п╡я┤п╟п╥п╫п╣ п©я─п╦п╧п╫я▐я┌я┌я▐ я┘п╦п╠п╫п╬пЁп╬ п╥п╡я√я┌я┐ пЁя√я─я┬п╣
+  п╥п╟ п╠я┐п╢я▄-я▐п╨п╣ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐. }
 procedure ExpectReject(const Name, Json: string);
 var
   Info: THwReportInfo;
   Err: string;
 begin
   Err := HwReportCheck(Json, Info);
-  Check(Name, Err <> '', 'прийнято без причини');
+  Check(Name, Err <> '', 'п©я─п╦п╧п╫я▐я┌п╬ п╠п╣п╥ п©я─п╦я┤п╦п╫п╦');
 end;
 
 procedure TestNotJson;
 begin
-  ExpectReject('порожн╕й рядок в╕дхиля╓ться', '');
-  ExpectReject('см╕ття в╕дхиля╓ться', 'не json');
-  ExpectReject('об╕рваний об''╓кт в╕дхиля╓ться', '{"schema_version": "1.0"');
-  ExpectReject('об╕рваний масив в╕дхиля╓ться', '[1, 2');
+  ExpectReject('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', '');
+  ExpectReject('я│п╪я√я┌я┌я▐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', 'п╫п╣ json');
+  ExpectReject('п╬п╠я√я─п╡п╟п╫п╦п╧ п╬п╠''я■п╨я┌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', '{"schema_version": "1.0"');
+  ExpectReject('п╬п╠я√я─п╡п╟п╫п╦п╧ п╪п╟я│п╦п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', '[1, 2');
 end;
 
 procedure TestNotObject;
 begin
-  ExpectReject('масив не ╓ зв╕том', '[]');
-  ExpectReject('рядок не ╓ зв╕том', '"текст"');
-  ExpectReject('число не ╓ зв╕том', '42');
-  ExpectReject('null не ╓ зв╕том', 'null');
+  ExpectReject('п╪п╟я│п╦п╡ п╫п╣ я■ п╥п╡я√я┌п╬п╪', '[]');
+  ExpectReject('я─я▐п╢п╬п╨ п╫п╣ я■ п╥п╡я√я┌п╬п╪', '"я┌п╣п╨я│я┌"');
+  ExpectReject('я┤п╦я│п╩п╬ п╫п╣ я■ п╥п╡я√я┌п╬п╪', '42');
+  ExpectReject('null п╫п╣ я■ п╥п╡я√я┌п╬п╪', 'null');
 end;
 
 procedure TestMissingFields;
 begin
-  ExpectReject('без schema_version', '{}');
-  ExpectReject('без report_id', '{"schema_version": "1.0"}');
-  ExpectReject('без collected_at',
+  ExpectReject('п╠п╣п╥ schema_version', '{}');
+  ExpectReject('п╠п╣п╥ report_id', '{"schema_version": "1.0"}');
+  ExpectReject('п╠п╣п╥ collected_at',
     '{"schema_version": "1.0", "report_id": "abc-123"}');
-  ExpectReject('без environment',
+  ExpectReject('п╠п╣п╥ environment',
     '{"schema_version": "1.0", "report_id": "abc-123", "collected_at": "2026-01-01T00:00:00Z"}');
 end;
 
@@ -70,20 +70,20 @@ var
   Info: THwReportInfo;
   Err: string;
 begin
-  { Схема 2.x не п╕дтриму╓ться - мусить бути явна в╕дмова, а не мовчазний розб╕р. }
+  { п║я┘п╣п╪п╟ 2.x п╫п╣ п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐ - п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ я▐п╡п╫п╟ п╡я√п╢п╪п╬п╡п╟, п╟ п╫п╣ п╪п╬п╡я┤п╟п╥п╫п╦п╧ я─п╬п╥п╠я√я─. }
   Err := HwReportCheck('{"schema_version": "2.0"}', Info);
-  Check('схема 2.x в╕дхиля╓ться', Err <> '', 'прийнято');
-  Check('у в╕дмов╕ названо верс╕ю', Pos('2.0', Err) > 0, Err);
+  Check('я│я┘п╣п╪п╟ 2.x п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Err <> '', 'п©я─п╦п╧п╫я▐я┌п╬');
+  Check('я┐ п╡я√п╢п╪п╬п╡я√ п╫п╟п╥п╡п╟п╫п╬ п╡п╣я─я│я√я▌', Pos('2.0', Err) > 0, Err);
 end;
 
 procedure TestInfoReset;
 var
   Info: THwReportInfo;
 begin
-  { Хибний вх╕д не ма╓ лишати в Info сл╕д╕в попереднього розбору. }
+  { п╔п╦п╠п╫п╦п╧ п╡я┘я√п╢ п╫п╣ п╪п╟я■ п╩п╦я┬п╟я┌п╦ п╡ Info я│п╩я√п╢я√п╡ п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬ я─п╬п╥п╠п╬я─я┐. }
   HwReportCheck('{"schema_version": "1.0", "report_id": "abc-123"}', Info);
-  HwReportCheck('не json', Info);
-  Check('п╕сля в╕дмови поля скинуто',
+  HwReportCheck('п╫п╣ json', Info);
+  Check('п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ п©п╬п╩я▐ я│п╨п╦п╫я┐я┌п╬',
     (Info.ReportId = '') and (Info.SchemaVersion = ''),
     Info.ReportId + '|' + Info.SchemaVersion);
 end;
@@ -104,37 +104,37 @@ begin
   Info.DeviceCount := 7;
   Info.BootMode := 'uefi';
 
-  { Той самий сеанс робить зв╕т св╕жим, ╕нший - застар╕лим. }
+  { п╒п╬п╧ я│п╟п╪п╦п╧ я│п╣п╟п╫я│ я─п╬п╠п╦я┌я▄ п╥п╡я√я┌ я│п╡я√п╤п╦п╪, я√п╫я┬п╦п╧ - п╥п╟я│я┌п╟я─я√п╩п╦п╪. }
   HwReportApply(Info, True, Snap);
-  Check('той самий сеанс да╓ св╕жий зв╕т', Snap.Report = hrsFresh,
+  Check('я┌п╬п╧ я│п╟п╪п╦п╧ я│п╣п╟п╫я│ п╢п╟я■ я│п╡я√п╤п╦п╧ п╥п╡я√я┌', Snap.Report = hrsFresh,
     IntToStr(Ord(Snap.Report)));
-  Check('╕дентиф╕катор перенесено', Snap.ReportId = 'r-1', Snap.ReportId);
-  Check('верс╕я схеми перенесена', Snap.SchemaVersion = '1.0',
+  Check('я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п©п╣я─п╣п╫п╣я│п╣п╫п╬', Snap.ReportId = 'r-1', Snap.ReportId);
+  Check('п╡п╣я─я│я√я▐ я│я┘п╣п╪п╦ п©п╣я─п╣п╫п╣я│п╣п╫п╟', Snap.SchemaVersion = '1.0',
     Snap.SchemaVersion);
-  Check('джерело назива╓ к╕льк╕сть PCI', Snap.ReportSource = 'hwcheck, 7 PCI',
+  Check('п╢п╤п╣я─п╣п╩п╬ п╫п╟п╥п╦п╡п╟я■ п╨я√п╩я▄п╨я√я│я┌я▄ PCI', Snap.ReportSource = 'hwcheck, 7 PCI',
     Snap.ReportSource);
-  Check('прошивка uefi перенесена', Snap.Firmware = 'uefi', Snap.Firmware);
+  Check('п©я─п╬я┬п╦п╡п╨п╟ uefi п©п╣я─п╣п╫п╣я│п╣п╫п╟', Snap.Firmware = 'uefi', Snap.Firmware);
 
   FillChar(Snap, SizeOf(Snap), 0);
   HwReportApply(Info, False, Snap);
-  Check('╕нший сеанс да╓ застар╕лий зв╕т', Snap.Report = hrsStale,
+  Check('я√п╫я┬п╦п╧ я│п╣п╟п╫я│ п╢п╟я■ п╥п╟я│я┌п╟я─я√п╩п╦п╧ п╥п╡я√я┌', Snap.Report = hrsStale,
     IntToStr(Ord(Snap.Report)));
 
-  { Нев╕домий режим завантаження не ма╓ затирати прошивку. }
+  { п²п╣п╡я√п╢п╬п╪п╦п╧ я─п╣п╤п╦п╪ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╫п╣ п╪п╟я■ п╥п╟я┌п╦я─п╟я┌п╦ п©я─п╬я┬п╦п╡п╨я┐. }
   FillChar(Snap, SizeOf(Snap), 0);
   Snap.Firmware := 'uefi';
-  Info.BootMode := 'щось ╕нше';
+  Info.BootMode := 'я┴п╬я│я▄ я√п╫я┬п╣';
   HwReportApply(Info, True, Snap);
-  Check('нев╕домий режим не затира╓ прошивку', Snap.Firmware = 'uefi',
+  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ я─п╣п╤п╦п╪ п╫п╣ п╥п╟я┌п╦я─п╟я■ п©я─п╬я┬п╦п╡п╨я┐', Snap.Firmware = 'uefi',
     Snap.Firmware);
 
   Info.BootMode := 'bios';
   HwReportApply(Info, True, Snap);
-  Check('bios переноситься', Snap.Firmware = 'bios', Snap.Firmware);
+  Check('bios п©п╣я─п╣п╫п╬я│п╦я┌я▄я│я▐', Snap.Firmware = 'bios', Snap.Firmware);
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   WantSelftest := False;
@@ -147,7 +147,7 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_hw_report: самотест');
+  WriteLn('vy_hw_report: я│п╟п╪п╬я┌п╣я│я┌');
   TestNotJson;
   TestNotObject;
   TestMissingFields;
@@ -155,12 +155,12 @@ begin
   TestInfoReset;
   TestApply;
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('╢ невдач╕');
+    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
     Halt(1);
   end;
-  WriteLn('ус╕ перев╕рки пройдено');
+  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(0);
 end.
