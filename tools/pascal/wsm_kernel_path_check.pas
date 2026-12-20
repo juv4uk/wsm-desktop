@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷п╣я─п╣п╡я√я─я▐я■ п╢п╣я─п╣п╡п╬ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧ UI-п╪п╬п╢я┐п╩я√п╡ п╢п╩я▐ я▐п╢я─п╬п╡п╬я≈ п╥п╠я√я─п╨п╦. }
+{ Перев╕ря╓ дерево залежностей UI-модул╕в для ядрово╖ зб╕рки. }
 program wsm_kernel_path_check;
 
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, Classes;
@@ -34,9 +34,9 @@ const
 
   IfNDefMarker = '{$IFNDEF WSM_KERNEL}';
   IfDefMarker = '{$IFDEF WSM_KERNEL}';
-  { п╞п╢я─п╬ п╥п╠п╦я─п╟я■я┌я▄я│я▐ п╥ -Tembedded, я┌п╬п╠я┌п╬ п²п∙ UNIX. п╒п╬п╪я┐ п╡я│п╣ п©я√п╢
-    {$IFDEF UNIX} я┐ п╥п╠я√я─п╨я┐ я▐п╢я─п╟ п╫п╣ п╡я┘п╬п╢п╦я┌я▄, я√ п╥п╡п╟я┌п╦ BaseUnix я┐
-    vy_shepherd п©п╣я─п╣я┬п╨п╬п╢п╬я▌ Б─■ п╫п╣п©я─п╟п╡п╢п╟. п·п╠я─п╬п╠п╩я▐я■п╪п╬ я┌п╟п╨ я│п╟п╪п╬, я▐п╨
+  { Ядро збира╓ться з -Tembedded, тобто НЕ UNIX. Тому все п╕д
+    {$IFDEF UNIX} у зб╕рку ядра не входить, ╕ звати BaseUnix у
+    vy_shepherd перешкодою - неправда. Обробля╓мо так само, як
     IFDEF WSM_KERNEL. }
   IfDefUnixMarker = '{$IFDEF UNIX}';
   EndIfMarker = '{$ENDIF}';
@@ -133,13 +133,13 @@ begin
     LineText := StripIfNDefMarker(Source[I]);
     UpperLine := UpperCase(LineText);
 
-    { п≈п╠п╣я─я√пЁп╟я■п╪п╬ я√я│я┌п╬я─п╦я┤п╫п╦п╧ п╨п╬п╫я┌я─п╟п╨я┌ checker-п╟: я┐п╪п╬п╡п╫п╦п╧ п╠п╩п╬п╨
-      {$IFDEF WSM_KERNEL} ... {$ENDIF} п╫п╣ п╡я┘п╬п╢п╦я┌я▄ п╢п╬ я├я▄п╬пЁп╬ п╥п╡я√я┌я┐.
-      п║п╟п╪я√ п╪п╟я─п╨п╣я─п╦ IFNDEF п╥п╫я√п╪п╟я▌я┌я▄я│я▐ п╬п╨я─п╣п╪п╬, я▐п╨ я√ п╡ п©п╬п©п╣я─п╣п╢п╫я▄п╬п╪я┐ helper. }
-    { п°п╟я─п╨п╣я─ я√ ENDIF п╫п╟ п╬п╢п╫п╬п╪я┐ я─я▐п╢п╨я┐ Б─■ я├п╣ п╡п╠я┐п╢п╬п╡п╟п╫п╦п╧ п╠п╩п╬п╨ п╫п╟ п╨я┬я┌п╟п╩я┌
-      б╚{$IFDEF UNIX}, BaseUnix{$ENDIF};б╩. п╒п╟п╨п╦п╧ я─я▐п╢п╬п╨ п©я─п╬п©я┐я│п╨п╟я■п╪п╬
-      я├я√п╩п╨п╬п╪, п╟п╩п╣ пЁп╩п╦п╠п╦п╫я┐ п²п∙ п╥п╪я√п╫я▌я■п╪п╬, я√п╫п╟п╨я┬п╣ ENDIF я┐п╤п╣ п╫п╣ п©я─п╦п╧п╢п╣ п╧
-      я─п╣я┬я┌п╟ я└п╟п╧п╩п╟ п╥п╫п╦п╨п╫п╣ п╥я√ п╥п╡я√я┌я┐. }
+    { Збер╕га╓мо ╕сторичний контракт checker-а: умовний блок
+      {$IFDEF WSM_KERNEL} ... {$ENDIF} не входить до цього зв╕ту.
+      Сам╕ маркери IFNDEF зн╕маються окремо, як ╕ в попередньому helper. }
+    { Маркер ╕ ENDIF на одному рядку - це вбудований блок на кшталт
+      "{$IFDEF UNIX}, BaseUnix{$ENDIF};". Такий рядок пропуска╓мо
+      ц╕лком, але глибину НЕ зм╕ню╓мо, ╕накше ENDIF уже не прийде й
+      решта файла зникне з╕ зв╕ту. }
     HasOpen := (Pos(IfDefMarker, UpperLine) > 0) or
                (Pos(IfDefUnixMarker, UpperLine) > 0);
     if HasOpen and (Pos(EndIfMarker, UpperLine) > 0) then
@@ -341,7 +341,7 @@ begin
           HasRealSysUtils := SourceUsesSysUtils(SourceLines);
           if not HasRealSysUtils then
             Vestigial.Add('  ' + UnitName +
-              ': SysUtils п╬пЁп╬п╩п╬я┬п╣п╫п╬, п╟п╩п╣ п╫п╣ п╡п╤п╦я┌п╬');
+              ': SysUtils оголошено, але не вжито');
         end;
 
         BadUnits := '';
@@ -387,50 +387,50 @@ begin
     end;
 
     PrintList(
-      'KERNEL-PATH-UNVERIFIED: я▌п╫я√я┌ я■ п╡ п╠п╟п╥п╬п╡п╬п╪я┐ RTL, я┐ embedded п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬',
+      'KERNEL-PATH-UNVERIFIED: юн╕т ╓ в базовому RTL, у embedded не перев╕рено',
       Unverified
     );
 
     if Vestigial.Count > 0 then
     begin
       PrintList(
-        'KERNEL-PATH-VESTIGIAL: SysUtils п╬пЁп╬п╩п╬я┬п╣п╫п╬, п╟п╩п╣ п╥ п╫я▄п╬пЁп╬ п╫я√я┤п╬пЁп╬ п╫п╣ п╡п╤п╦я┌п╬',
+        'KERNEL-PATH-VESTIGIAL: SysUtils оголошено, але з нього н╕чого не вжито',
         Vestigial
       );
-      WriteLn('п╕п╣ п╫п╣ п╥п╟п╩п╣п╤п╫я√я│я┌я▄ Б─■ п╢п╬я│п╦я┌я▄ п©я─п╦п╠я─п╟я┌п╦ я√п╪''я▐ п╥ uses.');
+      WriteLn('Це не залежн╕сть - досить прибрати ╕м''я з uses.');
       WriteLn;
     end;
 
     if HostOnly.Count > 0 then
     begin
       PrintList(
-        'KERNEL-PATH-HOST-ONLY: я├я√ п╪п╬п╢я┐п╩я√ я▐п╢я─я┐ п╫п╣ п©п╬я┌я─я√п╠п╫я√ п╡п╥п╟пЁп╟п╩я√',
+        'KERNEL-PATH-HOST-ONLY: ц╕ модул╕ ядру не потр╕бн╕ взагал╕',
         HostOnly
       );
-      WriteLn('п┤я┘ п╫п╣ п╪я√пЁя─я┐п╡п╟я┌п╦, п╟ п╡я√п╢я┤п╣п©п╦я┌п╦ п╡я√п╢ я┌п╬пЁп╬, я┘я┌п╬ я≈я┘ я┌я▐пЁп╫п╣.');
+      WriteLn('╥х не м╕грувати, а в╕дчепити в╕д того, хто ╖х тягне.');
       WriteLn;
     end;
 
     if Blockers.Count > 0 then
     begin
       WriteLn('KERNEL-PATH-BLOCKERS (', ModuleCount,
-        ' п╪п╬п╢я┐п╩я√п╡ я┐ п╢п╣я─п╣п╡я√ ', RootUnit, ')');
+        ' модул╕в у дерев╕ ', RootUnit, ')');
       for J := 0 to Blockers.Count - 1 do
         WriteLn(Blockers[J]);
-      WriteLn('п╕я√ п╪п╬п╢я┐п╩я√ я┌я▐пЁп╫я┐я┌я▄ я▌п╫я√я┌п╦, я▐п╨п╦я┘ я┐ я▐п╢я─я√ п╫п╣п╪п╟я■.');
+      WriteLn('Ц╕ модул╕ тягнуть юн╕ти, яких у ядр╕ нема╓.');
       Exit(1);
     end;
 
     if HostOnly.Count > 0 then
     begin
       WriteLn('KERNEL-PATH-PENDING: ', ModuleCount,
-        ' п╪п╬п╢я┐п╩я√п╡ я┐ п╢п╣я─п╣п╡я√ ', RootUnit, '.');
-      WriteLn('п°я√пЁя─я┐п╡п╟я┌п╦ п╫я√я┤п╬пЁп╬ Б─■ п╩п╦я┬п╦п╩п╬я│я▄ п╡я√п╢я┤п╣п©п╦я┌п╦ я┤я┐п╤п╣.');
+        ' модул╕в у дерев╕ ', RootUnit, '.');
+      WriteLn('М╕грувати н╕чого - лишилось в╕дчепити чуже.');
       Exit(2);
     end;
 
     WriteLn('KERNEL-PATH-OK: ', ModuleCount,
-      ' п╪п╬п╢я┐п╩я√п╡ я┐ п╢п╣я─п╣п╡я√ ', RootUnit, ', я┤я┐п╤п╬пЁп╬ п╫п╣п╪п╟я■');
+      ' модул╕в у дерев╕ ', RootUnit, ', чужого нема╓');
     Result := 0;
   finally
     SourceLines.Free;

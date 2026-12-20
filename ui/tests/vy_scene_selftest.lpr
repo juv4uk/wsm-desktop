@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ vy_scene: п╡п╦п╠я√я─ я│я├п╣п╫п╦ п╥п╟ п╫п╟п╥п╡п╬я▌, я┘п╦п╠п╫я√ п╧ п╪п╣п╤п╬п╡я√ п╡я┘п╬п╢п╦.
+{ Самотест vy_scene: виб╕р сцени за назвою, хибн╕ й межов╕ входи.
 
-  п°п╬п╢я┐п╩я▄ (304 я─я▐п╢п╨п╦) п╫п╣ п╪п╟п╡ п©п╣я─п╣п╡я√я─п╬п╨. п╒п╣я│я┌ п©п╣я─п╣п╡я√я─я▐я■, я┴п╬ п╨п╬п╤п╫п╟
-  п╬пЁп╬п╩п╬я┬п╣п╫п╟ я│я├п╣п╫п╟ п╠я┐п╢я┐я■я┌я▄я│я▐, п╟ п╫п╣п╡я√п╢п╬п╪п╟ п╫п╟п╥п╡п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╠п╣п╥
-  п©п╬п╠я√я┤п╫п╦я┘ п╣я└п╣п╨я┌я√п╡.
+  Модуль (304 рядки) не мав перев╕рок. Тест перев╕ря╓, що кожна
+  оголошена сцена буду╓ться, а нев╕дома назва в╕дхиля╓ться без
+  поб╕чних ефект╕в.
 
-  п≈п╟п©я┐я│п╨: vy_scene_selftest --selftest }
+  Запуск: vy_scene_selftest --selftest }
 
 program vy_scene_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_frame, vy_scene;
@@ -39,7 +39,7 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_scene_selftest --selftest');
+    WriteLn('Використання: vy_scene_selftest --selftest');
     Halt(2);
   end;
 
@@ -50,46 +50,46 @@ begin
   Names[4] := 'commander-confirm';
   Names[5] := 'dialog';
 
-  WriteLn('== п·пЁп╬п╩п╬я┬п╣п╫я√ я│я├п╣п╫п╦ ==');
+  WriteLn('== Оголошен╕ сцени ==');
   for i := 0 to High(Names) do
   begin
     FrameInit(F, 1, 1);
     Ok := BuildScene(Names[i], F);
-    Check('я│я├п╣п╫п╟ "' + Names[i] + '" п╠я┐п╢я┐я■я┌я▄я│я▐', Ok);
-    Check('я│я├п╣п╫п╟ "' + Names[i] + '" п╢п╟я■ п╨п╟п╢я─', (F.Width > 0) and (F.Height > 0),
+    Check('сцена "' + Names[i] + '" буду╓ться', Ok);
+    Check('сцена "' + Names[i] + '" да╓ кадр', (F.Width > 0) and (F.Height > 0),
       Format('%dx%d', [F.Width, F.Height]));
   end;
 
-  WriteLn('== п╔п╦п╠п╫я√ п╫п╟п╥п╡п╦ ==');
+  WriteLn('== Хибн╕ назви ==');
 
   FrameInit(F, 1, 1);
-  Check('п©п╬я─п╬п╤п╫я▐ п╫п╟п╥п╡п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not BuildScene('', F));
-  Check('п╫п╣п╡я√п╢п╬п╪п╟ п╫п╟п╥п╡п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not BuildScene('я┌п╟п╨п╬я≈-я│я├п╣п╫п╦-п╫п╣п╪п╟', F));
-  Check('п╫п╟п╥п╡п╟ п╥ п©я─п╬п╠я√п╩п╬п╪ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not BuildScene(' empty', F));
-  Check('п╫п╟п╥п╡п╟ п╥ я┘п╡п╬я│я┌п╬п╡п╦п╪ п©я─п╬п╠я√п╩п╬п╪ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not BuildScene('empty ', F));
+  Check('порожня назва в╕дхиля╓ться', not BuildScene('', F));
+  Check('нев╕дома назва в╕дхиля╓ться', not BuildScene('тако╖-сцени-нема', F));
+  Check('назва з проб╕лом в╕дхиля╓ться', not BuildScene(' empty', F));
+  Check('назва з хвостовим проб╕лом в╕дхиля╓ться', not BuildScene('empty ', F));
 
-  WriteLn('== п═п╣пЁя√я│я┌я─ ==');
+  WriteLn('== Рег╕стр ==');
 
   FrameInit(F, 1, 1);
   Ok := BuildScene('EMPTY', F);
-  Check('п╡п╣п╩п╦п╨я√ п╩я√я┌п╣я─п╦ п╫п╣ п╩п╟п╪п╟я▌я┌я▄ п©я─п╬пЁя─п╟п╪я┐', True);
-  WriteLn('  (я√п╫я└п╬) BuildScene(''EMPTY'') = ', Ok);
+  Check('велик╕ л╕тери не ламають програму', True);
+  WriteLn('  (╕нфо) BuildScene(''EMPTY'') = ', Ok);
 
-  WriteLn('== п÷п╬п╡я┌п╬я─п╫я√ п╡п╦п╨п╩п╦п╨п╦ ==');
+  WriteLn('== Повторн╕ виклики ==');
 
   FrameInit(F, 1, 1);
   BuildScene('empty', F);
   BuildScene('rect', F);
   BuildScene('showcase', F);
-  Check('я┌я─п╦ я─я√п╥п╫я√ я│я├п╣п╫п╦ п©п╬я│п©я√п╩я▄ п╫п╣ п╡п╟п╩я▐я┌я▄ п©я─п╬пЁя─п╟п╪я┐', True);
-  Check('п©я√я│п╩я▐ я┌я─я▄п╬я┘ я│я├п╣п╫ п╨п╟п╢я─ п╫п╣ п©п╬я─п╬п╤п╫я√п╧', (F.Width > 0) and (F.Height > 0));
+  Check('три р╕зн╕ сцени посп╕ль не валять програму', True);
+  Check('п╕сля трьох сцен кадр не порожн╕й', (F.Width > 0) and (F.Height > 0));
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

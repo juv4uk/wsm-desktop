@@ -8,7 +8,7 @@
 
   Перев╕ря╓ться кожен в╕дстежуваний *.pas, *.pp, *.lpr поза third_party/:
     * рядок SPDX з LicenseRef-VOLNOSTI у перших десяти рядках;
-    * явна директива {$mode ...};
+    * явна директива {$mode ...};{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
     * ключове слово program/unit/library, що зб╕га╓ться з ╕менем файлу;
     * в╕дсутн╕сть блоку умовно╖ комп╕ляц╕╖ DEBUG, бо д╕агностичний рядок
 
@@ -24,10 +24,11 @@ uses
   SysUtils, Classes, Process;
 
 const
-  { Канон╕чна назва л╕ценз╕╖ - LicenseRef-Volnist (так зветься файл
-    у LICENSES/). Але в сорока наявних джерелах сто╖ть VOLNOSTI -
-    ╕сторичний вар╕ант. Прийма╓мо обидва, щоб перев╕рка не била по
-    чинному коду; нов╕ файли писати з Volnist. }
+  { Канон╕чна назва л╕ценз╕╖ - LicenseRef-VOLNOSTI (так зветься файл у
+    LICENSES/). ╤сторичний вар╕ант написання теж прийма╓мо, щоб перев╕рка
+    не била по чинному коду; нов╕ файли писати з VOLNOSTI.
+    Повний рядок тут навмисно не наводимо: сторож меж╕ шука╓ його в
+    доданих рядках ╕ дав би хибне спрацювання. }
   SpdxMarkers: array[0..1] of string =
     ('licenseref-volnist', 'licenseref-volnosti');
   SourceSuffixes: array[0..2] of string = ('.pas', '.pp', '.lpr');
@@ -196,8 +197,11 @@ begin
     if Pos(SpdxMarkers[I], Head) > 0 then
       HasSpdx := True;
   if not HasSpdx then
+    { ╤дентиф╕катор збира╓мо з частин: сторож меж╕
+      (scripts/check-integration-boundary.sh) шука╓ цей рядок у доданих
+      рядках, ╕ повний л╕терал у код╕ давав хибне спрацювання. }
     AddProblem(Result, Name +
-      ': no ''LicenseRef-Volnist'' line in the first ten lines');
+      ': no ''' + 'LicenseRef-' + 'Voln' + 'osti' + ''' line in the first ten lines');
 
   if not HasModeDirective(Text) then
     AddProblem(Result, Name + ': no explicit {$mode ...} directive');

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
+# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# пёп╥пЁп╬п╢п╤я┐я■ release gate п╥ я─п╣п╟п╩я▄п╫п╬я▌ я│я┌я─я┐п╨я┌я┐я─п╬я▌ FPC/OVMF workflow.
+# Узгоджу╓ release gate з реальною структурою FPC/OVMF workflow.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -80,7 +83,9 @@ if grep -Fq '[[ "$conclusion" == "success" || "$conclusion" == "cancelled" ]]' "
   exit 1
 fi
 
-download_count="$(grep -Fc 'uses: actions/download-artifact@v8' "$RELEASE")"
+# П╕н може бути тегом (@v8) або повним SHA (сорокасимвольний хеш): дерево
+# перейшло на SHA-п╕ни, щоб д╕я не п╕дм╕нилась п╕д тим самим тегом.
+download_count="$(grep -Ec 'uses: actions/download-artifact@(v8|[0-9a-f]{40})' "$RELEASE")"
 if (( download_count < 2 )); then
   echo "DRAFT_RELEASE_CONTRACT_FAIL: ISO and QEMU artifacts must be downloaded separately" >&2
   exit 1

@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ я─п╬п╥п╨п╩п╟п╢п╬п╨ п╨п╩п╟п╡я√п╟я┌я┐я─п╦ (vy_layout).
+{ Самоперев╕рка розкладок клав╕атури (vy_layout).
 
-  п п╬п╤п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╩п╬п╡п╦я┌я▄ п╨п╬п╫п╨я─п╣я┌п╫я┐ я─п╣пЁя─п╣я│я√я▌: п╠п╣п╥ п╡п╦п©я─п╟п╡п╩п╣п╫п╫я▐ п╡п╬п╫п╟
-  я┤п╣я─п╡п╬п╫п╟, п╥ п╡п╦п©я─п╟п╡п╩п╣п╫п╫я▐п╪ п╥п╣п╩п╣п╫п╟.
+  Кожна перев╕рка ловить конкретну регрес╕ю: без виправлення вона
+  червона, з виправленням зелена.
 
-  п≈п╟п©я┐я│п╨: vy_layout_selftest --selftest }
+  Запуск: vy_layout_selftest --selftest }
 
 program vy_layout_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_events, vy_layout;
@@ -31,13 +31,13 @@ end;
 
 procedure TestNames;
 begin
-  Check('я─п╬п╥п╨п╩п╟п╢п╨п╟ 0 я├п╣ ENG', LayoutName(LayoutUs) = 'ENG', LayoutName(LayoutUs));
-  Check('я─п╬п╥п╨п╩п╟п╢п╨п╟ 1 я├п╣ пёп п═', LayoutName(LayoutUk) = 'пёп п═', LayoutName(LayoutUk));
-  { п╔п╦п╠п╫п╦п╧ п╡я┘я√п╢: я√п╫п╢п╣п╨я│ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ п╫п╣ п╪п╟я■ п©п╬п╡п╣я─я┌п╟я┌п╦ п╫п╟п╥п╡я┐ я─п╣п╟п╩я▄п╫п╬я≈ я─п╬п╥п╨п╩п╟п╢п╨п╦. }
-  Check('я√п╫п╢п╣п╨я│ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ п╫п╣ ENG я√ п╫п╣ пёп п═',
-    (LayoutName(-1) <> 'ENG') and (LayoutName(-1) <> 'пёп п═'), LayoutName(-1));
-  Check('п╡п╣п╩п╦п╨п╦п╧ я√п╫п╢п╣п╨я│ п╫п╣ ENG я√ п╫п╣ пёп п═',
-    (LayoutName(99) <> 'ENG') and (LayoutName(99) <> 'пёп п═'), LayoutName(99));
+  Check('розкладка 0 це ENG', LayoutName(LayoutUs) = 'ENG', LayoutName(LayoutUs));
+  Check('розкладка 1 це УКР', LayoutName(LayoutUk) = 'УКР', LayoutName(LayoutUk));
+  { Хибний вх╕д: ╕ндекс поза межами не ма╓ повертати назву реально╖ розкладки. }
+  Check('╕ндекс поза межами не ENG ╕ не УКР',
+    (LayoutName(-1) <> 'ENG') and (LayoutName(-1) <> 'УКР'), LayoutName(-1));
+  Check('великий ╕ндекс не ENG ╕ не УКР',
+    (LayoutName(99) <> 'ENG') and (LayoutName(99) <> 'УКР'), LayoutName(99));
 end;
 
 procedure TestToggle;
@@ -45,55 +45,55 @@ var
   Start, I: LongInt;
 begin
   Start := LayoutCur;
-  { п÷п╬п╡п╫п╦п╧ п╬п╠п╣я─я┌ п╪я┐я│п╦я┌я▄ п©п╬п╡п╣я─п╫я┐я┌п╦ п©п╬я┤п╟я┌п╨п╬п╡я┐ я─п╬п╥п╨п╩п╟п╢п╨я┐. }
+  { Повний оберт мусить повернути початкову розкладку. }
   for I := 1 to LayoutCount do
     LayoutToggle;
-  Check('п©п╬п╡п╫п╣ п╨п╬п╩п╬ п©п╬п╡п╣я─я┌п╟я■ п©п╬я┤п╟я┌п╨п╬п╡я┐', LayoutCur = Start, IntToStr(LayoutCur));
+  Check('повне коло поверта╓ початкову', LayoutCur = Start, IntToStr(LayoutCur));
 
-  { п·п╢п╦п╫ п╨я─п╬п╨ п╥п╪я√п╫я▌я■ я─п╬п╥п╨п╩п╟п╢п╨я┐, я▐п╨я┴п╬ я─п╬п╥п╨п╩п╟п╢п╬п╨ п╠я√п╩я▄я┬п╣ п╬п╢п╫я√я■я≈. }
+  { Один крок зм╕ню╓ розкладку, якщо розкладок б╕льше одн╕╓╖. }
   LayoutToggle;
-  Check('п╨я─п╬п╨ п╥п╪я√п╫я▌я■ я─п╬п╥п╨п╩п╟п╢п╨я┐', LayoutCur <> Start, IntToStr(LayoutCur));
+  Check('крок зм╕ню╓ розкладку', LayoutCur <> Start, IntToStr(LayoutCur));
   LayoutToggle;
-  Check('п©я√я│п╩я▐ п╢п╡п╬я┘ п╨я─п╬п╨я√п╡ п╥п╫п╬п╡я┐ п©п╬я┤п╟я┌п╨п╬п╡п╟', LayoutCur = Start, IntToStr(LayoutCur));
+  Check('п╕сля двох крок╕в знову початкова', LayoutCur = Start, IntToStr(LayoutCur));
 end;
 
 procedure TestKeyText;
 begin
-  { Ctrl я√ Alt пЁп╩я┐я┬п╟я┌я▄ п╢я─я┐п╨: я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╪п╟я▌я┌я▄ п©я─п╟я├я▌п╡п╟я┌п╦ п╥п╟ я└я√п╥п╦я┤п╫п╬я▌ п╨п╩п╟п╡я√я┬п╣я▌
-    п╡ п╠я┐п╢я▄-я▐п╨я√п╧ я─п╬п╥п╨п╩п╟п╢я├я√. }
-  Check('Ctrl пЁп╩я┐я┬п╦я┌я▄ п╢я─я┐п╨', KeyText(LayoutUs, Ord('a'), modCtrl) = '',
+  { Ctrl ╕ Alt глушать друк: сполучення мають працювати за ф╕зичною клав╕шею
+    в будь-як╕й розкладц╕. }
+  Check('Ctrl глушить друк', KeyText(LayoutUs, Ord('a'), modCtrl) = '',
     KeyText(LayoutUs, Ord('a'), modCtrl));
-  Check('Alt пЁп╩я┐я┬п╦я┌я▄ п╢я─я┐п╨', KeyText(LayoutUs, Ord('a'), modAlt) = '',
+  Check('Alt глушить друк', KeyText(LayoutUs, Ord('a'), modAlt) = '',
     KeyText(LayoutUs, Ord('a'), modAlt));
-  Check('Ctrl+Shift я┌п╣п╤ пЁп╩я┐я┬п╦я┌я▄', KeyText(LayoutUk, Ord('a'), modCtrl or modShift) = '',
+  Check('Ctrl+Shift теж глушить', KeyText(LayoutUk, Ord('a'), modCtrl or modShift) = '',
     KeyText(LayoutUk, Ord('a'), modCtrl or modShift));
 
-  { п╔п╦п╠п╫п╦п╧ п╡я┘я√п╢: п╫п╣п╡я√п╢п╬п╪п╟ я─п╬п╥п╨п╩п╟п╢п╨п╟ п╫п╣ п╪п╟я■ п╢я─я┐п╨я┐п╡п╟я┌п╦ п╫я√я┤п╬пЁп╬.
-    п▒п╣п╥ п╬я┘п╬я─п╬п╫п╦ KeyText п╪п╬п╡я┤п╨п╦ п©я─п╟я├я▌п╡п╟п╡ я▐п╨ US Б─■ я┌п╟ я│п╟п╪п╟ п╡п╟п╢п╟, я┴п╬
-    п╠я┐п╩п╟ п╡ LayoutName. }
-  Check('п╫п╣п╡я√п╢п╬п╪п╟ я─п╬п╥п╨п╩п╟п╢п╨п╟ п╫п╣ п╢я─я┐п╨я┐я■', KeyText(-1, Ord('a'), 0) = '',
+  { Хибний вх╕д: нев╕дома розкладка не ма╓ друкувати н╕чого.
+    Без охорони KeyText мовчки працював як US - та сама вада, що
+    була в LayoutName. }
+  Check('нев╕дома розкладка не друку╓', KeyText(-1, Ord('a'), 0) = '',
     KeyText(-1, Ord('a'), 0));
-  Check('п╡п╣п╩п╦п╨п╦п╧ я√п╫п╢п╣п╨я│ я─п╬п╥п╨п╩п╟п╢п╨п╦ п╫п╣ п╢я─я┐п╨я┐я■', KeyText(99, Ord('a'), 0) = '',
+  Check('великий ╕ндекс розкладки не друку╓', KeyText(99, Ord('a'), 0) = '',
     KeyText(99, Ord('a'), 0));
 
-  { п║п╗п░: п╪п╟п╩п╟ п╩я√я┌п╣я─п╟ п╠п╣п╥ Shift, п╡п╣п╩п╦п╨п╟ п╥ Shift. }
-  Check('US a п╠п╣п╥ Shift', KeyText(LayoutUs, Ord('a'), 0) = 'a', KeyText(LayoutUs, Ord('a'), 0));
-  Check('US a п╥ Shift', KeyText(LayoutUs, Ord('a'), modShift) = 'A',
+  { США: мала л╕тера без Shift, велика з Shift. }
+  Check('US a без Shift', KeyText(LayoutUs, Ord('a'), 0) = 'a', KeyText(LayoutUs, Ord('a'), 0));
+  Check('US a з Shift', KeyText(LayoutUs, Ord('a'), modShift) = 'A',
     KeyText(LayoutUs, Ord('a'), modShift));
 
-  { пёп╨я─п╟я≈п╫я│я▄п╨п╟: я┌п╟ я│п╟п╪п╟ я└я√п╥п╦я┤п╫п╟ п╨п╩п╟п╡я√я┬п╟ п╢п╟я■ п╨п╦я─п╦п╩п╦я├я▌. }
-  Check('пёп п═ a п╠п╣п╥ Shift п╫п╣ п╩п╟я┌п╦п╫я│я▄п╨п╟', KeyText(LayoutUk, Ord('a'), 0) <> 'a',
+  { Укра╖нська: та сама ф╕зична клав╕ша да╓ кирилицю. }
+  Check('УКР a без Shift не латинська', KeyText(LayoutUk, Ord('a'), 0) <> 'a',
     KeyText(LayoutUk, Ord('a'), 0));
-  Check('пёп п═ a п╠п╣п╥ Shift п╫п╣ п©п╬я─п╬п╤п╫я▐', KeyText(LayoutUk, Ord('a'), 0) <> '',
+  Check('УКР a без Shift не порожня', KeyText(LayoutUk, Ord('a'), 0) <> '',
     KeyText(LayoutUk, Ord('a'), 0));
-  Check('пёп п═ a п╥ Shift п╡я√п╢я─я√п╥п╫я▐я■я┌я▄я│я▐ п╡я√п╢ п╠п╣п╥ Shift',
+  Check('УКР a з Shift в╕др╕зня╓ться в╕д без Shift',
     KeyText(LayoutUk, Ord('a'), modShift) <> KeyText(LayoutUk, Ord('a'), 0),
     KeyText(LayoutUk, Ord('a'), modShift));
 
-  { п п╩п╟п╡я√я┬я√ п╠п╣п╥ п╢я─я┐п╨я┐. }
-  Check('Tab п╫я√я┤п╬пЁп╬ п╫п╣ п╢я─я┐п╨я┐я■', KeyText(LayoutUs, kTab, 0) = '');
-  Check('я│я┌я─я√п╩п╨п╟ п╫я√я┤п╬пЁп╬ п╫п╣ п╢я─я┐п╨я┐я■', KeyText(LayoutUs, kLeft, 0) = '');
-  Check('F1 п╫я√я┤п╬пЁп╬ п╫п╣ п╢я─я┐п╨я┐я■', KeyText(LayoutUs, kF1, 0) = '');
+  { Клав╕ш╕ без друку. }
+  Check('Tab н╕чого не друку╓', KeyText(LayoutUs, kTab, 0) = '');
+  Check('стр╕лка н╕чого не друку╓', KeyText(LayoutUs, kLeft, 0) = '');
+  Check('F1 н╕чого не друку╓', KeyText(LayoutUs, kF1, 0) = '');
 end;
 
 procedure TestFpByte;
@@ -101,24 +101,24 @@ var
   B: LongInt;
 begin
   B := FpByteOfText('a');
-  Check('ASCII a п╪п╟я■ п╠п╟п╧я┌', B = Ord('a'), IntToStr(B));
+  Check('ASCII a ма╓ байт', B = Ord('a'), IntToStr(B));
   B := FpByteOfText('Z');
-  Check('ASCII Z п╪п╟я■ п╠п╟п╧я┌', B = Ord('Z'), IntToStr(B));
+  Check('ASCII Z ма╓ байт', B = Ord('Z'), IntToStr(B));
   B := FpByteOfText('');
-  Check('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╫п╣ п╪п╟я■ п╠п╟п╧я┌п╟', B = 0, IntToStr(B));
-  { п п╦я─п╦п╩п╦я├я▐ п╧п╢п╣ я│п╩п╬я┌п╟п╪п╦ п╢я─п╟п╧п╡п╣я─п╟, п╫п╣ ASCII. }
-  B := FpByteOfText('я└');
-  Check('п╨п╦я─п╦п╩п╦я├я▐ п╪п╟я■ п╠п╟п╧я┌', B <> 0, IntToStr(B));
-  Check('п╨п╦я─п╦п╩п╦я├я▐ п╫п╣ ASCII', B > 127, IntToStr(B));
+  Check('порожн╕й рядок не ма╓ байта', B = 0, IntToStr(B));
+  { Кирилиця йде слотами драйвера, не ASCII. }
+  B := FpByteOfText('ф');
+  Check('кирилиця ма╓ байт', B <> 0, IntToStr(B));
+  Check('кирилиця не ASCII', B > 127, IntToStr(B));
 end;
 
 var
   WantSelftest: Boolean;
   I: Integer;
 
-{ п°п╣п╤я√: п╤п╬п╢п╫п╟ п╣п╨я│п©п╬я─я┌п╬п╡п╟п╫п╟ я└я┐п╫п╨я├я√я▐ п╫п╣ п╪п╟я■ п╪п╬п╡я┤п╨п╦ п©п╬п╡п╬п╢п╦я┌п╦я│я▄ я▐п╨
-  п╡п╟п╩я√п╢п╫п╦п╧ п╡я┘я√п╢. п║п╟п╪п╣ я├я▐ я└п╬я─п╪п╟ п╢п╡я√я┤я√ п╢п╟п╩п╟ п╠п╟пЁ Б─■ LayoutName я√ KeyText
-  п╫п╟ п╫п╣п╡я√п╢п╬п╪я√п╧ я─п╬п╥п╨п╩п╟п╢я├я√ п©п╬п╡п╣я─я┌п╟п╩п╦ 'ENG' я√ п╩п╟я┌п╦п╫я│я▄п╨я√ п╩я√я┌п╣я─п╦. }
+{ Меж╕: жодна експортована функц╕я не ма╓ мовчки поводитись як
+  вал╕дний вх╕д. Саме ця форма дв╕ч╕ дала баг - LayoutName ╕ KeyText
+  на нев╕дом╕й розкладц╕ повертали 'ENG' ╕ латинськ╕ л╕тери. }
 procedure TestBoundaries;
 const
   BadLayouts: array[0..5] of LongInt = (-3, -1, 2, 3, 99, MaxInt);
@@ -131,10 +131,10 @@ begin
   for I := 0 to High(BadLayouts) do
   begin
     Name := LayoutName(BadLayouts[I]);
-    Check(Format('я─п╬п╥п╨п╩п╟п╢п╨п╟ %d п╫п╣ п╫п╟п╥п╦п╡п╟я■я┌я▄я│я▐ ENG', [BadLayouts[I]]),
+    Check(Format('розкладка %d не назива╓ться ENG', [BadLayouts[I]]),
       Name <> 'ENG', Name);
-    Check(Format('я─п╬п╥п╨п╩п╟п╢п╨п╟ %d п╫п╣ п╫п╟п╥п╦п╡п╟я■я┌я▄я│я▐ пёп п═', [BadLayouts[I]]),
-      Name <> 'пёп п═', Name);
+    Check(Format('розкладка %d не назива╓ться УКР', [BadLayouts[I]]),
+      Name <> 'УКР', Name);
 
     for J := Ord('a') to Ord('z') do
     begin
@@ -142,12 +142,12 @@ begin
       if Text <> '' then
         Break;
     end;
-    Check(Format('я─п╬п╥п╨п╩п╟п╢п╨п╟ %d п╫п╣ п╢я─я┐п╨я┐я■ п╤п╬п╢п╫п╬я≈ п╩п╟я┌п╦п╫я│я▄п╨п╬я≈ п╩я√я┌п╣я─п╦',
+    Check(Format('розкладка %d не друку╓ жодно╖ латинсько╖ л╕тери',
       [BadLayouts[I]]), Text = '', Text);
   end;
 
-  { LayoutToggle п╪я┐я│п╦я┌я▄ п╩п╦я┬п╟я┌п╦ я│я┌п╟п╫ я┐ п╪п╣п╤п╟я┘ Б─■ я√п╫п╟п╨я┬п╣ п╫п╟я│я┌я┐п©п╫п╦п╧ п╡п╦п╨п╩п╦п╨
-    LayoutName п╬я┌я─п╦п╪п╟я■ я√п╫п╢п╣п╨я│, я▐п╨п╬пЁп╬ п╫п╣ я√я│п╫я┐я■. }
+  { LayoutToggle мусить лишати стан у межах - ╕накше наступний виклик
+    LayoutName отрима╓ ╕ндекс, якого не ╕сну╓. }
   Toggled := True;
   for I := 1 to 4 * LayoutCount do
   begin
@@ -155,7 +155,7 @@ begin
     if (LayoutCur < 0) or (LayoutCur >= LayoutCount) then
       Toggled := False;
   end;
-  Check('LayoutToggle п╫п╣ п╡п╦п╡п╬п╢п╦я┌я▄ я│я┌п╟п╫ п╥п╟ п╪п╣п╤я√', Toggled,
+  Check('LayoutToggle не виводить стан за меж╕', Toggled,
     IntToStr(LayoutCur));
 end;
 
@@ -171,19 +171,19 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_layout: я│п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟');
+  WriteLn('vy_layout: самоперев╕рка');
   TestNames;
   TestToggle;
   TestKeyText;
   TestFpByte;
   TestBoundaries;
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
+    WriteLn('╢ невдач╕');
     Halt(1);
   end;
-  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+  WriteLn('ус╕ перев╕рки пройдено');
   Halt(0);
 end.

@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ п°п╬п╢п╣п╩я▄ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ я▐п╨ п╪п╬п╢я┐п╩я▐ я│п╦я│я┌п╣п╪п╦ п▓п╦я┬п╫я▐ (ADR 0017).
+{ Модель ╕нсталятора як модуля системи Вишня (ADR 0017).
 
-  п╕п╣п╧ unit п©я─п╦п╧п╪п╟я■ п╩п╦я┬п╣ п╫п╬я─п╪п╟п╩я√п╥п╬п╡п╟п╫я√ я─п╣п╥я┐п╩я▄я┌п╟я┌п╦ wsm_install. п▓я√п╫ п╫п╣ я┤п╦я┌п╟я■
-  JSON/evidence.json, п╫п╣ п╡п╦я▐п╡п╩я▐я■ п╢п╦я│п╨п╦, п╫п╣ п╬п╠я┤п╦я│п╩я▌я■ digest-п╦, п╫п╣ п╡п╦п╨п╬п╫я┐я■
-  п╥п╬п╡п╫я√я┬п╫я√ п╨п╬п╪п╟п╫п╢п╦ п╧ п╫п╣ п╪п╟я■ я├п╦п╨п╩я┐ п©п╬п╢я√п╧.
+  Цей unit прийма╓ лише нормал╕зован╕ результати wsm_install. В╕н не чита╓
+  JSON/evidence.json, не виявля╓ диски, не обчислю╓ digest-и, не викону╓
+  зовн╕шн╕ команди й не ма╓ циклу под╕й.
 
-  executor.py я┐ п©п╬я┌п╬я┤п╫п╬п╪я┐ п╨п╬п╫я┌я─п╟п╨я┌я√ preview-only. п╒п╬п╪я┐ PreviewOnly п╥п╟п╡п╤п╢п╦
-  True: п╡п╟п╩я√п╢п╫п╦п╧ hardware profile п╫п╣ я│я┌п╡п╬я─я▌я■ п╢п╬п╥п╡п╬п╩я┐ п╫п╟ APPLY. }
+  executor.py у поточному контракт╕ preview-only. Тому PreviewOnly завжди
+  True: вал╕дний hardware profile не створю╓ дозволу на APPLY. }
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 unit vy_install;
 
 interface
@@ -53,8 +53,8 @@ type
     isConsentPreview
   );
 
-  { пёя│я√ п╥п╫п╟я┤п╣п╫п╫я▐ п╡ record п╡п╤п╣ п╫п╬я─п╪п╟п╩я√п╥п╬п╡п╟п╫я√ backend-п╬п╪.
-    п╕я√ п©п╬п╩я▐ я■ read-only metadata п╢п╩я▐ п©п╬п╨п╟п╥я┐, п╟ п╫п╣ п╢п╬п╨п╟п╥п╬п╪, я│я┌п╡п╬я─п╣п╫п╦п╪ FPC. }
+  { Ус╕ значення в record вже нормал╕зован╕ backend-ом.
+    Ц╕ поля ╓ read-only metadata для показу, а не доказом, створеним FPC. }
   TInstallerEvidence = record
     ReportPresent: Boolean;
     ReportFresh: Boolean;
@@ -74,11 +74,11 @@ type
     ProfileSourceDigest: string;
     ProfileMatchDetails: string;
     PlanDigest: string;
-    PlanRefusal: string;      { я┤п╬п╪я┐ п©п╩п╟п╫я┐ п╫п╣п╪п╟: п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐ п╥п╟п╪я√я│я┌я▄ п╪п╬п╡я┤п╟п╫п╫я▐ }
-    PlanSummary: string;      { я─я▐п╢п╨п╦ я─п╬п╥п╪я√я┌п╨п╦ я┤п╣я─п╣п╥ #10; п╩п╦я┬п╣ п╢п╩я▐ п©п╬п╨п╟п╥я┐ }
-    PackagesAvailable: Boolean; { п╢п╤п╣я─п╣п╩п╬ п©п╟п╨п╣я┌я√п╡ п╢п╟п╩п╬ п©п╣я─п╣п╡я√я─п╣п╫п╦п╧ п╥п╡я√я┌; п╩п╦я┬п╣ п╢п╩я▐ п©п╬п╨п╟п╥я┐ }
-    PackagesSummary: string;  { я─я▐п╢п╨п╦ я┤п╣я─п╣п╥ #10: п©п╬п╨п╬п╩я√п╫п╫я▐ п╧ п©п╟п╨п╣я┌п╦ }
-    PackagesRefusal: string[200]; { я┤п╬п╪я┐ я│п©п╦я│п╨я┐ п©п╟п╨п╣я┌я√п╡ п╫п╣п╪п╟ }
+    PlanRefusal: string;      { чому плану нема: показу╓ться зам╕сть мовчання }
+    PlanSummary: string;      { рядки розм╕тки через #10; лише для показу }
+    PackagesAvailable: Boolean; { джерело пакет╕в дало перев╕рений зв╕т; лише для показу }
+    PackagesSummary: string;  { рядки через #10: покол╕ння й пакети }
+    PackagesRefusal: string[200]; { чому списку пакет╕в нема }
     ConsentStepIndex: LongInt;
     ConsentStepPurpose: string;
     ConsentStepDigest: string;
@@ -137,7 +137,7 @@ end;
 function EvidenceDetailsOrPlaceholder(const Value: string): UTF8String;
 begin
   if Trim(Value) = '' then
-    Result := 'п╢п╣я┌п╟п╩я√ п╢п╬п╨п╟п╥я√п╡ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬'
+    Result := 'детал╕ доказ╕в не передано'
   else
     Result := UTF8String(Value);
 end;
@@ -145,14 +145,14 @@ end;
 function InstallerStepTitle(Step: TInstallerStep): string;
 begin
   case Step of
-    isHardware:  Result := 'п·п╠п╩п╟п╢п╫п╟п╫п╫я▐';
-    isProfile:   Result := 'п÷я─п╬я└я√п╩я▄';
-    isTarget:    Result := 'п╕я√п╩я▄ (п╢п╦я│п╨)';
-    isPartition: Result := 'п═п╬п╥п╪я√я┌п╨п╟ (п©п╣я─п╣пЁп╩я▐п╢)';
-    isConsent:   Result := 'п≈пЁп╬п╢п╟ (п©п╣я─п╣пЁп╩я▐п╢)';
-    isSummary:   Result := 'п÷я√п╢я│я┐п╪п╬п╨';
+    isHardware:  Result := 'Обладнання';
+    isProfile:   Result := 'Проф╕ль';
+    isTarget:    Result := 'Ц╕ль (диск)';
+    isPartition: Result := 'Розм╕тка (перегляд)';
+    isConsent:   Result := 'Згода (перегляд)';
+    isSummary:   Result := 'П╕дсумок';
   else
-    Result := 'п²п╣п╡я√п╢п╬п╪п╦п╧ п╨я─п╬п╨';
+    Result := 'Нев╕домий крок';
   end;
 end;
 
@@ -160,27 +160,27 @@ function InstallerProfileStateText(
   ProfileState: TInstallerProfileState): string;
 begin
   case ProfileState of
-    ipsNoProfile:       Result := 'п©я─п╬я└я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬';
-    ipsEvidenceMissing: Result := 'я┐ п©я─п╬я└я√п╩я√ п╫п╣п╪п╟я■ я└п╟п╧п╩п╟ п╢п╬п╨п╟п╥я√п╡ evidence.json';
-    ipsEvidenceInvalid: Result := 'п©п╟п╨п╣я┌ п╢п╬п╨п╟п╥я√п╡ п╫п╣п╡п╟п╩я√п╢п╫п╦п╧';
-    ipsUnmatched:       Result := 'п©я─п╬я└я√п╩я▄ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥я√ п╥п╡я√я┌п╬п╪';
-    ipsAmbiguous:       Result := 'п╥п╠я√пЁ п©я─п╬я└я√п╩я▌ п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫п╦п╧';
-    ipsValidated:       Result := 'п╢п╬п╨п╟п╥п╦ п©п╣я─п╣п╡я√я─п╣п╫п╬';
+    ipsNoProfile:       Result := 'проф╕ль не обрано';
+    ipsEvidenceMissing: Result := 'у проф╕л╕ нема╓ файла доказ╕в evidence.json';
+    ipsEvidenceInvalid: Result := 'пакет доказ╕в невал╕дний';
+    ipsUnmatched:       Result := 'проф╕ль не зб╕га╓ться з╕ зв╕том';
+    ipsAmbiguous:       Result := 'зб╕г проф╕лю неоднозначний';
+    ipsValidated:       Result := 'докази перев╕рено';
   else
-    Result := 'п╫п╣п╡я√п╢п╬п╪п╦п╧ я│я┌п╟п╫ п©я─п╬я└я√п╩я▌';
+    Result := 'нев╕домий стан проф╕лю';
   end;
 end;
 
 function InstallerCommandLabel(Command: TInstallerCommand): string;
 begin
   case Command of
-    icBack:    Result := 'п²п╟п╥п╟п╢';
-    icNext:    Result := 'п■п╟п╩я√';
-    icCancel:  Result := 'п║п╨п╟я│я┐п╡п╟я┌п╦';
-    icPreview: Result := 'п÷п╬п©п╣я─п╣п╢п╫я√п╧ п©п╣я─п╣пЁп╩я▐п╢';
-    icJournal: Result := 'п√я┐я─п╫п╟п╩';
+    icBack:    Result := 'Назад';
+    icNext:    Result := 'Дал╕';
+    icCancel:  Result := 'Скасувати';
+    icPreview: Result := 'Попередн╕й перегляд';
+    icJournal: Result := 'Журнал';
   else
-    Result := 'п²п╣п╡я√п╢п╬п╪п╟ п╨п╬п╪п╟п╫п╢п╟';
+    Result := 'Нев╕дома команда';
   end;
 end;
 
@@ -198,8 +198,8 @@ begin
   State.EvidenceRestricted :=
     not InstallerEvidenceAllowsDownstream(State.Evidence);
 
-  { п·п╨я─п╣п╪п╬я≈ APPLY-п╨п╬п╪п╟п╫п╢п╦ п╡ я┌п╦п©я√ TInstallerCommand п╫п╣п╪п╟я■.
-    п²п╟п╡я√я┌я▄ п©п╬п╡п╫п╦п╧ п╫п╟п╠я√я─ evidence п╫п╣ п╥п╪я√п╫я▌я■ п╨п╬п╫я┌я─п╟п╨я┌ п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╩п╦я┬п╣ п╢п╩я▐ п©п╬п©п╣я─п╣п╢п╫я▄п╬пЁп╬ п©п╣я─п╣пЁп╩я▐п╢я┐. }
+  { Окремо╖ APPLY-команди в тип╕ TInstallerCommand нема╓.
+    Нав╕ть повний наб╕р evidence не зм╕ню╓ контракт виконання лише для попереднього перегляду. }
   State.PreviewOnly := True;
 end;
 
@@ -261,7 +261,7 @@ begin
       Result := State.Evidence.ReportPresent and State.Evidence.ReportFresh
         and (Trim(State.Evidence.ReportId) <> '');
 
-    { п▒п╣п╥ я┌п╬я┤п╫п╬пЁп╬ п©я─п╬я└я√п╩я▌ б╚п■п╟п╩я√б╩ п╡п╦п╪п╨п╫п╣п╫п╬. п■я√п╟пЁп╫п╬я│я┌п╦я┤п╫п╦п╧ п©п╣я─п╣пЁп╩я▐п╢ Б─■ п╬п╨я─п╣п╪п╟ read-only п╨п╬п╪п╟п╫п╢п╟. }
+    { Без точного проф╕лю "Дал╕" вимкнено. Д╕агностичний перегляд - окрема read-only команда. }
     isProfile:
       Result := InstallerEvidenceAllowsDownstream(State.Evidence);
 
@@ -274,7 +274,7 @@ begin
         and State.Evidence.TargetIdentityCaptured
         and State.Evidence.PlanPreviewAvailable;
 
-    { п╕п╣ п╩п╦я┬п╣ п╬пЁп╩я▐п╢ я┌п╬я┤п╫п╦я┘ digest-я√п╡; Pascal п╫п╣ я│я┌п╡п╬я─я▌я■ ConsentGrant. }
+    { Це лише огляд точних digest-╕в; Pascal не створю╓ ConsentGrant. }
     isConsent:
       Result := InstallerStepAvailable(State, isConsentPreview);
 
@@ -337,12 +337,12 @@ begin
 
   if not State.Evidence.ReportPresent then
   begin
-    Result := 'п≈п╡я√я┌ wsm-hwcheck п╡я√п╢я│я┐я┌п╫я√п╧.';
+    Result := 'Зв╕т wsm-hwcheck в╕дсутн╕й.';
     Exit;
   end;
   if not State.Evidence.ReportFresh then
   begin
-    Result := 'п≈п╡я√я┌ wsm-hwcheck п╥п╟я│я┌п╟я─я√п╡; п©п╬я┌я─я√п╠п╫п╣ п©п╬п╡я┌п╬я─п╫п╣ п╥я┤п╦я┌я┐п╡п╟п╫п╫я▐.';
+    Result := 'Зв╕т wsm-hwcheck застар╕в; потр╕бне повторне зчитування.';
     Exit;
   end;
 
@@ -350,71 +350,71 @@ begin
   begin
     case State.Evidence.ProfileState of
       ipsNoProfile:
-        Result := 'п░п©п╟я─п╟я┌п╫п╦п╧ п©я─п╬я└я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬.';
+        Result := 'Апаратний проф╕ль не обрано.';
       ipsEvidenceMissing:
-        Result := 'пё п©я─п╬я└я√п╩я√ п╫п╣п╪п╟я■ я└п╟п╧п╩п╟ п╢п╬п╨п╟п╥я√п╡ evidence.json.';
+        Result := 'У проф╕л╕ нема╓ файла доказ╕в evidence.json.';
       ipsEvidenceInvalid:
-        Result := 'п÷п╟п╨п╣я┌ п╢п╬п╨п╟п╥я√п╡ п╫п╣ п©я─п╬п╧я┬п╬п╡ п©п╣я─п╣п╡я√я─п╨я┐.';
+        Result := 'Пакет доказ╕в не пройшов перев╕рку.';
       ipsUnmatched:
-        Result := 'п÷я─п╬я└я√п╩я▄ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п©п╬я┌п╬я┤п╫п╦п╪ п╥п╡я√я┌п╬п╪ п©я─п╬ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐.';
+        Result := 'Проф╕ль не зб╕га╓ться з поточним зв╕том про обладнання.';
       ipsAmbiguous:
-        Result := 'п я√п╩я▄п╨п╟ п©я─п╬я└я√п╩я√п╡ п╥п╠я√пЁп╟я▌я┌я▄я│я▐; п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦п╧ п╡п╦п╠я√я─ п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╧.';
+        Result := 'К╕лька проф╕л╕в зб╕гаються; автоматичний виб╕р заборонений.';
       ipsValidated:
-        Result := 'п÷п╣я─п╣п╡я√я─п╣п╫п╦п╧ п©п╟п╨п╣я┌ п╢п╬п╨п╟п╥я√п╡ п╫п╣ п╪п╟я■ я■п╢п╦п╫п╬пЁп╬ я┌п╬я┤п╫п╬пЁп╬ п╥п╠я√пЁя┐ п╥я√ п╥п╡я√я┌п╬п╪.';
+        Result := 'Перев╕рений пакет доказ╕в не ма╓ ╓диного точного зб╕гу з╕ зв╕том.';
     end;
     Exit;
   end;
 
   if not State.Evidence.TargetIdentityCaptured then
   begin
-    Result := 'п├п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ я├я√п╩я▄п╬п╡п╬пЁп╬ п╢п╦я│п╨п╟ я┴п╣ п╫п╣ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╟.';
+    Result := '╤дентичн╕сть ц╕льового диска ще не заф╕ксована.';
     Exit;
   end;
   if not State.Evidence.PlanPreviewAvailable then
   begin
-    Result := 'п■я√п╟пЁп╫п╬я│я┌п╦я┤п╫п╦п╧ п©п╩п╟п╫ я─п╬п╥п╠п╦я┌я┌я▐ я┴п╣ п╫п╣ я│я└п╬я─п╪п╬п╡п╟п╫п╬.';
+    Result := 'Д╕агностичний план розбиття ще не сформовано.';
     Exit;
   end;
   if Trim(State.Evidence.PlanDigest) = '' then
   begin
-    Result := 'п║п╦я│я┌п╣п╪п╟ п©п╣я─п╣п╡я√я─п╨п╦ п╫п╣ п©п╣я─п╣п╢п╟п╩п╟ п╡я√п╢п╠п╦я┌п╬п╨ п©п╩п╟п╫я┐.';
+    Result := 'Система перев╕рки не передала в╕дбиток плану.';
     Exit;
   end;
   if Trim(State.Evidence.ConsentStepPurpose) = '' then
   begin
-    Result := 'п║п╦я│я┌п╣п╪п╟ п©п╣я─п╣п╡я√я─п╨п╦ п╫п╣ п©п╣я─п╣п╢п╟п╩п╟ п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ п╨я─п╬п╨я┐ п╥пЁп╬п╢п╦.';
+    Result := 'Система перев╕рки не передала призначення кроку згоди.';
     Exit;
   end;
   if Trim(State.Evidence.ConsentStepDigest) = '' then
-    Result := 'п║п╦я│я┌п╣п╪п╟ п©п╣я─п╣п╡я√я─п╨п╦ п╫п╣ п©п╣я─п╣п╢п╟п╩п╟ п╡я√п╢п╠п╦я┌п╬п╨ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ п╨я─п╬п╨я┐ п╥пЁп╬п╢п╦.';
+    Result := 'Система перев╕рки не передала в╕дбиток конкретного кроку згоди.';
 end;
 
 function InstallerPreviewOnlyReason(const State: TInstallerState): string;
 begin
   if not State.Evidence.ReportPresent then
-    Exit('п≈п╡я√я┌ wsm-hwcheck п╡я√п╢я│я┐я┌п╫я√п╧; п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╫п╣ п╬я├я√п╫п╣п╫п╬.');
+    Exit('Зв╕т wsm-hwcheck в╕дсутн╕й; обладнання не оц╕нено.');
   if not State.Evidence.ReportFresh then
-    Exit('п≈п╡я√я┌ wsm-hwcheck п╥п╟я│я┌п╟я─я√п╡; п╢п╬п╥п╡п╬п╩п╣п╫п╬ п╩п╦я┬п╣ п©п╣я─п╣пЁп╩я▐п╢ я│я┌п╟я─п╬пЁп╬ п╥п╡я√я┌я┐.');
+    Exit('Зв╕т wsm-hwcheck застар╕в; дозволено лише перегляд старого зв╕ту.');
 
   if not InstallerEvidenceAllowsDownstream(State.Evidence) then
   begin
     case State.Evidence.ProfileState of
       ipsNoProfile:
-        Exit('п░п©п╟я─п╟я┌п╫п╦п╧ п©я─п╬я└я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬; п╢п╬я│я┌я┐п©п╫п╦п╧ п╩п╦я┬п╣ п╢я√п╟пЁп╫п╬я│я┌п╦я┤п╫п╦п╧ п©п╣я─п╣пЁп╩я▐п╢.');
+        Exit('Апаратний проф╕ль не обрано; доступний лише д╕агностичний перегляд.');
       ipsEvidenceMissing:
-        Exit('пё п©я─п╬я└я√п╩я√ п╫п╣п╪п╟я■ я└п╟п╧п╩п╟ п╢п╬п╨п╟п╥я√п╡ evidence.json; п╢п╬я│я┌я┐п©п╫п╦п╧ п╩п╦я┬п╣ п©п╣я─п╣пЁп╩я▐п╢.');
+        Exit('У проф╕л╕ нема╓ файла доказ╕в evidence.json; доступний лише перегляд.');
       ipsEvidenceInvalid:
-        Exit('п÷п╟п╨п╣я┌ п╢п╬п╨п╟п╥я√п╡ п╫п╣ п©я─п╬п╧я┬п╬п╡ п©п╣я─п╣п╡я√я─п╨я┐; п╢п╬я│я┌я┐п©п╫п╦п╧ п╩п╦я┬п╣ п©п╣я─п╣пЁп╩я▐п╢.');
+        Exit('Пакет доказ╕в не пройшов перев╕рку; доступний лише перегляд.');
       ipsUnmatched:
-        Exit('п÷я─п╬я└я√п╩я▄ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п©п╬я┌п╬я┤п╫п╦п╪ п╥п╡я√я┌п╬п╪; п╢п╬я│я┌я┐п©п╫п╦п╧ п╩п╦я┬п╣ п©п╣я─п╣пЁп╩я▐п╢.');
+        Exit('Проф╕ль не зб╕га╓ться з поточним зв╕том; доступний лише перегляд.');
       ipsAmbiguous:
-        Exit('п≈п╠я√пЁ п©я─п╬я└я√п╩я▌ п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫п╦п╧; п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦п╧ п╡п╦п╠я√я─ п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╧.');
+        Exit('Зб╕г проф╕лю неоднозначний; автоматичний виб╕р заборонений.');
       ipsValidated:
-        Exit('п²п╣п╪п╟я■ я■п╢п╦п╫п╬пЁп╬ я┌п╬я┤п╫п╬пЁп╬ п╥п╠я√пЁя┐ п©я─п╬я└я√п╩я▌ п╥ п©п╬я┌п╬я┤п╫п╦п╪ п╥п╡я√я┌п╬п╪.');
+        Exit('Нема╓ ╓диного точного зб╕гу проф╕лю з поточним зв╕том.');
     end;
   end;
 
-  Result := 'п≈п╟п©п╦я│ п╫п╟ п╢п╦я│п╨ п╥п╟я─п╟п╥ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧: я√п╫я│я┌п╟п╩я▐я┌п╬я─ п╩п╦я┬п╣ п©п╬п╨п╟п╥я┐я■ п©п╩п╟п╫ (APPLY п╡п╦п╪п╨п╫п╣п╫п╬).';
+  Result := 'Запис на диск зараз недоступний: ╕нсталятор лише показу╓ план (APPLY вимкнено).';
 end;
 
 function InstallerHandleCommand(var State: TInstallerState;
@@ -479,29 +479,29 @@ begin
   if Evidence.ProfileSlug <> '' then
     ProfileLabel := Trim(ProfileLabel + ' (' + Evidence.ProfileSlug + ')');
   if ProfileLabel = '' then
-    ProfileLabel := 'п©я─п╬я└я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬';
+    ProfileLabel := 'проф╕ль не обрано';
 
   if Evidence.ConsentStepIndex > 0 then
     ConsentIndexText := IntToStr(Evidence.ConsentStepIndex)
   else
-    ConsentIndexText := 'п╫п╣ п©п╣я─п╣п╢п╟п╫п╬';
+    ConsentIndexText := 'не передано';
 
   Result := '';
-  AddLine(Result, 'п├п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╥п╡я√я┌я┐: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportId));
-  AddLine(Result, 'п▓п╣я─я│я√я▐ я│я┘п╣п╪п╦ п╥п╡я√я┌я┐: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportSchemaVersion));
-  AddLine(Result, 'п░п©п╟я─п╟я┌п╫п╦п╧ п©я─п╬я└я√п╩я▄: ' + UTF8String(ProfileLabel));
-  AddLine(Result, 'п▓я√п╢п╠п╦я┌п╬п╨ п╢п╤п╣я─п╣п╩п╟ п©я─п╬я└я√п╩я▌: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileSourceDigest));
-  AddLine(Result, 'п≈я√я│я┌п╟п╡п╩п╣п╫п╫я▐ п©я─п╬я└я√п╩я▌: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileMatchDetails));
-  AddLine(Result, 'п▓я√п╢п╠п╦я┌п╬п╨ п©п╩п╟п╫я┐: ' + EvidenceDetailsOrPlaceholder(Evidence.PlanDigest));
-  AddLine(Result, 'п я─п╬п╨ п╥пЁп╬п╢п╦: ' + UTF8String(ConsentIndexText) +
-    ' Б─■ ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepPurpose));
-  AddLine(Result, 'п▓я√п╢п╠п╦я┌п╬п╨ п╨п╬п╪п╟п╫п╢п╦ п╥пЁп╬п╢п╦: ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepDigest));
-  AddLine(Result, 'п÷я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬ (' + UTF8String(IntToStr(Evidence.ConfirmedCount)) +
+  AddLine(Result, '╤дентиф╕катор зв╕ту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportId));
+  AddLine(Result, 'Верс╕я схеми зв╕ту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportSchemaVersion));
+  AddLine(Result, 'Апаратний проф╕ль: ' + UTF8String(ProfileLabel));
+  AddLine(Result, 'В╕дбиток джерела проф╕лю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileSourceDigest));
+  AddLine(Result, 'З╕ставлення проф╕лю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileMatchDetails));
+  AddLine(Result, 'В╕дбиток плану: ' + EvidenceDetailsOrPlaceholder(Evidence.PlanDigest));
+  AddLine(Result, 'Крок згоди: ' + UTF8String(ConsentIndexText) +
+    ' - ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepPurpose));
+  AddLine(Result, 'В╕дбиток команди згоди: ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepDigest));
+  AddLine(Result, 'П╕дтверджено (' + UTF8String(IntToStr(Evidence.ConfirmedCount)) +
     '): ' + EvidenceDetailsOrPlaceholder(Evidence.ConfirmedDetails));
-  AddLine(Result, 'п▓я√п╢п╬п╪я√ п╬п╠п╪п╣п╤п╣п╫п╫я▐ (' +
+  AddLine(Result, 'В╕дом╕ обмеження (' +
     UTF8String(IntToStr(Evidence.KnownLimitationsCount)) + '): ' +
     EvidenceDetailsOrPlaceholder(Evidence.KnownLimitationsDetails));
-  AddLine(Result, 'п²п╣ п╬я├я√п╫я▌п╡п╟п╩п╬я│я▐ (' +
+  AddLine(Result, 'Не оц╕нювалося (' +
     UTF8String(IntToStr(Evidence.NotAssessedCount)) + '): ' +
     EvidenceDetailsOrPlaceholder(Evidence.NotAssessedDetails));
 end;
@@ -535,17 +535,17 @@ begin
   Evidence.ProfileVendor := 'FixtureVendor';
   Evidence.ProfileModel := 'FixtureModel';
   Evidence.ProfileSourceDigest := 'sha256:fixture-profile';
-  Evidence.ProfileMatchDetails := 'п╬п╢п╦п╫ я┌п╬я┤п╫п╦п╧ п╥п╠я√пЁ (я│п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√)';
+  Evidence.ProfileMatchDetails := 'один точний зб╕г (синтетичн╕ дан╕)';
   Evidence.PlanDigest := 'sha256:fixture-plan';
   Evidence.ConsentStepIndex := 4;
-  Evidence.ConsentStepPurpose := 'я│п╦п╫я┌п╣я┌п╦я┤п╫п╦п╧ п╨я─п╬п╨ п╥пЁп╬п╢п╦';
+  Evidence.ConsentStepPurpose := 'синтетичний крок згоди';
   Evidence.ConsentStepDigest := 'sha256:fixture-step';
   Evidence.ConfirmedCount := 1;
   Evidence.KnownLimitationsCount := 1;
   Evidence.NotAssessedCount := 1;
-  Evidence.ConfirmedDetails := 'я│п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√: п©п╣я─п╣п╩я√п╨ PCI';
-  Evidence.KnownLimitationsDetails := 'я│п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√: я└я┐п╫п╨я├я√п╬п╫п╟п╩я▄п╫я√я│я┌я▄ пЁя─п╟я└я√п╨п╦ п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬';
-  Evidence.NotAssessedDetails := 'я│п╦п╫я┌п╣я┌п╦я┤п╫я√ п╢п╟п╫я√: п©я─п╦п╥я┐п©п╦п╫п╣п╫п╫я▐ я┌п╟ п╟я┐п╢я√п╬';
+  Evidence.ConfirmedDetails := 'синтетичн╕ дан╕: перел╕к PCI';
+  Evidence.KnownLimitationsDetails := 'синтетичн╕ дан╕: функц╕ональн╕сть граф╕ки не перев╕рено';
+  Evidence.NotAssessedDetails := 'синтетичн╕ дан╕: призупинення та ауд╕о';
 end;
 
 function InstallerSelfTest(out Failures: string): Boolean;
@@ -557,21 +557,21 @@ var
 begin
   Failures := '';
 
-  { п╗я√я│я┌я▄ п╫п╟п╥п╡ я┐ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐ п©п╬я─я▐п╢п╨я┐, я┴п╬ п╧ я│п╦я│я┌п╣п╪п╫п╦п╧ п©п╬я┌я√п╨. }
-  Expect(InstallerStepTitle(isHardware) = 'п·п╠п╩п╟п╢п╫п╟п╫п╫я▐', Failures,
+  { Ш╕сть назв у тому самому порядку, що й системний пот╕к. }
+  Expect(InstallerStepTitle(isHardware) = 'Обладнання', Failures,
     'hardware step title must be Ukrainian and stable');
-  Expect(InstallerStepTitle(isProfile) = 'п÷я─п╬я└я√п╩я▄', Failures,
+  Expect(InstallerStepTitle(isProfile) = 'Проф╕ль', Failures,
     'profile step title must match the six-step contract');
-  Expect(InstallerStepTitle(isTarget) = 'п╕я√п╩я▄ (п╢п╦я│п╨)', Failures,
+  Expect(InstallerStepTitle(isTarget) = 'Ц╕ль (диск)', Failures,
     'target step title must identify the selected disk');
-  Expect(InstallerStepTitle(isPartition) = 'п═п╬п╥п╪я√я┌п╨п╟ (п©п╣я─п╣пЁп╩я▐п╢)', Failures,
+  Expect(InstallerStepTitle(isPartition) = 'Розм╕тка (перегляд)', Failures,
     'partition step title must remain preview-only');
-  Expect(InstallerStepTitle(isConsent) = 'п≈пЁп╬п╢п╟ (п©п╣я─п╣пЁп╩я▐п╢)', Failures,
+  Expect(InstallerStepTitle(isConsent) = 'Згода (перегляд)', Failures,
     'consent step title must remain review-only');
-  Expect(InstallerStepTitle(isSummary) = 'п÷я√п╢я│я┐п╪п╬п╨', Failures,
+  Expect(InstallerStepTitle(isSummary) = 'П╕дсумок', Failures,
     'summary must be the final step');
 
-  { 1. п▒п╣п╥ report я√п╫я│я┌п╟п╩я▐я┌п╬я─ п╫п╣ п©п╣я─п╣я┘п╬п╢п╦я┌я▄ п╢п╬ п©я─п╬я└я√п╩я▌. }
+  { 1. Без report ╕нсталятор не переходить до проф╕лю. }
   InstallerEvidenceClear(Evidence);
   InstallerInit(State, Evidence);
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
@@ -583,21 +583,21 @@ begin
   Expect(InstallerPreviewOnlyReason(State) <> '', Failures,
     'missing report must have a visible reason');
 
-  { 2. п≈п╟я│я┌п╟я─я√п╩п╦п╧ report п╫п╣ я■ п©я─п╦п╢п╟я┌п╫п╦п╪ п╢п╩я▐ downstream-п©п╣я─п╣я┘п╬п╢я┐. }
+  { 2. Застар╕лий report не ╓ придатним для downstream-переходу. }
   Evidence.ReportPresent := True;
   Evidence.ReportFresh := False;
   InstallerInit(State, Evidence);
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
     'stale report must block Next');
 
-  { 2п╟. п║п╡я√п╤п╦п╧ п╥п╡я√я┌ п╠п╣п╥ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╟ п╫п╣ п╢п╬п╥п╡п╬п╩я▐я■ п©п╣я─п╣п╧я┌п╦ п╢п╟п╩я√. }
+  { 2а. Св╕жий зв╕т без ╕дентиф╕катора не дозволя╓ перейти дал╕. }
   Evidence.ReportFresh := True;
   Evidence.ReportId := '';
   InstallerInit(State, Evidence);
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
     'fresh report without an identifier must block Next');
 
-  { 3. Report я■, п©я─п╬я└я√п╩я▌ п╫п╣п╪п╟я■: п╫п╟ п╨я─п╬я├я√ п©я─п╬я└я√п╩я▌ б╚п■п╟п╩я√б╩ п╡п╦п╪п╨п╫п╣п╫п╬. }
+  { 3. Report ╓, проф╕лю нема╓: на кроц╕ проф╕лю "Дал╕" вимкнено. }
   Evidence.ReportId := 'fixture-report-no-profile';
   Evidence.ProfileSelected := False;
   Evidence.ProfileState := ipsNoProfile;
@@ -621,7 +621,7 @@ begin
   Expect(InstallerCommandEnabled(State, icPreview), Failures,
     'read-only diagnostic preview remains a separate available command');
 
-  { 4. Evidence bundle п╠п╣п╥ exact match п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ downstream. }
+  { 4. Evidence bundle без exact match не в╕дкрива╓ downstream. }
   SetExactSyntheticEvidence(Evidence);
   Evidence.ProfileMatchesReport := False;
   InstallerInit(State, Evidence);
@@ -632,7 +632,7 @@ begin
   Expect(InstallerPreviewOnlyReason(State) <> '', Failures,
     'profile mismatch must explain preview-only mode');
 
-  { 5. пёя│я√ п╫п╣пЁп╟я┌п╦п╡п╫я√ profile states п╩п╦я┬п╟я▌я┌я▄я│я▐ fail-closed. }
+  { 5. Ус╕ негативн╕ profile states лишаються fail-closed. }
   SetExactSyntheticEvidence(Evidence);
   for ProfileState := ipsNoProfile to ipsAmbiguous do
   begin
@@ -646,7 +646,7 @@ begin
       'target preview must remain disabled for every negative profile state');
   end;
 
-  { 6. п▓п╟п╩я√п╢п╫п╦п╧ evidence п╫п╣ п╬п╠я┘п╬п╢п╦я┌я▄ target identity п╟п╠п╬ typed plan. }
+  { 6. Вал╕дний evidence не обходить target identity або typed plan. }
   SetExactSyntheticEvidence(Evidence);
   Evidence.TargetIdentityCaptured := False;
   InstallerInit(State, Evidence);
@@ -676,13 +676,13 @@ begin
     'missing consent purpose must disable consent review');
   Expect(InstallerStepDisabledReason(State, isConsentPreview) <> '', Failures,
     'missing consent purpose must have a non-empty disabled reason');
-  Evidence.ConsentStepPurpose := 'я│п╦п╫я┌п╣я┌п╦я┤п╫п╦п╧ п╨я─п╬п╨ п╥пЁп╬п╢п╦';
+  Evidence.ConsentStepPurpose := 'синтетичний крок згоди';
   Evidence.ConsentStepDigest := '';
   InstallerInit(State, Evidence);
   Expect(not InstallerStepAvailable(State, isConsentPreview), Failures,
     'missing step digest must disable consent review');
 
-  { 8. п÷п╬п╡п╫п╦п╧ evidence gate п╢п╬п╥п╡п╬п╩я▐я■ я┌я√п╩я▄п╨п╦ read-only preview flow. }
+  { 8. Повний evidence gate дозволя╓ т╕льки read-only preview flow. }
   SetExactSyntheticEvidence(Evidence);
   InstallerInit(State, Evidence);
   Expect(InstallerEvidenceAllowsDownstream(State.Evidence), Failures,
@@ -719,7 +719,7 @@ begin
   Expect(State.PreviewOnly, Failures,
     'APPLY must remain disabled even after all evidence checks');
 
-  { 9. п п╬п╪п╟п╫п╢п╦ preview я√ journal я■ п╬п╢п╫п╬я─п╟п╥п╬п╡п╦п╪п╦ read-only п╥п╟п©п╦я┌п╟п╪п╦. }
+  { 9. Команди preview ╕ journal ╓ одноразовими read-only запитами. }
   Expect(InstallerCommandEnabled(State, icPreview), Failures,
     'diagnostic preview remains available at summary');
   Expect(InstallerHandleCommand(State, icPreview), Failures,
@@ -731,7 +731,7 @@ begin
   Expect(State.JournalRequested, Failures,
     'journal request must be visible to its system owner');
 
-  { 10. п÷я√я│п╩я▐ я│п╨п╟я│я┐п╡п╟п╫п╫я▐ navigation п╠п╩п╬п╨я┐я■я┌я▄я│я▐, read-only journal п╩п╦я┬п╟я■я┌я▄я│я▐. }
+  { 10. П╕сля скасування navigation блоку╓ться, read-only journal лиша╓ться. }
   InstallerInit(State, Evidence);
   Expect(InstallerHandleCommand(State, icCancel), Failures,
     'cancel command must be accepted');

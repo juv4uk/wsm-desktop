@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ vy_text: п©п╬п╡п╣я─п╫п╣п╫п╣ п╨я┐я─я│п╬я─п╟ п╫п╟ п©п╬я─п╬п╤п╫я▄п╬п╪я┐ я─я▐п╢п╨я┐.
+{ Самотест vy_text: повернене курсора на порожньому рядку.
 
-  DrawText я√ DrawTextDim я─п╟п╫я√я┬п╣ п©п╬п╡п╣я─я┌п╟п╩п╦ X - GlyphGap п╫п╟п╡я√я┌я▄ я┌п╬п╢я√,
-  п╨п╬п╩п╦ п╫я√я┤п╬пЁп╬ п╫п╣ п╪п╟п╩я▌п╡п╟п╩п╦ (PR #1483, #1494). п╒я┐я┌ я├п╣ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╬,
-  я┴п╬п╠ п╢п╣я└п╣п╨я┌ п╫п╣ п©п╬п╡п╣я─п╫я┐п╡я│я▐.
+  DrawText ╕ DrawTextDim ран╕ше повертали X - GlyphGap нав╕ть тод╕,
+  коли н╕чого не малювали (PR #1483, #1494). Тут це заф╕ксовано,
+  щоб дефект не повернувся.
 
-  п≈п╟п©я┐я│п╨: vy_text_draw_selftest --selftest }
+  Запуск: vy_text_draw_selftest --selftest }
 
 program vy_text_draw_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_frame, vy_text;
@@ -37,7 +37,7 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_text_draw_selftest --selftest');
+    WriteLn('Використання: vy_text_draw_selftest --selftest');
     Halt(2);
   end;
 
@@ -45,52 +45,52 @@ begin
 
   FrameInit(F, 40, 12);
   R := DrawText(F, 5, 2, '', True);
-  Check('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п©п╬п╡п╣я─я┌п╟я■ X', R = 5, Format('%d', [R]));
-  Check('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╫п╣ п╪п╟п╩я▌я■ п©я√п╨я│п╣п╩я√п╡', not FrameGet(F, 4, 2));
+  Check('порожн╕й рядок поверта╓ X', R = 5, Format('%d', [R]));
+  Check('порожн╕й рядок не малю╓ п╕ксел╕в', not FrameGet(F, 4, 2));
 
   FrameInit(F, 40, 12);
   R := DrawText(F, 0, 0, '', True);
-  Check('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╫п╟ п╫я┐п╩я√ п©п╬п╡п╣я─я┌п╟я■ 0', R = 0, Format('%d', [R]));
+  Check('порожн╕й рядок на нул╕ поверта╓ 0', R = 0, Format('%d', [R]));
 
   FrameInit(F, 40, 12);
   R := DrawText(F, 5, 2, 'A', True);
-  Check('п╫п╣п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╥я│я┐п╡п╟я■ п╨я┐я─я│п╬я─ п©я─п╟п╡п╬я─я┐я┤', R > 5,
+  Check('непорожн╕й рядок зсува╓ курсор праворуч', R > 5,
     Format('%d', [R]));
-  Check('п╫п╣п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п©п╬п╡п╣я─я┌п╟я■ X + TextWidth',
-    R = 5 + TextWidth('A'), Format('%d п©я─п╬я┌п╦ %d', [R, 5 + TextWidth('A')]));
+  Check('непорожн╕й рядок поверта╓ X + TextWidth',
+    R = 5 + TextWidth('A'), Format('%d проти %d', [R, 5 + TextWidth('A')]));
 
   WriteLn('== DrawTextDim ==');
 
   FrameInit(F, 40, 12);
   R := DrawTextDim(F, 5, 2, '');
-  Check('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п©п╬п╡п╣я─я┌п╟я■ X', R = 5, Format('%d', [R]));
+  Check('порожн╕й рядок поверта╓ X', R = 5, Format('%d', [R]));
 
   FrameInit(F, 40, 12);
   R := DrawTextDim(F, 0, 0, '');
-  Check('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╫п╟ п╫я┐п╩я√ п©п╬п╡п╣я─я┌п╟я■ 0', R = 0, Format('%d', [R]));
+  Check('порожн╕й рядок на нул╕ поверта╓ 0', R = 0, Format('%d', [R]));
 
   FrameInit(F, 40, 12);
   R := DrawTextDim(F, 5, 2, 'A');
-  Check('п╫п╣п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п©п╬п╡п╣я─я┌п╟я■ X + TextWidth',
-    R = 5 + TextWidth('A'), Format('%d п©я─п╬я┌п╦ %d', [R, 5 + TextWidth('A')]));
+  Check('непорожн╕й рядок поверта╓ X + TextWidth',
+    R = 5 + TextWidth('A'), Format('%d проти %d', [R, 5 + TextWidth('A')]));
 
-  WriteLn('== пёп╥пЁп╬п╢п╤п╣п╫я√я│я┌я▄ я√п╥ TextWidth ==');
+  WriteLn('== Узгоджен╕сть ╕з TextWidth ==');
 
   FrameInit(F, 40, 12);
-  Check('TextWidth п©п╬я─п╬п╤п╫я▄п╬пЁп╬ п╢п╬я─я√п╡п╫я▌я■ 0', TextWidth('') = 0,
+  Check('TextWidth порожнього дор╕вню╓ 0', TextWidth('') = 0,
     Format('%d', [TextWidth('')]));
 
   FrameInit(F, 40, 12);
-  R := DrawText(F, 3, 3, 'п░п▒', True);
-  Check('п╨п╦я─п╦п╩п╦я├я▐: п╨я┐я─я│п╬я─ = X + TextWidth',
-    R = 3 + TextWidth('п░п▒'), Format('%d п©я─п╬я┌п╦ %d', [R, 3 + TextWidth('п░п▒')]));
+  R := DrawText(F, 3, 3, 'АБ', True);
+  Check('кирилиця: курсор = X + TextWidth',
+    R = 3 + TextWidth('АБ'), Format('%d проти %d', [R, 3 + TextWidth('АБ')]));
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

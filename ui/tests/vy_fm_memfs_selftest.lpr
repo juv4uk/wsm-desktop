@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ TMemFs: я└п╟п╧п╩п╬п╡п╟ я│п╦я│я┌п╣п╪п╟ п╡ п©п╟п╪й╪я▐я┌я√.
+{ Самотест TMemFs: файлова система в пам'ят╕.
 
-  п°п╬п╢я┐п╩я▄ vy_fm п╪п╟п╡ п©п╣я─п╣п╡я√я─п╨п╦ п╩п╦я┬п╣ п╢п╩я▐ я┌я─я▄п╬я┘ я└я┐п╫п╨я├я√п╧ я┬п╩я▐я┘я√п╡.
-  TMemFs Б─■ я├п╣ п╧п╬пЁп╬ я┬я┌п╟я┌п╫п╦п╧ п╥п╟я│я√п╠ п©п╣я─п╣п╡я√я─п╬п╨ (б╚п■п╩я▐ п©п╣я─п╣п╡я√я─п╬п╨ я■
-  TMemFs я┐ п©п╟п╪й╪я▐я┌я√б╩), я√ я│п╟п╪п╣ п╡я√п╫ п╢п╬я│я√ п╫п╣ п©п╬п╨я─п╦п╡п╟п╡я│я▐.
+  Модуль vy_fm мав перев╕рки лише для трьох функц╕й шлях╕в.
+  TMemFs - це його штатний зас╕б перев╕рок ("Для перев╕рок ╓
+  TMemFs у пам'ят╕"), ╕ саме в╕н дос╕ не покривався.
 
-  п≈п╟п©я┐я│п╨: vy_fm_memfs_selftest --selftest }
+  Запуск: vy_fm_memfs_selftest --selftest }
 
 program vy_fm_memfs_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_fm;
@@ -37,72 +37,72 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_fm_memfs_selftest --selftest');
+    WriteLn('Використання: vy_fm_memfs_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== п÷п╬я─п╬п╤п╫я▐ я│п╦я│я┌п╣п╪п╟ ==');
+  WriteLn('== Порожня система ==');
 
   Fs := TMemFs.Create;
-  Check('я│п©п╬я┤п╟я┌п╨я┐ п╩п╦я┬п╣ п╨п╬я─я√п╫я▄', Fs.Count = 1, Format('%d', [Fs.Count]));
-  Check('п╫п╣я√я│п╫я┐я▌я┤п╬пЁп╬ п╫п╣п╪п╟я■', not Fs.Exists('/п╫п╣п╪п╟'));
+  Check('спочатку лише кор╕нь', Fs.Count = 1, Format('%d', [Fs.Count]));
+  Check('не╕снуючого нема╓', not Fs.Exists('/нема'));
 
-  WriteLn('== п╓п╟п╧п╩п╦ п╧ я┌п╣п╨п╦ ==');
+  WriteLn('== Файли й теки ==');
 
   Fs.AddFile('/a.txt', 10);
-  Check('я└п╟п╧п╩ п╥й╪я▐п╡п╦п╡я│я▐', Fs.Exists('/a.txt'));
-  Check('я└п╟п╧п╩ п╫п╣ я■ я┌п╣п╨п╬я▌', not Fs.IsDir('/a.txt'));
-  Check('п╨п╬я─я√п╫я▄ я√ я└п╟п╧п╩', Fs.Count = 2, Format('%d', [Fs.Count]));
+  Check('файл з''явився', Fs.Exists('/a.txt'));
+  Check('файл не ╓ текою', not Fs.IsDir('/a.txt'));
+  Check('кор╕нь ╕ файл', Fs.Count = 2, Format('%d', [Fs.Count]));
 
   Fs.AddDir('/d');
-  Check('я┌п╣п╨п╟ п╥й╪я▐п╡п╦п╩п╟я│я▄', Fs.Exists('/d'));
-  Check('я┌п╣п╨п╟ я■ я┌п╣п╨п╬я▌', Fs.IsDir('/d'));
-  Check('п╨п╬я─я√п╫я▄, я└п╟п╧п╩ я√ я┌п╣п╨п╟', Fs.Count = 3, Format('%d', [Fs.Count]));
+  Check('тека з''явилась', Fs.Exists('/d'));
+  Check('тека ╓ текою', Fs.IsDir('/d'));
+  Check('кор╕нь, файл ╕ тека', Fs.Count = 3, Format('%d', [Fs.Count]));
 
-  Check('п╨п╬я─я√п╫я▄ я√я│п╫я┐я■', Fs.Exists('/'));
+  Check('кор╕нь ╕сну╓', Fs.Exists('/'));
 
-  WriteLn('== п║я┌п╡п╬я─п╣п╫п╫я▐ я┌п╣п╨п╦ ==');
+  WriteLn('== Створення теки ==');
 
-  Check('п╫п╬п╡п╟ я┌п╣п╨п╟ я│я┌п╡п╬я─я▌я■я┌я▄я│я▐', Fs.MakeDir('/п╫п╬п╡п╟'));
-  Check('п╫п╬п╡п╟ я┌п╣п╨п╟ я√я│п╫я┐я■', Fs.Exists('/п╫п╬п╡п╟'));
-  Check('п©п╬п╡я┌п╬я─п╫п╣ я│я┌п╡п╬я─п╣п╫п╫я▐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not Fs.MakeDir('/п╫п╬п╡п╟'));
-  Check('я┌п╣п╨п╟ п©п╬п╡п╣я─я┘ я└п╟п╧п╩п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not Fs.MakeDir('/a.txt'));
+  Check('нова тека створю╓ться', Fs.MakeDir('/нова'));
+  Check('нова тека ╕сну╓', Fs.Exists('/нова'));
+  Check('повторне створення в╕дхиля╓ться', not Fs.MakeDir('/нова'));
+  Check('тека поверх файла в╕дхиля╓ться', not Fs.MakeDir('/a.txt'));
 
-  WriteLn('== п п╬п©я√я▌п╡п╟п╫п╫я▐ ==');
+  WriteLn('== Коп╕ювання ==');
 
-  Check('п╨п╬п©я√я▐ я└п╟п╧п╩п╟', Fs.Copy('/a.txt', '/b.txt'));
-  Check('п╨п╬п©я√я▐ я√я│п╫я┐я■', Fs.Exists('/b.txt'));
-  Check('п╬я─п╦пЁя√п╫п╟п╩ п╫п╟ п╪я√я│я├я√', Fs.Exists('/a.txt'));
-  Check('п╨п╬п©я√я▐ п╥ п╫п╣я√я│п╫я┐я▌я┤п╬пЁп╬ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not Fs.Copy('/п╫п╣п╪п╟', '/c.txt'));
+  Check('коп╕я файла', Fs.Copy('/a.txt', '/b.txt'));
+  Check('коп╕я ╕сну╓', Fs.Exists('/b.txt'));
+  Check('ориг╕нал на м╕сц╕', Fs.Exists('/a.txt'));
+  Check('коп╕я з не╕снуючого в╕дхиля╓ться', not Fs.Copy('/нема', '/c.txt'));
 
-  WriteLn('== п▓п╦п╢п╟п╩п╣п╫п╫я▐ ==');
+  WriteLn('== Видалення ==');
 
-  Check('я└п╟п╧п╩ п╡п╦п╢п╟п╩я▐я■я┌я▄я│я▐', Fs.Remove('/b.txt'));
-  Check('п╡п╦п╢п╟п╩п╣п╫п╬пЁп╬ п╫п╣п╪п╟я■', not Fs.Exists('/b.txt'));
-  Check('п©п╬п╡я┌п╬я─п╫п╣ п╡п╦п╢п╟п╩п╣п╫п╫я▐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not Fs.Remove('/b.txt'));
-  Check('п╡п╦п╢п╟п╩п╣п╫п╫я▐ п╫п╣я√я│п╫я┐я▌я┤п╬пЁп╬ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not Fs.Remove('/п╫п╣п╪п╟'));
+  Check('файл видаля╓ться', Fs.Remove('/b.txt'));
+  Check('видаленого нема╓', not Fs.Exists('/b.txt'));
+  Check('повторне видалення в╕дхиля╓ться', not Fs.Remove('/b.txt'));
+  Check('видалення не╕снуючого в╕дхиля╓ться', not Fs.Remove('/нема'));
 
-  WriteLn('== п÷п╣я─п╣п╩я√п╨ ==');
+  WriteLn('== Перел╕к ==');
 
-  Check('п©п╣я─п╣п╩я√п╨ п╨п╬я─п╣п╫я▐ п©я─п╟я├я▌я■', Fs.List('/', E));
-  Check('п©п╣я─п╣п╩я√п╨ п╫п╣ п©п╬я─п╬п╤п╫я√п╧', Length(E) > 0, Format('%d', [Length(E)]));
+  Check('перел╕к кореня працю╓', Fs.List('/', E));
+  Check('перел╕к не порожн╕й', Length(E) > 0, Format('%d', [Length(E)]));
 
-  Check('п©п╣я─п╣п╩я√п╨ п╫п╣я√я│п╫я┐я▌я┤п╬я≈ я┌п╣п╨п╦ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not Fs.List('/п╫п╣п╪п╟', E));
+  Check('перел╕к не╕снуючо╖ теки в╕дхиля╓ться', not Fs.List('/нема', E));
 
-  WriteLn('== п°п╣п╤я√ ==');
+  WriteLn('== Меж╕ ==');
 
-  Check('п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘ п╫п╣ я√я│п╫я┐я■', not Fs.Exists(''));
-  Check('п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘ п╫п╣ я■ я┌п╣п╨п╬я▌', not Fs.IsDir(''));
-  Check('п╡п╦п╢п╟п╩п╣п╫п╫я▐ п©п╬я─п╬п╤п╫я▄п╬пЁп╬ я┬п╩я▐я┘я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not Fs.Remove(''));
+  Check('порожн╕й шлях не ╕сну╓', not Fs.Exists(''));
+  Check('порожн╕й шлях не ╓ текою', not Fs.IsDir(''));
+  Check('видалення порожнього шляху в╕дхиля╓ться', not Fs.Remove(''));
 
   Fs.Free;
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

@@ -1,23 +1,23 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  FAT32 п╢п╩я▐ ESP (#1653, п╥я─я√п╥ 2): я└п╬я─п╪п╟я┌я┐п╡п╟п╫п╫я▐ п╬п╠п╩п╟я│я┌я√ п©п╬я┌п╬п╨я┐ п╧ п╥п╟п©п╦я│ п╢п╣я─п╣п╡п╟ я└п╟п╧п╩я√п╡,
-  я┌п╟ п╫п╣п╥п╟п╩п╣п╤п╫п╣ я┤п╦я┌п╟п╫п╫я▐ п╫п╟п╥п╟п╢ я√п╥ п©п╣я─п╣п╡я√я─п╨п╬я▌ я│я┌я─я┐п╨я┌я┐я─п╦.
+  FAT32 для ESP (#1653, зр╕з 2): форматування област╕ потоку й запис дерева файл╕в,
+  та незалежне читання назад ╕з перев╕ркою структури.
 
-  п╖п╬п╪я┐ FAT: я─п╬п╥п╢я√п╩ ESP я┤п╦я┌п╟я■ п©я─п╬я┬п╦п╡п╨п╟ UEFI, я└п╬я─п╪п╟я┌ п╥п╟п╢п╟п╫п╬ я│я┌п╟п╫п╢п╟я─я┌п╬п╪, п╪п╦ п╧п╬пЁп╬ п╫п╣
-  п╡п╦п╠п╦я─п╟я■п╪п╬. п▓п╩п╟я│п╫п╟ п╓п║ п╢п╩я▐ /bazar я├п╣ я√п╫я┬п╟ я│п©я─п╟п╡п╟ (#1328).
+  Чому FAT: розд╕л ESP чита╓ прошивка UEFI, формат задано стандартом, ми його не
+  вибира╓мо. Власна ФС для /bazar це ╕нша справа (#1328).
 
-  п°п╣п╤п╟ п╠п╣п╥п©п╣п╨п╦: п╪п╬п╢я┐п╩я▄ п©я─п╟я├я▌я■ п╩п╦я┬п╣ п╥ TStream я√ я│п╟п╪ п╫я√я┤п╬пЁп╬ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■, п╬п╨я─я√п╪
-  п╡п╦я┘я√п╢п╫п╦я┘ я└п╟п╧п╩я√п╡ п╢п╩я▐ п╨п╬п©я√я▌п╡п╟п╫п╫я▐. п÷п╬я┌я√п╨-я├я√п╩я▄ я│я┌п╡п╬я─я▌я■ п╡п╦п╨п╩п╦п╨п╟я┤ (я└п╟п╧п╩-п╬п╠я─п╟п╥ п╟п╠п╬
-  п©п╟п╪'я▐я┌я▄), п╠п╩п╬я┤п╫я√ п©я─п╦я│я┌я─п╬я≈ я│я▌п╢п╦ п╫п╣ п©п╬я┌я─п╟п©п╩я▐я▌я┌я▄.
+  Межа безпеки: модуль працю╓ лише з TStream ╕ сам н╕чого не в╕дкрива╓, окр╕м
+  вих╕дних файл╕в для коп╕ювання. Пот╕к-ц╕ль створю╓ викликач (файл-образ або
+  пам'ять), блочн╕ пристро╖ сюди не потрапляють.
 
-  п╘п╬ п╡п╪я√я■: FAT32 п╥ 512-п╠п╟п╧я┌п╬п╡п╦п╪п╦ я│п╣п╨я┌п╬я─п╟п╪п╦, 2 п╨п╬п©я√я≈ FAT, FSInfo, я─п╣п╥п╣я─п╡п╫п╦п╧ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟п╩я▄п╫п╦п╧
-  я│п╣п╨я┌п╬я─, п╨п╟я┌п╟п╩п╬пЁп╦, п╢п╬п╡пЁя√ я√п╪п╣п╫п╟ (LFN) п╥ п©я│п╣п╡п╢п╬п╫я√п╪п╟п╪п╦ ~N, я└я√п╨я│п╬п╡п╟п╫п╦п╧ я┤п╟я│ 1980-01-01
-  я√ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ я┌п╬п╪я┐ я√п╥ п╡я┘я√п╢п╫п╦я┘ п╢п╟п╫п╦я┘, я┌п╬п╤ п╬п╢п╫п╟п╨п╬п╡я√ п╡я┘п╬п╢п╦ п╢п╟я▌я┌я▄ п╬п╢п╫п╟п╨п╬п╡я√ п╠п╟п╧я┌п╦.
-  п²п╣ п╡п╪я√я■: FAT12/16, п╡п╦п╢п╟п╩п╣п╫п╫я▐, п╥п╪я√п╫я┐ п╫п╟я▐п╡п╫п╬я≈ п╓п║, я┤п╟я│п╬п╡я√ п╪я√я┌п╨п╦ п╥ п╡я┘я√п╢п╫п╦я┘ п╢п╟п╫п╦я┘.
-  п°я√п╫я√п╪я┐п╪ 65525 п╨п╩п╟я│я┌п╣я─я√п╡ (я√п╫п╟п╨я┬п╣ я├п╣ п╥п╟ я│я┌п╟п╫п╢п╟я─я┌п╬п╪ я┐п╤п╣ п╫п╣ FAT32): ESP п╫п╣ п╪п╣п╫я┬п╣ ~33 п°я√п▒.
+  Що вм╕╓: FAT32 з 512-байтовими секторами, 2 коп╕╖ FAT, FSInfo, резервний завантажувальний
+  сектор, каталоги, довг╕ ╕мена (LFN) з псевдон╕мами ~N, ф╕ксований час 1980-01-01
+  ╕ ╕дентиф╕катор тому ╕з вх╕дних даних, тож однаков╕ входи дають однаков╕ байти.
+  Не вм╕╓: FAT12/16, видалення, зм╕ну наявно╖ ФС, часов╕ м╕тки з вх╕дних даних.
+  М╕н╕мум 65525 кластер╕в (╕накше це за стандартом уже не FAT32): ESP не менше ~33 М╕Б.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 unit wsm_fat32;
 
@@ -34,7 +34,7 @@ const
   FatMaxFileBytes = Int64(512) * 1024 * 1024;
 
 type
-  { Path: 'EFI/BOOT/BOOTX64.EFI' (я─п╬п╥п╢я√п╩я▄п╫п╦п╨ /); SourceFile: п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩ п╫п╟ я┘п╬я│я┌я√. }
+  { Path: 'EFI/BOOT/BOOTX64.EFI' (розд╕льник /); SourceFile: звичайний файл на хост╕. }
   TFatSource = record
     Path: string;
     SourceFile: string;
@@ -51,11 +51,11 @@ type
 
 function FatValidPath(const Path: string; out Err: string): Boolean;
 
-{ п╓п╬я─п╪п╟я┌я┐я■ п╬п╠п╩п╟я│я┌я▄ [Base, Base + Sectors*512) я√ п╥п╟п©п╦я│я┐я■ я└п╟п╧п╩п╦. }
+{ Формату╓ область [Base, Base + Sectors*512) ╕ запису╓ файли. }
 function FatFormat(S: TStream; Base: Int64; Sectors: QWord; const VolLabel: string;
   VolumeId: LongWord; const Sources: TFatSources; out Err: string): Boolean;
 
-{ п╖п╦я┌п╟я■ п╫п╟п╥п╟п╢ я√ п©п╣я─п╣п╡я√я─я▐я■ п╡я│я▌ я│я┌я─я┐п╨я┌я┐я─я┐; п©п╬п╡п╣я─я┌п╟я■ п©п╣я─п╣п╩я√п╨ я└п╟п╧п╩я√п╡ я√ я┌п╣п╨ я√п╥ SHA-256. }
+{ Чита╓ назад ╕ перев╕ря╓ всю структуру; поверта╓ перел╕к файл╕в ╕ тек ╕з SHA-256. }
 function FatVerify(S: TStream; Base: Int64; Sectors: QWord; out Listing: TFatListings;
   out VolumeId: LongWord; out Err: string): Boolean;
 
@@ -76,10 +76,10 @@ const
 
 type
   TNode = record
-    Name: string;                { п╢п╬п╡пЁп╣ я√п╪'я▐ }
+    Name: string;                { довге ╕м'я }
     IsDir: Boolean;
     Parent: Integer;
-    Short: string;               { 11 я│п╦п╪п╡п╬п╩я√п╡, 8+3 }
+    Short: string;               { 11 символ╕в, 8+3 }
     NeedsLfn: Boolean;
     FirstCluster: LongWord;
     Size: LongWord;
@@ -129,17 +129,17 @@ begin
   Result := False;
   Err := '';
   if (N = '') or (Length(N) > 255) then
-    Err := 'я√п╪''я▐ п╪п╟я■ п╠я┐я┌п╦ 1..255 я│п╦п╪п╡п╬п╩я√п╡'
+    Err := '╕м''я ма╓ бути 1..255 символ╕в'
   else if (N = '.') or (N = '..') then
-    Err := 'я√п╪''я▐ . я√ .. п╥п╟п╠п╬я─п╬п╫п╣п╫я√'
+    Err := '╕м''я . ╕ .. заборонен╕'
   else if (N[Length(N)] = ' ') or (N[Length(N)] = '.') or (N[1] = ' ') then
-    Err := 'я√п╪''я▐ п╫п╣ п╪п╬п╤п╣ п©п╬я┤п╦п╫п╟я┌п╦я│я▐ п╥ п©я─п╬п╠я√п╩я┐ п╟п╠п╬ п╥п╟п╨я√п╫я┤я┐п╡п╟я┌п╦я│я▐ п©я─п╬п╠я√п╩п╬п╪ я┤п╦ п╨я─п╟п©п╨п╬я▌'
+    Err := '╕м''я не може починатися з проб╕лу або зак╕нчуватися проб╕лом чи крапкою'
   else
   begin
     for I := 1 to Length(N) do
       if (Ord(N[I]) < 32) or (Ord(N[I]) > 126) or (Pos(N[I], '\/:*?"<>|') > 0) then
       begin
-        Err := 'п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ я│п╦п╪п╡п╬п╩ п╡ я√п╪п╣п╫я√: ' + N;
+        Err := 'недопустимий символ в ╕мен╕: ' + N;
         Exit;
       end;
     Result := True;
@@ -157,7 +157,7 @@ begin
   Err := '';
   if (Path = '') or (Path[1] = '/') or (Path[Length(Path)] = '/') then
   begin
-    Err := 'я┬п╩я▐я┘ п╪п╟я■ п╠я┐я┌п╦ п╡я√п╢п╫п╬я│п╫п╦п╪ я√ п╫п╣ п╥п╟п╨я√п╫я┤я┐п╡п╟я┌п╦я│я▐ п╫п╟ /: ' + Path;
+    Err := 'шлях ма╓ бути в╕дносним ╕ не зак╕нчуватися на /: ' + Path;
     Exit;
   end;
   Start := 1;
@@ -172,7 +172,7 @@ begin
       end;
       if Count > High(Parts) then
       begin
-        Err := Path + ': п╥п╟п╫п╟п╢я┌п╬ пЁп╩п╦п╠п╬п╨п╬ (п╠я√п╩я▄я┬п╣ ' + IntToStr(FatMaxDepth) + ')';
+        Err := Path + ': занадто глибоко (б╕льше ' + IntToStr(FatMaxDepth) + ')';
         Exit;
       end;
       Parts[Count] := Piece;
@@ -190,7 +190,7 @@ begin
   Result := SplitPath(Path, Parts, N, Err);
 end;
 
-{ ---- п╨п╬я─п╬я┌п╨я√ я√п╪п╣п╫п╟ ---- }
+{ ---- коротк╕ ╕мена ---- }
 
 function NaturalShort(const Name: string; out Short: string): Boolean;
 var
@@ -296,7 +296,7 @@ begin
     Result := 0;
 end;
 
-{ ---- п©п╬п╠я┐п╢п╬п╡п╟ п╢п╣я─п╣п╡п╟ ---- }
+{ ---- побудова дерева ---- }
 
 function FindChild(const Nodes: TNodes; Parent: Integer; const Name: string): Integer;
 var
@@ -323,7 +323,7 @@ begin
   Nodes[0].Parent := -1;
   if (Length(Sources) < 1) or (Length(Sources) > FatMaxFiles) then
   begin
-    Err := 'п╨я√п╩я▄п╨я√я│я┌я▄ я└п╟п╧п╩я√п╡ п╪п╟я■ п╠я┐я┌п╦ 1..' + IntToStr(FatMaxFiles);
+    Err := 'к╕льк╕сть файл╕в ма╓ бути 1..' + IntToStr(FatMaxFiles);
     Exit;
   end;
   for I := 0 to High(Sources) do
@@ -340,7 +340,7 @@ begin
         begin
           if not Nodes[Hit].IsDir then
           begin
-            Err := Sources[I].Path + ': ' + Parts[J] + ' я┐п╤п╣ я└п╟п╧п╩, п╟ п╫п╣ я┌п╣п╨п╟';
+            Err := Sources[I].Path + ': ' + Parts[J] + ' уже файл, а не тека';
             Exit;
           end;
         end
@@ -358,12 +358,12 @@ begin
       begin
         if Hit >= 0 then
         begin
-          Err := Sources[I].Path + ': я┐п╤п╣ я√я│п╫я┐я■';
+          Err := Sources[I].Path + ': уже ╕сну╓';
           Exit;
         end;
         if not FileExists(Sources[I].SourceFile) then
         begin
-          Err := 'п╫п╣п╪п╟я■ п╡п╦я┘я√п╢п╫п╬пЁп╬ я└п╟п╧п╩п╟: ' + Sources[I].SourceFile;
+          Err := 'нема╓ вих╕дного файла: ' + Sources[I].SourceFile;
           Exit;
         end;
         F := TFileStream.Create(Sources[I].SourceFile, fmOpenRead or fmShareDenyNone);
@@ -374,7 +374,7 @@ begin
         end;
         if Info > FatMaxFileBytes then
         begin
-          Err := Sources[I].SourceFile + ': я└п╟п╧п╩ п╠я√п╩я▄я┬п╦п╧ п╥п╟ ' + IntToStr(FatMaxFileBytes div (1024 * 1024)) + ' п°я√п▒';
+          Err := Sources[I].SourceFile + ': файл б╕льший за ' + IntToStr(FatMaxFileBytes div (1024 * 1024)) + ' М╕Б';
           Exit;
         end;
         SetLength(Nodes, Length(Nodes) + 1);
@@ -388,7 +388,7 @@ begin
     end;
   end;
 
-  { п п╬я─п╬я┌п╨я√ я√п╪п╣п╫п╟: я│п©п╣я─я┬я┐ б╚п©я─п╦я─п╬п╢п╫я√б╩, я┌п╬п╢я√ п©я│п╣п╡п╢п╬п╫я√п╪п╦ ~N, я┐п╫я√п╨п╟п╩я▄п╫я√ п╡ я┌п╣я├я√. }
+  { Коротк╕ ╕мена: спершу "природн╕", тод╕ псевдон╕ми ~N, ун╕кальн╕ в тец╕. }
   for I := 1 to High(Nodes) do
     Nodes[I].NeedsLfn := not NaturalShort(UpperCase(Nodes[I].Name), Nodes[I].Short) or
       (UpperCase(Nodes[I].Name) <> Nodes[I].Name);
@@ -406,7 +406,7 @@ begin
         Inc(K);
         if K > 999999 then
         begin
-          Err := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я√п╢я√п╠я─п╟я┌п╦ п╨п╬я─п╬я┌п╨п╣ я√п╪''я▐ п╢п╩я▐ ' + Nodes[I].Name;
+          Err := 'не вдалося п╕д╕брати коротке ╕м''я для ' + Nodes[I].Name;
           Exit;
         end;
       until Hit = 0;
@@ -525,26 +525,26 @@ begin
   Err := '';
   if (Base < 0) or ((Base mod FatSectorSize) <> 0) or (Sectors < 1) then
   begin
-    Err := 'п╬п╠п╩п╟я│я┌я▄ п╪п╟я■ п©п╬я┤п╦п╫п╟я┌п╦я│я▐ п╫п╟ п╪п╣п╤я√ я│п╣п╨я┌п╬я─п╟';
+    Err := 'область ма╓ починатися на меж╕ сектора';
     Exit;
   end;
   LabelText := UpperCase(VolLabel);
   if Length(LabelText) > 11 then
   begin
-    Err := 'п╪я√я┌п╨п╟ я┌п╬п╪я┐ п╢п╬п╡я┬п╟ п╥п╟ 11 я│п╦п╪п╡п╬п╩я√п╡';
+    Err := 'м╕тка тому довша за 11 символ╕в';
     Exit;
   end;
   for I := 1 to Length(LabelText) do
     if not (IsShortChar(LabelText[I]) or (LabelText[I] = ' ')) then
     begin
-      Err := 'п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ я│п╦п╪п╡п╬п╩ я┐ п╪я√я┌я├я√ я┌п╬п╪я┐';
+      Err := 'недопустимий символ у м╕тц╕ тому';
       Exit;
     end;
   HasLabel := LabelText <> '';
   if not BuildTree(Sources, Nodes, Err) then
     Exit;
 
-  { п⌠п╣п╬п╪п╣я┌я─я√я▐: п╫п╟п╧п╠я√п╩я▄я┬п╦п╧ п╨п╩п╟я│я┌п╣я─, я┴п╬ п╩п╦я┬п╟я■ >= 65525 п╨п╩п╟я│я┌п╣я─я√п╡. }
+  { Геометр╕я: найб╕льший кластер, що лиша╓ >= 65525 кластер╕в. }
   Spc := 0;
   FatSz := 0;
   Clusters := 0;
@@ -567,7 +567,7 @@ begin
   end;
   if Spc = 0 then
   begin
-    Err := 'п╬п╠п╩п╟я│я┌я▄ п╥п╟п╨п╬я─п╬я┌п╨п╟ п╢п╩я▐ FAT32 (п©п╬я┌я─я√п╠п╫п╬ я┴п╬п╫п╟п╧п╪п╣п╫я┬п╣ 65525 п╨п╩п╟я│я┌п╣я─я√п╡, ESP п╡я√п╢ ~33 п°я√п▒)';
+    Err := 'область закоротка для FAT32 (потр╕бно щонайменше 65525 кластер╕в, ESP в╕д ~33 М╕Б)';
     Exit;
   end;
   if Clusters > $0FFFFFF0 then
@@ -575,7 +575,7 @@ begin
   ClusterBytes := LongWord(Spc) * FatSectorSize;
   DataStart := ReservedSectors + FatCount * FatSz;
 
-  { п═п╬п╥п©п╬п╢я√п╩ п╨п╩п╟я│я┌п╣я─я√п╡: п╨п╬я─я√п╫я▄ = 2, п╢п╟п╩я√ п╥п╟ п©п╬я─я▐п╢п╨п╬п╪ п╡я┐п╥п╩я√п╡. }
+  { Розпод╕л кластер╕в: кор╕нь = 2, дал╕ за порядком вузл╕в. }
   NextFree := 2;
   for I := 0 to High(Nodes) do
   begin
@@ -595,15 +595,15 @@ begin
       Nodes[I].FirstCluster := ClusterNumberOf(NextFree, Nodes[I].ClusterCount);
       if NextFree - 2 > Clusters then
       begin
-        Err := 'п╡п╪я√я│я┌ п╫п╣ п╡п╪я√я┴п╟я■я┌я▄я│я▐ п╡ п╬п╠п╩п╟я│я┌я▄ (' + IntToStr(Clusters) + ' п╨п╩п╟я│я┌п╣я─я√п╡ п©п╬ ' +
-          IntToStr(ClusterBytes) + ' п╠п╟п╧я┌)';
+        Err := 'вм╕ст не вм╕ща╓ться в область (' + IntToStr(Clusters) + ' кластер╕в по ' +
+          IntToStr(ClusterBytes) + ' байт)';
         Exit;
       end;
     end;
   end;
   Used := NextFree - 2;
 
-  { FAT-я┌п╟п╠п╩п╦я├я▐ п╡ п©п╟п╪'я▐я┌я√. }
+  { FAT-таблиця в пам'ят╕. }
   SetLength(Fat, Clusters + 2);
   for C := 0 to Clusters + 1 do
     Fat[C] := 0;
@@ -617,7 +617,7 @@ begin
       Fat[Nodes[I].FirstCluster + Nodes[I].ClusterCount - 1] := EndOfChain;
     end;
 
-  { п≈п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟п╩я▄п╫п╦п╧ я│п╣п╨я┌п╬я─. }
+  { Завантажувальний сектор. }
   SetLength(Boot, FatSectorSize);
   FillChar(Boot[0], FatSectorSize, 0);
   Boot[0] := $EB; Boot[1] := $58; Boot[2] := $90;
@@ -675,7 +675,7 @@ begin
       S.WriteBuffer(Dir[0], Length(Dir));
     end;
 
-    { п п╟я┌п╟п╩п╬пЁп╦ п╧ я└п╟п╧п╩п╦. }
+    { Каталоги й файли. }
     SetLength(Chunk, 65536);
     for I := 0 to High(Nodes) do
     begin
@@ -728,7 +728,7 @@ begin
         try
           if Src.Size <> Nodes[I].Size then
           begin
-            Err := NodePath(I) + ': п╡п╦я┘я√п╢п╫п╦п╧ я└п╟п╧п╩ п╥п╪я√п╫п╦п╡я│я▐ п©я√п╢ я┤п╟я│ п╥п╟п©п╦я│я┐';
+            Err := NodePath(I) + ': вих╕дний файл зм╕нився п╕д час запису';
             Exit;
           end;
           SeekCluster(Nodes[I].FirstCluster);
@@ -743,10 +743,10 @@ begin
           end;
           if Total <> Src.Size then
           begin
-            Err := NodePath(I) + ': п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ п╡п╦я┘я√п╢п╫п╦п╧ я└п╟п╧п╩ п©п╬п╡п╫я√я│я┌я▌';
+            Err := NodePath(I) + ': не вдалося прочитати вих╕дний файл повн╕стю';
             Exit;
           end;
-          { п╢п╬п╠п╦п╡п╟я■п╪п╬ п╬я│я┌п╟п╫п╫я√п╧ п╨п╩п╟я│я┌п╣я─ п╫я┐п╩я▐п╪п╦ }
+          { добива╓мо останн╕й кластер нулями }
           Total := Int64(Nodes[I].ClusterCount) * ClusterBytes - Total;
           if Total > 0 then
           begin
@@ -769,14 +769,14 @@ begin
   except
     on E: Exception do
     begin
-      Err := 'п╥п╟п©п╦я│ FAT32: ' + E.Message;
+      Err := 'запис FAT32: ' + E.Message;
       Found := False;
     end;
   end;
   Result := Found;
 end;
 
-{ ---------------- я┤п╦я┌п╟п╫п╫я▐ п╫п╟п╥п╟п╢ ---------------- }
+{ ---------------- читання назад ---------------- }
 
 function FatVerify(S: TStream; Base: Int64; Sectors: QWord; out Listing: TFatListings;
   out VolumeId: LongWord; out Err: string): Boolean;
@@ -806,11 +806,11 @@ var
       Result := True;
     except
       on E: Exception do
-        Err := 'я┤п╦я┌п╟п╫п╫я▐: ' + E.Message;
+        Err := 'читання: ' + E.Message;
     end;
   end;
 
-  { п⌡п╟п╫я├я▌пЁ п╨п╩п╟я│я┌п╣я─я√п╡; п╡я√п╢п╪я√я┤п╟я■ Visited; п©п╬п╡п╣я─я┌п╟я■ п╨я√п╩я▄п╨я√я│я┌я▄. }
+  { Ланцюг кластер╕в; в╕дм╕ча╓ Visited; поверта╓ к╕льк╕сть. }
   function WalkChain(Start: LongWord; out Chain: TLongWords; const What: string): Boolean;
   var
     Cur, V: LongWord;
@@ -823,9 +823,9 @@ var
     while True do
     begin
       if (Cur < 2) or (Cur > Clusters + 1) then
-        Exit(Fail(What + ': п╨п╩п╟я│я┌п╣я─ ' + IntToStr(Cur) + ' п©п╬п╥п╟ я┌п╬п╪п╬п╪'));
+        Exit(Fail(What + ': кластер ' + IntToStr(Cur) + ' поза томом'));
       if Visited[Cur] then
-        Exit(Fail(What + ': п╨п╩п╟я│я┌п╣я─ ' + IntToStr(Cur) + ' я┐п╤п╣ п╥п╟п╧п╫я▐я┌п╦п╧ (я├п╦п╨п╩ п╟п╠п╬ п©п╣я─п╣я┘я─п╣я│п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐)'));
+        Exit(Fail(What + ': кластер ' + IntToStr(Cur) + ' уже зайнятий (цикл або перехресне посилання)'));
       Visited[Cur] := True;
       SetLength(Chain, N + 1);
       Chain[N] := Cur;
@@ -834,9 +834,9 @@ var
       if V >= $0FFFFFF8 then
         Break;
       if V = 0 then
-        Exit(Fail(What + ': п╩п╟п╫я├я▌пЁ п╬п╠я─п╦п╡п╟я■я┌я▄я│я▐ п╫п╟ п╡я√п╩я▄п╫п╬п╪я┐ п╨п╩п╟я│я┌п╣я─я√'));
+        Exit(Fail(What + ': ланцюг обрива╓ться на в╕льному кластер╕'));
       if V = BadCluster then
-        Exit(Fail(What + ': п╩п╟п╫я├я▌пЁ п╡п╣п╢п╣ п╫п╟ п©п╬пЁп╟п╫п╦п╧ п╨п╩п╟я│я┌п╣я─'));
+        Exit(Fail(What + ': ланцюг веде на поганий кластер'));
       Cur := V;
     end;
     Result := True;
@@ -886,8 +886,8 @@ var
   begin
     Result := False;
     if Depth > FatMaxDepth then
-      Exit(Fail('п╡п╨п╩п╟п╢п╣п╫я√я│я┌я▄ я┌п╣п╨ п╠я√п╩я▄я┬п╟ п╥п╟ ' + IntToStr(FatMaxDepth)));
-    if not WalkChain(Cluster, Chain, 'я┌п╣п╨п╟ ' + Prefix) then
+      Exit(Fail('вкладен╕сть тек б╕льша за ' + IntToStr(FatMaxDepth)));
+    if not WalkChain(Cluster, Chain, 'тека ' + Prefix) then
       Exit;
     SetLength(Data, 0);
     for K := 0 to High(Chain) do
@@ -909,7 +909,7 @@ var
       begin
         for X := Pos to Length(Data) - 1 do
           if Data[X] <> 0 then
-            Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п╢п╟п╫я√ п©я√я│п╩я▐ п╨я√п╫я├я▐ п©п╣я─п╣п╩я√п╨я┐'));
+            Exit(Fail('тека ' + Prefix + ': дан╕ п╕сля к╕нця перел╕ку'));
         Break;
       end;
       Attr := Data[Pos + 11];
@@ -932,7 +932,7 @@ var
         end;
         if (not HaveLfn) or (Seq <> LfnNext) or (Seq < 1) or (Seq > 20) or
            (Data[Pos + 13] <> LfnCheck) then
-          Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п©п╬я─я┐я┬п╣п╫п╟ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ п╢п╬п╡пЁп╬пЁп╬ я√п╪п╣п╫я√'));
+          Exit(Fail('тека ' + Prefix + ': порушена посл╕довн╕сть довгого ╕мен╕'));
         for J := 0 to 12 do
         begin
           case J of
@@ -956,7 +956,7 @@ var
       if (Attr and $08) <> 0 then
       begin
         if (Depth <> 0) or (HaveLfn) then
-          Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п╪я√я┌п╨п╟ я┌п╬п╪я┐ п╫п╣ п╡ п╨п╬я─п╣п╫я√'));
+          Exit(Fail('тека ' + Prefix + ': м╕тка тому не в корен╕'));
         Inc(Pos, 32);
         Continue;
       end;
@@ -967,20 +967,20 @@ var
       if (ShortRaw = '.          ') or (ShortRaw = '..         ') then
       begin
         if (Depth = 0) or (not IsDirEntry) or (Entry > 1) then
-          Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п╫п╣п╬я┤я√п╨я┐п╡п╟п╫п╦п╧ п╥п╟п©п╦я│ . п╟п╠п╬ ..'));
+          Exit(Fail('тека ' + Prefix + ': неоч╕куваний запис . або ..'));
         if ShortRaw = '.          ' then
         begin
           SelfCl := Cluster;
           if First <> SelfCl then
-            Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п╥п╟п©п╦я│ . п╫п╣ п╡п╨п╟п╥я┐я■ п╫п╟ я┌п╣п╨я┐'));
+            Exit(Fail('тека ' + Prefix + ': запис . не вказу╓ на теку'));
         end
         else
         begin
           DotDot := Parent;
           if Parent = RootCl then
-            DotDot := 0;   { п╥п╟ я│я┌п╟п╫п╢п╟я─я┌п╬п╪ .. п╨п╬я─п╣п╫п╣п╡п╬я≈ я┌п╣п╨п╦ я├п╣ 0 }
+            DotDot := 0;   { за стандартом .. коренево╖ теки це 0 }
           if First <> DotDot then
-            Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п╥п╟п©п╦я│ .. п╫п╣ п╡п╨п╟п╥я┐я■ п╫п╟ п╠п╟я┌я▄п╨я√п╡я│я▄п╨я┐ я┌п╣п╨я┐'));
+            Exit(Fail('тека ' + Prefix + ': запис .. не вказу╓ на батьк╕вську теку'));
         end;
         Inc(Entry);
         Inc(Pos, 32);
@@ -997,9 +997,9 @@ var
       if HaveLfn then
       begin
         if LfnNext <> 0 then
-          Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п╢п╬п╡пЁп╣ я√п╪''я▐ п╬п╠я√я─п╡п╟п╫п╣'));
+          Exit(Fail('тека ' + Prefix + ': довге ╕м''я об╕рване'));
         if LfnCheck <> LfnChecksum(ShortRaw) then
-          Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п╨п╬п╫я┌я─п╬п╩я▄п╫п╟ я│я┐п╪п╟ п╢п╬п╡пЁп╬пЁп╬ я√п╪п╣п╫я√ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ ' + Full));
+          Exit(Fail('тека ' + Prefix + ': контрольна сума довгого ╕мен╕ не зб╕га╓ться з ' + Full));
         LongName := '';
         for J := 0 to LfnCount * 13 - 1 do
         begin
@@ -1007,18 +1007,18 @@ var
           begin
             for X := J + 1 to LfnCount * 13 - 1 do
               if LfnChars[X] <> $FFFF then
-                Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п╢п╬п╡пЁп╣ я√п╪''я▐ п╫п╣ п╢п╬п╠п╦я┌п╣ $FFFF п©я√я│п╩я▐ п╫я┐п╩я▐'));
+                Exit(Fail('тека ' + Prefix + ': довге ╕м''я не добите $FFFF п╕сля нуля'));
             Break;
           end;
           if (LfnChars[J] < 32) or (LfnChars[J] > 126) then
-            Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п╢п╬п╡пЁп╣ я√п╪''я▐ п╪я√я│я┌п╦я┌я▄ п╫п╣-ASCII'));
+            Exit(Fail('тека ' + Prefix + ': довге ╕м''я м╕стить не-ASCII'));
           LongName := LongName + Chr(LfnChars[J]);
         end;
         Full := LongName;
         HaveLfn := False;
       end;
       if Full = '' then
-        Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п©п╬я─п╬п╤п╫я■ я√п╪''я▐ п╥п╟п©п╦я│я┐'));
+        Exit(Fail('тека ' + Prefix + ': порожн╓ ╕м''я запису'));
       if Prefix <> '' then
         Full := Prefix + '/' + Full;
 
@@ -1030,7 +1030,7 @@ var
       if IsDirEntry then
       begin
         if Size <> 0 then
-          Exit(Fail(Full + ': я┐ я┌п╣п╨п╦ п╫п╣п╫я┐п╩я▄п╬п╡п╦п╧ я─п╬п╥п╪я√я─'));
+          Exit(Fail(Full + ': у теки ненульовий розм╕р'));
         if not Walk(First, Full, Depth + 1, Cluster) then
           Exit;
       end
@@ -1040,7 +1040,7 @@ var
         if Size = 0 then
         begin
           if First <> 0 then
-            Exit(Fail(Full + ': п©п╬я─п╬п╤п╫я√п╧ я└п╟п╧п╩ я√п╥ п╨п╩п╟я│я┌п╣я─п╬п╪'));
+            Exit(Fail(Full + ': порожн╕й файл ╕з кластером'));
           Mem := TMemoryStream.Create;
           try
             Listing[High(Listing)].Sha256 := Sha256Stream(Mem);
@@ -1053,7 +1053,7 @@ var
           if not WalkChain(First, FileChain, Full) then
             Exit;
           if Length(FileChain) <> Expect then
-            Exit(Fail(Full + ': п╢п╬п╡п╤п╦п╫п╟ п╩п╟п╫я├я▌пЁп╟ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ я─п╬п╥п╪я√я─я┐'));
+            Exit(Fail(Full + ': довжина ланцюга не в╕дпов╕да╓ розм╕ру'));
           Mem := TMemoryStream.Create;
           try
             if not ReadChainData(FileChain, Size, Mem) then
@@ -1067,7 +1067,7 @@ var
       Inc(Pos, 32);
     end;
     if HaveLfn then
-      Exit(Fail('я┌п╣п╨п╟ ' + Prefix + ': п╢п╬п╡пЁп╣ я√п╪''я▐ п╠п╣п╥ п╨п╬я─п╬я┌п╨п╬пЁп╬ п╥п╟п©п╦я│я┐'));
+      Exit(Fail('тека ' + Prefix + ': довге ╕м''я без короткого запису'));
     Result := True;
   end;
 
@@ -1078,66 +1078,66 @@ begin
   SetLength(Listing, 0);
   if (Sectors < 64) or (Base < 0) or ((Base mod FatSectorSize) <> 0) then
   begin
-    Err := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╟ п╬п╠п╩п╟я│я┌я▄';
+    Err := 'некоректна область';
     Exit;
   end;
   if not ReadAt(0, 1, Boot) then
     Exit;
   if (Boot[510] <> $55) or (Boot[511] <> $AA) then
-    Exit(Fail('п╫п╣п╪п╟я■ п©я√п╢п©п╦я│я┐ 55AA'));
+    Exit(Fail('нема╓ п╕дпису 55AA'));
   if Get16(Boot, 11) <> FatSectorSize then
-    Exit(Fail('я─п╬п╥п╪я√я─ я│п╣п╨я┌п╬я─п╟ п╫п╣ 512'));
+    Exit(Fail('розм╕р сектора не 512'));
   Spc := Boot[13];
   if (Spc = 0) or ((Spc and (Spc - 1)) <> 0) or (Spc > 128) then
-    Exit(Fail('п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ я┤п╦я│п╩п╬ я│п╣п╨я┌п╬я─я√п╡ я┐ п╨п╩п╟я│я┌п╣я─я√'));
+    Exit(Fail('некоректне число сектор╕в у кластер╕'));
   Reserved := Get16(Boot, 14);
   if (Boot[16] <> FatCount) then
-    Exit(Fail('п╬я┤я√п╨я┐я■я┌я▄я│я▐ 2 п╨п╬п©я√я≈ FAT'));
+    Exit(Fail('оч╕ку╓ться 2 коп╕╖ FAT'));
   if (Get16(Boot, 17) <> 0) or (Get16(Boot, 19) <> 0) or (Get16(Boot, 22) <> 0) then
-    Exit(Fail('п©п╬п╩я▐ FAT12/16 п╫п╣ п╫я┐п╩я▄п╬п╡я√'));
+    Exit(Fail('поля FAT12/16 не нульов╕'));
   if (Boot[21] <> $F8) then
-    Exit(Fail('п╬я┤я√п╨я┐я■я┌я▄я│я▐ media F8'));
+    Exit(Fail('оч╕ку╓ться media F8'));
   if Get32(Boot, 32) <> Sectors then
-    Exit(Fail('п╨я√п╩я▄п╨я√я│я┌я▄ я│п╣п╨я┌п╬я─я√п╡ я┐ BPB п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╬п╠п╩п╟я│я┌я▌'));
+    Exit(Fail('к╕льк╕сть сектор╕в у BPB не зб╕га╓ться з областю'));
   FatSz := Get32(Boot, 36);
   if (FatSz = 0) or (Get16(Boot, 40) <> 0) or (Get16(Boot, 42) <> 0) then
-    Exit(Fail('п╫п╣п╨п╬я─п╣п╨я┌п╫я√ п©п╬п╩я▐ FAT32 (я─п╬п╥п╪я√я─ FAT, п©я─п╟п©п╬я─я├я√, п╡п╣я─я│я√я▐)'));
+    Exit(Fail('некоректн╕ поля FAT32 (розм╕р FAT, прапорц╕, верс╕я)'));
   RootCl := Get32(Boot, 44);
   if (RootCl <> 2) or (Get16(Boot, 48) <> FsInfoSector) or (Get16(Boot, 50) <> BackupBootSector) then
-    Exit(Fail('п╫п╣п╨п╬я─п╣п╨я┌п╫я√ п╨п╬я─я√п╫я▄, FSInfo п╟п╠п╬ я─п╣п╥п╣я─п╡п╫п╦п╧ я│п╣п╨я┌п╬я─'));
+    Exit(Fail('некоректн╕ кор╕нь, FSInfo або резервний сектор'));
   if (Boot[66] <> $29) and (Boot[66] <> $28) then
-    Exit(Fail('п╫п╣п╪п╟я■ я─п╬п╥я┬п╦я─п╣п╫п╬пЁп╬ п©я√п╢п©п╦я│я┐ BPB'));
+    Exit(Fail('нема╓ розширеного п╕дпису BPB'));
   VolumeId := Get32(Boot, 67);
   TypeText := '';
   for I := 82 to 89 do
     TypeText := TypeText + Chr(Boot[I]);
   if TypeText <> 'FAT32   ' then
-    Exit(Fail('п©п╬п╩п╣ я┌п╦п©я┐ п╓п║ п╫п╣ FAT32'));
+    Exit(Fail('поле типу ФС не FAT32'));
   if Reserved < 8 then
-    Exit(Fail('п╥п╟п╪п╟п╩п╬ п╥п╟я─п╣п╥п╣я─п╡п╬п╡п╟п╫п╦я┘ я│п╣п╨я┌п╬я─я√п╡'));
+    Exit(Fail('замало зарезервованих сектор╕в'));
   if QWord(Reserved) + QWord(FatCount) * FatSz >= Sectors then
-    Exit(Fail('FAT п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ п╬п╠п╩п╟я│я┌я▄'));
+    Exit(Fail('FAT виходить за область'));
   DataStart := Reserved + FatCount * FatSz;
   Clusters := LongWord((Sectors - DataStart) div Spc);
   if Clusters < FatMinClusters then
-    Exit(Fail('п╨п╩п╟я│я┌п╣я─я√п╡ п╪п╣п╫я┬п╣ 65525: я├п╣ п╫п╣ FAT32'));
+    Exit(Fail('кластер╕в менше 65525: це не FAT32'));
   if Clusters > $0FFFFFF0 then
-    Exit(Fail('п╥п╟п╠п╟пЁп╟я┌п╬ п╨п╩п╟я│я┌п╣я─я√п╡'));
+    Exit(Fail('забагато кластер╕в'));
   if QWord(FatSz) * 128 < QWord(Clusters) + 2 then
-    Exit(Fail('FAT п╥п╟п╪п╟п╩п╟ п╢п╩я▐ п╥п╟я▐п╡п╩п╣п╫п╬я≈ п╨я√п╩я▄п╨п╬я│я┌я√ п╨п╩п╟я│я┌п╣я─я√п╡'));
+    Exit(Fail('FAT замала для заявлено╖ к╕лькост╕ кластер╕в'));
   ClusterBytes := Spc * FatSectorSize;
 
   if not ReadAt(BackupBootSector, 1, Backup) then
     Exit;
   for I := 0 to FatSectorSize - 1 do
     if Backup[I] <> Boot[I] then
-      Exit(Fail('я─п╣п╥п╣я─п╡п╫п╦п╧ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟п╩я▄п╫п╦п╧ я│п╣п╨я┌п╬я─ п╡я√п╢я─я√п╥п╫я▐я■я┌я▄я│я▐'));
+      Exit(Fail('резервний завантажувальний сектор в╕др╕зня╓ться'));
 
   if not ReadAt(FsInfoSector, 1, Info) then
     Exit;
   if (Get32(Info, 0) <> $41615252) or (Get32(Info, 484) <> $61417272) or
      (Get32(Info, 508) <> $AA550000) then
-    Exit(Fail('FSInfo: п╫п╣п©я─п╟п╡п╦п╩я▄п╫я√ п©я√п╢п©п╦я│п╦'));
+    Exit(Fail('FSInfo: неправильн╕ п╕дписи'));
 
   if not ReadAt(Reserved, FatSz, FatBytes) then
     Exit;
@@ -1145,12 +1145,12 @@ begin
     Exit;
   for I := 0 to High(FatBytes) do
     if FatBytes[I] <> FatBytes2[I] then
-      Exit(Fail('п╢п╡я√ п╨п╬п©я√я≈ FAT п╡я√п╢я─я√п╥п╫я▐я▌я┌я▄я│я▐'));
+      Exit(Fail('дв╕ коп╕╖ FAT в╕др╕зняються'));
   SetLength(Fat, Clusters + 2);
   for C := 0 to Clusters + 1 do
     Fat[C] := Get32(FatBytes, C * 4);
   if ((Fat[0] and $0FFFFFFF) <> $0FFFFFF8) or ((Fat[1] and $0FFFFFFF) < $0FFFFFF8) then
-    Exit(Fail('FAT[0]/FAT[1] п╫п╣п©я─п╟п╡п╦п╩я▄п╫я√'));
+    Exit(Fail('FAT[0]/FAT[1] неправильн╕'));
 
   SetLength(Visited, Clusters + 2);
   for C := 0 to Clusters + 1 do
@@ -1158,17 +1158,17 @@ begin
   if not Walk(RootCl, '', 0, 0) then
     Exit;
 
-  { п п╬п╤п╣п╫ п╥п╟п╧п╫я▐я┌п╦п╧ п╥п╟п©п╦я│ FAT п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п╢п╬я│я▐п╤п╫п╦п╪, п╟ п╩я√я┤п╦п╩я▄п╫п╦п╨ FSInfo п©я─п╟п╡п╢п╦п╡п╦п╪. }
+  { Кожен зайнятий запис FAT мусить бути досяжним, а л╕чильник FSInfo правдивим. }
   C := 0;
   for I := 2 to Clusters + 1 do
   begin
     if ((Fat[I] and $0FFFFFFF) <> 0) and (not Visited[I]) then
-      Exit(Fail('п╨п╩п╟я│я┌п╣я─ ' + IntToStr(I) + ' п©п╬п╥п╫п╟я┤п╣п╫п╬ п╥п╟п╧п╫я▐я┌п╦п╪, п╟п╩п╣ п╢п╬ п╫я▄п╬пЁп╬ п╫я√я┘я┌п╬ п╫п╣ п╡п╣п╢п╣'));
+      Exit(Fail('кластер ' + IntToStr(I) + ' позначено зайнятим, але до нього н╕хто не веде'));
     if (Fat[I] and $0FFFFFFF) = 0 then
       Inc(C);
   end;
   if (Get32(Info, 488) <> $FFFFFFFF) and (Get32(Info, 488) <> C) then
-    Exit(Fail('FSInfo: п╩я√я┤п╦п╩я▄п╫п╦п╨ п╡я√п╩я▄п╫п╦я┘ п╨п╩п╟я│я┌п╣я─я√п╡ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ FAT'));
+    Exit(Fail('FSInfo: л╕чильник в╕льних кластер╕в не в╕дпов╕да╓ FAT'));
   Err := '';
   Result := True;
 end;

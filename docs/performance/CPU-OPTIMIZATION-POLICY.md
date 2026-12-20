@@ -4,7 +4,7 @@
 
 - Статус: **початкова архітектурна політика; реалізація поетапна**
 - Критичний шлях до Hardware Preview RC1: **ні**
-- Батьківське завдання: [#147 — принципи Clear Linux у WSM](https://github.com/juv4uk/wsm-desktop/issues/147)
+- Батьківське завдання: [#147 - принципи Clear Linux у WSM](https://github.com/juv4uk/wsm-desktop/issues/147)
 - CPU evidence/runtime dispatch: [#148](https://github.com/juv4uk/wsm-desktop/issues/148)
 - Профілі Guix: [#149](https://github.com/juv4uk/wsm-desktop/issues/149)
 - Stateless-конфігурація: [#150](https://github.com/juv4uk/wsm-desktop/issues/150)
@@ -17,17 +17,17 @@ WSM запозичує з Intel Clear Linux OS принцип holistic performan
 Clear Linux описував per-package compiler flags, вибір GCC або Clang за результатами вимірювань, кілька варіантів бібліотек під CPU ISA та runtime dispatch. Це цінні інженерні практики, але не готова база для WSM: Clear Linux був оптимізований передусім для платформ Intel і більше не є підтримуваним дистрибутивом. WSM використовує його документацію як історичне джерело дизайну, а реалізацію будує на активному upstream та GNU Guix.
 
 Джерела:
-- [Clear Linux — Performance](https://clearlinux.github.io/clear-linux-documentation/guides/clear/performance.html)
-- [Clear Linux — About](https://clearlinux.github.io/about.html)
-- [GCC — Function Multiversioning](https://gcc.gnu.org/onlinedocs/gcc/Function-Multiversioning.html)
-- [GNU Guix — Using the Configuration System](https://guix.gnu.org/manual/en/html_node/Using-the-Configuration-System.html)
+- [Clear Linux - Performance](https://clearlinux.github.io/clear-linux-documentation/guides/clear/performance.html)
+- [Clear Linux - About](https://clearlinux.github.io/about.html)
+- [GCC - Function Multiversioning](https://gcc.gnu.org/onlinedocs/gcc/Function-Multiversioning.html)
+- [GNU Guix - Using the Configuration System](https://guix.gnu.org/manual/en/html_node/Using-the-Configuration-System.html)
 
 ## 2. Архітектурні інваріанти
 
 1. **Portable baseline завжди існує.** Базова система та кожна критична бібліотека повинні працювати на мінімальній апаратній платформі, явно визначеній WSM.
 2. **Не використовувати глобальний `-march=native`.** Він прив'язує артефакт до CPU машини-збирача і може зробити систему незавантажуваною на іншому ПК.
 3. **Не робити Intel vendor check замість capability check.** Рішення ґрунтується на доступному наборі ISA features, а не на рядку vendor/model.
-4. **Спеціалізована реалізація — лише оптимізація.** Вона не змінює семантику програми; portable implementation залишається fallback.
+4. **Спеціалізована реалізація - лише оптимізація.** Вона не змінює семантику програми; portable implementation залишається fallback.
 5. **Runtime-visible capabilities не є гарантією функціональної сумісності пристрою.** CPU ISA facts не замінюють driver/firmware evidence і не означають, що GPU чи інший пристрій працює.
 6. **Жодних автоматичних hardware mutations.** Preflight не змінює governor, частоти, power limits, MSR, firmware чи системні налаштування.
 7. **Вимірювання важливіші за припущення.** Compiler, flags, бібліотеку або boot sequence змінюємо лише тоді, коли повторюваний тест показує виграш без регресії сумісності.
@@ -69,12 +69,12 @@ GCC підтримує function multiversioning: декілька реаліза
 
 ## 5. Compiler та package policy
 
-- GCC — початковий стандартний toolchain, якщо конкретний package не має доведеного виграшу від іншого компілятора.
+- GCC - початковий стандартний toolchain, якщо конкретний package не має доведеного виграшу від іншого компілятора.
 - Clang/LLVM дозволяється на рівні окремого package, коли upstream підтримка, коректність та повторювані benchmarks виправдовують його.
 - Compiler flags фіксуються per-package у Guix package definition/variant, а не глобально для всієї системи.
 - Не переносити патчі Clear Linux автоматично. Спочатку шукати upstream-реалізацію; локальний patch потребує окремого owner, тестів і плану видалення після upstream merge.
 - Не змінювати optimisation level, LTO, PGO або linker flags лише заради красивої конфігурації. Для кожного рішення записати вимірюваний результат і вплив на розмір/час збірки.
-- Розмір closure, час збірки та час виконання — різні виміри; не оптимізувати один, замовчуючи інші.
+- Розмір closure, час збірки та час виконання - різні виміри; не оптимізувати один, замовчуючи інші.
 
 ## 6. Профілі системи замість паралельного package manager
 
@@ -114,7 +114,7 @@ Benchmarks не входять до звичайного hardware preflight.
 
 Performance governor не є універсальним desktop default. WSM не копіює глобальне правило Clear Linux про максимальну частоту CPU на кожній машині.
 
-Можливі користувацькі режими — Balanced, Performance та Power Saving — потребують окремого дослідження. Перемикання має бути явним, оборотним, видимим у UI та коректним для підтримуваних драйверів/CPU. Невідомий або недоступний power control не повинен блокувати завантаження. До завершення #151 жоден такий режим не заявляється як реалізований.
+Можливі користувацькі режими - Balanced, Performance та Power Saving - потребують окремого дослідження. Перемикання має бути явним, оборотним, видимим у UI та коректним для підтримуваних драйверів/CPU. Невідомий або недоступний power control не повинен блокувати завантаження. До завершення #151 жоден такий режим не заявляється як реалізований.
 
 ## 10. Етапи впровадження
 

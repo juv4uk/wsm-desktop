@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-Стан на 2026-12-15, зі слів власника й журналу розробки. Це робочий документ: перед кроком звіряйте його з `git log` і відкритими PR, а не довіряйте на слово. Віхи першого preview лишаються в [ROADMAP.md](ROADMAP.md), тут напрями розвитку самої системи «Вишня».
+Стан на 2026-12-15, зі слів власника й журналу розробки. Це робочий документ: перед кроком звіряйте його з `git log` і відкритими PR, а не довіряйте на слово. Віхи першого preview лишаються в [ROADMAP.md](ROADMAP.md), тут напрями розвитку самої системи "Вишня".
 
 ## Навіщо смуги
 
@@ -14,8 +14,8 @@
 
 | Напрям | Активний шлях | Межа доказів |
 | :--- | :--- | :--- |
-| UI та оболонка | `ui/src/vy_*`, `ui/tests/` | QEMU-вигляд і фізичне обладнання — окремі докази; не підмінювати їх host self-test. |
-| Інсталятор | `ui/src/vy_install*.pas`, `tools/pascal/wsm_install*.pas` | Єдине user-facing керування — GUI «Вишні»; нині preview-only, production lifecycle та APPLY відсутні. |
+| UI та оболонка | `ui/src/vy_*`, `ui/tests/` | QEMU-вигляд і фізичне обладнання - окремі докази; не підмінювати їх host self-test. |
+| Інсталятор | `ui/src/vy_install*.pas`, `tools/pascal/wsm_install*.pas` | Єдине user-facing керування - GUI "Вишні"; нині preview-only, production lifecycle та APPLY відсутні. |
 | Ядро й образ | `kernel/`, `kernel/build-uefi-image.sh` | UEFI/FPC path має QEMU-докази; фізичний H170 boot залишається `NOT_TESTED`. |
 | Пакети | `tools/pascal/bazar*.pas`, `/bazar`, `wsm/packages/` | Bazar/NAR self-tests не доводять повний system install, persistent generations або physical storage. |
 | CI та збірка | `.github/workflows/fpc-*.yml`, `bazar.yml` | Активна лінія FPC + Bazar; Guix channel/substitutes не є required build path. |
@@ -30,8 +30,8 @@
 2. **Контракт між смугами це модуль і його інтерфейс**, а не домовленість у чаті. Змінюєте інтерфейс, змінюєте тести цього інтерфейсу в тому самому PR.
 3. **Гарячі точки конфліктів** (проявилися на практиці): `docs/DECISIONS.md` (рядки ADR), `ui/src/vy_wm.pas` (діалоги, нумерація елементів `Ctl`), `ui/src/vyshnia_m0.lpr` (selftest), генерований `ui/src/vy_icons_data.inc`. Рядок реєстру ADR додають наприкінці у своєму PR; конфлікт розв'язують злиттям `main` у гілку, не перезаписом історії. Генеровані файли не правлять руками: правлять генератор.
 4. **Стек PR** зливають знизу вгору. Незалежні зливають у будь-якому порядку, щойно перевірки зелені.
-5. **Готово** означає: selftest, unit-тести й перевірки документів проходять (`ui/check-fast.ps1 -Linux`), а для зміни, яку видно на екрані, ще й перевірка в образі QEMU. CI і QEMU — незалежні ворота: жодне не замінює інше. У описі PR чесно сказано, що не перевірено.
-6. **Інструменти без терміналу в продукті** (ADR 0015) і без Python там, де можна FPC. Python допускається лише для repository maintenance і CI policy scripts; Python product/runtime не підтримується. Нове системне виконання — FPC/Bazar.
+5. **Готово** означає: selftest, unit-тести й перевірки документів проходять (`ui/check-fast.ps1 -Linux`), а для зміни, яку видно на екрані, ще й перевірка в образі QEMU. CI і QEMU - незалежні ворота: жодне не замінює інше. У описі PR чесно сказано, що не перевірено.
+6. **Інструменти без терміналу в продукті** (ADR 0015) і без Python там, де можна FPC. Python допускається лише для repository maintenance і CI policy scripts; Python product/runtime не підтримується. Нове системне виконання - FPC/Bazar.
 7. **Безпека:** нічого не пишемо на фізичні диски під час розробки, секретів у репозиторії нема, QEMU лише з `snapshot=on` ([AGENTS.md](../AGENTS.md)).
 
 ## Смуги
@@ -39,14 +39,14 @@
 | Смуга | Файли | Стан | Найближчі кроки | Від кого чекає |
 |---|---|---|---|---|
 | **A. Ядро UI** | `ui/src/vy_frame`, `vy_region`, `vy_wm`, `vy_core`, `vy_events`, `vy_input`, `vy_run` | кадр 1 біт, вікна, стіл, меню-зоря (ADR 0030) у `main` | відступ із підменю зорі; зорі біля краю екрана; перевірка довгого натискання на справжньому сенсорі | B: сітка й вигляд; C: нові вікна |
-| **B. Візуальна мова** | `vy_icons*`, `tools/pascal/wsm_gen_icons.pas`, шрифт «Вишнева», фон столу (`vy_galaxy`, `vy_ornament`) | значки 32x32; перемикач «Плоскі / З дизерингом» злито в #1144; settings round-trip у #1162 — PASS; змішаний набір з [#1213](https://github.com/juv4uk/wsm-desktop/pull/1213) і [#1215](https://github.com/juv4uk/wsm-desktop/pull/1215) злито: дизеринг лише на «Налаштуваннях», «Зерні» та «Вишнях», решта чотири значки піксельно тотожні пласкому режиму; QEMU-візуальне приймання й persistence — **NOT_VERIFIED** | QEMU-знімки обох стилів і перевірка persistence на disposable QCOW2 за [#1169](https://github.com/juv4uk/wsm-desktop/issues/1169); коригувати змішану класифікацію [#1179](https://github.com/juv4uk/wsm-desktop/issues/1179) лише за результатом QEMU-перегляду; словник знаків для дій; усереднення орнаменту при віддаленні | A: кадр; власник: затвердження вигляду |
-| **C. Оболонка й програми** | `vy_wm` (діалоги), `vy_cmd`, Командер, «Налаштування», диспетчер, щиток, «Про систему» | ADR 0031 `proposed`; вікно «Про систему» реалізоване в #1217: вишня відкриває локальну інформацію (версія, полотно, масштаб, режим/розкладка клавіатури, uptime); анімація лише у видимому передньому вікні; CI PASS, QEMU — **NOT_VERIFIED** | отримати QEMU-знімок; перевірити вигляд і відновлення після згортання/перекриття; надалі під’єднати те саме `WmAboutInfo` до Командера та інших поверхонь | A: таймер кадрів; E: дані системи |
-| **D. Інсталятор** | `ui/src/vy_install*.pas`, `tools/pascal/wsm_install*.pas`, `bazar` | FPC window integration і read-only plan/preview є; повний install lifecycle не реалізований, APPLY вимкнений | послідовно закрити #1651–#1655: offline Bazar source, FPC plan, image writer, GUI flow, QEMU reboot/install witness; лише disposable files/QEMU | E: kernel/image; G: Bazar; K: hardware facts |
+| **B. Візуальна мова** | `vy_icons*`, `tools/pascal/wsm_gen_icons.pas`, шрифт "Вишнева", фон столу (`vy_galaxy`, `vy_ornament`) | значки 32x32; перемикач "Плоскі / З дизерингом" злито в #1144; settings round-trip у #1162 - PASS; змішаний набір з [#1213](https://github.com/juv4uk/wsm-desktop/pull/1213) і [#1215](https://github.com/juv4uk/wsm-desktop/pull/1215) злито: дизеринг лише на "Налаштуваннях", "Зерні" та "Вишнях", решта чотири значки піксельно тотожні пласкому режиму; QEMU-візуальне приймання й persistence - **NOT_VERIFIED** | QEMU-знімки обох стилів і перевірка persistence на disposable QCOW2 за [#1169](https://github.com/juv4uk/wsm-desktop/issues/1169); коригувати змішану класифікацію [#1179](https://github.com/juv4uk/wsm-desktop/issues/1179) лише за результатом QEMU-перегляду; словник знаків для дій; усереднення орнаменту при віддаленні | A: кадр; власник: затвердження вигляду |
+| **C. Оболонка й програми** | `vy_wm` (діалоги), `vy_cmd`, Командер, "Налаштування", диспетчер, щиток, "Про систему" | ADR 0031 `proposed`; вікно "Про систему" реалізоване в #1217: вишня відкриває локальну інформацію (версія, полотно, масштаб, режим/розкладка клавіатури, uptime); анімація лише у видимому передньому вікні; CI PASS, QEMU - **NOT_VERIFIED** | отримати QEMU-знімок; перевірити вигляд і відновлення після згортання/перекриття; надалі під'єднати те саме `WmAboutInfo` до Командера та інших поверхонь | A: таймер кадрів; E: дані системи |
+| **D. Інсталятор** | `ui/src/vy_install*.pas`, `tools/pascal/wsm_install*.pas`, `bazar` | FPC window integration і read-only plan/preview є; повний install lifecycle не реалізований, APPLY вимкнений | послідовно закрити #1651-#1655: offline Bazar source, FPC plan, image writer, GUI flow, QEMU reboot/install witness; лише disposable files/QEMU | E: kernel/image; G: Bazar; K: hardware facts |
 | **E. Ядро й UEFI-образ** | `kernel/`, `kernel/build-uefi-image.sh`, `ui/src/vy_*` | FPC kernel завантажується через UEFI в QEMU; QEMU не є фізичним H170 acceptance | K2 пам'ять/сторінки; K4 WASM/WASI; K5 filesystem + `/bazar`; K6 драйвери; окремо QEMU boot regression | A/C: UI; D: installer image plan; H: WASM |
-| **F. CI та відтворювана збірка** | `.github/workflows/fpc-build.yml`, `fpc-package.yml`, `bazar.yml`, `fpc-wasi-build.yml`, native/desktop guards | Required path — FPC 3.3.1 + Bazar; Python budget/runner guards залишаються policy gates. Guix publish/substitutes не є активним кеш-backend | тримати native/desktop/FPC/Bazar/WASI checks exact-head green; не додавати Guix jobs як залежність активної системи | E: kernel/image; G: packages |
+| **F. CI та відтворювана збірка** | `.github/workflows/fpc-build.yml`, `fpc-package.yml`, `bazar.yml`, `fpc-wasi-build.yml`, native/desktop guards | Required path - FPC 3.3.1 + Bazar; Python budget/runner guards залишаються policy gates. Guix publish/substitutes не є активним кеш-backend | тримати native/desktop/FPC/Bazar/WASI checks exact-head green; не додавати Guix jobs як залежність активної системи | E: kernel/image; G: packages |
 | **G. Пакети й Bazar** | `tools/pascal/bazar*.pas`, `wsm/packages/`, `/bazar`, ADR 0029/0036 | Нативний FPC Bazar читає NAR/narinfo, перевіряє SHA-256/підписи й залежності; повне persistent store/generation та installation acceptance ще окремі віхи | завершити manifest/generation, trust verification, offline media/cache path і QEMU install/reboot acceptance; не повертати Guix як package manager | D: installer; E: kernel storage |
 | **H. SENS і WASM/WASI** | [ADR 0016](decisions/0016-programs-as-wasm-modules.md), `docs/WASI*.md`, `ui/src/vy_wasm.pas`, `tools/pascal/wasi-capabilities.json` | FPC `wasip1` modules збираються в CI; policy/import checks та byte-exact witness покривають конкретні модулі/fixtures. Це не доводить повний in-kernel user-app lifecycle; ADR 0016 лишається `proposed` | узгодити Toolbox admission/import policy; розширювати witness по одному модулю; окремо довести kernel runtime execution; тримати SENS семантику в SENS repo | E: kernel; зовнішні `sens`/`cml` |
-| **I. Документація й ліцензія** | `docs/`, `docs/DECISIONS.md`, заголовки SPDX | чинний ідентифікатор — `LicenseRef-VOLNOSTI`: міграцію всіх файлів із `LicenseRef-Volnist` виконано за прямою вказівкою власника (2026-12-15); #1143 цим замінено | нові файли ставити з `LicenseRef-VOLNOSTI`; сторонні файли зберігають свої ліцензії | усі: заголовки нових файлів |
+| **I. Документація й ліцензія** | `docs/`, `docs/DECISIONS.md`, заголовки SPDX | чинний ідентифікатор - `LicenseRef-VOLNOSTI`: міграцію всіх файлів зі старого ідентифікатора виконано за прямою вказівкою власника (2026-12-15); #1143 цим замінено | нові файли ставити з `LicenseRef-VOLNOSTI`; сторонні файли зберігають свої ліцензії | усі: заголовки нових файлів |
 | **J. Якість і швидкість** | `ui/tests/`, `vyshnia_m0.lpr` (selftest), `docs/PERFORMANCE.md` | швидка перевірка 20-35 с на Windows і Linux | мутаційна перевірка нових тестів; бюджет кадру для анімацій | A, C |
 | **K. Обладнання** | `docs/hardware/`, `docs/drivers/`, звіти | Gigabyte GA-H170-Gaming 3 як перша машина власника | підтверджені звіти обладнання; лише читання | D |
 
@@ -56,7 +56,7 @@
 2. Гілка від свіжого `main`, одна тема.
 3. Спершу тест (selftest або unit), потім код; генероване не правити руками.
 4. Перевірити: `ui/check-fast.ps1 -Linux` і перевірки документів; для видимого ще образ у QEMU.
-5. PR з чесним списком «не перевірено». Оновити рядок смуги в цьому документі, якщо змінився стан.
+5. PR з чесним списком "не перевірено". Оновити рядок смуги в цьому документі, якщо змінився стан.
 6. Зелений PR зливається; стек зливається знизу вгору.
 
 ## Відкладене рішенням власника

@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п═п╬п╥п╠я√я─ я┬я─п╦я└я┌я┐ ui/fonts/vyshneva.txt я√ п©п╬я─п╬п╢п╤п╣п╫п╫я▐ ui/src/vy_fontdata.pas (я┤п╦я│я┌п╦п╧ FPC,
-  п╥п╟п╪я√п╫я▌я■ tools/gen_font.py). п═п╬п╥п╠я√я─ п©п╟п╢п╟я■ п╫п╟ п╠я┐п╢я▄-я▐п╨я√п╧ п©п╬п╪п╦п╩я├я√ я└п╬я─п╪п╟я┌я┐: п╫п╣я─я√п╡п╫я√ я─я▐п╢п╨п╦,
-  п╥п╟п╧п╡я√ я│п╦п╪п╡п╬п╩п╦, п╢я┐п╠п╩я▄ п╨п╬п╢я┐, п╡я√п╢я│я┐я┌п╫я√п╧ п©я│п╣п╡п╢п╬п╫я√п╪, п╡п╦я┘я√п╢ п╥п╟ 9 я─я▐п╢п╨я√п╡ п╨п╬п╪я√я─п╨п╦ я┤п╦ я┬п╦я─п╦п╫я┐ 8.
+  Розб╕р шрифту ui/fonts/vyshneva.txt ╕ породження ui/src/vy_fontdata.pas (чистий FPC,
+  зам╕ню╓ tools/gen_font.py). Розб╕р пада╓ на будь-як╕й помилц╕ формату: нер╕вн╕ рядки,
+  зайв╕ символи, дубль коду, в╕дсутн╕й псевдон╕м, вих╕д за 9 рядк╕в ком╕рки чи ширину 8.
 }
 unit vy_fontgen;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 
@@ -21,9 +21,9 @@ type
   TGlyph = vy_fontparse.TGlyph;
   TGlyphs = vy_fontparse.TGlyphs;
 
-{ п═п╬п╥п╠п╦я─п╟я■ я┌п╣п╨я│я┌ я┬я─п╦я└я┌я┐ (vy_fontparse); п©п╬п╪п╦п╩п╨я┐ п╡я√п╢п╢п╟я■ п╡ Error. }
+{ Розбира╓ текст шрифту (vy_fontparse); помилку в╕дда╓ в Error. }
 function FontParse(const Text: string; out Error: string): TGlyphs;
-{ п╒п╣п╨я│я┌ vy_fontdata.pas п╢п╩я▐ я├п╦я┘ п╩я√я┌п╣я─. }
+{ Текст vy_fontdata.pas для цих л╕тер. }
 function FontRender(const G: TGlyphs): string;
 function FontFind(const G: TGlyphs; Code: LongInt): LongInt;
 
@@ -32,9 +32,9 @@ implementation
 function FontParse(const Text: string; out Error: string): TGlyphs;
 begin
   Result := vy_fontparse.FontParse(Text, Error);
-  { п▓п╠я┐п╢п╬п╡п╟п╫п╦п╧ я┬я─п╦я└я┌ п╬я│я┌п╟п╫п╫я√п╧: п╥п╟п╪я√п╫я┐ п╢п╩я▐ п╫п╣п╡я√п╢п╬п╪п╦я┘ я│п╦п╪п╡п╬п╩я√п╡ п╪я┐я│п╦я┌я▄ п╪п╟я┌п╦ п╡я√п╫. }
+  { Вбудований шрифт останн╕й: зам╕ну для нев╕домих символ╕в мусить мати в╕н. }
   if vy_fontparse.FontFind(Result, $FFFD) < 0 then
-    Error := 'п©п╬я┌я─я√п╠п╫п╟ п╩я√я┌п╣я─п╟-п╥п╟п╪я√п╫п╟ U+FFFD';
+    Error := 'потр╕бна л╕тера-зам╕на U+FFFD';
 end;
 
 function FontFind(const G: TGlyphs; Code: LongInt): LongInt;
@@ -49,13 +49,13 @@ var
 begin
   N := Length(G);
   S := '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
-    '{ п≈п⌠п∙п²п∙п═п·п▓п░п²п· п╥ ui/fonts/vyshneva.txt п╨п╬п╪п╟п╫п╢п╬я▌ ui/tools/gen_font. п²п╣ п©я─п╟п╡п╦я┌п╦ п╡я─я┐я┤п╫я┐. }'#10 +
+    '{ ЗГЕНЕРОВАНО з ui/fonts/vyshneva.txt командою ui/tools/gen_font. Не правити вручну. }'#10 +
     'unit vy_fontdata;'#10#10 +
-    '{$mode objfpc}{$H+}'#10#10 +
+    '{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}'#10#10 +
     'interface'#10#10 +
     'const'#10 +
-    '  FontCellH = ' + IntToStr(FontCell) + ';   { я─я▐п╢п╨я√п╡ я┐ п╨п╬п╪я√я─я├я√; п╡п╣п╩п╦п╨я√ п╩я√я┌п╣я─п╦ п╥п╟п╧п╪п╟я▌я┌я▄ 0..6 }'#10 +
-    '  FontBaseRow = 6;   { я─я▐п╢п╬п╨ п╠п╟п╥п╬п╡п╬я≈ п╩я√п╫я√я≈ }'#10 +
+    '  FontCellH = ' + IntToStr(FontCell) + ';   { рядк╕в у ком╕рц╕; велик╕ л╕тери займають 0..6 }'#10 +
+    '  FontBaseRow = 6;   { рядок базово╖ л╕н╕╖ }'#10 +
     '  GlyphCount = ' + IntToStr(N) + ';'#10#10 +
     '  GlyphCode: array[0..' + IntToStr(N - 1) + '] of LongInt = ('#10 + '    ';
   for K := 0 to N - 1 do
@@ -71,7 +71,7 @@ begin
     if K < N - 1 then
       if (K + 1) mod 16 = 0 then S := S + ','#10 + '    ' else S := S + ', ';
   end;
-  S := S + #10'  );'#10#10 + '  { 9 п╠п╟п╧я┌я√п╡ п╫п╟ п╩я√я┌п╣я─я┐, я│я┌п╟я─я┬п╦п╧ п╠я√я┌ я├п╣ п╩я√п╡п╦п╧ п©я√п╨я│п╣п╩я▄ }'#10 +
+  S := S + #10'  );'#10#10 + '  { 9 байт╕в на л╕теру, старший б╕т це л╕вий п╕ксель }'#10 +
     '  GlyphBits: array[0..' + IntToStr(N * FontCell - 1) + '] of Byte = ('#10 + '    ';
   for K := 0 to N - 1 do
   begin

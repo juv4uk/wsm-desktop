@@ -1,23 +1,23 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  vy_card: п╨п╟я─я┌п╨п╟ п©п╟п╨п╣я┌п╟, я┌п╬п╠я┌п╬ я┌п╣, я┴п╬ п©п╟п╨п╣я┌ п╪п╬п╤п╣ п╥п╟я▐п╡п╦я┌п╦ я│п╦я│я┌п╣п╪я√ п©я─п╬ я│п╣п╠п╣.
+  vy_card: картка пакета, тобто те, що пакет може заявити систем╕ про себе.
 
-  п╕п╣ п©я─п╟п╡п╦п╩п╟ я│п╦я│я┌п╣п╪п╦, п╟ п╫п╣ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟: п╫п╟п╥п╡п╟, п╥п╫п╟я┤п╬п╨ 32x32, п╡я√п╨п╫п╟, п╪п╣п╫я▌, я┌п╦п©п╦ я└п╟п╧п╩я√п╡ я√ п©я─п╟п╡п╟.
-  п°п╬п╢я┐п╩я▄ я┤п╦я│я┌п╦п╧: п╫я√я┤п╬пЁп╬ п╫п╣ я┤п╦я┌п╟я■ п╥ п╢п╦я│п╨п╟, п╩п╦я┬п╣ я─п╬п╥п╠п╦я─п╟я■ п╧ п©п╣я─п╣п╡я√я─я▐я■ я┌п╣п╨я│я┌. п╖п╦я┌п╟я■ я└п╟п╧п╩ я┌п╬п╧, я┘я┌п╬
-  п╡п╦п╨п╩п╦п╨п╟я■ (bazar п©я─п╦ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я√, я│п╦я│я┌п╣п╪п╟ п©я─п╦ п©п╬п╨п╟п╥я√ я│я┌п╬п╩п╟).
+  Це правила системи, а не ╕нсталятора: назва, значок 32x32, в╕кна, меню, типи файл╕в ╕ права.
+  Модуль чистий: н╕чого не чита╓ з диска, лише розбира╓ й перев╕ря╓ текст. Чита╓ файл той, хто
+  виклика╓ (bazar при встановленн╕, система при показ╕ стола).
 
-  п╓п╬я─п╪п╟я┌: б╚п╨п╩я▌я┤=п╥п╫п╟я┤п╣п╫п╫я▐б╩, я─я▐п╢п╬п╨ п╥ # я├п╣ п╨п╬п╪п╣п╫я┌п╟я─. п÷п╣я─я┬п╦п╧ п╨п╩я▌я┤ Б─■ п╡п╣я─я│я√я▐ я└п╬я─п╪п╟я┌я┐:
-    card=1 Б─■ п©п╬п©п╣я─п╣п╢п╫я√п╧ я└п╬я─п╪п╟я┌, п╠п╣п╥ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧;
-    card=2 Б─■ я┌п╬п╧ я│п╟п╪п╦п╧ п╫п╟п╠я√я─ п©я─п╟п╡п╦п╩ п©п╩я▌я│ needs.N=<я√п╪'я▐-п╡п╣я─я│я√я▐-7hex> я√ hw=v1..v4.
-  п╞п╨я┴п╬ hw п╡я√п╢я│я┐я┌п╫я■, п©п╟п╨п╣я┌ п╪п╟я■ п╠п╟п╥п╬п╡п╦п╧ п╨п╩п╟я│ v1.
-  needs.N п╫я┐п╪п╣я─я┐я■я┌я▄я│я▐ п╡я√п╢ 1 п╠п╣п╥ п©я─п╬п©я┐я│п╨я√п╡; п╨п╬п╤п╣п╫ ID п╡п╨п╟п╥я┐я■ п╫п╟ я┌п╬я┤п╫я┐ я┌п╣п╨я┐ п©п╟п╨п╣я┌п╟
-  я┐ /bazar. п÷п╬я┬я┐п╨ я│я┐п╪я√я│п╫п╬я≈ п╡п╣я─я│я√я≈ я┌п╟ п╟п╡я┌п╬п╪п╟я┌п╦я┤п╫п╣ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╫п╣ п╡п╦п╨п╬п╫я┐я▌я┌я▄я│я▐.
-  п║я┐п╡п╬я─п╦п╧ я─п╬п╥п╠я√я─: п╫п╣п╡я√п╢п╬п╪п╦п╧ п╨п╩я▌я┤, п©п╬п╡я┌п╬я─, п╢я√я─п╟ п╡ п╫я┐п╪п╣я─п╟я├я√я≈ п╧ п╥п╫п╟я┤п╣п╫п╫я▐ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦
-  п╡я√п╢я┘п╦п╩я▐я▌я┌я▄ я┐я│я▌ п╨п╟я─я┌п╨я┐. п²п╬п╡я√ п╪п╬п╤п╩п╦п╡п╬я│я┌я√ п©п╬я┌я─п╣п╠я┐я▌я┌я▄ п╫п╬п╡п╬я≈ п╡п╣я─я│я√я≈ card.
-  п÷я─п╟п╡п╟: я┐я│п╣, я┤п╬пЁп╬ п╡ п╨п╟я─я┌я├я√ п╫п╣п╪п╟, п╥п╟п╠п╬я─п╬п╫п╣п╫п╬; п╨п╬п╤п╫п╣ п©я─п╟п╡п╬ п╪п╟я■ я│п╨я√п╫я┤п╣п╫п╫п╦п╧ п©п╣я─п╣п╩я√п╨ п╥п╫п╟я┤п╣п╫я▄.
+  Формат: "ключ=значення", рядок з # це коментар. Перший ключ - верс╕я формату:
+    card=1 - попередн╕й формат, без оголошення залежностей;
+    card=2 - той самий наб╕р правил плюс needs.N=<╕м'я-верс╕я-7hex> ╕ hw=v1..v4.
+  Якщо hw в╕дсутн╓, пакет ма╓ базовий клас v1.
+  needs.N нумеру╓ться в╕д 1 без пропуск╕в; кожен ID вказу╓ на точну теку пакета
+  у /bazar. Пошук сум╕сно╖ верс╕╖ та автоматичне завантаження не виконуються.
+  Суворий розб╕р: нев╕домий ключ, повтор, д╕ра в нумерац╕╖ й значення поза межами
+  в╕дхиляють усю картку. Нов╕ можливост╕ потребують ново╖ верс╕╖ card.
+  Права: усе, чого в картц╕ нема, заборонено; кожне право ма╓ ск╕нченний перел╕к значень.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 unit vy_card;
 
 interface
@@ -26,12 +26,12 @@ uses
   vy_package_id;
 
 const
-  CardWinMax = 8;       { п╡я√п╨п╬п╫ я┐ п╨п╟я─я┌я├я√ }
-  CardMenuMax = 10;     { п╪п╣п╫я▌ (я▐п╨ MenuTitles я┐ п╡я√п╨п╫п╟я┘) }
-  CardItemMax = 16;     { п©я┐п╫п╨я┌я√п╡ я┐ п╪п╣п╫я▌ (я▐п╨ MenuItemMax) }
-  CardIconSize = 32;    { п╥п╫п╟я┤п╬п╨ 32x32, ADR п©я─п╬ п╥п╫п╟я┤п╨п╦ }
-  CardNeedMax = 32;     { я┌п╬я┤п╫п╦я┘ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧ я┐ п╨п╟я─я┌я├я√ }
-  { id + version + 7-hex hash and separators; пЁя─п╟п╪п╟я┌п╦п╨п╟ п╤п╦п╡п╣ я┐ vy_package_id. }
+  CardWinMax = 8;       { в╕кон у картц╕ }
+  CardMenuMax = 10;     { меню (як MenuTitles у в╕кнах) }
+  CardItemMax = 16;     { пункт╕в у меню (як MenuItemMax) }
+  CardIconSize = 32;    { значок 32x32, ADR про значки }
+  CardNeedMax = 32;     { точних залежностей у картц╕ }
+  { id + version + 7-hex hash and separators; граматика живе у vy_package_id. }
   CardPackageIdMax = PackageIdMax;
 
 type
@@ -57,31 +57,31 @@ type
   TCard = record
     Id, Version, Title, Licence, Icon, Run, Opens: string;
     FormatVersion, NeedCount: LongInt;
-    HardwareLevel: Byte;  { 1..4 = x86-64-v1..v4; п╡я√п╢я│я┐я┌п╫я■ п©п╬п╩п╣ п╬п╥п╫п╟я┤п╟я■ v1 }
-    Needs: array[0..CardNeedMax - 1] of string;  { я┌п╬я┤п╫я√ ID: я√п╪'я▐-п╡п╣я─я│я√я▐-7hex }
-    System: LongInt;      { п╡п╣я─я│я√я▐ п©я─п╟п╡п╦п╩ я│п╦я│я┌п╣п╪п╦: п╪п╟п╤п╬я─*1000+п╪я√п╫п╬я─, п╥ б╚0.1б╩ я├п╣ 1 }
+    HardwareLevel: Byte;  { 1..4 = x86-64-v1..v4; в╕дсутн╓ поле означа╓ v1 }
+    Needs: array[0..CardNeedMax - 1] of string;  { точн╕ ID: ╕м'я-верс╕я-7hex }
+    System: LongInt;      { верс╕я правил системи: мажор*1000+м╕нор, з "0.1" це 1 }
     WinCount: LongInt;
     Win: array[0..CardWinMax - 1] of TCardWin;
     MenuCount: LongInt;
     Menu: array[0..CardMenuMax - 1] of TCardMenu;
-    Rights: array[TCardRight] of string;   { 'none', я▐п╨я┴п╬ п╨п╟я─я┌п╨п╟ п©я─п╬ п©я─п╟п╡п╬ п╪п╬п╡я┤п╦я┌я▄ }
+    Rights: array[TCardRight] of string;   { 'none', якщо картка про право мовчить }
   end;
 
   TCardIcon = array[0..CardIconSize - 1] of string;
 
-{ п═п╬п╥п╠п╦я─п╟я■ п╧ п©п╣я─п╣п╡я√я─я▐я■ п╨п╟я─я┌п╨я┐. False: Err п╨п╟п╤п╣, я┴п╬ п╧ п╫п╟ я▐п╨п╬п╪я┐ я─я▐п╢п╨я┐. }
+{ Розбира╓ й перев╕ря╓ картку. False: Err каже, що й на якому рядку. }
 function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
-{ п└п╢п╦п╫п╟ пЁя─п╟п╪п╟я┌п╦п╨п╟ ID п©п╟п╨п╣я┌п╟ name-version-7hex п╢п╩я▐ п╨п╟я─я┌п╬п╨ я√ Bazar.
-  п╒п╬п╫п╨п╟ п╬п╠пЁп╬я─я┌п╨п╟ п╫п╟п╢ vy_package_id.PackageIdValid: п©я┐п╠п╩я√я┤п╫п╦п╧ API п╨п╟я─я┌п╨п╦ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐. }
+{ ╢дина граматика ID пакета name-version-7hex для карток ╕ Bazar.
+  Тонка обгортка над vy_package_id.PackageIdValid: публ╕чний API картки не зм╕ню╓ться. }
 function CardPackageIdValid(const Id: string): Boolean;
-{ п÷п╣я─п╣я┌п╡п╬я─я▌я■ п╟п©п╟я─п╟я┌п╫п╦п╧ п╨п╩п╟я│ п╨п╟я─я┌п╨п╦ v1..v4 я┐ я─я√п╡п╣п╫я▄ WsmCpuLevel (1..4). }
+{ Перетворю╓ апаратний клас картки v1..v4 у р╕вень WsmCpuLevel (1..4). }
 function CardHardwareLevelParse(const Value: string; out Level: Byte): Boolean;
 function CardHardwareLevelName(Level: Byte): string;
-{ п²п╟п╥п╡п╟ п©я─п╟п╡п╟ п╡ п╨п╟я─я┌я├я√: screen, keyboard, clock, files, net. }
+{ Назва права в картц╕: screen, keyboard, clock, files, net. }
 function CardRightName(R: TCardRight): string;
-{ п≈п╫п╟я┤п╬п╨: я─я√п╡п╫п╬ 32 я─я▐п╢п╨п╦ п©п╬ 32 я│п╦п╪п╡п╬п╩п╦, # я┤п╬я─п╫п╣, . п╠я√п╩п╣. }
+{ Значок: р╕вно 32 рядки по 32 символи, # чорне, . б╕ле. }
 function CardIconParse(const Text: string; out Icon: TCardIcon; out Err: string): Boolean;
-{ п■п╬п╥п╡п╬п╩п╣п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п©я─п╟п╡п╟ (п╢п╩я▐ п╢я√п╟п╩п╬пЁя┐ б╚я┴п╬ п©я─п╬я│п╦я┌я▄ п©я─п╬пЁя─п╟п╪п╟б╩). }
+{ Дозволене значення права (для д╕алогу "що просить програма"). }
 function CardRightAllowed(R: TCardRight; const Value: string): Boolean;
 
 implementation
@@ -128,8 +128,8 @@ begin
       Result := True;
 end;
 
-{ п⌡п╦я┬п╣ п╩я√я┌п╣я─п╦ a-z, я├п╦я└я─п╦ я┌п╟ ._+- ; п╫п╣ п╥ п╨я─п╟п©п╨п╦; я─п╬п╥я┐п╪п╫п╬я≈ п╢п╬п╡п╤п╦п╫п╦.
-  п÷я─п╟п╡п╦п╩п╬ п╬п╢п╫п╣ п╢п╩я▐ п╨п╟я─я┌п╨п╦ п╧ п╢п╩я▐ ID п©п╟п╨п╣я┌п╟, я┌п╬п╪я┐ я┌я√п╩п╬ п╤п╦п╡п╣ я┐ vy_package_id. }
+{ Лише л╕тери a-z, цифри та ._+- ; не з крапки; розумно╖ довжини.
+  Правило одне для картки й для ID пакета, тому т╕ло живе у vy_package_id. }
 function SimpleName(const S: string; MaxLen: Integer; Upper: Boolean): Boolean;
 begin
   Result := PackageSegmentValid(S, MaxLen, Upper);
@@ -168,7 +168,7 @@ begin
   V := S = 'yes';
 end;
 
-{ б╚12x34б╩: п╬п╠п╦п╢п╡п╟ я┤п╦я│п╩п╟ п╡ п╪п╣п╤п╟я┘ п╣п╨я─п╟п╫п╟ 16..4096. }
+{ "12x34": обидва числа в межах екрана 16..4096. }
 function ParseSize(const S: string; out W, H: LongInt): Boolean;
 var
   P: Integer;
@@ -178,7 +178,7 @@ begin
             (W >= 16) and (H >= 16);
 end;
 
-{ б╚я┌п╣п╨я│я┌|я│п╨п╬я─п╬я┤п╣п╫п╫я▐|п╨п╬п╪п╟п╫п╢п╟б╩: я─я√п╡п╫п╬ я┌я─п╦ я┤п╟я│я┌п╦п╫п╦. }
+{ "текст|скорочення|команда": р╕вно три частини. }
 function ParseItem(const S: string; out It: TCardItem): Boolean;
 var
   P1, P2: Integer;
@@ -227,7 +227,7 @@ begin
     end;
 end;
 
-{ б╚0.1б╩ п╟п╠п╬ б╚2б╩: п╪п╟п╤п╬я─.п╪я√п╫п╬я─, п╨п╬п╤п╫п╣ 0..999; я─п╣п╥я┐п╩я▄я┌п╟я┌ п╪п╟п╤п╬я─*1000+п╪я√п╫п╬я─. }
+{ "0.1" або "2": мажор.м╕нор, кожне 0..999; результат мажор*1000+м╕нор. }
 function ParseSystem(const S: string; out V: LongInt): Boolean;
 var
   P, Major, Minor: LongInt;
@@ -252,7 +252,7 @@ begin
   Str(N, Result);
 end;
 
-{ п═п╬п╥п╠я√я─ п╨п╩я▌я┤п╟ б╚window.N.п©п╬п╩п╣б╩, б╚menu.N.titleб╩, б╚menu.N.item.Mб╩. п÷п╬п╡п╣я─я┌п╟я■ я┌п╦п© я√ я┤п╦я│п╩п╟. }
+{ Розб╕р ключа "window.N.поле", "menu.N.title", "menu.N.item.M". Поверта╓ тип ╕ числа. }
 type
   TKeyKind = (kkNone, kkNeed, kkWinTitle, kkWinSize, kkWinResize, kkWinDesk, kkMenuTitle, kkMenuItem);
 
@@ -298,8 +298,8 @@ begin
   end;
 end;
 
-{ п⌠я─п╟п╪п╟я┌п╦п╨п╟ ID п©п╟п╨п╣я┌п╟ п©п╣я─п╣я≈я┘п╟п╩п╟ я┐ vy_package_id; я┌я┐я┌ п╩п╦я┬п╟я■я┌я▄я│я▐ я√п╪'я▐, я▐п╨п╦п╪
-  п╨п╬я─п╦я│я┌я┐я■я┌я▄я│я▐ CardParse п╢п╩я▐ needs.N, я┴п╬п╠ п╫п╣ п╢я┐п╠п╩я▌п╡п╟я┌п╦ п©я─п╟п╡п╦п╩п╬. }
+{ Граматика ID пакета пере╖хала у vy_package_id; тут лиша╓ться ╕м'я, яким
+  користу╓ться CardParse для needs.N, щоб не дублювати правило. }
 function ValidInstallId(const Id: string): Boolean;
 begin
   Result := PackageIdValid(Id);
@@ -327,7 +327,7 @@ end;
 function CardHardwareLevelName(Level: Byte): string;
 begin
   if (Level < 1) or (Level > 4) then
-    Result := 'п╫п╣п╡я√п╢п╬п╪п╦п╧'
+    Result := 'нев╕домий'
   else
     Result := 'x86-64-v' + Chr(Ord('0') + Level);
 end;
@@ -336,11 +336,11 @@ function CardParse(const Text: string; out Card: TCard; out Err: string): Boolea
 var
   Pos0, LineNo, I, J, EqPos, N, M: Integer;
   Line, Key, Val: string;
-  Seen: string;               { п╨п╩я▌я┤я√, я┴п╬ п╡п╤п╣ п╠я┐п╩п╦, я┤п╣я─п╣п╥ #1 }
+  Seen: string;               { ключ╕, що вже були, через #1 }
   First: Boolean;
   R: TCardRight;
   Found: Boolean;
-  WinHas: array[0..CardWinMax] of Integer;   { п╠я√я┌п╦: 1 title, 2 size }
+  WinHas: array[0..CardWinMax] of Integer;   { б╕ти: 1 title, 2 size }
   MenuTitleHas: array[0..CardMenuMax] of Boolean;
   ItemHas: array[0..CardMenuMax, 0..CardItemMax] of Boolean;
   NeedHas: array[0..CardNeedMax] of Boolean;
@@ -352,7 +352,7 @@ var
 
   procedure Fail(const Msg: string);
   begin
-    Err := 'я─я▐п╢п╬п╨ ' + Num(LineNo) + ': ' + Msg;
+    Err := 'рядок ' + Num(LineNo) + ': ' + Msg;
   end;
 
 begin
@@ -399,14 +399,14 @@ begin
     EqPos := Pos('=', Line);
     if EqPos < 2 then
     begin
-      Fail('п╬я┤я√п╨я┐п╡п╟п╩п╬я│я▄ п╨п╩я▌я┤=п╥п╫п╟я┤п╣п╫п╫я▐');
+      Fail('оч╕кувалось ключ=значення');
       Exit;
     end;
     Key := Trim(Copy(Line, 1, EqPos - 1));
     Val := Trim(Copy(Line, EqPos + 1, Length(Line)));
     if Pos(#1 + Key + #1, Seen) > 0 then
     begin
-      Fail('п╨п╩я▌я┤ б╚' + Key + 'б╩ п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐');
+      Fail('ключ "' + Key + '" повторю╓ться');
       Exit;
     end;
     Seen := Seen + Key + #1;
@@ -414,7 +414,7 @@ begin
     begin
       if (Key <> 'card') or ((Val <> '1') and (Val <> '2')) then
       begin
-        Fail('п©п╣я─я┬п╦п╧ п╨п╩я▌я┤ п╪п╟я■ п╠я┐я┌п╦ card=1 п╟п╠п╬ card=2');
+        Fail('перший ключ ма╓ бути card=1 або card=2');
         Exit;
       end;
       Card.FormatVersion := Ord(Val[1]) - Ord('0');
@@ -423,61 +423,61 @@ begin
     end;
     if HasControl(Val) then
     begin
-      Fail('п╨п╣я─я√п╡п╫я√ я│п╦п╪п╡п╬п╩п╦ я┐ п╥п╫п╟я┤п╣п╫п╫я√');
+      Fail('кер╕вн╕ символи у значенн╕');
       Exit;
     end;
 
     if Key = 'id' then
     begin
-      if not SimpleName(Val, 63, False) then begin Fail('id: п╪п╟п╩я√ п╩я√я┌п╣я─п╦, я├п╦я└я─п╦ я┌п╟ ._+-, п╫п╣ п╥ п╨я─п╟п©п╨п╦'); Exit; end;
+      if not SimpleName(Val, 63, False) then begin Fail('id: мал╕ л╕тери, цифри та ._+-, не з крапки'); Exit; end;
       Card.Id := Val;
     end
     else if Key = 'version' then
     begin
-      if not SimpleName(Val, 31, True) then begin Fail('version: п╩я√я┌п╣я─п╦, я├п╦я└я─п╦ я┌п╟ ._+-'); Exit; end;
+      if not SimpleName(Val, 31, True) then begin Fail('version: л╕тери, цифри та ._+-'); Exit; end;
       Card.Version := Val;
     end
     else if Key = 'title' then
     begin
-      if (Val = '') or (Length(Val) > 63) then begin Fail('title: п╡я√п╢ 1 п╢п╬ 63 п╠п╟п╧я┌я√п╡'); Exit; end;
+      if (Val = '') or (Length(Val) > 63) then begin Fail('title: в╕д 1 до 63 байт╕в'); Exit; end;
       Card.Title := Val;
     end
     else if Key = 'licence' then
     begin
-      if (Val = '') or (Length(Val) > 63) or (Pos(' ', Val) > 0) then begin Fail('licence: я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╠п╣п╥ п©я─п╬п╠я√п╩я√п╡'); Exit; end;
+      if (Val = '') or (Length(Val) > 63) or (Pos(' ', Val) > 0) then begin Fail('licence: ╕дентиф╕катор без проб╕л╕в'); Exit; end;
       Card.Licence := Val;
     end
     else if Key = 'system' then
     begin
-      if not ParseSystem(Val, N) then begin Fail('system: б╚п╪п╟п╤п╬я─.п╪я√п╫п╬я─б╩, п╨п╬п╤п╫п╣ 0..999'); Exit; end;
+      if not ParseSystem(Val, N) then begin Fail('system: "мажор.м╕нор", кожне 0..999'); Exit; end;
       Card.System := N;
     end
     else if Key = 'hw' then
     begin
       if Card.FormatVersion <> 2 then
       begin
-        Fail('hw п╢п╬п╥п╡п╬п╩п╣п╫п╬ п╩п╦я┬п╣ я┐ card=2');
+        Fail('hw дозволено лише у card=2');
         Exit;
       end;
       if not CardHardwareLevelParse(Val, Card.HardwareLevel) then
       begin
-        Fail('hw: п╬я┤я√п╨я┐я■я┌я▄я│я▐ v1, v2, v3 п╟п╠п╬ v4');
+        Fail('hw: оч╕ку╓ться v1, v2, v3 або v4');
         Exit;
       end;
     end
     else if Key = 'icon' then
     begin
-      if not FileName(Val) then begin Fail('icon: я√п╪''я▐ я└п╟п╧п╩п╟ п╠п╣п╥ я┬п╩я▐я┘я┐'); Exit; end;
+      if not FileName(Val) then begin Fail('icon: ╕м''я файла без шляху'); Exit; end;
       Card.Icon := Val;
     end
     else if Key = 'run' then
     begin
-      if not FileName(Val) then begin Fail('run: я√п╪''я▐ я└п╟п╧п╩п╟ п╠п╣п╥ я┬п╩я▐я┘я┐'); Exit; end;
+      if not FileName(Val) then begin Fail('run: ╕м''я файла без шляху'); Exit; end;
       Card.Run := Val;
     end
     else if Key = 'opens' then
     begin
-      if not ParseOpens(Val) then begin Fail('opens: я─п╬п╥я┬п╦я─п╣п╫п╫я▐ я┤п╣я─п╣п╥ п╨п╬п╪я┐, п╪п╟п╩я√ п╩я√я┌п╣я─п╦ п╧ я├п╦я└я─п╦'); Exit; end;
+      if not ParseOpens(Val) then begin Fail('opens: розширення через кому, мал╕ л╕тери й цифри'); Exit; end;
       Card.Opens := Val;
     end
     else if Copy(Key, 1, 7) = 'rights.' then
@@ -489,14 +489,14 @@ begin
           Found := True;
           if not CardRightAllowed(R, Val) then
           begin
-            Fail('п©я─п╟п╡п╬ ' + RightNames[R] + ': п╫п╣п╢п╬п╥п╡п╬п╩п╣п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐ б╚' + Val + 'б╩');
+            Fail('право ' + RightNames[R] + ': недозволене значення "' + Val + '"');
             Exit;
           end;
           Card.Rights[R] := Val;
         end;
       if not Found then
       begin
-        Fail('п╫п╣п╡я√п╢п╬п╪п╣ п©я─п╟п╡п╬ б╚' + Key + 'б╩');
+        Fail('нев╕доме право "' + Key + '"');
         Exit;
       end;
     end
@@ -505,31 +505,31 @@ begin
       K := ClassifyKey(Key, N, M);
       if K = kkNone then
       begin
-        Fail('п╫п╣п╡я√п╢п╬п╪п╦п╧ п╨п╩я▌я┤ б╚' + Key + 'б╩');
+        Fail('нев╕домий ключ "' + Key + '"');
         Exit;
       end;
       if K = kkNeed then
       begin
         if Card.FormatVersion <> 2 then
         begin
-          Fail('needs.N п╢п╬п╥п╡п╬п╩п╣п╫п╬ п╩п╦я┬п╣ я┐ card=2');
+          Fail('needs.N дозволено лише у card=2');
           Exit;
         end;
         if (N < 1) or (N > CardNeedMax) then
         begin
-          Fail('п╥п╟п╩п╣п╤п╫я√я│я┌я▄: п╫п╬п╪п╣я─ 1..' + Num(CardNeedMax));
+          Fail('залежн╕сть: номер 1..' + Num(CardNeedMax));
           Exit;
         end;
         if not ValidInstallId(Val) then
         begin
-          Fail('п╥п╟п╩п╣п╤п╫я√я│я┌я▄: п╬я┤я√п╨я┐я■я┌я▄я│я▐ я┌п╬я┤п╫п╦п╧ ID я√п╪''я▐-п╡п╣я─я│я√я▐-7hex');
+          Fail('залежн╕сть: оч╕ку╓ться точний ID ╕м''я-верс╕я-7hex');
           Exit;
         end;
-        { п═я√п╥п╫я√ я√п╫п╢п╣п╨я│п╦ п╫п╣ п╪п╬п╤я┐я┌я▄ п╬пЁп╬п╩п╬я┬я┐п╡п╟я┌п╦ я┌я┐ я│п╟п╪я┐ п╥п╟п╩п╣п╤п╫я√я│я┌я▄ п╢п╡я√я┤я√. }
+        { Р╕зн╕ ╕ндекси не можуть оголошувати ту саму залежн╕сть дв╕ч╕. }
         for J := 1 to CardNeedMax do
           if NeedHas[J] and (Card.Needs[J - 1] = Val) then
           begin
-            Fail('п©п╬п╡я┌п╬я─ п╥п╟п╩п╣п╤п╫п╬я│я┌я√: ' + Val);
+            Fail('повтор залежност╕: ' + Val);
             Exit;
           end;
         Card.Needs[N - 1] := Val;
@@ -537,29 +537,29 @@ begin
       end
       else if K in [kkWinTitle, kkWinSize, kkWinResize, kkWinDesk] then
       begin
-        if (N < 1) or (N > CardWinMax) then begin Fail('п╡я√п╨п╫п╬: п╫п╬п╪п╣я─ 1..' + Num(CardWinMax)); Exit; end;
+        if (N < 1) or (N > CardWinMax) then begin Fail('в╕кно: номер 1..' + Num(CardWinMax)); Exit; end;
         case K of
           kkWinTitle:
             begin
-              if (Val = '') or (Length(Val) > 63) then begin Fail('window.title: п╡я√п╢ 1 п╢п╬ 63 п╠п╟п╧я┌я√п╡'); Exit; end;
+              if (Val = '') or (Length(Val) > 63) then begin Fail('window.title: в╕д 1 до 63 байт╕в'); Exit; end;
               Card.Win[N - 1].Title := Val;
               WinHas[N] := WinHas[N] or 1;
             end;
           kkWinSize:
             begin
-              if not ParseSize(Val, W, H) then begin Fail('window.size: п╗п≤п═п≤п²п░xп▓п≤п║п·п╒п░, 16..4096'); Exit; end;
+              if not ParseSize(Val, W, H) then begin Fail('window.size: ШИРИНАxВИСОТА, 16..4096'); Exit; end;
               Card.Win[N - 1].W := W;
               Card.Win[N - 1].H := H;
               WinHas[N] := WinHas[N] or 2;
             end;
           kkWinResize:
             begin
-              if not ParseYesNo(Val, B) then begin Fail('window.resize: yes п╟п╠п╬ no'); Exit; end;
+              if not ParseYesNo(Val, B) then begin Fail('window.resize: yes або no'); Exit; end;
               Card.Win[N - 1].Resize := B;
             end;
           kkWinDesk:
             begin
-              if not ParseYesNo(Val, B) then begin Fail('window.desk-icon: yes п╟п╠п╬ no'); Exit; end;
+              if not ParseYesNo(Val, B) then begin Fail('window.desk-icon: yes або no'); Exit; end;
               Card.Win[N - 1].DeskIcon := B;
             end;
         else
@@ -567,19 +567,19 @@ begin
       end
       else
       begin
-        if (N < 1) or (N > CardMenuMax) then begin Fail('п╪п╣п╫я▌: п╫п╬п╪п╣я─ 1..' + Num(CardMenuMax)); Exit; end;
+        if (N < 1) or (N > CardMenuMax) then begin Fail('меню: номер 1..' + Num(CardMenuMax)); Exit; end;
         if K = kkMenuTitle then
         begin
-          if (Val = '') or (Length(Val) > 31) then begin Fail('menu.title: п╡я√п╢ 1 п╢п╬ 31 п╠п╟п╧я┌п╟'); Exit; end;
+          if (Val = '') or (Length(Val) > 31) then begin Fail('menu.title: в╕д 1 до 31 байта'); Exit; end;
           Card.Menu[N - 1].Title := Val;
           MenuTitleHas[N] := True;
         end
         else
         begin
-          if (M < 1) or (M > CardItemMax) then begin Fail('п©я┐п╫п╨я┌ п╪п╣п╫я▌: п╫п╬п╪п╣я─ 1..' + Num(CardItemMax)); Exit; end;
+          if (M < 1) or (M > CardItemMax) then begin Fail('пункт меню: номер 1..' + Num(CardItemMax)); Exit; end;
           if not ParseItem(Val, It) then
           begin
-            Fail('п©я┐п╫п╨я┌ п╪п╣п╫я▌: б╚я┌п╣п╨я│я┌|я│п╨п╬я─п╬я┤п╣п╫п╫я▐|п╨п╬п╪п╟п╫п╢п╟б╩ п╟п╠п╬ б╚-б╩');
+            Fail('пункт меню: "текст|скорочення|команда" або "-"');
             Exit;
           end;
           Card.Menu[N - 1].Items[M - 1] := It;
@@ -591,41 +591,41 @@ begin
 
   if First then
   begin
-    Err := 'п©п╬я─п╬п╤п╫я▐ п╨п╟я─я┌п╨п╟: п©п╬я┌я─я√п╠п╣п╫ card=1';
+    Err := 'порожня картка: потр╕бен card=1';
     Exit;
   end;
 
   Req[0] := Card.Id; Req[1] := Card.Version; Req[2] := Card.Title; Req[3] := Card.Licence; Req[4] := Card.Icon;
   if (Req[0] = '') or (Req[1] = '') or (Req[2] = '') or (Req[3] = '') or (Req[4] = '') or (Card.System < 0) then
   begin
-    Err := 'п╠я─п╟п╨я┐я■ п╬п╠п╬п╡''я▐п╥п╨п╬п╡п╦я┘ п╨п╩я▌я┤я√п╡: id, version, title, licence, system, icon';
+    Err := 'браку╓ обов''язкових ключ╕в: id, version, title, licence, system, icon';
     Exit;
   end;
 
-  { п╥п╟п╩п╣п╤п╫п╬я│я┌я√: п╫я┐п╪п╣я─п╟я├я√я▐ 1..K п╠п╣п╥ п╢я√я─; card=1 п╫п╣ п╪п╬п╤п╣ я≈я┘ п╪я√я│я┌п╦я┌п╦ }
+  { залежност╕: нумерац╕я 1..K без д╕р; card=1 не може ╖х м╕стити }
   for I := 1 to CardNeedMax do
     if NeedHas[I] then
     begin
       if I <> Card.NeedCount + 1 then
       begin
-        Err := 'п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п©я─п╬п╫я┐п╪п╣я─п╬п╡п╟п╫я√ п╥ п╢я√я─п╬я▌ п©п╣я─п╣п╢ ' + Num(I);
+        Err := 'залежност╕ пронумерован╕ з д╕рою перед ' + Num(I);
         Exit;
       end;
       Inc(Card.NeedCount);
     end;
 
-  { п╡я√п╨п╫п╟: п╫я┐п╪п╣я─п╟я├я√я▐ 1..K п╠п╣п╥ п╢я√я─, я┐ п╨п╬п╤п╫п╬пЁп╬ title я√ size }
+  { в╕кна: нумерац╕я 1..K без д╕р, у кожного title ╕ size }
   for I := 1 to CardWinMax do
     if WinHas[I] <> 0 then
     begin
       if WinHas[I] <> 3 then
       begin
-        Err := 'п╡я√п╨п╫п╬ ' + Num(I) + ': п©п╬я┌я─я√п╠п╫я√ title я√ size';
+        Err := 'в╕кно ' + Num(I) + ': потр╕бн╕ title ╕ size';
         Exit;
       end;
       if I <> Card.WinCount + 1 then
       begin
-        Err := 'п╡я√п╨п╫п╟ п©я─п╬п╫я┐п╪п╣я─п╬п╡п╟п╫я√ п╥ п╢я√я─п╬я▌ п©п╣я─п╣п╢ ' + Num(I);
+        Err := 'в╕кна пронумерован╕ з д╕рою перед ' + Num(I);
         Exit;
       end;
       Inc(Card.WinCount);
@@ -638,21 +638,21 @@ begin
       begin
         if J <> N + 1 then
         begin
-          Err := 'п╪п╣п╫я▌ ' + Num(I) + ': п©я┐п╫п╨я┌п╦ п╥ п╢я√я─п╬я▌ п©п╣я─п╣п╢ ' + Num(J);
+          Err := 'меню ' + Num(I) + ': пункти з д╕рою перед ' + Num(J);
           Exit;
         end;
         Inc(N);
       end;
     if (N > 0) and (not MenuTitleHas[I]) then
     begin
-      Err := 'п╪п╣п╫я▌ ' + Num(I) + ': я■ п©я┐п╫п╨я┌п╦, п╟п╩п╣ п╫п╣п╪п╟ title';
+      Err := 'меню ' + Num(I) + ': ╓ пункти, але нема title';
       Exit;
     end;
     if MenuTitleHas[I] then
     begin
       if I <> Card.MenuCount + 1 then
       begin
-        Err := 'п╪п╣п╫я▌ п©я─п╬п╫я┐п╪п╣я─п╬п╡п╟п╫я√ п╥ п╢я√я─п╬я▌ п©п╣я─п╣п╢ ' + Num(I);
+        Err := 'меню пронумерован╕ з д╕рою перед ' + Num(I);
         Exit;
       end;
       Inc(Card.MenuCount);
@@ -686,20 +686,20 @@ begin
     begin
       if Line <> '' then
       begin
-        Err := 'я┐ п╥п╫п╟я┤п╨я┐ п╠я√п╩я▄я┬п╣ ' + Num(CardIconSize) + ' я─я▐п╢п╨я√п╡';
+        Err := 'у значку б╕льше ' + Num(CardIconSize) + ' рядк╕в';
         Exit;
       end;
       Continue;
     end;
     if Length(Line) <> CardIconSize then
     begin
-      Err := 'я─я▐п╢п╬п╨ ' + Num(Row + 1) + ': п╪п╟я■ п╠я┐я┌п╦ ' + Num(CardIconSize) + ' я│п╦п╪п╡п╬п╩я√п╡, я■ ' + Num(Length(Line));
+      Err := 'рядок ' + Num(Row + 1) + ': ма╓ бути ' + Num(CardIconSize) + ' символ╕в, ╓ ' + Num(Length(Line));
       Exit;
     end;
     for I := 1 to CardIconSize do
       if not (Line[I] in ['#', '.']) then
       begin
-        Err := 'я─я▐п╢п╬п╨ ' + Num(Row + 1) + ': п╩п╦я┬п╣ # я√ .';
+        Err := 'рядок ' + Num(Row + 1) + ': лише # ╕ .';
         Exit;
       end;
     Icon[Row] := Line;
@@ -707,7 +707,7 @@ begin
   end;
   if Row <> CardIconSize then
   begin
-    Err := 'я┐ п╥п╫п╟я┤п╨я┐ ' + Num(Row) + ' я─я▐п╢п╨я√п╡ п╥п╟п╪я√я│я┌я▄ ' + Num(CardIconSize);
+    Err := 'у значку ' + Num(Row) + ' рядк╕в зам╕сть ' + Num(CardIconSize);
     Exit;
   end;
   Result := True;

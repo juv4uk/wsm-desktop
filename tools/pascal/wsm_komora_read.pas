@@ -14,7 +14,7 @@
   Не потокобезпечно: том ма╓ власн╕ буфери (3 по 4 К╕Б), одночасн╕ виклики не можна.
   Читач н╕чого не пише.
 }
-{$mode objfpc}{$Q-}{$R-}{$POINTERMATH ON}
+{$mode objfpc}{$Q-}{$R-}{$POINTERMATH ON}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 unit wsm_komora_read;
 
 interface

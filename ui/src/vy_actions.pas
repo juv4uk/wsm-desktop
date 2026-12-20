@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п╖п╦я│я┌п╟ п╪п╬п╢п╣п╩я▄ п╢я√п╧: п╬п╢п╫п╣ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐ п╢п╩я▐ п╪п╣п╫я▌, п╨п╩п╟п╡я√я┬ я√ п╨п╬п╫я┌п╣п╨я│я┌п╫п╦я┘ п╡я┘п╬п╢я√п╡.
+  Чиста модель д╕й: одне оголошення для меню, клав╕ш ╕ контекстних вход╕в.
 
-  п°п╬п╢я┐п╩я▄ п╫п╟п╡п╪п╦я│п╫п╬ п╫п╣ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ vy_wm, vy_star, vy_events, пЁя─п╟я└я√п╨п╦,
-  я└п╟п╧п╩п╬п╡п╬я≈ я│п╦я│я┌п╣п╪п╦ я┤п╦ SysUtils. Key я√ Modifiers Б─■ я┤п╦я│п╩п╬п╡я√ п╨п╬п╢п╦ п©п╬п╢я√я≈;
-  п╟п╢п╟п©я┌п╣я─п╦ UI п╥я√я│я┌п╟п╡п╩я▐я▌я┌я▄ я≈я┘ я√п╥ TEvent. п═п╣я■я│я┌я─ я└я√п╨я│п╬п╡п╟п╫п╦п╧, п╠п╣п╥ heap,
-  я┴п╬п╠ я├п╣п╧ я│п╟п╪п╦п╧ п╪п╬п╢я┐п╩я▄ п╥п╠п╦я─п╟п╡я│я▐ п╡ я▐п╢я─я√.
-  Source п╬п©п╦я│я┐я■ п╡п╩п╟я│п╫п╦п╨п╟ (п╥п╟я│я┌п╬я│я┐п╫п╬п╨/я▐п╢я─п╬/п╢я─п╟п╧п╡п╣я─/я│п╩я┐п╤п╠п╟), Contexts Б─■ п╩п╦я┬п╣ п╪я√я│я├п╣ п©п╬п╨п╟п╥я┐.
-  п├п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╢п╤п╣я─п╣п╩п╟ я■ п╬п╠п╩я√п╨п╬п╡п╬я▌ п╪п╣п╤п╣я▌ я─п╣я■я│я┌я─я┐, п╟ п╫п╣ п╨я─п╦п©я┌п╬пЁя─п╟я└я√я┤п╫п╬я▌ п╟п╡я┌п╬я─п╦п╥п╟я├я√я■я▌ п╨п╬п╢я┐ п╡ п©я─п╬я├п╣я│я√.
-  п■п╤п╣я─п╣п╩п╬ п╪п╬п╤п╣ п╥п╪я√п╫п╦я┌п╦ я┌я√п╩я▄п╨п╦ п╡п╩п╟я│п╫я√ п╢я√я≈; п©я√п╢ я┤п╟я│ п╡я√п╢'я■п╢п╫п╟п╫п╫я▐ п╧п╬пЁп╬ п╢я√я≈ п╡п╦п╩я┐я┤п╟я▌я┌я▄я│я▐.
+  Модуль навмисно не залежить в╕д vy_wm, vy_star, vy_events, граф╕ки,
+  файлово╖ системи чи SysUtils. Key ╕ Modifiers - числов╕ коди под╕╖;
+  адаптери UI з╕ставляють ╖х ╕з TEvent. Ре╓стр ф╕ксований, без heap,
+  щоб цей самий модуль збирався в ядр╕.
+  Source опису╓ власника (застосунок/ядро/драйвер/служба), Contexts - лише м╕сце показу.
+  ╤дентичн╕сть джерела ╓ обл╕ковою межею ре╓стру, а не криптограф╕чною авторизац╕╓ю коду в процес╕.
+  Джерело може зм╕нити т╕льки власн╕ д╕╖; п╕д час в╕д'╓днання його д╕╖ вилучаються.
 }
 unit vy_actions;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 
@@ -42,7 +42,7 @@ type
   TActionContext = (acDesk, acWindow, acIcon, acSelection);
   TActionContexts = set of TActionContext;
 
-  { п÷п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╢я√я≈ п╫п╣ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ п©п╬п╡п╣я─я┘п╫я√, п╫п╟ я▐п╨я√п╧ я≈я≈ п©п╬п╨п╟п╥п╟п╫п╬. }
+  { Походження д╕╖ не залежить в╕д поверхн╕, на як╕й ╖╖ показано. }
   TActionSourceKind = (askUnowned, askApplication, askKernel, askDevice, askService);
   TActionSourceId = string[ActionSourceIdentifierMax];
 
@@ -79,11 +79,11 @@ type
 
   TActionError = string[ActionErrorMax];
 
-{ п÷п╬п╡п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╢п╣п╨п╩п╟я─п╟я├я√я≈ п╢я√я≈ п╠п╣п╥ п╥п╪я√п╫п╦ я─п╣я■я│я┌я─я┐. }
+{ Повна перев╕рка декларац╕╖ д╕╖ без зм╕ни ре╓стру. }
 function ActionSpecValidate(const Action: TActionSpec;
   out Error: TActionError): Boolean;
 
-{ п■п╤п╣я─п╣п╩п╬ п╪п╟я■ я│я┌п╟п╩п╦п╧ я┌п╦п© я┌п╟ ASCII lower-case я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─. }
+{ Джерело ма╓ сталий тип та ASCII lower-case ╕дентиф╕катор. }
 function ActionSourceCreate(
   Kind: TActionSourceKind;
   const Identifier: string;
@@ -96,15 +96,15 @@ function ActionSourceEqual(const Left, Right: TActionSource): Boolean;
 
 procedure ActionRegistryInit(var Registry: TActionRegistry);
 
-{ п║я┐п╪я√я│п╫п╟ я─п╣я■я│я┌я─п╟я├я√я▐ п╢я√п╧ п╠п╣п╥ п╡п╩п╟я│п╫п╦п╨п╟ (п©п╣я─п╣я┘я√п╢п╫п╦п╧ я┬п╩я▐я┘ я│я┌п╟я─п╦я┘ п╟п╢п╟п©я┌п╣я─я√п╡).
-  Source я┐ п╡я┘я√п╢п╫п╬п╪я┐ п╥п╟п©п╦я│я√ я√пЁп╫п╬я─я┐я■я┌я▄я│я▐ п╧ п╬я┤п╦я┴я┐я■я┌я▄я│я▐. }
+{ Сум╕сна ре╓страц╕я д╕й без власника (перех╕дний шлях старих адаптер╕в).
+  Source у вх╕дному запис╕ ╕гнору╓ться й очищу╓ться. }
 function ActionRegistryRegister(
   var Registry: TActionRegistry;
   const Action: TActionSpec;
   out Error: TActionError
 ): Boolean;
 
-{ п═п╣я■я│я┌я─п╟я├я√я▐ п╢я√я≈ п╡я√п╢ я√п╪п╣п╫я√ п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ п╥п╟я│я┌п╬я│я┐п╫п╨я┐/я▐п╢я─п╟/п╢я─п╟п╧п╡п╣я─п╟/я│п╩я┐п╤п╠п╦. }
+{ Ре╓страц╕я д╕╖ в╕д ╕мен╕ конкретного застосунку/ядра/драйвера/служби. }
 function ActionRegistryRegisterFromSource(
   var Registry: TActionRegistry;
   const Source: TActionSource;
@@ -112,26 +112,26 @@ function ActionRegistryRegisterFromSource(
   out Error: TActionError
 ): Boolean;
 
-{ п÷п╬п╡п╣я─я┌п╟я■ п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╢я√я≈; False п╢п╩я▐ п╫п╣п╡я√п╢п╬п╪п╬я≈ п╟п╠п╬ п©п╣я─п╣я┘я√п╢п╫п╬я≈ unowned-п╢я√я≈. }
+{ Поверта╓ походження д╕╖; False для нев╕домо╖ або перех╕дно╖ unowned-д╕╖. }
 function ActionRegistrySourceAt(
   const Registry: TActionRegistry;
   ActionIndex: LongInt;
   out Source: TActionSource
 ): Boolean;
 
-{ п÷п╬п╡п╣я─я┌п╟я■ п©п╣я─я┬п╦п╧ п╥п╠я√пЁ ID; п╨п╬п╩п╦ п╡я√п╢п╬п╪п╦п╧ п╡п╩п╟я│п╫п╦п╨, п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╧я┌п╣ п©п╬я┬я┐п╨ п╫п╦п╤я┤п╣. }
+{ Поверта╓ перший зб╕г ID; коли в╕домий власник, використовуйте пошук нижче. }
 function ActionRegistryFindId(
   const Registry: TActionRegistry;
   const Identifier: string
 ): LongInt;
-{ п÷п╬я┬я┐п╨ я┐ п╪п╣п╤п╟я┘ п╡п╩п╟я│п╫п╦п╨п╟; я─я√п╥п╫я√ п╢п╤п╣я─п╣п╩п╟ п╪п╬п╤я┐я┌я▄ п╪п╟я┌п╦ п╬п╢п╫п╟п╨п╬п╡я√ я┌п╣п╨я│я┌п╬п╡я√ ID. }
+{ Пошук у межах власника; р╕зн╕ джерела можуть мати однаков╕ текстов╕ ID. }
 function ActionRegistryFindIdFromSource(
   const Registry: TActionRegistry;
   const Source: TActionSource;
   const Identifier: string
 ): LongInt;
 
-{ п÷п╬я┬я┐п╨ п╡я─п╟я┘п╬п╡я┐я■ п╡я│я▌ п©п╟я─я┐ Key/Modifiers, п╟ п╫п╣ п╩п╦я┬п╣ п╨п╩п╟п╡я√я┬я┐. }
+{ Пошук врахову╓ всю пару Key/Modifiers, а не лише клав╕шу. }
 function ActionRegistryFindShortcut(
   const Registry: TActionRegistry;
   Key, Modifiers: LongInt
@@ -142,13 +142,13 @@ function ActionHasContext(
   Context: TActionContext
 ): Boolean;
 
-{ п п╬п╫я┌п╣п╨я│я┌п╫п╦п╧ п©п╣я─п╣п╩я√п╨ п╪я√я│я┌п╦я┌я▄ я√ п╡п╦п╪п╨п╫п╣п╫я√ п╢я√я≈, я┴п╬п╠ UI п╪я√пЁ п©п╬п╨п╟п╥п╟я┌п╦ п©я─п╦я┤п╦п╫я┐. }
+{ Контекстний перел╕к м╕стить ╕ вимкнен╕ д╕╖, щоб UI м╕г показати причину. }
 function ActionRegistryContextCount(
   const Registry: TActionRegistry;
   Context: TActionContext
 ): LongInt;
 
-{ VisibleIndex Б─■ я√п╫п╢п╣п╨я│ я│п╣я─п╣п╢ п╢я√п╧ п╥п╟п╢п╟п╫п╬пЁп╬ п╨п╬п╫я┌п╣п╨я│я┌я┐; ActionIndex Б─■ я√п╫п╢п╣п╨я│ я┐ я─п╣я■я│я┌я─я√. }
+{ VisibleIndex - ╕ндекс серед д╕й заданого контексту; ActionIndex - ╕ндекс у ре╓стр╕. }
 function ActionRegistryContextAt(
   const Registry: TActionRegistry;
   Context: TActionContext;
@@ -161,13 +161,13 @@ function ActionCanRunInContext(
   Context: TActionContext
 ): Boolean;
 
-{ п⌠я─я┐п©п╟, п©п╬я─я▐п╢п╬п╨, п©п╬я┌я√п╪ Identifier п╢п╟я▌я┌я▄ я│я┌п╟п╠я√п╩я▄п╫п╣ я│п╬я─я┌я┐п╡п╟п╫п╫я▐ п╠п╣п╥ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╡я√п╢ UI. }
+{ Група, порядок, пот╕м Identifier дають стаб╕льне сортування без залежност╕ в╕д UI. }
 function ActionCompareOrder(
   const Left, Right: TActionSpec
 ): LongInt;
 
-{ п≈п╪я√п╫п╟ я│я┌п╟п╫я┐ п╫п╣ п╥п╪я√п╫я▌я■ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─, п╨п╩п╟п╡я√я┬я┐, пЁя─я┐п©я┐, п©п╬я─я▐п╢п╬п╨ п╟п╠п╬ п╨п╬п╫я┌п╣п╨я│я┌п╦. }
-{ п≈п╡п╦я┤п╟п╧п╫п╦п╧ setter п©я─п╟я├я▌я■ п╩п╦я┬п╣ п╥ п©п╣я─п╣я┘я√п╢п╫п╦п╪п╦ п╢я√я▐п╪п╦ п╠п╣п╥ п╡п╩п╟я│п╫п╦п╨п╟. }
+{ Зм╕на стану не зм╕ню╓ ╕дентиф╕катор, клав╕шу, групу, порядок або контексти. }
+{ Звичайний setter працю╓ лише з перех╕дними д╕ями без власника. }
 function ActionRegistrySetState(
   var Registry: TActionRegistry;
   const Identifier: string;
@@ -177,7 +177,7 @@ function ActionRegistrySetState(
   out Error: TActionError
 ): Boolean;
 
-{ п▓п╩п╟я│п╫п╦п╨ п╪п╬п╤п╣ п╥п╪я√п╫п╦я┌п╦ я┌я√п╩я▄п╨п╦ п╡п╩п╟я│п╫я┐ п╢я√я▌. }
+{ Власник може зм╕нити т╕льки власну д╕ю. }
 function ActionRegistrySetStateFromSource(
   var Registry: TActionRegistry;
   const Source: TActionSource;
@@ -188,7 +188,7 @@ function ActionRegistrySetStateFromSource(
   out Error: TActionError
 ): Boolean;
 
-{ п▓я√п╢'я■п╢п╫п╟п╫п╫я▐ п╢я─п╟п╧п╡п╣я─п╟/я│п╩я┐п╤п╠п╦ п╟я┌п╬п╪п╟я─п╫п╬ п╡п╦п╩я┐я┤п╟я■ п╡я│я√ п╧п╬пЁп╬ п╢я√я≈. }
+{ В╕д'╓днання драйвера/служби атомарно вилуча╓ вс╕ його д╕╖. }
 function ActionRegistryRemoveSource(
   var Registry: TActionRegistry;
   const Source: TActionSource;
@@ -253,13 +253,13 @@ begin
   Error := '';
   if (Ord(Kind) < Ord(askApplication)) or (Ord(Kind) > Ord(askService)) then
   begin
-    Error := 'п╢я√я▐ п╫п╣ п╪п╬п╤п╣ п╫п╟п╩п╣п╤п╟я┌п╦ п╫п╣п╡п╦п╥п╫п╟я┤п╣п╫п╬п╪я┐ п╢п╤п╣я─п╣п╩я┐';
+    Error := 'д╕я не може належати невизначеному джерелу';
     Exit(False);
   end;
   if (Length(Identifier) = 0) or (Length(Identifier) > ActionSourceIdentifierMax) or
      not ValidToken(Identifier) then
   begin
-    Error := 'я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╢п╤п╣я─п╣п╩п╟ п╪п╟я■ п╠я┐я┌п╦ ASCII lower-case token п╢п╬ 31 я│п╦п╪п╡п╬п╩я┐';
+    Error := '╕дентиф╕катор джерела ма╓ бути ASCII lower-case token до 31 символу';
     Exit(False);
   end;
   Source.Kind := Kind;
@@ -281,72 +281,72 @@ begin
   Error := '';
   if not ValidToken(Action.Identifier) then
   begin
-    Error := 'я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╪п╟я■ п╠я┐я┌п╦ ASCII lower-case token';
+    Error := '╕дентиф╕катор ма╓ бути ASCII lower-case token';
     Exit(False);
   end;
   if Length(Action.Caption) = 0 then
   begin
-    Error := 'п©п╬я─п╬п╤п╫я√п╧ п©я√п╢п©п╦я│ п╢я√я≈';
+    Error := 'порожн╕й п╕дпис д╕╖';
     Exit(False);
   end;
   if not ValidToken(Action.Group) then
   begin
-    Error := 'пЁя─я┐п©п╟ п╪п╟я■ п╠я┐я┌п╦ ASCII lower-case token';
+    Error := 'група ма╓ бути ASCII lower-case token';
     Exit(False);
   end;
   if Action.Order < 0 then
   begin
-    Error := 'п©п╬я─я▐п╢п╬п╨ п╢я√я≈ п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ п╡я√п╢Б─≥я■п╪п╫п╦п╪';
+    Error := 'порядок д╕╖ не може бути в╕д''╓мним';
     Exit(False);
   end;
   if Action.Contexts = [] then
   begin
-    Error := 'п╢я√я▐ п╪п╟я■ п╫п╟п╩п╣п╤п╟я┌п╦ я┘п╬я┤п╟ п╠ п╬п╢п╫п╬п╪я┐ п╨п╬п╫я┌п╣п╨я│я┌я┐';
+    Error := 'д╕я ма╓ належати хоча б одному контексту';
     Exit(False);
   end;
   case Action.Availability of
     aaEnabled:
       if Action.DisabledReason <> '' then
       begin
-        Error := 'п╢п╬я│я┌я┐п©п╫п╟ п╢я√я▐ п╫п╣ п╪п╬п╤п╣ п╪п╟я┌п╦ п©я─п╦я┤п╦п╫я┐ п╡п╦п╪п╨п╫п╣п╫п╫я▐';
+        Error := 'доступна д╕я не може мати причину вимкнення';
         Exit(False);
       end;
     aaDisabled:
       if Action.DisabledReason = '' then
       begin
-        Error := 'п╡п╦п╪п╨п╫п╣п╫п╟ п╢я√я▐ п©п╬я┌я─п╣п╠я┐я■ п©п╬я▐я│п╫п╣п╫п╫я▐';
+        Error := 'вимкнена д╕я потребу╓ пояснення';
         Exit(False);
       end;
   else
-    Error := 'п╫п╣п╡я√п╢п╬п╪п╦п╧ я│я┌п╟п╫ п╢я√я≈';
+    Error := 'нев╕домий стан д╕╖';
     Exit(False);
   end;
   if Action.Shortcut.Present then
   begin
     if (Action.Shortcut.Key <= 0) or (Action.Shortcut.Modifiers < 0) then
     begin
-      Error := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╟ п©п╟я─п╟ п╨п╩п╟п╡я√я┬я√ п╧ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─я√п╡';
+      Error := 'некоректна пара клав╕ш╕ й модиф╕катор╕в';
       Exit(False);
     end;
     if (Action.Shortcut.Modifiers and not ActionModifierMask) <> 0 then
     begin
-      Error := 'я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╪я√я│я┌п╦я┌я▄ п╫п╣п╡я√п╢п╬п╪я√ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╦';
+      Error := 'сполучення м╕стить нев╕дом╕ модиф╕катори';
       Exit(False);
     end;
   end
   else if (Action.Shortcut.Key <> 0) or (Action.Shortcut.Modifiers <> 0) then
   begin
-    Error := 'п╡я√п╢я│я┐я┌п╫я▐ п╨п╩п╟п╡я√я┬п╟ п╪п╟я■ п╪п╟я┌п╦ п╫я┐п╩я▄п╬п╡я√ Key я√ Modifiers';
+    Error := 'в╕дсутня клав╕ша ма╓ мати нульов╕ Key ╕ Modifiers';
     Exit(False);
   end;
   if (Action.Source.Kind = askUnowned) and (Action.Source.Identifier <> '') then
   begin
-    Error := 'п╫п╣п╡п╦п╥п╫п╟я┤п╣п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╪п╬п╤п╣ п╪п╟я┌п╦ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─';
+    Error := 'невизначене джерело не може мати ╕дентиф╕катор';
     Exit(False);
   end;
   if (Action.Source.Kind <> askUnowned) and not ActionSourceValid(Action.Source) then
   begin
-    Error := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╢я√я≈';
+    Error := 'некоректне походження д╕╖';
     Exit(False);
   end;
   Result := True;
@@ -438,25 +438,25 @@ begin
   Error := '';
   if (Registry.Count < 0) or (Registry.Count > ActionMax) then
   begin
-    Error := 'п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ п╩я√я┤п╦п╩я▄п╫п╦п╨ я─п╣я■я│я┌я─я┐ п╢я√п╧';
+    Error := 'пошкоджений л╕чильник ре╓стру д╕й';
     Exit(False);
   end;
   if not ActionFieldsValid(Action, Error) then
     Exit(False);
   if FindActionBySource(Registry, Action.Source, Action.Identifier) >= 0 then
   begin
-    Error := 'п©п╬п╡я┌п╬я─п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╢я√я≈ я┐ п╢п╤п╣я─п╣п╩я√: ' + Action.Identifier;
+    Error := 'повторний ╕дентиф╕катор д╕╖ у джерел╕: ' + Action.Identifier;
     Exit(False);
   end;
   if Action.Shortcut.Present and
      (ActionRegistryFindShortcut(Registry, Action.Shortcut.Key, Action.Shortcut.Modifiers) >= 0) then
   begin
-    Error := 'п╨п╩п╟п╡я√я┬п╟ п╡п╤п╣ п╫п╟п╩п╣п╤п╦я┌я▄ я√п╫я┬я√п╧ п╢я√я≈: ' + Action.Identifier;
+    Error := 'клав╕ша вже належить ╕нш╕й д╕╖: ' + Action.Identifier;
     Exit(False);
   end;
   if Registry.Count >= ActionMax then
   begin
-    Error := 'я─п╣я■я│я┌я─ п╢я√п╧ п╥п╟п©п╬п╡п╫п╣п╫п╦п╧';
+    Error := 'ре╓стр д╕й заповнений';
     Exit(False);
   end;
   Registry.Items[Registry.Count] := Action;
@@ -490,7 +490,7 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╢я√я≈';
+    Error := 'некоректне джерело д╕╖';
     Exit(False);
   end;
   OwnedAction := Action;
@@ -605,24 +605,24 @@ begin
   if (Registry.Count < 0) or (Registry.Count > ActionMax) or
      (Index < 0) or (Index >= Registry.Count) then
   begin
-    Error := 'я√п╫п╢п╣п╨я│ п╢я√я≈ п©п╬п╥п╟ я─п╣я■я│я┌я─п╬п╪';
+    Error := '╕ндекс д╕╖ поза ре╓стром';
     Exit(False);
   end;
   case Availability of
     aaEnabled:
       if DisabledReason <> '' then
       begin
-        Error := 'п╢п╬я│я┌я┐п©п╫п╟ п╢я√я▐ п╫п╣ п╪п╬п╤п╣ п╪п╟я┌п╦ п©я─п╦я┤п╦п╫я┐ п╡п╦п╪п╨п╫п╣п╫п╫я▐';
+        Error := 'доступна д╕я не може мати причину вимкнення';
         Exit(False);
       end;
     aaDisabled:
       if DisabledReason = '' then
       begin
-        Error := 'п╡п╦п╪п╨п╫п╣п╫п╟ п╢я√я▐ п©п╬я┌я─п╣п╠я┐я■ п©п╬я▐я│п╫п╣п╫п╫я▐';
+        Error := 'вимкнена д╕я потребу╓ пояснення';
         Exit(False);
       end;
   else
-    Error := 'п╫п╣п╡я√п╢п╬п╪п╦п╧ я│я┌п╟п╫ п╢я√я≈';
+    Error := 'нев╕домий стан д╕╖';
     Exit(False);
   end;
   Registry.Items[Index].Availability := Availability;
@@ -651,12 +651,12 @@ begin
         Break;
   if (I < 0) or (I >= Registry.Count) then
   begin
-    Error := 'п╫п╣п╡я√п╢п╬п╪п╟ п╢я√я▐ п╠п╣п╥ п╡п╩п╟я│п╫п╦п╨п╟: ' + Identifier;
+    Error := 'нев╕дома д╕я без власника: ' + Identifier;
     Exit(False);
   end;
   if Registry.Items[I].Source.Kind <> askUnowned then
   begin
-    Error := 'п╢п╩я▐ п╢я√я≈ п╥ п╡п╩п╟я│п╫п╦п╨п╬п╪ п©п╬я┌я─я√п╠п╫п╣ п╬п╫п╬п╡п╩п╣п╫п╫я▐ п╡я√п╢ п╢п╤п╣я─п╣п╩п╟';
+    Error := 'для д╕╖ з власником потр╕бне оновлення в╕д джерела';
     Exit(False);
   end;
   Result := ActionRegistrySetStateAt(Registry, I, Availability,
@@ -678,18 +678,18 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╢я√я≈';
+    Error := 'некоректне джерело д╕╖';
     Exit(False);
   end;
   I := ActionRegistryFindIdFromSource(Registry, Source, Identifier);
   if I < 0 then
   begin
-    Error := 'п╫п╣п╡я√п╢п╬п╪п╟ п╢я√я▐ я├я▄п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟: ' + Identifier;
+    Error := 'нев╕дома д╕я цього джерела: ' + Identifier;
     Exit(False);
   end;
   if not ActionSourceEqual(Registry.Items[I].Source, Source) then
   begin
-    Error := 'п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╡п╬п╩п╬п╢я√я■ п╢я√я■я▌: ' + Identifier;
+    Error := 'джерело не волод╕╓ д╕╓ю: ' + Identifier;
     Exit(False);
   end;
   Result := ActionRegistrySetStateAt(Registry, I, Availability,
@@ -709,12 +709,12 @@ begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
-    Error := 'п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╢я√я≈';
+    Error := 'некоректне джерело д╕╖';
     Exit(False);
   end;
   if (Registry.Count < 0) or (Registry.Count > ActionMax) then
   begin
-    Error := 'п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ п╩я√я┤п╦п╩я▄п╫п╦п╨ я─п╣я■я│я┌я─я┐ п╢я√п╧';
+    Error := 'пошкоджений л╕чильник ре╓стру д╕й';
     Exit(False);
   end;
 

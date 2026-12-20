@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ п©я─п╬я│я┌п╬я─п╬п╡п╬пЁп╬ я─п╬п╥п╪я√я┴п╣п╫п╫я▐: п╪п╣п╤я√, п╡п╩я┐я┤п╟п╫п╫я▐, п©п╣я─п╣п╨я─п╦я┌я┌я▐. }
+{ Самотест просторового розм╕щення: меж╕, влучання, перекриття. }
 program vy_place_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 uses SysUtils, vy_space, vy_place;
 var Fails, Checks: LongInt;
 
@@ -15,22 +15,22 @@ end;
 procedure TestMake;
 var R: TPlaceRect;
 begin
-  Check('п╫я┐п╩я▄п╬п╡п╟ я┬п╦я─п╦п╫п╟ Б─■ п╡я√п╢п╪п╬п╡п╟', not PlaceMake(0, 0, 0, 10, R));
-  Check('п╡я√п╢й╪я■п╪п╫п╟ п╡п╦я│п╬я┌п╟ Б─■ п╡я√п╢п╪п╬п╡п╟', not PlaceMake(0, 0, 10, -1, R));
-  Check('п╨п╬я─п╣п╨я┌п╫п╦п╧ п©я─я▐п╪п╬п╨я┐я┌п╫п╦п╨ п©я─п╦п╧п╫я▐я┌п╬', PlaceMake(5, 6, 10, 20, R));
-  Check('п©п╬п╩я▐ п╥п╟п©п╦я│п╟п╫я√', (R.X = 5) and (R.Y = 6) and (R.W = 10) and (R.H = 20));
+  Check('нульова ширина - в╕дмова', not PlaceMake(0, 0, 0, 10, R));
+  Check('в╕д''╓мна висота - в╕дмова', not PlaceMake(0, 0, 10, -1, R));
+  Check('коректний прямокутник прийнято', PlaceMake(5, 6, 10, 20, R));
+  Check('поля записан╕', (R.X = 5) and (R.Y = 6) and (R.W = 10) and (R.H = 20));
 end;
 
 procedure TestContains;
 var R: TPlaceRect;
 begin
   PlaceMake(10, 20, 30, 40, R);
-  Check('п╩я√п╡п╟ п╡п╣я─я┘п╫я▐ п╪п╣п╤п╟ п╡я┘п╬п╢п╦я┌я▄', PlaceContains(R, 10, 20));
-  Check('я├п╣п╫я┌я─ п╡я┘п╬п╢п╦я┌я▄', PlaceContains(R, 25, 40));
-  Check('п©я─п╟п╡п╟ п╪п╣п╤п╟ п²п∙ п╡я┘п╬п╢п╦я┌я▄', not PlaceContains(R, 40, 40));
-  Check('п╫п╦п╤п╫я▐ п╪п╣п╤п╟ п²п∙ п╡я┘п╬п╢п╦я┌я▄', not PlaceContains(R, 25, 60));
-  Check('п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ Б─■ п╫я√', not PlaceContains(R, 9, 20));
-  Check('п╡я√п╢й╪я■п╪п╫я√ п╨п╬п╬я─п╢п╦п╫п╟я┌п╦ п©я─п╟я├я▌я▌я┌я▄',
+  Check('л╕ва верхня межа входить', PlaceContains(R, 10, 20));
+  Check('центр входить', PlaceContains(R, 25, 40));
+  Check('права межа НЕ входить', not PlaceContains(R, 40, 40));
+  Check('нижня межа НЕ входить', not PlaceContains(R, 25, 60));
+  Check('поза межами - н╕', not PlaceContains(R, 9, 20));
+  Check('в╕д''╓мн╕ координати працюють',
     PlaceMake(-50, -50, 20, 20, R) and PlaceContains(R, -45, -45));
 end;
 
@@ -39,26 +39,26 @@ var R, B, M: TPlaceRect;
 begin
   PlaceMake(0, 0, 10, 10, R);
   M := PlaceMoveTo(R, 100, 200);
-  Check('п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐ п╥п╪я√п╫я▌я■ п©п╬п╥п╦я├я√я▌', (M.X = 100) and (M.Y = 200));
-  Check('п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐ п╫п╣ п╥п╪я√п╫я▌я■ я─п╬п╥п╪я√я─', (M.W = 10) and (M.H = 10));
+  Check('перенесення зм╕ню╓ позиц╕ю', (M.X = 100) and (M.Y = 200));
+  Check('перенесення не зм╕ню╓ розм╕р', (M.W = 10) and (M.H = 10));
 
   PlaceMake(0, 0, 100, 100, B);
   PlaceMake(95, 95, 20, 20, R);
   M := PlaceClamp(R, B);
-  Check('п╡п©п╦я│п╟п╫п╬ я│п©я─п╟п╡п╟', M.X = 80);
-  Check('п╡п©п╦я│п╟п╫п╬ п╥п╫п╦п╥я┐', M.Y = 80);
-  Check('я─п╬п╥п╪я√я─ п╫п╣ п╥п╪я√п╫п╦п╡я│я▐', (M.W = 20) and (M.H = 20));
+  Check('вписано справа', M.X = 80);
+  Check('вписано знизу', M.Y = 80);
+  Check('розм╕р не зм╕нився', (M.W = 20) and (M.H = 20));
 
   PlaceMake(-30, -30, 10, 10, R);
   M := PlaceClamp(R, B);
-  Check('п╡п©п╦я│п╟п╫п╬ п╥п╩я√п╡п╟', M.X = 0);
-  Check('п╡п©п╦я│п╟п╫п╬ п╥п╡п╣я─я┘я┐', M.Y = 0);
+  Check('вписано зл╕ва', M.X = 0);
+  Check('вписано зверху', M.Y = 0);
 
-  { п╬п╠й╪я■п╨я┌ п╠я√п╩я▄я┬п╦п╧ п╥п╟ п╪п╣п╤я√ Б─■ п©я─п╦я┌п╦я│п╨п╟я■п╪п╬, п╫п╣ я─п╬п╥я┌я▐пЁя┐я■п╪п╬ }
+  { об'╓кт б╕льший за меж╕ - притиска╓мо, не розтягу╓мо }
   PlaceMake(0, 0, 200, 200, R);
   M := PlaceClamp(R, B);
-  Check('п╠я√п╩я▄я┬п╦п╧ п╥п╟ п╪п╣п╤я√ п©я─п╦я┌п╦я│п╫я┐я┌п╬ п╢п╬ п╨я─п╟я▌', (M.X = 0) and (M.Y = 0));
-  Check('я─п╬п╥п╪я√я─ п╠я√п╩я▄я┬п╬пЁп╬ п╫п╣ п╥п╪я√п╫п╣п╫п╬', (M.W = 200) and (M.H = 200));
+  Check('б╕льший за меж╕ притиснуто до краю', (M.X = 0) and (M.Y = 0));
+  Check('розм╕р б╕льшого не зм╕нено', (M.W = 200) and (M.H = 200));
 end;
 
 procedure TestOverlaps;
@@ -66,14 +66,14 @@ var A, B: TPlaceRect;
 begin
   PlaceMake(0, 0, 10, 10, A);
   PlaceMake(5, 5, 10, 10, B);
-  Check('п©п╣я─п╣п╨я─п╦я┌я┌я▐ я■', PlaceOverlaps(A, B));
-  Check('п©п╣я─п╣п╨я─п╦я┌я┌я▐ я│п╦п╪п╣я┌я─п╦я┤п╫п╣', PlaceOverlaps(B, A));
+  Check('перекриття ╓', PlaceOverlaps(A, B));
+  Check('перекриття симетричне', PlaceOverlaps(B, A));
 
   PlaceMake(10, 0, 10, 10, B);
-  Check('п╢п╬я┌п╦п╨ п╨я─п╟я▐п╪п╦ Б─■ п╫п╣ п©п╣я─п╣п╨я─п╦я┌я┌я▐', not PlaceOverlaps(A, B));
+  Check('дотик краями - не перекриття', not PlaceOverlaps(A, B));
 
   PlaceMake(100, 100, 10, 10, B);
-  Check('п╢п╟п╩п╣п╨п╬ Б─■ п╫п╣ п©п╣я─п╣п╨я─п╦я┌я┌я▐', not PlaceOverlaps(A, B));
+  Check('далеко - не перекриття', not PlaceOverlaps(A, B));
 end;
 
 procedure TestHitScreen;
@@ -84,23 +84,23 @@ begin
   PlaceMake(5, 5, 10, 10, R[1]);
   PlaceMake(100, 100, 10, 10, R[2]);
 
-  Check('п╡п╩я┐я┤п╟п╫п╫я▐ п╡ п©п╣я─я┬п╦п╧', PlaceHitScreen(C, @R[0], Length(R), 2, 2, Idx) and (Idx = 0));
-  { я┌п╬я┤п╨п╟ 7,7 п╫п╟п╩п╣п╤п╦я┌я▄ я√ R[0], я√ R[1]; п╡п╣я─я┘п╫я√п╧ Б─■ п©я√п╥п╫я√я┬п╦п╧ }
-  Check('п╡п╣я─я┘п╫я√п╧ п╬п╠й╪я■п╨я┌ п©п╣я─п╣п╪п╟пЁп╟я■', PlaceHitScreen(C, @R[0], Length(R), 7, 7, Idx) and (Idx = 1));
-  Check('п╡п╩я┐я┤п╟п╫п╫я▐ п╡ я┌я─п╣я┌я√п╧', PlaceHitScreen(C, @R[0], Length(R), 105, 105, Idx) and (Idx = 2));
-  Check('п©п╬я─п╬п╤п╫я■ п╪я√я│я├п╣ Б─■ п╫п╣ п╡п╩я┐я┤п╣п╫п╬', not PlaceHitScreen(C, @R[0], Length(R), 50, 50, Idx));
-  Check('п©я√я│п╩я▐ п©я─п╬п╪п╟я┘я┐ Index = -1', Idx = -1);
+  Check('влучання в перший', PlaceHitScreen(C, @R[0], Length(R), 2, 2, Idx) and (Idx = 0));
+  { точка 7,7 належить ╕ R[0], ╕ R[1]; верхн╕й - п╕зн╕ший }
+  Check('верхн╕й об''╓кт перемага╓', PlaceHitScreen(C, @R[0], Length(R), 7, 7, Idx) and (Idx = 1));
+  Check('влучання в трет╕й', PlaceHitScreen(C, @R[0], Length(R), 105, 105, Idx) and (Idx = 2));
+  Check('порожн╓ м╕сце - не влучено', not PlaceHitScreen(C, @R[0], Length(R), 50, 50, Idx));
+  Check('п╕сля промаху Index = -1', Idx = -1);
 end;
 
 procedure TestHitRespectsZoom;
 var C: TCamera; R: array[0..0] of TPlaceRect; Idx: LongInt;
 begin
-  { п╪п╟я│я┬я┌п╟п╠ 2.0: я│п╡я√я┌п╬п╡п╟ я┌п╬я┤п╨п╟ 20,20 п╡п╦п╢п╫п╟ п╫п╟ п╣п╨я─п╟п╫я√ 40,40 }
+  { масштаб 2.0: св╕това точка 20,20 видна на екран╕ 40,40 }
   SpaceMake(0, 0, SpaceScaleOne * 2, C);
   PlaceMake(10, 10, 20, 20, R[0]);
-  Check('п╡п╩я┐я┤п╟п╫п╫я▐ п╥ я┐я─п╟я┘я┐п╡п╟п╫п╫я▐п╪ п╪п╟я│я┬я┌п╟п╠я┐',
+  Check('влучання з урахуванням масштабу',
     PlaceHitScreen(C, @R[0], Length(R), 40, 40, Idx) and (Idx = 0));
-  Check('п©п╬п╥п╟ п╬п╠й╪я■п╨я┌п╬п╪ п╫п╟ я┌п╬п╪я┐ п╤ п╪п╟я│я┬я┌п╟п╠я√',
+  Check('поза об''╓ктом на тому ж масштаб╕',
     not PlaceHitScreen(C, @R[0], Length(R), 100, 100, Idx));
 end;
 
@@ -114,8 +114,8 @@ begin
   TestHitRespectsZoom;
   WriteLn;
   if Fails > 0 then begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL (', Fails, ' п╥ ', Checks, ')');
+    WriteLn('РЕЗУЛЬТАТ: FAIL (', Fails, ' з ', Checks, ')');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: PASS (', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨)');
+  WriteLn('РЕЗУЛЬТАТ: PASS (', Checks, ' перев╕рок)');
 end.

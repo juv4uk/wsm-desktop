@@ -6,15 +6,15 @@
 }
 program keyboard_field_replay_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_region, vy_frame, vy_wm, vy_replay, vy_ctrl, vy_layout, vy_input, vy_events;
 
 const
   UsKeys = 'qwertyuiopasdfghjklzxcvbnm';
-  UkLowerByPhysicalKey = 'п╧я├я┐п╨п╣п╫пЁя┬я┴п╥я└я√п╡п╟п©я─п╬п╩п╢я▐я┤я│п╪п╦я┌я▄';
-  UkUpperByPhysicalKey = 'п≥п╕пёп п∙п²п⌠п╗п╘п≈п╓п├п▓п░п÷п═п·п⌡п■п╞п╖п║п°п≤п╒п╛';
+  UkLowerByPhysicalKey = 'йцукенгшщзф╕вапролдячсмить';
+  UkUpperByPhysicalKey = 'ЙЦУКЕНГШЩЗФ╤ВАПРОЛДЯЧСМИТЬ';
   LinuxLetterCodes: array[0..25] of LongInt = (
     16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
     30, 31, 32, 33, 34, 35, 36, 37, 38,
@@ -247,7 +247,7 @@ begin
   ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, Input.ChordUsed);
   Check('Alt+Shift used by a normal key does not toggle layout', ActionKey = 0);
 
-  FillChar(Input, SizeOf(Input), 0); { п©п╬п©п╣я─п╣п╢п╫я√п╧ я│я├п╣п╫п╟я─я√п╧ п╩п╦я┬п╦п╡ Shift я┐я┌я─п╦п╪п╟п╫п╦п╪ п╫п╟ п©я─п╦я│я┌я─п╬я≈ 0 }
+  FillChar(Input, SizeOf(Input), 0); { попередн╕й сценар╕й лишив Shift утриманим на пристро╖ 0 }
   Check('unknown Linux modifier code leaves all device masks unchanged',
     (LinuxModifierUpdate(Input, 0, 999, True) = Input.Mods) and
     (Input.ModifierDown[0] = 0) and (Input.ModifierDown[1] = 0));
@@ -317,13 +317,15 @@ begin
   RunB := ReplayKeyboardSession(WordB, PairB, PunctuationB, FullB, LowerB, UpperB,
     CaretAfterBackspaceB, CaretB, FrameB);
 
-  Check('UKR physical keys produce я┐п╨я─п╟я≈п╫я│я▄п╨п╟', RunA and (WordA = 'я┐п╨я─п╟я≈п╫я│я▄п╨п╟'));
-  Check('UTF-8 Left/Backspace removes whole я≈ and leaves the caret at byte boundary 0',
-    RunA and (PairA = 'п╟') and (CaretAfterBackspaceA = 0));
-  Check('Right moves the caret over the remaining two-byte п╟ to byte end 2',
-    RunA and (CaretA = 2));
-  Check('Shift and UKR punctuation produce п┤ apostrophe dot comma',
-    RunA and (PunctuationA = 'п┤''.,'));
+  Check('UKR physical keys produce укра╖нська', RunA and (WordA = 'укра╖нська'));
+  { Джерело й буфер тепер у KOI8-U: одна л╕тера - один байт, тому межа
+    каретки п╕сля л╕тери а - 1, а не 2, як було в UTF-8. }
+  Check('Left/Backspace removes whole ╖ and leaves the caret at byte boundary 0',
+    RunA and (PairA = 'а') and (CaretAfterBackspaceA = 0));
+  Check('Right moves the caret over the remaining one-byte а to byte end 1',
+    RunA and (CaretA = 1));
+  Check('Shift and UKR punctuation produce ╥ apostrophe dot comma',
+    RunA and (PunctuationA = '╥''.,'));
   Check('60-byte field rejects another two-byte character without mutation',
     RunA and (Length(FullA) = 60) and (FullA = StringOfChar('x', 60)));
   Check('all 26 physical letter keys produce the full Ukrainian lowercase row set',

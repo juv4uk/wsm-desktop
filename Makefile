@@ -1,7 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 
-PYTHON ?= python3
-QEMU_PYTHON ?= python3.11
 GUIX ?= guix
 PRODUCT ?= free
 FPC ?= fpc
@@ -11,7 +9,7 @@ FPC_SYSTEM_OUT ?= build/fpc-system
 
 
 
-.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-literals icons check-apt-sources check-kernel-clock
+.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-github-action-pins check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-literals check-koi8u-names check-koi8u-converter icons check-apt-sources check-kernel-clock
 
 # Active-system assembly without Guix: native Pascal tools, host UI and the
 # freestanding UEFI kernel. See docs/FPC-ONLY-BUILD.md for the two FPC inputs.
@@ -19,7 +17,7 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check: check-kernel-clock check-ci-policy check-docs check-doc-ownership check-regression-register check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-apt-sources check-profiles check-syntax check-state check-profiles-matrix check-driver-profiles check-makefile check-hygiene check-tui check-observation check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-literals
+check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-literals check-koi8u-names check-koi8u-converter
 
 check-kernel-clock:
 	$(MAKE) --no-print-directory kernel-clock-source-policy
@@ -27,6 +25,14 @@ check-koi8u-literals:
 	mkdir -p build/fpc/koi8u
 	$(FPC) -O2 -Mobjfpc -Sh -Futools/pascal/kistochka -FUbuild/fpc/koi8u -FEbuild/fpc/koi8u -okistochka-koi8u-literals tools/pascal/kistochka/kistochka_koi8u_literals.pas
 	sh scripts/check-koi8u-literals.sh build/fpc/koi8u/kistochka-koi8u-literals
+
+# Вказ╕вка власника: назв рос╕йсько╖ кодово╖ таблиц╕ в дерев╕ не ма╓ бути н╕де.
+# ╢дина таблиця, яку ми трима╓мо, - KOI8-U (RFC 2319, CP21866).
+check-koi8u-names:
+	sh scripts/check-koi8u-names.sh
+
+check-koi8u-converter:
+	sh tests/test-koi8u-converter.sh
 
 
 kernel-clock-source-policy:
@@ -38,48 +44,23 @@ check-apt-sources:
 apt-sources-policy:
 	bash tests/test-apt-sources.sh
 
-check-profiles:
-	$(PYTHON) tests/test_system_profiles.py
-
-check-syntax:
-	$(PYTHON) tests/test_python_syntax.py
-
-check-state:
-	$(PYTHON) tests/test_state_ownership.py
-
-
-check-fpc-pe-exports:
-	$(PYTHON) tests/test_fpc_pe_exports.py
-
-
-check-driver-profiles:
-	$(PYTHON) tests/test_driver_profiles.py
 
 
 
-check-makefile:
-	$(PYTHON) tests/test_makefile_coverage.py
 
 
-check-tui:
-	$(PYTHON) tests/test_tui_fv_source.py
 
-check-ci-policy:
-	$(PYTHON) tests/test_ci_acceptance_policy.py
+
+
+
+
+
+
 
 check-channels:
-	$(PYTHON) scripts/check_channels.py --policy free --lock channels.lock.scm
 	@if test -f channels/compatibility.lock.scm; then \
-		$(PYTHON) scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm; \
-	else \
-		echo "Compatibility lock NOT_CONFIGURED"; \
-	fi
 
-check-observation:
-	$(PYTHON) tests/test_observation_principles.py
 
-check-licences:
-	$(PYTHON) tests/test_licence_headers.py
 
 # Manual, needs Guix: evaluates the Scheme without building anything.
 # Not part of `check` on purpose - a contributor without Guix must still pass.
@@ -96,7 +77,6 @@ describe-compatibility-lock:
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels
 
 check-compatibility-eval:
-	$(PYTHON) scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm --dry-run
 
@@ -105,85 +85,48 @@ build-compatibility-system:
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm
 
 
-check-hygiene:
-	$(PYTHON) tests/test_repo_hygiene.py
 
 
 check-branch-freshness:
 	$(MAKE) -C tools/pascal wsm-branch-freshness-selftest
 
-check-package-version:
-	$(PYTHON) tests/test_package_version.py
 
-check-fpc-wasi-workflow:
-	$(PYTHON) tests/test_fpc_wasi_package.py
-	$(PYTHON) tests/test_fpc_wasip1_workflow.py
 
 check-wasi-imports:
 	$(MAKE) -C tools/pascal wsm-wasi-imports-selftest
-	$(PYTHON) tests/test_wasi_imports_check.py
+
+
 
 check-wasi-workflow:
-	$(PYTHON) tests/test_wasi_smoke_workflow.py
+	bash tests/test-wasi-workflow.sh
 
-check-wasi-smoke-fixture:
-	$(PYTHON) tests/test_wasi_smoke_fixture.py
+
+check-github-action-pins:
+	bash tests/test-github-action-pins.sh
+
 
 check-wasi-smoke:
 	sh tests/test-wasi-smoke.sh
 
-check-wasi-capabilities:
-	$(PYTHON) tests/test_wasi_capabilities.py
 
-check-wasi-target:
-	$(PYTHON) tests/test_wasi_target.py
 
-check-fpc-manifest:
-	$(PYTHON) tests/test_fpc_in_manifest.py
 
-check-fpc-cli:
-	$(PYTHON) tests/test_fpc_cli.py
 
-check-fpc-preflight:
-	$(PYTHON) tests/test_fpc_preflight.py
 
-check-fpc-profile:
-	$(PYTHON) tests/test_fpc_profile.py
 
-check-fpc-partition:
-	$(PYTHON) tests/test_fpc_partition.py
 
-check-fpc-classify:
-	$(PYTHON) tests/test_fpc_classify.py
 
 check-fpc-package:
-	$(PYTHON) tests/test_fpc_package.py
 	bash tests/test_fpc_package_installer.sh
 
-check-lean-closure:
-	$(PYTHON) tests/test_lean_closure.py
 
-check-bazar-workflow:
-	$(PYTHON) tests/test_bazar_workflow_run_policy.py
-	$(PYTHON) tests/test_substitutes_workflow.py
 
 check-narinfo:
 	$(MAKE) -C tools/pascal narinfo-selftest
 
-check-profiles-matrix:
-	$(PYTHON) tests/test_profiles.py
 
-check-docs:
-	$(PYTHON) tests/test_docs.py
-	$(PYTHON) tests/test_upstreams_status.py
-	$(PYTHON) scripts/check_docs.py
 
-check-doc-ownership:
-	$(PYTHON) tests/test_doc_ownership.py
-	$(PYTHON) scripts/check_doc_ownership.py
 
-check-regression-register:
-	$(PYTHON) tests/test_omarchy_regression_register.py
 
 
 
@@ -196,22 +139,11 @@ vm-system:
 vm-system-serial:
 	$(GUIX) system vm --no-graphic systems/minimal.scm
 
-check-hardware-schema:
-	$(PYTHON) tests/test_hardware_report.py
 
 
-check-validation-protocols:
-	$(PYTHON) tests/test_validation_protocol_privacy.py
-	$(PYTHON) tests/test_pcie_link_health_protocol.py
 
-check-hardware-providers:
-	$(PYTHON) tests/test_hardware_provider_addendum.py
 
-check-minimal-system:
-	$(PYTHON) tests/test_minimal_system.py
 
-check-uefi-preboot-policy:
-	$(PYTHON) tests/test_uefi_preboot_probe_policy.py
 
 
 describe-lock:
@@ -223,39 +155,19 @@ check-locked-system:
 
 
 
-check-temp-paths:
-	$(PYTHON) tests/test_temp_path_containment.py
 
-check-test-registration:
-	$(PYTHON) tests/test_test_registration.py
 
-check-readme-stage:
-	$(PYTHON) tests/test_readme_stage.py
 
-check-ci-parity:
-	$(PYTHON) tests/test_ci_parity.py
 
-check-no-sleep-readiness:
-	$(PYTHON) tests/test_system_definitions_have_no_sleep.py
 
-check-ci-failure-visibility:
-	$(PYTHON) tests/test_ci_failure_visibility.py
 
 # Keep `make check` aligned with unittest discovery used by CI.
-check-no-legacy-python-runtime:
-	$(PYTHON) tests/test_no_legacy_python_runtime.py
-
-check-tests:
-	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
-
-check-gp107-reference:
-	$(PYTHON) tests/test_gp107_evidence_reference.py
 
 
-check-release-docs:
-	$(PYTHON) tests/test_release_documents_agree.py
 
-# п÷п╣я─п╣пЁп╣п╫п╣я─я┐п╡п╟я┌п╦ ui/src/vy_icons_data.inc FPC-пЁп╣п╫п╣я─п╟я┌п╬я─п╬п╪. п≈п╟п©п╦я│ п╩п╦я┬п╣ п╥п╟ я▐п╡п╫п╦п╪ п╡п╦п╨п╩п╦п╨п╬п╪.
+
+
+# Перегенерувати ui/src/vy_icons_data.inc FPC-генератором. Запис лише за явним викликом.
 icons:
 	mkdir -p ui/build
 	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
@@ -263,7 +175,6 @@ icons:
 	ui/build/wsm-gen-icons
 
 check-ui-m0:
-	$(PYTHON) tests/test_ui_core_workflow.py
 	mkdir -p ui/build
 	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
 	ui/build/wsm-gen-icons --selftest

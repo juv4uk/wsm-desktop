@@ -1,12 +1,12 @@
-# Hardware Preview RC1 — перевірка на реальному обладнанні
+# Hardware Preview RC1 - перевірка на реальному обладнанні
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХІВ / LEGACY — стан 2026-12-17.** Цей документ описує попередню Guix System/Linux-libre, KDE та профільну/релізну модель. Вона не є активним backend, package manager, runtime або required CI. Команди, профілі, lock-файли й acceptance-критерії нижче збережені як історія та provenance; не використовувати їх як чинні інструкції й не відновлювати старий шлях.
+> **АРХІВ / LEGACY - стан 2026-12-17.** Цей документ описує попередню Guix System/Linux-libre, KDE та профільну/релізну модель. Вона не є активним backend, package manager, runtime або required CI. Команди, профілі, lock-файли й acceptance-критерії нижче збережені як історія та provenance; не використовувати їх як чинні інструкції й не відновлювати старий шлях.
 >
-> Активна архітектура: FPC UEFI kernel + UI «Вишня» + Bazar + WASM/WASI. Чинний installer UI наразі дає лише read-only preview; production install lifecycle та physical APPLY не підтверджені. Див. [ARCHITECTURE.md](ARCHITECTURE.md), [FPC-ONLY-BUILD.md](FPC-ONLY-BUILD.md), [INSTALLER-UI.md](INSTALLER-UI.md) і [ROADMAP.md](ROADMAP.md).
+> Активна архітектура: FPC UEFI kernel + UI "Вишня" + Bazar + WASM/WASI. Чинний installer UI наразі дає лише read-only preview; production install lifecycle та physical APPLY не підтверджені. Див. [ARCHITECTURE.md](ARCHITECTURE.md), [FPC-ONLY-BUILD.md](FPC-ONLY-BUILD.md), [INSTALLER-UI.md](INSTALLER-UI.md) і [ROADMAP.md](ROADMAP.md).
 
-Ця інструкція описує **read-only** перевірку RC1 на вашому Linux-ПК. Вона не встановлює WSM Desktop, не змінює розділи, bootloader, UEFI або firmware і не вимагає root. Деяка runtime-діагностика може бути недоступна без прав — тоді відповідні поля лишаються `unknown` і з'являється warning. Єдині записи — файли у вказаному вами output-каталозі.
+Ця інструкція описує **read-only** перевірку RC1 на вашому Linux-ПК. Вона не встановлює WSM Desktop, не змінює розділи, bootloader, UEFI або firmware і не вимагає root. Деяка runtime-діагностика може бути недоступна без прав - тоді відповідні поля лишаються `unknown` і з'являється warning. Єдині записи - файли у вказаному вами output-каталозі.
 
 **Межа фізичних доказів:** у WSL, контейнері або віртуальній машині звіт описує лише пристрої та інтерфейси, видимі цьому гостьовому Linux-середовищу. Він не є повною інвентаризацією фізичного хоста й не підтверджує сумісність його PCI, firmware або storage path. Для bare-metal hardware evidence запускайте RC1 з native Linux або Linux live USB на самому ПК.
 
@@ -14,19 +14,19 @@
 
 Реліз містить:
 
-- `wsm-desktop-<версія>-source.tar.gz` — вихідне дерево з фіксованого коміту; точна
+- `wsm-desktop-<версія>-source.tar.gz` - вихідне дерево з фіксованого коміту; точна
   назва завжди береться зі сторінки релізу або з `RELEASE-INFO.json`, а не з
   цього документа;
-- `SHA256SUMS` — checksum tarball;
-- `release-manifest.json` — точний `source_commit`, версія й розміри артефактів.
+- `SHA256SUMS` - checksum tarball;
+- `release-manifest.json` - точний `source_commit`, версія й розміри артефактів.
 
-Реліз **не містить** ISO/USB-образу. Якщо ви хочете перевірити саме завантаження з USB — це окремий наступний крок; status див. у [RELEASE-NOTES.md](../RELEASE-NOTES.md).
+Реліз **не містить** ISO/USB-образу. Якщо ви хочете перевірити саме завантаження з USB - це окремий наступний крок; status див. у [RELEASE-NOTES.md](../RELEASE-NOTES.md).
 
 ## 1. Вимоги
 
 - Linux (будь-який дистрибутив із `/sys` і `/proc`);
 - Python 3.10 або новіший;
-- `jsonschema[format]==4.26.0` — з `requirements-install.txt` або з системного пакета;
+- `jsonschema[format]==4.26.0` - з `requirements-install.txt` або з системного пакета;
 - опційно `/lib/modules/<kernel>/` та `journalctl` або `dmesg` для багатшої діагностики.
 
 Підготовка залежності може потребувати мережі. Після встановлення сам колектор працює offline. Щоб не змінювати системний Python і уникнути обмежень PEP 668, рекомендовано віртуальне оточення:
@@ -80,8 +80,8 @@ PY
 
 Очікувані значення:
 
-- `overall: "pass"` — єдиний Guix-план видано й перевірено;
-- `overall: "preflight-blocked"` — звіт зібрано, але Guix preflight зупинився з exit=3, порожнім stdout і маркером `no plan emitted because required critical evidence is unresolved` у stderr. Це **безпечний результат**, а не помилка скрипта;
+- `overall: "pass"` - єдиний Guix-план видано й перевірено;
+- `overall: "preflight-blocked"` - звіт зібрано, але Guix preflight зупинився з exit=3, порожнім stdout і маркером `no plan emitted because required critical evidence is unresolved` у stderr. Це **безпечний результат**, а не помилка скрипта;
 - `status: "verified-diagnostic"` для кожного виданого плану;
 - `safe_execution_flags: true`, `plan_sha256_matches: true`, `source_report_sha256_matches: true`, `backend_id_matches_request: true`, `confirmable_false: true`.
 
@@ -91,17 +91,17 @@ PY
 sha256sum -c SHA256SUMS
 ```
 
-Якщо `overall: "failed"` — не ігноруйте це. Прикладіть `manifest.json` і відповідні `*.stdout.log` / `*.stderr.log` до issue, але спершу перевірте privacy (розділ 5). У `manifest.json` команди зберігаються як argv-масиви, а шляхи до output замінено на `<out>`.
+Якщо `overall: "failed"` - не ігноруйте це. Прикладіть `manifest.json` і відповідні `*.stdout.log` / `*.stderr.log` до issue, але спершу перевірте privacy (розділ 5). У `manifest.json` команди зберігаються як argv-масиви, а шляхи до output замінено на `<out>`.
 
 ## 4. Що план не означає
 
-- `plan-guix.json` — діагностична чернетка, а не інсталяційний план і не дозвіл на запис.
+- `plan-guix.json` - діагностична чернетка, а не інсталяційний план і не дозвіл на запис.
 - `plan_readiness.confirmable` завжди `false`.
 - `execution.mutations_authorized`, `backend_invoked`, `disk_access_performed` завжди `false`.
-- `blockers: []` означає лише «не знайдено critical evidence, яке б зупинило dry-run у цій версії», а не «обладнання повністю сумісне».
+- `blockers: []` означає лише "не знайдено critical evidence, яке б зупинило dry-run у цій версії", а не "обладнання повністю сумісне".
 - `wsm-hwcheck` 0.2.0 (схема звіту 1.0.0) не запускає функціональних тестів; `driver.status=bound` і наявність firmware-файлу не доводять працездатність.
 
-Детальні правила інтерпретації — в [INSTALLER-PREFLIGHT.md](INSTALLER-PREFLIGHT.md) і канонічному [INSTALLER-HANDOFF.md](INSTALLER-HANDOFF.md).
+Детальні правила інтерпретації - в [INSTALLER-PREFLIGHT.md](INSTALLER-PREFLIGHT.md) і канонічному [INSTALLER-HANDOFF.md](INSTALLER-HANDOFF.md).
 
 ## 5. Приватність перед надсиланням
 
@@ -141,9 +141,9 @@ guix time-machine -C channels.lock.scm -- system vm --no-graphic systems/minimal
 
 ## 7. Куди писати результати
 
-- [#10 — hardware-first installer](https://github.com/juv4uk/wsm-desktop/issues/10) — враження від preflight і пропозиції UI;
-- [#8 — hardware compatibility matrix](https://github.com/juv4uk/wsm-desktop/issues/8) — фактичні моделі пристроїв і статуси;
-- [#1 — Guix VM proof](https://github.com/juv4uk/wsm-desktop/issues/1) — лише питання щодо VM-доказу.
+- [#10 - hardware-first installer](https://github.com/juv4uk/wsm-desktop/issues/10) - враження від preflight і пропозиції UI;
+- [#8 - hardware compatibility matrix](https://github.com/juv4uk/wsm-desktop/issues/8) - фактичні моделі пристроїв і статуси;
+- [#1 - Guix VM proof](https://github.com/juv4uk/wsm-desktop/issues/1) - лише питання щодо VM-доказу.
 
 Не відкривайте новий ADR і не змінюйте канонічний handoff-контракт у межах цього RC.
 
@@ -166,7 +166,7 @@ python3 scripts/release_gate.py --iso build/wsm-desktop.iso --boot
 `overall` буває `pass`, `fail` або **`incomplete`**. Одне `not-run` робить
 вердикт неповним: перевірка, яку не вдалося виконати, не доводить нічого.
 
-Код виходу 1 буває лише при справжньому провалі. `incomplete` — це не привід
+Код виходу 1 буває лише при справжньому провалі. `incomplete` - це не привід
 зупиняти роботу, це привід знати, чого саме бракує.
 
 Приклад сьогоднішнього стану:
@@ -181,7 +181,7 @@ overall: incomplete
 ```
 
 Тобто: документація й канали в порядку, тести зелені, але **образу немає**, і
-доказів заліза теж. Це чесна картина, а не «майже готово».
+доказів заліза теж. Це чесна картина, а не "майже готово".
 
 
 ## Єдиний release gate та вибір продукту

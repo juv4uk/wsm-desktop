@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ п╨п╟я─я┌п╬п╨ п©п╟п╨п╣я┌я√п╡ п╫п╟ я│я┌п╬п╩я√: п╨п╟я┌п╟п╩п╬пЁ, 32x32 п╥п╫п╟я┤п╬п╨, п╡п╦п╠я√я─ я√ п╡я√п╨п╫п╬. }
+{ Самотест карток пакет╕в на стол╕: каталог, 32x32 значок, виб╕р ╕ в╕кно. }
 
 program vy_desk_packages_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   Classes, SysUtils, vy_fm, vy_card, vy_frame, vy_region, vy_wm, vy_icons,
@@ -101,12 +101,12 @@ begin
   Text := '';
   N := Find(P);
   if N < 0 then
-    Exit('п╫п╣п╪п╟я■ я┌п╟п╨п╬пЁп╬ я└п╟п╧п╩п╟');
+    Exit('нема╓ такого файла');
   if Nodes[N].Directory then
-    Exit('я├п╣ п╨п╟я┌п╟п╩п╬пЁ');
+    Exit('це каталог');
   Text := Nodes[N].Data;
   if (Max < 0) then
-    Exit('п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧ я─п╬п╥п╪я√я─');
+    Exit('неправильний розм╕р');
   if Length(Text) > Max then
     SetLength(Text, Max);
   Result := '';
@@ -191,18 +191,18 @@ begin
     'card=1' + #10 +
     'id=' + Id + #10 +
     'version=1.0' + #10 +
-    'title=п⌠п╬п╢п╦п╫п╫п╦п╨' + #10 +
+    'title=Годинник' + #10 +
     'licence=LicenseRef-VOLNOSTI' + #10 +
     'system=0.1' + #10 +
     'icon=icon.txt' + #10 +
-    'window.1.title=п▓я√п╨п╫п╬ п⌠п╬п╢п╦п╫п╫п╦п╨п╟' + #10 +
+    'window.1.title=В╕кно Годинника' + #10 +
     'window.1.size=120x120' + #10 +
     'window.1.resize=' + Resize + #10 +
     'window.1.desk-icon=yes' + #10 +
-    'menu.1.title=п⌠п╬п╢п╦п╫п╫п╦п╨' + #10 +
-    'menu.1.item.1=п≈п╟п©я┐я│я┌п╦я┌п╦|Ctrl+O|open' + #10 +
+    'menu.1.title=Годинник' + #10 +
+    'menu.1.item.1=Запустити|Ctrl+O|open' + #10 +
     'menu.1.item.2=-' + #10 +
-    'menu.1.item.3=п≈п╟п╨я─п╦я┌п╦|Ctrl+W|window.close' + #10;
+    'menu.1.item.3=Закрити|Ctrl+W|window.close' + #10;
 end;
 
 procedure Populate(Fs: TTestFs);
@@ -210,7 +210,7 @@ var
   Card, Duplicate, Broken, BrokenRun: string;
 begin
   Card := MakeCard('test-app');
-  Duplicate := MakeCard('test-app');  { п©п╬п╡я┌п╬я─п╫п╦п╧ ID п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ }
+  Duplicate := MakeCard('test-app');  { повторний ID в╕дхиля╓ться }
   Broken := StringReplace(MakeCard('broken-app'), 'icon=icon.txt', 'icon=missing.txt', []);
   BrokenRun := StringReplace(MakeCard('broken-run'), 'system=0.1',
     'system=0.1' + #10 + 'run=missing.wasm', []);
@@ -296,7 +296,7 @@ var
 begin
   Inc(CardCount);
   Ok := ReadSourceText(CardPath, DeskPackageCardMax, Data);
-  Check(LabelText + ': п╨п╟я─я┌п╨п╟ я┤п╦я┌п╟я■я┌я▄я│я▐', Ok);
+  Check(LabelText + ': картка чита╓ться', Ok);
   if not Ok then
     Exit;
 
@@ -304,25 +304,25 @@ begin
   begin
     Data := StringReplace(Data, '@VYSHNIA_PACKAGE_ID@',
       'vyshnia-0.1.0-abcdef0', [rfReplaceAll]);
-    Check(LabelText + ': ID п╥п╟п╩п╣п╤п╫п╬я│я┌я√ я┬п╟п╠п╩п╬п╫я┐ п©я√п╢я│я┌п╟п╡п╩п╣п╫п╬',
+    Check(LabelText + ': ID залежност╕ шаблону п╕дставлено',
       Pos('@VYSHNIA_PACKAGE_ID@', Data) = 0);
   end;
 
   Ok := CardParse(Data, Card, Err);
-  Check(LabelText + ': п╨п╟я─я┌п╨п╟ п©я─п╬я┘п╬п╢п╦я┌я▄ я│я┐п╡п╬я─п╦п╧ я─п╬п╥п╠я√я─', Ok);
+  Check(LabelText + ': картка проходить суворий розб╕р', Ok);
   if not Ok then
   begin
     WriteLn('    ', Err);
     Exit;
   end;
 
-  Check(LabelText + ': ID п╡я√п╢п©п╬п╡я√п╢п╟я■ я┌п╣я├я√ п©п╟п╨я┐п╫п╨п╟',
+  Check(LabelText + ': ID в╕дпов╕да╓ тец╕ пакунка',
     CompareText(Card.Id, ExtractFileName(ExcludeTrailingPathDelimiter(PackageDir))) = 0);
 
   IconPath := IncludeTrailingPathDelimiter(PackageDir) + Card.Icon;
   Ok := ReadSourceText(IconPath, DeskPackageIconMax, IconData) and
     CardIconParse(IconData, Icon, Err);
-  Check(LabelText + ': п╥п╫п╟я┤п╬п╨ я√я│п╫я┐я■ я┌п╟ п╪п╟я■ я└п╬я─п╪п╟я┌ 32x32', Ok);
+  Check(LabelText + ': значок ╕сну╓ та ма╓ формат 32x32', Ok);
 
   IsProgram := (Card.Run <> '') or (Card.WinCount > 0) or
     (Card.MenuCount > 0) or (Card.Rights[crScreen] = 'own-window');
@@ -330,17 +330,17 @@ begin
   if IsProgram then
   begin
     Inc(AppCount);
-    Check(LabelText + ': п©я─п╬пЁя─п╟п╪п╟ п╪п╟я■ п╡п╩п╟я│п╫п╣ я│п╦я│я┌п╣п╪п╫п╣ п╡я√п╨п╫п╬',
+    Check(LabelText + ': програма ма╓ власне системне в╕кно',
       Card.Rights[crScreen] = 'own-window');
-    Check(LabelText + ': п©я─п╬пЁя─п╟п╪п╟ п╬пЁп╬п╩п╬я┬я┐я■ я┘п╬я┤п╟ п╠ п╬п╢п╫п╣ п╡я√п╨п╫п╬',
+    Check(LabelText + ': програма оголошу╓ хоча б одне в╕кно',
       Card.WinCount > 0);
-    Check(LabelText + ': п©я─п╬пЁя─п╟п╪п╟ п╬пЁп╬п╩п╬я┬я┐я■ п╪п╣п╫я▌',
+    Check(LabelText + ': програма оголошу╓ меню',
       Card.MenuCount > 0);
 
     if Card.Run <> '' then
     begin
       RunPath := IncludeTrailingPathDelimiter(PackageDir) + Card.Run;
-      Check(LabelText + ': п╡п╦п╨п╬п╫я┐п╡п╟п╫п╦п╧ п╪п╬п╢я┐п╩я▄ п©я─п╦я│я┐я┌п╫я√п╧', FileExists(RunPath));
+      Check(LabelText + ': виконуваний модуль присутн╕й', FileExists(RunPath));
     end;
 
     Actions := 0;
@@ -350,7 +350,7 @@ begin
     for M := 0 to Card.MenuCount - 1 do
     begin
       MenuActions := 0;
-      Check(LabelText + ': п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╪п╣п╫я▌ п╪п╟я■ п╫п╟п╥п╡я┐',
+      Check(LabelText + ': заголовок меню ма╓ назву',
         Card.Menu[M].Title <> '');
       for I := 0 to Card.Menu[M].Count - 1 do
       begin
@@ -359,14 +359,14 @@ begin
           Continue;
         Inc(MenuActions);
         Inc(Actions);
-        Check(LabelText + ': п©я┐п╫п╨я┌ п╪п╣п╫я▌ п╪п╟я■ п╨п╬п╪п╟п╫п╢я┐',
+        Check(LabelText + ': пункт меню ма╓ команду',
           (Item.Text <> '') and (Item.Command <> ''));
-        Check(LabelText + ': п╨п╬п╤п╫п╟ п╢я√я▐ п╪п╟я■ п╨п╩п╟п╡я√я┬п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐',
+        Check(LabelText + ': кожна д╕я ма╓ клав╕шне сполучення',
           Item.Hint <> '');
         if Item.Hint <> '' then
         begin
           Ok := ParseBinding(Item.Hint, Key, Mods);
-          Check(LabelText + ': п╨п╩п╟п╡я√я┬п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╪п╟я■ я│п╦п╫я┌п╟п╨я│п╦я│ я│п╦я│я┌п╣п╪п╦',
+          Check(LabelText + ': клав╕шне сполучення ма╓ синтаксис системи',
             Ok);
           if Ok then
           begin
@@ -374,7 +374,7 @@ begin
             for J := 0 to ShortcutCount - 1 do
               if (SeenKeys[J] = Key) and (SeenMods[J] = Mods) then
                 Duplicate := True;
-            Check(LabelText + ': п╨п╩п╟п╡я√я┬п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╫п╣ п╢я┐п╠п╩я▌я■я┌я▄я│я▐',
+            Check(LabelText + ': клав╕шне сполучення не дублю╓ться',
               not Duplicate);
             if not Duplicate then
             begin
@@ -385,18 +385,18 @@ begin
           end;
         end;
       end;
-      Check(LabelText + ': п╨п╬п╤п╫п╣ п╪п╣п╫я▌ п╪п╟я■ п©я─п╦п╫п╟п╧п╪п╫я√ п╬п╢п╫я┐ п╢я√я▌',
+      Check(LabelText + ': кожне меню ма╓ принаймн╕ одну д╕ю',
         MenuActions > 0);
     end;
-    Check(LabelText + ': п╬пЁп╬п╩п╬я┬п╣п╫п╬ п©я─п╦п╫п╟п╧п╪п╫я√ п╬п╢п╫я┐ п╢я√я▌', Actions > 0);
+    Check(LabelText + ': оголошено принаймн╕ одну д╕ю', Actions > 0);
   end
   else
   begin
     Inc(ResourceCount);
-    Check(LabelText + ': я─п╣я│я┐я─я│ я▐п╡п╫п╬ п╫п╣ п╥п╟п©п╦я┌я┐я■ п╡я√п╨п╬п╫п╫п╦п╧ п╢п╬я│я┌я┐п©',
+    Check(LabelText + ': ресурс явно не запиту╓ в╕конний доступ',
       (Card.Rights[crScreen] = 'none') and
       CardHasExplicitSetting(Data, 'rights.screen', 'none'));
-    Check(LabelText + ': я─п╣я│я┐я─я│ п╫п╣ п╪п╟я│п╨я┐я■ п©я─п╬пЁя─п╟п╪я┐ п╠п╣п╥ п╡я√п╨п╫п╟',
+    Check(LabelText + ': ресурс не маску╓ програму без в╕кна',
       (Card.WinCount = 0) and (Card.MenuCount = 0) and (Card.Run = ''));
   end;
 end;
@@ -407,15 +407,15 @@ var
   Root, PackageDir, CardPath, TemplatePath: string;
   Found, CardCount, AppCount, ResourceCount: LongInt;
 begin
-  Check('п╨п╬п╪п╣п╫я┌п╟я─ п╫п╣ п©я√п╢п╪я√п╫я▐я■ я▐п╡п╫я┐ п╡я√п╢п╪п╬п╡я┐ п╡я√п╢ п╡я√п╨п╬п╫',
+  Check('коментар не п╕дм╕ня╓ явну в╕дмову в╕д в╕кон',
     not CardHasExplicitSetting('# rights.screen=none' + #10 + 'card=1',
       'rights.screen', 'none'));
-  Check('я▐п╡п╫п╟ п╡я√п╢п╪п╬п╡п╟ п╡я√п╢ п╡я√п╨п╬п╫ я┤п╦я┌п╟я■я┌я▄я│я▐ я▐п╨ п©п╬п╩п╣ п╨п╟я─я┌п╨п╦',
+  Check('явна в╕дмова в╕д в╕кон чита╓ться як поле картки',
     CardHasExplicitSetting('card=1' + #10 + 'rights.screen=none',
       'rights.screen', 'none'));
-  WriteLn('== п├п╫я┌п╣я─я└п╣п╧я│п╫п╦п╧ п╨п╬п╫я┌я─п╟п╨я┌ п╡п╦я┘я√п╢п╫п╦я┘ п©п╟п╨я┐п╫п╨я√п╡ ==');
+  WriteLn('== ╤нтерфейсний контракт вих╕дних пакунк╕в ==');
   Root := 'ui' + PathDelim + 'packages';
-  Check('я┌п╣п╨п╟ п╡п╦я┘я√п╢п╫п╦я┘ п©п╟п╨я┐п╫п╨я√п╡ я√я│п╫я┐я■', DirectoryExists(Root));
+  Check('тека вих╕дних пакунк╕в ╕сну╓', DirectoryExists(Root));
   if not DirectoryExists(Root) then
     Exit;
 
@@ -424,7 +424,7 @@ begin
   ResourceCount := 0;
   Found := FindFirst(IncludeTrailingPathDelimiter(Root) + '*',
     faDirectory, Search);
-  Check('п©п╣я─п╣п╩я√п╨ я┌п╣п╨ п©п╟п╨я┐п╫п╨я√п╡ я┤п╦я┌п╟я■я┌я▄я│я▐', Found = 0);
+  Check('перел╕к тек пакунк╕в чита╓ться', Found = 0);
   if Found = 0 then
   begin
     repeat
@@ -443,12 +443,12 @@ begin
     FindClose(Search);
   end;
 
-  Check('я┐ я─п╣п©п╬п╥п╦я┌п╬я─я√я≈ я■ п╨п╟я─я┌п╨п╦ п╟п╠п╬ я┬п╟п╠п╩п╬п╫п╦ п©п╟п╨я┐п╫п╨я√п╡', CardCount > 0);
-  Check('я■ п©я─п╦п╨п╩п╟п╢ п©п╟п╨я┐п╫п╨п╟ п╥ п╡я√п╨п╫п╬п╪ я√ п╢я√я▐п╪п╦', AppCount > 0);
-  Check('я─п╣я│я┐я─я│п╫п╦п╧ п©п╟п╨я┐п╫п╬п╨ я▐п╡п╫п╬ п╡я√п╢п╢я√п╩п╣п╫п╦п╧ п╡я√п╢ п©я─п╬пЁя─п╟п╪', ResourceCount > 0);
-  WriteLn('  п╨п╟я─я┌п╬п╨ я√ я┬п╟п╠п╩п╬п╫я√п╡: ', CardCount,
-    ', п©я─п╬пЁя─п╟п╪п╫п╦я┘ п╬п©п╦я│я√п╡: ', AppCount,
-    ', я─п╣я│я┐я─я│п╫п╦я┘ п╬п©п╦я│я√п╡: ', ResourceCount);
+  Check('у репозитор╕╖ ╓ картки або шаблони пакунк╕в', CardCount > 0);
+  Check('╓ приклад пакунка з в╕кном ╕ д╕ями', AppCount > 0);
+  Check('ресурсний пакунок явно в╕дд╕лений в╕д програм', ResourceCount > 0);
+  WriteLn('  карток ╕ шаблон╕в: ', CardCount,
+    ', програмних опис╕в: ', AppCount,
+    ', ресурсних опис╕в: ', ResourceCount);
 end;
 
 var
@@ -466,7 +466,7 @@ var
 begin
   if (ParamCount > 0) and (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_desk_packages_selftest [--selftest]');
+    WriteLn('Використання: vy_desk_packages_selftest [--selftest]');
     Halt(2);
   end;
 
@@ -476,72 +476,72 @@ begin
   Fs := TTestFs.Create;
   try
     Populate(Fs);
-    WriteLn('== п╖п╦я┌п╟п╫п╫я▐ п╨п╟я─я┌п╬п╨ ==');
+    WriteLn('== Читання карток ==');
     DeskPackagesLoad(Fs, '/bazar', Packages);
-    Check('п╬п╢п╫п╟ п╨п╬я─п╣п╨я┌п╫п╟ п╨п╟я─я┌п╨п╟ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╟', Packages.Count = 1);
-    Check('п╢я┐п╠п╩я√п╨п╟я┌ ID, п╡я√п╢я│я┐я┌п╫я√п╧ п╡п╦п╨п╬п╫я┐п╡п╟п╫п╦п╧ я└п╟п╧п╩ я√ п╥п╫п╟я┤п╬п╨ п╡я√п╢я┘п╦п╩п╣п╫я√', Packages.Rejected = 3);
-    Check('п©я√п╢п╨п╟я┌п╟п╩п╬пЁ п╠п╣п╥ п╨п╟я─я┌п╨п╦ п╫п╣ п╡п╡п╟п╤п╟я■я┌я▄я│я▐ п©п╟п╨п╣я┌п╬п╪', Packages.Count = 1);
-    Check('п╨п╟я─я┌п╨п╟ п©п╬п╥п╫п╟я┤п╟я■ п╥п╫п╟я┤п╬п╨ п╫п╟ я│я┌п╬п╩я√', DeskPackageHasDeskIcon(Packages.Items[0]));
-    Check('п╨п╟я─я┌п╨п╟ п╪п╟я■ п╬п©п╦я│ п╪п╣п╫я▌', (Packages.Items[0].Card.MenuCount = 1) and
+    Check('одна коректна картка завантажена', Packages.Count = 1);
+    Check('дубл╕кат ID, в╕дсутн╕й виконуваний файл ╕ значок в╕дхилен╕', Packages.Rejected = 3);
+    Check('п╕дкаталог без картки не вважа╓ться пакетом', Packages.Count = 1);
+    Check('картка познача╓ значок на стол╕', DeskPackageHasDeskIcon(Packages.Items[0]));
+    Check('картка ма╓ опис меню', (Packages.Items[0].Card.MenuCount = 1) and
       (Packages.Items[0].Card.Menu[0].Count = 3));
-    Check('п©п╟я─п╟п╪п╣я┌я─ resize=yes п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ п©п╟я─я│п╣я─п╬п╪',
+    Check('параметр resize=yes збер╕га╓ться парсером',
       CardParse(MakeCard('resize-test', 'yes'), ParsedCard, Err) and
       ParsedCard.Win[0].Resize);
     DeskPackagesLoad(Fs, '../bazar', Packages);
-    Check('п╡я√п╢п╫п╬я│п╫п╦п╧ п╨п╬я─я√п╫я▄ п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐', Packages.Count = 0);
+    Check('в╕дносний кор╕нь не чита╓ться', Packages.Count = 0);
 
-    WriteLn('== п╓п╬я─п╪п╟я┌ п╥п╫п╟я┤п╨п╟ ==');
-    Check('32x32 п╥п╫п╟я┤п╬п╨ п©я─п╬я┘п╬п╢п╦я┌я▄ п©п╣я─п╣п╡я√я─п╨я┐',
+    WriteLn('== Формат значка ==');
+    Check('32x32 значок проходить перев╕рку',
       CardIconParse(MakeIcon, Icon, Err));
-    Check('п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ п╥п╫п╟я┤п╬п╨ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+    Check('пошкоджений значок в╕дхиля╓ться',
       not CardIconParse('#' + #10, Icon, Err));
     DeskPackagesLoad(Fs, '/bazar', Packages);
     FrameInit(F, 40, 40);
     DeskPackageDrawIcon(F, Packages.Items[0], 2, 3, False);
-    Check('п©п╣я─я┬п╦п╧ п©я√п╨я│п╣п╩я▄ п╥п╫п╟я┤п╨п╟ я┤п╬я─п╫п╦п╧', FrameGet(F, 2, 3));
-    Check('п©п╬я─п╬п╤п╫я√п╧ п©я√п╨я│п╣п╩я▄ п╥п╫п╟я┤п╨п╟ п╠я√п╩п╦п╧', not FrameGet(F, 3, 3));
+    Check('перший п╕ксель значка чорний', FrameGet(F, 2, 3));
+    Check('порожн╕й п╕ксель значка б╕лий', not FrameGet(F, 3, 3));
     DeskPackageDrawIcon(F, Packages.Items[0], 2, 3, True);
-    Check('я√п╫п╡п╣я─я│я√я▐ п╡п╦п╢я√п╩п╣п╫п╬пЁп╬ п╥п╫п╟я┤п╨п╟', not FrameGet(F, 2, 3));
+    Check('╕нверс╕я вид╕леного значка', not FrameGet(F, 2, 3));
 
-    WriteLn('== п║я┌я√п╩ я√ п╡я√п╨п╫п╬ п©п╟п╨п╣я┌п╟ ==');
+    WriteLn('== Ст╕л ╕ в╕кно пакета ==');
     WmInit(Wm, 480, 270);
     Wm.IconsShown := True;
     WmDeskPackagesLoad(Wm, Fs, '/bazar');
-    Check('п╪п╣п╫п╣п╢п╤п╣я─ я│я┌п╬п╩я┐ п╬я┌я─п╦п╪п╟п╡ п©п╟п╨п╣я┌', Wm.DeskPackages.Count = 1);
+    Check('менеджер столу отримав пакет', Wm.DeskPackages.Count = 1);
     Pkg := WmDeskPackageAt(Wm, 5, 20);
-    Check('п©п╟п╨п╣я┌ п╪п╟я■ п╨п╩я√я┌п╦п╫п╨я┐ п╫п╟ я│я┌п╬п╩я√', Pkg = 0);
+    Check('пакет ма╓ кл╕тинку на стол╕', Pkg = 0);
     SetLength(Damage, 0);
     WmDeskPackageSelect(Wm, 0, Damage);
-    Check('п╨п╩я√п╨ п╡п╦п╢я√п╩я▐я■ п©п╟п╨п╣я┌', Wm.DeskPackageSel = 0);
+    Check('кл╕к вид╕ля╓ пакет', Wm.DeskPackageSel = 0);
 
     FrameInit(F, 480, 270);
     WmPaintAll(Wm, F);
-    Check('п╡п╦п╢я√п╩п╣п╫п╦п╧ п╥п╫п╟я┤п╬п╨ я√п╫п╡п╣я─я┌я┐я■ п©п╣я─я┬п╦п╧ п©я√п╨я│п╣п╩я▄',
+    Check('вид╕лений значок ╕нверту╓ перший п╕ксель',
       not FrameGet(F, WmDeskPackageRect(Wm, 0).L + 26, WmDeskPackageRect(Wm, 0).T));
 
     RegInit(Reg);
     RegisterStandard(Reg);
     Ev := MakeMouse(evMouseMove, 400, 200);
     CoreHandle(Wm, Reg, Ev, Damage);
-    Check('п╥п╡п╦я┤п╟п╧п╫п╟ п©п╬п╢я√я▐ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ п╫п╣я√п╫я√я├я√п╟п╩я√п╥п╬п╡п╟п╫п╦п╧ п╢я√п╟п╩п╬пЁ',
+    Check('звичайна под╕я не в╕дкрива╓ не╕н╕ц╕ал╕зований д╕алог',
       WmFindApp(Wm, AppDeskPackage) < 0);
     Ev := MakeMouse(evMouseDouble, 5, 20);
     CoreHandle(Wm, Reg, Ev, Damage);
-    Check('п©п╬п╢п╡я√п╧п╫п╦п╧ п╨п╩я√п╨ п╡я√п╢п╨я─п╦п╡п╟я■ п╡я√п╨п╫п╬ п©п╟п╨п╣я┌п╟',
+    Check('подв╕йний кл╕к в╕дкрива╓ в╕кно пакета',
       WmFindApp(Wm, AppDeskPackage) >= 0);
-    Check('п╡я√п╨п╫п╬ п╡п╥я▐п╩п╬ п╥п╟пЁп╬п╩п╬п╡п╬п╨ я√п╥ п╨п╟я─я┌п╨п╦',
-      (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Title = 'п▓я√п╨п╫п╬ п⌠п╬п╢п╦п╫п╫п╦п╨п╟'));
-    Check('я─п╬п╥п╪я√я─ п╡я√п╨п╫п╟ п╡п╥я▐я┌п╬ п╥ п╨п╟я─я┌п╨п╦',
+    Check('в╕кно взяло заголовок ╕з картки',
+      (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Title = 'В╕кно Годинника'));
+    Check('розм╕р в╕кна взято з картки',
       (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].W = 122) and
       (Wm.Win[Wm.Count - 1].H = 131));
-    Check('п©я┐п╫п╨я┌п╦ п╪п╣п╫я▌ п╡п╥я▐я┌п╬ п╥ п╨п╟я─я┌п╨п╦',
-      (Wm.Apps[AppDeskPackage].MenuName[0] = 'п⌠п╬п╢п╦п╫п╫п╦п╨') and
+    Check('пункти меню взято з картки',
+      (Wm.Apps[AppDeskPackage].MenuName[0] = 'Годинник') and
       (Wm.Apps[AppDeskPackage].MenuCount[0] = 3));
-    Check('п╨п╬п╪п╟п╫п╢п╟ п╫п╣ п╥п╟п©я┐я│п╨п╟я■я┌я▄я│я▐ п╠п╣п╥ WASM-п╡п╦п╨п╬п╫п╟п╡я├я▐',
+    Check('команда не запуска╓ться без WASM-виконавця',
       Wm.Apps[AppDeskPackage].MenuItems[0, 0].Cmd = MiDisabled);
-    Check('я─п╬п╥п╢я√п╩я▌п╡п╟я┤ п╪п╣п╫я▌ п╥п╠п╣я─п╣п╤п╣п╫п╬',
+    Check('розд╕лювач меню збережено',
       Wm.Apps[AppDeskPackage].MenuItems[0, 1].Cmd = MiSeparator);
-    Check('я│п╦я│я┌п╣п╪п╫п╟ п╨п╬п╪п╟п╫п╢п╟ window.close п©я─п╟я├я▌я■ п╠п╣п╥ WASM',
+    Check('системна команда window.close працю╓ без WASM',
       Wm.Apps[AppDeskPackage].MenuItems[0, 2].Cmd = cmClose);
 
     if (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Dlg <> nil) then
@@ -549,29 +549,29 @@ begin
       DlgClick(Wm.DeskPackageDlg, 12, 101);
       WmDeskPackageTake(Wm, Damage);
     end;
-    Check('п╨п╫п╬п©п╨п╟ б╚п≈п╟п╨я─п╦я┌п╦б╩ п©я─п╦п╠п╦я─п╟я■ п╨п╟я─я┌п╨я┐',
+    Check('кнопка "Закрити" прибира╓ картку',
       WmFindApp(Wm, AppDeskPackage) < 0);
 
     Wm.DeskPackages.Items[0].Card.Win[0].Resize := True;
     WmDeskPackageOpen(Wm, 0, Damage);
-    Check('resize=yes я│я┌п╡п╬я─я▌я■ п╡я√п╨п╫п╬ п╥ п╪п╬п╤п╩п╦п╡я√я│я┌я▌ п╥п╪я√п╫п╦ я─п╬п╥п╪я√я─я┐',
+    Check('resize=yes створю╓ в╕кно з можлив╕стю зм╕ни розм╕ру',
       (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Kind = 10));
-    Check('я─п╬п╥я┬п╦я─я▌п╡п╟п╫п╣ п╡я√п╨п╫п╬ п╥п╠п╣я─я√пЁп╟я■ п╢я√п╟п╩п╬пЁп╬п╡я√ п╣п╩п╣п╪п╣п╫я┌п╦',
+    Check('розширюване в╕кно збер╕га╓ д╕алогов╕ елементи',
       (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Dlg <> nil));
     DlgClick(Wm.DeskPackageDlg, 12, 101);
     WmDeskPackageTake(Wm, Damage);
-    Check('я─п╬п╥я┬п╦я─я▌п╡п╟п╫п╣ п╡я√п╨п╫п╬ я┌п╣п╤ п╥п╟п╨я─п╦п╡п╟я■я┌я▄я│я▐', WmFindApp(Wm, AppDeskPackage) < 0);
+    Check('розширюване в╕кно теж закрива╓ться', WmFindApp(Wm, AppDeskPackage) < 0);
 
   finally
     Fs.Free;
   end;
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

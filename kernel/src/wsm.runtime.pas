@@ -5,7 +5,7 @@
 }
 unit wsm.runtime;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 {$asmmode intel}
 
 interface
@@ -21,7 +21,6 @@ var
   { Ц╕ два ╕мен╕ вимага╓ system ╕з embedded RTL. }
   StackTopMark: Pointer; export name '_stack_top';
 
-{ Сюди веде будь-яка помилка часу виконання: кажемо код ╕ м╕сце, а не мовчимо. }
 { Сюди веде будь-яка помилка часу виконання: кажемо код ╕ м╕сце, а не мовчимо. }
 procedure HaltProc; [public, alias: '_haltproc'];
 begin
