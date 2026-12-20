@@ -12,7 +12,7 @@
 
 program wsm_gen_icons;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 {$B-}                      { коротке замикання: render() спира╓ться на порядок }
 {$linklib m}

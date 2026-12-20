@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+fail() {
+    printf '%s\n' "WSM commit guard: $1" >&2
+    exit 1
+}
+
+check_identity() {
+    ident=$(git var "$1") || fail "cannot read $1"
+    case "$ident" in
+        'AHAPXICT <'*) ;;
+        *) fail "$1 must use AHAPXICT and the account's GitHub noreply address" ;;
+    esac
+
+    remainder=${ident#*<}
+    email=${remainder%%>*}
+    case "$email" in
+        *@users.noreply.github.com) ;;
+        *) fail "$1 must use the account's GitHub noreply address" ;;
+    esac
+}
+
+check_identity GIT_AUTHOR_IDENT
+check_identity GIT_COMMITTER_IDENT

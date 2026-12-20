@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест перетягування: захоплення без стрибка, рух, меж╕, скасування. }
 program vy_drag_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 uses SysUtils, vy_space, vy_place, vy_drag;
 var Fails, Checks: LongInt;
 

@@ -7,7 +7,7 @@
   not activate a generation, write to a store, or perform rollback. Every
   package ID must be present in the supplied bazar-cache index.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 unit bazar_system_manifest;
 
 interface

@@ -18,7 +18,7 @@
   В╕дтворюван╕сть: ус╕ GUID виводяться з SHA-256 в╕д (Seed, роль), тому т╕ сам╕
   входи дають побайтово той самий образ.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 unit wsm_gpt_image;
 

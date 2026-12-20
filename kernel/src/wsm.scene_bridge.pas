@@ -25,7 +25,7 @@
 
 unit wsm.scene_bridge;
 
-{$mode objfpc}{$H-}{$J-}{$codepage UTF8}
+{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 
