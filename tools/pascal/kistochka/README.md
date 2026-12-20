@@ -465,6 +465,18 @@ LongInt subset.
    (фікстури `kernel_move_overlap`, `refuse_move_const_dest`).
    Своя підпрограма з іменем `Move` має пріоритет над вбудованою.
 
+  **`GetMem` і `FreeMem`:** купа - це два сисколи, `mmap`(9) на виділення
+   і `munmap`(11) на звільнення, без RTL і без libc. Ділянка береться на
+   `N + 16` байтів, а перед адресою вжитку лежить заголовок із повною
+   довжиною відображення: `mmap` і так дає сторінкове вирівнювання, зате
+   `FreeMem` знає розмір без окремої таблиці ділянок. Дві форми, як у FPC:
+   `GetMem(P, N)` пише адресу в змінну-вказівник, `GetMem(N)` повертає її
+   виразом. Відмова `mmap` дає `nil`, а не виняток: винятків у підмножині
+   немає, і видимий `nil` кращий за запис за невідомою адресою. `FreeMem`
+   нуль не звільняє - `FreeMem(nil)` не помилка. `ReallocMem` не
+   підтримана: відмова краща за тиху порчу пам'яті. Фікстури
+   `kernel_heap_builtins` і `refuse_reallocmem`.
+
   **Арифметика вказівників:** `P + N` і `P - N` зсувають на `N`
    елементів, а не байтів: `^LongInt + 1` - це 4 байти. FPC масштабує
    саме так, і без цього зсув типового вказівника був би неправильний
@@ -495,7 +507,9 @@ LongInt subset.
   `Boolean`, `Char`; `begin...end`, присвоєння, `if`, `while`, `for ... to/downto`,
   `repeat ... until`, `case` із діапазонами та `else`, `Halt`, `Inc`, `Dec`,
   вбудовані `FillChar` (`rep stosb`; і типізований `P^`, і голий `Pointer` -
-  `kernel_fillchar_deref`) і `Move` (`rep movsb`, `kernel_move`);
+  `kernel_fillchar_deref`), `Move` (`rep movsb`, `kernel_move`) і купа:
+  `GetMem(P, N)`, `GetMem(N)` і `FreeMem(P)` (`kernel_heap_builtins`,
+  `refuse_reallocmem`);
   `Break` і `Continue` у всіх трьох циклах, зокрема у вкладених (`Continue`
   у `for` переходить до кроку лічильника, у `repeat` - до перевірки умови);
 - вирази `+ - * div mod`, `and or xor not` (над `Boolean` - з коротким
