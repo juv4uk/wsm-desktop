@@ -112,14 +112,6 @@ begin
   InstallerAppEvidenceCurrent(Hw, Ev);
   Check('добра тека: пакети доступн╕', Ev.PackagesAvailable and (Ev.PackagesRefusal = ''), Ev.PackagesRefusal);
   Check('добра тека: обидва ID у показ╕', (Pos(IdA, Ev.PackagesSummary) > 0) and (Pos(IdB, Ev.PackagesSummary) > 0));
-  WriteLn(StdErr, 'DBG cp ida=', StringCodePage(IdA), ' cp sum=', StringCodePage(Ev.PackagesSummary),
-    ' len ida=', Length(IdA), ' len sum=', Length(Ev.PackagesSummary),
-    ' default=', DefaultSystemCodePage);
-  WriteLn(StdErr, 'DBG pos concat=', Pos(IdA + '  3 К╕Б', Ev.PackagesSummary),
-    ' pos lit=', Pos('  3 К╕Б', Ev.PackagesSummary),
-    ' pos utf8lit=', Pos(UTF8Encode('  3 К╕Б'), Ev.PackagesSummary),
-    ' pos kib=', Pos('К╕Б', Ev.PackagesSummary));
-  WriteLn(StdErr, 'DBG sumhead=', Copy(Ev.PackagesSummary, 1, 40));
   Check('добра тека: розм╕ри з narinfo', (Pos(IdA + '  3 К╕Б', Ev.PackagesSummary) > 0) and
     (Pos(IdB + '  5 М╕Б', Ev.PackagesSummary) > 0), Ev.PackagesSummary);
   Check('добра тека: номер покол╕ння з манифеста', Pos('Покол╕ння 1:', Ev.PackagesSummary) = 1);
@@ -178,6 +170,12 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст самотесту - KOI8-U (л╕терали CP21866). Локаль ранера
+    не гаранту╓ ц╕╓╖ стор╕нки: cwstring в╕дда╓ CP_NONE для uk_UA.KOI8-U, ╕ тод╕
+    конкатенац╕я л╕терала з рядком CP_NONE перекодову╓ байти й Pos не знаходить
+    текст. Ф╕ксу╓мо стор╕нку явно, щоб результат не залежав в╕д локал╕. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Work := GetTempDir(False) + 'vy_pkgs_host_' + IntToStr(GetProcessID);
   RemoveTree(Work);
   ForceDirectories(Work);
