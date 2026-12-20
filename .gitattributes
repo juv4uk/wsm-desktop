@@ -17,8 +17,12 @@ tools/kernel-bench/results/*.md text eol=lf -working-tree-encoding
 bazar/** text eol=lf
 bazar/nar/** -text
 
-# These expanded native-kernel documents contain Unicode symbols outside KOI8-U.
-# Keep their Git worktrees UTF-8 instead of forcing an impossible conversion.
+# These source files are native KOI8-U in WSM worktrees; Git blobs stay UTF-8.
+ui/src/vy_cmd.pas text eol=lf working-tree-encoding=KOI8-U
+ui/tests/vy_cmd_selftest.lpr text eol=lf working-tree-encoding=KOI8-U
+kernel/src/wsm.entry.pas text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/kistochka_lexer.pas text eol=lf working-tree-encoding=KOI8-U
+# These technical documents contain characters outside the KOI8-U repertoire.
 docs/NATIVE-KERNEL-PARITY.md text eol=lf -working-tree-encoding
 docs/UI-SYSTEM.md text eol=lf -working-tree-encoding
 docs/WORKSTREAMS.md text eol=lf -working-tree-encoding

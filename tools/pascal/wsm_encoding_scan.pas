@@ -1,0 +1,166 @@
+program wsm_encoding_scan;
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+uses SysUtils, Classes;
+type TByteMap=array[0..255] of LongInt; TCodePoints=array of LongInt;
+var KoiMap:TByteMap; Wrong:TCodePoints;
+    Scanned,Skipped,RawKoi,BadFiles,BadLines:LongInt;
+function Cyrillic(C:LongInt):Boolean;
+begin Result:=(C>=$0400) and (C<=$052F); end;
+function NextUtf8(const S:RawByteString; var P:SizeInt; out C:LongInt):Boolean;
+var B1,B2,B3,B4,N:LongInt;
+begin
+ Result:=False; C:=0; if P>Length(S) then Exit; B1:=Ord(S[P]);
+ if B1<$80 then begin C:=B1; Inc(P); Exit(True); end;
+ if (B1>=$C2) and (B1<=$DF) then begin N:=1; C:=B1 and $1F; end
+ else if (B1>=$E0) and (B1<=$EF) then begin N:=2; C:=B1 and $0F; end
+ else if (B1>=$F0) and (B1<=$F4) then begin N:=3; C:=B1 and $07; end else Exit;
+ if P+N>Length(S) then Exit;
+ B2:=Ord(S[P+1]); if (B2<$80) or (B2>$BF) then Exit;
+ C:=(C shl 6) or (B2 and $3F);
+ if N>=2 then begin B3:=Ord(S[P+2]); if (B3<$80) or (B3>$BF) then Exit; C:=(C shl 6) or (B3 and $3F); end;
+ if N=3 then begin B4:=Ord(S[P+3]); if (B4<$80) or (B4>$BF) then Exit; C:=(C shl 6) or (B4 and $3F); end;
+ if ((N=2) and (C<$800)) or ((N=3) and (C<$10000)) or
+    ((C>=$D800) and (C<=$DFFF)) or (C>$10FFFF) then Exit;
+ Inc(P,N+1); Result:=True;
+end;
+function ValidUtf8(const S:RawByteString):Boolean;
+var P:SizeInt; C:LongInt;
+begin P:=1; while P<=Length(S) do if not NextUtf8(S,P,C) then Exit(False); Result:=True; end;
+function WrongGlyph(C:LongInt):Boolean;
+var I:LongInt;
+begin for I:=0 to High(Wrong) do if Wrong[I]=C then Exit(True); Result:=False; end;
+procedure Issue(const Kind,Path:string; LineNo:LongInt);
+begin WriteLn('ENCODING_SCAN_FAIL: ',Kind,' ',Path,':',LineNo); Inc(BadLines); end;
+procedure CheckUtf8Line(const Path:string; LineNo:LongInt; const S:RawByteString);
+var P:SizeInt; C,LatinCount,MappedCyr,OriginalCyr:LongInt; Rep,WrongFound,Reported:Boolean;
+begin
+ P:=1; LatinCount:=0; MappedCyr:=0; OriginalCyr:=0; Rep:=False; WrongFound:=False;
+ while P<=Length(S) do begin
+  if not NextUtf8(S,P,C) then Exit;
+  if C=$FFFD then Rep:=True;
+  if WrongGlyph(C) then WrongFound:=True;
+  if Cyrillic(C) then Inc(OriginalCyr);
+  if (C>=$C0) and (C<=$FF) then begin Inc(LatinCount); if Cyrillic(KoiMap[C]) then Inc(MappedCyr); end;
+ end;
+ Reported:=False;
+ if Rep then begin Issue('UNICODE_REPLACEMENT_CHARACTER',Path,LineNo); Reported:=True; end;
+ if WrongFound then begin Issue('KOI8U_PSEUDOGRAPHIC_SUBSTITUTE',Path,LineNo); Reported:=True; end;
+ if (LatinCount>=5) and (MappedCyr>=5) and (MappedCyr*100>=LatinCount*65) and (MappedCyr>OriginalCyr) then begin
+  Issue('KOI8U_AS_LATIN1_MOJIBAKE',Path,LineNo); Reported:=True;
+ end;
+ if Reported then Inc(BadFiles);
+end;
+procedure CheckRawLine(const Path:string; LineNo:LongInt; const S:RawByteString);
+var I:SizeInt;
+begin
+ for I:=1 to Length(S) do if WrongGlyph(KoiMap[Ord(S[I])]) then begin
+  Issue('KOI8U_BYTE_MAP_CONFLICT',Path,LineNo); Inc(BadFiles); Exit;
+ end;
+end;
+procedure CheckLines(const Path:string; const Data:RawByteString; Utf8:Boolean);
+var StartAt,I:SizeInt; LineNo:LongInt; Line:RawByteString; AtEnd:Boolean;
+begin
+ StartAt:=1; I:=1; LineNo:=1;
+ while I<=Length(Data)+1 do begin
+  AtEnd:=I>Length(Data);
+  if AtEnd then Line:=Copy(Data,StartAt,I-StartAt)
+  else if Data[I]=#10 then Line:=Copy(Data,StartAt,I-StartAt)
+  else begin Inc(I); Continue; end;
+  if (Length(Line)>0) and (Line[Length(Line)]=#13) then Delete(Line,Length(Line),1);
+  if Utf8 then CheckUtf8Line(Path,LineNo,Line) else CheckRawLine(Path,LineNo,Line);
+  StartAt:=I+1; Inc(LineNo); Inc(I);
+ end;
+end;
+function BinaryExt(const Path:string):Boolean;
+var E:string;
+begin
+ E:=LowerCase(ExtractFileExt(Path));
+ Result:=(E='.png') or (E='.jpg') or (E='.jpeg') or (E='.webp') or (E='.iso') or (E='.img') or
+ (E='.qcow2') or (E='.nar') or (E='.xz') or (E='.gz') or (E='.zip') or (E='.7z') or
+ (E='.pdf') or (E='.wasm') or (E='.elf') or (E='.o') or (E='.a') or (E='.so') or
+ (E='.dll') or (E='.exe') or (E='.ttf') or (E='.otf') or (E='.woff') or (E='.woff2') or
+ (E='.mp3') or (E='.mp4') or (E='.wav') or (E='.ico') or (E='.rom') or (E='.bin');
+end;
+function ReadText(const Path:string; out Data:RawByteString):Boolean;
+var F:TFileStream; I:SizeInt;
+begin
+ Result:=False; Data:=''; F:=nil;
+ try
+  F:=TFileStream.Create(Path,fmOpenRead or fmShareDenyNone);
+  if F.Size>64*1024*1024 then Exit;
+  SetLength(Data,F.Size); if F.Size>0 then F.ReadBuffer(Data[1],F.Size);
+  for I:=1 to Length(Data) do if Data[I]=#0 then Exit;
+  Result:=True;
+ finally F.Free; end;
+end;
+procedure ScanFile(const Full,Relative:string);
+var Data:RawByteString;
+begin
+ if BinaryExt(Relative) then begin Inc(Skipped); Exit; end;
+ if not ReadText(Full,Data) then begin Inc(Skipped); Exit; end;
+ Inc(Scanned);
+ if ValidUtf8(Data) then CheckLines(Relative,Data,True)
+ else begin Inc(RawKoi); CheckLines(Relative,Data,False); end;
+end;
+procedure ScanDir(const Dir,Relative:string);
+var R:TSearchRec; Code:LongInt; Full,Rel:string;
+begin
+ Code:=FindFirst(IncludeTrailingPathDelimiter(Dir)+'*',faAnyFile,R); if Code<>0 then Exit;
+ try repeat
+  if (R.Name='.') or (R.Name='..') then Continue;
+  Full:=IncludeTrailingPathDelimiter(Dir)+R.Name;
+  if Relative='' then Rel:=R.Name else Rel:=Relative+'/'+R.Name;
+  if (R.Attr and faDirectory)<>0 then ScanDir(Full,Rel) else ScanFile(Full,Rel);
+ until FindNext(R)<>0; finally FindClose(R); end;
+end;
+procedure LoadMap(const Path:string);
+var L:TStringList; I,P1,P2,PlusAt,B,C:LongInt; S,F:string;
+begin
+ for I:=0 to 255 do KoiMap[I]:=-1; L:=TStringList.Create;
+ try
+  L.LoadFromFile(Path);
+  for I:=0 to L.Count-1 do begin
+   S:=Trim(L[I]); if (S='') or (S[1]='#') then Continue;
+   P1:=Pos(';',S); if P1=0 then Continue;
+   P2:=Pos(';',Copy(S,P1+1,MaxInt)); if P2=0 then Continue; P2:=P2+P1;
+   B:=StrToIntDef('$'+Copy(S,1,P1-1),-1); F:=Copy(S,P1+1,P2-P1-1); PlusAt:=Pos('+',F);
+   if (PlusAt=0) or (B<0) or (B>255) then Continue;
+   C:=StrToIntDef('$'+Copy(F,PlusAt+1,MaxInt),-1); if C>=0 then KoiMap[B]:=C;
+  end;
+ finally L.Free; end;
+ for I:=0 to 255 do if KoiMap[I]<0 then raise Exception.Create('incomplete KOI8-U map at byte '+IntToStr(I));
+end;
+procedure LoadWrong(const Path:string);
+var L:TStringList; I,StartAt,StopAt,FieldNo,C:LongInt; S,F:string;
+begin
+ SetLength(Wrong,0); L:=TStringList.Create;
+ try
+  L.LoadFromFile(Path);
+  for I:=0 to L.Count-1 do begin
+   S:=Trim(L[I]); if (S='') or (S[1]='#') then Continue;
+   StartAt:=1; FieldNo:=1;
+   while FieldNo<5 do begin
+    StopAt:=Pos(';',Copy(S,StartAt,MaxInt)); if StopAt=0 then Break;
+    StartAt:=StartAt+StopAt; Inc(FieldNo);
+   end;
+   if FieldNo<>5 then Continue;
+   StopAt:=Pos(';',Copy(S,StartAt,MaxInt));
+   if StopAt=0 then F:=Copy(S,StartAt,MaxInt) else F:=Copy(S,StartAt,StopAt-1);
+   if (Length(F)<3) or (Copy(F,1,2)<>'U+') then Continue;
+   C:=StrToIntDef('$'+Copy(F,3,MaxInt),-1);
+   if C>=0 then begin SetLength(Wrong,Length(Wrong)+1); Wrong[High(Wrong)]:=C; end;
+  end;
+ finally L.Free; end;
+ if Length(Wrong)=0 then raise Exception.Create('display conflict map is empty');
+end;
+begin
+ if ParamCount<>3 then begin WriteLn('usage: wsm_encoding_scan TREE_ROOT KOI8U_MAP DISPLAY_CONFLICTS'); Halt(2); end;
+ try
+  LoadMap(ParamStr(2)); LoadWrong(ParamStr(3)); ScanDir(ExpandFileName(ParamStr(1)),'');
+  WriteLn('ENCODING_SCAN_SUMMARY files=',Scanned,' binary_skipped=',Skipped,
+   ' raw_non_utf8=',RawKoi,' findings=',BadFiles,' finding_lines=',BadLines);
+  if BadFiles<>0 then Halt(1);
+  WriteLn('ENCODING_SCAN_PASS: no known encoding corruption found');
+ except on E:Exception do begin WriteLn(ErrOutput,'ENCODING_SCAN_ERROR: ',E.Message); Halt(2); end; end;
+end.
