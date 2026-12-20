@@ -17,7 +17,7 @@ powershell -File kernel\run-qemu.ps1
 
 Without a local image the script downloads one from the latest green `main` build (needs a signed-in `gh`). Details: [kernel/README.md](kernel/README.md). The same interface on Windows or Linux without the kernel: [ui/README.md](ui/README.md).
 
-Installation belongs to the Vyshnia FPC windows (`ui/src/vy_install*.pas`, Packages). The current implementation is a safe read-only preview: the production lifecycle and destructive APPLY are not implemented, and physical disks are not modified. See [INSTALLER-UI.md](docs/INSTALLER-UI.md). Former Guix/Calamares/CLI/TUI instructions are retained as [archive material](docs/ROADMAP.md#спадок-guix).
+Installation belongs to the Vyshnia FPC windows (`ui/src/vy_install*.pas`, Packages). The current implementation is a safe read-only preview: the production lifecycle and destructive APPLY are not implemented, and physical disks are not modified. See [INSTALLER-UI.md](docs/INSTALLER-UI.md). Former Guix/Calamares/CLI/TUI instructions are retained as [archive material](docs/ROADMAP.md#я│п©п╟п╢п╬п╨-guix).
 
 ## State
 
