@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ óÁÍÏÔÅÓÔ vy_frame: Ð¦ËÓÅÌ¦, ÍÅÖ¦ ËÁÄÒÕ, ËÌÏÎÕ×ÁÎÎÑ.
+{ Самотест vy_frame: пікселі, межі кадру, клонування.
 
-  íÏÄÕÌØ ËÁÄÒÕ ÎÅ ÍÁ× ÐÅÒÅ×¦ÒÏË. ðÏËÒÉÔÏ ÞÉÔÁÎÎÑ Ê ÚÁÐÉÓ Ð¦ËÓÅÌÑ,
-  ×ÉÈÏÄÉ ÚÁ ÍÅÖ¦, ×¦Ä'¤ÍÎ¦ ËÏÏÒÄÉÎÁÔÉ, ÐÏÒÏÖÎ¦Ê ËÁÄÒ ¦ ÔÅ, ÝÏ
-  ËÌÏÎ ÎÅ ÐÏÄ¦ÌÑ¤ ÐÁÍ'ÑÔØ Ú ÏÒÉÇ¦ÎÁÌÏÍ.
+  Модуль кадру не мав перевірок. Покрито читання й запис пікселя,
+  виходи за межі, від'ємні координати, порожній кадр і те, що
+  клон не поділяє пам'ять з оригіналом.
 
-  úÁÐÕÓË: vy_frame_selftest --selftest }
+  Запуск: vy_frame_selftest --selftest }
 
 program vy_frame_selftest;
 
@@ -61,70 +61,70 @@ var
   B: Boolean;
 
 begin
-  { ÷ÎÕÔÒ¦ÛÎ¦Ê ÔÅËÓÔ - KOI8-U (Ì¦ÔÅÒÁÌÉ CP21866); ÌÏËÁÌØ ÒÁÎÅÒÁ ÄÁ¤ CP_NONE. }
+  { Внутрішній текст - KOI8-U (літерали CP21866); локаль ранера дає CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('÷ÉËÏÒÉÓÔÁÎÎÑ: vy_frame_selftest --selftest');
+    WriteLn('Використання: vy_frame_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== òÏÚÍ¦ÒÉ ==');
+  WriteLn('== Розміри ==');
 
   FrameInit(F, 80, 30);
-  Check('ÛÉÒÉÎÁ ÚÂÅÒÅÖÅÎÁ', FrameW(F) = 80, Format('%d', [FrameW(F)]));
-  Check('×ÉÓÏÔÁ ÚÂÅÒÅÖÅÎÁ', FrameH(F) = 30, Format('%d', [FrameH(F)]));
+  Check('ширина збережена', FrameW(F) = 80, Format('%d', [FrameW(F)]));
+  Check('висота збережена', FrameH(F) = 30, Format('%d', [FrameH(F)]));
 
-  WriteLn('== ð¦ËÓÅÌ¦ ==');
+  WriteLn('== Пікселі ==');
 
   FrameInit(F, 80, 30);
   FrameSet(F, 5, 7, True);
-  Check('ÚÁÐÉÓ ¦ ÞÉÔÁÎÎÑ ÚÂ¦ÇÁÀÔØÓÑ', FrameGet(F, 5, 7));
+  Check('запис і читання збігаються', FrameGet(F, 5, 7));
   FrameSet(F, 5, 7, False);
-  Check('ÚÁÐÉÓ ÞÏÒÎÏÇÏ ÞÉÔÁ¤ÔØÓÑ ÑË ÞÏÒÎÅ', not FrameGet(F, 5, 7));
+  Check('запис чорного читається як чорне', not FrameGet(F, 5, 7));
 
-  WriteLn('== íÅÖ¦ ==');
+  WriteLn('== Межі ==');
 
   FrameInit(F, 80, 30);
-  Check('X ÚÁ ÍÅÖÅÀ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not FrameGet(F, 80, 0));
-  Check('Y ÚÁ ÍÅÖÅÀ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not FrameGet(F, 0, 30));
-  Check('×¦Ä''¤ÍÎÉÊ X ×¦ÄÈÉÌÑ¤ÔØÓÑ', not FrameGet(F, -1, 0));
-  Check('×¦Ä''¤ÍÎÉÊ Y ×¦ÄÈÉÌÑ¤ÔØÓÑ', not FrameGet(F, 0, -1));
+  Check('X за межею відхиляється', not FrameGet(F, 80, 0));
+  Check('Y за межею відхиляється', not FrameGet(F, 0, 30));
+  Check('від''ємний X відхиляється', not FrameGet(F, -1, 0));
+  Check('від''ємний Y відхиляється', not FrameGet(F, 0, -1));
   FrameSet(F, 79, 29, True);
-  Check('ÏÓÔÁÎÎ¦Ê Ð¦ËÓÅÌØ ÄÏÓÔÕÐÎÉÊ', FrameGet(F, 79, 29));
+  Check('останній піксель доступний', FrameGet(F, 79, 29));
 
   FrameSet(F, 80, 0, True);
   FrameSet(F, -1, 0, True);
   FrameSet(F, 0, 30, True);
-  Check('ÚÁÐÉÓ ÚÁ ÍÅÖÅÀ ÎÅ ×ÁÌÉÔØ ÐÒÏÇÒÁÍÕ', True);
+  Check('запис за межею не валить програму', True);
 
-  WriteLn('== ðÏÒÏÖÎ¦Ê ËÁÄÒ ==');
+  WriteLn('== Порожній кадр ==');
 
   FrameInit(F, 0, 0);
-  Check('ÎÕÌØÏ×ÉÊ ËÁÄÒ ÎÅ ×ÁÌÉÔØ ÐÒÏÇÒÁÍÕ', True);
-  Check('ÞÉÔÁÎÎÑ Ú ÎÕÌØÏ×ÏÇÏ ËÁÄÒÕ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not FrameGet(F, 0, 0));
+  Check('нульовий кадр не валить програму', True);
+  Check('читання з нульового кадру відхиляється', not FrameGet(F, 0, 0));
 
-  WriteLn('== ëÌÏÎ ==');
+  WriteLn('== Клон ==');
 
   FrameInit(F, 20, 10);
   FrameSet(F, 3, 3, True);
   FrameClone(F, G);
-  Check('ËÌÏÎ ÍÁ¤ ÔÕ ÓÁÍÕ ÛÉÒÉÎÕ', FrameW(G) = 20);
-  Check('ËÌÏÎ ÍÁ¤ ÔÕ ÓÁÍÕ ×ÉÓÏÔÕ', FrameH(G) = 10);
-  Check('ËÌÏÎ ×¦ÄÔ×ÏÒÀ¤ Ð¦ËÓÅÌØ', FrameGet(G, 3, 3));
+  Check('клон має ту саму ширину', FrameW(G) = 20);
+  Check('клон має ту саму висоту', FrameH(G) = 10);
+  Check('клон відтворює піксель', FrameGet(G, 3, 3));
 
   FrameSet(G, 3, 3, False);
-  Check('ÚÍ¦ÎÁ ËÌÏÎÁ ÎÅ ÚÁÞÅÐÉÌÁ ÏÒÉÇ¦ÎÁÌ', FrameGet(F, 3, 3),
-    'ÏÒÉÇ¦ÎÁÌ ÚÍ¦ÎÉ×ÓÑ ÒÁÚÏÍ Ú ËÌÏÎÏÍ');
+  Check('зміна клона не зачепила оригінал', FrameGet(F, 3, 3),
+    'оригінал змінився разом з клоном');
 
   WriteLn;
   TestScaledPattern;
-  WriteLn(Format('ðÅÒÅ×¦ÒÏË: %d, ÐÒÏ×ÁÌ¦×: %d', [Checks, Failures]));
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('òåúõìøôáô: FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('òåúõìøôáô: OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.
