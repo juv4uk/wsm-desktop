@@ -744,7 +744,7 @@ begin
     ttShortInt: TypeMin := -128;
     ttSmallInt: TypeMin := -32768;
     ttLongInt: TypeMin := -2147483648;
-    ttInt64: TypeMin := Low(Int64);
+    ttInt64: TypeMin := -9223372036854775807 - 1;
   else
     TypeMin := 0;
   end;
@@ -761,7 +761,7 @@ begin
     ttSmallInt: TypeMax := 32767;
     ttLongInt: TypeMax := 2147483647;
   else
-    TypeMax := High(Int64);
+    TypeMax := 9223372036854775807;
   end;
 end;
 
@@ -1797,7 +1797,7 @@ begin
 
     akIntegerLiteral:
       begin
-        if Tree^.Nodes[Node].Value > QWord(High(Int64)) then
+        if Tree^.Nodes[Node].Value > QWord(9223372036854775807) then
           E := ConstExprOf(ecU, Int64(Tree^.Nodes[Node].Value))
         else
           E := ConstExprOf(ecS, Int64(Tree^.Nodes[Node].Value));
