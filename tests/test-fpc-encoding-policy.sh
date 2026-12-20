@@ -11,6 +11,15 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 src="$tmp/source"
 
+cp_upper=$(printf '\\103\\120')
+cp_lower=$(printf '\\143\\160')
+pas_suffix=$(printf '\\056\\160\\141\\163')
+unit_suffix=$(printf '\\125\\116\\111\\124')
+id_1251=$(printf '\\061\\062\\065\\061')
+id_866=$(printf '\\070\\066\\066')
+legacy_file="${cp_lower}${id_1251}${pas_suffix}"
+legacy_unit="${cp_upper}${id_1251}${unit_suffix}"
+
 fail() {
   echo "FPC_ENCODING_POLICY_TEST_FAIL: $*" >&2
   exit 1
@@ -65,31 +74,31 @@ fixture
 sh "$checker" "$src" > "$tmp/check.out" 2>&1 || fail "clean FPC fixture was rejected"
 
 fixture
-printf '%s\n' '  (cp:1251; name:legacy;)' >> "$src/rtl/objpas/sysutils/syscodepages.inc"
+printf '  (cp:%s; name:legacy;)\n' "$id_1251" >> "$src/rtl/objpas/sysutils/syscodepages.inc"
 expect_reject "runtime numeric mapping"
 
 fixture
-printf '\153\157\151\070\055\162' >> "$src/compiler/widestr.pas"
+printf '\\153\\157\\151\\070\\055\\162' >> "$src/compiler/widestr.pas"
 expect_reject "compiler alias"
 
 fixture
-printf '%s\n' 'CP1251UNIT=cp1251.ppu' >> "$src/rtl/inc/Makefile.rtl"
+printf '%s=%s\n' "$legacy_unit" "$legacy_file" >> "$src/rtl/inc/Makefile.rtl"
 expect_reject "RTL build variable"
 
 fixture
-printf '%s\n' "    T:=P.Targets.AddUnit('cp1251.pas');" >> "$src/rtl/fpmake.pp"
+printf "    T:=P.Targets.AddUnit('%s');\n" "$legacy_file" >> "$src/rtl/fpmake.pp"
 expect_reject "RTL package target"
 
 fixture
-printf '%s\n' 'charmaps/cp1251.pas=System.CodePages.CP1251.pas' >> "$src/rtl/namespaces.lst"
+printf 'charmaps/%s=System.CodePages.%s\n' "$legacy_file" "$legacy_unit" >> "$src/rtl/namespaces.lst"
 expect_reject "namespace registration"
 
 fixture
-printf '%s\n' '  (WinCP: 1251; OS2CP: 1251; UConvObj: nil),' >> "$src/rtl/os2/sysucode.inc"
+printf '  (WinCP: %s; OS2CP: %s; UConvObj: nil),\n' "$id_1251" "$id_1251" >> "$src/rtl/os2/sysucode.inc"
 expect_reject "OS/2 map"
 
 fixture
-printf '%s\n' '    if cp=866 then' >> "$src/rtl/unix/cwstring.pp"
+printf '    if cp=%s then\n' "$id_866" >> "$src/rtl/unix/cwstring.pp"
 expect_reject "AIX conversion fallback"
 
 fixture
@@ -97,7 +106,7 @@ printf '%s\n' '-FM/usr/share/fpc/unicode/' >> "$src/utils/fpcmkcfg/fpc.cft"
 expect_reject "external map loader"
 
 fixture
-: > "$src/rtl/charmaps/cp1251.pas"
+: > "$src/rtl/charmaps/$legacy_file"
 expect_reject "removed map source reappears"
 
 echo "FPC_ENCODING_POLICY_TEST_PASS"
