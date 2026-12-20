@@ -40,13 +40,12 @@ begin
   Result := OwnerContext = AdoptApp;
 end;
 
-function HandleAdoptCommand(var WindowManager: TWm; App, Cmd: LongInt;
-  var Changed: TRegion): Boolean;
+procedure HandleAdoptCommand(var WindowManager: TWm; App, Cmd: LongInt;
+  var Changed: TRegion);
 begin
   Inc(HandlerCalls);
   LastApp := App;
   LastCmd := Cmd;
-  Result := (App = AdoptApp) and (Cmd >= CmdAppBase);
 end;
 
 var
@@ -148,6 +147,10 @@ begin
     'команда з меню проходить тим самим диспетчером');
   Check((ExecutorCalls = 2) and (HandlerCalls = 2),
     'меню й клав╕атура викликають один обробник AppAdopt');
+  Check(not AppDispatchCommand(Wm, AdoptApp, LastCmd + 1, Damage),
+    'нев╕дома команда ма╓ перейти до звичайного маршруту д╕╖');
+  Check((ExecutorCalls = 2) and (HandlerCalls = 2),
+    'нев╕дома команда не запуска╓ джерело Крони чи обробник');
   Check(AppKronaSetActionState(AdoptSource, 'system.device-test',
     aaDisabled, 'Пристр╕й недоступний', False, Err),
     'недоступн╕сть системно╖ д╕╖ оновлена через Крону');

@@ -2548,11 +2548,10 @@ begin
 end;
 
 { Д╕╖ Командера оголошено в каркас╕ (ADR 0035): стр╕чка меню й вуса з одного м╕сця. }
-function CommanderAppCommand(var Wm: TWm; App, Cmd: LongInt;
-  var Damage: TRegion): Boolean;
+procedure CommanderAppCommand(var Wm: TWm; App, Cmd: LongInt;
+  var Damage: TRegion);
 begin
-  Result := App = AppCommander;
-  if Result then
+  if App = AppCommander then
     WmCommanderCmd(Wm, Cmd, Damage);
 end;
 
