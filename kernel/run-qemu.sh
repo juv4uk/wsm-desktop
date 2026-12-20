@@ -118,7 +118,7 @@ QEMU_ARGS=(
   -machine q35,vmport=off
   -device qemu-xhci,id=xhci
   -accel tcg,thread=single
-  -m 128M -vga std
+  -m 128M -device VGA,edid=on,xres=1920,yres=1080
   -rtc "base=$RTC_BASE"
   -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
   -drive "if=pflash,unit=1,format=raw,file=$VARS"
@@ -177,20 +177,14 @@ if [[ ! "$gop_width" =~ ^[0-9]+$ || ! "$gop_height" =~ ^[0-9]+$ ]]; then
   echo "invalid GOP geometry marker: $gop_line" >&2
   exit 1
 fi
-if (( gop_width < 960 || gop_height < 540 )); then
+if (( gop_width != 1920 || gop_height != 1080 )); then
   cat "$SERIAL" >&2
-  echo "UEFI GOP mode is below WSM minimum 960x540: ${gop_width}x${gop_height}" >&2
+  echo "UEFI GOP mode must be exactly Full HD 1920x1080, got ${gop_width}x${gop_height}" >&2
   exit 1
 fi
-echo "K0_GOP_MINIMUM=PASS width=$gop_width height=$gop_height"
-default_scale=$((gop_width / 960))
-height_scale=$((gop_height / 540))
-if (( height_scale < default_scale )); then default_scale=$height_scale; fi
-if (( default_scale > 4 )); then default_scale=4; fi
-small_scale=$((gop_width / 480))
-height_scale=$((gop_height / 270))
-if (( height_scale < small_scale )); then small_scale=$height_scale; fi
-if (( small_scale > 4 )); then small_scale=4; fi
+echo "K0_GOP_FULL_HD=PASS width=$gop_width height=$gop_height"
+default_scale=2
+small_scale=4
 monitor_deadline=$((SECONDS + 10))
 while [[ ! -S "$MONITOR" ]] && (( SECONDS < monitor_deadline )); do sleep 0.1; done
 [[ -S "$MONITOR" ]] || { echo "QEMU monitor socket missing" >&2; exit 1; }

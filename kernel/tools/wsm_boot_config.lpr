@@ -6,8 +6,8 @@ program wsm_boot_config;
 
 const
   ConfigBytes = 133;
-  MinimumFramebufferHeight = 540;
-  MinimumFramebufferWidth = 960;
+  MinimumFramebufferHeight = 1080;
+  MinimumFramebufferWidth = 1920;
   HeightFlagOffset = 115;
   HeightValueOffset = 116;
   WidthFlagOffset = 124;
@@ -103,5 +103,5 @@ begin
   if (IoCode <> 0) or (WriteCount <> ConfigBytes) then
     Fail('cannot write complete generated bootloader config');
 
-  WriteLn('K0_BOOT_CONFIG=PASS bytes=133 minimum_width=960 minimum_height=540');
+  WriteLn('K0_BOOT_CONFIG=PASS bytes=133 minimum_width=1920 minimum_height=1080');
 end.
