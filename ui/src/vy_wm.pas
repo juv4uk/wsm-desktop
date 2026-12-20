@@ -895,7 +895,7 @@ end;
 
 procedure DrawButtons(var F: TFrame; Right, Top: LongInt);
 var
-  Close, Maxi, Mini, I: LongInt;
+  Close, Maxi, Mini: LongInt;
 begin
   Close := Right - 8;
   Maxi := Right - 16;

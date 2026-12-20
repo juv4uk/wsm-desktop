@@ -25,8 +25,6 @@ interface
 
 const
   WirthMaxRules = 40;
-  WirthMaxParts = 8;
-  WirthLineLen = 160;
 
 type
   { Правило граматики: ╕м'я л╕воруч в╕д "=", д╕аграма праворуч. }

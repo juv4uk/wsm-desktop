@@ -407,7 +407,7 @@ jobs:
               failed=$((failed + 1))
             fi
           done
-          echo "Провалених самотестів: $failed"
+          printf 'UI_SELFTEST_FAILURES: %s\n' "$failed"
           [ "$failed" -eq 0 ]
 
       - name: Upload Pascal editor window snapshot
