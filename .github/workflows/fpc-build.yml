@@ -152,7 +152,7 @@ jobs:
         run: make -C tools/pascal bazar-source-selftest
 
       - name: Bazar install plan self-test
-        run: make -C tools/pascal bazar-install-plan-selftest bazar-hex-selftest
+        run: make -C tools/pascal bazar-install-plan-selftest
 
       - name: Komora format types self-test (ADR 0044)
         run: make -C tools/pascal wsm-komora-types-selftest

@@ -200,9 +200,13 @@ ASCII-7 (сумісність) -> явно названий профіль ASCII
 
 ## Git authorship and attribution
 
-All commits created for this repository MUST use exactly one identity for both author and committer:
+Кожен новий коміт, створений власником проєкту або агентом, який працює від його імені, MUST use one identity for both author and committer:
 
-- Name: AHAPXICT
-- Email: the GitHub account's configured noreply address.
+- Name: `AHAPXICT`
+- Email: the GitHub account's configured `@users.noreply.github.com` address.
 
-Do not add Co-authored-by / Co-Authored-By trailers, Claude or other agent co-author attributions, or agent-session URLs to commit messages. Do not use a personal name or personal email in author or committer metadata. Check git config user.name, git config user.email, and all GIT_AUTHOR_* / GIT_COMMITTER_* overrides before committing. The local pre-push hook rejects commits that violate this rule; do not bypass or remove that hook.
+Before committing, configure `git config user.name AHAPXICT` and `git config user.email` to the account's GitHub noreply address. Remove conflicting `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`, and `GIT_COMMITTER_EMAIL` overrides. Install the tracked checks once with `git config core.hooksPath .githooks`.
+
+Do not add `Co-authored-by` trailers, AI/agent co-author attributions, generated-by footers, or agent-session URLs. AI tools are tools, not authors or co-authors of the owner's work. The tracked `.githooks/pre-commit`, `.githooks/commit-msg`, and `.githooks/pre-push` checks enforce the identity and attribution rules for new local commits and outgoing commits.
+
+Preserve truthful author and committer metadata for genuine upstream/third-party commits and GitHub-generated merge records already present in the project's history. Do not relabel another person's original work as `AHAPXICT`. Those historical records document provenance; they do not make those people co-authors of the owner's new work.

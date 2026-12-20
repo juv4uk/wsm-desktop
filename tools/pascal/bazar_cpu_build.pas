@@ -43,7 +43,7 @@ function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
 implementation
 
 uses
-  bazar_hex, bazar_sha256, bazar_nar
+  bazar_sha256, bazar_nar
 {$IFNDEF WSM_WASI}
   , Process
 {$ENDIF}
@@ -165,9 +165,15 @@ begin
 end;
 
 function IsHexDigest(const S: string): Boolean;
+var
+  I: Integer;
 begin
-  { Обидва рег╕стри, р╕вно 64 символи - як було. }
-  Result := IsHexLen(S, HexDigestLen, True);
+  Result := Length(S) = 64;
+  if not Result then
+    Exit;
+  for I := 1 to Length(S) do
+    if not (UpCase(S[I]) in ['0'..'9', 'A'..'F']) then
+      Exit(False);
 end;
 
 function IsSafeAtom(const S: string): Boolean;
