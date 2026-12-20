@@ -168,8 +168,6 @@ begin
 end;
 
 procedure ExpectIdentifier(var P: TParser);
-var
-  Token: TToken;
 begin
   if P.Failed then
     Exit;
@@ -178,8 +176,10 @@ begin
     SetFailure(P, peExpectedIdentifier);
     Exit;
   end;
-  Token := P.Current;
-  AstAddToken(P, akIdentifier, Token);
+  { P.Current ╕де в const-параметр AstAddToken за посиланням: коп╕я
+    запису TToken (32 байти, rep movsq) тут не потр╕бна, а AstAddToken
+    однаково лише чита╓ поля. Ран╕ше стояло Token := P.Current. }
+  AstAddToken(P, akIdentifier, P.Current);
   Advance(P);
 end;
 
