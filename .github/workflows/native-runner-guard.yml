@@ -24,6 +24,15 @@ jobs:
       - name: Verify WSM encoding correspondence tables
         run: sh scripts/check-encoding-maps.sh
 
+      - name: Verify the window-manager blob byte signatures
+        shell: bash
+        run: |
+          echo "WINDOW_MANAGER_BLOB_SHA=$(git rev-parse :ui/src/vy_wm.pas)"
+          for signature in E29593 E29595 E29596 E2959C E295A2 E295A4 E295A5 E295AB; do
+            count=$(git show :ui/src/vy_wm.pas | od -An -tx1 -v | tr -d ' \\n' | tr 'a-f' 'A-F' | grep -o "$signature" | wc -l)
+            echo "WINDOW_MANAGER_SIGNATURE_$signature=$count"
+          done
+
       - name: Test the guard against distorted display
         run: sh tests/test-koi8u-display-guard.sh && sh scripts/check-koi8u-display.sh
 
