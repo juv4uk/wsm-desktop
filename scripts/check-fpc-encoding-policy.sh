@@ -163,12 +163,8 @@ if grep -Fq "$legacy_unit" "$known_units"; then
 fi
 grep -Fq "MaxCPMapping = 69;" "$os2_maps" || fail "OS/2 mapping array bound is stale"
 grep -Fq "MaxNonEqualCPMapping = 31;" "$os2_maps" || fail "OS/2 non-equal map bound is stale"
-if grep -Eq "cp[[:space:]]*=[[:space:]]*(866|28595)" "$cwstrings"; then
+if grep -Eq "cp[[:space:]]*=[[:space:]]*(${digits_4}|${digits_12})" "$cwstrings"; then
   fail "the AIX wide-string runtime still has a removed map workaround"
 fi
 [ ! -e "$src/rtl/unix/cwstraix.inc" ] || fail "the obsolete AIX conversion helper reappeared"
-if grep -Eq "cp[[:space:]]*=[[:space:]]*(866|28595)" "$cwstrings"; then
-  fail "the AIX wide-string runtime still has a removed map workaround"
-fi
-[ ! -e "$src/rtl/unix/cwstraix.inc" ] || fail "the obsolete AIX Cyrillic conversion helper reappeared"
 echo "FPC_ENCODING_POLICY_PASS: KOI8-U-only Cyrillic registration; other Cyrillic maps removed; external map loading disabled"
