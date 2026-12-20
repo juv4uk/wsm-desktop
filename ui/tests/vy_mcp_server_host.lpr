@@ -1,0 +1,240 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+program vy_mcp_server;
+
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+
+uses
+  SysUtils, BaseUnix, Sockets, vy_mcp_host;
+
+function ReadStdioLine(out Line: string): Boolean;
+var
+  C: Char;
+  N: LongInt;
+  TooLong: Boolean;
+begin
+  Line := '';
+  TooLong := False;
+  Result := False;
+  while True do
+  begin
+    N := FileRead(StdInputHandle, C, 1);
+    if N <= 0 then
+      Exit(False);
+    if C = #10 then
+    begin
+      if TooLong then
+        Line := StringOfChar(' ', McpMaxMessageBytes + 1);
+      Exit(True);
+    end;
+    if C <> #13 then
+      if Length(Line) < McpMaxMessageBytes then
+        Line := Line + C
+      else
+        TooLong := True;
+  end;
+end;
+
+function ReadSocketLine(FD: LongInt; out Line: string): Boolean;
+var
+  C: Char;
+  N: LongInt;
+  TooLong: Boolean;
+begin
+  Line := '';
+  TooLong := False;
+  Result := False;
+  while True do
+  begin
+    N := fpRecv(FD, @C, 1, 0);
+    if N <= 0 then
+      Exit(False);
+    if C = #10 then
+    begin
+      if TooLong then
+        Line := StringOfChar(' ', McpMaxMessageBytes + 1);
+      Exit(True);
+    end;
+    if C <> #13 then
+      if Length(Line) < McpMaxMessageBytes then
+        Line := Line + C
+      else
+        TooLong := True;
+  end;
+end;
+
+function SendSocketLine(FD: LongInt; const MessageText: string): Boolean;
+var
+  S: string;
+  Offset, N: LongInt;
+begin
+  S := MessageText + #10;
+  Offset := 0;
+  Result := False;
+  while Offset < Length(S) do
+  begin
+    N := fpSend(FD, @S[Offset + 1], Length(S) - Offset, 0);
+    if N <= 0 then
+      Exit(False);
+    Inc(Offset, N);
+  end;
+  Result := True;
+end;
+
+procedure ServeStdio;
+var
+  Session: TMcpSession;
+  Line, Reply: string;
+begin
+  McpSessionInit(Session);
+  while ReadStdioLine(Line) do
+  begin
+    if Line = '' then
+      Continue;
+    Reply := McpHandle(Line, Session);
+    if Reply <> '' then
+    begin
+      WriteLn(Output, Reply);
+      Flush(Output);
+    end;
+  end;
+end;
+
+procedure ServeClient(FD: LongInt);
+var
+  Session: TMcpSession;
+  Line, Reply: string;
+begin
+  McpSessionInit(Session);
+  while ReadSocketLine(FD, Line) do
+  begin
+    if Line = '' then
+      Continue;
+    Reply := McpHandle(Line, Session);
+    if (Reply <> '') and not SendSocketLine(FD, Reply) then
+      Break;
+  end;
+end;
+
+function ServeUnixSocket(const SocketPath: string): LongInt;
+var
+  ListenFD, ClientFD: LongInt;
+  Addr: TUnixSockAddr;
+  ParentDir: string;
+  St: Stat;
+  Bound: Boolean;
+begin
+  Result := 1;
+  Bound := False;
+  fpSignal(SIGPIPE, SignalHandler(SIG_IGN));
+  if (SocketPath = '') or (Length(SocketPath) >= SizeOf(Addr.path)) then
+  begin
+    WriteLn(StdErr, 'неприпустимий шлях Unix-сокета');
+    Exit;
+  end;
+
+  ParentDir := ExtractFileDir(SocketPath);
+  fpUmask(&077);
+  if (ParentDir <> '') and not ForceDirectories(ParentDir) then
+  begin
+    WriteLn(StdErr, 'не вдалося створити каталог сокета');
+    Exit;
+  end;
+  if ParentDir <> '' then
+  begin
+    if (fpLStat(PChar(ParentDir), St) <> 0) or not fpS_ISDIR(St.st_mode) then
+    begin
+      WriteLn(StdErr, 'каталог сокета не ╓ звичайним каталогом');
+      Exit;
+    end;
+    { Never chmod an existing parent: SocketPath may point into /tmp, /run,
+      or another shared directory. Create a dedicated private directory instead. }
+    if St.st_uid <> fpGetEUid then
+    begin
+      WriteLn(StdErr, 'каталог сокета належить ╕ншому користувачу; в╕дмовлено без зм╕н');
+      Exit;
+    end;
+    if (St.st_mode and &077) <> 0 then
+    begin
+      WriteLn(StdErr, 'каталог сокета не приватний (потр╕бн╕ права 0700); сп╕льн╕ каталоги не зм╕нюються');
+      Exit;
+    end;
+  end;
+
+  { Прибира╓мо лише застар╕лий socket inode. Файли й symlink не ч╕па╓мо. }
+  if fpLStat(PChar(SocketPath), St) = 0 then
+  begin
+    if not fpS_ISSOCK(St.st_mode) then
+    begin
+      WriteLn(StdErr, 'шлях сокета вже зайнятий не-socket файлом');
+      Exit;
+    end;
+    if fpUnlink(PChar(SocketPath)) <> 0 then
+    begin
+      WriteLn(StdErr, 'не вдалося прибрати застар╕лий socket inode');
+      Exit;
+    end;
+  end;
+  ListenFD := fpSocket(AF_UNIX, SOCK_STREAM, 0);
+  if ListenFD < 0 then
+  begin
+    WriteLn(StdErr, 'не вдалося створити Unix-сокет');
+    Exit;
+  end;
+  try
+    FillChar(Addr, SizeOf(Addr), 0);
+    Addr.family := AF_UNIX;
+    Move(SocketPath[1], Addr.path[0], Length(SocketPath));
+    if fpBind(ListenFD, @Addr, SizeOf(Addr)) <> 0 then
+    begin
+      WriteLn(StdErr, 'bind Unix-сокета завершився помилкою');
+      Exit;
+    end;
+    Bound := True;
+    if fpChmod(PChar(SocketPath), &600) <> 0 then
+    begin
+      WriteLn(StdErr, 'не вдалося встановити права сокета 0600');
+      Exit;
+    end;
+    if fpListen(ListenFD, 8) <> 0 then
+    begin
+      WriteLn(StdErr, 'listen Unix-сокета завершився помилкою');
+      Exit;
+    end;
+
+    while True do
+    begin
+      ClientFD := fpAccept(ListenFD, nil, nil);
+      if ClientFD < 0 then
+        Break;
+      try
+        ServeClient(ClientFD);
+      finally
+        fpClose(ClientFD);
+      end;
+    end;
+    Result := 0;
+  finally
+    fpClose(ListenFD);
+    if Bound then
+      fpUnlink(PChar(SocketPath));
+  end;
+end;
+
+var
+  Mode: string;
+begin
+  if (ParamCount = 1) and (ParamStr(1) = '--stdio') then
+  begin
+    ServeStdio;
+    Halt(0);
+  end;
+
+  if (ParamCount = 2) and (ParamStr(1) = '--socket') then
+  begin
+    Mode := ParamStr(2);
+    Halt(ServeUnixSocket(Mode));
+  end;
+
+  WriteLn(StdErr, 'використання: vy-mcp-server --stdio | --socket /run/wsm/mcp.sock');
+  Halt(2);
+end.
