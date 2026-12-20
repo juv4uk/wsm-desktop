@@ -19,6 +19,18 @@ tools/kernel-bench/results/*.md text eol=lf -working-tree-encoding
 *.pas text eol=lf working-tree-encoding=KOI8-U
 *.lpr text eol=lf working-tree-encoding=KOI8-U
 *.pp text eol=lf working-tree-encoding=KOI8-U
+*.sh text eol=lf working-tree-encoding=KOI8-U
+*.txt text eol=lf working-tree-encoding=KOI8-U
+*.inc text eol=lf working-tree-encoding=KOI8-U
+*.scm text eol=lf working-tree-encoding=KOI8-U
+*.lisp text eol=lf working-tree-encoding=KOI8-U
+*.ps1 text eol=lf working-tree-encoding=KOI8-U
+*.replay text eol=lf working-tree-encoding=KOI8-U
+Makefile text eol=lf working-tree-encoding=KOI8-U
+.gitignore text eol=lf working-tree-encoding=KOI8-U
+*.card text eol=lf working-tree-encoding=KOI8-U
+*.card.in text eol=lf working-tree-encoding=KOI8-U
+*.conf text eol=lf working-tree-encoding=KOI8-U
 
 # Винятки: ці джерела ще в UTF-8 (ратчет tools/encoding/koi8u-tree-baseline.txt).
 tools/pascal/kistochka/compat/codegen/kernel_for_global_counter.pas -working-tree-encoding
@@ -31,6 +43,11 @@ tools/pascal/wsm_latynka.pas -working-tree-encoding
 tools/pascal/wsm_pascal_ua.pas -working-tree-encoding
 tools/pascal/wsm_pascal_ua_selftest.pas -working-tree-encoding
 ui/fonts/studies/ukr_ze_16x16_study.pas -working-tree-encoding
+
+# Винятки: ці файли вже в UTF-8, правило вище їх не перекодовує.
+LICENSES/LicenseRef-VOLNOSTI.txt -working-tree-encoding
+scripts/koi8u-convert.sh -working-tree-encoding
+tools/pascal/kistochka/compat/codegen/refuse_copy_in_expression.pas.txt -working-tree-encoding
 
 # Bazar text metadata uses canonical LF; NAR archives remain exact binary bytes.
 bazar/** text eol=lf

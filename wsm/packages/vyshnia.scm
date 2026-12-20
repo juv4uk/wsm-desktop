@@ -1,16 +1,16 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; ╢дина UI-система "Вишня" (#948) як модуль каналу WSM.
+;; п└п╢п╦п╫п╟ UI-я│п╦я│я┌п╣п╪п╟ "п▓п╦я┬п╫я▐" (#948) я▐п╨ п╪п╬п╢я┐п╩я▄ п╨п╟п╫п╟п╩я┐ WSM.
 ;;
-;; Тут два пакети: vyshnia-m0 (оболонка, Free Pascal ╕з ui/src) ╕ vyshnia-fp
-;; (IDE fp з нашими драйверами екрана й меню, ADR 0012). Комп╕лятор Free Pascal
-;; 3.3.1, яким збира╓ться IDE ╕ образ, лежить у (wsm packages fpc-trunk).
+;; п╒я┐я┌ п╢п╡п╟ п©п╟п╨п╣я┌п╦: vyshnia-m0 (п╬п╠п╬п╩п╬п╫п╨п╟, Free Pascal я√п╥ ui/src) я√ vyshnia-fp
+;; (IDE fp п╥ п╫п╟я┬п╦п╪п╦ п╢я─п╟п╧п╡п╣я─п╟п╪п╦ п╣п╨я─п╟п╫п╟ п╧ п╪п╣п╫я▌, ADR 0012). п п╬п╪п©я√п╩я▐я┌п╬я─ Free Pascal
+;; 3.3.1, я▐п╨п╦п╪ п╥п╠п╦я─п╟я■я┌я▄я│я▐ IDE я√ п╬п╠я─п╟п╥, п╩п╣п╤п╦я┌я▄ я┐ (wsm packages fpc-trunk).
 ;;
-;; Л╕ценз╕╖: наш код (оболонка, обгортки) п╕д ВОЛЬНОСТ╤ через wsm-license;
-;; IDE лиша╓ться на л╕ценз╕ях Free Pascal. Цей модуль не оголошу╓ ВОЛЬНОСТ╤ на
-;; чужий код.
+;; п⌡я√я├п╣п╫п╥я√я≈: п╫п╟я┬ п╨п╬п╢ (п╬п╠п╬п╩п╬п╫п╨п╟, п╬п╠пЁп╬я─я┌п╨п╦) п©я√п╢ п▓п·п⌡п╛п²п·п║п╒п├ я┤п╣я─п╣п╥ wsm-license;
+;; IDE п╩п╦я┬п╟я■я┌я▄я│я▐ п╫п╟ п╩я√я├п╣п╫п╥я√я▐я┘ Free Pascal. п╕п╣п╧ п╪п╬п╢я┐п╩я▄ п╫п╣ п╬пЁп╬п╩п╬я┬я┐я■ п▓п·п⌡п╛п²п·п║п╒п├ п╫п╟
+;; я┤я┐п╤п╦п╧ п╨п╬п╢.
 ;;
-;; Джерела беруться з дерева каналу (ui/src, ui/fp) через local-file, як ╕ в
+;; п■п╤п╣я─п╣п╩п╟ п╠п╣я─я┐я┌я▄я│я▐ п╥ п╢п╣я─п╣п╡п╟ п╨п╟п╫п╟п╩я┐ (ui/src, ui/fp) я┤п╣я─п╣п╥ local-file, я▐п╨ я√ п╡
 ;; (wsm packages wsm).
 
 (define-module (wsm packages vyshnia)
@@ -18,9 +18,9 @@
   #:use-module (guix gexp)
   #:use-module (guix git-download)
   #:use-module (guix build-system gnu)
-  ;; string-suffix? походить ╕з SRFI-13. Без цього ╕мпорту модуль
-  ;; не завантажу╓ться взагал╕, а зб╕й видно лише тод╕, коли Guix
-  ;; його обчислю╓.
+  ;; string-suffix? п©п╬я┘п╬п╢п╦я┌я▄ я√п╥ SRFI-13. п▒п╣п╥ я├я▄п╬пЁп╬ я√п╪п©п╬я─я┌я┐ п╪п╬п╢я┐п╩я▄
+  ;; п╫п╣ п╥п╟п╡п╟п╫я┌п╟п╤я┐я■я┌я▄я│я▐ п╡п╥п╟пЁп╟п╩я√, п╟ п╥п╠я√п╧ п╡п╦п╢п╫п╬ п╩п╦я┬п╣ я┌п╬п╢я√, п╨п╬п╩п╦ Guix
+  ;; п╧п╬пЁп╬ п╬п╠я┤п╦я│п╩я▌я■.
   #:use-module (srfi srfi-13)
   #:use-module (gnu packages pascal)
   #:use-module (gnu packages commencement)
@@ -54,14 +54,14 @@
                 (install-file "build/vyshnia-m0" bin)))))))
     (native-inputs (list fpc))
     (home-page "https://github.com/juv4uk/wsm-desktop")
-    (synopsis "Ядро ╓дино╖ UI-системи WSM, в╕ха M0")
-    (description "Кадровий буфер 1 б╕т на п╕ксель й еталонна сцена.")
+    (synopsis "п╞п╢я─п╬ я■п╢п╦п╫п╬я≈ UI-я│п╦я│я┌п╣п╪п╦ WSM, п╡я√я┘п╟ M0")
+    (description "п п╟п╢я─п╬п╡п╦п╧ п╠я┐я└п╣я─ 1 п╠я√я┌ п╫п╟ п©я√п╨я│п╣п╩я▄ п╧ п╣я┌п╟п╩п╬п╫п╫п╟ я│я├п╣п╫п╟.")
     (license wsm-license)))
 
 (define-public vyshnia-fp
   (package
     (name "vyshnia-fp")
-    ;; Зб╕рка IDE використову╓ units/x86_64-linux ╕ -dx86_64.
+    ;; п≈п╠я√я─п╨п╟ IDE п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ units/x86_64-linux я√ -dx86_64.
     (supported-systems '("x86_64-linux"))
     (version "0.1.0")
     (source (package-source fpc-trunk))
@@ -70,9 +70,9 @@
      `(("fpc-trunk" ,fpc-trunk)
        ("gcc-toolchain" ,gcc-toolchain)
        ("vyshnia-fp-src" ,(local-file "../../ui/fp" "vyshnia-fp-src" #:recursive? #t))
-       ;; IDE потр╕бен з ui/src ЛИШЕ vy_cp437.inc (переда╓ться як -Fi).
-       ;; Без звуження кожен ком╕т у ui/src зм╕нював хеш джерела й змушував
-       ;; Guix перезбирати IDE - найдовшу зб╕рку п╕сля комп╕лятора.
+       ;; IDE п©п╬я┌я─я√п╠п╣п╫ п╥ ui/src п⌡п≤п╗п∙ vy_cp437.inc (п©п╣я─п╣п╢п╟я■я┌я▄я│я▐ я▐п╨ -Fi).
+       ;; п▒п╣п╥ п╥п╡я┐п╤п╣п╫п╫я▐ п╨п╬п╤п╣п╫ п╨п╬п╪я√я┌ я┐ ui/src п╥п╪я√п╫я▌п╡п╟п╡ я┘п╣я┬ п╢п╤п╣я─п╣п╩п╟ п╧ п╥п╪я┐я┬я┐п╡п╟п╡
+       ;; Guix п©п╣я─п╣п╥п╠п╦я─п╟я┌п╦ IDE - п╫п╟п╧п╢п╬п╡я┬я┐ п╥п╠я√я─п╨я┐ п©я√я│п╩я▐ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟.
        ("vyshnia-ui-src" ,(local-file "../../ui/src" "vyshnia-ui-src"
                             #:recursive? #t
                             #:select? (lambda (file stat)
@@ -98,11 +98,11 @@
                      (out (string-append (getcwd) "/out")))
                 (mkdir-p cu)
                 (mkdir-p out)
-                ;; пов╕домлення комп╕лятора (msgtxt.inc) генеру╓ msg2inc
+                ;; п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟ (msgtxt.inc) пЁп╣п╫п╣я─я┐я■ msg2inc
                 (with-directory-excursion cdir
                   (invoke fpc "-FE." "-FU." "utils/msg2inc.pp")
                   (invoke "./msg2inc" "msg/errore.msg" "msg" "msg"))
-                ;; модул╕ комп╕лятора, як╕ потр╕бн╕ IDE (compunit)
+                ;; п╪п╬п╢я┐п╩я√ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟, я▐п╨я√ п©п╬я┌я─я√п╠п╫я√ IDE (compunit)
                 (with-directory-excursion (string-append ide "/compiler")
                   (invoke fpc "-Ur" "-dNOCATCH" "-dx86_64" "-dBrowserCol" "-dNOOPT"
                           (string-append "-Fu" cdir)
@@ -115,7 +115,7 @@
                           (string-append "-Fu" units "/*")
                           (string-append "-FU" cu)
                           "compunit.pas"))
-                ;; три рядки, що п╕дключають наш╕ модул╕
+                ;; я┌я─п╦ я─я▐п╢п╨п╦, я┴п╬ п©я√п╢п╨п╩я▌я┤п╟я▌я┌я▄ п╫п╟я┬я√ п╪п╬п╢я┐п╩я√
                 (invoke "sh" (string-append drv "/patch-ide.sh") ide fv)
                 (with-directory-excursion ide
                   (invoke fpc "-Sg" "-dx86_64" "-dNODEBUG" "-dNOGDB" "-dWSM_GUIX"
@@ -128,7 +128,7 @@
                           (string-append "-Fi" cdir)
                           (string-append "-Fi" cdir "/x86_64")
                           "-dBrowserCol" "-dNOCATCH"
-                          ;; Free Vision збира╓мо з патчених сирц╕в: укра╖нськ╕ рядки
+                          ;; Free Vision п╥п╠п╦я─п╟я■п╪п╬ п╥ п©п╟я┌я┤п╣п╫п╦я┘ я│п╦я─я├я√п╡: я┐п╨я─п╟я≈п╫я│я▄п╨я√ я─я▐п╢п╨п╦
                           (string-append "-Fu" fv)
                           (string-append "-Fi" fv)
                           (string-append "-Fu" units "/*")
@@ -145,9 +145,9 @@
                 (install-file "out/fp-vyshnia" bin)
                 #t))))))
     (home-page "https://www.freepascal.org")
-    (synopsis "Free Pascal IDE з драйверами екрана й меню для оболонки Вишня")
+    (synopsis "Free Pascal IDE п╥ п╢я─п╟п╧п╡п╣я─п╟п╪п╦ п╣п╨я─п╟п╫п╟ п╧ п╪п╣п╫я▌ п╢п╩я▐ п╬п╠п╬п╩п╬п╫п╨п╦ п▓п╦я┬п╫я▐")
     (description
-     "IDE fp з Free Pascal 3.3.1, з╕брана з драйверами Video, Keyboard ╕ Mouse,
-як╕ розмовляють з оболонкою "Вишня" текстовим протоколом, ╕ мостом меню в глобальну
-стр╕чку системи.")
+     "IDE fp п╥ Free Pascal 3.3.1, п╥я√п╠я─п╟п╫п╟ п╥ п╢я─п╟п╧п╡п╣я─п╟п╪п╦ Video, Keyboard я√ Mouse,
+я▐п╨я√ я─п╬п╥п╪п╬п╡п╩я▐я▌я┌я▄ п╥ п╬п╠п╬п╩п╬п╫п╨п╬я▌ "п▓п╦я┬п╫я▐" я┌п╣п╨я│я┌п╬п╡п╦п╪ п©я─п╬я┌п╬п╨п╬п╩п╬п╪, я√ п╪п╬я│я┌п╬п╪ п╪п╣п╫я▌ п╡ пЁп╩п╬п╠п╟п╩я▄п╫я┐
+я│я┌я─я√я┤п╨я┐ я│п╦я│я┌п╣п╪п╦.")
     (license license:gpl2+)))

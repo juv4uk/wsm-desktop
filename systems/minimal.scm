@@ -1,14 +1,14 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; М╕н╕мальний приклад Guix System для первинно╖ перев╕рки у disposable QEMU VM.
-;; Це не завершена конф╕гурац╕я WSM Desktop ╕ не конф╕гурац╕я ╕нсталятора.
+;; п°я√п╫я√п╪п╟п╩я▄п╫п╦п╧ п©я─п╦п╨п╩п╟п╢ Guix System п╢п╩я▐ п©п╣я─п╡п╦п╫п╫п╬я≈ п©п╣я─п╣п╡я√я─п╨п╦ я┐ disposable QEMU VM.
+;; п╕п╣ п╫п╣ п╥п╟п╡п╣я─я┬п╣п╫п╟ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▐ WSM Desktop я√ п╫п╣ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▐ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟.
 ;;
-;; У GNU/Linux звичайний \`guix system vm' використову╓ пряме завантаження ядра
-;; ╕ не перев╕ря╓ оголошений bootloader. Для повного BIOS/GRUB-шляху застосовуйте
-;; \`guix system vm --full-boot' у в╕докремлен╕й BIOS/SeaBIOS VM.
-;; \`guix system image --image-type=qcow2' - окрема операц╕я генерац╕╖ образу.
-;; Для UEFI потр╕бн╕ grub-efi-bootloader, ESP у /boot/efi та GPT.
-;; Детал╕ й заф╕ксован╕ меж╕ перев╕рки див. у systems/README.md.
+;; пё GNU/Linux п╥п╡п╦я┤п╟п╧п╫п╦п╧ \`guix system vm' п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ п©я─я▐п╪п╣ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ я▐п╢я─п╟
+;; я√ п╫п╣ п©п╣я─п╣п╡я√я─я▐я■ п╬пЁп╬п╩п╬я┬п╣п╫п╦п╧ bootloader. п■п╩я▐ п©п╬п╡п╫п╬пЁп╬ BIOS/GRUB-я┬п╩я▐я┘я┐ п╥п╟я│я┌п╬я│п╬п╡я┐п╧я┌п╣
+;; \`guix system vm --full-boot' я┐ п╡я√п╢п╬п╨я─п╣п╪п╩п╣п╫я√п╧ BIOS/SeaBIOS VM.
+;; \`guix system image --image-type=qcow2' - п╬п╨я─п╣п╪п╟ п╬п©п╣я─п╟я├я√я▐ пЁп╣п╫п╣я─п╟я├я√я≈ п╬п╠я─п╟п╥я┐.
+;; п■п╩я▐ UEFI п©п╬я┌я─я√п╠п╫я√ grub-efi-bootloader, ESP я┐ /boot/efi я┌п╟ GPT.
+;; п■п╣я┌п╟п╩я√ п╧ п╥п╟я└я√п╨я│п╬п╡п╟п╫я√ п╪п╣п╤я√ п©п╣я─п╣п╡я√я─п╨п╦ п╢п╦п╡. я┐ systems/README.md.
 
 (use-modules (gnu))
 
