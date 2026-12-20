@@ -1,7 +1,7 @@
 StorePath: /bazar/vyshnia-0.1.0-89c677c
 NarHash: sha256:1sf93vr8skyff139pyl03b65cqi3n34y68cd0s6dviy48377gil9
 NarSize: 4310040
-References: 
+References:
 URL: nar/vyshnia-0.1.0-89c677c.nar.xz
 Compression: xz
 FileHash: sha256:1lkkibrazp3zf0m4zbm46bc06j4yv3qm678ph6n4rlxhjvi3mn6y

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_constarray_count;
 const
   Few: array[0..3] of LongInt = (1, 2, 3);

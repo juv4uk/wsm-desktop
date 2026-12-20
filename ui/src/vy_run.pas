@@ -8,7 +8,7 @@
 }
 unit vy_run;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 interface
 
@@ -554,6 +554,8 @@ begin
     begin
       { Кожна заре╓стрована AppAdopt-команда мусить пройти Крону.
         Нев╕доме джерело не отриму╓ перех╕дного дозволу на виконання. }
+      if AppDispatchCommand(Wm, K, CmdId, Damage) then
+        Continue;
       if AppDeclared(K) and not AppCommandDispatch(K, CmdId) then
         Continue;
       if K = AppInstaller then

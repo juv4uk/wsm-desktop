@@ -3,7 +3,7 @@
 { Самотест ромб╕чних ╕конок: малюнок ╕ маска силуету. }
 program vy_icons_rhombic_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_icons_rhombic;
@@ -26,6 +26,9 @@ var
   RowOk: Boolean;
   Ch: Char;
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Failures := 0;
 
   Check(RhombicIconCount = 2, 'дв╕ ╕конки');

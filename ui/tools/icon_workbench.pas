@@ -6,7 +6,7 @@
 }
 program icon_workbench;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 
 uses
@@ -661,6 +661,16 @@ begin
   end;
 end;
 
+{
+  Пор╕вняння тексту без залежност╕ в╕д кодово╖ стор╕нки: л╕терали цього файлу несуть
+  CP21866 (KOI8-U), а рядки, з╕бран╕ в рантайм╕ (Format, TStringList), мають системну
+  стор╕нку UTF-8. Пор╕вню╓мо в Unicode, щоб не залежати в╕д зб╕гу стор╕нок.
+}
+function TextHas(const Sub, Text: string): Boolean;
+begin
+  Result := Pos(UnicodeString(Sub), UnicodeString(Text)) > 0;
+end;
+
 procedure SelfTest;
 var
   Matrix: TIconMatrix;
@@ -680,13 +690,13 @@ begin
     Fail('Самотест прийняв нев╕домий символ');
   except
     on E: Exception do
-      if Pos('Недопустимий символ', E.Message) = 0 then
+      if not TextHas('Недопустимий символ', E.Message) then
         raise;
   end;
   Matrix[0] := StringOfChar('#', IconSize);
 
   JsonText := BuildEditorJson;
-  if Pos('"name":' + JsonQuote(IconNames[0]), JsonText) = 0 then
+  if not TextHas('"name":' + JsonQuote(IconNames[0]), JsonText) then
     Fail('JSON редактора не м╕стить першого значка');
   if Pos('"mixed_differs":', JsonText) = 0 then
     Fail('JSON редактора не м╕стить р╕зницю стил╕в');
@@ -694,9 +704,9 @@ begin
   CsvText := BuildCsv;
   if Pos('icon_index,icon,x,y,flat,mixed,changed', CsvText) <> 1 then
     Fail('CSV ма╓ неправильний заголовок');
-  if Pos('0,"Командер",0,0,', CsvText) = 0 then
+  if not TextHas('0,"Командер",0,0,', CsvText) then
     Fail('CSV не м╕стить початкову координату першого значка');
-  if Pos('6,"Вишня",31,31,', CsvText) = 0 then
+  if not TextHas('6,"Вишня",31,31,', CsvText) then
     Fail('CSV не м╕стить останню координату останнього значка');
 
   FillChar(OverrideFlags, SizeOf(OverrideFlags), 0);

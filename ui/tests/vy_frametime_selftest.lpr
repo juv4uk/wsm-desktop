@@ -4,7 +4,7 @@
   Модуль не зм╕ню╓ться - лише перев╕ря╓ться. }
 program vy_frametime_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_frametime;
@@ -24,6 +24,9 @@ end;
 var
   I: LongInt;
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Failures := 0;
 
   { 1. Порожн╕й стан п╕сля скидання. }

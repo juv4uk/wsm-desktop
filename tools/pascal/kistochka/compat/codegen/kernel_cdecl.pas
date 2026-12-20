@@ -2,8 +2,7 @@
 { `cdecl` на скалярному п╕дпис╕: System V - аргумент i у rdi, rsi, rdx, rcx,
   r8, r9, повернення в rax. Саме так╕ заголовки стоять у ядр╕
   (`wsm.bootinfo`, `wsm.kernel_ahci`), тому К╕сточка мусить ╖х приймати. }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_cdecl;
 
 type
@@ -21,7 +20,7 @@ begin
   AddCdecl := A + B;
 end;
 
-function ReadPair(Src: Pointer; out ALo, AHi: LongWord): TStatus; cdecl;
+function ReadPair(Src: Pointer; var ALo, AHi: LongWord): TStatus; cdecl;
 begin
   if Src = nil then
   begin

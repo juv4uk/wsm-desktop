@@ -20,12 +20,13 @@ runs:
         cp scripts/fpc-package.sha256 "$dist/SHA256SUMS"
         scripts/install-fpc-package.sh "$dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
         . "$RUNNER_TEMP/fpc.env"
+        export PPC_CONFIG_PATH PPC_EXEC_PATH
         echo "PPC_CONFIG_PATH=$PPC_CONFIG_PATH" >> "$GITHUB_ENV"
         echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"
         echo "$FPC_PREFIX/bin" >> "$GITHUB_PATH"
         test "$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$FPC_PREFIX/bin/fpc" -iV)" = "3.3.1"
         # KOI8-U на раннері: карта CP21866 для компілятора і обгортка `fpc`,
-        # яка додає -Fm21866 -Fc21866. Без цього `AnsiString(21866)` і джерела
+        # яка додає -Fm21866. Без цього `AnsiString(21866)` і джерела
         # в KOI8-U дають «Unknown codepage "21866"».
         scripts/prepare-fpc-koi8u-codepage.sh "$FPC_PREFIX"
         shim="$RUNNER_TEMP/fpc-koi8u-bin"

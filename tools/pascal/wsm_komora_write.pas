@@ -22,7 +22,7 @@
   ╕ L1, flush, м╕тки L2 ╕ L3, flush; доведення ст╕йкост╕ ця посл╕довн╕сть не да╓
   (NOT_VERIFIED, ADR 0044).
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit wsm_komora_write;
 
 interface

@@ -5,7 +5,7 @@
   результат у с╕тку кл╕тинок. У вузькому текст╕ туди вл╕за╓ б╕льше
   символ╕в, н╕ж трима╓ с╕тка, ╕ GridPut в╕дкида╓ хв╕ст без трикрапки. }
 program vy_fittext_cells_selftest;
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 uses vy_text;
 
 var Fails, Checks: LongInt;
@@ -31,6 +31,9 @@ end;
 
 var S, R: string;
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Fails := 0; Checks := 0;
   WriteLn('== FitTextCells ==');
 

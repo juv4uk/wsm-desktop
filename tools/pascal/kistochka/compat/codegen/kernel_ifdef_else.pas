@@ -7,8 +7,7 @@
   Символи вибрано так, щоб FPC ╕ К╕сточка бачили однакову картину:
   CPUX86_64 визначений в обох, WSM_FIXTURE_UNDEFINED - н╕ в кого. Тому
   кожен крок мусить дати той самий код виходу. }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_ifdef_else;
 
 var

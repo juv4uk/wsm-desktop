@@ -4,7 +4,7 @@
   окремого буфера під результат у неї немає, а спільний зробив би два
   Copy в одному виразі тихо залежними один від одного. Підтримані місця
   — `X := Copy(...)` і `Exit(Copy(...))` — тримає kernel_shortstring_copy. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_copy_in_expression;
 var
   S: ShortString;

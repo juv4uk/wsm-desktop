@@ -17,7 +17,7 @@
 
   Вивід друкується, а не лише звіряється кодом виходу: harness порівнює
   stdout байт у байт, тож видно і довжину, і самі байти. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_shortstring_copy;
 
 var

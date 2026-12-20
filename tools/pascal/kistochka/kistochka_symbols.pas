@@ -8,7 +8,7 @@
 }
 unit kistochka_symbols;
 
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 interface
 
@@ -108,7 +108,7 @@ function SymbolsCreateScope(var Table: TSymbolTable;
 function SymbolsDeclare(var Table: TSymbolTable;
   ScopeId: TSymbolScopeId; NameOffset, NameLength: LongInt;
   Kind: TSymbolKind; DeclarationOffset: LongInt;
-  out SymbolId: TSymbolId): Boolean;
+  var SymbolId: TSymbolId): Boolean;
 
 function SymbolsLookupLocal(const Table: TSymbolTable;
   ScopeId: TSymbolScopeId; NameOffset, NameLength: LongInt): TSymbolId;
@@ -117,7 +117,7 @@ function SymbolsLookup(const Table: TSymbolTable;
   ScopeId: TSymbolScopeId; NameOffset, NameLength: LongInt): TSymbolId;
 
 function SymbolsGet(const Table: TSymbolTable; SymbolId: TSymbolId;
-  out Value: TSymbol): Boolean;
+  var Value: TSymbol): Boolean;
 
 function SymbolsSetType(var Table: TSymbolTable; SymbolId: TSymbolId;
   TypeKind: TSymbolTypeKind; TypeSymbolId: TSymbolId): Boolean;
@@ -141,13 +141,13 @@ end;
 function IsValidScope(const Table: TSymbolTable;
   ScopeId: TSymbolScopeId): Boolean;
 begin
-  Result := (ScopeId >= 0) and (ScopeId < Table.ScopeCount);
+  IsValidScope := (ScopeId >= 0) and (ScopeId < Table.ScopeCount);
 end;
 
 function IsValidSymbol(const Table: TSymbolTable;
   SymbolId: TSymbolId): Boolean;
 begin
-  Result := (SymbolId >= 0) and (SymbolId < Table.SymbolCount);
+  IsValidSymbol := (SymbolId >= 0) and (SymbolId < Table.SymbolCount);
 end;
 
 function TypeReferenceWouldCycle(const Table: TSymbolTable;
@@ -156,7 +156,7 @@ var
   Current: TSymbolId;
   Steps: LongInt;
 begin
-  Result := False;
+  TypeReferenceWouldCycle := False;
   Current := TypeSymbolId;
   Steps := 0;
   while Current <> KISTOCHKA_NO_SYMBOL do
@@ -164,12 +164,12 @@ begin
     if not IsValidSymbol(Table, Current) or
        (Steps >= Table.SymbolCount) then
     begin
-      Result := True;
+      TypeReferenceWouldCycle := True;
       Exit;
     end;
     if Current = SymbolId then
     begin
-      Result := True;
+      TypeReferenceWouldCycle := True;
       Exit;
     end;
     if Table.Symbols[Current].TypeKind <> stNamed then
@@ -182,20 +182,20 @@ end;
 function FoldAscii(C: Char): Char;
 begin
   if (C >= 'A') and (C <= 'Z') then
-    Result := Chr(Ord(C) - Ord('A') + Ord('a'))
+    FoldAscii := Chr(Ord(C) - Ord('A') + Ord('a'))
   else
-    Result := C;
+    FoldAscii := C;
 end;
 
 function IsNameStart(C: Char): Boolean;
 begin
-  Result := ((C >= 'a') and (C <= 'z')) or
+  IsNameStart := ((C >= 'a') and (C <= 'z')) or
     ((C >= 'A') and (C <= 'Z')) or (C = '_');
 end;
 
 function IsNamePart(C: Char): Boolean;
 begin
-  Result := IsNameStart(C) or ((C >= '0') and (C <= '9'));
+  IsNamePart := IsNameStart(C) or ((C >= '0') and (C <= '9'));
 end;
 
 function IsValidNameSpan(const Table: TSymbolTable;
@@ -203,7 +203,7 @@ function IsValidNameSpan(const Table: TSymbolTable;
 var
   I: LongInt;
 begin
-  Result := False;
+  IsValidNameSpan := False;
   if (Table.Source = nil) or (NameOffset < 0) or
      (NameLength <= 0) or (NameOffset > Table.SourceLength) or
      (NameLength > Table.SourceLength - NameOffset) then
@@ -213,7 +213,7 @@ begin
   for I := 1 to NameLength - 1 do
     if not IsNamePart(Table.Source[NameOffset + I]) then
       Exit;
-  Result := True;
+  IsValidNameSpan := True;
 end;
 
 function NameEquals(const Table: TSymbolTable; const Stored: TSymbol;
@@ -222,7 +222,7 @@ var
   I: LongInt;
   StoredChar, GivenChar: Char;
 begin
-  Result := False;
+  NameEquals := False;
   { Один прох╕д зам╕сть трьох: перев╕рка обох span-╕в ╕ пор╕вняння йдуть
     разом, тож кожен байт ╕мен╕ чита╓ться один раз, а не трич╕. }
   if (Stored.NameLength <> NameLength) or (Table.Source = nil) or
@@ -251,7 +251,7 @@ begin
       Exit;
   end;
 
-  Result := True;
+  NameEquals := True;
 end;
 
 procedure SymbolsInit(var Table: TSymbolTable; Source: PChar;
@@ -297,7 +297,7 @@ function SymbolsCreateScope(var Table: TSymbolTable;
 var
   ScopeId: TSymbolScopeId;
 begin
-  Result := KISTOCHKA_NO_SCOPE;
+  SymbolsCreateScope := KISTOCHKA_NO_SCOPE;
   if Table.Error <> seNone then
     Exit;
 
@@ -324,7 +324,7 @@ begin
   Table.Scopes[ScopeId].LastSymbol := KISTOCHKA_NO_SYMBOL;
 
   Table.ScopeCount := Table.ScopeCount + 1;
-  Result := ScopeId;
+  SymbolsCreateScope := ScopeId;
 end;
 
 function SymbolsLookupLocal(const Table: TSymbolTable;
@@ -333,7 +333,7 @@ var
   Current: TSymbolId;
   Steps: LongInt;
 begin
-  Result := KISTOCHKA_NO_SYMBOL;
+  SymbolsLookupLocal := KISTOCHKA_NO_SYMBOL;
   if not IsValidScope(Table, ScopeId) or
      not IsValidNameSpan(Table, NameOffset, NameLength) then
     Exit;
@@ -347,7 +347,7 @@ begin
       Exit;
     if NameEquals(Table, Table.Symbols[Current], NameOffset, NameLength) then
     begin
-      Result := Current;
+      SymbolsLookupLocal := Current;
       Exit;
     end;
     Current := Table.Symbols[Current].NextInScope;
@@ -361,7 +361,7 @@ var
   CurrentScope: TSymbolScopeId;
   Steps: LongInt;
 begin
-  Result := KISTOCHKA_NO_SYMBOL;
+  SymbolsLookup := KISTOCHKA_NO_SYMBOL;
   if not IsValidScope(Table, ScopeId) or
      not IsValidNameSpan(Table, NameOffset, NameLength) then
     Exit;
@@ -373,8 +373,8 @@ begin
     if not IsValidScope(Table, CurrentScope) or
        (Steps >= Table.ScopeCount) then
       Exit;
-    Result := SymbolsLookupLocal(Table, CurrentScope, NameOffset, NameLength);
-    if Result <> KISTOCHKA_NO_SYMBOL then
+    SymbolsLookup := SymbolsLookupLocal(Table, CurrentScope, NameOffset, NameLength);
+    if SymbolsLookup <> KISTOCHKA_NO_SYMBOL then
       Exit;
     CurrentScope := Table.Scopes[CurrentScope].Parent;
     Steps := Steps + 1;
@@ -384,11 +384,11 @@ end;
 function SymbolsDeclare(var Table: TSymbolTable;
   ScopeId: TSymbolScopeId; NameOffset, NameLength: LongInt;
   Kind: TSymbolKind; DeclarationOffset: LongInt;
-  out SymbolId: TSymbolId): Boolean;
+  var SymbolId: TSymbolId): Boolean;
 var
   NewId, LastId: TSymbolId;
 begin
-  Result := False;
+  SymbolsDeclare := False;
   SymbolId := KISTOCHKA_NO_SYMBOL;
   if Table.Error <> seNone then
     Exit;
@@ -455,14 +455,14 @@ begin
   Table.SymbolCount := Table.SymbolCount + 1;
 
   SymbolId := NewId;
-  Result := True;
+  SymbolsDeclare := True;
 end;
 
 function SymbolsGet(const Table: TSymbolTable; SymbolId: TSymbolId;
-  out Value: TSymbol): Boolean;
+  var Value: TSymbol): Boolean;
 begin
-  Result := IsValidSymbol(Table, SymbolId);
-  if not Result then
+  SymbolsGet := IsValidSymbol(Table, SymbolId);
+  if not SymbolsGet then
   begin
     Value.NameOffset := 0;
     Value.NameLength := 0;
@@ -482,7 +482,7 @@ end;
 function SymbolsSetType(var Table: TSymbolTable; SymbolId: TSymbolId;
   TypeKind: TSymbolTypeKind; TypeSymbolId: TSymbolId): Boolean;
 begin
-  Result := False;
+  SymbolsSetType := False;
   if Table.Error <> seNone then
     Exit;
   if not IsValidSymbol(Table, SymbolId) then
@@ -522,13 +522,13 @@ begin
 
   Table.Symbols[SymbolId].TypeKind := TypeKind;
   Table.Symbols[SymbolId].TypeSymbolId := TypeSymbolId;
-  Result := True;
+  SymbolsSetType := True;
 end;
 
 function SymbolsSetConstantValue(var Table: TSymbolTable;
   SymbolId: TSymbolId; Value: QWord): Boolean;
 begin
-  Result := False;
+  SymbolsSetConstantValue := False;
   if Table.Error <> seNone then
     Exit;
   if not IsValidSymbol(Table, SymbolId) then
@@ -548,13 +548,13 @@ begin
   end;
   Table.Symbols[SymbolId].ConstantValue := Value;
   Table.Symbols[SymbolId].HasConstantValue := True;
-  Result := True;
+  SymbolsSetConstantValue := True;
 end;
 
 function SymbolsMarkDefined(var Table: TSymbolTable;
   SymbolId: TSymbolId): Boolean;
 begin
-  Result := False;
+  SymbolsMarkDefined := False;
   if Table.Error <> seNone then
     Exit;
   if not IsValidSymbol(Table, SymbolId) then
@@ -573,7 +573,7 @@ begin
     Exit;
   end;
   Table.Symbols[SymbolId].HasDefinition := True;
-  Result := True;
+  SymbolsMarkDefined := True;
 end;
 
 function SymbolsValidate(const Table: TSymbolTable): Boolean;
@@ -583,7 +583,7 @@ var
   CurrentScope: TSymbolScopeId;
   CurrentSymbol, PreviousSymbol: TSymbolId;
 begin
-  Result := False;
+  SymbolsValidate := False;
   if (Table.Error <> seNone) or
      (Table.ScopeCount < 0) or
      (Table.ScopeCount > KISTOCHKA_SYMBOL_MAX_SCOPES) or
@@ -671,7 +671,7 @@ begin
         Exit;
   end;
 
-  Result := SeenCount = Table.SymbolCount;
+  SymbolsValidate := SeenCount = Table.SymbolCount;
 end;
 
 end.

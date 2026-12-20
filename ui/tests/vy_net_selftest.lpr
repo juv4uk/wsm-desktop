@@ -5,7 +5,7 @@
 }
 program vy_net_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -128,6 +128,11 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст самотесту - KOI8-U (л╕терали CP21866). Локаль ранера да╓
+    CP_NONE, ╕ рядки, з╕бран╕ в рантайм╕, перекодовувались ╕накше за л╕терали.
+    Ф╕ксу╓мо стор╕нку явно, щоб п╕дписи зб╕галися побайтово. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   TestFibTrie;
   TestPresentation;
   if Failures = 0 then

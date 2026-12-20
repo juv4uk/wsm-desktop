@@ -3,8 +3,7 @@
   Ядро вжива╓ ╖╖ при ╕н╕ц╕ал╕зац╕╖ структур (wsm.kheap, рядок 164).
   rep stosb: rdi - адреса, rcx - л╕чильник, al - значення.
   Кожен крок зв╕ря╓ться з FPC тим самим кодом виходу. }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_fillchar;
 
 var

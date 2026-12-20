@@ -2,7 +2,7 @@
 { Deterministic hosted tests for ACPI S5 discovery and x86 power command framing. }
 program wsm_power_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, wsm.acpi, wsm.power, wsm.power_x86_64;

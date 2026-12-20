@@ -3,7 +3,7 @@
   System V кладе сьомий аргумент на стек, а К╕сточка - ╕накше, тож
   мовчазна згода дала б хибний виклик.
   Оч╕ку╓ться: ceUnsupported на оголошенн╕ типу. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_cdecl_proctype_seven;
 
 type

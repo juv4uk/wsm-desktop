@@ -3,7 +3,7 @@
   в╕дмовити ceTooLarge. 256 (kernel_routines_256) - прийма╓; р╕зниця в
   одн╕й п╕дпрограм╕ не ма╓ перетворювати в╕дмову на межу в в╕дмову на
   будь-якому юн╕т╕ з╕ сталою к╕льк╕стю заголовк╕в. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_too_many_routines;
 
 var

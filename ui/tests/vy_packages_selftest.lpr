@@ -2,7 +2,7 @@
 { Повед╕нковий самотест в╕кна Bazar: ус╕ д╕╖ викликаються реальними DlgClick. }
 program vy_packages_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_actions, vy_app, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
@@ -213,6 +213,9 @@ var
   Action: TActionSpec;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Checks := 0;
   Failures := 0;
   ListCalls := 0;

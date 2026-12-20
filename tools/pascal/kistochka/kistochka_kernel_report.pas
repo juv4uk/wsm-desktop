@@ -9,7 +9,7 @@
   Використання: kistochka-kernel-report КАТАЛОГ }
 program kistochka_kernel_report;
 
-{$mode objfpc}{$H+}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, Classes, kistochka_ast, kistochka_parser, kistochka_codegen;
@@ -283,7 +283,7 @@ begin
     DepFailedName := '';
     DepFailedLine := 0;
     if ProbeCodegen(Dir, PChar(SourceText), Length(SourceText), Arena, Root,
-      SameText(ExtractFileExt(Path), '.lpr'),
+      (Arena.Nodes[Root].Kind = akProgram),
       CodeError, ErrorOffset, ErrorModule) then
     begin
       Inc(CodegenOk);

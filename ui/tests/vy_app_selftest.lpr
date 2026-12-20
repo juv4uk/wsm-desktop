@@ -3,7 +3,7 @@
   З параметром --selftest ФАЙЛ.pbm додатково збер╕га╓ кадр ╕з вусами. }
 program vy_app_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 
 uses
@@ -58,6 +58,11 @@ var
   P, W, X, Y, Q, R, S, I: LongInt;
   LongText: string;
 begin
+  { Внутр╕шн╕й текст самотесту - KOI8-U (л╕терали CP21866). Локаль ранера да╓
+    CP_NONE, ╕ текст, з╕браний у рантайм╕, перекодовувався ╕накше за л╕терали.
+    Ф╕ксу╓мо стор╕нку явно, щоб п╕дписи меню зб╕галися побайтово. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   RegInit(Reg);
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);

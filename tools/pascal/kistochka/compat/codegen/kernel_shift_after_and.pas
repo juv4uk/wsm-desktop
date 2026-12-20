@@ -2,8 +2,7 @@
 { Зсув п╕сля поб╕тового and: (Bus and $FF) shl 16, як у wsm.pci. Л╕вий
   операнд - вузол and без власного TypeId, тож К╕сточка бере розрядн╕сть
   ╕ знаков╕сть ╕з класу виразу, як FPC бере ╖х ╕з типу операнда. }
-{$mode objfpc}{$H-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_shift_after_and;
 var
   Bus, Dev, Address, Low, High: LongWord;

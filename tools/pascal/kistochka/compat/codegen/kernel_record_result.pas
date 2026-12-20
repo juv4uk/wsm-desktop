@@ -5,8 +5,7 @@ program kernel_record_result;
   поверта╓ться через прихований вказ╕вник; тут його передано як ще
   один аргумент у рамц╕. Саме так лексер К╕сточки робить MakeToken. }
 
-{$mode objfpc}{$H-}{$J-}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 type
   TToken = record
@@ -18,16 +17,16 @@ type
 
 function MakeToken(Kind, Offset, Length: LongInt; Number: QWord): TToken;
 begin
-  Result.Kind := Kind;
-  Result.Offset := Offset;
-  Result.Length := Length;
-  Result.Number := Number;
+  MakeToken.Kind := Kind;
+  MakeToken.Offset := Offset;
+  MakeToken.Length := Length;
+  MakeToken.Number := Number;
 end;
 
 { Результат-запис можна передати дал╕ в ╕ншу функц╕ю. }
 function Doubled(Kind: LongInt): TToken;
 begin
-  Result := MakeToken(Kind, Kind * 2, Kind * 3, Kind * 4);
+  Doubled := MakeToken(Kind, Kind * 2, Kind * 3, Kind * 4);
 end;
 
 var

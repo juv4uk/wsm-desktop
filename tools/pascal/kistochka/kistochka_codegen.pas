@@ -24,7 +24,7 @@
   Усе, що не перев╕рено проти FPC, в╕дхиля╓ться: краще в╕дмова, н╕ж тихо
   неправильна програма.
 }
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
+{$mode fpc}{$H-}{$J-}{$modeswitch out}{$modeswitch result}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit kistochka_codegen;
 
 interface
@@ -744,7 +744,7 @@ begin
     ttShortInt: TypeMin := -128;
     ttSmallInt: TypeMin := -32768;
     ttLongInt: TypeMin := -2147483648;
-    ttInt64: TypeMin := Low(Int64);
+    ttInt64: TypeMin := -9223372036854775807 - 1;
   else
     TypeMin := 0;
   end;
@@ -761,7 +761,7 @@ begin
     ttSmallInt: TypeMax := 32767;
     ttLongInt: TypeMax := 2147483647;
   else
-    TypeMax := High(Int64);
+    TypeMax := 9223372036854775807;
   end;
 end;
 
@@ -1250,6 +1250,32 @@ end;
 
 { ╤м'я у зм╕нну чи сталу: локальна, зм╕нна обв╕дно╖ п╕дпрограми, Result,
   пот╕м глобальна. }
+{ The current source unit controls Result semantics. Files with no explicit
+  mode retain the legacy ObjFPC behavior until their own migration. }
+function SourceUsesFpcMode: Boolean;
+var
+  I, Limit: LongInt;
+begin
+  SourceUsesFpcMode := False;
+  if (Text = nil) or (TextLength < 11) then
+    Exit;
+  Limit := TextLength;
+  if Limit > 256 then
+    Limit := 256;
+  for I := 0 to Limit - 11 do
+    if (Text[I] = '{') and (Text[I + 1] = '$') and
+       (Text[I + 2] = 'm') and
+       (Text[I + 3] = 'o') and
+       (Text[I + 4] = 'd') and
+       (Text[I + 5] = 'e') and (Text[I + 6] = ' ') and
+       (Text[I + 7] = 'f') and
+       (Text[I + 8] = 'p') and
+       (Text[I + 9] = 'c') and (Text[I + 10] = '}') then
+    begin
+      SourceUsesFpcMode := True;
+      Exit;
+    end;
+end;
 function FindSymbol(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
 var
   Index, Offset, Length: LongInt;
@@ -1271,11 +1297,10 @@ begin
   { У т╕л╕ функц╕╖ ╖╖ власне ╕м'я - те саме, що Result: FPC дозволя╓ ╕
     `F := 1`, ╕ `Descs[F] := ...` з читанням результату. Без ц╕╓╖ г╕лки
     читання ╕мен╕ в ╕ндекс╕ в╕дмовляло ceTypeMismatch. }
-  if InFunction and
-     (WordIs(Offset, Length, 'result') or
-      ((Routines[Current].ResultDesc > 0) and
-       SameName(Routines[Current].Offset, Routines[Current].Length,
-         Offset, Length))) then
+  if InFunction and (Routines[Current].ResultDesc > 0) and
+     (SameName(Routines[Current].Offset, Routines[Current].Length,
+        Offset, Length) or
+      ((not SourceUsesFpcMode) and WordIs(Offset, Length, 'result'))) then
   begin
     Symbol.Offset := PtrInt(Text) + Offset;
     Symbol.Length := Length;
@@ -1772,7 +1797,7 @@ begin
 
     akIntegerLiteral:
       begin
-        if Tree^.Nodes[Node].Value > QWord(High(Int64)) then
+        if Tree^.Nodes[Node].Value > QWord(9223372036854775807) then
           E := ConstExprOf(ecU, Int64(Tree^.Nodes[Node].Value))
         else
           E := ConstExprOf(ecS, Int64(Tree^.Nodes[Node].Value));
@@ -4466,6 +4491,25 @@ begin
   Emit2($0F, $05);                           { syscall }
 end;
 
+{ rax - адреса PChar: рядок зак╕нчу╓ться нулем, як у FPC. Довжину беремо
+  з самого рядка, бо Write(PChar) у FPC пише байти до першого #0. }
+procedure EmitWritePChar;
+var
+  Again, Done: LongInt;
+begin
+  Emit3($48, $89, $C6);                      { mov rsi, rax - початок рядка }
+  Emit2($31, $D2);                           { xor edx, edx - довжина }
+  Again := Size;
+  Emit4($80, $3C, $16, 0);                   { cmp byte [rsi+rdx], 0 }
+  Done := Jump($0F, $84);                    { je - рядок ск╕нчився }
+  Emit3($48, $FF, $C2);                      { inc rdx }
+  JumpBack($E9, 0, Again);                   { jmp - наступний байт }
+  Land(Done);
+  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($B8); EmitNumber(1, 4);               { mov eax, 1 - write }
+  Emit2($0F, $05);                           { syscall }
+end;
+
 { rax - символ у al; друку╓мо один байт ╕з стека. }
 procedure EmitWriteChar;
 begin
@@ -4530,6 +4574,12 @@ begin
         Exit;
       if Descs[D].ShortStr then
         EmitWriteShortString
+      else if IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar)) then
+      begin
+        { PChar: адреса рядка в rax, довжина - до першого нуля. }
+        EmitLoadAtRax(StoreType(D));
+        EmitWritePChar;
+      end
       else if Descs[D].Kind in [dkScalar, dkEnum] then
       begin
         EmitLoadAtRax(StoreType(D));
@@ -4548,6 +4598,9 @@ begin
         Exit;
       if E.Cls = ecC then
         EmitWriteChar
+      else if (E.Cls = ecP) and (E.Desc >= 0) and
+              (Descs[E.Desc].Target = Ord(ttChar)) then
+        EmitWritePChar
       else if (E.Cls = ecS) or (E.Cls = ecU) then
       begin
         ExtendRaxTo(E.TypeId);
@@ -6734,7 +6787,8 @@ begin
   if Reserved(Node) or (FindLocal(Offset, Length) >= 0) or
      SameName(Routines[Current].Offset, Routines[Current].Length,
        Offset, Length) or
-     (InFunction and WordIs(Offset, Length, 'result')) then
+     ((not SourceUsesFpcMode) and InFunction and
+       WordIs(Offset, Length, 'result')) then
     Fail(ceDuplicateName, Node)
   else if LocalCount >= KISTOCHKA_MAX_LOCALS then
     Fail(ceTooLarge, Node)
