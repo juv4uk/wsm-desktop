@@ -89,6 +89,9 @@ var
   Input, Serialized, ErrorText: string;
   Before: TPrefs;
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   InitPrefs(Cfg);
 
   WriteLn('== Нижн╕ меж╕ ==');
