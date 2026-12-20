@@ -100,13 +100,13 @@ done
 
 koi8_lower=$(printf '\153\157\151\070')
 r_lower_suffix=$(printf '\137\162')
-koi8_r="${cp_lower}${koi8_lower}${r_lower_suffix}"
-koi8_r_wrapper="System.CodePages.${cp_upper}${koi8_lower}${r_lower_suffix}${pas_suffix}"
-koi8_r_data="${koi8_lower}$(printf '\055')r.txt"
-for file in "$src/rtl/charmaps/${koi8_r}.pas" "$src/rtl/namespaced/common/${koi8_r_wrapper}" "$src/rtl/ucmaps/${koi8_r_data}"; do
+excluded_map="${cp_lower}${koi8_lower}${r_lower_suffix}"
+excluded_map_wrapper="System.CodePages.${cp_upper}${koi8_lower}${r_lower_suffix}${pas_suffix}"
+excluded_map_data="${koi8_lower}$(printf '\055')r.txt"
+for file in "$src/rtl/charmaps/${excluded_map}.pas" "$src/rtl/namespaced/common/${excluded_map_wrapper}" "$src/rtl/ucmaps/${excluded_map_data}"; do
   [ ! -e "$file" ] || fail "removed non-Ukrainian mapping reappeared: $file"
 done
-if grep -Fq "charmaps/${koi8_r}${pas_suffix}=" "$namespaces"; then
+if grep -Fq "charmaps/${excluded_map}${pas_suffix}=" "$namespaces"; then
   fail "removed non-Ukrainian mapping remains in namespace generation"
 fi
 
