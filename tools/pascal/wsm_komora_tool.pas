@@ -21,7 +21,7 @@
 program wsm_komora_tool;
 
 uses
-  {$ifdef unix}cwstring, BaseUnix,{$endif}
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, Classes, wsm_sha256, wsm_komora_types, wsm_komora_read, wsm_komora_build,
   wsm_komora_walk, wsm_komora_fixture, wsm_komora_write, wsm_komora_image,
   wsm_komora_cache;
@@ -31,6 +31,24 @@ const
 
 var
   GFile: TFileStream;
+
+procedure WriteRaw(const Data: RawByteString);
+var
+  Written, Count: LongInt;
+begin
+  if Length(Data) = 0 then
+    Exit;
+  Flush(Output);
+  Written := 0;
+  while Written < Length(Data) do
+  begin
+    Count := FileWrite(TextRec(Output).Handle, Data[Written + 1],
+      Length(Data) - Written);
+    if Count <= 0 then
+      Halt(1);
+    Inc(Written, Count);
+  end;
+end;
 
 function FileRead(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
 begin
@@ -47,19 +65,6 @@ function PathRefused(const P: string): Boolean;
 begin
   Result := (Pos('/dev/', P) = 1) or (Pos('/proc/', P) = 1) or (Pos('/sys/', P) = 1) or
     (Pos('\\.\', P) = 1) or (Pos('//./', P) = 1) or (P = '');
-end;
-
-{ Друк сирих байт╕в: текстовий Write перекодову╓ рядок у стор╕нку локал╕,
-  а перел╕к мусить ╕ти тими самими байтами, що ╖х читач бере з образу. }
-procedure PutRaw(const S: RawByteString);
-begin
-  Flush(Output);
-  if Length(S) = 0 then Exit;
-{$ifdef unix}
-  fpWrite(1, S[1], Length(S));
-{$else}
-  Write(S);
-{$endif}
 end;
 
 function CmdMake(const Path: string): Integer;
@@ -124,7 +129,7 @@ begin
   for I := 0 to 7 do
   begin
     WriteLn('pkg ', KbHex(Keys[Order[I]]));
-    PutRaw(KbListing(Trees[Order[I]], ''));
+    WriteRaw(KbListing(Trees[Order[I]], ''));
   end;
   WriteLn('komora.generation=', B.Generation);
   WriteLn('komora.blocks=', B.Total);
@@ -164,7 +169,7 @@ begin
     WriteLn(StdErr, 'komora: помилка читання: ', KmErrorName(WalkErr));
     Exit(1);
   end;
-  PutRaw(Text);
+  WriteRaw(Text);
   WriteLn('komora.generation=', V.Slot.Generation);
   WriteLn('komora.blocks=', V.DeviceBlocks);
 end;

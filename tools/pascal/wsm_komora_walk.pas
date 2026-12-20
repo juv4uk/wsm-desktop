@@ -45,10 +45,12 @@ begin
 end;
 
 function EntName(const E: TKmDirEntry): RawByteString;
+var
+  I: Integer;
 begin
   SetLength(Result, E.NameLen);
-  if E.NameLen > 0 then
-    Move(E.Name[0], Result[1], E.NameLen);
+  for I := 0 to E.NameLen - 1 do
+    PByte(@Result[I + 1])^ := E.Name[I];
 end;
 
 function HexOf(const H: TSha256Digest): string;
@@ -86,7 +88,8 @@ var
   Rc: Integer;
   X: TKmExtent;
   H: TKmHash;
-  Kind, Nm: RawByteString;
+  Kind: RawByteString;
+  Nm, ChildPrefix: RawByteString;
 begin
   SetLength(Result, 0);
   SetLength(GEnts, 0);
@@ -100,13 +103,16 @@ begin
   GEnts := nil;
   for I := 0 to High(Ents) do
   begin
-    Nm := Prefix + EntName(Ents[I]);
+    Nm := Prefix;
+    AppendBytes(Nm, EntName(Ents[I]));
     case Ents[I].Kind of
       KmKindDir:
         begin
           AppendBytes(Result, Nm);
           AppendBytes(Result, ' dir 0 0 -'#10);
-          AppendBytes(Result, WalkDir(V, Ents[I].Child, Nm + '/'));
+          ChildPrefix := Nm;
+          AppendBytes(ChildPrefix, '/');
+          AppendBytes(Result, WalkDir(V, Ents[I].Child, ChildPrefix));
           if WalkErr <> KmOk then Exit;
         end;
       KmKindFile, KmKindSymlink:
@@ -121,8 +127,15 @@ begin
           end;
           if Ents[I].Kind = KmKindFile then Kind := 'file' else Kind := 'link';
           AppendBytes(Result, Nm);
-          AppendBytes(Result, ' ' + Kind + ' ' + IntToStr(Ents[I].Mode) + ' ' +
-            IntToStr(X.Size) + ' ' + KbHex(H) + #10);
+          AppendBytes(Result, ' ');
+          AppendBytes(Result, Kind);
+          AppendBytes(Result, ' ');
+          AppendBytes(Result, IntToStr(Ents[I].Mode));
+          AppendBytes(Result, ' ');
+          AppendBytes(Result, IntToStr(X.Size));
+          AppendBytes(Result, ' ');
+          AppendBytes(Result, KbHex(H));
+          AppendBytes(Result, #10);
         end;
     else
       begin
@@ -152,7 +165,9 @@ begin
   GKeys := nil;
   for I := 0 to High(Keys) do
   begin
-    AppendBytes(Result, 'pkg ' + KbHex(Keys[I].Key) + #10);
+    AppendBytes(Result, 'pkg ');
+    AppendBytes(Result, KbHex(Keys[I].Key));
+    AppendBytes(Result, #10);
     AppendBytes(Result, WalkDir(V, Keys[I].Ptr, ''));
     if WalkErr <> KmOk then Exit;
   end;
