@@ -2769,6 +2769,35 @@ begin
   PoolByte(0, Node);
 end;
 
+{ Стала ShortString для рядкового л╕терала: р╕вно та сама розкладка, що в
+  зм╕нно╖ ShortString - 256 байт╕в, [0] довжина, [1..255] байти, решта нул╕.
+  Л╕терал спершу ляга╓ в пул як звичайний рядок (байти плюс нуль), дал╕
+  коп╕ю╓ться в сталу: так розб╕р л╕терала ('ab'#10'cd', подво╓н╕ лапки)
+  лиша╓ться в одному м╕сц╕ - у PoolAddLiteral. Поверта╓ зсув стало╖ в пул╕
+  або -1, якщо пул переповнився чи л╕терал довший за 255 байт╕в. }
+function PoolAddShortString(Node: TAstNodeId): LongInt;
+var
+  Start, Off, Len, I: LongInt;
+begin
+  PoolAddShortString := -1;
+  Start := PoolAddLiteral(Node);
+  if Failure <> ceNone then
+    Exit;
+  Len := PoolLength - Start - 1;
+  if Len > 255 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  Off := PoolBegin;
+  PoolByte(Len, Node);                   { [0] довжина }
+  for I := 0 to Len - 1 do
+    PoolByte(PoolData[Start + I], Node); { [1..Len] байти л╕терала }
+  for I := Len to 254 do
+    PoolByte(0, Node);                   { решта 256-байтового блока }
+  PoolAddShortString := Off;
+end;
+
 { rax := адреса рядка з пулу. }
 procedure LoadPoolAddress(Offset: LongInt; Node: TAstNodeId);
 begin
@@ -2829,15 +2858,29 @@ begin
   ExpressionForDesc(Node, Ord(T));
 end;
 
-{ Аргумент var - м╕сце (зм╕нна, елемент, поле) того ж типу, без дужок. }
+{ Аргумент за посиланням: для var - м╕сце (зм╕нна, елемент, поле) того ж
+  типу, без дужок; для const додатково прийма╓ться рядковий л╕терал, якщо
+  параметр - ShortString. }
 procedure ReferenceArgument(Node: TAstNodeId; D: LongInt;
   AllowReadOnly: Boolean);
 var
   ArgDesc: LongInt;
   Writable: Boolean;
+  Offset: LongInt;
 begin
   while Tree^.Nodes[Node].Kind = akExpression do
     Node := Tree^.Nodes[Node].LastChild;
+  { Л╕терал як аргумент `const ShortString`: у пул кладеться стала т╕╓╖ само╖
+    розкладки, що зм╕нна ShortString, ╕ в rax ляга╓ ╖╖ адреса. FPC такий
+    виклик прийма╓; у `var` та `out` - н╕, тому умова - саме AllowReadOnly. }
+  if AllowReadOnly and Descs[D].ShortStr and
+     (Tree^.Nodes[Node].Kind = akStringLiteral) then
+  begin
+    Offset := PoolAddShortString(Node);
+    if Failure = ceNone then
+      LoadPoolAddress(Offset, Node);
+    Exit;
+  end;
   if ((Tree^.Nodes[Node].Kind = akIdentifier) and
       (Text[Tree^.Nodes[Node].StartOffset] = '(')) or
      not IsDesignatorNode(Node) then
@@ -5053,6 +5096,18 @@ begin
     end;
     { ShortString прийма╓ ╕ Copy(...): адреса призначення вже в rax, тож
       Copy пише прямо в не╖. }
+    { Символьний л╕терал ('a' або #97) у ShortString - це рядок з одного
+      символа, як у FPC: довжина 1 ╕ сам байт. Без цього стала лишалась
+      типу Char, ╕ присво╓ння в╕дмовляло з "типи не зб╕гаються". }
+    if (ValueNode >= 0) and Descs[D].ShortStr and
+       (Tree^.Nodes[ValueNode].Kind = akCharacterLiteral) then
+    begin
+      Emit3($48, $89, $C7);              { mov rdi, rax: адреса призначення }
+      Emit($C6); Emit($07); EmitNumber(1, 1);            { mov byte [rdi], 1 }
+      Emit($C6); Emit($47); Emit($01);
+      EmitNumber(Tree^.Nodes[ValueNode].Value, 1);   { mov byte [rdi+1], байт }
+      Exit;
+    end;
     if (ValueNode >= 0) and Descs[D].ShortStr and IsCopyCall(ValueNode) then
     begin
       EmitCopyToDest(ValueNode);
