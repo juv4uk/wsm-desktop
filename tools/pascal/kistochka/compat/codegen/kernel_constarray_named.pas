@@ -3,6 +3,7 @@
   Саме ця форма стояла на завад╕ розбору ui/src/vy_frame.pas (39,26):
   парсер вважав список елемент╕в лише за inline `array[..] of T`. }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 program kernel_constarray_named;
 
 type

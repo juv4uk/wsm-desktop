@@ -1,6 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { forward: вза╓мна рекурс╕я, виклик до т╕ла, функц╕я й процедура. }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 program kernel_forward;
 var
   Trace: LongInt;

@@ -8,6 +8,7 @@
 program kernel_ifdef_uses;
 
 {$mode objfpc}{$H-}{$J-}
+{$codepage KOI8U}
 
 uses
   {$IFDEF UNIX}kmod_counter,{$ENDIF}

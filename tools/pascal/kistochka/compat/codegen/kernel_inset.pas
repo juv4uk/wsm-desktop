@@ -1,6 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Приналежн╕сть до перел╕ку: X in [a, b, lo..hi]. }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 program kernel_inset;
 var
   N, Hits: LongInt;

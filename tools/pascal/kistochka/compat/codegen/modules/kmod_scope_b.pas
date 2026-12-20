@@ -1,5 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 { Той самий `Mark`, що й у kmod_scope_a, але ╕нше значення. Програма, яка
   вжива╓ обидва модул╕, бере ╕м'я з останнього в uses - як FPC. }
 unit kmod_scope_b;

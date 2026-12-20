@@ -4,6 +4,7 @@
   консоль QEMU (порт $E9) ╕ виходить через isa-debug-exit (порт $F4).
 }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 {$asmmode intel}
 program k0_hello;
 

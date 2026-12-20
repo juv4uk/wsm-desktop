@@ -2,6 +2,7 @@
 program nested_calls;
 
 {$mode objfpc}{$H-}{$J-}
+{$codepage KOI8U}
 
 var
   X: LongInt;

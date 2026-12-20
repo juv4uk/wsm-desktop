@@ -5,6 +5,7 @@
   Harness запуска╓ кожен комп╕лятор у власн╕й тимчасов╕й тец╕.
 }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 {$asmmode intel}
 program kernel_runtime_output;
 

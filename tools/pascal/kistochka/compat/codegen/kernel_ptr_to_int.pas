@@ -6,6 +6,7 @@ program kernel_ptr_to_int;
   Address := PtrUInt(P)). Код не генеру╓ться - м╕ня╓ться лише тип. }
 
 {$mode objfpc}{$H-}{$J-}
+{$codepage KOI8U}
 
 type
   TBuf = array[0..7] of Byte;

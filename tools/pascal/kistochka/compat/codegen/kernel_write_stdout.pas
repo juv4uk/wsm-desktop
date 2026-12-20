@@ -4,6 +4,7 @@
   десятковим з╕ знаком, Char - одним байтом. tests/codegen.sh зв╕ря╓ ╕
   код виходу, ╕ сам вив╕д. }
 {$mode objfpc}{$H-}
+{$codepage KOI8U}
 program kernel_write_stdout;
 
 var
