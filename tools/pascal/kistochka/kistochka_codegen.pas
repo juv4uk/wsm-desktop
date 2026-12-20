@@ -1513,6 +1513,64 @@ begin
   Emit2($5D, $C3);                       { pop rbp; ret }
 end;
 
+{ ---------- купа: GetMem ╕ FreeMem -----------------------------------------
+
+  К╕сточка не ма╓ RTL ╕ не тягне libc, тож купа - це два сисколи: mmap(9)
+  на вид╕лення ╕ munmap(11) на зв╕льнення. Перед адресою вжитку лежить
+  заголовок у 16 байт╕в ╕з повною довжиною в╕дображення: mmap ╕ так да╓
+  стор╕нкове вир╕внювання, тож заголовок н╕чого не кошту╓, зате FreeMem
+  зна╓ розм╕р без окремо╖ таблиц╕ д╕лянок.
+
+  Меж╕ св╕дом╕. Сп╕льно╖ арени з в╕льними списками нема╓: драйвер робить
+  одиниц╕ вид╕лень, а не м╕льйони, ╕ арена додала б стан у .bss, злиття
+  сус╕д╕в ╕ власну межу "ск╕нчилося м╕сце". ReallocMem не п╕дтримана -
+  в╕дмова краща за тиху порчу пам'ят╕. }
+
+{ rax - розм╕р д╕лянки вжитку. Поверта╓ адресу вжитку в rax, а 0 - якщо
+  mmap в╕дмовив: FPC кида╓ EOutOfMemory, але винятк╕в у п╕дмножин╕ нема╓,
+  ╕ видимий нуль кращий за запис за нев╕домою адресою. }
+procedure EmitHeapAlloc;
+var
+  Failed, Done: LongInt;
+begin
+  Emit3($48, $89, $C6);                  { mov rsi, rax - розм╕р вжитку }
+  Emit($48); Emit($83); Emit($C6); Emit($10);   { add rsi, 16 - заголовок }
+  Emit2($31, $FF);                       { xor edi, edi - адресу да╓ ядро }
+  Emit($BA); EmitNumber(3, 4);           { mov edx, 3 - PROT_READ|PROT_WRITE }
+  Emit($41); Emit($BA); EmitNumber($22, 4); { mov r10d, 0x22 - PRIVATE|ANON }
+  Emit($49); Emit($C7); Emit($C0); EmitNumber($FFFFFFFF, 4); { mov r8, -1 }
+  Emit3($45, $31, $C9);                  { xor r9d, r9d - зсув 0 }
+  Emit($B8); EmitNumber(9, 4);           { mov eax, 9 - mmap }
+  Emit2($0F, $05);                       { syscall }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  Failed := Jump($0F, $88);              { js - ядро в╕дмовило }
+  Emit3($48, $89, $C1);                  { mov rcx, rax - база в╕дображення }
+  Emit3($48, $89, $31);                  { mov [rcx], rsi - довжина в заголовок }
+  Emit($48); Emit($83); Emit($C0); Emit($10);   { add rax, 16 - адреса вжитку }
+  Done := Jump($E9, 0);                  { jmp done }
+  Land(Failed);
+  Emit2($31, $C0);                       { xor eax, eax - поверта╓мо 0 }
+  Land(Done);
+  LastStoreEnd := -1;
+end;
+
+{ rax - адреса вжитку (або 0). Зв╕льня╓ д╕лянку разом ╕з заголовком.
+  FreeMem(nil) - не помилка, як у FPC. }
+procedure EmitHeapFree;
+var
+  Done: LongInt;
+begin
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  Done := Jump($0F, $84);                { jz done - нуль зв╕льняти н╕чого }
+  Emit4($48, $8B, $70, $F0);             { mov rsi, [rax-16] - довжина }
+  Emit3($48, $89, $C7);                  { mov rdi, rax }
+  Emit($48); Emit($83); Emit($EF); Emit($10);   { sub rdi, 16 - база }
+  Emit($B8); EmitNumber(11, 4);          { mov eax, 11 - munmap }
+  Emit2($0F, $05);                       { syscall }
+  Land(Done);
+  LastStoreEnd := -1;
+end;
+
 { ---------- стал╕ ---------- }
 
 function ClassIsInt(Cls: TClass): Boolean;
@@ -3857,6 +3915,21 @@ begin
     Exit;
   end;
 
+
+  { GetMem(Size): адреса вжитку в rax. Окремого типу Pointer у ц╕й
+    п╕дмножин╕ нема╓, тож результат - вказ╕вник на Char: з ним уже
+    працюють ╕ @, ╕ вказ╕вникова арифметика. }
+  if NameIs(Callee, 'getmem') then
+  begin
+    ExpressionFor(Argument, ttInt64);
+    if Failure <> ceNone then
+      Exit;
+    EmitHeapAlloc;
+    Result := ExprOfDesc(PointerTo(Ord(ttChar), Node));
+    Result.IsConst := False;
+    Exit;
+  end;
+
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
@@ -4181,7 +4254,7 @@ begin
         end
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
            NameIs(Callee, 'low') or NameIs(Callee, 'high') or
-           NameIs(Callee, 'length') then
+           NameIs(Callee, 'length') or NameIs(Callee, 'getmem') then
           Result := Intrinsic(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
           NodeLength(Callee))) then
@@ -4524,6 +4597,7 @@ var
   Callee, Argument, Arg1, Arg2, Arg3, ArgInner, ValueNode: TAstNodeId;
   Routine, ArgDesc: LongInt;
   ArgWritable: Boolean;
+  E: TExpr;
   After: TTokenKind;
   BackwardJump, DoneJump: LongInt;
 begin
@@ -4554,6 +4628,75 @@ begin
       ExpressionFor(Argument, ttLongInt);
     end;
     EmitExit;
+  end
+  else if NameIs(Callee, 'getmem') and (CalledRoutine(Callee) < 0) then
+  begin
+    { GetMem(P, Size): P - зм╕нна-вказ╕вник, адреса вжитку йде в не╖.
+      Розм╕р раху╓мо першим, адресу зм╕нно╖ - другим: Designator пише в
+      rax, тож значення трима╓мо на стеку м╕ж ними. }
+    Arg1 := Argument;
+    Arg2 := -1;
+    if Arg1 >= 0 then
+      Arg2 := Tree^.Nodes[Arg1].NextSibling;
+    if (Arg1 < 0) or (Arg2 < 0) or (Tree^.Nodes[Arg2].NextSibling >= 0) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if Tree^.Nodes[Arg1].Kind = akExpression then
+      Arg1 := Tree^.Nodes[Arg1].LastChild;
+    if Tree^.Nodes[Arg2].Kind = akExpression then
+      Arg2 := Tree^.Nodes[Arg2].LastChild;
+    ExpressionFor(Arg2, ttInt64);        { розм╕р }
+    if Failure <> ceNone then
+      Exit;
+    EmitHeapAlloc;                       { адреса вжитку в rax }
+    if Failure <> ceNone then
+      Exit;
+    Emit($50);                           { push rax - значення }
+    Designator(Arg1, ArgDesc, ArgWritable);   { адреса зм╕нно╖ в rax }
+    if Failure <> ceNone then
+      Exit;
+    if not ArgWritable then
+    begin
+      Fail(ceUnsupported, Arg1);
+      Exit;
+    end;
+    Emit3($48, $89, $C7);                { mov rdi, rax }
+    Emit($58);                           { pop rax }
+    Emit3($48, $89, $07);                { mov [rdi], rax - запис у P }
+  end
+  else if NameIs(Callee, 'freemem') and (CalledRoutine(Callee) < 0) then
+  begin
+    { FreeMem(P): зв╕льня╓ д╕лянку, яку дав GetMem. Вказ╕вник не з купи
+      (наприклад, на зм╕нну) не перев╕ря╓ться - це та сама межа, що й у
+      FPC; зв╕льняти чуже не треба. }
+    Arg1 := Argument;
+    if (Arg1 < 0) or (Tree^.Nodes[Arg1].NextSibling >= 0) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if Tree^.Nodes[Arg1].Kind = akExpression then
+      Arg1 := Tree^.Nodes[Arg1].LastChild;
+    { Значення вказ╕вника, а не адреса зм╕нно╖: Expression чита╓ P у rax
+      ╕ каже, що це вказ╕вник. Ц╕лий тип тут не годиться - вказ╕вник у
+      ttInt64 не приводиться. }
+    E := Expression(Arg1);
+    if Failure <> ceNone then
+      Exit;
+    if E.Cls <> ecP then
+    begin
+      Fail(ceTypeMismatch, Arg1);
+      Exit;
+    end;
+    EmitHeapFree;
+  end
+  else if NameIs(Callee, 'reallocmem') and (CalledRoutine(Callee) < 0) then
+  begin
+    { ReallocMem потребу╓ або коп╕ювання, або стор╕нково╖ арифметики з
+      ризиком загубити дан╕. Драйверов╕ вона не потр╕бна: в╕дмовля╓мо. }
+    Fail(ceUnsupported, Node);
   end
   else if NameIs(Callee, 'fillchar') then
   begin

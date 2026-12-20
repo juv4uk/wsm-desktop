@@ -1,0 +1,18 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Межа купи: ReallocMem не п╕дтримана. FPC прийма╓ цю програму, К╕сточка
+  в╕дмовля╓ на кодогенерац╕╖ - без ELF, з поясненням. }
+program refuse_reallocmem;
+
+{$mode objfpc}{$H-}{$J-}
+
+var
+  P: PChar;
+
+begin
+  GetMem(P, 8);
+  P[0] := 'x';
+  ReallocMem(P, 16);
+  P[8] := 'y';
+  WriteLn(P[0]);
+  FreeMem(P);
+end.
