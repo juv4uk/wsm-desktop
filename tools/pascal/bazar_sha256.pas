@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  bazar_sha256: SHA-256 на чистому FPC (FIPS 180-4), без залежностей.
-  Потр╕бен, щоб назва пакета в /bazar м╕стила хеш його арх╕ву.
+  bazar_sha256: SHA-256 п╫п╟ я┤п╦я│я┌п╬п╪я┐ FPC (FIPS 180-4), п╠п╣п╥ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧.
+  п÷п╬я┌я─я√п╠п╣п╫, я┴п╬п╠ п╫п╟п╥п╡п╟ п©п╟п╨п╣я┌п╟ п╡ /bazar п╪я√я│я┌п╦п╩п╟ я┘п╣я┬ п╧п╬пЁп╬ п╟я─я┘я√п╡я┐.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit bazar_sha256;
@@ -12,7 +12,7 @@ interface
 uses
   Classes;
 
-{ Хеш потоку в╕д поточно╖ позиц╕╖ до к╕нця: 64 мал╕ hex-л╕тери. }
+{ п╔п╣я┬ п©п╬я┌п╬п╨я┐ п╡я√п╢ п©п╬я┌п╬я┤п╫п╬я≈ п©п╬п╥п╦я├я√я≈ п╢п╬ п╨я√п╫я├я▐: 64 п╪п╟п╩я√ hex-п╩я√я┌п╣я─п╦. }
 function Sha256Stream(S: TStream): string;
 function Sha256String(const T: string): string;
 
@@ -66,7 +66,7 @@ begin
   H[4] := H[4] + E; H[5] := H[5] + F; H[6] := H[6] + G; H[7] := H[7] + Hh;
 end;
 
-{ Чита╓ р╕вно N байт╕в, якщо вони ╓; поверта╓, ск╕льки прочитано (менше лише в к╕нц╕ потоку). }
+{ п╖п╦я┌п╟я■ я─я√п╡п╫п╬ N п╠п╟п╧я┌я√п╡, я▐п╨я┴п╬ п╡п╬п╫п╦ я■; п©п╬п╡п╣я─я┌п╟я■, я│п╨я√п╩я▄п╨п╦ п©я─п╬я┤п╦я┌п╟п╫п╬ (п╪п╣п╫я┬п╣ п╩п╦я┬п╣ п╡ п╨я√п╫я├я√ п©п╬я┌п╬п╨я┐). }
 function ReadFull(S: TStream; var Buf; N: Integer): Integer;
 var
   Got, R: Integer;
@@ -105,7 +105,7 @@ begin
     else
       Break;
   until False;
-  { доповнення: байт 0x80, нул╕ до 56 (mod 64), довжина в б╕тах big-endian на 8 байт╕в }
+  { п╢п╬п©п╬п╡п╫п╣п╫п╫я▐: п╠п╟п╧я┌ 0x80, п╫я┐п╩я√ п╢п╬ 56 (mod 64), п╢п╬п╡п╤п╦п╫п╟ п╡ п╠я√я┌п╟я┘ big-endian п╫п╟ 8 п╠п╟п╧я┌я√п╡ }
   Move(B, Tail[0], N);
   TailLen := N;
   Tail[TailLen] := $80;
