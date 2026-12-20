@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п≈п╟пЁп╬п╩п╬п╡п╨п╦ п╡ interface, я┌я√п╩п╟ Б─■ п╫п╦п╤я┤п╣ п╡ implementation. п▓п╦п╨п╩п╦п╨ я√п╥ я┌я√п╩п╟, я┴п╬
-  я│я┌п╬я≈я┌я▄ п╡п╦я┴п╣ п╥п╟ я┌я√п╩п╬ п╡п╦п╨п╩п╦п╨п╟п╫п╬пЁп╬, п╪я┐я│п╦я┌я▄ п╥п╫п╟п╧я┌п╦ п╥п╟пЁп╬п╩п╬п╡п╬п╨. }
+{ Заголовки в interface, т╕ла - нижче в implementation. Виклик ╕з т╕ла, що
+  сто╖ть вище за т╕ло викликаного, мусить знайти заголовок. }
 unit kmod_call_below;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 interface
 

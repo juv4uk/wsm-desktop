@@ -15,7 +15,7 @@
 
   Модуль зм╕ню╓ лише один ран╕ше порожн╕й запис PML4 ╕ лише при першому в╕дображенн╕.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit wsm_mmio_map;
 
 interface

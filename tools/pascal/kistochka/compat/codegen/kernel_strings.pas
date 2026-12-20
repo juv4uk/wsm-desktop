@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п═я▐п╢п╨п╬п╡я√ п╩я√я┌п╣я─п╟п╩п╦ я▐п╨ PAnsiChar: п©я┐п╩ п╥ п╨я√п╫я├п╣п╡п╦п╪ п╫я┐п╩п╣п╪, я│п╨п╩п╣я▌п╡п╟п╫п╫я▐, #N, '' п╡я│п╣я─п╣п╢п╦п╫я√. }
-{$mode objfpc}{$H-}
+{ Рядков╕ л╕терали як PAnsiChar: пул з к╕нцевим нулем, склеювання, #N, '' всередин╕. }
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_strings;
 var
   Buf: array[0..63] of Byte;
@@ -9,10 +9,10 @@ var
 
 function Len(S: PAnsiChar): LongInt;
 begin
-  Result := 0;
+  Len := 0;
   while S^ <> #0 do
   begin
-    Inc(Result);
+    Inc(Len);
     Inc(S);
   end;
 end;
@@ -30,9 +30,9 @@ end;
 function Pick(Flag: Boolean): PAnsiChar;
 begin
   if Flag then
-    Result := 'yes'
+    Pick := 'yes'
   else
-    Result := 'no';
+    Pick := 'no';
 end;
 
 begin

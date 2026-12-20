@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п░я│п╣п╪п╠п╩п╣я─п╫я√ п©я√п╢п©я─п╬пЁя─п╟п╪п╦ п╥ п©п╟я─п╟п╪п╣я┌я─п╟п╪п╦: System V (rdi, rsi, rdx, ...), я─п╣п╥я┐п╩я▄я┌п╟я┌ я┐ rax. }
-{$mode objfpc}{$H-}{$asmmode intel}
+{ Асемблерн╕ п╕дпрограми з параметрами: System V (rdi, rsi, rdx, ...), результат у rax. }
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$asmmode intel}
 program asm_abi;
 var G: LongInt;
 function AddOne(A: LongInt): LongInt; assembler; nostackframe;

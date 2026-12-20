@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program kernel_high_of_type;
 
-{ High(T) я√ Low(T) п╢п╩я▐ п╒п≤п÷пё, п╟ п╫п╣ п╪п╟я│п╦п╡я┐. п╞п╢я─п╬ я┌п╟п╨ п©п╣я─п╣п╡я√я─я▐я■
-  п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐: if Size > High(QWord) - Summary.OtherBytes then
-  (wsm.memmap, я─я▐п╢п╬п╨ 101). }
+{ High(T) ╕ Low(T) для ТИПУ, а не масиву. Ядро так перев╕ря╓
+  переповнення: if Size > High(QWord) - Summary.OtherBytes then
+  (wsm.memmap, рядок 101). }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 var
   C: LongInt;
@@ -19,13 +19,13 @@ begin
     C := C + 4;
   if Low(LongInt) = -2147483648 then
     C := C + 8;
-  { High(QWord) п╠п╣п╥п╥п╫п╟п╨п╬п╡п╣: п╡п╬п╫п╬ п╠я√п╩я▄я┬п╣ п╥п╟ п╫я┐п╩я▄. }
+  { High(QWord) беззнакове: воно б╕льше за нуль. }
   if High(QWord) > 0 then
     C := C + 16;
   if High(Word) = 65535 then
     C := C + 32;
 
-  { п═п╬п╥п╪я√я─п╫я√ я┌п╦п©п╦: SizeInt = Int64. п║п╟п╪п╣ я┌п╟п╨ я▐п╢я─п╬ п©п╣я─п╣п╡я√я─я▐я■ п╪п╣п╤я√
+  { Розм╕рн╕ типи: SizeInt = Int64. Саме так ядро перев╕ря╓ меж╕
     (wsm.kheap: PtrUInt(High(SizeInt))). }
   if High(SizeInt) = High(Int64) then
     C := C + 64;

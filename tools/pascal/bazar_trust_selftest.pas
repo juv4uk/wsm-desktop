@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест р╕вня дов╕ри: факти -> р╕вень -> р╕шення. }
 program bazar_trust_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 uses SysUtils, bazar_trust;
 var Failures: LongInt;
 procedure Check(const N: string; Got, Want: LongInt);

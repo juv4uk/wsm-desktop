@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║я┌п╟п╩я√ п╪п╟я│п╦п╡п╦: пЁп╩п╬п╠п╟п╩я▄п╫п╦п╧ я√ п╩п╬п╨п╟п╩я▄п╫п╦п╧, я├я√п╩я√, Char, PChar, п╢я√п╟п©п╟п╥п╬п╫. }
-{$mode objfpc}{$H-}
+{ Стал╕ масиви: глобальний ╕ локальний, ц╕л╕, Char, PChar, д╕апазон. }
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 {$J-}
 program kernel_constarray;
 const
@@ -19,7 +19,7 @@ begin
   S := 0;
   for I := 0 to 2 do
     S := S + Steps[I];
-  Result := S;
+  LocalSum := S;
 end;
 
 var

@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ forward: п╡п╥п╟я■п╪п╫п╟ я─п╣п╨я┐я─я│я√я▐, п╡п╦п╨п╩п╦п╨ п╢п╬ я┌я√п╩п╟, я└я┐п╫п╨я├я√я▐ п╧ п©я─п╬я├п╣п╢я┐я─п╟. }
-{$mode objfpc}{$H-}
+{ forward: вза╓мна рекурс╕я, виклик до т╕ла, функц╕я й процедура. }
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_forward;
 var
   Trace: LongInt;
@@ -10,17 +10,17 @@ function IsOdd(N: LongInt): Boolean; forward;
 function IsEven(N: LongInt): Boolean;
 begin
   if N = 0 then
-    Result := True
+    IsEven := True
   else
-    Result := IsOdd(N - 1);
+    IsEven := IsOdd(N - 1);
 end;
 
 function IsOdd(N: LongInt): Boolean;
 begin
   if N = 0 then
-    Result := False
+    IsOdd := False
   else
-    Result := IsEven(N - 1);
+    IsOdd := IsEven(N - 1);
 end;
 
 procedure Later(var T: LongInt; Add: LongInt); forward;

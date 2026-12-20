@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program bool_logic;
 var
   A, B: Boolean; N: LongInt; Sum: LongInt;
@@ -16,7 +16,7 @@ begin
   if A xor B then Sum := Sum + 4;
   if not (A and B) then Sum := Sum + 8;
   if (A = True) and (B <> True) then Sum := Sum + 16;
-  if B and Touch(True) then Sum := Sum + 100;   { п╨п╬я─п╬я┌п╨п╬пЁп╬ п╥п╟п╪п╦п╨п╟п╫п╫я▐: Touch п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■я┌я▄я│я▐ }
+  if B and Touch(True) then Sum := Sum + 100;   { короткого замикання: Touch не виклика╓ться }
   if A or Touch(True) then Sum := Sum + 32;
   if N = 0 then Sum := Sum + 64;
   B := (3 < 4) and (5 >= 5);

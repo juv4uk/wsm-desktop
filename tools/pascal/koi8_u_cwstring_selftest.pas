@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program koi8_u_cwstring_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 { Keep this test separate from fpwidestring_selftest: cwstring installs a
   different Unicode string manager and delegates explicit codepage conversion
@@ -109,7 +109,7 @@ begin
       Check(Ord(RoundTrip[I + 1]) = I,
         'full-byte round-trip ' + IntToStr(I));
 
-  WriteLn('cwstring KOI8-U selftest: ', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨, ',
-    Failures, ' п©п╬п╪п╦п╩п╬п╨');
+  WriteLn('cwstring KOI8-U selftest: ', Checks, ' перев╕рок, ',
+    Failures, ' помилок');
   Halt(Failures);
 end.

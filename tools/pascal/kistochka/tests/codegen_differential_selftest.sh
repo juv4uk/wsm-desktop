@@ -1,6 +1,9 @@
 #!/bin/sh
+# âÁÊÔÉ, Á ÎÅ ÌÏËÁÌØ: ÄÖÅÒÅÌÁ Ê ÄÏËÕÍÅÎÔÉ - KOI8-U, ¦ grep Õ UTF-8
+# ÌÏËÁÌ¦ ××ÁÖÁ× ÂÉ §È Ä×¦ÊËÏ×ÉÍÉ (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Ð”Ð¾Ð²Ð¾Ð´Ð¸Ñ‚ÑŒ, Ñ‰Ð¾ codegen.sh Ð²Ð¸ÑÐ²Ð»ÑÑ” Ñ€Ñ–Ð·Ð½Ñ– stdout, stderr Ñ– ÑÑ‚Ð²Ð¾Ñ€ÐµÐ½Ñ– Ñ„Ð°Ð¹Ð»Ð¸.
+# äÏ×ÏÄÉÔØ, ÝÏ codegen.sh ×ÉÑ×ÌÑ¤ Ò¦ÚÎ¦ stdout, stderr ¦ ÓÔ×ÏÒÅÎ¦ ÆÁÊÌÉ.
 set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
@@ -10,14 +13,14 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 mkdir -p "$work/fixtures"
 cat > "$work/fixtures/probe.pas" <<'PAS'
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program probe;
 begin
 end.
 PAS
 
-# ÐŸÑ–Ð´ÑÑ‚Ð°Ð²Ð½Ñ– ÐºÐ¾Ð¼Ð¿Ñ–Ð»ÑÑ‚Ð¾Ñ€Ð¸ Ñ–Ð·Ð¾Ð»ÑŽÑŽÑ‚ÑŒ Ð¿ÐµÑ€ÐµÐ²Ñ–Ñ€ÐºÑƒ ÑÐ°Ð¼Ð¾Ð³Ð¾ Ñ€ÑƒÑˆÑ–Ñ Ð²Ñ–Ð´ Ð¼Ð¾Ð¶Ð»Ð¸Ð²Ð¾ÑÑ‚ÐµÐ¹ Ð¼Ð¾Ð²Ð¸.
-# Ð‡Ñ…Ð½Ñ– Ñ€ÐµÐ·ÑƒÐ»ÑŒÑ‚Ð°Ñ‚Ð¸ Ñ” Ð²Ð¸ÐºÐ¾Ð½ÑƒÐ²Ð°Ð½Ð¸Ð¼Ð¸ Ð¿Ñ€Ð¾Ð³Ñ€Ð°Ð¼Ð°Ð¼Ð¸ Ð· Ð¾Ð´Ð½Ð°ÐºÐ¾Ð²Ð¸Ð¼ ÐºÐ¾Ð´Ð¾Ð¼ Ð²Ð¸Ñ…Ð¾Ð´Ñƒ 7.
+# ð¦ÄÓÔÁ×Î¦ ËÏÍÐ¦ÌÑÔÏÒÉ ¦ÚÏÌÀÀÔØ ÐÅÒÅ×¦ÒËÕ ÓÁÍÏÇÏ ÒÕÛ¦Ñ ×¦Ä ÍÏÖÌÉ×ÏÓÔÅÊ ÍÏ×É.
+# ·ÈÎ¦ ÒÅÚÕÌØÔÁÔÉ ¤ ×ÉËÏÎÕ×ÁÎÉÍÉ ÐÒÏÇÒÁÍÁÍÉ Ú ÏÄÎÁËÏ×ÉÍ ËÏÄÏÍ ×ÉÈÏÄÕ 7.
 cat > "$work/fpc" <<'FPC'
 #!/bin/sh
 set -eu

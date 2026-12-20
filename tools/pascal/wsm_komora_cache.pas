@@ -11,7 +11,7 @@
   П╕дпис не вимага╓ться (так само, як в `bazar-source deploy`): дов╕ру до п╕дписанта цей модуль не
   встановлю╓ (NOT_VERIFIED).
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit wsm_komora_cache;
 
 interface

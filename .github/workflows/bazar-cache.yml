@@ -41,7 +41,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
       - name: Build the pinned K0 UEFI kernel for Bazar
@@ -169,7 +171,7 @@ jobs:
           while read -r id; do test -d "$store/$id"; done < "$cache/selected-packages.txt"
           # Після успіху в scratch лишається лише порожня stage-тека.
           test -z "$(find "$scratch" -type f -print -quit)"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: bazar-cache
           path: ${{ runner.temp }}/cache
@@ -191,10 +193,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: main
-      - uses: actions/download-artifact@v8
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: bazar-cache
           path: ${{ runner.temp }}/cache-new
@@ -214,7 +218,7 @@ jobs:
             echo "bazar/ не змінився"
             exit 0
           fi
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+          git -c user.name=AHAPXICT -c user.email=85576956+juv4uk@users.noreply.github.com \
             commit -qm "cache: покоління $generation з $GITHUB_SHA"
           for attempt in 1 2 3; do
             if git push -q origin HEAD:main; then

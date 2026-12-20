@@ -6,29 +6,29 @@
 
 Каталог містить окремі машиночитані профілі для конкретної reference-машини H170-Gaming 3. Це реєстр доказів і кандидатів, а не список гарантій сумісності й не автоматичний пакет для встановлення.
 
-- drivers/profiles/h170-free.json — базовий вільний профіль.
-- drivers/profiles/h170-compatibility.json — окремий opt-in запис кандидата NVIDIA 580.x для Pascal. Він не вмикає й не розповсюджує драйвер.
-- drivers/schema/profile.schema.json — JSON Schema Draft 2020-12.
+- drivers/profiles/h170-free.json - базовий вільний профіль.
+- drivers/profiles/h170-compatibility.json - окремий opt-in запис кандидата NVIDIA 580.x для Pascal. Він не вмикає й не розповсюджує драйвер.
+- drivers/schema/profile.schema.json - JSON Schema Draft 2020-12.
 
 ## Рівні доказів
 
 Поля навмисно розділяють етапи, які не можна зводити до одного прапорця:
 
-1. package_resolution — чи знайдено пакет у конкретному pinned Guix channel.
-2. kernel_config — чи драйвер вбудований або доступний як модуль у конкретному ядрі.
-3. live_rootfs, initrd, installed_rootfs — чи є потрібні файли саме на відповідному етапі завантаження/роботи.
-4. runtime_binding і runtime_load — чи драйвер реально прив'язався до пристрою та чи завантажив потрібне firmware.
-5. functional_validation — окремий тест функції пристрою в названому середовищі.
+1. package_resolution - чи знайдено пакет у конкретному pinned Guix channel.
+2. kernel_config - чи драйвер вбудований або доступний як модуль у конкретному ядрі.
+3. live_rootfs, initrd, installed_rootfs - чи є потрібні файли саме на відповідному етапі завантаження/роботи.
+4. runtime_binding і runtime_load - чи драйвер реально прив'язався до пристрою та чи завантажив потрібне firmware.
+5. functional_validation - окремий тест функції пристрою в названому середовищі.
 
 not-assessed означає, що перевірки ще не було. unknown означає, що наявних даних недостатньо. Ні те, ні інше не означає ані успіх, ані помилку.
 
 ## Зв'язок із evidence bundle WSM
 
-Цей manifest — каталог кандидатів і стадій інтеграції драйвера; він не є
+Цей manifest - каталог кандидатів і стадій інтеграції драйвера; він не є
 підтвердженням функціональної сумісності. Загальний контракт
 [`wsm-profile-evidence/2`](../HARDWARE-PROFILE-EVIDENCE.md) має іншу
 роль: прив'язує точні bytes hardware report і `profile.scm`, а кожен
-функціональний `pass`/`fail` — до окремого hashed functional-test
+функціональний `pass`/`fail` - до окремого hashed functional-test
 artifact. Не зливайте ці схеми в одну й не підвищуйте статус manifest
 через сам факт наявності evidence bundle.
 
@@ -44,14 +44,14 @@ firmware в live rootfs/initrd; жоден functional test не позначен
 
 Фізичний профіль із juv4uk/wsm-os/docs/OWNER-HARDWARE-PROFILE.md, повторно перевірений 2026-09-02, описує Gigabyte H170-Gaming 3 / Intel Core i5-6400 / Intel HD Graphics 530 / NVIDIA GTX 1050 Ti Pascal / Killer E2200 / Kingston NVMe / Samsung SATA / HDA audio.
 
-Профіль джерела є Windows-observed і закріплений на [wsm-os@40ef00079d478d43fa496ec066bb96ac4c0850a3](https://github.com/juv4uk/wsm-os/blob/40ef00079d478d43fa496ec066bb96ac4c0850a3/docs/OWNER-HARDWARE-PROFILE.md). Для NVIDIA GeForce GTX 1050 Ti Windows PnP зафіксував vendor:device ID `10de:1c82` (`VEN_10DE DEV_1C82`, subsystem `SUBSYS_33511462`); це є доказом ідентичності пристрою у Windows, але не Linux driver binding. BDF `00000000:01:00.0` — лише адреса пристрою на шині й не є PCI ID. Для інших адаптерів PCI IDs не вигадуються та залишаються порожніми до read-only Linux inventory на фізичній машині. Wi-Fi та Bluetooth не підтверджені й залишаються `unobserved`. Windows identity сама по собі не доводить наявність Linux-модуля, firmware у rootfs/initrd, runtime binding чи функціональність.
+Профіль джерела є Windows-observed і закріплений на [wsm-os@40ef00079d478d43fa496ec066bb96ac4c0850a3](https://github.com/juv4uk/wsm-os/blob/40ef00079d478d43fa496ec066bb96ac4c0850a3/docs/OWNER-HARDWARE-PROFILE.md). Для NVIDIA GeForce GTX 1050 Ti Windows PnP зафіксував vendor:device ID `10de:1c82` (`VEN_10DE DEV_1C82`, subsystem `SUBSYS_33511462`); це є доказом ідентичності пристрою у Windows, але не Linux driver binding. BDF `00000000:01:00.0` - лише адреса пристрою на шині й не є PCI ID. Для інших адаптерів PCI IDs не вигадуються та залишаються порожніми до read-only Linux inventory на фізичній машині. Wi-Fi та Bluetooth не підтверджені й залишаються `unobserved`. Windows identity сама по собі не доводить наявність Linux-модуля, firmware у rootfs/initrd, runtime binding чи функціональність.
 
 ## Provenance джерел і каналів
 
 - **Free:** `channels.lock.scm` фіксує лише офіційний Guix channel `4e5195be20d9b124df8a8bb69213412236e4668e`. Для нього записано authenticated pull/channel introduction, але package query, system evaluation, build та ISO не виконані.
 - **Compatibility:** `channels/compatibility.lock.scm` окремо фіксує Guix `4e5195be20d9b124df8a8bb69213412236e4668e` і Nonguix `6b8897cd6f3223b158c070cdc9cc638279f8c337`. Структурна наявність цих revisions у lock не є доказом криптографічної автентифікації: її ще треба виконати через pinned `guix time-machine`; тому маніфест чесно ставить `channel_authentication_evidence: not-evaluated`.
 - **Owner hardware evidence:** обидва профілі посилаються на незмінний snapshot [`wsm-os@40ef00079d478d43fa496ec066bb96ac4c0850a3`](https://github.com/juv4uk/wsm-os/blob/40ef00079d478d43fa496ec066bb96ac4c0850a3/docs/OWNER-HARDWARE-PROFILE.md). У ньому BIOS F22e та UEFI спостережені у Windows; Secure Boot лишається `unknown`.
-- Channel revisions — лише identity inputs. Вони не доводять package resolution, kernel configuration, firmware у rootfs/initrd, runtime binding чи функціональність.
+- Channel revisions - лише identity inputs. Вони не доводять package resolution, kernel configuration, firmware у rootfs/initrd, runtime binding чи функціональність.
 
 
 ## Оновлені upstream-орієнтири для GTX 1050 Ti (2026-11-26)
@@ -64,11 +64,11 @@ firmware в live rootfs/initrd; жоден functional test не позначен
 
 Станом на 2026-11-26 офіційна сторінка Linux 580.196.11 (реліз 23.11.2026) прямо перелічує GeForce GTX 1050 Ti у Supported Products: [NVIDIA 580.196.11](https://www.nvidia.com/en-us/drivers/details/285683/). Це лише product-list evidence; pinned Nonguix revision не означає, що package version дорівнює 580.196.11.
 
-Це лише upstream references. У профілях навмисно залишаються `package_resolution: not-assessed`, `kernel_config: not-assessed`, `runtime_binding: unknown`, `functional_validation: not-run` та невизначені license/redistribution. Наступний доказ — точний Guix package/closure і ABI на зафіксованому channel; після цього окремо потрібні image/rootfs/initrd inspection та фактичний тест. Не використовувати developer override як production acceptance.
+Це лише upstream references. У профілях навмисно залишаються `package_resolution: not-assessed`, `kernel_config: not-assessed`, `runtime_binding: unknown`, `functional_validation: not-run` та невизначені license/redistribution. Наступний доказ - точний Guix package/closure і ABI на зафіксованому channel; після цього окремо потрібні image/rootfs/initrd inspection та фактичний тест. Не використовувати developer override як production acceptance.
 
 ## Окрема оцінка системної конфігурації Compatibility
 
-`systems/compatibility.scm` — opt-in Guix-конфігурація для оцінювання
+`systems/compatibility.scm` - opt-in Guix-конфігурація для оцінювання
 Nonguix/NVIDIA. Вона не збирає legacy live ISO і не є частиною нового FPC
 kernel image. Для неї зберігається окремий lock; Free і Compatibility inputs
 не змішуються.
@@ -91,7 +91,7 @@ make build-compatibility-system
 build. Вони оцінюють лише окрему Guix-конфігурацію. Навіть успішний
 `build-compatibility-system` не змінює manifest status на functional pass:
 для нового образу потрібні власні FPC/UEFI/QEMU докази, а твердження про GTX
-1050 Ti — окрема дозволена фізична перевірка на H170. Жодна з цих команд не
+1050 Ti - окрема дозволена фізична перевірка на H170. Жодна з цих команд не
 запускає `guix system init` і не змінює фізичний диск, EFI/NVRAM чи firmware хоста.
 
 ## Валідація
@@ -104,7 +104,7 @@ build. Вони оцінюють лише окрему Guix-конфігурац
 
 ## Межі безпеки
 
-Профілі не виконують firmware update, не завантажують модулі, не монтують/форматують диски та не змінюють EFI. `profile_class: free` і `enabled_by_default: true` описують клас та політику ввімкнення, а не підтверджують Free-сумісність кожного пакета. Для неперевірених кандидатів `source_license` лишається `unknown`, а `package_resolution` — `not-assessed`, доки пакет не перевірено на точній ревізії з `channels.lock.scm` і не завершено окремий license review. Free profile не містить Nonguix або proprietary components. Compatibility profile вимкнений за замовчуванням; ліцензія, ABI, походження та право розповсюдження NVIDIA package залишаються unknown до окремого review.
+Профілі не виконують firmware update, не завантажують модулі, не монтують/форматують диски та не змінюють EFI. `profile_class: free` і `enabled_by_default: true` описують клас та політику ввімкнення, а не підтверджують Free-сумісність кожного пакета. Для неперевірених кандидатів `source_license` лишається `unknown`, а `package_resolution` - `not-assessed`, доки пакет не перевірено на точній ревізії з `channels.lock.scm` і не завершено окремий license review. Free profile не містить Nonguix або proprietary components. Compatibility profile вимкнений за замовчуванням; ліцензія, ABI, походження та право розповсюдження NVIDIA package залишаються unknown до окремого review.
 
 ## Наявний system-level Compatibility профіль
 
@@ -223,7 +223,7 @@ Free closure. Не приховуйте невільну залежність з
   `request_firmware` або `MODULE_FIRMWARE`; отже, host-loadable
   мікропрограма драйверу не потрібна. Таблиця PCI ID містить E2200;
   LKDDb зіставляє його з `1969:e091`. Власний hardware profile
-  підтверджує модель E2200, але не точний PCI ID — поле `pci_ids`
+  підтверджує модель E2200, але не точний PCI ID - поле `pci_ids`
   залишається порожнім до окремого спостереження.
 - **HDA audio:** звичайний codec path не потребує vendor firmware.
   Окремий `snd-hda-patch-loader` може завантажити необов'язковий
@@ -297,26 +297,26 @@ binding або функціональність GP107. Головна переш
 `4e5195be20d9b124df8a8bb69213412236e4668e` типовий
 [Linux-libre 7.3 x86_64 config](https://codeberg.org/guix/guix/src/commit/4e5195be20d9b124df8a8bb69213412236e4668e/gnu/packages/aux-files/linux-libre/7.3-x86_64.conf)
 містить такі символи:
-- `CONFIG_DRM_I915=m` — Intel HD Graphics 530;
-- `CONFIG_DRM_NOUVEAU=m` — NVIDIA Nouveau;
-- `CONFIG_ALX=m` — Killer E2200;
-- `CONFIG_SND_HDA_INTEL=m` і `CONFIG_SND_HDA_CODEC_REALTEK=m` — HDA/Realtek;
-- `CONFIG_SATA_AHCI=m` — SATA/AHCI;
-- `CONFIG_NVME_CORE=y` і `CONFIG_BLK_DEV_NVME=y` — NVMe;
-- `CONFIG_USB_XHCI_HCD=y` і `CONFIG_USB_XHCI_PCI=y` — xHCI;
-- `CONFIG_MICROCODE=y` — підтримка завантажувача CPU microcode.
+- `CONFIG_DRM_I915=m` - Intel HD Graphics 530;
+- `CONFIG_DRM_NOUVEAU=m` - NVIDIA Nouveau;
+- `CONFIG_ALX=m` - Killer E2200;
+- `CONFIG_SND_HDA_INTEL=m` і `CONFIG_SND_HDA_CODEC_REALTEK=m` - HDA/Realtek;
+- `CONFIG_SATA_AHCI=m` - SATA/AHCI;
+- `CONFIG_NVME_CORE=y` і `CONFIG_BLK_DEV_NVME=y` - NVMe;
+- `CONFIG_USB_XHCI_HCD=y` і `CONFIG_USB_XHCI_PCI=y` - xHCI;
+- `CONFIG_MICROCODE=y` - підтримка завантажувача CPU microcode.
 
 Це означає, що типова конфігурація ядра вже має потрібні драйвери;
 власні kernel patches лише для їхнього ввімкнення не потрібні.
 Але значення `m` або `y` у конфігурації не доводить, що ядро
 зібрано, модуль потрапив до конкретного образу/initrd, прив'язався
 до пристрою або пройшов функціональний тест. Ці стани не згортаються
-в одне твердження «підтримується».
+в одне твердження "підтримується".
 
 
 ### Не змішувати Free та Compatibility kernel configs
 
-`systems/wsm-gp107.modconfig` — історичний kernel-config кандидат зі
+`systems/wsm-gp107.modconfig` - історичний kernel-config кандидат зі
 старого proprietary Compatibility ISO. Він не є вхідним файлом нового FPC
 kernel image і не використовується активним build path. Його whitelist
 вимикає `nouveau` та `i915`, оскільки історичний образ був задуманий для
@@ -332,7 +332,7 @@ Compatibility `localmodconfig` до Free profile: це непомітно вил
 ## Дослідження драйверів та незалежні реалізації
 
 Для переходу від апаратних доказів до незалежного відкритого коду
-використовуйте [процес REA → upstream → Guix](REA-TO-UPSTREAM-PROCESS.md).
+використовуйте [процес REA -> upstream -> Guix](REA-TO-UPSTREAM-PROCESS.md).
 Він визначає межі між low-level GP107 research, WSM hardware decisions,
 upstream patches та пакетною інтеграцією.
 
@@ -375,16 +375,16 @@ initrd inclusion або hardware function пройшли.
 
 ### Firmware не є частиною цього набору
 
-- GP107 FECS/GPCCS та пов'язаний Nouveau GR firmware — nonfree; не включати
+- GP107 FECS/GPCCS та пов'язаний Nouveau GR firmware - nonfree; не включати
   до Free й не позначати package candidate до окремого clearance за #586.
-- Skylake DMC/GuC та Intel CPU microcode — окремі optional/nonfree capabilities;
+- Skylake DMC/GuC та Intel CPU microcode - окремі optional/nonfree capabilities;
   не додавати до Free closure.
 - Не додавати загальний `linux-firmware` пакет лише заради цих пристроїв:
   спершу потрібна точна file/closure/license перевірка та явне рішення.
-- Proprietary NVIDIA 580.x / Nonguix — окремий opt-in Compatibility path,
+- Proprietary NVIDIA 580.x / Nonguix - окремий opt-in Compatibility path,
   не Free candidate; його package resolution, ABI, license та redistribution
   лишаються неоціненими.
 
-`pciutils` та `usbutils` — діагностичні інструменти інвентаризації, не
+`pciutils` та `usbutils` - діагностичні інструменти інвентаризації, не
 kernel-driver packages. Їхню присутність у live image слід перевіряти окремо
 від цієї driver-candidate map.

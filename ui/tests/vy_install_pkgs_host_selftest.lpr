@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ host-я┤п╦я┌п╟я┤п╟ п©п╟п╨п╣я┌я√п╡ (#1654): я│п©я─п╟п╡п╤п╫я▐ я┌п╣п╨п╟ п╥ system.manifest, index.txt, narinfo я√ NAR
-  п©я─п╬я┘п╬п╢п╦я┌я▄ п╬пЁп╩я▐п╢ я√ п©п╬я┌я─п╟п©п╩я▐я■ п╡ п╢п╬п╨п╟п╥п╦ п╡я√п╨п╫п╟; п©п╬я┬п╨п╬п╢п╤п╣п╫п╟ я┌п╣п╨п╟ я│я┌п╟я■ п╡я√п╢п╪п╬п╡п╬я▌ п╥ п©я─п╦я┤п╦п╫п╬я▌.
+{ Самотест host-читача пакет╕в (#1654): справжня тека з system.manifest, index.txt, narinfo ╕ NAR
+  проходить огляд ╕ потрапля╓ в докази в╕кна; пошкоджена тека ста╓ в╕дмовою з причиною.
 
-  п≈п╟п©я┐я│п╨: vy_install_pkgs_host_selftest --selftest }
+  Запуск: vy_install_pkgs_host_selftest --selftest }
 
 program vy_install_pkgs_host_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -65,7 +65,7 @@ begin
   RemoveDir(Dir);
 end;
 
-{ п÷п╟п╨п╣я┌ п╠п╣п╥ я│я┌п╦я│п╫п╣п╫п╫я▐: п╡п╪я√я│я┌ п╢п╬п╡я√п╩я▄п╫п╦п╧, п╬пЁп╩я▐п╢ п╧п╬пЁп╬ п╫п╣ я─п╬п╥п╠п╦я─п╟я■. }
+{ Пакет без стиснення: вм╕ст дов╕льний, огляд його не розбира╓. }
 procedure MakePkg(const Dir, Name, Body: string; out Id, InfoName: string);
 var
   Hex, Info: string;
@@ -75,7 +75,7 @@ begin
   WriteText(Dir + PathDelim + 'nar' + PathDelim + Id + '.nar', Body);
   Info := NarInfoRender('/bazar/' + Id, 'nar/' + Id + '.nar', 'none', Hex, Hex, Length(Body), Length(Body), []);
   if Info = '' then
-    raise Exception.Create('NarInfoRender п╡я√п╢п╪п╬п╡п╦п╡');
+    raise Exception.Create('NarInfoRender в╕дмовив');
   InfoName := Copy(NarInfoHashNixBase32(Hex), 1, 32) + '.narinfo';
   WriteText(Dir + PathDelim + InfoName, Info);
 end;
@@ -106,22 +106,22 @@ var
   Ev: TInstallerEvidence;
 begin
   Dir := Work + PathDelim + 'good';
-  Check('я└я√п╨я│я┌я┐я─п╟ п╨п╣я┬я┐ я│я┌п╡п╬я─п╣п╫п╟', MakeCache(Dir, 1, IdA, IdB));
+  Check('ф╕кстура кешу створена', MakeCache(Dir, 1, IdA, IdB));
   Hw := SyntheticVerified;
   InstallerHostBindPackages(Dir);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('п╢п╬п╠я─п╟ я┌п╣п╨п╟: п©п╟п╨п╣я┌п╦ п╢п╬я│я┌я┐п©п╫я√', Ev.PackagesAvailable and (Ev.PackagesRefusal = ''), Ev.PackagesRefusal);
-  Check('п╢п╬п╠я─п╟ я┌п╣п╨п╟: п╬п╠п╦п╢п╡п╟ ID я┐ п©п╬п╨п╟п╥я√', (Pos(IdA, Ev.PackagesSummary) > 0) and (Pos(IdB, Ev.PackagesSummary) > 0));
-  Check('п╢п╬п╠я─п╟ я┌п╣п╨п╟: я─п╬п╥п╪я√я─п╦ п╥ narinfo', (Pos(IdA + '  3 п я√п▒', Ev.PackagesSummary) > 0) and
-    (Pos(IdB + '  5 п°я√п▒', Ev.PackagesSummary) > 0), Ev.PackagesSummary);
-  Check('п╢п╬п╠я─п╟ я┌п╣п╨п╟: п╫п╬п╪п╣я─ п©п╬п╨п╬п╩я√п╫п╫я▐ п╥ п╪п╟п╫п╦я└п╣я│я┌п╟', Pos('п÷п╬п╨п╬п╩я√п╫п╫я▐ 1:', Ev.PackagesSummary) = 1);
-  { п╖п╦я┌п╟я┤ я┤п╦я┌п╟я■ я┌п╣п╨я┐ п╬п╢п╦п╫ я─п╟п╥: п╥п╪я√п╫п╟ п©я√я│п╩я▐ п©п╣я─я┬п╬пЁп╬ п╥п╟п©п╦я┌я┐ п╫п╣ п╡п╦п╢п╫п╟. }
+  Check('добра тека: пакети доступн╕', Ev.PackagesAvailable and (Ev.PackagesRefusal = ''), Ev.PackagesRefusal);
+  Check('добра тека: обидва ID у показ╕', (Pos(IdA, Ev.PackagesSummary) > 0) and (Pos(IdB, Ev.PackagesSummary) > 0));
+  Check('добра тека: розм╕ри з narinfo', (Pos(IdA + '  3 К╕Б', Ev.PackagesSummary) > 0) and
+    (Pos(IdB + '  5 М╕Б', Ev.PackagesSummary) > 0), Ev.PackagesSummary);
+  Check('добра тека: номер покол╕ння з манифеста', Pos('Покол╕ння 1:', Ev.PackagesSummary) = 1);
+  { Читач чита╓ теку один раз: зм╕на п╕сля першого запиту не видна. }
   DeleteFile(Dir + PathDelim + 'system.manifest');
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('я┌п╣п╨я┐ п©я─п╬я┤п╦я┌п╟п╫п╬ п╬п╢п╦п╫ я─п╟п╥: п╡п╦п╢п╟п╩п╣п╫п╫я▐ п╪п╟п╫п╦я└п╣я│я┌п╟ п╫п╣ п╥п╪я√п╫я▌я■ п©п╬п╨п╟п╥', Ev.PackagesAvailable);
+  Check('теку прочитано один раз: видалення манифеста не зм╕ню╓ показ', Ev.PackagesAvailable);
   InstallerHostBindPackages(Dir);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('п©п╬п╡я┌п╬я─п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╫я▐ я┤п╦я┌п╟я■ я┌п╣п╨я┐ п╥п╫п╬п╡я┐ п╧ п╠п╟я┤п╦я┌я▄ п╡я√п╢я│я┐я┌п╫я√п╧ п╪п╟п╫п╦я└п╣я│я┌',
+  Check('повторне п╕дключення чита╓ теку знову й бачить в╕дсутн╕й манифест',
     (not Ev.PackagesAvailable) and (Pos('system.manifest', Ev.PackagesRefusal) > 0), Ev.PackagesRefusal);
 end;
 
@@ -134,15 +134,15 @@ begin
   Hw := SyntheticVerified;
   InstallerHostBindPackages(Work + PathDelim + 'nonexistent');
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('п╫п╣п╪п╟ я┌п╣п╨п╦: п╡я√п╢п╪п╬п╡п╟ п╥ п©я─п╦я┤п╦п╫п╬я▌', (not Ev.PackagesAvailable) and (Ev.PackagesRefusal <> '') and
+  Check('нема теки: в╕дмова з причиною', (not Ev.PackagesAvailable) and (Ev.PackagesRefusal <> '') and
     (Ev.PackagesSummary = ''));
 
   Dir := Work + PathDelim + 'garbage';
   MakeCache(Dir, 1, IdA, IdB);
-  WriteText(Dir + PathDelim + 'system.manifest', 'я├п╣ п╫п╣ п╪п╟п╫п╦я└п╣я│я┌' + #10);
+  WriteText(Dir + PathDelim + 'system.manifest', 'це не манифест' + #10);
   InstallerHostBindPackages(Dir);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('я│п╪я√я┌я┌я▐ п╥п╟п╪я√я│я┌я▄ п╪п╟п╫п╦я└п╣я│я┌п╟: п╡я√п╢п╪п╬п╡п╟', (not Ev.PackagesAvailable) and (Pos('system.manifest', Ev.PackagesRefusal) > 0));
+  Check('см╕ття зам╕сть манифеста: в╕дмова', (not Ev.PackagesAvailable) and (Pos('system.manifest', Ev.PackagesRefusal) > 0));
 
   Dir := Work + PathDelim + 'tampered';
   MakeCache(Dir, 1, IdA, IdB);
@@ -150,7 +150,7 @@ begin
   WriteText(Nar, StringOfChar('c', 5000000));
   InstallerHostBindPackages(Dir);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('п©я√п╢п╪я√п╫п╣п╫п╦п╧ NAR (я√п╫я┬п╦п╧ п╡п╪я√я│я┌ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ я─п╬п╥п╪я√я─я┐): п╡я√п╢п╪п╬п╡п╟, п╤п╬п╢п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟ п╡ п©п╬п╨п╟п╥я√',
+  Check('п╕дм╕нений NAR (╕нший вм╕ст того самого розм╕ру): в╕дмова, жодного пакета в показ╕',
     (not Ev.PackagesAvailable) and (Ev.PackagesSummary = '') and (Pos(IdB, Ev.PackagesRefusal) > 0), Ev.PackagesRefusal);
 
   Dir := Work + PathDelim + 'missing';
@@ -158,18 +158,24 @@ begin
   DeleteFile(Dir + PathDelim + 'nar' + PathDelim + IdA + '.nar');
   InstallerHostBindPackages(Dir);
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('п╡я√п╢я│я┐я┌п╫я√п╧ NAR: п╡я√п╢п╪п╬п╡п╟', (not Ev.PackagesAvailable) and (Pos(IdA, Ev.PackagesRefusal) > 0));
+  Check('в╕дсутн╕й NAR: в╕дмова', (not Ev.PackagesAvailable) and (Pos(IdA, Ev.PackagesRefusal) > 0));
 
   Dir := Work + PathDelim + 'again';
   MakeCache(Dir, 1, IdA, IdB);
   InstallerHostBindPackages(Dir);
   InstallerHostBindPackages('');
   InstallerAppEvidenceCurrent(Hw, Ev);
-  Check('п©п╬я─п╬п╤п╫я▐ я┌п╣п╨п╟ п╫я√я┤п╬пЁп╬ п╫п╣ п©я√п╢п╨п╩я▌я┤п╟я■ п╧ п╫п╣ я│п╨п╦п╢п╟я■ п©п╬п©п╣я─п╣п╢п╫я■',
-    Ev.PackagesAvailable and (Pos('п÷п╬п╨п╬п╩я√п╫п╫я▐ 1:', Ev.PackagesSummary) = 1), Ev.PackagesRefusal);
+  Check('порожня тека н╕чого не п╕дключа╓ й не скида╓ попередн╓',
+    Ev.PackagesAvailable and (Pos('Покол╕ння 1:', Ev.PackagesSummary) = 1), Ev.PackagesRefusal);
 end;
 
 begin
+  { Внутр╕шн╕й текст самотесту - KOI8-U (л╕терали CP21866). Локаль ранера
+    не гаранту╓ ц╕╓╖ стор╕нки: cwstring в╕дда╓ CP_NONE для uk_UA.KOI8-U, ╕ тод╕
+    конкатенац╕я л╕терала з рядком CP_NONE перекодову╓ байти й Pos не знаходить
+    текст. Ф╕ксу╓мо стор╕нку явно, щоб результат не залежав в╕д локал╕. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Work := GetTempDir(False) + 'vy_pkgs_host_' + IntToStr(GetProcessID);
   RemoveTree(Work);
   ForceDirectories(Work);

@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║я┌п╟п╩п╦п╧ п╪п╟я│п╦п╡, п╬пЁп╬п╩п╬я┬п╣п╫п╦п╧ я┤п╣я─п╣п╥ я√п╪п╣п╫п╬п╡п╟п╫п╦п╧ я┌п╦п©: `const P: TPattern = (...)`.
-  п║п╟п╪п╣ я├я▐ я└п╬я─п╪п╟ я│я┌п╬я▐п╩п╟ п╫п╟ п╥п╟п╡п╟п╢я√ я─п╬п╥п╠п╬я─я┐ ui/src/vy_frame.pas (39,26):
-  п©п╟я─я│п╣я─ п╡п╡п╟п╤п╟п╡ я│п©п╦я│п╬п╨ п╣п╩п╣п╪п╣п╫я┌я√п╡ п╩п╦я┬п╣ п╥п╟ inline `array[..] of T`. }
-{$mode objfpc}{$H-}
+{ Сталий масив, оголошений через ╕менований тип: `const P: TPattern = (...)`.
+  Саме ця форма стояла на завад╕ розбору ui/src/vy_frame.pas (39,26):
+  парсер вважав список елемент╕в лише за inline `array[..] of T`. }
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_constarray_named;
 
 type

@@ -9,7 +9,7 @@
 }
 unit wsm.entry;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 {$asmmode intel}
 
 interface
@@ -27,6 +27,7 @@ uses
   wsm.kernel_virtio,
   wsm.kernel_ahci,
   wsm.kernel_nvme,
+  wsm.kernel_xhci,
   wsm.kernel_disks,
   wsm_block_info,
   vy_os_types,
@@ -167,6 +168,7 @@ begin
   WsmKernelAhciProbe(SavedBootInfo);
   { K6: NVMe. На ф╕зичн╕й машин╕ лише огляд рег╕стр╕в, у в╕ртуальн╕й ще й читання сектора. }
   WsmKernelNvmeProbe(SavedBootInfo);
+  WsmKernelXhciProbe(SavedBootInfo);
   { Те, що побачить в╕кно ~Система~: той самий хук, який вона викличе. Приймальня зв╕ря╓. }
   for StorageIdx := 0 to OsStorageLines - 1 do
   if OsStorageLine(StorageIdx, StorageLine) then
@@ -184,6 +186,7 @@ begin
   MoveY := 0;
   ClockSeen := 0;
   asm sti end;
+  Say('WSM-K1 LOOP=READY'#10);
   while True do
   begin
     { Переривання таймера будить цикл щом╕л╕секунди; годинник чита╓мо раз на секунду. }

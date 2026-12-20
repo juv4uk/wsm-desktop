@@ -1,19 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п░я┐п╢п╦я┌ я┌п╣п╨я│я┌п╬п╡п╦я┘ п╩я√я┌п╣я─п╟п╩я√п╡ я┐ п╢п╤п╣я─п╣п╩п╟я┘ я│п╦я│я┌п╣п╪п╦: я│п╨я√п╩я▄п╨п╦ п╥ п╫п╦я┘ п╫п╣я│я┐я┌я▄ UTF-8.
+{ Аудит текстових л╕терал╕в у джерелах системи: ск╕льки з них несуть UTF-8.
 
-  п▓п╨п╟п╥я√п╡п╨п╟ п╡п╩п╟я│п╫п╦п╨п╟ #2506: я┐я│п╣я─п╣п╢п╦п╫я√ п▓п╦я┬п╫я√ я┌п╣п╨я│я┌ Б─■ п╠п╟п╧я┌п╦ KOI8-U, п╟ UTF-8
-  п╩п╦я┬п╟я■я┌я▄я│я▐ я┌я√п╩я▄п╨п╦ п╫п╟ п╪п╣п╤п╟я┘ я√п╥ п╥п╬п╡п╫я√я┬п╫я√п╪п╦ я└п╬я─п╪п╟я┌п╟п╪п╦. п п╬п╪п╣п╫я┌п╟я─я√ п╧ п╢п╬п╨я┐п╪п╣п╫я┌п╦
-  я├п╣ п╫п╣ я│я┌п╬я│я┐я■я┌я▄я│я▐, я┌п╬п╪я┐ я─п╟я┘я┐я■п╪п╬ п╫п╣ б╚я─я▐п╢п╨п╦ п╥ п╨п╦я─п╦п╩п╦я├п╣я▌б╩, п╟ я│п╟п╪п╣ п╡п╪я√я│я┌
-  я─я▐п╢п╨п╬п╡п╦я┘ п╩я√я┌п╣я─п╟п╩я√п╡: я≈я┘п╫я√ п╠п╟п╧я┌п╦ п©п╬я┌я─п╟п©п╩я▐я▌я┌я▄ п╡ п╬п╠я─п╟п╥ я√ п╡ п©п╬я─я√п╡п╫я▐п╫п╫я▐ п╥ FPC.
+  Вказ╕вка власника #2506: усередин╕ Вишн╕ текст - байти KOI8-U, а UTF-8
+  лиша╓ться т╕льки на межах ╕з зовн╕шн╕ми форматами. Коментар╕ й документи
+  це не стосу╓ться, тому раху╓мо не "рядки з кирилицею", а саме вм╕ст
+  рядкових л╕терал╕в: ╖хн╕ байти потрапляють в образ ╕ в пор╕вняння з FPC.
 
-  п⌡п╣п╨я│п╣я─ п я√я│я┌п╬я┤п╨п╦ п╡п╤п╣ п╥п╫п╟я■, п╢п╣ я─я▐п╢п╬п╨, п╟ п╢п╣ п╨п╬п╪п╣п╫я┌п╟я─ я┤п╦ п╟п©п╬я│я┌я─п╬я└ я┐ я│п╩п╬п╡я√
-  (б╚я√п╪'я▐б╩), я┌п╬п╪я┐ я┤я┐п╤п╦п╧ я│п╨п╟п╫п╣я─ я┌я┐я┌ п╫п╣ п©п╬я┌я─я√п╠п╣п╫ Б─■ я├п╣ я√ я■ п╥п╡я√я─п╨п╟ п╫п╟я┬п╦п╪ п╤п╣
-  п╩п╣п╨я│п╣я─п╬п╪.
+  Лексер К╕сточки вже зна╓, де рядок, а де коментар чи апостроф у слов╕
+  ("╕м'я"), тому чужий сканер тут не потр╕бен - це ╕ ╓ зв╕рка нашим же
+  лексером.
 
-  п■я─я┐п╨: п©п╬ п╬п╢п╫п╬п╪я┐ я─я▐п╢п╨я┐ п╫п╟ я└п╟п╧п╩ я√п╥ п╫п╣п╫я┐п╩я▄п╬п╡п╦п╪ я┤п╦я│п╩п╬п╪, п©п╬я┌я√п╪ п©я√п╢я│я┐п╪п╬п╨
-  `KOI8U_LITERALS files=N literals=M sequences=K`. п п╬п╢ п╡п╦я┘п╬п╢я┐ 0 п╥п╟п╡п╤п╢п╦:
-  я├п╣ п╡п╦п╪я√я─, п╟ п╫п╣ пЁп╣п╧я┌. п⌠п╣п╧я┌ Б─■ `scripts/check-koi8u-literals.sh`. }
-{$mode objfpc}{$H+}
+  Друк: по одному рядку на файл ╕з ненульовим числом, пот╕м п╕дсумок
+  `KOI8U_LITERALS files=N literals=M sequences=K`. Код виходу 0 завжди:
+  це вим╕р, а не гейт. Гейт - `scripts/check-koi8u-literals.sh`. }
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program kistochka_koi8u_literals;
 
 uses
@@ -35,7 +35,7 @@ begin
   IsUtf8Tail := (B >= $80) and (B <= $BF);
 end;
 
-{ п⌡я√я┤п╦я┌я▄ UTF-8 п©п╬я│п╩я√п╢п╬п╡п╫п╬я│я┌я√ п╡я│п╣я─п╣п╢п╦п╫я√ п╬п╢п╫п╬пЁп╬ я─я▐п╢п╨п╬п╡п╬пЁп╬ п╩я√я┌п╣я─п╟п╩п╟. }
+{ Л╕чить UTF-8 посл╕довност╕ всередин╕ одного рядкового л╕терала. }
 function CountSequences(const Text: AnsiString; Start, Count: LongInt): LongInt;
 var
   I, Found: LongInt;
@@ -61,21 +61,23 @@ var
   L: TLexer;
   Token: TToken;
   Source: PChar;
+  Stream: TFileStream;
   InFile, SequencesHere: LongInt;
 begin
-  try
-    Text := '';
-    with TFileStream.Create(Path, fmOpenRead or fmShareDenyNone) do
-    try
-      SetLength(Text, Size);
-      if Size > 0 then
-        ReadBuffer(Text[1], Size);
-    finally
-      Free;
-    end;
-  except
-    WriteLn('SKIP: п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐ ', Path);
+  if not FileExists(Path) then
+  begin
+    WriteLn('SKIP: файл не знайдено ', Path);
     Exit;
+  end;
+
+  Text := '';
+  Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
+  try
+    SetLength(Text, Stream.Size);
+    if Stream.Size > 0 then
+      Stream.ReadBuffer(Text[1], Stream.Size);
+  finally
+    Stream.Free;
   end;
 
   Inc(FilesScanned);
@@ -101,7 +103,7 @@ begin
     Inc(LiteralsWithUtf8, InFile);
     Inc(Sequences, SequencesHere);
     if Verbose then
-      WriteLn(Format('  %-52s п╩я√я┌п╣я─п╟п╩я√п╡ %d, п©п╬я│п╩я√п╢п╬п╡п╫п╬я│я┌п╣п╧ %d', [Path, InFile, SequencesHere]));
+      WriteLn(Format('  %-52s л╕терал╕в %d, посл╕довностей %d', [Path, InFile, SequencesHere]));
   end;
 end;
 
@@ -138,13 +140,13 @@ begin
       WalkDir(ExcludeTrailingPathDelimiter(ParamStr(I)))
     else
     begin
-      WriteLn('п÷п·п°п≤п⌡п п░: п╫п╣п╪п╟я■ п╨п╟я┌п╟п╩п╬пЁя┐ ', ParamStr(I));
+      WriteLn('ПОМИЛКА: нема╓ каталогу ', ParamStr(I));
       Halt(2);
     end;
   end;
   if ParamCount = 0 then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: kistochka-koi8u-literals [--quiet] п п░п╒п░п⌡п·п⌠ [п п░п╒п░п⌡п·п⌠ ...]');
+    WriteLn('Використання: kistochka-koi8u-literals [--quiet] КАТАЛОГ [КАТАЛОГ ...]');
     Halt(2);
   end;
   WriteLn(Format('KOI8U_LITERALS files=%d literals=%d sequences=%d',

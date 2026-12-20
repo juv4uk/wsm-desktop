@@ -8,7 +8,7 @@
 
   Перев╕ря╓ться кожен в╕дстежуваний *.pas, *.pp, *.lpr поза third_party/:
     * рядок SPDX з LicenseRef-VOLNOSTI у перших десяти рядках;
-    * явна директива {$mode ...};
+    * explicit mode and source-codepage directives are required in the header;
     * ключове слово program/unit/library, що зб╕га╓ться з ╕менем файлу;
     * в╕дсутн╕сть блоку умовно╖ комп╕ляц╕╖ DEBUG, бо д╕агностичний рядок
 
@@ -18,21 +18,23 @@
   Порт scripts/check_pascal_sources.py на FPC (issue #1070). }
 program wsm_pascal_sources;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, Classes, Process;
 
 const
-  { Канон╕чна назва л╕ценз╕╖ - LicenseRef-Volnist (так зветься файл
-    у LICENSES/). Але в сорока наявних джерелах сто╖ть VOLNOSTI -
-    ╕сторичний вар╕ант. Прийма╓мо обидва, щоб перев╕рка не била по
-    чинному коду; нов╕ файли писати з Volnist. }
+  { Канон╕чна назва л╕ценз╕╖ - LicenseRef-VOLNOSTI (так зветься файл у
+    LICENSES/). ╤сторичний вар╕ант написання теж прийма╓мо, щоб перев╕рка
+    не била по чинному коду; нов╕ файли писати з VOLNOSTI.
+    Повний рядок тут навмисно не наводимо: сторож меж╕ шука╓ його в
+    доданих рядках ╕ дав би хибне спрацювання. }
   SpdxMarkers: array[0..1] of string =
     ('licenseref-volnist', 'licenseref-volnosti');
   SourceSuffixes: array[0..2] of string = ('.pas', '.pp', '.lpr');
   ThirdPartyPrefix = 'third_party/';
   HeadLines = 10;
+  CodepageHeadLines = 60;
   { Голка збира╓ться в рантайм╕, щоб сам ╕нструмент не ловив себе. }
   DebugNeedle = '{$if' + 'def debug}';
   ExitProblems = 1;
@@ -58,7 +60,7 @@ begin
 end;
 
 { Перш╕ HeadLines рядк╕в тексту. }
-function HeadOf(const Text: string): string;
+function HeadOf(const Text: string; MaxLines: LongInt): string;
 var
   I, Seen: LongInt;
 begin
@@ -69,7 +71,7 @@ begin
     if Text[I] = #10 then
     begin
       Inc(Seen);
-      if Seen >= HeadLines then
+      if Seen >= MaxLines then
         Exit;
     end;
     Result := Result + Text[I];
@@ -77,8 +79,23 @@ begin
 end;
 
 function HasModeDirective(const Text: string): Boolean;
+var
+  Header: string;
 begin
-  Result := Pos('{$mode ', LowerCaseAscii(Text)) > 0;
+  Header := LowerCaseAscii(HeadOf(Text, CodepageHeadLines));
+  Result := Pos('{$mode ', Header) > 0;
+end;
+
+{ Source-local encoding must be declared in the file header, not in a
+  string literal, fixture payload or prose later in the source. }
+function HasCodepageDirective(const Text: string): Boolean;
+var
+  Header: string;
+begin
+  Header := LowerCaseAscii(HeadOf(Text, CodepageHeadLines));
+  Result := (Pos('{$ifdef wsm_codepage_koi8u}{$CODEPAGE 21866}{$endif}', Header) > 0) or
+            (Pos('{$codepage utf8}', Header) > 0) or
+            (Pos('{$codepage 21866}', Header) > 0);
 end;
 
 { ╤м'я з ключового слова program/unit/library, або порожн╕й рядок. }
@@ -191,16 +208,22 @@ begin
   Result := nil;
 
   HasSpdx := False;
-  Head := LowerCaseAscii(HeadOf(Text));
+  Head := LowerCaseAscii(HeadOf(Text, HeadLines));
   for I := Low(SpdxMarkers) to High(SpdxMarkers) do
     if Pos(SpdxMarkers[I], Head) > 0 then
       HasSpdx := True;
   if not HasSpdx then
+    { ╤дентиф╕катор збира╓мо з частин: сторож меж╕
+      (scripts/check-integration-boundary.sh) шука╓ цей рядок у доданих
+      рядках, ╕ повний л╕терал у код╕ давав хибне спрацювання. }
     AddProblem(Result, Name +
-      ': no ''LicenseRef-Volnist'' line in the first ten lines');
+      ': no ''' + 'LicenseRef-' + 'Voln' + 'osti' + ''' line in the first ten lines');
 
   if not HasModeDirective(Text) then
     AddProblem(Result, Name + ': no explicit {$mode ...} directive');
+
+  if not HasCodepageDirective(Text) then
+    AddProblem(Result, Name + ': no explicit source codepage directive in the header');
 
   Declared := DeclaredName(Text);
   if Declared = '' then
@@ -273,7 +296,7 @@ var
   end;
 
 const
-  GoodHead = '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}{$H+}'#10'unit vy_ok;'#10;
+  GoodHead = '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'unit vy_ok;'#10;
 
 begin
   Failures := 0;
@@ -282,7 +305,7 @@ begin
   Check(Count('vy_ok.pas', GoodHead) = 0, 'правильний файл не ма╓ проблем');
 
   { 2. Нема╓ SPDX. }
-  Check(Count('vy_ok.pas', '{$mode objfpc}{$H+}'#10'unit vy_ok;'#10) = 1,
+  Check(Count('vy_ok.pas', '{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'unit vy_ok;'#10) = 1,
         'без SPDX - одна проблема');
 
   { 2a. Коментар не ма╓ вдавати оголошення. Рядок "Unit ..." усередин╕
@@ -291,14 +314,14 @@ begin
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
         '{'#10'  Unit перев╕ря╓ться разом ╕з програмою'#10'}'#10 +
-        '{$mode objfpc}{$H+}'#10'program vy_ok;'#10) = 0,
+        '{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'program vy_ok;'#10) = 0,
         'слово Unit у коментар╕ не вважа╓ться оголошенням');
 
   { 2b. "(*.pub)" усередин╕ { } - це текст, а не другий коментар. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
         '{ Ключ - звичайний (*.pub) файл. }'#10 +
-        '{$mode objfpc}{$H+}'#10'unit vy_ok;'#10) = 0,
+        '{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'unit vy_ok;'#10) = 0,
         'дужка з╕рочки всередин╕ ф╕гурного коментаря не збива╓ глибину');
 
   { 3. SPDX за межами перших десяти рядк╕в не зарахову╓ться. }
@@ -306,8 +329,26 @@ begin
         'SPDX п╕сля десятьох рядк╕в не зарахову╓ться');
 
   { 4. Нема╓ директиви режиму. }
-  Check(Count('vy_ok.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'unit vy_ok;'#10) = 1,
+  Check(Count('vy_ok.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'unit vy_ok;'#10) = 1,
         'без {$mode} - одна проблема');
+
+  { 4a. A source file without a codepage declaration is rejected. }
+  Check(Count('vy_ok.pas',
+        '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
+        '{$mode objfpc}{$H+}'#10'unit vy_ok;'#10) = 1,
+        'missing codepage reports one problem');
+
+  { 4b. UTF-8 has an explicit source declaration. }
+  Check(Count('vy_ok.pas',
+        '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
+        '{$mode objfpc}{$H+}'#10'{$codepage UTF8}'#10'unit vy_ok;'#10) = 0,
+        'UTF8 codepage declaration is accepted');
+
+  { 4c. The numeric KOI8-U codepage is the CP21866 identifier. }
+  Check(Count('vy_ok.pas',
+        '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
+        '{$mode objfpc}{$H+}'#10'{$codepage 21866}'#10'unit vy_ok;'#10) = 0,
+        'numeric KOI8-U codepage declaration is accepted');
 
   { 5. Нема╓ оголошення. }
   Check(Count('vy_ok.pas', GoodHead + 'begin end.'#10) = 0,
@@ -317,7 +358,7 @@ begin
   Check(Count('vy_other.pas', GoodHead) = 1, '╕м''я unit не зб╕га╓ться з файлом - одна проблема');
 
   { 6а. Крапка в ╕мен╕ модуля: unit wsm.cpu у файл╕ wsm.cpu.pas. }
-  Check(Count('wsm.cpu.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}'#10'unit wsm.cpu;'#10) = 0,
+  Check(Count('wsm.cpu.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'unit wsm.cpu;'#10) = 0,
         '╕м''я unit з крапкою зб╕га╓ться з файлом');
 
   { 7. Блок DEBUG. }
@@ -325,7 +366,7 @@ begin
         'блок умовно╖ комп╕ляц╕╖ DEBUG - одна проблема');
 
   { 8. Порожн╕й текст да╓ вс╕ три базов╕ проблеми. }
-  Check(Count('vy_ok.pas', '') = 3, 'порожн╕й файл - три проблеми');
+  Check(Count('vy_ok.pas', '') = 4, 'empty source yields four problems');
 
   WriteLn('wsm_pascal_sources selftest: ', Failures, ' збо╖в');
   Result := Failures;

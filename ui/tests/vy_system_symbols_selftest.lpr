@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ я│п╦я│я┌п╣п╪п╫п╦я┘ п©я√п╨я┌п╬пЁя─п╟п╪ 32x32: пЁп╣п╬п╪п╣я┌я─я√я▐, п©я─п╬п╥п╬я─я√я│я┌я▄, я√п╫п╡п╣я─я│я√я▐ п╧ п╪п╣п╤я√. }
+{ Самотест системних п╕ктограм 32x32: геометр╕я, прозор╕сть, ╕нверс╕я й меж╕. }
 program vy_system_symbols_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_region, vy_frame, vy_system_symbols;
 
 const
   ExpectedNames: array[0..SystemSymbolCount - 1] of string = (
-    'п║п╦я│я┌п╣п╪п╟', 'п∙п╨я─п╟п╫', 'п≈п╡я┐п╨', 'п°п╣я─п╣п╤п╟', 'п√п╦п╡п╩п╣п╫п╫я▐', 'п║я┘п╬п╡п╦я┴п╣',
-    'п п╩п╟п╡я√п╟я┌я┐я─п╟', 'п°п╬п╡п╟', 'п▒п╣п╥п©п╣п╨п╟', 'п·п╫п╬п╡п╩п╣п╫п╫я▐', 'п╖п╟я│', 'п п╬я─п╦я│я┌я┐п╡п╟я┤я√',
-    'п°п╦я┬п╟', 'п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐'
+    'Система', 'Екран', 'Звук', 'Мережа', 'Живлення', 'Сховище',
+    'Клав╕атура', 'Мова', 'Безпека', 'Оновлення', 'Час', 'Користувач╕',
+    'Миша', 'Налаштування'
   );
 
 var
@@ -41,38 +41,41 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Failures := 0;
 
-  Check(SystemSymbolSize = 32, 'я─п╬п╥п╪я√я─ я│п╦я│я┌п╣п╪п╫п╦я┘ п©я√п╨я┌п╬пЁя─п╟п╪ 32x32');
-  Check(SystemSymbolCount = 14, 'п╨я√п╩я▄п╨я√я│я┌я▄ я│п╦я│я┌п╣п╪п╫п╦я┘ п©я√п╨я┌п╬пЁя─п╟п╪');
-  Check(SystemSymbolName(SystemComputer) = 'п║п╦я│я┌п╣п╪п╟', 'п╫п╟п╥п╡п╟ б╚п║п╦я│я┌п╣п╪п╟б╩');
-  Check(SystemSymbolName(SystemLanguage) = 'п°п╬п╡п╟', 'п╫п╟п╥п╡п╟ б╚п°п╬п╡п╟б╩');
-  Check(SystemSymbolName(SystemUsers) = 'п п╬я─п╦я│я┌я┐п╡п╟я┤я√', 'п╫п╟п╥п╡п╟ б╚п п╬я─п╦я│я┌я┐п╡п╟я┤я√б╩');
-  Check(SystemSymbolName(SystemSettings) = 'п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐', 'п╫п╟п╥п╡п╟ б╚п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐б╩');
-  Check(SystemSymbolName(-1) = '', 'п╡я√п╢''я■п╪п╫п╦п╧ я√п╫п╢п╣п╨я│ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
-  Check(SystemSymbolName(SystemSymbolCount) = '', 'я√п╫п╢п╣п╨я│ п╥п╟ п╪п╣п╤п╣я▌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
-  Check(SystemSymbolInkCount(-1) = 0, 'п╩я√я┤п╦п╩я▄п╫п╦п╨ п╡я√п╢я┘п╦п╩я▐я■ п╡я√п╢''я■п╪п╫п╦п╧ я√п╫п╢п╣п╨я│');
+  Check(SystemSymbolSize = 32, 'розм╕р системних п╕ктограм 32x32');
+  Check(SystemSymbolCount = 14, 'к╕льк╕сть системних п╕ктограм');
+  Check(SystemSymbolName(SystemComputer) = 'Система', 'назва "Система"');
+  Check(SystemSymbolName(SystemLanguage) = 'Мова', 'назва "Мова"');
+  Check(SystemSymbolName(SystemUsers) = 'Користувач╕', 'назва "Користувач╕"');
+  Check(SystemSymbolName(SystemSettings) = 'Налаштування', 'назва "Налаштування"');
+  Check(SystemSymbolName(-1) = '', 'в╕д''╓мний ╕ндекс в╕дхиля╓ться');
+  Check(SystemSymbolName(SystemSymbolCount) = '', '╕ндекс за межею в╕дхиля╓ться');
+  Check(SystemSymbolInkCount(-1) = 0, 'л╕чильник в╕дхиля╓ в╕д''╓мний ╕ндекс');
   Check(SystemSymbolInkCount(SystemSymbolCount) = 0,
-    'п╩я√я┤п╦п╩я▄п╫п╦п╨ п╡я√п╢я┘п╦п╩я▐я■ я√п╫п╢п╣п╨я│ п╥п╟ п╪п╣п╤п╣я▌');
+    'л╕чильник в╕дхиля╓ ╕ндекс за межею');
 
   for I := 0 to SystemSymbolCount - 1 do
     Check(SystemSymbolName(I) = ExpectedNames[I],
-      'я│я┌п╟п╩п╣ я√п╪''я▐ я┌п╟ я√п╫п╢п╣п╨я│ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ п╥п╫п╟п╨п╟ ' + IntToStr(I));
+      'стале ╕м''я та ╕ндекс системного знака ' + IntToStr(I));
 
-  { п п╬п╤п╫п╟ п©я√п╨я┌п╬пЁя─п╟п╪п╟ п╪я┐я│п╦я┌я▄ п╪п╟п╩я▌п╡п╟я┌п╦я│я▐ п╡ п╪п╣п╤п╟я┘ я│п╡п╬пЁп╬ п©п╬п╩п╬я┌п╫п╟. }
+  { Кожна п╕ктограма мусить малюватися в межах свого полотна. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
-    Check(SystemSymbolName(I) <> '', 'п╨п╬п╤п╫п╟ п©я√п╨я┌п╬пЁя─п╟п╪п╟ п╪п╟я■ я┐п╨я─п╟я≈п╫я│я▄п╨я┐ п╫п╟п╥п╡я┐');
+    Check(SystemSymbolName(I) <> '', 'кожна п╕ктограма ма╓ укра╖нську назву');
     Ink := SystemSymbolInkCount(I);
-    Check((Ink >= 24) and (Ink <= 500), 'п©я√п╨я┌п╬пЁя─п╟п╪п╟ п╪п╟я■ п╡п╦я─п╟п╥п╫я┐ п╨я√п╩я▄п╨я√я│я┌я▄ п©я√п╨я│п╣п╩я√п╡');
+    Check((Ink >= 24) and (Ink <= 500), 'п╕ктограма ма╓ виразну к╕льк╕сть п╕ксел╕в');
   end;
 
-  { п п╟я┌п╟п╩п╬пЁ п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╪я√я│я┌п╦я┌п╦ п╢п╡п╬я┘ п╬п╢п╫п╟п╨п╬п╡п╦я┘ я─п╟я│я┌я─п╬п╡п╦я┘ п╥п╫п╟п╨я√п╡ п╟п╠п╬ п╫п╟п╥п╡. }
+  { Каталог не повинен м╕стити двох однакових растрових знак╕в або назв. }
   for I := 0 to SystemSymbolCount - 1 do
     for J := I + 1 to SystemSymbolCount - 1 do
     begin
       Check(SystemSymbolName(I) <> SystemSymbolName(J),
-        'я┐п╫я√п╨п╟п╩я▄п╫я√ я┐п╨я─п╟я≈п╫я│я▄п╨я√ п╫п╟п╥п╡п╦: ' + IntToStr(I) + ' / ' + IntToStr(J));
+        'ун╕кальн╕ укра╖нськ╕ назви: ' + IntToStr(I) + ' / ' + IntToStr(J));
       FrameInit(F, SystemSymbolSize, SystemSymbolSize);
       FrameInit(Other, SystemSymbolSize, SystemSymbolSize);
       DrawSystemSymbol(F, 0, 0, I, False);
@@ -83,11 +86,11 @@ begin
           if FrameGet(F, X, Y) <> FrameGet(Other, X, Y) then
             SameGlyph := False;
       Check(not SameGlyph,
-        'я┐п╫я√п╨п╟п╩я▄п╫я√ я│п╦п╩я┐п╣я┌п╦: ' + SystemSymbolName(I) + ' / ' +
+        'ун╕кальн╕ силуети: ' + SystemSymbolName(I) + ' / ' +
         SystemSymbolName(J));
     end;
 
-  { п÷я─п╬п╥п╬я─я√ п©я√п╨я│п╣п╩я√ п╡я│я√я┘ 14 п╥п╫п╟п╨я√п╡ п╥п╠п╣я─я√пЁп╟я▌я┌я▄ п╡я√п╥п╣я─я┐п╫п╬п╨ п©я√п╢ п╫п╦п╪п╦. }
+  { Прозор╕ п╕ксел╕ вс╕х 14 знак╕в збер╕гають в╕зерунок п╕д ними. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     FrameInit(F, SystemSymbolSize, SystemSymbolSize);
@@ -109,10 +112,10 @@ begin
           OverlaySafe := False;
       end;
     Check(OverlaySafe,
-      'п©я─п╬п╥п╬я─п╦п╧ я└п╬п╫ п╫п╣ п╥п╪я√п╫я▌я■ п╡п╪я√я│я┌ п©я√п╢ п╥п╫п╟п╨п╬п╪: ' + SystemSymbolName(I));
+      'прозорий фон не зм╕ню╓ вм╕ст п╕д знаком: ' + SystemSymbolName(I));
   end;
 
-  { п╖п╟я│я┌п╨п╬п╡п╣ п©п╣я─п╣п╪п╟п╩я▄п╬п╡я┐п╡п╟п╫п╫я▐ п╫п╣ п©п╬п╡п╦п╫п╫п╬ п╡п╦я┘п╬п╢п╦я┌п╦ п╥п╟ TFrame.Clip. }
+  { Часткове перемальовування не повинно виходити за TFrame.Clip. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     FrameInit(F, SystemSymbolSize, SystemSymbolSize);
@@ -139,16 +142,16 @@ begin
           ClipSafe := False;
       end;
     Check(ClipSafe,
-      'п╪п╟п╩я▌п╡п╟п╫п╫я▐ п©п╬п╡п╟п╤п╟я■ п╬п╠п╩п╟я│я┌я▄ я┤п╟я│я┌п╨п╬п╡п╬пЁп╬ п╨п╟п╢я─я┐: ' + SystemSymbolName(I));
+      'малювання поважа╓ область часткового кадру: ' + SystemSymbolName(I));
   end;
 
-  { п÷я─п╬п╥п╬я─п╦п╧ п╨я┐я┌ п╫п╣ я│я┌п╦я─п╟я■ п╡п╤п╣ п╫п╟п╪п╟п╩я▄п╬п╡п╟п╫п╦п╧ п╡п╪я√я│я┌. }
+  { Прозорий кут не стира╓ вже намальований вм╕ст. }
   FrameInit(F, 40, 40);
   FrameSet(F, 4, 4, True);
   DrawSystemSymbol(F, 4, 4, SystemComputer, False);
-  Check(FrameGet(F, 4, 4), 'п©я─п╬п╥п╬я─п╦п╧ п©я√п╨я│п╣п╩я▄ п╫п╣ п╥п╪я√п╫я▌я■ п©п╬п©п╣я─п╣п╢п╫я√п╧ я└п╬п╫');
+  Check(FrameGet(F, 4, 4), 'прозорий п╕ксель не зм╕ню╓ попередн╕й фон');
 
-  { п п╬п╤п╫п╟ п©я√п╨я┌п╬пЁя─п╟п╪п╟ п╥п╟п╩п╦я┬п╟я■ п©я─п╬п╥п╬я─п╦п╧ п╬п╢п╫п╬п©я√п╨я│п╣п╩я▄п╫п╦п╧ п©п╣я─п╦п╪п╣я┌я─. }
+  { Кожна п╕ктограма залиша╓ прозорий одноп╕ксельний периметр. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     FrameInit(F, 32, 32);
@@ -160,9 +163,9 @@ begin
     for Y := 1 to 30 do
       if FrameGet(F, 0, Y) or FrameGet(F, 31, Y) then
         Inc(BlackCount);
-    Check(BlackCount = 0, 'п©я─п╬п╥п╬я─п╦п╧ п©п╣я─п╦п╪п╣я┌я─: ' + SystemSymbolName(I));
+    Check(BlackCount = 0, 'прозорий периметр: ' + SystemSymbolName(I));
   end;
-  { п°п╟я│я┬я┌п╟п╠ 2ц≈ п╪п╟я■ я┌п╬я┤п╫п╬ п©п╬п╡я┌п╬я─я▌п╡п╟я┌п╦ п╨п╬п╤п╣п╫ п╩п╬пЁя√я┤п╫п╦п╧ п©я√п╨я│п╣п╩я▄ п╠п╩п╬п╨п╬п╪ 2ц≈2. }
+  { Масштаб 2x ма╓ точно повторювати кожен лог╕чний п╕ксель блоком 2x2. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     FrameInit(F, SystemSymbolSize, SystemSymbolSize);
@@ -177,10 +180,10 @@ begin
             if FrameGet(F, X, Y) <>
                FrameGetPhys(Scaled, X * 2 + DX, Y * 2 + DY) then
               ScaleExact := False;
-    Check(ScaleExact, 'п╪п╟я│я┬я┌п╟п╠ 2ц≈ п╥п╠п╣я─я√пЁп╟я■ я└п╬я─п╪я┐: ' + SystemSymbolName(I));
+    Check(ScaleExact, 'масштаб 2x збер╕га╓ форму: ' + SystemSymbolName(I));
   end;
 
-  { п├п╫п╡п╣я─я│я√я▐ п╨п╬п╤п╫п╬пЁп╬ п╥п╫п╟п╨п╟ п╥п╟п╩п╦я┬п╟я■ я┤п╬я─п╫п╦п╪ п╩п╦я┬п╣ я└п╬п╫ п©п╬п╥п╟ я┬я┌я─п╦я┘п╟п╪п╦. }
+  { ╤нверс╕я кожного знака залиша╓ чорним лише фон поза штрихами. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     FrameInit(F, 32, 32);
@@ -194,10 +197,10 @@ begin
         if FrameGet(F, X, Y) then
           Inc(BlackCount);
     Check(BlackCount = (32 * 32) - SystemSymbolInkCount(I),
-      'я√п╫п╡п╣я─я│я√я▐ п╠п╣п╥ п╥п╟п╩п╦п╡п╨п╦ п©я─п╬п╥п╬я─п╬пЁп╬ я└п╬п╫я┐: ' + SystemSymbolName(I));
+      '╕нверс╕я без заливки прозорого фону: ' + SystemSymbolName(I));
   end;
 
-  { п п╬п╤п╣п╫ п╥п╫п╟п╨ п╨п╬я─п╣п╨я┌п╫п╬ п╬п╠я─я√п╥п╟я■я┌я▄я│я▐ п╥ я┐я│я√я┘ я┤п╬я┌п╦я─я▄п╬я┘ п╠п╬п╨я√п╡ п╨п╟п╢я─я┐. }
+  { Кожен знак коректно обр╕за╓ться з ус╕х чотирьох бок╕в кадру. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     Ink := SystemSymbolInkCount(I);
@@ -206,28 +209,28 @@ begin
     DrawSystemSymbol(F, -16, 0, I, False);
     BlackCount := CountFramePixels(F, 16, 32);
     Check((BlackCount > 0) and (BlackCount < Ink),
-      'п╬п╠я─я√п╥п╟п╫п╫я▐ п╥п╩я√п╡п╟: ' + SystemSymbolName(I));
+      'обр╕зання зл╕ва: ' + SystemSymbolName(I));
 
     FrameInit(F, 16, 32);
     DrawSystemSymbol(F, 0, 0, I, False);
     BlackCount := CountFramePixels(F, 16, 32);
     Check((BlackCount > 0) and (BlackCount < Ink),
-      'п╬п╠я─я√п╥п╟п╫п╫я▐ я│п©я─п╟п╡п╟: ' + SystemSymbolName(I));
+      'обр╕зання справа: ' + SystemSymbolName(I));
 
     FrameInit(F, 32, 16);
     DrawSystemSymbol(F, 0, -16, I, False);
     BlackCount := CountFramePixels(F, 32, 16);
     Check((BlackCount > 0) and (BlackCount < Ink),
-      'п╬п╠я─я√п╥п╟п╫п╫я▐ п╥пЁп╬я─п╦: ' + SystemSymbolName(I));
+      'обр╕зання згори: ' + SystemSymbolName(I));
 
     FrameInit(F, 32, 16);
     DrawSystemSymbol(F, 0, 0, I, False);
     BlackCount := CountFramePixels(F, 32, 16);
     Check((BlackCount > 0) and (BlackCount < Ink),
-      'п╬п╠я─я√п╥п╟п╫п╫я▐ п╥п╫п╦п╥я┐: ' + SystemSymbolName(I));
+      'обр╕зання знизу: ' + SystemSymbolName(I));
   end;
 
-  { п²п╣п╡я√п╢п╬п╪п╦п╧ п╥п╫п╟п╨ п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╥п╪я√п╫я▌п╡п╟я┌п╦ п╨п╟п╢я─. }
+  { Нев╕домий знак не повинен зм╕нювати кадр. }
   FrameInit(F, 32, 32);
   DrawSystemSymbol(F, 0, 0, -1, False);
   BlackCount := 0;
@@ -235,11 +238,11 @@ begin
     for X := 0 to 31 do
       if FrameGet(F, X, Y) then
         Inc(BlackCount);
-  Check(BlackCount = 0, 'п╫п╣п╡я√п╢п╬п╪п╦п╧ я√п╫п╢п╣п╨я│ п╫я√я┤п╬пЁп╬ п╫п╣ п╪п╟п╩я▌я■');
+  Check(BlackCount = 0, 'нев╕домий ╕ндекс н╕чого не малю╓');
 
-  { п÷п╣я─п╣п╡я√я─п╨п╦ п╡я│я┌п╟п╡п╨п╦ п╥п╫п╟п╨я√п╡ я┐ п╡я√п╨п╫п╬ б╚п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐б╩ п©п╬п╡п╣я─п╫я┐я┌я▄я│я▐ я─п╟п╥п╬п╪ я√п╥ п╫п╣я▌ (PR #1344). }
-  WriteLn('vy_system_symbols selftest: ', Failures, ' п╥п╠п╬я≈п╡');
+  { Перев╕рки вставки знак╕в у в╕кно "Налаштування" повернуться разом ╕з нею (PR #1344). }
+  WriteLn('vy_system_symbols selftest: ', Failures, ' збо╖в');
   if Failures = 0 then
-    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+    WriteLn('ус╕ перев╕рки пройдено');
   Halt(Failures);
 end.

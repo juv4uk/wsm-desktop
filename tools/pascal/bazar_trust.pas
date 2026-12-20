@@ -9,7 +9,7 @@
   Принцип fail-closed: нев╕домий стан - не "дов╕рений", а найнижчий
   р╕вень. Краще чесно сказати "не знаю", н╕ж показати зелене.
 }
-{$mode objfpc}{$H-}
+{$mode objfpc}{$H-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit bazar_trust;
 
 interface

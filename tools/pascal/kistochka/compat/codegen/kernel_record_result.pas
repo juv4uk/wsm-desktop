@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program kernel_record_result;
 
-{ п≈п╟п©п╦я│ я▐п╨ я─п╣п╥я┐п╩я▄я┌п╟я┌ я└я┐п╫п╨я├я√я≈. пё System V ABI п╥п╟п©п╦я│ п©п╬п╫п╟п╢ 16 п╠п╟п╧я┌я√п╡
-  п©п╬п╡п╣я─я┌п╟я■я┌я▄я│я▐ я┤п╣я─п╣п╥ п©я─п╦я┘п╬п╡п╟п╫п╦п╧ п╡п╨п╟п╥я√п╡п╫п╦п╨; я┌я┐я┌ п╧п╬пЁп╬ п©п╣я─п╣п╢п╟п╫п╬ я▐п╨ я┴п╣
-  п╬п╢п╦п╫ п╟я─пЁя┐п╪п╣п╫я┌ я┐ я─п╟п╪я├я√. п║п╟п╪п╣ я┌п╟п╨ п╩п╣п╨я│п╣я─ п я√я│я┌п╬я┤п╨п╦ я─п╬п╠п╦я┌я▄ MakeToken. }
+{ Запис як результат функц╕╖. У System V ABI запис понад 16 байт╕в
+  поверта╓ться через прихований вказ╕вник; тут його передано як ще
+  один аргумент у рамц╕. Саме так лексер К╕сточки робить MakeToken. }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 type
   TToken = record
@@ -17,16 +17,16 @@ type
 
 function MakeToken(Kind, Offset, Length: LongInt; Number: QWord): TToken;
 begin
-  Result.Kind := Kind;
-  Result.Offset := Offset;
-  Result.Length := Length;
-  Result.Number := Number;
+  MakeToken.Kind := Kind;
+  MakeToken.Offset := Offset;
+  MakeToken.Length := Length;
+  MakeToken.Number := Number;
 end;
 
-{ п═п╣п╥я┐п╩я▄я┌п╟я┌-п╥п╟п©п╦я│ п╪п╬п╤п╫п╟ п©п╣я─п╣п╢п╟я┌п╦ п╢п╟п╩я√ п╡ я√п╫я┬я┐ я└я┐п╫п╨я├я√я▌. }
+{ Результат-запис можна передати дал╕ в ╕ншу функц╕ю. }
 function Doubled(Kind: LongInt): TToken;
 begin
-  Result := MakeToken(Kind, Kind * 2, Kind * 3, Kind * 4);
+  Doubled := MakeToken(Kind, Kind * 2, Kind * 3, Kind * 4);
 end;
 
 var

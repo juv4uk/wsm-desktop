@@ -6,7 +6,7 @@
 }
 unit wsm.pci;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 {$asmmode intel}
 
 interface

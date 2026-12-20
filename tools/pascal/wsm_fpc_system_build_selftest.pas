@@ -1,22 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п п╬п╫я┌я─п╟п╨я┌ п╥п╠я√я─п╨п╦ я│п╦я│я┌п╣п╪п╦ п╠п╣п╥ Guix я√ п╠п╣п╥ Python.
+{ Контракт зб╕рки системи без Guix ╕ без Python.
 
-  п≈п╟п╪я√п╫я▌я■ tests/test_fpc_system_build.py: я┌п╬п╧ я│п╟п╪п╦п╧ п╫п╟п╠я√я─ п©п╣я─п╣п╡я√я─п╬п╨,
-  п╟п╩п╣ п╫п╟ FPC, п╠п╬ п╠я▌п╢п╤п╣я┌ Python я┐ я─п╣п©п╬п╥п╦я┌п╬я─я√я≈ п╩п╦я┬п╣ п╥п╪п╣п╫я┬я┐я■я┌я▄я│я▐
+  Зам╕ню╓ tests/test_fpc_system_build.py: той самий наб╕р перев╕рок,
+  але на FPC, бо бюджет Python у репозитор╕╖ лише зменшу╓ться
   (scripts/check-python-budget.sh, tools/python-budget.txt).
 
-  п÷п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╫п╣ б╚я┤п╦ пЁп╟я─п╫п╦п╧ я│п╨я─п╦п©я┌б╩, п╟ я─я√п╡п╫п╬ я┌п╣, я┴п╬ п╬п╠я√я├я▐я■ п╫п╟п╥п╡п╟:
-  я┴п╬ я┌п╬я┤п╨п╟ п╡я┘п╬п╢я┐ я√я│п╫я┐я■, я┴п╬ п╡п╬п╫п╟ п╡п╦п╪п╟пЁп╟я■ п╬п╠п╦п╢п╡п╟ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╦, я┴п╬ п╡п╬п╫п╟
-  п╥п╠п╦я─п╟я■ п╡я│я√ я┌я─п╦ я┬п╟я─п╦ я√ я┴п╬ п╡п╬п╫п╟ п╫п╣ п╨п╩п╦я┤п╣ Guix я┤п╦ Python.
+  Перев╕ря╓ться не "чи гарний скрипт", а р╕вно те, що об╕ця╓ назва:
+  що точка входу ╕сну╓, що вона вимага╓ обидва комп╕лятори, що вона
+  збира╓ вс╕ три шари ╕ що вона не кличе Guix чи Python.
 
-  п╒п╣п╨я│я┌п╦ я┬я┐п╨п╟я▌ п╩п╦я┬п╣ п╩п╟я┌п╦п╫п╦я├п╣я▌: п╨п╦я─п╦п╩п╦я┤п╫я√ п╩я√я┌п╣я─п╟п╩п╦ п╡ FPC п╥п╟п╩п╣п╤п╟я┌я▄ п╡я√п╢
-  п╨п╬п╢п╬п╡п╬я≈ я│я┌п╬я─я√п╫п╨п╦ п╧ п╪п╬п╤я┐я┌я▄ я┌п╦я┘п╬ я│я┌п╟я┌п╦ б╚?б╩, п╟ п©п╣я─п╣п╡я√я─п╨п╟ я┌п╬п╢я√ п╥п╟п╡п╤п╢п╦
-  я┘п╦п╠п╫п╟. п⌡п╟я┌п╦п╫п╦я├я√ п╡ я├п╦я┘ я─я▐п╢п╨п╟я┘ п╢п╬я│п╦я┌я▄, я┴п╬п╠ п╡я√п╢я─я√п╥п╫п╦я┌п╦ п╫п╟я▐п╡п╫п╣ п╡я√п╢
-  п╡я√п╢я│я┐я┌п╫я▄п╬пЁп╬. }
+  Тексти шукаю лише латиницею: кириличн╕ л╕терали в FPC залежать в╕д
+  кодово╖ стор╕нки й можуть тихо стати "?", а перев╕рка тод╕ завжди
+  хибна. Латиниц╕ в цих рядках досить, щоб в╕др╕знити наявне в╕д
+  в╕дсутнього. }
 
 program wsm_fpc_system_build_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses SysUtils, Classes, wsm_sens_package_model;
 
@@ -58,7 +58,7 @@ begin
   Result := Pos(Needle, Hay) > 0;
 end;
 
-{ п╖п╦ я■ я─я▐п╢п╬п╨, я┴п╬ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ (п©я√я│п╩я▐ п©я─п╬п╠я√п╩я√п╡) п╥ guix п╟п╠п╬ python. }
+{ Чи ╓ рядок, що почина╓ться (п╕сля проб╕л╕в) з guix або python. }
 function HasForbiddenCall(const Text: string): Boolean;
 var
   Lines: TStringList;
@@ -82,7 +82,7 @@ begin
   end;
 end;
 
-{ п╖п╦ п╪я√я│я┌п╦я┌я▄ я─я▐п╢п╬п╨ .PHONY я├я√п╩я▄ fpc-system. }
+{ Чи м╕стить рядок .PHONY ц╕ль fpc-system. }
 function PhonyHasTarget(const Makefile, Target: string): Boolean;
 var
   Lines: TStringList;
@@ -109,49 +109,49 @@ var
 begin
   Fails := 0;
   Checks := 0;
-  WriteLn('== п п╬п╫я┌я─п╟п╨я┌ п╥п╠я√я─п╨п╦ я│п╦я│я┌п╣п╪п╦ п╠п╣п╥ Guix ==');
+  WriteLn('== Контракт зб╕рки системи без Guix ==');
 
   Script := ReadWhole('scripts/build-fpc-system.sh');
   Makefile := ReadWhole('Makefile');
   Doc := ReadWhole('docs/FPC-ONLY-BUILD.md');
 
-  Check('я│п╨я─п╦п©я┌ п╥п╠я√я─п╨п╦ я√я│п╫я┐я■', FileExists('scripts/build-fpc-system.sh'));
-  Check('п╢п╬п╨я┐п╪п╣п╫я┌ я√я│п╫я┐я■', FileExists('docs/FPC-ONLY-BUILD.md'));
-  Check('Makefile п╪п╟я■ я├я√п╩я▄ fpc-system', Has(Makefile, 'fpc-system:'));
-  Check('Makefile п©п╬я│п╦п╩п╟я■я┌я▄я│я▐ п╫п╟ п╢п╬п╨я┐п╪п╣п╫я┌', Has(Makefile, 'FPC-ONLY-BUILD.md'));
-  Check('я├я√п╩я▄ п╬пЁп╬п╩п╬я┬п╣п╫п╟ п╡ .PHONY', PhonyHasTarget(Makefile, 'fpc-system'));
+  Check('скрипт зб╕рки ╕сну╓', FileExists('scripts/build-fpc-system.sh'));
+  Check('документ ╕сну╓', FileExists('docs/FPC-ONLY-BUILD.md'));
+  Check('Makefile ма╓ ц╕ль fpc-system', Has(Makefile, 'fpc-system:'));
+  Check('Makefile посила╓ться на документ', Has(Makefile, 'FPC-ONLY-BUILD.md'));
+  Check('ц╕ль оголошена в .PHONY', PhonyHasTarget(Makefile, 'fpc-system'));
 
-  Check('п╠п╣я─п╣ п╫п╟я┌п╦п╡п╫п╦п╧ FPC п╥п╪я√п╫п╫п╬я▌', Has(Script, 'FPC_BIN=${FPC:-fpc}'));
-  Check('п╠п╣я─п╣ п╡п╠я┐п╢п╬п╡п╟п╫п╦п╧ п╨п╬п╪п©я√п╩я▐я┌п╬я─', Has(Script, 'EMBEDDED_COMPILER=${FPC_COMPILER:-}'));
-  Check('п╠п╣я─п╣ п╡п╠я┐п╢п╬п╡п╟п╫п╦п╧ RTL', Has(Script, 'EMBEDDED_RTL=${FPC_RTL:-}'));
-  Check('п╡п╦п╪п╟пЁп╟я■ п╫п╟я┌п╦п╡п╫п╦п╧ FPC 3.3.1',
+  Check('бере нативний FPC зм╕нною', Has(Script, 'FPC_BIN=${FPC:-fpc}'));
+  Check('бере вбудований комп╕лятор', Has(Script, 'EMBEDDED_COMPILER=${FPC_COMPILER:-}'));
+  Check('бере вбудований RTL', Has(Script, 'EMBEDDED_RTL=${FPC_RTL:-}'));
+  Check('вимага╓ нативний FPC 3.3.1',
     Has(Script, 'native FPC 3.3.1 is required'));
-  Check('п╡п╦п╪п╟пЁп╟я■ ppcrossx64',
+  Check('вимага╓ ppcrossx64',
     Has(Script, 'FPC_COMPILER must point to ppcrossx64'));
-  Check('п╡п╦п╪п╟пЁп╟я■ x86_64-embedded RTL',
+  Check('вимага╓ x86_64-embedded RTL',
     Has(Script, 'FPC_RTL must point to the x86_64-embedded RTL'));
 
-  Check('п╥п╠п╦я─п╟я■ tools/pascal',
+  Check('збира╓ tools/pascal',
     Has(Script, 'make -C "$ROOT/tools/pascal" clean all'));
-  Check('п╥п╠п╦я─п╟я■ ui', Has(Script, 'make -C "$ROOT/ui" clean all'));
-  Check('п╥п╠п╦я─п╟я■ п╬п╠я─п╟п╥ я▐п╢я─п╟',
+  Check('збира╓ ui', Has(Script, 'make -C "$ROOT/ui" clean all'));
+  Check('збира╓ образ ядра',
     Has(Script, 'bash "$ROOT/kernel/build-uefi-image.sh" "$OUT/kernel"'));
-  Check('п╫п╟п╥п╦п╡п╟я■ п╬п╠я─п╟п╥', Has(Script, 'wsm-k0-uefi.img'));
-  Check('я│п╨п╩п╟п╢п╟я■ SHA256SUMS', Has(Script, 'SHA256SUMS'));
+  Check('назива╓ образ', Has(Script, 'wsm-k0-uefi.img'));
+  Check('склада╓ SHA256SUMS', Has(Script, 'SHA256SUMS'));
 
-  Check('п╫п╣ п╨п╩п╦я┤п╣ Guix я√ п╫п╣ п╨п╩п╦я┤п╣ Python', not HasForbiddenCall(Script));
-  Check('п╢п╬п╨я┐п╪п╣п╫я┌ п╨п╟п╤п╣ п©я─п╬ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ Guix', Has(Doc, 'GNU Guix'));
-  Check('п╢п╬п╨я┐п╪п╣п╫я┌ п╨п╟п╤п╣, я┴п╬ Guix я√ Python п╫п╣ п╡п╦п╨п╩п╦п╨п╟я▌я┌я▄я│я▐',
+  Check('не кличе Guix ╕ не кличе Python', not HasForbiddenCall(Script));
+  Check('документ каже про в╕дсутн╕сть Guix', Has(Doc, 'GNU Guix'));
+  Check('документ каже, що Guix ╕ Python не викликаються',
     Has(Doc, 'Guix, Python'));
 
   Check('SENS package-model FPC reference', RunSelfTest = 0);
 
   WriteLn;
-  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, ', п©я─п╬п╡п╟п╩я√п╡: ', Fails);
+  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Fails);
   if Fails > 0 then
   begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

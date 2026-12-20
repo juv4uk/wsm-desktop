@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п÷п╣я─я┬п╣ я▐п╢я─п╬, п╥я√п╠я─п╟п╫п╣ п я√я│я┌п╬я┤п╨п╬я▌: EFI-п╥п╟я│я┌п╬я│я┐п╫п╬п╨, я┴п╬ п©п╦я┬п╣ я─я▐п╢п╬п╨ я┐ п╫п╟п╩п╟пЁп╬п╢п╤я┐п╡п╟п╩я▄п╫я┐
-  п╨п╬п╫я│п╬п╩я▄ QEMU (п©п╬я─я┌ $E9) я√ п╡п╦я┘п╬п╢п╦я┌я▄ я┤п╣я─п╣п╥ isa-debug-exit (п©п╬я─я┌ $F4).
+  Перше ядро, з╕бране К╕сточкою: EFI-застосунок, що пише рядок у налагоджувальну
+  консоль QEMU (порт $E9) ╕ виходить через isa-debug-exit (порт $F4).
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 {$asmmode intel}
 program k0_hello;
 

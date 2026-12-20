@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п╒п╦п©я√п╥п╬п╡п╟п╫п╟ я│я┌п╟п╩п╟ п╥ я√п╪п╣п╫п╬п╡п╟п╫п╦п╪ я│п╨п╟п╩я▐я─п╫п╦п╪ я┌п╦п©п╬п╪: `TStatus = type Byte`,
-  п╢п╟п╩я√ `const Ok: TStatus = 0`.
+  Тип╕зована стала з ╕менованим скалярним типом: `TStatus = type Byte`,
+  дал╕ `const Ok: TStatus = 0`.
 
-  п═п╟п╫я√я┬п╣ codegen п╠я─п╟п╡ я│п╨п╟п╩я▐я─п╫п╦п╧ я┌п╦п© п╩п╦я┬п╣ п╢п╩я▐ п©п╣я─п╣п╩я√п╨я√п╡ (dkEnum), п╟
-  я√п╪п╣п╫п╬п╡п╟п╫п╦п╧ я│п╨п╟п╩я▐я─ `= type Byte` п╪п╟я■ п╡п╩п╟я│п╫п╦п╧ п╢п╣я│п╨я─п╦п©я┌п╬я─ dkScalar п╠п╣п╥
-  TTypeId Б─■ ConstType п╩п╦я┬п╟п╡я│я▐ ttNone я√ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐ п©п╟п╢п╟п╩п╬ ceUnsupported.
-  п²п╟ я├я▄п╬п╪я┐ я│я┌п╬я▐п╩п╦ я┬я√я│я┌я▄ п╪п╬п╢я┐п╩я√п╡ я▐п╢я─п╟: wsm.bootinfo, wsm.desktop,
+  Ран╕ше codegen брав скалярний тип лише для перел╕к╕в (dkEnum), а
+  ╕менований скаляр `= type Byte` ма╓ власний дескриптор dkScalar без
+  TTypeId - ConstType лишався ttNone ╕ оголошення падало ceUnsupported.
+  На цьому стояли ш╕сть модул╕в ядра: wsm.bootinfo, wsm.desktop,
   wsm.hwreport, wsm.kernel_hw, wsm.kernel_input, wsm.boot_desktop.
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_typed_const_alias;
 
 type

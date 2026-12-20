@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_constarray_runtime;
 function Snapshot(Value: LongInt): LongInt;
 const
   Values: array[0..0] of LongInt = (Value);
 begin
-  Result := Values[0];
+  Snapshot := Values[0];
 end;
 begin
   Halt(Snapshot(7));

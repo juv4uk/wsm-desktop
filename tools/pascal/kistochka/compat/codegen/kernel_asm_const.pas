@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п п╬п╫я│я┌п╟п╫я┌п╟ я▐п╨ п╬п©п╣я─п╟п╫п╢ asm: `mov eax, Magic`. FPC я│я┌п╟п╡п╦я┌я▄ п╥п╫п╟я┤п╣п╫п╫я▐
-  п╠п╣п╥п©п╬я│п╣я─п╣п╢п╫я▄п╬. п■п╬я┌п╦ п я√я│я┌п╬я┤п╨п╟ п╡я√п╢п╨п╦п╢п╟п╩п╟ я┌п╟п╨п╣ я√п╪'я▐ я▐п╨ ceUnknownName Б─■
-  п╫п╟ я├я▄п╬п╪я┐ п©п╟п╢п╟п╡ kernel/src/wsm.vmmouse.pas. }
-{$mode objfpc}{$H-}{$asmmode intel}
+{ Константа як операнд asm: `mov eax, Magic`. FPC ставить значення
+  безпосередньо. Доти К╕сточка в╕дкидала таке ╕м'я як ceUnknownName -
+  на цьому падав kernel/src/wsm.vmmouse.pas. }
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$asmmode intel}
 program kernel_asm_const;
 const
   Magic = LongWord($564D5868);

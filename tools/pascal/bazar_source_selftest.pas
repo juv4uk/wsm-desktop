@@ -5,7 +5,7 @@
   зб╕й посеред розгортання в╕дкочу╓ться до порожнього сховища. Н╕чого поза TMP не ч╕па╓. }
 program bazar_source_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   {$IFDEF UNIX}BaseUnix, {$ENDIF}SysUtils, Classes, bazar_manifest, bazar_manager, bazar_nar, bazar_sha256, bazar_narinfo,
