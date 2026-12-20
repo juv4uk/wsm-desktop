@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
-{ ∂Œ‘≈«“¡√¶ Œ…  ”¡Õœ‘≈”‘ FPC keygen/sign Guix narinfo ﬁ≈“≈⁄ libgcrypt. }
+{ –Ü–Ω—Ç–µ–≥—Ä–∞—Ü—ñ–π–Ω–∏–π —Å–∞–º–æ—Ç–µ—Å—Ç FPC keygen/sign Guix narinfo —á–µ—Ä–µ–∑ libgcrypt. }
 program bazar_guix_signature_sign_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
@@ -58,7 +58,7 @@ begin
     IntToStr(Int64(GetTickCount64));
   if not ForceDirectories(string(TempRoot)) then
   begin
-    WriteLn(StdErr, 'Œ≈ ◊ƒ¡Ãœ”— ”‘◊œ“…‘… ‘…Õﬁ¡”œ◊’ ‘≈À’');
+    WriteLn(StdErr, '–Ω–µ –≤–¥–∞–ª–æ—Å—è —Å—Ç–≤–æ—Ä–∏—Ç–∏ —Ç–∏–º—á–∞—Å–æ–≤—É —Ç–µ–∫—É');
     Halt(2);
   end;
   PrivatePath := IncludeTrailingPathDelimiter(TempRoot) + 'signing-key.sec';
@@ -66,59 +66,59 @@ begin
 
   try
     Check(GenerateGuixSigningKeyPair(PrivatePath, PublicPath, ErrorText),
-      'libgcrypt «≈Œ≈“’§ Guix key pair: ' + ErrorText);
+      'libgcrypt –≥–µ–Ω–µ—Ä—É—î Guix key pair: ' + ErrorText);
     if not FileExists(string(PrivatePath)) or not FileExists(string(PublicPath)) then
     begin
-      WriteLn(Format('≈“≈◊¶“œÀ: %d, –“œ◊¡Ã¶◊: %d', [Checks, Failures + 1]));
+      WriteLn(Format('–ü–µ—Ä–µ–≤—ñ—Ä–æ–∫: %d, –ø—Ä–æ–≤–∞–ª—ñ–≤: %d', [Checks, Failures + 1]));
       Halt(1);
     end;
 
     Check(not GenerateGuixSigningKeyPair(PrivatePath, PublicPath, ErrorText),
-      'keygen ◊¶ƒÕœ◊Ã—§‘ÿ”— –≈“≈⁄¡–…”’◊¡‘… Œ¡—◊Œ’ –¡“’');
+      'keygen –≤—ñ–¥–º–æ–≤–ª—è—î—Ç—å—Å—è –ø–µ—Ä–µ–∑–∞–ø–∏—Å—É–≤–∞—Ç–∏ –Ω–∞—è–≤–Ω—É –ø–∞—Ä—É');
     Body := BuildNarInfo;
     Check(SignGuixNarInfo(Body, PrivatePath, 'bazar-selftest',
-      Signed, ErrorText), '–¶ƒ–…”’§ narinfo: ' + ErrorText);
+      Signed, ErrorText), '–ø—ñ–¥–ø–∏—Å—É—î narinfo: ' + ErrorText);
     Check(Pos('Signature: 1;bazar-selftest;', Signed) > 0,
-      'Signature Õ¡§ Guix ∆œ“Õ¡‘ 1;key;base64');
+      'Signature –º–∞—î Guix —Ñ–æ—Ä–º–∞—Ç 1;key;base64');
     Check(Pos('References: ' + #10, Signed) < Pos('Signature:', Signed),
-      '–¶ƒ–…” “œ⁄‘¡€œ◊¡Œ…  –¶”Ã— References');
+      '–ø—ñ–¥–ø–∏—Å —Ä–æ–∑—Ç–∞—à–æ–≤–∞–Ω–∏–π –ø—ñ—Å–ª—è References');
     Check(Pos('Signature:', Signed) < Pos('URL:', Signed),
-      'transport metadata –¶”Ã— Signature');
+      'transport metadata –ø—ñ—Å–ª—è Signature');
     Check(VerifyGuixNarInfoSignature(Signed, TempRoot, Signer, ErrorText),
-      '–¶ƒ–…” –“œ»œƒ…‘ÿ Œ≈⁄¡Ã≈÷Œ…  trusted-key verifier: ' + ErrorText);
+      '–ø—ñ–¥–ø–∏—Å –ø—Ä–æ—Ö–æ–¥–∏—Ç—å –Ω–µ–∑–∞–ª–µ–∂–Ω–∏–π trusted-key verifier: ' + ErrorText);
     Check(Signer = 'signing-key',
-      'verifier ◊…⁄Œ¡ﬁ¡§ ‘œﬁŒ’ Œ¡⁄◊’ ƒœ◊¶“≈Œœ«œ ÀÃ¿ﬁ¡');
+      'verifier –≤–∏–∑–Ω–∞—á–∞—î —Ç–æ—á–Ω—É –Ω–∞–∑–≤—É –¥–æ–≤—ñ—Ä–µ–Ω–æ–≥–æ –∫–ª—é—á–∞');
 
     Check(SignGuixNarInfo(Body, PrivatePath, 'bazar-selftest',
-      SignedAgain, ErrorText), '–œ◊‘œ“Œ≈ –¶ƒ–…”¡ŒŒ— ’”–¶€Œ≈: ' + ErrorText);
+      SignedAgain, ErrorText), '–ø–æ–≤—Ç–æ—Ä–Ω–µ –ø—ñ–¥–ø–∏—Å–∞–Ω–Ω—è —É—Å–ø—ñ—à–Ω–µ: ' + ErrorText);
     Check(SignedAgain = Signed,
-      'RFC6979 ƒ¡§ ƒ≈‘≈“Õ¶Œœ◊¡Œ…  –¶ƒ–…” ƒÃ— œƒŒ¡Àœ◊…» ¬¡ ‘¶◊');
+      'RFC6979 –¥–∞—î –¥–µ—Ç–µ—Ä–º—ñ–Ω–æ–≤–∞–Ω–∏–π –ø—ñ–¥–ø–∏—Å –¥–ª—è –æ–¥–Ω–∞–∫–æ–≤–∏—Ö –±–∞–π—Ç—ñ–≤');
     Check(not SignGuixNarInfo(Body, PrivatePath, 'bad;label',
-      Altered, ErrorText), 'Œ≈¬≈⁄–≈ﬁŒ¡ Œ¡⁄◊¡ ÀÃ¿ﬁ¡ ◊¶ƒ»…Ã—§‘ÿ”—');
+      Altered, ErrorText), '–Ω–µ–±–µ–∑–ø–µ—á–Ω–∞ –Ω–∞–∑–≤–∞ –∫–ª—é—á–∞ –≤—ñ–¥—Ö–∏–ª—è—î—Ç—å—Å—è');
     Check(not SignGuixNarInfo(Signed, PrivatePath, 'bazar-selftest',
-      Altered, ErrorText), '◊»¶ƒ ¶⁄ Œ¡—◊Œ…Õ Signature ◊¶ƒ»…Ã—§‘ÿ”—');
+      Altered, ErrorText), '–≤—Ö—ñ–¥ —ñ–∑ –Ω–∞—è–≤–Ω–∏–º Signature –≤—ñ–¥—Ö–∏–ª—è—î—Ç—å—Å—è');
 
     Altered := StringReplace(Signed, 'NarSize: 0', 'NarSize: 1', []);
     Check(not VerifyGuixNarInfoSignature(Altered, TempRoot, Signer, ErrorText),
-      '⁄Õ¶Œ¡ –¶ƒ–…”¡Œœ«œ NarSize “œ¬…‘ÿ –¶ƒ–…” Œ≈ƒ¶ ”Œ…Õ');
+      '–∑–º—ñ–Ω–∞ –ø—ñ–¥–ø–∏—Å–∞–Ω–æ–≥–æ NarSize —Ä–æ–±–∏—Ç—å –ø—ñ–¥–ø–∏—Å –Ω–µ–¥—ñ–π—Å–Ω–∏–º');
 
     { URL is deliberately outside the signed prefix, matching Guix narinfo.
       Changing it must not invalidate the store-object signature. }
     Altered := StringReplace(Signed, 'nar/none/bazar-sign-selftest.nar',
       'nar/elsewhere/relocated.nar', []);
     Check(VerifyGuixNarInfoSignature(Altered, TempRoot, Signer, ErrorText),
-      'transport URL –¶”Ã— Signature Œ≈ ◊»œƒ…‘ÿ ƒœ –¶ƒ–…”¡Œœ«œ –“≈∆¶À”¡');
+      'transport URL –ø—ñ—Å–ª—è Signature –Ω–µ –≤—Ö–æ–¥–∏—Ç—å –¥–æ –ø—ñ–¥–ø–∏—Å–∞–Ω–æ–≥–æ –ø—Ä–µ—Ñ—ñ–∫—Å–∞');
 
 {$IFDEF UNIX}
     Check((fpLStat(PChar(PrivatePath), StatBuf) = 0) and
       ((StatBuf.st_mode and &0777) = &0400),
-      '–“…◊¡‘Œ…  ÀÃ¿ﬁ Õ¡§ “≈÷…Õ 0400');
+      '–ø—Ä–∏–≤–∞—Ç–Ω–∏–π –∫–ª—é—á –º–∞—î —Ä–µ–∂–∏–º 0400');
     Check((fpLStat(PChar(PublicPath), StatBuf) = 0) and
       ((StatBuf.st_mode and &0777) = &0444),
-      '–’¬Ã¶ﬁŒ…  ÀÃ¿ﬁ Õ¡§ “≈÷…Õ 0444');
+      '–ø—É–±–ª—ñ—á–Ω–∏–π –∫–ª—é—á –º–∞—î —Ä–µ–∂–∏–º 0444');
 {$ENDIF}
 
-    WriteLn(Format('≈“≈◊¶“œÀ: %d, –“œ◊¡Ã¶◊: %d', [Checks, Failures]));
+    WriteLn(Format('–ü–µ—Ä–µ–≤—ñ—Ä–æ–∫: %d, –ø—Ä–æ–≤–∞–ª—ñ–≤: %d', [Checks, Failures]));
     if Failures > 0 then
       Halt(1);
     WriteLn('BAZAR_GUIX_SIGNATURE_SIGN_SELFTEST_OK');
