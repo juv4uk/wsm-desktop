@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Порт _safe_relative_path_problem ╕з wsm_install/profile.py.
+{ п÷п╬я─я┌ _safe_relative_path_problem я√п╥ wsm_install/profile.py.
 
-  В╕дкида╓ абсолютн╕, з траверсалом, неканон╕чн╕ й платформно-
-  специф╕чн╕ шляхи. Це перев╕рка безпеки: шлях ╕з доказ╕в не ма╓
-  виводити за меж╕ теки доказ╕в.
+  ц╥я√п╢п╨п╦п╢п╟я■ п╟п╠я│п╬п╩я▌я┌п╫я√, п╥ я┌я─п╟п╡п╣я─я│п╟п╩п╬п╪, п╫п╣п╨п╟п╫п╬п╫я√я┤п╫я√ п╧ п©п╩п╟я┌я└п╬я─п╪п╫п╬-
+  я│п©п╣я├п╦я└я√я┤п╫я√ я┬п╩я▐я┘п╦. п╕п╣ п©п╣я─п╣п╡я√я─п╨п╟ п╠п╣п╥п©п╣п╨п╦: я┬п╩я▐я┘ я√п╥ п╢п╬п╨п╟п╥я√п╡ п╫п╣ п╪п╟я■
+  п╡п╦п╡п╬п╢п╦я┌п╦ п╥п╟ п╪п╣п╤я√ я┌п╣п╨п╦ п╢п╬п╨п╟п╥я√п╡.
 
-  Використання: wsm-safe-path ШЛЯХ [М╤ТКА] }
+  ц╥п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-safe-path п╗п⌡п╞п╔ [п°п├п╒п п░] }
 
 program wsm_safe_path;
 
@@ -14,7 +14,7 @@ program wsm_safe_path;
 uses
   SysUtils, Classes;
 
-{ Поверта╓ порожн╕й рядок, якщо шлях безпечний, ╕накше - проблему. }
+{ п÷п╬п╡п╣я─я┌п╟я■ п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨, я▐п╨я┴п╬ я┬п╩я▐я┘ п╠п╣п╥п©п╣я┤п╫п╦п╧, я√п╫п╟п╨я┬п╣ - п©я─п╬п╠п╩п╣п╪я┐. }
 function SafePathProblem(const Raw, Label_: string): string;
 var
   Parts: TStringList;
@@ -26,16 +26,16 @@ begin
   if Raw = '' then
     Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');
 
-  { Зворотний слеш ╕ двокрапка - ознаки ╕ншо╖ платформи або диска. }
+  { п≈п╡п╬я─п╬я┌п╫п╦п╧ я│п╩п╣я┬ я√ п╢п╡п╬п╨я─п╟п©п╨п╟ - п╬п╥п╫п╟п╨п╦ я√п╫я┬п╬я≈ п©п╩п╟я┌я└п╬я─п╪п╦ п╟п╠п╬ п╢п╦я│п╨п╟. }
   for i := 1 to Length(Raw) do
     if (Raw[i] = '\') or (Raw[i] = ':') then
       Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');
 
-  { Абсолютний шлях. }
+  { п░п╠я│п╬п╩я▌я┌п╫п╦п╧ я┬п╩я▐я┘. }
   if Raw[1] = '/' then
     Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');
 
-  { Жодна частка не може бути порожньою, '.' чи '..'. }
+  { п√п╬п╢п╫п╟ я┤п╟я│я┌п╨п╟ п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ п©п╬я─п╬п╤п╫я▄п╬я▌, '.' я┤п╦ '..'. }
   Parts := TStringList.Create;
   try
     Parts.Delimiter := '/';
@@ -55,7 +55,7 @@ end;
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('Використання: wsm-safe-path ШЛЯХ [М╤ТКА]');
+    WriteLn('ц╥п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-safe-path п╗п⌡п╞п╔ [п°п├п╒п п░]');
     Halt(2);
   end;
   if ParamCount >= 2 then
