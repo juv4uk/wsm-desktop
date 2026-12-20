@@ -32,6 +32,24 @@ const
 var
   GFile: TFileStream;
 
+procedure WriteRaw(const Data: RawByteString);
+var
+  Written, Count: LongInt;
+begin
+  if Length(Data) = 0 then
+    Exit;
+  Flush(Output);
+  Written := 0;
+  while Written < Length(Data) do
+  begin
+    Count := FileWrite(TextRec(Output).Handle, Data[Written + 1],
+      Length(Data) - Written);
+    if Count <= 0 then
+      Halt(1);
+    Inc(Written, Count);
+  end;
+end;
+
 function FileRead(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
 begin
   Result := False;
@@ -111,7 +129,7 @@ begin
   for I := 0 to 7 do
   begin
     WriteLn('pkg ', KbHex(Keys[Order[I]]));
-    Write(KbListing(Trees[Order[I]], ''));
+    WriteRaw(KbListing(Trees[Order[I]], ''));
   end;
   WriteLn('komora.generation=', B.Generation);
   WriteLn('komora.blocks=', B.Total);
@@ -140,7 +158,7 @@ end;
 function CmdList(const Path: string): Integer;
 var
   V: TKmVolume;
-  Text: string;
+  Text: RawByteString;
 begin
   Result := CmdOpen(Path, V);
   if Result <> 0 then Exit;
@@ -151,7 +169,7 @@ begin
     WriteLn(StdErr, 'komora: помилка читання: ', KmErrorName(WalkErr));
     Exit(1);
   end;
-  Write(Text);
+  WriteRaw(Text);
   WriteLn('komora.generation=', V.Slot.Generation);
   WriteLn('komora.blocks=', V.DeviceBlocks);
 end;
