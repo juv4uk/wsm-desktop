@@ -14,12 +14,20 @@
 # і не змінюється: краще видима відмова, ніж тихо зіпсований байт.
 #
 # Використання:
-#   sh scripts/koi8u-convert.sh [--write] [шлях ...]
+#   sh scripts/koi8u-convert.sh [--write] [--mixed] [шлях ...]
 # Без шляхів бере всі відстежені текстові джерела. Без --write лише показує.
 set -eu
 
 write=0
+mixed_write=0
+for arg in "$@"; do
+  case $arg in
+    --write) ;;
+    --mixed) mixed_write=1 ;;
+  esac
+done
 [ "${1:-}" = "--write" ] && { write=1; shift; }
+[ "${1:-}" = "--mixed" ] && { mixed_write=1; shift; }
 
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
@@ -27,7 +35,7 @@ cd "$root"
 if [ "$#" -gt 0 ]; then
   files=$(git ls-files -- "$@")
 else
-  files=$(git ls-files '*.pas' '*.lpr' '*.pp' '*.inc' '*.sh' '*.md' '*.txt' '*.yml' '*.yaml')
+  files=$(git ls-files '*.pas' '*.lpr' '*.pp' '*.inc' '*.sh' '*.md' '*.txt' '*.yml' '*.yaml' '*.scm' '*.lisp' '*.ps1' '*.replay' '*.card' '*.conf' Makefile .gitignore)
 fi
 
 changed=0
@@ -35,7 +43,7 @@ skipped=0
 mixed=0
 utf8_line=$(printf '[\320\321][\200-\277]')
 tmp=$(mktemp)
-trap 'rm -f "$tmp" "$tmp.map" "$tmp.raw"' EXIT
+trap 'rm -f "$tmp" "$tmp.map" "$tmp.raw" "$tmp.fixed" "$tmp.line"' EXIT
 
 # Межі, які НЕ перекодовуємо (див. docs/encoding/ENCODING-STANDARD.md):
 #   .github/** і *.json - GitHub не запускає перевірок із KOI8-U-воркфлоу;
@@ -64,14 +72,47 @@ for f in $files; do
   if skip_path "$f"; then
     continue
   fi
+  # Єдине джерело правди про кодування - .gitattributes: файл із явним
+  # -working-tree-encoding задуманий у UTF-8, і перекодовувати його не можна,
+  # навіть якщо список skip_path вище про нього не знає.
+  if [ "$(git check-attr working-tree-encoding -- "$f" | sed 's/.*: //')" = "unset" ]; then
+    continue
+  fi
   # Уже KOI8-U або двійкове: не читається як UTF-8 — не чіпаємо.
   if ! iconv -f UTF-8 -t UTF-8 "$f" >/dev/null 2>&1; then
-    # Файл уже не UTF-8. Але в ньому можуть бути окремі UTF-8-рядки (так у main
-    # з'явилися 32 зіпсовані рядки): цей конвертер їх не лікує і раніше мовчав.
-    if LC_ALL=C grep -q '[^ -~\t]' "$f" && \
-       LC_ALL=C grep -qE "$utf8_line" "$f"; then
-      echo "KOI8U_CONVERT змішаний (лишено як є): $f"
-      mixed=$((mixed + 1))
+    # Файл уже не UTF-8, але в ньому можуть бути окремі UTF-8-рядки (саме так у
+    # main з'явилися 32 зіпсовані рядки). Для змішаних файлів чистого рішення
+    # немає: єдиний робочий шлях - лагодити по рядках, тож кожен рядок, який
+    # читається як UTF-8, перекодовуємо в KOI8-U, решту лишаємо як є.
+    cand=$(LC_ALL=C grep -n -e "$utf8_line" "$f" | cut -d: -f1 || true)
+    if [ -n "$cand" ]; then
+      mixed_lines=''
+      for n in $cand; do
+        LC_ALL=C sed -n "${n}p" "$f" > "$tmp.line"
+        if iconv -f UTF-8 -t UTF-8 "$tmp.line" >/dev/null 2>&1; then
+          mixed_lines="$mixed_lines $n"
+        fi
+      done
+      if [ -n "$mixed_lines" ]; then
+        mixed=$((mixed + 1))
+        if [ "$mixed_write" = "0" ]; then
+          echo "KOI8U_CONVERT змішаний (лагодити: --mixed): $f"
+        else
+          fixed_here=0
+          for n in $mixed_lines; do
+            LC_ALL=C sed -n "${n}p" "$f" > "$tmp.line"
+            if iconv -f UTF-8 -t KOI8-U "$tmp.line" > "$tmp.one" 2>/dev/null; then
+              awk -v n="$n" -v repl="$tmp.one" 'NR==n{while((getline l < repl)>0) print l; next} {print}' "$f" > "$tmp.fixed" && mv "$tmp.fixed" "$tmp.src"
+              cp "$tmp.src" "$f"
+              fixed_here=$((fixed_here + 1))
+            fi
+          done
+          if [ "$fixed_here" -gt 0 ]; then
+            echo "KOI8U_CONVERT змішаний, полагоджено рядків $fixed_here: $f"
+            changed=$((changed + 1))
+          fi
+        fi
+      fi
     fi
     continue
   fi
@@ -118,5 +159,5 @@ done
 if [ "$write" -eq 1 ]; then
   echo "KOI8U_CONVERT changed=$changed skipped=$skipped"
 else
-  echo "KOI8U_CONVERT dry-run changed=$changed skipped=$skipped mixed=$mixed (додай --write)"
+  echo "KOI8U_CONVERT dry-run changed=$changed skipped=$skipped mixed=$mixed (додай --write або --mixed)"
 fi
