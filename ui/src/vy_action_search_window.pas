@@ -40,12 +40,13 @@ type
 procedure ActionSearchModelInit(var M: TActionSearchModel);
 { Буду╓ д╕алог в╕кна: п╕дписи, поле, список ╕ кнопки. }
 procedure ActionSearchBuildDialog(var D: TDialog);
-{ Запит ╕з поля в╕кна. }
-function ActionSearchQueryOf(const D: TDialog): string;
+{ Запит ╕з поля в╕кна. ShortString, як ╕ поле: байти лишаються байтами
+  KOI8-U, тож пор╕вняння з п╕дписами не перекодову╓ рядок. }
+function ActionSearchQueryOf(const D: TDialog): ShortString;
 { Перебудову╓ модель п╕д запит. False: запит не зм╕нився, рядки т╕ сам╕.
   Force = True потр╕бен при в╕дкритт╕ в╕кна: поле ще порожн╓, а доступн╕сть
   д╕й могла зм╕нитися, поки в╕кно було закрите. }
-function ActionSearchFill(var M: TActionSearchModel; const Query: string;
+function ActionSearchFill(var M: TActionSearchModel; const Query: ShortString;
   OwnerLive: TActionSearchOwnerLive; Context: Pointer;
   Force: Boolean): Boolean;
 { Рядки списку: д╕╖, а п╕сля них - позначка обр╕зки або порожнього результату. }
@@ -79,13 +80,36 @@ begin
   D.Focus := ActionSearchFieldControl;
 end;
 
-function ActionSearchQueryOf(const D: TDialog): string;
+function ActionSearchQueryOf(const D: TDialog): ShortString;
 begin
   Result := DlgFieldText(D, ActionSearchFieldControl);
 end;
 
-{ Ск╕льки ще д╕й не вл╕зло в рядки. Узгодження з числом: 1 д╕я, 2-4 д╕╖, 5+ д╕й. }
-function HiddenText(Hidden: LongInt): string;
+{ П╕дпис сполучення для списку. Ре╓стр збер╕га╓ специф╕кац╕ю малими л╕терами
+  ("ctrl+shift+p"), а людина бачить ╖╖ так, як у пунктах меню й у
+  docs/UI-SHORTCUTS.md: "Ctrl+Shift+P". Рег╕стр п╕дн╕ма╓мо лише в п╕дпис╕ й
+  лише в ASCII, тож затверджене сполучення лиша╓ться тим самим. ShortString з
+  т╕╓╖ само╖ причини, що й запит: байти не перекодовуються при склеюванн╕. }
+function BindingLabel(Key, Mods: LongInt): ShortString;
+var
+  S: string;
+  I: LongInt;
+  Start: Boolean;
+begin
+  S := BindingText(Key, Mods);
+  Start := True;
+  for I := 1 to Length(S) do
+  begin
+    if Start and (S[I] >= 'a') and (S[I] <= 'z') then
+      S[I] := Chr(Ord(S[I]) - 32);
+    Start := S[I] = '+';
+  end;
+  Result := S;
+end;
+
+{ Ск╕льки ще д╕й не вл╕зло в рядки. Узгодження з числом: 1 д╕я, 2-4 д╕╖, 5+ д╕й.
+  ShortString: п╕дпис лиша╓ться байтами KOI8-U, як ╕ решта рядк╕в в╕кна. }
+function HiddenText(Hidden: LongInt): ShortString;
 begin
   if Hidden = 1 then
     Result := '... ще 1 д╕я - уточн╕ть запит'
@@ -95,7 +119,7 @@ begin
     Result := '... ще ' + IntToStr(Hidden) + ' д╕й - уточн╕ть запит';
 end;
 
-function ActionSearchFill(var M: TActionSearchModel; const Query: string;
+function ActionSearchFill(var M: TActionSearchModel; const Query: ShortString;
   OwnerLive: TActionSearchOwnerLive; Context: Pointer;
   Force: Boolean): Boolean;
 var
@@ -104,7 +128,10 @@ var
   Hit: TAppSearchHit;
   ProgramName: ShortString;
   Command, I, Hidden: LongInt;
-  EntryText, Hint: string;
+  EntryText: string;
+  { Hint саме ShortString: у string п╕дпис ╕з джерела отримав би кодову
+    стор╕нку л╕терала, ╕ склеювання перекодувало б кирилицю в "?". }
+  Hint: ShortString;
   Live, Enabled: Boolean;
 begin
   Result := False;
@@ -133,9 +160,14 @@ begin
     if M.Count >= ActionSearchRows then
       Continue;
 
-    EntryText := ProgramName + ': ' + Spec.Caption;
+    { П╕дпис рядка: "д╕я [клав╕ша]" ╕, для вимкнено╖, причина. Назва програми
+      сто╖ть спереду лише тод╕, коли рядок влазить ц╕лком: рядок списку - це
+      47 байт╕в (string[47] у vy_ctrl). ╤накше причину збер╕га╓мо, а назву
+      програми в╕дкида╓мо, бо людина ма╓ бачити, чому д╕я с╕ра, а не обр╕зане
+      посеред слова пояснення. }
+    EntryText := Spec.Caption;
     if Spec.Shortcut.Present then
-      EntryText := EntryText + ' [' + BindingText(Spec.Shortcut.Key,
+      EntryText := EntryText + ' [' + BindingLabel(Spec.Shortcut.Key,
         Spec.Shortcut.Modifiers) + ']';
     if not Enabled then
     begin
@@ -146,6 +178,8 @@ begin
         Hint := 'недоступно';
       EntryText := EntryText + ' - ' + Hint;
     end;
+    if Length(ProgramName) + 2 + Length(EntryText) <= ActionSearchRowMax then
+      EntryText := ProgramName + ': ' + EntryText;
     M.Entries[M.Count].App := Hit.App;
     M.Entries[M.Count].ActionIndex := Hit.ActionIndex;
     M.Entries[M.Count].Command := Command;
