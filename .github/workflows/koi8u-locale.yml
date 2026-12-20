@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# SPDX-FileCopyrightText: 2026 Vyshnia authors
+#
+# Розпізнавання KOI8-U на раннері GitHub.
+#
+# KOI8-U — 8-бітне кодування: молодші 128 кодів ті самі, що в ASCII, старші —
+# українські літери. FPC його читає наскрізь без жодних прапорців (перевірено:
+# KOI8-U джерело компілюється з 0 помилок і друкує правильні байти; прапорця
+# -Fccp21866 наш пакет FPC не знає — "Unknown codepage cp21866"). Ламається
+# інше: інструменти раннера вважають усе, що не UTF-8, невалідним текстом.
+#
+# glibc підтримує uk_UA.KOI8-U (він є в /usr/share/i18n/SUPPORTED для uk_UA),
+# тож локаль збирається локально на раннері. Воркфлоу навмисно окремий:
+# глобальний LC_ALL у спільній дії FPC ламав перевірки, які самі перекодовують
+# вивід через iconv (подвійне перекодування).
+name: KOI8-U locale on runner
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  locale:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # Політика репозиторію: кожна робота з checkout бере композитний
+      # замок FPC-only (scripts/check-runner-runtime.sh), інакше в PATH
+      # з'являється Python та інші рантайми.
+      - uses: ./.github/actions/fpc-only-runner
+
+      - name: Згенерувати локаль uk_UA.KOI8-U
+        run: |
+          set -euo pipefail
+          # Політика репозиторію: джерела Microsoft прибираються перед кожним
+          # оновленням списків пакетів (tests/test-apt-sources.sh).
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends locales
+          # Ubuntu-івський locale-gen приймає список локалей; якщо ні —
+          # прямий localedef, він не потребує /etc/locale.gen.
+          sudo locale-gen uk_UA.KOI8-U || sudo localedef -i uk_UA -f KOI8-U uk_UA.KOI8-U
+          # locale-gen нормалізує назву (uk_UA.KOI8-U -> uk_UA.koi8u), тож
+          # беремо те, що справді з'явилося, і передаємо далі через GITHUB_ENV.
+          KOI8_LOCALE="$(locale -a | grep -i 'koi8' | head -1)"
+          [ -n "$KOI8_LOCALE" ] || { echo "::error::локаль KOI8-U не згенерувалася" >&2; exit 1; }
+          echo "згенеровано: $KOI8_LOCALE"
+          echo "KOI8_LOCALE=$KOI8_LOCALE" >> "$GITHUB_ENV"
+
+      - name: Довести, що KOI8-U розпізнається як текст
+        run: |
+          set -euo pipefail
+          echo "--- що згенеровано ---"
+          locale -a | grep -i koi8 || true
+          echo "--- charmap у цій локалі ---"
+          LC_ALL="$KOI8_LOCALE" locale charmap || true
+          # Головне: у KOI8-U локалі grep бачить українські літери як текст.
+          printf '%s\n' 'Автоматичний GC заблоковано' | iconv -f UTF-8 -t KOI8-U > koi8u.txt
+          cp koi8u.txt pattern.txt
+          if ! LC_ALL="$KOI8_LOCALE" grep -Ff pattern.txt koi8u.txt > /dev/null; then
+            echo "::error::grep у локалі uk_UA.KOI8-U не знайшов KOI8-U шаблон у KOI8-U файлі"
+            exit 1
+          fi
+          # Шаблон теж мусить бути KOI8-U: воркфлоу - UTF-8, і grep шукав би
+          # UTF-8-байти в KOI8-U-файлі (саме ця помилка й була в перевірках).
+          printf '%s\n' 'Автоматичний' | iconv -f UTF-8 -t KOI8-U > word.txt
+          if ! LC_ALL="$KOI8_LOCALE" grep -qFf word.txt koi8u.txt; then
+            echo "::error::KOI8-U файл не читається як текст у своїй локалі"
+            exit 1
+          fi
+          echo "KOI8-U: grep бачить українські літери як текст — те, що падало в перевірках Bazar"
+
+      - name: Показати, як узяти цю локаль у своєму кроці
+        run: |
+          echo "Приклад для інших воркфлоу:"
+          echo '  LC_ALL="$KOI8_LOCALE" LANG=uk_UA.KOI8-U ./your-test.sh'
