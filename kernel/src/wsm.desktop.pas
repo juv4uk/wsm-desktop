@@ -116,7 +116,7 @@ begin
   OriginX := (LongInt(Surface.Width) - CW * Scale) div 2;
   OriginY := (LongInt(Surface.Height) - CH * Scale) div 2;
   WmResize(Wm, CW, CH);
-  FrameInitScaled(Frame, CW, CH, 1);
+  FrameInitScaled(Frame, CW, CH, NewScale);
   WsmKernelInputSetViewport(CW, CH, OriginX, OriginY, Scale);
   WmPaintAll(Wm, Frame);
   Blit(MakeRect(0, 0, CW, CH));
@@ -193,15 +193,11 @@ begin
   WsmGopSurfaceFillRect(Surface, 0, 0, LongInt(Surface.Width), LongInt(Surface.Height), White);
   BuildBootDesktop(Wm, Frame, ClockNowString);
   Wm.DisplayScale := Scale;
-  if (FrameW(Frame) <> CanvasWidths[ScreenCfg.Canvas]) or
-     (FrameH(Frame) <> CanvasHeights[ScreenCfg.Canvas]) then
-  begin
-    WmResize(Wm, CanvasWidths[ScreenCfg.Canvas],
-      CanvasHeights[ScreenCfg.Canvas]);
-    FrameInitScaled(Frame, CanvasWidths[ScreenCfg.Canvas],
-      CanvasHeights[ScreenCfg.Canvas], 1);
-    WmPaintAll(Wm, Frame);
-  end;
+  WmResize(Wm, CanvasWidths[ScreenCfg.Canvas],
+    CanvasHeights[ScreenCfg.Canvas]);
+  FrameInitScaled(Frame, CanvasWidths[ScreenCfg.Canvas],
+    CanvasHeights[ScreenCfg.Canvas], Scale);
+  WmPaintAll(Wm, Frame);
   RegInit(Reg);
   RegisterStandard(Reg);
   FillChar(Clicks, SizeOf(Clicks), 0);
