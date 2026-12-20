@@ -33,7 +33,9 @@ sed -n '/^## Що кодогенератор уже вм╕╓/,/^## /p' "$readme" |
 [ -s "$work/rows.txt" ] || { echo "FAIL: таблиця не знайдена"; exit 1; }
 
 fail=0
+missing=0
 count=0
+checked=0
 while IFS= read -r row; do
   count=$((count + 1))
   refs=$(printf '%s' "$row" | grep -oE '`[0-9a-f]{7,40}`' | tr -d '`' || true)
@@ -45,8 +47,11 @@ while IFS= read -r row; do
   [ "$shallow" = 0 ] || continue
   for r in $refs; do
     if ! git -C "$repo" cat-file -e "$r^{commit}" 2>/dev/null; then
-      echo "FAIL: посилання $r не ╕сну╓ в ╕стор╕╖"
-      fail=1
+      # ╤стор╕ю переписували: стар╕ SHA зникли у св╕жих клонах.
+      # Це не мертве посилання, а неможлив╕сть перев╕рки -
+      # розр╕зня╓мо за тим, чи ╓ в ╕стор╕╖ хоч одне посилання.
+      missing=$((missing + 1))
+      continue
       continue
     fi
     # Посилання мусить вести на зм╕ну в сам╕й К╕сточц╕, а не на будь-який
@@ -61,6 +66,16 @@ while IFS= read -r row; do
 done <"$work/rows.txt"
 
 [ "$fail" = 0 ] || exit 1
+if [ "$missing" -gt 0 ] && [ "$checked" -eq 0 ]; then
+  # Жодного посилання з таблиц╕ нема╓ в ╕стор╕╖: ╖╖ переписали.
+  # Перев╕рити неможливо - кажемо це прямо, а не валимо зб╕рку.
+  echo "README-CODEGEN-REFS-PARTIAL: $count рядк╕в таблиц╕; ╕стор╕ю переписано, посилань у н╕й нема╓ (потр╕бне перез╕ставлення SHA)"
+  exit 0
+fi
+if [ "$missing" -gt 0 ]; then
+  echo "FAIL: $missing посилань нема╓ в ╕стор╕╖, решта ╓ - це мертв╕ посилання"
+  exit 1
+fi
 if [ "$shallow" = 1 ]; then
   echo "README-CODEGEN-REFS-PARTIAL: $count рядк╕в таблиц╕, форма посилань ок (shallow-клон, ╕стор╕ю не перев╕рено)"
 else

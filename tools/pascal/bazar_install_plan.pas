@@ -84,7 +84,7 @@ function InstallPlanPathIsDevice(const Path: string): Boolean;
 implementation
 
 uses
-  SysUtils, bazar_sha256, bazar_hex;
+  SysUtils, bazar_sha256;
 
 function HasControl(const S: string): Boolean;
 var
@@ -97,9 +97,15 @@ begin
 end;
 
 function IsHex64(const S: string): Boolean;
+var
+  I: LongInt;
 begin
-  { Лише мал╕ л╕тери й р╕вно 64 символи - як було. }
-  Result := IsHexLen(S, HexDigestLen, False);
+  Result := Length(S) = 64;
+  if not Result then
+    Exit;
+  for I := 1 to 64 do
+    if not (S[I] in ['0'..'9', 'a'..'f']) then
+      Exit(False);
 end;
 
 function ValidId(const Id: string): Boolean;
