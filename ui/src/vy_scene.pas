@@ -178,6 +178,7 @@ begin
   WmAppAddItem(Wm, App, 2, 'Щиток...', '', cmDashboard);
   WmAppAddItem(Wm, App, 2, 'Налаштування...', '', cmSettings);
   WmAppAddItem(Wm, App, 2, 'Ст╕л на м╕сце', '', cmHomeView);
+  WmAppAddItem(Wm, App, 2, 'Знайти д╕ю...', 'Ctrl+Shift+P', cmActionSearch);
   ProgramsRegister;
   ServicesHostBind;
   NetworkHostBind;
