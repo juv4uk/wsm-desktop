@@ -1,14 +1,15 @@
 diff --git a/uefi/src/main.rs b/uefi/src/main.rs
 --- a/uefi/src/main.rs
 +++ b/uefi/src/main.rs
-@@ -376,8 +376,13 @@
-         ) {
+@@ -364,8 +364,26 @@
 -            (Some(height), Some(width)) => modes
 -                .filter(|m| {
 -                    let res = m.info().resolution();
 -                    res.1 >= height && res.0 >= width
 -                })
 -                .last(),
+-            (Some(height), None) => modes.filter(|m| m.info().resolution().1 >= height).last(),
+-            (None, Some(width)) => modes.filter(|m| m.info().resolution().0 >= width).last(),
 +            (Some(height), Some(width)) => {
 +                let exact = modes.find(|m| m.info().resolution() == (width, height));
 +                exact.or_else(|| {
@@ -17,7 +18,21 @@ diff --git a/uefi/src/main.rs b/uefi/src/main.rs
 +                            let res = m.info().resolution();
 +                            res.1 >= height && res.0 >= width
 +                        })
-+                        .last()
++                        .min_by_key(|m| {
++                            let res = m.info().resolution();
++                            res.0.saturating_mul(res.1)
++                        })
 +                })
-+            },
-             (Some(height), None) => modes.filter(|m| m.info().resolution().1 >= height).last(),
++            }
++            (Some(height), None) => modes
++                .filter(|m| m.info().resolution().1 >= height)
++                .min_by_key(|m| {
++                    let res = m.info().resolution();
++                    res.0.saturating_mul(res.1)
++                }),
++            (None, Some(width)) => modes
++                .filter(|m| m.info().resolution().0 >= width)
++                .min_by_key(|m| {
++                    let res = m.info().resolution();
++                    res.0.saturating_mul(res.1)
++                }),

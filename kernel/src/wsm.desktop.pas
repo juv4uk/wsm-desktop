@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Ст╕л ~Вишн╕~ в ядр╕: той самий vy_wm, що й на хост╕ (одна в╕конна система, #1326).
-  Тут лише м╕сток: кадр vy_wm на GOP ╕ под╕╖ вводу в сп╕льний обробник vy_core,
-  тож меню, значки й клав╕ш╕ поводяться так само, як на хост╕.
+  цЁц■б╕ц▄ ~ц╥ц┴ц⌡ц▌б╕~ ц≈ ц▒ц└ц▓б╕: ц■ц▐ц┼ ц⌠ц│ц█ц┴ц┼ vy_wm, ц²ц▐ ц┼ ц▌ц│ ц┬ц▐ц⌠ц■б╕ (ц▐ц└ц▌ц│ ц≈б╕ц▀ц▐ц▌ц▌ц│ ц⌠ц┴ц⌠ц■ц┘ц█ц│, #1326).
+  ц╢ц∙ц■ ц▄ц┴ц⌡ц┘ ц█б╕ц⌠ц■ц▐ц▀: ц▀ц│ц└ц▓ vy_wm ц▌ц│ GOP б╕ ц░ц▐ц└б╕б╖ ц≈ц≈ц▐ц└ц∙ ц≈ ц⌠ц░б╕ц▄ц≤ц▌ц┴ц┼ ц▐ц┌ц▓ц▐ц┌ц▌ц┴ц▀ vy_core,
+  ц■ц▐ц√ ц█ц┘ц▌ц─, ц ц▌ц│ц·ц▀ц┴ ц┼ ц▀ц▄ц│ц≈б╕ц⌡б╕ ц░ц▐ц≈ц▐ц└ц▒ц■ц≤ц⌠ц▒ ц■ц│ц▀ ц⌠ц│ц█ц▐, ц▒ц▀ ц▌ц│ ц┬ц▐ц⌠ц■б╕.
 }
 unit wsm.desktop;
 
@@ -15,10 +15,10 @@ uses
 
 procedure WsmDesktopInputReady;
 
-{ 0 = гаразд; ╕накше крок, на якому в╕дмовило. }
+{ 0 = ц┤ц│ц▓ц│ц ц└; б╕ц▌ц│ц▀ц⌡ц┘ ц▀ц▓ц▐ц▀, ц▌ц│ ц▒ц▀ц▐ц█ц∙ ц≈б╕ц└ц█ц▐ц≈ц┴ц▄ц▐. }
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
 procedure WsmDesktopEvent(const Event: TWsmInputEvent);
-{ Оновлю╓ годинник у доку, коли зм╕нилась хвилина. }
+{ ц╞ц▌ц▐ц≈ц▄ц─б╓ ц┤ц▐ц└ц┴ц▌ц▌ц┴ц▀ ц∙ ц└ц▐ц▀ц∙, ц▀ц▐ц▄ц┴ ц ц█б╕ц▌ц┴ц▄ц│ц⌠ц≤ ц┬ц≈ц┴ц▄ц┴ц▌ц│. }
 procedure WsmDesktopTick;
 
 implementation
@@ -51,7 +51,7 @@ var
   ScreenConfirmDeadline: Int64;
   ScreenConfirmLeft: LongInt;
 
-{ Переносить прямокутник кадру на екран, зливаючи сус╕дн╕ п╕ксел╕ одного кольору. }
+{ ц╟ц┘ц▓ц┘ц▌ц▐ц⌠ц┴ц■ц≤ ц░ц▓ц▒ц█ц▐ц▀ц∙ц■ц▌ц┴ц▀ ц▀ц│ц└ц▓ц∙ ц▌ц│ ц┘ц▀ц▓ц│ц▌, ц ц▄ц┴ц≈ц│ц─ц·ц┴ ц⌠ц∙ц⌠б╕ц└ц▌б╕ ц░б╕ц▀ц⌠ц┘ц▄б╕ ц▐ц└ц▌ц▐ц┤ц▐ ц▀ц▐ц▄ц≤ц▐ц▓ц∙. }
 procedure Blit(const R: TRect);
 var
   X, Y, Row, RunStart: LongInt;
@@ -136,11 +136,11 @@ end;
 
 function ClockNowString: string;
 begin
-  { Через шар, а не просто з RTC. ╤накше в ядр╕ було б ДВА джерела часу:
-    це - з CMOS напряму, ╕ vy_clock - через OsClockNow. Вони можуть
-    роз╕йтися, ╕ тод╕ маркер у сер╕ал╕ показу╓ одне, а на екран╕ ╕нше.
+  { ц╬ц┘ц▓ц┘ц  ц⌡ц│ц▓, ц│ ц▌ц┘ ц░ц▓ц▐ц⌠ц■ц▐ ц  RTC. б╤ц▌ц│ц▀ц⌡ц┘ ц≈ ц▒ц└ц▓б╕ ц┌ц∙ц▄ц▐ ц┌ ц╓ц╥ц║ ц└ц√ц┘ц▓ц┘ц▄ц│ ц·ц│ц⌠ц∙:
+    ц┐ц┘ - ц  CMOS ц▌ц│ц░ц▓ц▒ц█ц∙, б╕ vy_clock - ц·ц┘ц▓ц┘ц  OsClockNow. ц╥ц▐ц▌ц┴ ц█ц▐ц√ц∙ц■ц≤
+    ц▓ц▐ц б╕ц┼ц■ц┴ц⌠ц▒, б╕ ц■ц▐ц└б╕ ц█ц│ц▓ц▀ц┘ц▓ ц∙ ц⌠ц┘ц▓б╕ц│ц▄б╕ ц░ц▐ц▀ц│ц ц∙б╓ ц▐ц└ц▌ц┘, ц│ ц▌ц│ ц┘ц▀ц▓ц│ц▌б╕ б╕ц▌ц⌡ц┘.
 
-    Тепер джерело одне: vy_clock -> OsClockNow -> хук -> CMOS. }
+    ц╢ц┘ц░ц┘ц▓ ц└ц√ц┘ц▓ц┘ц▄ц▐ ц▐ц└ц▌ц┘: vy_clock -> OsClockNow -> ц┬ц∙ц▀ -> CMOS. }
   Result := ClockNowText;
 end;
 
@@ -154,6 +154,11 @@ begin
   Result := 1;
   if WsmBootInfoReadFramebuffer(BootInfo, FB, Diagnostic) <> WSM_BOOTINFO_STATUS_OK then
     Exit;
+  Say('WSM-K0 GOP width=');
+  SayDec(FB.Width);
+  Say(' height=');
+  SayDec(FB.Height);
+  Say(#10);
   Result := 2;
   if WsmGopSurfaceInit(Surface, FB.Buffer, FB.ByteLength, FB.Width, FB.Height,
     FB.Stride, FB.BytesPerPixel, FB.PixelFormat) <> WSM_GOP_STATUS_OK then
@@ -226,7 +231,7 @@ var
   I, Count, Id, X, Y, Menu, ScreenResult: LongInt;
   StarWasOpen, WhiskerOpened, WhiskerAction: Boolean;
 begin
-  { TWsmInputEvent ╕ TEvent мають однаков╕ поля й однаков╕ коди. }
+  { TWsmInputEvent б╕ TEvent ц█ц│ц─ц■ц≤ ц▐ц└ц▌ц│ц▀ц▐ц≈б╕ ц░ц▐ц▄ц▒ ц┼ ц▐ц└ц▌ц│ц▀ц▐ц≈б╕ ц▀ц▐ц└ц┴. }
   E.Kind := Event.Kind;
   E.X := Event.X;
   E.Y := Event.Y;
@@ -257,13 +262,13 @@ begin
 
   WsmKernelInputHideCursor;
   CoreHandle(Wm, Reg, E, Damage);
-  { Докази ф╕ксу╓мо як умови переходу модел╕, але друку╓мо лише п╕сля Blit:
-    QEMU acceptance бачить маркер п╕сля фактичного малювання нового стану на GOP. }
+  { ц╓ц▐ц▀ц│ц ц┴ ц├б╕ц▀ц⌠ц∙б╓ц█ц▐ ц▒ц▀ ц∙ц█ц▐ц≈ц┴ ц░ц┘ц▓ц┘ц┬ц▐ц└ц∙ ц█ц▐ц└ц┘ц▄б╕, ц│ц▄ц┘ ц└ц▓ц∙ц▀ц∙б╓ц█ц▐ ц▄ц┴ц⌡ц┘ ц░б╕ц⌠ц▄ц▒ Blit:
+    QEMU acceptance ц┌ц│ц·ц┴ц■ц≤ ц█ц│ц▓ц▀ц┘ц▓ ц░б╕ц⌠ц▄ц▒ ц├ц│ц▀ц■ц┴ц·ц▌ц▐ц┤ц▐ ц█ц│ц▄ц─ц≈ц│ц▌ц▌ц▒ ц▌ц▐ц≈ц▐ц┤ц▐ ц⌠ц■ц│ц▌ц∙ ц▌ц│ GOP. }
   WhiskerOpened := (E.Kind = evMouseMenu) and (not StarWasOpen) and Wm.StarOpen;
   WhiskerAction := StarWasOpen and (E.Kind = evMouseUp) and
     (not Wm.StarOpen) and (Wm.FmId <> 0);
 
-  { Виходити з ядра н╕куди: ст╕л ╕ ╓ система. }
+  { ц╥ц┴ц┬ц▐ц└ц┴ц■ц┴ ц  ц▒ц└ц▓ц│ ц▌б╕ц▀ц∙ц└ц┴: ц⌠ц■б╕ц▄ б╕ б╓ ц⌠ц┴ц⌠ц■ц┘ц█ц│. }
   Wm.QuitRequested := False;
 
 
@@ -314,17 +319,17 @@ begin
       Blit(Damage[I]);
   end;
 
-  { OPEN - right-click в╕дкрив вуса; ACTION - вибрана д╕я встановила Wm.FmId,
-    тобто саме д╕алог п╕дтвердження Командера, ╕ в╕н уже намальований на GOP. }
+  { OPEN - right-click ц≈б╕ц└ц▀ц▓ц┴ц≈ ц≈ц∙ц⌠ц│; ACTION - ц≈ц┴ц┌ц▓ц│ц▌ц│ ц└б╕ц▒ ц≈ц⌠ц■ц│ц▌ц▐ц≈ц┴ц▄ц│ Wm.FmId,
+    ц■ц▐ц┌ц■ц▐ ц⌠ц│ц█ц┘ ц└б╕ц│ц▄ц▐ц┤ ц░б╕ц└ц■ц≈ц┘ц▓ц└ц√ц┘ц▌ц▌ц▒ ц╚ц▐ц█ц│ц▌ц└ц┘ц▓ц│, б╕ ц≈б╕ц▌ ц∙ц√ц┘ ц▌ц│ц█ц│ц▄ц≤ц▐ц≈ц│ц▌ц┴ц┼ ц▌ц│ GOP. }
   if WhiskerOpened then
     Say('WSM-WM WHISKER OPEN'#10);
   if WhiskerAction then
     Say('WSM-WM WHISKER ACTION=PASS'#10);
 
-  { Зв╕т п╕сля малювання: позначка в журнал╕ означа╓, що кадр уже на екран╕. }
+  { ц╨ц≈б╕ц■ ц░б╕ц⌠ц▄ц▒ ц█ц│ц▄ц─ц≈ц│ц▌ц▌ц▒: ц░ц▐ц ц▌ц│ц·ц▀ц│ ц≈ ц√ц∙ц▓ц▌ц│ц▄б╕ ц▐ц ц▌ц│ц·ц│б╓, ц²ц▐ ц▀ц│ц└ц▓ ц∙ц√ц┘ ц▌ц│ ц┘ц▀ц▓ц│ц▌б╕. }
   if Wm.MenuSel <> Menu then
   begin
-    { SayDec беззнаковий, тому ~меню нема╓~ назива╓мо словом. }
+    { SayDec ц┌ц┘ц ц ц▌ц│ц▀ц▐ц≈ц┴ц┼, ц■ц▐ц█ц∙ ~ц█ц┘ц▌ц─ ц▌ц┘ц█ц│б╓~ ц▌ц│ц ц┴ц≈ц│б╓ц█ц▐ ц⌠ц▄ц▐ц≈ц▐ц█. }
     if Wm.MenuSel < 0 then
       Say('WSM-WM MENU closed'#10)
     else

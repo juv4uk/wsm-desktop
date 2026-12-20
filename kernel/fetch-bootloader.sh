@@ -51,6 +51,9 @@ grep -Fq 'm.info().resolution() == (width, height)' "$SRC/uefi/src/main.rs" || {
 grep -Fq 'gop.modes()' "$SRC/uefi/src/main.rs" || {
   echo "GOP fallback mode search is missing" >&2; exit 1;
 }
+grep -Fq '.min_by_key(|m|' "$SRC/uefi/src/main.rs" || {
+  echo "GOP fallback does not prefer the smallest acceptable mode" >&2; exit 1;
+}
 
 # Build only the pinned UEFI executable. No BIOS loader, Rust userland or Rust
 # kernel is part of WSM; this is the existing third-party pre-boot component.
@@ -80,13 +83,45 @@ echo "K0_BOOTLOADER_SOURCE=PASS tag=$BOOTLOADER_TAG commit=$actual_commit"
 echo "K0_BOOTLOADER_PATCH=PASS sha256=$patch_sha"
 echo "K0_BOOTLOADER_EFI=PASS sha256=$efi_sha"
 
-# The serialized 133-byte BootConfig still comes from the independently pinned
-# WSM config artifact; the source patch changes only GOP mode preference.
+# Preserve the immutable upstream BootConfig template, then set the WSM target
+# GOP minimum through a small host-side Free Pascal generator. The FPC kernel
+# embeds this exact 133-byte result; no Rust-side WSM policy or kernel is added.
 CONFIG_COMMIT=f5b78005d448d91bb3f1e3688e49cd47bc49ea88
 BASE="https://raw.githubusercontent.com/juv4uk/wsm-os-lisp/$CONFIG_COMMIT"
-curl --fail --location --retry 3 "$BASE/src/bootloader-config.bin" -o "$OUT/bootloader-config.bin"
-cfg_sha=$(git hash-object "$OUT/bootloader-config.bin")
-[[ "$cfg_sha" == "3eec812997bbd748b9fb8ae5dd9694985f32181b" ]] || {
-  echo "boot config blob mismatch: $cfg_sha" >&2; exit 1;
+TEMPLATE="$OUT/bootloader-config.template.bin"
+curl --fail --location --retry 3 "$BASE/src/bootloader-config.bin" -o "$TEMPLATE"
+template_sha=$(git hash-object "$TEMPLATE")
+[[ "$template_sha" == "3eec812997bbd748b9fb8ae5dd9694985f32181b" ]] || {
+  echo "boot config template blob mismatch: $template_sha" >&2; exit 1;
 }
-echo "K0_BOOT_CONFIG_BLOB=PASS $cfg_sha"
+HOST_COMPILER="\${FPC_KOI8U_REAL:-$(command -v fpc || true)}"
+[[ -n "$HOST_COMPILER" && -x "$HOST_COMPILER" ]] || {
+  echo "pinned host Free Pascal compiler is required for GOP config generation" >&2; exit 1;
+}
+HOST_FPC_VERSION=$("$HOST_COMPILER" -iV)
+case "$HOST_FPC_VERSION" in
+  3.2.2|3.3.1) ;;
+  *) echo "unsupported host FPC version for GOP config generator: $HOST_FPC_VERSION" >&2; exit 1 ;;
+esac
+GENERATOR="$ROOT/kernel/tools/wsm_boot_config.lpr"
+GENERATOR_OUT="$OUT/boot-config-host"
+mkdir -p "$GENERATOR_OUT/units" "$GENERATOR_OUT/bin"
+"$HOST_COMPILER" -n -Mobjfpc -Sh -O2 \
+  -FU"$GENERATOR_OUT/units" -FE"$GENERATOR_OUT/bin" \
+  "$GENERATOR" > "$GENERATOR_OUT/compile.log" 2>&1 || {
+    cat "$GENERATOR_OUT/compile.log" >&2
+    echo "FPC GOP config generator compilation failed" >&2
+    exit 1
+  }
+"$GENERATOR_OUT/bin/wsm_boot_config" "$TEMPLATE" "$OUT/bootloader-config.bin" \
+  > "$GENERATOR_OUT/generate.log" 2>&1 || {
+    cat "$GENERATOR_OUT/generate.log" >&2
+    echo "FPC GOP config generation failed" >&2
+    exit 1
+  }
+cat "$GENERATOR_OUT/generate.log"
+cfg_sha=$(git hash-object "$OUT/bootloader-config.bin")
+[[ "$cfg_sha" == "5d7b0c72c2ec8670bc0883d91bda657d8727b20d598617520b96f177fe93f1c7" ]] || {
+  echo "generated Full HD boot config blob mismatch: $cfg_sha" >&2; exit 1;
+}
+echo "K0_BOOT_CONFIG_BLOB=PASS sha256=$cfg_sha width=1920 height=1080"
