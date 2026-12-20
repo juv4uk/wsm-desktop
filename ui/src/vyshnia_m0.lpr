@@ -4236,6 +4236,15 @@ var
   PX, PY, K: LongInt;
   F: TFrame;
 begin
+  { Системна кодова сторінка - UTF-8 до будь-якої роботи з текстом.
+    Усе дерево перекодоване в UTF-8, тож RTL не повинен перекодовувати
+    UTF-8-літерали в системну сторінку: під локаллю без UTF-8 кожне
+    присвоєння в ShortString/AnsiString дало б "?" замість кирилиці.
+    Ставимо явно, не покладаючись на локаль процесу. }
+  DefaultSystemCodePage := CP_UTF8;
+  DefaultFileSystemCodePage := CP_UTF8;
+  DefaultRTLFileSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   {$IFDEF WINDOWS}
   SetConsoleOutputCP(CP_UTF8);
   {$ENDIF}
