@@ -54,7 +54,7 @@ WSM - система, у якій українська мова первинна
 Кожен виробничий вихідний файл Pascal (.pas, .pp, .lpr) оголошує своє
 кодування в самому файлі до першого рядкового літерала:
 
-- KOI8-U та ASCII-7: {$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}.
+- KOI8-U та ASCII-7: {$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}.
   ASCII-7 входить у нижню половину KOI8-U, тому окремої таблиці не потребує.
 - UTF-8: {$CODEPAGE UTF8}.
 

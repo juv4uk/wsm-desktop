@@ -3,7 +3,7 @@
   стандартна таблиця KOI8-U (RFC 2319) признача╓ в╕дпов╕дн╕й л╕тер╕. }
 program vy_koi8u_keys_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 
 uses

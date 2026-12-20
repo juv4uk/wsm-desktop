@@ -4,7 +4,7 @@ program kernel_forward_ptr;
 { Вказ╕вник на тип, названий п╕зн╕ше: `PRec = ^TRec` перед самим
   TRec. Саме так почина╓ться kistochka_ast.pas (PAstArena). }
 
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 type
   PNode = ^TNode;

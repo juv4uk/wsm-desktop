@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Вчить закр╕плений FPC читати KOI8-U: кладе карту CP21866 у каталог
-# комп╕лятора ╕ ставить обгортку `fpc`, яка дода╓ -Fm21866 -Fc21866.
+# комп╕лятора ╕ ставить обгортку `fpc`, яка дода╓ -Fm21866.
 #
 # Нав╕що: FPC 3.3.1 без карти не зна╓ `AnsiString(21866)` ╕ пада╓ з
 # "Unknown codepage "21866"", а джерела Вишн╕ - KOI8-U. Карта - штатна,
@@ -52,7 +52,7 @@ real=\${FPC_KOI8U_REAL:-$prefix/bin/fpc}
 map=$prefix/21866.txt
 [ -f "\$map" ] || { echo "нема╓ карти \$map" >&2; exit 1; }
 [ -f 21866.txt ] || cp "\$map" 21866.txt
-# Activate the per-file {\$CODEPAGE KOI8-U} declarations.
+# Activate the per-file {\$CODEPAGE 21866} declarations.
 exec "\$real" -Fm21866 -dWSM_CODEPAGE_KOI8U "\$@"
 WRAP
 chmod +x "$prefix/bin/fpc-koi8u"

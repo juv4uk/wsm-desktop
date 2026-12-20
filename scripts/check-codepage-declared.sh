@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Кожна одиниця Pascal ма╓ явно вказати стор╕нку кодування в заголовку.
-# KOI8-U: {$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}
+# KOI8-U: {$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 # UTF-8:   {$CODEPAGE UTF8}; numeric CP21866: {$CODEPAGE 21866}.
 #
 # ASCII ╓ п╕дмножиною KOI8-U, тому ASCII-only джерела також мають
@@ -20,7 +20,7 @@ checked=0
 for f in $(git ls-files "*.pas" "*.lpr" "*.pp"); do
   [ -f "$f" ] || continue
   checked=$((checked + 1))
-  if ! (sed -n "1,60p" "$f" | grep -Fqi '{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}' || sed -n "1,60p" "$f" | grep -Fqi '{$CODEPAGE UTF8}' || sed -n "1,60p" "$f" | grep -Fqi '{$CODEPAGE 21866}'); then
+  if ! (sed -n "1,60p" "$f" | grep -Fqi '{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}' || sed -n "1,60p" "$f" | grep -Fqi '{$CODEPAGE UTF8}' || sed -n "1,60p" "$f" | grep -Fqi '{$CODEPAGE 21866}'); then
     echo "БЕЗ ЯВНО╥ ДИРЕКТИВИ КОДУВАННЯ: $f"
     missing=$((missing + 1))
   fi

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Вкладена п╕дпрограма без захоплення зовн╕шн╕х зм╕нних.
   Кожен крок зв╕ря╓ться з FPC тим самим кодом виходу. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_nested_routine;
 
 function Outer: LongInt;

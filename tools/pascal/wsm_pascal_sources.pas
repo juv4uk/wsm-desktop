@@ -18,7 +18,7 @@
   Порт scripts/check_pascal_sources.py на FPC (issue #1070). }
 program wsm_pascal_sources;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, Classes, Process;
@@ -93,7 +93,7 @@ var
   Header: string;
 begin
   Header := LowerCaseAscii(HeadOf(Text, CodepageHeadLines));
-  Result := (Pos('{$ifdef wsm_codepage_koi8u}{$codepage koi8-u}{$endif}', Header) > 0) or
+  Result := (Pos('{$ifdef wsm_codepage_koi8u}{$CODEPAGE 21866}{$endif}', Header) > 0) or
             (Pos('{$codepage utf8}', Header) > 0) or
             (Pos('{$codepage 21866}', Header) > 0);
 end;
@@ -296,7 +296,7 @@ var
   end;
 
 const
-  GoodHead = '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}'#10'unit vy_ok;'#10;
+  GoodHead = '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'unit vy_ok;'#10;
 
 begin
   Failures := 0;
@@ -305,7 +305,7 @@ begin
   Check(Count('vy_ok.pas', GoodHead) = 0, 'правильний файл не ма╓ проблем');
 
   { 2. Нема╓ SPDX. }
-  Check(Count('vy_ok.pas', '{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}'#10'unit vy_ok;'#10) = 1,
+  Check(Count('vy_ok.pas', '{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'unit vy_ok;'#10) = 1,
         'без SPDX - одна проблема');
 
   { 2a. Коментар не ма╓ вдавати оголошення. Рядок "Unit ..." усередин╕
@@ -314,14 +314,14 @@ begin
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
         '{'#10'  Unit перев╕ря╓ться разом ╕з програмою'#10'}'#10 +
-        '{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}'#10'program vy_ok;'#10) = 0,
+        '{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'program vy_ok;'#10) = 0,
         'слово Unit у коментар╕ не вважа╓ться оголошенням');
 
   { 2b. "(*.pub)" усередин╕ { } - це текст, а не другий коментар. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
         '{ Ключ - звичайний (*.pub) файл. }'#10 +
-        '{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}'#10'unit vy_ok;'#10) = 0,
+        '{$mode objfpc}{$H+}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'unit vy_ok;'#10) = 0,
         'дужка з╕рочки всередин╕ ф╕гурного коментаря не збива╓ глибину');
 
   { 3. SPDX за межами перших десяти рядк╕в не зарахову╓ться. }
@@ -329,7 +329,7 @@ begin
         'SPDX п╕сля десятьох рядк╕в не зарахову╓ться');
 
   { 4. Нема╓ директиви режиму. }
-  Check(Count('vy_ok.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}'#10'unit vy_ok;'#10) = 1,
+  Check(Count('vy_ok.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'unit vy_ok;'#10) = 1,
         'без {$mode} - одна проблема');
 
   { 4a. A source file without a codepage declaration is rejected. }
@@ -358,7 +358,7 @@ begin
   Check(Count('vy_other.pas', GoodHead) = 1, '╕м''я unit не зб╕га╓ться з файлом - одна проблема');
 
   { 6а. Крапка в ╕мен╕ модуля: unit wsm.cpu у файл╕ wsm.cpu.pas. }
-  Check(Count('wsm.cpu.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}'#10'unit wsm.cpu;'#10) = 0,
+  Check(Count('wsm.cpu.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}'#10'{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10'unit wsm.cpu;'#10) = 0,
         '╕м''я unit з крапкою зб╕га╓ться з файлом');
 
   { 7. Блок DEBUG. }

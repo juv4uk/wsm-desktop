@@ -2,7 +2,7 @@
 { Повед╕нкова перев╕рка джерел пристро╖в ╕ служб у Крон╕. }
 program vy_services_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_cmd, vy_wm,

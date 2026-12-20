@@ -2,7 +2,7 @@
 { K6: ре╓стр диск╕в для в╕кна ~Диски~: меж╕, помилки, нул╕ зам╕сть чужих байт╕в. }
 program wsm_disk_list_selftest;
 
-{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   wsm_block, wsm_disk_list;

@@ -3,7 +3,7 @@
   FPC збер╕га╓ ╖╖ як скаляр ╕з порядковим номером, тож вона сум╕сна
   з будь-яким перел╕ком того самого скалярного типу.
   На цьому стояли ш╕сть модул╕в ядра. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_typed_enum_const;
 
 type

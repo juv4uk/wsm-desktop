@@ -13,7 +13,7 @@
   ╕ tools/pascal (ман╕фест, менеджер, залежност╕), щоб н╕хто не тягнув TCard
   ╕ розб╕р картки заради перев╕рки одного рядка.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit vy_package_id;
 
 interface

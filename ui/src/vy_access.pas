@@ -14,7 +14,7 @@
   Права мають т╕ сам╕ р╕вн╕, що в картц╕ пакета (vy_card): none, read, ask, full.
   ask означа╓ "спитати людину щоразу".
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit vy_access;
 
 interface

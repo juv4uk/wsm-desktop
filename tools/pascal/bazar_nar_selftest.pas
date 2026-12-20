@@ -4,7 +4,7 @@
   байтом уперед, сам╕ байти, добивання нулями до меж╕ 8. }
 program bazar_nar_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, Classes, bazar_nar, fpwidestring, cpkoi8_u;

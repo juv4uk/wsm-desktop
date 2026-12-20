@@ -11,7 +11,7 @@
   physical addresses and return only after queue_enable/DRIVER_OK readback.
   This unit does not claim PCI/MMIO or QEMU evidence.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit wsm_virtio_blk;
 interface
 uses wsm_block,wsm_dma;

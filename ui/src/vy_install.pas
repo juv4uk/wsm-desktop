@@ -9,7 +9,7 @@
   executor.py у поточному контракт╕ preview-only. Тому PreviewOnly завжди
   True: вал╕дний hardware profile не створю╓ дозволу на APPLY. }
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit vy_install;
 
 interface

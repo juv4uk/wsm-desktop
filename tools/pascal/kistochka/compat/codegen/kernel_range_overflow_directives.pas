@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 { Директиви перев╕рок Q- ╕ R- у шапц╕ модуля: перев╕рку переповнення й
   перев╕рку д╕апазону вимкнено. К╕сточка не ем╕тить н╕ тих, н╕ тих, тож
   для не╖ це no-op - вона гасить директиви лексером, як H- ╕ J-.

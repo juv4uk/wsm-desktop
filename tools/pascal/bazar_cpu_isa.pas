@@ -7,7 +7,7 @@
   by the Linux kernel in /proc/cpuinfo. Missing or incomplete input is unknown,
   never an assumed baseline. No CPUID, MSR, Python, shell or external command.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 unit bazar_cpu_isa;
 

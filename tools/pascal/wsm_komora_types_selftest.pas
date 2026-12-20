@@ -3,7 +3,7 @@
 { Самотест формату "Комора" (P0): розм╕ри й зм╕щення кожно╖ структури, маг╕╖, порядок
   байт╕в ╕ байтовий вектор слота, обчислений окремо (не цим кодом). Кожен байт слота
   з╕псовано по черз╕: чинний слот ма╓ зм╕нити хеш. }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 program wsm_komora_types_selftest;
 

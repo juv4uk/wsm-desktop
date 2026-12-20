@@ -4,7 +4,7 @@
   порожн╕й, завеликий ╕ KOI8-U package.card. Працю╓ лише в тимчасовому каталоз╕. }
 program bazar_dependencies_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, Classes, bazar_dependencies, vy_card,

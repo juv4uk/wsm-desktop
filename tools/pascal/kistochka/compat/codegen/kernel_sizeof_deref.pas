@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { `SizeOf(P^)` - розм╕р ц╕л╕ вказ╕вника, а не самого вказ╕вника.
   Саме ця форма стояла в ядр╕: `FillChar(Block^, SizeOf(Block^), 0)`. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_sizeof_deref;
 
 type

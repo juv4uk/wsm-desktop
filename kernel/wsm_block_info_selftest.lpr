@@ -2,7 +2,7 @@
 { Самотест тексту про диск для в╕кна ~Система~ (K6). Без зал╕за. }
 program wsm_block_info_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, wsm_block_info;

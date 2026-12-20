@@ -154,7 +154,7 @@ QEMU/runtime acceptance, жодна з цих команд не є дозвол�
 
 Кожен власний файл Pascal (.pas, .pp, .lpr) мусить явно оголошувати кодування
 вихідного тексту до першого рядкового літерала:
-- KOI8-U та його ASCII-сумісна підмножина: {$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF};
+- KOI8-U та його ASCII-сумісна підмножина: {$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF};
 - файл, фізично збережений у UTF-8: {$CODEPAGE UTF8}.
 
 Закріплений FPC 3.3.1 запускається через fpc-koi8u: обгортка завантажує

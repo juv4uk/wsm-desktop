@@ -5,7 +5,7 @@
   саме, що R := T: джерело бере Designator, призначення - прихований
   вказ╕вник. Доти ця форма в╕дмовляла ceTypeMismatch: г╕лка exit знала лише
   скалярний EmitStore ╕ виклик, що поверта╓ запис. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_exit_record_var;
 
 type
