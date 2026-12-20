@@ -27,7 +27,7 @@ program vyshnia_m0;
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  {$IFDEF UNIX}BaseUnix,{$ENDIF}
+  {$IFDEF UNIX}BaseUnix, cwstring,{$ENDIF}
   SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
   vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_editor_host, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
@@ -411,10 +411,10 @@ begin
   XV := MenuTitleX(W0, 2) + 4;
   YI := MenuBarH + 2 + 5;   { середина першого пункту }
   R := DropRect(W0);
-  { Text - ShortString[63], тож ліміт байтовий: 14 літер кирилиці це 26
-    байтів UTF-8. Перевіряємо і цілісність рядка, і байтовий бюджет. }
+  { Text - ShortString[63], тож ліміт байтовий: 13 літер кирилиці й
+    пробіл - це 27 байтів UTF-8. Перевіряємо і цілісність рядка, і бюджет. }
   Check('меню: довгі кириличні рядки не обрізаються (байтовий ліміт ShortString)',
-        (W0.MenuItems[2, 1].Text = 'Наступне вікно') and (Length(W0.MenuItems[2, 1].Text) = 26));
+        (W0.MenuItems[2, 1].Text = 'Наступне вікно') and (Length(W0.MenuItems[2, 1].Text) = 27));
   W0.Win[0].Title := 'Дуже довга назва вікна для перевірки меж';
   Check('меню: назва вікна на 40 літер ціла', W0.Win[0].Title = 'Дуже довга назва вікна для перевірки меж');
   Check('меню: закритий список має порожній прямокутник', (R.R = R.L) or (R.B = R.T));
@@ -3767,7 +3767,10 @@ var
 
 function UkAlphabetReachable: Boolean;
 const
-  Alphabet = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
+  { Типізована константа, а не нетипізована: нетипізований рядковий
+    літерал з кирилицею FPC 3.3.1 тримає як UnicodeString, тож Length і
+    індексація йдуть у кодових одиницях UTF-16, а не в байтах UTF-8. }
+  Alphabet: string = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
 var
   K, M, I, N: LongInt;
   Seen, T, Ch: string;
@@ -3980,7 +3983,10 @@ var
   Ok: Boolean;
   S, T: string;
 const
-  Alphabet = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
+  { Типізована константа, а не нетипізована: нетипізований рядковий
+    літерал з кирилицею FPC 3.3.1 тримає як UnicodeString, тож Length і
+    індексація йдуть у кодових одиницях UTF-16, а не в байтах UTF-8. }
+  Alphabet: string = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
 begin
   { усі 33 літери української абетки, великі й малі, мають малюнок }
   Ok := True;
