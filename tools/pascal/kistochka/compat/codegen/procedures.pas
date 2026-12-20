@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program procedures;
 
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}{$J-}
 
 var
   Total, A, B: LongInt;

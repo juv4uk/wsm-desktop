@@ -2,7 +2,7 @@
 { Приведення типу в ц╕л╕ присво╓ння: PByte(X + I)^ := v. Це типовий для
   ядра спос╕б занулити буфер за ф╕зичною адресою без RTL. Адреса раху╓ться
   р╕вно один раз, тип ц╕л╕ береться з типу приведення. }
-{$mode fpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
 program kernel_cast_deref_store;
 
 type

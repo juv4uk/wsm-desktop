@@ -33,7 +33,6 @@ const
     ('licenseref-volnist', 'licenseref-volnosti');
   SourceSuffixes: array[0..2] of string = ('.pas', '.pp', '.lpr');
   ThirdPartyPrefix = 'third_party/';
-  KistochkaCompatPrefix = 'tools/pascal/kistochka/compat/';
   HeadLines = 10;
   CodepageHeadLines = 60;
   { Голка збира╓ться в рантайм╕, щоб сам ╕нструмент не ловив себе. }
@@ -269,8 +268,7 @@ begin
       Exit;
     Out_.LoadFromStream(P.Output);
     for I := 0 to Out_.Count - 1 do
-      if (Trim(Out_[I]) <> '') and (Pos(ThirdPartyPrefix, Out_[I]) <> 1) and
-         (Pos(KistochkaCompatPrefix, Out_[I]) <> 1) then
+      if (Trim(Out_[I]) <> '') and (Pos(ThirdPartyPrefix, Out_[I]) <> 1) then
         Names.Add(Trim(Out_[I]));
     Result := True;
   finally

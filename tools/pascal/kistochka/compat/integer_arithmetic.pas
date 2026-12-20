@@ -2,7 +2,7 @@
 { Kistochka shared-subset fixture: integer arithmetic and conditional. }
 program integer_arithmetic;
 
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}{$H-}{$J-}
 
 var
   LeftValue, RightValue, Total: LongInt;

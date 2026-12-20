@@ -5,7 +5,7 @@ program kernel_record_result;
   поверта╓ться через прихований вказ╕вник; тут його передано як ще
   один аргумент у рамц╕. Саме так лексер К╕сточки робить MakeToken. }
 
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}{$J-}
 
 type
   TToken = record

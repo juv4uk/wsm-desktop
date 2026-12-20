@@ -4,7 +4,7 @@ program kernel_unsigned_index;
 { ╤ндекс масиву беззнакового типу. Ядро ╕ндексу╓ так б╕тову карту:
   BlockMap[ByteIndex], де ByteIndex: PtrUInt (wsm.kheap, рядок 74). }
 
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}{$J-}
 
 var
   Map: array[0..7] of Byte;

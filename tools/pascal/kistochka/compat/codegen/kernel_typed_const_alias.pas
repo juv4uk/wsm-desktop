@@ -9,7 +9,7 @@
   На цьому стояли ш╕сть модул╕в ядра: wsm.bootinfo, wsm.desktop,
   wsm.hwreport, wsm.kernel_hw, wsm.kernel_input, wsm.boot_desktop.
 }
-{$mode fpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
 program kernel_typed_const_alias;
 
 type

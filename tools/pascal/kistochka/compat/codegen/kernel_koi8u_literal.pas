@@ -3,7 +3,7 @@
   байти джерела без перекодування. Кожен байт перев╕ря╓мо через Ord(),
   тому програма не залежить в╕д того, чим кодували файл - вона ф╕ксу╓,
   що байти д╕йшли до виконання незм╕неними. }
-{$mode fpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
 program kernel_koi8u_literal;
 
 const

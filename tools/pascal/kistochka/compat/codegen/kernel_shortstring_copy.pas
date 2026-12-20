@@ -1,4 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$codepage UTF8}
 { Copy(ShortString, Index, Count) — вбудована функція рядків.
   Кісточка відмовляла на ній (`ceUnknownName` на `Exit(Copy(Path, 1, K))`
   у `kistochka.lpr:227`), і саме це тримало самозбір драйвера.

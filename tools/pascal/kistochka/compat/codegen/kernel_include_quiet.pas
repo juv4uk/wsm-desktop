@@ -3,7 +3,7 @@
   FPC там включення не шука╓; ран╕ше К╕сточка шукала ╕ падала з кодом 2
   ("не знайдено включення") на кожн╕й так╕й згадц╕. Коди виходу мусять
   зб╕гатися з FPC. }
-{$mode fpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
 program kernel_include_quiet;
 
 var
