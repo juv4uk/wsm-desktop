@@ -488,23 +488,27 @@ begin
 end;
 
 { Порядок назв за абеткою, а не за байтами: у KOI8-U байт 0xDA ("з") стоїть
-  вище за 0xCC ("л"), тому дослівне порівняння байтів дає безлад. }
+  вище за 0xCC ("л"), тому дослівне порівняння байтів дає безлад. Текст
+  тепер UTF-8, тож байт - це вже не літера: кирилична літера займає два
+  байти, і порівняння байтів дало б довільний порядок. Порівнюємо кодові
+  точки, а байти лишаються лише форматом зберігання. }
 function Koi8ULess(const A, B: string): Boolean;
 var
-  I, N: LongInt;
+  Pa, Pb: LongInt;
   Ca, Cb: LongInt;
 begin
-  N := Length(A);
-  if Length(B) < N then
-    N := Length(B);
-  for I := 1 to N do
+  Pa := 1;
+  Pb := 1;
+  while (Pa <= Length(A)) and (Pb <= Length(B)) do
   begin
-    Ca := Koi8UFold(Koi8UToUnicode(Ord(A[I])));
-    Cb := Koi8UFold(Koi8UToUnicode(Ord(B[I])));
+    Ca := Koi8UFold(NextCodePoint(A, Pa));
+    Cb := Koi8UFold(NextCodePoint(B, Pb));
     if Ca <> Cb then
       Exit(Ca < Cb);
   end;
-  Result := Length(A) < Length(B);
+  { Спільний початок збігся: коротший рядок іде першим. Обидва вичерпані -
+    рядки рівні. }
+  Result := (Pa > Length(A)) and (Pb <= Length(B));
 end;
 
 function LessEntry(const A, B: TEntry): Boolean;
