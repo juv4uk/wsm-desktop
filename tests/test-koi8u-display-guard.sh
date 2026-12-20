@@ -80,7 +80,7 @@ done
 
 # Invalid UTF-8 must not pass a source that explicitly declares UTF-8.
 write_source "$utf8_decl" "$repo/invalid-utf8.pas" "plain-ascii"
-printf '\\377\\n' >> "$repo/invalid-utf8.pas"
+printf '\377\n' >> "$repo/invalid-utf8.pas"
 git -C "$repo" add invalid-utf8.pas
 if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
   echo "KOI8U_DISPLAY_TEST_FAIL: invalid UTF-8 passed" >&2; exit 1
@@ -93,10 +93,10 @@ git -C "$repo" add -u
 
 # A codepage declaration hidden in a comment is not an active declaration.
 {
-  printf '%s\\n' '// {$CODEPAGE UTF8}'
+  printf '%s\n' '// {$CODEPAGE UTF8}'
   printf "const S='"
-  printf '\\321\\226'
-  printf "';\\nbegin end.\\n"
+  printf '\321\226'
+  printf "';\nbegin end.\n"
 } > "$repo/comment-only.pas"
 git -C "$repo" add comment-only.pas
 if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then

@@ -78,11 +78,11 @@ while IFS=';' read -r b cp h octal wrongcp wronghex wrongoct; do
   grep -Fqx "$b;$cp;$h" "$koi" || fail "KOI8-U byte $b does not map to $cp"
   actual_cp_hex=$(unicode_to_utf8_hex "$cp") || fail "invalid Unicode scalar $cp"
   [ "$actual_cp_hex" = "$h" ] || fail "Unicode scalar $cp encodes to $actual_cp_hex, expected $h"
-  printf '%b' "$octal" > "$tmp/expected"; got=$(od -An -tx1 "$tmp/expected" | tr -d ' \\n' | tr 'a-f' 'A-F')
+  printf '%b' "$octal" > "$tmp/expected"; got=$(od -An -tx1 "$tmp/expected" | tr -d ' \n' | tr 'a-f' 'A-F')
   [ "$got" = "$h" ] || fail "invalid expected UTF-8 signature for $cp"
   wrong_cp_hex=$(unicode_to_utf8_hex "$wrongcp") || fail "invalid negative-control scalar $wrongcp"
   [ "$wrong_cp_hex" = "$wronghex" ] || fail "negative-control scalar $wrongcp encodes to $wrong_cp_hex, expected $wronghex"
-  printf '%b' "$wrongoct" > "$tmp/wrong"; got=$(od -An -tx1 "$tmp/wrong" | tr -d ' \\n' | tr 'a-f' 'A-F')
+  printf '%b' "$wrongoct" > "$tmp/wrong"; got=$(od -An -tx1 "$tmp/wrong" | tr -d ' \n' | tr 'a-f' 'A-F')
   [ "$got" = "$wronghex" ] || fail "invalid wrong-glyph signature for $wrongcp"
 done < "$conflicts"
 echo "ENCODING_MAP_PASS: KOI8-U=256 ASCII-7=128 runtime=128 pseudo-graphic-negative-control=8"
