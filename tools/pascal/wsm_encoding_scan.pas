@@ -46,7 +46,7 @@ begin
  Reported:=False;
  if Rep then begin Issue('UNICODE_REPLACEMENT_CHARACTER',Path,LineNo); Reported:=True; end;
  if WrongFound then begin Issue('KOI8U_PSEUDOGRAPHIC_SUBSTITUTE',Path,LineNo); Reported:=True; end;
- if (LatinCount>=6) and (MappedCyr>=5) and (MappedCyr*100>=LatinCount*65) and (MappedCyr>OriginalCyr) then begin
+ if (LatinCount>=5) and (MappedCyr>=5) and (MappedCyr*100>=LatinCount*65) and (MappedCyr>OriginalCyr) then begin
   Issue('KOI8U_AS_LATIN1_MOJIBAKE',Path,LineNo); Reported:=True;
  end;
  if Reported then Inc(BadFiles);
