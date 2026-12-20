@@ -4,7 +4,7 @@
   rep stosb: rdi - адреса, rcx - л╕чильник, al - значення.
   Кожен крок зв╕ря╓ться з FPC тим самим кодом виходу. }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_fillchar;
 
 var

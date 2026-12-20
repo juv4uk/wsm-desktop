@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 {
   Печхол "запис -> читання того самого слота": п╕сля запису в зм╕нну
   наступний оператор чита╓ ╖╖ ж. Кодогенератор ма╓ право не читати

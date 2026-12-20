@@ -3,7 +3,7 @@
   операнд - вузол and без власного TypeId, тож К╕сточка бере розрядн╕сть
   ╕ знаков╕сть ╕з класу виразу, як FPC бере ╖х ╕з типу операнда. }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_shift_after_and;
 var
   Bus, Dev, Address, Low, High: LongWord;

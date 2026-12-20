@@ -4,7 +4,7 @@
   модуль зв╕ту. Винятк╕в у п╕дмножин╕ нема╓, тож "нарешт╕" - це проста
   посл╕довн╕сть п╕сля т╕ла; код виходу мусить зб╕гтися з FPC. }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_try_finally;
 
 var
