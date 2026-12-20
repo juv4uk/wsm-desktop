@@ -93,7 +93,7 @@ hostlist() { # hostlist ТЕКА ПРЕФ╤КС
 
 sh "$REF" "$IMG" "$base" "$blocks" > "$WORK/shell.txt" 2> "$WORK/shell.err" \
   && ok "shell-читач в╕дпрацював на розд╕л╕ з╕ зм╕щенням $base" || { bad "shell-читач"; cat "$WORK/shell.err"; }
-cmp -s "$WORK/expected.txt" "$WORK/shell.txt" \
+sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/shell.txt" \
   && ok "том зб╕га╓ться з вих╕дними теками (незалежн╕ шляхи: find/stat/sha256sum ╕ shell-читач)" \
   || { bad "том не зб╕га╓ться з вих╕дними теками"; diff "$WORK/expected.txt" "$WORK/shell.txt" | head -8; }
 
