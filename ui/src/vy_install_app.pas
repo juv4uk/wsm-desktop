@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  ╤нсталятор як програма столу Вишн╕ (ADR 0017): ╕конка "╤нсталятор" в╕дкрива╓ в╕кно з кроками.
+  п├п╫я│я┌п╟п╩я▐я┌п╬я─ я▐п╨ п©я─п╬пЁя─п╟п╪п╟ я│я┌п╬п╩я┐ ц╥п╦я┬п╫я√ (ADR 0017): я√п╨п╬п╫п╨п╟ "п├п╫я│я┌п╟п╩я▐я┌п╬я─" п╡я√п╢п╨я─п╦п╡п╟я■ п╡я√п╨п╫п╬ п╥ п╨я─п╬п╨п╟п╪п╦.
 
-  Апаратний зн╕мок надходить в╕д host через абстрактний THwProvider. Цей модуль
-  не чита╓ /sys ╕ не зна╓ про JSON-парсери: тому той самий UI-код можна з╕брати
-  у host-програму й у freestanding-ядро. Якщо host не передав provider, ╕нсталятор
-  показу╓ чесний стан "зв╕т в╕дсутн╕й". Плану й згоди цей модуль не створю╓.
-  Сес╕я одна й статична: адреса ╖╖ д╕алогу ма╓ лишатися стаб╕льною, доки в╕кно ╕сну╓.
+  п░п©п╟я─п╟я┌п╫п╦п╧ п╥п╫я√п╪п╬п╨ п╫п╟п╢я┘п╬п╢п╦я┌я▄ п╡я√п╢ host я┤п╣я─п╣п╥ п╟п╠я│я┌я─п╟п╨я┌п╫п╦п╧ THwProvider. п╕п╣п╧ п╪п╬п╢я┐п╩я▄
+  п╫п╣ я┤п╦я┌п╟я■ /sys я√ п╫п╣ п╥п╫п╟я■ п©я─п╬ JSON-п©п╟я─я│п╣я─п╦: я┌п╬п╪я┐ я┌п╬п╧ я│п╟п╪п╦п╧ UI-п╨п╬п╢ п╪п╬п╤п╫п╟ п╥я√п╠я─п╟я┌п╦
+  я┐ host-п©я─п╬пЁя─п╟п╪я┐ п╧ я┐ freestanding-я▐п╢я─п╬. п╞п╨я┴п╬ host п╫п╣ п©п╣я─п╣п╢п╟п╡ provider, я√п╫я│я┌п╟п╩я▐я┌п╬я─
+  п©п╬п╨п╟п╥я┐я■ я┤п╣я│п╫п╦п╧ я│я┌п╟п╫ "п╥п╡я√я┌ п╡я√п╢я│я┐я┌п╫я√п╧". п÷п╩п╟п╫я┐ п╧ п╥пЁп╬п╢п╦ я├п╣п╧ п╪п╬п╢я┐п╩я▄ п╫п╣ я│я┌п╡п╬я─я▌я■.
+  п║п╣я│я√я▐ п╬п╢п╫п╟ п╧ я│я┌п╟я┌п╦я┤п╫п╟: п╟п╢я─п╣я│п╟ я≈я≈ п╢я√п╟п╩п╬пЁя┐ п╪п╟я■ п╩п╦я┬п╟я┌п╦я│я▐ я│я┌п╟п╠я√п╩я▄п╫п╬я▌, п╢п╬п╨п╦ п╡я√п╨п╫п╬ я√я│п╫я┐я■.
 }
 unit vy_install_app;
 
@@ -18,28 +18,28 @@ uses
   vy_region, vy_wm, vy_install, vy_install_hw, vy_install_pkgs;
 
 const
-  AppInstaller = 6;   { номер програми в TWm.Apps }
+  AppInstaller = 6;   { п╫п╬п╪п╣я─ п©я─п╬пЁя─п╟п╪п╦ п╡ TWm.Apps }
 
-{ Докази крок╕в з╕ зн╕мка, який уже роз╕брав ╕ перев╕рив FPC-код. План ╕ згода не заповнюються:
-  ╖х ще н╕хто не склав, тож в╕дпов╕дн╕ кроки лишаються закритими. }
+{ п■п╬п╨п╟п╥п╦ п╨я─п╬п╨я√п╡ п╥я√ п╥п╫я√п╪п╨п╟, я▐п╨п╦п╧ я┐п╤п╣ я─п╬п╥я√п╠я─п╟п╡ я√ п©п╣я─п╣п╡я√я─п╦п╡ FPC-п╨п╬п╢. п÷п╩п╟п╫ я√ п╥пЁп╬п╢п╟ п╫п╣ п╥п╟п©п╬п╡п╫я▌я▌я┌я▄я│я▐:
+  я≈я┘ я┴п╣ п╫я√я┘я┌п╬ п╫п╣ я│п╨п╩п╟п╡, я┌п╬п╤ п╡я√п╢п©п╬п╡я√п╢п╫я√ п╨я─п╬п╨п╦ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╥п╟п╨я─п╦я┌п╦п╪п╦. }
 procedure InstallerAppEvidenceFromHw(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
 
-{ Джерело пакет╕в покол╕ння (лише показ): host п╕дставля╓ читач перев╕реного кешу, ядро н╕чого. }
+{ п■п╤п╣я─п╣п╩п╬ п©п╟п╨п╣я┌я√п╡ п©п╬п╨п╬п╩я√п╫п╫я▐ (п╩п╦я┬п╣ п©п╬п╨п╟п╥): host п©я√п╢я│я┌п╟п╡п╩я▐я■ я┤п╦я┌п╟я┤ п©п╣я─п╣п╡я√я─п╣п╫п╬пЁп╬ п╨п╣я┬я┐, я▐п╢я─п╬ п╫я√я┤п╬пЁп╬. }
 procedure InstallerAppSetPackageSource(Source: TPkgSource);
-{ Зводить зв╕т джерела до пол╕в доказ╕в для показу; nil лиша╓ ╖х порожн╕ми. }
+{ п≈п╡п╬п╢п╦я┌я▄ п╥п╡я√я┌ п╢п╤п╣я─п╣п╩п╟ п╢п╬ п©п╬п╩я√п╡ п╢п╬п╨п╟п╥я√п╡ п╢п╩я▐ п©п╬п╨п╟п╥я┐; nil п╩п╦я┬п╟я■ я≈я┘ п©п╬я─п╬п╤п╫я√п╪п╦. }
 procedure InstallerAppEvidenceFromPackages(Source: TPkgSource; var Ev: TInstallerEvidence);
 
-{ Докази, як╕ в╕кно справд╕ отриму╓: зн╕мок обладнання плюс пакети п╕дключеного провайдера. }
+{ п■п╬п╨п╟п╥п╦, я▐п╨я√ п╡я√п╨п╫п╬ я│п©я─п╟п╡п╢я√ п╬я┌я─п╦п╪я┐я■: п╥п╫я√п╪п╬п╨ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п©п╩я▌я│ п©п╟п╨п╣я┌п╦ п©я√п╢п╨п╩я▌я┤п╣п╫п╬пЁп╬ п©я─п╬п╡п╟п╧п╢п╣я─п╟. }
 procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
 
-{ Host волод╕╓ provider-ом ╕ ма╓ тримати його живим; nil означа╓, що ╕нвентаризац╕╖ нема╓. }
+{ Host п╡п╬п╩п╬п╢я√я■ provider-п╬п╪ я√ п╪п╟я■ я┌я─п╦п╪п╟я┌п╦ п╧п╬пЁп╬ п╤п╦п╡п╦п╪; nil п╬п╥п╫п╟я┤п╟я■, я┴п╬ я√п╫п╡п╣п╫я┌п╟я─п╦п╥п╟я├я√я≈ п╫п╣п╪п╟я■. }
 procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
 
-{ В╕дкрива╓ в╕кно ╕нсталятора (або виносить наперед, якщо воно вже ╓). }
+{ ц╥я√п╢п╨я─п╦п╡п╟я■ п╡я√п╨п╫п╬ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ (п╟п╠п╬ п╡п╦п╫п╬я│п╦я┌я▄ п╫п╟п©п╣я─п╣п╢, я▐п╨я┴п╬ п╡п╬п╫п╬ п╡п╤п╣ я■). }
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
-{ Команда меню програми, узята з WmTakeAppCmd; False, якщо вона не для ╕нсталятора. }
+{ п п╬п╪п╟п╫п╢п╟ п╪п╣п╫я▌ п©я─п╬пЁя─п╟п╪п╦, я┐п╥я▐я┌п╟ п╥ WmTakeAppCmd; False, я▐п╨я┴п╬ п╡п╬п╫п╟ п╫п╣ п╢п╩я▐ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟. }
 function InstallerAppCommand(var Wm: TWm; App, Cmd: LongInt; var Damage: TRegion): Boolean;
-{ Кнопки д╕алогу; виклика╓ться п╕сля кожно╖ под╕╖. }
+{ п п╫п╬п©п╨п╦ п╢я√п╟п╩п╬пЁя┐; п╡п╦п╨п╩п╦п╨п╟я■я┌я▄я│я▐ п©я√я│п╩я▐ п╨п╬п╤п╫п╬я≈ п©п╬п╢я√я≈. }
 procedure InstallerAppTake(var Wm: TWm; var Damage: TRegion);
 
 implementation
@@ -90,8 +90,8 @@ begin
   Ev.PlanPreviewAvailable := False;
   Ev.PlanSummary := '';
   Ev.PlanRefusal := '';
-  { План розм╕тки склада╓ться лише для диска з п╕дтвердженою ╕дентичн╕стю. Це перегляд: н╕чого не
-    викону╓ться, а п╕дтвердження (згоду) FPC не створю╓. }
+  { п÷п╩п╟п╫ я─п╬п╥п╪я√я┌п╨п╦ я│п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п╢п╩я▐ п╢п╦я│п╨п╟ п╥ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬я▌ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▌. п╕п╣ п©п╣я─п╣пЁп╩я▐п╢: п╫я√я┤п╬пЁп╬ п╫п╣
+    п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐, п╟ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ (п╥пЁп╬п╢я┐) FPC п╫п╣ я│я┌п╡п╬я─я▌я■. }
   if Ev.TargetIdentityCaptured then
   begin
     Ev.PlanRefusal := InstallerPlanPreview(Hw, Hw.SelectedDiskIndex, Ev.PlanSummary, Ev.PlanDigest);
@@ -169,10 +169,10 @@ begin
   Result := False;
   if not AppDeclared(AppInstaller) then
   begin
-    if AppAdopt('WSM - ╤нсталятор', AppInstaller, 7) < 0 then
+    if AppAdopt('WSM - п├п╫я│я┌п╟п╩я▐я┌п╬я─', AppInstaller, 7) < 0 then
       Exit;
   end
-  else if AppTitle(AppInstaller) <> 'WSM - ╤нсталятор' then
+  else if AppTitle(AppInstaller) <> 'WSM - п├п╫я│я┌п╟п╩я▐я┌п╬я─' then
     Exit;
 
   Registry := AppActionRegistry(AppInstaller);
@@ -184,7 +184,7 @@ begin
     Id := InstallerCommandId(Command);
     if ActionRegistryFindId(Registry^, Id) >= 0 then
       Continue;
-    if not AppCommand(AppInstaller, Id, '╤нсталятор',
+    if not AppCommand(AppInstaller, Id, 'п├п╫я│я┌п╟п╩я▐я┌п╬я─',
       InstallerCommandLabel(Command), '', InstallerViewCommandCode(Command)) then
       Exit;
   end;
@@ -206,7 +206,7 @@ begin
   Result := InstallerCommandDisabledReason(Command, Sess.State.Current,
     Sess.Hw, Sess.State.Evidence);
   if Result = '' then
-    Result := 'Команда недоступна в поточному стан╕.';
+    Result := 'п п╬п╪п╟п╫п╢п╟ п╫п╣п╢п╬я│я┌я┐п©п╫п╟ п╡ п©п╬я┌п╬я┤п╫п╬п╪я┐ я│я┌п╟п╫я√.';
   N := Length(Result);
   if N > ActionReasonMax then
     N := ActionReasonMax;
@@ -339,8 +339,8 @@ begin
     Exit;
   end;
 
-  { AppDispatch бере лише AppDefine (слоти в╕д 8). Системний слот 6
-    обслугову╓ власну голову черги й не забира╓ команди ╕нших програм. }
+  { AppDispatch п╠п╣я─п╣ п╩п╦я┬п╣ AppDefine (я│п╩п╬я┌п╦ п╡я√п╢ 8). п║п╦я│я┌п╣п╪п╫п╦п╧ я│п╩п╬я┌ 6
+    п╬п╠я│п╩я┐пЁп╬п╡я┐я■ п╡п╩п╟я│п╫я┐ пЁп╬п╩п╬п╡я┐ я┤п╣я─пЁп╦ п╧ п╫п╣ п╥п╟п╠п╦я─п╟я■ п╨п╬п╪п╟п╫п╢п╦ я√п╫я┬п╦я┘ п©я─п╬пЁя─п╟п╪. }
   while (Wm.AppCmdN > 0) and (Wm.AppCmdApp[0] = AppInstaller) do
   begin
     App := -1;
@@ -351,7 +351,7 @@ begin
   end;
 
   InstallerShellConsumeDialogResult(Wm, Sess, Damage);
-  { Диск, який людина вид╕лила в списку, ста╓ вибраною ц╕ллю; докази оновлюються нижче. }
+  { п■п╦я│п╨, я▐п╨п╦п╧ п╩я▌п╢п╦п╫п╟ п╡п╦п╢я√п╩п╦п╩п╟ п╡ я│п©п╦я│п╨я┐, я│я┌п╟я■ п╡п╦п╠я─п╟п╫п╬я▌ я├я√п╩п╩я▌; п╢п╬п╨п╟п╥п╦ п╬п╫п╬п╡п╩я▌я▌я┌я▄я│я▐ п╫п╦п╤я┤п╣. }
   Idx := InstallerShellSelectedDiskIndex(Sess);
   if (Idx >= 0) and (Idx <> Sess.Hw.SelectedDiskIndex) then
   begin
