@@ -11,12 +11,12 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 src="$tmp/source"
 
-cp_upper=$(printf '\\103\\120')
-cp_lower=$(printf '\\143\\160')
-pas_suffix=$(printf '\\056\\160\\141\\163')
-unit_suffix=$(printf '\\125\\116\\111\\124')
-id_1251=$(printf '\\061\\062\\065\\061')
-id_866=$(printf '\\070\\066\\066')
+cp_upper=$(printf '\103\120')
+cp_lower=$(printf '\143\160')
+pas_suffix=$(printf '\056\160\141\163')
+unit_suffix=$(printf '\125\116\111\124')
+id_1251=$(printf '\061\062\065\061')
+id_866=$(printf '\070\066\066')
 legacy_file="${cp_lower}${id_1251}${pas_suffix}"
 legacy_unit="${cp_upper}${id_1251}${unit_suffix}"
 
@@ -78,7 +78,7 @@ printf '  (cp:%s; name:legacy;)\n' "$id_1251" >> "$src/rtl/objpas/sysutils/sysco
 expect_reject "runtime numeric mapping"
 
 fixture
-printf '\\153\\157\\151\\070\\055\\162' >> "$src/compiler/widestr.pas"
+printf '\153\157\151\070\055\162' >> "$src/compiler/widestr.pas"
 expect_reject "compiler alias"
 
 fixture
