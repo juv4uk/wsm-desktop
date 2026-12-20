@@ -800,11 +800,11 @@ procedure DockInfoLayout(const Wm: TWm; out LayoutX, LayoutW, ClockX, ClockW: Lo
 begin
   ClockW := 0;
   if Wm.ClockText <> '' then
-    ClockW := TextWidth(string(Wm.ClockText));
+    ClockW := TextWidthUtf8(string(Wm.ClockText));
   ClockX := Wm.ScreenW - 5 - ClockW;
   LayoutW := 0;
   if DockLayoutShow then
-    LayoutW := TextWidth(LayoutName(LayoutCur));
+    LayoutW := TextWidthUtf8(LayoutName(LayoutCur));
   LayoutX := ClockX - LayoutW;
   if ClockW > 0 then
     Dec(LayoutX, 8);
@@ -959,7 +959,7 @@ begin
     Y := Base + 5 + I * 12;
     if Y + 7 > Win.Y + Win.H - 2 then
       Break;
-    DrawText(F, Win.X + 6, Y, FitText(Lines[I], Win.W - 12), True);
+    DrawTextUtf8(F, Win.X + 6, Y, FitTextUtf8(Lines[I], Win.W - 12), True);
   end;
 end;
 
@@ -1008,12 +1008,12 @@ end;
 procedure DrawAbout(var F: TFrame; const Win: TWindow; Base: LongInt);
 begin
   DrawCake(F, Win.X + 6, Base + 6, Win.AnimFrame);
-  DrawText(F, Win.X + 80, Base + 8, 'Вишня ' + Win.AboutInfo.Version, True);
-  DrawText(F, Win.X + 80, Base + 22, 'Полотно ' + Win.AboutInfo.Canvas, True);
-  DrawText(F, Win.X + 80, Base + 36, 'Масштаб ' + Win.AboutInfo.Scale, True);
-  DrawText(F, Win.X + 80, Base + 50, Win.AboutInfo.KeyboardMode, True);
-  DrawText(F, Win.X + 80, Base + 64, 'Розкладка ' + Win.AboutInfo.Keyboard, True);
-  DrawText(F, Win.X + 80, Base + 78, 'Працює ' + Win.AboutInfo.Uptime, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 8, 'Вишня ' + Win.AboutInfo.Version, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 22, 'Полотно ' + Win.AboutInfo.Canvas, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 36, 'Масштаб ' + Win.AboutInfo.Scale, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 50, Win.AboutInfo.KeyboardMode, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 64, 'Розкладка ' + Win.AboutInfo.Keyboard, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 78, 'Працює ' + Win.AboutInfo.Uptime, True);
 end;
 
 procedure DrawContent(var F: TFrame; const Win: TWindow; Base: LongInt);
@@ -1069,9 +1069,9 @@ begin
     FillRect(F, X + 1, Y + 1, X + W - 1, Y + 9, PatStripes);
   if Win.Title <> '' then
   begin
-    T := FitText(Win.Title, W - 4 - 28 - 4);
-    FillRect(F, X + 4, Y + 1, X + 4 + TextWidth(T) + 4, Y + 9, PatWhite);   { підкладка назви }
-    DrawText(F, X + 6, Y + 1, T, True);
+    T := FitTextUtf8(Win.Title, W - 4 - 28 - 4);
+    FillRect(F, X + 4, Y + 1, X + 4 + TextWidthUtf8(T) + 4, Y + 9, PatWhite);   { підкладка назви }
+    DrawTextUtf8(F, X + 6, Y + 1, T, True);
   end
   else
   begin
@@ -3105,7 +3105,7 @@ begin
     Exit(18 + Menu * 16);   { без тексту: риски через 16 пікселів }
   Result := 18;
   for I := 0 to Menu - 1 do
-    Inc(Result, TextWidth(Wm.MenuName[I]) + 12);
+    Inc(Result, TextWidthUtf8(Wm.MenuName[I]) + 12);
 end;
 
 function DropVisible(const Wm: TWm): Boolean;
@@ -3122,10 +3122,10 @@ begin
   Hw := 0;
   for I := 0 to Wm.MenuCount[Menu] - 1 do
   begin
-    if TextWidth(Wm.MenuItems[Menu, I].Text) > Tw then
-      Tw := TextWidth(Wm.MenuItems[Menu, I].Text);
-    if TextWidth(Wm.MenuItems[Menu, I].Hint) > Hw then
-      Hw := TextWidth(Wm.MenuItems[Menu, I].Hint);
+    if TextWidthUtf8(Wm.MenuItems[Menu, I].Text) > Tw then
+      Tw := TextWidthUtf8(Wm.MenuItems[Menu, I].Text);
+    if TextWidthUtf8(Wm.MenuItems[Menu, I].Hint) > Hw then
+      Hw := TextWidthUtf8(Wm.MenuItems[Menu, I].Hint);
   end;
   Result := 6 + Tw + 6;
   if Hw > 0 then
@@ -3192,21 +3192,21 @@ begin
     if I = Wm.MenuItem then
     begin
       FillRect(F, X + 1, Top, X + W - 1, Top + MenuItemH, PatBlack);
-      DrawText(F, X + 6, Top + 1, It.Text, False);
+      DrawTextUtf8(F, X + 6, Top + 1, It.Text, False);
       if It.Hint <> '' then
-        DrawText(F, X + W - 6 - TextWidth(It.Hint), Top + 1, It.Hint, False);
+        DrawTextUtf8(F, X + W - 6 - TextWidthUtf8(It.Hint), Top + 1, It.Hint, False);
     end
     else if It.Cmd = MiDisabled then
     begin
       DrawTextDim(F, X + 6, Top + 1, It.Text);
       if It.Hint <> '' then
-        DrawTextDim(F, X + W - 6 - TextWidth(It.Hint), Top + 1, It.Hint);
+        DrawTextDim(F, X + W - 6 - TextWidthUtf8(It.Hint), Top + 1, It.Hint);
     end
     else
     begin
-      DrawText(F, X + 6, Top + 1, It.Text, True);
+      DrawTextUtf8(F, X + 6, Top + 1, It.Text, True);
       if It.Hint <> '' then
-        DrawText(F, X + W - 6 - TextWidth(It.Hint), Top + 1, It.Hint, True);
+        DrawTextUtf8(F, X + W - 6 - TextWidthUtf8(It.Hint), Top + 1, It.Hint, True);
     end;
     if It.Checked then
       DrawCheckMark(F, X + 2, Top + 1, I = Wm.MenuItem);
@@ -3264,7 +3264,7 @@ begin
         begin
           Mx := SX + 5;
           My := SY - 4;
-          DrawText(F, Mx, My, string(Cell[K].Name) + ' ' + Cell[K].Cls, Ink);
+          DrawTextUtf8(F, Mx, My, string(Cell[K].Name) + ' ' + Cell[K].Cls, Ink);
         end;
       end;
     end;
@@ -3735,19 +3735,19 @@ begin
     X := (R.L + R.R) div 2 - IconSize div 2;
     Y := R.T;
     DrawIcon(F, X, Y, I, Sel);
-    T := FitText(IconName(I), R.R - R.L - 8);
-    W := TextWidth(T);
+    T := FitTextUtf8(IconName(I), R.R - R.L - 8);
+    W := TextWidthUtf8(T);
     X := (R.L + R.R) div 2 - W div 2;
     Y := R.T + IconSize + 3;
     if Sel then
     begin
       FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatBlack);
-      DrawText(F, X, Y, T, False);
+      DrawTextUtf8(F, X, Y, T, False);
     end
     else
     begin
       FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatWhite);
-      DrawText(F, X, Y, T, True);
+      DrawTextUtf8(F, X, Y, T, True);
     end;
   end;
 end;
@@ -3773,19 +3773,19 @@ begin
     X := (R.L + R.R) div 2 - DeskPackageIconSize div 2;
     Y := R.T;
     DeskPackageDrawIcon(F, Wm.DeskPackages.Items[I], X, Y, Sel);
-    T := FitText(Wm.DeskPackages.Items[I].Card.Title, R.R - R.L - 8);
-    W := TextWidth(T);
+    T := FitTextUtf8(Wm.DeskPackages.Items[I].Card.Title, R.R - R.L - 8);
+    W := TextWidthUtf8(T);
     X := (R.L + R.R) div 2 - W div 2;
     Y := R.T + DeskPackageIconSize + 3;
     if Sel then
     begin
       FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatBlack);
-      DrawText(F, X, Y, T, False);
+      DrawTextUtf8(F, X, Y, T, False);
     end
     else
     begin
       FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatWhite);
-      DrawText(F, X, Y, T, True);
+      DrawTextUtf8(F, X, Y, T, True);
     end;
   end;
 end;
@@ -3816,14 +3816,14 @@ begin
     for I := 0 to MenuTitleCount(Wm) - 1 do
     begin
       XT := MenuTitleX(Wm, I);
-      W := TextWidth(Wm.MenuName[I]);
+      W := TextWidthUtf8(Wm.MenuName[I]);
       if I = Wm.MenuSel then
       begin
         FillRect(F, XT - 3, 0, XT + W + 3, 10, PatBlack);   { вибраний заголовок: інверсія }
-        DrawText(F, XT, 1, Wm.MenuName[I], False);
+        DrawTextUtf8(F, XT, 1, Wm.MenuName[I], False);
       end
       else
-        DrawText(F, XT, 1, Wm.MenuName[I], True);
+        DrawTextUtf8(F, XT, 1, Wm.MenuName[I], True);
     end;
   end
   else
@@ -3841,8 +3841,8 @@ begin
   begin
     if Wm.Win[Wm.Count - 1].Title <> '' then
     begin
-      T := FitText(Wm.Win[Wm.Count - 1].Title, 110);
-      DrawText(F, FrameW(F) - 31 - TextWidth(T), 1, T, True);
+      T := FitTextUtf8(Wm.Win[Wm.Count - 1].Title, 110);
+      DrawTextUtf8(F, FrameW(F) - 31 - TextWidthUtf8(T), 1, T, True);
     end
     else
       HLine(F, FrameW(F) - 50, FrameW(F) - 30, 4, True);
@@ -3854,18 +3854,18 @@ begin
   begin
     XR := FrameW(F) - 36;
     if Wm.Win[Wm.Count - 1].Title <> '' then
-      XR := XR - TextWidth(FitText(Wm.Win[Wm.Count - 1].Title, 110)) - 6;
+      XR := XR - TextWidthUtf8(FitTextUtf8(Wm.Win[Wm.Count - 1].Title, 110)) - 6;
   end;
   if DockHasInfo(Wm) then
     Exit;
   if DockLayoutShow then
   begin
     T := LayoutName(LayoutCur);
-    DrawText(F, XR - TextWidth(T), 1, T, True);
-    XR := XR - TextWidth(T) - 8;
+    DrawTextUtf8(F, XR - TextWidthUtf8(T), 1, T, True);
+    XR := XR - TextWidthUtf8(T) - 8;
   end;
   if Wm.ClockText <> '' then
-    DrawText(F, XR - TextWidth(string(Wm.ClockText)), 1, string(Wm.ClockText), True);
+    DrawTextUtf8(F, XR - TextWidthUtf8(string(Wm.ClockText)), 1, string(Wm.ClockText), True);
 end;
 
 procedure DrawDock(var F: TFrame; const Wm: TWm);
@@ -3881,9 +3881,9 @@ begin
   begin
     DockInfoLayout(Wm, LX, LW, CX, CW);
     if LW > 0 then
-      DrawText(F, LX, Y0 + 3, LayoutName(LayoutCur), True);
+      DrawTextUtf8(F, LX, Y0 + 3, LayoutName(LayoutCur), True);
     if CW > 0 then
-      DrawText(F, CX, Y0 + 3, string(Wm.ClockText), True);
+      DrawTextUtf8(F, CX, Y0 + 3, string(Wm.ClockText), True);
   end;
   Act := ActiveTop(Wm);
   for Slot := 0 to Wm.Count - 1 do
@@ -3905,7 +3905,7 @@ begin
       L := Copy(Wm.Win[Idx].Title, 1, P - 1);
       if Wm.Win[Idx].Minimized then
         FillRect(F, X + 3, Y0 + 3, X + DockTileW - 3, Y0 + 11, PatWhite);
-      DrawText(F, X + (DockTileW - TextWidth(L)) div 2, Y0 + 3, L, Idx <> Act);
+      DrawTextUtf8(F, X + (DockTileW - TextWidthUtf8(L)) div 2, Y0 + 3, L, Idx <> Act);
     end
     else if (not Wm.Win[Idx].Minimized) and (Idx <> Act) then
       HLine(F, X + 3, X + DockTileW - 3, Y0 + 7, True);
@@ -4082,7 +4082,7 @@ begin
     StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
     Selected := Wm.StarSel[L] = K;
     DrawWhisker(F, Wm.StarCX[L], Wm.StarCY[L], TX, TY, Selected);
-    W := TextWidth(It.Text) + 8;
+    W := TextWidthUtf8(It.Text) + 8;
     if TX > Wm.StarCX[L] then X1 := TX else X1 := TX - W;
     Y1 := TY - 7;
     X2 := X1 + W;
@@ -4093,12 +4093,12 @@ begin
     if Selected then
     begin
       FillRect(F, X1, Y1, X2, Y2, PatBlack);
-      DrawText(F, X1 + 4, Y1 + 3, It.Text, False);
+      DrawTextUtf8(F, X1 + 4, Y1 + 3, It.Text, False);
     end
     else
     begin
       FillRect(F, X1, Y1, X2, Y2, PatWhite);
-      DrawText(F, X1 + 4, Y1 + 3, It.Text, True);
+      DrawTextUtf8(F, X1 + 4, Y1 + 3, It.Text, True);
     end;
   end;
   DrawNose(F, Wm.StarCX[L], Wm.StarCY[L]);
@@ -5244,7 +5244,7 @@ begin
   for I := 0 to MenuTitleCount(Wm) - 1 do
   begin
     XT := MenuTitleX(Wm, I);
-    W := TextWidth(Wm.MenuName[I]);
+    W := TextWidthUtf8(Wm.MenuName[I]);
     if (X >= XT - 3) and (X < XT + W + 3) then
     begin
       if Wm.MenuCount[I] > 0 then

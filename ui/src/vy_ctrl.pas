@@ -110,7 +110,7 @@ end;
 
 function DlgLabel(var D: TDialog; X, Y: LongInt; const Text: string): LongInt;
 begin
-  Result := AddCtl(D, ckLabel, X, Y, TextWidth(Text), 9, Text);
+  Result := AddCtl(D, ckLabel, X, Y, TextWidthUtf8(Text), 9, Text);
 end;
 
 function DlgButton(var D: TDialog; X, Y, W: LongInt; const Text: string; Cmd: LongInt;
@@ -126,7 +126,7 @@ end;
 
 function DlgCheck(var D: TDialog; X, Y: LongInt; const Text: string; Checked: Boolean): LongInt;
 begin
-  Result := AddCtl(D, ckCheck, X, Y, 10 + TextWidth(Text), 9, Text);
+  Result := AddCtl(D, ckCheck, X, Y, 10 + TextWidthUtf8(Text), 9, Text);
   if Result >= 0 then
     D.Ctl[Result].Checked := Checked;
 end;
@@ -202,7 +202,7 @@ begin
   StartChar := CaretChar;
   while StartChar > 0 do
   begin
-    if TextWidth(Copy(C.Text, BytePos[StartChar - 1],
+    if TextWidthUtf8(Copy(C.Text, BytePos[StartChar - 1],
       BytePos[CaretChar] - BytePos[StartChar - 1])) > MaxW then
       Break;
     Dec(StartChar);
@@ -212,7 +212,7 @@ begin
   EndChar := CaretChar;
   while EndChar < CharCount do
   begin
-    if TextWidth(Copy(C.Text, BytePos[StartChar],
+    if TextWidthUtf8(Copy(C.Text, BytePos[StartChar],
       BytePos[EndChar + 1] - BytePos[StartChar])) > MaxW then
       Break;
     Inc(EndChar);
@@ -220,7 +220,7 @@ begin
 
   FirstByte := BytePos[StartChar];
   ByteCount := BytePos[EndChar] - FirstByte;
-  CaretX := TextWidth(Copy(C.Text, FirstByte, BytePos[CaretChar] - FirstByte));
+  CaretX := TextWidthUtf8(Copy(C.Text, FirstByte, BytePos[CaretChar] - FirstByte));
 end;
 
 { ---- малювання ---- }
@@ -235,14 +235,14 @@ begin
   FrameRect(F, X, Y, X + C.W, Y + C.H, True);
   if C.IsDefault then
     FrameRect(F, X - 1, Y - 1, X + C.W + 1, Y + C.H + 1, True);
-  TX := X + (C.W - TextWidth(C.Text)) div 2;
+  TX := X + (C.W - TextWidthUtf8(C.Text)) div 2;
   if Focused then
   begin
     FillRect(F, X + 1, Y + 1, X + C.W - 1, Y + C.H - 1, PatBlack);
-    DrawText(F, TX, Y + 2, C.Text, False);
+    DrawTextUtf8(F, TX, Y + 2, C.Text, False);
   end
   else
-    DrawText(F, TX, Y + 2, C.Text, True);
+    DrawTextUtf8(F, TX, Y + 2, C.Text, True);
 end;
 
 procedure PaintCheck(var F: TFrame; OX, OY: LongInt; const C: TControl; Focused: Boolean);
@@ -257,9 +257,9 @@ begin
     LineF(F, X + 1, Y + 2, X + 5, Y + 6, True);
     LineF(F, X + 5, Y + 2, X + 1, Y + 6, True);
   end;
-  DrawText(F, X + 10, Y, C.Text, True);
+  DrawTextUtf8(F, X + 10, Y, C.Text, True);
   if Focused then
-    HLine(F, X + 10, X + 10 + TextWidth(C.Text), Y + 8, True);
+    HLine(F, X + 10, X + 10 + TextWidthUtf8(C.Text), Y + 8, True);
 end;
 
 procedure PaintField(var F: TFrame; OX, OY: LongInt; const C: TControl; Focused: Boolean);
@@ -274,7 +274,7 @@ begin
     FrameRect(F, X - 1, Y - 1, X + C.W + 1, Y + C.H + 1, True);
   DlgFieldViewport(C, FirstByte, ByteCount, CaretX);
   if ByteCount > 0 then
-    DrawText(F, X + 3, Y + 2, Copy(C.Text, FirstByte, ByteCount), True);
+    DrawTextUtf8(F, X + 3, Y + 2, Copy(C.Text, FirstByte, ByteCount), True);
   if Focused then
   begin
     CX := X + 3 + CaretX;
@@ -305,16 +305,16 @@ begin
       if Focused then
       begin
         FillRect(F, X + 1, RowY, X + C.W - 1, RowY + ListRowH, PatBlack);
-        DrawText(F, X + 3, RowY + 1, FitText(C.Items[C.Top + I], C.W - 6), False);
+        DrawTextUtf8(F, X + 3, RowY + 1, FitTextUtf8(C.Items[C.Top + I], C.W - 6), False);
       end
       else
       begin
         FrameRect(F, X + 1, RowY, X + C.W - 1, RowY + ListRowH, True);
-        DrawText(F, X + 3, RowY + 1, FitText(C.Items[C.Top + I], C.W - 6), True);
+        DrawTextUtf8(F, X + 3, RowY + 1, FitTextUtf8(C.Items[C.Top + I], C.W - 6), True);
       end;
     end
     else
-      DrawText(F, X + 3, RowY + 1, FitText(C.Items[C.Top + I], C.W - 6), True);
+      DrawTextUtf8(F, X + 3, RowY + 1, FitTextUtf8(C.Items[C.Top + I], C.W - 6), True);
   end;
 end;
 
@@ -324,7 +324,7 @@ var
 begin
   for I := 0 to D.Count - 1 do
     case D.Ctl[I].Kind of
-      ckLabel: DrawText(F, OX + D.Ctl[I].X, OY + D.Ctl[I].Y, D.Ctl[I].Text, True);
+      ckLabel: DrawTextUtf8(F, OX + D.Ctl[I].X, OY + D.Ctl[I].Y, D.Ctl[I].Text, True);
       ckButton: PaintButton(F, OX, OY, D.Ctl[I], Active and (D.Focus = I));
       ckCheck: PaintCheck(F, OX, OY, D.Ctl[I], Active and (D.Focus = I));
       ckText: PaintField(F, OX, OY, D.Ctl[I], Active and (D.Focus = I));

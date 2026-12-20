@@ -246,7 +246,7 @@ begin
   Y := 4;
   for I := 0 to High(Lines) do
   begin
-    DrawText(F, 4, Y, Lines[I], True);
+    DrawTextUtf8(F, 4, Y, Lines[I], True);
     Inc(Y, 13);
   end;
 end;

@@ -1,8 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Рідний текст WSM зберігається в KOI8-U. Стандартні функції нижче
-  читають один байт як один символ KOI8-U. Для явно позначених UTF-8
-  даних використовуються окремі функції з суфіксом Utf8.
+  Рідний текст WSM тепер UTF-8 (перекодовано 837 файлів). Стандартні
+  функції нижче декодують UTF-8: одна кодова точка - один гліф. Функції з
+  суфіксом Utf8 лишаються для явно позначених RawByteString-даних і йдуть
+  тим самим шляхом. Байтовий шлях KOI8-U (NextByteCodePoint, DrawTextBytes,
+  DrawTextDimBytes, Koi8uChar) лишається тільки на межі клітинкової сітки:
+  там байт - це формат обміну, а не текст.
 
   Непредставні у шрифті символи малюються гліфом-заміною.
 }
@@ -29,7 +32,14 @@ function UnicodeToKoi8U(Cp: LongInt): Byte;
   його як UTF-8. }
 function Koi8uChar(Cp: LongInt): string;
 
+{ Наступна кодова точка рядка. Після перекодування дерева в UTF-8
+  текстовий шар декодує UTF-8: кирилична літера - це два або три байти,
+  тож байтовий диспетчер малював по два гліфи на літеру. }
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
+{ Те саме, але один байт = один символ KOI8-U. Лишається тільки для межі
+  клітинкової сітки: vy_cells тримає кодову точку, а малює байтом KOI8-U
+  (див. Koi8uChar). У решті дерева байти вже UTF-8. }
+function NextByteCodePoint(const S: RawByteString; var Pos: LongInt): LongInt;
 { Є ли в шрифті ця літера. }
 function HasGlyph(Code: LongInt): Boolean;
 { Ширина літери в пікселях (для відсутньої це ширина літери-заміни). }
@@ -43,6 +53,10 @@ function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean)
 function DrawTextUtf8(var F: TFrame; X, Y: LongInt; const S: RawByteString; Black: Boolean): LongInt;
 { Те саме, але "притемненим": світяться лише пікселі шахового порядку (для вимкнених пунктів). }
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
+{ Байтові двійники для рядків із кодовою сторінкою 0 (Koi8uChar). Їх кличе
+  лише клітинкова сітка: там байт KOI8-U це формат, а не текст. }
+function DrawTextBytes(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
+function DrawTextDimBytes(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
 { Обрізає рядок так, щоб він вмістився в MaxW пікселів, кінчаючи "..." якщо
   довелося різати (три крапки, бо окремої літери "..." немає). }
 { Обрізає рядок до MaxCells СИМВОЛІВ, додаючи "...".
@@ -148,8 +162,18 @@ begin
 end;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
-{ The default WSM text path is strictly KOI8-U: one byte is one character.
-  Explicit UTF-8 input must use the separate Utf8 functions. }
+{ Текстовий шар тепер UTF-8. Межі рядка й заміну $FFFD дає та сама
+  реалізація, що й у NextUtf8CodePoint, тож на зіпсованому байті обидва
+  шляхи поводяться однаково. }
+begin
+  Result := NextUtf8CodePoint(RawByteString(S), Pos);
+end;
+
+function NextByteCodePoint(const S: RawByteString; var Pos: LongInt): LongInt;
+{ Один байт = один символ KOI8-U. Тільки для межі клітинкової сітки.
+  Параметр RawByteString, щоб RTL не перекодовував байти KOI8-U в UTF-8:
+  Koi8uChar віддає рядок із кодовою сторінкою 0, і конверсія CP_NONE ->
+  CP_UTF8 перетворила б кожен байт $80..$FF на заміну. }
 begin
   if (Pos < 1) or (Pos > Length(S)) then
   begin
@@ -380,32 +404,56 @@ begin
       end;
 end;
 
-function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
+{ Один гліф: малює й повертає X за ним (з проміжком). Спільне тіло для
+  байтового, UTF-8 і KOI8-U шляхів, щоб геометрія не розходилась. }
+function DrawGlyphAt(var F: TFrame; X, Y, Code: LongInt;
+  Black, Dim: Boolean): LongInt;
 var
-  Pos, G, Row, Col, W: LongInt;
+  G, Row, Col, W: LongInt;
   Bits: Byte;
+begin
+  G := GlyphIndex(Code);
+  W := WidthOf(G);
+  if F.Scale > 1 then
+  begin
+    DrawHi(F, X, Y, G, Black, Dim);
+    Exit(X + W + GlyphGap);
+  end;
+  for Row := 0 to FontCellH - 1 do
+  begin
+    Bits := RowOf(G, Row);
+    if Bits = 0 then
+      Continue;
+    for Col := 0 to W - 1 do
+      if (Bits and ($80 shr Col)) <> 0 then
+      begin
+        if Dim then
+        begin
+          if ((X + Col + 2 * (Y + Row)) and 3) <> 0 then
+            FrameSet(F, X + Col, Y + Row, True);
+        end
+        else
+          FrameSet(F, X + Col, Y + Row, Black);
+      end;
+  end;
+  Result := X + W + GlyphGap;
+end;
+
+{ Спільний цикл малювання: Bytes вибирає, як читати рядок. Параметр
+  RawByteString, щоб UTF-8-двійник не перекодовував вхід удруге. }
+function DrawTextWith(var F: TFrame; X, Y: LongInt; const S: RawByteString;
+  Black, Dim, Bytes: Boolean): LongInt;
+var
+  Pos, Cp: LongInt;
 begin
   Pos := 1;
   while Pos <= Length(S) do
   begin
-    G := GlyphIndex(NextCodePoint(S, Pos));
-    W := WidthOf(G);
-    if F.Scale > 1 then
-    begin
-      DrawHi(F, X, Y, G, Black, False);
-      Inc(X, W + GlyphGap);
-      Continue;
-    end;
-    for Row := 0 to FontCellH - 1 do
-    begin
-      Bits := RowOf(G, Row);
-      if Bits = 0 then
-        Continue;
-      for Col := 0 to W - 1 do
-        if (Bits and ($80 shr Col)) <> 0 then
-          FrameSet(F, X + Col, Y + Row, Black);
-    end;
-    Inc(X, W + GlyphGap);
+    if Bytes then
+      Cp := NextByteCodePoint(S, Pos)
+    else
+      Cp := NextUtf8CodePoint(S, Pos);
+    X := DrawGlyphAt(F, X, Y, Cp, Black, Dim);
   end;
   { Порожній рядок не малює нічого, тож курсор лишається на місці.
     Раніше тут стояло безумовне X - GlyphGap і мертва перевірка
@@ -416,71 +464,30 @@ begin
     Result := X - GlyphGap;
 end;
 
+function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
+begin
+  Result := DrawTextWith(F, X, Y, S, Black, False, False);
+end;
+
 function DrawTextUtf8(var F: TFrame; X, Y: LongInt;
   const S: RawByteString; Black: Boolean): LongInt;
-var
-  Pos, G, Row, Col, W: LongInt;
-  Bits: Byte;
 begin
-  Pos := 1;
-  while Pos <= Length(S) do
-  begin
-    G := GlyphIndex(NextUtf8CodePoint(S, Pos));
-    W := WidthOf(G);
-    if F.Scale > 1 then
-    begin
-      DrawHi(F, X, Y, G, Black, False);
-      Inc(X, W + GlyphGap);
-      Continue;
-    end;
-    for Row := 0 to FontCellH - 1 do
-    begin
-      Bits := RowOf(G, Row);
-      if Bits = 0 then
-        Continue;
-      for Col := 0 to W - 1 do
-        if (Bits and ($80 shr Col)) <> 0 then
-          FrameSet(F, X + Col, Y + Row, Black);
-    end;
-    Inc(X, W + GlyphGap);
-  end;
-  if S = '' then
-    Result := X
-  else
-    Result := X - GlyphGap;
+  Result := DrawTextWith(F, X, Y, S, Black, False, False);
 end;
 
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
-var
-  Pos, G, Row, Col, W: LongInt;
-  Bits: Byte;
 begin
-  Pos := 1;
-  while Pos <= Length(S) do
-  begin
-    G := GlyphIndex(NextCodePoint(S, Pos));
-    W := WidthOf(G);
-    if F.Scale > 1 then
-    begin
-      DrawHi(F, X, Y, G, True, True);
-      Inc(X, W + GlyphGap);
-      Continue;
-    end;
-    for Row := 0 to FontCellH - 1 do
-    begin
-      Bits := RowOf(G, Row);
-      for Col := 0 to W - 1 do
-        if ((Bits and ($80 shr Col)) <> 0) and (((X + Col + 2 * (Y + Row)) and 3) <> 0) then
-          FrameSet(F, X + Col, Y + Row, True);
-    end;
-    Inc(X, W + GlyphGap);
-  end;
-  { Порожній рядок не малює нічого - курсор лишається на місці.
-    Те саме виправлення, що й у DrawText (PR #1483). }
-  if S = '' then
-    Result := X
-  else
-    Result := X - GlyphGap;
+  Result := DrawTextWith(F, X, Y, S, True, True, False);
+end;
+
+function DrawTextBytes(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
+begin
+  Result := DrawTextWith(F, X, Y, S, Black, False, True);
+end;
+
+function DrawTextDimBytes(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
+begin
+  Result := DrawTextWith(F, X, Y, S, True, True, True);
 end;
 
 function FitTextCells(const S: string; MaxCells: LongInt): string;

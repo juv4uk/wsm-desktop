@@ -411,8 +411,10 @@ begin
   XV := MenuTitleX(W0, 2) + 4;
   YI := MenuBarH + 2 + 5;   { середина першого пункту }
   R := DropRect(W0);
-  Check('меню: довгі кириличні рядки не обрізаються (ліміт у байтах KOI8-U)',
-        (W0.MenuItems[2, 1].Text = 'Наступне вікно') and (Length(W0.MenuItems[2, 1].Text) = 14));
+  { Text - ShortString[63], тож ліміт байтовий: 14 літер кирилиці це 26
+    байтів UTF-8. Перевіряємо і цілісність рядка, і байтовий бюджет. }
+  Check('меню: довгі кириличні рядки не обрізаються (байтовий ліміт ShortString)',
+        (W0.MenuItems[2, 1].Text = 'Наступне вікно') and (Length(W0.MenuItems[2, 1].Text) = 26));
   W0.Win[0].Title := 'Дуже довга назва вікна для перевірки меж';
   Check('меню: назва вікна на 40 літер ціла', W0.Win[0].Title = 'Дуже довга назва вікна для перевірки меж');
   Check('меню: закритий список має порожній прямокутник', (R.R = R.L) or (R.B = R.T));
@@ -1276,7 +1278,7 @@ begin
   Dmg := nil;
   WmPointerDown(Wm, 472, 262, Dmg);
   Check('док: клац по годиннику відкриває "Дату й час"', Wm.ClockId <> 0);
-  X := 480 - 5 - TextWidth('14:05') - 8 - TextWidth(LayoutName(LayoutCur)) + 2;
+  X := 480 - 5 - TextWidthUtf8('14:05') - 8 - TextWidthUtf8(LayoutName(LayoutCur)) + 2;
   Ink := LayoutCur;
   Dmg := nil;
   WmPointerDown(Wm, X, 262, Dmg);
@@ -3782,7 +3784,11 @@ begin
   I := 1;
   while I <= Length(Alphabet) do
   begin
-    N := 1;                       { у KOI8-U літера це один байт }
+    { У UTF-8 літера займає 2-3 байти: крокуємо кодовими точками, інакше
+      у Seen потрапляють половинки літер і перевірка хибно падає. }
+    N := 1;
+    while (I + N <= Length(Alphabet)) and ((Ord(Alphabet[I + N]) and $C0) = $80) do
+      Inc(N);
     Ch := Copy(Alphabet, I, N);
     if Pos(Ch, Seen) = 0 then
       Result := False;
@@ -3991,51 +3997,51 @@ begin
   Check('латиниця й цифри є', HasGlyph(Ord('Q')) and HasGlyph(Ord('g')) and HasGlyph(Ord('0')) and HasGlyph(Ord('9')));
   Check('літери чужих абеток немає (є заміна)', (not HasGlyph($0436 + $1000)) and (GlyphW($4E2D) = GlyphW($FFFD)));
 
-  { KOI8-U: один байт - один символ; за межами рядка заміна й зсув, без зациклення }
+  { UTF-8: літера - це 2-3 байти; за межами рядка заміна й зсув, без зациклення }
   Pos := 1;
-  Check('Ї розбирається одним байтом KOI8-U', (NextCodePoint('Ї', Pos) = $407) and (Pos = 2));
+  Check('Ї розбирається двома байтами UTF-8', (NextCodePoint('Ї', Pos) = $407) and (Pos = 3));
   Pos := 1;
-  Check('кожен байт рядка дає свою літеру', (NextCodePoint('аб', Pos) = $430) and
-        (NextCodePoint('аб', Pos) = $431) and (Pos = 3));
+  Check('кожна літера UTF-8 дає свою кодову точку', (NextCodePoint('аб', Pos) = $430) and
+        (NextCodePoint('аб', Pos) = $431) and (Pos = 5));
   Pos := 1;
   Check('порожній рядок дає заміну й зсуває позицію', (NextCodePoint('', Pos) = $FFFD) and (Pos = 1));
   Pos := 5;
-  Check('позиція за кінцем дає заміну й не зациклюється', (NextCodePoint('аб', Pos) = $FFFD) and (Pos = 3));
+  Check('позиція за кінцем дає заміну й не зациклюється', (NextCodePoint('аб', Pos) = $FFFD) and (Pos = 5));
   Pos := 1;
   Check('ASCII лишається собою', (NextCodePoint('A', Pos) = Ord('A')) and (Pos = 2));
   S := 'а' + #$FF + 'б';
-  Check('зіпсований байт посеред рядка не ламає решту', TextWidth(S) = GlyphW($430) + GlyphW($FFFD) + GlyphW($431) + 2 * GlyphGap);
-  Check('порожній рядок має нульову ширину', TextWidth('') = 0);
+  Check('зіпсований байт посеред рядка не ламає решту', TextWidthUtf8(S) = GlyphW($430) + GlyphW($FFFD) + GlyphW($431) + 2 * GlyphGap);
+  Check('порожній рядок має нульову ширину', TextWidthUtf8('') = 0);
 
   { ширини й малювання }
-  Check('ширина рядка це сума літер і проміжків', TextWidth('Вишня') = TextWidth('Виш') + GlyphGap + TextWidth('ня'));
+  Check('ширина рядка це сума літер і проміжків', TextWidthUtf8('Вишня') = TextWidthUtf8('Виш') + GlyphGap + TextWidthUtf8('ня'));
   Check('і вужча за м (шрифт пропорційний)', GlyphW($456) < GlyphW($43C));
   FrameInit(F, 40, 12);
   FillRect(F, 0, 0, 40, 12, PatWhite);
-  W1 := DrawText(F, 2, 1, 'Файл', True);
-  Check('DrawText повертає кінець тексту', W1 = 2 + TextWidth('Файл'));
+  W1 := DrawTextUtf8(F, 2, 1, 'Файл', True);
+  Check('DrawText повертає кінець тексту', W1 = 2 + TextWidthUtf8('Файл'));
   Ok := False;
   for K := 0 to 39 do
     if FrameGet(F, K, 4) then Ok := True;
   Check('текст справді залишив чорні пікселі', Ok);
   FrameInit(G, 40, 12);
   FillRect(G, 0, 0, 40, 12, PatWhite);
-  DrawText(G, 2, 1, 'Файл', True);
+  DrawTextUtf8(G, 2, 1, 'Файл', True);
   Check('малювання детерміноване', SameFrames(F, G));
-  DrawText(G, 2, 1, 'Файл', False);
+  DrawTextUtf8(G, 2, 1, 'Файл', False);
   FrameInit(F, 40, 12);
   FillRect(F, 0, 0, 40, 12, PatWhite);
   Check('білий текст стирає чорний', SameFrames(G, F));
   { кліп: літери за межею кадру нічого не псують }
   FrameInit(F, 10, 10);
-  DrawText(F, -20, -3, 'Вишневий', True);
-  DrawText(F, 7, 8, 'Вишневий', True);
+  DrawTextUtf8(F, -20, -3, 'Вишневий', True);
+  DrawTextUtf8(F, 7, 8, 'Вишневий', True);
   { якщо малювання за межею кадру пише в чужу пам'ять, самоперевірка впаде тут }
 
   { притемнений текст (вимкнені пункти меню) лишається читабельним: не рідший за 70% і не повний }
   FrameInit(F, 80, 12);
   FillRect(F, 0, 0, 80, 12, PatWhite);
-  DrawText(F, 2, 1, 'Скасувати', True);
+  DrawTextUtf8(F, 2, 1, 'Скасувати', True);
   FrameInit(G, 80, 12);
   FillRect(G, 0, 0, 80, 12, PatWhite);
   DrawTextDim(G, 2, 1, 'Скасувати');
@@ -4050,12 +4056,12 @@ begin
   Check('притемнений текст має 70..95% пікселів звичайного', (W2 * 100 >= W1 * 70) and (W2 * 100 <= W1 * 95));
 
   { обрізання }
-  T := FitText('Нотатки', 1000);
+  T := FitTextUtf8('Нотатки', 1000);
   Check('короткий текст не обрізається', T = 'Нотатки');
-  T := FitText('Дуже довга назва вікна', 40);
-  Check('довгий текст обрізається з трьома крапками', (T <> '') and (Copy(T, Length(T) - 2, 3) = '...') and (TextWidth(T) <= 40));
-  Check('обрізаний текст не ламає літеру навпіл', TextWidth(FitText('Їжак у тумані', 30)) <= 30);
-  Check('дуже мало місця дає порожній рядок', FitText('Вишня', 3) = '');
+  T := FitTextUtf8('Дуже довга назва вікна', 40);
+  Check('довгий текст обрізається з трьома крапками', (T <> '') and (Copy(T, Length(T) - 2, 3) = '...') and (TextWidthUtf8(T) <= 40));
+  Check('обрізаний текст не ламає літеру навпіл', TextWidthUtf8(FitTextUtf8('Їжак у тумані', 30)) <= 30);
+  Check('дуже мало місця дає порожній рядок', FitTextUtf8('Вишня', 3) = '');
 end;
 
 procedure M3SelfTest;
