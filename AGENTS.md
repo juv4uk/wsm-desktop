@@ -196,3 +196,13 @@ ASCII-7 (сумісність) -> явно названий профіль ASCII
 
 Нормативний опис, повний scope та першоджерела: https://github.com/juv4uk/ecosystem/blob/master/docs/policy/UKRAINIAN-LATINIZATION-DSTU-9112-2021.md
 <!-- OWNER-DSTU-9112-SYSTEM-B-20261216:END -->
+
+
+## Git authorship and attribution
+
+All commits created for this repository MUST use exactly one identity for both author and committer:
+
+- Name: AHAPXICT
+- Email: the GitHub account's configured noreply address.
+
+Do not add Co-authored-by / Co-Authored-By trailers, Claude or other agent co-author attributions, or agent-session URLs to commit messages. Do not use a personal name or personal email in author or committer metadata. Check git config user.name, git config user.email, and all GIT_AUTHOR_* / GIT_COMMITTER_* overrides before committing. The local pre-push hook rejects commits that violate this rule; do not bypass or remove that hook.
