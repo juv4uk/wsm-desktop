@@ -92,9 +92,71 @@ for f in $(git ls-files); do
   esac
 done
 
+
+# ---------------------------------------------------------------------------
+# Друга частина: перевірка відображення.
+#
+# Байти можуть бути "правильні", а відображення - ні: саме так було з
+# docs/audit/2026-12-20-static-audit.md, де робоче дерево читалося добре, а
+# блоб у репозиторії (те, що рендерить GitHub і будь-який UTF-8-читач) був
+# подвійно перекодований. Тому перевіряємо не лише кодування файла, а те, що
+# побачить читач:
+#
+#   1. блоб у репозиторії мусить бути валідним UTF-8 - інакше GitHub показує
+#      заміни або сміття;
+#   2. блоб мусить дорівнювати тому, що дає робоче дерево після перекодування
+#      у UTF-8 за .gitattributes - інакше читач у редакторі й читач на GitHub
+#      бачать різний текст;
+#   3. у блобі не може бути U+FFFD - це слід втраченої конвертації, який уже
+#      не відновлюється.
+#
+# Файли без не-ASCII байтів пропускаємо: рендерити нема чого.
+render_bad=0
+render_files=0
+for f in $(git ls-files); do
+  [ -f "$f" ] || continue
+  LC_ALL=C grep -q '[^ -~\t]' "$f" 2>/dev/null || continue
+  attr=$(git check-attr working-tree-encoding -- "$f" | sed 's/.*: //')
+  # Перевіряємо відображення лише там, де блоб у репозиторії задуманий як UTF-8:
+  # або .gitattributes перекодовує файл у UTF-8, або файл і так у UTF-8.
+  # Решта (легасі-файли без атрибута, напр. *.scm/*.lisp у KOI8-U) рендеряться
+  # на GitHub як є - це окрема робота, не цей ратчет.
+  if [ "$attr" != "KOI8-U" ] && ! iconv -f UTF-8 -t UTF-8 "$f" >/dev/null 2>&1; then
+    continue
+  fi
+  render_files=$((render_files + 1))
+  git cat-file blob ":$f" > "$tmp/blob" 2>/dev/null || continue
+
+  if ! iconv -f UTF-8 -t UTF-8 "$tmp/blob" >/dev/null 2>&1; then
+    echo "RENDER_NOT_UTF8 $f"
+    render_bad=$((render_bad + 1))
+    continue
+  fi
+
+  case $attr in
+    KOI8-U)
+      iconv -f KOI8-U -t UTF-8 "$f" > "$tmp/expected" 2>/dev/null || continue
+      ;;
+    *)
+      cp "$f" "$tmp/expected"
+      ;;
+  esac
+  if ! cmp -s "$tmp/expected" "$tmp/blob"; then
+    echo "RENDER_MISMATCH $f"
+    render_bad=$((render_bad + 1))
+  fi
+
+  if LC_ALL=C grep -q "$(printf '\357\277\275')" "$tmp/blob"; then
+    echo "RENDER_REPLACEMENT $f"
+    render_bad=$((render_bad + 1))
+  fi
+
+done
+echo "RENDER files=$render_files violations=$render_bad"
+
 echo "FOREIGN_ENCODING files=$checked violations=$bad"
-if [ "$bad" -gt 0 ]; then
-  echo "ПОМИЛКА: у дереві є текст із чужим кодуванням ($bad). Перекодуй файл у його кодування." >&2
+if [ "$bad" -gt 0 ] || [ "$render_bad" -gt 0 ]; then
+  echo "ПОМИЛКА: кодування - $bad порушень, відображення - $render_bad порушень." >&2
   exit 1
 fi
-echo "OK: у дереві немає тексту з чужим кодуванням"
+echo "OK: кодування і відображення збігаються"
