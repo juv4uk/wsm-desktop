@@ -114,6 +114,13 @@ asm
   ret
 end;
 
+var
+  { Зн╕мок кадру процесора. Його робить asm ДО вир╕внювання стека: п╕сля
+    and rsp,-16 вказ╕вник уже не той, ╕ RIP з RSP зв╕дти не д╕стати. }
+  WsmFaultRip: QWord = 0;
+  WsmFaultRsp: QWord = 0;
+  WsmFaultCr2: QWord = 0;
+
 procedure WsmExceptionReport(Vector: LongWord; ErrorCode: QWord); cdecl;
 begin
   Say('WSM-EXCEPTION vector=0x');
@@ -121,11 +128,33 @@ begin
   Say(' error=0x');
   SayHex(LongWord(ErrorCode), 8);
   Say(#10);
+  { Окремими рядками, а не в тому самому: kernel/run-qemu.sh шука╓ перший
+    рядок досл╕вно (wait_marker), ╕ в╕н мусить лишитися незм╕нним. }
+  Say('WSM-EXCEPTION rip=0x');
+  SayHex64(WsmFaultRip, 16);
+  Say(#10);
+  Say('WSM-EXCEPTION rsp=0x');
+  SayHex64(WsmFaultRsp, 16);
+  Say(#10);
+  { CR2 - адреса, до яко╖ не було доступу. Для #PF (вектор 14) це головне
+    число; для ╕нших вектор╕в воно лиша╓ сл╕д останньо╖ тако╖ в╕дмови. }
+  Say('WSM-EXCEPTION cr2=0x');
+  SayHex64(WsmFaultCr2, 16);
+  Say(#10);
 end;
 
 procedure WsmExceptionFatal; assembler; nostackframe; public name 'wsm_exception_fatal';
 asm
   cli
+  // Кадр п╕сля входу в обробник: [rsp]=RIP, +8=CS, +16=RFLAGS, +24=RSP, +32=SS.
+  // Ядро працю╓ лише в ring 0, тож кадр завжди п'ятисл╕вний; для вектор╕в ╕з
+  // кодом помилки заглушка вже зробила add rsp,8, тому [rsp] ╕ тут це RIP.
+  mov rax, qword ptr [rsp]
+  mov qword ptr [rip + WsmFaultRip], rax
+  mov rax, qword ptr [rsp + 24]
+  mov qword ptr [rip + WsmFaultRsp], rax
+  mov rax, cr2
+  mov qword ptr [rip + WsmFaultCr2], rax
   // CPU may interrupt at arbitrary stack depth. Fatal path never returns.
   and rsp, -16
   call WsmExceptionReport
