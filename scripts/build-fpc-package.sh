@@ -63,12 +63,14 @@ git -C "$src" archive --prefix="fpc-source-${commit:0:7}/" HEAD | xz -T0 > "$dis
 # джерела було явним, а не трималося на прозорості байтів.
 widestr="$src/compiler/widestr.pas"
 [[ -f "$widestr" ]] || fail "немає джерел компілятора FPC: $widestr"
-grep -q 'cp1251,cp866,cp8859_5,' "$widestr" || fail "не знайдено якір списку кодових сторінок у widestr.pas"
-if grep -q 'cp1251,cp866,cp8859_5,cpkoi8_u' "$widestr"; then
-  fail "KOI8-U вже зареєстровано у widestr.pas; патч застарів"
+anchor='      { greek code page }'
+anchor_count=$(grep -Fxc "$anchor" "$widestr" || true)
+[[ "$anchor_count" == "1" ]] || fail "compiler code-page insertion anchor is missing or ambiguous"
+if grep -Eq '^[[:space:]]*cpkoi8_u,[[:space:]]*$' "$widestr"; then
+  fail "KOI8-U is already registered in widestr.pas; patch is stale"
 fi
-sed -i 's/      cp1251,cp866,cp8859_5,/      cp1251,cp866,cp8859_5,cpkoi8_u,/' "$widestr"
-grep -q 'cp1251,cp866,cp8859_5,cpkoi8_u,' "$widestr" || fail "патч KOI8-U не застосувався"
+sed -i '/^      { greek code page }$/i\      cpkoi8_u,' "$widestr"
+grep -Eq '^[[:space:]]*cpkoi8_u,[[:space:]]*$' "$widestr" || fail "KOI8-U compiler registration patch was not applied"
 
 make -C "$src" all FPC="$(command -v fpc)" NOGDB=1 > "$work/make-all.log" 2>&1 || {
   tail -80 "$work/make-all.log" >&2
