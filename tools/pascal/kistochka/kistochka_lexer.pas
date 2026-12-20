@@ -810,7 +810,7 @@ begin
     B := Chr(Ord(B) + 32);
   if A <> B then
     Exit;
-  for I := 0 to WordLength - 1 do
+  for I := 1 to WordLength - 1 do
   begin
     A := L.Source[StartAt + I];
     B := Spelling[I];
