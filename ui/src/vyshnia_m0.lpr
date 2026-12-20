@@ -2842,7 +2842,13 @@ begin
   ForceDirectories(Root + '/dir');
   WriteTextFile(Root + '/crlf.txt', 'один' + #13#10 + 'два' + #13#10 + 'три');
   WriteTextFile(Root + '/bin.dat', 'ab' + #0 + 'cd');
-  WriteTextFile(Root + '/bad.txt', 'a' + #255 + 'b' + #9 + 'c' + #1 + 'ї');
+  { Літера тут - справжня UTF-8-літера, а не сирий байт: у KOI8-U байт $FF
+    був літерою "Ъ", в UTF-8 такий байт літерою вже не є, і компілятор
+    перетворив би його на "?" ще до запису у файл - перевірка тоді
+    стверджувала б, що літера зіпсувалася. Перевіряємо те саме, але на
+    справжній дволітерній кирилиці: обидва байти літери мусять дійти
+    до екрана цілими. }
+  WriteTextFile(Root + '/bad.txt', 'a' + 'Ъ' + 'b' + #9 + 'c' + #1 + 'ї');
   WriteTextFile(Root + '/empty.txt', '');
   S := '';
   for I := 1 to 7500 do
@@ -2883,7 +2889,7 @@ begin
     while Cm.Panel[0].E[I].Name <> 'bad.txt' do Inc(I);
     Cm.Panel[0].Cursor := I;
     Cm.Enter(0);
-    Check('перегляд: керівний символ стає "*", табуляція пробілами, літери KOI8-U лишаються',
+    Check('перегляд: керівний символ стає "*", табуляція пробілами, літери UTF-8 лишаються',
           Cm.Viewing and (Length(Cm.ViewLine) = 1) and (Cm.ViewLine[0] = 'aЪb    c*ї'));
     Cm.KeyDown(kEsc, 0);
     I := 0;
