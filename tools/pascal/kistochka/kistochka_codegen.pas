@@ -1,27 +1,27 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Генератор коду К�сточки: з дерева програми одразу виконуваний ELF64 для
-  Linux x86-64. Без асемблера, л�нкера, RTL � libc.
+  Генератор коду К�сточки: з дерева програми одразу виконуваний ELF64 для
+  Linux x86-64. Без асемблера, л�нкера, RTL � libc.
 
-  Прийма�:
+  Прийма�:
   - типи Byte, Word, LongWord, QWord, ShortInt, SmallInt, LongInt (Integer),
-    Int64, Boolean, Char; const-секц�� з обчислюваними константами;
-  - begin..end, присво�ння, if, while, for (to/downto), repeat, case �з
-    д�апазонами та else, Halt, Exit, Inc, Dec;
-  - вирази: + - * div mod, and or xor not shl shr, пор�вняння, Ord, Chr;
-  - процедури й функц�� з параметрами (за значенням, const, var), локальними
-    зм�нними, Result � рекурс��ю.
+    Int64, Boolean, Char; const-секц�� з обчислюваними константами;
+  - begin..end, присво�ння, if, while, for (to/downto), repeat, case �з
+    д�апазонами та else, Halt, Exit, Inc, Dec;
+  - вирази: + - * div mod, and or xor not shl shr, пор�вняння, Ord, Chr;
+  - процедури й функц�� з параметрами (за значенням, const, var), локальними
+    зм�нними, Result � рекурс��ю.
 
-  Виклик св�й: аргументи кладуться в стек зл�ва направо, rbp - рамка
-  п�дпрограми, r15 - глобальн� зм�нн�, результат функц�� в rax. Кожна зм�нна
-  займа� 8 байт�в; чита�ться й пишеться шириною свого типу.
+  Виклик св�й: аргументи кладуться в стек зл�ва направо, rbp - рамка
+  п�дпрограми, r15 - глобальн� зм�нн�, результат функц�� в rax. Кожна зм�нна
+  займа� 8 байт�в; чита�ться й пишеться шириною свого типу.
 
-  Арифметика як у FPC на x86-64: ц�л� обчислюються в 64 б�тах з� знаком, у
-  зм�нну потрапляють молодш� б�ти �� типу. Виняток - shl/shr: FPC зсува� в
-  розрядност� типу, тому вони приймаються лише для 32- � 64-б�тних операнд�в
-  та сталих л�чильник�в. Д�лення на нуль завершу� з кодом 200.
+  Арифметика як у FPC на x86-64: ц�л� обчислюються в 64 б�тах з� знаком, у
+  зм�нну потрапляють молодш� б�ти �� типу. Виняток - shl/shr: FPC зсува� в
+  розрядност� типу, тому вони приймаються лише для 32- � 64-б�тних операнд�в
+  та сталих л�чильник�в. Д�лення на нуль завершу� з кодом 200.
 
-  Усе, що не перев�рено проти FPC, в�дхиля�ться: краще в�дмова, н�ж тихо
+  Усе, що не перев�рено проти FPC, в�дхиля�ться: краще в�дмова, н�ж тихо
   неправильна програма.
 }
 {$mode fpc}{$H-}{$J-}{$modeswitch out}{$modeswitch result}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
@@ -33,36 +33,36 @@ uses
   kistochka_ast;
 
 const
-  { Розм�р образу, який кодогенератор буду� в пам'ят�: один байт на байт
-    коду. TImage у драйвер� - р�вно цей масив, тож стала зада� � статичний
+  { Розм�р образу, який кодогенератор буду� в пам'ят�: один байт на байт
+    коду. TImage у драйвер� - р�вно цей масив, тож стала зада� � статичний
     буфер kistochka.lpr.
-    Було 262144 (256 КБ). Самозб�р самого драйвера впира�ться саме в це
-    число: образ сяга� м�ж 266240 � 268288 байт�в (≈267 КБ, зам�ряно
-    б�секц��ю на г�лц� вкладених п�дпрограм #2632 - з 268288 комп�ляц�я
-    проходить, з 266240 ще в�дмовля� ceTooLarge на kistochka_codegen.pas).
-    1048576 (1 МБ) - майже вчетверо б�льше за зам�ряне, щоб наступний р�ст
-    кодогенератора не впирався в ту саму межу знову. Ц�на - 1 МБ статично�
-    пам'ят� драйвера; поруч уже лежить пул арен на 50331648 байт�в, тож
+    Було 262144 (256 КБ). Самозб�р самого драйвера впира�ться саме в це
+    число: образ сяга� м�ж 266240 � 268288 байт�в (≈267 КБ, зам�ряно
+    б�секц��ю на г�лц� вкладених п�дпрограм #2632 - з 268288 комп�ляц�я
+    проходить, з 266240 ще в�дмовля� ceTooLarge на kistochka_codegen.pas).
+    1048576 (1 МБ) - майже вчетверо б�льше за зам�ряне, щоб наступний р�ст
+    кодогенератора не впирався в ту саму межу знову. Ц�на - 1 МБ статично�
+    пам'ят� драйвера; поруч уже лежить пул арен на 50331648 байт�в, тож
     це не та величина, яку варто економити.
-    Межа лиша�ться явною: перевищення да� ceTooLarge, а не тихе обр�зання. }
+    Межа лиша�ться явною: перевищення да� ceTooLarge, а не тихе обр�зання. }
   KISTOCHKA_MAX_IMAGE = 1048576;
   KISTOCHKA_MAX_VARIABLES = 512;
-  { Межа п�дпрограм одного юн�та. Саме одного: у таблиц� лежать
-    п�дпрограми вс�х модул�в (на них посилаються виклики), але
+  { Межа п�дпрограм одного юн�та. Саме одного: у таблиц� лежать
+    п�дпрограми вс�х модул�в (на них посилаються виклики), але
     рахуються вони окремо по модулю. }
   KISTOCHKA_MAX_ROUTINES = 256;
-  { Ск�льки п�дпрограм ум�ща� таблиця на весь прог�н. Найб�льший юн�т
-    комп�лятора впира�ться в 256, а модул�в у зб�рц� до 32 - 1024 да�
-    запас � лиша�ться явною межею, а не "ск�льки вл�зе". }
+  { Ск�льки п�дпрограм ум�ща� таблиця на весь прог�н. Найб�льший юн�т
+    комп�лятора впира�ться в 256, а модул�в у зб�рц� до 32 - 1024 да�
+    запас � лиша�ться явною межею, а не "ск�льки вл�зе". }
   KISTOCHKA_MAX_TOTAL_ROUTINES = 1024;
   KISTOCHKA_MAX_LOCALS = 256;
   KISTOCHKA_MAX_PARAMETERS = 16;
-  { Ск�льки аргумент�в System V переда� в рег�страх: rdi, rsi, rdx, rcx, r8, r9.
-    Б�льше - уже стек, а його К�сточка для cdecl не розклада�. }
+  { Ск�льки аргумент�в System V переда� в рег�страх: rdi, rsi, rdx, rcx, r8, r9.
+    Б�льше - уже стек, а його К�сточка для cdecl не розклада�. }
   KISTOCHKA_CDECL_MAX_REGISTERS = 6;
   KISTOCHKA_MAX_MODULES = 32;
-  { Ск�льки р�вн�в вкладеност� п�дпрограм К�сточка розр�зня�. Глибше -
-    в�дмова, а не тихо хибна ланка. }
+  { Ск�льки р�вн�в вкладеност� п�дпрограм К�сточка розр�зня�. Глибше -
+    в�дмова, а не тихо хибна ланка. }
   KISTOCHKA_MAX_STATIC_DEPTH = 8;
 
 type
@@ -92,16 +92,16 @@ type
   TModuleList = array[0..KISTOCHKA_MAX_MODULES - 1] of TModule;
   PModuleList = ^TModuleList;
 
-{ Наступне �м'я з речення uses; Cursor - зсув у текст�, починати з 0.
-  Поверта� False, коли �мен б�льше нема. }
+{ Наступне �м'я з речення uses; Cursor - зсув у текст�, починати з 0.
+  Поверта� False, коли �мен б�льше нема. }
 function NextUsedUnit(Source: PChar; SourceLength: LongInt;
   var Cursor: LongInt; out NameOffset, NameLength: LongInt;
   out Qualified: Boolean): Boolean;
 
-{ Ц�ль: Linux x86-64 (ELF, типово) чи UEFI x86-64 (PE32+ EFI-застосунок). }
+{ Ц�ль: Linux x86-64 (ELF, типово) чи UEFI x86-64 (PE32+ EFI-застосунок). }
 procedure SetCodeTarget(Target: TCodeTarget);
 
-{ Ус� модул�: спершу units у порядку залежностей, останн�м - program. }
+{ Ус� модул�: спершу units у порядку залежностей, останн�м - program. }
 function GenerateElfModules(var Modules: TModuleList; Count: LongInt;
   var Image: TImage; out ImageLength: LongInt; out Error: TCodeError;
   out ErrorOffset, ErrorModule: LongInt): Boolean;
@@ -117,9 +117,9 @@ uses
   kistochka_lexer;
 
 const
-  { Заголовок ELF плюс два описи сегмент�в: 64 + 2 x 56 = 176. Два
-    сегменти потр�бн�, щоб код лишався R|X, а .bss був окремим R|W -
-    один сп�льний сегмент змусив би зробити весь образ R|W|X. }
+  { Заголовок ELF плюс два описи сегмент�в: 64 + 2 x 56 = 176. Два
+    сегменти потр�бн�, щоб код лишався R|X, а .bss був окремим R|W -
+    один сп�льний сегмент змусив би зробити весь образ R|W|X. }
   LinuxHeaderSize = 176;
   UefiHeaderSize = $200;
   LoadAddress = QWord($400000);
@@ -131,13 +131,13 @@ const
   MaxUserTypes = 256;
   MaxSigs = 64;
   MaxAggregate = 4194304;
-  { Межа статичного масиву - окремо в�д MaxAggregate. Глобальн� зм�нн� в
-    Linux лежать у .bss образу, а не в рамц�, тож 4 МБ тут не про стек:
-    стеля .bss - це те, що влазить у власне зображення на диску (нульов�
-    стор�нки ядро не збер�га�). 64 МБ �з запасом покривають пул арен
-    драйвера (16 x 3 145 728 = 50 331 648 байт�в). }
+  { Межа статичного масиву - окремо в�д MaxAggregate. Глобальн� зм�нн� в
+    Linux лежать у .bss образу, а не в рамц�, тож 4 МБ тут не про стек:
+    стеля .bss - це те, що влазить у власне зображення на диску (нульов�
+    стор�нки ядро не збер�га�). 64 МБ �з запасом покривають пул арен
+    драйвера (16 x 3 145 728 = 50 331 648 байт�в). }
   MaxStaticAggregate = 67108864;
-  { Межа вс�х глобальних зм�нних програми разом - те саме .bss. }
+  { Межа вс�х глобальних зм�нних програми разом - те саме .bss. }
   MaxGlobals = 67108864;
   MaxFrame = 4194304;
   MaxPoolBytes = 65536;
@@ -149,37 +149,37 @@ type
   TTypeId = (ttNone, ttByte, ttWord, ttLongWord, ttQWord, ttShortInt,
     ttSmallInt, ttLongInt, ttInt64, ttBoolean, ttChar);
 
-  { Клас значення виразу: знакове ц�ле (у 64 б�тах), QWord, Boolean, Char. }
+  { Клас значення виразу: знакове ц�ле (у 64 б�тах), QWord, Boolean, Char. }
   TClass = (ecS, ecU, ecB, ecC, ecP);
 
   TExpr = record
     Cls: TClass;
-    { Розрядн�сть типу; 0 для стало� без типу. }
+    { Розрядн�сть типу; 0 для стало� без типу. }
     Bits: LongInt;
     { Беззнаковий чи малий тип: Byte, Word, LongWord, ShortInt, SmallInt. }
     Narrow: Boolean;
     IsConst: Boolean;
     Value: Int64;
     TypeId: TTypeId;
-    { Для ecP - тип вказ�вника (-1 - nil, сум�сний з будь-яким). }
+    { Для ecP - тип вказ�вника (-1 - nil, сум�сний з будь-яким). }
     Desc: LongInt;
   end;
 
-  { Де лежить значення: глобальне [r15], рамка [rbp], адреса в рамц� або
-    рамка обв�дно� п�дпрограми (статична ланка; ск�льки крок�в - Level). }
+  { Де лежить значення: глобальне [r15], рамка [rbp], адреса в рамц� або
+    рамка обв�дно� п�дпрограми (статична ланка; ск�льки крок�в - Level). }
   TPlace = (plGlobal, plFrame, plReference, plStatic);
 
   TSymbol = record
-    { Адреса �мен� в текст� свого модуля. }
+    { Адреса �мен� в текст� свого модуля. }
     Offset: PtrInt;
     Length: LongInt;
-    { Модуль, у якому �м'я оголошено: те саме �м'я в �ншому модул� - �нше
-      �м'я, як у FPC. }
+    { Модуль, у якому �м'я оголошено: те саме �м'я в �ншому модул� - �нше
+      �м'я, як у FPC. }
     Module: LongInt;
     IsConst: Boolean;
     Place: TPlace;
     Displacement: LongInt;
-    { Ск�льки статичних ланок пройти до рамки, де лежить значення:
+    { Ск�льки статичних ланок пройти до рамки, де лежить значення:
       0 - власна рамка, 1 - рамка безпосереднього батька. }
     Level: LongInt;
     TypeId: TTypeId;
@@ -191,7 +191,7 @@ type
   TRoutine = record
     Offset: PtrInt;
     Length: LongInt;
-    { Модуль, у якому п�дпрограму оголошено. }
+    { Модуль, у якому п�дпрограму оголошено. }
     Module: LongInt;
     Position: LongInt;
     IsFunction: Boolean;
@@ -200,34 +200,34 @@ type
     ParameterCount: LongInt;
     { assembler; nostackframe: аргументи в rdi, rsi, rdx, rcx, r8, r9 (System V), результат в rax. }
     IsAsm: Boolean;
-    { Оголошена forward, т�ла ще нема: Position = -1, виклики чекають на виправлення. }
+    { Оголошена forward, т�ла ще нема: Position = -1, виклики чекають на виправлення. }
     IsForward: Boolean;
-    { Заголовок заре�стрував прох�д заголовк�в; т�ло ще не згенероване.
-      Трима� вузол-власника, щоб прох�д т�л уп�знав св�й запис, а справжн�й
-      дубль �мен� - н�. }
+    { Заголовок заре�стрував прох�д заголовк�в; т�ло ще не згенероване.
+      Трима� вузол-власника, щоб прох�д т�л уп�знав св�й запис, а справжн�й
+      дубль �мен� - н�. }
     StubNode: TAstNodeId;
-    { Результат-запис поверта�ться через прихований вказ�вник }
+    { Результат-запис поверта�ться через прихований вказ�вник }
     ResultByRef: Boolean;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
-    { Параметр оголошено const: передати дал� можна, писати - н�. }
+    { Параметр оголошено const: передати дал� можна, писати - н�. }
     ParamReadOnly: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
-    { В�дкритий масив у параметр�: номер прихованого слота з довжиною, -1
-      якщо параметр не в�дкритий масив. }
+    { В�дкритий масив у параметр�: номер прихованого слота з довжиною, -1
+      якщо параметр не в�дкритий масив. }
     HiddenOf: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
-    { Ск�льки параметр�в оголошено в заголовку; ParameterCount б�льший на
-      к�льк�сть прихованих довжин в�дкритих масив�в. }
+    { Ск�льки параметр�в оголошено в заголовку; ParameterCount б�льший на
+      к�льк�сть прихованих довжин в�дкритих масив�в. }
     NamedCount: LongInt;
-    { Вкладен�сть: 0 - п�дпрограма модуля, 1 - вкладена в п�дпрограму
+    { Вкладен�сть: 0 - п�дпрограма модуля, 1 - вкладена в п�дпрограму
       модуля тощо. Вкладена бачить рамку батька через статичну ланку. }
     Level: LongInt;
     ParentRoutine: LongInt;
-    { Слот рамки, де лежить вказ�вник на рамку батька (0 - ланки нема). }
+    { Слот рамки, де лежить вказ�вник на рамку батька (0 - ланки нема). }
     StaticLinkSlot: LongInt;
   end;
 
-  { Локальн� зм�нн� обв�дно� п�дпрограми на час комп�ляц�� вкладено�:
-    глобальний Locals тод� належить т�й, що комп�лю�ться зараз. }
+  { Локальн� зм�нн� обв�дно� п�дпрограми на час комп�ляц�� вкладено�:
+    глобальний Locals тод� належить т�й, що комп�лю�ться зараз. }
   TStaticFrame = record
     Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TSymbol;
     Count: LongInt;
@@ -236,7 +236,7 @@ type
 
   TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer, dkSet);
 
-  { Опис типу. Скалярн� типи мають �ндекс Ord(TTypeId). }
+  { Опис типу. Скалярн� типи мають �ндекс Ord(TTypeId). }
   TDesc = record
     Kind: TKind;
     Scalar: TTypeId;
@@ -245,12 +245,12 @@ type
     Elem: LongInt;
     FirstField, FieldCount: LongInt;
     Target: LongInt;
-    { Процедурний тип: �ндекс сигнатури в SigRoutines, �накше -1. Це вказ�вник
-      (Target = -1) �з п�дписом для непрямого виклику. }
+    { Процедурний тип: �ндекс сигнатури в SigRoutines, �накше -1. Це вказ�вник
+      (Target = -1) �з п�дписом для непрямого виклику. }
     Sig: LongInt;
-    { ShortString: 256 байт�в, [0] - довжина, [1..255] - байти. За
-      розкладкою це масив Char, але довжину треба знати окремо, �накше
-      Length(S) � S := 'л�терал' не мали б зв�дки �� взяти. }
+    { ShortString: 256 байт�в, [0] - довжина, [1..255] - байти. За
+      розкладкою це масив Char, але довжину треба знати окремо, �накше
+      Length(S) � S := 'л�терал' не мали б зв�дки �� взяти. }
     ShortStr: Boolean;
   end;
 
@@ -264,8 +264,8 @@ type
     NameLength, Desc: LongInt;
     { Модуль, у якому тип названо. }
     Module: LongInt;
-    { Тип названо ран�ше, н�ж оголошено: `PRec = ^TRec` перед
-      `TRec = record ...`. М�сце в Descs уже вид�лене, вм�ст
+    { Тип названо ран�ше, н�ж оголошено: `PRec = ^TRec` перед
+      `TRec = record ...`. М�сце в Descs уже вид�лене, вм�ст
       допишеться, коли оголошення з'явиться. }
     IsForward: Boolean;
   end;
@@ -276,38 +276,38 @@ type
   end;
 
 var
-  { Пул рядкових л�терал�в: байти з к�нцевим нулем, дописуються п�сля коду;
-    звернення - lea reg, [rip + пул] з виправленням у к�нц�. }
+  { Пул рядкових л�терал�в: байти з к�нцевим нулем, дописуються п�сля коду;
+    звернення - lea reg, [rip + пул] з виправленням у к�нц�. }
   PoolData: array[0..MaxPoolBytes - 1] of Byte;
   PoolLength: LongInt;
-  { �н�ц�ал�затори глобальних зм�нних: шматки коду, що викликаються на старт�. }
+  { �н�ц�ал�затори глобальних зм�нних: шматки коду, що викликаються на старт�. }
   InitThunk: array[0..MaxInitThunks - 1] of LongInt;
   InitCount: LongInt;
-  { Виклики п�дпрограм, що ще не мають т�ла (forward). }
+  { Виклики п�дпрограм, що ще не мають т�ла (forward). }
   CallFixPosition, CallFixRoutine: array[0..MaxCallFixups - 1] of LongInt;
   CallFixCount: LongInt;
   PoolFixPosition, PoolFixOffset: array[0..MaxPoolFixups - 1] of LongInt;
   PoolFixCount: LongInt;
   HeaderSize: LongInt = LinuxHeaderSize;
   Target: TCodeTarget = ctLinux;
-  { П�дпрограма - чистий асемблер (assembler; nostackframe). }
+  { П�дпрограма - чистий асемблер (assembler; nostackframe). }
   AsmRoutine: Boolean;
   Text: PChar;
   TextLength: LongInt;
   Tree: PAstArena;
-  { Модуль, який зараз збира�ться: його власн� �мена видно першими. }
+  { Модуль, який зараз збира�ться: його власн� �мена видно першими. }
   CompilingModule: LongInt;
   Buffer: ^TImage;
   Size: LongInt;
-  { Зсув у буфер�, де сто�ть 8-байтова адреса к�нця .bss (mov r15, imm64).
-    Адреса в�дома лише п�сля заголовка, тож поле допису�ться в к�нц�.
-    -1 - пол�в нема� (ц�ль UEFI або глобальних зм�нних не було). }
+  { Зсув у буфер�, де сто�ть 8-байтова адреса к�нця .bss (mov r15, imm64).
+    Адреса в�дома лише п�сля заголовка, тож поле допису�ться в к�нц�.
+    -1 - пол�в нема� (ц�ль UEFI або глобальних зм�нних не було). }
   GlobalBaseFix: LongInt;
   Failure: TCodeError;
   FailureOffset: LongInt;
-  { Останн�й запис у пам'ять: де в�н ск�нчився в буфер� � що саме записано.
-    Якщо м�ж ним � поточним м�сцем н�чого не ем�товано й не поставлено
-    м�тки переходу, то читання того самого слота зайве: значення вже в rax. }
+  { Останн�й запис у пам'ять: де в�н ск�нчився в буфер� � що саме записано.
+    Якщо м�ж ним � поточним м�сцем н�чого не ем�товано й не поставлено
+    м�тки переходу, то читання того самого слота зайве: значення вже в rax. }
   LastStoreEnd: LongInt;
   LastStorePlace: TPlace;
   LastStoreDisp: LongInt;
@@ -316,30 +316,30 @@ var
   GlobalCount: LongInt;
   GlobalSlots: LongInt;
   ArgvSlot: LongInt;
-  { Останн�й елемент - тимчасовий опис для виклику через зм�нну. }
+  { Останн�й елемент - тимчасовий опис для виклику через зм�нну. }
   Routines: array[0..KISTOCHKA_MAX_TOTAL_ROUTINES - 1] of TRoutine;
   SigRoutines: array[0..MaxSigs - 1] of TRoutine;
   SigCount: LongInt;
-  { Виклик через зм�нну: Invoke бере адресу з цього символу зам�сть call rel32. }
+  { Виклик через зм�нну: Invoke бере адресу з цього символу зам�сть call rel32. }
   ViaActive: Boolean;
   ViaSymbol: TSymbol;
   RoutineCount: LongInt;
-  { RoutineCount на вход� в поточний модуль: межа юн�та раху�ться в�д нього. }
+  { RoutineCount на вход� в поточний модуль: межа юн�та раху�ться в�д нього. }
   ModuleRoutineStart: LongInt;
   Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TSymbol;
   LocalCount: LongInt;
-  { Модул�, видим� з поточного: сам � вс�, що вже скомп�льован� (uses
-    �де першим). Потр�бн�, щоб уп�знати `Модуль.�м'я`. }
+  { Модул�, видим� з поточного: сам � вс�, що вже скомп�льован� (uses
+    �де першим). Потр�бн�, щоб уп�знати `Модуль.�м'я`. }
   ModulesNow: PModuleList;
   ModulesVisible: LongInt;
-  { Стек лексичних областей: StaticFrames[I] - локальн� п�дпрограми р�вня I. }
+  { Стек лексичних областей: StaticFrames[I] - локальн� п�дпрограми р�вня I. }
   StaticFrames: array[0..KISTOCHKA_MAX_STATIC_DEPTH - 1] of TStaticFrame;
-  { Р�вень п�дпрограми, яку комп�лю�мо зараз. }
+  { Р�вень п�дпрограми, яку комп�лю�мо зараз. }
   NestingLevel: LongInt;
   { -1 - головна програма. }
   Current: LongInt;
-  { Ск�льки try-т�л зараз генеру�ться. `exit` усередин� них вийшов би з
-    п�дпрограми, не виконавши блок "нарешт�", тому там в�н - в�дмова. }
+  { Ск�льки try-т�л зараз генеру�ться. `exit` усередин� них вийшов би з
+    п�дпрограми, не виконавши блок "нарешт�", тому там в�н - в�дмова. }
   TryDepth: LongInt;
   ResultSlot: LongInt;
   { Викликач уже поклав адресу призначення для результату-запису }
@@ -347,21 +347,21 @@ var
   ProgramName: TAstNodeId;
   Loops: array[0..MaxLoops - 1] of TLoopVariable;
   LoopCount: LongInt;
-  { Вкладен�сть цикл�в для break/continue: на кожен цикл - адреса
-    початку наступно� �терац�� та межа у списку стрибк�в виходу. }
+  { Вкладен�сть цикл�в для break/continue: на кожен цикл - адреса
+    початку наступно� �терац�� та межа у списку стрибк�в виходу. }
   LoopNest: LongInt;
   ContinueTarget: array[0..MaxLoops - 1] of LongInt;
   BreakStart: array[0..MaxLoops - 1] of LongInt;
   BreakJumps: array[0..MaxBreakJumps - 1] of LongInt;
   BreakCount: LongInt;
-  { continue у for стриба� вперед, до кроку л�чильника, який ще не
-    згенерований, тож його стрибки теж патчаться п�зн�ше. }
+  { continue у for стриба� вперед, до кроку л�чильника, який ще не
+    згенерований, тож його стрибки теж патчаться п�зн�ше. }
   ContinueJumps: array[0..MaxBreakJumps - 1] of LongInt;
   ContinueCount: LongInt;
   ContinueStart: array[0..MaxLoops - 1] of LongInt;
   Descs: array[0..MaxDescs - 1] of TDesc;
-  { Дескриптор опису� параметр `array of T`: вказ�вник на елемент плюс
-    прихована довжина в сус�дньому слот� рамки. }
+  { Дескриптор опису� параметр `array of T`: вказ�вник на елемент плюс
+    прихована довжина в сус�дньому слот� рамки. }
   IsOpenArrayDesc: array[0..MaxDescs - 1] of Boolean;
   DescCount: LongInt;
   Fields: array[0..MaxFields - 1] of TField;
@@ -422,7 +422,7 @@ begin
     Emit(Byte((Value shr (8 * I)) and $FF));
 end;
 
-{ Межа вс�х глобальних зм�нних залежить в�д ц�л�: у Linux вони лежать у
+{ Межа вс�х глобальних зм�нних залежить в�д ц�л�: у Linux вони лежать у
   .bss образу, в UEFI - на стеку прошивки, де стеля - MaxFrame. }
 function GlobalLimit: LongInt;
 begin
@@ -444,7 +444,7 @@ begin
     Buffer^[Position + I] := Byte((Bits shr (8 * I)) and $FF);
 end;
 
-{ Те саме для 64-б�тово� адреси: mov r15, imm64 несе повну адресу .bss. }
+{ Те саме для 64-б�тово� адреси: mov r15, imm64 несе повну адресу .bss. }
 procedure Patch64(Position: LongInt; Value: QWord);
 var
   I: LongInt;
@@ -455,7 +455,7 @@ begin
     Buffer^[Position + I] := Byte((Value shr (8 * I)) and $FF);
 end;
 
-{ rel32 до п�дпрограми: в�дома - одразу, forward - з виправленням згодом. }
+{ rel32 до п�дпрограми: в�дома - одразу, forward - з виправленням згодом. }
 procedure EmitCallTarget(Routine: LongInt);
 begin
   if Routines[Routine].Position >= 0 then
@@ -475,7 +475,7 @@ begin
   end;
 end;
 
-{ Перех�д уперед; поверта� м�сце, куди пот�м записати в�дстань. }
+{ Перех�д уперед; поверта� м�сце, куди пот�м записати в�дстань. }
 function Jump(Opcode1, Opcode2: Byte): LongInt;
 begin
   Emit(Opcode1);
@@ -500,8 +500,8 @@ end;
 procedure Land(Position: LongInt);
 begin
   Patch(Position, Size - (Position + 4));
-  { Сюди може прийти перех�д, минаючи попередн�й запис у пам'ять: в�кно
-    "запис -> читання" б�льше не д��. }
+  { Сюди може прийти перех�д, минаючи попередн�й запис у пам'ять: в�кно
+    "запис -> читання" б�льше не д��. }
   LastStoreEnd := -1;
 end;
 
@@ -517,7 +517,7 @@ procedure EmitExit;
 begin
   if Target = ctUefi then
   begin
-    { Статус у rax; в�дновлю�мо рег�стри, збережен� входом, � верта�мося у
+    { Статус у rax; в�дновлю�мо рег�стри, збережен� входом, � верта�мося у
       прошивку. }
     Emit3($4C, $89, $FC);        { mov rsp, r15 }
     Emit2($41, $5F);             { pop r15 }
@@ -533,17 +533,17 @@ end;
 
 procedure LoadImmediate(Register: Byte; Value: Int64);
 begin
-  { Найкоротше подання стало�. Повний mov r64, imm64 - 10 байт�в,
+  { Найкоротше подання стало�. Повний mov r64, imm64 - 10 байт�в,
     а для малих чисел досить 5 або 7. Це третина коду в простих
     операторах (R := R + 1). }
   if (Register < 8) and (Value >= 0) and (Value <= $FFFFFFFF) then
   begin
-    Emit($B8 + Register);                { mov r32, imm32 - 5 байт�в }
+    Emit($B8 + Register);                { mov r32, imm32 - 5 байт�в }
     EmitNumber(QWord(Value), 4);
   end
   else if (Register < 8) and (Value >= -2147483648) and (Value < 0) then
   begin
-    Emit3($48, $C7, $C0 + Register);     { mov r64, imm32 - 7 байт�в }
+    Emit3($48, $C7, $C0 + Register);     { mov r64, imm32 - 7 байт�в }
     EmitNumber(QWord(Value), 4);
   end
   else
@@ -553,7 +553,7 @@ begin
   end;
 end;
 
-{ ---------- �мена й типи ---------- }
+{ ---------- �мена й типи ---------- }
 
 function LowerChar(C: Char): Char;
 begin
@@ -563,7 +563,7 @@ begin
     LowerChar := C;
 end;
 
-{ Перше �м'я - за адресою в текст� будь-якого модуля, друге - зсув у текст�
+{ Перше �м'я - за адресою в текст� будь-якого модуля, друге - зсув у текст�
   поточного. }
 function SameName(FirstAddress: PtrInt; FirstLength, SecondOffset,
   SecondLength: LongInt): Boolean;
@@ -597,8 +597,8 @@ begin
   WordIs := Spelling[Length] = #0;
 end;
 
-{ Перша лексема п�сля вузла. Дерево не збер�га� селектори л�во� частини,
-  тому перев�ря�мо текст: �накше A[1] := 2 тихо стало б A := 2. }
+{ Перша лексема п�сля вузла. Дерево не збер�га� селектори л�во� частини,
+  тому перев�ря�мо текст: �накше A[1] := 2 тихо стало б A := 2. }
 function TokenAfter(Node: TAstNodeId): TTokenKind;
 var
   Lexer: TLexer;
@@ -612,7 +612,7 @@ begin
 end;
 
 
-{ Дужки розширюють меж� вузла: для (B) �м'я - лише B. }
+{ Дужки розширюють меж� вузла: для (B) �м'я - лише B. }
 procedure NameSpan(Node: TAstNodeId; out Offset, Length: LongInt);
 var
   Lexer: TLexer;
@@ -621,11 +621,11 @@ var
   C: Char;
 begin
   Start := Tree^.Nodes[Node].StartOffset;
-  { Швидкий шлях: вузол зазвичай почина�ться просто з �мен�, без дужок.
-    Тод� повний лексер не потр�бен - межа �мен� � проб�гом л�тер �мен� в�д
-    Start, � саме такий span повернув би LexerNext: SkipTrivia на л�тер�
-    �мен� н�чого не з'�да�, а ReadIdentifier чита� той самий проб�г. Дужки,
-    проб�ли й коментар� лишаються на пов�льному шляху нижче. }
+  { Швидкий шлях: вузол зазвичай почина�ться просто з �мен�, без дужок.
+    Тод� повний лексер не потр�бен - межа �мен� � проб�гом л�тер �мен� в�д
+    Start, � саме такий span повернув би LexerNext: SkipTrivia на л�тер�
+    �мен� н�чого не з'�да�, а ReadIdentifier чита� той самий проб�г. Дужки,
+    проб�ли й коментар� лишаються на пов�льному шляху нижче. }
   if (Text <> nil) and (Start >= 0) and (Start < TextLength) then
   begin
     C := Text[Start];
@@ -701,7 +701,7 @@ begin
     Exit;
   Offset := Tree^.Nodes[Node].StartOffset;
   Length := NodeLength(Node);
-  { Меж� вузла можуть м�стити проб�л п�сля �мен�. }
+  { Меж� вузла можуть м�стити проб�л п�сля �мен�. }
   while (Length > 0) and (Text[Offset + Length - 1] <= ' ') do
     Dec(Length);
   TypeOfNode := TypeByName(Offset, Length);
@@ -850,16 +850,16 @@ begin
   IsEnumerationDesc := (D >= 0) and (Descs[D].Kind = dkEnum);
 end;
 
-{ Множина - окремий вид типу, хоч � збер�га�ться як LongWord. Без ц���
-  ознаки `S := LongWord` � `LongWord := S` комп�лювалися б, а + - * над
-  множинами п�шли б у ц�лу арифметику. }
+{ Множина - окремий вид типу, хоч � збер�га�ться як LongWord. Без ц���
+  ознаки `S := LongWord` � `LongWord := S` комп�лювалися б, а + - * над
+  множинами п�шли б у ц�лу арифметику. }
 function IsSetDesc(D: LongInt): Boolean;
 begin
   IsSetDesc := (D >= 0) and (Descs[D].Kind = dkSet);
 end;
 
 { Опис множини: маска на 32 елементи. Один опис на базовий тип, щоб
-  `S := T` � `S = T` бачили той самий тип, а не два однаков�. }
+  `S := T` � `S = T` бачили той самий тип, а не два однаков�. }
 function SetDesc(Target: LongInt; Node: TAstNodeId): LongInt;
 var
   I: LongInt;
@@ -893,9 +893,9 @@ begin
   end;
 end;
 
-{ ShortString - та сама розкладка, що в FPC: 256 байт�в, байт [0] -
-  довжина, дал� байти. Один опис на весь образ, щоб `S := T` � присво�ння
-  л�терала бачили той самий тип. }
+{ ShortString - та сама розкладка, що в FPC: 256 байт�в, байт [0] -
+  довжина, дал� байти. Один опис на весь образ, щоб `S := T` � присво�ння
+  л�терала бачили той самий тип. }
 function ShortStringDesc(Node: TAstNodeId): LongInt;
 var
   I: LongInt;
@@ -914,7 +914,7 @@ begin
   Descs[ShortStringDesc].ShortStr := True;
 end;
 
-{ Меж� скалярного типу: High(T) � Low(T) для типу, а не масиву. }
+{ Меж� скалярного типу: High(T) � Low(T) для типу, а не масиву. }
 function TypeLimit(D: LongInt; Upper: Boolean): Int64;
 var
   T: TTypeId;
@@ -960,7 +960,7 @@ begin
   end;
 end;
 
-{ Ширина збер�гання значення: скаляр за типом, вказ�вник - в�с�м байт�в. }
+{ Ширина збер�гання значення: скаляр за типом, вказ�вник - в�с�м байт�в. }
 function StoreType(D: LongInt): TTypeId;
 begin
   if IsPointerDesc(D) then
@@ -981,8 +981,8 @@ begin
   FindOwnUserType := -1;
 end;
 
-{ �м'я типу: спершу власне, пот�м з �нших уже з�браних модул�в - в�д
-  останнього до першого. Так само FPC бере �м'я з останнього модуля в uses. }
+{ �м'я типу: спершу власне, пот�м з �нших уже з�браних модул�в - в�д
+  останнього до першого. Так само FPC бере �м'я з останнього модуля в uses. }
 function FindUserType(Offset, Length: LongInt): LongInt;
 var
   I: LongInt;
@@ -998,7 +998,7 @@ begin
   FindUserType := -1;
 end;
 
-{ Чи можна присво�ти значення E зм�нн�й типу T. }
+{ Чи можна присво�ти значення E зм�нн�й типу T. }
 function Assignable(T: TTypeId; const E: TExpr): Boolean;
 begin
   Assignable := False;
@@ -1026,10 +1026,10 @@ end;
 function AssignableDesc(D: LongInt; const E: TExpr): Boolean;
 begin
   if IsSetDesc(D) or IsSetDesc(E.Desc) then
-    { Множина прийма� множину того самого базового типу, а все �нше
-      перев�ря�ться тими самими правилами, що для LongWord: маска може бути
-      сталою, обчисленою чи д�апазоном у конструктор�. Множину в число не
-      пуска�мо - це р�зн� типи. }
+    { Множина прийма� множину того самого базового типу, а все �нше
+      перев�ря�ться тими самими правилами, що для LongWord: маска може бути
+      сталою, обчисленою чи д�апазоном у конструктор�. Множину в число не
+      пуска�мо - це р�зн� типи. }
     AssignableDesc := (D = E.Desc) or
       (IsSetDesc(D) and Assignable(ttLongWord, E))
   else if IsEnumerationDesc(D) then
@@ -1037,14 +1037,14 @@ begin
   else if IsEnumerationDesc(E.Desc) then
     AssignableDesc := False
   else if IsPointerDesc(D) then
-    { Pointer (Target = -1) сум�сний з будь-яким вказ�вником в обидва боки. }
+    { Pointer (Target = -1) сум�сний з будь-яким вказ�вником в обидва боки. }
     AssignableDesc := (E.Cls = ecP) and ((E.Desc = -1) or (E.Desc = D) or
       (Descs[D].Target = -1) or ((E.Desc >= 0) and (Descs[E.Desc].Target = -1)))
   else
     AssignableDesc := Assignable(ScalarOf(D), E);
 end;
 
-{ ---------- таблиц� символ�в ---------- }
+{ ---------- таблиц� символ�в ---------- }
 
 function FindLocal(Offset, Length: LongInt): LongInt;
 var
@@ -1111,9 +1111,9 @@ begin
   InFunction := (Current >= 0) and Routines[Current].IsFunction;
 end;
 
-{ Зм�нна обв�дно� п�дпрограми: �м'я лексично видиме, але лежить у чуж�й
-  рамц�. Беремо лише те, що справд� лежить у рамц� (звичайна зм�нна чи
-  параметр за значенням): посилання й стал� лишаються поза п�дмножиною,
+{ Зм�нна обв�дно� п�дпрограми: �м'я лексично видиме, але лежить у чуж�й
+  рамц�. Беремо лише те, що справд� лежить у рамц� (звичайна зм�нна чи
+  параметр за значенням): посилання й стал� лишаються поза п�дмножиною,
   щоб не згенерувати тихо хибний код. }
 function FindOuterSymbol(Node: TAstNodeId; Offset, Length: LongInt;
   out Symbol: TSymbol): Boolean;
@@ -1126,10 +1126,10 @@ begin
       if SameName(StaticFrames[I].Locals[K].Offset,
          StaticFrames[I].Locals[K].Length, Offset, Length) then
       begin
-        { Найближче лексичне �м'я зат�ню� дальш� област� нав�ть тод�,
-          коли його р�зновид поки не п�дтриманий. Не перескаку�мо через
-          var/out чи посилальний const-параметр до однойменно� зм�нно�
-          старшо� област�: це дало б тихо неправильне прив'язування. }
+        { Найближче лексичне �м'я зат�ню� дальш� област� нав�ть тод�,
+          коли його р�зновид поки не п�дтриманий. Не перескаку�мо через
+          var/out чи посилальний const-параметр до однойменно� зм�нно�
+          старшо� област�: це дало б тихо неправильне прив'язування. }
         if StaticFrames[I].Locals[K].Place <> plFrame then
         begin
           Fail(ceUnsupported, Node);
@@ -1142,12 +1142,12 @@ begin
       end;
 end;
 
-{ Чи �м'я за адресою - назва модуля серед видимих. Поверта� �ндекс модуля
-  або -1. �м'я модуля чита�мо з його тексту: перший �дентиф�катор п�сля
-  `unit`, крапков� �мена (wsm.memmap) - як одне �м'я. }
+{ Чи �м'я за адресою - назва модуля серед видимих. Поверта� �ндекс модуля
+  або -1. �м'я модуля чита�мо з його тексту: перший �дентиф�катор п�сля
+  `unit`, крапков� �мена (wsm.memmap) - як одне �м'я. }
 function ModuleIndexByName(Offset, Length: LongInt): LongInt;
 var
-  I, Cursor, NameOff, NameLen: LongInt;
+  I, NameOff, NameLen: LongInt;
   Lexer: TLexer;
   Token: TToken;
 begin
@@ -1160,7 +1160,6 @@ begin
       LexerInit(Lexer, ModulesNow^[I].Source, ModulesNow^[I].SourceLength);
       Token := LexerNext(Lexer);
       Token := LexerNext(Lexer);
-      Cursor := 0;
       NameOff := Token.Offset;
       NameLen := Token.Length;
       repeat
@@ -1178,16 +1177,16 @@ begin
     end;
 end;
 
-{ `Модуль.�м'я` для глобально� зм�нно� чи стало� того модуля. FPC так
-  дозволя� назвати модуль явно - � самозб�р цього вжива�:
+{ `Модуль.�м'я` для глобально� зм�нно� чи стало� того модуля. FPC так
+  дозволя� назвати модуль явно - � самозб�р цього вжива�:
   `kistochka_codegen.Target := Target`. Беремо лише глобальне: поле запису
-  й п�дпрограму розбирають �нш� г�лки. }
+  й п�дпрограму розбирають �нш� г�лки. }
 function QualifiedGlobal(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
 var
   Base, Field, Offset, Length, Module, I: LongInt;
 begin
   QualifiedGlobal := False;
-  { Л�воруч в�д `:=` парсер може обгорнути вираз у akExpression. }
+  { Л�воруч в�д `:=` парсер може обгорнути вираз у akExpression. }
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
     Node := Tree^.Nodes[Node].LastChild;
   if (Node < 0) or (Tree^.Nodes[Node].Kind <> akFieldExpression) then
@@ -1213,9 +1212,9 @@ begin
     end;
 end;
 
-{ Ц�ль присво�ння `Модуль.�м'я := ...`: парсер да� два �дентиф�катори
-  п�дряд, а не akFieldExpression. Прийма�мо, коли перше �м'я - назва
-  видимого модуля, а друге - його глобальна зм�нна. }
+{ Ц�ль присво�ння `Модуль.�м'я := ...`: парсер да� два �дентиф�катори
+  п�дряд, а не akFieldExpression. Прийма�мо, коли перше �м'я - назва
+  видимого модуля, а друге - його глобальна зм�нна. }
 function QualifiedTarget(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
 var
   First, Second, Offset, Length, Module, I: LongInt;
@@ -1232,7 +1231,7 @@ begin
   if (Tree^.Nodes[First].Kind <> akIdentifier) or
      (Tree^.Nodes[Second].Kind <> akIdentifier) then
     Exit;
-  { За полем одразу `:=`, �накше це не просте �м'я ц�л�. }
+  { За полем одразу `:=`, �накше це не просте �м'я ц�л�. }
   if TokenAfter(Second) <> tkAssign then
     Exit;
   NameSpan(First, Offset, Length);
@@ -1249,8 +1248,8 @@ begin
     end;
 end;
 
-{ �м'я у зм�нну чи сталу: локальна, зм�нна обв�дно� п�дпрограми, Result,
-  пот�м глобальна. }
+{ �м'я у зм�нну чи сталу: локальна, зм�нна обв�дно� п�дпрограми, Result,
+  пот�м глобальна. }
 { The current source unit controls Result semantics. Files with no explicit
   mode retain the legacy ObjFPC behavior until their own migration. }
 function SourceUsesFpcMode: Boolean;
@@ -1295,9 +1294,9 @@ begin
     Exit(True);
   if Failure <> ceNone then
     Exit(False);
-  { У т�л� функц�� �� власне �м'я - те саме, що Result: FPC дозволя� �
-    `F := 1`, � `Descs[F] := ...` з читанням результату. Без ц��� г�лки
-    читання �мен� в �ндекс� в�дмовляло ceTypeMismatch. }
+  { У т�л� функц�� �� власне �м'я - те саме, що Result: FPC дозволя� �
+    `F := 1`, � `Descs[F] := ...` з читанням результату. Без ц��� г�лки
+    читання �мен� в �ндекс� в�дмовляло ceTypeMismatch. }
   if InFunction and (Routines[Current].ResultDesc > 0) and
      (SameName(Routines[Current].Offset, Routines[Current].Length,
         Offset, Length) or
@@ -1309,7 +1308,7 @@ begin
     Symbol.Level := 0;
     if Routines[Current].ResultByRef then
     begin
-      { Результат-запис: чита�мо через прихований вказ�вник, який
+      { Результат-запис: чита�мо через прихований вказ�вник, який
         лежить одразу за звичайними аргументами. }
       Symbol.Place := plReference;
       Symbol.Displacement := 16 + 8 * Routines[Current].ParameterCount;
@@ -1342,10 +1341,10 @@ begin
       Exit(True);
 end;
 
-{ ---------- доступ до зм�нних ---------- }
+{ ---------- доступ до зм�нних ---------- }
 
-{ r10 := вказ�вник на рамку п�дпрограми Level р�вн�в вище поточно�.
-  Ланцюг ланок: кожна рамка трима� батьк�вську у сво�му слот�. }
+{ r10 := вказ�вник на рамку п�дпрограми Level р�вн�в вище поточно�.
+  Ланцюг ланок: кожна рамка трима� батьк�вську у сво�му слот�. }
 procedure EmitStaticFrame(Level: LongInt);
 var
   I, R: LongInt;
@@ -1360,8 +1359,8 @@ begin
   end;
 end;
 
-{ Команда з операндом пам'ят� [r15+d], [rbp+d], [[rbp+d]] або [[r10+d]].
-  Рег�стр - завжди rax (поле reg = 0), �нш� випадки задають Reg. }
+{ Команда з операндом пам'ят� [r15+d], [rbp+d], [[rbp+d]] або [[r10+d]].
+  Рег�стр - завжди rax (поле reg = 0), �нш� випадки задають Reg. }
 procedure MemoryInstruction(Prefix66, Wide: Boolean; Opcode1, Opcode2: Byte;
   Reg: Byte; Place: TPlace; Displacement: LongInt; Level: LongInt);
 var
@@ -1407,12 +1406,12 @@ end;
 procedure EmitLoad(T: TTypeId; Place: TPlace; Displacement: LongInt;
   Level: LongInt);
 begin
-  { Запис � читання того самого слота посп�ль: значення вже в rax, тож
-    читати пам'ять зайве - лиша�ться т�льки розширити його до розрядност�
-    читання. Знаков� вузьк� типи розширюються аж до 64 б�т�в (Rex.W):
-    �накше SmallInt 32767 + 1 п�сля склеювання став би додатним. В�кно
-    скидають будь-яка ем�с�я (Size зроста�), м�тка переходу (Land), запис
-    в �нше м�сце � вх�д у цикл, тому "посп�ль" тут означа� справд� посп�ль. }
+  { Запис � читання того самого слота посп�ль: значення вже в rax, тож
+    читати пам'ять зайве - лиша�ться т�льки розширити його до розрядност�
+    читання. Знаков� вузьк� типи розширюються аж до 64 б�т�в (Rex.W):
+    �накше SmallInt 32767 + 1 п�сля склеювання став би додатним. В�кно
+    скидають будь-яка ем�с�я (Size зроста�), м�тка переходу (Land), запис
+    в �нше м�сце � вх�д у цикл, тому "посп�ль" тут означа� справд� посп�ль. }
   if (LastStoreEnd = Size) and (LastStoreType = T) and
      (LastStorePlace = Place) and (LastStoreDisp = Displacement) and
      ((Place = plGlobal) or (Place = plFrame)) then
@@ -1427,7 +1426,7 @@ begin
       ttLongInt: Emit3($48, $63, $C0);                   { movsxd rax, eax }
     else
       begin
-        { 64-б�тне читання: rax не зм�нився - читати н�чого. }
+        { 64-б�тне читання: rax не зм�нився - читати н�чого. }
       end;
     end;
     Exit;
@@ -1483,7 +1482,7 @@ begin
   EmitNumber(LongWord(Displacement), 4);
 end;
 
-{ Занулити Slots восьмибайтових слот�в, що лежать нижче бази. }
+{ Занулити Slots восьмибайтових слот�в, що лежать нижче бази. }
 procedure EmitZeroSlots(Place: TPlace; Slots: LongInt);
 begin
   if Slots <= 0 then
@@ -1539,14 +1538,14 @@ begin
   Emit2($5D, $C3);                       { pop rbp; ret }
 end;
 
-{ ---------- стал� ---------- }
+{ ---------- стал� ---------- }
 
 function ClassIsInt(Cls: TClass): Boolean;
 begin
   ClassIsInt := (Cls = ecS) or (Cls = ecU);
 end;
 
-{ Клас результату арифметики двох ц�лих; False, якщо по�днання не перев�рене. }
+{ Клас результату арифметики двох ц�лих; False, якщо по�днання не перев�рене. }
 function CombineInts(const L, R: TExpr; out Cls: TClass;
   AllowMixed: Boolean): Boolean;
 begin
@@ -1560,10 +1559,10 @@ begin
     Cls := ecU
   else if (L.Cls = ecU) or (R.Cls = ecU) then
   begin
-    { Зм�шане знаково-беззнакове. У ПОР�ВНЯНН� воно лиша�ться
-      забороненим: незрозум�ло, чи Q > I знакове, чи беззнакове -
-      на це � refuse_mixed_unsigned. В АРИФМЕТИЦ� FPC да� знаковий
-      результат (перев�рено: QWord(10) + LongInt(-1) = 9, не 2^64-1),
+    { Зм�шане знаково-беззнакове. У ПОР�ВНЯНН� воно лиша�ться
+      забороненим: незрозум�ло, чи Q > I знакове, чи беззнакове -
+      на це � refuse_mixed_unsigned. В АРИФМЕТИЦ� FPC да� знаковий
+      результат (перев�рено: QWord(10) + LongInt(-1) = 9, не 2^64-1),
       тож там зводимо до ecS. }
     if AllowMixed then
       Cls := ecS
@@ -1679,7 +1678,7 @@ begin
 end;
 
 { Значення сталого виразу. False - вираз не стала (але й не помилка). }
-{ Значення, обр�зане до розрядност� типу T з розширенням за його знаком. }
+{ Значення, обр�зане до розрядност� типу T з розширенням за його знаком. }
 function WrapToType(T: TTypeId; Value: Int64): Int64;
 begin
   case T of
@@ -1720,13 +1719,13 @@ begin
     akExpression:
       if Tree^.Nodes[Node].OperatorCode = Ord(tkLBracket) then
       begin
-        { Стала множина [a, b, ...]: б�това маска. }
+        { Стала множина [a, b, ...]: б�това маска. }
         Mask := 0;
         AllConst := True;
         Operand := Tree^.Nodes[Node].FirstChild;
         while Operand >= 0 do
         begin
-          { Д�апазон lo..hi у конструктор� множини - це вс� б�ти в�д lo до hi. }
+          { Д�апазон lo..hi у конструктор� множини - це вс� б�ти в�д lo до hi. }
           if (Tree^.Nodes[Operand].Kind = akBinaryExpression) and
              (Tree^.Nodes[Operand].OperatorCode = Ord(tkRange)) and
              TryConst(Tree^.Nodes[Operand].FirstChild, L) and
@@ -1748,9 +1747,9 @@ begin
         end;
         if AllConst then
         begin
-          { Маска - значення LongWord: б�т 31 ще додатний, тож клас
-            знаковий. З ecU присво�ння множин� в�дхилялося б:
-            Assignable не пуска� беззнакову сталу в жоден тип, кр�м QWord. }
+          { Маска - значення LongWord: б�т 31 ще додатний, тож клас
+            знаковий. З ecU присво�ння множин� в�дхилялося б:
+            Assignable не пуска� беззнакову сталу в жоден тип, кр�м QWord. }
           E := ConstExprOf(ecS, Mask);
           TryConst := True;
         end;
@@ -1760,13 +1759,13 @@ begin
 
     akSetLiteral:
       begin
-        { Стала множина: б�това маска з� сталих елемент�в. }
+        { Стала множина: б�това маска з� сталих елемент�в. }
         Mask := 0;
         Operand := Tree^.Nodes[Node].FirstChild;
         AllConst := True;
         while Operand >= 0 do
         begin
-          { Д�апазон lo..hi у конструктор� множини - це вс� б�ти в�д lo до hi. }
+          { Д�апазон lo..hi у конструктор� множини - це вс� б�ти в�д lo до hi. }
           if (Tree^.Nodes[Operand].Kind = akBinaryExpression) and
              (Tree^.Nodes[Operand].OperatorCode = Ord(tkRange)) and
              TryConst(Tree^.Nodes[Operand].FirstChild, L) and
@@ -1788,9 +1787,9 @@ begin
         end;
         if AllConst then
         begin
-          { Маска - значення LongWord: б�т 31 ще додатний, тож клас
-            знаковий. З ecU присво�ння множин� в�дхилялося б:
-            Assignable не пуска� беззнакову сталу в жоден тип, кр�м QWord. }
+          { Маска - значення LongWord: б�т 31 ще додатний, тож клас
+            знаковий. З ecU присво�ння множин� в�дхилялося б:
+            Assignable не пуска� беззнакову сталу в жоден тип, кр�м QWord. }
           E := ConstExprOf(ecS, Mask);
           TryConst := True;
         end;
@@ -1863,8 +1862,8 @@ begin
 
     akBinaryExpression:
       begin
-        { Конструктор множини праворуч чи л�воруч: + - * дали б ц�лу
-          арифметику. Хай це вир�шу� Binary, а не згортка. }
+        { Конструктор множини праворуч чи л�воруч: + - * дали б ц�лу
+          арифметику. Хай це вир�шу� Binary, а не згортка. }
         if ((Op = Ord(tkPlus)) or (Op = Ord(tkMinus)) or
             (Op = Ord(tkStar))) and
            (IsSetLiteralNode(Tree^.Nodes[Node].FirstChild) or
@@ -1876,10 +1875,10 @@ begin
           Exit;
         if IsEnumerationDesc(L.Desc) or IsEnumerationDesc(R.Desc) then
         begin
-          { Операнд без дескриптора - тип�зована стала перел�ку; ��
-            значення � � порядковим номером, тож вона сум�сна з будь-яким
-            перел�ком. Зб�гу дескриптор�в вимага�мо лише тод�, коли в�н
-            � в ОБОХ. }
+          { Операнд без дескриптора - тип�зована стала перел�ку; ��
+            значення � � порядковим номером, тож вона сум�сна з будь-яким
+            перел�ком. Зб�гу дескриптор�в вимага�мо лише тод�, коли в�н
+            � в ОБОХ. }
           if not IsComparison(Op) or
              ((L.Desc >= 0) and (R.Desc >= 0) and (L.Desc <> R.Desc)) then
           begin
@@ -1898,7 +1897,7 @@ begin
           Exit;
         if NameIs(Callee, 'sizeof') then
         begin
-          { `SizeOf(P^)` - розм�р ц�л� вказ�вника, а не самого вказ�вника.
+          { `SizeOf(P^)` - розм�р ц�л� вказ�вника, а не самого вказ�вника.
             Форма з ядра: `FillChar(Block^, SizeOf(Block^), 0)`. }
           if Tree^.Nodes[Argument].Kind = akDereferenceExpression then
           begin
@@ -1946,7 +1945,7 @@ begin
           NodeLength(Callee))) and TryConst(Argument, X) and
           ((X.Cls = ecS) or (X.Cls = ecU) or (X.Cls = ecC)) then
         begin
-          { Приведення стало�: LongWord($564D5868), QWord(1). }
+          { Приведення стало�: LongWord($564D5868), QWord(1). }
           E := ExprOfType(TypeByName(Tree^.Nodes[Callee].StartOffset,
             NodeLength(Callee)));
           E.IsConst := True;
@@ -1961,7 +1960,7 @@ end;
 
 function Expression(Node: TAstNodeId): TExpr; forward;
 
-{ ---------- складен� типи ---------- }
+{ ---------- складен� типи ---------- }
 
 function AlignUp(Value, Align: LongInt): LongInt;
 begin
@@ -1978,7 +1977,7 @@ begin
     Dec(Length);
   if TypeByName(Offset, Length) <> ttNone then
     Exit(Ord(TypeByName(Offset, Length)));
-  { Стандартн� вказ�вники FPC на скаляри: PByte = ^Byte тощо. }
+  { Стандартн� вказ�вники FPC на скаляри: PByte = ^Byte тощо. }
   if WordIs(Offset, Length, 'pointer') then Exit(PointerTo(-1, Node));
   if WordIs(Offset, Length, 'pbyte') then Exit(PointerTo(Ord(ttByte), Node));
   if WordIs(Offset, Length, 'pword') then Exit(PointerTo(Ord(ttWord), Node));
@@ -1999,8 +1998,8 @@ begin
   NamedTypeDesc := UserTypes[Index].Desc;
 end;
 
-{ Чи це �м'я вже щось означа� як тип: вбудований скаляр,
-  стандартний вказ�вник FPC чи вже оголошений користувацький тип. }
+{ Чи це �м'я вже щось означа� як тип: вбудований скаляр,
+  стандартний вказ�вник FPC чи вже оголошений користувацький тип. }
 function IsKnownTypeName(Offset, Length: LongInt): Boolean;
 begin
   IsKnownTypeName := True;
@@ -2018,8 +2017,8 @@ begin
   IsKnownTypeName := False;
 end;
 
-{ М�сце для типу, названого до оголошення. Поверта� �ндекс у Descs,
-  який п�зн�ше заповниться справжн�м описом. }
+{ М�сце для типу, названого до оголошення. Поверта� �ндекс у Descs,
+  який п�зн�ше заповниться справжн�м описом. }
 function ForwardTypeDesc(Node: TAstNodeId): LongInt;
 var
   Offset, Length, Index, D: LongInt;
@@ -2069,10 +2068,10 @@ begin
   Last := Tree^.Nodes[Node].LastChild;
   if Tree^.Nodes[Node].Value = KISTOCHKA_ARRAY_INDEX_TYPE then
   begin
-    { `array[TEnum] of T`: один вим�р, а межами � д�апазон значень
-      перел�ку (0..High(TEnum)), як у FPC. �ндекс-тип мусить бути
-      перел�ком; Byte, Boolean чи Char лишаються в�дмовою, бо �хня
-      м�стк�сть не виводиться з оголошення типу. }
+    { `array[TEnum] of T`: один вим�р, а межами � д�апазон значень
+      перел�ку (0..High(TEnum)), як у FPC. �ндекс-тип мусить бути
+      перел�ком; Byte, Boolean чи Char лишаються в�дмовою, бо �хня
+      м�стк�сть не виводиться з оголошення типу. }
     if (Child < 0) or (Child = Last) or
        (Tree^.Nodes[Child].NextSibling <> Last) then
     begin
@@ -2192,7 +2191,7 @@ begin
     end;
     if Tree^.Nodes[Declaration].Value = KISTOCHKA_VAR_EXPORT then
     begin
-      Fail(ceUnsupported, Declaration);   { export name: символ для л�нкера }
+      Fail(ceUnsupported, Declaration);   { export name: символ для л�нкера }
       Exit;
     end;
     TypeNode := Tree^.Nodes[Declaration].LastChild;
@@ -2241,9 +2240,9 @@ begin
   RecordDesc := D;
 end;
 
-{ `array of T` у списку параметр�в: вказ�вник на елемент. Довжину
-  переда�мо окремим прихованим слотом, тож дескриптор - звичайний
-  вказ�вник �з ц�ллю, а IsOpenArrayDesc каже, що виклик мусить додати
+{ `array of T` у списку параметр�в: вказ�вник на елемент. Довжину
+  переда�мо окремим прихованим слотом, тож дескриптор - звичайний
+  вказ�вник �з ц�ллю, а IsOpenArrayDesc каже, що виклик мусить додати
   ще й довжину. }
 function OpenArrayDesc(Node: TAstNodeId): LongInt;
 var
@@ -2285,7 +2284,7 @@ begin
     Fail(ceTooLarge, Node);
     Exit(-1);
   end;
-  { Без компактного режиму FPC збер�га� перел�к у чотирьох байтах. }
+  { Без компактного режиму FPC збер�га� перел�к у чотирьох байтах. }
   if Tree^.Nodes[Node].Value = 0 then
     Scalar := ttLongWord
   else if Count <= 256 then
@@ -2305,7 +2304,7 @@ begin
   Result := D;
 end;
 
-{ type T = function(a: A; var b: B): R; / procedure(...): вказ�вник �з сигнатурою. }
+{ type T = function(a: A; var b: B): R; / procedure(...): вказ�вник �з сигнатурою. }
 function ProceduralDesc(Node: TAstNodeId): LongInt;
 var
   Child, TypeNode, Part: TAstNodeId;
@@ -2359,13 +2358,13 @@ begin
     end;
     Child := Tree^.Nodes[Child].NextSibling;
   end;
-  { В�дкрит� масиви в процедурному тип� поки не п�дтриму�мо, тож
-    прихованих довжин нема�: оголошених � фактичних параметр�в пор�вну. }
+  { В�дкрит� масиви в процедурному тип� поки не п�дтриму�мо, тож
+    прихованих довжин нема�: оголошених � фактичних параметр�в пор�вну. }
   SigRoutines[Sig].NamedCount := SigRoutines[Sig].ParameterCount;
-  { Та сама межа, що для рутин �з cdecl: System V кладе до шести
-    ц�лих аргумент�в у рег�стри, � К�сточка для скаляр�в переда� �х
-    так само. Записи й масиви тут в�дхилен� вище, результат-запис -
-    нижче, тож лиша�ться порахувати параметри. }
+  { Та сама межа, що для рутин �з cdecl: System V кладе до шести
+    ц�лих аргумент�в у рег�стри, � К�сточка для скаляр�в переда� �х
+    так само. Записи й масиви тут в�дхилен� вище, результат-запис -
+    нижче, тож лиша�ться порахувати параметри. }
   if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_CDECL) <> 0 then
   begin
     if SigRoutines[Sig].ParameterCount > KISTOCHKA_CDECL_MAX_REGISTERS then
@@ -2408,7 +2407,7 @@ begin
     akArrayType:
       if Tree^.Nodes[Node].Value = KISTOCHKA_ARRAY_OPEN then
       begin
-        Fail(ceUnsupported, Node);          { в�дкритий масив }
+        Fail(ceUnsupported, Node);          { в�дкритий масив }
         ResolveType := -1;
       end
       else
@@ -2419,10 +2418,10 @@ begin
       ResolveType := EnumerationDesc(Node);
     akSetType:
       begin
-        { Множина - б�това маска на 32 елементи, тобто LongWord.
-          Базовий тип мусить бути односл�вним: перел�к до 32 значень
-          або Byte. Ширший в�дхиля�мо: маска його не вм�стить, а
-          мовчки обр�зати б�ти г�рше за в�дмову. }
+        { Множина - б�това маска на 32 елементи, тобто LongWord.
+          Базовий тип мусить бути односл�вним: перел�к до 32 значень
+          або Byte. Ширший в�дхиля�мо: маска його не вм�стить, а
+          мовчки обр�зати б�ти г�рше за в�дмову. }
         Target := ResolveType(Tree^.Nodes[Node].FirstChild);
         if Target < 0 then
           ResolveType := -1
@@ -2438,9 +2437,9 @@ begin
       ResolveType := ProceduralDesc(Node);
     akPointerType:
       begin
-        { `PRec = ^TRec` до оголошення TRec: ц�ль ще нев�дома, але
-          вказ�вник ма� сталий розм�р, тож м�сце п�д тип вид�ля�мо
-          зараз, а вм�ст допишеться при оголошенн�. }
+        { `PRec = ^TRec` до оголошення TRec: ц�ль ще нев�дома, але
+          вказ�вник ма� сталий розм�р, тож м�сце п�д тип вид�ля�мо
+          зараз, а вм�ст допишеться при оголошенн�. }
         if (Tree^.Nodes[Node].FirstChild >= 0) and
            (Tree^.Nodes[Tree^.Nodes[Node].FirstChild].Kind = akNamedType) and
            not IsKnownTypeName(Tree^.Nodes[Tree^.Nodes[Node].FirstChild].StartOffset,
@@ -2464,7 +2463,7 @@ begin
     Fail(ceTypeMismatch, Node);
 end;
 
-{ ---------- адреси: �ндекси, поля, вказ�вники ---------- }
+{ ---------- адреси: �ндекси, поля, вказ�вники ---------- }
 
 function NextOf(Node: TAstNodeId): TAstNodeId;
 begin
@@ -2484,7 +2483,7 @@ begin
   end;
 end;
 
-{ Адреса в rax зсува�ться на поле запису. }
+{ Адреса в rax зсува�ться на поле запису. }
 procedure StepField(var D: LongInt; FieldNode: TAstNodeId);
 var
   I, Offset, Length: LongInt;
@@ -2511,7 +2510,7 @@ begin
   D := -1;
 end;
 
-{ Адреса в rax зсува�ться на елемент масиву; меж� не перев�ряються, як у FPC
+{ Адреса в rax зсува�ться на елемент масиву; меж� не перев�ряються, як у FPC
   без {$R+}. }
 procedure StepIndex(var D: LongInt; IndexNode: TAstNodeId);
 var
@@ -2529,7 +2528,7 @@ begin
   end;
   if PointerIndex then
   begin
-    { P[i]: значення вказ�вника - початок "масиву" з нижньою межею 0. }
+    { P[i]: значення вказ�вника - початок "масиву" з нижньою межею 0. }
     Emit3($48, $8B, $00);                { mov rax, [rax] }
     Elem := Descs[D].Target;
     Lo := 0;
@@ -2543,8 +2542,8 @@ begin
   E := Expression(IndexNode);
   if Failure <> ceNone then
     Exit;
-  { �ндекс може бути й беззнаковим: ядро �ндексу� масиви через
-    PtrUInt (wsm.kheap: BlockMap[ByteIndex]). FPC це дозволя�. }
+  { �ндекс може бути й беззнаковим: ядро �ндексу� масиви через
+    PtrUInt (wsm.kheap: BlockMap[ByteIndex]). FPC це дозволя�. }
   if (E.Cls <> ecS) and (E.Cls <> ecU) then
   begin
     Fail(ceTypeMismatch, IndexNode);
@@ -2563,7 +2562,7 @@ procedure StepDeref(var D: LongInt; Node: TAstNodeId);
 begin
   if IsPointerDesc(D) and (Descs[D].Target < 0) then
   begin
-    Fail(ceTypeMismatch, Node);          { Pointer без типу не роз�менову�ться }
+    Fail(ceTypeMismatch, Node);          { Pointer без типу не роз�менову�ться }
     D := -1;
     Exit;
   end;
@@ -2577,7 +2576,7 @@ begin
   D := Descs[D].Target;
 end;
 
-{ Лиша� в rax адресу м�сця; D - його тип, Writable - чи можна писати. }
+{ Лиша� в rax адресу м�сця; D - його тип, Writable - чи можна писати. }
 procedure Designator(Node: TAstNodeId; out D: LongInt; out Writable: Boolean);
 var
   Symbol: TSymbol;
@@ -2681,8 +2680,8 @@ begin
   CheckClass(Node, E, ecB);
 end;
 
-{ Значення виразу для зм�нно� типу D; воно лиша�ться в rax. }
-{ Додати байти в пул (з к�нцевим нулем); поверта� зсув або -1. }
+{ Значення виразу для зм�нно� типу D; воно лиша�ться в rax. }
+{ Додати байти в пул (з к�нцевим нулем); поверта� зсув або -1. }
 function PoolBegin: LongInt;
 begin
   PoolBegin := PoolLength;
@@ -2699,7 +2698,7 @@ begin
   end;
 end;
 
-{ Роз�брати л�терал 'ab'#10'cd', #$1B тощо у пул. }
+{ Роз�брати л�терал 'ab'#10'cd', #$1B тощо у пул. }
 function PoolAddLiteral(Node: TAstNodeId): LongInt;
 var
   I, Stop: LongInt;
@@ -2765,17 +2764,17 @@ begin
         PoolByte(Number, Node);
     end
     else
-      Inc(I);                            { проб�л м�ж частинами }
+      Inc(I);                            { проб�л м�ж частинами }
   end;
   PoolByte(0, Node);
 end;
 
-{ Стала ShortString для рядкового л�терала: р�вно та сама розкладка, що в
-  зм�нно� ShortString - 256 байт�в, [0] довжина, [1..255] байти, решта нул�.
-  Л�терал спершу ляга� в пул як звичайний рядок (байти плюс нуль), дал�
-  коп�ю�ться в сталу: так розб�р л�терала ('ab'#10'cd', подво�н� лапки)
-  лиша�ться в одному м�сц� - у PoolAddLiteral. Поверта� зсув стало� в пул�
-  або -1, якщо пул переповнився чи л�терал довший за 255 байт�в. }
+{ Стала ShortString для рядкового л�терала: р�вно та сама розкладка, що в
+  зм�нно� ShortString - 256 байт�в, [0] довжина, [1..255] байти, решта нул�.
+  Л�терал спершу ляга� в пул як звичайний рядок (байти плюс нуль), дал�
+  коп�ю�ться в сталу: так розб�р л�терала ('ab'#10'cd', подво�н� лапки)
+  лиша�ться в одному м�сц� - у PoolAddLiteral. Поверта� зсув стало� в пул�
+  або -1, якщо пул переповнився чи л�терал довший за 255 байт�в. }
 function PoolAddShortString(Node: TAstNodeId): LongInt;
 var
   Start, Off, Len, I: LongInt;
@@ -2793,7 +2792,7 @@ begin
   Off := PoolBegin;
   PoolByte(Len, Node);                   { [0] довжина }
   for I := 0 to Len - 1 do
-    PoolByte(PoolData[Start + I], Node); { [1..Len] байти л�терала }
+    PoolByte(PoolData[Start + I], Node); { [1..Len] байти л�терала }
   for I := Len to 254 do
     PoolByte(0, Node);                   { решта 256-байтового блока }
   PoolAddShortString := Off;
@@ -2814,7 +2813,7 @@ begin
   EmitNumber(0, 4);
 end;
 
-{ К�нець коду: дописати пул � виправити звернення. }
+{ К�нець коду: дописати пул � виправити звернення. }
 procedure FlushPool;
 var
   I, Start: LongInt;
@@ -2859,8 +2858,8 @@ begin
   ExpressionForDesc(Node, Ord(T));
 end;
 
-{ Аргумент за посиланням: для var - м�сце (зм�нна, елемент, поле) того ж
-  типу, без дужок; для const додатково прийма�ться рядковий л�терал, якщо
+{ Аргумент за посиланням: для var - м�сце (зм�нна, елемент, поле) того ж
+  типу, без дужок; для const додатково прийма�ться рядковий л�терал, якщо
   параметр - ShortString. }
 procedure ReferenceArgument(Node: TAstNodeId; D: LongInt;
   AllowReadOnly: Boolean);
@@ -2871,9 +2870,9 @@ var
 begin
   while Tree^.Nodes[Node].Kind = akExpression do
     Node := Tree^.Nodes[Node].LastChild;
-  { Л�терал як аргумент `const ShortString`: у пул кладеться стала т��� само�
-    розкладки, що зм�нна ShortString, � в rax ляга� �� адреса. FPC такий
-    виклик прийма�; у `var` та `out` - н�, тому умова - саме AllowReadOnly. }
+  { Л�терал як аргумент `const ShortString`: у пул кладеться стала т��� само�
+    розкладки, що зм�нна ShortString, � в rax ляга� �� адреса. FPC такий
+    виклик прийма�; у `var` та `out` - н�, тому умова - саме AllowReadOnly. }
   if AllowReadOnly and Descs[D].ShortStr and
      (Tree^.Nodes[Node].Kind = akStringLiteral) then
   begin
@@ -2890,14 +2889,14 @@ begin
     Exit;
   end;
   Designator(Node, ArgDesc, Writable);
-  { const-параметр можна передати дал� в const: читати дозволено.
-    У var - н�, �накше сталу передали б туди, де �� зм�нять. }
+  { const-параметр можна передати дал� в const: читати дозволено.
+    У var - н�, �накше сталу передали б туди, де �� зм�нять. }
   if (Failure = ceNone) and
      ((ArgDesc <> D) or ((not Writable) and not AllowReadOnly)) then
     Fail(ceTypeMismatch, Node);
 end;
 
-{ Звести rax до розрядност� типу T (результат асемблера ма� см�ття вгор�). }
+{ Звести rax до розрядност� типу T (результат асемблера ма� см�ття вгор�). }
 procedure ExtendRaxTo(T: TTypeId);
 begin
   case T of
@@ -2910,7 +2909,7 @@ begin
   end;
 end;
 
-{ Зняти з� стека аргумент Index у рег�стр System V. }
+{ Зняти з� стека аргумент Index у рег�стр System V. }
 procedure EmitPopArgument(Index: LongInt);
 begin
   case Index of
@@ -2924,7 +2923,7 @@ begin
   end;
 end;
 
-{ Чи Target - сама п�дпрограма Start або �� предок. }
+{ Чи Target - сама п�дпрограма Start або �� предок. }
 function IsAncestor(Start, Target: LongInt): Boolean;
 var
   R: LongInt;
@@ -2939,8 +2938,8 @@ begin
   IsAncestor := False;
 end;
 
-{ r10 := рамка батька п�дпрограми Callee. Виклик �з само� обв�дно�
-  п�дпрограми - це rbp; �з сус�дньо� вкладено� - �� власна ланка, дал�
+{ r10 := рамка батька п�дпрограми Callee. Виклик �з само� обв�дно�
+  п�дпрограми - це rbp; �з сус�дньо� вкладено� - �� власна ланка, дал�
   ланцюгом угору. }
 procedure EmitStaticLink(Callee: LongInt);
 var
@@ -2976,7 +2975,7 @@ begin
   UseVia := ViaActive;
   Via := ViaSymbol;
   ViaActive := False;
-  { Викликач м�г покласти адресу призначення для результату-запису }
+  { Викликач м�г покласти адресу призначення для результату-запису }
   Hidden := ResultDestPending;
   ResultDestPending := False;
   Count := 0;
@@ -2990,8 +2989,8 @@ begin
     end;
     if IsOpenArrayDesc[Routines[Routine].ParameterDesc[Count]] then
     begin
-      { В�дкритий масив: переда�мо адресу першого елемента, а довжину -
-        окремим слотом п�сля вс�х �менованих аргумент�в. }
+      { В�дкритий масив: переда�мо адресу першого елемента, а довжину -
+        окремим слотом п�сля вс�х �менованих аргумент�в. }
       ArgNode := Argument;
       while (ArgNode >= 0) and (Tree^.Nodes[ArgNode].Kind = akExpression) do
         ArgNode := Tree^.Nodes[ArgNode].LastChild;
@@ -3022,10 +3021,10 @@ begin
   if Routines[Routine].IsAsm then
     for I := Count - 1 downto 0 do
       EmitPopArgument(I);
-  { Вкладена п�дпрограма бачить рамку батька через статичну ланку в r10.
-    Ставимо �� останньою: обчислення аргумент�в могли викликати �нш�
-    п�дпрограми й перезаписати r10. Виклик ззовн� лексично� област� -
-    в�дмова, а не ланка в н�куди. }
+  { Вкладена п�дпрограма бачить рамку батька через статичну ланку в r10.
+    Ставимо �� останньою: обчислення аргумент�в могли викликати �нш�
+    п�дпрограми й перезаписати r10. Виклик ззовн� лексично� област� -
+    в�дмова, а не ланка в н�куди. }
   if Routines[Routine].Level > 0 then
   begin
     if not IsAncestor(Current, Routines[Routine].ParentRoutine) then
@@ -3060,8 +3059,8 @@ begin
   end;
 end;
 
-{ Виклик через зм�нну процедурного типу: сигнатуру коп�ю�мо в тимчасовий опис,
-  решту робить Invoke. Поверта� �ндекс опису або -1, якщо �м'я - не така зм�нна. }
+{ Виклик через зм�нну процедурного типу: сигнатуру коп�ю�мо в тимчасовий опис,
+  решту робить Invoke. Поверта� �ндекс опису або -1, якщо �м'я - не така зм�нна. }
 function IndirectRoutine(Name: TAstNodeId): LongInt;
 var
   Symbol: TSymbol;
@@ -3077,7 +3076,7 @@ begin
   IndirectRoutine := KISTOCHKA_MAX_ROUTINES;
 end;
 
-{ П�дпрограма за �менем; локальна чи глобальна зм�нна �� затуля�. }
+{ П�дпрограма за �менем; локальна чи глобальна зм�нна �� затуля�. }
 function CalledRoutine(Name: TAstNodeId): LongInt;
 var
   Offset, Length: LongInt;
@@ -3130,7 +3129,7 @@ begin
     (Op = Ord(tkGreater)) or (Op = Ord(tkGreaterEqual));
 end;
 
-{ Зсуви: FPC раху� �х у розрядност� типу л�вого операнда. }
+{ Зсуви: FPC раху� �х у розрядност� типу л�вого операнда. }
 function Shift(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   Left, Right: TAstNodeId;
@@ -3162,7 +3161,7 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
-  { Стала без типу набува� найменшого типу, як у FPC. }
+  { Стала без типу набува� найменшого типу, як у FPC. }
   if L.IsConst and (L.Bits = 0) then
   begin
     if (L.Value >= 0) and (L.Value <= $7FFFFFFF) then
@@ -3182,8 +3181,8 @@ begin
     end;
   end;
   Wide := L.Bits = 64;
-  { Byte � Word, як у FPC, розширюються до 32 б�т перед зсувом. Знаков�
-    вузьк� типи (ShortInt, SmallInt) поки не п�дтриму�мо. }
+  { Byte � Word, як у FPC, розширюються до 32 б�т перед зсувом. Знаков�
+    вузьк� типи (ShortInt, SmallInt) поки не п�дтриму�мо. }
   if not Wide then
   begin
     if (L.TypeId = ttByte) or (L.TypeId = ttWord) then
@@ -3193,10 +3192,10 @@ begin
     end
     else if (L.TypeId = ttNone) and (L.Bits <= 32) then
     begin
-      { Поб�тове and/or/xor власного TypeId не ма�, але клас � розрядн�сть
-        у нього �: `(Bus and $FF) shl 16` у wsm.pci. FPC бере розрядн�сть
-        зсуву з типу операнда - беремо �� з класу виразу й розширю�мо до
-        32 б�т так само, як Byte � Word. }
+      { Поб�тове and/or/xor власного TypeId не ма�, але клас � розрядн�сть
+        у нього �: `(Bus and $FF) shl 16` у wsm.pci. FPC бере розрядн�сть
+        зсуву з типу операнда - беремо �� з класу виразу й розширю�мо до
+        32 б�т так само, як Byte � Word. }
       if L.Cls = ecU then
         L.TypeId := ttLongWord
       else
@@ -3242,7 +3241,7 @@ begin
   begin
     if Variable then
     begin
-      { Л�чильник зводиться за модулем розрядност�, як у FPC на x86-64. }
+      { Л�чильник зводиться за модулем розрядност�, як у FPC на x86-64. }
       if Wide then Emit($48);
       Emit2($D3, $E0);                   { shl rax|eax, cl }
     end
@@ -3262,7 +3261,7 @@ begin
   else
   begin
     if not Wide then
-      Emit2($89, $C0);                   { zero-extend до 32 б�т }
+      Emit2($89, $C0);                   { zero-extend до 32 б�т }
     if Variable then
     begin
       if Wide then Emit($48);
@@ -3281,7 +3280,7 @@ begin
   end;
 end;
 
-{ X in [a, b, lo..hi]: елементи - стал�; пор�вняння з кожним, перех�д на "так". }
+{ X in [a, b, lo..hi]: елементи - стал�; пор�вняння з кожним, перех�д на "так". }
 function InSet(Node: TAstNodeId): TExpr;
 const
   MaxHits = 64;
@@ -3304,8 +3303,8 @@ begin
     Exit;
   end;
 
-  { Множина-значення (зм�нна чи вираз типу set of T): перев�ря�мо б�т у масц�.
-    Значення X вже в rax, тож хова�мо його на стеку, поки раху�мо маску. }
+  { Множина-значення (зм�нна чи вираз типу set of T): перев�ря�мо б�т у масц�.
+    Значення X вже в rax, тож хова�мо його на стеку, поки раху�мо маску. }
   if not ((Tree^.Nodes[SetNode].Kind = akExpression) and
      (Tree^.Nodes[SetNode].OperatorCode = Ord(tkLBracket))) then
   begin
@@ -3367,7 +3366,7 @@ begin
     begin
       Emit2($48, $3D);
       EmitNumber(LongWord(Lo.Value), 4);
-      Next := Jump($0F, $8C);            { jl дал� }
+      Next := Jump($0F, $8C);            { jl дал� }
       Emit2($48, $3D);
       EmitNumber(LongWord(Hi.Value), 4);
       Hits[HitCount] := Jump($0F, $8E);  { jle так }
@@ -3387,11 +3386,11 @@ end;
 
 { Вузол - конструктор множини [a, b], можливо загорнутий в обгортку виразу.
 
-  Сам конструктор - це akExpression з OperatorCode = tkLBracket; його д�ти -
-  елементи, тож обх�д по LastChild �шов повз нього до останнього елемента �
-  завжди повертав False. Через це згортка TryConst не бачила конструктора �
-  рахувала [kA] + [kB] як 1 + 2: тихо неправильний образ. �ндексац�я сюди не
-  потрапля� - вона ма� власний вид akIndexExpression. }
+  Сам конструктор - це akExpression з OperatorCode = tkLBracket; його д�ти -
+  елементи, тож обх�д по LastChild �шов повз нього до останнього елемента �
+  завжди повертав False. Через це згортка TryConst не бачила конструктора �
+  рахувала [kA] + [kB] як 1 + 2: тихо неправильний образ. �ндексац�я сюди не
+  потрапля� - вона ма� власний вид akIndexExpression. }
 function IsSetLiteralNode(Node: TAstNodeId): Boolean;
 begin
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
@@ -3406,9 +3405,9 @@ begin
   IsSetLiteralNode := (Node >= 0) and (Tree^.Nodes[Node].Kind = akSetLiteral);
 end;
 
-{ `'ab' + #10 + 'cd'` - конкатенац�я рядкових � символьних л�терал�в.
-  Пул рядк�в уже розбира� весь пром�жок джерела (лапки, #NN, знаки + м�ж
-  частинами), тож такому вузлу треба лише не дати п�ти в ц�лу арифметику. }
+{ `'ab' + #10 + 'cd'` - конкатенац�я рядкових � символьних л�терал�в.
+  Пул рядк�в уже розбира� весь пром�жок джерела (лапки, #NN, знаки + м�ж
+  частинами), тож такому вузлу треба лише не дати п�ти в ц�лу арифметику. }
 function IsStringPartNode(Node: TAstNodeId): Boolean; forward;
 
 function IsStringConcatNode(Node: TAstNodeId): Boolean;
@@ -3456,7 +3455,7 @@ begin
   Left := Tree^.Nodes[Node].FirstChild;
   Right := Tree^.Nodes[Node].LastChild;
 
-  { Конкатенац�я л�терал�в - це рядок, а не арифметика: адреса з пулу. }
+  { Конкатенац�я л�терал�в - це рядок, а не арифметика: адреса з пулу. }
   if (Op = Ord(tkPlus)) and IsStringConcatNode(Node) then
   begin
     PoolOffset := PoolAddLiteral(Node);
@@ -3475,7 +3474,7 @@ begin
   if Failure <> ceNone then
     Exit;
 
-  { Лог�чн� and/or над Boolean - �з коротким замиканням, як у FPC. }
+  { Лог�чн� and/or над Boolean - �з коротким замиканням, як у FPC. }
   if (L.Cls = ecB) and ((Op = Ord(tkAnd)) or (Op = Ord(tkOr))) then
   begin
     if Op = Ord(tkAnd) then
@@ -3499,8 +3498,8 @@ begin
   if IsSetDesc(L.Desc) or IsSetDesc(R.Desc) or
      IsSetLiteralNode(Left) or IsSetLiteralNode(Right) then
   begin
-    { + - * над множинами у FPC - це поб�тов� or / and / and not над маскою.
-      Операнди вже в rax � rcx. }
+    { + - * над множинами у FPC - це поб�тов� or / and / and not над маскою.
+      Операнди вже в rax � rcx. }
     if (Op = Ord(tkPlus)) or (Op = Ord(tkMinus)) or (Op = Ord(tkStar)) then
     begin
       if IsSetDesc(L.Desc) and IsSetDesc(R.Desc) and (L.Desc <> R.Desc) then
@@ -3539,10 +3538,10 @@ begin
 
   if IsEnumerationDesc(L.Desc) or IsEnumerationDesc(R.Desc) then
   begin
-    { Операнд без дескриптора - це тип�зована стала перел�ку: ��
-      значення � � порядковим номером, тож вона сум�сна з будь-яким
-      перел�ком. Вимагати зб�гу дескриптор�в можна лише тод�, коли
-      в�н � в ОБОХ. �накше `const S: TStatus = stOk; S <> stOk`
+    { Операнд без дескриптора - це тип�зована стала перел�ку: ��
+      значення � � порядковим номером, тож вона сум�сна з будь-яким
+      перел�ком. Вимагати зб�гу дескриптор�в можна лише тод�, коли
+      в�н � в ОБОХ. �накше `const S: TStatus = stOk; S <> stOk`
       падало з ceTypeMismatch. }
     if not IsComparison(Op) or
        ((L.Desc >= 0) and (R.Desc >= 0) and (L.Desc <> R.Desc)) then
@@ -3552,14 +3551,14 @@ begin
     end;
   end;
 
-  { Арифметика вказ�вник�в мусить бути ДО перев�рки зб�гу клас�в:
-    у PByte + 2 л�воруч ecP, праворуч ecS, � перев�рка �накше пада�. }
+  { Арифметика вказ�вник�в мусить бути ДО перев�рки зб�гу клас�в:
+    у PByte + 2 л�воруч ecP, праворуч ecS, � перев�рка �накше пада�. }
   if (L.Cls = ecP) and
      ((Op = Ord(tkPlus)) or (Op = Ord(tkMinus))) and
      ClassIsInt(R.Cls) then
   begin
-    { FPC масштабу� зсув на розм�р ц�льового типу: ^LongInt + 1
-      зсува� на 4 байти, PByte + 1 - на один. Перев�рено на еталон�. }
+    { FPC масштабу� зсув на розм�р ц�льового типу: ^LongInt + 1
+      зсува� на 4 байти, PByte + 1 - на один. Перев�рено на еталон�. }
     ElemSize := 1;
     if (L.Desc >= 0) and IsPointerDesc(L.Desc) and
        (Descs[L.Desc].Target >= 0) then
@@ -3640,20 +3639,20 @@ begin
     Exit;
   end;
 
-  { Пор�вняння QWord �з 32-б�тним операндом. FPC розширю� вужчий операнд
-    додаванням нул�в, а не знака, � пор�вню� беззнаково: на 3.2.2
-    QWord(5) > LongInt(-1) да� FALSE (бо -1 ста� $FFFFFFFF), а
-    QWord(2^32) > LongWord(4000000000) - TRUE. Тому обнуля�мо старш� 32 б�ти
+  { Пор�вняння QWord �з 32-б�тним операндом. FPC розширю� вужчий операнд
+    додаванням нул�в, а не знака, � пор�вню� беззнаково: на 3.2.2
+    QWord(5) > LongInt(-1) да� FALSE (бо -1 ста� $FFFFFFFF), а
+    QWord(2^32) > LongWord(4000000000) - TRUE. Тому обнуля�мо старш� 32 б�ти
     вужчого операнда й беремо беззнаковий код умовного переходу.
-    QWord проти Int64 лиша�ться в�дмовою: там обидва операнди 64-б�тн�,
-    � знак справд� не визначений. Стал� не ч�па�мо - �х розбира� CombineInts. }
+    QWord проти Int64 лиша�ться в�дмовою: там обидва операнди 64-б�тн�,
+    � знак справд� не визначений. Стал� не ч�па�мо - �х розбира� CombineInts. }
   if IsComparison(Op) and not L.IsConst and not R.IsConst and
      ((L.Cls = ecU) <> (R.Cls = ecU)) and
      (((L.Cls = ecU) and (L.Bits = 64) and (R.Bits <= 32)) or
       ((R.Cls = ecU) and (R.Bits = 64) and (L.Bits <= 32))) then
   begin
     if L.Cls = ecU then
-      Emit2($89, $C9)                    { mov ecx, ecx: старш� 32 б�ти - нул� }
+      Emit2($89, $C9)                    { mov ecx, ecx: старш� 32 б�ти - нул� }
     else
       Emit2($89, $C0);                   { mov eax, eax }
     Emit3($48, $39, $C8);                { cmp rax, rcx }
@@ -3736,7 +3735,7 @@ begin
     if (Tree^.Nodes[Operand].Kind = akIdentifier) and
        (CalledRoutine(Operand) >= 0) then
     begin
-      { @П�дпрограма: адреса входу; асемблерн� мають �ншу конвенц�ю - в�дмова. }
+      { @П�дпрограма: адреса входу; асемблерн� мають �ншу конвенц�ю - в�дмова. }
       D := CalledRoutine(Operand);
       if Routines[D].IsAsm then
       begin
@@ -3814,7 +3813,7 @@ begin
   Emit2($FF, $C8);       { dec eax - argc - 1 }
 end;
 
-{ Ord � Chr. }
+{ Ord � Chr. }
 function Intrinsic(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
 var
   Argument, Inner: TAstNodeId;
@@ -3831,10 +3830,10 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
-  { Low(X)/High(X) - меж� масиву X. Expression на масив� в�дмовля�
-    (символ ма� TypeId = ttNone � не � вказ�вником), тому меж� беремо
+  { Low(X)/High(X) - меж� масиву X. Expression на масив� в�дмовля�
+    (символ ма� TypeId = ttNone � не � вказ�вником), тому меж� беремо
     з дескриптора символу, як SizeOf бере Size. Значення кладемо в rax
-    сам�: контракт Intrinsic - "значення вже в rax". }
+    сам�: контракт Intrinsic - "значення вже в rax". }
   if NameIs(Callee, 'low') or NameIs(Callee, 'high') then
   begin
     Inner := Argument;
@@ -3845,8 +3844,8 @@ begin
     if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
        FindSymbol(Inner, Symbol) then
       D := Symbol.Desc;
-    { High(List) для в�дкритого масиву: довжина лежить у прихованому слот�
-      рамки, тож беремо �� зв�дти, а не з дескриптора типу. }
+    { High(List) для в�дкритого масиву: довжина лежить у прихованому слот�
+      рамки, тож беремо �� зв�дти, а не з дескриптора типу. }
     if (D >= 0) and IsOpenArrayDesc[D] and (Current >= 0) then
     begin
       Index := Routines[Current].ParameterCount - 1 -
@@ -3877,9 +3876,9 @@ begin
       Result.IsConst := False;
       Exit;
     end;
-    { High(T)/Low(T) для типу: меж� самого типу, як High(QWord).
-      �м'я перел�ку в дужках приходить як akIdentifier, а не akNamedType,
-      тож ResolveType його не зна�: спершу пробу�мо �м'я оголошеного типу. }
+    { High(T)/Low(T) для типу: меж� самого типу, як High(QWord).
+      �м'я перел�ку в дужках приходить як akIdentifier, а не akNamedType,
+      тож ResolveType його не зна�: спершу пробу�мо �м'я оголошеного типу. }
     D := -1;
     if Inner >= 0 then
       if (Tree^.Nodes[Inner].Kind = akIdentifier) and
@@ -3889,7 +3888,7 @@ begin
         D := ResolveType(Inner);
     if D >= 0 then
     begin
-      { Меж� � лише в скаляр�в � перел�к�в; запис чи масив тут - в�дмова,
+      { Меж� � лише в скаляр�в � перел�к�в; запис чи масив тут - в�дмова,
         як у FPC, а не тихий нуль. }
       if not (Descs[D].Kind in [dkScalar, dkEnum]) then
       begin
@@ -3900,8 +3899,8 @@ begin
         LoadImmediate(0, TypeLimit(D, True))
       else
         LoadImmediate(0, TypeLimit(D, False));
-      { Перел�к лиша�ться перел�ком: Ord(High(TEnum)) ма� бачити той самий
-        дескриптор, �накше Ord в�дмовить на беззнаковому значенн�. }
+      { Перел�к лиша�ться перел�ком: Ord(High(TEnum)) ма� бачити той самий
+        дескриптор, �накше Ord в�дмовить на беззнаковому значенн�. }
       Result := ExprOfDesc(D);
       Result.IsConst := False;
       Exit;
@@ -3911,7 +3910,7 @@ begin
   end;
 
   { Length(ShortString): байт довжини лежить першим, як у FPC. Expression на
-    масив� в�дмовля�, тож адресу бере Designator, а з не� - один байт. }
+    масив� в�дмовля�, тож адресу бере Designator, а з не� - один байт. }
   if NameIs(Callee, 'length') then
   begin
     Inner := Argument;
@@ -3953,8 +3952,8 @@ begin
   end;
 end;
 
-{ Приведення ц�лого до ц�лого типу: T(X). Розширення чи обр�зання в rax. }
-{ �м'я типу-вказ�вника для приведення PQ(X), Pointer(X), PByte(X); -1, якщо це не в�н. }
+{ Приведення ц�лого до ц�лого типу: T(X). Розширення чи обр�зання в rax. }
+{ �м'я типу-вказ�вника для приведення PQ(X), Pointer(X), PByte(X); -1, якщо це не в�н. }
 function CastPointerDesc(Callee: TAstNodeId): LongInt;
 var
   Offset, Length, Index: LongInt;
@@ -3963,8 +3962,8 @@ begin
   Offset := Tree^.Nodes[Callee].StartOffset;
   Length := NodeLength(Callee);
   { `Pointer` - ключове слово, тож вузол може бути не akIdentifier.
-    Перев�ря�мо його ДО перев�рки виду, �накше Pointer(X) не працю�
-    взагал�, хоч PointerTo(-1) для нього вже �. }
+    Перев�ря�мо його ДО перев�рки виду, �накше Pointer(X) не працю�
+    взагал�, хоч PointerTo(-1) для нього вже �. }
   if WordIs(Offset, Length, 'pointer') then
   begin
     CastPointerDesc := PointerTo(-1, Callee);
@@ -3990,7 +3989,7 @@ begin
   end;
 end;
 
-{ Приведення вказ�вника: з �ншого вказ�вника чи з ц�лого (адреса). }
+{ Приведення вказ�вника: з �ншого вказ�вника чи з ц�лого (адреса). }
 function PointerCast(Node, Callee: TAstNodeId; D: LongInt): TExpr;
 var
   Argument: TAstNodeId;
@@ -4033,9 +4032,9 @@ begin
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
-  { Вказ�вник - це вже 64-б�тне значення, тож приведення до ц�лого
-    н�чого не коду�, лише зм�ню� тип. Саме так ядро раху�
-    PtrUInt(P) � LongInt(P). }
+  { Вказ�вник - це вже 64-б�тне значення, тож приведення до ц�лого
+    н�чого не коду�, лише зм�ню� тип. Саме так ядро раху�
+    PtrUInt(P) � LongInt(P). }
   if (E.Cls <> ecS) and (E.Cls <> ecU) and (E.Cls <> ecC) and
      (E.Cls <> ecP) then
   begin
@@ -4055,26 +4054,26 @@ end;
 
 { ---------- вбудована Copy для ShortString ---------- }
 
-{ Copy(S, Index, Count) - саме виклик, а не �м'я зм�нно� чи типу. }
+{ Copy(S, Index, Count) - саме виклик, а не �м'я зм�нно� чи типу. }
 function IsCopyCall(Node: TAstNodeId): Boolean;
 begin
   IsCopyCall := (Node >= 0) and (Tree^.Nodes[Node].Kind = akCallExpression) and
     NameIs(Tree^.Nodes[Node].FirstChild, 'copy');
 end;
 
-{ Copy(S, Index, Count) пише ПРЯМО в м�сце призначення: на вход� rax -
+{ Copy(S, Index, Count) пише ПРЯМО в м�сце призначення: на вход� rax -
   адреса 256-байтового ShortString-призначення.
 
-  Окремого буфера п�д результат нема� навмисно. Сп�льний буфер зробив би
-  два Copy в одному вираз� тихо залежними один в�д одного (`F(Copy(A,...),
-  Copy(B,...))` - перший аргумент почав би читати дан� другого), а буфер
-  на майданчик виклику вимагав би знати наперед, ск�льки �х у т�л�. Тому
-  Copy п�дтримана р�вно там, де призначення вже в�доме - `X := Copy(...)`
-  � `Exit(Copy(...))`; у решт� м�сць Expression в�дмовля�, а не вигаду�
+  Окремого буфера п�д результат нема� навмисно. Сп�льний буфер зробив би
+  два Copy в одному вираз� тихо залежними один в�д одного (`F(Copy(A,...),
+  Copy(B,...))` - перший аргумент почав би читати дан� другого), а буфер
+  на майданчик виклику вимагав би знати наперед, ск�льки �х у т�л�. Тому
+  Copy п�дтримана р�вно там, де призначення вже в�доме - `X := Copy(...)`
+  � `Exit(Copy(...))`; у решт� м�сць Expression в�дмовля�, а не вигаду�
   буфер.
 
   Семантика - як у FPC: Index < 1 зводиться до 1, Count <= 0 або
-  Index > Length(S) дають порожн�й рядок, довжина обр�за�ться до
+  Index > Length(S) дають порожн�й рядок, довжина обр�за�ться до
   Length(S) - Index + 1. }
 procedure EmitCopyToDest(Node: TAstNodeId);
 var
@@ -4097,7 +4096,7 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
-  { Джерело - м�сце ShortString: зм�нна, параметр чи елемент. }
+  { Джерело - м�сце ShortString: зм�нна, параметр чи елемент. }
   Inner := Source;
   while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
     Inner := Tree^.Nodes[Inner].LastChild;
@@ -4146,7 +4145,7 @@ begin
   Emit3($49, $89, $C0);                  { mov r8, rax }
   Emit3($49, $29, $C8);                  { sub r8, rcx }
   Emit3($49, $FF, $C0);                  { inc r8: Length - Index + 1 }
-  Empty := Jump($0F, $8E);               { jle: за к�нцем рядка }
+  Empty := Jump($0F, $8E);               { jle: за к�нцем рядка }
   Emit3($4C, $39, $C2);                  { cmp rdx, r8 }
   ClampCount := Jump($0F, $8E);          { jle: Count менший за лишок }
   Emit3($4C, $89, $C2);                  { mov rdx, r8 }
@@ -4165,7 +4164,7 @@ begin
   Land(Done);
 end;
 
-{ Значення лиша�ться в rax. }
+{ Значення лиша�ться в rax. }
 function Expression(Node: TAstNodeId): TExpr;
 var
   Kind: TAstNodeKind;
@@ -4194,18 +4193,18 @@ begin
   Operation := Tree^.Nodes[Node].OperatorCode;
 
   case Kind of
-    { Значення виразу - останн�й нащадок обгортки. }
+    { Значення виразу - останн�й нащадок обгортки. }
     akExpression:
       if Operation = Ord(tkLBracket) then
-        { Нестала множина: у ц�й п�дмножин� множина завжди стала. }
+        { Нестала множина: у ц�й п�дмножин� множина завжди стала. }
         Fail(ceUnsupported, Node)
       else
         Result := Expression(Tree^.Nodes[Node].LastChild);
 
     akSetLiteral:
       begin
-        { Множина як значення: стала маска. Нестал� елементи
-          в�дхиля�мо - у ц�й п�дмножин� множина завжди стала. }
+        { Множина як значення: стала маска. Нестал� елементи
+          в�дхиля�мо - у ц�й п�дмножин� множина завжди стала. }
         if TryConst(Node, Folded) then
           Result := Folded
         else
@@ -4233,7 +4232,7 @@ begin
       end
       else
       begin
-        { Функц�я без аргумент�в виклика�ться самим �менем. }
+        { Функц�я без аргумент�в виклика�ться самим �менем. }
         if NameIs(Node, 'paramcount') then
         begin
           if Target <> ctLinux then
@@ -4262,9 +4261,9 @@ begin
         Callee := Tree^.Nodes[Node].FirstChild;
         if NameIs(Callee, 'copy') then
         begin
-          { Copy п�дтримана лише там, де в�доме призначення: `X := Copy(...)`
-            � `Exit(Copy(...))`. Окремий буфер п�д результат зробив би два
-            Copy в одному вираз� тихо залежними один в�д одного. }
+          { Copy п�дтримана лише там, де в�доме призначення: `X := Copy(...)`
+            � `Exit(Copy(...))`. Окремий буфер п�д результат зробив би два
+            Copy в одному вираз� тихо залежними один в�д одного. }
           Fail(ceUnsupported, Node);
           Exit;
         end
@@ -4327,7 +4326,7 @@ begin
   EmitStore(Symbol.TypeId, Symbol.Place, Symbol.Displacement, Symbol.Level);
 end;
 
-{ Inc(x) / Inc(x, n) � Dec над будь-яким ц�лим м�сцем. }
+{ Inc(x) / Inc(x, n) � Dec над будь-яким ц�лим м�сцем. }
 procedure IncDec(Node, Callee, Argument: TAstNodeId; Decrement: Boolean);
 var
   Step, Target: TAstNodeId;
@@ -4361,7 +4360,7 @@ begin
   PtrSize := 0;
   if IsPointerDesc(D) and (Descs[D].Target >= 0) then
   begin
-    { Inc(P) / Inc(P, N) руха� вказ�вник на розм�р ц�л�. }
+    { Inc(P) / Inc(P, N) руха� вказ�вник на розм�р ц�л�. }
     T := ttInt64;
     PtrSize := Descs[Descs[D].Target].Size;
   end
@@ -4381,9 +4380,9 @@ begin
     if Failure <> ceNone then
       Exit;
     { Крок може бути беззнаковим: `Inc(Cursor, BlockBytes)`, де обидва -
-      PtrUInt, - це звичайний код wsm.kheap. Додавання в рег�стр� в�д
-      знаковост� не залежить (той самий б�товий результат), тож ecU тут
-      такий самий придатний, як ecS; в�дмовля�мо лише на нечисловому. }
+      PtrUInt, - це звичайний код wsm.kheap. Додавання в рег�стр� в�д
+      знаковост� не залежить (той самий б�товий результат), тож ecU тут
+      такий самий придатний, як ecS; в�дмовля�мо лише на нечисловому. }
     if (E.Cls <> ecS) and (E.Cls <> ecU) then
     begin
       Fail(ceTypeMismatch, Node);
@@ -4391,7 +4390,7 @@ begin
     end;
     if PtrSize > 1 then
     begin
-      Emit3($48, $69, $C0);              { imul rax, rax, розм�р ц�л� }
+      Emit3($48, $69, $C0);              { imul rax, rax, розм�р ц�л� }
       EmitNumber(PtrSize, 4);
     end;
     Emit3($48, $89, $C2);                { mov rdx, rax }
@@ -4404,9 +4403,9 @@ begin
   else if PtrSize > 1 then
   begin
     if Decrement then
-      Emit2($48, $2D)                    { sub rax, розм�р ц�л� }
+      Emit2($48, $2D)                    { sub rax, розм�р ц�л� }
     else
-      Emit2($48, $05);                   { add rax, розм�р ц�л� }
+      Emit2($48, $05);                   { add rax, розм�р ц�л� }
     EmitNumber(PtrSize, 4);
   end
   else if Decrement then
@@ -4417,8 +4416,8 @@ begin
   EmitStoreAtRcx(T);
 end;
 
-{ `P^` на нетип�зованому Pointer: роз�менування не ма� типу, але адреса -
-  це значення самого P. Саме так Move � FillChar отримують буфер у ядр�. }
+{ `P^` на нетип�зованому Pointer: роз�менування не ма� типу, але адреса -
+  це значення самого P. Саме так Move � FillChar отримують буфер у ядр�. }
 function UntypedPointerDeref(Node: TAstNodeId): Boolean;
 var
   Base: TAstNodeId;
@@ -4436,9 +4435,9 @@ begin
     (Descs[Symbol.Desc].Target < 0);
 end;
 
-{ ---------- вбудован� Write � WriteLn ---------- }
+{ ---------- вбудован� Write � WriteLn ---------- }
 
-{ Записати Length байт�в за адресою в rsi у stdout: write(1, rsi, Length). }
+{ Записати Length байт�в за адресою в rsi у stdout: write(1, rsi, Length). }
 procedure EmitWriteSyscall(Length: LongInt);
 begin
   Emit($BA); EmitNumber(QWord(Length), 4);   { mov edx, Length }
@@ -4447,7 +4446,7 @@ begin
   Emit2($0F, $05);                           { syscall }
 end;
 
-{ Л�терал уже в пул�: rax - його адреса, довжина в�дома з пулу. }
+{ Л�терал уже в пул�: rax - його адреса, довжина в�дома з пулу. }
 procedure EmitWriteLiteral(Node: TAstNodeId);
 var
   Offset, Length: LongInt;
@@ -4455,7 +4454,7 @@ begin
   Offset := PoolAddLiteral(Node);
   if Failure <> ceNone then
     Exit;
-  Length := PoolLength - Offset - 1;         { пул допису� нуль у к�нець }
+  Length := PoolLength - Offset - 1;         { пул допису� нуль у к�нець }
   LoadPoolAddress(Offset, Node);
   if Failure <> ceNone then
     Exit;
@@ -4463,16 +4462,16 @@ begin
   EmitWriteSyscall(Length);
 end;
 
-{ rax - ц�ле; друку�мо десятковим, як FPC для знакових тип�в. Буфер на 40
-  байт�в на стеку, цифри пишемо з к�нця назад, пот�м один write. }
+{ rax - ц�ле; друку�мо десятковим, як FPC для знакових тип�в. Буфер на 40
+  байт�в на стеку, цифри пишемо з к�нця назад, пот�м один write. }
 procedure EmitWriteInteger;
 var
   Positive, Digits, WriteStart: LongInt;
 begin
   Emit4($48, $83, $EC, 40);                  { sub rsp, 40 }
-  Emit4($4C, $8D, $4C, $24); Emit(40);       { lea r9, [rsp+40] - к�нець буфера }
+  Emit4($4C, $8D, $4C, $24); Emit(40);       { lea r9, [rsp+40] - к�нець буфера }
   Emit3($4D, $89, $C8);                      { mov r8, r9 }
-  Emit3($45, $31, $DB);                      { xor r11d, r11d - знак не потр�бен }
+  Emit3($45, $31, $DB);                      { xor r11d, r11d - знак не потр�бен }
   Emit3($48, $85, $C0);                      { test rax, rax }
   Positive := Jump($0F, $89);                { jns - число додатне }
   Emit3($48, $F7, $D8);                      { neg rax }
@@ -4486,14 +4485,14 @@ begin
   Emit3($49, $FF, $C9);                      { dec r9 }
   Emit3($41, $88, $11);                      { mov [r9], dl }
   Emit3($48, $85, $C0);                      { test rax, rax }
-  JumpBack($0F, $85, Digits);                { jnz - ще � цифри }
+  JumpBack($0F, $85, Digits);                { jnz - ще � цифри }
   Emit3($45, $85, $DB);                      { test r11d, r11d }
-  WriteStart := Jump($0F, $84);              { jz - м�нус не потр�бен }
+  WriteStart := Jump($0F, $84);              { jz - м�нус не потр�бен }
   Emit3($49, $FF, $C9);                      { dec r9 }
   Emit4($41, $C6, $01, 45);                  { mov byte [r9], '-' }
   Land(WriteStart);
   Emit3($4C, $89, $CE);                      { mov rsi, r9 - початок цифр }
-  Emit3($4C, $89, $C2);                      { mov rdx, r8 - к�нець буфера }
+  Emit3($4C, $89, $C2);                      { mov rdx, r8 - к�нець буфера }
   Emit3($48, $29, $F2);                      { sub rdx, rsi - довжина }
   Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
@@ -4501,7 +4500,7 @@ begin
   Emit4($48, $83, $C4, 40);                  { add rsp, 40 }
 end;
 
-{ rax - адреса ShortString; довжина лежить у байт� [0], як у FPC. }
+{ rax - адреса ShortString; довжина лежить у байт� [0], як у FPC. }
 procedure EmitWriteShortString;
 begin
   Emit3($0F, $B6, $10);                      { movzx edx, byte [rax] }
@@ -4512,7 +4511,7 @@ begin
   Emit2($0F, $05);                           { syscall }
 end;
 
-{ rax - адреса PChar: рядок зак�нчу�ться нулем, як у FPC. Довжину беремо
+{ rax - адреса PChar: рядок зак�нчу�ться нулем, як у FPC. Довжину беремо
   з самого рядка, бо Write(PChar) у FPC пише байти до першого #0. }
 procedure EmitWritePChar;
 var
@@ -4522,7 +4521,7 @@ begin
   Emit2($31, $D2);                           { xor edx, edx - довжина }
   Again := Size;
   Emit4($80, $3C, $16, 0);                   { cmp byte [rsi+rdx], 0 }
-  Done := Jump($0F, $84);                    { je - рядок ск�нчився }
+  Done := Jump($0F, $84);                    { je - рядок ск�нчився }
   Emit3($48, $FF, $C2);                      { inc rdx }
   JumpBack($E9, 0, Again);                   { jmp - наступний байт }
   Land(Done);
@@ -4531,7 +4530,7 @@ begin
   Emit2($0F, $05);                           { syscall }
 end;
 
-{ rax - символ у al; друку�мо один байт �з стека. }
+{ rax - символ у al; друку�мо один байт �з стека. }
 procedure EmitWriteChar;
 begin
   Emit4($48, $83, $EC, 8);                   { sub rsp, 8 }
@@ -4560,9 +4559,9 @@ begin
   EmitWriteSyscall(1);
 end;
 
-{ Write(a, b, ...) � WriteLn(a, b, ...). Кожен аргумент друку�ться окремо,
-  як у FPC: рядок - сво�ми байтами, ShortString - довжиною з [0], ц�ле -
-  десятковим, Char - одним байтом. WriteLn допису� #10. }
+{ Write(a, b, ...) � WriteLn(a, b, ...). Кожен аргумент друку�ться окремо,
+  як у FPC: рядок - сво�ми байтами, ShortString - довжиною з [0], ц�ле -
+  десятковим, Char - одним байтом. WriteLn допису� #10. }
 procedure WriteStatement(Node, Callee, Argument: TAstNodeId);
 var
   Arg, Inner: TAstNodeId;
@@ -4650,7 +4649,7 @@ begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
-  { Селектори на кшталт P.X дерево не збер�га� - не прийма�мо �х мовчки. }
+  { Селектори на кшталт P.X дерево не збер�га� - не прийма�мо �х мовчки. }
   After := TokenAfter(Callee);
   if (After <> tkLParen) and (After <> tkSemicolon) and (After <> tkEnd) and
      (After <> tkElse) and (After <> tkUntil) then
@@ -4675,9 +4674,9 @@ begin
   else if NameIs(Callee, 'fillchar') then
   begin
     { FillChar(X, Count, Value): X - за посиланням, решта - значення.
-      rep stosb: rdi - адреса, rcx - л�чильник, al - значення. }
-    { Аргументи - сус�ди-обгортки akExpression: [B] [8] [7].
-      Для виразу беремо обгортку, для адреси - те, що в н�й. }
+      rep stosb: rdi - адреса, rcx - л�чильник, al - значення. }
+    { Аргументи - сус�ди-обгортки akExpression: [B] [8] [7].
+      Для виразу беремо обгортку, для адреси - те, що в н�й. }
     Arg1 := Argument;
     Arg2 := Arg1;
     Arg3 := Arg1;
@@ -4691,10 +4690,10 @@ begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
-    { Обгортка akExpression для `Q^` ма� ДВ� дитини: саме �м'я �
-      akDereferenceExpression. Справжн�й вираз - остання дитина: перша
-      лише повторю� текст �мен�, � Designator по н�й дав би адресу
-      зм�нно�-вказ�вника, а не те, на що вона вказу�. }
+    { Обгортка akExpression для `Q^` ма� ДВ� дитини: саме �м'я �
+      akDereferenceExpression. Справжн�й вираз - остання дитина: перша
+      лише повторю� текст �мен�, � Designator по н�й дав би адресу
+      зм�нно�-вказ�вника, а не те, на що вона вказу�. }
     if (Tree^.Nodes[Arg1].Kind = akExpression) and
        (Tree^.Nodes[Arg1].FirstChild >= 0) then
     begin
@@ -4705,12 +4704,12 @@ begin
     end;
     ExpressionFor(Arg3, ttByte);         { значення }
     Emit($50);                           { push rax }
-    ExpressionFor(Arg2, ttLongInt);      { к�льк�сть }
+    ExpressionFor(Arg2, ttLongInt);      { к�льк�сть }
     Emit($50);                           { push rax }
-    { Designator сам розум�� akDereferenceExpression: адреса зм�нно�, а
-      тод� mov rax, [rax] - тобто адреса ц�л�, а не вказ�вника. Для
-      нетип�зованого Pointer роз�менування типу не ма�, тож адреса - це
-      значення самого вказ�вника: FillChar(Block^, SizeOf(Block^), 0). }
+    { Designator сам розум�� akDereferenceExpression: адреса зм�нно�, а
+      тод� mov rax, [rax] - тобто адреса ц�л�, а не вказ�вника. Для
+      нетип�зованого Pointer роз�менування типу не ма�, тож адреса - це
+      значення самого вказ�вника: FillChar(Block^, SizeOf(Block^), 0). }
     if UntypedPointerDeref(Arg1) then
       Expression(Tree^.Nodes[Arg1].FirstChild)
     else
@@ -4724,15 +4723,15 @@ begin
   end
   else if NameIs(Callee, 'move') and (CalledRoutine(Callee) < 0) then
   begin
-    { Своя п�дпрограма з �менем Move ма� пр�оритет: intrinsic лише тод�,
-      коли такого �мен� н�хто не оголосив (ф�кстура records так робить). }
+    { Своя п�дпрограма з �менем Move ма� пр�оритет: intrinsic лише тод�,
+      коли такого �мен� н�хто не оголосив (ф�кстура records так робить). }
     { Move(Src, Dest, Count): rep movsb - rdi призначення, rsi джерело,
-      rcx л�чильник. Перекриття не п�дтриму�ться: коп�ю�мо вперед.
-      Порядок аргумент�в - як у FPC: `procedure Move(const source;
+      rcx л�чильник. Перекриття не п�дтриму�ться: коп�ю�мо вперед.
+      Порядок аргумент�в - як у FPC: `procedure Move(const source;
       var dest; count: SizeInt)`. Перший аргумент - ДЖЕРЕЛО, другий -
-      призначення. Ран�ше тут стояло навпаки: обидва аргументи - просто
-      адреси, тож код збирався, мовчки коп�ював не в той б�к, � приймач
-      лишався незм�нним (#2485). }
+      призначення. Ран�ше тут стояло навпаки: обидва аргументи - просто
+      адреси, тож код збирався, мовчки коп�ював не в той б�к, � приймач
+      лишався незм�нним (#2485). }
     Arg1 := Argument;
     Arg2 := Arg1;
     Arg3 := Arg1;
@@ -4746,14 +4745,14 @@ begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
-    { Обгортка akExpression трима� десигнатор останн�м нащадком: у `Q^` це
-      саме akDereferenceExpression, а не �м'я Q. Брати FirstChild означало б
-      узяти адресу зм�нно�-вказ�вника зам�сть само� адреси. }
+    { Обгортка akExpression трима� десигнатор останн�м нащадком: у `Q^` це
+      саме akDereferenceExpression, а не �м'я Q. Брати FirstChild означало б
+      узяти адресу зм�нно�-вказ�вника зам�сть само� адреси. }
     if Tree^.Nodes[Arg1].Kind = akExpression then
       Arg1 := Tree^.Nodes[Arg1].LastChild;
     if Tree^.Nodes[Arg2].Kind = akExpression then
       Arg2 := Tree^.Nodes[Arg2].LastChild;
-    ExpressionFor(Arg3, ttLongInt);      { к�льк�сть }
+    ExpressionFor(Arg3, ttLongInt);      { к�льк�сть }
     Emit($50);                           { push rax }
     if UntypedPointerDeref(Arg1) then
       Expression(Tree^.Nodes[Arg1].FirstChild)
@@ -4769,7 +4768,7 @@ begin
       Designator(Arg2, ArgDesc, ArgWritable);   { призначення: адреса }
       if Failure <> ceNone then
         Exit;
-      { FPC оголошу� `var dest`, тож const-параметр чи �нший read-only
+      { FPC оголошу� `var dest`, тож const-параметр чи �нший read-only
         десигнатор приймачем бути не може. }
       if not ArgWritable then
       begin
@@ -4783,8 +4782,8 @@ begin
     Emit($5E);                           { pop rsi }
     Emit($59);                           { pop rcx }
     { memmove-семантика: якщо приймач лежить вище джерела (rdi > rsi),
-      д�лянки можуть перекриватися, � коп�ювати треба в�д к�нця до початку.
-      �накше безпечне звичайне коп�ювання вперед. }
+      д�лянки можуть перекриватися, � коп�ювати треба в�д к�нця до початку.
+      �накше безпечне звичайне коп�ювання вперед. }
     Emit3($48, $39, $F7);                { cmp rdi, rsi }
     BackwardJump := Jump($0F, $87);      { ja: rdi > rsi -> назад }
     Emit2($F3, $A4);                     { rep movsb - вперед }
@@ -4801,8 +4800,8 @@ begin
   begin
     if TryDepth > 0 then
     begin
-      { FPC викону� блок "нарешт�" перед виходом; наша кодогенерац�я поки
-        не вм�� цього, тому мовчки пропускати блок не будемо. }
+      { FPC викону� блок "нарешт�" перед виходом; наша кодогенерац�я поки
+        не вм�� цього, тому мовчки пропускати блок не будемо. }
       Fail(ceUnsupported, Node);
       Exit;
     end;
@@ -4813,9 +4812,9 @@ begin
         Fail(ceUnsupported, Node);
         Exit;
       end;
-      { Результат-запис поверта�ться прихованим вказ�вником, а не рег�стром:
-        Exit(G), де G теж поверта� запис, не можна ан� прочитати в rax, ан�
-        скоп�ювати EmitStore. Переда�мо G адресу нашого результату - так
+      { Результат-запис поверта�ться прихованим вказ�вником, а не рег�стром:
+        Exit(G), де G теж поверта� запис, не можна ан� прочитати в rax, ан�
+        скоп�ювати EmitStore. Переда�мо G адресу нашого результату - так
         само, як це робить AssignGeneral. }
       ValueNode := Argument;
       while Tree^.Nodes[ValueNode].Kind = akExpression do
@@ -4823,7 +4822,7 @@ begin
       if Descs[Routines[Current].ResultDesc].Kind = dkRecord then
       begin
         { Виклик без дужок приходить як akIdentifier, з дужками - як
-          akCallExpression; у першому раз� аргумент�в нема�. }
+          akCallExpression; у першому раз� аргумент�в нема�. }
         Arg2 := -1;
         if (ValueNode >= 0) and
            (Tree^.Nodes[ValueNode].Kind = akCallExpression) then
@@ -4842,9 +4841,9 @@ begin
           Routine := CalledRoutine(Arg1);
         if (Routine >= 0) and Routines[Routine].ResultByRef then
         begin
-          { Для результату-запису окремого слота нема�: прихований вказ�вник
+          { Для результату-запису окремого слота нема�: прихований вказ�вник
             на призначення приходить додатковим аргументом, одразу за
-            звичайними (так його чита� � FindSymbol, � EmitReturn). }
+            звичайними (так його чита� � FindSymbol, � EmitReturn). }
           EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount, 0);
           Emit($50);                   { push адреси призначення }
           ResultDestPending := True;
@@ -4854,9 +4853,9 @@ begin
         end
         else if IsDesignatorNode(ValueNode) then
         begin
-          { Exit(T) для зм�нно�-запису - те саме ц�ле коп�ювання, що й
+          { Exit(T) для зм�нно�-запису - те саме ц�ле коп�ювання, що й
             R := T: джерело через Designator, призначення - прихований
-            вказ�вник результату. }
+            вказ�вник результату. }
           EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount, 0);
           Emit($50);                   { push адреси призначення }
           Designator(ValueNode, ArgDesc, ArgWritable);
@@ -4869,7 +4868,7 @@ begin
           end;
           Emit3($48, $89, $C6);        { mov rsi, rax: джерело }
           Emit($5F);                   { pop rdi: призначення }
-          Emit($B9);                   { mov ecx, розм�р }
+          Emit($B9);                   { mov ecx, розм�р }
           EmitNumber(Descs[ArgDesc].Size, 4);
           Emit2($F3, $A4);             { rep movsb }
         end
@@ -4882,8 +4881,8 @@ begin
       else if Descs[Routines[Current].ResultDesc].ShortStr and
               IsCopyCall(ValueNode) then
       begin
-        { Exit(Copy(...)): результат-ShortString поверта�ться прихованим
-          вказ�вником, тож Copy пише просто в нього. }
+        { Exit(Copy(...)): результат-ShortString поверта�ться прихованим
+          вказ�вником, тож Copy пише просто в нього. }
         EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount, 0);
         EmitCopyToDest(ValueNode);
         if Failure <> ceNone then
@@ -4924,8 +4923,8 @@ end;
 
 function BlankSymbol: TSymbol; forward;
 
-{ Присво�ння м�сцю, що задане �ндексами, полями чи вказ�вником. Дерево не
-  збер�га� порядок селектор�в л�воруч, тому йдемо за текстом. }
+{ Присво�ння м�сцю, що задане �ндексами, полями чи вказ�вником. Дерево не
+  збер�га� порядок селектор�в л�воруч, тому йдемо за текстом. }
 procedure AssignGeneral(Node: TAstNodeId; UseRoot: Boolean;
   const Root: TSymbol);
 var
@@ -4943,9 +4942,9 @@ begin
   Cursor := NextOf(First);
   AddressReady := False;
   CastDesc := -1;
-  { Приведення типу в ц�л� присво�ння: PByte(X)^ := v. PByte - �м'я типу,
-    а не зм�нно�, тож FindSymbol тут не годиться: адресу да� вираз у
-    дужках, а тип ц�л� - те, на що вказу� тип приведення. }
+  { Приведення типу в ц�л� присво�ння: PByte(X)^ := v. PByte - �м'я типу,
+    а не зм�нно�, тож FindSymbol тут не годиться: адресу да� вираз у
+    дужках, а тип ц�л� - те, на що вказу� тип приведення. }
   if (not UseRoot) and (TokenAfter(First) = tkLParen) then
   begin
     CastDesc := CastPointerDesc(First);
@@ -4959,8 +4958,8 @@ begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
-    { Аргумент приведення лежить п�д обгорткою akExpression; повний вираз -
-      останн�й нащадок обгортки, перед ним парсер лиша� пром�жн� вузли. }
+    { Аргумент приведення лежить п�д обгорткою akExpression; повний вираз -
+      останн�й нащадок обгортки, перед ним парсер лиша� пром�жн� вузли. }
     ValueNode := Cursor;
     if Tree^.Nodes[ValueNode].Kind = akExpression then
       ValueNode := Tree^.Nodes[ValueNode].LastChild;
@@ -5054,8 +5053,8 @@ begin
       tkLParen:
         if AddressReady then
         begin
-          { Дужки приведення вже порахован� як адреса ц�л� - лиша�ться
-            пропустити �х у текст�, не генеруючи н�чого вдруге. }
+          { Дужки приведення вже порахован� як адреса ц�л� - лиша�ться
+            пропустити �х у текст�, не генеруючи н�чого вдруге. }
           Depth := 1;
           repeat
             Inner := LexerNext(Lex);
@@ -5073,8 +5072,8 @@ begin
         begin
           if AddressReady then
           begin
-            { Адреса вже в rax: ^ лише зн�ма� один р�вень вказ�вника, без
-              завантаження з пам'ят� (його зробив би StepDeref). }
+            { Адреса вже в rax: ^ лише зн�ма� один р�вень вказ�вника, без
+              завантаження з пам'ят� (його зробив би StepDeref). }
             if not IsPointerDesc(D) or (Descs[D].Target < 0) then
             begin
               Fail(ceTypeMismatch, Node);
@@ -5093,10 +5092,10 @@ begin
   end;
   if Failure <> ceNone then
     Exit;
-  { Приведення в ц�л� без `^` (наприклад `PByte(X) := v`) лишило б у rax
-    адресу, � код п�шов би у збереження за адресою зам�сть в�дмови.
-    Сьогодн� це недосяжно - парсер �накше буду� вузол - але запоб�жник
-    кошту� один рядок � прибира� залежн�сть в�д чужо� повед�нки. }
+  { Приведення в ц�л� без `^` (наприклад `PByte(X) := v`) лишило б у rax
+    адресу, � код п�шов би у збереження за адресою зам�сть в�дмови.
+    Сьогодн� це недосяжно - парсер �накше буду� вузол - але запоб�жник
+    кошту� один рядок � прибира� залежн�сть в�д чужо� повед�нки. }
   if AddressReady then
   begin
     Fail(ceUnsupported, Node);
@@ -5116,12 +5115,12 @@ begin
   end
   else
   begin
-    { Ц�ле коп�ювання запису чи масиву того ж типу. }
+    { Ц�ле коп�ювання запису чи масиву того ж типу. }
     ValueNode := Last;
     while Tree^.Nodes[ValueNode].Kind = akExpression do
       ValueNode := Tree^.Nodes[ValueNode].LastChild;
-    { ShortString прийма� л�терал: спершу байт довжини, дал� сам� байти.
-      Довжина - до 255 байт�в, як у FPC; довший л�терал - в�дмова. }
+    { ShortString прийма� л�терал: спершу байт довжини, дал� сам� байти.
+      Довжина - до 255 байт�в, як у FPC; довший л�терал - в�дмова. }
     if (ValueNode >= 0) and Descs[D].ShortStr and
        (Tree^.Nodes[ValueNode].Kind = akStringLiteral) then
     begin
@@ -5136,18 +5135,18 @@ begin
       end;
       Emit3($48, $89, $C7);              { mov rdi, rax: адреса призначення }
       Emit($C6); Emit($07); EmitNumber(StrLen, 1);  { mov byte [rdi], довжина }
-      LoadPoolAddress(PoolOff, ValueNode);           { rax: байти л�терала }
+      LoadPoolAddress(PoolOff, ValueNode);           { rax: байти л�терала }
       Emit3($48, $89, $C6);              { mov rsi, rax }
       Emit3($48, $FF, $C7);              { inc rdi }
       Emit($B9); EmitNumber(StrLen, 4);  { mov ecx, довжина }
       Emit2($F3, $A4);                   { rep movsb }
       Exit;
     end;
-    { ShortString прийма� � Copy(...): адреса призначення вже в rax, тож
-      Copy пише прямо в не�. }
-    { Символьний л�терал ('a' або #97) у ShortString - це рядок з одного
-      символа, як у FPC: довжина 1 � сам байт. Без цього стала лишалась
-      типу Char, � присво�ння в�дмовляло з "типи не зб�гаються". }
+    { ShortString прийма� � Copy(...): адреса призначення вже в rax, тож
+      Copy пише прямо в не�. }
+    { Символьний л�терал ('a' або #97) у ShortString - це рядок з одного
+      символа, як у FPC: довжина 1 � сам байт. Без цього стала лишалась
+      типу Char, � присво�ння в�дмовляло з "типи не зб�гаються". }
     if (ValueNode >= 0) and Descs[D].ShortStr and
        (Tree^.Nodes[ValueNode].Kind = akCharacterLiteral) then
     begin
@@ -5164,10 +5163,10 @@ begin
     end;
     if not IsDesignatorNode(ValueNode) then
     begin
-      { Результат-запис �з виклику: адреса призначення вже в rax.
-        Кладемо �� прихованим аргументом � не коп�ю�мо н�чого -
-        п�дпрограма пише просто в призначення. Виклик без дужок
-        приходить як akIdentifier: аргумент�в тод� нема�. }
+      { Результат-запис �з виклику: адреса призначення вже в rax.
+        Кладемо �� прихованим аргументом � не коп�ю�мо н�чого -
+        п�дпрограма пише просто в призначення. Виклик без дужок
+        приходить як akIdentifier: аргумент�в тод� нема�. }
       Callee := -1;
       if Tree^.Nodes[ValueNode].Kind = akCallExpression then
         Callee := Tree^.Nodes[ValueNode].FirstChild
@@ -5198,7 +5197,7 @@ begin
       Exit;
     Emit3($48, $89, $C6);                { mov rsi, rax }
     Emit($5F);                           { pop rdi }
-    Emit($B9);                           { mov ecx, розм�р }
+    Emit($B9);                           { mov ecx, розм�р }
     EmitNumber(Descs[D].Size, 4);
     Emit2($F3, $A4);                     { rep movsb }
   end;
@@ -5214,8 +5213,8 @@ begin
   Symbol := BlankSymbol;
   if QualifiedTarget(Node, Symbol) then
   begin
-    { `Модуль.�м'я := значення` - та сама скалярна зм�нна, лише названа
-      явно разом �з модулем. }
+    { `Модуль.�м'я := значення` - та сама скалярна зм�нна, лише названа
+      явно разом �з модулем. }
     if Symbol.IsConst or Symbol.ReadOnly then
       Fail(ceTypeMismatch, First)
     else if IsEnumerationDesc(Symbol.Desc) or IsSetDesc(Symbol.Desc) then
@@ -5233,7 +5232,7 @@ begin
   end;
   if not FindSymbol(First, Symbol) then
   begin
-    { �м'я само� функц�� л�воруч - це �� результат. }
+    { �м'я само� функц�� л�воруч - це �� результат. }
     NameSpan(First, Offset, Length);
     if InFunction and SameName(Routines[Current].Offset,
       Routines[Current].Length, Offset, Length) and
@@ -5258,9 +5257,9 @@ begin
     Fail(ceTypeMismatch, First)
   else
   begin
-    { Перел�к � множина мають власний дескриптор: перев�ряти присво�ння
-      треба за ним, а не за скалярним TypeId, �накше `S := T` для множин
-      вигляда� як "множина в LongWord" � в�дмовля�. }
+    { Перел�к � множина мають власний дескриптор: перев�ряти присво�ння
+      треба за ним, а не за скалярним TypeId, �накше `S := T` для множин
+      вигляда� як "множина в LongWord" � в�дмовля�. }
     if IsEnumerationDesc(Symbol.Desc) or IsSetDesc(Symbol.Desc) then
       ExpressionForDesc(Tree^.Nodes[Node].LastChild, Symbol.Desc)
     else
@@ -5269,9 +5268,9 @@ begin
   end;
 end;
 
-{ Обл�к вкладених цикл�в для break/continue. На кожен цикл трима�мо адресу
-  початку наступно� �терац�� та межу в сп�льному списку стрибк�в виходу:
-  break не зна�, де зак�нчу�ться його цикл, тож ус� його стрибки патчаться
+{ Обл�к вкладених цикл�в для break/continue. На кожен цикл трима�мо адресу
+  початку наступно� �терац�� та межу в сп�льному списку стрибк�в виходу:
+  break не зна�, де зак�нчу�ться його цикл, тож ус� його стрибки патчаться
   одним махом у LeaveLoop, коли цикл уже догенерований. }
 procedure EnterLoop(ContinueAt: LongInt);
 begin
@@ -5281,8 +5280,8 @@ begin
   Inc(LoopNest);
 end;
 
-{ Patch continue-стрибк�в на поточну адресу: виклика�ться там, де почина�ться
-  наступна �терац�я, коли ця адреса вже в�дома. }
+{ Patch continue-стрибк�в на поточну адресу: виклика�ться там, де почина�ться
+  наступна �терац�я, коли ця адреса вже в�дома. }
 procedure LandContinues;
 var
   I: LongInt;
@@ -5327,12 +5326,12 @@ begin
     Fail(ceUnknownName, Variable);
     Exit;
   end;
-  { Л�чильник - ц�ла зм�нна. М�сце не ма� значення: глобальна зм�нна в
-    п�дпрограм� адресу�ться так само, як у програм� (база в r15, �� збер�га�
-    кожен виклик), тож `for I := ...` над глобальною `I` у процедур� - те саме,
-    що локальна. Ран�ше тут стояла заборона "в п�дпрограм� лише локальна":
-    вона лишилася в�д першого кроку кодогенерац��, коли глобальн� зм�нн�
-    з п�дпрограм ще не читалися, � тримала самозб�р драйвера (WriteAst). }
+  { Л�чильник - ц�ла зм�нна. М�сце не ма� значення: глобальна зм�нна в
+    п�дпрограм� адресу�ться так само, як у програм� (база в r15, �� збер�га�
+    кожен виклик), тож `for I := ...` над глобальною `I` у процедур� - те саме,
+    що локальна. Ран�ше тут стояла заборона "в п�дпрограм� лише локальна":
+    вона лишилася в�д першого кроку кодогенерац��, коли глобальн� зм�нн�
+    з п�дпрограм ще не читалися, � тримала самозб�р драйвера (WriteAst). }
   if Symbol.IsConst or Symbol.ReadOnly or (Symbol.Place = plReference) or
      (Symbol.Place = plStatic) or
      not IsInteger(Symbol.TypeId) or IsLoopVariable(Symbol.Place,
@@ -5355,7 +5354,7 @@ begin
   if Failure <> ceNone then
     Exit;
   B := ExprOfDesc(Symbol.Desc);
-  { Межу перетворю� у тип л�чильника лише перев�рений випадок. }
+  { Межу перетворю� у тип л�чильника лише перев�рений випадок. }
   if not AssignableDesc(Symbol.Desc, E) or
      (not IsEnumerationDesc(Symbol.Desc) and
        (not E.IsConst and ((E.Cls = ecU) <> Unsigned) and
@@ -5389,9 +5388,9 @@ begin
     else Skip := Jump($0F, $8F);            { jg }
   end;
   Statement(Body);
-  { continue у for переходить до кроку л�чильника, а не до перев�рки умови. }
+  { continue у for переходить до кроку л�чильника, а не до перев�рки умови. }
   LandContinues;
-  { П�сля останньо� �терац�� л�чильник не м�ня�мо: �накше Byte переповнився б. }
+  { П�сля останньо� �терац�� л�чильник не м�ня�мо: �накше Byte переповнився б. }
   EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement, Symbol.Level);
   Emit4($48, $3B, $04, $24);
   Done := Jump($0F, $84);                { je }
@@ -5403,7 +5402,7 @@ begin
   JumpBack($E9, 0, Head);
   Land(Skip);
   Land(Done);
-  { break виходить до зняття меж� з� стека, тому патчимо його саме тут. }
+  { break виходить до зняття меж� з� стека, тому патчимо його саме тут. }
   LeaveLoop;
   Emit4($48, $83, $C4, $08);             { add rsp, 8 }
   Dec(LoopCount);
@@ -5520,7 +5519,7 @@ begin
   end;
   if Failure <> ceNone then
     Exit;
-  { Решта д�тей - оператори г�лки else. }
+  { Решта д�тей - оператори г�лки else. }
   Emit4($48, $83, $C4, $08);
   Child := Arm;
   while (Child >= 0) and (Failure = ceNone) do
@@ -5532,7 +5531,7 @@ begin
     Land(EndJumps[I]);
 end;
 
-{ ---------- вбудований асемблер (Intel, вузький проф�ль) ---------- }
+{ ---------- вбудований асемблер (Intel, вузький проф�ль) ---------- }
 
 const
   AsmRegs64: array[0..15] of PChar = ('rax', 'rcx', 'rdx', 'rbx', 'rsp', 'rbp',
@@ -5628,8 +5627,8 @@ var
     FindLabel := -1;
   end;
 
-  { [reg + reg*scale + зсув], [Зм�нна + зсув], [rip + Зм�нна], [rip + П�дпрограма].
-    Зм�нн� адресуються через r15 чи rbp, тож rip-форма для них - та сама адреса. }
+  { [reg + reg*scale + зсув], [Зм�нна + зсув], [rip + Зм�нна], [rip + П�дпрограма].
+    Зм�нн� адресуються через r15 чи rbp, тож rip-форма для них - та сама адреса. }
   procedure ReadMemory(var Op: TAsmOperand);
   var
     T, NameTok: TToken;
@@ -5783,7 +5782,7 @@ var
     Op.Scale := 1;
     Op.Disp := 0;
     T := LexerNext(Lex);
-    { Преф�кс розм�ру: qword ptr, dword ptr, word ptr, byte ptr. }
+    { Преф�кс розм�ру: qword ptr, dword ptr, word ptr, byte ptr. }
     while (T.Kind in [tkByte, tkWord, tkLongWord, tkQWord]) or
           Mnemonic(T, 'dword') or Mnemonic(T, 'ptr') do
     begin
@@ -5818,7 +5817,7 @@ var
         Op.Kind := aoRegister
       else
       begin
-        { Зм�нна: локальна чи глобальна, ц�лого розм�ру рег�стра. }
+        { Зм�нна: локальна чи глобальна, ц�лого розм�ру рег�стра. }
         Slot := FindLocal(TokOffset(T), T.Length);
         if Slot >= 0 then
           Found := Locals[Slot]
@@ -5830,11 +5829,11 @@ var
         end;
         if (Slot >= 0) and Found.IsConst then
         begin
-          { Константа в операнд� asm: FPC ставить �� значення
-            безпосередньо, напр. `mov eax, Magic`. Ран�ше таке �м'я
-            в�дкидалося як ceUnknownName - саме на цьому падав
+          { Константа в операнд� asm: FPC ставить �� значення
+            безпосередньо, напр. `mov eax, Magic`. Ран�ше таке �м'я
+            в�дкидалося як ceUnknownName - саме на цьому падав
             kernel/src/wsm.vmmouse.pas (Magic = LongWord($564D5868)).
-            Значення вже згорнуте в ConstExpr, обчислювати н�чого. }
+            Значення вже згорнуте в ConstExpr, обчислювати н�чого. }
           Op.Kind := aoImmediate;
           Op.Value := QWord(Found.ConstExpr.Value);
           if Found.TypeId <> ttNone then
@@ -5904,7 +5903,7 @@ var
     IsMemory := (Op.Kind = aoMemReg) or (Op.Kind = aoMemVar);
   end;
 
-  { База, �ндекс � повний зсув операнда-пам'ят�. Зм�нн� - через r15 чи rbp. }
+  { База, �ндекс � повний зсув операнда-пам'ят�. Зм�нн� - через r15 чи rbp. }
   procedure MemParts(const M: TAsmOperand; out BaseReg, IndexReg: LongInt;
     out Displacement: Int64);
   begin
@@ -5921,7 +5920,7 @@ var
     end;
   end;
 
-  { [66] REX для операнда-пам'ят�; RegField - рег�стр у пол� reg (або цифра групи). }
+  { [66] REX для операнда-пам'ят�; RegField - рег�стр у пол� reg (або цифра групи). }
   procedure MemPrefix(Bits, RegField: LongInt; const M: TAsmOperand;
     ForceRex: Boolean);
   var
@@ -5943,7 +5942,7 @@ var
       Emit(Value);
   end;
 
-  { ModRM, SIB � зсув. rbp/r13 без зсуву потребують disp8; rsp/r12 - SIB. }
+  { ModRM, SIB � зсув. rbp/r13 без зсуву потребують disp8; rsp/r12 - SIB. }
   procedure MemModRm(RegField: LongInt; const M: TAsmOperand);
   var
     BaseReg, IndexReg, ModBits, ScaleBits: LongInt;
@@ -5982,7 +5981,7 @@ var
       EmitNumber(QWord(Displacement), 4);
   end;
 
-  { Розрядн�сть операц�� з пам'яттю: з рег�стра, або з преф�кса `qword ptr`. }
+  { Розрядн�сть операц�� з пам'яттю: з рег�стра, або з преф�кса `qword ptr`. }
   function MemoryBits(const M, Other: TAsmOperand): LongInt;
   begin
     if Other.Kind = aoRegister then
@@ -6106,8 +6105,8 @@ var
       Fail(ceUnsupported, Node);
   end;
 
-  { add/or/and/sub/xor/cmp: reg, reg одного розм�ру або reg, число.
-    Digit - поле /r групи 80/81/83, Base - код форми "r/m, r" для 8 б�т. }
+  { add/or/and/sub/xor/cmp: reg, reg одного розм�ру або reg, число.
+    Digit - поле /r групи 80/81/83, Base - код форми "r/m, r" для 8 б�т. }
   procedure DoAlu(Digit, Base: Byte);
   var
     Bits: LongInt;
@@ -6245,7 +6244,7 @@ var
     if IsPush then Emit($50 + (A.Reg and 7)) else Emit($58 + (A.Reg and 7));
   end;
 
-  { Умовний перех�д на @м�тку (rel32); м�тка може бути й дал� в текст�. }
+  { Умовний перех�д на @м�тку (rel32); м�тка може бути й дал� в текст�. }
   procedure DoJcc(Condition: Byte);
   begin
     Tok := LexerNext(Lex);
@@ -6263,7 +6262,7 @@ var
     end;
   end;
 
-  { movzx reg, reg8|reg16 (на 16/32/64 б�т). }
+  { movzx reg, reg8|reg16 (на 16/32/64 б�т). }
   procedure DoMovzx;
   begin
     ReadOperand(A);
@@ -6294,7 +6293,7 @@ var
     Emit($C0 or ((A.Reg and 7) shl 3) or (B.Reg and 7));
   end;
 
-  { Адреса зм�нно� чи п�дпрограми в rax-под�бний рег�стр: lea reg64, [..]. }
+  { Адреса зм�нно� чи п�дпрограми в rax-под�бний рег�стр: lea reg64, [..]. }
   procedure DoLea;
   begin
     ReadOperand(A);
@@ -6324,7 +6323,7 @@ var
       Fail(ceUnsupported, Node);
   end;
 
-  { lidt/lgdt [reg] або [зм�нна]. }
+  { lidt/lgdt [reg] або [зм�нна]. }
   procedure DoDescriptorTable(Digit: Byte);
   begin
     ReadOperand(A);
@@ -6340,7 +6339,7 @@ var
       Fail(ceUnsupported, Node);
   end;
 
-  { call/jmp на ран�ше оголошену п�дпрограму. }
+  { call/jmp на ран�ше оголошену п�дпрограму. }
   procedure DoRoutineTransfer(Opcode: Byte);
   var
     Routine: LongInt;
@@ -6522,7 +6521,7 @@ begin
       else
       begin
         Emit($E9);
-        { М�тки ще не вс� в�дом�: запам'ятову�мо �м'я за зсувом. }
+        { М�тки ще не вс� в�дом�: запам'ятову�мо �м'я за зсувом. }
         FixLabel[FixCount] := TokOffset(Next) * 256 + Next.Length;
         FixPosition[FixCount] := Size;
         Inc(FixCount);
@@ -6656,9 +6655,9 @@ begin
         Second := Tree^.Nodes[First].NextSibling;
         Start := Size;
         EnterLoop(Start);
-        { Сюди поверта� перех�д назад, тож перша �нструкц�я умови не може
-          спиратися на те, що лишилось у rax в�д попереднього запису:
-          при друг�й �терац�� rax уже �нший. }
+        { Сюди поверта� перех�д назад, тож перша �нструкц�я умови не може
+          спиратися на те, що лишилось у rax в�д попереднього запису:
+          при друг�й �терац�� rax уже �нший. }
         LastStoreEnd := -1;
         Condition(First);
         SkipThen := JumpIfFalse;
@@ -6670,13 +6669,13 @@ begin
 
     akRepeatStatement:
       begin
-        { Оператори т�ла, а останн�й нащадок - умова виходу. }
+        { Оператори т�ла, а останн�й нащадок - умова виходу. }
         Start := Size;
-        { Наступна �терац�я repeat почина�ться з перев�рки умови, а не з
-          початку т�ла, тож ц�ль continue ставимо вже п�сля т�ла. }
+        { Наступна �терац�я repeat почина�ться з перев�рки умови, а не з
+          початку т�ла, тож ц�ль continue ставимо вже п�сля т�ла. }
         EnterLoop(-1);
-        { Т�ло - ц�ль переходу назад, коли умова хибна: перший запис у т�л�
-          не можна склеювати з читанням, що лишилось в�д коду до циклу. }
+        { Т�ло - ц�ль переходу назад, коли умова хибна: перший запис у т�л�
+          не можна склеювати з читанням, що лишилось в�д коду до циклу. }
         LastStoreEnd := -1;
         Child := First;
         while (Child >= 0) and (Tree^.Nodes[Child].NextSibling >= 0) do
@@ -6684,7 +6683,7 @@ begin
           Statement(Child);
           Child := Tree^.Nodes[Child].NextSibling;
         end;
-        { Т�ло вже згенероване, тож continue у ньому чека� на цю адресу. }
+        { Т�ло вже згенероване, тож continue у ньому чека� на цю адресу. }
         LandContinues;
         Condition(Child);
         SkipThen := JumpIfFalse;
@@ -6718,7 +6717,7 @@ begin
           JumpBack($E9, 0, ContinueTarget[LoopNest - 1])
         else
         begin
-          { for: крок л�чильника ще не згенерований - патчимо п�зн�ше. }
+          { for: крок л�чильника ще не згенерований - патчимо п�зн�ше. }
           if ContinueCount >= MaxBreakJumps then
           begin
             Fail(ceUnsupported, Node);
@@ -6737,9 +6736,9 @@ begin
 
     akTryFinallyStatement:
       begin
-        { Винятк�в у п�дмножин� нема�, тож "нарешт�" - це звичайна
-          посл�довн�сть одразу п�сля т�ла: �ншого шляху вийти з try нема�,
-          кр�м `exit`, який тут в�дмовлено. }
+        { Винятк�в у п�дмножин� нема�, тож "нарешт�" - це звичайна
+          посл�довн�сть одразу п�сля т�ла: �ншого шляху вийти з try нема�,
+          кр�м `exit`, який тут в�дмовлено. }
         Second := Tree^.Nodes[First].NextSibling;
         if (First < 0) or (Second < 0) or
            (Tree^.Nodes[Second].NextSibling >= 0) then
@@ -6759,7 +6758,7 @@ end;
 
 { ---------- оголошення ---------- }
 
-{ �мена, як� в п�дмножин� не можна перевизначати. }
+{ �мена, як� в п�дмножин� не можна перевизначати. }
 function Reserved(Node: TAstNodeId): Boolean;
 var
   Offset, Length: LongInt;
@@ -6837,7 +6836,7 @@ begin
   Result.ConstExpr := ConstExprOf(ecS, 0);
 end;
 
-{ Секц�я var: глобальна в програм�, локальна в п�дпрограм�. }
+{ Секц�я var: глобальна в програм�, локальна в п�дпрограм�. }
 function IsTypeNodeKind(Kind: TAstNodeKind): Boolean;
 begin
   IsTypeNodeKind := (Kind = akNamedType) or (Kind = akPointerType) or
@@ -6879,7 +6878,7 @@ begin
   Declaration := Tree^.Nodes[Section].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
-    { `X: T = значення`: останн�й нащадок - вираз, а тип перед ним. }
+    { `X: T = значення`: останн�й нащадок - вираз, а тип перед ним. }
     InitNode := -1;
     TypeNode := Tree^.Nodes[Declaration].LastChild;
     if not IsTypeNodeKind(Tree^.Nodes[TypeNode].Kind) then
@@ -6910,7 +6909,7 @@ begin
     Child := Tree^.Nodes[Declaration].FirstChild;
     if (InitNode >= 0) and (Tree^.Nodes[Child].NextSibling <> TypeNode) then
     begin
-      Fail(ceUnsupported, Declaration);   { �н�ц�ал�затор лише для одного �мен� }
+      Fail(ceUnsupported, Declaration);   { �н�ц�ал�затор лише для одного �мен� }
       Exit;
     end;
     while (Child >= 0) and (Child <> TypeNode) and (Failure = ceNone) do
@@ -6961,7 +6960,7 @@ begin
   end;
 end;
 
-{ type-секц�я: �мена складених тип�в (записи, масиви, вказ�вники, псевдон�ми). }
+{ type-секц�я: �мена складених тип�в (записи, масиви, вказ�вники, псевдон�ми). }
 procedure DeclareTypes(Section: TAstNodeId);
 var
   Declaration, Name, TypeNode: TAstNodeId;
@@ -6989,8 +6988,8 @@ begin
       Fail(ceUnsupported, Declaration);
       Exit;
     end;
-    { Вперед названий тип: допису�мо вм�ст у вже вид�лене м�сце,
-      щоб вказ�вники, створен� ран�ше, побачили справжн�й опис. }
+    { Вперед названий тип: допису�мо вм�ст у вже вид�лене м�сце,
+      щоб вказ�вники, створен� ран�ше, побачили справжн�й опис. }
     FwdIndex := FindOwnUserType(Tree^.Nodes[Name].StartOffset,
       NodeLength(Name));
     if (FwdIndex >= 0) and UserTypes[FwdIndex].IsForward then
@@ -7016,8 +7015,8 @@ begin
   end;
 end;
 
-{ Стал�сть перев�ря�ться до вид�лення сховища й генерац�� стартового коду.
-  PChar-л�терал - �диний виняток �з TryConst: в�н живе в пул� рядк�в. }
+{ Стал�сть перев�ря�ться до вид�лення сховища й генерац�� стартового коду.
+  PChar-л�терал - �диний виняток �з TryConst: в�н живе в пул� рядк�в. }
 function IsConstArrayElement(Node: TAstNodeId; ElemDesc: LongInt): Boolean;
 var
   E: TExpr;
@@ -7037,9 +7036,9 @@ begin
     (Node >= 0) and (Tree^.Nodes[Node].Kind = akStringLiteral);
 end;
 
-{ Сталий масив `C: array[a..b] of T = (e1, ...)`: статичне сховище в глобальн�й
-  област� (т�льки для читання), заповню�ться стартовим фрагментом. Локальний
-  сталий масив теж статичний: значення не зм�нюються м�ж викликами. }
+{ Сталий масив `C: array[a..b] of T = (e1, ...)`: статичне сховище в глобальн�й
+  област� (т�льки для читання), заповню�ться стартовим фрагментом. Локальний
+  сталий масив теж статичний: значення не зм�нюються м�ж викликами. }
 procedure DeclareConstArray(Name, TypeNode: TAstNodeId; D: LongInt);
 var
   Symbol: TSymbol;
@@ -7057,7 +7056,7 @@ begin
     Fail(ceUnsupported, Name);
     Exit;
   end;
-  { К�льк�сть елемент�в ма� зб�гатися з довжиною масиву. }
+  { К�льк�сть елемент�в ма� зб�гатися з довжиною масиву. }
   Item := Tree^.Nodes[TypeNode].NextSibling;
   I := 0;
   while Item >= 0 do
@@ -7065,8 +7064,8 @@ begin
     Inc(I);
     if not IsConstArrayElement(Item, ElemDesc) then
     begin
-      { �накше локальна стала могла б читати параметр з не�снуючого кадру
-        п�д час запуску програми, ще до першого виклику п�дпрограми. }
+      { �накше локальна стала могла б читати параметр з не�снуючого кадру
+        п�д час запуску програми, ще до першого виклику п�дпрограми. }
       Fail(ceTypeMismatch, Item);
       Exit;
     end;
@@ -7105,7 +7104,7 @@ begin
   I := 0;
   while (Item >= 0) and (Failure = ceNone) do
   begin
-    { Попередн�й прох�д уже дов�в стал�сть кожного елемента. }
+    { Попередн�й прох�д уже дов�в стал�сть кожного елемента. }
     ExpressionForDesc(Item, ElemDesc);
     if Failure = ceNone then
       EmitStore(StoreType, plGlobal,
@@ -7119,11 +7118,11 @@ begin
   Inc(InitCount);
 end;
 
-{ Тип�зована стала-вказ�вник: `const D: PChar = 'abc'`.
+{ Тип�зована стала-вказ�вник: `const D: PChar = 'abc'`.
 
-  Механ�зм той самий, що у сталого масиву: слот у статичн�й област�
+  Механ�зм той самий, що у сталого масиву: слот у статичн�й област�
   плюс init-запис, який кладе туди адресу рядка з пулу. Рядок живе
-  в пул�, стала лише трима� на нього вказ�вник. }
+  в пул�, стала лише трима� на нього вказ�вник. }
 procedure DeclareConstPointer(Name: TAstNodeId; D: LongInt;
   Value: TAstNodeId);
 var
@@ -7168,7 +7167,7 @@ begin
   Inc(InitCount);
 end;
 
-{ const-секц�я: лише стал� без типу, значення яких обчислю�ться при збиранн�. }
+{ const-секц�я: лише стал� без типу, значення яких обчислю�ться при збиранн�. }
 procedure DeclareConstants(Section: TAstNodeId);
 var
   Declaration, Name, Value: TAstNodeId;
@@ -7183,7 +7182,7 @@ begin
     Name := Tree^.Nodes[Declaration].FirstChild;
     Value := Tree^.Nodes[Declaration].LastChild;
     ConstType := ttNone;
-    { Сталий масив: тип-масив п�сля �мен� й б�льше одного виразу. }
+    { Сталий масив: тип-масив п�сля �мен� й б�льше одного виразу. }
     if (Name >= 0) and (Tree^.Nodes[Name].NextSibling >= 0) and
        IsTypeNodeKind(Tree^.Nodes[Tree^.Nodes[Name].NextSibling].Kind) then
     begin
@@ -7195,13 +7194,13 @@ begin
         Continue;
       end;
     end;
-    { Тип�зована константа `C: T = v` з� скалярним T ({$J-}: лише читання). }
+    { Тип�зована константа `C: T = v` з� скалярним T ({$J-}: лише читання). }
     if (Name >= 0) and (Value <> Name) and
        (Tree^.Nodes[Name].NextSibling >= 0) and
        (Tree^.Nodes[Name].NextSibling <> Value) and
        (Tree^.Nodes[Tree^.Nodes[Name].NextSibling].NextSibling = Value) then
     begin
-      { Тип�зована стала-вказ�вник на рядок: `const D: PChar = 'abc'`. }
+      { Тип�зована стала-вказ�вник на рядок: `const D: PChar = 'abc'`. }
       D := ResolveType(Tree^.Nodes[Name].NextSibling);
       if (D >= 0) and IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar)) then
       begin
@@ -7212,17 +7211,17 @@ begin
       ConstType := TypeOfNode(Tree^.Nodes[Name].NextSibling);
       if ConstType = ttNone then
       begin
-        { Перел�к не ма� власного TTypeId - в�н живе в дескриптор�.
-          Беремо скалярний тип, п�д яким перел�к збер�га�ться, �накше
+        { Перел�к не ма� власного TTypeId - в�н живе в дескриптор�.
+          Беремо скалярний тип, п�д яким перел�к збер�га�ться, �накше
           `const X: TEnum = stOk` падало як ceUnsupported. На цьому
-          стояли ш�сть модул�в ядра (wsm.bootinfo, wsm.desktop,
+          стояли ш�сть модул�в ядра (wsm.bootinfo, wsm.desktop,
           wsm.hwreport, wsm.kernel_hw, wsm.kernel_input,
           wsm.boot_desktop).
 
-          Те саме з �менованим скаляром `TStatus = type Byte`: у нього
-          теж нема� власного TTypeId, лише дескриптор dkScalar. Без ц���
-          г�лки `const Ok: TStatus = 0` падало тим самим ceUnsupported
-          на першому ж рядку тих самих шести модул�в. }
+          Те саме з �менованим скаляром `TStatus = type Byte`: у нього
+          теж нема� власного TTypeId, лише дескриптор dkScalar. Без ц���
+          г�лки `const Ok: TStatus = 0` падало тим самим ceUnsupported
+          на першому ж рядку тих самих шести модул�в. }
         D := ResolveType(Tree^.Nodes[Name].NextSibling);
         if (D >= 0) and (Descs[D].Kind in [dkEnum, dkScalar]) then
           ConstType := ScalarOf(D);
@@ -7232,7 +7231,7 @@ begin
         Fail(ceUnsupported, Declaration);
         Exit;
       end;
-      Tree^.Nodes[Name].NextSibling := Value;     { дал� як звичайна стала }
+      Tree^.Nodes[Name].NextSibling := Value;     { дал� як звичайна стала }
     end;
     if (Name < 0) or (Value = Name) or
        (Tree^.Nodes[Name].NextSibling <> Value) or
@@ -7266,11 +7265,11 @@ begin
   end;
 end;
 
-{ HasBody оголошено нижче; заголовок мусить знати про т�ло вже тут. }
+{ HasBody оголошено нижче; заголовок мусить знати про т�ло вже тут. }
 function HasBody(Routine: TAstNodeId): Boolean; forward;
 
-{ Чи � в п�дпрограм� асемблерне т�ло. Загот�вка мусить знати конвенц�ю
-  виклику до появи т�ла: Invoke чита� IsAsm. }
+{ Чи � в п�дпрограм� асемблерне т�ло. Загот�вка мусить знати конвенц�ю
+  виклику до появи т�ла: Invoke чита� IsAsm. }
 function HasAsmBody(Routine: TAstNodeId): Boolean;
 var
   Child: TAstNodeId;
@@ -7285,10 +7284,10 @@ begin
   end;
 end;
 
-{ Оголошу� п�дпрограму в таблиц� Routines, не генеруючи т�ла: Position = -1,
-  адресу поставить прох�д т�л. Виклика�ться дв�ч� - проходом заголовк�в
-  (щоб виклик п�дпрограми, оголошено� нижче, мав куди виправитись) �
-  проходом т�л. }
+{ Оголошу� п�дпрограму в таблиц� Routines, не генеруючи т�ла: Position = -1,
+  адресу поставить прох�д т�л. Виклика�ться дв�ч� - проходом заголовк�в
+  (щоб виклик п�дпрограми, оголошено� нижче, мав куди виправитись) �
+  проходом т�л. }
 function DeclareRoutineHeader(Node: TAstNodeId; var FrameSlots: LongInt): LongInt;
 var
   Name, Child, Part, TypeNode: TAstNodeId;
@@ -7307,15 +7306,15 @@ begin
     Exit;
   end;
   IsForwardDecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0;
-  { Т�ло п�дпрограми, ран�ше оголошено� forward, � т�ло, чий заголовок уже
-    заре�стрував прох�д заголовк�в, займають наявний слот. Справжн�й дубль
-    �мен� ма� �нший вузол-власник, тож сюди не потрапля�. }
+  { Т�ло п�дпрограми, ран�ше оголошено� forward, � т�ло, чий заголовок уже
+    заре�стрував прох�д заголовк�в, займають наявний слот. Справжн�й дубль
+    �мен� ма� �нший вузол-власник, тож сюди не потрапля�. }
   NameSpan(Name, ForwardOffset, ForwardLength);
   Current := FindOwnRoutine(ForwardOffset, ForwardLength);
   if (Current >= 0) and not IsForwardDecl and
      (Routines[Current].IsForward or (Routines[Current].StubNode = Node)) then
   begin
-    { Слот загот�вки вже � - лише заповню�мо його. }
+    { Слот загот�вки вже � - лише заповню�мо його. }
   end
   else
   begin
@@ -7324,10 +7323,10 @@ begin
       Fail(ceDuplicateName, Name);
       Exit;
     end;
-    { Межа перев�ря�ться лише тут, де справд� вид�ляють новий слот:
-      повторний зах�д у наявну загот�вку (прох�д т�л п�сля проходу
-      заголовк�в) нового запису не робить, � в�дхиляти його означало б
-      втратити юн�т �з р�вно 256 п�дпрограмами. }
+    { Межа перев�ря�ться лише тут, де справд� вид�ляють новий слот:
+      повторний зах�д у наявну загот�вку (прох�д т�л п�сля проходу
+      заголовк�в) нового запису не робить, � в�дхиляти його означало б
+      втратити юн�т �з р�вно 256 п�дпрограмами. }
     if RoutineCount - ModuleRoutineStart >= KISTOCHKA_MAX_ROUTINES then
     begin
       Fail(ceTooLarge, Node);
@@ -7343,9 +7342,9 @@ begin
   end;
   NameAddress(Name, Routines[Current].Offset, Routines[Current].Length);
   Routines[Current].Module := CompilingModule;
-  { Т�ла ще нема: адресу поставить прох�д т�л. }
+  { Т�ла ще нема: адресу поставить прох�д т�л. }
   Routines[Current].Position := -1;
-  { Заголовок в interface без т�ла - така сама об�цянка, як forward. }
+  { Заголовок в interface без т�ла - така сама об�цянка, як forward. }
   Routines[Current].IsForward := IsForwardDecl or not HasBody(Node);
   Routines[Current].StubNode := Node;
   Routines[Current].IsFunction :=
@@ -7353,41 +7352,41 @@ begin
   Routines[Current].ResultType := ttNone;
   Routines[Current].ResultDesc := 0;
   Routines[Current].ParameterCount := 0;
-  { Конвенц�ю виклику загот�вка мусить знати до появи т�ла: Invoke чита� IsAsm. }
+  { Конвенц�ю виклику загот�вка мусить знати до появи т�ла: Invoke чита� IsAsm. }
   Routines[Current].IsAsm := HasAsmBody(Node);
-  { stdcall � export лишаються в�дмовою: це �нший ABI або ман�л�нг �мен.
-    cdecl розбира�мо нижче, коли вже в�домий п�дпис. }
+  { stdcall � export лишаються в�дмовою: це �нший ABI або ман�л�нг �мен.
+    cdecl розбира�мо нижче, коли вже в�домий п�дпис. }
   IsCdecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_CDECL) <> 0;
   if (Tree^.Nodes[Node].Value and
       (KISTOCHKA_ROUTINE_STDCALL or KISTOCHKA_ROUTINE_EXPORT)) <> 0 then
     Fail(ceUnsupported, Node);
 
-  { Спершу порахувати параметри: в�д �х к�лькост� залежать зм�щення. }
+  { Спершу порахувати параметри: в�д �х к�лькост� залежать зм�щення. }
   Child := Tree^.Nodes[Name].NextSibling;
   while (Child >= 0) and (Tree^.Nodes[Child].Kind = akParameter) do
   begin
     if Tree^.Nodes[Child].Value = KISTOCHKA_PARAM_UNTYPED then
     begin
-      Fail(ceUnsupported, Child);       { нетип�зований параметр }
+      Fail(ceUnsupported, Child);       { нетип�зований параметр }
       Exit;
     end;
     Operation := Tree^.Nodes[Child].OperatorCode;
-    { out д�� як var: передача за посиланням, без перев�рки початкового значення. }
+    { out д�� як var: передача за посиланням, без перев�рки початкового значення. }
     if Operation = Ord(tkOut) then
       Operation := Ord(tkVar);
     TypeNode := Tree^.Nodes[Child].LastChild;
-    { В�дкритий масив у параметр�: будь-який режим (значення, const, var,
-      out) означа� те саме, що й у FPC - переда�ться вказ�вник на дан�
-      викликача, тож окремо� семантики нема�. }
+    { В�дкритий масив у параметр�: будь-який режим (значення, const, var,
+      out) означа� те саме, що й у FPC - переда�ться вказ�вник на дан�
+      викликача, тож окремо� семантики нема�. }
     if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
        (Tree^.Nodes[TypeNode].Value = KISTOCHKA_ARRAY_OPEN) then
     begin
       D := OpenArrayDesc(TypeNode);
       if D < 0 then
         Exit;
-      { var/const/out для в�дкритого масиву означають те саме, що й у FPC:
-        переда�ться вказ�вник на дан� викликача, тож окремо� семантики
-        нема� - прийма�мо будь-який режим. }
+      { var/const/out для в�дкритого масиву означають те саме, що й у FPC:
+        переда�ться вказ�вник на дан� викликача, тож окремо� семантики
+        нема� - прийма�мо будь-який режим. }
     end
     else
     begin
@@ -7423,9 +7422,9 @@ begin
     Child := Tree^.Nodes[Child].NextSibling;
   end;
 
-  { Прихован� довжини в�дкритих масив�в допису�мо в к�нець списку: так
-    зм�щення �менованих параметр�в не зсуваються, а порядок слот�в
-    зб�га�ться з порядком поштовх�в у виклику. }
+  { Прихован� довжини в�дкритих масив�в допису�мо в к�нець списку: так
+    зм�щення �менованих параметр�в не зсуваються, а порядок слот�в
+    зб�га�ться з порядком поштовх�в у виклику. }
   Count := Routines[Current].ParameterCount;
   Routines[Current].NamedCount := Count;
   Open := 0;
@@ -7462,8 +7461,8 @@ begin
     end;
     Routines[Current].ResultType := StoreType(D);
     Routines[Current].ResultDesc := D;
-    { Запис � ShortString повертаються прихованим вказ�вником: в�н лежить
-      у рамц� як ще один аргумент, тож окремого слота результату не потр�бно. }
+    { Запис � ShortString повертаються прихованим вказ�вником: в�н лежить
+      у рамц� як ще один аргумент, тож окремого слота результату не потр�бно. }
     Routines[Current].ResultByRef := (Descs[D].Kind = dkRecord) or
       ((Descs[D].Kind = dkArray) and Descs[D].ShortStr);
     Child := Tree^.Nodes[Child].NextSibling;
@@ -7478,10 +7477,10 @@ begin
       ResultSlot := -8;
     end;
   end;
-  { cdecl - це System V, а К�сточка вже переда� аргумент i у rdi, rsi, rdx,
-    rcx, r8, r9 � поверта� rax, тобто для скалярних � вказ�вникових п�дпис�в
-    конвенц�я зб�га�ться. Записи за значенням, результат-запис � понад ш�сть
-    параметр�в �дуть �ншим шляхом, тому там лиша�мо в�дмову. }
+  { cdecl - це System V, а К�сточка вже переда� аргумент i у rdi, rsi, rdx,
+    rcx, r8, r9 � поверта� rax, тобто для скалярних � вказ�вникових п�дпис�в
+    конвенц�я зб�га�ться. Записи за значенням, результат-запис � понад ш�сть
+    параметр�в �дуть �ншим шляхом, тому там лиша�мо в�дмову. }
   if IsCdecl then
   begin
     if Routines[Current].ParameterCount > KISTOCHKA_CDECL_MAX_REGISTERS then
@@ -7505,7 +7504,7 @@ begin
   DeclareRoutineHeader := Current;
 end;
 
-{ Повернути локальн� батька п�сля комп�ляц�� вкладено� п�дпрограми:
+{ Повернути локальн� батька п�сля комп�ляц�� вкладено� п�дпрограми:
   вкладена писала в той самий глобальний Locals з нуля. }
 procedure RestoreStaticFrame(Routine: LongInt);
 var
@@ -7516,7 +7515,7 @@ begin
     Locals[K] := StaticFrames[I].Locals[K];
 end;
 
-{ Запам'ятати локальн� батька на час комп�ляц�� вкладено� п�дпрограми. }
+{ Запам'ятати локальн� батька на час комп�ляц�� вкладено� п�дпрограми. }
 procedure SaveStaticFrame(Routine, Node: LongInt);
 var
   I, K: LongInt;
@@ -7556,8 +7555,8 @@ begin
     Current := -1;
     Exit;
   end;
-  { Р�вень вкладеност� в�домий лише тут: заголовки модуля оголошу�
-    окремий прох�д, а вкладен� - цей. }
+  { Р�вень вкладеност� в�домий лише тут: заголовки модуля оголошу�
+    окремий прох�д, а вкладен� - цей. }
   Routines[Current].Level := NestingLevel;
   if NestingLevel > 0 then
     Routines[Current].ParentRoutine := StaticFrames[NestingLevel - 1].Routine
@@ -7568,13 +7567,13 @@ begin
   IsForwardDecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0;
   if IsForwardDecl then
   begin
-    { Лише заголовок: код � локальн� з'являться разом �з т�лом. }
+    { Лише заголовок: код � локальн� з'являться разом �з т�лом. }
     LocalCount := 0;
     Current := -1;
     Exit;
   end;
-  { Вкладена п�дпрограма трима� в рамц� ланку на рамку батька: один
-    восьмибайтовий слот перед зм�нними. }
+  { Вкладена п�дпрограма трима� в рамц� ланку на рамку батька: один
+    восьмибайтовий слот перед зм�нними. }
   if NestingLevel > 0 then
   begin
     Inc(FrameSlots);
@@ -7585,7 +7584,7 @@ begin
     end;
     Routines[Current].StaticLinkSlot := -8 * FrameSlots;
   end;
-  { Останн�й аргумент лежить найближче: [rbp+16]. }
+  { Останн�й аргумент лежить найближче: [rbp+16]. }
   Count := 0;
   Part := Tree^.Nodes[Name].NextSibling;
   while (Part >= 0) and (Tree^.Nodes[Part].Kind = akParameter) do
@@ -7606,8 +7605,8 @@ begin
       Symbol.Desc := D;
       Symbol.Displacement := I;
       Symbol.Place := plFrame;
-      { const-агрегат чита�мо через вказ�вник, як var: �накше т�ло
-        бере локальну коп�ю, яко� н�хто не заповнював. }
+      { const-агрегат чита�мо через вказ�вник, як var: �накше т�ло
+        бере локальну коп�ю, яко� н�хто не заповнював. }
       if not IsOpenArrayDesc[D] then
         if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) or
            ((Operation = Ord(tkConst)) and
@@ -7634,12 +7633,12 @@ begin
       akConstSection: DeclareConstants(Child);
       akRoutineDeclaration:
         begin
-          { Вкладена п�дпрограма. Комп�лю�мо �� тут, збер�гаючи стан
-            батька: Current � LocalCount глобальн�, � без в�дновлення
+          { Вкладена п�дпрограма. Комп�лю�мо �� тут, збер�гаючи стан
+            батька: Current � LocalCount глобальн�, � без в�дновлення
             батько втратив би власну рамку.
-            Захоплення зм�нних за значенням проходить через статичну
-            ланку; неп�дтриман� посилальн� параметри в�дхиля�
-            FindOuterSymbol, не перестрибуючи через лексичне зат�нення. }
+            Захоплення зм�нних за значенням проходить через статичну
+            ланку; неп�дтриман� посилальн� параметри в�дхиля�
+            FindOuterSymbol, не перестрибуючи через лексичне зат�нення. }
           SavedCurrent := Current;
           SavedLocalCount := LocalCount;
           SavedResultSlot := ResultSlot;
@@ -7651,9 +7650,9 @@ begin
             CompileRoutine(Child);
             NestingLevel := SavedNesting;
           end;
-          { DeclareRoutineHeader вкладено� функц�� зм�ню� глобальний
-            ResultSlot. П�сля повернення батько ма� знову бачити власний
-            слот результату, зокрема коли дитина поверта� запис. }
+          { DeclareRoutineHeader вкладено� функц�� зм�ню� глобальний
+            ResultSlot. П�сля повернення батько ма� знову бачити власний
+            слот результату, зокрема коли дитина поверта� запис. }
           ResultSlot := SavedResultSlot;
           Current := SavedCurrent;
           if Failure = ceNone then
@@ -7675,8 +7674,8 @@ begin
     Fail(ceUnsupported, Node);
   if AsmRoutine then
   begin
-    { Параметри асемблерно� п�дпрограми - лише скаляри й вказ�вники за значенням,
-      до шести (рег�стри System V); локальних зм�нних без рамки нема. }
+    { Параметри асемблерно� п�дпрограми - лише скаляри й вказ�вники за значенням,
+      до шести (рег�стри System V); локальних зм�нних без рамки нема. }
     if Routines[Current].ParameterCount > 6 then
       Fail(ceUnsupported, Node);
     for I := 0 to Routines[Current].ParameterCount - 1 do
@@ -7687,14 +7686,14 @@ begin
     if FrameSlots > Ord(Routines[Current].IsFunction) then
       Fail(ceUnsupported, Node);
     Routines[Current].IsAsm := True;
-    { �мена параметр�в в асемблер� - рег�стри, а не зм�нн� рамки. }
+    { �мена параметр�в в асемблер� - рег�стри, а не зм�нн� рамки. }
     LocalCount := 0;
   end;
   if Failure <> ceNone then
     Exit;
 
-  { Адреса т�ла - там, де почина�ться код, а не там, де почався розб�р:
-    вкладен� п�дпрограми ем�туються ран�ше за пролог батька. �накше виклик
+  { Адреса т�ла - там, де почина�ться код, а не там, де почався розб�р:
+    вкладен� п�дпрограми ем�туються ран�ше за пролог батька. �накше виклик
     батька стрибав би в першу вкладену. }
   Routines[Current].Position := Size;
   for I := 0 to CallFixCount - 1 do
@@ -7703,7 +7702,7 @@ begin
 
   if AsmRoutine then
   begin
-    { assembler; nostackframe: без пролога й еп�лога, `ret` пише автор. }
+    { assembler; nostackframe: без пролога й еп�лога, `ret` пише автор. }
     Statement(Body);
     AsmRoutine := False;
     Current := -1;
@@ -7718,7 +7717,7 @@ begin
   EmitZeroSlots(plFrame, FrameSlots);
   if Routines[Current].Level > 0 then
   begin
-    { r10 прийшов в�д викликача: трима�мо рамку батька в сво�му слот�. }
+    { r10 прийшов в�д викликача: трима�мо рамку батька в сво�му слот�. }
     Emit3($4C, $89, $95);                { mov [rbp+d32], r10 }
     EmitNumber(LongWord(Routines[Current].StaticLinkSlot), 4);
   end;
@@ -7728,8 +7727,8 @@ begin
   LocalCount := 0;
 end;
 
-{ PE32+ EFI-застосунок: один розд�л .text, без перенесень (код не залежить
-  в�д адреси), вх�д - початок коду. }
+{ PE32+ EFI-застосунок: один розд�л .text, без перенесень (код не залежить
+  в�д адреси), вх�д - початок коду. }
 procedure WritePeHeader;
 var
   CodeLength, Total, ImageSize: LongInt;
@@ -7747,11 +7746,11 @@ begin
   EmitNumber($40, 4);                    { e_lfanew }
   EmitNumber($00004550, 4);              { PE\0\0 }
   EmitNumber($8664, 2);                  { x86-64 }
-  EmitNumber(1, 2);                      { розд�л�в }
+  EmitNumber(1, 2);                      { розд�л�в }
   EmitNumber(0, 8);
   EmitNumber(0, 4);
-  EmitNumber(240, 2);                    { розм�р опц�йного заголовка }
-  EmitNumber($0022, 2);                  { виконуваний, адреси понад 2 Г�Б }
+  EmitNumber(240, 2);                    { розм�р опц�йного заголовка }
+  EmitNumber($0022, 2);                  { виконуваний, адреси понад 2 Г�Б }
   EmitNumber($20B, 2);                   { PE32+ }
   EmitNumber(0, 2);
   EmitNumber(CodeLength, 4);
@@ -7759,10 +7758,10 @@ begin
   EmitNumber($1000, 4);                  { точка входу }
   EmitNumber($1000, 4);                  { початок коду }
   EmitNumber($140000000, 8);             { бажана адреса }
-  EmitNumber($1000, 4);                  { вир�внювання розд�л�в }
-  EmitNumber($200, 4);                   { вир�внювання у файл� }
+  EmitNumber($1000, 4);                  { вир�внювання розд�л�в }
+  EmitNumber($200, 4);                   { вир�внювання у файл� }
   EmitNumber(0, 8);
-  EmitNumber(0, 4);                      { верс�� ОС, образу, п�дсистеми }
+  EmitNumber(0, 4);                      { верс�� ОС, образу, п�дсистеми }
   EmitNumber(0, 4);
   EmitNumber(ImageSize, 4);
   EmitNumber(UefiHeaderSize, 4);
@@ -7774,16 +7773,16 @@ begin
   EmitNumber(0, 8);                      { купа }
   EmitNumber(0, 8);
   EmitNumber(0, 4);
-  EmitNumber(16, 4);                     { каталог�в даних }
+  EmitNumber(16, 4);                     { каталог�в даних }
   for I := 1 to 16 do
     EmitNumber(0, 8);
   Emit(Ord('.')); Emit(Ord('t')); Emit(Ord('e')); Emit(Ord('x')); Emit(Ord('t'));
   EmitNumber(0, 2);
   Emit(0);
-  EmitNumber(CodeLength, 4);             { в�ртуальний розм�р }
-  EmitNumber($1000, 4);                  { адреса розд�лу }
-  EmitNumber(CodeLength, 4);             { розм�р у файл� }
-  EmitNumber(UefiHeaderSize, 4);         { зсув у файл� }
+  EmitNumber(CodeLength, 4);             { в�ртуальний розм�р }
+  EmitNumber($1000, 4);                  { адреса розд�лу }
+  EmitNumber(CodeLength, 4);             { розм�р у файл� }
+  EmitNumber(UefiHeaderSize, 4);         { зсув у файл� }
   EmitNumber(0, 8);
   EmitNumber(0, 4);
   EmitNumber($60000020, 4);              { код, виконуваний, читаний }
@@ -7802,28 +7801,28 @@ begin
     Exit;
   end;
   Total := Size;
-  { .bss: глобальн� зм�нн� за к�нцем образу, з вир�внюванням на стор�нку.
-    У файл� �х нема� - окремий сегмент ма� p_filesz = 0, а p_memsz = Bss;
-    ядро в�дда� ц� стор�нки нулями. }
+  { .bss: глобальн� зм�нн� за к�нцем образу, з вир�внюванням на стор�нку.
+    У файл� �х нема� - окремий сегмент ма� p_filesz = 0, а p_memsz = Bss;
+    ядро в�дда� ц� стор�нки нулями. }
   Bss := 8 * GlobalSlots;
   BssStart := (Total + $FFF) and not $FFF;
   Size := 0;
   Emit($7F); Emit(Ord('E')); Emit(Ord('L')); Emit(Ord('F'));
-  Emit3(2, 1, 1);                { 64 б�ти, little-endian, верс�я 1 }
+  Emit3(2, 1, 1);                { 64 б�ти, little-endian, верс�я 1 }
   EmitNumber(0, 8);
   Emit(0);
   EmitNumber(2, 2);              { виконуваний }
   EmitNumber(62, 2);             { x86-64 }
   EmitNumber(1, 4);
   EmitNumber(LoadAddress + HeaderSize, 8);
-  EmitNumber(64, 8);             { таблиця сегмент�в }
+  EmitNumber(64, 8);             { таблиця сегмент�в }
   EmitNumber(0, 8);
   EmitNumber(0, 4);
   EmitNumber(64, 2);
   EmitNumber(56, 2);
-  EmitNumber(2, 2);              { два описи сегмент�в }
+  EmitNumber(2, 2);              { два описи сегмент�в }
   EmitNumber(0, 6);
-  { Сегмент 0: образ - заголовок � код. Лише читати й виконувати. }
+  { Сегмент 0: образ - заголовок � код. Лише читати й виконувати. }
   EmitNumber(1, 4);              { PT_LOAD }
   EmitNumber(5, 4);              { PF_R | PF_X }
   EmitNumber(0, 8);
@@ -7832,18 +7831,18 @@ begin
   EmitNumber(QWord(Total), 8);
   EmitNumber(QWord(Total), 8);
   EmitNumber($1000, 8);
-  { Сегмент 1: .bss - глобальн� зм�нн�. Лише читати й писати, у файл�
-    нуль байт�в, у пам'ят� - Bss. Так код не ста� записуваним (W^X). }
+  { Сегмент 1: .bss - глобальн� зм�нн�. Лише читати й писати, у файл�
+    нуль байт�в, у пам'ят� - Bss. Так код не ста� записуваним (W^X). }
   EmitNumber(1, 4);              { PT_LOAD }
   EmitNumber(6, 4);              { PF_R | PF_W }
   EmitNumber(QWord(BssStart), 8);
   EmitNumber(QWord(LoadAddress + BssStart), 8);
   EmitNumber(QWord(LoadAddress + BssStart), 8);
-  EmitNumber(0, 8);              { p_filesz: у файл� .bss нема� }
+  EmitNumber(0, 8);              { p_filesz: у файл� .bss нема� }
   EmitNumber(QWord(Bss), 8);
   EmitNumber($1000, 8);
   Size := Total;
-  { Адреса к�нця .bss у mov r15, imm64 - тепер, коли розм�р образу в�домий. }
+  { Адреса к�нця .bss у mov r15, imm64 - тепер, коли розм�р образу в�домий. }
   if GlobalBaseFix >= 0 then
     Patch64(GlobalBaseFix, QWord(LoadAddress + BssStart + QWord(Bss)));
 end;
@@ -7867,7 +7866,7 @@ begin
     Token := LexerNext(Lexer);
     if Token.Offset < Cursor then
     begin
-      { Уже в�ддан� �мена: лише стежимо за станом речення. }
+      { Уже в�ддан� �мена: лише стежимо за станом речення. }
       if Token.Kind = tkUses then
       begin
         InUses := True;
@@ -7893,9 +7892,9 @@ begin
       NameOffset := Token.Offset;
       NameLength := Token.Length;
       Expect := False;
-      { Складен� �мена модул�в у uses не входять до поточного
-        контракту К�сточки. Зчиту�мо все �м'я, але познача�мо його
-        як неприпустиме, щоб завантажувач в�дмовив до пошуку файла. }
+      { Складен� �мена модул�в у uses не входять до поточного
+        контракту К�сточки. Зчиту�мо все �м'я, але познача�мо його
+        як неприпустиме, щоб завантажувач в�дмовив до пошуку файла. }
       repeat
         Token := LexerNext(Lexer);
         if Token.Kind <> tkDot then
@@ -7911,7 +7910,7 @@ begin
     end
     else if InUses and Expect then
     begin
-      { Щось �нше зам�сть �мен�. }
+      { Щось �нше зам�сть �мен�. }
       Qualified := True;
       NameOffset := Token.Offset;
       NameLength := Token.Length;
@@ -7921,11 +7920,11 @@ begin
   until (Token.Kind = tkEof) or (Token.Kind = tkInvalid);
 end;
 
-{ Чи вже оброблено модуль �з таким �м'ям. }
+{ Чи вже оброблено модуль �з таким �м'ям. }
 function ModuleSeen(const Modules: TModuleList; Upto: LongInt; Offset,
   Length: LongInt): Boolean;
 var
-  I, Cursor, NameOff, NameLen: LongInt;
+  I, NameOff, NameLen: LongInt;
   Lexer: TLexer;
   Token: TToken;
 begin
@@ -7933,14 +7932,13 @@ begin
   for I := 0 to Upto - 1 do
     if Modules[I].Arena^.Nodes[Modules[I].Root].Kind = akUnit then
     begin
-      { �м'я модуля - перший �дентиф�катор п�сля unit. }
+      { �м'я модуля - перший �дентиф�катор п�сля unit. }
       LexerInit(Lexer, Modules[I].Source, Modules[I].SourceLength);
       Token := LexerNext(Lexer);
       Token := LexerNext(Lexer);
-      Cursor := 0;
       NameOff := Token.Offset;
       NameLen := Token.Length;
-      { Крапкове �м'я unit: wsm.memmap. }
+      { Крапкове �м'я unit: wsm.memmap. }
       repeat
         Token := LexerNext(Lexer);
         if Token.Kind <> tkDot then
@@ -7983,7 +7981,7 @@ begin
   CompilingModule := Index;
   ModuleRoutineStart := RoutineCount;
   NestingLevel := 0;
-  { Видим� модул�: сам � вс�, що вже скомп�льован� (uses �де першим). }
+  { Видим� модул�: сам � вс�, що вже скомп�льован� (uses �де першим). }
   { @Modules - адреса слота параметра-посилання, а не масиву: беремо
     адресу першого елемента й приводимо до покажчика на весь масив. }
   ModulesNow := PModuleList(@Modules[0]);
@@ -8001,19 +7999,19 @@ begin
     Fail(ceNotProgram, Root);
     Exit;
   end;
-  { Ус� модул� з uses мають бути вже оброблен� (залежност� йдуть першими). }
+  { Ус� модул� з uses мають бути вже оброблен� (залежност� йдуть першими). }
   Cursor := 0;
   while NextUsedUnit(Text, TextLength, Cursor, NameOffset, NameLength,
     Qualified) do
-    { Складен� �мена модул�в (wsm.memmap) - звичайн� модул� ядра, не в�дмова. }
+    { Складен� �мена модул�в (wsm.memmap) - звичайн� модул� ядра, не в�дмова. }
     if not ModuleSeen(Modules, Index, NameOffset, NameLength) then
     begin
       FailureOffset := NameOffset;
       Failure := ceUnknownName;
       Exit;
     end;
-  { Прох�д 1: типи, константи й заголовки п�дпрограм. Без нього виклик
-    п�дпрограми, оголошено� нижче, не мав би адреси в таблиц� Routines. }
+  { Прох�д 1: типи, константи й заголовки п�дпрограм. Без нього виклик
+    п�дпрограми, оголошено� нижче, не мав би адреси в таблиц� Routines. }
   Child := Tree^.Nodes[Root].FirstChild;
   while (Child >= 0) and (Failure = ceNone) do
   begin
@@ -8022,7 +8020,7 @@ begin
       akConstSection: DeclareConstants(Child);
       akTypeSection: DeclareTypes(Child);
       akRoutineDeclaration:
-        { Заголовок в interface без т�ла - лише об�цянка. }
+        { Заголовок в interface без т�ла - лише об�цянка. }
         if HasBody(Child) or
            ((Tree^.Nodes[Child].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0) or
            not IsProgram then
@@ -8033,15 +8031,15 @@ begin
         end
         else if IsProgram then
           Fail(ceUnsupported, Child);
-      akVarSection, akCompoundStatement: ;   { �х бере прох�д 2 }
+      akVarSection, akCompoundStatement: ;   { �х бере прох�д 2 }
     else
       Fail(ceUnsupported, Child);
     end;
     Child := Tree^.Nodes[Child].NextSibling;
   end;
 
-  { Прох�д 2: зм�нн�, т�ла й головна програма. akVarSection навмисно тут:
-    глобальна зм�нна, оголошена нижче, не ма� стати видимою т�лу вище
+  { Прох�д 2: зм�нн�, т�ла й головна програма. akVarSection навмисно тут:
+    глобальна зм�нна, оголошена нижче, не ма� стати видимою т�лу вище
     (refuse_later_global). }
   Unused := 0;
   Child := Tree^.Nodes[Root].FirstChild;
@@ -8049,7 +8047,7 @@ begin
   begin
     case Tree^.Nodes[Child].Kind of
       akVarSection: DeclareVariables(Child, Unused);
-      akIdentifier, akConstSection, akTypeSection: ;   { уже в проход� 1 }
+      akIdentifier, akConstSection, akTypeSection: ;   { уже в проход� 1 }
       akRoutineDeclaration:
         if HasBody(Child) then
           CompileRoutine(Child)
@@ -8123,7 +8121,7 @@ begin
   TextLength := 0;
   Tree := nil;
 
-  { Точка входу - перех�д через п�дпрограми до головно� програми. }
+  { Точка входу - перех�д через п�дпрограми до головно� програми. }
   ToMain := Jump($E9, 0);
 
   if (Count < 1) or (Count > KISTOCHKA_MAX_MODULES) then
@@ -8146,7 +8144,7 @@ begin
     Land(ToMain);
     if Target = ctUefi then
     begin
-      { Збира�мо рег�стри, як� за ABI мусять пережити виклик: rdi, rsi, r15. }
+      { Збира�мо рег�стри, як� за ABI мусять пережити виклик: rdi, rsi, r15. }
       Emit2($57, $56);           { push rdi; push rsi }
       Emit2($41, $57);           { push r15 }
     end;
@@ -8159,11 +8157,11 @@ begin
     end
     else
     begin
-      { Linux: глобальн� зм�нн� живуть у .bss за к�нцем образу. r15
-        указу� на к�нець .bss, тож зсуви лишаються в�д'�мними, як � в
-        рамц�. Саму адресу зна�мо лише п�сля того, як складено весь код,
-        тому тут лиша�ться поле п�д не� (GlobalBaseFix). Нулити .bss не
-        треба: ядро в�дда� ц� стор�нки нулями. }
+      { Linux: глобальн� зм�нн� живуть у .bss за к�нцем образу. r15
+        указу� на к�нець .bss, тож зсуви лишаються в�д'�мними, як � в
+        рамц�. Саму адресу зна�мо лише п�сля того, як складено весь код,
+        тому тут лиша�ться поле п�д не� (GlobalBaseFix). Нулити .bss не
+        треба: ядро в�дда� ц� стор�нки нулями. }
       Emit2($49, $BF);           { mov r15, imm64 }
       GlobalBaseFix := Size;
       EmitNumber(0, 8);
@@ -8171,13 +8169,13 @@ begin
       EmitNumber(LongWord(ArgvSlot), 4);
     end;
     for M := 0 to InitCount - 1 do
-      JumpBack($E8, 0, InitThunk[M]);    { call �н�ц�ал�затора }
+      JumpBack($E8, 0, InitThunk[M]);    { call �н�ц�ал�затора }
     Statement(Main);
     Emit2($31, $C0);
     EmitExit;
     FlushPool;
-    { forward без т�ла: виклики лишилися б без адреси. }
-    { Виклик без адреси: forward або заголовок, чи� т�ло не з'явилось. }
+    { forward без т�ла: виклики лишилися б без адреси. }
+    { Виклик без адреси: forward або заголовок, чи� т�ло не з'явилось. }
     for M := 0 to CallFixCount - 1 do
       if Routines[CallFixRoutine[M]].Position < 0 then
         Failure := ceUnknownName;
