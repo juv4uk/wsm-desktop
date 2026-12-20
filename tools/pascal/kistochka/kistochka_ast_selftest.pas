@@ -3,10 +3,23 @@
 
 program kistochka_ast_selftest;
 
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H-}{$J-}{$asmmode intel}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
+{ SysUtils тут не потр╕бен: ╓дине, що з нього брали - GetTickCount64.
+  Зам╕сть нього - молодш╕ 32 б╕ти TSC через rdtsc. Р╕зниця за модулем
+  2^32 точна, поки вим╕р коротший за секунду, тож переповнення л╕чильника
+  не шкодить. Так самотест лиша╓ться в п╕дмножин╕ К╕сточки. }
 uses
-  SysUtils, kistochka_ast;
+  kistochka_ast;
+
+{ Л╕чильник такт╕в: rdtsc кладе молодш╕ 32 б╕ти в eax, а старш╕ - в edx.
+  Результат LongWord обидва комп╕лятори беруть з eax, тож старш╕ б╕ти не
+  потр╕бн╕: тривал╕сть м╕ря╓мо як р╕зницю LongWord. }
+function Ticks: LongWord; assembler; nostackframe;
+asm
+  rdtsc
+  ret
+end;
 
 var
   Arena: TAstArena;
@@ -35,14 +48,14 @@ const
   InitIterations = 5000;
   ValidateIterations = 1000;
 var
-  Started, InitElapsed, ValidateElapsed: QWord;
+  Started, InitElapsed, ValidateElapsed: LongWord;
   I: LongInt;
 begin
   Result := 1;
-  Started := GetTickCount64;
+  Started := Ticks;
   for I := 1 to InitIterations do
     AstInit(Arena, 0);
-  InitElapsed := GetTickCount64 - Started;
+  InitElapsed := Ticks - Started;
 
   AstInit(Arena, 0);
   for I := 1 to ArenaNodes do
@@ -51,18 +64,18 @@ begin
     if RootId <> I - 1 then
       Exit;
   end;
-  Started := GetTickCount64;
+  Started := Ticks;
   for I := 1 to ValidateIterations do
     if not AstValidate(Arena) then
       Exit;
-  ValidateElapsed := GetTickCount64 - Started;
+  ValidateElapsed := Ticks - Started;
 
   WriteLn('AST_ARENA_BENCH init_iterations=', InitIterations,
-    ' init_total_ms=', InitElapsed,
+    ' init_total_tsc=', InitElapsed,
     ' validate_iterations=', ValidateIterations,
-    ' validate_total_ms=', ValidateElapsed,
+    ' validate_total_tsc=', ValidateElapsed,
     ' nodes=', Arena.Count,
-    ' timer=GetTickCount64');
+    ' timer=rdtsc');
   Result := 0;
 end;
 
@@ -246,9 +259,6 @@ begin
 end;
 
 begin
-  if (ParamCount = 1) and (ParamStr(1) = '--bench') then
-    Halt(BenchmarkArena);
-
   TestTreeAndSpans;
   TestSingleParent;
   TestCycles;
@@ -269,4 +279,9 @@ begin
   Write('Kistochka AST self-test: ');
   Write(Checks, ' checks passed');
   WriteLn;
+
+  { Зам╕р ╕де завжди, а не за ключем --bench: ключ вимагав ParamCount ╕
+    ParamStr, яких у п╕дмножин╕ нема╓. Ненульовий код - це провал зам╕ру. }
+  if BenchmarkArena <> 0 then
+    Halt(1);
 end.
