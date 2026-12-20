@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: x86-64 прив~язки для VirtIO над PCI: доступ до MMIO у в╕дображеному в╕кн╕ й fence.
+  K6: x86-64 п©я─п╦п╡~я▐п╥п╨п╦ п╢п╩я▐ VirtIO п╫п╟п╢ PCI: п╢п╬я│я┌я┐п© п╢п╬ MMIO я┐ п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╬п╪я┐ п╡я√п╨п╫я√ п╧ fence.
 
-  Прив╕лейованих ╕нструкц╕й тут нема╓ (лише mov ╕ mfence), але читання/запис MMIO можлив╕
-  т╕льки п╕сля в╕дображення в╕кна ядром (wsm_mmio_map), тому hosted-тести лише компонують
-  цей модуль. Кожен доступ це окрема асемблерна п╕дпрограма, тож комп╕лятор не може злити,
-  переставити чи викинути звернення до рег╕стр╕в пристрою.
+  п÷я─п╦п╡я√п╩п╣п╧п╬п╡п╟п╫п╦я┘ я√п╫я│я┌я─я┐п╨я├я√п╧ я┌я┐я┌ п╫п╣п╪п╟я■ (п╩п╦я┬п╣ mov я√ mfence), п╟п╩п╣ я┤п╦я┌п╟п╫п╫я▐/п╥п╟п©п╦я│ MMIO п╪п╬п╤п╩п╦п╡я√
+  я┌я√п╩я▄п╨п╦ п©я√я│п╩я▐ п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ п╡я√п╨п╫п╟ я▐п╢я─п╬п╪ (wsm_mmio_map), я┌п╬п╪я┐ hosted-я┌п╣я│я┌п╦ п╩п╦я┬п╣ п╨п╬п╪п©п╬п╫я┐я▌я┌я▄
+  я├п╣п╧ п╪п╬п╢я┐п╩я▄. п п╬п╤п╣п╫ п╢п╬я│я┌я┐п© я├п╣ п╬п╨я─п╣п╪п╟ п╟я│п╣п╪п╠п╩п╣я─п╫п╟ п©я√п╢п©я─п╬пЁя─п╟п╪п╟, я┌п╬п╤ п╨п╬п╪п©я√п╩я▐я┌п╬я─ п╫п╣ п╪п╬п╤п╣ п╥п╩п╦я┌п╦,
+  п©п╣я─п╣я│я┌п╟п╡п╦я┌п╦ я┤п╦ п╡п╦п╨п╦п╫я┐я┌п╦ п╥п╡п╣я─п╫п╣п╫п╫я▐ п╢п╬ я─п╣пЁя√я│я┌я─я√п╡ п©я─п╦я│я┌я─п╬я▌.
 
-  Context колбек╕в MmioRead/MmioWrite/EnsureMapped це PMmioWindow.
+  Context п╨п╬п╩п╠п╣п╨я√п╡ MmioRead/MmioWrite/EnsureMapped я├п╣ PMmioWindow.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit wsm_virtio_x86_64;
@@ -20,7 +20,7 @@ function WsmVirtioX86MmioRead(Context:Pointer; Physical:QWord; Width:Byte;
   out Value:LongWord):Boolean; cdecl;
 function WsmVirtioX86MmioWrite(Context:Pointer; Physical:QWord; Width:Byte;
   Value:LongWord):Boolean; cdecl;
-{ Сум╕сна з TPCIIsMapped: в╕добража╓ й п╕дтверджу╓ д╕апазон BAR. }
+{ п║я┐п╪я√я│п╫п╟ п╥ TPCIIsMapped: п╡я√п╢п╬п╠я─п╟п╤п╟я■ п╧ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■ п╢я√п╟п©п╟п╥п╬п╫ BAR. }
 function WsmVirtioX86EnsureMapped(Context:Pointer; Physical,Length:QWord):Boolean; cdecl;
 procedure WsmVirtioX86Fence(Context:Pointer);
 
@@ -106,7 +106,7 @@ begin
   Result:=False;
   if Context=nil then Exit;
   if not WsmMmioWindowMap(PMmioWindow(Context)^,Physical,Length,E) then Exit;
-  { П╕дтверджу╓мо обидва кра╖ д╕апазону, а не лише усп╕х виклику. }
+  { п÷я√п╢я┌п╡п╣я─п╢п╤я┐я■п╪п╬ п╬п╠п╦п╢п╡п╟ п╨я─п╟я≈ п╢я√п╟п©п╟п╥п╬п╫я┐, п╟ п╫п╣ п╩п╦я┬п╣ я┐я│п©я√я┘ п╡п╦п╨п╩п╦п╨я┐. }
   Result:=WsmMmioWindowVirtual(PMmioWindow(Context)^,Physical,V) and
     WsmMmioWindowVirtual(PMmioWindow(Context)^,Physical+(Length-1),V);
 end;
