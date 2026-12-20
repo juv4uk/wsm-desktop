@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест чисто╖ модел╕ д╕й. Збира╓ться ╕ в режим╕ -dWSM_KERNEL. }
+{ п║п╟п╪п╬я┌п╣я│я┌ я┤п╦я│я┌п╬я≈ п╪п╬п╢п╣п╩я√ п╢я√п╧. п≈п╠п╦я─п╟я■я┌я▄я│я▐ я√ п╡ я─п╣п╤п╦п╪я√ -dWSM_KERNEL. }
 program vy_actions_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
@@ -48,120 +48,120 @@ begin
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   Failures := 0;
   ActionRegistryInit(Registry);
-  Check(Registry.Count = 0, 'ре╓стр почина╓ться порожн╕м');
+  Check(Registry.Count = 0, 'я─п╣я■я│я┌я─ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п©п╬я─п╬п╤п╫я√п╪');
   Check(ActionRegistryFindId(Registry, 'editor.build') = -1,
-    'пошук у порожньому ре╓стр╕ поверта╓ -1');
+    'п©п╬я┬я┐п╨ я┐ п©п╬я─п╬п╤п╫я▄п╬п╪я┐ я─п╣я■я│я┌я─я√ п©п╬п╡п╣я─я┌п╟я■ -1');
 
-  ActionA := BuildAction('editor.build', 'З╕брати', 'editor', 10,
+  ActionA := BuildAction('editor.build', 'п≈я√п╠я─п╟я┌п╦', 'editor', 10,
     Ord('b'), ActionModCtrl, True, [acWindow, acSelection]);
   Check(ActionRegistryRegister(Registry, ActionA, Error),
-    'д╕я з клав╕шею, групою й контекстами ре╓стру╓ться');
-  Check(Error = '', 'усп╕шна ре╓страц╕я не поверта╓ помилки');
-  Check(Registry.Count = 1, 'ре╓стр зб╕льшився на одну д╕ю');
+    'п╢я√я▐ п╥ п╨п╩п╟п╡я√я┬п╣я▌, пЁя─я┐п©п╬я▌ п╧ п╨п╬п╫я┌п╣п╨я│я┌п╟п╪п╦ я─п╣я■я│я┌я─я┐я■я┌я▄я│я▐');
+  Check(Error = '', 'я┐я│п©я√я┬п╫п╟ я─п╣я■я│я┌я─п╟я├я√я▐ п╫п╣ п©п╬п╡п╣я─я┌п╟я■ п©п╬п╪п╦п╩п╨п╦');
+  Check(Registry.Count = 1, 'я─п╣я■я│я┌я─ п╥п╠я√п╩я▄я┬п╦п╡я│я▐ п╫п╟ п╬п╢п╫я┐ п╢я√я▌');
   Check(ActionRegistryFindId(Registry, 'editor.build') = 0,
-    'д╕я знаходиться за стаб╕льним ╕дентиф╕катором');
+    'п╢я√я▐ п╥п╫п╟я┘п╬п╢п╦я┌я▄я│я▐ п╥п╟ я│я┌п╟п╠я√п╩я▄п╫п╦п╪ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╬п╪');
   Check(ActionRegistryFindShortcut(Registry, Ord('b'), ActionModCtrl) = 0,
-    'д╕я знаходиться за парою клав╕ш╕ й модиф╕катор╕в');
+    'п╢я√я▐ п╥п╫п╟я┘п╬п╢п╦я┌я▄я│я▐ п╥п╟ п©п╟я─п╬я▌ п╨п╩п╟п╡я√я┬я√ п╧ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─я√п╡');
 
-  ActionB := BuildAction('editor.run', 'Запустити', 'editor', 20,
+  ActionB := BuildAction('editor.run', 'п≈п╟п©я┐я│я┌п╦я┌п╦', 'editor', 20,
     Ord('b'), ActionModCtrl, True, [acWindow]);
   Check(not ActionRegistryRegister(Registry, ActionB, Error),
-    'повторна клав╕ша в╕дхиля╓ться');
-  Check(Error <> '', 'в╕дмова через клав╕шу пояснена');
-  Check(Registry.Count = 1, 'п╕сля конфл╕кту клав╕ш╕ ре╓стр не зм╕нився');
+    'п©п╬п╡я┌п╬я─п╫п╟ п╨п╩п╟п╡я√я┬п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+  Check(Error <> '', 'п╡я√п╢п╪п╬п╡п╟ я┤п╣я─п╣п╥ п╨п╩п╟п╡я√я┬я┐ п©п╬я▐я│п╫п╣п╫п╟');
+  Check(Registry.Count = 1, 'п©я√я│п╩я▐ п╨п╬п╫я└п╩я√п╨я┌я┐ п╨п╩п╟п╡я√я┬я√ я─п╣я■я│я┌я─ п╫п╣ п╥п╪я√п╫п╦п╡я│я▐');
 
   ActionB.Shortcut.Modifiers := ActionModCtrl or ActionModShift;
   Check(ActionRegistryRegister(Registry, ActionB, Error),
-    'та сама клав╕ша з ╕ншою комб╕нац╕╓ю модиф╕катор╕в дозволена');
+    'я┌п╟ я│п╟п╪п╟ п╨п╩п╟п╡я√я┬п╟ п╥ я√п╫я┬п╬я▌ п╨п╬п╪п╠я√п╫п╟я├я√я■я▌ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─я√п╡ п╢п╬п╥п╡п╬п╩п╣п╫п╟');
   Check(ActionRegistryFindShortcut(Registry, Ord('b'),
     ActionModCtrl or ActionModShift) = 1,
-    'пошук розр╕зня╓ р╕зн╕ комб╕нац╕╖ модиф╕катор╕в');
+    'п©п╬я┬я┐п╨ я─п╬п╥я─я√п╥п╫я▐я■ я─я√п╥п╫я√ п╨п╬п╪п╠я√п╫п╟я├я√я≈ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─я√п╡');
 
-  ActionB := BuildAction('editor.build', 'З╕брати ще раз', 'editor', 30,
+  ActionB := BuildAction('editor.build', 'п≈я√п╠я─п╟я┌п╦ я┴п╣ я─п╟п╥', 'editor', 30,
     Ord('r'), ActionModCtrl, True, [acWindow]);
   Check(not ActionRegistryRegister(Registry, ActionB, Error),
-    'повторний ╕дентиф╕катор в╕дхиля╓ться нав╕ть з ╕ншою клав╕шею');
-  Check(Registry.Count = 2, 'в╕дмова через повторний ID атомарна');
+    'п©п╬п╡я┌п╬я─п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╫п╟п╡я√я┌я▄ п╥ я√п╫я┬п╬я▌ п╨п╩п╟п╡я√я┬п╣я▌');
+  Check(Registry.Count = 2, 'п╡я√п╢п╪п╬п╡п╟ я┤п╣я─п╣п╥ п©п╬п╡я┌п╬я─п╫п╦п╧ ID п╟я┌п╬п╪п╟я─п╫п╟');
 
-  ActionB := BuildAction('editor.unknown-modifier', 'Нев╕домий модиф╕катор', 'editor', 35,
+  ActionB := BuildAction('editor.unknown-modifier', 'п²п╣п╡я√п╢п╬п╪п╦п╧ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─', 'editor', 35,
     Ord('z'), ActionModCtrl or 16, True, [acWindow]);
   Check(not ActionRegistryRegister(Registry, ActionB, Error),
-    'нев╕домий б╕т модиф╕катора в╕дхиля╓ться');
-  Check(Registry.Count = 2, 'в╕дмова через нев╕домий модиф╕катор атомарна');
+    'п╫п╣п╡я√п╢п╬п╪п╦п╧ п╠я√я┌ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+  Check(Registry.Count = 2, 'п╡я√п╢п╪п╬п╡п╟ я┤п╣я─п╣п╥ п╫п╣п╡я√п╢п╬п╪п╦п╧ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─ п╟я┌п╬п╪п╟я─п╫п╟');
   Check(ActionRegistryFindShortcut(Registry, Ord('z'), ActionModCtrl or 16) = -1,
-    'пошук не поверта╓ сполучення з нев╕домим модиф╕катором');
+    'п©п╬я┬я┐п╨ п╫п╣ п©п╬п╡п╣я─я┌п╟я■ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╥ п╫п╣п╡я√п╢п╬п╪п╦п╪ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╬п╪');
 
-  ActionB := BuildAction('editor.stop', 'Зупинити', 'editor', 40,
+  ActionB := BuildAction('editor.stop', 'п≈я┐п©п╦п╫п╦я┌п╦', 'editor', 40,
     0, 0, False, [acWindow, acSelection]);
   ActionB.Checked := True;
   Check(ActionRegistryRegister(Registry, ActionB, Error),
-    'д╕я без клав╕ш╕ дозволена');
+    'п╢я√я▐ п╠п╣п╥ п╨п╩п╟п╡я√я┬я√ п╢п╬п╥п╡п╬п╩п╣п╫п╟');
   Check(ActionRegistryFindShortcut(Registry, Ord('x'), ActionModCtrl) = -1,
-    'д╕я без клав╕ш╕ не займа╓ shortcut');
+    'п╢я√я▐ п╠п╣п╥ п╨п╩п╟п╡я√я┬я√ п╫п╣ п╥п╟п╧п╪п╟я■ shortcut');
 
-  ActionB := BuildAction('Editor.invalid', 'Некоректний ID', 'editor', 50,
+  ActionB := BuildAction('Editor.invalid', 'п²п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ ID', 'editor', 50,
     0, 0, False, [acWindow]);
   Check(not ActionRegistryRegister(Registry, ActionB, Error),
-    '╕дентиф╕катор з великою л╕терою в╕дхиля╓ться');
+    'я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╥ п╡п╣п╩п╦п╨п╬я▌ п╩я√я┌п╣я─п╬я▌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
 
-  ActionB := BuildAction('editor.empty-context', 'Без контексту', 'editor', 50,
+  ActionB := BuildAction('editor.empty-context', 'п▒п╣п╥ п╨п╬п╫я┌п╣п╨я│я┌я┐', 'editor', 50,
     0, 0, False, []);
   Check(not ActionRegistryRegister(Registry, ActionB, Error),
-    'д╕я без контексту в╕дхиля╓ться');
+    'п╢я√я▐ п╠п╣п╥ п╨п╬п╫я┌п╣п╨я│я┌я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
 
-  ActionB := BuildAction('editor.disabled', 'Недоступна', 'editor', 60,
+  ActionB := BuildAction('editor.disabled', 'п²п╣п╢п╬я│я┌я┐п©п╫п╟', 'editor', 60,
     0, 0, False, [acDesk]);
   ActionB.Availability := aaDisabled;
   Check(not ActionRegistryRegister(Registry, ActionB, Error),
-    'вимкнена д╕я без причини в╕дхиля╓ться');
-  ActionB.DisabledReason := 'потр╕бен вибраний об''╓кт';
+    'п╡п╦п╪п╨п╫п╣п╫п╟ п╢я√я▐ п╠п╣п╥ п©я─п╦я┤п╦п╫п╦ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+  ActionB.DisabledReason := 'п©п╬я┌я─я√п╠п╣п╫ п╡п╦п╠я─п╟п╫п╦п╧ п╬п╠''я■п╨я┌';
   Check(ActionRegistryRegister(Registry, ActionB, Error),
-    'вимкнена д╕я з поясненням ре╓стру╓ться');
+    'п╡п╦п╪п╨п╫п╣п╫п╟ п╢я√я▐ п╥ п©п╬я▐я│п╫п╣п╫п╫я▐п╪ я─п╣я■я│я┌я─я┐я■я┌я▄я│я▐');
   Check(not ActionCanRunInContext(ActionB, acDesk),
-    'вимкнену д╕ю не можна виконати');
+    'п╡п╦п╪п╨п╫п╣п╫я┐ п╢я√я▌ п╫п╣ п╪п╬п╤п╫п╟ п╡п╦п╨п╬п╫п╟я┌п╦');
 
   Check(ActionRegistrySetState(Registry, 'editor.build', aaDisabled,
-    'комп╕лятор недоступний', True, Error),
-    'стан д╕╖ можна вимкнути з поясненням ╕ позначкою');
+    'п╨п╬п╪п©я√п╩я▐я┌п╬я─ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧', True, Error),
+    'я│я┌п╟п╫ п╢я√я≈ п╪п╬п╤п╫п╟ п╡п╦п╪п╨п╫я┐я┌п╦ п╥ п©п╬я▐я│п╫п╣п╫п╫я▐п╪ я√ п©п╬п╥п╫п╟я┤п╨п╬я▌');
   Index := ActionRegistryFindId(Registry, 'editor.build');
   Check((Index = 0) and
     (Registry.Items[Index].Availability = aaDisabled) and
-    (Registry.Items[Index].DisabledReason = 'комп╕лятор недоступний') and
+    (Registry.Items[Index].DisabledReason = 'п╨п╬п╪п©я√п╩я▐я┌п╬я─ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧') and
     Registry.Items[Index].Checked,
-    'оновлення стану не губить пояснення або checked');
+    'п╬п╫п╬п╡п╩п╣п╫п╫я▐ я│я┌п╟п╫я┐ п╫п╣ пЁя┐п╠п╦я┌я▄ п©п╬я▐я│п╫п╣п╫п╫я▐ п╟п╠п╬ checked');
   Check(not ActionRegistrySetState(Registry, 'editor.build', aaDisabled,
     '', False, Error),
-    'вимкнення без причини не прийма╓ться');
+    'п╡п╦п╪п╨п╫п╣п╫п╫я▐ п╠п╣п╥ п©я─п╦я┤п╦п╫п╦ п╫п╣ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐');
   Check(not ActionCanRunInContext(Registry.Items[0], acWindow),
-    'вимкнена д╕я лиша╓ться видимою, але не викону╓ться');
+    'п╡п╦п╪п╨п╫п╣п╫п╟ п╢я√я▐ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╦п╢п╦п╪п╬я▌, п╟п╩п╣ п╫п╣ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐');
   Check(ActionRegistrySetState(Registry, 'editor.build', aaEnabled,
     '', False, Error),
-    'д╕ю можна знову ув╕мкнути');
+    'п╢я√я▌ п╪п╬п╤п╫п╟ п╥п╫п╬п╡я┐ я┐п╡я√п╪п╨п╫я┐я┌п╦');
   Check(ActionCanRunInContext(Registry.Items[0], acWindow),
-    'ув╕мкнена д╕я доступна у сво╓му контекст╕');
+    'я┐п╡я√п╪п╨п╫п╣п╫п╟ п╢я√я▐ п╢п╬я│я┌я┐п©п╫п╟ я┐ я│п╡п╬я■п╪я┐ п╨п╬п╫я┌п╣п╨я│я┌я√');
   Check(not ActionCanRunInContext(Registry.Items[0], acDesk),
-    'ув╕мкнена д╕я не виходить за меж╕ свого контексту');
+    'я┐п╡я√п╪п╨п╫п╣п╫п╟ п╢я√я▐ п╫п╣ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ п╪п╣п╤я√ я│п╡п╬пЁп╬ п╨п╬п╫я┌п╣п╨я│я┌я┐');
 
   Check(ActionRegistryContextCount(Registry, acWindow) = 3,
-    'контекстне перерахування включа╓ й вимкнен╕ д╕╖');
+    'п╨п╬п╫я┌п╣п╨я│я┌п╫п╣ п©п╣я─п╣я─п╟я┘я┐п╡п╟п╫п╫я▐ п╡п╨п╩я▌я┤п╟я■ п╧ п╡п╦п╪п╨п╫п╣п╫я√ п╢я√я≈');
   Check(ActionRegistryContextAt(Registry, acWindow, 0, Index) and (Index = 0),
-    'контекст поверта╓ ╕ндекс першо╖ д╕╖');
+    'п╨п╬п╫я┌п╣п╨я│я┌ п©п╬п╡п╣я─я┌п╟я■ я√п╫п╢п╣п╨я│ п©п╣я─я┬п╬я≈ п╢я√я≈');
   Check(not ActionRegistryContextAt(Registry, acDesk, 1, Index),
-    'вих╕д за меж╕ перел╕ку контексту в╕дхиля╓ться');
+    'п╡п╦я┘я√п╢ п╥п╟ п╪п╣п╤я√ п©п╣я─п╣п╩я√п╨я┐ п╨п╬п╫я┌п╣п╨я│я┌я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
   Check(ActionRegistryContextCount(Registry, acIcon) = 0,
-    'контекст без д╕й ма╓ нульову к╕льк╕сть');
+    'п╨п╬п╫я┌п╣п╨я│я┌ п╠п╣п╥ п╢я√п╧ п╪п╟я■ п╫я┐п╩я▄п╬п╡я┐ п╨я√п╩я▄п╨я√я│я┌я▄');
 
   ActionA := Registry.Items[0];
   ActionB := Registry.Items[1];
   Check(ActionCompareOrder(ActionA, ActionB) < 0,
-    'сортування визнача╓ться порядком у груп╕');
+    'я│п╬я─я┌я┐п╡п╟п╫п╫я▐ п╡п╦п╥п╫п╟я┤п╟я■я┌я▄я│я▐ п©п╬я─я▐п╢п╨п╬п╪ я┐ пЁя─я┐п©я√');
 
-  WriteLn('vy_actions selftest: ', Failures, ' помилок');
+  WriteLn('vy_actions selftest: ', Failures, ' п©п╬п╪п╦п╩п╬п╨');
   if Failures = 0 then
     WriteLn('ACTION-MODEL-SELFTEST-PASS');
   Halt(Failures);
