@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_fb: упаковка кольору.
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_fb: я┐п©п╟п╨п╬п╡п╨п╟ п╨п╬п╩я▄п╬я─я┐.
 
-  Модуль кадрового буфера не мав перев╕рок. Тут - лише те, що
-  раху╓ться без зал╕за: PackRgb на синтетичному TFbInfo.
+  п°п╬п╢я┐п╩я▄ п╨п╟п╢я─п╬п╡п╬пЁп╬ п╠я┐я└п╣я─п╟ п╫п╣ п╪п╟п╡ п©п╣я─п╣п╡я√я─п╬п╨. п╒я┐я┌ - п╩п╦я┬п╣ я┌п╣, я┴п╬
+  я─п╟я┘я┐я■я┌я▄я│я▐ п╠п╣п╥ п╥п╟п╩я√п╥п╟: PackRgb п╫п╟ я│п╦п╫я┌п╣я┌п╦я┤п╫п╬п╪я┐ TFbInfo.
 
-  FbBufferSize не покритий: вона в╕дмовля╓ на TFbInfo, де
-  заповнен╕ лише Width/Height/Bpp/Stride, а точних вимог я не
-  встановив - вигадувати ╖х не став.
+  FbBufferSize п╫п╣ п©п╬п╨я─п╦я┌п╦п╧: п╡п╬п╫п╟ п╡я√п╢п╪п╬п╡п╩я▐я■ п╫п╟ TFbInfo, п╢п╣
+  п╥п╟п©п╬п╡п╫п╣п╫я√ п╩п╦я┬п╣ Width/Height/Bpp/Stride, п╟ я┌п╬я┤п╫п╦я┘ п╡п╦п╪п╬пЁ я▐ п╫п╣
+  п╡я│я┌п╟п╫п╬п╡п╦п╡ - п╡п╦пЁп╟п╢я┐п╡п╟я┌п╦ я≈я┘ п╫п╣ я│я┌п╟п╡.
 
-  Запуск: vy_fb_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_fb_selftest --selftest }
 
 program vy_fb_selftest;
 
@@ -39,67 +39,67 @@ var
   Red, Green, Blue, None: QWord;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: vy_fb_selftest --selftest');
+    WriteLn('ц╥п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_fb_selftest --selftest');
     Halt(2);
   end;
 
   WriteLn('== FbBufferSize ==');
 
-  { Б╕тов╕ поля мусять бути коректн╕: FbBufferSize перев╕ря╓, що
-    зсуви й довжини канал╕в не перетинаються й вл╕зають у Bpp.
-    З нулями (FillChar) ус╕ три канали зб╕гаються на зсув╕ 0 -
-    ╕ функц╕я слушно в╕дмовля╓. }
+  { п▒я√я┌п╬п╡я√ п©п╬п╩я▐ п╪я┐я│я▐я┌я▄ п╠я┐я┌п╦ п╨п╬я─п╣п╨я┌п╫я√: FbBufferSize п©п╣я─п╣п╡я√я─я▐я■, я┴п╬
+    п╥я│я┐п╡п╦ п╧ п╢п╬п╡п╤п╦п╫п╦ п╨п╟п╫п╟п╩я√п╡ п╫п╣ п©п╣я─п╣я┌п╦п╫п╟я▌я┌я▄я│я▐ п╧ п╡п╩я√п╥п╟я▌я┌я▄ я┐ Bpp.
+    п≈ п╫я┐п╩я▐п╪п╦ (FillChar) я┐я│я√ я┌я─п╦ п╨п╟п╫п╟п╩п╦ п╥п╠я√пЁп╟я▌я┌я▄я│я▐ п╫п╟ п╥я│я┐п╡я√ 0 -
+    я√ я└я┐п╫п╨я├я√я▐ я│п╩я┐я┬п╫п╬ п╡я√п╢п╪п╬п╡п╩я▐я■. }
   FillChar(I, SizeOf(I), 0);
   I.Width := 10; I.Height := 4; I.Bpp := 32; I.Stride := 40;
   I.RedOff := 16; I.RedLen := 8;
   I.GreenOff := 8; I.GreenLen := 8;
   I.BlueOff := 0;  I.BlueLen := 8;
-  Check('розм╕р = Stride * Height', FbBufferSize(I, Bytes), 'в╕дмова');
+  Check('я─п╬п╥п╪я√я─ = Stride * Height', FbBufferSize(I, Bytes), 'п╡я√п╢п╪п╬п╡п╟');
   Check('40 * 4 = 160', Bytes = 160, Format('%d', [Bytes]));
 
   I.Height := 1;
-  Check('один рядок = 40', FbBufferSize(I, Bytes) and (Bytes = 40),
+  Check('п╬п╢п╦п╫ я─я▐п╢п╬п╨ = 40', FbBufferSize(I, Bytes) and (Bytes = 40),
     Format('%d', [Bytes]));
 
-  { Канали перетинаються - мусить в╕дмовити. }
+  { п п╟п╫п╟п╩п╦ п©п╣я─п╣я┌п╦п╫п╟я▌я┌я▄я│я▐ - п╪я┐я│п╦я┌я▄ п╡я√п╢п╪п╬п╡п╦я┌п╦. }
   FillChar(I, SizeOf(I), 0);
   I.Width := 10; I.Height := 4; I.Bpp := 32; I.Stride := 40;
   I.RedOff := 0; I.RedLen := 8;
   I.GreenOff := 0; I.GreenLen := 8;
   I.BlueOff := 16; I.BlueLen := 8;
-  Check('перетин канал╕в в╕дхиля╓ться', not FbBufferSize(I, Bytes));
+  Check('п©п╣я─п╣я┌п╦п╫ п╨п╟п╫п╟п╩я√п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not FbBufferSize(I, Bytes));
 
-  { Канал не вл╕за╓ в Bpp. }
+  { п п╟п╫п╟п╩ п╫п╣ п╡п╩я√п╥п╟я■ п╡ Bpp. }
   FillChar(I, SizeOf(I), 0);
   I.Width := 10; I.Height := 4; I.Bpp := 16; I.Stride := 40;
   I.RedOff := 12; I.RedLen := 8;
   I.GreenOff := 4; I.GreenLen := 8;
   I.BlueOff := 0; I.BlueLen := 4;
-  Check('канал поза Bpp в╕дхиля╓ться', not FbBufferSize(I, Bytes));
+  Check('п╨п╟п╫п╟п╩ п©п╬п╥п╟ Bpp п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not FbBufferSize(I, Bytes));
 
   WriteLn('== FbModeSupported ==');
 
-  { Прийма╓ться р╕вно один режим: packed pixels, true color, без
-    допом╕жного типу й без прозорост╕. Кожна з чотирьох умов
-    перев╕ря╓ться окремо - щоб було видно, яка саме в╕дхиля╓. }
-  Check('еталонний режим прийма╓ться',
+  { п÷я─п╦п╧п╪п╟я■я┌я▄я│я▐ я─я√п╡п╫п╬ п╬п╢п╦п╫ я─п╣п╤п╦п╪: packed pixels, true color, п╠п╣п╥
+    п╢п╬п©п╬п╪я√п╤п╫п╬пЁп╬ я┌п╦п©я┐ п╧ п╠п╣п╥ п©я─п╬п╥п╬я─п╬я│я┌я√. п п╬п╤п╫п╟ п╥ я┤п╬я┌п╦я─я▄п╬я┘ я┐п╪п╬п╡
+    п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╬ - я┴п╬п╠ п╠я┐п╩п╬ п╡п╦п╢п╫п╬, я▐п╨п╟ я│п╟п╪п╣ п╡я√п╢я┘п╦п╩я▐я■. }
+  Check('п╣я┌п╟п╩п╬п╫п╫п╦п╧ я─п╣п╤п╦п╪ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐',
     FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor, 0));
 
-  Check('╕нший тип в╕дхиля╓ться',
+  Check('я√п╫я┬п╦п╧ я┌п╦п© п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not FbModeSupported(FbTypePackedPixels + 1, 0, FbVisualTrueColor, 0));
-  Check('ненульовий ATypeAux в╕дхиля╓ться',
+  Check('п╫п╣п╫я┐п╩я▄п╬п╡п╦п╧ ATypeAux п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not FbModeSupported(FbTypePackedPixels, 1, FbVisualTrueColor, 0));
-  Check('╕нший visual в╕дхиля╓ться',
+  Check('я√п╫я┬п╦п╧ visual п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor + 1, 0));
-  Check('прозор╕сть в╕дхиля╓ться',
+  Check('п©я─п╬п╥п╬я─я√я│я┌я▄ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor, 1));
 
-  Check('усе неправильно - в╕дхиля╓ться',
+  Check('я┐я│п╣ п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╬ - п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not FbModeSupported(0, 1, 0, 1));
 
   WriteLn('== PackRgb ==');
@@ -115,24 +115,24 @@ begin
   Green := PackRgb(I, 0, 255, 0);
   Blue := PackRgb(I, 0, 0, 255);
 
-  Check('чорний да╓ 0', None = 0, Format('%d', [None]));
-  Check('червоний не 0', Red <> 0);
-  Check('зелений не 0', Green <> 0);
-  Check('син╕й не 0', Blue <> 0);
-  Check('три кольори р╕зн╕', (Red <> Green) and (Green <> Blue) and (Red <> Blue));
-  Check('червоний у старшому байт╕', Red = $FF0000, Format('$%x', [Red]));
-  Check('зелений у середньому', Green = $00FF00, Format('$%x', [Green]));
-  Check('син╕й у молодшому', Blue = $0000FF, Format('$%x', [Blue]));
+  Check('я┤п╬я─п╫п╦п╧ п╢п╟я■ 0', None = 0, Format('%d', [None]));
+  Check('я┤п╣я─п╡п╬п╫п╦п╧ п╫п╣ 0', Red <> 0);
+  Check('п╥п╣п╩п╣п╫п╦п╧ п╫п╣ 0', Green <> 0);
+  Check('я│п╦п╫я√п╧ п╫п╣ 0', Blue <> 0);
+  Check('я┌я─п╦ п╨п╬п╩я▄п╬я─п╦ я─я√п╥п╫я√', (Red <> Green) and (Green <> Blue) and (Red <> Blue));
+  Check('я┤п╣я─п╡п╬п╫п╦п╧ я┐ я│я┌п╟я─я┬п╬п╪я┐ п╠п╟п╧я┌я√', Red = $FF0000, Format('$%x', [Red]));
+  Check('п╥п╣п╩п╣п╫п╦п╧ я┐ я│п╣я─п╣п╢п╫я▄п╬п╪я┐', Green = $00FF00, Format('$%x', [Green]));
+  Check('я│п╦п╫я√п╧ я┐ п╪п╬п╩п╬п╢я┬п╬п╪я┐', Blue = $0000FF, Format('$%x', [Blue]));
 
-  Check('сума канал╕в не перетина╓ться', (Red or Green or Blue) = $FFFFFF,
+  Check('я│я┐п╪п╟ п╨п╟п╫п╟п╩я√п╡ п╫п╣ п©п╣я─п╣я┌п╦п╫п╟я■я┌я▄я│я▐', (Red or Green or Blue) = $FFFFFF,
     Format('$%x', [Red or Green or Blue]));
 
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.
