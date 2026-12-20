@@ -47,10 +47,13 @@ begin
     if (Action >= cmFmCopy) and (Action <= cmFmLast) then
     begin
       OwnerApp := ActiveApp(Wm);
-      if AppDeclared(OwnerApp) and (not AppOwns(OwnerApp)) and
-         (not AppCommandDispatch(OwnerApp, Action)) then
-        Exit;
-      WmCommanderCmd(Wm, Action, Damage);
+      if not AppDispatchCommand(Wm, OwnerApp, Action, Damage) then
+      begin
+        if AppDeclared(OwnerApp) and (not AppOwns(OwnerApp)) and
+           (not AppCommandDispatch(OwnerApp, Action)) then
+          Exit;
+        WmCommanderCmd(Wm, Action, Damage);
+      end;
     end
     else if (Action >= CmdLaunch) and (Action < CmdLaunch + AppUserMax) then
       AppOpen(Wm, AppFirstUser + Action - CmdLaunch, Damage)
@@ -152,6 +155,10 @@ begin
         I := RegFind(Reg, E.Key, E.Mods);
         if I >= 0 then
           RunAction(Wm, Reg.Cmd[I].Action, Damage)
+        else if AppHandleSystemShortcut(Wm, E.Key, E.Mods, Damage) then
+        begin
+          { Системне сполучення вже перев╕рено й виконано Кроною. }
+        end
         else if Wm.MenuSel >= 0 then
         begin
           { в╕дкрите меню: <--> заголовки, ^v пункти, Enter викону╓, Esc закрива╓ крок за кроком }
@@ -237,7 +244,8 @@ begin
     QueueCmd := -1;
     if not WmTakeAppCmd(Wm, QueueApp, QueueCmd) then
       Break;
-    if AppCommandDispatch(QueueApp, QueueCmd) and
+    if not AppDispatchCommand(Wm, QueueApp, QueueCmd, Damage) and
+       AppCommandDispatch(QueueApp, QueueCmd) and
        (InstallerCount < AppCmdMax) then
     begin
       InstallerApps[InstallerCount] := QueueApp;

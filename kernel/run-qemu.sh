@@ -119,7 +119,7 @@ QEMU_ARGS=(
   -device qemu-xhci,id=xhci
   -accel tcg,thread=single
   -m 128M -vga std
-  -rtc "base=$RTC_BASE,clock=utc"
+  -rtc "base=$RTC_BASE"
   -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
   -drive "if=pflash,unit=1,format=raw,file=$VARS"
   "${BOOT_MEDIA_ARGS[@]}"

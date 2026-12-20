@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 set -eu
 
 fail() {
@@ -74,7 +75,18 @@ do
         range=$local_sha
     fi
 
-    for commit in $(git rev-list "$range")
+    # Do not revalidate commits already published on the remote base branch.
+    # The push range can include a newly merged main history that is not yet
+    # reachable from the PR branch's remote tip; those commits are not new PR
+    # commits. Every commit introduced by this push is still checked below.
+    published_ref="refs/remotes/${1:-origin}/main"
+    if git show-ref --verify --quiet "$published_ref"; then
+        commits=$(git rev-list "$range" --not "$published_ref")
+    else
+        commits=$(git rev-list "$range")
+    fi
+
+    for commit in $commits
     do
         check_message "$commit"
     done
