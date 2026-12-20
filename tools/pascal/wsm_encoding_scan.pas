@@ -224,9 +224,6 @@ begin
  else if (LatinCount>=5) and (MappedCyr>=5) and (MappedCyr*100>=LatinCount*65) and (MappedCyr>OriginalCyr) then begin
   Issue('KOI8U_AS_LATIN1_MOJIBAKE',Path,LineNo); Reported:=True;
  end;
- if (Path='tests/komora-ref-reader.sh') and (LineNo=2) then
-  WriteLn('ENCODING_SCAN_TRACE_LINE latin=',LatinCount,' mapped=',MappedCyr,
-    ' cyr=',OriginalCyr,' mapE2=',KoiMap[$E2],' mapC1=',KoiMap[$C1]);
  if Reported then Inc(BadFiles);
 end;
 procedure CheckRawLine(const Path:string; LineNo:LongInt; const S:RawByteString);
@@ -279,8 +276,6 @@ begin
  if BinaryExt(Relative) then begin Inc(Skipped); Exit; end;
  if not ReadText(Full,Data) then begin Inc(Skipped); Exit; end;
  Inc(Scanned);
- if Relative='tests/komora-ref-reader.sh' then
-  WriteLn('ENCODING_SCAN_TRACE_FILE bytes=',Length(Data),' validUtf8=',ValidUtf8(Data));
  CheckLines(Relative,Data,HasRaw);
  if HasRaw then Inc(RawKoi);
 end;
