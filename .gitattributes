@@ -30,3 +30,7 @@ tools/pascal/kistochka/kistochka_lexer.pas text eol=lf working-tree-encoding=KOI
 docs/NATIVE-KERNEL-PARITY.md text eol=lf -working-tree-encoding
 docs/UI-SYSTEM.md text eol=lf -working-tree-encoding
 docs/WORKSTREAMS.md text eol=lf -working-tree-encoding
+
+ui/src/vy_screen.pas text eol=lf working-tree-encoding=KOI8-U
+
+ui/tests/vy_screen_selftest.lpr text eol=lf working-tree-encoding=KOI8-U
