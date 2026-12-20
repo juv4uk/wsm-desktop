@@ -29,8 +29,10 @@ jobs:
         run: |
           echo "WINDOW_MANAGER_BLOB_SHA=$(git rev-parse :ui/src/vy_wm.pas)"
           git check-attr --all -- ui/src/vy_wm.pas
-          for signature in "e2 95 93" "e2 95 95" "e2 95 96" "e2 95 9c"; do
-            count=$(git show :ui/src/vy_wm.pas | od -An -tx1 -v | grep -oF "$signature" | wc -l || true)
+          git show :ui/src/vy_wm.pas | od -An -tx1 -v | tr -d ' \n' | tr 'a-f' 'A-F' > "$RUNNER_TEMP/vy_wm.hex"
+          wc -c "$RUNNER_TEMP/vy_wm.hex"
+          for signature in E29593 E29595 E29596 E2959C E295A2 E295A4 E295A5 E295AB; do
+            count=$( (grep -oF "$signature" "$RUNNER_TEMP/vy_wm.hex" || true) | wc -l )
             echo "WINDOW_MANAGER_SIGNATURE_$signature=$count"
           done
 
