@@ -12,3 +12,15 @@ indent_style = tab
 
 [*.scm]
 indent_size = 2
+
+# Джерела й документи в робочому дереві - KOI8-U (docs/encoding/ENCODING-STANDARD.md),
+# а EditorConfig не знає цього charset. Примусовий utf-8 тут змушував редактор
+# відкривати KOI8-U файл як UTF-8 - звідси замість тексту заміни й рамки.
+[*.pas]
+charset = unset
+
+[*.lpr]
+charset = unset
+
+[*.md]
+charset = unset
