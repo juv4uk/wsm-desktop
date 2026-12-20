@@ -20,6 +20,7 @@ runs:
         cp scripts/fpc-package.sha256 "$dist/SHA256SUMS"
         scripts/install-fpc-package.sh "$dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
         . "$RUNNER_TEMP/fpc.env"
+        export PPC_CONFIG_PATH PPC_EXEC_PATH
         echo "PPC_CONFIG_PATH=$PPC_CONFIG_PATH" >> "$GITHUB_ENV"
         echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"
         echo "$FPC_PREFIX/bin" >> "$GITHUB_PATH"
