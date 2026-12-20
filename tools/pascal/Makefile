@@ -644,9 +644,9 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	$(FPC) $(FPCFLAGS) -owsw-koi8u-selftest koi8u_selftest.pas
 	./wsw-koi8u-selftest
 
-# п▓я√п╢я│я┌п╟п╫я▄ п╢п╬ я│п╟п╪п╬п╥п╠я√я─п╨п╦: я│п╨я√п╩я▄п╨п╬п╪ п▓п⌡п░п║п²п≤п° п╪п╬п╢я┐п╩я▐п╪ п я√я│я┌п╬я┤п╨п╟ п╢п╟я■ AST я√ п╬п╠я─п╟п╥.
-# п°я√я─п╟ п©я─п╬я│я┌п╬я┌п╦, п╟ п╫п╣ я┬п╡п╦п╢п╨п╬я│я┌я√: я┤п╦я│п╩п╟ п╡ tests/selfbuild-baseline.txt п╩п╦я┬п╣
-# п╥я─п╬я│я┌п╟я▌я┌я▄, п╥п╪п╣п╫я┬п╣п╫п╫я▐ п╠п╩п╬п╨я┐я■ kistochka-selftest.
+# В╕дстань до самозб╕рки: ск╕льком ВЛАСНИМ модулям К╕сточка да╓ AST ╕ образ.
+# М╕ра простоти, а не швидкост╕: числа в tests/selfbuild-baseline.txt лише
+# зростають, зменшення блоку╓ kistochka-selftest.
 kistochka-selfbuild-report: kistochka/kistochka.lpr kistochka/kistochka_kernel_report.pas
 	mkdir -p ../../build/fpc/kistochka-test
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
