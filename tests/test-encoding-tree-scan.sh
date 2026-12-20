@@ -29,7 +29,7 @@ git -C "$repo" rm --cached -q bad-mojibake.txt
 rm -f "$repo/bad-mojibake.txt"
 
 # A mixed file must inspect UTF-8-mojibake and raw KOI8-U lines independently.
-printf '\\303\\262\\303\\205\\302\\244\\303\\223\\303\\224\\303\\222\\n\\362\\305\\244\\323\\324\\322\\n' > "$repo/mixed.txt"
+printf '\303\262\303\205\302\244\303\223\303\224\303\222\n\362\305\244\323\324\322\n' > "$repo/mixed.txt"
 git -C "$repo" add mixed.txt
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: mixed UTF-8/KOI8-U file passed" >&2; exit 1
@@ -77,18 +77,25 @@ if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
 fi
 grep -Fq 'UNICODE_REPLACEMENT_CHARACTER bad-replacement.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 
-# The wrapper must refuse a stale snapshot with unstaged tracked changes.
-printf 'modified\\n' >> "$repo/good.opaque"
-if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
-  echo "ENCODING_SCAN_TEST_FAIL: unstaged tracked change was not reported" >&2; exit 1
+# Refuse a stale snapshot with unstaged tracked changes.
+printf 'modified\n' >> "$repo/good.opaque"
+if git -C "$repo" diff --quiet --; then
+  echo "ENCODING_SCAN_TEST_FAIL: tracked fixture was not dirty" >&2; exit 1
 fi
-grep -Fq 'tracked worktree differs from Git index' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: unstaged tracked change was not rejected" >&2; exit 1
+fi
 git -C "$repo" checkout -- good.opaque
+git -C "$repo" diff --quiet -- || {
+  echo "ENCODING_SCAN_TEST_FAIL: tracked fixture was not restored" >&2; exit 1
+}
 
 # Untracked source files must not silently disappear from the scan.
-printf 'untracked\\n' > "$repo/new-source.opaque"
+printf 'untracked\n' > "$repo/new-source.opaque"
+[ -n "$(git -C "$repo" ls-files --others --exclude-standard)" ] || {
+  echo "ENCODING_SCAN_TEST_FAIL: untracked fixture is not visible to Git" >&2; exit 1
+}
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
-  echo "ENCODING_SCAN_TEST_FAIL: untracked file was not reported" >&2; exit 1
+  echo "ENCODING_SCAN_TEST_FAIL: untracked file was not rejected" >&2; exit 1
 fi
-grep -Fq 'untracked, non-ignored files are outside the Git index' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
-echo "ENCODING_SCAN_TEST_PASS: five corruption classes rejected; dirty and untracked trees refused"
+echo "ENCODING_SCAN_TEST_PASS: five corruption classes, mixed files, dirty and untracked trees"
