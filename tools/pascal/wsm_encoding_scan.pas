@@ -233,17 +233,18 @@ begin
   Issue('KOI8U_BYTE_MAP_CONFLICT',Path,LineNo); Inc(BadFiles); Exit;
  end;
 end;
-procedure CheckLines(const Path:string; const Data:RawByteString; Utf8:Boolean);
+procedure CheckLines(const Path:string; const Data:RawByteString; out HasRaw:Boolean);
 var StartAt,I:SizeInt; LineNo:LongInt; Line:RawByteString; AtEnd:Boolean;
 begin
- StartAt:=1; I:=1; LineNo:=1;
+ HasRaw:=False; StartAt:=1; I:=1; LineNo:=1;
  while I<=Length(Data)+1 do begin
   AtEnd:=I>Length(Data);
   if AtEnd then Line:=Copy(Data,StartAt,I-StartAt)
   else if Data[I]=#10 then Line:=Copy(Data,StartAt,I-StartAt)
   else begin Inc(I); Continue; end;
   if (Length(Line)>0) and (Line[Length(Line)]=#13) then Delete(Line,Length(Line),1);
-  if Utf8 then CheckUtf8Line(Path,LineNo,Line) else CheckRawLine(Path,LineNo,Line);
+  if IsUtf8Text(Line) then CheckUtf8Line(Path,LineNo,Line)
+  else begin HasRaw:=True; CheckRawLine(Path,LineNo,Line); end;
   StartAt:=I+1; Inc(LineNo); Inc(I);
  end;
 end;
@@ -270,13 +271,13 @@ begin
  finally F.Free; end;
 end;
 procedure ScanFile(const Full,Relative:string);
-var Data:RawByteString;
+var Data:RawByteString; HasRaw:Boolean;
 begin
  if BinaryExt(Relative) then begin Inc(Skipped); Exit; end;
  if not ReadText(Full,Data) then begin Inc(Skipped); Exit; end;
  Inc(Scanned);
- if ValidUtf8(Data) then CheckLines(Relative,Data,True)
- else begin Inc(RawKoi); CheckLines(Relative,Data,False); end;
+ CheckLines(Relative,Data,HasRaw);
+ if HasRaw then Inc(RawKoi);
 end;
 procedure ScanDir(const Dir,Relative:string);
 var R:TSearchRec; Code:LongInt; Full,Rel:string;

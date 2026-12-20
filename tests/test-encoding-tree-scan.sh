@@ -28,6 +28,17 @@ grep -Fq 'KOI8U_AS_LATIN1_MOJIBAKE bad-mojibake.txt:1' "$tmp/out" || { cat "$tmp
 git -C "$repo" rm --cached -q bad-mojibake.txt
 rm -f "$repo/bad-mojibake.txt"
 
+# A mixed file must inspect UTF-8-mojibake and raw KOI8-U lines independently.
+printf '\\303\\262\\303\\205\\302\\244\\303\\223\\303\\224\\303\\222\\n\\362\\305\\244\\323\\324\\322\\n' > "$repo/mixed.txt"
+git -C "$repo" add mixed.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: mixed UTF-8/KOI8-U file passed" >&2; exit 1
+fi
+grep -Fq 'KOI8U_AS_LATIN1_MOJIBAKE mixed.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+grep -Fq 'raw_non_utf8=1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q mixed.txt
+rm -f "$repo/mixed.txt"
+
 # UTF-8 mojibake caused by decoding the original UTF-8 bytes as Windows-1252.
 printf '\303\220\342\200\235\303\220\302\276\303\220\302\262\303\220\302\276\303\220\302\264\303\220\302\270\303\220\302\274\303\220\302\276\n' > "$repo/bad-Windows1252.txt"
 git -C "$repo" add bad-Windows1252.txt
