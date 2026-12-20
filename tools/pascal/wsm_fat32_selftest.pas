@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест FAT32 для ESP (#1653): запис дерева, читання назад з SHA-256, довг╕ ╕мена,
-  в╕дтворюван╕сть, в╕дмови й кожне окреме пошкодження структури. }
+{ п║п╟п╪п╬я┌п╣я│я┌ FAT32 п╢п╩я▐ ESP (#1653): п╥п╟п©п╦я│ п╢п╣я─п╣п╡п╟, я┤п╦я┌п╟п╫п╫я▐ п╫п╟п╥п╟п╢ п╥ SHA-256, п╢п╬п╡пЁя√ я√п╪п╣п╫п╟,
+  п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫я√я│я┌я▄, п╡я√п╢п╪п╬п╡п╦ п╧ п╨п╬п╤п╫п╣ п╬п╨я─п╣п╪п╣ п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ я│я┌я─я┐п╨я┌я┐я─п╦. }
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 program wsm_fat32_selftest;
@@ -10,7 +10,7 @@ uses
   SysUtils, Classes, wsm_fat32, bazar_sha256;
 
 const
-  Sectors = 70000;               { ~34 М╕Б: 1 сектор у кластер╕, >= 65525 кластер╕в }
+  Sectors = 70000;               { ~34 п°я√п▒: 1 я│п╣п╨я┌п╬я─ я┐ п╨п╩п╟я│я┌п╣я─я√, >= 65525 п╨п╩п╟я│я┌п╣я─я√п╡ }
 
 var
   Total, Failed: LongInt;
@@ -127,7 +127,7 @@ begin
     Poke(M, At + I, (V shr (8 * I)) and $FF);
 end;
 
-{ Коп╕я тому з одним пошкодженням; verify ма╓ в╕дхилити. Fix отриму╓ коп╕ю. }
+{ п п╬п©я√я▐ я┌п╬п╪я┐ п╥ п╬п╢п╫п╦п╪ п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐п╪; verify п╪п╟я■ п╡я√п╢я┘п╦п╩п╦я┌п╦. Fix п╬я┌я─п╦п╪я┐я■ п╨п╬п©я√я▌. }
 type
   TDamage = procedure(M: TMemoryStream);
 
@@ -170,8 +170,8 @@ begin
     C.SetSize(Good.Size);
     Move(Good.Memory^, C.Memory^, Good.Size);
     Fix(C);
-    Check('пошкодження виявлено: ' + Name, not FatVerify(C, 0, Sectors, L, V, E));
-    Check('причина названа: ' + Name, E <> '');
+    Check('п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п╡п╦я▐п╡п╩п╣п╫п╬: ' + Name, not FatVerify(C, 0, Sectors, L, V, E));
+    Check('п©я─п╦я┤п╦п╫п╟ п╫п╟п╥п╡п╟п╫п╟: ' + Name, E <> '');
   finally
     C.Free;
   end;
@@ -280,7 +280,7 @@ procedure D_afterend(M: TMemoryStream);
 var
   At: Integer;
 begin
-  { запис, що йде п╕сля к╕нцевого нуля в кластер╕ кореня }
+  { п╥п╟п©п╦я│, я┴п╬ п╧п╢п╣ п©я√я│п╩я▐ п╨я√п╫я├п╣п╡п╬пЁп╬ п╫я┐п╩я▐ п╡ п╨п╩п╟я│я┌п╣я─я√ п╨п╬я─п╣п╫я▐ }
   At := Find(M, 'EMPTY   DAT', 0);
   Poke(M, At + 32 * 6, Ord('Z'));
 end;
@@ -308,7 +308,7 @@ begin
     IntToStr(GetProcessID) + PathDelim;
   if not ForceDirectories(Dir) then
   begin
-    WriteLn('не вдалося створити ', Dir);
+    WriteLn('п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ ', Dir);
     Halt(1);
   end;
   Boot := Dir + 'boot.bin';       MakeFile(Boot, 1500, 1);
@@ -318,27 +318,27 @@ begin
   Empty := Dir + 'empty.bin';     MakeFile(Empty, 0, 5);
   Big := Dir + 'kernel2.bin';     MakeFile(Big, 3333, 6);
 
-  { --- шляхи --- }
-  Check('шлях: звичайний', FatValidPath('EFI/BOOT/BOOTX64.EFI', Err));
-  Check('шлях: порожн╕й', not FatValidPath('', Err));
-  Check('шлях: абсолютний', not FatValidPath('/EFI', Err));
-  Check('шлях: к╕нцевий /', not FatValidPath('EFI/', Err));
-  Check('шлях: порожн╕й компонент', not FatValidPath('EFI//X', Err));
-  Check('шлях: ..', not FatValidPath('EFI/../X', Err));
-  Check('шлях: .', not FatValidPath('./X', Err));
-  Check('шлях: зворотний слеш', not FatValidPath('EFI\X', Err));
-  Check('шлях: двокрапка', not FatValidPath('A:B', Err));
-  Check('шлях: з╕рочка', not FatValidPath('A*', Err));
-  Check('шлях: проб╕л у к╕нц╕', not FatValidPath('A ', Err));
-  Check('шлях: крапка в к╕нц╕', not FatValidPath('A.', Err));
-  Check('шлях: кер╕вний символ', not FatValidPath('A' + #1, Err));
-  Check('шлях: не-ASCII', not FatValidPath('файл', Err));
-  Check('шлях: 256 символ╕в', not FatValidPath(StringOfChar('a', 256), Err));
-  Check('шлях: 255 символ╕в', FatValidPath(StringOfChar('a', 255), Err));
-  Check('шлях: занадто глибоко',
+  { --- я┬п╩я▐я┘п╦ --- }
+  Check('я┬п╩я▐я┘: п╥п╡п╦я┤п╟п╧п╫п╦п╧', FatValidPath('EFI/BOOT/BOOTX64.EFI', Err));
+  Check('я┬п╩я▐я┘: п©п╬я─п╬п╤п╫я√п╧', not FatValidPath('', Err));
+  Check('я┬п╩я▐я┘: п╟п╠я│п╬п╩я▌я┌п╫п╦п╧', not FatValidPath('/EFI', Err));
+  Check('я┬п╩я▐я┘: п╨я√п╫я├п╣п╡п╦п╧ /', not FatValidPath('EFI/', Err));
+  Check('я┬п╩я▐я┘: п©п╬я─п╬п╤п╫я√п╧ п╨п╬п╪п©п╬п╫п╣п╫я┌', not FatValidPath('EFI//X', Err));
+  Check('я┬п╩я▐я┘: ..', not FatValidPath('EFI/../X', Err));
+  Check('я┬п╩я▐я┘: .', not FatValidPath('./X', Err));
+  Check('я┬п╩я▐я┘: п╥п╡п╬я─п╬я┌п╫п╦п╧ я│п╩п╣я┬', not FatValidPath('EFI\X', Err));
+  Check('я┬п╩я▐я┘: п╢п╡п╬п╨я─п╟п©п╨п╟', not FatValidPath('A:B', Err));
+  Check('я┬п╩я▐я┘: п╥я√я─п╬я┤п╨п╟', not FatValidPath('A*', Err));
+  Check('я┬п╩я▐я┘: п©я─п╬п╠я√п╩ я┐ п╨я√п╫я├я√', not FatValidPath('A ', Err));
+  Check('я┬п╩я▐я┘: п╨я─п╟п©п╨п╟ п╡ п╨я√п╫я├я√', not FatValidPath('A.', Err));
+  Check('я┬п╩я▐я┘: п╨п╣я─я√п╡п╫п╦п╧ я│п╦п╪п╡п╬п╩', not FatValidPath('A' + #1, Err));
+  Check('я┬п╩я▐я┘: п╫п╣-ASCII', not FatValidPath('я└п╟п╧п╩', Err));
+  Check('я┬п╩я▐я┘: 256 я│п╦п╪п╡п╬п╩я√п╡', not FatValidPath(StringOfChar('a', 256), Err));
+  Check('я┬п╩я▐я┘: 255 я│п╦п╪п╡п╬п╩я√п╡', FatValidPath(StringOfChar('a', 255), Err));
+  Check('я┬п╩я▐я┘: п╥п╟п╫п╟п╢я┌п╬ пЁп╩п╦п╠п╬п╨п╬',
     not FatValidPath('a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p/q', Err));
 
-  { --- запис ╕ читання назад --- }
+  { --- п╥п╟п©п╦я│ я√ я┤п╦я┌п╟п╫п╫я▐ п╫п╟п╥п╟п╢ --- }
   SetLength(Srcs, 6);
   Srcs[0] := Src('EFI/BOOT/BOOTX64.EFI', Boot);
   Srcs[1] := Src('kernel-x86_64', Kernel);
@@ -347,23 +347,23 @@ begin
   Srcs[4] := Src('EMPTY.DAT', Empty);
   Srcs[5] := Src('EFI/boot2/lower.case.file', Long1);
   Good := NewVolume;
-  Check('форматування', FatFormat(Good, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
+  Check('я└п╬я─п╪п╟я┌я┐п╡п╟п╫п╫я▐', FatFormat(Good, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
   if Err <> '' then WriteLn('  ', Err);
-  Check('verify чистого тому', FatVerify(Good, 0, Sectors, Listing, Vid, Err));
+  Check('verify я┤п╦я│я┌п╬пЁп╬ я┌п╬п╪я┐', FatVerify(Good, 0, Sectors, Listing, Vid, Err));
   if Err <> '' then WriteLn('  ', Err);
-  Check('╕дентиф╕катор тому збережено', Vid = $1234ABCD);
+  Check('я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ я┌п╬п╪я┐ п╥п╠п╣я─п╣п╤п╣п╫п╬', Vid = $1234ABCD);
   Paths := '|';
   for I := 0 to High(Listing) do
     Paths := Paths + Listing[I].Path + '|';
-  Check('╓ EFI/BOOT/BOOTX64.EFI', Pos('|EFI/BOOT/BOOTX64.EFI|', Paths) > 0);
-  Check('╓ довге ╕м''я kernel-x86_64', Pos('|kernel-x86_64|', Paths) > 0);
-  Check('╓ kernel-x86_65', Pos('|kernel-x86_65|', Paths) > 0);
-  Check('╓ ╕м''я з проб╕лом', Pos('|docs/Read Me.txt|', Paths) > 0);
-  Check('╓ нижн╕й рег╕стр з крапками', Pos('|EFI/boot2/lower.case.file|', Paths) > 0);
-  Check('╓ порожн╕й файл', Pos('|EMPTY.DAT|', Paths) > 0);
-  Check('╓ теки EFI, BOOT, docs', (Pos('|EFI|', Paths) > 0) and (Pos('|EFI/BOOT|', Paths) > 0) and
+  Check('я■ EFI/BOOT/BOOTX64.EFI', Pos('|EFI/BOOT/BOOTX64.EFI|', Paths) > 0);
+  Check('я■ п╢п╬п╡пЁп╣ я√п╪''я▐ kernel-x86_64', Pos('|kernel-x86_64|', Paths) > 0);
+  Check('я■ kernel-x86_65', Pos('|kernel-x86_65|', Paths) > 0);
+  Check('я■ я√п╪''я▐ п╥ п©я─п╬п╠я√п╩п╬п╪', Pos('|docs/Read Me.txt|', Paths) > 0);
+  Check('я■ п╫п╦п╤п╫я√п╧ я─п╣пЁя√я│я┌я─ п╥ п╨я─п╟п©п╨п╟п╪п╦', Pos('|EFI/boot2/lower.case.file|', Paths) > 0);
+  Check('я■ п©п╬я─п╬п╤п╫я√п╧ я└п╟п╧п╩', Pos('|EMPTY.DAT|', Paths) > 0);
+  Check('я■ я┌п╣п╨п╦ EFI, BOOT, docs', (Pos('|EFI|', Paths) > 0) and (Pos('|EFI/BOOT|', Paths) > 0) and
     (Pos('|docs|', Paths) > 0));
-  Check('число запис╕в = 6 файл╕в + 4 теки', Length(Listing) = 10);
+  Check('я┤п╦я│п╩п╬ п╥п╟п©п╦я│я√п╡ = 6 я└п╟п╧п╩я√п╡ + 4 я┌п╣п╨п╦', Length(Listing) = 10);
   Found := True;
   for I := 0 to High(Listing) do
   begin
@@ -380,79 +380,79 @@ begin
     if Listing[I].Path = 'EMPTY.DAT' then
       Found := Found and (Listing[I].Sha256 = FileSha(Empty)) and (Listing[I].Size = 0);
   end;
-  Check('SHA-256 ╕ розм╕ри зб╕гаються з вих╕дними', Found);
-  Check('псевдон╕ми ~1 ╕ ~2 р╕зн╕',
+  Check('SHA-256 я√ я─п╬п╥п╪я√я─п╦ п╥п╠я√пЁп╟я▌я┌я▄я│я▐ п╥ п╡п╦я┘я√п╢п╫п╦п╪п╦', Found);
+  Check('п©я│п╣п╡п╢п╬п╫я√п╪п╦ ~1 я√ ~2 я─я√п╥п╫я√',
     (Find(Good, 'KERNEL~1   ', 0) > 0) and (Find(Good, 'KERNEL~2   ', 0) > 0));
-  Check('м╕тка тому записана', Find(Good, 'WSM-ESP    ', 0) > 0);
-  Check('м╕тка тому: BPB, резервний BPB ╕ запис у корен╕', Find(Good, 'WSM-ESP    ', 2) > 0);
-  { Контрольна сума LFN за еталонним алгоритмом (обчислено окремо). }
-  Check('LFN: контрольна сума kernel-x86_64 = 23',
+  Check('п╪я√я┌п╨п╟ я┌п╬п╪я┐ п╥п╟п©п╦я│п╟п╫п╟', Find(Good, 'WSM-ESP    ', 0) > 0);
+  Check('п╪я√я┌п╨п╟ я┌п╬п╪я┐: BPB, я─п╣п╥п╣я─п╡п╫п╦п╧ BPB я√ п╥п╟п©п╦я│ я┐ п╨п╬я─п╣п╫я√', Find(Good, 'WSM-ESP    ', 2) > 0);
+  { п п╬п╫я┌я─п╬п╩я▄п╫п╟ я│я┐п╪п╟ LFN п╥п╟ п╣я┌п╟п╩п╬п╫п╫п╦п╪ п╟п╩пЁп╬я─п╦я┌п╪п╬п╪ (п╬п╠я┤п╦я│п╩п╣п╫п╬ п╬п╨я─п╣п╪п╬). }
+  Check('LFN: п╨п╬п╫я┌я─п╬п╩я▄п╫п╟ я│я┐п╪п╟ kernel-x86_64 = 23',
     Peek(Good, Find(Good, 'KERNEL~1   ', 0) - 32 + 13) = 23);
-  Check('LFN: контрольна сума Read Me.txt = 107',
+  Check('LFN: п╨п╬п╫я┌я─п╬п╩я▄п╫п╟ я│я┐п╪п╟ Read Me.txt = 107',
     Peek(Good, Find(Good, 'README~1TXT', 0) - 32 + 13) = 107);
-  { Read Me.txt = 11 символ╕в: дал╕ нуль, а тод╕ $FFFF. }
-  Check('LFN: п╕сля ╕мен╕ нуль, дал╕ $FFFF',
+  { Read Me.txt = 11 я│п╦п╪п╡п╬п╩я√п╡: п╢п╟п╩я√ п╫я┐п╩я▄, п╟ я┌п╬п╢я√ $FFFF. }
+  Check('LFN: п©я√я│п╩я▐ я√п╪п╣п╫я√ п╫я┐п╩я▄, п╢п╟п╩я√ $FFFF',
     (Peek(Good, Find(Good, 'README~1TXT', 0) - 32 + 28) = 0) and
     (Peek(Good, Find(Good, 'README~1TXT', 0) - 32 + 29) = 0) and
     (Peek(Good, Find(Good, 'README~1TXT', 0) - 32 + 30) = $FF) and
     (Peek(Good, Find(Good, 'README~1TXT', 0) - 32 + 31) = $FF));
-  { Хв╕ст останнього кластера файла добито нулями, нав╕ть якщо том був заповнений см╕ттям. }
+  { п╔п╡я√я│я┌ п╬я│я┌п╟п╫п╫я▄п╬пЁп╬ п╨п╩п╟я│я┌п╣я─п╟ я└п╟п╧п╩п╟ п╢п╬п╠п╦я┌п╬ п╫я┐п╩я▐п╪п╦, п╫п╟п╡я√я┌я▄ я▐п╨я┴п╬ я┌п╬п╪ п╠я┐п╡ п╥п╟п©п╬п╡п╫п╣п╫п╦п╧ я│п╪я√я┌я┌я▐п╪. }
   Vol := NewVolume;
   FillChar(Vol.Memory^, Vol.Size, $AA);
-  Check('запис поверх тому з╕ см╕ттям', FatFormat(Vol, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
+  Check('п╥п╟п©п╦я│ п©п╬п╡п╣я─я┘ я┌п╬п╪я┐ п╥я√ я│п╪я√я┌я┌я▐п╪', FatFormat(Vol, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
   I := Find(Vol, 'KERNEL~1   ', 0);
-  Check('запис поверх см╕ття чита╓ться назад', FatVerify(Vol, 0, Sectors, Listing, Vid, Err));
-  Check('хв╕ст кластера файла нульовий',
+  Check('п╥п╟п©п╦я│ п©п╬п╡п╣я─я┘ я│п╪я√я┌я┌я▐ я┤п╦я┌п╟я■я┌я▄я│я▐ п╫п╟п╥п╟п╢', FatVerify(Vol, 0, Sectors, Listing, Vid, Err));
+  Check('я┘п╡я√я│я┌ п╨п╩п╟я│я┌п╣я─п╟ я└п╟п╧п╩п╟ п╫я┐п╩я▄п╬п╡п╦п╧',
     Peek(Vol, (32 + Integer(Rd32(Vol, 36)) * 2 +
       Integer(FirstClusterOf(Vol, 'KERNEL~1   ')) - 2 + 196) * 512 - 1) = 0);
   Vol.Free;
 
-  { --- в╕дтворюван╕сть --- }
+  { --- п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫я√я│я┌я▄ --- }
   Vol := NewVolume;
-  Check('другий запис', FatFormat(Vol, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
-  Check('однаков╕ входи дають однаков╕ байти', SameMem(Good, Vol));
+  Check('п╢я─я┐пЁп╦п╧ п╥п╟п©п╦я│', FatFormat(Vol, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
+  Check('п╬п╢п╫п╟п╨п╬п╡я√ п╡я┘п╬п╢п╦ п╢п╟я▌я┌я▄ п╬п╢п╫п╟п╨п╬п╡я√ п╠п╟п╧я┌п╦', SameMem(Good, Vol));
   Vol2 := NewVolume;
-  Check('╕нший volume id', FatFormat(Vol2, 0, Sectors, 'WSM-ESP', $1234ABCE, Srcs, Err));
-  Check('╕нший volume id да╓ ╕нш╕ байти', not SameMem(Good, Vol2));
+  Check('я√п╫я┬п╦п╧ volume id', FatFormat(Vol2, 0, Sectors, 'WSM-ESP', $1234ABCE, Srcs, Err));
+  Check('я√п╫я┬п╦п╧ volume id п╢п╟я■ я√п╫я┬я√ п╠п╟п╧я┌п╦', not SameMem(Good, Vol2));
   Vol3 := NewVolume;
-  Check('запис з╕ зсувом област╕', FatFormat(Vol3, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
+  Check('п╥п╟п©п╦я│ п╥я√ п╥я│я┐п╡п╬п╪ п╬п╠п╩п╟я│я┌я√', FatFormat(Vol3, 0, Sectors, 'WSM-ESP', $1234ABCD, Srcs, Err));
   Vol.Free; Vol2.Free; Vol3.Free;
 
-  { --- область з╕ зсувом у потоц╕ --- }
+  { --- п╬п╠п╩п╟я│я┌я▄ п╥я√ п╥я│я┐п╡п╬п╪ я┐ п©п╬я┌п╬я├я√ --- }
   Vol := TMemoryStream.Create;
   Vol.SetSize(Int64(Sectors + 4096) * 512);
   FillChar(Vol.Memory^, Vol.Size, 0);
-  Check('запис у область з╕ зсувом 2 М╕Б',
+  Check('п╥п╟п©п╦я│ я┐ п╬п╠п╩п╟я│я┌я▄ п╥я√ п╥я│я┐п╡п╬п╪ 2 п°я√п▒',
     FatFormat(Vol, 4096 * 512, Sectors, 'OFFSET', 7, Srcs, Err));
-  Check('verify област╕ з╕ зсувом', FatVerify(Vol, 4096 * 512, Sectors, Listing, Vid, Err));
-  Check('поза областю н╕чого не записано', (Peek(Vol, 0) = 0) and (Peek(Vol, 4096 * 512 - 1) = 0));
-  Check('hidden sectors = LBA початку', Rd32(Vol, 4096 * 512 + 28) = 4096);
+  Check('verify п╬п╠п╩п╟я│я┌я√ п╥я√ п╥я│я┐п╡п╬п╪', FatVerify(Vol, 4096 * 512, Sectors, Listing, Vid, Err));
+  Check('п©п╬п╥п╟ п╬п╠п╩п╟я│я┌я▌ п╫я√я┤п╬пЁп╬ п╫п╣ п╥п╟п©п╦я│п╟п╫п╬', (Peek(Vol, 0) = 0) and (Peek(Vol, 4096 * 512 - 1) = 0));
+  Check('hidden sectors = LBA п©п╬я┤п╟я┌п╨я┐', Rd32(Vol, 4096 * 512 + 28) = 4096);
   Vol.Free;
 
-  { --- в╕дмови запису --- }
+  { --- п╡я√п╢п╪п╬п╡п╦ п╥п╟п©п╦я│я┐ --- }
   Vol := NewVolume;
-  Check('замала область', not FatFormat(Vol, 0, 20000, 'X', 1, Srcs, Err));
-  Check('причина: FAT32', Pos('FAT32', Err) > 0);
-  Check('база не кратна сектору', not FatFormat(Vol, 100, Sectors, 'X', 1, Srcs, Err));
+  Check('п╥п╟п╪п╟п╩п╟ п╬п╠п╩п╟я│я┌я▄', not FatFormat(Vol, 0, 20000, 'X', 1, Srcs, Err));
+  Check('п©я─п╦я┤п╦п╫п╟: FAT32', Pos('FAT32', Err) > 0);
+  Check('п╠п╟п╥п╟ п╫п╣ п╨я─п╟я┌п╫п╟ я│п╣п╨я┌п╬я─я┐', not FatFormat(Vol, 100, Sectors, 'X', 1, Srcs, Err));
   SetLength(Bad, 0);
-  Check('порожн╕й наб╕р файл╕в', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╫п╟п╠я√я─ я└п╟п╧п╩я√п╡', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   SetLength(Bad, 1);
   Bad[0] := Src('A/B', Boot);
   Bad[0].SourceFile := Dir + 'nope.bin';
-  Check('нема вих╕дного файла', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check('п╫п╣п╪п╟ п╡п╦я┘я√п╢п╫п╬пЁп╬ я└п╟п╧п╩п╟', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   Bad[0] := Src('/abs', Boot);
-  Check('абсолютний шлях', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check('п╟п╠я│п╬п╩я▌я┌п╫п╦п╧ я┬п╩я▐я┘', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   SetLength(Bad, 2);
   Bad[0] := Src('A', Boot); Bad[1] := Src('A', Readme);
-  Check('дубль шляху', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check('п╢я┐п╠п╩я▄ я┬п╩я▐я┘я┐', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   Bad[1] := Src('a', Readme);
-  Check('дубль без урахування рег╕стру', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check('п╢я┐п╠п╩я▄ п╠п╣п╥ я┐я─п╟я┘я┐п╡п╟п╫п╫я▐ я─п╣пЁя√я│я┌я─я┐', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   Bad[0] := Src('A', Boot); Bad[1] := Src('A/B', Readme);
-  Check('файл ╕ тека з одним ╕менем', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check('я└п╟п╧п╩ я√ я┌п╣п╨п╟ п╥ п╬п╢п╫п╦п╪ я√п╪п╣п╫п╣п╪', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   Bad[0] := Src('A/B', Boot); Bad[1] := Src('A', Readme);
-  Check('тека ╕ файл з одним ╕менем', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
-  Check('задовга м╕тка', not FatFormat(Vol, 0, Sectors, 'ABCDEFGHIJKL', 1, Srcs, Err));
-  Check('недопустима м╕тка', not FatFormat(Vol, 0, Sectors, 'a/b', 1, Srcs, Err));
+  Check('я┌п╣п╨п╟ я√ я└п╟п╧п╩ п╥ п╬п╢п╫п╦п╪ я√п╪п╣п╫п╣п╪', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check('п╥п╟п╢п╬п╡пЁп╟ п╪я√я┌п╨п╟', not FatFormat(Vol, 0, Sectors, 'ABCDEFGHIJKL', 1, Srcs, Err));
+  Check('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╟ п╪я√я┌п╨п╟', not FatFormat(Vol, 0, Sectors, 'a/b', 1, Srcs, Err));
   SetLength(Bad, 1);
   Bad[0] := Src('HUGE.BIN', Dir + 'huge.bin');
   MakeFile(Dir + 'huge.bin', 1, 1);
@@ -462,67 +462,67 @@ begin
   finally
     Free;
   end;
-  Check('вм╕ст б╕льший за том', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
-  Check('причина: не вм╕ща╓ться', Pos('не вм╕ща╓ться', Err) > 0);
+  Check('п╡п╪я√я│я┌ п╠я√п╩я▄я┬п╦п╧ п╥п╟ я┌п╬п╪', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
+  Check('п©я─п╦я┤п╦п╫п╟: п╫п╣ п╡п╪я√я┴п╟я■я┌я▄я│я▐', Pos('п╫п╣ п╡п╪я√я┴п╟я■я┌я▄я│я▐', Err) > 0);
   Vol.Free;
 
-  { --- кожне пошкодження виявля╓ться --- }
-  Damage('п╕дпис 55AA', @D_bootsig);
-  Damage('сектор╕в у BPB', @D_sectors);
-  Damage('spc не степ╕нь дв╕йки', @D_spc);
+  { --- п╨п╬п╤п╫п╣ п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п╡п╦я▐п╡п╩я▐я■я┌я▄я│я▐ --- }
+  Damage('п©я√п╢п©п╦я│ 55AA', @D_bootsig);
+  Damage('я│п╣п╨я┌п╬я─я√п╡ я┐ BPB', @D_sectors);
+  Damage('spc п╫п╣ я│я┌п╣п©я√п╫я▄ п╢п╡я√п╧п╨п╦', @D_spc);
   Damage('spc = 0', @D_spc0);
-  Damage('байт╕в на сектор', @D_bps);
-  Damage('одна коп╕я FAT', @D_nfats);
+  Damage('п╠п╟п╧я┌я√п╡ п╫п╟ я│п╣п╨я┌п╬я─', @D_bps);
+  Damage('п╬п╢п╫п╟ п╨п╬п©я√я▐ FAT', @D_nfats);
   Damage('media', @D_media);
-  Damage('кор╕нь не 2', @D_rootcl);
-  Damage('вказ╕вник FSInfo', @D_fsinfoPtr);
-  Damage('тип ФС', @D_fstype);
-  Damage('розширений п╕дпис', @D_extsig);
-  Damage('резервний сектор', @D_backup);
-  Damage('FSInfo п╕дпис 1', @D_fsinfoSig);
-  Damage('FSInfo п╕дпис 2', @D_fsinfoSig2);
-  Damage('FSInfo п╕дпис 3', @D_fsinfoTrail);
-  Damage('FSInfo в╕льн╕', @D_fsinfoFree);
-  Damage('друга коп╕я FAT', @D_fat2);
+  Damage('п╨п╬я─я√п╫я▄ п╫п╣ 2', @D_rootcl);
+  Damage('п╡п╨п╟п╥я√п╡п╫п╦п╨ FSInfo', @D_fsinfoPtr);
+  Damage('я┌п╦п© п╓п║', @D_fstype);
+  Damage('я─п╬п╥я┬п╦я─п╣п╫п╦п╧ п©я√п╢п©п╦я│', @D_extsig);
+  Damage('я─п╣п╥п╣я─п╡п╫п╦п╧ я│п╣п╨я┌п╬я─', @D_backup);
+  Damage('FSInfo п©я√п╢п©п╦я│ 1', @D_fsinfoSig);
+  Damage('FSInfo п©я√п╢п©п╦я│ 2', @D_fsinfoSig2);
+  Damage('FSInfo п©я√п╢п©п╦я│ 3', @D_fsinfoTrail);
+  Damage('FSInfo п╡я√п╩я▄п╫я√', @D_fsinfoFree);
+  Damage('п╢я─я┐пЁп╟ п╨п╬п©я√я▐ FAT', @D_fat2);
   Damage('FAT[0]', @D_fat0);
   Damage('FAT[1]', @D_fat1);
-  Damage('об╕рваний ланцюг', @D_chain);
-  Damage('поганий кластер', @D_bad);
-  Damage('перехресне посилання', @D_cross);
-  Damage('цикл у ланцюз╕', @D_cycle);
-  Damage('вит╕к кластера', @D_leak);
-  Damage('контрольна сума LFN', @D_lfnsum);
-  Damage('порядок LFN', @D_lfnseq);
-  Damage('LFN без короткого запису', @D_lfnorphan);
-  Damage('розм╕р б╕льший за ланцюг', @D_size);
-  Damage('розм╕р менший за ланцюг', @D_sizeSmall);
-  Damage('запис .. хибний', @D_dotdot);
-  Damage('запис . хибний', @D_dot);
-  Damage('розм╕р теки', @D_dirsize);
-  Damage('порожн╕й файл з кластером', @D_emptycl);
-  Damage('дан╕ п╕сля к╕нця перел╕ку', @D_afterend);
-  Damage('тека вказу╓ на кор╕нь', @D_rootAsFile);
+  Damage('п╬п╠я√я─п╡п╟п╫п╦п╧ п╩п╟п╫я├я▌пЁ', @D_chain);
+  Damage('п©п╬пЁп╟п╫п╦п╧ п╨п╩п╟я│я┌п╣я─', @D_bad);
+  Damage('п©п╣я─п╣я┘я─п╣я│п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐', @D_cross);
+  Damage('я├п╦п╨п╩ я┐ п╩п╟п╫я├я▌п╥я√', @D_cycle);
+  Damage('п╡п╦я┌я√п╨ п╨п╩п╟я│я┌п╣я─п╟', @D_leak);
+  Damage('п╨п╬п╫я┌я─п╬п╩я▄п╫п╟ я│я┐п╪п╟ LFN', @D_lfnsum);
+  Damage('п©п╬я─я▐п╢п╬п╨ LFN', @D_lfnseq);
+  Damage('LFN п╠п╣п╥ п╨п╬я─п╬я┌п╨п╬пЁп╬ п╥п╟п©п╦я│я┐', @D_lfnorphan);
+  Damage('я─п╬п╥п╪я√я─ п╠я√п╩я▄я┬п╦п╧ п╥п╟ п╩п╟п╫я├я▌пЁ', @D_size);
+  Damage('я─п╬п╥п╪я√я─ п╪п╣п╫я┬п╦п╧ п╥п╟ п╩п╟п╫я├я▌пЁ', @D_sizeSmall);
+  Damage('п╥п╟п©п╦я│ .. я┘п╦п╠п╫п╦п╧', @D_dotdot);
+  Damage('п╥п╟п©п╦я│ . я┘п╦п╠п╫п╦п╧', @D_dot);
+  Damage('я─п╬п╥п╪я√я─ я┌п╣п╨п╦', @D_dirsize);
+  Damage('п©п╬я─п╬п╤п╫я√п╧ я└п╟п╧п╩ п╥ п╨п╩п╟я│я┌п╣я─п╬п╪', @D_emptycl);
+  Damage('п╢п╟п╫я√ п©я√я│п╩я▐ п╨я√п╫я├я▐ п©п╣я─п╣п╩я√п╨я┐', @D_afterend);
+  Damage('я┌п╣п╨п╟ п╡п╨п╟п╥я┐я■ п╫п╟ п╨п╬я─я√п╫я▄', @D_rootAsFile);
 
-  { --- не-том --- }
+  { --- п╫п╣-я┌п╬п╪ --- }
   Vol := NewVolume;
-  Check('нул╕ не ╓ FAT32', not FatVerify(Vol, 0, Sectors, Listing, Vid, Err));
-  Check('закоротка область', not FatVerify(Vol, 0, 10, Listing, Vid, Err));
-  Check('база не кратна сектору', not FatVerify(Vol, 7, Sectors, Listing, Vid, Err));
+  Check('п╫я┐п╩я√ п╫п╣ я■ FAT32', not FatVerify(Vol, 0, Sectors, Listing, Vid, Err));
+  Check('п╥п╟п╨п╬я─п╬я┌п╨п╟ п╬п╠п╩п╟я│я┌я▄', not FatVerify(Vol, 0, 10, Listing, Vid, Err));
+  Check('п╠п╟п╥п╟ п╫п╣ п╨я─п╟я┌п╫п╟ я│п╣п╨я┌п╬я─я┐', not FatVerify(Vol, 7, Sectors, Listing, Vid, Err));
   Vol.Free;
   Vol := TMemoryStream.Create;
   Vol.SetSize(100 * 512);
-  Check('пот╕к коротший за область: в╕дмова без винятку',
+  Check('п©п╬я┌я√п╨ п╨п╬я─п╬я┌я┬п╦п╧ п╥п╟ п╬п╠п╩п╟я│я┌я▄: п╡я√п╢п╪п╬п╡п╟ п╠п╣п╥ п╡п╦п╫я▐я┌п╨я┐',
     not FatVerify(Vol, 0, Sectors, Listing, Vid, Err));
   Vol.Free;
   Good.Free;
 
-  { --- прибирання --- }
+  { --- п©я─п╦п╠п╦я─п╟п╫п╫я▐ --- }
   DeleteFile(Boot); DeleteFile(Kernel); DeleteFile(Readme); DeleteFile(Long1);
   DeleteFile(Empty); DeleteFile(Big); DeleteFile(Dir + 'huge.bin');
   RemoveDir(Dir);
 
   WriteLn;
-  WriteLn('Перев╕рок: ', Total, ', провал╕в: ', Failed);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Total, ', п©я─п╬п╡п╟п╩я√п╡: ', Failed);
   if Failed <> 0 then
     Halt(1);
   WriteLn('WSM_FAT32_SELFTEST_OK');
