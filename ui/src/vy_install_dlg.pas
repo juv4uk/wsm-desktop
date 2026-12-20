@@ -73,7 +73,7 @@ var
 begin
   if Length(S) <= Per then
   begin
-    DlgLabel(Dlg, X, Y, FitText(S, TextMaxW + 4 - X));
+    DlgLabel(Dlg, X, Y, FitTextUtf8(S, TextMaxW + 4 - X));
     Exit;
   end;
   K := Per;
@@ -87,11 +87,11 @@ begin
   end;
   A := Copy(S, 1, K);
   B := Trim(Copy(S, K + 1, Length(S)));
-  DlgLabel(Dlg, X, Y, FitText(A, TextMaxW + 4 - X));
+  DlgLabel(Dlg, X, Y, FitTextUtf8(A, TextMaxW + 4 - X));
   if Length(B) > Per then
-    B := FitText(ShortText(B, Per - 3), TextMaxW + 4 - X) + '...';
+    B := FitTextUtf8(ShortText(B, Per - 3), TextMaxW + 4 - X) + '...';
   if B <> '' then
-    DlgLabel(Dlg, X, Y + 10, FitText(B, TextMaxW + 4 - X));
+    DlgLabel(Dlg, X, Y + 10, FitTextUtf8(B, TextMaxW + 4 - X));
 end;
 
 function InstallerReportEvidenceMatches(const Hw: THwSnapshot;

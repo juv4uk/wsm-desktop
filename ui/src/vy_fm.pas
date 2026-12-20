@@ -1229,7 +1229,7 @@ begin
   { заголовок із шляхом }
   if Active then
     FillRect(F, X + 1, Y + 1, X + W - 1, Y + 10, PatBlack);
-  DrawText(F, X + 3, Y + 1, FitText(P.Path, W - 6), not Active);
+  DrawTextUtf8(F, X + 3, Y + 1, FitTextUtf8(P.Path, W - 6), not Active);
   HLine(F, X, X + W, Y + 10, True);
 
   { 32x32 гліф використовуємо лише там, де він повністю вміщується.
@@ -1280,22 +1280,22 @@ begin
       begin
         if Active then
         begin
-          DrawText(F, X + 40, RowY + 14,
-            FitText(S, W - 44 - TextWidth(Sz)), False);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, False);
+          DrawTextUtf8(F, X + 40, RowY + 14,
+            FitTextUtf8(S, W - 44 - TextWidthUtf8(Sz)), False);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 14, Sz, False);
         end
         else
         begin
-          DrawText(F, X + 40, RowY + 14,
-            FitText(S, W - 44 - TextWidth(Sz)), True);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, True);
+          DrawTextUtf8(F, X + 40, RowY + 14,
+            FitTextUtf8(S, W - 44 - TextWidthUtf8(Sz)), True);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 14, Sz, True);
         end;
       end
       else
       begin
-        DrawText(F, X + 40, RowY + 14,
-          FitText(S, W - 44 - TextWidth(Sz)), True);
-        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, True);
+        DrawTextUtf8(F, X + 40, RowY + 14,
+          FitTextUtf8(S, W - 44 - TextWidthUtf8(Sz)), True);
+        DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 14, Sz, True);
       end;
     end
     else
@@ -1305,23 +1305,23 @@ begin
       begin
         if Active then
         begin
-          DrawText(F, X + 3, RowY + 1,
-            FitText(S, W - 8 - TextWidth(Sz)), False);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, False);
+          DrawTextUtf8(F, X + 3, RowY + 1,
+            FitTextUtf8(S, W - 8 - TextWidthUtf8(Sz)), False);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 1, Sz, False);
         end
         else
         begin
           FrameRect(F, X + 1, RowY, X + W - 1, RowY + RowH, True);
-          DrawText(F, X + 3, RowY + 1,
-            FitText(S, W - 8 - TextWidth(Sz)), True);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+          DrawTextUtf8(F, X + 3, RowY + 1,
+            FitTextUtf8(S, W - 8 - TextWidthUtf8(Sz)), True);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 1, Sz, True);
         end;
       end
       else
       begin
-        DrawText(F, X + 3, RowY + 1,
-          FitText(S, W - 8 - TextWidth(Sz)), True);
-        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+        DrawTextUtf8(F, X + 3, RowY + 1,
+          FitTextUtf8(S, W - 8 - TextWidthUtf8(Sz)), True);
+        DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 1, Sz, True);
       end;
     end;
   end;
@@ -1334,9 +1334,9 @@ begin
     if P.Marked[I] then
       Inc(Idx);
   if PanelIsEmpty(P) then
-    DrawText(F, X + 3, Y + H - 10, 'тека порожня', True)
+    DrawTextUtf8(F, X + 3, Y + H - 10, 'тека порожня', True)
   else
-    DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
+    DrawTextUtf8(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
       '  позн. ' + OsIntToStr(Idx), True);
 end;
 
@@ -1350,7 +1350,7 @@ begin
   FillRect(F, X, Y, X + W, Y + H, PatWhite);
   FrameRect(F, X, Y, X + W, Y + H, True);
   FillRect(F, X + 1, Y + 1, X + W - 1, Y + 10, PatBlack);
-  DrawText(F, X + 3, Y + 1, FitText(C.ViewTitle, W - 6), False);
+  DrawTextUtf8(F, X + 3, Y + 1, FitTextUtf8(C.ViewTitle, W - 6), False);
   HLine(F, X, X + W, Y + 10, True);
   Rows := (H - 11 - 11) div RowH;
   if Rows < 1 then
@@ -1361,7 +1361,7 @@ begin
     Idx := C.ViewTop + I;
     if Idx >= Length(C.ViewLine) then
       Break;
-    DrawText(F, X + 3, Y + 11 + I * RowH + 1, FitText(C.ViewLine[Idx], W - 8), True);
+    DrawTextUtf8(F, X + 3, Y + 11 + I * RowH + 1, FitTextUtf8(C.ViewLine[Idx], W - 8), True);
   end;
   HLine(F, X, X + W, Y + H - 11, True);
   Pos_ := '';
@@ -1373,7 +1373,7 @@ begin
       Pos_ := Pos_ + ' * ';
     Pos_ := Pos_ + C.ViewNote;
   end;
-  DrawText(F, X + 3, Y + H - 10, FitText(Pos_, W - 6), True);
+  DrawTextUtf8(F, X + 3, Y + H - 10, FitTextUtf8(Pos_, W - 6), True);
 end;
 
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
@@ -1394,7 +1394,7 @@ begin
     DrawOnePanel: підсумок стосується командера цілком, не однієї панелі. }
   Status := FmStatusLine(C);
   if Status <> '' then
-    DrawText(F, X + 3, Y + H - 10, Status, True);
+    DrawTextUtf8(F, X + 3, Y + H - 10, Status, True);
 end;
 
 end.
