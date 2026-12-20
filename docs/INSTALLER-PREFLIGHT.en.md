@@ -4,13 +4,13 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **ARCHIVE / LEGACY — status 2026-12-17.** This document describes the former Guix System/Linux-libre, Python and/or Calamares/CLI/TUI line. Those backends, runtimes and frontends are not part of the active product, build path, package manager or required CI. All text below—including statuses, commands, tests and requirements—is retained for history and provenance only; it is not a current specification and must not be executed or restored.
+> **ARCHIVE / LEGACY - status 2026-12-17.** This document describes the former Guix System/Linux-libre, Python and/or Calamares/CLI/TUI line. Those backends, runtimes and frontends are not part of the active product, build path, package manager or required CI. All text below-including statuses, commands, tests and requirements-is retained for history and provenance only; it is not a current specification and must not be executed or restored.
 >
-> **Current boundary:** the only user-facing installer is the FPC Vyshnia window flow. It is currently a read-only preview, without a complete production lifecycle and without destructive APPLY to physical disks. See [INSTALLER-UI.md](INSTALLER-UI.md) and follow-up work [#1651–#1655](https://github.com/juv4uk/wsm-desktop/issues/1651). Do not confuse these historical requirements with the current implementation.
+> **Current boundary:** the only user-facing installer is the FPC Vyshnia window flow. It is currently a read-only preview, without a complete production lifecycle and without destructive APPLY to physical disks. See [INSTALLER-UI.md](INSTALLER-UI.md) and follow-up work [#1651-#1655](https://github.com/juv4uk/wsm-desktop/issues/1651). Do not confuse these historical requirements with the current implementation.
 
 
 - Archived status: **Python prototype for the former Guix line / dry-run only**
-- Related: [#12 — handoff contract](https://github.com/juv4uk/wsm-desktop/issues/12), [#13 — preflight prototype](https://github.com/juv4uk/wsm-desktop/issues/13)
+- Related: [#12 - handoff contract](https://github.com/juv4uk/wsm-desktop/issues/12), [#13 - preflight prototype](https://github.com/juv4uk/wsm-desktop/issues/13)
 - Hardware input: [report schema v1](hardware/REPORT-FORMAT.md), produced by the read-only collector
 
 ## Purpose
@@ -41,9 +41,9 @@ Both `--preflight` and `--dry-run` are mandatory. There is no apply command in t
 
 ## Exit codes
 
-- `0` — report validated and draft plan emitted.
-- `2` — CLI usage, file, JSON, or schema error; no plan emitted.
-- `3` — required critical evidence is unresolved; no plan emitted.
+- `0` - report validated and draft plan emitted.
+- `2` - CLI usage, file, JSON, or schema error; no plan emitted.
+- `3` - required critical evidence is unresolved; no plan emitted.
 
 ## Evidence policy
 

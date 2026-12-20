@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
+# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Install the native FPC package with Bazar and configure its relocated compiler.
 #
@@ -50,19 +53,36 @@ fi
 chmod +x "$dist/bazar"
 xz --decompress --keep --force "$dist/fpc-3.3.1.nar.xz"
 
-install_output=$("$dist/bazar" install "$dist/fpc-3.3.1.nar" --root "$root" 2>&1) || {
-  printf '%s\n' "$install_output" >&2
-  exit 1
-}
-printf '%s\n' "$install_output" >&2
-package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^\(п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬\|я┐п╤п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬\): //p' | tail -n 1)
+install_rc=0
+install_output=$("$dist/bazar" install "$dist/fpc-3.3.1.nar" --root "$root" 2>&1) || install_rc=$?
+if [[ "$install_rc" -ne 0 ]]; then
+  # Bazar's host executable reports UTF-8. Convert its diagnostic at this
+  # explicit boundary before the runner's KOI8-U log stream is decoded.
+  if normalized=$(printf '%s\n' "$install_output" | iconv -f UTF-8 -t KOI8-U 2>/dev/null); then
+    printf '%s\n' "$normalized" >&2
+  else
+    printf 'Bazar install failed (exit %s; diagnostic was not valid UTF-8)\n' "$install_rc" >&2
+  fi
+  exit "$install_rc"
+fi
+package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^\(\xd7\xd3\xd4\xc1\xce\xcf\xd7\xcc\xc5\xce\xcf\|\xd5\xd6\xc5 \xd7\xd3\xd4\xc1\xce\xcf\xd7\xcc\xc5\xce\xcf\): //p' | tail -n 1)
+if [[ -z "$package_dir" ]]; then
+  # Older/newer Bazar host builds may report UTF-8. Normalize the complete
+  # diagnostic once, then parse and log only the canonical KOI8-U form.
+  install_output=$(printf '%s\n' "$install_output" | iconv -f UTF-8 -t KOI8-U) \
+    || fail "Bazar install output is neither the expected KOI8-U nor valid UTF-8"
+  package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^\(\xd7\xd3\xd4\xc1\xce\xcf\xd7\xcc\xc5\xce\xcf\|\xd5\xd6\xc5 \xd7\xd3\xd4\xc1\xce\xcf\xd7\xcc\xc5\xce\xcf\): //p' | tail -n 1)
+fi
 [[ -n "$package_dir" ]] || fail "Bazar did not report the installed package path"
 [[ -d "$package_dir" && ! -L "$package_dir" ]] || fail "Bazar package result is not a real directory"
 [[ "$(dirname "$package_dir")" == "$root" ]] || fail "Bazar installed outside the requested store"
 [[ "$(basename "$package_dir")" == fpc-3.3.1-* ]] || fail "Bazar returned an unexpected package ID"
 
 # Re-check the installed tree through Bazar after the archive has been consumed.
-"$dist/bazar" check "$package_dir" >&2
+if ! "$dist/bazar" check "$package_dir" >/dev/null 2>&1; then
+  fail "Bazar rejected installed package: $package_dir"
+fi
+printf 'Bazar package installed and verified: %s\n' "$package_dir" >&2
 rm -f "$dist/fpc-3.3.1.nar"
 
 cfg="$root/fpc-cfg"
