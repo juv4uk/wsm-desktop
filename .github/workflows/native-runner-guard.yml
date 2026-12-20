@@ -29,12 +29,8 @@ jobs:
         run: |
           echo "WINDOW_MANAGER_BLOB_SHA=$(git rev-parse :ui/src/vy_wm.pas)"
           git check-attr --all -- ui/src/vy_wm.pas
-          git show :ui/src/vy_wm.pas | od -An -tx1 -v | tr -d ' \n' | tr 'a-f' 'A-F' > "$RUNNER_TEMP/vy_wm.hex"
-          wc -c "$RUNNER_TEMP/vy_wm.hex"
-          for signature in E29593 E29595 E29596 E2959C E295A2 E295A4 E295A5 E295AB; do
-            count=$( (grep -oF "$signature" "$RUNNER_TEMP/vy_wm.hex" || true) | wc -l )
-            echo "WINDOW_MANAGER_SIGNATURE_$signature=$count"
-          done
+          git show :ui/src/vy_wm.pas | od -An -tx1 -N128
+          git show :ui/src/vy_wm.pas | od -An -tx1 -v | grep -oF 'e2 95 95' | wc -l || true
 
       - name: Test the guard against distorted display
         run: sh tests/test-koi8u-display-guard.sh && sh scripts/check-koi8u-display.sh
