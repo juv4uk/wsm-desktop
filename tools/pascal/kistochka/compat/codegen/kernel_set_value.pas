@@ -4,7 +4,7 @@
   множин, у К╕сточки - р╕вн╕сть масок LongWord, тож код виходу мусить
   зб╕гатися. Другий тип (12 член╕в) трима╓ б╕ти за межами першого байта. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_set_value;
 
 type

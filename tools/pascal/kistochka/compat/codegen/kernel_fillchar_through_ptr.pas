@@ -9,7 +9,7 @@
   тож перша ж перев╕рка да╓ чистий код виходу 1.
   Кожен крок зв╕ря╓ться з FPC тим самим кодом виходу. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_fillchar_through_ptr;
 
 var

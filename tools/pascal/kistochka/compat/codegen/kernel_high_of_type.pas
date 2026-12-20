@@ -6,7 +6,7 @@ program kernel_high_of_type;
   (wsm.memmap, рядок 101). }
 
 {$mode objfpc}{$H-}{$J-}
-{$codepage KOI8U}
+{$codepage 21866}
 
 var
   C: LongInt;

@@ -4,7 +4,7 @@
   ╖╖ вжива╓ ядро (wsm.kheap: RunError(203) при нестач╕ пам'ят╕).
   Ф╕кстура зв╕ря╓ код виходу з FPC: 203. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_runerror;
 
 begin

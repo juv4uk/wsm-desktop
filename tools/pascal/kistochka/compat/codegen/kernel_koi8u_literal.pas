@@ -4,7 +4,7 @@
   тому програма не залежить в╕д того, чим кодували файл - вона ф╕ксу╓,
   що байти д╕йшли до виконання незм╕неними. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_koi8u_literal;
 
 const

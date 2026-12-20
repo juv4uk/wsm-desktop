@@ -4,7 +4,7 @@
   спинявся `kistochka_codegen.pas` (`kistochka_codegen.Target := Target`).
   Читання й запис, ззовн╕ й усередин╕ модуля. FPC - еталон. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_qualified_global;
 
 uses kmod_qualified;

@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program for_loops;
 var
   I: LongInt; B: Byte; Sum, Count: LongInt; Q: QWord;

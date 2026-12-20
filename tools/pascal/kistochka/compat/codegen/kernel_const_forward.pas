@@ -5,7 +5,7 @@ program kernel_const_forward;
   DirectiveIs у лексер╕ К╕сточки кличе At(L, I). }
 
 {$mode objfpc}{$H-}{$J-}
-{$codepage KOI8U}
+{$codepage 21866}
 
 type
   TLexer = record

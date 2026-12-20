@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Рядков╕ л╕терали як PAnsiChar: пул з к╕нцевим нулем, склеювання, #N, '' всередин╕. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_strings;
 var
   Buf: array[0..63] of Byte;

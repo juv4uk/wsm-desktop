@@ -2,7 +2,7 @@
 program procedures;
 
 {$mode objfpc}{$H-}{$J-}
-{$codepage KOI8U}
+{$codepage 21866}
 
 var
   Total, A, B: LongInt;
