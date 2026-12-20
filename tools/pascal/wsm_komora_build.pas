@@ -164,7 +164,7 @@ var
   KindName: RawByteString;
   ChildPrefix: RawByteString;
 begin
-  Result := '';
+  SetLength(Result, 0);
   SetLength(Order, Length(Root.Kids));
   for I := 0 to High(Order) do
     Order[I] := Root.Kids[I];

@@ -88,10 +88,10 @@ var
   Rc: Integer;
   X: TKmExtent;
   H: TKmHash;
-  Kind: string;
+  Kind: RawByteString;
   Nm, ChildPrefix: RawByteString;
 begin
-  Result := '';
+  SetLength(Result, 0);
   SetLength(GEnts, 0);
   Rc := KmDirEach(V, Dir, @CollectEntry, nil);
   if Rc <> KmOk then
@@ -153,7 +153,7 @@ var
   I: Integer;
   Rc: Integer;
 begin
-  Result := '';
+  SetLength(Result, 0);
   SetLength(GKeys, 0);
   Rc := KmIndexEach(V, @CollectKey, nil);
   if Rc <> KmOk then
