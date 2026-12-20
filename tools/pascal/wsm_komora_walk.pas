@@ -44,17 +44,6 @@ begin
   Result := True;
 end;
 
-procedure AppendRaw(var Dest: RawByteString; const Part: RawByteString);
-var
-  OldLen, PartLen: SizeInt;
-begin
-  PartLen := Length(Part);
-  if PartLen = 0 then Exit;
-  OldLen := Length(Dest);
-  SetLength(Dest, OldLen + PartLen);
-  Move(Part[1], Dest[OldLen + 1], PartLen);
-end;
-
 function EntName(const E: TKmDirEntry): RawByteString;
 var
   I: Integer;
@@ -115,15 +104,15 @@ begin
   for I := 0 to High(Ents) do
   begin
     Nm := Prefix;
-    AppendRaw(Nm, EntName(Ents[I]));
+    AppendBytes(Nm, EntName(Ents[I]));
     case Ents[I].Kind of
       KmKindDir:
         begin
-          AppendRaw(Result, Nm);
-          AppendRaw(Result, ' dir 0 0 -'#10);
+          AppendBytes(Result, Nm);
+          AppendBytes(Result, ' dir 0 0 -'#10);
           ChildPrefix := Nm;
-          AppendRaw(ChildPrefix, '/');
-          AppendRaw(Result, WalkDir(V, Ents[I].Child, ChildPrefix));
+          AppendBytes(ChildPrefix, '/');
+          AppendBytes(Result, WalkDir(V, Ents[I].Child, ChildPrefix));
           if WalkErr <> KmOk then Exit;
         end;
       KmKindFile, KmKindSymlink:
@@ -137,16 +126,16 @@ begin
             Exit;
           end;
           if Ents[I].Kind = KmKindFile then Kind := 'file' else Kind := 'link';
-          AppendRaw(Result, Nm);
-          AppendRaw(Result, ' ');
-          AppendRaw(Result, Kind);
-          AppendRaw(Result, ' ');
-          AppendRaw(Result, IntToStr(Ents[I].Mode));
-          AppendRaw(Result, ' ');
-          AppendRaw(Result, IntToStr(X.Size));
-          AppendRaw(Result, ' ');
-          AppendRaw(Result, KbHex(H));
-          AppendRaw(Result, #10);
+          AppendBytes(Result, Nm);
+          AppendBytes(Result, ' ');
+          AppendBytes(Result, Kind);
+          AppendBytes(Result, ' ');
+          AppendBytes(Result, IntToStr(Ents[I].Mode));
+          AppendBytes(Result, ' ');
+          AppendBytes(Result, IntToStr(X.Size));
+          AppendBytes(Result, ' ');
+          AppendBytes(Result, KbHex(H));
+          AppendBytes(Result, #10);
         end;
     else
       begin
@@ -176,10 +165,10 @@ begin
   GKeys := nil;
   for I := 0 to High(Keys) do
   begin
-    AppendRaw(Result, 'pkg ');
-    AppendRaw(Result, KbHex(Keys[I].Key));
-    AppendRaw(Result, #10);
-    AppendRaw(Result, WalkDir(V, Keys[I].Ptr, ''));
+    AppendBytes(Result, 'pkg ');
+    AppendBytes(Result, KbHex(Keys[I].Key));
+    AppendBytes(Result, #10);
+    AppendBytes(Result, WalkDir(V, Keys[I].Ptr, ''));
     if WalkErr <> KmOk then Exit;
   end;
 end;

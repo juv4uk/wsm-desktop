@@ -67,19 +67,21 @@ type
 function KbKey(N: Integer): TKmHash;
 { Еталонний перел╕к дерева: рядок на вузол "шлях тип режим розм╕р sha256". }
 function KbListing(Root: TKbNode; const Prefix: RawByteString): RawByteString;
+{ Дописати байти без перекодування (див. AppendBytes у реал╕зац╕╖). }
+procedure AppendBytes(var S: RawByteString; const B: RawByteString);
 function KbHex(const H: TKmHash): string;
 
 implementation
 
-procedure AppendRaw(var Dest: RawByteString; const Part: RawByteString);
+procedure AppendBytes(var S: RawByteString; const B: RawByteString);
 var
   OldLen, PartLen: SizeInt;
 begin
-  PartLen := Length(Part);
+  PartLen := Length(B);
   if PartLen = 0 then Exit;
-  OldLen := Length(Dest);
-  SetLength(Dest, OldLen + PartLen);
-  Move(Part[1], Dest[OldLen + 1], PartLen);
+  OldLen := Length(S);
+  SetLength(S, OldLen + PartLen);
+  Move(B[1], S[OldLen + 1], PartLen);
 end;
 
 constructor TKbNode.Create(AKind: Byte; const AName: RawByteString);
@@ -188,13 +190,13 @@ begin
     end;
     if T.Kind = KmKindDir then
     begin
-      AppendRaw(Result, Prefix);
-      AppendRaw(Result, T.Name);
-      AppendRaw(Result, ' dir 0 0 -'#10);
+      AppendBytes(Result, Prefix);
+      AppendBytes(Result, T.Name);
+      AppendBytes(Result, ' dir 0 0 -'#10);
       ChildPrefix := Prefix;
-      AppendRaw(ChildPrefix, T.Name);
-      AppendRaw(ChildPrefix, '/');
-      AppendRaw(Result, KbListing(T, ChildPrefix));
+      AppendBytes(ChildPrefix, T.Name);
+      AppendBytes(ChildPrefix, '/');
+      AppendBytes(Result, KbListing(T, ChildPrefix));
     end
     else
     begin
@@ -202,17 +204,17 @@ begin
         Sha256Buf(@T.Content[1], Length(T.Content), H)
       else
         Sha256Buf(nil, 0, H);
-      AppendRaw(Result, Prefix);
-      AppendRaw(Result, T.Name);
-      AppendRaw(Result, ' ');
-      AppendRaw(Result, KindName);
-      AppendRaw(Result, ' ');
-      AppendRaw(Result, IntToStr(Ord(T.Exec)));
-      AppendRaw(Result, ' ');
-      AppendRaw(Result, IntToStr(Length(T.Content)));
-      AppendRaw(Result, ' ');
-      AppendRaw(Result, KbHex(H));
-      AppendRaw(Result, #10);
+      AppendBytes(Result, Prefix);
+      AppendBytes(Result, T.Name);
+      AppendBytes(Result, ' ');
+      AppendBytes(Result, KindName);
+      AppendBytes(Result, ' ');
+      AppendBytes(Result, IntToStr(Ord(T.Exec)));
+      AppendBytes(Result, ' ');
+      AppendBytes(Result, IntToStr(Length(T.Content)));
+      AppendBytes(Result, ' ');
+      AppendBytes(Result, KbHex(H));
+      AppendBytes(Result, #10);
     end;
   end;
 end;
