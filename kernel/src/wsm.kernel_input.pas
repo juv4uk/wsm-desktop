@@ -29,8 +29,8 @@ uses
   vy_wm;
 
 const
-  InputFrameWidth = 960;
-  InputFrameHeight = 540;
+  InputFrameWidth = 480;
+  InputFrameHeight = 270;
 
   CursorBox = 12;
 
@@ -49,8 +49,8 @@ var
   GKeyIndicator: Boolean = False;
   GFrameOriginX: LongInt = 0;
   GFrameOriginY: LongInt = 0;
-  GFrameWidth: LongInt = 960;
-  GFrameHeight: LongInt = 540;
+  GFrameWidth: LongInt = InputFrameWidth;
+  GFrameHeight: LongInt = InputFrameHeight;
   GScale: LongInt = 1;
   { Стр╕лка з vy_wm, намальована на б╕лому й на чорному: що зб╕глося, те непрозоре. }
   GCursorOnWhite, GCursorOnBlack: TFrame;
@@ -184,8 +184,8 @@ begin
     Exit;
   end;
 
-  if (GSurface.Width < 480) or
-     (GSurface.Height < 270) then
+  if (GSurface.Width < InputFrameWidth) or
+     (GSurface.Height < InputFrameHeight) then
   begin
     Result := 3;
     Exit;
@@ -230,7 +230,6 @@ begin
   { The caller dispatches the event first, then paints the cursor above any windows. }
   Result := 1;
 end;
-
 
 procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
 begin
