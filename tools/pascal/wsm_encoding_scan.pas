@@ -226,11 +226,31 @@ begin
  end;
  if Reported then Inc(BadFiles);
 end;
+function HasEmbeddedUtf8Cyrillic(const S:RawByteString):Boolean;
+var I,P,NextP:SizeInt; C,RunCyr:LongInt;
+begin
+ Result:=False;
+ for I:=1 to Length(S) do begin
+  P:=I; RunCyr:=0;
+  while P<=Length(S) do begin
+   NextP:=P;
+   if not NextUtf8(S,NextP,C) then Break;
+   if Cyrillic(C) then Inc(RunCyr)
+   else if C>=$80 then Break;
+   P:=NextP;
+  end;
+  if (RunCyr>=5) and ((P-I)>=10) then Exit(True);
+ end;
+end;
+
 procedure CheckRawLine(const Path:string; LineNo:LongInt; const S:RawByteString);
 var I:SizeInt;
 begin
  for I:=1 to Length(S) do if WrongGlyph(KoiMap[Ord(S[I])]) then begin
   Issue('KOI8U_BYTE_MAP_CONFLICT',Path,LineNo); Inc(BadFiles); Exit;
+ end;
+ if HasEmbeddedUtf8Cyrillic(S) then begin
+  Issue('UTF8_FRAGMENT_IN_KOI8U_LINE',Path,LineNo); Inc(BadFiles);
  end;
 end;
 procedure CheckLines(const Path:string; const Data:RawByteString; out HasRaw:Boolean);

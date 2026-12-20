@@ -19,6 +19,7 @@ git -C "$repo" config user.email "encoding-test@example.invalid"
 # The FPC KOI8-U wrapper materializes this compiler map in the current directory.
 printf '21866.txt\ntools/pascal/21866.txt\n' > "$repo/.gitignore"
 printf '\320\237\321\200\320\270\320\262\321\226\321\202\n' > "$repo/good.opaque"
+printf '\362\305\244\323\324\322\n' > "$repo/good-koi8u.opaque"
 git -C "$repo" add .
 (cd "$repo" && sh scripts/check-encoding-tree.sh)
 printf '\303\262\303\205\302\244\303\223\303\224\303\222\n' > "$repo/bad-mojibake.txt"
@@ -40,6 +41,16 @@ grep -Fq 'KOI8U_AS_LATIN1_MOJIBAKE mixed.txt:1' "$tmp/out" || { cat "$tmp/out" >
 grep -Fq 'raw_non_utf8=1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 git -C "$repo" rm --cached -q mixed.txt
 rm -f "$repo/mixed.txt"
+
+# UTF-8 Cyrillic embedded in a raw KOI8-U line must also be rejected.
+printf '\320\237\321\200\320\270\320\262\321\226\321\202\362\305\244\323\324\322\n' > "$repo/mixed-same-line.txt"
+git -C "$repo" add mixed-same-line.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: same-line UTF-8 fragment passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_FRAGMENT_IN_KOI8U_LINE mixed-same-line.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q mixed-same-line.txt
+rm -f "$repo/mixed-same-line.txt"
 
 # UTF-8 mojibake caused by decoding the original UTF-8 bytes as Windows-1252.
 printf '\303\220\342\200\235\303\220\302\276\303\220\302\262\303\220\302\276\303\220\302\264\303\220\302\270\303\220\302\274\303\220\302\276\n' > "$repo/bad-Windows1252.txt"
@@ -100,4 +111,4 @@ printf 'untracked\n' > "$repo/new-source.opaque"
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: untracked file was not rejected" >&2; exit 1
 fi
-echo "ENCODING_SCAN_TEST_PASS: five corruption classes, mixed files, dirty and untracked trees"
+echo "ENCODING_SCAN_TEST_PASS: six corruption classes, mixed lines, dirty and untracked trees"
