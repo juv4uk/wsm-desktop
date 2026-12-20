@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Перетворю╓ ui/fonts/vyshneva.txt на ui/src/vy_fontdata.pas (чистий FPC, без Python).
+  п÷п╣я─п╣я┌п╡п╬я─я▌я■ ui/fonts/vyshneva.txt п╫п╟ ui/src/vy_fontdata.pas (я┤п╦я│я┌п╦п╧ FPC, п╠п╣п╥ Python).
 
-    gen_font <кор╕нь репозитор╕ю>           записати vy_fontdata.pas
-    gen_font <кор╕нь репозитор╕ю> --check   лише перев╕рити, що файл актуальний
+    gen_font <п╨п╬я─я√п╫я▄ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌>           п╥п╟п©п╦я│п╟я┌п╦ vy_fontdata.pas
+    gen_font <п╨п╬я─я√п╫я▄ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌> --check   п╩п╦я┬п╣ п©п╣я─п╣п╡я√я─п╦я┌п╦, я┴п╬ я└п╟п╧п╩ п╟п╨я┌я┐п╟п╩я▄п╫п╦п╧
 }
 program gen_font;
 
@@ -36,7 +36,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn(StdErr, 'використання: gen_font <кор╕нь репозитор╕ю> [--check]');
+    WriteLn(StdErr, 'п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: gen_font <п╨п╬я─я√п╫я▄ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌> [--check]');
     Halt(2);
   end;
   Root := IncludeTrailingPathDelimiter(ExpandFileName(ParamStr(1)));
@@ -46,13 +46,13 @@ begin
     G := FontParse(ReadAll(Src), ParseErr);
     if ParseErr <> '' then
     begin
-      WriteLn(StdErr, 'ПОМИЛКА ШРИФТА: ', ParseErr);
+      WriteLn(StdErr, 'п÷п·п°п≤п⌡п п░ п╗п═п≤п╓п╒п░: ', ParseErr);
       Halt(1);
     end;
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, 'ПОМИЛКА ШРИФТА: ', E.Message);
+      WriteLn(StdErr, 'п÷п·п°п≤п⌡п п░ п╗п═п≤п╓п╒п░: ', E.Message);
       Halt(1);
     end;
   end;
@@ -62,10 +62,10 @@ begin
     Old := ReadAll(Dst);
     if Old <> Text then
     begin
-      WriteLn(StdErr, 'vy_fontdata.pas застар╕в: запуст╕ть gen_font <кор╕нь>');
+      WriteLn(StdErr, 'vy_fontdata.pas п╥п╟я│я┌п╟я─я√п╡: п╥п╟п©я┐я│я┌я√я┌я▄ gen_font <п╨п╬я─я√п╫я▄>');
       Halt(1);
     end;
-    WriteLn('vy_fontdata.pas актуальний');
+    WriteLn('vy_fontdata.pas п╟п╨я┌я┐п╟п╩я▄п╫п╦п╧');
     Halt(0);
   end;
   F := TFileStream.Create(Dst, fmCreate);
@@ -74,5 +74,5 @@ begin
   finally
     F.Free;
   end;
-  WriteLn('записано ui/src/vy_fontdata.pas: ', Length(G), ' л╕тер');
+  WriteLn('п╥п╟п©п╦я│п╟п╫п╬ ui/src/vy_fontdata.pas: ', Length(G), ' п╩я√я┌п╣я─');
 end.
