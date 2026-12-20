@@ -67,6 +67,8 @@ type
 function KbKey(N: Integer): TKmHash;
 { Еталонний перел╕к дерева: рядок на вузол "шлях тип режим розм╕р sha256". }
 function KbListing(Root: TKbNode; const Prefix: RawByteString): RawByteString;
+{ Дописати байти без перекодування (див. AppendBytes у реал╕зац╕╖). }
+procedure AppendBytes(var S: RawByteString; const B: RawByteString);
 function KbHex(const H: TKmHash): string;
 
 implementation

@@ -153,7 +153,7 @@ end;
 function CmdList(const Path: string): Integer;
 var
   V: TKmVolume;
-  Text: string;
+  Text: RawByteString;
 begin
   Result := CmdOpen(Path, V);
   if Result <> 0 then Exit;
