@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Positive and negative fixtures for every protected Ukrainian display mapping.
 set -eu
 LC_ALL=C; export LC_ALL
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
@@ -22,44 +23,86 @@ cat > "$repo/ascii.pas" <<'EOF'
 program NativeAscii;
 begin end.
 EOF
+
+koi_decl='{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'
+utf8_decl='{$mode objfpc}{$H+}{$CODEPAGE UTF8}'
+native_bytes=''
+utf8_bytes=''
+wrong_bytes=''
+wrong_codes=''
+
+while IFS=';' read -r byte good goodhex goodoct wrong wronghex wrongoct; do
+  case "$byte" in ""|'#'*) continue;; esac
+  value=$(printf '%d' "0x$byte")
+  native_bytes="${native_bytes}\\$(printf '%03o' "$value")"
+  utf8_bytes="${utf8_bytes}$goodoct"
+  wrong_bytes="${wrong_bytes}$wrongoct"
+  wrong_codes="$wrong_codes $wrong"
+done < "$root/tools/encoding/maps/koi8u-display-conflicts.tsv"
+
+write_source() {
+  declaration=$1
+  output=$2
+  bytes=$3
+  {
+    printf '%s\n' "$declaration"
+    printf "const S='"
+    printf '%b' "$bytes"
+    printf "';\n"
+    printf 'begin end.\n'
+  } > "$output"
+}
+
 git -C "$repo" add .
-(cd "$repo" && sh scripts/check-koi8u-display.sh)
-{ printf '%s\n' '{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'; printf "const S='"; printf '\246'; printf "';\n"; } > "$repo/native.pas"
-git -C "$repo" add native.pas
+write_source "$koi_decl" "$repo/native-all.pas" "$native_bytes"
+write_source "$utf8_decl" "$repo/utf8-all.pas" "$utf8_bytes"
+git -C "$repo" add native-all.pas utf8-all.pas
 (cd "$repo" && sh scripts/check-koi8u-display.sh)
 
-# A wrong box glyph must be rejected under both KOI8-U and UTF-8 declarations.
-for declaration in '{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}' '{$mode objfpc}{$H+}{$CODEPAGE UTF8}'; do
-  { printf '%s\n' "$declaration"; printf "const S='"; printf '\342\225\225'; printf "';\n"; } > "$repo/bad.pas"
-  git -C "$repo" add bad.pas
+# Every one of the eight wrong glyphs must be refused under both declarations.
+for declaration in "$koi_decl" "$utf8_decl"; do
+  write_source "$declaration" "$repo/bad-all.pas" "$wrong_bytes"
+  git -C "$repo" add bad-all.pas
   if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
-    echo "KOI8U_DISPLAY_TEST_FAIL: corrupted glyph passed" >&2; exit 1
+    echo "KOI8U_DISPLAY_TEST_FAIL: corrupted glyphs passed" >&2
+    exit 1
   fi
-  grep -q 'U+2555' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
-  rm "$repo/bad.pas"; git -C "$repo" add -u
+  for codepoint in $wrong_codes; do
+    grep -Fq "$codepoint" "$tmp/out" || {
+      cat "$tmp/out" >&2
+      echo "KOI8U_DISPLAY_TEST_FAIL: guard did not identify $codepoint" >&2
+      exit 1
+    }
+  done
+  rm "$repo/bad-all.pas"
+  git -C "$repo" add -u
 done
 
-cat > "$repo/utf8.pas" <<'EOF'
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
-program Utf8Boundary;
-const S='і';
-begin end.
-EOF
-git -C "$repo" add -A
-(cd "$repo" && sh scripts/check-koi8u-display.sh)
-printf '\377\n' >> "$repo/utf8.pas"; git -C "$repo" add utf8.pas
+# Invalid UTF-8 must not pass a source that explicitly declares UTF-8.
+write_source "$utf8_decl" "$repo/invalid-utf8.pas" "plain-ascii"
+printf '\\377\\n' >> "$repo/invalid-utf8.pas"
+git -C "$repo" add invalid-utf8.pas
 if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
   echo "KOI8U_DISPLAY_TEST_FAIL: invalid UTF-8 passed" >&2; exit 1
 fi
+grep -q 'declares UTF-8 but contains invalid bytes' "$tmp/out" || {
+  cat "$tmp/out" >&2; exit 1;
+}
+rm "$repo/invalid-utf8.pas"
+git -C "$repo" add -u
 
-cat > "$repo/comment-only.pas" <<'EOF'
-// {$CODEPAGE UTF8}
-const S = 'і';
-begin end.
-EOF
+# A codepage declaration hidden in a comment is not an active declaration.
+{
+  printf '%s\\n' '// {$CODEPAGE UTF8}'
+  printf "const S='"
+  printf '\\321\\226'
+  printf "';\\nbegin end.\\n"
+} > "$repo/comment-only.pas"
 git -C "$repo" add comment-only.pas
 if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
   echo "KOI8U_DISPLAY_TEST_FAIL: commented directive was accepted" >&2; exit 1
 fi
-grep -q 'without an active codepage directive' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
-echo "KOI8U_DISPLAY_TEST_PASS: corrupted glyphs and mixed encodings rejected"
+grep -q 'without an active codepage directive' "$tmp/out" || {
+  cat "$tmp/out" >&2; exit 1;
+}
+echo "KOI8U_DISPLAY_TEST_PASS: all eight damaged glyphs and encoding mismatches rejected"
