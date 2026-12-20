@@ -16,3 +16,9 @@ tools/kernel-bench/results/*.md text eol=lf -working-tree-encoding
 # Bazar text metadata uses canonical LF; NAR archives remain exact binary bytes.
 bazar/** text eol=lf
 bazar/nar/** -text
+
+# These expanded native-kernel documents contain Unicode symbols outside KOI8-U.
+# Keep their Git worktrees UTF-8 instead of forcing an impossible conversion.
+docs/NATIVE-KERNEL-PARITY.md text eol=lf -working-tree-encoding
+docs/UI-SYSTEM.md text eol=lf -working-tree-encoding
+docs/WORKSTREAMS.md text eol=lf -working-tree-encoding
