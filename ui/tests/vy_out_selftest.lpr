@@ -63,7 +63,7 @@ begin
   CloseFile(Handle);
 end;
 
-procedure WriteAll(const Path: string; const Data: string);
+procedure WriteAll(const Path: string; const Data: RawByteString);
 var
   Handle: File;
 begin
@@ -76,6 +76,18 @@ begin
   if Length(Data) > 0 then
     BlockWrite(Handle, Data[1], Length(Data));
   CloseFile(Handle);
+end;
+
+function BytesEqual(const A, B: RawByteString): Boolean;
+var
+  I: LongInt;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  for I := 1 to Length(A) do
+    if Byte(A[I]) <> Byte(B[I]) then
+      Exit(False);
+  Result := True;
 end;
 
 procedure TestFreshWrite;
@@ -122,7 +134,7 @@ begin
   { Джерело тепер у KOI8-U, ╕ файл теж KOI8-U: зв╕ря╓мо т╕ сам╕ байти, без
     UTF8Encode ╕ без м╕тки CP_UTF8 - ╕накше один б╕к перекодувався б. }
   Before := 'НЕ Ч╤ПАТИ';
-  Check('вм╕ст наявного файлу не зм╕нено', After = Before,
+  Check('вм╕ст наявного файлу не зм╕нено', BytesEqual(After, Before),
     '"' + After + '"');
 
   DeleteFile(Path);

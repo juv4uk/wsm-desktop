@@ -20,15 +20,15 @@ type
   TKbNode = class
   public
     Kind: Byte;
-    Name: AnsiString;
+    Name: RawByteString;
     Exec: Boolean;
-    Content: AnsiString;
+    Content: RawByteString;
     Kids: array of TKbNode;
-    constructor Create(AKind: Byte; const AName: AnsiString);
+    constructor Create(AKind: Byte; const AName: RawByteString);
     destructor Destroy; override;
-    function AddDir(const AName: AnsiString): TKbNode;
-    function AddFile(const AName, AContent: AnsiString; AExec: Boolean): TKbNode;
-    function AddSymlink(const AName, ATarget: AnsiString): TKbNode;
+    function AddDir(const AName: RawByteString): TKbNode;
+    function AddFile(const AName, AContent: RawByteString; AExec: Boolean): TKbNode;
+    function AddSymlink(const AName, ATarget: RawByteString): TKbNode;
   end;
 
   TKomoraBuilder = class
@@ -39,9 +39,9 @@ type
     FRings: array of TKmRingRecord;
     FGen: QWord;
     function Alloc(Blocks: QWord): QWord;
-    function WriteObject(const Data: AnsiString; Kind: Byte): TKmBlockPtr;
+    function WriteObject(const Data: RawByteString; Kind: Byte): TKmBlockPtr;
     function WriteNode(N: TKbNode; Gen: QWord; out Mode: Byte): TKmBlockPtr;
-    procedure WriteMerkle(const Data: AnsiString; out DataBlock, DataBlocks,
+    procedure WriteMerkle(const Data: RawByteString; out DataBlock, DataBlocks,
       TreeBlock: QWord; out Levels: LongWord; out Root: TKmHash);
     function WriteIndex(Gen: QWord): TKmBlockPtr;
     function WriteRings(Gen: QWord): TKmBlockPtr;
@@ -66,12 +66,23 @@ type
 { Ключ пакета з числа (для тест╕в). }
 function KbKey(N: Integer): TKmHash;
 { Еталонний перел╕к дерева: рядок на вузол "шлях тип режим розм╕р sha256". }
-function KbListing(Root: TKbNode; const Prefix: string): string;
+function KbListing(Root: TKbNode; const Prefix: RawByteString): RawByteString;
 function KbHex(const H: TKmHash): string;
 
 implementation
 
-constructor TKbNode.Create(AKind: Byte; const AName: AnsiString);
+procedure AppendRaw(var Dest: RawByteString; const Part: RawByteString);
+var
+  OldLen, PartLen: SizeInt;
+begin
+  PartLen := Length(Part);
+  if PartLen = 0 then Exit;
+  OldLen := Length(Dest);
+  SetLength(Dest, OldLen + PartLen);
+  Move(Part[1], Dest[OldLen + 1], PartLen);
+end;
+
+constructor TKbNode.Create(AKind: Byte; const AName: RawByteString);
 begin
   inherited Create;
   Kind := AKind;
@@ -87,14 +98,14 @@ begin
   inherited Destroy;
 end;
 
-function TKbNode.AddDir(const AName: AnsiString): TKbNode;
+function TKbNode.AddDir(const AName: RawByteString): TKbNode;
 begin
   Result := TKbNode.Create(KmKindDir, AName);
   SetLength(Kids, Length(Kids) + 1);
   Kids[High(Kids)] := Result;
 end;
 
-function TKbNode.AddFile(const AName, AContent: AnsiString; AExec: Boolean): TKbNode;
+function TKbNode.AddFile(const AName, AContent: RawByteString; AExec: Boolean): TKbNode;
 begin
   Result := TKbNode.Create(KmKindFile, AName);
   Result.Content := AContent;
@@ -103,7 +114,7 @@ begin
   Kids[High(Kids)] := Result;
 end;
 
-function TKbNode.AddSymlink(const AName, ATarget: AnsiString): TKbNode;
+function TKbNode.AddSymlink(const AName, ATarget: RawByteString): TKbNode;
 begin
   Result := TKbNode.Create(KmKindSymlink, AName);
   Result.Content := ATarget;
@@ -128,7 +139,7 @@ begin
     Result := Result + LowerCase(IntToHex(H[I], 2));
 end;
 
-function ByteLess(const A, B: AnsiString): Boolean;
+function ByteLess(const A, B: RawByteString): Boolean;
 var
   I, M: Integer;
 begin
@@ -140,7 +151,7 @@ begin
   Result := Length(A) < Length(B);
 end;
 
-function KbListing(Root: TKbNode; const Prefix: string): string;
+function KbListing(Root: TKbNode; const Prefix: RawByteString): RawByteString;
 type
   TArr = array of TKbNode;
 var
@@ -148,7 +159,8 @@ var
   I, J: Integer;
   T: TKbNode;
   H: TKmHash;
-  KindName: string;
+  KindName: RawByteString;
+  ChildPrefix: RawByteString;
 begin
   Result := '';
   SetLength(Order, Length(Root.Kids));
@@ -176,8 +188,13 @@ begin
     end;
     if T.Kind = KmKindDir then
     begin
-      Result := Result + Prefix + T.Name + ' dir 0 0 -'#10;
-      Result := Result + KbListing(T, Prefix + T.Name + '/');
+      AppendRaw(Result, Prefix);
+      AppendRaw(Result, T.Name);
+      AppendRaw(Result, ' dir 0 0 -'#10);
+      ChildPrefix := Prefix;
+      AppendRaw(ChildPrefix, T.Name);
+      AppendRaw(ChildPrefix, '/');
+      AppendRaw(Result, KbListing(T, ChildPrefix));
     end
     else
     begin
@@ -185,8 +202,17 @@ begin
         Sha256Buf(@T.Content[1], Length(T.Content), H)
       else
         Sha256Buf(nil, 0, H);
-      Result := Result + Prefix + T.Name + ' ' + KindName + ' ' + IntToStr(Ord(T.Exec)) + ' ' +
-        IntToStr(Length(T.Content)) + ' ' + KbHex(H) + #10;
+      AppendRaw(Result, Prefix);
+      AppendRaw(Result, T.Name);
+      AppendRaw(Result, ' ');
+      AppendRaw(Result, KindName);
+      AppendRaw(Result, ' ');
+      AppendRaw(Result, IntToStr(Ord(T.Exec)));
+      AppendRaw(Result, ' ');
+      AppendRaw(Result, IntToStr(Length(T.Content)));
+      AppendRaw(Result, ' ');
+      AppendRaw(Result, KbHex(H));
+      AppendRaw(Result, #10);
     end;
   end;
 end;
@@ -214,7 +240,7 @@ begin
     raise Exception.Create('komora: образ заповнений');
 end;
 
-function TKomoraBuilder.WriteObject(const Data: AnsiString; Kind: Byte): TKmBlockPtr;
+function TKomoraBuilder.WriteObject(const Data: RawByteString; Kind: Byte): TKmBlockPtr;
 var
   Blocks: QWord;
   At: QWord;
@@ -229,7 +255,7 @@ begin
   Sha256Buf(@Data[1], Length(Data), Result.Hash);
 end;
 
-procedure TKomoraBuilder.WriteMerkle(const Data: AnsiString; out DataBlock, DataBlocks,
+procedure TKomoraBuilder.WriteMerkle(const Data: RawByteString; out DataBlock, DataBlocks,
   TreeBlock: QWord; out Levels: LongWord; out Root: TKmHash);
 var
   Cur: array of TKmHash;
