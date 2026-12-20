@@ -13,12 +13,12 @@
     - порядок канал╕в: PixelFormat 1 = BGR, 0 = RGB;
     - справжн╕й ст╕л буду╓ться й да╓ непорожн╕й кадр.
 
-  Вив╕д латиницею: консоль CI не UTF-8.
+  Вив╕д латиницею: консоль CI не KOI8-U.
 }
 
 program wsm_scene_bridge_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, wsm.gop_surface, vy_frame, vy_blit, wsm.scene_bridge;
@@ -143,3 +143,4 @@ begin
   WriteLn('WSM_SCENE_BRIDGE_SELFTEST_OK');
   Halt(0);
 end.
+°ТNL
