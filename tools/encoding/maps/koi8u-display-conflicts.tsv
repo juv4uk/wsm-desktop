@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # KOI8-U letter byte and its incorrect box-drawing display signature.
+# KOI8-R is not a WSM runtime encoding; these eight rows are a negative control
+# showing the exact box glyph produced when the same byte is decoded as KOI8-R.
 # byte;expected_unicode;expected_utf8_hex;expected_utf8_octal;wrong_unicode;wrong_utf8_hex;wrong_utf8_octal
 A4;U+0454;D194;\321\224;U+2553;E29593;\342\225\223
 A6;U+0456;D196;\321\226;U+2555;E29595;\342\225\225
