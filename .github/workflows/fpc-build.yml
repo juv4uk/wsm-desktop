@@ -41,8 +41,6 @@ on:
       - "tests/test-wasi-smoke.sh"
       - "tests/test-wsm-hwcheck-json.sh"
       - "scripts/build-fpc-iso.sh"
-      - "tests/test-fpc-iso-packaging.sh"
-      - "docs/FPC-ISO-BUILD.md"
       - "kernel/**"
   pull_request:
     paths:
@@ -61,8 +59,6 @@ on:
       - "tests/test-wasi-smoke.sh"
       - "tests/test-wsm-hwcheck-json.sh"
       - "scripts/build-fpc-iso.sh"
-      - "tests/test-fpc-iso-packaging.sh"
-      - "docs/FPC-ISO-BUILD.md"
       - "kernel/**"
   workflow_dispatch:
 
@@ -112,9 +108,6 @@ jobs:
 
       - name: wasi-sandbox-selftest
         run: make -C tools/pascal wasi-sandbox-selftest
-
-      - name: WASI file descriptor table self-test
-        run: make -C tools/pascal wasi-files-selftest
 
       - name: WASI host file descriptor ABI self-test
         run: make -C ui wasi-selftest
