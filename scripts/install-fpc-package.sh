@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# п▒п╟п╧я┌п╦, п╟ п╫п╣ п╩п╬п╨п╟п╩я▄: п╢п╤п╣я─п╣п╩п╟ п╧ п╢п╬п╨я┐п╪п╣п╫я┌п╦ - KOI8-U, я√ grep я┐ UTF-8
+# п╩п╬п╨п╟п╩я√ п╡п╡п╟п╤п╟п╡ п╠п╦ я≈я┘ п╢п╡я√п╧п╨п╬п╡п╦п╪п╦ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Install the native FPC package with Bazar and configure its relocated compiler.
