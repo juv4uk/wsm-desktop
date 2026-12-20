@@ -1,11 +1,11 @@
 #!/bin/sh
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# п▒п╟п╧я┌п╦, п╟ п╫п╣ п╩п╬п╨п╟п╩я▄: п╢п╤п╣я─п╣п╩п╟ п╧ п╢п╬п╨я┐п╪п╣п╫я┌п╦ - KOI8-U, я√ grep я┐ UTF-8
+# п╩п╬п╨п╟п╩я√ п╡п╡п╟п╤п╟п╡ п╠п╦ я≈я┘ п╢п╡я√п╧п╨п╬п╡п╦п╪п╦ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Перше ядро К╕сточки: збира╓мо EFI-застосунок, вантажимо в QEMU з OVMF ╕
-# перев╕ря╓мо рядок ╕з порту $E9 та код виходу isa-debug-exit.
-# Аргументи: <к╕сточка> <тека з k0_hello.pas>
+# п÷п╣я─я┬п╣ я▐п╢я─п╬ п я√я│я┌п╬я┤п╨п╦: п╥п╠п╦я─п╟я■п╪п╬ EFI-п╥п╟я│я┌п╬я│я┐п╫п╬п╨, п╡п╟п╫я┌п╟п╤п╦п╪п╬ п╡ QEMU п╥ OVMF я√
+# п©п╣я─п╣п╡я√я─я▐я■п╪п╬ я─я▐п╢п╬п╨ я√п╥ п©п╬я─я┌я┐ $E9 я┌п╟ п╨п╬п╢ п╡п╦я┘п╬п╢я┐ isa-debug-exit.
+# п░я─пЁя┐п╪п╣п╫я┌п╦: <п╨я√я│я┌п╬я┤п╨п╟> <я┌п╣п╨п╟ п╥ k0_hello.pas>
 set -eu
 kistochka=$1; fixtures=$2
 work=$(mktemp -d)
@@ -14,7 +14,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/esp/EFI/BOOT"
 "$kistochka" -Tuefi -o "$work/esp/EFI/BOOT/BOOTX64.EFI" "$fixtures/k0_hello.pas"
 [ "$(head -c 2 "$work/esp/EFI/BOOT/BOOTX64.EFI")" = MZ ] ||
-  { echo "FAIL: нема╓ заголовка MZ"; exit 1; }
+  { echo "FAIL: п╫п╣п╪п╟я■ п╥п╟пЁп╬п╩п╬п╡п╨п╟ MZ"; exit 1; }
 
 qemu=$(command -v qemu-system-x86_64 || true)
 code=""; vars=""
@@ -27,8 +27,8 @@ for dir in /usr/share/OVMF /usr/share/ovmf; do
   done
 done
 if [ -z "$qemu" ] || [ -z "$code" ] || [ -z "$vars" ]; then
-  echo "SKIP: нема╓ QEMU або OVMF; перев╕рено лише заголовок PE"
-  # У CI QEMU встановлено, ╕ мовчазний пропуск там був би помилкою.
+  echo "SKIP: п╫п╣п╪п╟я■ QEMU п╟п╠п╬ OVMF; п©п╣я─п╣п╡я√я─п╣п╫п╬ п╩п╦я┬п╣ п╥п╟пЁп╬п╩п╬п╡п╬п╨ PE"
+  # пё CI QEMU п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬, я√ п╪п╬п╡я┤п╟п╥п╫п╦п╧ п©я─п╬п©я┐я│п╨ я┌п╟п╪ п╠я┐п╡ п╠п╦ п©п╬п╪п╦п╩п╨п╬я▌.
   [ -z "${WSM_REQUIRE_QEMU:-}" ] || exit 1
   exit 0
 fi
@@ -42,9 +42,9 @@ timeout 240 "$qemu" -machine q35 -m 128 -display none -serial none -monitor none
   -drive format=raw,file=fat:rw:"$work/esp" \
   -debugcon file:"$work/debug.txt" -global isa-debugcon.iobase=0xe9 \
   -device isa-debug-exit,iobase=0xf4,iosize=0x04 >/dev/null 2>&1 || status=$?
-# isa-debug-exit: код = (значення << 1) | 1; ядро пише 33.
+# isa-debug-exit: п╨п╬п╢ = (п╥п╫п╟я┤п╣п╫п╫я▐ << 1) | 1; я▐п╢я─п╬ п©п╦я┬п╣ 33.
 [ "$status" = 67 ] ||
-  { echo "FAIL: QEMU завершився з кодом $status, оч╕кувалося 67"; exit 1; }
+  { echo "FAIL: QEMU п╥п╟п╡п╣я─я┬п╦п╡я│я▐ п╥ п╨п╬п╢п╬п╪ $status, п╬я┤я√п╨я┐п╡п╟п╩п╬я│я▐ 67"; exit 1; }
 grep -aq 'KISTOCHKA UEFI 0123456789' "$work/debug.txt" ||
-  { echo "FAIL: нема╓ рядка ядра в debugcon"; exit 1; }
-echo "PASS: ядро, з╕бране К╕сточкою, завантажилося в OVMF ╕ надрукувало рядок"
+  { echo "FAIL: п╫п╣п╪п╟я■ я─я▐п╢п╨п╟ я▐п╢я─п╟ п╡ debugcon"; exit 1; }
+echo "PASS: я▐п╢я─п╬, п╥я√п╠я─п╟п╫п╣ п я√я│я┌п╬я┤п╨п╬я▌, п╥п╟п╡п╟п╫я┌п╟п╤п╦п╩п╬я│я▐ п╡ OVMF я√ п╫п╟п╢я─я┐п╨я┐п╡п╟п╩п╬ я─я▐п╢п╬п╨"

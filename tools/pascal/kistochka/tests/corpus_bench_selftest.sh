@@ -1,9 +1,9 @@
 #!/bin/sh
-# âÁÊÔÉ, Á ÎÅ ÌÏËÁÌØ: ÄÖÅÒÅÌÁ Ê ÄÏËÕÍÅÎÔÉ - KOI8-U, ¦ grep Õ UTF-8
-# ÌÏËÁÌ¦ ××ÁÖÁ× ÂÉ §È Ä×¦ÊËÏ×ÉÍÉ (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Ð‘Ð°Ð¹Ñ‚Ð¸, Ð° Ð½Ðµ Ð»Ð¾ÐºÐ°Ð»ÑŒ: Ð´Ð¶ÐµÑ€ÐµÐ»Ð° Ð¹ Ð´Ð¾ÐºÑƒÐ¼ÐµÐ½Ñ‚Ð¸ - KOI8-U, Ñ– grep Ñƒ UTF-8
+# Ð»Ð¾ÐºÐ°Ð»Ñ– Ð²Ð²Ð°Ð¶Ð°Ð² Ð±Ð¸ Ñ—Ñ… Ð´Ð²Ñ–Ð¹ÐºÐ¾Ð²Ð¸Ð¼Ð¸ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# óÁÍÏÔÅÓÔ ÔÏÞÎÏÓÔ¦ ËÏÒÐÕÓÎÏÇÏ ×ÉÍ¦ÒÕ; FPC ÎÅ ÐÏÔÒ¦ÂÅÎ.
+# Ð¡Ð°Ð¼Ð¾Ñ‚ÐµÑÑ‚ Ñ‚Ð¾Ñ‡Ð½Ð¾ÑÑ‚Ñ– ÐºÐ¾Ñ€Ð¿ÑƒÑÐ½Ð¾Ð³Ð¾ Ð²Ð¸Ð¼Ñ–Ñ€Ñƒ; FPC Ð½Ðµ Ð¿Ð¾Ñ‚Ñ€Ñ–Ð±ÐµÐ½.
 set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
@@ -13,8 +13,8 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 mkdir -p "$work/corpus" "$work/high" "$work/fallback"
 : > "$work/corpus/sample.pas"
 
-# çÅÎÅÒÁÔÏÒ ÐÏ×ÎÏÇÏ ÚÁÇÏÌÏ×ËÁ ELF64 ÄÌÑ ÚÁÇÌÕÛÏË. ÷ÁÒ¦ÁÎÔÉ Ú ÈÉÂÎÉÍÉ
-# ÐÏÌÑÍÉ ÄÁÀÔØ ÚÍÏÇÕ ÐÅÒÅ×¦ÒÉÔÉ ËÏÖÎÕ ÕÍÏ×Õ ×ÁÌ¦ÄÁÔÏÒÁ ÏËÒÅÍÏ.
+# Ð“ÐµÐ½ÐµÑ€Ð°Ñ‚Ð¾Ñ€ Ð¿Ð¾Ð²Ð½Ð¾Ð³Ð¾ Ð·Ð°Ð³Ð¾Ð»Ð¾Ð²ÐºÐ° ELF64 Ð´Ð»Ñ Ð·Ð°Ð³Ð»ÑƒÑˆÐ¾Ðº. Ð’Ð°Ñ€Ñ–Ð°Ð½Ñ‚Ð¸ Ð· Ñ…Ð¸Ð±Ð½Ð¸Ð¼Ð¸
+# Ð¿Ð¾Ð»ÑÐ¼Ð¸ Ð´Ð°ÑŽÑ‚ÑŒ Ð·Ð¼Ð¾Ð³Ñƒ Ð¿ÐµÑ€ÐµÐ²Ñ–Ñ€Ð¸Ñ‚Ð¸ ÐºÐ¾Ð¶Ð½Ñƒ ÑƒÐ¼Ð¾Ð²Ñƒ Ð²Ð°Ð»Ñ–Ð´Ð°Ñ‚Ð¾Ñ€Ð° Ð¾ÐºÑ€ÐµÐ¼Ð¾.
 cat > "$work/write_elf64" <<'STUB'
 #!/bin/sh
 set -eu
@@ -55,8 +55,8 @@ export ELF_WRITER
 "$ELF_WRITER" "$work/valid-header.elf"
 [ "$(wc -c < "$work/valid-header.elf" | tr -d ' ')" -eq 64 ]
 
-# äÒÁÊ×ÅÒ, ÝÏ ÓÐÒÁ×Ä¦ ÓÔ×ÏÒÀ¤ ÁÒÔÅÆÁËÔ: ÐÏ×ÎÉÊ ÐÒÏÇ¦Î ÚÁÒÁÈÏ×Õ¤ÔØÓÑ ÌÉÛÅ
-# ÔÏÄ¦, ËÏÌÉ Ð¦ÓÌÑ ÎÕÌØÏ×ÏÇÏ ËÏÄÕ ¤ Ó×¦ÖÉÊ ELF64 x86_64.
+# Ð”Ñ€Ð°Ð¹Ð²ÐµÑ€, Ñ‰Ð¾ ÑÐ¿Ñ€Ð°Ð²Ð´Ñ– ÑÑ‚Ð²Ð¾Ñ€ÑŽÑ” Ð°Ñ€Ñ‚ÐµÑ„Ð°ÐºÑ‚: Ð¿Ð¾Ð²Ð½Ð¸Ð¹ Ð¿Ñ€Ð¾Ð³Ñ–Ð½ Ð·Ð°Ñ€Ð°Ñ…Ð¾Ð²ÑƒÑ”Ñ‚ÑŒÑÑ Ð»Ð¸ÑˆÐµ
+# Ñ‚Ð¾Ð´Ñ–, ÐºÐ¾Ð»Ð¸ Ð¿Ñ–ÑÐ»Ñ Ð½ÑƒÐ»ÑŒÐ¾Ð²Ð¾Ð³Ð¾ ÐºÐ¾Ð´Ñƒ Ñ” ÑÐ²Ñ–Ð¶Ð¸Ð¹ ELF64 x86_64.
 cat > "$work/kistochka" <<'STUB'
 #!/bin/sh
 prev=
@@ -70,7 +70,7 @@ exit 0
 STUB
 chmod +x "$work/kistochka"
 
-# äÅÔÅÒÍ¦ÎÏ×ÁÎÉÊ ×ÉÓÏËÏÔÏÞÎÉÊ ÇÏÄÉÎÎÉË: Ä×Á ÐÒÏÇÏÎÉ ÔÒÉ×ÁÀÔØ 0.1 ¦ 0.3 ÍÓ.
+# Ð”ÐµÑ‚ÐµÑ€Ð¼Ñ–Ð½Ð¾Ð²Ð°Ð½Ð¸Ð¹ Ð²Ð¸ÑÐ¾ÐºÐ¾Ñ‚Ð¾Ñ‡Ð½Ð¸Ð¹ Ð³Ð¾Ð´Ð¸Ð½Ð½Ð¸Ðº: Ð´Ð²Ð° Ð¿Ñ€Ð¾Ð³Ð¾Ð½Ð¸ Ñ‚Ñ€Ð¸Ð²Ð°ÑŽÑ‚ÑŒ 0.1 Ñ– 0.3 Ð¼Ñ.
 cat > "$work/high/date" <<'STUB'
 #!/bin/sh
 [ "${1:-}" = '+%s%N' ] || exit 1
@@ -91,13 +91,13 @@ chmod +x "$work/high/date"
 FAKE_DATE_STATE="$work/high.state" PATH="$work/high:$PATH" \
   sh "$bench" "$work/kistochka" "$work/corpus" 2 > "$work/high.out"
 grep -F 'total_median_ns=200000' "$work/high.out" >/dev/null
-grep -F 'sample.pas: 0.200 ÍÓ (0.100-0.300 ÍÓ)' "$work/high.out" >/dev/null
+grep -F 'sample.pas: 0.200 Ð¼Ñ (0.100-0.300 Ð¼Ñ)' "$work/high.out" >/dev/null
 grep -F 'time_unit=ns runs=2' "$work/high.out" >/dev/null
-# ðÏ×ÎÉÊ ÐÒÏÇ¦Î Í¦ÒÑ¤ÔØÓÑ ÏËÒÅÍÏ: Ó×¦Ê ÇÏÄÉÎÎÉË ÄÁ¤ 0.1 ¦ 0.1 ÍÓ -> ÍÅÄ¦ÁÎÁ 0.1 ÍÓ.
+# ÐŸÐ¾Ð²Ð½Ð¸Ð¹ Ð¿Ñ€Ð¾Ð³Ñ–Ð½ Ð¼Ñ–Ñ€ÑÑ”Ñ‚ÑŒÑÑ Ð¾ÐºÑ€ÐµÐ¼Ð¾: ÑÐ²Ñ–Ð¹ Ð³Ð¾Ð´Ð¸Ð½Ð½Ð¸Ðº Ð´Ð°Ñ” 0.1 Ñ– 0.1 Ð¼Ñ -> Ð¼ÐµÐ´Ñ–Ð°Ð½Ð° 0.1 Ð¼Ñ.
 grep -F 'full_total_median_ns=100000' "$work/high.out" >/dev/null
 grep -F 'full_accepted=1 full_stable=1' "$work/high.out" >/dev/null
 
-# úÁÐÁÓÎÉÊ ÛÌÑÈ: ÏÂÉÄ×Á ÔÏÞÎ¦ ÆÏÒÍÁÔÉ ÎÅ Ð¦ÄÔÒÉÍÕÀÔØÓÑ, ÌÉÛÁÀÔØÓÑ ÓÅËÕÎÄÉ.
+# Ð—Ð°Ð¿Ð°ÑÐ½Ð¸Ð¹ ÑˆÐ»ÑÑ…: Ð¾Ð±Ð¸Ð´Ð²Ð° Ñ‚Ð¾Ñ‡Ð½Ñ– Ñ„Ð¾Ñ€Ð¼Ð°Ñ‚Ð¸ Ð½Ðµ Ð¿Ñ–Ð´Ñ‚Ñ€Ð¸Ð¼ÑƒÑŽÑ‚ÑŒÑÑ, Ð»Ð¸ÑˆÐ°ÑŽÑ‚ÑŒÑÑ ÑÐµÐºÑƒÐ½Ð´Ð¸.
 cat > "$work/fallback/date" <<'STUB'
 #!/bin/sh
 case "${1:-}" in
@@ -118,12 +118,12 @@ FAKE_DATE_STATE="$work/fallback.state" PATH="$work/fallback:$PATH" \
   sh "$bench" "$work/kistochka" "$work/corpus" 1 > "$work/fallback.out"
 grep -F 'total_median_ns=1000000000' "$work/fallback.out" >/dev/null
 
-# ë¦ÓÔÏÞËÁ, ÝÏ ÒÏÚÂÉÒÁ¤ ÆÁÊÌ, ÁÌÅ ×¦ÄÍÏ×ÌÑ¤ × ËÏÄÏÇÅÎÅÒÁÃ¦§ (-o): ×¦ÄÍÏ×Á
-# ÐÏ×ÎÏÇÏ ÐÒÏÇÏÎÕ ÎÅ ÍÁ¤ ÐÌÕÔÁÔÉÓÑ Ú ×¦ÄÍÏ×ÏÀ ÒÏÚÂÏÒÕ.
+# ÐšÑ–ÑÑ‚Ð¾Ñ‡ÐºÐ°, Ñ‰Ð¾ Ñ€Ð¾Ð·Ð±Ð¸Ñ€Ð°Ñ” Ñ„Ð°Ð¹Ð», Ð°Ð»Ðµ Ð²Ñ–Ð´Ð¼Ð¾Ð²Ð»ÑÑ” Ð² ÐºÐ¾Ð´Ð¾Ð³ÐµÐ½ÐµÑ€Ð°Ñ†Ñ–Ñ— (-o): Ð²Ñ–Ð´Ð¼Ð¾Ð²Ð°
+# Ð¿Ð¾Ð²Ð½Ð¾Ð³Ð¾ Ð¿Ñ€Ð¾Ð³Ð¾Ð½Ñƒ Ð½Ðµ Ð¼Ð°Ñ” Ð¿Ð»ÑƒÑ‚Ð°Ñ‚Ð¸ÑÑ Ð· Ð²Ñ–Ð´Ð¼Ð¾Ð²Ð¾ÑŽ Ñ€Ð¾Ð·Ð±Ð¾Ñ€Ñƒ.
 cat > "$work/kistochka_codegen_fail" <<'STUB'
 #!/bin/sh
 case "${1:-}" in
-  -o) echo 'ÐÏÍÉÌËÁ: ËÏÄÏÇÅÎÅÒÁÃ¦Ñ ÎÅ Ð¦ÄÔÒÉÍÕ¤ ÃÀ ËÏÎÓÔÒÕËÃ¦À' >&2; exit 3 ;;
+  -o) echo 'Ð¿Ð¾Ð¼Ð¸Ð»ÐºÐ°: ÐºÐ¾Ð´Ð¾Ð³ÐµÐ½ÐµÑ€Ð°Ñ†Ñ–Ñ Ð½Ðµ Ð¿Ñ–Ð´Ñ‚Ñ€Ð¸Ð¼ÑƒÑ” Ñ†ÑŽ ÐºÐ¾Ð½ÑÑ‚Ñ€ÑƒÐºÑ†Ñ–ÑŽ' >&2; exit 3 ;;
 esac
 exit 0
 STUB
@@ -132,11 +132,11 @@ FAKE_DATE_STATE="$work/high2.state" PATH="$work/high:$PATH" \
   sh "$bench" "$work/kistochka_codegen_fail" "$work/corpus" 1 > "$work/codegen.out"
 grep -F 'accepted=1 stable=1 total_median_ns=100000' "$work/codegen.out" >/dev/null
 grep -F 'full_accepted=0 full_stable=0 full_total_median_ns=300000' "$work/codegen.out" >/dev/null
-grep -F 'ÐÒÉËÌÁÄ ÐÅÒÛÏ§ ×¦ÄÍÏ×É ËÏÄÏÇÅÎÅÒÁÃ¦§:' "$work/codegen.out" >/dev/null
-grep -F 'sample.pas (ÓÐÒÏÂÁ 1/1)' "$work/codegen.out" >/dev/null
+grep -F 'Ð¿Ñ€Ð¸ÐºÐ»Ð°Ð´ Ð¿ÐµÑ€ÑˆÐ¾Ñ— Ð²Ñ–Ð´Ð¼Ð¾Ð²Ð¸ ÐºÐ¾Ð´Ð¾Ð³ÐµÐ½ÐµÑ€Ð°Ñ†Ñ–Ñ—:' "$work/codegen.out" >/dev/null
+grep -F 'sample.pas (ÑÐ¿Ñ€Ð¾Ð±Ð° 1/1)' "$work/codegen.out" >/dev/null
 
-# Unit-ÆÁÊÌ: ÄÒÁÊ×ÅÒ ×¦ÄÍÏ×ÌÑ¤ ÎÁ ÎØÏÍÕ ("ÃÅ ÎÅ ÐÒÏÇÒÁÍÁ"), ÔÏÍÕ ÐÏ×ÎÉÊ
-# ÐÒÏÇ¦Î ÍÁ¤ ÊÔÉ ÞÅÒÅÚ ÐÒÏÂÎÕ ÐÒÏÇÒÁÍÕ, Á ÎÅ ÒÁÈÕ×ÁÔÉÓÑ ×¦ÄÍÏ×ÏÀ.
+# Unit-Ñ„Ð°Ð¹Ð»: Ð´Ñ€Ð°Ð¹Ð²ÐµÑ€ Ð²Ñ–Ð´Ð¼Ð¾Ð²Ð»ÑÑ” Ð½Ð° Ð½ÑŒÐ¾Ð¼Ñƒ ("Ñ†Ðµ Ð½Ðµ Ð¿Ñ€Ð¾Ð³Ñ€Ð°Ð¼Ð°"), Ñ‚Ð¾Ð¼Ñƒ Ð¿Ð¾Ð²Ð½Ð¸Ð¹
+# Ð¿Ñ€Ð¾Ð³Ñ–Ð½ Ð¼Ð°Ñ” Ð¹Ñ‚Ð¸ Ñ‡ÐµÑ€ÐµÐ· Ð¿Ñ€Ð¾Ð±Ð½Ñƒ Ð¿Ñ€Ð¾Ð³Ñ€Ð°Ð¼Ñƒ, Ð° Ð½Ðµ Ñ€Ð°Ñ…ÑƒÐ²Ð°Ñ‚Ð¸ÑÑ Ð²Ñ–Ð´Ð¼Ð¾Ð²Ð¾ÑŽ.
 mkdir -p "$work/unitcorpus"
 cat > "$work/unitcorpus/sampleunit.pas" <<'UNIT'
 unit sampleunit;
@@ -160,7 +160,7 @@ if [ "$has_o" = 1 ]; then
     *_probe*)
       [ -z "${target:-}" ] || "$ELF_WRITER" "$target"
       exit 0 ;;
-    *) echo 'ÃÅ ÎÅ ÐÒÏÇÒÁÍÁ: ËÏÄ ÓÔ×ÏÒÀ¤ÔØÓÑ ÌÉÛÅ ÄÌÑ program' >&2; exit 3 ;;
+    *) echo 'Ñ†Ðµ Ð½Ðµ Ð¿Ñ€Ð¾Ð³Ñ€Ð°Ð¼Ð°: ÐºÐ¾Ð´ ÑÑ‚Ð²Ð¾Ñ€ÑŽÑ”Ñ‚ÑŒÑÑ Ð»Ð¸ÑˆÐµ Ð´Ð»Ñ program' >&2; exit 3 ;;
   esac
 fi
 exit 0
@@ -172,7 +172,7 @@ grep -F 'accepted=1 stable=1' "$work/units.out" >/dev/null
 grep -F 'full_accepted=1 full_stable=1' "$work/units.out" >/dev/null
 grep -F 'full_units=1' "$work/units.out" >/dev/null
 
-# îÕÌØÏ×ÉÊ ËÏÄ ÂÅÚ ÁÒÔÅÆÁËÔÕ: ÄÒÁÊ×ÅÒ "ÕÓÐ¦ÛÎÉÊ", ÁÌÅ ELF ÎÅ ÓÔ×ÏÒÉ×.
+# ÐÑƒÐ»ÑŒÐ¾Ð²Ð¸Ð¹ ÐºÐ¾Ð´ Ð±ÐµÐ· Ð°Ñ€Ñ‚ÐµÑ„Ð°ÐºÑ‚Ñƒ: Ð´Ñ€Ð°Ð¹Ð²ÐµÑ€ "ÑƒÑÐ¿Ñ–ÑˆÐ½Ð¸Ð¹", Ð°Ð»Ðµ ELF Ð½Ðµ ÑÑ‚Ð²Ð¾Ñ€Ð¸Ð².
 cat > "$work/kistochka_no_elf" <<'STUB'
 #!/bin/sh
 exit 0
@@ -182,9 +182,9 @@ FAKE_DATE_STATE="$work/high6.state" PATH="$work/high:$PATH" \
   sh "$bench" "$work/kistochka_no_elf" "$work/corpus" 1 > "$work/noelf.out"
 grep -F 'accepted=1 stable=1' "$work/noelf.out" >/dev/null
 grep -F 'full_accepted=0 full_stable=0' "$work/noelf.out" >/dev/null
-grep -F 'Ó×¦ÖÏÇÏ ELF64 ÎÅÍÁ¤' "$work/noelf.out" >/dev/null
+grep -F 'ÑÐ²Ñ–Ð¶Ð¾Ð³Ð¾ ELF64 Ð½ÐµÐ¼Ð°Ñ”' "$work/noelf.out" >/dev/null
 
-# óÍ¦ÔÔÑ ÚÁÍ¦ÓÔØ ELF: ÆÁÊÌ ¤, ÚÁÇÏÌÏ×ÏË ÎÅ ÔÏÊ - ÎÅ ÚÁÒÁÈÏ×Õ¤ÔØÓÑ.
+# Ð¡Ð¼Ñ–Ñ‚Ñ‚Ñ Ð·Ð°Ð¼Ñ–ÑÑ‚ÑŒ ELF: Ñ„Ð°Ð¹Ð» Ñ”, Ð·Ð°Ð³Ð¾Ð»Ð¾Ð²Ð¾Ðº Ð½Ðµ Ñ‚Ð¾Ð¹ - Ð½Ðµ Ð·Ð°Ñ€Ð°Ñ…Ð¾Ð²ÑƒÑ”Ñ‚ÑŒÑÑ.
 cat > "$work/kistochka_garbage" <<'STUB'
 #!/bin/sh
 prev=
@@ -201,8 +201,8 @@ FAKE_DATE_STATE="$work/high7.state" PATH="$work/high:$PATH" \
   sh "$bench" "$work/kistochka_garbage" "$work/corpus" 1 > "$work/garbage.out"
 grep -F 'full_accepted=0 full_stable=0' "$work/garbage.out" >/dev/null
 
-# ðÒÁ×ÉÌØÎÉÊ 20-ÂÁÊÔÏ×ÉÊ ÐÒÅÆ¦ËÓ ELF ÎÅ ¤ ÐÏ×ÎÉÍ ÚÁÇÏÌÏ×ËÏÍ. ôÁËÏÖ
-# ÐÅÒÅ×¦ÒÑ¤ÍÏ EI_CLASS, EI_DATA, EI_VERSION, e_version ÔÁ e_ehsize ÏËÒÅÍÏ.
+# ÐŸÑ€Ð°Ð²Ð¸Ð»ÑŒÐ½Ð¸Ð¹ 20-Ð±Ð°Ð¹Ñ‚Ð¾Ð²Ð¸Ð¹ Ð¿Ñ€ÐµÑ„Ñ–ÐºÑ ELF Ð½Ðµ Ñ” Ð¿Ð¾Ð²Ð½Ð¸Ð¼ Ð·Ð°Ð³Ð¾Ð»Ð¾Ð²ÐºÐ¾Ð¼. Ð¢Ð°ÐºÐ¾Ð¶
+# Ð¿ÐµÑ€ÐµÐ²Ñ–Ñ€ÑÑ”Ð¼Ð¾ EI_CLASS, EI_DATA, EI_VERSION, e_version Ñ‚Ð° e_ehsize Ð¾ÐºÑ€ÐµÐ¼Ð¾.
 cat > "$work/kistochka_bad_elf_header" <<'STUB'
 #!/bin/sh
 prev=
@@ -220,8 +220,8 @@ for variant in short bad-class bad-data bad-ident-version bad-version bad-ehsize
     sh "$bench" "$work/kistochka_bad_elf_header" "$work/corpus" 1 > "$work/header-$variant.out"
   grep -F 'full_accepted=0 full_stable=0' "$work/header-$variant.out" >/dev/null
 done
-# óÔÁÒÉÊ ÁÒÔÅÆÁËÔ Ð¦ÓÌÑ ÎÅ×ÄÁÌÏ§ ÓÐÒÏÂÉ: ÐÅÒÛÁ ÓÐÒÏÂÁ ÓÔ×ÏÒÀ¤ ELF, ÄÒÕÇÁ
-# ÐÁÄÁ¤ Ê ÎÅ Þ¦ÐÁ¤ ÆÁÊÌ - ÓÔÁÂ¦ÌØÎÏÓÔ¦ ÎÅÍÁ¤, ÐÏÐÒÉ ÎÁÑ×ÎÉÊ ÆÁÊÌ.
+# Ð¡Ñ‚Ð°Ñ€Ð¸Ð¹ Ð°Ñ€Ñ‚ÐµÑ„Ð°ÐºÑ‚ Ð¿Ñ–ÑÐ»Ñ Ð½ÐµÐ²Ð´Ð°Ð»Ð¾Ñ— ÑÐ¿Ñ€Ð¾Ð±Ð¸: Ð¿ÐµÑ€ÑˆÐ° ÑÐ¿Ñ€Ð¾Ð±Ð° ÑÑ‚Ð²Ð¾Ñ€ÑŽÑ” ELF, Ð´Ñ€ÑƒÐ³Ð°
+# Ð¿Ð°Ð´Ð°Ñ” Ð¹ Ð½Ðµ Ñ‡Ñ–Ð¿Ð°Ñ” Ñ„Ð°Ð¹Ð» - ÑÑ‚Ð°Ð±Ñ–Ð»ÑŒÐ½Ð¾ÑÑ‚Ñ– Ð½ÐµÐ¼Ð°Ñ”, Ð¿Ð¾Ð¿Ñ€Ð¸ Ð½Ð°ÑÐ²Ð½Ð¸Ð¹ Ñ„Ð°Ð¹Ð».
 cat > "$work/kistochka_stale" <<'STUB'
 #!/bin/sh
 prev=
@@ -243,7 +243,7 @@ if [ "$count" -eq 1 ]; then
   "$ELF_WRITER" "$target"
   exit 0
 fi
-echo 'ÐÏÍÉÌËÁ: ËÏÄÏÇÅÎÅÒÁÃ¦Ñ ×¦ÄÍÏ×ÉÌÁ' >&2
+echo 'Ð¿Ð¾Ð¼Ð¸Ð»ÐºÐ°: ÐºÐ¾Ð´Ð¾Ð³ÐµÐ½ÐµÑ€Ð°Ñ†Ñ–Ñ Ð²Ñ–Ð´Ð¼Ð¾Ð²Ð¸Ð»Ð°' >&2
 exit 3
 STUB
 chmod +x "$work/kistochka_stale"
@@ -252,11 +252,11 @@ KISTOCHKA_STATE="$work/stale.state" FAKE_DATE_STATE="$work/high8.state" PATH="$w
 grep -F 'full_accepted=1 full_stable=0' "$work/stale.out" >/dev/null
 
 if sh "$bench" "$work/kistochka" "$work/corpus" 0 > "$work/invalid.out" 2>&1; then
-  echo 'FAIL: ÎÕÌØ ÐÏ×ÔÏÒ¦× ÐÒÉÊÎÑÔÏ' >&2
+  echo 'FAIL: Ð½ÑƒÐ»ÑŒ Ð¿Ð¾Ð²Ñ‚Ð¾Ñ€Ñ–Ð² Ð¿Ñ€Ð¸Ð¹Ð½ÑÑ‚Ð¾' >&2
   exit 1
 else
   rc=$?
-  [ "$rc" -eq 2 ] || { echo "FAIL: ËÏÄ ÎÅËÏÒÅËÔÎÉÈ ÐÏ×ÔÏÒ¦× $rc" >&2; exit 1; }
+  [ "$rc" -eq 2 ] || { echo "FAIL: ÐºÐ¾Ð´ Ð½ÐµÐºÐ¾Ñ€ÐµÐºÑ‚Ð½Ð¸Ñ… Ð¿Ð¾Ð²Ñ‚Ð¾Ñ€Ñ–Ð² $rc" >&2; exit 1; }
 fi
 
 echo 'PASS: corpus benchmark nanosecond precision, even median, fallback clock, parse/codegen split, fresh ELF artefact, and invalid runs'
