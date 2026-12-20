@@ -10,6 +10,7 @@ program vy_hw_profile_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_install_hw, vy_hw_profile;
 
 var

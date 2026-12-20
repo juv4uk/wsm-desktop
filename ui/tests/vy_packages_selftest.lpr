@@ -5,6 +5,7 @@ program vy_packages_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_actions, vy_app, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
   vy_packages;
 
