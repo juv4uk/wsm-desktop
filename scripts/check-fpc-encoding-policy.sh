@@ -32,22 +32,11 @@ if grep -Fq 'registerbinarymapping' "$widestr"; then
   fail "compiler must not dynamically register external code-page maps"
 fi
 
-dotted_group=$(awk '
-  /^\{\$IFDEF FPC_DOTTEDUNITS\}$/ { dotted=1; next }
-  /^\{\$ELSE FPC_DOTTEDUNITS\}$/ { dotted=0 }
-  dotted && /\{ cyrillic code pages \}/ { cyr=1; next }
-  dotted && /\{ greek code pages \}/ { cyr=0 }
-  dotted && cyr { print }
-' "$cpall")
+dotted_group=$(sed -n '/^{\$IFDEF FPC_DOTTEDUNITS}$/,/^{\$ELSE FPC_DOTTEDUNITS}$/p' "$cpall" | sed -n '/{ cyrillic code pages }/,/{ greek code pages }/p')
 dotted_maps=$(printf '%s\n' "$dotted_group" | grep -Eo 'System\.CodePages\.[A-Za-z0-9_.]+' | tr '\n' ' ')
 [ "$dotted_maps" = "System.CodePages.CPkoi8_u " ] || fail "dotted cpall Cyrillic group must contain only KOI8-U"
 
-plain_group=$(awk '
-  /^\{\$ELSE FPC_DOTTEDUNITS\}$/ { plain=1; next }
-  plain && /\{ cyrillic code pages \}/ { cyr=1; next }
-  plain && /\{ greek code pages \}/ { cyr=0 }
-  plain && cyr { print }
-' "$cpall")
+plain_group=$(sed -n '/^{\$ELSE FPC_DOTTEDUNITS}$/,/^{\$ENDIF FPC_DOTTEDUNITS}$/p' "$cpall" | sed -n '/{ cyrillic code pages }/,/{ greek code pages }/p')
 plain_maps=$(printf '%s\n' "$plain_group" | grep -Eo 'cp[a-z0-9_]+' | tr '\n' ' ')
 [ "$plain_maps" = "cpkoi8_u " ] || fail "plain cpall Cyrillic group must contain only KOI8-U"
 
@@ -136,11 +125,14 @@ for digits in "$digits_1" "$digits_2" "$digits_3" "$digits_4" "$digits_5" "$digi
 done
 
 alias_start=$(printf \\153\\157\\151\\070)
-alias_end=$(printf \\055\\162\\165)
-blocked_alias="${alias_start}${alias_end}"
-for file in $runtime_files; do
-  if grep -Fqi "$blocked_alias" "$file"; then
-    fail "a non-Ukrainian alias remains in runtime registry: $file"
+alias_r=$(printf \\055\\162)
+alias_ru=$(printf \\055\\162\\165)
+blocked_alias_r="${alias_start}${alias_r}"
+blocked_alias_ru="${alias_start}${alias_ru}"
+policy_files="$widestr $cpall $fpmake $namespaces $config $embedded_config $runtime_files"
+for file in $policy_files; do
+  if grep -Fqi "$blocked_alias_r" "$file" || grep -Fqi "$blocked_alias_ru" "$file"; then
+    fail "a removed Cyrillic alias remains in the FPC source tree: $file"
   fi
 done
 os2_maps="$src/rtl/os2/sysucode.inc"
