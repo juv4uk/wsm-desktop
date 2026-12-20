@@ -7,7 +7,7 @@ var
   I: LongInt; J: Int64; Sum: LongInt;
 begin
   Sum := 0;
-  B := 200; B := B + 100;            { обр╕за╓ться до 44 }
+  B := 200; B := B + 100;            { п╬п╠я─я√п╥п╟я■я┌я▄я│я▐ п╢п╬ 44 }
   if B = 44 then Sum := Sum + 1;
   W := 65535; W := W + 2;
   if W = 1 then Sum := Sum + 2;

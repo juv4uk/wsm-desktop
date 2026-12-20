@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ forward: вза╓мна рекурс╕я, виклик до т╕ла, функц╕я й процедура. }
+{ forward: п╡п╥п╟я■п╪п╫п╟ я─п╣п╨я┐я─я│я√я▐, п╡п╦п╨п╩п╦п╨ п╢п╬ я┌я√п╩п╟, я└я┐п╫п╨я├я√я▐ п╧ п©я─п╬я├п╣п╢я┐я─п╟. }
 {$mode objfpc}{$H-}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_forward;

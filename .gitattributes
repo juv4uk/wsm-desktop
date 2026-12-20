@@ -13,9 +13,24 @@
 LICENSE.uk.md text eol=lf -working-tree-encoding
 tools/kernel-bench/results/*.md text eol=lf -working-tree-encoding
 
-# Цей фікстур власник читає на GitHub: у репозиторії блоб у UTF-8, у робочому
-# дереві файл лишається KOI8-U (те саме правило, що для *.md).
-tools/pascal/kistochka/compat/codegen/kernel_const_shortstring_arg.pas text eol=lf working-tree-encoding=KOI8-U
+# Pascal-джерела: у робочому дереві KOI8-U (стандарт, docs/encoding/ENCODING-STANDARD.md),
+# у репозиторії блоб у UTF-8 - інакше GitHub, браузер і редактор за замовчуванням
+# показують український текст замінами. Те саме правило, що для *.md.
+*.pas text eol=lf working-tree-encoding=KOI8-U
+*.lpr text eol=lf working-tree-encoding=KOI8-U
+*.pp text eol=lf working-tree-encoding=KOI8-U
+
+# Винятки: ці джерела ще в UTF-8 (ратчет tools/encoding/koi8u-tree-baseline.txt).
+tools/pascal/kistochka/compat/codegen/kernel_for_global_counter.pas -working-tree-encoding
+tools/pascal/kistochka/compat/codegen/kernel_shortstring_copy.pas -working-tree-encoding
+tools/pascal/latunka.pas -working-tree-encoding
+tools/pascal/latunka_selftest.pas -working-tree-encoding
+tools/pascal/wsm_fpc_diagnostics_selftest.pas -working-tree-encoding
+tools/pascal/wsm_gen_uk_ide.pas -working-tree-encoding
+tools/pascal/wsm_latynka.pas -working-tree-encoding
+tools/pascal/wsm_pascal_ua.pas -working-tree-encoding
+tools/pascal/wsm_pascal_ua_selftest.pas -working-tree-encoding
+ui/fonts/studies/ukr_ze_16x16_study.pas -working-tree-encoding
 
 # Bazar text metadata uses canonical LF; NAR archives remain exact binary bytes.
 bazar/** text eol=lf

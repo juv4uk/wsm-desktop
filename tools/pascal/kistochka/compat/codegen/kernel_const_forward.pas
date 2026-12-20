@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program kernel_const_forward;
 
-{ const-параметр переда╓ться дал╕ в ╕ншу п╕дпрограму. Саме так
-  DirectiveIs у лексер╕ К╕сточки кличе At(L, I). }
+{ const-п©п╟я─п╟п╪п╣я┌я─ п©п╣я─п╣п╢п╟я■я┌я▄я│я▐ п╢п╟п╩я√ п╡ я√п╫я┬я┐ п©я√п╢п©я─п╬пЁя─п╟п╪я┐. п║п╟п╪п╣ я┌п╟п╨
+  DirectiveIs я┐ п╩п╣п╨я│п╣я─я√ п я√я│я┌п╬я┤п╨п╦ п╨п╩п╦я┤п╣ At(L, I). }
 
 {$mode objfpc}{$H-}{$J-}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
@@ -20,7 +20,7 @@ end;
 
 function IsEnd(const L: TLexer; Pos_: LongInt): Boolean;
 begin
-  { L тут - const-параметр, ╕ в╕н ╕де дал╕ в At. }
+  { L я┌я┐я┌ - const-п©п╟я─п╟п╪п╣я┌я─, я√ п╡я√п╫ я√п╢п╣ п╢п╟п╩я√ п╡ At. }
   IsEnd := At(L, Pos_) = Chr(L.Length);
 end;
 

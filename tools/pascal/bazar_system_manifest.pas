@@ -184,7 +184,7 @@ begin
   ErrorText := '';
   if (Text = '') or (Length(Text) > ManifestMaxBytes) then
   begin
-    ErrorText := 'index.txt ма╓ бути непорожн╕м ╕ не б╕льшим за 1 MiB';
+    ErrorText := 'index.txt п╪п╟я■ п╠я┐я┌п╦ п╫п╣п©п╬я─п╬п╤п╫я√п╪ я√ п╫п╣ п╠я√п╩я▄я┬п╦п╪ п╥п╟ 1 MiB';
     Exit;
   end;
 
@@ -193,40 +193,40 @@ begin
   begin
     if (Line = '') or HasControl(Line) then
     begin
-      ErrorText := 'index.txt м╕стить порожн╕й рядок або кер╕вний символ';
+      ErrorText := 'index.txt п╪я√я│я┌п╦я┌я▄ п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╟п╠п╬ п╨п╣я─я√п╡п╫п╦п╧ я│п╦п╪п╡п╬п╩';
       Exit;
     end;
     Separator := Pos(' ', Line);
     if (Separator <= 1) or (Separator >= Length(Line)) then
     begin
-      ErrorText := 'рядок index.txt ма╓ м╕стити ID ╕ назву narinfo через один проб╕л';
+      ErrorText := 'я─я▐п╢п╬п╨ index.txt п╪п╟я■ п╪я√я│я┌п╦я┌п╦ ID я√ п╫п╟п╥п╡я┐ narinfo я┤п╣я─п╣п╥ п╬п╢п╦п╫ п©я─п╬п╠я√п╩';
       Exit;
     end;
     PackageId := Copy(Line, 1, Separator - 1);
     NarInfoName := Copy(Line, Separator + 1, MaxInt);
     if Pos(' ', NarInfoName) > 0 then
     begin
-      ErrorText := 'рядок index.txt м╕стить зайв╕ поля';
+      ErrorText := 'я─я▐п╢п╬п╨ index.txt п╪я√я│я┌п╦я┌я▄ п╥п╟п╧п╡я√ п©п╬п╩я▐';
       Exit;
     end;
     if not CardPackageIdValid(PackageId) then
     begin
-      ErrorText := 'index.txt м╕стить недопустимий package ID: ' + PackageId;
+      ErrorText := 'index.txt п╪я√я│я┌п╦я┌я▄ п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ package ID: ' + PackageId;
       Exit;
     end;
     if not IsNix32NarInfoName(NarInfoName) then
     begin
-      ErrorText := 'index.txt м╕стить недопустиму назву narinfo для ' + PackageId;
+      ErrorText := 'index.txt п╪я√я│я┌п╦я┌я▄ п╫п╣п╢п╬п©я┐я│я┌п╦п╪я┐ п╫п╟п╥п╡я┐ narinfo п╢п╩я▐ ' + PackageId;
       Exit;
     end;
     if IndexOfId(PackageId, PackageIds) >= 0 then
     begin
-      ErrorText := 'index.txt м╕стить повторний package ID: ' + PackageId;
+      ErrorText := 'index.txt п╪я√я│я┌п╦я┌я▄ п©п╬п╡я┌п╬я─п╫п╦п╧ package ID: ' + PackageId;
       Exit;
     end;
     if Length(PackageIds) >= ManifestMaxPackages then
     begin
-      ErrorText := 'index.txt м╕стить забагато пакет╕в';
+      ErrorText := 'index.txt п╪я√я│я┌п╦я┌я▄ п╥п╟п╠п╟пЁп╟я┌п╬ п©п╟п╨п╣я┌я√п╡';
       Exit;
     end;
     SetLength(PackageIds, Length(PackageIds) + 1);
@@ -235,7 +235,7 @@ begin
 
   if Length(PackageIds) = 0 then
   begin
-    ErrorText := 'index.txt не м╕стить пакет╕в';
+    ErrorText := 'index.txt п╫п╣ п╪я√я│я┌п╦я┌я▄ п©п╟п╨п╣я┌я√п╡';
     Exit;
   end;
   Result := True;
@@ -254,7 +254,7 @@ begin
   if (Manifest.Generation = 0) or
      (Manifest.Generation > QWord(High(Int64))) then
   begin
-    ErrorText := 'generation ма╓ бути додатним ц╕лим числом';
+    ErrorText := 'generation п╪п╟я■ п╠я┐я┌п╦ п╢п╬п╢п╟я┌п╫п╦п╪ я├я√п╩п╦п╪ я┤п╦я│п╩п╬п╪';
     Exit;
   end;
   if Manifest.HasPrevious then
@@ -263,25 +263,25 @@ begin
        (Manifest.PreviousGeneration >= Manifest.Generation) or
        (Manifest.PreviousGeneration > QWord(High(Int64))) then
     begin
-      ErrorText := 'previous ма╓ посилатися на додатне попередн╓ покол╕ння';
+      ErrorText := 'previous п╪п╟я■ п©п╬я│п╦п╩п╟я┌п╦я│я▐ п╫п╟ п╢п╬п╢п╟я┌п╫п╣ п©п╬п©п╣я─п╣п╢п╫я■ п©п╬п╨п╬п╩я√п╫п╫я▐';
       Exit;
     end;
   end
   else if Manifest.PreviousGeneration <> 0 then
   begin
-    ErrorText := 'previous ма╓ бути в╕дсутн╕м, коли HasPrevious=False';
+    ErrorText := 'previous п╪п╟я■ п╠я┐я┌п╦ п╡я√п╢я│я┐я┌п╫я√п╪, п╨п╬п╩п╦ HasPrevious=False';
     Exit;
   end;
 
   if (Length(Manifest.PackageIds) = 0) or
      (Length(Manifest.PackageIds) > ManifestMaxPackages) then
   begin
-    ErrorText := 'ман╕фест ма╓ м╕стити в╕д 1 до 4096 пакет╕в';
+    ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪п╟я■ п╪я√я│я┌п╦я┌п╦ п╡я√п╢ 1 п╢п╬ 4096 п©п╟п╨п╣я┌я√п╡';
     Exit;
   end;
   if Length(AllowedIds) = 0 then
   begin
-    ErrorText := 'список дозволених пакет╕в порожн╕й';
+    ErrorText := 'я│п©п╦я│п╬п╨ п╢п╬п╥п╡п╬п╩п╣п╫п╦я┘ п©п╟п╨п╣я┌я√п╡ п©п╬я─п╬п╤п╫я√п╧';
     Exit;
   end;
 
@@ -289,20 +289,20 @@ begin
   begin
     if not CardPackageIdValid(Manifest.PackageIds[I]) then
     begin
-      ErrorText := 'ман╕фест м╕стить недопустимий package ID: ' +
+      ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪я√я│я┌п╦я┌я▄ п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ package ID: ' +
         Manifest.PackageIds[I];
       Exit;
     end;
     if IndexOfId(Manifest.PackageIds[I], AllowedIds) < 0 then
     begin
-      ErrorText := 'package ID в╕дсутн╕й у bazar-cache index.txt: ' +
+      ErrorText := 'package ID п╡я√п╢я│я┐я┌п╫я√п╧ я┐ bazar-cache index.txt: ' +
         Manifest.PackageIds[I];
       Exit;
     end;
     for J := 0 to I - 1 do
       if Manifest.PackageIds[J] = Manifest.PackageIds[I] then
       begin
-        ErrorText := 'ман╕фест м╕стить повторний package ID: ' +
+        ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪я√я│я┌п╦я┌я▄ п©п╬п╡я┌п╬я─п╫п╦п╧ package ID: ' +
           Manifest.PackageIds[I];
         Exit;
       end;
@@ -372,7 +372,7 @@ begin
     Exit;
   if (ManifestText = '') or (Length(ManifestText) > ManifestMaxBytes) then
   begin
-    ErrorText := 'ман╕фест ма╓ бути непорожн╕м ╕ не б╕льшим за 1 MiB';
+    ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪п╟я■ п╠я┐я┌п╦ п╫п╣п©п╬я─п╬п╤п╫я√п╪ я√ п╫п╣ п╠я√п╩я▄я┬п╦п╪ п╥п╟ 1 MiB';
     Exit;
   end;
 
@@ -387,14 +387,14 @@ begin
       Continue;
     if HasControl(Line) then
     begin
-      ErrorText := 'ман╕фест м╕стить кер╕вний символ';
+      ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪я√я│я┌п╦я┌я▄ п╨п╣я─я√п╡п╫п╦п╧ я│п╦п╪п╡п╬п╩';
       Exit;
     end;
     EqualAt := Pos('=', Line);
     if (EqualAt <= 1) or (EqualAt >= Length(Line)) or
        (Pos('=', Copy(Line, EqualAt + 1, MaxInt)) > 0) then
     begin
-      ErrorText := 'рядок ман╕фесту ма╓ формат ключ=значення';
+      ErrorText := 'я─я▐п╢п╬п╨ п╪п╟п╫я√я└п╣я│я┌я┐ п╪п╟я■ я└п╬я─п╪п╟я┌ п╨п╩я▌я┤=п╥п╫п╟я┤п╣п╫п╫я▐';
       Exit;
     end;
     Key := Copy(Line, 1, EqualAt - 1);
@@ -402,18 +402,18 @@ begin
     for I := 1 to Length(Key) do
       if not IsManifestKeyChar(Key[I]) then
       begin
-        ErrorText := 'ман╕фест м╕стить недопустимий ключ: ' + Key;
+        ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪я√я│я┌п╦я┌я▄ п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ п╨п╩я▌я┤: ' + Key;
         Exit;
       end;
     for I := 1 to Length(Value) do
       if not IsManifestValueChar(Value[I]) then
       begin
-        ErrorText := 'ман╕фест м╕стить недопустиме значення для ' + Key;
+        ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪я√я│я┌п╦я┌я▄ п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╢п╩я▐ ' + Key;
         Exit;
       end;
     if FindField(Keys, Values, Key, Value) then
     begin
-      ErrorText := 'ман╕фест м╕стить повторний ключ: ' + Key;
+      ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪я√я│я┌п╦я┌я▄ п©п╬п╡я┌п╬я─п╫п╦п╧ п╨п╩я▌я┤: ' + Key;
       Exit;
     end;
     SetLength(Keys, Length(Keys) + 1);
@@ -422,7 +422,7 @@ begin
     Values[High(Values)] := Copy(Line, EqualAt + 1, MaxInt);
     if Length(Keys) > ManifestMaxPackages + 5 then
     begin
-      ErrorText := 'ман╕фест м╕стить забагато пол╕в';
+      ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪я√я│я┌п╦я┌я▄ п╥п╟п╠п╟пЁп╟я┌п╬ п©п╬п╩я√п╡';
       Exit;
     end;
   end;
@@ -430,26 +430,26 @@ begin
   if not FindField(Keys, Values, 'manifest', Value) or
      (Value <> ManifestFormatVersion) then
   begin
-    ErrorText := 'нев╕дома або в╕дсутня верс╕я ман╕фесту';
+    ErrorText := 'п╫п╣п╡я√п╢п╬п╪п╟ п╟п╠п╬ п╡я√п╢я│я┐я┌п╫я▐ п╡п╣я─я│я√я▐ п╪п╟п╫я√я└п╣я│я┌я┐';
     Exit;
   end;
   if not FindField(Keys, Values, 'source', Value) or
      (Value <> ManifestSource) then
   begin
-    ErrorText := 'source ма╓ бути bazar-cache';
+    ErrorText := 'source п╪п╟я■ п╠я┐я┌п╦ bazar-cache';
     Exit;
   end;
   if not FindField(Keys, Values, 'generation', GenerationText) or
      not ParseUnsigned(GenerationText, Parsed) then
   begin
-    ErrorText := 'generation ма╓ бути додатним канон╕чним ц╕лим числом';
+    ErrorText := 'generation п╪п╟я■ п╠я┐я┌п╦ п╢п╬п╢п╟я┌п╫п╦п╪ п╨п╟п╫п╬п╫я√я┤п╫п╦п╪ я├я√п╩п╦п╪ я┤п╦я│п╩п╬п╪';
     Exit;
   end;
   Manifest.Generation := Parsed;
 
   if not FindField(Keys, Values, 'previous', PreviousText) then
   begin
-    ErrorText := 'ман╕фест не м╕стить previous';
+    ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╫п╣ п╪я√я│я┌п╦я┌я▄ previous';
     Exit;
   end;
   if PreviousText = 'none' then
@@ -462,7 +462,7 @@ begin
     if not ParseUnsigned(PreviousText, Parsed) or
        (Parsed >= Manifest.Generation) then
     begin
-      ErrorText := 'previous ма╓ посилатися на додатне попередн╓ покол╕ння';
+      ErrorText := 'previous п╪п╟я■ п©п╬я│п╦п╩п╟я┌п╦я│я▐ п╫п╟ п╢п╬п╢п╟я┌п╫п╣ п©п╬п©п╣я─п╣п╢п╫я■ п©п╬п╨п╬п╩я√п╫п╫я▐';
       Exit;
     end;
     Manifest.HasPrevious := True;
@@ -472,12 +472,12 @@ begin
   if not FindField(Keys, Values, 'package.count', Value) or
      not ParseSmallPositive(Value, ManifestMaxPackages, PackageCount) then
   begin
-    ErrorText := 'package.count ма╓ бути числом в╕д 1 до 4096';
+    ErrorText := 'package.count п╪п╟я■ п╠я┐я┌п╦ я┤п╦я│п╩п╬п╪ п╡я√п╢ 1 п╢п╬ 4096';
     Exit;
   end;
   if Length(Keys) <> PackageCount + 5 then
   begin
-    ErrorText := 'к╕льк╕сть пол╕в package.N не в╕дпов╕да╓ package.count';
+    ErrorText := 'п╨я√п╩я▄п╨я√я│я┌я▄ п©п╬п╩я√п╡ package.N п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ package.count';
     Exit;
   end;
 
@@ -495,7 +495,7 @@ begin
       Continue;
     if Copy(Keys[I], 1, 8) <> 'package.' then
     begin
-      ErrorText := 'нев╕домий ключ ман╕фесту: ' + Keys[I];
+      ErrorText := 'п╫п╣п╡я√п╢п╬п╪п╦п╧ п╨п╩я▌я┤ п╪п╟п╫я√я└п╣я│я┌я┐: ' + Keys[I];
       Exit;
     end;
     Suffix := Copy(Keys[I], 9, MaxInt);
@@ -503,12 +503,12 @@ begin
        ((Length(Suffix) > 1) and (Suffix[1] = '0')) or
        not ParseSmallPositive(Suffix, PackageCount, Ordinal) then
     begin
-      ErrorText := 'недопустимий номер package.N: ' + Keys[I];
+      ErrorText := 'п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ п╫п╬п╪п╣я─ package.N: ' + Keys[I];
       Exit;
     end;
     if PackageSeen[Ordinal] then
     begin
-      ErrorText := 'ман╕фест м╕стить повторний номер package.N: ' + Keys[I];
+      ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪я√я│я┌п╦я┌я▄ п©п╬п╡я┌п╬я─п╫п╦п╧ п╫п╬п╪п╣я─ package.N: ' + Keys[I];
       Exit;
     end;
     PackageSeen[Ordinal] := True;
@@ -518,13 +518,13 @@ begin
 
   if FieldCount <> PackageCount then
   begin
-    ErrorText := 'у package.N ╓ д╕ра або зайвий запис';
+    ErrorText := 'я┐ package.N я■ п╢я√я─п╟ п╟п╠п╬ п╥п╟п╧п╡п╦п╧ п╥п╟п©п╦я│';
     Exit;
   end;
   for I := 1 to PackageCount do
     if not PackageSeen[I] then
     begin
-      ErrorText := 'у package.N пропущено номер ' + IntToStr(I);
+      ErrorText := 'я┐ package.N п©я─п╬п©я┐я┴п╣п╫п╬ п╫п╬п╪п╣я─ ' + IntToStr(I);
       Exit;
     end;
 
@@ -532,19 +532,19 @@ begin
   begin
     if not CardPackageIdValid(Manifest.PackageIds[I]) then
     begin
-      ErrorText := 'недопустимий package ID: ' + Manifest.PackageIds[I];
+      ErrorText := 'п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ package ID: ' + Manifest.PackageIds[I];
       Exit;
     end;
     if IndexOfId(Manifest.PackageIds[I], AllowedIds) < 0 then
     begin
-      ErrorText := 'package ID в╕дсутн╕й у bazar-cache index.txt: ' +
+      ErrorText := 'package ID п╡я√п╢я│я┐я┌п╫я√п╧ я┐ bazar-cache index.txt: ' +
         Manifest.PackageIds[I];
       Exit;
     end;
     for J := 0 to I - 1 do
       if Manifest.PackageIds[J] = Manifest.PackageIds[I] then
       begin
-        ErrorText := 'ман╕фест м╕стить повторний package ID: ' +
+        ErrorText := 'п╪п╟п╫я√я└п╣я│я┌ п╪я√я│я┌п╦я┌я▄ п©п╬п╡я┌п╬я─п╫п╦п╧ package ID: ' +
           Manifest.PackageIds[I];
         Exit;
       end;

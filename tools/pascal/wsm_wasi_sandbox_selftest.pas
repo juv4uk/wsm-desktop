@@ -15,49 +15,49 @@ begin
   Fails := 0; Checks := 0;
   Root := '/tmp/wsm-sandbox-test';
   ForceDirectories(Root + '/sub');
-  WriteLn('== ¶”œﬁŒ…√— €Ã—»¶◊ ==');
+  WriteLn('== –ü—ñ—Å–æ—á–Ω–∏—Ü—è —à–ª—è—Ö—ñ–≤ ==');
 
-  Check('⁄◊…ﬁ¡ Œ…  ∆¡ Ã', ResolveInRoot(Root, 'a.txt', R, W) and
+  Check('–∑–≤–∏—á–∞–π–Ω–∏–π —Ñ–∞–π–ª', ResolveInRoot(Root, 'a.txt', R, W) and
     (R = Root + '/a.txt'));
-  Check('◊ÀÃ¡ƒ≈Œ… ', ResolveInRoot(Root, 'sub/b.txt', R, W) and
+  Check('–≤–∫–ª–∞–¥–µ–Ω–∏–π', ResolveInRoot(Root, 'sub/b.txt', R, W) and
     (R = Root + '/sub/b.txt'));
-  Check('À“¡–À¡ ¶«Œœ“’§‘ÿ”—', ResolveInRoot(Root, './a.txt', R, W) and
+  Check('–∫—Ä–∞–ø–∫–∞ —ñ–≥–Ω–æ—Ä—É—î—Ç—å—Å—è', ResolveInRoot(Root, './a.txt', R, W) and
     (R = Root + '/a.txt'));
 
-  Check('¡¬”œÃ¿‘Œ…  - ◊¶ƒÕœ◊¡', not ResolveInRoot(Root, '/etc/passwd', R, W)
+  Check('–∞–±—Å–æ–ª—é—Ç–Ω–∏–π - –≤—ñ–¥–º–æ–≤–∞', not ResolveInRoot(Root, '/etc/passwd', R, W)
     and (W = sbAbsolute));
-  Check('.. - ◊¶ƒÕœ◊¡', not ResolveInRoot(Root, '../x', R, W) and
+  Check('.. - –≤—ñ–¥–º–æ–≤–∞', not ResolveInRoot(Root, '../x', R, W) and
     (W = sbDotDot));
-  Check('.. ◊”≈“≈ƒ…Œ¶ - ‘≈÷ ◊¶ƒÕœ◊¡',
+  Check('.. –≤—Å–µ—Ä–µ–¥–∏–Ω—ñ - —Ç–µ–∂ –≤—ñ–¥–º–æ–≤–∞',
     not ResolveInRoot(Root, 'sub/../../x', R, W) and (W = sbDotDot));
-  Check('–œ“œ÷Œ¶  - ◊¶ƒÕœ◊¡', not ResolveInRoot(Root, '', R, W) and
+  Check('–ø–æ—Ä–æ–∂–Ω—ñ–π - –≤—ñ–¥–º–æ–≤–∞', not ResolveInRoot(Root, '', R, W) and
     (W = sbEmptyPath));
-  Check('Àœ“¶Œÿ Œ≈ ‘≈À¡', not ResolveInRoot('/tmp/nonexistent-xyz', 'a', R, W)
+  Check('–∫–æ—Ä—ñ–Ω—å –Ω–µ —Ç–µ–∫–∞', not ResolveInRoot('/tmp/nonexistent-xyz', 'a', R, W)
     and (W = sbRootMissing));
 
-  { Ï¶‘≈“¡ ƒ…”À¡. Ó¡ Linux ‘¡Àœ«œ €Ã—»’ Œ≈ ¶”Œ’§, ¡Ã≈ –¶”œﬁŒ…√— Õ’”…‘ÿ
-    ◊¶ƒÕœ◊…‘… ›≈ ƒœ ¬’ƒÿ-—Àœß “œ¬œ‘… ⁄ ƒ…”ÀœÕ: ¶Œ¡À€≈ Œ¡ ¶Œ€¶  ”…”‘≈Õ¶
-    ‘œ  ”¡Õ…  ⁄¡–…‘ ”‘¡◊ ¬… ¡¬”œÃ¿‘Œ…Õ. Ú≈¡Ã¶⁄¡√¶— √≈ ◊÷≈ “œ¬…‘ÿ -
-    ‘≈”‘’ Œ≈ ¬’Ãœ. }
-  Check('Ã¶‘≈“¡ ƒ…”À¡ - ◊¶ƒÕœ◊¡',
+  { –õ—ñ—Ç–µ—Ä–∞ –¥–∏—Å–∫–∞. –ù–∞ Linux —Ç–∞–∫–æ–≥–æ —à–ª—è—Ö—É –Ω–µ —ñ—Å–Ω—É—î, –∞–ª–µ –ø—ñ—Å–æ—á–Ω–∏—Ü—è –º—É—Å–∏—Ç—å
+    –≤—ñ–¥–º–æ–≤–∏—Ç–∏ —â–µ –¥–æ –±—É–¥—å-—è–∫–æ—ó —Ä–æ–±–æ—Ç–∏ –∑ –¥–∏—Å–∫–æ–º: —ñ–Ω–∞–∫—à–µ –Ω–∞ —ñ–Ω—à—ñ–π —Å–∏—Å—Ç–µ–º—ñ
+    —Ç–æ–π —Å–∞–º–∏–π –∑–∞–ø–∏—Ç —Å—Ç–∞–≤ –±–∏ –∞–±—Å–æ–ª—é—Ç–Ω–∏–º. –†–µ–∞–ª—ñ–∑–∞—Ü—ñ—è —Ü–µ –≤–∂–µ —Ä–æ–±–∏—Ç—å -
+    —Ç–µ—Å—Ç—É –Ω–µ –±—É–ª–æ. }
+  Check('–ª—ñ—Ç–µ—Ä–∞ –¥–∏—Å–∫–∞ - –≤—ñ–¥–º–æ–≤–∞',
     not ResolveInRoot(Root, 'C:\Windows\system32', R, W) and
     (W = sbAbsolute));
 
-  { –œ”…Ã¡ŒŒ— Œ¡⁄œ◊Œ¶ - ◊¶ƒÕœ◊¡ }
+  { –ø–æ—Å–∏–ª–∞–Ω–Ω—è –Ω–∞–∑–æ–≤–Ω—ñ - –≤—ñ–¥–º–æ–≤–∞ }
   fpSymlink('/etc/passwd', PChar(Root + '/link'));
-  Check('”…Õ◊œÃÿŒ≈ –œ”…Ã¡ŒŒ— - ◊¶ƒÕœ◊¡',
+  Check('—Å–∏–º–≤–æ–ª—å–Ω–µ –ø–æ—Å–∏–ª–∞–Ω–Ω—è - –≤—ñ–¥–º–æ–≤–∞',
     not ResolveInRoot(Root, 'link', R, W) and (W = sbSymlink));
 
-  { œ”…Ã¡ŒŒ— ˜ÛÂÚÂ‰ÈÓ∂ €Ã—»’. ≈“≈◊¶“À¡ À¶Œ√≈◊œ«œ ÀœÕ–œŒ≈Œ‘¡  œ«œ Œ≈
-    Ãœ◊…‘ÿ: "sub/link/x" Œ≈ ⁄¡À¶Œﬁ’§‘ÿ”— Œ¡ –œ”…Ã¡ŒŒ—. Ú≈¡Ã¶⁄¡√¶—
-    –≈“≈◊¶“—§ Àœ÷≈Œ Œ¡Àœ–…ﬁ≈Œ…  –“≈∆¶À” - √ÿœ«œ ‘≈÷ Œ≈ ¬’Ãœ. }
+  { –ü–æ—Å–∏–ª–∞–Ω–Ω—è –í–°–ï–†–ï–î–ò–ù–Ü —à–ª—è—Ö—É. –ü–µ—Ä–µ–≤—ñ—Ä–∫–∞ –∫—ñ–Ω—Ü–µ–≤–æ–≥–æ –∫–æ–º–ø–æ–Ω–µ–Ω—Ç–∞ –π–æ–≥–æ –Ω–µ
+    –ª–æ–≤–∏—Ç—å: "sub/link/x" –Ω–µ –∑–∞–∫—ñ–Ω—á—É—î—Ç—å—Å—è –Ω–∞ –ø–æ—Å–∏–ª–∞–Ω–Ω—è. –†–µ–∞–ª—ñ–∑–∞—Ü—ñ—è
+    –ø–µ—Ä–µ–≤—ñ—Ä—è—î –∫–æ–∂–µ–Ω –Ω–∞–∫–æ–ø–∏—á–µ–Ω–∏–π –ø—Ä–µ—Ñ—ñ–∫—Å - —Ü—å–æ–≥–æ —Ç–µ–∂ –Ω–µ –±—É–ª–æ. }
   fpSymlink('/etc', PChar(Root + '/sub/link'));
-  Check('–œ”…Ã¡ŒŒ— ◊”≈“≈ƒ…Œ¶ €Ã—»’ - ◊¶ƒÕœ◊¡',
+  Check('–ø–æ—Å–∏–ª–∞–Ω–Ω—è –≤—Å–µ—Ä–µ–¥–∏–Ω—ñ —à–ª—è—Ö—É - –≤—ñ–¥–º–æ–≤–∞',
     not ResolveInRoot(Root, 'sub/link/passwd', R, W) and
     (W = sbSymlink));
 
   WriteLn;
-  WriteLn(Format('≈“≈◊¶“œÀ: %d, –“œ◊¡Ã¶◊: %d', [Checks, Fails]));
-  if Fails > 0 then begin WriteLn('ÚÂ˙ıÏ¯Ù·Ù: FAIL'); Halt(1); end;
-  WriteLn('ÚÂ˙ıÏ¯Ù·Ù: OK');
+  WriteLn(Format('–ü–µ—Ä–µ–≤—ñ—Ä–æ–∫: %d, –ø—Ä–æ–≤–∞–ª—ñ–≤: %d', [Checks, Fails]));
+  if Fails > 0 then begin WriteLn('–†–ï–ó–£–õ–¨–¢–ê–¢: FAIL'); Halt(1); end;
+  WriteLn('–†–ï–ó–£–õ–¨–¢–ê–¢: OK');
 end.

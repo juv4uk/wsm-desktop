@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
-{ Програма бачить п╕дпрограму модуля з╕ складеним ╕менем ╕ да╓ той самий
-  код виходу, що FPC: 40. }
+{ п÷я─п╬пЁя─п╟п╪п╟ п╠п╟я┤п╦я┌я▄ п©я√п╢п©я─п╬пЁя─п╟п╪я┐ п╪п╬п╢я┐п╩я▐ п╥я√ я│п╨п╩п╟п╢п╣п╫п╦п╪ я√п╪п╣п╫п╣п╪ я√ п╢п╟я■ я┌п╬п╧ я│п╟п╪п╦п╧
+  п╨п╬п╢ п╡п╦я┘п╬п╢я┐, я┴п╬ FPC: 40. }
 program kmod_dotted_use;
 
 uses kmod.dotted;

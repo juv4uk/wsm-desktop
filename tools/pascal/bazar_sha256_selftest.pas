@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест bazar_sha256 на стандартних векторах FIPS 180-4.
-  Якщо дайджест не зб╕га╓ться з опубл╕кованим - реал╕зац╕я зламана. }
+{ п║п╟п╪п╬я┌п╣я│я┌ bazar_sha256 п╫п╟ я│я┌п╟п╫п╢п╟я─я┌п╫п╦я┘ п╡п╣п╨я┌п╬я─п╟я┘ FIPS 180-4.
+  п╞п╨я┴п╬ п╢п╟п╧п╢п╤п╣я│я┌ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╬п©я┐п╠п╩я√п╨п╬п╡п╟п╫п╦п╪ - я─п╣п╟п╩я√п╥п╟я├я√я▐ п╥п╩п╟п╪п╟п╫п╟. }
 program bazar_sha256_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
@@ -10,13 +10,13 @@ uses
   SysUtils, Classes, bazar_sha256;
 
 const
-  { Порожн╕й рядок. }
+  { п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨. }
   EmptyDigest = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
   { "abc". }
   AbcDigest   = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
   { "The quick brown fox jumps over the lazy dog". }
   FoxDigest   = 'd7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592';
-  { 64 однаков╕ л╕тери "a". }
+  { 64 п╬п╢п╫п╟п╨п╬п╡я√ п╩я√я┌п╣я─п╦ "a". }
   LongA       = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
   LongADigest = 'ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb';
 
@@ -38,24 +38,24 @@ var
 begin
   Failures := 0;
 
-  { 1. Порожн╕й рядок. }
-  Check(Sha256String('') = EmptyDigest, 'SHA-256 порожнього рядка');
+  { 1. п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨. }
+  Check(Sha256String('') = EmptyDigest, 'SHA-256 п©п╬я─п╬п╤п╫я▄п╬пЁп╬ я─я▐п╢п╨п╟');
 
-  { 2. Класичний короткий вектор. }
+  { 2. п п╩п╟я│п╦я┤п╫п╦п╧ п╨п╬я─п╬я┌п╨п╦п╧ п╡п╣п╨я┌п╬я─. }
   Check(Sha256String('abc') = AbcDigest, 'SHA-256 "abc"');
 
-  { 3. Довший рядок, що перетина╓ межу блоку. }
+  { 3. п■п╬п╡я┬п╦п╧ я─я▐п╢п╬п╨, я┴п╬ п©п╣я─п╣я┌п╦п╫п╟я■ п╪п╣п╤я┐ п╠п╩п╬п╨я┐. }
   Check(Sha256String('The quick brown fox jumps over the lazy dog') = FoxDigest,
         'SHA-256 "quick brown fox"');
 
-  { 4. Р╕вно один блок ╕з повтор╕в - перев╕ря╓ доповнення. }
-  Check(Sha256String(LongA) = LongADigest, 'SHA-256 ш╕стдесяти чотирьох "a"');
+  { 4. п═я√п╡п╫п╬ п╬п╢п╦п╫ п╠п╩п╬п╨ я√п╥ п©п╬п╡я┌п╬я─я√п╡ - п©п╣я─п╣п╡я√я─я▐я■ п╢п╬п©п╬п╡п╫п╣п╫п╫я▐. }
+  Check(Sha256String(LongA) = LongADigest, 'SHA-256 я┬я√я│я┌п╢п╣я│я▐я┌п╦ я┤п╬я┌п╦я─я▄п╬я┘ "a"');
 
-  { 5. Довжина дайджесту завжди 64 ш╕стнадцятков╕ символи. }
-  Check(Length(Sha256String('')) = 64, 'довжина дайджесту 64');
-  Check(Length(Sha256String('будь-що')) = 64, 'довжина дайджесту 64 для дов╕льного');
+  { 5. п■п╬п╡п╤п╦п╫п╟ п╢п╟п╧п╢п╤п╣я│я┌я┐ п╥п╟п╡п╤п╢п╦ 64 я┬я√я│я┌п╫п╟п╢я├я▐я┌п╨п╬п╡я√ я│п╦п╪п╡п╬п╩п╦. }
+  Check(Length(Sha256String('')) = 64, 'п╢п╬п╡п╤п╦п╫п╟ п╢п╟п╧п╢п╤п╣я│я┌я┐ 64');
+  Check(Length(Sha256String('п╠я┐п╢я▄-я┴п╬')) = 64, 'п╢п╬п╡п╤п╦п╫п╟ п╢п╟п╧п╢п╤п╣я│я┌я┐ 64 п╢п╩я▐ п╢п╬п╡я√п╩я▄п╫п╬пЁп╬');
 
-  { 6. Потоковий ╕ рядковий вар╕анти дають те саме. }
+  { 6. п÷п╬я┌п╬п╨п╬п╡п╦п╧ я√ я─я▐п╢п╨п╬п╡п╦п╧ п╡п╟я─я√п╟п╫я┌п╦ п╢п╟я▌я┌я▄ я┌п╣ я│п╟п╪п╣. }
   M := TMemoryStream.Create;
   try
     M.Position := 0;
@@ -63,10 +63,10 @@ begin
   finally
     M.Free;
   end;
-  Check(FromStream = EmptyDigest, 'порожн╕й пот╕к да╓ дайджест порожнеч╕');
+  Check(FromStream = EmptyDigest, 'п©п╬я─п╬п╤п╫я√п╧ п©п╬я┌я√п╨ п╢п╟я■ п╢п╟п╧п╢п╤п╣я│я┌ п©п╬я─п╬п╤п╫п╣я┤я√');
 
-  WriteLn('bazar_sha256 selftest: ', Failures, ' збо╖в');
+  WriteLn('bazar_sha256 selftest: ', Failures, ' п╥п╠п╬я≈п╡');
   if Failures = 0 then
-    WriteLn('ус╕ перев╕рки пройдено');
+    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(Failures);
 end.

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест wsm_sha256: в╕дом╕ вектори FIPS 180-4, зб╕г з bazar_sha256 на вс╕х довжинах
-  0..300 ╕ навколо меж, ╕нкрементальн╕сть (р╕зн╕ розбиття дають той самий хеш). }
+{ п║п╟п╪п╬я┌п╣я│я┌ wsm_sha256: п╡я√п╢п╬п╪я√ п╡п╣п╨я┌п╬я─п╦ FIPS 180-4, п╥п╠я√пЁ п╥ bazar_sha256 п╫п╟ п╡я│я√я┘ п╢п╬п╡п╤п╦п╫п╟я┘
+  0..300 я√ п╫п╟п╡п╨п╬п╩п╬ п╪п╣п╤, я√п╫п╨я─п╣п╪п╣п╫я┌п╟п╩я▄п╫я√я│я┌я▄ (я─я√п╥п╫я√ я─п╬п╥п╠п╦я┌я┌я▐ п╢п╟я▌я┌я▄ я┌п╬п╧ я│п╟п╪п╦п╧ я┘п╣я┬). }
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program wsm_sha256_selftest;
 
@@ -69,7 +69,7 @@ begin
     Sha256Buf(@Buf[0], N, D);
     if HexOf(D) <> Ref(@Buf[0], N) then Inc(Bad);
   end;
-  Check('зб╕г з bazar_sha256 на довжинах 0..300', Bad = 0);
+  Check('п╥п╠я√пЁ п╥ bazar_sha256 п╫п╟ п╢п╬п╡п╤п╦п╫п╟я┘ 0..300', Bad = 0);
 
   Bad := 0;
   for I := 0 to High(Lens) do
@@ -77,7 +77,7 @@ begin
     Sha256Buf(@Buf[0], Lens[I], D);
     if HexOf(D) <> Ref(@Buf[0], Lens[I]) then Inc(Bad);
   end;
-  Check('зб╕г на межах блока й великих довжинах', Bad = 0);
+  Check('п╥п╠я√пЁ п╫п╟ п╪п╣п╤п╟я┘ п╠п╩п╬п╨п╟ п╧ п╡п╣п╩п╦п╨п╦я┘ п╢п╬п╡п╤п╦п╫п╟я┘', Bad = 0);
 
   Bad := 0;
   for I := 0 to High(Lens) do
@@ -92,15 +92,15 @@ begin
       if HexOf(D) <> Ref(@Buf[0], N) then Inc(Bad);
     end;
   end;
-  Check('будь-яке розбиття на два Update да╓ той самий хеш', Bad = 0);
+  Check('п╠я┐п╢я▄-я▐п╨п╣ я─п╬п╥п╠п╦я┌я┌я▐ п╫п╟ п╢п╡п╟ Update п╢п╟я■ я┌п╬п╧ я│п╟п╪п╦п╧ я┘п╣я┬', Bad = 0);
 
   Sha256Init(C);
   for I := 0 to 999 do
     Sha256Update(C, @Buf[I], 1);
   Sha256Final(C, D);
-  Check('побайтов╕ Update (1000 виклик╕в)', HexOf(D) = Ref(@Buf[0], 1000));
+  Check('п©п╬п╠п╟п╧я┌п╬п╡я√ Update (1000 п╡п╦п╨п╩п╦п╨я√п╡)', HexOf(D) = Ref(@Buf[0], 1000));
 
-  Check('Sha256Equal: р╕вн╕', Sha256Equal(D, D));
+  Check('Sha256Equal: я─я√п╡п╫я√', Sha256Equal(D, D));
   Bad := 0;
   for I := 0 to 31 do
   begin
@@ -109,10 +109,10 @@ begin
     E[I] := E[I] xor $80;
     if Sha256Equal(D, E) then Inc(Bad);
   end;
-  Check('Sha256Equal ловить р╕зницю в кожному з 32 байт╕в', Bad = 0);
+  Check('Sha256Equal п╩п╬п╡п╦я┌я▄ я─я√п╥п╫п╦я├я▌ п╡ п╨п╬п╤п╫п╬п╪я┐ п╥ 32 п╠п╟п╧я┌я√п╡', Bad = 0);
 
   WriteLn;
-  WriteLn('Перев╕рок: ', Total, ', провал╕в: ', Failed);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Total, ', п©я─п╬п╡п╟п╩я√п╡: ', Failed);
   if Failed <> 0 then Halt(1);
   WriteLn('WSM_SHA256_SELFTEST_OK');
 end.

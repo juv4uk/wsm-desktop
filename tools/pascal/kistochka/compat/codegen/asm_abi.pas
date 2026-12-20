@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Асемблерн╕ п╕дпрограми з параметрами: System V (rdi, rsi, rdx, ...), результат у rax. }
+{ п░я│п╣п╪п╠п╩п╣я─п╫я√ п©я√п╢п©я─п╬пЁя─п╟п╪п╦ п╥ п©п╟я─п╟п╪п╣я┌я─п╟п╪п╦: System V (rdi, rsi, rdx, ...), я─п╣п╥я┐п╩я▄я┌п╟я┌ я┐ rax. }
 {$mode objfpc}{$H-}{$asmmode intel}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program asm_abi;

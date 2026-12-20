@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Перев╕ря╓ фактичне п╕дключення двох незалежних user override-матриць у vy_icons,
-  пр╕оритет значка теми та атомарну в╕дмову на некоректн╕й матриц╕. }
+{ п÷п╣я─п╣п╡я√я─я▐я■ я└п╟п╨я┌п╦я┤п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╫я▐ п╢п╡п╬я┘ п╫п╣п╥п╟п╩п╣п╤п╫п╦я┘ user override-п╪п╟я┌я─п╦я├я▄ я┐ vy_icons,
+  п©я─я√п╬я─п╦я┌п╣я┌ п╥п╫п╟я┤п╨п╟ я┌п╣п╪п╦ я┌п╟ п╟я┌п╬п╪п╟я─п╫я┐ п╡я√п╢п╪п╬п╡я┐ п╫п╟ п╫п╣п╨п╬я─п╣п╨я┌п╫я√п╧ п╪п╟я┌я─п╦я├я√. }
 program icons_override_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
@@ -26,34 +26,34 @@ begin
 end;
 
 begin
-  Check(IconStyleApply(0), 'плаский стиль доступний');
+  Check(IconStyleApply(0), 'п©п╩п╟я│п╨п╦п╧ я│я┌п╦п╩я▄ п╢п╬я│я┌я┐п©п╫п╦п╧');
   Check(IconInkCount(IconCommander) = IconSize * IconSize,
-    'плаский override ма╓ власну чорну матрицю на 1024 п╕ксел╕');
+    'п©п╩п╟я│п╨п╦п╧ override п╪п╟я■ п╡п╩п╟я│п╫я┐ я┤п╬я─п╫я┐ п╪п╟я┌я─п╦я├я▌ п╫п╟ 1024 п©я√п╨я│п╣п╩я√');
 
-  Check(IconStyleApply(1), 'зм╕шаний стиль доступний');
+  Check(IconStyleApply(1), 'п╥п╪я√я┬п╟п╫п╦п╧ я│я┌п╦п╩я▄ п╢п╬я│я┌я┐п©п╫п╦п╧');
   Check(IconInkCount(IconCommander) = 0,
-    'зм╕шаний override незалежний: його б╕ла матриця не п╕дм╕ня╓ться пласкою');
+    'п╥п╪я√я┬п╟п╫п╦п╧ override п╫п╣п╥п╟п╩п╣п╤п╫п╦п╧: п╧п╬пЁп╬ п╠я√п╩п╟ п╪п╟я┌я─п╦я├я▐ п╫п╣ п©я√п╢п╪я√п╫я▐я■я┌я▄я│я▐ п©п╩п╟я│п╨п╬я▌');
 
   for I := 0 to IconSize - 1 do
     ThemeRows[I] := StringOfChar('#', IconSize);
   Check(IconThemeSet(IconCommander, ThemeRows),
-    'повна матриця теми прийма╓ться');
+    'п©п╬п╡п╫п╟ п╪п╟я┌я─п╦я├я▐ я┌п╣п╪п╦ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐');
   Check(IconInkCount(IconCommander) = IconSize * IconSize,
-    'значок теми ма╓ пр╕оритет над зм╕шаним override');
+    'п╥п╫п╟я┤п╬п╨ я┌п╣п╪п╦ п╪п╟я■ п©я─я√п╬я─п╦я┌п╣я┌ п╫п╟п╢ п╥п╪я√я┬п╟п╫п╦п╪ override');
 
   ThemeRows[0] := '#';
   Check(not IconThemeSet(IconCommander, ThemeRows),
-    'матриця теми з неправильною шириною в╕дхиля╓ться');
+    'п╪п╟я┌я─п╦я├я▐ я┌п╣п╪п╦ п╥ п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╬я▌ я┬п╦я─п╦п╫п╬я▌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
   Check(IconInkCount(IconCommander) = IconSize * IconSize,
-    'невдала зам╕на теми не зм╕ню╓ попередню матрицю');
+    'п╫п╣п╡п╢п╟п╩п╟ п╥п╟п╪я√п╫п╟ я┌п╣п╪п╦ п╫п╣ п╥п╪я√п╫я▌я■ п©п╬п©п╣я─п╣п╢п╫я▌ п╪п╟я┌я─п╦я├я▌');
 
   IconThemeClear;
   Check(IconInkCount(IconCommander) = 0,
-    'очищення теми поверта╓ зм╕шаний користувацький override');
+    'п╬я┤п╦я┴п╣п╫п╫я▐ я┌п╣п╪п╦ п©п╬п╡п╣я─я┌п╟я■ п╥п╪я√я┬п╟п╫п╦п╧ п╨п╬я─п╦я│я┌я┐п╡п╟я├я▄п╨п╦п╧ override');
 
-  Check(IconStyleApply(0), 'повернення до плаского стилю');
+  Check(IconStyleApply(0), 'п©п╬п╡п╣я─п╫п╣п╫п╫я▐ п╢п╬ п©п╩п╟я│п╨п╬пЁп╬ я│я┌п╦п╩я▌');
   Check(IconInkCount(IconCommander) = IconSize * IconSize,
-    'плаский override збер╕гся незалежно в╕д зм╕шаного й теми');
+    'п©п╩п╟я│п╨п╦п╧ override п╥п╠п╣я─я√пЁя│я▐ п╫п╣п╥п╟п╩п╣п╤п╫п╬ п╡я√п╢ п╥п╪я√я┬п╟п╫п╬пЁп╬ п╧ я┌п╣п╪п╦');
 
   WriteLn('vy_icons override selftest: OK');
 end.

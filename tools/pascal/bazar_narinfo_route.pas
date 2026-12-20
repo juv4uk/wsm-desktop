@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Куди в╕ддавати запит кеша зам╕нник╕в. Це чиста частина майбутнього
-  сервера narinfo: сокет╕в не торка╓ться, тому ╖╖ можна перев╕рити.
+  п я┐п╢п╦ п╡я√п╢п╢п╟п╡п╟я┌п╦ п╥п╟п©п╦я┌ п╨п╣я┬п╟ п╥п╟п╪я√п╫п╫п╦п╨я√п╡. п╕п╣ я┤п╦я│я┌п╟ я┤п╟я│я┌п╦п╫п╟ п╪п╟п╧п╠я┐я┌п╫я▄п╬пЁп╬
+  я│п╣я─п╡п╣я─п╟ narinfo: я│п╬п╨п╣я┌я√п╡ п╫п╣ я┌п╬я─п╨п╟я■я┌я▄я│я▐, я┌п╬п╪я┐ я≈я≈ п╪п╬п╤п╫п╟ п©п╣я─п╣п╡я√я─п╦я┌п╦.
 
-  Нав╕що окремо: guix publish - це HTTP-сервер, ╕ щоб прибрати гу╕кс-джобу,
-  Базаров╕ потр╕бна та сама в╕ддача. Маршрутизац╕я - перше м╕сце, де
-  помиляються: '../../etc/passwd' не ма╓ стати шляхом у кеш╕.
+  п²п╟п╡я√я┴п╬ п╬п╨я─п╣п╪п╬: guix publish - я├п╣ HTTP-я│п╣я─п╡п╣я─, я√ я┴п╬п╠ п©я─п╦п╠я─п╟я┌п╦ пЁя┐я√п╨я│-п╢п╤п╬п╠я┐,
+  п▒п╟п╥п╟я─п╬п╡я√ п©п╬я┌я─я√п╠п╫п╟ я┌п╟ я│п╟п╪п╟ п╡я√п╢п╢п╟я┤п╟. п°п╟я─я┬я─я┐я┌п╦п╥п╟я├я√я▐ - п©п╣я─я┬п╣ п╪я√я│я├п╣, п╢п╣
+  п©п╬п╪п╦п╩я▐я▌я┌я▄я│я▐: '../../etc/passwd' п╫п╣ п╪п╟я■ я│я┌п╟я┌п╦ я┬п╩я▐я┘п╬п╪ я┐ п╨п╣я┬я√.
 
-  Правила навмисно вузьк╕: усе, що не ╓ <hash>.narinfo, nar/<name> або
-  nix-cache-info, в╕дхиля╓ться. Краще 404, н╕ж в╕ддати чужий файл.
+  п÷я─п╟п╡п╦п╩п╟ п╫п╟п╡п╪п╦я│п╫п╬ п╡я┐п╥я▄п╨я√: я┐я│п╣, я┴п╬ п╫п╣ я■ <hash>.narinfo, nar/<name> п╟п╠п╬
+  nix-cache-info, п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐. п я─п╟я┴п╣ 404, п╫я√п╤ п╡я√п╢п╢п╟я┌п╦ я┤я┐п╤п╦п╧ я└п╟п╧п╩.
 }
 unit bazar_narinfo_route;
 
@@ -18,14 +18,14 @@ unit bazar_narinfo_route;
 interface
 
 const
-  { Довжина хеша в ╕мен╕ narinfo: Nix base32 в╕д SHA-256. }
+  { п■п╬п╡п╤п╦п╫п╟ я┘п╣я┬п╟ п╡ я√п╪п╣п╫я√ narinfo: Nix base32 п╡я√п╢ SHA-256. }
   NarInfoHashLen = 32;
   NarInfoAlphabet = '0123456789abcdfghijklmnpqrsvwxyz';
 
-{ В╕добража╓ шлях запиту у файл п╕д CacheRoot.
-  RequestPath - як прийшло, з пров╕дним '/'.
-  FilePath    - куди читати, якщо Result = True.
-  ErrorText   - причина в╕дмови, якщо Result = False. }
+{ п▓я√п╢п╬п╠я─п╟п╤п╟я■ я┬п╩я▐я┘ п╥п╟п©п╦я┌я┐ я┐ я└п╟п╧п╩ п©я√п╢ CacheRoot.
+  RequestPath - я▐п╨ п©я─п╦п╧я┬п╩п╬, п╥ п©я─п╬п╡я√п╢п╫п╦п╪ '/'.
+  FilePath    - п╨я┐п╢п╦ я┤п╦я┌п╟я┌п╦, я▐п╨я┴п╬ Result = True.
+  ErrorText   - п©я─п╦я┤п╦п╫п╟ п╡я√п╢п╪п╬п╡п╦, я▐п╨я┴п╬ Result = False. }
 function NarInfoRoute(const RequestPath, CacheRoot: string;
   out FilePath, ErrorText: string): Boolean;
 
@@ -47,7 +47,7 @@ begin
   Result := True;
 end;
 
-{ ╤м'я файла арх╕ву: без слеш╕в, без '..', без керуючих символ╕в. }
+{ п├п╪'я▐ я└п╟п╧п╩п╟ п╟я─я┘я√п╡я┐: п╠п╣п╥ я│п╩п╣я┬я√п╡, п╠п╣п╥ '..', п╠п╣п╥ п╨п╣я─я┐я▌я┤п╦я┘ я│п╦п╪п╡п╬п╩я√п╡. }
 function IsSafeArchiveName(const S: string): Boolean;
 var
   I: LongInt;
@@ -74,19 +74,19 @@ begin
 
   if CacheRoot = '' then
   begin
-    ErrorText := 'кор╕нь кеша не заданий';
+    ErrorText := 'п╨п╬я─я√п╫я▄ п╨п╣я┬п╟ п╫п╣ п╥п╟п╢п╟п╫п╦п╧';
     Exit;
   end;
   if (RequestPath = '') or (RequestPath[1] <> '/') then
   begin
-    ErrorText := 'шлях запиту ма╓ починатися з /';
+    ErrorText := 'я┬п╩я▐я┘ п╥п╟п©п╦я┌я┐ п╪п╟я■ п©п╬я┤п╦п╫п╟я┌п╦я│я▐ п╥ /';
     Exit;
   end;
-  { Подв╕йний слеш ╕ '..' - спроба вийти за меж╕ кеша або зб╕й у
-    кл╕╓нт╕; ╕ те, й те в╕дхиля╓мо. }
+  { п÷п╬п╢п╡я√п╧п╫п╦п╧ я│п╩п╣я┬ я√ '..' - я│п©я─п╬п╠п╟ п╡п╦п╧я┌п╦ п╥п╟ п╪п╣п╤я√ п╨п╣я┬п╟ п╟п╠п╬ п╥п╠я√п╧ я┐
+    п╨п╩я√я■п╫я┌я√; я√ я┌п╣, п╧ я┌п╣ п╡я√п╢я┘п╦п╩я▐я■п╪п╬. }
   if (Pos('..', RequestPath) > 0) or (Pos('//', RequestPath) > 0) then
   begin
-    ErrorText := 'шлях м╕стить .. або //';
+    ErrorText := 'я┬п╩я▐я┘ п╪я√я│я┌п╦я┌я▄ .. п╟п╠п╬ //';
     Exit;
   end;
 
@@ -104,7 +104,7 @@ begin
     Hash := Copy(Rest, 1, Length(Rest) - 8);
     if not IsNarInfoHash(Hash) then
     begin
-      ErrorText := '╕м''я narinfo ма╓ бути 32 символи nix-base32';
+      ErrorText := 'я√п╪''я▐ narinfo п╪п╟я■ п╠я┐я┌п╦ 32 я│п╦п╪п╡п╬п╩п╦ nix-base32';
       Exit;
     end;
     FilePath := CacheRoot + '/' + Rest;
@@ -117,7 +117,7 @@ begin
     Name := Copy(Rest, 5, Length(Rest) - 4);
     if not IsSafeArchiveName(Name) then
     begin
-      ErrorText := 'неприпустиме ╕м''я арх╕ву';
+      ErrorText := 'п╫п╣п©я─п╦п©я┐я│я┌п╦п╪п╣ я√п╪''я▐ п╟я─я┘я√п╡я┐';
       Exit;
     end;
     FilePath := CacheRoot + '/nar/' + Name;
@@ -125,7 +125,7 @@ begin
     Exit;
   end;
 
-  ErrorText := 'нев╕домий шлях кеша';
+  ErrorText := 'п╫п╣п╡я√п╢п╬п╪п╦п╧ я┬п╩я▐я┘ п╨п╣я┬п╟';
 end;
 
 end.

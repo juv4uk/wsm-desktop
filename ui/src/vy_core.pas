@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Обробка под╕й (в╕ха M2, #948, шар L3).
+  п·п╠я─п╬п╠п╨п╟ п©п╬п╢я√п╧ (п╡я√я┘п╟ M2, #948, я┬п╟я─ L3).
 
-  ╢дине м╕сце, де под╕я ста╓ д╕╓ю: ╕ живе введення, ╕ в╕дтворення журналу
-  проходять через CoreHandle. Клав╕ш╕ розв'язу╓ ре╓стр команд, тож стандартн╕
-  д╕╖ мають однаков╕ клав╕ш╕ всюди.
+  п└п╢п╦п╫п╣ п╪я√я│я├п╣, п╢п╣ п©п╬п╢я√я▐ я│я┌п╟я■ п╢я√я■я▌: я√ п╤п╦п╡п╣ п╡п╡п╣п╢п╣п╫п╫я▐, я√ п╡я√п╢я┌п╡п╬я─п╣п╫п╫я▐ п╤я┐я─п╫п╟п╩я┐
+  п©я─п╬я┘п╬п╢я▐я┌я▄ я┤п╣я─п╣п╥ CoreHandle. п п╩п╟п╡я√я┬я√ я─п╬п╥п╡'я▐п╥я┐я■ я─п╣я■я│я┌я─ п╨п╬п╪п╟п╫п╢, я┌п╬п╤ я│я┌п╟п╫п╢п╟я─я┌п╫я√
+  п╢я√я≈ п╪п╟я▌я┌я▄ п╬п╢п╫п╟п╨п╬п╡я√ п╨п╩п╟п╡я√я┬я√ п╡я│я▌п╢п╦.
 }
 unit vy_core;
 
@@ -15,7 +15,7 @@ interface
 uses
   vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, vy_packages, vy_app, SysUtils;
 
-{ Викону╓ одну под╕ю. З╕бран╕ област╕ для перемалювання дода╓ в Damage. }
+{ п▓п╦п╨п╬п╫я┐я■ п╬п╢п╫я┐ п©п╬п╢я√я▌. п≈я√п╠я─п╟п╫я√ п╬п╠п╩п╟я│я┌я√ п╢п╩я▐ п©п╣я─п╣п╪п╟п╩я▌п╡п╟п╫п╫я▐ п╢п╬п╢п╟я■ п╡ Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
 
 implementation
@@ -69,7 +69,7 @@ begin
   if (E.Kind = evKey) and (E.Key = kLayout) then
   begin
     LayoutToggle;
-    WmLayoutDamage(Wm, Damage);    { ╕ндикатор розкладки в стр╕чц╕ меню }
+    WmLayoutDamage(Wm, Damage);    { я√п╫п╢п╦п╨п╟я┌п╬я─ я─п╬п╥п╨п╩п╟п╢п╨п╦ п╡ я│я┌я─я√я┤я├я√ п╪п╣п╫я▌ }
     Exit;
   end;
   case E.Kind of
@@ -88,7 +88,7 @@ begin
       begin
         WmMenuClose(Wm, Damage);
         WmPointerDown(Wm, E.X, E.Y, Damage);
-        if Wm.Panning then              { права кнопка на порожньому м╕сц╕ столу в╕дкрива╓ вуса }
+        if Wm.Panning then              { п©я─п╟п╡п╟ п╨п╫п╬п©п╨п╟ п╫п╟ п©п╬я─п╬п╤п╫я▄п╬п╪я┐ п╪я√я│я├я√ я│я┌п╬п╩я┐ п╡я√п╢п╨я─п╦п╡п╟я■ п╡я┐я│п╟ }
           WmStarOpen(Wm, E.X, E.Y, Damage)
         else
           AppContextMenu(Wm, E.X, E.Y, Damage);
@@ -97,11 +97,11 @@ begin
       if WmMenuPointerDown(Wm, E.X, E.Y, Damage, I) then
       begin
         if I >= 0 then
-          RunAction(Wm, I, Damage);   { кл╕к по пункту викону╓ його команду }
+          RunAction(Wm, I, Damage);   { п╨п╩я√п╨ п©п╬ п©я┐п╫п╨я┌я┐ п╡п╦п╨п╬п╫я┐я■ п╧п╬пЁп╬ п╨п╬п╪п╟п╫п╢я┐ }
       end
       else
       begin
-        WmMenuClose(Wm, Damage);   { кл╕к поза меню закрива╓ його }
+        WmMenuClose(Wm, Damage);   { п╨п╩я√п╨ п©п╬п╥п╟ п╪п╣п╫я▌ п╥п╟п╨я─п╦п╡п╟я■ п╧п╬пЁп╬ }
         WmPointerDown(Wm, E.X, E.Y, Damage);
         WmDialogClick(Wm, E.X, E.Y, Damage);
         EditorMouseDown(Wm, E.X, E.Y, Damage);
@@ -112,7 +112,7 @@ begin
           if PackageIndex >= 0 then
             WmDeskPackageOpen(Wm, PackageIndex, Damage)
           else
-            case WmIconAt(Wm, E.X, E.Y) of          { подв╕йний кл╕к по ╕конц╕ в╕дкрива╓ програму }
+            case WmIconAt(Wm, E.X, E.Y) of          { п©п╬п╢п╡я√п╧п╫п╦п╧ п╨п╩я√п╨ п©п╬ я√п╨п╬п╫я├я√ п╡я√п╢п╨я─п╦п╡п╟я■ п©я─п╬пЁя─п╟п╪я┐ }
               IconCommander: RunAction(Wm, cmFiles, Damage);
               IconSettings: RunAction(Wm, cmSettings, Damage);
               IconTasks: RunAction(Wm, cmTaskMgr, Damage);
@@ -129,7 +129,7 @@ begin
       begin
         WmStarRelease(Wm, Damage);
         WmPointerUp(Wm);
-        if Wm.StarCmd >= 0 then        { вус програми: та сама дорога, що й пункт меню }
+        if Wm.StarCmd >= 0 then        { п╡я┐я│ п©я─п╬пЁя─п╟п╪п╦: я┌п╟ я│п╟п╪п╟ п╢п╬я─п╬пЁп╟, я┴п╬ п╧ п©я┐п╫п╨я┌ п╪п╣п╫я▌ }
         begin
           I := Wm.StarCmd;
           Wm.StarCmd := -1;
@@ -154,7 +154,7 @@ begin
           RunAction(Wm, Reg.Cmd[I].Action, Damage)
         else if Wm.MenuSel >= 0 then
         begin
-          { в╕дкрите меню: <--> заголовки, ^v пункти, Enter викону╓, Esc закрива╓ крок за кроком }
+          { п╡я√п╢п╨я─п╦я┌п╣ п╪п╣п╫я▌: <--> п╥п╟пЁп╬п╩п╬п╡п╨п╦, ^v п©я┐п╫п╨я┌п╦, Enter п╡п╦п╨п╬п╫я┐я■, Esc п╥п╟п╨я─п╦п╡п╟я■ п╨я─п╬п╨ п╥п╟ п╨я─п╬п╨п╬п╪ }
           if E.Mods = 0 then
             case E.Key of
               kLeft: WmMenuMove(Wm, -1, Damage);
@@ -200,8 +200,8 @@ begin
             WmCommanderKey(Wm, E.Key, E.Mods, Damage);
       end;
   end;
-  AppDispatch(Wm, Damage);   { меню й вуса програм каркасу }
-  { в╕кно "Увага": обрана д╕я викону╓ться системою }
+  AppDispatch(Wm, Damage);   { п╪п╣п╫я▌ п╧ п╡я┐я│п╟ п©я─п╬пЁя─п╟п╪ п╨п╟я─п╨п╟я│я┐ }
+  { п╡я√п╨п╫п╬ "пёп╡п╟пЁп╟": п╬п╠я─п╟п╫п╟ п╢я√я▐ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐ я│п╦я│я┌п╣п╪п╬я▌ }
   case WmAttentionTake(Wm, Damage) of
     1: WmCloseTop(Wm, Damage);
     2: Wm.QuitRequested := True;
@@ -226,10 +226,10 @@ begin
   WmDedicationTake(Wm, Damage);
   WmWishTake(Wm, Damage);
   WmFmTake(Wm, Damage);
-  { ╤нсталятор ма╓ ранн╕й приймач черги в ядр╕. Перев╕ря╓мо команди його
-    AppAdopt-джерела через Крону до передач╕ спец╕ал╕зованому обробнику.
-    Тимчасово збер╕га╓мо вал╕дн╕ команди й поверта╓мо ╖х у чергу в тому
-    самому порядку; в╕дмовлен╕ або нев╕дом╕ команди не запускаються. }
+  { п├п╫я│я┌п╟п╩я▐я┌п╬я─ п╪п╟я■ я─п╟п╫п╫я√п╧ п©я─п╦п╧п╪п╟я┤ я┤п╣я─пЁп╦ п╡ я▐п╢я─я√. п÷п╣я─п╣п╡я√я─я▐я■п╪п╬ п╨п╬п╪п╟п╫п╢п╦ п╧п╬пЁп╬
+    AppAdopt-п╢п╤п╣я─п╣п╩п╟ я┤п╣я─п╣п╥ п я─п╬п╫я┐ п╢п╬ п©п╣я─п╣п╢п╟я┤я√ я│п©п╣я├я√п╟п╩я√п╥п╬п╡п╟п╫п╬п╪я┐ п╬п╠я─п╬п╠п╫п╦п╨я┐.
+    п╒п╦п╪я┤п╟я│п╬п╡п╬ п╥п╠п╣я─я√пЁп╟я■п╪п╬ п╡п╟п╩я√п╢п╫я√ п╨п╬п╪п╟п╫п╢п╦ п╧ п©п╬п╡п╣я─я┌п╟я■п╪п╬ я≈я┘ я┐ я┤п╣я─пЁя┐ п╡ я┌п╬п╪я┐
+    я│п╟п╪п╬п╪я┐ п©п╬я─я▐п╢п╨я┐; п╡я√п╢п╪п╬п╡п╩п╣п╫я√ п╟п╠п╬ п╫п╣п╡я√п╢п╬п╪я√ п╨п╬п╪п╟п╫п╢п╦ п╫п╣ п╥п╟п©я┐я│п╨п╟я▌я┌я▄я│я▐. }
   InstallerCount := 0;
   while (Wm.AppCmdN > 0) and (Wm.AppCmdApp[0] = AppInstaller) do
   begin

@@ -1,23 +1,23 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: ядро шука╓ контролер AHCI (клас PCI 01:06:01) ╕ опису╓ SATA-диски за ним.
+  K6: я▐п╢я─п╬ я┬я┐п╨п╟я■ п╨п╬п╫я┌я─п╬п╩п╣я─ AHCI (п╨п╩п╟я│ PCI 01:06:01) я√ п╬п©п╦я│я┐я■ SATA-п╢п╦я│п╨п╦ п╥п╟ п╫п╦п╪.
 
-  Ор╕╓нтац╕я на зал╕зо: пошук за КЛАСОМ, а не за вендором; усе ╕нше (порти, слоти,
-  64-б╕тн╕ адреси) контролер оголошу╓ сам у сво╖х рег╕страх.
+  п·я─я√я■п╫я┌п╟я├я√я▐ п╫п╟ п╥п╟п╩я√п╥п╬: п©п╬я┬я┐п╨ п╥п╟ п п⌡п░п║п·п°, п╟ п╫п╣ п╥п╟ п╡п╣п╫п╢п╬я─п╬п╪; я┐я│п╣ я√п╫я┬п╣ (п©п╬я─я┌п╦, я│п╩п╬я┌п╦,
+  64-п╠я√я┌п╫я√ п╟п╢я─п╣я│п╦) п╨п╬п╫я┌я─п╬п╩п╣я─ п╬пЁп╬п╩п╬я┬я┐я■ я│п╟п╪ я┐ я│п╡п╬я≈я┘ я─п╣пЁя√я│я┌я─п╟я┘.
 
-  Два режими, виб╕р за ознакою г╕перв╕зора в CPUID:
-    inventory  (ф╕зична машина): ЛИШЕ читання. Н╕чого не вмика╓ться, PCI-команда не
-               зм╕ню╓ться, жодна команда диску не вида╓ться. Якщо область пам'ят╕
-               контролера вимкнена в PCI (MSE = 0), проба пропуска╓ться, а не вмика╓ ╖╖.
-    active     (в╕ртуальна машина): вмика╓ пам'ять ╕ керування шиною PCI, за потреби AE,
-               ╕ для кожного SATA-порту викону╓ IDENTIFY та чита╓ сектор 0. Лише читання.
-  Запису на диск у цьому код╕ нема╓ взагал╕.
+  п■п╡п╟ я─п╣п╤п╦п╪п╦, п╡п╦п╠я√я─ п╥п╟ п╬п╥п╫п╟п╨п╬я▌ пЁя√п©п╣я─п╡я√п╥п╬я─п╟ п╡ CPUID:
+    inventory  (я└я√п╥п╦я┤п╫п╟ п╪п╟я┬п╦п╫п╟): п⌡п≤п╗п∙ я┤п╦я┌п╟п╫п╫я▐. п²я√я┤п╬пЁп╬ п╫п╣ п╡п╪п╦п╨п╟я■я┌я▄я│я▐, PCI-п╨п╬п╪п╟п╫п╢п╟ п╫п╣
+               п╥п╪я√п╫я▌я■я┌я▄я│я▐, п╤п╬п╢п╫п╟ п╨п╬п╪п╟п╫п╢п╟ п╢п╦я│п╨я┐ п╫п╣ п╡п╦п╢п╟я■я┌я▄я│я▐. п╞п╨я┴п╬ п╬п╠п╩п╟я│я┌я▄ п©п╟п╪'я▐я┌я√
+               п╨п╬п╫я┌я─п╬п╩п╣я─п╟ п╡п╦п╪п╨п╫п╣п╫п╟ п╡ PCI (MSE = 0), п©я─п╬п╠п╟ п©я─п╬п©я┐я│п╨п╟я■я┌я▄я│я▐, п╟ п╫п╣ п╡п╪п╦п╨п╟я■ я≈я≈.
+    active     (п╡я√я─я┌я┐п╟п╩я▄п╫п╟ п╪п╟я┬п╦п╫п╟): п╡п╪п╦п╨п╟я■ п©п╟п╪'я▐я┌я▄ я√ п╨п╣я─я┐п╡п╟п╫п╫я▐ я┬п╦п╫п╬я▌ PCI, п╥п╟ п©п╬я┌я─п╣п╠п╦ AE,
+               я√ п╢п╩я▐ п╨п╬п╤п╫п╬пЁп╬ SATA-п©п╬я─я┌я┐ п╡п╦п╨п╬п╫я┐я■ IDENTIFY я┌п╟ я┤п╦я┌п╟я■ я│п╣п╨я┌п╬я─ 0. п⌡п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐.
+  п≈п╟п©п╦я│я┐ п╫п╟ п╢п╦я│п╨ я┐ я├я▄п╬п╪я┐ п╨п╬п╢я√ п╫п╣п╪п╟я■ п╡п╥п╟пЁп╟п╩я√.
 
-  Маркери для приймальн╕ (COM1):
+  п°п╟я─п╨п╣я─п╦ п╢п╩я▐ п©я─п╦п╧п╪п╟п╩я▄п╫я√ (COM1):
     WSM-K6 AHCI found pci=BB:DD.F abar=0x... vs=0x... ports=N slots=N s64=B ae=B sata=N readonly=1
     WSM-K6 AHCI mode=inventory|active reason=physical|hypervisor
     WSM-K6 AHCI port=N det=D ipm=I sig=0x... kind=sata|atapi|other|none
-    WSM-K6 AHCI port=N IDENTIFY=PASS sectors=N model=...      (лише active)
+    WSM-K6 AHCI port=N IDENTIFY=PASS sectors=N model=...      (п╩п╦я┬п╣ active)
     WSM-K6 AHCI port=N READ=PASS | READ=FAIL err=N
     WSM-K6 AHCI port=N FRAME=PASS len=N text=... | FRAME=NONE err=N
     WSM-K6 AHCI status=absent | skip reason=... | fail stage=... err=N | done disks=N read=N
@@ -49,7 +49,7 @@ uses
   wsm.kernel_hw;
 
 const
-  PollBudget = 20000000;      { опитувань рег╕стра до таймауту; сотн╕ мс у г╕ршому раз╕ }
+  PollBudget = 20000000;      { п╬п©п╦я┌я┐п╡п╟п╫я▄ я─п╣пЁя√я│я┌я─п╟ п╢п╬ я┌п╟п╧п╪п╟я┐я┌я┐; я│п╬я┌п╫я√ п╪я│ я┐ пЁя√я─я┬п╬п╪я┐ я─п╟п╥я√ }
   MaxListed = 64;
 
 var
@@ -57,7 +57,7 @@ var
   Arena: array[0..2 * 4096 - 1] of Byte;
   Hba: TAhciHba;
   Disk: TAhciDisk;
-  { Те, що потр╕бне, щоб в╕дкрити порт знову, коли в╕кно ~Диски~ просить сектор. }
+  { п╒п╣, я┴п╬ п©п╬я┌я─я√п╠п╫п╣, я┴п╬п╠ п╡я√п╢п╨я─п╦я┌п╦ п©п╬я─я┌ п╥п╫п╬п╡я┐, п╨п╬п╩п╦ п╡я√п╨п╫п╬ ~п■п╦я│п╨п╦~ п©я─п╬я│п╦я┌я▄ я│п╣п╨я┌п╬я─. }
   SavedPage: PByte = nil;
   SavedPhys: QWord = 0;
   NamePrefix: ShortString = '';
@@ -154,7 +154,7 @@ begin
     PutC(S[I]);
 end;
 
-{ В╕кно ~Диски~: порт в╕дкрива╓ться на кожне читання й закрива╓ться, як у проб╕. }
+{ п▓я√п╨п╫п╬ ~п■п╦я│п╨п╦~: п©п╬я─я┌ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐ п╫п╟ п╨п╬п╤п╫п╣ я┤п╦я┌п╟п╫п╫я▐ п╧ п╥п╟п╨я─п╦п╡п╟я■я┌я▄я│я▐, я▐п╨ я┐ п©я─п╬п╠я√. }
 function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
 var
   Err: TAhciError;
@@ -168,7 +168,7 @@ begin
   WsmAhciPortClose(Disk);
 end;
 
-{ Один порт: IDENTIFY, сектор 0, перев╕рка кадру WSMB. Лише читання. }
+{ п·п╢п╦п╫ п©п╬я─я┌: IDENTIFY, я│п╣п╨я┌п╬я─ 0, п©п╣я─п╣п╡я√я─п╨п╟ п╨п╟п╢я─я┐ WSMB. п⌡п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐. }
 procedure ReadPort(Port: LongWord; ArenaPage: PByte; ArenaPhys: QWord);
 var
   Err: TAhciError;
@@ -205,7 +205,7 @@ begin
   SayPort(Port);
   Say('READ=PASS'#10);
   Inc(WsmAhciInfo.ReadOk);
-  WsmDiskAdd(NamePrefix + ' порт ' + WsmHwDecName(Port), Disk.Sectors, @DiskRead, Port);
+  WsmDiskAdd(NamePrefix + ' п©п╬я─я┌ ' + WsmHwDecName(Port), Disk.Sectors, @DiskRead, Port);
   WsmAhciAsBlockDevice(Disk, Dev);
   if not WsmBlockRead(Dev, 0, Payload, Len, BErr) then
   begin
@@ -234,7 +234,7 @@ var
   AErr: TAhciError;
   I: LongWord;
 begin
-  { Стор╕нка DMA, доведена обходом таблиць ╕з CR3: ф╕зична адреса не вгаду╓ться. }
+  { п║я┌п╬я─я√п╫п╨п╟ DMA, п╢п╬п╡п╣п╢п╣п╫п╟ п╬п╠я┘п╬п╢п╬п╪ я┌п╟п╠п╩п╦я├я▄ я√п╥ CR3: я└я√п╥п╦я┤п╫п╟ п╟п╢я─п╣я│п╟ п╫п╣ п╡пЁп╟п╢я┐я■я┌я▄я│я▐. }
   ArenaPage := WsmHwAlignedPage(@Arena[0]);
   if not WsmDmaX86ProveSinglePage(Hw.DmaMap, ArenaPage, Proof, DErr) then
   begin
@@ -303,7 +303,7 @@ begin
   WsmAhciInfo.Dev := D.Dev;
   WsmAhciInfo.Func := D.Func;
 
-  { ABAR це BAR5. Лише чита╓мо конф╕гурац╕ю: розм╕р BAR не вим╕рю╓мо (це запис). }
+  { ABAR я├п╣ BAR5. п⌡п╦я┬п╣ я┤п╦я┌п╟я■п╪п╬ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я▌: я─п╬п╥п╪я√я─ BAR п╫п╣ п╡п╦п╪я√я─я▌я■п╪п╬ (я├п╣ п╥п╟п©п╦я│). }
   Bar := ConfigRead(D, $24);
   if (Bar and 1) <> 0 then
   begin
@@ -344,7 +344,7 @@ begin
   Cmd := ConfigRead(D, $04);
   if (not Virt) and ((Cmd and $02) = 0) then
   begin
-    { Область пам'ят╕ контролера вимкнена. Читати за адресою BAR не можна, вмикати теж. }
+    { п·п╠п╩п╟я│я┌я▄ п©п╟п╪'я▐я┌я√ п╨п╬п╫я┌я─п╬п╩п╣я─п╟ п╡п╦п╪п╨п╫п╣п╫п╟. п╖п╦я┌п╟я┌п╦ п╥п╟ п╟п╢я─п╣я│п╬я▌ BAR п╫п╣ п╪п╬п╤п╫п╟, п╡п╪п╦п╨п╟я┌п╦ я┌п╣п╤. }
     WsmAhciInfo.State := bpsSkipped;
     Say('WSM-K6 AHCI status=skip reason=memory-space-disabled'#10);
     Exit;

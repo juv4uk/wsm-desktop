@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Ромб╕чн╕ ╕конки 32x32: малюнок ╕ маска силуету, як IconData у Lisa.
-  '#' чорний, '.' б╕лий, ' ' прозорий. Ще не п╕дключено до vy_icons_data.inc:
-  формат потребу╓ другого шару й перезбирання генератора. }
+{ п═п╬п╪п╠я√я┤п╫я√ я√п╨п╬п╫п╨п╦ 32x32: п╪п╟п╩я▌п╫п╬п╨ я√ п╪п╟я│п╨п╟ я│п╦п╩я┐п╣я┌я┐, я▐п╨ IconData я┐ Lisa.
+  '#' я┤п╬я─п╫п╦п╧, '.' п╠я√п╩п╦п╧, ' ' п©я─п╬п╥п╬я─п╦п╧. п╘п╣ п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬ п╢п╬ vy_icons_data.inc:
+  я└п╬я─п╪п╟я┌ п©п╬я┌я─п╣п╠я┐я■ п╢я─я┐пЁп╬пЁп╬ я┬п╟я─я┐ п╧ п©п╣я─п╣п╥п╠п╦я─п╟п╫п╫я▐ пЁп╣п╫п╣я─п╟я┌п╬я─п╟. }
 unit vy_icons_rhombic;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
@@ -23,8 +23,8 @@ type
 
 const
   RhombicIcons: array[0..RhombicIconCount - 1] of TRhombicIcon = (
-    ( { Л╕с }
-      Name: 'Л╕с';
+    ( { п⌡я√я│ }
+      Name: 'п⌡я√я│';
       Art: (
         '                                ',
         '                                ',
@@ -94,8 +94,8 @@ const
         '                                '
       );
     ),
-    ( { Мак }
-      Name: 'Мак';
+    ( { п°п╟п╨ }
+      Name: 'п°п╟п╨';
       Art: (
         '                                ',
         '                                ',

@@ -73,11 +73,11 @@ begin
     Check(not ReadPackageTrustReceipt(Root, PackageId,
       '1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
       Signer, Fingerprint, ErrorText) and
-      (Pos('ËÏÒÏÔËÉÊ ÈÅÛ ID', ErrorText) > 0),
+      (Pos('ÐºÐ¾Ñ€Ð¾Ñ‚ÐºÐ¸Ð¹ Ñ…ÐµÑˆ ID', ErrorText) > 0),
       'receipt refuses a Nar hash that no longer matches the package ID');
     Check(not WritePackageTrustReceipt(Root, 'demo-1.0-fffffff', PackageHash,
       'owner-release', KeyHash, ErrorText) and
-      (Pos('ËÏÒÏÔËÉÊ ÈÅÛ ID', ErrorText) > 0),
+      (Pos('ÐºÐ¾Ñ€Ð¾Ñ‚ÐºÐ¸Ð¹ Ñ…ÐµÑˆ ID', ErrorText) > 0),
       'receipt refuses an ID whose content suffix does not match its full hash');
     Check(not WritePackageTrustReceipt(Root, '../escape', PackageHash,
       'owner-release', KeyHash, ErrorText),
@@ -100,7 +100,7 @@ begin
       'read-only directory API confirms exact installed NAR contents: ' + ErrorText);
     WriteText(IncludeTrailingPathDelimiter(PackageDir) + 'payload.txt', 'changed bytes' + #10);
     Check(not ReadPackageTrustReceiptForDir(Root, DirPackageId, PackageDir,
-      Signer, Fingerprint, ErrorText) and (Pos('ËÏÒÏÔËÉÊ ÈÅÛ ID', ErrorText) > 0),
+      Signer, Fingerprint, ErrorText) and (Pos('ÐºÐ¾Ñ€Ð¾Ñ‚ÐºÐ¸Ð¹ Ñ…ÐµÑˆ ID', ErrorText) > 0),
       'directory API refuses changed package contents');
 
 {$IFDEF UNIX}

@@ -16,7 +16,7 @@ uses
 
 procedure Usage;
 begin
-  WriteLn(StdErr, 'Базар signing tools (FPC)');
+  WriteLn(StdErr, 'п▒п╟п╥п╟я─ signing tools (FPC)');
   WriteLn(StdErr, '  bazar-sign keygen --private PATH --public PATH');
   WriteLn(StdErr, '  bazar-sign sign --key PATH --label NAME --input NARINFO');
   WriteLn(StdErr, '  bazar-sign --help');
@@ -35,7 +35,7 @@ begin
     try
       if (F.Size <= 0) or (F.Size > 1024 * 1024) then
       begin
-        ErrorText := 'вх╕дний narinfo ма╓ бути в межах 1..1048576 байт╕в';
+        ErrorText := 'п╡я┘я√п╢п╫п╦п╧ narinfo п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ 1..1048576 п╠п╟п╧я┌я√п╡';
         Exit;
       end;
       SetLength(Text, F.Size);
@@ -46,7 +46,7 @@ begin
   except
     on E: Exception do
     begin
-      ErrorText := 'не вдалося прочитати narinfo: ' + E.Message;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ narinfo: ' + E.Message;
       Exit;
     end;
   end;
@@ -60,14 +60,14 @@ begin
   Value := '';
   if I >= ParamCount then
   begin
-    ErrorText := 'нема╓ значення для ' + ArgName;
+    ErrorText := 'п╫п╣п╪п╟я■ п╥п╫п╟я┤п╣п╫п╫я▐ п╢п╩я▐ ' + ArgName;
     Exit;
   end;
   Inc(I);
   Value := ParamStr(I);
   if Value = '' then
   begin
-    ErrorText := 'порожн╓ значення для ' + ArgName;
+    ErrorText := 'п©п╬я─п╬п╤п╫я■ п╥п╫п╟я┤п╣п╫п╫я▐ п╢п╩я▐ ' + ArgName;
     Exit;
   end;
   Result := True;
@@ -88,7 +88,7 @@ begin
     begin
       if PrivatePath <> '' then
       begin
-        WriteLn(StdErr, 'bazar-sign: --private можна вказати лише один раз');
+        WriteLn(StdErr, 'bazar-sign: --private п╪п╬п╤п╫п╟ п╡п╨п╟п╥п╟я┌п╦ п╩п╦я┬п╣ п╬п╢п╦п╫ я─п╟п╥');
         Exit;
       end;
       if not RequiredValue('--private', I, PrivatePath, ErrorText) then
@@ -101,7 +101,7 @@ begin
     begin
       if PublicPath <> '' then
       begin
-        WriteLn(StdErr, 'bazar-sign: --public можна вказати лише один раз');
+        WriteLn(StdErr, 'bazar-sign: --public п╪п╬п╤п╫п╟ п╡п╨п╟п╥п╟я┌п╦ п╩п╦я┬п╣ п╬п╢п╦п╫ я─п╟п╥');
         Exit;
       end;
       if not RequiredValue('--public', I, PublicPath, ErrorText) then
@@ -112,7 +112,7 @@ begin
     end
     else
     begin
-      WriteLn(StdErr, 'bazar-sign: нев╕домий аргумент ', ParamStr(I));
+      WriteLn(StdErr, 'bazar-sign: п╫п╣п╡я√п╢п╬п╪п╦п╧ п╟я─пЁя┐п╪п╣п╫я┌ ', ParamStr(I));
       Exit;
     end;
     Inc(I);
@@ -129,7 +129,7 @@ begin
     Exit(1);
   end;
 
-  WriteLn(StdErr, 'bazar-sign: створено Guix signing key pair');
+  WriteLn(StdErr, 'bazar-sign: я│я┌п╡п╬я─п╣п╫п╬ Guix signing key pair');
   Result := 0;
 end;
 
@@ -150,7 +150,7 @@ begin
     begin
       if KeyPath <> '' then
       begin
-        WriteLn(StdErr, 'bazar-sign: --key можна вказати лише один раз');
+        WriteLn(StdErr, 'bazar-sign: --key п╪п╬п╤п╫п╟ п╡п╨п╟п╥п╟я┌п╦ п╩п╦я┬п╣ п╬п╢п╦п╫ я─п╟п╥');
         Exit;
       end;
       if not RequiredValue('--key', I, KeyPath, ErrorText) then
@@ -163,7 +163,7 @@ begin
     begin
       if KeyLabel <> '' then
       begin
-        WriteLn(StdErr, 'bazar-sign: --label можна вказати лише один раз');
+        WriteLn(StdErr, 'bazar-sign: --label п╪п╬п╤п╫п╟ п╡п╨п╟п╥п╟я┌п╦ п╩п╦я┬п╣ п╬п╢п╦п╫ я─п╟п╥');
         Exit;
       end;
       if not RequiredValue('--label', I, KeyLabel, ErrorText) then
@@ -176,7 +176,7 @@ begin
     begin
       if InputPath <> '' then
       begin
-        WriteLn(StdErr, 'bazar-sign: --input можна вказати лише один раз');
+        WriteLn(StdErr, 'bazar-sign: --input п╪п╬п╤п╫п╟ п╡п╨п╟п╥п╟я┌п╦ п╩п╦я┬п╣ п╬п╢п╦п╫ я─п╟п╥');
         Exit;
       end;
       if not RequiredValue('--input', I, InputPath, ErrorText) then
@@ -187,7 +187,7 @@ begin
     end
     else
     begin
-      WriteLn(StdErr, 'bazar-sign: нев╕домий аргумент ', ParamStr(I));
+      WriteLn(StdErr, 'bazar-sign: п╫п╣п╡я√п╢п╬п╪п╦п╧ п╟я─пЁя┐п╪п╣п╫я┌ ', ParamStr(I));
       Exit;
     end;
     Inc(I);

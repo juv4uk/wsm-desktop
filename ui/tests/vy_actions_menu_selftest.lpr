@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Û¡Õœ‘≈”‘ Õœƒ≈Ã¶ Õ≈Œ¿ ƒ¶ : ‘≈À”‘ ”Àœ“œﬁ≈ŒŒ—, ◊¶ƒ¬¶“ ⁄¡ ÀœŒ‘≈À”‘œÕ,
-  –œ“—ƒœÀ –’ŒÀ‘¶◊ ¶ –≈“≈Œ≈”≈ŒŒ— ”‘¡Œ’. ‚≈⁄ À¡ƒ“’ - ’”≈ ﬁ…”‘…Õ…
-  ∆’ŒÀ√¶—Õ… Œ¡ƒ “≈§”‘“œÕ. }
+{ –°–∞–º–æ—Ç–µ—Å—Ç –º–æ–¥–µ–ª—ñ –º–µ–Ω—é –¥—ñ–π: —Ç–µ–∫—Å—Ç —Å–∫–æ—Ä–æ—á–µ–Ω–Ω—è, –≤—ñ–¥–±—ñ—Ä –∑–∞ –∫–æ–Ω—Ç–µ–∫—Å—Ç–æ–º,
+  –ø–æ—Ä—è–¥–æ–∫ –ø—É–Ω–∫—Ç—ñ–≤ —ñ –ø–µ—Ä–µ–Ω–µ—Å–µ–Ω–Ω—è —Å—Ç–∞–Ω—É. –ë–µ–∑ –∫–∞–¥—Ä—É - —É—Å–µ —á–∏—Å—Ç–∏–º–∏
+  —Ñ—É–Ω–∫—Ü—ñ—è–º–∏ –Ω–∞–¥ —Ä–µ—î—Å—Ç—Ä–æ–º. }
 program vy_actions_menu_selftest;
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 uses SysUtils, vy_actions, vy_actions_menu;
@@ -34,26 +34,26 @@ end;
 
 procedure TestShortcutText;
 begin
-  { Ó≈Õ¡ ”Àœ“œﬁ≈ŒŒ— - Œ≈Õ¡ ‘≈À”‘’. œ“œ÷Œ¶  “—ƒœÀ, ¡ Œ≈ "Ctrl+" ﬁ…
-    ›œ”ÿ ◊…«¡ƒ¡Œ≈: –¶ƒ–…” Õ’”…‘ÿ ﬁ≈”Œœ Õœ◊ﬁ¡‘…. }
-  Check('¬≈⁄ ”Àœ“œﬁ≈ŒŒ— - –œ“œ÷Œÿœ',
+  { –ù–µ–º–∞ —Å–∫–æ—Ä–æ—á–µ–Ω–Ω—è - –Ω–µ–º–∞ —Ç–µ–∫—Å—Ç—É. –ü–æ—Ä–æ–∂–Ω—ñ–π —Ä—è–¥–æ–∫, –∞ –Ω–µ "Ctrl+" —á–∏
+    —â–æ—Å—å –≤–∏–≥–∞–¥–∞–Ω–µ: –ø—ñ–¥–ø–∏—Å –º—É—Å–∏—Ç—å —á–µ—Å–Ω–æ –º–æ–≤—á–∞—Ç–∏. }
+  Check('–±–µ–∑ —Å–∫–æ—Ä–æ—á–µ–Ω–Ω—è - –ø–æ—Ä–æ–∂–Ω—å–æ',
     ShortcutToText(MkShortcut(False, Ord('A'), ActionModCtrl)) = '');
 
-  Check('œƒ…Œ Õœƒ…∆¶À¡‘œ“',
+  Check('–æ–¥–∏–Ω –º–æ–¥–∏—Ñ—ñ–∫–∞—Ç–æ—Ä',
     ShortcutToText(MkShortcut(True, Ord('A'), ActionModCtrl)) = 'Ctrl+A');
 
-  { œ“—ƒœÀ Õœƒ…∆¶À¡‘œ“¶◊ ∆¶À”œ◊¡Œ…  ÀœƒœÕ: Ctrl, Alt, Shift, Super.
-    ∂Œ¡À€≈ ‘œ  ”¡Õ…  Œ¡¬¶“ ƒ¡◊¡◊ ¬… “¶⁄Œ¶ –¶ƒ–…”…. }
-  Check('–œ“—ƒœÀ Õœƒ…∆¶À¡‘œ“¶◊',
+  { –ü–æ—Ä—è–¥–æ–∫ –º–æ–¥–∏—Ñ—ñ–∫–∞—Ç–æ—Ä—ñ–≤ —Ñ—ñ–∫—Å–æ–≤–∞–Ω–∏–π –∫–æ–¥–æ–º: Ctrl, Alt, Shift, Super.
+    –Ü–Ω–∞–∫—à–µ —Ç–æ–π —Å–∞–º–∏–π –Ω–∞–±—ñ—Ä –¥–∞–≤–∞–≤ –±–∏ —Ä—ñ–∑–Ω—ñ –ø—ñ–¥–ø–∏—Å–∏. }
+  Check('–ø–æ—Ä—è–¥–æ–∫ –º–æ–¥–∏—Ñ—ñ–∫–∞—Ç–æ—Ä—ñ–≤',
     ShortcutToText(MkShortcut(True, Ord('A'),
       ActionModCtrl or ActionModAlt or ActionModShift or ActionModSuper))
     = 'Ctrl+Alt+Shift+Super+A');
 
-  Check('¬≈⁄ Õœƒ…∆¶À¡‘œ“¶◊ - ”¡Õ¡ Ã¶‘≈“¡',
+  Check('–±–µ–∑ –º–æ–¥–∏—Ñ—ñ–∫–∞—Ç–æ—Ä—ñ–≤ - —Å–∞–º–∞ –ª—ñ—Ç–µ—Ä–∞',
     ShortcutToText(MkShortcut(True, Ord('X'), 0)) = 'X');
 
-  { ÎÃ¡◊¶€¡ 0 - Ã…€≈ Õœƒ…∆¶À¡‘œ“…, ¬≈⁄ »◊œ”‘¡. }
-  Check('¬≈⁄ ÀÃ¡◊¶€¶ - Ã…€≈ Õœƒ…∆¶À¡‘œ“…',
+  { –ö–ª–∞–≤—ñ—à–∞ 0 - –ª–∏—à–µ –º–æ–¥–∏—Ñ—ñ–∫–∞—Ç–æ—Ä–∏, –±–µ–∑ —Ö–≤–æ—Å—Ç–∞. }
+  Check('–±–µ–∑ –∫–ª–∞–≤—ñ—à—ñ - –ª–∏—à–µ –º–æ–¥–∏—Ñ—ñ–∫–∞—Ç–æ—Ä–∏',
     ShortcutToText(MkShortcut(True, 0, ActionModShift)) = 'Shift+');
 end;
 
@@ -64,45 +64,45 @@ var
 begin
   ActionRegistryInit(R);
   M := BuildMenu(R, acDesk);
-  Check('–œ“œ÷Œ¶  “≈§”‘“ - –œ“œ÷Œ§ Õ≈Œ¿', M.Count = 0);
+  Check('–ø–æ—Ä–æ–∂–Ω—ñ–π —Ä–µ—î—Å—Ç—Ä - –ø–æ—Ä–æ–∂–Ω—î –º–µ–Ω—é', M.Count = 0);
 
   ActionRegistryInit(R);
-  AddSpec(R, 'a', '≈“€¡', 10, [acDesk], aaEnabled);
-  AddSpec(R, 'b', '‰“’«¡', 20, [acWindow], aaEnabled);
-  AddSpec(R, 'c', 'Ù“≈‘—', 5, [acDesk], aaDisabled);
+  AddSpec(R, 'a', '–ü–µ—Ä—à–∞', 10, [acDesk], aaEnabled);
+  AddSpec(R, 'b', '–î—Ä—É–≥–∞', 20, [acWindow], aaEnabled);
+  AddSpec(R, 'c', '–¢—Ä–µ—Ç—è', 5, [acDesk], aaDisabled);
 
   M := BuildMenu(R, acDesk);
-  Check('ÀœŒ‘≈À”‘ ◊¶ƒ”¶¿§ ﬁ’÷≈', M.Count = 2);
-  Check('–œ“—ƒœÀ ⁄¡ Order: 5 –≈“≈ƒ 10',
+  Check('–∫–æ–Ω—Ç–µ–∫—Å—Ç –≤—ñ–¥—Å—ñ—é—î —á—É–∂–µ', M.Count = 2);
+  Check('–ø–æ—Ä—è–¥–æ–∫ –∑–∞ Order: 5 –ø–µ—Ä–µ–¥ 10',
     (M.Entries[0].Order = 5) and (M.Entries[1].Order = 10));
 
   M := BuildMenu(R, acWindow);
-  Check('¶Œ€…  ÀœŒ‘≈À”‘ - ¶Œ€…  Œ¡¬¶“', M.Count = 1);
-  Check('’ ◊¶ÀŒ¶ ”¡Õ≈ ƒ“’«¡', M.Entries[0].Caption = '‰“’«¡');
+  Check('—ñ–Ω—à–∏–π –∫–æ–Ω—Ç–µ–∫—Å—Ç - —ñ–Ω—à–∏–π –Ω–∞–±—ñ—Ä', M.Count = 1);
+  Check('—É –≤—ñ–∫–Ω—ñ —Å–∞–º–µ –¥—Ä—É–≥–∞', M.Entries[0].Caption = '–î—Ä—É–≥–∞');
 
-  { Û‘¡Œ –≈“≈Œœ”…‘ÿ”—: ◊…ÕÀŒ≈Œ≈ Ã…€¡§‘ÿ”— ◊…ÕÀŒ≈Œ…Õ ¶⁄ –“…ﬁ…Œœ¿. }
+  { –°—Ç–∞–Ω –ø–µ—Ä–µ–Ω–æ—Å–∏—Ç—å—Å—è: –≤–∏–º–∫–Ω–µ–Ω–µ –ª–∏—à–∞—î—Ç—å—Å—è –≤–∏–º–∫–Ω–µ–Ω–∏–º —ñ–∑ –ø—Ä–∏—á–∏–Ω–æ—é. }
   ActionRegistryInit(R);
-  AddSpec(R, 'd', '˜…ÕÀŒ≈Œ¡', 1, [acDesk], aaDisabled);
-  R.Items[0].DisabledReason := 'Œ≈Õ¡§ ⁄¡Ã¶⁄¡';
+  AddSpec(R, 'd', '–í–∏–º–∫–Ω–µ–Ω–∞', 1, [acDesk], aaDisabled);
+  R.Items[0].DisabledReason := '–Ω–µ–º–∞—î –∑–∞–ª—ñ–∑–∞';
   M := BuildMenu(R, acDesk);
-  Check('◊…ÕÀŒ≈Œ≈ Ã…€¡§‘ÿ”— ◊…ÕÀŒ≈Œ…Õ', not M.Entries[0].Enabled);
-  Check('–“…ﬁ…Œ¡ –≈“≈Œ≈”≈Œ¡', M.Entries[0].DisabledReason = 'Œ≈Õ¡§ ⁄¡Ã¶⁄¡');
+  Check('–≤–∏–º–∫–Ω–µ–Ω–µ –ª–∏—à–∞—î—Ç—å—Å—è –≤–∏–º–∫–Ω–µ–Ω–∏–º', not M.Entries[0].Enabled);
+  Check('–ø—Ä–∏—á–∏–Ω–∞ –ø–µ—Ä–µ–Ω–µ—Å–µ–Ω–∞', M.Entries[0].DisabledReason = '–Ω–µ–º–∞—î –∑–∞–ª—ñ–∑–∞');
 
-  { ÛÀœ“œﬁ≈ŒŒ— –œ‘“¡–Ã—§ ◊ –’ŒÀ‘ —À ‘≈À”‘. }
+  { –°–∫–æ—Ä–æ—á–µ–Ω–Ω—è –ø–æ—Ç—Ä–∞–ø–ª—è—î –≤ –ø—É–Ω–∫—Ç —è–∫ —Ç–µ–∫—Å—Ç. }
   ActionRegistryInit(R);
-  AddSpec(R, 'e', '˙¶ ”Àœ“œﬁ≈ŒŒ—Õ', 1, [acDesk], aaEnabled);
+  AddSpec(R, 'e', '–ó—ñ —Å–∫–æ—Ä–æ—á–µ–Ω–Ω—è–º', 1, [acDesk], aaEnabled);
   R.Items[0].Shortcut := MkShortcut(True, Ord('S'), ActionModCtrl);
   M := BuildMenu(R, acDesk);
-  Check('‘≈À”‘ ”Àœ“œﬁ≈ŒŒ— ◊ –’ŒÀ‘¶', M.Entries[0].ShortcutText = 'Ctrl+S');
+  Check('—Ç–µ–∫—Å—Ç —Å–∫–æ—Ä–æ—á–µ–Ω–Ω—è –≤ –ø—É–Ω–∫—Ç—ñ', M.Entries[0].ShortcutText = 'Ctrl+S');
 
-  { Û‘¡¬¶ÃÿŒ¶”‘ÿ: œƒŒ¡Àœ◊…  Order Œ≈ –≈“≈”‘¡◊Ã—§ –’ŒÀ‘… Õ¶÷ ”œ¬œ¿. }
+  { –°—Ç–∞–±—ñ–ª—å–Ω—ñ—Å—Ç—å: –æ–¥–Ω–∞–∫–æ–≤–∏–π Order –Ω–µ –ø–µ—Ä–µ—Å—Ç–∞–≤–ª—è—î –ø—É–Ω–∫—Ç–∏ –º—ñ–∂ —Å–æ–±–æ—é. }
   ActionRegistryInit(R);
-  AddSpec(R, 'f', '≈“€¡ ⁄¡ –œ“—ƒÀœÕ', 7, [acDesk], aaEnabled);
-  AddSpec(R, 'g', '‰“’«¡ ⁄¡ –œ“—ƒÀœÕ', 7, [acDesk], aaEnabled);
+  AddSpec(R, 'f', '–ü–µ—Ä—à–∞ –∑–∞ –ø–æ—Ä—è–¥–∫–æ–º', 7, [acDesk], aaEnabled);
+  AddSpec(R, 'g', '–î—Ä—É–≥–∞ –∑–∞ –ø–æ—Ä—è–¥–∫–æ–º', 7, [acDesk], aaEnabled);
   M := BuildMenu(R, acDesk);
-  Check('œƒŒ¡Àœ◊…  Order ⁄¬≈“¶«¡§ –œ“—ƒœÀ “≈§”‘“’',
-    (M.Entries[0].Caption = '≈“€¡ ⁄¡ –œ“—ƒÀœÕ') and
-    (M.Entries[1].Caption = '‰“’«¡ ⁄¡ –œ“—ƒÀœÕ'));
+  Check('–æ–¥–Ω–∞–∫–æ–≤–∏–π Order –∑–±–µ—Ä—ñ–≥–∞—î –ø–æ—Ä—è–¥–æ–∫ —Ä–µ—î—Å—Ç—Ä—É',
+    (M.Entries[0].Caption = '–ü–µ—Ä—à–∞ –∑–∞ –ø–æ—Ä—è–¥–∫–æ–º') and
+    (M.Entries[1].Caption = '–î—Ä—É–≥–∞ –∑–∞ –ø–æ—Ä—è–¥–∫–æ–º'));
 end;
 
 procedure TestTruncation;
@@ -112,56 +112,56 @@ var
   I: LongInt;
   Id, Cap: string;
 begin
-  { Ú¶◊Œœ Œ¡ Õ≈÷¶ - Œ≈ œ¬“¶⁄¡Œœ. }
+  { –†—ñ–≤–Ω–æ –Ω–∞ –º–µ–∂—ñ - –Ω–µ –æ–±—Ä—ñ–∑–∞–Ω–æ. }
   ActionRegistryInit(R);
   for I := 0 to MenuMax - 1 do
   begin
     Id := 'a' + IntToStr(I);
-    Cap := '’ŒÀ‘ ' + IntToStr(I);
+    Cap := '–ü—É–Ω–∫—Ç ' + IntToStr(I);
     AddSpec(R, Id, Cap, I, [acDesk], aaEnabled);
   end;
   M := BuildMenu(R, acDesk);
-  Check('“¶◊Œœ MenuMax - ’”≈ ◊Ã¶⁄Ãœ', M.Count = MenuMax);
-  Check('“¶◊Œœ MenuMax - Œ≈ œ¬“¶⁄¡Œœ', not M.Truncated);
-  Check('“¶◊Œœ MenuMax - Œ¶ﬁœ«œ Œ≈ ◊‘“¡ﬁ≈Œœ', M.Dropped = 0);
+  Check('—Ä—ñ–≤–Ω–æ MenuMax - —É—Å–µ –≤–ª—ñ–∑–ª–æ', M.Count = MenuMax);
+  Check('—Ä—ñ–≤–Ω–æ MenuMax - –Ω–µ –æ–±—Ä—ñ–∑–∞–Ω–æ', not M.Truncated);
+  Check('—Ä—ñ–≤–Ω–æ MenuMax - –Ω—ñ—á–æ–≥–æ –Ω–µ –≤—Ç—Ä–∞—á–µ–Ω–æ', M.Dropped = 0);
 
-  { Ó¡ œƒ…Œ ¬¶Ãÿ€≈ - œ¬“¶⁄¡Œœ, ¶ √≈ ˜È‰ÓÔ. Ìœ◊ﬁ¡⁄Œ≈ œ¬“¶⁄¡ŒŒ—
-    Õ¡”À’◊¡Ãœ ¬ –’ŒÀ‘: Ã¿ƒ…Œ¡ ¬¡ﬁ…‘ÿ Õ≈Œ¿   Œ≈ ⁄Œ¡§, ›œ “≈€‘¡ ¶”Œ’§. }
+  { –ù–∞ –æ–¥–∏–Ω –±—ñ–ª—å—à–µ - –æ–±—Ä—ñ–∑–∞–Ω–æ, —ñ —Ü–µ –í–ò–î–ù–û. –ú–æ–≤—á–∞–∑–Ω–µ –æ–±—Ä—ñ–∑–∞–Ω–Ω—è
+    –º–∞—Å–∫—É–≤–∞–ª–æ –± –ø—É–Ω–∫—Ç: –ª—é–¥–∏–Ω–∞ –±–∞—á–∏—Ç—å –º–µ–Ω—é –π –Ω–µ –∑–Ω–∞—î, —â–æ —Ä–µ—à—Ç–∞ —ñ—Å–Ω—É—î. }
   ActionRegistryInit(R);
   for I := 0 to MenuMax do
   begin
     Id := 'b' + IntToStr(I);
-    Cap := '’ŒÀ‘ ' + IntToStr(I);
+    Cap := '–ü—É–Ω–∫—Ç ' + IntToStr(I);
     AddSpec(R, Id, Cap, I, [acDesk], aaEnabled);
   end;
   M := BuildMenu(R, acDesk);
-  Check('–œŒ¡ƒ Õ≈÷’ - œ¬“¶⁄¡Œœ', M.Truncated);
-  Check('–œŒ¡ƒ Õ≈÷’ - “¶◊Œœ œƒ…Œ ⁄¡ ◊… ', M.Dropped = 1);
-  Check('–œŒ¡ƒ Õ≈÷’ - Õ≈Œ¿ –œ◊Œ≈', M.Count = MenuMax);
+  Check('–ø–æ–Ω–∞–¥ –º–µ–∂—É - –æ–±—Ä—ñ–∑–∞–Ω–æ', M.Truncated);
+  Check('–ø–æ–Ω–∞–¥ –º–µ–∂—É - —Ä—ñ–≤–Ω–æ –æ–¥–∏–Ω –∑–∞–π–≤–∏–π', M.Dropped = 1);
+  Check('–ø–æ–Ω–∞–¥ –º–µ–∂—É - –º–µ–Ω—é –ø–æ–≤–Ω–µ', M.Count = MenuMax);
 
-  { ˜¶ƒ”¶—Œ¶ ÀœŒ‘≈À”‘œÕ ÓÂ “¡»’¿‘ÿ”— —À ◊‘“¡ﬁ≈Œ¶: ◊œŒ… Œ≈ Õ¡Ã…
-    –œ‘“¡–…‘… ◊ √≈ Õ≈Œ¿ ◊⁄¡«¡Ã¶. }
+  { –í—ñ–¥—Å—ñ—è–Ω—ñ –∫–æ–Ω—Ç–µ–∫—Å—Ç–æ–º –ù–ï —Ä–∞—Ö—É—é—Ç—å—Å—è —è–∫ –≤—Ç—Ä–∞—á–µ–Ω—ñ: –≤–æ–Ω–∏ –Ω–µ –º–∞–ª–∏
+    –ø–æ—Ç—Ä–∞–ø–∏—Ç–∏ –≤ —Ü–µ –º–µ–Ω—é –≤–∑–∞–≥–∞–ª—ñ. }
   ActionRegistryInit(R);
   for I := 0 to MenuMax - 1 do
   begin
     Id := 'c' + IntToStr(I);
-    Cap := '’ŒÀ‘ ' + IntToStr(I);
+    Cap := '–ü—É–Ω–∫—Ç ' + IntToStr(I);
     AddSpec(R, Id, Cap, I, [acDesk], aaEnabled);
   end;
-  AddSpec(R, 'd', '˛’÷…  ÀœŒ‘≈À”‘', 1, [acWindow], aaEnabled);
+  AddSpec(R, 'd', '–ß—É–∂–∏–π –∫–æ–Ω—Ç–µ–∫—Å—Ç', 1, [acWindow], aaEnabled);
   M := BuildMenu(R, acDesk);
-  Check('ﬁ’÷…  ÀœŒ‘≈À”‘ Œ≈ “¡»’§‘ÿ”— ◊‘“¡‘œ¿',
+  Check('—á—É–∂–∏–π –∫–æ–Ω—Ç–µ–∫—Å—Ç –Ω–µ —Ä–∞—Ö—É—î—Ç—å—Å—è –≤—Ç—Ä–∞—Ç–æ—é',
     (not M.Truncated) and (M.Dropped = 0));
 end;
 
 begin
-  WriteLn('== Ìœƒ≈Ãÿ Õ≈Œ¿ ƒ¶  ==');
+  WriteLn('== –ú–æ–¥–µ–ª—å –º–µ–Ω—é –¥—ñ–π ==');
   TestShortcutText;
   TestBuildMenu;
   TestTruncation;
 
   WriteLn;
-  WriteLn(Format('≈“≈◊¶“œÀ: %d, –“œ◊¡Ã¶◊: %d', [Checks, Fails]));
-  if Fails > 0 then begin WriteLn('ÚÂ˙ıÏ¯Ù·Ù: FAIL'); Halt(1); end;
-  WriteLn('ÚÂ˙ıÏ¯Ù·Ù: OK');
+  WriteLn(Format('–ü–µ—Ä–µ–≤—ñ—Ä–æ–∫: %d, –ø—Ä–æ–≤–∞–ª—ñ–≤: %d', [Checks, Fails]));
+  if Fails > 0 then begin WriteLn('–†–ï–ó–£–õ–¨–¢–ê–¢: FAIL'); Halt(1); end;
+  WriteLn('–†–ï–ó–£–õ–¨–¢–ê–¢: OK');
 end.

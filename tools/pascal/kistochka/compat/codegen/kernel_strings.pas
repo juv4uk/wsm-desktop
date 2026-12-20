@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Рядков╕ л╕терали як PAnsiChar: пул з к╕нцевим нулем, склеювання, #N, '' всередин╕. }
+{ п═я▐п╢п╨п╬п╡я√ п╩я√я┌п╣я─п╟п╩п╦ я▐п╨ PAnsiChar: п©я┐п╩ п╥ п╨я√п╫я├п╣п╡п╦п╪ п╫я┐п╩п╣п╪, я│п╨п╩п╣я▌п╡п╟п╫п╫я▐, #N, '' п╡я│п╣я─п╣п╢п╦п╫я√. }
 {$mode objfpc}{$H-}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_strings;

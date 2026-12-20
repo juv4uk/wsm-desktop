@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_wm, геометр╕я: чи збер╕га╓ться те, що передали.
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_wm, пЁп╣п╬п╪п╣я┌я─я√я▐: я┤п╦ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ я┌п╣, я┴п╬ п©п╣я─п╣п╢п╟п╩п╦.
 
-  Перший тест vy_wm перев╕ряв лише межу WinMax. Тут - що WmAdd
-  справд╕ кладе X, Y, W, H, вид ╕ заголовок у в╕кно, що два в╕кна
-  не плутають геометр╕ю й що задовгий заголовок не валить.
+  п÷п╣я─я┬п╦п╧ я┌п╣я│я┌ vy_wm п©п╣я─п╣п╡я√я─я▐п╡ п╩п╦я┬п╣ п╪п╣п╤я┐ WinMax. п╒я┐я┌ - я┴п╬ WmAdd
+  я│п©я─п╟п╡п╢я√ п╨п╩п╟п╢п╣ X, Y, W, H, п╡п╦п╢ я√ п╥п╟пЁп╬п╩п╬п╡п╬п╨ я┐ п╡я√п╨п╫п╬, я┴п╬ п╢п╡п╟ п╡я√п╨п╫п╟
+  п╫п╣ п©п╩я┐я┌п╟я▌я┌я▄ пЁп╣п╬п╪п╣я┌я─я√я▌ п╧ я┴п╬ п╥п╟п╢п╬п╡пЁп╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╫п╣ п╡п╟п╩п╦я┌я▄.
 
-  Запуск: vy_wm_geom_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_wm_geom_selftest --selftest }
 
 program vy_wm_geom_selftest;
 
@@ -38,61 +38,61 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: vy_wm_geom_selftest --selftest');
+    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_wm_geom_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== Геометр╕я одного в╕кна ==');
+  WriteLn('== п⌠п╣п╬п╪п╣я┌я─я√я▐ п╬п╢п╫п╬пЁп╬ п╡я√п╨п╫п╟ ==');
 
   WmInit(Wm, 80, 30);
-  Check('в╕кно додано', WmAdd(Wm, 2, 3, 20, 10, 0, 'Тест'));
+  Check('п╡я√п╨п╫п╬ п╢п╬п╢п╟п╫п╬', WmAdd(Wm, 2, 3, 20, 10, 0, 'п╒п╣я│я┌'));
   i := Wm.Count - 1;
-  Check('X збережено', Wm.Win[i].X = 2, Format('%d', [Wm.Win[i].X]));
-  Check('Y збережено', Wm.Win[i].Y = 3, Format('%d', [Wm.Win[i].Y]));
-  Check('W збережено', Wm.Win[i].W = 20, Format('%d', [Wm.Win[i].W]));
-  Check('H збережено', Wm.Win[i].H = 10, Format('%d', [Wm.Win[i].H]));
-  Check('вид збережено', Wm.Win[i].Kind = 0, Format('%d', [Wm.Win[i].Kind]));
-  Check('заголовок збережено', Wm.Win[i].Title = 'Тест', Wm.Win[i].Title);
+  Check('X п╥п╠п╣я─п╣п╤п╣п╫п╬', Wm.Win[i].X = 2, Format('%d', [Wm.Win[i].X]));
+  Check('Y п╥п╠п╣я─п╣п╤п╣п╫п╬', Wm.Win[i].Y = 3, Format('%d', [Wm.Win[i].Y]));
+  Check('W п╥п╠п╣я─п╣п╤п╣п╫п╬', Wm.Win[i].W = 20, Format('%d', [Wm.Win[i].W]));
+  Check('H п╥п╠п╣я─п╣п╤п╣п╫п╬', Wm.Win[i].H = 10, Format('%d', [Wm.Win[i].H]));
+  Check('п╡п╦п╢ п╥п╠п╣я─п╣п╤п╣п╫п╬', Wm.Win[i].Kind = 0, Format('%d', [Wm.Win[i].Kind]));
+  Check('п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╥п╠п╣я─п╣п╤п╣п╫п╬', Wm.Win[i].Title = 'п╒п╣я│я┌', Wm.Win[i].Title);
 
-  WriteLn('== Два в╕кна не плутаються ==');
+  WriteLn('== п■п╡п╟ п╡я√п╨п╫п╟ п╫п╣ п©п╩я┐я┌п╟я▌я┌я▄я│я▐ ==');
 
   WmInit(Wm, 80, 30);
-  WmAdd(Wm, 1, 1, 10, 5, 0, 'перше');
-  WmAdd(Wm, 40, 20, 30, 8, 0, 'друге');
+  WmAdd(Wm, 1, 1, 10, 5, 0, 'п©п╣я─я┬п╣');
+  WmAdd(Wm, 40, 20, 30, 8, 0, 'п╢я─я┐пЁп╣');
   A := 0;
   B := 1;
-  Check('перше зберегло свою геометр╕ю',
-    (Wm.Win[A].X = 1) and (Wm.Win[A].W = 10) and (Wm.Win[A].Title = 'перше'));
-  Check('друге зберегло свою геометр╕ю',
-    (Wm.Win[B].X = 40) and (Wm.Win[B].W = 30) and (Wm.Win[B].Title = 'друге'));
-  Check('номери в╕кон р╕зн╕', Wm.Win[A].Id <> Wm.Win[B].Id,
-    Format('%d ╕ %d', [Wm.Win[A].Id, Wm.Win[B].Id]));
+  Check('п©п╣я─я┬п╣ п╥п╠п╣я─п╣пЁп╩п╬ я│п╡п╬я▌ пЁп╣п╬п╪п╣я┌я─я√я▌',
+    (Wm.Win[A].X = 1) and (Wm.Win[A].W = 10) and (Wm.Win[A].Title = 'п©п╣я─я┬п╣'));
+  Check('п╢я─я┐пЁп╣ п╥п╠п╣я─п╣пЁп╩п╬ я│п╡п╬я▌ пЁп╣п╬п╪п╣я┌я─я√я▌',
+    (Wm.Win[B].X = 40) and (Wm.Win[B].W = 30) and (Wm.Win[B].Title = 'п╢я─я┐пЁп╣'));
+  Check('п╫п╬п╪п╣я─п╦ п╡я√п╨п╬п╫ я─я√п╥п╫я√', Wm.Win[A].Id <> Wm.Win[B].Id,
+    Format('%d я√ %d', [Wm.Win[A].Id, Wm.Win[B].Id]));
 
-  WriteLn('== Задовгий заголовок ==');
+  WriteLn('== п≈п╟п╢п╬п╡пЁп╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ ==');
 
   WmInit(Wm, 80, 30);
   Long := '';
   for i := 1 to 400 do
-    Long := Long + 'Я';
-  Check('в╕кно з довгим заголовком дода╓ться',
+    Long := Long + 'п╞';
+  Check('п╡я√п╨п╫п╬ п╥ п╢п╬п╡пЁп╦п╪ п╥п╟пЁп╬п╩п╬п╡п╨п╬п╪ п╢п╬п╢п╟я■я┌я▄я│я▐',
     WmAdd(Wm, 0, 0, 10, 5, 0, Long));
-  Check('заголовок обр╕зано, а не об╕рвано посеред байта',
+  Check('п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╬п╠я─я√п╥п╟п╫п╬, п╟ п╫п╣ п╬п╠я√я─п╡п╟п╫п╬ п©п╬я│п╣я─п╣п╢ п╠п╟п╧я┌п╟',
     Length(Wm.Win[Wm.Count - 1].Title) <= 127,
     Format('%d', [Length(Wm.Win[Wm.Count - 1].Title)]));
 
-  WriteLn('== Геометр╕я за межами екрана ==');
+  WriteLn('== п⌠п╣п╬п╪п╣я┌я─я√я▐ п╥п╟ п╪п╣п╤п╟п╪п╦ п╣п╨я─п╟п╫п╟ ==');
 
   WmInit(Wm, 80, 30);
-  Check('в╕кно ширше за екран дода╓ться', WmAdd(Wm, 0, 0, 200, 100, 0, 'широке'));
+  Check('п╡я√п╨п╫п╬ я┬п╦я─я┬п╣ п╥п╟ п╣п╨я─п╟п╫ п╢п╬п╢п╟я■я┌я▄я│я▐', WmAdd(Wm, 0, 0, 200, 100, 0, 'я┬п╦я─п╬п╨п╣'));
   i := Wm.Count - 1;
-  WriteLn('  (╕нфо) W=200 на екран╕ 80 -> W=', Wm.Win[i].W);
+  WriteLn('  (я√п╫я└п╬) W=200 п╫п╟ п╣п╨я─п╟п╫я√ 80 -> W=', Wm.Win[i].W);
 
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.

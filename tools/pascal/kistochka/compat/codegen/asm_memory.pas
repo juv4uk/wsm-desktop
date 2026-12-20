@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Асемблер ╕з пам'яттю: [reg+зсув], [reg+reg*scale+зсув], [rip+Зм╕нна], розм╕ри байт/слово/подв╕йне/четверте. }
+{ п░я│п╣п╪п╠п╩п╣я─ я√п╥ п©п╟п╪'я▐я┌я┌я▌: [reg+п╥я│я┐п╡], [reg+reg*scale+п╥я│я┐п╡], [rip+п≈п╪я√п╫п╫п╟], я─п╬п╥п╪я√я─п╦ п╠п╟п╧я┌/я│п╩п╬п╡п╬/п©п╬п╢п╡я√п╧п╫п╣/я┤п╣я┌п╡п╣я─я┌п╣. }
 {$mode objfpc}{$H-}{$asmmode intel}
 {$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program asm_memory;

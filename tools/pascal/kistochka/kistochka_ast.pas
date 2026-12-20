@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  �������: ��������� Ʀ������� ����� AST.
+  Кісточка: компактна фіксована арена AST.
 
-  ����� ����������� �� ��Ȧ���� ����� ����� ��Ц�צ������� span [Start, End).
-  ����� �� ��Ц������, ����� � ����ͦ��� ���'��� �� ���Ҧ�Φ.
+  Вузол посилається на вихідний текст через напіввідкритий span [Start, End).
+  Текст не копіюється, рядки й динамічна пам'ять не потрібні.
 
-  ������ - �� first-child / next-sibling. Parent ���Ҧ������� ����,
-  ��� ����צ���� ������� �������� ����� �� צ������� �����.
+  Дерево - це first-child / next-sibling. Parent зберігається явно,
+  щоб перевіряти єдиного власника вузла та відкидати цикли.
 }
 unit kistochka_ast;
 
@@ -17,21 +17,21 @@ interface
 const
   KISTOCHKA_AST_MAX_NODES = 65536;
   KISTOCHKA_AST_NO_NODE = -1;
-  { ����Ʀ������ Ц��������� (¦�� � Value ����� akRoutineDeclaration). }
+  { Модифікатори підпрограми (біти у Value вузла akRoutineDeclaration). }
   KISTOCHKA_ROUTINE_CDECL = 1;
   KISTOCHKA_ROUTINE_STDCALL = 2;
   KISTOCHKA_ROUTINE_INLINE = 4;
-  KISTOCHKA_ROUTINE_FORWARD = 32;     { forward; Ԧ�� ��̦ � ����� � ����̦ }
-  KISTOCHKA_ROUTINE_EXTERNAL = 16;    { external name '...': Ԧ�� ���� }
-  KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': ������ ��� ̦����� }
-  { Value ����� akParameter: �������� ��� ���� (var X, const X, out X). }
+  KISTOCHKA_ROUTINE_FORWARD = 32;     { forward; тіло далі в цьому ж модулі }
+  KISTOCHKA_ROUTINE_EXTERNAL = 16;    { external name '...': тіла нема }
+  KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': символ для лінкера }
+  { Value вузла akParameter: параметр без типу (var X, const X, out X). }
   KISTOCHKA_PARAM_UNTYPED = 1;
-  { Value ����� akVariableDeclaration: �ͦ��� � export/public name. }
+  { Value вузла akVariableDeclaration: змінна з export/public name. }
   KISTOCHKA_VAR_EXPORT = 1;
-  { Value ����� akArrayType: צ������� ����� `array of T`. }
+  { Value вузла akArrayType: відкритий масив `array of T`. }
   KISTOCHKA_ARRAY_OPEN = 1;
-  { Value ����� akArrayType: ������ ���-������ `array[TEnum] of T`.
-    ��֦ ��ͦ�� �������� � Ħ������� ������� ����̦��. }
+  { Value вузла akArrayType: єдиний тип-індекс `array[TEnum] of T`.
+    Межі виміру беруться з діапазону значень переліку. }
   KISTOCHKA_ARRAY_INDEX_TYPE = 2;
   KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
 
@@ -81,7 +81,7 @@ type
     akAssemblerStatement,
     akSetType,
     akSetLiteral,
-    { try ... finally ... end: Ԧ�� � ���� "�����Ԧ" - �� ��� �������-�����. }
+    { try ... finally ... end: тіло й блок "нарешті" - по два нащадки-блоки. }
     akTryFinallyStatement,
     akBreakStatement,
     akContinueStatement
@@ -146,12 +146,12 @@ end;
 
 procedure AstInit(var Arena: TAstArena; SourceLength: LongInt);
 begin
-  { ����� ������� �� �����������. AstNewNode �����դ �Ӧ ���� ����� �� ����,
-    �� ������ Count, � �����Φ ����� ���� id ���ۦ �� Count: �� ����צ�����
-    IsValidNodeId, AstAppendChild � AstValidate. ���� ��������� �Ӧ�
-    KISTOCHKA_AST_MAX_NODES ���̦� ���� ������ ������� �� ����� ����, �� ��
-    �������� צ� ���� ���ͦ��. Kind ��� �� ��������� � ��Φ��, ���
-    "�����Φ� �����" Φ���� �� ��� ���������� ����� ������. }
+  { Вузли наперед не обнуляються. AstNewNode записує всі поля вузла до того,
+    як зросте Count, а назовні видно лише id менші за Count: це перевіряють
+    IsValidNodeId, AstAppendChild і AstValidate. Тому обнулення всіх
+    KISTOCHKA_AST_MAX_NODES вузлів було сталою роботою на кожен файл, що не
+    залежала від його розміру. Kind тут не обнулявся й раніше, тож
+    "порожній вузол" ніколи не був контрактом цього модуля. }
   Arena.Count := 0;
   Arena.SourceLength := SourceLength;
   Arena.Error := aeNone;
@@ -229,13 +229,13 @@ begin
   end;
 
   { A child cannot be one of its parent's ancestors. }
-  { Обхід ланцюжка батьків потрібен лише тоді, коли в дитини вже є діти.
-    Предком можна стати тільки через AstAppendChild, а він же й виставляє
-    FirstChild, тож вузол без дітей предком бути не може, і для дерева,
-    збудованого через цей самий API, результат обходу завжди «не предок».
-    На розборі корпусу ChildId завжди свіжий (AstNewNode), тому обхід
-    пропускається цілком: раніше на кожен вузол читалася арена 3 МБ
-    навмання вгору ланцюжком, і це коштувало близько 0,2 мс на корпусі. }
+  { п·п╠я┘я√пЄ п╩п╟пҐя├я▌пІп╨п╟ п╠п╟я┌я▄п╨я√п╡ п©п╬я┌я─я√п╠п╣пҐ п╩п╦я┬п╣ я┌п╬пЄя√, п╨п╬п╩п╦ п╡ пЄп╦я┌п╦пҐп╦ п╡пІп╣ я■ пЄя√я┌п╦.
+    п÷я─п╣пЄп╨п╬п╪ п╪п╬пІпҐп╟ я│я┌п╟я┌п╦ я┌я√п╩я▄п╨п╦ я┤п╣я─п╣пЇ AstAppendChild, п╟ п╡я√пҐ пІп╣ п╧ п╡п╦я│я┌п╟п╡п╩я▐я■
+    FirstChild, я┌п╬пІ п╡я┐пЇп╬п╩ п╠п╣пЇ пЄя√я┌п╣п╧ п©я─п╣пЄп╨п╬п╪ п╠я┐я┌п╦ пҐп╣ п╪п╬пІп╣, я√ пЄп╩я▐ пЄп╣я─п╣п╡п╟,
+    пЇп╠я┐пЄп╬п╡п╟пҐп╬пЁп╬ я┤п╣я─п╣пЇ я├п╣п╧ я│п╟п╪п╦п╧ API, я─п╣пЇя┐п╩я▄я┌п╟я┌ п╬п╠я┘п╬пЄя┐ пЇп╟п╡пІпЄп╦ б╚пҐп╣ п©я─п╣пЄп╬п╨б╩.
+    п²п╟ я─п╬пЇп╠п╬я─я√ п╨п╬я─п©я┐я│я┐ ChildId пЇп╟п╡пІпЄп╦ я│п╡я√пІп╦п╧ (AstNewNode), я┌п╬п╪я┐ п╬п╠я┘я√пЄ
+    п©я─п╬п©я┐я│п╨п╟я■я┌я▄я│я▐ я├я√п╩п╨п╬п╪: я─п╟пҐя√я┬п╣ пҐп╟ п╨п╬пІп╣пҐ п╡я┐пЇп╬п╩ я┤п╦я┌п╟п╩п╟я│я▐ п╟я─п╣пҐп╟ 3 п°п▒
+    пҐп╟п╡п╪п╟пҐпҐя▐ п╡пЁп╬я─я┐ п╩п╟пҐя├я▌пІп╨п╬п╪, я√ я├п╣ п╨п╬я┬я┌я┐п╡п╟п╩п╬ п╠п╩п╦пЇя▄п╨п╬ 0,2 п╪я│ пҐп╟ п╨п╬я─п©я┐я│я√. }
   if Arena.Nodes[ChildId].FirstChild <> KISTOCHKA_AST_NO_NODE then
   begin
     Ancestor := ParentId;
@@ -297,10 +297,10 @@ begin
      (Arena.SourceLength < 0) then
     Exit;
 
-  { �����Ѥ�� ���� ��צ ����� 0..Count-1. ��̦ ������ ������ ���������
-    Ԧ���� ��� �����Ӧ�, �˦ ������� IsValidNodeId (����� < Count), ���
-    �צ�� 32768-���������� ����צ� �� ���Ҧ��� - � �������� צ�
-    65 536 ����Ӧ� �� ����� ������ ��������� צ� ���ͦ�� ������. }
+  { Обнуляємо лише живі вузли 0..Count-1. Далі обидва масиви читаються
+    тільки для індексів, які пройшли IsValidNodeId (тобто < Count), тож
+    хвіст 32768-елементних масивів не потрібен - а коштував він
+    65 536 записів на кожен виклик незалежно від розміру дерева. }
   for I := 0 to Arena.Count - 1 do
   begin
     SeenChildren[I] := False;
@@ -344,8 +344,8 @@ begin
       Exit;
   end;
 
-  { ����� ��-��Ҧ�� ������ ����Ҧ������ Ҧ��� � ������ child-chain;
-    ��Ҧ�� �� ���� ���� Parent ��� NextSibling. }
+  { Кожен не-корінь мусить зустрічатися рівно в одному child-chain;
+    корінь не може мати Parent або NextSibling. }
   for I := 0 to Arena.Count - 1 do
   begin
     if Arena.Nodes[I].Parent = KISTOCHKA_AST_NO_NODE then
@@ -358,8 +358,8 @@ begin
       Exit;
   end;
 
-  { Parent-chain ����� ������ ���� ����̦����. ���� 1 ��������
-    �������� ����, ���� 2 - ��� ����צ����� ����; ��� �����Ӧ�. }
+  { Parent-chain також мусить бути ациклічним. Стан 1 позначає
+    поточний шлях, стан 2 - уже перевірений шлях; без рекурсії. }
   for I := 0 to Arena.Count - 1 do
   begin
     if ParentState[I] = 0 then
