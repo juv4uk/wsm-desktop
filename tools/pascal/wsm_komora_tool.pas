@@ -1,21 +1,21 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  wsm_komora_tool: ╕нженерний ╕нструмент для CI й тест╕в "Комори" (ADR 0044, P1).
-  Не ╓ програмою користувача (кожна програма системи це в╕кно, ADR 0015); пише лише
-  у файл-образ, ф╕зичних пристро╖в не торка╓ться.
+  wsm_komora_tool: я√п╫п╤п╣п╫п╣я─п╫п╦п╧ я√п╫я│я┌я─я┐п╪п╣п╫я┌ п╢п╩я▐ CI п╧ я┌п╣я│я┌я√п╡ "п п╬п╪п╬я─п╦" (ADR 0044, P1).
+  п²п╣ я■ п©я─п╬пЁя─п╟п╪п╬я▌ п╨п╬я─п╦я│я┌я┐п╡п╟я┤п╟ (п╨п╬п╤п╫п╟ п©я─п╬пЁя─п╟п╪п╟ я│п╦я│я┌п╣п╪п╦ я├п╣ п╡я√п╨п╫п╬, ADR 0015); п©п╦я┬п╣ п╩п╦я┬п╣
+  я┐ я└п╟п╧п╩-п╬п╠я─п╟п╥, я└я√п╥п╦я┤п╫п╦я┘ п©я─п╦я│я┌я─п╬я≈п╡ п╫п╣ я┌п╬я─п╨п╟я■я┌я▄я│я▐.
 
-    wsm-komora make FILE       з╕брати тестовий образ ╕з трьох покол╕нь; на stdout
-                               еталонний перел╕к поточного покол╕ння
-    wsm-komora list FILE       об╕йти поточний ╕ндекс читачем, надрукувати перел╕к
-    wsm-komora rings FILE      перел╕к к╕лець (покол╕ння й ╕мена)
-    wsm-komora populate-cache IMAGE SEED КЕШ Р╤ВЕНЬ [ID...]
-                               пакети з кешу bazar/ (system.manifest або ц╕ ID) перев╕рити, розгорнути
-                               у тимчасове сховище й записати в розд╕л /bazar GPT-образу; Р╤ВЕНЬ 1..4
-    wsm-komora populate IMAGE SEED КЛЮЧ:ТЕКА...
-                               записати "Комору" в ╓диний розд╕л Linux data GPT-образу
-                               (створеного wsm-gpt-image) з тек пакет╕в ╕ прочитати назад;
-                               КЛЮЧ це 64 hex-л╕тери. Друку╓ komora.base, komora.blocks.
+    wsm-komora make FILE       п╥я√п╠я─п╟я┌п╦ я┌п╣я│я┌п╬п╡п╦п╧ п╬п╠я─п╟п╥ я√п╥ я┌я─я▄п╬я┘ п©п╬п╨п╬п╩я√п╫я▄; п╫п╟ stdout
+                               п╣я┌п╟п╩п╬п╫п╫п╦п╧ п©п╣я─п╣п╩я√п╨ п©п╬я┌п╬я┤п╫п╬пЁп╬ п©п╬п╨п╬п╩я√п╫п╫я▐
+    wsm-komora list FILE       п╬п╠я√п╧я┌п╦ п©п╬я┌п╬я┤п╫п╦п╧ я√п╫п╢п╣п╨я│ я┤п╦я┌п╟я┤п╣п╪, п╫п╟п╢я─я┐п╨я┐п╡п╟я┌п╦ п©п╣я─п╣п╩я√п╨
+    wsm-komora rings FILE      п©п╣я─п╣п╩я√п╨ п╨я√п╩п╣я├я▄ (п©п╬п╨п╬п╩я√п╫п╫я▐ п╧ я√п╪п╣п╫п╟)
+    wsm-komora populate-cache IMAGE SEED п п∙п╗ п═п├ц╥п∙п²п╛ [ID...]
+                               п©п╟п╨п╣я┌п╦ п╥ п╨п╣я┬я┐ bazar/ (system.manifest п╟п╠п╬ я├я√ ID) п©п╣я─п╣п╡я√я─п╦я┌п╦, я─п╬п╥пЁп╬я─п╫я┐я┌п╦
+                               я┐ я┌п╦п╪я┤п╟я│п╬п╡п╣ я│я┘п╬п╡п╦я┴п╣ п╧ п╥п╟п©п╦я│п╟я┌п╦ п╡ я─п╬п╥п╢я√п╩ /bazar GPT-п╬п╠я─п╟п╥я┐; п═п├ц╥п∙п²п╛ 1..4
+    wsm-komora populate IMAGE SEED п п⌡п╝п╖:п╒п∙п п░...
+                               п╥п╟п©п╦я│п╟я┌п╦ "п п╬п╪п╬я─я┐" п╡ я■п╢п╦п╫п╦п╧ я─п╬п╥п╢я√п╩ Linux data GPT-п╬п╠я─п╟п╥я┐
+                               (я│я┌п╡п╬я─п╣п╫п╬пЁп╬ wsm-gpt-image) п╥ я┌п╣п╨ п©п╟п╨п╣я┌я√п╡ я√ п©я─п╬я┤п╦я┌п╟я┌п╦ п╫п╟п╥п╟п╢;
+                               п п⌡п╝п╖ я├п╣ 64 hex-п╩я√я┌п╣я─п╦. п■я─я┐п╨я┐я■ komora.base, komora.blocks.
 }
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program wsm_komora_tool;
@@ -79,12 +79,12 @@ var
 begin
   if PathRefused(Path) then
   begin
-    WriteLn(StdErr, 'komora: в╕дмова: шлях не ╓ файлом-образом');
+    WriteLn(StdErr, 'komora: п╡я√п╢п╪п╬п╡п╟: я┬п╩я▐я┘ п╫п╣ я■ я└п╟п╧п╩п╬п╪-п╬п╠я─п╟п╥п╬п╪');
     Exit(2);
   end;
   if FileExists(Path) then
   begin
-    WriteLn(StdErr, 'komora: в╕дмова: файл уже ╕сну╓');
+    WriteLn(StdErr, 'komora: п╡я√п╢п╪п╬п╡п╟: я└п╟п╧п╩ я┐п╤п╣ я√я│п╫я┐я■');
     Exit(2);
   end;
   B := TKomoraBuilder.Create(ImageBlocks);
@@ -112,7 +112,7 @@ begin
   finally
     F.Free;
   end;
-  { еталон: пакети за зростанням ключа }
+  { п╣я┌п╟п╩п╬п╫: п©п╟п╨п╣я┌п╦ п╥п╟ п╥я─п╬я│я┌п╟п╫п╫я▐п╪ п╨п╩я▌я┤п╟ }
   SetLength(Order, 8);
   for I := 0 to 7 do Order[I] := I;
   for I := 1 to 7 do
@@ -142,14 +142,14 @@ var
 begin
   if PathRefused(Path) or (not FileExists(Path)) then
   begin
-    WriteLn(StdErr, 'komora: нема файла-образу');
+    WriteLn(StdErr, 'komora: п╫п╣п╪п╟ я└п╟п╧п╩п╟-п╬п╠я─п╟п╥я┐');
     Exit(2);
   end;
   GFile := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   Rc := KmOpen(V, @FileRead, nil, GFile.Size div KmBlockSize);
   if Rc <> KmOk then
   begin
-    WriteLn(StdErr, 'komora: не в╕дкрито: ', KmErrorName(Rc));
+    WriteLn(StdErr, 'komora: п╫п╣ п╡я√п╢п╨я─п╦я┌п╬: ', KmErrorName(Rc));
     Exit(1);
   end;
   Result := 0;
@@ -166,7 +166,7 @@ begin
   Text := WalkIndex(V);
   if WalkErr <> KmOk then
   begin
-    WriteLn(StdErr, 'komora: помилка читання: ', KmErrorName(WalkErr));
+    WriteLn(StdErr, 'komora: п©п╬п╪п╦п╩п╨п╟ я┤п╦я┌п╟п╫п╫я▐: ', KmErrorName(WalkErr));
     Exit(1);
   end;
   WriteRaw(Text);
@@ -186,7 +186,7 @@ begin
   Rc := KmRingCount(V, Cnt);
   if Rc <> KmOk then
   begin
-    WriteLn(StdErr, 'komora: к╕льця: ', KmErrorName(Rc));
+    WriteLn(StdErr, 'komora: п╨я√п╩я▄я├я▐: ', KmErrorName(Rc));
     Exit(1);
   end;
   for I := 0 to Cnt - 1 do
@@ -194,7 +194,7 @@ begin
     Rc := KmRingGet(V, I, R);
     if Rc <> KmOk then
     begin
-      WriteLn(StdErr, 'komora: к╕льце: ', KmErrorName(Rc));
+      WriteLn(StdErr, 'komora: п╨я√п╩я▄я├п╣: ', KmErrorName(Rc));
       Exit(1);
     end;
     WriteLn('ring ', R.Generation, ' ', PChar(@R.Name[0]));
@@ -210,7 +210,7 @@ var
 begin
   if ParamCount < 3 then
   begin
-    WriteLn(StdErr, 'використання: wsm-komora populate ОБРАЗ SEED КЛЮЧ:ТЕКА...');
+    WriteLn(StdErr, 'п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-komora populate п·п▒п═п░п≈ SEED п п⌡п╝п╖:п╒п∙п п░...');
     Exit(2);
   end;
   SetLength(Pkgs, 0);
@@ -221,7 +221,7 @@ begin
     SetLength(Pkgs, Length(Pkgs) + 1);
     if (P <> 65) or (not KomoraKeyFromHex(Copy(Arg, 1, 64), Pkgs[High(Pkgs)].Key)) then
     begin
-      WriteLn(StdErr, 'komora: оч╕ку╓ться КЛЮЧ(64 hex):ТЕКА, отримано: ', Arg);
+      WriteLn(StdErr, 'komora: п╬я┤я√п╨я┐я■я┌я▄я│я▐ п п⌡п╝п╖(64 hex):п╒п∙п п░, п╬я┌я─п╦п╪п╟п╫п╬: ', Arg);
       Exit(2);
     end;
     Pkgs[High(Pkgs)].Dir := Copy(Arg, 66, Length(Arg));
@@ -247,7 +247,7 @@ var
 begin
   if (ParamCount < 5) or (not TryStrToInt(ParamStr(5), Level)) or (Level < 1) or (Level > 4) then
   begin
-    WriteLn(StdErr, 'використання: wsm-komora populate-cache ОБРАЗ SEED КЕШ Р╤ВЕНЬ(1..4) [ID...]');
+    WriteLn(StdErr, 'п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-komora populate-cache п·п▒п═п░п≈ SEED п п∙п╗ п═п├ц╥п∙п²п╛(1..4) [ID...]');
     Exit(2);
   end;
   SetLength(Ids, 0);
@@ -273,7 +273,7 @@ end;
 begin
   if ParamCount < 2 then
   begin
-    WriteLn(StdErr, 'використання: wsm-komora make|list|rings|populate|populate-cache ...');
+    WriteLn(StdErr, 'п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-komora make|list|rings|populate|populate-cache ...');
     Halt(2);
   end;
   if ParamStr(1) = 'make' then Halt(CmdMake(ParamStr(2)))
@@ -283,7 +283,7 @@ begin
   else if ParamStr(1) = 'populate-cache' then Halt(CmdPopulateCache)
   else
   begin
-    WriteLn(StdErr, 'нев╕дома команда');
+    WriteLn(StdErr, 'п╫п╣п╡я√п╢п╬п╪п╟ п╨п╬п╪п╟п╫п╢п╟');
     Halt(2);
   end;
 end.
