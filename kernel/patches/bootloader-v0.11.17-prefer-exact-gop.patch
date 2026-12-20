@@ -1,7 +1,7 @@
 diff --git a/uefi/src/main.rs b/uefi/src/main.rs
 --- a/uefi/src/main.rs
 +++ b/uefi/src/main.rs
-@@ -366,6 +366,11 @@ fn init_logger(config: &BootConfig) -> Option<RawFrameBufferInfo> {
+@@ -377,6 +377,11 @@
 -            (Some(height), Some(width)) => modes
 -                .filter(|m| {
 -                    let res = m.info().resolution();
