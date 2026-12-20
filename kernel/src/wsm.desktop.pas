@@ -97,10 +97,13 @@ begin
   CH := CanvasHeights[ScreenCfg.Canvas];
   NewScale := ScreenEffectiveScale(ScreenCfg, LongInt(Surface.Width),
     LongInt(Surface.Height));
-  if (NewScale < 1) or (NewScale > 4) then
+  if NewScale < 1 then
     Exit;
+  if NewScale > 4 then
+    NewScale := 4;
   WsmKernelInputHideCursor;
   Scale := NewScale;
+  Wm.DisplayScale := Scale;
   OriginX := (LongInt(Surface.Width) - CW * Scale) div 2;
   OriginY := (LongInt(Surface.Height) - CH * Scale) div 2;
   WmResize(Wm, CW, CH);
@@ -162,8 +165,10 @@ begin
   end;
   Scale := ScreenEffectiveScale(ScreenCfg, LongInt(Surface.Width),
     LongInt(Surface.Height));
-  if (Scale < 1) or (Scale > 4) then
+  if Scale < 1 then
     Exit;
+  if Scale > 4 then
+    Scale := 4;
   OriginX := (LongInt(Surface.Width) -
     CanvasWidths[ScreenCfg.Canvas] * Scale) div 2;
   OriginY := (LongInt(Surface.Height) -
@@ -176,6 +181,7 @@ begin
   White.Blue := 255;
   WsmGopSurfaceFillRect(Surface, 0, 0, LongInt(Surface.Width), LongInt(Surface.Height), White);
   BuildBootDesktop(Wm, Frame, ClockNowString);
+  Wm.DisplayScale := Scale;
   if (FrameW(Frame) <> CanvasWidths[ScreenCfg.Canvas]) or
      (FrameH(Frame) <> CanvasHeights[ScreenCfg.Canvas]) then
   begin
@@ -277,6 +283,7 @@ begin
     begin
       ScreenCfg := ScreenBefore;
       RelayoutDesktop;
+      Damage := nil;
     end;
   end;
 
@@ -292,6 +299,7 @@ begin
       ScreenConfirmActive := False;
       ScreenCfg := ScreenBefore;
       RelayoutDesktop;
+      Damage := nil;
     end;
   end;
 
