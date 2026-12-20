@@ -31,7 +31,7 @@ type
   );
 
 const
-  TrustLevelName: array[TTrustLevel] of string[15] = (
+  TrustLevelName: array[TTrustLevel] of string = (
     'зіпсовано', 'без підпису', 'чужий ключ', 'довірено'
   );
 
