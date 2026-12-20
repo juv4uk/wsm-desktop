@@ -13,11 +13,11 @@ check_file() {
   file=$1
   [ -f "$file" ] || return 0
   file_bad=0
-  source_hex=$(od -An -tx1 -v "$file" | tr -d ' \\n' | tr 'a-f' 'A-F')
+  source_hex=$(od -An -tx1 -v "$file" | tr -d ' \n' | tr 'a-f' 'A-F')
 
   # Compare raw byte signatures, not terminal glyphs or locale-dependent text.
   while IFS=';' read -r byte good goodhex goodoct wrong wronghex wrongoct; do
-    case "$byte" in ""|\\#*) continue;; esac
+    case "$byte" in ""|'#'*) continue;; esac
     case "$source_hex" in
       *"$wronghex"*)
         echo "KOI8U_DISPLAY_GUARD_FAIL: $file contains wrong UTF-8 glyph $wrong ($wronghex); expected $good at KOI8-U byte $byte" >&2
@@ -47,8 +47,6 @@ check_file() {
   [ "$file_bad" -eq 0 ] || bad=$((bad+1))
 }
 
-# This production renderer owns user-visible desktop labels. Keep it as an
-# explicit sentinel as well as part of the general tracked-source scan.
 [ -f ui/src/vy_wm.pas ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: missing ui/src/vy_wm.pas" >&2; exit 2; }
 check_file ui/src/vy_wm.pas
 
