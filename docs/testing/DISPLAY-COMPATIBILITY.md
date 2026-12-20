@@ -5,28 +5,28 @@
 - Статус: **proposed / validation protocol**
 - Пов'язана задача: [#20](https://github.com/juv4uk/wsm-desktop/issues/20)
 - Батьківська матриця: [#8](https://github.com/juv4uk/wsm-desktop/issues/8)
-- Контракти доказів: [#5 — hardware report](https://github.com/juv4uk/wsm-desktop/issues/5), [#18 — topology](https://github.com/juv4uk/wsm-desktop/issues/18)
-- Межа інсталятора: [#12 — installer handoff](https://github.com/juv4uk/wsm-desktop/issues/12)
+- Контракти доказів: [#5 - hardware report](https://github.com/juv4uk/wsm-desktop/issues/5), [#18 - topology](https://github.com/juv4uk/wsm-desktop/issues/18)
+- Межа інсталятора: [#12 - installer handoff](https://github.com/juv4uk/wsm-desktop/issues/12)
 
 ## 1. Мета
 
 Цей протокол визначає, як збирати й оцінювати докази щодо графічного адаптера, DRM/KMS connector-ів і фізичних дисплеїв до встановлення WSM.
 
-Він не визначає нову JSON-схему та не реалізує collector. Протокол споживає наявні звіти й явні зв'язки з #18. Якщо зв'язок GPU → connector → display не представлений доказом, він залишається **unknown**.
+Він не визначає нову JSON-схему та не реалізує collector. Протокол споживає наявні звіти й явні зв'язки з #18. Якщо зв'язок GPU -> connector -> display не представлений доказом, він залишається **unknown**.
 
-Головне правило: **заявлена монітором можливість ≠ можливість, яку надає поточний драйвер ≠ реально перевірений режим виводу**.
+Головне правило: **заявлена монітором можливість != можливість, яку надає поточний драйвер != реально перевірений режим виводу**.
 
 ## 2. Рівні доказів
 
 | Рівень | Що спостерігаємо | Що можна стверджувати | Чого стверджувати не можна |
 | --- | --- | --- | --- |
-| D0 — GPU inventory | GPU, PCI ID, kernel, driver binding | GPU виявлено; вказаний драйвер прив'язаний, якщо це підтверджено джерелом | Що DRM/KMS або вивід зображення працює |
-| D1 — DRM topology | DRM card, connector, явні зв'язки з GPU | Які connector-и експонує поточний kernel/driver | Що до connector-а фізично підключений конкретний монітор, якщо немає окремого доказу |
-| D2 — sink observation | connector status, EDID blob, kernel-exposed modes | Ядро повідомляє про стан connector-а та доступні йому режими | Що кожен режим EDID підтримується GPU/кабелем або успішно працює |
-| D3 — active runtime state | активний CRTC/connector/mode через відповідний userspace/compositor інтерфейс | У поточній сесії повідомляється активний режим | Що зображення візуально коректне або стабільне |
-| D4 — user-visible functional check | Користувач підтвердив видиме зображення на потрібному фізичному дисплеї у записаному режимі | Конкретна комбінація GPU/connector/display/mode пройшла обмежену функціональну перевірку | Загальну сумісність з усіма режимами, кабелями, портами чи майбутніми ядрами |
+| D0 - GPU inventory | GPU, PCI ID, kernel, driver binding | GPU виявлено; вказаний драйвер прив'язаний, якщо це підтверджено джерелом | Що DRM/KMS або вивід зображення працює |
+| D1 - DRM topology | DRM card, connector, явні зв'язки з GPU | Які connector-и експонує поточний kernel/driver | Що до connector-а фізично підключений конкретний монітор, якщо немає окремого доказу |
+| D2 - sink observation | connector status, EDID blob, kernel-exposed modes | Ядро повідомляє про стан connector-а та доступні йому режими | Що кожен режим EDID підтримується GPU/кабелем або успішно працює |
+| D3 - active runtime state | активний CRTC/connector/mode через відповідний userspace/compositor інтерфейс | У поточній сесії повідомляється активний режим | Що зображення візуально коректне або стабільне |
+| D4 - user-visible functional check | Користувач підтвердив видиме зображення на потрібному фізичному дисплеї у записаному режимі | Конкретна комбінація GPU/connector/display/mode пройшла обмежену функціональну перевірку | Загальну сумісність з усіма режимами, кабелями, портами чи майбутніми ядрами |
 
-Результат має зберігати рівень доказу та джерело. D4 не можна генерувати автоматично з D0–D3.
+Результат має зберігати рівень доказу та джерело. D4 не можна генерувати автоматично з D0-D3.
 
 ## 3. Безпечний збір read-only evidence
 
@@ -55,7 +55,7 @@ for d in /sys/class/drm/card*-*; do
 done
 ~~~
 
-Це snapshot kernel-exposed стану. Каталог або назва connector-а — не стабільний hardware identifier. status=connected означає, що драйвер вважає sink підключеним; це не перевірка якості сигналу чи видимого зображення. modes — режими, які ядро експонує для connector-а, а не список функціонально перевірених режимів.
+Це snapshot kernel-exposed стану. Каталог або назва connector-а - не стабільний hardware identifier. status=connected означає, що драйвер вважає sink підключеним; це не перевірка якості сигналу чи видимого зображення. modes - режими, які ядро експонує для connector-а, а не список функціонально перевірених режимів.
 
 ### 3.3 DRM/KMS inventory через libdrm
 
@@ -90,13 +90,13 @@ edid-decode --hide-serial-numbers --skip-hex-dump /sys/class/drm/cardX-CONNECTOR
 drm_info -j
 ~~~
 
-drm_info -j повертає JSON-представлення DRM devices/properties. Розбирати його лише адаптером, прив'язаним до перевіреної версії; не вважати його форматом WSM report і не переносити поля напряму в schema без узгодження з #5/#6. Вивід може містити ідентифікаційні дані GPU/монітора — обробляти його локально, редагувати до експорту та **не запускати upload у DRM database**.
+drm_info -j повертає JSON-представлення DRM devices/properties. Розбирати його лише адаптером, прив'язаним до перевіреної версії; не вважати його форматом WSM report і не переносити поля напряму в schema без узгодження з #5/#6. Вивід може містити ідентифікаційні дані GPU/монітора - обробляти його локально, редагувати до експорту та **не запускати upload у DRM database**.
 
 libdisplay-info 0.4.0 (реліз 23.07.2026) підтримує DisplayID v1 Type IV timings та DisplayID v2 CTA-861 data blocks. Це перспективний parser для додаткової інтерпретації EDID/DisplayID, але не заміна kernel-exposed KMS properties, не доказ активного режиму й не functional pass. Перевагу віддавати high-level API; low-level API має breaking changes у 0.4.0.
 
 Джерела: [drm_info upstream](https://gitlab.freedesktop.org/emersion/drm_info), [libdisplay-info 0.4.0 release notes](https://mail-archive.com/wayland-devel%40lists.freedesktop.org/msg44365.html).
 
-**Важливо:** kernel DRM/KMS документація рекомендує userspace брати режими з KMS properties, а не повторно обчислювати їх із EDID: ядро може застосовувати quirks, limits та fixups. Тому EDID decoder — допоміжне джерело ідентифікації/діагностики, а не авторитетний список режимів для рішення інсталятора.
+**Важливо:** kernel DRM/KMS документація рекомендує userspace брати режими з KMS properties, а не повторно обчислювати їх із EDID: ядро може застосовувати quirks, limits та fixups. Тому EDID decoder - допоміжне джерело ідентифікації/діагностики, а не авторитетний список режимів для рішення інсталятора.
 
 ### 3.5 Активний режим
 
@@ -105,7 +105,7 @@ libdisplay-info 0.4.0 (реліз 23.07.2026) підтримує DisplayID v1 Ty
 - Wayland: відповідний read-only інтерфейс/утиліта конкретного compositor-а, якщо він доступний;
 - DRM-only/live fallback: зафіксувати, що active mode не зібрано, якщо немає перевіреного read-only джерела.
 
-Не трактувати EDID preferred/native timing або sysfs modes як поточний активний режим. Не запускати mode-setting команду лише для того, щоб отримати «кращий» доказ.
+Не трактувати EDID preferred/native timing або sysfs modes як поточний активний режим. Не запускати mode-setting команду лише для того, щоб отримати "кращий" доказ.
 
 ## 4. Функціональна перевірка користувачем
 
@@ -116,7 +116,7 @@ D4 дозволений лише після окремої, явно погод�
 2. Записати GPU, connector ID (report-local), явний topology edge та opaque report-local display ID із санітизованими capability facts. Не експортувати manufacturer/model/name strings з EDID за замовчуванням; їх можна додати лише за окремої обґрунтованої мети й явної згоди. Кабель/перехідник фіксувати лише зі слів користувача.
 3. Записати фактичний активний режим, частоту, масштабування, pixel format / color depth, якщо ці дані доступні з поточної сесії.
 4. Попросити користувача підтвердити, що зображення є на правильному екрані, читається, не обрізане та не має помітних артефактів, мерехтіння чи періодичних втрат сигналу під час короткого звичайного використання.
-5. Позначити перевірку як **pass** тільки для цієї конкретної комбінації. Якщо користувач не може підтвердити результат, немає доступу до екрана або режим не перевірявся — **not-tested**, а не pass.
+5. Позначити перевірку як **pass** тільки для цієї конкретної комбінації. Якщо користувач не може підтвердити результат, немає доступу до екрана або режим не перевірявся - **not-tested**, а не pass.
 6. Не змінювати постійні налаштування, firmware, boot options або фізичні підключення без окремої згоди.
 
 Для multi-monitor:
@@ -150,12 +150,12 @@ D4 дозволений лише після окремої, явно погод�
 | Kernel / driver | Точні версії та фактичне binding evidence |
 | GPU | PCI IDs, report-local device ID |
 | DRM connector | Report-local ID, тип і status observation |
-| Display | Opaque report-local ID та санітизовані capability facts; manufacturer/model strings — лише за окремо обґрунтованої мети й явної згоди |
+| Display | Opaque report-local ID та санітизовані capability facts; manufacturer/model strings - лише за окремо обґрунтованої мети й явної згоди |
 | Topology evidence | Relationship ID/type/source або unknown |
-| Advertised modes | KMS-exposed modes; EDID parse — окрема довідкова інформація |
+| Advertised modes | KMS-exposed modes; EDID parse - окрема довідкова інформація |
 | Active mode | Фактичний режим із джерелом або not-collected |
 | Functional check | Pass/fail/not-tested, хто підтвердив і коли |
-| Tested combination | Для multi-monitor — усі дисплеї й одночасні режими |
+| Tested combination | Для multi-monitor - усі дисплеї й одночасні режими |
 | Limitations | Кабель/adapter unknown, HDR/VRR not-tested, інші обмеження |
 | Provenance | Інструмент і версія, команда, timestamp, evidence source |
 
@@ -163,7 +163,7 @@ D4 дозволений лише після окремої, явно погод�
 
 ## 7. Межі висновку для installer-а
 
-- D0–D2 можуть допомогти пояснити, що виявлено та які можливості експонує поточний стек.
+- D0-D2 можуть допомогти пояснити, що виявлено та які можливості експонує поточний стек.
 - D3 показує runtime state поточної сесії, але не гарантує візуальної коректності.
 - D4 підтверджує лише протестовану комбінацію й не дає універсального сертифіката сумісності.
 - Unknown display path може бути критичним для інтерактивного встановлення, але installer має враховувати реальні альтернативи (інший перевірений дисплей або доступний інший сценарій), а не глобально оголошувати весь комп'ютер несумісним.

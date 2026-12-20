@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # SPDX-FileCopyrightText: 2026 WSM Desktop authors
 #
-# ADR 0044, P2: wsm-komora populate п╥п╟п©п╦я│я┐я■ б╚п п╬п╪п╬я─я┐б╩ я┐ я─п╬п╥п╢я√п╩ /bazar GPT-п╬п╠я─п╟п╥я┐ п╥ я─п╣п╟п╩я▄п╫п╦я┘ я┌п╣п╨.
-# п²п╣п╥п╟п╩п╣п╤п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟: я─п╬п╥я┌п╟я┬я┐п╡п╟п╫п╫я▐ я─п╬п╥п╢я√п╩я┐ п╥ sfdisk (п╫п╣ п╥ п╫п╟я┬п╬пЁп╬ п╨п╬п╢я┐), п╡п╪я√я│я┌ я┤п╦я┌п╟я■ shell-я┤п╦я┌п╟я┤
-# (tests/komora-ref-reader.sh) я√п╥ п╡я√п╢я│я┌я┐п©п╬п╪ я─п╬п╥п╢я√п╩я┐ п╧ п©п╬я─я√п╡п╫я▌я■ п╥ п©п╣я─п╣п╩я√п╨п╬п╪, я▐п╨п╦п╧ shell я│п╟п╪ я│п╨п╩п╟п╢п╟я■
-# п╥ п╡п╦я┘я√п╢п╫п╦я┘ я┌п╣п╨ (find/stat/sha256sum). ESP я√ я┌п╟п╠п╩п╦я├я▐ GPT п╫п╣ п╪п╟я▌я┌я▄ п╥п╪я√п╫п╦я┌п╦я│я▄. п÷п╦я┬п╣ п╩п╦я┬п╣ я┐ я┌п╦п╪я┤п╟я│п╬п╡я┐ я┌п╣п╨я┐.
+# ADR 0044, P2: wsm-komora populate запису╓ "Комору" у розд╕л /bazar GPT-образу з реальних тек.
+# Незалежна перев╕рка: розташування розд╕лу з sfdisk (не з нашого коду), вм╕ст чита╓ shell-читач
+# (tests/komora-ref-reader.sh) ╕з в╕дступом розд╕лу й пор╕вню╓ з перел╕ком, який shell сам склада╓
+# з вих╕дних тек (find/stat/sha256sum). ESP ╕ таблиця GPT не мають зм╕нитись. Пише лише у тимчасову теку.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -13,9 +13,9 @@ KOM=${WSM_KOMORA:-$ROOT/tools/pascal/wsm-komora}
 GPT=${WSM_GPT_IMAGE:-$ROOT/tools/pascal/wsm-gpt-image}
 REF=$ROOT/tests/komora-ref-reader.sh
 for t in "$KOM" "$GPT"; do
-  [ -x "$t" ] || { echo "п╫п╣п╪п╟я■ $t (make -C tools/pascal wsm-komora wsm-gpt-image)" >&2; exit 1; }
+  [ -x "$t" ] || { echo "нема╓ $t (make -C tools/pascal wsm-komora wsm-gpt-image)" >&2; exit 1; }
 done
-command -v sfdisk >/dev/null 2>&1 || { echo "п©п╬я┌я─я√п╠п╣п╫ sfdisk (util-linux)" >&2; exit 1; }
+command -v sfdisk >/dev/null 2>&1 || { echo "потр╕бен sfdisk (util-linux)" >&2; exit 1; }
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -23,7 +23,7 @@ fails=0
 ok() { echo "ok    $1"; }
 bad() { echo "FAIL  $1"; fails=$((fails + 1)); }
 
-# --- п╡п╦я┘я√п╢п╫я√ п©п╟п╨п╣я┌п╦ ---
+# --- вих╕дн╕ пакети ---
 P1=$WORK/src/one
 P2=$WORK/src/two
 mkdir -p "$P1/bin" "$P1/sub/deep" "$P1/emptydir" "$P2"
@@ -37,7 +37,7 @@ head -c 4097 /dev/urandom > "$P1/two-blocks"
 head -c 600000 /dev/urandom > "$P1/big"
 printf 'a b' > "$P1/a b"
 printf 'Z' > "$P1/Z"
-printf 'utf8' > "$P1/я└п╟п╧п╩"
+printf 'utf8' > "$P1/файл"
 printf 'deep' > "$P1/sub/deep/file"
 ln -s bin/run "$P1/link"
 ln -s /nonexistent/absolute "$P1/dangling"
@@ -45,28 +45,28 @@ printf 'one file' > "$P2/only"
 K1=1111111111111111111111111111111111111111111111111111111111111111
 K2=0000000000000000000000000000000000000000000000000000000000000002
 
-# --- п╬п╠я─п╟п╥ ---
+# --- образ ---
 IMG=$WORK/disk.img
 "$GPT" make "$IMG" 128 64 "ci-seed" > "$WORK/make.out"
-[ -f "$IMG" ] && ok "wsm-gpt-image я│я┌п╡п╬я─п╦п╡ п╬п╠я─п╟п╥" || { bad "п╬п╠я─п╟п╥"; exit 1; }
+[ -f "$IMG" ] && ok "wsm-gpt-image створив образ" || { bad "образ"; exit 1; }
 esp_before=$(tail -c +$((2048 * 512 + 1)) "$IMG" | head -c $((131072 * 512)) | sha256sum | cut -d' ' -f1)
 
 "$KOM" populate "$IMG" ci-seed "$K1:$P1" "$K2:$P2" > "$WORK/pop.out" 2> "$WORK/pop.err" \
   && ok "wsm-komora populate" || { bad "populate"; cat "$WORK/pop.err"; exit 1; }
 
-# --- я─п╬п╥я┌п╟я┬я┐п╡п╟п╫п╫я▐ я─п╬п╥п╢я√п╩я┐ п╥ sfdisk ---
+# --- розташування розд╕лу з sfdisk ---
 DUMP=$(sfdisk -d "$IMG")
 line=$(printf '%s\n' "$DUMP" | grep '0FC63DAF-8483-4772-8E79-3D69D8477DE4')
 start=$(printf '%s\n' "$line" | sed -n 's/.*start= *\([0-9]*\),.*/\1/p')
 size=$(printf '%s\n' "$line" | sed -n 's/.*size= *\([0-9]*\),.*/\1/p')
 base=$((start * 512))
 blocks=$((size * 512 / 4096))
-[ "$(sed -n 's/^komora.base=//p' "$WORK/pop.out")" = "$base" ] && ok "komora.base п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ sfdisk ($base)" || bad "komora.base"
-[ "$(sed -n 's/^komora.blocks=//p' "$WORK/pop.out")" = "$blocks" ] && ok "komora.blocks п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ sfdisk ($blocks)" || bad "komora.blocks"
-[ "$(sed -n 's/^komora.generation=//p' "$WORK/pop.out")" = "1" ] && ok "п©п╬п╨п╬п╩я√п╫п╫я▐ 1" || bad "п©п╬п╨п╬п╩я√п╫п╫я▐"
+[ "$(sed -n 's/^komora.base=//p' "$WORK/pop.out")" = "$base" ] && ok "komora.base зб╕га╓ться з sfdisk ($base)" || bad "komora.base"
+[ "$(sed -n 's/^komora.blocks=//p' "$WORK/pop.out")" = "$blocks" ] && ok "komora.blocks зб╕га╓ться з sfdisk ($blocks)" || bad "komora.blocks"
+[ "$(sed -n 's/^komora.generation=//p' "$WORK/pop.out")" = "1" ] && ok "покол╕ння 1" || bad "покол╕ння"
 
-# --- п╣я┌п╟п╩п╬п╫п╫п╦п╧ п©п╣я─п╣п╩я√п╨ я√п╥ п╡п╦я┘я√п╢п╫п╦я┘ я┌п╣п╨, я│п╨п╩п╟п╢п╣п╫п╦п╧ shell ---
-hostlist() { # hostlist п╒п∙п п░ п÷п═п∙п╓п├п п║
+# --- еталонний перел╕к ╕з вих╕дних тек, складений shell ---
+hostlist() { # hostlist ТЕКА ПРЕФ╤КС
   local _d _p _n _f _t _m
   _d=$1; _p=$2
   ls -A "$_d" | LC_ALL=C sort | while IFS= read -r _n; do
@@ -89,27 +89,27 @@ hostlist() { # hostlist п╒п∙п п░ п÷п═п∙п╓п├п п║
   echo "komora.generation=1"
   echo "komora.blocks=$blocks"
 } > "$WORK/expected.txt"
-[ "$(wc -l < "$WORK/expected.txt")" -gt 20 ] && ok "п╣я┌п╟п╩п╬п╫п╫п╦п╧ п©п╣я─п╣п╩я√п╨ я│п╨п╩п╟п╢п╣п╫п╦п╧ ($(wc -l < "$WORK/expected.txt") я─я▐п╢п╨я√п╡)" || bad "п╣я┌п╟п╩п╬п╫ п╥п╟п╨п╬я─п╬я┌п╨п╦п╧"
+[ "$(wc -l < "$WORK/expected.txt")" -gt 20 ] && ok "еталонний перел╕к складений ($(wc -l < "$WORK/expected.txt") рядк╕в)" || bad "еталон закороткий"
 
 sh "$REF" "$IMG" "$base" "$blocks" > "$WORK/shell.txt" 2> "$WORK/shell.err" \
-  && ok "shell-я┤п╦я┌п╟я┤ п╡я√п╢п©я─п╟я├я▌п╡п╟п╡ п╫п╟ я─п╬п╥п╢я√п╩я√ п╥я√ п╥п╪я√я┴п╣п╫п╫я▐п╪ $base" || { bad "shell-я┤п╦я┌п╟я┤"; cat "$WORK/shell.err"; }
-cmp -s "$WORK/expected.txt" "$WORK/shell.txt" \
-  && ok "я┌п╬п╪ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╡п╦я┘я√п╢п╫п╦п╪п╦ я┌п╣п╨п╟п╪п╦ (п╫п╣п╥п╟п╩п╣п╤п╫я√ я┬п╩я▐я┘п╦: find/stat/sha256sum я√ shell-я┤п╦я┌п╟я┤)" \
-  || { bad "я┌п╬п╪ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╡п╦я┘я√п╢п╫п╦п╪п╦ я┌п╣п╨п╟п╪п╦"; diff "$WORK/expected.txt" "$WORK/shell.txt" | head -8; }
+  && ok "shell-читач в╕дпрацював на розд╕л╕ з╕ зм╕щенням $base" || { bad "shell-читач"; cat "$WORK/shell.err"; }
+sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/shell.txt" \
+  && ok "том зб╕га╓ться з вих╕дними теками (незалежн╕ шляхи: find/stat/sha256sum ╕ shell-читач)" \
+  || { bad "том не зб╕га╓ться з вих╕дними теками"; diff "$WORK/expected.txt" "$WORK/shell.txt" | head -8; }
 
-# --- п╫я√я┤п╬пЁп╬ п©п╬п╥п╟ я─п╬п╥п╢я√п╩п╬п╪ п╫п╣ п╥п╟я┤п╣п©п╩п╣п╫п╬ ---
+# --- н╕чого поза розд╕лом не зачеплено ---
 esp_after=$(tail -c +$((2048 * 512 + 1)) "$IMG" | head -c $((131072 * 512)) | sha256sum | cut -d' ' -f1)
-[ "$esp_before" = "$esp_after" ] && ok "ESP п╫п╣ п╥п╪я√п╫п╦п╡я│я▐" || bad "ESP п╥п╪я√п╫п╦п╡я│я▐"
-sfdisk --verify "$IMG" > /dev/null 2>&1 && ok "sfdisk --verify п©я√я│п╩я▐ п╥п╟п©п╦я│я┐" || bad "sfdisk --verify"
-"$GPT" verify "$IMG" > /dev/null 2>&1 && ok "wsm-gpt-image verify п©я√я│п╩я▐ п╥п╟п©п╦я│я┐" || bad "gpt verify"
+[ "$esp_before" = "$esp_after" ] && ok "ESP не зм╕нився" || bad "ESP зм╕нився"
+sfdisk --verify "$IMG" > /dev/null 2>&1 && ok "sfdisk --verify п╕сля запису" || bad "sfdisk --verify"
+"$GPT" verify "$IMG" > /dev/null 2>&1 && ok "wsm-gpt-image verify п╕сля запису" || bad "gpt verify"
 
-# --- п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫я√я│я┌я▄ ---
+# --- в╕дтворюван╕сть ---
 IMG2=$WORK/disk2.img
 "$GPT" make "$IMG2" 128 64 "ci-seed" > /dev/null
 "$KOM" populate "$IMG2" ci-seed "$K2:$P2" "$K1:$P1" > /dev/null
-cmp -s "$IMG" "$IMG2" && ok "п╬п╠я─п╟п╥ п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫п╦п╧ (п©п╬я─я▐п╢п╬п╨ п╟я─пЁя┐п╪п╣п╫я┌я√п╡ п╫п╣ п╡п╟п╤п╩п╦п╡п╦п╧)" || bad "п╬п╠я─п╟п╥ п╫п╣ п╡я√п╢я┌п╡п╬я─я▌п╡п╟п╫п╦п╧"
+cmp -s "$IMG" "$IMG2" && ok "образ в╕дтворюваний (порядок аргумент╕в не важливий)" || bad "образ не в╕дтворюваний"
 
-# --- п╥я√п©я│п╬п╡п╟п╫п╦п╧ п╬п╠я─п╟п╥: shell-я┤п╦я┌п╟я┤ п╡я√п╢п╪п╬п╡п╩я▐я■ п╟п╠п╬ п╡я√п╢п╢п╟я■ я┌п╬п╧ я│п╟п╪п╦п╧ я┌п╣п╨я│я┌ ---
+# --- з╕псований образ: shell-читач в╕дмовля╓ або в╕дда╓ той самий текст ---
 wrong=0; errs=0; blk=40
 while [ $blk -lt 200 ]; do
   cp "$IMG" "$WORK/bad.img"
@@ -122,16 +122,16 @@ while [ $blk -lt 200 ]; do
   fi
   blk=$((blk + 13))
 done
-[ $wrong -eq 0 ] && ok "п╤п╬п╢п╫п╣ п╥ п©п╬я┬п╨п╬п╢п╤п╣п╫я▄ п╫п╣ п╢п╟п╩п╬ я┘п╦п╠п╫п╦я┘ п╢п╟п╫п╦я┘" || bad "$wrong я┘п╦п╠п╫п╦я┘ п╡я√п╢п©п╬п╡я√п╢п╣п╧"
-[ $errs -gt 3 ] && ok "п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п╡п╦я▐п╡п╩я▐я▌я┌я▄я│я▐ ($errs)" || bad "п╥п╟п╪п╟п╩п╬ п╡п╦я▐п╡п╩п╣п╫п╦я┘ п©п╬я┬п╨п╬п╢п╤п╣п╫я▄ ($errs)"
+[ $wrong -eq 0 ] && ok "жодне з пошкоджень не дало хибних даних" || bad "$wrong хибних в╕дпов╕дей"
+[ $errs -gt 3 ] && ok "пошкодження виявляються ($errs)" || bad "замало виявлених пошкоджень ($errs)"
 
-# --- п╡я√п╢п╪п╬п╡п╦ ---
-"$KOM" populate /dev/null/x s "$K1:$P1" > /dev/null 2>&1 && bad "п©я─п╦я│я┌я─я√п╧ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п╡я√п╢я┘п╦п╩п╣п╫п╦п╧" || ok "я┬п╩я▐я┘ п©я√п╢ /dev п╡я√п╢я┘п╦п╩п╣п╫п╬"
-"$KOM" populate "$WORK/п╫п╣п╪п╟.img" s "$K1:$P1" > /dev/null 2>&1 && bad "п╫п╣п╪п╟ п╬п╠я─п╟п╥я┐" || ok "п╡я√п╢я│я┐я┌п╫я√п╧ п╬п╠я─п╟п╥ п╡я√п╢я┘п╦п╩п╣п╫п╬"
-"$KOM" populate "$IMG" s "abc:$P1" > /dev/null 2>&1 && bad "п©п╬пЁп╟п╫п╦п╧ п╨п╩я▌я┤" || ok "п©п╬пЁп╟п╫п╦п╧ п╨п╩я▌я┤ п╡я√п╢я┘п╦п╩п╣п╫п╬"
-"$KOM" populate "$IMG" s "$K1:$WORK/п╫п╣п╪п╟" > /dev/null 2>&1 && bad "п╫п╣п╪п╟ я┌п╣п╨п╦" || ok "п╡я√п╢я│я┐я┌п╫я▌ я┌п╣п╨я┐ п©п╟п╨п╣я┌п╟ п╡я√п╢я┘п╦п╩п╣п╫п╬"
+# --- в╕дмови ---
+"$KOM" populate /dev/null/x s "$K1:$P1" > /dev/null 2>&1 && bad "пристр╕й мусить бути в╕дхилений" || ok "шлях п╕д /dev в╕дхилено"
+"$KOM" populate "$WORK/нема.img" s "$K1:$P1" > /dev/null 2>&1 && bad "нема образу" || ok "в╕дсутн╕й образ в╕дхилено"
+"$KOM" populate "$IMG" s "abc:$P1" > /dev/null 2>&1 && bad "поганий ключ" || ok "поганий ключ в╕дхилено"
+"$KOM" populate "$IMG" s "$K1:$WORK/нема" > /dev/null 2>&1 && bad "нема теки" || ok "в╕дсутню теку пакета в╕дхилено"
 mkfifo "$WORK/src/two/pipe"
-"$KOM" populate "$IMG" s "$K2:$P2" > /dev/null 2>&1 && bad "FIFO" || ok "п╨п╟п╫п╟п╩ FIFO я┐ п©п╟п╨п╣я┌я√ п╡я√п╢я┘п╦п╩п╣п╫п╬"
+"$KOM" populate "$IMG" s "$K2:$P2" > /dev/null 2>&1 && bad "FIFO" || ok "канал FIFO у пакет╕ в╕дхилено"
 
-[ $fails -eq 0 ] || { echo "п©я─п╬п╡п╟п╩я√п╡: $fails"; exit 1; }
+[ $fails -eq 0 ] || { echo "провал╕в: $fails"; exit 1; }
 echo "KOMORA_POPULATE_TEST_OK"

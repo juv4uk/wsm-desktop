@@ -22,7 +22,6 @@ var
   StackTopMark: Pointer; export name '_stack_top';
 
 { Сюди веде будь-яка помилка часу виконання: кажемо код ╕ м╕сце, а не мовчимо. }
-{ Сюди веде будь-яка помилка часу виконання: кажемо код ╕ м╕сце, а не мовчимо. }
 procedure HaltProc; [public, alias: '_haltproc'];
 begin
   Say('WSM-RT HALT code=');
