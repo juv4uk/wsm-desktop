@@ -8,12 +8,12 @@ map="$root/tools/encoding/maps/koi8u-display-conflicts.tsv"
 [ -s "$map" ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: missing conflict table" >&2; exit 2; }
 bad=0
 checked=0
-for file in $(git ls-files '*.pas' '*.lpr' '*.pp'); do
+# Enumerate the index first, then filter suffixes in shell. This avoids
+# pathspec glob differences between Git versions and includes nested sources.
+for file in $(git ls-files); do
+  case "$file" in *.pas|*.lpr|*.pp) ;; *) continue ;; esac
   [ -f "$file" ] || continue
   file_bad=0
-
-  # The eight collision glyphs are forbidden in source text, regardless of
-  # the declared codepage. UTF-8 does not make a corrupted label correct.
   while IFS=';' read -r byte good goodhex goodoct wrong wronghex wrongoct; do
     case "$byte" in ""|\#*) continue;; esac
     glyph=$(printf '%b' "$wrongoct")
@@ -23,7 +23,6 @@ for file in $(git ls-files '*.pas' '*.lpr' '*.pp'); do
     fi
   done < "$map"
 
-  # A codepage written in a // comment is not an active compiler directive.
   active_header=$(sed -n '1,60p' "$file" | grep -vE '^[[:space:]]*//' || true)
   if printf '%s\n' "$active_header" | grep -Eiq '\{\$CODEPAGE[[:space:]]*UTF8\}'; then
     if ! iconv -f UTF-8 -t UTF-8 "$file" >/dev/null 2>&1; then
@@ -41,7 +40,6 @@ for file in $(git ls-files '*.pas' '*.lpr' '*.pp'); do
     echo "KOI8U_DISPLAY_GUARD_FAIL: $file has non-ASCII content without an active codepage directive" >&2
     file_bad=1
   fi
-
   [ "$file_bad" -eq 0 ] || bad=$((bad+1))
 done
 [ "$checked" -gt 0 ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: no KOI8-U Pascal sources found" >&2; exit 2; }
