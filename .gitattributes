@@ -19,7 +19,7 @@ bazar/nar/** -text
 
 # Native KOI8-U worktrees are stored as UTF-8 Git blobs for correct GitHub display.
 # Git converts these confirmed paths back to CP21866 on checkout for FPC and shell tools.
-Makefile text eol=lf working-tree-encoding=KOI8-U
+/Makefile text eol=lf working-tree-encoding=KOI8-U
 kernel/build-uefi-image.sh text eol=lf working-tree-encoding=KOI8-U
 kernel/fetch-bootloader.sh text eol=lf working-tree-encoding=KOI8-U
 kernel/qemu-ahci.sh text eol=lf working-tree-encoding=KOI8-U
