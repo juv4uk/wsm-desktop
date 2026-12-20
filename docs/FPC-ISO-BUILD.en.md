@@ -57,6 +57,13 @@ The output directory contains:
 - `SHA256SUMS` - checksums for the ISO, manifest and El Torito report;
 - `eltorito-report.txt` - xorriso's inspection of the boot catalogue.
 
+The packager always writes `wsm-fpc-uefi-preview.iso`. The draft-release
+workflow publishes that same file under a name that carries a global (UTC)
+timestamp: `wsm-fpc-uefi-preview-<YYYY-MM-DDTHH-MM-SSZ>.iso`, where the stamp
+is the committer time of the source commit in UTC. `SHA256SUMS` in the release
+bundle is rewritten to that published name, so `sha256sum --check` still
+verifies the downloaded ISO.
+
 The ISO also contains the EFI boot image and copies of the kernel/disk image
 with a build manifest and checksums. Before creating the ISO, the packager
 checks that the standalone FAT image matches the same partition embedded in
