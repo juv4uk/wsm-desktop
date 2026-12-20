@@ -8,7 +8,7 @@
   Довг╕ списки диск╕в обмежен╕ стор╕нками по 14 рядк╕в; сам список н╕коли
   не перевищу╓ системний л╕м╕т 16 рядк╕в по 47 байт.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 unit vy_install_dlg;
 
 interface

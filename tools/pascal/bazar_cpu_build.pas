@@ -7,7 +7,7 @@
   списками fpc -ic та fpc -if. Cache key включа╓ source SHA-256, верс╕ю
   комп╕лятора та точний вибраний проф╕ль.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 unit bazar_cpu_build;
 

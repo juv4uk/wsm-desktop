@@ -2,7 +2,7 @@
 { Самотест д╕аграм В╕рта: чи справд╕ будуються, а не зшит╕ з рядк╕в. }
 program vy_wirth_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   vy_wirth;

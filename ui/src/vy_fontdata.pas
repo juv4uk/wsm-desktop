@@ -2,7 +2,7 @@
 { ЗГЕНЕРОВАНО з ui/fonts/vyshneva.txt командою ui/tools/gen_font. Не правити вручну. }
 unit vy_fontdata;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 
