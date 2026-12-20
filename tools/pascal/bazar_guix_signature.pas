@@ -67,7 +67,7 @@ function SignGuixNarInfo(
 implementation
 
 uses
-  Classes, SysUtils, DynLibs, bazar_sha256, bazar_nar
+  Classes, SysUtils, DynLibs, bazar_sha256, bazar_nar, bazar_hex
 {$IFDEF UNIX}
   , BaseUnix
 {$ENDIF};
@@ -105,13 +105,9 @@ begin
 end;
 
 function IsHexText(const Value: RawByteString): Boolean;
-var
-  I: SizeInt;
 begin
-  Result := Value <> '';
-  for I := 1 to Length(Value) do
-    if not (Value[I] in ['0'..'9', 'a'..'f', 'A'..'F']) then
-      Exit(False);
+  { Обидва рег╕стри, будь-яка довжина - як було. }
+  Result := IsHexAny(Value);
 end;
 
 function IsSafeSignatureLabel(const Value: RawByteString): Boolean;
