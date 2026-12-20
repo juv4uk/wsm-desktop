@@ -50,6 +50,11 @@ begin
   for I := 0 to 255 do
   begin
     CodePoint := Cp(Byte(I));
+    if CodePoint > High(Seen) then
+    begin
+      Check(False, 'mapping value fits FPC tunicodechar storage');
+      Continue;
+    end;
     if I < 128 then
       Check(CodePoint = I, 'ASCII identity');
     Check(not Seen[CodePoint], 'mapping has unique Unicode values');
