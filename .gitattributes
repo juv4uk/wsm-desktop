@@ -13,6 +13,10 @@
 LICENSE.uk.md text eol=lf -working-tree-encoding
 tools/kernel-bench/results/*.md text eol=lf -working-tree-encoding
 
+# Цей фікстур власник читає на GitHub: у репозиторії блоб у UTF-8, у робочому
+# дереві файл лишається KOI8-U (те саме правило, що для *.md).
+tools/pascal/kistochka/compat/codegen/kernel_const_shortstring_arg.pas text eol=lf working-tree-encoding=KOI8-U
+
 # Bazar text metadata uses canonical LF; NAR archives remain exact binary bytes.
 bazar/** text eol=lf
 bazar/nar/** -text
