@@ -656,6 +656,7 @@ jobs:
       - name: Boot that ISO through OVMF/TCG and run kernel acceptance
         env:
           WSM_QEMU_BOOT_FROM_CDROM: "1"
+          WSM_K0_RTC_BASE: "2026-01-01T12:34:00"
           WSM_QEMU_EVIDENCE_DIR: ${{ runner.temp }}/wsm-iso-qemu-evidence
           SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |

@@ -60,6 +60,18 @@ git -C "$src" archive --prefix="fpc-source-${commit:0:7}/" HEAD | xz -T0 > "$dis
 # The pinned WSM FPC fork already carries the KOI8-U-only compiler policy.
 sh "$repo/scripts/check-fpc-encoding-policy.sh" "$src"
 
+# git archive gives tracked files the same commit timestamp. FPMake can then
+# mistake checked-in generated includes for up-to-date outputs even when their
+# .cft/.cfg inputs changed in that commit. Remove these outputs so data2inc
+# regenerates them from the pinned source before fpcmkcfg is compiled.
+fpcmkcfg_dir="$src/utils/fpcmkcfg"
+rm -f \
+  "$fpcmkcfg_dir/fpccfg.inc" \
+  "$fpcmkcfg_dir/fpcfg.inc" \
+  "$fpcmkcfg_dir/fpini.inc" \
+  "$fpcmkcfg_dir/fppkg.inc" \
+  "$fpcmkcfg_dir/default.inc"
+
 make -C "$src" all FPC="$(command -v fpc)" NOGDB=1 > "$work/make-all.log" 2>&1 || {
   tail -80 "$work/make-all.log" >&2
   exit 1
