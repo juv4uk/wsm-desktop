@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Переглядач досл╕дних укра╖нських "з" на с╕тц╕ 16x16.
-  Показу╓ координати, матриц╕, к╕льк╕сть п╕ксел╕в ╕ 4-зв'язн╕ компоненти.
-  --selftest перев╕ря╓ геометр╕ю; --pbm FILE запису╓ контактний аркуш PBM.
+  п÷п╣я─п╣пЁп╩я▐п╢п╟я┤ п╢п╬я│п╩я√п╢п╫п╦я┘ я┐п╨я─п╟я≈п╫я│я▄п╨п╦я┘ "п╥" п╫п╟ я│я√я┌я├я√ 16x16.
+  п÷п╬п╨п╟п╥я┐я■ п╨п╬п╬я─п╢п╦п╫п╟я┌п╦, п╪п╟я┌я─п╦я├я√, п╨я√п╩я▄п╨я√я│я┌я▄ п©я√п╨я│п╣п╩я√п╡ я√ 4-п╥п╡'я▐п╥п╫я√ п╨п╬п╪п©п╬п╫п╣п╫я┌п╦.
+  --selftest п©п╣я─п╣п╡я√я─я▐я■ пЁп╣п╬п╪п╣я┌я─я√я▌; --pbm FILE п╥п╟п©п╦я│я┐я■ п╨п╬п╫я┌п╟п╨я┌п╫п╦п╧ п╟я─п╨я┐я┬ PBM.
 }
 program ukr_ze_16x16_render;
 
@@ -70,21 +70,21 @@ procedure RunSelfTest;
 begin
   Failures := 0;
   Checks := 0;
-  Check('три авторськ╕ матриц╕ мають 16x16 ╕ р╕зн╕ форми', ZeStudy16SelfTest);
-  Check('порожня матриця структурно коректна, але ма╓ 0 п╕ксел╕в',
+  Check('я┌я─п╦ п╟п╡я┌п╬я─я│я▄п╨я√ п╪п╟я┌я─п╦я├я√ п╪п╟я▌я┌я▄ 16x16 я√ я─я√п╥п╫я√ я└п╬я─п╪п╦', ZeStudy16SelfTest);
+  Check('п©п╬я─п╬п╤п╫я▐ п╪п╟я┌я─п╦я├я▐ я│я┌я─я┐п╨я┌я┐я─п╫п╬ п╨п╬я─п╣п╨я┌п╫п╟, п╟п╩п╣ п╪п╟я■ 0 п©я√п╨я│п╣п╩я√п╡',
         ZeBitmap16Valid(BlankGlyph) and
         (ZeBitmap16InkCount(BlankGlyph) = 0) and
         (ZeBitmap16ComponentCount(BlankGlyph) = 0));
-  Check('роз╕рваний штрих ма╓ дв╕ компоненти',
+  Check('я─п╬п╥я√я─п╡п╟п╫п╦п╧ я┬я┌я─п╦я┘ п╪п╟я■ п╢п╡я√ п╨п╬п╪п©п╬п╫п╣п╫я┌п╦',
         ZeBitmap16Valid(SplitGlyph) and
         (ZeBitmap16InkCount(SplitGlyph) = 2) and
         (ZeBitmap16ComponentCount(SplitGlyph) = 2));
-  Check('сторонн╕й символ в╕дхиля╓ться',
+  Check('я│я┌п╬я─п╬п╫п╫я√п╧ я│п╦п╪п╡п╬п╩ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
         (not ZeBitmap16Valid(InvalidGlyph)) and
         (ZeBitmap16InkCount(InvalidGlyph) = -1) and
         (ZeBitmap16ComponentCount(InvalidGlyph) = -1));
   WriteLn;
-  WriteLn(Checks - Failures, ' з ', Checks, ' перев╕рок пройдено');
+  WriteLn(Checks - Failures, ' п╥ ', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨ п©я─п╬п╧п╢п╣п╫п╬');
   if Failures > 0 then
     Halt(1);
   WriteLn('ZE_16X16_SELFTEST_OK');
@@ -95,8 +95,8 @@ var
   X, Y, Panel: LongInt;
   Glyph: TZeBitmap16;
 begin
-  WriteLn('Укра╖нська мала "з" - три вар╕анти, координати X зл╕ва направо');
-  WriteLn('A - хвиля; B - хвостатий рух; C - подв╕йний гак');
+  WriteLn('пёп╨я─п╟я≈п╫я│я▄п╨п╟ п╪п╟п╩п╟ "п╥" - я┌я─п╦ п╡п╟я─я√п╟п╫я┌п╦, п╨п╬п╬я─п╢п╦п╫п╟я┌п╦ X п╥п╩я√п╡п╟ п╫п╟п©я─п╟п╡п╬');
+  WriteLn('A - я┘п╡п╦п╩я▐; B - я┘п╡п╬я│я┌п╟я┌п╦п╧ я─я┐я┘; C - п©п╬п╢п╡я√п╧п╫п╦п╧ пЁп╟п╨');
   WriteLn('Y');
   Write('   ');
   for Panel := 0 to PanelCount - 1 do
@@ -116,13 +116,13 @@ begin
     WriteLn;
   end;
   WriteLn;
-  WriteLn('Метрики:');
-  WriteLn('  A - п╕ксел╕в: ', ZeBitmap16InkCount(ZeWave16),
-          '; окремих штрих╕в: ', ZeBitmap16ComponentCount(ZeWave16));
-  WriteLn('  B - п╕ксел╕в: ', ZeBitmap16InkCount(ZeTailed16),
-          '; окремих штрих╕в: ', ZeBitmap16ComponentCount(ZeTailed16));
-  WriteLn('  C - п╕ксел╕в: ', ZeBitmap16InkCount(ZeDoubleHook16),
-          '; окремих штрих╕в: ', ZeBitmap16ComponentCount(ZeDoubleHook16));
+  WriteLn('п°п╣я┌я─п╦п╨п╦:');
+  WriteLn('  A - п©я√п╨я│п╣п╩я√п╡: ', ZeBitmap16InkCount(ZeWave16),
+          '; п╬п╨я─п╣п╪п╦я┘ я┬я┌я─п╦я┘я√п╡: ', ZeBitmap16ComponentCount(ZeWave16));
+  WriteLn('  B - п©я√п╨я│п╣п╩я√п╡: ', ZeBitmap16InkCount(ZeTailed16),
+          '; п╬п╨я─п╣п╪п╦я┘ я┬я┌я─п╦я┘я√п╡: ', ZeBitmap16ComponentCount(ZeTailed16));
+  WriteLn('  C - п©я√п╨я│п╣п╩я√п╡: ', ZeBitmap16InkCount(ZeDoubleHook16),
+          '; п╬п╨я─п╣п╪п╦я┘ я┬я┌я─п╦я┘я√п╡: ', ZeBitmap16ComponentCount(ZeDoubleHook16));
 end;
 
 procedure WritePBM(const Path: string);
@@ -132,12 +132,12 @@ var
   Glyph: TZeBitmap16;
 begin
   if FileExists(Path) then
-    raise Exception.Create('файл уже ╕сну╓, не перезаписую: ' + Path);
+    raise Exception.Create('я└п╟п╧п╩ я┐п╤п╣ я√я│п╫я┐я■, п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я▌: ' + Path);
   AssignFile(F, Path);
   Rewrite(F);
   try
     WriteLn(F, 'P1');
-    WriteLn(F, '# A=хвиля B=хвостатий-рух C=подв╕йний-гак; кожна панель 16x16');
+    WriteLn(F, '# A=я┘п╡п╦п╩я▐ B=я┘п╡п╬я│я┌п╟я┌п╦п╧-я─я┐я┘ C=п©п╬п╢п╡я√п╧п╫п╦п╧-пЁп╟п╨; п╨п╬п╤п╫п╟ п©п╟п╫п╣п╩я▄ 16x16');
     WriteLn(F, CanvasWidth, ' ', ZeGridSize);
     for Y := 0 to ZeGridSize - 1 do
     begin
@@ -170,7 +170,7 @@ begin
 
   if not ZeStudy16SelfTest then
   begin
-    WriteLn(ErrOutput, 'Некоректна матриця: зупиняю перегляд.');
+    WriteLn(ErrOutput, 'п²п╣п╨п╬я─п╣п╨я┌п╫п╟ п╪п╟я┌я─п╦я├я▐: п╥я┐п©п╦п╫я▐я▌ п©п╣я─п╣пЁп╩я▐п╢.');
     Halt(1);
   end;
 
@@ -180,18 +180,18 @@ begin
   begin
     try
       WritePBM(ParamStr(2));
-      WriteLn('Створено контактний аркуш: ', ParamStr(2));
+      WriteLn('п║я┌п╡п╬я─п╣п╫п╬ п╨п╬п╫я┌п╟п╨я┌п╫п╦п╧ п╟я─п╨я┐я┬: ', ParamStr(2));
     except
       on E: Exception do
       begin
-        WriteLn(ErrOutput, 'Не вдалося записати PBM: ', E.Message);
+        WriteLn(ErrOutput, 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п©п╦я│п╟я┌п╦ PBM: ', E.Message);
         Halt(2);
       end;
     end;
   end
   else
   begin
-    WriteLn('Використання: ukr_ze_16x16_render [--selftest | --pbm FILE]');
+    WriteLn('ц╥п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: ukr_ze_16x16_render [--selftest | --pbm FILE]');
     Halt(2);
   end;
 end.
