@@ -7,7 +7,7 @@
 }
 program shot_install;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_region, vy_frame, vy_out, vy_wm, vy_install, vy_install_hw, vy_install_shell;

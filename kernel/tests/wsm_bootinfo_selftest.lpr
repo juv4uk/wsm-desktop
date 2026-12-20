@@ -4,7 +4,7 @@
   Буду╓ буфер у пам'ят╕, н╕чого не чита╓ ззовн╕. }
 program wsm_bootinfo_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, wsm.bootinfo;

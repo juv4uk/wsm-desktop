@@ -15,7 +15,7 @@
 }
 program wsm_nvme_selftest;
 
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, wsm_block, wsm_nvme;

@@ -7,7 +7,7 @@
   Base; в╕дмови (канал FIFO, ╕м'я 188 байт╕в, файл ≥ 4 Г╕Б, замалий розд╕л, дубль
   ключа, нема теки, глибина); з╕псований образ не проходить перев╕рку.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program wsm_komora_write_selftest;
 
 uses

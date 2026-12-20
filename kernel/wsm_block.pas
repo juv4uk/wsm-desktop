@@ -21,7 +21,7 @@
   FNV-1a виявля╓ випадкове пошкодження, але не ╓ автентиф╕кац╕╓ю.
   Усп╕шний flush не доводить power-loss durability.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 unit wsm_block;
 

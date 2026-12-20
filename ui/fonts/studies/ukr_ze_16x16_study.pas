@@ -18,7 +18,7 @@
 }
 unit ukr_ze_16x16_study;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage UTF8}
 
 interface
 
