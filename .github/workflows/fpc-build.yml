@@ -226,10 +226,21 @@ jobs:
           # карту CP21866 у поточному каталозі, тому кладемо її поруч із
           # збіркою - інакше буд будь-якого файлу з директивою падає з
           # «Unknown codepage». Файл у .gitignore, у репозиторій не потрапляє.
-          fpc_prefix=$(dirname "$(dirname "$(command -v fpc)")")
-          if [ -f "$fpc_prefix/21866.txt" ]; then
-            cp "$fpc_prefix/21866.txt" 21866.txt
+          fpc_real=${FPC_KOI8U_REAL:-}
+          if [ -z "$fpc_real" ] || [ ! -x "$fpc_real" ]; then
+            echo "::error::FPC_KOI8U_REAL must identify the pinned compiler"
+            exit 1
           fi
+          fpc_prefix=$(dirname "$(dirname "$fpc_real")")
+          codepage_map="$fpc_prefix/21866.txt"
+          if [ ! -f "$codepage_map" ]; then
+            codepage_map="$fpc_prefix/bin/21866.txt"
+          fi
+          if [ ! -f "$codepage_map" ]; then
+            echo "::error::FPC CP21866 map not found under $fpc_prefix"
+            exit 1
+          fi
+          cp "$codepage_map" 21866.txt
           # Програма — це файл із ключовим словом `program', а не файл із
           # певним розширенням. Попередня версія шукала лише *.lpr, тоді як у
           # дереві п'ять *.pas — і крок друкував «No Pascal programs in the
