@@ -28,12 +28,15 @@ root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+trap 'rm -rf "$tmp" "$tmp".*' EXIT
 
 # Байтова посл╕довн╕сть, характерна для UTF-8-кирилиц╕: старший байт D0/D1 ╕
 # продовження 80-BF. У KOI8-U така пара теж можлива, тому кандидат дал╕
 # перев╕ря╓ться точним iconv -f UTF-8 -t UTF-8 по рядку.
 utf8_cyr=$(printf '[\320\321][\200-\277]')
+# видображення: "о"/"я" + рамка (або латиницьке дообабнення) або U+FFFD.
+mojibake=$(printf '(\320\277|\321\217)(\342\224|\342\225|\342\226|\303)')
+
 
 bad=0
 checked=0
@@ -65,8 +68,8 @@ for f in $(git ls-files); do
     cand=$(LC_ALL=C grep -n -e "$utf8_cyr" "$f" | cut -d: -f1 || true)
     if [ -n "$cand" ]; then
       for n in $cand; do
-        LC_ALL=C sed -n "${n}p" "$f" > "$tmp/line"
-        if iconv -f UTF-8 -t UTF-8 "$tmp/line" >/dev/null 2>&1; then
+        LC_ALL=C sed -n "${n}p" "$f" > "$tmp.line"
+        if iconv -f UTF-8 -t UTF-8 "$tmp.line" >/dev/null 2>&1; then
           echo "FOREIGN_ENCODING_UTF8_LINE $f:$n"
           bad=$((bad + 1))
         fi
@@ -125,9 +128,19 @@ for f in $(git ls-files); do
     continue
   fi
   render_files=$((render_files + 1))
-  git cat-file blob ":$f" > "$tmp/blob" 2>/dev/null || continue
+  git cat-file blob ":$f" > "$tmp.blob" 2>/dev/null || continue
 
-  if ! iconv -f UTF-8 -t UTF-8 "$tmp/blob" >/dev/null 2>&1; then
+  # мебагато видображення в KOI8-U-витагеви:
+  # вививо все тест воно як смЁття.
+  if ! iconv -f UTF-8 -t UTF-8 "$f" >/dev/null 2>&1 && \
+     iconv -f KOI8-U -t UTF-8 "$f" > "$tmp.wt" 2>/dev/null; then
+    if LC_ALL=C grep -qE "$mojibake" "$tmp.wt"; then
+      echo "RENDER_MOJIBAKE_KOI8U $f"
+      render_bad=$((render_bad + 1))
+    fi
+  fi
+
+  if ! iconv -f UTF-8 -t UTF-8 "$tmp.blob" >/dev/null 2>&1; then
     echo "RENDER_NOT_UTF8 $f"
     render_bad=$((render_bad + 1))
     continue
@@ -135,18 +148,27 @@ for f in $(git ls-files); do
 
   case $attr in
     KOI8-U)
-      iconv -f KOI8-U -t UTF-8 "$f" > "$tmp/expected" 2>/dev/null || continue
+      iconv -f KOI8-U -t UTF-8 "$f" > "$tmp.expected" 2>/dev/null || continue
       ;;
     *)
-      cp "$f" "$tmp/expected"
+      cp "$f" "$tmp.expected"
       ;;
   esac
-  if ! cmp -s "$tmp/expected" "$tmp/blob"; then
+  if ! cmp -s "$tmp.expected" "$tmp.blob"; then
     echo "RENDER_MISMATCH $f"
     render_bad=$((render_bad + 1))
   fi
 
-  if LC_ALL=C grep -q "$(printf '\357\277\275')" "$tmp/blob"; then
+  # Сл╕д проникнення ворожого кодування у В╤ДОБРАЖЕНН╤, а не в назв╕:
+  # "п" або "я" перед рамкою чи перед латинським доповненням - це укра╖нський
+  # текст, прочитаний чужою таблицею. У справжн╕х д╕аграмах рамка сто╖ть сама,
+  # без "п"/"я" перед нею, тож хибних спрацювань нема╓.
+  if LC_ALL=C grep -qE "$mojibake" "$tmp.blob"; then
+    echo "RENDER_MOJIBAKE $f"
+    render_bad=$((render_bad + 1))
+  fi
+
+  if LC_ALL=C grep -q "$(printf '\357\277\275')" "$tmp.blob"; then
     echo "RENDER_REPLACEMENT $f"
     render_bad=$((render_bad + 1))
   fi
