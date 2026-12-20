@@ -5,7 +5,7 @@
   оголошен╕ ц╕ процедури. Код виходу 1, якщо хоч одне посилання хибне. }
 program grammar_check;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils;

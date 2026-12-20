@@ -18,7 +18,7 @@
   Модуль не склада╓ команд запису й не в╕дкрива╓ жодного пристрою. Writer (#1653) мусить
   викликати InstallPlanMayApply перед будь-яким записом; запис дозволено лише у звичайн╕ файли-образи.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit bazar_install_plan;
 
 interface

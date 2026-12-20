@@ -4,7 +4,7 @@
   живе читання CPUID реально╖ машини. Синтетичн╕ вектори не залежать в╕д CPU, на якому
   йде перев╕рка; живе читання перев╕ря╓ лише внутр╕шню узгоджен╕сть. }
 program wsm_cpu_selftest;
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   wsm.cpu;

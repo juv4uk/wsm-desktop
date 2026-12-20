@@ -4,7 +4,7 @@
   UnicodeString, local table or conversion implementation is used. }
 program koi8u_embedded_charset_mapping_probe;
 
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   charset,

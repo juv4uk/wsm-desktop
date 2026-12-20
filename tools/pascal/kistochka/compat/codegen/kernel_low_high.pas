@@ -4,7 +4,7 @@ program kernel_low_high;
 { Low(X)/High(X) - меж╕ масиву. Саме так лексер К╕сточки обходить
   таблицю директив: for I := Low(Allowed) to High(Allowed). }
 
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 type
   TNames = array[0..3] of LongInt;

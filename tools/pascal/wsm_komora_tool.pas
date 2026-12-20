@@ -17,7 +17,7 @@
                                (створеного wsm-gpt-image) з тек пакет╕в ╕ прочитати назад;
                                КЛЮЧ це 64 hex-л╕тери. Друку╓ komora.base, komora.blocks.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program wsm_komora_tool;
 
 uses

@@ -3,7 +3,7 @@
   множини множин╕. Кожен крок зв╕ря╓ться з л╕тералом: у FPC це р╕вн╕сть
   множин, у К╕сточки - р╕вн╕сть масок LongWord, тож код виходу мусить
   зб╕гатися. Другий тип (12 член╕в) трима╓ б╕ти за межами першого байта. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_set_value;
 
 type

@@ -8,7 +8,7 @@
   на диск ╕ транзакц╕я ядра це P2/P4. Збирач навмисно коду╓ формат окремо в╕д читача
   (св╕й код розкладки й дерева хеш╕в), щоб розб╕жн╕сть у розум╕нн╕ ловили тести.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit wsm_komora_build;
 
 interface

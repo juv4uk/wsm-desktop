@@ -4,7 +4,7 @@
   Модуль не зм╕ню╓ться - лише перев╕ря╓ться. }
 program vy_frametime_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_frametime;

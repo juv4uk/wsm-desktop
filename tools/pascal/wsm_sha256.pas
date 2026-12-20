@@ -6,7 +6,7 @@
   Init, Update (ск╕льки завгодно раз╕в), Final. Самотест зв╕ря╓ його з bazar_sha256 на
   довжинах навколо меж блока й з в╕домими векторами.
 }
-{$mode objfpc}{$Q-}{$R-}{$POINTERMATH ON}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$Q-}{$R-}{$POINTERMATH ON}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit wsm_sha256;
 
 interface

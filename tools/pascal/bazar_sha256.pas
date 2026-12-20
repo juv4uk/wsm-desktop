@@ -4,7 +4,7 @@
   bazar_sha256: SHA-256 на чистому FPC (FIPS 180-4), без залежностей.
   Потр╕бен, щоб назва пакета в /bazar м╕стила хеш його арх╕ву.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit bazar_sha256;
 
 interface

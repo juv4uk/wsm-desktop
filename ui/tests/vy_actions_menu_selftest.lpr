@@ -3,7 +3,7 @@
   порядок пункт╕в ╕ перенесення стану. Без кадру - усе чистими
   функц╕ями над ре╓стром. }
 program vy_actions_menu_selftest;
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 uses SysUtils, vy_actions, vy_actions_menu;
 var Fails, Checks: LongInt;
 

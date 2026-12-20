@@ -34,7 +34,7 @@ KOI8U-CONVERT mode=--report files=N convertible=N unrepresentable=N non_utf8_unc
 
 Для виробничих Pascal-джерел запускайте конвертацію з --with-directive.
 Конвертер замінює стару декларацію UTF-8 або застарілу назву KOI8U на
-{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}.
+{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}.
 
 Закріплений FPC 3.3.1 запускається через fpc-koi8u, який завантажує карту
 CP21866 (-Fm21866) і визначає WSM_CODEPAGE_KOI8U. Тому директива активна

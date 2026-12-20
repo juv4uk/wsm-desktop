@@ -4,7 +4,7 @@
   bazar_nar: детерм╕нований арх╕в папки (NAR) для bazar.
   Формат ╕ правила розпакування описан╕ в bazar.pas.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit bazar_nar;
 
 interface

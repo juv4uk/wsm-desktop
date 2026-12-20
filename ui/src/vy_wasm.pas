@@ -26,7 +26,7 @@
   trap), але програма з хибною тип╕зац╕╓ю може дати н╕сен╕тний результат, не небезпеку для
   ядра: пам'ять ядра чужому коду недоступна.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 {$Q-}{$R-}
 unit vy_wasm;
 

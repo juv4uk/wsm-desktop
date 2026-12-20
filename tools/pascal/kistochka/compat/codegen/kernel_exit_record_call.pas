@@ -9,7 +9,7 @@
 
   Саме ця конструкц╕я тримала саморозб╕р: kistochka_codegen.pas:3031
   робить Exit(InSet(Node)) у function Binary(...): TExpr. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_exit_record_call;
 
 type

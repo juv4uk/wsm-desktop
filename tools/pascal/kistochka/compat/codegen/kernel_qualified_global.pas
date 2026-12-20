@@ -3,7 +3,7 @@
   Доти К╕сточка в╕дмовляла `ceUnknownName` на ╕мен╕ модуля, ╕ саме на цьому
   спинявся `kistochka_codegen.pas` (`kistochka_codegen.Target := Target`).
   Читання й запис, ззовн╕ й усередин╕ модуля. FPC - еталон. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_qualified_global;
 
 uses kmod_qualified;

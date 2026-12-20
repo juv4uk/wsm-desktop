@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { В╕с╕мков╕ л╕терали: &755 - це 493. Ними kistochka.lpr ставить права
   на образ, ╕ через них саморозб╕р упирався в рядок 527. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_octal;
 const
   Mode = &755;

@@ -3,7 +3,7 @@
 { Самотест переваги системних сполучень (#1699). }
 program vy_app_system_shortcut_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_actions, vy_cells, vy_app;

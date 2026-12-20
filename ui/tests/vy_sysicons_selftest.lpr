@@ -2,7 +2,7 @@
 { Самотест системних знак╕в 32x32: меж╕, ун╕кальн╕сть, прозор╕сть, ╕нверс╕я та масштаб. }
 program vy_sysicons_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_region, vy_frame, vy_text, vy_sysicons;

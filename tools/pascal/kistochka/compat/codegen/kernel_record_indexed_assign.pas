@@ -7,7 +7,7 @@
   Форма з власного джерела К╕сточки: Descs[NewDesc] := Descs[0] (задача #2450). }
 program kernel_record_indexed_assign;
 
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$J-}
 
 type
   TItem = record

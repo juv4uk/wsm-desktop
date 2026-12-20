@@ -6,7 +6,7 @@
   вих╕дним. Працю╓ лише з╕ звичайним файлом-образом, який щойно створив
   wsm_gpt_image (шлях перев╕ря╓ться так само, як там: пристро╖ в╕дхиляються).
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 unit wsm_esp_image;
 
