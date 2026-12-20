@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Побайтова перев╕рка кадру QEMU проти затвердженого PBM P4 (стартовий ст╕л, ui/expected/kernel-boot.pbm).
-  GOP кадр вир╕вню╓ться по центру; все поле поза еталоном ма╓ бути б╕лим.
+  ц╟ц▐ц┌ц│ц┼ц■ц▐ц≈ц│ ц░ц┘ц▓ц┘ц≈б╕ц▓ц▀ц│ ц▀ц│ц└ц▓ц∙ QEMU ц░ц▓ц▐ц■ц┴ ц ц│ц■ц≈ц┘ц▓ц└ц√ц┘ц▌ц▐ц┤ц▐ PBM P4 (ц⌠ц■ц│ц▓ц■ц▐ц≈ц┴ц┼ ц⌠ц■б╕ц▄, ui/expected/kernel-boot.pbm).
+  GOP ц▀ц│ц└ц▓ ц≈ц┴ц▓б╕ц≈ц▌ц─б╓ц■ц≤ц⌠ц▒ ц░ц▐ ц┐ц┘ц▌ц■ц▓ц∙; ц≈ц⌠ц┘ ц░ц▐ц▄ц┘ ц░ц▐ц ц│ ц┘ц■ц│ц▄ц▐ц▌ц▐ц█ ц█ц│б╓ ц┌ц∙ц■ц┴ ц┌б╕ц▄ц┴ц█.
 }
 program wsm_kernel_frame_ppm_verify;
 
@@ -123,8 +123,8 @@ begin
       raise Exception.Create('golden is not binary P4 PBM');
     Width := StrToInt(W);
     Height := StrToInt(H);
-    if (Width <> 960) or (Height <> 540) then
-      raise Exception.Create('golden dimensions must remain 960x540');
+    if (Width <> 1920) or (Height <> 1080) then
+      raise Exception.Create('golden dimensions must be exactly 1920x1080');
 
     PayloadSize := QWord((Width + 7) div 8) * QWord(Height);
     if QWord(Stream.Size - Stream.Position) <> PayloadSize then
@@ -142,7 +142,7 @@ procedure Verify(const PpmPath, PbmPath: string);
 var
   Ppm, Pbm: TByteArray;
   ScreenW, ScreenH, GoldenW, GoldenH: LongInt;
-  OriginX, OriginY, Scale, ScaleX, ScaleY: LongInt;
+  OriginX, OriginY, Scale: LongInt;
   X, Y, GX, GY: LongInt;
   PpmOffset, PbmOffset: QWord;
   ExpectedBlack: Boolean;
@@ -152,21 +152,14 @@ begin
   ReadPpm(PpmPath, ScreenW, ScreenH, Ppm);
   ReadPbm(PbmPath, GoldenW, GoldenH, Pbm);
 
-  if (ScreenW < GoldenW) or (ScreenH < GoldenH) then
-    raise Exception.Create('QEMU GOP mode is smaller than the 960x540 golden frame');
-
-  ScaleX := ScreenW div GoldenW;
-  ScaleY := ScreenH div GoldenH;
-  if ScaleX < ScaleY then
-    Scale := ScaleX
-  else
-    Scale := ScaleY;
-  if Scale > 4 then
-    Scale := 4;
-  if Scale < 1 then
-    raise Exception.Create('QEMU GOP mode is too small for the golden frame');
-  OriginX := (ScreenW - GoldenW * Scale) div 2;
-  OriginY := (ScreenH - GoldenH * Scale) div 2;
+  if (GoldenW <> 1920) or (GoldenH <> 1080) then
+    raise Exception.Create('Full HD golden dimensions are required');
+  if (ScreenW <> 1920) or (ScreenH <> 1080) then
+    raise Exception.CreateFmt('screenshot must be exact Full HD 1920x1080, got %dx%d',
+      [ScreenW, ScreenH]);
+  Scale := 1;
+  OriginX := 0;
+  OriginY := 0;
   ComparedBlack := 0;
   ComparedWhite := 0;
   OutsideWhite := 0;
@@ -211,7 +204,7 @@ begin
       end;
     end;
 
-  WriteLn('K0_GOLDEN_COMPARE=PASS source=ui/expected/kernel-boot.pbm',
+  WriteLn('K0_GOLDEN_COMPARE=PASS source=ui/expected/kernel-boot-fullhd.pbm',
     ' golden=', GoldenW, 'x', GoldenH,
     ' screen=', ScreenW, 'x', ScreenH,
     ' scale=', Scale,

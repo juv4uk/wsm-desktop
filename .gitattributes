@@ -6,6 +6,7 @@
 *.iso binary
 *.img binary
 *.qcow2 binary
+ui/expected/*.pbm.gz binary
 
 # GitHub renders Markdown as UTF-8; WSM Ukrainian worktrees use KOI8-U.
 *.md text eol=lf working-tree-encoding=KOI8-U
