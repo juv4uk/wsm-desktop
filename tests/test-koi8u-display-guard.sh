@@ -59,7 +59,7 @@ write_source() {
 
 git -C "$repo" add .
 write_source "$koi_decl" "$repo/native-all.pas" "$native_bytes"
-write_source "$koi_decl" "$repo/working-tree-koi8u.pas" '\321\226\321\222'
+write_source "$koi_decl" "$repo/working-tree-koi8u.pas" '\321'
 write_source "$utf8_decl" "$repo/utf8-all.pas" "$utf8_bytes"
 {
   printf '%s\n' "$koi_decl"
