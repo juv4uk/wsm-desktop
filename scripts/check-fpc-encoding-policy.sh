@@ -114,7 +114,7 @@ if grep -Fq -- '-FM' "$config" || grep -Fq -- '-FM' "$embedded_config"; then
   fail "default compiler configuration still enables external Unicode maps"
 fi
 
-runtime_files="$src/rtl/objpas/sysutils/syscodepages.inc $src/rtl/unix/unixcp.pp $src/rtl/java/jwin2javacharset.inc"
+runtime_files="$src/rtl/objpas/sysutils/syscodepages.inc $src/rtl/unix/unixcp.pp $src/rtl/java/jwin2javacharset.inc $src/packages/rtl-console/src/unix/video.pp $src/packages/libogcfpc/src/wiikeyboard/wsksymdef.inc"
 for file in $runtime_files; do
   [ -f "$file" ] || fail "required runtime code-page map is missing: $file"
 done
