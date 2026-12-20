@@ -22,6 +22,8 @@ const
   // Q- ╕ R- гасяться: К╕сточка не ем╕тить н╕ перев╕рок переповнення, н╕
   // перев╕рок д╕апазону, тож вимкнений стан - це р╕вно те, що вона робить.
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
+  OutModeSwitchSource: PChar = '{$modeswitch out}A';
+  ResultModeSwitchSource: PChar = '{$modeswitch result}A';
   // Джерела Вишн╕ - байти KOI8-U (RFC 2319). #192=П, #210=Р, #201=И, #207=К,
   // #215=Л; #128 - псевдограф╕ка, не л╕тера. Директиву кодування перев╕ря╓мо
   // FPC supports KOI8-U and numeric 21866, not the KOI8U alias.
@@ -172,6 +174,19 @@ var
   Token: TToken;
 begin
   { Вимкнен╕ перев╕рки - no-op, ╕дентиф╕катор за ними чита╓ться дал╕. }
+  { FPC mode keeps these features explicit instead of inheriting ObjFPC defaults. }
+  LexerInit(L, OutModeSwitchSource, 18);
+  Token := LexerNext(L);
+  Check('{$modeswitch out} is admitted explicitly',
+    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
+    (Token.Offset = 17) and (Token.Length = 1));
+
+  LexerInit(L, ResultModeSwitchSource, 21);
+  Token := LexerNext(L);
+  Check('{$modeswitch result} is admitted explicitly',
+    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
+    (Token.Offset = 20) and (Token.Length = 1));
+
   LexerInit(L, QuietChecksSource, 11);
   Token := LexerNext(L);
   Check('{$Q-}{$R-} гасяться, ╕м''я дал╕ чита╓ться',

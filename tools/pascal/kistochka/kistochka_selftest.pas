@@ -194,6 +194,8 @@ const
 
   GoodFpcMode: PChar =
     '{$mode fpc} program FpcMode; begin end.';
+  GoodFpcModeSwitches: PChar =
+    '{$mode fpc}{$modeswitch out}{$modeswitch result} program FpcModeSwitches; begin end.';
 
   LegacyObjFpcMode: PChar =
     '{$mode objfpc} program ObjFpcMode; begin end.';
@@ -847,6 +849,7 @@ begin
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('FPC language mode directive is admitted', GoodFpcMode);
+  TestAccepted('FPC out/result modeswitches are admitted explicitly', GoodFpcModeSwitches);
   TestAccepted('legacy ObjFPC marker is tolerated during compiler migration', LegacyObjFpcMode);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
   TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
