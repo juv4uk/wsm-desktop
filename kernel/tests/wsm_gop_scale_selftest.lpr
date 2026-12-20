@@ -4,7 +4,7 @@
   Чита╓ лише Width ╕ Height, тому поверхню можна заповнити в пам'ят╕. }
 program wsm_gop_scale_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, wsm.gop_surface;

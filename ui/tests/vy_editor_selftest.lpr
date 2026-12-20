@@ -2,7 +2,7 @@
 { Под╕╓вий самотест в╕конного редактора: клав╕атура, вид╕лення, скасування й збереження. }
 program vy_editor_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_editfile,

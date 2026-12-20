@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест просторового розм╕щення: меж╕, влучання, перекриття. }
 program vy_place_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 uses SysUtils, vy_space, vy_place;
 var Fails, Checks: LongInt;
 

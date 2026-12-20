@@ -2,7 +2,7 @@
 { Самотест системних гл╕ф╕в WSM: меж╕, розм╕ри, видим╕сть та ╕нверс╕я. }
 program vy_devicons_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_frame, vy_devicons, vy_out;

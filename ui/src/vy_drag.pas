@@ -10,7 +10,7 @@
   захоплення - ╕ саме це найпом╕тн╕ша вада перетягування.
 }
 unit vy_drag;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 

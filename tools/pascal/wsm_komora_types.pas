@@ -12,7 +12,7 @@
   перев╕ря╓ самотест на ц╕льовому комп╕лятор╕. Умовно╖ комп╕ляц╕╖ в модул╕ нема╓:
   самотест перев╕ря╓ фактичне LE-подання пол╕в у native-зб╕рц╕; нова ц╕ль ма╓ запускати його окремо.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 {$packrecords 1}
 
 unit wsm_komora_types;
