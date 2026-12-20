@@ -7,9 +7,9 @@
 
 ## Висновок
 
-`wsm-desktop` — це цікавий pre-alpha прототип власної операційної системи, а не готовий Linux-дистрибутив для встановлення. Найсильніша частина проєкту — дисциплінована модель доказів: автори чітко розділяють native FPC-збірку, host UI, kernel image, QEMU acceptance і фізичне обладнання. Друга сильна частина — пакетний менеджер Bazar із детермінованими NAR-операціями, SHA-256, перевіркою залежностей і окремими self-test.
+`wsm-desktop` - це цікавий pre-alpha прототип власної операційної системи, а не готовий Linux-дистрибутив для встановлення. Найсильніша частина проєкту - дисциплінована модель доказів: автори чітко розділяють native FPC-збірку, host UI, kernel image, QEMU acceptance і фізичне обладнання. Друга сильна частина - пакетний менеджер Bazar із детермінованими NAR-операціями, SHA-256, перевіркою залежностей і окремими self-test.
 
-Головний технічний ризик — великий розрив між якістю контрактів і фактичною зрілістю runtime. Ядро працює в обмежених QEMU-сценаріях, але ще не має файлової системи, мережі, USB, звуку, GPU-прискорення, повноцінного процесного середовища або persistence. Інсталятор навмисно не пише на фізичні диски, тому це поки UI і планувальник, а не інсталятор ОС.
+Головний технічний ризик - великий розрив між якістю контрактів і фактичною зрілістю runtime. Ядро працює в обмежених QEMU-сценаріях, але ще не має файлової системи, мережі, USB, звуку, GPU-прискорення, повноцінного процесного середовища або persistence. Інсталятор навмисно не пише на фізичні диски, тому це поки UI і планувальник, а не інсталятор ОС.
 
 Поточний рівень готовності: **добре організований дослідницький прототип; непридатний для production, щоденного використання або довіреного live-образу**.
 
@@ -19,7 +19,7 @@
 2. Закріпити всі зовнішні GitHub Actions на повні commit SHA, а не на `@v7`, `@v8`, `@v5`.
 3. Виправити stale-документацію, яка посилається на вже вилучений `systems/live-compat.scm`.
 4. Завершити негативні тести для kernel heap: forged header, foreign/unaligned pointer, межі блоку та overflow ініціалізації.
-5. Не розширювати installer APPLY, доки не з’являться target identity, recovery journal, postconditions і окремий disposable-QEMU acceptance.
+5. Не розширювати installer APPLY, доки не з'являться target identity, recovery journal, postconditions і окремий disposable-QEMU acceptance.
 
 ## Що саме перевірено
 
@@ -41,16 +41,16 @@
 
 Архітектура має чотири основні шари:
 
-- `kernel/` — UEFI-завантаження, пам’ять, переривання, PS/2, PCI, framebuffer і обмежені дискові драйвери.
-- `ui/src/vy_*` — спільне віконне середовище «Вишні», яке має працювати і в kernel, і на host.
-- `ui/` — системні програми-вікна та інтеграція дій через Крону.
-- `tools/pascal/bazar*` — пакетний формат, NAR, хеші, narinfo, залежності та trust bridge.
+- `kernel/` - UEFI-завантаження, пам'ять, переривання, PS/2, PCI, framebuffer і обмежені дискові драйвери.
+- `ui/src/vy_*` - спільне віконне середовище "Вишні", яке має працювати і в kernel, і на host.
+- `ui/` - системні програми-вікна та інтеграція дій через Крону.
+- `tools/pascal/bazar*` - пакетний формат, NAR, хеші, narinfo, залежності та trust bridge.
 
-Рішення «ядро і є інтерфейс» послідовно проведене в коді. UI не є просто оболонкою над окремим window server. Спільний диспетчер дій у `vy_action_dispatch` і `vy_krona` зменшує ризик різної поведінки меню, клавіатури та контекстних команд.
+Рішення "ядро і є інтерфейс" послідовно проведене в коді. UI не є просто оболонкою над окремим window server. Спільний диспетчер дій у `vy_action_dispatch` і `vy_krona` зменшує ризик різної поведінки меню, клавіатури та контекстних команд.
 
-Ціна такого рішення — один великий адресний простір без процесів, IPC і сильної ізоляції. Документ архітектури прямо фіксує, що драйвери та програми живуть у тому самому системному середовищі, а ізоляція чужого коду планується через WASM/WASI. Поки WASM/WASI не став повноцінним runtime-контрактом, помилка в системному Pascal-коді може зупинити всю систему.
+Ціна такого рішення - один великий адресний простір без процесів, IPC і сильної ізоляції. Документ архітектури прямо фіксує, що драйвери та програми живуть у тому самому системному середовищі, а ізоляція чужого коду планується через WASM/WASI. Поки WASM/WASI не став повноцінним runtime-контрактом, помилка в системному Pascal-коді може зупинити всю систему.
 
-Окремий архітектурний ризик — одночасне існування активної FPC+Bazar-лінії та великого Guix compatibility/архівного дерева. Це корисно для provenance, але збільшує когнітивне навантаження і створює ризик випадкового відновлення старого build path.
+Окремий архітектурний ризик - одночасне існування активної FPC+Bazar-лінії та великого Guix compatibility/архівного дерева. Це корисно для provenance, але збільшує когнітивне навантаження і створює ризик випадкового відновлення старого build path.
 
 ## Реальний функціональний стан
 
@@ -71,14 +71,14 @@ README та `docs/FPC-ONLY-BUILD.md` чесно описують систему 
 - мережа, USB, звук і hardware GPU acceleration;
 - повноцінне package runtime у kernel;
 - фізичне активне читання дисків на H170;
-- встановлення на реальний комп’ютер;
+- встановлення на реальний комп'ютер;
 - повний installer APPLY lifecycle.
 
-Отже назва «desktop» описує напрям і UI-прототип, але не поточну функціональну повноту desktop OS.
+Отже назва "desktop" описує напрям і UI-прототип, але не поточну функціональну повноту desktop OS.
 
 ## Інсталятор і модель безпеки
 
-Поточний інсталятор — одна з найкращих частин проєкту з точки зору безпечних меж. Документ [INSTALLER-UI.md](https://github.com/juv4uk/wsm-desktop/blob/main/docs/INSTALLER-UI.md) фіксує, що destructive APPLY вимкнений. Поточний код планує, показує та перевіряє дані, але не запускає partition, mkfs, mount або запис boot entries на реальний диск.
+Поточний інсталятор - одна з найкращих частин проєкту з точки зору безпечних меж. Документ [INSTALLER-UI.md](https://github.com/juv4uk/wsm-desktop/blob/main/docs/INSTALLER-UI.md) фіксує, що destructive APPLY вимкнений. Поточний код планує, показує та перевіряє дані, але не запускає partition, mkfs, mount або запис boot entries на реальний диск.
 
 Позитивні рішення:
 
@@ -86,9 +86,9 @@ README та `docs/FPC-ONLY-BUILD.md` чесно описують систему 
 - block devices відхиляються на ранніх етапах;
 - GPT-образ формується через `.partial` і перейменовується лише після завершення;
 - seed deterministically задає GUID та дозволяє повторюваний результат;
-- план має фази observe → plan → consent → apply → verify;
+- план має фази observe -> plan -> consent -> apply -> verify;
 - UI не складає shell-команди й не викликає block devices напряму;
-- невідомий стан лишається `NOT_VERIFIED`, а не перетворюється на «підтримується».
+- невідомий стан лишається `NOT_VERIFIED`, а не перетворюється на "підтримується".
 
 Обмеження також чітко названі. `wsm_profile` не є повним JSON Schema validator і сам не перевіряє digest артефактів. Для майбутнього writer ще немає повного target-bound authorization, recovery journal і QEMU end-to-end acceptance інсталяції. Це означає, що вимкнений APPLY зараз є правильним станом, а не незавершеним cosmetic feature.
 
@@ -108,7 +108,7 @@ Bazar має добру основу для immutable package store:
 
 Перше: пакетний store має бути формально визначений як trusted-local-store або захищений від ворожого локального процесу. У документації прямо зазначено, що відкриття образу ще без захисту від path race. Для hostile concurrent writer потрібні Unix `openat`/directory-FD, `O_NOFOLLOW`, `O_CREAT|O_EXCL`, `fstat` і перевірка ownership.
 
-Друге: у поточній логіці `/bazar` для cache population підпис не є обов’язковим. Це допустимо для контрольованого локального build/cache сценарію, але небезпечно як модель довіри для майбутнього мережевого package distribution. Потрібно мати окремий policy-рівень: unsigned local seed, signed release package і untrusted remote candidate не повинні виглядати однаково для UI.
+Друге: у поточній логіці `/bazar` для cache population підпис не є обов'язковим. Це допустимо для контрольованого локального build/cache сценарію, але небезпечно як модель довіри для майбутнього мережевого package distribution. Потрібно мати окремий policy-рівень: unsigned local seed, signed release package і untrusted remote candidate не повинні виглядати однаково для UI.
 
 ## CI та відтворюваність
 
@@ -116,16 +116,16 @@ Bazar має добру основу для immutable package store:
 
 Водночас є два підтверджені supply-chain дефекти.
 
-### F-01 — WASI toolchain завантажується без digest-перевірки
+### F-01 - WASI toolchain завантажується без digest-перевірки
 
-У [`.github/workflows/fpc-wasi-build.yml`](https://github.com/juv4uk/wsm-desktop/blob/main/.github/workflows/fpc-wasi-build.yml) Wasmtime завантажується з GitHub release URL, а FPC WASI archive — з upstream snapshot URL. Workflow перевіряє версію Wasmtime після інсталяції, але не перевіряє SHA-256 або підпис самого архіву. FPC WASI snapshot також розпаковується без digest/signature gate.
+У [`.github/workflows/fpc-wasi-build.yml`](https://github.com/juv4uk/wsm-desktop/blob/main/.github/workflows/fpc-wasi-build.yml) Wasmtime завантажується з GitHub release URL, а FPC WASI archive - з upstream snapshot URL. Workflow перевіряє версію Wasmtime після інсталяції, але не перевіряє SHA-256 або підпис самого архіву. FPC WASI snapshot також розпаковується без digest/signature gate.
 
 Вплив: скомпрометований upstream asset, CDN або мережевий шлях може підкласти runner-у інший compiler/runtime. Це особливо важливо, бо workflow компілює і виконує код та публікує evidence.
 
 **Пріоритет:** P1.
 **Виправлення:** зберігати exact URL, SHA-256 у reviewable manifest, перевіряти `sha256sum --check` до `tar`, а для release path додати signature або provenance attestation.
 
-### F-02 — GitHub Actions зафіксовані на плаваючих major-tags
+### F-02 - GitHub Actions зафіксовані на плаваючих major-tags
 
 У workflow використано `actions/checkout@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8` і один старіший `actions/checkout@v5`. Major-tag може пересунутися на інший commit. Це не означає, що action зараз шкідливий, але не дає byte-level provenance для CI.
 
@@ -148,7 +148,7 @@ Bazar має добру основу для immutable package store:
 - exhaustion;
 - повторну ініціалізацію heap.
 
-Пробіл — негативні forged-структури. Тести не демонструють перевірку кожного з таких випадків:
+Пробіл - негативні forged-структури. Тести не демонструють перевірку кожного з таких випадків:
 
 - forged header із недійсним `Mark`;
 - forged `Shift` поза `MinShift..MaxShift` через контрольовану підробку;
@@ -180,7 +180,7 @@ Bazar має добру основу для immutable package store:
 - частина acceptance-контрактів описує майбутні фази, які ще не підключені до UI або kernel;
 - tracked cache/archive payload робить репозиторій важким і збільшує поверхню provenance;
 - KOI8-U/UTF-8 working-tree policy ускладнює локальну діагностику: звичайний `sh -n` дає хибні помилки для Bash-скриптів, хоча `bash -n` проходить;
-- активний build path залежить від підготовленого FPC toolchain, тому claim «система збирає сама себе» ще сильніший за фактичний стан.
+- активний build path залежить від підготовленого FPC toolchain, тому claim "система збирає сама себе" ще сильніший за фактичний стан.
 
 Під час локальної перевірки `bash -n` для shell-файлів пройшов без помилок. Запущені policy-тести `test-channel-auth.sh`, `test-runner-runtime.sh`, `test-fpc-build-concurrency.sh`, `test-apt-sources.sh` і `test-integration-boundary.sh` завершилися успішно. FPC/UI/kernel/QEMU тести не запускалися через відсутність відповідних інструментів у середовищі.
 
@@ -204,13 +204,13 @@ Bazar має добру основу для immutable package store:
 
 ## Пріоритетний план розвитку
 
-### P0 — перед будь-яким довіреним образом
+### P0 - перед будь-яким довіреним образом
 
 - Прибрати stale references на видалений `systems/live-compat.scm`.
 - Додати автоматичну перевірку, що active/release metadata посилається лише на існуючі canonical files.
 - Зафіксувати security baseline для CI artifacts: archive digest до розпаковування.
 
-### P1 — перед розширенням kernel runtime
+### P1 - перед розширенням kernel runtime
 
 - Pin усі GitHub Actions на commit SHA.
 - Додати digest/signature verification для Wasmtime та FPC WASI snapshot.
@@ -218,7 +218,7 @@ Bazar має добру основу для immutable package store:
 - Визначити trust policy для unsigned local cache, signed release і remote package.
 - Додати openat/dirfd-style file creation або документовано обмежити store trusted-owner boundary.
 
-### P2 — перед production installer design
+### P2 - перед production installer design
 
 - Завершити filesystem/store integration у kernel.
 - Додати persistence, recovery boot path і transactional generation switching.
@@ -226,7 +226,7 @@ Bazar має добру основу для immutable package store:
 - Побудувати disposable-QEMU installer acceptance із target identity, journal і postconditions.
 - Лише після цього проєктувати фізичний APPLY. Фізичний диск не повинен бути першою acceptance-ціллю.
 
-### P3 — перед публічним daily-driver release
+### P3 - перед публічним daily-driver release
 
 - Визначити supported hardware matrix на реальному обладнанні.
 - Додати процеси/ізоляцію або чітко обмежити модель довіри на один kernel address space.
@@ -237,7 +237,7 @@ Bazar має добру основу для immutable package store:
 
 Технічна ідея має внутрішню послідовність: один FPC-стек, власне kernel/UI, Bazar, детерміновані артефакти та evidence-first підхід. Автори добре контролюють межі небезпечних дій і не маскують відсутні можливості під готовий продукт.
 
-Головна проблема не в одному критичному багу. Вона в масштабі системи: уже є 18 тисяч рядків kernel, майже 47 тисяч рядків UI і понад 70 тисяч рядків Pascal tools, тоді як базові OS-функції ще не завершені. Тому найкраща стратегія — звузити active surface, закрити supply-chain і heap gaps, а потім рухатися вертикальними slices: filesystem → package store → persistence → recovery → QEMU installation. Паралельне розширення драйверів, UI і майбутнього installer APPLY зараз збільшуватиме поверхню невизначеності швидше, ніж реальну користь.
+Головна проблема не в одному критичному багу. Вона в масштабі системи: уже є 18 тисяч рядків kernel, майже 47 тисяч рядків UI і понад 70 тисяч рядків Pascal tools, тоді як базові OS-функції ще не завершені. Тому найкраща стратегія - звузити active surface, закрити supply-chain і heap gaps, а потім рухатися вертикальними slices: filesystem -> package store -> persistence -> recovery -> QEMU installation. Паралельне розширення драйверів, UI і майбутнього installer APPLY зараз збільшуватиме поверхню невизначеності швидше, ніж реальну користь.
 
 ## Джерела
 

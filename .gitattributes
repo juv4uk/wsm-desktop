@@ -58,3 +58,4 @@ tools/pascal/tests/koi8u_iconv.sh text eol=lf working-tree-encoding=KOI8-U
 ui/fp/patch-ide.sh text eol=lf working-tree-encoding=KOI8-U
 ui/src/vy_cmd.pas text eol=lf working-tree-encoding=KOI8-U
 ui/tests/vy_cmd_selftest.lpr text eol=lf working-tree-encoding=KOI8-U
+scripts/apt-drop-microsoft.sh text eol=lf working-tree-encoding=KOI8-U
