@@ -29,7 +29,7 @@ type
   end;
 
 const
-  HexDigits: ShortString = '0123456789ABCDEF';
+  HexDigits: string = '0123456789ABCDEF';
   Maps: array[0..32] of TMapEntry = (
     (CodePoint: $0430; Token: 'a'),    { а }
     (CodePoint: $0431; Token: 'b'),    { б }
