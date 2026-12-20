@@ -33,19 +33,23 @@ powershell -File kernel\run-qemu.ps1
 
 Without a local image the script downloads one from the latest green `main` build (needs a signed-in `gh`). Details: [kernel/README.md](kernel/README.md). The same interface on Windows or Linux without the kernel: [ui/README.md](ui/README.md).
 
-Installation belongs to the Vyshnia FPC windows (`ui/src/vy_install*.pas`, Packages). The current implementation is a safe read-only preview: the production lifecycle and destructive APPLY are not implemented, and physical disks are not modified. See [INSTALLER-UI.md](docs/INSTALLER-UI.md). Former Guix/Calamares/CLI/TUI instructions are retained as [archive material](docs/ROADMAP.md#”–¡ƒœÀ-guix).
+Installation belongs to the Vyshnia FPC windows (`ui/src/vy_install*.pas`, Packages). The current implementation is a safe read-only preview: the production lifecycle and destructive APPLY are not implemented, and physical disks are not modified. See [INSTALLER-UI.md](docs/INSTALLER-UI.md). Former Guix/Calamares/CLI/TUI instructions are retained as [archive material](docs/ROADMAP.md#√ì√ê√Å√Ñ√è√ã-guix).
 
 ## State
 
-Verified in QEMU only, **not on physical hardware**: UEFI boot, own heap, timer and interrupts, CPU/memory/ACPI/PCI report, one window system shared with the host (desktop icons, menus, windows, keyboard shortcuts), PS/2 keyboard and mouse, absolute mouse in virtual machines.
+The owner confirmed Vyshnia's first physical boot on **20 December 2026** on a Gigabyte H170 Gaming 3 with an Intel Core i5-6400, 16 GB RAM, Intel HD Graphics 530 and NVIDIA GeForce GTX 1050 Ti 4 GB (GP107). Vyshnia started and displayed its graphical interface. This confirms a boot on that machine, not complete hardware acceptance; the GPU that produced the output has not been identified.
 
-Not working yet: windows inside the kernel have no files, network or packages behind them and nothing is saved; no USB, disk, network, sound or GPU drivers; the system cannot be installed on a computer.
+Known issue from that first physical run: **display-resolution switching does not work yet**. See the [first physical boot report](docs/hardware/PHYSICAL-BOOT-2026-12-20.md) for the evidence boundary and outstanding checks.
+
+Verified separately in QEMU (OVMF): UEFI boot, own heap, timer and interrupts, CPU/memory/ACPI/PCI report, one window system shared with the host (desktop icons, menus, windows, keyboard shortcuts), PS/2 keyboard and mouse, and absolute mouse in virtual machines.
+
+Still unverified or incomplete on physical hardware: active disk reads (AHCI/NVMe remain register-inspection only), USB, networking, sound, GPU acceleration, full keyboard/mouse behavior and repeatable cold boots. The installer remains a read-only preview; installing the system on a computer is not yet supported.
 
 Decisions: [ADR 0014](docs/decisions/0014-integral-system.md), [ADR 0015](docs/decisions/0015-no-terminal-gui-managed-system.md), [ADR 0032](docs/decisions/0032-fpc-kernel.md), [ADR 0033](docs/decisions/0033-hardware-oriented-system.md). Statuses of the ADRs are changed only by the owner.
 
 ## Stage
 
-Pre-alpha. The pre-releases `0.1.0-rc1`, `0.1.0-rc2` and `0.1.0-rc3` belong to the earlier Guix line; `0.1.0-rc4` is described in [RELEASE-INFO.json](RELEASE-INFO.json) but **not published**.
+Pre-alpha; the first owner-confirmed physical boot took place on 20 December 2026. Full hardware acceptance, working display-mode switching and system installation remain outstanding. The pre-releases `0.1.0-rc1`, `0.1.0-rc2` and `0.1.0-rc3` belong to the earlier Guix line; `0.1.0-rc4` is described in [RELEASE-INFO.json](RELEASE-INFO.json) but **not published**.
 
 ## Licensing and project identity
 
