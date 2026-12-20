@@ -659,7 +659,12 @@ begin
     SkipInactiveBranch(L, True);
 end;
 
-procedure SkipTrivia(var L: TLexer);
+{ SkipTrivia кличеться р╕вно раз на токен, ╕ FPC 3.2.2 не вбудову╓ його
+  сам: у згенерованому asm на кожен токен припадав call, пролог ╕ еп╕лог.
+  Гарячий шлях т╕ла короткий - один At ╕ один IsSpace, - тож hint inline
+  зн╕ма╓ цей виклик. Повед╕нка та сама: це той самий код, лише без call;
+  жодна перев╕рка, г╕лка чи межа не зм╕нилися. }
+procedure SkipTrivia(var L: TLexer); inline;
 var
   Depth: LongInt;
   KeepSkipping: Boolean;
