@@ -93,7 +93,7 @@ cargo +"$RUST_TOOLCHAIN" build \
   --package "$RUST_PACKAGE" \
   --locked --release --target "$RUST_TARGET" \
   --target-dir "$TARGET" \
-  -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem
+  -Z bindeps -Zbuild-std=core -Zbuild-std-features=compiler-builtins-mem
 
 mapfile -t EFI_FILES < <(find "$TARGET/$RUST_TARGET/release" -maxdepth 1 -type f -name '*.efi' -print)
 [[ ${#EFI_FILES[@]} -eq 1 && -s "${EFI_FILES[0]}" ]] || {
@@ -131,7 +131,7 @@ GENERATOR_OUT="$HOST_TOOLS"
   }
 cat "$GENERATOR_OUT/generate.log"
 cfg_sha=$(git hash-object "$OUT/bootloader-config.bin")
-[[ "$cfg_sha" == "5d7b0c72c2ec8670bc0883d91bda657d8727b20d598617520b96f177fe93f1c7" ]] || {
+[[ "$cfg_sha" == "3fd90484f01ed0840f248392cc6028a2c06f811b" ]] || {
   echo "generated Full HD boot config blob mismatch: $cfg_sha" >&2; exit 1;
 }
-echo "K0_BOOT_CONFIG_BLOB=PASS sha256=$cfg_sha width=1920 height=1080"
+echo "K0_BOOT_CONFIG_BLOB=PASS git_blob_sha1=$cfg_sha width=1920 height=1080"
