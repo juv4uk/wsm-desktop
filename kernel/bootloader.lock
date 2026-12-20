@@ -3,7 +3,7 @@
 BOOTLOADER_REPOSITORY=https://github.com/rust-osdev/bootloader.git
 BOOTLOADER_TAG=v0.11.17
 BOOTLOADER_COMMIT=ec8a8b4b59bd94f3c0280adc1bcdae530251b003
-BOOTLOADER_PATCH=kernel/patches/bootloader-v0.11.17-prefer-exact-gop.patch
+BOOTLOADER_TRANSFORMER=kernel/tools/wsm_patch_uefi_bootloader.lpr
 RUST_TOOLCHAIN=nightly-2026-12-01
 RUST_TARGET=x86_64-unknown-uefi
 RUST_PACKAGE=bootloader-x86_64-uefi
