@@ -31,7 +31,11 @@ type
   );
 
 const
-  TrustLevelName: array[TTrustLevel] of string[15] = (
+  { Типізацію string[15] знято: FPC з {$CODEPAGE UTF8} не кладе
+    Unicode-літерал у ShortString на етапі компіляції, а в UTF-8
+    найдовша назва ("без підпису") вже не вкладається в 15 байтів.
+    Юніт у режимі {$H-}, тому явно AnsiString, а не string. }
+  TrustLevelName: array[TTrustLevel] of AnsiString = (
     'зіпсовано', 'без підпису', 'чужий ключ', 'довірено'
   );
 
