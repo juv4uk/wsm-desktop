@@ -29,13 +29,14 @@ procedure LayoutToggle;                           { наступна розкл�
   '' якщо клавіша нічого не друкує (або тримають Ctrl чи Alt). }
 function KeyText(Layout, Key, Mods: LongInt): string;
 { Байт, яким цей один символ видно в сітці fp (кирилиця це слоти драйвера, ASCII лишається);
-  0, якщо символа там немає. }
+  0, якщо символа там немає. Саме байт, а не кодова точка: клітинка терміналу байтова,
+  а таблиця слотів vyshnia_drv описана байтами KOI8-U. }
 function FpByteOfText(const S: string): LongInt;
 
 implementation
 
 uses
-  vy_events;
+  vy_events, vy_text;
 
 const
   UkLower: array[0..25] of string = ('ф', 'и', 'с', 'в', 'у', 'а', 'п', 'р', 'ш', 'о', 'л', 'д', 'ь',
@@ -122,19 +123,38 @@ end;
 
 function FpByteOfText(const S: string): LongInt;
 var
-  Idx: LongInt;
+  P, N, Idx: LongInt;
+  Cp: LongInt;
   A: string;
 begin
   Result := 0;
-  { Внутрішній текст - KOI8-U: одна літера це один байт, тому й шукати
-    треба байт, а не UTF-8-послідовність. }
-  if Length(S) <> 1 then
-    Exit;                         { лише один символ }
-  if Ord(S[1]) < $80 then
-    Exit(Ord(S[1]));
+  { Текст тепер UTF-8: літера - це одна кодова точка на два-три байти. Беремо
+    рівно одну кодову точку з S і шукаємо її НОМЕР серед кодових точок
+    FpUpper + FpLower. Байтовий Length(S) = 1 і байтовий Pos(S, A) тут не
+    годяться: кирилична літера в UTF-8 - це 2 байти, тож перше завжди давало
+    0, а друге давало б байтовий зсув замість номера літери. }
+  if Length(S) = 0 then
+    Exit;                         { порожній рядок - не символ }
+  P := 1;
+  Cp := NextCodePoint(S, P);
+  if P <= Length(S) then
+    Exit;                         { більше ніж один символ }
+  if Cp < $80 then
+    Exit(Cp);                     { ASCII: байт і кодова точка збігаються }
   { слоти: 0x80..0xAF, 0xE0..0xEF, 0xF4..0xF7 для великих, потім малих літер }
   A := FpUpper + FpLower;
-  Idx := Pos(S, A) - 1;
+  Idx := -1;
+  N := 0;
+  P := 1;
+  while P <= Length(A) do
+  begin
+    if NextCodePoint(A, P) = Cp then
+    begin
+      Idx := N;
+      Break;
+    end;
+    Inc(N);
+  end;
   if Idx < 0 then
     Exit;                         { літери немає в таблиці слотів }
   if Idx < 48 then
