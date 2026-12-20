@@ -48,14 +48,14 @@ type
   { True, якщо програма взяла клав╕шу (наб╕р тексту, стр╕лки). Д╕╖ з меню сюди не входять. }
   TAppKey = function(Key, Mods: LongInt): Boolean;
   { ╢диний обробник команд для наявного системного в╕кна. }
-  TAppCommandProc = function(var Wm: TWm; App, Cmd: LongInt;
-    var Damage: TRegion): Boolean;
+  TAppCommandProc = procedure(var Wm: TWm; App, Cmd: LongInt;
+    var Damage: TRegion);
 
 
 { Нова програма: ╖╖ номер або -1, якщо м╕сця нема чи назва порожня. }
 function AppDefine(const Name: string; Cols, Rows: LongInt; Draw: TAppDraw): LongInt;
 procedure AppOnKey(P: LongInt; OnKey: TAppKey);
-{ П╕д'╓дну╓ виконавця команд до AppAdopt; виклик проходить через Крону. }
+{ Прив'язу╓ callback до AppAdopt. В╕н не визнача╓, чи команду спожито: це вир╕шу╓ диспетчер п╕сля пошуку команди й перев╕рки Крони. }
 procedure AppOnCommand(P: LongInt; Handler: TAppCommandProc);
 { Д╕я програми. Menu це заголовок у стр╕чц╕, Shortcut '' або затверджена комб╕нац╕я
   (docs/UI-SHORTCUTS.md). False ╕ пояснення в AppError, якщо оголошення негодяще. }
@@ -113,7 +113,7 @@ function AppKronaReadAction(Index: LongInt; out Action: TActionSpec): Boolean;
 { Перев╕ря╓ команду AppAdopt через той самий диспетчер Крони перед передачею
   до наявного системного обробника у vy_run. }
 function AppCommandDispatch(P, Cmd: LongInt): Boolean;
-{ Викону╓ AppAdopt-команду через Крону й заре╓стрований обробник. }
+{ True означа╓, що команду AppAdopt розп╕знано й спожито. В╕дома вимкнена команда також спожива╓ться, але callback не виклика╓ться. }
 function AppDispatchCommand(var Wm: TWm; P, Cmd: LongInt;
   var Damage: TRegion): Boolean;
 { Да╓ заре╓строван╕й д╕╖ заголовок меню. Для власно╖ д╕╖ програми потр╕бен Run;
@@ -1042,10 +1042,8 @@ begin
      not AppActionAt(P, I, Action) then
     Exit;
   if (not AppOwns(P)) and Assigned(Programs[P].OnCommand) then
-  begin
-    AppDispatchCommand(Wm, P, Programs[P].Cmd[I], Damage);
-    Exit;
-  end;
+    if AppDispatchCommand(Wm, P, Programs[P].Cmd[I], Damage) then
+      Exit;
   if Krona.Dispatch(Action.Source, Action.Identifier, acWindow,
     GlobalIndex) <> adrExecuted then
     Exit;
