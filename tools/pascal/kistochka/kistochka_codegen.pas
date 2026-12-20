@@ -5028,6 +5028,18 @@ begin
     end;
     { ShortString прийма╓ ╕ Copy(...): адреса призначення вже в rax, тож
       Copy пише прямо в не╖. }
+    { Символьний л╕терал ('a' або #97) у ShortString - це рядок з одного
+      символа, як у FPC: довжина 1 ╕ сам байт. Без цього стала лишалась
+      типу Char, ╕ присво╓ння в╕дмовляло з "типи не зб╕гаються". }
+    if (ValueNode >= 0) and Descs[D].ShortStr and
+       (Tree^.Nodes[ValueNode].Kind = akCharacterLiteral) then
+    begin
+      Emit3($48, $89, $C7);              { mov rdi, rax: адреса призначення }
+      Emit($C6); Emit($07); EmitNumber(1, 1);            { mov byte [rdi], 1 }
+      Emit($C6); Emit($47); Emit($01);
+      EmitNumber(Tree^.Nodes[ValueNode].Value, 1);   { mov byte [rdi+1], байт }
+      Exit;
+    end;
     if (ValueNode >= 0) and Descs[D].ShortStr and IsCopyCall(ValueNode) then
     begin
       EmitCopyToDest(ValueNode);
