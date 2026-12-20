@@ -1,0 +1,39 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+set -eu
+LC_ALL=C; export LC_ALL
+root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+maps="$root/tools/encoding/maps"
+koi="$maps/koi8u-to-unicode.tsv"; ascii="$maps/ascii7-to-unicode.tsv"; conflicts="$maps/koi8u-display-conflicts.tsv"
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+fail() { echo "ENCODING_MAP_FAIL: $*" >&2; exit 1; }
+[ -s "$koi" ] || fail "немає таблиці KOI8-U"
+[ -s "$ascii" ] || fail "немає таблиці ASCII-7"
+[ -s "$conflicts" ] || fail "немає таблиці конфліктів"
+check_map() {
+  file=$1; encoding=$2; expected_count=$3; label=$4
+  count=$(grep -Ec '^[0-9A-F]{2};U\+[0-9A-F]{4};[0-9A-F]+$' "$file" || true)
+  [ "$count" -eq "$expected_count" ] || fail "$label: потрібно $expected_count рядків, є $count"
+  while IFS=';' read -r byte cp expected; do
+    case "$byte" in ""|\#*) continue ;; esac
+    value=$(printf '%d' "0x$byte")
+    printf '%b' "\\$(printf '%03o' "$value")" > "$tmp/in"
+    iconv -f "$encoding" -t UTF-8 "$tmp/in" > "$tmp/out" || fail "$label: iconv не декодував $byte"
+    actual=$(od -An -tx1 "$tmp/out" | tr -d ' \n' | tr 'a-f' 'A-F')
+    [ "$actual" = "$expected" ] || fail "$label: $byte -> $cp: $actual замість $expected"
+  done < "$file"
+}
+check_map "$koi" KOI8-U 256 KOI8-U
+check_map "$ascii" US-ASCII 128 ASCII-7
+while IFS=';' read -r b cp h; do case "$b" in ""|\#*) continue;; esac; grep -Fqx "$b;$cp;$h" "$koi" || fail "ASCII-7 $b не збігається з KOI8-U"; done < "$ascii"
+count=$(grep -Ec '^[0-9A-F]{2};U\+[0-9A-F]{4};[0-9A-F]+;\\[0-7]{3}(\\[0-7]{3}){1,3};U\+[0-9A-F]{4};[0-9A-F]+;\\[0-7]{3}(\\[0-7]{3}){1,3}$' "$conflicts" || true)
+[ "$count" -eq 8 ] || fail "очікується 8 конфліктів, є $count"
+while IFS=';' read -r b cp h octal wrongcp wronghex wrongoct; do
+  case "$b" in ""|\#*) continue;; esac
+  grep -Fqx "$b;$cp;$h" "$koi" || fail "байт $b не відповідає $cp"
+  printf '%b' "$octal" > "$tmp/expected"; got=$(od -An -tx1 "$tmp/expected" | tr -d ' \n' | tr 'a-f' 'A-F')
+  [ "$got" = "$h" ] || fail "неправильна сигнатура $cp"
+  printf '%b' "$wrongoct" > "$tmp/wrong"; got=$(od -An -tx1 "$tmp/wrong" | tr -d ' \n' | tr 'a-f' 'A-F')
+  [ "$got" = "$wronghex" ] || fail "неправильна сигнатура $wrongcp"
+done < "$conflicts"
+echo "ENCODING_MAP_PASS: KOI8-U=256 ASCII-7=128 display-conflicts=8"
