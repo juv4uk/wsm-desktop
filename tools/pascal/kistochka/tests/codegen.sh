@@ -10,14 +10,15 @@ kistochka=$1; fpc=$2; fixtures=$3; shift 3
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Модул╕-ф╕кстури теж кажуть {$codepage KOI8U}. Стандартний FPC 3.2.2 зна╓
-# лише номер 21866, тож для прогону FPC трима╓мо коп╕ю з числовою формою:
-# байти т╕ сам╕, джерело в репозитор╕╖ лиша╓ться з назвою.
+# Модул╕-ф╕кстури теж кажуть {$codepage KOI8U}. Стандартний FPC 3.2.2 не зна╓
+# н╕ назви KOI8U, н╕ прапорця -Fm (карта кодово╖ стор╕нки ╓ лише у 3.3.1),
+# тож для його прогону директиву в коп╕╖ прибира╓мо: байти в╕н чита╓ як ╓, ╕
+# жодного перекодування не робить. Джерело в репозитор╕╖ лиша╓ться з назвою.
 if [ -d "$fixtures/modules" ]; then
   mkdir -p "$work/modules"
   for m in "$fixtures"/modules/*.pas "$fixtures"/modules/*.pas.txt; do
     [ -f "$m" ] || continue
-    LC_ALL=C sed 's/{\$codepage KOI8U}/{\$codepage 21866}/' "$m" > "$work/modules/$(basename "$m")"
+    LC_ALL=C sed 's/{\$codepage KOI8U}//' "$m" > "$work/modules/$(basename "$m")"
   done
 fi
 passed=0
@@ -59,17 +60,16 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       ;;
     *)
       t0=$(now_ms)
-      # Джерело каже сво╓ кодування прямо: {$codepage KOI8U}. Назву KOI8U
-      # зна╓ лише FPC 3.3.1 з╕ з╕браною картою; стандартний 3.2.2 зна╓ т╕льки
-      # номер 21866. Байти в╕д цього не зм╕нюються, тож для прогону FPC
-      # п╕дставля╓мо числову форму в тимчасову коп╕ю - джерело лиша╓ться
-      # правдивим, а обидва комп╕лятори бачать те саме.
+      # Джерело каже сво╓ кодування прямо: {$codepage KOI8U}. Стандартний
+      # FPC 3.2.2 ц╕╓╖ назви не зна╓ (╕ прапорця -Fm не ма╓), тож у коп╕╖ для
+      # його прогону директиву прибира╓мо: байти в╕н чита╓ як ╓, без
+      # перекодування. Джерело лиша╓ться правдивим для людей, К╕сточки й 3.3.1.
       fpc_src=$source
       if LC_ALL=C grep -q '{\$codepage KOI8U}' "$source"; then
         fpc_src=$work/$name.fpc.pas
-        LC_ALL=C sed 's/{\$codepage KOI8U}/{\$codepage 21866}/' "$source" > "$fpc_src"
+        LC_ALL=C sed 's/{\$codepage KOI8U}//' "$source" > "$fpc_src"
       fi
-      "$fpc" "$@" -Fm21866 -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
+      "$fpc" "$@" -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
         { cat "$work/$name.log"; exit 1; }
       fpc_ms=$(( $(now_ms) - t0 ))
       t0=$(now_ms)
