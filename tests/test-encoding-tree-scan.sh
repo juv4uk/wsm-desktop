@@ -47,12 +47,14 @@ fi
 grep -Fq 'UTF8_MOJIBAKE_AS_Windows1251 bad-Windows1251.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 git -C "$repo" rm --cached -q bad-Windows1251.txt
 rm -f "$repo/bad-Windows1251.txt"
-printf '\342\225\223\n' > "$repo/bad-glyph.txt"
+printf '\342\225\223\n\342\225\225\n\342\225\226\n\342\225\234\n\342\225\242\n\342\225\244\n\342\225\245\n\342\225\253\n' > "$repo/bad-glyph.txt"
 git -C "$repo" add bad-glyph.txt
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
-  echo "ENCODING_SCAN_TEST_FAIL: pseudo-graphic substitution passed" >&2; exit 1
+  echo "ENCODING_SCAN_TEST_FAIL: pseudo-graphic substitutions passed" >&2; exit 1
 fi
 grep -Fq 'KOI8U_PSEUDOGRAPHIC_SUBSTITUTE bad-glyph.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+grep -Fq 'KOI8U_PSEUDOGRAPHIC_SUBSTITUTE bad-glyph.txt:8' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+grep -Fq 'findings=8 finding_lines=8' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 git -C "$repo" rm --cached -q bad-glyph.txt
 rm -f "$repo/bad-glyph.txt"
 

@@ -308,7 +308,7 @@ begin
  for I:=0 to 255 do if KoiMap[I]<0 then raise Exception.Create('incomplete KOI8-U map at byte '+IntToStr(I));
 end;
 procedure LoadWrong(const Path:string);
-var L:TStringList; I,StartAt,StopAt,FieldNo,C:LongInt; S,F:string;
+var L:TStringList; I,J,StartAt,StopAt,FieldNo,C:LongInt; S,F:string;
 begin
  SetLength(Wrong,0); L:=TStringList.Create;
  try
@@ -328,7 +328,12 @@ begin
    if C>=0 then begin SetLength(Wrong,Length(Wrong)+1); Wrong[High(Wrong)]:=C; end;
   end;
  finally L.Free; end;
- if Length(Wrong)=0 then raise Exception.Create('display conflict map is empty');
+ if Length(Wrong)<>8 then
+  raise Exception.Create('expected 8 display conflict signatures, got '+IntToStr(Length(Wrong)));
+ for I:=0 to High(Wrong) do
+  for J:=I+1 to High(Wrong) do
+   if Wrong[I]=Wrong[J] then
+    raise Exception.Create('duplicate display conflict signature value '+IntToStr(Wrong[I]));
 end;
 begin
  if ParamCount<>3 then begin WriteLn('usage: wsm_encoding_scan TREE_ROOT KOI8U_MAP DISPLAY_CONFLICTS'); Halt(2); end;
