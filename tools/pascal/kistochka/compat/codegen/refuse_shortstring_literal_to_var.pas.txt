@@ -1,0 +1,22 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Л╕терал у `var`-параметр - межа п╕дтримки л╕терала як аргументу.
+  FPC теж в╕дмовля╓, але з ╕ншо╖ причини: л╕терал не ╓ зм╕нною. К╕сточка
+  в╕дмовля╓ на кодогенерац╕╖ (`ceTypeMismatch`), бо стала в пул╕ незм╕нна, а
+  `var`-параметр - це м╕сце, куди п╕дпрограма писатиме.
+  Додатна половина т╕╓╖ само╖ меж╕ - kernel_const_shortstring_arg. }
+{$mode objfpc}{$H-}
+program refuse_shortstring_literal_to_var;
+
+var
+  S: ShortString;
+
+procedure Put(var Target: ShortString);
+begin
+  Target := 'зм╕нено';
+end;
+
+begin
+  S := '';
+  Put('abc');
+  WriteLn(S);
+end.
