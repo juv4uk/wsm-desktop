@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперев╕рка текстового протоколу поверхн╕ (vy_proto).
-  Перев╕ря╓ меж╕ с╕тки, коректн╕ пов╕домлення, обр╕зан╕ та хибн╕ рядки,
-  побудову меню й кодування под╕й. Не в╕дкрива╓ файл╕в ╕ пристро╖в.
+  п║п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ я┌п╣п╨я│я┌п╬п╡п╬пЁп╬ п©я─п╬я┌п╬п╨п╬п╩я┐ п©п╬п╡п╣я─я┘п╫я√ (vy_proto).
+  п÷п╣я─п╣п╡я√я─я▐я■ п╪п╣п╤я√ я│я√я┌п╨п╦, п╨п╬я─п╣п╨я┌п╫я√ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐, п╬п╠я─я√п╥п╟п╫я√ я┌п╟ я┘п╦п╠п╫я√ я─я▐п╢п╨п╦,
+  п©п╬п╠я┐п╢п╬п╡я┐ п╪п╣п╫я▌ п╧ п╨п╬п╢я┐п╡п╟п╫п╫я▐ п©п╬п╢я√п╧. п²п╣ п╡я√п╢п╨я─п╦п╡п╟я■ я└п╟п╧п╩я√п╡ я√ п©я─п╦я│я┌я─п╬я≈п╡.
 
-  Запуск: vy_proto_selftest --selftest
+  п≈п╟п©я┐я│п╨: vy_proto_selftest --selftest
 }
 program vy_proto_selftest;
 
@@ -18,8 +18,8 @@ var
   Checks: LongInt = 0;
   Failures: LongInt = 0;
 
-{ Коротк╕ рядки FPC мають CP_ACP. Протокол натом╕сть несе UTF-8 байти:
-  прибира╓мо метадан╕ codepage без перекодування ╕ пор╕вню╓мо саме байти. }
+{ п п╬я─п╬я┌п╨я√ я─я▐п╢п╨п╦ FPC п╪п╟я▌я┌я▄ CP_ACP. п÷я─п╬я┌п╬п╨п╬п╩ п╫п╟я┌п╬п╪я√я│я┌я▄ п╫п╣я│п╣ UTF-8 п╠п╟п╧я┌п╦:
+  п©я─п╦п╠п╦я─п╟я■п╪п╬ п╪п╣я┌п╟п╢п╟п╫я√ codepage п╠п╣п╥ п©п╣я─п╣п╨п╬п╢я┐п╡п╟п╫п╫я▐ я√ п©п╬я─я√п╡п╫я▌я■п╪п╬ я│п╟п╪п╣ п╠п╟п╧я┌п╦. }
 function ProtocolBytes(const Value: UTF8String): RawByteString;
 begin
   Result := RawByteString(Value);
@@ -59,9 +59,9 @@ var
   BeforeErrors: LongInt;
 begin
   BeforeErrors := Surface.Errors;
-  Check(Name + ': рядок в╕дхилено', not SurfApply(Surface, Line), Line);
-  Check(Name + ': помилка врахована', Surface.Errors = BeforeErrors + 1,
-    IntToStr(Surface.Errors) + ' зам╕сть ' + IntToStr(BeforeErrors + 1));
+  Check(Name + ': я─я▐п╢п╬п╨ п╡я√п╢я┘п╦п╩п╣п╫п╬', not SurfApply(Surface, Line), Line);
+  Check(Name + ': п©п╬п╪п╦п╩п╨п╟ п╡я─п╟я┘п╬п╡п╟п╫п╟', Surface.Errors = BeforeErrors + 1,
+    IntToStr(Surface.Errors) + ' п╥п╟п╪я√я│я┌я▄ ' + IntToStr(BeforeErrors + 1));
 end;
 
 procedure TestSurfaceAndGrid;
@@ -69,42 +69,42 @@ var
   Surface: TSurface;
 begin
   SurfInit(Surface, 0, 0);
-  Check('нульовий початковий розм╕р обмежено м╕н╕мумом',
+  Check('п╫я┐п╩я▄п╬п╡п╦п╧ п©п╬я┤п╟я┌п╨п╬п╡п╦п╧ я─п╬п╥п╪я√я─ п╬п╠п╪п╣п╤п╣п╫п╬ п╪я√п╫я√п╪я┐п╪п╬п╪',
     (Surface.Grid.Cols = 1) and (Surface.Grid.Rows = 1));
 
   SurfInit(Surface, 4, 3);
-  Check('початковий розм╕р збережено',
+  Check('п©п╬я┤п╟я┌п╨п╬п╡п╦п╧ я─п╬п╥п╪я√я─ п╥п╠п╣я─п╣п╤п╣п╫п╬',
     (Surface.Grid.Cols = 4) and (Surface.Grid.Rows = 3));
-  Check('стан почина╓ться без помилок', Surface.Errors = 0);
+  Check('я│я┌п╟п╫ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╠п╣п╥ п©п╬п╪п╦п╩п╬п╨', Surface.Errors = 0);
 
-  Check('розм╕р с╕тки прийма╓ верхню межу',
+  Check('я─п╬п╥п╪я√я─ я│я√я┌п╨п╦ п©я─п╦п╧п╪п╟я■ п╡п╣я─я┘п╫я▌ п╪п╣п╤я┐',
     SurfApply(Surface, 'S 80 30'));
-  Check('верхн╕ меж╕ застосовано',
+  Check('п╡п╣я─я┘п╫я√ п╪п╣п╤я√ п╥п╟я│я┌п╬я│п╬п╡п╟п╫п╬',
     (Surface.Grid.Cols = GridColsMax) and (Surface.Grid.Rows = GridRowsMax));
-  Check('розм╕р с╕тки прийма╓ нижню межу',
+  Check('я─п╬п╥п╪я√я─ я│я√я┌п╨п╦ п©я─п╦п╧п╪п╟я■ п╫п╦п╤п╫я▌ п╪п╣п╤я┐',
     SurfApply(Surface, 'S 1 1'));
-  Check('нижн╕ меж╕ застосовано',
+  Check('п╫п╦п╤п╫я√ п╪п╣п╤я√ п╥п╟я│я┌п╬я│п╬п╡п╟п╫п╬',
     (Surface.Grid.Cols = 1) and (Surface.Grid.Rows = 1));
 
   SurfInit(Surface, 4, 3);
-  Check('рядок кл╕тинок прийма╓ два значення',
+  Check('я─я▐п╢п╬п╨ п╨п╩я√я┌п╦п╫п╬п╨ п©я─п╦п╧п╪п╟я■ п╢п╡п╟ п╥п╫п╟я┤п╣п╫п╫я▐',
     SurfApply(Surface, 'R 0 0 2 41:00000001 42:00000002'));
-  Check('перша кл╕тинка записана',
+  Check('п©п╣я─я┬п╟ п╨п╩я√я┌п╦п╫п╨п╟ п╥п╟п©п╦я│п╟п╫п╟',
     (Surface.Grid.Cell[0].Ch = $41) and (Surface.Grid.Cell[0].Attr = 1));
-  Check('друга кл╕тинка записана',
+  Check('п╢я─я┐пЁп╟ п╨п╩я√я┌п╦п╫п╨п╟ п╥п╟п©п╦я│п╟п╫п╟',
     (Surface.Grid.Cell[1].Ch = $42) and (Surface.Grid.Cell[1].Attr = 2));
 
-  CheckRejected('ширина без висоти', 'S 80', Surface);
-  CheckRejected('нульова ширина', 'S 0 3', Surface);
-  CheckRejected('ширина понад межу', 'S 81 30', Surface);
-  CheckRejected('висота понад межу', 'S 80 31', Surface);
-  CheckRejected('рядок за нижньою межею', 'R 3 0 1 43:00000000', Surface);
-  CheckRejected('стовпець за правою межею', 'R 0 4 1 43:00000000', Surface);
-  CheckRejected('в╕д''╓мна к╕льк╕сть кл╕тинок', 'R 0 0 -1', Surface);
-  CheckRejected('обр╕заний рядок без кл╕тинки', 'R 0 0 1', Surface);
-  CheckRejected('не hex код кл╕тинки', 'R 0 0 1 GG:00000000', Surface);
-  CheckRejected('не hex атрибут', 'R 0 0 1 41:0000000Z', Surface);
-  Check('хибн╕ рядки не переписали попередню кл╕тинку',
+  CheckRejected('я┬п╦я─п╦п╫п╟ п╠п╣п╥ п╡п╦я│п╬я┌п╦', 'S 80', Surface);
+  CheckRejected('п╫я┐п╩я▄п╬п╡п╟ я┬п╦я─п╦п╫п╟', 'S 0 3', Surface);
+  CheckRejected('я┬п╦я─п╦п╫п╟ п©п╬п╫п╟п╢ п╪п╣п╤я┐', 'S 81 30', Surface);
+  CheckRejected('п╡п╦я│п╬я┌п╟ п©п╬п╫п╟п╢ п╪п╣п╤я┐', 'S 80 31', Surface);
+  CheckRejected('я─я▐п╢п╬п╨ п╥п╟ п╫п╦п╤п╫я▄п╬я▌ п╪п╣п╤п╣я▌', 'R 3 0 1 43:00000000', Surface);
+  CheckRejected('я│я┌п╬п╡п©п╣я├я▄ п╥п╟ п©я─п╟п╡п╬я▌ п╪п╣п╤п╣я▌', 'R 0 4 1 43:00000000', Surface);
+  CheckRejected('п╡я√п╢''я■п╪п╫п╟ п╨я√п╩я▄п╨я√я│я┌я▄ п╨п╩я√я┌п╦п╫п╬п╨', 'R 0 0 -1', Surface);
+  CheckRejected('п╬п╠я─я√п╥п╟п╫п╦п╧ я─я▐п╢п╬п╨ п╠п╣п╥ п╨п╩я√я┌п╦п╫п╨п╦', 'R 0 0 1', Surface);
+  CheckRejected('п╫п╣ hex п╨п╬п╢ п╨п╩я√я┌п╦п╫п╨п╦', 'R 0 0 1 GG:00000000', Surface);
+  CheckRejected('п╫п╣ hex п╟я┌я─п╦п╠я┐я┌', 'R 0 0 1 41:0000000Z', Surface);
+  Check('я┘п╦п╠п╫я√ я─я▐п╢п╨п╦ п╫п╣ п©п╣я─п╣п©п╦я│п╟п╩п╦ п©п╬п©п╣я─п╣п╢п╫я▌ п╨п╩я√я┌п╦п╫п╨я┐',
     (Surface.Grid.Cell[0].Ch = $41) and (Surface.Grid.Cell[0].Attr = 1));
 end;
 
@@ -116,70 +116,70 @@ var
 begin
   SurfInit(Surface, 8, 4);
 
-  Check('назва в╕кна прийма╓ться',
-    SurfApply(Surface, ProtocolBytes('T В╕кно')));
-  Check('назва в╕кна збережена',
-    SameUtf8Bytes(Surface.Title, 'В╕кно'));
-  Check('курсор прийма╓ три числа', SurfApply(Surface, 'P 7 3 1'));
-  Check('координати й видим╕сть курсора збережено',
+  Check('п╫п╟п╥п╡п╟ п╡я√п╨п╫п╟ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐',
+    SurfApply(Surface, ProtocolBytes('T ц╥я√п╨п╫п╬')));
+  Check('п╫п╟п╥п╡п╟ п╡я√п╨п╫п╟ п╥п╠п╣я─п╣п╤п╣п╫п╟',
+    SameUtf8Bytes(Surface.Title, 'ц╥я√п╨п╫п╬'));
+  Check('п╨я┐я─я│п╬я─ п©я─п╦п╧п╪п╟я■ я┌я─п╦ я┤п╦я│п╩п╟', SurfApply(Surface, 'P 7 3 1'));
+  Check('п╨п╬п╬я─п╢п╦п╫п╟я┌п╦ п╧ п╡п╦п╢п╦п╪я√я│я┌я▄ п╨я┐я─я│п╬я─п╟ п╥п╠п╣я─п╣п╤п╣п╫п╬',
     (Surface.CurX = 7) and (Surface.CurY = 3) and Surface.CurVisible);
-  CheckRejected('обр╕зане пов╕домлення курсора', 'P 8', Surface);
-  Check('обр╕заний курсор не зм╕нив попередн╕й стан',
+  CheckRejected('п╬п╠я─я√п╥п╟п╫п╣ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╨я┐я─я│п╬я─п╟', 'P 8', Surface);
+  Check('п╬п╠я─я√п╥п╟п╫п╦п╧ п╨я┐я─я│п╬я─ п╫п╣ п╥п╪я√п╫п╦п╡ п©п╬п©п╣я─п╣п╢п╫я√п╧ я│я┌п╟п╫',
     (Surface.CurX = 7) and (Surface.CurY = 3) and Surface.CurVisible);
 
-  Check('початок меню скида╓ попередн╕й вм╕ст',
+  Check('п©п╬я┤п╟я┌п╬п╨ п╪п╣п╫я▌ я│п╨п╦п╢п╟я■ п©п╬п©п╣я─п╣п╢п╫я√п╧ п╡п╪я√я│я┌',
     SurfApply(Surface, 'MB'));
-  Check('п╕сля MB меню порожн╓ й не готове',
+  Check('п©я√я│п╩я▐ MB п╪п╣п╫я▌ п©п╬я─п╬п╤п╫я■ п╧ п╫п╣ пЁп╬я┌п╬п╡п╣',
     (Surface.Menu.MenuCount[0] = 0) and not Surface.MenuReady);
-  Check('назва меню прийма╓ться',
-    SurfApply(Surface, ProtocolBytes('MT 0 Файл')));
-  Check('назва меню збережена',
-    SameUtf8Bytes(Surface.Menu.MenuName[0], 'Файл'));
-  CheckRejected('╕ндекс меню за верхньою межею', 'MT 10 Поза', Surface);
-  CheckRejected('назва меню без ╕ндексу', 'MT', Surface);
+  Check('п╫п╟п╥п╡п╟ п╪п╣п╫я▌ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐',
+    SurfApply(Surface, ProtocolBytes('MT 0 п╓п╟п╧п╩')));
+  Check('п╫п╟п╥п╡п╟ п╪п╣п╫я▌ п╥п╠п╣я─п╣п╤п╣п╫п╟',
+    SameUtf8Bytes(Surface.Menu.MenuName[0], 'п╓п╟п╧п╩'));
+  CheckRejected('я√п╫п╢п╣п╨я│ п╪п╣п╫я▌ п╥п╟ п╡п╣я─я┘п╫я▄п╬я▌ п╪п╣п╤п╣я▌', 'MT 10 п÷п╬п╥п╟', Surface);
+  CheckRejected('п╫п╟п╥п╡п╟ п╪п╣п╫я▌ п╠п╣п╥ я√п╫п╢п╣п╨я│я┐', 'MT', Surface);
 
-  Line := ProtocolBytes('MI 0 42 ctrl+s' + #9 + 'Зберегти');
-  Check('пункт меню з командою прийма╓ться', SurfApply(Surface, Line));
-  Check('пункт меню збер╕га╓ команду, п╕дказку й текст',
+  Line := ProtocolBytes('MI 0 42 ctrl+s' + #9 + 'п≈п╠п╣я─п╣пЁя┌п╦');
+  Check('п©я┐п╫п╨я┌ п╪п╣п╫я▌ п╥ п╨п╬п╪п╟п╫п╢п╬я▌ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', SurfApply(Surface, Line));
+  Check('п©я┐п╫п╨я┌ п╪п╣п╫я▌ п╥п╠п╣я─я√пЁп╟я■ п╨п╬п╪п╟п╫п╢я┐, п©я√п╢п╨п╟п╥п╨я┐ п╧ я┌п╣п╨я│я┌',
     (Surface.Menu.MenuCount[0] = 1) and
     (Surface.Menu.MenuItems[0, 0].Cmd = CmdAppBase + 42) and
     (Surface.Menu.MenuItems[0, 0].Hint = 'ctrl+s') and
-    SameUtf8Bytes(Surface.Menu.MenuItems[0, 0].Text, 'Зберегти'));
+    SameUtf8Bytes(Surface.Menu.MenuItems[0, 0].Text, 'п≈п╠п╣я─п╣пЁя┌п╦'));
 
-  Line := 'MI 0 x без клав╕ш╕' + #9 + 'Недоступно';
-  Check('вимкнений пункт прийма╓ться', SurfApply(Surface, Line));
-  Check('вимкнений пункт ма╓ MiDisabled',
+  Line := 'MI 0 x п╠п╣п╥ п╨п╩п╟п╡я√я┬я√' + #9 + 'п²п╣п╢п╬я│я┌я┐п©п╫п╬';
+  Check('п╡п╦п╪п╨п╫п╣п╫п╦п╧ п©я┐п╫п╨я┌ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', SurfApply(Surface, Line));
+  Check('п╡п╦п╪п╨п╫п╣п╫п╦п╧ п©я┐п╫п╨я┌ п╪п╟я■ MiDisabled',
     Surface.Menu.MenuItems[0, 1].Cmd = MiDisabled);
 
-  Line := 'MI 0 - ' + #9 + 'Розд╕лювач';
-  Check('розд╕лювач прийма╓ться', SurfApply(Surface, Line));
-  Check('розд╕лювач ма╓ MiSeparator',
+  Line := 'MI 0 - ' + #9 + 'п═п╬п╥п╢я√п╩я▌п╡п╟я┤';
+  Check('я─п╬п╥п╢я√п╩я▌п╡п╟я┤ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', SurfApply(Surface, Line));
+  Check('я─п╬п╥п╢я√п╩я▌п╡п╟я┤ п╪п╟я■ MiSeparator',
     Surface.Menu.MenuItems[0, 2].Cmd = MiSeparator);
 
-  CheckRejected('пункт меню без табуляц╕╖', 'MI 0 7 без-табу', Surface);
-  CheckRejected('нечислова д╕я меню', 'MI 0 z hint' + #9 + 'Хибно', Surface);
-  CheckRejected('╕ндекс меню за верхньою межею', 'MI 10 7 hint' + #9 + 'Хибно', Surface);
+  CheckRejected('п©я┐п╫п╨я┌ п╪п╣п╫я▌ п╠п╣п╥ я┌п╟п╠я┐п╩я▐я├я√я≈', 'MI 0 7 п╠п╣п╥-я┌п╟п╠я┐', Surface);
+  CheckRejected('п╫п╣я┤п╦я│п╩п╬п╡п╟ п╢я√я▐ п╪п╣п╫я▌', 'MI 0 z hint' + #9 + 'п╔п╦п╠п╫п╬', Surface);
+  CheckRejected('я√п╫п╢п╣п╨я│ п╪п╣п╫я▌ п╥п╟ п╡п╣я─я┘п╫я▄п╬я▌ п╪п╣п╤п╣я▌', 'MI 10 7 hint' + #9 + 'п╔п╦п╠п╫п╬', Surface);
 
   for I := 1 to MenuItemMax - 3 do
   begin
-    Line := 'MI 0 5 F5' + #9 + 'Пункт';
-    Check('додавання пункту меню ' + IntToStr(I), SurfApply(Surface, Line));
+    Line := 'MI 0 5 F5' + #9 + 'п÷я┐п╫п╨я┌';
+    Check('п╢п╬п╢п╟п╡п╟п╫п╫я▐ п©я┐п╫п╨я┌я┐ п╪п╣п╫я▌ ' + IntToStr(I), SurfApply(Surface, Line));
   end;
-  Check('меню вм╕щу╓ р╕вно MenuItemMax пункт╕в',
+  Check('п╪п╣п╫я▌ п╡п╪я√я┴я┐я■ я─я√п╡п╫п╬ MenuItemMax п©я┐п╫п╨я┌я√п╡',
     Surface.Menu.MenuCount[0] = MenuItemMax);
-  CheckRejected('переповнення пункт╕в меню',
-    'MI 0 5 F5' + #9 + 'Зайвий', Surface);
+  CheckRejected('п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ п©я┐п╫п╨я┌я√п╡ п╪п╣п╫я▌',
+    'MI 0 5 F5' + #9 + 'п≈п╟п╧п╡п╦п╧', Surface);
 
-  Check('меню познача╓ться готовим', SurfApply(Surface, 'ME'));
-  Check('ME встановлю╓ MenuReady', Surface.MenuReady);
-  Check('кадр познача╓ться завершеним', SurfApply(Surface, 'F'));
-  Check('F встановлю╓ Dirty', Surface.Dirty);
-  Check('закриття прийма╓ться', SurfApply(Surface, 'Q'));
-  Check('Q встановлю╓ CloseRequested', Surface.CloseRequested);
-  CheckRejected('нев╕дома команда протоколу', '?', Surface);
+  Check('п╪п╣п╫я▌ п©п╬п╥п╫п╟я┤п╟я■я┌я▄я│я▐ пЁп╬я┌п╬п╡п╦п╪', SurfApply(Surface, 'ME'));
+  Check('ME п╡я│я┌п╟п╫п╬п╡п╩я▌я■ MenuReady', Surface.MenuReady);
+  Check('п╨п╟п╢я─ п©п╬п╥п╫п╟я┤п╟я■я┌я▄я│я▐ п╥п╟п╡п╣я─я┬п╣п╫п╦п╪', SurfApply(Surface, 'F'));
+  Check('F п╡я│я┌п╟п╫п╬п╡п╩я▌я■ Dirty', Surface.Dirty);
+  Check('п╥п╟п╨я─п╦я┌я┌я▐ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', SurfApply(Surface, 'Q'));
+  Check('Q п╡я│я┌п╟п╫п╬п╡п╩я▌я■ CloseRequested', Surface.CloseRequested);
+  CheckRejected('п╫п╣п╡я√п╢п╬п╪п╟ п╨п╬п╪п╟п╫п╢п╟ п©я─п╬я┌п╬п╨п╬п╩я┐', '?', Surface);
 
-  Check('MB очища╓ меню п╕сля заповнення', SurfApply(Surface, 'MB'));
-  Check('п╕сля повторного MB л╕чильник нульовий',
+  Check('MB п╬я┤п╦я┴п╟я■ п╪п╣п╫я▌ п©я√я│п╩я▐ п╥п╟п©п╬п╡п╫п╣п╫п╫я▐', SurfApply(Surface, 'MB'));
+  Check('п©я√я│п╩я▐ п©п╬п╡я┌п╬я─п╫п╬пЁп╬ MB п╩я√я┤п╦п╩я▄п╫п╦п╨ п╫я┐п╩я▄п╬п╡п╦п╧',
     Surface.Menu.MenuCount[0] = 0);
 end;
 
@@ -188,28 +188,28 @@ var
   Cells: array[0..0] of TCell;
 begin
   LayoutCur := LayoutUs;
-  Check('латинська клав╕ша коду╓ться ф╕зичним скан-кодом',
+  Check('п╩п╟я┌п╦п╫я│я▄п╨п╟ п╨п╩п╟п╡я√я┬п╟ п╨п╬п╢я┐я■я┌я▄я│я▐ я└я√п╥п╦я┤п╫п╦п╪ я│п╨п╟п╫-п╨п╬п╢п╬п╪',
     PhysKey(Ord('a'), 0) = $03001E61);
-  Check('Shift зм╕ню╓ символ ╕ прапорець',
+  Check('Shift п╥п╪я√п╫я▌я■ я│п╦п╪п╡п╬п╩ я√ п©я─п╟п©п╬я─п╣я├я▄',
     PhysKey(Ord('a'), modShift) = $03011E41);
-  Check('Ctrl+Alt+F1 зарезервовано за системою',
+  Check('Ctrl+Alt+F1 п╥п╟я─п╣п╥п╣я─п╡п╬п╡п╟п╫п╬ п╥п╟ я│п╦я│я┌п╣п╪п╬я▌',
     PhysKey(kF1, modCtrl or modAlt) = 0);
-  Check('Super не переда╓ться програм╕',
+  Check('Super п╫п╣ п©п╣я─п╣п╢п╟я■я┌я▄я│я▐ п©я─п╬пЁя─п╟п╪я√',
     PhysKey(Ord('a'), modSuper) = 0);
-  Check('нев╕дома ф╕зична клав╕ша в╕дхиля╓ться',
+  Check('п╫п╣п╡я√п╢п╬п╪п╟ я└я√п╥п╦я┤п╫п╟ п╨п╩п╟п╡я√я┬п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     PhysKey(-1, 0) = 0);
 
-  Check('рядок клав╕ш╕ оболонки', vy_proto.EvKey(123) = 'K 123');
-  Check('рядок миш╕ оболонки', vy_proto.EvMouse(2, 3, 1) = 'X 2 3 1');
-  Check('рядок команди оболонки', vy_proto.EvCommand(142) = 'C 142');
-  Check('рядок зм╕ни розм╕ру оболонки', vy_proto.EvSize(80, 30) = 'Z 80 30');
-  Check('рядок закриття оболонки', vy_proto.EvClose = 'Q');
-  Check('пов╕домлення розм╕ру програми', vy_proto.MsgSize(80, 30) = 'S 80 30');
-  Check('пов╕домлення завершення кадру', vy_proto.MsgFlush = 'F');
+  Check('я─я▐п╢п╬п╨ п╨п╩п╟п╡я√я┬я√ п╬п╠п╬п╩п╬п╫п╨п╦', vy_proto.EvKey(123) = 'K 123');
+  Check('я─я▐п╢п╬п╨ п╪п╦я┬я√ п╬п╠п╬п╩п╬п╫п╨п╦', vy_proto.EvMouse(2, 3, 1) = 'X 2 3 1');
+  Check('я─я▐п╢п╬п╨ п╨п╬п╪п╟п╫п╢п╦ п╬п╠п╬п╩п╬п╫п╨п╦', vy_proto.EvCommand(142) = 'C 142');
+  Check('я─я▐п╢п╬п╨ п╥п╪я√п╫п╦ я─п╬п╥п╪я√я─я┐ п╬п╠п╬п╩п╬п╫п╨п╦', vy_proto.EvSize(80, 30) = 'Z 80 30');
+  Check('я─я▐п╢п╬п╨ п╥п╟п╨я─п╦я┌я┌я▐ п╬п╠п╬п╩п╬п╫п╨п╦', vy_proto.EvClose = 'Q');
+  Check('п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ я─п╬п╥п╪я√я─я┐ п©я─п╬пЁя─п╟п╪п╦', vy_proto.MsgSize(80, 30) = 'S 80 30');
+  Check('п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╥п╟п╡п╣я─я┬п╣п╫п╫я▐ п╨п╟п╢я─я┐', vy_proto.MsgFlush = 'F');
 
   Cells[0].Ch := Ord('A');
   Cells[0].Attr := 3;
-  Check('пов╕домлення кл╕тинок ма╓ hex-поля',
+  Check('п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╨п╩я√я┌п╦п╫п╬п╨ п╪п╟я■ hex-п©п╬п╩я▐',
     vy_proto.MsgCells(2, 1, Cells) = 'R 2 1 1 41:3',
     vy_proto.MsgCells(2, 1, Cells));
 end;
@@ -218,7 +218,7 @@ var
   WantSelftest: Boolean;
   I: LongInt;
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   WantSelftest := False;
@@ -227,16 +227,16 @@ begin
       WantSelftest := True;
   if not WantSelftest then
   begin
-    WriteLn('Використання: vy_proto_selftest --selftest');
+    WriteLn('ц╥п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_proto_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('vy_proto: самоперев╕рка');
+  WriteLn('vy_proto: я│п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟');
   TestSurfaceAndGrid;
   TestTextCursorAndMenu;
   TestEventEncoding;
   WriteLn;
-  WriteLn('Перев╕рок: ', Checks, '; помилок: ', Failures);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, '; п©п╬п╪п╦п╩п╬п╨: ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('VY_PROTO_SELFTEST_OK');
