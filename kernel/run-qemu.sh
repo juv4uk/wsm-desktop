@@ -304,6 +304,18 @@ fi
 printf 'nmi\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-nmi.txt"
 wait_marker "WSM-EXCEPTION vector=0x00000002 error=0x00000000" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
+# The fatal path must also leave the fault frame: RIP, RSP and CR2. Without them
+# a #PF in the guest is undiagnosable; with them the report itself is checkable.
+for expected in 'WSM-EXCEPTION rip=0x' 'WSM-EXCEPTION rsp=0x' 'WSM-EXCEPTION cr2=0x'; do
+  grep -Fq "$expected" "$SERIAL" || { cat "$SERIAL" >&2; echo "fault frame missing: $expected" >&2; exit 1; }
+done
+# A zero RIP means the frame was not captured before the stack was realigned.
+if grep -Eq 'WSM-EXCEPTION rip=0x0{16}' "$SERIAL"; then
+  cat "$SERIAL" >&2
+  echo "fault RIP is zero: frame was not captured" >&2
+  exit 1
+fi
+
 # All expected guest markers have arrived. Shut QEMU down through HMP and
 # record its real process exit status; a forced kill is never accepted as PASS.
 printf 'quit\n' | socat -t 2 - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-quit.txt" || true
