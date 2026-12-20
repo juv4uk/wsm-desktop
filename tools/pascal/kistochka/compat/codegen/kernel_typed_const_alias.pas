@@ -10,6 +10,7 @@
   wsm.hwreport, wsm.kernel_hw, wsm.kernel_input, wsm.boot_desktop.
 }
 {$mode objfpc}{$H-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_typed_const_alias;
 
 type

@@ -2,6 +2,7 @@
 program wide_compare;
 
 {$mode objfpc}{$H-}{$J-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 var
   A, B: LongInt;

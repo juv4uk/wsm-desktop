@@ -8,6 +8,7 @@ program kernel_high_low_enum;
   як FPC; значення лиша╓ться перел╕ком, а не голим LongWord. }
 
 {$mode objfpc}{$H-}{$J-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 type
   TTypeId = (ttNone, ttByte, ttWord, ttQWord);

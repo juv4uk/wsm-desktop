@@ -8,6 +8,7 @@
   п╕дпрограмами не збирався взагал╕.
 }
 {$mode objfpc}{$H-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_routines_256;
 
 var

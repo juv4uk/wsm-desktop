@@ -5,6 +5,7 @@ program kernel_forward_ptr;
   TRec. Саме так почина╓ться kistochka_ast.pas (PAstArena). }
 
 {$mode objfpc}{$H-}{$J-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 type
   PNode = ^TNode;

@@ -2,6 +2,7 @@
 { Вкладена п╕дпрограма без захоплення зовн╕шн╕х зм╕нних.
   Кожен крок зв╕ря╓ться з FPC тим самим кодом виходу. }
 {$mode objfpc}{$H-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_nested_routine;
 
 function Outer: LongInt;

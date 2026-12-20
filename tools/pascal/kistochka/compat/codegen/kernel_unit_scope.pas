@@ -1,5 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}{$H-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 { Самозб╕рка, крок 2: те саме ╕м'я п╕дпрограми в р╕зних модулях.
   К╕сточка в╕дмовляла з ceDuplicateName, бо таблиця ╕мен була сп╕льною
   на весь образ. Тепер ╕м'я належить модулю: власне видно першим, а

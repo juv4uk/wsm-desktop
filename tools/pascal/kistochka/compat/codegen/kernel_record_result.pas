@@ -6,6 +6,7 @@ program kernel_record_result;
   один аргумент у рамц╕. Саме так лексер К╕сточки робить MakeToken. }
 
 {$mode objfpc}{$H-}{$J-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 type
   TToken = record

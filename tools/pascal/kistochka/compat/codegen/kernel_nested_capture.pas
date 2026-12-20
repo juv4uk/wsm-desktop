@@ -3,6 +3,7 @@
   читання, запис, виклик сус╕да (ще одна вкладена в ту саму обв╕дну) ╕
   два р╕вн╕ вкладеност╕. FPC - еталон: той самий код виходу. }
 {$mode objfpc}{$H-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_nested_capture;
 
 var

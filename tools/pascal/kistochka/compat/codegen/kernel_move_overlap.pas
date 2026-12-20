@@ -6,6 +6,7 @@
 program kernel_move_overlap;
 
 {$mode objfpc}{$H-}{$J-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 var
   Buf: array[0..7] of Byte;
