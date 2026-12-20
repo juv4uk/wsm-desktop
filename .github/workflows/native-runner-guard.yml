@@ -28,6 +28,8 @@ jobs:
         run: sh tests/test-koi8u-runner-log-boundary.sh
       - name: Enforce KOI8-U-only source vocabulary
         run: sh scripts/check-koi8u-names.sh
+      - name: Reject foreign Cyrillic code-page identifiers
+        run: make check-encoding-identifiers
 
       - name: Keep the UTF-8 Pascal source ratchet shrinking
         run: sh scripts/check-koi8u-tree.sh
