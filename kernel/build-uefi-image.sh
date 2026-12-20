@@ -22,10 +22,14 @@ rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
 
 # âÁÊÔÉ ÎÁÌÁÛÔÕ×ÁÎÎÑ ÚÁ×ÁÎÔÁÖÕ×ÁÞÁ ×ÂÕÄÏ×ÕÀÔØÓÑ × wsm.entry ÑË ÔÉÐ¦ÚÏ×ÁÎÁ ËÏÎÓÔÁÎÔÁ.
 mkdir -p "$OUT/gen" "$OUT/gen/boot-config-units"
-"$COMPILER" -n -Sh -O2 -FU"$OUT/gen/boot-config-units" -FE"$OUT/bin" \
+HOST_COMPILER="${WSM_HOST_FPC:-fpc}"
+command -v "$HOST_COMPILER" >/dev/null 2>&1 || fail "pinned host FPC 3.3.1 is required to build the GOP config generator"
+HOST_FPC_VERSION=$("$HOST_COMPILER" -iV)
+[[ "$HOST_FPC_VERSION" == "3.3.1" ]] || fail "host FPC version must be 3.3.1, got $HOST_FPC_VERSION"
+"$HOST_COMPILER" -n -Sh -O2 -FU"$OUT/gen/boot-config-units" -FE"$OUT/bin" \
   "$ROOT/kernel/tools/wsm_boot_config.lpr" > "$OUT/boot-config-compile.txt" 2>&1 || {
     cat "$OUT/boot-config-compile.txt" >&2
-    fail "FPC GOP boot-config generator compilation failed"
+    fail "pinned host FPC GOP boot-config generator compilation failed"
   }
 "$OUT/bin/wsm_boot_config" "$ROOT/kernel/boot/bootloader-config.bin" \
   "$OUT/gen/bootloader-config.bin" > "$OUT/boot-config.txt" 2>&1 || {
