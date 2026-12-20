@@ -7,7 +7,7 @@
   розходилися чотири коп╕╖ циклу в модулях Базара. }
 program bazar_hex_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, bazar_hex;
