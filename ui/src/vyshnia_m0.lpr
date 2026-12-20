@@ -3868,7 +3868,13 @@ begin
         (FpByteOfText('ґ') = $80 + 33 + 4) and (FpByteOfText('EUR') = 0) and (FpByteOfText('ab') = 0));
   LayoutCur := LayoutUk;
   Check('розкладка УКР: fp отримує слот літери й фізичний скан-код (Ctrl+S лишається Ctrl+S)',
-        (PhysKey(Ord('q'), 0) = ((3 shl 24) or ($10 shl 8) or FpByteOfText('й'))) and
+        { Конкретний слот "й" = $AE перевіряємо числом, а не через FpByteOfText:
+          інакше перевірка мирилася б і з нулем, тобто з відсутністю слота, і
+          з будь-яким іншим номером. $AE збігається з таблицею UkUni у
+          ui/fp/vyshnia_drv.pas (номер 46: 33 великі + 13-та мала). }
+        (FpByteOfText('й') = $AE) and
+        (PhysKey(Ord('q'), 0) = ((3 shl 24) or ($10 shl 8) or $AE)) and
+        ((PhysKey(Ord('q'), 0) and $FF) = $AE) and
         (PhysKey(Ord('s'), modCtrl) = ((3 shl 24) or (4 shl 16) or ($1F shl 8) or 19)));
   LayoutCur := LayoutUs;
   Check('розкладка: Alt+Shift дає подію layout, яку журнал і розбір знають',
