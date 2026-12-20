@@ -18,7 +18,7 @@
 
 program wsm_scene_bridge_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, wsm.gop_surface, vy_frame, vy_blit, wsm.scene_bridge;
