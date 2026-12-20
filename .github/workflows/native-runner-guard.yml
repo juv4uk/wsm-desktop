@@ -32,6 +32,28 @@ jobs:
       - name: Keep the UTF-8 Pascal source ratchet shrinking
         run: sh scripts/check-koi8u-tree.sh
 
+      # Той самий скрипт, що й локальний pre-push хук (make install-hooks).
+      # Хук можна обійти або не поставити; цей крок - бар'єр для всіх.
+      # Судяться лише змінені .pas/.lpr/.pp/.inc: решта файлів має інший
+      # контракт кодування (.md через working-tree-encoding, .json/.yml - UTF-8).
+      - name: Block pushes that leave Pascal sources in UTF-8
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -eu
+          base="${BASE_SHA:-}"
+          ref="$base"
+          case "$base" in
+            ''|0000000000000000000000000000000000000000) base=origin/main; ref=main ;;
+          esac
+          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$ref"
+          fi
+          sh scripts/check-koi8u-push.sh "$base" HEAD
+
+      - name: Prove the KOI8-U push guard rejects UTF-8 sources
+        run: sh tests/test-koi8u-push-guard.sh
+
       - name: Check every active runner and invoked helper
         run: bash scripts/check-runner-runtime.sh
 

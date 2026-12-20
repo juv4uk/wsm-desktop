@@ -9,10 +9,20 @@ FPC_SYSTEM_OUT ?= build/fpc-system
 
 
 
-.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-literals check-koi8u-names check-koi8u-converter icons check-apt-sources check-kernel-clock
+.PHONY: fpc-system install-hooks check-koi8u-push check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-literals check-koi8u-names check-koi8u-converter icons check-apt-sources check-kernel-clock
 
 # Active-system assembly without Guix: native Pascal tools, host UI and the
 # freestanding UEFI kernel. See docs/FPC-ONLY-BUILD.md for the two FPC inputs.
+# Гвард KOI8-U: локальний pre-push хук. CI перев╕ря╓ те саме сво╖м кроком,
+# тому хук - це швидка в╕дмова, а не ╓диний бар'╓р.
+install-hooks:
+	git config core.hooksPath .githooks
+	@echo "hooks: core.hooksPath=.githooks (pre-push перев╕ря╓ KOI8-U)"
+
+# Те саме, що хук, але явно й без push: що п╕шло б у main з поточно╖ г╕лки.
+check-koi8u-push:
+	sh scripts/check-koi8u-push.sh "$$(git merge-base HEAD origin/main 2>/dev/null || echo HEAD~1)" HEAD
+
 fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"

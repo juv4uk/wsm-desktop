@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Гвард KOI8-U: не да╓ запушити Pascal-джерела, як╕ ще в UTF-8.
+# Ставиться один раз: make install-hooks
+exec sh "$(git rev-parse --show-toplevel)/scripts/check-koi8u-push.sh"
