@@ -19,6 +19,20 @@ grep -Fqx '* text=auto eol=lf' .gitattributes \
 grep -Fqx 'end_of_line = lf' .editorconfig \
   || fail ".editorconfig must require LF"
 
+grep -Fqx 'bazar/** text eol=lf' .gitattributes \
+  || fail "Bazar text metadata must use LF"
+grep -Fqx 'bazar/nar/** -text' .gitattributes \
+  || fail "Bazar NAR archives must remain binary"
+
+bad_bazar=$(git ls-files --eol -- bazar |
+  grep -vE '(^|[[:space:]])bazar/nar/[^[:space:]]+\.nar\.xz$' |
+  grep -E '(^|[[:space:]])(i|w)/-text([[:space:]]|$)' || true)
+[ -z "$bad_bazar" ] || {
+  printf '%s\n' 'LF_LINE_ENDINGS_FAIL: Bazar text metadata is marked binary:' >&2
+  printf '%s\n' "$bad_bazar" >&2
+  exit 1
+}
+
 bad=$(git ls-files --eol | grep -E '(^|[[:space:]])(i|w)/(crlf|mixed)([[:space:]]|$)' || true)
 [ -z "$bad" ] || {
   printf '%s\n' 'LF_LINE_ENDINGS_FAIL: CRLF or mixed line endings found:' >&2
