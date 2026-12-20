@@ -16,6 +16,8 @@ cp "$root/tools/encoding/maps/koi8u-display-conflicts.tsv" "$repo/tools/encoding
 git -C "$repo" init -q
 git -C "$repo" config user.name "WSM encoding test"
 git -C "$repo" config user.email "encoding-test@example.invalid"
+# The FPC KOI8-U wrapper materializes this compiler map in the current directory.
+printf '21866.txt\ntools/pascal/21866.txt\n' > "$repo/.gitignore"
 printf '\320\237\321\200\320\270\320\262\321\226\321\202\n' > "$repo/good.opaque"
 git -C "$repo" add .
 (cd "$repo" && sh scripts/check-encoding-tree.sh)
