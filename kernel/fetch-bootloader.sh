@@ -52,7 +52,7 @@ mkdir -p "$HOST_TOOLS/units" "$HOST_TOOLS/bin"
 for tool_path in "$BOOTLOADER_TRANSFORMER" "$BOOT_CONFIG_GENERATOR"; do
   tool_name=${tool_path##*/}
   tool_name=${tool_name%.lpr}
-  "$HOST_COMPILER" -n -Mobjfpc -Sh -O2 \
+  "$HOST_COMPILER" -Mobjfpc -Sh -O2 \
     -FU"$HOST_TOOLS/units" -FE"$HOST_TOOLS/bin" \
     "$ROOT/$tool_path" > "$HOST_TOOLS/$tool_name.compile.log" 2>&1 || {
       cat "$HOST_TOOLS/$tool_name.compile.log" >&2
