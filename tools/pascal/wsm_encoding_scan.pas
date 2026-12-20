@@ -216,10 +216,10 @@ begin
  if Rep then begin Issue('UNICODE_REPLACEMENT_CHARACTER',Path,LineNo); Reported:=True; end;
  if WrongFound then begin Issue('KOI8U_PSEUDOGRAPHIC_SUBSTITUTE',Path,LineNo); Reported:=True; end;
  if TryRecoverAsCodePage(S,1252,Recovered,RecoveredCyr) and (RecoveredCyr>=5) then begin
-  Issue('UTF8_MOJIBAKE_AS_CP1252',Path,LineNo); Reported:=True;
+  Issue('UTF8_MOJIBAKE_AS_Windows1252',Path,LineNo); Reported:=True;
  end
  else if TryRecoverAsCodePage(S,1251,Recovered,RecoveredCyr) and (RecoveredCyr>=5) then begin
-  Issue('UTF8_MOJIBAKE_AS_CP1251',Path,LineNo); Reported:=True;
+  Issue('UTF8_MOJIBAKE_AS_Windows1251',Path,LineNo); Reported:=True;
  end
  else if (LatinCount>=5) and (MappedCyr>=5) and (MappedCyr*100>=LatinCount*65) and (MappedCyr>OriginalCyr) then begin
   Issue('KOI8U_AS_LATIN1_MOJIBAKE',Path,LineNo); Reported:=True;
