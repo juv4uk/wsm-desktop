@@ -16,7 +16,7 @@ cp "$root/tools/encoding/maps/koi8u-display-conflicts.tsv" "$repo/tools/encoding
 git -C "$repo" init -q
 git -C "$repo" config user.name "WSM encoding test"
 git -C "$repo" config user.email "encoding-test@example.invalid"
-printf '\320\237\321\200\320\270\320\262\321\226\321\202\n' > "$repo/good.txt"
+printf '\320\237\321\200\320\270\320\262\321\226\321\202\n' > "$repo/good.opaque"
 git -C "$repo" add .
 (cd "$repo" && sh scripts/check-encoding-tree.sh)
 printf '\303\262\303\205\302\244\303\223\303\224\303\222\n' > "$repo/bad-mojibake.txt"
@@ -63,4 +63,19 @@ if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: replacement character passed" >&2; exit 1
 fi
 grep -Fq 'UNICODE_REPLACEMENT_CHARACTER bad-replacement.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
-echo "ENCODING_SCAN_TEST_PASS: clean UTF-8 accepted; all five corruption classes rejected"
+
+# The wrapper must refuse a stale snapshot with unstaged tracked changes.
+printf 'modified\\n' >> "$repo/good.opaque"
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: unstaged tracked change was not reported" >&2; exit 1
+fi
+grep -Fq 'tracked worktree differs from Git index' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" checkout -- good.opaque
+
+# Untracked source files must not silently disappear from the scan.
+printf 'untracked\\n' > "$repo/new-source.opaque"
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: untracked file was not reported" >&2; exit 1
+fi
+grep -Fq 'untracked, non-ignored files are outside the Git index' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+echo "ENCODING_SCAN_TEST_PASS: five corruption classes rejected; dirty and untracked trees refused"
