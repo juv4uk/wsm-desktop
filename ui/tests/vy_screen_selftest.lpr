@@ -116,6 +116,8 @@ begin
   Cfg.ScaleSel := ScaleAuto;
   CheckInt('автоматичний масштаб бере найб╕льший доступний',
     ScreenEffectiveScale(Cfg, 1920, 1080), 4);
+  CheckInt('automatic scale is capped at x4 on a 2560x1600 GOP mode',
+    ScreenEffectiveScale(Cfg, 2560, 1600), 4);
   Cfg.ScaleSel := 1;
   CheckInt('примусовий x1 збер╕га╓ться',
     ScreenEffectiveScale(Cfg, 1920, 1080), 1);

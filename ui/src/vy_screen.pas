@@ -91,6 +91,8 @@ var
   Fit: LongInt;
 begin
   Fit := ScreenFitScale(Cfg.Canvas, ScrW, ScrH);
+  if Fit > ScaleMax then
+    Fit := ScaleMax;
   if (Cfg.ScaleSel = ScaleAuto) or (Cfg.ScaleSel > Fit) or (Cfg.ScaleSel < 1) then
     Result := Fit
   else
