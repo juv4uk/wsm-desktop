@@ -1,25 +1,25 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  Джерело пакет╕в установки: тека на нос╕╖ (index.txt, <nix32>.narinfo, nar/<id>.nar).
-  Це перший крок #1651; кеш у г╕лц╕ bazar-cache ╕ стиснення xz лишаються наступними кроками.
+  п■п╤п╣я─п╣п╩п╬ п©п╟п╨п╣я┌я√п╡ я┐я│я┌п╟п╫п╬п╡п╨п╦: я┌п╣п╨п╟ п╫п╟ п╫п╬я│я√я≈ (index.txt, <nix32>.narinfo, nar/<id>.nar).
+  п╕п╣ п©п╣я─я┬п╦п╧ п╨я─п╬п╨ #1651; п╨п╣я┬ я┐ пЁя√п╩я├я√ bazar-cache я√ я│я┌п╦я│п╫п╣п╫п╫я▐ xz п╩п╦я┬п╟я▌я┌я▄я│я▐ п╫п╟я│я┌я┐п©п╫п╦п╪п╦ п╨я─п╬п╨п╟п╪п╦.
 
-  Дв╕ д╕╖, м╕ж якими н╕чого не зм╕ню╓ться у сховищ╕:
+  п■п╡я√ п╢я√я≈, п╪я√п╤ я▐п╨п╦п╪п╦ п╫я√я┤п╬пЁп╬ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐ я┐ я│я┘п╬п╡п╦я┴я√:
 
-    BazarSourceVerify  лише чита╓. Для кожного пакета манифеста перев╕ря╓: рядок index.txt,
-                       narinfo, NAR (SHA-256 ╕ розм╕р проти NarHash/NarSize), прив'язку ID до
-                       вм╕сту (7 hex ID це початок SHA-256 NAR, ╕м'я narinfo це nix32 цього ж
-                       хеша), картку package.card (id-верс╕я, апаратний клас), точн╕ залежност╕
-                       картки й References narinfo (мусять бути в манифест╕) ╕ порядок
-                       розгортання. Будь-яка розб╕жн╕сть зупиня╓ все, н╕чого не записано.
-    BazarSourceDeploy  розгорта╓ перев╕рене в ПОРОЖН╢ сховище через bazar_manager у порядку
-                       залежностей. Якщо щось не вдалось, уже поставлене зн╕ма╓ться, ╕ сховище
-                       лиша╓ться порожн╕м. П╕сля усп╕ху зв╕ря╓, що встановлено р╕вно манифест.
+    BazarSourceVerify  п╩п╦я┬п╣ я┤п╦я┌п╟я■. п■п╩я▐ п╨п╬п╤п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟ п╪п╟п╫п╦я└п╣я│я┌п╟ п©п╣я─п╣п╡я√я─я▐я■: я─я▐п╢п╬п╨ index.txt,
+                       narinfo, NAR (SHA-256 я√ я─п╬п╥п╪я√я─ п©я─п╬я┌п╦ NarHash/NarSize), п©я─п╦п╡'я▐п╥п╨я┐ ID п╢п╬
+                       п╡п╪я√я│я┌я┐ (7 hex ID я├п╣ п©п╬я┤п╟я┌п╬п╨ SHA-256 NAR, я√п╪'я▐ narinfo я├п╣ nix32 я├я▄п╬пЁп╬ п╤
+                       я┘п╣я┬п╟), п╨п╟я─я┌п╨я┐ package.card (id-п╡п╣я─я│я√я▐, п╟п©п╟я─п╟я┌п╫п╦п╧ п╨п╩п╟я│), я┌п╬я┤п╫я√ п╥п╟п╩п╣п╤п╫п╬я│я┌я√
+                       п╨п╟я─я┌п╨п╦ п╧ References narinfo (п╪я┐я│я▐я┌я▄ п╠я┐я┌п╦ п╡ п╪п╟п╫п╦я└п╣я│я┌я√) я√ п©п╬я─я▐п╢п╬п╨
+                       я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐. п▒я┐п╢я▄-я▐п╨п╟ я─п╬п╥п╠я√п╤п╫я√я│я┌я▄ п╥я┐п©п╦п╫я▐я■ п╡я│п╣, п╫я√я┤п╬пЁп╬ п╫п╣ п╥п╟п©п╦я│п╟п╫п╬.
+    BazarSourceDeploy  я─п╬п╥пЁп╬я─я┌п╟я■ п©п╣я─п╣п╡я√я─п╣п╫п╣ п╡ п÷п·п═п·п√п²п└ я│я┘п╬п╡п╦я┴п╣ я┤п╣я─п╣п╥ bazar_manager я┐ п©п╬я─я▐п╢п╨я┐
+                       п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧. п╞п╨я┴п╬ я┴п╬я│я▄ п╫п╣ п╡п╢п╟п╩п╬я│я▄, я┐п╤п╣ п©п╬я│я┌п╟п╡п╩п╣п╫п╣ п╥п╫я√п╪п╟я■я┌я▄я│я▐, я√ я│я┘п╬п╡п╦я┴п╣
+                       п╩п╦я┬п╟я■я┌я▄я│я▐ п©п╬я─п╬п╤п╫я√п╪. п÷я√я│п╩я▐ я┐я│п©я√я┘я┐ п╥п╡я√я─я▐я■, я┴п╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬ я─я√п╡п╫п╬ п╪п╟п╫п╦я└п╣я│я┌.
 
-  Модуль н╕чого не вигаду╓ про п╕дпис: якщо потр╕бен п╕дпис (RequireSignature), потр╕бна тека
-  дов╕рених ключ╕в, ╕ це перев╕ря╓ться до першого запису. Сам п╕дпис перев╕ря╓ bazar_manager.
-  Запис лише в Root (сховище); тека-джерело чита╓ться й не зм╕ню╓ться. Ф╕зичн╕ диски не ч╕паються:
-  Root зада╓ той, хто виклика╓.
+  п°п╬п╢я┐п╩я▄ п╫я√я┤п╬пЁп╬ п╫п╣ п╡п╦пЁп╟п╢я┐я■ п©я─п╬ п©я√п╢п©п╦я│: я▐п╨я┴п╬ п©п╬я┌я─я√п╠п╣п╫ п©я√п╢п©п╦я│ (RequireSignature), п©п╬я┌я─я√п╠п╫п╟ я┌п╣п╨п╟
+  п╢п╬п╡я√я─п╣п╫п╦я┘ п╨п╩я▌я┤я√п╡, я√ я├п╣ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╢п╬ п©п╣я─я┬п╬пЁп╬ п╥п╟п©п╦я│я┐. п║п╟п╪ п©я√п╢п©п╦я│ п©п╣я─п╣п╡я√я─я▐я■ bazar_manager.
+  п≈п╟п©п╦я│ п╩п╦я┬п╣ п╡ Root (я│я┘п╬п╡п╦я┴п╣); я┌п╣п╨п╟-п╢п╤п╣я─п╣п╩п╬ я┤п╦я┌п╟я■я┌я▄я│я▐ п╧ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐. п╓я√п╥п╦я┤п╫я√ п╢п╦я│п╨п╦ п╫п╣ я┤я√п©п╟я▌я┌я▄я│я▐:
+  Root п╥п╟п╢п╟я■ я┌п╬п╧, я┘я┌п╬ п╡п╦п╨п╩п╦п╨п╟я■.
 }
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit bazar_source;
@@ -34,17 +34,17 @@ const
 
 type
   TBazarSourcePackage = record
-    Id: string;             { ╕м'я-верс╕я-7hex }
-    Stem: string;           { ╕м'я-верс╕я, без -7hex }
+    Id: string;             { я√п╪'я▐-п╡п╣я─я│я√я▐-7hex }
+    Stem: string;           { я√п╪'я▐-п╡п╣я─я│я√я▐, п╠п╣п╥ -7hex }
     NarInfoPath: string;
     NarPath: string;
-    NarSha256: string;      { hex, SHA-256 нестисненого NAR }
+    NarSha256: string;      { hex, SHA-256 п╫п╣я│я┌п╦я│п╫п╣п╫п╬пЁп╬ NAR }
     NarSize: QWord;
-    Temp: Boolean;          { NarPath лежить у scratch-тец╕ й потребу╓ зняття }
-    NoCard: Boolean;        { у NAR нема package.card: ставиться як ╓, без залежностей, клас v1 }
+    Temp: Boolean;          { NarPath п╩п╣п╤п╦я┌я▄ я┐ scratch-я┌п╣я├я√ п╧ п©п╬я┌я─п╣п╠я┐я■ п╥п╫я▐я┌я┌я▐ }
+    NoCard: Boolean;        { я┐ NAR п╫п╣п╪п╟ package.card: я│я┌п╟п╡п╦я┌я▄я│я▐ я▐п╨ я■, п╠п╣п╥ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧, п╨п╩п╟я│ v1 }
   end;
 
-  { Пакети в порядку розгортання: залежност╕ йдуть перед тими, хто в╕д них залежить. }
+  { п÷п╟п╨п╣я┌п╦ п╡ п©п╬я─я▐п╢п╨я┐ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐: п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╧п╢я┐я┌я▄ п©п╣я─п╣п╢ я┌п╦п╪п╦, я┘я┌п╬ п╡я√п╢ п╫п╦я┘ п╥п╟п╩п╣п╤п╦я┌я▄. }
   TBazarSource = record
     Dir: string;
     Scratch: string;
@@ -52,21 +52,21 @@ type
     Packages: array[0..BazarSourceMax - 1] of TBazarSourcePackage;
   end;
 
-{ Чита╓ теку-джерело й не зм╕ню╓ ╖╖. CpuLevel 1..4 це клас машини (x86-64-v1..v4): пакет вищого
-  класу в╕дхиля╓ться. ScratchDir потр╕бна лише для пакет╕в ╕з Compression: xz: туди розпакову╓ться
-  нестиснений NAR (<id>.nar); тека ма╓ ╕снувати, не бути символ╕чним посиланням ╕ не лежати в тец╕
-  джерела. Для Compression: none може бути порожньою. }
+{ п╖п╦я┌п╟я■ я┌п╣п╨я┐-п╢п╤п╣я─п╣п╩п╬ п╧ п╫п╣ п╥п╪я√п╫я▌я■ я≈я≈. CpuLevel 1..4 я├п╣ п╨п╩п╟я│ п╪п╟я┬п╦п╫п╦ (x86-64-v1..v4): п©п╟п╨п╣я┌ п╡п╦я┴п╬пЁп╬
+  п╨п╩п╟я│я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐. ScratchDir п©п╬я┌я─я√п╠п╫п╟ п╩п╦я┬п╣ п╢п╩я▐ п©п╟п╨п╣я┌я√п╡ я√п╥ Compression: xz: я┌я┐п╢п╦ я─п╬п╥п©п╟п╨п╬п╡я┐я■я┌я▄я│я▐
+  п╫п╣я│я┌п╦я│п╫п╣п╫п╦п╧ NAR (<id>.nar); я┌п╣п╨п╟ п╪п╟я■ я√я│п╫я┐п╡п╟я┌п╦, п╫п╣ п╠я┐я┌п╦ я│п╦п╪п╡п╬п╩я√я┤п╫п╦п╪ п©п╬я│п╦п╩п╟п╫п╫я▐п╪ я√ п╫п╣ п╩п╣п╤п╟я┌п╦ п╡ я┌п╣я├я√
+  п╢п╤п╣я─п╣п╩п╟. п■п╩я▐ Compression: none п╪п╬п╤п╣ п╠я┐я┌п╦ п©п╬я─п╬п╤п╫я▄п╬я▌. }
 function BazarSourceVerify(const Dir: string; const Manifest: TBazarManifest;
   CpuLevel: Byte; const ScratchDir: string; out Source: TBazarSource;
   out ErrorText: string): Boolean;
 
-{ Зн╕ма╓ розпакован╕ NAR з╕ scratch-теки. Саму теку не ч╕па╓: нею волод╕╓ викликач. }
+{ п≈п╫я√п╪п╟я■ я─п╬п╥п©п╟п╨п╬п╡п╟п╫я√ NAR п╥я√ scratch-я┌п╣п╨п╦. п║п╟п╪я┐ я┌п╣п╨я┐ п╫п╣ я┤я√п©п╟я■: п╫п╣я▌ п╡п╬п╩п╬п╢я√я■ п╡п╦п╨п╩п╦п╨п╟я┤. }
 procedure BazarSourceCleanup(const Source: TBazarSource);
 
-{ Швидкий огляд для в╕кна: н╕чого не розпакову╓ й не пише. За манифестом ╕ index.txt перев╕ря╓
-  narinfo (╕м'я, StorePath, стиснення, URL), а файл передач╕ проти FileHash/FileSize. NarHash ╕
-  вм╕ст NAR тут НЕ перев╕ряються: це робить BazarSourceVerify перед розгортанням. Sizes це NarSize
-  ╕з narinfo (нестиснений розм╕р). Ids ╕ Sizes йдуть у порядку манифеста. }
+{ п╗п╡п╦п╢п╨п╦п╧ п╬пЁп╩я▐п╢ п╢п╩я▐ п╡я√п╨п╫п╟: п╫я√я┤п╬пЁп╬ п╫п╣ я─п╬п╥п©п╟п╨п╬п╡я┐я■ п╧ п╫п╣ п©п╦я┬п╣. п≈п╟ п╪п╟п╫п╦я└п╣я│я┌п╬п╪ я√ index.txt п©п╣я─п╣п╡я√я─я▐я■
+  narinfo (я√п╪'я▐, StorePath, я│я┌п╦я│п╫п╣п╫п╫я▐, URL), п╟ я└п╟п╧п╩ п©п╣я─п╣п╢п╟я┤я√ п©я─п╬я┌п╦ FileHash/FileSize. NarHash я√
+  п╡п╪я√я│я┌ NAR я┌я┐я┌ п²п∙ п©п╣я─п╣п╡я√я─я▐я▌я┌я▄я│я▐: я├п╣ я─п╬п╠п╦я┌я▄ BazarSourceVerify п©п╣я─п╣п╢ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐п╪. Sizes я├п╣ NarSize
+  я√п╥ narinfo (п╫п╣я│я┌п╦я│п╫п╣п╫п╦п╧ я─п╬п╥п╪я√я─). Ids я√ Sizes п╧п╢я┐я┌я▄ я┐ п©п╬я─я▐п╢п╨я┐ п╪п╟п╫п╦я└п╣я│я┌п╟. }
 type
   TBazarSurveyIds = array of string;
   TBazarSurveySizes = array of Int64;
@@ -74,11 +74,11 @@ type
 function BazarSourceSurvey(const Dir: string; const Manifest: TBazarManifest;
   out Ids: TBazarSurveyIds; out Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
 
-{ Огляд покол╕ння з ТЕКА/system.manifest: те саме, що BazarSourceSurvey, плюс номер покол╕ння. }
+{ п·пЁп╩я▐п╢ п©п╬п╨п╬п╩я√п╫п╫я▐ п╥ п╒п∙п п░/system.manifest: я┌п╣ я│п╟п╪п╣, я┴п╬ BazarSourceSurvey, п©п╩я▌я│ п╫п╬п╪п╣я─ п©п╬п╨п╬п╩я√п╫п╫я▐. }
 function BazarSourceSurveyDir(const Dir: string; out Generation: Int64;
   out Ids: TBazarSurveyIds; out Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
 
-{ Розгорта╓ Source у порожн╓ сховище Root. Installed це к╕льк╕сть встановлених пакет╕в. }
+{ п═п╬п╥пЁп╬я─я┌п╟я■ Source я┐ п©п╬я─п╬п╤п╫я■ я│я┘п╬п╡п╦я┴п╣ Root. Installed я├п╣ п╨я√п╩я▄п╨я√я│я┌я▄ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦я┘ п©п╟п╨п╣я┌я√п╡. }
 function BazarSourceDeploy(const Source: TBazarSource; const Root, TrustedKeysDir: string;
   RequireSignature: Boolean; CpuLevel: Byte; out Installed: LongInt;
   out ErrorText: string): Boolean;
@@ -90,7 +90,7 @@ uses
 
 const
   SmallFileMax = 1024 * 1024;
-  NarSizeMax = Int64(4) * 1024 * 1024 * 1024;  { межа розпакованого NAR з narinfo }
+  NarSizeMax = Int64(4) * 1024 * 1024 * 1024;  { п╪п╣п╤п╟ я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╬пЁп╬ NAR п╥ narinfo }
 
 type
   TFields = record
@@ -109,7 +109,7 @@ begin
   ErrorText := '';
   if IsLink(Path) or (not IsRegularFile(Path)) then
   begin
-    ErrorText := 'нема╓ звичайного файла: ' + Path;
+    ErrorText := 'п╫п╣п╪п╟я■ п╥п╡п╦я┤п╟п╧п╫п╬пЁп╬ я└п╟п╧п╩п╟: ' + Path;
     Exit;
   end;
   try
@@ -117,7 +117,7 @@ begin
     try
       if (F.Size <= 0) or (F.Size > SmallFileMax) then
       begin
-        ErrorText := 'розм╕р файла поза межами 1..1 MiB: ' + Path;
+        ErrorText := 'я─п╬п╥п╪я√я─ я└п╟п╧п╩п╟ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ 1..1 MiB: ' + Path;
         Exit;
       end;
       SetLength(Text, F.Size);
@@ -128,7 +128,7 @@ begin
   except
     on E: Exception do
     begin
-      ErrorText := 'не вдалося прочитати ' + Path + ': ' + E.Message;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ ' + Path + ': ' + E.Message;
       Exit;
     end;
   end;
@@ -149,7 +149,7 @@ begin
   Pos := E + 1;
 end;
 
-{ index.txt: "id <nix32>.narinfo". Поверта╓ ╕м'я narinfo для id; повтор id це неоднозначн╕сть. }
+{ index.txt: "id <nix32>.narinfo". п÷п╬п╡п╣я─я┌п╟я■ я√п╪'я▐ narinfo п╢п╩я▐ id; п©п╬п╡я┌п╬я─ id я├п╣ п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫я√я│я┌я▄. }
 function IndexLookup(const IndexText, Id: string; out InfoName, ErrorText: string): Boolean;
 var
   Pos: SizeInt;
@@ -172,9 +172,9 @@ begin
     end;
   end;
   if Found = 0 then
-    ErrorText := 'index.txt не м╕стить пакета ' + Id
+    ErrorText := 'index.txt п╫п╣ п╪я√я│я┌п╦я┌я▄ п©п╟п╨п╣я┌п╟ ' + Id
   else if Found > 1 then
-    ErrorText := 'index.txt м╕стить пакет ' + Id + ' к╕лька раз╕в'
+    ErrorText := 'index.txt п╪я√я│я┌п╦я┌я▄ п©п╟п╨п╣я┌ ' + Id + ' п╨я√п╩я▄п╨п╟ я─п╟п╥я√п╡'
   else
     Result := True;
 end;
@@ -227,7 +227,7 @@ begin
       end
       else
       begin
-        ErrorText := 'рядок narinfo без "ключ: значення"';
+        ErrorText := 'я─я▐п╢п╬п╨ narinfo п╠п╣п╥ "п╨п╩я▌я┤: п╥п╫п╟я┤п╣п╫п╫я▐"';
         Exit;
       end;
     end
@@ -247,7 +247,7 @@ begin
   end;
   if Dup or ((Mask and 127) <> 127) then
   begin
-    ErrorText := 'narinfo без обов''язкових пол╕в або з повтором поля';
+    ErrorText := 'narinfo п╠п╣п╥ п╬п╠п╬п╡''я▐п╥п╨п╬п╡п╦я┘ п©п╬п╩я√п╡ п╟п╠п╬ п╥ п©п╬п╡я┌п╬я─п╬п╪ п©п╬п╩я▐';
     Exit;
   end;
   if (Mask and 128) = 0 then
@@ -257,7 +257,7 @@ end;
 
 function SafeUrl(const Url, Id, Ext: string): Boolean;
 begin
-  { Лише nar/<id>.nar або nar/<id>.nar.xz: жодних обход╕в каталог╕в ╕ сторонн╕х ╕мен. }
+  { п⌡п╦я┬п╣ nar/<id>.nar п╟п╠п╬ nar/<id>.nar.xz: п╤п╬п╢п╫п╦я┘ п╬п╠я┘п╬п╢я√п╡ п╨п╟я┌п╟п╩п╬пЁя√п╡ я√ я│я┌п╬я─п╬п╫п╫я√я┘ я√п╪п╣п╫. }
   Result := Url = 'nar/' + Id + Ext;
 end;
 
@@ -272,7 +272,7 @@ begin
   ErrorText := '';
   if IsLink(Path) or (not IsRegularFile(Path)) then
   begin
-    ErrorText := 'NAR в╕дсутн╕й або це не звичайний файл: ' + Path;
+    ErrorText := 'NAR п╡я√п╢я│я┐я┌п╫я√п╧ п╟п╠п╬ я├п╣ п╫п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩: ' + Path;
     Exit;
   end;
   try
@@ -286,7 +286,7 @@ begin
   except
     on E: Exception do
     begin
-      ErrorText := 'не вдалося прочитати NAR ' + Path + ': ' + E.Message;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ NAR ' + Path + ': ' + E.Message;
       Exit;
     end;
   end;
@@ -303,7 +303,7 @@ begin
   Result := -1;
 end;
 
-{ Розбира╓ References ("id id id") ╕ перев╕ря╓, що кожне посилання ╓ в манифест╕ (або це сам пакет). }
+{ п═п╬п╥п╠п╦я─п╟я■ References ("id id id") я√ п©п╣я─п╣п╡я√я─я▐я■, я┴п╬ п╨п╬п╤п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐ я■ п╡ п╪п╟п╫п╦я└п╣я│я┌я√ (п╟п╠п╬ я├п╣ я│п╟п╪ п©п╟п╨п╣я┌). }
 function CheckReferences(const Refs, Own: string; const Manifest: TBazarManifest;
   out ErrorText: string): Boolean;
 var
@@ -322,16 +322,16 @@ begin
     Pos := E + 1;
     if (Item <> '') and (Item <> Own) and (IndexOfId(Manifest, Item) < 0) then
     begin
-      ErrorText := 'narinfo посила╓ться на ' + Item + ', якого нема в манифест╕';
+      ErrorText := 'narinfo п©п╬я│п╦п╩п╟я■я┌я▄я│я▐ п╫п╟ ' + Item + ', я▐п╨п╬пЁп╬ п╫п╣п╪п╟ п╡ п╪п╟п╫п╦я└п╣я│я┌я√';
       Exit;
     end;
   end;
   Result := True;
 end;
 
-{ Розпакову╓ передачу .xz у Scratch/<id>.nar. Ус╕ меж╕ беруться з narinfo, який ще не дов╕рений:
-  NarSize обмежений NarSizeMax ╕ ╓ жорсткою межею виводу (захист в╕д бомби), точний розм╕р виводу
-  мусить зб╕гтися з NarSize, а FileHash/FileSize мусять в╕дпов╕дати справжньому .xz-файлу. }
+{ п═п╬п╥п©п╟п╨п╬п╡я┐я■ п©п╣я─п╣п╢п╟я┤я┐ .xz я┐ Scratch/<id>.nar. пёя│я√ п╪п╣п╤я√ п╠п╣я─я┐я┌я▄я│я▐ п╥ narinfo, я▐п╨п╦п╧ я┴п╣ п╫п╣ п╢п╬п╡я√я─п╣п╫п╦п╧:
+  NarSize п╬п╠п╪п╣п╤п╣п╫п╦п╧ NarSizeMax я√ я■ п╤п╬я─я│я┌п╨п╬я▌ п╪п╣п╤п╣я▌ п╡п╦п╡п╬п╢я┐ (п╥п╟я┘п╦я│я┌ п╡я√п╢ п╠п╬п╪п╠п╦), я┌п╬я┤п╫п╦п╧ я─п╬п╥п╪я√я─ п╡п╦п╡п╬п╢я┐
+  п╪я┐я│п╦я┌я▄ п╥п╠я√пЁя┌п╦я│я▐ п╥ NarSize, п╟ FileHash/FileSize п╪я┐я│я▐я┌я▄ п╡я√п╢п©п╬п╡я√п╢п╟я┌п╦ я│п©я─п╟п╡п╤п╫я▄п╬п╪я┐ .xz-я└п╟п╧п╩я┐. }
 function UnpackXz(const XzPath, Scratch, Id: string; const F: TFields;
   var P: TBazarSourcePackage; out ErrorText: string): Boolean;
 var
@@ -345,12 +345,12 @@ begin
   ErrorText := '';
   if Scratch = '' then
   begin
-    ErrorText := 'для Compression: xz потр╕бна scratch-тека';
+    ErrorText := 'п╢п╩я▐ Compression: xz п©п╬я┌я─я√п╠п╫п╟ scratch-я┌п╣п╨п╟';
     Exit;
   end;
   if (not TryStrToInt64(F.NarSize, NarSize)) or (NarSize < 1) or (NarSize > NarSizeMax) then
   begin
-    ErrorText := 'NarSize поза межами 1..' + IntToStr(NarSizeMax);
+    ErrorText := 'NarSize п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ 1..' + IntToStr(NarSizeMax);
     Exit;
   end;
   if not Sha256OfFile(XzPath, XHex, XSize, DecErr) then
@@ -360,18 +360,18 @@ begin
   end;
   if 'sha256:' + Copy(NarInfoHashNixBase32(XHex), 1, 52) <> F.FileHash then
   begin
-    ErrorText := 'FileHash narinfo не зб╕га╓ться з .xz-файлом';
+    ErrorText := 'FileHash narinfo п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ .xz-я└п╟п╧п╩п╬п╪';
     Exit;
   end;
   if IntToStr(XSize) <> F.FileSize then
   begin
-    ErrorText := 'FileSize narinfo не зб╕га╓ться з розм╕ром .xz-файла';
+    ErrorText := 'FileSize narinfo п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я─п╬п╥п╪я√я─п╬п╪ .xz-я└п╟п╧п╩п╟';
     Exit;
   end;
   Target := Scratch + Id + '.nar';
   if IsLink(Target) then
   begin
-    ErrorText := 'у scratch-тец╕ вже ╓ символ╕чне посилання ' + Target;
+    ErrorText := 'я┐ scratch-я┌п╣я├я√ п╡п╤п╣ я■ я│п╦п╪п╡п╬п╩я√я┤п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐ ' + Target;
     Exit;
   end;
   P.NarPath := Target;
@@ -398,12 +398,12 @@ begin
   end;
   if not Ok then
   begin
-    ErrorText := 'розпаковка xz: ' + DecErr;
+    ErrorText := 'я─п╬п╥п©п╟п╨п╬п╡п╨п╟ xz: ' + DecErr;
     Exit;
   end;
   if W <> QWord(NarSize) then
   begin
-    ErrorText := 'розпаковано ' + IntToStr(W) + ' байт, NarSize каже ' + IntToStr(NarSize);
+    ErrorText := 'я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╬ ' + IntToStr(W) + ' п╠п╟п╧я┌, NarSize п╨п╟п╤п╣ ' + IntToStr(NarSize);
     Exit;
   end;
   Result := True;
@@ -432,7 +432,7 @@ begin
   end;
   if InfoName <> Manifest.Packages[I].NarInfo then
   begin
-    ErrorText := Id + ': index.txt вказу╓ на ╕нший narinfo, н╕ж манифест';
+    ErrorText := Id + ': index.txt п╡п╨п╟п╥я┐я■ п╫п╟ я√п╫я┬п╦п╧ narinfo, п╫я√п╤ п╪п╟п╫п╦я└п╣я│я┌';
     Exit;
   end;
   P.NarInfoPath := Dir + InfoName;
@@ -448,14 +448,14 @@ begin
   end;
   if F.StorePath <> '/bazar/' + Id then
   begin
-    ErrorText := Id + ': StorePath narinfo не в╕дпов╕да╓ ID';
+    ErrorText := Id + ': StorePath narinfo п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ ID';
     Exit;
   end;
   P.Temp := False;
   P.NoCard := False;
   if (F.Compression <> 'none') and (F.Compression <> 'xz') then
   begin
-    ErrorText := Id + ': неп╕дтримуване стиснення ' + F.Compression + ' (потр╕бно none або xz)';
+    ErrorText := Id + ': п╫п╣п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╣ я│я┌п╦я│п╫п╣п╫п╫я▐ ' + F.Compression + ' (п©п╬я┌я─я√п╠п╫п╬ none п╟п╠п╬ xz)';
     Exit;
   end;
   if F.Compression = 'xz' then
@@ -464,13 +464,13 @@ begin
     Ext := '.nar';
   if not SafeUrl(F.Url, Id, Ext) then
   begin
-    ErrorText := Id + ': URL ма╓ бути nar/' + Id + Ext;
+    ErrorText := Id + ': URL п╪п╟я■ п╠я┐я┌п╦ nar/' + Id + Ext;
     Exit;
   end;
   if F.Compression = 'xz' then
   begin
-    { Передача це .xz: зв╕ря╓мо FileHash/FileSize, розпакову╓мо в scratch з межею NarSize,
-      дал╕ перев╕ря╓мо вже нестиснений NAR точно так само, як для none. }
+    { п÷п╣я─п╣п╢п╟я┤п╟ я├п╣ .xz: п╥п╡я√я─я▐я■п╪п╬ FileHash/FileSize, я─п╬п╥п©п╟п╨п╬п╡я┐я■п╪п╬ п╡ scratch п╥ п╪п╣п╤п╣я▌ NarSize,
+      п╢п╟п╩я√ п©п╣я─п╣п╡я√я─я▐я■п╪п╬ п╡п╤п╣ п╫п╣я│я┌п╦я│п╫п╣п╫п╦п╧ NAR я┌п╬я┤п╫п╬ я┌п╟п╨ я│п╟п╪п╬, я▐п╨ п╢п╩я▐ none. }
     if not UnpackXz(Dir + F.Url, ScratchDir, Id, F, P, Err) then
     begin
       ErrorText := Id + ': ' + Err;
@@ -486,27 +486,27 @@ begin
   end;
   if not NarInfoMatches(InfoText, Hex, Size, Err) then
   begin
-    ErrorText := Id + ': NAR не зб╕га╓ться з narinfo: ' + Err;
+    ErrorText := Id + ': NAR п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ narinfo: ' + Err;
     Exit;
   end;
-  { Нестиснений NAR: передача й вм╕ст це той самий файл. }
+  { п²п╣я│я┌п╦я│п╫п╣п╫п╦п╧ NAR: п©п╣я─п╣п╢п╟я┤п╟ п╧ п╡п╪я√я│я┌ я├п╣ я┌п╬п╧ я│п╟п╪п╦п╧ я└п╟п╧п╩. }
   if (F.Compression = 'none') and ((F.FileHash <> F.NarHash) or (F.FileSize <> F.NarSize)) then
   begin
-    ErrorText := Id + ': FileHash/FileSize не зб╕гаються з NarHash/NarSize при Compression: none';
+    ErrorText := Id + ': FileHash/FileSize п╫п╣ п╥п╠я√пЁп╟я▌я┌я▄я│я▐ п╥ NarHash/NarSize п©я─п╦ Compression: none';
     Exit;
   end;
   P.NarSha256 := Hex;
   P.NarSize := Size;
   if (Length(Id) < 9) or (Copy(Id, Length(Id) - 7, 8) <> '-' + Copy(Hex, 1, 7)) then
   begin
-    ErrorText := Id + ': 7 hex ID не зб╕гаються з початком SHA-256 NAR';
+    ErrorText := Id + ': 7 hex ID п╫п╣ п╥п╠я√пЁп╟я▌я┌я▄я│я▐ п╥ п©п╬я┤п╟я┌п╨п╬п╪ SHA-256 NAR';
     Exit;
   end;
   P.Stem := Copy(Id, 1, Length(Id) - 8);
   Nix := NarInfoHashNixBase32(Hex);
   if Copy(Nix, 1, 32) + '.narinfo' <> InfoName then
   begin
-    ErrorText := Id + ': ╕м''я narinfo не в╕дпов╕да╓ хешу NAR';
+    ErrorText := Id + ': я√п╪''я▐ narinfo п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ я┘п╣я┬я┐ NAR';
     Exit;
   end;
   if not CheckReferences(F.References, Id, Manifest, Err) then
@@ -515,32 +515,32 @@ begin
     Exit;
   end;
 
-  { Картка: id-верс╕я, апаратний клас ╕ точн╕ залежност╕. Розпаковка ╕де в тимчасову теку,
-    не в сховище. }
+  { п п╟я─я┌п╨п╟: id-п╡п╣я─я│я√я▐, п╟п©п╟я─п╟я┌п╫п╦п╧ п╨п╩п╟я│ я√ я┌п╬я┤п╫я√ п╥п╟п╩п╣п╤п╫п╬я│я┌я√. п═п╬п╥п©п╟п╨п╬п╡п╨п╟ я√п╢п╣ п╡ я┌п╦п╪я┤п╟я│п╬п╡я┐ я┌п╣п╨я┐,
+    п╫п╣ п╡ я│я┘п╬п╡п╦я┴п╣. }
   try
     InspectNarCandidate(P.NarPath, Card, HasCard, Tmp);
   except
     on E: Exception do
     begin
-      ErrorText := Id + ': NAR не пройшов ╕нспекц╕ю: ' + E.Message;
+      ErrorText := Id + ': NAR п╫п╣ п©я─п╬п╧я┬п╬п╡ я√п╫я│п©п╣п╨я├я√я▌: ' + E.Message;
       Exit;
     end;
   end;
   if Tmp <> Hex then
   begin
-    ErrorText := Id + ': NAR зм╕нився п╕д час перев╕рки';
+    ErrorText := Id + ': NAR п╥п╪я√п╫п╦п╡я│я▐ п©я√п╢ я┤п╟я│ п©п╣я─п╣п╡я√я─п╨п╦';
     Exit;
   end;
   P.NoCard := not HasCard;
   NeedIds := TStringList.Create;
   if P.NoCard then
   begin
-    { Без картки пакет не заявля╓ н╕ залежностей, н╕ апаратного класу (v1), н╕ прав: bazar install
-      ставить так╕ пакети так само. ╤м'я для встановлення береться з ID, тож потр╕бен stage у scratch. }
+    { п▒п╣п╥ п╨п╟я─я┌п╨п╦ п©п╟п╨п╣я┌ п╫п╣ п╥п╟я▐п╡п╩я▐я■ п╫я√ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧, п╫я√ п╟п©п╟я─п╟я┌п╫п╬пЁп╬ п╨п╩п╟я│я┐ (v1), п╫я√ п©я─п╟п╡: bazar install
+      я│я┌п╟п╡п╦я┌я▄ я┌п╟п╨я√ п©п╟п╨п╣я┌п╦ я┌п╟п╨ я│п╟п╪п╬. п├п╪'я▐ п╢п╩я▐ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п╠п╣я─п╣я┌я▄я│я▐ п╥ ID, я┌п╬п╤ п©п╬я┌я─я√п╠п╣п╫ stage я┐ scratch. }
     if ScratchDir = '' then
     begin
       FreeAndNil(NeedIds);
-      ErrorText := Id + ': пакет без package.card потребу╓ scratch-теки для встановлення';
+      ErrorText := Id + ': п©п╟п╨п╣я┌ п╠п╣п╥ package.card п©п╬я┌я─п╣п╠я┐я■ scratch-я┌п╣п╨п╦ п╢п╩я▐ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐';
       Exit;
     end;
     Result := True;
@@ -549,14 +549,14 @@ begin
   if Card.Id + '-' + Card.Version <> P.Stem then
   begin
     FreeAndNil(NeedIds);
-    ErrorText := Id + ': ID не зб╕га╓ться з id-version у package.card';
+    ErrorText := Id + ': ID п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ id-version я┐ package.card';
     Exit;
   end;
   if Card.HardwareLevel > CpuLevel then
   begin
     FreeAndNil(NeedIds);
-    ErrorText := Id + ': пакет потребу╓ ' + CardHardwareLevelName(Card.HardwareLevel) +
-      ', машина ма╓ лише ' + CardHardwareLevelName(CpuLevel);
+    ErrorText := Id + ': п©п╟п╨п╣я┌ п©п╬я┌я─п╣п╠я┐я■ ' + CardHardwareLevelName(Card.HardwareLevel) +
+      ', п╪п╟я┬п╦п╫п╟ п╪п╟я■ п╩п╦я┬п╣ ' + CardHardwareLevelName(CpuLevel);
     Exit;
   end;
   for J := 0 to Card.NeedCount - 1 do
@@ -564,7 +564,7 @@ begin
     if IndexOfId(Manifest, Card.Needs[J]) < 0 then
     begin
       FreeAndNil(NeedIds);
-      ErrorText := Id + ': картка потребу╓ ' + Card.Needs[J] + ', якого нема в манифест╕';
+      ErrorText := Id + ': п╨п╟я─я┌п╨п╟ п©п╬я┌я─п╣п╠я┐я■ ' + Card.Needs[J] + ', я▐п╨п╬пЁп╬ п╫п╣п╪п╟ п╡ п╪п╟п╫п╦я└п╣я│я┌я√';
       Exit;
     end;
     NeedIds.Add(Card.Needs[J]);
@@ -587,7 +587,7 @@ begin
   SetLength(Sizes, 0);
   if (Manifest.PackageCount < 1) or (Manifest.PackageCount > BazarSourceMax) then
   begin
-    ErrorText := 'манифест ма╓ хибну к╕льк╕сть пакет╕в';
+    ErrorText := 'п╪п╟п╫п╦я└п╣я│я┌ п╪п╟я■ я┘п╦п╠п╫я┐ п╨я√п╩я▄п╨я√я│я┌я▄ п©п╟п╨п╣я┌я√п╡';
     Exit;
   end;
   D := IncludeTrailingPathDelimiter(Dir);
@@ -604,7 +604,7 @@ begin
     if (not IndexLookup(IndexText, Id, InfoName, Err)) or (InfoName <> Manifest.Packages[I].NarInfo) then
     begin
       if Err = '' then
-        Err := 'index.txt вказу╓ на ╕нший narinfo, н╕ж манифест';
+        Err := 'index.txt п╡п╨п╟п╥я┐я■ п╫п╟ я√п╫я┬п╦п╧ narinfo, п╫я√п╤ п╪п╟п╫п╦я└п╣я│я┌';
       ErrorText := Id + ': ' + Err;
       Exit;
     end;
@@ -615,12 +615,12 @@ begin
     end;
     if F.StorePath <> '/bazar/' + Id then
     begin
-      ErrorText := Id + ': StorePath narinfo не в╕дпов╕да╓ ID';
+      ErrorText := Id + ': StorePath narinfo п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ ID';
       Exit;
     end;
     if (F.Compression <> 'none') and (F.Compression <> 'xz') then
     begin
-      ErrorText := Id + ': неп╕дтримуване стиснення ' + F.Compression;
+      ErrorText := Id + ': п╫п╣п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╣ я│я┌п╦я│п╫п╣п╫п╫я▐ ' + F.Compression;
       Exit;
     end;
     if F.Compression = 'xz' then
@@ -629,12 +629,12 @@ begin
       Ext := '.nar';
     if not SafeUrl(F.Url, Id, Ext) then
     begin
-      ErrorText := Id + ': URL ма╓ бути nar/' + Id + Ext;
+      ErrorText := Id + ': URL п╪п╟я■ п╠я┐я┌п╦ nar/' + Id + Ext;
       Exit;
     end;
     if (not TryStrToInt64(F.NarSize, NarSize)) or (NarSize < 1) or (NarSize > NarSizeMax) then
     begin
-      ErrorText := Id + ': NarSize поза межами 1..' + IntToStr(NarSizeMax);
+      ErrorText := Id + ': NarSize п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ 1..' + IntToStr(NarSizeMax);
       Exit;
     end;
     if not Sha256OfFile(D + F.Url, Hex, XSize, Err) then
@@ -644,12 +644,12 @@ begin
     end;
     if 'sha256:' + Copy(NarInfoHashNixBase32(Hex), 1, 52) <> F.FileHash then
     begin
-      ErrorText := Id + ': FileHash narinfo не зб╕га╓ться з файлом передач╕';
+      ErrorText := Id + ': FileHash narinfo п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я└п╟п╧п╩п╬п╪ п©п╣я─п╣п╢п╟я┤я√';
       Exit;
     end;
     if IntToStr(XSize) <> F.FileSize then
     begin
-      ErrorText := Id + ': FileSize narinfo не зб╕га╓ться з розм╕ром файла передач╕';
+      ErrorText := Id + ': FileSize narinfo п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я─п╬п╥п╪я√я─п╬п╪ я└п╟п╧п╩п╟ п©п╣я─п╣п╢п╟я┤я√';
       Exit;
     end;
     Ids[I] := Id;
@@ -723,23 +723,23 @@ begin
   Source.Count := 0;
   if (CpuLevel < 1) or (CpuLevel > 4) then
   begin
-    ErrorText := 'клас машини ма╓ бути 1..4';
+    ErrorText := 'п╨п╩п╟я│ п╪п╟я┬п╦п╫п╦ п╪п╟я■ п╠я┐я┌п╦ 1..4';
     Exit;
   end;
   if (Manifest.PackageCount < 1) or (Manifest.PackageCount > BazarSourceMax) then
   begin
-    ErrorText := 'у манифест╕ нема пакет╕в';
+    ErrorText := 'я┐ п╪п╟п╫п╦я└п╣я│я┌я√ п╫п╣п╪п╟ п©п╟п╨п╣я┌я√п╡';
     Exit;
   end;
   if Dir = '' then
   begin
-    ErrorText := 'тека джерела не задана';
+    ErrorText := 'я┌п╣п╨п╟ п╢п╤п╣я─п╣п╩п╟ п╫п╣ п╥п╟п╢п╟п╫п╟';
     Exit;
   end;
   D := IncludeTrailingPathDelimiter(Dir);
   if IsLink(ExcludeTrailingPathDelimiter(D)) or (not DirectoryExists(D)) then
   begin
-    ErrorText := 'теки джерела нема або це символ╕чне посилання: ' + Dir;
+    ErrorText := 'я┌п╣п╨п╦ п╢п╤п╣я─п╣п╩п╟ п╫п╣п╪п╟ п╟п╠п╬ я├п╣ я│п╦п╪п╡п╬п╩я√я┤п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐: ' + Dir;
     Exit;
   end;
   if not ReadSmall(D + 'index.txt', IndexText, Err) then
@@ -753,12 +753,12 @@ begin
     S := IncludeTrailingPathDelimiter(ScratchDir);
     if IsLink(ExcludeTrailingPathDelimiter(S)) or (not DirectoryExists(S)) then
     begin
-      ErrorText := 'scratch-теки нема або це символ╕чне посилання: ' + ScratchDir;
+      ErrorText := 'scratch-я┌п╣п╨п╦ п╫п╣п╪п╟ п╟п╠п╬ я├п╣ я│п╦п╪п╡п╬п╩я√я┤п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐: ' + ScratchDir;
       Exit;
     end;
     if SamePathOrInside(S, D) or SamePathOrInside(D, S) then
     begin
-      ErrorText := 'scratch-тека й тека джерела не можуть лежати одна в одн╕й';
+      ErrorText := 'scratch-я┌п╣п╨п╟ п╧ я┌п╣п╨п╟ п╢п╤п╣я─п╣п╩п╟ п╫п╣ п╪п╬п╤я┐я┌я▄ п╩п╣п╤п╟я┌п╦ п╬п╢п╫п╟ п╡ п╬п╢п╫я√п╧';
       Exit;
     end;
   end;
@@ -773,7 +773,7 @@ begin
       if not VerifyOne(D, IndexText, S, Manifest, I, CpuLevel, Per[I], Needs[I], ErrorText) then
         Exit;
 
-    { Порядок розгортання: на кожному кроц╕ перший за манифестом пакет, чи╖ залежност╕ вже стоять. }
+    { п÷п╬я─я▐п╢п╬п╨ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐: п╫п╟ п╨п╬п╤п╫п╬п╪я┐ п╨я─п╬я├я√ п©п╣я─я┬п╦п╧ п╥п╟ п╪п╟п╫п╦я└п╣я│я┌п╬п╪ п©п╟п╨п╣я┌, я┤п╦я≈ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╡п╤п╣ я│я┌п╬я▐я┌я▄. }
     Placed := 0;
     while Placed < Manifest.PackageCount do
     begin
@@ -800,7 +800,7 @@ begin
       end;
       if Slot < 0 then
       begin
-        ErrorText := 'залежност╕ пакет╕в утворюють цикл';
+        ErrorText := 'п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п©п╟п╨п╣я┌я√п╡ я┐я┌п╡п╬я─я▌я▌я┌я▄ я├п╦п╨п╩';
         Exit;
       end;
       Done[Slot] := True;
@@ -812,7 +812,7 @@ begin
     Source.Count := Placed;
     Result := True;
   finally
-    { Невдача зн╕ма╓ все розпаковане: п╕сля в╕дмови у scratch н╕чого не лиша╓ться. }
+    { п²п╣п╡п╢п╟я┤п╟ п╥п╫я√п╪п╟я■ п╡я│п╣ я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╣: п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ я┐ scratch п╫я√я┤п╬пЁп╬ п╫п╣ п╩п╦я┬п╟я■я┌я▄я│я▐. }
     if not Result then
       for I := 0 to High(Per) do
         if Per[I].Temp and (Per[I].NarPath <> '') and FileExists(Per[I].NarPath) then
@@ -840,12 +840,12 @@ begin
     try
       RemoveInstalled(Source.Packages[I].Id, Root);
     except
-      { Зн╕ма╓мо ск╕льки вдасться; п╕дсумок покаже, чи сховище порожн╓. }
+      { п≈п╫я√п╪п╟я■п╪п╬ я│п╨я√п╩я▄п╨п╦ п╡п╢п╟я│я┌я▄я│я▐; п©я√п╢я│я┐п╪п╬п╨ п©п╬п╨п╟п╤п╣, я┤п╦ я│я┘п╬п╡п╦я┴п╣ п©п╬я─п╬п╤п╫я■. }
     end;
 end;
 
-{ Кладе NAR пакета без картки у <scratch>/stage/<╕м'я-верс╕я>.nar. Тимчасовий NAR переноситься,
-  NAR ╕з джерела коп╕ю╓ться: джерело не зм╕ню╓ться. }
+{ п п╩п╟п╢п╣ NAR п©п╟п╨п╣я┌п╟ п╠п╣п╥ п╨п╟я─я┌п╨п╦ я┐ <scratch>/stage/<я√п╪'я▐-п╡п╣я─я│я√я▐>.nar. п╒п╦п╪я┤п╟я│п╬п╡п╦п╧ NAR п©п╣я─п╣п╫п╬я│п╦я┌я▄я│я▐,
+  NAR я√п╥ п╢п╤п╣я─п╣п╩п╟ п╨п╬п©я√я▌я■я┌я▄я│я▐: п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐. }
 function StageNar(const Source: TBazarSource; I: LongInt; out Staged, ErrorText: string): Boolean;
 var
   Dir: string;
@@ -856,20 +856,20 @@ begin
   ErrorText := '';
   if Source.Scratch = '' then
   begin
-    ErrorText := 'потр╕бна scratch-тека';
+    ErrorText := 'п©п╬я┌я─я√п╠п╫п╟ scratch-я┌п╣п╨п╟';
     Exit;
   end;
   Dir := Source.Scratch + 'stage' + PathDelim;
   if IsLink(ExcludeTrailingPathDelimiter(Dir)) then
   begin
-    ErrorText := 'scratch/stage це символ╕чне посилання';
+    ErrorText := 'scratch/stage я├п╣ я│п╦п╪п╡п╬п╩я√я┤п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐';
     Exit;
   end;
   ForceDirectories(Dir);
   Staged := Dir + Source.Packages[I].Stem + '.nar';
   if IsLink(Staged) or FileExists(Staged) then
   begin
-    ErrorText := 'у scratch/stage вже ╓ ' + Staged + ' (два пакети з однаковим ╕м''ям-верс╕╓ю?)';
+    ErrorText := 'я┐ scratch/stage п╡п╤п╣ я■ ' + Staged + ' (п╢п╡п╟ п©п╟п╨п╣я┌п╦ п╥ п╬п╢п╫п╟п╨п╬п╡п╦п╪ я√п╪''я▐п╪-п╡п╣я─я│я√я■я▌?)';
     Staged := '';
     Exit;
   end;
@@ -878,7 +878,7 @@ begin
     begin
       if not RenameFile(Source.Packages[I].NarPath, Staged) then
       begin
-        ErrorText := 'не вдалося перенести розпакований NAR у stage';
+        ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╫п╣я│я┌п╦ я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╦п╧ NAR я┐ stage';
         Staged := '';
         Exit;
       end;
@@ -928,40 +928,40 @@ begin
   ErrorText := '';
   if (Source.Count < 1) or (Source.Dir = '') then
   begin
-    ErrorText := 'джерело не перев╕рено';
+    ErrorText := 'п╢п╤п╣я─п╣п╩п╬ п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬';
     Exit;
   end;
   if (CpuLevel < 1) or (CpuLevel > 4) then
   begin
-    ErrorText := 'клас машини ма╓ бути 1..4';
+    ErrorText := 'п╨п╩п╟я│ п╪п╟я┬п╦п╫п╦ п╪п╟я■ п╠я┐я┌п╦ 1..4';
     Exit;
   end;
   if Root = '' then
   begin
-    ErrorText := 'сховище не задане';
+    ErrorText := 'я│я┘п╬п╡п╦я┴п╣ п╫п╣ п╥п╟п╢п╟п╫п╣';
     Exit;
   end;
   if SamePathOrInside(Root, Source.Dir) then
   begin
-    ErrorText := 'сховище не може лежати в тец╕ джерела';
+    ErrorText := 'я│я┘п╬п╡п╦я┴п╣ п╫п╣ п╪п╬п╤п╣ п╩п╣п╤п╟я┌п╦ п╡ я┌п╣я├я√ п╢п╤п╣я─п╣п╩п╟';
     Exit;
   end;
   if RequireSignature and (TrustedKeysDir = '') then
   begin
-    ErrorText := 'потр╕бен п╕дпис, але тека дов╕рених ключ╕в не задана';
+    ErrorText := 'п©п╬я┌я─я√п╠п╣п╫ п©я√п╢п©п╦я│, п╟п╩п╣ я┌п╣п╨п╟ п╢п╬п╡я√я─п╣п╫п╦я┘ п╨п╩я▌я┤я√п╡ п╫п╣ п╥п╟п╢п╟п╫п╟';
     Exit;
   end;
-  { Розгорта╓мо лише в порожн╓ сховище: так в╕дкат зн╕ма╓ р╕вно те, що поставили ми. }
+  { п═п╬п╥пЁп╬я─я┌п╟я■п╪п╬ п╩п╦я┬п╣ п╡ п©п╬я─п╬п╤п╫я■ я│я┘п╬п╡п╦я┴п╣: я┌п╟п╨ п╡я√п╢п╨п╟я┌ п╥п╫я√п╪п╟я■ я─я√п╡п╫п╬ я┌п╣, я┴п╬ п©п╬я│я┌п╟п╡п╦п╩п╦ п╪п╦. }
   if DirectoryExists(Root) then
   begin
     if not BazarManagerList(Root, Items, Truncated, Err) then
     begin
-      ErrorText := 'не вдалося перел╕чити сховище: ' + Err;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╩я√я┤п╦я┌п╦ я│я┘п╬п╡п╦я┴п╣: ' + Err;
       Exit;
     end;
     if Truncated or (Length(Items) <> 0) then
     begin
-      ErrorText := 'сховище не порожн╓: розгортання з джерела лише в порожн╓';
+      ErrorText := 'я│я┘п╬п╡п╦я┴п╣ п╫п╣ п©п╬я─п╬п╤п╫я■: я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ п╥ п╢п╤п╣я─п╣п╩п╟ п╩п╦я┬п╣ п╡ п©п╬я─п╬п╤п╫я■';
       Exit;
     end;
   end;
@@ -973,12 +973,12 @@ begin
     Staged := '';
     if Source.Packages[I].NoCard then
     begin
-      { Без картки ╕м'я пакета береться з ╕мен╕ файла: кладемо NAR у scratch/stage як <╕м'я-верс╕я>.nar. }
+      { п▒п╣п╥ п╨п╟я─я┌п╨п╦ я√п╪'я▐ п©п╟п╨п╣я┌п╟ п╠п╣я─п╣я┌я▄я│я▐ п╥ я√п╪п╣п╫я√ я└п╟п╧п╩п╟: п╨п╩п╟п╢п╣п╪п╬ NAR я┐ scratch/stage я▐п╨ <я√п╪'я▐-п╡п╣я─я│я√я▐>.nar. }
       if not StageNar(Source, I, Staged, Err) then
       begin
         ErrorText := Source.Packages[I].Id + ': ' + Err;
         Rollback(Source, I, Root);
-        ErrorText := ErrorText + '; в╕дкат: знято пакет╕в ' + IntToStr(I);
+        ErrorText := ErrorText + '; п╡я√п╢п╨п╟я┌: п╥п╫я▐я┌п╬ п©п╟п╨п╣я┌я√п╡ ' + IntToStr(I);
         Exit;
       end;
       NarArg := Staged;
@@ -995,19 +995,19 @@ begin
       if State = bosFailed then
         ErrorText := Source.Packages[I].Id + ': ' + Err
       else
-        ErrorText := Source.Packages[I].Id + ': пакет уже був у сховищ╕ або став п╕д ╕ншим ID';
+        ErrorText := Source.Packages[I].Id + ': п©п╟п╨п╣я┌ я┐п╤п╣ п╠я┐п╡ я┐ я│я┘п╬п╡п╦я┴я√ п╟п╠п╬ я│я┌п╟п╡ п©я√п╢ я√п╫я┬п╦п╪ ID';
       Rollback(Source, I + 1, Root);
-      ErrorText := ErrorText + '; в╕дкат: знято пакет╕в ' + IntToStr(I + 1);
+      ErrorText := ErrorText + '; п╡я√п╢п╨п╟я┌: п╥п╫я▐я┌п╬ п©п╟п╨п╣я┌я√п╡ ' + IntToStr(I + 1);
       Exit;
     end;
   end;
 
-  { Постумова: у сховищ╕ р╕вно манифест. }
+  { п÷п╬я│я┌я┐п╪п╬п╡п╟: я┐ я│я┘п╬п╡п╦я┴я√ я─я√п╡п╫п╬ п╪п╟п╫п╦я└п╣я│я┌. }
   if (not BazarManagerList(Root, Items, Truncated, Err)) or Truncated or
     (Length(Items) <> Source.Count) then
   begin
     Rollback(Source, Source.Count, Root);
-    ErrorText := 'п╕сля розгортання сховище не зб╕га╓ться з манифестом; в╕дкат виконано';
+    ErrorText := 'п©я√я│п╩я▐ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ я│я┘п╬п╡п╦я┴п╣ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╪п╟п╫п╦я└п╣я│я┌п╬п╪; п╡я√п╢п╨п╟я┌ п╡п╦п╨п╬п╫п╟п╫п╬';
     Exit;
   end;
   for I := 0 to Source.Count - 1 do
@@ -1019,7 +1019,7 @@ begin
     if not Found then
     begin
       Rollback(Source, Source.Count, Root);
-      ErrorText := 'п╕сля розгортання нема пакета ' + Source.Packages[I].Id + '; в╕дкат виконано';
+      ErrorText := 'п©я√я│п╩я▐ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ п╫п╣п╪п╟ п©п╟п╨п╣я┌п╟ ' + Source.Packages[I].Id + '; п╡я√п╢п╨п╟я┌ п╡п╦п╨п╬п╫п╟п╫п╬';
       Exit;
     end;
   end;
