@@ -1,6 +1,6 @@
 bazar-0.1.0-9974fc7 0fpfzp5kdrf38l960m8z5cr3qjvcjwlc.narinfo
-vyshnia-0.1.0-b2e30ee 1kkzsx3l9fhh2hs64vwpr4sn0qdz1y04.narinfo
-vyshneva-theme-0.1.0-a583dd0 1m9ix15yd2rr5hlph3b69qrksd84qgi2.narinfo
+vyshnia-0.1.0-a0e8bc9 12wvh775dyqllxnfxqwz02xqjprs05nb.narinfo
+vyshneva-theme-0.1.0-13ed6c8 0wa1g67ix0x76yv76igrchhkiz81ayzm.narinfo
 hodynnyk-1.0-3a010af 11110z6n9n2jyp0hz1f2flja301i2a4n.narinfo
 fpc-3.3.1-a1739be 0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo
-kernel-0.1.0-769e235 047sj29pp155vq7wlrlsbj38520zazwi.narinfo
+kernel-0.1.0-6132847 0bbdyy7l59jw8y368dziq1njchy0wnwj.narinfo

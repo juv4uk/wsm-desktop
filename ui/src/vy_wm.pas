@@ -32,6 +32,12 @@ const
   TitleH = 10;
   MenuTitles = 10;
   DashTitles = 3;     { риски на м╕сц╕ заголовк╕в, поки меню без тексту }
+  { Пошук д╕й (ADR 0034): в╕кно показу╓ ActionSearchRows рядк╕в ╕з тих, що да╓
+    сп╕льна модель д╕й (AppSearchMax = 64). Б╕льше не вл╕за╓ в список
+    (ListMax = 16), тому решта познача╓ться рядком-позначкою обр╕зки.
+    Text рядка списку це string[47] у vy_ctrl. }
+  ActionSearchRows = 12;
+  ActionSearchRowMax = 47;
   AppCommander = 5;    { номер програми Командера в TWm.Apps }
   AppDeskPackage = 7;  { картка встановленого пакета; одне в╕кно картки одночасно }
   cmFmCopy = 200;      { команди Вишн╕ Командера; система викону╓ ╖х сама }
@@ -74,6 +80,23 @@ type
     KeyboardMode: string[31];
     Keyboard: string[7];
     Uptime: string[31];
+  end;
+
+  { Рядок в╕кна "Знайти д╕ю": д╕я з модел╕ плюс готовий п╕дпис для списку. }
+  TActionSearchEntry = record
+    App, ActionIndex, Command: LongInt;
+    Enabled: Boolean;
+    Text: string[ActionSearchRowMax];
+  end;
+
+  { Стан в╕кна пошуку. Порожн╕й Query це ще не пошук: список показу╓ п╕дказку. }
+  TActionSearchModel = record
+    Query: string[63];
+    Count: LongInt;      { ск╕льки д╕й у Entries }
+    Matched: LongInt;    { ск╕льки д╕й знайшов пошук до обр╕зки }
+    Truncated: Boolean;  { Matched > Count: список показано не повн╕стю }
+    Note: string[ActionSearchRowMax];   { рядок-позначка п╕д д╕ями або '' }
+    Entries: array[0..ActionSearchRows - 1] of TActionSearchEntry;
   end;
 
   TWindow = record
@@ -203,6 +226,9 @@ type
     TaskDlg: TDialog;     { вм╕ст диспетчера: список в╕кон ╕ кнопки }
     TaskIds: array[0..15] of LongInt;   { Id в╕кна для кожного рядка списку }
     TaskCount: LongInt;
+    ActionSearchId: LongInt;  { Id в╕кна "Знайти д╕ю" або 0 }
+    ActionSearchDlg: TDialog;
+    ActionSearch: TActionSearchModel;
     FmId: LongInt;        { Id д╕алогу Командера (п╕дтвердження або нова тека) або 0 }
     FmDlg: TDialog;
     FmTarget: TCommander; { чий це д╕алог }
@@ -249,6 +275,13 @@ function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): B
 procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
 { Викону╓ натиснуту кнопку диспетчера; виклика╓ться п╕сля кожно╖ под╕╖. }
 procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
+{ Пошук д╕й (Ctrl+Shift+P, ADR 0034): системне в╕кно "Знайти д╕ю" з полем запиту й
+  списком д╕й з╕ сп╕льно╖ модел╕. Д╕ю викону╓ той самий RunAction, що й пункт меню.
+  Повторне в╕дкриття лише п╕дн╕ма╓ наявне в╕кно. }
+procedure WmActionSearchOpen(var Wm: TWm; var Damage: TRegion);
+{ Забира╓ виб╕р пошуку: True поверта╓ App ╕ Command для черги програми або RunAction. }
+function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
+  out App, Command: LongInt): Boolean;
 { Меню Вишн╕ Командера для програми App: "Файл" (коп╕ювати, перем╕стити, видалити, нова тека,
   скасувати д╕ю) ╕ "Панель". Скорочень не признача╓: ╖х узгодить власник. }
 procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
@@ -484,7 +517,12 @@ procedure DrawCursor(var F: TFrame; X, Y: LongInt);
 implementation
 
 uses
-  vy_app;   { вза╓мне використання лише в реал╕зац╕╖: оголошення д╕й Командера }
+  vy_app,   { вза╓мне використання лише в реал╕зац╕╖: оголошення д╕й Командера }
+  vy_action_search_window;  { лог╕ка в╕кна "Знайти д╕ю": адаптер над моделлю д╕й }
+
+type
+  { Покажчик на TWm для гачка, яким пошук пита╓, чи живе в╕кно-власник д╕╖. }
+  TWmPtr = ^TWm;
 
 { Зм╕нна юн╕та, а не поле TWm: WmInit ╕н╕ц╕ал╕зу╓ поля поштучно
   й не робить FillChar, тож поле-покажчик у св╕жому TWm було б
@@ -604,6 +642,8 @@ begin
   Wm.ScreenApply := False;
   Wm.TaskId := 0;
   Wm.TaskCount := 0;
+  Wm.ActionSearchId := 0;
+  ActionSearchModelInit(Wm.ActionSearch);
   Wm.FmId := 0;
   Wm.FmTarget := nil;
   Wm.FmMode := 0;
@@ -1204,6 +1244,112 @@ begin
     RestoreWindow(Wm, I, Damage)
   else
     Raise_(Wm, I, Damage);
+end;
+
+{ Чи живе в╕кно-власник д╕╖. Пошук не зна╓ про TWm: в╕дпов╕дь да╓ в╕конний менеджер. }
+function ActionSearchOwnerLive(App: LongInt; Context: Pointer): Boolean;
+begin
+  Result := WmFindApp(TWmPtr(Context)^, App) >= 0;
+end;
+
+{ Наповню╓ список в╕кна з модел╕. Force = True показу╓ стан при в╕дкритт╕. }
+procedure WmActionSearchRefresh(var Wm: TWm; var Damage: TRegion; Force: Boolean);
+var
+  I: LongInt;
+begin
+  if not ActionSearchFill(Wm.ActionSearch, ActionSearchQueryOf(Wm.ActionSearchDlg),
+    @ActionSearchOwnerLive, @Wm, Force) then
+    Exit;
+  with Wm.ActionSearchDlg.Ctl[ActionSearchListControl] do
+  begin
+    ItemCount := 0;
+    Sel := 0;
+    Top := 0;
+  end;
+  for I := 0 to ActionSearchRowCount(Wm.ActionSearch) - 1 do
+    DlgListAdd(Wm.ActionSearchDlg, ActionSearchListControl,
+      ActionSearchRowText(Wm.ActionSearch, I));
+  I := WinIndexById(Wm, Wm.ActionSearchId);
+  if I >= 0 then
+    RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+end;
+
+{ Результат ма╓ живого виконавця: AppDefine в╕дкрива╓ сво╓ в╕кно, AppAdopt лише
+  п╕дн╕ма╓ наявне. False: виконувати н╕чому, в╕кно пошуку лиша╓ться в╕дкритим. }
+function WmActionSearchOwner(var Wm: TWm; App: LongInt;
+  var Damage: TRegion): Boolean;
+begin
+  if AppOwns(App) then
+  begin
+    if WmFindApp(Wm, App) < 0 then
+      Result := AppOpen(Wm, App, Damage)
+    else
+      Result := WmRaiseApp(Wm, App, Damage);
+    Exit;
+  end;
+  Result := WmFindApp(Wm, App) >= 0;
+end;
+
+procedure WmActionSearchOpen(var Wm: TWm; var Damage: TRegion);
+begin
+  if RaiseIfOpen(Wm, Wm.ActionSearchId, Damage) then
+    Exit;
+  ActionSearchBuildDialog(Wm.ActionSearchDlg);
+  ActionSearchModelInit(Wm.ActionSearch);
+  Wm.ActionSearchId := 0;
+  OpenDlgWindow(Wm, ActionSearchWinW, ActionSearchWinH, @Wm.ActionSearchDlg,
+    ActionSearchTitle, Wm.ActionSearchId, Damage);
+  { Явне перше наповнення: модель порожня й поле порожн╓, тож без Force список
+    лишився б без п╕дказки. Жодного службового символу в пол╕ для цього не треба. }
+  if Wm.ActionSearchId <> 0 then
+    WmActionSearchRefresh(Wm, Damage, True);
+end;
+
+function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
+  out App, Command: LongInt): Boolean;
+var
+  I, Sel: LongInt;
+begin
+  Result := False;
+  App := -1;
+  Command := -1;
+  I := WinIndexById(Wm, Wm.ActionSearchId);
+  if I < 0 then
+  begin
+    Wm.ActionSearchId := 0;
+    Exit;
+  end;
+
+  WmActionSearchRefresh(Wm, Damage, False);
+  case DlgTakeResult(Wm.ActionSearchDlg) of
+    1:
+      begin
+        Sel := DlgListSel(Wm.ActionSearchDlg, ActionSearchListControl);
+        { Рядок-позначка обр╕зки не ╓ д╕╓ю: Sel поза Count н╕чого не викону╓. }
+        if (Sel < 0) or (Sel >= Wm.ActionSearch.Count) then
+          Exit;
+        if not Wm.ActionSearch.Entries[Sel].Enabled then
+          Exit;
+        App := Wm.ActionSearch.Entries[Sel].App;
+        Command := Wm.ActionSearch.Entries[Sel].Command;
+        RemoveWindow(Wm, I, Damage);
+        Wm.ActionSearchId := 0;
+        WmMenuSync(Wm, Damage);
+        if not WmActionSearchOwner(Wm, App, Damage) then
+        begin
+          App := -1;
+          Command := -1;
+          Exit;
+        end;
+        Result := True;
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.ActionSearchId := 0;
+        WmMenuSync(Wm, Damage);
+      end;
+  end;
 end;
 
 procedure WmSettingsOpen(var Wm: TWm; var Damage: TRegion);

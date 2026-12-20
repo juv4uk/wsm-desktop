@@ -16,8 +16,13 @@ const
     'ctypes', 'DateUtils', 'fpjson', 'jsonparser'
   );
   UnverifiedUnits: array[0..0] of string = ('Math');
-  HostOnlyUnits: array[0..2] of string = (
-    'vy_net', 'vy_shepherd', 'vy_desk_packages'
+  { Хостов╕ одиниц╕: тягнуть fpjson, Classes, BaseUnix або Sockets,
+    тобто те, чого в ядр╕ на -Tembedded нема╓. vy_mcp_host - локальний
+    MCP-сервер: JSON-RPC, AF_UNIX ╕ читання проф╕лю доступу. Якщо в╕н
+    колись опиниться в дерев╕ vy_scene, перев╕рка скаже HOST-ONLY, а не
+    пропустить його мовчки. }
+  HostOnlyUnits: array[0..3] of string = (
+    'vy_net', 'vy_shepherd', 'vy_desk_packages', 'vy_mcp_host'
   );
   KernelExcludedUnits: array[0..0] of string = ('vy_os_host');
 
