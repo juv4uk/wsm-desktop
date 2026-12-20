@@ -26,28 +26,29 @@ for file in "$widestr" "$cpall" "$makefile" "$fpmake" "$namespaces" "$config" "$
   [ -f "$file" ] || fail "required FPC policy file is missing: $file"
 done
 
-count=$(grep -Fxc '      cpkoi8_u,' "$widestr" || true)
+# Upstream FPC files may use CRLF; normalize only the inspected input streams.
+count=$(tr -d '\r' < "$widestr" | grep -Fxc '      cpkoi8_u,' || true)
 [ "$count" -eq 1 ] || fail "compiler must statically register exactly one KOI8-U map"
 if grep -Fq 'registerbinarymapping' "$widestr"; then
   fail "compiler must not dynamically register external code-page maps"
 fi
 
-dotted_group=$(awk '
+dotted_group=$(tr -d '\r' < "$cpall" | awk '
   /^\{\$IFDEF FPC_DOTTEDUNITS\}$/ { dotted=1; next }
   /^\{\$ELSE FPC_DOTTEDUNITS\}$/ { dotted=0 }
   dotted && /\{ cyrillic code pages \}/ { cyr=1; next }
   dotted && /\{ greek code pages \}/ { cyr=0 }
   dotted && cyr { print }
-' "$cpall")
+')
 dotted_maps=$(printf '%s\n' "$dotted_group" | grep -Eo 'System\.CodePages\.[A-Za-z0-9_.]+' | tr '\n' ' ')
 [ "$dotted_maps" = "System.CodePages.CPkoi8_u " ] || fail "dotted cpall Cyrillic group must contain only KOI8-U"
 
-plain_group=$(awk '
+plain_group=$(tr -d '\r' < "$cpall" | awk '
   /^\{\$ELSE FPC_DOTTEDUNITS\}$/ { plain=1; next }
   plain && /\{ cyrillic code pages \}/ { cyr=1; next }
   plain && /\{ greek code pages \}/ { cyr=0 }
   plain && cyr { print }
-' "$cpall")
+')
 plain_maps=$(printf '%s\n' "$plain_group" | grep -Eo 'cp[a-z0-9_]+' | tr '\n' ' ')
 [ "$plain_maps" = "cpkoi8_u " ] || fail "plain cpall Cyrillic group must contain only KOI8-U"
 
@@ -120,18 +121,18 @@ for file in $runtime_files; do
 done
 
 # Reject legacy Cyrillic mappings by their numeric code-page field.
-for digits in \\
-  '\\061\\065\\064' \\
-  '\\063\\060\\062\\061' \\
-  '\\070\\065\\065' \\
-  '\\070\\066\\066' \\
-  '\\061\\062\\065\\061' \\
-  '\\061\\060\\060\\060\\067' \\
-  '\\061\\060\\060\\061\\067' \\
-  '\\062\\060\\070\\066\\066' \\
-  '\\062\\060\\070\\070\\060' \\
-  '\\062\\061\\060\\062\\065' \\
-  '\\062\\070\\065\\071\\065'; do
+for digits in \
+  '\061\065\064' \
+  '\063\060\062\061' \
+  '\070\065\065' \
+  '\070\066\066' \
+  '\061\062\065\061' \
+  '\061\060\060\060\067' \
+  '\061\060\060\061\067' \
+  '\062\060\070\066\066' \
+  '\062\060\070\070\060' \
+  '\062\061\060\062\065' \
+  '\062\070\065\071\065'; do
   marker=$(printf "$digits")
   for file in $runtime_files; do
     if grep -Eq "cp:[[:space:]]*$marker;" "$file"; then
