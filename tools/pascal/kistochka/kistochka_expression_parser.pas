@@ -246,7 +246,7 @@ end;
 { Селектори .поле, [╕ндекс], ^ п╕сля вже роз╕брано╖ бази. }
 function ParseSelectorsFrom(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId;
 var
-  NameToken, DotToken, OpenToken, CloseToken, CaretToken: TToken;
+  NameToken, OpenToken, CloseToken, CaretToken: TToken;
   BaseId, FieldId, IndexId, IndexNodeId: TAstNodeId;
 begin
   ParseSelectorsFrom := KISTOCHKA_AST_NO_NODE;
@@ -259,7 +259,6 @@ begin
     case P.Current.Kind of
       tkDot:
         begin
-          DotToken := P.Current;
           Advance(P);
           if P.Current.Kind <> tkIdentifier then
           begin
