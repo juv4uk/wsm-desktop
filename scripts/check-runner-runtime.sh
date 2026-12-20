@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# ц╒ц│ц┼ц■ц┴, ц│ ц▌ц┘ ц▄ц▐ц▀ц│ц▄ц≤: ц└ц√ц┘ц▓ц┘ц▄ц│ ц┼ ц└ц▐ц▀ц∙ц█ц┘ц▌ц■ц┴ - KOI8-U, б╕ grep ц∙ UTF-8
+# ц▄ц▐ц▀ц│ц▄б╕ ц≈ц≈ц│ц√ц│ц≈ ц┌ц┴ б╖ц┬ ц└ц≈б╕ц┼ц▀ц▐ц≈ц┴ц█ц┴ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Захища╓ hosted runners в╕д повернення мовних runtime-залежностей.
+# ц╨ц│ц┬ц┴ц²ц│б╓ hosted runners ц≈б╕ц└ ц░ц▐ц≈ц┘ц▓ц▌ц┘ц▌ц▌ц▒ ц█ц▐ц≈ц▌ц┴ц┬ runtime-ц ц│ц▄ц┘ц√ц▌ц▐ц⌠ц■ц┘ц┼.
 set -euo pipefail
 
 ROOT="${WSM_RUNNER_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
@@ -136,6 +136,7 @@ for file in \
   scripts/lock-fpc-only-runner.sh \
   scripts/configure-koi8u-runner-logs.sh \
   tests/test-koi8u-runner-log-boundary.sh \
+  scripts/check-lf-line-endings.sh \
   scripts/check-koi8u-tree.sh \
   kernel/build-uefi-image.sh \
   kernel/fetch-bootloader.sh \
