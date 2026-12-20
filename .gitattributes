@@ -24,6 +24,7 @@ ui/tests/vy_cmd_selftest.lpr text eol=lf working-tree-encoding=KOI8-U
 ui/src/vy_frame.pas text eol=lf working-tree-encoding=KOI8-U
 ui/tests/vy_frame_selftest.lpr text eol=lf working-tree-encoding=KOI8-U
 kernel/src/wsm.entry.pas text eol=lf working-tree-encoding=KOI8-U
+kernel/tests/wsm_kernel_frame_ppm_verify.lpr text eol=lf working-tree-encoding=KOI8-U
 tools/pascal/kistochka/kistochka_lexer.pas text eol=lf working-tree-encoding=KOI8-U
 # These technical documents contain characters outside the KOI8-U repertoire.
 docs/NATIVE-KERNEL-PARITY.md text eol=lf -working-tree-encoding
