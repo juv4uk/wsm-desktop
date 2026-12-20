@@ -60,11 +60,18 @@ digits_2=$(printf '\063\060\062\061')
 digits_3=$(printf '\070\065\065')
 digits_4=$(printf '\070\066\066')
 digits_5=$(printf '\070\070\065\071\137\065')
+digits_6=$(printf '\061\065\064')
+digits_7=$(printf '\061\060\060\060\067')
+digits_8=$(printf '\061\060\060\061\067')
+digits_9=$(printf '\062\060\070\066\066')
+digits_10=$(printf '\062\060\070\070\060')
+digits_11=$(printf '\062\061\060\062\065')
+digits_12=$(printf '\062\070\065\071\065')
 
 makefiles=$(find "$src/rtl" -type f \( -name Makefile -o -name Makefile.rtl \) -print)
 [ -n "$makefiles" ] || fail "no RTL makefiles found"
 while IFS= read -r make_path; do
-  for digits in "$digits_1" "$digits_2" "$digits_3" "$digits_4" "$digits_5"; do
+  for digits in "$digits_1" "$digits_2" "$digits_3" "$digits_4" "$digits_5" "$digits_6" "$digits_7" "$digits_8" "$digits_9" "$digits_10" "$digits_11" "$digits_12"; do
     unit_marker="${cp_upper}${digits}${unit_suffix}"
     if grep -Fq "$unit_marker" "$make_path"; then
       fail "a non-WSM Cyrillic map remains in an RTL makefile: $make_path"
@@ -81,7 +88,7 @@ done <<EOF
 $makefiles
 EOF
 
-for digits in "$digits_1" "$digits_2" "$digits_3" "$digits_4" "$digits_5"; do
+for digits in "$digits_1" "$digits_2" "$digits_3" "$digits_4" "$digits_5" "$digits_6" "$digits_7" "$digits_8" "$digits_9" "$digits_10" "$digits_11" "$digits_12"; do
   target="${cp_lower}${digits}${pas_suffix}"
   if grep -Fq "AddUnit('${target}')" "$fpmake"; then
     fail "a non-WSM Cyrillic map remains in the RTL package target list"
@@ -120,21 +127,9 @@ for file in $runtime_files; do
 done
 
 # Reject legacy Cyrillic mappings by their numeric code-page field.
-for digits in \\
-  '\\061\\065\\064' \\
-  '\\063\\060\\062\\061' \\
-  '\\070\\065\\065' \\
-  '\\070\\066\\066' \\
-  '\\061\\062\\065\\061' \\
-  '\\061\\060\\060\\060\\067' \\
-  '\\061\\060\\060\\061\\067' \\
-  '\\062\\060\\070\\066\\066' \\
-  '\\062\\060\\070\\070\\060' \\
-  '\\062\\061\\060\\062\\065' \\
-  '\\062\\070\\065\\071\\065'; do
-  marker=$(printf "$digits")
+for digits in "$digits_1" "$digits_2" "$digits_3" "$digits_4" "$digits_5" "$digits_6" "$digits_7" "$digits_8" "$digits_9" "$digits_10" "$digits_11" "$digits_12"; do
   for file in $runtime_files; do
-    if grep -Eq "cp:[[:space:]]*$marker;" "$file"; then
+    if grep -Eq "cp:[[:space:]]*$digits;" "$file"; then
       fail "a non-KOI8-U Cyrillic map remains in runtime registry: $file"
     fi
   done
@@ -151,15 +146,27 @@ done
 os2_maps="$src/rtl/os2/sysucode.inc"
 cwstrings="$src/rtl/unix/cwstring.pp"
 known_units="$src/utils/dotutils/known.txt"
-for digits in "$digits_1" "$digits_2" "$digits_3" "$digits_4" "$digits_5"; do
-  marker="${cp_upper}${digits}"
-  if grep -Fq "WinCP: ${marker};" "$os2_maps"; then
+for digits in "$digits_1" "$digits_2" "$digits_3" "$digits_4" "$digits_5" "$digits_6" "$digits_7" "$digits_8" "$digits_9" "$digits_10" "$digits_11" "$digits_12"; do
+  if grep -Fq "WinCP: $digits;" "$os2_maps"; then
     fail "a non-KOI8-U map remains in the OS/2 mapping table"
   fi
-  if grep -Fq "${marker}=" "$known_units"; then
+  unit_marker="${cp_upper}${digits}="
+  if grep -Fq "$unit_marker" "$known_units"; then
     fail "a removed code-page unit remains in the namespace index"
   fi
 done
+alias_prefix=$(printf \\153\\157\\151\\070)
+alias_suffix=$(printf \\137\\162)
+legacy_unit="${cp_upper}${alias_prefix}${alias_suffix}="
+if grep -Fq "$legacy_unit" "$known_units"; then
+  fail "the removed non-Ukrainian unit remains in the namespace index"
+fi
+grep -Fq "MaxCPMapping = 69;" "$os2_maps" || fail "OS/2 mapping array bound is stale"
+grep -Fq "MaxNonEqualCPMapping = 31;" "$os2_maps" || fail "OS/2 non-equal map bound is stale"
+if grep -Eq "cp[[:space:]]*=[[:space:]]*(866|28595)" "$cwstrings"; then
+  fail "the AIX wide-string runtime still has a removed map workaround"
+fi
+[ ! -e "$src/rtl/unix/cwstraix.inc" ] || fail "the obsolete AIX conversion helper reappeared"
 if grep -Eq "cp[[:space:]]*=[[:space:]]*(866|28595)" "$cwstrings"; then
   fail "the AIX wide-string runtime still has a removed map workaround"
 fi
