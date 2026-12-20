@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Повний host -> Bazar -> в╕кно шлях для справжнього NAR ╕ сус╕днього narinfo. }
+{ п÷п╬п╡п╫п╦п╧ host -> Bazar -> п╡я√п╨п╫п╬ я┬п╩я▐я┘ п╢п╩я▐ я│п©я─п╟п╡п╤п╫я▄п╬пЁп╬ NAR я√ я│я┐я│я√п╢п╫я▄п╬пЁп╬ narinfo. }
 
 program vy_packages_host_selftest;
 
@@ -35,7 +35,7 @@ begin
   Result := nil;
   for I := 0 to AWindow.Count - 1 do
     if (AWindow.Win[I].Dlg <> nil) and
-       (AWindow.Win[I].Title = 'Менеджер пакет╕в Bazar') then
+       (AWindow.Win[I].Title = 'п°п╣п╫п╣п╢п╤п╣я─ п©п╟п╨п╣я┌я√п╡ Bazar') then
       Exit(AWindow.Win[I].Dlg);
 end;
 
@@ -60,9 +60,9 @@ begin
   D := Dialog(Wm);
   if D <> nil then
     D^.Ctl[3].Text := NarPath;
-  Check('в╕кно прийняло шлях ' + ExtractFileName(NarPath),
+  Check('п╡я√п╨п╫п╬ п©я─п╦п╧п╫я▐п╩п╬ я┬п╩я▐я┘ ' + ExtractFileName(NarPath),
     (D <> nil) and (D^.Ctl[3].Text = NarPath));
-  Check('кл╕к "Встановити" прийнято для ' + ExtractFileName(NarPath),
+  Check('п╨п╩я√п╨ "ц╥я│я┌п╟п╫п╬п╡п╦я┌п╦" п©я─п╦п╧п╫я▐я┌п╬ п╢п╩я▐ ' + ExtractFileName(NarPath),
     Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
 end;
@@ -74,22 +74,22 @@ begin
   BuildStartDesktop(Wm, Frame);
   SetLength(Damage, 0);
   PackagesHostBind;
-  { Сп╕льний UI-цикл не ма╓ кешового fixture. Тут перев╕ря╓мо справжню
-    host-помилку на в╕дсутньому файл╕; real-cache сценар╕╖ запуска╓ Bazar CI. }
+  { п║п©я√п╩я▄п╫п╦п╧ UI-я├п╦п╨п╩ п╫п╣ п╪п╟я■ п╨п╣я┬п╬п╡п╬пЁп╬ fixture. п╒я┐я┌ п©п╣я─п╣п╡я√я─я▐я■п╪п╬ я│п©я─п╟п╡п╤п╫я▌
+    host-п©п╬п╪п╦п╩п╨я┐ п╫п╟ п╡я√п╢я│я┐я┌п╫я▄п╬п╪я┐ я└п╟п╧п╩я√; real-cache я│я├п╣п╫п╟я─я√я≈ п╥п╟п©я┐я│п╨п╟я■ Bazar CI. }
   PackagesSetRoot('/__wsm_bazar_host_selftest_store__');
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
-  Check('host-в╕кно Bazar в╕дкрито', D <> nil);
+  Check('host-п╡я√п╨п╫п╬ Bazar п╡я√п╢п╨я─п╦я┌п╬', D <> nil);
   if D <> nil then
   begin
     D^.Ctl[3].Text := '/__wsm_bazar_host_selftest_missing__/hodynnyk-1.0.nar';
-    Check('кл╕к по встановленню передано в╕кну', Click(Wm, 10, 151));
+    Check('п╨п╩я√п╨ п©п╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▌ п©п╣я─п╣п╢п╟п╫п╬ п╡я√п╨п╫я┐', Click(Wm, 10, 151));
     PackagesTake(Wm, Damage);
-    Check('реальна host-в╕дмова доходить до статусу в╕кна',
-      StatusContains(Wm, 'Не вдалося встановити пакет'));
+    Check('я─п╣п╟п╩я▄п╫п╟ host-п╡я√п╢п╪п╬п╡п╟ п╢п╬я┘п╬п╢п╦я┌я▄ п╢п╬ я│я┌п╟я┌я┐я│я┐ п╡я√п╨п╫п╟',
+      StatusContains(Wm, 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п©п╟п╨п╣я┌'));
   end;
   WriteLn;
-  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Failures);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, ', п©я─п╬п╡п╟п╩я√п╡: ', Failures);
   if Failures > 0 then
     Halt(1);
 end;
@@ -99,7 +99,7 @@ var
   BadSizeRoot, BadSizeNar, PackageId: string;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
@@ -128,14 +128,14 @@ begin
      (not DirectoryExists(BadHashRoot)) or
      (not DirectoryExists(BadSizeRoot)) then
   begin
-    WriteLn('FAIL  ус╕ три корен╕ сховища мають ╕снувати');
+    WriteLn('FAIL  я┐я│я√ я┌я─п╦ п╨п╬я─п╣п╫я√ я│я┘п╬п╡п╦я┴п╟ п╪п╟я▌я┌я▄ я√я│п╫я┐п╡п╟я┌п╦');
     Halt(2);
   end;
   if (not FileExists(GoodNar)) or (not FileExists(ChangeFileExt(GoodNar, '.narinfo'))) or
      (not FileExists(BadHashNar)) or (not FileExists(ChangeFileExt(BadHashNar, '.narinfo'))) or
      (not FileExists(BadSizeNar)) or (not FileExists(ChangeFileExt(BadSizeNar, '.narinfo'))) then
   begin
-    WriteLn('FAIL  кожен NAR повинен мати сус╕дн╕й narinfo');
+    WriteLn('FAIL  п╨п╬п╤п╣п╫ NAR п©п╬п╡п╦п╫п╣п╫ п╪п╟я┌п╦ я│я┐я│я√п╢п╫я√п╧ narinfo');
     Halt(2);
   end;
 
@@ -144,28 +144,28 @@ begin
   PackagesHostBind;
 
   InstallThroughWindow(GoodRoot, GoodNar);
-  Check('справжн╕й нар з правильним narinfo встановлено через host-в╕кно',
-    StatusContains(Wm, 'Встановлено:'));
-  Check('п╕сля встановлення справжн╕й пакет ╓ у сховищ╕',
+  Check('я│п©я─п╟п╡п╤п╫я√п╧ п╫п╟я─ п╥ п©я─п╟п╡п╦п╩я▄п╫п╦п╪ narinfo п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬ я┤п╣я─п╣п╥ host-п╡я√п╨п╫п╬',
+    StatusContains(Wm, 'ц╥я│я┌п╟п╫п╬п╡п╩п╣п╫п╬:'));
+  Check('п©я√я│п╩я▐ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ я│п©я─п╟п╡п╤п╫я√п╧ п©п╟п╨п╣я┌ я■ я┐ я│я┘п╬п╡п╦я┴я√',
     FileExists(IncludeTrailingPathDelimiter(GoodRoot) +
       PackageId + DirectorySeparator + 'package.card'));
 
   InstallThroughWindow(BadHashRoot, BadHashNar);
-  Check('п╕дм╕нений NarHash видно у в╕кн╕ п╕сля в╕дмови host-адаптера',
-    StatusContains(Wm, 'Не вдалося встановити пакет') and
+  Check('п©я√п╢п╪я√п╫п╣п╫п╦п╧ NarHash п╡п╦п╢п╫п╬ я┐ п╡я√п╨п╫я√ п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ host-п╟п╢п╟п©я┌п╣я─п╟',
+    StatusContains(Wm, 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п©п╟п╨п╣я┌') and
     StatusContains(Wm, 'NarHash'));
-  Check('п╕дм╕нений NarHash не створив каталог пакета',
+  Check('п©я√п╢п╪я√п╫п╣п╫п╦п╧ NarHash п╫п╣ я│я┌п╡п╬я─п╦п╡ п╨п╟я┌п╟п╩п╬пЁ п©п╟п╨п╣я┌п╟',
     not DirectoryExists(IncludeTrailingPathDelimiter(BadHashRoot) + PackageId));
 
   InstallThroughWindow(BadSizeRoot, BadSizeNar);
-  Check('п╕дм╕нений NarSize видно у в╕кн╕ п╕сля в╕дмови host-адаптера',
-    StatusContains(Wm, 'Не вдалося встановити пакет') and
+  Check('п©я√п╢п╪я√п╫п╣п╫п╦п╧ NarSize п╡п╦п╢п╫п╬ я┐ п╡я√п╨п╫я√ п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ host-п╟п╢п╟п©я┌п╣я─п╟',
+    StatusContains(Wm, 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п©п╟п╨п╣я┌') and
     StatusContains(Wm, 'NarSize'));
-  Check('п╕дм╕нений NarSize не створив каталог пакета',
+  Check('п©я√п╢п╪я√п╫п╣п╫п╦п╧ NarSize п╫п╣ я│я┌п╡п╬я─п╦п╡ п╨п╟я┌п╟п╩п╬пЁ п©п╟п╨п╣я┌п╟',
     not DirectoryExists(IncludeTrailingPathDelimiter(BadSizeRoot) + PackageId));
 
   WriteLn;
-  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Failures);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, ', п©я─п╬п╡п╟п╩я√п╡: ', Failures);
   if Failures > 0 then
     Halt(1);
 end.
