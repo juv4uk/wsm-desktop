@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Текстовий буфер редактора: KOI8-U, байтов╕ позиц╕╖, вид╕лення, скасування, пошук, файли. }
+{ п╒п╣п╨я│я┌п╬п╡п╦п╧ п╠я┐я└п╣я─ я─п╣п╢п╟п╨я┌п╬я─п╟: KOI8-U, п╠п╟п╧я┌п╬п╡я√ п©п╬п╥п╦я├я√я≈, п╡п╦п╢я√п╩п╣п╫п╫я▐, я│п╨п╟я│я┐п╡п╟п╫п╫я▐, п©п╬я┬я┐п╨, я└п╟п╧п╩п╦. }
 program vy_editbuf_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
@@ -16,7 +16,7 @@ begin
   if not Ok then
   begin
     Inc(Fails);
-    WriteLn('НЕ ПРОЙШЛО: ', Name);
+    WriteLn('п²п∙ п÷п═п·п≥п╗п⌡п·: ', Name);
   end;
 end;
 
@@ -44,11 +44,11 @@ end;
 procedure Roundtrip(const Text, Name: string);
 begin
   Fresh(Text);
-  Check(EditGetText(B) = Text, 'байт у байт: ' + Name);
+  Check(EditGetText(B) = Text, 'п╠п╟п╧я┌ я┐ п╠п╟п╧я┌: ' + Name);
 end;
 
-{ Випадков╕ правки: зм╕ст мусить зб╕гатися з тим, що да╓ склеювання рядк╕в, а скасування
-  всього поверта╓ початковий текст. }
+{ ц╥п╦п©п╟п╢п╨п╬п╡я√ п©я─п╟п╡п╨п╦: п╥п╪я√я│я┌ п╪я┐я│п╦я┌я▄ п╥п╠я√пЁп╟я┌п╦я│я▐ п╥ я┌п╦п╪, я┴п╬ п╢п╟я■ я│п╨п╩п╣я▌п╡п╟п╫п╫я▐ я─я▐п╢п╨я√п╡, п╟ я│п╨п╟я│я┐п╡п╟п╫п╫я▐
+  п╡я│я▄п╬пЁп╬ п©п╬п╡п╣я─я┌п╟я■ п©п╬я┤п╟я┌п╨п╬п╡п╦п╧ я┌п╣п╨я│я┌. }
 procedure Fuzz;
 const
   Bits: array[0..7] of string = ('a', #$A7, ' ', #10, 'xyz', #$BD#10#$B4, '', #$FF);
@@ -81,14 +81,14 @@ begin
     SetLength(Snap, 1);
     Snap[0] := EditGetText(B);
     while EditUndo(B) do ;
-    Check(EditGetText(B) = Start, 'випадков╕ правки: скасування всього, раунд ' + IntToStr(Round));
+    Check(EditGetText(B) = Start, 'п╡п╦п©п╟п╢п╨п╬п╡я√ п©я─п╟п╡п╨п╦: я│п╨п╟я│я┐п╡п╟п╫п╫я▐ п╡я│я▄п╬пЁп╬, я─п╟я┐п╫п╢ ' + IntToStr(Round));
     while EditRedo(B) do ;
-    Check(EditGetText(B) = Snap[0], 'випадков╕ правки: повторення всього, раунд ' + IntToStr(Round));
-    { меж╕ рядк╕в не порушен╕; будь-який байт може стояти окремо }
+    Check(EditGetText(B) = Snap[0], 'п╡п╦п©п╟п╢п╨п╬п╡я√ п©я─п╟п╡п╨п╦: п©п╬п╡я┌п╬я─п╣п╫п╫я▐ п╡я│я▄п╬пЁп╬, я─п╟я┐п╫п╢ ' + IntToStr(Round));
+    { п╪п╣п╤я√ я─я▐п╢п╨я√п╡ п╫п╣ п©п╬я─я┐я┬п╣п╫я√; п╠я┐п╢я▄-я▐п╨п╦п╧ п╠п╟п╧я┌ п╪п╬п╤п╣ я│я┌п╬я▐я┌п╦ п╬п╨я─п╣п╪п╬ }
     for I := 0 to EditLineCount(B) - 1 do
       if Pos(#10, EditLineText(B, I)) > 0 then
         Inc(N);
-    Check(N = 0, 'у рядку нема╓ перенесення, раунд ' + IntToStr(Round));
+    Check(N = 0, 'я┐ я─я▐п╢п╨я┐ п╫п╣п╪п╟я■ п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐, я─п╟я┐п╫п╢ ' + IntToStr(Round));
   end;
 end;
 
@@ -100,161 +100,161 @@ var
   F: TFileStream;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   Checks := 0;
   Fails := 0;
 
-  Roundtrip('', 'порожн╕й');
-  Roundtrip('a'#10'b'#10, 'LF з к╕нцевим переносом');
-  Roundtrip('a'#13#10'b', 'CRLF без к╕нцевого');
-  Roundtrip('a'#13#10'b'#10'c'#13'd'#13#10, 'м╕шан╕ к╕нц╕ й самотн╕й CR');
+  Roundtrip('', 'п©п╬я─п╬п╤п╫я√п╧');
+  Roundtrip('a'#10'b'#10, 'LF п╥ п╨я√п╫я├п╣п╡п╦п╪ п©п╣я─п╣п╫п╬я│п╬п╪');
+  Roundtrip('a'#13#10'b', 'CRLF п╠п╣п╥ п╨я√п╫я├п╣п╡п╬пЁп╬');
+  Roundtrip('a'#13#10'b'#10'c'#13'd'#13#10, 'п╪я√я┬п╟п╫я√ п╨я√п╫я├я√ п╧ я│п╟п╪п╬я┌п╫я√п╧ CR');
   SetLength(S, 256);
   for I := 0 to 255 do S[I + 1] := Chr(I);
-  Roundtrip(S, 'ус╕ 256 байт╕в KOI8-U без зм╕н');
-  Roundtrip(#$EF#$BB#$BF'program x;'#10, 'байти EF BB BF не ╓ UTF-8 BOM у KOI8-U');
+  Roundtrip(S, 'я┐я│я√ 256 п╠п╟п╧я┌я√п╡ KOI8-U п╠п╣п╥ п╥п╪я√п╫');
+  Roundtrip(#$EF#$BB#$BF'program x;'#10, 'п╠п╟п╧я┌п╦ EF BB BF п╫п╣ я■ UTF-8 BOM я┐ KOI8-U');
 
-  { один байт KOI8-U - одна позиц╕я, зокрема укра╖нськ╕ л╕тери }
+  { п╬п╢п╦п╫ п╠п╟п╧я┌ KOI8-U - п╬п╢п╫п╟ п©п╬п╥п╦я├я√я▐, п╥п╬п╨я─п╣п╪п╟ я┐п╨я─п╟я≈п╫я│я▄п╨я√ п╩я√я┌п╣я─п╦ }
   Fresh(#$A7#$D6#$C1#$CB);
   EditEnd(B, False);
-  Check((B.Cursor.Col = 4) and (EditColumn(B, B.Cursor) = 4), 'колонка раху╓ байти KOI8-U');
+  Check((B.Cursor.Col = 4) and (EditColumn(B, B.Cursor) = 4), 'п╨п╬п╩п╬п╫п╨п╟ я─п╟я┘я┐я■ п╠п╟п╧я┌п╦ KOI8-U');
   EditBackspace(B);
-  Check(EditGetText(B) = #$A7#$D6#$C1, 'Backspace стира╓ р╕вно один байт');
+  Check(EditGetText(B) = #$A7#$D6#$C1, 'Backspace я│я┌п╦я─п╟я■ я─я√п╡п╫п╬ п╬п╢п╦п╫ п╠п╟п╧я┌');
   At(0, 0);
   EditDelete(B);
-  Check(EditGetText(B) = #$D6#$C1, 'Delete стира╓ р╕вно один байт');
+  Check(EditGetText(B) = #$D6#$C1, 'Delete я│я┌п╦я─п╟я■ я─я√п╡п╫п╬ п╬п╢п╦п╫ п╠п╟п╧я┌');
   At(0, 1);
-  Check(B.Cursor.Col = 1, 'позиц╕я не вир╕вню╓ться за UTF-8 continuation bits');
+  Check(B.Cursor.Col = 1, 'п©п╬п╥п╦я├я√я▐ п╫п╣ п╡п╦я─я√п╡п╫я▌я■я┌я▄я│я▐ п╥п╟ UTF-8 continuation bits');
   EditRight(B, False);
-  Check(B.Cursor.Col = 2, 'крок праворуч на один байт');
+  Check(B.Cursor.Col = 2, 'п╨я─п╬п╨ п©я─п╟п╡п╬я─я┐я┤ п╫п╟ п╬п╢п╦п╫ п╠п╟п╧я┌');
   Fresh(#$A4#$A6#$A7#$AD#$B4#$B6#$B7#$BD);
   Check(EditGetText(B) = #$A4#$A6#$A7#$AD#$B4#$B6#$B7#$BD,
-    'в╕с╕м контрольних укра╖нських байт╕в RFC 2319 збережено');
+    'п╡я√я│я√п╪ п╨п╬п╫я┌я─п╬п╩я▄п╫п╦я┘ я┐п╨я─п╟я≈п╫я│я▄п╨п╦я┘ п╠п╟п╧я┌я√п╡ RFC 2319 п╥п╠п╣я─п╣п╤п╣п╫п╬');
   Fresh(#$B4#$B6#$B7#$BD);
   Check(EditFind(B, #$A4#$A6#$A7#$AD, False, False) and
     (EditSelectedText(B) = #$B4#$B6#$B7#$BD),
-    'пошук без рег╕стру для ╢/╓, ╤/╕, ╥/╖ та ╫/╜');
+    'п©п╬я┬я┐п╨ п╠п╣п╥ я─п╣пЁя√я│я┌я─я┐ п╢п╩я▐ п└/я■, п├/я√, б╥/я≈ я┌п╟ р░/р▒');
 
-  { рядки }
+  { я─я▐п╢п╨п╦ }
   Fresh(#$C1#$C2#10#$D7#$C7);
   At(1, 0);
   EditBackspace(B);
-  Check((EditGetText(B) = #$C1#$C2#$D7#$C7) and (B.Cursor.Col = 2), 'Backspace зшива╓ рядки');
+  Check((EditGetText(B) = #$C1#$C2#$D7#$C7) and (B.Cursor.Col = 2), 'Backspace п╥я┬п╦п╡п╟я■ я─я▐п╢п╨п╦');
   EditInsert(B, #10);
-  Check(EditGetText(B) = #$C1#$C2#10#$D7#$C7, 'Enter розр╕за╓');
+  Check(EditGetText(B) = #$C1#$C2#10#$D7#$C7, 'Enter я─п╬п╥я─я√п╥п╟я■');
   Fresh('a'#13#10'b');
   EditDocEnd(B, False);
   EditInsert(B, #10'c');
-  Check(EditGetText(B) = 'a'#13#10'b'#13#10'c', 'новий рядок бере к╕нець файла');
+  Check(EditGetText(B) = 'a'#13#10'b'#13#10'c', 'п╫п╬п╡п╦п╧ я─я▐п╢п╬п╨ п╠п╣я─п╣ п╨я√п╫п╣я├я▄ я└п╟п╧п╩п╟');
 
-  { вид╕лення, вир╕зання, вставка }
+  { п╡п╦п╢я√п╩п╣п╫п╫я▐, п╡п╦я─я√п╥п╟п╫п╫я▐, п╡я│я┌п╟п╡п╨п╟ }
   Fresh(#$CF#$C4#$C9#$CE' '#$C4#$D7#$C1#10#$D4#$D2#$C9);
   At(0, 5);
   EditMoveTo(B, EditPos(1, 1), True);
-  Check(EditSelectedText(B) = #$C4#$D7#$C1#10#$D4, 'вид╕лення через рядки');
+  Check(EditSelectedText(B) = #$C4#$D7#$C1#10#$D4, 'п╡п╦п╢я√п╩п╣п╫п╫я▐ я┤п╣я─п╣п╥ я─я▐п╢п╨п╦');
   S := EditSelectedText(B);
   EditBackspace(B);
-  Check(EditGetText(B) = #$CF#$C4#$C9#$CE' '#$D2#$C9, 'вид╕лене стерто');
+  Check(EditGetText(B) = #$CF#$C4#$C9#$CE' '#$D2#$C9, 'п╡п╦п╢я√п╩п╣п╫п╣ я│я┌п╣я─я┌п╬');
   EditInsert(B, S);
-  Check(EditGetText(B) = #$CF#$C4#$C9#$CE' '#$C4#$D7#$C1#10#$D4#$D2#$C9, 'вставлене назад');
+  Check(EditGetText(B) = #$CF#$C4#$C9#$CE' '#$C4#$D7#$C1#10#$D4#$D2#$C9, 'п╡я│я┌п╟п╡п╩п╣п╫п╣ п╫п╟п╥п╟п╢');
   EditSelectAll(B);
   EditType(B, 'x');
-  Check(EditGetText(B) = 'x', 'наб╕р зам╕ню╓ вид╕лення');
+  Check(EditGetText(B) = 'x', 'п╫п╟п╠я√я─ п╥п╟п╪я√п╫я▌я■ п╡п╦п╢я√п╩п╣п╫п╫я▐');
   Check(EditUndo(B) and (EditGetText(B) = #$CF#$C4#$C9#$CE' '#$C4#$D7#$C1#10#$D4#$D2#$C9) and EditHasSelection(B),
-    'скасування поверта╓ й вид╕лення');
+    'я│п╨п╟я│я┐п╡п╟п╫п╫я▐ п©п╬п╡п╣я─я┌п╟я■ п╧ п╡п╦п╢я√п╩п╣п╫п╫я▐');
 
-  { скасування набору словами }
+  { я│п╨п╟я│я┐п╡п╟п╫п╫я▐ п╫п╟п╠п╬я─я┐ я│п╩п╬п╡п╟п╪п╦ }
   Fresh('');
   Typing(#$D0#$D2#$C9#$D7#$A6#$D4' '#$D3#$D7#$A6#$D4#$C5);
-  Check(EditUndo(B) and (EditGetText(B) = #$D0#$D2#$C9#$D7#$A6#$D4' '), 'спершу друге слово');
-  Check(EditUndo(B) and (EditGetText(B) = ''), 'пот╕м перше');
-  Check(not EditUndo(B), 'дал╕ нема чого');
+  Check(EditUndo(B) and (EditGetText(B) = #$D0#$D2#$C9#$D7#$A6#$D4' '), 'я│п©п╣я─я┬я┐ п╢я─я┐пЁп╣ я│п╩п╬п╡п╬');
+  Check(EditUndo(B) and (EditGetText(B) = ''), 'п©п╬я┌я√п╪ п©п╣я─я┬п╣');
+  Check(not EditUndo(B), 'п╢п╟п╩я√ п╫п╣п╪п╟ я┤п╬пЁп╬');
   Check(EditRedo(B) and EditRedo(B) and
-    (EditGetText(B) = #$D0#$D2#$C9#$D7#$A6#$D4' '#$D3#$D7#$A6#$D4#$C5), 'повторення');
+    (EditGetText(B) = #$D0#$D2#$C9#$D7#$A6#$D4' '#$D3#$D7#$A6#$D4#$C5), 'п©п╬п╡я┌п╬я─п╣п╫п╫я▐');
   EditUndo(B);
   Typing('!');
-  Check(not EditRedo(B), 'нова правка стира╓ повторення');
+  Check(not EditRedo(B), 'п╫п╬п╡п╟ п©я─п╟п╡п╨п╟ я│я┌п╦я─п╟я■ п©п╬п╡я┌п╬я─п╣п╫п╫я▐');
   Fresh('');
   Typing('ab');
   At(0, 0);
   At(0, 2);
   Typing('cd');
-  Check(EditUndo(B) and (EditGetText(B) = 'ab'), 'рух курсора розд╕ля╓ наб╕р');
+  Check(EditUndo(B) and (EditGetText(B) = 'ab'), 'я─я┐я┘ п╨я┐я─я│п╬я─п╟ я─п╬п╥п╢я√п╩я▐я■ п╫п╟п╠я√я─');
 
-  { позначка "зм╕нено" }
+  { п©п╬п╥п╫п╟я┤п╨п╟ "п╥п╪я√п╫п╣п╫п╬" }
   Fresh('a');
-  Check(not EditModified(B), 'щойно прочитаний не зм╕нений');
+  Check(not EditModified(B), 'я┴п╬п╧п╫п╬ п©я─п╬я┤п╦я┌п╟п╫п╦п╧ п╫п╣ п╥п╪я√п╫п╣п╫п╦п╧');
   Typing('b');
-  Check(EditModified(B), 'п╕сля набору зм╕нений');
+  Check(EditModified(B), 'п©я√я│п╩я▐ п╫п╟п╠п╬я─я┐ п╥п╪я√п╫п╣п╫п╦п╧');
   EditUndo(B);
-  Check(not EditModified(B), 'скасував усе: не зм╕нений');
+  Check(not EditModified(B), 'я│п╨п╟я│я┐п╡п╟п╡ я┐я│п╣: п╫п╣ п╥п╪я√п╫п╣п╫п╦п╧');
   EditRedo(B);
   EditMarkSaved(B);
   Typing('c');
-  Check(EditModified(B), 'наб╕р п╕сля збереження не злива╓ться з╕ збереженим');
+  Check(EditModified(B), 'п╫п╟п╠я√я─ п©я√я│п╩я▐ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐ п╫п╣ п╥п╩п╦п╡п╟я■я┌я▄я│я▐ п╥я√ п╥п╠п╣я─п╣п╤п╣п╫п╦п╪');
   EditUndo(B);
-  Check((not EditModified(B)) and (EditGetText(B) = 'ba'), 'назад до збереженого');
+  Check((not EditModified(B)) and (EditGetText(B) = 'ba'), 'п╫п╟п╥п╟п╢ п╢п╬ п╥п╠п╣я─п╣п╤п╣п╫п╬пЁп╬');
 
-  { межа ╕стор╕╖: найстар╕ше забува╓ться, ╕ "не зм╕нений" тод╕ неправда }
+  { п╪п╣п╤п╟ я√я│я┌п╬я─я√я≈: п╫п╟п╧я│я┌п╟я─я√я┬п╣ п╥п╟п╠я┐п╡п╟я■я┌я▄я│я▐, я√ "п╫п╣ п╥п╪я√п╫п╣п╫п╦п╧" я┌п╬п╢я√ п╫п╣п©я─п╟п╡п╢п╟ }
   Fresh('');
   for I := 1 to UndoMax + 5 do
     EditInsert(B, 'x');
   I := 0;
   while EditUndo(B) do
     Inc(I);
-  Check((I = UndoMax) and (EditGetText(B) = 'xxxxx') and EditModified(B), 'межа ╕стор╕╖');
+  Check((I = UndoMax) and (EditGetText(B) = 'xxxxx') and EditModified(B), 'п╪п╣п╤п╟ я√я│я┌п╬я─я√я≈');
 
-  { вгору й вниз пам'ятають колонку }
+  { п╡пЁп╬я─я┐ п╧ п╡п╫п╦п╥ п©п╟п╪'я▐я┌п╟я▌я┌я▄ п╨п╬п╩п╬п╫п╨я┐ }
   Fresh('longer line'#10'no'#10'longer');
   At(0, 0);
   for I := 1 to 6 do
     EditRight(B, False);
   EditDown(B, False, 1);
-  Check(EditColumn(B, B.Cursor) = 2, 'короткий рядок: у к╕нець');
+  Check(EditColumn(B, B.Cursor) = 2, 'п╨п╬я─п╬я┌п╨п╦п╧ я─я▐п╢п╬п╨: я┐ п╨я√п╫п╣я├я▄');
   EditDown(B, False, 1);
-  Check(EditColumn(B, B.Cursor) = 6, 'дал╕ знову шоста колонка');
+  Check(EditColumn(B, B.Cursor) = 6, 'п╢п╟п╩я√ п╥п╫п╬п╡я┐ я┬п╬я│я┌п╟ п╨п╬п╩п╬п╫п╨п╟');
   EditUp(B, False, 100);
-  Check(B.Cursor.Line = 0, 'вгору за край: перший рядок');
+  Check(B.Cursor.Line = 0, 'п╡пЁп╬я─я┐ п╥п╟ п╨я─п╟п╧: п©п╣я─я┬п╦п╧ я─я▐п╢п╬п╨');
 
-  { слова й початок рядка }
+  { я│п╩п╬п╡п╟ п╧ п©п╬я┤п╟я┌п╬п╨ я─я▐п╢п╨п╟ }
   Fresh('  if '#$A7#$D6#$C1#$CB'_1 then');
   EditEnd(B, False);
   EditWordLeft(B, False);
-  Check(EditColumn(B, B.Cursor) = 12, 'слово л╕воруч');
+  Check(EditColumn(B, B.Cursor) = 12, 'я│п╩п╬п╡п╬ п╩я√п╡п╬я─я┐я┤');
   EditWordLeft(B, False);
-  Check(EditColumn(B, B.Cursor) = 5, 'кирилиця з п╕дкресленням це одне слово');
+  Check(EditColumn(B, B.Cursor) = 5, 'п╨п╦я─п╦п╩п╦я├я▐ п╥ п©я√п╢п╨я─п╣я│п╩п╣п╫п╫я▐п╪ я├п╣ п╬п╢п╫п╣ я│п╩п╬п╡п╬');
   EditHome(B, False);
-  Check(B.Cursor.Col = 2, 'Home: до тексту');
+  Check(B.Cursor.Col = 2, 'Home: п╢п╬ я┌п╣п╨я│я┌я┐');
   EditHome(B, False);
-  Check(B.Cursor.Col = 0, 'Home удруге: на початок');
+  Check(B.Cursor.Col = 0, 'Home я┐п╢я─я┐пЁп╣: п╫п╟ п©п╬я┤п╟я┌п╬п╨');
   EditWordRight(B, False);
-  Check(B.Cursor.Col = 2, 'слово праворуч');
+  Check(B.Cursor.Col = 2, 'я│п╩п╬п╡п╬ п©я─п╟п╡п╬я─я┐я┤');
   Fresh('a'#$A1'b');
   At(0, 3);
   EditWordLeft(B, False);
-  Check(B.Cursor.Col = 2, 'граф╕чний байт KOI8-U не вважа╓ться л╕терою');
+  Check(B.Cursor.Col = 2, 'пЁя─п╟я└я√я┤п╫п╦п╧ п╠п╟п╧я┌ KOI8-U п╫п╣ п╡п╡п╟п╤п╟я■я┌я▄я│я▐ п╩я√я┌п╣я─п╬я▌');
 
-  { пошук }
+  { п©п╬я┬я┐п╨ }
   Fresh(#$F7#$C9#$DB#$CE#$D1' '#$C3#$D7#$A6#$D4#$C5#10 +
     #$D7#$C9#$DB#$CE#$D1' '#$DA#$D2#$A6#$A4#10'END');
   Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, False) and (B.Anchor.Line = 0) and
-    (EditSelectedText(B) = #$F7#$C9#$DB#$CE#$D1), 'пошук без рег╕стру KOI8-U');
-  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, False) and (B.Cursor.Line = 1), 'наступне');
-  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, False) and (B.Cursor.Line = 0), 'по колу');
-  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, True) and (B.Cursor.Line = 1), 'назад по колу');
-  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, True, False) and (B.Cursor.Line = 1), 'з рег╕стром лише мала');
-  Check(EditFind(B, 'end', False, False) and (B.Cursor.Line = 2), 'латиниця');
+    (EditSelectedText(B) = #$F7#$C9#$DB#$CE#$D1), 'п©п╬я┬я┐п╨ п╠п╣п╥ я─п╣пЁя√я│я┌я─я┐ KOI8-U');
+  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, False) and (B.Cursor.Line = 1), 'п╫п╟я│я┌я┐п©п╫п╣');
+  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, False) and (B.Cursor.Line = 0), 'п©п╬ п╨п╬п╩я┐');
+  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, True) and (B.Cursor.Line = 1), 'п╫п╟п╥п╟п╢ п©п╬ п╨п╬п╩я┐');
+  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, True, False) and (B.Cursor.Line = 1), 'п╥ я─п╣пЁя√я│я┌я─п╬п╪ п╩п╦я┬п╣ п╪п╟п╩п╟');
+  Check(EditFind(B, 'end', False, False) and (B.Cursor.Line = 2), 'п╩п╟я┌п╦п╫п╦я├я▐');
   Check(not EditFind(B, #$C7#$D2#$D5#$DB#$C1, False, False) and not EditFind(B, '', False, False),
-    'нема або порожньо');
+    'п╫п╣п╪п╟ п╟п╠п╬ п©п╬я─п╬п╤п╫я▄п╬');
   Fresh('aa bb aa');
   Check(EditFind(B, 'aa', True, False) and (B.Anchor.Col = 0) and
     EditFind(B, 'aa', True, False) and (B.Anchor.Col = 6) and
-    EditFind(B, 'aa', True, False) and (B.Anchor.Col = 0), 'два входження в рядку по колу');
+    EditFind(B, 'aa', True, False) and (B.Anchor.Col = 0), 'п╢п╡п╟ п╡я┘п╬п╢п╤п╣п╫п╫я▐ п╡ я─я▐п╢п╨я┐ п©п╬ п╨п╬п╩я┐');
 
   Fuzz;
 
-  { великий текст: 100 тисяч рядк╕в }
+  { п╡п╣п╩п╦п╨п╦п╧ я┌п╣п╨я│я┌: 100 я┌п╦я│я▐я┤ я─я▐п╢п╨я√п╡ }
   L := TStringList.Create;
   for I := 1 to 100000 do
     L.Add('  Writeln(''line ' + IntToStr(I) + ''');');
@@ -270,34 +270,34 @@ begin
   end;
   for I := 1 to 400 do
     EditUndo(B);
-  Check(EditGetText(B) = Big, 'великий файл: ц╕лий п╕сля 400 правок ╕ скасувань');
-  WriteLn('100 тисяч рядк╕в, 400 правок: ', GetTickCount64 - T0, ' мс');
-  Check(GetTickCount64 - T0 < 20000, 'великий файл: без пом╕тних затримок');
+  Check(EditGetText(B) = Big, 'п╡п╣п╩п╦п╨п╦п╧ я└п╟п╧п╩: я├я√п╩п╦п╧ п©я√я│п╩я▐ 400 п©я─п╟п╡п╬п╨ я√ я│п╨п╟я│я┐п╡п╟п╫я▄');
+  WriteLn('100 я┌п╦я│я▐я┤ я─я▐п╢п╨я√п╡, 400 п©я─п╟п╡п╬п╨: ', GetTickCount64 - T0, ' п╪я│');
+  Check(GetTickCount64 - T0 < 20000, 'п╡п╣п╩п╦п╨п╦п╧ я└п╟п╧п╩: п╠п╣п╥ п©п╬п╪я√я┌п╫п╦я┘ п╥п╟я┌я─п╦п╪п╬п╨');
 
-  { файли }
+  { я└п╟п╧п╩п╦ }
   Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy-edit-' + IntToStr(GetProcessID) + '.pas';
   F := TFileStream.Create(Path, fmCreate);
   S := 'program x;'#13#10'begin end.'#13#10;
   F.WriteBuffer(S[1], Length(S));
   F.Free;
   EditInit(B);
-  Check((EditLoadFile(Path, B) = '') and (EditLineCount(B) = 3), 'файл прочитано');
+  Check((EditLoadFile(Path, B) = '') and (EditLineCount(B) = 3), 'я└п╟п╧п╩ п©я─п╬я┤п╦я┌п╟п╫п╬');
   EditDocEnd(B, False);
   EditInsert(B, '{ '#$CB#$A6#$CE#$C5#$C3#$D8' }');
-  Check((EditSaveFile(Path, B) = '') and not EditModified(B), 'файл записано');
-  Check((EditLoadFile(Path, B) = '') and (EditGetText(B) = S + '{ '#$CB#$A6#$CE#$C5#$C3#$D8' }'), 'прочитане назад');
-  Check(not FileExists(Path + '.vy-tmp'), 'тимчасового файла не лишилось');
-  Check((EditLoadFile(Path + '.нема╓', B) <> '') and
+  Check((EditSaveFile(Path, B) = '') and not EditModified(B), 'я└п╟п╧п╩ п╥п╟п©п╦я│п╟п╫п╬');
+  Check((EditLoadFile(Path, B) = '') and (EditGetText(B) = S + '{ '#$CB#$A6#$CE#$C5#$C3#$D8' }'), 'п©я─п╬я┤п╦я┌п╟п╫п╣ п╫п╟п╥п╟п╢');
+  Check(not FileExists(Path + '.vy-tmp'), 'я┌п╦п╪я┤п╟я│п╬п╡п╬пЁп╬ я└п╟п╧п╩п╟ п╫п╣ п╩п╦я┬п╦п╩п╬я│я▄');
+  Check((EditLoadFile(Path + '.п╫п╣п╪п╟я■', B) <> '') and
     (EditGetText(B) = S + '{ '#$CB#$A6#$CE#$C5#$C3#$D8' }'),
-    'в╕дсутн╕й файл: помилка, буфер ц╕лий');
-  Check(EditSaveFile(Path + '.нема╓' + PathDelim + 'x', B) <> '', 'запис у н╕куди: помилка');
+    'п╡я√п╢я│я┐я┌п╫я√п╧ я└п╟п╧п╩: п©п╬п╪п╦п╩п╨п╟, п╠я┐я└п╣я─ я├я√п╩п╦п╧');
+  Check(EditSaveFile(Path + '.п╫п╣п╪п╟я■' + PathDelim + 'x', B) <> '', 'п╥п╟п©п╦я│ я┐ п╫я√п╨я┐п╢п╦: п©п╬п╪п╦п╩п╨п╟');
   DeleteFile(Path);
 
   if Fails = 0 then
-    WriteLn('vy_editbuf: ус╕ ', Checks, ' перев╕рок пройшли')
+    WriteLn('vy_editbuf: я┐я│я√ ', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨ п©я─п╬п╧я┬п╩п╦')
   else
   begin
-    WriteLn('vy_editbuf: не пройшло ', Fails, ' з ', Checks);
+    WriteLn('vy_editbuf: п╫п╣ п©я─п╬п╧я┬п╩п╬ ', Fails, ' п╥ ', Checks);
     Halt(1);
   end;
 end.

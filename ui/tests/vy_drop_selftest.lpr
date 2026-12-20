@@ -21,31 +21,31 @@ var
   Seen: array[0..6] of string;
   Bad, Dup: Boolean;
 begin
-  { Кожен вид мусить мати власну назву: п╕дказка п╕д курсором не ма╓
-    показувати порожнечу або чуже слово. }
+  { п п╬п╤п╣п╫ п╡п╦п╢ п╪я┐я│п╦я┌я▄ п╪п╟я┌п╦ п╡п╩п╟я│п╫я┐ п╫п╟п╥п╡я┐: п©я√п╢п╨п╟п╥п╨п╟ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪ п╫п╣ п╪п╟я■
+    п©п╬п╨п╟п╥я┐п╡п╟я┌п╦ п©п╬я─п╬п╤п╫п╣я┤я┐ п╟п╠п╬ я┤я┐п╤п╣ я│п╩п╬п╡п╬. }
   Bad := False;
   Dup := False;
   for I := 0 to High(Kinds) do
   begin
     Seen[I] := ObjectKindName(Kinds[I]);
-    if (Seen[I] = '') or (Seen[I] = 'нев╕домий об''╓кт') then
+    if (Seen[I] = '') or (Seen[I] = 'п╫п╣п╡я√п╢п╬п╪п╦п╧ п╬п╠''я■п╨я┌') then
       Bad := True;
   end;
   for I := 0 to High(Kinds) do
     for J := I + 1 to High(Kinds) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check('кожен вид ма╓ власну назву', not Bad);
-  Check('назви вид╕в р╕зняться', not Dup);
+  Check('п╨п╬п╤п╣п╫ п╡п╦п╢ п╪п╟я■ п╡п╩п╟я│п╫я┐ п╫п╟п╥п╡я┐', not Bad);
+  Check('п╫п╟п╥п╡п╦ п╡п╦п╢я√п╡ я─я√п╥п╫я▐я┌я▄я│я▐', not Dup);
 
-  { Нев╕доме значення мусить чесно називатися нев╕домим, а не
-    порожн╕м рядком. }
-  { Побудувати позад╕апазонне значення п╕д час виконання, щоб комп╕лятор
-    не видавав попередження про сталий вих╕д enum за меж╕. }
+  { п²п╣п╡я√п╢п╬п╪п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╪я┐я│п╦я┌я▄ я┤п╣я│п╫п╬ п╫п╟п╥п╦п╡п╟я┌п╦я│я▐ п╫п╣п╡я√п╢п╬п╪п╦п╪, п╟ п╫п╣
+    п©п╬я─п╬п╤п╫я√п╪ я─я▐п╢п╨п╬п╪. }
+  { п÷п╬п╠я┐п╢я┐п╡п╟я┌п╦ п©п╬п╥п╟п╢я√п╟п©п╟п╥п╬п╫п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п©я√п╢ я┤п╟я│ п╡п╦п╨п╬п╫п╟п╫п╫я▐, я┴п╬п╠ п╨п╬п╪п©я√п╩я▐я┌п╬я─
+    п╫п╣ п╡п╦п╢п╟п╡п╟п╡ п©п╬п©п╣я─п╣п╢п╤п╣п╫п╫я▐ п©я─п╬ я│я┌п╟п╩п╦п╧ п╡п╦я┘я√п╢ enum п╥п╟ п╪п╣п╤я√. }
   InvalidOrdinal := Ord(High(TObjectKind));
   Inc(InvalidOrdinal);
-  Check('нев╕домий вид названо чесно',
-    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'нев╕домий об''╓кт');
+  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ п╡п╦п╢ п╫п╟п╥п╡п╟п╫п╬ я┤п╣я│п╫п╬',
+    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'п╫п╣п╡я√п╢п╬п╪п╦п╧ п╬п╠''я■п╨я┌');
 end;
 
 procedure TestContext;
@@ -53,109 +53,109 @@ var
   C: TDropContext;
 begin
   DropContextInit(C);
-  Check('нейтральний контекст не заважа╓',
+  Check('п╫п╣п╧я┌я─п╟п╩я▄п╫п╦п╧ п╨п╬п╫я┌п╣п╨я│я┌ п╫п╣ п╥п╟п╡п╟п╤п╟я■',
     (DropWhy(okFile, okFolder, C) = dwOk) and
     (DropVerdictIn(okFile, okFolder, C) = dvAllow));
-  Check('неприпустимий вид лиша╓ться в╕дмовою з причиною "вид"',
+  Check('п╫п╣п©я─п╦п©я┐я│я┌п╦п╪п╦п╧ п╡п╦п╢ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡я√п╢п╪п╬п╡п╬я▌ п╥ п©я─п╦я┤п╦п╫п╬я▌ "п╡п╦п╢"',
     DropWhy(okPackage, okProgram, C) = dwKindDenied);
 
   C.IntoSelfOrDescendant := True;
-  Check('тека сама в себе або в нащадка - петля',
+  Check('я┌п╣п╨п╟ я│п╟п╪п╟ п╡ я│п╣п╠п╣ п╟п╠п╬ п╡ п╫п╟я┴п╟п╢п╨п╟ - п©п╣я┌п╩я▐',
     (DropWhy(okFolder, okFolder, C) = dwIntoSelf) and
     (DropVerdictIn(okFolder, okFolder, C) = dvDeny));
 
   DropContextInit(C);
   C.SourceCount := 3;
   C.HasDisk := True;
-  Check('диск разом з ╕ншим - в╕дмова',
+  Check('п╢п╦я│п╨ я─п╟п╥п╬п╪ п╥ я√п╫я┬п╦п╪ - п╡я√п╢п╪п╬п╡п╟',
     DropWhy(okFile, okFolder, C) = dwDiskWithOthers);
   C.SourceCount := 1;
-  Check('один диск сам по соб╕ не в╕дмова за ц╕╓ю причиною',
+  Check('п╬п╢п╦п╫ п╢п╦я│п╨ я│п╟п╪ п©п╬ я│п╬п╠я√ п╫п╣ п╡я√п╢п╪п╬п╡п╟ п╥п╟ я├я√я■я▌ п©я─п╦я┤п╦п╫п╬я▌',
     DropWhy(okFile, okFolder, C) = dwOk);
 
   DropContextInit(C);
   C.TargetBusy := True;
-  Check('ц╕ль, яку саме коп╕юють, не прийма╓',
+  Check('я├я√п╩я▄, я▐п╨я┐ я│п╟п╪п╣ п╨п╬п©я√я▌я▌я┌я▄, п╫п╣ п©я─п╦п╧п╪п╟я■',
     DropVerdictIn(okFile, okFolder, C) = dvDeny);
 
   DropContextInit(C);
   C.NeededBlocks := 100;
   C.FreeBlocks := 99;
-  Check('м╕сця браку╓ на один блок - в╕дмова',
+  Check('п╪я√я│я├я▐ п╠я─п╟п╨я┐я■ п╫п╟ п╬п╢п╦п╫ п╠п╩п╬п╨ - п╡я√п╢п╪п╬п╡п╟',
     DropWhy(okFile, okDisk, C) = dwNoSpace);
   C.FreeBlocks := 100;
-  Check('м╕сця р╕вно ст╕льки, ск╕льки треба - можна',
+  Check('п╪я√я│я├я▐ я─я√п╡п╫п╬ я│я┌я√п╩я▄п╨п╦, я│п╨я√п╩я▄п╨п╦ я┌я─п╣п╠п╟ - п╪п╬п╤п╫п╟',
     DropWhy(okFile, okDisk, C) = dwOk);
   C.FreeBlocks := 0;
-  Check('у кошик м╕сце не потр╕бне',
+  Check('я┐ п╨п╬я┬п╦п╨ п╪я√я│я├п╣ п╫п╣ п©п╬я┌я─я√п╠п╫п╣',
     DropVerdictIn(okFile, okTrash, C) = dvNeedsConfirm);
 
   DropContextInit(C);
   C.IntoSelfOrDescendant := True;
   C.TargetBusy := True;
-  Check('к╕лька причин: першою названо петлю',
+  Check('п╨я√п╩я▄п╨п╟ п©я─п╦я┤п╦п╫: п©п╣я─я┬п╬я▌ п╫п╟п╥п╡п╟п╫п╬ п©п╣я┌п╩я▌',
     DropWhy(okFolder, okFolder, C) = dwIntoSelf);
-  Check('п╕дтвердження збер╕га╓ться, коли причин нема╓',
+  Check('п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐, п╨п╬п╩п╦ п©я─п╦я┤п╦п╫ п╫п╣п╪п╟я■',
     (DropVerdictIn(okFile, okTrash, C) = dvDeny));
   DropContextInit(C);
-  Check('кошик без причин лиша╓ться з п╕дтвердженням',
+  Check('п╨п╬я┬п╦п╨ п╠п╣п╥ п©я─п╦я┤п╦п╫ п╩п╦я┬п╟я■я┌я▄я│я▐ п╥ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐п╪',
     DropVerdictIn(okFile, okTrash, C) = dvNeedsConfirm);
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   Fails := 0; Checks := 0;
-  WriteLn('== Кидки м╕ж об''╓ктами ==');
+  WriteLn('== п п╦п╢п╨п╦ п╪я√п╤ п╬п╠''я■п╨я┌п╟п╪п╦ ==');
   TestContext;
 
-  { дозволен╕ }
-  Check('пакет на диск - встановити',
+  { п╢п╬п╥п╡п╬п╩п╣п╫я√ }
+  Check('п©п╟п╨п╣я┌ п╫п╟ п╢п╦я│п╨ - п╡я│я┌п╟п╫п╬п╡п╦я┌п╦',
     DropVerdict(okPackage, okDisk) = dvAllow);
-  Check('файл у теку - покласти',
+  Check('я└п╟п╧п╩ я┐ я┌п╣п╨я┐ - п©п╬п╨п╩п╟я│я┌п╦',
     DropVerdict(okFile, okFolder) = dvAllow);
-  Check('тека в теку - покласти',
+  Check('я┌п╣п╨п╟ п╡ я┌п╣п╨я┐ - п©п╬п╨п╩п╟я│я┌п╦',
     DropVerdict(okFolder, okFolder) = dvAllow);
-  Check('файл на програму - в╕дкрити',
+  Check('я└п╟п╧п╩ п╫п╟ п©я─п╬пЁя─п╟п╪я┐ - п╡я√п╢п╨я─п╦я┌п╦',
     DropVerdict(okFile, okProgram) = dvAllow);
 
-  { руйн╕вн╕ - з п╕дтвердженням }
-  Check('файл у кошик - п╕дтвердити',
+  { я─я┐п╧п╫я√п╡п╫я√ - п╥ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐п╪ }
+  Check('я└п╟п╧п╩ я┐ п╨п╬я┬п╦п╨ - п©я√п╢я┌п╡п╣я─п╢п╦я┌п╦',
     DropVerdict(okFile, okTrash) = dvNeedsConfirm);
-  Check('пакет у кошик - п╕дтвердити',
+  Check('п©п╟п╨п╣я┌ я┐ п╨п╬я┬п╦п╨ - п©я√п╢я┌п╡п╣я─п╢п╦я┌п╦',
     DropVerdict(okPackage, okTrash) = dvNeedsConfirm);
 
-  { заборонен╕ }
-  Check('пристр╕й у кошик - н╕коли',
+  { п╥п╟п╠п╬я─п╬п╫п╣п╫я√ }
+  Check('п©я─п╦я│я┌я─я√п╧ я┐ п╨п╬я┬п╦п╨ - п╫я√п╨п╬п╩п╦',
     DropVerdict(okDevice, okTrash) = dvDeny);
-  Check('диск у кошик - н╕коли',
+  Check('п╢п╦я│п╨ я┐ п╨п╬я┬п╦п╨ - п╫я√п╨п╬п╩п╦',
     DropVerdict(okDisk, okTrash) = dvDeny);
-  Check('пристр╕й на диск - н╕коли',
+  Check('п©я─п╦я│я┌я─я√п╧ п╫п╟ п╢п╦я│п╨ - п╫я√п╨п╬п╩п╦',
     DropVerdict(okDevice, okDisk) = dvDeny);
-  Check('пакет на програму - н╕коли',
+  Check('п©п╟п╨п╣я┌ п╫п╟ п©я─п╬пЁя─п╟п╪я┐ - п╫я√п╨п╬п╩п╦',
     DropVerdict(okPackage, okProgram) = dvDeny);
-  Check('щось на пристр╕й - н╕коли',
+  Check('я┴п╬я│я▄ п╫п╟ п©я─п╦я│я┌я─я√п╧ - п╫я√п╨п╬п╩п╦',
     DropVerdict(okFile, okDevice) = dvDeny);
-  Check('на файл - н╕коли',
+  Check('п╫п╟ я└п╟п╧п╩ - п╫я√п╨п╬п╩п╦',
     DropVerdict(okFile, okFile) = dvDeny);
 
-  { пояснення }
-  Check('пояснення встановлення',
-    DropReason(okPackage, okDisk) = 'встановити пакет на диск');
-  Check('пояснення видалення м╕стить "незворотно"',
-    Pos('незворотно', DropReason(okFile, okTrash)) > 0);
-  Check('пояснення заборони назива╓ обидва',
-    (Pos('пристр╕й', DropReason(okDevice, okDisk)) > 0) and
-    (Pos('диск', DropReason(okDevice, okDisk)) > 0));
+  { п©п╬я▐я│п╫п╣п╫п╫я▐ }
+  Check('п©п╬я▐я│п╫п╣п╫п╫я▐ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐',
+    DropReason(okPackage, okDisk) = 'п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п©п╟п╨п╣я┌ п╫п╟ п╢п╦я│п╨');
+  Check('п©п╬я▐я│п╫п╣п╫п╫я▐ п╡п╦п╢п╟п╩п╣п╫п╫я▐ п╪я√я│я┌п╦я┌я▄ "п╫п╣п╥п╡п╬я─п╬я┌п╫п╬"',
+    Pos('п╫п╣п╥п╡п╬я─п╬я┌п╫п╬', DropReason(okFile, okTrash)) > 0);
+  Check('п©п╬я▐я│п╫п╣п╫п╫я▐ п╥п╟п╠п╬я─п╬п╫п╦ п╫п╟п╥п╦п╡п╟я■ п╬п╠п╦п╢п╡п╟',
+    (Pos('п©я─п╦я│я┌я─я√п╧', DropReason(okDevice, okDisk)) > 0) and
+    (Pos('п╢п╦я│п╨', DropReason(okDevice, okDisk)) > 0));
 
 
-  { назви вид╕в }
+  { п╫п╟п╥п╡п╦ п╡п╦п╢я√п╡ }
   TestObjectKindNames;
   WriteLn;
-  { Без Format: ╕з кирилицею в╕н пада╓ ENoWideStringSupport, ╕ тест
-    помира╓ ДО п╕дсумку - провали не видно взагал╕. }
-  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Fails);
-  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  { п▒п╣п╥ Format: я√п╥ п╨п╦я─п╦п╩п╦я├п╣я▌ п╡я√п╫ п©п╟п╢п╟я■ ENoWideStringSupport, я√ я┌п╣я│я┌
+    п©п╬п╪п╦я─п╟я■ п■п· п©я√п╢я│я┐п╪п╨я┐ - п©я─п╬п╡п╟п╩п╦ п╫п╣ п╡п╦п╢п╫п╬ п╡п╥п╟пЁп╟п╩я√. }
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, ', п©я─п╬п╡п╟п╩я√п╡: ', Fails);
+  if Fails > 0 then begin WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL'); Halt(1); end;
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.
