@@ -29,7 +29,7 @@ git -C "$repo" rm --cached -q bad-mojibake.txt
 rm -f "$repo/bad-mojibake.txt"
 
 # UTF-8 mojibake caused by decoding the original UTF-8 bytes as Windows-1252.
-printf '%s\\n' 'Ð”Ð¾Ð²Ð¾Ð´Ð¸Ð¼Ð¾' > "$repo/bad-Windows1252.txt"
+printf '\303\220\342\200\235\303\220\302\276\303\220\302\262\303\220\302\276\303\220\302\264\303\220\302\270\303\220\302\274\303\220\302\276\n' > "$repo/bad-Windows1252.txt"
 git -C "$repo" add bad-Windows1252.txt
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: Windows1252 mojibake passed" >&2; exit 1
@@ -39,7 +39,7 @@ git -C "$repo" rm --cached -q bad-Windows1252.txt
 rm -f "$repo/bad-Windows1252.txt"
 
 # UTF-8 mojibake caused by decoding the original UTF-8 bytes as Windows-1251.
-printf '%s\\n' 'РџСЂРёРІС–С‚' > "$repo/bad-Windows1251.txt"
+printf '\320\240\321\237\320\241\320\202\320\240\321\221\320\240\320\206\320\241\342\200\223\320\241\342\200\232\n' > "$repo/bad-Windows1251.txt"
 git -C "$repo" add bad-Windows1251.txt
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: Windows1251 mojibake passed" >&2; exit 1
