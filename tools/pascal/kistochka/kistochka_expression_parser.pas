@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  К╕сточка: expression parser, який буду╓ справжн╓ AST.
+  ц╚б╕ц⌠ц■ц▐ц·ц▀ц│: expression parser, ц▒ц▀ц┴ц┼ ц┌ц∙ц└ц∙б╓ ц⌠ц░ц▓ц│ц≈ц√ц▌б╓ AST.
 
-  Це окремий завершений етап: один expression -> одне AST-дерево.
-  Повний parser програми поки лиша╓ться вал╕датором граматики.
+  цёц┘ ц▐ц▀ц▓ц┘ц█ц┴ц┼ ц ц│ц≈ц┘ц▓ц⌡ц┘ц▌ц┴ц┼ ц┘ц■ц│ц░: ц▐ц└ц┴ц▌ expression -> ц▐ц└ц▌ц┘ AST-ц└ц┘ц▓ц┘ц≈ц▐.
+  ц╟ц▐ц≈ц▌ц┴ц┼ parser ц░ц▓ц▐ц┤ц▓ц│ц█ц┴ ц░ц▐ц▀ц┴ ц▄ц┴ц⌡ц│б╓ц■ц≤ц⌠ц▒ ц≈ц│ц▄б╕ц└ц│ц■ц▐ц▓ц▐ц█ ц┤ц▓ц│ц█ц│ц■ц┴ц▀ц┴.
 }
 unit kistochka_expression_parser;
 
@@ -38,9 +38,9 @@ function ParseExpressionAst(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; var Root: TAstNodeId;
   var Error: TExpressionError): Boolean;
 
-{ Дода╓ вираз до вже наявно╖ арени як дитину ParentId.
-  BaseOffset переводить локальн╕ меж╕ зр╕зу у меж╕ повного файла.
-  Арену ╕н╕ц╕ал╕зу╓ викликач ╕ перев╕ря╓ ╖╖ ц╕л╕сн╕сть п╕сля завершення. }
+{ ц╓ц▐ц└ц│б╓ ц≈ц┴ц▓ц│ц  ц└ц▐ ц≈ц√ц┘ ц▌ц│ц▒ц≈ц▌ц▐б╖ ц│ц▓ц┘ц▌ц┴ ц▒ц▀ ц└ц┴ц■ц┴ц▌ц∙ ParentId.
+  BaseOffset ц░ц┘ц▓ц┘ц≈ц▐ц└ц┴ц■ц≤ ц▄ц▐ц▀ц│ц▄ц≤ц▌б╕ ц█ц┘ц√б╕ ц ц▓б╕ц ц∙ ц∙ ц█ц┘ц√б╕ ц░ц▐ц≈ц▌ц▐ц┤ц▐ ц├ц│ц┼ц▄ц│.
+  ц║ц▓ц┘ц▌ц∙ б╕ц▌б╕ц┐б╕ц│ц▄б╕ц ц∙б╓ ц≈ц┴ц▀ц▄ц┴ц▀ц│ц· б╕ ц░ц┘ц▓ц┘ц≈б╕ц▓ц▒б╓ б╖б╖ ц┐б╕ц▄б╕ц⌠ц▌б╕ц⌠ц■ц≤ ц░б╕ц⌠ц▄ц▒ ц ц│ц≈ц┘ц▓ц⌡ц┘ц▌ц▌ц▒. }
 function ParseExpressionAstInto(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; ParentId: TAstNodeId; BaseOffset: LongInt;
   var Root: TAstNodeId; var Error: TExpressionError): Boolean;
@@ -219,8 +219,8 @@ end;
 
 function ParseDesignator(var P: TExpressionParser): TAstNodeId;
 var
-  { Т╕ло буду╓ лише ╕м'я й базу: решту селектор╕в розбира╓
-    ParseSelectorsFrom, тож зайвих ╕мен тут не трима╓мо. }
+  { ц╢б╕ц▄ц▐ ц┌ц∙ц└ц∙б╓ ц▄ц┴ц⌡ц┘ б╕ц█'ц▒ ц┼ ц┌ц│ц ц∙: ц▓ц┘ц⌡ц■ц∙ ц⌠ц┘ц▄ц┘ц▀ц■ц▐ц▓б╕ц≈ ц▓ц▐ц ц┌ц┴ц▓ц│б╓
+    ParseSelectorsFrom, ц■ц▐ц√ ц ц│ц┼ц≈ц┴ц┬ б╕ц█ц┘ц▌ ц■ц∙ц■ ц▌ц┘ ц■ц▓ц┴ц█ц│б╓ц█ц▐. }
   NameToken: TToken;
   BaseId: TAstNodeId;
 begin
@@ -243,10 +243,10 @@ begin
   ParseDesignator := ParseSelectorsFrom(P, BaseId);
 end;
 
-{ Селектори .поле, [╕ндекс], ^ п╕сля вже роз╕брано╖ бази. }
+{ цЁц┘ц▄ц┘ц▀ц■ц▐ц▓ц┴ .ц░ц▐ц▄ц┘, [б╕ц▌ц└ц┘ц▀ц⌠], ^ ц░б╕ц⌠ц▄ц▒ ц≈ц√ц┘ ц▓ц▐ц б╕ц┌ц▓ц│ц▌ц▐б╖ ц┌ц│ц ц┴. }
 function ParseSelectorsFrom(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId;
 var
-  NameToken, DotToken, OpenToken, CloseToken, CaretToken: TToken;
+  NameToken, OpenToken, CloseToken, CaretToken: TToken;
   BaseId, FieldId, IndexId, IndexNodeId: TAstNodeId;
 begin
   ParseSelectorsFrom := KISTOCHKA_AST_NO_NODE;
@@ -259,7 +259,6 @@ begin
     case P.Current.Kind of
       tkDot:
         begin
-          DotToken := P.Current;
           Advance(P);
           if P.Current.Kind <> tkIdentifier then
           begin
@@ -333,7 +332,7 @@ begin
   ParseSelectorsFrom := BaseId;
 end;
 
-{ Роз╕менування результату виклику чи приведення: PByte(X)^. }
+{ ц╡ц▐ц б╕ц█ц┘ц▌ц∙ц≈ц│ц▌ц▌ц▒ ц▓ц┘ц ц∙ц▄ц≤ц■ц│ц■ц∙ ц≈ц┴ц▀ц▄ц┴ц▀ц∙ ц·ц┴ ц░ц▓ц┴ц≈ц┘ц└ц┘ц▌ц▌ц▒: PByte(X)^. }
 function ParseDerefSuffix(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId;
 var
   CaretToken: TToken;
@@ -350,7 +349,7 @@ begin
     AppendChild(P, NodeId, ParseDerefSuffix);
     ParseDerefSuffix := NodeId;
   end;
-  { PHw(X)^.Поле, PByte(X)[I]: п╕сля роз╕менування селектори тривають. }
+  { PHw(X)^.ц╟ц▐ц▄ц┘, PByte(X)[I]: ц░б╕ц⌠ц▄ц▒ ц▓ц▐ц б╕ц█ц┘ц▌ц∙ц≈ц│ц▌ц▌ц▒ ц⌠ц┘ц▄ц┘ц▀ц■ц▐ц▓ц┴ ц■ц▓ц┴ц≈ц│ц─ц■ц≤. }
   if (not P.Failed) and ((P.Current.Kind = tkDot) or
      (P.Current.Kind = tkLBracket)) then
     ParseDerefSuffix := ParseSelectorsFrom(P, ParseDerefSuffix);
@@ -370,7 +369,7 @@ begin
   Token := P.Current;
   case Token.Kind of
     tkLBracket:
-      { Множина як значення: [a, b] праворуч в╕д присво╓ння. }
+      { ц╜ц▌ц▐ц√ц┴ц▌ц│ ц▒ц▀ ц ц▌ц│ц·ц┘ц▌ц▌ц▒: [a, b] ц░ц▓ц│ц≈ц▐ц▓ц∙ц· ц≈б╕ц└ ц░ц▓ц┴ц⌠ц≈ц▐б╓ц▌ц▌ц▒. }
       ParseFactorBody := ParseSetLiteral(P);
 
     tkNot, tkMinus, tkPlus:
@@ -393,7 +392,7 @@ begin
         if P.Current.Kind = tkLParen then
         begin
           ChildId := ParseCallSuffix(P, ChildId);
-          ChildId := ParseDerefSuffix(P, ChildId);   { @PHw(X)^.Поле }
+          ChildId := ParseDerefSuffix(P, ChildId);   { @PHw(X)^.ц╟ц▐ц▄ц┘ }
         end;
         if P.Failed then
           Exit;
@@ -446,7 +445,7 @@ begin
         ParseFactorBody := NewNode(P, akCharacterLiteral, Token.Offset,
           TokenEnd(Token), Token.NumberValue, 0);
         Advance(P);
-        { 'ab'#10 ╕ #13#10: поруч записан╕ л╕терали склеюються в рядок. }
+        { 'ab'#10 б╕ #13#10: ц░ц▐ц▓ц∙ц· ц ц│ц░ц┴ц⌠ц│ц▌б╕ ц▄б╕ц■ц┘ц▓ц│ц▄ц┴ ц⌠ц▀ц▄ц┘ц─ц─ц■ц≤ц⌠ц▒ ц≈ ц▓ц▒ц└ц▐ц▀. }
         if (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) then
         begin
           P.Arena^.Nodes[ParseFactorBody].Kind := akStringLiteral;
@@ -622,8 +621,8 @@ begin
   ParseSimpleExpression := LeftId;
 end;
 
-{ [a, b, lo..hi]: akExpression з OperatorCode tkLBracket; елементи - вирази
-  або akBinaryExpression з OperatorCode tkRange (д╕апазон). }
+{ [a, b, lo..hi]: akExpression ц  OperatorCode tkLBracket; ц┘ц▄ц┘ц█ц┘ц▌ц■ц┴ - ц≈ц┴ц▓ц│ц ц┴
+  ц│ц┌ц▐ akBinaryExpression ц  OperatorCode tkRange (ц└б╕ц│ц░ц│ц ц▐ц▌). }
 function ParseSetLiteral(var P: TExpressionParser): TAstNodeId;
 var
   SetId, ItemId, HighId, RangeId: TAstNodeId;
@@ -698,8 +697,8 @@ begin
   begin
     OperatorToken := P.Current;
     Advance(P);
-    { Праворуч - або л╕терал [a, b, lo..hi], або множина-значення
-      (зм╕нна типу set of T чи вираз). }
+    { ц╟ц▓ц│ц≈ц▐ц▓ц∙ц· - ц│ц┌ц▐ ц▄б╕ц■ц┘ц▓ц│ц▄ [a, b, lo..hi], ц│ц┌ц▐ ц█ц▌ц▐ц√ц┴ц▌ц│-ц ц▌ц│ц·ц┘ц▌ц▌ц▒
+      (ц ц█б╕ц▌ц▌ц│ ц■ц┴ц░ц∙ set of T ц·ц┴ ц≈ц┴ц▓ц│ц ). }
     if P.Current.Kind = tkLBracket then
       RightId := ParseSetLiteral(P)
     else
@@ -783,9 +782,9 @@ begin
     if not AstAppendChild(Arena, ParentId, Root) then
       SetAstFailure(P);
 
-  { Арена сп╕льна з парсером: для виразу всередин╕ дерева (ParentId задано) повну
-    перев╕рку робить парсер один раз у к╕нц╕. Перев╕рка на кожен вираз була O(n)
-    по вс╕й арен╕, тобто квадратичною за розм╕ром файла. }
+  { ц║ц▓ц┘ц▌ц│ ц⌠ц░б╕ц▄ц≤ц▌ц│ ц  ц░ц│ц▓ц⌠ц┘ц▓ц▐ц█: ц└ц▄ц▒ ц≈ц┴ц▓ц│ц ц∙ ц≈ц⌠ц┘ц▓ц┘ц└ц┴ц▌б╕ ц└ц┘ц▓ц┘ц≈ц│ (ParentId ц ц│ц└ц│ц▌ц▐) ц░ц▐ц≈ц▌ц∙
+    ц░ц┘ц▓ц┘ц≈б╕ц▓ц▀ц∙ ц▓ц▐ц┌ц┴ц■ц≤ ц░ц│ц▓ц⌠ц┘ц▓ ц▐ц└ц┴ц▌ ц▓ц│ц  ц∙ ц▀б╕ц▌ц┐б╕. ц╟ц┘ц▓ц┘ц≈б╕ц▓ц▀ц│ ц▌ц│ ц▀ц▐ц√ц┘ц▌ ц≈ц┴ц▓ц│ц  ц┌ц∙ц▄ц│ O(n)
+    ц░ц▐ ц≈ц⌠б╕ц┼ ц│ц▓ц┘ц▌б╕, ц■ц▐ц┌ц■ц▐ ц▀ц≈ц│ц└ц▓ц│ц■ц┴ц·ц▌ц▐ц─ ц ц│ ц▓ц▐ц ц█б╕ц▓ц▐ц█ ц├ц│ц┼ц▄ц│. }
   if not P.Failed and (ParentId = KISTOCHKA_AST_NO_NODE) and
      not AstValidate(Arena) then
     SetAstFailure(P);
