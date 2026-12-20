@@ -3,6 +3,12 @@
 # (parse) ╕ образ ELF64 (codegen). Числа лише зростають; зменшення блоку╓
 # kistochka-selftest. П╕дняти межу можна тим самим PR, що й додав модуль.
 #
+# 2026-12-20 п╕сля rdtsc: codegen 10/16 -> 11/16.
+#   kistochka_ast_selftest.pas б╕льше не тягне SysUtils: зам╕р ╕де
+#   молодшими 32 б╕тами TSC (ф╕кстура kernel_asm_rdtsc), а ключ
+#   --bench прибрано - в╕н вимагав ParamCount ╕ ParamStr. Решта
+#   в╕дмов - це SysUtils/Classes (kernel_report, koi8u_literals,
+#   resolver_selftest, драйвер окремо).
 # 2026-12-20 п╕сля Write(PChar): codegen 10/16 - три самотести
 #   (symbols, lexer, expression) збираються, бо WriteLn б╕льше не
 #   в╕дмовля╓ на PChar-аргумент╕. Ф╕кстура kernel_writeln_pchar.
@@ -28,7 +34,7 @@
 #   - вбудован╕ керування пам'яттю (GetMem/FreeMem/ReallocMem).
 driver=1
 parse=16
-codegen=10
+codegen=11
 #
 # Замикання uses в╕д kistochka.lpr (обчислено з самого файла): саме ц╕
 # модул╕ - ст╕на самозб╕рки, решта (самотести, зв╕ти) показу╓ться окремо.

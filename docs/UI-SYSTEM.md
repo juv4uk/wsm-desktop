@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: **виконується** (ADR ще `proposed`: статус змінює власник). Є спільне ядро UI на Free Pascal у [ui/](../ui/README.md); Вишня завантажується як частина власної FPC-системи через UEFI в QEMU, а перший фізичний boot на Gigabyte H170 Gaming 3 підтверджений власником 20.12.2026. Попередній Guix/Linux backend є історичним, а не активною основою. Повний паритет спільного UI з нативним ядром ще не доведений: див. [NATIVE-KERNEL-PARITY.md](NATIVE-KERNEL-PARITY.md) і [#2828](https://github.com/juv4uk/wsm-desktop/issues/2828). Рішення: [ADR 0011](decisions/0011-unified-ui-system.md), головний UI-трек: [#948](https://github.com/juv4uk/wsm-desktop/issues/948).
+- Статус: **виконується** (ADR ще `proposed`: статус змінює власник). Є спільне ядро UI на Free Pascal у [ui/](../ui/README.md); Вишня завантажується як частина власної FPC-системи через UEFI в QEMU, а перший фізичний boot на Gigabyte H170 Gaming 3 підтверджений власником 20.12.2026. Попередній Guix/Linux backend — історичний, не активна основа. Повний паритет спільного UI з нативним ядром і фізичними пристроями ще не доведений: див. [NATIVE-KERNEL-PARITY.md](NATIVE-KERNEL-PARITY.md) та [#2828](https://github.com/juv4uk/wsm-desktop/issues/2828). Рішення: [ADR 0011](decisions/0011-unified-ui-system.md), головний UI-трек: [#948](https://github.com/juv4uk/wsm-desktop/issues/948).
 - Дата: 2026-12-13
 
 Цей документ описує систему, у якій усі програми WSM мають один вигляд і одну поведінку: одну стрічку меню, одну чергу подій, один менеджер вікон, один набір елементів керування. Образ взято з Macintosh: система володіє інтерфейсом, програма лише наповнює його.
@@ -11,7 +11,7 @@
 
 **Вирішуємо:** єдину основу UI для програм власника (інсталятор, модель Laya, редактори, майбутній `wsm-desktop`), яка однаково працює на настільному ПК, у браузері (WASM) і на малому екрані (ESP32).
 
-**Не вирішуємо:** кольорові теми, 3D, відео, веб-рендеринг. Перехідний шлях через KDE ([#919](https://github.com/juv4uk/wsm-desktop/issues/919)-[#923](https://github.com/juv4uk/wsm-desktop/issues/923)) — історична Guix/Linux-лінія; він не є активною залежністю власного ядра.
+**Не вирішуємо:** кольорові теми, 3D, відео, веб-рендеринг. Перехідний шлях через KDE ([#919](https://github.com/juv4uk/wsm-desktop/issues/919)-[#923](https://github.com/juv4uk/wsm-desktop/issues/923)) — історична Guix/Linux-лінія, не активна runtime-залежність власного ядра.
 
 ## 2. Засадничі принципи
 

@@ -15,6 +15,7 @@ function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
 { Поверта╓ п╕ксел╕ п╕д курсором: перед перемальовуванням частини екрана. }
 procedure WsmKernelInputHideCursor;
 procedure WsmKernelInputDrawCursor;
+procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
 
 implementation
 
@@ -28,8 +29,8 @@ uses
   vy_wm;
 
 const
-  InputFrameWidth = 960;
-  InputFrameHeight = 540;
+  InputFrameWidth = 480;
+  InputFrameHeight = 270;
 
   CursorBox = 12;
 
@@ -48,6 +49,8 @@ var
   GKeyIndicator: Boolean = False;
   GFrameOriginX: LongInt = 0;
   GFrameOriginY: LongInt = 0;
+  GFrameWidth: LongInt = InputFrameWidth;
+  GFrameHeight: LongInt = InputFrameHeight;
   GScale: LongInt = 1;
   { Стр╕лка з vy_wm, намальована на б╕лому й на чорному: що зб╕глося, те непрозоре. }
   GCursorOnWhite, GCursorOnBlack: TFrame;
@@ -188,10 +191,12 @@ begin
     Exit;
   end;
   WsmGopSurfaceSetClipWhole(GSurface);
-  GScale := WsmGopIntegerScale(GSurface, InputFrameWidth, InputFrameHeight);
-  GFrameOriginX := (LongInt(GSurface.Width) - InputFrameWidth * GScale) div 2;
-  GFrameOriginY := (LongInt(GSurface.Height) - InputFrameHeight * GScale) div 2;
-  WsmInputInit(InputFrameWidth, InputFrameHeight);
+  GFrameWidth := InputFrameWidth;
+  GFrameHeight := InputFrameHeight;
+  GScale := WsmGopIntegerScale(GSurface, GFrameWidth, GFrameHeight);
+  GFrameOriginX := (LongInt(GSurface.Width) - GFrameWidth * GScale) div 2;
+  GFrameOriginY := (LongInt(GSurface.Height) - GFrameHeight * GScale) div 2;
+  WsmInputInit(GFrameWidth, GFrameHeight);
   GCursorVisible := False;
   CursorInit;
   if WsmVmMouseInit then
@@ -215,8 +220,7 @@ begin
     Inc(Budget);
   end;
 
-  if Budget > 0 then
-    while WsmVmMouseRead(P) do
+  while WsmVmMouseRead(P) do
       WsmInputFeedAbsolute(
         (LongInt(Int64(P.X) * GSurface.Width div 65536) - GFrameOriginX) div GScale,
         (LongInt(Int64(P.Y) * GSurface.Height div 65536) - GFrameOriginY) div GScale,
@@ -225,6 +229,23 @@ begin
   if not WsmInputPop(Event) then Exit;
   { The caller dispatches the event first, then paints the cursor above any windows. }
   Result := 1;
+end;
+
+procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
+begin
+  if (Width < 1) or (Height < 1) or (Scale < 1) or (Scale > 4) then
+    Exit;
+  if (OriginX < 0) or (OriginY < 0) or
+     (QWord(OriginX) + QWord(Width) * QWord(Scale) > GSurface.Width) or
+     (QWord(OriginY) + QWord(Height) * QWord(Scale) > GSurface.Height) then
+    Exit;
+  RestoreCursor;
+  GFrameWidth := Width;
+  GFrameHeight := Height;
+  GFrameOriginX := OriginX;
+  GFrameOriginY := OriginY;
+  GScale := Scale;
+  WsmInputInit(GFrameWidth, GFrameHeight);
 end;
 
 procedure WsmKernelInputHideCursor;
