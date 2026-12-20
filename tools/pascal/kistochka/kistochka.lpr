@@ -31,6 +31,7 @@ end;
   Тому перед сисколом кладемо шлях у буфер ╕з терм╕натором. }
 var
   PathBuffer: array[0..260] of Char;
+  MappedBuffer: PChar;
 
 function PathZ(const Path: ShortString): PChar;
 var
@@ -77,6 +78,36 @@ asm
   ret
 end;
 
+function MapSyscall(Count: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rsi, rdi
+  xor rdi, rdi
+  mov rdx, 3
+  mov r10, 34
+  mov r8, -1
+  xor r9, r9
+  mov rax, 9
+  syscall
+  mov qword ptr [rip + MappedBuffer], rax
+  test rax, rax
+  jl @failed
+  xor eax, eax
+  jmp @done
+@failed:
+  mov eax, 1
+@done:
+  ret
+end;
+
+function UnmapSyscall(Buffer: Pointer; Count: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rax, 11
+  syscall
+  ret
+end;
+
 const
   { Прапорц╕ open(2) ╕ права створеного файла (0755). }
   O_RDONLY = 0;
@@ -84,6 +115,7 @@ const
   O_CREAT = 64;
   O_TRUNC = 512;
   MaxSourceBytes = 1048576;
+  CommandLinePath: PChar = '/proc/self/cmdline';
   { Пул арен: р╕вно 16 арен. Купа драйверов╕ не потр╕бна - арен╕ досить
     статичного буфера, а New() у п╕дмножин╕ К╕сточки нема╓. Це й прибира╓
     останню ст╕ну саморозбору: New(Module.Arena).
@@ -98,8 +130,6 @@ const
   ArenaPoolBytes = ArenaPoolModules * 3145728;
 
 type
-  TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
-  PSourceBuffer = ^TSourceBuffer;
   TArenaPool = array[0..ArenaPoolBytes - 1] of Byte;
 
 var
@@ -127,6 +157,12 @@ var
   VisitingCount: LongInt;
   SearchDirs: array[0..15] of ShortString;
   SearchCount: LongInt;
+  SearchDirBuffer: ShortString;
+  CommandLine: array[0..4095] of Char;
+  ArgumentOffsets: array[0..31] of LongInt;
+  ArgumentLengths: array[0..31] of LongInt;
+  CommandArgCount: LongInt;
+  ArgumentOffset, ArgumentLength: LongInt;
 
 procedure WriteNodeKind(Kind: TAstNodeKind);
 begin
@@ -218,6 +254,117 @@ begin
       LowerText[K] := Chr(Ord(Value[K]) + 32);
 end;
 
+procedure AppendText(var Target: ShortString; const Addition: ShortString);
+var
+  I, TargetLength, AdditionLength: LongInt;
+begin
+  TargetLength := Length(Target);
+  AdditionLength := Length(Addition);
+  if AdditionLength > 255 - TargetLength then
+    Halt(2);
+  for I := 1 to AdditionLength do
+    Target[TargetLength + I] := Addition[I];
+  Target[0] := Chr(TargetLength + AdditionLength);
+end;
+
+procedure AppendChar(var Target: ShortString; Value: Char);
+var
+  TargetLength: LongInt;
+begin
+  TargetLength := Length(Target);
+  if TargetLength >= 255 then
+    Halt(2);
+  Target[TargetLength + 1] := Value;
+  Target[0] := Chr(TargetLength + 1);
+end;
+
+procedure ReadCommandLine;
+var
+  Fd, Total, Got, I: LongInt;
+begin
+  Fd := OpenSyscall(CommandLinePath, O_RDONLY, 0);
+  if Fd < 0 then
+    Halt(2);
+  Total := 0;
+  repeat
+    Got := ReadSyscall(Fd, @CommandLine[Total], 4096 - Total);
+    if Got < 0 then
+    begin
+      CloseSyscall(Fd);
+      Halt(2);
+    end;
+    if Got = 0 then
+      Break;
+    Inc(Total, Got);
+    if Total >= 4096 then
+    begin
+      CloseSyscall(Fd);
+      Halt(2);
+    end;
+  until False;
+  CloseSyscall(Fd);
+  CommandArgCount := 0;
+  I := 0;
+  while I < Total do
+  begin
+    if CommandArgCount >= 32 then
+      Halt(2);
+    ArgumentOffsets[CommandArgCount] := I;
+    while (I < Total) and (CommandLine[I] <> #0) do
+      Inc(I);
+    ArgumentLengths[CommandArgCount] := I - ArgumentOffsets[CommandArgCount];
+    Inc(CommandArgCount);
+    Inc(I);
+  end;
+end;
+
+procedure CopyArgument(Index, Start: LongInt; var Target: ShortString);
+var
+  I: LongInt;
+begin
+  Target := '';
+  if (Index < 0) or (Index >= CommandArgCount) or
+     (Start < 0) or (Start > ArgumentLengths[Index]) then
+    Halt(2);
+  for I := Start to ArgumentLengths[Index] - 1 do
+    AppendChar(Target, CommandLine[ArgumentOffsets[Index] + I]);
+end;
+
+function SameShortString(const First, Second: ShortString): Boolean;
+var
+  I: LongInt;
+begin
+  SameShortString := False;
+  if Length(First) <> Length(Second) then
+    Exit;
+  for I := 1 to Length(First) do
+    if First[I] <> Second[I] then
+      Exit;
+  SameShortString := True;
+end;
+
+function SameName(const First, Second: ShortString): Boolean;
+var
+  I: LongInt;
+  A, B: Char;
+begin
+  SameName := False;
+  if Length(First) <> Length(Second) then
+    Exit;
+  for I := 1 to Length(First) do
+  begin
+    A := First[I];
+    B := Second[I];
+    if (A >= 'A') and (A <= 'Z') then
+      A := Chr(Ord(A) + 32);
+    if (B >= 'A') and (B <= 'Z') then
+      B := Chr(Ord(B) + 32);
+    if A <> B then
+      Exit;
+  end;
+  SameName := True;
+end;
+
 function DirectoryOf(const Path: ShortString): ShortString;
 var
   K: LongInt;
@@ -306,10 +453,17 @@ begin
       Inc(Column);
 end;
 
-procedure Stop(const Message: ShortString; Code: LongInt);
+function AllocateBuffer(Size: LongInt): PChar;
 begin
-  WriteLn(Message);
-  Halt(Code);
+  if MapSyscall(Size) <> 0 then
+    Halt(2);
+  AllocateBuffer := MappedBuffer;
+end;
+
+procedure ReleaseBuffer(Buffer: PChar; Size: LongInt);
+begin
+  if UnmapSyscall(Buffer, Size) <> 0 then
+    Halt(2);
 end;
 
 { Чита╓ файл у купу через сисколи; помилки завершують програму. }
@@ -327,7 +481,7 @@ begin
   end;
   { Чита╓мо на один байт б╕льше за межу: файл р╕вно 1 MiB мусить пройти,
     а 1 MiB + 1 - в╕дмовити. }
-  GetMem(Buffer, MaxSourceBytes + 2);
+  Buffer := AllocateBuffer(MaxSourceBytes + 2);
   Total := 0;
   repeat
     Got := ReadSyscall(Fd, Buffer + Total, MaxSourceBytes + 1 - Total);
@@ -342,7 +496,10 @@ begin
   until (Got = 0) or (Total > MaxSourceBytes);
   CloseSyscall(Fd);
   if Total > MaxSourceBytes then
-    Stop('kistochka: файл б╕льший за межу 1 MiB', 2);
+begin
+    WriteLn('kistochka: файл б╕льший за межу 1 MiB');
+    Halt(2);
+  end;
   Buffer[Total] := #0;
   Length := Total;
   ReadSource := Buffer;
@@ -459,26 +616,6 @@ begin
   MatchIncludeDirective := NameLen > 0;
 end;
 
-function FileIsReadable(const Path: ShortString): Boolean;
-var
-  Probe: File;
-  Code: Word;
-begin
-  FileIsReadable := False;
-  Assign(Probe, Path);
-  {$I-}
-  Reset(Probe, 1);
-  Code := IOResult;
-  {$I+}
-  if Code <> 0 then
-    Exit;
-  {$I-}
-  Close(Probe);
-  Code := IOResult;
-  {$I+}
-  FileIsReadable := True;
-end;
-
 { Шука╓ включення поруч ╕з файлом, дал╕ в теках -Fu. }
 function FindInclude(const Name, BaseDir: ShortString;
   var Found: ShortString): Boolean;
@@ -488,8 +625,9 @@ var
 begin
   FindInclude := False;
   Found := '';
-  Candidate := BaseDir + Name;
-  if FileIsReadable(Candidate) then
+  Candidate := BaseDir;
+  AppendText(Candidate, Name);
+  if FileExists(Candidate) then
   begin
     Found := Candidate;
     FindInclude := True;
@@ -497,8 +635,9 @@ begin
   end;
   for I := 0 to SearchCount - 1 do
   begin
-    Candidate := SearchDirs[I] + Name;
-    if FileIsReadable(Candidate) then
+    Candidate := SearchDirs[I];
+    AppendText(Candidate, Name);
+    if FileExists(Candidate) then
     begin
       Found := Candidate;
       FindInclude := True;
@@ -520,9 +659,9 @@ procedure AppendIncludeBytes(Dest: PChar; var DestLength: LongInt;
 begin
   if (Count < 0) or (DestLength < 0) or
      (DestLength > MaxSourceBytes) then
-    Stop('kistochka: п╕сля включень текст б╕льший за межу 1 MiB', 2);
+    begin WriteLn('kistochka: п╕сля включень текст б╕льший за межу 1 MiB'); Halt(2); end;
   if Count > MaxSourceBytes - DestLength then
-    Stop('kistochka: п╕сля включень текст б╕льший за межу 1 MiB', 2);
+    begin WriteLn('kistochka: п╕сля включень текст б╕льший за межу 1 MiB'); Halt(2); end;
   if Count = 1 then
     Dest[DestLength] := Data^
   else if Count > 0 then
@@ -535,7 +674,7 @@ end;
 procedure FinishIncludeBuffer(Dest: PChar; DestLength: LongInt);
 begin
   if (DestLength < 0) or (DestLength > MaxSourceBytes) then
-    Stop('kistochka: п╕сля включень текст б╕льший за межу 1 MiB', 2);
+    begin WriteLn('kistochka: п╕сля включень текст б╕льший за межу 1 MiB'); Halt(2); end;
   Dest[DestLength] := #0;
 end;
 
@@ -545,14 +684,14 @@ var
   OutBuf: PChar;
   OutLen, I, K, NameStart, NameLen, AfterDir: LongInt;
   InnerLen, ExpandedLen: LongInt;
-  Name, Found: ShortString;
+  Name, Found, IncludeDir: ShortString;
   Inner, Expanded: PChar;
   C: Char;
   InString, InLineComment: Boolean;
   BraceDepth, StarDepth: LongInt;
 begin
   { Один додатковий байт - лише п╕д NUL; корисна межа не росте. }
-  OutBuf := GetMem(MaxSourceBytes + 1);
+  OutBuf := AllocateBuffer(MaxSourceBytes + 1);
   OutLen := 0;
   I := 0;
   InString := False;
@@ -630,10 +769,10 @@ begin
       NameStart, NameLen, AfterDir) then
     begin
       if Depth >= MaxIncludeDepth then
-        Stop('kistochka: включення вкладене глибше за межу 4', 2);
+        begin WriteLn('kistochka: включення вкладене глибше за межу 4'); Halt(2); end;
       { Name - ShortString: в╕дхиля╓мо довший шлях до першого запису в нього. }
       if (NameLen <= 0) or (NameLen > 255) then
-        Stop('kistochka: ╕м''я включення довше за 255 байт╕в', 2);
+        begin WriteLn('kistochka: ╕м''я включення довше за 255 байт╕в'); Halt(2); end;
       Name := '';
       K := 0;
       while K < NameLen do
@@ -649,11 +788,12 @@ begin
         Halt(2);
       end;
       Inner := ReadSource(Found, InnerLen);
-      Expanded := ExpandIncludes(Inner, InnerLen, DirOf(Found), Depth + 1,
+      IncludeDir := DirOf(Found);
+      Expanded := ExpandIncludes(Inner, InnerLen, IncludeDir, Depth + 1,
         ExpandedLen);
-      FreeMem(Inner);
+      ReleaseBuffer(Inner, MaxSourceBytes + 2);
       AppendIncludeBytes(OutBuf, OutLen, Expanded, ExpandedLen);
-      FreeMem(Expanded);
+      ReleaseBuffer(Expanded, MaxSourceBytes + 1);
       I := AfterDir;
     end
     else if C = '{' then
@@ -678,11 +818,13 @@ var
   Error: TParseError;
   Raw: PChar;
   RawLength: LongInt;
+  BaseDir: ShortString;
 begin
   Raw := ReadSource(Path, RawLength);
-  Module.Source := ExpandIncludes(Raw, RawLength, DirOf(Path), 0,
+  BaseDir := DirOf(Path);
+  Module.Source := ExpandIncludes(Raw, RawLength, BaseDir, 0,
     Module.SourceLength);
-  FreeMem(Raw);
+  ReleaseBuffer(Raw, MaxSourceBytes + 2);
   Module.Arena := AllocArena;
   if not ParseSourceWithAst(Module.Source, Module.SourceLength, Module.Arena^,
     Module.Root, Error) then
@@ -714,24 +856,35 @@ end;
 function FindUnitFile(const Name: ShortString): ShortString;
 var
   K: LongInt;
-  Candidate: ShortString;
+  Candidate, LowerName: ShortString;
 begin
+  FindUnitFile := '';
+  LowerName := LowerText(Name);
   for K := 0 to SearchCount - 1 do
   begin
-    Candidate := SearchDirs[K] + Name + '.pas';
+    Candidate := SearchDirs[K];
+    AppendText(Candidate, Name);
+    AppendChar(Candidate, '.');
+    AppendChar(Candidate, 'p');
+    AppendChar(Candidate, 'a');
+    AppendChar(Candidate, 's');
     if FileExists(Candidate) then
     begin
       FindUnitFile := Candidate;
       Exit;
     end;
-    Candidate := SearchDirs[K] + LowerText(Name) + '.pas';
+    Candidate := SearchDirs[K];
+    AppendText(Candidate, LowerName);
+    AppendChar(Candidate, '.');
+    AppendChar(Candidate, 'p');
+    AppendChar(Candidate, 'a');
+    AppendChar(Candidate, 's');
     if FileExists(Candidate) then
     begin
       FindUnitFile := Candidate;
       Exit;
     end;
   end;
-  FindUnitFile := '';
 end;
 
 { Завантажу╓ модуль ╕, спершу, усе, що в╕н використову╓. }
@@ -740,13 +893,15 @@ var
   Module: TModule;
   Cursor, NameOffset, NameLength, K: LongInt;
   Qualified: Boolean;
-  Name, UnitPath: ShortString;
+  Name, UnitPath, ModuleDir, ModuleName: ShortString;
+  PathStart: LongInt;
+  C: Char;
   Known: Boolean;
 begin
   { Visiting[] ма╓ р╕вно KISTOCHKA_MAX_MODULES ком╕рок: ланцюг uses, довший
     за це, ран╕ше писав би за межу масиву. }
   if VisitingCount >= KISTOCHKA_MAX_MODULES then
-    Stop('kistochka: занадто глибокий ланцюг uses', 1);
+    begin WriteLn('kistochka: занадто глибокий ланцюг uses'); Halt(1); end;
   ParseModule(Path, Module);
   Visiting[VisitingCount] := Path;
   Inc(VisitingCount);
@@ -758,41 +913,54 @@ begin
       крапка в ╕мен╕ не робить його ╕ншим. Межа на довжину лиша╓ться, бо
       Name - ShortString. }
     if NameLength > 60 then
-      Stop('kistochka: задовге ╕м''я модуля у uses', 1);
-    SetLength(Name, NameLength);
-    Move(Module.Source[NameOffset], Name[1], NameLength);
+      begin WriteLn('kistochka: задовге ╕м''я модуля у uses'); Halt(1); end;
+    Name[0] := Chr(NameLength);
+    for K := 1 to NameLength do
+      Name[K] := Module.Source[NameOffset + K - 1];
     Known := False;
     for K := 0 to ModuleCount - 1 do
-      if LowerText(ModuleNames[K]) = LowerText(Name) then
+      if SameName(ModuleNames[K], Name) then
         Known := True;
     if Known then
       Continue;
     UnitPath := FindUnitFile(Name);
-    if UnitPath = '' then
+    if Length(UnitPath) = 0 then
     begin
       Write('kistochka: модуль не знайдено: ');
       WriteLn(Name);
       Halt(1);
     end;
     for K := 0 to VisitingCount - 1 do
-      if Visiting[K] = UnitPath then
-        Stop('kistochka: цикл м╕ж модулями', 1);
+      if SameShortString(Visiting[K], UnitPath) then
+        begin WriteLn('kistochka: цикл м╕ж модулями'); Halt(1); end;
     if ModuleCount >= KISTOCHKA_MAX_MODULES - 1 then
-      Stop('kistochka: забагато модул╕в', 1);
+      begin WriteLn('kistochka: забагато модул╕в'); Halt(1); end;
     { Арену вже взято кожним роз╕браним модулем ╕ кожним, що зараз у стеку
       обходу, тож м╕сце в пул╕ раху╓мо як ModuleCount + VisitingCount. }
     if ModuleCount + VisitingCount >= ArenaCapacity then
-      Stop('kistochka: забагато модул╕в для пулу арен', 2);
+      begin WriteLn('kistochka: забагато модул╕в для пулу арен'); Halt(2); end;
     LoadModule(UnitPath);
   end;
   Dec(VisitingCount);
   ModulePaths[ModuleCount] := Path;
-  ModuleNames[ModuleCount] := LowerText(Copy(Path, Length(DirectoryOf(Path)) + 1,
-    Length(Path)));
-  { Вилуча╓мо лише к╕нцеве розширення; крапки в основ╕ ╕мен╕ збер╕га╓мо. }
-  if Length(ModuleNames[ModuleCount]) >= 4 then
-    if Copy(ModuleNames[ModuleCount], Length(ModuleNames[ModuleCount]) - 3, 4) = '.pas' then
-      Delete(ModuleNames[ModuleCount], Length(ModuleNames[ModuleCount]) - 3, 4);
+  ModuleDir := DirectoryOf(Path);
+  PathStart := Length(ModuleDir) + 1;
+  ModuleName := '';
+  for K := PathStart to Length(Path) do
+  begin
+    C := Path[K];
+    if (C >= 'A') and (C <= 'Z') then
+      C := Chr(Ord(C) + 32);
+    AppendChar(ModuleName, C);
+  end;
+  NameLength := Length(ModuleName);
+  if NameLength >= 4 then
+    if (ModuleName[NameLength - 3] = '.') and
+       (ModuleName[NameLength - 2] = 'p') and
+       (ModuleName[NameLength - 1] = 'a') and
+       (ModuleName[NameLength] = 's') then
+      ModuleName[0] := Chr(NameLength - 4);
+  ModuleNames[ModuleCount] := ModuleName;
   Modules[ModuleCount] := Module;
   Inc(ModuleCount);
 end;
@@ -806,38 +974,69 @@ begin
   ModuleCount := 0;
   VisitingCount := 0;
   ArenaCapacity := ArenaPoolBytes div SizeOf(TAstArena);
+  ReadCommandLine;
   I := 1;
-  while I <= ParamCount do
+  while I < CommandArgCount do
   begin
-    if ParamStr(I) = '--ast' then
+    ArgumentOffset := ArgumentOffsets[I];
+    ArgumentLength := ArgumentLengths[I];
+
+    if (ArgumentLength = 5) and (CommandLine[ArgumentOffset] = '-') and
+       (CommandLine[ArgumentOffset + 1] = '-') and
+       (CommandLine[ArgumentOffset + 2] = 'a') and
+       (CommandLine[ArgumentOffset + 3] = 's') and
+       (CommandLine[ArgumentOffset + 4] = 't') then
       ShowAst := True
-    else if ParamStr(I) = '--diag' then
+    else if (ArgumentLength = 6) and (CommandLine[ArgumentOffset] = '-') and
+            (CommandLine[ArgumentOffset + 1] = '-') and
+            (CommandLine[ArgumentOffset + 2] = 'd') and
+            (CommandLine[ArgumentOffset + 3] = 'i') and
+            (CommandLine[ArgumentOffset + 4] = 'a') and
+            (CommandLine[ArgumentOffset + 5] = 'g') then
       DiagMode := True
-    else if ParamStr(I) = '-Tuefi' then
+    else if (ArgumentLength = 6) and (CommandLine[ArgumentOffset] = '-') and
+            (CommandLine[ArgumentOffset + 1] = 'T') and
+            (CommandLine[ArgumentOffset + 2] = 'u') and
+            (CommandLine[ArgumentOffset + 3] = 'e') and
+            (CommandLine[ArgumentOffset + 4] = 'f') and
+            (CommandLine[ArgumentOffset + 5] = 'i') then
       SetCodeTarget(ctUefi)
-    else if ParamStr(I) = '-Tlinux' then
+    else if (ArgumentLength = 7) and (CommandLine[ArgumentOffset] = '-') and
+            (CommandLine[ArgumentOffset + 1] = 'T') and
+            (CommandLine[ArgumentOffset + 2] = 'l') and
+            (CommandLine[ArgumentOffset + 3] = 'i') and
+            (CommandLine[ArgumentOffset + 4] = 'n') and
+            (CommandLine[ArgumentOffset + 5] = 'u') and
+            (CommandLine[ArgumentOffset + 6] = 'x') then
       SetCodeTarget(ctLinux)
-    else if (ParamStr(I) = '-o') and (I < ParamCount) then
+    else if (ArgumentLength = 2) and (CommandLine[ArgumentOffset] = '-') and
+            (CommandLine[ArgumentOffset + 1] = 'o') and
+            (I < CommandArgCount - 1) then
     begin
       Inc(I);
-      OutputName := ParamStr(I);
+      CopyArgument(I, 0, OutputName);
     end
-    else if (Copy(ParamStr(I), 1, 3) = '-Fu') and (SearchCount < 15) then
+    else if (ArgumentLength >= 3) and
+            (CommandLine[ArgumentOffset] = '-') and
+            (CommandLine[ArgumentOffset + 1] = 'F') and
+            (CommandLine[ArgumentOffset + 2] = 'u') and
+            (SearchCount < 15) then
     begin
-      if Length(ParamStr(I)) > 3 then
-        SearchDirs[SearchCount] := Copy(ParamStr(I), 4, 250)
-      else if I < ParamCount then
+      SearchDirBuffer := '';
+      if ArgumentLength > 3 then
+        CopyArgument(I, 3, SearchDirBuffer)
+      else if I < CommandArgCount - 1 then
       begin
         Inc(I);
-        SearchDirs[SearchCount] := ParamStr(I);
+        CopyArgument(I, 0, SearchDirBuffer);
       end;
-      if (SearchDirs[SearchCount] <> '') and
-         (SearchDirs[SearchCount][Length(SearchDirs[SearchCount])] <> '/') then
-        SearchDirs[SearchCount] := SearchDirs[SearchCount] + '/';
+      if Length(SearchDirBuffer) <> 0 then
+        AppendChar(SearchDirBuffer, '/');
+      SearchDirs[SearchCount] := SearchDirBuffer;
       Inc(SearchCount);
     end
-    else if MainName = '' then
-      MainName := ParamStr(I)
+    else if Length(MainName) = 0 then
+      CopyArgument(I, 0, MainName)
     else
     begin
       MainName := '';
@@ -845,7 +1044,7 @@ begin
     end;
     Inc(I);
   end;
-  if (MainName = '') or (ShowAst and (OutputName <> '')) then
+  if (Length(MainName) = 0) or (ShowAst and (Length(OutputName) <> 0)) then
   begin
     WriteLn('Використання: kistochka [--diag] [--ast | -o ВИХ╤Д [-Tlinux|-Tuefi] [-Fu ТЕКА]...] ФАЙЛ.pas');
     Halt(2);
@@ -857,7 +1056,7 @@ begin
   SearchDirs[0] := DirectoryOf(MainName);
   Inc(SearchCount);
 
-  if OutputName = '' then
+  if Length(OutputName) = 0 then
   begin
     ModuleCount := 0;
     ParseModule(MainName, Modules[0]);
