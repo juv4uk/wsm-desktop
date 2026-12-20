@@ -301,15 +301,19 @@ if [[ -n "${WSM_K2_SCREENSHOT:-}" ]]; then
 fi
 
 # Exercise the native logical-canvas setting through the real system UI.
-# Ctrl+Alt+Del opens system actions; two Shift+Tabs select Settings; Enter
-# opens Settings -> Screen; Up chooses 480x270; Enter applies it.
+# Ctrl+Alt+Del opens system actions. Three forward Tabs select Settings from
+# the safe default Cancel button; Enter opens Settings -> Screen; Up chooses
+# 480x270; Enter applies it with a ten-second rollback.
 small_marker="WSM-K1 SCREEN canvas=480x270 scale=2"
 default_marker="WSM-K1 SCREEN canvas=960x540 scale=1"
+opened_before=$(seen "WSM-WM OPENED id=")
 small_before=$(seen "$small_marker")
 default_before=$(seen "$default_marker")
 key ctrl-alt-delete
-key shift-tab
-key shift-tab
+wait_more "WSM-WM OPENED id=" "$opened_before"
+key tab
+key tab
+key tab
 key ret
 key ret
 key up
@@ -319,17 +323,20 @@ wait_more "$default_marker" "$default_before"
 echo "K2_SCREEN_CANVAS_ROLLBACK=PASS"
 
 # Apply again and explicitly choose "Лишити" instead of the default rollback.
+opened_before=$(seen "WSM-WM OPENED id=")
 small_before=$(seen "$small_marker")
 default_before=$(seen "$default_marker")
 key ctrl-alt-delete
-key shift-tab
-key shift-tab
+wait_more "WSM-WM OPENED id=" "$opened_before"
+key tab
+key tab
+key tab
 key ret
 key ret
 key up
 key ret
 wait_more "$small_marker" "$small_before"
-key shift-tab
+key tab
 key ret
 sleep 11
 default_after=$(seen "$default_marker")
