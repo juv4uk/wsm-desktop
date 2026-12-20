@@ -26,8 +26,8 @@ check-koi8u-literals:
 	$(FPC) -O2 -Mobjfpc -Sh -Futools/pascal/kistochka -FUbuild/fpc/koi8u -FEbuild/fpc/koi8u -okistochka-koi8u-literals tools/pascal/kistochka/kistochka_koi8u_literals.pas
 	sh scripts/check-koi8u-literals.sh build/fpc/koi8u/kistochka-koi8u-literals
 
-# ц╥ц▀ц│ц б╕ц≈ц▀ц│ ц≈ц▄ц│ц⌠ц▌ц┴ц▀ц│: ц▌ц│ц ц≈ ц▓ц▐ц⌠б╕ц┼ц⌠ц≤ц▀ц▐б╖ ц▀ц▐ц└ц▐ц≈ц▐б╖ ц■ц│ц┌ц▄ц┴ц┐б╕ ц≈ ц└ц┘ц▓ц┘ц≈б╕ ц▌ц┘ ц█ц│б╓ ц┌ц∙ц■ц┴ ц▌б╕ц└ц┘.
-# б╢ц└ц┴ц▌ц│ ц■ц│ц┌ц▄ц┴ц┐ц▒, ц▒ц▀ц∙ ц█ц┴ ц■ц▓ц┴ц█ц│б╓ц█ц▐, - KOI8-U (RFC 2319, CP21866).
+# Вказ╕вка власника: назв рос╕йсько╖ кодово╖ таблиц╕ в дерев╕ не ма╓ бути н╕де.
+# ╢дина таблиця, яку ми трима╓мо, - KOI8-U (RFC 2319, CP21866).
 check-koi8u-names:
 	sh scripts/check-koi8u-names.sh
 
@@ -171,7 +171,7 @@ check-locked-system:
 
 
 
-# ц╟ц┘ц▓ц┘ц┤ц┘ц▌ц┘ц▓ц∙ц≈ц│ц■ц┴ ui/src/vy_icons_data.inc FPC-ц┤ц┘ц▌ц┘ц▓ц│ц■ц▐ц▓ц▐ц█. ц╨ц│ц░ц┴ц⌠ ц▄ц┴ц⌡ц┘ ц ц│ ц▒ц≈ц▌ц┴ц█ ц≈ц┴ц▀ц▄ц┴ц▀ц▐ц█.
+# Перегенерувати ui/src/vy_icons_data.inc FPC-генератором. Запис лише за явним викликом.
 icons:
 	mkdir -p ui/build
 	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
