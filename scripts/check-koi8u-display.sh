@@ -9,21 +9,21 @@ map="$root/tools/encoding/maps/koi8u-display-conflicts.tsv"
 [ -s "$map" ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: missing conflict table" >&2; exit 2; }
 bad=0
 checked=0
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 check_file() {
   file=$1
   [ -f "$file" ] || return 0
   file_bad=0
-  source_hex=$(od -An -tx1 -v "$file" | tr -d ' \n' | tr 'a-f' 'A-F')
+  od -An -tx1 -v "$file" | tr -d ' \n' | tr 'a-f' 'A-F' > "$tmp/source.hex"
 
   # Compare raw byte signatures, not terminal glyphs or locale-dependent text.
   while IFS=';' read -r byte good goodhex goodoct wrong wronghex wrongoct; do
     case "$byte" in ""|'#'*) continue;; esac
-    case "$source_hex" in
-      *"$wronghex"*)
+    if grep -Fq "$wronghex" "$tmp/source.hex"; then
         echo "KOI8U_DISPLAY_GUARD_FAIL: $file contains wrong UTF-8 glyph $wrong ($wronghex); expected $good at KOI8-U byte $byte" >&2
         file_bad=1
-        ;;
-    esac
+    fi
   done < "$map"
 
   active_header=$(sed -n '1,60p' "$file" | grep -vE '^[[:space:]]*//' || true)
