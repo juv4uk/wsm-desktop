@@ -4,7 +4,7 @@
   решти. Перев╕ря╓мо саме меж╕, бо тут легко з╕псувати знак.
   Кожен крок зв╕ря╓ться з FPC тим самим кодом виходу. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_imm_width;
 
 var

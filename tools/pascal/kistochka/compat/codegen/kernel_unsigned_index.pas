@@ -5,7 +5,7 @@ program kernel_unsigned_index;
   BlockMap[ByteIndex], де ByteIndex: PtrUInt (wsm.kheap, рядок 74). }
 
 {$mode objfpc}{$H-}{$J-}
-{$codepage KOI8U}
+{$codepage 21866}
 
 var
   Map: array[0..7] of Byte;

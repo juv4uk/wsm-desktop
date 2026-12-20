@@ -3,7 +3,7 @@
   була в refuse_cdecl_routine - тепер К╕сточка ╖╖ прийма╓, а ф╕кстура
   зв╕ря╓ код виходу з FPC. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_cdecl_simple;
 
 function Twice(X: LongInt): LongInt; cdecl;

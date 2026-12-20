@@ -2,7 +2,7 @@
 program wide_compare;
 
 {$mode objfpc}{$H-}{$J-}
-{$codepage KOI8U}
+{$codepage 21866}
 
 var
   A, B: LongInt;

@@ -7,7 +7,7 @@ program kernel_mixed_unsigned;
   Offset - Start: LongWord) - до ц╕╓╖ ф╕кстури К╕сточка там в╕дмовляла. }
 
 {$mode objfpc}{$H-}{$J-}
-{$codepage KOI8U}
+{$codepage 21866}
 
 var
   Encoded: QWord;

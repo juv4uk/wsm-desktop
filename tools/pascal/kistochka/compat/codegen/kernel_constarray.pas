@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Стал╕ масиви: глобальний ╕ локальний, ц╕л╕, Char, PChar, д╕апазон. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 {$J-}
 program kernel_constarray;
 const

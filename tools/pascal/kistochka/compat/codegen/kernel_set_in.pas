@@ -3,7 +3,7 @@
   а не л╕терал. Плюс д╕апазон lo..hi у конструктор╕ множини.
   Кожен крок зв╕ря╓ться з FPC тим самим кодом виходу. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_set_in;
 
 type

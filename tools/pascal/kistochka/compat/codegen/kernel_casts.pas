@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Ц╕л╕ приведення тип╕в ╕ запис через вказ╕вник з ╕ндексом. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_casts;
 const
   Big = LongWord($FFFFFFFF);

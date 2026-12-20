@@ -3,7 +3,7 @@
   ядра спос╕б занулити буфер за ф╕зичною адресою без RTL. Адреса раху╓ться
   р╕вно один раз, тип ц╕л╕ береться з типу приведення. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_cast_deref_store;
 
 type

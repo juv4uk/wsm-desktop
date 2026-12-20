@@ -8,7 +8,7 @@
   п╕дпрограмами не збирався взагал╕.
 }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_routines_256;
 
 var

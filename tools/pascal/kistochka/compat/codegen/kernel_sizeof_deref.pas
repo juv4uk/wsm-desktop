@@ -2,7 +2,7 @@
 { `SizeOf(P^)` - розм╕р ц╕л╕ вказ╕вника, а не самого вказ╕вника.
   Саме ця форма стояла в ядр╕: `FillChar(Block^, SizeOf(Block^), 0)`. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_sizeof_deref;
 
 type
