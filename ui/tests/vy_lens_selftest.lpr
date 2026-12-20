@@ -18,6 +18,9 @@ begin
   else WriteLn('PASS: ', N);
 end;
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Failures := 0;
   Check('пакет -> дов╕ра', Ord(LensFor(lsPackage)), Ord(lkTrust));
   Check('пристр╕й -> зал╕зо', Ord(LensFor(lsDevice)), Ord(lkHardware));

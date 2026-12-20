@@ -21,6 +21,9 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Failures := 0;
   Check(SystemIconCount = 32, 'каталог м╕стить 32 п╕ктограми');
   Check(SystemIconName(SystemIconHome) = 'Дом╕вка', 'перша назва каталогу');

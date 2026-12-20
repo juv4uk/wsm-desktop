@@ -12,7 +12,7 @@ uses
 var
   WalkErr: Integer;
 
-function WalkIndex(var V: TKmVolume): string;
+function WalkIndex(var V: TKmVolume): RawByteString;
 function ReadAllHash(var V: TKmVolume; const X: TKmExtent; out H: TKmHash): Integer;
 
 implementation
@@ -44,13 +44,11 @@ begin
   Result := True;
 end;
 
-function EntName(const E: TKmDirEntry): string;
-var
-  I: Integer;
+function EntName(const E: TKmDirEntry): RawByteString;
 begin
   SetLength(Result, E.NameLen);
-  for I := 0 to E.NameLen - 1 do
-    Result[I + 1] := Chr(E.Name[I]);
+  if E.NameLen > 0 then
+    Move(E.Name[0], Result[1], E.NameLen);
 end;
 
 function HexOf(const H: TSha256Digest): string;
@@ -81,16 +79,16 @@ begin
   Result := KmOk;
 end;
 
-function WalkDir(var V: TKmVolume; const Dir: TKmBlockPtr; const Prefix: string): string;
+function WalkDir(var V: TKmVolume; const Dir: TKmBlockPtr; const Prefix: RawByteString): RawByteString;
 var
   Ents: TEntArr;
   I: Integer;
   Rc: Integer;
   X: TKmExtent;
   H: TKmHash;
-  Kind, Nm: string;
+  Kind, Nm: RawByteString;
 begin
-  Result := '';
+  SetLength(Result, 0);
   SetLength(GEnts, 0);
   Rc := KmDirEach(V, Dir, @CollectEntry, nil);
   if Rc <> KmOk then
@@ -106,8 +104,9 @@ begin
     case Ents[I].Kind of
       KmKindDir:
         begin
-          Result := Result + Nm + ' dir 0 0 -'#10;
-          Result := Result + WalkDir(V, Ents[I].Child, Nm + '/');
+          AppendBytes(Result, Nm);
+          AppendBytes(Result, ' dir 0 0 -'#10);
+          AppendBytes(Result, WalkDir(V, Ents[I].Child, Nm + '/'));
           if WalkErr <> KmOk then Exit;
         end;
       KmKindFile, KmKindSymlink:
@@ -121,8 +120,9 @@ begin
             Exit;
           end;
           if Ents[I].Kind = KmKindFile then Kind := 'file' else Kind := 'link';
-          Result := Result + Nm + ' ' + Kind + ' ' + IntToStr(Ents[I].Mode) + ' ' +
-            IntToStr(X.Size) + ' ' + KbHex(H) + #10;
+          AppendBytes(Result, Nm);
+          AppendBytes(Result, ' ' + Kind + ' ' + IntToStr(Ents[I].Mode) + ' ' +
+            IntToStr(X.Size) + ' ' + KbHex(H) + #10);
         end;
     else
       begin
@@ -134,13 +134,13 @@ begin
 end;
 
 { Ус╕ пакети поточного ╕ндексу: "pkg <ключ>" ╕ вм╕ст. }
-function WalkIndex(var V: TKmVolume): string;
+function WalkIndex(var V: TKmVolume): RawByteString;
 var
   Keys: TKeyArr;
   I: Integer;
   Rc: Integer;
 begin
-  Result := '';
+  SetLength(Result, 0);
   SetLength(GKeys, 0);
   Rc := KmIndexEach(V, @CollectKey, nil);
   if Rc <> KmOk then
@@ -152,8 +152,8 @@ begin
   GKeys := nil;
   for I := 0 to High(Keys) do
   begin
-    Result := Result + 'pkg ' + KbHex(Keys[I].Key) + #10;
-    Result := Result + WalkDir(V, Keys[I].Ptr, '');
+    AppendBytes(Result, 'pkg ' + KbHex(Keys[I].Key) + #10);
+    AppendBytes(Result, WalkDir(V, Keys[I].Ptr, ''));
     if WalkErr <> KmOk then Exit;
   end;
 end;

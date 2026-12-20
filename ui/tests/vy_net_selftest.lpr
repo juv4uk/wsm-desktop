@@ -128,6 +128,11 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст самотесту - KOI8-U (л╕терали CP21866). Локаль ранера да╓
+    CP_NONE, ╕ рядки, з╕бран╕ в рантайм╕, перекодовувались ╕накше за л╕терали.
+    Ф╕ксу╓мо стор╕нку явно, щоб п╕дписи зб╕галися побайтово. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   TestFibTrie;
   TestPresentation;
   if Failures = 0 then
