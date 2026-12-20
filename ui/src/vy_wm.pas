@@ -2548,6 +2548,14 @@ begin
 end;
 
 { Д╕╖ Командера оголошено в каркас╕ (ADR 0035): стр╕чка меню й вуса з одного м╕сця. }
+function CommanderAppCommand(var Wm: TWm; App, Cmd: LongInt;
+  var Damage: TRegion): Boolean;
+begin
+  Result := App = AppCommander;
+  if Result then
+    WmCommanderCmd(Wm, Cmd, Damage);
+end;
+
 procedure DeclareCommander(App: LongInt);
 begin
   if AppDeclared(App) or (AppAdopt('Командер', App, 8) < 0) then
@@ -2560,6 +2568,8 @@ begin
   AppCommand(App, 'fm.empty-trash', 'Файл', 'Спорожнити Кошик...', '', cmFmEmptyTrash);
   AppCommand(App, 'fm.swap', 'Панель', '╤нша панель', '', cmFmSwap);
   AppCommand(App, 'fm.up', 'Панель', 'Нагору', '', cmFmUp);
+  if App = AppCommander then
+    AppOnCommand(App, @CommanderAppCommand);
   AppWhisker(App, 'fm.copy');
   AppWhisker(App, 'fm.move');
   AppWhisker(App, 'fm.delete');
