@@ -1,7 +1,7 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Reject corrupted Ukrainian glyphs and source/codepage mismatches.
-set -eu
+set -euo pipefail
 LC_ALL=C; export LC_ALL
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
@@ -14,15 +14,40 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 fail() { echo "KOI8U_DISPLAY_GUARD_FAIL: $*" >&2; exit 2; }
 cp "$map" "$tmp/conflicts.tsv"
 
-# Snapshot the staged Git tree once. The archive preserves blob bytes exactly;
-# unlike hundreds of per-file "git show" processes, this stays within CI limits.
+# Snapshot raw Git blobs in one cat-file batch. git archive applies
+# working-tree-encoding, so its output is NOT the indexed blob byte stream.
 tree=$(git write-tree) || fail "could not snapshot Git index"
-mkdir "$tmp/sources"
+mkdir -p "$tmp/sources"
 git ls-files -z -- '*.pas' '*.lpr' '*.pp' > "$tmp/pascal-paths"
 [ -s "$tmp/pascal-paths" ] || fail "no tracked Pascal source paths"
-xargs -0 -r git archive --format=tar "$tree" -- < "$tmp/pascal-paths" > "$tmp/sources.tar" \
-  || fail "could not export Pascal source blobs"
-tar -xf "$tmp/sources.tar" -C "$tmp/sources"
+: > "$tmp/cat-file-queries"
+: > "$tmp/pascal-path-list"
+while IFS= read -r -d '' indexed_path; do
+  printf '%s\n' "$tree:$indexed_path" >> "$tmp/cat-file-queries"
+  printf '%s\0' "$indexed_path" >> "$tmp/pascal-path-list"
+done < "$tmp/pascal-paths"
+git cat-file --batch < "$tmp/cat-file-queries" > "$tmp/raw-blobs" \
+  || fail "could not read raw Pascal Git blobs"
+exec 3< "$tmp/raw-blobs"
+while IFS= read -r -d '' indexed_path; do
+  IFS=' ' read -r blob_oid blob_type blob_size <&3 \
+    || fail "truncated git cat-file header for $indexed_path"
+  [[ "$blob_type" == "blob" && "$blob_size" =~ ^[0-9]+$ ]] \
+    || fail "invalid Git blob header for $indexed_path"
+  source_path="$tmp/sources/$indexed_path"
+  mkdir -p "$(dirname "$source_path")"
+  blob_content=''
+  if (( blob_size > 0 )); then
+    IFS= read -r -N "$blob_size" blob_content <&3 \
+      || fail "truncated Git blob content for $indexed_path"
+  fi
+  (( ${#blob_content} == blob_size )) \
+    || fail "Git blob contains NUL or truncated data: $indexed_path"
+  IFS= read -r blob_separator <&3 || fail "missing Git blob separator for $indexed_path"
+  [[ -z "$blob_separator" ]] || fail "invalid Git blob separator for $indexed_path"
+  printf '%s' "$blob_content" > "$source_path"
+done < "$tmp/pascal-path-list"
+exec 3<&-
 
 check_file() {
   file=$1
@@ -95,12 +120,11 @@ check_file() {
 [ -f "$tmp/sources/ui/src/vy_wm.pas" ] || fail "missing ui/src/vy_wm.pas in Git tree"
 check_file ui/src/vy_wm.pas
 
-for source in $(find "$tmp/sources" -type f); do
-  case "$source" in *.pas|*.lpr|*.pp) ;; *) continue ;; esac
+while IFS= read -r -d '' source; do
   file=${source#"$tmp/sources/"}
   [ "$file" = "ui/src/vy_wm.pas" ] && continue
   check_file "$file"
-done
+done < <(find "$tmp/sources" -type f -print0)
 
 [ "$checked" -gt 0 ] || fail "no KOI8-U Pascal sources found"
 [ "$bad" -eq 0 ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: rejected $bad source files" >&2; exit 1; }

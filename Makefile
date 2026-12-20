@@ -47,7 +47,7 @@ check-encoding-maps:
 	sh tests/test-koi8u-display-guard.sh
 
 check-koi8u-display:
-	sh scripts/check-koi8u-display.sh
+	bash scripts/check-koi8u-display.sh
 
 check-encoding-tree:
 	sh tests/test-encoding-tree-scan.sh
