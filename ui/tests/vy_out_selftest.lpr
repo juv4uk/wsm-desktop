@@ -158,6 +158,11 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст самотесту - KOI8-U (л╕терали CP21866). Локаль ранера да╓
+    CP_NONE, ╕ тод╕ присво╓ння л╕терала в RawByteString перекодову╓ байти, тож
+    зв╕рка з вм╕стом файлу хибно пада╓. Ф╕ксу╓мо стор╕нку явно. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   WriteLn('vy_out: самоперев╕рка');
   TestFreshWrite;
   TestRefusesOverwrite;
