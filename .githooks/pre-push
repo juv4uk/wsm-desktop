@@ -65,8 +65,10 @@ do
         continue
     fi
 
-    if [ -n "${remote_sha:-}" ] && [ "$remote_sha" != "$(printf '%0*s' "${#remote_sha}" '' | tr ' ' 0)" ] &&
-       git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    if [ -n "${remote_sha:-}" ] && [ "$remote_sha" != "$(printf '%0*s' "${#remote_sha}" '' | tr ' ' 0)" ]; then
+        if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+            fail "non-fast-forward update detected for $remote_ref; use a fresh clone or the separately audited history-rewrite procedure"
+        fi
         range="$remote_sha..$local_sha"
     else
         range=$local_sha
