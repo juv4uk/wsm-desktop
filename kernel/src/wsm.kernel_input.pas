@@ -12,7 +12,7 @@ uses
 
 function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
 function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
-{ ц╟ц▐ц≈ц┘ц▓ц■ц│б╓ ц░б╕ц▀ц⌠ц┘ц▄б╕ ц░б╕ц└ ц▀ц∙ц▓ц⌠ц▐ц▓ц▐ц█: ц░ц┘ц▓ц┘ц└ ц░ц┘ц▓ц┘ц█ц│ц▄ц≤ц▐ц≈ц∙ц≈ц│ц▌ц▌ц▒ц█ ц·ц│ц⌠ц■ц┴ц▌ц┴ ц┘ц▀ц▓ц│ц▌ц│. }
+{ Поверта╓ п╕ксел╕ п╕д курсором: перед перемальовуванням частини екрана. }
 procedure WsmKernelInputHideCursor;
 procedure WsmKernelInputDrawCursor;
 procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
@@ -35,7 +35,7 @@ const
   CursorBox = 12;
 
 type
-  { ц╚ц∙ц▓ц⌠ц▐ц▓ ц≈ц█б╕ц²ц∙б╓ц■ц≤ц⌠ц▒ ц≈ CursorBox ц▄ц▐ц┤б╕ц·ц▌ц┴ц┬ ц░б╕ц▀ц⌠ц┘ц▄б╕ц≈; ц▌ц│ ц┘ц▀ц▓ц│ц▌б╕ ц└ц▐ 4 ц▓ц│ц б╕ц≈ ц┌б╕ц▄ц≤ц⌡ц┴ц┼. }
+  { Курсор вм╕щу╓ться в CursorBox лог╕чних п╕ксел╕в; на екран╕ до 4 раз╕в б╕льший. }
   TCursorSaved = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1, 0..3] of Byte;
   TCursorValid = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1] of Boolean;
 
@@ -52,7 +52,7 @@ var
   GFrameWidth: LongInt = 960;
   GFrameHeight: LongInt = 540;
   GScale: LongInt = 1;
-  { цЁц■ц▓б╕ц▄ц▀ц│ ц  vy_wm, ц▌ц│ц█ц│ц▄ц≤ц▐ц≈ц│ц▌ц│ ц▌ц│ ц┌б╕ц▄ц▐ц█ц∙ ц┼ ц▌ц│ ц·ц▐ц▓ц▌ц▐ц█ц∙: ц²ц▐ ц ц┌б╕ц┤ц▄ц▐ц⌠ц▒, ц■ц┘ ц▌ц┘ц░ц▓ц▐ц ц▐ц▓ц┘. }
+  { Стр╕лка з vy_wm, намальована на б╕лому й на чорному: що зб╕глося, те непрозоре. }
   GCursorOnWhite, GCursorOnBlack: TFrame;
 
 function PixelAddress(X, Y: LongInt): PByte;
@@ -64,7 +64,7 @@ begin
   Result := PByte(PtrUInt(GSurface.Base) + PtrUInt(Offset));
 end;
 
-{ ц╢ц│ ц⌠ц│ц█ц│ ц⌠ц■ц▓б╕ц▄ц▀ц│, ц²ц▐ ц┼ ц▌ц│ ц┬ц▐ц⌠ц■б╕, ц  ц┌б╕ц▄ц▐ц─ ц▐ц┌ц▄ц▒ц█б╕ц≈ц▀ц▐ц─ ц▌ц│ ц░б╕ц▀ц⌠ц┘ц▄ц≤ ц└ц▐ц≈ц▀ц▐ц▄ц│. }
+{ Та сама стр╕лка, що й на хост╕, з б╕лою облям╕вкою на п╕ксель довкола. }
 procedure CursorInit;
 var
   X, Y: LongInt;
@@ -84,7 +84,7 @@ begin
     FrameGet(GCursorOnWhite, X, Y) and FrameGet(GCursorOnBlack, X, Y);
 end;
 
-{ False = ц░ц▓ц▐ц ц▐ц▓ц▐; б╕ц▌ц│ц▀ц⌡ц┘ Black ц▀ц│ц√ц┘ ц▀ц▐ц▄б╕ц▓. }
+{ False = прозоро; ╕накше Black каже кол╕р. }
 function CursorPixel(X, Y: LongInt; out Black: Boolean): Boolean;
 var
   DX, DY: LongInt;
@@ -92,7 +92,7 @@ begin
   Black := CursorInk(X, Y);
   if Black then
     Exit(True);
-  { ц╒б╕ц▄ц┘ ц≈ц⌠ц┘ц▓ц┘ц└ц┴ц▌б╕ ц⌠ц■ц▓б╕ц▄ц▀ц┴: ц▄ц┴ц⌡ц┴ц▄ц▐ц⌠ц≤ ц┌б╕ц▄ц┴ц█ б╕ ц▌ц│ ц·ц▐ц▓ц▌ц▐ц█ц∙ ц■ц▄б╕. }
+  { Б╕ле всередин╕ стр╕лки: лишилось б╕лим ╕ на чорному тл╕. }
   if not FrameGet(GCursorOnBlack, X, Y) then
     Exit(True);
   for DY := -1 to 1 do
