@@ -61,7 +61,7 @@ end;
 var
   F: TFrame;
   S: string;
-  I, X, Y, Glyph, CursorX, Mismatches: LongInt;
+  I, X, Y, Glyph, CursorX, BitmapMismatches, FrameMismatches: LongInt;
   Expected, Actual: Boolean;
 begin
   if (ParamCount <> 1) or (ParamStr(1) <> '--selftest') then
