@@ -52,7 +52,7 @@ real=\${FPC_KOI8U_REAL:-$prefix/bin/fpc}
 map=$prefix/21866.txt
 [ -f "\$map" ] || { echo "нема╓ карти \$map" >&2; exit 1; }
 [ -f 21866.txt ] || cp "\$map" 21866.txt
-# Activate the per-file {$CODEPAGE KOI8-U} declarations.
+# Activate the per-file {\$CODEPAGE KOI8-U} declarations.
 exec "\$real" -Fm21866 -dWSM_CODEPAGE_KOI8U "\$@"
 WRAP
 chmod +x "$prefix/bin/fpc-koi8u"
