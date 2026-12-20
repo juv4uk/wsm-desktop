@@ -639,6 +639,7 @@ var
   Depth: LongInt;
   KeepSkipping: Boolean;
   C: Char;
+  Fast: LongInt;
 begin
   KeepSkipping := True;
   while (L.Error = leNone) and (L.Offset < L.SourceLength) and
@@ -684,6 +685,23 @@ begin
             ÐºÐ¾Ð¼ÐµÐ½Ñ‚Ð°Ñ€Ñ Ð¿Ñ€Ð¸Ð¿Ð°Ð´Ð°Ð»Ð° Ð·Ð°Ð¹Ð²Ð° Ð¿ÐµÑ€ÐµÐ²Ñ–Ñ€ÐºÐ° Ð¼ÐµÐ¶ Ñ– Ð·Ð°Ð¹Ð²Ðµ Ð·Ð°Ð²Ð°Ð½Ñ‚Ð°Ð¶ÐµÐ½Ð½Ñ
             Ñ‚Ð¾Ð³Ð¾ ÑÐ°Ð¼Ð¾Ð³Ð¾ Ð±Ð°Ð¹Ñ‚Ð°. At Ð½Ðµ Ð¼Ð°Ñ” Ð¿Ð¾Ð±Ñ–Ñ‡Ð½Ð¸Ñ… ÐµÑ„ÐµÐºÑ‚Ñ–Ð² Ñ– Ð´Ð¾ Advance Ð½Ðµ
             Ð·Ð¼Ñ–Ð½ÑŽÑ”Ñ‚ÑŒÑÑ, Ñ‚Ð¾Ð¶ Ð»Ð¾ÐºÐ°Ð»ÑŒ Ð´Ð°Ñ” Ñ‚Ð¾Ð¹ ÑÐ°Ð¼Ð¸Ð¹ Ñ€ÐµÐ·ÑƒÐ»ÑŒÑ‚Ð°Ñ‚. }
+          { ú×ÉÞÁÊÎ¦ ÂÁÊÔÉ ËÏÍÅÎÔÁÒÑ ÐÅÒÅÓÔÒÉÂÕ¤ÍÏ ÏÄÎÉÍ ÐÒÏÈÏÄÏÍ: ÄÌÑ ÎÉÈ
+            Advance ÒÏÂÉÔØ Ò¦×ÎÏ "+1 ÄÏ ÚÓÕ×Õ, +1 ÄÏ ÓÔÏ×ÐÃÑ", ÔÏÖ ÐÁÞËÁ Ú
+            n ÔÁËÉÈ ÂÁÊÔ¦× - ÃÅ ÏÄÎÅ ÄÏÄÁ×ÁÎÎÑ. äÕÖËÉ Ê Ë¦ÎÃ¦ ÒÑÄË¦×
+            ÌÉÛÁÀÔØÓÑ ÎÁ Advance, ÂÏ ×ÏÎÉ ÚÍ¦ÎÀÀÔØ ÇÌÉÂÉÎÕ ÁÂÏ ÒÑÄÏË. }
+          Fast := L.Offset;
+          if L.Source <> nil then
+            while (Fast < L.SourceLength) and (L.Source[Fast] <> '{') and
+                  (L.Source[Fast] <> '}') and (L.Source[Fast] <> #10) and
+                  (L.Source[Fast] <> #13) do
+              Inc(Fast);
+          if Fast <> L.Offset then
+          begin
+            L.Column := L.Column + (Fast - L.Offset);
+            L.Offset := Fast;
+          end;
+          if L.Offset >= L.SourceLength then
+            Break;
           C := At(L, 0);
           if C = '{' then
             Depth := Depth + 1
