@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест сп╕льно╖ диспетчеризац╕╖ до виконавц╕в джерел д╕й. }
+{ п║п╟п╪п╬я┌п╣я│я┌ я│п©я√п╩я▄п╫п╬я≈ п╢п╦я│п©п╣я┌я┤п╣я─п╦п╥п╟я├я√я≈ п╢п╬ п╡п╦п╨п╬п╫п╟п╡я├я√п╡ п╢п╤п╣я─п╣п╩ п╢я√п╧. }
 program vy_action_dispatch_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -83,7 +83,7 @@ begin
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   Checks := 0;
@@ -98,145 +98,145 @@ begin
   ActionRegistryInit(Actions);
   ActionExecutorRegistryInit(Executors);
 
-  Check('створюються джерела ядра, пристрою, служби й програми',
+  Check('я│я┌п╡п╬я─я▌я▌я┌я▄я│я▐ п╢п╤п╣я─п╣п╩п╟ я▐п╢я─п╟, п©я─п╦я│я┌я─п╬я▌, я│п╩я┐п╤п╠п╦ п╧ п©я─п╬пЁя─п╟п╪п╦',
     ActionSourceCreate(askKernel, 'input', KernelSource, Error) and
     ActionSourceCreate(askDevice, 'gp107', DeviceSource, Error) and
     ActionSourceCreate(askService, 'network', ServiceSource, Error) and
     ActionSourceCreate(askApplication, 'editor', AppSource, Error));
 
-  Action := BuildAction('kernel.input.resume', 'Продовжити вв╕д', [acDesk, acWindow]);
-  Check('д╕я ядра ╓ у сп╕льному ре╓стр╕',
+  Action := BuildAction('kernel.input.resume', 'п÷я─п╬п╢п╬п╡п╤п╦я┌п╦ п╡п╡я√п╢', [acDesk, acWindow]);
+  Check('п╢я√я▐ я▐п╢я─п╟ я■ я┐ я│п©я√п╩я▄п╫п╬п╪я┐ я─п╣я■я│я┌я─я√',
     ActionRegistryRegisterFromSource(Actions, KernelSource, Action, Error));
 
-  Action := BuildAction('device.gp107.display.reset', 'Скинути дисплей',
+  Action := BuildAction('device.gp107.display.reset', 'п║п╨п╦п╫я┐я┌п╦ п╢п╦я│п©п╩п╣п╧',
     [acWindow, acIcon]);
-  Check('д╕я драйвера ╓ у сп╕льному ре╓стр╕',
+  Check('п╢я√я▐ п╢я─п╟п╧п╡п╣я─п╟ я■ я┐ я│п©я√п╩я▄п╫п╬п╪я┐ я─п╣я■я│я┌я─я√',
     ActionRegistryRegisterFromSource(Actions, DeviceSource, Action, Error));
 
-  Action := BuildAction('device.gp107.display.mode', 'Зм╕нити режим',
+  Action := BuildAction('device.gp107.display.mode', 'п≈п╪я√п╫п╦я┌п╦ я─п╣п╤п╦п╪',
     [acWindow]);
-  Check('друга д╕я того самого драйвера ре╓стру╓ться',
+  Check('п╢я─я┐пЁп╟ п╢я√я▐ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ п╢я─п╟п╧п╡п╣я─п╟ я─п╣я■я│я┌я─я┐я■я┌я▄я│я▐',
     ActionRegistryRegisterFromSource(Actions, DeviceSource, Action, Error));
 
-  Action := BuildAction('service.network.connect', 'П╕д''╓днати мережу',
+  Action := BuildAction('service.network.connect', 'п÷я√п╢''я■п╢п╫п╟я┌п╦ п╪п╣я─п╣п╤я┐',
     [acDesk, acWindow]);
-  Check('д╕я служби ╓ у сп╕льному ре╓стр╕',
+  Check('п╢я√я▐ я│п╩я┐п╤п╠п╦ я■ я┐ я│п©я√п╩я▄п╫п╬п╪я┐ я─п╣я■я│я┌я─я√',
     ActionRegistryRegisterFromSource(Actions, ServiceSource, Action, Error));
 
-  Action := BuildAction('app.editor.build', 'З╕брати', [acWindow, acSelection]);
-  Check('д╕я програми ╓ у сп╕льному ре╓стр╕',
+  Action := BuildAction('app.editor.build', 'п≈я√п╠я─п╟я┌п╦', [acWindow, acSelection]);
+  Check('п╢я√я▐ п©я─п╬пЁя─п╟п╪п╦ я■ я┐ я│п©я√п╩я▄п╫п╬п╪я┐ я─п╣я■я│я┌я─я√',
     ActionRegistryRegisterFromSource(Actions, AppSource, Action, Error));
-  Check('ус╕ джерела використовують один ре╓стр', Actions.Count = 5);
+  Check('я┐я│я√ п╢п╤п╣я─п╣п╩п╟ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я▌я┌я▄ п╬п╢п╦п╫ я─п╣я■я│я┌я─', Actions.Count = 5);
 
-  Check('в╕д''╓мний контекст власника в╕дхиля╓ться',
+  Check('п╡я√п╢''я■п╪п╫п╦п╧ п╨п╬п╫я┌п╣п╨я│я┌ п╡п╩п╟я│п╫п╦п╨п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not ActionExecutorRegister(Executors, KernelSource, -1, @ExecuteKernel, Error));
-  Check('в╕дмова не ре╓стру╓ виконавця',
+  Check('п╡я√п╢п╪п╬п╡п╟ п╫п╣ я─п╣я■я│я┌я─я┐я■ п╡п╦п╨п╬п╫п╟п╡я├я▐',
     Executors.Count = 0);
-  Check('виконавець ядра ре╓стру╓ться',
+  Check('п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ я▐п╢я─п╟ я─п╣я■я│я┌я─я┐я■я┌я▄я│я▐',
     ActionExecutorRegister(Executors, KernelSource, 11, @ExecuteKernel, Error));
-  Check('виконавець драйвера ре╓стру╓ться',
+  Check('п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п╢я─п╟п╧п╡п╣я─п╟ я─п╣я■я│я┌я─я┐я■я┌я▄я│я▐',
     ActionExecutorRegister(Executors, DeviceSource, 22, @ExecuteDevice, Error));
-  Check('виконавець програми ре╓стру╓ться',
+  Check('п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п©я─п╬пЁя─п╟п╪п╦ я─п╣я■я│я┌я─я┐я■я┌я▄я│я▐',
     ActionExecutorRegister(Executors, AppSource, 44, @ExecuteApplication, Error));
-  Check('служба поки не ма╓ виконавця', Executors.Count = 3);
+  Check('я│п╩я┐п╤п╠п╟ п©п╬п╨п╦ п╫п╣ п╪п╟я■ п╡п╦п╨п╬п╫п╟п╡я├я▐', Executors.Count = 3);
 
-  Check('дубльований виконавець джерела в╕дхиля╓ться',
+  Check('п╢я┐п╠п╩я▄п╬п╡п╟п╫п╦п╧ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п╢п╤п╣я─п╣п╩п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not ActionExecutorRegister(Executors, DeviceSource, 99, @ExecuteDevice, Error));
-  Check('помилка дубльованого виконавця пояснена', Error <> '');
-  Check('виконавець без процедури в╕дхиля╓ться',
+  Check('п©п╬п╪п╦п╩п╨п╟ п╢я┐п╠п╩я▄п╬п╡п╟п╫п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡я├я▐ п©п╬я▐я│п╫п╣п╫п╟', Error <> '');
+  Check('п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п╠п╣п╥ п©я─п╬я├п╣п╢я┐я─п╦ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not ActionExecutorRegister(Executors, ServiceSource, 33, nil, Error));
-  Check('в╕дмова не дода╓ порожн╕й виконавець', Executors.Count = 3);
+  Check('п╡я√п╢п╪п╬п╡п╟ п╫п╣ п╢п╬п╢п╟я■ п©п╬я─п╬п╤п╫я√п╧ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄', Executors.Count = 3);
 
   DispatchResult := ActionDispatch(Actions, Executors, KernelSource,
     'kernel.input.resume', acDesk, ActionIndex);
-  Check('д╕я ядра доходить до його виконавця', DispatchResult = adrExecuted);
-  Check('виконавець отриму╓ св╕й контекст ╕ номер д╕╖',
+  Check('п╢я√я▐ я▐п╢я─п╟ п╢п╬я┘п╬п╢п╦я┌я▄ п╢п╬ п╧п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡я├я▐', DispatchResult = adrExecuted);
+  Check('п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п╬я┌я─п╦п╪я┐я■ я│п╡я√п╧ п╨п╬п╫я┌п╣п╨я│я┌ я√ п╫п╬п╪п╣я─ п╢я√я≈',
     (LastExecutor = 1) and (LastOwner = 11) and
     (LastActionIndex = ActionIndex) and (ActionIndex = 0));
 
   DispatchResult := ActionDispatch(Actions, Executors, DeviceSource,
     'device.gp107.display.reset', acIcon, ActionIndex);
-  Check('д╕я пристрою доходить до його виконавця', DispatchResult = adrExecuted);
-  Check('виконавець пристрою отриму╓ св╕й контекст',
+  Check('п╢я√я▐ п©я─п╦я│я┌я─п╬я▌ п╢п╬я┘п╬п╢п╦я┌я▄ п╢п╬ п╧п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡я├я▐', DispatchResult = adrExecuted);
+  Check('п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п©я─п╦я│я┌я─п╬я▌ п╬я┌я─п╦п╪я┐я■ я│п╡я√п╧ п╨п╬п╫я┌п╣п╨я│я┌',
     (LastExecutor = 2) and (LastOwner = 22) and (ActionIndex = 1));
 
   DispatchResult := ActionDispatch(Actions, Executors, AppSource,
     'app.editor.build', acSelection, ActionIndex);
-  Check('д╕я програми доходить до ╖╖ виконавця', DispatchResult = adrExecuted);
-  Check('виконавець програми отриму╓ св╕й контекст',
+  Check('п╢я√я▐ п©я─п╬пЁя─п╟п╪п╦ п╢п╬я┘п╬п╢п╦я┌я▄ п╢п╬ я≈я≈ п╡п╦п╨п╬п╫п╟п╡я├я▐', DispatchResult = adrExecuted);
+  Check('п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п©я─п╬пЁя─п╟п╪п╦ п╬я┌я─п╦п╪я┐я■ я│п╡я√п╧ п╨п╬п╫я┌п╣п╨я│я┌',
     (LastExecutor = 4) and (LastOwner = 44) and (ActionIndex = 4));
 
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, ServiceSource,
     'service.network.connect', acDesk, ActionIndex);
-  Check('без виконавця д╕я не викону╓ться',
+  Check('п╠п╣п╥ п╡п╦п╨п╬п╫п╟п╡я├я▐ п╢я√я▐ п╫п╣ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐',
     (DispatchResult = adrNoExecutor) and (Calls = 0));
 
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, ServiceSource,
     'device.gp107.display.reset', acIcon, ActionIndex);
-  Check('╕нше джерело не може виконати д╕ю драйвера',
+  Check('я√п╫я┬п╣ п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╪п╬п╤п╣ п╡п╦п╨п╬п╫п╟я┌п╦ п╢я√я▌ п╢я─п╟п╧п╡п╣я─п╟',
     (DispatchResult = adrWrongOwner) and (Calls = 0));
 
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, DeviceSource,
     'device.gp107.display.reset', acDesk, ActionIndex);
-  Check('диспетчер не виходить за контекст д╕╖',
+  Check('п╢п╦я│п©п╣я┌я┤п╣я─ п╫п╣ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ п╨п╬п╫я┌п╣п╨я│я┌ п╢я√я≈',
     (DispatchResult = adrWrongContext) and (Calls = 0));
 
-  Check('власник може вимкнути свою д╕ю',
+  Check('п╡п╩п╟я│п╫п╦п╨ п╪п╬п╤п╣ п╡п╦п╪п╨п╫я┐я┌п╦ я│п╡п╬я▌ п╢я√я▌',
     ActionRegistrySetStateFromSource(Actions, DeviceSource,
-      'device.gp107.display.reset', aaDisabled, 'дисплей не готовий',
+      'device.gp107.display.reset', aaDisabled, 'п╢п╦я│п©п╩п╣п╧ п╫п╣ пЁп╬я┌п╬п╡п╦п╧',
       False, Error));
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, DeviceSource,
     'device.gp107.display.reset', acWindow, ActionIndex);
-  Check('вимкнена д╕я не доходить до виконавця',
+  Check('п╡п╦п╪п╨п╫п╣п╫п╟ п╢я√я▐ п╫п╣ п╢п╬я┘п╬п╢п╦я┌я▄ п╢п╬ п╡п╦п╨п╬п╫п╟п╡я├я▐',
     (DispatchResult = adrDisabled) and (Calls = 0));
 
   DispatchResult := ActionDispatch(Actions, Executors, DeviceSource,
     'device.gp107.display.unknown', acWindow, ActionIndex);
-  Check('нев╕дома д╕я в╕дхиля╓ться', DispatchResult = adrUnknownAction);
-  Check('нев╕дома д╕я не ма╓ ╕ндексу', ActionIndex = -1);
+  Check('п╫п╣п╡я√п╢п╬п╪п╟ п╢я√я▐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', DispatchResult = adrUnknownAction);
+  Check('п╫п╣п╡я√п╢п╬п╪п╟ п╢я√я▐ п╫п╣ п╪п╟я■ я√п╫п╢п╣п╨я│я┐', ActionIndex = -1);
   DispatchResult := ActionDispatch(Actions, Executors, BadSource,
     'device.gp107.display.mode', acWindow, ActionIndex);
-  Check('невизначене джерело в╕дхиля╓ться', DispatchResult = adrInvalidSource);
+  Check('п╫п╣п╡п╦п╥п╫п╟я┤п╣п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', DispatchResult = adrInvalidSource);
 
   Executors.Count := ActionMax + 1;
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, KernelSource,
     'kernel.input.resume', acDesk, ActionIndex);
-  Check('пошкоджений ре╓стр в╕дхиля╓ться до виклику',
+  Check('п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ я─п╣я■я│я┌я─ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╢п╬ п╡п╦п╨п╩п╦п╨я┐',
     (DispatchResult = adrInvalidRegistry) and (Calls = 0));
   Executors.Count := 3;
 
   CallbackAccept := False;
   DispatchResult := ActionDispatch(Actions, Executors, AppSource,
     'app.editor.build', acWindow, ActionIndex);
-  Check('в╕дмова виконавця поверта╓ться виклику', DispatchResult = adrRejected);
-  Check('виконавець справд╕ отримав виклик', LastExecutor = 4);
+  Check('п╡я√п╢п╪п╬п╡п╟ п╡п╦п╨п╬п╫п╟п╡я├я▐ п©п╬п╡п╣я─я┌п╟я■я┌я▄я│я▐ п╡п╦п╨п╩п╦п╨я┐', DispatchResult = adrRejected);
+  Check('п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ я│п©я─п╟п╡п╢я√ п╬я┌я─п╦п╪п╟п╡ п╡п╦п╨п╩п╦п╨', LastExecutor = 4);
   CallbackAccept := True;
 
   Executors.Count := ActionMax + 1;
-  Check('пошкоджений ре╓стр виконавц╕в зупиня╓ в╕д''╓днання',
+  Check('п©п╬я┬п╨п╬п╢п╤п╣п╫п╦п╧ я─п╣я■я│я┌я─ п╡п╦п╨п╬п╫п╟п╡я├я√п╡ п╥я┐п©п╦п╫я▐я■ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐',
     not ActionSourceDisconnect(Actions, Executors, DeviceSource,
       ActionsRemoved, ExecutorRemoved, Error));
-  Check('в╕дмова в╕д''╓днання не зм╕ню╓ ре╓стр д╕й',
+  Check('п╡я√п╢п╪п╬п╡п╟ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╫п╣ п╥п╪я√п╫я▌я■ я─п╣я■я│я┌я─ п╢я√п╧',
     (Actions.Count = 5) and (ActionsRemoved = 0) and
     (not ExecutorRemoved));
   Executors.Count := 3;
 
-  Check('в╕д''╓днання драйвера проходить одн╕╓ю операц╕╓ю',
+  Check('п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢я─п╟п╧п╡п╣я─п╟ п©я─п╬я┘п╬п╢п╦я┌я▄ п╬п╢п╫я√я■я▌ п╬п©п╣я─п╟я├я√я■я▌',
     ActionSourceDisconnect(Actions, Executors, DeviceSource,
       ActionsRemoved, ExecutorRemoved, Error));
-  Check('в╕д''╓днання вилучило обидв╕ д╕╖ драйвера й виконавця',
+  Check('п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╡п╦п╩я┐я┤п╦п╩п╬ п╬п╠п╦п╢п╡я√ п╢я√я≈ п╢я─п╟п╧п╡п╣я─п╟ п╧ п╡п╦п╨п╬п╫п╟п╡я├я▐',
     (ActionsRemoved = 2) and ExecutorRemoved);
-  Check('п╕сля в╕д''╓днання д╕╖ драйвера зникли',
+  Check('п©я√я│п╩я▐ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢я√я≈ п╢я─п╟п╧п╡п╣я─п╟ п╥п╫п╦п╨п╩п╦',
     (ActionRegistryFindId(Actions, 'device.gp107.display.reset') < 0) and
     (ActionRegistryFindId(Actions, 'device.gp107.display.mode') < 0));
-  Check('п╕сля в╕д''╓днання ре╓стри стиснулися',
+  Check('п©я√я│п╩я▐ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ я─п╣я■я│я┌я─п╦ я│я┌п╦я│п╫я┐п╩п╦я│я▐',
     (Actions.Count = 3) and (Executors.Count = 2));
-  Check('╕нш╕ джерела зберегли д╕╖ й виконавц╕в',
+  Check('я√п╫я┬я√ п╢п╤п╣я─п╣п╩п╟ п╥п╠п╣я─п╣пЁп╩п╦ п╢я√я≈ п╧ п╡п╦п╨п╬п╫п╟п╡я├я√п╡',
     (ActionRegistryFindId(Actions, 'kernel.input.resume') >= 0) and
     (ActionRegistryFindId(Actions, 'service.network.connect') >= 0) and
     (ActionRegistryFindId(Actions, 'app.editor.build') >= 0));
@@ -244,10 +244,10 @@ begin
   Calls := 0;
   DispatchResult := ActionDispatch(Actions, Executors, DeviceSource,
     'device.gp107.display.reset', acWindow, ActionIndex);
-  Check('в╕д''╓днане джерело б╕льше не може виконувати сво╖ д╕╖',
+  Check('п╡я√п╢''я■п╢п╫п╟п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╠я√п╩я▄я┬п╣ п╫п╣ п╪п╬п╤п╣ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ я│п╡п╬я≈ п╢я√я≈',
     (DispatchResult = adrUnknownAction) and (Calls = 0));
 
-  Check('повторне в╕д''╓днання ╓ безпечним',
+  Check('п©п╬п╡я┌п╬я─п╫п╣ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ я■ п╠п╣п╥п©п╣я┤п╫п╦п╪',
     ActionSourceDisconnect(Actions, Executors, DeviceSource,
       ActionsRemoved, ExecutorRemoved, Error) and
     (ActionsRemoved = 0) and (not ExecutorRemoved));
@@ -255,16 +255,16 @@ begin
   SavedExecutor := Executors.Items[1];
   Executors.Items[1] := Executors.Items[0];
   Calls := 0;
-  Check('повторне джерело робить ре╓стр виконавц╕в нед╕йсним для виклику',
+  Check('п©п╬п╡я┌п╬я─п╫п╣ п╢п╤п╣я─п╣п╩п╬ я─п╬п╠п╦я┌я▄ я─п╣я■я│я┌я─ п╡п╦п╨п╬п╫п╟п╡я├я√п╡ п╫п╣п╢я√п╧я│п╫п╦п╪ п╢п╩я▐ п╡п╦п╨п╩п╦п╨я┐',
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
-  Check('неоднозначний ре╓стр не виклика╓ жодного виконавця', Calls = 0);
-  Check('неоднозначний ре╓стр блоку╓ в╕д''╓днання до зм╕ни д╕й',
+  Check('п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫п╦п╧ я─п╣я■я│я┌я─ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ п╤п╬п╢п╫п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡я├я▐', Calls = 0);
+  Check('п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫п╦п╧ я─п╣я■я│я┌я─ п╠п╩п╬п╨я┐я■ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢п╬ п╥п╪я√п╫п╦ п╢я√п╧',
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
     (ActionsRemoved = 0) and (not ExecutorRemoved));
-  Check('ре╓страц╕я блоку╓ться для неоднозначного ре╓стру',
+  Check('я─п╣я■я│я┌я─п╟я├я√я▐ п╠п╩п╬п╨я┐я■я┌я▄я│я▐ п╢п╩я▐ п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫п╬пЁп╬ я─п╣я■я│я┌я─я┐',
     (not ActionExecutorRegister(Executors, ServiceSource, 66,
       @ExecuteService, Error)) and (Executors.Count = 2));
   Executors.Items[1] := SavedExecutor;
@@ -272,11 +272,11 @@ begin
   SavedExecutor := Executors.Items[0];
   Executors.Items[0].Execute := nil;
   Calls := 0;
-  Check('порожн╕й запис виконавця робить ре╓стр нед╕йсним для виклику',
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╥п╟п©п╦я│ п╡п╦п╨п╬п╫п╟п╡я├я▐ я─п╬п╠п╦я┌я▄ я─п╣я■я│я┌я─ п╫п╣п╢я√п╧я│п╫п╦п╪ п╢п╩я▐ п╡п╦п╨п╩п╦п╨я┐',
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
-  Check('порожн╕й виконавець не виклика╓ стороннього коду', Calls = 0);
-  Check('порожн╕й виконавець блоку╓ в╕д''╓днання до зм╕ни д╕й',
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ я│я┌п╬я─п╬п╫п╫я▄п╬пЁп╬ п╨п╬п╢я┐', Calls = 0);
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п╠п╩п╬п╨я┐я■ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢п╬ п╥п╪я√п╫п╦ п╢я√п╧',
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
@@ -286,10 +286,10 @@ begin
   SavedExecutor := Executors.Items[0];
   Executors.Items[0].OwnerContext := -1;
   Calls := 0;
-  Check('в╕д''╓мний контекст у запис╕ робить ре╓стр нед╕йсним',
+  Check('п╡я√п╢''я■п╪п╫п╦п╧ п╨п╬п╫я┌п╣п╨я│я┌ я┐ п╥п╟п©п╦я│я√ я─п╬п╠п╦я┌я▄ я─п╣я■я│я┌я─ п╫п╣п╢я√п╧я│п╫п╦п╪',
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
-  Check('в╕д''╓мний контекст блоку╓ в╕д''╓днання без частково╖ зм╕ни',
+  Check('п╡я√п╢''я■п╪п╫п╦п╧ п╨п╬п╫я┌п╣п╨я│я┌ п╠п╩п╬п╨я┐я■ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╠п╣п╥ я┤п╟я│я┌п╨п╬п╡п╬я≈ п╥п╪я√п╫п╦',
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
@@ -299,10 +299,10 @@ begin
   SavedExecutor := Executors.Items[0];
   Executors.Items[0].Source := BadSource;
   Calls := 0;
-  Check('некоректне джерело в запис╕ робить ре╓стр нед╕йсним',
+  Check('п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╡ п╥п╟п©п╦я│я√ я─п╬п╠п╦я┌я▄ я─п╣я■я│я┌я─ п╫п╣п╢я√п╧я│п╫п╦п╪',
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acDesk, ActionIndex) = adrInvalidRegistry);
-  Check('некоректне джерело блоку╓ в╕д''╓днання без частково╖ зм╕ни',
+  Check('п╫п╣п╨п╬я─п╣п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╠п╩п╬п╨я┐я■ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╠п╣п╥ я┤п╟я│я┌п╨п╬п╡п╬я≈ п╥п╪я√п╫п╦',
     (not ActionSourceDisconnect(Actions, Executors, KernelSource,
       ActionsRemoved, ExecutorRemoved, Error)) and
     (Actions.Count = 3) and (Executors.Count = 2) and
@@ -311,133 +311,133 @@ begin
 
   ActionRegistryInit(AtomicActions);
   ActionExecutorRegistryInit(AtomicExecutors);
-  ConnectSpecs[0] := BuildAction('device.atomic.first', 'Перша д╕я',
+  ConnectSpecs[0] := BuildAction('device.atomic.first', 'п÷п╣я─я┬п╟ п╢я√я▐',
     [acWindow]);
-  ConnectSpecs[1] := BuildAction('device.atomic.second', 'Друга д╕я',
+  ConnectSpecs[1] := BuildAction('device.atomic.second', 'п■я─я┐пЁп╟ п╢я√я▐',
     [acWindow]);
-  Check('п╕д''╓днання атомарно дода╓ д╕╖ та виконавця',
+  Check('п©я√п╢''я■п╢п╫п╟п╫п╫я▐ п╟я┌п╬п╪п╟я─п╫п╬ п╢п╬п╢п╟я■ п╢я√я≈ я┌п╟ п╡п╦п╨п╬п╫п╟п╡я├я▐',
     ActionSourceConnect(AtomicActions, AtomicExecutors, DeviceSource,
       ConnectSpecs, 55, @ExecuteDevice, Error) and
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1));
   DispatchResult := ActionDispatch(AtomicActions, AtomicExecutors,
     DeviceSource, 'device.atomic.second', acWindow, ActionIndex);
-  Check('атомарно п╕д''╓днаний виконавець уже може виконувати д╕╖',
+  Check('п╟я┌п╬п╪п╟я─п╫п╬ п©я√п╢''я■п╢п╫п╟п╫п╦п╧ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ я┐п╤п╣ п╪п╬п╤п╣ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ п╢я√я≈',
     (DispatchResult = adrExecuted) and (LastOwner = 55) and
     (LastActionIndex = 1));
 
   InvalidConnectSpecs[0] := BuildAction('service.network.new',
-    'Нова д╕я', [acWindow]);
+    'п²п╬п╡п╟ п╢я√я▐', [acWindow]);
   InvalidConnectSpecs[1] := BuildAction('Bad.ID',
-    'Некоректний ╕дентиф╕катор на другому кроц╕', [acWindow]);
-  Check('помилка друго╖ д╕╖ в╕дхиля╓ все п╕д''╓днання',
+    'п²п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╫п╟ п╢я─я┐пЁп╬п╪я┐ п╨я─п╬я├я√', [acWindow]);
+  Check('п©п╬п╪п╦п╩п╨п╟ п╢я─я┐пЁп╬я≈ п╢я√я≈ п╡я√п╢я┘п╦п╩я▐я■ п╡я│п╣ п©я√п╢''я■п╢п╫п╟п╫п╫я▐',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       InvalidConnectSpecs, 66, @ExecuteService, Error));
-  Check('частков╕ д╕╖ та виконавець не потрапили в початков╕ ре╓стри',
+  Check('я┤п╟я│я┌п╨п╬п╡я√ п╢я√я≈ я┌п╟ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п╫п╣ п©п╬я┌я─п╟п©п╦п╩п╦ п╡ п©п╬я┤п╟я┌п╨п╬п╡я√ я─п╣я■я│я┌я─п╦',
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
     (ActionRegistryFindId(AtomicActions, 'service.network.new') < 0));
 
   InvalidConnectSpecs[0] := BuildAction('service.network.key.first',
-    'Перша д╕я з клав╕шею', [acWindow]);
+    'п÷п╣я─я┬п╟ п╢я√я▐ п╥ п╨п╩п╟п╡я√я┬п╣я▌', [acWindow]);
   InvalidConnectSpecs[0].Shortcut.Present := True;
   InvalidConnectSpecs[0].Shortcut.Key := Ord('x');
   InvalidConnectSpecs[0].Shortcut.Modifiers := ActionModCtrl;
   InvalidConnectSpecs[1] := BuildAction('service.network.key.second',
-    'Друга д╕я з т╕╓ю самою клав╕шею', [acWindow]);
+    'п■я─я┐пЁп╟ п╢я√я▐ п╥ я┌я√я■я▌ я│п╟п╪п╬я▌ п╨п╩п╟п╡я√я┬п╣я▌', [acWindow]);
   InvalidConnectSpecs[1].Shortcut := InvalidConnectSpecs[0].Shortcut;
-  Check('повторне сполучення в набор╕ в╕дхиля╓ все п╕д''╓днання',
+  Check('п©п╬п╡я┌п╬я─п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╡ п╫п╟п╠п╬я─я√ п╡я√п╢я┘п╦п╩я▐я■ п╡я│п╣ п©я√п╢''я■п╢п╫п╟п╫п╫я▐',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       InvalidConnectSpecs, 66, @ExecuteService, Error));
-  Check('конфл╕кт у набор╕ не дода╓ жодно╖ д╕╖',
+  Check('п╨п╬п╫я└п╩я√п╨я┌ я┐ п╫п╟п╠п╬я─я√ п╫п╣ п╢п╬п╢п╟я■ п╤п╬п╢п╫п╬я≈ п╢я√я≈',
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
     (ActionRegistryFindId(AtomicActions, 'service.network.key.first') < 0));
 
   InvalidConnectSpecs[0] := BuildAction('service.network.same-id',
-    'Перше оголошення', [acWindow]);
+    'п÷п╣я─я┬п╣ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐', [acWindow]);
   InvalidConnectSpecs[1] := BuildAction('service.network.same-id',
-    'Друге оголошення', [acWindow]);
-  Check('повторний ╕дентиф╕катор усередин╕ набору в╕дхиля╓ться атомарно',
+    'п■я─я┐пЁп╣ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐', [acWindow]);
+  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ я┐я│п╣я─п╣п╢п╦п╫я√ п╫п╟п╠п╬я─я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╟я┌п╬п╪п╟я─п╫п╬',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       InvalidConnectSpecs, 66, @ExecuteService, Error));
-  Check('повторний ╕дентиф╕катор не лиша╓ частково╖ д╕╖',
+  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╫п╣ п╩п╦я┬п╟я■ я┤п╟я│я┌п╨п╬п╡п╬я≈ п╢я√я≈',
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1));
 
   AtomicActions.Items[0].Shortcut.Present := True;
   AtomicActions.Items[0].Shortcut.Key := Ord('q');
   AtomicActions.Items[0].Shortcut.Modifiers := ActionModCtrl;
   SingleConnectSpec[0] := BuildAction('service.network.existing-key',
-    'Д╕я з уже зайнятим сполученням', [acWindow]);
+    'п■я√я▐ п╥ я┐п╤п╣ п╥п╟п╧п╫я▐я┌п╦п╪ я│п©п╬п╩я┐я┤п╣п╫п╫я▐п╪', [acWindow]);
   SingleConnectSpec[0].Shortcut := AtomicActions.Items[0].Shortcut;
-  Check('сполучення, вже зайняте ре╓стром, в╕дхиля╓ п╕д''╓днання',
+  Check('я│п©п╬п╩я┐я┤п╣п╫п╫я▐, п╡п╤п╣ п╥п╟п╧п╫я▐я┌п╣ я─п╣я■я│я┌я─п╬п╪, п╡я√п╢я┘п╦п╩я▐я■ п©я√п╢''я■п╢п╫п╟п╫п╫я▐',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       SingleConnectSpec, 66, @ExecuteService, Error));
-  Check('конфл╕кт ╕з наявним ре╓стром не лиша╓ частково╖ д╕╖',
+  Check('п╨п╬п╫я└п╩я√п╨я┌ я√п╥ п╫п╟я▐п╡п╫п╦п╪ я─п╣я■я│я┌я─п╬п╪ п╫п╣ п╩п╦я┬п╟я■ я┤п╟я│я┌п╨п╬п╡п╬я≈ п╢я√я≈',
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
     (ActionRegistryFindId(AtomicActions, 'service.network.existing-key') < 0));
   AtomicActions.Items[0].Shortcut := Default(TActionShortcut);
 
   SingleConnectSpec[0] := BuildAction('device.atomic.first',
-    'Такий самий текстовий ID ╕ншого джерела', [acWindow]);
-  Check('в╕дсутн╕й виконавець в╕дхиля╓ п╕д''╓днання',
+    'п╒п╟п╨п╦п╧ я│п╟п╪п╦п╧ я┌п╣п╨я│я┌п╬п╡п╦п╧ ID я√п╫я┬п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟', [acWindow]);
+  Check('п╡я√п╢я│я┐я┌п╫я√п╧ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п╡я√п╢я┘п╦п╩я▐я■ п©я√п╢''я■п╢п╫п╟п╫п╫я▐',
     not ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       SingleConnectSpec, 66, nil, Error));
-  Check('в╕дсутн╕й виконавець не лиша╓ частково╖ д╕╖',
+  Check('п╡я√п╢я│я┐я┌п╫я√п╧ п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п╫п╣ п╩п╦я┬п╟я■ я┤п╟я│я┌п╨п╬п╡п╬я≈ п╢я√я≈',
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1) and
     (ActionRegistryFindId(AtomicActions, 'service.network.pending') < 0));
 
-  Check('порожн╕й наб╕р д╕й не створю╓ порожнього джерела',
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╫п╟п╠я√я─ п╢я√п╧ п╫п╣ я│я┌п╡п╬я─я▌я■ п©п╬я─п╬п╤п╫я▄п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟',
     ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       [], 66, @ExecuteService, Error) = False);
-  Check('атомарне п╕д''╓днання дозволя╓ повторний ID ╕ншого джерела',
+  Check('п╟я┌п╬п╪п╟я─п╫п╣ п©я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢п╬п╥п╡п╬п╩я▐я■ п©п╬п╡я┌п╬я─п╫п╦п╧ ID я√п╫я┬п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟',
     ActionSourceConnect(AtomicActions, AtomicExecutors, ServiceSource,
       SingleConnectSpec, 66, @ExecuteService, Error) and
     (AtomicActions.Count = 3) and (AtomicExecutors.Count = 2));
-  Check('повторний ID м╕ж джерелами викону╓ться власним виконавцем',
+  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ ID п╪я√п╤ п╢п╤п╣я─п╣п╩п╟п╪п╦ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐ п╡п╩п╟я│п╫п╦п╪ п╡п╦п╨п╬п╫п╟п╡я├п╣п╪',
     (ActionDispatch(AtomicActions, AtomicExecutors, ServiceSource,
       'device.atomic.first', acWindow, ActionIndex) = adrExecuted) and
     (LastOwner = 66) and (LastExecutor = 3));
-  Check('в╕д''╓днання прибира╓ щойно п╕д''╓днану службу',
+  Check('п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п©я─п╦п╠п╦я─п╟я■ я┴п╬п╧п╫п╬ п©я√п╢''я■п╢п╫п╟п╫я┐ я│п╩я┐п╤п╠я┐',
     ActionSourceDisconnect(AtomicActions, AtomicExecutors, ServiceSource,
       ActionsRemoved, ExecutorRemoved, Error) and
     (ActionsRemoved = 1) and ExecutorRemoved and
     (AtomicActions.Count = 2) and (AtomicExecutors.Count = 1));
 
-  Check('невал╕дний контекст в╕дмовля╓ без виклику',
+  Check('п╫п╣п╡п╟п╩я√п╢п╫п╦п╧ п╨п╬п╫я┌п╣п╨я│я┌ п╡я√п╢п╪п╬п╡п╩я▐я■ п╠п╣п╥ п╡п╦п╨п╩п╦п╨я┐',
     ActionDispatch(Actions, Executors, KernelSource,
       'kernel.input.resume', acIcon, ActionIndex) = adrWrongContext);
 
   ActionRegistryInit(DuplicateIdActions);
   ActionExecutorRegistryInit(DuplicateIdExecutors);
-  Check('створюються р╕зн╕ типи джерел з однаковою назвою',
+  Check('я│я┌п╡п╬я─я▌я▌я┌я▄я│я▐ я─я√п╥п╫я√ я┌п╦п©п╦ п╢п╤п╣я─п╣п╩ п╥ п╬п╢п╫п╟п╨п╬п╡п╬я▌ п╫п╟п╥п╡п╬я▌',
     ActionSourceCreate(askKernel, 'shared', DuplicateKernelSource, Error) and
     ActionSourceCreate(askDevice, 'shared', DuplicateDeviceSource, Error));
-  Action := BuildAction('shared.command', 'Команда ядра', [acWindow]);
-  Check('ядро ре╓стру╓ сп╕льний текстовий ID',
+  Action := BuildAction('shared.command', 'п п╬п╪п╟п╫п╢п╟ я▐п╢я─п╟', [acWindow]);
+  Check('я▐п╢я─п╬ я─п╣я■я│я┌я─я┐я■ я│п©я√п╩я▄п╫п╦п╧ я┌п╣п╨я│я┌п╬п╡п╦п╧ ID',
     ActionRegistryRegisterFromSource(DuplicateIdActions,
       DuplicateKernelSource, Action, Error));
-  Action := BuildAction('shared.command', 'Команда пристрою', [acWindow]);
-  Check('драйвер може мати той самий текстовий ID',
+  Action := BuildAction('shared.command', 'п п╬п╪п╟п╫п╢п╟ п©я─п╦я│я┌я─п╬я▌', [acWindow]);
+  Check('п╢я─п╟п╧п╡п╣я─ п╪п╬п╤п╣ п╪п╟я┌п╦ я┌п╬п╧ я│п╟п╪п╦п╧ я┌п╣п╨я│я┌п╬п╡п╦п╧ ID',
     ActionRegistryRegisterFromSource(DuplicateIdActions,
       DuplicateDeviceSource, Action, Error));
-  Check('обидва власники мають власного виконавця',
+  Check('п╬п╠п╦п╢п╡п╟ п╡п╩п╟я│п╫п╦п╨п╦ п╪п╟я▌я┌я▄ п╡п╩п╟я│п╫п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡я├я▐',
     ActionExecutorRegister(DuplicateIdExecutors, DuplicateKernelSource,
       71, @ExecuteKernel, Error) and
     ActionExecutorRegister(DuplicateIdExecutors, DuplicateDeviceSource,
       72, @ExecuteDevice, Error));
   Calls := 0;
-  Check('диспетчер знаходить команду ядра за парою власник та ID',
+  Check('п╢п╦я│п©п╣я┌я┤п╣я─ п╥п╫п╟я┘п╬п╢п╦я┌я▄ п╨п╬п╪п╟п╫п╢я┐ я▐п╢я─п╟ п╥п╟ п©п╟я─п╬я▌ п╡п╩п╟я│п╫п╦п╨ я┌п╟ ID',
     (ActionDispatch(DuplicateIdActions, DuplicateIdExecutors,
       DuplicateKernelSource, 'shared.command', acWindow, ActionIndex) = adrExecuted) and
     (LastExecutor = 1) and (LastOwner = 71) and (Calls = 1));
-  Check('диспетчер знаходить команду драйвера з тим самим ID',
+  Check('п╢п╦я│п©п╣я┌я┤п╣я─ п╥п╫п╟я┘п╬п╢п╦я┌я▄ п╨п╬п╪п╟п╫п╢я┐ п╢я─п╟п╧п╡п╣я─п╟ п╥ я┌п╦п╪ я│п╟п╪п╦п╪ ID',
     (ActionDispatch(DuplicateIdActions, DuplicateIdExecutors,
       DuplicateDeviceSource, 'shared.command', acWindow, ActionIndex) = adrExecuted) and
     (LastExecutor = 2) and (LastOwner = 72) and (Calls = 2));
-  Check('трет╓ джерело не може виконати чужий сп╕льний ID',
+  Check('я┌я─п╣я┌я■ п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╪п╬п╤п╣ п╡п╦п╨п╬п╫п╟я┌п╦ я┤я┐п╤п╦п╧ я│п©я√п╩я▄п╫п╦п╧ ID',
     ActionDispatch(DuplicateIdActions, DuplicateIdExecutors,
       ServiceSource, 'shared.command', acWindow, ActionIndex) = adrWrongOwner);
 
-  WriteLn('vy_action_dispatch selftest: ', Checks, ' перев╕рок, ',
-    Failures, ' помилок');
+  WriteLn('vy_action_dispatch selftest: ', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨, ',
+    Failures, ' п©п╬п╪п╦п╩п╬п╨');
   if Failures = 0 then
     WriteLn('ACTION-DISPATCH-SELFTEST-PASS');
   Halt(Failures);

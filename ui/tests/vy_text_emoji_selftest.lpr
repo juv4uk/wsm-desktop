@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест явного UTF-8 декодера для символ╕в поза KOI8-U.
-  KOI8-U ╕ UTF-8 мають р╕зн╕ явн╕ меж╕; цей тест перев╕ря╓ саме UTF-8. }
+{ п║п╟п╪п╬я┌п╣я│я┌ я▐п╡п╫п╬пЁп╬ UTF-8 п╢п╣п╨п╬п╢п╣я─п╟ п╢п╩я▐ я│п╦п╪п╡п╬п╩я√п╡ п©п╬п╥п╟ KOI8-U.
+  KOI8-U я√ UTF-8 п╪п╟я▌я┌я▄ я─я√п╥п╫я√ я▐п╡п╫я√ п╪п╣п╤я√; я├п╣п╧ я┌п╣я│я┌ п©п╣я─п╣п╡я√я─я▐я■ я│п╟п╪п╣ UTF-8. }
 
 program vy_text_emoji_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, vy_text, vy_utf8;
@@ -48,7 +48,7 @@ var
   Grin, Party, Heart, Utf8Cyrillic, Utf8Mixed, Invalid: RawByteString;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then

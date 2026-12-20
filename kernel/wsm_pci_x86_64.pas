@@ -15,7 +15,7 @@
   The critical section is deliberately non-reentrant. NMI handlers must not
   call PCI configuration helpers while this lock is held.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_pci_x86_64;
 
 interface
@@ -37,9 +37,9 @@ function WsmPciX86ReadCr3:QWord; cdecl;
 
 implementation
 
-{ Прив╕лейован╕ прим╕тиви вбудованим асемблером FPC (System V AMD64):
-  rdi = Context, si = Port, edx/rdx = значення або адреса результату.
-  Лише для CPL0: hosted-тести ╖х компонують, але н╕коли не викликають. }
+{ п÷я─п╦п╡я√п╩п╣п╧п╬п╡п╟п╫я√ п©я─п╦п╪я√я┌п╦п╡п╦ п╡п╠я┐п╢п╬п╡п╟п╫п╦п╪ п╟я│п╣п╪п╠п╩п╣я─п╬п╪ FPC (System V AMD64):
+  rdi = Context, si = Port, edx/rdx = п╥п╫п╟я┤п╣п╫п╫я▐ п╟п╠п╬ п╟п╢я─п╣я│п╟ я─п╣п╥я┐п╩я▄я┌п╟я┌я┐.
+  п⌡п╦я┬п╣ п╢п╩я▐ CPL0: hosted-я┌п╣я│я┌п╦ я≈я┘ п╨п╬п╪п©п╬п╫я┐я▌я┌я▄, п╟п╩п╣ п╫я√п╨п╬п╩п╦ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я▌я┌я▄. }
 {$asmmode att}
 
 function WsmPciX86ReadPort32(Context:Pointer; Port:Word;
@@ -100,7 +100,7 @@ asm
   movq 0(%rdi), %rdx
   testq %rdx, %rdx
   jz .Ldone
-  { x86 TSO: вир╕вняний запис зв╕льня╓ замок ╕з семантикою release. }
+  { x86 TSO: п╡п╦я─я√п╡п╫я▐п╫п╦п╧ п╥п╟п©п╦я│ п╥п╡я√п╩я▄п╫я▐я■ п╥п╟п╪п╬п╨ я√п╥ я│п╣п╪п╟п╫я┌п╦п╨п╬я▌ release. }
   movl $0, (%rdx)
   movq 8(%rdi), %rax
   testq $0x200, %rax

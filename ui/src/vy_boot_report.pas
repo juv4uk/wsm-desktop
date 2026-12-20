@@ -1,44 +1,44 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Що робити, коли крок завантаження не вдався.
+{ п╘п╬ я─п╬п╠п╦я┌п╦, п╨п╬п╩п╦ п╨я─п╬п╨ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╫п╣ п╡п╢п╟п╡я│я▐.
 
-  Модуль в╕дпов╕да╓ на одне питання: продовжувати, сказати в serial ╕
-  продовжити, чи зупинитись. Н╕чого не малю╓ й не ч╕па╓ зал╕за - лише
-  р╕шення, щоб його можна було перев╕рити без QEMU.
+  п°п╬п╢я┐п╩я▄ п╡я√п╢п©п╬п╡я√п╢п╟я■ п╫п╟ п╬п╢п╫п╣ п©п╦я┌п╟п╫п╫я▐: п©я─п╬п╢п╬п╡п╤я┐п╡п╟я┌п╦, я│п╨п╟п╥п╟я┌п╦ п╡ serial я√
+  п©я─п╬п╢п╬п╡п╤п╦я┌п╦, я┤п╦ п╥я┐п©п╦п╫п╦я┌п╦я│я▄. п²я√я┤п╬пЁп╬ п╫п╣ п╪п╟п╩я▌я■ п╧ п╫п╣ я┤я√п©п╟я■ п╥п╟п╩я√п╥п╟ - п╩п╦я┬п╣
+  я─я√я┬п╣п╫п╫я▐, я┴п╬п╠ п╧п╬пЁп╬ п╪п╬п╤п╫п╟ п╠я┐п╩п╬ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╠п╣п╥ QEMU.
 
-  Правило просте: мовчазна в╕дмова заборонена. Кожен зб╕й або
-  зупиня╓ завантаження, або лиша╓ сл╕д у serial. Тихо "якось
-  протягнути" не можна - саме так система й ста╓ пасткою.
+  п÷я─п╟п╡п╦п╩п╬ п©я─п╬я│я┌п╣: п╪п╬п╡я┤п╟п╥п╫п╟ п╡я√п╢п╪п╬п╡п╟ п╥п╟п╠п╬я─п╬п╫п╣п╫п╟. п п╬п╤п╣п╫ п╥п╠я√п╧ п╟п╠п╬
+  п╥я┐п©п╦п╫я▐я■ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐, п╟п╠п╬ п╩п╦я┬п╟я■ я│п╩я√п╢ я┐ serial. п╒п╦я┘п╬ "я▐п╨п╬я│я▄
+  п©я─п╬я┌я▐пЁп╫я┐я┌п╦" п╫п╣ п╪п╬п╤п╫п╟ - я│п╟п╪п╣ я┌п╟п╨ я│п╦я│я┌п╣п╪п╟ п╧ я│я┌п╟я■ п©п╟я│я┌п╨п╬я▌.
 
-  Нав╕що окремий модуль: ADR 0038 ф╕ксу╓, що recovery в ядр╕ нема╓.
-  Це перший крок - не recovery, а чесна в╕дмова зам╕сть не╖. }
+  п²п╟п╡я√я┴п╬ п╬п╨я─п╣п╪п╦п╧ п╪п╬п╢я┐п╩я▄: ADR 0038 я└я√п╨я│я┐я■, я┴п╬ recovery п╡ я▐п╢я─я√ п╫п╣п╪п╟я■.
+  п╕п╣ п©п╣я─я┬п╦п╧ п╨я─п╬п╨ - п╫п╣ recovery, п╟ я┤п╣я│п╫п╟ п╡я√п╢п╪п╬п╡п╟ п╥п╟п╪я√я│я┌я▄ п╫п╣я≈. }
 
 unit vy_boot_report;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 type
-  { Наск╕льки крок важливий для подальшого життя системи. }
+  { п²п╟я│п╨я√п╩я▄п╨п╦ п╨я─п╬п╨ п╡п╟п╤п╩п╦п╡п╦п╧ п╢п╩я▐ п©п╬п╢п╟п╩я▄я┬п╬пЁп╬ п╤п╦я┌я┌я▐ я│п╦я│я┌п╣п╪п╦. }
   TBootCriticality = (bcEssential, bcDegradable);
 
   TBootVerdict = (bvContinue, bvWarnAndContinue, bvHalt);
 
   TBootDecision = record
     Verdict: TBootVerdict;
-    { Що написати в serial. Порожн╕й рядок - писати н╕чого. }
+    { п╘п╬ п╫п╟п©п╦я│п╟я┌п╦ п╡ serial. п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ - п©п╦я│п╟я┌п╦ п╫я√я┤п╬пЁп╬. }
     Message: ShortString;
   end;
 
-{ Р╕шення за одним кроком. Stage - коротка назва кроку для пов╕домлення. }
+{ п═я√я┬п╣п╫п╫я▐ п╥п╟ п╬п╢п╫п╦п╪ п╨я─п╬п╨п╬п╪. Stage - п╨п╬я─п╬я┌п╨п╟ п╫п╟п╥п╡п╟ п╨я─п╬п╨я┐ п╢п╩я▐ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐. }
 function DecideOnFailure(Stage: ShortString;
   Criticality: TBootCriticality): TBootDecision;
 
-{ Р╕шення за набором: якщо хоч один критичний крок упав - зупинка. }
+{ п═я√я┬п╣п╫п╫я▐ п╥п╟ п╫п╟п╠п╬я─п╬п╪: я▐п╨я┴п╬ я┘п╬я┤ п╬п╢п╦п╫ п╨я─п╦я┌п╦я┤п╫п╦п╧ п╨я─п╬п╨ я┐п©п╟п╡ - п╥я┐п©п╦п╫п╨п╟. }
 function DecideOnSummary(EssentialFailed, DegradableFailed: LongInt):
   TBootDecision;
 
-{ Чи ╓ в р╕шенн╕ сл╕д для serial. }
+{ п╖п╦ я■ п╡ я─я√я┬п╣п╫п╫я√ я│п╩я√п╢ п╢п╩я▐ serial. }
 function DecisionHasTrace(const D: TBootDecision): Boolean;
 
 implementation
@@ -50,12 +50,12 @@ begin
   if Criticality = bcEssential then
   begin
     Result.Verdict := bvHalt;
-    Result.Message := 'СТОП: ' + Stage;
+    Result.Message := 'п║п╒п·п÷: ' + Stage;
   end
   else
   begin
     Result.Verdict := bvWarnAndContinue;
-    Result.Message := 'увага: ' + Stage;
+    Result.Message := 'я┐п╡п╟пЁп╟: ' + Stage;
   end;
 end;
 
@@ -66,8 +66,8 @@ begin
   if EssentialFailed > 0 then
   begin
     Result.Verdict := bvHalt;
-    Result.Message := 'СТОП: критичних збо╖в ';
-    { без Format: у ядр╕ його нема╓, ╕ в╕н же пада╓ на кирилиц╕ }
+    Result.Message := 'п║п╒п·п÷: п╨я─п╦я┌п╦я┤п╫п╦я┘ п╥п╠п╬я≈п╡ ';
+    { п╠п╣п╥ Format: я┐ я▐п╢я─я√ п╧п╬пЁп╬ п╫п╣п╪п╟я■, я√ п╡я√п╫ п╤п╣ п©п╟п╢п╟я■ п╫п╟ п╨п╦я─п╦п╩п╦я├я√ }
     if EssentialFailed < 10 then
       Result.Message := Result.Message + Chr(Ord('0') + EssentialFailed)
     else
@@ -76,7 +76,7 @@ begin
   else if DegradableFailed > 0 then
   begin
     Result.Verdict := bvWarnAndContinue;
-    Result.Message := 'увага: часткових збо╖в';
+    Result.Message := 'я┐п╡п╟пЁп╟: я┤п╟я│я┌п╨п╬п╡п╦я┘ п╥п╠п╬я≈п╡';
   end
   else
     Result.Verdict := bvContinue;

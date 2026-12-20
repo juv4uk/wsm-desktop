@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест б╕бл╕отеки системних п╕ктограм: каталог, розм╕ри, ╕нверс╕я та меж╕ кадру. }
+{ п║п╟п╪п╬я┌п╣я│я┌ п╠я√п╠п╩я√п╬я┌п╣п╨п╦ я│п╦я│я┌п╣п╪п╫п╦я┘ п©я√п╨я┌п╬пЁя─п╟п╪: п╨п╟я┌п╟п╩п╬пЁ, я─п╬п╥п╪я√я─п╦, я√п╫п╡п╣я─я│я√я▐ я┌п╟ п╪п╣п╤я√ п╨п╟п╢я─я┐. }
 program vy_system_icons_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, vy_frame, vy_system_icons;
@@ -21,22 +21,22 @@ begin
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   Failures := 0;
-  Check(SystemIconCount = 32, 'каталог м╕стить 32 п╕ктограми');
-  Check(SystemIconName(SystemIconHome) = 'Дом╕вка', 'перша назва каталогу');
-  Check(SystemIconName(SystemIconCamera) = 'Камера', 'остання назва каталогу');
-  Check(SystemIconName(-1) = '', 'в╕д' + #39 + '╓мний ╕ндекс поверта╓ порожню назву');
-  Check(SystemIconName(SystemIconCount) = '', '╕ндекс за межею поверта╓ порожню назву');
-  Check(SystemIconInkCount(-1) = 0, 'п╕драхунок поза нижньою межею безпечний');
-  Check(SystemIconInkCount(SystemIconCount) = 0, 'п╕драхунок поза верхньою межею безпечний');
+  Check(SystemIconCount = 32, 'п╨п╟я┌п╟п╩п╬пЁ п╪я√я│я┌п╦я┌я▄ 32 п©я√п╨я┌п╬пЁя─п╟п╪п╦');
+  Check(SystemIconName(SystemIconHome) = 'п■п╬п╪я√п╡п╨п╟', 'п©п╣я─я┬п╟ п╫п╟п╥п╡п╟ п╨п╟я┌п╟п╩п╬пЁя┐');
+  Check(SystemIconName(SystemIconCamera) = 'п п╟п╪п╣я─п╟', 'п╬я│я┌п╟п╫п╫я▐ п╫п╟п╥п╡п╟ п╨п╟я┌п╟п╩п╬пЁя┐');
+  Check(SystemIconName(-1) = '', 'п╡я√п╢' + #39 + 'я■п╪п╫п╦п╧ я√п╫п╢п╣п╨я│ п©п╬п╡п╣я─я┌п╟я■ п©п╬я─п╬п╤п╫я▌ п╫п╟п╥п╡я┐');
+  Check(SystemIconName(SystemIconCount) = '', 'я√п╫п╢п╣п╨я│ п╥п╟ п╪п╣п╤п╣я▌ п©п╬п╡п╣я─я┌п╟я■ п©п╬я─п╬п╤п╫я▌ п╫п╟п╥п╡я┐');
+  Check(SystemIconInkCount(-1) = 0, 'п©я√п╢я─п╟я┘я┐п╫п╬п╨ п©п╬п╥п╟ п╫п╦п╤п╫я▄п╬я▌ п╪п╣п╤п╣я▌ п╠п╣п╥п©п╣я┤п╫п╦п╧');
+  Check(SystemIconInkCount(SystemIconCount) = 0, 'п©я√п╢я─п╟я┘я┐п╫п╬п╨ п©п╬п╥п╟ п╡п╣я─я┘п╫я▄п╬я▌ п╪п╣п╤п╣я▌ п╠п╣п╥п©п╣я┤п╫п╦п╧');
 
   for Icon := 0 to SystemIconCount - 1 do
   begin
-    Check(SystemIconName(Icon) <> '', 'назва п╕ктограми ' + IntToStr(Icon));
-    Check(SystemIconInkCount(Icon) > 0, 'непорожня п╕ктограма ' + IntToStr(Icon));
+    Check(SystemIconName(Icon) <> '', 'п╫п╟п╥п╡п╟ п©я√п╨я┌п╬пЁя─п╟п╪п╦ ' + IntToStr(Icon));
+    Check(SystemIconInkCount(Icon) > 0, 'п╫п╣п©п╬я─п╬п╤п╫я▐ п©я√п╨я┌п╬пЁя─п╟п╪п╟ ' + IntToStr(Icon));
 
     FrameInit(NormalFrame, SystemIconSize, SystemIconSize);
     DrawSystemIcon(NormalFrame, 0, 0, Icon, False);
@@ -45,7 +45,7 @@ begin
       for X := 0 to SystemIconSize - 1 do
         if FrameGet(NormalFrame, X, Y) then
           Inc(BlackCount);
-    Check(BlackCount = SystemIconInkCount(Icon), 'кадр зб╕га╓ться з чорнилом ' + IntToStr(Icon));
+    Check(BlackCount = SystemIconInkCount(Icon), 'п╨п╟п╢я─ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я┤п╬я─п╫п╦п╩п╬п╪ ' + IntToStr(Icon));
 
     FrameInit(InverseFrame, SystemIconSize, SystemIconSize);
     for Y := 0 to SystemIconSize - 1 do
@@ -57,10 +57,10 @@ begin
       for X := 0 to SystemIconSize - 1 do
         if not FrameGet(InverseFrame, X, Y) then
           Inc(WhiteCount);
-    Check(WhiteCount = SystemIconInkCount(Icon), '╕нверс╕я зм╕ню╓ лише штрихи ' + IntToStr(Icon));
+    Check(WhiteCount = SystemIconInkCount(Icon), 'я√п╫п╡п╣я─я│я√я▐ п╥п╪я√п╫я▌я■ п╩п╦я┬п╣ я┬я┌я─п╦я┘п╦ ' + IntToStr(Icon));
   end;
 
-  { Рендерер ма╓ показати частину знака та в╕дс╕кти решту за кра╓м кадру. }
+  { п═п╣п╫п╢п╣я─п╣я─ п╪п╟я■ п©п╬п╨п╟п╥п╟я┌п╦ я┤п╟я│я┌п╦п╫я┐ п╥п╫п╟п╨п╟ я┌п╟ п╡я√п╢я│я√п╨я┌п╦ я─п╣я┬я┌я┐ п╥п╟ п╨я─п╟я■п╪ п╨п╟п╢я─я┐. }
   FrameInit(ClippedFrame, 12, 12);
   DrawSystemIcon(ClippedFrame, -8, -8, SystemIconHome, False);
   BlackCount := 0;
@@ -69,10 +69,10 @@ begin
       if FrameGet(ClippedFrame, X, Y) then
         Inc(BlackCount);
   Check((BlackCount > 0) and (BlackCount < SystemIconInkCount(SystemIconHome)),
-    'частковий малюнок в╕дс╕ка╓ться без виходу за кадр');
+    'я┤п╟я│я┌п╨п╬п╡п╦п╧ п╪п╟п╩я▌п╫п╬п╨ п╡я√п╢я│я√п╨п╟я■я┌я▄я│я▐ п╠п╣п╥ п╡п╦я┘п╬п╢я┐ п╥п╟ п╨п╟п╢я─');
 
-  WriteLn('vy_system_icons selftest: ', Failures, ' збо╖в');
+  WriteLn('vy_system_icons selftest: ', Failures, ' п╥п╠п╬я≈п╡');
   if Failures = 0 then
-    WriteLn('ус╕ перев╕рки пройдено');
+    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(Failures);
 end.

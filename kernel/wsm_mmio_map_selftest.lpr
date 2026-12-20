@@ -1,17 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6 самотест wsm_mmio_map: в╕кно в╕дображення MMIO буду╓ться на масивах, без жодно╖
-  прив╕лейовано╖ ╕нструкц╕╖. Перев╕ря╓ б╕ти запис╕в, виб╕р в╕льного слота PML4, в╕дмову
-  для ОЗП, ╕демпотентн╕сть, меж╕ й переповнення. Справжн╓ в╕дображення в живих таблицях
-  ядра доводить лише QEMU-прог╕н (kernel/qemu-virtio-blk.sh).
+  K6 я│п╟п╪п╬я┌п╣я│я┌ wsm_mmio_map: п╡я√п╨п╫п╬ п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ MMIO п╠я┐п╢я┐я■я┌я▄я│я▐ п╫п╟ п╪п╟я│п╦п╡п╟я┘, п╠п╣п╥ п╤п╬п╢п╫п╬я≈
+  п©я─п╦п╡я√п╩п╣п╧п╬п╡п╟п╫п╬я≈ я√п╫я│я┌я─я┐п╨я├я√я≈. п÷п╣я─п╣п╡я√я─я▐я■ п╠я√я┌п╦ п╥п╟п©п╦я│я√п╡, п╡п╦п╠я√я─ п╡я√п╩я▄п╫п╬пЁп╬ я│п╩п╬я┌п╟ PML4, п╡я√п╢п╪п╬п╡я┐
+  п╢п╩я▐ п·п≈п÷, я√п╢п╣п╪п©п╬я┌п╣п╫я┌п╫я√я│я┌я▄, п╪п╣п╤я√ п╧ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐. п║п©я─п╟п╡п╤п╫я■ п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ п╡ п╤п╦п╡п╦я┘ я┌п╟п╠п╩п╦я├я▐я┘
+  я▐п╢я─п╟ п╢п╬п╡п╬п╢п╦я┌я▄ п╩п╦я┬п╣ QEMU-п©я─п╬пЁя√п╫ (kernel/qemu-virtio-blk.sh).
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_mmio_map_selftest;
 uses wsm_mmio_map;
 
 type TTable=array[0..511] of QWord;
 var
-  Raw:array[0..4*512+511] of QWord;   { запас п╕д вир╕внювання по 4 К╕Б }
+  Raw:array[0..4*512+511] of QWord;   { п╥п╟п©п╟я│ п©я√п╢ п╡п╦я─я√п╡п╫я▌п╡п╟п╫п╫я▐ п©п╬ 4 п я√п▒ }
   Pml4,Pdpt,Pd,Pt:PQWord;
   W:TMmioWindow; E:TMmioError; Checks,Failures:LongInt;
   RamLo,RamHi:QWord; V,V2:QWord; I:LongInt;
@@ -22,7 +22,7 @@ begin Inc(Checks); if Ok then WriteLn('PASS ',N)
 
 function IsRam(Context:Pointer; Physical,Length:QWord):Boolean; cdecl;
 begin
-  { Перетин ╕з [RamLo, RamHi). }
+  { п÷п╣я─п╣я┌п╦п╫ я√п╥ [RamLo, RamHi). }
   Result:=(Physical<RamHi) and (Physical+Length>RamLo);
 end;
 
@@ -32,8 +32,8 @@ begin
   FillChar(Raw,SizeOf(Raw),0);
   A:=(PtrUInt(@Raw[0])+4095) and not PtrUInt(4095);
   Pml4:=PQWord(A); Pdpt:=PQWord(A+4096); Pd:=PQWord(A+8192); Pt:=PQWord(A+12288);
-  RamLo:=0; RamHi:=QWord(1) shl 30;     { 0..1 Г╕Б це ОЗП }
-  { ╤м╕ту╓мо завантажувач: зайнят╕ низьк╕ слоти ядра й к╕лька високих. }
+  RamLo:=0; RamHi:=QWord(1) shl 30;     { 0..1 п⌠я√п▒ я├п╣ п·п≈п÷ }
+  { п├п╪я√я┌я┐я■п╪п╬ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤: п╥п╟п╧п╫я▐я┌я√ п╫п╦п╥я▄п╨я√ я│п╩п╬я┌п╦ я▐п╢я─п╟ п╧ п╨я√п╩я▄п╨п╟ п╡п╦я│п╬п╨п╦я┘. }
   Pml4[0]:=$1003; Pml4[256]:=$2003; Pml4[510]:=$3003; Pml4[509]:=$4003;
   FillChar(W,SizeOf(W),0);
   if not WsmMmioWindowInit(W,Pml4,Pdpt,Pd,Pt,$7000,$8000,$9000,nil,@IsRam,E) then
@@ -41,7 +41,7 @@ begin
 end;
 
 begin
-  { ---- ╕н╕ц╕ал╕зац╕я ---- }
+  { ---- я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я▐ ---- }
   Fresh;
   Check('init does not touch live PML4',(Pml4[0]=$1003) and (Pml4[511]=0) and (Pml4[508]=0));
   Check('window is not published before the first map',not W.Ready);
@@ -60,7 +60,7 @@ begin
   Check('init with physical address over 52 bits is refused',
     (not WsmMmioWindowInit(W,Pml4,Pdpt,Pd,Pt,QWord(1) shl 60,$8000,$9000,nil,@IsRam,E)) and (E=mmeBadTable));
 
-  { ---- в╕дображення ---- }
+  { ---- п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ ---- }
   Fresh;
   Check('map a 64-bit BAR range above RAM succeeds',WsmMmioWindowMap(W,QWord($800000000)+$14,56,E));
   Check('first free PML4 slot below the occupied ones is chosen (508)',(W.Pml4Index=508) and (W.VirtualBase=QWord($FFFFFE0000000000)));
@@ -80,7 +80,7 @@ begin
   Check('the same frame keeps its slot when a second range reuses it',
     WsmMmioWindowMap(W,QWord($800004000),4,E) and (W.Used=3));
 
-  { ---- в╕дмови ---- }
+  { ---- п╡я√п╢п╪п╬п╡п╦ ---- }
   Fresh;
   Check('range inside RAM is refused',(not WsmMmioWindowMap(W,$1000,16,E)) and (E=mmeIsRam));
   Check('refusal for RAM leaves PML4 untouched',(Pml4[508]=0) and (not W.Ready) and (W.Used=0));
@@ -100,12 +100,12 @@ begin
   Check('full window still resolves existing pages',WsmMmioWindowVirtual(W,QWord($800000000)+QWord(WSM_MMIO_SLOTS-1)*4096,V));
 
   Fresh;
-  { Ус╕ слоти 272..510 зайнят╕: в╕кну нема де жити. }
+  { пёя│я√ я│п╩п╬я┌п╦ 272..510 п╥п╟п╧п╫я▐я┌я√: п╡я√п╨п╫я┐ п╫п╣п╪п╟ п╢п╣ п╤п╦я┌п╦. }
   for I:=WSM_MMIO_PML4_FIRST to WSM_MMIO_PML4_LAST do Pml4[I]:=$5003;
   Check('no free PML4 slot is reported',(not WsmMmioWindowMap(W,QWord($800000000),16,E)) and (E=mmeNoFreeSlot));
   Check('no slot: nothing was written into the tables',(Pdpt[0]=0) and (Pd[0]=0) and (Pt[0]=0));
 
-  { Частково в╕дображений д╕апазон не лиша╓ться: коли слот╕в браку╓, не пишемо н╕чого. }
+  { п╖п╟я│я┌п╨п╬п╡п╬ п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╦п╧ п╢я√п╟п©п╟п╥п╬п╫ п╫п╣ п╩п╦я┬п╟я■я┌я▄я│я▐: п╨п╬п╩п╦ я│п╩п╬я┌я√п╡ п╠я─п╟п╨я┐я■, п╫п╣ п©п╦я┬п╣п╪п╬ п╫я√я┤п╬пЁп╬. }
   Fresh;
   Check('first half maps',WsmMmioWindowMap(W,QWord($800000000),QWord(WSM_MMIO_SLOTS-1)*4096,E));
   Check('request needing 2 new slots with 1 free is refused whole',

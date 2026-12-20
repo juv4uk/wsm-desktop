@@ -2,7 +2,7 @@
 { Self-test for Bazar's deliberately non-destructive GC preview. }
 program bazar_manager_gc_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, BaseUnix, bazar_manager;
@@ -44,18 +44,18 @@ begin
     GcResult := BazarManagerGcPreview(StoreRoot, Report, ErrorText);
     Check('valid store root remains a non-destructive dry-run',
       (not GcResult) and (ErrorText = '') and
-      (Pos('Автоматичний GC заблоковано', Report) = 1));
+      (Pos('п░п╡я┌п╬п╪п╟я┌п╦я┤п╫п╦п╧ GC п╥п╟п╠п╩п╬п╨п╬п╡п╟п╫п╬', Report) = 1));
     Check('valid dry-run reports the normalized store root',
-      Pos('Кор╕нь: ' + IncludeTrailingPathDelimiter(StoreRoot), Report) > 0);
+      Pos('п п╬я─я√п╫я▄: ' + IncludeTrailingPathDelimiter(StoreRoot), Report) > 0);
     Check('valid dry-run reports that no candidate or file was changed',
-      (Pos('Жоден пакет не позначено кандидатом', Report) > 0) and
-      (Pos('файл не зм╕нено', Report) > 0));
+      (Pos('п√п╬п╢п╣п╫ п©п╟п╨п╣я┌ п╫п╣ п©п╬п╥п╫п╟я┤п╣п╫п╬ п╨п╟п╫п╢п╦п╢п╟я┌п╬п╪', Report) > 0) and
+      (Pos('я└п╟п╧п╩ п╫п╣ п╥п╪я√п╫п╣п╫п╬', Report) > 0));
 
     { Empty roots must not be presented as a normal preview. }
     GcResult := BazarManagerGcPreview('', Report, ErrorText);
     Check('empty store root is rejected',
       (not GcResult) and (ErrorText <> '') and
-      (Pos('GC не виконано', Report) = 1));
+      (Pos('GC п╫п╣ п╡п╦п╨п╬п╫п╟п╫п╬', Report) = 1));
 
     { A symlink root is not a second spelling of the same store. }
     LinkStatus := fpSymlink(PChar(StoreRoot), PChar(LinkRoot));
@@ -66,7 +66,7 @@ begin
       GcResult := BazarManagerGcPreview(LinkRoot, Report, ErrorText);
       Check('symlink store root is rejected by dry-run',
         (not GcResult) and (ErrorText <> '') and
-        (Pos('не може бути символьним посиланням', ErrorText) > 0));
+        (Pos('п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ я│п╦п╪п╡п╬п╩я▄п╫п╦п╪ п©п╬я│п╦п╩п╟п╫п╫я▐п╪', ErrorText) > 0));
       Check('rejected symlink preview does not remove the real store',
         DirectoryExists(StoreRoot));
     end;

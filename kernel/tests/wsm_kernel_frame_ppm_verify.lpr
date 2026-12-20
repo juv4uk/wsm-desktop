@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Побайтова перев╕рка кадру QEMU проти затвердженого PBM P4 (стартовий ст╕л, ui/expected/kernel-boot.pbm).
-  GOP кадр вир╕вню╓ться по центру; все поле поза еталоном ма╓ бути б╕лим.
+  п÷п╬п╠п╟п╧я┌п╬п╡п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╨п╟п╢я─я┐ QEMU п©я─п╬я┌п╦ п╥п╟я┌п╡п╣я─п╢п╤п╣п╫п╬пЁп╬ PBM P4 (я│я┌п╟я─я┌п╬п╡п╦п╧ я│я┌я√п╩, ui/expected/kernel-boot.pbm).
+  GOP п╨п╟п╢я─ п╡п╦я─я√п╡п╫я▌я■я┌я▄я│я▐ п©п╬ я├п╣п╫я┌я─я┐; п╡я│п╣ п©п╬п╩п╣ п©п╬п╥п╟ п╣я┌п╟п╩п╬п╫п╬п╪ п╪п╟я■ п╠я┐я┌п╦ п╠я√п╩п╦п╪.
 }
 program wsm_kernel_frame_ppm_verify;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   Classes,

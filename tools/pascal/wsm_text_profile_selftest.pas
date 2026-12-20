@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самотест проф╕лю текстового подання: машинн╕ ID, номери CP/MIBenum,
-  правило "всередин╕ системи лише KOI8-U", точний розб╕р без мовчазного
-  в╕дкату на типовий проф╕ль.
+  п║п╟п╪п╬я┌п╣я│я┌ п©я─п╬я└я√п╩я▌ я┌п╣п╨я│я┌п╬п╡п╬пЁп╬ п©п╬п╢п╟п╫п╫я▐: п╪п╟я┬п╦п╫п╫я√ ID, п╫п╬п╪п╣я─п╦ CP/MIBenum,
+  п©я─п╟п╡п╦п╩п╬ "п╡я│п╣я─п╣п╢п╦п╫я√ я│п╦я│я┌п╣п╪п╦ п╩п╦я┬п╣ KOI8-U", я┌п╬я┤п╫п╦п╧ я─п╬п╥п╠я√я─ п╠п╣п╥ п╪п╬п╡я┤п╟п╥п╫п╬пЁп╬
+  п╡я√п╢п╨п╟я┌я┐ п╫п╟ я┌п╦п©п╬п╡п╦п╧ п©я─п╬я└я√п╩я▄.
 }
 program wsm_text_profile_selftest;
 
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   wsm_text_profile;
@@ -34,13 +34,13 @@ end;
 begin
   Failures := 0;
 
-  { Машинн╕ ID - р╕вно т╕, що записан╕ в контракт╕ #2506. }
+  { п°п╟я┬п╦п╫п╫я√ ID - я─я√п╡п╫п╬ я┌я√, я┴п╬ п╥п╟п©п╦я│п╟п╫я√ п╡ п╨п╬п╫я┌я─п╟п╨я┌я√ #2506. }
   Check('id koi8-u', TextProfileId(tpKoi8U) = 'koi8-u');
   Check('id ascii', TextProfileId(tpAscii) = 'ascii');
   Check('id apchxi', TextProfileId(tpApchxi) = 'apchxi');
   Check('id utf-8', TextProfileId(tpUtf8) = 'utf-8');
 
-  { Оф╕ц╕йна назва й номери стандарту. }
+  { п·я└я√я├я√п╧п╫п╟ п╫п╟п╥п╡п╟ п╧ п╫п╬п╪п╣я─п╦ я│я┌п╟п╫п╢п╟я─я┌я┐. }
   Check('name KOI8-U', TextProfileName(tpKoi8U) = 'KOI8-U');
   Check('cp 21866', TextProfileCodepage(tpKoi8U) = 21866);
   Check('mib 2088', TextProfileMibEnum(tpKoi8U) = 2088);
@@ -48,8 +48,8 @@ begin
   Check('utf-8 mib 106', TextProfileMibEnum(tpUtf8) = 106);
   Check('ascii cp 20127', TextProfileCodepage(tpAscii) = 20127);
 
-  { Усередин╕ системи - лише KOI8-U; UTF-8 лише на меж╕; АПЧХ╤ не ╓
-    кодовою стор╕нкою взагал╕. }
+  { пёя│п╣я─п╣п╢п╦п╫я√ я│п╦я│я┌п╣п╪п╦ - п╩п╦я┬п╣ KOI8-U; UTF-8 п╩п╦я┬п╣ п╫п╟ п╪п╣п╤я√; п░п÷п╖п╔п├ п╫п╣ я■
+    п╨п╬п╢п╬п╡п╬я▌ я│я┌п╬я─я√п╫п╨п╬я▌ п╡п╥п╟пЁп╟п╩я√. }
   Check('default is koi8-u', WSM_TEXT_PROFILE_DEFAULT = tpKoi8U);
   Check('koi8-u is internal', TextProfileIsInternal(tpKoi8U));
   Check('utf-8 is not internal', not TextProfileIsInternal(tpUtf8));
@@ -59,14 +59,14 @@ begin
   Check('apchxi has no codepage', TextProfileCodepage(tpApchxi) = 0);
   Check('apchxi has no mibenum', TextProfileMibEnum(tpApchxi) = 0);
 
-  { Точний розб╕р: кожен ID розбира╓ться у св╕й проф╕ль. }
+  { п╒п╬я┤п╫п╦п╧ я─п╬п╥п╠я√я─: п╨п╬п╤п╣п╫ ID я─п╬п╥п╠п╦я─п╟я■я┌я▄я│я▐ я┐ я│п╡я√п╧ п©я─п╬я└я√п╩я▄. }
   Check('parse koi8-u', IdOf('koi8-u') and (P = tpKoi8U));
   Check('parse ascii', IdOf('ascii') and (P = tpAscii));
   Check('parse apchxi', IdOf('apchxi') and (P = tpApchxi));
   Check('parse utf-8', IdOf('utf-8') and (P = tpUtf8));
 
-  { Порожн╕й, нев╕домий, обр╕заний, довший ╕ з ╕ншим рег╕стром - в╕дмова,
-    без п╕дм╕ни на типовий проф╕ль. }
+  { п÷п╬я─п╬п╤п╫я√п╧, п╫п╣п╡я√п╢п╬п╪п╦п╧, п╬п╠я─я√п╥п╟п╫п╦п╧, п╢п╬п╡я┬п╦п╧ я√ п╥ я√п╫я┬п╦п╪ я─п╣пЁя√я│я┌я─п╬п╪ - п╡я√п╢п╪п╬п╡п╟,
+    п╠п╣п╥ п©я√п╢п╪я√п╫п╦ п╫п╟ я┌п╦п©п╬п╡п╦п╧ п©я─п╬я└я√п╩я▄. }
   Check('reject empty', not IdOf(''));
   Check('reject unknown', not IdOf('koi8'));
   Check('reject koi8-kb', not IdOf('koi8-kb'));
@@ -75,18 +75,18 @@ begin
   Check('reject trailing', not IdOf('koi8-u '));
   Check('reject prefix', not IdOf('koi8-u-x'));
 
-  { Розб╕р за довжиною, а не за нулем: п╕дрядок усередин╕ довшого буфера. }
+  { п═п╬п╥п╠я√я─ п╥п╟ п╢п╬п╡п╤п╦п╫п╬я▌, п╟ п╫п╣ п╥п╟ п╫я┐п╩п╣п╪: п©я√п╢я─я▐п╢п╬п╨ я┐я│п╣я─п╣п╢п╦п╫я√ п╢п╬п╡я┬п╬пЁп╬ п╠я┐я└п╣я─п╟. }
   Check('parse by length', TextProfileParse('koi8-u;x', 6, P) and (P = tpKoi8U));
   Check('reject by length', not TextProfileParse('koi8-u;x', 7, P));
 
-  { П╕сля в╕дмови проф╕ль лиша╓ться типовим, а не "тим, що був ран╕ше". }
+  { п÷я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ п©я─п╬я└я√п╩я▄ п╩п╦я┬п╟я■я┌я▄я│я▐ я┌п╦п©п╬п╡п╦п╪, п╟ п╫п╣ "я┌п╦п╪, я┴п╬ п╠я┐п╡ я─п╟п╫я√я┬п╣". }
   P := tpUtf8;
   Check('reject resets to default', not IdOf('nope') and (P = tpKoi8U));
 
   if Failures <> 0 then
   begin
-    WriteLn('FAIL: ', Failures, ' перев╕рок не пройдено');
+    WriteLn('FAIL: ', Failures, ' п©п╣я─п╣п╡я√я─п╬п╨ п╫п╣ п©я─п╬п╧п╢п╣п╫п╬');
     Halt(1);
   end;
-  WriteLn('PASS: проф╕ль текстового подання узгоджений (KOI8-U типовий)');
+  WriteLn('PASS: п©я─п╬я└я√п╩я▄ я┌п╣п╨я│я┌п╬п╡п╬пЁп╬ п©п╬п╢п╟п╫п╫я▐ я┐п╥пЁп╬п╢п╤п╣п╫п╦п╧ (KOI8-U я┌п╦п©п╬п╡п╦п╧)');
 end.

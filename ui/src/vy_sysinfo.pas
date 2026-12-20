@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Стан системи Guix, лише читання (ADR 0027, крок 1).
+  п║я┌п╟п╫ я│п╦я│я┌п╣п╪п╦ Guix, п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐ (ADR 0027, п╨я─п╬п╨ 1).
 
-  Усе береться з╕ звичайних файл╕в ╕ посилань, без виклику `guix` ╕ без звернення до демона:
-    <кор╕нь>/run/current-system/parameters     (boot-parameters ...): п╕дпис системи
-    <кор╕нь>/run/current-system/profile/manifest   (manifest (version 4) (packages ...)): пакети
-    <кор╕нь>/var/guix/profiles/system-N-link   покол╕ння системи, system: поточне
-    <кор╕нь>/run/current-system, run/booted-system   поточна й завантажена система
-  Кор╕нь це '' у жив╕й систем╕ й тимчасовий каталог у перев╕рках. Н╕чого не пишеться й не
-  викону╓ться.
+  пёя│п╣ п╠п╣я─п╣я┌я▄я│я▐ п╥я√ п╥п╡п╦я┤п╟п╧п╫п╦я┘ я└п╟п╧п╩я√п╡ я√ п©п╬я│п╦п╩п╟п╫я▄, п╠п╣п╥ п╡п╦п╨п╩п╦п╨я┐ `guix` я√ п╠п╣п╥ п╥п╡п╣я─п╫п╣п╫п╫я▐ п╢п╬ п╢п╣п╪п╬п╫п╟:
+    <п╨п╬я─я√п╫я▄>/run/current-system/parameters     (boot-parameters ...): п©я√п╢п©п╦я│ я│п╦я│я┌п╣п╪п╦
+    <п╨п╬я─я√п╫я▄>/run/current-system/profile/manifest   (manifest (version 4) (packages ...)): п©п╟п╨п╣я┌п╦
+    <п╨п╬я─я√п╫я▄>/var/guix/profiles/system-N-link   п©п╬п╨п╬п╩я√п╫п╫я▐ я│п╦я│я┌п╣п╪п╦, system: п©п╬я┌п╬я┤п╫п╣
+    <п╨п╬я─я√п╫я▄>/run/current-system, run/booted-system   п©п╬я┌п╬я┤п╫п╟ п╧ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╟ я│п╦я│я┌п╣п╪п╟
+  п п╬я─я√п╫я▄ я├п╣ '' я┐ п╤п╦п╡я√п╧ я│п╦я│я┌п╣п╪я√ п╧ я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ п╨п╟я┌п╟п╩п╬пЁ я┐ п©п╣я─п╣п╡я√я─п╨п╟я┘. п²я√я┤п╬пЁп╬ п╫п╣ п©п╦я┬п╣я┌я▄я│я▐ п╧ п╫п╣
+  п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐.
 }
 unit vy_sysinfo;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -20,8 +20,8 @@ uses
   vy_shepherd;
 
 const
-  SyMaxText = 262144;     { довший файл вважа╓ться хибним }
-  SyMaxPkgs = 128;        { пакет╕в у перел╕ку }
+  SyMaxText = 262144;     { п╢п╬п╡я┬п╦п╧ я└п╟п╧п╩ п╡п╡п╟п╤п╟я■я┌я▄я│я▐ я┘п╦п╠п╫п╦п╪ }
+  SyMaxPkgs = 128;        { п©п╟п╨п╣я┌я√п╡ я┐ п©п╣я─п╣п╩я√п╨я┐ }
 
 type
   TSyPkg = record
@@ -30,29 +30,29 @@ type
   end;
 
   TSysInfo = record
-    Label_: string[63];   { "GNU with Linux-Libre 7.3.5" з parameters }
+    Label_: string[63];   { "GNU with Linux-Libre 7.3.5" п╥ parameters }
     Kernel: string[47];   { "Linux-Libre 7.3.5" }
-    ArgCount: LongInt;    { аргумент╕в ядра }
-    Gen: LongInt;         { номер поточного покол╕ння, -1 якщо нев╕домо }
-    GenCount: LongInt;    { ск╕льки покол╕ння знайдено }
-    Booted: LongInt;      { 0 нев╕домо, 1 та сама система, 2 ╕нша: потр╕бне перезавантаження }
-    PkgTotal: LongInt;    { пакет╕в у ман╕фест╕ }
-    PkgCount: LongInt;    { ск╕льки в Pkg (до SyMaxPkgs) }
+    ArgCount: LongInt;    { п╟я─пЁя┐п╪п╣п╫я┌я√п╡ я▐п╢я─п╟ }
+    Gen: LongInt;         { п╫п╬п╪п╣я─ п©п╬я┌п╬я┤п╫п╬пЁп╬ п©п╬п╨п╬п╩я√п╫п╫я▐, -1 я▐п╨я┴п╬ п╫п╣п╡я√п╢п╬п╪п╬ }
+    GenCount: LongInt;    { я│п╨я√п╩я▄п╨п╦ п©п╬п╨п╬п╩я√п╫п╫я▐ п╥п╫п╟п╧п╢п╣п╫п╬ }
+    Booted: LongInt;      { 0 п╫п╣п╡я√п╢п╬п╪п╬, 1 я┌п╟ я│п╟п╪п╟ я│п╦я│я┌п╣п╪п╟, 2 я√п╫я┬п╟: п©п╬я┌я─я√п╠п╫п╣ п©п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ }
+    PkgTotal: LongInt;    { п©п╟п╨п╣я┌я√п╡ я┐ п╪п╟п╫я√я└п╣я│я┌я√ }
+    PkgCount: LongInt;    { я│п╨я√п╩я▄п╨п╦ п╡ Pkg (п╢п╬ SyMaxPkgs) }
     Pkg: array[0..SyMaxPkgs - 1] of TSyPkg;
   end;
 
-{ Прибира╓ рядки, що повн╕стю складаються з коментаря (;...): розбирач S-вираз╕в ╖х не зна╓. }
+{ п÷я─п╦п╠п╦я─п╟я■ я─я▐п╢п╨п╦, я┴п╬ п©п╬п╡п╫я√я│я┌я▌ я│п╨п╩п╟п╢п╟я▌я┌я▄я│я▐ п╥ п╨п╬п╪п╣п╫я┌п╟я─я▐ (;...): я─п╬п╥п╠п╦я─п╟я┤ S-п╡п╦я─п╟п╥я√п╡ я≈я┘ п╫п╣ п╥п╫п╟я■. }
 function SysStripComments(const S: string): string;
-{ Назва ядра з п╕дпису запису завантажувача: "GNU with Linux 6.18" -> "Linux 6.18". }
+{ п²п╟п╥п╡п╟ я▐п╢я─п╟ п╥ п©я√п╢п©п╦я│я┐ п╥п╟п©п╦я│я┐ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤п╟: "GNU with Linux 6.18" -> "Linux 6.18". }
 function KernelFromLabel(const L: string): string;
-{ Розбира╓ вм╕ст файлу parameters. Поверта╓ '' або опис помилки. }
+{ п═п╬п╥п╠п╦я─п╟я■ п╡п╪я√я│я┌ я└п╟п╧п╩я┐ parameters. п÷п╬п╡п╣я─я┌п╟я■ '' п╟п╠п╬ п╬п©п╦я│ п©п╬п╪п╦п╩п╨п╦. }
 function SysParseParameters(const Text: string; var Info: TSysInfo): string;
-{ Розбира╓ вм╕ст manifest (п╕дтримуються верс╕╖ 3 ╕ 4). Поверта╓ '' або опис помилки. }
+{ п═п╬п╥п╠п╦я─п╟я■ п╡п╪я√я│я┌ manifest (п©я√п╢я┌я─п╦п╪я┐я▌я┌я▄я│я▐ п╡п╣я─я│я√я≈ 3 я√ 4). п÷п╬п╡п╣я─я┌п╟я■ '' п╟п╠п╬ п╬п©п╦я│ п©п╬п╪п╦п╩п╨п╦. }
 function SysParseManifest(const Text: string; var Info: TSysInfo): string;
-{ Номер ╕з назви "system-12-link"; -1, якщо назва ╕нша. }
+{ п²п╬п╪п╣я─ я√п╥ п╫п╟п╥п╡п╦ "system-12-link"; -1, я▐п╨я┴п╬ п╫п╟п╥п╡п╟ я√п╫я┬п╟. }
 function SysGenNumber(const LinkName: string): LongInt;
-{ Усе разом ╕з кореня Root. Поверта╓ '' або опис першо╖ помилки (частина пол╕в може бути
-  заповнена). }
+{ пёя│п╣ я─п╟п╥п╬п╪ я√п╥ п╨п╬я─п╣п╫я▐ Root. п÷п╬п╡п╣я─я┌п╟я■ '' п╟п╠п╬ п╬п©п╦я│ п©п╣я─я┬п╬я≈ п©п╬п╪п╦п╩п╨п╦ (я┤п╟я│я┌п╦п╫п╟ п©п╬п╩я√п╡ п╪п╬п╤п╣ п╠я┐я┌п╦
+  п╥п╟п©п╬п╡п╫п╣п╫п╟). }
 function SysRead(const Root: string; out Info: TSysInfo): string;
 
 implementation
@@ -105,13 +105,13 @@ begin
   Root := SxChild(T, 0);
   if (Root < 0) or (T.N[Root].Kind <> SxList) or (SxChild(T, Root) < 0) or
      (T.N[SxChild(T, Root)].Text <> 'boot-parameters') then
-    Exit('parameters: це не boot-parameters');
+    Exit('parameters: я├п╣ п╫п╣ boot-parameters');
   P := SxFindList(T, Root, 'label');
   if P < 0 then
-    Exit('parameters: нема╓ п╕дпису системи');
+    Exit('parameters: п╫п╣п╪п╟я■ п©я√п╢п©п╦я│я┐ я│п╦я│я┌п╣п╪п╦');
   C := SxNextOf(T, SxChild(T, P));
   if (C < 0) or (T.N[C].Kind <> SxStr) then
-    Exit('parameters: п╕дпис не рядок');
+    Exit('parameters: п©я√п╢п©п╦я│ п╫п╣ я─я▐п╢п╬п╨');
   Info.Label_ := Copy(T.N[C].Text, 1, 63);
   Info.Kernel := Copy(KernelFromLabel(T.N[C].Text), 1, 47);
   Info.ArgCount := 0;
@@ -145,20 +145,20 @@ begin
   Root := SxChild(T, 0);
   if (Root < 0) or (T.N[Root].Kind <> SxList) or (SxChild(T, Root) < 0) or
      (T.N[SxChild(T, Root)].Text <> 'manifest') then
-    Exit('manifest: це не manifest');
+    Exit('manifest: я├п╣ п╫п╣ manifest');
   V := SxFindList(T, Root, 'version');
   if V < 0 then
-    Exit('manifest: нема╓ верс╕╖');
+    Exit('manifest: п╫п╣п╪п╟я■ п╡п╣я─я│я√я≈');
   Ver := SxNextOf(T, SxChild(T, V));
   if Ver >= 0 then VerText := T.N[Ver].Text else VerText := '';
   if (VerText <> '3') and (VerText <> '4') then
-    Exit('manifest: нев╕дома верс╕я ' + Copy(VerText, 1, 12));
+    Exit('manifest: п╫п╣п╡я√п╢п╬п╪п╟ п╡п╣я─я│я√я▐ ' + Copy(VerText, 1, 12));
   Pk := SxFindList(T, Root, 'packages');
   if Pk < 0 then
-    Exit('manifest: нема╓ packages');
+    Exit('manifest: п╫п╣п╪п╟я■ packages');
   List := SxNextOf(T, SxChild(T, Pk));
   if (List < 0) or (T.N[List].Kind <> SxList) then
-    Exit('manifest: packages не перел╕к');
+    Exit('manifest: packages п╫п╣ п©п╣я─п╣п╩я√п╨');
   Item := SxChild(T, List);
   while Item >= 0 do
   begin
@@ -183,7 +183,7 @@ begin
     Item := SxNextOf(T, Item);
   end;
   if Info.PkgTotal = 0 then
-    Exit('manifest: жодного пакета');
+    Exit('manifest: п╤п╬п╢п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟');
 end;
 
 function SysGenNumber(const LinkName: string): LongInt;
@@ -221,25 +221,25 @@ begin
   Text := '';
   Result := '';
   if OsFileExists(Path) <> osOk then
-    Exit('нема╓ файла ' + OsExtractFileName(Path));
+    Exit('п╫п╣п╪п╟я■ я└п╟п╧п╩п╟ ' + OsExtractFileName(Path));
 
-  { Без try..except: TOsFile не кида╓, а поверта╓ код. У ядр╕ винятк╕в
-    нема╓, ╕ покладатись на них тут означало б зробити модуль
-    непридатним саме там, де в╕н потр╕бен. }
+  { п▒п╣п╥ try..except: TOsFile п╫п╣ п╨п╦п╢п╟я■, п╟ п©п╬п╡п╣я─я┌п╟я■ п╨п╬п╢. пё я▐п╢я─я√ п╡п╦п╫я▐я┌п╨я√п╡
+    п╫п╣п╪п╟я■, я√ п©п╬п╨п╩п╟п╢п╟я┌п╦я│я▄ п╫п╟ п╫п╦я┘ я┌я┐я┌ п╬п╥п╫п╟я┤п╟п╩п╬ п╠ п╥я─п╬п╠п╦я┌п╦ п╪п╬п╢я┐п╩я▄
+    п╫п╣п©я─п╦п╢п╟я┌п╫п╦п╪ я│п╟п╪п╣ я┌п╟п╪, п╢п╣ п╡я√п╫ п©п╬я┌я─я√п╠п╣п╫. }
   
   try
     OsFileInit(F);
     R := OsFileOpen(F, Path);
     if R <> osOk then
-      Exit('не вдалося в╕дкрити ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
+      Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╡я√п╢п╨я─п╦я┌п╦ ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
     N := F.Size;
     if (N <= 0) or (N > SyMaxText) then
-      Exit('файл ' + OsExtractFileName(Path) + ' порожн╕й або завеликий');
+      Exit('я└п╟п╧п╩ ' + OsExtractFileName(Path) + ' п©п╬я─п╬п╤п╫я√п╧ п╟п╠п╬ п╥п╟п╡п╣п╩п╦п╨п╦п╧');
     R := OsFileReadAll(F, Text);
     if R <> osOk then
     begin
       Text := '';
-      Exit('не вдалося прочитати ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
+      Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
     end;
   finally
     
@@ -276,10 +276,10 @@ begin
   E2 := ReadText(Root + '/run/current-system/profile/manifest', Text);
   if E2 = '' then
     E2 := SysParseManifest(Text, Info);
-  { покол╕ння }
+  { п©п╬п╨п╬п╩я√п╫п╫я▐ }
   Max := -1;
-  { Обх╕д через шар: к╕нець перел╕ку - це osNotFound, а не помилка,
-    ╕ саме на цьому трима╓ться цикл. }
+  { п·п╠я┘я√п╢ я┤п╣я─п╣п╥ я┬п╟я─: п╨я√п╫п╣я├я▄ п©п╣я─п╣п╩я√п╨я┐ - я├п╣ osNotFound, п╟ п╫п╣ п©п╬п╪п╦п╩п╨п╟,
+    я√ я│п╟п╪п╣ п╫п╟ я├я▄п╬п╪я┐ я┌я─п╦п╪п╟я■я┌я▄я│я▐ я├п╦п╨п╩. }
   if OsFindFirst(Root + '/var/guix/profiles/system-*-link', OS_FA_ANY, SR) = osOk then
   begin
     repeat

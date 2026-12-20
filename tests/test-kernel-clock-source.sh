@@ -1,53 +1,53 @@
 #!/usr/bin/env bash
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# п▒п╟п╧я┌п╦, п╟ п╫п╣ п╩п╬п╨п╟п╩я▄: п╢п╤п╣я─п╣п╩п╟ п╧ п╢п╬п╨я┐п╪п╣п╫я┌п╦ - KOI8-U, я√ grep я┐ UTF-8
+# п╩п╬п╨п╟п╩я√ п╡п╡п╟п╤п╟п╡ п╠п╦ я≈я┘ п╢п╡я√п╧п╨п╬п╡п╦п╪п╦ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# У ядр╕ мусить бути ОДНЕ джерело часу.
+# пё я▐п╢я─я√ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п·п■п²п∙ п╢п╤п╣я─п╣п╩п╬ я┤п╟я│я┐.
 #
-# Було два: wsm.desktop.ClockNowString читав CMOS напряму, а vy_clock
-# ╕шов через OsClockNow -> хук. Вони могли роз╕йтися - ╕ тод╕ маркер у
-# сер╕ал╕ показував одне, а на екран╕ було ╕нше.
+# п▒я┐п╩п╬ п╢п╡п╟: wsm.desktop.ClockNowString я┤п╦я┌п╟п╡ CMOS п╫п╟п©я─я▐п╪я┐, п╟ vy_clock
+# я√я┬п╬п╡ я┤п╣я─п╣п╥ OsClockNow -> я┘я┐п╨. п▓п╬п╫п╦ п╪п╬пЁп╩п╦ я─п╬п╥я√п╧я┌п╦я│я▐ - я√ я┌п╬п╢я√ п╪п╟я─п╨п╣я─ я┐
+# я│п╣я─я√п╟п╩я√ п©п╬п╨п╟п╥я┐п╡п╟п╡ п╬п╢п╫п╣, п╟ п╫п╟ п╣п╨я─п╟п╫я√ п╠я┐п╩п╬ я√п╫я┬п╣.
 #
-# Тепер RTC чита╓ лише KernelClock у wsm.entry, а ст╕л бере час через
-# шар. Тест не да╓ повернути другий шлях.
+# п╒п╣п©п╣я─ RTC я┤п╦я┌п╟я■ п╩п╦я┬п╣ KernelClock я┐ wsm.entry, п╟ я│я┌я√п╩ п╠п╣я─п╣ я┤п╟я│ я┤п╣я─п╣п╥
+# я┬п╟я─. п╒п╣я│я┌ п╫п╣ п╢п╟я■ п©п╬п╡п╣я─п╫я┐я┌п╦ п╢я─я┐пЁп╦п╧ я┬п╩я▐я┘.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 fail=0
 
-# 1. Пряме читання RTC дозволене лише в одному м╕сц╕.
+# 1. п÷я─я▐п╪п╣ я┤п╦я┌п╟п╫п╫я▐ RTC п╢п╬п╥п╡п╬п╩п╣п╫п╣ п╩п╦я┬п╣ п╡ п╬п╢п╫п╬п╪я┐ п╪я√я│я├я√.
 while IFS=: read -r file line _rest; do
   [[ -n "${file:-}" ]] || continue
   file=${file#./}
   case "$file" in
-    kernel/src/wsm.rtc.pas) continue ;;      # сам драйвер
-    kernel/src/wsm.entry.pas) continue ;;    # ╓диний споживач
+    kernel/src/wsm.rtc.pas) continue ;;      # я│п╟п╪ п╢я─п╟п╧п╡п╣я─
+    kernel/src/wsm.entry.pas) continue ;;    # я■п╢п╦п╫п╦п╧ я│п©п╬п╤п╦п╡п╟я┤
   esac
-  # Згадка в коментар╕ - не читання.
+  # п≈пЁп╟п╢п╨п╟ п╡ п╨п╬п╪п╣п╫я┌п╟я─я√ - п╫п╣ я┤п╦я┌п╟п╫п╫я▐.
   if sed -n "${line}p" "$ROOT/$file" | grep -qE '^\s*\{'; then continue; fi
-  echo "FAIL $file:$line - пряме читання RTC поза wsm.entry"
+  echo "FAIL $file:$line - п©я─я▐п╪п╣ я┤п╦я┌п╟п╫п╫я▐ RTC п©п╬п╥п╟ wsm.entry"
   fail=1
 done < <(cd "$ROOT" && grep -rn 'WsmRtcRead' kernel/src/ --include=*.pas)
 
-# 2. Ст╕л мусить брати час через шар, а не сво╖м шляхом.
+# 2. п║я┌я√п╩ п╪я┐я│п╦я┌я▄ п╠я─п╟я┌п╦ я┤п╟я│ я┤п╣я─п╣п╥ я┬п╟я─, п╟ п╫п╣ я│п╡п╬я≈п╪ я┬п╩я▐я┘п╬п╪.
 if ! grep -q 'ClockNowText' "$ROOT/kernel/src/wsm.desktop.pas"; then
-  echo "FAIL wsm.desktop не кличе ClockNowText - час ╕де повз шар"
+  echo "FAIL wsm.desktop п╫п╣ п╨п╩п╦я┤п╣ ClockNowText - я┤п╟я│ я√п╢п╣ п©п╬п╡п╥ я┬п╟я─"
   fail=1
 fi
 
-# 3. Маркер у сер╕ал╕ опису╓ той самий шлях, що й малювання.
+# 3. п°п╟я─п╨п╣я─ я┐ я│п╣я─я√п╟п╩я√ п╬п©п╦я│я┐я■ я┌п╬п╧ я│п╟п╪п╦п╧ я┬п╩я▐я┘, я┴п╬ п╧ п╪п╟п╩я▌п╡п╟п╫п╫я▐.
 if ! grep -q 'WSM-K1 CLOCK source=rtc' "$ROOT/kernel/src/wsm.entry.pas"; then
-  echo "FAIL нема╓ маркера WSM-K1 CLOCK у KMain"
+  echo "FAIL п╫п╣п╪п╟я■ п╪п╟я─п╨п╣я─п╟ WSM-K1 CLOCK я┐ KMain"
   fail=1
 fi
 if ! grep -q 'WSM-K1 CLOCK source=rtc' "$ROOT/kernel/run-qemu.sh"; then
-  echo "FAIL приймальня не вимага╓ маркера годинника"
+  echo "FAIL п©я─п╦п╧п╪п╟п╩я▄п╫я▐ п╫п╣ п╡п╦п╪п╟пЁп╟я■ п╪п╟я─п╨п╣я─п╟ пЁп╬п╢п╦п╫п╫п╦п╨п╟"
   fail=1
 fi
 
 if [[ "$fail" -eq 0 ]]; then
-  echo "PASS: у ядр╕ одне джерело часу - шар, ╕ воно ж перев╕ря╓ться в QEMU"
+  echo "PASS: я┐ я▐п╢я─я√ п╬п╢п╫п╣ п╢п╤п╣я─п╣п╩п╬ я┤п╟я│я┐ - я┬п╟я─, я√ п╡п╬п╫п╬ п╤ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╡ QEMU"
 fi
 exit "$fail"

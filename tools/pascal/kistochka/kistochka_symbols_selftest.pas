@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест таблиц╕ символ╕в, тип╕в ╕ вкладених областей К╕сточки. }
+{ п║п╟п╪п╬я┌п╣я│я┌ я┌п╟п╠п╩п╦я├я√ я│п╦п╪п╡п╬п╩я√п╡, я┌п╦п©я√п╡ я√ п╡п╨п╩п╟п╢п╣п╫п╦я┘ п╬п╠п╩п╟я│я┌п╣п╧ п я√я│я┌п╬я┤п╨п╦. }
 
 program kistochka_symbols_selftest;
 
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_symbols;

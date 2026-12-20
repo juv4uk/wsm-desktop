@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_actions_menu_selftest;
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 uses SysUtils, vy_actions, vy_actions_menu;
 var R: TActionRegistry; E: TActionError; Fails, Checks: LongInt; M: TMenuModel; Sc: TActionShortcut;
 
@@ -24,33 +24,33 @@ end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== Меню з модел╕ д╕й ==');
+  WriteLn('== п°п╣п╫я▌ п╥ п╪п╬п╢п╣п╩я√ п╢я√п╧ ==');
   ActionRegistryInit(R);
-  Add('b.second', 'Друга', 'file', 20, [acDesk], aaEnabled, '');
-  Add('a.first', 'Перша', 'file', 10, [acDesk], aaEnabled, '');
-  Add('c.window', 'В╕конна', 'win', 5, [acWindow], aaEnabled, '');
-  Add('d.off', 'Вимкнена', 'sys', 30, [acDesk], aaDisabled, 'нема╓ ядра');
+  Add('b.second', 'п■я─я┐пЁп╟', 'file', 20, [acDesk], aaEnabled, '');
+  Add('a.first', 'п÷п╣я─я┬п╟', 'file', 10, [acDesk], aaEnabled, '');
+  Add('c.window', 'п▓я√п╨п╬п╫п╫п╟', 'win', 5, [acWindow], aaEnabled, '');
+  Add('d.off', 'п▓п╦п╪п╨п╫п╣п╫п╟', 'sys', 30, [acDesk], aaDisabled, 'п╫п╣п╪п╟я■ я▐п╢я─п╟');
 
   M := BuildMenu(R, acDesk);
-  Check('у контекст╕ столу - три д╕╖', M.Count = 3);
-  Check('порядок за Order', (M.Entries[0].Caption = 'Перша') and
-    (M.Entries[1].Caption = 'Друга') and (M.Entries[2].Caption = 'Вимкнена'));
-  Check('в╕конна д╕я не потрапила', M.Entries[0].Caption <> 'В╕конна');
-  Check('вимкнена лишилась у списку', M.Entries[2].Caption = 'Вимкнена');
-  Check('╕ позначена вимкненою', not M.Entries[2].Enabled);
-  Check('з причиною', M.Entries[2].DisabledReason = 'нема╓ ядра');
+  Check('я┐ п╨п╬п╫я┌п╣п╨я│я┌я√ я│я┌п╬п╩я┐ - я┌я─п╦ п╢я√я≈', M.Count = 3);
+  Check('п©п╬я─я▐п╢п╬п╨ п╥п╟ Order', (M.Entries[0].Caption = 'п÷п╣я─я┬п╟') and
+    (M.Entries[1].Caption = 'п■я─я┐пЁп╟') and (M.Entries[2].Caption = 'п▓п╦п╪п╨п╫п╣п╫п╟'));
+  Check('п╡я√п╨п╬п╫п╫п╟ п╢я√я▐ п╫п╣ п©п╬я┌я─п╟п©п╦п╩п╟', M.Entries[0].Caption <> 'п▓я√п╨п╬п╫п╫п╟');
+  Check('п╡п╦п╪п╨п╫п╣п╫п╟ п╩п╦я┬п╦п╩п╟я│я▄ я┐ я│п©п╦я│п╨я┐', M.Entries[2].Caption = 'п▓п╦п╪п╨п╫п╣п╫п╟');
+  Check('я√ п©п╬п╥п╫п╟я┤п╣п╫п╟ п╡п╦п╪п╨п╫п╣п╫п╬я▌', not M.Entries[2].Enabled);
+  Check('п╥ п©я─п╦я┤п╦п╫п╬я▌', M.Entries[2].DisabledReason = 'п╫п╣п╪п╟я■ я▐п╢я─п╟');
 
   M := BuildMenu(R, acWindow);
-  Check('у контекст╕ в╕кна - одна', M.Count = 1);
-  Check('саме в╕конна', M.Entries[0].Caption = 'В╕конна');
+  Check('я┐ п╨п╬п╫я┌п╣п╨я│я┌я√ п╡я√п╨п╫п╟ - п╬п╢п╫п╟', M.Count = 1);
+  Check('я│п╟п╪п╣ п╡я√п╨п╬п╫п╫п╟', M.Entries[0].Caption = 'п▓я√п╨п╬п╫п╫п╟');
 
   Sc.Present := True; Sc.Key := Ord('A'); Sc.Modifiers := 0;
-  Check('скорочення без модиф╕катор╕в', ShortcutToText(Sc) = 'A');
+  Check('я│п╨п╬я─п╬я┤п╣п╫п╫я▐ п╠п╣п╥ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─я√п╡', ShortcutToText(Sc) = 'A');
   Sc.Modifiers := ActionModCtrl or ActionModShift;
   Check('Ctrl+Shift', ShortcutToText(Sc) = 'Ctrl+Shift+A');
 
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Fails]));
-  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Fails]));
+  if Fails > 0 then begin WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL'); Halt(1); end;
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.

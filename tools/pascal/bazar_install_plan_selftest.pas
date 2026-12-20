@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ План установки (#1652): детерм╕н╕зм, в╕дмови, згода, порядок фаз. Н╕чого не в╕дкрива╓ й не пише. }
+{ п÷п╩п╟п╫ я┐я│я┌п╟п╫п╬п╡п╨п╦ (#1652): п╢п╣я┌п╣я─п╪я√п╫я√п╥п╪, п╡я√п╢п╪п╬п╡п╦, п╥пЁп╬п╢п╟, п©п╬я─я▐п╢п╬п╨ я└п╟п╥. п²я√я┤п╬пЁп╬ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ п╧ п╫п╣ п©п╦я┬п╣. }
 program bazar_install_plan_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_install_plan, bazar_sha256;
@@ -57,7 +57,7 @@ begin
   Result := (not InstallPlanBuild(In_, P, Err)) and (Err <> '') and (P.Text = '') and
     (P.Digest = '') and (Pos(Needle, Err) > 0);
   if not Result then
-    WriteLn('      оч╕кувано "', Needle, '", отримано "', Err, '"');
+    WriteLn('      п╬я┤я√п╨я┐п╡п╟п╫п╬ "', Needle, '", п╬я┌я─п╦п╪п╟п╫п╬ "', Err, '"');
 end;
 
 var
@@ -71,193 +71,193 @@ begin
   Failed := 0;
 
   A := Good;
-  Check('план склада╓ться', InstallPlanBuild(A, PA, Err) and (Err = ''));
-  Check('digest це sha256: + 64 hex', (Copy(PA.Digest, 1, 7) = 'sha256:') and (Length(PA.Digest) = 71));
-  Check('digest це SHA-256 канон╕чного тексту', PA.Digest = 'sha256:' + Sha256String(PA.Text));
+  Check('п©п╩п╟п╫ я│п╨п╩п╟п╢п╟я■я┌я▄я│я▐', InstallPlanBuild(A, PA, Err) and (Err = ''));
+  Check('digest я├п╣ sha256: + 64 hex', (Copy(PA.Digest, 1, 7) = 'sha256:') and (Length(PA.Digest) = 71));
+  Check('digest я├п╣ SHA-256 п╨п╟п╫п╬п╫я√я┤п╫п╬пЁп╬ я┌п╣п╨я│я┌я┐', PA.Digest = 'sha256:' + Sha256String(PA.Text));
   B := Good;
-  Check('однаков╕ входи дають байт-╕дентичний план',
+  Check('п╬п╢п╫п╟п╨п╬п╡я√ п╡я┘п╬п╢п╦ п╢п╟я▌я┌я▄ п╠п╟п╧я┌-я√п╢п╣п╫я┌п╦я┤п╫п╦п╧ п©п╩п╟п╫',
     InstallPlanBuild(B, PB, Err) and (PA.Text = PB.Text) and (PA.Digest = PB.Digest));
-  Check('текст почина╓ться з верс╕╖ формату', Copy(PA.Text, 1, 19) = 'wsm-install-plan=1' + #10);
-  Check('завантажувальний запис вказу╓ на kernel-', Pos('boot.kernel=' + A.Packages[2].Id + #10, PA.Text) > 0);
-  Check('пакети в порядку розгортання',
+  Check('я┌п╣п╨я│я┌ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╥ п╡п╣я─я│я√я≈ я└п╬я─п╪п╟я┌я┐', Copy(PA.Text, 1, 19) = 'wsm-install-plan=1' + #10);
+  Check('п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟п╩я▄п╫п╦п╧ п╥п╟п©п╦я│ п╡п╨п╟п╥я┐я■ п╫п╟ kernel-', Pos('boot.kernel=' + A.Packages[2].Id + #10, PA.Text) > 0);
+  Check('п©п╟п╨п╣я┌п╦ п╡ п©п╬я─я▐п╢п╨я┐ я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐',
     (Pos('package.1=' + A.Packages[0].Id, PA.Text) > 0) and
     (Pos('package.3=' + A.Packages[2].Id, PA.Text) > 0));
-  Check('UEFI: перший розд╕л ef00', Pos('ef00 wsm-esp', PA.Text) > 0);
+  Check('UEFI: п©п╣я─я┬п╦п╧ я─п╬п╥п╢я√п╩ ef00', Pos('ef00 wsm-esp', PA.Text) > 0);
   B.Firmware := 'bios';
-  Check('BIOS: перший розд╕л ef02', InstallPlanBuild(B, PB, Err) and (Pos('ef02 wsm-bios-boot', PB.Text) > 0));
-  Check('╕нша прошивка да╓ ╕нший digest', PA.Digest <> PB.Digest);
+  Check('BIOS: п©п╣я─я┬п╦п╧ я─п╬п╥п╢я√п╩ ef02', InstallPlanBuild(B, PB, Err) and (Pos('ef02 wsm-bios-boot', PB.Text) > 0));
+  Check('я√п╫я┬п╟ п©я─п╬я┬п╦п╡п╨п╟ п╢п╟я■ я√п╫я┬п╦п╧ digest', PA.Digest <> PB.Digest);
 
-  { Зм╕на будь-якого входу м╕ня╓ digest. }
+  { п≈п╪я√п╫п╟ п╠я┐п╢я▄-я▐п╨п╬пЁп╬ п╡я┘п╬п╢я┐ п╪я√п╫я▐я■ digest. }
   B := Good; B.TargetIdentity := 'image-uuid:other';
-  Check('╕нша ╕дентичн╕сть ц╕л╕: ╕нший digest', InstallPlanBuild(B, PB, Err) and (PB.Digest <> PA.Digest));
+  Check('я√п╫я┬п╟ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ я├я√п╩я√: я√п╫я┬п╦п╧ digest', InstallPlanBuild(B, PB, Err) and (PB.Digest <> PA.Digest));
   B := Good; B.CpuLevel := 3;
-  Check('╕нший клас процесора: ╕нший digest', InstallPlanBuild(B, PB, Err) and (PB.Digest <> PA.Digest));
+  Check('я√п╫я┬п╦п╧ п╨п╩п╟я│ п©я─п╬я├п╣я│п╬я─п╟: я√п╫я┬п╦п╧ digest', InstallPlanBuild(B, PB, Err) and (PB.Digest <> PA.Digest));
   B := Good; B.ManifestGeneration := 4;
-  Check('╕нше покол╕ння: ╕нший digest', InstallPlanBuild(B, PB, Err) and (PB.Digest <> PA.Digest));
+  Check('я√п╫я┬п╣ п©п╬п╨п╬п╩я√п╫п╫я▐: я√п╫я┬п╦п╧ digest', InstallPlanBuild(B, PB, Err) and (PB.Digest <> PA.Digest));
   B := Good; B.Packages[0].Size := B.Packages[0].Size + 1;
-  Check('╕нший розм╕р пакета: ╕нший digest', InstallPlanBuild(B, PB, Err) and (PB.Digest <> PA.Digest));
+  Check('я√п╫я┬п╦п╧ я─п╬п╥п╪я√я─ п©п╟п╨п╣я┌п╟: я√п╫я┬п╦п╧ digest', InstallPlanBuild(B, PB, Err) and (PB.Digest <> PA.Digest));
   B := Good; X := Good;
   B.Packages[0] := X.Packages[1]; B.Packages[1] := X.Packages[0];
-  Check('╕нший порядок пакет╕в: ╕нший digest', InstallPlanBuild(B, PB, Err) and (PB.Digest <> PA.Digest));
+  Check('я√п╫я┬п╦п╧ п©п╬я─я▐п╢п╬п╨ п©п╟п╨п╣я┌я√п╡: я√п╫я┬п╦п╧ digest', InstallPlanBuild(B, PB, Err) and (PB.Digest <> PA.Digest));
 
-  { В╕дмови за ц╕ллю: блоковий пристр╕й ╕ сум╕сн╕ форми. }
+  { п▓я√п╢п╪п╬п╡п╦ п╥п╟ я├я√п╩п╩я▌: п╠п╩п╬п╨п╬п╡п╦п╧ п©я─п╦я│я┌я─я√п╧ я√ я│я┐п╪я√я│п╫я√ я└п╬я─п╪п╦. }
   B := Good; B.TargetPath := '/dev/nvme0n1';
-  Check('NVMe-пристр╕й в╕дхиля╓ться', Refused(B, 'пристр╕й'));
+  Check('NVMe-п©я─п╦я│я┌я─я√п╧ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п©я─п╦я│я┌я─я√п╧'));
   B.TargetPath := '/dev/sda';
-  Check('/dev/sda в╕дхиля╓ться', Refused(B, 'пристр╕й'));
+  Check('/dev/sda п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п©я─п╦я│я┌я─я√п╧'));
   B.TargetPath := '/DEV/sda';
-  Check('рег╕стр шляху не обходить заборону', Refused(B, 'пристр╕й'));
+  Check('я─п╣пЁя√я│я┌я─ я┬п╩я▐я┘я┐ п╫п╣ п╬п╠я┘п╬п╢п╦я┌я▄ п╥п╟п╠п╬я─п╬п╫я┐', Refused(B, 'п©я─п╦я│я┌я─я√п╧'));
   B.TargetPath := '\\.\PhysicalDrive0';
-  Check('Windows-пристр╕й в╕дхиля╓ться', Refused(B, 'пристр╕й'));
+  Check('Windows-п©я─п╦я│я┌я─я√п╧ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п©я─п╦я│я┌я─я√п╧'));
   B.TargetPath := 'C:\x\PhysicalDrive1.img';
-  Check('PhysicalDrive у шляху в╕дхиля╓ться', Refused(B, 'пристр╕й'));
+  Check('PhysicalDrive я┐ я┬п╩я▐я┘я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п©я─п╦я│я┌я─я√п╧'));
   B.TargetPath := '/proc/self/mem';
-  Check('/proc в╕дхиля╓ться', Refused(B, 'пристр╕й'));
+  Check('/proc п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п©я─п╦я│я┌я─я√п╧'));
   B.TargetPath := '';
-  Check('порожня ц╕ль в╕дхиля╓ться', Refused(B, 'не обрано'));
+  Check('п©п╬я─п╬п╤п╫я▐ я├я√п╩я▄ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п╫п╣ п╬п╠я─п╟п╫п╬'));
   B.TargetPath := '/tmp/x' + #10 + 'target.kind=device';
-  Check('керувальн╕ символи в шляху в╕дхиляються', Refused(B, 'керувальн╕'));
+  Check('п╨п╣я─я┐п╡п╟п╩я▄п╫я√ я│п╦п╪п╡п╬п╩п╦ п╡ я┬п╩я▐я┘я┐ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐', Refused(B, 'п╨п╣я─я┐п╡п╟п╩я▄п╫я√'));
   B.TargetPath := '/tmp/a/../b.img';
-  Check('".." у шляху в╕дхиля╓ться', Refused(B, '..'));
+  Check('".." я┐ я┬п╩я▐я┘я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, '..'));
   B.TargetPath := '/tmp/dir/';
-  Check('к╕нцевий розд╕льник в╕дхиля╓ться', Refused(B, 'к╕нцевого'));
+  Check('п╨я√п╫я├п╣п╡п╦п╧ я─п╬п╥п╢я√п╩я▄п╫п╦п╨ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п╨я√п╫я├п╣п╡п╬пЁп╬'));
   B := Good; B.TargetIdentity := '';
-  Check('без ╕дентичност╕ ц╕л╕ плану нема', Refused(B, '╕дентичн╕сть'));
+  Check('п╠п╣п╥ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√ я├я√п╩я√ п©п╩п╟п╫я┐ п╫п╣п╪п╟', Refused(B, 'я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄'));
   B.TargetIdentity := 'a' + #10 + 'b';
-  Check('керувальн╕ символи в ╕дентичност╕ в╕дхиляються', Refused(B, '╕дентичн╕сть'));
+  Check('п╨п╣я─я┐п╡п╟п╩я▄п╫я√ я│п╦п╪п╡п╬п╩п╦ п╡ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐', Refused(B, 'я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄'));
   B.TargetIdentity := StringOfChar('x', 201);
-  Check('задовга ╕дентичн╕сть в╕дхиля╓ться', Refused(B, '╕дентичн╕сть'));
+  Check('п╥п╟п╢п╬п╡пЁп╟ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄'));
 
-  { Апаратн╕ факти. }
+  { п░п©п╟я─п╟я┌п╫я√ я└п╟п╨я┌п╦. }
   B := Good; B.Firmware := '';
-  Check('нев╕дома прошивка в╕дхиля╓ться', Refused(B, 'прошивка'));
+  Check('п╫п╣п╡я√п╢п╬п╪п╟ п©я─п╬я┬п╦п╡п╨п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п©я─п╬я┬п╦п╡п╨п╟'));
   B.Firmware := 'UEFI';
-  Check('прошивка лише малими л╕терами', Refused(B, 'прошивка'));
+  Check('п©я─п╬я┬п╦п╡п╨п╟ п╩п╦я┬п╣ п╪п╟п╩п╦п╪п╦ п╩я√я┌п╣я─п╟п╪п╦', Refused(B, 'п©я─п╬я┬п╦п╡п╨п╟'));
   B := Good; B.HwReportConfirmed := False;
-  Check('без апаратного зв╕ту плану нема', Refused(B, 'NOT_VERIFIED'));
+  Check('п╠п╣п╥ п╟п©п╟я─п╟я┌п╫п╬пЁп╬ п╥п╡я√я┌я┐ п©п╩п╟п╫я┐ п╫п╣п╪п╟', Refused(B, 'NOT_VERIFIED'));
   B := Good; B.CpuLevel := 0;
-  Check('клас процесора 0 в╕дхиля╓ться', Refused(B, 'клас процесора'));
+  Check('п╨п╩п╟я│ п©я─п╬я├п╣я│п╬я─п╟ 0 п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п╨п╩п╟я│ п©я─п╬я├п╣я│п╬я─п╟'));
   B.CpuLevel := 5;
-  Check('клас процесора 5 в╕дхиля╓ться', Refused(B, 'клас процесора'));
+  Check('п╨п╩п╟я│ п©я─п╬я├п╣я│п╬я─п╟ 5 п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п╨п╩п╟я│ п©я─п╬я├п╣я│п╬я─п╟'));
 
-  { Розм╕р. }
+  { п═п╬п╥п╪я√я─. }
   B := Good; B.TargetSizeBytes := 0;
-  Check('нульовий розм╕р в╕дхиля╓ться', Refused(B, 'замала'));
+  Check('п╫я┐п╩я▄п╬п╡п╦п╧ я─п╬п╥п╪я√я─ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п╥п╟п╪п╟п╩п╟'));
   B.TargetSizeBytes := -1;
-  Check('в╕д''╓мний розм╕р в╕дхиля╓ться', Refused(B, 'замала'));
+  Check('п╡я√п╢''я■п╪п╫п╦п╧ я─п╬п╥п╪я√я─ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п╥п╟п╪п╟п╩п╟'));
   B.TargetSizeBytes := (Int64(12 * 1024) + 513) * 1024 * 1024 - 1;
-  Check('на байт менше за м╕н╕мум в╕дхиля╓ться', Refused(B, 'замала'));
+  Check('п╫п╟ п╠п╟п╧я┌ п╪п╣п╫я┬п╣ п╥п╟ п╪я√п╫я√п╪я┐п╪ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п╥п╟п╪п╟п╩п╟'));
   B.TargetSizeBytes := (Int64(12 * 1024) + 513) * 1024 * 1024;
-  Check('р╕вно м╕н╕мум прийма╓ться (UEFI)', InstallPlanBuild(B, PB, Err));
+  Check('я─я√п╡п╫п╬ п╪я√п╫я√п╪я┐п╪ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐ (UEFI)', InstallPlanBuild(B, PB, Err));
   B.Firmware := 'bios';
   B.TargetSizeBytes := (Int64(12 * 1024) + 2) * 1024 * 1024 - 1;
-  Check('BIOS: на байт менше в╕дхиля╓ться', Refused(B, 'замала'));
+  Check('BIOS: п╫п╟ п╠п╟п╧я┌ п╪п╣п╫я┬п╣ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п╥п╟п╪п╟п╩п╟'));
 
-  { Ман╕фест ╕ пакети. }
+  { п°п╟п╫я√я└п╣я│я┌ я√ п©п╟п╨п╣я┌п╦. }
   B := Good; B.ManifestGeneration := 0;
-  Check('покол╕ння 0 в╕дхиля╓ться', Refused(B, 'покол╕ння'));
+  Check('п©п╬п╨п╬п╩я√п╫п╫я▐ 0 п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п©п╬п╨п╬п╩я√п╫п╫я▐'));
   B := Good; B.ManifestSha256 := 'ABC';
-  Check('хибний SHA-256 ман╕феста в╕дхиля╓ться', Refused(B, 'ман╕феста'));
+  Check('я┘п╦п╠п╫п╦п╧ SHA-256 п╪п╟п╫я√я└п╣я│я┌п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п╪п╟п╫я√я└п╣я│я┌п╟'));
   B.ManifestSha256 := UpperCase(Sha256String('manifest'));
-  Check('велик╕ л╕тери hex в╕дхиляються', Refused(B, 'ман╕феста'));
+  Check('п╡п╣п╩п╦п╨я√ п╩я√я┌п╣я─п╦ hex п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐', Refused(B, 'п╪п╟п╫я√я└п╣я│я┌п╟'));
   B := Good; B.PackageCount := 0;
-  Check('нуль пакет╕в в╕дхиля╓ться', Refused(B, 'к╕льк╕сть'));
+  Check('п╫я┐п╩я▄ п©п╟п╨п╣я┌я√п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п╨я√п╩я▄п╨я√я│я┌я▄'));
   B.PackageCount := PlanPackageMax + 1;
-  Check('забагато пакет╕в в╕дхиля╓ться', Refused(B, 'к╕льк╕сть'));
+  Check('п╥п╟п╠п╟пЁп╟я┌п╬ п©п╟п╨п╣я┌я√п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п╨я√п╩я▄п╨я√я│я┌я▄'));
   B := Good; B.Packages[1].Id := '../evil-1.0-0000000';
-  Check('ID з обходом каталог╕в в╕дхиля╓ться', Refused(B, 'ID'));
+  Check('ID п╥ п╬п╠я┘п╬п╢п╬п╪ п╨п╟я┌п╟п╩п╬пЁя√п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'ID'));
   B := Good; B.Packages[1].Id := 'x';
-  Check('надкороткий ID в╕дхиля╓ться', Refused(B, 'ID'));
+  Check('п╫п╟п╢п╨п╬я─п╬я┌п╨п╦п╧ ID п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'ID'));
   B := Good; B.Packages[1].Sha256 := 'zz';
-  Check('хибний SHA-256 пакета в╕дхиля╓ться', Refused(B, 'SHA-256'));
+  Check('я┘п╦п╠п╫п╦п╧ SHA-256 п©п╟п╨п╣я┌п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'SHA-256'));
   B := Good; B.Packages[1].Id := 'vyshnia-0.1.0-0000000';
-  Check('чужий 7 hex у ID в╕дхиля╓ться', Refused(B, '7 hex'));
+  Check('я┤я┐п╤п╦п╧ 7 hex я┐ ID п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, '7 hex'));
   B := Good; B.Packages[1].Size := 0;
-  Check('нульовий розм╕р пакета в╕дхиля╓ться', Refused(B, 'розм╕р'));
+  Check('п╫я┐п╩я▄п╬п╡п╦п╧ я─п╬п╥п╪я√я─ п©п╟п╨п╣я┌п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'я─п╬п╥п╪я√я─'));
   B.Packages[1].Size := PlanPackageSizeMax + 1;
-  Check('завеликий пакет в╕дхиля╓ться', Refused(B, 'розм╕р'));
+  Check('п╥п╟п╡п╣п╩п╦п╨п╦п╧ п©п╟п╨п╣я┌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'я─п╬п╥п╪я√я─'));
   B := Good; B.Packages[1] := B.Packages[0];
-  Check('повтор пакета в╕дхиля╓ться', Refused(B, 'повторю╓ться'));
+  Check('п©п╬п╡я┌п╬я─ п©п╟п╨п╣я┌п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Refused(B, 'п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐'));
   B := Good; B.PackageCount := 2;
-  Check('без kernel- завантажувати н╕чого', Refused(B, 'kernel-'));
+  Check('п╠п╣п╥ kernel- п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┌п╦ п╫я√я┤п╬пЁп╬', Refused(B, 'kernel-'));
   B := Good; B.PackageCount := 4; B.Packages[3] := Pkg('kernel-0.2.0', 'd', 1000);
-  Check('два kernel- неоднозначн╕', Refused(B, 'к╕лька'));
+  Check('п╢п╡п╟ kernel- п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫я√', Refused(B, 'п╨я√п╩я▄п╨п╟'));
   B := Good; B.TargetSizeBytes := (Int64(12 * 1024) + 513) * 1024 * 1024;
   B.Packages[0].Size := PlanPackageSizeMax;
   B.Packages[1].Size := PlanPackageSizeMax;
   B.Packages[2].Size := PlanPackageSizeMax;
-  Check('сума пакет╕в р╕вно в кор╕нь прийма╓ться', InstallPlanBuild(B, PB, Err));
+  Check('я│я┐п╪п╟ п©п╟п╨п╣я┌я√п╡ я─я√п╡п╫п╬ п╡ п╨п╬я─я√п╫я▄ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', InstallPlanBuild(B, PB, Err));
   B.PackageCount := 4;
   B.Packages[3] := Pkg('extra-1.0', 'e', 1);
-  Check('пакети б╕льш╕ за кор╕нь в╕дхиляються', Refused(B, 'не вм╕щуються'));
+  Check('п©п╟п╨п╣я┌п╦ п╠я√п╩я▄я┬я√ п╥п╟ п╨п╬я─я√п╫я▄ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐', Refused(B, 'п╫п╣ п╡п╪я√я┴я┐я▌я┌я▄я│я▐'));
   B := Good; B.PackageCount := 3;
   for I := 0 to 2 do
     B.Packages[I].Size := 1;
   B.TargetSizeBytes := (Int64(12 * 1024) + 513) * 1024 * 1024;
-  Check('м╕н╕мальний кор╕нь ╕з др╕бними пакетами прийма╓ться', InstallPlanBuild(B, PB, Err));
+  Check('п╪я√п╫я√п╪п╟п╩я▄п╫п╦п╧ п╨п╬я─я√п╫я▄ я√п╥ п╢я─я√п╠п╫п╦п╪п╦ п©п╟п╨п╣я┌п╟п╪п╦ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', InstallPlanBuild(B, PB, Err));
 
-  { Згода. }
-  Check('план для згоди складено', InstallPlanBuild(A, PA, Err));
+  { п≈пЁп╬п╢п╟. }
+  Check('п©п╩п╟п╫ п╢п╩я▐ п╥пЁп╬п╢п╦ я│п╨п╩п╟п╢п╣п╫п╬', InstallPlanBuild(A, PA, Err));
   Tok := InstallPlanConsent(PA, A.TargetIdentity);
-  Check('токен це 64 hex', Length(Tok) = 64);
-  Check('токен залежить в╕д ╕дентичност╕ ц╕л╕', InstallPlanConsent(PA, 'image-uuid:other') <> Tok);
-  Check('згода чинна для т╕╓╖ ж ц╕л╕ й плану', InstallPlanConsentValid(PA, A.TargetIdentity, Tok));
-  Check('╕нший токен нед╕йсний', not InstallPlanConsentValid(PA, A.TargetIdentity, StringOfChar('0', 64)));
-  Check('порожн╕й токен нед╕йсний', not InstallPlanConsentValid(PA, A.TargetIdentity, ''));
-  Check('зм╕нена ╕дентичн╕сть ц╕л╕ скасову╓ згоду',
+  Check('я┌п╬п╨п╣п╫ я├п╣ 64 hex', Length(Tok) = 64);
+  Check('я┌п╬п╨п╣п╫ п╥п╟п╩п╣п╤п╦я┌я▄ п╡я√п╢ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√ я├я√п╩я√', InstallPlanConsent(PA, 'image-uuid:other') <> Tok);
+  Check('п╥пЁп╬п╢п╟ я┤п╦п╫п╫п╟ п╢п╩я▐ я┌я√я■я≈ п╤ я├я√п╩я√ п╧ п©п╩п╟п╫я┐', InstallPlanConsentValid(PA, A.TargetIdentity, Tok));
+  Check('я√п╫я┬п╦п╧ я┌п╬п╨п╣п╫ п╫п╣п╢я√п╧я│п╫п╦п╧', not InstallPlanConsentValid(PA, A.TargetIdentity, StringOfChar('0', 64)));
+  Check('п©п╬я─п╬п╤п╫я√п╧ я┌п╬п╨п╣п╫ п╫п╣п╢я√п╧я│п╫п╦п╧', not InstallPlanConsentValid(PA, A.TargetIdentity, ''));
+  Check('п╥п╪я√п╫п╣п╫п╟ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ я├я√п╩я√ я│п╨п╟я│п╬п╡я┐я■ п╥пЁп╬п╢я┐',
     not InstallPlanConsentValid(PA, 'image-uuid:other', Tok));
   B := Good; B.Packages[0].Size := B.Packages[0].Size + 1;
   InstallPlanBuild(B, PB, Err);
-  Check('зм╕нений план скасову╓ стару згоду (stale consent)',
+  Check('п╥п╪я√п╫п╣п╫п╦п╧ п©п╩п╟п╫ я│п╨п╟я│п╬п╡я┐я■ я│я┌п╟я─я┐ п╥пЁп╬п╢я┐ (stale consent)',
     not InstallPlanConsentValid(PB, B.TargetIdentity, Tok));
   Tok2 := InstallPlanConsent(PB, B.TargetIdentity);
-  Check('новий план ма╓ ╕нший токен', (Tok2 <> Tok) and InstallPlanConsentValid(PB, B.TargetIdentity, Tok2));
-  Check('токен без ╕дентичност╕ порожн╕й', InstallPlanConsent(PA, '') = '');
+  Check('п╫п╬п╡п╦п╧ п©п╩п╟п╫ п╪п╟я■ я√п╫я┬п╦п╧ я┌п╬п╨п╣п╫', (Tok2 <> Tok) and InstallPlanConsentValid(PB, B.TargetIdentity, Tok2));
+  Check('я┌п╬п╨п╣п╫ п╠п╣п╥ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√ п©п╬я─п╬п╤п╫я√п╧', InstallPlanConsent(PA, '') = '');
   FillChar(PC, SizeOf(PC), 0);
-  Check('токен без плану порожн╕й', InstallPlanConsent(PC, 'x') = '');
-  Check('згода за ╕ншою ╕дентичн╕стю при зб╕гу токена не проходить',
+  Check('я┌п╬п╨п╣п╫ п╠п╣п╥ п©п╩п╟п╫я┐ п©п╬я─п╬п╤п╫я√п╧', InstallPlanConsent(PC, 'x') = '');
+  Check('п╥пЁп╬п╢п╟ п╥п╟ я√п╫я┬п╬я▌ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▌ п©я─п╦ п╥п╠я√пЁя┐ я┌п╬п╨п╣п╫п╟ п╫п╣ п©я─п╬я┘п╬п╢п╦я┌я▄',
     not InstallPlanConsentValid(PA, 'x', InstallPlanConsent(PA, 'x')));
 
-  { Фази. }
+  { п╓п╟п╥п╦. }
   Phase := ppObserved;
-  Check('observe -> consent пропуск в╕дхиля╓ться',
+  Check('observe -> consent п©я─п╬п©я┐я│п╨ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     (not InstallPlanAdvance(Phase, ppConsented, Err)) and (Phase = ppObserved));
   Check('observe -> plan', InstallPlanAdvance(Phase, ppPlanned, Err) and (Phase = ppPlanned));
-  Check('plan -> apply пропуск в╕дхиля╓ться',
+  Check('plan -> apply п©я─п╬п©я┐я│п╨ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     (not InstallPlanAdvance(Phase, ppApplied, Err)) and (Phase = ppPlanned));
-  Check('plan -> verify до д╕╖ в╕дхиля╓ться (постумови лише п╕сля д╕╖)',
+  Check('plan -> verify п╢п╬ п╢я√я≈ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ (п©п╬я│я┌я┐п╪п╬п╡п╦ п╩п╦я┬п╣ п©я√я│п╩я▐ п╢я√я≈)',
     (not InstallPlanAdvance(Phase, ppVerified, Err)) and (Phase = ppPlanned));
-  Check('plan -> observe назад в╕дхиля╓ться', not InstallPlanAdvance(Phase, ppObserved, Err));
-  Check('plan -> plan повтор в╕дхиля╓ться', not InstallPlanAdvance(Phase, ppPlanned, Err));
+  Check('plan -> observe п╫п╟п╥п╟п╢ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not InstallPlanAdvance(Phase, ppObserved, Err));
+  Check('plan -> plan п©п╬п╡я┌п╬я─ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not InstallPlanAdvance(Phase, ppPlanned, Err));
 
-  { Ворота запису. }
-  Check('запис у фаз╕ plan заборонено',
-    (not InstallPlanMayApply(PA, ppPlanned, A.TargetIdentity, Tok, PA.Digest, Err)) and (Pos('фаз╕', Err) > 0));
-  Check('запис у фаз╕ observe заборонено',
+  { п▓п╬я─п╬я┌п╟ п╥п╟п©п╦я│я┐. }
+  Check('п╥п╟п©п╦я│ я┐ я└п╟п╥я√ plan п╥п╟п╠п╬я─п╬п╫п╣п╫п╬',
+    (not InstallPlanMayApply(PA, ppPlanned, A.TargetIdentity, Tok, PA.Digest, Err)) and (Pos('я└п╟п╥я√', Err) > 0));
+  Check('п╥п╟п©п╦я│ я┐ я└п╟п╥я√ observe п╥п╟п╠п╬я─п╬п╫п╣п╫п╬',
     not InstallPlanMayApply(PA, ppObserved, A.TargetIdentity, Tok, PA.Digest, Err));
-  Check('запис п╕сля apply заборонено (повторний запис)',
+  Check('п╥п╟п©п╦я│ п©я√я│п╩я▐ apply п╥п╟п╠п╬я─п╬п╫п╣п╫п╬ (п©п╬п╡я┌п╬я─п╫п╦п╧ п╥п╟п©п╦я│)',
     not InstallPlanMayApply(PA, ppApplied, A.TargetIdentity, Tok, PA.Digest, Err));
-  Check('запис у фаз╕ consented з чинною згодою дозволено',
+  Check('п╥п╟п©п╦я│ я┐ я└п╟п╥я√ consented п╥ я┤п╦п╫п╫п╬я▌ п╥пЁп╬п╢п╬я▌ п╢п╬п╥п╡п╬п╩п╣п╫п╬',
     InstallPlanMayApply(PA, ppConsented, A.TargetIdentity, Tok, PA.Digest, Err) and (Err = ''));
-  Check('показаний ╕нший digest блоку╓ запис',
-    (not InstallPlanMayApply(PA, ppConsented, A.TargetIdentity, Tok, PB.Digest, Err)) and (Pos('показаний', Err) > 0));
-  Check('зм╕нена ц╕ль блоку╓ запис',
-    (not InstallPlanMayApply(PA, ppConsented, 'image-uuid:other', Tok, PA.Digest, Err)) and (Pos('╕дентичн╕сть', Err) > 0));
-  Check('чужий токен блоку╓ запис',
-    (not InstallPlanMayApply(PA, ppConsented, A.TargetIdentity, Tok2, PA.Digest, Err)) and (Pos('нед╕йсна', Err) > 0));
-  Check('без плану запис заборонено',
+  Check('п©п╬п╨п╟п╥п╟п╫п╦п╧ я√п╫я┬п╦п╧ digest п╠п╩п╬п╨я┐я■ п╥п╟п©п╦я│',
+    (not InstallPlanMayApply(PA, ppConsented, A.TargetIdentity, Tok, PB.Digest, Err)) and (Pos('п©п╬п╨п╟п╥п╟п╫п╦п╧', Err) > 0));
+  Check('п╥п╪я√п╫п╣п╫п╟ я├я√п╩я▄ п╠п╩п╬п╨я┐я■ п╥п╟п©п╦я│',
+    (not InstallPlanMayApply(PA, ppConsented, 'image-uuid:other', Tok, PA.Digest, Err)) and (Pos('я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄', Err) > 0));
+  Check('я┤я┐п╤п╦п╧ я┌п╬п╨п╣п╫ п╠п╩п╬п╨я┐я■ п╥п╟п©п╦я│',
+    (not InstallPlanMayApply(PA, ppConsented, A.TargetIdentity, Tok2, PA.Digest, Err)) and (Pos('п╫п╣п╢я√п╧я│п╫п╟', Err) > 0));
+  Check('п╠п╣п╥ п©п╩п╟п╫я┐ п╥п╟п©п╦я│ п╥п╟п╠п╬я─п╬п╫п╣п╫п╬',
     not InstallPlanMayApply(PC, ppConsented, 'x', 'y', '', Err));
 
   Phase := ppObserved;
   InstallPlanAdvance(Phase, ppPlanned, Err);
   InstallPlanAdvance(Phase, ppConsented, Err);
-  Check('повний прох╕д до згоди', Phase = ppConsented);
+  Check('п©п╬п╡п╫п╦п╧ п©я─п╬я┘я√п╢ п╢п╬ п╥пЁп╬п╢п╦', Phase = ppConsented);
   Check('consent -> apply', InstallPlanAdvance(Phase, ppApplied, Err));
   Check('apply -> verify', InstallPlanAdvance(Phase, ppVerified, Err));
-  Check('п╕сля verify дал╕ н╕чого',
+  Check('п©я√я│п╩я▐ verify п╢п╟п╩я√ п╫я√я┤п╬пЁп╬',
     (not InstallPlanAdvance(Phase, ppObserved, Err)) and (Phase = ppVerified) and (Err <> ''));
 
-  WriteLn('перев╕рок: ', Total, ', невдач: ', Failed);
+  WriteLn('п©п╣я─п╣п╡я√я─п╬п╨: ', Total, ', п╫п╣п╡п╢п╟я┤: ', Failed);
   if Failed <> 0 then
     Halt(1);
   WriteLn('BAZAR_INSTALL_PLAN_SELFTEST_OK');

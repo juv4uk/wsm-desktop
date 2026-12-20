@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program kernel_high_low_enum;
 
-{ High(T)/Low(T) для ПЕРЕЛ╤КУ: у дужках сто╖ть ╕м'я типу, а не масив ╕ не
-  зм╕нна. Саме так kistochka_codegen.pas раху╓ таблицю дескриптор╕в:
-  DescCount := Ord(High(TTypeId)) + 1, ╕ обх╕д for T := Low(TTypeId) to
-  High(TTypeId) do. Меж╕ перел╕ку беремо з оголошення (0 .. Count-1),
-  як FPC; значення лиша╓ться перел╕ком, а не голим LongWord. }
+{ High(T)/Low(T) п╢п╩я▐ п÷п∙п═п∙п⌡п├п пё: я┐ п╢я┐п╤п╨п╟я┘ я│я┌п╬я≈я┌я▄ я√п╪'я▐ я┌п╦п©я┐, п╟ п╫п╣ п╪п╟я│п╦п╡ я√ п╫п╣
+  п╥п╪я√п╫п╫п╟. п║п╟п╪п╣ я┌п╟п╨ kistochka_codegen.pas я─п╟я┘я┐я■ я┌п╟п╠п╩п╦я├я▌ п╢п╣я│п╨я─п╦п©я┌п╬я─я√п╡:
+  DescCount := Ord(High(TTypeId)) + 1, я√ п╬п╠я┘я√п╢ for T := Low(TTypeId) to
+  High(TTypeId) do. п°п╣п╤я√ п©п╣я─п╣п╩я√п╨я┐ п╠п╣я─п╣п╪п╬ п╥ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐ (0 .. Count-1),
+  я▐п╨ FPC; п╥п╫п╟я┤п╣п╫п╫я▐ п╩п╦я┬п╟я■я┌я▄я│я▐ п©п╣я─п╣п╩я√п╨п╬п╪, п╟ п╫п╣ пЁп╬п╩п╦п╪ LongWord. }
 
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 type
   TTypeId = (ttNone, ttByte, ttWord, ttQWord);
@@ -20,13 +20,13 @@ var
 begin
   C := 0;
 
-  { Меж╕ як значення перел╕ку. }
+  { п°п╣п╤я√ я▐п╨ п╥п╫п╟я┤п╣п╫п╫я▐ п©п╣я─п╣п╩я√п╨я┐. }
   if High(TTypeId) = ttQWord then
     C := C + 1;
   if Low(TTypeId) = ttNone then
     C := C + 2;
 
-  { Ord в╕д перел╕ку-меж╕: беззнакове значення лиша╓ться перел╕ком. }
+  { Ord п╡я√п╢ п©п╣я─п╣п╩я√п╨я┐-п╪п╣п╤я√: п╠п╣п╥п╥п╫п╟п╨п╬п╡п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╩п╦я┬п╟я■я┌я▄я│я▐ п©п╣я─п╣п╩я√п╨п╬п╪. }
   if Ord(High(TTypeId)) = 3 then
     C := C + 4;
   if Ord(Low(TTypeId)) = 0 then
@@ -34,13 +34,13 @@ begin
   if Ord(High(TTypeId)) + 1 = 4 then
     C := C + 16;
 
-  { Компактний перел╕к ($Z1) ма╓ т╕ сам╕ меж╕, лише ╕ншу ширину. }
+  { п п╬п╪п©п╟п╨я┌п╫п╦п╧ п©п╣я─п╣п╩я√п╨ ($Z1) п╪п╟я■ я┌я√ я│п╟п╪я√ п╪п╣п╤я√, п╩п╦я┬п╣ я√п╫я┬я┐ я┬п╦я─п╦п╫я┐. }
   if Ord(High(TState)) = 2 then
     C := C + 32;
   if Ord(Low(TState)) = 0 then
     C := C + 64;
 
-  { Обх╕д ус╕х значень перел╕ку - форма з InitDescs. }
+  { п·п╠я┘я√п╢ я┐я│я√я┘ п╥п╫п╟я┤п╣п╫я▄ п©п╣я─п╣п╩я√п╨я┐ - я└п╬я─п╪п╟ п╥ InitDescs. }
   N := 0;
   for T := Low(TTypeId) to High(TTypeId) do
     Inc(N);

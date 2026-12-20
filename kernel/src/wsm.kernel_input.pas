@@ -3,7 +3,7 @@
   The queue/decoder is in wsm.input so it can be tested without privileged I/O. }
 unit wsm.kernel_input;
 
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -12,7 +12,7 @@ uses
 
 function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
 function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
-{ Поверта╓ п╕ксел╕ п╕д курсором: перед перемальовуванням частини екрана. }
+{ п÷п╬п╡п╣я─я┌п╟я■ п©я√п╨я│п╣п╩я√ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪: п©п╣я─п╣п╢ п©п╣я─п╣п╪п╟п╩я▄п╬п╡я┐п╡п╟п╫п╫я▐п╪ я┤п╟я│я┌п╦п╫п╦ п╣п╨я─п╟п╫п╟. }
 procedure WsmKernelInputHideCursor;
 procedure WsmKernelInputDrawCursor;
 procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
@@ -35,7 +35,7 @@ const
   CursorBox = 12;
 
 type
-  { Курсор вм╕щу╓ться в CursorBox лог╕чних п╕ксел╕в; на екран╕ до 4 раз╕в б╕льший. }
+  { п я┐я─я│п╬я─ п╡п╪я√я┴я┐я■я┌я▄я│я▐ п╡ CursorBox п╩п╬пЁя√я┤п╫п╦я┘ п©я√п╨я│п╣п╩я√п╡; п╫п╟ п╣п╨я─п╟п╫я√ п╢п╬ 4 я─п╟п╥я√п╡ п╠я√п╩я▄я┬п╦п╧. }
   TCursorSaved = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1, 0..3] of Byte;
   TCursorValid = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1] of Boolean;
 
@@ -52,7 +52,7 @@ var
   GFrameWidth: LongInt = InputFrameWidth;
   GFrameHeight: LongInt = InputFrameHeight;
   GScale: LongInt = 1;
-  { Стр╕лка з vy_wm, намальована на б╕лому й на чорному: що зб╕глося, те непрозоре. }
+  { п║я┌я─я√п╩п╨п╟ п╥ vy_wm, п╫п╟п╪п╟п╩я▄п╬п╡п╟п╫п╟ п╫п╟ п╠я√п╩п╬п╪я┐ п╧ п╫п╟ я┤п╬я─п╫п╬п╪я┐: я┴п╬ п╥п╠я√пЁп╩п╬я│я▐, я┌п╣ п╫п╣п©я─п╬п╥п╬я─п╣. }
   GCursorOnWhite, GCursorOnBlack: TFrame;
 
 function PixelAddress(X, Y: LongInt): PByte;
@@ -64,7 +64,7 @@ begin
   Result := PByte(PtrUInt(GSurface.Base) + PtrUInt(Offset));
 end;
 
-{ Та сама стр╕лка, що й на хост╕, з б╕лою облям╕вкою на п╕ксель довкола. }
+{ п╒п╟ я│п╟п╪п╟ я│я┌я─я√п╩п╨п╟, я┴п╬ п╧ п╫п╟ я┘п╬я│я┌я√, п╥ п╠я√п╩п╬я▌ п╬п╠п╩я▐п╪я√п╡п╨п╬я▌ п╫п╟ п©я√п╨я│п╣п╩я▄ п╢п╬п╡п╨п╬п╩п╟. }
 procedure CursorInit;
 var
   X, Y: LongInt;
@@ -84,7 +84,7 @@ begin
     FrameGet(GCursorOnWhite, X, Y) and FrameGet(GCursorOnBlack, X, Y);
 end;
 
-{ False = прозоро; ╕накше Black каже кол╕р. }
+{ False = п©я─п╬п╥п╬я─п╬; я√п╫п╟п╨я┬п╣ Black п╨п╟п╤п╣ п╨п╬п╩я√я─. }
 function CursorPixel(X, Y: LongInt; out Black: Boolean): Boolean;
 var
   DX, DY: LongInt;
@@ -92,7 +92,7 @@ begin
   Black := CursorInk(X, Y);
   if Black then
     Exit(True);
-  { Б╕ле всередин╕ стр╕лки: лишилось б╕лим ╕ на чорному тл╕. }
+  { п▒я√п╩п╣ п╡я│п╣я─п╣п╢п╦п╫я√ я│я┌я─я√п╩п╨п╦: п╩п╦я┬п╦п╩п╬я│я▄ п╠я√п╩п╦п╪ я√ п╫п╟ я┤п╬я─п╫п╬п╪я┐ я┌п╩я√. }
   if not FrameGet(GCursorOnBlack, X, Y) then
     Exit(True);
   for DY := -1 to 1 do

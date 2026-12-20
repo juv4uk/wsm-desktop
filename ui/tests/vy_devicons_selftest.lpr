@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест системних гл╕ф╕в WSM: меж╕, розм╕ри, видим╕сть та ╕нверс╕я. }
+{ п║п╟п╪п╬я┌п╣я│я┌ я│п╦я│я┌п╣п╪п╫п╦я┘ пЁп╩я√я└я√п╡ WSM: п╪п╣п╤я√, я─п╬п╥п╪я√я─п╦, п╡п╦п╢п╦п╪я√я│я┌я▄ я┌п╟ я√п╫п╡п╣я─я│я√я▐. }
 program vy_devicons_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, vy_frame, vy_devicons, vy_out;
@@ -24,28 +24,28 @@ begin
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   if (ParamCount <> 0) and ((ParamCount <> 2) or (ParamStr(1) <> '--preview')) then
   begin
-    WriteLn('Використання: vy_devicons_selftest [--preview ШЛЯХ]');
+    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_devicons_selftest [--preview п╗п⌡п╞п╔]');
     Halt(2);
   end;
 
   Failures := 0;
-  Check('р╕вно дванадцять системних гл╕ф╕в', DevIconCount = 12);
-  Check('розм╕р полотна 32', DevIconSize = 32);
-  Check('╕ндекс поза межами порожн╕й', DevIconName(-1) = '');
-  Check('╕ндекс за межею порожн╕й', DevIconName(DevIconCount) = '');
-  Check('╓ процесор', DevIconName(DevIconCpu) = 'Процесор');
-  Check('╓ оперативна пам''ять', DevIconName(DevIconMemory) = 'Пам''ять');
-  Check('╓ граф╕чний адаптер', DevIconName(DevIconGraphics) = 'Граф╕ка');
-  Check('╓ USB', DevIconName(DevIconUsb) = 'USB');
+  Check('я─я√п╡п╫п╬ п╢п╡п╟п╫п╟п╢я├я▐я┌я▄ я│п╦я│я┌п╣п╪п╫п╦я┘ пЁп╩я√я└я√п╡', DevIconCount = 12);
+  Check('я─п╬п╥п╪я√я─ п©п╬п╩п╬я┌п╫п╟ 32', DevIconSize = 32);
+  Check('я√п╫п╢п╣п╨я│ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ п©п╬я─п╬п╤п╫я√п╧', DevIconName(-1) = '');
+  Check('я√п╫п╢п╣п╨я│ п╥п╟ п╪п╣п╤п╣я▌ п©п╬я─п╬п╤п╫я√п╧', DevIconName(DevIconCount) = '');
+  Check('я■ п©я─п╬я├п╣я│п╬я─', DevIconName(DevIconCpu) = 'п÷я─п╬я├п╣я│п╬я─');
+  Check('я■ п╬п©п╣я─п╟я┌п╦п╡п╫п╟ п©п╟п╪''я▐я┌я▄', DevIconName(DevIconMemory) = 'п÷п╟п╪''я▐я┌я▄');
+  Check('я■ пЁя─п╟я└я√я┤п╫п╦п╧ п╟п╢п╟п©я┌п╣я─', DevIconName(DevIconGraphics) = 'п⌠я─п╟я└я√п╨п╟');
+  Check('я■ USB', DevIconName(DevIconUsb) = 'USB');
 
   for I := 0 to DevIconCount - 1 do
   begin
-    Check('╓ назва ' + IntToStr(I), DevIconName(I) <> '');
+    Check('я■ п╫п╟п╥п╡п╟ ' + IntToStr(I), DevIconName(I) <> '');
     FrameInit(F, DevIconSize, DevIconSize);
     DrawDevIcon(F, 0, 0, I, False);
     BlackPixels := 0;
@@ -53,11 +53,11 @@ begin
       for X := 0 to DevIconSize - 1 do
         if FrameGet(F, X, Y) then
           Inc(BlackPixels);
-    Check('гл╕ф ' + IntToStr(I) + ' не порожн╕й', BlackPixels > 12);
-    Check('гл╕ф ' + IntToStr(I) + ' не залив усе полотно', BlackPixels < 500);
+    Check('пЁп╩я√я└ ' + IntToStr(I) + ' п╫п╣ п©п╬я─п╬п╤п╫я√п╧', BlackPixels > 12);
+    Check('пЁп╩я√я└ ' + IntToStr(I) + ' п╫п╣ п╥п╟п╩п╦п╡ я┐я│п╣ п©п╬п╩п╬я┌п╫п╬', BlackPixels < 500);
   end;
 
-  { Значок ╕з в╕дступом не торка╓ться зовн╕шнього 2-п╕ксельного поля. }
+  { п≈п╫п╟я┤п╬п╨ я√п╥ п╡я√п╢я│я┌я┐п©п╬п╪ п╫п╣ я┌п╬я─п╨п╟я■я┌я▄я│я▐ п╥п╬п╡п╫я√я┬п╫я▄п╬пЁп╬ 2-п©я√п╨я│п╣п╩я▄п╫п╬пЁп╬ п©п╬п╩я▐. }
   for I := 0 to DevIconCount - 1 do
   begin
     FrameInit(F, DevIconSize + 4, DevIconSize + 4);
@@ -68,13 +68,13 @@ begin
         if (X < 2) or (Y < 2) or (X >= DevIconSize + 2) or (Y >= DevIconSize + 2) then
           if FrameGet(F, X, Y) then
             Inc(BlackPixels);
-    Check('гл╕ф ' + IntToStr(I) + ' не виходить за меж╕ полотна', BlackPixels = 0);
+    Check('пЁп╩я√я└ ' + IntToStr(I) + ' п╫п╣ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ п╪п╣п╤я√ п©п╬п╩п╬я┌п╫п╟', BlackPixels = 0);
   end;
 
   FrameInit(F, DevIconSize + 4, DevIconSize + 4);
   DrawDevIcon(F, 2, 2, DevIconNetwork, False);
-  Check('малювання ма╓ зм╕щення 2,2', FrameGet(F, 22, 18));
-  Check('поза значком фон не зм╕ню╓ться', not FrameGet(F, 0, 0));
+  Check('п╪п╟п╩я▌п╡п╟п╫п╫я▐ п╪п╟я■ п╥п╪я√я┴п╣п╫п╫я▐ 2,2', FrameGet(F, 22, 18));
+  Check('п©п╬п╥п╟ п╥п╫п╟я┤п╨п╬п╪ я└п╬п╫ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐', not FrameGet(F, 0, 0));
 
   FrameInit(F, DevIconSize, DevIconSize);
   FillRect(F, 0, 0, DevIconSize, DevIconSize, PatBlack);
@@ -84,9 +84,9 @@ begin
     for X := 0 to DevIconSize - 1 do
       if not FrameGet(F, X, Y) then
         Inc(WhitePixels);
-  Check('╕нверсний гл╕ф малю╓ св╕тл╕ п╕ксел╕', WhitePixels > 12);
+  Check('я√п╫п╡п╣я─я│п╫п╦п╧ пЁп╩я√я└ п╪п╟п╩я▌я■ я│п╡я√я┌п╩я√ п©я√п╨я│п╣п╩я√', WhitePixels > 12);
 
-  { Одне PBM-полотно для в╕зуального огляду вс╕╓╖ сер╕╖: 4 колонки x 3 рядки. }
+  { п·п╢п╫п╣ PBM-п©п╬п╩п╬я┌п╫п╬ п╢п╩я▐ п╡я√п╥я┐п╟п╩я▄п╫п╬пЁп╬ п╬пЁп╩я▐п╢я┐ п╡я│я√я■я≈ я│п╣я─я√я≈: 4 п╨п╬п╩п╬п╫п╨п╦ x 3 я─я▐п╢п╨п╦. }
   if ParamCount = 2 then
   begin
     PreviewPath := ParamStr(2);
@@ -95,9 +95,9 @@ begin
       DrawDevIcon(Atlas, (I mod 4) * DevIconSize,
         (I div 4) * DevIconSize, I, False);
     Err := WritePbm(Atlas, PreviewPath);
-    Check('створено PBM-прев''ю 4x3', Err = '');
+    Check('я│я┌п╡п╬я─п╣п╫п╬ PBM-п©я─п╣п╡''я▌ 4x3', Err = '');
   end;
 
-  WriteLn('Перев╕рок завершено; збо╖в: ', Failures);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨ п╥п╟п╡п╣я─я┬п╣п╫п╬; п╥п╠п╬я≈п╡: ', Failures);
   Halt(Failures);
 end.

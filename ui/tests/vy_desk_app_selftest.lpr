@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест застосунку столу: системн╕ д╕╖ "Вимкнути" ╕ "Перезавантажити"
-  живуть у ре╓стр╕ програми, у хост-режим╕ лишаються в меню вимкненими
-  з причиною, а з можлив╕стю живлення стають доступними.
-  ╤м'я програми мусить зб╕гатися з ╕менем файла - цього вимага╓
+{ п║п╟п╪п╬я┌п╣я│я┌ п╥п╟я│я┌п╬я│я┐п╫п╨я┐ я│я┌п╬п╩я┐: я│п╦я│я┌п╣п╪п╫я√ п╢я√я≈ "п▓п╦п╪п╨п╫я┐я┌п╦" я√ "п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦"
+  п╤п╦п╡я┐я┌я▄ я┐ я─п╣я■я│я┌я─я√ п©я─п╬пЁя─п╟п╪п╦, я┐ я┘п╬я│я┌-я─п╣п╤п╦п╪я√ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╡ п╪п╣п╫я▌ п╡п╦п╪п╨п╫п╣п╫п╦п╪п╦
+  п╥ п©я─п╦я┤п╦п╫п╬я▌, п╟ п╥ п╪п╬п╤п╩п╦п╡я√я│я┌я▌ п╤п╦п╡п╩п╣п╫п╫я▐ я│я┌п╟я▌я┌я▄ п╢п╬я│я┌я┐п©п╫п╦п╪п╦.
+  п├п╪'я▐ п©я─п╬пЁя─п╟п╪п╦ п╪я┐я│п╦я┌я▄ п╥п╠я√пЁп╟я┌п╦я│я▐ п╥ я√п╪п╣п╫п╣п╪ я└п╟п╧п╩п╟ - я├я▄п╬пЁп╬ п╡п╦п╪п╟пЁп╟я■
   wsm_pascal_sources. }
 program vy_desk_app_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -32,7 +32,7 @@ begin
   end;
 end;
 
-{ Cmd пункту меню за п╕дписом; -100 означа╓ "нема такого пункту". }
+{ Cmd п©я┐п╫п╨я┌я┐ п╪п╣п╫я▌ п╥п╟ п©я√п╢п©п╦я│п╬п╪; -100 п╬п╥п╫п╟я┤п╟я■ "п╫п╣п╪п╟ я┌п╟п╨п╬пЁп╬ п©я┐п╫п╨я┌я┐". }
 function MenuCmd(const Text: string): LongInt;
 var
   M, I: LongInt;
@@ -61,79 +61,79 @@ begin
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   Fails := 0;
   Checks := 0;
   RgnClear(Dmg);
-  WriteLn('== Ст╕л: системн╕ д╕╖ ==');
+  WriteLn('== п║я┌я√п╩: я│п╦я│я┌п╣п╪п╫я√ п╢я√я≈ ==');
 
   App := DeskRegister(DeskHostCapability);
-  Check('застосунок столу заре╓стровано', (App = AppFirstUser) and (AppCount = 1));
-  Check('назва застосунку', AppTitle(App) = DeskName);
-  Check('системн╕ д╕╖ та д╕я клав╕атури в ре╓стр╕ застосунку', DeskActionCount = 3);
+  Check('п╥п╟я│я┌п╬я│я┐п╫п╬п╨ я│я┌п╬п╩я┐ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╬', (App = AppFirstUser) and (AppCount = 1));
+  Check('п╫п╟п╥п╡п╟ п╥п╟я│я┌п╬я│я┐п╫п╨я┐', AppTitle(App) = DeskName);
+  Check('я│п╦я│я┌п╣п╪п╫я√ п╢я√я≈ я┌п╟ п╢я√я▐ п╨п╩п╟п╡я√п╟я┌я┐я─п╦ п╡ я─п╣я■я│я┌я─я√ п╥п╟я│я┌п╬я│я┐п╫п╨я┐', DeskActionCount = 3);
 
   Has := DeskAction(SystemActionShutdown, Spec);
-  Check('"Вимкнути" знайдено', Has);
-  Check('╕дентиф╕катор "Вимкнути"', Spec.Identifier = SystemActionShutdown);
-  Check('п╕дпис "Вимкнути"', Spec.Caption = 'Вимкнути');
-  Check('у хост-режим╕ "Вимкнути" недоступна', Spec.Availability = aaDisabled);
-  Check('причина хост-режиму', Spec.DisabledReason = ReasonHostMode);
-  Check('група system', Spec.Group = 'system');
-  Check('контексти: ст╕л ╕ в╕кно',
+  Check('"п▓п╦п╪п╨п╫я┐я┌п╦" п╥п╫п╟п╧п╢п╣п╫п╬', Has);
+  Check('я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ "п▓п╦п╪п╨п╫я┐я┌п╦"', Spec.Identifier = SystemActionShutdown);
+  Check('п©я√п╢п©п╦я│ "п▓п╦п╪п╨п╫я┐я┌п╦"', Spec.Caption = 'п▓п╦п╪п╨п╫я┐я┌п╦');
+  Check('я┐ я┘п╬я│я┌-я─п╣п╤п╦п╪я√ "п▓п╦п╪п╨п╫я┐я┌п╦" п╫п╣п╢п╬я│я┌я┐п©п╫п╟', Spec.Availability = aaDisabled);
+  Check('п©я─п╦я┤п╦п╫п╟ я┘п╬я│я┌-я─п╣п╤п╦п╪я┐', Spec.DisabledReason = ReasonHostMode);
+  Check('пЁя─я┐п©п╟ system', Spec.Group = 'system');
+  Check('п╨п╬п╫я┌п╣п╨я│я┌п╦: я│я┌я√п╩ я√ п╡я√п╨п╫п╬',
     ActionHasContext(Spec, acDesk) and ActionHasContext(Spec, acWindow));
-  Check('системна д╕я без клав╕ш╕', not Spec.Shortcut.Present);
+  Check('я│п╦я│я┌п╣п╪п╫п╟ п╢я√я▐ п╠п╣п╥ п╨п╩п╟п╡я√я┬я√', not Spec.Shortcut.Present);
 
   Has := DeskAction(SystemActionReboot, Spec);
-  Check('"Перезавантажити" знайдено', Has);
-  Check('╕дентиф╕катор "Перезавантажити"', Spec.Identifier = SystemActionReboot);
-  Check('п╕дпис "Перезавантажити"', Spec.Caption = 'Перезавантажити');
-  Check('у хост-режим╕ "Перезавантажити" недоступна', Spec.Availability = aaDisabled);
-  Check('та сама причина хост-режиму', Spec.DisabledReason = ReasonHostMode);
+  Check('"п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦" п╥п╫п╟п╧п╢п╣п╫п╬', Has);
+  Check('я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ "п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦"', Spec.Identifier = SystemActionReboot);
+  Check('п©я√п╢п©п╦я│ "п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦"', Spec.Caption = 'п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦');
+  Check('я┐ я┘п╬я│я┌-я─п╣п╤п╦п╪я√ "п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦" п╫п╣п╢п╬я│я┌я┐п©п╫п╟', Spec.Availability = aaDisabled);
+  Check('я┌п╟ я│п╟п╪п╟ п©я─п╦я┤п╦п╫п╟ я┘п╬я│я┌-я─п╣п╤п╦п╪я┐', Spec.DisabledReason = ReasonHostMode);
 
-  { Вимкнена д╕я не зника╓ з меню: людина бачить ╖╖ й розум╕╓, чому вона с╕ра. }
+  { п▓п╦п╪п╨п╫п╣п╫п╟ п╢я√я▐ п╫п╣ п╥п╫п╦п╨п╟я■ п╥ п╪п╣п╫я▌: п╩я▌п╢п╦п╫п╟ п╠п╟я┤п╦я┌я▄ я≈я≈ п╧ я─п╬п╥я┐п╪я√я■, я┤п╬п╪я┐ п╡п╬п╫п╟ я│я√я─п╟. }
   AppBuildMenu(Wm, App);
-  Check('заголовок меню "Система"', HasMenuTitle(DeskMenu));
-  Check('"Вимкнути" ╓ в меню', MenuCmd('Вимкнути') = MiDisabled);
-  Check('"Перезавантажити" ╓ в меню', MenuCmd('Перезавантажити') = MiDisabled);
+  Check('п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╪п╣п╫я▌ "п║п╦я│я┌п╣п╪п╟"', HasMenuTitle(DeskMenu));
+  Check('"п▓п╦п╪п╨п╫я┐я┌п╦" я■ п╡ п╪п╣п╫я▌', MenuCmd('п▓п╦п╪п╨п╫я┐я┌п╦') = MiDisabled);
+  Check('"п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦" я■ п╡ п╪п╣п╫я▌', MenuCmd('п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦') = MiDisabled);
 
-  Check('можлив╕сть живлення застосовано',
+  Check('п╪п╬п╤п╩п╦п╡я√я│я┌я▄ п╤п╦п╡п╩п╣п╫п╫я▐ п╥п╟я│я┌п╬я│п╬п╡п╟п╫п╬',
     DeskApplyCapability(PowerCapability(True, True)));
   DeskAction(SystemActionShutdown, Spec);
-  Check('з ядром "Вимкнути" доступна', Spec.Availability = aaEnabled);
-  Check('доступна д╕я без причини', Spec.DisabledReason = '');
+  Check('п╥ я▐п╢я─п╬п╪ "п▓п╦п╪п╨п╫я┐я┌п╦" п╢п╬я│я┌я┐п©п╫п╟', Spec.Availability = aaEnabled);
+  Check('п╢п╬я│я┌я┐п©п╫п╟ п╢я√я▐ п╠п╣п╥ п©я─п╦я┤п╦п╫п╦', Spec.DisabledReason = '');
   DeskAction(SystemActionReboot, Spec);
-  Check('з ядром "Перезавантажити" доступна', Spec.Availability = aaEnabled);
+  Check('п╥ я▐п╢я─п╬п╪ "п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦" п╢п╬я│я┌я┐п©п╫п╟', Spec.Availability = aaEnabled);
 
   AppBuildMenu(Wm, App);
-  Check('пункт "Вимкнути" став д╕╓ю',
-    MenuCmd('Вимкнути') = CmdAppBase + DeskActionIndex(SystemActionShutdown));
-  Check('пункт "Перезавантажити" став д╕╓ю',
-    MenuCmd('Перезавантажити') = CmdAppBase + DeskActionIndex(SystemActionReboot));
+  Check('п©я┐п╫п╨я┌ "п▓п╦п╪п╨п╫я┐я┌п╦" я│я┌п╟п╡ п╢я√я■я▌',
+    MenuCmd('п▓п╦п╪п╨п╫я┐я┌п╦') = CmdAppBase + DeskActionIndex(SystemActionShutdown));
+  Check('п©я┐п╫п╨я┌ "п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦" я│я┌п╟п╡ п╢я√я■я▌',
+    MenuCmd('п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦') = CmdAppBase + DeskActionIndex(SystemActionReboot));
 
   WmPostAppCmd(Wm, App, CmdAppBase + DeskActionIndex(SystemActionShutdown));
   AppDispatch(Wm, Dmg);
-  Check('натиснута д╕я ф╕ксу╓ нам╕р',
+  Check('п╫п╟я┌п╦я│п╫я┐я┌п╟ п╢я√я▐ я└я√п╨я│я┐я■ п╫п╟п╪я√я─',
     DeskLastRequest = DeskActionIndex(SystemActionShutdown));
 
-  Check('повернення в хост-режим',
+  Check('п©п╬п╡п╣я─п╫п╣п╫п╫я▐ п╡ я┘п╬я│я┌-я─п╣п╤п╦п╪',
     DeskApplyCapability(DeskHostCapability));
   DeskAction(SystemActionShutdown, Spec);
-  Check('знову недоступна', Spec.Availability = aaDisabled);
-  Check('знову з причиною хост-режиму', Spec.DisabledReason = ReasonHostMode);
+  Check('п╥п╫п╬п╡я┐ п╫п╣п╢п╬я│я┌я┐п©п╫п╟', Spec.Availability = aaDisabled);
+  Check('п╥п╫п╬п╡я┐ п╥ п©я─п╦я┤п╦п╫п╬я▌ я┘п╬я│я┌-я─п╣п╤п╦п╪я┐', Spec.DisabledReason = ReasonHostMode);
   AppBuildMenu(Wm, App);
-  Check('пункт знову вимкнений, але на м╕сц╕', MenuCmd('Вимкнути') = MiDisabled);
+  Check('п©я┐п╫п╨я┌ п╥п╫п╬п╡я┐ п╡п╦п╪п╨п╫п╣п╫п╦п╧, п╟п╩п╣ п╫п╟ п╪я√я│я├я√', MenuCmd('п▓п╦п╪п╨п╫я┐я┌п╦') = MiDisabled);
 
-  Check('повторна ре╓страц╕я н╕чого не дода╓',
+  Check('п©п╬п╡я┌п╬я─п╫п╟ я─п╣я■я│я┌я─п╟я├я√я▐ п╫я√я┤п╬пЁп╬ п╫п╣ п╢п╬п╢п╟я■',
     (DeskRegister(DeskHostCapability) = App) and (AppCount = 1));
 
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Fails]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Fails]));
   if Fails > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.

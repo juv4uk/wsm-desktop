@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ðÏ×ÅÄ¦ÎËÏ×¦ ÔÅÓÔÉ expression parser -> AST. }
+{ ÐŸÐ¾Ð²ÐµÐ´Ñ–Ð½ÐºÐ¾Ð²Ñ– Ñ‚ÐµÑÑ‚Ð¸ expression parser -> AST. }
 
 program kistochka_expression_selftest;
 
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_lexer, kistochka_ast, kistochka_expression_parser;

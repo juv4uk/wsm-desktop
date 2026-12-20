@@ -25,7 +25,7 @@
 }
 program wsm_classify;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser;
@@ -224,7 +224,7 @@ begin
     Inc(UnknownCount);
 end;
 
-{ Самотест розбору списку категор╕й. Н╕чого не чита╓ й не пише. }
+{ п║п╟п╪п╬я┌п╣я│я┌ я─п╬п╥п╠п╬я─я┐ я│п©п╦я│п╨я┐ п╨п╟я┌п╣пЁп╬я─я√п╧. п²я√я┤п╬пЁп╬ п╫п╣ я┤п╦я┌п╟я■ п╧ п╫п╣ п©п╦я┬п╣. }
 function RunSelfTest: LongInt;
 var
   Fails: LongInt;
@@ -240,23 +240,23 @@ var
 
 begin
   Fails := 0;
-  Check(CategoryInList('a', 'a|b|c'), 'перша категор╕я знаходиться');
-  Check(CategoryInList('b', 'a|b|c'), 'середня категор╕я знаходиться');
-  Check(CategoryInList('c', 'a|b|c'), 'остання категор╕я знаходиться');
-  Check(not CategoryInList('d', 'a|b|c'), 'в╕дсутня категор╕я не знаходиться');
-  Check(not CategoryInList('ab', 'a|b'), 'п╕дрядок не вважа╓ться категор╕╓ю');
-  Check(not CategoryInList('a', ''), 'порожн╕й список н╕чого не м╕стить');
-  Check(CategoryInList('одна', 'одна|дв╕'), 'кириличн╕ категор╕╖ працюють');
-  WriteLn('wsm_classify selftest: ', Fails, ' збо╖в');
+  Check(CategoryInList('a', 'a|b|c'), 'п©п╣я─я┬п╟ п╨п╟я┌п╣пЁп╬я─я√я▐ п╥п╫п╟я┘п╬п╢п╦я┌я▄я│я▐');
+  Check(CategoryInList('b', 'a|b|c'), 'я│п╣я─п╣п╢п╫я▐ п╨п╟я┌п╣пЁп╬я─я√я▐ п╥п╫п╟я┘п╬п╢п╦я┌я▄я│я▐');
+  Check(CategoryInList('c', 'a|b|c'), 'п╬я│я┌п╟п╫п╫я▐ п╨п╟я┌п╣пЁп╬я─я√я▐ п╥п╫п╟я┘п╬п╢п╦я┌я▄я│я▐');
+  Check(not CategoryInList('d', 'a|b|c'), 'п╡я√п╢я│я┐я┌п╫я▐ п╨п╟я┌п╣пЁп╬я─я√я▐ п╫п╣ п╥п╫п╟я┘п╬п╢п╦я┌я▄я│я▐');
+  Check(not CategoryInList('ab', 'a|b'), 'п©я√п╢я─я▐п╢п╬п╨ п╫п╣ п╡п╡п╟п╤п╟я■я┌я▄я│я▐ п╨п╟я┌п╣пЁп╬я─я√я■я▌');
+  Check(not CategoryInList('a', ''), 'п©п╬я─п╬п╤п╫я√п╧ я│п©п╦я│п╬п╨ п╫я√я┤п╬пЁп╬ п╫п╣ п╪я√я│я┌п╦я┌я▄');
+  Check(CategoryInList('п╬п╢п╫п╟', 'п╬п╢п╫п╟|п╢п╡я√'), 'п╨п╦я─п╦п╩п╦я┤п╫я√ п╨п╟я┌п╣пЁп╬я─я√я≈ п©я─п╟я├я▌я▌я┌я▄');
+  WriteLn('wsm_classify selftest: ', Fails, ' п╥п╠п╬я≈п╡');
   if Fails = 0 then
-    WriteLn('ус╕ перев╕рки пройдено');
+    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Result := Fails;
 end;
 
 var
   Text: TStringList;
   {$ifdef WSM_WASI}
-  { У WASI-збиранн╕ зв╕т приходить на stdin, тому чита╓мо рядок за рядком. }
+  { пё WASI-п╥п╠п╦я─п╟п╫п╫я√ п╥п╡я√я┌ п©я─п╦я┘п╬п╢п╦я┌я▄ п╫п╟ stdin, я┌п╬п╪я┐ я┤п╦я┌п╟я■п╪п╬ я─я▐п╢п╬п╨ п╥п╟ я─я▐п╢п╨п╬п╪. }
   Line: string;
   {$endif}
   Parser: TJSONParser;
@@ -273,10 +273,10 @@ begin
   Text := TStringList.Create;
   try
     {$ifdef WSM_WASI}
-    { WASI-збирання: р╕вень witness дозволя╓ fd_read, fd_write ╕ proc_exit, а
-      args_get/args_sizes_get в╕дклада╓. Тому argv тут не чита╓ться взагал╕ й
-      жодного файлу не в╕дкрива╓ться: зв╕т приходить на stdin. Г╕лка argv,
-      нав╕ть недосяжна, лишила б ╕мпорт args_get у модул╕. }
+    { WASI-п╥п╠п╦я─п╟п╫п╫я▐: я─я√п╡п╣п╫я▄ witness п╢п╬п╥п╡п╬п╩я▐я■ fd_read, fd_write я√ proc_exit, п╟
+      args_get/args_sizes_get п╡я√п╢п╨п╩п╟п╢п╟я■. п╒п╬п╪я┐ argv я┌я┐я┌ п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐ п╡п╥п╟пЁп╟п╩я√ п╧
+      п╤п╬п╢п╫п╬пЁп╬ я└п╟п╧п╩я┐ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐: п╥п╡я√я┌ п©я─п╦я┘п╬п╢п╦я┌я▄ п╫п╟ stdin. п⌠я√п╩п╨п╟ argv,
+      п╫п╟п╡я√я┌я▄ п╫п╣п╢п╬я│я▐п╤п╫п╟, п╩п╦я┬п╦п╩п╟ п╠ я√п╪п©п╬я─я┌ args_get я┐ п╪п╬п╢я┐п╩я√. }
     while not EOF(Input) do
     begin
       ReadLn(Input, Line);

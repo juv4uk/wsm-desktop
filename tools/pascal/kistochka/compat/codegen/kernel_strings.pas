@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Рядков╕ л╕терали як PAnsiChar: пул з к╕нцевим нулем, склеювання, #N, '' всередин╕. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ п═я▐п╢п╨п╬п╡я√ п╩я√я┌п╣я─п╟п╩п╦ я▐п╨ PAnsiChar: п©я┐п╩ п╥ п╨я√п╫я├п╣п╡п╦п╪ п╫я┐п╩п╣п╪, я│п╨п╩п╣я▌п╡п╟п╫п╫я▐, #N, '' п╡я│п╣я─п╣п╢п╦п╫я√. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_strings;
 var
   Buf: array[0..63] of Byte;

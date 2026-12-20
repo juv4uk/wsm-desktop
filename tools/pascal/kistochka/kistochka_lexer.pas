@@ -4,7 +4,7 @@
 
 unit kistochka_lexer;
 
-{$mode fpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 

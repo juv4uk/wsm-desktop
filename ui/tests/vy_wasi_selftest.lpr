@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест хоста WASI P1 (vy_wasi) на модулях, з╕браних вручну в байтах. }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{ п║п╟п╪п╬я┌п╣я│я┌ я┘п╬я│я┌п╟ WASI P1 (vy_wasi) п╫п╟ п╪п╬п╢я┐п╩я▐я┘, п╥я√п╠я─п╟п╫п╦я┘ п╡я─я┐я┤п╫я┐ п╡ п╠п╟п╧я┌п╟я┘. }
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program vy_wasi_selftest;
 
 uses
@@ -100,42 +100,42 @@ begin
   end;
 
   H := Default(TWasiHost);
-  Check('fd_seek: хост видав теку', WasiHostGrantDir(H, Root));
+  Check('fd_seek: я┘п╬я│я┌ п╡п╦п╢п╟п╡ я┌п╣п╨я┐', WasiHostGrantDir(H, Root));
   Fd := WasiFileOpen(H.Files, 'seek.txt');
-  Check('fd_seek: файл в╕дкрито', Fd >= 3);
+  Check('fd_seek: я└п╟п╧п╩ п╡я√п╢п╨я─п╦я┌п╬', Fd >= 3);
   Inst := Default(TWasmInst);
   SetLength(Inst.Mem, 64);
   HostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_seek');
 
   { fd_seek(fd, offset:i64, whence:i32, newoffset:i32*). Offset 2 -
-    безпосередн╓ 64-б╕тне значення, не вказ╕вник на гостьову пам'ять. }
+    п╠п╣п╥п©п╬я│п╣я─п╣п╢п╫я■ 64-п╠я√я┌п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐, п╫п╣ п╡п╨п╟п╥я√п╡п╫п╦п╨ п╫п╟ пЁп╬я│я┌я▄п╬п╡я┐ п©п╟п╪'я▐я┌я▄. }
   Args[0] := QWord(Fd);
   Args[1] := 2;
   Args[2] := 0;
   Args[3] := 16;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 4, Res);
-  Check('fd_seek: абсолютне зм╕щення прийняте', (Trap = wtNone) and (Res = 0));
-  Check('fd_seek: newoffset записано як i64',
+  Check('fd_seek: п╟п╠я│п╬п╩я▌я┌п╫п╣ п╥п╪я√я┴п╣п╫п╫я▐ п©я─п╦п╧п╫я▐я┌п╣', (Trap = wtNone) and (Res = 0));
+  Check('fd_seek: newoffset п╥п╟п©п╦я│п╟п╫п╬ я▐п╨ i64',
     WasmMemRead(Inst, 16, 8, Raw) and (DecodeLe64(Raw) = 2));
 
-  { CUR з в╕д'╓мним i64 offset перев╕ря╓ знакове трактування ABI. }
+  { CUR п╥ п╡я√п╢'я■п╪п╫п╦п╪ i64 offset п©п╣я─п╣п╡я√я─я▐я■ п╥п╫п╟п╨п╬п╡п╣ я┌я─п╟п╨я┌я┐п╡п╟п╫п╫я▐ ABI. }
   Args[1] := QWord(Int64(-1));
   Args[2] := 1;
   Args[3] := 24;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 4, Res);
-  Check('fd_seek: в╕д' + #39 + '╓мне в╕дносне зм╕щення', (Trap = wtNone) and (Res = 0));
-  Check('fd_seek: повернуто нову позиц╕ю 1',
+  Check('fd_seek: п╡я√п╢' + #39 + 'я■п╪п╫п╣ п╡я√п╢п╫п╬я│п╫п╣ п╥п╪я√я┴п╣п╫п╫я▐', (Trap = wtNone) and (Res = 0));
+  Check('fd_seek: п©п╬п╡п╣я─п╫я┐я┌п╬ п╫п╬п╡я┐ п©п╬п╥п╦я├я√я▌ 1',
     WasmMemRead(Inst, 24, 8, Raw) and (DecodeLe64(Raw) = 1));
 
-  { Непридатний вказ╕вник не повинен зм╕нити позиц╕ю файла. }
+  { п²п╣п©я─п╦п╢п╟я┌п╫п╦п╧ п╡п╨п╟п╥я√п╡п╫п╦п╨ п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╥п╪я√п╫п╦я┌п╦ п©п╬п╥п╦я├я√я▌ я└п╟п╧п╩п╟. }
   Args[1] := 0;
   Args[2] := 0;
   Args[3] := 60;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 4, Res);
-  Check('fd_seek: хибний newoffset pointer да╓ EFAULT',
+  Check('fd_seek: я┘п╦п╠п╫п╦п╧ newoffset pointer п╢п╟я■ EFAULT',
     (Trap = wtNone) and (Res = 21));
   K := WasiFileRead(H.Files, Fd, 1, Data);
-  Check('fd_seek: EFAULT не зм╕нив позиц╕ю файла', (K = 1) and (Data = 'b'));
+  Check('fd_seek: EFAULT п╫п╣ п╥п╪я√п╫п╦п╡ п©п╬п╥п╦я├я√я▌ я└п╟п╧п╩п╟', (K = 1) and (Data = 'b'));
 
   WasiFileClose(H.Files, Fd);
   WasiFilesCloseAll(H.Files);
@@ -166,81 +166,81 @@ begin
 
   H := Default(TWasiHost);
   H.Files.Root := Root;
-  Check('fd_tell: запис кореня без видач╕ не да╓ capability',
+  Check('fd_tell: п╥п╟п©п╦я│ п╨п╬я─п╣п╫я▐ п╠п╣п╥ п╡п╦п╢п╟я┤я√ п╫п╣ п╢п╟я■ capability',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
-  Check('path_open: запис кореня без видач╕ не да╓ capability',
+  Check('path_open: п╥п╟п©п╦я│ п╨п╬я─п╣п╫я▐ п╠п╣п╥ п╡п╦п╢п╟я┤я√ п╫п╣ п╢п╟я■ capability',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
   H.Files.Root := '';
   Inst := Default(TWasmInst);
   SetLength(Inst.Mem, 64);
   HostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_fdstat_get');
-  Check('fd_fdstat_get ╓ базовим ╕мпортом', HostId > 0);
-  Check('fd_tell без видано╖ теки не резолвиться',
+  Check('fd_fdstat_get я■ п╠п╟п╥п╬п╡п╦п╪ я√п╪п©п╬я─я┌п╬п╪', HostId > 0);
+  Check('fd_tell п╠п╣п╥ п╡п╦п╢п╟п╫п╬я≈ я┌п╣п╨п╦ п╫п╣ я─п╣п╥п╬п╩п╡п╦я┌я▄я│я▐',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
 
   Args[0] := 1;
   Args[1] := 0;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('stdout fdstat: усп╕х', (Trap = wtNone) and (Res = 0));
-  Check('stdout fdstat: character device ╕ лише FD_WRITE',
+  Check('stdout fdstat: я┐я│п©я√я┘', (Trap = wtNone) and (Res = 0));
+  Check('stdout fdstat: character device я√ п╩п╦я┬п╣ FD_WRITE',
     WasmMemRead(Inst, 0, 24, Raw) and (Length(Raw) = 24) and
     (Byte(Raw[1]) = 2) and (DecodeLe64(Copy(Raw, 9, 8)) = 64));
 
   Args[0] := 0;
   Args[1] := 0;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('stdin без реал╕зац╕╖: EBADF', (Trap = wtNone) and (Res = 8));
+  Check('stdin п╠п╣п╥ я─п╣п╟п╩я√п╥п╟я├я√я≈: EBADF', (Trap = wtNone) and (Res = 8));
 
-  Check('хост вида╓ теку', WasiHostGrantDir(H, Root));
+  Check('я┘п╬я│я┌ п╡п╦п╢п╟я■ я┌п╣п╨я┐', WasiHostGrantDir(H, Root));
   Fd := WasiFileOpen(H.Files, 'stat.txt');
-  Check('файл отриму╓ дескриптор', Fd >= 3);
+  Check('я└п╟п╧п╩ п╬я┌я─п╦п╪я┐я■ п╢п╣я│п╨я─п╦п©я┌п╬я─', Fd >= 3);
   FdTellHostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell');
-  Check('fd_tell видано разом ╕з файловою текою', FdTellHostId > 0);
+  Check('fd_tell п╡п╦п╢п╟п╫п╬ я─п╟п╥п╬п╪ я√п╥ я└п╟п╧п╩п╬п╡п╬я▌ я┌п╣п╨п╬я▌', FdTellHostId > 0);
 
   Args[0] := QWord(Fd);
   Args[1] := 16;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('файловий fdstat: усп╕х', (Trap = wtNone) and (Res = 0));
-  Check('filetype regular file та нульове padding',
+  Check('я└п╟п╧п╩п╬п╡п╦п╧ fdstat: я┐я│п©я√я┘', (Trap = wtNone) and (Res = 0));
+  Check('filetype regular file я┌п╟ п╫я┐п╩я▄п╬п╡п╣ padding',
     WasmMemRead(Inst, 16, 24, Raw) and (Length(Raw) = 24) and
     (Byte(Raw[1]) = 4) and (Copy(Raw, 2, 7) = StringOfChar(#0, 7)));
   Check('rights_base = FD_READ | FD_SEEK | FD_TELL',
     DecodeLe64(Copy(Raw, 9, 8)) = 38);
-  Check('rights_inheriting порожн╕й',
+  Check('rights_inheriting п©п╬я─п╬п╤п╫я√п╧',
     Copy(Raw, 17, 8) = StringOfChar(#0, 8));
 
-  Check('fd_tell: файл перем╕щено на позиц╕ю 2',
+  Check('fd_tell: я└п╟п╧п╩ п©п╣я─п╣п╪я√я┴п╣п╫п╬ п╫п╟ п©п╬п╥п╦я├я√я▌ 2',
     WasiFileSeek(H.Files, Fd, 2, 0) = 0);
   Args[0] := QWord(Fd);
   Args[1] := 32;
   Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
-  Check('fd_tell: поверта╓ поточну позиц╕ю', (Trap = wtNone) and (Res = 0) and
+  Check('fd_tell: п©п╬п╡п╣я─я┌п╟я■ п©п╬я┌п╬я┤п╫я┐ п©п╬п╥п╦я├я√я▌', (Trap = wtNone) and (Res = 0) and
     WasmMemRead(Inst, 32, 8, Raw) and (DecodeLe64(Raw) = 2));
 
   Args[1] := 60;
   Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
-  Check('fd_tell: хибний вказ╕вник да╓ EFAULT',
+  Check('fd_tell: я┘п╦п╠п╫п╦п╧ п╡п╨п╟п╥я√п╡п╫п╦п╨ п╢п╟я■ EFAULT',
     (Trap = wtNone) and (Res = 21));
 
   Args[0] := WasiFdMax;
   Args[1] := 16;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('нев╕домий дескриптор: EBADF', (Trap = wtNone) and (Res = 8));
+  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ п╢п╣я│п╨я─п╦п©я┌п╬я─: EBADF', (Trap = wtNone) and (Res = 8));
 
   Args[0] := QWord(Fd);
   Args[1] := 60;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('fdstat за межею пам''ят╕: EFAULT',
+  Check('fdstat п╥п╟ п╪п╣п╤п╣я▌ п©п╟п╪''я▐я┌я√: EFAULT',
     (Trap = wtNone) and (Res = 21));
 
-  Check('закриття файлового дескриптора', WasiFileClose(H.Files, Fd) = 0);
+  Check('п╥п╟п╨я─п╦я┌я┌я▐ я└п╟п╧п╩п╬п╡п╬пЁп╬ п╢п╣я│п╨я─п╦п©я┌п╬я─п╟', WasiFileClose(H.Files, Fd) = 0);
   Args[0] := QWord(Fd);
   Args[1] := 16;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('закритий дескриптор: EBADF', (Trap = wtNone) and (Res = 8));
+  Check('п╥п╟п╨я─п╦я┌п╦п╧ п╢п╣я│п╨я─п╦п©я┌п╬я─: EBADF', (Trap = wtNone) and (Res = 8));
   Args[1] := 32;
   Trap := WasiCall(@H, @Inst, FdTellHostId, @Args[0], 2, Res);
-  Check('fd_tell для закритого дескриптора: EBADF',
+  Check('fd_tell п╢п╩я▐ п╥п╟п╨я─п╦я┌п╬пЁп╬ п╢п╣я│п╨я─п╦п©я┌п╬я─п╟: EBADF',
     (Trap = wtNone) and (Res = 8));
 
   WasiFilesCloseAll(H.Files);
@@ -249,7 +249,7 @@ begin
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
@@ -262,56 +262,56 @@ begin
   Good := Hx(Head + Types + Imports + Rest +
     '0A 13 01 11 00 41 01 41 00 41 01 41 14 10 00 1A 41 03 10 01 0B ' + Data);
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('hello: запуск без помилки', Err = '');
+  Check('hello: п╥п╟п©я┐я│п╨ п╠п╣п╥ п©п╬п╪п╦п╩п╨п╦', Err = '');
   Check('hello: stdout "hi\n"', H.Out = 'hi' + #10);
-  Check('hello: stderr порожн╕й', H.Err = '');
-  Check('hello: proc_exit(3) да╓ код 3', H.Exited and (H.ExitCode = 3));
+  Check('hello: stderr п©п╬я─п╬п╤п╫я√п╧', H.Err = '');
+  Check('hello: proc_exit(3) п╢п╟я■ п╨п╬п╢ 3', H.Exited and (H.ExitCode = 3));
 
-  { fd 5 не ╕сну╓: fd_write поверта╓ ErrBadF=8, модуль виходить з цим кодом }
+  { fd 5 п╫п╣ я√я│п╫я┐я■: fd_write п©п╬п╡п╣я─я┌п╟я■ ErrBadF=8, п╪п╬п╢я┐п╩я▄ п╡п╦я┘п╬п╢п╦я┌я▄ п╥ я├п╦п╪ п╨п╬п╢п╬п╪ }
   Good := Hx(Head + Types + Imports + Rest +
     '0A 10 01 0E 00 41 05 41 00 41 01 41 14 10 00 10 01 0B ' + Data);
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('fd 5: вив╕д не пишеться, код виходу 8 (EBADF)', (Err = '') and (H.Out = '') and (H.ExitCode = 8));
+  Check('fd 5: п╡п╦п╡я√п╢ п╫п╣ п©п╦я┬п╣я┌я▄я│я▐, п╨п╬п╢ п╡п╦я┘п╬п╢я┐ 8 (EBADF)', (Err = '') and (H.Out = '') and (H.ExitCode = 8));
 
-  { fd 2 ╕де в stderr }
+  { fd 2 я√п╢п╣ п╡ stderr }
   Good := Hx(Head + Types + Imports + Rest +
     '0A 13 01 11 00 41 02 41 00 41 01 41 14 10 00 1A 41 00 10 01 0B ' + Data);
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('fd 2: вив╕д у stderr, не в stdout', (Err = '') and (H.Err = 'hi' + #10) and (H.Out = ''));
+  Check('fd 2: п╡п╦п╡я√п╢ я┐ stderr, п╫п╣ п╡ stdout', (Err = '') and (H.Err = 'hi' + #10) and (H.Out = ''));
 
-  { iovec за межею пам'ят╕: EFAULT=21 }
+  { iovec п╥п╟ п╪п╣п╤п╣я▌ п©п╟п╪'я▐я┌я√: EFAULT=21 }
   Good := Hx(Head + Types + Imports + Rest +
     '0A 12 01 10 00 41 01 41 FF FF 03 41 01 41 14 10 00 10 01 0B ' + Data);
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('iovec поза пам''яттю: EFAULT, н╕чого не записано', (Err = '') and (H.Out = '') and (H.ExitCode = 21));
+  Check('iovec п©п╬п╥п╟ п©п╟п╪''я▐я┌я┌я▌: EFAULT, п╫я√я┤п╬пЁп╬ п╫п╣ п╥п╟п©п╦я│п╟п╫п╬', (Err = '') and (H.Out = '') and (H.ExitCode = 21));
 
-  { ╕мпорт поза allowlist (path_open) не вида╓ться }
+  { я√п╪п©п╬я─я┌ п©п╬п╥п╟ allowlist (path_open) п╫п╣ п╡п╦п╢п╟я■я┌я▄я│я▐ }
   Good := Hx(Head + '01 04 01 60 00 00 02 24 01 16 ' + Wasi + '09 70 61 74 68 5F 6F 70 65 6E 00 00 ' +
     '03 02 01 00 07 0A 01 06 5F 73 74 61 72 74 00 01 0A 04 01 02 00 0B');
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('path_open не в allowlist: модуль не створю╓ться', Pos('path_open', Err) > 0);
+  Check('path_open п╫п╣ п╡ allowlist: п╪п╬п╢я┐п╩я▄ п╫п╣ я│я┌п╡п╬я─я▌я■я┌я▄я│я▐', Pos('path_open', Err) > 0);
 
-  { чужий модуль ╕мпорт╕в теж не отриму╓ }
+  { я┤я┐п╤п╦п╧ п╪п╬п╢я┐п╩я▄ я√п╪п©п╬я─я┌я√п╡ я┌п╣п╤ п╫п╣ п╬я┌я─п╦п╪я┐я■ }
   Good := Hx(Head + '01 04 01 60 00 00 02 0B 01 03 65 6E 76 03 66 6F 6F 00 00 ' +
     '03 02 01 00 07 0A 01 06 5F 73 74 61 72 74 00 01 0A 04 01 02 00 0B');
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('env.foo не вида╓ться', Pos('env.foo', Err) > 0);
+  Check('env.foo п╫п╣ п╡п╦п╢п╟я■я┌я▄я│я▐', Pos('env.foo', Err) > 0);
 
-  { без _start }
+  { п╠п╣п╥ _start }
   Good := Hx(Head + '01 04 01 60 00 00 03 02 01 00 0A 04 01 02 00 0B');
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('без _start: зрозум╕ла в╕дмова', Pos('_start', Err) > 0);
+  Check('п╠п╣п╥ _start: п╥я─п╬п╥я┐п╪я√п╩п╟ п╡я√п╢п╪п╬п╡п╟', Pos('_start', Err) > 0);
 
-  { паливо зупиня╓ неск╕нченний цикл ╕ тут }
+  { п©п╟п╩п╦п╡п╬ п╥я┐п©п╦п╫я▐я■ п╫п╣я│п╨я√п╫я┤п╣п╫п╫п╦п╧ я├п╦п╨п╩ я√ я┌я┐я┌ }
   Good := Hx(Head + '01 04 01 60 00 00 03 02 01 00 07 0A 01 06 5F 73 74 61 72 74 00 00 ' +
     '0A 09 01 07 00 03 40 0C 00 0B 0B');
   Err := WasiRun(Good, [], 5000, Inst, H);
-  Check('неск╕нченний _start зупиня╓ паливо', Pos('паливо', Err) > 0);
+  Check('п╫п╣я│п╨я√п╫я┤п╣п╫п╫п╦п╧ _start п╥я┐п©п╦п╫я▐я■ п©п╟п╩п╦п╡п╬', Pos('п©п╟п╩п╦п╡п╬', Err) > 0);
 
   TestFdSeekAbi;
   TestFdFdstatAbi;
 
-  WriteLn('Перев╕рок: ', Checks, '; помилок: ', Failures);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, '; п©п╬п╪п╦п╩п╬п╨: ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('VY_WASI_SELFTEST_OK');

@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Системн╕ гл╕фи WSM: 32x32, 1 б╕т, прозорий фон. }
+{ п║п╦я│я┌п╣п╪п╫я√ пЁп╩я√я└п╦ WSM: 32x32, 1 п╠я√я┌, п©я─п╬п╥п╬я─п╦п╧ я└п╬п╫. }
 unit vy_devicons;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -32,9 +32,9 @@ implementation
 
 const
   Names: array[0..DevIconCount - 1] of string =
-    ('Мережа', 'Звук', 'Екран', 'Клав╕атура',
-     'Накопичувач', 'Живлення', 'Батарея', 'Замок',
-     'Процесор', 'Пам''ять', 'Граф╕ка', 'USB');
+    ('п°п╣я─п╣п╤п╟', 'п≈п╡я┐п╨', 'п∙п╨я─п╟п╫', 'п п╩п╟п╡я√п╟я┌я┐я─п╟',
+     'п²п╟п╨п╬п©п╦я┤я┐п╡п╟я┤', 'п√п╦п╡п╩п╣п╫п╫я▐', 'п▒п╟я┌п╟я─п╣я▐', 'п≈п╟п╪п╬п╨',
+     'п÷я─п╬я├п╣я│п╬я─', 'п÷п╟п╪''я▐я┌я▄', 'п⌠я─п╟я└я√п╨п╟', 'USB');
 
 function DevIconName(Icon: LongInt): string;
 begin

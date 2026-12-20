@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program kernel_unsigned_index;
 
-{ ╤ндекс масиву беззнакового типу. Ядро ╕ндексу╓ так б╕тову карту:
-  BlockMap[ByteIndex], де ByteIndex: PtrUInt (wsm.kheap, рядок 74). }
+{ п├п╫п╢п╣п╨я│ п╪п╟я│п╦п╡я┐ п╠п╣п╥п╥п╫п╟п╨п╬п╡п╬пЁп╬ я┌п╦п©я┐. п╞п╢я─п╬ я√п╫п╢п╣п╨я│я┐я■ я┌п╟п╨ п╠я√я┌п╬п╡я┐ п╨п╟я─я┌я┐:
+  BlockMap[ByteIndex], п╢п╣ ByteIndex: PtrUInt (wsm.kheap, я─я▐п╢п╬п╨ 74). }
 
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 var
   Map: array[0..7] of Byte;
@@ -30,7 +30,7 @@ begin
   if Map[0] = 11 then
     Code := Code + 4;
 
-  { Знаковий ╕ндекс працю╓ як ран╕ше. }
+  { п≈п╫п╟п╨п╬п╡п╦п╧ я√п╫п╢п╣п╨я│ п©я─п╟я├я▌я■ я▐п╨ я─п╟п╫я√я┬п╣. }
   if Map[LongInt(3)] = 42 then
     Code := Code + 8;
 

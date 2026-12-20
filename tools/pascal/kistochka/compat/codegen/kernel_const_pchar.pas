@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program kernel_const_pchar;
 
-{ Тип╕зована стала-вказ╕вник: `const D: PChar = '...'`. Саме так у
-  лексер╕ К╕сточки оголошено директиви ({$asmmode intel} тощо). }
+{ п╒п╦п©я√п╥п╬п╡п╟п╫п╟ я│я┌п╟п╩п╟-п╡п╨п╟п╥я√п╡п╫п╦п╨: `const D: PChar = '...'`. п║п╟п╪п╣ я┌п╟п╨ я┐
+  п╩п╣п╨я│п╣я─я√ п я√я│я┌п╬я┤п╨п╦ п╬пЁп╬п╩п╬я┬п╣п╫п╬ п╢п╦я─п╣п╨я┌п╦п╡п╦ ({$asmmode intel} я┌п╬я┴п╬). }
 
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 const
   Directive: PChar = 'intel';

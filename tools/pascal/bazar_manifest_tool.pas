@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  ╤нструмент побудови й перев╕рки покол╕ння системи Bazar.
+  п├п╫я│я┌я─я┐п╪п╣п╫я┌ п©п╬п╠я┐п╢п╬п╡п╦ п╧ п©п╣я─п╣п╡я√я─п╨п╦ п©п╬п╨п╬п╩я√п╫п╫я▐ я│п╦я│я┌п╣п╪п╦ Bazar.
 
-    bazar-manifest build ТЕКА-КЕШУ СПИСОК-ВИБОРУ ВИХ╤ДНИЙ-МАН╤ФЕСТ [ПОПЕРЕДН╤Й-МАН╤ФЕСТ]
-    bazar-manifest check МАН╤ФЕСТ
+    bazar-manifest build п╒п∙п п░-п п∙п╗пё п║п÷п≤п║п·п -п▓п≤п▒п·п═пё п▓п≤п╔п├п■п²п≤п≥-п°п░п²п├п╓п∙п║п╒ [п÷п·п÷п∙п═п∙п■п²п├п≥-п°п░п²п├п╓п∙п║п╒]
+    bazar-manifest check п°п░п²п├п╓п∙п║п╒
 
-  build бере лише ID з╕ списку вибору, зв╕ря╓ ╖х з index.txt та перев╕ря╓
-  narinfo ╕ SHA-256 NAR.xz. Попередн╕й ман╕фест зада╓ generation+1 ╕ SHA-256.
+  build п╠п╣я─п╣ п╩п╦я┬п╣ ID п╥я√ я│п©п╦я│п╨я┐ п╡п╦п╠п╬я─я┐, п╥п╡я√я─я▐я■ я≈я┘ п╥ index.txt я┌п╟ п©п╣я─п╣п╡я√я─я▐я■
+  narinfo я√ SHA-256 NAR.xz. п÷п╬п©п╣я─п╣п╢п╫я√п╧ п╪п╟п╫я√я└п╣я│я┌ п╥п╟п╢п╟я■ generation+1 я√ SHA-256.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program bazar_manifest_tool;
 
 uses
@@ -33,7 +33,7 @@ begin
   ErrorText := '';
   if not IsRegularFile(Path) then
   begin
-    ErrorText := 'не звичайний файл або в╕дсутн╕й: ' + Path;
+    ErrorText := 'п╫п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩ п╟п╠п╬ п╡я√п╢я│я┐я┌п╫я√п╧: ' + Path;
     Exit;
   end;
   try
@@ -41,7 +41,7 @@ begin
     try
       if (F.Size <= 0) or (F.Size > InputMaxBytes) then
       begin
-        ErrorText := 'розм╕р файла ма╓ бути в межах 1..1 MiB: ' + Path;
+        ErrorText := 'я─п╬п╥п╪я√я─ я└п╟п╧п╩п╟ п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ 1..1 MiB: ' + Path;
         Exit;
       end;
       SetLength(Text, F.Size);
@@ -52,7 +52,7 @@ begin
   except
     on E: Exception do
     begin
-      ErrorText := 'не вдалося прочитати ' + Path + ': ' + E.Message;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ ' + Path + ': ' + E.Message;
       Exit;
     end;
   end;
@@ -94,8 +94,8 @@ begin
       Exit(False);
 end;
 
-{ Декоду╓ Nix base32 SHA-256 у байти у т╕й сам╕й little-bit order,
-  яку використову╓ NarInfoHashNixBase32. }
+{ п■п╣п╨п╬п╢я┐я■ Nix base32 SHA-256 я┐ п╠п╟п╧я┌п╦ я┐ я┌я√п╧ я│п╟п╪я√п╧ little-bit order,
+  я▐п╨я┐ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■ NarInfoHashNixBase32. }
 function NixHashToHex(const Value: string; out Hex: string): Boolean;
 const
   Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';
@@ -108,7 +108,7 @@ begin
   Hex := '';
   if not ValidNixHash(Value) then
     Exit;
-  { У 256 б╕т╕в перша base32 цифра ма╓ лише один значущий б╕т. }
+  { пё 256 п╠я√я┌я√п╡ п©п╣я─я┬п╟ base32 я├п╦я└я─п╟ п╪п╟я■ п╩п╦я┬п╣ п╬п╢п╦п╫ п╥п╫п╟я┤я┐я┴п╦п╧ п╠я√я┌. }
   if not (Value[8] in ['0', '1']) then
     Exit;
 
@@ -181,7 +181,7 @@ begin
   ErrorText := '';
   if not IsRegularFile(Path) then
   begin
-    ErrorText := 'арх╕в не ╓ звичайним файлом: ' + Path;
+    ErrorText := 'п╟я─я┘я√п╡ п╫п╣ я■ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪: ' + Path;
     Exit;
   end;
   try
@@ -195,7 +195,7 @@ begin
   except
     on E: Exception do
     begin
-      ErrorText := 'не вдалося хешувати ' + Path + ': ' + E.Message;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ я┘п╣я┬я┐п╡п╟я┌п╦ ' + Path + ': ' + E.Message;
       Exit;
     end;
   end;
@@ -226,50 +226,50 @@ begin
      not UniqueNarInfoField(InfoText, 'NarHash', NarHash) or
      not UniqueNarInfoField(InfoText, 'NarSize', NarSizeText) then
   begin
-    ErrorText := 'narinfo ма╓ в╕дсутн╓ або повторне поле для ' + Package.Id;
+    ErrorText := 'narinfo п╪п╟я■ п╡я√п╢я│я┐я┌п╫я■ п╟п╠п╬ п©п╬п╡я┌п╬я─п╫п╣ п©п╬п╩п╣ п╢п╩я▐ ' + Package.Id;
     Exit;
   end;
 
   if StorePath <> '/bazar/' + Package.Id then
   begin
-    ErrorText := 'StorePath narinfo не в╕дпов╕да╓ ID ' + Package.Id;
+    ErrorText := 'StorePath narinfo п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ ID ' + Package.Id;
     Exit;
   end;
   if Url <> 'nar/' + Package.Id + '.nar.xz' then
   begin
-    ErrorText := 'URL narinfo не в╕дпов╕да╓ ID ' + Package.Id;
+    ErrorText := 'URL narinfo п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ ID ' + Package.Id;
     Exit;
   end;
   if Compression <> 'xz' then
   begin
-    ErrorText := 'п╕дтриму╓ться лише Compression: xz для ' + Package.Id;
+    ErrorText := 'п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ Compression: xz п╢п╩я▐ ' + Package.Id;
     Exit;
   end;
   if (not ValidNixHash(FileHash)) or (not ValidNixHash(NarHash)) then
   begin
-    ErrorText := 'narinfo ма╓ некоректний SHA-256 Nix-base32 для ' + Package.Id;
+    ErrorText := 'narinfo п╪п╟я■ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ SHA-256 Nix-base32 п╢п╩я▐ ' + Package.Id;
     Exit;
   end;
   if Copy(Package.NarInfo, 1, 32) <> Copy(NarHash, 8, 32) then
   begin
-    ErrorText := '╕м''я narinfo не в╕дпов╕да╓ NarHash для ' + Package.Id;
+    ErrorText := 'я√п╪''я▐ narinfo п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ NarHash п╢п╩я▐ ' + Package.Id;
     Exit;
   end;
   if not NixHashToHex(NarHash, NarHashHex) then
   begin
-    ErrorText := 'NarHash не ╓ канон╕чним SHA-256 Nix-base32 для ' + Package.Id;
+    ErrorText := 'NarHash п╫п╣ я■ п╨п╟п╫п╬п╫я√я┤п╫п╦п╪ SHA-256 Nix-base32 п╢п╩я▐ ' + Package.Id;
     Exit;
   end;
   if Copy(Package.Id, Length(Package.Id) - 6, 7) <>
      Copy(NarHashHex, 1, 7) then
   begin
-    ErrorText := 'короткий ID пакета не в╕дпов╕да╓ NarHash для ' + Package.Id;
+    ErrorText := 'п╨п╬я─п╬я┌п╨п╦п╧ ID п©п╟п╨п╣я┌п╟ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ NarHash п╢п╩я▐ ' + Package.Id;
     Exit;
   end;
   if not ParseQWord(FileSizeText, DeclaredFileSize) or
      not ParseQWord(NarSizeText, DeclaredNarSize) then
   begin
-    ErrorText := 'narinfo ма╓ некоректний FileSize або NarSize для ' + Package.Id;
+    ErrorText := 'narinfo п╪п╟я■ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ FileSize п╟п╠п╬ NarSize п╢п╩я▐ ' + Package.Id;
     Exit;
   end;
 
@@ -277,18 +277,18 @@ begin
     Exit;
   if ActualSize <> DeclaredFileSize then
   begin
-    ErrorText := 'FileSize narinfo не зб╕га╓ться з NAR.xz для ' + Package.Id;
+    ErrorText := 'FileSize narinfo п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ NAR.xz п╢п╩я▐ ' + Package.Id;
     Exit;
   end;
   ExpectedHash := 'sha256:' + NarInfoHashNixBase32(ActualHash);
   if FileHash <> ExpectedHash then
   begin
-    ErrorText := 'FileHash narinfo не зб╕га╓ться з NAR.xz для ' + Package.Id;
+    ErrorText := 'FileHash narinfo п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ NAR.xz п╢п╩я▐ ' + Package.Id;
     Exit;
   end;
   if DeclaredNarSize = 0 then
   begin
-    ErrorText := 'NarSize ма╓ бути додатним для ' + Package.Id;
+    ErrorText := 'NarSize п╪п╟я■ п╠я┐я┌п╦ п╢п╬п╢п╟я┌п╫п╦п╪ п╢п╩я▐ ' + Package.Id;
     Exit;
   end;
   Result := True;
@@ -303,18 +303,18 @@ begin
   ErrorText := '';
   if PathExistsNoFollow(Path) then
   begin
-    ErrorText := 'вих╕дний файл уже ╕сну╓: ' + Path;
+    ErrorText := 'п╡п╦я┘я√п╢п╫п╦п╧ я└п╟п╧п╩ я┐п╤п╣ я√я│п╫я┐я■: ' + Path;
     Exit;
   end;
   if not DirectoryExists(ExtractFileDir(Path)) then
   begin
-    ErrorText := 'каталог для вих╕дного файла не ╕сну╓: ' + ExtractFileDir(Path);
+    ErrorText := 'п╨п╟я┌п╟п╩п╬пЁ п╢п╩я▐ п╡п╦я┘я√п╢п╫п╬пЁп╬ я└п╟п╧п╩п╟ п╫п╣ я√я│п╫я┐я■: ' + ExtractFileDir(Path);
     Exit;
   end;
   TempPath := Path + '.tmp-' + IntToStr(GetTickCount64);
   if PathExistsNoFollow(TempPath) then
   begin
-    ErrorText := 'тимчасовий файл уже ╕сну╓: ' + TempPath;
+    ErrorText := 'я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ я└п╟п╧п╩ я┐п╤п╣ я√я│п╫я┐я■: ' + TempPath;
     Exit;
   end;
   try
@@ -328,13 +328,13 @@ begin
     if PathExistsNoFollow(Path) then
     begin
       DeleteFile(TempPath);
-      ErrorText := 'вих╕дний файл з''явився п╕д час запису: ' + Path;
+      ErrorText := 'п╡п╦я┘я√п╢п╫п╦п╧ я└п╟п╧п╩ п╥''я▐п╡п╦п╡я│я▐ п©я√п╢ я┤п╟я│ п╥п╟п©п╦я│я┐: ' + Path;
       Exit;
     end;
     if not RenameFile(TempPath, Path) then
     begin
       DeleteFile(TempPath);
-      ErrorText := 'не вдалося атомарно опубл╕кувати ман╕фест: ' + Path;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╟я┌п╬п╪п╟я─п╫п╬ п╬п©я┐п╠п╩я√п╨я┐п╡п╟я┌п╦ п╪п╟п╫я√я└п╣я│я┌: ' + Path;
       Exit;
     end;
   except
@@ -342,7 +342,7 @@ begin
     begin
       if FileExists(TempPath) then
         DeleteFile(TempPath);
-      ErrorText := 'не вдалося записати ман╕фест: ' + E.Message;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п©п╦я│п╟я┌п╦ п╪п╟п╫я√я└п╣я│я┌: ' + E.Message;
       Exit;
     end;
   end;
@@ -361,7 +361,7 @@ begin
   if (Text = '') or (Text[Length(Text)] <> #10) or
      (Pos(#13, Text) > 0) or (Pos(#0, Text) > 0) then
   begin
-    ErrorText := 'список вибору ма╓ м╕стити непорожн╕ LF-рядки й завершальний LF';
+    ErrorText := 'я│п©п╦я│п╬п╨ п╡п╦п╠п╬я─я┐ п╪п╟я■ п╪я√я│я┌п╦я┌п╦ п╫п╣п©п╬я─п╬п╤п╫я√ LF-я─я▐п╢п╨п╦ п╧ п╥п╟п╡п╣я─я┬п╟п╩я▄п╫п╦п╧ LF';
     Exit;
   end;
 
@@ -376,18 +376,18 @@ begin
     if (Line = '') or (Line <> Trim(Line)) or
        (Pos(' ', Line) > 0) or (Pos(#9, Line) > 0) then
     begin
-      ErrorText := 'список вибору м╕стить порожн╕й рядок або проб╕ли';
+      ErrorText := 'я│п©п╦я│п╬п╨ п╡п╦п╠п╬я─я┐ п╪я√я│я┌п╦я┌я▄ п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╟п╠п╬ п©я─п╬п╠я√п╩п╦';
       Exit;
     end;
     if Packages.Count >= BazarManifestPackageMax then
     begin
-      ErrorText := 'список вибору м╕стить забагато пакет╕в';
+      ErrorText := 'я│п©п╦я│п╬п╨ п╡п╦п╠п╬я─я┐ п╪я√я│я┌п╦я┌я▄ п╥п╟п╠п╟пЁп╟я┌п╬ п©п╟п╨п╣я┌я√п╡';
       Exit;
     end;
     for I := 0 to Packages.Count - 1 do
       if Packages[I] = Line then
       begin
-        ErrorText := 'повторний ID у списку вибору: ' + Line;
+        ErrorText := 'п©п╬п╡я┌п╬я─п╫п╦п╧ ID я┐ я│п©п╦я│п╨я┐ п╡п╦п╠п╬я─я┐: ' + Line;
         Exit;
       end;
     Packages.Add(Line);
@@ -395,7 +395,7 @@ begin
 
   if Packages.Count = 0 then
   begin
-    ErrorText := 'список вибору не м╕стить пакет╕в';
+    ErrorText := 'я│п©п╦я│п╬п╨ п╡п╦п╠п╬я─я┐ п╫п╣ п╪я√я│я┌п╦я┌я▄ п©п╟п╨п╣я┌я√п╡';
     Exit;
   end;
   Result := True;
@@ -412,12 +412,12 @@ var
   I: Integer;
 begin
   if (ParamCount < 4) or (ParamCount > 5) then
-    Fail('вжиток: bazar-manifest build ТЕКА-КЕШУ СПИСОК-ВИБОРУ ВИХ╤ДНИЙ-МАН╤ФЕСТ [ПОПЕРЕДН╤Й-МАН╤ФЕСТ]');
+    Fail('п╡п╤п╦я┌п╬п╨: bazar-manifest build п╒п∙п п░-п п∙п╗пё п║п÷п≤п║п·п -п▓п≤п▒п·п═пё п▓п≤п╔п├п■п²п≤п≥-п°п░п²п├п╓п∙п║п╒ [п÷п·п÷п∙п═п∙п■п²п├п≥-п°п░п²п├п╓п∙п║п╒]');
   CacheDir := ExcludeTrailingPathDelimiter(ExpandFileName(ParamStr(2)));
   SelectionPath := ExpandFileName(ParamStr(3));
   OutputPath := ExpandFileName(ParamStr(4));
   if not DirectoryExists(CacheDir) then
-    Fail('нема╓ каталогу кешу: ' + CacheDir);
+    Fail('п╫п╣п╪п╟я■ п╨п╟я┌п╟п╩п╬пЁя┐ п╨п╣я┬я┐: ' + CacheDir);
   if not ReadTextFile(IncludeTrailingPathDelimiter(CacheDir) + 'index.txt',
     IndexText, ErrorText) then
     Fail(ErrorText);
@@ -437,9 +437,9 @@ begin
     if not ReadTextFile(PreviousPath, PreviousText, ErrorText) then
       Fail(ErrorText);
     if not BazarManifestParse(PreviousText, PreviousManifest, ErrorText) then
-      Fail('попередн╕й ман╕фест не пройшов перев╕рку: ' + ErrorText);
+      Fail('п©п╬п©п╣я─п╣п╢п╫я√п╧ п╪п╟п╫я√я└п╣я│я┌ п╫п╣ п©я─п╬п╧я┬п╬п╡ п©п╣я─п╣п╡я√я─п╨я┐: ' + ErrorText);
     if PreviousManifest.Generation = High(Int64) then
-      Fail('л╕чильник generation вичерпано');
+      Fail('п╩я√я┤п╦п╩я▄п╫п╦п╨ generation п╡п╦я┤п╣я─п©п╟п╫п╬');
     Manifest.Generation := PreviousManifest.Generation + 1;
     Digest := Sha256String(PreviousText);
   end
@@ -454,7 +454,7 @@ begin
     Fail(ErrorText);
   for I := 0 to Manifest.PackageCount - 1 do
     if not VerifyCachePackage(CacheDir, Manifest.Packages[I], ErrorText) then
-      Fail(ErrorText + ' (пакет ' + Manifest.Packages[I].Id + ')');
+      Fail(ErrorText + ' (п©п╟п╨п╣я┌ ' + Manifest.Packages[I].Id + ')');
 
   if not BazarManifestRender(Manifest, ManifestText, ErrorText) then
     Fail(ErrorText);
@@ -472,7 +472,7 @@ var
   Manifest: TBazarManifest;
 begin
   if ParamCount <> 2 then
-    Fail('вжиток: bazar-manifest check МАН╤ФЕСТ');
+    Fail('п╡п╤п╦я┌п╬п╨: bazar-manifest check п°п░п²п├п╓п∙п║п╒');
   if not ReadTextFile(ParamStr(2), Text, ErrorText) then
     Fail(ErrorText);
   if not BazarManifestParse(Text, Manifest, ErrorText) then
@@ -485,11 +485,11 @@ end;
 
 begin
   if ParamCount < 1 then
-    Fail('вжиток: build або check');
+    Fail('п╡п╤п╦я┌п╬п╨: build п╟п╠п╬ check');
   if ParamStr(1) = 'build' then
     BuildCommand
   else if ParamStr(1) = 'check' then
     CheckCommand
   else
-    Fail('нев╕дома команда: ' + ParamStr(1));
+    Fail('п╫п╣п╡я√п╢п╬п╪п╟ п╨п╬п╪п╟п╫п╢п╟: ' + ParamStr(1));
 end.
