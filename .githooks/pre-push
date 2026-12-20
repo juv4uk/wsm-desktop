@@ -1,0 +1,79 @@
+#!/bin/sh
+set -eu
+
+fail() {
+    printf '%s\n' "WSM push guard: $1" >&2
+    exit 1
+}
+
+check_identity() {
+    ident=$(git var "$1") || fail "cannot read $1"
+    case "$ident" in
+        'AHAPXICT <'*) ;;
+        *) fail "$1 must use AHAPXICT and the account's GitHub noreply address" ;;
+    esac
+
+    remainder=${ident#*<}
+    email=${remainder%%>*}
+    case "$email" in
+        *@users.noreply.github.com) ;;
+        *) fail "$1 must use the account's GitHub noreply address" ;;
+    esac
+}
+
+check_identity GIT_AUTHOR_IDENT
+check_identity GIT_COMMITTER_IDENT
+
+check_message() {
+    commit=$1
+    if git show -s --format=%B "$commit" | grep -Eiq '^[[:space:]]*co-authored-by:'; then
+        fail "commit $commit contains a co-author trailer"
+    fi
+    if git show -s --format=%B "$commit" | grep -Eiq '^[^[:cntrl:]]*generated with .*(claude|anthropic|codex|copilot|chatgpt|openai)'; then
+        fail "commit $commit contains an agent-generated footer"
+    fi
+    if git show -s --format=%B "$commit" | grep -Eiq 'https?://[^[:space:]]*(claude\.ai|claude\.com|anthropic|openai|copilot)[^[:space:]]*(session|/code/)'; then
+        fail "commit $commit contains an agent session URL"
+    fi
+
+    record=$(git show -s --format='%an%x09%ae%x09%cn%x09%ce' "$commit")
+    tab=$(printf '\t')
+    IFS="$tab" read -r author_name author_email committer_name committer_email <<EOF
+$record
+EOF
+    if [ "$author_name" = "AHAPXICT" ]; then
+        case "$author_email" in
+            *@users.noreply.github.com) ;;
+            *) fail "commit $commit has invalid AHAPXICT author email" ;;
+        esac
+    fi
+    if [ "$committer_name" = "AHAPXICT" ]; then
+        case "$committer_email" in
+            *@users.noreply.github.com) ;;
+            *) fail "commit $commit has invalid AHAPXICT committer email" ;;
+        esac
+    fi
+}
+
+while read -r local_ref local_sha remote_ref remote_sha
+do
+    [ -n "${local_sha:-}" ] || continue
+    case "$local_sha" in
+        *[!0-9a-fA-F]*|'') continue ;;
+    esac
+    if [ "$local_sha" = "$(printf '%0*s' "${#local_sha}" '' | tr ' ' 0)" ]; then
+        continue
+    fi
+
+    if [ -n "${remote_sha:-}" ] && [ "$remote_sha" != "$(printf '%0*s' "${#remote_sha}" '' | tr ' ' 0)" ] &&
+       git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+        range="$remote_sha..$local_sha"
+    else
+        range=$local_sha
+    fi
+
+    for commit in $(git rev-list "$range")
+    do
+        check_message "$commit"
+    done
+done
