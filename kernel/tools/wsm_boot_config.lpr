@@ -2,7 +2,7 @@ program wsm_boot_config;
 
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 
-{$mode objfpc}{$H+}{$CODEPAGE 65001}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 const
   ConfigBytes = 133;
