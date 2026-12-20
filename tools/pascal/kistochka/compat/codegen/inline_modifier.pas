@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {$mode objfpc}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program inline_modifier;
 { Дв╕ форми модиф╕катора: п╕сля крапки з комою ╕ перед нею. FPC прийма╓
   обидв╕, тож К╕сточка теж мусить - ╕ так само ╕гнорувати його. }

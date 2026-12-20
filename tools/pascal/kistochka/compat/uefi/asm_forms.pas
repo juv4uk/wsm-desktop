@@ -4,7 +4,7 @@
   не мусить, лише збиратися й дизасемблюватися (tests/asm_forms.sh).
 }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 {$asmmode intel}
 program asm_forms;
 

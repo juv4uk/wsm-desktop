@@ -3,7 +3,7 @@
   тип╕зований вказ╕вник ╕ голий `Pointer` (роз╕менування без типу, як у
   `FillChar(Block^, SizeOf(Block^), 0)` у ядр╕). }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_fillchar_deref;
 
 var

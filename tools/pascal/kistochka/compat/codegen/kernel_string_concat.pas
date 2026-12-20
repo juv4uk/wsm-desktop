@@ -4,7 +4,7 @@
   п╕ти в ц╕лу арифметику. Перев╕ря╓мо вм╕ст по символах, а не лише те, що
   програма з╕бралася: саме тут ц╕ла арифметика дала б тихо ╕нший рядок. }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_string_concat;
 
 const

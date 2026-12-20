@@ -6,7 +6,7 @@
   вказ╕вник. Доти ця форма в╕дмовляла ceTypeMismatch: г╕лка exit знала лише
   скалярний EmitStore ╕ виклик, що поверта╓ запис. }
 {$mode objfpc}{$H-}
-{$codepage 21866}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_exit_record_var;
 
 type
