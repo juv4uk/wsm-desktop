@@ -24,6 +24,11 @@ jobs:
         uses: ./.github/actions/fpc-only-runner
       - name: Verify repository line endings are LF
         run: sh scripts/check-lf-line-endings.sh
+      - name: Test push-guard history boundary
+        run: |
+          sh -n .githooks/pre-push
+          sh -n tests/test-pre-push-guard.sh
+          sh tests/test-pre-push-guard.sh
       - name: Verify KOI8-U log boundary
         run: sh tests/test-koi8u-runner-log-boundary.sh
       - name: Enforce KOI8-U-only source vocabulary
