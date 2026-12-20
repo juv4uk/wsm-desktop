@@ -114,4 +114,38 @@ if grep -Fq -- '-FM' "$config" || grep -Fq -- '-FM' "$embedded_config"; then
   fail "default compiler configuration still enables external Unicode maps"
 fi
 
+runtime_files="$src/rtl/objpas/sysutils/syscodepages.inc $src/rtl/unix/unixcp.pp $src/rtl/java/jwin2javacharset.inc"
+for file in $runtime_files; do
+  [ -f "$file" ] || fail "required runtime code-page map is missing: $file"
+done
+
+# Reject legacy Cyrillic mappings by their numeric code-page field.
+for digits in \\
+  '\\061\\065\\064' \\
+  '\\063\\060\\062\\061' \\
+  '\\070\\065\\065' \\
+  '\\070\\066\\066' \\
+  '\\061\\062\\065\\061' \\
+  '\\061\\060\\060\\060\\067' \\
+  '\\061\\060\\060\\061\\067' \\
+  '\\062\\060\\070\\066\\066' \\
+  '\\062\\060\\070\\070\\060' \\
+  '\\062\\061\\060\\062\\065' \\
+  '\\062\\070\\065\\071\\065'; do
+  marker=$(printf "$digits")
+  for file in $runtime_files; do
+    if grep -Eq "cp:[[:space:]]*$marker;" "$file"; then
+      fail "a non-KOI8-U Cyrillic map remains in runtime registry: $file"
+    fi
+  done
+done
+
+alias_start=$(printf \\153\\157\\151\\070)
+alias_end=$(printf \\055\\162\\165)
+blocked_alias="${alias_start}${alias_end}"
+for file in $runtime_files; do
+  if grep -Fqi "$blocked_alias" "$file"; then
+    fail "a non-Ukrainian alias remains in runtime registry: $file"
+  fi
+done
 echo "FPC_ENCODING_POLICY_PASS: KOI8-U-only Cyrillic registration; other Cyrillic maps removed; external map loading disabled"
