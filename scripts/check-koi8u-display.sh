@@ -44,6 +44,18 @@ check_file() {
   done < "$tmp/conflicts.tsv"
 
   active_header=$(sed -n '1,60p' "$source" | grep -vE '^[[:space:]]*//' || true)
+  working_tree_encoding=$(git check-attr working-tree-encoding -- "$file" | sed 's/^.*: //')
+  if printf '%s\\n' "$active_header" | grep -Eiq '\\{\\$CODEPAGE[[:space:]]*UTF8\\}'; then
+    if [ "$working_tree_encoding" = "KOI8-U" ]; then
+      echo "KOI8U_DISPLAY_GUARD_FAIL: $file declares UTF-8 but Git would transcode it as KOI8-U" >&2
+      file_bad=1
+    fi
+  elif printf '%s\\n' "$active_header" | grep -Eiq 'CODEPAGE[[:space:]]*(21866|KOI8U)'; then
+    if [ "$working_tree_encoding" != "KOI8-U" ]; then
+      echo "KOI8U_DISPLAY_GUARD_FAIL: $file declares KOI8-U but lacks working-tree-encoding=KOI8-U for GitHub display" >&2
+      file_bad=1
+    fi
+  fi
   if printf '%s\n' "$active_header" | grep -Eiq '\{\$CODEPAGE[[:space:]]*UTF8\}'; then
     if ! iconv -f UTF-8 -t UTF-8 "$source" >/dev/null 2>&1; then
       echo "KOI8U_DISPLAY_GUARD_FAIL: $file declares UTF-8 but contains invalid bytes" >&2

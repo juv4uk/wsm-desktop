@@ -12,6 +12,13 @@ git -C "$repo" init -q
 git -C "$repo" config user.name "WSM encoding test"
 git -C "$repo" config user.email "encoding-test@example.invalid"
 
+cat > "$repo/.gitattributes" <<'EOF'
+*.pas text eol=lf working-tree-encoding=KOI8-U
+*.lpr text eol=lf working-tree-encoding=KOI8-U
+utf8-all.pas text eol=lf -working-tree-encoding
+invalid-utf8.pas text eol=lf -working-tree-encoding
+EOF
+
 mkdir -p "$repo/ui/src" "$repo/ui/tests"
 cat > "$repo/ui/src/vy_wm.pas" <<'EOF'
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
@@ -59,6 +66,40 @@ write_source "$koi_decl" "$repo/native-all.pas" "$native_bytes"
 write_source "$utf8_decl" "$repo/utf8-all.pas" "$utf8_bytes"
 git -C "$repo" add native-all.pas utf8-all.pas
 (cd "$repo" && sh scripts/check-koi8u-display.sh)
+
+# A native KOI8-U source without the Git display mapping must be refused.
+cp "$repo/.gitattributes" "$tmp/gitattributes.good"
+cat > "$repo/.gitattributes" <<'EOF'
+*.pas text eol=lf -working-tree-encoding
+*.lpr text eol=lf working-tree-encoding=KOI8-U
+utf8-all.pas text eol=lf -working-tree-encoding
+invalid-utf8.pas text eol=lf -working-tree-encoding
+EOF
+if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+  echo "KOI8U_DISPLAY_TEST_FAIL: native Pascal without Git display mapping passed" >&2
+  exit 1
+fi
+grep -q 'lacks working-tree-encoding=KOI8-U' "$tmp/out" || {
+  cat "$tmp/out" >&2
+  exit 1
+}
+
+# A UTF-8 Pascal island must opt out of KOI8-U transcoding.
+cat > "$repo/.gitattributes" <<'EOF'
+*.pas text eol=lf working-tree-encoding=KOI8-U
+*.lpr text eol=lf working-tree-encoding=KOI8-U
+invalid-utf8.pas text eol=lf -working-tree-encoding
+EOF
+if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+  echo "KOI8U_DISPLAY_TEST_FAIL: UTF-8 Pascal island with KOI8-U filter passed" >&2
+  exit 1
+fi
+grep -q 'declares UTF-8 but Git would transcode it as KOI8-U' "$tmp/out" || {
+  cat "$tmp/out" >&2
+  exit 1
+}
+cp "$tmp/gitattributes.good" "$repo/.gitattributes"
+
 
 # Every one of the eight wrong glyphs must be refused under both declarations.
 for declaration in "$koi_decl" "$utf8_decl"; do

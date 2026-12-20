@@ -56,6 +56,24 @@ tools/pascal/kistochka/tests/selfbuild_stage_chain.sh text eol=lf working-tree-e
 tools/pascal/kistochka/tests/uefi.sh text eol=lf working-tree-encoding=KOI8-U
 tools/pascal/tests/koi8u_iconv.sh text eol=lf working-tree-encoding=KOI8-U
 ui/fp/patch-ide.sh text eol=lf working-tree-encoding=KOI8-U
-ui/src/vy_cmd.pas text eol=lf working-tree-encoding=KOI8-U
-ui/tests/vy_cmd_selftest.lpr text eol=lf working-tree-encoding=KOI8-U
 scripts/apt-drop-microsoft.sh text eol=lf working-tree-encoding=KOI8-U
+
+
+# Pascal Git blobs are UTF-8 for readable review; checkout restores native KOI8-U.
+# UTF-8-declared sources are explicit islands and must not be transcoded.
+*.pas text eol=lf working-tree-encoding=KOI8-U
+*.pp text eol=lf working-tree-encoding=KOI8-U
+*.lpr text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/koi8_u_rtl_selftest.pas text eol=lf -working-tree-encoding
+ui/src/vy_proto_koi8u.pas text eol=lf -working-tree-encoding
+tools/pascal/wsm_fpc_diagnostics_selftest.pas text eol=lf -working-tree-encoding
+tools/pascal/wsm_latynka.pas text eol=lf -working-tree-encoding
+tools/pascal/latunka_selftest.pas text eol=lf -working-tree-encoding
+ui/fonts/studies/ukr_ze_16x16_study.pas text eol=lf -working-tree-encoding
+tools/pascal/latunka.pas text eol=lf -working-tree-encoding
+tools/pascal/wsm_pascal_ua_selftest.pas text eol=lf -working-tree-encoding
+tools/pascal/wsm_gen_uk_ide.pas text eol=lf -working-tree-encoding
+tools/pascal/wsm_pascal_ua.pas text eol=lf -working-tree-encoding
+tools/pascal/kistochka/compat/codegen/kernel_shortstring_copy.pas text eol=lf -working-tree-encoding
+tools/pascal/kistochka/compat/codegen/kernel_for_global_counter.pas text eol=lf -working-tree-encoding
+ui/tests/vy_text_emoji_truncate_selftest.lpr text eol=lf -working-tree-encoding
