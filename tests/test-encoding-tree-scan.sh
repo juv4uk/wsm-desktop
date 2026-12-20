@@ -27,10 +27,30 @@ fi
 grep -Fq 'KOI8U_AS_LATIN1_MOJIBAKE bad-mojibake.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 git -C "$repo" rm --cached -q bad-mojibake.txt
 rm -f "$repo/bad-mojibake.txt"
+
+# UTF-8 mojibake caused by decoding the original UTF-8 bytes as Windows-1252.
+printf '%s\\n' 'Ð”Ð¾Ð²Ð¾Ð´Ð¸Ð¼Ð¾' > "$repo/bad-cp1252.txt"
+git -C "$repo" add bad-cp1252.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: CP1252 mojibake passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_MOJIBAKE_AS_CP1252 bad-cp1252.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-cp1252.txt
+rm -f "$repo/bad-cp1252.txt"
+
+# UTF-8 mojibake caused by decoding the original UTF-8 bytes as Windows-1251.
+printf '%s\\n' 'РџСЂРёРІС–С‚' > "$repo/bad-cp1251.txt"
+git -C "$repo" add bad-cp1251.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: CP1251 mojibake passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_MOJIBAKE_AS_CP1251 bad-cp1251.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-cp1251.txt
+rm -f "$repo/bad-cp1251.txt"
 printf '\342\225\223\n' > "$repo/bad-glyph.txt"
 git -C "$repo" add bad-glyph.txt
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: pseudo-graphic substitution passed" >&2; exit 1
 fi
 grep -Fq 'KOI8U_PSEUDOGRAPHIC_SUBSTITUTE bad-glyph.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
-echo "ENCODING_SCAN_TEST_PASS: clean UTF-8 accepted; both corruptions rejected"
+echo "ENCODING_SCAN_TEST_PASS: clean UTF-8 accepted; KOI8-U, CP1251, CP1252 and pseudo-graphic corruption rejected"
