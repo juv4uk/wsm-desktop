@@ -3,7 +3,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **proposed / validation protocol**
-- Пов’язана задача: [#69](https://github.com/juv4uk/wsm-desktop/issues/69)
+- Пов'язана задача: [#69](https://github.com/juv4uk/wsm-desktop/issues/69)
 - Матриця тестування: [#8](https://github.com/juv4uk/wsm-desktop/issues/8)
 - Upstream tooling audit: [#4](https://github.com/juv4uk/wsm-desktop/issues/4)
 - Driver/runtime evidence: [#16](https://github.com/juv4uk/wsm-desktop/issues/16)
@@ -34,13 +34,13 @@
 
 Device-level attributes доступні лише для компонентів, де ядро експонує AER statistics. Root-port totals доступні лише для відповідних AER-capable Root Ports / Root Complex Event Collectors. Інші attributes можуть бути відсутні через можливості пристрою, ядра або платформи.
 
-**Статус ABI:** ці sysfs attributes задокументовані в Linux `Documentation/ABI/testing/sysfs-bus-pci-devices-aer`, тобто належать до testing ABI, а не до гарантовано стабільного sysfs API. Їхня наявність, назва або формат можуть змінюватися між kernel releases. Кожне evidence record має зберігати `kernel_release`, точну назву attribute, BDF джерела та результат читання. Якщо attribute відсутній, перейменований або його формат не розпізнано, результат — `unknown/not-collected`; не підміняти його нулем і не вгадувати нову назву.
+**Статус ABI:** ці sysfs attributes задокументовані в Linux `Documentation/ABI/testing/sysfs-bus-pci-devices-aer`, тобто належать до testing ABI, а не до гарантовано стабільного sysfs API. Їхня наявність, назва або формат можуть змінюватися між kernel releases. Кожне evidence record має зберігати `kernel_release`, точну назву attribute, BDF джерела та результат читання. Якщо attribute відсутній, перейменований або його формат не розпізнано, результат - `unknown/not-collected`; не підміняти його нулем і не вгадувати нову назву.
 
 ### 2.1 Критичні семантичні обмеження
 
 1. AER counters відображають помилки, побачені або повідомлені саме тим компонентом, на якому прочитано counter. Endpoint-проблема може бути зафіксована link partner або Root Port; сам endpoint може показувати нуль.
 2. Root Port totals агрегують повідомлення для PCIe hierarchy. Вони можуть включати помилки, які Root Port бачить у собі; не приписувати їх автоматично downstream endpoint.
-3. Один ERR_COR message може представляти кілька correctable errors. Тому `TOTAL_ERR_COR` не обов’язково дорівнює сумі деталізованих записів.
+3. Один ERR_COR message може представляти кілька correctable errors. Тому `TOTAL_ERR_COR` не обов'язково дорівнює сумі деталізованих записів.
 4. Відсутній або unreadable attribute означає `not-collected` / `unknown`, а не нуль.
 5. Ненульове значення не є самостійною причиною блокувати інсталяцію; воно може бути накопиченим історичним сигналом.
 6. Нульове значення означає лише те, що саме цей counter показує нуль, а не загальну справність.
@@ -70,7 +70,7 @@ done
 
 ### 3.1 Один snapshot і delta
 
-Один запуск preflight читає snapshot. Він не повинен називати абсолютне значення «кількістю помилок під час інсталяції» або «поточною частотою помилок».
+Один запуск preflight читає snapshot. Він не повинен називати абсолютне значення "кількістю помилок під час інсталяції" або "поточною частотою помилок".
 
 Delta між двома snapshot-ами можна обчислювати лише за одночасного виконання умов:
 - та сама boot session;
@@ -78,17 +78,17 @@ Delta між двома snapshot-ами можна обчислювати лиш
 - відомий монотонний порядок часу;
 - немає ознак reboot, driver/device reset або зміни джерела.
 
-Якщо лічильник зменшився, boot session змінилася або provenance не збігається — delta є `unknown`. Не припускати, що counter зберігається між reboot або driver reload.
+Якщо лічильник зменшився, boot session змінилася або provenance не збігається - delta є `unknown`. Не припускати, що counter зберігається між reboot або driver reload.
 
 ## 4. Attribution через topology
 
-Counter належить PCI function, на якій його прочитано. Щоб пов’язати його з endpoint, потрібні окремі явні topology relationships із #18.
+Counter належить PCI function, на якій його прочитано. Щоб пов'язати його з endpoint, потрібні окремі явні topology relationships із #18.
 
 Заборонено:
 - приписувати Root Port total найближчому або єдиному endpoint;
 - визначати джерело помилки за порядком PCI enumeration;
 - вважати endpoint із нульовими counters гарантовано справним;
-- об’єднувати Root Port та endpoint counters у спільний total.
+- об'єднувати Root Port та endpoint counters у спільний total.
 
 Якщо relationship відсутній або unknown, evidence лишається локальним для BDF джерела й не поширюється на інші пристрої.
 
@@ -100,10 +100,10 @@ Counter належить PCI function, на якій його прочитано
 devlink health show
 ```
 
-може показати status/configuration цих reporter-ів. Покриття залежить від конкретного драйвера. Відсутність reporter-а означає `not-available` / `not-collected`, а не «пристрій здоровий».
+може показати status/configuration цих reporter-ів. Покриття залежить від конкретного драйвера. Відсутність reporter-а означає `not-available` / `not-collected`, а не "пристрій здоровий".
 
 ### Дозволено в автоматичному preflight
-- `devlink health show` — лише GET/status/configuration query;
+- `devlink health show` - лише GET/status/configuration query;
 - зафіксувати, що binary/provider відсутній, reporter не зареєстрований або доступ заборонений;
 - локально зберігати мінімальний нормалізований результат без vendor/device dumps, які не потрібні для рішення.
 
@@ -151,10 +151,10 @@ AER / devlink observations можуть підтримати пояснювал�
 
 ## 8. Джерела
 
-- [Linux sysfs PCI AER ABI](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-bus-pci-devices-aer) — attributes, “as seen/reported” semantics та Root Port attribution.
-- [Linux PCIe AER HOWTO](https://www.kernel.org/doc/html/latest/PCI/pcieaer-howto.html) — error classes та модель обробки.
-- [Linux AER implementation](https://github.com/torvalds/linux/blob/master/drivers/pci/pcie/aer.c) — `DEVICE_ATTR_RO` counters.
-- [Linux devlink health](https://docs.kernel.org/6.19/networking/devlink/devlink-health.html) — reporter lifecycle, dumps та recovery.
-- [devlink netlink specification](https://docs.kernel.org/netlink/specs/devlink.html) — GET / SET / RECOVER / DIAGNOSE / DUMP operations і permissions.
+- [Linux sysfs PCI AER ABI](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-bus-pci-devices-aer) - attributes, "as seen/reported" semantics та Root Port attribution.
+- [Linux PCIe AER HOWTO](https://www.kernel.org/doc/html/latest/PCI/pcieaer-howto.html) - error classes та модель обробки.
+- [Linux AER implementation](https://github.com/torvalds/linux/blob/master/drivers/pci/pcie/aer.c) - `DEVICE_ATTR_RO` counters.
+- [Linux devlink health](https://docs.kernel.org/6.19/networking/devlink/devlink-health.html) - reporter lifecycle, dumps та recovery.
+- [devlink netlink specification](https://docs.kernel.org/netlink/specs/devlink.html) - GET / SET / RECOVER / DIAGNOSE / DUMP operations і permissions.
 
 Документ визначає безпечні правила збору. Він не стверджує, що будь-який AER counter, devlink reporter або фізичний PCIe link уже перевірено на машині користувача.

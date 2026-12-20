@@ -9,7 +9,7 @@
 
 ## Межа швидкого CI
 
-Hosted checks розділені за призначенням: native-runner-guard перевіряє всі workflow та shell-helper-и на заборонені runtime-команди, а також запускає Bash-перевірки каналу й source-budget; FPC build перевіряє Pascal-програми й системні шари, Bazar має власне пакувальне самоприймання, WASI та UI — окремі компіляційні перевірки. Hosted runner-и не встановлюють і не запускають Python/AWK. Вони не встановлюють QEMU, не збирають ISO й не запускають гостьові системи; runtime acceptance залишається окремим ручним кроком.
+Hosted checks розділені за призначенням: native-runner-guard перевіряє всі workflow та shell-helper-и на заборонені runtime-команди, а також запускає Bash-перевірки каналу й source-budget; FPC build перевіряє Pascal-програми й системні шари, Bazar має власне пакувальне самоприймання, WASI та UI - окремі компіляційні перевірки. Hosted runner-и не встановлюють і не запускають Python/AWK. Вони не встановлюють QEMU, не збирають ISO й не запускають гостьові системи; runtime acceptance залишається окремим ручним кроком.
 
 ## Ручне QEMU acceptance
 
@@ -21,9 +21,9 @@ make qemu-acceptance-manual
 
 Ціль послідовно запускає:
 
-1. `scripts/ci_qemu_guest_smoke.sh` — generic Linux guest boot під QEMU TCG без диска й мережі; очікуваний маркер `WSM_QEMU_GUEST_INIT_OK`.
-2. `scripts/ci_qemu_hwcheck_guest.py` — реальний `wsm-hwcheck` усередині disposable guest; runtime CPython завантажується за зафіксованим SHA-256, звіт передається через serial і перевіряється на host.
-3. `scripts/ci_cxl_qemu_guest.py --timeout 90` — read-only CXL Type 3 enumeration у гостьовому ядрі; host-модулі не завантажуються й host sysfs не змінюється.
+1. `scripts/ci_qemu_guest_smoke.sh` - generic Linux guest boot під QEMU TCG без диска й мережі; очікуваний маркер `WSM_QEMU_GUEST_INIT_OK`.
+2. `scripts/ci_qemu_hwcheck_guest.py` - реальний `wsm-hwcheck` усередині disposable guest; runtime CPython завантажується за зафіксованим SHA-256, звіт передається через serial і перевіряється на host.
+3. `scripts/ci_cxl_qemu_guest.py --timeout 90` - read-only CXL Type 3 enumeration у гостьовому ядрі; host-модулі не завантажуються й host sysfs не змінюється.
 
 Команди можна запускати окремо для локалізації проблеми. Відсутні інструменти, модулі або права мають завершуватися явною помилкою, а не пропуском із PASS.
 
