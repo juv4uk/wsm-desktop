@@ -4638,7 +4638,7 @@ end;
 procedure Call(Node: TAstNodeId);
 var
   Callee, Argument, Arg1, Arg2, Arg3, ArgInner, ValueNode: TAstNodeId;
-  Routine, ArgDesc: LongInt;
+  Routine, ArgDesc, Scratch: LongInt;
   ArgWritable: Boolean;
   After: TTokenKind;
   BackwardJump, DoneJump: LongInt;
@@ -4916,6 +4916,28 @@ begin
       Routine := CalledRoutine(Callee);
     if Routine < 0 then
       Fail(ceUnknownName, Node)
+    else if Routines[Routine].ResultByRef then
+    begin
+      { Результат-запис (╕ ShortString) поверта╓ться прихованим вказ╕вником
+        на призначення. Коли виклик сто╖ть оператором, призначення нема╓ -
+        ╕ п╕дпрограма писала б за вказ╕вником, якого н╕хто не передав
+        (зв╕дси псування пам'ят╕ й пад╕ння). М╕сце п╕д в╕дкинутий
+        результат беремо на стеку на час самого виклику. }
+      Scratch := Descs[Routines[Routine].ResultDesc].Size;
+      if Scratch < 1 then
+        Scratch := 1;
+      Emit3($48, $81, $EC);              { sub rsp, Scratch }
+      EmitNumber(Scratch, 4);
+      Emit3($48, $89, $E0);              { mov rax, rsp }
+      Emit($50);                         { push адреси результату }
+      ResultDestPending := True;
+      Invoke(Routine, Argument, Node);
+      if Failure = ceNone then
+      begin
+        Emit3($48, $81, $C4);            { add rsp, Scratch }
+        EmitNumber(Scratch, 4);
+      end;
+    end
     else
       Invoke(Routine, Argument, Node);
   end;
