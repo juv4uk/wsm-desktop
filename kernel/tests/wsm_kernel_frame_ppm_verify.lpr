@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
- $>50=F>60 ?5@56VD>0$>04DC QEMU ?D>F8 74B65@465=>3> PBM P4 ,EB4DB>689$AFV;, ui/expected/kernel-boot.pbm).
-  GOP$:44@$68DV2=NTFLAO$?>$F5=BDC;$6A5$?>?5$?>70 5F0?>=>< <4T$5CF8 5V;<<.
+  Побайтова перевірка кадру QEMU проти фізичного Full HD PBM P4 (ui/expected/kernel-boot-fullhd.pbm).
+  GOP кадр вирівнюється по центру; все поле поза еталоном має бути білим.
 }
 program wsm_kernel_frame_ppm_verify;
 
