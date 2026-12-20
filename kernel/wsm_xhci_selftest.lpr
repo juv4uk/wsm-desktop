@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самотест xHCI capability inventory.
-  Модель MMIO не ма╓ операц╕й запису: перев╕ря╓мо лише читання CAP space.
+  п║п╟п╪п╬я┌п╣я│я┌ xHCI capability inventory.
+  п°п╬п╢п╣п╩я▄ MMIO п╫п╣ п╪п╟я■ п╬п©п╣я─п╟я├я√п╧ п╥п╟п©п╦я│я┐: п©п╣я─п╣п╡я√я─я▐я■п╪п╬ п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐ CAP space.
 }
 {$mode objfpc}{$H-}{$J-}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program wsm_xhci_selftest;
@@ -102,17 +102,17 @@ begin
   NewModel;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, Base, MapBytes, E);
-  Check('вал╕дний xHCI capability block прийнято', Ok and (E = xeNone));
-  Check('верс╕я та довжина CAP прочитан╕', (C.Version = $0100) and
+  Check('п╡п╟п╩я√п╢п╫п╦п╧ xHCI capability block п©я─п╦п╧п╫я▐я┌п╬', Ok and (E = xeNone));
+  Check('п╡п╣я─я│я√я▐ я┌п╟ п╢п╬п╡п╤п╦п╫п╟ CAP п©я─п╬я┤п╦я┌п╟п╫я√', (C.Version = $0100) and
     (C.CapLength = $20));
-  Check('ресурси декодовано без втрати пол╕в', (C.MaxSlots = 8) and
+  Check('я─п╣я│я┐я─я│п╦ п╢п╣п╨п╬п╢п╬п╡п╟п╫п╬ п╠п╣п╥ п╡я┌я─п╟я┌п╦ п©п╬п╩я√п╡', (C.MaxSlots = 8) and
     (C.MaxInterrupters = 8) and (C.MaxPorts = 4));
-  Check('64-bit address ╕ context size декодовано', C.Address64 and C.ContextSize64);
-  Check('doorbell/runtime offsets збережено', (C.Dboff = $2000) and
+  Check('64-bit address я√ context size п╢п╣п╨п╬п╢п╬п╡п╟п╫п╬', C.Address64 and C.ContextSize64);
+  Check('doorbell/runtime offsets п╥п╠п╣я─п╣п╤п╣п╫п╬', (C.Dboff = $2000) and
     (C.Rtsoff = $1000));
-  Check('р╕вно с╕м MMIO читань ╕ один fence', (M.Reads = 7) and (M.Fences = 1));
-  Check('MMIO чита╓ться лише 32-б╕тними словами', not M.BadWidth);
-  Check('результат позначено inventoried', C.Inventoried);
+  Check('я─я√п╡п╫п╬ я│я√п╪ MMIO я┤п╦я┌п╟п╫я▄ я√ п╬п╢п╦п╫ fence', (M.Reads = 7) and (M.Fences = 1));
+  Check('MMIO я┤п╦я┌п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ 32-п╠я√я┌п╫п╦п╪п╦ я│п╩п╬п╡п╟п╪п╦', not M.BadWidth);
+  Check('я─п╣п╥я┐п╩я▄я┌п╟я┌ п©п╬п╥п╫п╟я┤п╣п╫п╬ inventoried', C.Inventoried);
 end;
 
 procedure InvalidArguments;
@@ -126,24 +126,24 @@ begin
   NewModel;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, 0, MapBytes, E);
-  Check('нульова BAR база в╕дхиля╓ться', (not Ok) and (E = xeBadArgument) and
+  Check('п╫я┐п╩я▄п╬п╡п╟ BAR п╠п╟п╥п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', (not Ok) and (E = xeBadArgument) and
     (M.Reads = 0));
 
   NewModel;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, Base + 2, MapBytes, E);
-  Check('невир╕вняна BAR база в╕дхиля╓ться', (not Ok) and (E = xeBadArgument) and
+  Check('п╫п╣п╡п╦я─я√п╡п╫я▐п╫п╟ BAR п╠п╟п╥п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', (not Ok) and (E = xeBadArgument) and
     (M.Reads = 0));
 
   NewModel;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, Base, WSM_XHCI_CAP_BYTES - 1, E);
-  Check('обр╕зане MMIO-в╕кно в╕дхиля╓ться', (not Ok) and (E = xeBadArgument) and
+  Check('п╬п╠я─я√п╥п╟п╫п╣ MMIO-п╡я√п╨п╫п╬ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', (not Ok) and (E = xeBadArgument) and
     (M.Reads = 0));
 
   FillChar(Empty, SizeOf(Empty), 0);
   Ok := WsmXhciInventory(C, Empty, Base, MapBytes, E);
-  Check('в╕дсутн╕й MMIO callback в╕дхиля╓ться', (not Ok) and (E = xeBadArgument));
+  Check('п╡я√п╢я│я┐я┌п╫я√п╧ MMIO callback п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', (not Ok) and (E = xeBadArgument));
 end;
 
 procedure InvalidRegisters;
@@ -157,55 +157,55 @@ begin
   M.Regs[0] := 0;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, Base, MapBytes, E);
-  Check('нульовий capability register означа╓ не-контролер',
+  Check('п╫я┐п╩я▄п╬п╡п╦п╧ capability register п╬п╥п╫п╟я┤п╟я■ п╫п╣-п╨п╬п╫я┌я─п╬п╩п╣я─',
     (not Ok) and (E = xeNotController));
 
   NewModel;
   M.Regs[0] := $01000010;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, Base, MapBytes, E);
-  Check('CAPLENGTH менший за capability block в╕дхиля╓ться',
+  Check('CAPLENGTH п╪п╣п╫я┬п╦п╧ п╥п╟ capability block п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     (not Ok) and (E = xeBadCapabilityLength));
 
   NewModel;
   M.Regs[0] := $01000022;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, Base, MapBytes, E);
-  Check('невир╕вняний CAPLENGTH в╕дхиля╓ться',
+  Check('п╫п╣п╡п╦я─я√п╡п╫я▐п╫п╦п╧ CAPLENGTH п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     (not Ok) and (E = xeBadCapabilityLength));
 
   NewModel;
   M.Regs[0] := $00000020;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, Base, MapBytes, E);
-  Check('нульова верс╕я xHCI в╕дхиля╓ться', (not Ok) and (E = xeBadVersion));
+  Check('п╫я┐п╩я▄п╬п╡п╟ п╡п╣я─я│я√я▐ xHCI п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', (not Ok) and (E = xeBadVersion));
 
   NewModel;
   M.Regs[1] := 0;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, Base, MapBytes, E);
-  Check('контролер без слот╕в/переривань/порт╕в в╕дхиля╓ться',
+  Check('п╨п╬п╫я┌я─п╬п╩п╣я─ п╠п╣п╥ я│п╩п╬я┌я√п╡/п©п╣я─п╣я─п╦п╡п╟п╫я▄/п©п╬я─я┌я√п╡ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     (not Ok) and (E = xeNoResources));
 
   NewModel;
   M.Regs[5] := $00002001;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, Base, MapBytes, E);
-  Check('невир╕вняний DBOFF в╕дхиля╓ться', (not Ok) and
+  Check('п╫п╣п╡п╦я─я√п╡п╫я▐п╫п╦п╧ DBOFF п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', (not Ok) and
     (E = xeBadDoorbellOffset));
 
   NewModel;
   M.Regs[6] := $00001001;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, Base, MapBytes, E);
-  Check('невир╕вняний RTSOFF в╕дхиля╓ться', (not Ok) and
+  Check('п╫п╣п╡п╦я─я√п╡п╫я▐п╫п╦п╧ RTSOFF п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', (not Ok) and
     (E = xeBadRuntimeOffset));
 
   NewModel;
   M.FailAt := 3;
   Env := MakeEnv;
   Ok := WsmXhciInventory(C, Env, Base, MapBytes, E);
-  Check('помилка MMIO читання не маску╓ться', (not Ok) and (E = xeMmio));
+  Check('п©п╬п╪п╦п╩п╨п╟ MMIO я┤п╦я┌п╟п╫п╫я▐ п╫п╣ п╪п╟я│п╨я┐я■я┌я▄я│я▐', (not Ok) and (E = xeMmio));
 end;
 
 begin
