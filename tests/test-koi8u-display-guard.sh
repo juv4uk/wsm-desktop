@@ -10,6 +10,13 @@ cp "$root/tools/encoding/maps/koi8u-display-conflicts.tsv" "$repo/tools/encoding
 git -C "$repo" init -q
 git -C "$repo" config user.name "WSM encoding test"
 git -C "$repo" config user.email "encoding-test@example.invalid"
+
+mkdir -p "$repo/ui/src"
+cat > "$repo/ui/src/vy_wm.pas" <<'EOF'
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+program WindowManagerSentinelFixture;
+begin end.
+EOF
 cat > "$repo/ascii.pas" <<'EOF'
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program NativeAscii;
