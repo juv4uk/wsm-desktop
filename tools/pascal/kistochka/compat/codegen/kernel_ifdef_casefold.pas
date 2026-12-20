@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$MoDe ObJfPc}{$h-}
+{$MoDe ObJfPc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}{$h-}
 program kernel_ifdef_casefold;
 {$ifdef unix}
 const UnixValue: LongInt = 1;

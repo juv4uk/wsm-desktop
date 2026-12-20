@@ -5,7 +5,7 @@ program kernel_high_of_type;
   переповнення: if Size > High(QWord) - Summary.OtherBytes then
   (wsm.memmap, рядок 101). }
 
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}{$J-}
 
 var
   C: LongInt;

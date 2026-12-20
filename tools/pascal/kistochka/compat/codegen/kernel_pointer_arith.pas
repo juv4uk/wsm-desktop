@@ -5,7 +5,7 @@ program kernel_pointer_arith;
   Саме так ядро обходить таблицю рег╕он╕в (wsm.memmap):
   Regions + PtrUInt(I) * WSM_MEMMAP_REGION_BYTES. }
 
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}{$J-}
 
 type
   TBytes = array[0..7] of Byte;

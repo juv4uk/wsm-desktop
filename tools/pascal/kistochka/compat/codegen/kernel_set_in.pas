@@ -2,7 +2,7 @@
 { Належн╕сть до множини-значення: X in S, де S - зм╕нна типу set of T,
   а не л╕терал. Плюс д╕апазон lo..hi у конструктор╕ множини.
   Кожен крок зв╕ря╓ться з FPC тим самим кодом виходу. }
-{$mode fpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
 program kernel_set_in;
 
 type

@@ -5,7 +5,7 @@
   що для рутин: до шести скалярних параметр╕в System V кладе в
   рег╕стри так само, як К╕сточка.
   На цьому стояв kernel/wsm_dma.pas, а в╕д нього - чотири модул╕ ядра. }
-{$mode fpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
 program kernel_cdecl_proctype;
 
 type

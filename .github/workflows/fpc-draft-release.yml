@@ -196,10 +196,23 @@ jobs:
           printf 'iso_artifact_name=%s\n' "$iso_artifact" >> "$GITHUB_OUTPUT"
           printf 'qemu_artifact_name=%s\n' "$qemu_artifact" >> "$GITHUB_OUTPUT"
           printf 'release_tag=wsm-fpc-uefi-preview-%s\n' "$short_commit" >> "$GITHUB_OUTPUT"
+
+          # Глобальна (UTC) мітка часу джерельного коміту. Опублікований ISO
+          # носить її в імені, щоб збірки відрізнялися без залежності від
+          # локальної зони раннера й без покладання на тег релізу.
+          commit_json="$(gh api "repos/$GITHUB_REPOSITORY/commits/$source_commit")"
+          commit_utc="$(jq -r '.commit.committer.date // empty' <<< "$commit_json")"
+          [[ "$commit_utc" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || {
+            echo "::error::Не вдалося отримати UTC-час джерельного коміту: $commit_utc"
+            exit 1
+          }
+          iso_stamp="${commit_utc:0:10}T${commit_utc:11:2}-${commit_utc:14:2}-${commit_utc:17:2}Z"
+          printf 'iso_stamp=%s\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
+          printf 'iso_asset_name=wsm-fpc-uefi-preview-%s.iso\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
           echo "Пройшли FPC build і незалежний OVMF/QEMU acceptance для $source_commit"
 
       - name: Завантажити ISO artifact з точного CI-прогону
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ steps.source.outputs.iso_artifact_name }}
           run-id: ${{ steps.source.outputs.source_run_id }}
@@ -207,7 +220,7 @@ jobs:
           path: ${{ runner.temp }}/wsm-fpc-iso
 
       - name: Завантажити QEMU evidence з того самого CI-прогону
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ steps.source.outputs.qemu_artifact_name }}
           run-id: ${{ steps.source.outputs.source_run_id }}
@@ -300,13 +313,17 @@ jobs:
           RUN_CONCLUSION: ${{ steps.source.outputs.run_conclusion }}
           ISO_SHA: ${{ steps.artifact.outputs.iso_sha256 }}
           ISO_BYTES: ${{ steps.artifact.outputs.iso_size_bytes }}
+          ISO_STAMP: ${{ steps.source.outputs.iso_stamp }}
+          ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
         run: |
           set -euo pipefail
           assets="$RUNNER_TEMP/wsm-fpc-preview-assets"
           mkdir -p "$assets"
-          cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-fpc-uefi-preview.iso" "$assets/"
+          cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-fpc-uefi-preview.iso" "$assets/$ISO_ASSET_NAME"
           cp "$RUNNER_TEMP/wsm-fpc-iso/manifest.txt" "$assets/"
           cp "$RUNNER_TEMP/wsm-fpc-iso/SHA256SUMS" "$assets/"
+          # SHA256SUMS у бандлі має називати саме той файл, який опубліковано.
+          sed -i "s|wsm-fpc-uefi-preview\.iso|$ISO_ASSET_NAME|g" "$assets/SHA256SUMS"
           cp "$RUNNER_TEMP/wsm-fpc-iso/eltorito-report.txt" "$assets/"
           cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/acceptance.txt" "$assets/qemu-acceptance.txt"
           cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/serial.log" "$assets/qemu-serial.log"
@@ -326,6 +343,7 @@ jobs:
           - Загальний висновок workflow: $RUN_CONCLUSION. Окремі FPC build та OVMF/QEMU acceptance jobs перевірені як успішні.
           - ISO розміром $ISO_BYTES bytes.
           - SHA-256 ISO: $ISO_SHA.
+          - Час джерельного коміту в UTC: $ISO_STAMP; опублікований файл — `$ISO_ASSET_NAME`.
           - QEMU: OVMF, read-only CD-ROM, TCG; серійні маркери ядра та framebuffer golden comparison пройшли.
 
           У вкладеннях є ISO, manifest, SHA256SUMS, El Torito inspection report, acceptance summary, QEMU serial log, точна команда QEMU та framebuffer.
@@ -344,6 +362,7 @@ jobs:
           ASSETS_DIR: ${{ steps.assets.outputs.assets_dir }}
           NOTES_FILE: ${{ steps.assets.outputs.notes_file }}
           ISO_SHA: ${{ steps.artifact.outputs.iso_sha256 }}
+          ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
         run: |
           set -euo pipefail
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
@@ -352,7 +371,7 @@ jobs:
           fi
 
           gh release create "$RELEASE_TAG" \
-            "$ASSETS_DIR/wsm-fpc-uefi-preview.iso" \
+            "$ASSETS_DIR/$ISO_ASSET_NAME" \
             "$ASSETS_DIR/manifest.txt" \
             "$ASSETS_DIR/SHA256SUMS" \
             "$ASSETS_DIR/eltorito-report.txt" \

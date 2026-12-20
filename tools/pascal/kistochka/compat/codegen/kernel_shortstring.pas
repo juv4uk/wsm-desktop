@@ -6,7 +6,7 @@
   Тут перев╕ряються присво╓ння л╕терала, Length, ╕ндексац╕я, передача
   параметром ╕ повернення функц╕╓ю через прихований вказ╕вник. Код виходу
   мусить зб╕гтися з FPC: 20. }
-{$mode fpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
 program kernel_shortstring;
 
 type

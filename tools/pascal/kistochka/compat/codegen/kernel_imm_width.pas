@@ -3,7 +3,7 @@
   mov r64, imm32 (7) для в╕д'╓мних, повний mov r64, imm64 (10) для
   решти. Перев╕ря╓мо саме меж╕, бо тут легко з╕псувати знак.
   Кожен крок зв╕ря╓ться з FPC тим самим кодом виходу. }
-{$mode fpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
 program kernel_imm_width;
 
 var

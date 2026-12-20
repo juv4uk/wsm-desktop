@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
 { Програма бачить п╕дпрограму модуля з╕ складеним ╕менем ╕ да╓ той самий
   код виходу, що FPC: 40. }
 program kmod_dotted_use;

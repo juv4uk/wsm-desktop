@@ -6,7 +6,7 @@ program kernel_mixed_unsigned;
   перев╕ря╓ меж╕ пакета ACPI (wsm.acpi: Encoded: QWord проти
   Offset - Start: LongWord) - до ц╕╓╖ ф╕кстури К╕сточка там в╕дмовляла. }
 
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}{$J-}
 
 var
   Encoded: QWord;
