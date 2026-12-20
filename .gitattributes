@@ -13,5 +13,6 @@
 LICENSE.uk.md text eol=lf -working-tree-encoding
 tools/kernel-bench/results/*.md text eol=lf -working-tree-encoding
 
-# Bazar cache: hashed bytes must remain exact.
-bazar/** -text
+# Bazar text metadata uses canonical LF; NAR archives remain exact binary bytes.
+bazar/** text eol=lf
+bazar/nar/** -text
