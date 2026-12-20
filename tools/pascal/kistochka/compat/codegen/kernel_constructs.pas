@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п п╬п╫я│я┌я─я┐п╨я├я√я≈, п╫п╟ я▐п╨п╦я┘ я│я┌п╬я≈я┌я▄ kernel/src: я┌п╦п©я√п╥п╬п╡п╟п╫я√ const, PByte п╥ я√п╫п╢п╣п╨я│п╟п╪п╦,
-  Inc/Dec п╢п╩я▐ п╡п╨п╟п╥я√п╡п╫п╦п╨я√п╡, const-п©п╟я─п╟п╪п╣я┌я─п╦, AnsiChar, SizeInt. }
-{$mode objfpc}{$H-}
+{ Конструкц╕╖, на яких сто╖ть kernel/src: тип╕зован╕ const, PByte з ╕ндексами,
+  Inc/Dec для вказ╕вник╕в, const-параметри, AnsiChar, SizeInt. }
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_constructs;
 const
   Mask: LongWord = $FF;
@@ -15,12 +15,12 @@ var
   N: SizeInt;
 function ReadU32(Q: PByte): LongWord;
 begin
-  Result := LongWord(Q[0]) or (LongWord(Q[1]) shl 8) or (LongWord(Q[2]) shl 16) or
+  ReadU32 := LongWord(Q[0]) or (LongWord(Q[1]) shl 8) or (LongWord(Q[2]) shl 16) or
     (LongWord(Q[3]) shl 24);
 end;
 function Sum(const A: LongInt; B: LongInt): LongInt;
 begin
-  Result := A + B;
+  Sum := A + B;
 end;
 begin
   for I := 0 to 7 do

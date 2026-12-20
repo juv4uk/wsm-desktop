@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_wasi_sandbox_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 uses SysUtils, BaseUnix, wsm_wasi_sandbox;
 var Fails, Checks: LongInt; R, Why: string; W: TSandboxResult; Root: string;
 

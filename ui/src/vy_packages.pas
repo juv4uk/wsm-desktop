@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п▓я√п╨п╬п╫п╫п╦п╧ я√п╫я┌п╣я─я└п╣п╧я│ Bazar (#1520).
+  В╕конний ╕нтерфейс Bazar (#1520).
 
-  п╕п╣ UI-only п╪п╬п╢я┐п╩я▄: п╤п╬п╢п╫п╬пЁп╬ SysUtils, я└п╟п╧п╩п╬п╡п╬пЁп╬ API, NAR-п╨п╬п╢я┐ я┤п╦ п©я─п╬я├п╣я│я√п╡.
-  п║п©я─п╟п╡п╤п╫я√ п╬п©п╣я─п╟я├я√я≈ п╫п╟п╢ я│я┘п╬п╡п╦я┴п╣п╪ п©я─п╦я┘п╬п╢я▐я┌я▄ я┤п╣я─п╣п╥ callback-п╦ п╡я√п╢ host adapter.
-  п╒п╬п╪я┐ я┌п╬п╧ я│п╟п╪п╦п╧ п╢я√п╟п╩п╬пЁ п╪п╬п╤п╫п╟ п╥я√п╠я─п╟я┌п╦ п╡ freestanding UI-core, п╢п╣ п╢я√я≈ я┤п╣я│п╫п╬
-  п©п╬п╨п╟п╥я┐я▌я┌я▄ unavailable, п╢п╬п╨п╦ я▐п╢я─п╬ п╫п╣ п╪п╟я┌п╦п╪п╣ я└п╟п╧п╩п╬п╡п╬пЁп╬ п╠п╣п╨п╣п╫п╢п╟.
+  Це UI-only модуль: жодного SysUtils, файлового API, NAR-коду чи процес╕в.
+  Справжн╕ операц╕╖ над сховищем приходять через callback-и в╕д host adapter.
+  Тому той самий д╕алог можна з╕брати в freestanding UI-core, де д╕╖ чесно
+  показують unavailable, доки ядро не матиме файлового бекенда.
 }
 unit vy_packages;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 interface
 
@@ -17,9 +17,9 @@ uses
   vy_region, vy_wm, vy_ctrl, vy_app;
 
 const
-  AppDesktop = 0;                 { п╪п╣п╫я▌ я│я┌п╬п╩я┐ я▐п╨ п╢п╤п╣я─п╣п╩п╬ п╨п╬п╪п╟п╫п╢ п я─п╬п╫п╦ }
-  AppPackages = 2;                { п╬п╨я─п╣п╪п╦п╧ я│п╦я│я┌п╣п╪п╫п╦п╧ я│п╩п╬я┌; 4 п╫п╟п╩п╣п╤п╦я┌я▄ Pascal runner }
-  PackagesCmdOpen = cmFmLast + 1;  { п╨п╬п╪п╟п╫п╢п╟ п╡я√п╢п╨я─п╦я┌я┌я▐ п╥ п╪п╣п╫я▌ б╚п÷я─п╬пЁя─п╟п╪п╦б╩ }
+  AppDesktop = 0;                 { меню столу як джерело команд Крони }
+  AppPackages = 2;                { окремий системний слот; 4 належить Pascal runner }
+  PackagesCmdOpen = cmFmLast + 1;  { команда в╕дкриття з меню "Програми" }
   PackagesCmdInstall = PackagesCmdOpen + 1;
   PackagesCmdRemove = PackagesCmdOpen + 2;
   PackagesCmdRefresh = PackagesCmdOpen + 3;
@@ -158,15 +158,15 @@ begin
   PackageDialog.Ctl[ListControl].Top := 0;
   if not Assigned(PackageList) then
   begin
-    SetStatus('Bazar host backend п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬.',
-      'п÷п╣я─п╣п╩я√п╨ п©п╟п╨п╣я┌я√п╡ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧ я┐ я├я▄п╬п╪я┐ я│п╣я─п╣п╢п╬п╡п╦я┴я√.', Wm, Damage);
+    SetStatus('Bazar host backend не п╕дключено.',
+      'Перел╕к пакет╕в недоступний у цьому середовищ╕.', Wm, Damage);
     Exit;
   end;
   ErrorText := '';
   Truncated := False;
   if not PackageList(PackageRoot, Fresh, Truncated, ErrorText) then
   begin
-    SetStatus('п²п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ я│я┘п╬п╡п╦я┴п╣ Bazar.', ErrorText, Wm, Damage);
+    SetStatus('Не вдалося прочитати сховище Bazar.', ErrorText, Wm, Damage);
     Exit;
   end;
   PackageItems := Fresh;
@@ -174,14 +174,14 @@ begin
   for I := 0 to High(PackageItems) do
     DlgListAdd(PackageDialog, ListControl, ItemDisplay(PackageItems[I]));
   if Length(PackageItems) = 0 then
-    SetStatus('пё я│я┘п╬п╡п╦я┴я√ я┴п╣ п╫п╣п╪п╟я■ п©п╟п╨п╣я┌я√п╡.',
-      'п▓п╨п╟п╤я√я┌я▄ я┬п╩я▐я┘ п╢п╬ NAR, я┴п╬п╠ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п©п╟п╨п╣я┌.', Wm, Damage)
+    SetStatus('У сховищ╕ ще нема╓ пакет╕в.',
+      'Вкаж╕ть шлях до NAR, щоб встановити пакет.', Wm, Damage)
   else if PackageTruncated then
-    SetStatus('п÷п╬п╨п╟п╥п╟п╫п╬ п©п╣я─я┬я√ 16 п╥п╟п©п╦я│я√п╡.',
-      'п║я┘п╬п╡п╦я┴п╣ п╪п╟я■ п╠я√п╩я▄я┬п╣ п©п╟п╨п╣я┌я√п╡; п©п╣я─п╣п╩я√п╨ п╬п╠п╪п╣п╤п╣п╫п╬.', Wm, Damage)
+    SetStatus('Показано перш╕ 16 запис╕в.',
+      'Сховище ма╓ б╕льше пакет╕в; перел╕к обмежено.', Wm, Damage)
   else
-    SetStatus('п÷п╣я─п╣п╩я√п╨ п©п╟п╨п╣я┌я√п╡ п╬п╫п╬п╡п╩п╣п╫п╬.',
-      'п▓п╦п╠п╣я─я√я┌я▄ п╥п╟п©п╦я│ я√ п╫п╟я┌п╦я│п╫я√я┌я▄ п╢я√я▌ п╫п╦п╤я┤п╣.', Wm, Damage);
+    SetStatus('Перел╕к пакет╕в оновлено.',
+      'Вибер╕ть запис ╕ натисн╕ть д╕ю нижче.', Wm, Damage);
 end;
 
 function SelectedPackageId: string;
@@ -230,17 +230,17 @@ begin
   DlgLabel(PackageDialog, 8, 5,
     FitText('Bazar: ' + PackageRoot, DialogW - 16));
   L := DlgList(PackageDialog, 8, 17, 336, 64);
-  DlgLabel(PackageDialog, 8, 84, 'п╓п╟п╧п╩ NAR п╢п╩я▐ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐:');
+  DlgLabel(PackageDialog, 8, 84, 'Файл NAR для встановлення:');
   DlgField(PackageDialog, 8, 94, 336, '');
-  DlgLabel(PackageDialog, 8, 109, 'NAR п╢п╩я▐ п╢п╬п╢п╟я┌п╨п╬п╡п╬я≈ п©п╣я─п╣п╡я√я─п╨п╦ (п╫п╣п╬п╠п╬п╡Б─≥я▐п╥п╨п╬п╡п╬):');
+  DlgLabel(PackageDialog, 8, 109, 'NAR для додатково╖ перев╕рки (необов''язково):');
   DlgField(PackageDialog, 8, 119, 336, '');
-  DlgCheck(PackageDialog, 8, 134, 'п÷я√п╢я┌п╡п╣я─п╢п╤я┐я▌ п╡п╦п╩я┐я┤п╣п╫п╫я▐ п╡п╦п╠я─п╟п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟', False);
-  DlgButton(PackageDialog, 8, 149, 62, 'п▓я│я┌п╟п╫п╬п╡п╦я┌п╦', PackagesActionInstall, False);
-  DlgButton(PackageDialog, 74, 149, 62, 'п▓п╦п╩я┐я┤п╦я┌п╦', PackagesActionRemove, False);
-  DlgButton(PackageDialog, 140, 149, 62, 'п÷п╣я─п╣п╡я√я─п╦я┌п╦', PackagesActionVerify, False);
-  DlgButton(PackageDialog, 206, 149, 62, 'п·п╫п╬п╡п╦я┌п╦', PackagesActionRefresh, False);
+  DlgCheck(PackageDialog, 8, 134, 'П╕дтверджую вилучення вибраного пакета', False);
+  DlgButton(PackageDialog, 8, 149, 62, 'Встановити', PackagesActionInstall, False);
+  DlgButton(PackageDialog, 74, 149, 62, 'Вилучити', PackagesActionRemove, False);
+  DlgButton(PackageDialog, 140, 149, 62, 'Перев╕рити', PackagesActionVerify, False);
+  DlgButton(PackageDialog, 206, 149, 62, 'Оновити', PackagesActionRefresh, False);
   DlgButton(PackageDialog, 272, 149, 72, 'GC dry-run', PackagesActionGcPreview, False);
-  DlgButton(PackageDialog, 8, 166, 62, 'п≈п╟п╨я─п╦я┌п╦', PackagesActionClose, True);
+  DlgButton(PackageDialog, 8, 166, 62, 'Закрити', PackagesActionClose, True);
   DlgLabel(PackageDialog, 8, 182, '');
   DlgLabel(PackageDialog, 8, 194, '');
   { ListControl is the second control; keep this assertion local and cheap. }
@@ -276,19 +276,19 @@ begin
   begin
     if AppDeclared(AppDesktop) then
     begin
-      if AppTitle(AppDesktop) <> 'п═п╬п╠п╬я┤п╦п╧ я│я┌я√п╩' then
+      if AppTitle(AppDesktop) <> 'Робочий ст╕л' then
       begin
-        PackageStatus := 'п║п╦я│я┌п╣п╪п╫п╦п╧ я│п╩п╬я┌ я│я┌п╬п╩п╟ п╡п╤п╣ п╪п╟я■ я√п╫я┬п╬пЁп╬ п╡п╩п╟я│п╫п╦п╨п╟.';
+        PackageStatus := 'Системний слот стола вже ма╓ ╕ншого власника.';
         Exit;
       end;
     end
-    else if AppAdopt('п═п╬п╠п╬я┤п╦п╧ я│я┌я√п╩', AppDesktop, 0) < 0 then
+    else if AppAdopt('Робочий ст╕л', AppDesktop, 0) < 0 then
     begin
-      PackageStatus := 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟я─п╣я■я│я┌я─я┐п╡п╟я┌п╦ я│я┌я√п╩ я┐ п я─п╬п╫я√: ' + AppError;
+      PackageStatus := 'Не вдалося заре╓струвати ст╕л у Крон╕: ' + AppError;
       Exit;
     end;
-    if not AppCommand(AppDesktop, 'desktop.packages', 'п÷я─п╬пЁя─п╟п╪п╦',
-      'п°п╣п╫п╣п╢п╤п╣я─ п©п╟п╨п╣я┌я√п╡...', '', PackagesCmdOpen) then
+    if not AppCommand(AppDesktop, 'desktop.packages', 'Програми',
+      'Менеджер пакет╕в...', '', PackagesCmdOpen) then
     begin
       PackageStatus := AppError;
       Exit;
@@ -303,39 +303,39 @@ begin
   begin
     if AppTitle(AppPackages) <> 'Bazar' then
     begin
-      PackageStatus := 'п║п╦я│я┌п╣п╪п╫п╦п╧ я│п╩п╬я┌ Bazar я┐п╤п╣ п╥п╟п╧п╫я▐я┌п╬ я√п╫я┬п╬я▌ п©я─п╬пЁя─п╟п╪п╬я▌.';
+      PackageStatus := 'Системний слот Bazar уже зайнято ╕ншою програмою.';
       Exit;
     end;
   end
   else if AppAdopt('Bazar', AppPackages, 7) < 0 then
   begin
-    PackageStatus := 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟я─п╣я■я│я┌я─я┐п╡п╟я┌п╦ Bazar я┐ п я─п╬п╫я√: ' + AppError;
+    PackageStatus := 'Не вдалося заре╓струвати Bazar у Крон╕: ' + AppError;
     Exit;
   end;
 
-  if not AppCommand(AppPackages, 'packages.install', 'п÷п╟п╨п╣я┌',
-    'п▓я│я┌п╟п╫п╬п╡п╦я┌п╦', '', PackagesCmdInstall) then
+  if not AppCommand(AppPackages, 'packages.install', 'Пакет',
+    'Встановити', '', PackagesCmdInstall) then
     PackageStatus := AppError
-  else if not AppCommand(AppPackages, 'packages.remove', 'п÷п╟п╨п╣я┌',
-    'п▓п╦п╩я┐я┤п╦я┌п╦', '', PackagesCmdRemove) then
+  else if not AppCommand(AppPackages, 'packages.remove', 'Пакет',
+    'Вилучити', '', PackagesCmdRemove) then
     PackageStatus := AppError
   else
   begin
     AppSeparator(AppPackages);
-    if not AppCommand(AppPackages, 'packages.refresh', 'п÷п╟п╨п╣я┌',
-      'п·п╫п╬п╡п╦я┌п╦ п©п╣я─п╣п╩я√п╨', '', PackagesCmdRefresh) then
+    if not AppCommand(AppPackages, 'packages.refresh', 'Пакет',
+      'Оновити перел╕к', '', PackagesCmdRefresh) then
       PackageStatus := AppError
     else
     begin
       AppSeparator(AppPackages);
-      if not AppCommand(AppPackages, 'packages.verify', 'п÷п╣я─п╣п╡я√я─п╨п╟',
-        'п÷п╣я─п╣п╡я√я─п╦я┌п╦ п©п╟п╨п╣я┌', '', PackagesCmdVerify) then
+      if not AppCommand(AppPackages, 'packages.verify', 'Перев╕рка',
+        'Перев╕рити пакет', '', PackagesCmdVerify) then
         PackageStatus := AppError
       else
       begin
         AppSeparator(AppPackages);
-        if not AppCommand(AppPackages, 'packages.gc-preview', 'п║я┘п╬п╡п╦я┴п╣',
-          'GC: п©п╬п©п╣я─п╣п╢п╫я√п╧ п©п╣я─п╣пЁп╩я▐п╢', '', PackagesCmdGcPreview) then
+        if not AppCommand(AppPackages, 'packages.gc-preview', 'Сховище',
+          'GC: попередн╕й перегляд', '', PackagesCmdGcPreview) then
           PackageStatus := AppError
         else
           PackageAppReady := True;
@@ -351,19 +351,19 @@ begin
   if not PackageAppReady then
     Exit;
   if not AppEnable(AppPackages, 'packages.install', Assigned(PackageInstall),
-      'Bazar host backend п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬') then
+      'Bazar host backend не п╕дключено') then
     Exit;
   if not AppEnable(AppPackages, 'packages.remove', Assigned(PackageRemove),
-      'Bazar host backend п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬') then
+      'Bazar host backend не п╕дключено') then
     Exit;
   if not AppEnable(AppPackages, 'packages.refresh', Assigned(PackageList),
-      'п╖п╦я┌п╟п╫п╫я▐ я│я┘п╬п╡п╦я┴п╟ п╫п╣п╢п╬я│я┌я┐п©п╫п╣ п╡ я├я▄п╬п╪я┐ я│п╣я─п╣п╢п╬п╡п╦я┴я√') then
+      'Читання сховища недоступне в цьому середовищ╕') then
     Exit;
   if not AppEnable(AppPackages, 'packages.verify', Assigned(PackageVerify),
-      'п÷п╣я─п╣п╡я√я─п╨п╟ п©п╟п╨п╣я┌п╟ п╫п╣п╢п╬я│я┌я┐п©п╫п╟ п╡ я├я▄п╬п╪я┐ я│п╣я─п╣п╢п╬п╡п╦я┴я√') then
+      'Перев╕рка пакета недоступна в цьому середовищ╕') then
     Exit;
   if not AppEnable(AppPackages, 'packages.gc-preview', Assigned(PackageGc),
-      'GC п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧ я┐ я├я▄п╬п╪я┐ я│п╣я─п╣п╢п╬п╡п╦я┴я√') then
+      'GC недоступний у цьому середовищ╕') then
     Exit;
   Result := True;
 end;
@@ -379,7 +379,7 @@ begin
   ActionIndex := AppActionFind(AppDesktop, 'desktop.packages');
   if (ActionIndex < 0) or not AppActionAt(AppDesktop, ActionIndex, Action) then
     Exit;
-  if not WmAppSetMenuName(Wm, AppDesktop, 1, 'п÷я─п╬пЁя─п╟п╪п╦') then
+  if not WmAppSetMenuName(Wm, AppDesktop, 1, 'Програми') then
     Exit;
   for I := 0 to Wm.Apps[AppDesktop].MenuCount[1] - 1 do
     if Wm.Apps[AppDesktop].MenuItems[1, I].Cmd = PackagesCmdOpen then
@@ -404,9 +404,9 @@ begin
     PackagesOpen(Wm, Damage);
     Exit(True);
   end;
-  { AppAdopt-п╨п╬п╪п╟п╫п╢п╟ п╡п╦п╨п╩п╦п╨п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п©я√я│п╩я▐ я┐я│п©я√я┬п╫п╬я≈ AppCommandDispatch
-    я┐ я│п©я√п╩я▄п╫я√п╧ я┤п╣я─п╥я√ vy_run. п·п╠п╦п╢п╡п╟ п╡я┘п╬п╢п╦ Б─■ п╪п╣п╫я▌ п╧ п╨п╫п╬п©п╨п╟ Б─■ п╥п╟п╡п╣я─я┬я┐я▌я┌я▄я│я▐
-    п╬п╢п╫п╦п╪ DlgTakeResult/PackagesTake. }
+  { AppAdopt-команда виклика╓ться лише п╕сля усп╕шно╖ AppCommandDispatch
+    у сп╕льн╕й черз╕ vy_run. Обидва входи - меню й кнопка - завершуються
+    одним DlgTakeResult/PackagesTake. }
   if (App <> AppPackages) or (PackageDialogId = 0) or
      (DialogIndex(Wm) < 0) then
     Exit;
@@ -449,12 +449,12 @@ var
 begin
   if not RegisterPackageApp then
   begin
-    PackageStatus := 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п©я√п╢пЁп╬я┌я┐п╡п╟я┌п╦ Bazar я┐ п я─п╬п╫я√: ' + PackageStatus;
+    PackageStatus := 'Не вдалося п╕дготувати Bazar у Крон╕: ' + PackageStatus;
     Exit;
   end;
   if not SyncPackageAppActions then
   begin
-    PackageStatus := 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╬п╫п╬п╡п╦я┌п╦ п╢я√я≈ Bazar: ' + AppError;
+    PackageStatus := 'Не вдалося оновити д╕╖ Bazar: ' + AppError;
     Exit;
   end;
   AppBuildMenu(Wm, AppPackages);
@@ -475,7 +475,7 @@ begin
   if X < 0 then X := 0;
   if Y < MenuBarH + 1 then Y := MenuBarH + 1;
   if WmAddDialog(Wm, X, Y, DialogW, DialogH, @PackageDialog,
-    'п°п╣п╫п╣п╢п╤п╣я─ п©п╟п╨п╣я┌я√п╡ Bazar', AppPackages) then
+    'Менеджер пакет╕в Bazar', AppPackages) then
   begin
     PackageDialogId := Wm.Win[Wm.Count - 1].Id;
     WmMenuSync(Wm, Damage);
@@ -483,7 +483,7 @@ begin
     ReloadPackages(Wm, Damage);
   end
   else
-    PackageStatus := 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╡я√п╢п╨я─п╦я┌п╦ п╡я√п╨п╫п╬ Bazar.';
+    PackageStatus := 'Не вдалося в╕дкрити в╕кно Bazar.';
 end;
 
 procedure CloseDialog(var Wm: TWm; Index: LongInt; var Damage: TRegion);
@@ -519,8 +519,8 @@ begin
   if Action < 0 then
     Exit;
 
-  { п▓п╫я┐я┌я─я√я┬п╫я√ п╨п╫п╬п©п╨п╦ п╢я√п╟п╩п╬пЁя┐ Б─■ я┌я√ я│п╟п╪я√ п╢я√я≈ п я─п╬п╫п╦, я┴п╬ п╧ п©я┐п╫п╨я┌п╦ п╪п╣п╫я▌.
-    п²п╣ п╢п╬п╥п╡п╬п╩я▐я■п╪п╬ п╬п╠я√п╧я┌п╦ AppEnable я┤п╣я─п╣п╥ п╩п╬п╨п╟п╩я▄п╫п╦п╧ Dlg Result. }
+  { Внутр╕шн╕ кнопки д╕алогу - т╕ сам╕ д╕╖ Крони, що й пункти меню.
+    Не дозволя╓мо об╕йти AppEnable через локальний Dlg Result. }
   Command := -1;
   ActionId := '';
   case Action of
@@ -541,9 +541,9 @@ begin
       ActionIndex := AppActionFind(AppPackages, ActionId);
       if (ActionIndex >= 0) and AppActionAt(AppPackages, ActionIndex, ActionSpec) and
          (ActionSpec.DisabledReason <> '') then
-        SetStatus('п■я√я▐ п╫п╣п╢п╬я│я┌я┐п©п╫п╟.', ActionSpec.DisabledReason, Wm, Damage)
+        SetStatus('Д╕я недоступна.', ActionSpec.DisabledReason, Wm, Damage)
       else
-        SetStatus('п■я√я▌ п╡я√п╢я┘п╦п╩п╣п╫п╬ п я─п╬п╫п╬я▌.', 'п║я┌п╟п╫ п╢п╬п╥п╡п╬п╩я┐ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬.', Wm, Damage);
+        SetStatus('Д╕ю в╕дхилено Кроною.', 'Стан дозволу не п╕дтверджено.', Wm, Damage);
       Exit;
     end;
 
@@ -559,9 +559,9 @@ begin
       begin
         Path := DlgFieldText(PackageDialog, NarPathControl);
         if Path = '' then
-          SetStatus('п²п╣ п╥п╟п╢п╟п╫п╬ я┬п╩я▐я┘ п╢п╬ NAR.', 'п▓п╡п╣п╢я√я┌я▄ я┬п╩я▐я┘ п╢п╬ п╥п╡п╦я┤п╟п╧п╫п╬пЁп╬ .nar-я└п╟п╧п╩п╟.', Wm, Damage)
+          SetStatus('Не задано шлях до NAR.', 'Введ╕ть шлях до звичайного .nar-файла.', Wm, Damage)
         else if not Assigned(PackageInstall) then
-          SetStatus('п▓я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п╫п╣п╢п╬я│я┌я┐п©п╫п╣.', 'Bazar host backend п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬.', Wm, Damage)
+          SetStatus('Встановлення недоступне.', 'Bazar host backend не п╕дключено.', Wm, Damage)
         else
         begin
           Dest := '';
@@ -573,17 +573,17 @@ begin
               begin
                 ReloadPackages(Wm, Damage);
                 if Signer <> '' then
-                  SetStatus('п▓я│я┌п╟п╫п╬п╡п╩п╣п╫п╬: ' + Dest, 'п÷я√п╢п©п╦я│ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬: ' + Signer, Wm, Damage)
+                  SetStatus('Встановлено: ' + Dest, 'П╕дпис п╕дтверджено: ' + Signer, Wm, Damage)
                 else
-                  SetStatus('п▓я│я┌п╟п╫п╬п╡п╩п╣п╫п╬: ' + Dest, 'п■п╬п╡я√я─я┐ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬.', Wm, Damage);
+                  SetStatus('Встановлено: ' + Dest, 'Дов╕ру не п╕дтверджено.', Wm, Damage);
               end;
             prsUnchanged:
               begin
                 ReloadPackages(Wm, Damage);
-                SetStatus('п÷п╟п╨п╣я┌ я┐п╤п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬: ' + Dest, 'п▓п╪я√я│я┌ п©п╬п╡я┌п╬я─п╫п╬ п©п╣я─п╣п╡я√я─п╣п╫п╬.', Wm, Damage);
+                SetStatus('Пакет уже встановлено: ' + Dest, 'Вм╕ст повторно перев╕рено.', Wm, Damage);
               end;
             prsFailed:
-              SetStatus('п²п╣ п╡п╢п╟п╩п╬я│я▐ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п©п╟п╨п╣я┌.', ErrorText, Wm, Damage);
+              SetStatus('Не вдалося встановити пакет.', ErrorText, Wm, Damage);
           end;
         end;
       end;
@@ -596,30 +596,30 @@ begin
           authorization available for the next package. }
         ResetRemoveConfirmation;
         if PackageId = '' then
-          SetStatus('п²п╣ п╡п╦п╠я─п╟п╫п╬ п©п╟п╨п╣я┌.', 'п║п©п╣я─я┬я┐ п╡п╦п╠п╣я─я√я┌я▄ п╥п╟п©п╦я│ я┐ п©п╣я─п╣п╩я√п╨я┐.', Wm, Damage)
+          SetStatus('Не вибрано пакет.', 'Спершу вибер╕ть запис у перел╕ку.', Wm, Damage)
         else if ConfirmedPackageId <> PackageId then
-          SetStatus('п÷п╬я┌я─я√п╠п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╡п╦п╩я┐я┤п╣п╫п╫я▐.', 'п÷я√п╢я┌п╡п╣я─п╢я√я┌я▄ я│п╟п╪п╣ п╡п╦п╠я─п╟п╫п╦п╧ п©п╟п╨п╣я┌.', Wm, Damage)
+          SetStatus('Потр╕бне п╕дтвердження вилучення.', 'П╕дтверд╕ть саме вибраний пакет.', Wm, Damage)
         else if not Assigned(PackageRemove) then
-          SetStatus('п▓п╦п╩я┐я┤п╣п╫п╫я▐ п╫п╣п╢п╬я│я┌я┐п©п╫п╣.', 'Bazar host backend п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬.', Wm, Damage)
+          SetStatus('Вилучення недоступне.', 'Bazar host backend не п╕дключено.', Wm, Damage)
         else
         begin
           ErrorText := '';
           if PackageRemove(PackageRoot, PackageId, ErrorText) then
           begin
             ReloadPackages(Wm, Damage);
-            SetStatus('п▓п╦п╩я┐я┤п╣п╫п╬: ' + PackageId, 'п≈п╟п╩п╣п╤п╫п╬я│я┌я√ п©п╣я─п╣п╡я√я─п╣п╫п╬ п©п╣я─п╣п╢ п╡п╦п╩я┐я┤п╣п╫п╫я▐п╪.', Wm, Damage);
+            SetStatus('Вилучено: ' + PackageId, 'Залежност╕ перев╕рено перед вилученням.', Wm, Damage);
           end
           else
-            SetStatus('п÷п╟п╨п╣я┌ п╫п╣ п╡п╦п╩я┐я┤п╣п╫п╬.', ErrorText, Wm, Damage);
+            SetStatus('Пакет не вилучено.', ErrorText, Wm, Damage);
         end;
       end;
     PackagesActionVerify:
       begin
         PackageId := SelectedPackageId;
         if PackageId = '' then
-          SetStatus('п²п╣ п╡п╦п╠я─п╟п╫п╬ п©п╟п╨п╣я┌.', 'п║п©п╣я─я┬я┐ п╡п╦п╠п╣я─я√я┌я▄ п╥п╟п©п╦я│ я┐ п©п╣я─п╣п╩я√п╨я┐.', Wm, Damage)
+          SetStatus('Не вибрано пакет.', 'Спершу вибер╕ть запис у перел╕ку.', Wm, Damage)
         else if not Assigned(PackageVerify) then
-          SetStatus('п÷п╣я─п╣п╡я√я─п╨п╟ п╫п╣п╢п╬я│я┌я┐п©п╫п╟.', 'Bazar host backend п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬.', Wm, Damage)
+          SetStatus('Перев╕рка недоступна.', 'Bazar host backend не п╕дключено.', Wm, Damage)
         else
         begin
           ArchivePath := DlgFieldText(PackageDialog, VerifyArchiveControl);
@@ -630,13 +630,13 @@ begin
           if PackageVerify(PackageRoot, PackageId, ArchivePath,
             Summary, Signer, Fingerprint, ErrorText) then
             if Signer <> '' then
-              SetStatus('п÷п╣я─п╣п╡я√я─п╨я┐ п©я─п╬п╧п╢п╣п╫п╬: ' + PackageId,
-                Utf8SafeTruncate(Summary + '; п╨п╩я▌я┤ ' + Fingerprint, 63), Wm, Damage)
+              SetStatus('Перев╕рку пройдено: ' + PackageId,
+                Utf8SafeTruncate(Summary + '; ключ ' + Fingerprint, 63), Wm, Damage)
             else
-              SetStatus('п÷п╣я─п╣п╡я√я─п╣п╫п╬ п╡п╪я√я│я┌: ' + PackageId,
+              SetStatus('Перев╕рено вм╕ст: ' + PackageId,
                 Utf8SafeTruncate(Summary, 63), Wm, Damage)
           else
-            SetStatus('п÷п╣я─п╣п╡я√я─п╨п╟ п╫п╣ п©я─п╬п╧п╢п╣п╫п╟.', ErrorText, Wm, Damage);
+            SetStatus('Перев╕рка не пройдена.', ErrorText, Wm, Damage);
         end;
       end;
     PackagesActionGcPreview:
@@ -644,13 +644,13 @@ begin
         Report := '';
         ErrorText := '';
         if not Assigned(PackageGc) then
-          SetStatus('GC п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧.', 'Bazar host backend п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬.', Wm, Damage)
+          SetStatus('GC недоступний.', 'Bazar host backend не п╕дключено.', Wm, Damage)
         else
         begin
           if PackageGc(PackageRoot, Report, ErrorText) then
-            SetStatus('п÷п╬п©п╣я─п╣п╢п╫я√п╧ п©п╣я─п╣пЁп╩я▐п╢ GC п╥п╟п╡п╣я─я┬п╣п╫п╬.', Report, Wm, Damage)
+            SetStatus('Попередн╕й перегляд GC завершено.', Report, Wm, Damage)
           else
-            SetStatus('п√п╬п╢п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟ п╫п╣ п╡п╦п╢п╟п╩п╣п╫п╬.', Report + ' ' + ErrorText, Wm, Damage);
+            SetStatus('Жодного пакета не видалено.', Report + ' ' + ErrorText, Wm, Damage);
         end;
       end;
   end;

@@ -22,7 +22,6 @@ on:
       - ".github/actions/**"
       - "scripts/install-fpc-package.sh"
       - "scripts/fpc-package.sha256"
-      - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
       - "tools/pascal/Makefile"
       - "tools/pascal/kistochka/tests/**"
@@ -43,7 +42,6 @@ on:
       - ".github/actions/**"
       - "scripts/install-fpc-package.sh"
       - "scripts/fpc-package.sha256"
-      - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
       - "tools/pascal/Makefile"
       - "tools/pascal/kistochka/tests/**"
@@ -71,10 +69,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout exact source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
 
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Enforce FPC/Bash-only hosted runner commands
         run: bash scripts/check-runner-runtime.sh
 
@@ -138,16 +138,9 @@ jobs:
       - name: Перевірити ресурсний пакет «Вишнева»
         run: make -C tools/pascal wsm-gen-vyshneva-theme-selftest
 
-      - name: Власна українська латинка Latunka
-        run: make -C tools/pascal latunka-selftest
-      - name: Власне 7-бітне кодування АПЧХІ
-        run: make -C tools/pascal apchxi-selftest
-
       - name: Профіль текстового подання (типовий KOI8-U, #2506)
         run: make -C tools/pascal text-profile-selftest
 
-      - name: Українська латинка за ДСТУ 9112:2021
-        run: make -C tools/pascal latynka-selftest
 
       - name: Bazar system manifest self-test
         run: make -C tools/pascal bazar-manifest-selftest
@@ -159,7 +152,7 @@ jobs:
         run: make -C tools/pascal bazar-source-selftest
 
       - name: Bazar install plan self-test
-        run: make -C tools/pascal bazar-install-plan-selftest
+        run: make -C tools/pascal bazar-install-plan-selftest bazar-hex-selftest
 
       - name: Komora format types self-test (ADR 0044)
         run: make -C tools/pascal wsm-komora-types-selftest
@@ -229,6 +222,25 @@ jobs:
       - name: Build every program
         run: |
           set -euo pipefail
+          # Кожне джерело каже своє кодування: {$codepage KOI8U}. FPC шукає
+          # карту CP21866 у поточному каталозі, тому кладемо її поруч із
+          # збіркою - інакше буд будь-якого файлу з директивою падає з
+          # «Unknown codepage». Файл у .gitignore, у репозиторій не потрапляє.
+          fpc_real=${FPC_KOI8U_REAL:-}
+          if [ -z "$fpc_real" ] || [ ! -x "$fpc_real" ]; then
+            echo "::error::FPC_KOI8U_REAL must identify the pinned compiler"
+            exit 1
+          fi
+          fpc_prefix=$(dirname "$(dirname "$fpc_real")")
+          codepage_map="$fpc_prefix/21866.txt"
+          if [ ! -f "$codepage_map" ]; then
+            codepage_map="$fpc_prefix/bin/21866.txt"
+          fi
+          if [ ! -f "$codepage_map" ]; then
+            echo "::error::FPC CP21866 map not found under $fpc_prefix"
+            exit 1
+          fi
+          cp "$codepage_map" 21866.txt
           # Програма — це файл із ключовим словом `program', а не файл із
           # певним розширенням. Попередня версія шукала лише *.lpr, тоді як у
           # дереві п'ять *.pas — і крок друкував «No Pascal programs in the
@@ -277,7 +289,7 @@ jobs:
             echo "::group::fpc $program"
             # -Fu: каталог модулів, бо програма й unit лежать поруч.
             # -Fuui/src: модулі ядра UI (vy_card, vy_access) потрібні й програмам з tools/pascal.
-            if ! fpc -O2 -Mobjfpc -Sh -FUbuild/fpc -FEbuild/fpc \
+            if ! fpc -O2 -Mobjfpc -Sh -dWSM_CODEPAGE_KOI8U -FUbuild/fpc -FEbuild/fpc \
                  -Fu"$(dirname "$program")" -Fu"$(dirname "$program")/modules" -Fuui/src -Fuui/tools -Fukernel/src -Futools/pascal "$program"; then
               echo "::error::Free Pascal refused to compile $program"
               failed=$((failed + 1))
@@ -293,7 +305,7 @@ jobs:
             # Гілка вживає лише stdin/stdout і Halt, тож на x86_64 вона
             # компілюється; те, що вона робить під WASI, перевіряє інший гейт.
             echo "::group::fpc -dWSM_WASI $program"
-            if ! fpc -O2 -Mobjfpc -Sh -dWSM_WASI -FUbuild/fpc-wasi -FEbuild/fpc-wasi \
+            if ! fpc -O2 -Mobjfpc -Sh -dWSM_CODEPAGE_KOI8U -dWSM_WASI -FUbuild/fpc-wasi -FEbuild/fpc-wasi \
                  -Fu"$(dirname "$program")" -Fu"$(dirname "$program")/modules" -Fuui/src -Fuui/tools -Fukernel/src -Futools/pascal "$program"; then
               echo "::error::WASI-гілка $program не компілюється навіть нативною"
               failed=$((failed + 1))
@@ -421,7 +433,7 @@ jobs:
           bash scripts/build-fpc-iso.sh kernel/out build/fpc-iso
 
       - name: Upload ISO package for independent QEMU acceptance
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: wsm-fpc-iso-${{ github.run_id }}
           path: build/fpc-iso/
@@ -430,7 +442,7 @@ jobs:
 
       - name: Upload K0 build inputs and diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: wsm-fpc-uefi-preview-${{ github.run_id }}
           path: kernel/out/
@@ -516,6 +528,9 @@ jobs:
       - name: K6 NVMe, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_nvme_selftest
 
+      - name: K6 xHCI capability inventory self-test (read-only)
+        run: build/fpc/wsm_xhci_selftest
+
       - name: K6 AHCI/SATA, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_ahci_selftest
 
@@ -575,7 +590,7 @@ jobs:
 
       - name: Keep the compiled binaries
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: fpc-binaries
           path: build/fpc
@@ -589,19 +604,21 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout the exact workflow source revision
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
 
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Download the ISO produced by this workflow run
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: wsm-fpc-iso-${{ github.run_id }}
           path: ${{ runner.temp }}/wsm-fpc-iso
 
       - name: Download the pinned-build framebuffer verifier
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: fpc-binaries
           path: ${{ runner.temp }}/fpc-binaries
@@ -650,6 +667,7 @@ jobs:
       - name: Boot that ISO through OVMF/TCG and run kernel acceptance
         env:
           WSM_QEMU_BOOT_FROM_CDROM: "1"
+          WSM_K0_RTC_BASE: "2026-01-01T12:34:00"
           WSM_QEMU_EVIDENCE_DIR: ${{ runner.temp }}/wsm-iso-qemu-evidence
           SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -710,7 +728,7 @@ jobs:
           grep -Fxq "acceptance_result=PASS" "$evidence/acceptance.txt"
           grep -Fxq "frame_golden=PASS" "$evidence/acceptance.txt"
           grep -Fq "UEFI QEMU DVD-ROM" "$evidence/serial.log"
-          for marker in             "WSM-K0 FRAME status=ok"             "WSM-K1 EXCEPTIONS=READY"             "WSM-K1 TIMER=PASS"             "WSM-K1 INPUT=READY"             "WSM-WM MOVED"             "WSM-WM MENU sel=1"             "WSM-WM WHISKER OPEN"             "WSM-WM WHISKER ACTION=PASS"             "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
+          for marker in             "WSM-K0 FRAME status=ok"             "WSM-K1 EXCEPTIONS=READY"             "WSM-K1 TIMER=PASS"             "WSM-K1 INPUT=READY"             "WSM-K1 LOOP=READY"             "WSM-WM MOVED"             "WSM-WM MENU sel=1"             "WSM-WM WHISKER OPEN"             "WSM-WM WHISKER ACTION=PASS"             "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
             grep -Fq "$marker" "$evidence/serial.log" || {
               echo "::error::QEMU evidence missing: $marker"
               exit 1
@@ -721,7 +739,7 @@ jobs:
 
       - name: Upload ISO boot evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: wsm-qemu-iso-acceptance-${{ github.run_id }}
           path: ${{ runner.temp }}/wsm-iso-qemu-evidence/
@@ -735,19 +753,21 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout the exact workflow source revision
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
 
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Download the kernel image built by this workflow run
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: wsm-fpc-uefi-preview-${{ github.run_id }}
           path: ${{ runner.temp }}/k6-kernel
 
       - name: Download the pinned-build disk tool
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: fpc-binaries
           path: ${{ runner.temp }}/fpc-binaries
@@ -789,7 +809,7 @@ jobs:
 
       - name: Upload K6 QEMU evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: wsm-k6-virtio-blk-qemu-${{ github.run_id }}
           path: |

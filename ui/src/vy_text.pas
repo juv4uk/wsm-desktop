@@ -1,17 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п╒п╣п╨я│я┌ п©я√п╨я│п╣п╩я▄п╫п╦п╪ я┬я─п╦я└я┌п╬п╪ б╚п▓п╦я┬п╫п╣п╡п╟б╩ (п╡я√я┘п╟ M3, #948).
+  Р╕дний текст WSM збер╕га╓ться в KOI8-U. Стандартн╕ функц╕╖ нижче
+  читають один байт як один символ KOI8-U. Для явно позначених UTF-8
+  даних використовуються окрем╕ функц╕╖ з суф╕ксом Utf8.
 
-  п═я▐п╢п╨п╦ я├п╣ UTF-8. п²п╣п╡я√п╢п╬п╪п╦п╧ п╟п╠п╬ п╥я√п©я│п╬п╡п╟п╫п╦п╧ я│п╦п╪п╡п╬п╩ п╪п╟п╩я▌я■я┌я▄я│я▐ п╩я√я┌п╣я─п╬я▌-п╥п╟п╪я√п╫п╬я▌
-  (U+FFFD), п╟ п╫п╣ пЁя┐п╠п╦я┌я▄я│я▐ п╧ п╫п╣ п╡п╟п╩п╦я┌я▄ п©я─п╬пЁя─п╟п╪я┐. п╗я─п╦я└я┌ п©я─п╬п©п╬я─я├я√п╧п╫п╦п╧: п╨я─п╬п╨ п╩я√я┌п╣я─п╦
-  я├п╣ я≈я≈ я┬п╦я─п╦п╫п╟ п©п╩я▌я│ п╬п╢п╦п╫ п©я√п╨я│п╣п╩я▄.
-
-  Y я┐ DrawText я├п╣ п╡п╣я─я┘п╫я√п╧ я─я▐п╢п╬п╨ п╨п╬п╪я√я─п╨п╦ п╩я√я┌п╣я─п╦: п╡п╣п╩п╦п╨я√ п╩я√я┌п╣я─п╦ п╩п╣п╤п╟я┌я▄ я┐ я─я▐п╢п╨п╟я┘
-  0..6, п╠п╟п╥п╬п╡п╟ п╩я√п╫я√я▐ п╡ я─я▐п╢п╨я┐ 6, п╡п╦п╫п╬я│п╫я√ п╣п╩п╣п╪п╣п╫я┌п╦ (я─, я┐, я├, я┴, g) я┐ 7..8.
+  Непредставн╕ у шрифт╕ символи малюються гл╕фом-зам╕ною.
 }
 unit vy_text;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 interface
 
@@ -19,54 +16,63 @@ uses
   vy_frame, vy_fontparse;
 
 const
-  GlyphGap = 1;   { п©п╬я─п╬п╤п╫я√я┘ п©я√п╨я│п╣п╩я√п╡ п╪я√п╤ п╩я√я┌п╣я─п╟п╪п╦ }
+  GlyphGap = 1;   { порожн╕х п╕ксел╕в м╕ж л╕терами }
 
-{ п╖п╦я┌п╟я■ п╬п╢п╦п╫ я│п╦п╪п╡п╬п╩ UTF-8 п╥ S, п©п╬я┤п╦п╫п╟я▌я┤п╦ п╥ Pos; Pos п╥я│я┐п╡п╟я■я┌я▄я│я▐ п╥п╟ п╫я▄п╬пЁп╬.
-  п≈я√п©я│п╬п╡п╟п╫п╟ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ п╢п╟я■ U+FFFD п╧ п╥я│я┐п╡п╟я■ Pos я┘п╬я┤п╟ п╠ п╫п╟ 1 п╠п╟п╧я┌. }
-{ п▒п╟п╧я┌ KOI8-U -> п╨п╬п╢п╬п╡п╟ я┌п╬я┤п╨п╟ Unicode. п²п╦п╤п╫я▐ п©п╬п╩п╬п╡п╦п╫п╟ - ASCII identity. }
+{ Байт KOI8-U -> кодова точка Unicode. Нижня половина - ASCII identity. }
 function Koi8UToUnicode(B: LongInt): LongInt;
+{ Зворотне: код-пункт -> байт KOI8-U. Потр╕бне там, де кл╕тинка
+  екрана трима╓ код-пункт, а малювати треба байтом. }
+function UnicodeToKoi8U(Cp: LongInt): Byte;
+{ Один байт KOI8-U як рядок ╕з кодовою стор╕нкою 0 (сир╕ байти).
+  Потр╕бно там, де рядок збирають для малювання: Chr() в╕дда╓ рядок
+  ╕з системною кодовою стор╕нкою, ╕ диспетчер у NextCodePoint читав би
+  його як UTF-8. }
+function Koi8uChar(Cp: LongInt): string;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
-{ п└ п╩п╦ п╡ я┬я─п╦я└я┌я√ я├я▐ п╩я√я┌п╣я─п╟. }
+{ ╢ ли в шрифт╕ ця л╕тера. }
 function HasGlyph(Code: LongInt): Boolean;
-{ п╗п╦я─п╦п╫п╟ п╩я√я┌п╣я─п╦ п╡ п©я√п╨я│п╣п╩я▐я┘ (п╢п╩я▐ п╡я√п╢я│я┐я┌п╫я▄п╬я≈ я├п╣ я┬п╦я─п╦п╫п╟ п╩я√я┌п╣я─п╦-п╥п╟п╪я√п╫п╦). }
+{ Ширина л╕тери в п╕кселях (для в╕дсутньо╖ це ширина л╕тери-зам╕ни). }
 function GlyphW(Code: LongInt): LongInt;
-{ п╗п╦я─п╦п╫п╟ я─я▐п╢п╨п╟ п╡ п©я√п╨я│п╣п╩я▐я┘ п╠п╣п╥ п╨я√п╫я├п╣п╡п╬пЁп╬ п©я─п╬п╪я√п╤п╨я┐. }
+{ Ширина рядка в п╕кселях без к╕нцевого пром╕жку. }
 function TextWidth(const S: string): LongInt;
-{ п°п╟п╩я▌я■ я─я▐п╢п╬п╨; п©п╬п╡п╣я─я┌п╟я■ X п╥п╟ п╬я│я┌п╟п╫п╫я▄п╬я▌ п╩я√я┌п╣я─п╬я▌ (п╠п╣п╥ п╨я√п╫я├п╣п╡п╬пЁп╬ п©я─п╬п╪я√п╤п╨я┐).
-  Black = False п╪п╟п╩я▌я■ б╚п╠я√п╩п╦п╪б╩ (п╢п╩я▐ я√п╫п╡п╣я─я│п╫п╬пЁп╬ я┌п╩п╟). п·п╠я─я√п╥п╟п╫п╫я▐ я─п╬п╠п╦я┌я▄ п╨п╩я√п© п╨п╟п╢я─я┐. }
+function TextWidthUtf8(const S: RawByteString): LongInt;
+{ Малю╓ рядок; поверта╓ X за останньою л╕терою (без к╕нцевого пром╕жку).
+  Black = False малю╓ "б╕лим" (для ╕нверсного тла). Обр╕зання робить кл╕п кадру. }
 function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
-{ п╒п╣ я│п╟п╪п╣, п╟п╩п╣ б╚п©я─п╦я┌п╣п╪п╫п╣п╫п╦п╪б╩: я│п╡я√я┌я▐я┌я▄я│я▐ п╩п╦я┬п╣ п©я√п╨я│п╣п╩я√ я┬п╟я┘п╬п╡п╬пЁп╬ п©п╬я─я▐п╢п╨я┐ (п╢п╩я▐ п╡п╦п╪п╨п╫п╣п╫п╦я┘ п©я┐п╫п╨я┌я√п╡). }
+function DrawTextUtf8(var F: TFrame; X, Y: LongInt; const S: RawByteString; Black: Boolean): LongInt;
+{ Те саме, але "притемненим": св╕тяться лише п╕ксел╕ шахового порядку (для вимкнених пункт╕в). }
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
-{ п·п╠я─я√п╥п╟я■ я─я▐п╢п╬п╨ я┌п╟п╨, я┴п╬п╠ п╡я√п╫ п╡п╪я√я│я┌п╦п╡я│я▐ п╡ MaxW п©я√п╨я│п╣п╩я√п╡, п╨я√п╫я┤п╟я▌я┤п╦ б╚Б─╕б╩ я▐п╨я┴п╬
-  п╢п╬п╡п╣п╩п╬я│я▐ я─я√п╥п╟я┌п╦ (я┌я─п╦ п╨я─п╟п©п╨п╦, п╠п╬ п╬п╨я─п╣п╪п╬я≈ п╩я√я┌п╣я─п╦ б╚Б─╕б╩ п╫п╣п╪п╟я■). }
-{ п·п╠я─я√п╥п╟я■ я─я▐п╢п╬п╨ п╢п╬ MaxCells п║п≤п°п▓п·п⌡п├п▓, п╢п╬п╢п╟я▌я┤п╦ б╚...б╩.
+{ Обр╕за╓ рядок так, щоб в╕н вм╕стився в MaxW п╕ксел╕в, к╕нчаючи "..." якщо
+  довелося р╕зати (три крапки, бо окремо╖ л╕тери "..." нема╓). }
+{ Обр╕за╓ рядок до MaxCells СИМВОЛ╤В, додаючи "...".
 
-  п²п╟п╡я√я┴п╬ п╬п╨я─п╣п╪п╬ п╡я√п╢ FitText: я┌п╬п╧ п╪я√я─я▐я■ п©я√п╨я│п╣п╩я√, п╟ я│я√я┌п╨п╟ (GridText Б├▓
-  GridPut) п╪п╬п╡я┤п╨п╦ п╡я√п╢п╨п╦п╢п╟я■ п╡я│п╣ п╥п╟ п╪п╣п╤п╟п╪п╦ Cols. п÷я√п╨я│п╣п╩я▄п╫п╦п╧ п╠я▌п╢п╤п╣я┌ п╫п╣
-  п╡п╪я√я■ я│п╨п╟п╥п╟я┌п╦ б╚п╫п╣ п╠я√п╩я▄я┬п╣ N я│п╦п╪п╡п╬п╩я√п╡б╩, п╨п╬п╩п╦ я┬п╦я─п╦п╫п╟ пЁп╩я√я└я√п╡ я─я√п╥п╫п╟: я┐
-  Cols*CellW п©я√п╨я│п╣п╩я√п╡ п╡п╩я√п╥п╟я■ п╢п╬ 112 п╡я┐п╥я▄п╨п╦я┘ я│п╦п╪п╡п╬п╩я√п╡, п╟ я│я√я┌п╨п╟ я┌я─п╦п╪п╟я■
-  80 Б─■ я√ я┘п╡я√я│я┌ п╥п╫п╦п╨п╟я■ п▒п∙п≈ я┌я─п╦п╨я─п╟п©п╨п╦. }
+  Нав╕що окремо в╕д FitText: той м╕ря╓ п╕ксел╕, а с╕тка (GridText ->
+  GridPut) мовчки в╕дкида╓ все за межами Cols. П╕ксельний бюджет не
+  вм╕╓ сказати "не б╕льше N символ╕в", коли ширина гл╕ф╕в р╕зна: у
+  Cols*CellW п╕ксел╕в вл╕за╓ до 112 вузьких символ╕в, а с╕тка трима╓
+  80 - ╕ хв╕ст зника╓ БЕЗ трикрапки. }
 function FitTextCells(const S: string; MaxCells: LongInt): string;
 
 function FitText(const S: string; MaxW: LongInt): string;
+function FitTextUtf8(const S: RawByteString; MaxW: LongInt): RawByteString;
 
 
-{ п·п╠я─я√п╥п╟я■ я─я▐п╢п╬п╨ п╢п╬ MaxBytes, п╫п╣ я─п╬п╥я─п╦п╡п╟я▌я┤п╦ UTF-8 я│п╦п╪п╡п╬п╩. }
+{ Обр╕за╓ рядок до MaxBytes, не розриваючи UTF-8 символ. }
 function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
 
-{ п╗я─п╦я└я┌ я┌п╣п╪п╦: п╧п╬пЁп╬ п╩я√я┌п╣я─п╦ п╪п╟я▌я┌я▄ п©п╣я─п╣п╡п╟пЁя┐, п╡я√п╢я│я┐я┌п╫я√ п╠п╣я─я┐я┌я▄я│я▐ п╥ б╚п▓п╦я┬п╫п╣п╡п╬я≈б╩. G п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦
-  п╡п©п╬я─я▐п╢п╨п╬п╡п╟п╫п╦п╧ п╥п╟ п╨п╬п╢п╬п╪ (я┌п╟п╨ п╧п╬пЁп╬ п©п╬п╡п╣я─я┌п╟я■ FontParse). п÷п╬я─п╬п╤п╫я√п╧ п╪п╟я│п╦п╡ п©п╬п╡п╣я─я┌п╟я■ б╚п▓п╦я┬п╫п╣п╡я┐б╩. }
+{ Шрифт теми: його л╕тери мають перевагу, в╕дсутн╕ беруться з "Вишнево╖". G мусить бути
+  впорядкований за кодом (так його поверта╓ FontParse). Порожн╕й масив поверта╓ "Вишневу". }
 procedure SetThemeFont(const G: TGlyphs);
 
 implementation
 
 uses
-  Math, vy_fontdata;
+  Math, vy_fontdata, vy_utf8;
 
-{ п·п╠я─я√п╥п╟я■ я─я▐п╢п╬п╨ п╢п╬ MaxBytes, п╫п╣ я─п╬п╥я─п╦п╡п╟я▌я┤п╦ UTF-8 я│п╦п╪п╡п╬п╩ п╫п╟п╡п©я√п╩.
-  ShortString п╫п╟ п╨я┬я┌п╟п╩я┌ string[127] я─я√п╤п╣ п╫п╟ п╠п╟п╧я┌я√ п╧ п╩п╦я┬п╟я■ п╡ я─я▐п╢п╨я┐
-  п©п╬п╩п╬п╡п╦п╫я┐ п╨п╦я─п╦п╩п╦я┤п╫п╬я≈ п╩я√я┌п╣я─п╦. }
+{ Обр╕за╓ рядок до MaxBytes, не розриваючи UTF-8 символ навп╕л.
+  ShortString на кшталт string[127] р╕же на байт╕ й лиша╓ в рядку
+  половину кирилично╖ л╕тери. }
 function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
 var
   K: LongInt;
@@ -74,22 +80,22 @@ begin
   if Length(S) <= MaxBytes then
     Exit(S);
   K := MaxBytes;
-  { п▓я√п╢я│я┌я┐п©п╟я■п╪п╬, п©п╬п╨п╦ п╫п╟я│я┌я┐п©п╫п╦п╧ п╠п╟п╧я┌ я■ п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐п╪ UTF-8: я┌п╬п╢я√
-    п╪п╣п╤п╟ я─я√п╤п╣ я│п╦п╪п╡п╬п╩ п╫п╟п╡п©я√п╩ я√ я≈я≈ я┌я─п╣п╠п╟ п╥я│я┐п╫я┐я┌п╦ п╩я√п╡п╬я─я┐я┤. }
+  { В╕дступа╓мо, поки наступний байт ╓ продовженням UTF-8: тод╕
+    межа р╕же символ навп╕л ╕ ╖╖ треба зсунути л╕воруч. }
   while (K > 0) and ((Ord(S[K + 1]) and $C0) = $80) do
     Dec(K);
   Result := Copy(S, 1, K);
 end;
 
-{ KOI8-U (RFC 2319, CP21866): я┌п╟п╠п╩п╦я├я▐ п╡п╣я─я┘п╫я▄п╬я≈ п©п╬п╩п╬п╡п╦п╫п╦ п╠п╟п╧я┌я√п╡.
-  п≈пЁп╣п╫п╣я─п╬п╡п╟п╫п╟ п╫п╣ п╥ пЁп╬п╩п╬п╡п╦: п╢п╤п╣я─п╣п╩п╬ - я┬я┌п╟я┌п╫п╦п╧ п©п╟п╨п╣я┌ FPC, unit cpkoi8_u (RTL,
-  п╨п╬п╢п╬п╡п╟ я│я┌п╬я─я√п╫п╨п╟ 21866). п п╬п╤п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п©я─п╬пЁп╫п╟п╫п╬ я┤п╣я─п╣п╥ SetCodePage(S, 21866)
-  я√ UnicodeString я┌п╟ п╥п╡я√я─п╣п╫п╬ п╥ п╨п╬п╢п╣п╨п╬п╪ koi8_u (Python, RFC 2319): 256 п╥ 256
-  п╥п╠я√пЁя√п╡. п²п╦п╤п╫я▐ п©п╬п╩п╬п╡п╦п╫п╟ - ASCII identity, я┌п╬п╤ я┐ я┌п╟п╠п╩п╦я├я√ 128 п╡я┘п╬п╢я√п╡, п╟
-  я√п╫п╢п╣п╨я│ - Ord(B) - $80.
+{ KOI8-U (RFC 2319, CP21866): таблиця верхньо╖ половини байт╕в.
+  Згенерована не з голови: джерело - штатний пакет FPC, unit cpkoi8_u (RTL,
+  кодова стор╕нка 21866). Кожне значення прогнано через SetCodePage(S, 21866)
+  ╕ UnicodeString та зв╕рено з кодеком koi8_u (Python, RFC 2319): 256 з 256
+  зб╕г╕в. Нижня половина - ASCII identity, тож у таблиц╕ 128 вход╕в, а
+  ╕ндекс - Ord(B) - $80.
 
-  п п╬п╢п╬п╡п╟ я│я┌п╬я─я√п╫п╨п╟ 2088 (IANA MIBenum) я┐ FPC п²п∙ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╟: SetCodePage(S,
-  2088, ...) п╪п╬п╡я┤п╨п╦ п╫п╣ п©п╣я─п╣я┌п╡п╬я─я▌я■ п╫я√я┤п╬пЁп╬. п╒п╬п╪я┐ п╡ п╨п╬п╢я√ я│п╟п╪п╣ 21866. }
+  Кодова стор╕нка 2088 (IANA MIBenum) у FPC НЕ заре╓стрована: SetCodePage(S,
+  2088, ...) мовчки не перетворю╓ н╕чого. Тому в код╕ саме 21866. }
 const
   Koi8UHigh: array[0..127] of LongWord = (
     $2500, $2502, $250C, $2510, $2514, $2518, $251C, $2524,
@@ -119,48 +125,46 @@ begin
   Result := LongInt(Koi8UHigh[B - $80]);
 end;
 
-function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
+function UnicodeToKoi8U(Cp: LongInt): Byte;
 var
-  B, Need, I, Cp, Min: LongInt;
+  I: LongInt;
 begin
-  if Pos > Length(S) then
+  if (Cp >= 0) and (Cp < $80) then
+    Exit(Byte(Cp));
+  for I := 0 to 127 do
+    if LongInt(Koi8UHigh[I]) = Cp then
+      Exit(Byte(I + $80));
+  Result := Ord('?');
+end;
+
+function Koi8uChar(Cp: LongInt): string;
+var
+  B: Byte;
+begin
+  B := UnicodeToKoi8U(Cp);
+  SetLength(Result, 1);
+  Result[1] := AnsiChar(B);
+  SetCodePage(RawByteString(Result), 0, False);
+end;
+
+function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
+{ The default WSM text path is strictly KOI8-U: one byte is one character.
+  Explicit UTF-8 input must use the separate Utf8 functions. }
+begin
+  if (Pos < 1) or (Pos > Length(S)) then
+  begin
+    Pos := Length(S) + 1;
     Exit($FFFD);
-  B := Ord(S[Pos]);
-  if B < $80 then
-  begin
-    Inc(Pos);
-    Exit(B);
   end;
-  if (B >= $C2) and (B <= $DF) then begin Need := 1; Cp := B and $1F; Min := $80; end
-  else if (B >= $E0) and (B <= $EF) then begin Need := 2; Cp := B and $0F; Min := $800; end
-  else if (B >= $F0) and (B <= $F4) then begin Need := 3; Cp := B and $07; Min := $10000; end
-  else begin Inc(Pos); Exit($FFFD); end;
-  if Pos + Need > Length(S) then
-  begin
-    Pos := Length(S) + 1;   { п╬п╠я√я─п╡п╟п╫п╟ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ }
-    Exit($FFFD);
-  end;
-  for I := 1 to Need do
-  begin
-    B := Ord(S[Pos + I]);
-    if (B and $C0) <> $80 then
-    begin
-      Inc(Pos);
-      Exit($FFFD);
-    end;
-    Cp := (Cp shl 6) or (B and $3F);
-  end;
-  Inc(Pos, Need + 1);
-  if (Cp < Min) or (Cp > $10FFFF) or ((Cp >= $D800) and (Cp <= $DFFF)) then
-    Exit($FFFD);   { п╫п╟п╢п╪я√я─п╫п╣ п╨п╬п╢я┐п╡п╟п╫п╫я▐, п©п╬п╥п╟ п╢я√п╟п©п╟п╥п╬п╫п╬п╪, я│я┐я─п╬пЁп╟я┌ }
-  Result := Cp;
+  Result := Koi8UToUnicode(Ord(S[Pos]));
+  Inc(Pos);
 end;
 
 var
-  { п⌡я√я┌п╣я─п╦ я┌п╣п╪п╦; я≈я┘п╫я√ п╫п╬п╪п╣я─п╦ п╧п╢я┐я┌я▄ п©я√я│п╩я▐ п╡п╠я┐п╢п╬п╡п╟п╫п╦я┘: GlyphCount + i. }
+  { Л╕тери теми; ╖хн╕ номери йдуть п╕сля вбудованих: GlyphCount + i. }
   Over: TGlyphs;
 
-{ п²п╬п╪п╣я─ п╩я√я┌п╣я─п╦ п╟п╠п╬ -1: п╢п╡я√п╧п╨п╬п╡п╦п╧ п©п╬я┬я┐п╨ я┐ п╡я√п╢я│п╬я─я┌п╬п╡п╟п╫п╦я┘ я┌п╟п╠п╩п╦я├я▐я┘, я│п©п╣я─я┬я┐ п╡ я┌п╣п╪я√. }
+{ Номер л╕тери або -1: дв╕йковий пошук у в╕дсортованих таблицях, спершу в тем╕. }
 function FindGlyph(Code: LongInt): LongInt;
 var
   Lo, Hi, Mid: LongInt;
@@ -202,9 +206,9 @@ begin
   Result := FindGlyph(Code);
   if Result < 0 then
     Result := FindGlyph($FFFD);
-  { п╞п╨я┴п╬ п╡ я┌п╟п╠п╩п╦я├я√ п╫п╣п╪п╟я■ п╫п╟п╡я√я┌я▄ U+FFFD, FindGlyph п©п╬п╡п╣я─п╫п╣ -1, я√
-    GlyphWidth[-1] п╡п╦п╧п╢п╣ п╥п╟ п╪п╣п╤я√ п╪п╟я│п╦п╡я┐. п▒п╣я─п╣п╪п╬ п╫я┐п╩я▄п╬п╡п╦п╧ пЁп╩п╦я└:
-    п╡п╦пЁп╩я▐п╢ п╠я┐п╢п╣ п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╦п╧, п╟п╩п╣ п©я─п╬пЁя─п╟п╪п╟ п╫п╣ п╡п©п╟п╢п╣. }
+  { Якщо в таблиц╕ нема╓ нав╕ть U+FFFD, FindGlyph поверне -1, ╕
+    GlyphWidth[-1] вийде за меж╕ масиву. Беремо нульовий глиф:
+    вигляд буде неправильний, але програма не впаде. }
   if Result < 0 then
     Result := 0;
 end;
@@ -217,7 +221,7 @@ begin
     Result := Over[G - GlyphCount].Width;
 end;
 
-{ п═я▐п╢п╬п╨ R п╩я√я┌п╣я─п╦ G, я│я┌п╟я─я┬п╦п╧ п╠я√я┌ я├п╣ п╩я√п╡п╦п╧ п©я√п╨я│п╣п╩я▄. }
+{ Рядок R л╕тери G, старший б╕т це л╕вий п╕ксель. }
 function RowOf(G, R: LongInt): Byte;
 begin
   if G < GlyphCount then
@@ -243,20 +247,32 @@ begin
     Dec(Result, GlyphGap);
 end;
 
-{ п▓п╣п╩п╦п╨я√ п╩я√я┌п╣я─п╦ п╢п╩я▐ п╨п╟п╢я─я┐ п╥ Scale > 1. п°п╟п╩я▌п╫п╬п╨ п╩я√я┌п╣я─п╦ 5x7 я├п╣ п╩я√п╫я√я▐ я┌п╬п╡я┴п╦п╫п╬я▌ п╡ п©я√п╨я│п╣п╩я▄; я┌я┐я┌
-  п╨п╬п╤п╣п╫ я┤п╬я─п╫п╦п╧ п©я√п╨я│п╣п╩я▄ я│я┌п╟я■ я┌п╬я┤п╨п╬я▌ п╡ я├п╣п╫я┌я─я√ я│п╡п╬пЁп╬ п╠п╩п╬п╨я┐, я│я┐я│я√п╢п╫я√ я┌п╬я┤п╨п╦ п╥'я■п╢п╫я┐я▌я┌я▄я│я▐
-  я┌п╬п╡я│я┌п╦п╪ я┬я┌я─п╦я┘п╬п╪ я√п╥ п╬п╨я─я┐пЁп╩п╦п╪п╦ п╨я√п╫я├я▐п╪п╦ (я┌я─п╦ я┤п╡п╣я─я┌я√ п╠п╩п╬п╨я┐), п╟ п╢я√п╟пЁп╬п╫п╟п╩я▄ п╫п╣ п©п╣я─п╣я┌п╦п╫п╟я■
-  п╨я┐я┌, п╢п╣ п╡п╤п╣ я■ п©я─я▐п╪п╦п╧ п╥п╡'я▐п╥п╬п╨. п п╬п╫я┌я┐я─ п╡п╦я┘п╬п╢п╦я┌я▄ п©п╩п╟п╡п╫п╦п╪ я√ я┌п╬п╫я┬п╦п╪ п╥п╟ п╥п╠я√п╩я▄я┬п╣п╫я┐ п©я√п╨я│п╣п╩я▄п╫я┐
-  п╩я√я┌п╣я─я┐. п°п╟п╩я▌п╫п╬п╨ я─п╟я┘я┐я■я┌я▄я│я▐ п╬п╢п╦п╫ я─п╟п╥ п╢п╩я▐ п╨п╬п╤п╫п╬пЁп╬ пЁп╩я√я└п╟ п╧ п╪п╟я│я┬я┌п╟п╠я┐. }
+function TextWidthUtf8(const S: RawByteString): LongInt;
+var
+  P: LongInt;
+begin
+  Result := 0;
+  P := 1;
+  while P <= Length(S) do
+    Result := Result + GlyphW(NextUtf8CodePoint(S, P)) + GlyphGap;
+  if Result > 0 then
+    Dec(Result, GlyphGap);
+end;
+
+{ Велик╕ л╕тери для кадру з Scale > 1. Малюнок л╕тери 5x7 це л╕н╕я товщиною в п╕ксель; тут
+  кожен чорний п╕ксель ста╓ точкою в центр╕ свого блоку, сус╕дн╕ точки з'╓днуються
+  товстим штрихом ╕з округлими к╕нцями (три чверт╕ блоку), а д╕агональ не перетина╓
+  кут, де вже ╓ прямий зв'язок. Контур виходить плавним ╕ тоншим за зб╕льшену п╕ксельну
+  л╕теру. Малюнок раху╓ться один раз для кожного гл╕фа й масштабу. }
 type
   THiGlyph = record
-    Scale: LongInt;           { 0: я┴п╣ п╫п╣ п©п╬я─п╟я┘п╬п╡п╟п╫п╬ }
+    Scale: LongInt;           { 0: ще не пораховано }
     W, H: LongInt;
     Ink: array of Boolean;
   end;
 
 var
-  HiCache: array of THiGlyph;   { п╥п╟ п╫п╬п╪п╣я─п╬п╪ п╩я√я┌п╣я─п╦: п╡п╠я┐п╢п╬п╡п╟п╫я√, п╢п╟п╩я√ я┌п╣п╪п╟ }
+  HiCache: array of THiGlyph;   { за номером л╕тери: вбудован╕, дал╕ тема }
 
 procedure SetThemeFont(const G: TGlyphs);
 begin
@@ -345,7 +361,7 @@ begin
   HiCache[G].Ink := Ink;
 end;
 
-{ п°п╟п╩я▌я■ п╡п╣п╩п╦п╨я┐ п╩я√я┌п╣я─я┐ я┐ я└я√п╥п╦я┤п╫п╦я┘ п©я√п╨я│п╣п╩я▐я┘; Dim: я┤п╟я│я┌п╦п╫п╟ п©я√п╨я│п╣п╩я√п╡ п©я─п╬п©я┐я┴п╣п╫п╟. }
+{ Малю╓ велику л╕теру у ф╕зичних п╕кселях; Dim: частина п╕ксел╕в пропущена. }
 procedure DrawHi(var F: TFrame; X, Y, G: LongInt; Black, Dim: Boolean);
 var
   PX, PY, BX, BY: LongInt;
@@ -391,9 +407,43 @@ begin
     end;
     Inc(X, W + GlyphGap);
   end;
-  { п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╫п╣ п╪п╟п╩я▌я■ п╫я√я┤п╬пЁп╬, я┌п╬п╤ п╨я┐я─я│п╬я─ п╩п╦я┬п╟я■я┌я▄я│я▐ п╫п╟ п╪я√я│я├я√.
-    п═п╟п╫я√я┬п╣ я┌я┐я┌ я│я┌п╬я▐п╩п╬ п╠п╣п╥я┐п╪п╬п╡п╫п╣ X - GlyphGap я√ п╪п╣я─я┌п╡п╟ п©п╣я─п╣п╡я√я─п╨п╟
-    б╚if Result < X - GlyphGapб╩, я▐п╨п╟ п╫я√п╨п╬п╩п╦ п╫п╣ я│п©я─п╟я├я▄п╬п╡я┐п╡п╟п╩п╟. }
+  { Порожн╕й рядок не малю╓ н╕чого, тож курсор лиша╓ться на м╕сц╕.
+    Ран╕ше тут стояло безумовне X - GlyphGap ╕ мертва перев╕рка
+    "if Result < X - GlyphGap", яка н╕коли не спрацьовувала. }
+  if S = '' then
+    Result := X
+  else
+    Result := X - GlyphGap;
+end;
+
+function DrawTextUtf8(var F: TFrame; X, Y: LongInt;
+  const S: RawByteString; Black: Boolean): LongInt;
+var
+  Pos, G, Row, Col, W: LongInt;
+  Bits: Byte;
+begin
+  Pos := 1;
+  while Pos <= Length(S) do
+  begin
+    G := GlyphIndex(NextUtf8CodePoint(S, Pos));
+    W := WidthOf(G);
+    if F.Scale > 1 then
+    begin
+      DrawHi(F, X, Y, G, Black, False);
+      Inc(X, W + GlyphGap);
+      Continue;
+    end;
+    for Row := 0 to FontCellH - 1 do
+    begin
+      Bits := RowOf(G, Row);
+      if Bits = 0 then
+        Continue;
+      for Col := 0 to W - 1 do
+        if (Bits and ($80 shr Col)) <> 0 then
+          FrameSet(F, X + Col, Y + Row, Black);
+    end;
+    Inc(X, W + GlyphGap);
+  end;
   if S = '' then
     Result := X
   else
@@ -425,8 +475,8 @@ begin
     end;
     Inc(X, W + GlyphGap);
   end;
-  { п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╫п╣ п╪п╟п╩я▌я■ п╫я√я┤п╬пЁп╬ Б─■ п╨я┐я─я│п╬я─ п╩п╦я┬п╟я■я┌я▄я│я▐ п╫п╟ п╪я√я│я├я√.
-    п╒п╣ я│п╟п╪п╣ п╡п╦п©я─п╟п╡п╩п╣п╫п╫я▐, я┴п╬ п╧ я┐ DrawText (PR #1483). }
+  { Порожн╕й рядок не малю╓ н╕чого - курсор лиша╓ться на м╕сц╕.
+    Те саме виправлення, що й у DrawText (PR #1483). }
   if S = '' then
     Result := X
   else
@@ -443,8 +493,8 @@ begin
   if N <= MaxCells then Exit(S);
   if MaxCells <= 3 then
   begin
-    { п╒я─п╦ п╨я─п╟п©п╨п╦ я│п╟п╪я√ п╥п╟п╧п╪п╟я▌я┌я▄ я┌я─п╦ п╨п╩я√я┌п╦п╫п╨п╦. п╞п╨я┴п╬ п╠я▌п╢п╤п╣я┌ п╪п╣п╫я┬п╦п╧ Б─■
-      п╡п╬п╫п╦ п╫п╣ п╡п╩я√п╥я┐я┌я▄, я┌п╬п╤ п╡я√п╢п╢п╟я■п╪п╬ я─я√п╡п╫п╬ MaxCells я│п╦п╪п╡п╬п╩я√п╡ п╠п╣п╥ п╫п╦я┘. }
+    { Три крапки сам╕ займають три кл╕тинки. Якщо бюджет менший -
+      вони не вл╕зуть, тож в╕дда╓мо р╕вно MaxCells символ╕в без них. }
     Cut := 1; P := 1;
     for I := 1 to MaxCells do
     begin
@@ -485,6 +535,31 @@ begin
     if W + GlyphW(Cp) + DotsW + GlyphGap > MaxW then
       Break;
     Cut := Copy(S, 1, Pos - 1);
+    W := W + GlyphW(Cp) + GlyphGap;
+  end;
+  if (Cut = '') and (DotsW > MaxW) then
+    Exit('');
+  Result := Cut + '...';
+end;
+
+function FitTextUtf8(const S: RawByteString; MaxW: LongInt): RawByteString;
+var
+  P, W, DotsW, Cp: LongInt;
+  Cut: RawByteString;
+begin
+  if TextWidthUtf8(S) <= MaxW then
+    Exit(S);
+  DotsW := 3 * GlyphW(Ord('.')) + 2 * GlyphGap;
+  Result := '';
+  Cut := '';
+  W := 0;
+  P := 1;
+  while P <= Length(S) do
+  begin
+    Cp := NextUtf8CodePoint(S, P);
+    if W + GlyphW(Cp) + DotsW + GlyphGap > MaxW then
+      Break;
+    Cut := Copy(S, 1, P - 1);
     W := W + GlyphW(Cp) + GlyphGap;
   end;
   if (Cut = '') and (DotsW > MaxW) then

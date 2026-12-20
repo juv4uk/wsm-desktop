@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program nested_calls;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 var
   X: LongInt;
@@ -20,7 +20,7 @@ procedure Inside(var V: LongInt);
 var
   Local: LongInt;
 
-  { п╨п╬п╪п╣п╫я┌п╟я─ п╪я√п╤ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐п╪п╦ }
+  { коментар м╕ж оголошеннями }
 begin
   Local := V;
   V := Mix(Twice(Local), Twice(Twice(1)), (Local))

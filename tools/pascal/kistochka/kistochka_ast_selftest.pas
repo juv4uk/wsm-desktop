@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ я└я√п╨я│п╬п╡п╟п╫п╬я≈ AST-п╟я─п╣п╫п╦ п я√я│я┌п╬я┤п╨п╦. }
+{ Самотест ф╕ксовано╖ AST-арени К╕сточки. }
 
 program kistochka_ast_selftest;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, kistochka_ast;
@@ -74,36 +74,36 @@ begin
   LeftId := AstNewNode(Arena, akIntegerLiteral, 5, 6, 17, 0);
   RightId := AstNewNode(Arena, akIntegerLiteral, 11, 12, 25, 0);
 
-  Check('AST root я│я┌п╡п╬я─п╣п╫п╬', RootId = 0);
-  Check('expression я│я┌п╡п╬я─п╣п╫п╬', BinaryId = 1);
-  Check('п╩я√п╡п╦п╧ я√ п©я─п╟п╡п╦п╧ п╡я┐п╥п╩п╦ я│я┌п╡п╬я─п╣п╫п╬', (LeftId = 2) and (RightId = 3));
+  Check('AST root створено', RootId = 0);
+  Check('expression створено', BinaryId = 1);
+  Check('л╕вий ╕ правий вузли створено', (LeftId = 2) and (RightId = 3));
 
-  Check('root п©я─п╦п╧п╪п╟я■ expression я▐п╨ п╢п╦я┌п╦п╫я┐',
+  Check('root прийма╓ expression як дитину',
     AstAppendChild(Arena, RootId, BinaryId));
-  Check('expression п©я─п╦п╧п╪п╟я■ п╩я√п╡п╦п╧ п╬п©п╣я─п╟п╫п╢',
+  Check('expression прийма╓ л╕вий операнд',
     AstAppendChild(Arena, BinaryId, LeftId));
-  Check('expression п©я─п╦п╧п╪п╟я■ п©я─п╟п╡п╦п╧ п╬п©п╣я─п╟п╫п╢',
+  Check('expression прийма╓ правий операнд',
     AstAppendChild(Arena, BinaryId, RightId));
 
-  Check('first/last child root п╥п╠п╣я─п╣п╤п╣п╫п╬',
+  Check('first/last child root збережено',
     (Arena.Nodes[RootId].FirstChild = BinaryId) and
     (Arena.Nodes[RootId].LastChild = BinaryId));
-  Check('п©п╬я─я▐п╢п╬п╨ п╬п©п╣я─п╟п╫п╢я√п╡ п╥п╠п╣я─п╣п╤п╣п╫п╬',
+  Check('порядок операнд╕в збережено',
     (Arena.Nodes[BinaryId].FirstChild = LeftId) and
     (Arena.Nodes[LeftId].NextSibling = RightId) and
     (Arena.Nodes[BinaryId].LastChild = RightId));
-  Check('parent links п╥п╠п╣я─п╣п╤п╣п╫п╬',
+  Check('parent links збережено',
     (Arena.Nodes[BinaryId].Parent = RootId) and
     (Arena.Nodes[LeftId].Parent = BinaryId) and
     (Arena.Nodes[RightId].Parent = BinaryId));
-  Check('source spans п╫п╟п©я√п╡п╡я√п╢п╨я─п╦я┌я√ п╧ п╫п╣ п╡п╦я┘п╬п╢я▐я┌я▄ п╥п╟ п╪п╣п╤я√',
+  Check('source spans нап╕вв╕дкрит╕ й не виходять за меж╕',
     (Arena.Nodes[BinaryId].StartOffset = 5) and
     (Arena.Nodes[BinaryId].EndOffset = 12) and
     (Arena.Nodes[RightId].EndOffset = 12));
-  Check('я├я√п╩п╬я┤п╦я│п╣п╩я▄п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╥п╠п╣я─п╣п╤п╣п╫п╬',
+  Check('ц╕лочисельне значення збережено',
     (Arena.Nodes[LeftId].Value = 17) and
     (Arena.Nodes[RightId].Value = 25));
-  Check('п©п╬п╠я┐п╢п╬п╡п╟п╫п╣ AST п©я─п╬я┘п╬п╢п╦я┌я▄ я│я┌я─я┐п╨я┌я┐я─п╫я┐ п©п╣я─п╣п╡я√я─п╨я┐',
+  Check('побудоване AST проходить структурну перев╕рку',
     AstValidate(Arena));
 end;
 
@@ -114,11 +114,11 @@ begin
   ParentB := AstNewNode(Arena, akBlock, 0, 4, 0, 0);
   NodeId := AstNewNode(Arena, akIdentifier, 1, 2, 0, 0);
 
-  Check('п©п╣я─я┬п╣ п©я─п╦я■п╢п╫п╟п╫п╫я▐ п╢п╦я┌п╦п╫п╦ я┐я│п©я√я┬п╫п╣',
+  Check('перше при╓днання дитини усп╕шне',
     AstAppendChild(Arena, ParentA, NodeId));
-  Check('п╡я┐п╥п╬п╩ п╫п╣ п╪п╬п╤п╫п╟ п©я─п╦я■п╢п╫п╟я┌п╦ п╢п╬ п╢я─я┐пЁп╬пЁп╬ п╠п╟я┌я▄п╨п╟',
+  Check('вузол не можна при╓днати до другого батька',
     not AstAppendChild(Arena, ParentB, NodeId));
-  Check('п©п╬п╡я┌п╬я─п╫п╣ п©я─п╦я■п╢п╫п╟п╫п╫я▐ п╪п╟я■ я┌п╬я┤п╫я┐ п©п╬п╪п╦п╩п╨я┐',
+  Check('повторне при╓днання ма╓ точну помилку',
     Arena.Error = aeAlreadyAttached);
 end;
 
@@ -129,13 +129,13 @@ begin
   MiddleId := AstNewNode(Arena, akBlock, 1, 5, 0, 0);
   LeafId := AstNewNode(Arena, akBlock, 2, 4, 0, 0);
 
-  Check('п©п╣я─я┬п╦п╧ я─я√п╡п╣п╫я▄ п╢п╣я─п╣п╡п╟ п©я─п╦я■п╢п╫п╟п╫п╬',
+  Check('перший р╕вень дерева при╓днано',
     AstAppendChild(Arena, RootId, MiddleId));
-  Check('п╢я─я┐пЁп╦п╧ я─я√п╡п╣п╫я▄ п╢п╣я─п╣п╡п╟ п©я─п╦я■п╢п╫п╟п╫п╬',
+  Check('другий р╕вень дерева при╓днано',
     AstAppendChild(Arena, MiddleId, LeafId));
-  Check('я│п╟п╪п╬п©п╬я│п╦п╩п╟п╫п╫я▐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('самопосилання в╕дхиля╓ться',
     not AstAppendChild(Arena, LeafId, LeafId));
-  Check('я│п╟п╪п╬п©п╬я│п╦п╩п╟п╫п╫я▐ п╪п╟я■ я┌п╬я┤п╫я┐ п©п╬п╪п╦п╩п╨я┐',
+  Check('самопосилання ма╓ точну помилку',
     Arena.Error = aeCycle);
 
   AstInit(Arena, 6);
@@ -145,9 +145,9 @@ begin
   AstAppendChild(Arena, RootId, MiddleId);
   AstAppendChild(Arena, MiddleId, LeafId);
 
-  Check('я├п╦п╨п╩ я┤п╣я─п╣п╥ п©я─п╣п╢п╨п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('цикл через предка в╕дхиля╓ться',
     not AstAppendChild(Arena, LeafId, RootId));
-  Check('я├п╦п╨п╩ я┤п╣я─п╣п╥ п©я─п╣п╢п╨п╟ п╪п╟я■ я┌п╬я┤п╫я┐ п©п╬п╪п╦п╩п╨я┐',
+  Check('цикл через предка ма╓ точну помилку',
     Arena.Error = aeCycle);
 end;
 
@@ -184,17 +184,37 @@ procedure TestInvalidSpan;
 begin
   AstInit(Arena, 10);
   NodeId := AstNewNode(Arena, akIdentifier, 4, 3, 0, 0);
-  Check('п╬п╠п╣я─п╫п╣п╫п╦п╧ source span п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('обернений source span в╕дхиля╓ться',
     NodeId = KISTOCHKA_AST_NO_NODE);
-  Check('п©п╬п╪п╦п╩п╨п╟ source span я┌п╬я┤п╫п╟',
+  Check('помилка source span точна',
     Arena.Error = aeInvalidSpan);
 
   AstInit(Arena, 10);
   NodeId := AstNewNode(Arena, akIdentifier, 0, 11, 0, 0);
-  Check('source span п©п╬п╥п╟ п╨я√п╫я├п╣п╪ я└п╟п╧п╩п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('source span поза к╕нцем файла в╕дхиля╓ться',
     NodeId = KISTOCHKA_AST_NO_NODE);
-  Check('п©п╬п╪п╦п╩п╨п╟ п╪п╣п╤я√ source span я┌п╬я┤п╫п╟',
+  Check('помилка меж╕ source span точна',
     Arena.Error = aeInvalidSpan);
+end;
+
+procedure TestSparseArenaValidation;
+var
+  OneNode: TAstNodeId;
+begin
+  AstInit(Arena, 8);
+  Check('empty arena validates', AstValidate(Arena));
+
+  OneNode := AstNewNode(Arena, akBlock, 0, 8, 0, 0);
+  Check('single node is allocated at zero', OneNode = 0);
+  Check('single-node arena validates', AstValidate(Arena));
+
+  { Data beyond Count is deliberately stale and invalid. }
+  Arena.Nodes[1].StartOffset := -1;
+  Arena.Nodes[1].Parent := KISTOCHKA_AST_MAX_NODES;
+  Check('unused node slots are ignored', AstValidate(Arena));
+
+  AstInit(Arena, 8);
+  Check('reinitialized empty arena ignores stale nodes', AstValidate(Arena));
 end;
 
 procedure TestCapacity;
@@ -202,25 +222,26 @@ begin
   AstInit(Arena, 0);
   for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
     NodeId := AstNewNode(Arena, akEmptyStatement, 0, 0, 0, 0);
+  Check('full-capacity arena validates', AstValidate(Arena));
 
-  Check('п╟я─п╣п╫п╟ п©я─п╦п╧п╪п╟я■ я─я√п╡п╫п╬ KISTOCHKA_AST_MAX_NODES п╡я┐п╥п╩я√п╡',
+  Check('арена прийма╓ р╕вно KISTOCHKA_AST_MAX_NODES вузл╕в',
     Arena.Count = KISTOCHKA_AST_MAX_NODES);
-  Check('п╬я│я┌п╟п╫п╫я√п╧ п╢п╬п©я┐я│я┌п╦п╪п╦п╧ п╡я┐п╥п╬п╩ я│я┌п╡п╬я─п╣п╫п╬',
+  Check('останн╕й допустимий вузол створено',
     NodeId = KISTOCHKA_AST_MAX_NODES - 1);
 
   NodeId := AstNewNode(Arena, akEmptyStatement, 0, 0, 0, 0);
-  Check('п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ п╟я─п╣п╫п╦ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('переповнення арени в╕дхиля╓ться',
     NodeId = KISTOCHKA_AST_NO_NODE);
-  Check('п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ п╪п╟я■ я┌п╬я┤п╫я┐ п©п╬п╪п╦п╩п╨я┐',
+  Check('переповнення ма╓ точну помилку',
     Arena.Error = aeCapacityExceeded);
 end;
 
 procedure TestBadInitialization;
 begin
   AstInit(Arena, -1);
-  Check('п╡я√п╢Б─≥я■п╪п╫п╟ п╢п╬п╡п╤п╦п╫п╟ п╢п╤п╣я─п╣п╩п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
+  Check('в╕д''╓мна довжина джерела в╕дхиля╓ться',
     Arena.Error = aeBadSourceLength);
-  Check('п©я√я│п╩я▐ п╫п╣п╨п╬я─п╣п╨я┌п╫п╬я≈ я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я≈ п╡я┐п╥п╬п╩ п╫п╣ я│я┌п╡п╬я─я▌я■я┌я▄я│я▐',
+  Check('п╕сля некоректно╖ ╕н╕ц╕ал╕зац╕╖ вузол не створю╓ться',
     AstNewNode(Arena, akProgram, 0, 0, 0, 0) = KISTOCHKA_AST_NO_NODE);
 end;
 
@@ -235,6 +256,7 @@ begin
   TestInvalidSpan;
   TestCapacity;
   TestBadInitialization;
+  TestSparseArenaValidation;
 
   if Failures <> 0 then
   begin

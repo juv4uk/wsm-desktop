@@ -9,7 +9,7 @@
   Батьк╕вський wsm_cpu_bench збира╓ обидва вар╕анти з перев╕реними -Cp/-Op/-Cf,
   збер╕га╓ -al та objdump ╕ запуска╓ v3 лише п╕сля перев╕рки сп╕льного ISA CPU.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 {$asmmode intel}
 
 program wsm_cpu_bench_child;

@@ -2,7 +2,7 @@
 { Self-test for Bazar's deliberately non-destructive GC preview. }
 program bazar_manager_gc_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, BaseUnix, bazar_manager;

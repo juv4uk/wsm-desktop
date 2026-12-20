@@ -6,7 +6,7 @@
 }
 program vy_kernel_dependency_compile;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   vy_core,
@@ -14,7 +14,7 @@ uses
   vy_replay,
   vy_install_app,
   vy_editor,
-  kistochka_parser;   { я─п╣п╢п╟п╨я┌п╬я─ п╡п╦п╨п╩п╦п╨п╟я■ п©п╟я─я│п╣я─ п╫п╟п©я─я▐п╪я┐ Б─■ п╠п╣п╥ п©я─п╬я├п╣я│я┐ }
+  kistochka_parser;   { редактор виклика╓ парсер напряму - без процесу }
 
 begin
 end.

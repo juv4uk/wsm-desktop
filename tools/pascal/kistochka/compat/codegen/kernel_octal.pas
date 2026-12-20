@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п▓я√я│я√п╪п╨п╬п╡я√ п╩я√я┌п╣я─п╟п╩п╦: &755 Б─■ я├п╣ 493. п²п╦п╪п╦ kistochka.lpr я│я┌п╟п╡п╦я┌я▄ п©я─п╟п╡п╟
-  п╫п╟ п╬п╠я─п╟п╥, я√ я┤п╣я─п╣п╥ п╫п╦я┘ я│п╟п╪п╬я─п╬п╥п╠я√я─ я┐п©п╦я─п╟п╡я│я▐ п╡ я─я▐п╢п╬п╨ 527. }
-{$mode objfpc}{$H-}
+{ В╕с╕мков╕ л╕терали: &755 - це 493. Ними kistochka.lpr ставить права
+  на образ, ╕ через них саморозб╕р упирався в рядок 527. }
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_octal;
 const
   Mode = &755;

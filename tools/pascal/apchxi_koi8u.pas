@@ -9,7 +9,7 @@
 }
 unit apchxi_koi8u;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 interface
 
@@ -47,7 +47,7 @@ type
 const
   { Unicode identity of each APCHXI symbol, indexed by its APCHXI/1
     coordinate. This is not a KOI8-U byte table: the vendor FPC RTL performs
-    all codepage conversion. The two entries U+2116 (№) and U+20B4 (₴)
+    all codepage conversion. The two entries U+2116 (N) and U+20B4 (grn)
     are valid APCHXI symbols but are not representable in KOI8-U. }
   SymbolCodePoint: array[0..127] of Cardinal = (
     $0000, $0001, $0002, $0003, $0004, $0005, $0006, $0007,

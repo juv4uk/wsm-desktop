@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ `SizeOf(P^)` Б─■ я─п╬п╥п╪я√я─ я├я√п╩я√ п╡п╨п╟п╥я√п╡п╫п╦п╨п╟, п╟ п╫п╣ я│п╟п╪п╬пЁп╬ п╡п╨п╟п╥я√п╡п╫п╦п╨п╟.
-  п║п╟п╪п╣ я├я▐ я└п╬я─п╪п╟ я│я┌п╬я▐п╩п╟ п╡ я▐п╢я─я√: `FillChar(Block^, SizeOf(Block^), 0)`. }
-{$mode objfpc}{$H-}
+{ `SizeOf(P^)` - розм╕р ц╕л╕ вказ╕вника, а не самого вказ╕вника.
+  Саме ця форма стояла в ядр╕: `FillChar(Block^, SizeOf(Block^), 0)`. }
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_sizeof_deref;
 
 type
@@ -24,7 +24,7 @@ begin
   if SizeOf(D^) <> 4 then Inc(Sum, 4);
   if SizeOf(Q^) <> 8 then Inc(Sum, 8);
   if SizeOf(C^) <> 8 then Inc(Sum, 16);
-  { п╒п╬п╧ я│п╟п╪п╦п╧ п╡п╦я─п╟п╥ я▐п╨ п╨я─п╬п╨, п╟ п╫п╣ п╩п╦я┬п╣ я▐п╨ п©п╬я─я√п╡п╫я▐п╫п╫я▐. }
+  { Той самий вираз як крок, а не лише як пор╕вняння. }
   Step := SizeOf(C^);
   if Step <> 8 then Inc(Sum, 32);
   Halt(Sum);

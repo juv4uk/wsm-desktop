@@ -2,7 +2,7 @@
 { Регрес╕йний тест ╕нвентаря: лише каталоги з канон╕чним ID ╓ пакетами. }
 program bazar_manager_list_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, bazar_manager;

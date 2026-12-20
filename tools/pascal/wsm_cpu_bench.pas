@@ -9,7 +9,7 @@
   - Reports raw samples, median, MAD and the observed ratio; no speedup claim is
     made for applications beyond this one deliberately narrow integer kernel.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 program wsm_cpu_bench;
 

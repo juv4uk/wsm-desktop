@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 VirtIO PCI discovery self-test over synthetic configuration space. }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 program wsm_virtio_pci_selftest;
 uses wsm_virtio_pci;
 const BUS_COUNT=2; DEVICE_COUNT=32; FUNCTION_COUNT=8; DWORD_COUNT=64;

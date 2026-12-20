@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ FPC п╬пЁп╬п╩п╬я┬я┐я■ Move(const source; var dest; count), я┌п╬п╤ const-п©п╟я─п╟п╪п╣я┌я─
-  п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ п©я─п╦п╧п╪п╟я┤п╣п╪. п я√я│я┌п╬я┤п╨п╟ п╪я┐я│п╦я┌я▄ п╡я√п╢п╪п╬п╡п╦я┌п╦ п╫п╟ codegen, п╟ п╫п╣
-  п╥пЁп╣п╫п╣я─я┐п╡п╟я┌п╦ п╥п╟п©п╦я│ я┐ read-only п©п╟п╪'я▐я┌я▄. }
+{ FPC оголошу╓ Move(const source; var dest; count), тож const-параметр
+  не може бути приймачем. К╕сточка мусить в╕дмовити на codegen, а не
+  згенерувати запис у read-only пам'ять. }
 program refuse_move_const_dest;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 type
   TRec = record

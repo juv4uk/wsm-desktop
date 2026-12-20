@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program kernel_forward_ptr;
 
-{ п▓п╨п╟п╥я√п╡п╫п╦п╨ п╫п╟ я┌п╦п©, п╫п╟п╥п╡п╟п╫п╦п╧ п©я√п╥п╫я√я┬п╣: `PRec = ^TRec` п©п╣я─п╣п╢ я│п╟п╪п╦п╪
-  TRec. п║п╟п╪п╣ я┌п╟п╨ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ kistochka_ast.pas (PAstArena). }
+{ Вказ╕вник на тип, названий п╕зн╕ше: `PRec = ^TRec` перед самим
+  TRec. Саме так почина╓ться kistochka_ast.pas (PAstArena). }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
 
 type
   PNode = ^TNode;

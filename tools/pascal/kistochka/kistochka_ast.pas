@@ -1,37 +1,37 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  –ö—ñ—Å—Ç–æ—á–∫–∞: –∫–æ–º–ø–∞–∫—Ç–Ω–∞ —Ñ—ñ–∫—Å–æ–≤–∞–Ω–∞ –∞—Ä–µ–Ω–∞ AST.
+  Î¶”‘œﬁÀ¡: ÀœÕ–¡À‘Œ¡ ∆¶À”œ◊¡Œ¡ ¡“≈Œ¡ AST.
 
-  –í—É–∑–æ–ª –ø–æ—Å–∏–ª–∞—î—Ç—å—Å—è –Ω–∞ –≤–∏—Ö—ñ–¥–Ω–∏–π —Ç–µ–∫—Å—Ç —á–µ—Ä–µ–∑ –Ω–∞–ø—ñ–≤–≤—ñ–¥–∫—Ä–∏—Ç–∏–π span [Start, End).
-  –¢–µ–∫—Å—Ç –Ω–µ –∫–æ–ø—ñ—é—î—Ç—å—Å—è, —Ä—è–¥–∫–∏ –π –¥–∏–Ω–∞–º—ñ—á–Ω–∞ –ø–∞–º'—è—Ç—å –Ω–µ –ø–æ—Ç—Ä—ñ–±–Ω—ñ.
+  ˜’⁄œÃ –œ”…Ã¡§‘ÿ”— Œ¡ ◊…»¶ƒŒ…  ‘≈À”‘ ﬁ≈“≈⁄ Œ¡–¶◊◊¶ƒÀ“…‘…  span [Start, End).
+  Ù≈À”‘ Œ≈ Àœ–¶¿§‘ÿ”—, “—ƒÀ…   ƒ…Œ¡Õ¶ﬁŒ¡ –¡Õ'—‘ÿ Œ≈ –œ‘“¶¬Œ¶.
 
-  –î–µ—Ä–µ–≤–æ ‚Äî —Ü–µ first-child / next-sibling. Parent –∑–±–µ—Ä—ñ–≥–∞—î—Ç—å—Å—è —è–≤–Ω–æ,
-  —â–æ–± –ø–µ—Ä–µ–≤—ñ—Ä—è—Ç–∏ —î–¥–∏–Ω–æ–≥–æ –≤–ª–∞—Å–Ω–∏–∫–∞ –≤—É–∑–ª–∞ —Ç–∞ –≤—ñ–¥–∫–∏–¥–∞—Ç–∏ —Ü–∏–∫–ª–∏.
+  ‰≈“≈◊œ - √≈ first-child / next-sibling. Parent ⁄¬≈“¶«¡§‘ÿ”— —◊Œœ,
+  ›œ¬ –≈“≈◊¶“—‘… §ƒ…Œœ«œ ◊Ã¡”Œ…À¡ ◊’⁄Ã¡ ‘¡ ◊¶ƒÀ…ƒ¡‘… √…ÀÃ….
 }
 unit kistochka_ast;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 interface
 
 const
   KISTOCHKA_AST_MAX_NODES = 65536;
   KISTOCHKA_AST_NO_NODE = -1;
-  { –ú–æ–¥–∏—Ñ—ñ–∫–∞—Ç–æ—Ä–∏ –ø—ñ–¥–ø—Ä–æ–≥—Ä–∞–º–∏ (–±—ñ—Ç–∏ —É Value –≤—É–∑–ª–∞ akRoutineDeclaration). }
+  { Ìœƒ…∆¶À¡‘œ“… –¶ƒ–“œ«“¡Õ… (¬¶‘… ’ Value ◊’⁄Ã¡ akRoutineDeclaration). }
   KISTOCHKA_ROUTINE_CDECL = 1;
   KISTOCHKA_ROUTINE_STDCALL = 2;
   KISTOCHKA_ROUTINE_INLINE = 4;
-  KISTOCHKA_ROUTINE_FORWARD = 32;     { forward; —Ç—ñ–ª–æ –¥–∞–ª—ñ –≤ —Ü—å–æ–º—É –∂ –º–æ–¥—É–ª—ñ }
-  KISTOCHKA_ROUTINE_EXTERNAL = 16;    { external name '...': —Ç—ñ–ª–∞ –Ω–µ–º–∞ }
-  KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': —Å–∏–º–≤–æ–ª –¥–ª—è –ª—ñ–Ω–∫–µ—Ä–∞ }
-  { Value –≤—É–∑–ª–∞ akParameter: –ø–∞—Ä–∞–º–µ—Ç—Ä –±–µ–∑ —Ç–∏–ø—É (var X, const X, out X). }
+  KISTOCHKA_ROUTINE_FORWARD = 32;     { forward; ‘¶Ãœ ƒ¡Ã¶ ◊ √ÿœÕ’ ÷ Õœƒ’Ã¶ }
+  KISTOCHKA_ROUTINE_EXTERNAL = 16;    { external name '...': ‘¶Ã¡ Œ≈Õ¡ }
+  KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': ”…Õ◊œÃ ƒÃ— Ã¶ŒÀ≈“¡ }
+  { Value ◊’⁄Ã¡ akParameter: –¡“¡Õ≈‘“ ¬≈⁄ ‘…–’ (var X, const X, out X). }
   KISTOCHKA_PARAM_UNTYPED = 1;
-  { Value –≤—É–∑–ª–∞ akVariableDeclaration: –∑–º—ñ–Ω–Ω–∞ –∑ export/public name. }
+  { Value ◊’⁄Ã¡ akVariableDeclaration: ⁄Õ¶ŒŒ¡ ⁄ export/public name. }
   KISTOCHKA_VAR_EXPORT = 1;
-  { Value –≤—É–∑–ª–∞ akArrayType: –≤—ñ–¥–∫—Ä–∏—Ç–∏–π –º–∞—Å–∏–≤ `array of T`. }
+  { Value ◊’⁄Ã¡ akArrayType: ◊¶ƒÀ“…‘…  Õ¡”…◊ `array of T`. }
   KISTOCHKA_ARRAY_OPEN = 1;
-  { Value –≤—É–∑–ª–∞ akArrayType: —î–¥–∏–Ω–∏–π —Ç–∏–ø-—ñ–Ω–¥–µ–∫—Å `array[TEnum] of T`.
-    –ú–µ–∂—ñ –≤–∏–º—ñ—Ä—É –±–µ—Ä—É—Ç—å—Å—è –∑ –¥—ñ–∞–ø–∞–∑–æ–Ω—É –∑–Ω–∞—á–µ–Ω—å –ø–µ—Ä–µ–ª—ñ–∫—É. }
+  { Value ◊’⁄Ã¡ akArrayType: §ƒ…Œ…  ‘…–-¶Œƒ≈À” `array[TEnum] of T`.
+    Ì≈÷¶ ◊…Õ¶“’ ¬≈“’‘ÿ”— ⁄ ƒ¶¡–¡⁄œŒ’ ⁄Œ¡ﬁ≈Œÿ –≈“≈Ã¶À’. }
   KISTOCHKA_ARRAY_INDEX_TYPE = 2;
   KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
 
@@ -81,7 +81,7 @@ type
     akAssemblerStatement,
     akSetType,
     akSetLiteral,
-    { try ... finally ... end: —Ç—ñ–ª–æ –π –±–ª–æ–∫ ¬´–Ω–∞—Ä–µ—à—Ç—ñ¬ª ‚Äî –ø–æ –¥–≤–∞ –Ω–∞—â–∞–¥–∫–∏-–±–ª–æ–∫–∏. }
+    { try ... finally ... end: ‘¶Ãœ   ¬ÃœÀ "Œ¡“≈€‘¶" - –œ ƒ◊¡ Œ¡›¡ƒÀ…-¬ÃœÀ…. }
     akTryFinallyStatement,
     akBreakStatement,
     akContinueStatement
@@ -133,9 +133,12 @@ function AstValidate(const Arena: TAstArena): Boolean;
 
 implementation
 
-function IsValidNodeId(const Arena: TAstArena; NodeId: TAstNodeId): Boolean;
+type
+  PAstNode = ^TAstNode;
+
+function IsValidNodeId(const Arena: TAstArena; NodeId: TAstNodeId): Boolean; inline;
 begin
-  Result := (NodeId >= 0) and (NodeId < Arena.Count);
+  IsValidNodeId := (NodeId >= 0) and (NodeId < Arena.Count);
 end;
 
 procedure SetAstError(var Arena: TAstArena; Error: TAstError);
@@ -146,12 +149,12 @@ end;
 
 procedure AstInit(var Arena: TAstArena; SourceLength: LongInt);
 begin
-  { –í—É–∑–ª–∏ –Ω–∞–ø–µ—Ä–µ–¥ –Ω–µ –æ–±–Ω—É–ª—è—é—Ç—å—Å—è. AstNewNode –∑–∞–ø–∏—Å—É—î –≤—Å—ñ –ø–æ–ª—è –≤—É–∑–ª–∞ –¥–æ —Ç–æ–≥–æ,
-    —è–∫ –∑—Ä–æ—Å—Ç–µ Count, –∞ –Ω–∞–∑–æ–≤–Ω—ñ –≤–∏–¥–Ω–æ –ª–∏—à–µ id –º–µ–Ω—à—ñ –∑–∞ Count: —Ü–µ –ø–µ—Ä–µ–≤—ñ—Ä—è—é—Ç—å
-    IsValidNodeId, AstAppendChild —ñ AstValidate. –¢–æ–º—É –æ–±–Ω—É–ª–µ–Ω–Ω—è –≤—Å—ñ—Ö
-    KISTOCHKA_AST_MAX_NODES –≤—É–∑–ª—ñ–≤ –±—É–ª–æ —Å—Ç–∞–ª–æ—é —Ä–æ–±–æ—Ç–æ—é –Ω–∞ –∫–æ–∂–µ–Ω —Ñ–∞–π–ª, —â–æ –Ω–µ
-    –∑–∞–ª–µ–∂–∞–ª–∞ –≤—ñ–¥ –π–æ–≥–æ —Ä–æ–∑–º—ñ—Ä—É. Kind —Ç—É—Ç –Ω–µ –æ–±–Ω—É–ª—è–≤—Å—è –π —Ä–∞–Ω—ñ—à–µ, —Ç–æ–∂
-    ¬´–ø–æ—Ä–æ–∂–Ω—ñ–π –≤—É–∑–æ–ª¬ª –Ω—ñ–∫–æ–ª–∏ –Ω–µ –±—É–≤ –∫–æ–Ω—Ç—Ä–∞–∫—Ç–æ–º —Ü—å–æ–≥–æ –º–æ–¥—É–ª—è. }
+  { ˜’⁄Ã… Œ¡–≈“≈ƒ Œ≈ œ¬Œ’Ã—¿‘ÿ”—. AstNewNode ⁄¡–…”’§ ◊”¶ –œÃ— ◊’⁄Ã¡ ƒœ ‘œ«œ,
+    —À ⁄“œ”‘≈ Count, ¡ Œ¡⁄œ◊Œ¶ ◊…ƒŒœ Ã…€≈ id Õ≈Œ€¶ ⁄¡ Count: √≈ –≈“≈◊¶“—¿‘ÿ
+    IsValidNodeId, AstAppendChild ¶ AstValidate. ÙœÕ’ œ¬Œ’Ã≈ŒŒ— ◊”¶»
+    KISTOCHKA_AST_MAX_NODES ◊’⁄Ã¶◊ ¬’Ãœ ”‘¡Ãœ¿ “œ¬œ‘œ¿ Œ¡ Àœ÷≈Œ ∆¡ Ã, ›œ Œ≈
+    ⁄¡Ã≈÷¡Ã¡ ◊¶ƒ  œ«œ “œ⁄Õ¶“’. Kind ‘’‘ Œ≈ œ¬Œ’Ã—◊”—   “¡Œ¶€≈, ‘œ÷
+    "–œ“œ÷Œ¶  ◊’⁄œÃ" Œ¶ÀœÃ… Œ≈ ¬’◊ ÀœŒ‘“¡À‘œÕ √ÿœ«œ Õœƒ’Ã—. }
   Arena.Count := 0;
   Arena.SourceLength := SourceLength;
   Arena.Error := aeNone;
@@ -165,8 +168,9 @@ function AstNewNode(var Arena: TAstArena; Kind: TAstNodeKind;
   OperatorCode: LongInt): TAstNodeId;
 var
   NodeId: TAstNodeId;
+  Node: PAstNode;
 begin
-  Result := KISTOCHKA_AST_NO_NODE;
+  AstNewNode := KISTOCHKA_AST_NO_NODE;
   if Arena.Error <> aeNone then
     Exit;
 
@@ -184,19 +188,22 @@ begin
   end;
 
   NodeId := Arena.Count;
-  Arena.Nodes[NodeId].Kind := Kind;
-  Arena.Nodes[NodeId].StartOffset := StartOffset;
-  Arena.Nodes[NodeId].EndOffset := EndOffset;
-  Arena.Nodes[NodeId].Parent := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].FirstChild := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].LastChild := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].NextSibling := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].Value := Value;
-  Arena.Nodes[NodeId].OperatorCode := OperatorCode;
-  Arena.Nodes[NodeId].ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
+  { NodeId < KISTOCHKA_AST_MAX_NODES ◊÷≈ –≈“≈◊¶“≈Œœ ◊…›≈, ‘œ÷ ¡ƒ“≈”’ ◊’⁄Ã¡
+    ¬≈“≈Õœ œƒ…Œ “¡⁄, ¡ –œÃ— –…€≈Õœ ﬁ≈“≈⁄ Œÿœ«œ. }
+  Node := @Arena.Nodes[NodeId];
+  Node^.Kind := Kind;
+  Node^.StartOffset := StartOffset;
+  Node^.EndOffset := EndOffset;
+  Node^.Parent := KISTOCHKA_AST_NO_NODE;
+  Node^.FirstChild := KISTOCHKA_AST_NO_NODE;
+  Node^.LastChild := KISTOCHKA_AST_NO_NODE;
+  Node^.NextSibling := KISTOCHKA_AST_NO_NODE;
+  Node^.Value := Value;
+  Node^.OperatorCode := OperatorCode;
+  Node^.ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
 
   Arena.Count := Arena.Count + 1;
-  Result := NodeId;
+  AstNewNode := NodeId;
 end;
 
 function AstAppendChild(var Arena: TAstArena; ParentId,
@@ -204,7 +211,7 @@ function AstAppendChild(var Arena: TAstArena; ParentId,
 var
   Ancestor, Steps, LastId: TAstNodeId;
 begin
-  Result := False;
+  AstAppendChild := False;
   if Arena.Error <> aeNone then
     Exit;
 
@@ -229,22 +236,32 @@ begin
   end;
 
   { A child cannot be one of its parent's ancestors. }
-  Ancestor := ParentId;
-  Steps := 0;
-  while Ancestor <> KISTOCHKA_AST_NO_NODE do
+  { –û–±—Ö—ñ–¥ –ª–∞–Ω—Ü—é–∂–∫–∞ –±–∞—Ç—å–∫—ñ–≤ –ø–æ—Ç—Ä—ñ–±–µ–Ω –ª–∏—à–µ —Ç–æ–¥—ñ, –∫–æ–ª–∏ –≤ –¥–∏—Ç–∏–Ω–∏ –≤–∂–µ —î –¥—ñ—Ç–∏.
+    –ü—Ä–µ–¥–∫–æ–º –º–æ–∂–Ω–∞ —Å—Ç–∞—Ç–∏ —Ç—ñ–ª—å–∫–∏ —á–µ—Ä–µ–∑ AstAppendChild, –∞ –≤—ñ–Ω –∂–µ –π –≤–∏—Å—Ç–∞–≤–ª—è—î
+    FirstChild, —Ç–æ–∂ –≤—É–∑–æ–ª –±–µ–∑ –¥—ñ—Ç–µ–π –ø—Ä–µ–¥–∫–æ–º –±—É—Ç–∏ –Ω–µ –º–æ–∂–µ, —ñ –¥–ª—è –¥–µ—Ä–µ–≤–∞,
+    –∑–±—É–¥–æ–≤–∞–Ω–æ–≥–æ —á–µ—Ä–µ–∑ —Ü–µ–π —Å–∞–º–∏–π API, —Ä–µ–∑—É–ª—å—Ç–∞—Ç –æ–±—Ö–æ–¥—É –∑–∞–≤–∂–¥–∏ ¬´–Ω–µ –ø—Ä–µ–¥–æ–∫¬ª.
+    –ù–∞ —Ä–æ–∑–±–æ—Ä—ñ –∫–æ—Ä–ø—É—Å—É ChildId –∑–∞–≤–∂–¥–∏ —Å–≤—ñ–∂–∏–π (AstNewNode), —Ç–æ–º—É –æ–±—Ö—ñ–¥
+    –ø—Ä–æ–ø—É—Å–∫–∞—î—Ç—å—Å—è —Ü—ñ–ª–∫–æ–º: —Ä–∞–Ω—ñ—à–µ –Ω–∞ –∫–æ–∂–µ–Ω –≤—É–∑–æ–ª —á–∏—Ç–∞–ª–∞—Å—è –∞—Ä–µ–Ω–∞ 3 –ú–ë
+    –Ω–∞–≤–º–∞–Ω–Ω—è –≤–≥–æ—Ä—É –ª–∞–Ω—Ü—é–∂–∫–æ–º, —ñ —Ü–µ –∫–æ—à—Ç—É–≤–∞–ª–æ –±–ª–∏–∑—å–∫–æ 0,2 –º—Å –Ω–∞ –∫–æ—Ä–ø—É—Å—ñ. }
+  if Arena.Nodes[ChildId].FirstChild <> KISTOCHKA_AST_NO_NODE then
   begin
-    if not IsValidNodeId(Arena, Ancestor) or (Steps >= Arena.Count) then
+    Ancestor := ParentId;
+    Steps := 0;
+    while Ancestor <> KISTOCHKA_AST_NO_NODE do
     begin
-      SetAstError(Arena, aeCorruptTree);
-      Exit;
+      if not IsValidNodeId(Arena, Ancestor) or (Steps >= Arena.Count) then
+      begin
+        SetAstError(Arena, aeCorruptTree);
+        Exit;
+      end;
+      if Ancestor = ChildId then
+      begin
+        SetAstError(Arena, aeCycle);
+        Exit;
+      end;
+      Ancestor := Arena.Nodes[Ancestor].Parent;
+      Steps := Steps + 1;
     end;
-    if Ancestor = ChildId then
-    begin
-      SetAstError(Arena, aeCycle);
-      Exit;
-    end;
-    Ancestor := Arena.Nodes[Ancestor].Parent;
-    Steps := Steps + 1;
   end;
 
   if Arena.Nodes[ParentId].FirstChild = KISTOCHKA_AST_NO_NODE then
@@ -271,7 +288,7 @@ begin
 
   Arena.Nodes[ParentId].LastChild := ChildId;
   Arena.Nodes[ChildId].Parent := ParentId;
-  Result := True;
+  AstAppendChild := True;
 end;
 
 function AstValidate(const Arena: TAstArena): Boolean;
@@ -280,17 +297,17 @@ var
   SeenChildren: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Boolean;
   ParentState: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Byte;
 begin
-  Result := False;
+  AstValidate := False;
   if (Arena.Error <> aeNone) or
      (Arena.Count < 0) or
      (Arena.Count > KISTOCHKA_AST_MAX_NODES) or
      (Arena.SourceLength < 0) then
     Exit;
 
-  { –û–±–Ω—É–ª—è—î–º–æ –ª–∏—à–µ –∂–∏–≤—ñ –≤—É–∑–ª–∏ 0..Count-1. –î–∞–ª—ñ –æ–±–∏–¥–≤–∞ –º–∞—Å–∏–≤–∏ —á–∏—Ç–∞—é—Ç—å—Å—è
-    —Ç—ñ–ª—å–∫–∏ –¥–ª—è —ñ–Ω–¥–µ–∫—Å—ñ–≤, —è–∫—ñ –ø—Ä–æ–π—à–ª–∏ IsValidNodeId (—Ç–æ–±—Ç–æ < Count), —Ç–æ–∂
-    —Ö–≤—ñ—Å—Ç 32768-–µ–ª–µ–º–µ–Ω—Ç–Ω–∏—Ö –º–∞—Å–∏–≤—ñ–≤ –Ω–µ –ø–æ—Ç—Ä—ñ–±–µ–Ω ‚Äî –∞ –∫–æ—à—Ç—É–≤–∞–≤ –≤—ñ–Ω
-    65 536 –∑–∞–ø–∏—Å—ñ–≤ –Ω–∞ –∫–æ–∂–µ–Ω –≤–∏–∫–ª–∏–∫ –Ω–µ–∑–∞–ª–µ–∂–Ω–æ –≤—ñ–¥ —Ä–æ–∑–º—ñ—Ä—É –¥–µ—Ä–µ–≤–∞. }
+  { Ô¬Œ’Ã—§Õœ Ã…€≈ ÷…◊¶ ◊’⁄Ã… 0..Count-1. ‰¡Ã¶ œ¬…ƒ◊¡ Õ¡”…◊… ﬁ…‘¡¿‘ÿ”—
+    ‘¶ÃÿÀ… ƒÃ— ¶Œƒ≈À”¶◊, —À¶ –“œ €Ã… IsValidNodeId (‘œ¬‘œ < Count), ‘œ÷
+    »◊¶”‘ 32768-≈Ã≈Õ≈Œ‘Œ…» Õ¡”…◊¶◊ Œ≈ –œ‘“¶¬≈Œ - ¡ Àœ€‘’◊¡◊ ◊¶Œ
+    65 536 ⁄¡–…”¶◊ Œ¡ Àœ÷≈Œ ◊…ÀÃ…À Œ≈⁄¡Ã≈÷Œœ ◊¶ƒ “œ⁄Õ¶“’ ƒ≈“≈◊¡. }
   for I := 0 to Arena.Count - 1 do
   begin
     SeenChildren[I] := False;
@@ -334,8 +351,8 @@ begin
       Exit;
   end;
 
-  { –ö–æ–∂–µ–Ω –Ω–µ-–∫–æ—Ä—ñ–Ω—å –º—É—Å–∏—Ç—å –∑—É—Å—Ç—Ä—ñ—á–∞—Ç–∏—Å—è —Ä—ñ–≤–Ω–æ –≤ –æ–¥–Ω–æ–º—É child-chain;
-    –∫–æ—Ä—ñ–Ω—å –Ω–µ –º–æ–∂–µ –º–∞—Ç–∏ Parent –∞–±–æ NextSibling. }
+  { Îœ÷≈Œ Œ≈-Àœ“¶Œÿ Õ’”…‘ÿ ⁄’”‘“¶ﬁ¡‘…”— “¶◊Œœ ◊ œƒŒœÕ’ child-chain;
+    Àœ“¶Œÿ Œ≈ Õœ÷≈ Õ¡‘… Parent ¡¬œ NextSibling. }
   for I := 0 to Arena.Count - 1 do
   begin
     if Arena.Nodes[I].Parent = KISTOCHKA_AST_NO_NODE then
@@ -348,8 +365,8 @@ begin
       Exit;
   end;
 
-  { Parent-chain —Ç–∞–∫–æ–∂ –º—É—Å–∏—Ç—å –±—É—Ç–∏ –∞—Ü–∏–∫–ª—ñ—á–Ω–∏–º. –°—Ç–∞–Ω 1 –ø–æ–∑–Ω–∞—á–∞—î
-    –ø–æ—Ç–æ—á–Ω–∏–π —à–ª—è—Ö, —Å—Ç–∞–Ω 2 ‚Äî —É–∂–µ –ø–µ—Ä–µ–≤—ñ—Ä–µ–Ω–∏–π —à–ª—è—Ö; –±–µ–∑ —Ä–µ–∫—É—Ä—Å—ñ—ó. }
+  { Parent-chain ‘¡Àœ÷ Õ’”…‘ÿ ¬’‘… ¡√…ÀÃ¶ﬁŒ…Õ. Û‘¡Œ 1 –œ⁄Œ¡ﬁ¡§
+    –œ‘œﬁŒ…  €Ã—», ”‘¡Œ 2 - ’÷≈ –≈“≈◊¶“≈Œ…  €Ã—»; ¬≈⁄ “≈À’“”¶ß. }
   for I := 0 to Arena.Count - 1 do
   begin
     if ParentState[I] = 0 then
@@ -376,7 +393,7 @@ begin
     end;
   end;
 
-  Result := True;
+  AstValidate := True;
 end;
 
 end.

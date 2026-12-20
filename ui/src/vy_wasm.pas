@@ -1,32 +1,32 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  vy_wasm: я─я┐я┬я√п╧ WebAssembly п╢п╩я▐ я▐п╢я─п╟ п▓п╦я┬п╫я√ (ADR 0016, ADR 0032, п╣я┌п╟п© K4).
+  vy_wasm: руш╕й WebAssembly для ядра Вишн╕ (ADR 0016, ADR 0032, етап K4).
 
-  п╖п╦я│я┌п╟ п╩п╬пЁя√п╨п╟: п╠п╣п╥ SysUtils, п╠п╣п╥ я└п╟п╧п╩я√п╡, п╠п╣п╥ п╪п╣я─п╣п╤я√, п╠п╣п╥ п╡п╦п╫я▐я┌п╨я√п╡, я┴п╬п╠ я┌п╬п╧ я│п╟п╪п╦п╧ п╨п╬п╢
-  п╥п╠п╦я─п╟п╡я│я▐ я√ п╫п╟ я┘п╬я│я┌я√ (я┌п╣я│я┌п╦), я√ п©я√п╢ x86_64-embedded п╡ я▐п╢я─я√. пёя│я√ п©п╬п╪п╦п╩п╨п╦ я├п╣ п╥п╫п╟я┤п╣п╫п╫я▐:
-  Load я√ Instantiate п©п╬п╡п╣я─я┌п╟я▌я┌я▄ я┌п╣п╨я│я┌ п©я─п╦я┤п╦п╫п╦ ('' = п╢п╬п╠я─п╣), п╡п╦п╨п╬п╫п╟п╫п╫я▐ п©п╬п╡п╣я─я┌п╟я■ TWasmTrap.
+  Чиста лог╕ка: без SysUtils, без файл╕в, без мереж╕, без винятк╕в, щоб той самий код
+  збирався ╕ на хост╕ (тести), ╕ п╕д x86_64-embedded в ядр╕. Ус╕ помилки це значення:
+  Load ╕ Instantiate повертають текст причини ('' = добре), виконання поверта╓ TWasmTrap.
 
-  п╘п╬ п╡п╪я√я■ (я│п╡я√п╢п╬п╪п╬ п╡я┐п╥я▄п╨п╬, я─п╬п╥я┬п╦я─я▌я■я┌я▄я│я▐, п╫п╣ п╩п╟п╪п╟я▌я┤п╦я│я▄):
-    * я┌п╦п©п╦ i32 я┌п╟ i64 (f32/f64 п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐ п©я√п╢ я┤п╟я│ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ п╥ п©я─п╦я┤п╦п╫п╬я▌);
-    * call_indirect я┤п╣я─п╣п╥ я┌п╟п╠п╩п╦я├я▌ 0 п╥ п©п╣я─п╣п╡я√я─п╨п╬я▌ п©я√п╢п©п╦я│я┐ (wtSig п©я─п╦ п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫п╬я│я┌я√);
-    * п╨п╣я─я┐п╡п╟п╫п╫я▐: block, loop, if/else, br, br_if, br_table, return, call, unreachable;
-    * п╥п╪я√п╫п╫я√: local.get/set/tee, global.get/set;
-    * п©п╟п╪'я▐я┌я▄: i32.load/store, load8_s/u, store8, memory.size/grow, я│п╣пЁп╪п╣п╫я┌п╦ п╢п╟п╫п╦я┘;
-    * п╟я─п╦я└п╪п╣я┌п╦п╨п╟, п©п╬я─я√п╡п╫я▐п╫п╫я▐, п╥я│я┐п╡п╦ i32;
-    * я√п╪п©п╬я─я┌п╦ я└я┐п╫п╨я├я√п╧ я┤п╣я─п╣п╥ Resolve: я┴п╬ я┘п╬я│я┌ п╫п╣ п╡п╦п╢п╟п╡, п╪п╬п╢я┐п╩я▄ п╫п╣ п╬я┌я─п╦п╪п╟я■
-      (я┌п╟п╨ п©я─п╟п╡п╟ п╥ п╨п╟я─я┌п╨п╦ п©п╟п╨п╣я┌п╟ я│я┌п╟я▌я┌я▄ п╪п╬п╤п╩п╦п╡п╬я│я┌я▐п╪п╦, п╢п╦п╡. ADR 0016).
+  Що вм╕╓ (св╕домо вузько, розширю╓ться, не ламаючись):
+    * типи i32 та i64 (f32/f64 в╕дхиляються п╕д час завантаження з причиною);
+    * call_indirect через таблицю 0 з перев╕ркою п╕дпису (wtSig при нев╕дпов╕дност╕);
+    * керування: block, loop, if/else, br, br_if, br_table, return, call, unreachable;
+    * зм╕нн╕: local.get/set/tee, global.get/set;
+    * пам'ять: i32.load/store, load8_s/u, store8, memory.size/grow, сегменти даних;
+    * арифметика, пор╕вняння, зсуви i32;
+    * ╕мпорти функц╕й через Resolve: що хост не видав, модуль не отрима╓
+      (так права з картки пакета стають можливостями, див. ADR 0016).
 
-  п°п╣п╤я√ п╠п╣п╥п©п╣п╨п╦: б╚п©п╟п╩п╦п╡п╬б╩ п╫п╟ п╨п╬п╤п╫я┐ я√п╫я│я┌я─я┐п╨я├я√я▌, п╩я√п╪я√я┌ я│я┌п╬я─я√п╫п╬п╨ п©п╟п╪'я▐я┌я√, пЁп╩п╦п╠п╦п╫п╟ п╡п╦п╨п╩п╦п╨я√п╡,
-  я│я┌п╣п╨ п╥п╫п╟я┤п╣п╫я▄ я√ п╪я√я┌п╬п╨ я└я√п╨я│п╬п╡п╟п╫п╬пЁп╬ я─п╬п╥п╪я√я─я┐, п╨п╬п╤п╣п╫ п╢п╬я│я┌я┐п© п╢п╬ п©п╟п╪'я▐я┌я√ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐.
+  Меж╕ безпеки: "паливо" на кожну ╕нструкц╕ю, л╕м╕т стор╕нок пам'ят╕, глибина виклик╕в,
+  стек значень ╕ м╕ток ф╕ксованого розм╕ру, кожен доступ до пам'ят╕ перев╕ря╓ться.
 
-  п╖п╬пЁп╬ v0 п²п∙ я─п╬п╠п╦я┌я▄: п©п╬п╡п╫п╬я≈ п╡п╟п╩я√п╢п╟я├я√я≈ я┌п╦п©я√п╡ я│я┌п╣п╨я┐ п╥п╟ я│п©п╣я├п╦я└я√п╨п╟я├я√я■я▌. п║я┌я─я┐п╨я┌я┐я─я┐ (п╥п╠п╟п╩п╟п╫я│п╬п╡п╟п╫я√
-  п╠п╩п╬п╨п╦, я√п╫п╢п╣п╨я│п╦ п╪я√я┌п╬п╨, п╩п╬п╨п╟п╩я√п╡, я└я┐п╫п╨я├я√п╧, пЁп╩п╬п╠п╟п╩я√п╡, п╡я√п╢п╬п╪я√ п╨п╬п╢п╦ п╬п©п╣я─п╟я├я√п╧) п©п╣я─п╣п╡я√я─я▐я■ Load;
-  п©п╬я─я┐я┬п╣п╫п╫я▐ я┌п╦п©я√п╡ я│я┌п╣п╨я┐ п©я√п╢ я┤п╟я│ п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╩п╬п╡п╦я┌я▄ Exec (п╫п╣я│я┌п╟я┤п╟ я┤п╦ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ я│я┌п╣п╨п╟ я├п╣
-  trap), п╟п╩п╣ п©я─п╬пЁя─п╟п╪п╟ п╥ я┘п╦п╠п╫п╬я▌ я┌п╦п©я√п╥п╟я├я√я■я▌ п╪п╬п╤п╣ п╢п╟я┌п╦ п╫я√я│п╣п╫я√я┌п╫п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌, п╫п╣ п╫п╣п╠п╣п╥п©п╣п╨я┐ п╢п╩я▐
-  я▐п╢я─п╟: п©п╟п╪'я▐я┌я▄ я▐п╢я─п╟ я┤я┐п╤п╬п╪я┐ п╨п╬п╢я┐ п╫п╣п╢п╬я│я┌я┐п©п╫п╟.
+  Чого v0 НЕ робить: повно╖ вал╕дац╕╖ тип╕в стеку за специф╕кац╕╓ю. Структуру (збалансован╕
+  блоки, ╕ндекси м╕ток, локал╕в, функц╕й, глобал╕в, в╕дом╕ коди операц╕й) перев╕ря╓ Load;
+  порушення тип╕в стеку п╕д час виконання ловить Exec (нестача чи переповнення стека це
+  trap), але програма з хибною тип╕зац╕╓ю може дати н╕сен╕тний результат, не небезпеку для
+  ядра: пам'ять ядра чужому коду недоступна.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 {$Q-}{$R-}
 unit vy_wasm;
 
@@ -39,7 +39,7 @@ const
   WasmDepthMax = 200;
   WasmMaxParams = 8;
   WasmLocalsMax = 1024;
-  WasmPagesCap = 256;            { я│я┌п╣п╩я▐ п©п╟п╪'я▐я┌я√ п©я─п╬пЁя─п╟п╪п╦: 16 п°я√п▒ }
+  WasmPagesCap = 256;            { стеля пам'ят╕ програми: 16 М╕Б }
 
 type
   TWasmTrap = (wtNone, wtUnreachable, wtStack, wtDivZero, wtOverflow, wtMemory, wtFuel,
@@ -49,7 +49,7 @@ type
     NP: LongInt;
     P: array[0..WasmMaxParams - 1] of Byte;
     NR: LongInt;
-    RT: Byte;                    { я┌п╦п© я─п╣п╥я┐п╩я▄я┌п╟я┌я┐: $7F i32, $7E i64 }
+    RT: Byte;                    { тип результату: $7F i32, $7E i64 }
   end;
 
   TWasmImport = record
@@ -59,12 +59,12 @@ type
 
   TWasmExport = record
     Name: string;
-    Kind: Byte;                  { 0 я└я┐п╫п╨я├я√я▐, 2 п©п╟п╪'я▐я┌я▄, 3 пЁп╩п╬п╠п╟п╩ }
+    Kind: Byte;                  { 0 функц╕я, 2 пам'ять, 3 глобал }
     Idx: LongInt;
   end;
 
   TWasmBody = record
-    Start, Stop, NLocals: LongInt;   { Start: п©п╣я─я┬п╟ я√п╫я│я┌я─я┐п╨я├я√я▐; Stop: п╥п╟ п╬я│я┌п╟п╫п╫я√п╪ п╠п╟п╧я┌п╬п╪ }
+    Start, Stop, NLocals: LongInt;   { Start: перша ╕нструкц╕я; Stop: за останн╕м байтом }
   end;
 
   TWasmGlobal = record
@@ -74,7 +74,7 @@ type
   end;
 
   TWasmSeg = record
-    Off, Pos, Len: LongInt;      { п╥я│я┐п╡ я┐ п©п╟п╪'я▐я┌я√, п©п╬п╥п╦я├я√я▐ п╢п╟п╫п╦я┘ я┐ п╪п╬п╢я┐п╩я√, п╢п╬п╡п╤п╦п╫п╟ }
+    Off, Pos, Len: LongInt;      { зсув у пам'ят╕, позиц╕я даних у модул╕, довжина }
   end;
 
   TWasmModule = record
@@ -86,22 +86,22 @@ type
     Globals: array of TWasmGlobal;
     Segs: array of TWasmSeg;
     HasTable: Boolean;
-    Table: array of LongInt;     { п╫п╬п╪п╣я─п╦ я└я┐п╫п╨я├я√п╧, -1 = п©п╬я─п╬п╤п╫я▄п╬ }
+    Table: array of LongInt;     { номери функц╕й, -1 = порожньо }
     HasMem: Boolean;
-    MemMin, MemMax: LongInt;     { MemMax = -1, я▐п╨я┴п╬ п╫п╣ п╥п╟п╢п╟п╫п╬ }
+    MemMin, MemMax: LongInt;     { MemMax = -1, якщо не задано }
     Exps: array of TWasmExport;
-    StartFunc: LongInt;          { -1, я▐п╨я┴п╬ п╫п╣п╪п╟ }
+    StartFunc: LongInt;          { -1, якщо нема }
     JEnd, JElse: array of LongInt;
   end;
 
-  { п÷п╬п╡п╣я─я┌п╟я■ п╫п╬п╪п╣я─ я┘п╬я│я┌-я└я┐п╫п╨я├я√я≈ (>= 0) п╟п╠п╬ -1: п╪п╬п╢я┐п╩я▌ я├п╣п╧ я√п╪п©п╬я─я┌ п╫п╣ п╡п╦п╢п╟п╫п╬. }
+  { Поверта╓ номер хост-функц╕╖ (>= 0) або -1: модулю цей ╕мпорт не видано. }
   TWasmResolve = function(Ctx: Pointer; const ModName, Name: string): LongInt;
-  { п▓п╦п╨п╩п╦п╨ я┘п╬я│я┌-я└я┐п╫п╨я├я√я≈. Inst п╡п╨п╟п╥я┐я■ п╫п╟ TWasmInst; я┘п╬я│я┌ п╠п╟я┤п╦я┌я▄ п©п╟п╪'я▐я┌я▄ я┤п╣я─п╣п╥ WasmMem*. }
+  { Виклик хост-функц╕╖. Inst вказу╓ на TWasmInst; хост бачить пам'ять через WasmMem*. }
   TWasmHostCall = function(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
     NArgs: LongInt; out Res: QWord): TWasmTrap;
 
   TWasmLabel = record
-    Kind: Byte;                  { 0 block, 1 loop, 2 я┌я√п╩п╬ я└я┐п╫п╨я├я√я≈ }
+    Kind: Byte;                  { 0 block, 1 loop, 2 т╕ло функц╕╖ }
     Cont, Height, Arity: LongInt;
   end;
 
@@ -122,19 +122,19 @@ type
   end;
   PWasmInst = ^TWasmInst;
 
-{ п═п╬п╥п╠п╦я─п╟я■ п╧ п©п╣я─п╣п╡я√я─я▐я■ я│я┌я─я┐п╨я┌я┐я─я┐ п╪п╬п╢я┐п╩я▐. '' = п╢п╬п╠я─п╣. }
+{ Розбира╓ й перев╕ря╓ структуру модуля. '' = добре. }
 function WasmLoad(const Bytes: AnsiString; out M: TWasmModule): string;
-{ п║я┌п╡п╬я─я▌я■ п╣п╨п╥п╣п╪п©п╩я▐я─: я─п╣п╥п╬п╩п╡п╦я┌я▄ я√п╪п©п╬я─я┌п╦, п╡п╦п╢я√п╩я▐я■ п©п╟п╪'я▐я┌я▄, п╡п╦п╨п╬п╫я┐я■ start. '' = п╢п╬п╠я─п╣. }
+{ Створю╓ екземпляр: резолвить ╕мпорти, вид╕ля╓ пам'ять, викону╓ start. '' = добре. }
 function WasmInstantiate(const M: TWasmModule; var I: TWasmInst; Resolve: TWasmResolve;
   HostCall: TWasmHostCall; Ctx: Pointer; Fuel: Int64; MaxPages: LongInt): string;
-{ п²п╬п╪п╣я─ п╣п╨я│п©п╬я─я┌п╬п╡п╟п╫п╬я≈ я└я┐п╫п╨я├я√я≈ п╥п╟ я√п╪п╣п╫п╣п╪ п╟п╠п╬ -1. }
+{ Номер експортовано╖ функц╕╖ за ╕менем або -1. }
 function WasmFindExport(const M: TWasmModule; const Name: string): LongInt;
-{ п▓п╦п╨п╩п╦п╨п╟я■ я└я┐п╫п╨я├я√я▌; Res п╪п╟я■ я│п╣п╫я│, я▐п╨я┴п╬ HasRes. п÷п╟п╩п╦п╡п╬ п╥п╟п╢п╟я■ I.Fuel п╢п╬ п╡п╦п╨п╩п╦п╨я┐. }
+{ Виклика╓ функц╕ю; Res ма╓ сенс, якщо HasRes. Паливо зада╓ I.Fuel до виклику. }
 function WasmInvoke(var I: TWasmInst; Fn: LongInt; const Args: array of QWord;
   out Res: QWord; out HasRes: Boolean): TWasmTrap;
 function WasmTrapText(T: TWasmTrap): string;
 
-{ п■п╬я│я┌я┐п© я┘п╬я│я┌п╟ п╢п╬ п©п╟п╪'я▐я┌я√ п╪п╬п╢я┐п╩я▐ (п╥ п©п╣я─п╣п╡я√я─п╨п╬я▌ п╪п╣п╤). }
+{ Доступ хоста до пам'ят╕ модуля (з перев╕ркою меж). }
 function WasmMemRead(const I: TWasmInst; Addr, Len: LongInt; out Dest: AnsiString): Boolean;
 function WasmMemWrite(var I: TWasmInst; Addr: LongInt; const Src: RawByteString): Boolean;
 
@@ -145,17 +145,17 @@ implementation
 function WasmTrapText(T: TWasmTrap): string;
 begin
   case T of
-    wtNone: Result := 'п╠п╣п╥ п©п╬п╪п╦п╩п╬п╨';
-    wtUnreachable: Result := 'п╢п╬я│я▐пЁп╫я┐я┌п╬ unreachable';
-    wtStack: Result := 'я│я┌п╣п╨: п╫п╣я│я┌п╟я┤п╟ п╟п╠п╬ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐';
-    wtDivZero: Result := 'п╢я√п╩п╣п╫п╫я▐ п╫п╟ п╫я┐п╩я▄';
-    wtOverflow: Result := 'п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ я├я√п╩п╬пЁп╬';
-    wtMemory: Result := 'п╥п╡п╣я─п╫п╣п╫п╫я▐ п©п╬п╥п╟ п©п╟п╪''я▐я┌я┌я▌';
-    wtFuel: Result := 'п©п╟п╩п╦п╡п╬ п╡п╦я┤п╣я─п©п╟п╫п╬';
-    wtDepth: Result := 'п╫п╟п╢я┌п╬ пЁп╩п╦п╠п╬п╨я√ п╡п╦п╨п╩п╦п╨п╦';
-    wtHost: Result := 'п╡я√п╢п╪п╬п╡п╟ я┘п╬я│я┌п╟';
-    wtIndex: Result := 'я┘п╦п╠п╫п╦п╧ я√п╫п╢п╣п╨я│';
-    wtSig: Result := 'п©я√п╢п©п╦я│ п╡п╦п╨п╩п╦п╨я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐';
+    wtNone: Result := 'без помилок';
+    wtUnreachable: Result := 'досягнуто unreachable';
+    wtStack: Result := 'стек: нестача або переповнення';
+    wtDivZero: Result := 'д╕лення на нуль';
+    wtOverflow: Result := 'переповнення ц╕лого';
+    wtMemory: Result := 'звернення поза пам''яттю';
+    wtFuel: Result := 'паливо вичерпано';
+    wtDepth: Result := 'надто глибок╕ виклики';
+    wtHost: Result := 'в╕дмова хоста';
+    wtIndex: Result := 'хибний ╕ндекс';
+    wtSig: Result := 'п╕дпис виклику не зб╕га╓ться';
   end;
 end;
 
@@ -164,7 +164,7 @@ begin
   Str(V, Result);
 end;
 
-{ ---------------------------------------------------------------- п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐ }
+{ ---------------------------------------------------------------- завантаження }
 
 function WasmLoad(const Bytes: AnsiString; out M: TWasmModule): string;
 var
@@ -175,7 +175,7 @@ var
   function Fail(const Why: string): Boolean;
   begin
     if Bad = '' then
-      Bad := Why + ' (п╥я│я┐п╡ ' + IntStr(P - 1) + ')';
+      Bad := Why + ' (зсув ' + IntStr(P - 1) + ')';
     Result := True;
   end;
 
@@ -184,7 +184,7 @@ var
     Result := 0;
     if P > N then
     begin
-      Fail('п╬п╠я√я─п╡п╟п╫п╦п╧ п╪п╬п╢я┐п╩я▄');
+      Fail('об╕рваний модуль');
       Exit;
     end;
     Result := Byte(Bytes[P]);
@@ -206,7 +206,7 @@ var
         Exit;
       if (Sh = 28) and ((B and $70) <> 0) then
       begin
-        Fail('LEB128 u32 п╥п╟п╡п╣п╩п╦п╨п╦п╧');
+        Fail('LEB128 u32 завеликий');
         Exit;
       end;
       Acc := Acc or (QWord(B and $7F) shl Sh);
@@ -214,7 +214,7 @@ var
     until ((B and $80) = 0) or (Sh > 28);
     if (B and $80) <> 0 then
     begin
-      Fail('LEB128 u32 п╥п╟п╢п╬п╡пЁп╦п╧');
+      Fail('LEB128 u32 задовгий');
       Exit;
     end;
     Result := LongWord(Acc);
@@ -238,14 +238,14 @@ var
     until ((B and $80) = 0) or (Sh >= 35);
     if (B and $80) <> 0 then
     begin
-      Fail('LEB128 s32 п╥п╟п╢п╬п╡пЁп╦п╧');
+      Fail('LEB128 s32 задовгий');
       Exit;
     end;
     if (Sh < 64) and ((B and $40) <> 0) then
       Acc := Acc or (Int64(-1) shl Sh);
     if (Acc < -2147483648) or (Acc > 2147483647) then
     begin
-      Fail('LEB128 s32 п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦');
+      Fail('LEB128 s32 поза межами');
       Exit;
     end;
     Result := LongInt(Acc);
@@ -261,7 +261,7 @@ var
       Exit;
     if (L > 256) or (LongInt(L) > N - P + 1) then
     begin
-      Fail('я√п╪''я▐ п╥п╟п╡п╣п╩п╦п╨п╣ п╟п╠п╬ п╬п╠я√я─п╡п╟п╫п╣');
+      Fail('╕м''я завелике або об╕рване');
       Exit;
     end;
     SetLength(Result, L);
@@ -291,15 +291,15 @@ var
     until ((B and $80) = 0) or (Sh >= 70);
     if (B and $80) <> 0 then
     begin
-      Fail('LEB128 s64 п╥п╟п╢п╬п╡пЁп╦п╧');
+      Fail('LEB128 s64 задовгий');
       Exit;
     end;
-    { пё п╢п╣я│я▐я┌я√п╧ пЁя─я┐п©я√ i64 п╩п╦я┬п╟я■я┌я▄я│я▐ п╬п╢п╦п╫ п╥п╫п╟я┤я┐я┴п╦п╧ п╠я√я┌; я─п╣я┬я┌п╟ п╪я┐я│п╦я┌я▄
-      п╠я┐я┌п╦ п╧п╬пЁп╬ п╥п╫п╟п╨п╬п╡п╦п╪ я─п╬п╥я┬п╦я─п╣п╫п╫я▐п╪. п÷я√п╢я┌я─п╦п╪я┐я■п╪п╬ padded LEB, п╟п╩п╣ п╫п╣
-      п╢п╬п╥п╡п╬п╩я▐я■п╪п╬ п╬п╠я─я√п╥п╟п╫п╫я▐ п╥п╟п╧п╡п╦я┘ п╠я√я┌я√п╡ я┤п╣я─п╣п╥ п╥я│я┐п╡ п╥п╟ п╪п╣п╤я┐ QWord. }
+    { У десят╕й груп╕ i64 лиша╓ться один значущий б╕т; решта мусить
+      бути його знаковим розширенням. П╕дтриму╓мо padded LEB, але не
+      дозволя╓мо обр╕зання зайвих б╕т╕в через зсув за межу QWord. }
     if (Sh = 70) and (B <> $00) and (B <> $7F) then
     begin
-      Fail('LEB128 s64 п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦');
+      Fail('LEB128 s64 поза межами');
       Exit;
     end;
     if (Sh < 64) and ((B and $40) <> 0) then
@@ -307,7 +307,7 @@ var
     Result := Int64(Acc);
   end;
 
-  { const-п╡п╦я─п╟п╥: i32.const X end п╟п╠п╬ i64.const X end }
+  { const-вираз: i32.const X end або i64.const X end }
   function RdInitExpr: QWord;
   var
     Op: Byte;
@@ -320,14 +320,14 @@ var
       Result := QWord(RdS64)
     else
     begin
-      Fail('п©п╬я┤п╟я┌п╨п╬п╡п╣ п╥п╫п╟я┤п╣п╫п╫я▐: п╩п╦я┬п╣ i32.const я┤п╦ i64.const');
+      Fail('початкове значення: лише i32.const чи i64.const');
       Exit;
     end;
     if RdByte <> $0B then
-      Fail('п©п╬я┤п╟я┌п╨п╬п╡п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╠п╣п╥ end');
+      Fail('початкове значення без end');
   end;
 
-  { п©п╬п╡п╣я─я┌п╟я■ п╨п╬п╢ я┌п╦п©я┐ ($7F i32, $7E i64) п╟п╠п╬ 0 п©я─п╦ п╡я√п╢п╪п╬п╡я√ }
+  { поверта╓ код типу ($7F i32, $7E i64) або 0 при в╕дмов╕ }
   function ValType: Byte;
   var
     B: Byte;
@@ -336,7 +336,7 @@ var
     Result := B;
     if (Bad = '') and (B <> $7F) and (B <> $7E) then
     begin
-      Fail('п©я√п╢я┌я─п╦п╪я┐я▌я┌я▄я│я▐ п╩п╦я┬п╣ i32 я┌п╟ i64 (п╨п╬п╢ я┌п╦п©я┐ ' + IntStr(B) + ')');
+      Fail('п╕дтримуються лише i32 та i64 (код типу ' + IntStr(B) + ')');
       Result := 0;
     end;
   end;
@@ -372,12 +372,12 @@ var
             BT := RdByte;
             if (BT <> $40) and (BT <> $7F) and (BT <> $7E) then
             begin
-              Fail('я┌п╦п© п╠п╩п╬п╨п╟: п╩п╦я┬п╣ п©п╬я─п╬п╤п╫я√п╧, i32 я┤п╦ i64');
+              Fail('тип блока: лише порожн╕й, i32 чи i64');
               Break;
             end;
             if D >= WasmLabelMax then
             begin
-              Fail('п╡п╨п╩п╟п╢п╣п╫я√я│я┌я▄ п╠п╩п╬п╨я√п╡ п╥п╟п╡п╣п╩п╦п╨п╟');
+              Fail('вкладен╕сть блок╕в завелика');
               Break;
             end;
             Stk[D].Pos := Q;
@@ -389,7 +389,7 @@ var
           begin
             if (D = 0) or (not Stk[D - 1].IsIf) or (Stk[D - 1].ElseAt >= 0) then
             begin
-              Fail('else п╠п╣п╥ if');
+              Fail('else без if');
               Break;
             end;
             Stk[D - 1].ElseAt := Q;
@@ -400,7 +400,7 @@ var
             if D = 0 then
             begin
               if P <> Body.Stop then
-                Fail('п╨п╬п╢ п©я√я│п╩я▐ п╨я√п╫я├я▐ я└я┐п╫п╨я├я√я≈');
+                Fail('код п╕сля к╕нця функц╕╖');
               FuncEnded := True;
               Break;
             end;
@@ -413,19 +413,19 @@ var
           begin
             LAfter := RdU32;
             if (Bad = '') and (LongInt(LAfter) > D) then
-              Fail('br: п╪я√я┌п╨п╟ п©п╬п╥п╟ п╡п╨п╩п╟п╢п╣п╫я√я│я┌я▌');
+              Fail('br: м╕тка поза вкладен╕стю');
           end;
         $0E:
           begin
             Cnt := LongInt(RdU32);
             if (Bad = '') and ((Cnt < 0) or (Cnt > 1024)) then
-              Fail('br_table п╥п╟п╡п╣п╩п╦п╨п╦п╧');
+              Fail('br_table завеликий');
             K := 0;
             while (Bad = '') and (K <= Cnt) do
             begin
               LAfter := RdU32;
               if (Bad = '') and (LongInt(LAfter) > D) then
-                Fail('br_table: п╪я√я┌п╨п╟ п©п╬п╥п╟ п╡п╨п╩п╟п╢п╣п╫я√я│я┌я▌');
+                Fail('br_table: м╕тка поза вкладен╕стю');
               Inc(K);
             end;
           end;
@@ -433,57 +433,57 @@ var
           begin
             LAfter := RdU32;
             if (Bad = '') and (LongInt(LAfter) >= Tot) then
-              Fail('call: я└я┐п╫п╨я├я√я≈ п╫п╣п╪п╟');
+              Fail('call: функц╕╖ нема');
           end;
         $20, $21, $22:
           begin
             LAfter := RdU32;
             if (Bad = '') and (LongInt(LAfter) >= NParams + Body.NLocals) then
-              Fail('п╩п╬п╨п╟п╩я▄п╫п╬я≈ п╥п╪я√п╫п╫п╬я≈ п╫п╣п╪п╟');
+              Fail('локально╖ зм╕нно╖ нема');
           end;
         $23, $24:
           begin
             LAfter := RdU32;
             if (Bad = '') and (LongInt(LAfter) >= Length(M.Globals)) then
-              Fail('пЁп╩п╬п╠п╟п╩п╟ п╫п╣п╪п╟');
+              Fail('глобала нема');
           end;
         $11:
           begin
             LAfter := RdU32;
             if (Bad = '') and (LongInt(LAfter) >= Length(M.Types)) then
-              Fail('call_indirect: я┌п╦п©я┐ п╫п╣п╪п╟');
+              Fail('call_indirect: типу нема');
             if (Bad = '') and (RdByte <> 0) then
-              Fail('call_indirect: п╩п╦я┬п╣ я┌п╟п╠п╩п╦я├я▐ 0');
+              Fail('call_indirect: лише таблиця 0');
             if (Bad = '') and not M.HasTable then
-              Fail('call_indirect п╠п╣п╥ я┌п╟п╠п╩п╦я├я√');
+              Fail('call_indirect без таблиц╕');
           end;
         $28, $29, $2C..$35, $36, $37, $3A..$3E:
           begin
             RdU32;
             RdU32;
             if (Bad = '') and not M.HasMem then
-              Fail('п╢п╬я│я┌я┐п© п╢п╬ п©п╟п╪''я▐я┌я√ п╠п╣п╥ п©п╟п╪''я▐я┌я√');
+              Fail('доступ до пам''ят╕ без пам''ят╕');
           end;
         $3F, $40:
           begin
             if RdByte <> 0 then
-              Fail('п╥п╟я─п╣п╥п╣я─п╡п╬п╡п╟п╫п╦п╧ п╠п╟п╧я┌ memory.size/grow');
+              Fail('зарезервований байт memory.size/grow');
             if (Bad = '') and not M.HasMem then
-              Fail('memory.* п╠п╣п╥ п©п╟п╪''я▐я┌я√');
+              Fail('memory.* без пам''ят╕');
           end;
         $41: RdS32;
         $42: RdS64;
         $45..$5A, $67..$8A, $A7, $AC, $AD, $C0..$C4: ;
       else
-        Fail('п╫п╣п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╟ п╬п©п╣я─п╟я├я√я▐ 0x' + IntStr(Op));
+        Fail('неп╕дтримувана операц╕я 0x' + IntStr(Op));
       end;
     end;
     if (Bad = '') and (D <> 0) then
-      Fail('п╫п╣п╥п╟п╨я─п╦я┌п╦п╧ п╠п╩п╬п╨ я┐ я┌я√п╩я√ я└я┐п╫п╨я├я√я≈');
+      Fail('незакритий блок у т╕л╕ функц╕╖');
     if (Bad = '') and (Body.Stop <= Body.Start) then
-      Fail('п©п╬я─п╬п╤п╫я■ я┌я√п╩п╬ я└я┐п╫п╨я├я√я≈');
+      Fail('порожн╓ т╕ло функц╕╖');
     if (Bad = '') and not FuncEnded then
-      Fail('я┌я√п╩п╬ я└я┐п╫п╨я├я√я≈ п╠п╣п╥ end');
+      Fail('т╕ло функц╕╖ без end');
   end;
 
 var
@@ -520,7 +520,7 @@ begin
     M.JElse[K] := -1;
   end;
   if (N < 8) or (Copy(Bytes, 1, 8) <> #0'asm'#1#0#0#0) then
-    Exit('п╫п╣ п╪п╬п╢я┐п╩я▄ WebAssembly 1.0 (п╪п╟пЁя√я▐ я┤п╦ п╡п╣я─я│я√я▐)');
+    Exit('не модуль WebAssembly 1.0 (маг╕я чи верс╕я)');
   P := 9;
   Seen := [];
   while (P <= N) and (Bad = '') do
@@ -529,10 +529,10 @@ begin
     Sz := RdU32;
     if Bad <> '' then
       Break;
-    { Sz п╪п╟я■ я┌п╦п© u32; п©п╣я─п╣п╡я√я─я▐я■п╪п╬ п╪п╣п╤я┐ п╠п╣п╥ п╥п╫п╟п╨п╬п╡п╬пЁп╬ п╥п╡я┐п╤п╣п╫п╫я▐. }
+    { Sz ма╓ тип u32; перев╕ря╓мо межу без знакового звуження. }
     if QWord(Sz) > QWord(N - P + 1) then
     begin
-      Fail('я│п╣п╨я├я√я▐ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ п╪п╣п╤я√ п╪п╬п╢я┐п╩я▐');
+      Fail('секц╕я виходить за меж╕ модуля');
       Break;
     end;
     SecEnd := P + LongInt(Sz);
@@ -540,7 +540,7 @@ begin
     begin
       if SecId in Seen then
       begin
-        Fail('я│п╣п╨я├я√я▐ п©п╬п╡я┌п╬я─п╣п╫п╟');
+        Fail('секц╕я повторена');
         Break;
       end;
       Include(Seen, SecId);
@@ -551,7 +551,7 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 1024) then
-            Fail('я┌п╦п©я√п╡ п╥п╟п╡п╣п╩п╦п╨п╟ п╨я√п╩я▄п╨я√я│я┌я▄');
+            Fail('тип╕в завелика к╕льк╕сть');
           SetLength(M.Types, Count);
           for K := 0 to Count - 1 do
           begin
@@ -559,18 +559,18 @@ begin
               Break;
             if RdByte <> $60 then
             begin
-              Fail('я┌п╦п© я└я┐п╫п╨я├я√я≈ п╪п╟я■ п©п╬я┤п╦п╫п╟я┌п╦я│я▄ п╥ 0x60');
+              Fail('тип функц╕╖ ма╓ починатись з 0x60');
               Break;
             end;
             M.Types[K].NP := LongInt(RdU32);
             if (Bad = '') and ((M.Types[K].NP < 0) or (M.Types[K].NP > WasmMaxParams)) then
-              Fail('п©п╟я─п╟п╪п╣я┌я─я√п╡ п╥п╟п╠п╟пЁп╟я┌п╬');
+              Fail('параметр╕в забагато');
             for J := 0 to M.Types[K].NP - 1 do
               if Bad = '' then
               M.Types[K].P[J] := ValType;
             M.Types[K].NR := LongInt(RdU32);
             if (Bad = '') and (M.Types[K].NR > 1) then
-              Fail('v0: п╫п╣ п╠я√п╩я▄я┬п╣ п╬п╢п╫п╬пЁп╬ я─п╣п╥я┐п╩я▄я┌п╟я┌я┐');
+              Fail('v0: не б╕льше одного результату');
             M.Types[K].RT := 0;
             for J := 0 to M.Types[K].NR - 1 do
               if Bad = '' then
@@ -581,7 +581,7 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 256) then
-            Fail('я√п╪п©п╬я─я┌я√п╡ п╥п╟п╡п╣п╩п╦п╨п╟ п╨я√п╩я▄п╨я√я│я┌я▄');
+            Fail('╕мпорт╕в завелика к╕льк╕сть');
           SetLength(M.Imports, Count);
           for K := 0 to Count - 1 do
           begin
@@ -592,19 +592,19 @@ begin
             Kind := RdByte;
             if (Bad = '') and (Kind <> 0) then
             begin
-              Fail('v0 я√п╪п©п╬я─я┌я┐я■ п╩п╦я┬п╣ я└я┐п╫п╨я├я√я≈');
+              Fail('v0 ╕мпорту╓ лише функц╕╖');
               Break;
             end;
             M.Imports[K].TypeIdx := LongInt(RdU32);
             if (Bad = '') and ((M.Imports[K].TypeIdx < 0) or (M.Imports[K].TypeIdx >= Length(M.Types))) then
-              Fail('я√п╪п©п╬я─я┌: я┘п╦п╠п╫п╦п╧ я┌п╦п©');
+              Fail('╕мпорт: хибний тип');
           end;
         end;
       3:
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 4096) then
-            Fail('я└я┐п╫п╨я├я√п╧ п╥п╟п╡п╣п╩п╦п╨п╟ п╨я√п╩я▄п╨я√я│я┌я▄');
+            Fail('функц╕й завелика к╕льк╕сть');
           SetLength(M.Funcs, Count);
           for K := 0 to Count - 1 do
           begin
@@ -612,24 +612,24 @@ begin
               Break;
             M.Funcs[K] := LongInt(RdU32);
             if (Bad = '') and ((M.Funcs[K] < 0) or (M.Funcs[K] >= Length(M.Types))) then
-              Fail('я└я┐п╫п╨я├я√я▐: я┘п╦п╠п╫п╦п╧ я┌п╦п©');
+              Fail('функц╕я: хибний тип');
           end;
         end;
       4:
         begin
           Count := LongInt(RdU32);
           if (Bad = '') and (Count <> 1) then
-            Fail('v0: я─я√п╡п╫п╬ п╬п╢п╫п╟ я┌п╟п╠п╩п╦я├я▐');
+            Fail('v0: р╕вно одна таблиця');
           if (Bad = '') and (RdByte <> $70) then
-            Fail('я┌п╟п╠п╩п╦я├я▐: п╩п╦я┬п╣ funcref');
+            Fail('таблиця: лише funcref');
           Fl := RdU32;
           T0 := LongInt(RdU32);
           if (Bad = '') and (Fl = 1) then
             RdU32
           else if (Bad = '') and (Fl <> 0) then
-            Fail('п╪п╣п╤я√ я┌п╟п╠п╩п╦я├я√: п╫п╣п╡я√п╢п╬п╪п╦п╧ п©я─п╟п©п╬я─');
+            Fail('меж╕ таблиц╕: нев╕домий прапор');
           if (Bad = '') and ((T0 < 0) or (T0 > 65536)) then
-            Fail('я┌п╟п╠п╩п╦я├я▐ п╥п╟п╡п╣п╩п╦п╨п╟');
+            Fail('таблиця завелика');
           if Bad = '' then
           begin
             M.HasTable := True;
@@ -642,21 +642,21 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 1024) then
-            Fail('п╣п╩п╣п╪п╣п╫я┌я√п╡ п╥п╟п╡п╣п╩п╦п╨п╟ п╨я√п╩я▄п╨я√я│я┌я▄');
+            Fail('елемент╕в завелика к╕льк╕сть');
           for K := 0 to Count - 1 do
           begin
             if Bad <> '' then
               Break;
             if RdU32 <> 0 then
             begin
-              Fail('v0: п╩п╦я┬п╣ п╟п╨я┌п╦п╡п╫я√ п╣п╩п╣п╪п╣п╫я┌п╦ я┌п╟п╠п╩п╦я├я√ 0');
+              Fail('v0: лише активн╕ елементи таблиц╕ 0');
               Break;
             end;
             T0 := LongInt(LongWord(RdInitExpr));
             Cnt := LongInt(RdU32);
             if (Bad = '') and (not M.HasTable or (T0 < 0) or (Cnt < 0) or (Int64(T0) + Cnt > Length(M.Table))) then
             begin
-              Fail('п╣п╩п╣п╪п╣п╫я┌ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ я┌п╟п╠п╩п╦я├я▌');
+              Fail('елемент виходить за таблицю');
               Break;
             end;
             for J := 0 to Cnt - 1 do
@@ -668,22 +668,22 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Bad = '') and (Count <> 1) then
-            Fail('v0: я─я√п╡п╫п╬ п╬п╢п╫п╟ п©п╟п╪''я▐я┌я▄');
+            Fail('v0: р╕вно одна пам''ять');
           Fl := RdU32;
           M.MemMin := LongInt(RdU32);
           M.HasMem := True;
           if (Bad = '') and (Fl = 1) then
             M.MemMax := LongInt(RdU32)
           else if (Bad = '') and (Fl <> 0) then
-            Fail('п╪п╣п╤я√ п©п╟п╪''я▐я┌я√: п╫п╣п╡я√п╢п╬п╪п╦п╧ п©я─п╟п©п╬я─');
+            Fail('меж╕ пам''ят╕: нев╕домий прапор');
           if (Bad = '') and ((M.MemMin < 0) or (M.MemMin > WasmPagesCap)) then
-            Fail('п©п╟п╪''я▐я┌я√ п╥п╟п╠п╟пЁп╟я┌п╬ я│я┌п╬я─я√п╫п╬п╨');
+            Fail('пам''ят╕ забагато стор╕нок');
         end;
       6:
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 256) then
-            Fail('пЁп╩п╬п╠п╟п╩я√п╡ п╥п╟п╡п╣п╩п╦п╨п╟ п╨я√п╩я▄п╨я√я│я┌я▄');
+            Fail('глобал╕в завелика к╕льк╕сть');
           SetLength(M.Globals, Count);
           for K := 0 to Count - 1 do
           begin
@@ -698,7 +698,7 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 1024) then
-            Fail('п╣п╨я│п©п╬я─я┌я√п╡ п╥п╟п╡п╣п╩п╦п╨п╟ п╨я√п╩я▄п╨я√я│я┌я▄');
+            Fail('експорт╕в завелика к╕льк╕сть');
           SetLength(M.Exps, Count);
           for K := 0 to Count - 1 do
           begin
@@ -717,7 +717,7 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Bad = '') and (Count <> Length(M.Funcs)) then
-            Fail('п╨п╬п╢п╬п╡п╦я┘ я┌я√п╩ п╫п╣ я│я┌я√п╩я▄п╨п╦, я│п╨я√п╩я▄п╨п╦ я└я┐п╫п╨я├я√п╧');
+            Fail('кодових т╕л не ст╕льки, ск╕льки функц╕й');
           SetLength(M.Bodies, Count);
           for K := 0 to Count - 1 do
           begin
@@ -726,12 +726,12 @@ begin
             Sz := RdU32;
             if (Bad = '') and (P > SecEnd) then
             begin
-              Fail('я┌я√п╩п╬ я└я┐п╫п╨я├я√я≈ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ я│п╣п╨я├я√я▌');
+              Fail('т╕ло функц╕╖ виходить за секц╕ю');
               Break;
             end;
             if (Bad = '') and (QWord(Sz) > QWord(SecEnd - P)) then
             begin
-              Fail('я┌я√п╩п╬ я└я┐п╫п╨я├я√я≈ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ я│п╣п╨я├я√я▌');
+              Fail('т╕ло функц╕╖ виходить за секц╕ю');
               Break;
             end;
             T0 := P + LongInt(Sz);
@@ -745,13 +745,13 @@ begin
               ValType;
               NLoc := NLoc + LongInt(Fl);
               if (Bad = '') and ((NLoc < 0) or (NLoc > WasmLocalsMax)) then
-                Fail('п╩п╬п╨п╟п╩я▄п╫п╦я┘ п╥п╪я√п╫п╫п╦я┘ п╥п╟п╠п╟пЁп╟я┌п╬');
+                Fail('локальних зм╕нних забагато');
             end;
             M.Bodies[K].Start := P;
             M.Bodies[K].Stop := T0;
             M.Bodies[K].NLocals := NLoc;
             if (Bad = '') and (T0 <= P) then
-              Fail('п©п╬я─п╬п╤п╫я■ я┌я√п╩п╬ я└я┐п╫п╨я├я√я≈');
+              Fail('порожн╓ т╕ло функц╕╖');
             P := T0;
           end;
         end;
@@ -759,7 +759,7 @@ begin
         begin
           Count := LongInt(RdU32);
           if (Count < 0) or (Count > 1024) then
-            Fail('я│п╣пЁп╪п╣п╫я┌я√п╡ п╢п╟п╫п╦я┘ п╥п╟п╡п╣п╩п╦п╨п╟ п╨я√п╩я▄п╨я√я│я┌я▄');
+            Fail('сегмент╕в даних завелика к╕льк╕сть');
           SetLength(M.Segs, Count);
           for K := 0 to Count - 1 do
           begin
@@ -767,42 +767,42 @@ begin
               Break;
             if RdU32 <> 0 then
             begin
-              Fail('v0: п╩п╦я┬п╣ п╟п╨я┌п╦п╡п╫я√ я│п╣пЁп╪п╣п╫я┌п╦ п©п╟п╪''я▐я┌я√ 0');
+              Fail('v0: лише активн╕ сегменти пам''ят╕ 0');
               Break;
             end;
             M.Segs[K].Off := LongInt(LongWord(RdInitExpr));
             M.Segs[K].Len := LongInt(RdU32);
             M.Segs[K].Pos := P;
             if (Bad = '') and ((M.Segs[K].Len < 0) or (M.Segs[K].Len > SecEnd - P) or (M.Segs[K].Off < 0)) then
-              Fail('я│п╣пЁп╪п╣п╫я┌ п╢п╟п╫п╦я┘ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ п╪п╣п╤я√');
+              Fail('сегмент даних виходить за меж╕');
             P := P + M.Segs[K].Len;
           end;
         end;
     else
-      Fail('п╫п╣п╡я√п╢п╬п╪п╟ я│п╣п╨я├я√я▐ ' + IntStr(SecId));
+      Fail('нев╕дома секц╕я ' + IntStr(SecId));
     end;
     if (Bad = '') and (P <> SecEnd) then
-      Fail('я│п╣п╨я├я√я▐ ' + IntStr(SecId) + ': я─п╬п╥п╪я√я─ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╡п╪я√я│я┌п╬п╪');
+      Fail('секц╕я ' + IntStr(SecId) + ': розм╕р не зб╕га╓ться з вм╕стом');
   end;
   if Bad = '' then
   begin
     if Length(M.Bodies) <> Length(M.Funcs) then
-      Fail('п╫п╣п╪п╟я■ я│п╣п╨я├я√я≈ п╨п╬п╢я┐');
+      Fail('нема╓ секц╕╖ коду');
   end;
   if Bad = '' then
     for K := 0 to High(M.Bodies) do
       if Bad = '' then
         ScanBody(K);
   if (Bad = '') and (M.StartFunc >= Length(M.Imports) + Length(M.Funcs)) then
-    Fail('start: я└я┐п╫п╨я├я√я≈ п╫п╣п╪п╟');
+    Fail('start: функц╕╖ нема');
   if Bad = '' then
     for K := 0 to High(M.Table) do
       if (M.Table[K] >= Length(M.Imports) + Length(M.Funcs)) then
-        Fail('п╣п╩п╣п╪п╣п╫я┌ я┌п╟п╠п╩п╦я├я√: я└я┐п╫п╨я├я√я≈ п╫п╣п╪п╟');
+        Fail('елемент таблиц╕: функц╕╖ нема');
   if Bad = '' then
     for K := 0 to High(M.Exps) do
       if (M.Exps[K].Kind = 0) and (M.Exps[K].Idx >= Length(M.Imports) + Length(M.Funcs)) then
-        Fail('п╣п╨я│п©п╬я─я┌: я└я┐п╫п╨я├я√я≈ п╫п╣п╪п╟');
+        Fail('експорт: функц╕╖ нема');
   Result := Bad;
 end;
 
@@ -816,7 +816,7 @@ begin
       Exit(M.Exps[K].Idx);
 end;
 
-{ ---------------------------------------------------------------- п©п╟п╪'я▐я┌я▄ я┘п╬я│я┌п╟ }
+{ ---------------------------------------------------------------- пам'ять хоста }
 
 function WasmMemRead(const I: TWasmInst; Addr, Len: LongInt; out Dest: AnsiString): Boolean;
 var
@@ -842,9 +842,9 @@ begin
   Result := True;
 end;
 
-{ ---------------------------------------------------------------- п╡п╦п╨п╬п╫п╟п╫п╫я▐ }
+{ ---------------------------------------------------------------- виконання }
 
-{ п≈п╫п╟я┤п╣п╫п╫я▐ п╫п╟ я│я┌п╣п╨я┐ 64-п╠я√я┌п╫я√. i32 п╩п╣п╤п╦я┌я▄ я─п╬п╥я┬п╦я─п╣п╫п╦п╧ п╫я┐п╩я▐п╪п╦ (я│я┌п╟я─я┬я√ 32 п╠я√я┌п╦ п╥п╟п╡п╤п╢п╦ 0). }
+{ Значення на стеку 64-б╕тн╕. i32 лежить розширений нулями (старш╕ 32 б╕ти завжди 0). }
 
 function SExt(V: QWord; Bits: LongInt): QWord;
 begin
@@ -1048,11 +1048,11 @@ var
   X: LongWord;
   Addr, K, N, Cnt, Tgt, Sz: LongInt;
   HostRes: QWord;
-  { п п╬п╢ п╪п╬п╢я┐п╩я▐ я▐п╨ п╪п╟я│п╦п╡ п╥ 1-п╠п╟п╥п╬п╡п╬я▌ п╟п╢я─п╣я│п╟я├я√я■я▌ (я▐п╨ AnsiString), п╠п╣п╥ п╥п╡п╣я─п╫п╣п╫я▄ п╢п╬ я─я▐п╢п╨п╟. }
+  { Код модуля як масив з 1-базовою адресац╕╓ю (як AnsiString), без звернень до рядка. }
   Code: PByte;
-  { п⌠п╟я─я▐я┤п╦п╧ я├п╦п╨п╩ я┌я─п╦п╪п╟я■ п╩я√я┤п╦п╩я▄п╫п╦п╨, п╡п╣я─я┬п╦п╫я┐ я│я┌п╣п╨п╟ п╧ п©п╟п╩п╦п╡п╬ я┐ п╩п╬п╨п╟п╩я▄п╫п╦я┘ п╥п╪я√п╫п╫п╦я┘, я▐п╨я√
-    п╫п╣ п╥п╟я┘п╬п©п╩я▌я▌я┌я▄ п╡п╨п╩п╟п╢п╣п╫я√ п©я─п╬я├п╣п╢я┐я─п╦, я┌п╬п╤ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╡ я─п╣пЁя√я│я┌я─п╟я┘. п÷п╣я─п╣п╢ п©п╬п╡я√п╩я▄п╫п╦п╪
-    я┬п╩я▐я┘п╬п╪ я≈я┘ п╥п╟п©п╦я│я┐я▌я┌я▄ я┐ Pc, I.SP, I.Fuel я√ п╥я┤п╦я┌я┐я▌я┌я▄ п╫п╟п╥п╟п╢. }
+  { Гарячий цикл трима╓ л╕чильник, вершину стека й паливо у локальних зм╕нних, як╕
+    не захоплюють вкладен╕ процедури, тож лишаються в рег╕страх. Перед пов╕льним
+    шляхом ╖х записують у Pc, I.SP, I.Fuel ╕ зчитують назад. }
   P, S, Tg2: LongInt;
   Fl: Int64;
   Stk: PQWord;
@@ -1206,7 +1206,7 @@ var
     Inc(I.LP);
   end;
 
-  { align+offset; п╢п╩я▐ п╥п╟п©п╦я│я┐ я│п©п╣я─я┬я┐ п╥п╫я√п╪п╟я■ п╥п╫п╟я┤п╣п╫п╫я▐, п╢п╟п╩я√ п╟п╢я─п╣я│я┐; п©п╬п╡п╣я─я┌п╟я■ п©п╣я─п╣п╡я√я─п╣п╫я┐ п╟п╢я─п╣я│я┐ }
+  { align+offset; для запису спершу зн╕ма╓ значення, дал╕ адресу; поверта╓ перев╕рену адресу }
   function MemAddr(Size: LongInt; IsStore: Boolean; out Val: QWord): LongInt;
   var
     Off: LongWord;
@@ -1434,8 +1434,8 @@ begin
                 begin
                   Stk[S] := Stk[Base + K];
                   Inc(S);
-                  { п╥п╩п╦я┌я┌я▐ п╢п╡п╬я┘ я√п╫я│я┌я─я┐п╨я├я√п╧ п╡ п╬п╢п╫я┐ п╢п╦я│п©п╣я┌я┤п╣я─п╦п╥п╟я├я√я▌: п©п╟п╩п╦п╡п╬ п╥п╫я√п╪п╟я■я┌я▄я│я▐ п╥п╟ п╬п╠п╦п╢п╡я√,
-                    п╟ п╨п╬п╩п╦ п╧п╬пЁп╬ п╫п╣ п╡п╦я│я┌п╟я┤п╟я■ п╫п╟ п╢я─я┐пЁя┐, п╡п╬п╫п╟ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я┬п╩я▐я┘п╬п╪ }
+                  { злиття двох ╕нструкц╕й в одну диспетчеризац╕ю: паливо зн╕ма╓ться за обидв╕,
+                    а коли його не вистача╓ на другу, вона викону╓ться звичайним шляхом }
                   if (Fl > 1) and (S < WasmStackMax) and (Code[P] = $20) and (Code[P + 1] < $80) then
                   begin
                     Stk[S] := Stk[Base + Code[P + 1]];
@@ -1551,7 +1551,7 @@ begin
           end;
           if (Fl > 1) and (Code[P] = $21) and (Code[P + 1] < $80) then
           begin
-            { п╟я─п╦я└п╪п╣я┌п╦п╨п╟ п╧ local.set я─п╟п╥п╬п╪ }
+            { арифметика й local.set разом }
             Dec(S, 2);
             Stk[Base + Code[P + 1]] := Q;
             Inc(P, 2);
@@ -1670,7 +1670,7 @@ begin
         begin
           N := LongInt(U32);
           Tgt := I.LP - 1 - N;
-          { я┬п╡п╦п╢п╨п╦п╧ я┬п╩я▐я┘: п©п╣я─п╣я┘я√п╢ п╠п╣п╥ п╥п╫п╟я┤п╣п╫я▄ п╫п╟ п╪я√я┌п╨я┐ я┌я√я■я≈ я│п╟п╪п╬я≈ я└я┐п╫п╨я├я√я≈ }
+          { швидкий шлях: перех╕д без значень на м╕тку т╕╓╖ само╖ функц╕╖ }
           if (Tgt > LBase) and (Tgt < I.LP) and (I.Labels[Tgt].Arity = 0)
             and (I.SP >= I.Labels[Tgt].Height) then
           begin
@@ -2073,7 +2073,7 @@ begin
     if Assigned(Resolve) then
       I.HostOf[K] := Resolve(Ctx, M.Imports[K].ModName, M.Imports[K].Name);
     if I.HostOf[K] < 0 then
-      Exit('п╪п╬п╢я┐п╩я▌ п╫п╣ п╡п╦п╢п╟п╫п╬ я√п╪п©п╬я─я┌ ' + M.Imports[K].ModName + '.' + M.Imports[K].Name);
+      Exit('модулю не видано ╕мпорт ' + M.Imports[K].ModName + '.' + M.Imports[K].Name);
   end;
   SetLength(I.Globals, Length(M.Globals));
   for K := 0 to High(M.Globals) do
@@ -2087,7 +2087,7 @@ begin
   if M.HasMem then
   begin
     if M.MemMin > Cap then
-      Exit('п©п╟п╪''я▐я┌я√ п©п╬я┌я─я√п╠п╫п╬ ' + IntStr(M.MemMin) + ' я│я┌п╬я─я√п╫п╬п╨, п╢п╬п╥п╡п╬п╩п╣п╫п╬ ' + IntStr(Cap));
+      Exit('пам''ят╕ потр╕бно ' + IntStr(M.MemMin) + ' стор╕нок, дозволено ' + IntStr(Cap));
     if (M.MemMax >= 0) and (M.MemMax < Cap) then
       I.MaxPages := M.MemMax;
     SetLength(I.Mem, M.MemMin * WasmPage);
@@ -2096,7 +2096,7 @@ begin
     begin
       Seg := M.Segs[K];
       if Int64(Seg.Off) + Seg.Len > Length(I.Mem) then
-        Exit('я│п╣пЁп╪п╣п╫я┌ п╢п╟п╫п╦я┘ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ п©п╟п╪''я▐я┌я▄');
+        Exit('сегмент даних виходить за пам''ять');
       for J := 0 to Seg.Len - 1 do
         I.Mem[Seg.Off + J] := Byte(M.Data[Seg.Pos + J]);
     end;

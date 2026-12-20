@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷п╬п╢п╟п╫п╫я▐ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ п©п╬п╡п╣я─я┘ я│п╦я│я┌п╣п╪п╫п╦я┘ п╨п╬п╫я┌я─п╬п╩я√п╡ п▓п╦я┬п╫я√.
+{ Подання ╕нсталятора поверх системних контрол╕в Вишн╕.
 
-  п╕п╣п╧ unit п©я─п╟я├я▌я■ п╥ TDialog, я▐п╨п╦п╧ п╫п╟п╩п╣п╤п╦я┌я▄ я│п╦я│я┌п╣п╪п╫п╬п╪я┐ я┬п╟я─я┐. п▓я√п╫ п╫п╣ я│я┌п╡п╬я─я▌я■
-  top-level window, menu, framebuffer, event queue п╟п╠п╬ event loop. п║п╦я│я┌п╣п╪п╟
-  п╡п╦п╨п╩п╦п╨п╟я■ Build/Paint/Key/Click я┐ п╪п╣п╤п╟я┘ п╡п╩п╟я│п╫п╬пЁп╬ lifecycle; п╪п╟п╩я▌п╡п╟п╫п╫я▐ п╧
-  п╪п╟я─я┬я─я┐я┌п╦п╥п╟я├я√я▐ п╡п╡п╬п╢я┐ п╢п╣п╩п╣пЁя┐я▌я┌я▄я│я▐ vy_ctrl п╠п╣п╥п©п╬я│п╣я─п╣п╢п╫я▄п╬.
+  Цей unit працю╓ з TDialog, який належить системному шару. В╕н не створю╓
+  top-level window, menu, framebuffer, event queue або event loop. Система
+  виклика╓ Build/Paint/Key/Click у межах власного lifecycle; малювання й
+  маршрутизац╕я вводу делегуються vy_ctrl безпосередньо.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit vy_install_view;
 
 interface
@@ -31,10 +31,11 @@ function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
 function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
 
-{ п·п╠я─я√п╥п╟я■ я─я▐п╢п╬п╨ п╢п╬ MaxBytes, п╫п╣ я─п╬п╥я─п╦п╡п╟я▌я┤п╦ UTF-8 я│п╦п╪п╡п╬п╩ п╫п╟п╡п©я√п╩.
-  п▓п╦п╫п╣я│п╣п╫п╬ п╡ interface, п╠п╬ я├п╣ я■п╢п╦п╫п╟ я┤п╟я│я┌п╦п╫п╟ п╡я√п╥я┐п╟п╩я▄п╫п╬я≈ я┤п╟я│я┌п╦п╫п╦
-  я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟, я▐п╨я┐ п╪п╬п╤п╫п╟ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╠п╣п╥ п╨п╟п╢я─я┐. }
-function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
+{ Обр╕за╓ рядок до MaxBytes байт╕в. Внутр╕шн╕й текст - KOI8-U: один байт
+  це одна л╕тера, тому межа байта завжди межа л╕тери й розривати н╕чого.
+  Винесено в interface, бо це ╓дина частина в╕зуально╖ частини
+  ╕нсталятора, яку можна перев╕рити без кадру. }
+function Koi8UPrefix(const Value: string; MaxBytes: LongInt): string;
 
 implementation
 
@@ -49,16 +50,15 @@ begin
   Result := InstallerViewCommandBase + Ord(Command);
 end;
 
-function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
+function Koi8UPrefix(const Value: string; MaxBytes: LongInt): string;
 var
   Count: LongInt;
 begin
+  if MaxBytes <= 0 then
+    Exit('');
   Count := Length(Value);
   if Count > MaxBytes then
     Count := MaxBytes;
-  while (Count > 0) and (Count < Length(Value)) and
-        ((Ord(Value[Count + 1]) and $C0) = $80) do
-    Dec(Count);
   Result := Copy(Value, 1, Count);
 end;
 
@@ -67,19 +67,19 @@ begin
   if Length(Value) <= 60 then
     Result := Value
   else
-    Result := Utf8Prefix(Value, 57) + '...';
+    Result := Koi8UPrefix(Value, 57) + '...';
 end;
 
-function NextUtf8Chunk(const Value: string; Start: LongInt;
+{ Шматок рядка до MaxBytes байт╕в. У KOI8-U байт це л╕тера, тому р╕зати
+  можна на будь-як╕й меж╕; порожн╕й шматок неможливий - ╕накше цикл
+  виклик╕в не зсунувся б з м╕сця. }
+function NextKoi8UChunk(const Value: string; Start: LongInt;
   MaxBytes: LongInt; out Count: LongInt): string;
 begin
   Count := Length(Value) - Start + 1;
   if Count > MaxBytes then
     Count := MaxBytes;
-  while (Count > 0) and (Start + Count <= Length(Value)) and
-        ((Ord(Value[Start + Count]) and $C0) = $80) do
-    Dec(Count);
-  if Count = 0 then
+  if Count < 1 then
     Count := 1;
   Result := Copy(Value, Start, Count);
 end;
@@ -110,7 +110,7 @@ begin
       while (ChunkLength < Length(Fact)) and
             (View.Ctl[ListIndex].ItemCount < ListMax) do
       begin
-        Chunk := NextUtf8Chunk(Fact, ChunkLength + 1, 44, ChunkSize);
+        Chunk := NextKoi8UChunk(Fact, ChunkLength + 1, 44, ChunkSize);
         DlgListAdd(View, ListIndex, Chunk);
         Inc(ChunkLength, ChunkSize);
       end;
@@ -127,27 +127,27 @@ var
   Prefix: string;
 begin
   if not Evidence.ReportPresent then
-    Exit('п≈п╡я√я┌: п╡я√п╢я│я┐я┌п╫я√п╧');
+    Exit('Зв╕т: в╕дсутн╕й');
   if Evidence.ReportFresh then
-    Prefix := 'я│п╡я√п╤п╦п╧'
+    Prefix := 'св╕жий'
   else
-    Prefix := 'п╥п╟я│я┌п╟я─я√п╡';
-  Result := 'п≈п╡я√я┌ ' + Evidence.ReportId + ' / ' +
-    Evidence.ReportSchemaVersion + ' Б─■ ' + Prefix;
+    Prefix := 'застар╕в';
+  Result := 'Зв╕т ' + Evidence.ReportId + ' / ' +
+    Evidence.ReportSchemaVersion + ' - ' + Prefix;
 end;
 
 function ProfileCaption(const Evidence: TInstallerEvidence): string;
 var
   Name: string;
 begin
-  { п п╬я─п╬я┌п╨п╦п╧ я│я┌п╟п╠я√п╩я▄п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п©я─п╬я└я√п╩я▌ п╪п╟я■ п╠я┐я┌п╦ п╡п╦п╢п╦п╪п╦п╪ п©п╣я─я┬п╦п╪;
-    я│я┌п╟п╫ п╡п╟п╩я√п╢п╟я├я√я≈ п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╡п╦я┌я√я│п╫я▐я┌п╦ п╧п╬пЁп╬ п╬п╠я─я√п╥п╟п╫п╫я▐п╪ п©я√п╢п©п╦я│я┐. }
+  { Короткий стаб╕льний ╕дентиф╕катор проф╕лю ма╓ бути видимим першим;
+    стан вал╕дац╕╖ не повинен вит╕сняти його обр╕занням п╕дпису. }
   Name := Trim(Evidence.ProfileSlug);
   if Name = '' then
     Name := Trim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
   if Name = '' then
-    Name := 'п╫п╣ п╬п╠я─п╟п╫п╬';
-  Result := 'п÷я─п╬я└я√п╩я▄: ' + Name + ' Б─■ ' +
+    Name := 'не обрано';
+  Result := 'Проф╕ль: ' + Name + ' - ' +
     InstallerProfileStateText(Evidence.ProfileState);
 end;
 
@@ -156,7 +156,7 @@ procedure AddEvidenceGroup(var View: TDialog; ListIndex: LongInt;
 begin
   if View.Ctl[ListIndex].ItemCount >= ListMax then
     Exit;
-  DlgListAdd(View, ListIndex, Utf8Prefix(Category, 47));
+  DlgListAdd(View, ListIndex, Koi8UPrefix(Category, 47));
   AddDetailItems(View, ListIndex, Details, EmptyText);
 end;
 
@@ -165,8 +165,8 @@ procedure AddMetadataValue(var View: TDialog; ListIndex: LongInt;
 begin
   if View.Ctl[ListIndex].ItemCount >= ListMax then
     Exit;
-  DlgListAdd(View, ListIndex, Utf8Prefix(Caption, 47));
-  AddDetailItems(View, ListIndex, Value, 'п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬');
+  DlgListAdd(View, ListIndex, Koi8UPrefix(Caption, 47));
+  AddDetailItems(View, ListIndex, Value, 'значення не передано');
 end;
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
@@ -178,99 +178,99 @@ begin
   View.CancelCmd := InstallerViewCommandCode(icCancel);
 
   DlgLabel(View, 0, 0,
-    ViewLabel('WSM Б─■ п├п╫я│я┌п╟п╩я▐я┌п╬я─: ' + InstallerStepTitle(State.Current)));
+    ViewLabel('WSM - ╤нсталятор: ' + InstallerStepTitle(State.Current)));
   DlgLabel(View, 0, 10, ViewLabel(ReportCaption(State.Evidence)));
   DlgLabel(View, 0, 20, ViewLabel(ProfileCaption(State.Evidence)));
 
-  { п·п╢п╦п╫ я│п╦я│я┌п╣п╪п╫п╦п╧ я│п©п╦я│п╬п╨; п╢п╬п╡пЁя√ п╥п╫п╟я┤п╣п╫п╫я▐ я─п╬п╥п╠п╦п╡п╟я▌я┌я▄я│я▐ п╫п╟ я─я▐п╢п╨п╦ <=47 п╠п╟п╧я┌я√п╡. }
+  { Один системний список; довг╕ значення розбиваються на рядки <=47 байт╕в. }
   ListIndex := DlgList(View, 0, 31, 360, 70);
   case State.Current of
     isHardware:
       begin
-        AddEvidenceGroup(View, ListIndex, 'п÷я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬',
-          State.Evidence.ConfirmedDetails, 'п╢п╣я┌п╟п╩я√ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬');
-        AddEvidenceGroup(View, ListIndex, 'п·п╠п╪п╣п╤п╣п╫п╫я▐',
-          State.Evidence.KnownLimitationsDetails, 'п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫я√');
-        AddEvidenceGroup(View, ListIndex, 'п²п╣ п╬я├я√п╫я▌п╡п╟п╩п╬я│я▐',
-          State.Evidence.NotAssessedDetails, 'п╢п╣я┌п╟п╩я√ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬');
-        AddMetadataValue(View, ListIndex, 'п├п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╥п╡я√я┌я┐',
+        AddEvidenceGroup(View, ListIndex, 'П╕дтверджено',
+          State.Evidence.ConfirmedDetails, 'детал╕ не передано');
+        AddEvidenceGroup(View, ListIndex, 'Обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлен╕');
+        AddEvidenceGroup(View, ListIndex, 'Не оц╕нювалося',
+          State.Evidence.NotAssessedDetails, 'детал╕ не передано');
+        AddMetadataValue(View, ListIndex, '╤дентиф╕катор зв╕ту',
           State.Evidence.ReportId);
-        AddMetadataValue(View, ListIndex, 'п▓п╣я─я│я√я▐ я│я┘п╣п╪п╦ п╥п╡я√я┌я┐',
+        AddMetadataValue(View, ListIndex, 'Верс╕я схеми зв╕ту',
           State.Evidence.ReportSchemaVersion);
       end;
     isProfile:
       begin
-        AddEvidenceGroup(View, ListIndex, 'п÷я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬',
-          State.Evidence.ConfirmedDetails, 'п╢п╣я┌п╟п╩я√ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬');
-        AddEvidenceGroup(View, ListIndex, 'п·п╠п╪п╣п╤п╣п╫п╫я▐',
-          State.Evidence.KnownLimitationsDetails, 'п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫я√');
-        AddEvidenceGroup(View, ListIndex, 'п²п╣ п╬я├я√п╫я▌п╡п╟п╩п╬я│я▐',
-          State.Evidence.NotAssessedDetails, 'п╢п╣я┌п╟п╩я√ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬');
-        AddMetadataValue(View, ListIndex, 'п▓я√п╢п╠п╦я┌п╬п╨ п╢п╤п╣я─п╣п╩п╟ п©я─п╬я└я√п╩я▌',
+        AddEvidenceGroup(View, ListIndex, 'П╕дтверджено',
+          State.Evidence.ConfirmedDetails, 'детал╕ не передано');
+        AddEvidenceGroup(View, ListIndex, 'Обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлен╕');
+        AddEvidenceGroup(View, ListIndex, 'Не оц╕нювалося',
+          State.Evidence.NotAssessedDetails, 'детал╕ не передано');
+        AddMetadataValue(View, ListIndex, 'В╕дбиток джерела проф╕лю',
           State.Evidence.ProfileSourceDigest);
-        AddMetadataValue(View, ListIndex, 'п≈я√я│я┌п╟п╡п╩п╣п╫п╫я▐ п©я─п╬я└я√п╩я▌',
+        AddMetadataValue(View, ListIndex, 'З╕ставлення проф╕лю',
           State.Evidence.ProfileMatchDetails);
       end;
     isTarget:
       begin
         if State.Evidence.TargetIdentityCaptured then
-          AddMetadataValue(View, ListIndex, 'п├п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ я├я√п╩я√',
-            'п╥п╟я└я√п╨я│п╬п╡п╟п╫п╟ я│п╦я│я┌п╣п╪п╬я▌; п©п╬п╡я┌п╬я─п╫я┐ п©п╣я─п╣п╡я√я─п╨я┐ п╡п╦п╨п╬п╫я┐я■ я│п╦я│я┌п╣п╪п╟')
+          AddMetadataValue(View, ListIndex, '╤дентичн╕сть ц╕л╕',
+            'заф╕ксована системою; повторну перев╕рку викону╓ система')
         else
-          AddMetadataValue(View, ListIndex, 'п├п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ я├я√п╩я√',
-            'п╫п╣ п╥п╟я└я√п╨я│п╬п╡п╟п╫п╟');
-        AddMetadataValue(View, ListIndex, 'п≈я√я│я┌п╟п╡п╩п╣п╫п╫я▐ п©я─п╬я└я√п╩я▌',
+          AddMetadataValue(View, ListIndex, '╤дентичн╕сть ц╕л╕',
+            'не заф╕ксована');
+        AddMetadataValue(View, ListIndex, 'З╕ставлення проф╕лю',
           State.Evidence.ProfileMatchDetails);
-        AddEvidenceGroup(View, ListIndex, 'п²п╣ п╬я├я√п╫я▌п╡п╟п╩п╬я│я▐',
-          State.Evidence.NotAssessedDetails, 'п╢п╣я┌п╟п╩я√ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬');
+        AddEvidenceGroup(View, ListIndex, 'Не оц╕нювалося',
+          State.Evidence.NotAssessedDetails, 'детал╕ не передано');
       end;
     isPartition:
       begin
         if State.Evidence.PlanPreviewAvailable then
-          AddMetadataValue(View, ListIndex, 'п║я┌п╟п╫ п©п╩п╟п╫я┐',
-            'п©п╬п©п╣я─п╣п╢п╫я√п╧ п©п╣я─п╣пЁп╩я▐п╢ п╢п╬я│я┌я┐п©п╫п╦п╧')
+          AddMetadataValue(View, ListIndex, 'Стан плану',
+            'попередн╕й перегляд доступний')
         else
-          AddMetadataValue(View, ListIndex, 'п║я┌п╟п╫ п©п╩п╟п╫я┐',
-            'п©п╩п╟п╫ п╫п╣ я│я└п╬я─п╪п╬п╡п╟п╫п╬');
-        AddMetadataValue(View, ListIndex, 'п▓я√п╢п╠п╦я┌п╬п╨ п©п╩п╟п╫я┐',
+          AddMetadataValue(View, ListIndex, 'Стан плану',
+            'план не сформовано');
+        AddMetadataValue(View, ListIndex, 'В╕дбиток плану',
           State.Evidence.PlanDigest);
-        AddEvidenceGroup(View, ListIndex, 'п▓я√п╢п╬п╪я√ п╬п╠п╪п╣п╤п╣п╫п╫я▐',
-          State.Evidence.KnownLimitationsDetails, 'п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫я√');
-        AddEvidenceGroup(View, ListIndex, 'п²п╣ п╬я├я√п╫я▌п╡п╟п╩п╬я│я▐',
-          State.Evidence.NotAssessedDetails, 'п╢п╣я┌п╟п╩я√ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬');
+        AddEvidenceGroup(View, ListIndex, 'В╕дом╕ обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлен╕');
+        AddEvidenceGroup(View, ListIndex, 'Не оц╕нювалося',
+          State.Evidence.NotAssessedDetails, 'детал╕ не передано');
       end;
     isConsent:
       begin
-        AddMetadataValue(View, ListIndex, 'п▓я√п╢п╠п╦я┌п╬п╨ п©п╩п╟п╫я┐',
+        AddMetadataValue(View, ListIndex, 'В╕дбиток плану',
           State.Evidence.PlanDigest);
         if State.Evidence.ConsentStepIndex > 0 then
           ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
         else
-          ConsentIndexText := 'п╫п╣ п©п╣я─п╣п╢п╟п╫п╬';
-        ConsentPurpose := 'п я─п╬п╨ п╥пЁп╬п╢п╦ ' + ConsentIndexText + ': ' +
+          ConsentIndexText := 'не передано';
+        ConsentPurpose := 'Крок згоди ' + ConsentIndexText + ': ' +
           State.Evidence.ConsentStepPurpose;
-        AddMetadataValue(View, ListIndex, 'п÷я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ п╨я─п╬п╨я┐ п╥пЁп╬п╢п╦',
+        AddMetadataValue(View, ListIndex, 'Призначення кроку згоди',
           ConsentPurpose);
-        AddMetadataValue(View, ListIndex, 'п▓я√п╢п╠п╦я┌п╬п╨ п╨я─п╬п╨я┐ п╥пЁп╬п╢п╦',
+        AddMetadataValue(View, ListIndex, 'В╕дбиток кроку згоди',
           State.Evidence.ConsentStepDigest);
       end;
     isSummary:
       begin
-        AddEvidenceGroup(View, ListIndex, 'п÷я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬',
-          State.Evidence.ConfirmedDetails, 'п╢п╣я┌п╟п╩я√ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬');
-        AddEvidenceGroup(View, ListIndex, 'п·п╠п╪п╣п╤п╣п╫п╫я▐',
-          State.Evidence.KnownLimitationsDetails, 'п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫я√');
-        AddEvidenceGroup(View, ListIndex, 'п²п╣ п╬я├я√п╫я▌п╡п╟п╩п╬я│я▐',
-          State.Evidence.NotAssessedDetails, 'п╢п╣я┌п╟п╩я√ п╫п╣ п©п╣я─п╣п╢п╟п╫п╬');
-        AddMetadataValue(View, ListIndex, 'п▓я√п╢п╠п╦я┌п╬п╨ п©п╩п╟п╫я┐',
+        AddEvidenceGroup(View, ListIndex, 'П╕дтверджено',
+          State.Evidence.ConfirmedDetails, 'детал╕ не передано');
+        AddEvidenceGroup(View, ListIndex, 'Обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлен╕');
+        AddEvidenceGroup(View, ListIndex, 'Не оц╕нювалося',
+          State.Evidence.NotAssessedDetails, 'детал╕ не передано');
+        AddMetadataValue(View, ListIndex, 'В╕дбиток плану',
           State.Evidence.PlanDigest);
-        AddMetadataValue(View, ListIndex, 'п▓я√п╢п╠п╦я┌п╬п╨ п╨я─п╬п╨я┐ п╥пЁп╬п╢п╦',
+        AddMetadataValue(View, ListIndex, 'В╕дбиток кроку згоди',
           State.Evidence.ConsentStepDigest);
       end;
   end;
 
   DlgLabel(View, 0, 105,
-    ViewLabel('п═п╣п╤п╦п╪: ' + InstallerPreviewOnlyReason(State)));
+    ViewLabel('Режим: ' + InstallerPreviewOnlyReason(State)));
 
   BackButton := -1;
   CancelButton := -1;
@@ -281,7 +281,7 @@ begin
     DlgButton(View, 54, 216, 50, InstallerCommandLabel(icNext),
       InstallerViewCommandCode(icNext), False);
   if InstallerCommandEnabled(State, icPreview) then
-    DlgButton(View, 108, 216, 72, 'п÷п╣я─п╣пЁп╩я▐п╢',
+    DlgButton(View, 108, 216, 72, 'Перегляд',
       InstallerViewCommandCode(icPreview), False);
   if InstallerCommandEnabled(State, icJournal) then
     DlgButton(View, 184, 216, 54, InstallerCommandLabel(icJournal),
@@ -295,7 +295,7 @@ begin
   else if BackButton >= 0 then
     View.CancelCmd := InstallerViewCommandCode(icBack);
 
-  { п▒п╣п╥п©п╣я┤п╫п╦п╧ я└п╬п╨я┐я│: б╚п║п╨п╟я│я┐п╡п╟я┌п╦б╩, п╟ п╫п╟ п╬я│я┌п╟п╫п╫я▄п╬п╪я┐ п╨я─п╬я├я√ Б─■ б╚п²п╟п╥п╟п╢б╩. }
+  { Безпечний фокус: "Скасувати", а на останньому кроц╕ - "Назад". }
   if CancelButton >= 0 then
     View.Focus := CancelButton
   else if BackButton >= 0 then
@@ -316,12 +316,18 @@ end;
 
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
 begin
-  { X/Y п╡я√п╢п╫п╬я│п╫я√ п╢п╬ п©п╬я┤п╟я┌п╨я┐ п╡п╪я√я│я┌я┐, я▐п╨ п╡п╦п╥п╫п╟я┤п╣п╫п╬ я│п╦я│я┌п╣п╪п╫п╦п╪ vy_ctrl. }
+  { X/Y в╕дносн╕ до початку вм╕сту, як визначено системним vy_ctrl. }
   Result := DlgClick(View, X, Y);
 end;
 
 const
-  InstallerGoldenFrameFingerprint = '492E9C17';
+  { Еталон кадру ╕нсталятора. Оновлено разом ╕з KOI8-U-кл╕тинкою екрана:
+  до перекодування той самий кадр обр╕зав текст на п╕вслов╕ ("Зв╕т ...
+  hwcheck-fixture-1 - ..."), бо ширина рядка м╕рялася байтами UTF-8.
+  П╕сля переходу на KOI8-U рядки вкладаються ц╕лком ("... - с╕чний",
+  "докази перев╕рено", "довгим текстом"). Зн╕мок кадру до ╕ п╕сля
+  зв╕рено п╕ксельно: 476 байт╕в р╕зниц╕, ус╕ - в рядках тексту. }
+  InstallerGoldenFrameFingerprint = 'DE67435C';
 
 {$push}
 {$Q-}
@@ -413,82 +419,82 @@ begin
   Evidence.ProfileVendor := 'FixtureVendor';
   Evidence.ProfileModel := 'FixtureModel';
   Evidence.ProfileSourceDigest := 'sha256:' + StringOfChar('b', 64);
-  Evidence.ProfileMatchDetails := 'п╬п╢п╦п╫ я┌п╬я┤п╫п╦п╧ п╥п╠я√пЁ';
+  Evidence.ProfileMatchDetails := 'один точний зб╕г';
   Evidence.PlanDigest := 'sha256:' + StringOfChar('a', 64);
   Evidence.ConsentStepIndex := 4;
-  Evidence.ConsentStepPurpose := 'п║п╦п╫я┌п╣я┌п╦я┤п╫п╦п╧ п╬п©п╦я│ п╨я─п╬п╨я┐ п╥пЁп╬п╢п╦ п╥ п╢п╬п╡пЁп╦п╪ я┌п╣п╨я│я┌п╬п╪; п╬я│я┌п╟п╫п╫я√п╧ я└я─п╟пЁп╪п╣п╫я┌ я┐п╨я─п╟я≈п╫я│я▄п╨п╬пЁп╬ я┌п╣п╨я│я┌я┐ п╪п╟я■ п╩п╦я┬п╦я┌п╦я│я▐ п╡п╦п╢п╦п╪п╦п╪ п©я√я│п╩я▐ п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐ я─я▐п╢п╨я√п╡';
+  Evidence.ConsentStepPurpose := 'Синтетичний опис кроку згоди з довгим текстом; останн╕й фрагмент укра╖нського тексту ма╓ лишитися видимим п╕сля перенесення рядк╕в';
   Evidence.ConsentStepDigest := 'sha256:' + StringOfChar('c', 64);
-  Evidence.ConfirmedDetails := 'п├п╫п╡п╣п╫я┌п╟я─п╦п╥п╟я├я√я▐ PCI: п╡п╦я▐п╡п╩п╣п╫п╬; я┌п╬п©п╬п╩п╬пЁя√я▐ USB: п©п╣я─п╣п╩я√я┤п╣п╫п╬';
-  Evidence.KnownLimitationsDetails := 'п÷я─п╦я│п╨п╬я─п╣п╫п╫я▐ пЁя─п╟я└я√п╨п╦: п╫п╣ п©п╣я─п╣п╡я√я─п╣п╫п╬';
-  Evidence.NotAssessedDetails := 'п©я─п╦п╥я┐п©п╦п╫п╣п╫п╫я▐ я┌п╟ п╟я┐п╢я√п╬ Wi-Fi';
+  Evidence.ConfirmedDetails := '╤нвентаризац╕я PCI: виявлено; тополог╕я USB: перел╕чено';
+  Evidence.KnownLimitationsDetails := 'Прискорення граф╕ки: не перев╕рено';
+  Evidence.NotAssessedDetails := 'призупинення та ауд╕о Wi-Fi';
   InstallerInit(State, Evidence);
 
-  { п я─п╬п╨ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐: п╥п╡я√я┌ я√ я┌я─п╦ п╨п╟я┌п╣пЁп╬я─я√я≈ п╢п╬п╨п╟п╥я√п╡. }
+  { Крок обладнання: зв╕т ╕ три категор╕╖ доказ╕в. }
   InstallerViewBuild(View, State);
-  ViewExpect(View.Count > 0, Failures, 'я│п╦я│я┌п╣п╪п╫п╦п╧ п╢я√п╟п╩п╬пЁ п╪п╟я■ п╪я√я│я┌п╦я┌п╦ п╣п╩п╣п╪п╣п╫я┌п╦');
+  ViewExpect(View.Count > 0, Failures, 'системний д╕алог ма╓ м╕стити елементи');
   ViewExpect(DialogHasText(View, 'fixture-report-view-001'), Failures,
-    'я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╥п╡я√я┌я┐ п╪п╟я■ п╠я┐я┌п╦ п╡п╦п╢п╦п╪п╦п╪');
+    '╕дентиф╕катор зв╕ту ма╓ бути видимим');
   ViewExpect(DialogHasText(View, 'fixture/vendor-model'), Failures,
-    'п╬п╠я─п╟п╫п╦п╧ п╟п©п╟я─п╟я┌п╫п╦п╧ п©я─п╬я└я√п╩я▄ п╪п╟я■ п╠я┐я┌п╦ п╡п╦п╢п╦п╪п╦п╪');
-  ViewExpect(DialogListsContain(View, 'п÷я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬'), Failures,
-    'п╨п╟я┌п╣пЁп╬я─я√я▐ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╦я┘ п╢п╬п╨п╟п╥я√п╡ п╪п╟я■ п╠я┐я┌п╦ п╡п╦п╢п╦п╪п╬я▌');
-  ViewExpect(DialogListsContain(View, 'п·п╠п╪п╣п╤п╣п╫п╫я▐'), Failures,
-    'п╨п╟я┌п╣пЁп╬я─я√я▐ п╬п╠п╪п╣п╤п╣п╫я▄ п╪п╟я■ п╠я┐я┌п╦ п╡п╦п╢п╦п╪п╬я▌');
-  ViewExpect(DialogListsContain(View, 'п²п╣ п╬я├я√п╫я▌п╡п╟п╩п╬я│я▐'), Failures,
-    'п╨п╟я┌п╣пЁп╬я─я√я▐ п╫п╣п╬я├я√п╫п╣п╫п╬пЁп╬ п╪п╟я■ п╠я┐я┌п╦ п╡п╦п╢п╦п╪п╬я▌');
+    'обраний апаратний проф╕ль ма╓ бути видимим');
+  ViewExpect(DialogListsContain(View, 'П╕дтверджено'), Failures,
+    'категор╕я п╕дтверджених доказ╕в ма╓ бути видимою');
+  ViewExpect(DialogListsContain(View, 'Обмеження'), Failures,
+    'категор╕я обмежень ма╓ бути видимою');
+  ViewExpect(DialogListsContain(View, 'Не оц╕нювалося'), Failures,
+    'категор╕я неоц╕неного ма╓ бути видимою');
 
-  { п я─п╬п╨ п©я─п╬я└я√п╩я▌: п©п╬п╡п╫п╦п╧ digest п╢п╤п╣я─п╣п╩п╟ я┌п╟ я─п╣п╥я┐п╩я▄я┌п╟я┌ п╥я√я│я┌п╟п╡п╩п╣п╫п╫я▐. }
+  { Крок проф╕лю: повний digest джерела та результат з╕ставлення. }
   State.Current := isProfile;
   InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('b', 64)), Failures,
-    'п©п╬п╡п╫п╦п╧ digest п╢п╤п╣я─п╣п╩п╟ п©я─п╬я└я√п╩я▌ п╪п╟я■ п╥п╠п╣я─я√пЁп╟я┌п╦я│я▐ я┐ я│п©п╦я│п╨я┐');
-  ViewExpect(DialogListsContain(View, 'п╬п╢п╦п╫ я┌п╬я┤п╫п╦п╧ п╥п╠я√пЁ'), Failures,
-    'п╢п╣я┌п╟п╩я√ я┌п╬я┤п╫п╬пЁп╬ п╥я√я│я┌п╟п╡п╩п╣п╫п╫я▐ п©я─п╬я└я√п╩я▌ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ п╡п╦п╢п╦п╪п╦п╪п╦');
+    'повний digest джерела проф╕лю ма╓ збер╕гатися у списку');
+  ViewExpect(DialogListsContain(View, 'один точний зб╕г'), Failures,
+    'детал╕ точного з╕ставлення проф╕лю мають бути видимими');
 
-  { п я─п╬п╨ я─п╬п╥п╪я√я┌п╨п╦: я┌п╬я┤п╫п╦п╧ digest п©п╩п╟п╫я┐ п╠п╣п╥ п╬п╠я─я√п╥п╟п╫п╫я▐. }
+  { Крок розм╕тки: точний digest плану без обр╕зання. }
   State.Current := isPartition;
   InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('a', 64)), Failures,
-    'п©п╬п╡п╫п╦п╧ digest п©п╩п╟п╫я┐ п╪п╟я■ п╥п╠п╣я─я√пЁп╟я┌п╦я│я▐ я┐ я│п©п╦я│п╨я┐');
+    'повний digest плану ма╓ збер╕гатися у списку');
 
-  { п я─п╬п╨ п╥пЁп╬п╢п╦: п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ я┌п╟ digest п╨п╬п╫п╨я─п╣я┌п╫п╬пЁп╬ п╨я─п╬п╨я┐. }
+  { Крок згоди: призначення та digest конкретного кроку. }
   State.Current := isConsent;
   InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View,
-    'п╬я│я┌п╟п╫п╫я√п╧ я└я─п╟пЁп╪п╣п╫я┌ я┐п╨я─п╟я≈п╫я│я▄п╨п╬пЁп╬ я┌п╣п╨я│я┌я┐'),
-    Failures, 'я┘п╡я√я│я┌ п╢п╬п╡пЁп╬пЁп╬ п©я─п╦п╥п╫п╟я┤п╣п╫п╫я▐ п╥пЁп╬п╢п╦ п╪п╟я■ п©п╣я─п╣п╤п╦я┌п╦ п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐ я─я▐п╢п╨я√п╡');
+    'останн╕й фрагмент укра╖нського тексту'),
+    Failures, 'хв╕ст довгого призначення згоди ма╓ пережити перенесення рядк╕в');
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('c', 64)), Failures,
-    'п©п╬п╡п╫п╦п╧ digest п╨я─п╬п╨я┐ п╥пЁп╬п╢п╦ п╪п╟я■ п╥п╠п╣я─я√пЁп╟я┌п╦я│я▐ я┐ я│п©п╦я│п╨я┐');
+    'повний digest кроку згоди ма╓ збер╕гатися у списку');
 
   ViewExpect(View.Count <= CtlMax, Failures,
-    'п╢я√п╟п╩п╬пЁ п╪п╟я■ п╡п╨п╩п╟п╢п╟я┌п╦я│я▐ п╡ я│п╦я│я┌п╣п╪п╫п╦п╧ п╩я√п╪я√я┌ п╨п╬п╫я┌я─п╬п╩я√п╡');
+    'д╕алог ма╓ вкладатися в системний л╕м╕т контрол╕в');
   ViewExpect(View.Focus >= 0, Failures,
-    'я└п╬п╨я┐я│ п╪п╟я■ п╠я┐я┌п╦ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╦п╧ п╫п╟ п╠п╣п╥п©п╣я┤п╫я┐ п╨п╬п╪п╟п╫п╢я┐');
+    'фокус ма╓ бути встановлений на безпечну команду');
   SafeFocus := View.Focus;
   ViewExpect((View.Ctl[SafeFocus].Kind = ckButton) and
     (View.Ctl[SafeFocus].Cmd = InstallerViewCommandCode(icCancel)), Failures,
-    'п©п╬я┤п╟я┌п╨п╬п╡п╦п╧ я└п╬п╨я┐я│ п╪п╟я■ п╠я┐я┌п╦ п╫п╟ б╚п║п╨п╟я│я┐п╡п╟я┌п╦б╩');
+    'початковий фокус ма╓ бути на "Скасувати"');
 
   ViewExpect(InstallerViewKey(View, kTab, 0), Failures,
-    'Tab п╪п╟я■ п╬п╠я─п╬п╠п╩я▐я┌п╦я│я▐ я│п╦я│я┌п╣п╪п╫п╦п╪ п╫п╟п╠п╬я─п╬п╪ п╨п╬п╫я┌я─п╬п╩я√п╡');
+    'Tab ма╓ оброблятися системним набором контрол╕в');
   ViewExpect(View.Focus <> SafeFocus, Failures,
-    'Tab п╪п╟я■ п©п╣я─п╣п╪я√я│я┌п╦я┌п╦ я└п╬п╨я┐я│ п╢п╬ я√п╫я┬п╬пЁп╬ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ п╨п╬п╫я┌я─п╬п╩я┐');
+    'Tab ма╓ перем╕стити фокус до ╕ншого системного контролу');
   ViewExpect(InstallerViewKey(View, kTab, modShift), Failures,
-    'Shift+Tab п╪п╟я■ п╬п╠я─п╬п╠п╩я▐я┌п╦я│я▐ я│п╦я│я┌п╣п╪п╫п╦п╪ п╫п╟п╠п╬я─п╬п╪ п╨п╬п╫я┌я─п╬п╩я√п╡');
+    'Shift+Tab ма╓ оброблятися системним набором контрол╕в');
   ViewExpect(View.Focus = SafeFocus, Failures,
-    'Shift+Tab п╪п╟я■ п©п╬п╡п╣я─п╫я┐я┌п╦ я└п╬п╨я┐я│ п╢п╬ б╚п║п╨п╟я│я┐п╡п╟я┌п╦б╩');
+    'Shift+Tab ма╓ повернути фокус до "Скасувати"');
 
   ViewExpect(InstallerViewClick(View, 5, 52), Failures,
-    'п╨п╩п╟я├п╟п╫п╫я▐ я│п©п╦я│п╨я┐ п╪п╟я■ п╬п╠я─п╬п╠п╩я▐я┌п╦я│я▐ я┤п╣я─п╣п╥ vy_ctrl');
+    'клацання списку ма╓ оброблятися через vy_ctrl');
   ViewExpect((View.Focus >= 0) and (View.Ctl[View.Focus].Kind = ckList),
-    Failures, 'п╨п╩п╟я├п╟п╫п╫я▐ я│п©п╦я│п╨я┐ п╪п╟я■ п©п╣я─п╣п╢п╟я┌п╦ п╧п╬п╪я┐ я└п╬п╨я┐я│');
+    Failures, 'клацання списку ма╓ передати йому фокус');
   InitialSelection := View.Ctl[View.Focus].Sel;
 
   ViewExpect(InstallerViewKey(View, kDown, 0), Failures,
-    'я│я┌я─я√п╩п╨п╟ п╡п╫п╦п╥ п╪п╟я■ п╬п╠я─п╬п╠п╩я▐я┌п╦ п╡п╦п╠я√я─ я┐ я│п©п╦я│п╨я┐');
+    'стр╕лка вниз ма╓ обробляти виб╕р у списку');
   if View.Focus >= 0 then
     ViewExpect(View.Ctl[View.Focus].Sel <> InitialSelection, Failures,
-      'я│я┌я─я√п╩п╨п╟ п╡п╫п╦п╥ п╪п╟я■ п╥п╪я√п╫п╦я┌п╦ п╡п╦п╠я─п╟п╫п╦п╧ я─я▐п╢п╬п╨');
+      'стр╕лка вниз ма╓ зм╕нити вибраний рядок');
 
   NextButton := -1;
   for I := 0 to View.Count - 1 do
@@ -496,27 +502,27 @@ begin
        (View.Ctl[I].Cmd = InstallerViewCommandCode(icNext)) then
       NextButton := I;
   ViewExpect(NextButton >= 0, Failures,
-    'п╢п╬я│я┌я┐п©п╫п╟ п╢я√я▐ б╚п■п╟п╩я√б╩ п╪п╟я■ п╠я┐я┌п╦ я│п╦я│я┌п╣п╪п╫п╬я▌ п╨п╫п╬п©п╨п╬я▌');
+    'доступна д╕я "Дал╕" ма╓ бути системною кнопкою');
   if NextButton >= 0 then
   begin
     View.Focus := NextButton;
     ViewExpect(InstallerViewKey(View, kEnter, 0), Failures,
-      'Enter п╪п╟я■ п╟п╨я┌п╦п╡я┐п╡п╟я┌п╦ я│я└п╬п╨я┐я│п╬п╡п╟п╫я┐ я│п╦я│я┌п╣п╪п╫я┐ п╨п╬п╪п╟п╫п╢я┐');
+      'Enter ма╓ активувати сфокусовану системну команду');
     ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icNext), Failures,
-      'Enter п╪п╟я■ п©п╬п╡п╣я─п╫я┐я┌п╦ я│п╦я│я┌п╣п╪п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╨п╬п╪п╟п╫п╢п╦ б╚п■п╟п╩я√б╩');
+      'Enter ма╓ повернути системний ╕дентиф╕катор команди "Дал╕"');
   end;
   ViewExpect(InstallerViewKey(View, kEsc, 0), Failures,
-    'Esc п╪п╟я■ п╡п╦п╨п╩п╦п╨п╟я┌п╦ п╨п╬п╪п╟п╫п╢я┐ я│п╨п╟я│я┐п╡п╟п╫п╫я▐ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ п╢я√п╟п╩п╬пЁя┐');
+    'Esc ма╓ викликати команду скасування системного д╕алогу');
   ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icCancel), Failures,
-    'Esc п╪п╟я■ п©п╬п╡п╣я─я┌п╟я┌п╦ я┌п╬п╧ я│п╟п╪п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─, я┴п╬ п╧ п╪п╣п╫я▌ б╚п║п╨п╟я│я┐п╡п╟я┌п╦б╩');
+    'Esc ма╓ повертати той самий ╕дентиф╕катор, що й меню "Скасувати"');
 
-  { п÷п╬п╡п╫п╦п╧ п╨п╟п╢я─ я√ п╡я√п╢я│я√я┤п╣п╫п╣ п©п╣я─п╣п╪п╟п╩я▌п╡п╟п╫п╫я▐ п╪п╟я▌я┌я▄ п╥п╠я√пЁп╟я┌п╦я│я▐ п©п╬п╠я√я┌п╬п╡п╬. }
+  { Повний кадр ╕ в╕дс╕чене перемалювання мають зб╕гатися поб╕тово. }
   FrameInit(FullFrame, 380, 260);
   InstallerViewPaint(FullFrame, 4, 4, View, True);
   FrameFingerprint := FrameFingerprintOf(FullFrame);
   ViewExpect(FrameFingerprint = InstallerGoldenFrameFingerprint, Failures,
-    'п╨п╟п╢я─ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ п╪п╟я■ п╥п╠я√пЁп╟я┌п╦я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪ ' + InstallerGoldenFrameFingerprint +
-    '; п╬я┌я─п╦п╪п╟п╫п╬ ' + FrameFingerprint);
+    'кадр ╕нсталятора ма╓ зб╕гатися з еталоном ' + InstallerGoldenFrameFingerprint +
+    '; отримано ' + FrameFingerprint);
 
   FrameInit(PartialFrame, 380, 260);
   PartialFrame.ClipOn := True;
@@ -526,7 +532,7 @@ begin
   InstallerViewPaint(PartialFrame, 4, 4, View, True);
   PartialFingerprint := FrameFingerprintOf(PartialFrame);
   ViewExpect(PartialFingerprint = FrameFingerprint, Failures,
-    'я┤п╟я│я┌п╨п╬п╡п╣ п©п╣я─п╣п╪п╟п╩я▌п╡п╟п╫п╫я▐ п╪п╟я■ п╢п╟п╡п╟я┌п╦ я┌п╬п╧ я│п╟п╪п╦п╧ п╨п╟п╢я─, я┴п╬ п╧ п©п╬п╡п╫п╣');
+    'часткове перемалювання ма╓ давати той самий кадр, що й повне');
 
   HasInk := False;
   for I := 0 to High(FullFrame.Bits) do
@@ -536,7 +542,7 @@ begin
       Break;
     end;
   ViewExpect(HasInk, Failures,
-    'я│п╦я│я┌п╣п╪п╫п╣ п╪п╟п╩я▌п╡п╟п╫п╫я▐ vy_ctrl п╪п╟я■ я│я┌п╡п╬я─я▌п╡п╟я┌п╦ п╫п╣п©п╬я─п╬п╤п╫я√п╧ п╨п╟п╢я─');
+    'системне малювання vy_ctrl ма╓ створювати непорожн╕й кадр');
 
   Result := Failures = '';
 end;

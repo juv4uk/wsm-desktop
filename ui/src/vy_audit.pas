@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Append-only п╤я┐я─п╫п╟п╩ п╡п╦п╨п╩п╦п╨я√п╡ я√п╫я│я┌я─я┐п╪п╣п╫я┌я√п╡ п╟пЁп╣п╫я┌п╟ (#1255).
+  Append-only журнал виклик╕в ╕нструмент╕в агента (#1255).
 
-  п└п╢п╦п╫п╟ п╬п©п╣я─п╟я├я√я▐ п╥п╟п©п╦я│я┐ Б─■ AuditAppend. п╗п╩я▐я┘ п╫п╟п╩п╣п╤п╦я┌я▄ я│п╦я│я┌п╣п╪п╫я√п╧ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈,
-  п╟ п╫п╣ п╟пЁп╣п╫я┌я│я▄п╨п╬п╪я┐ п╥п╟п©п╦я┌я┐. п╓п╟п╧п╩ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐ п╥ O_APPEND, я─п╣п╤п╦п╪ п©я─п╦п╪я┐я│п╬п╡п╬ 0600,
-  п╨п╬п╤п╣п╫ п©п╬п╡п╫п╦п╧ JSONL-п╥п╟п©п╦я│ я│п╦п╫я┘я─п╬п╫я√п╥я┐я■я┌я▄я│я▐ я┤п╣я─п╣п╥ fsync п╢п╬ я┐я│п©я√я┬п╫п╬пЁп╬ п©п╬п╡п╣я─п╫п╣п╫п╫я▐.
-  п░я─пЁя┐п╪п╣п╫я┌п╦ п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌ п©я─п╬я┘п╬п╢я▐я┌я▄ я─п╣п╨я┐я─я│п╦п╡п╫п╣ п╪п╟я│п╨я┐п╡п╟п╫п╫я▐ я│п╣п╨я─п╣я┌п╫п╦я┘ п©п╬п╩я√п╡.
+  ╢дина операц╕я запису - AuditAppend. Шлях належить системн╕й конф╕гурац╕╖,
+  а не агентському запиту. Файл в╕дкрива╓ться з O_APPEND, режим примусово 0600,
+  кожен повний JSONL-запис синхрон╕зу╓ться через fsync до усп╕шного повернення.
+  Аргументи й результат проходять рекурсивне маскування секретних пол╕в.
 
-  п°п╬п╢я┐п╩я▄ п╫п╟п╡п╪п╦я│п╫п╬ п╫п╣ п╪п╟я■ API я┤п╦я┌п╟п╫п╫я▐, п╬я┤п╦я┴п╣п╫п╫я▐, truncation, п╥п╟п╪я√п╫п╦ я┤п╦ п╡п╦п╪п╨п╫п╣п╫п╫я▐.
-  п÷п╣я─п╣пЁп╩я▐п╢ я√ п©п╬п╩я√я┌п╦п╨п╟ п╤я┐я─п╫п╟п╩я┐ п╫п╟п╩п╣п╤п╟я┌я▄ GUI/я│п╦я│я┌п╣п╪я√, п╫п╣ п╟пЁп╣п╫я┌я┐.
+  Модуль навмисно не ма╓ API читання, очищення, truncation, зам╕ни чи вимкнення.
+  Перегляд ╕ пол╕тика журналу належать GUI/систем╕, не агенту.
 }
 unit vy_audit;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 interface
 
@@ -29,10 +29,10 @@ type
     ResultJson: string;
   end;
 
-{ п÷п╣я─п╣п╡я√я─я▐я■ п╪п╣п╤я√, я─п╬п╥п╠п╦я─п╟я■ JSON я√ п©п╬п╡п╣я─я┌п╟я■ п╨п╬п©я√я▌ п╥ п╪п╟я│п╨я┐п╡п╟п╫п╫я▐п╪ я│п╣п╨я─п╣я┌п╫п╦я┘ п©п╬п╩я√п╡. }
+{ Перев╕ря╓ меж╕, розбира╓ JSON ╕ поверта╓ коп╕ю з маскуванням секретних пол╕в. }
 function AuditSanitizeJson(const Source: string; out Sanitized: string): string;
 
-{ п■п╬п╢п╟я■ п╬п╢п╦п╫ JSONL-п╥п╟п©п╦я│. п÷п╬я─п╬п╤п╫я√п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌ п╬п╥п╫п╟я┤п╟я■: п╥п╟п©п╦я│ я√ fsync я┐я│п©я√я┬п╫я√. }
+{ Дода╓ один JSONL-запис. Порожн╕й результат означа╓: запис ╕ fsync усп╕шн╕. }
 function AuditAppend(const Path: string; const Entry: TAuditEntry): string;
 
 implementation
@@ -150,21 +150,21 @@ begin
   Sanitized := '';
   Result := '';
   if not JsonBoundsOk(Source) then
-    Exit('JSON п©п╬я─п╬п╤п╫я√п╧, п╥п╟п╡п╣п╩п╦п╨п╦п╧ п╟п╠п╬ п©п╣я─п╣п╡п╦я┴я┐я■ п╪п╣п╤я┐ п╡п╨п╩п╟п╢п╣п╫п╬я│я┌я√');
+    Exit('JSON порожн╕й, завеликий або перевищу╓ межу вкладеност╕');
   Parsed := nil;
   Clean := nil;
   try
     try
       Parsed := GetJSON(Source);
       if Parsed = nil then
-        Exit('JSON п╫п╣ я─п╬п╥я√п╠я─п╟п╫п╬');
+        Exit('JSON не роз╕брано');
       Clean := SafeCopy(Parsed);
       Sanitized := Clean.AsJSON;
     except
       on E: Exception do
       begin
         Sanitized := '';
-        Exit('JSON п╫п╣ п©я─п╬п╧я┬п╬п╡ п©п╣я─п╣п╡я√я─п╨я┐: ' + E.Message);
+        Exit('JSON не пройшов перев╕рку: ' + E.Message);
       end;
     end;
   finally
@@ -195,26 +195,26 @@ var
 begin
   Result := '';
   if (Path = '') or (Length(Path) > 1024) then
-    Exit('п╫п╣п©я─п╦п©я┐я│я┌п╦п╪п╦п╧ я┬п╩я▐я┘ п╤я┐я─п╫п╟п╩я┐');
+    Exit('неприпустимий шлях журналу');
   if not SafeIdentifier(Entry.Profile) then
-    Exit('п╫п╣п©я─п╦п©я┐я│я┌п╦п╪п╣ я√п╪Б─≥я▐ п©я─п╬я└я√п╩я▌');
+    Exit('неприпустиме ╕м''я проф╕лю');
   if not SafeIdentifier(Entry.Tool) then
-    Exit('п╫п╣п©я─п╦п©я┐я│я┌п╦п╪п╣ я√п╪Б─≥я▐ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟');
+    Exit('неприпустиме ╕м''я ╕нструмента');
 
   Result := AuditSanitizeJson(Entry.ArgumentsJson, SafeArgs);
   if Result <> '' then
-    Exit('п╟я─пЁя┐п╪п╣п╫я┌п╦: ' + Result);
+    Exit('аргументи: ' + Result);
   ResultData := nil;
   ArgsData := nil;
   RecordData := nil;
   try
     ArgsData := GetJSON(SafeArgs);
     if (ArgsData = nil) or (ArgsData.JSONType <> jtObject) then
-      Exit('п╟я─пЁя┐п╪п╣п╫я┌п╦ я√п╫я│я┌я─я┐п╪п╣п╫я┌п╟ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ JSON-п╬п╠Б─≥я■п╨я┌п╬п╪');
+      Exit('аргументи ╕нструмента мають бути JSON-об''╓ктом');
 
     Result := AuditSanitizeJson(Entry.ResultJson, SafeResult);
     if Result <> '' then
-      Exit('я─п╣п╥я┐п╩я▄я┌п╟я┌: ' + Result);
+      Exit('результат: ' + Result);
     ResultData := GetJSON(SafeResult);
 
     RecordData := TJSONObject.Create;
@@ -233,32 +233,32 @@ begin
   end;
 
   if Length(Line) > AuditMaxLineBytes then
-    Exit('п╥п╟п©п╦я│ п╤я┐я─п╫п╟п╩я┐ п╥п╟п╡п╣п╩п╦п╨п╦п╧');
+    Exit('запис журналу завеликий');
 
   {$IFDEF UNIX}
   FD := fpOpen(PChar(Path), O_WRONLY or O_CREAT or O_APPEND or O_NOFOLLOW or O_NONBLOCK, &600);
   if FD < 0 then
-    Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╡я√п╢п╨я─п╦я┌п╦ п╤я┐я─п╫п╟п╩ п╢п╩я▐ п╢п╬п©п╦я│я┐п╡п╟п╫п╫я▐');
+    Exit('не вдалося в╕дкрити журнал для дописування');
   try
     if fpFStat(FD, Info) <> 0 then
-      Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╣я─п╣п╡я√я─п╦я┌п╦ п╡я√п╢п╨я─п╦я┌п╦п╧ я└п╟п╧п╩ п╤я┐я─п╫п╟п╩я┐');
+      Exit('не вдалося перев╕рити в╕дкритий файл журналу');
     if not fpS_ISREG(Info.st_mode) then
-      Exit('п╤я┐я─п╫п╟п╩ п╪п╟я■ п╠я┐я┌п╦ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪');
+      Exit('журнал ма╓ бути звичайним файлом');
     if (Info.st_mode and &777) <> &600 then
-      Exit('п©я─п╟п╡п╟ п╫п╟я▐п╡п╫п╬пЁп╬ п╤я┐я─п╫п╟п╩я┐ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ я─я√п╡п╫п╬ 0600');
+      Exit('права наявного журналу мають бути р╕вно 0600');
     if fpFlock(FD, LOCK_EX) <> 0 then
-      Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╥п╟п╠п╩п╬п╨я┐п╡п╟я┌п╦ п╤я┐я─п╫п╟п╩ п╢п╩я▐ п╟я┌п╬п╪п╟я─п╫п╬пЁп╬ п╢п╬п©п╦я│я┐п╡п╟п╫п╫я▐');
+      Exit('не вдалося заблокувати журнал для атомарного дописування');
     try
       Offset := 0;
       while Offset < Length(Line) do
     begin
         Written := fpWrite(FD, @Line[Offset + 1], Length(Line) - Offset);
         if Written <= 0 then
-          Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©п╬п╡п╫я√я│я┌я▌ п╢п╬п©п╦я│п╟я┌п╦ п╥п╟п©п╦я│ п╤я┐я─п╫п╟п╩я┐');
+          Exit('не вдалося повн╕стю дописати запис журналу');
         Inc(Offset, Written);
       end;
       if fpfsync(FD) <> 0 then
-        Exit('fsync п╤я┐я─п╫п╟п╩я┐ п╥п╟п╡п╣я─я┬п╦п╡я│я▐ п©п╬п╪п╦п╩п╨п╬я▌');
+        Exit('fsync журналу завершився помилкою');
     finally
       fpFlock(FD, LOCK_UN);
     end;
@@ -267,7 +267,7 @@ begin
   end;
   Result := '';
   {$ELSE}
-  Result := 'п╤я┐я─п╫п╟п╩ п╟пЁп╣п╫я┌п╟ п╢п╬я│я┌я┐п©п╫п╦п╧ п╩п╦я┬п╣ п╡ Unix-я│п╦я│я┌п╣п╪я√';
+  Result := 'журнал агента доступний лише в Unix-систем╕';
   {$ENDIF}
 end;
 

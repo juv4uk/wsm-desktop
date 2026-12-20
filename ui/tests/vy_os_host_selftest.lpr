@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ vy_os_host: п╡п╩п╟я│п╫п╟ я─п╣п╟п╩я√п╥п╟я├я√я▐ Format.
+{ Самотест vy_os_host: власна реал╕зац╕я Format.
 
-  п╕п╣ п╫п╣ п╬п╠пЁп╬я─я┌п╨п╟ п╫п╟п╢ SysUtils Б─■ я┌я┐я┌ я│п╡я√п╧ я─п╬п╥п╠я√я─ '%s', '%d' я√ '%%'.
-  п÷п╬п╪п╦п╩п╨п╟ п╡ п╫я▄п╬п╪я┐ п╫п╣ п©п╟п╢п╟я■, п╟ я┌п╦я┘п╬ п©я│я┐я■ я┌п╣п╨я│я┌, я▐п╨п╦п╧ п╠п╟я┤п╦я┌я▄ п╩я▌п╢п╦п╫п╟.
+  Це не обгортка над SysUtils - тут св╕й розб╕р '%s', '%d' ╕ '%%'.
+  Помилка в ньому не пада╓, а тихо псу╓ текст, який бачить людина.
 
-  п≈п╟п©я┐я│п╨: vy_os_host_selftest --selftest }
+  Запуск: vy_os_host_selftest --selftest }
 
 program vy_os_host_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_os_host;
@@ -32,67 +32,67 @@ end;
 
 procedure TestPlain;
 begin
-  Check('я┌п╣п╨я│я┌ п╠п╣п╥ п╥п╫п╟п╨я√п╡', ImplFormat('abc', []) = 'abc', ImplFormat('abc', []));
-  Check('п©п╬я─п╬п╤п╫я√п╧ я└п╬я─п╪п╟я┌', ImplFormat('', []) = '');
-  Check('п╨п╦я─п╦п╩п╦я├я▐ п╠п╣п╥ п╥п╪я√п╫', ImplFormat('п▓я√п╨п╫п╬', []) = 'п▓я√п╨п╫п╬',
-    ImplFormat('п▓я√п╨п╫п╬', []));
+  Check('текст без знак╕в', ImplFormat('abc', []) = 'abc', ImplFormat('abc', []));
+  Check('порожн╕й формат', ImplFormat('', []) = '');
+  Check('кирилиця без зм╕н', ImplFormat('В╕кно', []) = 'В╕кно',
+    ImplFormat('В╕кно', []));
 end;
 
 procedure TestPercent;
 begin
-  { '%%' я├п╣ п╬п╢п╦п╫ п╥п╫п╟п╨ п╡я√п╢я│п╬я┌п╨п╟, п╟ п╫п╣ п╢п╡п╟. }
-  Check('п©п╬п╢п╡я√п╧п╫п╦п╧ п╡я√п╢я│п╬я┌п╬п╨', ImplFormat('%%', []) = '%', ImplFormat('%%', []));
-  Check('п╡я√п╢я│п╬я┌п╬п╨ я┐ я┌п╣п╨я│я┌я√', ImplFormat('100%% пЁп╬я┌п╬п╡п╬', []) = '100% пЁп╬я┌п╬п╡п╬',
-    ImplFormat('100%% пЁп╬я┌п╬п╡п╬', []));
-  { п·п╢п╦п╫п╬п╨п╦п╧ '%' я┐ п╨я√п╫я├я√ п╫п╣ п╪п╟я■ п╥'я≈п╢п╟я┌п╦я│я▐. }
-  Check('п╡я√п╢я│п╬я┌п╬п╨ я┐ п╨я√п╫я├я√', ImplFormat('abc%', []) = 'abc%', ImplFormat('abc%', []));
+  { '%%' це один знак в╕дсотка, а не два. }
+  Check('подв╕йний в╕дсоток', ImplFormat('%%', []) = '%', ImplFormat('%%', []));
+  Check('в╕дсоток у текст╕', ImplFormat('100%% готово', []) = '100% готово',
+    ImplFormat('100%% готово', []));
+  { Одинокий '%' у к╕нц╕ не ма╓ з'╖датися. }
+  Check('в╕дсоток у к╕нц╕', ImplFormat('abc%', []) = 'abc%', ImplFormat('abc%', []));
 end;
 
 procedure TestStrings;
 begin
-  Check('п╬п╢п╦п╫ я─я▐п╢п╬п╨', ImplFormat('%s', ['x']) = 'x', ImplFormat('%s', ['x']));
-  Check('п╢п╡п╟ я─я▐п╢п╨п╦', ImplFormat('%s-%s', ['a', 'b']) = 'a-b',
+  Check('один рядок', ImplFormat('%s', ['x']) = 'x', ImplFormat('%s', ['x']));
+  Check('два рядки', ImplFormat('%s-%s', ['a', 'b']) = 'a-b',
     ImplFormat('%s-%s', ['a', 'b']));
-  Check('я─я▐п╢п╬п╨ я┐ я─п╣я┤п╣п╫п╫я√', ImplFormat('п▓я√п╨п╫п╬: %s.', ['п║я┌я√п╩']) = 'п▓я√п╨п╫п╬: п║я┌я√п╩.',
-    ImplFormat('п▓я√п╨п╫п╬: %s.', ['п║я┌я√п╩']));
-  { п║п╦п╪п╡п╬п╩ я┌п╣п╤ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐. }
-  Check('я│п╦п╪п╡п╬п╩', ImplFormat('%s', ['Z']) = 'Z', ImplFormat('%s', ['Z']));
+  Check('рядок у реченн╕', ImplFormat('В╕кно: %s.', ['Ст╕л']) = 'В╕кно: Ст╕л.',
+    ImplFormat('В╕кно: %s.', ['Ст╕л']));
+  { Символ теж прийма╓ться. }
+  Check('символ', ImplFormat('%s', ['Z']) = 'Z', ImplFormat('%s', ['Z']));
 end;
 
 procedure TestInts;
 begin
-  Check('п╢п╬п╢п╟я┌п╫п╣ я┤п╦я│п╩п╬', ImplFormat('%d', [42]) = '42', ImplFormat('%d', [42]));
-  Check('п╫я┐п╩я▄', ImplFormat('%d', [0]) = '0', ImplFormat('%d', [0]));
-  { п°я√п╫я┐я│ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦, п╟ п╫п╣ п╥п╟пЁя┐п╠п╦я┌п╦я│я▄. }
-  Check('п╡я√п╢''я■п╪п╫п╣ я┤п╦я│п╩п╬', ImplFormat('%d', [-7]) = '-7', ImplFormat('%d', [-7]));
-  Check('я┤п╦я│п╩п╬ п╧ я─я▐п╢п╬п╨ я─п╟п╥п╬п╪', ImplFormat('%d %s', [1, 'x']) = '1 x',
+  Check('додатне число', ImplFormat('%d', [42]) = '42', ImplFormat('%d', [42]));
+  Check('нуль', ImplFormat('%d', [0]) = '0', ImplFormat('%d', [0]));
+  { М╕нус мусить бути, а не загубитись. }
+  Check('в╕д''╓мне число', ImplFormat('%d', [-7]) = '-7', ImplFormat('%d', [-7]));
+  Check('число й рядок разом', ImplFormat('%d %s', [1, 'x']) = '1 x',
     ImplFormat('%d %s', [1, 'x']));
 end;
 
 procedure TestMissingArgs;
 begin
-  { п▒п╣п╥ п╟я─пЁя┐п╪п╣п╫я┌я┐ я│п©п╣я├п╦я└я√п╨п╟я┌п╬я─ п╩п╦я┬п╟я■я┌я▄я│я▐ я▐п╨ я■, п╟ п╫п╣ п╥п╫п╦п╨п╟я■: п╨я─п╟я┴п╣
-    п©п╬п╨п╟п╥п╟я┌п╦ '%s', п╫я√п╤ п©п╬я─п╬п╤п╫п╣я┤я┐ п╧ п╢я┐п╪п╟я┌п╦, я┴п╬ я┌п╟п╨ я√ п╥п╟п╢я┐п╪п╟п╫п╬. }
-  Check('п╠я─п╟п╨я┐я■ я─я▐п╢п╨п╟', ImplFormat('%s', []) = '%s', ImplFormat('%s', []));
-  Check('п╠я─п╟п╨я┐я■ я┤п╦я│п╩п╟', ImplFormat('%d', []) = '%d', ImplFormat('%d', []));
-  Check('п╠я─п╟п╨я┐я■ п╢я─я┐пЁп╬пЁп╬', ImplFormat('%s-%s', ['a']) = 'a-%s',
+  { Без аргументу специф╕катор лиша╓ться як ╓, а не зника╓: краще
+    показати '%s', н╕ж порожнечу й думати, що так ╕ задумано. }
+  Check('браку╓ рядка', ImplFormat('%s', []) = '%s', ImplFormat('%s', []));
+  Check('браку╓ числа', ImplFormat('%d', []) = '%d', ImplFormat('%d', []));
+  Check('браку╓ другого', ImplFormat('%s-%s', ['a']) = 'a-%s',
     ImplFormat('%s-%s', ['a']));
 end;
 
 procedure TestUnknownSpecifier;
 begin
-  { п²п╣п╡я√п╢п╬п╪п╦п╧ я│п©п╣я├п╦я└я√п╨п╟я┌п╬я─ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ я─п╟п╥п╬п╪ я√п╥ п╡я√п╢я│п╬я┌п╨п╬п╪. }
-  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ я│п©п╣я├п╦я└я√п╨п╟я┌п╬я─', ImplFormat('%q', []) = '%q',
+  { Нев╕домий специф╕катор збер╕га╓ться разом ╕з в╕дсотком. }
+  Check('нев╕домий специф╕катор', ImplFormat('%q', []) = '%q',
     ImplFormat('%q', []));
-  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ я√п╥ я┌п╣п╨я│я┌п╬п╪', ImplFormat('a%qb', []) = 'a%qb',
+  Check('нев╕домий ╕з текстом', ImplFormat('a%qb', []) = 'a%qb',
     ImplFormat('a%qb', []));
 end;
 
 procedure TestIntHelpers;
 begin
-  Check('IntToStr п╢п╬п╢п╟я┌п╫п╣', ImplIntToStr(5) = '5', ImplIntToStr(5));
-  Check('IntToStr п╡я√п╢''я■п╪п╫п╣', ImplIntToStr(-5) = '-5', ImplIntToStr(-5));
-  Check('IntToStr64 п╡п╣п╩п╦п╨п╣', ImplIntToStr64(Int64(1) shl 40) = '1099511627776',
+  Check('IntToStr додатне', ImplIntToStr(5) = '5', ImplIntToStr(5));
+  Check('IntToStr в╕д''╓мне', ImplIntToStr(-5) = '-5', ImplIntToStr(-5));
+  Check('IntToStr64 велике', ImplIntToStr64(Int64(1) shl 40) = '1099511627776',
     ImplIntToStr64(Int64(1) shl 40));
 end;
 
@@ -101,6 +101,9 @@ var
   I: Integer;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then
@@ -111,7 +114,7 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_os_host: я│п╟п╪п╬я┌п╣я│я┌');
+  WriteLn('vy_os_host: самотест');
   TestPlain;
   TestPercent;
   TestStrings;
@@ -120,12 +123,12 @@ begin
   TestUnknownSpecifier;
   TestIntHelpers;
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
+    WriteLn('╢ невдач╕');
     Halt(1);
   end;
-  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+  WriteLn('ус╕ перев╕рки пройдено');
   Halt(0);
 end.

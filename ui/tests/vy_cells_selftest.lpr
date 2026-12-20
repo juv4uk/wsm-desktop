@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ я│я√я┌п╨п╦ п╨п╩я√я┌п╦п╫п╬п╨ (vy_cells): пЁя─п╟п╫п╦я┤п╫я√ п╡п╦п©п╟п╢п╨п╦ п╧ я┘п╦п╠п╫я√ п╡я┘п╬п╢п╦.
+{ Самоперев╕рка с╕тки кл╕тинок (vy_cells): граничн╕ випадки й хибн╕ входи.
 
-  п≈п╟п©я┐я│п╨: vy_cells_selftest --selftest }
+  Запуск: vy_cells_selftest --selftest }
 
 program vy_cells_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_cells;
@@ -31,15 +31,15 @@ var
   G: TCellGrid;
 begin
   GridInit(G, 10, 5);
-  Check('я─п╬п╥п╪я√я─п╦ п╥п╠п╣я─п╣п╤п╣п╫п╬', (G.Cols = 10) and (G.Rows = 5),
+  Check('розм╕ри збережено', (G.Cols = 10) and (G.Rows = 5),
     IntToStr(G.Cols) + 'x' + IntToStr(G.Rows));
 
   GridPut(G, 3, 2, Ord('X'), 0);
-  Check('я│п╦п╪п╡п╬п╩ п©п╬п╨п╩п╟п╢п╣п╫п╬', G.Cell[2 * GridColsMax + 3].Ch = Ord('X'));
+  Check('символ покладено', G.Cell[2 * GridColsMax + 3].Ch = Ord('X'));
 
   GridClear(G);
-  Check('п╬я┤п╦я┴п╣п╫п╫я▐ я│я┌п╟п╡п╦я┌я▄ п©я─п╬п©я┐я│п╨', G.Cell[2 * GridColsMax + 3].Ch = 32);
-  Check('п╬я┤п╦я┴п╣п╫п╫я▐ я│п╨п╦п╢п╟я■ п╟я┌я─п╦п╠я┐я┌', G.Cell[2 * GridColsMax + 3].Attr = 0);
+  Check('очищення ставить пропуск', G.Cell[2 * GridColsMax + 3].Ch = 32);
+  Check('очищення скида╓ атрибут', G.Cell[2 * GridColsMax + 3].Attr = 0);
 end;
 
 procedure TestOutOfBounds;
@@ -51,24 +51,24 @@ begin
   GridPut(G, 0, 0, Ord('A'), 0);
   Before := G.Cell[0].Ch;
 
-  { п╔п╦п╠п╫я√ п╡я┘п╬п╢п╦ п╫п╣ п╪п╟я▌я┌я▄ п╫я√я┤п╬пЁп╬ п©я│я┐п╡п╟я┌п╦. }
+  { Хибн╕ входи не мають н╕чого псувати. }
   GridPut(G, -1, 0, Ord('B'), 0);
-  Check('п╡я√п╢''я■п╪п╫п╟ п╨п╬п╩п╬п╫п╨п╟ п╫п╣ п©п╦я┬п╣', G.Cell[0].Ch = Before);
+  Check('в╕д''╓мна колонка не пише', G.Cell[0].Ch = Before);
 
   GridPut(G, 0, -1, Ord('B'), 0);
-  Check('п╡я√п╢''я■п╪п╫п╦п╧ я─я▐п╢п╬п╨ п╫п╣ п©п╦я┬п╣', G.Cell[0].Ch = Before);
+  Check('в╕д''╓мний рядок не пише', G.Cell[0].Ch = Before);
 
   GridPut(G, 10, 0, Ord('B'), 0);
-  Check('п╨п╬п╩п╬п╫п╨п╟ п╥п╟ п╪п╣п╤п╣я▌ п╫п╣ п©п╦я┬п╣', G.Cell[0].Ch = Before);
+  Check('колонка за межею не пише', G.Cell[0].Ch = Before);
 
   GridPut(G, 0, 5, Ord('B'), 0);
-  Check('я─я▐п╢п╬п╨ п╥п╟ п╪п╣п╤п╣я▌ п╫п╣ п©п╦я┬п╣', G.Cell[0].Ch = Before);
+  Check('рядок за межею не пише', G.Cell[0].Ch = Before);
 
-  { GridInit п╫п╣ я─п╬п╠п╦я┌я▄ я│я√я┌п╨я┐ п╪п╣п╫я┬п╬я▌ п╥п╟ 1x1. }
+  { GridInit не робить с╕тку меншою за 1x1. }
   GridInit(G, 0, 0);
-  Check('п╫я┐п╩я▄п╬п╡я√ я─п╬п╥п╪я√я─п╦ п©я√п╢п╫я√п╪п╟я▌я┌я▄я│я▐ п╢п╬ 1x1', (G.Cols = 1) and (G.Rows = 1));
+  Check('нульов╕ розм╕ри п╕дн╕маються до 1x1', (G.Cols = 1) and (G.Rows = 1));
   GridPut(G, 1, 0, Ord('C'), 0);
-  Check('п╥п╟п©п╦я│ п╥п╟ п╪п╣п╤п╣я▌ я│я√я┌п╨п╦ 1x1 п╫п╣ п©п╦я┬п╣', G.Cell[1].Ch = 32);
+  Check('запис за межею с╕тки 1x1 не пише', G.Cell[1].Ch = 32);
 end;
 
 procedure TestGridText;
@@ -78,14 +78,14 @@ var
 begin
   GridInit(G, 20, 3);
   Last := GridText(G, 2, 1, 'abc', 0);
-  Check('я┌п╣п╨я│я┌ п╨п╩п╟п╢п╣ п©п╣я─я┬я┐ п╩я√я┌п╣я─я┐', G.Cell[1 * GridColsMax + 2].Ch = Ord('a'));
-  Check('я┌п╣п╨я│я┌ п╨п╩п╟п╢п╣ п╬я│я┌п╟п╫п╫я▌ п╩я√я┌п╣я─я┐', G.Cell[1 * GridColsMax + 4].Ch = Ord('c'));
-  Check('п©п╬п╡п╣я─я┌п╟я■ п╨п╬п╩п╬п╫п╨я┐ п╥п╟ п╬я│я┌п╟п╫п╫я▄п╬я▌ п╩я√я┌п╣я─п╬я▌', Last = 5, IntToStr(Last));
+  Check('текст кладе першу л╕теру', G.Cell[1 * GridColsMax + 2].Ch = Ord('a'));
+  Check('текст кладе останню л╕теру', G.Cell[1 * GridColsMax + 4].Ch = Ord('c'));
+  Check('поверта╓ колонку за останньою л╕терою', Last = 5, IntToStr(Last));
 
-  { п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╫п╣ п╪п╟я■ п╫я√я┤п╬пЁп╬ п╨п╩п╟я│я┌п╦ п╧ п╫п╣ п╪п╟я■ я─я┐я┘п╟я┌п╦ п╨п╬п╩п╬п╫п╨я┐. }
+  { Порожн╕й рядок не ма╓ н╕чого класти й не ма╓ рухати колонку. }
   Last := GridText(G, 7, 1, '', 0);
-  Check('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╫п╣ п©п╦я┬п╣', G.Cell[1 * GridColsMax + 7].Ch = 32);
-  Check('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╫п╣ я─я┐я┘п╟я■ п╨п╬п╩п╬п╫п╨я┐', Last = 7, IntToStr(Last));
+  Check('порожн╕й рядок не пише', G.Cell[1 * GridColsMax + 7].Ch = 32);
+  Check('порожн╕й рядок не руха╓ колонку', Last = 7, IntToStr(Last));
 end;
 
 procedure TestPixels;
@@ -93,25 +93,25 @@ var
   G: TCellGrid;
 begin
   GridInit(G, 10, 4);
-  Check('я┬п╦я─п╦п╫п╟ п╡ п©я√п╨я│п╣п╩я▐я┘', GridPixelW(G) = 10 * CellW, IntToStr(GridPixelW(G)));
-  Check('п╡п╦я│п╬я┌п╟ п╡ п©я√п╨я│п╣п╩я▐я┘', GridPixelH(G) = 4 * CellH, IntToStr(GridPixelH(G)));
+  Check('ширина в п╕кселях', GridPixelW(G) = 10 * CellW, IntToStr(GridPixelW(G)));
+  Check('висота в п╕кселях', GridPixelH(G) = 4 * CellH, IntToStr(GridPixelH(G)));
 
   GridInit(G, 0, 0);
-  Check('п╫п╟п╧п╪п╣п╫я┬п╟ я│я√я┌п╨п╟ п╥п╟п╡я┬п╦я─я┬п╨п╦ п╡ п╬п╢п╫я┐ п╨п╩я√я┌п╦п╫п╨я┐', GridPixelW(G) = CellW);
-  Check('п╫п╟п╧п╪п╣п╫я┬п╟ я│я√я┌п╨п╟ п╥п╟п╡п╡п╦я┬п╨п╦ п╡ п╬п╢п╫я┐ п╨п╩я√я┌п╦п╫п╨я┐', GridPixelH(G) = CellH);
+  Check('найменша с╕тка завширшки в одну кл╕тинку', GridPixelW(G) = CellW);
+  Check('найменша с╕тка заввишки в одну кл╕тинку', GridPixelH(G) = CellH);
 end;
 
 procedure TestCp437;
 begin
-  Check('ASCII п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐', Cp437ToUnicode(Ord('A')) = Ord('A'),
+  Check('ASCII не зм╕ню╓ться', Cp437ToUnicode(Ord('A')) = Ord('A'),
     IntToStr(Cp437ToUnicode(Ord('A'))));
-  Check('п╨п╣я─я√п╡п╫п╦п╧ п╠п╟п╧я┌ п╢п╟я■ п©я─п╬п©я┐я│п╨', Cp437ToUnicode(0) = 32);
+  Check('кер╕вний байт да╓ пропуск', Cp437ToUnicode(0) = 32);
 
-  { п⌠п╬я─п╦п╥п╬п╫я┌п╟п╩я▄п╫п╟ я─п╦я│п╨п╟ CP437 0xC4 п╪п╟я■ я│я┌п╟я┌п╦ Unicode 0x2500. }
-  Check('0xC4 я├п╣ пЁп╬я─п╦п╥п╬п╫я┌п╟п╩я▄п╫п╟ я─п╦я│п╨п╟', Cp437ToUnicode($C4) = $2500,
+  { Горизонтальна риска CP437 0xC4 ма╓ стати Unicode 0x2500. }
+  Check('0xC4 це горизонтальна риска', Cp437ToUnicode($C4) = $2500,
     IntToStr(Cp437ToUnicode($C4)));
-  Check('я─п╦я│п╨п╟ я─п╬п╥п©я√п╥п╫п╟я■я┌я▄я│я▐ я▐п╨ я─п╟п╪п╨п╟', IsBoxChar(Cp437ToUnicode($C4)));
-  Check('п╩я√я┌п╣я─п╟ п╫п╣ я■ я─п╟п╪п╨п╬я▌', not IsBoxChar(Ord('A')));
+  Check('риска розп╕зна╓ться як рамка', IsBoxChar(Cp437ToUnicode($C4)));
+  Check('л╕тера не ╓ рамкою', not IsBoxChar(Ord('A')));
 end;
 
 var
@@ -119,6 +119,9 @@ var
   I: Integer;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then
@@ -129,19 +132,19 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_cells: я│п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟');
+  WriteLn('vy_cells: самоперев╕рка');
   TestInitAndClear;
   TestOutOfBounds;
   TestGridText;
   TestPixels;
   TestCp437;
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
+    WriteLn('╢ невдач╕');
     Halt(1);
   end;
-  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+  WriteLn('ус╕ перев╕рки пройдено');
   Halt(0);
 end.

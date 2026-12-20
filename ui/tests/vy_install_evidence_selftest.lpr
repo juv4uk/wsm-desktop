@@ -1,17 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ InstallerEvidenceAllowsDownstream: я┤п╦ п╪п╬п╤п╫п╟ я─я┐я┘п╟я┌п╦я│я▄ п╢п╟п╩я√.
+{ Самотест InstallerEvidenceAllowsDownstream: чи можна рухатись дал╕.
 
-  п╕п╣ п╠я─п╟п╪п╟ п©п╣я─п╣п╢ я┐я│я√п╪, я┴п╬ п╧п╢п╣ п©я√я│п╩я▐ п╡п╦п╠п╬я─я┐ п╢п╦я│п╨п╟. п п╬п╤п╫п╟ п╥ п©'я▐я┌п╦ я┐п╪п╬п╡
-  п╪я┐я│п╦я┌я▄ п╥п╟п╨я─п╦п╡п╟я┌п╦ я≈я≈ п·п п═п∙п°п·: я▐п╨я┴п╬ п╬п╢п╫п╟ п©п╣я─п╣я│я┌п╟п╫п╣ п╢я√я▐я┌п╦, я√п╫я│я┌п╟п╩я▐я┌п╬я─
-  п©я√п╢п╣ п╢п╟п╩я√ п╠п╣п╥ я│п╡я√п╤п╬пЁп╬ п╥п╡я√я┌я┐ п╟п╠п╬ п╠п╣п╥ п╥п╠я√пЁя┐ п©я─п╬я└я√п╩я▌ Б─■ я√ п╫я√я┘я┌п╬ п╫п╣
-  п©п╬п╠п╟я┤п╦я┌я▄, я┤п╬п╪я┐.
+  Це брама перед ус╕м, що йде п╕сля вибору диска. Кожна з п'яти умов
+  мусить закривати ╖╖ ОКРЕМО: якщо одна перестане д╕яти, ╕нсталятор
+  п╕де дал╕ без св╕жого зв╕ту або без зб╕гу проф╕лю - ╕ н╕хто не
+  побачить, чому.
 
-  п≈п╟п©я┐я│п╨: vy_install_evidence_selftest --selftest }
+  Запуск: vy_install_evidence_selftest --selftest }
 
 program vy_install_evidence_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
   SysUtils, vy_install;
@@ -47,7 +47,7 @@ var
   E: TInstallerEvidence;
 begin
   FullEvidence(E);
-  Check('п©п╬п╡п╫п╦п╧ п╫п╟п╠я√я─ п╢п╬п╨п╟п╥я√п╡ п╢п╬п╥п╡п╬п╩я▐я■ п╢п╟п╩я√',
+  Check('повний наб╕р доказ╕в дозволя╓ дал╕',
     InstallerEvidenceAllowsDownstream(E));
 end;
 
@@ -55,22 +55,22 @@ procedure TestEachBlocks;
 var
   E: TInstallerEvidence;
 begin
-  { п÷п╬ п╬п╢п╫п╬п╪я┐ Б─■ я┴п╬п╠ п╠я┐п╩п╬ п╡п╦п╢п╫п╬, п╞п п░ я┐п╪п╬п╡п╟ п©п╣я─п╣я│я┌п╟п╩п╟ п╢я√я▐я┌п╦. }
+  { По одному - щоб було видно, ЯКА умова перестала д╕яти. }
   FullEvidence(E); E.ReportPresent := False;
-  Check('п╠п╣п╥ п╥п╡я√я┌я┐ Б─■ п╫п╣ п╪п╬п╤п╫п╟', not InstallerEvidenceAllowsDownstream(E));
+  Check('без зв╕ту - не можна', not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ReportFresh := False;
-  Check('п╥п╟я│я┌п╟я─я√п╩п╦п╧ п╥п╡я√я┌ Б─■ п╫п╣ п╪п╬п╤п╫п╟', not InstallerEvidenceAllowsDownstream(E));
+  Check('застар╕лий зв╕т - не можна', not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ProfileSelected := False;
-  Check('п©я─п╬я└я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬ Б─■ п╫п╣ п╪п╬п╤п╫п╟', not InstallerEvidenceAllowsDownstream(E));
+  Check('проф╕ль не обрано - не можна', not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ProfileState := ipsUnmatched;
-  Check('п©я─п╬я└я√п╩я▄ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ Б─■ п╫п╣ п╪п╬п╤п╫п╟',
+  Check('проф╕ль не зб╕га╓ться - не можна',
     not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ProfileMatchesReport := False;
-  Check('п╥п╡я√я┌ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■ п©я─п╬я└я√п╩я▄ Б─■ п╫п╣ п╪п╬п╤п╫п╟',
+  Check('зв╕т не п╕дтверджу╓ проф╕ль - не можна',
     not InstallerEvidenceAllowsDownstream(E));
 end;
 
@@ -84,8 +84,8 @@ var
   I: LongInt;
   Ok: Boolean;
 begin
-  { п⌡п╦я┬п╣ ipsValidated п╡я√п╢п╨я─п╦п╡п╟я■ п╠я─п╟п╪я┐. ipsAmbiguous Б─■ я┌п╣п╤ п╫я√: п╢п╡п╟
-    п©я─п╬я└я√п╩я√ п©я√п╢я┘п╬п╢я▐я┌я▄, я√ п╡п╦п╠п╦я─п╟я┌п╦ п╥п╟ п╩я▌п╢п╦п╫я┐ п╫п╣ п╪п╬п╤п╫п╟. }
+  { Лише ipsValidated в╕дкрива╓ браму. ipsAmbiguous - теж н╕: два
+    проф╕л╕ п╕дходять, ╕ вибирати за людину не можна. }
   Ok := True;
   for I := 0 to High(Others) do
   begin
@@ -94,7 +94,7 @@ begin
     if InstallerEvidenceAllowsDownstream(E) then
       Ok := False;
   end;
-  Check('п╤п╬п╢п╣п╫ я√п╫я┬п╦п╧ я│я┌п╟п╫ п©я─п╬я└я√п╩я▌ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ п╠я─п╟п╪я┐', Ok);
+  Check('жоден ╕нший стан проф╕лю не в╕дкрива╓ браму', Ok);
 end;
 
 procedure TestRefresh;
@@ -104,15 +104,15 @@ begin
   FillChar(S, SizeOf(S), 0);
   FullEvidence(S.Evidence);
   InstallerRefresh(S);
-  Check('п©п╬п╡п╫я√ п╢п╬п╨п╟п╥п╦ п╫п╣ п╬п╠п╪п╣п╤я┐я▌я┌я▄', not S.EvidenceRestricted);
-  { п÷п╬п©п╣я─п╣п╢п╫я√п╧ п©п╣я─п╣пЁп╩я▐п╢ п╩п╦я┬п╟я■я┌я▄я│я▐ я■п╢п╦п╫п╦п╪ я─п╣п╤п╦п╪п╬п╪: APPLY я┌я┐я┌ п╫п╣ п╤п╦п╡п╣. }
-  Check('я─п╣п╤п╦п╪ Б─■ п╩п╦я┬п╣ п©п╣я─п╣пЁп╩я▐п╢', S.PreviewOnly);
+  Check('повн╕ докази не обмежують', not S.EvidenceRestricted);
+  { Попередн╕й перегляд лиша╓ться ╓диним режимом: APPLY тут не живе. }
+  Check('режим - лише перегляд', S.PreviewOnly);
 
   FillChar(S, SizeOf(S), 0);
   FullEvidence(S.Evidence);
   S.Evidence.ReportFresh := False;
   InstallerRefresh(S);
-  Check('п╥п╟я│я┌п╟я─я√п╩п╦п╧ п╥п╡я√я┌ п╬п╠п╪п╣п╤я┐я■', S.EvidenceRestricted);
+  Check('застар╕лий зв╕т обмежу╓', S.EvidenceRestricted);
 end;
 
 var
@@ -120,6 +120,9 @@ var
   I: Integer;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then
@@ -130,18 +133,18 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_install: я│п╟п╪п╬я┌п╣я│я┌ п╠я─п╟п╪п╦ п╢п╬п╨п╟п╥я√п╡');
+  WriteLn('vy_install: самотест брами доказ╕в');
   TestAllows;
   TestEachBlocks;
   TestProfileStateMustBeValidated;
   TestRefresh;
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
+    WriteLn('╢ невдач╕');
     Halt(1);
   end;
-  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+  WriteLn('ус╕ перев╕рки пройдено');
   Halt(0);
 end.

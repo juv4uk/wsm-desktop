@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п²п╟п╧п╪п╣п╫я┬п╦п╧ п╡п╦п©п╟п╢п╬п╨ `cdecl`: п╬п╢п╫п╟ я│п╨п╟п╩я▐я─п╫п╟ п©я√п╢п©я─п╬пЁя─п╟п╪п╟. п═п╟п╫я√я┬п╣ я├я▐ я└п╬я─п╪п╟
-  п╠я┐п╩п╟ п╡ refuse_cdecl_routine Б─■ я┌п╣п©п╣я─ п я√я│я┌п╬я┤п╨п╟ я≈я≈ п©я─п╦п╧п╪п╟я■, п╟ я└я√п╨я│я┌я┐я─п╟
-  п╥п╡я√я─я▐я■ п╨п╬п╢ п╡п╦я┘п╬п╢я┐ п╥ FPC. }
-{$mode objfpc}{$H-}
+{ Найменший випадок `cdecl`: одна скалярна п╕дпрограма. Ран╕ше ця форма
+  була в refuse_cdecl_routine - тепер К╕сточка ╖╖ прийма╓, а ф╕кстура
+  зв╕ря╓ код виходу з FPC. }
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_cdecl_simple;
 
 function Twice(X: LongInt): LongInt; cdecl;
