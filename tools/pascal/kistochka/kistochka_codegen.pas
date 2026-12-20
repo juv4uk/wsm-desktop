@@ -4087,6 +4087,73 @@ begin
   Land(Done);
 end;
 
+{ ---------- купа: GetMem ╕ FreeMem ---------- }
+
+{ К╕сточка не ма╓ менеджера пам'ят╕ й не тягне RTL: вид╕лення - це mmap(2),
+  зв╕льнення - munmap(2). Перед адресою вжитку лежить заголовок у 16 байт╕в
+  ╕з повною довжиною в╕дображення, тож FreeMem д╕зна╓ться розм╕р без окремо╖
+  таблиц╕ д╕лянок: mmap ╕ так вир╕вняний на стор╕нку, ╕ 16 байт╕в н╕чого не
+  коштують.
+  Сп╕льну арену з в╕льними списками не брав навмисно: вона додала б стан у
+  .bss, вир╕внювання, злиття сус╕д╕в ╕ власну межу "ск╕нчилося м╕сце", а
+  драйвер робить одиниц╕ вид╕лень, не м╕льйони.
+  Контракт EmitHeapAllocate: розм╕р уже в rax (розширений до 64 б╕т╕в), на
+  виход╕ - адреса вжитку в rax, а при в╕дмов╕ mmap - nil. FPC у цьому раз╕
+  кида╓ EOutOfMemory, але винятк╕в у п╕дмножин╕ нема╓: nil видно одразу, а
+  не через мовчазний запис за нев╕домою адресою. }
+procedure EmitHeapAllocate;
+var
+  Failed, Done: LongInt;
+begin
+  Emit3($48, $83, $C0); Emit(16);        { add rax, 16 - м╕сце п╕д заголовок }
+  Emit($50);                             { push rax: повна довжина }
+  Emit4($48, $8B, $34, $24);             { mov rsi, [rsp] }
+  Emit2($31, $FF);                       { xor edi, edi: addr = NULL }
+  Emit($BA); EmitNumber(3, 4);           { mov edx, 3: PROT_READ|PROT_WRITE }
+  Emit2($41, $BA); EmitNumber($22, 4);   { mov r10d, $22: MAP_PRIVATE|ANONYMOUS }
+  Emit3($49, $C7, $C0); EmitNumber($FFFFFFFF, 4); { mov r8, -1: без файла }
+  Emit3($45, $31, $C9);                  { xor r9d, r9d: зсув 0 }
+  Emit($B8); EmitNumber(9, 4);           { mov eax, 9 - mmap }
+  Emit2($0F, $05);                       { syscall }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  Failed := Jump($0F, $89);              { jns: в╕дображення вдалося }
+  Emit2($31, $C0);                       { xor eax, eax - nil }
+  Done := Jump($E9, 0);                  { jmp done }
+  Land(Failed);
+  Emit4($48, $8B, $0C, $24);             { mov rcx, [rsp]: повна довжина }
+  Emit3($48, $89, $08);                  { mov [rax], rcx - заголовок }
+  Emit3($48, $83, $C0); Emit(16);        { add rax, 16 - адреса вжитку }
+  Land(Done);
+  Emit($59);                             { pop rcx: прибрати довжину }
+end;
+
+{ Зв╕льнити д╕лянку, чия адреса вжитку вже в rdi. nil - не помилка, як у
+  FPC. Заголовок лежить за 16 байт╕в ПЕРЕД адресою вжитку, тож спершу
+  в╕дступа╓мо на нього: ╕накше довжиною стала б перша в╕с╕мка даних. }
+procedure EmitHeapRelease;
+var
+  Skip: LongInt;
+begin
+  Emit3($48, $85, $FF);                  { test rdi, rdi }
+  Skip := Jump($0F, $84);                { jz: н╕чого зв╕льняти }
+  Emit3($48, $83, $EF); Emit(16);        { sub rdi, 16 - заголовок }
+  Emit3($48, $8B, $37);                  { mov rsi, [rdi]: повна довжина }
+  Emit($B8); EmitNumber(11, 4);          { mov eax, 11 - munmap }
+  Emit2($0F, $05);                       { syscall }
+  Land(Skip);
+end;
+
+{ Аргумент built-in'а приходить обгорткою akExpression, а справжн╕й
+  десигнатор - ╖╖ останн╕й нащадок: у `Q^` це akDereferenceExpression, а не
+  ╕м'я Q. Брати FirstChild означало б узяти адресу зм╕нно╖ зам╕сть ц╕л╕. }
+function UnwrapExpression(Node: TAstNodeId): TAstNodeId;
+begin
+  UnwrapExpression := Node;
+  while (UnwrapExpression >= 0) and
+        (Tree^.Nodes[UnwrapExpression].Kind = akExpression) do
+    UnwrapExpression := Tree^.Nodes[UnwrapExpression].LastChild;
+end;
+
 { Значення лиша╓ться в rax. }
 function Expression(Node: TAstNodeId): TExpr;
 var
@@ -4178,6 +4245,19 @@ begin
             Copy в одному вираз╕ тихо залежними один в╕д одного. }
           Fail(ceUnsupported, Node);
           Exit;
+        end
+        else if NameIs(Callee, 'getmem') and (CalledRoutine(Callee) < 0) and
+                (Tree^.Nodes[Callee].NextSibling >= 0) and
+                (Tree^.Nodes[Tree^.Nodes[Callee].NextSibling].NextSibling < 0) then
+        begin
+          { GetMem(Size) - форма-функц╕я FPC: вказ╕вник без зм╕нно╖-приймача.
+            Так драйвер бере OutBuf. }
+          ExpressionFor(Tree^.Nodes[Callee].NextSibling, ttLongInt);
+          if Failure = ceNone then
+          begin
+            EmitHeapAllocate;              { rax = адреса вжитку або nil }
+            Result := ExprOfDesc(PointerTo(-1, Node));
+          end;
         end
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
            NameIs(Callee, 'low') or NameIs(Callee, 'high') or
@@ -4679,6 +4759,59 @@ begin
     Emit2($F3, $A4);                     { rep movsb - назад }
     Emit($FC);                           { cld: DF мусить лишитися 0 }
     Land(DoneJump);
+  end
+  else if NameIs(Callee, 'getmem') and (CalledRoutine(Callee) < 0) and
+          (Argument >= 0) and (Tree^.Nodes[Argument].NextSibling >= 0) then
+  begin
+    { GetMem(P, Size): P - var-параметр, як у FPC. Адресу зм╕нно╖ зн╕ма╓мо
+      першою й кладемо на стек: вираз розм╕ру може м╕стити виклик, який
+      з╕псу╓ rax. }
+    Arg1 := Argument;
+    Arg2 := Tree^.Nodes[Arg1].NextSibling;
+    if Tree^.Nodes[Arg2].NextSibling >= 0 then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    ArgInner := UnwrapExpression(Arg1);
+    Designator(ArgInner, ArgDesc, ArgWritable);
+    if Failure <> ceNone then
+      Exit;
+    if not IsPointerDesc(ArgDesc) then
+    begin
+      Fail(ceTypeMismatch, ArgInner);
+      Exit;
+    end;
+    if not ArgWritable then
+    begin
+      Fail(ceUnsupported, ArgInner);
+      Exit;
+    end;
+    Emit($50);                           { push rax: адреса зм╕нно╖ }
+    ExpressionFor(Arg2, ttLongInt);      { розм╕р }
+    if Failure <> ceNone then
+      Exit;
+    EmitHeapAllocate;                    { rax = адреса вжитку або nil }
+    Emit($5F);                           { pop rdi: адреса зм╕нно╖ }
+    Emit3($48, $89, $07);                { mov [rdi], rax }
+  end
+  else if NameIs(Callee, 'freemem') and (CalledRoutine(Callee) < 0) and
+          (Argument >= 0) and (Tree^.Nodes[Argument].NextSibling < 0) then
+  begin
+    { FreeMem(P): зв╕льня╓мо ЗНАЧЕННЯ вказ╕вника, а не адресу зм╕нно╖. Саму
+      зм╕нну FPC не обнуля╓ - ╕ ми не обнуля╓мо, щоб код, який п╕сля FreeMem
+      перев╕ря╓ P на nil, поводився однаково. }
+    ArgInner := UnwrapExpression(Argument);
+    Designator(ArgInner, ArgDesc, ArgWritable);
+    if Failure <> ceNone then
+      Exit;
+    if not IsPointerDesc(ArgDesc) then
+    begin
+      Fail(ceTypeMismatch, ArgInner);
+      Exit;
+    end;
+    Emit3($48, $8B, $38);                { mov rdi, [rax]: база д╕лянки }
+    EmitHeapRelease;
   end
   else if NameIs(Callee, 'exit') then
   begin
