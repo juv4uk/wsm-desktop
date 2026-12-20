@@ -9,7 +9,7 @@ FPC_SYSTEM_OUT ?= build/fpc-system
 
 
 
-.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-github-action-pins check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-literals check-koi8u-names check-koi8u-converter check-encoding-identifiers icons check-apt-sources check-kernel-clock
+.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-github-action-pins check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-literals check-koi8u-names check-koi8u-converter check-encoding-identifiers check-fpc-encoding-policy icons check-apt-sources check-kernel-clock check-encoding-maps check-koi8u-display
 
 # Active-system assembly without Guix: native Pascal tools, host UI and the
 # freestanding UEFI kernel. See docs/FPC-ONLY-BUILD.md for the two FPC inputs.
@@ -17,7 +17,7 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-literals check-koi8u-names check-koi8u-converter check-encoding-identifiers
+check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-literals check-koi8u-names check-koi8u-converter check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-koi8u-display
 
 check-kernel-clock:
 	$(MAKE) --no-print-directory kernel-clock-source-policy
@@ -26,8 +26,8 @@ check-koi8u-literals:
 	$(FPC) -O2 -Mobjfpc -Sh -Futools/pascal/kistochka -FUbuild/fpc/koi8u -FEbuild/fpc/koi8u -okistochka-koi8u-literals tools/pascal/kistochka/kistochka_koi8u_literals.pas
 	sh scripts/check-koi8u-literals.sh build/fpc/koi8u/kistochka-koi8u-literals
 
-# Вказ╕вка власника: назв рос╕йсько╖ кодово╖ таблиц╕ в дерев╕ не ма╓ бути н╕де.
-# ╢дина таблиця, яку ми трима╓мо, - KOI8-U (RFC 2319, CP21866).
+# ц╥ц▀ц│ц б╕ц≈ц▀ц│ ц≈ц▄ц│ц⌠ц▌ц┴ц▀ц│: ц▌ц│ц ц≈ ц▓ц▐ц⌠б╕ц┼ц⌠ц≤ц▀ц▐б╖ ц▀ц▐ц└ц▐ц≈ц▐б╖ ц■ц│ц┌ц▄ц┴ц┐б╕ ц≈ ц└ц┘ц▓ц┘ц≈б╕ ц▌ц┘ ц█ц│б╓ ц┌ц∙ц■ц┴ ц▌б╕ц└ц┘.
+# б╢ц└ц┴ц▌ц│ ц■ц│ц┌ц▄ц┴ц┐ц▒, ц▒ц▀ц∙ ц█ц┴ ц■ц▓ц┴ц█ц│б╓ц█ц▐, - KOI8-U (RFC 2319, CP21866).
 check-koi8u-names:
 	sh scripts/check-koi8u-names.sh
 
@@ -38,6 +38,16 @@ check-encoding-identifiers:
 	sh scripts/check-encoding-identifiers.sh
 	sh tests/test-encoding-identifiers.sh
 
+check-fpc-encoding-policy:
+	sh tests/test-fpc-encoding-policy.sh
+
+check-encoding-maps:
+	sh scripts/check-encoding-maps.sh
+	sh tests/test-encoding-map-guard.sh
+	sh tests/test-koi8u-display-guard.sh
+
+check-koi8u-display:
+	sh scripts/check-koi8u-display.sh
 
 kernel-clock-source-policy:
 	bash tests/test-kernel-clock-source.sh
@@ -171,7 +181,7 @@ check-locked-system:
 
 
 
-# Перегенерувати ui/src/vy_icons_data.inc FPC-генератором. Запис лише за явним викликом.
+# ц╟ц┘ц▓ц┘ц┤ц┘ц▌ц┘ц▓ц∙ц≈ц│ц■ц┴ ui/src/vy_icons_data.inc FPC-ц┤ц┘ц▌ц┘ц▓ц│ц■ц▐ц▓ц▐ц█. ц╨ц│ц░ц┴ц⌠ ц▄ц┴ц⌡ц┘ ц ц│ ц▒ц≈ц▌ц┴ц█ ц≈ц┴ц▀ц▄ц┴ц▀ц▐ц█.
 icons:
 	mkdir -p ui/build
 	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
