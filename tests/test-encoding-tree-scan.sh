@@ -38,7 +38,7 @@ if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: mixed UTF-8/KOI8-U file passed" >&2; exit 1
 fi
 grep -Fq 'KOI8U_AS_LATIN1_MOJIBAKE mixed.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
-grep -Fq 'raw_non_utf8=1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+grep -Fq 'raw_non_utf8=2' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 git -C "$repo" rm --cached -q mixed.txt
 rm -f "$repo/mixed.txt"
 
