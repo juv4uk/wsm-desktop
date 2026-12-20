@@ -300,6 +300,46 @@ if [[ -n "${WSM_K2_SCREENSHOT:-}" ]]; then
   printf 'screendump %s\n' "$WSM_K2_SCREENSHOT" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/screendump2.txt"
 fi
 
+# Exercise the native logical-canvas setting through the real system UI.
+# Ctrl+Alt+Del opens system actions; two Shift+Tabs select Settings; Enter
+# opens Settings -> Screen; Up chooses 480x270; Enter applies it.
+small_marker="WSM-K1 SCREEN canvas=480x270 scale=2"
+default_marker="WSM-K1 SCREEN canvas=960x540 scale=1"
+small_before=$(seen "$small_marker")
+default_before=$(seen "$default_marker")
+key ctrl-alt-delete
+key shift-tab
+key shift-tab
+key ret
+key ret
+key up
+key ret
+wait_more "$small_marker" "$small_before"
+wait_more "$default_marker" "$default_before"
+echo "K2_SCREEN_CANVAS_ROLLBACK=PASS"
+
+# Apply again and explicitly choose "Лишити" instead of the default rollback.
+small_before=$(seen "$small_marker")
+default_before=$(seen "$default_marker")
+key ctrl-alt-delete
+key shift-tab
+key shift-tab
+key ret
+key ret
+key up
+key ret
+wait_more "$small_marker" "$small_before"
+key shift-tab
+key ret
+sleep 11
+default_after=$(seen "$default_marker")
+if (( default_after != default_before )); then
+  cat "$SERIAL" >&2
+  echo "K2 screen confirmation did not persist the selected canvas" >&2
+  exit 1
+fi
+echo "K2_SCREEN_CANVAS_CONFIRM=PASS"
+
 # NMI is the final fatal-path probe: vector 2 must be printed before the CPU halts.
 printf 'nmi\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-nmi.txt"
 wait_marker "WSM-EXCEPTION vector=0x00000002 error=0x00000000" "$WSM_K1_INPUT_TIMEOUT" || exit 1
