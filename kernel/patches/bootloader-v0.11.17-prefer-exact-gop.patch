@@ -1,7 +1,8 @@
 diff --git a/uefi/src/main.rs b/uefi/src/main.rs
 --- a/uefi/src/main.rs
 +++ b/uefi/src/main.rs
-@@ -377,6 +377,11 @@
+@@ -376,8 +376,13 @@
+         ) {
 -            (Some(height), Some(width)) => modes
 -                .filter(|m| {
 -                    let res = m.info().resolution();
@@ -19,3 +20,4 @@ diff --git a/uefi/src/main.rs b/uefi/src/main.rs
 +                        .last()
 +                })
 +            },
+             (Some(height), None) => modes.filter(|m| m.info().resolution().1 >= height).last(),
