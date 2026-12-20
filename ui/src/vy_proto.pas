@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Протокол поверхн╕: як програма в окремому процес╕ (наприклад IDE fp) розмовля╓ з
-  оболонкою (#948, ADR 0012). Рядки тексту UTF-8, к╕нець рядка LF.
+  оболонкою (#948, ADR 0012). Рядки тексту KOI8-U, к╕нець рядка LF.
 
   Програма -> оболонка:
     S ширина висота            розм╕р с╕тки в кл╕тинках
@@ -28,7 +28,7 @@
 }
 unit vy_proto;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 // {$codepage utf8} потр╕бен, бо Title ╕ MenuTitle - ShortString. Без нього
 // присво╓ння UTF-8 рядка в ShortString перекодову╓ байти в системну кодову

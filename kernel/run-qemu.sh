@@ -109,12 +109,17 @@ if [[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]]; then
   # A CD-ROM drive is read-only by definition; it is never attached as a writable disk.
   BOOT_MEDIA_ARGS=(-cdrom "$IMAGE" -boot order=d)
 fi
+# Гостьовий годинник: справжн╕й UTC на момент прогону, а не вигадана стала дата
+# (ран╕ше тут стояло 2026-01-01T12:34:00, ╕ в доказ╕ був час на р╕к у минулому).
+# Для в╕дтворюваного прогону базу можна закр╕пити: WSM_K0_RTC_BASE=...
+RTC_BASE="${WSM_K0_RTC_BASE:-$(date -u +%Y-%m-%dT%H:%M:%S)}"
+printf 'qemu: rtc base=%s\n' "$RTC_BASE"
 QEMU_ARGS=(
   -machine q35,vmport=off
   -device qemu-xhci,id=xhci
   -accel tcg,thread=single
   -m 128M -vga std
-  -rtc base=2026-01-01T12:34:00
+  -rtc "base=$RTC_BASE"
   -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
   -drive "if=pflash,unit=1,format=raw,file=$VARS"
   "${BOOT_MEDIA_ARGS[@]}"

@@ -251,6 +251,9 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   { The expected fixture is UTF-8; do not transcode Ukrainian labels to the
     runner's ASCII/C locale when writing the model snapshot. }
   SetTextCodePage(Output, CP_UTF8);

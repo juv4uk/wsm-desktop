@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# �����, � �� ������: ������� � ��������� - KOI8-U, � grep � UTF-8
-# ����̦ ������ �� �� �צ������� (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# âÁÊÔÉ, Á ÎÅ ÌÏËÁÌØ: ÄÖÅÒÅÌÁ Ê ÄÏËÕÍÅÎÔÉ - KOI8-U, ¦ grep Õ UTF-8
+# ÌÏËÁÌ¦ ××ÁÖÁ× ÂÉ §È Ä×¦ÊËÏ×ÉÍÉ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Native FPC 3.3.1 bootstrap: pinned upstream sources -> FPC -> Bazar NAR.
@@ -32,7 +32,7 @@ commit=$(lock_value commit)
 
 [[ "$format" == "1" ]] || fail "unsupported FPC source lock format: $format"
 [[ "$version" =~ ^3\.3\.1$ ]] || fail "unexpected FPC version in lock: $version"
-[[ "$source_url" == "https://gitlab.com/freepascal.org/fpc/source.git" ]] || fail "unexpected FPC source repository"
+[[ "$source_url" == "https://gitlab.com/juv4uk/source.git" ]] || fail "unexpected WSM FPC source repository"
 [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || fail "invalid pinned FPC source commit"
 
 bootstrap_version=$(fpc -iV)
@@ -57,26 +57,41 @@ git -C "$src" checkout -q --detach FETCH_HEAD
 # Distribute the exact source used for the build with upstream copyright/licensing.
 git -C "$src" archive --prefix="fpc-source-${commit:0:7}/" HEAD | xz -T0 > "$dist/fpc-source-${commit:0:7}.tar.xz"
 
-# FPC не реєструє KOI8-U (21866) у власному списку кодових сторінок, тому
-# -FcKOI8-U і {$codepage 21866} дають "Unknown codepage". Компілятор лінкує
-# фіксований перелік у compiler/widestr.pas; додаємо cpkoi8_u, щоб кодування
-# джерела було явним, а не трималося на прозорості байтів.
-widestr="$src/compiler/widestr.pas"
-[[ -f "$widestr" ]] || fail "немає джерел компілятора FPC: $widestr"
-grep -q 'cp1251,cp866,cp8859_5,' "$widestr" || fail "не знайдено якір списку кодових сторінок у widestr.pas"
-if grep -q 'cp1251,cp866,cp8859_5,cpkoi8_u' "$widestr"; then
-  fail "KOI8-U вже зареєстровано у widestr.pas; патч застарів"
-fi
-sed -i 's/      cp1251,cp866,cp8859_5,/      cp1251,cp866,cp8859_5,cpkoi8_u,/' "$widestr"
-grep -q 'cp1251,cp866,cp8859_5,cpkoi8_u,' "$widestr" || fail "патч KOI8-U не застосувався"
+# The pinned WSM FPC fork already carries the KOI8-U-only compiler policy.
+sh "$repo/scripts/check-fpc-encoding-policy.sh" "$src"
 
-make -C "$src" all FPC="$(command -v fpc)" NOGDB=1 > "$work/make-all.log" 2>&1 || {
+# git archive gives tracked files the same commit timestamp. FPMake can then
+# mistake checked-in generated includes for up-to-date outputs even when their
+# .cft/.cfg inputs changed in that commit. Remove these outputs so data2inc
+# regenerates them from the pinned source before fpcmkcfg is compiled.
+fpcmkcfg_dir="$src/utils/fpcmkcfg"
+rm -f \
+  "$fpcmkcfg_dir/fpccfg.inc" \
+  "$fpcmkcfg_dir/fpcfg.inc" \
+  "$fpcmkcfg_dir/fpini.inc" \
+  "$fpcmkcfg_dir/fppkg.inc" \
+  "$fpcmkcfg_dir/default.inc"
+
+# FPMake launches data2inc from utils, but its inputs and outputs live in
+# utils/fpcmkcfg. The bridge fixes that working directory and resolves the tool
+# after the base utils package creates it midway through this make invocation.
+bootstrap_utils="$src/utils/bin/x86_64-linux"
+data2inc_bridge="$work/data2inc-bridge"
+mkdir -p "$bootstrap_utils" "$data2inc_bridge"
+cat > "$data2inc_bridge/data2inc" <<EOF
+#!/bin/sh
+set -eu
+cd "$fpcmkcfg_dir"
+exec "$bootstrap_utils/data2inc" "\$@"
+EOF
+chmod u+x "$data2inc_bridge/data2inc"
+PATH="$data2inc_bridge:$bootstrap_utils:$PATH" make -C "$src" all FPC="$(command -v fpc)" NOGDB=1 > "$work/make-all.log" 2>&1 || {
   tail -80 "$work/make-all.log" >&2
   exit 1
 }
 [[ -x "$src/compiler/ppcx64" ]] || fail "native FPC bootstrap did not produce compiler/ppcx64"
-# Доводимо, що зібраний компілятор знає KOI8-U: він мусить узяти -FcKOI8-U на
-# крихітному модулі. Без патчу вище цей крок падає з "Unknown codepage".
+# Ð”Ð¾Ð²Ð¾Ð´Ð¸Ð¼Ð¾, Ñ‰Ð¾ Ð·Ñ–Ð±Ñ€Ð°Ð½Ð¸Ð¹ ÐºÐ¾Ð¼Ð¿Ñ–Ð»ÑÑ‚Ð¾Ñ€ Ð·Ð½Ð°Ñ” KOI8-U: Ð²Ñ–Ð½ Ð¼ÑƒÑÐ¸Ñ‚ÑŒ ÑƒÐ·ÑÑ‚Ð¸ -FcKOI8-U Ð½Ð°
+# ÐºÑ€Ð¸Ñ…Ñ–Ñ‚Ð½Ð¾Ð¼Ñƒ Ð¼Ð¾Ð´ÑƒÐ»Ñ–. Ð‘ÐµÐ· Ð¿Ð°Ñ‚Ñ‡Ñƒ Ð²Ð¸Ñ‰Ðµ Ñ†ÐµÐ¹ ÐºÑ€Ð¾Ðº Ð¿Ð°Ð´Ð°Ñ” Ð· "Unknown codepage".
 probe_dir="$work/koi8u-probe"
 mkdir -p "$probe_dir"
 printf 'unit koi8uprobe;\n{$mode objfpc}{$H+}\ninterface\nconst S = \x27\xf0\xd2\xc9\xd7\xa6\xd4\x27;\nimplementation\nend.\n' > "$probe_dir/koi8uprobe.pas"
@@ -84,9 +99,9 @@ printf 'unit koi8uprobe;\n{$mode objfpc}{$H+}\ninterface\nconst S = \x27\xf0\xd2
   -Fu"$src/rtl/units/x86_64-linux" -FU"$probe_dir" -FE"$probe_dir" \
   "$probe_dir/koi8uprobe.pas" > "$work/koi8u-probe.log" 2>&1 || {
   tail -20 "$work/koi8u-probe.log" >&2
-  fail "зібраний FPC не приймає KOI8-U-джерела"
+  fail "Ð·Ñ–Ð±Ñ€Ð°Ð½Ð¸Ð¹ FPC Ð½Ðµ Ð¿Ñ€Ð¸Ð¹Ð¼Ð°Ñ” KOI8-U-Ð´Ð¶ÐµÑ€ÐµÐ»Ð°"
 }
-[[ -s "$probe_dir/koi8uprobe.ppu" ]] || fail "перевірка KOI8-U не дала юніта"
+[[ -s "$probe_dir/koi8uprobe.ppu" ]] || fail "Ð¿ÐµÑ€ÐµÐ²Ñ–Ñ€ÐºÐ° KOI8-U Ð½Ðµ Ð´Ð°Ð»Ð° ÑŽÐ½Ñ–Ñ‚Ð°"
 
 
 make -C "$src" install FPC="$src/compiler/ppcx64" INSTALL_PREFIX="$prefix" NOGDB=1 > "$work/make-install.log" 2>&1 || {
