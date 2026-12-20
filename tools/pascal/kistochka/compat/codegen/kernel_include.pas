@@ -4,6 +4,7 @@
   самий текст, що й для FPC, ╕ код виходу мусить зб╕гатися. Саме ця форма
   стояла на завад╕ розбору kernel/src/wsm.entry.pas (44,5). }
 {$mode objfpc}{$H-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_include;
 
 const

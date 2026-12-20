@@ -8,6 +8,7 @@
   CPUX86_64 визначений в обох, WSM_FIXTURE_UNDEFINED - н╕ в кого. Тому
   кожен крок мусить дати той самий код виходу. }
 {$mode objfpc}{$H-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_ifdef_else;
 
 var

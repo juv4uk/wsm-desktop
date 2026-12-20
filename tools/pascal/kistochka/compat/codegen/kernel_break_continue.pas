@@ -5,6 +5,7 @@
   л╕чильника, у repeat - до перев╕рки умови в к╕нц╕ т╕ла. Код виходу мусить
   зб╕гатися з К╕сточкою. }
 {$mode objfpc}{$H-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program kernel_break_continue;
 
 var

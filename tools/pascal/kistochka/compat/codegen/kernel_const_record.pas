@@ -6,6 +6,7 @@ program kernel_const_record;
   через вказ╕вник; писати в нього заборонено. }
 
 {$mode objfpc}{$H-}{$J-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 type
   TLexer = record

@@ -6,6 +6,7 @@ program kernel_mixed_signed;
   ядро раху╓ зсуви й л╕чильники (wsm.memmap). }
 
 {$mode objfpc}{$H-}{$J-}
+{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 var
   Q: QWord;
