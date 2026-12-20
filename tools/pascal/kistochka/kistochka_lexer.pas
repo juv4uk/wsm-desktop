@@ -920,8 +920,15 @@ begin
   end;
 end;
 
+{ MakeToken кличеться рівно раз на лексему, і FPC 3.2.2 не вбудовує його
+  сам: у згенерованому asm на кожну лексему припадав call, пролог, епілог і
+  повернення 32-байтового запису через прихований покажчик. Hint inline
+  знімає цей виклик. Поведінка та сама: ті самі шість полів у тому самому
+  порядку, жодна перевірка не змінилася. Міряно лексером на корпусі
+  kernel/src (29 файлів, 800 проходів у процесі): лексер -1,5 %, розбір
+  разом із лексером -0,9 %. CORPUS_BENCH це не розрізняє - там шум ширший. }
 function MakeToken(const L: TLexer; Kind: TTokenKind;
-  StartAt, StartLine, StartColumn: LongInt): TToken;
+  StartAt, StartLine, StartColumn: LongInt): TToken; inline;
 begin
   MakeToken.Kind := Kind;
   MakeToken.Offset := StartAt;
