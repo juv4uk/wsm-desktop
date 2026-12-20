@@ -29,8 +29,10 @@ jobs:
         run: |
           echo "WINDOW_MANAGER_BLOB_SHA=$(git rev-parse :ui/src/vy_wm.pas)"
           git check-attr --all -- ui/src/vy_wm.pas
-          git show :ui/src/vy_wm.pas | od -An -tx1 -N128
-          git show :ui/src/vy_wm.pas | od -An -tx1 -v | grep -oF 'e2 95 95' | wc -l || true
+          git show :ui/src/vy_wm.pas > "$RUNNER_TEMP/vy_wm.blob"
+          wc -c "$RUNNER_TEMP/vy_wm.blob"
+          od -An -tx1 -N128 "$RUNNER_TEMP/vy_wm.blob"
+          od -An -tx1 -v "$RUNNER_TEMP/vy_wm.blob" | grep -oF 'e2 95 95' | wc -l
 
       - name: Test the guard against distorted display
         run: sh tests/test-koi8u-display-guard.sh && sh scripts/check-koi8u-display.sh
