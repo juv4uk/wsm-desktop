@@ -8,6 +8,7 @@
 program bazar_hex_selftest;
 
 {$mode objfpc}{$H+}
+{$codepage KOI8U}
 
 uses
   SysUtils, bazar_hex;
