@@ -33,6 +33,12 @@ jobs:
       - name: Test the pinned FPC encoding policy
         run: sh tests/test-fpc-encoding-policy.sh
 
+      - name: Verify WSM encoding correspondence tables
+        run: sh scripts/check-encoding-maps.sh
+
+      - name: Test the guard against distorted display
+        run: sh tests/test-koi8u-display-guard.sh && sh scripts/check-koi8u-display.sh
+
       - name: Keep the UTF-8 Pascal source ratchet shrinking
         run: sh scripts/check-koi8u-tree.sh
 
