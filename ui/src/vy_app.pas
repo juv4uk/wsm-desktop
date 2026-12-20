@@ -47,11 +47,16 @@ type
   TAppDraw = procedure(var G: TCellGrid);
   { True, якщо програма взяла клав╕шу (наб╕р тексту, стр╕лки). Д╕╖ з меню сюди не входять. }
   TAppKey = function(Key, Mods: LongInt): Boolean;
+  { ╢диний обробник команд для наявного системного в╕кна. }
+  TAppCommandProc = function(var Wm: TWm; App, Cmd: LongInt;
+    var Damage: TRegion): Boolean;
 
 
 { Нова програма: ╖╖ номер або -1, якщо м╕сця нема чи назва порожня. }
 function AppDefine(const Name: string; Cols, Rows: LongInt; Draw: TAppDraw): LongInt;
 procedure AppOnKey(P: LongInt; OnKey: TAppKey);
+{ П╕д'╓дну╓ виконавця команд до AppAdopt; виклик проходить через Крону. }
+procedure AppOnCommand(P: LongInt; Handler: TAppCommandProc);
 { Д╕я програми. Menu це заголовок у стр╕чц╕, Shortcut '' або затверджена комб╕нац╕я
   (docs/UI-SHORTCUTS.md). False ╕ пояснення в AppError, якщо оголошення негодяще. }
 function AppAction(P: LongInt; const Id, Menu, Caption, Shortcut: string; Run: TAppProc): Boolean;
@@ -108,6 +113,9 @@ function AppKronaReadAction(Index: LongInt; out Action: TActionSpec): Boolean;
 { Перев╕ря╓ команду AppAdopt через той самий диспетчер Крони перед передачею
   до наявного системного обробника у vy_run. }
 function AppCommandDispatch(P, Cmd: LongInt): Boolean;
+{ Викону╓ AppAdopt-команду через Крону й заре╓стрований обробник. }
+function AppDispatchCommand(var Wm: TWm; P, Cmd: LongInt;
+  var Damage: TRegion): Boolean;
 { Да╓ заре╓строван╕й д╕╖ заголовок меню. Для власно╖ д╕╖ програми потр╕бен Run;
   зовн╕шню д╕ю викону╓ власник джерела Крони, тому Run для не╖ ма╓ бути nil.
   Поверта╓ False ╕ пояснення в AppError, якщо д╕я непридатна чи вже прив'язана. }
@@ -140,6 +148,9 @@ function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Bool
   (docs/UI-SHORTCUTS.md). Шука╓ в ре╓страх ус╕х програм д╕ю групи 'system'
   з такою клав╕шею; поверта╓ номер програми або -1. }
 function AppSystemShortcut(Key, Mods: LongInt; out ActionIndex: LongInt): LongInt;
+{ ╢дина точка виконання системного сполучення з будь-якого в╕кна. }
+function AppHandleSystemShortcut(var Wm: TWm; Key, Mods: LongInt;
+  var Damage: TRegion): Boolean;
 { Права кнопка в активному в╕кн╕ програми: вуса з ╖╖ доступними д╕ями. }
 function AppContextMenu(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
 { Викону╓ команди програм каркасу з черги в╕конного менеджера. }
@@ -162,6 +173,7 @@ type
     Whiskers: LongInt;
     Draw: TAppDraw;
     OnKey: TAppKey;
+    OnCommand: TAppCommandProc;
     Grid: TCellGrid;
     Source: TActionSource;
     Sources: array[0..AppSourceMax - 1] of TActionSource;
@@ -271,8 +283,8 @@ var
 begin
   Result := -1;
   ActionIndex := -1;
-  for P := AppFirstUser to AppFirstUser + Count - 1 do
-    if ProgramActionShortcut(P, Key, Mods, True, I) then
+  for P := 0 to AppMax - 1 do
+    if Valid(P) and ProgramActionShortcut(P, Key, Mods, True, I) then
     begin
       ActionIndex := I;
       Exit(P);
@@ -451,6 +463,7 @@ begin
   Programs[P].Name := Name;
   Programs[P].Draw := nil;
   Programs[P].OnKey := nil;
+  Programs[P].OnCommand := nil;
   Programs[P].PendingSeparator := False;
   Programs[P].Whiskers := 0;
   Programs[P].ActionCount := 0;
@@ -513,6 +526,12 @@ procedure AppOnKey(P: LongInt; OnKey: TAppKey);
 begin
   if Valid(P) then
     Programs[P].OnKey := OnKey;
+end;
+
+procedure AppOnCommand(P: LongInt; Handler: TAppCommandProc);
+begin
+  if Valid(P) and not AppOwns(P) then
+    Programs[P].OnCommand := Handler;
 end;
 
 { Сп╕льне оголошення; Cmd < 0 означа╓ власний обробник Run. }
@@ -832,9 +851,9 @@ var
 begin
   Result := False;
   LastError := '';
-  if (not AppOwns(P)) or (Menu = '') or (Menu = 'В╕кно') then
+  if (not Valid(P)) or (Menu = '') or (Menu = 'В╕кно') then
   begin
-    LastError := 'прив''язц╕ потр╕бн╕ програма й власний заголовок меню';
+    LastError := 'прив''язц╕ потр╕бне заре╓строване в╕кно й власний заголовок меню';
     Exit;
   end;
   if Length(Menu) > 31 then
@@ -1022,30 +1041,46 @@ begin
   if (not Valid(P)) or (I < 0) or (I >= Programs[P].ActionCount) or
      not AppActionAt(P, I, Action) then
     Exit;
+  if (not AppOwns(P)) and Assigned(Programs[P].OnCommand) then
+  begin
+    AppDispatchCommand(Wm, P, Programs[P].Cmd[I], Damage);
+    Exit;
+  end;
   if Krona.Dispatch(Action.Source, Action.Identifier, acWindow,
     GlobalIndex) <> adrExecuted then
     Exit;
-  { Обробник виклика╓ться лише п╕сля перев╕рки власника, контексту й стану Кроною. }
+  { Жоден локальний або системний обробник не обходить перев╕рку Крони. }
   if Assigned(Programs[P].Run[I]) then
-    Programs[P].Run[I]();
-  Refresh(Wm, P, Damage);
+    Programs[P].Run[I]()
+  else if not AppOwns(P) then
+    WmPostAppCmd(Wm, P, Programs[P].Cmd[I]);
+  if AppOwns(P) then
+    Refresh(Wm, P, Damage);
+end;
+
+function AppHandleSystemShortcut(var Wm: TWm; Key, Mods: LongInt;
+  var Damage: TRegion): Boolean;
+var
+  App, ActionIndex: LongInt;
+begin
+  Result := False;
+  App := AppSystemShortcut(Key, Mods, ActionIndex);
+  if (App < 0) or (ActionIndex < 0) then
+    Exit;
+  { Знайдене системне скорочення поглина╓ клав╕шу нав╕ть тод╕,
+    коли Крона в╕дхилила вимкнену д╕ю: клав╕ша не йде до ╕ншого в╕кна. }
+  RunAction(Wm, App, ActionIndex, Damage);
+  Result := True;
 end;
 
 function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 var
-  P, I, G: LongInt;
+  P, I: LongInt;
 begin
   Result := False;
   P := ActiveApp(Wm);
   if not AppOwns(P) then
     Exit;
-  { Спершу системне сполучення: воно ма╓ перевагу над сполученням програми. }
-  G := AppSystemShortcut(Key, Mods, I);
-  if (G >= 0) and (I >= 0) then
-  begin
-    RunAction(Wm, G, I, Damage);
-    Exit(True);
-  end;
   if ProgramActionShortcut(P, Key, Mods, False, I) then
   begin
     RunAction(Wm, P, I, Damage);
@@ -1116,6 +1151,30 @@ begin
         Exit;
       Result := Krona.Dispatch(Action.Source, Action.Identifier,
         acWindow, GlobalIndex) = adrExecuted;
+      Exit;
+    end;
+end;
+
+function AppDispatchCommand(var Wm: TWm; P, Cmd: LongInt;
+  var Damage: TRegion): Boolean;
+var
+  I, GlobalIndex: LongInt;
+  Action: TActionSpec;
+begin
+  Result := False;
+  if not Valid(P) or AppOwns(P) or not Assigned(Programs[P].OnCommand) then
+    Exit;
+  for I := 0 to Programs[P].ActionCount - 1 do
+    if Programs[P].Cmd[I] = Cmd then
+    begin
+      { Розп╕знану команду спожива╓мо нав╕ть тод╕, коли Крона в╕дхиля╓ ╖╖ стан. }
+      Result := True;
+      if not AppActionAt(P, I, Action) then
+        Exit;
+      if Krona.Dispatch(Action.Source, Action.Identifier, acWindow,
+        GlobalIndex) <> adrExecuted then
+        Exit;
+      Programs[P].OnCommand(Wm, P, Cmd, Damage);
       Exit;
     end;
 end;

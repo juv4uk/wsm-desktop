@@ -6,14 +6,22 @@ program vy_app_system_shortcut_selftest;
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
-  SysUtils, vy_actions, vy_cells, vy_app;
+  SysUtils, vy_actions, vy_cells, vy_region, vy_events, vy_wm, vy_cmd,
+  vy_core, vy_app;
 
 const
   KeyF10 = 68;
+  KeyF12 = 70;
   ModsAlt = 4;
 
 var
   Failures: LongInt;
+  AdoptApp, ExecutorCalls, HandlerCalls, LastApp, LastCmd: LongInt;
+  AdoptSource: TActionSource;
+  AdoptSpec: TActionSpec;
+  Wm: TWm;
+  Reg: TCmdRegistry;
+  Damage: TRegion;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -25,6 +33,21 @@ begin
 end;
 
 procedure BlankDraw(var G: TCellGrid); begin end;
+
+function ExecuteAdoptSource(OwnerContext, ActionIndex: LongInt): Boolean;
+begin
+  Inc(ExecutorCalls);
+  Result := OwnerContext = AdoptApp;
+end;
+
+function HandleAdoptCommand(var WindowManager: TWm; App, Cmd: LongInt;
+  var Changed: TRegion): Boolean;
+begin
+  Inc(HandlerCalls);
+  LastApp := App;
+  LastCmd := Cmd;
+  Result := (App = AdoptApp) and (Cmd >= CmdAppBase);
+end;
 
 var
   Desk, Other, P, I: LongInt;
@@ -81,6 +104,56 @@ begin
   { 3. Нев╕дома клав╕ша - н╕чого. }
   P := AppSystemShortcut(KeyF10 + 1, ModsAlt, I);
   Check(P < 0, 'нев╕дома клав╕ша -> -1');
+
+  { 4. Системне в╕кно AppAdopt також шука╓ться й викону╓ться Кроною. }
+  AdoptApp := AppAdopt('Тестове в╕кно', 0, 9);
+  Check(AdoptApp = 0, 'системне в╕кно заре╓стровано в AppAdopt');
+  Check(ActionSourceCreate(askDevice, 'test-device', AdoptSource, Err),
+    'джерело пристрою створено');
+  AdoptSpec := Default(TActionSpec);
+  AdoptSpec.Identifier := 'system.device-test';
+  AdoptSpec.Caption := 'Перев╕рити пристр╕й';
+  AdoptSpec.Shortcut.Present := True;
+  AdoptSpec.Shortcut.Key := KeyF12;
+  AdoptSpec.Shortcut.Modifiers := ModsAlt;
+  AdoptSpec.Availability := aaEnabled;
+  AdoptSpec.Group := 'system';
+  AdoptSpec.Contexts := [acDesk, acWindow];
+  ExecutorCalls := 0;
+  HandlerCalls := 0;
+  Check(AppKronaConnectSource(AdoptSource, [AdoptSpec], AdoptApp,
+    @ExecuteAdoptSource, Err), 'джерело й д╕я атомарно п╕д''╓днан╕ до Крони');
+  Check(AppAddSource(AdoptApp, AdoptSource),
+    'зовн╕шн╓ джерело додано до про╓кц╕╖ системного в╕кна');
+  Check(AppActionBind(AdoptApp, 'system.device-test', 'Система', nil),
+    'д╕ю пристрою прив''язано до меню без другого опису');
+  AppOnCommand(AdoptApp, @HandleAdoptCommand);
+  P := AppSystemShortcut(KeyF12, ModsAlt, I);
+  Check((P = AdoptApp) and (I = 0),
+    'системне сполучення знаходиться в системному слот╕ AppAdopt');
+  WmInit(Wm, 640, 480);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  Damage := nil;
+  CoreHandle(Wm, Reg, MakeKey(KeyF12, ModsAlt), Damage);
+  Check((ExecutorCalls = 1) and (HandlerCalls = 1),
+    'CoreHandle передав системну клав╕шу до виконавця Крони');
+  Check((ExecutorCalls = 1) and (HandlerCalls = 1) and
+    (LastApp = AdoptApp) and (LastCmd >= CmdAppBase),
+    'виконавець Крони й обробник AppAdopt викликан╕ р╕вно один раз');
+  Check(AppDispatchCommand(Wm, AdoptApp, LastCmd, Damage),
+    'команда з меню проходить тим самим диспетчером');
+  Check((ExecutorCalls = 2) and (HandlerCalls = 2),
+    'меню й клав╕атура викликають один обробник AppAdopt');
+  Check(AppKronaSetActionState(AdoptSource, 'system.device-test',
+    aaDisabled, 'Пристр╕й недоступний', False, Err),
+    'недоступн╕сть системно╖ д╕╖ оновлена через Крону');
+  Check(AppDispatchCommand(Wm, AdoptApp, LastCmd, Damage),
+    'вимкнена команда з меню також спожива╓ться без виконання');
+  Check(AppHandleSystemShortcut(Wm, KeyF12, ModsAlt, Damage),
+    'вимкнене системне сполучення не переда╓ться ╕ншому в╕кну');
+  Check((ExecutorCalls = 2) and (HandlerCalls = 2),
+    'Крона не запуска╓ вимкнений пристр╕й або його обробник');
 
   WriteLn('vy_app_system_shortcut selftest: ', Failures, ' збо╖в');
   if Failures = 0 then
