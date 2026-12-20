@@ -8,7 +8,7 @@
 program kernel_record_indexed_assign;
 
 {$mode objfpc}{$J-}
-{$codepage KOI8U}
+{$codepage 21866}
 
 type
   TItem = record

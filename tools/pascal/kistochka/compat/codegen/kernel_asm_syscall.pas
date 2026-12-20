@@ -3,7 +3,7 @@
   додатний ╕дентиф╕катор процесу, ╕ в╕н не зм╕ню╓ться м╕ж викликами.
   Той самий код виходу, що у FPC. }
 {$mode objfpc}{$H-}{$asmmode intel}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_asm_syscall;
 
 function GetPid: Int64; assembler; nostackframe;

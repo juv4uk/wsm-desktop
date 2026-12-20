@@ -3,7 +3,7 @@
   У FPC це поб╕тов╕ or / and / and not над маскою, тож код виходу мусить
   зб╕гатися з К╕сточкою. Другий тип трима╓ б╕ти за межами першого байта. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_set_ops;
 
 type

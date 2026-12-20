@@ -2,7 +2,7 @@
 { Конструкц╕╖, на яких сто╖ть kernel/src: тип╕зован╕ const, PByte з ╕ндексами,
   Inc/Dec для вказ╕вник╕в, const-параметри, AnsiChar, SizeInt. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_constructs;
 const
   Mask: LongWord = $FF;

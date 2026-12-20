@@ -5,7 +5,7 @@
   л╕чильника, у repeat - до перев╕рки умови в к╕нц╕ т╕ла. Код виходу мусить
   зб╕гатися з К╕сточкою. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_break_continue;
 
 var

@@ -6,7 +6,7 @@
   рег╕стри так само, як К╕сточка.
   На цьому стояв kernel/wsm_dma.pas, а в╕д нього - чотири модул╕ ядра. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_cdecl_proctype;
 
 type

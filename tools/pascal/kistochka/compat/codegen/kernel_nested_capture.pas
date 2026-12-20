@@ -3,7 +3,7 @@
   читання, запис, виклик сус╕да (ще одна вкладена в ту саму обв╕дну) ╕
   два р╕вн╕ вкладеност╕. FPC - еталон: той самий код виходу. }
 {$mode objfpc}{$H-}
-{$codepage KOI8U}
+{$codepage 21866}
 program kernel_nested_capture;
 
 var
