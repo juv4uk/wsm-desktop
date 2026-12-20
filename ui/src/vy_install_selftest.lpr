@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_install_selftest;
 
-{$mode objfpc}{$H+}uses
+{$mode objfpc}{$H+}uses{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
   Classes,
   SysUtils,
   vy_install,

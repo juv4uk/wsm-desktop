@@ -83,7 +83,9 @@ if grep -Fq '[[ "$conclusion" == "success" || "$conclusion" == "cancelled" ]]' "
   exit 1
 fi
 
-download_count="$(grep -Fc 'uses: actions/download-artifact@v8' "$RELEASE")"
+# П╕н може бути тегом (@v8) або повним SHA (сорокасимвольний хеш): дерево
+# перейшло на SHA-п╕ни, щоб д╕я не п╕дм╕нилась п╕д тим самим тегом.
+download_count="$(grep -Ec 'uses: actions/download-artifact@(v8|[0-9a-f]{40})' "$RELEASE")"
 if (( download_count < 2 )); then
   echo "DRAFT_RELEASE_CONTRACT_FAIL: ISO and QEMU artifacts must be downloaded separately" >&2
   exit 1

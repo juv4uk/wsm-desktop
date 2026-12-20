@@ -9,7 +9,7 @@
   Ман╕фест збер╕га╓ точн╕ ID пакет╕в ╕ в╕дпов╕дн╕ narinfo. В╕н не встановлю╓
   дов╕ру до п╕дписанта: походження й перев╕рка NAR лишаються обов'язком Bazar.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 unit bazar_manifest;
 
 interface
