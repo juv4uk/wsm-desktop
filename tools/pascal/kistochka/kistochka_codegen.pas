@@ -7523,8 +7523,6 @@ begin
   if Routines[Current].IsFunction then
     Child := Tree^.Nodes[Child].NextSibling;
 
-  Body := -1;
-
   while (Child >= 0) and (Failure = ceNone) do
   begin
     case Tree^.Nodes[Child].Kind of

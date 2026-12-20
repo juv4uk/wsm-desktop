@@ -149,9 +149,8 @@ begin
 end;
 
 procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
-var
-  YY, MM, DD, HH, NN, SS, MS: Word;
 {$IFDEF UNIX}
+var
   T: clong;
   R: TLibcTm;
 {$ENDIF}

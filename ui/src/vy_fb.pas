@@ -62,10 +62,6 @@ function RenderToBuffer(const I: TFbInfo; const F: TFrame; Buf: PByte): Boolean;
 { Decode packed little-endian RGB scanout into a bounded 1-bit frame (pure memory operation). }
 function FbCaptureToFrame(const I: TFbInfo; Source: PByte; SourceBytes: QWord;
   MaxWidth, MaxHeight: LongInt; Threshold: Byte; out F: TFrame): Boolean;
-{ Read-only fbdev capture. Does not change VT mode, cursor, or framebuffer contents. }
-function FbCaptureReadOnly(const Path: string; MaxWidth, MaxHeight: LongInt;
-  Threshold: Byte; out F: TFrame): string;
-
 type
   { Стан в╕дкритого пристрою. Поля зм╕ню╓ лише цей модуль (контракт mmap), решта ╖х лише переда╓. }
   TFbDev = record
@@ -647,98 +643,7 @@ begin
   D.PrevH := 0;
   D.IsOpen := False;
 end;
-
-function FbCaptureReadOnly(const Path: string; MaxWidth, MaxHeight: LongInt;
-  Threshold: Byte; out F: TFrame): string;
-var
-  FD: LongInt;
-  V: TFbVar;
-  X: TFbFix;
-  I: TFbInfo;
-  RequiredBytes, VirtualBytes: QWord;
-  Map: Pointer;
-begin
-  FrameInit(F, 0, 0);
-  FD := -1;
-  Map := nil;
-  RequiredBytes := 0;
-  FD := fpOpen(Path, O_RDONLY or O_NONBLOCK or O_NOFOLLOW);
-  if FD < 0 then
-    Exit('не вдалося в╕дкрити фреймбуфер лише для читання: ' + Path +
-      ' (код ' + IntToStr(fpGetErrno) + ')');
-  try
-    if (fpIoctl(FD, FBIOGET_VSCREENINFO, @V) <> 0) or
-       (fpIoctl(FD, FBIOGET_FSCREENINFO, @X) <> 0) then
-      Exit('не вдалося прочитати параметри фреймбуфера');
-
-    if not FbModeSupported(X.type_, X.type_aux, X.visual, V.transp.length) then
-      Exit('тип збер╕гання або в╕зуальний формат фреймбуфера не п╕дтриму╓ться');
-
-    if (V.xres = 0) or (V.yres = 0) or
-       (V.xres > LongWord(High(LongInt))) or
-       (V.yres > LongWord(High(LongInt))) or
-       (V.bits_per_pixel > LongWord(High(LongInt))) or
-       (X.line_length > LongWord(High(LongInt))) or
-       (V.red.offset > LongWord(High(LongInt))) or
-       (V.green.offset > LongWord(High(LongInt))) or
-       (V.blue.offset > LongWord(High(LongInt))) or
-       (V.red.length > LongWord(High(LongInt))) or
-       (V.green.length > LongWord(High(LongInt))) or
-       (V.blue.length > LongWord(High(LongInt))) then
-      Exit('параметри фреймбуфера не вм╕щуються у внутр╕шн╕й формат');
-
-    if (V.xoffset <> 0) or (V.yoffset <> 0) or
-       (V.grayscale <> 0) or (V.nonstd <> 0) or (V.rotate <> 0) or
-       (V.red.msb_right <> 0) or (V.green.msb_right <> 0) or
-       (V.blue.msb_right <> 0) or (V.transp.msb_right <> 0) then
-      Exit('зсув, поворот або нестандартний формат фреймбуфера не п╕дтриму╓ться');
-
-    I.Width := LongInt(V.xres);
-    I.Height := LongInt(V.yres);
-    I.Bpp := LongInt(V.bits_per_pixel);
-    I.Stride := LongInt(X.line_length);
-    I.RedOff := LongInt(V.red.offset); I.RedLen := LongInt(V.red.length);
-    I.GreenOff := LongInt(V.green.offset); I.GreenLen := LongInt(V.green.length);
-    I.BlueOff := LongInt(V.blue.offset); I.BlueLen := LongInt(V.blue.length);
-
-    if not FbVirtualBufferFits(I, QWord(V.xres_virtual),
-      QWord(V.yres_virtual), QWord(X.smem_len), VirtualBytes) then
-      Exit('в╕ртуальна геометр╕я фреймбуфера не в╕дпов╕да╓ line_length або smem_len');
-
-    if not FbMemoryFits(I, QWord(X.smem_len), RequiredBytes) then
-      Exit('режим фреймбуфера некоректний або smem_len замалий');
-    if RequiredBytes > FbCaptureLimitSourceBytes then
-      Exit('розм╕р джерельного буфера перевищу╓ межу захоплення');
-
-    { The mapping is intentionally read-only. This path never opens a TTY,
-      changes KD mode/cursor state, or writes to the framebuffer. }
-    Map := fpMMap(nil, SizeInt(RequiredBytes), PROT_READ, MAP_SHARED, FD, 0);
-    if Map = MAP_FAILED then
-    begin
-      Map := nil;
-      Exit('не вдалося в╕добразити фреймбуфер лише для читання');
-    end;
-
-    if not FbCaptureToFrame(I, PByte(Map), RequiredBytes,
-      MaxWidth, MaxHeight, Threshold, F) then
-      Exit('кадр фреймбуфера некоректний або перевищу╓ меж╕ захоплення');
-
-    Result := '';
-  finally
-    if (Map <> nil) and (Map <> MAP_FAILED) and (RequiredBytes > 0) then
-      fpMUnmap(Map, SizeInt(RequiredBytes));
-    if FD >= 0 then
-      fpClose(FD);
-  end;
-end;
 {$ELSE}
-function FbCaptureReadOnly(const Path: string; MaxWidth, MaxHeight: LongInt;
-  Threshold: Byte; out F: TFrame): string;
-begin
-  FrameInit(F, 0, 0);
-  Result := 'зчитування фреймбуфера доступне лише на Linux';
-end;
-
 function FbOpen(const Path: string; var D: TFbDev): string;
 begin
   D.IsOpen := False;

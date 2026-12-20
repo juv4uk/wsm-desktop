@@ -1219,7 +1219,7 @@ end;
 
 procedure DrawOnePanel(var F: TFrame; X, Y, W, H: LongInt; var P: TPanel; Active: Boolean);
 var
-  Rows, I, RowY, Idx, Icon, RowH: LongInt;
+  Rows, I, RowY, Idx, RowH: LongInt;
   Plus: string;
   S, Sz: string;
   InverseIcon, UseGlyphs: Boolean;

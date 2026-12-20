@@ -976,7 +976,7 @@ end;
 procedure SettingsSelfTest;
 var
   C, D, E: TPrefs;
-  Dir, P, Txt: string;
+  Dir, P: string;
   Sl: TStringList;
   OldIconStyle: LongInt;
 begin
@@ -1180,7 +1180,6 @@ var
   Wm: TWm;
   F, G: TFrame;
   Dmg: TRegion;
-  A, B: LongInt;
   X, Y: LongInt;
   Diff: Boolean;
 begin
