@@ -7,7 +7,7 @@
   без не╖ К╕сточка в╕дмовляла на рядку 11 ще до розбору т╕ла. }
 program kernel_ifdef_uses;
 
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}{$J-}
 
 uses
   {$IFDEF UNIX}kmod_counter,{$ENDIF}

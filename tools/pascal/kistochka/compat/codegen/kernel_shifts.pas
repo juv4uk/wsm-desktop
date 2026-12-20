@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Зсуви: зм╕нна довжина, Byte/Word, LongInt/LongWord/QWord. }
-{$mode fpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
 program kernel_shifts;
 var
   B: Byte;

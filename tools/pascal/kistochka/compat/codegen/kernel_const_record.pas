@@ -5,7 +5,7 @@ program kernel_const_record;
   почина╓ться лексер К╕сточки. Переда╓ться за посиланням, чита╓ться
   через вказ╕вник; писати в нього заборонено. }
 
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}{$J-}
 
 type
   TLexer = record

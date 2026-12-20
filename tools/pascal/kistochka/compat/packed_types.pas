@@ -2,7 +2,7 @@
 { Differential fixture: packed arrays and records accepted by ObjFPC. }
 program packed_types;
 
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}{$H-}{$J-}
 
 type
   TRegisters = packed array[0..3] of LongWord;

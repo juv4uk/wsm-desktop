@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { In FPC mode Result is an ordinary variable, not an implicit result slot. }
 program kernel_fpc_result_identifier;
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}{$H-}{$J-}
 function F: LongInt;
 var
   Result: LongInt;

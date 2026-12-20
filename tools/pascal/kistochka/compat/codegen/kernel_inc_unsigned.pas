@@ -7,7 +7,7 @@
   в╕дмовляв ceTypeMismatch. Додавання в рег╕стр╕ в╕д знаковост╕ не
   залежить, тож беззнаковий крок мусить працювати так само, як FPC.
 }
-{$mode fpc}{$H-}
+{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}{$H-}
 program kernel_inc_unsigned;
 
 var
