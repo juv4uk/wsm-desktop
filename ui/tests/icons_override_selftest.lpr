@@ -26,6 +26,9 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Check(IconStyleApply(0), 'плаский стиль доступний');
   Check(IconInkCount(IconCommander) = IconSize * IconSize,
     'плаский override ма╓ власну чорну матрицю на 1024 п╕ксел╕');

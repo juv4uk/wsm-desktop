@@ -3,6 +3,13 @@
 # (parse) ╕ образ ELF64 (codegen). Числа лише зростають; зменшення блоку╓
 # kistochka-selftest. П╕дняти межу можна тим самим PR, що й додав модуль.
 #
+# 2026-12-20 п╕сля Write(PChar): codegen 10/16 - три самотести
+#   (symbols, lexer, expression) збираються, бо WriteLn б╕льше не
+#   в╕дмовля╓ на PChar-аргумент╕. Ф╕кстура kernel_writeln_pchar.
+#   Лишилися лише модул╕ з SysUtils/Classes: ast_selftest, kernel_report,
+#   koi8u_literals (TFileStream) ╕ resolver_selftest - це не прогалини
+#   кодогенерац╕╖, а в╕дсутн╕сть цих RTL-модул╕в у К╕сточки.
+#
 # 2026-12-20: самозб╕рка драйвера п╕дтверджена (1/1); parse 16/16.
 #   kistochka_koi8u_literals.pas: явне читання TFileStream зам╕сть with
 #   та try..except; парсер збер╕га╓ fail-closed межу без розширення граматики.
@@ -21,7 +28,7 @@
 #   - вбудован╕ керування пам'яттю (GetMem/FreeMem/ReallocMem).
 driver=1
 parse=16
-codegen=7
+codegen=10
 #
 # Замикання uses в╕д kistochka.lpr (обчислено з самого файла): саме ц╕
 # модул╕ - ст╕на самозб╕рки, решта (самотести, зв╕ти) показу╓ться окремо.

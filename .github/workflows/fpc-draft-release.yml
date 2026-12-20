@@ -197,17 +197,28 @@ jobs:
           printf 'qemu_artifact_name=%s\n' "$qemu_artifact" >> "$GITHUB_OUTPUT"
           printf 'release_tag=wsm-fpc-uefi-preview-%s\n' "$short_commit" >> "$GITHUB_OUTPUT"
 
-          # Глобальна (UTC) мітка часу джерельного коміту. Опублікований ISO
-          # носить її в імені, щоб збірки відрізнялися без залежності від
-          # локальної зони раннера й без покладання на тег релізу.
+          # Час джерельного коміту (UTC) - окремо від часу збірки: у нотатках він
+          # подається як є, з двокрапками, і не підміняє момент збірки ISO.
           commit_json="$(gh api "repos/$GITHUB_REPOSITORY/commits/$source_commit")"
           commit_utc="$(jq -r '.commit.committer.date // empty' <<< "$commit_json")"
           [[ "$commit_utc" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || {
             echo "::error::Не вдалося отримати UTC-час джерельного коміту: $commit_utc"
             exit 1
           }
-          iso_stamp="${commit_utc:0:10}T${commit_utc:11:2}-${commit_utc:14:2}-${commit_utc:17:2}Z"
+
+          # Ім'я ISO несе час, коли ISO справді зібрано й завантажено артефактом
+          # (artifacts[].created_at), а не час коміту: інакше на файлі стоїть
+          # момент, коли зроблено коміт, і він не збігається з часом збірки.
+          built_utc="$(jq -r --arg name "$iso_artifact" \
+            '.artifacts[]? | select(.name == $name) | .created_at' <<< "$artifacts_json")"
+          [[ "$built_utc" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || {
+            echo "::error::Не вдалося отримати UTC-час збірки ISO: $built_utc"
+            exit 1
+          }
+          iso_stamp="${built_utc:0:10}T${built_utc:11:2}-${built_utc:14:2}-${built_utc:17:2}Z"
           printf 'iso_stamp=%s\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
+          printf 'iso_built_utc=%s\n' "$built_utc" >> "$GITHUB_OUTPUT"
+          printf 'source_commit_utc=%s\n' "$commit_utc" >> "$GITHUB_OUTPUT"
           printf 'iso_asset_name=wsm-fpc-uefi-preview-%s.iso\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
           echo "Пройшли FPC build і незалежний OVMF/QEMU acceptance для $source_commit"
 
@@ -315,6 +326,8 @@ jobs:
           ISO_BYTES: ${{ steps.artifact.outputs.iso_size_bytes }}
           ISO_STAMP: ${{ steps.source.outputs.iso_stamp }}
           ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
+          ISO_BUILT_UTC: ${{ steps.source.outputs.iso_built_utc }}
+          SOURCE_COMMIT_UTC: ${{ steps.source.outputs.source_commit_utc }}
         run: |
           set -euo pipefail
           assets="$RUNNER_TEMP/wsm-fpc-preview-assets"
@@ -343,7 +356,8 @@ jobs:
           - Загальний висновок workflow: $RUN_CONCLUSION. Окремі FPC build та OVMF/QEMU acceptance jobs перевірені як успішні.
           - ISO розміром $ISO_BYTES bytes.
           - SHA-256 ISO: $ISO_SHA.
-          - Час джерельного коміту в UTC: $ISO_STAMP; опублікований файл — `$ISO_ASSET_NAME`.
+          - Час збірки ISO (UTC): $ISO_BUILT_UTC; опублікований файл — \`$ISO_ASSET_NAME\`.
+          - Час джерельного коміту (UTC): $SOURCE_COMMIT_UTC.
           - QEMU: OVMF, read-only CD-ROM, TCG; серійні маркери ядра та framebuffer golden comparison пройшли.
 
           У вкладеннях є ISO, manifest, SHA256SUMS, El Torito inspection report, acceptance summary, QEMU serial log, точна команда QEMU та framebuffer.

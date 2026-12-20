@@ -554,6 +554,8 @@ begin
     begin
       { Кожна заре╓стрована AppAdopt-команда мусить пройти Крону.
         Нев╕доме джерело не отриму╓ перех╕дного дозволу на виконання. }
+      if AppDispatchCommand(Wm, K, CmdId, Damage) then
+        Continue;
       if AppDeclared(K) and not AppCommandDispatch(K, CmdId) then
         Continue;
       if K = AppInstaller then

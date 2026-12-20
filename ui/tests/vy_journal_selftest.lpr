@@ -238,6 +238,9 @@ begin
 end;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Fails := 0; Checks := 0;
   WriteLn('== Журнал введення й мавпа ==');
   TestBasics;
