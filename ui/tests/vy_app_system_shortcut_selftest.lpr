@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест переваги системних сполучень (#1699). }
+{ п║п╟п╪п╬я┌п╣я│я┌ п©п╣я─п╣п╡п╟пЁп╦ я│п╦я│я┌п╣п╪п╫п╦я┘ я│п©п╬п╩я┐я┤п╣п╫я▄ (#1699). }
 program vy_app_system_shortcut_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
@@ -53,30 +53,30 @@ var
   Spec, Found: TActionSpec;
   Err: TActionError;
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   Failures := 0;
 
-  Desk := AppDefine('Ст╕л', 4, 2, @BlankDraw);
-  Other := AppDefine('╤нша', 4, 2, @BlankDraw);
+  Desk := AppDefine('п║я┌я√п╩', 4, 2, @BlankDraw);
+  Other := AppDefine('п├п╫я┬п╟', 4, 2, @BlankDraw);
 
-  { Системна д╕я з╕ сполученням Alt+F10. }
+  { п║п╦я│я┌п╣п╪п╫п╟ п╢я√я▐ п╥я√ я│п©п╬п╩я┐я┤п╣п╫п╫я▐п╪ Alt+F10. }
   FillChar(Spec, SizeOf(Spec), 0);
   Spec.Identifier := 'system.shutdown';
-  Spec.Caption := 'Вимкнути';
+  Spec.Caption := 'ц╥п╦п╪п╨п╫я┐я┌п╦';
   Spec.Shortcut.Present := True;
   Spec.Shortcut.Key := KeyF10;
   Spec.Shortcut.Modifiers := ModsAlt;
   Spec.Availability := aaEnabled;
   Spec.Group := 'system';
   Spec.Contexts := [acDesk];
-  Check(AppActionRegister(Desk, Spec, Err), 'системну клав╕шу заре╓стровано у Крон╕');
+  Check(AppActionRegister(Desk, Spec, Err), 'я│п╦я│я┌п╣п╪п╫я┐ п╨п╩п╟п╡я√я┬я┐ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╬ я┐ п я─п╬п╫я√');
 
-  { Сп╕льний ре╓стр в╕дхиля╓ повторне сполучення з ╕ншого джерела. }
+  { п║п©я√п╩я▄п╫п╦п╧ я─п╣я■я│я┌я─ п╡я√п╢я┘п╦п╩я▐я■ п©п╬п╡я┌п╬я─п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╥ я√п╫я┬п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟. }
   FillChar(Spec, SizeOf(Spec), 0);
   Spec.Identifier := 'other.thing';
-  Spec.Caption := 'Щось';
+  Spec.Caption := 'п╘п╬я│я▄';
   Spec.Shortcut.Present := True;
   Spec.Shortcut.Key := KeyF10;
   Spec.Shortcut.Modifiers := ModsAlt;
@@ -84,37 +84,37 @@ begin
   Spec.Group := 'other';
   Spec.Contexts := [acDesk];
   Check(not AppActionRegister(Other, Spec, Err),
-    'Крона в╕дхиля╓ повторне сполучення м╕ж програмами');
+    'п я─п╬п╫п╟ п╡я√п╢я┘п╦п╩я▐я■ п©п╬п╡я┌п╬я─п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╪я√п╤ п©я─п╬пЁя─п╟п╪п╟п╪п╦');
 
-  { ╤нша програма ма╓ власну комб╕нац╕ю, яка не ╓ системною. }
+  { п├п╫я┬п╟ п©я─п╬пЁя─п╟п╪п╟ п╪п╟я■ п╡п╩п╟я│п╫я┐ п╨п╬п╪п╠я√п╫п╟я├я√я▌, я▐п╨п╟ п╫п╣ я■ я│п╦я│я┌п╣п╪п╫п╬я▌. }
   Spec.Identifier := 'other.thing';
   Spec.Shortcut.Key := KeyF10 + 1;
   Check(AppActionRegister(Other, Spec, Err),
-    '╕нше сполучення ╕ншо╖ програми ре╓стру╓ться у Крон╕');
+    'я√п╫я┬п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ я√п╫я┬п╬я≈ п©я─п╬пЁя─п╟п╪п╦ я─п╣я■я│я┌я─я┐я■я┌я▄я│я▐ я┐ п я─п╬п╫я√');
 
-  { 1. Системне сполучення знаходиться. }
+  { 1. п║п╦я│я┌п╣п╪п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╥п╫п╟я┘п╬п╢п╦я┌я▄я│я▐. }
   P := AppSystemShortcut(KeyF10, ModsAlt, I);
-  Check(P = Desk, 'системна д╕я знайдена у програм╕ Ст╕л');
+  Check(P = Desk, 'я│п╦я│я┌п╣п╪п╫п╟ п╢я√я▐ п╥п╫п╟п╧п╢п╣п╫п╟ я┐ п©я─п╬пЁя─п╟п╪я√ п║я┌я√п╩');
   Check(AppActionAt(Desk, I, Found) and
     (Found.Identifier = 'system.shutdown'),
-    '╕ це саме вимкнення');
+    'я√ я├п╣ я│п╟п╪п╣ п╡п╦п╪п╨п╫п╣п╫п╫я▐');
 
-  { 2. Чуже сполучення не вида╓ться за системне. }
+  { 2. п╖я┐п╤п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╫п╣ п╡п╦п╢п╟я■я┌я▄я│я▐ п╥п╟ я│п╦я│я┌п╣п╪п╫п╣. }
   P := AppSystemShortcut(KeyF10, 0, I);
-  Check(P < 0, 'та сама клав╕ша без Alt - не системна');
+  Check(P < 0, 'я┌п╟ я│п╟п╪п╟ п╨п╩п╟п╡я√я┬п╟ п╠п╣п╥ Alt - п╫п╣ я│п╦я│я┌п╣п╪п╫п╟');
 
-  { 3. Нев╕дома клав╕ша - н╕чого. }
+  { 3. п²п╣п╡я√п╢п╬п╪п╟ п╨п╩п╟п╡я√я┬п╟ - п╫я√я┤п╬пЁп╬. }
   P := AppSystemShortcut(KeyF10 + 1, ModsAlt, I);
-  Check(P < 0, 'нев╕дома клав╕ша -> -1');
+  Check(P < 0, 'п╫п╣п╡я√п╢п╬п╪п╟ п╨п╩п╟п╡я√я┬п╟ -> -1');
 
-  { 4. Системне в╕кно AppAdopt також шука╓ться й викону╓ться Кроною. }
-  AdoptApp := AppAdopt('Тестове в╕кно', 0, 9);
-  Check(AdoptApp = 0, 'системне в╕кно заре╓стровано в AppAdopt');
+  { 4. п║п╦я│я┌п╣п╪п╫п╣ п╡я√п╨п╫п╬ AppAdopt я┌п╟п╨п╬п╤ я┬я┐п╨п╟я■я┌я▄я│я▐ п╧ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐ п я─п╬п╫п╬я▌. }
+  AdoptApp := AppAdopt('п╒п╣я│я┌п╬п╡п╣ п╡я√п╨п╫п╬', 0, 9);
+  Check(AdoptApp = 0, 'я│п╦я│я┌п╣п╪п╫п╣ п╡я√п╨п╫п╬ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╬ п╡ AppAdopt');
   Check(ActionSourceCreate(askDevice, 'test-device', AdoptSource, Err),
-    'джерело пристрою створено');
+    'п╢п╤п╣я─п╣п╩п╬ п©я─п╦я│я┌я─п╬я▌ я│я┌п╡п╬я─п╣п╫п╬');
   AdoptSpec := Default(TActionSpec);
   AdoptSpec.Identifier := 'system.device-test';
-  AdoptSpec.Caption := 'Перев╕рити пристр╕й';
+  AdoptSpec.Caption := 'п÷п╣я─п╣п╡я√я─п╦я┌п╦ п©я─п╦я│я┌я─я√п╧';
   AdoptSpec.Shortcut.Present := True;
   AdoptSpec.Shortcut.Key := KeyF12;
   AdoptSpec.Shortcut.Modifiers := ModsAlt;
@@ -124,45 +124,45 @@ begin
   ExecutorCalls := 0;
   HandlerCalls := 0;
   Check(AppKronaConnectSource(AdoptSource, [AdoptSpec], AdoptApp,
-    @ExecuteAdoptSource, Err), 'джерело й д╕я атомарно п╕д''╓днан╕ до Крони');
+    @ExecuteAdoptSource, Err), 'п╢п╤п╣я─п╣п╩п╬ п╧ п╢я√я▐ п╟я┌п╬п╪п╟я─п╫п╬ п©я√п╢''я■п╢п╫п╟п╫я√ п╢п╬ п я─п╬п╫п╦');
   Check(AppAddSource(AdoptApp, AdoptSource),
-    'зовн╕шн╓ джерело додано до про╓кц╕╖ системного в╕кна');
-  Check(AppActionBind(AdoptApp, 'system.device-test', 'Система', nil),
-    'д╕ю пристрою прив''язано до меню без другого опису');
+    'п╥п╬п╡п╫я√я┬п╫я■ п╢п╤п╣я─п╣п╩п╬ п╢п╬п╢п╟п╫п╬ п╢п╬ п©я─п╬я■п╨я├я√я≈ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ п╡я√п╨п╫п╟');
+  Check(AppActionBind(AdoptApp, 'system.device-test', 'п║п╦я│я┌п╣п╪п╟', nil),
+    'п╢я√я▌ п©я─п╦я│я┌я─п╬я▌ п©я─п╦п╡''я▐п╥п╟п╫п╬ п╢п╬ п╪п╣п╫я▌ п╠п╣п╥ п╢я─я┐пЁп╬пЁп╬ п╬п©п╦я│я┐');
   AppOnCommand(AdoptApp, @HandleAdoptCommand);
   P := AppSystemShortcut(KeyF12, ModsAlt, I);
   Check((P = AdoptApp) and (I = 0),
-    'системне сполучення знаходиться в системному слот╕ AppAdopt');
+    'я│п╦я│я┌п╣п╪п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╥п╫п╟я┘п╬п╢п╦я┌я▄я│я▐ п╡ я│п╦я│я┌п╣п╪п╫п╬п╪я┐ я│п╩п╬я┌я√ AppAdopt');
   WmInit(Wm, 640, 480);
   RegInit(Reg);
   RegisterStandard(Reg);
   Damage := nil;
   CoreHandle(Wm, Reg, MakeKey(KeyF12, ModsAlt), Damage);
   Check((ExecutorCalls = 1) and (HandlerCalls = 1),
-    'CoreHandle передав системну клав╕шу до виконавця Крони');
+    'CoreHandle п©п╣я─п╣п╢п╟п╡ я│п╦я│я┌п╣п╪п╫я┐ п╨п╩п╟п╡я√я┬я┐ п╢п╬ п╡п╦п╨п╬п╫п╟п╡я├я▐ п я─п╬п╫п╦');
   Check((ExecutorCalls = 1) and (HandlerCalls = 1) and
     (LastApp = AdoptApp) and (LastCmd >= CmdAppBase),
-    'виконавець Крони й обробник AppAdopt викликан╕ р╕вно один раз');
+    'п╡п╦п╨п╬п╫п╟п╡п╣я├я▄ п я─п╬п╫п╦ п╧ п╬п╠я─п╬п╠п╫п╦п╨ AppAdopt п╡п╦п╨п╩п╦п╨п╟п╫я√ я─я√п╡п╫п╬ п╬п╢п╦п╫ я─п╟п╥');
   Check(AppDispatchCommand(Wm, AdoptApp, LastCmd, Damage),
-    'команда з меню проходить тим самим диспетчером');
+    'п╨п╬п╪п╟п╫п╢п╟ п╥ п╪п╣п╫я▌ п©я─п╬я┘п╬п╢п╦я┌я▄ я┌п╦п╪ я│п╟п╪п╦п╪ п╢п╦я│п©п╣я┌я┤п╣я─п╬п╪');
   Check((ExecutorCalls = 2) and (HandlerCalls = 2),
-    'меню й клав╕атура викликають один обробник AppAdopt');
+    'п╪п╣п╫я▌ п╧ п╨п╩п╟п╡я√п╟я┌я┐я─п╟ п╡п╦п╨п╩п╦п╨п╟я▌я┌я▄ п╬п╢п╦п╫ п╬п╠я─п╬п╠п╫п╦п╨ AppAdopt');
   Check(not AppDispatchCommand(Wm, AdoptApp, LastCmd + 1, Damage),
-    'нев╕дома команда ма╓ перейти до звичайного маршруту д╕╖');
+    'п╫п╣п╡я√п╢п╬п╪п╟ п╨п╬п╪п╟п╫п╢п╟ п╪п╟я■ п©п╣я─п╣п╧я┌п╦ п╢п╬ п╥п╡п╦я┤п╟п╧п╫п╬пЁп╬ п╪п╟я─я┬я─я┐я┌я┐ п╢я√я≈');
   Check((ExecutorCalls = 2) and (HandlerCalls = 2),
-    'нев╕дома команда не запуска╓ джерело Крони чи обробник');
+    'п╫п╣п╡я√п╢п╬п╪п╟ п╨п╬п╪п╟п╫п╢п╟ п╫п╣ п╥п╟п©я┐я│п╨п╟я■ п╢п╤п╣я─п╣п╩п╬ п я─п╬п╫п╦ я┤п╦ п╬п╠я─п╬п╠п╫п╦п╨');
   Check(AppKronaSetActionState(AdoptSource, 'system.device-test',
-    aaDisabled, 'Пристр╕й недоступний', False, Err),
-    'недоступн╕сть системно╖ д╕╖ оновлена через Крону');
+    aaDisabled, 'п÷я─п╦я│я┌я─я√п╧ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧', False, Err),
+    'п╫п╣п╢п╬я│я┌я┐п©п╫я√я│я┌я▄ я│п╦я│я┌п╣п╪п╫п╬я≈ п╢я√я≈ п╬п╫п╬п╡п╩п╣п╫п╟ я┤п╣я─п╣п╥ п я─п╬п╫я┐');
   Check(AppDispatchCommand(Wm, AdoptApp, LastCmd, Damage),
-    'вимкнена команда з меню також спожива╓ться без виконання');
+    'п╡п╦п╪п╨п╫п╣п╫п╟ п╨п╬п╪п╟п╫п╢п╟ п╥ п╪п╣п╫я▌ я┌п╟п╨п╬п╤ я│п©п╬п╤п╦п╡п╟я■я┌я▄я│я▐ п╠п╣п╥ п╡п╦п╨п╬п╫п╟п╫п╫я▐');
   Check(AppHandleSystemShortcut(Wm, KeyF12, ModsAlt, Damage),
-    'вимкнене системне сполучення не переда╓ться ╕ншому в╕кну');
+    'п╡п╦п╪п╨п╫п╣п╫п╣ я│п╦я│я┌п╣п╪п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╫п╣ п©п╣я─п╣п╢п╟я■я┌я▄я│я▐ я√п╫я┬п╬п╪я┐ п╡я√п╨п╫я┐');
   Check((ExecutorCalls = 2) and (HandlerCalls = 2),
-    'Крона не запуска╓ вимкнений пристр╕й або його обробник');
+    'п я─п╬п╫п╟ п╫п╣ п╥п╟п©я┐я│п╨п╟я■ п╡п╦п╪п╨п╫п╣п╫п╦п╧ п©я─п╦я│я┌я─я√п╧ п╟п╠п╬ п╧п╬пЁп╬ п╬п╠я─п╬п╠п╫п╦п╨');
 
-  WriteLn('vy_app_system_shortcut selftest: ', Failures, ' збо╖в');
+  WriteLn('vy_app_system_shortcut selftest: ', Failures, ' п╥п╠п╬я≈п╡');
   if Failures = 0 then
-    WriteLn('ус╕ перев╕рки пройдено');
+    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(Failures);
 end.
