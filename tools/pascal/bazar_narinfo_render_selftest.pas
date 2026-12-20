@@ -4,7 +4,7 @@
   bounded input та захист в╕д CR/LF injection. }
 program bazar_narinfo_render_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, bazar_narinfo, bazar_narinfo_render;

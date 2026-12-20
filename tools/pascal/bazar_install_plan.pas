@@ -18,7 +18,7 @@
   Модуль не склада╓ команд запису й не в╕дкрива╓ жодного пристрою. Writer (#1653) мусить
   викликати InstallPlanMayApply перед будь-яким записом; запис дозволено лише у звичайн╕ файли-образи.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 unit bazar_install_plan;
 
 interface
@@ -84,7 +84,7 @@ function InstallPlanPathIsDevice(const Path: string): Boolean;
 implementation
 
 uses
-  SysUtils, bazar_sha256;
+  SysUtils, bazar_sha256, bazar_hex;
 
 function HasControl(const S: string): Boolean;
 var
@@ -97,15 +97,9 @@ begin
 end;
 
 function IsHex64(const S: string): Boolean;
-var
-  I: LongInt;
 begin
-  Result := Length(S) = 64;
-  if not Result then
-    Exit;
-  for I := 1 to 64 do
-    if not (S[I] in ['0'..'9', 'a'..'f']) then
-      Exit(False);
+  { Лише мал╕ л╕тери й р╕вно 64 символи - як було. }
+  Result := IsHexLen(S, HexDigestLen, False);
 end;
 
 function ValidId(const Id: string): Boolean;

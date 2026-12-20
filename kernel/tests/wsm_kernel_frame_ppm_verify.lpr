@@ -5,7 +5,7 @@
 }
 program wsm_kernel_frame_ppm_verify;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   Classes,

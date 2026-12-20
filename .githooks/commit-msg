@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+fail() {
+    printf '%s\n' "WSM commit guard: $1" >&2
+    exit 1
+}
+
+[ "$#" -eq 1 ] || fail "commit message path is required"
+message_file=$1
+[ -f "$message_file" ] || fail "commit message file does not exist"
+
+if grep -Eiq '^[[:space:]]*co-authored-by:' "$message_file"; then
+    fail "co-author trailers are not permitted"
+fi
+
+if grep -Eiq '^[^[:cntrl:]]*generated with .*(claude|anthropic|codex|copilot|chatgpt|openai)' "$message_file"; then
+    fail "agent-generated author footers are not permitted"
+fi
+
+if grep -Eiq 'https?://[^[:space:]]*(claude\.ai|claude\.com|anthropic|openai|copilot)[^[:space:]]*(session|/code/)' "$message_file"; then
+    fail "agent session URLs are not permitted in commit messages"
+fi

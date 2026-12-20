@@ -12,7 +12,7 @@
   укра╖нський текст непом╕тно. }
 program koi8u_iconv;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   cpkoi8_u, fpwidestring, SysUtils;

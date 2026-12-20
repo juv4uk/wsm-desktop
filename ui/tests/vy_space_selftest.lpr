@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест геометр╕╖ камери: меж╕, в╕дмови, round-trip, як╕р zoom. }
 program vy_space_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 uses SysUtils, vy_space;
 var Fails, Checks: LongInt;
 

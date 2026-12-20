@@ -18,7 +18,7 @@
   кожен можна перев╕рити окремо. Н╕чого не кида╓. }
 unit vy_trash;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 

@@ -4,7 +4,7 @@
   Перев╕рка точних залежностей Bazar. Пакетний ID ╓ ключем у сховищ╕;
   жодного пошуку сум╕сно╖ верс╕╖ чи п╕дстановки за назвою нема╓.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 unit bazar_dependencies;
 
 interface

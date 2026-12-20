@@ -3,7 +3,7 @@
 { ╤нтеграц╕йний самотест FPC keygen/sign Guix narinfo через libgcrypt. }
 program bazar_guix_signature_sign_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, bazar_guix_signature, bazar_narinfo

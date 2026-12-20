@@ -2,7 +2,7 @@
 { Compile-only probe: the standard KOI8-U mapping and FPC conversion manager. }
 program koi8u_embedded_combined_probe;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   fpwidestring, cpkoi8_u;
