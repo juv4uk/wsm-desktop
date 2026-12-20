@@ -63,7 +63,7 @@ var
   Disk: TNvmeDisk;
   SavedPage: PByte = nil;
   SavedPhys: QWord = 0;
-  NamePrefix: string = '';
+  NamePrefix: ShortString = '';
 
 procedure SayHex64(V: QWord);
 begin

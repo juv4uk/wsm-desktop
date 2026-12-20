@@ -60,7 +60,7 @@ var
   { Те, що потрібне, щоб відкрити порт знову, коли вікно ~Диски~ просить сектор. }
   SavedPage: PByte = nil;
   SavedPhys: QWord = 0;
-  NamePrefix: string = '';
+  NamePrefix: ShortString = '';
 
 procedure SayHex64(V: QWord);
 begin

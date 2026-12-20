@@ -40,7 +40,7 @@ procedure DrawSystemSymbol(var F: TFrame; X, Y, Symbol: LongInt; Inverse: Boolea
 implementation
 
 const
-  SystemNames: array[0..SystemSymbolCount - 1] of string = (
+  SystemNames: array[0..SystemSymbolCount - 1] of string[31] = (
     'Система', 'Екран', 'Звук', 'Мережа', 'Живлення', 'Сховище',
     'Клавіатура', 'Мова', 'Безпека', 'Оновлення', 'Час', 'Користувачі', 'Миша',
     'Налаштування'
