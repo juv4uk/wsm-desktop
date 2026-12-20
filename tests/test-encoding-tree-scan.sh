@@ -1,0 +1,35 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Test clean UTF-8 and two known Ukrainian encoding-corruption classes.
+set -eu
+LC_ALL=C
+export LC_ALL
+root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+repo="$tmp/repo"
+mkdir -p "$repo/scripts" "$repo/tools/pascal" "$repo/tools/encoding/maps"
+cp "$root/scripts/check-encoding-tree.sh" "$repo/scripts/"
+cp "$root/tools/pascal/wsm_encoding_scan.pas" "$repo/tools/pascal/"
+cp "$root/tools/encoding/maps/koi8u-to-unicode.tsv" "$repo/tools/encoding/maps/"
+cp "$root/tools/encoding/maps/koi8u-display-conflicts.tsv" "$repo/tools/encoding/maps/"
+git -C "$repo" init -q
+git -C "$repo" config user.name "WSM encoding test"
+git -C "$repo" config user.email "encoding-test@example.invalid"
+printf '\320\237\321\200\320\270\320\262\321\226\321\202\n' > "$repo/good.txt"
+git -C "$repo" add .
+(cd "$repo" && sh scripts/check-encoding-tree.sh)
+printf '\303\262\303\205\302\244\303\223\303\224\303\222\n' > "$repo/bad-mojibake.txt"
+git -C "$repo" add bad-mojibake.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: Latin-1 mojibake passed" >&2; exit 1
+fi
+grep -Fq 'KOI8U_AS_LATIN1_MOJIBAKE bad-mojibake.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm -q bad-mojibake.txt
+printf '\342\225\223\n' > "$repo/bad-glyph.txt"
+git -C "$repo" add bad-glyph.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: pseudo-graphic substitution passed" >&2; exit 1
+fi
+grep -Fq 'KOI8U_PSEUDOGRAPHIC_SUBSTITUTE bad-glyph.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+echo "ENCODING_SCAN_TEST_PASS: clean UTF-8 accepted; both corruptions rejected"
