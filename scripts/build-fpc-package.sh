@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# âÁÊÔÉ, Á ÎÅ ÌÏËÁÌØ: ÄÖÅÒÅÌÁ Ê ÄÏËÕÍÅÎÔÉ - KOI8-U, ¦ grep Õ UTF-8
-# ÌÏËÁÌ¦ ××ÁÖÁ× ÂÉ §È Ä×¦ÊËÏ×ÉÍÉ (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
+# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Native FPC 3.3.1 bootstrap: pinned upstream sources -> FPC -> Bazar NAR.
