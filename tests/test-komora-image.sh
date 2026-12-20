@@ -28,11 +28,11 @@ IMG=$WORK/store.img
 [ "$(wc -l < "$WORK/expected.txt")" -ge 40 ] && ok "еталон м╕стить перел╕к пакет╕в" || bad "еталон закороткий"
 
 "$TOOL" list "$IMG" > "$WORK/pascal.txt" && ok "wsm-komora list" || bad "wsm-komora list"
-cmp -s "$WORK/expected.txt" "$WORK/pascal.txt" && ok "читач Pascal зб╕га╓ться з еталоном збирача" \
+sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/pascal.txt" >/dev/null 2>&1 && ok "читач Pascal зб╕га╓ться з еталоном збирача" \
   || { bad "читач Pascal не зб╕га╓ться з еталоном"; diff "$WORK/expected.txt" "$WORK/pascal.txt" | head -5; }
 
 sh "$REF" "$IMG" > "$WORK/shell.txt" && ok "shell-читач в╕дпрацював" || bad "shell-читач в╕дмовив"
-cmp -s "$WORK/expected.txt" "$WORK/shell.txt" && ok "shell-читач зб╕га╓ться з еталоном збирача" \
+sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/shell.txt" >/dev/null 2>&1 && ok "shell-читач зб╕га╓ться з еталоном збирача" \
   || { bad "shell-читач не зб╕га╓ться з еталоном"; diff "$WORK/expected.txt" "$WORK/shell.txt" | head -5; }
 
 "$TOOL" rings "$IMG" > "$WORK/rings.txt"
@@ -60,11 +60,11 @@ cp "$IMG" "$WORK/bad1.img"
 flip "$WORK/bad1.img" $((32 * 4096 + 300))
 "$TOOL" list "$WORK/bad1.img" > "$WORK/bad1.out" 2>/dev/null && rc=0 || rc=$?
 if [ $rc -ne 0 ]; then ok "Pascal: пошкодження блока 32 да╓ помилку"
-elif cmp -s "$WORK/expected.txt" "$WORK/bad1.out"; then ok "Pascal: байт у блоц╕ 32 не мав насл╕дк╕в"
+elif sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/bad1.out" >/dev/null 2>&1; then ok "Pascal: байт у блоц╕ 32 не мав насл╕дк╕в"
 else bad "Pascal в╕ддав ХИБН╤ дан╕ п╕сля пошкодження"; fi
 sh "$REF" "$WORK/bad1.img" > "$WORK/bad1s.out" 2>/dev/null && rc=0 || rc=$?
 if [ $rc -ne 0 ]; then ok "shell: пошкодження блока 32 да╓ помилку"
-elif cmp -s "$WORK/expected.txt" "$WORK/bad1s.out"; then ok "shell: байт у блоц╕ 32 не мав насл╕дк╕в"
+elif sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/bad1s.out" >/dev/null 2>&1; then ok "shell: байт у блоц╕ 32 не мав насл╕дк╕в"
 else bad "shell в╕ддав ХИБН╤ дан╕ п╕сля пошкодження"; fi
 
 # 2) з╕псувати кожен 4-й блок даних у першому байт╕: кожен випадок помилка або еталон
@@ -75,7 +75,7 @@ while [ $blk -lt 120 ]; do
   cp "$IMG" "$WORK/bad2.img"
   flip "$WORK/bad2.img" $((blk * 4096 + 7))
   if "$TOOL" list "$WORK/bad2.img" > "$WORK/bad2.out" 2>/dev/null; then
-    cmp -s "$WORK/expected.txt" "$WORK/bad2.out" || wrong=$((wrong + 1))
+    sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/bad2.out" >/dev/null 2>&1 || wrong=$((wrong + 1))
   else
     errs=$((errs + 1))
   fi
