@@ -421,6 +421,32 @@ jobs:
       - name: Compile and link freestanding K0 UEFI image
         run: bash kernel/build-uefi-image.sh
 
+      - name: Self-test the FPC K0 image orchestrator
+        run: make -C kernel FPC=fpc selftest
+
+      - name: Rebuild K0 with the FPC orchestrator and compare byte for byte
+        run: |
+          set -euo pipefail
+          # kernel/build-uefi-image.sh, in the step above, stays the reference
+          # orchestrator for stage 1. This step only proves that the FPC
+          # orchestrator produces the same image byte for byte; it builds into a
+          # separate OUT directory so the shell-built kernel/out artifact, which
+          # the ISO step below consumes, is left exactly as the shell made it.
+          reference=kernel/out/wsm-k0-uefi.img
+          test -s "$reference"
+          cp "$reference" "$RUNNER_TEMP/k0-shell-reference.img"
+          fpc_out="$RUNNER_TEMP/k0-fpc-out"
+          make -C kernel FPC=fpc OUT="$fpc_out" \
+            FPC_COMPILER="$FPC_COMPILER" FPC_RTL="$FPC_RTL" image
+          test -s "$fpc_out/wsm-k0-uefi.img"
+          cmp -s "$RUNNER_TEMP/k0-shell-reference.img" "$fpc_out/wsm-k0-uefi.img" || {
+            echo "FPC orchestrator output differs byte-for-byte from the shell reference" >&2
+            sha256sum "$RUNNER_TEMP/k0-shell-reference.img" "$fpc_out/wsm-k0-uefi.img" >&2
+            exit 1
+          }
+          echo "K0_FPC_ORCHESTRATOR=PASS"
+          echo "K0_FPC_IMAGE_BYTE_IDENTICAL=PASS"
+
       - name: Package the compiled K0 as a UEFI El Torito ISO
         env:
           SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
