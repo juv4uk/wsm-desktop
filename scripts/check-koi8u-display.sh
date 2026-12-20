@@ -8,12 +8,11 @@ map="$root/tools/encoding/maps/koi8u-display-conflicts.tsv"
 [ -s "$map" ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: missing conflict table" >&2; exit 2; }
 bad=0
 checked=0
-# Enumerate the index first, then filter suffixes in shell. This avoids
-# pathspec glob differences between Git versions and includes nested sources.
-for file in $(git ls-files); do
-  case "$file" in *.pas|*.lpr|*.pp) ;; *) continue ;; esac
-  [ -f "$file" ] || continue
+check_file() {
+  file=$1
+  [ -f "$file" ] || return 0
   file_bad=0
+
   while IFS=';' read -r byte good goodhex goodoct wrong wronghex wrongoct; do
     case "$byte" in ""|\#*) continue;; esac
     glyph=$(printf '%b' "$wrongoct")
@@ -40,8 +39,21 @@ for file in $(git ls-files); do
     echo "KOI8U_DISPLAY_GUARD_FAIL: $file has non-ASCII content without an active codepage directive" >&2
     file_bad=1
   fi
+
   [ "$file_bad" -eq 0 ] || bad=$((bad+1))
+}
+
+# This production renderer owns user-visible desktop labels. Keep it as an
+# explicit sentinel as well as part of the general tracked-source scan.
+[ -f ui/src/vy_wm.pas ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: missing ui/src/vy_wm.pas" >&2; exit 2; }
+check_file ui/src/vy_wm.pas
+
+for file in $(git ls-files); do
+  case "$file" in *.pas|*.lpr|*.pp) ;; *) continue ;; esac
+  [ "$file" = "ui/src/vy_wm.pas" ] && continue
+  check_file "$file"
 done
+
 [ "$checked" -gt 0 ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: no KOI8-U Pascal sources found" >&2; exit 2; }
 [ "$bad" -eq 0 ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: rejected $bad source files" >&2; exit 1; }
 echo "KOI8U_DISPLAY_GUARD_PASS: checked $checked KOI8-U sources"
