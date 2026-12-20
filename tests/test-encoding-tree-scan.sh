@@ -19,9 +19,20 @@ git -C "$repo" config user.email "encoding-test@example.invalid"
 # The FPC KOI8-U wrapper materializes this compiler map in the current directory.
 printf '21866.txt\ntools/pascal/21866.txt\n' > "$repo/.gitignore"
 printf '\320\237\321\200\320\270\320\262\321\226\321\202\n' > "$repo/good.opaque"
+printf '%s\n' 'Перевірка UTF-8 у Markdown' > "$repo/good.md"
 printf '\362\305\244\323\324\322\n' > "$repo/good-koi8u.opaque"
 git -C "$repo" add .
 (cd "$repo" && sh scripts/check-encoding-tree.sh)
+
+# GitHub and interchange formats require UTF-8 blobs, never raw KOI8-U bytes.
+printf '\362\305\244\323\324\322\n' > "$repo/bad-boundary.json"
+git -C "$repo" add bad-boundary.json
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: raw KOI8-U in JSON boundary passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_BOUNDARY_NON_UTF8 bad-boundary.json:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-boundary.json
+rm -f "$repo/bad-boundary.json"
 printf '\303\262\303\205\302\244\303\223\303\224\303\222\n' > "$repo/bad-mojibake.txt"
 git -C "$repo" add bad-mojibake.txt
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
@@ -111,4 +122,4 @@ printf 'untracked\n' > "$repo/new-source.opaque"
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: untracked file was not rejected" >&2; exit 1
 fi
-echo "ENCODING_SCAN_TEST_PASS: six corruption classes, mixed lines, dirty and untracked trees"
+echo "ENCODING_SCAN_TEST_PASS: six corruption classes, UTF-8 boundary policy, mixed lines, dirty and untracked trees"
