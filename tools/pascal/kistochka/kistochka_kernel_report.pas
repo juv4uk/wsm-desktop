@@ -283,7 +283,7 @@ begin
     DepFailedName := '';
     DepFailedLine := 0;
     if ProbeCodegen(Dir, PChar(SourceText), Length(SourceText), Arena, Root,
-      SameText(ExtractFileExt(Path), '.lpr'),
+      (Arena.Nodes[Root].Kind = akProgram),
       CodeError, ErrorOffset, ErrorModule) then
     begin
       Inc(CodegenOk);

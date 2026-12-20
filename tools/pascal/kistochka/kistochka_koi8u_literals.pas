@@ -61,21 +61,23 @@ var
   L: TLexer;
   Token: TToken;
   Source: PChar;
+  Stream: TFileStream;
   InFile, SequencesHere: LongInt;
 begin
-  try
-    Text := '';
-    with TFileStream.Create(Path, fmOpenRead or fmShareDenyNone) do
-    try
-      SetLength(Text, Size);
-      if Size > 0 then
-        ReadBuffer(Text[1], Size);
-    finally
-      Free;
-    end;
-  except
-    WriteLn('SKIP: не чита╓ться ', Path);
+  if not FileExists(Path) then
+  begin
+    WriteLn('SKIP: файл не знайдено ', Path);
     Exit;
+  end;
+
+  Text := '';
+  Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
+  try
+    SetLength(Text, Stream.Size);
+    if Stream.Size > 0 then
+      Stream.ReadBuffer(Text[1], Stream.Size);
+  finally
+    Stream.Free;
   end;
 
   Inc(FilesScanned);
