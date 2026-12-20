@@ -32,6 +32,27 @@ rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rust-sr
 cargo +"$RUST_TOOLCHAIN" --version
 rustc +"$RUST_TOOLCHAIN" --version
 
+HOST_COMPILER="\${FPC_KOI8U_REAL:-$(command -v fpc || true)}"
+[[ -n "$HOST_COMPILER" && -x "$HOST_COMPILER" ]] || {
+  echo "pinned host Free Pascal compiler is required for UEFI preparation" >&2; exit 1;
+}
+HOST_FPC_VERSION=$("$HOST_COMPILER" -iV)
+case "$HOST_FPC_VERSION" in
+  3.2.2|3.3.1) ;;
+  *) echo "unsupported host FPC version for UEFI preparation: $HOST_FPC_VERSION" >&2; exit 1 ;;
+esac
+HOST_TOOLS="$OUT/host-tools"
+mkdir -p "$HOST_TOOLS/units" "$HOST_TOOLS/bin"
+for tool in wsm_patch_uefi_bootloader wsm_boot_config; do
+  "$HOST_COMPILER" -n -Mobjfpc -Sh -O2 \
+    -FU"$HOST_TOOLS/units" -FE"$HOST_TOOLS/bin" \
+    "$ROOT/kernel/tools/$tool.lpr" > "$HOST_TOOLS/$tool.compile.log" 2>&1 || {
+      cat "$HOST_TOOLS/$tool.compile.log" >&2
+      echo "FPC UEFI preparation tool failed to compile: $tool" >&2
+      exit 1
+    }
+done
+
 SRC="$OUT/bootloader-source"
 TARGET="$OUT/bootloader-target"
 rm -rf "$SRC" "$TARGET"
@@ -43,15 +64,14 @@ actual_commit=$(git -C "$SRC" rev-parse HEAD)
 [[ "$actual_commit" == "$BOOTLOADER_COMMIT" ]] || {
   echo "bootloader source commit mismatch: $actual_commit" >&2; exit 1;
 }
-git -C "$SRC" apply --check "$ROOT/$BOOTLOADER_PATCH"
-git -C "$SRC" apply "$ROOT/$BOOTLOADER_PATCH"
+"$HOST_TOOLS/bin/wsm_patch_uefi_bootloader" "$SRC/uefi/src/main.rs"
 grep -Fq 'm.info().resolution() == (width, height)' "$SRC/uefi/src/main.rs" || {
-  echo "exact GOP mode preference patch was not applied" >&2; exit 1;
+  echo "exact GOP mode preference transform was not applied" >&2; exit 1;
 }
 grep -Fq 'gop.modes()' "$SRC/uefi/src/main.rs" || {
   echo "GOP fallback mode search is missing" >&2; exit 1;
 }
-grep -Fq '.min_by_key(|m|' "$SRC/uefi/src/main.rs" || {
+[[ $(grep -Fc '.min_by_key(|m|' "$SRC/uefi/src/main.rs") -eq 3 ]] || {
   echo "GOP fallback does not prefer the smallest acceptable mode" >&2; exit 1;
 }
 
@@ -78,9 +98,9 @@ cp "${EFI_FILES[0]}" "$OUT/BOOTX64.EFI"
   echo "built bootloader is not a PE/COFF executable" >&2; exit 1;
 }
 efi_sha=$(sha256sum "$OUT/BOOTX64.EFI" | sed -n 's/ .*//p')
-patch_sha=$(sha256sum "$ROOT/$BOOTLOADER_PATCH" | sed -n 's/ .*//p')
+transformer_sha=$(sha256sum "$ROOT/kernel/tools/wsm_patch_uefi_bootloader.lpr" | sed -n 's/ .*//p')
 echo "K0_BOOTLOADER_SOURCE=PASS tag=$BOOTLOADER_TAG commit=$actual_commit"
-echo "K0_BOOTLOADER_PATCH=PASS sha256=$patch_sha"
+echo "K0_BOOTLOADER_TRANSFORM=PASS sha256=$transformer_sha"
 echo "K0_BOOTLOADER_EFI=PASS sha256=$efi_sha"
 
 # Preserve the immutable upstream BootConfig template, then set the WSM target
@@ -94,25 +114,7 @@ template_sha=$(git hash-object "$TEMPLATE")
 [[ "$template_sha" == "3eec812997bbd748b9fb8ae5dd9694985f32181b" ]] || {
   echo "boot config template blob mismatch: $template_sha" >&2; exit 1;
 }
-HOST_COMPILER="${FPC_KOI8U_REAL:-$(command -v fpc || true)}"
-[[ -n "$HOST_COMPILER" && -x "$HOST_COMPILER" ]] || {
-  echo "pinned host Free Pascal compiler is required for GOP config generation" >&2; exit 1;
-}
-HOST_FPC_VERSION=$("$HOST_COMPILER" -iV)
-case "$HOST_FPC_VERSION" in
-  3.2.2|3.3.1) ;;
-  *) echo "unsupported host FPC version for GOP config generator: $HOST_FPC_VERSION" >&2; exit 1 ;;
-esac
-GENERATOR="$ROOT/kernel/tools/wsm_boot_config.lpr"
-GENERATOR_OUT="$OUT/boot-config-host"
-mkdir -p "$GENERATOR_OUT/units" "$GENERATOR_OUT/bin"
-"$HOST_COMPILER" -n -Mobjfpc -Sh -O2 \
-  -FU"$GENERATOR_OUT/units" -FE"$GENERATOR_OUT/bin" \
-  "$GENERATOR" > "$GENERATOR_OUT/compile.log" 2>&1 || {
-    cat "$GENERATOR_OUT/compile.log" >&2
-    echo "FPC GOP config generator compilation failed" >&2
-    exit 1
-  }
+GENERATOR_OUT="$HOST_TOOLS"
 "$GENERATOR_OUT/bin/wsm_boot_config" "$TEMPLATE" "$OUT/bootloader-config.bin" \
   > "$GENERATOR_OUT/generate.log" 2>&1 || {
     cat "$GENERATOR_OUT/generate.log" >&2

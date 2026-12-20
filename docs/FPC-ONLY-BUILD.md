@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-Цей документ описує перший наскрізний шлях збірки active WSM system без GNU Guix. Канонічний entrypoint:
+Цей документ описує перший наскрізний шлях збірки active WSM system без GNU Guix. Цей шлях не викликає Guix, Python або зовнішній менеджер пакетів: збіркою керують FPC і Bazar. Канонічний entrypoint:
 
 ```sh
 FPC=/path/to/fpc-3.3.1/bin/fpc \
