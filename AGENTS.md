@@ -210,3 +210,20 @@ Before committing, configure `git config user.name AHAPXICT` and `git config use
 Do not add `Co-authored-by` trailers, AI/agent co-author attributions, generated-by footers, or agent-session URLs. AI tools are tools, not authors or co-authors of the owner's work. The tracked `.githooks/pre-commit`, `.githooks/commit-msg`, and `.githooks/pre-push` checks enforce the identity and attribution rules for new local commits and outgoing commits.
 
 Preserve truthful author and committer metadata for genuine upstream/third-party commits and GitHub-generated merge records already present in the project's history. Do not relabel another person's original work as `AHAPXICT`. Those historical records document provenance; they do not make those people co-authors of the owner's new work.
+
+
+<!-- OWNER-DEFAULT-BRANCH-FIRST:BEGIN -->
+# ОБОВ'ЯЗКОВО: працювати безпосередньо в основній гілці
+
+**Звичайний і постійний режим роботи — безпосередньо в основній (default) гілці цього репозиторію.** Спершу перевір фактичну назву default branch у хостингу: це може бути `main`, `master`, `dev` або інша назва. Не вважай, що в кожному репозиторії вона зветься `main`.
+
+- Не створюй нові робочі, feature, fix, agent, work або тимчасові гілки для звичайних задач. Не переходь на іншу гілку лише за звичкою, «для чистоти», паралельної роботи агентів або відкриття PR.
+- Перевіряй, що робоча копія на актуальній основній гілці; перед змінами дивись `git status`, останній commit і віддалений стан. Не скидай, не очищай і не перезаписуй незрозумілі чи незакомічені зміни.
+- Виконуй звичайні зміни, тести й коміти прямо в основній гілці. Не обходь branch protection, обов'язковий review, CI чи дозволи; не використовуй force-push і не переписуй історію.
+- **Єдиний вузький виняток:** гілка потрібна через об'єктивну технічну/процесну вимогу (наприклад, хостинг реально забороняє прямий запис у захищену default branch або конкретна зовнішня процедура обов'язково вимагає PR). Самої зручності, звички чи бажання ізолювати задачу недостатньо. Зафіксуй точну причину; якщо вона не доведена — працюй в основній гілці.
+- Виняткова гілка має бути короткоживучою й містити лише одну вузьку зміну. Після обов'язкових перевірок негайно інтегруй її в основну гілку дозволеним способом і видали гілку. Не залишай завершені, дублюючі чи «про запас» гілки.
+- Після задачі перевір, що результат є в основній гілці й не залишилося створеної для неї тимчасової гілки.
+
+Повна міжрепозиторна політика: [BRANCH-WORKFLOW.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/BRANCH-WORKFLOW.md). У разі конфлікту з давнішими загальними правилами про короткі робочі гілки цей пізніший припис власника має пріоритет.
+<!-- OWNER-DEFAULT-BRANCH-FIRST:END -->
+
