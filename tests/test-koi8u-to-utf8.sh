@@ -21,6 +21,7 @@ git config user.email selftest@example.invalid
 git config user.name selftest
 mkdir -p scripts
 cp "$script" scripts/koi8u-to-utf8.sh
+cp "$root/scripts/koi8u-boundaries.sh" scripts/
 
 fails=0
 pass() { echo "  PASS  $1"; }

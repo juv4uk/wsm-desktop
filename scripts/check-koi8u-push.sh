@@ -1,17 +1,25 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Гвард KOI8-U: не да╓ запушити Pascal-джерело, яке ще в UTF-8 (вказ╕вка #2506).
+# Гвард кодування: KOI8-U - типове кодування дерева, ╕ воно перев╕ря╓ться на
+# push. Unicode у репозитор╕й не вносять; коли в╕н потр╕бен зовн╕, його
+# д╕стають конвертером scripts/koi8u-to-utf8.sh.
 #
-# Що перев╕ря╓ться: файли .pas, .lpr, .pp, .inc у тих ком╕тах, як╕ зараз п╕дуть
-# у push. Файл порушу╓ правило, якщо в╕н (а) м╕стить байти поза ASCII ╕ (б)
-# чита╓ться як UTF-8. Справжн╓ KOI8-U як UTF-8 не чита╓ться, тож у л╕чильник не
-# потрапля╓. Це та сама м╕ра, що в ратчет╕ scripts/check-koi8u-tree.sh, т╕льки
-# не по всьому дереву, а по зм╕нах, як╕ людина зараз пушить.
+# Що перев╕ря╓ться: УС╤ текстов╕ файли, як╕ зм╕нюють ком╕ти в цьому push, а не
+# т╕льки Pascal. Файл порушу╓ правило, якщо в╕н:
+#   1) м╕стить символ зам╕ни U+FFFD - сл╕д з╕рваного перекодування;
+#   2) м╕стить керуюч╕ байти, кр╕м табуляц╕╖ та переносу рядка;
+#   3) у UTF-8, хоч увесь його текст ╓ в таблиц╕ KOI8-U (стандарт: KOI8-U -
+#      перший виб╕р, UTF-8 - лише коли символу в KOI8-U нема╓ або формат
+#      прямо вимага╓ UTF-8).
 #
-# Чому не вс╕ текстов╕ файли: .md у цьому репозитор╕╖ лежить у git як UTF-8
-# (working-tree-encoding=KOI8-U у .gitattributes), а .json/.yml - машинн╕
-# формати, як╕ GitHub чита╓ як UTF-8. ╥х гвард не судить, щоб не давати
-# хибних в╕дмов.
+# Вм╕ст беремо через "git cat-file --filters", тобто в тому вигляд╕, у якому
+# файл лежить у робочому дерев╕. Це важливо для .md: у git в╕н збер╕га╓ться як
+# UTF-8 (working-tree-encoding=KOI8-U у .gitattributes), а в дерев╕ - KOI8-U.
+# Без ф╕льтр╕в гвард скаржився б на кожен укра╖нський документ.
+#
+# Меж╕ (що не судиться взагал╕) - в одному м╕сц╕: scripts/koi8u-boundaries.sh,
+# його ж чита╓ перекодувач scripts/koi8u-convert.sh. Причини там же: машинн╕
+# формати, тексти л╕ценз╕й ╕ про╓кц╕╖, як╕ за задумом читають UTF-8.
 #
 # Використання:
 #   sh scripts/check-koi8u-push.sh                 # як pre-push: чита╓ stdin
@@ -23,6 +31,8 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
 
+. "$root/scripts/koi8u-boundaries.sh"
+
 zero=0000000000000000000000000000000000000000
 is_zero() { [ "$1" = "$zero" ]; }
 
@@ -32,8 +42,6 @@ trap 'rm -rf "$tmp"' EXIT
 bad=0
 checked=0
 
-# Один файл у конкретному ком╕т╕: беремо блоб ╕з git, а не з робочого дерева,
-# бо хук ма╓ бачити саме те, що п╕де на сервер.
 violation() {
   printf 'ПОРУШЕННЯ: %s (%s) %s\n' "$1" "$(git rev-parse --short "$2")" "$3" >&2
   bad=$((bad + 1))
@@ -42,38 +50,46 @@ violation() {
 check_blob() {
   commit=$1
   path=$2
-  git show "$commit:$path" > "$tmp/blob" 2>/dev/null || return 0
+  koi8u_boundary_path "$path" && return 0
+  # Вм╕ст як у робочому дерев╕: з ф╕льтрами .gitattributes.
+  git cat-file --filters "$commit:$path" > "$tmp/blob" 2>/dev/null || return 0
 
-  # 1. Символ зам╕ни U+FFFD: сл╕д з╕рваного перекодування або вставки з чужого
-  #    джерела. Такий байт не несе ╕нформац╕╖ - його видно як ромбик.
+  # Дв╕йков╕ файли не судимо: NUL у перших 8 КБ означа╓ "це не текст".
+  nul=$(LC_ALL=C head -c 8192 "$tmp/blob" | LC_ALL=C tr -dc '\000' | wc -c)
+  [ "$nul" -eq 0 ] || return 0
+
+  checked=$((checked + 1))
+
+  # 1. Символ зам╕ни U+FFFD: на екран╕ це ромбик, ╕нформац╕╖ в╕н не несе.
   if LC_ALL=C grep -qF "$(printf '\357\277\275')" "$tmp/blob"; then
     violation "$path" "$commit" 'м╕стить символ зам╕ни U+FFFD'
     return 0
   fi
 
-  # 2. Керуюч╕ байти, кр╕м табуляц╕╖ та переносу рядка: джерело мусить бути
-  #    текстом, який видно на екран╕, а не сум╕шшю з дв╕йковим см╕ттям.
+  # 2. Керуюч╕ байти, кр╕м табуляц╕╖ та переносу рядка: сум╕ш тексту з╕ см╕ттям.
   if LC_ALL=C tr -d '\11\12\15' < "$tmp/blob" | LC_ALL=C grep -q '[[:cntrl:]]'; then
     violation "$path" "$commit" 'м╕стить нев╕дображуван╕ керуюч╕ байти'
     return 0
   fi
 
-  # 3. Не-ASCII, який чита╓ться як UTF-8: джерело ще в UTF-8. Справжн╓ KOI8-U
-  #    як UTF-8 не чита╓ться, тож ця перев╕рка його не зач╕па╓.
+  # 3. Не-ASCII, який чита╓ться як UTF-8: файл у UTF-8. Дал╕ - за стандартом
+  #    docs/encoding/ENCODING-STANDARD.md: KOI8-U перший виб╕р, UTF-8 - останн╕й
+  #    вар╕ант. Тому судимо не саме кодування, а можлив╕сть: якщо весь текст
+  #    файлу ╓ в таблиц╕ KOI8-U, то UTF-8 тут не ма╓ виправдання.
   LC_ALL=C grep -q '[^ -~	]' "$tmp/blob" 2>/dev/null || return 0
   iconv -f UTF-8 -t UTF-8 < "$tmp/blob" > /dev/null 2>&1 || return 0
-  violation "$path" "$commit" 'ще в UTF-8'
+  if iconv -f UTF-8 -t KOI8-U < "$tmp/blob" > /dev/null 2>&1; then
+    violation "$path" "$commit" 'у UTF-8, хоч увесь текст ╓ в KOI8-U - перекодуй'
+  fi
 }
 
 check_range() {
   base=$1
   head=$2
   [ -n "$base" ] || return 0
-  git diff --name-only --diff-filter=ACMR "$base" "$head" \
-    -- '*.pas' '*.lpr' '*.pp' '*.inc' > "$tmp/list" 2>/dev/null || return 0
+  git diff --name-only --diff-filter=ACMR "$base" "$head" > "$tmp/list" 2>/dev/null || return 0
   while IFS= read -r path; do
     [ -n "$path" ] || continue
-    checked=$((checked + 1))
     check_blob "$head" "$path"
   done < "$tmp/list"
 }
@@ -120,7 +136,7 @@ else
 fi
 
 if [ "$bad" -gt 0 ]; then
-  printf 'ГВАРД KOI8-U: %d файл(╕в) у UTF-8. Перекодуй: sh scripts/koi8u-convert.sh --write <шлях>\n' "$bad" >&2
+  printf 'ГВАРД KOI8-U: %d порушення(нь). Перекодуй: sh scripts/koi8u-convert.sh --write <шлях>\n' "$bad" >&2
   exit 1
 fi
-printf 'ГВАРД KOI8-U: чисто (перев╕рено файл╕в: %d)\n' "$checked"
+printf 'ГВАРД KOI8-U: чисто (перев╕рено текстових файл╕в: %d)\n' "$checked"

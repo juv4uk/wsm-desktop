@@ -41,21 +41,10 @@ trap 'rm -f "$tmp" "$tmp.map" "$tmp.raw"' EXIT
 #   сам конвертер - він описує UTF-8-шаблони, у KOI8-U їх не виразити;
 #   проєкція ALGO, латинка, генератор uk-ide, шрифтове дослідження й два
 #   вектори codegen - вони за задумом читають UTF-8.
-skip_path() {
-  case "$1" in
-    .github/*|*.json) return 0 ;;
-    LICENSE*|LICENSES/*) return 0 ;;
-    scripts/koi8u-convert.sh) return 0 ;;
-    tools/pascal/wsm_pascal_ua*.pas) return 0 ;;
-    tools/pascal/wsm_latynka.pas|tools/pascal/latunka*.pas) return 0 ;;
-    tools/pascal/wsm_gen_uk_ide.pas) return 0 ;;
-    tools/pascal/wsm_fpc_diagnostics_selftest.pas) return 0 ;;
-    ui/fonts/studies/*) return 0 ;;
-    tools/pascal/kistochka/compat/codegen/kernel_for_global_counter.pas) return 0 ;;
-    tools/pascal/kistochka/compat/codegen/kernel_shortstring_copy.pas) return 0 ;;
-  esac
-  return 1
-}
+# Межі перекодування живуть в одному місці - scripts/koi8u-boundaries.sh.
+# Його ж читає гвард scripts/check-koi8u-push.sh, щоб списки не розходилися.
+. "$root/scripts/koi8u-boundaries.sh"
+skip_path() { koi8u_boundary_path "$1"; }
 
 for f in $files; do
   [ -f "$f" ] || continue
