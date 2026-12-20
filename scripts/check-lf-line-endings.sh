@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# 5@52V@OT LF C Git index V @>1>G><C 45@52V; 40=V D09;V2 =5 ?5@5:>4>2CT.
+# Check LF in the Git index and working tree without rewriting file content.
 set -eu
 
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd -P)
