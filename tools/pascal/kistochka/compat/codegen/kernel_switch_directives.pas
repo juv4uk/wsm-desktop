@@ -5,7 +5,7 @@
   на вих╕д не вплива╓ - але лексер мусить його прийняти.
   Саме через {$Q-}{$R-} не розбирався kernel/wsm_block.pas, а в╕д
   нього залежали чотири модул╕ ядра. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$B-}{$S-}
+{$mode fpc}{$H+}{$Q-}{$R-}{$B-}{$S-}
 program kernel_switch_directives;
 
 var

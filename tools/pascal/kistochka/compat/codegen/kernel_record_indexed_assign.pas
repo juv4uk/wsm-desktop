@@ -7,7 +7,7 @@
   Форма з власного джерела К╕сточки: Descs[NewDesc] := Descs[0] (задача #2450). }
 program kernel_record_indexed_assign;
 
-{$mode objfpc}{$J-}
+{$mode fpc}{$J-}
 
 type
   TItem = record

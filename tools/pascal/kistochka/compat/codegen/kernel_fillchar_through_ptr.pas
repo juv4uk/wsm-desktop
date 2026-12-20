@@ -8,7 +8,7 @@
   FillChar пише в саму зм╕нну Ptr, ╕ 8 байт╕в не зач╕пають сус╕д╕в,
   тож перша ж перев╕рка да╓ чистий код виходу 1.
   Кожен крок зв╕ря╓ться з FPC тим самим кодом виходу. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_fillchar_through_ptr;
 
 var

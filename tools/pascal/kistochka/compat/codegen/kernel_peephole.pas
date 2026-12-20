@@ -11,7 +11,7 @@
   LongInt, QWord/Int64 (читання взагал╕ не потр╕бне), а також межа
   г╕лки: м╕тка переходу м╕ж записом ╕ читанням забороня╓ склеювання.
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_peephole;
 
 var

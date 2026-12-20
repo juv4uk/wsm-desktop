@@ -5,7 +5,7 @@ program kernel_ptr_to_int;
   Ядро раху╓ так адреси блок╕в (wsm.kheap, рядок 104:
   Address := PtrUInt(P)). Код не генеру╓ться - м╕ня╓ться лише тип. }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 type
   TBuf = array[0..7] of Byte;

@@ -7,7 +7,7 @@
   в╕дхиляла вже наявний слот як ceTooLarge, тож юн╕т ╕з р╕вно 256
   п╕дпрограмами не збирався взагал╕.
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_routines_256;
 
 var

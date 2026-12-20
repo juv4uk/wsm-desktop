@@ -2,7 +2,7 @@
 { Differential fixture: packed arrays and records accepted by ObjFPC. }
 program packed_types;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 type
   TRegisters = packed array[0..3] of LongWord;

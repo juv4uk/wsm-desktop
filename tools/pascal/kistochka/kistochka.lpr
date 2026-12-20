@@ -5,7 +5,7 @@
 
 program kistochka;
 
-{$mode objfpc}{$H-}{$J-}{$asmmode intel}
+{$mode fpc}{$H-}{$J-}{$asmmode intel}
 
 uses
   kistochka_parser, kistochka_ast, kistochka_codegen;
@@ -224,7 +224,10 @@ var
 begin
   for K := Length(Path) downto 1 do
     if (Path[K] = '/') or (Path[K] = '\') then
-      Exit(Copy(Path, 1, K));
+    begin
+      DirectoryOf := Copy(Path, 1, K);
+      Exit;
+    end;
   DirectoryOf := '';
 end;
 
@@ -241,38 +244,38 @@ end;
 function ParseErrorText(Code: TParseErrorCode): ShortString;
 begin
   case Code of
-    peLexical: Result := 'лексична помилка (символ, л╕терал або директива поза п╕дмножиною)';
-    peForbiddenConstruct: Result := 'конструкц╕я поза п╕дмножиною К╕сточки';
-    peUnexpectedToken: Result := 'неоч╕куваний елемент';
-    peExpectedIdentifier: Result := 'оч╕кувався ╕дентиф╕катор';
-    peExpectedType: Result := 'оч╕кувався тип';
-    peExpectedStatement: Result := 'оч╕кувався оператор';
-    peTrailingInput: Result := 'зайвий текст п╕сля програми';
-    peAstFailure: Result := 'дерево програми завелике (межа вузл╕в)';
-    peNestingLimit: Result := 'перевищено межу вкладеност╕';
+    peLexical: ParseErrorText := 'лексична помилка (символ, л╕терал або директива поза п╕дмножиною)';
+    peForbiddenConstruct: ParseErrorText := 'конструкц╕я поза п╕дмножиною К╕сточки';
+    peUnexpectedToken: ParseErrorText := 'неоч╕куваний елемент';
+    peExpectedIdentifier: ParseErrorText := 'оч╕кувався ╕дентиф╕катор';
+    peExpectedType: ParseErrorText := 'оч╕кувався тип';
+    peExpectedStatement: ParseErrorText := 'оч╕кувався оператор';
+    peTrailingInput: ParseErrorText := 'зайвий текст п╕сля програми';
+    peAstFailure: ParseErrorText := 'дерево програми завелике (межа вузл╕в)';
+    peNestingLimit: ParseErrorText := 'перевищено межу вкладеност╕';
   else
-    Result := 'нев╕дома в╕дмова';
+    ParseErrorText := 'нев╕дома в╕дмова';
   end;
 end;
 
 function CodeErrorText(Code: TCodeError): ShortString;
 begin
   case Code of
-    ceNotProgram: Result := 'це не програма: код створю╓ться лише для program';
-    ceUnsupported: Result := 'ця конструкц╕я поки не п╕дтриму╓ться генератором коду';
-    ceUnknownName: Result := 'нев╕доме ╕м''я';
-    ceDuplicateName: Result := '╕м''я вже оголошено';
-    ceTypeMismatch: Result := 'типи не зб╕гаються';
-    ceNumberRange: Result := 'число поза межами типу';
-    ceTooLarge: Result := 'надто великий зразок (кадр, масив або образ)';
+    ceNotProgram: CodeErrorText := 'це не програма: код створю╓ться лише для program';
+    ceUnsupported: CodeErrorText := 'ця конструкц╕я поки не п╕дтриму╓ться генератором коду';
+    ceUnknownName: CodeErrorText := 'нев╕доме ╕м''я';
+    ceDuplicateName: CodeErrorText := '╕м''я вже оголошено';
+    ceTypeMismatch: CodeErrorText := 'типи не зб╕гаються';
+    ceNumberRange: CodeErrorText := 'число поза межами типу';
+    ceTooLarge: CodeErrorText := 'надто великий зразок (кадр, масив або образ)';
   else
-    Result := 'код не створено';
+    CodeErrorText := 'код не створено';
   end;
 end;
 
 { Рядок ╕ стовпець (з 1) для зсуву в текст╕. }
 procedure LineColumnOf(Source: PChar; Length, Offset: LongInt;
-  out Line, Column: LongInt);
+  var Line, Column: LongInt);
 var
   K: LongInt;
 begin
@@ -310,7 +313,7 @@ begin
 end;
 
 { Чита╓ файл у купу через сисколи; помилки завершують програму. }
-function ReadSource(const Path: ShortString; out Length: LongInt): PChar;
+function ReadSource(const Path: ShortString; var Length: LongInt): PChar;
 var
   Buffer: PChar;
   Fd, Total, Got: LongInt;
@@ -354,7 +357,7 @@ begin
     WriteLn('kistochka: арени не вл╕зли в пул, зб╕льш ArenaPoolBytes');
     Halt(2);
   end;
-  Result := PAstArena(@ArenaPool[ArenaUsed]);
+  AllocArena := PAstArena(@ArenaPool[ArenaUsed]);
   Inc(ArenaUsed, SizeOf(TAstArena));
 end;
 
@@ -402,7 +405,7 @@ end;
   NameStart ╕ NameLen вказують на ╕м'я, AfterDir - позиц╕я одразу за
   закривною дужкою. }
 function MatchIncludeDirective(const Source: PChar; SourceLength, Pos: LongInt;
-  out NameStart, NameLen, AfterDir: LongInt): Boolean;
+  var NameStart, NameLen, AfterDir: LongInt): Boolean;
 var
   I, K: LongInt;
   { Ран╕ше тут був ShortString - керований рядок, якого К╕сточка не
@@ -478,7 +481,7 @@ end;
 
 { Шука╓ включення поруч ╕з файлом, дал╕ в теках -Fu. }
 function FindInclude(const Name, BaseDir: ShortString;
-  out Found: ShortString): Boolean;
+  var Found: ShortString): Boolean;
 var
   I: LongInt;
   Candidate: ShortString;
@@ -537,7 +540,7 @@ begin
 end;
 
 function ExpandIncludes(const Source: PChar; SourceLength: LongInt;
-  const BaseDir: ShortString; Depth: LongInt; out OutLength: LongInt): PChar;
+  const BaseDir: ShortString; Depth: LongInt; var OutLength: LongInt): PChar;
 var
   OutBuf: PChar;
   OutLen, I, K, NameStart, NameLen, AfterDir: LongInt;
@@ -670,7 +673,7 @@ begin
   ExpandIncludes := OutBuf;
 end;
 
-procedure ParseModule(const Path: ShortString; out Module: TModule);
+procedure ParseModule(const Path: ShortString; var Module: TModule);
 var
   Error: TParseError;
   Raw: PChar;
@@ -717,10 +720,16 @@ begin
   begin
     Candidate := SearchDirs[K] + Name + '.pas';
     if FileExists(Candidate) then
-      Exit(Candidate);
+    begin
+      FindUnitFile := Candidate;
+      Exit;
+    end;
     Candidate := SearchDirs[K] + LowerText(Name) + '.pas';
     if FileExists(Candidate) then
-      Exit(Candidate);
+    begin
+      FindUnitFile := Candidate;
+      Exit;
+    end;
   end;
   FindUnitFile := '';
 end;

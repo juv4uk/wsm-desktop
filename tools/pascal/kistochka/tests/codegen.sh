@@ -21,6 +21,7 @@ sum_fpc_ms=0; sum_k_ms=0; sum_fpc_bytes=0; sum_k_bytes=0; bench_n=0
 op_a_k=0; op_b_k=0
 
 for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas "$fixtures"/modules/*.pas.txt; do
+  [ -f "$source" ] || continue
   # Модул╕ лежать поруч ╕з програмами, що ╖х використовують: сам╕ вони не програми.
   case $source in
     */modules/*.pas)

@@ -6,7 +6,7 @@
   Глобальн╕ зм╕нн╕ тепер живуть у .bss образу (стор╕нки в╕дда╓ ядро
   нулями), тому межа статичного масиву - MaxStaticAggregate = 64 МБ,
   а рамка стека лиша╓ться на MaxFrame. FPC кладе це в .bss так само. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_huge_global;
 const
   Count = 2097152;                  { 2 097 152 x 4 = 8 МБ }

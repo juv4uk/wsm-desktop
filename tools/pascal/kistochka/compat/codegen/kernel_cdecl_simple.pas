@@ -2,7 +2,7 @@
 { Найменший випадок `cdecl`: одна скалярна п╕дпрограма. Ран╕ше ця форма
   була в refuse_cdecl_routine - тепер К╕сточка ╖╖ прийма╓, а ф╕кстура
   зв╕ря╓ код виходу з FPC. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_cdecl_simple;
 
 function Twice(X: LongInt): LongInt; cdecl;

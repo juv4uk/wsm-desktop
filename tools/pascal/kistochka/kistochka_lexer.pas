@@ -4,7 +4,7 @@
 
 unit kistochka_lexer;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 interface
 
@@ -108,9 +108,9 @@ var
 begin
   I := L.Offset + Delta;
   if (L.Source = nil) or (I < 0) or (I >= L.SourceLength) then
-    Result := #0
+    At := #0
   else
-    Result := L.Source[I];
+    At := L.Source[I];
 end;
 
 procedure Advance(var L: TLexer) inline;
@@ -149,28 +149,28 @@ end;
 
 function IsSpace(C: Char): Boolean inline;
 begin
-  Result := (C = ' ') or (C = #9) or (C = #10) or (C = #13);
+  IsSpace := (C = ' ') or (C = #9) or (C = #10) or (C = #13);
 end;
 
 function IsDigit(C: Char): Boolean inline;
 begin
-  Result := (C >= '0') and (C <= '9');
+  IsDigit := (C >= '0') and (C <= '9');
 end;
 
 function IsHexDigit(C: Char): Boolean inline;
 begin
-  Result := IsDigit(C) or ((C >= 'a') and (C <= 'f')) or
+  IsHexDigit := IsDigit(C) or ((C >= 'a') and (C <= 'f')) or
     ((C >= 'A') and (C <= 'F'));
 end;
 
 function HexValue(C: Char): LongInt;
 begin
   if IsDigit(C) then
-    Result := Ord(C) - Ord('0')
+    HexValue := Ord(C) - Ord('0')
   else if (C >= 'a') and (C <= 'f') then
-    Result := Ord(C) - Ord('a') + 10
+    HexValue := Ord(C) - Ord('a') + 10
   else
-    Result := Ord(C) - Ord('A') + 10;
+    HexValue := Ord(C) - Ord('A') + 10;
 end;
 
 { Л╕тера KOI8-U (RFC 2319, CP21866). Джерела Вишн╕ - байти KOI8-U, тож
@@ -191,13 +191,13 @@ end;
   на вс╕х 256 значеннях. }
 function IsIdentifierStart(C: Char): Boolean inline;
 begin
-  Result := C in ['a'..'z', 'A'..'Z', '_',
+  IsIdentifierStart := C in ['a'..'z', 'A'..'Z', '_',
     #$A3, #$A4, #$A6, #$A7, #$AD, #$B3, #$B4, #$B6, #$B7, #$BD, #$C0..#$FF];
 end;
 
 function IsIdentifierPart(C: Char): Boolean inline;
 begin
-  Result := C in ['a'..'z', 'A'..'Z', '_', '0'..'9',
+  IsIdentifierPart := C in ['a'..'z', 'A'..'Z', '_', '0'..'9',
     #$A3, #$A4, #$A6, #$A7, #$AD, #$B3, #$B4, #$B6, #$B7, #$BD, #$C0..#$FF];
 end;
 
@@ -220,9 +220,9 @@ end;
 function AsciiUpper(C: Char): Char inline;
 begin
   if (C >= 'a') and (C <= 'z') then
-    Result := Chr(Ord(C) - 32)
+    AsciiUpper := Chr(Ord(C) - 32)
   else
-    Result := C;
+    AsciiUpper := C;
 end;
 
 function IsCodepageDirective(const L: TLexer): Boolean;
@@ -274,14 +274,17 @@ begin
       Inc(J);
     end;
     if Matches and (J + 11 = Count) then
-      Exit(True);
+    begin
+      IsCodepageDirective := True;
+      Exit;
+    end;
   end;
 end;
 
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..13] of PChar =
-    ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
+  Allowed: array[0..14] of PChar =
+    ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$codepage KOI8U}', '{$asmmode intel}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}');
@@ -289,7 +292,10 @@ var
   I, J: LongInt;
 begin
   if IsCodepageDirective(L) then
-    Exit(True);
+  begin
+    IsSupportedDirective := True;
+    Exit;
+  end;
   for I := Low(Allowed) to High(Allowed) do
   begin
     J := 0;
@@ -297,7 +303,10 @@ begin
           (AsciiUpper(At(L, J)) = AsciiUpper(Allowed[I][J])) do
       Inc(J);
     if Allowed[I][J] = #0 then
-      Exit(True);
+    begin
+      IsSupportedDirective := True;
+      Exit;
+    end;
   end;
   { Перемикач комп╕ляц╕╖ `{$X-}` - ВИМКНЕННЯ перев╕рки часу виконання
     FPC (д╕апазон, переповнення, коротке замикання, розм╕р). К╕сточка
@@ -327,9 +336,12 @@ begin
     J := 2;
     if (At(L, J) in ['B', 'C', 'Q', 'R', 'S']) and
        (At(L, J + 1) = '-') and (At(L, J + 2) = '}') then
-      Exit(True);
+       begin
+      IsSupportedDirective := True;
+      Exit;
+       end;
   end;
-  Result := False;
+  IsSupportedDirective := False;
 end;
 
 { Умовн╕ директиви та назви п╕дтриманих директив пор╕внюються без
@@ -343,15 +355,18 @@ begin
   while Directive[I] <> #0 do
   begin
     if AsciiUpper(At(L, I)) <> AsciiUpper(Directive[I]) then
-      Exit(False);
+    begin
+      DirectiveIs := False;
+      Exit;
+    end;
     Inc(I);
   end;
-  Result := True;
+  DirectiveIs := True;
 end;
 
 function IsIntelAsmModeDirective(const L: TLexer): Boolean;
 begin
-  Result := DirectiveIs(L, '{$asmmode intel}');
+  IsIntelAsmModeDirective := DirectiveIs(L, '{$asmmode intel}');
 end;
 
 { Умовна комп╕ляц╕я: IFDEF, IFNDEF, ELSE, ENDIF.
@@ -368,7 +383,7 @@ const
 
 function IsConditionalDirective(const L: TLexer): Boolean;
 begin
-  Result := DirectiveIs(L, '{$IFDEF ') or DirectiveIs(L, '{$IFNDEF ') or
+  IsConditionalDirective := DirectiveIs(L, '{$IFDEF ') or DirectiveIs(L, '{$IFNDEF ') or
             DirectiveIs(L, '{$ELSE}') or DirectiveIs(L, '{$ENDIF}');
 end;
 
@@ -376,10 +391,16 @@ end;
 function ConditionalPrefixLength(const L: TLexer): LongInt;
 begin
   if DirectiveIs(L, '{$IFDEF ') then
-    Exit(8);
+  begin
+    ConditionalPrefixLength := 8;
+    Exit;
+  end;
   if DirectiveIs(L, '{$IFNDEF ') then
-    Exit(9);
-  Result := 0;
+  begin
+    ConditionalPrefixLength := 9;
+    Exit;
+  end;
+  ConditionalPrefixLength := 0;
 end;
 
 { Символ визначений, якщо його ╕м'я сто╖ть у списку правдивих для ц╕л╕. }
@@ -404,10 +425,13 @@ begin
         Inc(AfterName);
       if (AfterName < L.SourceLength) and
          (L.Source[AfterName] = '}') then
-        Exit(True);
+         begin
+        SymbolIsDefined := True;
+        Exit;
+         end;
     end;
   end;
-  Result := False;
+  SymbolIsDefined := False;
 end;
 
 procedure ConsumeDirective(var L: TLexer);
@@ -730,7 +754,7 @@ var
   I: LongInt;
   A, B: Char;
 begin
-  Result := False;
+  WordIsAt := False;
   if (L.Source = nil) or (WordLength <= 0) or (Spelling = nil) or
      (ExpectedLength <= 0) then
     Exit;
@@ -762,14 +786,14 @@ begin
     if A <> B then
       Exit;
   end;
-  Result := True;
+  WordIsAt := True;
 end;
 
 function KeywordKind(const L: TLexer; StartAt, WordLength: LongInt): TTokenKind;
 var
   First: Char;
 begin
-  Result := tkIdentifier;
+  KeywordKind := tkIdentifier;
   First := L.Source[StartAt];
   if (First >= 'A') and (First <= 'Z') then
     First := Chr(Ord(First) + 32);
@@ -778,98 +802,98 @@ begin
     коштувала близько 210 мкс на файл корпусу. Усередин╕ одн╕╓╖ л╕тери
     порядок перев╕рок збережено, тож результат той самий. }
   case First of
-    'a': if WordIsAt(L, StartAt, WordLength, 5, 'array') then Result := tkArray
-      else if WordIsAt(L, StartAt, WordLength, 3, 'asm') then Result := tkAsm
-      else if WordIsAt(L, StartAt, WordLength, 3, 'and') then Result := tkAnd
-      else if WordIsAt(L, StartAt, WordLength, 10, 'ansistring') then Result := tkStringType;
-    'b': if WordIsAt(L, StartAt, WordLength, 5, 'begin') then Result := tkBegin
-      else if WordIsAt(L, StartAt, WordLength, 4, 'byte') then Result := tkByte
-      else if WordIsAt(L, StartAt, WordLength, 7, 'boolean') then Result := tkBoolean;
-    'c': if WordIsAt(L, StartAt, WordLength, 5, 'const') then Result := tkConst
-      else if WordIsAt(L, StartAt, WordLength, 4, 'case') then Result := tkCase
-      else if WordIsAt(L, StartAt, WordLength, 4, 'char') then Result := tkChar
-      else if WordIsAt(L, StartAt, WordLength, 5, 'class') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 11, 'constructor') then Result := tkForbidden;
-    'd': if WordIsAt(L, StartAt, WordLength, 2, 'do') then Result := tkDo
-      else if WordIsAt(L, StartAt, WordLength, 6, 'downto') then Result := tkDownto
-      else if WordIsAt(L, StartAt, WordLength, 3, 'div') then Result := tkDiv
-      else if WordIsAt(L, StartAt, WordLength, 7, 'dynamic') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 10, 'destructor') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 7, 'dispose') then Result := tkForbidden;
-    'e': if WordIsAt(L, StartAt, WordLength, 3, 'end') then Result := tkEnd
-      else if WordIsAt(L, StartAt, WordLength, 4, 'else') then Result := tkElse
-      else if WordIsAt(L, StartAt, WordLength, 6, 'except') then Result := tkForbidden;
-    'f': if WordIsAt(L, StartAt, WordLength, 8, 'function') then Result := tkFunction
-      else if WordIsAt(L, StartAt, WordLength, 3, 'for') then Result := tkFor
-      else if WordIsAt(L, StartAt, WordLength, 7, 'finally') then Result := tkFinally
-      else if WordIsAt(L, StartAt, WordLength, 5, 'false') then Result := tkFalse;
-    'g': if WordIsAt(L, StartAt, WordLength, 7, 'generic') then Result := tkForbidden;
-    'h': if WordIsAt(L, StartAt, WordLength, 6, 'helper') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 7, 'helpers') then Result := tkForbidden;
-    'i': if WordIsAt(L, StartAt, WordLength, 9, 'interface') then Result := tkInterface
-      else if WordIsAt(L, StartAt, WordLength, 14, 'implementation') then Result := tkImplementation
-      else if WordIsAt(L, StartAt, WordLength, 2, 'if') then Result := tkIf
-      else if WordIsAt(L, StartAt, WordLength, 2, 'in') then Result := tkIn
-      else if WordIsAt(L, StartAt, WordLength, 5, 'int64') then Result := tkInt64;
-    'l': if WordIsAt(L, StartAt, WordLength, 8, 'longword') then Result := tkLongWord
-      else if WordIsAt(L, StartAt, WordLength, 7, 'longint') then Result := tkLongInt;
-    'm': if WordIsAt(L, StartAt, WordLength, 3, 'mod') then Result := tkMod;
-    'n': if WordIsAt(L, StartAt, WordLength, 3, 'not') then Result := tkNot
-      else if WordIsAt(L, StartAt, WordLength, 3, 'nil') then Result := tkNil
-      else if WordIsAt(L, StartAt, WordLength, 3, 'new') then Result := tkForbidden;
-    'o': if WordIsAt(L, StartAt, WordLength, 3, 'out') then Result := tkOut
-      else if WordIsAt(L, StartAt, WordLength, 2, 'of') then Result := tkOf
-      else if WordIsAt(L, StartAt, WordLength, 2, 'or') then Result := tkOr
-      else if WordIsAt(L, StartAt, WordLength, 6, 'object') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 8, 'overload') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 8, 'override') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 8, 'operator') then Result := tkForbidden;
-    'p': if WordIsAt(L, StartAt, WordLength, 7, 'program') then Result := tkProgram
-      else if WordIsAt(L, StartAt, WordLength, 9, 'procedure') then Result := tkProcedure
-      else if WordIsAt(L, StartAt, WordLength, 6, 'packed') then Result := tkPacked
-      else if WordIsAt(L, StartAt, WordLength, 6, 'ptrint') then Result := tkInt64
-      else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then Result := tkPointer
-      else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then Result := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 8, 'property') then Result := tkForbidden;
-    'q': if WordIsAt(L, StartAt, WordLength, 5, 'qword') then Result := tkQWord;
-    'r': if WordIsAt(L, StartAt, WordLength, 6, 'repeat') then Result := tkRepeat
-      else if WordIsAt(L, StartAt, WordLength, 6, 'record') then Result := tkRecord
-      else if WordIsAt(L, StartAt, WordLength, 5, 'raise') then Result := tkForbidden;
-    's': if WordIsAt(L, StartAt, WordLength, 3, 'set') then Result := tkSet
-      else if WordIsAt(L, StartAt, WordLength, 3, 'shl') then Result := tkShl
-      else if WordIsAt(L, StartAt, WordLength, 3, 'shr') then Result := tkShr
-      else if WordIsAt(L, StartAt, WordLength, 7, 'sizeint') then Result := tkInt64
-      else if WordIsAt(L, StartAt, WordLength, 8, 'sizeuint') then Result := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 6, 'string') then Result := tkStringType
-      else if WordIsAt(L, StartAt, WordLength, 10, 'specialize') then Result := tkForbidden;
-    't': if WordIsAt(L, StartAt, WordLength, 4, 'type') then Result := tkType
-      else if WordIsAt(L, StartAt, WordLength, 4, 'then') then Result := tkThen
-      else if WordIsAt(L, StartAt, WordLength, 2, 'to') then Result := tkTo
-      else if WordIsAt(L, StartAt, WordLength, 3, 'try') then Result := tkTry
-      else if WordIsAt(L, StartAt, WordLength, 4, 'true') then Result := tkTrue;
-    'u': if WordIsAt(L, StartAt, WordLength, 4, 'unit') then Result := tkUnit
-      else if WordIsAt(L, StartAt, WordLength, 4, 'uses') then Result := tkUses
-      else if WordIsAt(L, StartAt, WordLength, 5, 'until') then Result := tkUntil
-      else if WordIsAt(L, StartAt, WordLength, 13, 'unicodestring') then Result := tkStringType;
-    'v': if WordIsAt(L, StartAt, WordLength, 3, 'var') then Result := tkVar
-      else if WordIsAt(L, StartAt, WordLength, 7, 'virtual') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 7, 'variant') then Result := tkForbidden;
-    'w': if WordIsAt(L, StartAt, WordLength, 5, 'while') then Result := tkWhile
-      else if WordIsAt(L, StartAt, WordLength, 4, 'word') then Result := tkWord
-      else if WordIsAt(L, StartAt, WordLength, 10, 'widestring') then Result := tkForbidden;
-    'x': if WordIsAt(L, StartAt, WordLength, 3, 'xor') then Result := tkXor;
+    'a': if WordIsAt(L, StartAt, WordLength, 5, 'array') then KeywordKind := tkArray
+      else if WordIsAt(L, StartAt, WordLength, 3, 'asm') then KeywordKind := tkAsm
+      else if WordIsAt(L, StartAt, WordLength, 3, 'and') then KeywordKind := tkAnd
+      else if WordIsAt(L, StartAt, WordLength, 10, 'ansistring') then KeywordKind := tkStringType;
+    'b': if WordIsAt(L, StartAt, WordLength, 5, 'begin') then KeywordKind := tkBegin
+      else if WordIsAt(L, StartAt, WordLength, 4, 'byte') then KeywordKind := tkByte
+      else if WordIsAt(L, StartAt, WordLength, 7, 'boolean') then KeywordKind := tkBoolean;
+    'c': if WordIsAt(L, StartAt, WordLength, 5, 'const') then KeywordKind := tkConst
+      else if WordIsAt(L, StartAt, WordLength, 4, 'case') then KeywordKind := tkCase
+      else if WordIsAt(L, StartAt, WordLength, 4, 'char') then KeywordKind := tkChar
+      else if WordIsAt(L, StartAt, WordLength, 5, 'class') then KeywordKind := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 11, 'constructor') then KeywordKind := tkForbidden;
+    'd': if WordIsAt(L, StartAt, WordLength, 2, 'do') then KeywordKind := tkDo
+      else if WordIsAt(L, StartAt, WordLength, 6, 'downto') then KeywordKind := tkDownto
+      else if WordIsAt(L, StartAt, WordLength, 3, 'div') then KeywordKind := tkDiv
+      else if WordIsAt(L, StartAt, WordLength, 7, 'dynamic') then KeywordKind := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 10, 'destructor') then KeywordKind := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 7, 'dispose') then KeywordKind := tkForbidden;
+    'e': if WordIsAt(L, StartAt, WordLength, 3, 'end') then KeywordKind := tkEnd
+      else if WordIsAt(L, StartAt, WordLength, 4, 'else') then KeywordKind := tkElse
+      else if WordIsAt(L, StartAt, WordLength, 6, 'except') then KeywordKind := tkForbidden;
+    'f': if WordIsAt(L, StartAt, WordLength, 8, 'function') then KeywordKind := tkFunction
+      else if WordIsAt(L, StartAt, WordLength, 3, 'for') then KeywordKind := tkFor
+      else if WordIsAt(L, StartAt, WordLength, 7, 'finally') then KeywordKind := tkFinally
+      else if WordIsAt(L, StartAt, WordLength, 5, 'false') then KeywordKind := tkFalse;
+    'g': if WordIsAt(L, StartAt, WordLength, 7, 'generic') then KeywordKind := tkForbidden;
+    'h': if WordIsAt(L, StartAt, WordLength, 6, 'helper') then KeywordKind := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 7, 'helpers') then KeywordKind := tkForbidden;
+    'i': if WordIsAt(L, StartAt, WordLength, 9, 'interface') then KeywordKind := tkInterface
+      else if WordIsAt(L, StartAt, WordLength, 14, 'implementation') then KeywordKind := tkImplementation
+      else if WordIsAt(L, StartAt, WordLength, 2, 'if') then KeywordKind := tkIf
+      else if WordIsAt(L, StartAt, WordLength, 2, 'in') then KeywordKind := tkIn
+      else if WordIsAt(L, StartAt, WordLength, 5, 'int64') then KeywordKind := tkInt64;
+    'l': if WordIsAt(L, StartAt, WordLength, 8, 'longword') then KeywordKind := tkLongWord
+      else if WordIsAt(L, StartAt, WordLength, 7, 'longint') then KeywordKind := tkLongInt;
+    'm': if WordIsAt(L, StartAt, WordLength, 3, 'mod') then KeywordKind := tkMod;
+    'n': if WordIsAt(L, StartAt, WordLength, 3, 'not') then KeywordKind := tkNot
+      else if WordIsAt(L, StartAt, WordLength, 3, 'nil') then KeywordKind := tkNil
+      else if WordIsAt(L, StartAt, WordLength, 3, 'new') then KeywordKind := tkForbidden;
+    'o': if WordIsAt(L, StartAt, WordLength, 3, 'out') then KeywordKind := tkOut
+      else if WordIsAt(L, StartAt, WordLength, 2, 'of') then KeywordKind := tkOf
+      else if WordIsAt(L, StartAt, WordLength, 2, 'or') then KeywordKind := tkOr
+      else if WordIsAt(L, StartAt, WordLength, 6, 'object') then KeywordKind := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 8, 'overload') then KeywordKind := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 8, 'override') then KeywordKind := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 8, 'operator') then KeywordKind := tkForbidden;
+    'p': if WordIsAt(L, StartAt, WordLength, 7, 'program') then KeywordKind := tkProgram
+      else if WordIsAt(L, StartAt, WordLength, 9, 'procedure') then KeywordKind := tkProcedure
+      else if WordIsAt(L, StartAt, WordLength, 6, 'packed') then KeywordKind := tkPacked
+      else if WordIsAt(L, StartAt, WordLength, 6, 'ptrint') then KeywordKind := tkInt64
+      else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then KeywordKind := tkPointer
+      else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then KeywordKind := tkPtrUInt
+      else if WordIsAt(L, StartAt, WordLength, 8, 'property') then KeywordKind := tkForbidden;
+    'q': if WordIsAt(L, StartAt, WordLength, 5, 'qword') then KeywordKind := tkQWord;
+    'r': if WordIsAt(L, StartAt, WordLength, 6, 'repeat') then KeywordKind := tkRepeat
+      else if WordIsAt(L, StartAt, WordLength, 6, 'record') then KeywordKind := tkRecord
+      else if WordIsAt(L, StartAt, WordLength, 5, 'raise') then KeywordKind := tkForbidden;
+    's': if WordIsAt(L, StartAt, WordLength, 3, 'set') then KeywordKind := tkSet
+      else if WordIsAt(L, StartAt, WordLength, 3, 'shl') then KeywordKind := tkShl
+      else if WordIsAt(L, StartAt, WordLength, 3, 'shr') then KeywordKind := tkShr
+      else if WordIsAt(L, StartAt, WordLength, 7, 'sizeint') then KeywordKind := tkInt64
+      else if WordIsAt(L, StartAt, WordLength, 8, 'sizeuint') then KeywordKind := tkPtrUInt
+      else if WordIsAt(L, StartAt, WordLength, 6, 'string') then KeywordKind := tkStringType
+      else if WordIsAt(L, StartAt, WordLength, 10, 'specialize') then KeywordKind := tkForbidden;
+    't': if WordIsAt(L, StartAt, WordLength, 4, 'type') then KeywordKind := tkType
+      else if WordIsAt(L, StartAt, WordLength, 4, 'then') then KeywordKind := tkThen
+      else if WordIsAt(L, StartAt, WordLength, 2, 'to') then KeywordKind := tkTo
+      else if WordIsAt(L, StartAt, WordLength, 3, 'try') then KeywordKind := tkTry
+      else if WordIsAt(L, StartAt, WordLength, 4, 'true') then KeywordKind := tkTrue;
+    'u': if WordIsAt(L, StartAt, WordLength, 4, 'unit') then KeywordKind := tkUnit
+      else if WordIsAt(L, StartAt, WordLength, 4, 'uses') then KeywordKind := tkUses
+      else if WordIsAt(L, StartAt, WordLength, 5, 'until') then KeywordKind := tkUntil
+      else if WordIsAt(L, StartAt, WordLength, 13, 'unicodestring') then KeywordKind := tkStringType;
+    'v': if WordIsAt(L, StartAt, WordLength, 3, 'var') then KeywordKind := tkVar
+      else if WordIsAt(L, StartAt, WordLength, 7, 'virtual') then KeywordKind := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 7, 'variant') then KeywordKind := tkForbidden;
+    'w': if WordIsAt(L, StartAt, WordLength, 5, 'while') then KeywordKind := tkWhile
+      else if WordIsAt(L, StartAt, WordLength, 4, 'word') then KeywordKind := tkWord
+      else if WordIsAt(L, StartAt, WordLength, 10, 'widestring') then KeywordKind := tkForbidden;
+    'x': if WordIsAt(L, StartAt, WordLength, 3, 'xor') then KeywordKind := tkXor;
   end;
 end;
 
 function MakeToken(const L: TLexer; Kind: TTokenKind;
   StartAt, StartLine, StartColumn: LongInt): TToken;
 begin
-  Result.Kind := Kind;
-  Result.Offset := StartAt;
-  Result.Length := L.Offset - StartAt;
-  Result.Line := StartLine;
-  Result.Column := StartColumn;
-  Result.NumberValue := 0;
+  MakeToken.Kind := Kind;
+  MakeToken.Offset := StartAt;
+  MakeToken.Length := L.Offset - StartAt;
+  MakeToken.Line := StartLine;
+  MakeToken.Column := StartColumn;
+  MakeToken.NumberValue := 0;
 end;
 
 function ReadIdentifier(var L: TLexer): TToken;
@@ -903,10 +927,10 @@ begin
     L.Column := L.Column + (Off - L.Offset);
     L.Offset := Off;
   end;
-  Result := MakeToken(L, KeywordKind(L, StartAt, L.Offset - StartAt),
+  ReadIdentifier := MakeToken(L, KeywordKind(L, StartAt, L.Offset - StartAt),
     StartAt, StartLine, StartColumn);
-  if (Result.Kind = tkAsm) and not L.AsmModeIntel then
-    Result.Kind := tkForbidden;
+  if (ReadIdentifier.Kind = tkAsm) and not L.AsmModeIntel then
+    ReadIdentifier.Kind := tkForbidden;
 end;
 
 function ReadInteger(var L: TLexer): TToken;
@@ -997,10 +1021,10 @@ begin
     L.ErrorColumn := StartColumn;
   end;
 
-  Result := MakeToken(L, tkInteger, StartAt, StartLine, StartColumn);
-  Result.NumberValue := Value;
+  ReadInteger := MakeToken(L, tkInteger, StartAt, StartLine, StartColumn);
+  ReadInteger.NumberValue := Value;
   if L.Error <> leNone then
-    Result.Kind := tkInvalid;
+    ReadInteger.Kind := tkInvalid;
 end;
 
 { Ск╕льки символ╕в у л╕терал╕, що почина╓ться з лапки у позиц╕╖ Start (подво╓на
@@ -1009,17 +1033,20 @@ function QuotedLength(const L: TLexer; Start: LongInt): LongInt;
 var
   I: LongInt;
 begin
-  Result := 0;
+  QuotedLength := 0;
   I := Start + 1;
   while I < L.SourceLength do
   begin
     if (L.Source[I] = #10) or (L.Source[I] = #13) then
-      Exit(-1);
+    begin
+      QuotedLength := -1;
+      Exit;
+    end;
     if L.Source[I] = '''' then
     begin
       if (I + 1 < L.SourceLength) and (L.Source[I + 1] = '''') then
       begin
-        Inc(Result);
+        Inc(QuotedLength);
         Inc(I, 2);
       end
       else
@@ -1027,11 +1054,11 @@ begin
     end
     else
     begin
-      Inc(Result);
+      Inc(QuotedLength);
       Inc(I);
     end;
   end;
-  Result := -1;
+  QuotedLength := -1;
 end;
 
 { Рядковий л╕терал: не один символ. Значення не розбира╓ться: токен лише
@@ -1057,7 +1084,7 @@ begin
     else
       Done := True;
   Advance(L);
-  Result := MakeToken(L, tkString, StartAt, StartLine, StartColumn);
+  ReadString := MakeToken(L, tkString, StartAt, StartLine, StartColumn);
 end;
 
 function ReadCharacter(var L: TLexer): TToken;
@@ -1070,7 +1097,7 @@ begin
   StartColumn := L.Column;
   if (QuotedLength(L, L.Offset) <> 1) and (QuotedLength(L, L.Offset) >= 0) then
   begin
-    Result := ReadString(L);
+    ReadCharacter := ReadString(L);
     Exit;
   end;
   Advance(L);
@@ -1078,7 +1105,7 @@ begin
   if L.Offset >= L.SourceLength then
   begin
     SetLexError(L, leUnterminatedCharacter);
-    Result := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+    ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
     Exit;
   end;
 
@@ -1093,7 +1120,7 @@ begin
     else
     begin
       SetLexError(L, leBadCharacterLiteral);
-      Result := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
       Exit;
     end;
   end
@@ -1102,7 +1129,7 @@ begin
     if (At(L, 0) = #10) or (At(L, 0) = #13) then
     begin
       SetLexError(L, leBadCharacterLiteral);
-      Result := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
       Exit;
     end;
     Value := Ord(At(L, 0));
@@ -1112,12 +1139,12 @@ begin
   if At(L, 0) <> '''' then
   begin
     SetLexError(L, leBadCharacterLiteral);
-    Result := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+    ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
     Exit;
   end;
   Advance(L);
-  Result := MakeToken(L, tkCharacter, StartAt, StartLine, StartColumn);
-  Result.NumberValue := Value;
+  ReadCharacter := MakeToken(L, tkCharacter, StartAt, StartLine, StartColumn);
+  ReadCharacter.NumberValue := Value;
 end;
 
 function LexerNext(var L: TLexer): TToken;
@@ -1125,27 +1152,27 @@ var
   C: Char;
   StartAt, StartLine, StartColumn: LongInt;
 begin
-  Result.Kind := tkInvalid;
-  Result.Offset := L.Offset;
-  Result.Length := 0;
-  Result.Line := L.Line;
-  Result.Column := L.Column;
-  Result.NumberValue := 0;
+  LexerNext.Kind := tkInvalid;
+  LexerNext.Offset := L.Offset;
+  LexerNext.Length := 0;
+  LexerNext.Line := L.Line;
+  LexerNext.Column := L.Column;
+  LexerNext.NumberValue := 0;
 
   if L.Error <> leNone then
   begin
-    Result.Offset := L.ErrorOffset;
-    Result.Line := L.ErrorLine;
-    Result.Column := L.ErrorColumn;
+    LexerNext.Offset := L.ErrorOffset;
+    LexerNext.Line := L.ErrorLine;
+    LexerNext.Column := L.ErrorColumn;
     Exit;
   end;
 
   SkipTrivia(L);
   if L.Error <> leNone then
   begin
-    Result.Offset := L.ErrorOffset;
-    Result.Line := L.ErrorLine;
-    Result.Column := L.ErrorColumn;
+    LexerNext.Offset := L.ErrorOffset;
+    LexerNext.Line := L.ErrorLine;
+    LexerNext.Column := L.ErrorColumn;
     Exit;
   end;
 
@@ -1156,18 +1183,18 @@ begin
   end;
   if L.Error <> leNone then
   begin
-    Result.Kind := tkInvalid;
-    Result.Offset := L.ErrorOffset;
-    Result.Line := L.ErrorLine;
-    Result.Column := L.ErrorColumn;
+    LexerNext.Kind := tkInvalid;
+    LexerNext.Offset := L.ErrorOffset;
+    LexerNext.Line := L.ErrorLine;
+    LexerNext.Column := L.ErrorColumn;
     Exit;
   end;
   if L.Offset >= L.SourceLength then
   begin
-    Result.Kind := tkEof;
-    Result.Offset := L.Offset;
-    Result.Line := L.Line;
-    Result.Column := L.Column;
+    LexerNext.Kind := tkEof;
+    LexerNext.Offset := L.Offset;
+    LexerNext.Line := L.Line;
+    LexerNext.Column := L.Column;
     Exit;
   end;
 
@@ -1178,17 +1205,17 @@ begin
 
   if IsIdentifierStart(C) then
   begin
-    Result := ReadIdentifier(L);
+    LexerNext := ReadIdentifier(L);
     Exit;
   end;
   if IsDigit(C) or (C = '$') or (C = '&') then
   begin
-    Result := ReadInteger(L);
+    LexerNext := ReadInteger(L);
     Exit;
   end;
   if C = '''' then
   begin
-    Result := ReadCharacter(L);
+    LexerNext := ReadCharacter(L);
     Exit;
   end;
   if C = '#' then
@@ -1198,85 +1225,85 @@ begin
     if not (IsDigit(At(L, 0)) or (At(L, 0) = '$')) then
     begin
       SetLexError(L, leBadCharacterLiteral);
-      Result := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      LexerNext := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
       Exit;
     end;
-    Result := ReadInteger(L);
-    if (Result.Kind = tkInteger) and (Result.NumberValue <= 255) then
+    LexerNext := ReadInteger(L);
+    if (LexerNext.Kind = tkInteger) and (LexerNext.NumberValue <= 255) then
     begin
-      Result.Kind := tkCharacter;
-      Result.Offset := StartAt;
-      Result.Length := L.Offset - StartAt;
-      Result.Line := StartLine;
-      Result.Column := StartColumn;
+      LexerNext.Kind := tkCharacter;
+      LexerNext.Offset := StartAt;
+      LexerNext.Length := L.Offset - StartAt;
+      LexerNext.Line := StartLine;
+      LexerNext.Column := StartColumn;
     end
     else
     begin
       SetLexError(L, leBadCharacterLiteral);
-      Result := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      LexerNext := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
     end;
     Exit;
   end;
 
   Advance(L);
   case C of
-    '+': Result := MakeToken(L, tkPlus, StartAt, StartLine, StartColumn);
-    '-': Result := MakeToken(L, tkMinus, StartAt, StartLine, StartColumn);
-    '*': Result := MakeToken(L, tkStar, StartAt, StartLine, StartColumn);
-    '/': Result := MakeToken(L, tkSlash, StartAt, StartLine, StartColumn);
-    '=': Result := MakeToken(L, tkEqual, StartAt, StartLine, StartColumn);
-    '(': Result := MakeToken(L, tkLParen, StartAt, StartLine, StartColumn);
-    ')': Result := MakeToken(L, tkRParen, StartAt, StartLine, StartColumn);
-    '[': Result := MakeToken(L, tkLBracket, StartAt, StartLine, StartColumn);
-    ']': Result := MakeToken(L, tkRBracket, StartAt, StartLine, StartColumn);
-    '^': Result := MakeToken(L, tkCaret, StartAt, StartLine, StartColumn);
-    '@': Result := MakeToken(L, tkAt, StartAt, StartLine, StartColumn);
-    ',': Result := MakeToken(L, tkComma, StartAt, StartLine, StartColumn);
-    ';': Result := MakeToken(L, tkSemicolon, StartAt, StartLine, StartColumn);
+    '+': LexerNext := MakeToken(L, tkPlus, StartAt, StartLine, StartColumn);
+    '-': LexerNext := MakeToken(L, tkMinus, StartAt, StartLine, StartColumn);
+    '*': LexerNext := MakeToken(L, tkStar, StartAt, StartLine, StartColumn);
+    '/': LexerNext := MakeToken(L, tkSlash, StartAt, StartLine, StartColumn);
+    '=': LexerNext := MakeToken(L, tkEqual, StartAt, StartLine, StartColumn);
+    '(': LexerNext := MakeToken(L, tkLParen, StartAt, StartLine, StartColumn);
+    ')': LexerNext := MakeToken(L, tkRParen, StartAt, StartLine, StartColumn);
+    '[': LexerNext := MakeToken(L, tkLBracket, StartAt, StartLine, StartColumn);
+    ']': LexerNext := MakeToken(L, tkRBracket, StartAt, StartLine, StartColumn);
+    '^': LexerNext := MakeToken(L, tkCaret, StartAt, StartLine, StartColumn);
+    '@': LexerNext := MakeToken(L, tkAt, StartAt, StartLine, StartColumn);
+    ',': LexerNext := MakeToken(L, tkComma, StartAt, StartLine, StartColumn);
+    ';': LexerNext := MakeToken(L, tkSemicolon, StartAt, StartLine, StartColumn);
     ':':
       begin
         if At(L, 0) = '=' then
         begin
           Advance(L);
-          Result := MakeToken(L, tkAssign, StartAt, StartLine, StartColumn);
+          LexerNext := MakeToken(L, tkAssign, StartAt, StartLine, StartColumn);
         end
         else
-          Result := MakeToken(L, tkColon, StartAt, StartLine, StartColumn);
+          LexerNext := MakeToken(L, tkColon, StartAt, StartLine, StartColumn);
       end;
     '.':
       begin
         if At(L, 0) = '.' then
         begin
           Advance(L);
-          Result := MakeToken(L, tkRange, StartAt, StartLine, StartColumn);
+          LexerNext := MakeToken(L, tkRange, StartAt, StartLine, StartColumn);
         end
         else
-          Result := MakeToken(L, tkDot, StartAt, StartLine, StartColumn);
+          LexerNext := MakeToken(L, tkDot, StartAt, StartLine, StartColumn);
       end;
     '<':
       begin
         if At(L, 0) = '=' then
         begin
           Advance(L);
-          Result := MakeToken(L, tkLessEqual, StartAt, StartLine, StartColumn);
+          LexerNext := MakeToken(L, tkLessEqual, StartAt, StartLine, StartColumn);
         end
         else if At(L, 0) = '>' then
         begin
           Advance(L);
-          Result := MakeToken(L, tkNotEqual, StartAt, StartLine, StartColumn);
+          LexerNext := MakeToken(L, tkNotEqual, StartAt, StartLine, StartColumn);
         end
         else
-          Result := MakeToken(L, tkLess, StartAt, StartLine, StartColumn);
+          LexerNext := MakeToken(L, tkLess, StartAt, StartLine, StartColumn);
       end;
     '>':
       begin
         if At(L, 0) = '=' then
         begin
           Advance(L);
-          Result := MakeToken(L, tkGreaterEqual, StartAt, StartLine, StartColumn);
+          LexerNext := MakeToken(L, tkGreaterEqual, StartAt, StartLine, StartColumn);
         end
         else
-          Result := MakeToken(L, tkGreater, StartAt, StartLine, StartColumn);
+          LexerNext := MakeToken(L, tkGreater, StartAt, StartLine, StartColumn);
       end;
   else
     begin
@@ -1285,7 +1312,7 @@ begin
       L.ErrorOffset := StartAt;
       L.ErrorLine := StartLine;
       L.ErrorColumn := StartColumn;
-      Result := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      LexerNext := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
     end;
   end;
 end;

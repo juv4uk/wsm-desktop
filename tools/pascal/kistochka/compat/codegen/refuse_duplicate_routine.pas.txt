@@ -3,7 +3,7 @@
   прийняти друге за "розв'язання загот╕вки" першого. }
 program refuse_duplicate_routine;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 procedure P;
 begin

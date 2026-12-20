@@ -4,7 +4,7 @@
 
 unit kistochka_parser;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 interface
 
@@ -149,13 +149,13 @@ end;
 
 function Accept(var P: TParser; Kind: TTokenKind): Boolean;
 begin
-  Result := False;
+  Accept := False;
   if P.Failed then
     Exit;
   if P.Current.Kind = Kind then
   begin
     Advance(P);
-    Result := True;
+    Accept := True;
   end;
 end;
 
@@ -434,7 +434,7 @@ end;
 { initialization/finalization - слова секц╕й модуля, а не ╕мена оголошень. }
 function IsUnitSectionWord(const P: TParser): Boolean;
 begin
-  Result := AsmTokenIsWord(P, P.Current, 'initialization') or
+  IsUnitSectionWord := AsmTokenIsWord(P, P.Current, 'initialization') or
     AsmTokenIsWord(P, P.Current, 'finalization');
 end;
 
@@ -473,7 +473,10 @@ begin
         Exit;
     end
     else if (C = ',') and (Depth = 1) then
-      Exit(True);
+    begin
+      ParenHoldsComma := True;
+      Exit;
+    end;
     Inc(I);
   end;
 end;
@@ -636,7 +639,7 @@ var
   I, ExpectedLength: LongInt;
   A, B: Char;
 begin
-  Result := False;
+  AsmTokenIsWord := False;
   ExpectedLength := 0;
   while Expected[ExpectedLength] <> #0 do
     Inc(ExpectedLength);
@@ -655,18 +658,18 @@ begin
     if A <> B then
       Exit;
   end;
-  Result := True;
+  AsmTokenIsWord := True;
 end;
 
 function IsAsmOperandAtom(const P: TParser): Boolean;
 begin
-  Result := (P.Current.Kind = tkIdentifier) or
+  IsAsmOperandAtom := (P.Current.Kind = tkIdentifier) or
     (P.Current.Kind = tkInteger);
 end;
 
 function IsAsmNoOperandInstruction(const P: TParser): Boolean;
 begin
-  Result :=
+  IsAsmNoOperandInstruction :=
     AsmTokenIsWord(P, P.Current, 'cli') or
     AsmTokenIsWord(P, P.Current, 'sti') or
     AsmTokenIsWord(P, P.Current, 'hlt') or
@@ -699,7 +702,7 @@ end;
 
 function IsAsmGenericInstruction(const P: TParser): Boolean;
 begin
-  Result :=
+  IsAsmGenericInstruction :=
     AsmTokenIsWord(P, P.Current, 'push') or AsmTokenIsWord(P, P.Current, 'pop') or
     AsmTokenIsWord(P, P.Current, 'add') or AsmTokenIsWord(P, P.Current, 'sub') or
     AsmTokenIsWord(P, P.Current, 'or') or AsmTokenIsWord(P, P.Current, 'test') or
@@ -1781,7 +1784,7 @@ begin
   end;
 
   Error := P.Error;
-  Result := not P.Failed;
+  ParseSourceInternal := not P.Failed;
 end;
 
 function ParseSource(Source: PChar; SourceLength: LongInt;
@@ -1789,7 +1792,7 @@ function ParseSource(Source: PChar; SourceLength: LongInt;
 var
   RootId: TAstNodeId;
 begin
-  Result := ParseSourceInternal(Source, SourceLength, nil, RootId, Error);
+  ParseSource := ParseSourceInternal(Source, SourceLength, nil, RootId, Error);
 end;
 
 function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
@@ -1797,7 +1800,7 @@ function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
   var Error: TParseError): Boolean;
 begin
   AstInit(Arena, SourceLength);
-  Result := ParseSourceInternal(Source, SourceLength, @Arena, RootId, Error);
+  ParseSourceWithAst := ParseSourceInternal(Source, SourceLength, @Arena, RootId, Error);
 end;
 
 end.

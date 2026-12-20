@@ -7,7 +7,7 @@
   без не╖ К╕сточка в╕дмовляла на рядку 11 ще до розбору т╕ла. }
 program kernel_ifdef_uses;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 uses
   {$IFDEF UNIX}kmod_counter,{$ENDIF}

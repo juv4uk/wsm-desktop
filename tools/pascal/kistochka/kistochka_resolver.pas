@@ -8,7 +8,7 @@
 }
 unit kistochka_resolver;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 interface
 
@@ -36,7 +36,7 @@ procedure ClearResolvedBindings(var Arena: TAstArena);
 
 function BuildSymbolTableFromAst(var Arena: TAstArena;
   Source: PChar; SourceLength: LongInt;
-  var Table: TSymbolTable; out RootScope: TSymbolScopeId;
+  var Table: TSymbolTable; var RootScope: TSymbolScopeId;
   var Error: TResolveError): Boolean;
 
 implementation
@@ -85,7 +85,7 @@ end;
 function IsValidNode(const Arena: TAstArena;
   NodeId: TAstNodeId): Boolean;
 begin
-  Result := (NodeId >= 0) and (NodeId < Arena.Count);
+  IsValidNode := (NodeId >= 0) and (NodeId < Arena.Count);
 end;
 
 function FirstChildOfKind(const Arena: TAstArena; ParentId: TAstNodeId;
@@ -94,7 +94,7 @@ var
   Current: TAstNodeId;
   Steps: LongInt;
 begin
-  Result := KISTOCHKA_AST_NO_NODE;
+  FirstChildOfKind := KISTOCHKA_AST_NO_NODE;
   if not IsValidNode(Arena, ParentId) then
     Exit;
   Current := Arena.Nodes[ParentId].FirstChild;
@@ -105,7 +105,7 @@ begin
       Exit;
     if Arena.Nodes[Current].Kind = Kind then
     begin
-      Result := Current;
+      FirstChildOfKind := Current;
       Exit;
     end;
     Current := Arena.Nodes[Current].NextSibling;
@@ -116,7 +116,7 @@ end;
 function HasDirectChildKind(const Arena: TAstArena;
   ParentId: TAstNodeId; Kind: TAstNodeKind): Boolean;
 begin
-  Result := FirstChildOfKind(Arena, ParentId, Kind) <>
+  HasDirectChildKind := FirstChildOfKind(Arena, ParentId, Kind) <>
     KISTOCHKA_AST_NO_NODE;
 end;
 
@@ -241,7 +241,7 @@ end;
 
 procedure VisitIdentifierRun(var R: TResolver; ParentId: TAstNodeId;
   ScopeId: TSymbolScopeId; Kind: TSymbolKind;
-  out FirstNonIdentifier: TAstNodeId);
+  var FirstNonIdentifier: TAstNodeId);
 var
   Current: TAstNodeId;
   Steps: LongInt;
@@ -400,7 +400,7 @@ end;
 
 function BuildSymbolTableFromAst(var Arena: TAstArena;
   Source: PChar; SourceLength: LongInt;
-  var Table: TSymbolTable; out RootScope: TSymbolScopeId;
+  var Table: TSymbolTable; var RootScope: TSymbolScopeId;
   var Error: TResolveError): Boolean;
 var
   R: TResolver;
@@ -420,14 +420,16 @@ begin
   begin
     Error.Code := reBadSource;
     Error.SymbolError := seBadNameSpan;
-    Exit(False);
+    BuildSymbolTableFromAst := False;
+    Exit;
   end;
 
   if not AstValidate(Arena) or (Arena.Count = 0) then
   begin
     Error.Code := reBadAst;
     Error.SymbolError := seCorruptTable;
-    Exit(False);
+    BuildSymbolTableFromAst := False;
+    Exit;
   end;
 
   if not (Arena.Nodes[0].Kind in [akProgram, akUnit]) or
@@ -435,7 +437,8 @@ begin
   begin
     Error.Code := reWrongRoot;
     Error.SymbolError := seCorruptTable;
-    Exit(False);
+    BuildSymbolTableFromAst := False;
+    Exit;
   end;
 
   R.Arena := @Arena;
@@ -450,7 +453,8 @@ begin
   begin
     Error.Code := reSymbolFailure;
     Error.SymbolError := Table.Error;
-    Exit(False);
+    BuildSymbolTableFromAst := False;
+    Exit;
   end;
 
   VisitChildren(R, 0, RootScope, 0, False);
@@ -458,8 +462,8 @@ begin
     SetResolveFailure(R, reSymbolFailure, 0, RootScope, seCorruptTable);
 
   Error := R.Error;
-  Result := not R.Failed;
-  if not Result then
+  BuildSymbolTableFromAst := not R.Failed;
+  if not BuildSymbolTableFromAst then
   begin
     RootScope := KISTOCHKA_NO_SCOPE;
     ClearResolvedBindings(Arena);

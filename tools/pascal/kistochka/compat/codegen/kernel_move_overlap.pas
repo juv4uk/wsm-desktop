@@ -5,7 +5,7 @@
   реал╕зац╕ю в╕д на╖вно╖. }
 program kernel_move_overlap;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 var
   Buf: array[0..7] of Byte;

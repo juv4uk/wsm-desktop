@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program bool_logic;
 var
   A, B: Boolean; N: LongInt; Sum: LongInt;

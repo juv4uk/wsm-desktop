@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}
+{$mode fpc}
 program inline_modifier;
 { Дв╕ форми модиф╕катора: п╕сля крапки з комою ╕ перед нею. FPC прийма╓
   обидв╕, тож К╕сточка теж мусить - ╕ так само ╕гнорувати його. }

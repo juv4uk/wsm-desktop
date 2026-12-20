@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { KOI8-U RFC 2319 letters, checked as Pascal Char values at runtime. }
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 program kernel_koi8u_runtime;
 
 const

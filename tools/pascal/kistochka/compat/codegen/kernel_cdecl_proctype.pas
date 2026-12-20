@@ -5,12 +5,12 @@
   що для рутин: до шести скалярних параметр╕в System V кладе в
   рег╕стри так само, як К╕сточка.
   На цьому стояв kernel/wsm_dma.pas, а в╕д нього - чотири модул╕ ядра. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_cdecl_proctype;
 
 type
   TRead = function(Context: Pointer; Address: QWord;
-    out Value: QWord): Boolean; cdecl;
+    var Value: QWord): Boolean; cdecl;
   TPlain = function(A: LongInt): LongInt;
 
 var
