@@ -137,6 +137,11 @@ var
   N: QWord;
   Line: string;
 begin
+  { Внутр╕шн╕й текст самотесту - KOI8-U (л╕терали CP21866). Локаль ранера да╓
+    CP_NONE, ╕ текст, з╕браний у рантайм╕, перекодовувався ╕накше за л╕терали.
+    Ф╕ксу╓мо стор╕нку явно, щоб п╕дписи меню зб╕галися побайтово. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   { --- без хук╕в: н╕чого не вигаду╓ться --- }
   Check('без хук╕в диск╕в нема', (OsDiskCount = 0) and (not OsDiskInfo(0, Name, N)));
   FillChar(Data, SizeOf(Data), $AA);
