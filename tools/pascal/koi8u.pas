@@ -10,7 +10,7 @@
   хостом); перетворення строг╕ й fail-closed. }
 unit koi8u;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 

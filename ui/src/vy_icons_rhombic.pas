@@ -5,7 +5,7 @@
   формат потребу╓ другого шару й перезбирання генератора. }
 unit vy_icons_rhombic;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 

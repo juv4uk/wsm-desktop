@@ -199,7 +199,7 @@ jobs:
           echo "Пройшли FPC build і незалежний OVMF/QEMU acceptance для $source_commit"
 
       - name: Завантажити ISO artifact з точного CI-прогону
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ steps.source.outputs.iso_artifact_name }}
           run-id: ${{ steps.source.outputs.source_run_id }}
@@ -207,7 +207,7 @@ jobs:
           path: ${{ runner.temp }}/wsm-fpc-iso
 
       - name: Завантажити QEMU evidence з того самого CI-прогону
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ steps.source.outputs.qemu_artifact_name }}
           run-id: ${{ steps.source.outputs.source_run_id }}
