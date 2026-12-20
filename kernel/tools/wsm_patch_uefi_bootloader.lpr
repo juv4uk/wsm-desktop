@@ -27,7 +27,7 @@ begin
 
   NewBlock :=
     '            (Some(height), Some(width)) => {' + #10 +
-    '                let exact = modes.find(|m| m.info().resolution() == (width, height));' + #10 +
+    '                let exact = modes.filter(|m| m.info().resolution() == (width, height)).last();' + #10 +
     '                exact.or_else(|| {' + #10 +
     '                    gop.modes()' + #10 +
     '                        .filter(|m| {' + #10 +
