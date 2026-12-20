@@ -3,7 +3,7 @@
   сто╖ть вище за т╕ло викликаного, мусить знайти заголовок. }
 unit kmod_call_below;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 interface
 

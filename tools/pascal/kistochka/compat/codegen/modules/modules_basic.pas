@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program modules_basic;
 
 uses kmod_counter, kmod_geometry;

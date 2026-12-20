@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_nested_capture_result_slot;
 
 type

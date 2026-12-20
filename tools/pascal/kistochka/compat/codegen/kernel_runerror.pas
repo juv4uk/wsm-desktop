@@ -3,7 +3,7 @@
   У п╕дмножин╕ вона означа╓ те саме, що Halt(N) для коду виходу, ╕ саме так
   ╖╖ вжива╓ ядро (wsm.kheap: RunError(203) при нестач╕ пам'ят╕).
   Ф╕кстура зв╕ря╓ код виходу з FPC: 203. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_runerror;
 
 begin

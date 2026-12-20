@@ -1250,6 +1250,32 @@ end;
 
 { ╤м'я у зм╕нну чи сталу: локальна, зм╕нна обв╕дно╖ п╕дпрограми, Result,
   пот╕м глобальна. }
+{ The current source unit controls Result semantics. Files with no explicit
+  mode retain the legacy ObjFPC behavior until their own migration. }
+function SourceUsesFpcMode: Boolean;
+var
+  I, Limit: LongInt;
+begin
+  SourceUsesFpcMode := False;
+  if (Text = nil) or (TextLength < 11) then
+    Exit;
+  Limit := TextLength;
+  if Limit > 256 then
+    Limit := 256;
+  for I := 0 to Limit - 11 do
+    if (Text[I] = '{') and (Text[I + 1] = '$') and
+       (Text[I + 2] = 'm') and
+       (Text[I + 3] = 'o') and
+       (Text[I + 4] = 'd') and
+       (Text[I + 5] = 'e') and (Text[I + 6] = ' ') and
+       (Text[I + 7] = 'f') and
+       (Text[I + 8] = 'p') and
+       (Text[I + 9] = 'c') and (Text[I + 10] = '}') then
+    begin
+      SourceUsesFpcMode := True;
+      Exit;
+    end;
+end;
 function FindSymbol(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
 var
   Index, Offset, Length: LongInt;
@@ -1271,11 +1297,10 @@ begin
   { У т╕л╕ функц╕╖ ╖╖ власне ╕м'я - те саме, що Result: FPC дозволя╓ ╕
     `F := 1`, ╕ `Descs[F] := ...` з читанням результату. Без ц╕╓╖ г╕лки
     читання ╕мен╕ в ╕ндекс╕ в╕дмовляло ceTypeMismatch. }
-  if InFunction and
-     (WordIs(Offset, Length, 'result') or
-      ((Routines[Current].ResultDesc > 0) and
-       SameName(Routines[Current].Offset, Routines[Current].Length,
-         Offset, Length))) then
+  if InFunction and (Routines[Current].ResultDesc > 0) and
+     (SameName(Routines[Current].Offset, Routines[Current].Length,
+        Offset, Length) or
+      ((not SourceUsesFpcMode) and WordIs(Offset, Length, 'result'))) then
   begin
     Symbol.Offset := PtrInt(Text) + Offset;
     Symbol.Length := Length;
@@ -6679,7 +6704,8 @@ begin
   if Reserved(Node) or (FindLocal(Offset, Length) >= 0) or
      SameName(Routines[Current].Offset, Routines[Current].Length,
        Offset, Length) or
-     (InFunction and WordIs(Offset, Length, 'result')) then
+     ((not SourceUsesFpcMode) and InFunction and
+       WordIs(Offset, Length, 'result')) then
     Fail(ceDuplicateName, Node)
   else if LocalCount >= KISTOCHKA_MAX_LOCALS then
     Fail(ceTooLarge, Node)

@@ -4,7 +4,7 @@
   п╕дтриманий обмежений asm/syscall, без нового RTL або Pascal intrinsic.
   Harness запуска╓ кожен комп╕лятор у власн╕й тимчасов╕й тец╕.
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 {$asmmode intel}
 program kernel_runtime_output;
 

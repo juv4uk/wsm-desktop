@@ -8,7 +8,7 @@
   без не╖ К╕сточка в╕дмовляла на рядку 143. }
 program kernel_io_directives;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 var
   G: LongInt;

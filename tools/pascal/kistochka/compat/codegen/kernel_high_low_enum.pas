@@ -7,7 +7,7 @@ program kernel_high_low_enum;
   High(TTypeId) do. Меж╕ перел╕ку беремо з оголошення (0 .. Count-1),
   як FPC; значення лиша╓ться перел╕ком, а не голим LongWord. }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 type
   TTypeId = (ttNone, ttByte, ttWord, ttQWord);

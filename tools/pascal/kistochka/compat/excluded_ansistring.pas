@@ -2,7 +2,7 @@
 { Valid ObjFPC, intentionally outside the first Kistochka subset. }
 program excluded_ansistring;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}
 
 var
   TextValue: AnsiString;

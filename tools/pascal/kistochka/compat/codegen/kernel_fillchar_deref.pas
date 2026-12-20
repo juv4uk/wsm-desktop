@@ -2,7 +2,7 @@
 { `FillChar(P^, N, V)` заповню╓ ц╕ль, а не зм╕нну-вказ╕вник. Дв╕ форми:
   тип╕зований вказ╕вник ╕ голий `Pointer` (роз╕менування без типу, як у
   `FillChar(Block^, SizeOf(Block^), 0)` у ядр╕). }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_fillchar_deref;
 
 var

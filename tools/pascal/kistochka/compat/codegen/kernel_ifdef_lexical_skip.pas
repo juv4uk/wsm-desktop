@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_ifdef_lexical_skip;
 {$IFDEF WSM_NO_SUCH_SYMBOL_2393}
 const

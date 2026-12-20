@@ -2,7 +2,7 @@
 { Мнемон╕ка `syscall` в asm-п╕дмножин╕: getpid (39) на x86-64 верта╓
   додатний ╕дентиф╕катор процесу, ╕ в╕н не зм╕ню╓ться м╕ж викликами.
   Той самий код виходу, що у FPC. }
-{$mode objfpc}{$H-}{$asmmode intel}
+{$mode fpc}{$H-}{$asmmode intel}
 program kernel_asm_syscall;
 
 function GetPid: Int64; assembler; nostackframe;

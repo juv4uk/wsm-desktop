@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 { Складене ╕м'я модуля саме собою не ╓ в╕дмовою: в╕дмова тут тому, що
   файла kmod_counter.extra.pas нема╓. Дзеркальна позитивна ф╕кстура -
   kmod_dotted_use. }

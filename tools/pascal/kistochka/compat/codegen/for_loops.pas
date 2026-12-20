@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program for_loops;
 var
   I: LongInt; B: Byte; Sum, Count: LongInt; Q: QWord;

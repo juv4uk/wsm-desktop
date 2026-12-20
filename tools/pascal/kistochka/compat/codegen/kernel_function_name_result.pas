@@ -8,7 +8,7 @@
   в╕дмовляла ceTypeMismatch на ╕ндекс╕: FindSymbol знав лише `Result`,
   а ╕м'я функц╕╖ розп╕знавалось т╕льки л╕воруч в╕д `:=`.
 }
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 program kernel_function_name_result;
 
 var

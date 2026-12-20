@@ -2,7 +2,7 @@
 { Kistochka shared-subset fixture: for, repeat/until and comparisons. }
 program control_flow;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 var
   Index, Total: LongInt;

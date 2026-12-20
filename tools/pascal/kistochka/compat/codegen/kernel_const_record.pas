@@ -5,7 +5,7 @@ program kernel_const_record;
   почина╓ться лексер К╕сточки. Переда╓ться за посиланням, чита╓ться
   через вказ╕вник; писати в нього заборонено. }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 type
   TLexer = record

@@ -7,7 +7,7 @@
   в╕дмовляв ceTypeMismatch. Додавання в рег╕стр╕ в╕д знаковост╕ не
   залежить, тож беззнаковий крок мусить працювати так само, як FPC.
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_inc_unsigned;
 
 var

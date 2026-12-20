@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { cdecl ╕з записом за значенням: наша розкладка переда╓ такий параметр
   ╕накше, н╕ж System V, тож К╕сточка мусить в╕дмовити, а не з╕брати мовчки. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_cdecl_record;
 
 type

@@ -3,7 +3,7 @@
   рядок - сво╖ми байтами, ShortString - довжиною з байта [0], ц╕ле -
   десятковим з╕ знаком, Char - одним байтом. tests/codegen.sh зв╕ря╓ ╕
   код виходу, ╕ сам вив╕д. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_write_stdout;
 
 var

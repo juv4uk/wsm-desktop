@@ -2,7 +2,7 @@
 { Сталий масив, оголошений через ╕менований тип: `const P: TPattern = (...)`.
   Саме ця форма стояла на завад╕ розбору ui/src/vy_frame.pas (39,26):
   парсер вважав список елемент╕в лише за inline `array[..] of T`. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_constarray_named;
 
 type

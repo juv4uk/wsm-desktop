@@ -5,7 +5,7 @@
   в парн╕й ф╕кстур╕, тож нахил м╕ж двома розм╕рами да╓ варт╕сть одного
   оператора без не╖. Див. issue #2422 ╕ #2387.
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program kernel_operator_bytes_a;
 
 var

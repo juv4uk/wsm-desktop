@@ -192,6 +192,11 @@ const
   BadVariableInitializer: PChar =
     'program Bad; var Count: LongInt = ; begin end.';
 
+  GoodFpcMode: PChar =
+    '{$mode fpc} program FpcMode; begin end.';
+
+  LegacyObjFpcMode: PChar =
+    '{$mode objfpc} program ObjFpcMode; begin end.';
   GoodCodepage: PChar =
     '{$codepage UTF8} program Utf8; { укра╖нський коментар } begin end.';
 
@@ -202,7 +207,7 @@ const
     '{$ifdef WSM} program Bad; begin end.';
 
   BadParenthesizedDirective: PChar =
-    '(*$mode objfpc*) program Bad; begin end.';
+    '(*$mode fpc*) program Bad; begin end.';
 
   GoodCharCode: PChar =
     'program Codes; begin Say(#10); Say(#$41); Say(#0); Say(''ab''#13#10''c''); end.';
@@ -841,6 +846,8 @@ begin
   TestAccepted('empty if and while statements', EmptyStatementsProgram);
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
+  TestAccepted('FPC language mode directive is admitted', GoodFpcMode);
+  TestAccepted('legacy ObjFPC marker is tolerated during compiler migration', LegacyObjFpcMode);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
   TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
   TestAccepted('cdecl, stdcall and inline routine modifiers', GoodRoutineModifiers);
