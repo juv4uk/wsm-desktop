@@ -16,3 +16,64 @@ tools/kernel-bench/results/*.md text eol=lf -working-tree-encoding
 # Bazar text metadata uses canonical LF; NAR archives remain exact binary bytes.
 bazar/** text eol=lf
 bazar/nar/** -text
+
+# Native KOI8-U worktrees are stored as UTF-8 Git blobs for correct GitHub display.
+# Git converts these confirmed paths back to CP21866 on checkout for FPC and shell tools.
+/Makefile text eol=lf working-tree-encoding=KOI8-U
+kernel/build-uefi-image.sh text eol=lf working-tree-encoding=KOI8-U
+kernel/fetch-bootloader.sh text eol=lf working-tree-encoding=KOI8-U
+kernel/qemu-ahci.sh text eol=lf working-tree-encoding=KOI8-U
+kernel/qemu-nvme.sh text eol=lf working-tree-encoding=KOI8-U
+kernel/qemu-virtio-blk.sh text eol=lf working-tree-encoding=KOI8-U
+kernel/run-qemu.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/build-bazar-cache.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/build-fpc-package.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/check-channel-auth.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/check-codepage-declared.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/configure-koi8u-runner-logs.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/install-fpc-package.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/lock-fpc-only-runner.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/prepare-fpc-koi8u-codepage.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/probe-koi8u-embedded-rtl.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/test-icon-generator-cli.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/wasi-smoke.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/asm_forms.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/ast_names.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/bench_check.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/bench_index.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/bench_record.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/codegen.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/codegen_differential_selftest.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/corpus_bench.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/corpus_bench_selftest.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/grammar-diagrams.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/include_bounds.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/koi8u_literals.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/module_names.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/module_pool_limit.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/selfbuild_report.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/selfbuild_stage_chain.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/kistochka/tests/uefi.sh text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/tests/koi8u_iconv.sh text eol=lf working-tree-encoding=KOI8-U
+ui/fp/patch-ide.sh text eol=lf working-tree-encoding=KOI8-U
+scripts/apt-drop-microsoft.sh text eol=lf working-tree-encoding=KOI8-U
+
+
+# Pascal Git blobs are UTF-8 for readable review; checkout restores native KOI8-U.
+# UTF-8-declared sources are explicit islands and must not be transcoded.
+*.pas text eol=lf working-tree-encoding=KOI8-U
+*.pp text eol=lf working-tree-encoding=KOI8-U
+*.lpr text eol=lf working-tree-encoding=KOI8-U
+tools/pascal/koi8_u_rtl_selftest.pas text eol=lf -working-tree-encoding
+ui/src/vy_proto_koi8u.pas text eol=lf -working-tree-encoding
+tools/pascal/wsm_fpc_diagnostics_selftest.pas text eol=lf -working-tree-encoding
+tools/pascal/wsm_latynka.pas text eol=lf -working-tree-encoding
+tools/pascal/latunka_selftest.pas text eol=lf -working-tree-encoding
+ui/fonts/studies/ukr_ze_16x16_study.pas text eol=lf -working-tree-encoding
+tools/pascal/latunka.pas text eol=lf -working-tree-encoding
+tools/pascal/wsm_pascal_ua_selftest.pas text eol=lf -working-tree-encoding
+tools/pascal/wsm_gen_uk_ide.pas text eol=lf -working-tree-encoding
+tools/pascal/wsm_pascal_ua.pas text eol=lf -working-tree-encoding
+tools/pascal/kistochka/compat/codegen/kernel_shortstring_copy.pas text eol=lf -working-tree-encoding
+tools/pascal/kistochka/compat/codegen/kernel_for_global_counter.pas text eol=lf -working-tree-encoding
+ui/tests/vy_text_emoji_truncate_selftest.lpr text eol=lf -working-tree-encoding

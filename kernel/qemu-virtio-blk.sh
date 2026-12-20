@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# K6: приймальня VirtIO-blk у QEMU. Завантажу╓ справжн╕й образ ядра (OVMF + TCG) ╕з
-# тимчасовими дисками й перев╕ря╓ маркери сер╕алу та вм╕ст диска на хост╕.
+# K6: п©я─п╦п╧п╪п╟п╩я▄п╫я▐ VirtIO-blk я┐ QEMU. п≈п╟п╡п╟п╫я┌п╟п╤я┐я■ я│п©я─п╟п╡п╤п╫я√п╧ п╬п╠я─п╟п╥ я▐п╢я─п╟ (OVMF + TCG) я√п╥
+# я┌п╦п╪я┤п╟я│п╬п╡п╦п╪п╦ п╢п╦я│п╨п╟п╪п╦ п╧ п©п╣я─п╣п╡я√я─я▐я■ п╪п╟я─п╨п╣я─п╦ я│п╣я─я√п╟п╩я┐ я┌п╟ п╡п╪я√я│я┌ п╢п╦я│п╨п╟ п╫п╟ я┘п╬я│я┌я√.
 #
-#   bash kernel/qemu-virtio-blk.sh <wsm-k0-uefi.img> <каталог-артефакт╕в> <шлях-до-wsm_k6_disk>
+#   bash kernel/qemu-virtio-blk.sh <wsm-k0-uefi.img> <п╨п╟я┌п╟п╩п╬пЁ-п╟я─я┌п╣я└п╟п╨я┌я√п╡> <я┬п╩я▐я┘-п╢п╬-wsm_k6_disk>
 #
-# Зм╕нн╕: OVMF_CODE, OVMF_VARS (типово Debian/Ubuntu `ovmf`), QEMU (типово qemu-system-x86_64).
+# п≈п╪я√п╫п╫я√: OVMF_CODE, OVMF_VARS (я┌п╦п©п╬п╡п╬ Debian/Ubuntu `ovmf`), QEMU (я┌п╦п©п╬п╡п╬ qemu-system-x86_64).
 #
-# Сценар╕╖ (кожен це окремий запуск ядра; образ ядра в╕дкрито лише на читання, snapshot):
-#   scratch    диск ╕з кадром WSMB "WSM-K6 SCRATCH INITIAL": init, читання, кадр, ЗАПИС,
-#              читання назад; пот╕м ХОСТ сам розбира╓ файл диска й бачить "...WRITTEN".
-#   foreign    диск без кадру WSMB: init ╕ читання проходять, запису НЕМА╢, сектор 0 не зм╕нився.
-#   readonly   той самий scratch-диск, але read-only=on: пристр╕й пропону╓ RO, ядро в╕дмовля╓
-#              ╕ живе дал╕.
-#   absent     без VirtIO: status=absent, а ст╕л усе одно п╕днявся.
+# п║я├п╣п╫п╟я─я√я≈ (п╨п╬п╤п╣п╫ я├п╣ п╬п╨я─п╣п╪п╦п╧ п╥п╟п©я┐я│п╨ я▐п╢я─п╟; п╬п╠я─п╟п╥ я▐п╢я─п╟ п╡я√п╢п╨я─п╦я┌п╬ п╩п╦я┬п╣ п╫п╟ я┤п╦я┌п╟п╫п╫я▐, snapshot):
+#   scratch    п╢п╦я│п╨ я√п╥ п╨п╟п╢я─п╬п╪ WSMB "WSM-K6 SCRATCH INITIAL": init, я┤п╦я┌п╟п╫п╫я▐, п╨п╟п╢я─, п≈п░п÷п≤п║,
+#              я┤п╦я┌п╟п╫п╫я▐ п╫п╟п╥п╟п╢; п©п╬я┌я√п╪ п╔п·п║п╒ я│п╟п╪ я─п╬п╥п╠п╦я─п╟я■ я└п╟п╧п╩ п╢п╦я│п╨п╟ п╧ п╠п╟я┤п╦я┌я▄ "...WRITTEN".
+#   foreign    п╢п╦я│п╨ п╠п╣п╥ п╨п╟п╢я─я┐ WSMB: init я√ я┤п╦я┌п╟п╫п╫я▐ п©я─п╬я┘п╬п╢я▐я┌я▄, п╥п╟п©п╦я│я┐ п²п∙п°п░п└, я│п╣п╨я┌п╬я─ 0 п╫п╣ п╥п╪я√п╫п╦п╡я│я▐.
+#   readonly   я┌п╬п╧ я│п╟п╪п╦п╧ scratch-п╢п╦я│п╨, п╟п╩п╣ read-only=on: п©я─п╦я│я┌я─я√п╧ п©я─п╬п©п╬п╫я┐я■ RO, я▐п╢я─п╬ п╡я√п╢п╪п╬п╡п╩я▐я■
+#              я√ п╤п╦п╡п╣ п╢п╟п╩я√.
+#   absent     п╠п╣п╥ VirtIO: status=absent, п╟ я│я┌я√п╩ я┐я│п╣ п╬п╢п╫п╬ п©я√п╢п╫я▐п╡я│я▐.
 #
-# Це доводить повед╕нку емульованого пристрою QEMU, а не ф╕зичного зал╕за.
+# п╕п╣ п╢п╬п╡п╬п╢п╦я┌я▄ п©п╬п╡п╣п╢я√п╫п╨я┐ п╣п╪я┐п╩я▄п╬п╡п╟п╫п╬пЁп╬ п©я─п╦я│я┌я─п╬я▌ QEMU, п╟ п╫п╣ я└я√п╥п╦я┤п╫п╬пЁп╬ п╥п╟п╩я√п╥п╟.
 set -euo pipefail
 
 IMAGE="${1:?usage: qemu-virtio-blk.sh IMAGE OUTDIR DISKTOOL}"
@@ -36,8 +36,8 @@ failures=0
 fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 pass() { echo "PASS $*"; }
 
-# run <сценар╕й> <файл-диска|-> <додатков╕ параметри пристрою>
-# Завершу╓ QEMU, щойно ядро надрукувало останн╕й маркер проби (або вичерпано LIMIT).
+# run <я│я├п╣п╫п╟я─я√п╧> <я└п╟п╧п╩-п╢п╦я│п╨п╟|-> <п╢п╬п╢п╟я┌п╨п╬п╡я√ п©п╟я─п╟п╪п╣я┌я─п╦ п©я─п╦я│я┌я─п╬я▌>
+# п≈п╟п╡п╣я─я┬я┐я■ QEMU, я┴п╬п╧п╫п╬ я▐п╢я─п╬ п╫п╟п╢я─я┐п╨я┐п╡п╟п╩п╬ п╬я│я┌п╟п╫п╫я√п╧ п╪п╟я─п╨п╣я─ п©я─п╬п╠п╦ (п╟п╠п╬ п╡п╦я┤п╣я─п©п╟п╫п╬ LIMIT).
 run() {
   local name="$1" disk="$2" device_opts="$3"
   local log="$OUT/$name.serial.txt" vars="$OUT/$name.vars.fd" pid
@@ -56,13 +56,13 @@ run() {
   "$QEMU" "${args[@]}" > "$OUT/$name.qemu.stdout" 2> "$OUT/$name.qemu.stderr" &
   pid=$!
   local waited=0
-  # Остання под╕я проби: або status=, або одна з к╕нцевих в╕дмов, або сам запис/пропуск запису.
+  # п·я│я┌п╟п╫п╫я▐ п©п╬п╢я√я▐ п©я─п╬п╠п╦: п╟п╠п╬ status=, п╟п╠п╬ п╬п╢п╫п╟ п╥ п╨я√п╫я├п╣п╡п╦я┘ п╡я√п╢п╪п╬п╡, п╟п╠п╬ я│п╟п╪ п╥п╟п©п╦я│/п©я─п╬п©я┐я│п╨ п╥п╟п©п╦я│я┐.
   until grep -aqE 'WSM-K6 VIRTIO-BLK (status=|INIT=FAIL|READ=FAIL|FRAME=NONE|WRITE=)' "$log" 2>/dev/null; do
     kill -0 "$pid" 2>/dev/null || break
     sleep 1; waited=$((waited + 1))
     [[ $waited -lt $LIMIT ]] || break
   done
-  # Дати ядру дописати рядок ╕ п╕днятися до циклу под╕й.
+  # п■п╟я┌п╦ я▐п╢я─я┐ п╢п╬п©п╦я│п╟я┌п╦ я─я▐п╢п╬п╨ я√ п©я√п╢п╫я▐я┌п╦я│я▐ п╢п╬ я├п╦п╨п╩я┐ п©п╬п╢я√п╧.
   sleep 3
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
@@ -96,7 +96,7 @@ never_koi8u() {
 "$DISKTOOL" make "$OUT/scratch.disk"
 run scratch "$OUT/scratch.disk" ""
 need scratch 'WSM-K1 EXCEPTIONS=READY' 'kernel reached exception handlers before the probe'
-need_koi8u scratch 'WSM-K6 WINDOW line=Диск 00:03.0: читання, запис$' 'the line the System window shows names the disk and what was proven'
+need_koi8u scratch 'WSM-K6 WINDOW line=п■п╦я│п╨ 00:03.0: я┤п╦я┌п╟п╫п╫я▐, п╥п╟п©п╦я│$' 'the line the System window shows names the disk and what was proven'
 need scratch 'WSM-K6 VIRTIO-BLK found pci=00:0[0-9a-f]\.0' 'virtio-blk found by PCI discovery'
 need scratch 'WSM-K6 VIRTIO-BLK mmio pml4=[0-9]+ common=0x[0-9a-f]{16} notify=0x[0-9a-f]{16} mult=[0-9]+' 'BAR regions mapped and reported'
 need scratch 'WSM-K6 VIRTIO-BLK INIT=PASS features=0x0000000200000000|WSM-K6 VIRTIO-BLK INIT=PASS features=0x0000000100000200' 'VERSION_1|FLUSH negotiated, nothing else'
@@ -104,7 +104,7 @@ need scratch 'WSM-K6 VIRTIO-BLK READ=PASS' 'sector 0 read through the virtqueue'
 need scratch 'WSM-K6 VIRTIO-BLK FRAME=PASS len=22 text=WSM-K6 SCRATCH INITIAL' 'sector 0 is a valid WSMB frame with the expected payload'
 need scratch 'WSM-K6 VIRTIO-BLK WRITE=PASS READBACK=PASS' 'write + flush + read back through the device'
 need scratch 'WSM-K1 INPUT=READY' 'kernel continued to the input loop after the probe'
-need_koi8u scratch 'WSM-K6 DISKS disk=[0-9] sectors=1 name=VirtIO 00:03\.0, лише сектор 0$' 'the VirtIO disk is listed with its sector-0 limit'
+need_koi8u scratch 'WSM-K6 DISKS disk=[0-9] sectors=1 name=VirtIO 00:03\.0, п╩п╦я┬п╣ я│п╣п╨я┌п╬я─ 0$' 'the VirtIO disk is listed with its sector-0 limit'
 need scratch 'WSM-K6 DISKWIN disk=[0-9] sector=0 row=5 text=0010: 57 53 4D 2D 4B 36 20 53 43 52 41 54 43 48 20 57 \|WSM-K6 SCRATCH W\|' 'the Disks window shows sector 0 as written by the probe'
 never scratch 'DISKWIN disk=0 sector=1 row=[0-9]+ text=[0-9A-F]{4}: ' 'VirtIO (disk 0, registered first) shows no bytes of any sector past 0'
 never scratch 'WSM-EXCEPTION' 'no CPU exception'
@@ -112,14 +112,14 @@ never scratch 'WSM-EXCEPTION' 'no CPU exception'
   && pass "scratch: host re-reads the disk file and sees the written frame" \
   || fail "scratch: host re-read of the disk file"
 
-# ---- foreign (чужий диск: запис заборонено) ----
+# ---- foreign (я┤я┐п╤п╦п╧ п╢п╦я│п╨: п╥п╟п©п╦я│ п╥п╟п╠п╬я─п╬п╫п╣п╫п╬) ----
 "$DISKTOOL" make-raw "$OUT/foreign.disk"
 cp "$OUT/foreign.disk" "$OUT/foreign.disk.before"
 run foreign "$OUT/foreign.disk" ""
 need foreign 'WSM-K6 VIRTIO-BLK INIT=PASS' 'init on a non-WSM disk'
 need foreign 'WSM-K6 VIRTIO-BLK READ=PASS' 'raw read works'
 need foreign 'WSM-K6 VIRTIO-BLK FRAME=NONE' 'no WSMB frame is reported'
-need_koi8u foreign 'WSM-K6 WINDOW line=Диск 00:03.0: без кадру WSMB$' 'window line claims no frame and no write'
+need_koi8u foreign 'WSM-K6 WINDOW line=п■п╦я│п╨ 00:03.0: п╠п╣п╥ п╨п╟п╢я─я┐ WSMB$' 'window line claims no frame and no write'
 never foreign 'WSM-K6 VIRTIO-BLK WRITE=(PASS|FAIL)' 'kernel never attempted a write'
 "$DISKTOOL" same "$OUT/foreign.disk" "$OUT/foreign.disk.before" > "$OUT/foreign.host-verify.txt" \
   && pass "foreign: disk file is byte-identical in sector 0" \
@@ -133,7 +133,7 @@ cmp -s "$OUT/foreign.disk" "$OUT/foreign.disk.before" \
 cp "$OUT/readonly.disk" "$OUT/readonly.disk.before"
 run readonly "$OUT/readonly.disk" ",readonly=on"
 need readonly 'WSM-K6 VIRTIO-BLK INIT=FAIL blk=11' 'read-only device refused (vbeReadOnly)'
-need_koi8u readonly 'WSM-K6 WINDOW line=Диск 00:03.0: зб╕й$' 'window line reports the failure'
+need_koi8u readonly 'WSM-K6 WINDOW line=п■п╦я│п╨ 00:03.0: п╥п╠я√п╧$' 'window line reports the failure'
 never readonly 'WSM-K6 VIRTIO-BLK (READ|WRITE)=' 'no I/O on a refused device'
 need readonly 'WSM-K1 INPUT=READY' 'kernel continued after a refused device'
 cmp -s "$OUT/readonly.disk" "$OUT/readonly.disk.before" \
@@ -142,7 +142,7 @@ cmp -s "$OUT/readonly.disk" "$OUT/readonly.disk.before" \
 # ---- absent ----
 run absent - ""
 need absent 'WSM-K6 VIRTIO-BLK status=absent' 'no virtio-blk: reported absent'
-need_koi8u absent 'WSM-K6 WINDOW line=Диск: VirtIO нема╓$' 'window line says there is no virtio disk'
+need_koi8u absent 'WSM-K6 WINDOW line=п■п╦я│п╨: VirtIO п╫п╣п╪п╟я■$' 'window line says there is no virtio disk'
 never absent 'WSM-K6 VIRTIO-BLK (found|mmio|INIT)' 'no device activity without a device'
 need absent 'WSM-K1 INPUT=READY' 'kernel continued without a device'
 

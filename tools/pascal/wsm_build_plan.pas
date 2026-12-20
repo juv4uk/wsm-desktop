@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Порт build_plan ╕з wsm_install/plan.py - буд╕вник плану установки.
+{ п÷п╬я─я┌ build_plan я√п╥ wsm_install/plan.py - п╠я┐п╢я√п╡п╫п╦п╨ п©п╩п╟п╫я┐ я┐я│я┌п╟п╫п╬п╡п╨п╦.
 
-  Н╕чого не зонду╓ й не виклика╓: лише чита╓ зв╕т про зал╕зо й
-  склада╓ план. В╕дсутн╕сть доказ╕в обладнання - не помилка, а
-  звичайний стан, доки хтось реально не перев╕рив машину.
+  п²я√я┤п╬пЁп╬ п╫п╣ п╥п╬п╫п╢я┐я■ п╧ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■: п╩п╦я┬п╣ я┤п╦я┌п╟я■ п╥п╡я√я┌ п©я─п╬ п╥п╟п╩я√п╥п╬ п╧
+  я│п╨п╩п╟п╢п╟я■ п©п╩п╟п╫. ц╥я√п╢я│я┐я┌п╫я√я│я┌я▄ п╢п╬п╨п╟п╥я√п╡ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ - п╫п╣ п©п╬п╪п╦п╩п╨п╟, п╟
+  п╥п╡п╦я┤п╟п╧п╫п╦п╧ я│я┌п╟п╫, п╢п╬п╨п╦ я┘я┌п╬я│я▄ я─п╣п╟п╩я▄п╫п╬ п╫п╣ п©п╣я─п╣п╡я√я─п╦п╡ п╪п╟я┬п╦п╫я┐.
 
-  Використання: wsm-build-plan ЗВ╤Т.json }
+  ц╥п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-build-plan п≈ц╥п├п╒.json }
 
 program wsm_build_plan;
 
@@ -71,11 +71,11 @@ begin
   try
     Devices := Report.FindPath('devices');
 
-    { Доказ╕в обладнання нема╓ - це звичайний стан, не помилка. }
+    { п■п╬п╨п╟п╥я√п╡ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╫п╣п╪п╟я■ - я├п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я│я┌п╟п╫, п╫п╣ п©п╬п╪п╦п╩п╨п╟. }
     AddUnique(Warnings, 'no verified hardware profile evidence for this machine; ' +
       'the plan remains diagnostic-only');
 
-    { --- Блокери й попередження по пристроях --- }
+    { --- п▒п╩п╬п╨п╣я─п╦ п╧ п©п╬п©п╣я─п╣п╢п╤п╣п╫п╫я▐ п©п╬ п©я─п╦я│я┌я─п╬я▐я┘ --- }
     for i := 0 to Devices.Count - 1 do
     begin
       Dev := Devices.Items[i];
@@ -113,13 +113,13 @@ begin
       end;
     end;
 
-    { --- Попередження зв╕ту --- }
+    { --- п÷п╬п©п╣я─п╣п╢п╤п╣п╫п╫я▐ п╥п╡я√я┌я┐ --- }
     Arr := Report.FindPath('warnings');
     if (Arr <> nil) and (Arr.JSONType = jtArray) then
       for i := 0 to Arr.Count - 1 do
         AddUnique(Warnings, Arr.Items[i].AsString);
 
-    { --- Покриття ролей --- }
+    { --- п÷п╬п╨я─п╦я┌я┌я▐ я─п╬п╩п╣п╧ --- }
     Missing := TStringList.Create;
     try
       for k := 0 to High(CRITICAL_REQUIRED) do
@@ -141,7 +141,7 @@ begin
     AddUnique(Warnings, 'storage target is not selected by hardware discovery; ' +
       'explicit user selection and immediate identity revalidation are still required');
 
-    { --- План --- }
+    { --- п÷п╩п╟п╫ --- }
     Plan := TJSONObject.Create;
     Plan.Add('plan_version', '0.1.0');
     Plan.Add('plan_mode', 'dry-run');
@@ -157,7 +157,7 @@ begin
       JArr := TJSONArray.Create;
       for i := 0 to Missing.Count - 1 do JArr.Add(Missing[i]);
       Ready.Add('missing_required_roles', JArr);
-      { role_coverage: в╕дсортован╕ ключ╕ }
+      { role_coverage: п╡я√п╢я│п╬я─я┌п╬п╡п╟п╫я√ п╨п╩я▌я┤я√ }
       Sum := TJSONObject.Create;
       Missing.Sort;
       for i := 0 to Missing.Count - 1 do
@@ -200,7 +200,7 @@ begin
       Item.Add('category', GetS(Dev, 'category'));
       Sum := TJSONObject.Create;
       JArr.Add(Item);
-      { criticality в╕дсортована }
+      { criticality п╡я√п╢я│п╬я─я┌п╬п╡п╟п╫п╟ }
       Missing := TStringList.Create;
       try
         Env := Dev.FindPath('criticality');
@@ -280,7 +280,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('Використання: wsm-build-plan ЗВ╤Т.json');
+    WriteLn('ц╥п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-build-plan п≈ц╥п├п╒.json');
     Halt(2);
   end;
   Blockers := TStringList.Create;

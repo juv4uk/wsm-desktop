@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Сп╕льна power-група для в╕кон, як╕ ще не мають власно╖ системно╖ секц╕╖.
-  Це лише подання модел╕ vy_actions_system: до реального power-backend
-  обидва пункти видим╕, але disabled. Н╕якого другого меню чи executor-а.
+  п║п©я√п╩я▄п╫п╟ power-пЁя─я┐п©п╟ п╢п╩я▐ п╡я√п╨п╬п╫, я▐п╨я√ я┴п╣ п╫п╣ п╪п╟я▌я┌я▄ п╡п╩п╟я│п╫п╬я≈ я│п╦я│я┌п╣п╪п╫п╬я≈ я│п╣п╨я├я√я≈.
+  п╕п╣ п╩п╦я┬п╣ п©п╬п╢п╟п╫п╫я▐ п╪п╬п╢п╣п╩я√ vy_actions_system: п╢п╬ я─п╣п╟п╩я▄п╫п╬пЁп╬ power-backend
+  п╬п╠п╦п╢п╡п╟ п©я┐п╫п╨я┌п╦ п╡п╦п╢п╦п╪я√, п╟п╩п╣ disabled. п²я√я▐п╨п╬пЁп╬ п╢я─я┐пЁп╬пЁп╬ п╪п╣п╫я▌ я┤п╦ executor-п╟.
 }
 unit vy_actions_power_menu;
 
@@ -13,8 +13,8 @@ interface
 uses
   vy_wm, vy_actions, vy_actions_system;
 
-{ Дода╓ системн╕ пункти в "Файл". Спочатку перев╕ря╓ всю м╕стк╕сть ╕ модель,
-  тому при в╕дмов╕ меню залиша╓ться незм╕неним. }
+{ п■п╬п╢п╟я■ я│п╦я│я┌п╣п╪п╫я√ п©я┐п╫п╨я┌п╦ п╡ "п╓п╟п╧п╩". п║п©п╬я┤п╟я┌п╨я┐ п©п╣я─п╣п╡я√я─я▐я■ п╡я│я▌ п╪я√я│я┌п╨я√я│я┌я▄ я√ п╪п╬п╢п╣п╩я▄,
+  я┌п╬п╪я┐ п©я─п╦ п╡я√п╢п╪п╬п╡я√ п╪п╣п╫я▌ п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ п╫п╣п╥п╪я√п╫п╣п╫п╦п╪. }
 function AppendSystemPowerActions(var Wm: TWm; App: LongInt;
   const Capability: TPowerCapability; out Error: TActionError): Boolean;
 
@@ -23,9 +23,9 @@ implementation
 function ShortReason(const Action: TActionSpec): TActionReason;
 begin
   if Action.DisabledReason = ReasonNoKernel then
-    Result := 'Нема╓ ядра'
+    Result := 'п²п╣п╪п╟я■ я▐п╢я─п╟'
   else
-    Result := 'Потр╕бне ядро';
+    Result := 'п÷п╬я┌я─я√п╠п╫п╣ я▐п╢я─п╬';
 end;
 
 function AppendSystemPowerActions(var Wm: TWm; App: LongInt;
@@ -40,25 +40,25 @@ begin
 
   if (App < 0) or (App >= AppMax) then
   begin
-    Error := 'нев╕домий AppId для системного меню';
+    Error := 'п╫п╣п╡я√п╢п╬п╪п╦п╧ AppId п╢п╩я▐ я│п╦я│я┌п╣п╪п╫п╬пЁп╬ п╪п╣п╫я▌';
     Exit;
   end;
 
   Existing := Wm.Apps[App].MenuCount[0];
   if (Existing < 0) or (Existing > MenuItemMax) then
   begin
-    Error := 'пошкоджена к╕льк╕сть пункт╕в меню "Файл"';
+    Error := 'п©п╬я┬п╨п╬п╢п╤п╣п╫п╟ п╨я√п╩я▄п╨я√я│я┌я▄ п©я┐п╫п╨я┌я√п╡ п╪п╣п╫я▌ "п╓п╟п╧п╩"';
     Exit;
   end;
 
   if not BuildSystemActionSpecs(Capability, Specs, Error) then
     Exit;
 
-  { До реального виконавця не можна показати жодну power-д╕ю активною. }
+  { п■п╬ я─п╣п╟п╩я▄п╫п╬пЁп╬ п╡п╦п╨п╬п╫п╟п╡я├я▐ п╫п╣ п╪п╬п╤п╫п╟ п©п╬п╨п╟п╥п╟я┌п╦ п╤п╬п╢п╫я┐ power-п╢я√я▌ п╟п╨я┌п╦п╡п╫п╬я▌. }
   for I := Low(Specs) to High(Specs) do
     if Specs[I].Availability <> aaDisabled then
     begin
-      Error := 'power-backend не п╕дключено; системн╕ д╕╖ мають лишатися disabled';
+      Error := 'power-backend п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬; я│п╦я│я┌п╣п╪п╫я√ п╢я√я≈ п╪п╟я▌я┌я▄ п╩п╦я┬п╟я┌п╦я│я▐ disabled';
       Exit;
     end;
 
@@ -67,14 +67,14 @@ begin
     Inc(Required);
   if Existing > MenuItemMax - Required then
   begin
-    Error := 'у меню "Файл" нема╓ м╕сця для системних power-д╕й';
+    Error := 'я┐ п╪п╣п╫я▌ "п╓п╟п╧п╩" п╫п╣п╪п╟я■ п╪я√я│я├я▐ п╢п╩я▐ я│п╦я│я┌п╣п╪п╫п╦я┘ power-п╢я√п╧';
     Exit;
   end;
 
   if (Existing > 0) and
      not WmAppAddItem(Wm, App, 0, '-', '', MiSeparator) then
   begin
-    Error := 'не вдалося додати розд╕лювач системних д╕й';
+    Error := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╢п╬п╢п╟я┌п╦ я─п╬п╥п╢я√п╩я▌п╡п╟я┤ я│п╦я│я┌п╣п╪п╫п╦я┘ п╢я√п╧';
     Exit;
   end;
 
@@ -84,7 +84,7 @@ begin
     if not WmAppAddItem(Wm, App, 0, Action.Caption,
       ShortReason(Action), MiDisabled) then
     begin
-      Error := 'не вдалося додати системну д╕ю: ' + Action.Identifier;
+      Error := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п╢п╬п╢п╟я┌п╦ я│п╦я│я┌п╣п╪п╫я┐ п╢я√я▌: ' + Action.Identifier;
       Exit;
     end;
   end;

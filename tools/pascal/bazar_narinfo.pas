@@ -1,25 +1,25 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  Перев╕рка локального narinfo проти NAR-арх╕ву.
-  Перев╕ряються NarHash (SHA-256 у Nix/Guix base32) та NarSize.
-  Цей модуль не завантажу╓ metadata ╕ не автентиф╕ку╓ Signature.
+  п÷п╣я─п╣п╡я√я─п╨п╟ п╩п╬п╨п╟п╩я▄п╫п╬пЁп╬ narinfo п©я─п╬я┌п╦ NAR-п╟я─я┘я√п╡я┐.
+  п÷п╣я─п╣п╡я√я─я▐я▌я┌я▄я│я▐ NarHash (SHA-256 я┐ Nix/Guix base32) я┌п╟ NarSize.
+  п╕п╣п╧ п╪п╬п╢я┐п╩я▄ п╫п╣ п╥п╟п╡п╟п╫я┌п╟п╤я┐я■ metadata я√ п╫п╣ п╟п╡я┌п╣п╫я┌п╦я└я√п╨я┐я■ Signature.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit bazar_narinfo;
 
 interface
 
-{ Nix/Guix base32 з 64 hex-символ╕в SHA-256. Порожн╕й рядок для хибного hex. }
+{ Nix/Guix base32 п╥ 64 hex-я│п╦п╪п╡п╬п╩я√п╡ SHA-256. п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╢п╩я▐ я┘п╦п╠п╫п╬пЁп╬ hex. }
 function NarInfoHashNixBase32(const Sha256Hex: string): string;
 
-{ NarInfoText - байти локального narinfo. ArchiveSha256Hex - SHA-256 NAR-файла,
-  ArchiveSize - його точний розм╕р у байтах. }
+{ NarInfoText - п╠п╟п╧я┌п╦ п╩п╬п╨п╟п╩я▄п╫п╬пЁп╬ narinfo. ArchiveSha256Hex - SHA-256 NAR-я└п╟п╧п╩п╟,
+  ArchiveSize - п╧п╬пЁп╬ я┌п╬я┤п╫п╦п╧ я─п╬п╥п╪я√я─ я┐ п╠п╟п╧я┌п╟я┘. }
 function NarInfoMatches(const NarInfoText, ArchiveSha256Hex: string;
   ArchiveSize: QWord; out ErrorText: string): Boolean;
 
-{ Чита╓ локальний narinfo (не symlink, максимум 1 MiB) ╕ перев╕ря╓ арх╕вн╕
-  hash/size, уже обчислен╕ з в╕дкритого NAR-потоку. }
+{ п╖п╦я┌п╟я■ п╩п╬п╨п╟п╩я▄п╫п╦п╧ narinfo (п╫п╣ symlink, п╪п╟п╨я│п╦п╪я┐п╪ 1 MiB) я√ п©п╣я─п╣п╡я√я─я▐я■ п╟я─я┘я√п╡п╫я√
+  hash/size, я┐п╤п╣ п╬п╠я┤п╦я│п╩п╣п╫я√ п╥ п╡я√п╢п╨я─п╦я┌п╬пЁп╬ NAR-п©п╬я┌п╬п╨я┐. }
 function VerifyNarInfoFile(const NarInfoPath, ArchiveSha256Hex: string;
   ArchiveSize: QWord; out ErrorText: string): Boolean;
 
@@ -111,7 +111,7 @@ begin
 
   if (Text = '') or (Length(Text) > NarInfoMaxBytes) then
   begin
-    ErrorText := 'narinfo ма╓ бути непорожн╕м ╕ не б╕льшим за 1 MiB';
+    ErrorText := 'narinfo п╪п╟я■ п╠я┐я┌п╦ п╫п╣п©п╬я─п╬п╤п╫я√п╪ я√ п╫п╣ п╠я√п╩я▄я┬п╦п╪ п╥п╟ 1 MiB';
     Exit;
   end;
 
@@ -130,7 +130,7 @@ begin
       for I := 1 to Length(Line) do
         if (Line[I] < ' ') and (Line[I] <> #9) then
         begin
-          ErrorText := 'narinfo м╕стить кер╕вний символ у рядку';
+          ErrorText := 'narinfo п╪я√я│я┌п╦я┌я▄ п╨п╣я─я√п╡п╫п╦п╧ я│п╦п╪п╡п╬п╩ я┐ я─я▐п╢п╨я┐';
           Exit;
         end;
 
@@ -138,7 +138,7 @@ begin
       if (Colon < 2) or (Colon >= Length(Line)) or
          (Line[Colon + 1] <> ' ') then
       begin
-        ErrorText := 'порушено формат narinfo: оч╕ку╓ться "ключ: значення"';
+        ErrorText := 'п©п╬я─я┐я┬п╣п╫п╬ я└п╬я─п╪п╟я┌ narinfo: п╬я┤я√п╨я┐я■я┌я▄я│я▐ "п╨п╩я▌я┤: п╥п╫п╟я┤п╣п╫п╫я▐"';
         Exit;
       end;
       Key := Copy(Line, 1, Colon - 1);
@@ -146,7 +146,7 @@ begin
       for I := 1 to Length(Key) do
         if not (Key[I] in ['A'..'Z', 'a'..'z', '0'..'9', '-']) then
         begin
-          ErrorText := 'narinfo м╕стить недопустиме ╕м''я поля';
+          ErrorText := 'narinfo п╪я√я│я┌п╦я┌я▄ п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╣ я√п╪''я▐ п©п╬п╩я▐';
           Exit;
         end;
 
@@ -154,7 +154,7 @@ begin
       begin
         if HashSeen then
         begin
-          ErrorText := 'narinfo м╕стить повторне поле NarHash';
+          ErrorText := 'narinfo п╪я√я│я┌п╦я┌я▄ п©п╬п╡я┌п╬я─п╫п╣ п©п╬п╩п╣ NarHash';
           Exit;
         end;
         HashSeen := True;
@@ -164,13 +164,13 @@ begin
       begin
         if SizeSeen then
         begin
-          ErrorText := 'narinfo м╕стить повторне поле NarSize';
+          ErrorText := 'narinfo п╪я√я│я┌п╦я┌я▄ п©п╬п╡я┌п╬я─п╫п╣ п©п╬п╩п╣ NarSize';
           Exit;
         end;
         SizeSeen := True;
         if not ParseNarSize(Value, SizeValue) then
         begin
-          ErrorText := 'NarSize ма╓ бути канон╕чним десятковим числом без переповнення';
+          ErrorText := 'NarSize п╪п╟я■ п╠я┐я┌п╦ п╨п╟п╫п╬п╫я√я┤п╫п╦п╪ п╢п╣я│я▐я┌п╨п╬п╡п╦п╪ я┤п╦я│п╩п╬п╪ п╠п╣п╥ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐';
           Exit;
         end;
       end;
@@ -183,28 +183,28 @@ begin
 
   if not HashSeen then
   begin
-    ErrorText := 'narinfo не м╕стить NarHash';
+    ErrorText := 'narinfo п╫п╣ п╪я√я│я┌п╦я┌я▄ NarHash';
     Exit;
   end;
   if not SizeSeen then
   begin
-    ErrorText := 'narinfo не м╕стить NarSize';
+    ErrorText := 'narinfo п╫п╣ п╪я√я│я┌п╦я┌я▄ NarSize';
     Exit;
   end;
   if Copy(HashValue, 1, 7) <> 'sha256:' then
   begin
-    ErrorText := 'NarHash ма╓ використовувати sha256:Nix-base32';
+    ErrorText := 'NarHash п╪п╟я■ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦ sha256:Nix-base32';
     Exit;
   end;
   if Length(HashValue) <> 7 + 52 then
   begin
-    ErrorText := 'NarHash SHA-256 Nix-base32 ма╓ м╕стити р╕вно 52 символи';
+    ErrorText := 'NarHash SHA-256 Nix-base32 п╪п╟я■ п╪я√я│я┌п╦я┌п╦ я─я√п╡п╫п╬ 52 я│п╦п╪п╡п╬п╩п╦';
     Exit;
   end;
   for I := 8 to Length(HashValue) do
     if Pos(Copy(HashValue, I, 1), Nix32Alphabet) = 0 then
     begin
-      ErrorText := 'NarHash м╕стить символ поза алфав╕том Nix-base32';
+      ErrorText := 'NarHash п╪я√я│я┌п╦я┌я▄ я│п╦п╪п╡п╬п╩ п©п╬п╥п╟ п╟п╩я└п╟п╡я√я┌п╬п╪ Nix-base32';
       Exit;
     end;
   Result := True;
@@ -220,7 +220,7 @@ begin
   ErrorText := '';
   if NarInfoHashNixBase32(ArchiveSha256Hex) = '' then
   begin
-    ErrorText := 'SHA-256 арх╕ву ма╓ бути р╕вно 64 hex-символи';
+    ErrorText := 'SHA-256 п╟я─я┘я√п╡я┐ п╪п╟я■ п╠я┐я┌п╦ я─я√п╡п╫п╬ 64 hex-я│п╦п╪п╡п╬п╩п╦';
     Exit;
   end;
   if not ParseNarInfo(NarInfoText, NarHash, NarSize, ErrorText) then
@@ -229,12 +229,12 @@ begin
   ExpectedHash := 'sha256:' + NarInfoHashNixBase32(ArchiveSha256Hex);
   if NarHash <> ExpectedHash then
   begin
-    ErrorText := 'NarHash у narinfo не зб╕га╓ться з SHA-256 арх╕ву';
+    ErrorText := 'NarHash я┐ narinfo п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ SHA-256 п╟я─я┘я√п╡я┐';
     Exit;
   end;
   if NarSize <> ArchiveSize then
   begin
-    ErrorText := 'NarSize у narinfo не зб╕га╓ться з розм╕ром арх╕ву';
+    ErrorText := 'NarSize я┐ narinfo п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я─п╬п╥п╪я√я─п╬п╪ п╟я─я┘я√п╡я┐';
     Exit;
   end;
   Result := True;
@@ -250,7 +250,7 @@ begin
   ErrorText := '';
   if (NarInfoPath = '') or not IsRegularFile(NarInfoPath) then
   begin
-    ErrorText := 'narinfo не знайдено або це не звичайний файл: ' + NarInfoPath;
+    ErrorText := 'narinfo п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╟п╠п╬ я├п╣ п╫п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩: ' + NarInfoPath;
     Exit;
   end;
   try
@@ -258,7 +258,7 @@ begin
     try
       if (F.Size <= 0) or (F.Size > NarInfoMaxBytes) then
       begin
-        ErrorText := 'розм╕р narinfo ма╓ бути в межах 1..1 MiB';
+        ErrorText := 'я─п╬п╥п╪я√я─ narinfo п╪п╟я■ п╠я┐я┌п╦ п╡ п╪п╣п╤п╟я┘ 1..1 MiB';
         Exit;
       end;
       SetLength(Text, F.Size);
@@ -270,7 +270,7 @@ begin
   except
     on E: Exception do
     begin
-      ErrorText := 'не вдалося прочитати narinfo: ' + E.Message;
+      ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ narinfo: ' + E.Message;
       Exit;
     end;
   end;

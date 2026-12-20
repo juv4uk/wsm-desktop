@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: xHCI capability inventory. Режим лише читання:
-  PCI discovery ╕ CAP space; без reset, Run/Stop, doorbell, DMA чи USB-команд.
+  K6: xHCI capability inventory. п═п╣п╤п╦п╪ п╩п╦я┬п╣ я┤п╦я┌п╟п╫п╫я▐:
+  PCI discovery я√ CAP space; п╠п╣п╥ reset, Run/Stop, doorbell, DMA я┤п╦ USB-п╨п╬п╪п╟п╫п╢.
 }
 {$mode objfpc}{$H-}{$J-}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit wsm_xhci;
@@ -29,7 +29,7 @@ type
     out Value: LongWord): Boolean; cdecl;
   TXhciFence = procedure(Context: Pointer);
 
-  { Навмисно нема╓ MmioWrite: цей модуль ф╕зично не може записувати в xHCI. }
+  { п²п╟п╡п╪п╦я│п╫п╬ п╫п╣п╪п╟я■ MmioWrite: я├п╣п╧ п╪п╬п╢я┐п╩я▄ я└я√п╥п╦я┤п╫п╬ п╫п╣ п╪п╬п╤п╣ п╥п╟п©п╦я│я┐п╡п╟я┌п╦ п╡ xHCI. }
   TXhciEnv = record
     Context: Pointer;
     MmioRead: TXhciMmioRead;
@@ -56,7 +56,7 @@ type
     Inventoried: Boolean;
   end;
 
-{ Чита╓ лише capability registers за BAR0. MapBytes - вже в╕дображена область MMIO. }
+{ п╖п╦я┌п╟я■ п╩п╦я┬п╣ capability registers п╥п╟ BAR0. MapBytes - п╡п╤п╣ п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╟ п╬п╠п╩п╟я│я┌я▄ MMIO. }
 function WsmXhciInventory(var C: TXhciController; const Env: TXhciEnv;
   Base, MapBytes: QWord; out Error: TXhciError): Boolean;
 

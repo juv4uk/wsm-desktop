@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: xHCI controller inventory. Т╕льки PCI config read ╕ CAP MMIO read.
-  USB enumeration, controller reset, Run/Stop, doorbells ╕ DMA тут в╕дсутн╕.
+  K6: xHCI controller inventory. п╒я√п╩я▄п╨п╦ PCI config read я√ CAP MMIO read.
+  USB enumeration, controller reset, Run/Stop, doorbells я√ DMA я┌я┐я┌ п╡я√п╢я│я┐я┌п╫я√.
 }
 {$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 unit wsm.kernel_xhci;
@@ -92,7 +92,7 @@ begin
   SayDec(Found);
   Say(#10);
 
-  { Перев╕ря╓мо MSE без зм╕ни PCI command register. }
+  { п÷п╣я─п╣п╡я√я─я▐я■п╪п╬ MSE п╠п╣п╥ п╥п╪я√п╫п╦ PCI command register. }
   Cmd := ConfigRead(D, $04);
   if (Cmd and $02) = 0 then
   begin
@@ -100,7 +100,7 @@ begin
     Exit;
   end;
 
-  { BAR0 чита╓ться без destructive BAR sizing write. }
+  { BAR0 я┤п╦я┌п╟я■я┌я▄я│я▐ п╠п╣п╥ destructive BAR sizing write. }
   Bar := ConfigRead(D, $10);
   if (Bar and 1) <> 0 then
   begin

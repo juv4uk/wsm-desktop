@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Еталонн╕ кадри й розб╕р аргумент╕в Вишн╕ (M0-M6), чистий FPC (зам╕сть tests/test_ui_m0.py).
+  п∙я┌п╟п╩п╬п╫п╫я√ п╨п╟п╢я─п╦ п╧ я─п╬п╥п╠я√я─ п╟я─пЁя┐п╪п╣п╫я┌я√п╡ ц╥п╦я┬п╫я√ (M0-M6), я┤п╦я│я┌п╦п╧ FPC (п╥п╟п╪я√я│я┌я▄ tests/test_ui_m0.py).
 
-  Запуск: golden_selftest <vyshnia-m0> <каталог ui> <тимчасовий каталог>
-  Кадри `empty` ╕ `rect` в╕дтворюються тут незалежно за описом формату PBM, а не за кодом
-  Вишн╕, тож еталон не зб╕га╓ться з програмою лише тому, що його з не╖ отримали.
+  п≈п╟п©я┐я│п╨: golden_selftest <vyshnia-m0> <п╨п╟я┌п╟п╩п╬пЁ ui> <я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ п╨п╟я┌п╟п╩п╬пЁ>
+  п п╟п╢я─п╦ `empty` я√ `rect` п╡я√п╢я┌п╡п╬я─я▌я▌я┌я▄я│я▐ я┌я┐я┌ п╫п╣п╥п╟п╩п╣п╤п╫п╬ п╥п╟ п╬п©п╦я│п╬п╪ я└п╬я─п╪п╟я┌я┐ PBM, п╟ п╫п╣ п╥п╟ п╨п╬п╢п╬п╪
+  ц╥п╦я┬п╫я√, я┌п╬п╤ п╣я┌п╟п╩п╬п╫ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п©я─п╬пЁя─п╟п╪п╬я▌ п╩п╦я┬п╣ я┌п╬п╪я┐, я┴п╬ п╧п╬пЁп╬ п╥ п╫п╣я≈ п╬я┌я─п╦п╪п╟п╩п╦.
 }
 program golden_selftest;
 
@@ -64,7 +64,7 @@ begin
   end;
 end;
 
-{ Запуска╓ Вишню; поверта╓ код виходу, а stdout кладе в Output. }
+{ п≈п╟п©я┐я│п╨п╟я■ ц╥п╦я┬п╫я▌; п©п╬п╡п╣я─я┌п╟я■ п╨п╬п╢ п╡п╦я┘п╬п╢я┐, п╟ stdout п╨п╩п╟п╢п╣ п╡ Output. }
 function Run(const Args: array of string; out Output: string): LongInt;
 var
   P: TProcess;
@@ -88,7 +88,7 @@ begin
         S.WriteBuffer(Buf, N);
     until N <= 0;
     P.WaitOnExit;
-    { 3.2.2: код у ExitStatus, а ExitCode да╓ 0; 3.3.1: ExitStatus це сирий стан wait. }
+    { 3.2.2: п╨п╬п╢ я┐ ExitStatus, п╟ ExitCode п╢п╟я■ 0; 3.3.1: ExitStatus я├п╣ я│п╦я─п╦п╧ я│я┌п╟п╫ wait. }
     {$IF FPC_FULLVERSION >= 30300}
     Result := P.ExitCode;
     if (Result = 0) and (P.ExitStatus <> 0) then
@@ -116,7 +116,7 @@ begin
 end;
 
 
-{ PBM P4 за описом: старший б╕т байта це л╕вий п╕ксель, 1 = чорний. }
+{ PBM P4 п╥п╟ п╬п©п╦я│п╬п╪: я│я┌п╟я─я┬п╦п╧ п╠я√я┌ п╠п╟п╧я┌п╟ я├п╣ п╩я√п╡п╦п╧ п©я√п╨я│п╣п╩я▄, 1 = я┤п╬я─п╫п╦п╧. }
 function PbmFrom(const Grid: array of Byte): string;
 var
   Stride, X, Y: LongInt;
@@ -188,16 +188,16 @@ begin
   for I := 0 to High(Names) do
   begin
     Data := Exp('m0-' + Names[I] + '.pbm');
-    Check('еталон m0-' + Names[I] + ' ма╓ правильний заголовок ╕ розм╕р',
+    Check('п╣я┌п╟п╩п╬п╫ m0-' + Names[I] + ' п╪п╟я■ п©я─п╟п╡п╦п╩я▄п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ я√ я─п╬п╥п╪я√я─',
           (Copy(Data, 1, Length(Header)) = Header) and
           (Length(Data) = Length(Header) + ((W + 7) div 8) * H));
     Out_ := TmpFile(Names[I] + '.pbm');
     DeleteFile(Out_);
     Rc := Code(['--scene', Names[I], '--pbm', Out_]);
-    Check('сцена ' + Names[I] + ' зб╕га╓ться з еталоном', (Rc = 0) and (ReadAll(Out_) = Data));
+    Check('я│я├п╣п╫п╟ ' + Names[I] + ' п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪', (Rc = 0) and (ReadAll(Out_) = Data));
   end;
-  Check('empty зб╕га╓ться з незалежним еталоном', Exp('m0-empty.pbm') = ReferenceEmpty);
-  Check('rect зб╕га╓ться з незалежним еталоном', Exp('m0-rect.pbm') = ReferenceRect);
+  Check('empty п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╪ п╣я┌п╟п╩п╬п╫п╬п╪', Exp('m0-empty.pbm') = ReferenceEmpty);
+  Check('rect п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╪ п╣я┌п╟п╩п╬п╫п╬п╪', Exp('m0-rect.pbm') = ReferenceRect);
 end;
 
 procedure Replays;
@@ -219,7 +219,7 @@ begin
     else
       Rc := Run(['--replay', IncludeTrailingPathDelimiter(Ui) + 'expected' + PathDelim + Names[I] + '.replay',
                  '--pbm', Out_], O);
-    Check('сеанс ' + Names[I] + ' зб╕га╓ться з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp(Names[I] + '.pbm')));
+    Check('я│п╣п╟п╫я│ ' + Names[I] + ' п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪', (Rc = 0) and (ReadAll(Out_) = Exp(Names[I] + '.pbm')));
   end;
 end;
 
@@ -234,11 +234,11 @@ begin
   Dock := Exp('m3-dock.pbm');
   Show := Exp('m4-showcase.pbm');
   Menu := Exp('m5-menu.pbm');
-  Check('сеанси справд╕ зм╕нюють кадр ╕ в╕др╕зняються один в╕д одного',
+  Check('я│п╣п╟п╫я│п╦ я│п©я─п╟п╡п╢я√ п╥п╪я√п╫я▌я▌я┌я▄ п╨п╟п╢я─ я√ п╡я√п╢я─я√п╥п╫я▐я▌я┌я▄я│я▐ п╬п╢п╦п╫ п╡я√п╢ п╬п╢п╫п╬пЁп╬',
         (Length(Drag) = Length(Start)) and (Length(Maxed) = Length(Start)) and (Length(Keys) = Length(Start)) and
         (Length(Dock) = Length(Start)) and (Drag <> Start) and (Maxed <> Start) and (Maxed <> Drag) and
         (Keys <> Start) and (Keys <> Maxed) and (Dock <> Start) and (Dock <> Keys));
-  Check('кадр показу ма╓ ╕нший розм╕р, меню щось дода╓ до нього',
+  Check('п╨п╟п╢я─ п©п╬п╨п╟п╥я┐ п╪п╟я■ я√п╫я┬п╦п╧ я─п╬п╥п╪я√я─, п╪п╣п╫я▌ я┴п╬я│я▄ п╢п╬п╢п╟я■ п╢п╬ п╫я▄п╬пЁп╬',
         (Length(Show) <> Length(Start)) and (Length(Menu) = Length(Show)) and (Menu <> Show));
 end;
 
@@ -260,57 +260,57 @@ begin
   Out_ := TmpFile('cells.pbm');
   DeleteFile(Out_);
   Rc := Code(['--scene', 'cells', '--pbm', Out_]);
-  Check('сцена cells зб╕га╓ться з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('m6-cells.pbm')));
-  { Стартовий ст╕л ядра: kernel/run-qemu пор╕вню╓ з цим файлом зн╕мок екрана. }
+  Check('я│я├п╣п╫п╟ cells п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪', (Rc = 0) and (ReadAll(Out_) = Exp('m6-cells.pbm')));
+  { п║я┌п╟я─я┌п╬п╡п╦п╧ я│я┌я√п╩ я▐п╢я─п╟: kernel/run-qemu п©п╬я─я√п╡п╫я▌я■ п╥ я├п╦п╪ я└п╟п╧п╩п╬п╪ п╥п╫я√п╪п╬п╨ п╣п╨я─п╟п╫п╟. }
   Out_ := TmpFile('boot.pbm');
   DeleteFile(Out_);
   Rc := Code(['--scene', 'boot', '--pbm', Out_]);
-  Check('стартовий ст╕л ядра зб╕га╓ться з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('kernel-boot.pbm')));
+  Check('я│я┌п╟я─я┌п╬п╡п╦п╧ я│я┌я√п╩ я▐п╢я─п╟ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪', (Rc = 0) and (ReadAll(Out_) = Exp('kernel-boot.pbm')));
   Out_ := TmpFile('specimen.pbm');
   DeleteFile(Out_);
   Rc := Code(['--scene', 'specimen', '--pbm', Out_]);
-  Check('сцена specimen зб╕га╓ться з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('m4-specimen.pbm')));
+  Check('я│я├п╣п╫п╟ specimen п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪', (Rc = 0) and (ReadAll(Out_) = Exp('m4-specimen.pbm')));
 
-  WriteAll(TmpFile('quit.replay'), 'k ctrl+alt+del' + #10 + 'k shift+tab' + #10 + 'k enter' + #10 + 'це не под╕я' + #10);
-  { DeleteFile обов'язковий: vyshnia-m0 в╕дмовля╓ться перезаписувати
-    наявний --pbm, тому без нього ДРУГИЙ прог╕н у тому ж каталоз╕ пада╓.
-    Сус╕дн╕ кейси (cells, specimen) це вже роблять. }
+  WriteAll(TmpFile('quit.replay'), 'k ctrl+alt+del' + #10 + 'k shift+tab' + #10 + 'k enter' + #10 + 'я├п╣ п╫п╣ п©п╬п╢я√я▐' + #10);
+  { DeleteFile п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧: vyshnia-m0 п╡я√п╢п╪п╬п╡п╩я▐я■я┌я▄я│я▐ п©п╣я─п╣п╥п╟п©п╦я│я┐п╡п╟я┌п╦
+    п╫п╟я▐п╡п╫п╦п╧ --pbm, я┌п╬п╪я┐ п╠п╣п╥ п╫я▄п╬пЁп╬ п■п═пёп⌠п≤п≥ п©я─п╬пЁя√п╫ я┐ я┌п╬п╪я┐ п╤ п╨п╟я┌п╟п╩п╬п╥я√ п©п╟п╢п╟я■.
+    п║я┐я│я√п╢п╫я√ п╨п╣п╧я│п╦ (cells, specimen) я├п╣ п╡п╤п╣ я─п╬п╠п╩я▐я┌я▄. }
   DeleteFile(TmpFile('quit.pbm'));
-  Check('"вийти" з в╕кна "Увага" зупиня╓ сеанс',
+  Check('"п╡п╦п╧я┌п╦" п╥ п╡я√п╨п╫п╟ "пёп╡п╟пЁп╟" п╥я┐п©п╦п╫я▐я■ я│п╣п╟п╫я│',
         Code(['--replay', TmpFile('quit.replay'), '--showcase', '--pbm', TmpFile('quit.pbm')]) = 0);
-  WriteAll(TmpFile('no-quit.replay'), 'k alt+f4' + #10 + 'це не под╕я' + #10);
-  Check('без виходу см╕ття в сеанс╕ да╓ помилку',
+  WriteAll(TmpFile('no-quit.replay'), 'k alt+f4' + #10 + 'я├п╣ п╫п╣ п©п╬п╢я√я▐' + #10);
+  Check('п╠п╣п╥ п╡п╦я┘п╬п╢я┐ я│п╪я√я┌я┌я▐ п╡ я│п╣п╟п╫я│я√ п╢п╟я■ п©п╬п╪п╦п╩п╨я┐',
         Code(['--replay', TmpFile('no-quit.replay'), '--showcase']) = 1);
 
-  WriteAll(TmpFile('bad-key.replay'), 'k ctrl+щ' + #10);
+  WriteAll(TmpFile('bad-key.replay'), 'k ctrl+я┴' + #10);
   Rc := Run(['--replay', TmpFile('bad-key.replay')], O);
-  Check('нев╕дома клав╕ша в╕дхиля╓ться з поясненням', (Rc = 1) and (Pos('нев╕дома клав╕ша', O) > 0));
+  Check('п╫п╣п╡я√п╢п╬п╪п╟ п╨п╩п╟п╡я√я┬п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╥ п©п╬я▐я│п╫п╣п╫п╫я▐п╪', (Rc = 1) and (Pos('п╫п╣п╡я√п╢п╬п╪п╟ п╨п╩п╟п╡я√я┬п╟', O) > 0));
 
-  Check('--journal без файлу да╓ код 2', Code(['--journal']) = 2);
+  Check('--journal п╠п╣п╥ я└п╟п╧п╩я┐ п╢п╟я■ п╨п╬п╢ 2', Code(['--journal']) = 2);
   WriteAll(TmpFile('bad.replay'), 'm 1' + #10);
-  Check('сеанс з поганим рядком в╕дхиля╓ться', Code(['--replay', TmpFile('bad.replay')]) = 1);
-  Check('не╕снуючий сеанс в╕дхиля╓ться', Code(['--replay', TmpFile('nope.replay')]) = 1);
+  Check('я│п╣п╟п╫я│ п╥ п©п╬пЁп╟п╫п╦п╪ я─я▐п╢п╨п╬п╪ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Code(['--replay', TmpFile('bad.replay')]) = 1);
+  Check('п╫п╣я√я│п╫я┐я▌я┤п╦п╧ я│п╣п╟п╫я│ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Code(['--replay', TmpFile('nope.replay')]) = 1);
 
   WriteAll(TmpFile('keep.pbm'), 'keep');
   Rc := Code(['--scene', 'empty', '--pbm', TmpFile('keep.pbm')]);
-  Check('наявний вих╕дний файл не перезапису╓ться', (Rc = 1) and (ReadAll(TmpFile('keep.pbm')) = 'keep'));
+  Check('п╫п╟я▐п╡п╫п╦п╧ п╡п╦я┘я√п╢п╫п╦п╧ я└п╟п╧п╩ п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я■я┌я▄я│я▐', (Rc = 1) and (ReadAll(TmpFile('keep.pbm')) = 'keep'));
 
-  Check('нев╕дома сцена да╓ код 2', Code(['--scene', 'nope']) = 2);
-  Check('нев╕домий параметр да╓ код 2', Code(['--bogus']) = 2);
+  Check('п╫п╣п╡я√п╢п╬п╪п╟ я│я├п╣п╫п╟ п╢п╟я■ п╨п╬п╢ 2', Code(['--scene', 'nope']) = 2);
+  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ п©п╟я─п╟п╪п╣я┌я─ п╢п╟я■ п╨п╬п╢ 2', Code(['--bogus']) = 2);
 
   Run(['--ascii'], O);
   Run(['--ascii'], O2);
-  Check('вив╕д у терм╕нал детерм╕нований ╕ ма╓ H/2 рядк╕в',
+  Check('п╡п╦п╡я√п╢ я┐ я┌п╣я─п╪я√п╫п╟п╩ п╢п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫п╦п╧ я√ п╪п╟я■ H/2 я─я▐п╢п╨я√п╡',
         (O = O2) and (O <> '') and (LineCount(O) = H div 2));
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   if ParamCount < 3 then
   begin
-    WriteLn('використання: golden_selftest <vyshnia-m0> <каталог ui> <тимчасовий каталог>');
+    WriteLn('п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: golden_selftest <vyshnia-m0> <п╨п╟я┌п╟п╩п╬пЁ ui> <я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ п╨п╟я┌п╟п╩п╬пЁ>');
     Halt(2);
   end;
   Exe := ExpandFileName(ParamStr(1));
@@ -323,9 +323,9 @@ begin
   Misc;
   if Fails = 0 then
   begin
-    WriteLn('GOLDEN_SELFTEST_OK (', Total, ' перев╕рок)');
+    WriteLn('GOLDEN_SELFTEST_OK (', Total, ' п©п╣я─п╣п╡я√я─п╬п╨)');
     Halt(0);
   end;
-  WriteLn('GOLDEN_SELFTEST_FAIL: ', Fails, ' з ', Total);
+  WriteLn('GOLDEN_SELFTEST_FAIL: ', Fails, ' п╥ ', Total);
   Halt(1);
 end.

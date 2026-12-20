@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест ╓диного стану Крони: джерела, д╕╖ та виконавц╕. }
+{ п║п╟п╪п╬я┌п╣я│я┌ я■п╢п╦п╫п╬пЁп╬ я│я┌п╟п╫я┐ п я─п╬п╫п╦: п╢п╤п╣я─п╣п╩п╟, п╢я√я≈ я┌п╟ п╡п╦п╨п╬п╫п╟п╡я├я√. }
 program vy_krona_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
@@ -78,7 +78,7 @@ begin
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  { ц╥п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - KOI8-U (п╩я√я┌п╣я─п╟п╩п╦ CP21866); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   Checks := 0;
@@ -90,157 +90,157 @@ begin
 
   Krona.Init;
   OtherKrona.Init;
-  Check('дв╕ Крони мають незалежний початковий стан',
+  Check('п╢п╡я√ п я─п╬п╫п╦ п╪п╟я▌я┌я▄ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╧ п©п╬я┤п╟я┌п╨п╬п╡п╦п╧ я│я┌п╟п╫',
     (Krona.ActionCount = 0) and (OtherKrona.ActionCount = 0));
 
-  Check('створюються джерела ядра, пристрою й програми',
+  Check('я│я┌п╡п╬я─я▌я▌я┌я▄я│я▐ п╢п╤п╣я─п╣п╩п╟ я▐п╢я─п╟, п©я─п╦я│я┌я─п╬я▌ п╧ п©я─п╬пЁя─п╟п╪п╦',
     ActionSourceCreate(askKernel, 'input', KernelSource, Error) and
     ActionSourceCreate(askDevice, 'gp107', DeviceSource, Error) and
     ActionSourceCreate(askApplication, 'editor', AppSource, Error) and
     ActionSourceCreate(askService, 'network', ServiceSource, Error) and
     ActionSourceCreate(askService, 'other', OtherSource, Error));
 
-  KernelSpecs[0] := BuildAction('kernel.input.resume', 'Продовжити вв╕д',
+  KernelSpecs[0] := BuildAction('kernel.input.resume', 'п÷я─п╬п╢п╬п╡п╤п╦я┌п╦ п╡п╡я√п╢',
     [acDesk, acWindow]);
-  KernelSpecs[1] := BuildAction('kernel.input.pause', 'Призупинити вв╕д',
+  KernelSpecs[1] := BuildAction('kernel.input.pause', 'п÷я─п╦п╥я┐п©п╦п╫п╦я┌п╦ п╡п╡я√п╢',
     [acWindow]);
-  Check('ядро п╕д''╓дну╓ виконавця до оголошення першо╖ д╕╖',
+  Check('я▐п╢я─п╬ п©я√п╢''я■п╢п╫я┐я■ п╡п╦п╨п╬п╫п╟п╡я├я▐ п╢п╬ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐ п©п╣я─я┬п╬я≈ п╢я√я≈',
     Krona.RegisterSource(KernelSource, 11, @ExecuteKernel, Error) and
     (Krona.ActionCount = 0) and (Krona.SourceActionCount(KernelSource) = 0));
-  Check('повторне п╕д''╓днання того самого джерела в╕дхиля╓ться',
+  Check('п©п╬п╡я┌п╬я─п╫п╣ п©я√п╢''я■п╢п╫п╟п╫п╫я▐ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not Krona.RegisterSource(KernelSource, 11, @ExecuteKernel, Error));
-  Check('д╕я без п╕д''╓днаного джерела в╕дхиля╓ться',
+  Check('п╢я√я▐ п╠п╣п╥ п©я√п╢''я■п╢п╫п╟п╫п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not Krona.RegisterAction(AppSource, KernelSpecs[0], Error) and
     (Krona.ActionCount = 0));
-  Check('перша д╕я ядра дода╓ться окремо до сп╕льного ре╓стру',
+  Check('п©п╣я─я┬п╟ п╢я√я▐ я▐п╢я─п╟ п╢п╬п╢п╟я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╬ п╢п╬ я│п©я√п╩я▄п╫п╬пЁп╬ я─п╣я■я│я┌я─я┐',
     Krona.RegisterAction(KernelSource, KernelSpecs[0], Error));
-  Check('друга д╕я ядра дода╓ться без повторно╖ ре╓страц╕╖ виконавця',
+  Check('п╢я─я┐пЁп╟ п╢я√я▐ я▐п╢я─п╟ п╢п╬п╢п╟я■я┌я▄я│я▐ п╠п╣п╥ п©п╬п╡я┌п╬я─п╫п╬я≈ я─п╣я■я│я┌я─п╟я├я√я≈ п╡п╦п╨п╬п╫п╟п╡я├я▐',
     Krona.RegisterAction(KernelSource, KernelSpecs[1], Error));
-  Check('обидв╕ д╕╖ ядра з''явилися в одн╕й Крон╕',
+  Check('п╬п╠п╦п╢п╡я√ п╢я√я≈ я▐п╢я─п╟ п╥''я▐п╡п╦п╩п╦я│я▐ п╡ п╬п╢п╫я√п╧ п я─п╬п╫я√',
     (Krona.ActionCount = 2) and
     (Krona.SourceActionCount(KernelSource) = 2) and
     (Krona.FindAction('kernel.input.resume') = 0) and
     (Krona.FindAction('kernel.input.pause') = 1));
-  Check('локальний ╕ндекс джерела з╕ставля╓ться з ╕ндексом сп╕льного ре╓стру',
+  Check('п╩п╬п╨п╟п╩я▄п╫п╦п╧ я√п╫п╢п╣п╨я│ п╢п╤п╣я─п╣п╩п╟ п╥я√я│я┌п╟п╡п╩я▐я■я┌я▄я│я▐ п╥ я√п╫п╢п╣п╨я│п╬п╪ я│п©я√п╩я▄п╫п╬пЁп╬ я─п╣я■я│я┌я─я┐',
     Krona.ReadSourceAction(KernelSource, 1, Snapshot, RegistryIndex) and
     (Snapshot.Identifier = 'kernel.input.pause') and (RegistryIndex = 1));
-  Check('джерело отриму╓ коп╕ю лише власних д╕й',
+  Check('п╢п╤п╣я─п╣п╩п╬ п╬я┌я─п╦п╪я┐я■ п╨п╬п©я√я▌ п╩п╦я┬п╣ п╡п╩п╟я│п╫п╦я┘ п╢я√п╧',
     Krona.CopySourceActions(KernelSource, SnapshotRegistry) and
     (SnapshotRegistry.Count = 2) and
     ActionSourceEqual(SnapshotRegistry.Items[0].Source, KernelSource) and
     ActionSourceEqual(SnapshotRegistry.Items[1].Source, KernelSource));
-  SnapshotRegistry.Items[0].Caption := 'П╕дм╕нений п╕дпис';
-  Check('зм╕на про╓кц╕╖ не зм╕ню╓ сп╕льний ре╓стр',
+  SnapshotRegistry.Items[0].Caption := 'п÷я√п╢п╪я√п╫п╣п╫п╦п╧ п©я√п╢п©п╦я│';
+  Check('п╥п╪я√п╫п╟ п©я─п╬я■п╨я├я√я≈ п╫п╣ п╥п╪я√п╫я▌я■ я│п©я√п╩я▄п╫п╦п╧ я─п╣я■я│я┌я─',
     Krona.ReadAction(0, Snapshot) and
     (Snapshot.Caption = KernelSpecs[0].Caption));
 
   DeviceSpecs[0] := BuildAction('device.gp107.display.reset',
-    'Скинути дисплей', [acWindow, acIcon]);
-  Check('драйвер п╕д''╓дну╓ться до т╕╓╖ само╖ Крони',
+    'п║п╨п╦п╫я┐я┌п╦ п╢п╦я│п©п╩п╣п╧', [acWindow, acIcon]);
+  Check('п╢я─п╟п╧п╡п╣я─ п©я√п╢''я■п╢п╫я┐я■я┌я▄я│я▐ п╢п╬ я┌я√я■я≈ я│п╟п╪п╬я≈ п я─п╬п╫п╦',
     Krona.ConnectSource(DeviceSource, DeviceSpecs, 22,
       @ExecuteDevice, Error));
-  Check('ре╓стр Крони м╕стить д╕╖ р╕зних джерел',
+  Check('я─п╣я■я│я┌я─ п я─п╬п╫п╦ п╪я√я│я┌п╦я┌я▄ п╢я√я≈ я─я√п╥п╫п╦я┘ п╢п╤п╣я─п╣п╩',
     (Krona.ActionCount = 3) and
     (Krona.FindAction('device.gp107.display.reset') = 2));
 
-  Check('читання д╕╖ поверта╓ коп╕ю ╖╖ опису',
+  Check('я┤п╦я┌п╟п╫п╫я▐ п╢я√я≈ п©п╬п╡п╣я─я┌п╟я■ п╨п╬п©я√я▌ я≈я≈ п╬п©п╦я│я┐',
     Krona.ReadAction(2, Snapshot) and
     (Snapshot.Identifier = 'device.gp107.display.reset') and
     ActionSourceEqual(Snapshot.Source, DeviceSource));
-  Snapshot.Caption := 'П╕дм╕нений п╕дпис';
-  Check('зм╕на коп╕╖ не зм╕ню╓ запис Крони',
+  Snapshot.Caption := 'п÷я√п╢п╪я√п╫п╣п╫п╦п╧ п©я√п╢п©п╦я│';
+  Check('п╥п╪я√п╫п╟ п╨п╬п©я√я≈ п╫п╣ п╥п╪я√п╫я▌я■ п╥п╟п©п╦я│ п я─п╬п╫п╦',
     Krona.ReadAction(2, Action) and
     (Action.Caption <> Snapshot.Caption));
-  Check('не╕снуючий ╕ндекс не чита╓ться',
+  Check('п╫п╣я√я│п╫я┐я▌я┤п╦п╧ я√п╫п╢п╣п╨я│ п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐',
     (not Krona.ReadAction(99, Snapshot)) and
     (Snapshot.Identifier = ''));
 
   Calls := 0;
   DispatchResult := Krona.Dispatch(KernelSource,
     'kernel.input.resume', acDesk, ActionIndex);
-  Check('виконання ядрово╖ д╕╖ проходить через Крону',
+  Check('п╡п╦п╨п╬п╫п╟п╫п╫я▐ я▐п╢я─п╬п╡п╬я≈ п╢я√я≈ п©я─п╬я┘п╬п╢п╦я┌я▄ я┤п╣я─п╣п╥ п я─п╬п╫я┐',
     (DispatchResult = adrExecuted) and (Calls = 1) and
     (LastOwner = 11) and (LastActionIndex = 0));
   DispatchResult := Krona.Dispatch(DeviceSource,
     'device.gp107.display.reset', acIcon, ActionIndex);
-  Check('виконання д╕╖ драйвера проходить через ту саму Крону',
+  Check('п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╢я√я≈ п╢я─п╟п╧п╡п╣я─п╟ п©я─п╬я┘п╬п╢п╦я┌я▄ я┤п╣я─п╣п╥ я┌я┐ я│п╟п╪я┐ п я─п╬п╫я┐',
     (DispatchResult = adrExecuted) and (Calls = 2) and
     (LastOwner = 22) and (LastActionIndex = 2));
 
   Calls := 0;
-  Check('╕нше джерело не може виконати д╕ю ядра',
+  Check('я√п╫я┬п╣ п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╪п╬п╤п╣ п╡п╦п╨п╬п╫п╟я┌п╦ п╢я√я▌ я▐п╢я─п╟',
     Krona.Dispatch(DeviceSource, 'kernel.input.resume',
       acDesk, ActionIndex) = adrWrongOwner);
-  Check('нев╕дпов╕дний контекст не доходить до виконавця',
+  Check('п╫п╣п╡я√п╢п©п╬п╡я√п╢п╫п╦п╧ п╨п╬п╫я┌п╣п╨я│я┌ п╫п╣ п╢п╬я┘п╬п╢п╦я┌я▄ п╢п╬ п╡п╦п╨п╬п╫п╟п╡я├я▐',
     (Krona.Dispatch(KernelSource, 'kernel.input.resume',
       acIcon, ActionIndex) = adrWrongContext) and (Calls = 0));
 
-  Check('власник зм╕ню╓ доступн╕сть сво╓╖ д╕╖',
+  Check('п╡п╩п╟я│п╫п╦п╨ п╥п╪я√п╫я▌я■ п╢п╬я│я┌я┐п©п╫я√я│я┌я▄ я│п╡п╬я■я≈ п╢я√я≈',
     Krona.SetActionState(DeviceSource,
-      'device.gp107.display.reset', aaDisabled, 'дисплей не готовий',
+      'device.gp107.display.reset', aaDisabled, 'п╢п╦я│п©п╩п╣п╧ п╫п╣ пЁп╬я┌п╬п╡п╦п╧',
       False, Error));
   Calls := 0;
-  Check('вимкнена д╕я залиша╓ться видимою, але не викону╓ться',
+  Check('п╡п╦п╪п╨п╫п╣п╫п╟ п╢я√я▐ п╥п╟п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╦п╢п╦п╪п╬я▌, п╟п╩п╣ п╫п╣ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐',
     (Krona.Dispatch(DeviceSource, 'device.gp107.display.reset',
       acWindow, ActionIndex) = adrDisabled) and (Calls = 0));
-  Check('╕нше джерело не може зм╕нити доступн╕сть чужо╖ д╕╖',
+  Check('я√п╫я┬п╣ п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╪п╬п╤п╣ п╥п╪я√п╫п╦я┌п╦ п╢п╬я│я┌я┐п©п╫я√я│я┌я▄ я┤я┐п╤п╬я≈ п╢я√я≈',
     not Krona.SetActionState(AppSource,
       'device.gp107.display.reset', aaEnabled, '', False, Error));
 
-  Check('застосунок спершу ре╓стру╓ виконавця без д╕й',
+  Check('п╥п╟я│я┌п╬я│я┐п╫п╬п╨ я│п©п╣я─я┬я┐ я─п╣я■я│я┌я─я┐я■ п╡п╦п╨п╬п╫п╟п╡я├я▐ п╠п╣п╥ п╢я√п╧',
     Krona.RegisterSource(AppSource, 33, @ExecuteApplication, Error));
-  Check('некоректна декларац╕я програми не зм╕ню╓ сп╕льний ре╓стр',
+  Check('п╫п╣п╨п╬я─п╣п╨я┌п╫п╟ п╢п╣п╨п╩п╟я─п╟я├я√я▐ п©я─п╬пЁя─п╟п╪п╦ п╫п╣ п╥п╪я√п╫я▌я■ я│п©я√п╩я▄п╫п╦п╧ я─п╣я■я│я┌я─',
     not Krona.RegisterAction(AppSource,
-      BuildAction('app editor open', 'Погана д╕я', [acWindow]), Error) and
+      BuildAction('app editor open', 'п÷п╬пЁп╟п╫п╟ п╢я√я▐', [acWindow]), Error) and
     (Krona.ActionCount = 3));
-  Check('застосунок оголошу╓ д╕ю п╕зн╕ше окремою операц╕╓ю',
+  Check('п╥п╟я│я┌п╬я│я┐п╫п╬п╨ п╬пЁп╬п╩п╬я┬я┐я■ п╢я√я▌ п©я√п╥п╫я√я┬п╣ п╬п╨я─п╣п╪п╬я▌ п╬п©п╣я─п╟я├я√я■я▌',
     Krona.RegisterAction(AppSource,
-      BuildAction('app.editor.open', 'В╕дкрити', [acWindow]), Error));
-  Check('заре╓стрована програма викону╓ться через сп╕льну Крону',
+      BuildAction('app.editor.open', 'ц╥я√п╢п╨я─п╦я┌п╦', [acWindow]), Error));
+  Check('п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╟ п©я─п╬пЁя─п╟п╪п╟ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐ я┤п╣я─п╣п╥ я│п©я√п╩я▄п╫я┐ п я─п╬п╫я┐',
     (Krona.Dispatch(AppSource, 'app.editor.open',
       acWindow, ActionIndex) = adrExecuted) and
     (LastOwner = 33));
   ServiceSpecs[0] := BuildAction('service.network.connect',
-    'П╕д''╓днати мережу', [acDesk, acWindow]);
-  Check('служба спершу п╕д''╓дну╓ виконавця',
+    'п÷я√п╢''я■п╢п╫п╟я┌п╦ п╪п╣я─п╣п╤я┐', [acDesk, acWindow]);
+  Check('я│п╩я┐п╤п╠п╟ я│п©п╣я─я┬я┐ п©я√п╢''я■п╢п╫я┐я■ п╡п╦п╨п╬п╫п╟п╡я├я▐',
     Krona.RegisterSource(ServiceSource, 44, @ExecuteService, Error));
-  Check('служба дода╓ д╕ю п╕сля п╕д''╓днання',
+  Check('я│п╩я┐п╤п╠п╟ п╢п╬п╢п╟я■ п╢я√я▌ п©я√я│п╩я▐ п©я√п╢''я■п╢п╫п╟п╫п╫я▐',
     Krona.RegisterAction(ServiceSource, ServiceSpecs[0], Error));
-  Check('ядро, драйвер, програма та служба мають один ре╓стр',
+  Check('я▐п╢я─п╬, п╢я─п╟п╧п╡п╣я─, п©я─п╬пЁя─п╟п╪п╟ я┌п╟ я│п╩я┐п╤п╠п╟ п╪п╟я▌я┌я▄ п╬п╢п╦п╫ я─п╣я■я│я┌я─',
     (Krona.ActionCount = 5) and
     (Krona.FindAction('service.network.connect') = 4));
   Calls := 0;
-  Check('д╕я служби проходить тим самим диспетчером',
+  Check('п╢я√я▐ я│п╩я┐п╤п╠п╦ п©я─п╬я┘п╬п╢п╦я┌я▄ я┌п╦п╪ я│п╟п╪п╦п╪ п╢п╦я│п©п╣я┌я┤п╣я─п╬п╪',
     (Krona.Dispatch(ServiceSource, 'service.network.connect',
       acDesk, ActionIndex) = adrExecuted) and
     (Calls = 1) and (LastOwner = 44) and (LastActionIndex = 4));
-  Check('╕нша Крона не бачить чужих джерел',
+  Check('я√п╫я┬п╟ п я─п╬п╫п╟ п╫п╣ п╠п╟я┤п╦я┌я▄ я┤я┐п╤п╦я┘ п╢п╤п╣я─п╣п╩',
     (OtherKrona.ActionCount = 0) and
     (OtherKrona.FindAction('kernel.input.resume') < 0));
 
-  Check('в╕д''╓днання драйвера прибира╓ вс╕ його д╕╖ та виконавця',
+  Check('п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢я─п╟п╧п╡п╣я─п╟ п©я─п╦п╠п╦я─п╟я■ п╡я│я√ п╧п╬пЁп╬ п╢я√я≈ я┌п╟ п╡п╦п╨п╬п╫п╟п╡я├я▐',
     Krona.DisconnectSource(DeviceSource, ActionsRemoved,
       ExecutorRemoved, Error) and
     (ActionsRemoved = 1) and ExecutorRemoved);
-  Check('п╕сля в╕д''╓днання д╕я драйвера зникла',
+  Check('п©я√я│п╩я▐ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢я√я▐ п╢я─п╟п╧п╡п╣я─п╟ п╥п╫п╦п╨п╩п╟',
     (Krona.ActionCount = 4) and
     (Krona.FindAction('device.gp107.display.reset') < 0));
   Calls := 0;
-  Check('в╕д''╓днане джерело не може виконувати стар╕ д╕╖',
+  Check('п╡я√п╢''я■п╢п╫п╟п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╪п╬п╤п╣ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦ я│я┌п╟я─я√ п╢я√я≈',
     Krona.Dispatch(DeviceSource, 'device.gp107.display.reset',
       acWindow, ActionIndex) = adrUnknownAction);
-  Check('ядро, програма та служба лишаються у Крон╕',
+  Check('я▐п╢я─п╬, п©я─п╬пЁя─п╟п╪п╟ я┌п╟ я│п╩я┐п╤п╠п╟ п╩п╦я┬п╟я▌я┌я▄я│я▐ я┐ п я─п╬п╫я√',
     (Krona.FindAction('kernel.input.resume') >= 0) and
     (Krona.FindAction('app.editor.open') >= 0) and
     (Krona.FindAction('service.network.connect') >= 0));
 
-  Check('в╕д''╓днання нев╕домого джерела безпечне',
+  Check('п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╫п╣п╡я√п╢п╬п╪п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟ п╠п╣п╥п©п╣я┤п╫п╣',
     Krona.DisconnectSource(OtherSource, ActionsRemoved,
       ExecutorRemoved, Error) and
     (ActionsRemoved = 0) and (not ExecutorRemoved));
 
-  WriteLn('vy_krona selftest: ', Checks, ' перев╕рок, ',
-    Failures, ' помилок');
+  WriteLn('vy_krona selftest: ', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨, ',
+    Failures, ' п©п╬п╪п╦п╩п╬п╨');
   if Failures = 0 then
     WriteLn('KRONA-SELFTEST-PASS');
   Halt(Failures);

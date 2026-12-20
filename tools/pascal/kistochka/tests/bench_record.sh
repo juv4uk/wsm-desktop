@@ -1,17 +1,17 @@
 #!/bin/sh
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# п▒п╟п╧я┌п╦, п╟ п╫п╣ п╩п╬п╨п╟п╩я▄: п╢п╤п╣я─п╣п╩п╟ п╧ п╢п╬п╨я┐п╪п╣п╫я┌п╦ - KOI8-U, я√ grep я┐ UTF-8
+# п╩п╬п╨п╟п╩я√ п╡п╡п╟п╤п╟п╡ п╠п╦ я≈я┘ п╢п╡я√п╧п╨п╬п╡п╦п╪п╦ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# Перетворю╓ сирий лог вим╕ру на машиночитний запис журналу бенчмарк╕в.
-# Записи т╕льки додаються: наявний ID не перезапису╓ться.
+# п÷п╣я─п╣я┌п╡п╬я─я▌я■ я│п╦я─п╦п╧ п╩п╬пЁ п╡п╦п╪я√я─я┐ п╫п╟ п╪п╟я┬п╦п╫п╬я┤п╦я┌п╫п╦п╧ п╥п╟п©п╦я│ п╤я┐я─п╫п╟п╩я┐ п╠п╣п╫я┤п╪п╟я─п╨я√п╡.
+# п≈п╟п©п╦я│п╦ я┌я√п╩я▄п╨п╦ п╢п╬п╢п╟я▌я┌я▄я│я▐: п╫п╟я▐п╡п╫п╦п╧ ID п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я■я┌я▄я│я▐.
 #
-# Використання:
-#   bench_record.sh --series S --methodology M --workload W --label L --raw FILE [опц╕╖]
+# п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐:
+#   bench_record.sh --series S --methodology M --workload W --label L --raw FILE [п╬п©я├я√я≈]
 #
-# Обов'язков╕: --series --methodology --workload --label --raw
-# Опц╕йн╕:     --commit --ci-url --runner --arch --compiler --flags --reps
+# п·п╠п╬п╡'я▐п╥п╨п╬п╡я√: --series --methodology --workload --label --raw
+# п·п©я├я√п╧п╫я√:     --commit --ci-url --runner --arch --compiler --flags --reps
 #              --aggregation --status --noise --out --date
 set -eu
 
@@ -27,12 +27,12 @@ bench_record.sh --series S --methodology M --workload W --label L --raw FILE
                 [--aggregation TEXT] [--status ok|partial|failed|skipped|unknown]
                 [--noise TEXT] [--out DIR] [--date YYYY-MM-DD]
 
-Витягу╓ з логу пари ключ=значення, раху╓ sha256 логу ╕ пише
-<out>/<date>-<series>-<label>.json. Наявний файл не перезапису╓.
+п▓п╦я┌я▐пЁя┐я■ п╥ п╩п╬пЁя┐ п©п╟я─п╦ п╨п╩я▌я┤=п╥п╫п╟я┤п╣п╫п╫я▐, я─п╟я┘я┐я■ sha256 п╩п╬пЁя┐ я√ п©п╦я┬п╣
+<out>/<date>-<series>-<label>.json. п²п╟я▐п╡п╫п╦п╧ я└п╟п╧п╩ п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я■.
 USAGE
 }
 
-need_value() { [ $# -ge 2 ] || { echo "ПОМИЛКА: $1 потребу╓ значення" >&2; exit 2; }; }
+need_value() { [ $# -ge 2 ] || { echo "п÷п·п°п≤п⌡п п░: $1 п©п╬я┌я─п╣п╠я┐я■ п╥п╫п╟я┤п╣п╫п╫я▐" >&2; exit 2; }; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -54,19 +54,19 @@ while [ $# -gt 0 ]; do
     --out) need_value "$@"; out=$2; shift 2 ;;
     --date) need_value "$@"; date=$2; shift 2 ;;
     --help|-h) usage; exit 0 ;;
-    *) echo "ПОМИЛКА: нев╕домий прапорець $1" >&2; usage >&2; exit 2 ;;
+    *) echo "п÷п·п°п≤п⌡п п░: п╫п╣п╡я√п╢п╬п╪п╦п╧ п©я─п╟п©п╬я─п╣я├я▄ $1" >&2; usage >&2; exit 2 ;;
   esac
 done
 
-[ -n "$series" ] || { echo "ПОМИЛКА: --series обов'язковий" >&2; exit 2; }
-[ -n "$methodology" ] || { echo "ПОМИЛКА: --methodology обов'язковий" >&2; exit 2; }
-[ -n "$workload" ] || { echo "ПОМИЛКА: --workload обов'язковий" >&2; exit 2; }
-[ -n "$label" ] || { echo "ПОМИЛКА: --label обов'язковий" >&2; exit 2; }
-[ -n "$raw" ] || { echo "ПОМИЛКА: --raw обов'язковий" >&2; exit 2; }
-[ -f "$raw" ] || { echo "ПОМИЛКА: нема╓ файлу логу: $raw" >&2; exit 2; }
-[ -s "$raw" ] || { echo "ПОМИЛКА: лог порожн╕й: $raw" >&2; exit 2; }
+[ -n "$series" ] || { echo "п÷п·п°п≤п⌡п п░: --series п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧" >&2; exit 2; }
+[ -n "$methodology" ] || { echo "п÷п·п°п≤п⌡п п░: --methodology п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧" >&2; exit 2; }
+[ -n "$workload" ] || { echo "п÷п·п°п≤п⌡п п░: --workload п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧" >&2; exit 2; }
+[ -n "$label" ] || { echo "п÷п·п°п≤п⌡п п░: --label п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧" >&2; exit 2; }
+[ -n "$raw" ] || { echo "п÷п·п°п≤п⌡п п░: --raw п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╦п╧" >&2; exit 2; }
+[ -f "$raw" ] || { echo "п÷п·п°п≤п⌡п п░: п╫п╣п╪п╟я■ я└п╟п╧п╩я┐ п╩п╬пЁя┐: $raw" >&2; exit 2; }
+[ -s "$raw" ] || { echo "п÷п·п°п≤п⌡п п░: п╩п╬пЁ п©п╬я─п╬п╤п╫я√п╧: $raw" >&2; exit 2; }
 
-case "$status" in ok|partial|failed|skipped|unknown) ;; *) echo "ПОМИЛКА: --status $status нев╕домий" >&2; exit 2 ;; esac
+case "$status" in ok|partial|failed|skipped|unknown) ;; *) echo "п÷п·п°п≤п⌡п п░: --status $status п╫п╣п╡я√п╢п╬п╪п╦п╧" >&2; exit 2 ;; esac
 
 [ -n "$date" ] || date=$(date -u +%Y-%m-%d)
 stamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -78,7 +78,7 @@ series_slug=$(slug "$series"); label_slug=$(slug "$label")
 id="$date-$series_slug-$label_slug"
 mkdir -p "$out"
 target="$out/$id.json"
-[ ! -e "$target" ] || { echo "ПОМИЛКА: запис $id вже ╕сну╓ ($target). Журнал дода╓ться, не перепису╓ться." >&2; exit 2; }
+[ ! -e "$target" ] || { echo "п÷п·п°п≤п⌡п п░: п╥п╟п©п╦я│ $id п╡п╤п╣ я√я│п╫я┐я■ ($target). п√я┐я─п╫п╟п╩ п╢п╬п╢п╟я■я┌я▄я│я▐, п╫п╣ п©п╣я─п╣п©п╦я│я┐я■я┌я▄я│я▐." >&2; exit 2; }
 
 if command -v sha256sum >/dev/null 2>&1; then
   sha=$(sha256sum "$raw" | cut -d' ' -f1)
@@ -86,7 +86,7 @@ else
   sha=$(shasum -a 256 "$raw" | cut -d' ' -f1)
 fi
 
-# Пари ключ=значення з логу, без ╕нтерпретац╕╖: що надрукував вим╕р, те й пишемо.
+# п÷п╟я─п╦ п╨п╩я▌я┤=п╥п╫п╟я┤п╣п╫п╫я▐ п╥ п╩п╬пЁя┐, п╠п╣п╥ я√п╫я┌п╣я─п©я─п╣я┌п╟я├я√я≈: я┴п╬ п╫п╟п╢я─я┐п╨я┐п╡п╟п╡ п╡п╦п╪я√я─, я┌п╣ п╧ п©п╦я┬п╣п╪п╬.
 facts=$(grep -oE '[A-Za-z_][A-Za-z0-9_.]*=[0-9]+' "$raw" 2>/dev/null | sort -u || true)
 facts_json=''
 if [ -n "$facts" ]; then
@@ -98,7 +98,7 @@ if [ -n "$facts" ]; then
   done
 fi
 
-# Пор╕внюван╕сть раху╓мо з наявних запис╕в: та сама сер╕я ╤ та сама методика.
+# п÷п╬я─я√п╡п╫я▌п╡п╟п╫я√я│я┌я▄ я─п╟я┘я┐я■п╪п╬ п╥ п╫п╟я▐п╡п╫п╦я┘ п╥п╟п©п╦я│я√п╡: я┌п╟ я│п╟п╪п╟ я│п╣я─я√я▐ п├ я┌п╟ я│п╟п╪п╟ п╪п╣я┌п╬п╢п╦п╨п╟.
 comparable=''
 for f in "$out"/*.json; do
   [ -e "$f" ] || continue
@@ -147,8 +147,8 @@ str_or_null() { if [ -n "$1" ]; then printf '"%s"' "$(esc "$1")"; else printf 'n
 } > "$target.tmp"
 mv "$target.tmp" "$target"
 
-echo "записано: $target"
+echo "п╥п╟п©п╦я│п╟п╫п╬: $target"
 echo "id: $id"
-[ -n "$comparable" ] && echo "пор╕внювано з: $comparable"
-[ -n "$facts_json" ] && echo "витягнуто з логу: $facts_json"
-echo "Дал╕: заповнити results/conclusion/next_action ╕ запустити bench_check.sh + bench_index.sh"
+[ -n "$comparable" ] && echo "п©п╬я─я√п╡п╫я▌п╡п╟п╫п╬ п╥: $comparable"
+[ -n "$facts_json" ] && echo "п╡п╦я┌я▐пЁп╫я┐я┌п╬ п╥ п╩п╬пЁя┐: $facts_json"
+echo "п■п╟п╩я√: п╥п╟п©п╬п╡п╫п╦я┌п╦ results/conclusion/next_action я√ п╥п╟п©я┐я│я┌п╦я┌п╦ bench_check.sh + bench_index.sh"
