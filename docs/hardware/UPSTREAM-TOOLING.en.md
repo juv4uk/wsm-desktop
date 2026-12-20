@@ -49,9 +49,9 @@ A real-hardware report from another machine is a sixth, external evidence type. 
 | [Debian Installer firmware detection](https://d-i.debian.org/doc/installation-guide/nb.amd64/ch02s02.html) | Good installer precedent: missing firmware can be inferred from kernel logs and modalias information; matching firmware packages can be discovered on installation media or loaded from removable media. | Debian-specific implementation and package names cannot be copied as a WSM backend-neutral mechanism. | **Architecture reference** for offline firmware lookup and removable-media recovery. |
 | [h-node](https://h-node.org/) | Community catalogue relevant to hardware freedom and whether devices work with free software. | Its purpose and evidence model differ from live driver/firmware/function diagnostics. Data reuse and machine-readable interface/terms need review. | **Policy/reference-only candidate** until its data model, licensing and integration path are verified. |
 
-## Найнов╕ше укра╖нське доповнення
+## п²п╟п╧п╫п╬п╡я√я┬п╣ я┐п╨я─п╟я≈п╫я│я▄п╨п╣ п╢п╬п©п╬п╡п╫п╣п╫п╫я▐
 
-Актуальн╕ upstream-джерела станом на 25.11.2026, включно з hwloc 2.16.0, libdisplay-info 0.4.0, drm_info 2.10.0, PCIe AER counters, devlink health та межами VKMS/IGT, з╕бран╕ в окремому [укра╖нському доповненн╕](UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md). Воно також ф╕ксу╓ privacy, read-only меж╕ та вимогу не заявляти наявн╕сть пакунк╕в у WSM closure до перев╕рки за pinned channel lock (#39).
+п░п╨я┌я┐п╟п╩я▄п╫я√ upstream-п╢п╤п╣я─п╣п╩п╟ я│я┌п╟п╫п╬п╪ п╫п╟ 25.11.2026, п╡п╨п╩я▌я┤п╫п╬ п╥ hwloc 2.16.0, libdisplay-info 0.4.0, drm_info 2.10.0, PCIe AER counters, devlink health я┌п╟ п╪п╣п╤п╟п╪п╦ VKMS/IGT, п╥я√п╠я─п╟п╫я√ п╡ п╬п╨я─п╣п╪п╬п╪я┐ [я┐п╨я─п╟я≈п╫я│я▄п╨п╬п╪я┐ п╢п╬п©п╬п╡п╫п╣п╫п╫я√](UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md). п▓п╬п╫п╬ я┌п╟п╨п╬п╤ я└я√п╨я│я┐я■ privacy, read-only п╪п╣п╤я√ я┌п╟ п╡п╦п╪п╬пЁя┐ п╫п╣ п╥п╟я▐п╡п╩я▐я┌п╦ п╫п╟я▐п╡п╫я√я│я┌я▄ п©п╟п╨я┐п╫п╨я√п╡ я┐ WSM closure п╢п╬ п©п╣я─п╣п╡я√я─п╨п╦ п╥п╟ pinned channel lock (#39).
 
 ## Key findings that affect implementation
 
