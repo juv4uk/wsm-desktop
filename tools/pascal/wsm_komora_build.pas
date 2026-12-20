@@ -66,7 +66,7 @@ type
 { Ключ пакета з числа (для тест╕в). }
 function KbKey(N: Integer): TKmHash;
 { Еталонний перел╕к дерева: рядок на вузол "шлях тип режим розм╕р sha256". }
-function KbListing(Root: TKbNode; const Prefix: string): string;
+function KbListing(Root: TKbNode; const Prefix: RawByteString): RawByteString;
 function KbHex(const H: TKmHash): string;
 
 implementation
@@ -140,7 +140,22 @@ begin
   Result := Length(A) < Length(B);
 end;
 
-function KbListing(Root: TKbNode; const Prefix: string): string;
+{
+  Дописати байти без перекодування. ╤мена в дерев╕ - сир╕ KOI8-U байти (CP_NONE),
+  а рядок перел╕ку ма╓ системну стор╕нку; звичайна конкатенац╕я проганяла ╕м'я
+  через менеджер перетворень, ╕ на ранер╕ iconv //TRANSLIT робив з "Тайл" "Tajl".
+}
+procedure AppendBytes(var S: RawByteString; const B: RawByteString);
+var
+  N: Integer;
+begin
+  N := Length(S);
+  SetLength(S, N + Length(B));
+  if Length(B) > 0 then
+    Move(B[1], S[N + 1], Length(B));
+end;
+
+function KbListing(Root: TKbNode; const Prefix: RawByteString): RawByteString;
 type
   TArr = array of TKbNode;
 var
@@ -148,9 +163,9 @@ var
   I, J: Integer;
   T: TKbNode;
   H: TKmHash;
-  KindName: string;
+  KindName: RawByteString;
 begin
-  Result := '';
+  SetLength(Result, 0);
   SetLength(Order, Length(Root.Kids));
   for I := 0 to High(Order) do
     Order[I] := Root.Kids[I];
@@ -176,8 +191,10 @@ begin
     end;
     if T.Kind = KmKindDir then
     begin
-      Result := Result + Prefix + T.Name + ' dir 0 0 -'#10;
-      Result := Result + KbListing(T, Prefix + T.Name + '/');
+      AppendBytes(Result, Prefix);
+      AppendBytes(Result, T.Name);
+      AppendBytes(Result, ' dir 0 0 -'#10);
+      AppendBytes(Result, KbListing(T, Prefix + T.Name + '/'));
     end
     else
     begin
@@ -185,8 +202,10 @@ begin
         Sha256Buf(@T.Content[1], Length(T.Content), H)
       else
         Sha256Buf(nil, 0, H);
-      Result := Result + Prefix + T.Name + ' ' + KindName + ' ' + IntToStr(Ord(T.Exec)) + ' ' +
-        IntToStr(Length(T.Content)) + ' ' + KbHex(H) + #10;
+      AppendBytes(Result, Prefix);
+      AppendBytes(Result, T.Name);
+      AppendBytes(Result, ' ' + KindName + ' ' + IntToStr(Ord(T.Exec)) + ' ' +
+        IntToStr(Length(T.Content)) + ' ' + KbHex(H) + #10);
     end;
   end;
 end;
