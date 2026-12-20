@@ -2,17 +2,17 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХІВ / LEGACY — стан 2026-12-17.** Цей документ описує попередню Guix System/Linux-libre, Python та/або Calamares/CLI/TUI лінію. Ці backend-и, runtime й frontend-и не є активним продуктом, build path, package manager або required CI. Увесь текст нижче, включно зі статусами, командами, тестами й вимогами, збережено для історії та provenance; він не є чинною специфікацією й не повинен виконуватися чи відновлюватися.
+> **АРХІВ / LEGACY - стан 2026-12-17.** Цей документ описує попередню Guix System/Linux-libre, Python та/або Calamares/CLI/TUI лінію. Ці backend-и, runtime й frontend-и не є активним продуктом, build path, package manager або required CI. Увесь текст нижче, включно зі статусами, командами, тестами й вимогами, збережено для історії та provenance; він не є чинною специфікацією й не повинен виконуватися чи відновлюватися.
 >
-> **Актуальна межа:** user-facing інсталятор — вікна FPC «Вишні»; нині це read-only preview без повного production lifecycle та без destructive APPLY на фізичні диски. Див. [INSTALLER-UI.md](INSTALLER-UI.md) та наступні кроки [#1651–#1655](https://github.com/juv4uk/wsm-desktop/issues/1651). Не плутати ці історичні вимоги з чинною реалізацією.
+> **Актуальна межа:** user-facing інсталятор - вікна FPC "Вишні"; нині це read-only preview без повного production lifecycle та без destructive APPLY на фізичні диски. Див. [INSTALLER-UI.md](INSTALLER-UI.md) та наступні кроки [#1651-#1655](https://github.com/juv4uk/wsm-desktop/issues/1651). Не плутати ці історичні вимоги з чинною реалізацією.
 
 - Архівний статус: **historical policy draft for the previous Linux/Guix live-installer model**
-- Пов'язано: [#3 — hardware preflight](https://github.com/juv4uk/wsm-desktop/issues/3), [#5 — report schema](https://github.com/juv4uk/wsm-desktop/issues/5), [#6 — collector](https://github.com/juv4uk/wsm-desktop/issues/6), [#12 — handoff contract](https://github.com/juv4uk/wsm-desktop/issues/12), [#13 — read-only installer prototype](https://github.com/juv4uk/wsm-desktop/issues/13), [#14 — QEMU harness](https://github.com/juv4uk/wsm-desktop/issues/14), [#16 — driver/runtime firmware evidence](https://github.com/juv4uk/wsm-desktop/issues/16), [#18 — topology](https://github.com/juv4uk/wsm-desktop/issues/18), [#24 — this task](https://github.com/juv4uk/wsm-desktop/issues/24)
+- Пов'язано: [#3 - hardware preflight](https://github.com/juv4uk/wsm-desktop/issues/3), [#5 - report schema](https://github.com/juv4uk/wsm-desktop/issues/5), [#6 - collector](https://github.com/juv4uk/wsm-desktop/issues/6), [#12 - handoff contract](https://github.com/juv4uk/wsm-desktop/issues/12), [#13 - read-only installer prototype](https://github.com/juv4uk/wsm-desktop/issues/13), [#14 - QEMU harness](https://github.com/juv4uk/wsm-desktop/issues/14), [#16 - driver/runtime firmware evidence](https://github.com/juv4uk/wsm-desktop/issues/16), [#18 - topology](https://github.com/juv4uk/wsm-desktop/issues/18), [#24 - this task](https://github.com/juv4uk/wsm-desktop/issues/24)
 - Вхідна модель: Hardware Evidence Report schema v1.0.0 та inventory-only collector v0.1.0 з PR #9
 
 ## 1. Призначення
 
-Цей документ визначає, коли апаратних доказів достатньо для конкретного сценарію інсталяції. Він не визначає загальну «сумісність комп'ютера» одним балом і не дозволяє трактувати відсутність запису як доказ відсутності пристрою.
+Цей документ визначає, коли апаратних доказів достатньо для конкретного сценарію інсталяції. Він не визначає загальну "сумісність комп'ютера" одним балом і не дозволяє трактувати відсутність запису як доказ відсутності пристрою.
 
 Ключове правило:
 
@@ -20,7 +20,7 @@
 
 Матриця є політикою над наявною схемою. Вона не додає полів до schema v1.0.0 і не змінює producer-owned код #5/#6. Якщо для безпечного рішення бракує даних, результат залишається `unknown` / `not-collected`, а необхідне розширення оформлюється окремою версією схеми.
 
-## 2. Рівні доказів — не змішувати
+## 2. Рівні доказів - не змішувати
 
 | Рівень | Що можна стверджувати | Чого це не доводить |
 | --- | --- | --- |
@@ -30,20 +30,20 @@
 | **Functional test** | Конкретний тест функції завершився з указаним результатом | Що всі інші функції пристрою працюють |
 | **User-confirmed path** | Користувач підтвердив практичну придатність конкретного шляху в цій live-сесії | Що цей шлях гарантовано працюватиме після інсталяції або з іншим ядром |
 
-Усі твердження мають зберігати джерело, час, метод і межі спостереження. `functional_tests.status = passed` дозволений лише для фактично виконаного тесту з описаним методом. Читання sysfs/DRM connector state — inventory observation, а не автоматично end-to-end test.
+Усі твердження мають зберігати джерело, час, метод і межі спостереження. `functional_tests.status = passed` дозволений лише для фактично виконаного тесту з описаним методом. Читання sysfs/DRM connector state - inventory observation, а не автоматично end-to-end test.
 
 ## 3. Семантика відсутніх даних
 
 Розрізняти чотири випадки:
 
-1. **Пристрій присутній і виявлений** — у report є device record з `discovery_status = discovered`.
-2. **Пристрій явно не виявлений у межах задекларованого покриття** — допустиме лише тоді, коли collector справді перевірив відповідне джерело/клас пристроїв і це покриття задокументоване.
-3. **Пристрій або функція невідомі** — запис має `unknown`, або доказу недостатньо.
-4. **Клас/функція не збиралися** — `not-collected` на рівні пояснення/результату сценарію; не підміняти цим `not-detected`.
+1. **Пристрій присутній і виявлений** - у report є device record з `discovery_status = discovered`.
+2. **Пристрій явно не виявлений у межах задекларованого покриття** - допустиме лише тоді, коли collector справді перевірив відповідне джерело/клас пристроїв і це покриття задокументоване.
+3. **Пристрій або функція невідомі** - запис має `unknown`, або доказу недостатньо.
+4. **Клас/функція не збиралися** - `not-collected` на рівні пояснення/результату сценарію; не підміняти цим `not-detected`.
 
-У schema v1.0.0 немає повного coverage manifest для кожного класу пристроїв. Наявність collector у `collectors[]` і його `scope` сама по собі не доводить, що він перевірив input events, мережеву доступність, фактичне відтворення аудіо чи запис на диск. Тому v1 consumer не повинен виводити «пристрою немає» з порожнього або неповного списку.
+У schema v1.0.0 немає повного coverage manifest для кожного класу пристроїв. Наявність collector у `collectors[]` і його `scope` сама по собі не доводить, що він перевірив input events, мережеву доступність, фактичне відтворення аудіо чи запис на диск. Тому v1 consumer не повинен виводити "пристрою немає" з порожнього або неповного списку.
 
-Якщо потрібний сценарію клас не покритий поточним collector-ом, результат — **unknown/not-collected**, а не ready і не несумісний. UI має пояснити, який доказ відсутній і як користувач може перевірити альтернативний шлях.
+Якщо потрібний сценарію клас не покритий поточним collector-ом, результат - **unknown/not-collected**, а не ready і не несумісний. UI має пояснити, який доказ відсутній і як користувач може перевірити альтернативний шлях.
 
 ## 4. Матриця сценаріїв
 
@@ -52,10 +52,10 @@
 | Capability | Мінімум для продовження | Якщо доказу немає |
 | --- | --- | --- |
 | Поточний live boot | Поточна сесія справді завантажилася; зафіксовані архітектура, kernel release і boot mode | Не робити висновок про підтримку майбутнього bootloader |
-| Display | Виявлений connected DRM connector та активний mode — початковий inventory evidence; користувач підтверджує, що бачить і може читати інтерфейс | Hard-stop для локального інтерактивного сценарію, доки не обрано перевірений альтернативний display/control path |
+| Display | Виявлений connected DRM connector та активний mode - початковий inventory evidence; користувач підтверджує, що бачить і може читати інтерфейс | Hard-stop для локального інтерактивного сценарію, доки не обрано перевірений альтернативний display/control path |
 | Input | Користувач підтверджує фактичну дію через keyboard/mouse/touch або інший input path у live-сесії | Hard-stop для локального інтерактивного сценарію; просте виявлення USB/HID-пристрою недостатнє |
 | Storage target | Користувач окремо вибирає ціль; її identity перевіряється безпосередньо перед будь-якою операцією запису | Не створювати підтверджуваний destructive plan без однозначної цілі |
-| Runtime firmware | Для функції, обов'язкової цьому сценарію, `missing` / `load-error` — blocker; `unknown` / `available-not-confirmed-loaded` — warning/unknown залежно від альтернативи | Не робити глобального висновку про всю систему |
+| Runtime firmware | Для функції, обов'язкової цьому сценарію, `missing` / `load-error` - blocker; `unknown` / `available-not-confirmed-loaded` - warning/unknown залежно від альтернативи | Не робити глобального висновку про всю систему |
 
 ### 4.2 Offline-інсталяція
 
@@ -64,7 +64,7 @@
 | Local control | Ті самі перевірені display та input шляхи, що й для локальної інтерактивної інсталяції | Hard-stop, якщо немає альтернативного керування |
 | Storage target | Окремий вибір і повторна перевірка цілі перед записом | Hard-stop для destructive phase |
 | Offline software closure | Потрібні пакети, firmware та backend inputs мають бути доступні локально в live image/cache або в іншому явно обраному локальному джерелі | Це **software/artifact readiness**, не hardware discovery; якщо closure не перевірена, не обіцяти завершення offline deployment |
-| Network | Не є обов'язковою умовою | Невідомий або відсутній Wi-Fi/Ethernet — не blocker |
+| Network | Не є обов'язковою умовою | Невідомий або відсутній Wi-Fi/Ethernet - не blocker |
 
 Відсутність мережі не повинна перетворюватися на негативну оцінку сумісності пристрою, якщо сценарій offline і потрібні артефакти вже доступні.
 
@@ -73,7 +73,7 @@
 | Capability | Мінімум для продовження | Якщо доказу немає |
 | --- | --- | --- |
 | Local control | Перевірені display та input шляхи або інший явно визначений control path | Hard-stop, якщо користувач не може керувати процесом |
-| Network interface | Виявлений інтерфейс і driver binding — лише початкові докази | Не вважати це підтвердженням доступу до мережі |
+| Network interface | Виявлений інтерфейс і driver binding - лише початкові докази | Не вважати це підтвердженням доступу до мережі |
 | Network connectivity | Окремий read-only connectivity test до потрібного endpoint/repository з timestamp та результатом | Warning або hard-stop саме для network-assisted сценарію; запропонувати offline fallback, якщо він справді доступний |
 | Repository/artifact readiness | Перевірена доступність потрібних каналів, підписів, substitute endpoints та inputs | Hardware report не може підтвердити це самостійно; backend/software preflight має надати окремий доказ |
 
@@ -81,13 +81,13 @@ Link state, DHCP address або наявність драйвера не дов�
 
 ### 4.4 Headless / remote install
 
-Цей сценарій не вважається підтриманим лише тому, що у звіті є Ethernet або Wi-Fi. Потрібен окремо визначений і перевірений канал керування (наприклад, serial console або remote session), його автентифікація та доступність у поточній live-сесії. До появи такого контракту headless/remote — **unsupported/unknown**, а не автоматична альтернатива відсутньому display/input.
+Цей сценарій не вважається підтриманим лише тому, що у звіті є Ethernet або Wi-Fi. Потрібен окремо визначений і перевірений канал керування (наприклад, serial console або remote session), його автентифікація та доступність у поточній live-сесії. До появи такого контракту headless/remote - **unsupported/unknown**, а не автоматична альтернатива відсутньому display/input.
 
 ## 5. Storage: inventory не є дозволом на запис
 
 Hardware collector може інвентаризувати контролери та block devices. Це не означає, що він може вибрати target або перевірити безпечність знищення даних.
 
-- Не вибирати «перший диск», `/dev/sda`, найбільший диск або попередній target автоматично.
+- Не вибирати "перший диск", `/dev/sda`, найбільший диск або попередній target автоматично.
 - Не трактувати наявність block device як згоду на його використання.
 - Dry-run не відкриває block device для запису, не монтує його для запису, не виконує partition/mkfs/bootloader операцій.
 - Вибір користувача має бути прив'язаний до короткоживучої локальної target identity.
@@ -112,7 +112,7 @@ WSM спершу повторно використовує підтримува�
 
 Для першого CLI прототипу:
 
-- Успішна JSON Schema validation — необхідна, але недостатня умова для сценарію.
+- Успішна JSON Schema validation - необхідна, але недостатня умова для сценарію.
 - Відсутній record не можна трактувати як успішно перевірену capability.
 - Наявний record з `discovery_status = unknown` або відсутній evidence coverage дає unknown, а не ready.
 - Hard-stop застосовується лише до capability, обов'язкової для явно вибраного сценарію, і має reason code та evidence reference.
@@ -162,6 +162,6 @@ WSM спершу повторно використовує підтримува�
 - Наявність firmware file/package не доводить успішне runtime завантаження або включення в live image/initrd.
 - Поточна policy matrix не є сертифікацією конкретного ПК і не замінює hardware tests #8.
 
-**Висновок:** WSM має відповідати не на абстрактне «чи сумісний цей комп'ютер?», а на точніше питання: «чи достатньо перевірених доказів для цього конкретного способу інсталяції, у цій live-сесії, з цими доступними альтернативами?»
+**Висновок:** WSM має відповідати не на абстрактне "чи сумісний цей комп'ютер?", а на точніше питання: "чи достатньо перевірених доказів для цього конкретного способу інсталяції, у цій live-сесії, з цими доступними альтернативами?"
 
 Протоколи перевірки окремих класів сценаріїв: [DISPLAY-COMPATIBILITY.md](testing/DISPLAY-COMPATIBILITY.md), [NETWORK-READINESS.md](testing/NETWORK-READINESS.md), [PCIE-LINK-HEALTH.md](testing/PCIE-LINK-HEALTH.md).

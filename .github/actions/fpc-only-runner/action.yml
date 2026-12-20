@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: FPC-only hosted runner
+description: Lock hosted runner commands to FPC/shell and decode KOI8-U output for UTF-8 GitHub logs.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash scripts/lock-fpc-only-runner.sh
+    - name: Configure readable KOI8-U logs
+      shell: bash
+      run: sh scripts/configure-koi8u-runner-logs.sh

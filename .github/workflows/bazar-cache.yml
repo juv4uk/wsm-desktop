@@ -42,6 +42,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
       - name: Build the pinned K0 UEFI kernel for Bazar
@@ -194,6 +196,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - uses: actions/download-artifact@v8
         with:
           name: bazar-cache
@@ -214,7 +218,7 @@ jobs:
             echo "bazar/ не змінився"
             exit 0
           fi
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+          git -c user.name=AHAPXICT -c user.email=85576956+juv4uk@users.noreply.github.com \
             commit -qm "cache: покоління $generation з $GITHUB_SHA"
           for attempt in 1 2 3; do
             if git push -q origin HEAD:main; then

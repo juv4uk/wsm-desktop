@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
       - name: Compile the audit journal test

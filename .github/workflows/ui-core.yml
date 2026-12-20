@@ -26,6 +26,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Enforce native hosted-runner boundary
         run: bash scripts/check-runner-runtime.sh
 
@@ -140,7 +142,7 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/lens-model -Fuui/src \
               -oui/build/lens-model/vy-lens-selftest ui/tests/vy_lens_selftest.lpr
           ui/build/lens-model/vy-lens-selftest | tee ui/build/lens-model/lens.out
-          grep -q "vy_lens: усі перевірки пройдено" ui/build/lens-model/lens.out
+          grep -q "vy_lens: SELFTEST-PASS" ui/build/lens-model/lens.out
 
       - name: Framebuffer scanout regression
         # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
@@ -405,7 +407,7 @@ jobs:
               failed=$((failed + 1))
             fi
           done
-          echo "Провалених самотестів: $failed"
+          printf 'UI_SELFTEST_FAILURES: %s\n' "$failed"
           [ "$failed" -eq 0 ]
 
       - name: Upload Pascal editor window snapshot
