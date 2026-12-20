@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п═я▐п╢п╨п╬п╡я√ п╩я√я┌п╣я─п╟п╩п╦ я▐п╨ PAnsiChar: п©я┐п╩ п╥ п╨я√п╫я├п╣п╡п╦п╪ п╫я┐п╩п╣п╪, я│п╨п╩п╣я▌п╡п╟п╫п╫я▐, #N, '' п╡я│п╣я─п╣п╢п╦п╫я√. }
+{ Рядков╕ л╕терали як PAnsiChar: пул з к╕нцевим нулем, склеювання, #N, '' всередин╕. }
 {$mode objfpc}{$H-}
 program kernel_strings;
 var

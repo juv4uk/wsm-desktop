@@ -38,7 +38,7 @@ Guest використовує незмінний upstream `python-build-standal
 - archive `install_only_stripped`;
 - SHA-256: `75b92c55bc6a5f58fe4d08fc5261c983b2b17930192d62946fe7c9cf6fd66316`.
 
-Для копіювання native validator wheels host також має працювати під CPython 3.11 з ABI `cpython-311`. Запускайте повну перевірку явно як `PYTHON=python3.11 make qemu-acceptance-manual`. Runner fail-closed відмовляється копіювати wheels з іншою ABI — зокрема CPython 3.12 extension не можна імпортувати в Python 3.11 guest. `jsonschema[format]` обмежено версією 4.26.0; повний allowlist distributions формується на host і копіюється до тимчасового initramfs. Усередині гостя немає pip, package manager або мережі.
+Для копіювання native validator wheels host також має працювати під CPython 3.11 з ABI `cpython-311`. Запускайте повну перевірку явно як `PYTHON=python3.11 make qemu-acceptance-manual`. Runner fail-closed відмовляється копіювати wheels з іншою ABI - зокрема CPython 3.12 extension не можна імпортувати в Python 3.11 guest. `jsonschema[format]` обмежено версією 4.26.0; повний allowlist distributions формується на host і копіюється до тимчасового initramfs. Усередині гостя немає pip, package manager або мережі.
 
 GNU/Linux runtime не називається static. Скрипт перевіряє ELF-залежності через `ldd`, відмовляється від unresolved libraries та копіює лише знайдені зовнішні shared libraries.
 
@@ -47,8 +47,8 @@ GNU/Linux runtime не називається static. Скрипт переві�
 - QEMU TCG, 2 GiB guest RAM, 1 vCPU та bounded wall-clock timeout.
 - Гість завантажується з kernel та initramfs; віртуального диска немає.
 - `-nic none`; немає host block device, USB/GPU passthrough, shared folders або EFI variable store.
-- Python archive обмежено 40 MiB; tar — 50 000 записів і 256 MiB розпакованих файлів; initramfs — 256 MiB; report — 512 KiB; installer plan — 64 KiB.
-- Serial і stderr мають фіксовані ліміти; переповнення capture або відсутній/дубльований marker — hard failure.
+- Python archive обмежено 40 MiB; tar - 50 000 записів і 256 MiB розпакованих файлів; initramfs - 256 MiB; report - 512 KiB; installer plan - 64 KiB.
+- Serial і stderr мають фіксовані ліміти; переповнення capture або відсутній/дубльований marker - hard failure.
 - CLI блокує `subprocess.run/Popen` та мережеві socket APIs; Guix backend не викликається.
 
 Успіх доводить лише, що QEMU guest collector створив звіт і власний `wsm-install` сформував на ньому read-only, non-confirmable diagnostic plan. Це **не** WSM ISO boot, authenticated Guix channel build, Guix deployment, запис на диск, інсталяція або фізична перевірка H170/GTX 1050 Ti. Для цього потрібен окремий WSM-owned ISO та disposable-disk end-to-end сценарій; цей harness його не замінює.

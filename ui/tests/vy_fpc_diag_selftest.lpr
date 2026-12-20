@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Ğ¡Ğ°Ğ¼Ğ¾Ñ‚ĞµÑÑ‚ Ñ€Ğ¾Ğ·Ğ±Ğ¾Ñ€Ñƒ Ğ´Ñ–Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸Ğº FPC: ĞºĞ¾Ğ¾Ñ€Ğ´Ğ¸Ğ½Ğ°Ñ‚Ğ¸, severity Ñ‚Ğ° UTF-8 ÑˆĞ»ÑÑ…Ğ¸. }
+{ óÁÍÏÔÅÓÔ ÒÏÚÂÏÒÕ Ä¦ÁÇÎÏÓÔÉË FPC: ËÏÏÒÄÉÎÁÔÉ, severity ÔÁ UTF-8 ÛÌÑÈÉ. }
 program vy_fpc_diag_selftest;
 
 {$mode objfpc}{$H+}
@@ -23,33 +23,33 @@ begin
   Failed := 0;
 
   Check(FpcDiagnosticParseLine(
-    '/tmp/ĞŸÑ€Ğ¾Ñ”ĞºÑ‚ Ñ–Ğ· Ğ¿Ñ€Ğ¾Ğ±Ñ–Ğ»Ğ¾Ğ¼/Ğ¼Ğ¾Ğ´ÑƒĞ»ÑŒ(7,19) Error: Ğ½ĞµĞ²Ñ–Ğ´Ğ¾Ğ¼Ğ¸Ğ¹ Ñ–Ğ´ĞµĞ½Ñ‚Ğ¸Ñ„Ñ–ĞºĞ°Ñ‚Ğ¾Ñ€',
-    D), 'ĞºĞ¸Ñ€Ğ¸Ğ»Ğ¸Ñ‡Ğ½Ğ¸Ğ¹ ÑˆĞ»ÑÑ… Ñ– Ğ¿Ñ€Ğ¾Ğ±Ñ–Ğ»Ğ¸ Ñ€Ğ¾Ğ·Ğ±Ğ¸Ñ€Ğ°ÑÑ‚ÑŒÑÑ');
-  Check((D.FileName = '/tmp/ĞŸÑ€Ğ¾Ñ”ĞºÑ‚ Ñ–Ğ· Ğ¿Ñ€Ğ¾Ğ±Ñ–Ğ»Ğ¾Ğ¼/Ğ¼Ğ¾Ğ´ÑƒĞ»ÑŒ') and
+    '/tmp/ğÒÏ¤ËÔ ¦Ú ĞÒÏÂ¦ÌÏÍ/ÍÏÄÕÌØ(7,19) Error: ÎÅ×¦ÄÏÍÉÊ ¦ÄÅÎÔÉÆ¦ËÁÔÏÒ',
+    D), 'ËÉÒÉÌÉŞÎÉÊ ÛÌÑÈ ¦ ĞÒÏÂ¦ÌÉ ÒÏÚÂÉÒÁÀÔØÓÑ');
+  Check((D.FileName = '/tmp/ğÒÏ¤ËÔ ¦Ú ĞÒÏÂ¦ÌÏÍ/ÍÏÄÕÌØ') and
     (D.Line = 7) and (D.Column = 19) and (D.Kind = fdkError) and
-    (D.MessageText = 'Ğ½ĞµĞ²Ñ–Ğ´Ğ¾Ğ¼Ğ¸Ğ¹ Ñ–Ğ´ĞµĞ½Ñ‚Ğ¸Ñ„Ñ–ĞºĞ°Ñ‚Ğ¾Ñ€'), 'Ğ¿Ğ¾Ğ»Ñ Ğ¿Ğ¾Ğ¼Ğ¸Ğ»ĞºĞ¸ Ñ‚Ğ¾Ñ‡Ğ½Ñ–');
+    (D.MessageText = 'ÎÅ×¦ÄÏÍÉÊ ¦ÄÅÎÔÉÆ¦ËÁÔÏÒ'), 'ĞÏÌÑ ĞÏÍÉÌËÉ ÔÏŞÎ¦');
 
   Check(FpcDiagnosticParseLine('unit(12,3) Warning: test warning'#13, D) and
     (D.Kind = fdkWarning) and (D.Line = 12) and (D.Column = 3),
-    'Ğ¿Ğ¾Ğ¿ĞµÑ€ĞµĞ´Ğ¶ĞµĞ½Ğ½Ñ Ñ‚Ğ° CRLF');
+    'ĞÏĞÅÒÅÄÖÅÎÎÑ ÔÁ CRLF');
   Check(FpcDiagnosticParseLine('unit(2,1) Fatal: fatal text', D) and
-    (D.Kind = fdkFatal), 'fatal Ğ´Ñ–Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ°');
+    (D.Kind = fdkFatal), 'fatal Ä¦ÁÇÎÏÓÔÉËÁ');
   Check(FpcDiagnosticParseLine('unit(4) Note: note text', D) and
     (D.Kind = fdkNote) and (D.Line = 4) and (D.Column = 0),
-    'Ğ´Ñ–Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ° Ğ±ĞµĞ· ÑÑ‚Ğ¾Ğ²Ğ¿Ñ†Ñ');
+    'Ä¦ÁÇÎÏÓÔÉËÁ ÂÅÚ ÓÔÏ×ĞÃÑ');
   Check(FpcDiagnosticParseLine('dir(name)/unit(8,2) Hint: hint text', D) and
-    (D.FileName = 'dir(name)/unit'), 'Ğ´ÑƒĞ¶ĞºĞ¸ Ğ² Ñ–Ğ¼ĞµĞ½Ñ– ÑˆĞ»ÑÑ…Ñƒ');
+    (D.FileName = 'dir(name)/unit'), 'ÄÕÖËÉ × ¦ÍÅÎ¦ ÛÌÑÈÕ');
   Check(FpcDiagnosticParseLine('unit(9,4) Error: unexpected token (near "x")', D) and
     (D.Line = 9) and (D.Column = 4) and
     (D.MessageText = 'unexpected token (near "x")'),
-    'Ğ´ÑƒĞ¶ĞºĞ¸ Ğ² Ñ‚ĞµĞºÑÑ‚Ñ– Ğ´Ñ–Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ¸ Ğ½Ğµ Ğ¿Ğ»ÑƒÑ‚Ğ°ÑÑ‚ÑŒÑÑ Ğ· ĞºĞ¾Ğ¾Ñ€Ğ´Ğ¸Ğ½Ğ°Ñ‚Ğ°Ğ¼Ğ¸');
+    'ÄÕÖËÉ × ÔÅËÓÔ¦ Ä¦ÁÇÎÏÓÔÉËÉ ÎÅ ĞÌÕÔÁÀÔØÓÑ Ú ËÏÏÒÄÉÎÁÔÁÍÉ');
   Check(not FpcDiagnosticParseLine('Compiling unit.pas', D),
-    'Ñ€ÑĞ´Ğ¾Ğº Ğ¿Ñ€Ğ¾Ğ³Ñ€ĞµÑÑƒ Ñ–Ğ³Ğ½Ğ¾Ñ€ÑƒÑ”Ñ‚ÑŒÑÑ');
-  Check(not FpcDiagnosticParseLine('Error: Ñ„Ğ°Ğ¹Ğ» Ğ½Ğµ Ğ·Ğ½Ğ°Ğ¹Ğ´ĞµĞ½Ğ¾', D),
-    'Ğ³Ğ»Ğ¾Ğ±Ğ°Ğ»ÑŒĞ½Ğ° Ğ¿Ğ¾Ğ¼Ğ¸Ğ»ĞºĞ° Ğ±ĞµĞ· ĞºĞ¾Ğ¾Ñ€Ğ´Ğ¸Ğ½Ğ°Ñ‚ Ğ½Ğµ Ğ¼Ğ°ÑĞºÑƒÑ”Ñ‚ÑŒÑÑ');
+    'ÒÑÄÏË ĞÒÏÇÒÅÓÕ ¦ÇÎÏÒÕ¤ÔØÓÑ');
+  Check(not FpcDiagnosticParseLine('Error: ÆÁÊÌ ÎÅ ÚÎÁÊÄÅÎÏ', D),
+    'ÇÌÏÂÁÌØÎÁ ĞÏÍÉÌËÁ ÂÅÚ ËÏÏÒÄÉÎÁÔ ÎÅ ÍÁÓËÕ¤ÔØÓÑ');
   Check(not FpcDiagnosticParseLine('unit(0,2) Error: bad line', D),
-    'Ğ½ÑƒĞ»ÑŒĞ¾Ğ²Ğ° ĞºĞ¾Ğ¾Ñ€Ğ´Ğ¸Ğ½Ğ°Ñ‚Ğ° Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ');
+    'ÎÕÌØÏ×Á ËÏÏÒÄÉÎÁÔÁ ×¦ÄÈÉÌÑ¤ÔØÓÑ');
 
-  WriteLn('ĞŸĞµÑ€ĞµĞ²Ñ–Ñ€Ğ¾Ğº: ', Checks, ', Ğ¿Ñ€Ğ¾Ğ²Ğ°Ğ»Ñ–Ğ²: ', Failed);
+  WriteLn('ğÅÒÅ×¦ÒÏË: ', Checks, ', ĞÒÏ×ÁÌ¦×: ', Failed);
   if Failed > 0 then Halt(1);
 end.

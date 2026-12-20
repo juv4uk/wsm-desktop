@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ п©п╣я─п╣п╡п╟пЁп╦ я│п╦я│я┌п╣п╪п╫п╦я┘ я│п©п╬п╩я┐я┤п╣п╫я▄ (#1699). }
+{ Самотест переваги системних сполучень (#1699). }
 program vy_app_system_shortcut_selftest;
 
 {$mode objfpc}{$H+}
@@ -33,25 +33,25 @@ var
 begin
   Failures := 0;
 
-  Desk := AppDefine('п║я┌я√п╩', 4, 2, @BlankDraw);
-  Other := AppDefine('п├п╫я┬п╟', 4, 2, @BlankDraw);
+  Desk := AppDefine('Ст╕л', 4, 2, @BlankDraw);
+  Other := AppDefine('╤нша', 4, 2, @BlankDraw);
 
-  { п║п╦я│я┌п╣п╪п╫п╟ п╢я√я▐ п╥я√ я│п©п╬п╩я┐я┤п╣п╫п╫я▐п╪ Alt+F10. }
+  { Системна д╕я з╕ сполученням Alt+F10. }
   FillChar(Spec, SizeOf(Spec), 0);
   Spec.Identifier := 'system.shutdown';
-  Spec.Caption := 'п▓п╦п╪п╨п╫я┐я┌п╦';
+  Spec.Caption := 'Вимкнути';
   Spec.Shortcut.Present := True;
   Spec.Shortcut.Key := KeyF10;
   Spec.Shortcut.Modifiers := ModsAlt;
   Spec.Availability := aaEnabled;
   Spec.Group := 'system';
   Spec.Contexts := [acDesk];
-  Check(AppActionRegister(Desk, Spec, Err), 'я│п╦я│я┌п╣п╪п╫я┐ п╨п╩п╟п╡я√я┬я┐ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╬ я┐ п я─п╬п╫я√');
+  Check(AppActionRegister(Desk, Spec, Err), 'системну клав╕шу заре╓стровано у Крон╕');
 
-  { п║п©я√п╩я▄п╫п╦п╧ я─п╣я■я│я┌я─ п╡я√п╢я┘п╦п╩я▐я■ п©п╬п╡я┌п╬я─п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╥ я√п╫я┬п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟. }
+  { Сп╕льний ре╓стр в╕дхиля╓ повторне сполучення з ╕ншого джерела. }
   FillChar(Spec, SizeOf(Spec), 0);
   Spec.Identifier := 'other.thing';
-  Spec.Caption := 'п╘п╬я│я▄';
+  Spec.Caption := 'Щось';
   Spec.Shortcut.Present := True;
   Spec.Shortcut.Key := KeyF10;
   Spec.Shortcut.Modifiers := ModsAlt;
@@ -59,31 +59,31 @@ begin
   Spec.Group := 'other';
   Spec.Contexts := [acDesk];
   Check(not AppActionRegister(Other, Spec, Err),
-    'п я─п╬п╫п╟ п╡я√п╢я┘п╦п╩я▐я■ п©п╬п╡я┌п╬я─п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╪я√п╤ п©я─п╬пЁя─п╟п╪п╟п╪п╦');
+    'Крона в╕дхиля╓ повторне сполучення м╕ж програмами');
 
-  { п├п╫я┬п╟ п©я─п╬пЁя─п╟п╪п╟ п╪п╟я■ п╡п╩п╟я│п╫я┐ п╨п╬п╪п╠я√п╫п╟я├я√я▌, я▐п╨п╟ п╫п╣ я■ я│п╦я│я┌п╣п╪п╫п╬я▌. }
+  { ╤нша програма ма╓ власну комб╕нац╕ю, яка не ╓ системною. }
   Spec.Identifier := 'other.thing';
   Spec.Shortcut.Key := KeyF10 + 1;
   Check(AppActionRegister(Other, Spec, Err),
-    'я√п╫я┬п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ я√п╫я┬п╬я≈ п©я─п╬пЁя─п╟п╪п╦ я─п╣я■я│я┌я─я┐я■я┌я▄я│я▐ я┐ п я─п╬п╫я√');
+    '╕нше сполучення ╕ншо╖ програми ре╓стру╓ться у Крон╕');
 
-  { 1. п║п╦я│я┌п╣п╪п╫п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╥п╫п╟я┘п╬п╢п╦я┌я▄я│я▐. }
+  { 1. Системне сполучення знаходиться. }
   P := AppSystemShortcut(KeyF10, ModsAlt, I);
-  Check(P = Desk, 'я│п╦я│я┌п╣п╪п╫п╟ п╢я√я▐ п╥п╫п╟п╧п╢п╣п╫п╟ я┐ п©я─п╬пЁя─п╟п╪я√ п║я┌я√п╩');
+  Check(P = Desk, 'системна д╕я знайдена у програм╕ Ст╕л');
   Check(AppActionAt(Desk, I, Found) and
     (Found.Identifier = 'system.shutdown'),
-    'я√ я├п╣ я│п╟п╪п╣ п╡п╦п╪п╨п╫п╣п╫п╫я▐');
+    '╕ це саме вимкнення');
 
-  { 2. п╖я┐п╤п╣ я│п©п╬п╩я┐я┤п╣п╫п╫я▐ п╫п╣ п╡п╦п╢п╟я■я┌я▄я│я▐ п╥п╟ я│п╦я│я┌п╣п╪п╫п╣. }
+  { 2. Чуже сполучення не вида╓ться за системне. }
   P := AppSystemShortcut(KeyF10, 0, I);
-  Check(P < 0, 'я┌п╟ я│п╟п╪п╟ п╨п╩п╟п╡я√я┬п╟ п╠п╣п╥ Alt Б─■ п╫п╣ я│п╦я│я┌п╣п╪п╫п╟');
+  Check(P < 0, 'та сама клав╕ша без Alt - не системна');
 
-  { 3. п²п╣п╡я√п╢п╬п╪п╟ п╨п╩п╟п╡я√я┬п╟ Б─■ п╫я√я┤п╬пЁп╬. }
+  { 3. Нев╕дома клав╕ша - н╕чого. }
   P := AppSystemShortcut(KeyF10 + 1, ModsAlt, I);
-  Check(P < 0, 'п╫п╣п╡я√п╢п╬п╪п╟ п╨п╩п╟п╡я√я┬п╟ Б├▓ -1');
+  Check(P < 0, 'нев╕дома клав╕ша -> -1');
 
-  WriteLn('vy_app_system_shortcut selftest: ', Failures, ' п╥п╠п╬я≈п╡');
+  WriteLn('vy_app_system_shortcut selftest: ', Failures, ' збо╖в');
   if Failures = 0 then
-    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+    WriteLn('ус╕ перев╕рки пройдено');
   Halt(Failures);
 end.
