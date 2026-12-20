@@ -17,7 +17,7 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-literals check-koi8u-names check-koi8u-converter
+check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-literals check-koi8u-names check-koi8u-converter check-encoding-identifiers
 
 check-kernel-clock:
 	$(MAKE) --no-print-directory kernel-clock-source-policy
@@ -26,13 +26,17 @@ check-koi8u-literals:
 	$(FPC) -O2 -Mobjfpc -Sh -Futools/pascal/kistochka -FUbuild/fpc/koi8u -FEbuild/fpc/koi8u -okistochka-koi8u-literals tools/pascal/kistochka/kistochka_koi8u_literals.pas
 	sh scripts/check-koi8u-literals.sh build/fpc/koi8u/kistochka-koi8u-literals
 
-# Вказ╕вка власника: назв рос╕йсько╖ кодово╖ таблиц╕ в дерев╕ не ма╓ бути н╕де.
-# ╢дина таблиця, яку ми трима╓мо, - KOI8-U (RFC 2319, CP21866).
+# ц╥ц▀ц│ц б╕ц≈ц▀ц│ ц≈ц▄ц│ц⌠ц▌ц┴ц▀ц│: ц▌ц│ц ц≈ ц▓ц▐ц⌠б╕ц┼ц⌠ц≤ц▀ц▐б╖ ц▀ц▐ц└ц▐ц≈ц▐б╖ ц■ц│ц┌ц▄ц┴ц┐б╕ ц≈ ц└ц┘ц▓ц┘ц≈б╕ ц▌ц┘ ц█ц│б╓ ц┌ц∙ц■ц┴ ц▌б╕ц└ц┘.
+# б╢ц└ц┴ц▌ц│ ц■ц│ц┌ц▄ц┴ц┐ц▒, ц▒ц▀ц∙ ц█ц┴ ц■ц▓ц┴ц█ц│б╓ц█ц▐, - KOI8-U (RFC 2319, CP21866).
 check-koi8u-names:
 	sh scripts/check-koi8u-names.sh
 
 check-koi8u-converter:
 	sh tests/test-koi8u-converter.sh
+
+check-encoding-identifiers:
+	sh scripts/check-encoding-identifiers.sh
+	sh tests/test-encoding-identifiers.sh
 
 
 kernel-clock-source-policy:
@@ -167,7 +171,7 @@ check-locked-system:
 
 
 
-# Перегенерувати ui/src/vy_icons_data.inc FPC-генератором. Запис лише за явним викликом.
+# ц╟ц┘ц▓ц┘ц┤ц┘ц▌ц┘ц▓ц∙ц≈ц│ц■ц┴ ui/src/vy_icons_data.inc FPC-ц┤ц┘ц▌ц┘ц▓ц│ц■ц▐ц▓ц▐ц█. ц╨ц│ц░ц┴ц⌠ ц▄ц┴ц⌡ц┘ ц ц│ ц▒ц≈ц▌ц┴ц█ ц≈ц┴ц▀ц▄ц┴ц▀ц▐ц█.
 icons:
 	mkdir -p ui/build
 	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
