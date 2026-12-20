@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   K1: IDT/PIC/PIT/PS2 primitives implemented only in FPC inline assembler.
-  Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88,
+  п÷п╬я┘п╬п╢п╤п╣п╫п╫я▐: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88,
   src/runtime.s (IDT/PIC/PIT/IRQ0) and src/drivers.s (i8042/PS2).
-  Перенесення: окрем╕ .s-коди зам╕нен╕ FPC asm-блоками зг╕дно ADR 0033/H5.
+  п÷п╣я─п╣п╫п╣я│п╣п╫п╫я▐: п╬п╨я─п╣п╪я√ .s-п╨п╬п╢п╦ п╥п╟п╪я√п╫п╣п╫я√ FPC asm-п╠п╩п╬п╨п╟п╪п╦ п╥пЁя√п╢п╫п╬ ADR 0033/H5.
 }
 unit wsm.kernel_irq;
 
