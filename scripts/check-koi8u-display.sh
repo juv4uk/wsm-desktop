@@ -11,39 +11,57 @@ bad=0
 checked=0
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+fail() { echo "KOI8U_DISPLAY_GUARD_FAIL: $*" >&2; exit 2; }
+cp "$map" "$tmp/conflicts.tsv"
+
+# Snapshot the staged Git tree once. The archive preserves blob bytes exactly;
+# unlike hundreds of per-file "git show" processes, this stays within CI limits.
+tree=$(git write-tree) || fail "could not snapshot Git index"
+mkdir "$tmp/sources"
+git ls-files -z -- '*.pas' '*.lpr' '*.pp' > "$tmp/pascal-paths"
+[ -s "$tmp/pascal-paths" ] || fail "no tracked Pascal source paths"
+xargs -0 -r git archive --format=tar "$tree" -- < "$tmp/pascal-paths" > "$tmp/sources.tar" \
+  || fail "could not export Pascal source blobs"
+tar -xf "$tmp/sources.tar" -C "$tmp/sources"
+
 check_file() {
   file=$1
-  git cat-file -e ":$file" 2>/dev/null || {
-    echo "KOI8U_DISPLAY_GUARD_FAIL: $file is missing from the Git index" >&2
+  source="$tmp/sources/$file"
+  file_bad=0
+  [ -f "$source" ] || {
+    echo "KOI8U_DISPLAY_GUARD_FAIL: $file is missing from Git tree snapshot" >&2
     bad=$((bad+1))
     return 0
   }
-  file_bad=0
-  git show ":$file" | od -An -tx1 -v | tr -d ' \n' | tr 'a-f' 'A-F' > "$tmp/source.hex"
 
-  # Compare raw Git-index byte signatures, not terminal glyphs or worktree conversions.
+  # Raw bytes, not terminal glyphs or worktree conversions.
+  source_hex=$(od -An -tx1 -v "$source" | tr -d ' \n' | tr 'a-f' 'A-F')
+
+  # The eight KOI8-R outputs are a negative control, never valid UI letters.
   while IFS=';' read -r byte good goodhex goodoct wrong wronghex wrongoct; do
     case "$byte" in ""|'#'*) continue;; esac
-    if grep -Fq "$wronghex" "$tmp/source.hex"; then
-      echo "KOI8U_DISPLAY_GUARD_FAIL: $file contains wrong UTF-8 glyph $wrong ($wronghex); expected $good at KOI8-U byte $byte" >&2
-      file_bad=1
-    fi
-  done < "$map"
+    case "$source_hex" in
+      *"$wronghex"*)
+        echo "KOI8U_DISPLAY_GUARD_FAIL: $file contains wrong UTF-8 glyph $wrong ($wronghex); expected $good at KOI8-U byte $byte" >&2
+        file_bad=1
+        ;;
+    esac
+  done < "$tmp/conflicts.tsv"
 
-  active_header=$(git show ":$file" | sed -n '1,60p' | grep -vE '^[[:space:]]*//' || true)
+  active_header=$(sed -n '1,60p' "$source" | grep -vE '^[[:space:]]*//' || true)
   if printf '%s\n' "$active_header" | grep -Eiq '\{\$CODEPAGE[[:space:]]*UTF8\}'; then
-    if ! git show ":$file" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1; then
+    if ! iconv -f UTF-8 -t UTF-8 "$source" >/dev/null 2>&1; then
       echo "KOI8U_DISPLAY_GUARD_FAIL: $file declares UTF-8 but contains invalid bytes" >&2
       file_bad=1
     fi
   elif printf '%s\n' "$active_header" | grep -Eiq 'CODEPAGE[[:space:]]*(21866|KOI8U)'; then
     checked=$((checked+1))
-    if git show ":$file" | LC_ALL=C grep -q '[^ -~	]' 2>/dev/null &&
-       git show ":$file" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1; then
+    if LC_ALL=C grep -q '[^ -~\t]' "$source" 2>/dev/null &&
+       iconv -f UTF-8 -t UTF-8 "$source" >/dev/null 2>&1; then
       echo "KOI8U_DISPLAY_GUARD_FAIL: $file declares KOI8-U but non-ASCII content is stored as UTF-8" >&2
       file_bad=1
     fi
-  elif git show ":$file" | LC_ALL=C grep -q '[^ -~	]' 2>/dev/null; then
+  elif LC_ALL=C grep -q '[^ -~\t]' "$source" 2>/dev/null; then
     echo "KOI8U_DISPLAY_GUARD_FAIL: $file has non-ASCII content without an active codepage directive" >&2
     file_bad=1
   fi
@@ -51,18 +69,16 @@ check_file() {
   [ "$file_bad" -eq 0 ] || bad=$((bad+1))
 }
 
-git cat-file -e ":ui/src/vy_wm.pas" 2>/dev/null || {
-  echo "KOI8U_DISPLAY_GUARD_FAIL: missing ui/src/vy_wm.pas in Git index" >&2
-  exit 2
-}
+[ -f "$tmp/sources/ui/src/vy_wm.pas" ] || fail "missing ui/src/vy_wm.pas in Git tree"
 check_file ui/src/vy_wm.pas
 
-for file in $(git ls-files); do
-  case "$file" in *.pas|*.lpr|*.pp) ;; *) continue ;; esac
+for source in $(find "$tmp/sources" -type f); do
+  case "$source" in *.pas|*.lpr|*.pp) ;; *) continue ;; esac
+  file=${source#"$tmp/sources/"}
   [ "$file" = "ui/src/vy_wm.pas" ] && continue
   check_file "$file"
 done
 
-[ "$checked" -gt 0 ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: no KOI8-U Pascal sources found" >&2; exit 2; }
+[ "$checked" -gt 0 ] || fail "no KOI8-U Pascal sources found"
 [ "$bad" -eq 0 ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: rejected $bad source files" >&2; exit 1; }
 echo "KOI8U_DISPLAY_GUARD_PASS: checked $checked KOI8-U sources"

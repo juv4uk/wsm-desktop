@@ -26,6 +26,22 @@ check_map() {
 }
 check_map "$koi" KOI8-U 256 KOI8-U
 check_map "$ascii" US-ASCII 128 ASCII-7
+
+# The project's own runtime decoder must implement the same 128 high bytes.
+runtime="$root/ui/src/vy_text.pas"
+[ -s "$runtime" ] || fail "missing runtime KOI8-U decoder: ui/src/vy_text.pas"
+sed -n '/Koi8UHigh: array/,/);/p' "$runtime" |
+  grep -oE '\$[0-9A-Fa-f]{4}' | cut -c2- | tr 'a-f' 'A-F' > "$tmp/runtime"
+grep -E '^[89A-F][0-9A-F];' "$koi" |
+  cut -d ';' -f2 | sed 's/^U+//' > "$tmp/expected"
+runtime_count=$(wc -l < "$tmp/runtime" | tr -d ' ')
+expected_count=$(wc -l < "$tmp/expected" | tr -d ' ')
+[ "$runtime_count" -eq 128 ] || fail "runtime Koi8UHigh: expected 128 entries, found $runtime_count"
+[ "$expected_count" -eq 128 ] || fail "KOI8-U table: expected 128 high-byte entries, found $expected_count"
+if ! cmp -s "$tmp/expected" "$tmp/runtime"; then
+  diff -u "$tmp/expected" "$tmp/runtime" >&2 || true
+  fail "runtime Koi8UHigh differs from the project-owned KOI8-U table"
+fi
 while IFS=';' read -r b cp h; do case "$b" in ""|\#*) continue;; esac; grep -Fqx "$b;$cp;$h" "$koi" || fail "ASCII-7 byte $b differs from KOI8-U"; done < "$ascii"
 count=$(grep -Ec '^[0-9A-F]{2};U\+[0-9A-F]{4};[0-9A-F]+;\\[0-7]{3}(\\[0-7]{3}){1,3};U\+[0-9A-F]{4};[0-9A-F]+;\\[0-7]{3}(\\[0-7]{3}){1,3}$' "$conflicts" || true)
 [ "$count" -eq 8 ] || fail "expected 8 display conflicts, found $count"
@@ -36,5 +52,10 @@ while IFS=';' read -r b cp h octal wrongcp wronghex wrongoct; do
   [ "$got" = "$h" ] || fail "invalid expected UTF-8 signature for $cp"
   printf '%b' "$wrongoct" > "$tmp/wrong"; got=$(od -An -tx1 "$tmp/wrong" | tr -d ' \n' | tr 'a-f' 'A-F')
   [ "$got" = "$wronghex" ] || fail "invalid wrong-glyph signature for $wrongcp"
+  value=$(printf '%d' "0x$b")
+  printf '%b' "\\$(printf '%03o' "$value")" > "$tmp/input"
+  iconv -f KOI8-R -t UTF-8 "$tmp/input" > "$tmp/koir" || fail "KOI8-R negative-control decode failed for byte $b"
+  got=$(od -An -tx1 "$tmp/koir" | tr -d ' \n' | tr 'a-f' 'A-F')
+  [ "$got" = "$wronghex" ] || fail "KOI8-R byte $b -> $wrongcp: got $got, expected $wronghex"
 done < "$conflicts"
-echo "ENCODING_MAP_PASS: KOI8-U=256 ASCII-7=128 display-conflicts=8"
+echo "ENCODING_MAP_PASS: KOI8-U=256 ASCII-7=128 runtime=128 KOI8-R-negative-control=8"

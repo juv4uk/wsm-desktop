@@ -21,14 +21,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Verify WSM encoding correspondence tables
-        run: sh scripts/check-encoding-maps.sh
+      - name: Verify WSM encoding correspondence tables and runtime decoder
+        run: sh scripts/check-encoding-maps.sh && sh tests/test-encoding-map-guard.sh
 
-      - name: Verify the window-manager blob byte signatures
+      - name: Verify the window-manager source blob is present
         shell: bash
         run: |
           echo "WINDOW_MANAGER_BLOB_SHA=$(git rev-parse :ui/src/vy_wm.pas)"
           git check-attr --all -- ui/src/vy_wm.pas
+          git cat-file -s :ui/src/vy_wm.pas
+          test -s ui/src/vy_wm.pas
           git show :ui/src/vy_wm.pas > "$RUNNER_TEMP/vy_wm.blob"
           wc -c "$RUNNER_TEMP/vy_wm.blob"
           od -An -tx1 -N128 "$RUNNER_TEMP/vy_wm.blob"
