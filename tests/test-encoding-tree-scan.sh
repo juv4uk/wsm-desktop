@@ -25,7 +25,8 @@ if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: Latin-1 mojibake passed" >&2; exit 1
 fi
 grep -Fq 'KOI8U_AS_LATIN1_MOJIBAKE bad-mojibake.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
-git -C "$repo" rm -q bad-mojibake.txt
+git -C "$repo" rm --cached -q bad-mojibake.txt
+rm -f "$repo/bad-mojibake.txt"
 printf '\342\225\223\n' > "$repo/bad-glyph.txt"
 git -C "$repo" add bad-glyph.txt
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
