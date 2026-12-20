@@ -63,7 +63,7 @@ begin
       Koi8UToUnicode(ByteValues[I]) = CodePoints[I]);
     Check(Labels[I] + ': Unicode maps back to original KOI8-U byte',
       UnicodeToKoi8U(CodePoints[I]) = ByteValues[I]);
-    Check(Labels[I] + ': KOI8-R box-drawing code point is not selected',
+    Check(Labels[I] + ': pseudo-graphic box-drawing code point is not selected',
       Koi8UToUnicode(ByteValues[I]) <> WrongCodePoints[I]);
 
     Glyph := FindFontGlyph(CodePoints[I]);

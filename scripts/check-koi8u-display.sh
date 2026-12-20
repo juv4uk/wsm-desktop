@@ -37,7 +37,7 @@ check_file() {
   # Raw bytes, not terminal glyphs or worktree conversions.
   source_hex=$(od -An -tx1 -v "$source" | tr -d ' \n' | tr 'a-f' 'A-F')
 
-  # The eight KOI8-R outputs are a negative control, never valid UI letters.
+  # The eight pseudo-graphic outputs are a negative control, never valid UI letters.
   while IFS=';' read -r byte good goodhex goodoct wrong wronghex wrongoct; do
     case "$byte" in ""|'#'*) continue;; esac
     case "$source_hex" in

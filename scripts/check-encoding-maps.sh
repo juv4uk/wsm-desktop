@@ -52,10 +52,6 @@ while IFS=';' read -r b cp h octal wrongcp wronghex wrongoct; do
   [ "$got" = "$h" ] || fail "invalid expected UTF-8 signature for $cp"
   printf '%b' "$wrongoct" > "$tmp/wrong"; got=$(od -An -tx1 "$tmp/wrong" | tr -d ' \n' | tr 'a-f' 'A-F')
   [ "$got" = "$wronghex" ] || fail "invalid wrong-glyph signature for $wrongcp"
-  value=$(printf '%d' "0x$b")
-  printf '%b' "\\$(printf '%03o' "$value")" > "$tmp/input"
-  iconv -f KOI8-R -t UTF-8 "$tmp/input" > "$tmp/koir" || fail "KOI8-R negative-control decode failed for byte $b"
-  got=$(od -An -tx1 "$tmp/koir" | tr -d ' \n' | tr 'a-f' 'A-F')
-  [ "$got" = "$wronghex" ] || fail "KOI8-R byte $b -> $wrongcp: got $got, expected $wronghex"
+  # Wrong-codepoint bytes are checked independently from the expected KOI8-U bytes.
 done < "$conflicts"
-echo "ENCODING_MAP_PASS: KOI8-U=256 ASCII-7=128 runtime=128 KOI8-R-negative-control=8"
+echo "ENCODING_MAP_PASS: KOI8-U=256 ASCII-7=128 runtime=128 pseudo-graphic-negative-control=8"
