@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# âÁÊÔÉ, Á ÎÅ ÌÏËÁÌØ: ÄÖÅÒÅÌÁ Ê ÄÏËÕÍÅÎÔÉ - KOI8-U, ¦ grep Õ UTF-8
-# ÌÏËÁÌ¦ ××ÁÖÁ× ÂÉ §È Ä×¦ÊËÏ×ÉÍÉ (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
+# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, scripts/probe-fpc-embedded.sh + scripts/build-uefi-image.sh.
 # Changes: freestanding K0 UNIT build and independent UEFI image construction.
@@ -20,7 +20,7 @@ bash "$ROOT/kernel/fetch-bootloader.sh"
 rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
   "$OUT/kernel-x86_64" "$OUT/wsm-k0-uefi.img"
 
-# âÁÊÔÉ ÎÁÌÁÛÔÕ×ÁÎÎÑ ÚÁ×ÁÎÔÁÖÕ×ÁÞÁ ×ÂÕÄÏ×ÕÀÔØÓÑ × wsm.entry ÑË ÔÉÐ¦ÚÏ×ÁÎÁ ËÏÎÓÔÁÎÔÁ.
+# Байти налаштування завантажувача вбудовуються в wsm.entry як типізована константа.
 mkdir -p "$OUT/gen" "$OUT/gen/boot-config-units"
 HOST_COMPILER="${WSM_HOST_FPC:-fpc}"
 command -v "$HOST_COMPILER" >/dev/null 2>&1 || fail "pinned host FPC 3.3.1 is required to build the GOP config generator"
@@ -40,10 +40,10 @@ cat "$OUT/boot-config.txt"
 od -An -v -tx1 "$OUT/gen/bootloader-config.bin" \
   | tr -s ' \n' ' ' | sed 's/^ //; s/ $//; s/ /, $/g; s/^/$/' > "$OUT/gen/bootloader_config.inc"
 
-# ëÏÒ¦ÎØ ÚÂ¦ÒËÉ: program wsm_kernel (ADR 0033, H5). ÷¦Î ÔÑÇÎÅ ÍÏÄÕÌ¦ ÑÄÒÁ Ê "÷ÉÛÎÀ" Ú ui/src.
-# -dWSM_KERNEL: ËÁÖÅ ÛÁÒÕ vy_os ÕÚÑÔÉ ÑÄÒÏ×Õ ÒÅÁÌ¦ÚÁÃ¦À (ÂÅÚ SysUtils) ¦
-# ÐÒÉÂÉÒÁ¤ Ú vy_wm ÕÓÅ, ÝÏ ÐÒÏ ÍÅÒÅÖÕ Ê ÓÌÕÖÂÉ. âÅÚ Ã¦¤§ ÄÅÆ¦Î¦Ã¦§
-# ÚÂÉÒÁÌÁÓÑ Â ÈÏÓÔÏ×Á Ç¦ÌËÁ, ¦ ÐÅÒÅ×¦ÒËÁ ÛÌÑÈÕ ÄÏ ÑÄÒÁ Î¦ÞÏÇÏ ÎÅ ×ÁÒÔÁ.
+# Корінь збірки: program wsm_kernel (ADR 0033, H5). Він тягне модулі ядра й "Вишню" з ui/src.
+# -dWSM_KERNEL: каже шару vy_os узяти ядрову реалізацію (без SysUtils) і
+# прибирає з vy_wm усе, що про мережу й служби. Без цієї дефініції
+# збиралася б хостова гілка, і перевірка шляху до ядра нічого не варта.
 "$COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL -Fu"$RTL_DIR" \
   -Fu"$ROOT/kernel/src" -Fu"$ROOT/kernel" -Fu"$ROOT/ui/src" -Fi"$ROOT/ui/src" -Fi"$OUT/gen" \
   -FU"$OUT/units" -FE"$OUT/bin" -Cn -O2 -al \
@@ -56,7 +56,7 @@ ENTRY_OBJ="$OUT/units/wsm.entry.o"
 [[ -s "$ENTRY_OBJ" ]] || ENTRY_OBJ="$OUT/units/wsm_entry.o"
 nm -g "$ENTRY_OBJ" | grep -Eq ' T _start$' || fail "Pascal entry did not export _start"
 
-# ðÏ×ÎÉÊ ÐÅÒÅÌ¦Ë ÏÂ'¤ËÔ¦× (ÎÁÛ¦ Ê RTL) FPC ÚÁÐÉÓÕ¤ Õ ×¦ÄÐÏ×¦ÄØ ËÏÍÐÏÎÕ×ÁÌØÎÉËÁ.
+# Повний перелік об'єктів (наші й RTL) FPC записує у відповідь компонувальника.
 mapfile -t LINK_RES < <(find "$OUT/bin" "$OUT/units" -maxdepth 1 -name 'link*.res')
 [[ ${#LINK_RES[@]} -eq 1 ]] || fail "expected one FPC link response file, got ${#LINK_RES[@]}"
 mapfile -t OBJECTS < <(sed -n '/\.o"\?$/p' "${LINK_RES[0]}" | tr -d '"')
