@@ -2,7 +2,8 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- **Зріз коду:** main на 208f5dda2865fad1b713f597e76e53b767403800
+- **Початковий зріз коду:** main на 208f5dda2865fad1b713f597e76e53b767403800
+- **Нові функціональні докази:** QEMU run [50647134938](https://github.com/juv4uk/wsm-desktop/actions/runs/50647134938), source commit `5cb4294dc2331d395262820adee157d27eb8104c`, PR [#2824](https://github.com/juv4uk/wsm-desktop/pull/2824) злитий merge commit `d9d5f55b1e92aed2c4795de2ef04485bf513fa6e`.
 - **Дата перевірки:** 2026-12-20
 - **Координація:** [#2828](https://github.com/juv4uk/wsm-desktop/issues/2828), [#2829](https://github.com/juv4uk/wsm-desktop/issues/2829)
 - **Статус:** початковий перевірений реєстр; це не заява про повний паритет і не сертифікація H170.
@@ -51,6 +52,48 @@ QEMU, host build, WSL і фізична H170 — різні середовища
 | Інсталятор і оновлення | Host UI має read-only plan/preview; #1651–#1655 описують новий FPC/Bazar шлях. | APPLY і повний install→reboot→generation witness ще відсутні. Попередній Guix installer/rollback не є реалізацією native install lifecycle. | PREVIEW_ONLY; end-to-end NOT_IMPLEMENTED |
 | Recovery | ADR 0038 описує serial recovery boundary. | У ADR прямо зафіксовано, що окремого recovery/safe-mode коду в kernel/src немає. | NOT_IMPLEMENTED |
 
+## Оновлення доказів після початкового зрізу (2026-12-20)
+
+Цей розділ доповнює початкову матрицю вище. Її рядки описують історичний baseline `208f5dda`; нові результати нижче мають вищу актуальність для відповідних підсистем.
+
+### Екран, логічне полотно та введення
+
+PR [#2824](https://github.com/juv4uk/wsm-desktop/pull/2824) злитий у `main` (merge commit `d9d5f55b1e92aed2c4795de2ef04485bf513fa6e`). Для source commit `5cb4294dc2331d395262820adee157d27eb8104c` повний FPC build і OVMF/QEMU ISO acceptance завершилися успішно в [workflow run 50647134938](https://github.com/juv4uk/wsm-desktop/actions/runs/50647134938).
+
+QEMU-функціональні докази з реального UI-шляху:
+- Стартове логічне полотно: `960x540 scale=1`.
+- Через системне меню відкриваються «Налаштування → Екран»; вибирається `480x270 scale=2`.
+- Перша зміна проходить повний десятисекундний цикл і автоматично повертається до `960x540 scale=1`: `K2_SCREEN_CANVAS_ROLLBACK=PASS`.
+- Друга зміна підтверджується через кнопку «Лишити» і залишається активною після очікування: `K2_SCREEN_CANVAS_CONFIRM=PASS`.
+- Golden frame лишився незмінним і збігся: `K0_GOLDEN_COMPARE=PASS`, логічний еталон `960x540`, GOP framebuffer `1280x800`; поза центрованим полотном кадр білий.
+- QEMU також пройшов наявні PS/2 IRQ, події клавіатури/миші, фокус, перетягування/закриття вікон, меню та системну дію Whisker.
+
+Це доказ **QEMU-FUNCTIONAL для логічного полотна й описаного input/UI-сценарію**, але не фізичного перемикання режиму монітора. H170 functional display/input acceptance не проводився.
+
+### Фізичний режим GOP до handoff
+
+У pinned upstream bootloader `rust-osdev/bootloader v0.11.17` UEFI-шлях може відфільтрувати доступні GOP modes за `minimum_framebuffer_width/height` і викликати `gop.set_mode` до ExitBootServices:
+- [UEFI mode selection у v0.11.17](https://github.com/rust-osdev/bootloader/blob/v0.11.17/uefi/src/main.rs#L347-L375).
+- [Передавання kernel config у bootloader](https://github.com/rust-osdev/bootloader/blob/v0.11.17/uefi/src/main.rs#L72-L94).
+
+У pinned WSM bootloader config (зовнішній артефакт `juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88:src/bootloader-config.bin`, 133 байти) обидва Option-поля мінімальної ширини й висоти мають значення `None`. Отже upstream-здатність вибирати режим існує **до handoff**, але WSM не задає мінімальні вимоги до нього. Після ExitBootServices активний kernel path не має UEFI GOP protocol для довільного `SetMode`. Статус: механізм bootloader відомий; конфігурація WSM для вибору потрібного фізичного режиму й перевірка всіх доступних GOP modes — **NOT_TESTED**; H170 mode change — **NOT_TESTED**.
+
+### Блокові пристрої у QEMU (K6)
+
+Окремий K6 job у тому самому workflow [50647134938](https://github.com/juv4uk/wsm-desktop/actions/runs/50647134938) завершився успішно на тимчасових QEMU images:
+- **VirtIO-blk:** scratch-image sector 0 записаний, flush виконаний, дані прочитані назад; host перевірив записаний frame. Додаткові негативні випадки перевірили foreign disk, read-only device, absent device й заборону виходу за сектор 0. Це єдиний із трьох шляхів у цьому job, де тест цілеспрямовано виконує запис, і він працює лише з disposable image.
+- **AHCI/SATA:** QEMU виявив ICH9 AHCI та два SATA-пристрої; IDENTIFY і читання секторів boot/scratch дисків пройшли, WSMB frame прочитано. Scratch image залишився byte-identical — записів не було. Окремо пройшов inventory-only негативний сценарій без команд до диска.
+- **NVMe:** пройшли Identify controller/namespace і читання секторів через I/O queue; перевірено WSMB frame, відмову для 4 KiB namespace та sector-out-of-range. Scratch image byte-identical — записів не було.
+
+Статус: **QEMU-FUNCTIONAL для перелічених read/write/negative сценаріїв на тимчасових образах**. Це не є доказом доступу до дисків на фізичній H170, mount файлової системи, persistent `/bazar`, збереження покоління після reboot або recovery.
+
+### Що лишається відкритим
+
+- Фізичний GOP mode selection: задати й перевірити WSM minimum requirements до kernel handoff; окремо зафіксувати реальні H170 modes і результат власника.
+- USB HID enumeration/keyboard/mouse та hot-plug: xHCI inventory не дорівнює функціональному USB.
+- Absolute VMMouse polling від'єднано від наявності PS/2 IRQ у циклі опитування, але наведений acceptance не є окремим доказом VMMouse absolute-motion end-to-end.
+- Реальний H170 keyboard/mouse, GPU/scanout, storage та інші периферійні шляхи лишаються **NOT_TESTED** до owner-run перевірки.
+- Native filesystem mount/read/write, persistent Bazar generation switch, install/reboot/rollback і recovery лишаються окремим обсягом #2833.
 ## Що саме працювало раніше й чому цього недостатньо тепер
 
 | Guix/Linux надавав | Що WSM має надати нативно |

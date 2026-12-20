@@ -53,8 +53,8 @@ function RegFind(const R: TCmdRegistry; Key, Mods: LongInt): LongInt;
 implementation
 
 const
-  StdIds: array[0..cmCount - 1] of string = ('close', 'zoom', 'next-window', 'menu', 'dock', 'quit', 'attention', 'task-manager', 'files', 'screen', 'settings', 'home-view', 'dashboard');
-  StdSpecs: array[0..cmCount - 1] of string = ('alt+f4', 'super+up', 'alt+tab', 'f10', 'super', '', 'ctrl+alt+del', 'ctrl+shift+esc', 'super+e', '', '', '', '');
+  StdIds: array[0..cmCount - 1] of string = ('close', 'zoom', 'next-window', 'menu', 'dock', 'quit', 'attention', 'task-manager', 'files', 'screen', 'settings', 'home-view', 'dashboard', 'action-search');
+  StdSpecs: array[0..cmCount - 1] of string = ('alt+f4', 'super+up', 'alt+tab', 'f10', 'super', '', 'ctrl+alt+del', 'ctrl+shift+esc', 'super+e', '', '', '', '', 'ctrl+shift+p');
 
 const
   AppSpecCount = 16;

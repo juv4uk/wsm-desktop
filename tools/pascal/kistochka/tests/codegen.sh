@@ -79,8 +79,16 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       "$kistochka" -Fu"$fixtures/modules" -o "$work/$name.k" "$source" ||
         { echo "FAIL: К╕сточка не з╕брала $name"; exit 1; }
       k_ms=$(( $(now_ms) - t0 ))
-      expected=0; "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
-      actual=0; "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
+      case $name in
+        kernel_paramcount)
+          expected=0; "$work/$name.fpc" alpha beta >"$work/$name.fpc.out" 2>/dev/null || expected=$?
+          actual=0; "$work/$name.k" alpha beta >"$work/$name.k.out" 2>/dev/null || actual=$?
+          ;;
+        *)
+          expected=0; "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
+          actual=0; "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
+          ;;
+      esac
       [ "$expected" = "$actual" ] ||
         { echo "FAIL: $name - FPC повернув $expected, К╕сточка $actual"; exit 1; }
       # Той самий код виходу - ще не той самий результат: програма, що друку╓,
