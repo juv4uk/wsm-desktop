@@ -3,7 +3,7 @@
 { План установки (#1652): детерм╕н╕зм, в╕дмови, згода, порядок фаз. Н╕чого не в╕дкрива╓ й не пише. }
 program bazar_install_plan_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, bazar_install_plan, bazar_sha256;

@@ -13,7 +13,7 @@
   ТЕКА ма╓ index.txt, <nix32>.narinfo ╕ nar/. SCRATCH це наявна тека для розпакованих NAR
   (поза ТЕКОЮ). Р╤ВЕНЬ 1..4 це клас машини. Код виходу 0 лише якщо все перев╕рено.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 program bazar_source_tool;
 
 uses

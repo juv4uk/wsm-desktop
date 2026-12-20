@@ -9,7 +9,7 @@
 
   Context колбек╕в MmioRead/MmioWrite/EnsureMapped це PMmioWindow.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 unit wsm_virtio_x86_64;
 
 interface

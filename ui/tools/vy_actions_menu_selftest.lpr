@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_actions_menu_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 uses SysUtils, vy_actions, vy_actions_menu;
 var R: TActionRegistry; E: TActionError; Fails, Checks: LongInt; M: TMenuModel; Sc: TActionShortcut;
 

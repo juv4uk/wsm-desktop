@@ -5,7 +5,7 @@
 }
 unit wsm.runtime;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 {$asmmode intel}
 
 interface

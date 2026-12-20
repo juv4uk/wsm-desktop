@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест мосту: текст narinfo + результат перев╕рки -> р╕вень дов╕ри. }
 program bazar_trust_bridge_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 uses SysUtils, bazar_trust, bazar_trust_bridge;
 var Failures: LongInt;
 procedure Check(const N: string; Got, Want: LongInt);

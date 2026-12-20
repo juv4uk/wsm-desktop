@@ -5,7 +5,7 @@
   з `xz -dc FILE | sha256sum`). Н╕чого не пише, кр╕м пам'ят╕. }
 program bazar_xz_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, Classes, bazar_xz, bazar_sha256;

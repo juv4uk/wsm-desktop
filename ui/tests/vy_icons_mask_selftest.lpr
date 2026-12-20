@@ -3,7 +3,7 @@
 { Самотест DrawMaskedIcon: малюнок видно лише там, де в масц╕ '#'. }
 program vy_icons_mask_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_frame, vy_icons;

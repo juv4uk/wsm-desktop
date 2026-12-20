@@ -57,11 +57,37 @@ git -C "$src" checkout -q --detach FETCH_HEAD
 # Distribute the exact source used for the build with upstream copyright/licensing.
 git -C "$src" archive --prefix="fpc-source-${commit:0:7}/" HEAD | xz -T0 > "$dist/fpc-source-${commit:0:7}.tar.xz"
 
+# FPC не реєструє KOI8-U (21866) у власному списку кодових сторінок, тому
+# -FcKOI8-U і {$codepage 21866} дають "Unknown codepage". Компілятор лінкує
+# фіксований перелік у compiler/widestr.pas; додаємо cpkoi8_u, щоб кодування
+# джерела було явним, а не трималося на прозорості байтів.
+widestr="$src/compiler/widestr.pas"
+[[ -f "$widestr" ]] || fail "немає джерел компілятора FPC: $widestr"
+grep -q 'cp1251,cp866,cp8859_5,' "$widestr" || fail "не знайдено якір списку кодових сторінок у widestr.pas"
+if grep -q 'cp1251,cp866,cp8859_5,cpkoi8_u' "$widestr"; then
+  fail "KOI8-U вже зареєстровано у widestr.pas; патч застарів"
+fi
+sed -i 's/      cp1251,cp866,cp8859_5,/      cp1251,cp866,cp8859_5,cpkoi8_u,/' "$widestr"
+grep -q 'cp1251,cp866,cp8859_5,cpkoi8_u,' "$widestr" || fail "патч KOI8-U не застосувався"
+
 make -C "$src" all FPC="$(command -v fpc)" NOGDB=1 > "$work/make-all.log" 2>&1 || {
   tail -80 "$work/make-all.log" >&2
   exit 1
 }
 [[ -x "$src/compiler/ppcx64" ]] || fail "native FPC bootstrap did not produce compiler/ppcx64"
+# Доводимо, що зібраний компілятор знає KOI8-U: він мусить узяти -FcKOI8-U на
+# крихітному модулі. Без патчу вище цей крок падає з "Unknown codepage".
+probe_dir="$work/koi8u-probe"
+mkdir -p "$probe_dir"
+printf 'unit koi8uprobe;\n{$mode objfpc}{$H+}\ninterface\nconst S = \x27\xf0\xd2\xc9\xd7\xa6\xd4\x27;\nimplementation\nend.\n' > "$probe_dir/koi8uprobe.pas"
+"$src/compiler/ppcx64" -Mobjfpc -Sh -FcKOI8-U \
+  -Fu"$src/rtl/units/x86_64-linux" -FU"$probe_dir" -FE"$probe_dir" \
+  "$probe_dir/koi8uprobe.pas" > "$work/koi8u-probe.log" 2>&1 || {
+  tail -20 "$work/koi8u-probe.log" >&2
+  fail "зібраний FPC не приймає KOI8-U-джерела"
+}
+[[ -s "$probe_dir/koi8uprobe.ppu" ]] || fail "перевірка KOI8-U не дала юніта"
+
 
 make -C "$src" install FPC="$src/compiler/ppcx64" INSTALL_PREFIX="$prefix" NOGDB=1 > "$work/make-install.log" 2>&1 || {
   tail -80 "$work/make-install.log" >&2

@@ -2,7 +2,7 @@
 { Зн╕мок сцени для швидко╖ перев╕рки на хост╕: shot <сцена> <файл.pbm>. Сцени: dash, icons, settings. }
 program shot;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_region, vy_frame, vy_out, vy_wm;
