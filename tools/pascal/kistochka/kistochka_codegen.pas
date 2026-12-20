@@ -315,6 +315,7 @@ var
   Globals: array[0..KISTOCHKA_MAX_VARIABLES - 1] of TSymbol;
   GlobalCount: LongInt;
   GlobalSlots: LongInt;
+  ArgvSlot: LongInt;
   { Останн╕й елемент - тимчасовий опис для виклику через зм╕нну. }
   Routines: array[0..KISTOCHKA_MAX_TOTAL_ROUTINES - 1] of TRoutine;
   SigRoutines: array[0..MaxSigs - 1] of TRoutine;
@@ -1146,7 +1147,7 @@ end;
   `unit`, крапков╕ ╕мена (wsm.memmap) - як одне ╕м'я. }
 function ModuleIndexByName(Offset, Length: LongInt): LongInt;
 var
-  I, Cursor, NameOff, NameLen: LongInt;
+  I, NameOff, NameLen: LongInt;
   Lexer: TLexer;
   Token: TToken;
 begin
@@ -1159,7 +1160,6 @@ begin
       LexerInit(Lexer, ModulesNow^[I].Source, ModulesNow^[I].SourceLength);
       Token := LexerNext(Lexer);
       Token := LexerNext(Lexer);
-      Cursor := 0;
       NameOff := Token.Offset;
       NameLen := Token.Length;
       repeat
@@ -3804,6 +3804,15 @@ begin
     Fail(ceUnsupported, Node);
 end;
 
+{ ParamCount returns argc minus argv[0]. }
+procedure EmitParamCount;
+begin
+  Emit3($49, $8B, $87);  { mov rax, [r15+ArgvSlot] }
+  EmitNumber(LongWord(ArgvSlot), 4);
+  Emit2($8B, $00);       { mov eax, [rax] - argc }
+  Emit2($FF, $C8);       { dec eax - argc - 1 }
+end;
+
 { Ord ╕ Chr. }
 function Intrinsic(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
 var
@@ -4224,6 +4233,17 @@ begin
       else
       begin
         { Функц╕я без аргумент╕в виклика╓ться самим ╕менем. }
+        if NameIs(Node, 'paramcount') then
+        begin
+          if Target <> ctLinux then
+            Fail(ceUnsupported, Node)
+          else
+          begin
+            EmitParamCount;
+            Result := ExprOfType(ttLongInt);
+          end;
+          Exit;
+        end;
         Routine := CalledRoutine(Node);
         if Routine < 0 then
           Fail(ceUnknownName, Node)
@@ -7904,7 +7924,7 @@ end;
 function ModuleSeen(const Modules: TModuleList; Upto: LongInt; Offset,
   Length: LongInt): Boolean;
 var
-  I, Cursor, NameOff, NameLen: LongInt;
+  I, NameOff, NameLen: LongInt;
   Lexer: TLexer;
   Token: TToken;
 begin
@@ -7916,7 +7936,6 @@ begin
       LexerInit(Lexer, Modules[I].Source, Modules[I].SourceLength);
       Token := LexerNext(Lexer);
       Token := LexerNext(Lexer);
-      Cursor := 0;
       NameOff := Token.Offset;
       NameLen := Token.Length;
       { Крапкове ╕м'я unit: wsm.memmap. }
@@ -8067,6 +8086,12 @@ begin
   CompilingModule := 0;
   GlobalCount := 0;
   GlobalSlots := 0;
+  ArgvSlot := 0;
+  if Target = ctLinux then
+  begin
+    Inc(GlobalSlots);
+    ArgvSlot := -8 * GlobalSlots;
+  end;
   GlobalBaseFix := -1;
   RoutineCount := 0;
   SigCount := 0;
@@ -8140,6 +8165,8 @@ begin
       Emit2($49, $BF);           { mov r15, imm64 }
       GlobalBaseFix := Size;
       EmitNumber(0, 8);
+      Emit3($49, $89, $A7);      { mov [r15+ArgvSlot], rsp }
+      EmitNumber(LongWord(ArgvSlot), 4);
     end;
     for M := 0 to InitCount - 1 do
       JumpBack($E8, 0, InitThunk[M]);    { call ╕н╕ц╕ал╕затора }
