@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { wsm_komora_fixture: тестов╕ дерева пакет╕в для "Комори" (самотест ╕ хостовий ╕нструмент). }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 unit wsm_komora_fixture;
 
 interface
@@ -58,7 +58,7 @@ begin
   R.AddFile('a', 'a', False);
   R.AddFile('a b', 'a b', False);
   R.AddFile('ab', 'ab', False);
-  R.AddFile(#$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB, 'utf8-name', False);
+  R.AddFile(#$F4#$C1#$CA#$CC, 'koi8u-name', False);
   R.AddDir('sub').AddDir('deep').AddDir('er').AddFile('file', 'deep', False);
   Result := R;
 end;

@@ -1,22 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_text на емодзі.
-
-  Емодзі — це символи поза BMP: у UTF-8 вони займають 4 байти й
-  кодуються як U+1F300..U+1FAFF. Для системи на 168 гліфах їх немає
-  в шрифті, але розбір мусить бути коректним: не рвати рядок, не
-  плутати межі символів, не виходити за діапазон.
-
-  Перевіряємо саме розбір і ширину, не малювання: гліфа немає, тож
-  малювання дасть порожню клітинку замість емодзі.
-
-  Запуск: vy_text_emoji_selftest --selftest }
+{ �������� ������ UTF-8 �������� ��� �����̦� ���� KOI8-U.
+  KOI8-U � UTF-8 ����� Ҧ�Φ ��Φ ��֦; ��� ���� ����צ�Ѥ ���� UTF-8. }
 
 program vy_text_emoji_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
-  SysUtils, vy_text;
+  SysUtils, vy_text, vy_utf8;
 
 var
   Failures: Integer = 0;
@@ -34,81 +25,136 @@ begin
   end;
 end;
 
+procedure MarkUtf8(var S: RawByteString);
+begin
+  SetCodePage(S, 65001, False);
+end;
+
+function Utf8Width(const S: RawByteString): LongInt;
+var
+  P: LongInt;
+begin
+  Result := 0;
+  P := 1;
+  while P <= Length(S) do
+    Result := Result + GlyphW(NextUtf8CodePoint(S, P)) + GlyphGap;
+  if Result > 0 then
+    Dec(Result, GlyphGap);
+end;
+
 var
   P: LongInt;
   Cp, W1, W2, W3: LongInt;
-  Grin, Party, Heart: string;
+  Grin, Party, Heart, Utf8Cyrillic, Utf8Mixed, Invalid: RawByteString;
 
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: vy_text_emoji_selftest --selftest');
+    WriteLn('Usage: vy_text_emoji_selftest --selftest');
     Halt(2);
   end;
 
-  { 😀 U+1F600, 🎉 U+1F389, ❤ U+2764 (у BMP, 3 байти) }
   Grin := #$F0#$9F#$98#$80;
   Party := #$F0#$9F#$8E#$89;
   Heart := #$E2#$9D#$A4;
+  MarkUtf8(Grin);
+  MarkUtf8(Party);
+  MarkUtf8(Heart);
+  Check('UTF-8 fixture explicitly marked CP65001',
+    (StringCodePage(Grin) = 65001) and
+    (StringCodePage(Party) = 65001) and
+    (StringCodePage(Heart) = 65001));
 
-  WriteLn('== Розбір 4-байтових послідовностей ==');
-
-  P := 1;
-  Cp := NextCodePoint(Grin, P);
-  Check('😀 дає U+1F600', Cp = $1F600, Format('$%x', [Cp]));
-  Check('після 😀 позиція = 5', P = 5, Format('%d', [P]));
-
-  P := 1;
-  Cp := NextCodePoint(Party, P);
-  Check('🎉 дає U+1F389', Cp = $1F389, Format('$%x', [Cp]));
+  WriteLn('== UTF-8 supplementary and BMP code points ==');
 
   P := 1;
-  Cp := NextCodePoint(Heart, P);
-  Check('❤ дає U+2764', Cp = $2764, Format('$%x', [Cp]));
+  Cp := NextUtf8CodePoint(Grin, P);
+  Check('U+1F600 decoded', Cp = $1F600, Format('$%x', [Cp]));
+  Check('four-byte sequence advances to byte 5', P = 5, Format('%d', [P]));
 
-  WriteLn('== Гліфів немає, але ширина рахується ==');
+  P := 1;
+  Cp := NextUtf8CodePoint(Party, P);
+  Check('U+1F389 decoded', Cp = $1F389, Format('$%x', [Cp]));
 
-  Check('😀 без гліфа', not HasGlyph($1F600));
-  Check('🎉 без гліфа', not HasGlyph($1F389));
+  P := 1;
+  Cp := NextUtf8CodePoint(Heart, P);
+  Check('U+2764 decoded', Cp = $2764, Format('$%x', [Cp]));
 
-  { Ширина не адитивна: між літерами є проміжок. Тому перевіряємо
-    не «вдвічі ширше», а сталий крок — це властивість, яку видно
-    без знання величини проміжку. }
-  W1 := TextWidth(Grin);
-  W2 := TextWidth(Grin + Grin);
-  W3 := TextWidth(Grin + Grin + Grin);
-  Check('крок ширини сталий', (W2 - W1) = (W3 - W2),
+  WriteLn('== Missing glyphs still have a safe width ==');
+
+  Check('U+1F600 has no bitmap glyph', not HasGlyph($1F600));
+  Check('U+1F389 has no bitmap glyph', not HasGlyph($1F389));
+
+  W1 := Utf8Width(Grin);
+  W2 := Utf8Width(Grin + Grin);
+  W3 := Utf8Width(Grin + Grin + Grin);
+  Check('UTF-8 width step is stable', (W2 - W1) = (W3 - W2),
     Format('%d, %d', [W2 - W1, W3 - W2]));
-  Check('ширина зростає', (W2 > W1) and (W3 > W2),
+  Check('UTF-8 width grows', (W2 > W1) and (W3 > W2),
     Format('%d %d %d', [W1, W2, W3]));
 
-  WriteLn('== Суміш із кирилицею ==');
+  WriteLn('== Mixed UTF-8 Cyrillic and supplementary character ==');
 
-  { Емодзі має давати такий самий крок, як і будь-який інший символ. }
-  Check('емодзі дає той самий крок, що й літера',
-    (TextWidth('Я' + Grin) - TextWidth('Я')) = (W2 - W1),
-    Format('%d vs %d', [TextWidth('Я' + Grin) - TextWidth('Я'), W2 - W1]));
+  Utf8Cyrillic := #$D0#$AF;
+  MarkUtf8(Utf8Cyrillic);
+  Utf8Mixed := Utf8Cyrillic + Grin;
+  MarkUtf8(Utf8Mixed);
+  Check('UTF-8 emoji adds one glyph-width step',
+    (Utf8Width(Utf8Mixed) - Utf8Width(Utf8Cyrillic)) = (W2 - W1),
+    Format('%d vs %d',
+      [Utf8Width(Utf8Mixed) - Utf8Width(Utf8Cyrillic), W2 - W1]));
 
-  WriteLn('== Обірвана й хибна послідовність ==');
+  Check('TextWidthUtf8 follows explicit UTF-8 API',
+    TextWidthUtf8(Utf8Mixed) = Utf8Width(Utf8Mixed));
 
+  WriteLn('== Truncated and malformed UTF-8 ==');
+
+  Invalid := #$F0#$9F#$98;
+  MarkUtf8(Invalid);
   P := 1;
-  Cp := NextCodePoint(#$F0#$9F#$98, P);   { бракує четвертого байта }
-  Check('обірвана послідовність → U+FFFD', Cp = $FFFD, Format('$%x', [Cp]));
+  Cp := NextUtf8CodePoint(Invalid, P);
+  Check('truncated sequence returns U+FFFD', Cp = $FFFD,
+    Format('$%x', [Cp]));
+  Check('truncated sequence advances past input', P = Length(Invalid) + 1,
+    Format('%d', [P]));
 
+  Invalid := #$F5#$80#$80#$80;
+  MarkUtf8(Invalid);
   P := 1;
-  Cp := NextCodePoint(#$F5#$80#$80#$80, P); { $F5 поза UTF-8 }
-  Check('$F5 → U+FFFD', Cp = $FFFD, Format('$%x', [Cp]));
+  Cp := NextUtf8CodePoint(Invalid, P);
+  Check('F5 out of range returns U+FFFD', Cp = $FFFD,
+    Format('$%x', [Cp]));
 
+  Invalid := #$ED#$A0#$80;
+  MarkUtf8(Invalid);
   P := 1;
-  Cp := NextCodePoint(#$ED#$A0#$80, P);   { сурогат U+D800 }
-  Check('сурогат → U+FFFD', Cp = $FFFD, Format('$%x', [Cp]));
+  Cp := NextUtf8CodePoint(Invalid, P);
+  Check('surrogate returns U+FFFD', Cp = $FFFD,
+    Format('$%x', [Cp]));
+
+  Invalid := #$E2#$28#$A1;
+  MarkUtf8(Invalid);
+  P := 1;
+  Cp := NextUtf8CodePoint(Invalid, P);
+  Check('bad continuation returns U+FFFD', Cp = $FFFD,
+    Format('$%x', [Cp]));
+  Check('bad continuation consumes only the lead byte', P = 2,
+    Format('%d', [P]));
+
+  Invalid := #$F0#$D2;
+  SetCodePage(Invalid, 65001, False);
+  P := 1;
+  Cp := NextCodePoint(Invalid, P);
+  Check('KOI8-U bytes remain KOI8-U even when tagged CP65001', Cp = Koi8UToUnicode($F0),
+    Format('$%x', [Cp]));
+  Check('KOI8-U advances by one byte', P = 2, Format('%d', [P]));
 
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  WriteLn(Format('Checks: %d, failures: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn('RESULT: FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn('RESULT: OK');
 end.

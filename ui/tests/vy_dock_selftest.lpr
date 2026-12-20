@@ -1,16 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ DockApply: я▐п╨я√ п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄ п╢п╬п╨я┐ п©я─п╦п╧п╪п╟я▌я┌я▄я│я▐.
+{ Самотест DockApply: як╕ значення налаштувань доку приймаються.
 
-  DockApply Б─■ я■п╢п╦п╫п╟ я└я┐п╫п╨я├я√я▐ п╪п╬п╢я┐п╩я▐, я√ я│п╟п╪п╣ п╡п╬п╫п╟ п╡п╦я─я√я┬я┐я■, я┤п╦ п╥п╪я√п╫п╦я┌я▄я│я▐
-  п©п╬п╡п╣п╢я√п╫п╨п╟ п╢п╬п╨я┐. п÷п╬п╪п╦п╩п╨п╟ я┌я┐я┌ п╫п╣ п©п╟п╢п╟я■: п╡п╬п╫п╟ п©я─п╬я│я┌п╬ п╩п╦я┬п╟я■ я│я┌п╟я─я√
-  п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐, я√ п╩я▌п╢п╦п╫п╟ п╠п╟я┤п╦я┌я▄, я┴п╬ п©п╣я─п╣п╪п╦п╨п╟я┤ п╫п╣ п╢я√я■.
+  DockApply - ╓дина функц╕я модуля, ╕ саме вона вир╕шу╓, чи зм╕ниться
+  повед╕нка доку. Помилка тут не пада╓: вона просто лиша╓ стар╕
+  налаштування, ╕ людина бачить, що перемикач не д╕╓.
 
-  п≈п╟п©я┐я│п╨: vy_dock_selftest --selftest }
+  Запуск: vy_dock_selftest --selftest }
 
 program vy_dock_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_dock;
@@ -42,51 +42,51 @@ procedure TestAccepts;
 begin
   Reset;
   DockApply(1, 0, 0);
-  Check('п©я─п╦п╧п╫я▐я┌п╬ 1 я√ 0', (DockShow = 1) and (DockInfo = 0),
+  Check('прийнято 1 ╕ 0', (DockShow = 1) and (DockInfo = 0),
     Format('%d/%d', [DockShow, DockInfo]));
-  Check('п╫я┐п╩я▄ я┐ Layout п╡п╦п╪п╦п╨п╟я■ п©п╬п╨п╟п╥', not DockLayoutShow);
+  Check('нуль у Layout вимика╓ показ', not DockLayoutShow);
 
   Reset;
   DockApply(0, 1, 1);
-  Check('п©я─п╦п╧п╫я▐я┌п╬ 0 я√ 1', (DockShow = 0) and (DockInfo = 1),
+  Check('прийнято 0 ╕ 1', (DockShow = 0) and (DockInfo = 1),
     Format('%d/%d', [DockShow, DockInfo]));
-  Check('п╫п╣п╫я┐п╩я▄п╬п╡п╦п╧ Layout п╡п╪п╦п╨п╟я■ п©п╬п╨п╟п╥', DockLayoutShow);
+  Check('ненульовий Layout вмика╓ показ', DockLayoutShow);
 end;
 
 procedure TestRejects;
 begin
-  { п╔п╦п╠п╫я√ п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ п╪п╟я▌я┌я▄ п╪я√п╫я▐я┌п╦ п©п╬я┌п╬я┤п╫я√: п╨я─п╟я┴п╣ п╩п╦я┬п╦я┌п╦ я▐п╨ п╠я┐п╩п╬, п╫я√п╤
-    п©п╬я│я┌п╟п╡п╦я┌п╦ п╫п╣я√я│п╫я┐я▌я┤п╦п╧ я─п╣п╤п╦п╪. }
+  { Хибн╕ значення не мають м╕няти поточн╕: краще лишити як було, н╕ж
+    поставити не╕снуючий режим. }
   Reset;
   DockApply(-1, -1, 1);
-  Check('п╡я√п╢й╪я■п╪п╫я√ п╫п╣ п©я─п╦п╧п╫я▐я┌п╬',
+  Check('в╕д''╓мн╕ не прийнято',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 
   Reset;
   DockApply(DockShowCount, DockInfoCount, 1);
-  Check('п╥п╟ п╪п╣п╤п╣я▌ п╫п╣ п©я─п╦п╧п╫я▐я┌п╬',
+  Check('за межею не прийнято',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 
   Reset;
   DockApply(100, 100, 1);
-  Check('п╢п╟п╩п╣п╨п╬ п╥п╟ п╪п╣п╤п╣я▌ п╫п╣ п©я─п╦п╧п╫я▐я┌п╬',
+  Check('далеко за межею не прийнято',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 end;
 
 procedure TestLayoutAlwaysApplied;
 begin
-  { Layout п╥п╟я│я┌п╬я│п╬п╡я┐я■я┌я▄я│я▐ п╥п╟п╡п╤п╢п╦: п╡я√п╫ п╫п╣ п╪п╟я■ б╚я┘п╦п╠п╫п╬пЁп╬б╩ п╥п╫п╟я┤п╣п╫п╫я▐, п╫я┐п╩я▄ Б─■
-    я├п╣ я┌п╣п╤ п╫п╟п╨п╟п╥ п╡п╦п╪п╨п╫я┐я┌п╦. }
+  { Layout застосову╓ться завжди: в╕н не ма╓ "хибного" значення, нуль -
+    це теж наказ вимкнути. }
   Reset;
   DockApply(-1, -1, 0);
-  Check('Layout п╢я√я■ п╫п╟п╡я√я┌я▄ п╨п╬п╩п╦ я√п╫я┬я√ п╡я√п╢я┘п╦п╩п╣п╫п╬', not DockLayoutShow);
+  Check('Layout д╕╓ нав╕ть коли ╕нш╕ в╕дхилено', not DockLayoutShow);
 
   Reset;
   DockApply(99, 99, 7);
-  Check('п╫п╣п╫я┐п╩я▄п╬п╡п╦п╧ Layout п╢я√я■', DockLayoutShow);
+  Check('ненульовий Layout д╕╓', DockLayoutShow);
 end;
 
 var
@@ -104,17 +104,17 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_dock: я│п╟п╪п╬я┌п╣я│я┌ DockApply');
+  WriteLn('vy_dock: самотест DockApply');
   TestAccepts;
   TestRejects;
   TestLayoutAlwaysApplied;
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
+    WriteLn('╢ невдач╕');
     Halt(1);
   end;
-  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+  WriteLn('ус╕ перев╕рки пройдено');
   Halt(0);
 end.

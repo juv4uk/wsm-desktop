@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # SPDX-FileCopyrightText: 2026 WSM Desktop authors
 #
-# ADR 0044, P2: п©я─п╬пЁя─п╟п╪п╦ п╩п╣п╤п╟я┌я▄ я┐ /bazar. `wsm-komora populate-cache` п╠п╣я─п╣ п©п╟п╨п╣я┌п╦ п╥ п╨п╣я┬я┐ bazar/
-# (index.txt, narinfo, nar/*.nar.xz), п©п╣я─п╣п╡я√я─я▐я■ я≈я┘, я─п╬п╥пЁп╬я─я┌п╟я■ п╧ п╥п╟п©п╦я│я┐я■ п╡ я─п╬п╥п╢я√п╩ /bazar GPT-п╬п╠я─п╟п╥я┐.
-# п∙я┌п╟п╩п╬п╫ я│п╨п╩п╟п╢п╟я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╬: `bazar-source deploy` я─п╬п╥пЁп╬я─я┌п╟я■ я┌я√ я│п╟п╪я√ п©п╟п╨п╣я┌п╦ п╡ я┌п╣п╨я┐, п╨п╩я▌я┤я√ я├п╣ NarHash
-# п╥ `bazar-source verify`, п╟ п©п╣я─п╣п╩я√п╨ я└п╟п╧п╩я√п╡ я│п╨п╩п╟п╢п╟я▌я┌я▄ find/stat/sha256sum. п▓п╪я√я│я┌ я┌п╬п╪я┐ я┤п╦я┌п╟я■ shell-я┤п╦я┌п╟я┤.
-# п▒п╣я─я┐я┌я▄я│я▐ п©п╟п╨п╣я┌п╦ п©п╬я┌п╬я┤п╫п╬пЁп╬ system.manifest п╠п╣п╥ fpc (п╡п╣п╩п╦п╨п╦п╧ я√ п╩п╦я┬п╣ я│п©п╬п╡я√п╩я▄п╫я▌я■). п÷п╦я┬п╣ п╩п╦я┬п╣ я┐ я┌п╦п╪я┤п╟я│п╬п╡я┐ я┌п╣п╨я┐.
+# ADR 0044, P2: програми лежать у /bazar. `wsm-komora populate-cache` бере пакети з кешу bazar/
+# (index.txt, narinfo, nar/*.nar.xz), перев╕ря╓ ╖х, розгорта╓ й запису╓ в розд╕л /bazar GPT-образу.
+# Еталон склада╓ться окремо: `bazar-source deploy` розгорта╓ т╕ сам╕ пакети в теку, ключ╕ це NarHash
+# з `bazar-source verify`, а перел╕к файл╕в складають find/stat/sha256sum. Вм╕ст тому чита╓ shell-читач.
+# Беруться пакети поточного system.manifest без fpc (великий ╕ лише спов╕льню╓). Пише лише у тимчасову теку.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -16,10 +16,10 @@ SRC=${WSM_BAZAR_SOURCE:-$ROOT/tools/pascal/bazar-source}
 CACHE=${WSM_BAZAR_CACHE:-$ROOT/bazar}
 REF=$ROOT/tests/komora-ref-reader.sh
 for t in "$KOM" "$GPT" "$SRC"; do
-  [ -x "$t" ] || { echo "п╫п╣п╪п╟я■ $t" >&2; exit 1; }
+  [ -x "$t" ] || { echo "нема╓ $t" >&2; exit 1; }
 done
-[ -f "$CACHE/system.manifest" ] || { echo "п╫п╣п╪п╟я■ $CACHE/system.manifest" >&2; exit 1; }
-command -v sfdisk >/dev/null 2>&1 || { echo "п©п╬я┌я─я√п╠п╣п╫ sfdisk (util-linux)" >&2; exit 1; }
+[ -f "$CACHE/system.manifest" ] || { echo "нема╓ $CACHE/system.manifest" >&2; exit 1; }
+command -v sfdisk >/dev/null 2>&1 || { echo "потр╕бен sfdisk (util-linux)" >&2; exit 1; }
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -28,17 +28,17 @@ ok() { echo "ok    $1"; }
 bad() { echo "FAIL  $1"; fails=$((fails + 1)); }
 
 IDS=$(sed -n 's/^package\.[0-9]*=//p' "$CACHE/system.manifest" | grep -v '^fpc-' || true)
-[ -n "$IDS" ] || { echo "я┐ system.manifest п╫п╣п╪п╟ п©п╟п╨п╣я┌я√п╡, п╨я─я√п╪ fpc" >&2; exit 1; }
+[ -n "$IDS" ] || { echo "у system.manifest нема пакет╕в, кр╕м fpc" >&2; exit 1; }
 count=$(printf '%s\n' "$IDS" | wc -l)
-ok "п©п╟п╨п╣я┌я√п╡ я√п╥ п╨п╣я┬я┐ п╢п╩я▐ п©я─п╬п╠п╦: $count"
+ok "пакет╕в ╕з кешу для проби: $count"
 
-# --- п╣я┌п╟п╩п╬п╫: я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ я┌п╦п╪ я│п╟п╪п╦п╪ п╨п╬п╢п╬п╪, я┴п╬ п╧ я√п╫я│я┌п╟п╩я▐я┌п╬я─, п╟п╩п╣ п╬п╨я─п╣п╪п╦п╪ п╡п╦п╨п╩п╦п╨п╬п╪ ---
+# --- еталон: розгортання тим самим кодом, що й ╕нсталятор, але окремим викликом ---
 mkdir "$WORK/scratch"
 # shellcheck disable=SC2086
 "$SRC" deploy "$CACHE" "$WORK/scratch" 1 "$WORK/store" $IDS > "$WORK/deploy.out" 2> "$WORK/deploy.err" \
-  && ok "bazar-source deploy (п╣я┌п╟п╩п╬п╫)" || { bad "bazar-source deploy"; cat "$WORK/deploy.err"; exit 1; }
+  && ok "bazar-source deploy (еталон)" || { bad "bazar-source deploy"; cat "$WORK/deploy.err"; exit 1; }
 
-hostlist() { # hostlist п╒п∙п п░ п÷п═п∙п╓п├п п║
+hostlist() { # hostlist ТЕКА ПРЕФ╤КС
   local _d _p _n _f _t _m
   _d=$1; _p=$2
   ls -A "$_d" | LC_ALL=C sort | while IFS= read -r _n; do
@@ -56,11 +56,18 @@ hostlist() { # hostlist п╒п∙п п░ п÷п═п∙п╓п├п п║
   done
 }
 
-# п╨п╩я▌я┤ = NarHash п╥ verify, ID п╥ я─я▐п╢п╨п╟ б╚п©п╣я─п╣п╡я√я─п╣п╫п╬ ID я─п╬п╥п╪я√я─ п╠п╟п╧я┌ sha256:HEXб╩
+# ключ = NarHash з verify, ID з рядка "перев╕рено ID розм╕р байт sha256:HEX".
+# Перше й четверте слова цього рядка - KOI8-U (джерела Pascal ф╕зично в
+# KOI8-U), тож у UTF-8 вони не зб╕гаються ╕ розб╕р мовчки давав нуль ключ╕в.
+# Беремо лише ASCII-частину: шаблон не м╕стить жодного кириличного символу,
+# а ID ╕ sha256:HEX стоять на сво╖х м╕сцях. LC_ALL=C обов'язковий: у UTF-8
+# локал╕ sed не з╕ставля╓ байти KOI8-U (це не UTF-8 посл╕довност╕) ╕ мовчки
+# не да╓ н╕чого.
 # shellcheck disable=SC2086
-"$SRC" verify "$CACHE" "$WORK/scratch" 1 $IDS | sed -n 's/^п©п╣я─п╣п╡я√я─п╣п╫п╬ \([^ ]*\) .* sha256:\([0-9a-f]*\)$/\2 \1/p' \
+"$SRC" verify "$CACHE" "$WORK/scratch" 1 $IDS \
+  | LC_ALL=C sed -n 's/^[^ ]* \([^ ]*\) [^ ]* [^ ]* sha256:\([0-9a-f][0-9a-f]*\)$/\2 \1/p' \
   | LC_ALL=C sort > "$WORK/keys.txt"
-[ "$(wc -l < "$WORK/keys.txt")" -eq "$count" ] && ok "п╨п╩я▌я┤я√ NAR п╥я√п╠я─п╟п╫я√ ($count)" || bad "п╨п╩я▌я┤я√ NAR"
+[ "$(wc -l < "$WORK/keys.txt")" -eq "$count" ] && ok "ключ╕ NAR з╕бран╕ ($count)" || bad "ключ╕ NAR"
 
 : > "$WORK/expected.txt"
 while read -r key id; do
@@ -69,16 +76,16 @@ while read -r key id; do
 done < "$WORK/keys.txt"
 
 cache_before=$(cd "$CACHE" && ls -lR --time-style=full-iso | sha256sum)
-# --- п╬п╠я─п╟п╥ я√ п╥п╟п©п╦я│ ---
+# --- образ ╕ запис ---
 IMG=$WORK/disk.img
 "$GPT" make "$IMG" 128 64 cache-seed > /dev/null
 esp_before=$(tail -c +$((2048 * 512 + 1)) "$IMG" | head -c $((131072 * 512)) | sha256sum | cut -d' ' -f1)
 # shellcheck disable=SC2086
 "$KOM" populate-cache "$IMG" cache-seed "$CACHE" 1 $IDS > "$WORK/pop.out" 2> "$WORK/pop.err" \
   && ok "wsm-komora populate-cache" || { bad "populate-cache"; cat "$WORK/pop.err"; exit 1; }
-[ "$(sed -n 's/^komora.packages=//p' "$WORK/pop.out")" = "$count" ] && ok "п╥п╟п©п╦я│п╟п╫п╬ п©п╟п╨п╣я┌я√п╡: $count" || bad "п╨я√п╩я▄п╨я√я│я┌я▄ п©п╟п╨п╣я┌я√п╡"
+[ "$(sed -n 's/^komora.packages=//p' "$WORK/pop.out")" = "$count" ] && ok "записано пакет╕в: $count" || bad "к╕льк╕сть пакет╕в"
 for id in $IDS; do
-  grep -qx "komora.package=$id" "$WORK/pop.out" || bad "я┐ п╥п╡я√я┌я√ п╫п╣п╪п╟ $id"
+  grep -qx "komora.package=$id" "$WORK/pop.out" || bad "у зв╕т╕ нема $id"
 done
 
 DUMP=$(sfdisk -d "$IMG")
@@ -89,37 +96,37 @@ base=$((start * 512)); blocks=$((size * 512 / 4096))
 { cat "$WORK/expected.txt"; echo "komora.generation=1"; echo "komora.blocks=$blocks"; } > "$WORK/expected-full.txt"
 
 sh "$REF" "$IMG" "$base" "$blocks" > "$WORK/shell.txt" 2> "$WORK/shell.err" \
-  && ok "shell-я┤п╦я┌п╟я┤ п©я─п╬я┤п╦я┌п╟п╡ я─п╬п╥п╢я√п╩ /bazar" || { bad "shell-я┤п╦я┌п╟я┤"; cat "$WORK/shell.err"; }
+  && ok "shell-читач прочитав розд╕л /bazar" || { bad "shell-читач"; cat "$WORK/shell.err"; }
 cmp -s "$WORK/expected-full.txt" "$WORK/shell.txt" \
-  && ok "я┐ /bazar я─я√п╡п╫п╬ я┌я√ п©п╟п╨п╣я┌п╦, я┴п╬ я─п╬п╥пЁп╬я─п╫я┐п╡ я√п╫я│я┌п╟п╩я▐я┌п╬я─: я√п╪п╣п╫п╟, я─п╣п╤п╦п╪п╦, я─п╬п╥п╪я√я─п╦, SHA-256 ($(wc -l < "$WORK/expected.txt") я─я▐п╢п╨я√п╡)" \
-  || { bad "п╡п╪я√я│я┌ /bazar п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я─п╬п╥пЁп╬я─п╫я┐я┌п╦п╪п╦ п©п╟п╨п╣я┌п╟п╪п╦"; diff "$WORK/expected-full.txt" "$WORK/shell.txt" | head -8; }
+  && ok "у /bazar р╕вно т╕ пакети, що розгорнув ╕нсталятор: ╕мена, режими, розм╕ри, SHA-256 ($(wc -l < "$WORK/expected.txt") рядк╕в)" \
+  || { bad "вм╕ст /bazar не зб╕га╓ться з розгорнутими пакетами"; diff "$WORK/expected-full.txt" "$WORK/shell.txt" | head -8; }
 
 esp_after=$(tail -c +$((2048 * 512 + 1)) "$IMG" | head -c $((131072 * 512)) | sha256sum | cut -d' ' -f1)
-[ "$esp_before" = "$esp_after" ] && ok "ESP п╫п╣ п╥п╪я√п╫п╦п╡я│я▐" || bad "ESP п╥п╪я√п╫п╦п╡я│я▐"
+[ "$esp_before" = "$esp_after" ] && ok "ESP не зм╕нився" || bad "ESP зм╕нився"
 sfdisk --verify "$IMG" > /dev/null 2>&1 && ok "sfdisk --verify" || bad "sfdisk --verify"
 cache_after=$(cd "$CACHE" && ls -lR --time-style=full-iso | sha256sum)
-[ "$cache_before" = "$cache_after" ] && ok "п╨п╣я┬ п╫п╣ п╥п╪я√п╫п╣п╫п╬ (я√п╪п╣п╫п╟, я─п╬п╥п╪я√я─п╦, я┤п╟я│п╦)" || bad "п╨п╣я┬ п╥п╪я√п╫п╣п╫п╬"
+[ "$cache_before" = "$cache_after" ] && ok "кеш не зм╕нено (╕мена, розм╕ри, часи)" || bad "кеш зм╕нено"
 
-# --- п╨п╣я┬ п╩п╦я┬п╣ я┤п╦я┌п╟я■я┌я▄я│я▐, я┌п╦п╪я┤п╟я│п╬п╡п╣ я│я┘п╬п╡п╦я┴п╣ п╥п╫я▐я┌п╬ ---
+# --- кеш лише чита╓ться, тимчасове сховище знято ---
 left=$(ls -d "${TMPDIR:-/tmp}"/komora-cache-* 2>/dev/null | wc -l)
-[ "$left" -eq 0 ] && ok "я┌п╦п╪я┤п╟я│п╬п╡п╣ я│я┘п╬п╡п╦я┴п╣ п╥п╫я▐я┌п╬" || bad "п╩п╦я┬п╦п╩п╬я│я▄ я┌п╦п╪я┤п╟я│п╬п╡п╦я┘ я┌п╣п╨: $left"
+[ "$left" -eq 0 ] && ok "тимчасове сховище знято" || bad "лишилось тимчасових тек: $left"
 
-# --- п╡я√п╢п╪п╬п╡п╦ ---
+# --- в╕дмови ---
 IMG2=$WORK/disk2.img
 "$GPT" make "$IMG2" 128 64 cache-seed > /dev/null
-"$KOM" populate-cache "$IMG2" s "$CACHE" 1 п╫п╣п╪п╟-я┌п╟п╨п╬пЁп╬-1.0-0000000 > /dev/null 2>&1 \
-  && bad "п╫п╣п╡я√п╢п╬п╪п╦п╧ ID" || ok "п╫п╣п╡я√п╢п╬п╪п╦п╧ ID п╡я√п╢я┘п╦п╩п╣п╫п╬"
+"$KOM" populate-cache "$IMG2" s "$CACHE" 1 нема-такого-1.0-0000000 > /dev/null 2>&1 \
+  && bad "нев╕домий ID" || ok "нев╕домий ID в╕дхилено"
 "$KOM" populate-cache "$IMG2" s "$CACHE" 9 $IDS > /dev/null 2>&1 \
-  && bad "я─я√п╡п╣п╫я▄ 9" || ok "я─я√п╡п╣п╫я▄ п©п╬п╥п╟ 1..4 п╡я√п╢я┘п╦п╩п╣п╫п╬"
-"$KOM" populate-cache "$IMG2" s "$WORK/п╫п╣п╪п╟-п╨п╣я┬я┐" 1 > /dev/null 2>&1 \
-  && bad "п╫п╣п╪п╟ п╨п╣я┬я┐" || ok "п╡я√п╢я│я┐я┌п╫я√п╧ п╨п╣я┬ п╡я√п╢я┘п╦п╩п╣п╫п╬"
+  && bad "р╕вень 9" || ok "р╕вень поза 1..4 в╕дхилено"
+"$KOM" populate-cache "$IMG2" s "$WORK/нема-кешу" 1 > /dev/null 2>&1 \
+  && bad "нема кешу" || ok "в╕дсутн╕й кеш в╕дхилено"
 "$KOM" populate-cache /dev/null/x s "$CACHE" 1 $IDS > /dev/null 2>&1 \
-  && bad "п©я─п╦я│я┌я─я√п╧" || ok "я┬п╩я▐я┘ п©я√п╢ /dev п╡я√п╢я┘п╦п╩п╣п╫п╬"
-# п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ п╬п╠я─п╟п╥ п╩п╦я┬п╦п╡я│я▐ п╥ п©п╬я─п╬п╤п╫я√п╪ я─п╬п╥п╢я√п╩п╬п╪ (п╤п╬п╢п╫п╬пЁп╬ п©п╬п╨п╬п╩я√п╫п╫я▐)
+  && bad "пристр╕й" || ok "шлях п╕д /dev в╕дхилено"
+# п╕сля в╕дмови образ лишився з порожн╕м розд╕лом (жодного покол╕ння)
 sh "$REF" "$IMG2" "$base" "$blocks" > /dev/null 2>&1 \
-  && bad "п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ п╬п╠я─п╟п╥ п╫п╣ п╪п╟п╡ п╠п╦ я┤п╦я┌п╟я┌п╦я│я▄ я▐п╨ б╚п п╬п╪п╬я─п╟б╩" || ok "п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡ я─п╬п╥п╢я√п╩ п╫п╣ п╪я√я│я┌п╦я┌я▄ п©п╬п╩п╬п╡п╦п╫п╦ п╥п╟п©п╦я│я┐"
+  && bad "п╕сля в╕дмови образ не мав би читатись як "Комора"" || ok "п╕сля в╕дмов розд╕л не м╕стить половини запису"
 left=$(ls -d "${TMPDIR:-/tmp}"/komora-cache-* 2>/dev/null | wc -l)
-[ "$left" -eq 0 ] && ok "п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡ я┌п╦п╪я┤п╟я│п╬п╡п╦я┘ я┌п╣п╨ п╫п╣п╪п╟" || bad "п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡ п╩п╦я┬п╦п╩п╬я│я▄ я┌п╦п╪я┤п╟я│п╬п╡п╦я┘ я┌п╣п╨: $left"
+[ "$left" -eq 0 ] && ok "п╕сля в╕дмов тимчасових тек нема" || bad "п╕сля в╕дмов лишилось тимчасових тек: $left"
 
-[ $fails -eq 0 ] || { echo "п©я─п╬п╡п╟п╩я√п╡: $fails"; exit 1; }
+[ $fails -eq 0 ] || { echo "провал╕в: $fails"; exit 1; }
 echo "KOMORA_CACHE_TEST_OK"

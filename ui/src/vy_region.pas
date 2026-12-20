@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п·п╠п╩п╟я│я┌я√ п╡я√п╢я│я√п╨п╟п╫п╫я▐ (п╡я√я┘п╟ M1, #948).
+  Област╕ в╕дс╕кання (в╕ха M1, #948).
 
-  п·п╠п╩п╟я│я┌я▄ я├п╣ п╫п╟п╠я√я─ п©я─я▐п╪п╬п╨я┐я┌п╫п╦п╨я√п╡, я┴п╬ п╫п╣ п©п╣я─п╣я┌п╦п╫п╟я▌я┌я▄я│я▐. п÷я─я▐п╪п╬п╨я┐я┌п╫п╦п╨ п╫п╟п©я√п╡п╡я√п╢п╨я─п╦я┌п╦п╧:
-  [L,R) x [T,B). пёя│я√ п╬п©п╣я─п╟я├я√я≈ я├я√п╩п╬я┤п╦я│п╩п╬п╡я√. п├п╢п╣я▐ б╚п╡п╦п╢п╦п╪п╟ п╬п╠п╩п╟я│я┌я▄ п╡я√п╨п╫п╟ = п╧п╬пЁп╬
-  п©я─я▐п╪п╬п╨я┐я┌п╫п╦п╨ п╪я√п╫я┐я│ п╡я√п╨п╫п╟ п©п╬п©п╣я─п╣п╢я┐б╩ п╬п©п╦я│п╟п╫п╟ п╡п╩п╟я│п╫п╦п╪п╦ я│п╩п╬п╡п╟п╪п╦ п╥п╟ п╡п╦п╡я┤п╣п╫п╫я▐п╪
-  п╨п╩п╟я│п╦я┤п╫п╦я┘ я│п╦я│я┌п╣п╪; п╨п╬п╢ п╫п╟п©п╦я│п╟п╫п╬ п╥ п╫я┐п╩я▐.
+  Область це наб╕р прямокутник╕в, що не перетинаються. Прямокутник нап╕вв╕дкритий:
+  [L,R) x [T,B). Ус╕ операц╕╖ ц╕лочислов╕. ╤дея "видима область в╕кна = його
+  прямокутник м╕нус в╕кна попереду" описана власними словами за вивченням
+  класичних систем; код написано з нуля.
 }
 unit vy_region;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 
@@ -25,7 +25,7 @@ function RectIntersect(const A, B: TRect): TRect;
 function RectContains(const A: TRect; X, Y: LongInt): Boolean;
 
 procedure RgnClear(var R: TRegion);
-{ п·п╠'я■п╢п╫п╟п╫п╫я▐: п©п╬п╡п╣я─я┘ я┐п╤п╣ п╫п╟я▐п╡п╫п╬пЁп╬, п╠п╣п╥ п╢я┐п╠п╩я▌п╡п╟п╫п╫я▐ п©я√п╨я│п╣п╩я√п╡. }
+{ Об'╓днання: поверх уже наявного, без дублювання п╕ксел╕в. }
 procedure RgnAddRect(var R: TRegion; const A: TRect);
 procedure RgnSubtractRect(var R: TRegion; const A: TRect);
 procedure RgnSubtractRegion(var R: TRegion; const S: TRegion);
@@ -33,16 +33,16 @@ procedure RgnIntersectRect(var R: TRegion; const A: TRect);
 function RgnContains(const R: TRegion; X, Y: LongInt): Boolean;
 function RgnArea(const R: TRegion): Int64;
 function RgnIsEmpty(const R: TRegion): Boolean;
-{ п·п©п╦я│п╟п╫п╦п╧ п©я─я▐п╪п╬п╨я┐я┌п╫п╦п╨ п╬п╠п╩п╟я│я┌я√; п©п╬я─п╬п╤п╫я√п╧ (0,0,0,0) п╢п╩я▐ п©п╬я─п╬п╤п╫я▄п╬я≈. }
+{ Описаний прямокутник област╕; порожн╕й (0,0,0,0) для порожньо╖. }
 function RgnBounds(const R: TRegion): TRect;
 procedure RgnOffset(var R: TRegion; DX, DY: LongInt);
-{ п·п╠'я■п╢п╫п╟п╫п╫я▐ п╥ п╬п╠п╩п╟я│я┌я▌ S (п©я√п╨я│п╣п╩я√, я┴п╬ п╡п╤п╣ я■, п╫п╣ п╢я┐п╠п╩я▌я▌я┌я▄я│я▐). }
+{ Об'╓днання з областю S (п╕ксел╕, що вже ╓, не дублюються). }
 procedure RgnUnionRegion(var R: TRegion; const S: TRegion);
-{ п÷п╣я─п╣я┌п╦п╫ я√п╥ п╬п╠п╩п╟я│я┌я▌ S. }
+{ Перетин ╕з областю S. }
 procedure RgnIntersectRegion(var R: TRegion; const S: TRegion);
-{ п≈п╩п╦п╡п╟я■ п©я─п╦п╩п╣пЁп╩я√ п©я─я▐п╪п╬п╨я┐я┌п╫п╦п╨п╦ п╬п╢п╫п╟п╨п╬п╡п╬я≈ я┬п╦я─п╦п╫п╦ я┤п╦ п╡п╦я│п╬я┌п╦: я┌я√ я│п╟п╪я√ п©я√п╨я│п╣п╩я√, п╪п╣п╫я┬п╣ я┬п╪п╟я┌п╨я√п╡.
-  п÷я√я│п╩я▐ п╠п╟пЁп╟я┌я▄п╬я┘ п╡я√п╢п╫я√п╪п╟п╫я▄ п╬п╠п╩п╟я│я┌я▄ я─п╬п╥п©п╟п╢п╟я■я┌я▄я│я▐ п╫п╟ п╢я─я√п╠п╫я√ я│п╪я┐пЁп╦, п╟ п╡я√п╢я│я√п╨п╟п╫п╫я▐ п╨п╬я┬я┌я┐я■
-  я│я┌я√п╩я▄п╨п╦, я│п╨я√п╩я▄п╨п╦ я┬п╪п╟я┌п╨я√п╡. }
+{ Злива╓ прилегл╕ прямокутники однаково╖ ширини чи висоти: т╕ сам╕ п╕ксел╕, менше шматк╕в.
+  П╕сля багатьох в╕дн╕мань область розпада╓ться на др╕бн╕ смуги, а в╕дс╕кання кошту╓
+  ст╕льки, ск╕льки шматк╕в. }
 procedure RgnCoalesce(var R: TRegion);
 
 implementation
@@ -98,10 +98,10 @@ begin
       Push(Out, Q)
     else
     begin
-      Push(Out, MakeRect(Q.L, Q.T, Q.R, X.T));   { п╥п╡п╣я─я┘я┐ }
-      Push(Out, MakeRect(Q.L, X.B, Q.R, Q.B));   { п╥п╫п╦п╥я┐ }
-      Push(Out, MakeRect(Q.L, X.T, X.L, X.B));   { п╩я√п╡п╬я─я┐я┤ }
-      Push(Out, MakeRect(X.R, X.T, Q.R, X.B));   { п©я─п╟п╡п╬я─я┐я┤ }
+      Push(Out, MakeRect(Q.L, Q.T, Q.R, X.T));   { зверху }
+      Push(Out, MakeRect(Q.L, X.B, Q.R, Q.B));   { знизу }
+      Push(Out, MakeRect(Q.L, X.T, X.L, X.B));   { л╕воруч }
+      Push(Out, MakeRect(X.R, X.T, Q.R, X.B));   { праворуч }
     end;
   end;
   R := Out;
@@ -199,7 +199,7 @@ var
   I, J: LongInt;
 begin
   SetLength(Out, 0);
-  { я┌п╣я│я┌я┐п╡п╟я┌п╦ п╬п©п╦я│п╟п╫п╦п╧ п©я─я▐п╪п╬п╨я┐я┌п╫п╦п╨ S я┬п╡п╦п╢п╨п╬ п╡я√п╢я│я√п╨п╟я■ п╫п╣п©п╬я┌я─я√п╠п╫п╣ }
+  { тестувати описаний прямокутник S швидко в╕дс╕ка╓ непотр╕бне }
   for J := 0 to High(S) do
   begin
     Piece := Copy(R, 0, Length(R));

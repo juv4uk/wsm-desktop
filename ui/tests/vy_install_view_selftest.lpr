@@ -1,17 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ Utf8Prefix я√п╥ vy_install_view: п╬п╠я─я√п╥п╟п╫п╫я▐ я┌п╣п╨я│я┌я┐ п╢я√п╟п╩п╬пЁя┐ п╠п╣п╥
-  я─п╬п╥я─я√п╥п╟п╫п╫я▐ UTF-8 я│п╦п╪п╡п╬п╩п╟.
+{ Самотест Koi8UPrefix ╕з vy_install_view: обр╕зання тексту д╕алогу.
 
-  п²п╟п╡я√я┴п╬ п╬п╨я─п╣п╪п╬ п╡я√п╢ vy_text: я┌я┐я┌ я√п╫я┬п╟ я─п╣п╟п╩я√п╥п╟я├я√я▐, я√ я│п╟п╪п╣ п╡п╬п╫п╟ пЁп╬п╢я┐я■
-  п╫п╟п©п╦я│п╦ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟. п÷п╬п╩п╬п╡п╦п╫п╨п╟ п╨п╦я─п╦п╩п╦я┤п╫п╬я≈ п╩я√я┌п╣я─п╦ п╡ п╫п╟п©п╦я│я√ Б─■ я├п╣ п╡п╤п╣
-  п╡п╦п╢п╫п╬ п╬п╨п╬п╪, п╟ п╫п╣ п╟п╠я│я┌я─п╟п╨я├я√я▐.
+  Внутр╕шн╕й текст - KOI8-U: один байт це одна л╕тера, тому обр╕зання
+  по байту не може лишити половинку л╕тери. Перев╕ря╓мо саме це: межа
+  байта зб╕га╓ться з межею л╕тери, а обр╕зок лиша╓ться преф╕ксом.
 
-  п≈п╟п©я┐я│п╨: vy_install_view_selftest --selftest }
+  Запуск: vy_install_view_selftest --selftest }
 
 program vy_install_view_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_install, vy_install_view, vy_ctrl;
@@ -32,67 +31,42 @@ begin
   end;
 end;
 
-{ п╖п╦ я■ я─я▐п╢п╬п╨ п╨п╬я─п╣п╨я┌п╫п╦п╪ UTF-8: п╤п╬п╢п╫п╬пЁп╬ п╬п╠я√я─п╡п╟п╫п╬пЁп╬ я│п╦п╪п╡п╬п╩п╟. }
-function WellFormed(const S: string): Boolean;
-var
-  I, N: LongInt;
-  B: Byte;
-begin
-  Result := True;
-  I := 1;
-  while I <= Length(S) do
-  begin
-    B := Ord(S[I]);
-    if B < $80 then
-      N := 0
-    else if (B and $E0) = $C0 then
-      N := 1
-    else if (B and $F0) = $E0 then
-      N := 2
-    else if (B and $F8) = $F0 then
-      N := 3
-    else
-      Exit(False);
-    if I + N > Length(S) then
-      Exit(False);
-    Inc(I, N + 1);
-  end;
-end;
-
 procedure TestShort;
 begin
-  Check('п╨п╬я─п╬я┌п╨п╦п╧ ASCII п╠п╣п╥ п╥п╪я√п╫', Utf8Prefix('abc', 10) = 'abc',
-    Utf8Prefix('abc', 10));
-  Check('я─я√п╡п╫п╬ п©п╬ п╪п╣п╤я√', Utf8Prefix('abc', 3) = 'abc', Utf8Prefix('abc', 3));
-  Check('п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨', Utf8Prefix('', 5) = '');
-  Check('п╫я┐п╩я▄ п╠п╟п╧я┌я√п╡', Utf8Prefix('abc', 0) = '', Utf8Prefix('abc', 0));
+  Check('короткий ASCII без зм╕н', Koi8UPrefix('abc', 10) = 'abc',
+    Koi8UPrefix('abc', 10));
+  Check('р╕вно по меж╕', Koi8UPrefix('abc', 3) = 'abc', Koi8UPrefix('abc', 3));
+  Check('порожн╕й рядок', Koi8UPrefix('', 5) = '');
+  Check('нуль байт╕в', Koi8UPrefix('abc', 0) = '', Koi8UPrefix('abc', 0));
 end;
 
 procedure TestCyrillic;
 var
   S: string;
 begin
-  S := 'п▓я√п╨п╫п╬';
-  Check('п╨п╦я─п╦п╩п╦я├я▐ я├я√п╩п╨п╬п╪', Utf8Prefix(S, 10) = S, Utf8Prefix(S, 10));
-  { 5 п╠п╟п╧я┌я√п╡ я─я√п╤п╣ я┌я─п╣я┌я▌ п╩я√я┌п╣я─я┐ п╫п╟п╡п©я√п╩ Б─■ п╪я┐я│п╦я┌я▄ п╩п╦я┬п╦я┌п╦я│я▄ 4. }
-  Check('п╬п╠я─я√п╥п╟п╫п╫я▐ п©п╬ п╪п╣п╤я√ я│п╦п╪п╡п╬п╩п╟', Utf8Prefix(S, 5) = 'п▓я√',
-    Utf8Prefix(S, 5));
-  Check('п╬п╠я─я√п╥п╟п╫п╣ п╨п╬я─п╣п╨я┌п╫п╣', WellFormed(Utf8Prefix(S, 5)));
-  Check('я┌я─п╦ п╠п╟п╧я┌п╦ Б─■ п╬п╢п╫п╟ п╩я√я┌п╣я─п╟', Utf8Prefix(S, 3) = 'п▓', Utf8Prefix(S, 3));
+  S := 'В╕кно';
+  Check('кирилиця ц╕лком', Koi8UPrefix(S, 10) = S, Koi8UPrefix(S, 10));
+  { У KOI8-U 5 байт╕в - це р╕вно 5 л╕тер, р╕зати навп╕л н╕чого. }
+  Check('п''ять байт╕в - п''ять л╕тер', Koi8UPrefix(S, 5) = S,
+    Koi8UPrefix(S, 5));
+  Check('обр╕зок це преф╕кс', Koi8UPrefix(S, 3) = 'В╕к',
+    Koi8UPrefix(S, 3));
+  Check('три байти - три л╕тери', Length(Koi8UPrefix(S, 3)) = 3,
+    IntToStr(Length(Koi8UPrefix(S, 3))));
 end;
 
-procedure TestWellFormedAlways;
+procedure TestPrefixAlways;
 var
   S: string;
   K: LongInt;
   Ok: Boolean;
 begin
-  S := 'п▓я√п╨п╫п╬ п║я┌я√п╩ р░п╟п╫п╬п╨';
+  S := 'В╕кно Ст╕л ╫анок';
   Ok := True;
   for K := 0 to Length(S) do
-    if not WellFormed(Utf8Prefix(S, K)) then
+    if Copy(S, 1, Length(Koi8UPrefix(S, K))) <> Koi8UPrefix(S, K) then
       Ok := False;
-  Check('п╥п╟ п╠я┐п╢я▄-я▐п╨п╬я≈ п╪п╣п╤я√ я─п╣п╥я┐п╩я▄я┌п╟я┌ п╨п╬я─п╣п╨я┌п╫п╦п╧', Ok);
+  Check('за будь-яко╖ меж╕ результат це преф╕кс', Ok);
 end;
 
 procedure TestNeverGrows;
@@ -101,13 +75,13 @@ var
   K: LongInt;
   Ok: Boolean;
 begin
-  { п═п╣п╥я┐п╩я▄я┌п╟я┌ п╫п╣ п╪п╬п╤п╣ п╠я┐я┌п╦ п╢п╬п╡я┬п╦п╪ п╥п╟ п╪п╣п╤я┐ п╧ п╥п╟ п╡я┘я√п╢. }
-  S := 'п▓я√п╨п╫п╬';
+  { Результат не може бути довшим за межу й за вх╕д. }
+  S := 'В╕кно';
   Ok := True;
   for K := 0 to Length(S) + 5 do
-    if Length(Utf8Prefix(S, K)) > K then
+    if Length(Koi8UPrefix(S, K)) > K then
       Ok := False;
-  Check('я─п╣п╥я┐п╩я▄я┌п╟я┌ п╫п╣ п╢п╬п╡я┬п╦п╧ п╥п╟ п╪п╣п╤я┐', Ok);
+  Check('результат не довший за межу', Ok);
 end;
 
 
@@ -126,30 +100,30 @@ begin
   for I := 0 to 4 do
     Codes[I] := InstallerViewCommandCode(Cmds[I]);
 
-  { пёя│я√ п╨п╬п╢п╦ п╩п╣п╤п╟я┌я▄ я┐ п╡п╩п╟я│п╫п╬п╪я┐ п╢я√п╟п©п╟п╥п╬п╫я√ п╡я√п╨п╫п╟ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟, п╡п╦я┴п╣ п╥п╟
-    п╨п╬п╪п╟п╫п╢п╦ п╥п╟я│я┌п╬я│я┐п╫п╨я┐ Б─■ я√п╫п╟п╨я┬п╣ п╨п╩я√п╨ п©п╬ п╨п╫п╬п©я├я√ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ п╡п╦п╨п╬п╫п╟п╡ п╠п╦
-    я┤я┐п╤я┐ п╨п╬п╪п╟п╫п╢я┐. }
+  { Ус╕ коди лежать у власному д╕апазон╕ в╕кна ╕нсталятора, вище за
+    команди застосунку - ╕накше кл╕к по кнопц╕ ╕нсталятора виконав би
+    чужу команду. }
   Ok := True;
   for I := 0 to 4 do
     if Codes[I] < InstallerViewCommandBase then
       Ok := False;
-  Check('я┐я│я√ п╨п╬п╢п╦ п╡п╦я┴п╣ п╥п╟ п╠п╟п╥я┐ п╡я√п╨п╫п╟', Ok);
+  Check('ус╕ коди вище за базу в╕кна', Ok);
 
-  { п п╬п╢п╦ я┐п╫я√п╨п╟п╩я▄п╫я√: п╢п╡п╟ я─я√п╥п╫я√ п©я┐п╫п╨я┌п╦ п╫п╣ п╪п╬п╤я┐я┌я▄ я─п╬п╠п╦я┌п╦ п╬п╢п╫п╣ п╧ я┌п╣ я│п╟п╪п╣. }
+  { Коди ун╕кальн╕: два р╕зн╕ пункти не можуть робити одне й те саме. }
   Ok := True;
   for I := 0 to 4 do
     for J := I + 1 to 4 do
       if Codes[I] = Codes[J] then
         Ok := False;
-  Check('п╨п╬п╢п╦ я─я√п╥п╫я√', Ok);
+  Check('коди р╕зн╕', Ok);
 
-  { п÷п╬я─я▐п╢п╬п╨ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐ п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ Б─■ я√п╫п╟п╨я┬п╣ п╨п╫п╬п©п╨п╦ п©п╣я─п╣п©п╩я┐я┌п╟я▌я┌я▄я│я▐
-    п╪я√я│я├я▐п╪п╦ п╠п╣п╥ п╤п╬п╢п╫п╬я≈ п©п╬п╪п╦п╩п╨п╦ п╨п╬п╪п©я√п╩я▐я├я√я≈. }
+  { Порядок оголошення збер╕га╓ться - ╕накше кнопки переплутаються
+    м╕сцями без жодно╖ помилки комп╕ляц╕╖. }
   Ok := True;
   for I := 1 to 4 do
     if Codes[I] <> Codes[I - 1] + 1 then
       Ok := False;
-  Check('п╨п╬п╢п╦ п╧п╢я┐я┌я▄ п©я√п╢я─я▐п╢ я┐ п©п╬я─я▐п╢п╨я┐ п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐', Ok);
+  Check('коди йдуть п╕дряд у порядку оголошення', Ok);
 end;
 
 procedure TestBuild;
@@ -159,13 +133,13 @@ var
   I, Lists, Buttons: LongInt;
   TitleSeen: Boolean;
 begin
-  { п п╬п╤п╣п╫ п╨я─п╬п╨ п╪я┐я│п╦я┌я▄ п╢п╟п╡п╟я┌п╦ п©я─п╦п╢п╟я┌п╫п╦п╧ п╢я√п╟п╩п╬пЁ: я│п©п╦я│п╬п╨ я■, п╨п╫п╬п©п╨п╦ я■,
-    CancelCmd п╡п╨п╟п╥я┐я■ п╫п╟ п╨п╬п╪п╟п╫п╢я┐ я│п╨п╟я│я┐п╡п╟п╫п╫я▐. }
+  { Кожен крок мусить давати придатний д╕алог: список ╓, кнопки ╓,
+    CancelCmd вказу╓ на команду скасування. }
   FillChar(State, SizeOf(State), 0);
   State.Current := isHardware;
   InstallerViewBuild(View, State);
-  Check('п╢я√п╟п╩п╬пЁ п╪п╟я■ п╣п╩п╣п╪п╣п╫я┌п╦', View.Count > 0, IntToStr(View.Count));
-  Check('CancelCmd Б─■ п╨п╬п╪п╟п╫п╢п╟ я│п╨п╟я│я┐п╡п╟п╫п╫я▐',
+  Check('д╕алог ма╓ елементи', View.Count > 0, IntToStr(View.Count));
+  Check('CancelCmd - команда скасування',
     View.CancelCmd = InstallerViewCommandCode(icCancel),
     IntToStr(View.CancelCmd));
 
@@ -176,18 +150,18 @@ begin
     if View.Ctl[I].Kind = ckList then Inc(Lists);
     if View.Ctl[I].Kind = ckButton then Inc(Buttons);
   end;
-  Check('я■ я─я√п╡п╫п╬ п╬п╢п╦п╫ я│п©п╦я│п╬п╨', Lists = 1, IntToStr(Lists));
-  Check('я■ п╨п╫п╬п©п╨п╦', Buttons > 0, IntToStr(Buttons));
+  Check('╓ р╕вно один список', Lists = 1, IntToStr(Lists));
+  Check('╓ кнопки', Buttons > 0, IntToStr(Buttons));
 
-  { п≈п╟пЁп╬п╩п╬п╡п╬п╨ п╫п╟п╥п╦п╡п╟я■ п©п╬я┌п╬я┤п╫п╦п╧ п╨я─п╬п╨. }
+  { Заголовок назива╓ поточний крок. }
   TitleSeen := False;
   for I := 0 to View.Count - 1 do
     if (View.Ctl[I].Kind = ckLabel) and
        (Pos(InstallerStepTitle(isHardware), View.Ctl[I].Text) > 0) then
       TitleSeen := True;
-  Check('п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╫п╟п╥п╦п╡п╟я■ п╨я─п╬п╨', TitleSeen);
+  Check('заголовок назива╓ крок', TitleSeen);
 
-  { п├п╫я┬п╦п╧ п╨я─п╬п╨ Б─■ я√п╫я┬п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨. }
+  { ╤нший крок - ╕нший заголовок. }
   State.Current := isSummary;
   InstallerViewBuild(View, State);
   TitleSeen := False;
@@ -195,7 +169,7 @@ begin
     if (View.Ctl[I].Kind = ckLabel) and
        (Pos(InstallerStepTitle(isSummary), View.Ctl[I].Text) > 0) then
       TitleSeen := True;
-  Check('п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╥п╪я√п╫я▌я■я┌я▄я│я▐ п╥ п╨я─п╬п╨п╬п╪', TitleSeen);
+  Check('заголовок зм╕ню╓ться з кроком', TitleSeen);
 end;
 var
   WantSelftest: Boolean;
@@ -212,20 +186,20 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_install_view: я│п╟п╪п╬я┌п╣я│я┌ Utf8Prefix');
+  WriteLn('vy_install_view: самотест Koi8UPrefix');
   TestShort;
   TestCyrillic;
-  TestWellFormedAlways;
+  TestPrefixAlways;
   TestNeverGrows;
   TestCommandCodes;
   TestBuild;
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
+    WriteLn('╢ невдач╕');
     Halt(1);
   end;
-  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+  WriteLn('ус╕ перев╕рки пройдено');
   Halt(0);
 end.

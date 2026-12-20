@@ -1,35 +1,33 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п║п╦п╫я┌п╟п╨я│п╦я┤п╫я√ п╢я√п╟пЁя─п╟п╪п╦ п▓я√я─я┌п╟ п╢п╩я▐ б╚п⌡п╦я│я┌п╬я┤п╨п╟б╩.
+  Синтаксичн╕ д╕аграми В╕рта для "Листочка".
 
-  п═п╣п╢п╟п╨я┌п╬я─ п╪п╟я■ п©п╬п╨п╟п╥я┐п╡п╟я┌п╦ пЁя─п╟п╪п╟я┌п╦п╨я┐ я┌я√я■я≈ п╨п╬п╫я│я┌я─я┐п╨я├я√я≈, п╫п╟ я▐п╨я√п╧ я│я┌п╬я≈я┌я▄
-  п╨я┐я─я│п╬я─, п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я▌я┤п╦ п╢п╬п╨я┐п╪п╣п╫я┌п╟я├я√я▌. п╕п╣п╧ п╪п╬п╢я┐п╩я▄ Б─■ п╢п╤п╣я─п╣п╩п╬ я├п╦я┘
-  п╢я√п╟пЁя─п╟п╪: п╡я√п╫ п╠я┐п╢я┐я■ я≈я┘ я√п╥ я┤п╟я│я┌п╦п╫, п╟ п╫п╣ п╥ пЁп╬я┌п╬п╡п╦я┘ я─я▐п╢п╨я√п╡, я┌п╬п╤ п╢я√п╟пЁя─п╟п╪п╟
-  п╧ п©я─п╟п╡п╦п╩п╬ п╫п╣ п╪п╬п╤я┐я┌я▄ я─п╬п╥я√п╧я┌п╦я│я▐.
+  Редактор ма╓ показувати граматику т╕╓╖ конструкц╕╖, на як╕й сто╖ть
+  курсор, не в╕дкриваючи документац╕ю. Цей модуль - джерело цих
+  д╕аграм: в╕н буду╓ ╖х ╕з частин, а не з готових рядк╕в, тож д╕аграма
+  й правило не можуть роз╕йтися.
 
-  п÷п╬п╥п╫п╟я┤п╣п╫п╫я▐ я┌п╣ я│п╟п╪п╣, я┴п╬ п╡ docs/PASCAL-SUBSET-DIAGRAMS.md:
-    Б■─Б■─ A Б■─Б■─        п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╣
-    Б■─Б■─[ A ]Б■─Б■─      п╫п╣п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╣
-    Б■─Б■─{ A }Б■─Б■─      п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐ п╫я┐п╩я▄ п╟п╠п╬ п╠я√п╩я▄я┬п╣ я─п╟п╥я√п╡
-    Б■─Б■─Б■╛Б■─ A Б■─Б■╛Б■─Б■─    я─п╬п╥п╡п╦п╩п╨п╟
-      Б■■Б■─ B Б■─Б■≤
+  Позначення те саме, що в docs/PASCAL-SUBSET-DIAGRAMS.md:
+    ── A ──        обов'язкове
+    ──[ A ]──      необов'язкове
+    ──{ A }──      повторю╓ться нуль або б╕льше раз╕в
+    ──┬─ A ─┬──    розвилка
+      └─ B ─┘
 
-  п°п╬п╢я┐п╩я▄ я┤п╦я│я┌п╦п╧: п╠п╣п╥ SysUtils, п╠п╣п╥ п╨п╩п╟я│я√п╡, п╠п╣п╥ п╨п╣я─п╬п╡п╟п╫п╦я┘ я─я▐п╢п╨я√п╡ я┐
-  я│я┌я─я┐п╨я┌я┐я─я√ Б─■ я┴п╬п╠ п╧п╬пЁп╬ п╥я√п╠я─п╟п╩п╟ п╧ п я√я│я┌п╬я┤п╨п╟.
+  Модуль чистий: без SysUtils, без клас╕в, без керованих рядк╕в у
+  структур╕ - щоб його з╕брала й К╕сточка.
 }
 unit vy_wirth;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 
 const
   WirthMaxRules = 40;
-  WirthMaxParts = 8;
-  WirthLineLen = 160;
 
 type
-  { п÷я─п╟п╡п╦п╩п╬ пЁя─п╟п╪п╟я┌п╦п╨п╦: я√п╪'я▐ п╩я√п╡п╬я─я┐я┤ п╡я√п╢ б╚=б╩, п╢я√п╟пЁя─п╟п╪п╟ п©я─п╟п╡п╬я─я┐я┤. }
+  { Правило граматики: ╕м'я л╕воруч в╕д "=", д╕аграма праворуч. }
   TWirthRule = record
     Name: string;
     Diagram: string;
@@ -40,20 +38,20 @@ type
     Count: LongInt;
   end;
 
-{ п╖п╟я│я┌п╦п╫п╦ п╢я√п╟пЁя─п╟п╪п╦. п÷п╬п╡п╣я─я┌п╟я▌я┌я▄ пЁп╬я┌п╬п╡п╦п╧ я─я▐п╢п╬п╨ я┐ п©п╬п╥п╫п╟я┤п╣п╫п╫я√ п╡п╦я┴п╣. }
+{ Частини д╕аграми. Повертають готовий рядок у позначенн╕ вище. }
 function WirthSeq(const Parts: array of string): string;
 function WirthChoice(const Parts: array of string): string;
 function WirthOptional(const Part: string): string;
 function WirthRepeat(const Part: string): string;
 
-{ п÷п╬п╡п╫п╣ п©я─п╟п╡п╦п╩п╬: б╚я√п╪'я▐ = п╢я√п╟пЁя─п╟п╪п╟б╩. }
+{ Повне правило: "╕м'я = д╕аграма". }
 function WirthRuleText(const Name, Diagram: string): string;
 
-{ п╒п╟п╠п╩п╦я├я▐ п©я─п╟п╡п╦п╩ п©я√п╢п╪п╫п╬п╤п╦п╫п╦ п я√я│я┌п╬я┤п╨п╦. }
+{ Таблиця правил п╕дмножини К╕сточки. }
 procedure WirthInit(out Table: TWirthTable);
 function WirthFind(const Table: TWirthTable; const Name: string): string;
 
-{ п├п╪'я▐ п©я─п╟п╡п╦п╩п╟, п╢п╬ я▐п╨п╬пЁп╬ п╫п╟п╩п╣п╤п╦я┌я▄ я│п╩п╬п╡п╬ п╪п╬п╡п╦. п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ Б─■ п╫п╣ п╥п╫п╟п╩п╦. }
+{ ╤м'я правила, до якого належить слово мови. Порожн╕й рядок - не знали. }
 function WirthRuleForKeyword(const Word: string): string;
 
 implementation
@@ -68,7 +66,7 @@ begin
     if Parts[I] = '' then
       Continue;
     if Result <> '' then
-      Result := Result + ' Б■─Б■─ ';
+      Result := Result + ' ── ';
     Result := Result + Parts[I];
   end;
 end;
@@ -83,9 +81,9 @@ begin
     if Parts[I] = '' then
       Continue;
     if Result = '' then
-      Result := 'Б■╛Б■─ ' + Parts[I] + ' Б■─Б■╛'
+      Result := '┬─ ' + Parts[I] + ' ─┬'
     else
-      Result := Result + ' Б■■Б■─ ' + Parts[I] + ' Б■─Б■≤';
+      Result := Result + ' └─ ' + Parts[I] + ' ─┘';
     if I < High(Parts) then
       Result := Result + LineEnding + '  ';
   end;
@@ -103,7 +101,7 @@ end;
 
 function WirthRuleText(const Name, Diagram: string): string;
 begin
-  Result := Name + ' = Б■─Б■─ ' + Diagram + ' Б■─Б■─';
+  Result := Name + ' = ── ' + Diagram + ' ──';
 end;
 
 procedure AddRule(var Table: TWirthTable; const Name, Diagram: string);
@@ -120,119 +118,119 @@ var
   Operands: string;
 begin
   Table.Count := 0;
-  Operands := WirthOptional(WirthRepeat(WirthSeq(['п╬п©п╣я─п╟п╫п╢', '","'])));
-  AddRule(Table, 'п╬п©п╣я─п╟я┌п╬я─',
-    WirthChoice(['я│п╨п╩п╟п╢п╣п╫п╦п╧',
-      WirthSeq(['"if"', 'п╡п╦я─п╟п╥', '"then"', 'п╬п©п╣я─п╟я┌п╬я─',
-        WirthOptional(WirthSeq(['"else"', 'п╬п©п╣я─п╟я┌п╬я─']))]),
-      WirthSeq(['"while"', 'п╡п╦я─п╟п╥', '"do"', 'п╬п©п╣я─п╟я┌п╬я─']),
-      WirthSeq(['"for"', 'я√п╪''я▐', '":="', 'п╡п╦я─п╟п╥', '"to"', 'п╡п╦я─п╟п╥',
-        '"do"', 'п╬п©п╣я─п╟я┌п╬я─']),
-      WirthSeq(['"repeat"', WirthRepeat('п╬п©п╣я─п╟я┌п╬я─'), '"until"', 'п╡п╦я─п╟п╥'])]));
-  AddRule(Table, 'п╡п╦я─п╟п╥',
-    WirthSeq(['п╢п╬п╢п╟п╫п╬п╨',
+  Operands := WirthOptional(WirthRepeat(WirthSeq(['операнд', '","'])));
+  AddRule(Table, 'оператор',
+    WirthChoice(['складений',
+      WirthSeq(['"if"', 'вираз', '"then"', 'оператор',
+        WirthOptional(WirthSeq(['"else"', 'оператор']))]),
+      WirthSeq(['"while"', 'вираз', '"do"', 'оператор']),
+      WirthSeq(['"for"', '╕м''я', '":="', 'вираз', '"to"', 'вираз',
+        '"do"', 'оператор']),
+      WirthSeq(['"repeat"', WirthRepeat('оператор'), '"until"', 'вираз'])]));
+  AddRule(Table, 'вираз',
+    WirthSeq(['доданок',
       WirthRepeat(WirthSeq([WirthChoice(['"="', '"<>"', '"<"', '">"',
-        '"<="', '">="']), 'п╢п╬п╢п╟п╫п╬п╨']))]));
-  AddRule(Table, 'п╢п╬п╢п╟п╫п╬п╨',
-    WirthSeq(['п╪п╫п╬п╤п╫п╦п╨',
+        '"<="', '">="']), 'доданок']))]));
+  AddRule(Table, 'доданок',
+    WirthSeq(['множник',
       WirthRepeat(WirthSeq([WirthChoice(['"+"', '"-"', '"or"', '"xor"']),
-        'п╪п╫п╬п╤п╫п╦п╨']))]));
-  AddRule(Table, 'п╪п╫п╬п╤п╫п╦п╨',
-    WirthSeq(['я┤п╦п╫п╫п╦п╨',
+        'множник']))]));
+  AddRule(Table, 'множник',
+    WirthSeq(['чинник',
       WirthRepeat(WirthSeq([WirthChoice(['"*"', '"div"', '"mod"',
-        '"and"', '"shl"', '"shr"']), 'я┤п╦п╫п╫п╦п╨']))]));
-  AddRule(Table, 'я┌п╦п©',
-    WirthChoice(['я√п╪''я▐', WirthSeq(['"^"', 'я┌п╦п©']),
-      WirthSeq(['"array"', '"["', 'п╪п╣п╤я√', '"]"', '"of"', 'я┌п╦п©']),
-      WirthSeq(['"record"', WirthRepeat('п©п╬п╩я▐'), '"end"']),
-      WirthSeq(['"("', 'я√п╪''я▐', WirthRepeat(WirthSeq(['","', 'я√п╪''я▐'])), '")"'])]));
+        '"and"', '"shl"', '"shr"']), 'чинник']))]));
+  AddRule(Table, 'тип',
+    WirthChoice(['╕м''я', WirthSeq(['"^"', 'тип']),
+      WirthSeq(['"array"', '"["', 'меж╕', '"]"', '"of"', 'тип']),
+      WirthSeq(['"record"', WirthRepeat('поля'), '"end"']),
+      WirthSeq(['"("', '╕м''я', WirthRepeat(WirthSeq(['","', '╕м''я'])), '")"'])]));
 
-  { п═п╣я┬я┌п╟ п©я─п╟п╡п╦п╩ п©я√п╢п╪п╫п╬п╤п╦п╫п╦ Б─■ я┌я√ я│п╟п╪я√, я┴п╬ п╡ п╢п╬п╨я┐п╪п╣п╫я┌я√. п╒я─п╦п╪п╟я■п╪п╬ я≈я┘
-    я┌я┐я┌, п╟ п╫п╣ п╡ я┌п╣п╨я│я┌я√, я┴п╬п╠ п╡я√п╨п╫п╬ п⌡п╦я│я┌п╬я┤п╨п╟ п╧ п╢п╬п╨я┐п╪п╣п╫я┌ п╫п╣ я─п╬п╥я√п╧я┬п╩п╦я│я▐. }
-  AddRule(Table, 'п©я─п╬пЁя─п╟п╪п╟',
-    WirthSeq(['"program"', 'я√п╪''я▐', '";"', WirthOptional('п╡п╤п╦п╡п╟п╫п╫я▐'),
-      'п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐', 'я│п╨п╩п╟п╢п╣п╫п╦п╧', '"."']));
-  AddRule(Table, 'п╪п╬п╢я┐п╩я▄',
-    WirthSeq(['"unit"', 'я√п╪''я▐', '";"', '"interface"',
-      WirthOptional('п╡п╤п╦п╡п╟п╫п╫я▐'), 'п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐', '"implementation"',
-      WirthOptional('п╡п╤п╦п╡п╟п╫п╫я▐'), 'п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐', '"end"', '"."']));
-  AddRule(Table, 'п╡п╤п╦п╡п╟п╫п╫я▐',
-    WirthSeq(['"uses"', 'я√п╪''я▐', WirthRepeat(WirthSeq(['","', 'я√п╪''я▐'])),
+  { Решта правил п╕дмножини - т╕ сам╕, що в документ╕. Трима╓мо ╖х
+    тут, а не в текст╕, щоб в╕кно Листочка й документ не роз╕йшлися. }
+  AddRule(Table, 'програма',
+    WirthSeq(['"program"', '╕м''я', '";"', WirthOptional('вживання'),
+      'оголошення', 'складений', '"."']));
+  AddRule(Table, 'модуль',
+    WirthSeq(['"unit"', '╕м''я', '";"', '"interface"',
+      WirthOptional('вживання'), 'оголошення', '"implementation"',
+      WirthOptional('вживання'), 'оголошення', '"end"', '"."']));
+  AddRule(Table, 'вживання',
+    WirthSeq(['"uses"', '╕м''я', WirthRepeat(WirthSeq(['","', '╕м''я'])),
       '";"']));
-  AddRule(Table, 'п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐',
-    WirthRepeat(WirthChoice(['я─п╬п╥п╢я√п╩-я│я┌п╟п╩п╦я┘', 'я─п╬п╥п╢я√п╩-я┌п╦п©я√п╡',
-      'я─п╬п╥п╢я√п╩-п╥п╪я√п╫п╫п╦я┘', 'п©я√п╢п©я─п╬пЁя─п╟п╪п╟'])));
-  AddRule(Table, 'п©я√п╢п©я─п╬пЁя─п╟п╪п╟',
-    WirthChoice([WirthSeq(['"procedure"', 'я√п╪''я▐', WirthOptional('п©п╟я─п╟п╪п╣я┌я─п╦'),
-        '";"', 'я┌я√п╩п╬']),
-      WirthSeq(['"function"', 'я√п╪''я▐', WirthOptional('п©п╟я─п╟п╪п╣я┌я─п╦'), '":"',
-        'я┌п╦п©', '";"', 'я┌я√п╩п╬'])]));
-  AddRule(Table, 'п©п╟я─п╟п╪п╣я┌я─п╦',
-    WirthSeq(['"("', WirthRepeat(WirthSeq(['я√п╪''я▐', '":"', 'я┌п╦п©', '";"'])),
+  AddRule(Table, 'оголошення',
+    WirthRepeat(WirthChoice(['розд╕л-сталих', 'розд╕л-тип╕в',
+      'розд╕л-зм╕нних', 'п╕дпрограма'])));
+  AddRule(Table, 'п╕дпрограма',
+    WirthChoice([WirthSeq(['"procedure"', '╕м''я', WirthOptional('параметри'),
+        '";"', 'т╕ло']),
+      WirthSeq(['"function"', '╕м''я', WirthOptional('параметри'), '":"',
+        'тип', '";"', 'т╕ло'])]));
+  AddRule(Table, 'параметри',
+    WirthSeq(['"("', WirthRepeat(WirthSeq(['╕м''я', '":"', 'тип', '";"'])),
       '")"']));
-  AddRule(Table, 'п╟я│п╣п╪п╠п╩п╣я─',
-    WirthSeq(['"asm"', WirthRepeat('я─я▐п╢п╬п╨'), '"end"']));
-  AddRule(Table, 'я─п╬п╥п╢я√п╩-я│я┌п╟п╩п╦я┘',
-    WirthSeq(['"const"', WirthRepeat(WirthSeq(['я√п╪''я▐', '"="', 'п╡п╦я─п╟п╥',
+  AddRule(Table, 'асемблер',
+    WirthSeq(['"asm"', WirthRepeat('рядок'), '"end"']));
+  AddRule(Table, 'розд╕л-сталих',
+    WirthSeq(['"const"', WirthRepeat(WirthSeq(['╕м''я', '"="', 'вираз',
       '";"']))]));
-  AddRule(Table, 'я─п╬п╥п╢я√п╩-я┌п╦п©я√п╡',
-    WirthSeq(['"type"', WirthRepeat(WirthSeq(['я√п╪''я▐', '"="', 'я┌п╦п©',
+  AddRule(Table, 'розд╕л-тип╕в',
+    WirthSeq(['"type"', WirthRepeat(WirthSeq(['╕м''я', '"="', 'тип',
       '";"']))]));
-  AddRule(Table, 'я─п╬п╥п╢я√п╩-п╥п╪я√п╫п╫п╦я┘',
-    WirthSeq(['"var"', WirthRepeat(WirthSeq(['я√п╪''я▐', '":"', 'я┌п╦п©',
+  AddRule(Table, 'розд╕л-зм╕нних',
+    WirthSeq(['"var"', WirthRepeat(WirthSeq(['╕м''я', '":"', 'тип',
       '";"']))]));
-  AddRule(Table, 'я┌я√п╩п╬',
+  AddRule(Table, 'т╕ло',
     WirthChoice([WirthSeq(['"forward"', '";"']),
-      WirthSeq(['"begin"', WirthRepeat('п╬п©п╣я─п╟я┌п╬я─'), '"end"', '";"'])]));
-  AddRule(Table, 'я─я▐п╢п╬п╨',
-    WirthChoice(['п╪я√я│я├п╣п╡п╟-п╪я√я┌п╨п╟', WirthSeq(['я√п╫я│я┌я─я┐п╨я├я√я▐', Operands])]));
-  AddRule(Table, 'п©п╬п╩я▐',
-    WirthSeq(['я√п╪''я▐', '":"', 'я┌п╦п©', '";"']));
-  AddRule(Table, 'п╪п╣п╤я√',
-    WirthSeq(['п╡п╦я─п╟п╥', '".."', 'п╡п╦я─п╟п╥']));
+      WirthSeq(['"begin"', WirthRepeat('оператор'), '"end"', '";"'])]));
+  AddRule(Table, 'рядок',
+    WirthChoice(['м╕сцева-м╕тка', WirthSeq(['╕нструкц╕я', Operands])]));
+  AddRule(Table, 'поля',
+    WirthSeq(['╕м''я', '":"', 'тип', '";"']));
+  AddRule(Table, 'меж╕',
+    WirthSeq(['вираз', '".."', 'вираз']));
 
-  { п═п╣я┬я┌п╟ п©я─п╟п╡п╦п╩ п╢п╬п╨я┐п╪п╣п╫я┌п╟: п╠п╣п╥ п╫п╦я┘ п╡я√п╨п╫п╬ п©п╬п╨п╟п╥я┐п╡п╟п╩п╬ 19 я√п╥ 36, я√
-    б╚п╬п╢п╫п╟п╨п╬п╡я√ п╢я√п╟пЁя─п╟п╪п╦б╩ п╩п╦я┬п╟п╩п╦я│я▐ пЁп╟я│п╩п╬п╪. }
-  AddRule(Table, 'я√п╪''я▐', 'п├п■п∙п²п╒п≤п╓п├п п░п╒п·п═');
-  AddRule(Table, 'я│п╨п╩п╟п╢п╣п╫п╣-я√п╪''я▐',
-    WirthSeq(['я√п╪''я▐', WirthRepeat(WirthSeq(['"."', 'я√п╪''я▐']))]));
-  AddRule(Table, 'я│я┌п╟п╩п╦п╧-п╡п╦я─п╟п╥', 'п╡п╦я─п╟п╥');
-  AddRule(Table, 'п╫п╟п╥п╡п╟-я│п╨п╟п╩я▐я─п╟',
+  { Решта правил документа: без них в╕кно показувало 19 ╕з 36, ╕
+    "однаков╕ д╕аграми" лишалися гаслом. }
+  AddRule(Table, '╕м''я', '╤ДЕНТИФ╤КАТОР');
+  AddRule(Table, 'складене-╕м''я',
+    WirthSeq(['╕м''я', WirthRepeat(WirthSeq(['"."', '╕м''я']))]));
+  AddRule(Table, 'сталий-вираз', 'вираз');
+  AddRule(Table, 'назва-скаляра',
     WirthChoice(['"Byte"', '"Word"', '"LongWord"', '"LongInt"', '"Boolean"',
       '"Char"', '"Pointer"']));
-  AddRule(Table, 'я│п©п╦я│п╬п╨-я√п╪п╣п╫',
-    WirthSeq(['я√п╪''я▐', WirthRepeat(WirthSeq(['","', 'я√п╪''я▐']))]));
-  AddRule(Table, 'я│п╨п╩п╟п╢п╣п╫п╦п╧',
-    WirthSeq(['"begin"', WirthRepeat('п╬п©п╣я─п╟я┌п╬я─'), '"end"']));
-  AddRule(Table, 'п╡п╦п╨п╩п╦п╨',
-    WirthSeq(['"("', WirthOptional('п╡п╦я─п╟п╥'), '")"']));
-  AddRule(Table, 'п╡п╦п╠я√я─п╨п╦',
-    WirthRepeat(WirthChoice(['"^"', WirthSeq(['"."', 'я√п╪''я▐']),
-      WirthSeq(['"["', 'п╡п╦я─п╟п╥', '"]"'])])));
-  AddRule(Table, 'п╪я√я┌п╨п╟', WirthSeq(['я│я┌п╟п╩п╦п╧-п╡п╦я─п╟п╥',
-    WirthOptional(WirthSeq(['".."', 'я│я┌п╟п╩п╦п╧-п╡п╦я─п╟п╥']))]));
-  AddRule(Table, 'п╪я√я┌п╨п╦',
-    WirthSeq(['п╪я√я┌п╨п╟', WirthRepeat(WirthSeq(['","', 'п╪я√я┌п╨п╟']))]));
-  AddRule(Table, 'п╪я√я│я├п╣п╡п╟-п╪я√я┌п╨п╟', WirthSeq(['"@"', 'я√п╪''я▐', '":"']));
-  AddRule(Table, 'п╬п©п╣я─п╟п╫п╢',
-    WirthChoice(['я√п╪''я▐', 'я┤п╦я│п╩п╬', 'п©п╟п╪''я▐я┌я▄']));
-  AddRule(Table, 'п©п╟п╪''я▐я┌я▄',
-    WirthSeq(['"["', 'я√п╪''я▐', WirthOptional(WirthSeq(['"+"', 'я√п╪''я▐'])),
+  AddRule(Table, 'список-╕мен',
+    WirthSeq(['╕м''я', WirthRepeat(WirthSeq(['","', '╕м''я']))]));
+  AddRule(Table, 'складений',
+    WirthSeq(['"begin"', WirthRepeat('оператор'), '"end"']));
+  AddRule(Table, 'виклик',
+    WirthSeq(['"("', WirthOptional('вираз'), '")"']));
+  AddRule(Table, 'виб╕рки',
+    WirthRepeat(WirthChoice(['"^"', WirthSeq(['"."', '╕м''я']),
+      WirthSeq(['"["', 'вираз', '"]"'])])));
+  AddRule(Table, 'м╕тка', WirthSeq(['сталий-вираз',
+    WirthOptional(WirthSeq(['".."', 'сталий-вираз']))]));
+  AddRule(Table, 'м╕тки',
+    WirthSeq(['м╕тка', WirthRepeat(WirthSeq(['","', 'м╕тка']))]));
+  AddRule(Table, 'м╕сцева-м╕тка', WirthSeq(['"@"', '╕м''я', '":"']));
+  AddRule(Table, 'операнд',
+    WirthChoice(['╕м''я', 'число', 'пам''ять']));
+  AddRule(Table, 'пам''ять',
+    WirthSeq(['"["', '╕м''я', WirthOptional(WirthSeq(['"+"', '╕м''я'])),
       '"]"']));
-  AddRule(Table, 'пЁя─я┐п©п╟',
+  AddRule(Table, 'група',
     WirthSeq([WirthOptional(WirthChoice(['"var"', '"const"', '"out"'])),
-      'я│п©п╦я│п╬п╨-я√п╪п╣п╫', '":"', 'я┌п╦п©']));
-  AddRule(Table, 'п╣п╩п╣п╪п╣п╫я┌',
-    WirthSeq(['я│я┌п╟п╩п╦п╧-п╡п╦я─п╟п╥',
-      WirthOptional(WirthSeq(['".."', 'я│я┌п╟п╩п╦п╧-п╡п╦я─п╟п╥']))]));
-  AddRule(Table, 'п╫п╟п╩п╣п╤п╦я┌я▄',
-    WirthSeq(['п╢п╬п╢п╟п╫п╬п╨', '"in"', '"["', 'п╣п╩п╣п╪п╣п╫я┌',
-      WirthRepeat(WirthSeq(['","', 'п╣п╩п╣п╪п╣п╫я┌'])), '"]"']));
-  AddRule(Table, 'я┤п╦п╫п╫п╦п╨',
-    WirthChoice(['я┤п╦я│п╩п╬', 'я│п╦п╪п╡п╬п╩', 'я─я▐п╢п╬п╨', '"true"', '"false"', '"nil"',
-      WirthSeq(['"not"', 'я┤п╦п╫п╫п╦п╨']), WirthSeq(['"@"', 'я√п╪''я▐']),
-      WirthSeq(['я√п╪''я▐', WirthOptional('п╡п╦п╨п╩п╦п╨')]),
-      WirthSeq(['"("', 'п╡п╦я─п╟п╥', '")"'])]));
+      'список-╕мен', '":"', 'тип']));
+  AddRule(Table, 'елемент',
+    WirthSeq(['сталий-вираз',
+      WirthOptional(WirthSeq(['".."', 'сталий-вираз']))]));
+  AddRule(Table, 'належить',
+    WirthSeq(['доданок', '"in"', '"["', 'елемент',
+      WirthRepeat(WirthSeq(['","', 'елемент'])), '"]"']));
+  AddRule(Table, 'чинник',
+    WirthChoice(['число', 'символ', 'рядок', '"true"', '"false"', '"nil"',
+      WirthSeq(['"not"', 'чинник']), WirthSeq(['"@"', '╕м''я']),
+      WirthSeq(['╕м''я', WirthOptional('виклик')]),
+      WirthSeq(['"("', 'вираз', '")"'])]));
 end;
 
 function WirthFind(const Table: TWirthTable; const Name: string): string;
@@ -249,25 +247,25 @@ function WirthRuleForKeyword(const Word: string): string;
 begin
   if (Word = 'if') or (Word = 'while') or (Word = 'for') or
      (Word = 'repeat') or (Word = 'case') or (Word = 'begin') then
-    Exit('п╬п©п╣я─п╟я┌п╬я─');
+    Exit('оператор');
   if Word = 'asm' then
-    Exit('п╟я│п╣п╪п╠п╩п╣я─');
+    Exit('асемблер');
   if Word = 'program' then
-    Exit('п©я─п╬пЁя─п╟п╪п╟');
+    Exit('програма');
   if Word = 'unit' then
-    Exit('п╪п╬п╢я┐п╩я▄');
+    Exit('модуль');
   if Word = 'uses' then
-    Exit('п╡п╤п╦п╡п╟п╫п╫я▐');
+    Exit('вживання');
   if (Word = 'procedure') or (Word = 'function') or (Word = 'forward') then
-    Exit('п©я√п╢п©я─п╬пЁя─п╟п╪п╟');
+    Exit('п╕дпрограма');
   if (Word = 'const') or (Word = 'var') or (Word = 'type') then
-    Exit('п╬пЁп╬п╩п╬я┬п╣п╫п╫я▐');
+    Exit('оголошення');
   if (Word = 'record') or (Word = 'array') or (Word = 'packed') then
-    Exit('я┌п╦п©');
+    Exit('тип');
   if (Word = 'div') or (Word = 'mod') or (Word = 'shl') or (Word = 'shr') then
-    Exit('п╪п╫п╬п╤п╫п╦п╨');
+    Exit('множник');
   if (Word = 'or') or (Word = 'xor') then
-    Exit('п╢п╬п╢п╟п╫п╬п╨');
+    Exit('доданок');
   Result := '';
 end;
 

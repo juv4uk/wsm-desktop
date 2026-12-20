@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ п╪п╬п╢п╣п╩я√ п╪п╣п╫я▌ п╢я√п╧: я┌п╣п╨я│я┌ я│п╨п╬я─п╬я┤п╣п╫п╫я▐, п╡я√п╢п╠я√я─ п╥п╟ п╨п╬п╫я┌п╣п╨я│я┌п╬п╪,
-  п©п╬я─я▐п╢п╬п╨ п©я┐п╫п╨я┌я√п╡ я√ п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐ я│я┌п╟п╫я┐. п▒п╣п╥ п╨п╟п╢я─я┐ Б─■ я┐я│п╣ я┤п╦я│я┌п╦п╪п╦
-  я└я┐п╫п╨я├я√я▐п╪п╦ п╫п╟п╢ я─п╣я■я│я┌я─п╬п╪. }
+{ Самотест модел╕ меню д╕й: текст скорочення, в╕дб╕р за контекстом,
+  порядок пункт╕в ╕ перенесення стану. Без кадру - усе чистими
+  функц╕ями над ре╓стром. }
 program vy_actions_menu_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 uses SysUtils, vy_actions, vy_actions_menu;
 var Fails, Checks: LongInt;
 
@@ -34,26 +34,26 @@ end;
 
 procedure TestShortcutText;
 begin
-  { п²п╣п╪п╟ я│п╨п╬я─п╬я┤п╣п╫п╫я▐ Б─■ п╫п╣п╪п╟ я┌п╣п╨я│я┌я┐. п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨, п╟ п╫п╣ б╚Ctrl+б╩ я┤п╦
-    я┴п╬я│я▄ п╡п╦пЁп╟п╢п╟п╫п╣: п©я√п╢п©п╦я│ п╪я┐я│п╦я┌я▄ я┤п╣я│п╫п╬ п╪п╬п╡я┤п╟я┌п╦. }
-  Check('п╠п╣п╥ я│п╨п╬я─п╬я┤п╣п╫п╫я▐ Б─■ п©п╬я─п╬п╤п╫я▄п╬',
+  { Нема скорочення - нема тексту. Порожн╕й рядок, а не "Ctrl+" чи
+    щось вигадане: п╕дпис мусить чесно мовчати. }
+  Check('без скорочення - порожньо',
     ShortcutToText(MkShortcut(False, Ord('A'), ActionModCtrl)) = '');
 
-  Check('п╬п╢п╦п╫ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─',
+  Check('один модиф╕катор',
     ShortcutToText(MkShortcut(True, Ord('A'), ActionModCtrl)) = 'Ctrl+A');
 
-  { п÷п╬я─я▐п╢п╬п╨ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─я√п╡ я└я√п╨я│п╬п╡п╟п╫п╦п╧ п╨п╬п╢п╬п╪: Ctrl, Alt, Shift, Super.
-    п├п╫п╟п╨я┬п╣ я┌п╬п╧ я│п╟п╪п╦п╧ п╫п╟п╠я√я─ п╢п╟п╡п╟п╡ п╠п╦ я─я√п╥п╫я√ п©я√п╢п©п╦я│п╦. }
-  Check('п©п╬я─я▐п╢п╬п╨ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─я√п╡',
+  { Порядок модиф╕катор╕в ф╕ксований кодом: Ctrl, Alt, Shift, Super.
+    ╤накше той самий наб╕р давав би р╕зн╕ п╕дписи. }
+  Check('порядок модиф╕катор╕в',
     ShortcutToText(MkShortcut(True, Ord('A'),
       ActionModCtrl or ActionModAlt or ActionModShift or ActionModSuper))
     = 'Ctrl+Alt+Shift+Super+A');
 
-  Check('п╠п╣п╥ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─я√п╡ Б─■ я│п╟п╪п╟ п╩я√я┌п╣я─п╟',
+  Check('без модиф╕катор╕в - сама л╕тера',
     ShortcutToText(MkShortcut(True, Ord('X'), 0)) = 'X');
 
-  { п п╩п╟п╡я√я┬п╟ 0 Б─■ п╩п╦я┬п╣ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╦, п╠п╣п╥ я┘п╡п╬я│я┌п╟. }
-  Check('п╠п╣п╥ п╨п╩п╟п╡я√я┬я√ Б─■ п╩п╦я┬п╣ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╦',
+  { Клав╕ша 0 - лише модиф╕катори, без хвоста. }
+  Check('без клав╕ш╕ - лише модиф╕катори',
     ShortcutToText(MkShortcut(True, 0, ActionModShift)) = 'Shift+');
 end;
 
@@ -64,45 +64,45 @@ var
 begin
   ActionRegistryInit(R);
   M := BuildMenu(R, acDesk);
-  Check('п©п╬я─п╬п╤п╫я√п╧ я─п╣я■я│я┌я─ Б─■ п©п╬я─п╬п╤п╫я■ п╪п╣п╫я▌', M.Count = 0);
+  Check('порожн╕й ре╓стр - порожн╓ меню', M.Count = 0);
 
   ActionRegistryInit(R);
-  AddSpec(R, 'a', 'п÷п╣я─я┬п╟', 10, [acDesk], aaEnabled);
-  AddSpec(R, 'b', 'п■я─я┐пЁп╟', 20, [acWindow], aaEnabled);
-  AddSpec(R, 'c', 'п╒я─п╣я┌я▐', 5, [acDesk], aaDisabled);
+  AddSpec(R, 'a', 'Перша', 10, [acDesk], aaEnabled);
+  AddSpec(R, 'b', 'Друга', 20, [acWindow], aaEnabled);
+  AddSpec(R, 'c', 'Третя', 5, [acDesk], aaDisabled);
 
   M := BuildMenu(R, acDesk);
-  Check('п╨п╬п╫я┌п╣п╨я│я┌ п╡я√п╢я│я√я▌я■ я┤я┐п╤п╣', M.Count = 2);
-  Check('п©п╬я─я▐п╢п╬п╨ п╥п╟ Order: 5 п©п╣я─п╣п╢ 10',
+  Check('контекст в╕дс╕ю╓ чуже', M.Count = 2);
+  Check('порядок за Order: 5 перед 10',
     (M.Entries[0].Order = 5) and (M.Entries[1].Order = 10));
 
   M := BuildMenu(R, acWindow);
-  Check('я√п╫я┬п╦п╧ п╨п╬п╫я┌п╣п╨я│я┌ Б─■ я√п╫я┬п╦п╧ п╫п╟п╠я√я─', M.Count = 1);
-  Check('я┐ п╡я√п╨п╫я√ я│п╟п╪п╣ п╢я─я┐пЁп╟', M.Entries[0].Caption = 'п■я─я┐пЁп╟');
+  Check('╕нший контекст - ╕нший наб╕р', M.Count = 1);
+  Check('у в╕кн╕ саме друга', M.Entries[0].Caption = 'Друга');
 
-  { п║я┌п╟п╫ п©п╣я─п╣п╫п╬я│п╦я┌я▄я│я▐: п╡п╦п╪п╨п╫п╣п╫п╣ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╦п╪п╨п╫п╣п╫п╦п╪ я√п╥ п©я─п╦я┤п╦п╫п╬я▌. }
+  { Стан переноситься: вимкнене лиша╓ться вимкненим ╕з причиною. }
   ActionRegistryInit(R);
-  AddSpec(R, 'd', 'п▓п╦п╪п╨п╫п╣п╫п╟', 1, [acDesk], aaDisabled);
-  R.Items[0].DisabledReason := 'п╫п╣п╪п╟я■ п╥п╟п╩я√п╥п╟';
+  AddSpec(R, 'd', 'Вимкнена', 1, [acDesk], aaDisabled);
+  R.Items[0].DisabledReason := 'нема╓ зал╕за';
   M := BuildMenu(R, acDesk);
-  Check('п╡п╦п╪п╨п╫п╣п╫п╣ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╦п╪п╨п╫п╣п╫п╦п╪', not M.Entries[0].Enabled);
-  Check('п©я─п╦я┤п╦п╫п╟ п©п╣я─п╣п╫п╣я│п╣п╫п╟', M.Entries[0].DisabledReason = 'п╫п╣п╪п╟я■ п╥п╟п╩я√п╥п╟');
+  Check('вимкнене лиша╓ться вимкненим', not M.Entries[0].Enabled);
+  Check('причина перенесена', M.Entries[0].DisabledReason = 'нема╓ зал╕за');
 
-  { п║п╨п╬я─п╬я┤п╣п╫п╫я▐ п©п╬я┌я─п╟п©п╩я▐я■ п╡ п©я┐п╫п╨я┌ я▐п╨ я┌п╣п╨я│я┌. }
+  { Скорочення потрапля╓ в пункт як текст. }
   ActionRegistryInit(R);
-  AddSpec(R, 'e', 'п≈я√ я│п╨п╬я─п╬я┤п╣п╫п╫я▐п╪', 1, [acDesk], aaEnabled);
+  AddSpec(R, 'e', 'З╕ скороченням', 1, [acDesk], aaEnabled);
   R.Items[0].Shortcut := MkShortcut(True, Ord('S'), ActionModCtrl);
   M := BuildMenu(R, acDesk);
-  Check('я┌п╣п╨я│я┌ я│п╨п╬я─п╬я┤п╣п╫п╫я▐ п╡ п©я┐п╫п╨я┌я√', M.Entries[0].ShortcutText = 'Ctrl+S');
+  Check('текст скорочення в пункт╕', M.Entries[0].ShortcutText = 'Ctrl+S');
 
-  { п║я┌п╟п╠я√п╩я▄п╫я√я│я┌я▄: п╬п╢п╫п╟п╨п╬п╡п╦п╧ Order п╫п╣ п©п╣я─п╣я│я┌п╟п╡п╩я▐я■ п©я┐п╫п╨я┌п╦ п╪я√п╤ я│п╬п╠п╬я▌. }
+  { Стаб╕льн╕сть: однаковий Order не переставля╓ пункти м╕ж собою. }
   ActionRegistryInit(R);
-  AddSpec(R, 'f', 'п÷п╣я─я┬п╟ п╥п╟ п©п╬я─я▐п╢п╨п╬п╪', 7, [acDesk], aaEnabled);
-  AddSpec(R, 'g', 'п■я─я┐пЁп╟ п╥п╟ п©п╬я─я▐п╢п╨п╬п╪', 7, [acDesk], aaEnabled);
+  AddSpec(R, 'f', 'Перша за порядком', 7, [acDesk], aaEnabled);
+  AddSpec(R, 'g', 'Друга за порядком', 7, [acDesk], aaEnabled);
   M := BuildMenu(R, acDesk);
-  Check('п╬п╢п╫п╟п╨п╬п╡п╦п╧ Order п╥п╠п╣я─я√пЁп╟я■ п©п╬я─я▐п╢п╬п╨ я─п╣я■я│я┌я─я┐',
-    (M.Entries[0].Caption = 'п÷п╣я─я┬п╟ п╥п╟ п©п╬я─я▐п╢п╨п╬п╪') and
-    (M.Entries[1].Caption = 'п■я─я┐пЁп╟ п╥п╟ п©п╬я─я▐п╢п╨п╬п╪'));
+  Check('однаковий Order збер╕га╓ порядок ре╓стру',
+    (M.Entries[0].Caption = 'Перша за порядком') and
+    (M.Entries[1].Caption = 'Друга за порядком'));
 end;
 
 procedure TestTruncation;
@@ -112,56 +112,56 @@ var
   I: LongInt;
   Id, Cap: string;
 begin
-  { п═я√п╡п╫п╬ п╫п╟ п╪п╣п╤я√ Б─■ п╫п╣ п╬п╠я─я√п╥п╟п╫п╬. }
+  { Р╕вно на меж╕ - не обр╕зано. }
   ActionRegistryInit(R);
   for I := 0 to MenuMax - 1 do
   begin
     Id := 'a' + IntToStr(I);
-    Cap := 'п÷я┐п╫п╨я┌ ' + IntToStr(I);
+    Cap := 'Пункт ' + IntToStr(I);
     AddSpec(R, Id, Cap, I, [acDesk], aaEnabled);
   end;
   M := BuildMenu(R, acDesk);
-  Check('я─я√п╡п╫п╬ MenuMax Б─■ я┐я│п╣ п╡п╩я√п╥п╩п╬', M.Count = MenuMax);
-  Check('я─я√п╡п╫п╬ MenuMax Б─■ п╫п╣ п╬п╠я─я√п╥п╟п╫п╬', not M.Truncated);
-  Check('я─я√п╡п╫п╬ MenuMax Б─■ п╫я√я┤п╬пЁп╬ п╫п╣ п╡я┌я─п╟я┤п╣п╫п╬', M.Dropped = 0);
+  Check('р╕вно MenuMax - усе вл╕зло', M.Count = MenuMax);
+  Check('р╕вно MenuMax - не обр╕зано', not M.Truncated);
+  Check('р╕вно MenuMax - н╕чого не втрачено', M.Dropped = 0);
 
-  { п²п╟ п╬п╢п╦п╫ п╠я√п╩я▄я┬п╣ Б─■ п╬п╠я─я√п╥п╟п╫п╬, я√ я├п╣ п▓п≤п■п²п·. п°п╬п╡я┤п╟п╥п╫п╣ п╬п╠я─я√п╥п╟п╫п╫я▐
-    п╪п╟я│п╨я┐п╡п╟п╩п╬ п╠ п©я┐п╫п╨я┌: п╩я▌п╢п╦п╫п╟ п╠п╟я┤п╦я┌я▄ п╪п╣п╫я▌ п╧ п╫п╣ п╥п╫п╟я■, я┴п╬ я─п╣я┬я┌п╟ я√я│п╫я┐я■. }
+  { На один б╕льше - обр╕зано, ╕ це ВИДНО. Мовчазне обр╕зання
+    маскувало б пункт: людина бачить меню й не зна╓, що решта ╕сну╓. }
   ActionRegistryInit(R);
   for I := 0 to MenuMax do
   begin
     Id := 'b' + IntToStr(I);
-    Cap := 'п÷я┐п╫п╨я┌ ' + IntToStr(I);
+    Cap := 'Пункт ' + IntToStr(I);
     AddSpec(R, Id, Cap, I, [acDesk], aaEnabled);
   end;
   M := BuildMenu(R, acDesk);
-  Check('п©п╬п╫п╟п╢ п╪п╣п╤я┐ Б─■ п╬п╠я─я√п╥п╟п╫п╬', M.Truncated);
-  Check('п©п╬п╫п╟п╢ п╪п╣п╤я┐ Б─■ я─я√п╡п╫п╬ п╬п╢п╦п╫ п╥п╟п╧п╡п╦п╧', M.Dropped = 1);
-  Check('п©п╬п╫п╟п╢ п╪п╣п╤я┐ Б─■ п╪п╣п╫я▌ п©п╬п╡п╫п╣', M.Count = MenuMax);
+  Check('понад межу - обр╕зано', M.Truncated);
+  Check('понад межу - р╕вно один зайвий', M.Dropped = 1);
+  Check('понад межу - меню повне', M.Count = MenuMax);
 
-  { п▓я√п╢я│я√я▐п╫я√ п╨п╬п╫я┌п╣п╨я│я┌п╬п╪ п²п∙ я─п╟я┘я┐я▌я┌я▄я│я▐ я▐п╨ п╡я┌я─п╟я┤п╣п╫я√: п╡п╬п╫п╦ п╫п╣ п╪п╟п╩п╦
-    п©п╬я┌я─п╟п©п╦я┌п╦ п╡ я├п╣ п╪п╣п╫я▌ п╡п╥п╟пЁп╟п╩я√. }
+  { В╕дс╕ян╕ контекстом НЕ рахуються як втрачен╕: вони не мали
+    потрапити в це меню взагал╕. }
   ActionRegistryInit(R);
   for I := 0 to MenuMax - 1 do
   begin
     Id := 'c' + IntToStr(I);
-    Cap := 'п÷я┐п╫п╨я┌ ' + IntToStr(I);
+    Cap := 'Пункт ' + IntToStr(I);
     AddSpec(R, Id, Cap, I, [acDesk], aaEnabled);
   end;
-  AddSpec(R, 'd', 'п╖я┐п╤п╦п╧ п╨п╬п╫я┌п╣п╨я│я┌', 1, [acWindow], aaEnabled);
+  AddSpec(R, 'd', 'Чужий контекст', 1, [acWindow], aaEnabled);
   M := BuildMenu(R, acDesk);
-  Check('я┤я┐п╤п╦п╧ п╨п╬п╫я┌п╣п╨я│я┌ п╫п╣ я─п╟я┘я┐я■я┌я▄я│я▐ п╡я┌я─п╟я┌п╬я▌',
+  Check('чужий контекст не раху╓ться втратою',
     (not M.Truncated) and (M.Dropped = 0));
 end;
 
 begin
-  WriteLn('== п°п╬п╢п╣п╩я▄ п╪п╣п╫я▌ п╢я√п╧ ==');
+  WriteLn('== Модель меню д╕й ==');
   TestShortcutText;
   TestBuildMenu;
   TestTruncation;
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Fails]));
-  if Fails > 0 then begin WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL'); Halt(1); end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Fails]));
+  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

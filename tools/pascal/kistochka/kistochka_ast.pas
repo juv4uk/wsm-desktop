@@ -1,37 +1,37 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п я√я│я┌п╬я┤п╨п╟: п╨п╬п╪п©п╟п╨я┌п╫п╟ я└я√п╨я│п╬п╡п╟п╫п╟ п╟я─п╣п╫п╟ AST.
+  К╕сточка: компактна ф╕ксована арена AST.
 
-  п▓я┐п╥п╬п╩ п©п╬я│п╦п╩п╟я■я┌я▄я│я▐ п╫п╟ п╡п╦я┘я√п╢п╫п╦п╧ я┌п╣п╨я│я┌ я┤п╣я─п╣п╥ п╫п╟п©я√п╡п╡я√п╢п╨я─п╦я┌п╦п╧ span [Start, End).
-  п╒п╣п╨я│я┌ п╫п╣ п╨п╬п©я√я▌я■я┌я▄я│я▐, я─я▐п╢п╨п╦ п╧ п╢п╦п╫п╟п╪я√я┤п╫п╟ п©п╟п╪'я▐я┌я▄ п╫п╣ п©п╬я┌я─я√п╠п╫я√.
+  Вузол посила╓ться на вих╕дний текст через нап╕вв╕дкритий span [Start, End).
+  Текст не коп╕ю╓ться, рядки й динам╕чна пам'ять не потр╕бн╕.
 
-  п■п╣я─п╣п╡п╬ Б─■ я├п╣ first-child / next-sibling. Parent п╥п╠п╣я─я√пЁп╟я■я┌я▄я│я▐ я▐п╡п╫п╬,
-  я┴п╬п╠ п©п╣я─п╣п╡я√я─я▐я┌п╦ я■п╢п╦п╫п╬пЁп╬ п╡п╩п╟я│п╫п╦п╨п╟ п╡я┐п╥п╩п╟ я┌п╟ п╡я√п╢п╨п╦п╢п╟я┌п╦ я├п╦п╨п╩п╦.
+  Дерево - це first-child / next-sibling. Parent збер╕га╓ться явно,
+  щоб перев╕ряти ╓диного власника вузла та в╕дкидати цикли.
 }
 unit kistochka_ast;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 
 const
   KISTOCHKA_AST_MAX_NODES = 65536;
   KISTOCHKA_AST_NO_NODE = -1;
-  { п°п╬п╢п╦я└я√п╨п╟я┌п╬я─п╦ п©я√п╢п©я─п╬пЁя─п╟п╪п╦ (п╠я√я┌п╦ я┐ Value п╡я┐п╥п╩п╟ akRoutineDeclaration). }
+  { Модиф╕катори п╕дпрограми (б╕ти у Value вузла akRoutineDeclaration). }
   KISTOCHKA_ROUTINE_CDECL = 1;
   KISTOCHKA_ROUTINE_STDCALL = 2;
   KISTOCHKA_ROUTINE_INLINE = 4;
-  KISTOCHKA_ROUTINE_FORWARD = 32;     { forward; я┌я√п╩п╬ п╢п╟п╩я√ п╡ я├я▄п╬п╪я┐ п╤ п╪п╬п╢я┐п╩я√ }
-  KISTOCHKA_ROUTINE_EXTERNAL = 16;    { external name '...': я┌я√п╩п╟ п╫п╣п╪п╟ }
-  KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': я│п╦п╪п╡п╬п╩ п╢п╩я▐ п╩я√п╫п╨п╣я─п╟ }
-  { Value п╡я┐п╥п╩п╟ akParameter: п©п╟я─п╟п╪п╣я┌я─ п╠п╣п╥ я┌п╦п©я┐ (var X, const X, out X). }
+  KISTOCHKA_ROUTINE_FORWARD = 32;     { forward; т╕ло дал╕ в цьому ж модул╕ }
+  KISTOCHKA_ROUTINE_EXTERNAL = 16;    { external name '...': т╕ла нема }
+  KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': символ для л╕нкера }
+  { Value вузла akParameter: параметр без типу (var X, const X, out X). }
   KISTOCHKA_PARAM_UNTYPED = 1;
-  { Value п╡я┐п╥п╩п╟ akVariableDeclaration: п╥п╪я√п╫п╫п╟ п╥ export/public name. }
+  { Value вузла akVariableDeclaration: зм╕нна з export/public name. }
   KISTOCHKA_VAR_EXPORT = 1;
-  { Value п╡я┐п╥п╩п╟ akArrayType: п╡я√п╢п╨я─п╦я┌п╦п╧ п╪п╟я│п╦п╡ `array of T`. }
+  { Value вузла akArrayType: в╕дкритий масив `array of T`. }
   KISTOCHKA_ARRAY_OPEN = 1;
-  { Value п╡я┐п╥п╩п╟ akArrayType: я■п╢п╦п╫п╦п╧ я┌п╦п©-я√п╫п╢п╣п╨я│ `array[TEnum] of T`.
-    п°п╣п╤я√ п╡п╦п╪я√я─я┐ п╠п╣я─я┐я┌я▄я│я▐ п╥ п╢я√п╟п©п╟п╥п╬п╫я┐ п╥п╫п╟я┤п╣п╫я▄ п©п╣я─п╣п╩я√п╨я┐. }
+  { Value вузла akArrayType: ╓диний тип-╕ндекс `array[TEnum] of T`.
+    Меж╕ вим╕ру беруться з д╕апазону значень перел╕ку. }
   KISTOCHKA_ARRAY_INDEX_TYPE = 2;
   KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
 
@@ -81,7 +81,7 @@ type
     akAssemblerStatement,
     akSetType,
     akSetLiteral,
-    { try ... finally ... end: я┌я√п╩п╬ п╧ п╠п╩п╬п╨ б╚п╫п╟я─п╣я┬я┌я√б╩ Б─■ п©п╬ п╢п╡п╟ п╫п╟я┴п╟п╢п╨п╦-п╠п╩п╬п╨п╦. }
+    { try ... finally ... end: т╕ло й блок "нарешт╕" - по два нащадки-блоки. }
     akTryFinallyStatement,
     akBreakStatement,
     akContinueStatement
@@ -146,12 +146,12 @@ end;
 
 procedure AstInit(var Arena: TAstArena; SourceLength: LongInt);
 begin
-  { п▓я┐п╥п╩п╦ п╫п╟п©п╣я─п╣п╢ п╫п╣ п╬п╠п╫я┐п╩я▐я▌я┌я▄я│я▐. AstNewNode п╥п╟п©п╦я│я┐я■ п╡я│я√ п©п╬п╩я▐ п╡я┐п╥п╩п╟ п╢п╬ я┌п╬пЁп╬,
-    я▐п╨ п╥я─п╬я│я┌п╣ Count, п╟ п╫п╟п╥п╬п╡п╫я√ п╡п╦п╢п╫п╬ п╩п╦я┬п╣ id п╪п╣п╫я┬я√ п╥п╟ Count: я├п╣ п©п╣я─п╣п╡я√я─я▐я▌я┌я▄
-    IsValidNodeId, AstAppendChild я√ AstValidate. п╒п╬п╪я┐ п╬п╠п╫я┐п╩п╣п╫п╫я▐ п╡я│я√я┘
-    KISTOCHKA_AST_MAX_NODES п╡я┐п╥п╩я√п╡ п╠я┐п╩п╬ я│я┌п╟п╩п╬я▌ я─п╬п╠п╬я┌п╬я▌ п╫п╟ п╨п╬п╤п╣п╫ я└п╟п╧п╩, я┴п╬ п╫п╣
-    п╥п╟п╩п╣п╤п╟п╩п╟ п╡я√п╢ п╧п╬пЁп╬ я─п╬п╥п╪я√я─я┐. Kind я┌я┐я┌ п╫п╣ п╬п╠п╫я┐п╩я▐п╡я│я▐ п╧ я─п╟п╫я√я┬п╣, я┌п╬п╤
-    б╚п©п╬я─п╬п╤п╫я√п╧ п╡я┐п╥п╬п╩б╩ п╫я√п╨п╬п╩п╦ п╫п╣ п╠я┐п╡ п╨п╬п╫я┌я─п╟п╨я┌п╬п╪ я├я▄п╬пЁп╬ п╪п╬п╢я┐п╩я▐. }
+  { Вузли наперед не обнуляються. AstNewNode запису╓ вс╕ поля вузла до того,
+    як зросте Count, а назовн╕ видно лише id менш╕ за Count: це перев╕ряють
+    IsValidNodeId, AstAppendChild ╕ AstValidate. Тому обнулення вс╕х
+    KISTOCHKA_AST_MAX_NODES вузл╕в було сталою роботою на кожен файл, що не
+    залежала в╕д його розм╕ру. Kind тут не обнулявся й ран╕ше, тож
+    "порожн╕й вузол" н╕коли не був контрактом цього модуля. }
   Arena.Count := 0;
   Arena.SourceLength := SourceLength;
   Arena.Error := aeNone;
@@ -229,22 +229,32 @@ begin
   end;
 
   { A child cannot be one of its parent's ancestors. }
-  Ancestor := ParentId;
-  Steps := 0;
-  while Ancestor <> KISTOCHKA_AST_NO_NODE do
+  { п·п╠я┘я√п╢ п╩п╟п╫я├я▌п╤п╨п╟ п╠п╟я┌я▄п╨я√п╡ п©п╬я┌я─я√п╠п╣п╫ п╩п╦я┬п╣ я┌п╬п╢я√, п╨п╬п╩п╦ п╡ п╢п╦я┌п╦п╫п╦ п╡п╤п╣ я■ п╢я√я┌п╦.
+    п÷я─п╣п╢п╨п╬п╪ п╪п╬п╤п╫п╟ я│я┌п╟я┌п╦ я┌я√п╩я▄п╨п╦ я┤п╣я─п╣п╥ AstAppendChild, п╟ п╡я√п╫ п╤п╣ п╧ п╡п╦я│я┌п╟п╡п╩я▐я■
+    FirstChild, я┌п╬п╤ п╡я┐п╥п╬п╩ п╠п╣п╥ п╢я√я┌п╣п╧ п©я─п╣п╢п╨п╬п╪ п╠я┐я┌п╦ п╫п╣ п╪п╬п╤п╣, я√ п╢п╩я▐ п╢п╣я─п╣п╡п╟,
+    п╥п╠я┐п╢п╬п╡п╟п╫п╬пЁп╬ я┤п╣я─п╣п╥ я├п╣п╧ я│п╟п╪п╦п╧ API, я─п╣п╥я┐п╩я▄я┌п╟я┌ п╬п╠я┘п╬п╢я┐ п╥п╟п╡п╤п╢п╦ б╚п╫п╣ п©я─п╣п╢п╬п╨б╩.
+    п²п╟ я─п╬п╥п╠п╬я─я√ п╨п╬я─п©я┐я│я┐ ChildId п╥п╟п╡п╤п╢п╦ я│п╡я√п╤п╦п╧ (AstNewNode), я┌п╬п╪я┐ п╬п╠я┘я√п╢
+    п©я─п╬п©я┐я│п╨п╟я■я┌я▄я│я▐ я├я√п╩п╨п╬п╪: я─п╟п╫я√я┬п╣ п╫п╟ п╨п╬п╤п╣п╫ п╡я┐п╥п╬п╩ я┤п╦я┌п╟п╩п╟я│я▐ п╟я─п╣п╫п╟ 3 п°п▒
+    п╫п╟п╡п╪п╟п╫п╫я▐ п╡пЁп╬я─я┐ п╩п╟п╫я├я▌п╤п╨п╬п╪, я√ я├п╣ п╨п╬я┬я┌я┐п╡п╟п╩п╬ п╠п╩п╦п╥я▄п╨п╬ 0,2 п╪я│ п╫п╟ п╨п╬я─п©я┐я│я√. }
+  if Arena.Nodes[ChildId].FirstChild <> KISTOCHKA_AST_NO_NODE then
   begin
-    if not IsValidNodeId(Arena, Ancestor) or (Steps >= Arena.Count) then
+    Ancestor := ParentId;
+    Steps := 0;
+    while Ancestor <> KISTOCHKA_AST_NO_NODE do
     begin
-      SetAstError(Arena, aeCorruptTree);
-      Exit;
+      if not IsValidNodeId(Arena, Ancestor) or (Steps >= Arena.Count) then
+      begin
+        SetAstError(Arena, aeCorruptTree);
+        Exit;
+      end;
+      if Ancestor = ChildId then
+      begin
+        SetAstError(Arena, aeCycle);
+        Exit;
+      end;
+      Ancestor := Arena.Nodes[Ancestor].Parent;
+      Steps := Steps + 1;
     end;
-    if Ancestor = ChildId then
-    begin
-      SetAstError(Arena, aeCycle);
-      Exit;
-    end;
-    Ancestor := Arena.Nodes[Ancestor].Parent;
-    Steps := Steps + 1;
   end;
 
   if Arena.Nodes[ParentId].FirstChild = KISTOCHKA_AST_NO_NODE then
@@ -287,10 +297,10 @@ begin
      (Arena.SourceLength < 0) then
     Exit;
 
-  { п·п╠п╫я┐п╩я▐я■п╪п╬ п╩п╦я┬п╣ п╤п╦п╡я√ п╡я┐п╥п╩п╦ 0..Count-1. п■п╟п╩я√ п╬п╠п╦п╢п╡п╟ п╪п╟я│п╦п╡п╦ я┤п╦я┌п╟я▌я┌я▄я│я▐
-    я┌я√п╩я▄п╨п╦ п╢п╩я▐ я√п╫п╢п╣п╨я│я√п╡, я▐п╨я√ п©я─п╬п╧я┬п╩п╦ IsValidNodeId (я┌п╬п╠я┌п╬ < Count), я┌п╬п╤
-    я┘п╡я√я│я┌ 32768-п╣п╩п╣п╪п╣п╫я┌п╫п╦я┘ п╪п╟я│п╦п╡я√п╡ п╫п╣ п©п╬я┌я─я√п╠п╣п╫ Б─■ п╟ п╨п╬я┬я┌я┐п╡п╟п╡ п╡я√п╫
-    65 536 п╥п╟п©п╦я│я√п╡ п╫п╟ п╨п╬п╤п╣п╫ п╡п╦п╨п╩п╦п╨ п╫п╣п╥п╟п╩п╣п╤п╫п╬ п╡я√п╢ я─п╬п╥п╪я√я─я┐ п╢п╣я─п╣п╡п╟. }
+  { Обнуля╓мо лише жив╕ вузли 0..Count-1. Дал╕ обидва масиви читаються
+    т╕льки для ╕ндекс╕в, як╕ пройшли IsValidNodeId (тобто < Count), тож
+    хв╕ст 32768-елементних масив╕в не потр╕бен - а коштував в╕н
+    65 536 запис╕в на кожен виклик незалежно в╕д розм╕ру дерева. }
   for I := 0 to Arena.Count - 1 do
   begin
     SeenChildren[I] := False;
@@ -334,8 +344,8 @@ begin
       Exit;
   end;
 
-  { п п╬п╤п╣п╫ п╫п╣-п╨п╬я─я√п╫я▄ п╪я┐я│п╦я┌я▄ п╥я┐я│я┌я─я√я┤п╟я┌п╦я│я▐ я─я√п╡п╫п╬ п╡ п╬п╢п╫п╬п╪я┐ child-chain;
-    п╨п╬я─я√п╫я▄ п╫п╣ п╪п╬п╤п╣ п╪п╟я┌п╦ Parent п╟п╠п╬ NextSibling. }
+  { Кожен не-кор╕нь мусить зустр╕чатися р╕вно в одному child-chain;
+    кор╕нь не може мати Parent або NextSibling. }
   for I := 0 to Arena.Count - 1 do
   begin
     if Arena.Nodes[I].Parent = KISTOCHKA_AST_NO_NODE then
@@ -348,8 +358,8 @@ begin
       Exit;
   end;
 
-  { Parent-chain я┌п╟п╨п╬п╤ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п╟я├п╦п╨п╩я√я┤п╫п╦п╪. п║я┌п╟п╫ 1 п©п╬п╥п╫п╟я┤п╟я■
-    п©п╬я┌п╬я┤п╫п╦п╧ я┬п╩я▐я┘, я│я┌п╟п╫ 2 Б─■ я┐п╤п╣ п©п╣я─п╣п╡я√я─п╣п╫п╦п╧ я┬п╩я▐я┘; п╠п╣п╥ я─п╣п╨я┐я─я│я√я≈. }
+  { Parent-chain також мусить бути ацикл╕чним. Стан 1 познача╓
+    поточний шлях, стан 2 - уже перев╕рений шлях; без рекурс╕╖. }
   for I := 0 to Arena.Count - 1 do
   begin
     if ParentState[I] = 0 then

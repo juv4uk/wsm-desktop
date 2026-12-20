@@ -1,56 +1,56 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п▓я√п╢ п╥п╟п╩я√п╥п╟ п╢п╬ п╬п©п╦я│я┐ Guix (ADR 0028): я▐п╨я√ п╪п╬п╢я┐п╩я√ я▐п╢я─п╟ п©п╬я┌я─я√п╠п╫я√, я┴п╬п╠ я│п╦я│я┌п╣п╪п╟ п╥п╟п╡п╟п╫я┌п╟п╤п╦п╩п╟я│я▄ п╫п╟ я├я√п╧
-  п╪п╟я┬п╦п╫я√, я√ я┌п╣п╨я│я┌ hardware.scm, я▐п╨п╦п╧ я≈я┘ п╫п╟п╥п╦п╡п╟я■.
+  В╕д зал╕за до опису Guix (ADR 0028): як╕ модул╕ ядра потр╕бн╕, щоб система завантажилась на ц╕й
+  машин╕, ╕ текст hardware.scm, який ╖х назива╓.
 
-  п■п╤п╣я─п╣п╩п╟ п╩п╦я┬п╣ п╡я√п╢ я│п╟п╪п╬пЁп╬ я▐п╢я─п╟ п╧ Guix, п╤п╬п╢п╫п╦я┘ п╥п╬п╡п╫я√я┬п╫я√я┘ я┐я┌п╦п╩я√я┌:
-  - /sys/bus/(pci|usb|virtio)/devices/*/modalias: я▐п╢я─п╬ я│п╟п╪п╣ п╨п╟п╤п╣, я▐п╨ п╫п╟п╥п╦п╡п╟я■я┌я▄я│я▐ п©я─п╦я│я┌я─я√п╧;
-  - modules.alias я√п╥ п╠п╟п╥п╦ п╪п╬п╢я┐п╩я√п╡ Guix (linux-module-database): я▐п╨я√ п╪п╬п╢я┐п╩я√ п╡я√п╢п©п╬п╡я√п╢п╟я▌я┌я▄ я▐п╨п╬п╪я┐ modalias;
-  - modules.builtin: я┴п╬ п╡п╠я┐п╢п╬п╡п╟п╫п╬ п╡ я▐п╢я─п╬ п╧ я┐ initrd п╫п╣ п©п╬я┌я─я√п╠п╫п╣.
-  п■п╬ initrd п╠п╣я─я┐я┌я▄я│я▐ п╩п╦я┬п╣ п©я─п╦я│я┌я─п╬я≈, п╠п╣п╥ я▐п╨п╦я┘ п╨п╬я─п╣п╫п╣п╡я┐ я│п╦я│я┌п╣п╪я┐ п╫п╣ п©я√п╢п╫я▐я┌п╦: п╫п╟п╨п╬п©п╦я┤я┐п╡п╟я┤я√ (п╨п╩п╟я│ 01),
-  USB-п╨п╬п╫я┌я─п╬п╩п╣я─п╦ (0c03), USB-п╫п╟п╨п╬п©п╦я┤я┐п╡п╟я┤я√ п╧ п╨п╩п╟п╡я√п╟я┌я┐я─п╦, virtio-п╠п╩п╬п╨. п°п╣я─п╣п╤я┐, пЁя─п╟я└я√п╨я┐, п╥п╡я┐п╨ я▐п╢я─п╬
-  п©я√п╢п╡п╟п╫я┌п╟п╤п╦я┌я▄ я│п╟п╪п╣ п╡п╤п╣ п╥ п╨п╬я─п╣п╫п╣п╡п╬я≈ я│п╦я│я┌п╣п╪п╦. п≈п╟п╩п╣п╤п╫п╬я│я┌я√ п╪п╬п╢я┐п╩я√п╡ я─п╬п╥п╨я─п╦п╡п╟я■ я│п╟п╪ Guix.
+  Джерела лише в╕д самого ядра й Guix, жодних зовн╕шн╕х утил╕т:
+  - /sys/bus/(pci|usb|virtio)/devices/*/modalias: ядро саме каже, як назива╓ться пристр╕й;
+  - modules.alias ╕з бази модул╕в Guix (linux-module-database): як╕ модул╕ в╕дпов╕дають якому modalias;
+  - modules.builtin: що вбудовано в ядро й у initrd не потр╕бне.
+  До initrd беруться лише пристро╖, без яких кореневу систему не п╕дняти: накопичувач╕ (клас 01),
+  USB-контролери (0c03), USB-накопичувач╕ й клав╕атури, virtio-блок. Мережу, граф╕ку, звук ядро
+  п╕двантажить саме вже з коренево╖ системи. Залежност╕ модул╕в розкрива╓ сам Guix.
 
-  п°п╬п╢я┐п╩я▄ п╩п╦я┬п╣ я┤п╦я┌п╟я■ я└п╟п╧п╩п╦; п╫я√я┤п╬пЁп╬ п╫п╣ п╥п╟п©я┐я│п╨п╟я■ п╧ п╫п╣ п©п╦я┬п╣.
+  Модуль лише чита╓ файли; н╕чого не запуска╓ й не пише.
 }
 unit vy_hw_modules;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 
 type
   THwModList = array of string;
 
-{ п≈п╠я√пЁ п╥п╟ п╥я─п╟п╥п╨п╬п╪, я▐п╨ fnmatch я▐п╢я─п╟: * ? [п╫п╟п╠я√я─] [!п╫п╟п╠я√я─]. }
+{ Зб╕г за зразком, як fnmatch ядра: * ? [наб╕р] [!наб╕р]. }
 function HwFnMatch(const Pat, S: string): Boolean;
 
-{ п╖п╦ п©п╬я┌я─я√п╠п╣п╫ я├п╣п╧ п©я─п╦я│я┌я─я√п╧ я┐ initrd. }
+{ Чи потр╕бен цей пристр╕й у initrd. }
 function HwInitrdWanted(const Modalias: string): Boolean;
 
-{ п°п╬п╢п╟п╩п╦п╟я│п╦ п©я─п╦я│я┌я─п╬я≈п╡ я√п╥ <Root>/sys/bus/(pci|usb|virtio)/devices; п©п╬я─я▐п╢п╬п╨ я√ п©п╬п╡я┌п╬я─п╦ я▐п╨ я■. }
+{ Модалиаси пристро╖в ╕з <Root>/sys/bus/(pci|usb|virtio)/devices; порядок ╕ повтори як ╓. }
 function HwCollectModaliases(const Root: string): THwModList;
 
-{ п°п╬п╢я┐п╩я√ п╢п╩я▐ initrd: я┐я│я√ п╪п╬п╢я┐п╩я√ п╥ AliasText, я┴п╬ п╡я√п╢п©п╬п╡я√п╢п╟я▌я┌я▄ п©п╬я┌я─я√п╠п╫п╦п╪ п©я─п╦я│я┌я─п╬я▐п╪, п╠п╣п╥ п╡п╠я┐п╢п╬п╡п╟п╫п╦я┘
-  (BuiltinText). п▓п©п╬я─я▐п╢п╨п╬п╡п╟п╫п╬, п╠п╣п╥ п©п╬п╡я┌п╬я─я√п╡. }
+{ Модул╕ для initrd: ус╕ модул╕ з AliasText, що в╕дпов╕дають потр╕бним пристроям, без вбудованих
+  (BuiltinText). Впорядковано, без повтор╕в. }
 function HwModulesFor(const Modaliases: THwModList; const AliasText, BuiltinText: string): THwModList;
 
-{ п п╟я┌п╟п╩п╬пЁ п╠п╟п╥п╦ п╪п╬п╢я┐п╩я√п╡ (п╢п╣ п╩п╣п╤п╦я┌я▄ modules.alias) п©я√п╢ Root; '' я▐п╨я┴п╬ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬.
-  п╞п╨я┴п╬ я─п╣п╩я√п╥ я▐п╢я─п╟ п╫п╣п╡я√п╢п╬п╪п╦п╧, п©п╣я─п╣п╡я√я─я▐я▌я┌я▄я│я▐ п©я√п╢п╨п╟я┌п╟п╩п╬пЁп╦, п╢п╬п╨п╦ п╫п╣ п╥п╫п╟п╧п╢п╣я┌я▄я│я▐ п╠п╟п╥п╟ п╥ modules.alias. }
+{ Каталог бази модул╕в (де лежить modules.alias) п╕д Root; '' якщо не знайдено.
+  Якщо рел╕з ядра нев╕домий, перев╕ряються п╕дкаталоги, доки не знайдеться база з modules.alias. }
 function HwFindModuleDb(const Root: string; out Dir: string): Boolean;
 
-{ п▓я√п╢п╠п╦я┌п╬п╨ п╥п╟п╩я√п╥п╟: FNV-1a 64 п╡я√п╢ п╡п©п╬я─я▐п╢п╨п╬п╡п╟п╫п╦я┘ я┐п╫я√п╨п╟п╩я▄п╫п╦я┘ modalias PCI/USB/virtio (я┬я√я│я┌п╫п╟п╢я├я▐я┌п╨п╬п╡п╬).
-  п·п╢п╫п╟п╨п╬п╡я√ п╪п╬п╢п╣п╩я√ п╢п╟я▌я┌я▄ п╬п╢п╫п╟п╨п╬п╡п╦п╧ п╡я√п╢п╠п╦я┌п╬п╨; я─я√п╥п╫п╟ я─п╣п╡я√п╥я√я▐ п©п╩п╟я┌п╦ я┤п╦ п╢п╦я│п╨ п╢п╟я▌я┌я▄ я√п╫я┬п╦п╧. }
+{ В╕дбиток зал╕за: FNV-1a 64 в╕д впорядкованих ун╕кальних modalias PCI/USB/virtio (ш╕стнадцятково).
+  Однаков╕ модел╕ дають однаковий в╕дбиток; р╕зна рев╕з╕я плати чи диск дають ╕нший. }
 function HwFingerprint(const Modaliases: THwModList): string;
 
-{ uefi, я▐п╨я┴п╬ я▐п╢я─п╬ п©п╬п╨п╟п╥п╟п╩п╬ /sys/firmware/efi; я√п╫п╟п╨я┬п╣ bios; я▐п╨я┴п╬ п╫п╣п╪п╟я■ п╧ /sys/firmware, я┌п╬ unknown. }
+{ uefi, якщо ядро показало /sys/firmware/efi; ╕накше bios; якщо нема╓ й /sys/firmware, то unknown. }
 function HwBootMode(const Root: string): string;
 
-{ пёя│я▐ п╢п╬я─п╬пЁп╟: sys + п╠п╟п╥п╟ п╪п╬п╢я┐п╩я√п╡ Б├▓ я┌п╣п╨я│я┌ hardware.scm. Err п╫п╣ п©п╬я─п╬п╤п╫я√п╧, я▐п╨я┴п╬ п╠п╟п╥п╦ п╪п╬п╢я┐п╩я√п╡ п╫п╣п╪п╟я■
-  (я┌п╬п╢я√ я┌п╣п╨я│я┌ п╫п╣ п©п╬п╡п╣я─я┌п╟я■я┌я▄я│я▐: я│п©п╦я│п╬п╨ п╠п╣п╥ п╠п╟п╥п╦ п╠я┐п╡ п╠п╦ п╡пЁп╟п╢п╟п╫п╦п╧). }
+{ Уся дорога: sys + база модул╕в -> текст hardware.scm. Err не порожн╕й, якщо бази модул╕в нема╓
+  (тод╕ текст не поверта╓ться: список без бази був би вгаданий). }
 function HwBuildScheme(const Root: string; out Text, Err: string): Boolean;
 
-{ п╒п╣п╨я│я┌ hardware.scm: п╪п╬п╢я┐п╩я▄ Guile п╥ п╢п╟п╫п╦п╪п╦, я▐п╨п╦п╧ operating-system п╪п╬п╤п╣ п©я√п╢п╨п╩я▌я┤п╦я┌п╦. }
+{ Текст hardware.scm: модуль Guile з даними, який operating-system може п╕дключити. }
 function HwRenderScheme(const BootMode: string; const Modules: THwModList;
   const Fingerprint, DbNote: string): string;
 
@@ -63,7 +63,7 @@ function HwFnMatch(const Pat, S: string): Boolean;
 var
   P, I, StarP, StarI: LongInt;
 
-  { п≈п╠я√пЁ п╬п╢п╫п╬пЁп╬ я│п╦п╪п╡п╬п╩п╟ п╥ п╫п╟п╠п╬я─п╬п╪, я┴п╬ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╫п╟ Pat[P] = '['; п©п╬п╡п╣я─я┌п╟я■ п©п╬п╥п╦я├я√я▌ п©я√я│п╩я▐ ']'. }
+  { Зб╕г одного символа з набором, що почина╓ться на Pat[P] = '['; поверта╓ позиц╕ю п╕сля ']'. }
   function SetMatch(var Pos: LongInt; C: Char): Boolean;
   var
     Neg, Hit, Closed, HasItem: Boolean;
@@ -156,7 +156,7 @@ begin
   Result := P > Length(Pat);
 end;
 
-{ п≈п╫п╟я┤п╣п╫п╫я▐ п©я√я│п╩я▐ п╨п╩я▌я┤п╟ п╡ modalias, п╢п╡п╟ я│п╦п╪п╡п╬п╩п╦: pci:...bc01sc06, usb:...ic08isc06. }
+{ Значення п╕сля ключа в modalias, два символи: pci:...bc01sc06, usb:...ic08isc06. }
 function TwoAfter(const S, Key: string): string;
 var
   P, I: LongInt;
@@ -165,7 +165,7 @@ begin
   if (Key = '') or (Length(S) < Length(Key)) then
     Exit;
   P := 0;
-  { Hex-ID п╡п╦я─п╬п╠п╫п╦п╨п╟/п©я─п╦я│я┌я─п╬я▌ я┌п╣п╤ п╪п╬п╤п╣ п╪я√я│я┌п╦я┌п╦ "bc"; п©п╬я┌я─я√п╠п╣п╫ п╪п╟я─п╨п╣я─ я√п╥ я┘п╡п╬я│я┌п╟. }
+  { Hex-ID виробника/пристрою теж може м╕стити "bc"; потр╕бен маркер ╕з хвоста. }
   for I := 1 to Length(S) - Length(Key) + 1 do
     if Copy(S, I, Length(Key)) = Key then
       P := I;
@@ -186,16 +186,16 @@ begin
   end
   else if Copy(Modalias, 1, 4) = 'usb:' then
   begin
-    { я√п╫я┌п╣я─я└п╣п╧я│: ic08 п╫п╟п╨п╬п©п╦я┤я┐п╡п╟я┤, ic03 HID (п╨п╩п╟п╡я√п╟я┌я┐я─п╟ п╢п╩я▐ п©п╟я─п╬п╩я▐ п╢п╦я│п╨п╟) }
+    { ╕нтерфейс: ic08 накопичувач, ic03 HID (клав╕атура для пароля диска) }
     Base := UpperCase(TwoAfter(Modalias, 'ic'));
     Result := (Base = '08') or (Base = '03');
   end
   else if Copy(Modalias, 1, 7) = 'virtio:' then
-    { d00000002 п╠п╩п╬п╨, d00000009 9p }
+    { d00000002 блок, d00000009 9p }
     Result := (Pos('d00000002v', Modalias) = 8) or (Pos('d00000009v', Modalias) = 8);
 end;
 
-{ п╖п╦я┌п╟я■ п╠п╩п╬п╨п╟п╪п╦: я┐ sysfs я√ procfs я─п╬п╥п╪я√я─ я└п╟п╧п╩п╟ п╡ п╪п╣я┌п╟п╢п╟п╫п╦я┘ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■ п╡п╪я√я│я┌я┐ (п╥п╡п╦я┤п╟п╧п╫п╬ 4096). }
+{ Чита╓ блоками: у sysfs ╕ procfs розм╕р файла в метаданих не в╕дпов╕да╓ вм╕сту (звичайно 4096). }
 function ReadWhole(const Path: string): string;
 var
   F: TFileStream;
@@ -322,7 +322,7 @@ begin
       Mod_ := Trim(Copy(L, Q + 1, Length(L)));
       if (Pat = '') or (Mod_ = '') then
         Continue;
-      { п╩п╦я┬п╣ п©я│п╣п╡п╢п╬п╫я√п╪п╦ я┬п╦п╫, я┴п╬ п╫п╟я│ я├я√п╨п╟п╡п╩я▐я┌я▄ }
+      { лише псевдон╕ми шин, що нас ц╕кавлять }
       if (Copy(Pat, 1, 4) <> 'pci:') and (Copy(Pat, 1, 4) <> 'usb:') and (Copy(Pat, 1, 7) <> 'virtio:') then
         Continue;
       if Builtin.IndexOf(StringReplace(Mod_, '-', '_', [rfReplaceAll])) >= 0 then
@@ -452,14 +452,14 @@ begin
   end;
   Result :=
     ';; SPDX-License-Identifier: LicenseRef-VOLNOSTI' + #10 +
-    ';; п≈пЁп╣п╫п╣я─п╬п╡п╟п╫п╬ п╥ п╥п╟п╩я√п╥п╟ я├я√я■я≈ п╪п╟я┬п╦п╫п╦ (ADR 0028). п²п╣ п©я─п╟п╡п╦я┌п╦ п╡я─я┐я┤п╫я┐: п©п╣я─п╣пЁп╣п╫п╣я─я┐п╡п╟я┌п╦.' + #10 +
-    ';; п▓я√п╢п╠п╦я┌п╬п╨: ' + Fingerprint + #10 +
+    ';; Згенеровано з зал╕за ц╕╓╖ машини (ADR 0028). Не правити вручну: перегенерувати.' + #10 +
+    ';; В╕дбиток: ' + Fingerprint + #10 +
     ';; ' + DbNote + #10 +
     '(define-module (wsm hardware generated)' + #10 +
     '  #:export (hardware-fingerprint hardware-boot-mode hardware-initrd-modules))' + #10 + #10 +
     '(define hardware-fingerprint ' + SchemeString(Fingerprint) + ')' + #10 +
     '(define hardware-boot-mode ' + SchemeString(BootMode) + ')' + #10 +
-    ';; п°п╬п╢я┐п╩я√, п╠п╣п╥ я▐п╨п╦я┘ п╫п╣ п©я√п╢п╫я√п╪п╟я■я┌я▄я│я▐ п╨п╬я─п╣п╫п╣п╡п╟ я│п╦я│я┌п╣п╪п╟; п╥п╟п╩п╣п╤п╫п╬я│я┌я√ я─п╬п╥п╨я─п╦п╡п╟я■ Guix.' + #10 +
+    ';; Модул╕, без яких не п╕дн╕ма╓ться коренева система; залежност╕ розкрива╓ Guix.' + #10 +
     '(define hardware-initrd-modules' + #10 +
     '  (list ' + Mods + '))' + #10;
 end;
@@ -474,17 +474,17 @@ begin
   Err := '';
   if not HwFindModuleDb(Root, Dir) then
   begin
-    Err := 'п╠п╟п╥п╟ п╪п╬п╢я┐п╩я√п╡ я▐п╢я─п╟ (modules.alias) п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╟ п╡ я│п╦я│я┌п╣п╪я√, я┴п╬ п╥п╟п╡п╟п╫я┌п╟п╤п╦п╩п╟я│я▄';
+    Err := 'база модул╕в ядра (modules.alias) не знайдена в систем╕, що завантажилась';
     Exit(False);
   end;
   M := HwCollectModaliases(Root);
   if Length(M) = 0 then
   begin
-    Err := 'я▐п╢я─п╬ п╫п╣ п©п╬п╨п╟п╥п╟п╩п╬ п╤п╬п╢п╫п╬пЁп╬ п©я─п╦я│я┌я─п╬я▌ п╡ sys/bus';
+    Err := 'ядро не показало жодного пристрою в sys/bus';
     Exit(False);
   end;
   Mods := HwModulesFor(M, ReadWhole(Dir + '/modules.alias'), ReadWhole(Dir + '/modules.builtin'));
-  Text := HwRenderScheme(HwBootMode(Root), Mods, HwFingerprint(M), 'п╠п╟п╥п╟ п╪п╬п╢я┐п╩я√п╡: ' + Dir);
+  Text := HwRenderScheme(HwBootMode(Root), Mods, HwFingerprint(M), 'база модул╕в: ' + Dir);
   Result := True;
 end;
 

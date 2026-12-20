@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п я√я│я┌п╬я┤п╨п╟: п╩п╣п╨я│п╦я┤п╫п╦п╧ п╟п╫п╟п╩я√п╥п╟я┌п╬я─ я│я┌я─п╬пЁп╬пЁп╬ Pascal nucleus.
-  п⌡п╦я┬п╣ я│я┌п╟я┌п╦я┤п╫п╟ п©п╟п╪'я▐я┌я▄ я√ System; п╠п╣п╥ SysUtils, Classes, я─я▐п╢п╨я√п╡ я┤п╦ п╡п╦п╫я▐я┌п╨я√п╡. }
+{ К╕сточка: лексичний анал╕затор строгого Pascal nucleus.
+  Лише статична пам'ять ╕ System; без SysUtils, Classes, рядк╕в чи винятк╕в. }
 
 unit kistochka_lexer;
 
@@ -25,8 +25,8 @@ type
     tkEqual, tkNotEqual, tkLess, tkLessEqual, tkGreater, tkGreaterEqual,
     tkAssign, tkColon, tkSemicolon, tkComma, tkDot, tkRange,
     tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt,
-    { п║п©я─п╬п╠я┐п╧-п╫п╟я─п╣я┬я┌я√ я│я┌п╬я▐я┌я▄ я┐ п╨я√п╫я├я√ п©п╣я─п╣п╩я√п╨я┐, я┴п╬п╠ п©п╬я─я▐п╢п╨п╬п╡я√ п╥п╫п╟я┤п╣п╫п╫я▐
-      п╫п╟я▐п╡п╫п╦я┘ п╩п╣п╨я│п╣п╪ п╫п╣ п╥я│я┐п╡п╟п╩п╦я│я▐. }
+    { Спробуй-нарешт╕ стоять у к╕нц╕ перел╕ку, щоб порядков╕ значення
+      наявних лексем не зсувалися. }
     tkTry, tkFinally
   );
 
@@ -61,9 +61,10 @@ type
     ErrorLine: LongInt;
     ErrorColumn: LongInt;
     AsmModeIntel: Boolean;
-    IfDepth: LongInt;          { п╡я√п╢п╨я─п╦я┌я√ я┐п╪п╬п╡п╫я√ я─я√п╡п╫я√ }
-    IfActive: array[0..15] of Boolean;  { я┤п╦ п╡п╥я▐я┌п╬ пЁя√п╩п╨я┐ п╫п╟ я├я▄п╬п╪я┐ я─я√п╡п╫я√ }
-    EnumSizeOne: Boolean;       { я─п╣п╤п╦п╪ п╨п╬п╪п©п╟п╨я┌п╫п╬пЁп╬ п╥п╠п╣я─я√пЁп╟п╫п╫я▐ п©п╣я─п╣п╩я√п╨я√п╡ }
+    IfDepth: LongInt;          { в╕дкрит╕ умовн╕ р╕вн╕ }
+    IfActive: array[0..15] of Boolean;  { чи взято г╕лку на цьому р╕вн╕ }
+    IfElseSeen: array[0..15] of Boolean; { чи вже був ELSE на цьому р╕вн╕ }
+    EnumSizeOne: Boolean;       { режим компактного збер╕гання перел╕к╕в }
   end;
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
@@ -88,7 +89,10 @@ begin
   L.EnumSizeOne := False;
   L.IfDepth := 0;
   for I := 0 to 15 do
+  begin
     L.IfActive[I] := False;
+    L.IfElseSeen[I] := False;
+  end;
   if (SourceLength < 0) or ((SourceLength > 0) and (Source = nil)) then
   begin
     L.Error := leInvalidSource;
@@ -169,55 +173,63 @@ begin
     Result := Ord(C) - Ord('A') + 10;
 end;
 
-{ п⌡я√я┌п╣я─п╟ KOI8-U (RFC 2319, CP21866). п■п╤п╣я─п╣п╩п╟ п▓п╦я┬п╫я√ Б─■ п╠п╟п╧я┌п╦ KOI8-U, я┌п╬п╤
-  п╨п╦я─п╦п╩п╦я├я▐ п╡ я√п╪п╣п╫п╟я┘ я├п╣ п╠п╟п╧я┌п╦ >= $A3. п²п╣ п╡я│я▐ п╡п╣я─я┘п╫я▐ п©п╬п╩п╬п╡п╦п╫п╟: $80..$9F я├п╣
-  п©я│п╣п╡п╢п╬пЁя─п╟я└я√п╨п╟ п╧ п╥п╫п╟п╨п╦, п╟ я┐п╨я─п╟я≈п╫я│я▄п╨я√ р░ п└ п├ п┤ п╩п╣п╤п╟я┌я▄ п╫п╦п╤я┤п╣ $C0, я┌п╬п╪я┐
-  п╢я√п╟п©п╟п╥п╬п╫ $C0..$FF я▐п╨ б╚я┐я│п╣ п╨п╦я─п╦п╩п╦я┤п╫п╣б╩ п╠я┐п╡ п╠п╦ я┘п╦п╠п╫п╦п╪.
-  п²п╟п╠я√я─ п╥п╡я√я─п╣п╫п╬ п╥ п╨п╬п╢п╣п╨п╬п╪ koi8_u (Python), я▐п╨п╦п╧ я│п╩я√п╢я┐я■ RFC 2319: 126
-  п╩я√я┌п╣я─п╫п╦я┘ п╠п╟п╧я┌я√п╡, п╡п╦я│п╬п╨я√ Б─■ $A3 $A4 $A6 $A7 $AD $B3 $B4 $B6 $B7 $BD,
-  $C0..$DF, $E0..$FF. }
-function IsKoI8ULetterByte(C: Char): Boolean;
-begin
-  case Ord(C) of
-    $A3, $A4, $A6, $A7, $AD, $B3, $B4, $B6, $B7, $BD,
-    $C0..$DF, $E0..$FF:
-      Result := True;
-  else
-    Result := False;
-  end;
-end;
-
+{ Л╕тера KOI8-U (RFC 2319, CP21866). Джерела Вишн╕ - байти KOI8-U, тож
+  кирилиця в ╕менах це байти >= $A3. Не вся верхня половина: $80..$9F це
+  псевдограф╕ка й знаки, а укра╖нськ╕ ╫ ╢ ╤ ╥ лежать нижче $C0, тому
+  д╕апазон $C0..$FF як "усе кириличне" був би хибним.
+  Наб╕р зв╕рено з кодеком koi8_u (Python), який сл╕ду╓ RFC 2319: 126
+  л╕терних байт╕в, висок╕ - $A3 $A4 $A6 $A7 $AD $B3 $B4 $B6 $B7 $BD,
+  $C0..$DF, $E0..$FF.
+  Обидв╕ перев╕рки - один б╕товий тест у множин╕ з 256 б╕т╕в. Ран╕ше
+  IsIdentifierStart робив чотири д╕апазонн╕ пор╕вняння, п'яте на
+  Ord(C) >= $A3 ╕, для байт╕в понад $A3, виклик IsKoI8ULetterByte (не
+  inline), а IsIdentifierPart додавав ще й IsDigit. Це найгаряч╕ший рядок
+  лексера: в╕н викону╓ться на кожен байт ╕дентиф╕катора, тобто на
+  б╕льш╕сть байт╕в джерела. Множина комп╕лю╓ться в перев╕рку одного б╕та,
+  тож на байт лиша╓ться завантаження байта, зсув ╕ тест.
+  Наб╕р байт╕в той самий: 127 байт╕в ╕з п╕дкресленням, зв╕рено поб╕тово
+  на вс╕х 256 значеннях. }
 function IsIdentifierStart(C: Char): Boolean inline;
 begin
-  Result := ((C >= 'a') and (C <= 'z')) or
-    ((C >= 'A') and (C <= 'Z')) or (C = '_') or IsKoI8ULetterByte(C);
+  Result := C in ['a'..'z', 'A'..'Z', '_',
+    #$A3, #$A4, #$A6, #$A7, #$AD, #$B3, #$B4, #$B6, #$B7, #$BD, #$C0..#$FF];
 end;
 
 function IsIdentifierPart(C: Char): Boolean inline;
 begin
-  Result := IsIdentifierStart(C) or IsDigit(C);
+  Result := C in ['a'..'z', 'A'..'Z', '_', '0'..'9',
+    #$A3, #$A4, #$A6, #$A7, #$AD, #$B3, #$B4, #$B6, #$B7, #$BD, #$C0..#$FF];
 end;
 
-{ п║п╨я√п╫я┤п╣п╫п╫п╦п╧ я│п©п╦я│п╬п╨ п╢п╦я─п╣п╨я┌п╦п╡, я▐п╨я√ п╫п╣ п╥п╪я√п╫я▌я▌я┌я▄ пЁя─п╟п╪п╟я┌п╦п╨я┐ п©я√п╢п╪п╫п╬п╤п╦п╫п╦.
-  п■п╦я─п╣п╨я┌п╦п╡п╟ $Z1 п╥п╟п╢п╟я■ FPC п╨п╬п╪п©п╟п╨я┌п╫п╦п╧ я└п╬я─п╪п╟я┌ п©п╣я─п╣п╩я√я┤п╣п╫я▄; backend п я√я│я┌п╬я┤п╨п╦ п╡п╤п╣
-  п╡п╦п╠п╦я─п╟я■ я┬п╦я─п╦п╫я┐ п╥п╟ п╨я√п╩я▄п╨я√я│я┌я▌ п╣п╩п╣п╪п╣п╫я┌я√п╡. Codepage UTF8 п©п╬я┌я─я√п╠п╫п╟ п╢п╩я▐ я▐п╢я─п╟.
-  Q- я√ R- п╡п╦п╪п╦п╨п╟я▌я┌я▄ п©п╣я─п╣п╡я√я─п╨п╦ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ п╧ п╢я√п╟п©п╟п╥п╬п╫я┐: п я√я│я┌п╬я┤п╨п╟ п╫п╣ п╣п╪я√я┌п╦я┌я▄
-  п╫я√ я┌п╦я┘, п╫я√ я┌п╦я┘, я┌п╬п╤ п╡п╦п╪п╨п╫п╣п╫п╦п╧ я│я┌п╟п╫ Б─■ я├п╣ я─я√п╡п╫п╬ я┌п╣, я┴п╬ п╡п╬п╫п╟ я─п╬п╠п╦я┌я▄. пёп╡я√п╪п╨п╫п╣п╫я√
-  Q+ я√ R+ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╪п╦: п╪п╬п╡я┤п╨п╦ п╠я─п╟я┌п╦ пЁя√п╩п╨я┐ п╠п╣п╥ п©п╣я─п╣п╡я√я─п╬п╨ п╫п╣ п╪п╬п╤п╫п╟.
-  Modeswitch advancedrecords п╩п╦я┬п╣ п╡п╪п╦п╨п╟я■ я│п╦п╫я┌п╟п╨я│п╦я│; я▐п╨я┴п╬ я└п╟п╧п╩ п╫п╦п╪
-  я│п╨п╬я─п╦я│я┌п╟я■я┌я▄я│я▐, п╡я√п╢п╪п╬п╡п╟ п╠я┐п╢п╣ п╫п╟ я│п╟п╪я√п╧ п╨п╬п╫я│я┌я─я┐п╨я├я√я≈, п╟ п╫п╣ я┌я┐я┌.
-  пёп╪п╬п╡п╫п╟ п╨п╬п╪п©я√п╩я▐я├я√я▐, include я┌п╟ я√п╫я┬я√ п╢п╦я─п╣п╨я┌п╦п╡п╦ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╪п╦. }
-{ п■п╦я─п╣п╨я┌п╦п╡п╟ п╨п╬п╢я┐п╡п╟п╫п╫я▐ п╢п╤п╣я─п╣п╩п╟. п═п╣пЁя√я│я┌я─ я√ п╫п╟п©п╦я│п╟п╫п╫я▐ п╫п╣ п╡п╟п╤п╩п╦п╡я√, п╠п╬ FPC
-  п©я─п╦п╧п╪п╟я■ codepage utf8, UTF8 я√ koi8u п╡ п╠я┐п╢я▄-я▐п╨п╬п╪я┐ я─п╣пЁя√я│я┌я─я√.
-  п÷я─п╬я└я√п╩я▄ п²п∙ п©п╣я─п╣п╨п╬п╢п╬п╡я┐я■ п╠п╟п╧я┌п╦: п╡я√п╫ п╩п╦я┬п╣ я└я√п╨я│я┐я■, п╡ я▐п╨п╬п╪я┐ п╨п╬п╢я┐п╡п╟п╫п╫я√
-  п╢п╤п╣я─п╣п╩п╬ п╡п╤п╣ п╥п╟п©п╦я│п╟п╫п╬. п╕я√п╩я▄п╬п╡п╦п╧ п©я─п╬я└я√п╩я▄ п▓п╦я┬п╫я√ Б─■ я│я┌п╟п╫п╢п╟я─я┌п╫п╦п╧ KOI8-U
-  (RFC 2319, IANA MIBenum 2088, CP21866); UTF8 п╩п╦я┬п╟я■я┌я▄я│я▐ п╢п╩я▐ я└п╟п╧п╩я√п╡,
-  я▐п╨я√ я┴п╣ п╫п╣ п©п╣я─п╣п╨п╬п╢п╬п╡п╟п╫я√. }
+{ Ск╕нченний список директив, як╕ не зм╕нюють граматику п╕дмножини.
+  Директива $Z1 зада╓ FPC компактний формат перел╕чень; backend К╕сточки вже
+  вибира╓ ширину за к╕льк╕стю елемент╕в. Codepage UTF8 потр╕бна для ядра.
+  Q- ╕ R- вимикають перев╕рки переповнення й д╕апазону: К╕сточка не ем╕тить
+  н╕ тих, н╕ тих, тож вимкнений стан - це р╕вно те, що вона робить. Ув╕мкнен╕
+  Q+ ╕ R+ лишаються забороненими: мовчки брати г╕лку без перев╕рок не можна.
+  Modeswitch advancedrecords лише вмика╓ синтаксис; якщо файл ним
+  скориста╓ться, в╕дмова буде на сам╕й конструкц╕╖, а не тут.
+  Умовна комп╕ляц╕я обробля╓ться окремо нижче; include й нев╕дом╕
+  директиви лишаються в╕дмовою. }
+{ Директива кодування джерела. Рег╕стр ╕ написання не важлив╕, бо FPC
+  прийма╓ codepage utf8, UTF8 ╕ koi8u в будь-якому рег╕стр╕.
+  Проф╕ль НЕ перекодову╓ байти: в╕н лише ф╕ксу╓, в якому кодуванн╕
+  джерело вже записано. Ц╕льовий проф╕ль Вишн╕ - стандартний KOI8-U
+  (RFC 2319, IANA MIBenum 2088, CP21866); UTF8 лиша╓ться для файл╕в,
+  як╕ ще не перекодован╕. }
+function AsciiUpper(C: Char): Char inline;
+begin
+  if (C >= 'a') and (C <= 'z') then
+    Result := Chr(Ord(C) - 32)
+  else
+    Result := C;
+end;
+
 function IsCodepageDirective(const L: TLexer): Boolean;
 const
-  { PChar, п╟ п╫п╣ string: я√п╫п╢п╣п╨я│п╟я├я√я▐ п╥ п╫я┐п╩я▐, я▐п╨ я┐ я─п╣я┬я┌я√ п╨п╬п╢я┐. }
+  { PChar, а не string: ╕ндексац╕я з нуля, як у решт╕ коду. }
   Prefix: PChar = '{$CODEPAGE';
-  Names: array[0..3] of PChar = ('KOI8U', 'KOI8-U', 'CP21866', 'UTF8');
+  Names: array[0..4] of PChar = ('KOI8U', 'KOI8-U', 'CP21866', '21866', 'UTF8');
 var
   Text: array[0..47] of Char;
   Count, I, J: LongInt;
@@ -247,7 +259,7 @@ begin
       Exit;
     Inc(J);
   end;
-  { п■п╟п╩я√ Б─■ я─я√п╡п╫п╬ п╬п╢п╦п╫ п©я─п╬п╠я√п╩ я√ п╫п╟п╥п╡п╟ п©я─п╬я└я√п╩я▌ п╢п╬ п╥п╟п╨я─п╦п╡п╫п╬я≈ п╢я┐п╤п╨п╦. }
+  { Дал╕ - р╕вно один проб╕л ╕ назва проф╕лю до закривно╖ дужки. }
   for I := Low(Names) to High(Names) do
   begin
     J := 0;
@@ -281,45 +293,48 @@ begin
   for I := Low(Allowed) to High(Allowed) do
   begin
     J := 0;
-    while (Allowed[I][J] <> #0) and (At(L, J) = Allowed[I][J]) do
+    while (Allowed[I][J] <> #0) and
+          (AsciiUpper(At(L, J)) = AsciiUpper(Allowed[I][J])) do
       Inc(J);
     if Allowed[I][J] = #0 then
       Exit(True);
   end;
-  { п÷п╣я─п╣п╪п╦п╨п╟я┤ п╨п╬п╪п©я√п╩я▐я├я√я≈ `{$X-}` Б─■ п▓п≤п°п п²п∙п²п²п╞ п©п╣я─п╣п╡я√я─п╨п╦ я┤п╟я│я┐ п╡п╦п╨п╬п╫п╟п╫п╫я▐
-    FPC (п╢я√п╟п©п╟п╥п╬п╫, п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐, п╨п╬я─п╬я┌п╨п╣ п╥п╟п╪п╦п╨п╟п╫п╫я▐, я─п╬п╥п╪я√я─). п я√я│я┌п╬я┤п╨п╟
-    пЁп╣п╫п╣я─я┐я■ п╨п╬п╢ п©я─я▐п╪п╬ п╧ я┌п╟п╨п╦я┘ п©п╣я─п╣п╡я√я─п╬п╨ п╫п╣ п╪п╟я■, я┌п╬п╤ п╡п╦п╪п╨п╫п╣п╫п╫я▐ п╫п╟ п╡п╦я┘я√п╢
-    п╫п╣ п╡п©п╩п╦п╡п╟я■: п╬п╠я√я├я▐п╫п╨п╟ б╚п©п╣я─п╣п╡я√я─п╬п╨ п╫п╣ п╠я┐п╢п╣б╩ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐ я│п╟п╪п╟ я│п╬п╠п╬я▌.
-    п▒п╣п╥ я├я▄п╬пЁп╬ `{$Q-}{$R-}` я┐ kernel/wsm_block.pas п╡п╟п╩п╦п╩п╬ п╩п╣п╨я│п╣я─, я√
-    я┤п╬я┌п╦я─п╦ п╪п╬п╢я┐п╩я√ я▐п╢я─п╟ п╫п╣ п╨п╬п╪п©я√п╩я▌п╡п╟п╩п╦я│я▐ я┤п╣я─п╣п╥ п╥п╟п╩п╣п╤п╫я√я│я┌я▄.
+  { Перемикач комп╕ляц╕╖ `{$X-}` - ВИМКНЕННЯ перев╕рки часу виконання
+    FPC (д╕апазон, переповнення, коротке замикання, розм╕р). К╕сточка
+    генеру╓ код прямо й таких перев╕рок не ма╓, тож вимкнення на вих╕д
+    не вплива╓: об╕цянка "перев╕рок не буде" викону╓ться сама собою.
+    Без цього `{$Q-}{$R-}` у kernel/wsm_block.pas валило лексер, ╕
+    чотири модул╕ ядра не комп╕лювалися через залежн╕сть.
 
-    `{$X+}` Б─■ п╫п╟п╡п©п╟п╨п╦, п▓п▓п├п°п п²п∙п²п²п╞ п©п╣я─п╣п╡я√я─п╨п╦. п≥п╬пЁп╬ п©я─п╦п╧п╪п╟я┌п╦ п╫п╣ п╪п╬п╤п╫п╟:
-    п©я─п╬пЁя─п╟п╪п╟ я┌п╬п╢я√ я│п©п╬п╢я√п╡п╟я■я┌я▄я│я▐ п╫п╟ п©п╣я─п╣п╡я√я─п╨я┐, я▐п╨п╬я≈ п╪п╦ п╫п╣ п╥я─п╬п╠п╦п╪п╬, я√
-    я─я√п╥п╫п╦я├я▐ п╠я┐п╢п╣ я┌п╦я┘п╬я▌. п╒п╟п╨я√ п╢п╦я─п╣п╨я┌п╦п╡п╦ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╪п╦, я√
-    п╡п╟я─я┌п╬п╡п╦п╧ я┐ п╫п╟п╠п╬я─я√ п©п╣я─п╣п╡я√я─п╬п╨ я├п╣ я│я┌п╣я─п╣п╤п╣.
+    `{$X+}` - навпаки, ВВ╤МКНЕННЯ перев╕рки. Його приймати не можна:
+    програма тод╕ спод╕ва╓ться на перев╕рку, яко╖ ми не зробимо, ╕
+    р╕зниця буде тихою. Так╕ директиви лишаються забороненими, ╕
+    вартовий у набор╕ перев╕рок це стереже.
 
-    пёп╪п╬п╡п╫п╟ п╨п╬п╪п©я√п╩я▐я├я√я▐ ({$IFDEF}) я√ п╡п╨п╩я▌я┤п╣п╫п╫я▐ ({$I я└п╟п╧п╩}) я│я▌п╢п╦ п╫п╣
-    п©п╬я┌я─п╟п©п╩я▐я▌я┌я▄: я┐ п╫п╦я┘ п©я√я│п╩я▐ п╩я√я┌п╣я─п╦ п╧п╢п╣ п╫п╣ -. }
+    Умовна комп╕ляц╕я ({$IFDEF}) ╕ включення ({$I файл}) сюди не
+    потрапляють: у них п╕сля л╕тери йде не -. }
+  { Прийма╓мо `{$X-}` ЛИШЕ для перемикач╕в, чия об╕цянка в п╕дмножин╕
+    викону╓ться сама собою:
+      Q - перев╕рка переповнення,   R - перев╕рка д╕апазону,
+      S - перев╕рка стека,          C - твердження (assert),
+      B - коротке замикання (К╕сточка й так обчислю╓ and/or коротко:
+          зв╕рено з FPC, код виходу зб╕га╓ться).
+    Решта - В╤ДМОВА, а не тиха губка: {$T-} зм╕ню╓ тип `@` (Pointer
+    зам╕сть ^T), {$V-}/{$X-} м╕няють семантику перев╕рок, ╕ прийняти ╖х
+    означало б об╕цяти повед╕нку, яко╖ кодогенератор не робить. }
   if (At(L, 0) = '{') and (At(L, 1) = '$') then
   begin
     J := 2;
-    if ((At(L, J) >= 'A') and (At(L, J) <= 'Z')) or
-       ((At(L, J) >= 'a') and (At(L, J) <= 'z')) then
-    begin
-      Inc(J);
-      if (At(L, J) = '-') and (At(L, J + 1) = '}') then
-        Exit(True);
-    end;
+    if (At(L, J) in ['B', 'C', 'Q', 'R', 'S']) and
+       (At(L, J + 1) = '-') and (At(L, J + 2) = '}') then
+      Exit(True);
   end;
   Result := False;
 end;
 
-{ п└п╢п╦п╫п╟ я├я√п╩я▄ п я√я│я┌п╬я┤п╨п╦ Б─■ x86-64 ELF, я┌п╬п╤ CPUX86_64 п╡п╦п╥п╫п╟я┤п╣п╫п╦п╧
-  п╥п╟п╡п╤п╢п╦, п╟ UNIX Б─■ п╥п╟п╡п╤п╢п╦ п╫п╟ я┌я√п╧ п©п╩п╟я┌я└п╬я─п╪я√, п╢п╣ п я√я│я┌п╬я┤п╨п╟ п©я─п╟я├я▌я■.
-  п·п╠п╦п╢п╡я√ п╢п╦я─п╣п╨я┌п╦п╡п╦ пЁп╟я│я▐я┌я▄я│я▐ п╩п╣п╨я│п╣я─п╬п╪, я√ пЁя√п╩п╨п╟ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡
-  п©п╬я┌п╬я├я√: я┐п╪п╬п╡п╫п╬я≈ п╨п╬п╪п©я√п╩я▐я├я√я≈ я▐п╨ я┌п╟п╨п╬я≈ п╫п╣п╪п╟я■. п├п╫я┬я√ я┐п╪п╬п╡п╫я√
-  п╢п╦я─п╣п╨я┌п╦п╡п╦ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╥п╟п╠п╬я─п╬п╫п╣п╫п╦п╪п╦ Б─■ п╨я─п╟я┴п╣ п╡я√п╢п╪п╬п╡п╦я┌п╦ пЁп╬п╩п╬я│п╫п╬,
-  п╫я√п╤ п╪п╬п╡я┤п╨п╦ п╡п╥я▐я┌п╦ п╫п╣ я┌я┐ пЁя√п╩п╨я┐. }
+{ Умовн╕ директиви та назви п╕дтриманих директив пор╕внюються без
+  урахування ASCII-рег╕стру. Невзята г╕лка скану╓ться лексично:
+  рядки й коментар╕ непрозор╕ для розп╕знавання умовних директив. }
 function DirectiveIs(const L: TLexer; Directive: PChar): Boolean;
 var
   I: LongInt;
@@ -327,7 +342,7 @@ begin
   I := 0;
   while Directive[I] <> #0 do
   begin
-    if At(L, I) <> Directive[I] then
+    if AsciiUpper(At(L, I)) <> AsciiUpper(Directive[I]) then
       Exit(False);
     Inc(I);
   end;
@@ -335,29 +350,18 @@ begin
 end;
 
 function IsIntelAsmModeDirective(const L: TLexer): Boolean;
-const
-  Directive: PChar = '{$asmmode intel}';
-var
-  I: LongInt;
 begin
-  I := 0;
-  while Directive[I] <> #0 do
-  begin
-    if At(L, I) <> Directive[I] then
-      Exit(False);
-    Inc(I);
-  end;
-  Result := True;
+  Result := DirectiveIs(L, '{$asmmode intel}');
 end;
 
-{ пёп╪п╬п╡п╫п╟ п╨п╬п╪п©я√п╩я▐я├я√я▐: IFDEF, IFNDEF, ELSE, ENDIF.
-  п▓п╦п╥п╫п╟я┤п╣п╫п╦п╪п╦ п╡п╡п╟п╤п╟я▌я┌я▄я│я▐ п╩п╦я┬п╣ я┌я√ я│п╦п╪п╡п╬п╩п╦, я▐п╨я√ п©я─п╟п╡п╢п╦п╡я√ п╢п╩я▐ п╫п╟я┬п╬я≈ я├я√п╩я√ п╧
-  я│п╣я─п╣п╢п╬п╡п╦я┴п╟: CPUX86_64, CPU64, ENDIAN_LITTLE (я├я√п╩я▄ Б─■ x86-64 ELF) я√ UNIX
-  (п я√я│я┌п╬я┤п╨п╟ п©я─п╟я├я▌я■ п╫п╟ Unix, #2216). п▒я┐п╢я▄-я▐п╨п╦п╧ я√п╫я┬п╦п╧ я│п╦п╪п╡п╬п╩ п╫п╣ п╡п╦п╥п╫п╟я┤п╣п╫п╦п╧ Б─■
-  я┌п╟п╨ я│п╟п╪п╬, я▐п╨ я┐ FPC п╢п╩я▐ я│п╦п╪п╡п╬п╩я┐, я▐п╨п╬пЁп╬ п╫я√я┘я┌п╬ п╫п╣ п╬пЁп╬п╩п╬я┬я┐п╡п╟п╡.
-  п⌠я√п╩п╨я┐, я▐п╨п╬я≈ п╫п╣ п╡п╥я▐я┌п╬, п╩п╣п╨я│п╣я─ п©п╣я─п╣я│я┌я─п╦п╠я┐я■: п╡п╬п╫п╟ п╫п╣ п©п╬я┌я─п╟п©п╩я▐я■ п╡ AST, я√
-  я│п╟п╪п╣ я├я▄п╬пЁп╬ п╫п╣ п╡п╪я√п╡ я─п╬п╠п╦я┌п╦ п©п╬п©п╣я─п╣п╢п╫я√п╧ п╡п╟я─я√п╟п╫я┌, п╢п╣ п╬п╠п╦п╢п╡я√ пЁя√п╩п╨п╦ п╩п╦я┬п╟п╩п╦я│я▄
-  я┐ п©п╬я┌п╬я├я√, п╟ ELSE п╡п╥п╟пЁп╟п╩я√ п╠я┐п╡ п╥п╟п╠п╬я─п╬п╫п╣п╫п╬я▌ п╢п╦я─п╣п╨я┌п╦п╡п╬я▌. }
+{ Умовна комп╕ляц╕я: IFDEF, IFNDEF, ELSE, ENDIF.
+  Визначеними вважаються лише т╕ символи, як╕ правдив╕ для нашо╖ ц╕л╕ й
+  середовища: CPUX86_64, CPU64, ENDIAN_LITTLE (ц╕ль - x86-64 ELF) ╕ UNIX
+  (К╕сточка працю╓ на Unix, #2216). Будь-який ╕нший символ не визначений -
+  так само, як у FPC для символу, якого н╕хто не оголошував.
+  Г╕лку, яко╖ не взято, лексер перестрибу╓: вона не потрапля╓ в AST, ╕
+  саме цього не вм╕в робити попередн╕й вар╕ант, де обидв╕ г╕лки лишались
+  у потоц╕, а ELSE взагал╕ був забороненою директивою. }
 
 const
   KISTOCHKA_MAX_IF_DEPTH = 16;
@@ -368,7 +372,7 @@ begin
             DirectiveIs(L, '{$ELSE}') or DirectiveIs(L, '{$ENDIF}');
 end;
 
-{ п■п╬п╡п╤п╦п╫п╟ п©я─п╣я└я√п╨я│п╟ я┐п╪п╬п╡п╫п╬я≈ п╢п╦я─п╣п╨я┌п╦п╡п╦ п╟п╠п╬ 0, я▐п╨я┴п╬ я├п╣ п╫п╣ IFDEF/IFNDEF. }
+{ Довжина преф╕кса умовно╖ директиви або 0, якщо це не IFDEF/IFNDEF. }
 function ConditionalPrefixLength(const L: TLexer): LongInt;
 begin
   if DirectiveIs(L, '{$IFDEF ') then
@@ -378,23 +382,30 @@ begin
   Result := 0;
 end;
 
-{ п║п╦п╪п╡п╬п╩ п╡п╦п╥п╫п╟я┤п╣п╫п╦п╧, я▐п╨я┴п╬ п╧п╬пЁп╬ я√п╪'я▐ я│я┌п╬я≈я┌я▄ я┐ я│п©п╦я│п╨я┐ п©я─п╟п╡п╢п╦п╡п╦я┘ п╢п╩я▐ я├я√п╩я√. }
+{ Символ визначений, якщо його ╕м'я сто╖ть у списку правдивих для ц╕л╕. }
 function SymbolIsDefined(const L: TLexer; NameStart: LongInt): Boolean;
 const
   Known: array[0..3] of PChar =
     ('CPUX86_64', 'CPU64', 'ENDIAN_LITTLE', 'UNIX');
 var
-  I, J: LongInt;
+  I, J, AfterName: LongInt;
 begin
   for I := Low(Known) to High(Known) do
   begin
     J := 0;
     while (Known[I][J] <> #0) and (NameStart + J < L.SourceLength) and
-          (L.Source[NameStart + J] = Known[I][J]) do
+          (AsciiUpper(L.Source[NameStart + J]) = Known[I][J]) do
       Inc(J);
-    if (Known[I][J] = #0) and (NameStart + J < L.SourceLength) and
-       (L.Source[NameStart + J] = '}') then
-      Exit(True);
+    if Known[I][J] = #0 then
+    begin
+      AfterName := NameStart + J;
+      while (AfterName < L.SourceLength) and
+            IsSpace(L.Source[AfterName]) do
+        Inc(AfterName);
+      if (AfterName < L.SourceLength) and
+         (L.Source[AfterName] = '}') then
+        Exit(True);
+    end;
   end;
   Result := False;
 end;
@@ -407,47 +418,161 @@ begin
     Advance(L);
 end;
 
-{ п÷п╣я─п╣я│я┌я─п╦п╠я┐я■ пЁя√п╩п╨я┐, я▐п╨п╬я≈ п╫п╣ п╡п╥я▐я┌п╬. StopAtElse: я│п©п╦п╫п╦я┌п╦я│я▄ п╫п╟ ELSE я┌п╬пЁп╬
-  я│п╟п╪п╬пЁп╬ я─я√п╡п╫я▐ п╧ п╥я─п╬п╠п╦я┌п╦ я├я▌ пЁя√п╩п╨я┐ п╟п╨я┌п╦п╡п╫п╬я▌; я√п╫п╟п╨я┬п╣ п╢я√п╧я┌п╦ п╢п╬ ENDIF я√
-  п╥п╟п╨я─п╦я┌п╦ я─я√п╡п╣п╫я▄. п▓п╨п╩п╟п╢п╣п╫я√ я┐п╪п╬п╡п╫я√ я─я√п╡п╫я√ п╡я│п╣я─п╣п╢п╦п╫я√ п©я─п╬п©я┐я│п╨я┐ п╫п╣ я─п╟я┘я┐я▌я┌я▄я│я▐
-  п╡ IfDepth Б─■ п╡п╬п╫п╦ п╫п╣ я√я│п╫я┐я▌я┌я▄ п╢п╩я▐ я─п╣я┬я┌п╦ п╩п╣п╨я│п╣я─п╟. }
-procedure SkipInactiveBranch(var L: TLexer; StopAtElse: Boolean);
-var
-  Depth: LongInt;
+procedure SkipInactiveString(var L: TLexer);
 begin
-  Depth := 0;
+  Advance(L);                         { opening quote }
   while (L.Error = leNone) and (L.Offset < L.SourceLength) do
   begin
-    if (At(L, 0) = '{') and (At(L, 1) = '$') and
-       (DirectiveIs(L, '{$IFDEF ') or DirectiveIs(L, '{$IFNDEF ')) then
+    if At(L, 0) = '''' then
     begin
-      Inc(Depth);
-      ConsumeDirective(L);
-    end
-    else if (At(L, 0) = '{') and (At(L, 1) = '$') and
-            DirectiveIs(L, '{$ENDIF}') then
-    begin
-      if Depth = 0 then
+      if At(L, 1) = '''' then
       begin
-        ConsumeDirective(L);
-        if L.IfDepth > 0 then
-          Dec(L.IfDepth);
+        Advance(L);
+        Advance(L);                   { doubled quote inside a string }
+      end
+      else
+      begin
+        Advance(L);                   { closing quote }
         Exit;
       end;
-      Dec(Depth);
-      ConsumeDirective(L);
-    end
-    else if (At(L, 0) = '{') and (At(L, 1) = '$') and StopAtElse and
-            (Depth = 0) and DirectiveIs(L, '{$ELSE}') then
-    begin
-      ConsumeDirective(L);
-      if L.IfDepth > 0 then
-        L.IfActive[L.IfDepth - 1] := True;
-      Exit;
     end
     else
       Advance(L);
   end;
+  SetLexError(L, leUnterminatedCharacter);
+end;
+
+procedure SkipInactiveBraceComment(var L: TLexer);
+var
+  Depth: LongInt;
+begin
+  Advance(L);
+  Depth := 1;
+  while (L.Error = leNone) and (L.Offset < L.SourceLength) and
+        (Depth > 0) do
+  begin
+    if At(L, 0) = '{' then
+      Inc(Depth)
+    else if At(L, 0) = '}' then
+      Dec(Depth);
+    Advance(L);
+  end;
+  if Depth <> 0 then
+    SetLexError(L, leUnterminatedComment);
+end;
+
+procedure SkipInactiveParenComment(var L: TLexer);
+var
+  Depth: LongInt;
+begin
+  Advance(L);
+  Advance(L);
+  Depth := 1;
+  while (L.Error = leNone) and (L.Offset < L.SourceLength) and
+        (Depth > 0) do
+  begin
+    if (At(L, 0) = '(') and (At(L, 1) = '*') then
+    begin
+      Inc(Depth);
+      Advance(L);
+      Advance(L);
+    end
+    else if (At(L, 0) = '*') and (At(L, 1) = ')') then
+    begin
+      Dec(Depth);
+      Advance(L);
+      Advance(L);
+    end
+    else
+      Advance(L);
+  end;
+  if Depth <> 0 then
+    SetLexError(L, leUnterminatedComment);
+end;
+
+procedure SkipInactiveLineComment(var L: TLexer);
+begin
+  Advance(L);
+  Advance(L);
+  while (L.Offset < L.SourceLength) and
+        (At(L, 0) <> #10) and (At(L, 0) <> #13) do
+    Advance(L);
+end;
+
+{ The skipped branch is still scanned lexically: strings and comments are
+  opaque, so directive-shaped text inside them cannot change nesting. }
+procedure SkipInactiveBranch(var L: TLexer; StopAtElse: Boolean);
+var
+  Depth, Index: LongInt;
+  NestedElseSeen: array[0..KISTOCHKA_MAX_IF_DEPTH - 1] of Boolean;
+begin
+  Depth := 0;
+  while (L.Error = leNone) and (L.Offset < L.SourceLength) do
+  begin
+    if At(L, 0) = '''' then
+      SkipInactiveString(L)
+    else if (At(L, 0) = '/') and (At(L, 1) = '/') then
+      SkipInactiveLineComment(L)
+    else if (At(L, 0) = '(') and (At(L, 1) = '*') then
+      SkipInactiveParenComment(L)
+    else if At(L, 0) = '{' then
+    begin
+      if (At(L, 1) = '$') and
+         (DirectiveIs(L, '{$IFDEF ') or DirectiveIs(L, '{$IFNDEF ')) then
+      begin
+        if L.IfDepth + Depth >= KISTOCHKA_MAX_IF_DEPTH then
+        begin
+          SetLexError(L, leCompilerDirective);
+          Exit;
+        end;
+        NestedElseSeen[Depth] := False;
+        Inc(Depth);
+        ConsumeDirective(L);
+      end
+      else if (At(L, 1) = '$') and DirectiveIs(L, '{$ENDIF}') then
+      begin
+        if Depth = 0 then
+        begin
+          ConsumeDirective(L);
+          if L.IfDepth > 0 then
+            Dec(L.IfDepth);
+          Exit;
+        end;
+        Dec(Depth);
+        ConsumeDirective(L);
+      end
+      else if (At(L, 1) = '$') and DirectiveIs(L, '{$ELSE}') then
+      begin
+        if Depth > 0 then
+        begin
+          Index := Depth - 1;
+          if NestedElseSeen[Index] then
+            SetLexError(L, leCompilerDirective)
+          else
+          begin
+            NestedElseSeen[Index] := True;
+            ConsumeDirective(L);
+          end;
+        end
+        else if StopAtElse and (L.IfDepth > 0) and
+                not L.IfElseSeen[L.IfDepth - 1] then
+        begin
+          ConsumeDirective(L);
+          L.IfElseSeen[L.IfDepth - 1] := True;
+          L.IfActive[L.IfDepth - 1] := True;
+          Exit;
+        end
+        else
+          SetLexError(L, leCompilerDirective);
+      end
+      else
+        SkipInactiveBraceComment(L);
+    end
+    else
+      Advance(L);
+  end;
+  if L.Error = leNone then
+    SetLexError(L, leCompilerDirective);
 end;
 
 procedure HandleConditional(var L: TLexer);
@@ -468,18 +593,22 @@ begin
   end;
   if DirectiveIs(L, '{$ELSE}') then
   begin
-    if L.IfDepth = 0 then
+    if (L.IfDepth = 0) or L.IfElseSeen[L.IfDepth - 1] then
       SetLexError(L, leCompilerDirective)
-    else if L.IfActive[L.IfDepth - 1] then
-    begin
-      { п⌠я√п╩п╨я┐ IFDEF я┐п╤п╣ п╡п╥я▐я┌п╬: я─п╣я┬я┌п╟ п╢п╬ ENDIF п╫п╣ п©п╬я┌я─п╟п©п╩я▐я■ п╡ AST. }
-      ConsumeDirective(L);
-      SkipInactiveBranch(L, False);
-    end
     else
     begin
-      ConsumeDirective(L);
-      L.IfActive[L.IfDepth - 1] := True;
+      L.IfElseSeen[L.IfDepth - 1] := True;
+      if L.IfActive[L.IfDepth - 1] then
+      begin
+        { Г╕лку IFDEF уже взято: решта до ENDIF не потрапля╓ в AST. }
+        ConsumeDirective(L);
+        SkipInactiveBranch(L, False);
+      end
+      else
+      begin
+        ConsumeDirective(L);
+        L.IfActive[L.IfDepth - 1] := True;
+      end;
     end;
     Exit;
   end;
@@ -498,6 +627,7 @@ begin
     Exit;
   end;
   L.IfActive[L.IfDepth] := Defined;
+  L.IfElseSeen[L.IfDepth] := False;
   Inc(L.IfDepth);
   ConsumeDirective(L);
   if not Defined then
@@ -508,14 +638,22 @@ procedure SkipTrivia(var L: TLexer);
 var
   Depth: LongInt;
   KeepSkipping: Boolean;
+  C: Char;
 begin
   KeepSkipping := True;
   while (L.Error = leNone) and (L.Offset < L.SourceLength) and
     KeepSkipping do
   begin
-    if IsSpace(At(L, 0)) then
+    { Байт п╕д курсором чита╓мо один раз на ╕терац╕ю. Ран╕ше тут стояло
+      три окрем╕ At(L, 0): у IsSpace, у перев╕рц╕ подв╕йного слеша ╕ в
+      перев╕рц╕ ф╕гурно╖ дужки, тобто на кожен токен припадало до трьох
+      зайвих перев╕рок меж ╕ завантажень того самого байта. At не ма╓
+      поб╕чних ефект╕в ╕ до Advance не зм╕ню╓ться, тож локаль да╓ той
+      самий результат. }
+    C := At(L, 0);
+    if IsSpace(C) then
       Advance(L)
-    else if (At(L, 0) = '/') and (At(L, 1) = '/') then
+    else if (C = '/') and (At(L, 1) = '/') then
     begin
       Advance(L);
       Advance(L);
@@ -523,7 +661,7 @@ begin
         (At(L, 0) <> #10) and (At(L, 0) <> #13) do
         Advance(L);
     end
-    else if At(L, 0) = '{' then
+    else if C = '{' then
     begin
       if (At(L, 1) = '$') and IsConditionalDirective(L) then
         HandleConditional(L)
@@ -536,13 +674,20 @@ begin
         if IsIntelAsmModeDirective(L) then
           L.AsmModeIntel := True;
         Advance(L);
-        { п╞п╨ я┐ FPC, я└я√пЁя┐я─п╫я√ п╨п╬п╪п╣п╫я┌п╟я─я√ п╪п╬п╤я┐я┌я▄ п╪я√я│я┌п╦я┌п╦ п╡п╨п╩п╟п╢п╣п╫я√ я─я√п╡п╫я√. }
+        { Як у FPC, ф╕гурн╕ коментар╕ можуть м╕стити вкладен╕ р╕вн╕. }
         Depth := 1;
         while (L.Offset < L.SourceLength) and (Depth > 0) do
         begin
-          if At(L, 0) = '{' then
+          { п▒п╟п╧я┌ я┌я√п╩п╟ п╨п╬п╪п╣п╫я┌п╟я─я▐ я┤п╦я┌п╟я■п╪п╬ п╬п╢п╦п╫ я─п╟п╥, я▐п╨ я√ п╠п╟п╧я┌ п╫п╟ п╡я┘п╬п╢я√
+            SkipTrivia. п═п╟п╫я√я┬п╣ я┌я┐я┌ я│я┌п╬я▐п╩п╬ п╢п╡п╟ At(L, 0) п╫п╟ п╨п╬п╤п╣п╫ п╠п╟п╧я┌: п©п╣я─я┬п╦п╧
+            я┐ п©п╣я─п╣п╡я√я─я├я√ '{', п╢я─я┐пЁп╦п╧ я┐ п©п╣я─п╣п╡я√я─я├я√ '}' Б─■ я┌п╬п╠я┌п╬ п╫п╟ п╨п╬п╤п╣п╫ п╠п╟п╧я┌
+            п╨п╬п╪п╣п╫я┌п╟я─я▐ п©я─п╦п©п╟п╢п╟п╩п╟ п╥п╟п╧п╡п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╪п╣п╤ я√ п╥п╟п╧п╡п╣ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я▐
+            я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ п╠п╟п╧я┌п╟. At п╫п╣ п╪п╟я■ п©п╬п╠я√я┤п╫п╦я┘ п╣я└п╣п╨я┌я√п╡ я√ п╢п╬ Advance п╫п╣
+            п╥п╪я√п╫я▌я■я┌я▄я│я▐, я┌п╬п╤ п╩п╬п╨п╟п╩я▄ п╢п╟я■ я┌п╬п╧ я│п╟п╪п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌. }
+          C := At(L, 0);
+          if C = '{' then
             Depth := Depth + 1
-          else if At(L, 0) = '}' then
+          else if C = '}' then
             Depth := Depth - 1;
           Advance(L);
         end;
@@ -550,7 +695,7 @@ begin
           SetLexError(L, leUnterminatedComment);
       end;
     end
-    else if (At(L, 0) = '(') and (At(L, 1) = '*') then
+    else if (C = '(') and (At(L, 1) = '*') then
     begin
       { Pascal compiler directives also use the (*$...*) comment form. }
       if At(L, 2) = '$' then
@@ -587,18 +732,19 @@ begin
 end;
 
 function WordIsAt(const L: TLexer; StartAt, WordLength: LongInt;
-  Spelling: PChar): Boolean;
+  ExpectedLength: LongInt; Spelling: PChar): Boolean;
 var
-  I, ExpectedLength: LongInt;
+  I: LongInt;
   A, B: Char;
 begin
   Result := False;
-  if (L.Source = nil) or (WordLength <= 0) or (Spelling = nil) then
+  if (L.Source = nil) or (WordLength <= 0) or (Spelling = nil) or
+     (ExpectedLength <= 0) then
     Exit;
-  { п╗п╡п╦п╢п╨п╟ п╡я√п╢п╪п╬п╡п╟ п╥п╟ п©п╣я─я┬п╬я▌ п╩я√я┌п╣я─п╬я▌. KeywordKind п©п╣я─п╣п╠п╦я─п╟я■ п╠п╩п╦п╥я▄п╨п╬ 80
-    п╡п╟я─я√п╟п╫я┌я√п╡ п╫п╟ п╨п╬п╤п╣п╫ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─; п╠п╣п╥ я├я√я■я≈ п©п╣я─п╣п╡я√я─п╨п╦ п╨п╬п╤п╣п╫ я√п╥ п╫п╦я┘
-    я│п©п╣я─я┬я┐ я│п╨п╟п╫я┐я■ Spelling п╢п╬ #0, я┴п╬п╠ п╢я√п╥п╫п╟я┌п╦я│я▐ п╢п╬п╡п╤п╦п╫я┐. п≈п╠я√пЁ п©п╣я─я┬п╬я≈ п╩я√я┌п╣я─п╦
-    п╩п╦я┬п╟я■ п©п╬п╡п╫п╦п╧ я┬п╩я▐я┘ п╩п╦я┬п╣ п╢п╩я▐ ~1/26 п╨п╟п╫п╢п╦п╢п╟я┌я√п╡. }
+  { Швидка в╕дмова за першою л╕терою. KeywordKind перебира╓ близько 80
+    вар╕ант╕в на кожен ╕дентиф╕катор; без ц╕╓╖ перев╕рки кожен ╕з них
+    спершу скану╓ Spelling до #0, щоб д╕знатися довжину. Зб╕г першо╖ л╕тери
+    лиша╓ повний шлях лише для ~1/26 кандидат╕в. }
   A := L.Source[StartAt];
   B := Spelling[0];
   if (A >= 'A') and (A <= 'Z') then
@@ -607,9 +753,9 @@ begin
     B := Chr(Ord(B) + 32);
   if A <> B then
     Exit;
-  ExpectedLength := 0;
-  while Spelling[ExpectedLength] <> #0 do
-    ExpectedLength := ExpectedLength + 1;
+  { Довжину л╕терала переда╓ виклик: ран╕ше вона рахувалася циклом до #0
+    на кожен ╕з 80 кандидат╕в KeywordKind, тобто на кожен ╕дентиф╕катор
+    файла. Стала з м╕сця виклику не може роз╕йтися з л╕тералом. }
   if WordLength <> ExpectedLength then
     Exit;
   for I := 0 to WordLength - 1 do
@@ -634,91 +780,91 @@ begin
   First := L.Source[StartAt];
   if (First >= 'A') and (First <= 'Z') then
     First := Chr(Ord(First) + 32);
-  { п═п╬п╥пЁп╟п╩я┐п╤п╣п╫п╫я▐ п╥п╟ п©п╣я─я┬п╬я▌ п╩я√я┌п╣я─п╬я▌: п╩п╟п╫я├я▌п╤п╬п╨ я√п╥ 80 WordIsAt п╡п╦п╨п╩п╦п╨п╟п╡я│я▐ п╫п╟
-    п╨п╬п╤п╣п╫ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ я├я√п╩п╨п╬п╪, я√ я│п╟п╪п╟ п╩п╦я┬п╣ п╡я√п╢п╪п╬п╡п╟ п╥п╟ п©п╣я─я┬п╬я▌ п╩я√я┌п╣я─п╬я▌
-    п╨п╬я┬я┌я┐п╡п╟п╩п╟ п╠п╩п╦п╥я▄п╨п╬ 210 п╪п╨я│ п╫п╟ я└п╟п╧п╩ п╨п╬я─п©я┐я│я┐. пёя│п╣я─п╣п╢п╦п╫я√ п╬п╢п╫я√я■я≈ п╩я√я┌п╣я─п╦
-    п©п╬я─я▐п╢п╬п╨ п©п╣я─п╣п╡я√я─п╬п╨ п╥п╠п╣я─п╣п╤п╣п╫п╬, я┌п╬п╤ я─п╣п╥я┐п╩я▄я┌п╟я┌ я┌п╬п╧ я│п╟п╪п╦п╧. }
+  { Розгалуження за першою л╕терою: ланцюжок ╕з 80 WordIsAt викликався на
+    кожен ╕дентиф╕катор ц╕лком, ╕ сама лише в╕дмова за першою л╕терою
+    коштувала близько 210 мкс на файл корпусу. Усередин╕ одн╕╓╖ л╕тери
+    порядок перев╕рок збережено, тож результат той самий. }
   case First of
-    'a': if WordIsAt(L, StartAt, WordLength, 'array') then Result := tkArray
-      else if WordIsAt(L, StartAt, WordLength, 'asm') then Result := tkAsm
-      else if WordIsAt(L, StartAt, WordLength, 'and') then Result := tkAnd
-      else if WordIsAt(L, StartAt, WordLength, 'ansistring') then Result := tkStringType;
-    'b': if WordIsAt(L, StartAt, WordLength, 'begin') then Result := tkBegin
-      else if WordIsAt(L, StartAt, WordLength, 'byte') then Result := tkByte
-      else if WordIsAt(L, StartAt, WordLength, 'boolean') then Result := tkBoolean;
-    'c': if WordIsAt(L, StartAt, WordLength, 'const') then Result := tkConst
-      else if WordIsAt(L, StartAt, WordLength, 'case') then Result := tkCase
-      else if WordIsAt(L, StartAt, WordLength, 'char') then Result := tkChar
-      else if WordIsAt(L, StartAt, WordLength, 'class') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'constructor') then Result := tkForbidden;
-    'd': if WordIsAt(L, StartAt, WordLength, 'do') then Result := tkDo
-      else if WordIsAt(L, StartAt, WordLength, 'downto') then Result := tkDownto
-      else if WordIsAt(L, StartAt, WordLength, 'div') then Result := tkDiv
-      else if WordIsAt(L, StartAt, WordLength, 'dynamic') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'destructor') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'dispose') then Result := tkForbidden;
-    'e': if WordIsAt(L, StartAt, WordLength, 'end') then Result := tkEnd
-      else if WordIsAt(L, StartAt, WordLength, 'else') then Result := tkElse
-      else if WordIsAt(L, StartAt, WordLength, 'except') then Result := tkForbidden;
-    'f': if WordIsAt(L, StartAt, WordLength, 'function') then Result := tkFunction
-      else if WordIsAt(L, StartAt, WordLength, 'for') then Result := tkFor
-      else if WordIsAt(L, StartAt, WordLength, 'finally') then Result := tkFinally
-      else if WordIsAt(L, StartAt, WordLength, 'false') then Result := tkFalse;
-    'g': if WordIsAt(L, StartAt, WordLength, 'generic') then Result := tkForbidden;
-    'h': if WordIsAt(L, StartAt, WordLength, 'helper') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'helpers') then Result := tkForbidden;
-    'i': if WordIsAt(L, StartAt, WordLength, 'interface') then Result := tkInterface
-      else if WordIsAt(L, StartAt, WordLength, 'implementation') then Result := tkImplementation
-      else if WordIsAt(L, StartAt, WordLength, 'if') then Result := tkIf
-      else if WordIsAt(L, StartAt, WordLength, 'in') then Result := tkIn
-      else if WordIsAt(L, StartAt, WordLength, 'int64') then Result := tkInt64;
-    'l': if WordIsAt(L, StartAt, WordLength, 'longword') then Result := tkLongWord
-      else if WordIsAt(L, StartAt, WordLength, 'longint') then Result := tkLongInt;
-    'm': if WordIsAt(L, StartAt, WordLength, 'mod') then Result := tkMod;
-    'n': if WordIsAt(L, StartAt, WordLength, 'not') then Result := tkNot
-      else if WordIsAt(L, StartAt, WordLength, 'nil') then Result := tkNil
-      else if WordIsAt(L, StartAt, WordLength, 'new') then Result := tkForbidden;
-    'o': if WordIsAt(L, StartAt, WordLength, 'out') then Result := tkOut
-      else if WordIsAt(L, StartAt, WordLength, 'of') then Result := tkOf
-      else if WordIsAt(L, StartAt, WordLength, 'or') then Result := tkOr
-      else if WordIsAt(L, StartAt, WordLength, 'object') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'overload') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'override') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'operator') then Result := tkForbidden;
-    'p': if WordIsAt(L, StartAt, WordLength, 'program') then Result := tkProgram
-      else if WordIsAt(L, StartAt, WordLength, 'procedure') then Result := tkProcedure
-      else if WordIsAt(L, StartAt, WordLength, 'packed') then Result := tkPacked
-      else if WordIsAt(L, StartAt, WordLength, 'ptrint') then Result := tkInt64
-      else if WordIsAt(L, StartAt, WordLength, 'pointer') then Result := tkPointer
-      else if WordIsAt(L, StartAt, WordLength, 'ptruint') then Result := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 'property') then Result := tkForbidden;
-    'q': if WordIsAt(L, StartAt, WordLength, 'qword') then Result := tkQWord;
-    'r': if WordIsAt(L, StartAt, WordLength, 'repeat') then Result := tkRepeat
-      else if WordIsAt(L, StartAt, WordLength, 'record') then Result := tkRecord
-      else if WordIsAt(L, StartAt, WordLength, 'raise') then Result := tkForbidden;
-    's': if WordIsAt(L, StartAt, WordLength, 'set') then Result := tkSet
-      else if WordIsAt(L, StartAt, WordLength, 'shl') then Result := tkShl
-      else if WordIsAt(L, StartAt, WordLength, 'shr') then Result := tkShr
-      else if WordIsAt(L, StartAt, WordLength, 'sizeint') then Result := tkInt64
-      else if WordIsAt(L, StartAt, WordLength, 'sizeuint') then Result := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 'string') then Result := tkStringType
-      else if WordIsAt(L, StartAt, WordLength, 'specialize') then Result := tkForbidden;
-    't': if WordIsAt(L, StartAt, WordLength, 'type') then Result := tkType
-      else if WordIsAt(L, StartAt, WordLength, 'then') then Result := tkThen
-      else if WordIsAt(L, StartAt, WordLength, 'to') then Result := tkTo
-      else if WordIsAt(L, StartAt, WordLength, 'try') then Result := tkTry
-      else if WordIsAt(L, StartAt, WordLength, 'true') then Result := tkTrue;
-    'u': if WordIsAt(L, StartAt, WordLength, 'unit') then Result := tkUnit
-      else if WordIsAt(L, StartAt, WordLength, 'uses') then Result := tkUses
-      else if WordIsAt(L, StartAt, WordLength, 'until') then Result := tkUntil
-      else if WordIsAt(L, StartAt, WordLength, 'unicodestring') then Result := tkStringType;
-    'v': if WordIsAt(L, StartAt, WordLength, 'var') then Result := tkVar
-      else if WordIsAt(L, StartAt, WordLength, 'virtual') then Result := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 'variant') then Result := tkForbidden;
-    'w': if WordIsAt(L, StartAt, WordLength, 'while') then Result := tkWhile
-      else if WordIsAt(L, StartAt, WordLength, 'word') then Result := tkWord
-      else if WordIsAt(L, StartAt, WordLength, 'widestring') then Result := tkForbidden;
-    'x': if WordIsAt(L, StartAt, WordLength, 'xor') then Result := tkXor;
+    'a': if WordIsAt(L, StartAt, WordLength, 5, 'array') then Result := tkArray
+      else if WordIsAt(L, StartAt, WordLength, 3, 'asm') then Result := tkAsm
+      else if WordIsAt(L, StartAt, WordLength, 3, 'and') then Result := tkAnd
+      else if WordIsAt(L, StartAt, WordLength, 10, 'ansistring') then Result := tkStringType;
+    'b': if WordIsAt(L, StartAt, WordLength, 5, 'begin') then Result := tkBegin
+      else if WordIsAt(L, StartAt, WordLength, 4, 'byte') then Result := tkByte
+      else if WordIsAt(L, StartAt, WordLength, 7, 'boolean') then Result := tkBoolean;
+    'c': if WordIsAt(L, StartAt, WordLength, 5, 'const') then Result := tkConst
+      else if WordIsAt(L, StartAt, WordLength, 4, 'case') then Result := tkCase
+      else if WordIsAt(L, StartAt, WordLength, 4, 'char') then Result := tkChar
+      else if WordIsAt(L, StartAt, WordLength, 5, 'class') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 11, 'constructor') then Result := tkForbidden;
+    'd': if WordIsAt(L, StartAt, WordLength, 2, 'do') then Result := tkDo
+      else if WordIsAt(L, StartAt, WordLength, 6, 'downto') then Result := tkDownto
+      else if WordIsAt(L, StartAt, WordLength, 3, 'div') then Result := tkDiv
+      else if WordIsAt(L, StartAt, WordLength, 7, 'dynamic') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 10, 'destructor') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 7, 'dispose') then Result := tkForbidden;
+    'e': if WordIsAt(L, StartAt, WordLength, 3, 'end') then Result := tkEnd
+      else if WordIsAt(L, StartAt, WordLength, 4, 'else') then Result := tkElse
+      else if WordIsAt(L, StartAt, WordLength, 6, 'except') then Result := tkForbidden;
+    'f': if WordIsAt(L, StartAt, WordLength, 8, 'function') then Result := tkFunction
+      else if WordIsAt(L, StartAt, WordLength, 3, 'for') then Result := tkFor
+      else if WordIsAt(L, StartAt, WordLength, 7, 'finally') then Result := tkFinally
+      else if WordIsAt(L, StartAt, WordLength, 5, 'false') then Result := tkFalse;
+    'g': if WordIsAt(L, StartAt, WordLength, 7, 'generic') then Result := tkForbidden;
+    'h': if WordIsAt(L, StartAt, WordLength, 6, 'helper') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 7, 'helpers') then Result := tkForbidden;
+    'i': if WordIsAt(L, StartAt, WordLength, 9, 'interface') then Result := tkInterface
+      else if WordIsAt(L, StartAt, WordLength, 14, 'implementation') then Result := tkImplementation
+      else if WordIsAt(L, StartAt, WordLength, 2, 'if') then Result := tkIf
+      else if WordIsAt(L, StartAt, WordLength, 2, 'in') then Result := tkIn
+      else if WordIsAt(L, StartAt, WordLength, 5, 'int64') then Result := tkInt64;
+    'l': if WordIsAt(L, StartAt, WordLength, 8, 'longword') then Result := tkLongWord
+      else if WordIsAt(L, StartAt, WordLength, 7, 'longint') then Result := tkLongInt;
+    'm': if WordIsAt(L, StartAt, WordLength, 3, 'mod') then Result := tkMod;
+    'n': if WordIsAt(L, StartAt, WordLength, 3, 'not') then Result := tkNot
+      else if WordIsAt(L, StartAt, WordLength, 3, 'nil') then Result := tkNil
+      else if WordIsAt(L, StartAt, WordLength, 3, 'new') then Result := tkForbidden;
+    'o': if WordIsAt(L, StartAt, WordLength, 3, 'out') then Result := tkOut
+      else if WordIsAt(L, StartAt, WordLength, 2, 'of') then Result := tkOf
+      else if WordIsAt(L, StartAt, WordLength, 2, 'or') then Result := tkOr
+      else if WordIsAt(L, StartAt, WordLength, 6, 'object') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 8, 'overload') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 8, 'override') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 8, 'operator') then Result := tkForbidden;
+    'p': if WordIsAt(L, StartAt, WordLength, 7, 'program') then Result := tkProgram
+      else if WordIsAt(L, StartAt, WordLength, 9, 'procedure') then Result := tkProcedure
+      else if WordIsAt(L, StartAt, WordLength, 6, 'packed') then Result := tkPacked
+      else if WordIsAt(L, StartAt, WordLength, 6, 'ptrint') then Result := tkInt64
+      else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then Result := tkPointer
+      else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then Result := tkPtrUInt
+      else if WordIsAt(L, StartAt, WordLength, 8, 'property') then Result := tkForbidden;
+    'q': if WordIsAt(L, StartAt, WordLength, 5, 'qword') then Result := tkQWord;
+    'r': if WordIsAt(L, StartAt, WordLength, 6, 'repeat') then Result := tkRepeat
+      else if WordIsAt(L, StartAt, WordLength, 6, 'record') then Result := tkRecord
+      else if WordIsAt(L, StartAt, WordLength, 5, 'raise') then Result := tkForbidden;
+    's': if WordIsAt(L, StartAt, WordLength, 3, 'set') then Result := tkSet
+      else if WordIsAt(L, StartAt, WordLength, 3, 'shl') then Result := tkShl
+      else if WordIsAt(L, StartAt, WordLength, 3, 'shr') then Result := tkShr
+      else if WordIsAt(L, StartAt, WordLength, 7, 'sizeint') then Result := tkInt64
+      else if WordIsAt(L, StartAt, WordLength, 8, 'sizeuint') then Result := tkPtrUInt
+      else if WordIsAt(L, StartAt, WordLength, 6, 'string') then Result := tkStringType
+      else if WordIsAt(L, StartAt, WordLength, 10, 'specialize') then Result := tkForbidden;
+    't': if WordIsAt(L, StartAt, WordLength, 4, 'type') then Result := tkType
+      else if WordIsAt(L, StartAt, WordLength, 4, 'then') then Result := tkThen
+      else if WordIsAt(L, StartAt, WordLength, 2, 'to') then Result := tkTo
+      else if WordIsAt(L, StartAt, WordLength, 3, 'try') then Result := tkTry
+      else if WordIsAt(L, StartAt, WordLength, 4, 'true') then Result := tkTrue;
+    'u': if WordIsAt(L, StartAt, WordLength, 4, 'unit') then Result := tkUnit
+      else if WordIsAt(L, StartAt, WordLength, 4, 'uses') then Result := tkUses
+      else if WordIsAt(L, StartAt, WordLength, 5, 'until') then Result := tkUntil
+      else if WordIsAt(L, StartAt, WordLength, 13, 'unicodestring') then Result := tkStringType;
+    'v': if WordIsAt(L, StartAt, WordLength, 3, 'var') then Result := tkVar
+      else if WordIsAt(L, StartAt, WordLength, 7, 'virtual') then Result := tkForbidden
+      else if WordIsAt(L, StartAt, WordLength, 7, 'variant') then Result := tkForbidden;
+    'w': if WordIsAt(L, StartAt, WordLength, 5, 'while') then Result := tkWhile
+      else if WordIsAt(L, StartAt, WordLength, 4, 'word') then Result := tkWord
+      else if WordIsAt(L, StartAt, WordLength, 10, 'widestring') then Result := tkForbidden;
+    'x': if WordIsAt(L, StartAt, WordLength, 3, 'xor') then Result := tkXor;
   end;
 end;
 
@@ -735,13 +881,35 @@ end;
 
 function ReadIdentifier(var L: TLexer): TToken;
 var
-  StartAt, StartLine, StartColumn: LongInt;
+  StartAt, StartLine, StartColumn, Off, Len: LongInt;
+  Src: PChar;
 begin
   StartAt := L.Offset;
   StartLine := L.Line;
   StartColumn := L.Column;
-  while IsIdentifierPart(At(L, 0)) do
-    Advance(L);
+  { Т╕ло ╕дентиф╕катора - лише л╕тери, цифри й п╕дкреслення, а серед них
+    нема╓ #10 ╕ #13. Тому Advance на такому символ╕ робить р╕вно "+1 до
+    зсуву, +1 до стовпця", ╕ прямий крок тут н╕чого не зм╕ню╓.
+    Натом╕сть зника╓ другий At ╕ друга перев╕рка меж на кожен символ:
+    цей цикл - найгаряч╕ше м╕сце лексера (18,5 % часу розбору за gprof).
+    Меж╕ перев╕ря╓ умова циклу, а Source = nil да╓ порожн╕й цикл - так
+    само, як At повертав #0 ╕ IsIdentifierPart його не приймала.
+    Покажчик, зсув ╕ довжину беремо в локальн╕ перед циклом: у т╕л╕ циклу
+    нема╓ виклик╕в, як╕ могли б зм╕нити L, тож повторне читання
+    L.Source/L.Offset/L.SourceLength з запису на кожен байт н╕чого не
+    давало. Стовпець дода╓мо одним додаванням у к╕нц╕: у т╕л╕
+    ╕дентиф╕катора нема╓ #10 ╕ #13, тож Advance додав би р╕вно ст╕льки
+    одиниць, ск╕льки байт╕в проковтнув цикл. }
+  if L.Source <> nil then
+  begin
+    Src := L.Source;
+    Off := L.Offset;
+    Len := L.SourceLength;
+    while (Off < Len) and IsIdentifierPart(Src[Off]) do
+      Off := Off + 1;
+    L.Column := L.Column + (Off - L.Offset);
+    L.Offset := Off;
+  end;
   Result := MakeToken(L, KeywordKind(L, StartAt, L.Offset - StartAt),
     StartAt, StartLine, StartColumn);
   if (Result.Kind = tkAsm) and not L.AsmModeIntel then
@@ -766,9 +934,9 @@ begin
   end
   else if At(L, 0) = '&' then
   begin
-    { п▓я√я│я√п╪п╨п╬п╡п╦п╧ п╩я√я┌п╣я─п╟п╩: &755 Б─■ я├п╣ 493. п║п╟п╪п╣ п╫п╦п╪ kistochka.lpr
-      я│я┌п╟п╡п╦я┌я▄ п©я─п╟п╡п╟ п╫п╟ п╬п╠я─п╟п╥, я√ я┤п╣я─п╣п╥ п╫я▄п╬пЁп╬ я│п╟п╪п╬я─п╬п╥п╠я√я─ я┐п©п╦я─п╟п╡я│я▐
-      п╡ я─я▐п╢п╬п╨ 527. }
+    { В╕с╕мковий л╕терал: &755 - це 493. Саме ним kistochka.lpr
+      ставить права на образ, ╕ через нього саморозб╕р упирався
+      в рядок 527. }
     Base := 8;
     Advance(L);
   end
@@ -801,7 +969,7 @@ begin
       if IsHexDigit(C) then
       begin
         Digit := HexValue(C);
-        { пё п╡я√я│я√п╪п╨п╬п╡я√п╧ п╠п╟п╥я√ 8 я√ 9 Б─■ я┐п╤п╣ п╫п╣ я├п╦я└я─п╦. }
+        { У в╕с╕мков╕й баз╕ 8 ╕ 9 - уже не цифри. }
         if (Base = 8) and (Digit > 7) then
           KeepReading := False;
       end
@@ -842,8 +1010,8 @@ begin
     Result.Kind := tkInvalid;
 end;
 
-{ п║п╨я√п╩я▄п╨п╦ я│п╦п╪п╡п╬п╩я√п╡ я┐ п╩я√я┌п╣я─п╟п╩я√, я┴п╬ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╥ п╩п╟п©п╨п╦ я┐ п©п╬п╥п╦я├я√я≈ Start (п©п╬п╢п╡п╬я■п╫п╟
-  п╩п╟п©п╨п╟ я├п╣ п╬п╢п╦п╫ я│п╦п╪п╡п╬п╩); -1, я▐п╨я┴п╬ я─я▐п╢п╬п╨ п╬п╠я√я─п╡п╟п╫п╬ п╢п╬ п╥п╟п╨я─п╦я┌п╬я≈ п╩п╟п©п╨п╦. }
+{ Ск╕льки символ╕в у л╕терал╕, що почина╓ться з лапки у позиц╕╖ Start (подво╓на
+  лапка це один символ); -1, якщо рядок об╕рвано до закрито╖ лапки. }
 function QuotedLength(const L: TLexer; Start: LongInt): LongInt;
 var
   I: LongInt;
@@ -873,8 +1041,8 @@ begin
   Result := -1;
 end;
 
-{ п═я▐п╢п╨п╬п╡п╦п╧ п╩я√я┌п╣я─п╟п╩: п╫п╣ п╬п╢п╦п╫ я│п╦п╪п╡п╬п╩. п≈п╫п╟я┤п╣п╫п╫я▐ п╫п╣ я─п╬п╥п╠п╦я─п╟я■я┌я▄я│я▐: я┌п╬п╨п╣п╫ п╩п╦я┬п╣
-  п©п╬п╥п╫п╟я┤п╟я■ п╢я√п╟п©п╟п╥п╬п╫ я┌п╣п╨я│я┌я┐, п╟ п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─ п©п╬п╨п╦ я┴п╬ п╧п╬пЁп╬ п╡я√п╢я┘п╦п╩я▐я■. }
+{ Рядковий л╕терал: не один символ. Значення не розбира╓ться: токен лише
+  познача╓ д╕апазон тексту, а кодогенератор поки що його в╕дхиля╓. }
 function ReadString(var L: TLexer): TToken;
 var
   StartAt, StartLine, StartColumn: LongInt;
@@ -990,7 +1158,7 @@ begin
 
   if (L.Offset >= L.SourceLength) and (L.IfDepth <> 0) then
   begin
-    SetLexError(L, leCompilerDirective);        { IFDEF п╠п╣п╥ ENDIF }
+    SetLexError(L, leCompilerDirective);        { IFDEF без ENDIF }
     L.IfDepth := 0;
   end;
   if L.Error <> leNone then
@@ -1032,7 +1200,7 @@ begin
   end;
   if C = '#' then
   begin
-    { п п╬п╢ я│п╦п╪п╡п╬п╩я┐: #10, #$0A. п⌡п╦я┬п╣ п╬п╢п╦п╫п╦я┤п╫п╦п╧ п╨п╬п╢ 0..255. }
+    { Код символу: #10, #$0A. Лише одиничний код 0..255. }
     Advance(L);
     if not (IsDigit(At(L, 0)) or (At(L, 0) = '$')) then
     begin

@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п║п╟п╪п╬я┌п╣я│я┌ vy_events: я┤п╣я─пЁп╟ п©п╬п╢я√п╧ я√ я─п╬п╥п╠я√я─ п╫п╟п╥п╡ п╨п╩п╟п╡я√я┬.
+{ Самотест vy_events: черга под╕й ╕ розб╕р назв клав╕ш.
 
-  п°п╬п╢я┐п╩я▄ п╫п╣ п╪п╟п╡ п©п╣я─п╣п╡я√я─п╬п╨, я┘п╬я┤ я┤п╣я─п╣п╥ п╫я▄п╬пЁп╬ п©я─п╬я┘п╬п╢я▐я┌я▄ я┐я│я√ п©п╬п╢я√я≈.
-  п÷п╬п╨я─п╦я┌п╬ п©п╬я─я▐п╢п╬п╨ я┤п╣я─пЁп╦, п©п╬я─п╬п╤п╫я■ п╡п╦п╩я┐я┤п╣п╫п╫я▐, п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐,
-  я│я┌п╡п╬я─п╣п╫п╫я▐ п©п╬п╢я√п╧ я√ п╨я─я┐пЁп╬п╡п╦п╧ я─п╬п╥п╠я√я─ KeyName/ParseKey.
+  Модуль не мав перев╕рок, хоч через нього проходять ус╕ под╕╖.
+  Покрито порядок черги, порожн╓ вилучення, переповнення,
+  створення под╕й ╕ круговий розб╕р KeyName/ParseKey.
 
-  п≈п╟п©я┐я│п╨: vy_events_selftest --selftest }
+  Запуск: vy_events_selftest --selftest }
 
 program vy_events_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_events;
@@ -41,23 +41,23 @@ var
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_events_selftest --selftest');
+    WriteLn('Використання: vy_events_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== п╖п╣я─пЁп╟ ==');
+  WriteLn('== Черга ==');
 
   QueueInit(Q);
-  Check('п©п╬я─п╬п╤п╫я▐ я┤п╣я─пЁп╟ п╫п╣ п╡я√п╢п╢п╟я■ п©п╬п╢я√я▌', not QueuePop(Q, Got));
+  Check('порожня черга не в╕дда╓ под╕ю', not QueuePop(Q, Got));
 
   QueueInit(Q);
   E := MakeKey(65, 0);
-  Check('п©п╬п╢я√я▐ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', QueuePush(Q, E));
-  Check('п©п╬п╢я√я▐ п╡п╦п╩я┐я┤п╟я■я┌я▄я│я▐', QueuePop(Q, Got));
-  Check('п╡п╦п╩я┐я┤п╣п╫п╬ я┌я┐ я│п╟п╪я┐ п╨п╩п╟п╡я√я┬я┐', Got.Key = 65, Format('%d', [Got.Key]));
-  Check('п©я√я│п╩я▐ п╡п╦п╩я┐я┤п╣п╫п╫я▐ я┤п╣я─пЁп╟ п©п╬я─п╬п╤п╫я▐', not QueuePop(Q, Got));
+  Check('под╕я прийма╓ться', QueuePush(Q, E));
+  Check('под╕я вилуча╓ться', QueuePop(Q, Got));
+  Check('вилучено ту саму клав╕шу', Got.Key = 65, Format('%d', [Got.Key]));
+  Check('п╕сля вилучення черга порожня', not QueuePop(Q, Got));
 
-  WriteLn('== п÷п╬я─я▐п╢п╬п╨ ==');
+  WriteLn('== Порядок ==');
 
   QueueInit(Q);
   for i := 1 to 3 do
@@ -71,48 +71,48 @@ begin
     end
     else
       Ok := False;
-  Check('п©п╬п╢я√я≈ п╡п╦я┘п╬п╢я▐я┌я▄ я┐ п©п╬я─я▐п╢п╨я┐ п╡я┘п╬п╢я┐', Ok);
+  Check('под╕╖ виходять у порядку входу', Ok);
 
-  WriteLn('== п÷п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ ==');
+  WriteLn('== Переповнення ==');
 
   QueueInit(Q);
   Pushed := 0;
   for i := 1 to 10000 do
     if QueuePush(Q, MakeKey(i, 0)) then
       Inc(Pushed);
-  Check('я┤п╣я─пЁп╟ п╫п╣ п©я─п╦п╧п╪п╟я■ п╠п╣п╥п╨я√п╫п╣я┤п╫п╬', Pushed < 10000,
-    Format('п©я─п╦п╧п╫я▐я┌п╬ %d', [Pushed]));
-  Check('я┤п╣я─пЁп╟ п©я─п╦п╧п╪п╟я■ я┘п╬я┤ я┴п╬я│я▄', Pushed > 0);
+  Check('черга не прийма╓ безк╕нечно', Pushed < 10000,
+    Format('прийнято %d', [Pushed]));
+  Check('черга прийма╓ хоч щось', Pushed > 0);
   while QueuePop(Q, Got) do ;
 
-  WriteLn('== п║я┌п╡п╬я─п╣п╫п╫я▐ п©п╬п╢я√п╧ ==');
+  WriteLn('== Створення под╕й ==');
 
   E := MakeKey(65, 1);
-  Check('MakeKey я│я┌п╟п╡п╦я┌я▄ п╨п╩п╟п╡я√я┬я┐', E.Key = 65);
-  Check('MakeKey я│я┌п╟п╡п╦я┌я▄ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─', E.Mods = 1);
+  Check('MakeKey ставить клав╕шу', E.Key = 65);
+  Check('MakeKey ставить модиф╕катор', E.Mods = 1);
 
   E := MakeMouse(0, 10, 20);
-  Check('MakeMouse я│я┌п╟п╡п╦я┌я▄ X', E.X = 10);
-  Check('MakeMouse я│я┌п╟п╡п╦я┌я▄ Y', E.Y = 20);
+  Check('MakeMouse ставить X', E.X = 10);
+  Check('MakeMouse ставить Y', E.Y = 20);
 
-  WriteLn('== п═п╬п╥п╠я√я─ п╫п╟п╥п╡ п╨п╩п╟п╡я√я┬ ==');
+  WriteLn('== Розб╕р назв клав╕ш ==');
 
-  Check('п©п╬я─п╬п╤п╫я▐ п╫п╟п╥п╡п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not ParseKey('', Key));
-  Check('я│п╪я√я┌я┌я▐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not ParseKey('я┌п╟п╨п╬я≈-п╨п╩п╟п╡я√я┬я√-п╫п╣п╪п╟', Key));
+  Check('порожня назва в╕дхиля╓ться', not ParseKey('', Key));
+  Check('см╕ття в╕дхиля╓ться', not ParseKey('тако╖-клав╕ш╕-нема', Key));
 
-  { п п╬п╢п╦ п╨п╩п╟п╡я√я┬ п╩я√я┌п╣я─ я├п╣ п╨п╬п╢п╦ п╪п╟п╩п╦я┘ п╩я√я┌п╣я─. }
+  { Коди клав╕ш л╕тер це коди малих л╕тер. }
   Name := KeyName(Ord('a'));
-  Check('KeyName п╫п╣ п©п╬я─п╬п╤п╫я√п╧ п╢п╩я▐ п╩я√я┌п╣я─п╦', Name <> '');
+  Check('KeyName не порожн╕й для л╕тери', Name <> '');
   Ok := ParseKey(Name, Key);
-  Check('KeyName/ParseKey п╨я─я┐пЁп╬п╡я√', Ok and (Key = Ord('a')),
-    Format('"%s" Б├▓ %d', [Name, Key]));
+  Check('KeyName/ParseKey кругов╕', Ok and (Key = Ord('a')),
+    Format('"%s" -> %d', [Name, Key]));
 
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.

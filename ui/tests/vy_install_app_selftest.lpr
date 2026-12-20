@@ -1,16 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ п║п╟п╪п╬я┌п╣я│я┌ vy_install_app: п©п╣я─п╣я┌п╡п╬я─п╣п╫п╫я▐ п╥п╫я√п╪п╨п╟ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╡ п╢п╬п╨п╟п╥п╦.
+{ Самотест vy_install_app: перетворення зн╕мка обладнання в докази.
 
-  п╕п╣ я┌п╣, я┴п╬ я√п╫я│я┌п╟п╩я▐я┌п╬я─ п©п╬п╨п╟п╥я┐я■ п╩я▌п╢п╦п╫я√ п©п╣я─п╣п╢ п╥п╟п©п╦я│п╬п╪. п╞п╨я┴п╬ п╥п╡я√я┌ п╫п╟п╥п╡п╟п╫п╬
-  я│п╡я√п╤п╦п╪, п╨п╬п╩п╦ п╡я√п╫ п╥п╟я│я┌п╟я─я√п╩п╦п╧, п╟п╠п╬ п©я─п╬я└я√п╩я▄ п╫п╟п╥п╡п╟п╫п╬ п©п╣я─п╣п╡я√я─п╣п╫п╦п╪, п╨п╬п╩п╦
-  п╢п╬п╨п╟п╥я√п╡ п╫п╣п╪п╟я■, Б─■ п╩я▌п╢п╦п╫п╟ я┐я┘п╡п╟п╩я▌я■ я─я√я┬п╣п╫п╫я▐ п╫п╟ п©я√п╢я│я┌п╟п╡я√ п╫п╣п©я─п╟п╡п╢п╦.
+  Це те, що ╕нсталятор показу╓ людин╕ перед записом. Якщо зв╕т названо
+  св╕жим, коли в╕н застар╕лий, або проф╕ль названо перев╕реним, коли
+  доказ╕в нема╓, - людина ухвалю╓ р╕шення на п╕дстав╕ неправди.
 
-  п≈п╟п©я┐я│п╨: vy_install_app_selftest --selftest }
+  Запуск: vy_install_app_selftest --selftest }
 
 program vy_install_app_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, vy_install, vy_install_hw, vy_install_app;
@@ -46,18 +46,18 @@ begin
   Hw := FreshSnap;
   Hw.Report := hrsMissing;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('п╫п╣п╪п╟я■ п╥п╡я√я┌я┐ Б─■ п╫п╣ п©п╬п╨п╟п╥п╟п╫п╬', not Ev.ReportPresent);
-  Check('п╫п╣п╪п╟я■ п╥п╡я√я┌я┐ Б─■ п╫п╣ я│п╡я√п╤п╦п╧', not Ev.ReportFresh);
+  Check('нема╓ зв╕ту - не показано', not Ev.ReportPresent);
+  Check('нема╓ зв╕ту - не св╕жий', not Ev.ReportFresh);
 
   Hw.Report := hrsStale;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('п╥п╟я│я┌п╟я─я√п╩п╦п╧ п╥п╡я√я┌ Б─■ п©п╬п╨п╟п╥п╟п╫п╬', Ev.ReportPresent);
-  Check('п╥п╟я│я┌п╟я─я√п╩п╦п╧ п╥п╡я√я┌ Б─■ п╫п╣ я│п╡я√п╤п╦п╧', not Ev.ReportFresh);
+  Check('застар╕лий зв╕т - показано', Ev.ReportPresent);
+  Check('застар╕лий зв╕т - не св╕жий', not Ev.ReportFresh);
 
   Hw.Report := hrsFresh;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('я│п╡я√п╤п╦п╧ п╥п╡я√я┌ Б─■ п©п╬п╨п╟п╥п╟п╫п╬', Ev.ReportPresent);
-  Check('я│п╡я√п╤п╦п╧ п╥п╡я√я┌ Б─■ я│п╡я√п╤п╦п╧', Ev.ReportFresh);
+  Check('св╕жий зв╕т - показано', Ev.ReportPresent);
+  Check('св╕жий зв╕т - св╕жий', Ev.ReportFresh);
 end;
 
 procedure TestReportFields;
@@ -70,8 +70,8 @@ begin
   Hw.ReportId := 'r-42';
   Hw.SchemaVersion := '1.0';
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╥п╡я√я┌я┐ п©п╣я─п╣п╫п╣я│п╣п╫п╬', Ev.ReportId = 'r-42', Ev.ReportId);
-  Check('п╡п╣я─я│я√я▐ я│я┘п╣п╪п╦ п©п╣я─п╣п╫п╣я│п╣п╫п╟', Ev.ReportSchemaVersion = '1.0',
+  Check('╕дентиф╕катор зв╕ту перенесено', Ev.ReportId = 'r-42', Ev.ReportId);
+  Check('верс╕я схеми перенесена', Ev.ReportSchemaVersion = '1.0',
     Ev.ReportSchemaVersion);
 end;
 
@@ -80,35 +80,35 @@ var
   Hw: THwSnapshot;
   Ev: TInstallerEvidence;
 begin
-  { п÷я─п╬я└я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬ Б─■ п╤п╬п╢п╫п╦я┘ я√п╫я┬п╦я┘ я│я┌п╟п╫я√п╡. }
+  { Проф╕ль не обрано - жодних ╕нших стан╕в. }
   Hw := FreshSnap;
   Hw.Report := hrsFresh;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('п╠п╣п╥ п©я─п╬я└я√п╩я▌ п╫п╣ п╬п╠я─п╟п╫п╬', not Ev.ProfileSelected);
-  Check('п╠п╣п╥ п©я─п╬я└я√п╩я▌ я│я┌п╟п╫ ipsNoProfile', Ev.ProfileState = ipsNoProfile,
+  Check('без проф╕лю не обрано', not Ev.ProfileSelected);
+  Check('без проф╕лю стан ipsNoProfile', Ev.ProfileState = ipsNoProfile,
     IntToStr(Ord(Ev.ProfileState)));
 
-  { п÷я─п╬я└я√п╩я▄ п╬п╠я─п╟п╫п╬, п╟п╩п╣ п╢п╬п╨п╟п╥я√п╡ п╫п╣п╪п╟я■. }
+  { Проф╕ль обрано, але доказ╕в нема╓. }
   Hw.ProfileSlug := 'h170';
   Hw.ProfileHasEvidence := False;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('п©я─п╬я└я√п╩я▄ п╬п╠я─п╟п╫п╬', Ev.ProfileSelected);
-  Check('п╠п╣п╥ п╢п╬п╨п╟п╥я√п╡ я│я┌п╟п╫ ipsEvidenceMissing',
+  Check('проф╕ль обрано', Ev.ProfileSelected);
+  Check('без доказ╕в стан ipsEvidenceMissing',
     Ev.ProfileState = ipsEvidenceMissing, IntToStr(Ord(Ev.ProfileState)));
 
-  { п■п╬п╨п╟п╥п╦ я■, п╟п╩п╣ п╫п╣ п╥п╠я√пЁп╟я▌я┌я▄я│я▐ п╥я√ п╥п╡я√я┌п╬п╪. }
+  { Докази ╓, але не зб╕гаються з╕ зв╕том. }
   Hw.ProfileHasEvidence := True;
   Hw.ProfileMatchesReport := False;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ я│я┌п╟п╫ ipsUnmatched', Ev.ProfileState = ipsUnmatched,
+  Check('не зб╕га╓ться стан ipsUnmatched', Ev.ProfileState = ipsUnmatched,
     IntToStr(Ord(Ev.ProfileState)));
 
-  { п■п╬п╨п╟п╥п╦ я■ п╧ п╥п╠я√пЁп╟я▌я┌я▄я│я▐. }
+  { Докази ╓ й зб╕гаються. }
   Hw.ProfileMatchesReport := True;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('п╥п╠я√пЁп╟я■я┌я▄я│я▐ я│я┌п╟п╫ ipsValidated', Ev.ProfileState = ipsValidated,
+  Check('зб╕га╓ться стан ipsValidated', Ev.ProfileState = ipsValidated,
     IntToStr(Ord(Ev.ProfileState)));
-  Check('п©я─п╟п©п╬я─п╣я├я▄ п╥п╠я√пЁя┐ п©п╣я─п╣п╫п╣я│п╣п╫п╬', Ev.ProfileMatchesReport);
+  Check('прапорець зб╕гу перенесено', Ev.ProfileMatchesReport);
 end;
 
 procedure TestDiskAndPlan;
@@ -116,14 +116,14 @@ var
   Hw: THwSnapshot;
   Ev: TInstallerEvidence;
 begin
-  { п■п╦я│п╨ п╫п╣ п╬п╠я─п╟п╫п╬ Б─■ я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╫п╣ п╥п╟я┘п╬п©п╩п╣п╫п╬, п©п╩п╟п╫ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧. }
+  { Диск не обрано - ╕дентичн╕сть не захоплено, план недоступний. }
   Hw := FreshSnap;
   Hw.Report := hrsFresh;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('п╠п╣п╥ п╢п╦я│п╨п╟ я√п╫п╢п╣п╨я│ -1', Ev.SelectedDiskIndex = -1,
+  Check('без диска ╕ндекс -1', Ev.SelectedDiskIndex = -1,
     IntToStr(Ev.SelectedDiskIndex));
-  Check('п╠п╣п╥ п╢п╦я│п╨п╟ я√п╢п╣п╫я┌п╦я┤п╫п╬я│я┌я√ п╫п╣п╪п╟я■', not Ev.TargetIdentityCaptured);
-  Check('п©п╩п╟п╫ п╫п╣ п©п╬п╨п╟п╥п╟п╫п╬', not Ev.PlanPreviewAvailable);
+  Check('без диска ╕дентичност╕ нема╓', not Ev.TargetIdentityCaptured);
+  Check('план не показано', not Ev.PlanPreviewAvailable);
 end;
 
 procedure TestEmptySnapIsSafe;
@@ -131,12 +131,12 @@ var
   Hw: THwSnapshot;
   Ev: TInstallerEvidence;
 begin
-  { п÷п╬я─п╬п╤п╫я√п╧ п╥п╫я√п╪п╬п╨ п╫п╣ п╪п╟я■ п╡п╦пЁп╟п╢я┐п╡п╟я┌п╦ п╢п╬п╨п╟п╥я√п╡. }
+  { Порожн╕й зн╕мок не ма╓ вигадувати доказ╕в. }
   FillChar(Hw, SizeOf(Hw), 0);
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('п©п╬я─п╬п╤п╫я√п╧ п╥п╫я√п╪п╬п╨ п╫п╣ п╢п╟я■ я│п╡я√п╤п╬пЁп╬ п╥п╡я√я┌я┐', not Ev.ReportFresh);
-  Check('п©п╬я─п╬п╤п╫я√п╧ п╥п╫я√п╪п╬п╨ п╫п╣ п╢п╟я■ п©я─п╬я└я√п╩я▌', not Ev.ProfileSelected);
-  Check('п©п╬я─п╬п╤п╫я√п╧ п╥п╫я√п╪п╬п╨ п╫п╣ п╢п╟я■ п©п╩п╟п╫я┐', not Ev.PlanPreviewAvailable);
+  Check('порожн╕й зн╕мок не да╓ св╕жого зв╕ту', not Ev.ReportFresh);
+  Check('порожн╕й зн╕мок не да╓ проф╕лю', not Ev.ProfileSelected);
+  Check('порожн╕й зн╕мок не да╓ плану', not Ev.PlanPreviewAvailable);
 end;
 
 var
@@ -154,19 +154,19 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_install_app: я│п╟п╪п╬я┌п╣я│я┌');
+  WriteLn('vy_install_app: самотест');
   TestReportStates;
   TestReportFields;
   TestProfileStates;
   TestDiskAndPlan;
   TestEmptySnapIsSafe;
   WriteLn;
-  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
+  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
+    WriteLn('╢ невдач╕');
     Halt(1);
   end;
-  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
+  WriteLn('ус╕ перев╕рки пройдено');
   Halt(0);
 end.

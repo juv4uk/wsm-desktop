@@ -5,7 +5,7 @@
 }
 unit vy_network_host;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 
@@ -28,7 +28,7 @@ begin
   if (Source.Count < 0) or (Source.Count > NetworkInterfacesMax) or
      (Source.AddrCount < 0) or (Source.AddrCount > NetworkInterfacesMax) then
   begin
-    ErrorText := 'п╔п╬я│я┌ п©п╬п╡п╣я─п╫я┐п╡ п╫п╣п╨п╬я─п╣п╨я┌п╫я┐ п╨я√п╩я▄п╨я√я│я┌я▄ п╪п╣я─п╣п╤п╣п╡п╦я┘ п╥п╟п©п╦я│я√п╡.';
+    ErrorText := 'Хост повернув некоректну к╕льк╕сть мережевих запис╕в.';
     Exit(False);
   end;
   Snapshot.Count := Source.Count;

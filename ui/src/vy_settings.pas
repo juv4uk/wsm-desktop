@@ -1,16 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ я│п╦я│я┌п╣п╪п╦: я┤п╦я┌п╟п╫п╫я▐, п╥п╟п©п╦я│, я└п╬я─п╪п╟я┌ (ADR 0018).
+  Налаштування системи: читання, запис, формат (ADR 0018).
 
-  п╓п╟п╧п╩ я├п╣ я│я┌п╟п╫ я│п╩я┐п╤п╠п╦ п▓п╦я┬п╫я√: `/var/lib/vyshnia/settings.conf` (п╨п╩п╟я│ б╚п║я┌п╟п╫ я│п╩я┐п╤п╠б╩ я┐
-  STATELESS-CONFIGURATION.md). п▓я√п╢п╨п╟я┌ п©п╬п╨п╬п╩я√п╫п╫я▐ п╧п╬пЁп╬ п╫п╣ п©п╬п╡п╣я─я┌п╟я■; я│п╨п╦п╫я┐я┌п╦ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ п╬п╥п╫п╟я┤п╟я■
-  п╡п╦п╢п╟п╩п╦я┌п╦ я└п╟п╧п╩. п╓п╬я─п╪п╟я┌: я─я▐п╢п╨п╦ `п╨п╩я▌я┤=п╥п╫п╟я┤п╣п╫п╫я▐`, `#` п╨п╬п╪п╣п╫я┌п╟я─, п╫п╣п╡я√п╢п╬п╪я√ п╨п╩я▌я┤я√ я√пЁп╫п╬я─я┐я▌я┌я▄я│я▐, я┴п╬п╠
-  п╫п╬п╡я√я┬п╟ я│п╦я│я┌п╣п╪п╟ п╫п╣ п╩п╟п╪п╟п╩п╟ я│я┌п╟я─я√я┬п╦п╧ я└п╟п╧п╩. п≈п╟п©п╦я│ п╟я┌п╬п╪п╟я─п╫п╦п╧: я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ я└п╟п╧п╩ я┐ я┌п╬п╪я┐ п╤ п╨п╟я┌п╟п╩п╬п╥я√,
-  fsync, п©п╣я─п╣п╧п╪п╣п╫я┐п╡п╟п╫п╫я▐. п╓п╟п╧п╩, я▐п╨п╦п╧ п╫п╣ п╡п╢п╟п╩п╬я│я▄ п©я─п╬я┤п╦я┌п╟я┌п╦, п©п╣я─п╣п╢ п©п╣я─п╣п╥п╟п©п╦я│п╬п╪ п╨п╬п©я√я▌я■я┌я▄я│я▐ п╡ `.bad`.
+  Файл це стан служби Вишн╕: `/var/lib/vyshnia/settings.conf` (клас "Стан служб" у
+  STATELESS-CONFIGURATION.md). В╕дкат покол╕ння його не поверта╓; скинути налаштування означа╓
+  видалити файл. Формат: рядки `ключ=значення`, `#` коментар, нев╕дом╕ ключ╕ ╕гноруються, щоб
+  нов╕ша система не ламала стар╕ший файл. Запис атомарний: тимчасовий файл у тому ж каталоз╕,
+  fsync, перейменування. Файл, який не вдалось прочитати, перед перезаписом коп╕ю╓ться в `.bad`.
 }
 unit vy_settings;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 interface
 
@@ -21,35 +21,35 @@ const
   SettingsVersion = 1;
 
 type
-  { пёя│я√ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ я│п╦я│я┌п╣п╪п╦ п╬п╢п╫п╦п╪ п╥п╟п©п╦я│п╬п╪: п╣п╨я─п╟п╫ я√ п╨п╩п╟п╡я√п╟я┌я┐я─п╟ (п╫п╬п╪п╣я─п╦ п╡п╦п╠п╬я─я┐, п╫п╣ п╪я√п╩я√я│п╣п╨я┐п╫п╢п╦). }
+  { Ус╕ налаштування системи одним записом: екран ╕ клав╕атура (номери вибору, не м╕л╕секунди). }
   TPrefs = record
     Screen: TScreenCfg;
     KeyDelay, KeyRate: LongInt;
     MouseDouble, MouseSpeed: LongInt;
     ClockFmt: LongInt;
-    DockShow, DockInfo, DockLayout: LongInt;            { п╢п╬п╨: п╡п╦п╢п╦п╪я√я│я┌я▄, п╪я√я│я├п╣ пЁп╬п╢п╦п╫п╫п╦п╨п╟, я─п╬п╥п╨п╩п╟п╢п╨п╟ }
+    DockShow, DockInfo, DockLayout: LongInt;            { док: видим╕сть, м╕сце годинника, розкладка }
     DeskBg, DeskNeg, Seed: LongInt;
-    Access: TAccessProfile;                              { п╢п╬я│я┌я┐п© п╟пЁп╣п╫я┌п╟ (MCP) }
-    DeskIcons: LongInt;                                  { я│я┌п╦п╩я▄ п╥п╫п╟я┤п╨я√п╡: 0 п©п╩п╬я│п╨я√, 1 п╥п╪я√я┬п╟п╫п╦п╧ }
-    TrashMode, TrashMaxMB, TrashMaxItems: LongInt;       { п п╬я┬п╦п╨: 0 п╡я─я┐я┤п╫я┐, 1 п╨п╬п╩п╦ п╠я─п╟п╨я┐я■ п╪я√я│я├я▐, 2 п╥п╟ п╪п╣п╤п╟п╪п╦ }
-    EggFirst, EggSeen: LongInt;                          { п═п═п═п═п°п°п■п■: п©п╣я─я┬п╦п╧ п╥п╟п©я┐я│п╨ я√ я│я▌я─п©я─п╦п╥ }
-    Theme: string;                                       { п╫п╟п╥п╡п╟ я┌п╣п╪п╦; '' я├п╣ п╡п╠я┐п╢п╬п╡п╟п╫п╟ }
-    IconX, IconY: array[0..IconCount - 1] of LongInt;   { -1 = п©п╬я┤п╟я┌п╨п╬п╡п╣ п╪я√я│я├п╣ }
+    Access: TAccessProfile;                              { доступ агента (MCP) }
+    DeskIcons: LongInt;                                  { стиль значк╕в: 0 плоск╕, 1 зм╕шаний }
+    TrashMode, TrashMaxMB, TrashMaxItems: LongInt;       { Кошик: 0 вручну, 1 коли браку╓ м╕сця, 2 за межами }
+    EggFirst, EggSeen: LongInt;                          { РРРРММДД: перший запуск ╕ сюрприз }
+    Theme: string;                                       { назва теми; '' це вбудована }
+    IconX, IconY: array[0..IconCount - 1] of LongInt;   { -1 = початкове м╕сце }
   end;
 
-{ п≈п╠п╦я─п╟я■ п©п╬я┌п╬я┤п╫я√ п╥п╫п╟я┤п╣п╫п╫я▐ я│п╦я│я┌п╣п╪п╦ (ScreenCfg, RepDelaySel, RepRateSel) я√ п╫п╟п╡п©п╟п╨п╦. }
+{ Збира╓ поточн╕ значення системи (ScreenCfg, RepDelaySel, RepRateSel) ╕ навпаки. }
 procedure PrefsCollect(out P: TPrefs);
 procedure PrefsApply(const P: TPrefs);
 
-{ п═п╬п╥п╠п╦я─п╟я■ я┌п╣п╨я│я┌ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫я▄ я┐ Cfg (п╥п╫п╟я┤п╣п╫п╫я▐, я▐п╨п╦я┘ я┐ я┌п╣п╨я│я┌я√ п╫п╣п╪п╟я■, п╩п╦я┬п╟я▌я┌я▄я│я▐). п÷п╬п╡п╣я─я┌п╟я■ '' п╟п╠п╬
-  п╬п©п╦я│ п©п╣я─я┬п╬я≈ п©п╬п╪п╦п╩п╨п╦; п©я─п╦ п©п╬п╪п╦п╩я├я√ Cfg п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐. }
+{ Розбира╓ текст налаштувань у Cfg (значення, яких у текст╕ нема╓, лишаються). Поверта╓ '' або
+  опис першо╖ помилки; при помилц╕ Cfg не зм╕ню╓ться. }
 function SettingsParse(const Text: string; var Cfg: TPrefs): string;
 function SettingsSerialize(const Cfg: TPrefs): string;
-{ п╖п╦я┌п╟я■ я└п╟п╧п╩. п▓я√п╢я│я┐я┌п╫я√п╧ я└п╟п╧п╩ я├п╣ п╫п╣ п©п╬п╪п╦п╩п╨п╟ (Cfg п╩п╦я┬п╟я■я┌я▄я│я▐). п÷п╬я─п╬п╤п╫я√п╧ Path п╡п╦п╪п╦п╨п╟я■ п╥п╠п╣я─п╣п╤п╣п╫п╫я▐. }
+{ Чита╓ файл. В╕дсутн╕й файл це не помилка (Cfg лиша╓ться). Порожн╕й Path вимика╓ збереження. }
 function SettingsLoad(const Path: string; var Cfg: TPrefs): string;
-{ п≈п╟п©п╦я│я┐я■ п╟я┌п╬п╪п╟я─п╫п╬; п©п╬п╡п╣я─я┌п╟я■ '' п╟п╠п╬ п╬п©п╦я│ п©п╬п╪п╦п╩п╨п╦. }
+{ Запису╓ атомарно; поверта╓ '' або опис помилки. }
 function SettingsSave(const Path: string; const Cfg: TPrefs): string;
-{ п■п╣ п╩п╣п╤п╦я┌я▄ я└п╟п╧п╩: п╥п╪я√п╫п╫п╟ я│п╣я─п╣п╢п╬п╡п╦я┴п╟ VY_SETTINGS, я√п╫п╟п╨я┬п╣ я│п╦я│я┌п╣п╪п╫п╦п╧ я┬п╩я▐я┘ (п╫п╟ Windows п©п╬я─п╬п╤п╫я√п╧). }
+{ Де лежить файл: зм╕нна середовища VY_SETTINGS, ╕накше системний шлях (на Windows порожн╕й). }
 function SettingsDefaultPath: string;
 
 implementation
@@ -120,7 +120,7 @@ begin
   vy_fm.TrashMaxItemsPref := P.TrashMaxItems;
   EggFirstRun := P.EggFirst;
   EggSeenDay := P.EggSeen;
-  ThemeSelect(P.Theme);   { п╥п╩п╟п╪п╟п╫п╟ я┌п╣п╪п╟ п╩п╦я┬п╟я■ п╡п╠я┐п╢п╬п╡п╟п╫я┐, п©я─п╦я┤п╦п╫п╟ п╡ ThemeError }
+  ThemeSelect(P.Theme);   { зламана тема лиша╓ вбудовану, причина в ThemeError }
   vy_access.AgentProfile := P.Access;
   for K := 0 to IconCount - 1 do
   begin
@@ -133,7 +133,7 @@ function SettingsSerialize(const Cfg: TPrefs): string;
 var
   K: LongInt;
 begin
-  Result := '# п▓п╦я┬п╫я▐: п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐ я│п╦я│я┌п╣п╪п╦. п║п╨п╦п╫я┐я┌п╦: п╡п╦п╢п╟п╩п╦я┌п╦ я├п╣п╧ я└п╟п╧п╩.' + LineEnding +
+  Result := '# Вишня: налаштування системи. Скинути: видалити цей файл.' + LineEnding +
     'version=' + IntToStr(SettingsVersion) + LineEnding +
     'screen.canvas=' + IntToStr(Cfg.Screen.Canvas) + LineEnding +
     'screen.scale=' + IntToStr(Cfg.Screen.ScaleSel) + LineEnding +
@@ -180,132 +180,132 @@ begin
         Continue;
       P := Pos('=', Line);
       if P < 2 then
-        Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': п╫п╣п╪п╟я■ п╥п╫п╟п╨п╟ б╚=б╩');
+        Exit('рядок ' + IntToStr(I + 1) + ': нема╓ знака "="');
       Key := Trim(Copy(Line, 1, P - 1));
       Value := Trim(Copy(Line, P + 1, MaxInt));
       if Key = 'version' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 1) or (V > SettingsVersion) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': п╫п╣п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╟ п╡п╣я─я│я√я▐ ' + Value);
+          Exit('рядок ' + IntToStr(I + 1) + ': неп╕дтримувана верс╕я ' + Value);
       end
       else if Key = 'screen.canvas' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V >= CanvasCount) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': screen.canvas п©п╬п╥п╟ 0..' + IntToStr(CanvasCount - 1));
+          Exit('рядок ' + IntToStr(I + 1) + ': screen.canvas поза 0..' + IntToStr(CanvasCount - 1));
         Tmp.Screen.Canvas := V;
       end
       else if Key = 'screen.scale' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V > ScaleMax) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': screen.scale п©п╬п╥п╟ 0..' + IntToStr(ScaleMax));
+          Exit('рядок ' + IntToStr(I + 1) + ': screen.scale поза 0..' + IntToStr(ScaleMax));
         Tmp.Screen.ScaleSel := V;
       end
       else if Key = 'keyboard.delay' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V >= RepDelayCount) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': keyboard.delay п©п╬п╥п╟ 0..' + IntToStr(RepDelayCount - 1));
+          Exit('рядок ' + IntToStr(I + 1) + ': keyboard.delay поза 0..' + IntToStr(RepDelayCount - 1));
         Tmp.KeyDelay := V;
       end
       else if Key = 'keyboard.rate' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V >= RepRateCount) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': keyboard.rate п©п╬п╥п╟ 0..' + IntToStr(RepRateCount - 1));
+          Exit('рядок ' + IntToStr(I + 1) + ': keyboard.rate поза 0..' + IntToStr(RepRateCount - 1));
         Tmp.KeyRate := V;
       end
       else if Key = 'mouse.double' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V >= DblCount) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': mouse.double п©п╬п╥п╟ 0..' + IntToStr(DblCount - 1));
+          Exit('рядок ' + IntToStr(I + 1) + ': mouse.double поза 0..' + IntToStr(DblCount - 1));
         Tmp.MouseDouble := V;
       end
       else if Key = 'mouse.speed' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V >= PtrCount) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': mouse.speed п©п╬п╥п╟ 0..' + IntToStr(PtrCount - 1));
+          Exit('рядок ' + IntToStr(I + 1) + ': mouse.speed поза 0..' + IntToStr(PtrCount - 1));
         Tmp.MouseSpeed := V;
       end
       else if Key = 'clock.format' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V >= ClockFmtCount) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': clock.format п©п╬п╥п╟ 0..' + IntToStr(ClockFmtCount - 1));
+          Exit('рядок ' + IntToStr(I + 1) + ': clock.format поза 0..' + IntToStr(ClockFmtCount - 1));
         Tmp.ClockFmt := V;
       end
       else if Key = 'dock.show' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V >= DockShowCount) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': dock.show п©п╬п╥п╟ 0..' + IntToStr(DockShowCount - 1));
+          Exit('рядок ' + IntToStr(I + 1) + ': dock.show поза 0..' + IntToStr(DockShowCount - 1));
         Tmp.DockShow := V;
       end
       else if Key = 'dock.info' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V >= DockInfoCount) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': dock.info п©п╬п╥п╟ 0..' + IntToStr(DockInfoCount - 1));
+          Exit('рядок ' + IntToStr(I + 1) + ': dock.info поза 0..' + IntToStr(DockInfoCount - 1));
         Tmp.DockInfo := V;
       end
       else if Key = 'trash.mode' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V > 2) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': trash.mode п©п╬п╥п╟ 0..2');
+          Exit('рядок ' + IntToStr(I + 1) + ': trash.mode поза 0..2');
         Tmp.TrashMode := V;
       end
       else if Key = 'trash.max_mb' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V > 1000000) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': trash.max_mb п©п╬п╥п╟ 0..1000000');
+          Exit('рядок ' + IntToStr(I + 1) + ': trash.max_mb поза 0..1000000');
         Tmp.TrashMaxMB := V;
       end
       else if Key = 'trash.max_items' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V > 100000) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': trash.max_items п©п╬п╥п╟ 0..100000');
+          Exit('рядок ' + IntToStr(I + 1) + ': trash.max_items поза 0..100000');
         Tmp.TrashMaxItems := V;
       end
       else if Key = 'dock.layout' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V > 1) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': dock.layout п©п╬п╥п╟ 0..1');
+          Exit('рядок ' + IntToStr(I + 1) + ': dock.layout поза 0..1');
         Tmp.DockLayout := V;
       end
       else if Key = 'desk.background' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V >= BgModeCount) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': desk.background п©п╬п╥п╟ 0..' + IntToStr(BgModeCount - 1));
+          Exit('рядок ' + IntToStr(I + 1) + ': desk.background поза 0..' + IntToStr(BgModeCount - 1));
         Tmp.DeskBg := V;
       end
       else if Key = 'desk.negative' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V > 1) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': desk.negative п©п╬п╥п╟ 0..1');
+          Exit('рядок ' + IntToStr(I + 1) + ': desk.negative поза 0..1');
         Tmp.DeskNeg := V;
       end
       else if Key = 'desk.icons' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V >= IconStyleCount) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': desk.icons п©п╬п╥п╟ 0..' + IntToStr(IconStyleCount - 1));
+          Exit('рядок ' + IntToStr(I + 1) + ': desk.icons поза 0..' + IntToStr(IconStyleCount - 1));
         Tmp.DeskIcons := V;
       end
       else if Key = 'seed.value' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': seed.value п╫п╣ я┤п╦я│п╩п╬ п╡я√п╢ 0');
+          Exit('рядок ' + IntToStr(I + 1) + ': seed.value не число в╕д 0');
         Tmp.Seed := V;
       end
       else if Key = 'theme.name' then
@@ -317,7 +317,7 @@ begin
       end
       else if (Key = 'easter.first') or (Key = 'easter.seen') then
       begin
-        { п©п╟я│я┘п╟п╩п╨п╦ п╫п╣ п╡п╟я─я┌я√ п╡я√п╢п╪п╬п╡п╦ я┤п╦я┌п╟я┌п╦ п╫п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐: п©п╬пЁп╟п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐ я├п╣ б╚я┴п╣ п╫п╣ п╠я┐п╩п╬б╩ }
+        { пасхалки не варт╕ в╕дмови читати налаштування: погане значення це "ще не було" }
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) then
           V := 0;
@@ -328,18 +328,18 @@ begin
       begin
         Val(Copy(Key, 6, Length(Key) - 7), K, Err);
         if (Err <> 0) or (K < 0) or (K >= IconCount) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': ' + Key + ': п╫п╬п╪п╣я─ я√п╨п╬п╫п╨п╦ п©п╬п╥п╟ 0..' + IntToStr(IconCount - 1));
+          Exit('рядок ' + IntToStr(I + 1) + ': ' + Key + ': номер ╕конки поза 0..' + IntToStr(IconCount - 1));
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V > 100000) then
-          Exit('я─я▐п╢п╬п╨ ' + IntToStr(I + 1) + ': ' + Key + ' п©п╬п╥п╟ 0..100000');
+          Exit('рядок ' + IntToStr(I + 1) + ': ' + Key + ' поза 0..100000');
         if Key[Length(Key)] = 'x' then
           Tmp.IconX[K] := V
         else
           Tmp.IconY[K] := V;
       end;
-      { п╫п╣п╡я√п╢п╬п╪я√ п╨п╩я▌я┤я√ я√пЁп╫п╬я─я┐я■п╪п╬ }
+      { нев╕дом╕ ключ╕ ╕гнору╓мо }
     end;
-    { access.agent.*: я│я┐п╡п╬я─п╬; я┘п╦п╠п╫п╦п╧ п©я─п╬я└я√п╩я▄ п╡я√п╢я┘п╦п╩я▐я■ п╡п╣я│я▄ я└п╟п╧п╩, п╟ п╫п╣ п╪п╬п╡я┤п╨п╦ п╢п╬п╥п╡п╬п╩я▐я■ }
+    { access.agent.*: суворо; хибний проф╕ль в╕дхиля╓ весь файл, а не мовчки дозволя╓ }
     if not AccessParse(Text, Tmp.Access, AccErr) then
       Exit(AccErr);
     Cfg := Tmp;
@@ -378,7 +378,7 @@ begin
       Exit('');
   except
     on E: Exception do
-      Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▄ п©я─п╬я┤п╦я┌п╟я┌п╦ ' + Path + ': ' + E.Message);
+      Exit('не вдалось прочитати ' + Path + ': ' + E.Message);
   end;
   Result := SettingsParse(Text, Cfg);
 end;
@@ -395,7 +395,7 @@ begin
   Data := SettingsSerialize(Cfg);
   try
     ForceDirectories(ExtractFileDir(Path));
-    { я└п╟п╧п╩, я▐п╨п╦п╧ п╫п╣ я─п╬п╥я√п╠я─п╟п╡я│я▐, п╫п╣ пЁя┐п╠п╦п╪п╬: п╨п╬п©я√я▐ п╡ .bad п©п╣я─п╣п╢ п╥п╟п╪я√п╫п╬я▌ }
+    { файл, який не роз╕брався, не губимо: коп╕я в .bad перед зам╕ною }
     if ReadAll(Path, Old) then
     begin
       Probe := Cfg;
@@ -408,25 +408,25 @@ begin
     Tmp := Path + '.tmp';
     H := FileCreate(Tmp);
     if H = THandle(-1) then
-      Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▄ я│я┌п╡п╬я─п╦я┌п╦ ' + Tmp);
+      Exit('не вдалось створити ' + Tmp);
     N := FileWrite(H, Data[1], Length(Data));
     if N <> Length(Data) then
     begin
       FileClose(H);
       DeleteFile(Tmp);
-      Exit('п╥п╟п©п╦я│ п╫п╣ п╥п╟п╡п╣я─я┬п╣п╫п╬: ' + Tmp);
+      Exit('запис не завершено: ' + Tmp);
     end;
-    FileFlush(H);          { fsync п╢п╬ п©п╣я─п╣п╧п╪п╣п╫я┐п╡п╟п╫п╫я▐ }
+    FileFlush(H);          { fsync до перейменування }
     FileClose(H);
     {$IFDEF WINDOWS}
-    DeleteFile(Path);      { Windows п╫п╣ п©я√п╢п╪я√п╫я▐я■ п╫п╟я▐п╡п╫п╦п╧ я└п╟п╧п╩ п©п╣я─п╣п╧п╪п╣п╫я┐п╡п╟п╫п╫я▐п╪; п╩п╦я┬п╣ п╢п╩я▐ я─п╬п╥я─п╬п╠п╨п╦ }
+    DeleteFile(Path);      { Windows не п╕дм╕ня╓ наявний файл перейменуванням; лише для розробки }
     {$ENDIF}
     if not RenameFile(Tmp, Path) then
-      Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▄ п╥п╟п╪я√п╫п╦я┌п╦ ' + Path);
+      Exit('не вдалось зам╕нити ' + Path);
     Result := '';
   except
     on E: Exception do
-      Result := 'п╫п╣ п╡п╢п╟п╩п╬я│я▄ п╥п╟п©п╦я│п╟я┌п╦ ' + Path + ': ' + E.Message;
+      Result := 'не вдалось записати ' + Path + ': ' + E.Message;
   end;
 end;
 

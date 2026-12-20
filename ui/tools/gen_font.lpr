@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  п÷п╣я─п╣я┌п╡п╬я─я▌я■ ui/fonts/vyshneva.txt п╫п╟ ui/src/vy_fontdata.pas (я┤п╦я│я┌п╦п╧ FPC, п╠п╣п╥ Python).
+  Перетворю╓ ui/fonts/vyshneva.txt на ui/src/vy_fontdata.pas (чистий FPC, без Python).
 
-    gen_font <п╨п╬я─я√п╫я▄ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌>           п╥п╟п©п╦я│п╟я┌п╦ vy_fontdata.pas
-    gen_font <п╨п╬я─я√п╫я▄ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌> --check   п╩п╦я┬п╣ п©п╣я─п╣п╡я√я─п╦я┌п╦, я┴п╬ я└п╟п╧п╩ п╟п╨я┌я┐п╟п╩я▄п╫п╦п╧
+    gen_font <кор╕нь репозитор╕ю>           записати vy_fontdata.pas
+    gen_font <кор╕нь репозитор╕ю> --check   лише перев╕рити, що файл актуальний
 }
 program gen_font;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8U}{$ENDIF}
 
 uses
   SysUtils, Classes, vy_fontgen;
@@ -36,7 +36,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn(StdErr, 'п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: gen_font <п╨п╬я─я√п╫я▄ я─п╣п©п╬п╥п╦я┌п╬я─я√я▌> [--check]');
+    WriteLn(StdErr, 'використання: gen_font <кор╕нь репозитор╕ю> [--check]');
     Halt(2);
   end;
   Root := IncludeTrailingPathDelimiter(ExpandFileName(ParamStr(1)));
@@ -46,13 +46,13 @@ begin
     G := FontParse(ReadAll(Src), ParseErr);
     if ParseErr <> '' then
     begin
-      WriteLn(StdErr, 'п÷п·п°п≤п⌡п п░ п╗п═п≤п╓п╒п░: ', ParseErr);
+      WriteLn(StdErr, 'ПОМИЛКА ШРИФТА: ', ParseErr);
       Halt(1);
     end;
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, 'п÷п·п°п≤п⌡п п░ п╗п═п≤п╓п╒п░: ', E.Message);
+      WriteLn(StdErr, 'ПОМИЛКА ШРИФТА: ', E.Message);
       Halt(1);
     end;
   end;
@@ -62,10 +62,10 @@ begin
     Old := ReadAll(Dst);
     if Old <> Text then
     begin
-      WriteLn(StdErr, 'vy_fontdata.pas п╥п╟я│я┌п╟я─я√п╡: п╥п╟п©я┐я│я┌я√я┌я▄ gen_font <п╨п╬я─я√п╫я▄>');
+      WriteLn(StdErr, 'vy_fontdata.pas застар╕в: запуст╕ть gen_font <кор╕нь>');
       Halt(1);
     end;
-    WriteLn('vy_fontdata.pas п╟п╨я┌я┐п╟п╩я▄п╫п╦п╧');
+    WriteLn('vy_fontdata.pas актуальний');
     Halt(0);
   end;
   F := TFileStream.Create(Dst, fmCreate);
@@ -74,5 +74,5 @@ begin
   finally
     F.Free;
   end;
-  WriteLn('п╥п╟п©п╦я│п╟п╫п╬ ui/src/vy_fontdata.pas: ', Length(G), ' п╩я√я┌п╣я─');
+  WriteLn('записано ui/src/vy_fontdata.pas: ', Length(G), ' л╕тер');
 end.
