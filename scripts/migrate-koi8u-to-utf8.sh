@@ -39,6 +39,9 @@ for file in $(git ls-files); do
     echo "WOULD CONVERT: $file"
   else
     iconv -f KOI8-U -t UTF-8 "$file" > "$file.utf8"
+    # Режим мусить пережити перекодування: mv з теки створює файл із 0644 і
+    # з'їдає +x, а на цьому вже падав CI (exit 126 на install-fpc-package.sh).
+    chmod --reference="$file" "$file.utf8"
     mv "$file.utf8" "$file"
   fi
   converted=$((converted + 1))
