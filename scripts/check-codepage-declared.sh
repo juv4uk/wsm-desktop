@@ -33,7 +33,8 @@ done
 
 if [ "$missing" -gt 0 ]; then
   echo "CODEPAGE-DECLARED-FAIL: $missing з $checked джерел не кажуть сво╓ кодування" >&2
-  echo "Додай у файл {$codepage KOI8U} (або {$codepage UTF8}, якщо це навмисний UTF-8-остр╕в)." >&2
+  # Долари екрану╓мо: у подв╕йних лапках $codepage п╕дставлявся б як зм╕нна.
+  echo 'Додай у файл {$codepage KOI8-U} (або {$codepage UTF8}, якщо це навмисний UTF-8-остр╕в).' >&2
   exit 1
 fi
 echo "CODEPAGE-DECLARED-PASS: $checked джерел ╕з не-ASCII, кожне каже сво╓ кодування"

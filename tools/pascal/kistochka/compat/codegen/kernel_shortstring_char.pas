@@ -6,6 +6,7 @@
   Тут перев╕ряються обидв╕ форми, Length, ╕ндексац╕я ╕ байт у [0].
   Код виходу мусить зб╕гтися з FPC: 11. }
 {$mode objfpc}{$H-}
+{$codepage KOI8-U}
 program kernel_shortstring_char;
 
 var
