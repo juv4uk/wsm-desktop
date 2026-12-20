@@ -38,7 +38,7 @@ jobs:
           od -An -tx1 -v "$RUNNER_TEMP/vy_wm.blob" | grep -oF 'e2 95 95' | wc -l || true
 
       - name: Test the guard against distorted display
-        run: sh tests/test-koi8u-display-guard.sh && sh scripts/check-koi8u-display.sh
+        run: sh tests/test-koi8u-display-guard.sh && bash scripts/check-koi8u-display.sh
 
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
