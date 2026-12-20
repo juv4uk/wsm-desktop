@@ -45,7 +45,7 @@ make fpc-system \
 
 ## Що цей шлях доводить
 
-`build-fpc-system.sh` явно передає один native FPC усім Pascal build targets і окремо один `x86_64-embedded` FPC kernel compiler. Скрипт не викликає Guix, Python або інший language compiler. `kernel/build-uefi-image.sh` додатково використовує стандартні інструменти компонування та побудови FAT/UEFI image: `ld`, `nm`, `objcopy`, `sgdisk`, `mkfs.vfat`, `mcopy`, `dd`.
+`build-fpc-system.sh` явно передає один native FPC усім Pascal build targets і окремо один `x86_64-embedded` FPC kernel compiler. Pascal-ядро, UI та системні програми компілюються FPC. Є одна прозора bootstrap-залежність поза цим Pascal build: зовнішній UEFI EFI loader `rust-osdev/bootloader` збирається з pinned Rust source/tag + точкового GOP patch через pinned nightly toolchain; він завершує роботу до handoff і не є частиною WSM runtime/kernel. `kernel/build-uefi-image.sh` також використовує `ld`, `nm`, `objcopy`, `sgdisk`, `mkfs.vfat`, `mcopy`, `dd`.
 
 Це **assembly path**, а не ще повністю реалізоване zero-to-bootstrap self-hosting. Для першого запуску потрібні два FPC inputs:
 
