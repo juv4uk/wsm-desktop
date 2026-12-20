@@ -213,6 +213,9 @@ var
   Action: TActionSpec;
 
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Checks := 0;
   Failures := 0;
   ListCalls := 0;

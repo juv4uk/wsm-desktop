@@ -30,6 +30,9 @@ var
   T: TWirthTable;
   S: string;
 begin
+  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
+  DefaultSystemCodePage := 21866;
+  SetMultiByteConversionCodePage(21866);
   Failures := 0;
 
   Check('посл╕довн╕сть зшива╓ через ──',
