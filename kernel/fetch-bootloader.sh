@@ -94,7 +94,7 @@ template_sha=$(git hash-object "$TEMPLATE")
 [[ "$template_sha" == "3eec812997bbd748b9fb8ae5dd9694985f32181b" ]] || {
   echo "boot config template blob mismatch: $template_sha" >&2; exit 1;
 }
-HOST_COMPILER="\${FPC_KOI8U_REAL:-$(command -v fpc || true)}"
+HOST_COMPILER="${FPC_KOI8U_REAL:-$(command -v fpc || true)}"
 [[ -n "$HOST_COMPILER" && -x "$HOST_COMPILER" ]] || {
   echo "pinned host Free Pascal compiler is required for GOP config generation" >&2; exit 1;
 }
