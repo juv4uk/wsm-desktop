@@ -15,6 +15,8 @@ procedure PutC(C: AnsiChar);
 procedure Say(S: PAnsiChar);
 procedure SayDec(V: QWord);
 procedure SayHex(V: LongWord; Width: LongInt);
+{ Те саме для 64 б╕т: адреси й CR2 у 32 б╕ти не вм╕щаються. }
+procedure SayHex64(V: QWord; Width: LongInt);
 
 implementation
 
@@ -104,6 +106,22 @@ begin
   for I := Width - 1 downto 0 do
   begin
     D := (V shr (I * 4)) and $F;
+    if D < 10 then
+      PutC(AnsiChar(Ord('0') + D))
+    else
+      PutC(AnsiChar(Ord('a') + D - 10));
+  end;
+end;
+
+procedure SayHex64(V: QWord; Width: LongInt);
+var
+  I, D: LongInt;
+begin
+  if Width > 16 then
+    Width := 16;
+  for I := Width - 1 downto 0 do
+  begin
+    D := LongInt((V shr (I * 4)) and $F);
     if D < 10 then
       PutC(AnsiChar(Ord('0') + D))
     else
