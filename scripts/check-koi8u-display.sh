@@ -4,6 +4,7 @@
 set -eu
 LC_ALL=C; export LC_ALL
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+cd "$root"
 map="$root/tools/encoding/maps/koi8u-display-conflicts.tsv"
 [ -s "$map" ] || { echo "KOI8U_DISPLAY_GUARD_FAIL: missing conflict table" >&2; exit 2; }
 bad=0
