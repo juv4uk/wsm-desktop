@@ -28,7 +28,7 @@ if ! command -v rustup >/dev/null 2>&1; then
 fi
 export PATH="$HOME/.cargo/bin:$PATH"
 command -v rustup >/dev/null 2>&1 || { echo "rustup installation failed" >&2; exit 1; }
-rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rust-src --target "$RUST_TARGET"
+rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rust-src --component llvm-tools-preview --target "$RUST_TARGET"
 cargo +"$RUST_TOOLCHAIN" --version
 rustc +"$RUST_TOOLCHAIN" --version
 
