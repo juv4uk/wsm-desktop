@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Побайтова перев╕рка кадру QEMU проти затвердженого PBM P4 (стартовий ст╕л, ui/expected/kernel-boot.pbm).
-  GOP кадр вир╕вню╓ться по центру; все поле поза еталоном ма╓ бути б╕лим.
+  ц╟ц▐ц┌ц│ц┼ц■ц▐ц≈ц│ ц░ц┘ц▓ц┘ц≈б╕ц▓ц▀ц│ ц▀ц│ц└ц▓ц∙ QEMU ц░ц▓ц▐ц■ц┴ ц ц│ц■ц≈ц┘ц▓ц└ц√ц┘ц▌ц▐ц┤ц▐ PBM P4 (ц⌠ц■ц│ц▓ц■ц▐ц≈ц┴ц┼ ц⌠ц■б╕ц▄, ui/expected/kernel-boot.pbm).
+  GOP ц▀ц│ц└ц▓ ц≈ц┴ц▓б╕ц≈ц▌ц─б╓ц■ц≤ц⌠ц▒ ц░ц▐ ц┐ц┘ц▌ц■ц▓ц∙; ц≈ц⌠ц┘ ц░ц▐ц▄ц┘ ц░ц▐ц ц│ ц┘ц■ц│ц▄ц▐ц▌ц▐ц█ ц█ц│б╓ ц┌ц∙ц■ц┴ ц┌б╕ц▄ц┴ц█.
 }
 program wsm_kernel_frame_ppm_verify;
 
@@ -142,7 +142,7 @@ procedure Verify(const PpmPath, PbmPath: string);
 var
   Ppm, Pbm: TByteArray;
   ScreenW, ScreenH, GoldenW, GoldenH: LongInt;
-  OriginX, OriginY: LongInt;
+  OriginX, OriginY, Scale, ScaleX, ScaleY: LongInt;
   X, Y, GX, GY: LongInt;
   PpmOffset, PbmOffset: QWord;
   ExpectedBlack: Boolean;
@@ -155,8 +155,18 @@ begin
   if (ScreenW < GoldenW) or (ScreenH < GoldenH) then
     raise Exception.Create('QEMU GOP mode is smaller than the 960x540 golden frame');
 
-  OriginX := (ScreenW - GoldenW) div 2;
-  OriginY := (ScreenH - GoldenH) div 2;
+  ScaleX := ScreenW div GoldenW;
+  ScaleY := ScreenH div GoldenH;
+  if ScaleX < ScaleY then
+    Scale := ScaleX
+  else
+    Scale := ScaleY;
+  if Scale > 4 then
+    Scale := 4;
+  if Scale < 1 then
+    raise Exception.Create('QEMU GOP mode is too small for the golden frame');
+  OriginX := (ScreenW - GoldenW * Scale) div 2;
+  OriginY := (ScreenH - GoldenH * Scale) div 2;
   ComparedBlack := 0;
   ComparedWhite := 0;
   OutsideWhite := 0;
@@ -169,10 +179,11 @@ begin
       G := Ppm[SizeInt(PpmOffset + 1)];
       B := Ppm[SizeInt(PpmOffset + 2)];
 
-      GX := X - OriginX;
-      GY := Y - OriginY;
-      if (GX >= 0) and (GX < GoldenW) and (GY >= 0) and (GY < GoldenH) then
+      if (X >= OriginX) and (X < OriginX + GoldenW * Scale) and
+         (Y >= OriginY) and (Y < OriginY + GoldenH * Scale) then
       begin
+        GX := (X - OriginX) div Scale;
+        GY := (Y - OriginY) div Scale;
         PbmOffset := QWord(GY) * QWord((GoldenW + 7) div 8) + QWord(GX shr 3);
         ExpectedBlack :=
           (Pbm[SizeInt(PbmOffset)] and (Byte($80) shr (GX and 7))) <> 0;
@@ -203,6 +214,7 @@ begin
   WriteLn('K0_GOLDEN_COMPARE=PASS source=ui/expected/kernel-boot.pbm',
     ' golden=', GoldenW, 'x', GoldenH,
     ' screen=', ScreenW, 'x', ScreenH,
+    ' scale=', Scale,
     ' black=', ComparedBlack,
     ' white=', ComparedWhite,
     ' outside-white=', OutsideWhite);
