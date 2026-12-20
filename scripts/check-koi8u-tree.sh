@@ -21,11 +21,17 @@ base=$(grep -E '^KOI8U_TREE utf8=[0-9]+$' "$baseline" | tail -1 | sed 's/.*utf8=
 now=0
 for f in $(git ls-files '*.pas' '*.lpr' '*.pp'); do
   [ -f "$f" ] || continue
-  LC_ALL=C grep -q '[^ -~	]' "$f" 2>/dev/null || continue
+  # A KOI8-U worktree can accidentally be valid UTF-8 byte-for-byte.
+  # Trust Git's declared encoding instead of inferring UTF-8 from bytes alone.
+  attr_line=$(git check-attr --cached working-tree-encoding -- "$f")
+  working_tree_encoding=${attr_line##*: }
+  case "$working_tree_encoding" in
+    KOI8-U|KOI8U|CP21866) continue ;;
+  esac
+  LC_ALL=C grep -q '[^ -~\t]' "$f" 2>/dev/null || continue
   iconv -f UTF-8 -t UTF-8 "$f" >/dev/null 2>&1 || continue
   now=$((now + 1))
 done
-
 echo "KOI8U_TREE utf8=$now база=$base"
 if [ "$now" -gt "$base" ]; then
   echo "ПОМИЛКА: джерел у UTF-8 побільшало ($now > $base). Перекодуй: sh scripts/koi8u-convert.sh --write <шлях>" >&2
