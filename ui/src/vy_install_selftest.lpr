@@ -2,6 +2,7 @@
 program vy_install_selftest;
 
 {$mode objfpc}{$H+}uses{$CODEPAGE UTF8}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   Classes,
   SysUtils,
   vy_install,

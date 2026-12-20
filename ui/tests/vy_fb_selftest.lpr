@@ -15,6 +15,7 @@ program vy_fb_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_fb;
 
 var

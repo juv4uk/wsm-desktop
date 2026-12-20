@@ -11,6 +11,7 @@ program vy_layout_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_events, vy_layout;
 
 var

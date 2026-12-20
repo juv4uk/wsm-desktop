@@ -13,6 +13,7 @@ program vy_install_app_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_install, vy_install_hw, vy_install_app;
 
 var

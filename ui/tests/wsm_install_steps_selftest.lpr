@@ -13,6 +13,7 @@ program wsm_install_steps_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, wsm_install_steps;
 
 var
