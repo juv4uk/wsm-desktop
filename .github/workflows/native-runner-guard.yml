@@ -35,6 +35,8 @@ jobs:
         run: sh scripts/check-koi8u-names.sh
       - name: Reject foreign Cyrillic code-page identifiers
         run: make check-encoding-identifiers
+      - name: Test the pinned FPC encoding policy
+        run: sh tests/test-fpc-encoding-policy.sh
 
       - name: Keep the UTF-8 Pascal source ratchet shrinking
         run: sh scripts/check-koi8u-tree.sh
