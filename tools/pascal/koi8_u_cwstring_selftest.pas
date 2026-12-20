@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program koi8_u_cwstring_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 { Keep this test separate from fpwidestring_selftest: cwstring installs a
   different Unicode string manager and delegates explicit codepage conversion

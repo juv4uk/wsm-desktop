@@ -9,7 +9,7 @@
   ТЕКА-КЕШУ/nar/<╕м'я-верс╕я-7hex>.nar.xz. Друку╓ ╕м'я-верс╕ю-7hex ╕ назву narinfo.
   7hex т╕ сам╕, що ╖х да╓ bazar install: початок SHA-256 нестисненого NAR.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 program bazar_cache;
 
 uses

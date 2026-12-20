@@ -2,7 +2,7 @@
 { Перев╕ря╓ дерево залежностей UI-модул╕в для ядрово╖ зб╕рки. }
 program wsm_kernel_path_check;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, Classes;

@@ -3,7 +3,7 @@
   K6: xHCI controller inventory. Т╕льки PCI config read ╕ CAP MMIO read.
   USB enumeration, controller reset, Run/Stop, doorbells ╕ DMA тут в╕дсутн╕.
 }
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 unit wsm.kernel_xhci;
 
 interface

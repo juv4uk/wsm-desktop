@@ -24,7 +24,7 @@
   Усе, що не перев╕рено проти FPC, в╕дхиля╓ться: краще в╕дмова, н╕ж тихо
   неправильна програма.
 }
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 unit kistochka_codegen;
 
 interface

@@ -4,7 +4,7 @@
   Буду╓ буфер у пам'ят╕, диска й мереж╕ не торка╓ться. }
 program wsm_memmap_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, wsm.memmap;

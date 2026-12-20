@@ -2,7 +2,7 @@
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест wsm_sha256: в╕дом╕ вектори FIPS 180-4, зб╕г з bazar_sha256 на вс╕х довжинах
   0..300 ╕ навколо меж, ╕нкрементальн╕сть (р╕зн╕ розбиття дають той самий хеш). }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 program wsm_sha256_selftest;
 
 uses

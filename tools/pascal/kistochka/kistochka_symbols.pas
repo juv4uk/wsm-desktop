@@ -8,7 +8,7 @@
 }
 unit kistochka_symbols;
 
-{$mode fpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}
 
 interface
 

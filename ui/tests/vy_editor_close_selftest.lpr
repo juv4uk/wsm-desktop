@@ -6,7 +6,7 @@
   втрачала роботу, не отримавши жодного попередження. }
 program vy_editor_close_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, vy_region, vy_wm, vy_editor, vy_editor_host, vy_editbuf, vy_out;

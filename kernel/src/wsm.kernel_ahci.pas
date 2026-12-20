@@ -24,7 +24,7 @@
 }
 unit wsm.kernel_ahci;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 interface
 

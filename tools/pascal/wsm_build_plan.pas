@@ -9,7 +9,7 @@
 
 program wsm_build_plan;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256;

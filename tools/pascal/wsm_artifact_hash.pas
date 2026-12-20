@@ -13,7 +13,7 @@
 
 program wsm_artifact_hash;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, Classes, BaseUnix, fpjson, jsonparser, bazar_sha256;

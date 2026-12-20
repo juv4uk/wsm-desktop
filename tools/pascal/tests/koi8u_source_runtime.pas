@@ -5,7 +5,7 @@
   Перекодування, яке тут перев╕ря╓ться, - саме runtime-мапа cpkoi8_u.
   Сир╕ KOI8-U л╕терали в джерел╕ в╕дстежу╓ #2702. }
 program koi8u_source_runtime;
-{$mode objfpc}{$H-}
+{$mode objfpc}{$H-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses SysUtils, cpkoi8_u, fpwidestring;
 type TKoi8U = type AnsiString(21866);

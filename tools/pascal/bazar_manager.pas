@@ -7,13 +7,13 @@
 }
 unit bazar_manager;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 interface
 
 uses
   SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF},
-  bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo,
+  bazar_hex, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo,
   bazar_guix_signature, bazar_trust_store, bazar_trust_bridge,
   { vy_card лиша╓ться заради картки (TCard, CardParse); граматику ID пакета
     менеджер бере напряму з vy_package_id. }
@@ -141,13 +141,10 @@ begin
 end;
 
 function IsHex(const T: string): Boolean;
-var
-  I: Integer;
 begin
-  Result := T <> '';
-  for I := 1 to Length(T) do
-    if not (T[I] in ['0'..'9', 'a'..'f']) then
-      Result := False;
+  { Множина й перев╕рка - в одному м╕сц╕ (bazar_hex), щоб чотири модул╕
+    Базара не тримали чотири майже однаков╕ цикли. }
+  Result := IsHexLower(T);
 end;
 
 function ValidInstallId(const Id: string): Boolean;

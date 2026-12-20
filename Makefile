@@ -17,7 +17,7 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-literals check-koi8u-names check-koi8u-converter
+check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-literals check-koi8u-names check-koi8u-converter
 
 check-kernel-clock:
 	$(MAKE) --no-print-directory kernel-clock-source-policy
@@ -95,6 +95,10 @@ check-branch-freshness:
 check-wasi-imports:
 	$(MAKE) -C tools/pascal wsm-wasi-imports-selftest
 
+
+
+check-wasi-workflow:
+	bash tests/test-wasi-workflow.sh
 
 
 check-wasi-smoke:

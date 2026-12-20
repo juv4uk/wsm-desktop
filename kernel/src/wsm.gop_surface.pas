@@ -2,7 +2,7 @@
 { Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.gop_surface.pas; зм╕ни: походження та п╕дключення до K0. }
 unit wsm.gop_surface;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 {
   Borrowed view of the UEFI GOP linear framebuffer.

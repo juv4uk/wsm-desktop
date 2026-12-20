@@ -24,11 +24,13 @@ const
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
   // Джерела Вишн╕ - байти KOI8-U (RFC 2319). #192=П, #210=Р, #201=И, #207=К,
   // #215=Л; #128 - псевдограф╕ка, не л╕тера. Директиву кодування перев╕ря╓мо
-  // як текст: FPC не зна╓ "codepage KOI8U", тож у ф╕кстур╕ ╖╖ тримати не можна.
+  // FPC supports KOI8-U and numeric 21866, not the KOI8U alias.
   Koi8UIdentSource: PChar = #192#210#201#207#215;
   Koi8UMixedSource: PChar = 'A'#192#210;
   Koi8UPseudoSource: PChar = #128;
-  Koi8UCodePageSource: PChar = '{$codepage KOI8U}A';
+  Koi8UCodePageSource: PChar = '{$codepage KOI8-U}A';
+  Koi8UNumericCodePageSource: PChar = '{$codepage 21866}A';
+  Koi8ULegacyAliasSource: PChar = '{$codepage KOI8U}A';
   LoudChecksSource: PChar = '{$Q+}A';
   RangeChecksSource: PChar = '{$R+}A';
 
@@ -232,11 +234,22 @@ begin
   Check('псевдограф╕ка KOI8-U ($80) не почина╓ ╕м''я',
     (Token.Kind = tkInvalid) and (L.Error = leUnexpectedCharacter));
 
-  LexerInit(L, Koi8UCodePageSource, 18);
+  LexerInit(L, Koi8UCodePageSource, 19);
   Token := LexerNext(L);
-  Check('{$codepage KOI8U} гаситься, ╕м''я дал╕ чита╓ться',
+  Check('{$codepage KOI8-U} гаситься, ╕м''я дал╕ чита╓ться',
+    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
+    (Token.Offset = 18) and (Token.Length = 1));
+
+  LexerInit(L, Koi8UNumericCodePageSource, 18);
+  Token := LexerNext(L);
+  Check('numeric KOI8-U page 21866 is accepted',
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 17) and (Token.Length = 1));
+
+  LexerInit(L, Koi8ULegacyAliasSource, 18);
+  Token := LexerNext(L);
+  Check('unsupported KOI8U alias is rejected',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 end;
 
 { Рядковий л╕терал - байти KOI8-U, а не текст у якомусь кодуванн╕.

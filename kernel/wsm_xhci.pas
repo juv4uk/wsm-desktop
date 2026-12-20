@@ -3,7 +3,7 @@
   K6: xHCI capability inventory. Режим лише читання:
   PCI discovery ╕ CAP space; без reset, Run/Stop, doorbell, DMA чи USB-команд.
 }
-{$mode objfpc}{$H-}{$J-}{$Q-}{$R-}
+{$mode objfpc}{$H-}{$J-}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 unit wsm_xhci;
 
 interface

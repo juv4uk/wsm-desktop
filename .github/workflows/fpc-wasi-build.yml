@@ -42,6 +42,7 @@ jobs:
       - name: Install the pinned host compiler and a WASI runtime
         run: |
           set -euo pipefail
+          wasmtime_sha256=a18020674fac4107f329bc9ed720ea9c88e4b30a61e8a527787bcce051123d32
           scripts/apt-drop-microsoft.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils
@@ -52,10 +53,12 @@ jobs:
             tools/pascal/wsm_wasi_imports_check.pas
           build/fpc/wsm_wasi_imports_check --selftest
           bash tests/test-wasi-smoke.sh
-          timeout 180 bash -c 'curl -sSfL https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz -o /tmp/wasmtime.tar.xz' \
-            && tar -xJf /tmp/wasmtime.tar.xz -C /tmp \
-            && sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime \
-            && wasmtime --version
+          wasmtime_url=https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz
+          timeout 180 curl -sSfL "$wasmtime_url" -o /tmp/wasmtime.tar.xz
+          printf '%s  %s\n' "$wasmtime_sha256" /tmp/wasmtime.tar.xz | sha256sum --check --status
+          tar -xJf /tmp/wasmtime.tar.xz -C /tmp
+          sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime
+          wasmtime --version
           # `wasmtime --version` друкує не лише номер: «wasmtime 51.0.0 (32656dc48
           # 2026-11-20)». Порівняння всього рядка відхиляло правильну інсталяцію,
           # і саме на цьому впав перший прогін за розписом.
@@ -69,10 +72,12 @@ jobs:
       - name: Fetch the FPC WASI cross compiler
         run: |
           set -euo pipefail
+          fpc_wasi_sha256=cc672814036883fe44942e0413b1c876b2bf09c062514fb85a7149b9b923182d
           # Апстрімовий знімок: 3.3.1 з ppcrosswasm32. Це не «свіжа інсталяція
           # на кожен пуш», а один завантажений інструментарій на прогін.
           url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
           timeout 600 curl -sSfL "$url" -o /tmp/fpc-wasi.tar.gz
+          printf '%s  %s\n' "$fpc_wasi_sha256" /tmp/fpc-wasi.tar.gz | sha256sum --check --status
           ls -l /tmp/fpc-wasi.tar.gz
           mkdir -p /tmp/fpc-wasi
           tar -xzf /tmp/fpc-wasi.tar.gz -C /tmp/fpc-wasi

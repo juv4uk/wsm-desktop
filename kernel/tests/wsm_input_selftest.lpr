@@ -2,7 +2,7 @@
 { Самотест freestanding PS/2 decoder and vy_events-compatible input queue. }
 program wsm_input_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, wsm.input;

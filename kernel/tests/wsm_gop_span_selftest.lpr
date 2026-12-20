@@ -4,7 +4,7 @@
   Малю╓ в масив у пам'ят╕, в╕деокарти не торка╓ться. }
 program wsm_gop_span_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, wsm.gop_surface;

@@ -5,7 +5,7 @@
 
 program kistochka;
 
-{$mode fpc}{$H-}{$J-}{$asmmode intel}
+{$mode fpc}{$H-}{$J-}{$asmmode intel}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE KOI8-U}{$ENDIF}
 
 uses
   kistochka_parser, kistochka_ast, kistochka_codegen;

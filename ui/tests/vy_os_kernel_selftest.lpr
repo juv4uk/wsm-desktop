@@ -23,7 +23,7 @@
 
 program vy_os_kernel_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   { cwstring: без нього рядков╕ л╕терали стають UnicodeString, а шар

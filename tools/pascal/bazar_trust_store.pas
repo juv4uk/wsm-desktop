@@ -7,7 +7,7 @@
   до повного SHA-256 встановленого дерева та в╕дбитка дов╕реного *.pub.
   Каталоги й файли не можуть бути доступн╕ на запис груп╕/╕ншим користувачам.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 unit bazar_trust_store;
 
 interface

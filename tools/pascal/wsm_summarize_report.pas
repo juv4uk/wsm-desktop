@@ -8,7 +8,7 @@
 
 program wsm_summarize_report;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 uses
   SysUtils, Classes, fpjson, jsonparser;

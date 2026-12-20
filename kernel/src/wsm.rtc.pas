@@ -3,7 +3,7 @@
   показу╓мо те, що ╓ в годиннику. }
 unit wsm.rtc;
 
-{$mode objfpc}{$H-}{$J-}{$asmmode intel}
+{$mode objfpc}{$H-}{$J-}{$asmmode intel}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 
 interface
 

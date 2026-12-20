@@ -16,7 +16,7 @@
 
   Ця розпаковка н╕чого не дов╕ря╓: автентичн╕сть дають NarHash ╕ п╕дпис narinfo вище за стеком.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$codepage KOI8-U}{$ENDIF}
 unit bazar_xz;
 
 interface
