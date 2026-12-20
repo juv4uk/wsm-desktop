@@ -129,7 +129,8 @@ procedure WsmDesktopInputReady;
 begin
   WsmKernelInputSetViewport(FrameW(Frame), FrameH(Frame),
     OriginX, OriginY, Scale);
-  WsmKernelInputDrawCursor;
+  { The pointer is drawn after the first input event. Keeping this handoff free
+    of a cursor overlay preserves the deterministic K0 boot framebuffer. }
   SayScreenLayout;
 end;
 
@@ -280,12 +281,6 @@ begin
       ScreenConfirmLeft := ScreenConfirmSeconds;
       Damage := nil;
       WmScreenConfirmOpen(Wm, ScreenConfirmSeconds, Damage);
-      if Length(Damage) > 0 then
-      begin
-        WmPaint(Wm, Frame, Damage);
-        for I := 0 to High(Damage) do
-          Blit(Damage[I]);
-      end;
     end
     else
     begin
@@ -313,6 +308,7 @@ begin
 
   if Length(Damage) > 0 then
   begin
+    WsmKernelInputHideCursor;
     WmPaint(Wm, Frame, Damage);
     for I := 0 to High(Damage) do
       Blit(Damage[I]);

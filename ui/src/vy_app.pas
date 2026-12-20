@@ -986,6 +986,7 @@ begin
   WmAppAddItem(Wm, App, N, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, N, 'Увага...', 'Ctrl+Alt+Del', cmAttention);
   WmAppAddItem(Wm, App, N, 'Ст╕л на м╕сце', '', cmHomeView);
+  WmAppAddItem(Wm, App, N, 'Знайти д╕ю...', 'Ctrl+Shift+P', cmActionSearch);
   Programs[P].Changed := False;
 end;
 

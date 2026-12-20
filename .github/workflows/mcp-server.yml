@@ -1,0 +1,152 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: FPC MCP host server
+
+# Локальний MCP-сервер Вишні: JSON-RPC 2.0, stdio-транспорт і AF_UNIX-сокет
+# із запобіжниками. Одиниця хостова (vy_mcp_host), тому окремий workflow:
+# ui-core перевіряє лише протокольний самотест загальним glob-ом, а
+# сокетні запобіжники потребують живого сервера й справжнього каталогу.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ui/src/vy_mcp_host.pas"
+      - "ui/src/vy_access.pas"
+      - "ui/tests/vy_mcp_server_host.lpr"
+      - "ui/tests/vy_mcp_selftest.lpr"
+      - "ui/tests/vy_mcp_socket_check.lpr"
+      - ".github/workflows/mcp-server.yml"
+      - ".github/actions/fpc/action.yml"
+  pull_request:
+    paths:
+      - "ui/src/vy_mcp_host.pas"
+      - "ui/src/vy_access.pas"
+      - "ui/tests/vy_mcp_server_host.lpr"
+      - "ui/tests/vy_mcp_selftest.lpr"
+      - "ui/tests/vy_mcp_socket_check.lpr"
+      - ".github/workflows/mcp-server.yml"
+      - ".github/actions/fpc/action.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  mcp:
+    name: MCP protocol, socket guards and stdio transport
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
+      - name: Install our Free Pascal 3.3.1 package
+        uses: ./.github/actions/fpc
+
+      - name: Verify the active compiler version
+        run: test "$(fpc -iV)" = "3.3.1"
+
+      - name: Compile protocol self-test, server and socket client
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-mcp-selftest ui/tests/vy_mcp_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-mcp-server ui/tests/vy_mcp_server_host.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build \
+              -oui/build/vy-mcp-socket-check ui/tests/vy_mcp_socket_check.lpr
+
+      - name: Run modern and legacy protocol tests
+        run: |
+          # Профіль власника: штатного файла немає, services.status каже unavailable.
+          VY_SETTINGS="$RUNNER_TEMP/wsm-mcp-absent.conf" \
+            WSM_MCP_EXPECT_SERVICE_CODE=unavailable ui/build/vy-mcp-selftest
+          # Профіль, що забороняє служби: доступ закрито, інструмент не звертається нікуди.
+          printf '%s\n' 'access.agent.services=none' > "$RUNNER_TEMP/mcp-deny.conf"
+          VY_SETTINGS="$RUNNER_TEMP/mcp-deny.conf" \
+            WSM_MCP_EXPECT_SERVICE_CODE=access_denied ui/build/vy-mcp-selftest
+          printf '%s\n' 'access.agent.services=full' > "$RUNNER_TEMP/mcp-full.conf"
+          VY_SETTINGS="$RUNNER_TEMP/mcp-full.conf" \
+            WSM_MCP_EXPECT_SERVICE_CODE=unavailable ui/build/vy-mcp-selftest
+
+      - name: Exercise socket path guards
+        run: |
+          shared_dir="$RUNNER_TEMP/wsm-mcp-shared"
+          mkdir -p "$shared_dir"
+          chmod 755 "$shared_dir"
+          shared_socket="$shared_dir/wsm.sock"
+          if ui/build/vy-mcp-server --socket "$shared_socket"; then
+            echo "server unexpectedly accepted a shared parent directory" >&2
+            exit 1
+          fi
+          test "$(stat -c %a "$shared_dir")" = "755"
+          [ ! -e "$shared_socket" ]
+          echo "MCP_SHARED_DIRECTORY_UNCHANGED_OK"
+
+          other_owner_dir="$RUNNER_TEMP/wsm-mcp-other-owner"
+          sudo mkdir -p "$other_owner_dir"
+          sudo chmod 700 "$other_owner_dir"
+          if ui/build/vy-mcp-server --socket "$other_owner_dir/wsm.sock"; then
+            echo "server unexpectedly accepted a private directory owned by another user" >&2
+            exit 1
+          fi
+          test "$(stat -c %a "$other_owner_dir")" = "700"
+          test "$(stat -c %u "$other_owner_dir")" = "0"
+          [ ! -e "$other_owner_dir/wsm.sock" ]
+          sudo rmdir "$other_owner_dir"
+          echo "MCP_FOREIGN_OWNER_DIRECTORY_REJECTED_OK"
+
+          private_dir="$RUNNER_TEMP/wsm-mcp-private"
+          socket_path="$private_dir/wsm-vy-mcp.sock"
+          ui/build/vy-mcp-server --socket "$socket_path" &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 50); do
+            [ -S "$socket_path" ] && break
+            sleep 0.1
+          done
+          [ -S "$socket_path" ]
+          test "$(stat -c %a "$socket_path")" = "600"
+          test "$(stat -c %a "$private_dir")" = "700"
+          ui/build/vy-mcp-socket-check "$socket_path"
+          echo "MCP_UNIX_SOCKET_OK"
+
+          blocked_path="$private_dir/wsm-vy-mcp-not-a-socket"
+          printf 'preserve-this-file' > "$blocked_path"
+          if ui/build/vy-mcp-server --socket "$blocked_path"; then
+            echo "server unexpectedly replaced an ordinary file" >&2
+            exit 1
+          fi
+          grep -qx 'preserve-this-file' "$blocked_path"
+          echo "MCP_SOCKET_PATH_GUARD_OK"
+
+      - name: Exercise newline-framed stdio transport
+        run: |
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"ci","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"ci","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+            '{"jsonrpc":"2.0","id":3,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"legacy-ci","version":"1"},"capabilities":{}}}' \
+            '{"jsonrpc":"2.0","id":4,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            | ui/build/vy-mcp-server --stdio > ui/build/mcp-stdio.jsonl
+          test "$(wc -l < ui/build/mcp-stdio.jsonl)" -eq 4
+          grep -q '"supportedVersions"' ui/build/mcp-stdio.jsonl
+          grep -Eq '"protocolVersion"[[:space:]]*:[[:space:]]*"2025-11-25"' ui/build/mcp-stdio.jsonl
+          grep -Eq '"resultType"[[:space:]]*:[[:space:]]*"complete"' ui/build/mcp-stdio.jsonl
+          echo "MCP_STDIO_FRAMING_OK"
+          {
+            printf '%s\n' '{"jsonrpc":"2.0","id":5,"method":"ping"}'
+            head -c 32769 /dev/zero | tr '\0' ' '
+            printf '\n'
+          } | ui/build/vy-mcp-server --stdio > ui/build/mcp-oversize.jsonl
+          test "$(wc -l < ui/build/mcp-oversize.jsonl)" -eq 2
+          grep -Eq '"code"[[:space:]]*:[[:space:]]*-32700' ui/build/mcp-oversize.jsonl
+          echo "MCP_OVERSIZE_FRAME_ERROR_OK"
