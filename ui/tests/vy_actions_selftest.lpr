@@ -1,18 +1,26 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест чисто╖ модел╕ д╕й. Збира╓ться ╕ в режим╕ -dWSM_KERNEL. }
+{ Трима╓ fail-closed перев╕рки доступност╕: нев╕домий ordinal стану
+  в╕дхиля╓ться ╕ п╕д час ре╓страц╕╖, ╕ п╕д час зм╕ни стану, а диспетчер
+  не кличе обробник д╕╖, доступн╕сть яко╖ не aaEnabled. }
 program vy_actions_selftest;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
 uses
-  vy_actions;
+  vy_actions, vy_action_dispatch;
 
 var
   Failures: LongInt;
   Registry: TActionRegistry;
   ActionA, ActionB: TActionSpec;
+  DispatchActions: TActionRegistry;
+  DispatchExecutors: TActionExecutorRegistry;
+  DispatchSpecs: array[0..0] of TActionSpec;
+  AppSource: TActionSource;
   Error: TActionError;
-  Index: LongInt;
+  Index, Calls, ActionIndex: LongInt;
+  DispatchResult: TActionDispatchResult;
 
 procedure Check(Condition: Boolean; const Name: string);
 begin
@@ -47,11 +55,18 @@ begin
   end;
 end;
 
+function ExecuteDispatch(OwnerContext, Index: LongInt): Boolean;
+begin
+  Inc(Calls);
+  Result := True;
+end;
+
 begin
   { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
   DefaultSystemCodePage := 21866;
   SetMultiByteConversionCodePage(21866);
   Failures := 0;
+  Calls := 0;
   ActionRegistryInit(Registry);
   Check(Registry.Count = 0, 'ре╓стр почина╓ться порожн╕м');
   Check(ActionRegistryFindId(Registry, 'editor.build') = -1,
@@ -125,6 +140,19 @@ begin
   Check(not ActionCanRunInContext(ActionB, acDesk),
     'вимкнену д╕ю не можна виконати');
 
+  { Нев╕домий ordinal TActionAvailability не ма╓ потрапити в ре╓стр:
+    ActionFieldsValid мусить в╕дхилити такий запис ц╕лком. }
+  Index := Ord(aaDisabled) + 1;
+  ActionB := BuildAction('editor.invalid-availability', 'Нев╕домий стан',
+    'editor', 65, 0, 0, False, [acDesk]);
+  ActionB.Availability := TActionAvailability(Index);
+  Check(not ActionRegistryRegister(Registry, ActionB, Error),
+    'нев╕домий ordinal стану д╕╖ в╕дхиля╓ться');
+  Check(Error = 'нев╕домий стан д╕╖',
+    'в╕дмова ре╓страц╕╖ поясню╓ нев╕домий ordinal');
+  Check(Registry.Count = 4,
+    'нев╕домий ordinal стану не зм╕ню╓ ре╓стр');
+
   Check(ActionRegistrySetState(Registry, 'editor.build', aaDisabled,
     'комп╕лятор недоступний', True, Error),
     'стан д╕╖ можна вимкнути з поясненням ╕ позначкою');
@@ -144,6 +172,46 @@ begin
     'д╕ю можна знову ув╕мкнути');
   Check(ActionCanRunInContext(Registry.Items[0], acWindow),
     'ув╕мкнена д╕я доступна у сво╓му контекст╕');
+
+  { В╕дмова на р╕вн╕ SetState теж атомарна: стан д╕╖ лиша╓ться тим,
+    що був до виклику, а не частково переписаним. }
+  Index := Ord(aaDisabled) + 1;
+  Check(not ActionRegistrySetState(Registry, 'editor.build',
+    TActionAvailability(Index), '', True, Error),
+    'нев╕домий ordinal нового стану в╕дхиля╓ться');
+  Check(Error = 'нев╕домий стан д╕╖',
+    'в╕дмова зм╕ни стану поясню╓ нев╕домий ordinal');
+  Check((Registry.Items[0].Availability = aaEnabled) and
+    (Registry.Items[0].DisabledReason = '') and
+    (not Registry.Items[0].Checked),
+    'в╕дмова в╕д неправильного ordinal атомарна');
+
+  { Трет╕й р╕вень fail-closed: диспетчер перев╕ря╓ доступн╕сть перед
+    викликом обробника. Окремий ре╓стр не ч╕па╓ основного. }
+  ActionRegistryInit(DispatchActions);
+  ActionExecutorRegistryInit(DispatchExecutors);
+  Check(ActionSourceCreate(askApplication, 'editor', AppSource, Error),
+    'джерело для перев╕рки диспетчера створю╓ться');
+  DispatchSpecs[0] := BuildAction('editor.build', 'З╕брати', 'editor', 10,
+    0, 0, False, [acWindow]);
+  Check(ActionSourceConnect(DispatchActions, DispatchExecutors, AppSource,
+    DispatchSpecs, 1, @ExecuteDispatch, Error),
+    'джерело з виконавцем п╕д''╓дну╓ться до окремого ре╓стру');
+  Calls := 0;
+  DispatchResult := ActionDispatch(DispatchActions, DispatchExecutors,
+    AppSource, 'editor.build', acWindow, ActionIndex);
+  Check((DispatchResult = adrExecuted) and (Calls = 1),
+    'доступна д╕я доходить до обробника диспетчера');
+  Check(ActionRegistrySetStateFromSource(DispatchActions, AppSource,
+    'editor.build', aaDisabled, 'комп╕лятор недоступний', False, Error),
+    'вимкнення власно╖ д╕╖ джерела прийма╓ться');
+  Calls := 0;
+  DispatchResult := ActionDispatch(DispatchActions, DispatchExecutors,
+    AppSource, 'editor.build', acWindow, ActionIndex);
+  Check(DispatchResult = adrDisabled,
+    'диспетчер в╕дхиля╓ д╕ю, доступн╕сть яко╖ не aaEnabled');
+  Check(Calls = 0,
+    'обробник вимкнено╖ д╕╖ не виклика╓ться');
   Check(not ActionCanRunInContext(Registry.Items[0], acDesk),
     'ув╕мкнена д╕я не виходить за меж╕ свого контексту');
 

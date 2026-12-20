@@ -46,7 +46,7 @@ var
   Frame: TFrame;
   Reg: TCmdRegistry;
   Clicks: TClickTracker;
-  ScreenCfg, ScreenBefore: TScreenCfg;
+  ScreenBefore: TScreenCfg;
   ScreenConfirmActive: Boolean;
   ScreenConfirmDeadline: Int64;
   ScreenConfirmLeft: LongInt;
@@ -86,6 +86,17 @@ begin
 end;
 
 
+procedure SayScreenLayout;
+begin
+  Say('WSM-K1 SCREEN canvas=');
+  SayDec(FrameW(Frame));
+  Say('x');
+  SayDec(FrameH(Frame));
+  Say(' scale=');
+  SayDec(Scale);
+  Say(#10);
+end;
+
 function RelayoutDesktop: Boolean;
 var
   CW, CH, NewScale: LongInt;
@@ -97,10 +108,8 @@ begin
   CH := CanvasHeights[ScreenCfg.Canvas];
   NewScale := ScreenEffectiveScale(ScreenCfg, LongInt(Surface.Width),
     LongInt(Surface.Height));
-  if NewScale < 1 then
+  if (NewScale < 1) or (NewScale > 4) then
     Exit;
-  if NewScale > 4 then
-    NewScale := 4;
   WsmKernelInputHideCursor;
   Scale := NewScale;
   Wm.DisplayScale := Scale;
@@ -112,6 +121,7 @@ begin
   WmPaintAll(Wm, Frame);
   Blit(MakeRect(0, 0, CW, CH));
   WsmKernelInputDrawCursor;
+  SayScreenLayout;
   Result := True;
 end;
 
@@ -120,6 +130,7 @@ begin
   WsmKernelInputSetViewport(FrameW(Frame), FrameH(Frame),
     OriginX, OriginY, Scale);
   WsmKernelInputDrawCursor;
+  SayScreenLayout;
 end;
 
 function ClockNowString: string;
@@ -258,6 +269,7 @@ begin
   { Виходити з ядра н╕куди: ст╕л ╕ ╓ система. }
   Wm.QuitRequested := False;
 
+
   if Wm.ScreenApply then
   begin
     Wm.ScreenApply := False;
@@ -384,4 +396,5 @@ begin
     Blit(Damage[I]);
   WsmKernelInputDrawCursor;
 end;
+
 end.
