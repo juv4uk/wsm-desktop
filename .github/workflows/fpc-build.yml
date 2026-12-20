@@ -222,6 +222,14 @@ jobs:
       - name: Build every program
         run: |
           set -euo pipefail
+          # Кожне джерело каже своє кодування: {$codepage KOI8U}. FPC шукає
+          # карту CP21866 у поточному каталозі, тому кладемо її поруч із
+          # збіркою - інакше буд будь-якого файлу з директивою падає з
+          # «Unknown codepage». Файл у .gitignore, у репозиторій не потрапляє.
+          fpc_prefix=$(dirname "$(dirname "$(command -v fpc)")")
+          if [ -f "$fpc_prefix/21866.txt" ]; then
+            cp "$fpc_prefix/21866.txt" 21866.txt
+          fi
           # Програма — це файл із ключовим словом `program', а не файл із
           # певним розширенням. Попередня версія шукала лише *.lpr, тоді як у
           # дереві п'ять *.pas — і крок друкував «No Pascal programs in the
