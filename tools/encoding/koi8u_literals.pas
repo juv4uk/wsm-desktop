@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ п÷п╣я─п╣п©п╦я│я┐я■ п╨п╦я─п╦п╩п╦я├я▌ п╡я│п╣я─п╣п╢п╦п╫я√ я─я▐п╢п╨п╬п╡п╦я┘ п╩я√я┌п╣я─п╟п╩я√п╡ Pascal я┐ п╠п╟п╧я┌п╬п╡я√ escapes.
+{ Перепису╓ кирилицю всередин╕ рядкових л╕терал╕в Pascal у байтов╕ escapes.
 
-  п²п╟п╡я√я┴п╬: FPC п╫п╣ п╪п╟я■ п╨п╬п╢п╬п╡п╬я≈ я┌п╟п╠п╩п╦я├я√ KOI8-U п╢п╩я▐ п╢п╤п╣я─п╣п╩, я┌п╬п╤ я│п╦я─п╦п╧ п╠п╟п╧я┌ >= 128
-  я┐ п╩я√я┌п╣я─п╟п╩я√ п╡п╟п╩п╦я┌я▄ п╥п╠я√я─п╨я┐ б╚Malformed UTF-8 stringб╩ (п©п╣я─п╣п╡я√я─п╣п╫п╬ п╫п╟ 3.2.2:
-  -FcKOI8-U, -FcKOI8U, -Fc2088, -FcCP21866 Б─■ я┐я│я√ б╚Unknown codepageб╩).
+  Нав╕що: FPC не ма╓ кодово╖ таблиц╕ KOI8-U для джерел, тож сирий байт >= 128
+  у л╕терал╕ валить зб╕рку ~Malformed UTF-8 string~ (перев╕рено на 3.2.2:
+  -FcKOI8-U, -FcKOI8U, -Fc2088, -FcCP21866 - ус╕ ~Unknown codepage~).
 
-  п п╬п╪п╣п╫я┌п╟я─я√ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╡ KOI8-U: п╨п╬п╪п©я√п╩я▐я┌п╬я─ я≈я┘ п╫п╣ я┤п╦я┌п╟я■. п▒п╟п╧я┌п╦ п©я√п╢ я┤п╟я│
-  п╡п╦п╨п╬п╫п╟п╫п╫я▐ я┌я√ я│п╟п╪я√, п╢п╤п╣я─п╣п╩п╬ п╨п╬п╪п©я√п╩я▌я■я┌я▄я│я▐ п╠я┐п╢я▄-я▐п╨п╦п╪ FPC.
+  Коментар╕ лишаються в KOI8-U: комп╕лятор ╖х не чита╓. Байти п╕д час
+  виконання т╕ сам╕, джерело комп╕лю╓ться будь-яким FPC.
 
-  п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: koi8u_literals п╓п░п≥п⌡  (п©п╣я─п╣п©п╦я│я┐я■ п╫п╟ п╪я√я│я├я√, .bak п©п╬я─я┐я┤) }
+  Використання: koi8u_literals ФАЙЛ  (перепису╓ на м╕сц╕, .bak поруч) }
 program koi8u_literals;
 
 {$mode objfpc}{$H-}
@@ -35,7 +35,7 @@ end;
 begin
   if ParamCount <> 1 then
   begin
-    WriteLn(StdErr, 'п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: koi8u_literals п╓п░п≥п⌡');
+    WriteLn(StdErr, 'Використання: koi8u_literals ФАЙЛ');
     Halt(2);
   end;
   Name := ParamStr(1);
@@ -43,14 +43,14 @@ begin
   {$I-} Reset(Input); {$I+}
   if IOResult <> 0 then
   begin
-    WriteLn(StdErr, 'koi8u_literals: п╫п╣ п╡я√п╢п╨я─п╦я┌п╦ ', Name);
+    WriteLn(StdErr, 'koi8u_literals: не в╕дкрити ', Name);
     Halt(2);
   end;
   Assign(Output, Name + '.esc');
   {$I-} Rewrite(Output); {$I+}
   if IOResult <> 0 then
   begin
-    WriteLn(StdErr, 'koi8u_literals: п╫п╣ я│я┌п╡п╬я─п╦я┌п╦ ', Name, '.esc');
+    WriteLn(StdErr, 'koi8u_literals: не створити ', Name, '.esc');
     Halt(2);
   end;
   InString := False;
