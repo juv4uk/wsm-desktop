@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Test clean UTF-8 and two known Ukrainian encoding-corruption classes.
+# Test clean UTF-8 and five distinct Ukrainian encoding-corruption classes.
 set -eu
 LC_ALL=C
 export LC_ALL
@@ -53,4 +53,14 @@ if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: pseudo-graphic substitution passed" >&2; exit 1
 fi
 grep -Fq 'KOI8U_PSEUDOGRAPHIC_SUBSTITUTE bad-glyph.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
-echo "ENCODING_SCAN_TEST_PASS: clean UTF-8 accepted; KOI8-U, Windows1251, Windows1252 and pseudo-graphic corruption rejected"
+git -C "$repo" rm --cached -q bad-glyph.txt
+rm -f "$repo/bad-glyph.txt"
+
+# U+FFFD replacement data is always rejected; keep the fixture as explicit bytes.
+printf '\357\277\275\n' > "$repo/bad-replacement.txt"
+git -C "$repo" add bad-replacement.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: replacement character passed" >&2; exit 1
+fi
+grep -Fq 'UNICODE_REPLACEMENT_CHARACTER bad-replacement.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+echo "ENCODING_SCAN_TEST_PASS: clean UTF-8 accepted; all five corruption classes rejected"
