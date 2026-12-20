@@ -15,6 +15,12 @@ source "$LOCK"
 [[ "$BOOTLOADER_COMMIT" == "ec8a8b4b59bd94f3c0280adc1bcdae530251b003" ]] || {
   echo "unexpected bootloader source pin" >&2; exit 1;
 }
+[[ "$BOOTLOADER_TRANSFORMER" == "kernel/tools/wsm_patch_uefi_bootloader.lpr" ]] || {
+  echo "unexpected upstream UEFI transformer pin" >&2; exit 1;
+}
+[[ "$BOOT_CONFIG_GENERATOR" == "kernel/tools/wsm_boot_config.lpr" ]] || {
+  echo "unexpected UEFI config generator pin" >&2; exit 1;
+}
 [[ "$RUST_TOOLCHAIN" == "nightly-2026-12-01" ]] || {
   echo "unexpected pinned Rust toolchain" >&2; exit 1;
 }
@@ -32,7 +38,7 @@ rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rust-sr
 cargo +"$RUST_TOOLCHAIN" --version
 rustc +"$RUST_TOOLCHAIN" --version
 
-HOST_COMPILER="\${FPC_KOI8U_REAL:-$(command -v fpc || true)}"
+HOST_COMPILER="${FPC_KOI8U_REAL:-$(command -v fpc || true)}"
 [[ -n "$HOST_COMPILER" && -x "$HOST_COMPILER" ]] || {
   echo "pinned host Free Pascal compiler is required for UEFI preparation" >&2; exit 1;
 }
@@ -46,7 +52,7 @@ mkdir -p "$HOST_TOOLS/units" "$HOST_TOOLS/bin"
 for tool in wsm_patch_uefi_bootloader wsm_boot_config; do
   "$HOST_COMPILER" -n -Mobjfpc -Sh -O2 \
     -FU"$HOST_TOOLS/units" -FE"$HOST_TOOLS/bin" \
-    "$ROOT/kernel/tools/$tool.lpr" > "$HOST_TOOLS/$tool.compile.log" 2>&1 || {
+    "$ROOT/${tool}.lpr" > "$HOST_TOOLS/$tool.compile.log" 2>&1 || {
       cat "$HOST_TOOLS/$tool.compile.log" >&2
       echo "FPC UEFI preparation tool failed to compile: $tool" >&2
       exit 1
@@ -98,7 +104,7 @@ cp "${EFI_FILES[0]}" "$OUT/BOOTX64.EFI"
   echo "built bootloader is not a PE/COFF executable" >&2; exit 1;
 }
 efi_sha=$(sha256sum "$OUT/BOOTX64.EFI" | sed -n 's/ .*//p')
-transformer_sha=$(sha256sum "$ROOT/kernel/tools/wsm_patch_uefi_bootloader.lpr" | sed -n 's/ .*//p')
+transformer_sha=$(sha256sum "$ROOT/$BOOTLOADER_TRANSFORMER" | sed -n 's/ .*//p')
 echo "K0_BOOTLOADER_SOURCE=PASS tag=$BOOTLOADER_TAG commit=$actual_commit"
 echo "K0_BOOTLOADER_TRANSFORM=PASS sha256=$transformer_sha"
 echo "K0_BOOTLOADER_EFI=PASS sha256=$efi_sha"
