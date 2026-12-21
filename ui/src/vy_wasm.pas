@@ -39,7 +39,10 @@ const
   WasmStackMax = 4096;
   WasmLabelMax = 1024;
   WasmDepthMax = 200;
-  WasmMaxParams = 8;
+  { FPC RTL для wasip1 має сигнатури до 10 параметрів (типи 42 і 43 у
+    зібраному wsm_partition.wasm), тому стеля 8 валила завантаження ще до
+    виконання: «параметрів забагато». 16 лишає запас і не міняє решти меж. }
+  WasmMaxParams = 16;
   WasmLocalsMax = 1024;
   WasmPagesCap = 256;            { стеля пам'яті програми: 16 МіБ }
 
