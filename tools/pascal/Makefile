@@ -30,7 +30,7 @@ WASIFPC ?= ppcrosswasm32
 # argv branch, the module would import args_get, and wasi-capabilities.json would
 # describe a configuration nothing produces. The native target passes no -d, so it
 # keeps argv[1].
-WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -XX -O2 -vewn -dWSM_WASI
+WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -Xe -XX -O2 -vewn -dWSM_WASI
 WASITARGETS = $(TARGETS:%=%.wasm)
 NARINFO_BINARY = ../../build/fpc/wsm-narinfo-to-release-urls
 
