@@ -114,6 +114,31 @@ grep -Fq 'UNICODE_REPLACEMENT_CHARACTER bad-replacement.txt:1' "$tmp/out" || { c
 git -C "$repo" rm --cached -q bad-replacement.txt
 rm -f "$repo/bad-replacement.txt"
 
+# Known binary formats are not UTF-8 text:
+# - SENS .sens is physical T5M bytes, unlike human-readable .lisp source.
+# - .binary is an explicit binary payload.
+# - .pbm P4 stores a binary raster.
+# - an extensionless ELF executable is identified by its magic bytes.
+printf '\\000\\377\\002\\001' > "$repo/physical.sens"
+printf '\\000\\377\\002\\001' > "$repo/archive.binary"
+printf 'P4\\n2 2\\n\\000\\377' > "$repo/image.pbm"
+printf '\\177ELF\\002\\001\\001\\000' > "$repo/selftest-executable"
+printf '(define (hello) "UTF-8 source")\\n' > "$repo/source.lisp"
+git -C "$repo" add physical.sens archive.binary image.pbm selftest-executable source.lisp
+(cd "$repo" && sh scripts/check-encoding-tree.sh)
+git -C "$repo" rm --cached -q physical.sens archive.binary image.pbm selftest-executable source.lisp
+rm -f "$repo/physical.sens" "$repo/archive.binary" "$repo/image.pbm" "$repo/selftest-executable" "$repo/source.lisp"
+
+# SENS .lisp is text: the same raw bytes must still fail under this extension.
+printf '\\362\\305\\244\\323\\324\\322\\n' > "$repo/bad-source.lisp"
+git -C "$repo" add bad-source.lisp
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: non-UTF-8 SENS Lisp source passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_BOUNDARY_NON_UTF8 bad-source.lisp:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-source.lisp
+rm -f "$repo/bad-source.lisp"
+
 # NUL bytes in a text-looking file must be reported, never counted as a skip.
 printf 'text\000with\000NUL\n' > "$repo/bad-nul.txt"
 git -C "$repo" add bad-nul.txt
