@@ -401,7 +401,7 @@ begin
  if Code<>0 then begin
   { Error 2 means this pattern has no matches (common for .*). The directory
     must still exist; other enumeration errors are fatal. }
-  if (Code=2) and DirectoryExists(Dir) then Exit;
+  if (Code in [2,18]) and DirectoryExists(Dir) then Exit;
   raise Exception.Create('cannot enumerate directory '+Dir+
    ' pattern '+Pattern+' (code '+IntToStr(Code)+')');
  end;
