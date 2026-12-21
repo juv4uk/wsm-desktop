@@ -258,6 +258,16 @@ jobs:
           ui/build/keyboard-selftest
           ui/build/font-selftest .
 
+      - name: FPC-mode hardware provider witness
+        run: |
+          set -euo pipefail
+          mkdir -p ui/build/fpc-mode-hw-provider
+          fpc -B -Mfpc -Sh -O2 -vewn -FUui/build/fpc-mode-hw-provider \
+            -FEui/build/fpc-mode-hw-provider \
+            -oui/build/fpc-mode-hw-provider/fpc-mode-hw-provider-selftest \
+            ui/tests/fpc_mode_hw_provider_selftest.lpr
+          ui/build/fpc-mode-hw-provider/fpc-mode-hw-provider-selftest
+
       - name: Settings parser boundary self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr

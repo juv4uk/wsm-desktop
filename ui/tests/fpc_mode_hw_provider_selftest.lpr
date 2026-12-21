@@ -137,4 +137,4 @@ begin
     ' failures=', Failures);
   if Failures <> 0 then
     Halt(1);
-end;
+end.
