@@ -9,10 +9,6 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: trusted-failure-report-${{ github.event.workflow_run.id }}
-  cancel-in-progress: false
-
 jobs:
   report-failure:
     if: >-

@@ -39,10 +39,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: fpc-wasi-build
-  cancel-in-progress: false
-
 jobs:
   build:
     name: Build a real wasm32-wasip1 module with FPC

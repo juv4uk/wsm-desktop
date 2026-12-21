@@ -30,11 +30,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: bazar-cache-${{ github.event.pull_request.number || github.ref }}
-  # Застарілий запуск скасовується лише в PR: на main запуски йдуть по черзі й доходять до кінця.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   build:
     name: Build and verify the Bazar cache

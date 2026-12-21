@@ -67,10 +67,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: fpc-build-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   build:
     name: Compile Pascal programs with FPC 3.3.1
@@ -149,7 +145,6 @@ jobs:
 
       - name: Профіль текстового подання (типовий KOI8-U, #2506)
         run: make -C tools/pascal text-profile-selftest
-
 
       - name: Bazar system manifest self-test
         run: make -C tools/pascal bazar-manifest-selftest
