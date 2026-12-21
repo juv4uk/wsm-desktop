@@ -440,6 +440,12 @@ legacy-входів: воно не декодує байти й не дозво�
    open arrays і вкладені cdecl-підпрограми відхиляються). Позитивні fixtures `kernel_proctypes`,
    `kernel_assigned_proctype` перевіряють callback-поле й `out`-аргумент; `refuse_proctype_asm` лишає
    `@` asm-підпрограм fail-closed. Масиви процедурних типів, `stdcall` і `export` поки не підтримуються.
+   **`const`-запис у процедурному типі:** `const`-параметр запису або масиву в підписі
+   `function(..)` - це посилання, як `var`, а не копія: так само, як у власній рутині, і так
+   само, як передає FPC. Раніше такий підпис відхилявся `ceUnsupported`, хоч рутина з тим
+   самим `const`-записом уже приймалася - розходження всередині одного правила. Фікстура
+   `kernel_proctype_const_record` (форма `TPCIPortRead32` із `kernel/wsm_virtio_pci.pas`);
+   знімає відмову codegen на рядку 33 цього модуля.
    `Default(TRecord)` занулює лише record того самого точного типу (`kernel_default_record`), а різні
    типи відхиляються (`refuse_codegen_default_record_mismatch`). Далі: поля `Pointer` у записах і
    `^TBlock` уперед, `{$I}` з генерованим файлом, ініціалізатор у модулі (`initialization`).

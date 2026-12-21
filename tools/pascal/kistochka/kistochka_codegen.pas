@@ -2371,10 +2371,15 @@ begin
       Operation := Ord(tkVar);
     TypeNode := Tree^.Nodes[Child].LastChild;
     D := ResolveType(TypeNode);
+    { const-запис і const-масив у підписі - це теж посилання: FPC передає
+      їх адресою, як і var. Відмова тут розходилася з власною рутиною, де
+      те саме вже прийнято (ByReference ставиться нижче за тим самим
+      правилом), тож const-запис у процедурному типі відкривав діру. }
     if (D < 0) or
        ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
         (Operation <> Ord(tkVar))) or
-       ((Descs[D].Kind in [dkArray, dkRecord]) and (Operation <> Ord(tkVar))) then
+       ((Descs[D].Kind in [dkArray, dkRecord]) and
+        (Operation <> Ord(tkVar)) and (Operation <> Ord(tkConst))) then
     begin
       Fail(ceUnsupported, Child);
       Exit;
@@ -2388,7 +2393,9 @@ begin
         Fail(ceTooLarge, Part);
         Exit;
       end;
-      SigRoutines[Sig].ByReference[Count] := Operation = Ord(tkVar);
+      SigRoutines[Sig].ByReference[Count] :=
+        (Operation = Ord(tkVar)) or
+        ((Operation = Ord(tkConst)) and (Descs[D].Kind in [dkArray, dkRecord]));
       SigRoutines[Sig].ParameterDesc[Count] := D;
       Inc(SigRoutines[Sig].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;
@@ -2400,7 +2407,8 @@ begin
   SigRoutines[Sig].NamedCount := SigRoutines[Sig].ParameterCount;
   { Та сама межа, що для рутин із cdecl: System V кладе до шести
     цілих аргументів у регістри, і Кісточка для скалярів передає їх
-    так само. Записи й масиви тут відхилені вище, результат-запис -
+    так само. Запис і масив тут завжди йдуть посиланням (var або const),
+    тобто займають один цілий регістр, а результат-запис відхилено
     нижче, тож лишається порахувати параметри. }
   if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_CDECL) <> 0 then
   begin
