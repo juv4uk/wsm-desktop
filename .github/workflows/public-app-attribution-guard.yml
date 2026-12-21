@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-name: Public app attribution guard
+name: Public object attribution audit
 
 on:
-  pull_request:
-    types: [opened, reopened, synchronize, edited, ready_for_review]
   issues:
     types: [opened, reopened, edited]
   issue_comment:
@@ -18,8 +16,8 @@ permissions:
   pull-requests: read
 
 jobs:
-  no-agent-app-attribution:
-    name: no-agent-app-attribution
+  public-object-attribution-audit:
+    name: public-object-attribution-audit
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -35,7 +33,7 @@ jobs:
           set -eu
 
           case "$GH_EVENT_NAME" in
-            pull_request|issues)
+            issues)
               [ -n "$ISSUE_NUMBER" ] || {
                 echo "::error::Missing issue or pull request number."
                 exit 1
@@ -64,15 +62,15 @@ jobs:
               endpoint="repos/$GH_REPOSITORY/pulls/comments/$COMMENT_ID"
               ;;
             *)
-              echo "::error::Unexpected event type: $GH_EVENT_NAME"
+              echo "::error::Unexpected audit event type: $GH_EVENT_NAME"
               exit 1
               ;;
           esac
 
           app_slug="$(gh api "$endpoint" --jq '.performed_via_github_app.slug // empty')"
           if [ -n "$app_slug" ]; then
-            echo "::error title=Public app attribution blocked::This repository forbids public objects carrying GitHub App attribution. Do not merge or continue publishing through this route."
+            echo "::error title=Public app attribution blocked::A public object carries GitHub App attribution. Do not continue publishing through this route."
             exit 1
           fi
 
-          echo "No GitHub App attribution detected on this public object."
+          echo "No GitHub App attribution detected on the audited public object."

@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Required public app attribution gate
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  push:
+    branches: [main]
+
+# This workflow intentionally does not check out the PR branch or execute its code.
+# pull_request_target runs this trusted definition from the base branch.
+permissions:
+  pull-requests: read
+
+jobs:
+  no-agent-app-attribution:
+    name: no-agent-app-attribution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Require a PR without GitHub App attribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+        run: |
+          set -eu
+
+          # Keep the same required check available for owner's direct pushes.
+          # A push event creates no PR/issue/comment object to attribute.
+          if [ "$GH_EVENT_NAME" = "push" ]; then
+            echo "Direct commit event: no public PR object was created."
+            exit 0
+          fi
+
+          [ "$GH_EVENT_NAME" = "pull_request_target" ] || {
+            echo "::error::Unexpected event type: $GH_EVENT_NAME"
+            exit 1
+          }
+
+          [ -n "$PR_NUMBER" ] || {
+            echo "::error::Missing pull request number."
+            exit 1
+          }
+
+          app_slug="$(gh api "repos/$GH_REPOSITORY/pulls/$PR_NUMBER" --jq '.performed_via_github_app.slug // empty')"
+          if [ -n "$app_slug" ]; then
+            echo "::error title=Public app attribution blocked::This pull request carries GitHub App attribution and must not be merged."
+            exit 1
+          fi
+
+          echo "No GitHub App attribution detected on this pull request."
