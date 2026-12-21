@@ -45,6 +45,7 @@ end;
 function SamePrefs(const A, B: TPrefs): Boolean;
 var
   I: LongInt;
+  R: TAgentRight;
 begin
   Result := False;
   if (A.Screen.Canvas <> B.Screen.Canvas) or
@@ -54,11 +55,23 @@ begin
      (A.MouseDouble <> B.MouseDouble) or
      (A.MouseSpeed <> B.MouseSpeed) or
      (A.ClockFmt <> B.ClockFmt) or
+     (A.DockShow <> B.DockShow) or
+     (A.DockInfo <> B.DockInfo) or
+     (A.DockLayout <> B.DockLayout) or
      (A.DeskBg <> B.DeskBg) or
      (A.DeskNeg <> B.DeskNeg) or
      (A.DeskIcons <> B.DeskIcons) or
-     (A.Seed <> B.Seed) then
+     (A.Seed <> B.Seed) or
+     (A.TrashMode <> B.TrashMode) or
+     (A.TrashMaxMB <> B.TrashMaxMB) or
+     (A.TrashMaxItems <> B.TrashMaxItems) or
+     (A.EggFirst <> B.EggFirst) or
+     (A.EggSeen <> B.EggSeen) or
+     (A.Theme <> B.Theme) then
     Exit;
+  for R := Low(TAgentRight) to High(TAgentRight) do
+    if A.Access.Level[R] <> B.Access.Level[R] then
+      Exit;
   for I := Low(A.IconX) to High(A.IconX) do
     if (A.IconX[I] <> B.IconX[I]) or (A.IconY[I] <> B.IconY[I]) then
       Exit;
@@ -193,10 +206,22 @@ begin
   Cfg.MouseDouble := 3;
   Cfg.MouseSpeed := 2;
   Cfg.ClockFmt := 1;
+  Cfg.DockShow := 1;
+  Cfg.DockInfo := 1;
+  Cfg.DockLayout := 1;
   Cfg.DeskBg := 1;
   Cfg.DeskNeg := 1;
   Cfg.DeskIcons := 1;
   Cfg.Seed := 2147483647;
+  Cfg.Access.Level[arScreen] := alRead;
+  Cfg.Access.Level[arFiles] := alNone;
+  Cfg.Access.Level[arNet] := alAsk;
+  Cfg.TrashMode := 2;
+  Cfg.TrashMaxMB := 250;
+  Cfg.TrashMaxItems := 40;
+  Cfg.EggFirst := 20261220;
+  Cfg.EggSeen := 20261221;
+  Cfg.Theme := 'settings-selftest';
   Cfg.IconX[2] := 50;
   Cfg.IconY[2] := 75;
   Cfg.IconX[6] := 100000;
