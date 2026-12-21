@@ -40,10 +40,21 @@ while IFS="$tab" read -r header relative; do
   rest=${header#* }
   object_type=${rest%% *}
   object_sha=${rest#* }
-  [ "$object_type" = blob ] || continue
-  # A Git symlink blob is its target path, not the target file. Scan those
-  # bytes as text too; otherwise a damaged path could hide from the guard.
-  destination="$tmp/tree/$relative"
+  if [ "$object_type" = commit ]; then
+    echo "ENCODING_SCAN_ERROR: submodule requires a separate encoding scan: $relative" >&2
+    exit 2
+  fi
+  [ "$object_type" = blob ] || {
+    echo "ENCODING_SCAN_ERROR: unsupported Git object type $object_type: $relative" >&2
+    exit 2
+  }
+  # A Git symlink blob is its target path, not the target file. Put it under
+  # a text suffix so even a link named *.png/*.bin is never binary-skipped.
+  if [ "$mode" = 120000 ]; then
+    destination="$tmp/tree/.git-symlink-targets/$relative.target.txt"
+  else
+    destination="$tmp/tree/$relative"
+  fi
   directory=${destination%/*}
   mkdir -p "$directory"
   git cat-file blob "$object_sha" > "$destination" || {
