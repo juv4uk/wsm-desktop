@@ -1649,7 +1649,7 @@ begin
     tkTry:
       ParseTryStatement(P);
   else
-    { Keep the second dispatch fail-closed if its precondition changes. }
+    { Захист, якщо перша перевірка перестане гарантувати цей набір токенів. }
     SetFailure(P, peExpectedStatement);
   end;
 
