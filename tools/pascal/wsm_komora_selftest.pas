@@ -1,16 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Самотест читача "Комори" (P1, ADR 0044).
+  п║п╟п╪п╬я┌п╣я│я┌ я┤п╦я┌п╟я┤п╟ "п п╬п╪п╬я─п╦" (P1, ADR 0044).
 
-  Образ збира╓ wsm_komora_build (окремий код розкладки), чита╓ wsm_komora_read.
-  Головна властив╕сть: читач в╕дда╓ правильн╕ дан╕ або помилку, н╕коли хибн╕.
-  ╥╖ перев╕ря╓ фазз: у образ╕ по черз╕ зм╕ню╓ться байт, повний обх╕д ус╕х
-  покол╕нь ма╓ дати еталонний текст або код помилки.
-  KOMORA_FUZZ_STRIDE=n зада╓ крок фаззу (типово 12; 1 = кожен байт; перш╕ 256 байт╕в кожного блока завжди повн╕стю).
-  Окр╕м того: зб╕й читання на кожн╕й позиц╕╖, торн-ком╕т, конфл╕кт слот╕в, меж╕.
+  п·п╠я─п╟п╥ п╥п╠п╦я─п╟я■ wsm_komora_build (п╬п╨я─п╣п╪п╦п╧ п╨п╬п╢ я─п╬п╥п╨п╩п╟п╢п╨п╦), я┤п╦я┌п╟я■ wsm_komora_read.
+  п⌠п╬п╩п╬п╡п╫п╟ п╡п╩п╟я│я┌п╦п╡я√я│я┌я▄: я┤п╦я┌п╟я┤ п╡я√п╢п╢п╟я■ п©я─п╟п╡п╦п╩я▄п╫я√ п╢п╟п╫я√ п╟п╠п╬ п©п╬п╪п╦п╩п╨я┐, п╫я√п╨п╬п╩п╦ я┘п╦п╠п╫я√.
+  п┤я≈ п©п╣я─п╣п╡я√я─я▐я■ я└п╟п╥п╥: я┐ п╬п╠я─п╟п╥я√ п©п╬ я┤п╣я─п╥я√ п╥п╪я√п╫я▌я■я┌я▄я│я▐ п╠п╟п╧я┌, п©п╬п╡п╫п╦п╧ п╬п╠я┘я√п╢ я┐я│я√я┘
+  п©п╬п╨п╬п╩я√п╫я▄ п╪п╟я■ п╢п╟я┌п╦ п╣я┌п╟п╩п╬п╫п╫п╦п╧ я┌п╣п╨я│я┌ п╟п╠п╬ п╨п╬п╢ п©п╬п╪п╦п╩п╨п╦.
+  KOMORA_FUZZ_STRIDE=n п╥п╟п╢п╟я■ п╨я─п╬п╨ я└п╟п╥п╥я┐ (я┌п╦п©п╬п╡п╬ 12; 1 = п╨п╬п╤п╣п╫ п╠п╟п╧я┌; п©п╣я─я┬я√ 256 п╠п╟п╧я┌я√п╡ п╨п╬п╤п╫п╬пЁп╬ п╠п╩п╬п╨п╟ п╥п╟п╡п╤п╢п╦ п©п╬п╡п╫я√я│я┌я▌).
+  п·п╨я─я√п╪ я┌п╬пЁп╬: п╥п╠я√п╧ я┤п╦я┌п╟п╫п╫я▐ п╫п╟ п╨п╬п╤п╫я√п╧ п©п╬п╥п╦я├я√я≈, я┌п╬я─п╫-п╨п╬п╪я√я┌, п╨п╬п╫я└п╩я√п╨я┌ я│п╩п╬я┌я√п╡, п╪п╣п╤я√.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_selftest;
 
 uses
@@ -32,7 +32,7 @@ begin
   end;
 end;
 
-{ ---------- пристр╕й у пам'ят╕ ---------- }
+{ ---------- п©я─п╦я│я┌я─я√п╧ я┐ п©п╟п╪'я▐я┌я√ ---------- }
 
 var
   GImg: PByte;
@@ -59,7 +59,7 @@ begin
   GReads := 0;
 end;
 
-{ Повний обх╕д: в╕дкрити, пройти вс╕ к╕льця й для кожного об╕йти ╕ндекс. }
+{ п÷п╬п╡п╫п╦п╧ п╬п╠я┘я√п╢: п╡я√п╢п╨я─п╦я┌п╦, п©я─п╬п╧я┌п╦ п╡я│я√ п╨я√п╩я▄я├я▐ п╧ п╢п╩я▐ п╨п╬п╤п╫п╬пЁп╬ п╬п╠я√п╧я┌п╦ я√п╫п╢п╣п╨я│. }
 function FullWalk(var V: TKmVolume; BlocksTotal: QWord; out Err: Integer): string;
 var
   Cnt, I: QWord;
@@ -143,7 +143,7 @@ begin
 end;
 
 var
-  GenCommits: array of string;   { ╕м'я к╕льця кожного покол╕ння }
+  GenCommits: array of string;   { я√п╪'я▐ п╨я√п╩я▄я├я▐ п╨п╬п╤п╫п╬пЁп╬ п©п╬п╨п╬п╩я√п╫п╫я▐ }
 
 function ExpectedFull(Gens: Integer): string;
 var
@@ -218,7 +218,7 @@ begin
   Failed := 0;
   Stride := StrideFromEnv;
 
-  { ===== образ ╕з трьох покол╕нь ===== }
+  { ===== п╬п╠я─п╟п╥ я√п╥ я┌я─я▄п╬я┘ п©п╬п╨п╬п╩я√п╫я▄ ===== }
   B := TKomoraBuilder.Create(256);
   B.IndexFanout := 3;
   AddPkg(B, 1, BuildFirstTree, 1);
@@ -232,113 +232,113 @@ begin
   Attach(B);
 
   Rc := KmOpen(V, @MemRead, nil, B.Total);
-  Check('KmOpen: чинний том', Rc = KmOk);
-  Check('чинне покол╕ння 3', V.Slot.Generation = 3);
-  Check('12 чинних слот╕в (3 покол╕ння x 4 м╕тки)', V.ValidSlots = 12);
-  Check('NextFree зб╕га╓ться з╕ збирачем', V.Slot.NextFree = B.NextFree);
+  Check('KmOpen: я┤п╦п╫п╫п╦п╧ я┌п╬п╪', Rc = KmOk);
+  Check('я┤п╦п╫п╫п╣ п©п╬п╨п╬п╩я√п╫п╫я▐ 3', V.Slot.Generation = 3);
+  Check('12 я┤п╦п╫п╫п╦я┘ я│п╩п╬я┌я√п╡ (3 п©п╬п╨п╬п╩я√п╫п╫я▐ x 4 п╪я√я┌п╨п╦)', V.ValidSlots = 12);
+  Check('NextFree п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥я√ п╥п╠п╦я─п╟я┤п╣п╪', V.Slot.NextFree = B.NextFree);
 
   Rc := KmRingCount(V, Cnt);
-  Check('три к╕льця', (Rc = KmOk) and (Cnt = 3));
+  Check('я┌я─п╦ п╨я√п╩я▄я├я▐', (Rc = KmOk) and (Cnt = 3));
   Rc := KmRingGet(V, 1, R);
-  Check('к╕льце 1: покол╕ння 2, ╕м''я second',
+  Check('п╨я√п╩я▄я├п╣ 1: п©п╬п╨п╬п╩я√п╫п╫я▐ 2, я√п╪''я▐ second',
     (Rc = KmOk) and (R.Generation = 2) and (StrPas(PChar(@R.Name[0])) = 'second'));
-  Check('к╕льце за межею: NotFound', KmRingGet(V, 3, R) = KmErrNotFound);
+  Check('п╨я√п╩я▄я├п╣ п╥п╟ п╪п╣п╤п╣я▌: NotFound', KmRingGet(V, 3, R) = KmErrNotFound);
 
   Text := FullWalk(V, B.Total, Err);
   Want := ExpectedFull(3);
-  Check('повний обх╕д ус╕х покол╕нь зб╕га╓ться з еталоном', (Err = KmOk) and (Text = Want));
+  Check('п©п╬п╡п╫п╦п╧ п╬п╠я┘я√п╢ я┐я│я√я┘ п©п╬п╨п╬п╩я√п╫я▄ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪', (Err = KmOk) and (Text = Want));
   if Text <> Want then
   begin
-    WriteLn('--- отримано (', Err, ') ---'); WriteLn(Copy(Text, 1, 1500));
-    WriteLn('--- оч╕кувалось ---'); WriteLn(Copy(Want, 1, 1500));
+    WriteLn('--- п╬я┌я─п╦п╪п╟п╫п╬ (', Err, ') ---'); WriteLn(Copy(Text, 1, 1500));
+    WriteLn('--- п╬я┤я√п╨я┐п╡п╟п╩п╬я│я▄ ---'); WriteLn(Copy(Want, 1, 1500));
   end;
-  Check('еталон м╕стить непорожн╕й текст', Length(Want) > 1000);
+  Check('п╣я┌п╟п╩п╬п╫ п╪я√я│я┌п╦я┌я▄ п╫п╣п©п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌', Length(Want) > 1000);
 
-  { ===== пошук ╕ шляхи ===== }
+  { ===== п©п╬я┬я┐п╨ я√ я┬п╩я▐я┘п╦ ===== }
   KmOpen(V, @MemRead, nil, B.Total);
   Rc := KmIndexLookup(V, KbKey(1), Root);
-  Check('KmIndexLookup знаходить пакет 1', (Rc = KmOk) and (Root.Kind = KmKindDir));
-  Check('KmIndexLookup: нема ключа', KmIndexLookup(V, KbKey(99), Bad) = KmErrNotFound);
+  Check('KmIndexLookup п╥п╫п╟я┘п╬п╢п╦я┌я▄ п©п╟п╨п╣я┌ 1', (Rc = KmOk) and (Root.Kind = KmKindDir));
+  Check('KmIndexLookup: п╫п╣п╪п╟ п╨п╩я▌я┤п╟', KmIndexLookup(V, KbKey(99), Bad) = KmErrNotFound);
   for I := 1 to 11 do
     if I <> 1 then
       if KmIndexLookup(V, KbKey(I), Bad) <> KmOk then
-        Check('пакет ' + IntToStr(I) + ' знайдено', False);
-  Check('пошук ус╕х 11 пакет╕в через двор╕вневий ╕ндекс', True);
-  Check('╕ндекс триповерховий (11 ключ╕в, вузол по 3)', V.Index.Level = 2);
+        Check('п©п╟п╨п╣я┌ ' + IntToStr(I) + ' п╥п╫п╟п╧п╢п╣п╫п╬', False);
+  Check('п©п╬я┬я┐п╨ я┐я│я√я┘ 11 п©п╟п╨п╣я┌я√п╡ я┤п╣я─п╣п╥ п╢п╡п╬я─я√п╡п╫п╣п╡п╦п╧ я√п╫п╢п╣п╨я│', True);
+  Check('я√п╫п╢п╣п╨я│ я┌я─п╦п©п╬п╡п╣я─я┘п╬п╡п╦п╧ (11 п╨п╩я▌я┤я√п╡, п╡я┐п╥п╬п╩ п©п╬ 3)', V.Index.Level = 2);
 
   Rc := KmResolve(V, Root, PByte(PChar('sub/deep/er/file')), 16, E);
-  Check('KmResolve глибокого шляху', (Rc = KmOk) and (E.Kind = KmKindFile));
+  Check('KmResolve пЁп╩п╦п╠п╬п╨п╬пЁп╬ я┬п╩я▐я┘я┐', (Rc = KmOk) and (E.Kind = KmKindFile));
   Rc := KmOpenFile(V, E.Child, E.Mode, X);
   Rc := KmExtentRead(V, X, 0, 100, @Buf[0], GotN);
-  Check('вм╕ст sub/deep/er/file', (GotN = 4) and (Buf[0] = Ord('d')) and (Buf[3] = Ord('p')));
-  Check('нема файла: NotFound', KmResolve(V, Root, PByte(PChar('bin/nope')), 8, E) = KmErrNotFound);
-  Check('файл не ╓ текою: NotFound', KmResolve(V, Root, PByte(PChar('README/x')), 8, E) = KmErrNotFound);
-  Check('порожн╕й компонент: Arg', KmResolve(V, Root, PByte(PChar('bin//run')), 8, E) = KmErrArg);
+  Check('п╡п╪я√я│я┌ sub/deep/er/file', (GotN = 4) and (Buf[0] = Ord('d')) and (Buf[3] = Ord('p')));
+  Check('п╫п╣п╪п╟ я└п╟п╧п╩п╟: NotFound', KmResolve(V, Root, PByte(PChar('bin/nope')), 8, E) = KmErrNotFound);
+  Check('я└п╟п╧п╩ п╫п╣ я■ я┌п╣п╨п╬я▌: NotFound', KmResolve(V, Root, PByte(PChar('README/x')), 8, E) = KmErrNotFound);
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╨п╬п╪п©п╬п╫п╣п╫я┌: Arg', KmResolve(V, Root, PByte(PChar('bin//run')), 8, E) = KmErrArg);
   Rc := KmResolve(V, Root, nil, 0, E);
-  Check('порожн╕й шлях = сама тека', (Rc = KmOk) and (E.Kind = KmKindDir));
-  Check('занадто глибокий шлях: Limit',
+  Check('п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘ = я│п╟п╪п╟ я┌п╣п╨п╟', (Rc = KmOk) and (E.Kind = KmKindDir));
+  Check('п╥п╟п╫п╟п╢я┌п╬ пЁп╩п╦п╠п╬п╨п╦п╧ я┬п╩я▐я┘: Limit',
     KmResolve(V, Root, PByte(PChar('a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a')), 33, E) = KmErrLimit);
 
-  { файл виконуваний, посилання, меж╕ читання }
+  { я└п╟п╧п╩ п╡п╦п╨п╬п╫я┐п╡п╟п╫п╦п╧, п©п╬я│п╦п╩п╟п╫п╫я▐, п╪п╣п╤я√ я┤п╦я┌п╟п╫п╫я▐ }
   KmResolve(V, Root, PByte(PChar('bin/run')), 7, E);
-  Check('bin/run ма╓ б╕т виконання', E.Mode = KmModeExec);
+  Check('bin/run п╪п╟я■ п╠я√я┌ п╡п╦п╨п╬п╫п╟п╫п╫я▐', E.Mode = KmModeExec);
   KmOpenFile(V, E.Child, E.Mode, X);
   Ref1 := Pseudo(1, 5000);
   Rc := KmExtentRead(V, X, 4090, 1000, @Buf[0], GotN);
-  Check('читання через межу блока 4090..5000', (Rc = KmOk) and (GotN = 910) and
+  Check('я┤п╦я┌п╟п╫п╫я▐ я┤п╣я─п╣п╥ п╪п╣п╤я┐ п╠п╩п╬п╨п╟ 4090..5000', (Rc = KmOk) and (GotN = 910) and
     CompareMem(@Buf[0], @Ref1[4091], 910));
   Rc := KmExtentRead(V, X, 5000, 10, @Buf[0], GotN);
-  Check('читання за к╕нцем: Got = 0', (Rc = KmOk) and (GotN = 0));
+  Check('я┤п╦я┌п╟п╫п╫я▐ п╥п╟ п╨я√п╫я├п╣п╪: Got = 0', (Rc = KmOk) and (GotN = 0));
   Rc := KmExtentRead(V, X, 0, 0, @Buf[0], GotN);
-  Check('читання 0 байт╕в', (Rc = KmOk) and (GotN = 0));
+  Check('я┤п╦я┌п╟п╫п╫я▐ 0 п╠п╟п╧я┌я√п╡', (Rc = KmOk) and (GotN = 0));
   Rc := KmExtentRead(V, X, 4095, 2, @Buf[0], GotN);
-  Check('читання двох байт╕в через межу', (Rc = KmOk) and (GotN = 2) and (Buf[0] = Byte(Ref1[4096])) and (Buf[1] = Byte(Ref1[4097])));
+  Check('я┤п╦я┌п╟п╫п╫я▐ п╢п╡п╬я┘ п╠п╟п╧я┌я√п╡ я┤п╣я─п╣п╥ п╪п╣п╤я┐', (Rc = KmOk) and (GotN = 2) and (Buf[0] = Byte(Ref1[4096])) and (Buf[1] = Byte(Ref1[4097])));
   KmResolve(V, Root, PByte(PChar('link')), 4, E);
-  Check('символьне посилання без б╕та виконання', (E.Kind = KmKindSymlink) and (E.Mode = 0));
+  Check('я│п╦п╪п╡п╬п╩я▄п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐ п╠п╣п╥ п╠я√я┌п╟ п╡п╦п╨п╬п╫п╟п╫п╫я▐', (E.Kind = KmKindSymlink) and (E.Mode = 0));
   KmOpenFile(V, E.Child, E.Mode, X);
   KmExtentRead(V, X, 0, 100, @Buf[0], GotN);
-  Check('ц╕ль посилання bin/run', (GotN = 7) and (Buf[0] = Ord('b')));
-  Check('режим не зб╕га╓ться ╕з заголовком: Corrupt',
+  Check('я├я√п╩я▄ п©п╬я│п╦п╩п╟п╫п╫я▐ bin/run', (GotN = 7) and (Buf[0] = Ord('b')));
+  Check('я─п╣п╤п╦п╪ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ я√п╥ п╥п╟пЁп╬п╩п╬п╡п╨п╬п╪: Corrupt',
     KmOpenFile(V, E.Child, KmModeExec, X) <> KmOk);
   KmResolve(V, Root, PByte(PChar('empty')), 5, E);
   Rc := KmOpenFile(V, E.Child, 0, X);
-  Check('порожн╕й файл вбудований, розм╕р 0', (Rc = KmOk) and (X.Size = 0) and X.IsInline);
+  Check('п©п╬я─п╬п╤п╫я√п╧ я└п╟п╧п╩ п╡п╠я┐п╢п╬п╡п╟п╫п╦п╧, я─п╬п╥п╪я√я─ 0', (Rc = KmOk) and (X.Size = 0) and X.IsInline);
   KmResolve(V, Root, PByte(PChar('inline-max')), 10, E);
   KmOpenFile(V, E.Child, 0, X);
-  Check('3840 байт╕в вбудовано', X.IsInline and (X.Size = 3840));
+  Check('3840 п╠п╟п╧я┌я√п╡ п╡п╠я┐п╢п╬п╡п╟п╫п╬', X.IsInline and (X.Size = 3840));
   KmResolve(V, Root, PByte(PChar('merkle-min')), 10, E);
   KmOpenFile(V, E.Child, 0, X);
-  Check('3841 байт уже в екстент╕', (not X.IsInline) and (X.DataBlocks = 1) and (X.TreeLevels = 0));
+  Check('3841 п╠п╟п╧я┌ я┐п╤п╣ п╡ п╣п╨я│я┌п╣п╫я┌я√', (not X.IsInline) and (X.DataBlocks = 1) and (X.TreeLevels = 0));
   KmResolve(V, Root, PByte(PChar('two-blocks')), 10, E);
   KmOpenFile(V, E.Child, 0, X);
-  Check('4097 байт╕в: 2 блоки, 1 р╕вень дерева', (X.DataBlocks = 2) and (X.TreeLevels = 1));
+  Check('4097 п╠п╟п╧я┌я√п╡: 2 п╠п╩п╬п╨п╦, 1 я─я√п╡п╣п╫я▄ п╢п╣я─п╣п╡п╟', (X.DataBlocks = 2) and (X.TreeLevels = 1));
 
-  { ===== в╕дбиток типу таблиц╕ ===== }
+  { ===== п╡я√п╢п╠п╦я┌п╬п╨ я┌п╦п©я┐ я┌п╟п╠п╩п╦я├я√ ===== }
   FillChar(Fp, SizeOf(Fp), 7);
-  Check('таблиця з чужим в╕дбитком: Type', KmOpenTable(V, V.Slot.RingsRoot, Fp, T) = KmErrType);
+  Check('я┌п╟п╠п╩п╦я├я▐ п╥ я┤я┐п╤п╦п╪ п╡я√п╢п╠п╦я┌п╨п╬п╪: Type', KmOpenTable(V, V.Slot.RingsRoot, Fp, T) = KmErrType);
   KmRingFingerprint(Fp);
-  Check('таблиця к╕лець з╕ сво╖м в╕дбитком',
+  Check('я┌п╟п╠п╩п╦я├я▐ п╨я√п╩п╣я├я▄ п╥я√ я│п╡п╬я≈п╪ п╡я√п╢п╠п╦я┌п╨п╬п╪',
     (KmOpenTable(V, V.Slot.RingsRoot, Fp, T) = KmOk) and (T.RecordCount = 3) and (T.RecordSize = 128));
-  { в╕дбиток незалежно: sha256 в╕д ASCII-опису }
-  Check('в╕дбиток к╕лець зб╕га╓ться з окремо обчисленим sha256sum',
+  { п╡я√п╢п╠п╦я┌п╬п╨ п╫п╣п╥п╟п╩п╣п╤п╫п╬: sha256 п╡я√п╢ ASCII-п╬п©п╦я│я┐ }
+  Check('п╡я√п╢п╠п╦я┌п╬п╨ п╨я√п╩п╣я├я▄ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╬п╨я─п╣п╪п╬ п╬п╠я┤п╦я│п╩п╣п╫п╦п╪ sha256sum',
     KbHex(Fp) = '47fe46f37c179d0922dc231633cd66ee8049182b2c5a916ed3d274c7096168eb');
 
-  { ===== виб╕р к╕льця ===== }
+  { ===== п╡п╦п╠я√я─ п╨я√п╩я▄я├я▐ ===== }
   KmOpen(V, @MemRead, nil, B.Total);
-  Check('KmSelectRing(0) -> покол╕ння 1', (KmSelectRing(V, 0) = KmOk) and (V.IndexGeneration = 1));
-  Check('у покол╕нн╕ 1 лише пакет 1',
+  Check('KmSelectRing(0) -> п©п╬п╨п╬п╩я√п╫п╫я▐ 1', (KmSelectRing(V, 0) = KmOk) and (V.IndexGeneration = 1));
+  Check('я┐ п©п╬п╨п╬п╩я√п╫п╫я√ 1 п╩п╦я┬п╣ п©п╟п╨п╣я┌ 1',
     (KmIndexLookup(V, KbKey(1), Root) = KmOk) and (KmIndexLookup(V, KbKey(2), Bad) = KmErrNotFound));
   KmSelectRing(V, 1);
-  Check('у покол╕нн╕ 2 ╓ пакет 3, нема 4',
+  Check('я┐ п©п╬п╨п╬п╩я√п╫п╫я√ 2 я■ п©п╟п╨п╣я┌ 3, п╫п╣п╪п╟ 4',
     (KmIndexLookup(V, KbKey(3), Root) = KmOk) and (KmIndexLookup(V, KbKey(4), Bad) = KmErrNotFound));
 
-  { ===== помилки введення-виведення на кожн╕й позиц╕╖ ===== }
+  { ===== п©п╬п╪п╦п╩п╨п╦ п╡п╡п╣п╢п╣п╫п╫я▐-п╡п╦п╡п╣п╢п╣п╫п╫я▐ п╫п╟ п╨п╬п╤п╫я√п╧ п©п╬п╥п╦я├я√я≈ ===== }
   Wrong := 0;
   Same := 0;
   GReads := 0; GFailAt := -1;
   Text := FullWalk(V, B.Total, Err);
   Same := GReads;
-  Check('базовий обх╕д без збо╖в, л╕чильник читань > 200', (Err = KmOk) and (Same > 200));
+  Check('п╠п╟п╥п╬п╡п╦п╧ п╬п╠я┘я√п╢ п╠п╣п╥ п╥п╠п╬я≈п╡, п╩я√я┤п╦п╩я▄п╫п╦п╨ я┤п╦я┌п╟п╫я▄ > 200', (Err = KmOk) and (Same > 200));
   for I := 1 to Same do
   begin
     GReads := 0; GFailAt := I;
@@ -347,15 +347,15 @@ begin
       Inc(Wrong);
   end;
   GFailAt := -1;
-  Check('зб╕й читання на кожн╕й з ' + IntToStr(Same) + ' позиц╕й да╓ помилку', Wrong = 0);
+  Check('п╥п╠я√п╧ я┤п╦я┌п╟п╫п╫я▐ п╫п╟ п╨п╬п╤п╫я√п╧ п╥ ' + IntToStr(Same) + ' п©п╬п╥п╦я├я√п╧ п╢п╟я■ п©п╬п╪п╦п╩п╨я┐', Wrong = 0);
 
-  { ===== торн-ком╕т: м╕тки L2/L3 мають нове, L0/L1 старе ===== }
+  { ===== я┌п╬я─п╫-п╨п╬п╪я√я┌: п╪я√я┌п╨п╦ L2/L3 п╪п╟я▌я┌я▄ п╫п╬п╡п╣, L0/L1 я│я┌п╟я─п╣ ===== }
   GFailAt := 1; GReads := 0;
-  Check('KmOpen: пристр╕й не в╕ддав перший блок -> KmErrIo', KmOpen(V, @MemRead, nil, B.Total) = KmErrIo);
+  Check('KmOpen: п©я─п╦я│я┌я─я√п╧ п╫п╣ п╡я√п╢п╢п╟п╡ п©п╣я─я┬п╦п╧ п╠п╩п╬п╨ -> KmErrIo', KmOpen(V, @MemRead, nil, B.Total) = KmErrIo);
   GFailAt := -1;
   B.Free;
 
-  { ===== безпеку кожного окремого пошкодження перев╕ря╓ фазз нижче ===== }
+  { ===== п╠п╣п╥п©п╣п╨я┐ п╨п╬п╤п╫п╬пЁп╬ п╬п╨я─п╣п╪п╬пЁп╬ п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п©п╣я─п╣п╡я√я─я▐я■ я└п╟п╥п╥ п╫п╦п╤я┤п╣ ===== }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
   B := TKomoraBuilder.Create(256);
@@ -364,14 +364,14 @@ begin
   CommitGen(B, 'first');
   AddPkg(B, 2, BuildSmallTree(2), 2);
   CommitGen(B, 'second');
-  B.LabelMask := 12;                 { покол╕ння 3: лише L2 ╕ L3 }
+  B.LabelMask := 12;                 { п©п╬п╨п╬п╩я√п╫п╫я▐ 3: п╩п╦я┬п╣ L2 я√ L3 }
   AddPkg(B, 3, BuildSmallTree(3), 3);
   CommitGen(B, 'third');
   Attach(B);
   Rc := KmOpen(V, @MemRead, nil, B.Total);
-  Check('торн-ком╕т: чинне покол╕ння 3 з двох м╕ток', (Rc = KmOk) and (V.Slot.Generation = 3) and (V.ValidSlots = 10));
+  Check('я┌п╬я─п╫-п╨п╬п╪я√я┌: я┤п╦п╫п╫п╣ п©п╬п╨п╬п╩я√п╫п╫я▐ 3 п╥ п╢п╡п╬я┘ п╪я√я┌п╬п╨', (Rc = KmOk) and (V.Slot.Generation = 3) and (V.ValidSlots = 10));
   Text := FullWalk(V, B.Total, Err);
-  Check('торн-ком╕т: повний обх╕д зб╕га╓ться з еталоном 3 покол╕нь', (Err = KmOk) and (Text = ExpectedFull(3)));
+  Check('я┌п╬я─п╫-п╨п╬п╪я√я┌: п©п╬п╡п╫п╦п╧ п╬п╠я┘я√п╢ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪ 3 п©п╬п╨п╬п╩я√п╫я▄', (Err = KmOk) and (Text = ExpectedFull(3)));
   B.Free;
 
   SetLength(Refs, 0);
@@ -382,19 +382,19 @@ begin
   CommitGen(B, 'first');
   AddPkg(B, 2, BuildSmallTree(2), 2);
   CommitGen(B, 'second');
-  B.LabelMask := 0;                  { покол╕ння 3: жодного слота (краш до ф╕ксац╕╖) }
+  B.LabelMask := 0;                  { п©п╬п╨п╬п╩я√п╫п╫я▐ 3: п╤п╬п╢п╫п╬пЁп╬ я│п╩п╬я┌п╟ (п╨я─п╟я┬ п╢п╬ я└я√п╨я│п╟я├я√я≈) }
   AddPkg(B, 3, BuildSmallTree(3), 3);
   CommitGen(B, 'third');
   Attach(B);
   Rc := KmOpen(V, @MemRead, nil, B.Total);
-  Check('краш до слота: чинне покол╕ння 2, 8 слот╕в', (Rc = KmOk) and (V.Slot.Generation = 2) and (V.ValidSlots = 8));
+  Check('п╨я─п╟я┬ п╢п╬ я│п╩п╬я┌п╟: я┤п╦п╫п╫п╣ п©п╬п╨п╬п╩я√п╫п╫я▐ 2, 8 я│п╩п╬я┌я√п╡', (Rc = KmOk) and (V.Slot.Generation = 2) and (V.ValidSlots = 8));
   SetLength(Refs, 2);
   SetLength(GenCommits, 2);
   Text := FullWalk(V, B.Total, Err);
-  Check('краш до слота: старе покол╕ння ц╕лком, без дом╕шок нового', (Err = KmOk) and (Text = ExpectedFull(2)));
+  Check('п╨я─п╟я┬ п╢п╬ я│п╩п╬я┌п╟: я│я┌п╟я─п╣ п©п╬п╨п╬п╩я√п╫п╫я▐ я├я√п╩п╨п╬п╪, п╠п╣п╥ п╢п╬п╪я√я┬п╬п╨ п╫п╬п╡п╬пЁп╬', (Err = KmOk) and (Text = ExpectedFull(2)));
   B.Free;
 
-  { ===== в╕дхилення порожн╕х, чужих ╕ суперечливих образ╕в ===== }
+  { ===== п╡я√п╢я┘п╦п╩п╣п╫п╫я▐ п©п╬я─п╬п╤п╫я√я┘, я┤я┐п╤п╦я┘ я√ я│я┐п©п╣я─п╣я┤п╩п╦п╡п╦я┘ п╬п╠я─п╟п╥я√п╡ ===== }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
   B := TKomoraBuilder.Create(256);
@@ -404,16 +404,16 @@ begin
   AddPkg(B, 2, BuildSmallTree(2), 2);
   CommitGen(B, 'second');
   Attach(B);
-  Check('розм╕р пристрою не зб╕га╓ться з TotalBlocks: не в╕дкрива╓ться', KmOpen(V, @MemRead, nil, 257) <> KmOk);
-  Check('пристр╕й менший за м╕н╕мум: Arg', KmOpen(V, @MemRead, nil, 100) = KmErrArg);
-  Check('нульовий зворотний виклик: Arg', KmOpen(V, nil, nil, 256) = KmErrArg);
-  { конфл╕кт: слот покол╕ння 2 у L1 з ╕ншим NextFree ╕ правильним хешем }
+  Check('я─п╬п╥п╪я√я─ п©я─п╦я│я┌я─п╬я▌ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ TotalBlocks: п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐', KmOpen(V, @MemRead, nil, 257) <> KmOk);
+  Check('п©я─п╦я│я┌я─я√п╧ п╪п╣п╫я┬п╦п╧ п╥п╟ п╪я√п╫я√п╪я┐п╪: Arg', KmOpen(V, @MemRead, nil, 100) = KmErrArg);
+  Check('п╫я┐п╩я▄п╬п╡п╦п╧ п╥п╡п╬я─п╬я┌п╫п╦п╧ п╡п╦п╨п╩п╦п╨: Arg', KmOpen(V, nil, nil, 256) = KmErrArg);
+  { п╨п╬п╫я└п╩я√п╨я┌: я│п╩п╬я┌ п©п╬п╨п╬п╩я√п╫п╫я▐ 2 я┐ L1 п╥ я√п╫я┬п╦п╪ NextFree я√ п©я─п╟п╡п╦п╩я▄п╫п╦п╪ я┘п╣я┬п╣п╪ }
   Move(B.Image[(KmLabelBlocks) * KmBlockSize + 2 * KmSlotSize], Slot2, KmSlotSize);
   Slot2.NextFree := Slot2.NextFree - 1;
   Sha256Buf(@Slot2, 480, Slot2.Hash);
   Move(Slot2, B.Image[(KmLabelBlocks) * KmBlockSize + 2 * KmSlotSize], KmSlotSize);
-  Check('два чинн╕ слоти одного покол╕ння, але р╕зн╕: Corrupt', KmOpen(V, @MemRead, nil, 256) = KmErrCorrupt);
-  { слот на чуж╕й позиц╕╖ (покол╕ння 2 у позиц╕╖ 5) }
+  Check('п╢п╡п╟ я┤п╦п╫п╫я√ я│п╩п╬я┌п╦ п╬п╢п╫п╬пЁп╬ п©п╬п╨п╬п╩я√п╫п╫я▐, п╟п╩п╣ я─я√п╥п╫я√: Corrupt', KmOpen(V, @MemRead, nil, 256) = KmErrCorrupt);
+  { я│п╩п╬я┌ п╫п╟ я┤я┐п╤я√п╧ п©п╬п╥п╦я├я√я≈ (п©п╬п╨п╬п╩я√п╫п╫я▐ 2 я┐ п©п╬п╥п╦я├я√я≈ 5) }
   Move(B.Image[(KmLabelBlocks) * KmBlockSize + 2 * KmSlotSize], B.Image[(KmLabelBlocks) * KmBlockSize + 5 * KmSlotSize], KmSlotSize);
   FillChar(B.Image[(KmLabelBlocks) * KmBlockSize + 2 * KmSlotSize], KmSlotSize, 0);
   B.Free;
@@ -421,10 +421,10 @@ begin
   FillChar(Buf, SizeOf(Buf), 0);
   B := TKomoraBuilder.Create(256);
   Attach(B);
-  Check('порожн╕й образ: NoVolume', KmOpen(V, @MemRead, nil, 256) = KmErrNoVolume);
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╬п╠я─п╟п╥: NoVolume', KmOpen(V, @MemRead, nil, 256) = KmErrNoVolume);
   B.Free;
 
-  { ===== писач, що порушу╓ правила ╕мен, в╕дхиля╓ться читачем ===== }
+  { ===== п©п╦я│п╟я┤, я┴п╬ п©п╬я─я┐я┬я┐я■ п©я─п╟п╡п╦п╩п╟ я√п╪п╣п╫, п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ я┤п╦я┌п╟я┤п╣п╪ ===== }
   for I := 0 to 2 do
   begin
     SetLength(Refs, 0);
@@ -440,12 +440,12 @@ begin
     Attach(B);
     KmOpen(V, @MemRead, nil, B.Total);
     KmIndexLookup(V, KbKey(1), Root);
-    Check('╕м''я N' + IntToStr(I) + ' (a/b, .., .) в╕дхиля╓ться: Corrupt',
+    Check('я√п╪''я▐ N' + IntToStr(I) + ' (a/b, .., .) п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐: Corrupt',
       KmDirEach(V, Root, @NoopVisit, nil) = KmErrCorrupt);
     B.Free;
   end;
 
-  { ===== порушення формату писачем: читач в╕дхиля╓ ===== }
+  { ===== п©п╬я─я┐я┬п╣п╫п╫я▐ я└п╬я─п╪п╟я┌я┐ п©п╦я│п╟я┤п╣п╪: я┤п╦я┌п╟я┤ п╡я√п╢я┘п╦п╩я▐я■ ===== }
   for I in [1, 2, 4, 5, 6] do
   begin
     SetLength(Refs, 0);
@@ -463,11 +463,11 @@ begin
     CommitGen(B, 'third');
     Attach(B);
     Text := FullWalk(V, B.Total, Err);
-    Check('порушення N' + IntToStr(I) + ' в╕дхилено читачем (' + StrPas(KmErrorName(Err)) + ')',
+    Check('п©п╬я─я┐я┬п╣п╫п╫я▐ N' + IntToStr(I) + ' п╡я√п╢я┘п╦п╩п╣п╫п╬ я┤п╦я┌п╟я┤п╣п╪ (' + StrPas(KmErrorName(Err)) + ')',
       Err <> KmOk);
     B.Free;
   end;
-  { дубль ╕мен╕ в тец╕ й дубль ключа в ╕ндекс╕ в╕дхиляються }
+  { п╢я┐п╠п╩я▄ я√п╪п╣п╫я√ п╡ я┌п╣я├я√ п╧ п╢я┐п╠п╩я▄ п╨п╩я▌я┤п╟ п╡ я√п╫п╢п╣п╨я│я√ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐ }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
   B := TKomoraBuilder.Create(256);
@@ -477,7 +477,7 @@ begin
   CommitGen(B, 'dup-name');
   Attach(B);
   Text := FullWalk(V, B.Total, Err);
-  Check('дубль ╕мен╕ в тец╕: в╕дхилено', Err <> KmOk);
+  Check('п╢я┐п╠п╩я▄ я√п╪п╣п╫я√ п╡ я┌п╣я├я√: п╡я√п╢я┘п╦п╩п╣п╫п╬', Err <> KmOk);
   B.Free;
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
@@ -487,9 +487,9 @@ begin
   CommitGen(B, 'dup-key');
   Attach(B);
   Text := FullWalk(V, B.Total, Err);
-  Check('дубль ключа в ╕ндекс╕: в╕дхилено', Err <> KmOk);
+  Check('п╢я┐п╠п╩я▄ п╨п╩я▌я┤п╟ п╡ я√п╫п╢п╣п╨я│я√: п╡я√п╢я┘п╦п╩п╣п╫п╬', Err <> KmOk);
   B.Free;
-  { слот на чуж╕й позиц╕╖ не раху╓ться чинним }
+  { я│п╩п╬я┌ п╫п╟ я┤я┐п╤я√п╧ п©п╬п╥п╦я├я√я≈ п╫п╣ я─п╟я┘я┐я■я┌я▄я│я▐ я┤п╦п╫п╫п╦п╪ }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
   B := TKomoraBuilder.Create(256);
@@ -501,9 +501,9 @@ begin
   FillChar(B.Image[2 * KmSlotSize], KmSlotSize, 0);
   Attach(B);
   Rc := KmOpen(V, @MemRead, nil, B.Total);
-  Check('слот покол╕ння 2 на позиц╕╖ 5 не раху╓ться: 7 чинних слот╕в', (Rc = KmOk) and (V.ValidSlots = 7) and (V.Slot.Generation = 2));
+  Check('я│п╩п╬я┌ п©п╬п╨п╬п╩я√п╫п╫я▐ 2 п╫п╟ п©п╬п╥п╦я├я√я≈ 5 п╫п╣ я─п╟я┘я┐я■я┌я▄я│я▐: 7 я┤п╦п╫п╫п╦я┘ я│п╩п╬я┌я√п╡', (Rc = KmOk) and (V.ValidSlots = 7) and (V.Slot.Generation = 2));
   B.Free;
-  { образ, з╕браний для 256 блок╕в, на пристро╖ з 260: не в╕дкрива╓ться }
+  { п╬п╠я─п╟п╥, п╥я√п╠я─п╟п╫п╦п╧ п╢п╩я▐ 256 п╠п╩п╬п╨я√п╡, п╫п╟ п©я─п╦я│я┌я─п╬я≈ п╥ 260: п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐ }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
   B := TKomoraBuilder.Create(256);
@@ -513,10 +513,10 @@ begin
   FillChar(B.Image[256 * KmBlockSize], 4 * KmBlockSize, 0);
   Attach(B);
   GBlocks := 260;
-  Check('пристр╕й б╕льший за TotalBlocks: не в╕дкрива╓ться', KmOpen(V, @MemRead, nil, 260) <> KmOk);
+  Check('п©я─п╦я│я┌я─я√п╧ п╠я√п╩я▄я┬п╦п╧ п╥п╟ TotalBlocks: п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐', KmOpen(V, @MemRead, nil, 260) <> KmOk);
   B.Free;
 
-  { ===== великий файл: два р╕вн╕ дерева ===== }
+  { ===== п╡п╣п╩п╦п╨п╦п╧ я└п╟п╧п╩: п╢п╡п╟ я─я√п╡п╫я√ п╢п╣я─п╣п╡п╟ ===== }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
   B := TKomoraBuilder.Create(400);
@@ -531,45 +531,45 @@ begin
   KmIndexLookup(V, KbKey(1), Root);
   KmResolve(V, Root, PByte(PChar('big')), 3, E);
   Rc := KmOpenFile(V, E.Child, 0, X);
-  Check('файл 600000 байт╕в: 147 блок╕в, 2 р╕вн╕ дерева',
+  Check('я└п╟п╧п╩ 600000 п╠п╟п╧я┌я√п╡: 147 п╠п╩п╬п╨я√п╡, 2 я─я√п╡п╫я√ п╢п╣я─п╣п╡п╟',
     (Rc = KmOk) and (X.DataBlocks = 147) and (X.TreeLevels = 2) and (not X.IsInline));
-  Check('читання з к╕нця файла через блок 146',
+  Check('я┤п╦я┌п╟п╫п╫я▐ п╥ п╨я√п╫я├я▐ я└п╟п╧п╩п╟ я┤п╣я─п╣п╥ п╠п╩п╬п╨ 146',
     (KmExtentRead(V, X, 599990, 100, @Buf[0], GotN) = KmOk) and (GotN = 10) and CompareMem(@Buf[0], @Ref1[599991], 10));
-  Check('читання з блока 128 (початок другого блока р╕вня 0)',
+  Check('я┤п╦я┌п╟п╫п╫я▐ п╥ п╠п╩п╬п╨п╟ 128 (п©п╬я┤п╟я┌п╬п╨ п╢я─я┐пЁп╬пЁп╬ п╠п╩п╬п╨п╟ я─я√п╡п╫я▐ 0)',
     (KmExtentRead(V, X, 128 * 4096, 20, @Buf[0], GotN) = KmOk) and CompareMem(@Buf[0], @Ref1[128 * 4096 + 1], 20));
-  Check('хеш усього великого файла зб╕га╓ться з еталоном',
+  Check('я┘п╣я┬ я┐я│я▄п╬пЁп╬ п╡п╣п╩п╦п╨п╬пЁп╬ я└п╟п╧п╩п╟ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪',
     (ReadAllHash(V, X, Fp) = KmOk) and (KbHex(Fp) = RefHash));
 
-  { пошкодження в р╕зних м╕сцях дерева }
+  { п©п╬я┬п╨п╬п╢п╤п╣п╫п╫я▐ п╡ я─я√п╥п╫п╦я┘ п╪я√я│я├я▐я┘ п╢п╣я─п╣п╡п╟ }
   Base := X.DataBlock;
   Saved := B.Image[(Base + 77) * KmBlockSize + 100];
   B.Image[(Base + 77) * KmBlockSize + 100] := Saved xor 1;
-  Check('з╕псований блок даних 77: читання блока 77 да╓ Hash',
+  Check('п╥я√п©я│п╬п╡п╟п╫п╦п╧ п╠п╩п╬п╨ п╢п╟п╫п╦я┘ 77: я┤п╦я┌п╟п╫п╫я▐ п╠п╩п╬п╨п╟ 77 п╢п╟я■ Hash',
     KmExtentRead(V, X, 77 * 4096, 10, @Buf[0], GotN) = KmErrHash);
-  Check('блок 5 чита╓ться незалежно в╕д блока 77',
+  Check('п╠п╩п╬п╨ 5 я┤п╦я┌п╟я■я┌я▄я│я▐ п╫п╣п╥п╟п╩п╣п╤п╫п╬ п╡я√п╢ п╠п╩п╬п╨п╟ 77',
     (KmExtentRead(V, X, 5 * 4096, 10, @Buf[0], GotN) = KmOk) and CompareMem(@Buf[0], @Ref1[5 * 4096 + 1], 10));
   B.Image[(Base + 77) * KmBlockSize + 100] := Saved;
 
-  Base := X.TreeBlock;                 { р╕вень 0, блок 0 (дан╕ 0..127) }
-  Saved := B.Image[(Base + 1) * KmBlockSize + 40];   { р╕вень 0, блок 1 (дан╕ 128..146) }
+  Base := X.TreeBlock;                 { я─я√п╡п╣п╫я▄ 0, п╠п╩п╬п╨ 0 (п╢п╟п╫я√ 0..127) }
+  Saved := B.Image[(Base + 1) * KmBlockSize + 40];   { я─я√п╡п╣п╫я▄ 0, п╠п╩п╬п╨ 1 (п╢п╟п╫я√ 128..146) }
   B.Image[(Base + 1) * KmBlockSize + 40] := Saved xor 1;
-  Check('з╕псований вузол р╕вня 0 (блок 1): дан╕ 130 дають Hash',
+  Check('п╥я√п©я│п╬п╡п╟п╫п╦п╧ п╡я┐п╥п╬п╩ я─я√п╡п╫я▐ 0 (п╠п╩п╬п╨ 1): п╢п╟п╫я√ 130 п╢п╟я▌я┌я▄ Hash',
     KmExtentRead(V, X, 130 * 4096, 10, @Buf[0], GotN) = KmErrHash);
-  Check('вузол р╕вня 0 (блок 0) ц╕лий: блок 5 чита╓ться',
+  Check('п╡я┐п╥п╬п╩ я─я√п╡п╫я▐ 0 (п╠п╩п╬п╨ 0) я├я√п╩п╦п╧: п╠п╩п╬п╨ 5 я┤п╦я┌п╟я■я┌я▄я│я▐',
     KmExtentRead(V, X, 5 * 4096, 10, @Buf[0], GotN) = KmOk);
   B.Image[(Base + 1) * KmBlockSize + 40] := Saved;
 
-  Base := X.TreeBlock + 2;             { верхн╕й р╕вень }
+  Base := X.TreeBlock + 2;             { п╡п╣я─я┘п╫я√п╧ я─я√п╡п╣п╫я▄ }
   Saved := B.Image[Base * KmBlockSize];
   B.Image[Base * KmBlockSize] := Saved xor 1;
-  Check('з╕псований верхн╕й р╕вень: будь-яке читання да╓ Hash',
+  Check('п╥я√п©я│п╬п╡п╟п╫п╦п╧ п╡п╣я─я┘п╫я√п╧ я─я√п╡п╣п╫я▄: п╠я┐п╢я▄-я▐п╨п╣ я┤п╦я┌п╟п╫п╫я▐ п╢п╟я■ Hash',
     (KmExtentRead(V, X, 5 * 4096, 10, @Buf[0], GotN) = KmErrHash) and
     (KmExtentRead(V, X, 140 * 4096, 10, @Buf[0], GotN) = KmErrHash));
   B.Image[Base * KmBlockSize] := Saved;
-  Check('п╕сля в╕дновлення знову чита╓ться', KmExtentRead(V, X, 5 * 4096, 10, @Buf[0], GotN) = KmOk);
+  Check('п©я√я│п╩я▐ п╡я√п╢п╫п╬п╡п╩п╣п╫п╫я▐ п╥п╫п╬п╡я┐ я┤п╦я┌п╟я■я┌я▄я│я▐', KmExtentRead(V, X, 5 * 4096, 10, @Buf[0], GotN) = KmOk);
   B.Free;
 
-  { ===== фазз: зм╕нити байт, обх╕д да╓ еталон або помилку ===== }
+  { ===== я└п╟п╥п╥: п╥п╪я√п╫п╦я┌п╦ п╠п╟п╧я┌, п╬п╠я┘я√п╢ п╢п╟я■ п╣я┌п╟п╩п╬п╫ п╟п╠п╬ п©п╬п╪п╦п╩п╨я┐ ===== }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
   B := TKomoraBuilder.Create(256);
@@ -585,13 +585,13 @@ begin
   Attach(B);
   Want := ExpectedFull(3);
   Text := FullWalk(V, B.Total, Err);
-  Check('фазз: базовий образ зб╕га╓ться з еталоном', (Err = KmOk) and (Text = Want));
+  Check('я└п╟п╥п╥: п╠п╟п╥п╬п╡п╦п╧ п╬п╠я─п╟п╥ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╣я┌п╟п╩п╬п╫п╬п╪', (Err = KmOk) and (Text = Want));
   if Stride > 0 then
   begin
     Used := B.NextFree;
     Flips := 0; Wrong := 0; Errors := 0; Same := 0;
     Clk := GetTickCount64;
-    { м╕тки: блоки з╕ слотами (перш╕ 4 слоти кожного з 4 блок╕в) байт за байтом, решта м╕ток виб╕рково }
+    { п╪я√я┌п╨п╦: п╠п╩п╬п╨п╦ п╥я√ я│п╩п╬я┌п╟п╪п╦ (п©п╣я─я┬я√ 4 я│п╩п╬я┌п╦ п╨п╬п╤п╫п╬пЁп╬ п╥ 4 п╠п╩п╬п╨я√п╡) п╠п╟п╧я┌ п╥п╟ п╠п╟п╧я┌п╬п╪, я─п╣я┬я┌п╟ п╪я√я┌п╬п╨ п╡п╦п╠я√я─п╨п╬п╡п╬ }
     for Lab := 0 to 3 do
     begin
       case Lab of
@@ -623,7 +623,7 @@ begin
           else Inc(Wrong);
         end;
     end;
-    { дан╕: перш╕ 600 байт╕в кожного блока байт за байтом, дал╕ з кроком }
+    { п╢п╟п╫я√: п©п╣я─я┬я√ 600 п╠п╟п╧я┌я√п╡ п╨п╬п╤п╫п╬пЁп╬ п╠п╩п╬п╨п╟ п╠п╟п╧я┌ п╥п╟ п╠п╟п╧я┌п╬п╪, п╢п╟п╩я√ п╥ п╨я─п╬п╨п╬п╪ }
     for Blk := KmFirstDataBlock to Used - 1 do
       for Off := 0 to KmBlockSize - 1 do
       begin
@@ -641,20 +641,20 @@ begin
         begin
           Inc(Wrong);
           if Wrong < 4 then
-            WriteLn('  ХИБН╤ ДАН╤ п╕сля зм╕ни блока ', Blk, ' байта ', Off);
+            WriteLn('  п╔п≤п▒п²п├ п■п░п²п├ п©я√я│п╩я▐ п╥п╪я√п╫п╦ п╠п╩п╬п╨п╟ ', Blk, ' п╠п╟п╧я┌п╟ ', Off);
         end;
       end;
-    WriteLn('  фазз: ', Flips, ' зм╕н, помилок ', Errors, ', без насл╕дк╕в ', Same,
-      ', хибних даних ', Wrong, ', ', (GetTickCount64 - Clk) div 1000, ' с, крок ', Stride);
-    Check('фазз: жодно╖ зм╕ни не дало хибних даних', Wrong = 0);
-    Check('фазз не порожн╕й: не менше восьмо╖ частини зм╕н дають помилку', Errors * 8 > Flips);
-    Check('фазз: образ п╕сля в╕дновлення байт╕в знову ц╕лий',
+    WriteLn('  я└п╟п╥п╥: ', Flips, ' п╥п╪я√п╫, п©п╬п╪п╦п╩п╬п╨ ', Errors, ', п╠п╣п╥ п╫п╟я│п╩я√п╢п╨я√п╡ ', Same,
+      ', я┘п╦п╠п╫п╦я┘ п╢п╟п╫п╦я┘ ', Wrong, ', ', (GetTickCount64 - Clk) div 1000, ' я│, п╨я─п╬п╨ ', Stride);
+    Check('я└п╟п╥п╥: п╤п╬п╢п╫п╬я≈ п╥п╪я√п╫п╦ п╫п╣ п╢п╟п╩п╬ я┘п╦п╠п╫п╦я┘ п╢п╟п╫п╦я┘', Wrong = 0);
+    Check('я└п╟п╥п╥ п╫п╣ п©п╬я─п╬п╤п╫я√п╧: п╫п╣ п╪п╣п╫я┬п╣ п╡п╬я│я▄п╪п╬я≈ я┤п╟я│я┌п╦п╫п╦ п╥п╪я√п╫ п╢п╟я▌я┌я▄ п©п╬п╪п╦п╩п╨я┐', Errors * 8 > Flips);
+    Check('я└п╟п╥п╥: п╬п╠я─п╟п╥ п©я√я│п╩я▐ п╡я√п╢п╫п╬п╡п╩п╣п╫п╫я▐ п╠п╟п╧я┌я√п╡ п╥п╫п╬п╡я┐ я├я√п╩п╦п╧',
       (FullWalk(V, B.Total, Err) = Want) and (Err = KmOk));
   end;
   B.Free;
 
   WriteLn;
-  WriteLn('Перев╕рок: ', Total, ', провал╕в: ', Failed);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Total, ', п©я─п╬п╡п╟п╩я√п╡: ', Failed);
   if Failed <> 0 then
     Halt(1);
   WriteLn('WSM_KOMORA_SELFTEST_OK');

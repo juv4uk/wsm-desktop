@@ -253,8 +253,8 @@ begin
   Issue('UTF8_FRAGMENT_IN_KOI8U_LINE',Path,LineNo); Inc(BadFiles);
  end;
 end;
-procedure CheckLines(const Path:string; const Data:RawByteString; out HasRaw:Boolean; RequireUtf8:Boolean);
-var StartAt,I:SizeInt; LineNo:LongInt; Line:RawByteString; AtEnd:Boolean;
+procedure CheckLines(const Path:string; const Data:RawByteString; out HasRaw:Boolean);
+var StartAt,I:SizeInt; LineNo,PreviousBadLines:LongInt; Line:RawByteString; AtEnd:Boolean;
 begin
  HasRaw:=False; StartAt:=1; I:=1; LineNo:=1;
  while I<=Length(Data)+1 do begin
@@ -266,10 +266,11 @@ begin
   if ValidUtf8(Line) then CheckUtf8Line(Path,LineNo,Line)
   else begin
    HasRaw:=True;
-   if RequireUtf8 then begin
+   PreviousBadLines:=BadLines;
+   CheckRawLine(Path,LineNo,Line);
+   if BadLines=PreviousBadLines then begin
     Issue('UTF8_BOUNDARY_NON_UTF8',Path,LineNo); Inc(BadFiles);
    end
-   else CheckRawLine(Path,LineNo,Line);
   end;
   StartAt:=I+1; Inc(LineNo); Inc(I);
  end;
@@ -296,22 +297,13 @@ begin
   Result:=True;
  finally F.Free; end;
 end;
-function RequiresUtf8(const Path:string):Boolean;
-var LowerPath,Ext:string;
-begin
- LowerPath:=LowerCase(Path);
- Ext:=LowerCase(ExtractFileExt(Path));
- Result:=(Copy(LowerPath,1,8)='.github/') or
-  (Ext='.md') or (Ext='.json') or (Ext='.yml') or (Ext='.yaml');
-end;
-
 procedure ScanFile(const Full,Relative:string);
 var Data:RawByteString; HasRaw:Boolean;
 begin
  if BinaryExt(Relative) then begin Inc(Skipped); Exit; end;
  if not ReadText(Full,Data) then begin Inc(Skipped); Exit; end;
  Inc(Scanned);
- CheckLines(Relative,Data,HasRaw,RequiresUtf8(Relative));
+ CheckLines(Relative,Data,HasRaw);
  if HasRaw then Inc(RawKoi);
 end;
 procedure ScanDir(const Dir,Relative:string);

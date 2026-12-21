@@ -1,15 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_clock: формати часу, дата, пояс, хибн╕ входи.
-  Модуль не зм╕ню╓ться - лише перев╕ря╓ться.
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_clock: я└п╬я─п╪п╟я┌п╦ я┤п╟я│я┐, п╢п╟я┌п╟, п©п╬я▐я│, я┘п╦п╠п╫я√ п╡я┘п╬п╢п╦.
+  п°п╬п╢я┐п╩я▄ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐ - п╩п╦я┬п╣ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐.
 
-  Запуск: vy_clock_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_clock_selftest --selftest }
 
 program vy_clock_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_clock;
 
 var
@@ -30,61 +31,61 @@ end;
 
 procedure TestFormat24;
 begin
-  Check('24h оп╕вноч╕', ClockFormat(0, 5, clk24) = '00:05', ClockFormat(0, 5, clk24));
-  Check('24h полудень', ClockFormat(12, 0, clk24) = '12:00', ClockFormat(12, 0, clk24));
-  Check('24h веч╕р', ClockFormat(13, 30, clk24) = '13:30', ClockFormat(13, 30, clk24));
-  Check('24h остання хвилина', ClockFormat(23, 59, clk24) = '23:59',
+  Check('24h п╬п©я√п╡п╫п╬я┤я√', ClockFormat(0, 5, clk24) = '00:05', ClockFormat(0, 5, clk24));
+  Check('24h п©п╬п╩я┐п╢п╣п╫я▄', ClockFormat(12, 0, clk24) = '12:00', ClockFormat(12, 0, clk24));
+  Check('24h п╡п╣я┤я√я─', ClockFormat(13, 30, clk24) = '13:30', ClockFormat(13, 30, clk24));
+  Check('24h п╬я│я┌п╟п╫п╫я▐ я┘п╡п╦п╩п╦п╫п╟', ClockFormat(23, 59, clk24) = '23:59',
     ClockFormat(23, 59, clk24));
 end;
 
 procedure TestFormat12;
 begin
-  Check('12h оп╕вноч╕ це 12 AM', ClockFormat(0, 5, clk12) = '12:05 AM',
+  Check('12h п╬п©я√п╡п╫п╬я┤я√ я├п╣ 12 AM', ClockFormat(0, 5, clk12) = '12:05 AM',
     ClockFormat(0, 5, clk12));
-  Check('12h ранок', ClockFormat(1, 0, clk12) = '1:00 AM', ClockFormat(1, 0, clk12));
-  Check('12h полудень це 12 PM', ClockFormat(12, 0, clk12) = '12:00 PM',
+  Check('12h я─п╟п╫п╬п╨', ClockFormat(1, 0, clk12) = '1:00 AM', ClockFormat(1, 0, clk12));
+  Check('12h п©п╬п╩я┐п╢п╣п╫я▄ я├п╣ 12 PM', ClockFormat(12, 0, clk12) = '12:00 PM',
     ClockFormat(12, 0, clk12));
-  Check('12h веч╕р', ClockFormat(13, 30, clk12) = '1:30 PM', ClockFormat(13, 30, clk12));
-  Check('12h остання година', ClockFormat(23, 59, clk12) = '11:59 PM',
+  Check('12h п╡п╣я┤я√я─', ClockFormat(13, 30, clk12) = '1:30 PM', ClockFormat(13, 30, clk12));
+  Check('12h п╬я│я┌п╟п╫п╫я▐ пЁп╬п╢п╦п╫п╟', ClockFormat(23, 59, clk12) = '11:59 PM',
     ClockFormat(23, 59, clk12));
 end;
 
 procedure TestBadFormat;
 begin
-  { Хибний номер формату не ма╓ повертати текст, схожий на час. }
-  Check('хибний формат да╓ порожньо', ClockFormat(10, 0, 99) = '',
+  { п╔п╦п╠п╫п╦п╧ п╫п╬п╪п╣я─ я└п╬я─п╪п╟я┌я┐ п╫п╣ п╪п╟я■ п©п╬п╡п╣я─я┌п╟я┌п╦ я┌п╣п╨я│я┌, я│я┘п╬п╤п╦п╧ п╫п╟ я┤п╟я│. }
+  Check('я┘п╦п╠п╫п╦п╧ я└п╬я─п╪п╟я┌ п╢п╟я■ п©п╬я─п╬п╤п╫я▄п╬', ClockFormat(10, 0, 99) = '',
     ClockFormat(10, 0, 99));
-  Check('в╕д''╓мний формат да╓ порожньо', ClockFormat(10, 0, -1) = '',
+  Check('п╡я√п╢''я■п╪п╫п╦п╧ я└п╬я─п╪п╟я┌ п╢п╟я■ п©п╬я─п╬п╤п╫я▄п╬', ClockFormat(10, 0, -1) = '',
     ClockFormat(10, 0, -1));
-  Check('в╕д''╓мна година да╓ порожньо', ClockFormat(-1, 0, clk24) = '',
+  Check('п╡я√п╢''я■п╪п╫п╟ пЁп╬п╢п╦п╫п╟ п╢п╟я■ п©п╬я─п╬п╤п╫я▄п╬', ClockFormat(-1, 0, clk24) = '',
     ClockFormat(-1, 0, clk24));
-  Check('година 24 да╓ порожньо', ClockFormat(24, 0, clk24) = '',
+  Check('пЁп╬п╢п╦п╫п╟ 24 п╢п╟я■ п©п╬я─п╬п╤п╫я▄п╬', ClockFormat(24, 0, clk24) = '',
     ClockFormat(24, 0, clk24));
-  Check('в╕д''╓мна хвилина да╓ порожньо', ClockFormat(10, -1, clk24) = '',
+  Check('п╡я√п╢''я■п╪п╫п╟ я┘п╡п╦п╩п╦п╫п╟ п╢п╟я■ п©п╬я─п╬п╤п╫я▄п╬', ClockFormat(10, -1, clk24) = '',
     ClockFormat(10, -1, clk24));
-  Check('хвилина 60 да╓ порожньо', ClockFormat(10, 60, clk24) = '',
+  Check('я┘п╡п╦п╩п╦п╫п╟ 60 п╢п╟я■ п©п╬я─п╬п╤п╫я▄п╬', ClockFormat(10, 60, clk24) = '',
     ClockFormat(10, 60, clk24));
 end;
 
 procedure TestDate;
 begin
-  Check('дата з доповненням нулями', ClockDateText(2026, 1, 5) = '2026-01-05',
+  Check('п╢п╟я┌п╟ п╥ п╢п╬п©п╬п╡п╫п╣п╫п╫я▐п╪ п╫я┐п╩я▐п╪п╦', ClockDateText(2026, 1, 5) = '2026-01-05',
     ClockDateText(2026, 1, 5));
-  Check('р╕к ма╓ чотири цифри', ClockDateText(1, 1, 1) = '0001-01-01',
+  Check('я─я√п╨ п╪п╟я■ я┤п╬я┌п╦я─п╦ я├п╦я└я─п╦', ClockDateText(1, 1, 1) = '0001-01-01',
     ClockDateText(1, 1, 1));
-  Check('високосн╕ роки 2024 ╕ 2000 приймаються',
+  Check('п╡п╦я│п╬п╨п╬я│п╫я√ я─п╬п╨п╦ 2024 я√ 2000 п©я─п╦п╧п╪п╟я▌я┌я▄я│я▐',
     (ClockDateText(2024, 2, 29) = '2024-02-29') and
     (ClockDateText(2000, 2, 29) = '2000-02-29'));
-  Check('стол╕ття 1900 ╕ 2100 не ╓ високосними',
+  Check('я│я┌п╬п╩я√я┌я┌я▐ 1900 я√ 2100 п╫п╣ я■ п╡п╦я│п╬п╨п╬я│п╫п╦п╪п╦',
     (ClockDateText(1900, 2, 29) = '') and
     (ClockDateText(2100, 2, 29) = ''));
-  Check('невисокосний лютий не ма╓ 29-го дня',
+  Check('п╫п╣п╡п╦я│п╬п╨п╬я│п╫п╦п╧ п╩я▌я┌п╦п╧ п╫п╣ п╪п╟я■ 29-пЁп╬ п╢п╫я▐',
     ClockDateText(2026, 2, 29) = '');
-  Check('день не може виходити за меж╕ м╕сяця',
+  Check('п╢п╣п╫я▄ п╫п╣ п╪п╬п╤п╣ п╡п╦я┘п╬п╢п╦я┌п╦ п╥п╟ п╪п╣п╤я√ п╪я√я│я▐я├я▐',
     (ClockDateText(2026, 4, 31) = '') and
     (ClockDateText(2026, 1, 32) = '') and
     (ClockDateText(2026, 2, 0) = ''));
-  Check('не╕снуюч╕ р╕к ╕ м╕сяць в╕дхиляються',
+  Check('п╫п╣я√я│п╫я┐я▌я┤я√ я─я√п╨ я√ п╪я√я│я▐я├я▄ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐',
     (ClockDateText(0, 1, 1) = '') and
     (ClockDateText(10000, 1, 1) = '') and
     (ClockDateText(2026, 0, 1) = '') and
@@ -93,9 +94,9 @@ end;
 
 procedure TestZone;
 begin
-  Check('нульовий зсув це UTC', ClockZoneText(0) = 'UTC', ClockZoneText(0));
-  Check('+2 години', ClockZoneText(120) = 'UTC+2', ClockZoneText(120));
-  Check('-3 години', ClockZoneText(-180) = 'UTC-3', ClockZoneText(-180));
+  Check('п╫я┐п╩я▄п╬п╡п╦п╧ п╥я│я┐п╡ я├п╣ UTC', ClockZoneText(0) = 'UTC', ClockZoneText(0));
+  Check('+2 пЁп╬п╢п╦п╫п╦', ClockZoneText(120) = 'UTC+2', ClockZoneText(120));
+  Check('-3 пЁп╬п╢п╦п╫п╦', ClockZoneText(-180) = 'UTC-3', ClockZoneText(-180));
   Check('+1:30', ClockZoneText(90) = 'UTC+1:30', ClockZoneText(90));
   Check('-3:30', ClockZoneText(-210) = 'UTC-3:30', ClockZoneText(-210));
   Check('+5:45', ClockZoneText(345) = 'UTC+5:45', ClockZoneText(345));
@@ -106,13 +107,13 @@ var
   Before: LongInt;
 begin
   Before := ClockFmt;
-  Check('виб╕р 24h прийма╓ться', ClockApply(clk24));
-  Check('виб╕р 12h прийма╓ться', ClockApply(clk12));
-  Check('п╕сля вибору формат зм╕нився', ClockFmt = clk12, IntToStr(ClockFmt));
-  { Хибний номер не ма╓ зм╕нювати поточний формат. }
-  Check('хибний формат в╕дхиля╓ться', not ClockApply(99));
-  Check('хибний формат не зм╕нив стан', ClockFmt = clk12, IntToStr(ClockFmt));
-  Check('вимкнення годинника прийма╓ться', ClockApply(clkOff));
+  Check('п╡п╦п╠я√я─ 24h п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', ClockApply(clk24));
+  Check('п╡п╦п╠я√я─ 12h п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', ClockApply(clk12));
+  Check('п©я√я│п╩я▐ п╡п╦п╠п╬я─я┐ я└п╬я─п╪п╟я┌ п╥п╪я√п╫п╦п╡я│я▐', ClockFmt = clk12, IntToStr(ClockFmt));
+  { п╔п╦п╠п╫п╦п╧ п╫п╬п╪п╣я─ п╫п╣ п╪п╟я■ п╥п╪я√п╫я▌п╡п╟я┌п╦ п©п╬я┌п╬я┤п╫п╦п╧ я└п╬я─п╪п╟я┌. }
+  Check('я┘п╦п╠п╫п╦п╧ я└п╬я─п╪п╟я┌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not ClockApply(99));
+  Check('я┘п╦п╠п╫п╦п╧ я└п╬я─п╪п╟я┌ п╫п╣ п╥п╪я√п╫п╦п╡ я│я┌п╟п╫', ClockFmt = clk12, IntToStr(ClockFmt));
+  Check('п╡п╦п╪п╨п╫п╣п╫п╫я▐ пЁп╬п╢п╦п╫п╫п╦п╨п╟ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', ClockApply(clkOff));
   ClockApply(Before);
 end;
 
@@ -121,13 +122,13 @@ var
   Y, Mo, D, H, M, S, Off: LongInt;
 begin
   ClockNowParts(Y, Mo, D, H, M, S, Off);
-  Check('р╕к правдопод╕бний', (Y >= 2020) and (Y <= 2200), IntToStr(Y));
-  Check('м╕сяць у межах', (Mo >= 1) and (Mo <= 12), IntToStr(Mo));
-  Check('день у межах', (D >= 1) and (D <= 31), IntToStr(D));
-  Check('година в межах', (H >= 0) and (H <= 23), IntToStr(H));
-  Check('хвилина в межах', (M >= 0) and (M <= 59), IntToStr(M));
-  Check('секунда в межах', (S >= 0) and (S <= 60), IntToStr(S));
-  Check('зсув у межах доби', (Off >= -14 * 60) and (Off <= 14 * 60), IntToStr(Off));
+  Check('я─я√п╨ п©я─п╟п╡п╢п╬п©п╬п╢я√п╠п╫п╦п╧', (Y >= 2020) and (Y <= 2200), IntToStr(Y));
+  Check('п╪я√я│я▐я├я▄ я┐ п╪п╣п╤п╟я┘', (Mo >= 1) and (Mo <= 12), IntToStr(Mo));
+  Check('п╢п╣п╫я▄ я┐ п╪п╣п╤п╟я┘', (D >= 1) and (D <= 31), IntToStr(D));
+  Check('пЁп╬п╢п╦п╫п╟ п╡ п╪п╣п╤п╟я┘', (H >= 0) and (H <= 23), IntToStr(H));
+  Check('я┘п╡п╦п╩п╦п╫п╟ п╡ п╪п╣п╤п╟я┘', (M >= 0) and (M <= 59), IntToStr(M));
+  Check('я│п╣п╨я┐п╫п╢п╟ п╡ п╪п╣п╤п╟я┘', (S >= 0) and (S <= 60), IntToStr(S));
+  Check('п╥я│я┐п╡ я┐ п╪п╣п╤п╟я┘ п╢п╬п╠п╦', (Off >= -14 * 60) and (Off <= 14 * 60), IntToStr(Off));
 end;
 
 var
@@ -135,9 +136,8 @@ var
   I: Integer;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then
@@ -148,7 +148,7 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_clock: самотест');
+  WriteLn('vy_clock: я│п╟п╪п╬я┌п╣я│я┌');
   TestFormat24;
   TestFormat12;
   TestBadFormat;
@@ -157,12 +157,12 @@ begin
   TestApply;
   TestNowParts;
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('╢ невдач╕');
+    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
     Halt(1);
   end;
-  WriteLn('ус╕ перев╕рки пройдено');
+  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(0);
 end.

@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самозб╕рка: `Модуль.╤м'я` - глобальна зм╕нна, названа разом ╕з модулем.
-  Доти К╕сточка в╕дмовляла `ceUnknownName` на ╕мен╕ модуля, ╕ саме на цьому
-  спинявся `kistochka_codegen.pas` (`kistochka_codegen.Target := Target`).
-  Читання й запис, ззовн╕ й усередин╕ модуля. FPC - еталон. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ п║п╟п╪п╬п╥п╠я√я─п╨п╟: `п°п╬п╢я┐п╩я▄.п├п╪'я▐` - пЁп╩п╬п╠п╟п╩я▄п╫п╟ п╥п╪я√п╫п╫п╟, п╫п╟п╥п╡п╟п╫п╟ я─п╟п╥п╬п╪ я√п╥ п╪п╬п╢я┐п╩п╣п╪.
+  п■п╬я┌п╦ п я√я│я┌п╬я┤п╨п╟ п╡я√п╢п╪п╬п╡п╩я▐п╩п╟ `ceUnknownName` п╫п╟ я√п╪п╣п╫я√ п╪п╬п╢я┐п╩я▐, я√ я│п╟п╪п╣ п╫п╟ я├я▄п╬п╪я┐
+  я│п©п╦п╫я▐п╡я│я▐ `kistochka_codegen.pas` (`kistochka_codegen.Target := Target`).
+  п╖п╦я┌п╟п╫п╫я▐ п╧ п╥п╟п©п╦я│, п╥п╥п╬п╡п╫я√ п╧ я┐я│п╣я─п╣п╢п╦п╫я√ п╪п╬п╢я┐п╩я▐. FPC - п╣я┌п╟п╩п╬п╫. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_qualified_global;
 
 uses kmod_qualified;
@@ -12,9 +12,9 @@ var
   S: LongInt;
 
 begin
-  kmod_qualified.Base := 4;             { запис ззовн╕, явно названий модуль }
-  SetBase(7);                           { запис усередин╕ модуля }
-  S := kmod_qualified.Base + GetBase;   { 7 + 8 = 15: читання обома шляхами }
+  kmod_qualified.Base := 4;             { п╥п╟п©п╦я│ п╥п╥п╬п╡п╫я√, я▐п╡п╫п╬ п╫п╟п╥п╡п╟п╫п╦п╧ п╪п╬п╢я┐п╩я▄ }
+  SetBase(7);                           { п╥п╟п©п╦я│ я┐я│п╣я─п╣п╢п╦п╫я√ п╪п╬п╢я┐п╩я▐ }
+  S := kmod_qualified.Base + GetBase;   { 7 + 8 = 15: я┤п╦я┌п╟п╫п╫я▐ п╬п╠п╬п╪п╟ я┬п╩я▐я┘п╟п╪п╦ }
   if S <> 15 then Halt(1);
-  if Base <> 7 then Halt(2);            { без квал╕ф╕катора - той самий глобал }
+  if Base <> 7 then Halt(2);            { п╠п╣п╥ п╨п╡п╟п╩я√я└я√п╨п╟я┌п╬я─п╟ - я┌п╬п╧ я│п╟п╪п╦п╧ пЁп╩п╬п╠п╟п╩ }
 end.

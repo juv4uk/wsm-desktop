@@ -1,28 +1,28 @@
 #!/bin/sh
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# п▒п╟п╧я┌п╦, п╟ п╫п╣ п╩п╬п╨п╟п╩я▄: п╢п╤п╣я─п╣п╩п╟ п╧ п╢п╬п╨я┐п╪п╣п╫я┌п╦ - KOI8-U, я√ grep я┐ UTF-8
+# п╩п╬п╨п╟п╩я√ п╡п╡п╟п╤п╟п╡ п╠п╦ я≈я┘ п╢п╡я√п╧п╨п╬п╡п╦п╪п╦ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# Перев╕ря╓ записи журналу бенчмарк╕в: обов'язков╕ поля, формат, узгоджен╕сть
-# якост╕ та посилань пор╕внюваност╕. Не ╓ regression gate - це перев╕рка
-# самого журналу, а не швидкост╕ коду.
+# п÷п╣я─п╣п╡я√я─я▐я■ п╥п╟п©п╦я│п╦ п╤я┐я─п╫п╟п╩я┐ п╠п╣п╫я┤п╪п╟я─п╨я√п╡: п╬п╠п╬п╡'я▐п╥п╨п╬п╡я√ п©п╬п╩я▐, я└п╬я─п╪п╟я┌, я┐п╥пЁп╬п╢п╤п╣п╫я√я│я┌я▄
+# я▐п╨п╬я│я┌я√ я┌п╟ п©п╬я│п╦п╩п╟п╫я▄ п©п╬я─я√п╡п╫я▌п╡п╟п╫п╬я│я┌я√. п²п╣ я■ regression gate - я├п╣ п©п╣я─п╣п╡я√я─п╨п╟
+# я│п╟п╪п╬пЁп╬ п╤я┐я─п╫п╟п╩я┐, п╟ п╫п╣ я┬п╡п╦п╢п╨п╬я│я┌я√ п╨п╬п╢я┐.
 #
-# Використання: bench_check.sh [КАТАЛОГ_ЗАПИС╤В]
-# Вих╕д: 0 - усе гаразд, 1 - ╓ помилки, 2 - нема╓ чого перев╕ряти.
+# п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: bench_check.sh [п п░п╒п░п⌡п·п⌠_п≈п░п÷п≤п║п├п▓]
+# п▓п╦я┘я√п╢: 0 - я┐я│п╣ пЁп╟я─п╟п╥п╢, 1 - я■ п©п╬п╪п╦п╩п╨п╦, 2 - п╫п╣п╪п╟я■ я┤п╬пЁп╬ п©п╣я─п╣п╡я√я─я▐я┌п╦.
 set -eu
 
 dir=${1:-docs/benchmarks/records}
-[ -d "$dir" ] || { echo "ПОМИЛКА: нема╓ каталогу $dir" >&2; exit 2; }
+[ -d "$dir" ] || { echo "п÷п·п°п≤п⌡п п░: п╫п╣п╪п╟я■ п╨п╟я┌п╟п╩п╬пЁя┐ $dir" >&2; exit 2; }
 
 errors=0
 warnings=0
 records=0
 
-say_err() { echo "ПОМИЛКА $1: $2" >&2; errors=$((errors + 1)); }
-say_warn() { echo "УВАГА $1: $2" >&2; warnings=$((warnings + 1)); }
+say_err() { echo "п÷п·п°п≤п⌡п п░ $1: $2" >&2; errors=$((errors + 1)); }
+say_warn() { echo "пёп▓п░п⌠п░ $1: $2" >&2; warnings=$((warnings + 1)); }
 
-# Таблиця id -> series|methodology для перев╕рки посилань.
+# п╒п╟п╠п╩п╦я├я▐ id -> series|methodology п╢п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ п©п╬я│п╦п╩п╟п╫я▄.
 table=$(mktemp)
 trap 'rm -f "$table"' EXIT
 
@@ -35,11 +35,11 @@ for f in "$dir"/*.json; do
   printf '%s %s %s\n' "$base" "$s" "$m" >> "$table"
 done
 
-[ "$records" -gt 0 ] || { echo "ПОМИЛКА: у $dir нема╓ запис╕в" >&2; exit 2; }
+[ "$records" -gt 0 ] || { echo "п÷п·п°п≤п⌡п п░: я┐ $dir п╫п╣п╪п╟я■ п╥п╟п©п╦я│я√п╡" >&2; exit 2; }
 
 have_jq=0
 if command -v jq >/dev/null 2>&1; then have_jq=1; else
-  echo "УВАГА: jq не знайдено - викону╓ться лише базова перев╕рка пол╕в" >&2
+  echo "пёп▓п░п⌠п░: jq п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ - п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐ п╩п╦я┬п╣ п╠п╟п╥п╬п╡п╟ п©п╣я─п╣п╡я√я─п╨п╟ п©п╬п╩я√п╡" >&2
 fi
 
 for f in "$dir"/*.json; do
@@ -48,75 +48,75 @@ for f in "$dir"/*.json; do
 
   if [ "$have_jq" = 1 ]; then
     if ! jq -e . "$f" >/dev/null 2>&1; then
-      say_err "$id" "не вал╕дний JSON"
+      say_err "$id" "п╫п╣ п╡п╟п╩я√п╢п╫п╦п╧ JSON"
       continue
     fi
 
     for key in schema_version id date_utc series methodology_id subject status environment params results comparability raw provenance; do
       if [ "$(jq -r --arg k "$key" 'has($k)' "$f")" != "true" ]; then
-        say_err "$id" "нема╓ обов'язкового поля $key"
+        say_err "$id" "п╫п╣п╪п╟я■ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╬пЁп╬ п©п╬п╩я▐ $key"
       fi
     done
 
-    [ "$(jq -r '.schema_version' "$f")" = "1" ] || say_err "$id" "schema_version ма╓ бути \"1\""
-    [ "$(jq -r '.id' "$f")" = "$id" ] || say_err "$id" "поле id не зб╕га╓ться з ╕менем файлу"
+    [ "$(jq -r '.schema_version' "$f")" = "1" ] || say_err "$id" "schema_version п╪п╟я■ п╠я┐я┌п╦ \"1\""
+    [ "$(jq -r '.id' "$f")" = "$id" ] || say_err "$id" "п©п╬п╩п╣ id п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я√п╪п╣п╫п╣п╪ я└п╟п╧п╩я┐"
 
     case "$(jq -r '.status' "$f")" in
       ok|partial|failed|skipped|unknown) ;;
-      *) say_err "$id" "status ма╓ бути ok|partial|failed|skipped|unknown" ;;
+      *) say_err "$id" "status п╪п╟я■ п╠я┐я┌п╦ ok|partial|failed|skipped|unknown" ;;
     esac
 
     sha=$(jq -r '.raw.sha256 // ""' "$f")
     case "$sha" in
-      [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) [ ${#sha} -eq 64 ] || say_err "$id" "raw.sha256 ма╓ бути 64 hex-символи" ;;
-      *) say_err "$id" "нема╓ вал╕дного raw.sha256" ;;
+      [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) [ ${#sha} -eq 64 ] || say_err "$id" "raw.sha256 п╪п╟я■ п╠я┐я┌п╦ 64 hex-я│п╦п╪п╡п╬п╩п╦" ;;
+      *) say_err "$id" "п╫п╣п╪п╟я■ п╡п╟п╩я√п╢п╫п╬пЁп╬ raw.sha256" ;;
     esac
 
-    # unknown не см╕╓ бути нулем: значення з╕ станом unknown мусить бути null.
+    # unknown п╫п╣ я│п╪я√я■ п╠я┐я┌п╦ п╫я┐п╩п╣п╪: п╥п╫п╟я┤п╣п╫п╫я▐ п╥я√ я│я┌п╟п╫п╬п╪ unknown п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ null.
     bad=$(jq -r '[.results[]? | select(.state == "unknown" and .value != null)] | length' "$f")
-    [ "$bad" = "0" ] || say_err "$id" "$bad результат(╕в) з╕ state=unknown мають непорожн╓ value (unknown - це не нуль)"
+    [ "$bad" = "0" ] || say_err "$id" "$bad я─п╣п╥я┐п╩я▄я┌п╟я┌(я√п╡) п╥я√ state=unknown п╪п╟я▌я┌я▄ п╫п╣п©п╬я─п╬п╤п╫я■ value (unknown - я├п╣ п╫п╣ п╫я┐п╩я▄)"
 
-    # В╕дмови мусять бути назван╕, якщо прийнято менше, н╕ж усього.
+    # п▓я√п╢п╪п╬п╡п╦ п╪я┐я│я▐я┌я▄ п╠я┐я┌п╦ п╫п╟п╥п╡п╟п╫я√, я▐п╨я┴п╬ п©я─п╦п╧п╫я▐я┌п╬ п╪п╣п╫я┬п╣, п╫я√п╤ я┐я│я▄п╬пЁп╬.
     tot=$(jq -r '.quality.files_total // 0' "$f")
     acc=$(jq -r '.quality.files_accepted // 0' "$f")
     rej=$(jq -r '(.quality.rejected // []) | length' "$f")
     if [ "$tot" -gt 0 ] && [ "$acc" -gt 0 ] && [ "$acc" -lt "$tot" ] && [ "$rej" = "0" ]; then
-      say_warn "$id" "accepted $acc з $tot, але rejected порожн╕й - назви в╕дмов загублено"
+      say_warn "$id" "accepted $acc п╥ $tot, п╟п╩п╣ rejected п©п╬я─п╬п╤п╫я√п╧ - п╫п╟п╥п╡п╦ п╡я√п╢п╪п╬п╡ п╥п╟пЁя┐п╠п╩п╣п╫п╬"
     fi
 
-    # Посилання пор╕внюваност╕: запис мусить ╕снувати й мати ту саму сер╕ю+методику.
+    # п÷п╬я│п╦п╩п╟п╫п╫я▐ п©п╬я─я√п╡п╫я▌п╡п╟п╫п╬я│я┌я√: п╥п╟п©п╦я│ п╪я┐я│п╦я┌я▄ я√я│п╫я┐п╡п╟я┌п╦ п╧ п╪п╟я┌п╦ я┌я┐ я│п╟п╪я┐ я│п╣я─я√я▌+п╪п╣я┌п╬п╢п╦п╨я┐.
     refs=$(jq -r '.comparability.comparable_with[]?' "$f")
     for ref in $refs; do
       line=$(grep -m1 "^$ref " "$table" || true)
       if [ -z "$line" ]; then
-        say_err "$id" "comparable_with посила╓ться на нев╕домий запис $ref"
+        say_err "$id" "comparable_with п©п╬я│п╦п╩п╟я■я┌я▄я│я▐ п╫п╟ п╫п╣п╡я√п╢п╬п╪п╦п╧ п╥п╟п©п╦я│ $ref"
       else
         rs=$(printf '%s' "$line" | cut -d' ' -f2); rmeth=$(printf '%s' "$line" | cut -d' ' -f3)
         s=$(jq -r '.series' "$f"); m=$(jq -r '.methodology_id' "$f")
         if [ "$rs" != "$s" ] || [ "$rmeth" != "$m" ]; then
-          say_err "$id" "$ref ма╓ ╕ншу сер╕ю/методику ($rs/$rmeth проти $s/$m) - пор╕вняння заборонене"
+          say_err "$id" "$ref п╪п╟я■ я√п╫я┬я┐ я│п╣я─я√я▌/п╪п╣я┌п╬п╢п╦п╨я┐ ($rs/$rmeth п©я─п╬я┌п╦ $s/$m) - п©п╬я─я√п╡п╫я▐п╫п╫я▐ п╥п╟п╠п╬я─п╬п╫п╣п╫п╣"
         fi
       fi
     done
   else
     for key in '"schema_version"' '"id"' '"series"' '"methodology_id"' '"results"' '"comparability"' '"raw"' '"provenance"'; do
-      grep -q "$key" "$f" || say_err "$id" "нема╓ поля $key"
+      grep -q "$key" "$f" || say_err "$id" "п╫п╣п╪п╟я■ п©п╬п╩я▐ $key"
     done
   fi
 done
 
-# ╤ндекс мусить перел╕чувати вс╕ записи, якщо в╕н ╕сну╓.
+# п├п╫п╢п╣п╨я│ п╪я┐я│п╦я┌я▄ п©п╣я─п╣п╩я√я┤я┐п╡п╟я┌п╦ п╡я│я√ п╥п╟п©п╦я│п╦, я▐п╨я┴п╬ п╡я√п╫ я√я│п╫я┐я■.
 index="$(dirname "$dir")/index.json"
 if [ -f "$index" ] && [ "$have_jq" = 1 ]; then
   for f in "$dir"/*.json; do
     [ -e "$f" ] || continue
     id=$(basename "$f" .json)
     if [ "$(jq -r --arg i "$id" '[.records[]? | select(.id == $i)] | length' "$index")" = "0" ]; then
-      say_err "index.json" "не м╕стить запис $id - перебудуй: bench_index.sh"
+      say_err "index.json" "п╫п╣ п╪я√я│я┌п╦я┌я▄ п╥п╟п©п╦я│ $id - п©п╣я─п╣п╠я┐п╢я┐п╧: bench_index.sh"
     fi
   done
 fi
 
-echo "перев╕рено запис╕в: $records; помилок: $errors; попереджень: $warnings"
+echo "п©п╣я─п╣п╡я√я─п╣п╫п╬ п╥п╟п©п╦я│я√п╡: $records; п©п╬п╪п╦п╩п╬п╨: $errors; п©п╬п©п╣я─п╣п╢п╤п╣п╫я▄: $warnings"
 [ "$errors" -eq 0 ] || exit 1
 exit 0

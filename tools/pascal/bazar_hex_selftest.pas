@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ óÁÍÏÔÅÓÔ bazar_hex: ÓĞ¦ÌØÎ¦ ĞÅÒÅ×¦ÒËÉ Û¦ÓÔÎÁÄÃÑÔËÏ×ÏÇÏ ÔÅËÓÔÕ.
+{ Ğ¡Ğ°Ğ¼Ğ¾Ñ‚ĞµÑÑ‚ bazar_hex: ÑĞ¿Ñ–Ğ»ÑŒĞ½Ñ– Ğ¿ĞµÑ€ĞµĞ²Ñ–Ñ€ĞºĞ¸ ÑˆÑ–ÑÑ‚Ğ½Ğ°Ğ´Ñ†ÑÑ‚ĞºĞ¾Ğ²Ğ¾Ğ³Ğ¾ Ñ‚ĞµĞºÑÑ‚Ñƒ.
 
-  ôÅÓÔ ÎÁ×ÍÉÓÎÏ ĞÅÒÅ×¦ÒÑ¤ ò¶úîéãà, ÑËÕ ËÏÖÅÎ ×ÉËÌÉË ÚÂÅÒ¦ÇÁ¤:
-  IsHexLower ÎÅ ĞÒÉÊÍÁ¤ ×ÅÌÉËÉÈ Ì¦ÔÅÒ, IsHexAny ĞÒÉÊÍÁ¤,
-  IsHexLen ×ÉÍÁÇÁ¤ ÔÏŞÎÏ§ ÄÏ×ÖÉÎÉ. óÁÍÅ ÎÁ Ã¦Ê Ò¦ÚÎÉÃ¦ ÒÁÎ¦ÛÅ
-  ÒÏÚÈÏÄÉÌÉÓÑ ŞÏÔÉÒÉ ËÏĞ¦§ ÃÉËÌÕ × ÍÏÄÕÌÑÈ âÁÚÁÒÁ. }
+  Ğ¢ĞµÑÑ‚ Ğ½Ğ°Ğ²Ğ¼Ğ¸ÑĞ½Ğ¾ Ğ¿ĞµÑ€ĞµĞ²Ñ–Ñ€ÑÑ” Ğ Ğ†Ğ—ĞĞ˜Ğ¦Ğ®, ÑĞºÑƒ ĞºĞ¾Ğ¶ĞµĞ½ Ğ²Ğ¸ĞºĞ»Ğ¸Ğº Ğ·Ğ±ĞµÑ€Ñ–Ğ³Ğ°Ñ”:
+  IsHexLower Ğ½Ğµ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” Ğ²ĞµĞ»Ğ¸ĞºĞ¸Ñ… Ğ»Ñ–Ñ‚ĞµÑ€, IsHexAny Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”,
+  IsHexLen Ğ²Ğ¸Ğ¼Ğ°Ğ³Ğ°Ñ” Ñ‚Ğ¾Ñ‡Ğ½Ğ¾Ñ— Ğ´Ğ¾Ğ²Ğ¶Ğ¸Ğ½Ğ¸. Ğ¡Ğ°Ğ¼Ğµ Ğ½Ğ° Ñ†Ñ–Ğ¹ Ñ€Ñ–Ğ·Ğ½Ğ¸Ñ†Ñ– Ñ€Ğ°Ğ½Ñ–ÑˆĞµ
+  Ñ€Ğ¾Ğ·Ñ…Ğ¾Ğ´Ğ¸Ğ»Ğ¸ÑÑ Ñ‡Ğ¾Ñ‚Ğ¸Ñ€Ğ¸ ĞºĞ¾Ğ¿Ñ–Ñ— Ñ†Ğ¸ĞºĞ»Ñƒ Ğ² Ğ¼Ğ¾Ğ´ÑƒĞ»ÑÑ… Ğ‘Ğ°Ğ·Ğ°Ñ€Ğ°. }
 program bazar_hex_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_hex;
@@ -28,34 +28,34 @@ begin
 end;
 
 begin
-  Check('ĞÏÒÏÖÎ¦Ê ÒÑÄÏË ÎÅ Û¦ÓÔÎÁÄÃÑÔËÏ×ÉÊ', not IsHexLower(''));
-  Check('ĞÏÒÏÖÎ¦Ê ÒÑÄÏË ÎÅ Û¦ÓÔÎÁÄÃÑÔËÏ×ÉÊ (any)', not IsHexAny(''));
-  Check('ÃÉÆÒÉ ĞÒÉÊÍÁÀÔØÓÑ', IsHexLower('0123456789'));
-  Check('ÍÁÌ¦ Ì¦ÔÅÒÉ ĞÒÉÊÍÁÀÔØÓÑ', IsHexLower('abcdef'));
-  Check('×ÅÌÉË¦ Ì¦ÔÅÒÉ ×¦ÄÈÉÌÑÀÔØÓÑ ÓÔÒÏÇÉÍ', not IsHexLower('ABCDEF'));
-  Check('×ÅÌÉË¦ Ì¦ÔÅÒÉ ĞÒÉÊÍÁÀÔØÓÑ Í''ÑËÉÍ', IsHexAny('ABCDEF'));
-  Check('ÚÍ¦ÛÁÎÉÊ ÒÅÇ¦ÓÔÒ ĞÒÉÊÍÁ¤ÔØÓÑ Í''ÑËÉÍ', IsHexAny('aBcDeF'));
-  Check('ÓÔÏÒÏÎÎ¦Ê ÓÉÍ×ÏÌ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not IsHexLower('abcg'));
-  Check('ĞÒÏÂ¦Ì ×¦ÄÈÉÌÑ¤ÔØÓÑ', not IsHexLower('ab c'));
-  Check('ÔÉÒÅ ×¦ÄÈÉÌÑ¤ÔØÓÑ', not IsHexLower('ab-c'));
+  Check('Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ–Ğ¹ Ñ€ÑĞ´Ğ¾Ğº Ğ½Ğµ ÑˆÑ–ÑÑ‚Ğ½Ğ°Ğ´Ñ†ÑÑ‚ĞºĞ¾Ğ²Ğ¸Ğ¹', not IsHexLower(''));
+  Check('Ğ¿Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ–Ğ¹ Ñ€ÑĞ´Ğ¾Ğº Ğ½Ğµ ÑˆÑ–ÑÑ‚Ğ½Ğ°Ğ´Ñ†ÑÑ‚ĞºĞ¾Ğ²Ğ¸Ğ¹ (any)', not IsHexAny(''));
+  Check('Ñ†Ğ¸Ñ„Ñ€Ğ¸ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°ÑÑ‚ÑŒÑÑ', IsHexLower('0123456789'));
+  Check('Ğ¼Ğ°Ğ»Ñ– Ğ»Ñ–Ñ‚ĞµÑ€Ğ¸ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°ÑÑ‚ÑŒÑÑ', IsHexLower('abcdef'));
+  Check('Ğ²ĞµĞ»Ğ¸ĞºÑ– Ğ»Ñ–Ñ‚ĞµÑ€Ğ¸ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑÑ‚ÑŒÑÑ ÑÑ‚Ñ€Ğ¾Ğ³Ğ¸Ğ¼', not IsHexLower('ABCDEF'));
+  Check('Ğ²ĞµĞ»Ğ¸ĞºÑ– Ğ»Ñ–Ñ‚ĞµÑ€Ğ¸ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°ÑÑ‚ÑŒÑÑ Ğ¼''ÑĞºĞ¸Ğ¼', IsHexAny('ABCDEF'));
+  Check('Ğ·Ğ¼Ñ–ÑˆĞ°Ğ½Ğ¸Ğ¹ Ñ€ĞµĞ³Ñ–ÑÑ‚Ñ€ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”Ñ‚ÑŒÑÑ Ğ¼''ÑĞºĞ¸Ğ¼', IsHexAny('aBcDeF'));
+  Check('ÑÑ‚Ğ¾Ñ€Ğ¾Ğ½Ğ½Ñ–Ğ¹ ÑĞ¸Ğ¼Ğ²Ğ¾Ğ» Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', not IsHexLower('abcg'));
+  Check('Ğ¿Ñ€Ğ¾Ğ±Ñ–Ğ» Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', not IsHexLower('ab c'));
+  Check('Ñ‚Ğ¸Ñ€Ğµ Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ', not IsHexLower('ab-c'));
 
-  Check('ÄÏ×ÖÉÎÁ 64 ĞÒÉÊÍÁ¤ÔØÓÑ',
+  Check('Ğ´Ğ¾Ğ²Ğ¶Ğ¸Ğ½Ğ° 64 Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ”Ñ‚ÑŒÑÑ',
     IsHexLen(StringOfChar('a', 64), HexDigestLen, False));
-  Check('ÄÏ×ÖÉÎÁ 63 ×¦ÄÈÉÌÑ¤ÔØÓÑ',
+  Check('Ğ´Ğ¾Ğ²Ğ¶Ğ¸Ğ½Ğ° 63 Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
     not IsHexLen(StringOfChar('a', 63), HexDigestLen, False));
-  Check('ÄÏ×ÖÉÎÁ 65 ×¦ÄÈÉÌÑ¤ÔØÓÑ',
+  Check('Ğ´Ğ¾Ğ²Ğ¶Ğ¸Ğ½Ğ° 65 Ğ²Ñ–Ğ´Ñ…Ğ¸Ğ»ÑÑ”Ñ‚ÑŒÑÑ',
     not IsHexLen(StringOfChar('a', 65), HexDigestLen, False));
-  Check('ÓÔÒÏÇÁ ÄÏ×ÖÉÎÁ ÎÅ ĞÒÉÊÍÁ¤ ×ÅÌÉËÉÈ',
+  Check('ÑÑ‚Ñ€Ğ¾Ğ³Ğ° Ğ´Ğ¾Ğ²Ğ¶Ğ¸Ğ½Ğ° Ğ½Ğµ Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” Ğ²ĞµĞ»Ğ¸ĞºĞ¸Ñ…',
     not IsHexLen(StringOfChar('A', 64), HexDigestLen, False));
-  Check('Í''ÑËÁ ÄÏ×ÖÉÎÁ ĞÒÉÊÍÁ¤ ×ÅÌÉË¦',
+  Check('Ğ¼''ÑĞºĞ° Ğ´Ğ¾Ğ²Ğ¶Ğ¸Ğ½Ğ° Ğ¿Ñ€Ğ¸Ğ¹Ğ¼Ğ°Ñ” Ğ²ĞµĞ»Ğ¸ĞºÑ–',
     IsHexLen(StringOfChar('A', 64), HexDigestLen, True));
 
-  Check('IsHexDigit: ÍÁÌÁ ÃÉÆÒÁ', IsHexDigit('f', False));
-  Check('IsHexDigit: ×ÅÌÉËÁ ÌÉÛÅ Ú ÄÏÚ×ÏÌÏÍ', not IsHexDigit('F', False));
-  Check('IsHexDigit: ×ÅÌÉËÁ Ú ÄÏÚ×ÏÌÏÍ', IsHexDigit('F', True));
+  Check('IsHexDigit: Ğ¼Ğ°Ğ»Ğ° Ñ†Ğ¸Ñ„Ñ€Ğ°', IsHexDigit('f', False));
+  Check('IsHexDigit: Ğ²ĞµĞ»Ğ¸ĞºĞ° Ğ»Ğ¸ÑˆĞµ Ğ· Ğ´Ğ¾Ğ·Ğ²Ğ¾Ğ»Ğ¾Ğ¼', not IsHexDigit('F', False));
+  Check('IsHexDigit: Ğ²ĞµĞ»Ğ¸ĞºĞ° Ğ· Ğ´Ğ¾Ğ·Ğ²Ğ¾Ğ»Ğ¾Ğ¼', IsHexDigit('F', True));
 
   WriteLn;
-  WriteLn(Format('ğÅÒÅ×¦ÒÏË: %d, ĞÒÏ×ÁÌ¦×: %d', [Checks, Failures]));
+  WriteLn(Format('ĞŸĞµÑ€ĞµĞ²Ñ–Ñ€Ğ¾Ğº: %d, Ğ¿Ñ€Ğ¾Ğ²Ğ°Ğ»Ñ–Ğ²: %d', [Checks, Failures]));
   if Failures > 0 then
     Halt(1);
 end.

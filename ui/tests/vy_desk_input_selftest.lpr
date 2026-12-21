@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Перев╕ря╓ д╕ю розкладки клав╕атури через джерело Крони input.keyboard. }
+{ п÷п╣я─п╣п╡я√я─я▐я■ п╢я√я▌ я─п╬п╥п╨п╩п╟п╢п╨п╦ п╨п╩п╟п╡я√п╟я┌я┐я─п╦ я┤п╣я─п╣п╥ п╢п╤п╣я─п╣п╩п╬ п я─п╬п╫п╦ input.keyboard. }
 program vy_desk_input_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_cmd,
@@ -52,9 +52,8 @@ begin
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   Checks := 0;
   Failures := 0;
   RgnClear(Damage);
@@ -62,40 +61,40 @@ begin
   LayoutCur := LayoutUs;
 
   App := DeskRegister(DeskHostCapability);
-  Check('Ст╕л заре╓стровано', (App >= AppFirstUser) and
+  Check('п║я┌я√п╩ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╬', (App >= AppFirstUser) and
     (AppTitle(App) = DeskName));
-  Check('ус╕ системн╕ та клав╕атурн╕ можливост╕ в одному застосунку',
+  Check('я┐я│я√ я│п╦я│я┌п╣п╪п╫я√ я┌п╟ п╨п╩п╟п╡я√п╟я┌я┐я─п╫я√ п╪п╬п╤п╩п╦п╡п╬я│я┌я√ п╡ п╬п╢п╫п╬п╪я┐ п╥п╟я│я┌п╬я│я┐п╫п╨я┐',
     DeskActionCount = 3);
 
   ActionIndex := DeskActionIndex('keyboard.layout.next');
-  Check('д╕ю розкладки знайдено', ActionIndex >= 0);
-  Check('джерело д╕╖ - пристр╕й input.keyboard',
+  Check('п╢я√я▌ я─п╬п╥п╨п╩п╟п╢п╨п╦ п╥п╫п╟п╧п╢п╣п╫п╬', ActionIndex >= 0);
+  Check('п╢п╤п╣я─п╣п╩п╬ п╢я√я≈ - п©я─п╦я│я┌я─я√п╧ input.keyboard',
     AppActionAt(App, ActionIndex, Action) and
     (Action.Source.Kind = askDevice) and
     (Action.Source.Identifier = 'input.keyboard'));
-  Check('п╕дпис ╕ група д╕╖',
-    (Action.Caption = 'Наступна розкладка') and (Action.Group = 'input'));
-  Check('д╕я доступна без штучно╖ причини',
+  Check('п©я√п╢п©п╦я│ я√ пЁя─я┐п©п╟ п╢я√я≈',
+    (Action.Caption = 'п²п╟я│я┌я┐п©п╫п╟ я─п╬п╥п╨п╩п╟п╢п╨п╟') and (Action.Group = 'input'));
+  Check('п╢я√я▐ п╢п╬я│я┌я┐п©п╫п╟ п╠п╣п╥ я┬я┌я┐я┤п╫п╬я≈ п©я─п╦я┤п╦п╫п╦',
     (Action.Availability = aaEnabled) and (Action.DisabledReason = ''));
-  Check('д╕я доступна у контекстах столу й в╕кна',
+  Check('п╢я√я▐ п╢п╬я│я┌я┐п©п╫п╟ я┐ п╨п╬п╫я┌п╣п╨я│я┌п╟я┘ я│я┌п╬п╩я┐ п╧ п╡я√п╨п╫п╟',
     ActionHasContext(Action, acDesk) and ActionHasContext(Action, acWindow));
 
   AppBuildMenu(Wm, App);
-  Check('пункт розкладки ма╓ власне меню',
-    MenuHasTitle('Клав╕атура') and
-    (MenuCommand('Наступна розкладка') =
+  Check('п©я┐п╫п╨я┌ я─п╬п╥п╨п╩п╟п╢п╨п╦ п╪п╟я■ п╡п╩п╟я│п╫п╣ п╪п╣п╫я▌',
+    MenuHasTitle('п п╩п╟п╡я√п╟я┌я┐я─п╟') and
+    (MenuCommand('п²п╟я│я┌я┐п©п╫п╟ я─п╬п╥п╨п╩п╟п╢п╨п╟') =
       CmdAppBase + ActionIndex));
-  Check('в╕дкриття Столу усп╕шне', AppOpen(Wm, App, Damage));
+  Check('п╡я√п╢п╨я─п╦я┌я┌я▐ п║я┌п╬п╩я┐ я┐я│п©я√я┬п╫п╣', AppOpen(Wm, App, Damage));
 
-  Check('початкова розкладка ENG', LayoutCur = LayoutUs);
+  Check('п©п╬я┤п╟я┌п╨п╬п╡п╟ я─п╬п╥п╨п╩п╟п╢п╨п╟ ENG', LayoutCur = LayoutUs);
   DispatchLayout;
-  Check('команда меню проходить Крону й перемика╓ на УКР',
+  Check('п╨п╬п╪п╟п╫п╢п╟ п╪п╣п╫я▌ п©я─п╬я┘п╬п╢п╦я┌я▄ п я─п╬п╫я┐ п╧ п©п╣я─п╣п╪п╦п╨п╟я■ п╫п╟ пёп п═',
     LayoutCur = LayoutUk);
   DispatchLayout;
-  Check('повторна команда поверта╓ ENG',
+  Check('п©п╬п╡я┌п╬я─п╫п╟ п╨п╬п╪п╟п╫п╢п╟ п©п╬п╡п╣я─я┌п╟я■ ENG',
     LayoutCur = LayoutUs);
-  Check('пункт меню лиша╓ться доступним',
-    MenuCommand('Наступна розкладка') =
+  Check('п©я┐п╫п╨я┌ п╪п╣п╫я▌ п╩п╦я┬п╟я■я┌я▄я│я▐ п╢п╬я│я┌я┐п©п╫п╦п╪',
+    MenuCommand('п²п╟я│я┌я┐п©п╫п╟ я─п╬п╥п╨п╩п╟п╢п╨п╟') =
       CmdAppBase + ActionIndex);
 
   WriteLn('vy_desk_input_selftest: checks=', Checks,

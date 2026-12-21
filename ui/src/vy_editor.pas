@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  В╕конний редактор Pascal для "Вишн╕" (ADR 0014, #1473).
+  п▓я√п╨п╬п╫п╫п╦п╧ я─п╣п╢п╟п╨я┌п╬я─ Pascal п╢п╩я▐ "п▓п╦я┬п╫я√" (ADR 0014, #1473).
 
-  В╕кно - звичайна поверхня vy_wm/vy_cells; текст ╕ редагування - vy_editbuf.
-  Тут нема╓ процесу, протоколу, файлово╖ системи ОС чи залежност╕ в╕д SysUtils.
-  Host I/O п╕д'╓дну╓ться функц╕╓ю EditorSetIOHandler, тому цей unit лиша╓ться
-  придатним до freestanding-зб╕рки разом з ядром UI.
+  п▓я√п╨п╫п╬ - п╥п╡п╦я┤п╟п╧п╫п╟ п©п╬п╡п╣я─я┘п╫я▐ vy_wm/vy_cells; я┌п╣п╨я│я┌ я√ я─п╣п╢п╟пЁя┐п╡п╟п╫п╫я▐ - vy_editbuf.
+  п╒я┐я┌ п╫п╣п╪п╟я■ п©я─п╬я├п╣я│я┐, п©я─п╬я┌п╬п╨п╬п╩я┐, я└п╟п╧п╩п╬п╡п╬я≈ я│п╦я│я┌п╣п╪п╦ п·п║ я┤п╦ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╡я√п╢ SysUtils.
+  Host I/O п©я√п╢'я■п╢п╫я┐я■я┌я▄я│я▐ я└я┐п╫п╨я├я√я■я▌ EditorSetIOHandler, я┌п╬п╪я┐ я├п╣п╧ unit п╩п╦я┬п╟я■я┌я▄я│я▐
+  п©я─п╦п╢п╟я┌п╫п╦п╪ п╢п╬ freestanding-п╥п╠я√я─п╨п╦ я─п╟п╥п╬п╪ п╥ я▐п╢я─п╬п╪ UI.
 
-  П╕дсв╕чування - малий незалежний лексер Pascal. Код FPC pscanner не коп╕ю╓ться:
-  його ╕нтерфейс тягне SysUtils/Classes/Types ╕ не п╕дходить для ядрового графа.
+  п÷я√п╢я│п╡я√я┤я┐п╡п╟п╫п╫я▐ - п╪п╟п╩п╦п╧ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╧ п╩п╣п╨я│п╣я─ Pascal. п п╬п╢ FPC pscanner п╫п╣ п╨п╬п©я√я▌я■я┌я▄я│я▐:
+  п╧п╬пЁп╬ я√п╫я┌п╣я─я└п╣п╧я│ я┌я▐пЁп╫п╣ SysUtils/Classes/Types я√ п╫п╣ п©я√п╢я┘п╬п╢п╦я┌я▄ п╢п╩я▐ я▐п╢я─п╬п╡п╬пЁп╬ пЁя─п╟я└п╟.
 }
 unit vy_editor;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,9 +35,9 @@ const
   EditorCmdBuild = CmdAppBase + 11;
   EditorCmdCancelBuild = CmdAppBase + 12;
   EditorCmdRun = CmdAppBase + 13;
-  EditorCmdBuildK = CmdAppBase + 20;     { "К╕сточка -> З╕брати" }
-  EditorCmdDiagram = CmdAppBase + 22;    { "Вигляд -> Д╕аграма В╕рта" }
-  EditorCmdRunK = CmdAppBase + 21;       { "К╕сточка -> З╕брати й запустити" }
+  EditorCmdBuildK = CmdAppBase + 20;     { "п я√я│я┌п╬я┤п╨п╟ -> п≈я√п╠я─п╟я┌п╦" }
+  EditorCmdDiagram = CmdAppBase + 22;    { "п▓п╦пЁп╩я▐п╢ -> п■я√п╟пЁя─п╟п╪п╟ п▓я√я─я┌п╟" }
+  EditorCmdRunK = CmdAppBase + 21;       { "п я√я│я┌п╬я┤п╨п╟ -> п≈я√п╠я─п╟я┌п╦ п╧ п╥п╟п©я┐я│я┌п╦я┌п╦" }
   EditorDiagMax = 64;
   EditorDiagPaneRows = 8;
   EditorDiagVisible = 5;
@@ -57,11 +57,11 @@ procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorTe
 function EditorIsActive(const Wm: TWm): Boolean;
 function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
 
-{ Чи можна закрити КОНКРЕТНЕ в╕кно Idx.
+{ п╖п╦ п╪п╬п╤п╫п╟ п╥п╟п╨я─п╦я┌п╦ п п·п²п п═п∙п╒п²п∙ п╡я√п╨п╫п╬ Idx.
 
-  Нав╕що окремо в╕д EditorCloseAllowed: та перев╕ря╓ лише АКТИВНЕ в╕кно,
-  а хрестик ╕ Диспетчер завдань закривають в╕кно, яке може бути
-  перекритим або згорнутим. Перев╕рка мусить бути прив'язана до Idx. }
+  п²п╟п╡я√я┴п╬ п╬п╨я─п╣п╪п╬ п╡я√п╢ EditorCloseAllowed: я┌п╟ п©п╣я─п╣п╡я√я─я▐я■ п╩п╦я┬п╣ п░п п╒п≤п▓п²п∙ п╡я√п╨п╫п╬,
+  п╟ я┘я─п╣я│я┌п╦п╨ я√ п■п╦я│п©п╣я┌я┤п╣я─ п╥п╟п╡п╢п╟п╫я▄ п╥п╟п╨я─п╦п╡п╟я▌я┌я▄ п╡я√п╨п╫п╬, я▐п╨п╣ п╪п╬п╤п╣ п╠я┐я┌п╦
+  п©п╣я─п╣п╨я─п╦я┌п╦п╪ п╟п╠п╬ п╥пЁп╬я─п╫я┐я┌п╦п╪. п÷п╣я─п╣п╡я√я─п╨п╟ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п©я─п╦п╡'я▐п╥п╟п╫п╟ п╢п╬ Idx. }
 function EditorCloseAllowedFor(var Wm: TWm; Idx: LongInt;
   var Damage: TRegion): Boolean;
 function EditorSupportsPath(const Path: string): Boolean;
@@ -76,13 +76,13 @@ procedure EditorMouseMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure EditorMouseUp;
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 function EditorTakeBuildRequest(out Path: string): Boolean;
-{ True, якщо поточну зб╕рку просили К╕сточкою (хост запуска╓ kistochka, не fpc). }
+{ True, я▐п╨я┴п╬ п©п╬я┌п╬я┤п╫я┐ п╥п╠я√я─п╨я┐ п©я─п╬я│п╦п╩п╦ п я√я│я┌п╬я┤п╨п╬я▌ (я┘п╬я│я┌ п╥п╟п©я┐я│п╨п╟я■ kistochka, п╫п╣ fpc). }
 function EditorBuildUsesKistochka: Boolean;
 function EditorTakeBuildCancel: Boolean;
 procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean; var Wm: TWm; var Damage: TRegion);
-{ "Запустити": спершу збирання, а п╕сля усп╕ху хост забира╓ запит ╕ запуска╓. }
+{ "п≈п╟п©я┐я│я┌п╦я┌п╦": я│п©п╣я─я┬я┐ п╥п╠п╦я─п╟п╫п╫я▐, п╟ п©я√я│п╩я▐ я┐я│п©я√я┘я┐ я┘п╬я│я┌ п╥п╟п╠п╦я─п╟я■ п╥п╟п©п╦я┌ я√ п╥п╟п©я┐я│п╨п╟я■. }
 function EditorTakeRunRequest(out SourcePath: string): Boolean;
 function EditorTakeRunStop: Boolean;
 procedure EditorRunStarted(var Wm: TWm; var Damage: TRegion);
@@ -119,16 +119,16 @@ type
     DiagnosticCount, SelectedDiagnostic: LongInt;
     BuildBusy, BuildAfterSave, BuildRequested, BuildCancelRequested: Boolean;
     BuildPath: string;
-    BuildKistochka: Boolean;        { збирати К╕сточкою, а не FPC }
+    BuildKistochka: Boolean;        { п╥п╠п╦я─п╟я┌п╦ п я√я│я┌п╬я┤п╨п╬я▌, п╟ п╫п╣ FPC }
     RunAfterBuild, RunRequested, RunBusy, RunStopRequested, ShowOutput: Boolean;
     RunPath: string;
-    { Останн╕ рядки виводу програми: р╕вно ст╕льки, ск╕льки видно в панел╕. }
+    { п·я│я┌п╟п╫п╫я√ я─я▐п╢п╨п╦ п╡п╦п╡п╬п╢я┐ п©я─п╬пЁя─п╟п╪п╦: я─я√п╡п╫п╬ я│я┌я√п╩я▄п╨п╦, я│п╨я√п╩я▄п╨п╦ п╡п╦п╢п╫п╬ п╡ п©п╟п╫п╣п╩я√. }
     Output: array[0..EditorDiagVisible - 1] of string;
     OutputCount, OutputTotal: LongInt;
     PendingGotoPath: string;
     PendingGotoLine, PendingGotoColumn: LongInt;
-    { В╕кно д╕аграми В╕рта: власна с╕тка, бо панель д╕агностики
-      тип╕зована п╕д TFpcDiagnostic ╕ д╕аграму туди не покладеш. }
+    { п▓я√п╨п╫п╬ п╢я√п╟пЁя─п╟п╪п╦ п▓я√я─я┌п╟: п╡п╩п╟я│п╫п╟ я│я√я┌п╨п╟, п╠п╬ п©п╟п╫п╣п╩я▄ п╢я√п╟пЁп╫п╬я│я┌п╦п╨п╦
+      я┌п╦п©я√п╥п╬п╡п╟п╫п╟ п©я√п╢ TFpcDiagnostic я√ п╢я√п╟пЁя─п╟п╪я┐ я┌я┐п╢п╦ п╫п╣ п©п╬п╨п╩п╟п╢п╣я┬. }
     DiagramGrid: TCellGrid;
     DiagramShown: Boolean;
   end;
@@ -157,28 +157,33 @@ begin
   Result := (C in ['a'..'z', 'A'..'Z', '0'..'9', '_']) or (Ord(C) >= $80);
 end;
 
-{ Зводить слово до нижнього рег╕стру. Внутр╕шн╕й текст - KOI8-U: велика
-  кирилична л╕тера сто╖ть на $20 вище за малу, а ╜, ╓, ╕, ╖ та ё - на $10.
-  Без цього ключов╕ слова, набран╕ великими, не розп╕знавались. }
+{ п≈п╡п╬п╢п╦я┌я▄ UTF-8 я│п╩п╬п╡п╬ п╢п╬ п╫п╦п╤п╫я▄п╬пЁп╬ я─п╣пЁя√я│я┌я─я┐ п╥п╟ п╨п╬п╢п╬п╡п╦п╪п╦ я┌п╬я┤п╨п╟п╪п╦. }
 function LowerPascalToken(const S: string): string;
 var
-  I: LongInt;
-  C: Byte;
+  Start, Pos, Cp: LongInt;
 begin
   Result := S;
-  for I := 1 to Length(Result) do
+  Pos := 1;
+  while Pos <= Length(Result) do
   begin
-    C := Ord(Result[I]);
-    if (C >= Ord('A')) and (C <= Ord('Z')) then
-      Result[I] := AnsiChar(C + 32)
-    else if (C >= $E0) then
-      Result[I] := AnsiChar(C - $20)             { А..Я -> а..я }
-    else if (C = $B3) or (C = $B4) or (C = $B6) or (C = $B7) or (C = $BD) then
-      Result[I] := AnsiChar(C - $10)             { Ё ╢ ╤ ╥ ╫ -> ё ╓ ╕ ╖ ╜ }
-    else
-      case C of
-        $B3, $B4, $B6, $B7, $BD: Result[I] := AnsiChar(C - $10);
-      end;
+    Start := Pos;
+    Cp := NextCodePoint(Result, Pos);
+    if (Cp >= Ord('A')) and (Cp <= Ord('Z')) then
+      Result[Start] := AnsiChar(Cp + 32)
+    else if (Cp >= $0410) and (Cp <= $041F) then
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $20)
+    else if (Cp >= $0420) and (Cp <= $042F) then
+    begin
+      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) - $20);
+    end
+    else if (Cp >= $0400) and (Cp <= $040F) then
+    begin
+      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $10);
+    end
+    else if Cp = $0490 then
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + 1);
   end;
 end;
 function EditorTokenIsKeyword(const Token: string): Boolean;
@@ -205,16 +210,16 @@ begin
     (W = 'try') or (W = 'type') or (W = 'unit') or (W = 'until') or
     (W = 'uses') or (W = 'var') or (W = 'while') or (W = 'with') or
     (W = 'xor') or
-    { ALGO v2.0: укра╖нськ╕ лексеми з того самого словника, що й про╓ктор. }
-    (W = 'та') or (W = 'масив') or (W = 'початок') or (W = 'випадок') or
-    (W = 'константи') or (W = 'виконати') or (W = '╕накше') or (W = 'к╕нець') or
-    (W = 'для') or (W = 'функц╕я') or (W = 'якщо') or (W = 'не') or
-    (W = '╕з') or (W = 'або') or (W = 'процедура') or (W = 'програма') or
-    (W = 'запис') or (W = 'повторювати') or (W = 'то') or (W = 'до') or
-    (W = 'типи') or (W = 'покине') or (W = 'зм╕нн╕') or (W = 'поки') or
-    (W = 'м╕тки') or (W = 'рядки') or
-    { Частини двосл╕вних ALGO-лексем вид╕ляються окремо. }
-    (W = 'вниз') or (W = 'йти');
+    { ALGO v2.0: я┐п╨я─п╟я≈п╫я│я▄п╨я√ п╩п╣п╨я│п╣п╪п╦ п╥ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ я│п╩п╬п╡п╫п╦п╨п╟, я┴п╬ п╧ п©я─п╬я■п╨я┌п╬я─. }
+    (W = 'я┌п╟') or (W = 'п╪п╟я│п╦п╡') or (W = 'п©п╬я┤п╟я┌п╬п╨') or (W = 'п╡п╦п©п╟п╢п╬п╨') or
+    (W = 'п╨п╬п╫я│я┌п╟п╫я┌п╦') or (W = 'п╡п╦п╨п╬п╫п╟я┌п╦') or (W = 'я√п╫п╟п╨я┬п╣') or (W = 'п╨я√п╫п╣я├я▄') or
+    (W = 'п╢п╩я▐') or (W = 'я└я┐п╫п╨я├я√я▐') or (W = 'я▐п╨я┴п╬') or (W = 'п╫п╣') or
+    (W = 'я√п╥') or (W = 'п╟п╠п╬') or (W = 'п©я─п╬я├п╣п╢я┐я─п╟') or (W = 'п©я─п╬пЁя─п╟п╪п╟') or
+    (W = 'п╥п╟п©п╦я│') or (W = 'п©п╬п╡я┌п╬я─я▌п╡п╟я┌п╦') or (W = 'я┌п╬') or (W = 'п╢п╬') or
+    (W = 'я┌п╦п©п╦') or (W = 'п©п╬п╨п╦п╫п╣') or (W = 'п╥п╪я√п╫п╫я√') or (W = 'п©п╬п╨п╦') or
+    (W = 'п╪я√я┌п╨п╦') or (W = 'я─я▐п╢п╨п╦') or
+    { п╖п╟я│я┌п╦п╫п╦ п╢п╡п╬я│п╩я√п╡п╫п╦я┘ ALGO-п╩п╣п╨я│п╣п╪ п╡п╦п╢я√п╩я▐я▌я┌я▄я│я▐ п╬п╨я─п╣п╪п╬. }
+    (W = 'п╡п╫п╦п╥') or (W = 'п╧я┌п╦');
 end;
 
 function PathBase(const S: string): string;
@@ -244,8 +249,8 @@ function WindowIndex(const Wm: TWm): LongInt;
 var
   I: LongInt;
 begin
-  { AppEditor=3 також використову╓ться демонстрац╕йним в╕кном "Про систему".
-    Вп╕зна╓мо редактор за його власною поверхнею, а не лише за AppId. }
+  { AppEditor=3 я┌п╟п╨п╬п╤ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я■я┌я▄я│я▐ п╢п╣п╪п╬п╫я│я┌я─п╟я├я√п╧п╫п╦п╪ п╡я√п╨п╫п╬п╪ "п÷я─п╬ я│п╦я│я┌п╣п╪я┐".
+    п▓п©я√п╥п╫п╟я■п╪п╬ я─п╣п╢п╟п╨я┌п╬я─ п╥п╟ п╧п╬пЁп╬ п╡п╩п╟я│п╫п╬я▌ п©п╬п╡п╣я─я┘п╫п╣я▌, п╟ п╫п╣ п╩п╦я┬п╣ п╥п╟ AppId. }
   for I := Wm.Count - 1 downto 0 do
     if (Wm.Win[I].AppId = AppEditor) and (Wm.Win[I].Kind = 6) and
        (Wm.Win[I].Grid = @Session.Grid) then
@@ -253,31 +258,31 @@ begin
   Result := -1;
 end;
 
-{ Д╕╖ редактора оголошено в каркас╕ (ADR 0035): стр╕чка меню, клав╕ш╕ й вуса з одного м╕сця. }
+{ п■я√я≈ я─п╣п╢п╟п╨я┌п╬я─п╟ п╬пЁп╬п╩п╬я┬п╣п╫п╬ п╡ п╨п╟я─п╨п╟я│я√ (ADR 0035): я│я┌я─я√я┤п╨п╟ п╪п╣п╫я▌, п╨п╩п╟п╡я√я┬я√ п╧ п╡я┐я│п╟ п╥ п╬п╢п╫п╬пЁп╬ п╪я√я│я├я▐. }
 procedure DeclareEditor;
 const
   E = AppEditor;
 begin
-  if AppDeclared(E) or (AppAdopt('Листочок', E, 6) < 0) then
+  if AppDeclared(E) or (AppAdopt('п⌡п╦я│я┌п╬я┤п╬п╨', E, 6) < 0) then
     Exit;
-  AppCommand(E, 'editor.new', 'Файл', 'Новий', 'ctrl+n', EditorCmdNew);
-  AppCommand(E, 'editor.open', 'Файл', 'В╕дкрити з Командера', 'ctrl+o', EditorCmdOpen);
-  AppCommand(E, 'editor.save', 'Файл', 'Зберегти', 'ctrl+s', EditorCmdSave);
-  AppCommand(E, 'editor.build', 'Файл', 'З╕брати', 'f9', EditorCmdBuild);
-  AppCommand(E, 'editor.run', 'Файл', 'Запустити', 'ctrl+f9', EditorCmdRun);
-  AppCommand(E, 'editor.stop', 'Файл', 'Зупинити', '', EditorCmdCancelBuild);
-  AppCommand(E, 'editor.diagram', 'Вигляд', 'Д╕аграма В╕рта', '', EditorCmdDiagram);
-  AppCommand(E, 'editor.kistochka-build', 'К╕сточка', 'З╕брати К╕сточкою', 'shift+f9', EditorCmdBuildK);
-  AppCommand(E, 'editor.kistochka-run', 'К╕сточка', 'Запустити К╕сточкою', 'ctrl+shift+f9', EditorCmdRunK);
-  AppCommand(E, 'editor.undo', 'Правка', 'Скасувати', 'ctrl+z', EditorCmdUndo);
-  AppCommand(E, 'editor.redo', 'Правка', 'Повторити', 'ctrl+y', EditorCmdRedo);
+  AppCommand(E, 'editor.new', 'п╓п╟п╧п╩', 'п²п╬п╡п╦п╧', 'ctrl+n', EditorCmdNew);
+  AppCommand(E, 'editor.open', 'п╓п╟п╧п╩', 'п▓я√п╢п╨я─п╦я┌п╦ п╥ п п╬п╪п╟п╫п╢п╣я─п╟', 'ctrl+o', EditorCmdOpen);
+  AppCommand(E, 'editor.save', 'п╓п╟п╧п╩', 'п≈п╠п╣я─п╣пЁя┌п╦', 'ctrl+s', EditorCmdSave);
+  AppCommand(E, 'editor.build', 'п╓п╟п╧п╩', 'п≈я√п╠я─п╟я┌п╦', 'f9', EditorCmdBuild);
+  AppCommand(E, 'editor.run', 'п╓п╟п╧п╩', 'п≈п╟п©я┐я│я┌п╦я┌п╦', 'ctrl+f9', EditorCmdRun);
+  AppCommand(E, 'editor.stop', 'п╓п╟п╧п╩', 'п≈я┐п©п╦п╫п╦я┌п╦', '', EditorCmdCancelBuild);
+  AppCommand(E, 'editor.diagram', 'п▓п╦пЁп╩я▐п╢', 'п■я√п╟пЁя─п╟п╪п╟ п▓я√я─я┌п╟', '', EditorCmdDiagram);
+  AppCommand(E, 'editor.kistochka-build', 'п я√я│я┌п╬я┤п╨п╟', 'п≈я√п╠я─п╟я┌п╦ п я√я│я┌п╬я┤п╨п╬я▌', 'shift+f9', EditorCmdBuildK);
+  AppCommand(E, 'editor.kistochka-run', 'п я√я│я┌п╬я┤п╨п╟', 'п≈п╟п©я┐я│я┌п╦я┌п╦ п я√я│я┌п╬я┤п╨п╬я▌', 'ctrl+shift+f9', EditorCmdRunK);
+  AppCommand(E, 'editor.undo', 'п÷я─п╟п╡п╨п╟', 'п║п╨п╟я│я┐п╡п╟я┌п╦', 'ctrl+z', EditorCmdUndo);
+  AppCommand(E, 'editor.redo', 'п÷я─п╟п╡п╨п╟', 'п÷п╬п╡я┌п╬я─п╦я┌п╦', 'ctrl+y', EditorCmdRedo);
   AppSeparator(E);
-  AppCommand(E, 'editor.cut', 'Правка', 'Вир╕зати', 'ctrl+x', EditorCmdCut);
-  AppCommand(E, 'editor.copy', 'Правка', 'Коп╕ювати', 'ctrl+c', EditorCmdCopy);
-  AppCommand(E, 'editor.paste', 'Правка', 'Вставити', 'ctrl+v', EditorCmdPaste);
+  AppCommand(E, 'editor.cut', 'п÷я─п╟п╡п╨п╟', 'п▓п╦я─я√п╥п╟я┌п╦', 'ctrl+x', EditorCmdCut);
+  AppCommand(E, 'editor.copy', 'п÷я─п╟п╡п╨п╟', 'п п╬п©я√я▌п╡п╟я┌п╦', 'ctrl+c', EditorCmdCopy);
+  AppCommand(E, 'editor.paste', 'п÷я─п╟п╡п╨п╟', 'п▓я│я┌п╟п╡п╦я┌п╦', 'ctrl+v', EditorCmdPaste);
   AppSeparator(E);
-  AppCommand(E, 'editor.select-all', 'Правка', 'Вид╕лити все', 'ctrl+a', EditorCmdSelectAll);
-  AppCommand(E, 'editor.find', 'Правка', 'Знайти дал╕', 'ctrl+f', EditorCmdFindNext);
+  AppCommand(E, 'editor.select-all', 'п÷я─п╟п╡п╨п╟', 'п▓п╦п╢я√п╩п╦я┌п╦ п╡я│п╣', 'ctrl+a', EditorCmdSelectAll);
+  AppCommand(E, 'editor.find', 'п÷я─п╟п╡п╨п╟', 'п≈п╫п╟п╧я┌п╦ п╢п╟п╩я√', 'ctrl+f', EditorCmdFindNext);
   AppWhisker(E, 'editor.copy');
   AppWhisker(E, 'editor.paste');
   AppWhisker(E, 'editor.cut');
@@ -319,14 +324,14 @@ begin
     WmRaiseApp(Wm, AppEditor, Damage);
     Exit;
   end;
-  if WmAddSurface(Wm, 2, MenuBarH + 4, @Session.Grid, 'Листочок', AppEditor) then
+  if WmAddSurface(Wm, 2, MenuBarH + 4, @Session.Grid, 'п⌡п╦я│я┌п╬я┤п╬п╨', AppEditor) then
   begin
     I := Wm.Count - 1;
     RgnAddRect(Damage, WinExtent(Wm.Win[I]));
     WmMenuSync(Wm, Damage);
   end
   else
-    Session.Status := 'Нема╓ м╕сця для нового в╕кна';
+    Session.Status := 'п²п╣п╪п╟я■ п╪я√я│я├я▐ п╢п╩я▐ п╫п╬п╡п╬пЁп╬ п╡я√п╨п╫п╟';
 end;
 
 function EditorSourceRows: LongInt;
@@ -363,7 +368,7 @@ begin
   Result := True;
   if (Idx >= 0) and (Idx = WindowIndex(Wm)) and EditModified(Session.Buffer) then
   begin
-    Session.Status := 'Незбережен╕ зм╕ни - збереж╕ть файл перед закриттям';
+    Session.Status := 'п²п╣п╥п╠п╣я─п╣п╤п╣п╫я√ п╥п╪я√п╫п╦ - п╥п╠п╣я─п╣п╤я√я┌я▄ я└п╟п╧п╩ п©п╣я─п╣п╢ п╥п╟п╨я─п╦я┌я┌я▐п╪';
     EditorRefresh(Wm, Damage);
     Result := False;
   end;
@@ -371,8 +376,8 @@ end;
 
 function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
 begin
-  { Тонка обгортка: семантика та сама, що й була - перев╕ря╓мо верхн╓
-    в╕кно. Так шлях cmClose у vy_core не доводиться ч╕пати. }
+  { п╒п╬п╫п╨п╟ п╬п╠пЁп╬я─я┌п╨п╟: я│п╣п╪п╟п╫я┌п╦п╨п╟ я┌п╟ я│п╟п╪п╟, я┴п╬ п╧ п╠я┐п╩п╟ - п©п╣я─п╣п╡я√я─я▐я■п╪п╬ п╡п╣я─я┘п╫я■
+    п╡я√п╨п╫п╬. п╒п╟п╨ я┬п╩я▐я┘ cmClose я┐ vy_core п╫п╣ п╢п╬п╡п╬п╢п╦я┌я▄я│я▐ я┤я√п©п╟я┌п╦. }
   Result := EditorCloseAllowedFor(Wm, KeyTop(Wm), Damage);
 end;
 
@@ -529,7 +534,7 @@ begin
     end;
 
     P := Q;
-    { Ус╕ символи токена малюються з тим самим атрибутом. }
+    { пёя│я√ я│п╦п╪п╡п╬п╩п╦ я┌п╬п╨п╣п╫п╟ п╪п╟п╩я▌я▌я┌я▄я│я▐ п╥ я┌п╦п╪ я│п╟п╪п╦п╪ п╟я┌я─п╦п╠я┐я┌п╬п╪. }
     EndByte := P - 1;
     while StartByte < EndByte do
     begin
@@ -604,9 +609,9 @@ begin
   end;
 end;
 
-{ Стан пункт╕в меню береться з програми, а не вигаду╓ться (#1700): "Скасувати"
-  с╕ре, коли скасовувати н╕чого, "Зупинити" - лише п╕д час збирання. Без цього
-  меню показу╓ доступним те, що н╕чого не зробить. }
+{ п║я┌п╟п╫ п©я┐п╫п╨я┌я√п╡ п╪п╣п╫я▌ п╠п╣я─п╣я┌я▄я│я▐ п╥ п©я─п╬пЁя─п╟п╪п╦, п╟ п╫п╣ п╡п╦пЁп╟п╢я┐я■я┌я▄я│я▐ (#1700): "п║п╨п╟я│я┐п╡п╟я┌п╦"
+  я│я√я─п╣, п╨п╬п╩п╦ я│п╨п╟я│п╬п╡я┐п╡п╟я┌п╦ п╫я√я┤п╬пЁп╬, "п≈я┐п©п╦п╫п╦я┌п╦" - п╩п╦я┬п╣ п©я√п╢ я┤п╟я│ п╥п╠п╦я─п╟п╫п╫я▐. п▒п╣п╥ я├я▄п╬пЁп╬
+  п╪п╣п╫я▌ п©п╬п╨п╟п╥я┐я■ п╢п╬я│я┌я┐п©п╫п╦п╪ я┌п╣, я┴п╬ п╫я√я┤п╬пЁп╬ п╫п╣ п╥я─п╬п╠п╦я┌я▄. }
 procedure EditorSyncActions;
 var
   CanUndo, CanRedo, CanSave, Busy: Boolean;
@@ -617,12 +622,12 @@ begin
   CanRedo := Session.Buffer.RedoCount > 0;
   CanSave := EditModified(Session.Buffer);
   Busy := Session.BuildBusy;
-  AppEnable(AppEditor, 'editor.undo', CanUndo, 'н╕чого скасовувати');
-  AppEnable(AppEditor, 'editor.redo', CanRedo, 'н╕чого повторювати');
-  AppEnable(AppEditor, 'editor.save', CanSave, 'нема╓ незбережених зм╕н');
-  AppEnable(AppEditor, 'editor.build', not Busy, 'збирання вже йде');
-  AppEnable(AppEditor, 'editor.stop', Busy, 'н╕чого зупиняти');
-  AppEnable(AppEditor, 'editor.run', not Busy, 'збирання вже йде');
+  AppEnable(AppEditor, 'editor.undo', CanUndo, 'п╫я√я┤п╬пЁп╬ я│п╨п╟я│п╬п╡я┐п╡п╟я┌п╦');
+  AppEnable(AppEditor, 'editor.redo', CanRedo, 'п╫я√я┤п╬пЁп╬ п©п╬п╡я┌п╬я─я▌п╡п╟я┌п╦');
+  AppEnable(AppEditor, 'editor.save', CanSave, 'п╫п╣п╪п╟я■ п╫п╣п╥п╠п╣я─п╣п╤п╣п╫п╦я┘ п╥п╪я√п╫');
+  AppEnable(AppEditor, 'editor.build', not Busy, 'п╥п╠п╦я─п╟п╫п╫я▐ п╡п╤п╣ п╧п╢п╣');
+  AppEnable(AppEditor, 'editor.stop', Busy, 'п╫я√я┤п╬пЁп╬ п╥я┐п©п╦п╫я▐я┌п╦');
+  AppEnable(AppEditor, 'editor.run', not Busy, 'п╥п╠п╦я─п╟п╫п╫я▐ п╡п╤п╣ п╧п╢п╣');
 end;
 
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
@@ -659,16 +664,16 @@ begin
     S := EditLineText(Session.Buffer, LineNo);
     DrawLexLine(Session.Grid, Row, LineNo, S, InBlock);
   end;
-  { Стисла панель д╕агностик FPC; виб╕р пов╕домлення веде до рядка й стовпця. }
+  { п║я┌п╦я│п╩п╟ п©п╟п╫п╣п╩я▄ п╢я√п╟пЁп╫п╬я│я┌п╦п╨ FPC; п╡п╦п╠я√я─ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п╡п╣п╢п╣ п╢п╬ я─я▐п╢п╨п╟ п╧ я│я┌п╬п╡п©я├я▐. }
   PaneTop := SourceRows + 1;
-  GridText(Session.Grid, 0, PaneTop, '────────────────────────────────', AttrDim);
+  GridText(Session.Grid, 0, PaneTop, 'Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─Б■─', AttrDim);
   if Session.ShowOutput then
     GridText(Session.Grid, 0, PaneTop + 1,
-      FitTextCells('Вив╕д програми, рядк╕в: ' + Num(Session.OutputTotal),
+      FitTextCells('п▓п╦п╡я√п╢ п©я─п╬пЁя─п╟п╪п╦, я─я▐п╢п╨я√п╡: ' + Num(Session.OutputTotal),
         Session.Grid.Cols), AttrBold)
   else
     GridText(Session.Grid, 0, PaneTop + 1,
-      FitTextCells('Збирання, д╕агностик: ' + Num(Session.DiagnosticCount),
+      FitTextCells('п≈п╠п╦я─п╟п╫п╫я▐, п╢я√п╟пЁп╫п╬я│я┌п╦п╨: ' + Num(Session.DiagnosticCount),
         Session.Grid.Cols), AttrBold);
   if Session.ShowOutput then
   begin
@@ -686,11 +691,11 @@ begin
     if I >= VisibleCount then Continue;
     DiagIndex := Session.DiagnosticCount - VisibleCount + I;
     case Session.Diagnostics[DiagIndex].Kind of
-      fdkError: LevelText := 'ПОМИЛКА';
+      fdkError: LevelText := 'п÷п·п°п≤п⌡п п░';
       fdkFatal: LevelText := 'FATAL';
-      fdkWarning: LevelText := 'УВАГА';
-      fdkNote: LevelText := 'НОТАТКА';
-      fdkHint: LevelText := 'П╤ДКАЗКА';
+      fdkWarning: LevelText := 'пёп▓п░п⌠п░';
+      fdkNote: LevelText := 'п²п·п╒п░п╒п п░';
+      fdkHint: LevelText := 'п÷п├п■п п░п≈п п░';
     end;
     DiagText := LevelText + ' ' + Num(Session.Diagnostics[DiagIndex].Line) + ':' +
       Num(Session.Diagnostics[DiagIndex].Column) + ' ' + Session.Diagnostics[DiagIndex].MessageText;
@@ -705,7 +710,7 @@ begin
   if Session.Path <> '' then
     Info := PathBase(Session.Path)
   else
-    Info := 'Новий файл';
+    Info := 'п²п╬п╡п╦п╧ я└п╟п╧п╩';
   Info := Info + '  ' + Num(Session.Buffer.Cursor.Line + 1) + ':' +
     Num(EditColumn(Session.Buffer, Session.Buffer.Cursor) + 1);
   if EditModified(Session.Buffer) then
@@ -713,7 +718,7 @@ begin
   if Session.Status <> '' then
     Info := Session.Status + '  |  ' + Info;
   GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitTextCells(Info, Session.Grid.Cols), 0);
-  { Курсор - ╕нверсна кл╕тинка; якщо сто╖ть у к╕нц╕ рядка, показу╓мо порожню кл╕тинку. }
+  { п я┐я─я│п╬я─ - я√п╫п╡п╣я─я│п╫п╟ п╨п╩я√я┌п╦п╫п╨п╟; я▐п╨я┴п╬ я│я┌п╬я≈я┌я▄ я┐ п╨я√п╫я├я√ я─я▐п╢п╨п╟, п©п╬п╨п╟п╥я┐я■п╪п╬ п©п╬я─п╬п╤п╫я▌ п╨п╩я√я┌п╦п╫п╨я┐. }
   CursorLine := Session.Buffer.Cursor.Line;
   CursorByte := Session.Buffer.Cursor.Col;
   if (CursorLine >= Session.TopLine) and (CursorLine < Session.TopLine + SourceRows) then
@@ -764,7 +769,7 @@ function EditorTakeBuildCancel: Boolean;
 begin
   Result := Session.BuildCancelRequested;
   Session.BuildCancelRequested := False;
-  { Скасувати можна ще до старту процесу: наприклад, поки F9 чека╓ автозбереження. }
+  { п║п╨п╟я│я┐п╡п╟я┌п╦ п╪п╬п╤п╫п╟ я┴п╣ п╢п╬ я│я┌п╟я─я┌я┐ п©я─п╬я├п╣я│я┐: п╫п╟п©я─п╦п╨п╩п╟п╢, п©п╬п╨п╦ F9 я┤п╣п╨п╟я■ п╟п╡я┌п╬п╥п╠п╣я─п╣п╤п╣п╫п╫я▐. }
   if Result and not Session.BuildBusy then
   begin
     Session.BuildRequested := False;
@@ -780,9 +785,9 @@ begin
   Session.DiagnosticCount := 0;
   Session.SelectedDiagnostic := -1;
   if Session.BuildKistochka then
-    Session.Status := 'К╕сточка: збирання викону╓ться'
+    Session.Status := 'п я√я│я┌п╬я┤п╨п╟: п╥п╠п╦я─п╟п╫п╫я▐ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐'
   else
-    Session.Status := 'FPC: збирання викону╓ться';
+    Session.Status := 'FPC: п╥п╠п╦я─п╟п╫п╫я▐ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐';
   EditorRefresh(Wm, Damage);
 end;
 
@@ -808,14 +813,14 @@ procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean;
   var Wm: TWm; var Damage: TRegion);
 begin
   Session.BuildBusy := False;
-  if Cancelled then Session.Status := 'Збирання скасовано'
-  else if ExitCode = 0 then Session.Status := 'Збирання завершено: усп╕х'
-  else Session.Status := 'Збирання завершено з кодом ' + Num(ExitCode);
+  if Cancelled then Session.Status := 'п≈п╠п╦я─п╟п╫п╫я▐ я│п╨п╟я│п╬п╡п╟п╫п╬'
+  else if ExitCode = 0 then Session.Status := 'п≈п╠п╦я─п╟п╫п╫я▐ п╥п╟п╡п╣я─я┬п╣п╫п╬: я┐я│п©я√я┘'
+  else Session.Status := 'п≈п╠п╦я─п╟п╫п╫я▐ п╥п╟п╡п╣я─я┬п╣п╫п╬ п╥ п╨п╬п╢п╬п╪ ' + Num(ExitCode);
   if Session.RunAfterBuild and (ExitCode = 0) and not Cancelled then
   begin
     Session.RunPath := Session.Path;
     Session.RunRequested := True;
-    Session.Status := 'Запускаю...';
+    Session.Status := 'п≈п╟п©я┐я│п╨п╟я▌...';
   end;
   Session.RunAfterBuild := False;
   EditorRefresh(Wm, Damage);
@@ -840,7 +845,7 @@ begin
   Session.ShowOutput := True;
   Session.OutputCount := 0;
   Session.OutputTotal := 0;
-  Session.Status := 'Програма працю╓';
+  Session.Status := 'п÷я─п╬пЁя─п╟п╪п╟ п©я─п╟я├я▌я■';
   EditorRefresh(Wm, Damage);
 end;
 
@@ -864,8 +869,8 @@ procedure EditorRunFinished(ExitCode: LongInt; Stopped: Boolean;
   var Wm: TWm; var Damage: TRegion);
 begin
   Session.RunBusy := False;
-  if Stopped then Session.Status := 'Програму зупинено'
-  else Session.Status := 'Програма завершилася з кодом ' + Num(ExitCode);
+  if Stopped then Session.Status := 'п÷я─п╬пЁя─п╟п╪я┐ п╥я┐п©п╦п╫п╣п╫п╬'
+  else Session.Status := 'п÷я─п╬пЁя─п╟п╪п╟ п╥п╟п╡п╣я─я┬п╦п╩п╟я│я▐ п╥ п╨п╬п╢п╬п╪ ' + Num(ExitCode);
   EditorRefresh(Wm, Damage);
 end;
 
@@ -913,7 +918,7 @@ begin
   begin
     if EditModified(Session.Buffer) then
     begin
-      Session.Status := 'Спершу збереж╕ть зм╕нений файл';
+      Session.Status := 'п║п©п╣я─я┬я┐ п╥п╠п╣я─п╣п╤я√я┌я▄ п╥п╪я√п╫п╣п╫п╦п╧ я└п╟п╧п╩';
       EditorRefresh(Wm, Damage);
       Exit;
     end;
@@ -963,11 +968,11 @@ begin
       Session.Path := Path;
       Session.TopLine := 0;
       Session.LeftColumn := 0;
-      Session.Status := 'Файл в╕дкрито';
+      Session.Status := 'п╓п╟п╧п╩ п╡я√п╢п╨я─п╦я┌п╬';
       EditorApplyPendingGoto;
     end
     else if Kind = eioSave then
-      Session.Status := 'Збережено';
+      Session.Status := 'п≈п╠п╣я─п╣п╤п╣п╫п╬';
   end;
   if (Kind = eioOpen) and (ErrorText <> '') then
   begin
@@ -999,8 +1004,8 @@ begin
   Result := EditorSupportsPath(Path);
   if not Result then
     Exit;
-  { Повторне в╕дкриття активного файла лише п╕дн╕ма╓ його; не перечиту╓ диск
-    поверх незбереженого буфера. }
+  { п÷п╬п╡я┌п╬я─п╫п╣ п╡я√п╢п╨я─п╦я┌я┌я▐ п╟п╨я┌п╦п╡п╫п╬пЁп╬ я└п╟п╧п╩п╟ п╩п╦я┬п╣ п©я√п╢п╫я√п╪п╟я■ п╧п╬пЁп╬; п╫п╣ п©п╣я─п╣я┤п╦я┌я┐я■ п╢п╦я│п╨
+    п©п╬п╡п╣я─я┘ п╫п╣п╥п╠п╣я─п╣п╤п╣п╫п╬пЁп╬ п╠я┐я└п╣я─п╟. }
   if Session.Ready and (Session.Path = Path) then
   begin
     EnsureWindow(Wm, Damage);
@@ -1009,7 +1014,7 @@ begin
   end;
   if EditModified(Session.Buffer) then
   begin
-    Session.Status := 'Спершу збереж╕ть зм╕нений файл';
+    Session.Status := 'п║п©п╣я─я┬я┐ п╥п╠п╣я─п╣п╤я√я┌я▄ п╥п╪я√п╫п╣п╫п╦п╧ я└п╟п╧п╩';
     EditorRefresh(Wm, Damage);
     Exit(False);
   end;
@@ -1020,7 +1025,7 @@ begin
   end;
   EnsureWindow(Wm, Damage);
   QueueIO(eioOpen, Path);
-  Session.Status := 'В╕дкриваю файл...';
+  Session.Status := 'п▓я√п╢п╨я─п╦п╡п╟я▌ я└п╟п╧п╩...';
   EditorRefresh(Wm, Damage);
   Result := True;
 end;
@@ -1029,7 +1034,7 @@ procedure EditorRequestSave;
 begin
   if Session.Path = '' then
   begin
-    Session.Status := 'Файл ще не ма╓ шляху: в╕дкрийте його з Командера';
+    Session.Status := 'п╓п╟п╧п╩ я┴п╣ п╫п╣ п╪п╟я■ я┬п╩я▐я┘я┐: п╡я√п╢п╨я─п╦п╧я┌п╣ п╧п╬пЁп╬ п╥ п п╬п╪п╟п╫п╢п╣я─п╟';
     Exit;
   end;
   QueueIO(eioSave, Session.Path);
@@ -1047,7 +1052,7 @@ begin
   EditorRefresh(Wm, Damage);
 end;
 
-{ Слово п╕д курсором: л╕тери, цифри й п╕дкреслення. }
+{ п║п╩п╬п╡п╬ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪: п╩я√я┌п╣я─п╦, я├п╦я└я─п╦ п╧ п©я√п╢п╨я─п╣я│п╩п╣п╫п╫я▐. }
 function EditorWordAtCursor: string;
 var
   LineText, Word: string;
@@ -1079,8 +1084,8 @@ begin
   Result := Word;
 end;
 
-{ Показу╓ д╕аграму В╕рта для слова п╕д курсором в окремому в╕кн╕.
-  Панель д╕агностики не годиться: вона тип╕зована п╕д TFpcDiagnostic. }
+{ п÷п╬п╨п╟п╥я┐я■ п╢я√п╟пЁя─п╟п╪я┐ п▓я√я─я┌п╟ п╢п╩я▐ я│п╩п╬п╡п╟ п©я√п╢ п╨я┐я─я│п╬я─п╬п╪ п╡ п╬п╨я─п╣п╪п╬п╪я┐ п╡я√п╨п╫я√.
+  п÷п╟п╫п╣п╩я▄ п╢я√п╟пЁп╫п╬я│я┌п╦п╨п╦ п╫п╣ пЁп╬п╢п╦я┌я▄я│я▐: п╡п╬п╫п╟ я┌п╦п©я√п╥п╬п╡п╟п╫п╟ п©я√п╢ TFpcDiagnostic. }
 procedure EditorShowDiagram(var Wm: TWm; var Damage: TRegion);
 var
   Word, Rule, Diagram: string;
@@ -1091,20 +1096,20 @@ begin
   Word := EditorWordAtCursor;
   if Word = '' then
   begin
-    Session.Status := 'Поставте курсор на слово мови';
+    Session.Status := 'п÷п╬я│я┌п╟п╡я┌п╣ п╨я┐я─я│п╬я─ п╫п╟ я│п╩п╬п╡п╬ п╪п╬п╡п╦';
     Exit;
   end;
   Rule := WirthRuleForKeyword(Word);
   if Rule = '' then
   begin
-    Session.Status := '"' + Word + '" не ма╓ д╕аграми';
+    Session.Status := '"' + Word + '" п╫п╣ п╪п╟я■ п╢я√п╟пЁя─п╟п╪п╦';
     Exit;
   end;
   WirthInit(Table);
   Diagram := WirthFind(Table, Rule);
   if Diagram = '' then
   begin
-    Session.Status := 'Д╕аграми для "' + Rule + '" нема╓';
+    Session.Status := 'п■я√п╟пЁя─п╟п╪п╦ п╢п╩я▐ "' + Rule + '" п╫п╣п╪п╟я■';
     Exit;
   end;
   Lines[0] := Word + ' -> ' + Rule;
@@ -1114,7 +1119,7 @@ begin
   begin
     GridInit(Session.DiagramGrid, 78, 12);
     Session.DiagramShown := True;
-    WmAddSurface(Wm, 6, 6, @Session.DiagramGrid, 'Д╕аграма В╕рта', AppEditor);
+    WmAddSurface(Wm, 6, 6, @Session.DiagramGrid, 'п■я√п╟пЁя─п╟п╪п╟ п▓я√я─я┌п╟', AppEditor);
   end;
   GridClear(Session.DiagramGrid);
   Limit := Session.DiagramGrid.Rows;
@@ -1130,7 +1135,7 @@ begin
     else
       GridText(Session.DiagramGrid, 0, Row, FitTextCells(Lines[I], Session.DiagramGrid.Cols), AttrDim);
   end;
-  Session.Status := 'Д╕аграма: ' + Rule;
+  Session.Status := 'п■я√п╟пЁя─п╟п╪п╟: ' + Rule;
 end;
 
 procedure EditorCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
@@ -1143,35 +1148,35 @@ begin
   case Normal of
     EditorCmdNew:
       if EditModified(Session.Buffer) then
-        Session.Status := 'Спершу збереж╕ть зм╕нений файл'
+        Session.Status := 'п║п©п╣я─я┬я┐ п╥п╠п╣я─п╣п╤я√я┌я▄ п╥п╪я√п╫п╣п╫п╦п╧ я└п╟п╧п╩'
       else
       begin
         EditInit(Session.Buffer);
         Session.Path := '';
-        Session.Status := 'Новий файл';
+        Session.Status := 'п²п╬п╡п╦п╧ я└п╟п╧п╩';
         Session.TopLine := 0;
         Session.LeftColumn := 0;
         Session.Ready := True;
       end;
     EditorCmdOpen:
-      Session.Status := 'В╕дкрийте Pascal-файл у Командер╕';
+      Session.Status := 'п▓я√п╢п╨я─п╦п╧я┌п╣ Pascal-я└п╟п╧п╩ я┐ п п╬п╪п╟п╫п╢п╣я─я√';
     EditorCmdDiagram:
       EditorShowDiagram(Wm, Damage);
     EditorCmdSave: EditorRequestSave;
     EditorCmdBuild, EditorCmdRun, EditorCmdBuildK, EditorCmdRunK:
       if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
-        Session.Status := 'Збирання вже викону╓ться'
+        Session.Status := 'п≈п╠п╦я─п╟п╫п╫я▐ п╡п╤п╣ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐'
       else if Session.RunBusy or Session.RunRequested then
-        Session.Status := 'Спершу зупин╕ть програму'
+        Session.Status := 'п║п©п╣я─я┬я┐ п╥я┐п©п╦п╫я√я┌я▄ п©я─п╬пЁя─п╟п╪я┐'
       else if Session.Path = '' then
-        Session.Status := 'Спершу збереж╕ть файл'
+        Session.Status := 'п║п©п╣я─я┬я┐ п╥п╠п╣я─п╣п╤я√я┌я▄ я└п╟п╧п╩'
       else if EditModified(Session.Buffer) then
       begin
         Session.BuildKistochka := (Cmd = EditorCmdBuildK) or (Cmd = EditorCmdRunK);
         Session.RunAfterBuild := (Cmd = EditorCmdRun) or (Cmd = EditorCmdRunK);
         Session.BuildAfterSave := True;
         QueueIO(eioSave, Session.Path);
-        Session.Status := 'Збер╕гаю перед збиранням...';
+        Session.Status := 'п≈п╠п╣я─я√пЁп╟я▌ п©п╣я─п╣п╢ п╥п╠п╦я─п╟п╫п╫я▐п╪...';
       end
       else
       begin
@@ -1180,9 +1185,9 @@ begin
         Session.BuildPath := Session.Path;
         Session.BuildRequested := True;
         if Session.BuildKistochka then
-          Session.Status := 'Готую збирання К╕сточкою...'
+          Session.Status := 'п⌠п╬я┌я┐я▌ п╥п╠п╦я─п╟п╫п╫я▐ п я√я│я┌п╬я┤п╨п╬я▌...'
         else
-          Session.Status := 'Готую запуск FPC...';
+          Session.Status := 'п⌠п╬я┌я┐я▌ п╥п╟п©я┐я│п╨ FPC...';
       end;
     EditorCmdCancelBuild:
       if Session.RunBusy or Session.RunRequested then
@@ -1194,22 +1199,22 @@ begin
       begin
         Session.BuildCancelRequested := True;
         Session.RunAfterBuild := False;
-        if not Session.BuildBusy then Session.Status := 'Скасування запиту на збирання...';
+        if not Session.BuildBusy then Session.Status := 'п║п╨п╟я│я┐п╡п╟п╫п╫я▐ п╥п╟п©п╦я┌я┐ п╫п╟ п╥п╠п╦я─п╟п╫п╫я▐...';
       end
-      else Session.Status := 'Збирання не викону╓ться';
-    { EditUndo/EditRedo повертають False, коли робити н╕чого. Результат
-      ран╕ше в╕дкидався, ╕ Ctrl+Z на порожн╕й ╕стор╕╖ давав повну тишу.
-      Сус╕дн╕ команди в цьому ж case статус пишуть - тепер ╕ ц╕. }
+      else Session.Status := 'п≈п╠п╦я─п╟п╫п╫я▐ п╫п╣ п╡п╦п╨п╬п╫я┐я■я┌я▄я│я▐';
+    { EditUndo/EditRedo п©п╬п╡п╣я─я┌п╟я▌я┌я▄ False, п╨п╬п╩п╦ я─п╬п╠п╦я┌п╦ п╫я√я┤п╬пЁп╬. п═п╣п╥я┐п╩я▄я┌п╟я┌
+      я─п╟п╫я√я┬п╣ п╡я√п╢п╨п╦п╢п╟п╡я│я▐, я√ Ctrl+Z п╫п╟ п©п╬я─п╬п╤п╫я√п╧ я√я│я┌п╬я─я√я≈ п╢п╟п╡п╟п╡ п©п╬п╡п╫я┐ я┌п╦я┬я┐.
+      п║я┐я│я√п╢п╫я√ п╨п╬п╪п╟п╫п╢п╦ п╡ я├я▄п╬п╪я┐ п╤ case я│я┌п╟я┌я┐я│ п©п╦я┬я┐я┌я▄ - я┌п╣п©п╣я─ я√ я├я√. }
     EditorCmdUndo:
       if EditUndo(Session.Buffer) then
-        Session.Status := 'Скасовано'
+        Session.Status := 'п║п╨п╟я│п╬п╡п╟п╫п╬'
       else
-        Session.Status := 'Скасовувати н╕чого';
+        Session.Status := 'п║п╨п╟я│п╬п╡я┐п╡п╟я┌п╦ п╫я√я┤п╬пЁп╬';
     EditorCmdRedo:
       if EditRedo(Session.Buffer) then
-        Session.Status := 'Повторено'
+        Session.Status := 'п÷п╬п╡я┌п╬я─п╣п╫п╬'
       else
-        Session.Status := 'Повторювати н╕чого';
+        Session.Status := 'п÷п╬п╡я┌п╬я─я▌п╡п╟я┌п╦ п╫я√я┤п╬пЁп╬';
     EditorCmdCut:
       begin
         if EditHasSelection(Session.Buffer) then
@@ -1230,9 +1235,9 @@ begin
         if EditHasSelection(Session.Buffer) then
           Session.FindText := EditSelectedText(Session.Buffer);
         if Session.FindText = '' then
-          Session.Status := 'Вид╕л╕ть текст ╕ натисн╕ть Ctrl+F'
+          Session.Status := 'п▓п╦п╢я√п╩я√я┌я▄ я┌п╣п╨я│я┌ я√ п╫п╟я┌п╦я│п╫я√я┌я▄ Ctrl+F'
         else if not EditFind(Session.Buffer, Session.FindText, False, False) then
-          Session.Status := 'Не знайдено: ' + Session.FindText;
+          Session.Status := 'п²п╣ п╥п╫п╟п╧п╢п╣п╫п╬: ' + Session.FindText;
       end;
   end;
   EditorEnsureVisible;
@@ -1360,8 +1365,8 @@ begin
   Session.Selecting := False;
 end;
 
-{ Гачок для менеджера в╕кон. В╕н не може ╕мпортувати цей юн╕т (цикл),
-  тому р╕шення переда╓ться покажчиком на функц╕ю. }
+{ п⌠п╟я┤п╬п╨ п╢п╩я▐ п╪п╣п╫п╣п╢п╤п╣я─п╟ п╡я√п╨п╬п╫. п▓я√п╫ п╫п╣ п╪п╬п╤п╣ я√п╪п©п╬я─я┌я┐п╡п╟я┌п╦ я├п╣п╧ я▌п╫я√я┌ (я├п╦п╨п╩),
+  я┌п╬п╪я┐ я─я√я┬п╣п╫п╫я▐ п©п╣я─п╣п╢п╟я■я┌я▄я│я▐ п©п╬п╨п╟п╤я┤п╦п╨п╬п╪ п╫п╟ я└я┐п╫п╨я├я√я▌. }
 function EditorCloseGuard(var Wm: TWm; Idx: LongInt;
   var Damage: TRegion): Boolean;
 begin

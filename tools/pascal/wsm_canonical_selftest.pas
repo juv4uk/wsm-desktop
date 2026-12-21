@@ -1,17 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест CanonicalJson: сталий запис JSON.
+{ п║п╟п╪п╬я┌п╣я│я┌ CanonicalJson: я│я┌п╟п╩п╦п╧ п╥п╟п©п╦я│ JSON.
 
-  Канон╕чний JSON - це те, що хешують ╕ з чим зв╕ряють квитанц╕╖. Якщо
-  два однаков╕ за зм╕стом документи дають р╕зний текст, зв╕рка лама╓ться
-  без жодно╖ помилки: хеш╕ просто не зб╕гаються, ╕ н╕хто не розум╕╓
-  чому.
+  п п╟п╫п╬п╫я√я┤п╫п╦п╧ JSON - я├п╣ я┌п╣, я┴п╬ я┘п╣я┬я┐я▌я┌я▄ я√ п╥ я┤п╦п╪ п╥п╡я√я─я▐я▌я┌я▄ п╨п╡п╦я┌п╟п╫я├я√я≈. п╞п╨я┴п╬
+  п╢п╡п╟ п╬п╢п╫п╟п╨п╬п╡я√ п╥п╟ п╥п╪я√я│я┌п╬п╪ п╢п╬п╨я┐п╪п╣п╫я┌п╦ п╢п╟я▌я┌я▄ я─я√п╥п╫п╦п╧ я┌п╣п╨я│я┌, п╥п╡я√я─п╨п╟ п╩п╟п╪п╟я■я┌я▄я│я▐
+  п╠п╣п╥ п╤п╬п╢п╫п╬я≈ п©п╬п╪п╦п╩п╨п╦: я┘п╣я┬я√ п©я─п╬я│я┌п╬ п╫п╣ п╥п╠я√пЁп╟я▌я┌я▄я│я▐, я√ п╫я√я┘я┌п╬ п╫п╣ я─п╬п╥я┐п╪я√я■
+  я┤п╬п╪я┐.
 
-  Запуск: wsm-canonical-selftest --selftest }
+  п≈п╟п©я┐я│п╨: wsm-canonical-selftest --selftest }
 
 program wsm_canonical_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm_canonical;
@@ -34,34 +34,34 @@ end;
 
 procedure TestKeyOrder;
 begin
-  Check('ключ╕ в╕дсортовано',
+  Check('п╨п╩я▌я┤я√ п╡я√п╢я│п╬я─я┌п╬п╡п╟п╫п╬',
     CanonicalJson('{"b":1,"a":2}') = '{"a":2,"b":1}',
     CanonicalJson('{"b":1,"a":2}'));
-  Check('порядок у вход╕ не важить',
+  Check('п©п╬я─я▐п╢п╬п╨ я┐ п╡я┘п╬п╢я√ п╫п╣ п╡п╟п╤п╦я┌я▄',
     CanonicalJson('{"a":2,"b":1}') = CanonicalJson('{"b":1,"a":2}'),
     CanonicalJson('{"a":2,"b":1}'));
-  Check('вкладений об''╓кт теж в╕дсортовано',
+  Check('п╡п╨п╩п╟п╢п╣п╫п╦п╧ п╬п╠''я■п╨я┌ я┌п╣п╤ п╡я√п╢я│п╬я─я┌п╬п╡п╟п╫п╬',
     CanonicalJson('{"z":{"b":1,"a":2}}') = '{"z":{"a":2,"b":1}}',
     CanonicalJson('{"z":{"b":1,"a":2}}'));
 end;
 
 procedure TestWhitespace;
 begin
-  Check('проб╕ли прибрано',
+  Check('п©я─п╬п╠я√п╩п╦ п©я─п╦п╠я─п╟п╫п╬',
     CanonicalJson('{ "a" : 1 , "b" : 2 }') = '{"a":1,"b":2}',
     CanonicalJson('{ "a" : 1 , "b" : 2 }'));
-  Check('переводи рядк╕в прибрано',
+  Check('п©п╣я─п╣п╡п╬п╢п╦ я─я▐п╢п╨я√п╡ п©я─п╦п╠я─п╟п╫п╬',
     CanonicalJson('{' + #10 + '  "a": 1' + #10 + '}') = '{"a":1}',
     CanonicalJson('{' + #10 + '  "a": 1' + #10 + '}'));
 end;
 
 procedure TestArrays;
 begin
-  { Порядок у масив╕ - частина значення, його не можна сортувати. }
-  Check('порядок масиву збережено',
+  { п÷п╬я─я▐п╢п╬п╨ я┐ п╪п╟я│п╦п╡я√ - я┤п╟я│я┌п╦п╫п╟ п╥п╫п╟я┤п╣п╫п╫я▐, п╧п╬пЁп╬ п╫п╣ п╪п╬п╤п╫п╟ я│п╬я─я┌я┐п╡п╟я┌п╦. }
+  Check('п©п╬я─я▐п╢п╬п╨ п╪п╟я│п╦п╡я┐ п╥п╠п╣я─п╣п╤п╣п╫п╬',
     CanonicalJson('[3,1,2]') = '[3,1,2]', CanonicalJson('[3,1,2]'));
-  Check('порожн╕й масив', CanonicalJson('[]') = '[]', CanonicalJson('[]'));
-  Check('порожн╕й об''╓кт', CanonicalJson('{}') = '{}', CanonicalJson('{}'));
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╪п╟я│п╦п╡', CanonicalJson('[]') = '[]', CanonicalJson('[]'));
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╬п╠''я■п╨я┌', CanonicalJson('{}') = '{}', CanonicalJson('{}'));
 end;
 
 procedure TestScalars;
@@ -69,15 +69,15 @@ begin
   Check('null', CanonicalJson('null') = 'null', CanonicalJson('null'));
   Check('true', CanonicalJson('true') = 'true', CanonicalJson('true'));
   Check('false', CanonicalJson('false') = 'false', CanonicalJson('false'));
-  Check('рядок', CanonicalJson('"abc"') = '"abc"', CanonicalJson('"abc"'));
+  Check('я─я▐п╢п╬п╨', CanonicalJson('"abc"') = '"abc"', CanonicalJson('"abc"'));
 end;
 
 procedure TestEscaping;
 begin
-  { Лапка всередин╕ рядка мусить бути екранована, ╕накше вийде не JSON. }
-  Check('лапка екрану╓ться',
+  { п⌡п╟п©п╨п╟ п╡я│п╣я─п╣п╢п╦п╫я√ я─я▐п╢п╨п╟ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п╣п╨я─п╟п╫п╬п╡п╟п╫п╟, я√п╫п╟п╨я┬п╣ п╡п╦п╧п╢п╣ п╫п╣ JSON. }
+  Check('п╩п╟п©п╨п╟ п╣п╨я─п╟п╫я┐я■я┌я▄я│я▐',
     Pos('\"', CanonicalJson('"a\"b"')) > 0, CanonicalJson('"a\"b"'));
-  Check('обернений слеш екрану╓ться',
+  Check('п╬п╠п╣я─п╫п╣п╫п╦п╧ я│п╩п╣я┬ п╣п╨я─п╟п╫я┐я■я┌я▄я│я▐',
     Pos('\\', CanonicalJson('"a\\b"')) > 0, CanonicalJson('"a\\b"'));
 end;
 
@@ -85,15 +85,15 @@ procedure TestStable;
 var
   A, B: string;
 begin
-  { Однаковий за зм╕стом вх╕д да╓ побайтово однаковий вих╕д. }
+  { п·п╢п╫п╟п╨п╬п╡п╦п╧ п╥п╟ п╥п╪я√я│я┌п╬п╪ п╡я┘я√п╢ п╢п╟я■ п©п╬п╠п╟п╧я┌п╬п╡п╬ п╬п╢п╫п╟п╨п╬п╡п╦п╧ п╡п╦я┘я√п╢. }
   A := CanonicalJson('{"b":[1,2],"a":{"y":true,"x":null}}');
   B := CanonicalJson('{ "a" : { "x" : null , "y" : true } , "b" : [ 1 , 2 ] }');
-  Check('р╕зний запис - той самий канон╕чний текст', A = B, A + ' / ' + B);
-  Check('повторний виклик стаб╕льний', CanonicalJson(A) = A, CanonicalJson(A));
+  Check('я─я√п╥п╫п╦п╧ п╥п╟п©п╦я│ - я┌п╬п╧ я│п╟п╪п╦п╧ п╨п╟п╫п╬п╫я√я┤п╫п╦п╧ я┌п╣п╨я│я┌', A = B, A + ' / ' + B);
+  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ п╡п╦п╨п╩п╦п╨ я│я┌п╟п╠я√п╩я▄п╫п╦п╧', CanonicalJson(A) = A, CanonicalJson(A));
 end;
 
 begin
-  WriteLn('wsm_canonical: самотест CanonicalJson');
+  WriteLn('wsm_canonical: я│п╟п╪п╬я┌п╣я│я┌ CanonicalJson');
   TestKeyOrder;
   TestWhitespace;
   TestArrays;
@@ -101,12 +101,12 @@ begin
   TestEscaping;
   TestStable;
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('╢ невдач╕');
+    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
     Halt(1);
   end;
-  WriteLn('ус╕ перев╕рки пройдено');
+  WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(0);
 end.

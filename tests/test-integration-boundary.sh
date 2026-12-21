@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# âÁÊÔÉ, Á ÎÅ ÌÏËÁÌØ: ÄÖÅÒÅÌÁ Ê ÄÏËÕÍÅÎÔÉ - KOI8-U, ¦ grep Õ UTF-8
-# ÌÏËÁÌ¦ ××ÁÖÁ× ÂÉ §È Ä×¦ÊËÏ×ÉÍÉ (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Ð‘Ð°Ð¹Ñ‚Ð¸, Ð° Ð½Ðµ Ð»Ð¾ÐºÐ°Ð»ÑŒ: Ð´Ð¶ÐµÑ€ÐµÐ»Ð° Ð¹ Ð´Ð¾ÐºÑƒÐ¼ÐµÐ½Ñ‚Ð¸ - KOI8-U, Ñ– grep Ñƒ UTF-8
+# Ð»Ð¾ÐºÐ°Ð»Ñ– Ð²Ð²Ð°Ð¶Ð°Ð² Ð±Ð¸ Ñ—Ñ… Ð´Ð²Ñ–Ð¹ÐºÐ¾Ð²Ð¸Ð¼Ð¸ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# ðÏ×ÅÄ¦ÎËÏ×ÉÊ ÔÅÓÔ ¦ÎÔÅÇÒÁÃ¦ÊÎÏÇÏ guard-Á ÎÁ ¦ÚÏÌØÏ×ÁÎÉÈ Git-ÒÅÐÏÚÉÔÏÒ¦ÑÈ.
+# ÐŸÐ¾Ð²ÐµÐ´Ñ–Ð½ÐºÐ¾Ð²Ð¸Ð¹ Ñ‚ÐµÑÑ‚ Ñ–Ð½Ñ‚ÐµÐ³Ñ€Ð°Ñ†Ñ–Ð¹Ð½Ð¾Ð³Ð¾ guard-Ð° Ð½Ð° Ñ–Ð·Ð¾Ð»ÑŒÐ¾Ð²Ð°Ð½Ð¸Ñ… Git-Ñ€ÐµÐ¿Ð¾Ð·Ð¸Ñ‚Ð¾Ñ€Ñ–ÑÑ….
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,8 +16,8 @@ mkdir -p "$fixture/.github/workflows" "$fixture/scripts" "$fixture/tools/pascal"
 cp "$ROOT/scripts/check-integration-boundary.sh" "$fixture/scripts/"
 
 cat > "$fixture/AGENTS.md" <<'DOC'
-ðÕÂÌ¦ÞÎÅ ¦Í'Ñ ÐÒÏ¤ËÔÕ - `WSM Desktop`.
-áËÔÉ×ÎÁ Ì¦Î¦Ñ CI - FPC + Bazar.
+ÐŸÑƒÐ±Ð»Ñ–Ñ‡Ð½Ðµ Ñ–Ð¼'Ñ Ð¿Ñ€Ð¾Ñ”ÐºÑ‚Ñƒ - `WSM Desktop`.
+ÐÐºÑ‚Ð¸Ð²Ð½Ð° Ð»Ñ–Ð½Ñ–Ñ CI - FPC + Bazar.
 DOC
 
 cat > "$fixture/.github/workflows/bazar.yml" <<'YAML'

@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Мнемон╕ка `syscall` в asm-п╕дмножин╕: getpid (39) на x86-64 верта╓
-  додатний ╕дентиф╕катор процесу, ╕ в╕н не зм╕ню╓ться м╕ж викликами.
-  Той самий код виходу, що у FPC. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$asmmode intel}
+{ п°п╫п╣п╪п╬п╫я√п╨п╟ `syscall` п╡ asm-п©я√п╢п╪п╫п╬п╤п╦п╫я√: getpid (39) п╫п╟ x86-64 п╡п╣я─я┌п╟я■
+  п╢п╬п╢п╟я┌п╫п╦п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п©я─п╬я├п╣я│я┐, я√ п╡я√п╫ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐ п╪я√п╤ п╡п╦п╨п╩п╦п╨п╟п╪п╦.
+  п╒п╬п╧ я│п╟п╪п╦п╧ п╨п╬п╢ п╡п╦я┘п╬п╢я┐, я┴п╬ я┐ FPC. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$asmmode intel}
 program kernel_asm_syscall;
 
 function GetPid: Int64; assembler; nostackframe;

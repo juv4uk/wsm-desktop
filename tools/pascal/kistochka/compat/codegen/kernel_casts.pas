@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Ц╕л╕ приведення тип╕в ╕ запис через вказ╕вник з ╕ндексом. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ п╕я√п╩я√ п©я─п╦п╡п╣п╢п╣п╫п╫я▐ я┌п╦п©я√п╡ я√ п╥п╟п©п╦я│ я┤п╣я─п╣п╥ п╡п╨п╟п╥я√п╡п╫п╦п╨ п╥ я√п╫п╢п╣п╨я│п╬п╪. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_casts;
 const
   Big = LongWord($FFFFFFFF);
@@ -25,7 +25,7 @@ begin
   A := -1;
   W := Word(A);
   if W <> 65535 then Halt(5);
-  A := LongInt(LongWord(A));             { знову -1 через беззнакове }
+  A := LongInt(LongWord(A));             { п╥п╫п╬п╡я┐ -1 я┤п╣я─п╣п╥ п╠п╣п╥п╥п╫п╟п╨п╬п╡п╣ }
   if A <> -1 then Halt(6);
   P := @Data[0];
   P[0] := 7;

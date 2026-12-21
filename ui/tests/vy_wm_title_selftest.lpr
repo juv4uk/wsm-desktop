@@ -1,18 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_wm: заголовок в╕кна не рветься посеред UTF-8 символа.
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_wm: п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╡я√п╨п╫п╟ п╫п╣ я─п╡п╣я┌я▄я│я▐ п©п╬я│п╣я─п╣п╢ UTF-8 я│п╦п╪п╡п╬п╩п╟.
 
-  Title - string[127]. Пряме присво╓ння р╕же на 127-му байт╕, а
-  кирилична л╕тера займа╓ два. У результат╕ останн╕й байт ста╓
-  продовженням без старту - той самий дефект, що його знайшов
-  тест vy_star з╕ string[24].
+  Title - string[127]. п÷я─я▐п╪п╣ п©я─п╦я│п╡п╬я■п╫п╫я▐ я─я√п╤п╣ п╫п╟ 127-п╪я┐ п╠п╟п╧я┌я√, п╟
+  п╨п╦я─п╦п╩п╦я┤п╫п╟ п╩я√я┌п╣я─п╟ п╥п╟п╧п╪п╟я■ п╢п╡п╟. пё я─п╣п╥я┐п╩я▄я┌п╟я┌я√ п╬я│я┌п╟п╫п╫я√п╧ п╠п╟п╧я┌ я│я┌п╟я■
+  п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐п╪ п╠п╣п╥ я│я┌п╟я─я┌я┐ - я┌п╬п╧ я│п╟п╪п╦п╧ п╢п╣я└п╣п╨я┌, я┴п╬ п╧п╬пЁп╬ п╥п╫п╟п╧я┬п╬п╡
+  я┌п╣я│я┌ vy_star п╥я√ string[24].
 
-  Запуск: vy_wm_title_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_wm_title_selftest --selftest }
 
 program vy_wm_title_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_wm;
 
 var
@@ -31,7 +32,7 @@ begin
   end;
 end;
 
-{ Чи ╓ останн╕й байт продовженням UTF-8 без старту. }
+{ п╖п╦ я■ п╬я│я┌п╟п╫п╫я√п╧ п╠п╟п╧я┌ п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐п╪ UTF-8 п╠п╣п╥ я│я┌п╟я─я┌я┐. }
 function EndsMidChar(const S: string): Boolean;
 var
   N, i: LongInt;
@@ -42,7 +43,7 @@ begin
     Exit;
   if (Ord(S[N]) and $C0) <> $80 then
     Exit;
-  { Останн╕й байт - продовження. Шука╓мо його стартовий байт. }
+  { п·я│я┌п╟п╫п╫я√п╧ п╠п╟п╧я┌ - п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐. п╗я┐п╨п╟я■п╪п╬ п╧п╬пЁп╬ я│я┌п╟я─я┌п╬п╡п╦п╧ п╠п╟п╧я┌. }
   i := N;
   while (i > 0) and ((Ord(S[i]) and $C0) = $80) do
     Dec(i);
@@ -55,62 +56,61 @@ var
   i: LongInt;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: vy_wm_title_selftest --selftest');
+    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_wm_title_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== Короткий заголовок не ч╕па╓ться ==');
+  WriteLn('== п п╬я─п╬я┌п╨п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╫п╣ я┤я√п©п╟я■я┌я▄я│я▐ ==');
 
   WmInit(Wm, 80, 30);
-  WmAdd(Wm, 0, 0, 10, 5, 0, 'Ст╕л');
-  Check('короткий кириличний заголовок ц╕лий',
-    Wm.Win[Wm.Count - 1].Title = 'Ст╕л', Wm.Win[Wm.Count - 1].Title);
+  WmAdd(Wm, 0, 0, 10, 5, 0, 'п║я┌я√п╩');
+  Check('п╨п╬я─п╬я┌п╨п╦п╧ п╨п╦я─п╦п╩п╦я┤п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ я├я√п╩п╦п╧',
+    Wm.Win[Wm.Count - 1].Title = 'п║я┌я√п╩', Wm.Win[Wm.Count - 1].Title);
 
-  WriteLn('== Довгий кириличний заголовок ==');
+  WriteLn('== п■п╬п╡пЁп╦п╧ п╨п╦я─п╦п╩п╦я┤п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ ==');
 
   WmInit(Wm, 80, 30);
   Long := '';
   for i := 1 to 100 do
-    Long := Long + 'Я';
+    Long := Long + 'п╞';
   WmAdd(Wm, 0, 0, 10, 5, 0, Long);
-  Check('заголовок обр╕зано до 127 байт╕в',
+  Check('п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╬п╠я─я√п╥п╟п╫п╬ п╢п╬ 127 п╠п╟п╧я┌я√п╡',
     Length(Wm.Win[Wm.Count - 1].Title) <= 127,
     Format('%d', [Length(Wm.Win[Wm.Count - 1].Title)]));
-  Check('обр╕зано не посеред символа',
+  Check('п╬п╠я─я√п╥п╟п╫п╬ п╫п╣ п©п╬я│п╣я─п╣п╢ я│п╦п╪п╡п╬п╩п╟',
     not EndsMidChar(Wm.Win[Wm.Count - 1].Title),
-    Format('довжина %d', [Length(Wm.Win[Wm.Count - 1].Title)]));
-  Check('обр╕зано до парно╖ к╕лькост╕ байт╕в',
+    Format('п╢п╬п╡п╤п╦п╫п╟ %d', [Length(Wm.Win[Wm.Count - 1].Title)]));
+  Check('п╬п╠я─я√п╥п╟п╫п╬ п╢п╬ п©п╟я─п╫п╬я≈ п╨я√п╩я▄п╨п╬я│я┌я√ п╠п╟п╧я┌я√п╡',
     (Length(Wm.Win[Wm.Count - 1].Title) mod 2) = 0,
     Format('%d', [Length(Wm.Win[Wm.Count - 1].Title)]));
 
-  WriteLn('== М╕шаний заголовок ==');
+  WriteLn('== п°я√я┬п╟п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ ==');
 
   WmInit(Wm, 80, 30);
   Long := '';
   for i := 1 to 60 do
-    Long := Long + 'aЯ';
+    Long := Long + 'aп╞';
   WmAdd(Wm, 0, 0, 10, 5, 0, Long);
-  Check('м╕шаний заголовок не рветься посеред символа',
+  Check('п╪я√я┬п╟п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╫п╣ я─п╡п╣я┌я▄я│я▐ п©п╬я│п╣я─п╣п╢ я│п╦п╪п╡п╬п╩п╟',
     not EndsMidChar(Wm.Win[Wm.Count - 1].Title));
 
-  WriteLn('== Порожн╕й заголовок ==');
+  WriteLn('== п÷п╬я─п╬п╤п╫я√п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ ==');
 
   WmInit(Wm, 80, 30);
   WmAdd(Wm, 0, 0, 10, 5, 0, '');
-  Check('порожн╕й заголовок лиша╓ться порожн╕м',
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╩п╦я┬п╟я■я┌я▄я│я▐ п©п╬я─п╬п╤п╫я√п╪',
     Wm.Win[Wm.Count - 1].Title = '');
 
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.

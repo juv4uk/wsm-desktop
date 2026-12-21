@@ -14,17 +14,17 @@ git -C "$repo" config user.email "encoding-test@example.invalid"
 
 mkdir -p "$repo/ui/src"
 cat > "$repo/ui/src/vy_wm.pas" <<'EOF'
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program WindowManagerSentinelFixture;
 begin end.
 EOF
 cat > "$repo/ascii.pas" <<'EOF'
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program NativeAscii;
 begin end.
 EOF
 
-koi_decl='{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'
+koi_decl='{$mode objfpc}{$H+}{$CODEPAGE UTF8}'
 utf8_decl='{$mode objfpc}{$H+}{$CODEPAGE UTF8}'
 native_bytes=''
 utf8_bytes=''
@@ -57,6 +57,14 @@ git -C "$repo" add .
 write_source "$koi_decl" "$repo/native-all.pas" "$native_bytes"
 write_source "$utf8_decl" "$repo/utf8-all.pas" "$utf8_bytes"
 git -C "$repo" add native-all.pas utf8-all.pas
+# Після міграції 2026-12-21 KOI8-U-байти в джерелі — це відмова, а не норма.
+if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+  echo "KOI8U_DISPLAY_TEST_FAIL: KOI8-U fixture passed after the UTF-8 migration" >&2
+  exit 1
+fi
+grep -Eq 'не читається як UTF-8|contains invalid bytes' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+rm "$repo/native-all.pas"
+git -C "$repo" add -u
 (cd "$repo" && sh scripts/check-koi8u-display.sh)
 
 # Every one of the eight wrong glyphs must be refused under both declarations.
@@ -102,7 +110,7 @@ git -C "$repo" add comment-only.pas
 if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
   echo "KOI8U_DISPLAY_TEST_FAIL: commented directive was accepted" >&2; exit 1
 fi
-grep -q 'without an active codepage directive' "$tmp/out" || {
+grep -q 'lacks an active UTF-8 codepage directive' "$tmp/out" || {
   cat "$tmp/out" >&2; exit 1;
 }
-echo "KOI8U_DISPLAY_TEST_PASS: all eight damaged glyphs and encoding mismatches rejected"
+echo "KOI8U_DISPLAY_TEST_PASS: UTF-8 accepted, KOI8-U and all eight damaged glyphs rejected"
