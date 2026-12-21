@@ -16,7 +16,7 @@ var
   S: RawByteString;
   U: UnicodeString;
 
-procedure Fail(const What: string);
+procedure Fail(const What: UTF8String);
 begin
   WriteLn('FAIL: ', What);
   Inc(Fails);
@@ -33,7 +33,8 @@ begin
   begin
     Got := Koi8UToUnicode(B);
     if Got <> B then
-      Fail('ASCII identity для байта $' + IntToHex(B, 2));
+      Fail(UTF8String('ASCII identity для байта $') +
+        UTF8String(IntToHex(B, 2)));
   end;
 
   { Верхня половина - рівно те, що дає cpkoi8_u у FPC. }
@@ -41,15 +42,16 @@ begin
   begin
     S := Chr(B);
     SetCodePage(S, 21866, False);
-    U := S;
+    U := UnicodeString(S);
     if Length(U) = 1 then
       Expected := Ord(U[1])
     else
       Expected := -1;
     Got := Koi8UToUnicode(B);
     if Got <> Expected then
-      Fail('байт $' + IntToHex(B, 2) + ': vy_text=' + IntToStr(Got) +
-        ', FPC cpkoi8_u=' + IntToStr(Expected));
+      Fail(UTF8String('байт $') + UTF8String(IntToHex(B, 2)) +
+        UTF8String(': vy_text=') + UTF8String(IntToStr(Got)) +
+        UTF8String(', FPC cpkoi8_u=') + UTF8String(IntToStr(Expected)));
   end;
 
   { Поза діапазону байта - заміна, а не сміття. }

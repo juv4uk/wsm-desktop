@@ -282,14 +282,16 @@ begin
       Exit(False);
     if ActionRegistryFindIdFromSource(Actions, Source, Candidate.Identifier) >= 0 then
     begin
-      Error := 'повторний ідентифікатор дії: ' + Candidate.Identifier;
+      Error := 'повторний ідентифікатор дії: ';
+      Error := Error + Candidate.Identifier;
       Exit(False);
     end;
     if Candidate.Shortcut.Present and
        (ActionRegistryFindShortcut(Actions, Candidate.Shortcut.Key,
          Candidate.Shortcut.Modifiers) >= 0) then
     begin
-      Error := 'клавіша вже належить іншій дії: ' + Candidate.Identifier;
+      Error := 'клавіша вже належить іншій дії: ';
+      Error := Error + Candidate.Identifier;
       Exit(False);
     end;
 
@@ -297,14 +299,16 @@ begin
     begin
       if Specs[J].Identifier = Candidate.Identifier then
       begin
-        Error := 'повторний ідентифікатор у наборі: ' + Candidate.Identifier;
+        Error := 'повторний ідентифікатор у наборі: ';
+        Error := Error + Candidate.Identifier;
         Exit(False);
       end;
       if Candidate.Shortcut.Present and Specs[J].Shortcut.Present and
          (Candidate.Shortcut.Key = Specs[J].Shortcut.Key) and
          (Candidate.Shortcut.Modifiers = Specs[J].Shortcut.Modifiers) then
       begin
-        Error := 'повторне клавішне сполучення в наборі: ' + Candidate.Identifier;
+        Error := 'повторне клавішне сполучення в наборі: ';
+        Error := Error + Candidate.Identifier;
         Exit(False);
       end;
     end;
