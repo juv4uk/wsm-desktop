@@ -39,7 +39,7 @@ scan_git_tree() {
     echo "ENCODING_SCAN_ERROR: cannot allocate Git tree list" >&2
     exit 2
   }
-  if ! git -C "$repository" ls-tree -r "$tree_sha" > "$tree_list"; then
+  if ! git -C "$repository" -c core.quotePath=false ls-tree -r "$tree_sha" > "$tree_list"; then
     echo "ENCODING_SCAN_ERROR: cannot list Git tree in $repository" >&2
     exit 2
   fi
