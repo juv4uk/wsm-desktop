@@ -373,6 +373,18 @@ var
     end;
   end;
 
+  { float-операції v0: const, load/store, порівняння, арифметика, конверсії
+    й reinterpret. Закріплений FPC RTL для wasip1 тримає їх у тілах, які
+    програма не викликає, тому таке тіло не перевіряємо і не виконуємо:
+    виклик дає wtFloat, як і для float-сигнатури. }
+  function IsFloatOp(Op: Byte): Boolean;
+  begin
+    Result := (Op = $2A) or (Op = $2B) or (Op = $38) or (Op = $39) or
+      (Op = $43) or (Op = $44) or ((Op >= $5B) and (Op <= $66)) or
+      ((Op >= $8B) and (Op <= $A6)) or ((Op >= $A8) and (Op <= $B1)) or
+      ((Op >= $B2) and (Op <= $BF));
+  end;
+
   procedure ScanBody(Idx: LongInt);
   type
     TOpen = record
@@ -386,8 +398,10 @@ var
     LAfter: LongWord;
     BT: Byte;
     FuncEnded: Boolean;
+    FloatFound: Boolean;
   begin
     FuncEnded := False;
+    FloatFound := False;
     Body := M.Bodies[Idx];
     NParams := M.Types[M.Funcs[Idx]].NP;
     Tot := Length(M.Imports) + Length(M.Funcs);
@@ -506,15 +520,30 @@ var
         $41: RdS32;
         $42: RdS64;
         $45..$5A, $67..$8A, $A7, $AC, $AD, $C0..$C4: ;
+        $FC:
+          begin
+            { bulk memory (memory.copy/fill) і trunc_sat: v0 їх не виконує,
+              тіло лишаємо невиконаним, виклик дає wtFloat }
+            M.Bodies[Idx].Float := True;
+            FloatFound := True;
+            Break;
+          end;
       else
-        Fail('непідтримувана операція 0x' + IntStr(Op));
+        if IsFloatOp(Op) then
+        begin
+          M.Bodies[Idx].Float := True;
+          FloatFound := True;
+          Break;
+        end
+        else
+          Fail('непідтримувана операція 0x' + IntStr(Op));
       end;
     end;
-    if (Bad = '') and (D <> 0) then
+    if (Bad = '') and (not FloatFound) and (D <> 0) then
       Fail('незакритий блок у тілі функції');
     if (Bad = '') and (Body.Stop <= Body.Start) then
       Fail('порожнє тіло функції');
-    if (Bad = '') and not FuncEnded then
+    if (Bad = '') and (not FloatFound) and (not FuncEnded) then
       Fail('тіло функції без end');
   end;
 
