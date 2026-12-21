@@ -77,7 +77,7 @@ pinned-таблицю доменів: тобто SENS дає **таблицю**,
 ```sh
 scripts/check-ecosystem-pins.sh                    # піни вказують на існуючі коміти
 scripts/check-ecosystem-pins.sh --update           # чинні голови для ручного оновлення
-scripts/check-domain-tables.py --sens /шлях/до/sens # чи прийме FPC-завантажувач таблиці SENS
+scripts/check-domain-tables.sh /шлях/до/sens/lib/domains # чи прийме FPC-завантажувач таблиці SENS
 ```
 
 Скрипт пінів **не оновлює** піни сам. Оновлення — це рішення з evidence.
@@ -88,7 +88,7 @@ FPC-пін (`05ffd7e4…`) живе у `wsm-lazarus` і тут не дублює
 
 ## 4. Чи підходять таблиці SENS до FPC-завантажувача — виміряно 2026-12-21
 
-`scripts/check-domain-tables.py` відтворює правила `ValidateWholeDomainSyntax`
+`scripts/check-domain-tables.sh` відтворює правила `ValidateWholeDomainSyntax`
 і `LoadDomainTable` з `wsm-lazarus/src/wsm.domain.pas` і проганяє їх по
 `sens/lib/domains/d*.lisp` з піна `afc3bb96`.
 
@@ -114,7 +114,7 @@ FPC-пін (`05ffd7e4…`) живе у `wsm-lazarus` і тут не дублює
 2. `d11.lisp` містить **512** рядків, а для ширини 11 вимагається **2048** —
    це тестовий словник, а не повна таблиця координат.
 
-**Межа цього виміру:** скрипт — це **переказ правил на Python**, а не сам FPC.
+**Межа цього виміру:** скрипт — це **переказ правил на shell/awk**, а не сам FPC.
 Справжня перевірка потребує компілятора, якого в нашому CI немає (бутстрап
 FPC тут падає на `xz` і `gcc`). Тому результат читається так: «структурно
 таблиці підходять», а не «FPC їх прочитав».
