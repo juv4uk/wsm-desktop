@@ -213,6 +213,30 @@ begin
   end
   else RunLength:=0;
 end;
+function PseudoGraphicLike(C:LongInt):Boolean;
+begin
+ Result:=((C>=$2500) and (C<=$259F)) or (C=$00B7);
+end;
+function HasInterleavedPseudoGraphicMojibake(const S:RawByteString):Boolean;
+var P,NextP:SizeInt; C,PreviousC,CyrCount,PseudoCount,Alternations:LongInt;
+    HavePrevious:Boolean;
+begin
+ Result:=False;
+ P:=1; HavePrevious:=False;
+ CyrCount:=0; PseudoCount:=0; Alternations:=0;
+ while P<=Length(S) do begin
+  NextP:=P;
+  if not NextUtf8(S,NextP,C) then Exit;
+  if Cyrillic(C) then Inc(CyrCount);
+  if PseudoGraphicLike(C) then Inc(PseudoCount);
+  if HavePrevious and
+     ((Cyrillic(PreviousC) and PseudoGraphicLike(C)) or
+      (PseudoGraphicLike(PreviousC) and Cyrillic(C))) then
+   Inc(Alternations);
+  PreviousC:=C; HavePrevious:=True; P:=NextP;
+ end;
+ Result:=(CyrCount>=8) and (PseudoCount>=6) and (Alternations>=10);
+end;
 procedure CheckUtf8Line(const Path:string; LineNo:LongInt; const S:RawByteString);
 var P:SizeInt; C,LatinCount,MappedCyr,OriginalCyr,RecoveredCyr:LongInt; Rep,WrongFound,Reported:Boolean; Recovered:RawByteString;
 begin
@@ -277,6 +301,10 @@ begin
   if (Length(Line)>0) and (Line[Length(Line)]=#13) then Delete(Line,Length(Line),1);
   if HasQuestionMarkPlaceholder(Line) then begin
    Issue('QUESTION_MARK_PLACEHOLDER',Path,LineNo);
+   Inc(BadFiles);
+  end;
+  if HasInterleavedPseudoGraphicMojibake(Line) then begin
+   Issue('INTERLEAVED_PSEUDOGRAPHIC_MOJIBAKE',Path,LineNo);
    Inc(BadFiles);
   end;
   if ValidUtf8(Line) then CheckUtf8Line(Path,LineNo,Line)
