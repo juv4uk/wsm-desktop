@@ -181,6 +181,16 @@ grep -Fq 'GIT_LFS_OBJECT_NOT_IN_GIT_BLOB bad-lfs.txt:1' "$tmp/out" || { cat "$tm
 git -C "$repo" rm --cached -q bad-lfs.txt
 rm -f "$repo/bad-lfs.txt"
 
+# A binary-looking filename does not make a Git LFS text pointer scan-safe.
+printf 'version https://git-lfs.github.com/spec/v1\\noid sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\nsize 12\\n' > "$repo/bad-lfs.png"
+git -C "$repo" add bad-lfs.png
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: binary-named Git LFS pointer was skipped" >&2; exit 1
+fi
+grep -Fq 'GIT_LFS_OBJECT_NOT_IN_GIT_BLOB bad-lfs.png:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-lfs.png
+rm -f "$repo/bad-lfs.png"
+
 # Hidden text blobs are still text and must be scanned.
 printf '\\362\\305\\244\\323\\324\\322\\n' > "$repo/.hidden-corrupt.txt"
 git -C "$repo" add .hidden-corrupt.txt
