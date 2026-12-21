@@ -354,6 +354,11 @@ var
     wasip1 тягне float-процедури, яких програма не викликає. Такий код
     позначаємо IsFloat, тип лишається завантажуваним, а виклик такої
     функції дає wtFloat — рушій виконує лише i32/i64. }
+  { IsFloat тут означає «тип, якого v0 не виконує»: f32/f64, v128 і референсні
+    типи (funcref $70, externref $6F). Набір збігається з тим, що
+    wsm_wasi_imports_check.pas уже вважає допустимим кодом типу. FPC RTL для
+    wasip1 тягне externref у сигнатуру, тому така сигнатура, як і float,
+    позначається прапорцем: тіло не перевіряємо, виклик дає wtFloat. }
   function ValTypeTolerant(out IsFloat: Boolean): Byte;
   var
     B: Byte;
@@ -363,7 +368,7 @@ var
     Result := B;
     if Bad <> '' then
       Exit;
-    if (B = $7C) or (B = $7D) then
+    if (B = $7C) or (B = $7D) or (B = $7B) or (B = $70) or (B = $6F) then
     begin
       IsFloat := True;
       Result := 0;
