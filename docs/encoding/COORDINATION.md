@@ -456,3 +456,31 @@ KOI8-U». Він більше не правдивий; варто виправи
   узгоджується з хостовим редакторським selftest, але ще не має підтвердження:
   FPC Build #6104 (run 50749385448) був pending під час цього оновлення.
   Перевірити K6 step 67 окремо; не вважати наявність cwstring доказом проходження.
+
+
+## Підсумок перевірок після FPC Build #6103 (2026-12-21)
+
+- **K6 закрито:** FPC Build run #6103 (50749054733), job
+  156601782488, checkout SHA 3fd8523debfa542399226e9960bb3f5b387f87a9.
+  Самотест K6 завершився checks=43 failures=0 та
+  WSM_BLOCK_INFO_SELFTEST_OK. У тому самому job:
+  Kistochka ObjFPC subset self-test — success; selfbuild report —
+  driver=1 parse=16 codegen=11; FPC самотест джоба завершився success.
+  Це знімає попередній блокер 24/43 для VirtIO/SATA/NVMe.
+- **Numeric KOI8-U source gate закрито:** у цьому ж FPC Build #6103
+  wsm_pascal_sources selftest: 0 збоїв; отже перевірка, що загальний
+  source contract не приймає {$CODEPAGE 21866}, тепер проходить.
+  Окремий компіляторний selftest PASS: numeric KOI8-U page 21866 is accepted
+  перевіряє лише підтримку CP21866 у спеціальному компіляторному острові;
+  це не дозвіл використовувати numeric page у звичайних джерелах.
+- **K5 закрито:** run #451 (50749385426), job 156602566854 — success
+  після cwstring у host selftest та LANG/LC_ALL=C.UTF-8 у workflow.
+  Це окремо від K6.
+- **Bazar cache закрито на цьому стані:** run #1657 (50749385410) —
+  build/verify success та publish success.
+- **Редактор ще очікує CI:** коміт 3454be45 у
+  ui/tests/vy_editbuf_selftest.lpr виправив UTF-8 byte offsets:
+  виділення починається з col 9 і завершується на col 2;
+  початок слова then — col 16. UI Core #6994 (50750253813) під час
+  оновлення дійшов до golden-frame selftest без помилок; остаточно
+  закривати цей пункт лише після успішного кроку 24.
