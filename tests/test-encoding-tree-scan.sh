@@ -111,6 +111,8 @@ if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: replacement character passed" >&2; exit 1
 fi
 grep -Fq 'UNICODE_REPLACEMENT_CHARACTER bad-replacement.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-replacement.txt
+rm -f "$repo/bad-replacement.txt"
 
 # NUL bytes in a text-looking file must be reported, never counted as a skip.
 printf 'text\000with\000NUL\n' > "$repo/bad-nul.txt"
