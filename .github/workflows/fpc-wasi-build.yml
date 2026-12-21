@@ -242,7 +242,7 @@ jobs:
             echo "::group::native ppcrosswasm32 $program"
             unit_args=("-Fu$FPCUNITROOT/wasm32-wasip1" \
               "-Fu$FPC_RTL_OBJPAS_UNITDIR" "-Fu$FPC_FCL_BASE_UNITDIR" "-Fu$FPC_JSON_UNITDIR")
-            unit_args+=("-Twasip1" "-Pwasm32" "-Mobjfpc" "-Sh" "-XX" "-O2" "-dWSM_WASI"
+            unit_args+=("-Twasip1" "-Pwasm32" "-Mobjfpc" "-Sh" "-Xe" "-XX" "-O2" "-dWSM_WASI"
               "-FEbuild/wasi" "-FUbuild/wasi" "tools/pascal/$program.pas")
             # PPCROSS is a native ELF cross compiler built from the pinned
             # FPC source above; wsm_wasi_run is reserved for the resulting guest
