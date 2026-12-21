@@ -5,7 +5,7 @@ program wsm_input_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, wsm.input;
+  SysUtils, wsm.input, cwstring;
 
 var
   Checks: LongInt = 0;
