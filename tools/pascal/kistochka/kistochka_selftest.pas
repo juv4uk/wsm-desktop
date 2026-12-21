@@ -781,7 +781,7 @@ begin
     WrapperId := AstNextSibling(LeftId);
     RootId := AstExpressionRoot(WrapperId);
     PlusId := AstFirstChild(RootId);
-    StarId := AstNextSibling(PlusId);
+    StarId := AstNextSibling(AstFirstChild(PlusId));
     AstCheck('production AST: subtraction is the outer precedence root',
       AstKindIs(WrapperId, akExpression) and
       AstOperatorIs(RootId, tkMinus));
