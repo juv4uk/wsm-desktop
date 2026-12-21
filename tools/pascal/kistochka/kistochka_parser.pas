@@ -1648,6 +1648,9 @@ begin
 
     tkTry:
       ParseTryStatement(P);
+  else
+    { Keep the second dispatch fail-closed if its precondition changes. }
+    SetFailure(P, peExpectedStatement);
   end;
 
   AstLeave(P, NodeId, PreviousParent);

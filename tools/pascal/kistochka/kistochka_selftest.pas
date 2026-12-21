@@ -229,6 +229,9 @@ const
   BadRealDivision: PChar =
     'program Bad; var A, B: LongInt; begin A := B / 2; end.';
 
+  BadStatementKind: PChar =
+    'program BadStatement; begin 123; end.';
+
   MaxIntegerProgram: PChar =
     'program MaxInteger; const Value = 18446744073709551615; begin end.';
 
@@ -895,6 +898,8 @@ begin
   TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
   TestRejected('real division is outside integer-only subset', BadRealDivision,
     peUnexpectedToken);
+  TestRejected('unsupported token in statement position is rejected',
+    BadStatementKind, peExpectedStatement);
   TestLocation;
   TestInvalidSource;
   TestProgramAst;
