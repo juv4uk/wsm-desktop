@@ -1191,9 +1191,13 @@ begin
             Advance(P);
             ParseExpression(P);
           end;
-          if P.Current.Kind = tkComma then
-            Advance(P)
-          else if P.Current.Kind <> tkRBracket then
+          if not P.Failed and (P.Current.Kind = tkComma) then
+          begin
+            Advance(P);
+            if not P.Failed and (P.Current.Kind = tkRBracket) then
+              SetFailure(P, peUnexpectedToken);
+          end
+          else if not P.Failed and (P.Current.Kind <> tkRBracket) then
             SetFailure(P, peUnexpectedToken);
         end;
         Expect(P, tkRBracket);
