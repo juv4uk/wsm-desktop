@@ -7607,6 +7607,20 @@ begin
     end;
     Current := RoutineCount;
     Inc(RoutineCount);
+    { Слот щойно виділений, а таблиця Routines між модулями не чиститься:
+      у ній лежить запис модуля, скомпільованого раніше. Level і
+      ParentRoutine досі ставив лише прохід тіл, тож оголошення, до якого
+      виклик дійшов РАНІШЕ за його тіло (forward або interface без тіла),
+      читало чужі level/parent. Якщо там був вкладений підпрограмний запис,
+      виклик ішов у гілку статичної ланки й відмовляв ceUnsupported там, де
+      FPC приймає: виклик підпрограми верхнього рівня. Ставимо рівень тут,
+      де слот народжується; прохід тіл потім лише підтверджує ті самі числа. }
+    Routines[Current].Level := NestingLevel;
+    if NestingLevel > 0 then
+      Routines[Current].ParentRoutine := StaticFrames[NestingLevel - 1].Routine
+    else
+      Routines[Current].ParentRoutine := -1;
+    Routines[Current].StaticLinkSlot := 0;
   end;
   NameAddress(Name, Routines[Current].Offset, Routines[Current].Length);
   Routines[Current].Module := CompilingModule;
