@@ -91,11 +91,12 @@ jobs:
           test "$(git -C "$source_dir" rev-parse HEAD)" = "$source_commit"
           sh scripts/check-fpc-encoding-policy.sh "$source_dir"
 
-          # compiler_cycle builds the native cross compiler and its target RTL.
-          # NoNativeBinaries prevents the extra guest-compiler binary (.wasm).
+          # Keep the cycle binaries native. FORCE_NATIVE_BINARIES prevents
+          # NoNativeBinaries from setting CROSSINSTALL=1, which would skip RTL.
+          # NoNativeBinaries still skips the unnecessary guest compiler (.wasm).
           make -C "$source_dir" compiler_cycle NoNativeBinaries=1 \
-            OS_TARGET=wasip1 CPU_TARGET=wasm32 BINUTILSPREFIX= \
-            OPT="-O-" PP="$bootstrap_fpc"
+            FORCE_NATIVE_BINARIES=1 EXEEXT= OS_TARGET=wasip1 CPU_TARGET=wasm32 \
+            BINUTILSPREFIX= OPT="-O-" PP="$bootstrap_fpc"
 
           cross="$(find "$source_dir/compiler" -maxdepth 1 -type f \
             -name 'ppcrosswasm32*' -print -quit)"
