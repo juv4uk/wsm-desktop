@@ -90,6 +90,15 @@ const
     'end;' + #10 +
     'begin end.';
 
+  GoodIntelAsmReverseModifiers: PChar =
+    '{$asmmode intel}' + #10 +
+    'program IntelAsmReverse;' + #10 +
+    'procedure Raw; nostackframe; assembler;' + #10 +
+    'asm' + #10 +
+    '  ret' + #10 +
+    'end;' + #10 +
+    'begin end.';
+
   GoodRoutineModifiers: PChar =
     'program Modifiers;' + #10 +
     'procedure A(X: LongInt); cdecl;' + #10 + 'begin end;' + #10 +
@@ -141,7 +150,22 @@ const
     'program BadAsm; begin asm cli end; end.';
 
   BadIntelAsmModifierWithoutMode: PChar =
-    'program BadAsm; procedure NoMode; assembler; begin end; begin end.';
+    'program BadAsm;' + #10 +
+    'procedure NoMode;' + #10 +
+    'assembler;' + #10 +
+    'begin' + #10 + 'end;' + #10 + 'begin end.';
+
+  BadNostackframeWithoutMode: PChar =
+    'program BadNoStackframe;' + #10 +
+    'procedure NoMode;' + #10 +
+    'nostackframe;' + #10 +
+    'begin' + #10 + 'end;' + #10 + 'begin end.';
+
+  BadAsmModifierSeparator: PChar =
+    '{$asmmode intel}' + #10 +
+    'program BadModifierSeparator;' + #10 +
+    'procedure Raw; assembler nostackframe;' + #10 +
+    'asm' + #10 + '  ret' + #10 + 'end;' + #10 + 'begin end.';
 
   BadIntelAsmMode: PChar =
     '{$asmmode att} program BadAsmMode; begin end.';
@@ -370,6 +394,35 @@ begin
   begin
     WriteLn('FAIL: ', Name, ' unexpectedly accepted');
     Failures := Failures + 1;
+  end;
+end;
+
+procedure TestRejectedAt(Name, Text: PChar; Expected: TParseErrorCode;
+  ExpectedOffset, ExpectedLine, ExpectedColumn: LongInt);
+var
+  Error: TParseError;
+begin
+  LoadFixture(Text);
+  if ParseSource(@Fixture[0], FixtureLength, Error) then
+  begin
+    WriteLn('FAIL: ', Name, ' unexpectedly accepted');
+    Inc(Failures);
+    Exit;
+  end;
+  if (Error.Code = Expected) and
+     (Error.Offset = ExpectedOffset) and
+     (Error.Line = ExpectedLine) and
+     (Error.Column = ExpectedColumn) then
+    WriteLn('PASS: ', Name)
+  else
+  begin
+    Write('FAIL: ', Name,
+      ' code=', Ord(Error.Code), ' expected-code=', Ord(Expected),
+      ' offset=', Error.Offset, ' expected-offset=', ExpectedOffset,
+      ' line=', Error.Line, ' expected-line=', ExpectedLine,
+      ' column=', Error.Column, ' expected-column=', ExpectedColumn);
+    WriteLn;
+    Inc(Failures);
   end;
 end;
 
@@ -879,8 +932,14 @@ begin
     BadPackedType, peExpectedType);
   TestRejected('asm keyword requires explicit Intel mode',
     BadIntelAsmKeywordWithoutMode, peForbiddenConstruct);
-  TestRejected('assembler modifiers require explicit Intel mode',
-    BadIntelAsmModifierWithoutMode, peForbiddenConstruct);
+  TestRejectedAt('assembler modifier requires explicit Intel mode',
+    BadIntelAsmModifierWithoutMode, peForbiddenConstruct, 34, 3, 1);
+  TestRejectedAt('nostackframe requires explicit Intel mode',
+    BadNostackframeWithoutMode, peForbiddenConstruct, 43, 3, 1);
+  TestRejectedAt('assembler modifier requires its own semicolon',
+    BadAsmModifierSeparator, peUnexpectedToken, 72, 3, 26);
+  TestAccepted('Intel asm accepts reversed modifier order',
+    GoodIntelAsmReverseModifiers);
   TestRejected('unsupported Intel opcode is rejected', BadIntelAsmOpcode,
     peUnexpectedToken);
   TestAccepted('memory operands are parsed (codegen refuses them)', BadIntelAsmMemory);
