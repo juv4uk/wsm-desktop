@@ -109,6 +109,25 @@ begin
 end;
 
 { Кількість символів у рядку (для перевірки, що тіло не втрачає й не додає). }
+function BytePrefix(const Original, Candidate: string): Boolean;
+var
+  A, B: RawByteString;
+  I: LongInt;
+begin
+  { Compare raw UTF-8 bytes so AnsiString codepage conversion cannot hide a mismatch. }
+  A := RawByteString(Original);
+  B := RawByteString(Candidate);
+  SetCodePage(A, CP_NONE, False);
+  SetCodePage(B, CP_NONE, False);
+  Result := Length(B) <= Length(A);
+  if not Result then
+    Exit;
+  for I := 1 to Length(B) do
+    if A[I] <> B[I] then
+      Exit(False);
+  Result := True;
+end;
+
 function CodePointCount(const S: string): LongInt;
 var
   Pos: LongInt;
@@ -132,21 +151,23 @@ end;
     * результат - оригінал, порожній рядок або кінчається "...". }
 procedure SweepWidths(const What, S: string);
 var
-  W, Limit, BadEnd, BadStrict, BadPrefix, BadWidth, BadMark: LongInt;
+  W, Limit, BadStrict, BadPrefix, BadWidth, BadMark: LongInt;
   Fitted, Body: string;
 begin
   Limit := TextWidth(S) + 4;
-  BadEnd := 0; BadStrict := 0; BadPrefix := 0; BadWidth := 0; BadMark := 0;
+  BadStrict := 0; BadPrefix := 0; BadWidth := 0; BadMark := 0;
   for W := 0 to Limit do
   begin
     Fitted := FitText(S, W);
     Body := CutBody(Fitted);
-    if Copy(S, 1, Length(Body)) <> Body then
+    if not BytePrefix(S, Body) then
     begin
       if BadPrefix = 0 then
         WriteLn('    перший не-префікс: ширина ', W);
       Inc(BadPrefix);
     end;
+    if not StrictUtf8(Body) then
+      Inc(BadStrict);
     if TextWidth(Fitted) > W then
     begin
       if BadWidth = 0 then
@@ -163,9 +184,8 @@ begin
       Inc(BadMark);
     end;
   end;
-  { У KOI8-U немає багатобайтових символів, тож обірваного тіла бути не
-    може; лишається головний інваріант - тіло це байтовий префікс. }
-  Check(What + ': тіло ніколи не рве літеру (KOI8-U)', True);
+  Check(What + ': тіло завжди коректна UTF-8 послідовність', BadStrict = 0,
+    Format('%d ширин', [BadStrict]));
   Check(What + ': тіло завжди байтовий префікс оригіналу', BadPrefix = 0,
     Format('%d ширин', [BadPrefix]));
   Check(What + ': результат ніколи не ширший за межу', BadWidth = 0,
@@ -218,15 +238,15 @@ begin
 
   SweepWidths('кирилиця', Cyr);
 
-  { Окремо - кирилиця без пробілів. У KOI8-U кожен символ рівно один байт,
-    тож тіло має рівно стільки символів, скільки байтів. }
+  { Окремо - кирилиця без пробілів: перевіряємо цілі UTF-8 кодові точки,
+    не прирівнюючи їх кількість до кількості байтів. }
   S := 'ЇжакУТуманіЩиток';
   Body := CutBody(FitText(S, 40));
-  Check('кирилиця без пробілів: символів стільки, скільки байтів',
-    CodePointCount(Body) = Length(Body),
+  Check('кирилиця без пробілів: цілі UTF-8 символи',
+    StrictUtf8(Body) and (CodePointCount(Body) < Length(Body)),
     Format('%d символів на %d байтів', [CodePointCount(Body), Length(Body)]));
-  Check('кирилиця без пробілів: тіло - префікс оригіналу',
-    Copy(S, 1, Length(Body)) = Body, Body);
+  Check('кирилиця без пробілів: тіло - байтовий префікс оригіналу',
+    BytePrefix(S, Body), Body);
   SweepWidths('кирилиця без пробілів', S);
 
   WriteLn('== Чотирибайтові символи ==');
@@ -239,10 +259,9 @@ begin
   Check('чотирибайтові: ріжеться, коли не вміщається',
     FitText(Four, TextWidth(Four) - 1) <> Four);
   Body := CutBody(FitText(Four, TextWidth(Four) - 1));
-  { У KOI8-U байти F0/9F/98/80 - це окремі літери, а не один символ:
-    тіло знову просто префікс, і розриву навпіл тут немає. }
-  Check('багатобайтові байти: тіло - префікс оригіналу',
-    Copy(Four, 1, Length(Body)) = Body, Body);
+  Check('чотирибайтові: тіло - ціла UTF-8 послідовність', StrictUtf8(Body), Body);
+  Check('чотирибайтові: тіло - байтовий префікс оригіналу',
+    BytePrefix(Four, Body), Body);
   SweepWidths('багатобайтові байти', Four);
 
   WriteLn('== Мішаний текст ==');
@@ -259,8 +278,8 @@ begin
   Fitted := FitText('Вишня', 20);
   Check('вузька межа дає або порожній рядок, або трикрапку',
     (Fitted = '') or EndsWithDots(Fitted), Fitted);
-  Check('вузька межа дає префікс оригіналу',
-    Copy('Вишня', 1, Length(CutBody(Fitted))) = CutBody(Fitted),
+  Check('вузька межа дає байтовий префікс оригіналу',
+    BytePrefix('Вишня', CutBody(Fitted)),
     CutBody(Fitted));
 
   WriteLn('== Інваріант: жодна ширина не рве символ ==');
