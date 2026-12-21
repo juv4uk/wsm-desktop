@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_boot_report_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
-uses vy_boot_report;
+uses {$IFDEF UNIX}cwstring,{$ENDIF} vy_boot_report;
 var Fails, Checks: LongInt; D: TBootDecision;
 
 procedure Check(const N: string; C: Boolean);
@@ -12,9 +12,9 @@ begin
 end;
 
 begin
-  { Внутрішній текст - KOI8-U (літерали CP21866); локаль ранера дає CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Fails := 0; Checks := 0;
   WriteLn('== Відмова під час завантаження ==');
 

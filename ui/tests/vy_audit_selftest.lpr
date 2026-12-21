@@ -4,6 +4,7 @@ program vy_audit_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, Classes, BaseUnix, fpjson, jsonparser, vy_audit;
 
 var
@@ -130,9 +131,9 @@ begin
 end;
 
 begin
-  { Внутрішній текст - KOI8-U (літерали CP21866); локаль ранера дає CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Run;
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures = 0 then

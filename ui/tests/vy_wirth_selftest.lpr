@@ -5,6 +5,7 @@ program vy_wirth_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   vy_wirth;
 
 var
@@ -30,9 +31,9 @@ var
   T: TWirthTable;
   S: string;
 begin
-  { Внутрішній текст - KOI8-U (літерали CP21866); локаль ранера дає CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
 
   Check('послідовність зшиває через ──',

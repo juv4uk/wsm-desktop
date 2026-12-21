@@ -164,9 +164,10 @@ begin
     Fnv1a64Text('a'));
   Check('рядок abc', Fnv1a64Text('abc') = 'fnv1a64:e71fa2190541574b',
     Fnv1a64Text('abc'));
-  { Кирилиця хешується побайтово: 'Вікно' у KOI8-U це 5 байтів
-    (f7 a6 cb ce cf), а не 10, як було в UTF-8. }
-  Check('кирилиця', Fnv1a64Text('Вікно') = 'fnv1a64:43bb9a3eeb46d916',
+  { Кирилиця хешується побайтово: 'Вікно' у UTF-8 - це 10 байтів
+    (d0 92 d1 96 d0 ba d0 bd d0 be). Старе значення 43bb9a3eeb46d916
+    рахувалося з KOI8-U (5 байтів) і після міграції дерева недійсне. }
+  Check('кирилиця', Fnv1a64Text('Вікно') = 'fnv1a64:74b6204e2075922f',
     Fnv1a64Text('Вікно'));
 
   { Формат сталий: префікс і рівно 16 hex-символів. }
@@ -180,9 +181,9 @@ begin
 end;
 
 begin
-  { Внутрішній текст - KOI8-U (літерали CP21866); локаль ранера дає CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

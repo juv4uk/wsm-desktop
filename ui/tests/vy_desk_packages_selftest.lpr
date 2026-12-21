@@ -6,6 +6,7 @@ program vy_desk_packages_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   Classes, SysUtils, vy_fm, vy_card, vy_frame, vy_region, vy_wm, vy_icons,
   vy_cmd, vy_events, vy_core, vy_ctrl, vy_desk_packages;
 
@@ -464,9 +465,9 @@ var
   Ev: TEvent;
   Pkg: LongInt;
 begin
-  { Внутрішній текст - KOI8-U (літерали CP21866); локаль ранера дає CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount > 0) and (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_desk_packages_selftest [--selftest]');

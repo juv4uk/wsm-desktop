@@ -132,6 +132,7 @@ var
   { Hint саме ShortString: у string підпис із джерела отримав би кодову
     сторінку літерала, і склеювання перекодувало б кирилицю в "?". }
   Hint: ShortString;
+  Tail: string;
   Live, Enabled: Boolean;
 begin
   Result := False;
@@ -176,7 +177,19 @@ begin
         Hint := 'відкрийте програму';
       if Hint = '' then
         Hint := 'недоступно';
-      EntryText := EntryText + ' - ' + Hint;
+      { Причина мусить дійти до людини ЦІЛОЮ. У UTF-8 рядок став удвічі
+        довшим за байтами, і просте дописування причини з подальшою
+        обрізкою з'їдало саме її ('Відкрити налаштування - відкрийте
+        програму' - 78 байтів на 47). Тому ріжемо підпис дії, а хвіст
+        лишаємо. }
+      Tail := ' - ' + Hint;
+      if Length(Tail) >= ActionSearchRowMax then
+        EntryText := Utf8SafeTruncate(Tail, ActionSearchRowMax)
+      else if Length(EntryText) + Length(Tail) > ActionSearchRowMax then
+        EntryText := Utf8SafeTruncate(EntryText,
+          ActionSearchRowMax - Length(Tail) - 3) + '...' + Tail
+      else
+        EntryText := EntryText + Tail;
     end;
     if Length(ProgramName) + 2 + Length(EntryText) <= ActionSearchRowMax then
       EntryText := ProgramName + ': ' + EntryText;

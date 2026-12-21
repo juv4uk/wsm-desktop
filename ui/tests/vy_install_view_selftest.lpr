@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест Koi8UPrefix із vy_install_view: обрізання тексту діалогу.
+{ Самотест Utf8Prefix із vy_install_view: обрізання тексту діалогу.
 
   Внутрішній текст - KOI8-U: один байт це одна літера, тому обрізання
   по байту не може лишити половинку літери. Перевіряємо саме це: межа
@@ -34,11 +34,11 @@ end;
 
 procedure TestShort;
 begin
-  Check('короткий ASCII без змін', Koi8UPrefix('abc', 10) = 'abc',
-    Koi8UPrefix('abc', 10));
-  Check('рівно по межі', Koi8UPrefix('abc', 3) = 'abc', Koi8UPrefix('abc', 3));
-  Check('порожній рядок', Koi8UPrefix('', 5) = '');
-  Check('нуль байтів', Koi8UPrefix('abc', 0) = '', Koi8UPrefix('abc', 0));
+  Check('короткий ASCII без змін', Utf8Prefix('abc', 10) = 'abc',
+    Utf8Prefix('abc', 10));
+  Check('рівно по межі', Utf8Prefix('abc', 3) = 'abc', Utf8Prefix('abc', 3));
+  Check('порожній рядок', Utf8Prefix('', 5) = '');
+  Check('нуль байтів', Utf8Prefix('abc', 0) = '', Utf8Prefix('abc', 0));
 end;
 
 procedure TestCyrillic;
@@ -46,14 +46,18 @@ var
   S: string;
 begin
   S := 'Вікно';
-  Check('кирилиця цілком', Koi8UPrefix(S, 10) = S, Koi8UPrefix(S, 10));
-  { У KOI8-U 5 байтів - це рівно 5 літер, різати навпіл нічого. }
-  Check('п''ять байтів - п''ять літер', Koi8UPrefix(S, 5) = S,
-    Koi8UPrefix(S, 5));
-  Check('обрізок це префікс', Koi8UPrefix(S, 3) = 'Вік',
-    Koi8UPrefix(S, 3));
-  Check('три байти - три літери', Length(Koi8UPrefix(S, 3)) = 3,
-    IntToStr(Length(Koi8UPrefix(S, 3))));
+  Check('кирилиця цілком', Utf8Prefix(S, 10) = S, Utf8Prefix(S, 10));
+  { У UTF-8 «Вікно» - це 10 байтів, по два на літеру. Межа 5 байтів
+    припадає на середину «к», тому обрізок відступає до 4 байтів: «Ві». }
+  Check('п''ять байтів - дві літери', Utf8Prefix(S, 5) = 'Ві',
+    Utf8Prefix(S, 5));
+  Check('обрізок це префікс', Utf8Prefix(S, 3) = 'В',
+    Utf8Prefix(S, 3));
+  Check('три байти - одна літера', Length(Utf8Prefix(S, 3)) = 2,
+    IntToStr(Length(Utf8Prefix(S, 3))));
+  { Ніде в обрізку немає байта-продовження без свого провідного. }
+  Check('жодної половини літери', Utf8Prefix(S, 7) = 'Вік',
+    Utf8Prefix(S, 7));
 end;
 
 procedure TestPrefixAlways;
@@ -65,7 +69,7 @@ begin
   S := 'Вікно Стіл Ґанок';
   Ok := True;
   for K := 0 to Length(S) do
-    if Copy(S, 1, Length(Koi8UPrefix(S, K))) <> Koi8UPrefix(S, K) then
+    if Copy(S, 1, Length(Utf8Prefix(S, K))) <> Utf8Prefix(S, K) then
       Ok := False;
   Check('за будь-якої межі результат це префікс', Ok);
 end;
@@ -80,7 +84,7 @@ begin
   S := 'Вікно';
   Ok := True;
   for K := 0 to Length(S) + 5 do
-    if Length(Koi8UPrefix(S, K)) > K then
+    if Length(Utf8Prefix(S, K)) > K then
       Ok := False;
   Check('результат не довший за межу', Ok);
 end;
@@ -177,9 +181,9 @@ var
   I: Integer;
 
 begin
-  { Внутрішній текст - KOI8-U (літерали CP21866); локаль ранера дає CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then
@@ -190,7 +194,7 @@ begin
     Halt(2);
   end;
 
-  WriteLn('vy_install_view: самотест Koi8UPrefix');
+  WriteLn('vy_install_view: самотест Utf8Prefix');
   TestShort;
   TestCyrillic;
   TestPrefixAlways;
