@@ -260,7 +260,8 @@ if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
 fi
 rm -f "$repo/new-source.opaque"
 
-# Submodules are part of the repository: scan their exact pinned Git trees recursively.
+# A gitlink is a foreign repository: the pin and the cleanliness of the checkout
+# are ours to enforce, the bytes are not.
 subrepo="$tmp/submodule"
 mkdir -p "$subrepo"
 git -C "$subrepo" init -q
@@ -273,17 +274,54 @@ git -c protocol.file.allow=always -C "$repo" submodule add -q "$subrepo" externa
 git -C "$repo" add .gitmodules external-submodule
 (cd "$repo" && sh scripts/check-encoding-tree.sh)
 
-# Corruption inside the initialized submodule must be reported with its full path.
+# Damaged bytes inside the pinned foreign tree must NOT be reported: that tree is
+# not ours to re-encode, and upstream keeps its own encoding policy.
 git -C "$repo/external-submodule" config user.name "WSM submodule test"
 git -C "$repo/external-submodule" config user.email "submodule-test@example.invalid"
 printf '\362\305\244\323\324\322\n' > "$repo/external-submodule/bad-raw.opaque"
 git -C "$repo/external-submodule" add bad-raw.opaque
 git -C "$repo/external-submodule" commit -qm "damaged encoding fixture"
 git -C "$repo" add external-submodule
-if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
-  echo "ENCODING_SCAN_TEST_FAIL: corrupted submodule content passed" >&2; exit 1
-fi
-grep -Fq 'UTF8_BOUNDARY_NON_UTF8 external-submodule/bad-raw.opaque:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 
-echo "ENCODING_SCAN_TEST_PASS: UTF-8 boundaries, mixed lines, placeholders, NUL, size, LFS, symlinks, recursive submodules, dirty and untracked trees"
+# Foreign content that is not valid UTF-8 must NOT fail our scan: it is not
+# ours to re-encode, and upstream keeps its own encoding policy.
+if ! (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: pinned foreign content must not fail the scan" >&2
+  cat "$tmp/out" >&2
+  exit 1
+fi
+if grep -Fq 'bad-raw.opaque' "$tmp/out"; then
+  echo "ENCODING_SCAN_TEST_FAIL: foreign blob was reported" >&2
+  cat "$tmp/out" >&2
+  exit 1
+fi
+
+# A gitlink that drifted from its checkout is still an error.
+printf 'drift\n' > "$repo/external-submodule/drift.txt"
+git -C "$repo/external-submodule" add drift.txt
+git -C "$repo/external-submodule" commit -qm "drift"
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: submodule pin drift was not rejected" >&2; exit 1
+fi
+grep -Fq 'ENCODING_SCAN_ERROR' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" add external-submodule
+(cd "$repo" && sh scripts/check-encoding-tree.sh)
+
+# A dirty submodule worktree is still an error.
+printf 'dirty\n' >> "$repo/external-submodule/source.txt"
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: dirty submodule was not rejected" >&2; exit 1
+fi
+grep -Fq 'ENCODING_SCAN_ERROR' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo/external-submodule" checkout -q -- source.txt
+
+# An untracked file inside a submodule is still an error.
+printf 'untracked\n' > "$repo/external-submodule/untracked.txt"
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: untracked submodule file was not rejected" >&2; exit 1
+fi
+grep -Fq 'untracked files inside submodule' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+rm -f "$repo/external-submodule/untracked.txt"
+
+echo "ENCODING_SCAN_TEST_PASS: UTF-8 boundaries, mixed lines, placeholders, NUL, size, LFS, symlinks, foreign submodule pins, dirty and untracked trees"
 
