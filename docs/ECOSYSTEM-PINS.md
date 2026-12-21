@@ -117,8 +117,8 @@ FPC тут падає на `xz` і `gcc`). Тому результат чита�
 
 | Репозиторій | Де записано | PR | Стан |
 | --- | --- | --- | --- |
-| `juv4uk/sens` | `ecosystem-status.md` (розділ `wsm-desktop`) і `knowledge/agent-discoveries.lisp` (запис `wsm-desktop-pin-20261221`) | [#6800](https://github.com/juv4uk/sens/pull/6800) | відкритий, коміт `0fa4e002` |
-| `juv4uk/wsm-lazarus` | `refs/wsm-desktop.properties` і `docs/wsm-desktop-pin.uk.md` | [#1194](https://github.com/juv4uk/wsm-lazarus/pull/1194) | відкритий, коміт `2af1fb6e` |
+| `juv4uk/sens` | `ecosystem-status.md` (розділ `wsm-desktop`) і `knowledge/agent-discoveries.lisp` (запис `wsm-desktop-pin-20261221`) | [#6800](https://github.com/juv4uk/sens/pull/6800) | **злито** 2026-12-21, `5f7e1cbf` |
+| `juv4uk/wsm-lazarus` | `refs/wsm-desktop.properties` і `docs/wsm-desktop-pin.uk.md` | [#1194](https://github.com/juv4uk/wsm-lazarus/pull/1194) | **злито** 2026-12-21, `bdfba404` |
 
 Обидва піни вказують на **той самий коміт**, що й таблиця в розділі 1, тож усі
 три репозиторії називають одну ревізію.
