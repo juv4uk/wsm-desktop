@@ -176,6 +176,10 @@ var
   Expected, Actual: Boolean;
   LabelText: string;
 begin
+  { Текст тесту - UTF-8; без цього FPC конвертує літерали через системну
+    кодову сторінку, і розбір бачить замiсть кирилиці $FFFD. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount <> 1) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Usage: vy_text_encoding_render_selftest --selftest');
