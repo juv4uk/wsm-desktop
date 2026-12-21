@@ -223,7 +223,7 @@ begin
   Check('stdin fdstat: FD_READ без FD_WRITE',
     (Trap = wtNone) and (Res = 0) and
     WasmMemRead(Inst, 0, 24, Raw) and
-    (Raw = Hx('02 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00'));
+    (Raw = Hx('02 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00')));
 
   Check('хост видає теку', WasiHostGrantDir(H, Root));
   Fd := WasiFileOpen(H.Files, 'stat.txt');
