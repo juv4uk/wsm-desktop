@@ -198,8 +198,9 @@ type
     ResultType: TTypeId;
     ResultDesc: LongInt;
     ParameterCount: LongInt;
-    { assembler; nostackframe: аргументи в rdi, rsi, rdx, rcx, r8, r9 (System V), результат в rax. }
+    { Register ABI: assembler/cdecl use System V registers and return values in rax. }
     IsAsm: Boolean;
+    IsCdecl: Boolean;
     { Оголошена forward, тіла ще нема: Position = -1, виклики чекають на виправлення. }
     IsForward: Boolean;
     { Заголовок зареєстрував прохід заголовків; тіло ще не згенероване.
@@ -321,6 +322,8 @@ var
   SigCount: LongInt;
   { Виклик через змінну: Invoke бере адресу з цього символу замість call rel32. }
   ViaActive: Boolean;
+  { Для поля запису обчислена адреса виклику збережена на стеку. }
+  ViaValueActive: Boolean;
   ViaSymbol: TSymbol;
   RoutineCount: LongInt;
   { RoutineCount на вході в поточний модуль: межа юніта рахується від нього. }
@@ -1497,6 +1500,18 @@ begin
   Emit3($F3, $48, $AB);                  { rep stosq }
 end;
 
+procedure EmitZeroFrameSlotsAt(Displacement, Slots: LongInt);
+begin
+  if Slots <= 0 then
+    Exit;
+  Emit3($48, $8D, $BD);                  { lea rdi, [rbp+d32] }
+  EmitNumber(LongWord(Displacement), 4);
+  Emit($B9);                             { mov ecx, slots }
+  EmitNumber(Slots, 4);
+  Emit2($31, $C0);                       { xor eax, eax }
+  Emit3($F3, $48, $AB);                  { rep stosq }
+end;
+
 { rax указує на місце призначення; занулити рівно Bytes байтів. }
 procedure EmitZeroAddressBytes(Bytes: LongInt);
 begin
@@ -2394,6 +2409,7 @@ begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
+    SigRoutines[Sig].IsAsm := True;
   end;
   if Child >= 0 then
   begin
@@ -2947,6 +2963,22 @@ begin
   end;
 end;
 
+{ Зберегти аргумент System V з регістра у слот параметра поточної рамки. }
+procedure EmitStoreCdeclArgument(Index, Displacement: LongInt);
+begin
+  case Index of
+    0: Emit3($48, $89, $BD);              { mov [rbp+d32], rdi }
+    1: Emit3($48, $89, $B5);              { mov [rbp+d32], rsi }
+    2: Emit3($48, $89, $95);              { mov [rbp+d32], rdx }
+    3: Emit3($48, $89, $8D);              { mov [rbp+d32], rcx }
+    4: Emit3($4C, $89, $85);              { mov [rbp+d32], r8 }
+    5: Emit3($4C, $89, $8D);              { mov [rbp+d32], r9 }
+  else
+    Fail(ceUnsupported, -1);
+  end;
+  EmitNumber(LongWord(Displacement), 4);
+end;
+
 { Чи Target - сама підпрограма Start або її предок. }
 function IsAncestor(Start, Target: LongInt): Boolean;
 var
@@ -2993,12 +3025,14 @@ var
   ArgNode: TAstNodeId;
   OpenLength: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Int64;
   Writable: Boolean;
-  UseVia, Hidden: Boolean;
+  UseVia, UseViaValue, Hidden: Boolean;
   Via: TSymbol;
 begin
   UseVia := ViaActive;
+  UseViaValue := ViaValueActive;
   Via := ViaSymbol;
   ViaActive := False;
+  ViaValueActive := False;
   { Викликач міг покласти адресу призначення для результату-запису }
   Hidden := ResultDestPending;
   ResultDestPending := False;
@@ -3058,7 +3092,22 @@ begin
     end;
     EmitStaticLink(Routine);
   end;
-  if UseVia then
+  if UseViaValue then
+  begin
+    if Routines[Routine].IsAsm then
+      D := 0
+    else
+      D := 8 * (Count + OpenCount);
+    if D = 0 then
+      Emit4($48, $8B, $04, $24)          { mov rax, [rsp] }
+    else
+    begin
+      Emit4($48, $8B, $84, $24);         { mov rax, [rsp+d32] }
+      EmitNumber(D, 4);
+    end;
+    Emit2($FF, $D0);                     { call rax }
+  end
+  else if UseVia then
   begin
     EmitLoad(ttInt64, Via.Place, Via.Displacement, Via.Level);
     Emit2($FF, $D0);                     { call rax }
@@ -3072,14 +3121,17 @@ begin
   begin
     if Routines[Routine].IsFunction then
       ExtendRaxTo(Routines[Routine].ResultType);
+    if UseViaValue then
+    begin
+      Emit3($48, $83, $C4);              { add rsp, 8: saved callback }
+      Emit(8);
+    end;
   end
-  else if (Count > 0) or Hidden then
+  else if (Count > 0) or Hidden or UseViaValue or (OpenCount > 0) then
   begin
     Emit3($48, $81, $C4);                { add rsp, imm32 }
-    if Hidden then
-      EmitNumber(8 * Count + 8, 4)
-    else
-      EmitNumber(8 * Count, 4);
+    EmitNumber(8 * (Count + OpenCount) + Ord(Hidden) * 8 +
+      Ord(UseViaValue) * 8, 4);
   end;
 end;
 
@@ -3088,15 +3140,44 @@ end;
 function IndirectRoutine(Name: TAstNodeId): LongInt;
 var
   Symbol: TSymbol;
+  Base: TAstNodeId;
+  E: TExpr;
+  D: LongInt;
 begin
   IndirectRoutine := -1;
-  if (Tree^.Nodes[Name].Kind <> akIdentifier) or not FindSymbol(Name, Symbol) or
-     Symbol.IsConst or not IsPointerDesc(Symbol.Desc) or
-     (Descs[Symbol.Desc].Sig < 0) then
+  if Tree^.Nodes[Name].Kind = akIdentifier then
+  begin
+    if not FindSymbol(Name, Symbol) or Symbol.IsConst or
+       not IsPointerDesc(Symbol.Desc) or (Descs[Symbol.Desc].Sig < 0) then
+      Exit;
+    Routines[KISTOCHKA_MAX_ROUTINES] := SigRoutines[Descs[Symbol.Desc].Sig];
+    ViaSymbol := Symbol;
+    ViaActive := True;
+    IndirectRoutine := KISTOCHKA_MAX_ROUTINES;
     Exit;
-  Routines[KISTOCHKA_MAX_ROUTINES] := SigRoutines[Descs[Symbol.Desc].Sig];
-  ViaSymbol := Symbol;
-  ViaActive := True;
+  end;
+  if Tree^.Nodes[Name].Kind <> akFieldExpression then
+    Exit;
+  Base := Tree^.Nodes[Name].FirstChild;
+  while (Base >= 0) and (Tree^.Nodes[Base].Kind = akFieldExpression) do
+    Base := Tree^.Nodes[Base].FirstChild;
+  while (Base >= 0) and (Tree^.Nodes[Base].Kind = akExpression) do
+    Base := Tree^.Nodes[Base].LastChild;
+  if (Base < 0) or (Tree^.Nodes[Base].Kind <> akIdentifier) or
+     not FindSymbol(Base, Symbol) then
+    Exit;
+  E := Expression(Name);
+  if Failure <> ceNone then
+    Exit;
+  D := E.Desc;
+  if not IsPointerDesc(D) or (Descs[D].Sig < 0) then
+  begin
+    Fail(ceTypeMismatch, Name);
+    Exit;
+  end;
+  Routines[KISTOCHKA_MAX_ROUTINES] := SigRoutines[Descs[D].Sig];
+  Emit($50);                               { push computed callback address }
+  ViaValueActive := True;
   IndirectRoutine := KISTOCHKA_MAX_ROUTINES;
 end;
 
@@ -3759,9 +3840,9 @@ begin
     if (Tree^.Nodes[Operand].Kind = akIdentifier) and
        (CalledRoutine(Operand) >= 0) then
     begin
-      { @Підпрограма: адреса входу; асемблерні мають іншу конвенцію - відмова. }
+      { @Підпрограма: адреса входу; cdecl сумісний із процедурним типом. }
       D := CalledRoutine(Operand);
-      if Routines[D].IsAsm then
+      if Routines[D].IsAsm and not Routines[D].IsCdecl then
       begin
         Fail(ceUnsupported, Node);
         Exit;
@@ -7520,11 +7601,12 @@ begin
   Routines[Current].ResultType := ttNone;
   Routines[Current].ResultDesc := 0;
   Routines[Current].ParameterCount := 0;
-  { Конвенцію виклику заготівка мусить знати до появи тіла: Invoke читає IsAsm. }
-  Routines[Current].IsAsm := HasAsmBody(Node);
   { stdcall і export лишаються відмовою: це інший ABI або манґлінг імен.
     cdecl розбираємо нижче, коли вже відомий підпис. }
   IsCdecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_CDECL) <> 0;
+  Routines[Current].IsCdecl := IsCdecl;
+  { cdecl і підтриманий asm-body використовують регістри System V. }
+  Routines[Current].IsAsm := HasAsmBody(Node) or IsCdecl;
   if (Tree^.Nodes[Node].Value and
       (KISTOCHKA_ROUTINE_STDCALL or KISTOCHKA_ROUTINE_EXPORT)) <> 0 then
     Fail(ceUnsupported, Node);
@@ -7651,7 +7733,8 @@ begin
     параметрів ідуть іншим шляхом, тому там лишаємо відмову. }
   if IsCdecl then
   begin
-    if Routines[Current].ParameterCount > KISTOCHKA_CDECL_MAX_REGISTERS then
+    if (Routines[Current].ParameterCount > KISTOCHKA_CDECL_MAX_REGISTERS) or
+       (Open > 0) then
     begin
       Fail(ceUnsupported, Node);
       Exit;
@@ -7731,6 +7814,8 @@ begin
   else
     Routines[Current].ParentRoutine := -1;
   Routines[Current].StaticLinkSlot := 0;
+  if Routines[Current].IsCdecl and (NestingLevel > 0) then
+    Fail(ceUnsupported, Node);
   Name := Tree^.Nodes[Node].FirstChild;
   IsForwardDecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0;
   if IsForwardDecl then
@@ -7767,7 +7852,15 @@ begin
     Body := Tree^.Nodes[Part].FirstChild;
     while (Body >= 0) and (Body <> TypeNode) and (Failure = ceNone) do
     begin
-      I := 16 + 8 * (Routines[Current].ParameterCount - 1 - Count);
+      if Routines[Current].IsCdecl then
+      begin
+        Inc(FrameSlots);
+        if FrameSlots * 8 > MaxFrame then
+          Fail(ceTooLarge, Part);
+        I := -8 * FrameSlots;
+      end
+      else
+        I := 16 + 8 * (Routines[Current].ParameterCount - 1 - Count);
       Symbol := BlankSymbol;
       Symbol.TypeId := ScalarOf(D);
       Symbol.Desc := D;
@@ -7882,7 +7975,18 @@ begin
   Emit3($48, $89, $E5);                  { mov rbp, rsp }
   Emit3($48, $81, $EC);                  { sub rsp, imm32 }
   EmitNumber(16 * ((8 * FrameSlots + 15) div 16), 4);
-  EmitZeroSlots(plFrame, FrameSlots);
+  if Routines[Current].IsCdecl then
+  begin
+    for I := 0 to Routines[Current].ParameterCount - 1 do
+      EmitStoreCdeclArgument(I, Locals[I].Displacement);
+    if Routines[Current].IsFunction then
+      EmitZeroFrameSlotsAt(ResultSlot, 1);
+    EmitZeroFrameSlotsAt(-8 * FrameSlots,
+      FrameSlots - Routines[Current].ParameterCount -
+        Ord(Routines[Current].IsFunction));
+  end
+  else
+    EmitZeroSlots(plFrame, FrameSlots);
   if Routines[Current].Level > 0 then
   begin
     { r10 прийшов від викликача: тримаємо рамку батька в своєму слоті. }
@@ -8264,6 +8368,7 @@ begin
   RoutineCount := 0;
   SigCount := 0;
   ViaActive := False;
+  ViaValueActive := False;
   LocalCount := 0;
   NestingLevel := 0;
   LoopCount := 0;

@@ -62,9 +62,19 @@ config_dir=$(CDPATH= cd -- "$config_dir" && pwd -P) ||
 
 read_field() {
   key=$1
-  count=$(awk -F= -v wanted="$key" '$1 == wanted { n++ } END { print n + 0 }' "$trust_record")
-  [ "$count" -eq 1 ] || return 1
-  FIELD_VALUE=$(awk -F= -v wanted="$key" '$1 == wanted { sub(/^[^=]*=/, ""); print; exit }' "$trust_record")
+  field_count=0
+  field_value=
+  field_line=
+  while IFS= read -r field_line || [ -n "$field_line" ]; do
+    case "$field_line" in
+      "$key"=*)
+        field_count=$((field_count + 1))
+        field_value=${field_line#*=}
+        ;;
+    esac
+  done < "$trust_record"
+  [ "$field_count" -eq 1 ] || return 1
+  FIELD_VALUE=$field_value
   [ -n "$FIELD_VALUE" ]
 }
 
@@ -97,6 +107,22 @@ is_sha256() {
     *[!0-9a-f]*|'') return 1 ;;
   esac
   [ "${#1}" -eq 64 ]
+}
+
+sha256_field() {
+  IFS=' ' read -r sha_value sha_name || return 1
+  is_sha256 "$sha_value" || return 1
+  printf '%s\n' "$sha_value"
+}
+
+sha256_file() {
+  sha_output=$(sha256sum "$1") || return 1
+  printf '%s\n' "$sha_output" | sha256_field
+}
+
+sha256_stdin() {
+  sha_output=$(sha256sum) || return 1
+  printf '%s\n' "$sha_output" | sha256_field
 }
 
 for digest in "$expected_source_manifest" "$expected_driver_sha" \
@@ -137,11 +163,11 @@ write_config_manifest() {
 }
 
 write_source_manifest "$tmp_dir/source-manifest.before"
-source_manifest_sha=$(sha256sum "$tmp_dir/source-manifest.before" | awk '{ print $1 }')
+source_manifest_sha=$(sha256_file "$tmp_dir/source-manifest.before")
 [ "$source_manifest_sha" = "$expected_source_manifest" ] ||
   fail "source manifest mismatch: expected $expected_source_manifest, got $source_manifest_sha"
 write_config_manifest "$tmp_dir/config-manifest.before"
-config_manifest_sha=$(sha256sum "$tmp_dir/config-manifest.before" | awk '{ print $1 }')
+config_manifest_sha=$(sha256_file "$tmp_dir/config-manifest.before")
 [ "$config_manifest_sha" = "$expected_config_sha" ] ||
   fail "FPC config manifest mismatch: expected $expected_config_sha, got $config_manifest_sha"
 
@@ -160,10 +186,10 @@ target_abi=$processor-$target_os
 [ "$target_abi" = "$expected_target" ] ||
   fail "target mismatch: expected $expected_target, got $target_abi"
 
-driver_sha=$(sha256sum "$trusted_fpc" | awk '{ print $1 }')
-backend_sha=$(sha256sum "$trusted_backend" | awk '{ print $1 }')
-candidate_sha=$(sha256sum "$candidate" | awk '{ print $1 }')
-flags_sha=$(printf '%s\n' "$fpc_flags" | sha256sum | awk '{ print $1 }')
+driver_sha=$(sha256_file "$trusted_fpc")
+backend_sha=$(sha256_file "$trusted_backend")
+candidate_sha=$(sha256_file "$candidate")
+flags_sha=$(printf '%s\n' "$fpc_flags" | sha256_stdin)
 [ "$driver_sha" = "$expected_driver_sha" ] ||
   fail 'trusted FPC driver hash does not match the reviewed record'
 [ "$backend_sha" = "$expected_backend_sha" ] ||
@@ -194,22 +220,22 @@ chmod +x "$tmp_dir/stage1"
 [ -s "$tmp_dir/stage2" ] || fail 'Stage 1 produced no Stage 2 executable'
 
 write_source_manifest "$tmp_dir/source-manifest.after"
-after_source_manifest_sha=$(sha256sum "$tmp_dir/source-manifest.after" | awk '{ print $1 }')
+after_source_manifest_sha=$(sha256_file "$tmp_dir/source-manifest.after")
 [ "$after_source_manifest_sha" = "$source_manifest_sha" ] ||
   fail 'Kistochka sources changed while the DDC check was running'
 write_config_manifest "$tmp_dir/config-manifest.after"
-after_config_manifest_sha=$(sha256sum "$tmp_dir/config-manifest.after" | awk '{ print $1 }')
+after_config_manifest_sha=$(sha256_file "$tmp_dir/config-manifest.after")
 [ "$after_config_manifest_sha" = "$config_manifest_sha" ] ||
   fail 'FPC config changed while the DDC check was running'
-[ "$(sha256sum "$candidate" | awk '{ print $1 }')" = "$candidate_sha" ] ||
+[ "$(sha256_file "$candidate")" = "$candidate_sha" ] ||
   fail 'candidate executable changed while the DDC check was running'
-[ "$(sha256sum "$trusted_fpc" | awk '{ print $1 }')" = "$driver_sha" ] ||
+[ "$(sha256_file "$trusted_fpc")" = "$driver_sha" ] ||
   fail 'trusted FPC driver changed while the DDC check was running'
-[ "$(sha256sum "$trusted_backend" | awk '{ print $1 }')" = "$backend_sha" ] ||
+[ "$(sha256_file "$trusted_backend")" = "$backend_sha" ] ||
   fail 'trusted FPC backend changed while the DDC check was running'
 
 if ! cmp -s "$tmp_dir/stage2" "$candidate"; then
-  stage2_sha=$(sha256sum "$tmp_dir/stage2" | awk '{ print $1 }')
+  stage2_sha=$(sha256_file "$tmp_dir/stage2")
   printf 'KISTOCHKA-DDC-FAIL: Stage 2 differs from candidate (stage2_sha256=%s candidate_sha256=%s)\n' \
     "$stage2_sha" "$candidate_sha" >&2
   exit 1

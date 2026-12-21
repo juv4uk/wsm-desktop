@@ -30,6 +30,7 @@ begin
   Hook := @Twice;
   if not Assigned(Hook) then Halt(4);
   if Hook(6) <> 12 then Halt(5);
+  if Assigned(nil) then Halt(8);
 
   P := nil;
   if Assigned(P) then Halt(6);
