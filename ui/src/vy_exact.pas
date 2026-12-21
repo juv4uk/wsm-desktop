@@ -16,12 +16,12 @@
   D192 ADR називає, але тут вони дають eeBadWidth - явну відмову, а не тихе
   обрізання.
 
-  Переповнення не загортається. Проміжні добутки рахуються без 128-бітної
-  арифметики: якщо сума бітів двох множників перевищує 64, операція дає
-  eeOverflow. Це свідомо консервативно - питання 128-бітних проміжних
-  результатів лишається за задачею #3008, а не вирішується мовчки тут.
-  Результат, що не вклався в ширину, піднімається на наступний щабель
-  драбини (D12 -> D24 -> D48) або дає eeOverflow.
+  Переповнення не загортається. Проміжні добутки рахуються у 128 бітах (два
+  QWord): добуток двох 48-бітних модулів - до 96 бітів, і без 128-бітного
+  проміжку суми з великими знаменниками відмовляли б там, де результат
+  насправді вкладається в домен. Після скорочення на gcd результат або
+  вкладається в ширину, або піднімається на наступний щабель драбини
+  (D12 -> D24 -> D48), або дає eeOverflow.
 
   Ділення на нуль перевіряється до обчислення і дає eeDivZero. Порівняння
   точне, перехресним множенням, без float.
@@ -65,7 +65,7 @@ function ExactSub(const A, B: TExact; out E: TExactError): TExact;
 function ExactMul(const A, B: TExact; out E: TExactError): TExact;
 function ExactDiv(const A, B: TExact; out E: TExactError): TExact;
 function ExactNeg(const A: TExact): TExact;
-{ -1, 0, 1; eeOverflow, якщо перехресний добуток не вкладається в QWord. }
+{ -1, 0, 1. Порівняння точне, без float. }
 function ExactCompare(const A, B: TExact; out E: TExactError): LongInt;
 
 function ExactIsInteger(const A: TExact): Boolean;
@@ -76,6 +76,11 @@ function ExactParse(const S: string; AWidth: Word; out E: TExactError): TExact;
 function ExactErrorText(E: TExactError): string;
 
 implementation
+
+type
+  TU128 = record
+    Hi, Lo: QWord;
+  end;
 
 function ExactErrorText(E: TExactError): string;
 begin
@@ -127,17 +132,135 @@ begin
   end;
 end;
 
-{ Множення без 128-бітної арифметики: множимо лише тоді, коли добуток
-  гарантовано вкладається в QWord. }
-function TryMul(A, B: QWord; out R: QWord): Boolean;
+{ ---- 128-бітні проміжні результати ---- }
+
+function U128From64(V: QWord): TU128;
 begin
-  R := 0;
-  if (A = 0) or (B = 0) then
-    Exit(True);
-  if BitsNeeded(A) + BitsNeeded(B) > 64 then
-    Exit(False);
-  R := A * B;
-  Result := True;
+  Result.Hi := 0;
+  Result.Lo := V;
+end;
+
+function U128IsZero(const A: TU128): Boolean;
+begin
+  Result := (A.Hi = 0) and (A.Lo = 0);
+end;
+
+{ Повний добуток 64x64 у 128 бітів, по 32-бітних половинах. }
+function U128Mul(A, B: QWord): TU128;
+var
+  A0, A1, B0, B1, P0, P1, P2, P3, Mid, Carry: QWord;
+begin
+  A0 := A and $FFFFFFFF;
+  A1 := A shr 32;
+  B0 := B and $FFFFFFFF;
+  B1 := B shr 32;
+  P0 := A0 * B0;
+  P1 := A0 * B1;
+  P2 := A1 * B0;
+  P3 := A1 * B1;
+  Mid := (P0 shr 32) + (P1 and $FFFFFFFF) + (P2 and $FFFFFFFF);
+  Result.Lo := (P0 and $FFFFFFFF) or (Mid shl 32);
+  Carry := Mid shr 32;
+  Result.Hi := P3 + (P1 shr 32) + (P2 shr 32) + Carry;
+end;
+
+function U128Add(const A, B: TU128): TU128;
+var
+  Sum: QWord;
+begin
+  Sum := A.Lo + B.Lo;
+  Result.Lo := Sum;
+  Result.Hi := A.Hi + B.Hi;
+  if Sum < A.Lo then
+    Inc(Result.Hi);
+end;
+
+{ A - B; викликач гарантує A >= B. }
+function U128Sub(const A, B: TU128): TU128;
+begin
+  Result.Lo := A.Lo - B.Lo;
+  Result.Hi := A.Hi - B.Hi;
+  if A.Lo < B.Lo then
+    Dec(Result.Hi);
+end;
+
+function U128Cmp(const A, B: TU128): LongInt;
+begin
+  if A.Hi <> B.Hi then
+  begin
+    if A.Hi < B.Hi then
+      Result := -1
+    else
+      Result := 1;
+    Exit;
+  end;
+  if A.Lo < B.Lo then
+    Result := -1
+  else if A.Lo > B.Lo then
+    Result := 1
+  else
+    Result := 0;
+end;
+
+function U128Bit(const A: TU128; AIndex: LongInt): Boolean;
+begin
+  if AIndex >= 64 then
+    Result := ((A.Hi shr (AIndex - 64)) and 1) = 1
+  else
+    Result := ((A.Lo shr AIndex) and 1) = 1;
+end;
+
+function U128Shl1(const A: TU128): TU128;
+begin
+  Result.Hi := (A.Hi shl 1) or (A.Lo shr 63);
+  Result.Lo := A.Lo shl 1;
+end;
+
+{ Ділення з остачею: побітове віднімання, 128 ітерацій. Повільно, але
+  передбачувано і без float. }
+function U128DivMod(const A, B: TU128; out Q: TU128): TU128;
+var
+  I: LongInt;
+begin
+  Q.Hi := 0;
+  Q.Lo := 0;
+  Result.Hi := 0;
+  Result.Lo := 0;
+  if U128IsZero(B) then
+    Exit;
+  for I := 127 downto 0 do
+  begin
+    Result := U128Shl1(Result);
+    if U128Bit(A, I) then
+      Result.Lo := Result.Lo or 1;
+    Q := U128Shl1(Q);
+    if U128Cmp(Result, B) >= 0 then
+    begin
+      Result := U128Sub(Result, B);
+      Q.Lo := Q.Lo or 1;
+    end;
+  end;
+end;
+
+function U128Gcd(A, B: TU128): TU128;
+var
+  T, Q: TU128;
+begin
+  while not U128IsZero(B) do
+  begin
+    { остача й частка - у різні змінні: передавати A одночасно як вхід і як
+      out-параметр не можна, інакше частка затирає вхід і gcd виходить хибним }
+    T := U128DivMod(A, B, Q);
+    A := B;
+    B := T;
+  end;
+  Result := A;
+end;
+
+function U128To64(const A: TU128; out V: QWord): Boolean;
+begin
+  V := A.Lo;
+  Result := A.Hi = 0;
 end;
 
 function FitsWidth(const A: TExact): Boolean;
@@ -182,21 +305,6 @@ begin
     E := eeOverflow;
 end;
 
-{ Повторює MakeChecked, піднімаючи щабель, поки результат не вкладеться. }
-function MakeWidening(ANegative: Boolean; ANum, ADen: QWord; AWidth: Word;
-  out E: TExactError): TExact;
-var
-  W: Word;
-begin
-  W := AWidth;
-  Result := MakeChecked(ANegative, ANum, ADen, W, E);
-  while (E = eeOverflow) and (ExactNextWidth(W) <> 0) do
-  begin
-    W := ExactNextWidth(W);
-    Result := MakeChecked(ANegative, ANum, ADen, W, E);
-  end;
-end;
-
 function ExactZero(AWidth: Word; out E: TExactError): TExact;
 begin
   Result := MakeChecked(False, 0, 1, AWidth, E);
@@ -228,11 +336,57 @@ begin
     Result.Negative := not A.Negative;
 end;
 
-{ Додавання двох значень: спільний знаменник, далі модулі з урахуванням
-  знаків. Добутки перевіряються на вкладення в QWord. }
+{ Скоротити пару на gcd, перевірити вкладення в QWord і підібрати ширину. }
+function ReduceToExact(ANegative: Boolean; ANum, ADen: TU128; AWidth: Word;
+  out E: TExactError): TExact;
+var
+  G, Num, Den, QN, QD: TU128;
+  N64, D64: QWord;
+  W: Word;
+begin
+  E := eeNone;
+  Result := ExactZero(AWidth, E);
+  if E <> eeNone then
+    Exit;
+  if U128IsZero(ANum) then
+    Exit;
+  if U128IsZero(ADen) then
+  begin
+    E := eeDivZero;
+    Exit;
+  end;
+  G := U128Gcd(ANum, ADen);
+  if U128Cmp(G, U128From64(1)) > 0 then
+  begin
+    U128DivMod(ANum, G, QN);
+    U128DivMod(ADen, G, QD);
+    Num := QN;
+    Den := QD;
+  end
+  else
+  begin
+    Num := ANum;
+    Den := ADen;
+  end;
+  if (not U128To64(Num, N64)) or (not U128To64(Den, D64)) then
+  begin
+    E := eeOverflow;
+    Exit;
+  end;
+  W := AWidth;
+  Result := MakeChecked(ANegative, N64, D64, W, E);
+  while (E = eeOverflow) and (ExactNextWidth(W) <> 0) do
+  begin
+    W := ExactNextWidth(W);
+    Result := MakeChecked(ANegative, N64, D64, W, E);
+  end;
+end;
+
+{ Додавання двох значень: спільний знаменник у 128 бітах, далі модулі з
+  урахуванням знаків і скорочення. }
 function AddCore(const A, B: TExact; out E: TExactError): TExact;
 var
-  AN, BN, D, Mag: QWord;
+  AN, BN, D, Mag: TU128;
   Neg: Boolean;
   W: Word;
 begin
@@ -250,51 +404,34 @@ begin
     Result := A;
     Exit;
   end;
-  if not TryMul(A.Den, B.Den, D) then
-  begin
-    E := eeOverflow;
-    Exit;
-  end;
-  if not TryMul(A.Num, B.Den, AN) then
-  begin
-    E := eeOverflow;
-    Exit;
-  end;
-  if not TryMul(B.Num, A.Den, BN) then
-  begin
-    E := eeOverflow;
-    Exit;
-  end;
+  AN := U128Mul(A.Num, B.Den);
+  BN := U128Mul(B.Num, A.Den);
+  D := U128Mul(A.Den, B.Den);
   if A.Negative = B.Negative then
   begin
-    if High(QWord) - AN < BN then
-    begin
-      E := eeOverflow;
-      Exit;
-    end;
-    Mag := AN + BN;
+    Mag := U128Add(AN, BN);
     Neg := A.Negative;
   end
-  else if AN > BN then
+  else if U128Cmp(AN, BN) > 0 then
   begin
-    Mag := AN - BN;
+    Mag := U128Sub(AN, BN);
     Neg := A.Negative;
   end
-  else if BN > AN then
+  else if U128Cmp(BN, AN) > 0 then
   begin
-    Mag := BN - AN;
+    Mag := U128Sub(BN, AN);
     Neg := B.Negative;
   end
   else
   begin
-    Mag := 0;
+    Mag := U128From64(0);
     Neg := False;
   end;
   if A.Width > B.Width then
     W := A.Width
   else
     W := B.Width;
-  Result := MakeWidening(Neg, Mag, D, W, E);
+  Result := ReduceToExact(Neg, Mag, D, W, E);
 end;
 
 function ExactAdd(const A, B: TExact; out E: TExactError): TExact;
@@ -309,7 +446,7 @@ end;
 
 function ExactMul(const A, B: TExact; out E: TExactError): TExact;
 var
-  Num, Den: QWord;
+  Num, Den: TU128;
   W: Word;
 begin
   E := eeNone;
@@ -321,16 +458,8 @@ begin
     Result := ExactZero(A.Width, E);
     Exit;
   end;
-  if not TryMul(A.Num, B.Num, Num) then
-  begin
-    E := eeOverflow;
-    Exit;
-  end;
-  if not TryMul(A.Den, B.Den, Den) then
-  begin
-    E := eeOverflow;
-    Exit;
-  end;
+  Num := U128Mul(A.Num, B.Num);
+  Den := U128Mul(A.Den, B.Den);
   { множення піднімає щабель: D12*D12 -> D24, D24*D24 -> D48 }
   if A.Width > B.Width then
     W := A.Width
@@ -338,12 +467,12 @@ begin
     W := B.Width;
   if ExactNextWidth(W) <> 0 then
     W := ExactNextWidth(W);
-  Result := MakeWidening(A.Negative xor B.Negative, Num, Den, W, E);
+  Result := ReduceToExact(A.Negative xor B.Negative, Num, Den, W, E);
 end;
 
 function ExactDiv(const A, B: TExact; out E: TExactError): TExact;
 var
-  Num, Den: QWord;
+  Num, Den: TU128;
   W: Word;
 begin
   E := eeNone;
@@ -358,26 +487,18 @@ begin
   end;
   if A.Num = 0 then
     Exit;
-  if not TryMul(A.Num, B.Den, Num) then
-  begin
-    E := eeOverflow;
-    Exit;
-  end;
-  if not TryMul(A.Den, B.Num, Den) then
-  begin
-    E := eeOverflow;
-    Exit;
-  end;
+  Num := U128Mul(A.Num, B.Den);
+  Den := U128Mul(A.Den, B.Num);
   if A.Width > B.Width then
     W := A.Width
   else
     W := B.Width;
-  Result := MakeWidening(A.Negative xor B.Negative, Num, Den, W, E);
+  Result := ReduceToExact(A.Negative xor B.Negative, Num, Den, W, E);
 end;
 
 function ExactCompare(const A, B: TExact; out E: TExactError): LongInt;
 var
-  L, R: QWord;
+  L, R: TU128;
   ANeg, BNeg: Boolean;
 begin
   E := eeNone;
@@ -392,22 +513,9 @@ begin
       Result := 1;
     Exit;
   end;
-  if not TryMul(A.Num, B.Den, L) then
-  begin
-    E := eeOverflow;
-    Exit;
-  end;
-  if not TryMul(B.Num, A.Den, R) then
-  begin
-    E := eeOverflow;
-    Exit;
-  end;
-  if L < R then
-    Result := -1
-  else if L > R then
-    Result := 1
-  else
-    Result := 0;
+  L := U128Mul(A.Num, B.Den);
+  R := U128Mul(B.Num, A.Den);
+  Result := U128Cmp(L, R);
   if ANeg then
     Result := -Result;
 end;
