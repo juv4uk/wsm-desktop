@@ -323,6 +323,12 @@ jobs:
               -oui/build/wasm-selftest ui/tests/vy_wasm_selftest.lpr
           ui/build/wasm-selftest --selftest
 
+      - name: Exact value self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/exact-selftest ui/tests/vy_exact_selftest.lpr
+          ui/build/exact-selftest --selftest
+
       - name: WASI host self-test
         # vy_wasi тягне wsm_wasi_sandbox і wsm_wasi_files, а вони лежать
         # у tools/pascal. Без -Futools/pascal крок падає на «Can't find
