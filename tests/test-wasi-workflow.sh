@@ -5,12 +5,21 @@ workflow="$root/.github/workflows/fpc-wasi-build.yml"
 smoke="$root/scripts/wasi-smoke.sh"
 pascal_makefile="$root/tools/pascal/Makefile"
 manifest="$root/tools/pascal/wasi-capabilities.json"
-test -f "$workflow" && test -f "$smoke" && test -f "$pascal_makefile" && test -f "$manifest"
+lock="$root/tools/pascal/fpc-trunk.lock"
+test -f "$workflow" && test -f "$smoke" && test -f "$pascal_makefile" && test -f "$manifest" && test -f "$lock"
+
 forbidden="$(printf 'Was%s' 'mtime')"
 if grep -qi "$forbidden" "$workflow" "$smoke" "$pascal_makefile" "$manifest"; then
   echo "non-native WASM engine found in active WSM path" >&2
   exit 1
 fi
+grep -Fq 'tools/pascal/fpc-trunk.lock' "$workflow"
+grep -Fq 'git -C "$source_dir" fetch --quiet --depth 1 "$source_repository" "$source_commit"' "$workflow"
+grep -Fq 'scripts/check-fpc-encoding-policy.sh "$source_dir"' "$workflow"
+grep -Fq 'make -C "$source_dir" all OS_TARGET=wasip1 CPU_TARGET=wasm32' "$workflow"
+grep -Fq "file \"\$cross\" | grep -q 'ELF'" "$workflow"
+grep -Fq 'test "$compiler_version" = "$source_version"' "$workflow"
+grep -Fq 'units/wasm32-wasip1/rtl' "$workflow"
 grep -Fq 'tools/pascal/wsm_wasi_run.pas' "$workflow"
 grep -Fq 'build/fpc/wsm_wasi_run' "$workflow"
 grep -Fq -- '--runner build/fpc/wsm_wasi_run' "$workflow"
@@ -18,8 +27,5 @@ grep -Fq 'vy_wasm' "$smoke"
 grep -Fq 'vy_wasi' "$smoke"
 grep -Fq 'wsm-wasi-run' "$pascal_makefile"
 grep -Fq '"engine": "vy_wasm"' "$manifest"
-grep -Fq 'fpc_wasi_sha256=cc672814036883fe44942e0413b1c876b2bf09c062514fb85a7149b9b923182d' "$workflow"
-fpc_verify_line=$(grep -nF '"$fpc_wasi_sha256" /tmp/fpc-wasi.tar.gz | sha256sum --check --status' "$workflow" | cut -d: -f1)
-fpc_extract_line=$(grep -nF 'tar -xzf /tmp/fpc-wasi.tar.gz' "$workflow" | cut -d: -f1)
-test "$fpc_verify_line" -lt "$fpc_extract_line"
-printf '%s\n' 'WASI_EMBEDDED_RUNNER_WORKFLOW_GUARD_PASS'
+grep -Fq 'commit=4720c138a5d86132488bbcde0c652d6dbab4155e' "$lock"
+printf '%s\n' 'WASI_NATIVE_CROSS_COMPILER_WORKFLOW_GUARD_PASS'

@@ -3,18 +3,15 @@ name: FPC WASI build
 
 # Перший справжній WASI-модуль, зібраний Free Pascal.
 #
-# Досі це було неможливо не тому, що FPC не вміє WASI, а тому, що в Ubuntu
-# лежить fp-compiler 3.2.2 без крос-компілятора. Апстрім публікує готовий
-# знімок: fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz у
-# downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasip1/ — і саме він дає
-# ppcrosswasm32.
+# Ubuntu має лише bootstrap FPC 3.2.2. Він компілює закріплені джерела FPC 3.3.1
+# у нативний Linux ppcrosswasm32; жоден WASM-бінарник компілятора не запускається.
 #
 # Гейт відповідає на питання, яке екосистема ставила тиждень: чи здатен FPC
 # зібрати модуль, який відповідає рівню witness. Відповідь буде або модулем із
 # порівнянням виводу, або точною відмовою компілятора.
 #
 # Тригери: розклад, ручний запуск і точковий push на main лише для змін WASI.
-# Знімок важить 80 МБ, тому він не завантажується на кожен PR чи звичайний push.
+# Крос-компілятор збирається з точного commit у tools/pascal/fpc-trunk.lock.
 
 on:
   push:
@@ -32,6 +29,7 @@ on:
       - 'tests/test-wasi-smoke.sh'
       - 'tests/test-wasi-workflow.sh'
       - 'tools/pascal/Makefile'
+      - 'tools/pascal/fpc-trunk.lock'
   schedule:
     - cron: '30 4 * * 1'
   workflow_dispatch:
@@ -43,7 +41,7 @@ jobs:
   build:
     name: Build a real wasm32-wasip1 module with FPC
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -55,7 +53,7 @@ jobs:
           set -euo pipefail
           scripts/apt-drop-microsoft.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils git make gcc file
           fpc -iV
           mkdir -p build/fpc
           fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc -FEbuild/fpc \
@@ -72,51 +70,60 @@ jobs:
           build/fpc/wsm_wasi_run --help
           bash tests/test-wasi-smoke.sh
 
-      - name: Fetch the FPC WASI cross compiler
+      - name: Build a native FPC WASI cross compiler from the pinned source
         run: |
           set -euo pipefail
-          fpc_wasi_sha256=45a10cd070e517296bbed5fbf1772d9a69eb20e07cf22094c4d24bf1bece2f70
-          # Апстрімовий знімок: 3.3.1 з ppcrosswasm32. Це не «свіжа інсталяція
-          # на кожен пуш», а один завантажений інструментарій на прогін.
-          url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
-          timeout 600 curl -sSfL "$url" -o /tmp/fpc-wasi.tar.gz
-          # Print the observed digest before comparing it with the pinned archive.
-          # This makes an upstream snapshot rebuild diagnosable without weakening
-          # the integrity gate or silently accepting a changed binary.
-          sha256sum /tmp/fpc-wasi.tar.gz
-          printf '%s  %s\n' "$fpc_wasi_sha256" /tmp/fpc-wasi.tar.gz | sha256sum --check --status
-          ls -l /tmp/fpc-wasi.tar.gz
-          # Keep the compiler and its RTL inside the one preopened build directory.
-          # The embedded WSM WASI host grants only this temporary workspace.
-          mkdir -p build/fpc-wasi
-          tar -xzf /tmp/fpc-wasi.tar.gz -C build/fpc-wasi
-          find build/fpc-wasi -name 'ppcrosswasm32' -o -name 'ppcwasm32' -o -name 'ppcwasm32.wasm' | head -10
+          lock=tools/pascal/fpc-trunk.lock
+          source_version="$(sed -n 's/^version=//p' "$lock")"
+          source_repository="$(sed -n 's/^repository=//p' "$lock")"
+          source_commit="$(sed -n 's/^commit=//p' "$lock")"
+          test "$source_version" = "3.3.1"
+          [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]]
+          test "$source_repository" = "https://gitlab.com/juv4uk/source.git"
 
-          cross="$(find "$GITHUB_WORKSPACE/build/fpc-wasi" -type f \\( -name 'ppcrosswasm32*' -o -name 'ppcwasm32*' \\) | head -1)"
+          bootstrap_fpc="$(command -v fpc)"
+          test "$("$bootstrap_fpc" -iV)" = "3.2.2"
+          source_dir="$RUNNER_TEMP/fpc-wasi-source"
+          mkdir -p "$source_dir"
+          git init -q "$source_dir"
+          git -C "$source_dir" fetch --quiet --depth 1 "$source_repository" "$source_commit"
+          git -C "$source_dir" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$source_dir" rev-parse HEAD)" = "$source_commit"
+          scripts/check-fpc-encoding-policy.sh "$source_dir"
+
+          # PP is the native bootstrap compiler. OS_TARGET/CPU_TARGET select
+          # the guest code generator; the resulting ppcrosswasm32 must be ELF.
+          make -C "$source_dir" all OS_TARGET=wasip1 CPU_TARGET=wasm32 \
+            BINUTILSPREFIX= OPT="-O-" PP="$bootstrap_fpc"
+
+          cross="$(find "$source_dir/compiler" -maxdepth 1 -type f \
+            -name 'ppcrosswasm32*' -print -quit)"
           if [ -z "$cross" ]; then
-            echo "::group::Що насправді лежить у знімку"
-            tar -tzf /tmp/fpc-wasi.tar.gz | grep -E 'wasm|ppc' | head -50 || true
-            echo "::endgroup::"
-            echo "::error::крос-компілятор wasm32 не знайдено у знімку — див. список вище (#1358)"
+            echo "::error::FPC source build did not produce compiler/ppcrosswasm32"
+            find "$source_dir/compiler" -maxdepth 1 -type f -name 'ppc*' -print | head -40
             exit 1
           fi
-          echo "PPCROSS=$cross" >> "$GITHUB_ENV"
+          chmod +x "$cross"
+          file "$cross"
+          file "$cross" | grep -q 'ELF' || {
+            echo "::error::cross compiler is not a native Linux executable"
+            exit 1
+          }
+          compiler_version="$("$cross" -iV)"
+          echo "Native cross compiler version: $compiler_version"
+          test "$compiler_version" = "$source_version"
 
-          # The compiler RTL must be visible within the same WSM preopen root.
-          units="$(find build/fpc-wasi -type d -path '*units/wasm32-wasip1/rtl' | head -1)"
+          units="$(find "$source_dir" -type d \
+            -path '*/units/wasm32-wasip1/rtl' -print -quit)"
           if [ -z "$units" ]; then
-            echo "::error::у знімку немає units/wasm32-wasip1/rtl — RTL для цілі не знайдено"
+            echo "::error::FPC build did not produce wasm32-wasip1 RTL units"
             exit 1
           fi
           unitroot="$(dirname "$units")"
-          unitroot="${unitroot#"$GITHUB_WORKSPACE"/}"
+          echo "PPCROSS=$cross" >> "$GITHUB_ENV"
           echo "FPCUNITROOT=$unitroot" >> "$GITHUB_ENV"
-          echo "одиниці цілі: $unitroot"
-          ls "$unitroot" | head -10
-          # The cross compiler is itself a WASI module in this upstream snapshot.
-          # Print its imports using our FPC parser before launching it in our host.
-          build/fpc/wsm_wasi_imports_check --module "$cross" --name wsm-partition \\
-            --manifest tools/pascal/wasi-capabilities.json || true
+          echo "FPC_SOURCE_COMMIT=$source_commit" >> "$GITHUB_ENV"
+          echo "FPC_WASI_UNITS=$unitroot"
 
       - name: Build every module that is declared conformant
         run: |
@@ -132,7 +139,7 @@ jobs:
           # перетворити неперевірене твердження на червону позначку.
           printf '| модуль | результат |\n| :--- | :--- |\n' >> "$GITHUB_STEP_SUMMARY"
           for program in wsm_partition wsm_classify wsm_profile wsm_install; do
-            echo "::group::ppcrosswasm32 $program"
+            echo "::group::native ppcrosswasm32 $program"
             unit_args=()
             for unit_dir in "$FPCUNITROOT"/*; do
               [ -d "$unit_dir" ] || continue
