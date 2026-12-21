@@ -98,8 +98,8 @@ while IFS=, read -r timestamp commit value; do
     Z|+00:00|-00:00) ;;
     *) label=$label$offset ;;
   esac
-  x_labels=$x_labels\"$label\", 
-  series_values=$series_values$value, 
+  x_labels="${x_labels}\"${label}\", "
+  series_values="${series_values}${value}, "
   if [ "$value" -gt "$maximum" ]; then
     maximum=$value
   fi
