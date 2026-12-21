@@ -188,9 +188,24 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Verify the owner's GitHub account token
+        env:
+          GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::Set the WSM_OWNER_GITHUB_TOKEN Actions secret to a juv4uk token with Contents read/write access." >&2
+            exit 1
+          fi
+          login="$(gh api user --jq .login)"
+          if [ "$login" != "juv4uk" ]; then
+            echo "::error::WSM_OWNER_GITHUB_TOKEN authenticated as '$login', expected 'juv4uk'." >&2
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: main
+          token: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -213,9 +228,13 @@ jobs:
             echo "bazar/ не змінився"
             exit 0
           fi
-          GIT_AUTHOR_NAME=AHAPXICT GIT_AUTHOR_EMAIL=85576956+juv4uk@users.noreply.github.com \
-            git -c user.name=juv4uk -c user.email=85576956+juv4uk@users.noreply.github.com \
-              commit -qm "cache: покоління $generation з $GITHUB_SHA"
+          git -c user.name=juv4uk -c user.email=85576956+juv4uk@users.noreply.github.com \
+            commit -qm "cache: покоління $generation з $GITHUB_SHA"
+          expected_identity="juv4uk <85576956+juv4uk@users.noreply.github.com>"
+          actual_author="$(git show -s --format='%an <%ae>' HEAD)"
+          actual_committer="$(git show -s --format='%cn <%ce>' HEAD)"
+          test "$actual_author" = "$expected_identity"
+          test "$actual_committer" = "$expected_identity"
           for attempt in 1 2 3; do
             if git push -q origin HEAD:main; then
               exit 0
