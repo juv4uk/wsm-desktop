@@ -7058,22 +7058,38 @@ begin
     (Node >= 0) and (Tree^.Nodes[Node].Kind = akStringLiteral);
 end;
 
-{ п║я┌п╟п╩п╦п╧ п╪п╟я│п╦п╡ `C: array[a..b] of T = (e1, ...)`: я│я┌п╟я┌п╦я┤пҐп╣ я│я┘п╬п╡п╦я┴п╣ п╡ пЁп╩п╬п╠п╟п╩я▄пҐя√п╧
-  п╬п╠п╩п╟я│я┌я√ (я┌я√п╩я▄п╨п╦ пЄп╩я▐ я┤п╦я┌п╟пҐпҐя▐), пЇп╟п©п╬п╡пҐя▌я■я┌я▄я│я▐ я│я┌п╟я─я┌п╬п╡п╦п╪ я└я─п╟пЁп╪п╣пҐя┌п╬п╪. п⌡п╬п╨п╟п╩я▄пҐп╦п╧
-  я│я┌п╟п╩п╦п╧ п╪п╟я│п╦п╡ я┌п╣пІ я│я┌п╟я┌п╦я┤пҐп╦п╧: пЇпҐп╟я┤п╣пҐпҐя▐ пҐп╣ пЇп╪я√пҐя▌я▌я┌я▄я│я▐ п╪я√пІ п╡п╦п╨п╩п╦п╨п╟п╪п╦. }
+{ Елемент сталої `array[..] of ShortString`: дозволений лише рядковий
+  літерал. Розкладку 256 байтів рахує пул (PoolAddShortString), тож перевірка
+  тут така сама, як у параметра `const ShortString`. }
+function IsShortStringLiteralElement(Node: TAstNodeId): Boolean;
+begin
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  Result := (Node >= 0) and (Tree^.Nodes[Node].Kind = akStringLiteral);
+end;
+
+{ Сталий масив `C: array[a..b] of T = (e1, ...)`: статичне сховище в глобальній
+  області (тільки для читання), заповнюється стартовим фрагментом. Локальний
+  сталий масив теж статичний: значення не змінюються між викликами. }
 procedure DeclareConstArray(Name, TypeNode: TAstNodeId; D: LongInt);
 var
   Symbol: TSymbol;
   Item: TAstNodeId;
-  ElemDesc, Count, I, Skip, Start, Slots: LongInt;
+  ElemDesc, Count, I, Skip, Start, Slots, Offset, StrNode: LongInt;
   StoreType: TTypeId;
+  StrElements, Ok: Boolean;
 begin
   ElemDesc := Descs[D].Elem;
   Count := Descs[D].Hi - Descs[D].Lo + 1;
   StoreType := ScalarOf(ElemDesc);
   if IsPointerDesc(ElemDesc) then
     StoreType := ttInt64;
-  if (StoreType = ttNone) or (Count < 1) or (InitCount >= MaxInitThunks) then
+  { Елемент ShortString: скалярного типу в нього немає, але стала має ту саму
+    256-байтову розкладку, що змінна, тож елемент копіюється з пулу цілим
+    блоком. }
+  StrElements := Descs[ElemDesc].ShortStr;
+  if ((StoreType = ttNone) and not StrElements) or (Count < 1) or
+     (InitCount >= MaxInitThunks) then
   begin
     Fail(ceUnsupported, Name);
     Exit;
@@ -7084,7 +7100,11 @@ begin
   while Item >= 0 do
   begin
     Inc(I);
-    if not IsConstArrayElement(Item, ElemDesc) then
+    if StrElements then
+      Ok := IsShortStringLiteralElement(Item)
+    else
+      Ok := IsConstArrayElement(Item, ElemDesc);
+    if not Ok then
     begin
       { п├пҐп╟п╨я┬п╣ п╩п╬п╨п╟п╩я▄пҐп╟ я│я┌п╟п╩п╟ п╪п╬пЁп╩п╟ п╠ я┤п╦я┌п╟я┌п╦ п©п╟я─п╟п╪п╣я┌я─ пЇ пҐп╣я√я│пҐя┐я▌я┤п╬пЁп╬ п╨п╟пЄя─я┐
         п©я√пЄ я┤п╟я│ пЇп╟п©я┐я│п╨я┐ п©я─п╬пЁя─п╟п╪п╦, я┴п╣ пЄп╬ п©п╣я─я┬п╬пЁп╬ п╡п╦п╨п╩п╦п╨я┐ п©я√пЄп©я─п╬пЁя─п╟п╪п╦. }
@@ -7126,11 +7146,31 @@ begin
   I := 0;
   while (Item >= 0) and (Failure = ceNone) do
   begin
-    { п÷п╬п©п╣я─п╣пЄпҐя√п╧ п©я─п╬я┘я√пЄ я┐пІп╣ пЄп╬п╡я√п╡ я│я┌п╟п╩я√я│я┌я▄ п╨п╬пІпҐп╬пЁп╬ п╣п╩п╣п╪п╣пҐя┌п╟. }
-    ExpressionForDesc(Item, ElemDesc);
-    if Failure = ceNone then
-      EmitStore(StoreType, plGlobal,
-        Symbol.Displacement + I * Descs[ElemDesc].Size, 0);
+    { Попередній прохід уже довів сталість кожного елемента. }
+    if StrElements then
+    begin
+      { Копія цілого 256-байтового блока з пулу: довжина в [0], байти далі,
+        решта - нулі. Той самий образ, що дає FPC для сталої-масиву рядків. }
+      StrNode := Item;
+      while (StrNode >= 0) and (Tree^.Nodes[StrNode].Kind = akExpression) do
+        StrNode := Tree^.Nodes[StrNode].LastChild;
+      EmitAddress(plGlobal, Symbol.Displacement + I * Descs[ElemDesc].Size, 0);
+      Emit3($48, $89, $C7);              { mov rdi, rax: адреса елемента }
+      Offset := PoolAddShortString(StrNode);
+      if Failure = ceNone then
+        LoadPoolAddress(Offset, StrNode);{ rax: блок сталої з пулу }
+      Emit3($48, $89, $C6);              { mov rsi, rax }
+      Emit($B9);                         { mov ecx, розмір елемента }
+      EmitNumber(Descs[ElemDesc].Size, 4);
+      Emit2($F3, $A4);                   { rep movsb }
+    end
+    else
+    begin
+      ExpressionForDesc(Item, ElemDesc);
+      if Failure = ceNone then
+        EmitStore(StoreType, plGlobal,
+          Symbol.Displacement + I * Descs[ElemDesc].Size, 0);
+    end;
     Inc(I);
     Item := Tree^.Nodes[Item].NextSibling;
   end;
