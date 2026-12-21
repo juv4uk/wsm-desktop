@@ -4034,7 +4034,10 @@ begin
   end;
 
   { Length(ShortString): байт довжини лежить першим, як у FPC. Expression на
-    масиві відмовляє, тож адресу бере Designator, а з неї - один байт. }
+    масиві відмовляє, тож адресу бере Designator, а з неї - один байт.
+    Друге місце - елемент масиву, `Length(M[K])`: Designator уже вміє
+    індексувати й повертає дескриптор елемента, тож окремого шляху для
+    індексу не треба - лише та сама перевірка на ShortString. }
   if NameIs(Callee, 'length') then
   begin
     Inner := Argument;
@@ -4044,13 +4047,31 @@ begin
     FillChar(Symbol, SizeOf(Symbol), 0);
     if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
        FindSymbol(Inner, Symbol) then
+    begin
       D := Symbol.Desc;
-    if (D < 0) or not Descs[D].ShortStr then
+      if (D < 0) or not Descs[D].ShortStr then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      Designator(Inner, D2, Writable);
+    end
+    else if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIndexExpression) then
+    begin
+      Designator(Inner, D2, Writable);
+      if Failure <> ceNone then
+        Exit;
+      if (D2 < 0) or not Descs[D2].ShortStr then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+    end
+    else
     begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
-    Designator(Inner, D2, Writable);
     if Failure = ceNone then
       Emit3($0F, $B6, $00);              { movzx eax, byte [rax] }
     Result := ExprOfType(ttLongInt);
