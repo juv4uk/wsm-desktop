@@ -1,0 +1,383 @@
+program wsm_encoding_scan;
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+uses SysUtils, Classes;
+type TByteMap=array[0..255] of LongInt; TCodePoints=array of LongInt;
+var KoiMap:TByteMap; Wrong:TCodePoints;
+    Scanned,Skipped,RawKoi,BadFiles,BadLines:LongInt;
+function Cyrillic(C:LongInt):Boolean;
+begin Result:=(C>=$0400) and (C<=$052F); end;
+function NextUtf8(const S:RawByteString; var P:SizeInt; out C:LongInt):Boolean;
+var B1,B2,B3,B4,N:LongInt;
+begin
+ Result:=False; C:=0; if P>Length(S) then Exit; B1:=Ord(S[P]);
+ if B1<$80 then begin C:=B1; Inc(P); Exit(True); end;
+ if (B1>=$C2) and (B1<=$DF) then begin N:=1; C:=B1 and $1F; end
+ else if (B1>=$E0) and (B1<=$EF) then begin N:=2; C:=B1 and $0F; end
+ else if (B1>=$F0) and (B1<=$F4) then begin N:=3; C:=B1 and $07; end else Exit;
+ if P+N>Length(S) then Exit;
+ B2:=Ord(S[P+1]); if (B2<$80) or (B2>$BF) then Exit;
+ C:=(C shl 6) or (B2 and $3F);
+ if N>=2 then begin B3:=Ord(S[P+2]); if (B3<$80) or (B3>$BF) then Exit; C:=(C shl 6) or (B3 and $3F); end;
+ if N=3 then begin B4:=Ord(S[P+3]); if (B4<$80) or (B4>$BF) then Exit; C:=(C shl 6) or (B4 and $3F); end;
+ if ((N=2) and (C<$800)) or ((N=3) and (C<$10000)) or
+    ((C>=$D800) and (C<=$DFFF)) or (C>$10FFFF) then Exit;
+ Inc(P,N+1); Result:=True;
+end;
+function ValidUtf8(const S:RawByteString):Boolean;
+var P:SizeInt; C:LongInt;
+begin P:=1; while P<=Length(S) do if not NextUtf8(S,P,C) then Exit(False); Result:=True; end;
+function WrongGlyph(C:LongInt):Boolean;
+var I:LongInt;
+begin for I:=0 to High(Wrong) do if Wrong[I]=C then Exit(True); Result:=False; end;
+
+function CodePageByte(C, CodePage: LongInt; out B: Byte): Boolean;
+begin
+  Result := True;
+  if C < $80 then
+  begin
+    B := C;
+    Exit;
+  end;
+
+  if CodePage = 1252 then
+  begin
+    if (C >= $A0) and (C <= $FF) then
+    begin
+      B := C;
+      Exit;
+    end;
+    case C of
+      $20AC: B := $80;
+      $201A: B := $82;
+      $0192: B := $83;
+      $201E: B := $84;
+      $2026: B := $85;
+      $2020: B := $86;
+      $2021: B := $87;
+      $02C6: B := $88;
+      $2030: B := $89;
+      $0160: B := $8A;
+      $2039: B := $8B;
+      $0152: B := $8C;
+      $017D: B := $8E;
+      $2018: B := $91;
+      $2019: B := $92;
+      $201C: B := $93;
+      $201D: B := $94;
+      $2022: B := $95;
+      $2013: B := $96;
+      $2014: B := $97;
+      $02DC: B := $98;
+      $2122: B := $99;
+      $0161: B := $9A;
+      $203A: B := $9B;
+      $0153: B := $9C;
+      $017E: B := $9E;
+      $0178: B := $9F;
+    else
+      Result := False;
+    end;
+    Exit;
+  end;
+
+  if CodePage = 1251 then
+  begin
+    if (C >= $0410) and (C <= $042F) then
+    begin
+      B := C - $0410 + $C0;
+      Exit;
+    end;
+    if (C >= $0430) and (C <= $044F) then
+    begin
+      B := C - $0430 + $E0;
+      Exit;
+    end;
+    case C of
+      $0402: B := $80;
+      $0403: B := $81;
+      $201A: B := $82;
+      $0453: B := $83;
+      $201E: B := $84;
+      $2026: B := $85;
+      $2020: B := $86;
+      $2021: B := $87;
+      $20AC: B := $88;
+      $2030: B := $89;
+      $0409: B := $8A;
+      $2039: B := $8B;
+      $040A: B := $8C;
+      $040C: B := $8D;
+      $040B: B := $8E;
+      $040F: B := $8F;
+      $0452: B := $90;
+      $2018: B := $91;
+      $2019: B := $92;
+      $201C: B := $93;
+      $201D: B := $94;
+      $2022: B := $95;
+      $2013: B := $96;
+      $2014: B := $97;
+      $2122: B := $99;
+      $0459: B := $9A;
+      $203A: B := $9B;
+      $045A: B := $9C;
+      $045C: B := $9D;
+      $045B: B := $9E;
+      $045F: B := $9F;
+      $00A0: B := $A0;
+      $040E: B := $A1;
+      $045E: B := $A2;
+      $0408: B := $A3;
+      $00A4: B := $A4;
+      $0490: B := $A5;
+      $00A6: B := $A6;
+      $00A7: B := $A7;
+      $0401: B := $A8;
+      $00A9: B := $A9;
+      $0404: B := $AA;
+      $00AB: B := $AB;
+      $00AC: B := $AC;
+      $00AD: B := $AD;
+      $00AE: B := $AE;
+      $0407: B := $AF;
+      $00B0..$00B1: B := C - $00B0 + $B0;
+      $0406: B := $B2;
+      $0456: B := $B3;
+      $0491: B := $B4;
+      $00B5..$00B7: B := C - $00B5 + $B5;
+      $0451: B := $B8;
+      $2116: B := $B9;
+      $0454: B := $BA;
+      $00BB: B := $BB;
+      $0458: B := $BC;
+      $0405: B := $BD;
+      $0455: B := $BE;
+      $0457: B := $BF;
+    else
+      Result := False;
+    end;
+    Exit;
+  end;
+
+  Result := False;
+end;
+
+function TryRecoverAsCodePage(const S: RawByteString; CodePage: LongInt;
+  out Recovered: RawByteString; out RecoveredCyrillic: LongInt): Boolean;
+var
+  P, OutLength: SizeInt;
+  C: LongInt;
+  B: Byte;
+begin
+  Result := False;
+  Recovered := '';
+  RecoveredCyrillic := 0;
+  SetLength(Recovered, Length(S));
+  P := 1;
+  OutLength := 0;
+  while P <= Length(S) do
+  begin
+    if not NextUtf8(S, P, C) then
+      Exit;
+    if not CodePageByte(C, CodePage, B) then
+      Exit;
+    Inc(OutLength);
+    Recovered[OutLength] := AnsiChar(B);
+  end;
+  SetLength(Recovered, OutLength);
+  if not ValidUtf8(Recovered) then
+    Exit;
+
+  P := 1;
+  while P <= Length(Recovered) do
+  begin
+    if not NextUtf8(Recovered, P, C) then
+      Exit;
+    if Cyrillic(C) then
+      Inc(RecoveredCyrillic);
+  end;
+  Result := True;
+end;
+procedure Issue(const Kind,Path:string; LineNo:LongInt);
+begin WriteLn('ENCODING_SCAN_FAIL: ',Kind,' ',Path,':',LineNo); Inc(BadLines); end;
+procedure CheckUtf8Line(const Path:string; LineNo:LongInt; const S:RawByteString);
+var P:SizeInt; C,LatinCount,MappedCyr,OriginalCyr,RecoveredCyr:LongInt; Rep,WrongFound,Reported:Boolean; Recovered:RawByteString;
+begin
+ P:=1; LatinCount:=0; MappedCyr:=0; OriginalCyr:=0; Rep:=False; WrongFound:=False;
+ while P<=Length(S) do begin
+  if not NextUtf8(S,P,C) then Exit;
+  if C=$FFFD then Rep:=True;
+  if WrongGlyph(C) then WrongFound:=True;
+  if Cyrillic(C) then Inc(OriginalCyr);
+  if (C>=$C0) and (C<=$FF) then begin Inc(LatinCount); if Cyrillic(KoiMap[C]) then Inc(MappedCyr); end;
+ end;
+ Reported:=False;
+ if Rep then begin Issue('UNICODE_REPLACEMENT_CHARACTER',Path,LineNo); Reported:=True; end;
+ if WrongFound then begin Issue('KOI8U_PSEUDOGRAPHIC_SUBSTITUTE',Path,LineNo); Reported:=True; end;
+ if TryRecoverAsCodePage(S,1252,Recovered,RecoveredCyr) and (RecoveredCyr>=5) then begin
+  Issue('UTF8_MOJIBAKE_AS_Windows1252',Path,LineNo); Reported:=True;
+ end
+ else if TryRecoverAsCodePage(S,1251,Recovered,RecoveredCyr) and (RecoveredCyr>=5) then begin
+  Issue('UTF8_MOJIBAKE_AS_Windows1251',Path,LineNo); Reported:=True;
+ end
+ else if (LatinCount>=5) and (MappedCyr>=5) and (MappedCyr*100>=LatinCount*65) and (MappedCyr>OriginalCyr) then begin
+  Issue('KOI8U_AS_LATIN1_MOJIBAKE',Path,LineNo); Reported:=True;
+ end;
+ if Reported then Inc(BadFiles);
+end;
+function HasEmbeddedUtf8Cyrillic(const S:RawByteString):Boolean;
+var I,P,NextP:SizeInt; C,RunCyr:LongInt;
+begin
+ Result:=False;
+ for I:=1 to Length(S) do begin
+  P:=I; RunCyr:=0;
+  while P<=Length(S) do begin
+   NextP:=P;
+   if not NextUtf8(S,NextP,C) then Break;
+   if Cyrillic(C) then Inc(RunCyr)
+   else if C>=$80 then Break;
+   P:=NextP;
+  end;
+  if (RunCyr>=5) and ((P-I)>=10) then Exit(True);
+ end;
+end;
+
+procedure CheckRawLine(const Path:string; LineNo:LongInt; const S:RawByteString);
+var I:SizeInt;
+begin
+ for I:=1 to Length(S) do if WrongGlyph(KoiMap[Ord(S[I])]) then begin
+  Issue('KOI8U_BYTE_MAP_CONFLICT',Path,LineNo); Inc(BadFiles); Exit;
+ end;
+ if HasEmbeddedUtf8Cyrillic(S) then begin
+  Issue('UTF8_FRAGMENT_IN_KOI8U_LINE',Path,LineNo); Inc(BadFiles);
+ end;
+end;
+procedure CheckLines(const Path:string; const Data:RawByteString; out HasRaw:Boolean; RequireUtf8:Boolean);
+var StartAt,I:SizeInt; LineNo:LongInt; Line:RawByteString; AtEnd:Boolean;
+begin
+ HasRaw:=False; StartAt:=1; I:=1; LineNo:=1;
+ while I<=Length(Data)+1 do begin
+  AtEnd:=I>Length(Data);
+  if AtEnd then Line:=Copy(Data,StartAt,I-StartAt)
+  else if Data[I]=#10 then Line:=Copy(Data,StartAt,I-StartAt)
+  else begin Inc(I); Continue; end;
+  if (Length(Line)>0) and (Line[Length(Line)]=#13) then Delete(Line,Length(Line),1);
+  if ValidUtf8(Line) then CheckUtf8Line(Path,LineNo,Line)
+  else begin
+   HasRaw:=True;
+   if RequireUtf8 then begin
+    Issue('UTF8_BOUNDARY_NON_UTF8',Path,LineNo); Inc(BadFiles);
+   end
+   else CheckRawLine(Path,LineNo,Line);
+  end;
+  StartAt:=I+1; Inc(LineNo); Inc(I);
+ end;
+end;
+function BinaryExt(const Path:string):Boolean;
+var E:string;
+begin
+ E:=LowerCase(ExtractFileExt(Path));
+ Result:=(E='.png') or (E='.jpg') or (E='.jpeg') or (E='.webp') or (E='.iso') or (E='.img') or
+ (E='.qcow2') or (E='.nar') or (E='.xz') or (E='.gz') or (E='.zip') or (E='.7z') or
+ (E='.pdf') or (E='.wasm') or (E='.elf') or (E='.o') or (E='.a') or (E='.so') or
+ (E='.dll') or (E='.exe') or (E='.ttf') or (E='.otf') or (E='.woff') or (E='.woff2') or
+ (E='.mp3') or (E='.mp4') or (E='.wav') or (E='.ico') or (E='.rom') or (E='.bin');
+end;
+function ReadText(const Path:string; out Data:RawByteString):Boolean;
+var F:TFileStream; I:SizeInt;
+begin
+ Result:=False; Data:=''; F:=nil;
+ try
+  F:=TFileStream.Create(Path,fmOpenRead or fmShareDenyNone);
+  if F.Size>64*1024*1024 then Exit;
+  SetLength(Data,F.Size); if F.Size>0 then F.ReadBuffer(Data[1],F.Size);
+  for I:=1 to Length(Data) do if Data[I]=#0 then Exit;
+  Result:=True;
+ finally F.Free; end;
+end;
+function RequiresUtf8(const Path:string):Boolean;
+var LowerPath,Ext:string;
+begin
+ LowerPath:=LowerCase(Path);
+ Ext:=LowerCase(ExtractFileExt(Path));
+ Result:=(Copy(LowerPath,1,8)='.github/') or
+  (Ext='.md') or (Ext='.json') or (Ext='.yml') or (Ext='.yaml');
+end;
+
+procedure ScanFile(const Full,Relative:string);
+var Data:RawByteString; HasRaw:Boolean;
+begin
+ if BinaryExt(Relative) then begin Inc(Skipped); Exit; end;
+ if not ReadText(Full,Data) then begin Inc(Skipped); Exit; end;
+ Inc(Scanned);
+ CheckLines(Relative,Data,HasRaw,RequiresUtf8(Relative));
+ if HasRaw then Inc(RawKoi);
+end;
+procedure ScanDir(const Dir,Relative:string);
+var R:TSearchRec; Code:LongInt; Full,Rel:string;
+begin
+ Code:=FindFirst(IncludeTrailingPathDelimiter(Dir)+'*',faAnyFile,R); if Code<>0 then Exit;
+ try repeat
+  if (R.Name='.') or (R.Name='..') then Continue;
+  Full:=IncludeTrailingPathDelimiter(Dir)+R.Name;
+  if Relative='' then Rel:=R.Name else Rel:=Relative+'/'+R.Name;
+  if (R.Attr and faDirectory)<>0 then ScanDir(Full,Rel)
+  else if (R.Attr and faSymLink)=0 then ScanFile(Full,Rel);
+ until FindNext(R)<>0; finally FindClose(R); end;
+end;
+procedure LoadMap(const Path:string);
+var L:TStringList; I,P1,P2,PlusAt,B,C:LongInt; S,F:string;
+begin
+ for I:=0 to 255 do KoiMap[I]:=-1; L:=TStringList.Create;
+ try
+  L.LoadFromFile(Path);
+  for I:=0 to L.Count-1 do begin
+   S:=Trim(L[I]); if (S='') or (S[1]='#') then Continue;
+   P1:=Pos(';',S); if P1=0 then Continue;
+   P2:=Pos(';',Copy(S,P1+1,MaxInt)); if P2=0 then Continue; P2:=P2+P1;
+   B:=StrToIntDef('$'+Copy(S,1,P1-1),-1); F:=Copy(S,P1+1,P2-P1-1); PlusAt:=Pos('+',F);
+   if (PlusAt=0) or (B<0) or (B>255) then Continue;
+   C:=StrToIntDef('$'+Copy(F,PlusAt+1,MaxInt),-1); if C>=0 then KoiMap[B]:=C;
+  end;
+ finally L.Free; end;
+ for I:=0 to 255 do if KoiMap[I]<0 then raise Exception.Create('incomplete KOI8-U map at byte '+IntToStr(I));
+end;
+procedure LoadWrong(const Path:string);
+var L:TStringList; I,J,StartAt,StopAt,FieldNo,C:LongInt; S,F:string;
+begin
+ SetLength(Wrong,0); L:=TStringList.Create;
+ try
+  L.LoadFromFile(Path);
+  for I:=0 to L.Count-1 do begin
+   S:=Trim(L[I]); if (S='') or (S[1]='#') then Continue;
+   StartAt:=1; FieldNo:=1;
+   while FieldNo<5 do begin
+    StopAt:=Pos(';',Copy(S,StartAt,MaxInt)); if StopAt=0 then Break;
+    StartAt:=StartAt+StopAt; Inc(FieldNo);
+   end;
+   if FieldNo<>5 then Continue;
+   StopAt:=Pos(';',Copy(S,StartAt,MaxInt));
+   if StopAt=0 then F:=Copy(S,StartAt,MaxInt) else F:=Copy(S,StartAt,StopAt-1);
+   if (Length(F)<3) or (Copy(F,1,2)<>'U+') then Continue;
+   C:=StrToIntDef('$'+Copy(F,3,MaxInt),-1);
+   if C>=0 then begin SetLength(Wrong,Length(Wrong)+1); Wrong[High(Wrong)]:=C; end;
+  end;
+ finally L.Free; end;
+ if Length(Wrong)<>8 then
+  raise Exception.Create('expected 8 display conflict signatures, got '+IntToStr(Length(Wrong)));
+ for I:=0 to High(Wrong) do
+  for J:=I+1 to High(Wrong) do
+   if Wrong[I]=Wrong[J] then
+    raise Exception.Create('duplicate display conflict signature value '+IntToStr(Wrong[I]));
+end;
+begin
+ if ParamCount<>3 then begin WriteLn('usage: wsm_encoding_scan TREE_ROOT KOI8U_MAP DISPLAY_CONFLICTS'); Halt(2); end;
+ try
+  LoadMap(ParamStr(2)); LoadWrong(ParamStr(3)); ScanDir(ExpandFileName(ParamStr(1)),'');
+  WriteLn('ENCODING_SCAN_SUMMARY files=',Scanned,' binary_skipped=',Skipped,
+   ' raw_non_utf8=',RawKoi,' findings=',BadFiles,' finding_lines=',BadLines);
+  if BadFiles<>0 then Halt(1);
+  WriteLn('ENCODING_SCAN_PASS: no known encoding corruption found');
+ except on E:Exception do begin WriteLn(ErrOutput,'ENCODING_SCAN_ERROR: ',E.Message); Halt(2); end; end;
+end.
