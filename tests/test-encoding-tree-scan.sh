@@ -218,6 +218,8 @@ git -C "$repo" add .gitmodules external-submodule
 (cd "$repo" && sh scripts/check-encoding-tree.sh)
 
 # Corruption inside the initialized submodule must be reported with its full path.
+git -C "$repo/external-submodule" config user.name "WSM submodule test"
+git -C "$repo/external-submodule" config user.email "submodule-test@example.invalid"
 printf '\362\305\244\323\324\322\n' > "$repo/external-submodule/bad-raw.opaque"
 git -C "$repo/external-submodule" add bad-raw.opaque
 git -C "$repo/external-submodule" commit -qm "damaged encoding fixture"
