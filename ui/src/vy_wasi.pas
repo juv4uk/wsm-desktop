@@ -3,9 +3,9 @@
 {
   vy_wasi: хост WASI Preview 1 для рушія vy_wasm (ADR 0016, ADR 0032, етап K4).
 
-  Базові імпорти wasi_snapshot_preview1: args_sizes_get, args_get, fd_write
-  (fd 1 = stdout, 2 = stderr), proc_exit. Якщо хост явно видав теку через
-  WasiHostGrantDir, додаються path_open, fd_read, fd_seek, fd_tell і fd_close -
+  Базові імпорти wasi_snapshot_preview1: fd_read (fd 0 = stdin), fd_write
+  (fd 1 = stdout, 2 = stderr), fd_fdstat_get і proc_exit. Якщо хост явно видав
+  теку через WasiHostGrantDir, додаються path_open, fd_seek, fd_tell і fd_close -
   лише для файлів у цій теці. fd_fdstat_get описує stdout/stderr та відкриті
   файлові дескриптори, але не відкриває нових шляхів. Мережа, годинник
   і випадковість не видаються.
@@ -30,6 +30,8 @@ type
   TWasiHost = record
     Args: array of string;
     Out, Err: AnsiString;
+    StdinBytes: RawByteString;
+    StdinPos: LongInt;
     ExitCode: LongInt;
     Exited: Boolean;
     { Файли чужої програми: лише в межах теки, виданої карткою.
@@ -44,6 +46,22 @@ function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
 
 { Резолвер і виклик для WasmInstantiate; Ctx = @TWasiHost. }
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
+function WasiStdinRead(var H: TWasiHost; Count: LongInt;
+  out Data: RawByteString): LongInt;
+var
+  Remaining: LongInt;
+begin
+  Data := '';
+  if Count <= 0 then Exit(0);
+  if (H.StdinPos < 0) or (H.StdinPos > Length(H.StdinBytes)) then Exit(-ErrBadF);
+  Remaining := Length(H.StdinBytes) - H.StdinPos;
+  if Count > Remaining then Count := Remaining;
+  if Count <= 0 then Exit(0);
+  Data := Copy(H.StdinBytes, H.StdinPos + 1, Count);
+  Inc(H.StdinPos, Count);
+  Result := Length(Data);
+end;
+
 function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
   NArgs: LongInt; out Res: QWord): TWasmTrap;
 
@@ -95,6 +113,8 @@ begin
     Result := IdFdWrite
   else if Name = 'proc_exit' then
     Result := IdProcExit
+  else if Name = 'fd_read' then
+    Result := IdFdRead
   { Файлові виклики видаються ЛИШЕ коли картка дала теку. Без preopen
     path_open і далі не резолвиться - це та сама межа, що й раніше,
     просто тепер вона залежить від картки, а не від жорсткого списку. }
@@ -108,8 +128,6 @@ begin
     Result := IdFdTell
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'path_open') then
     Result := IdPathOpen
-  else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_read') then
-    Result := IdFdRead
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_close') then
     Result := IdFdClose
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_seek') then
@@ -212,6 +230,8 @@ begin
     IdFdRead:
       begin
         if NArgs <> 4 then Exit(wtHost);
+        if A[2] > 1024 then
+        begin Res := ErrFault; Exit; end;
         Total := 0;
         for J := 0 to LongInt(A[2]) - 1 do
         begin
@@ -220,7 +240,12 @@ begin
           IovPtr := RdLe32(Raw);
           IovLen := RdLe32(Copy(Raw, 5, 4));
           if IovLen = 0 then Continue;
-          K := WasiFileRead(H^.Files, LongInt(A[0]), LongInt(IovLen), FileData);
+          if A[0] = 0 then
+            K := WasiStdinRead(H^, LongInt(IovLen), FileData)
+          else if A[0] > QWord(High(LongInt)) then
+            K := -ErrBadF
+          else
+            K := WasiFileRead(H^.Files, LongInt(A[0]), LongInt(IovLen), FileData);
           if K < 0 then begin Res := LongWord(-K); Exit; end;
           if K = 0 then Break;
           if not WasmMemWrite(I^, LongInt(IovPtr), FileData) then
@@ -275,7 +300,9 @@ begin
         if NArgs <> 2 then Exit(wtHost);
         if A[0] > QWord(High(LongInt)) then
         begin Res := ErrBadF; Exit; end;
-        if (A[0] = 1) or (A[0] = 2) then
+        if A[0] = 0 then
+          Data := Char(2) + StringOfChar(#0, 7) + Le64(2) + Le64(0)
+        else if (A[0] = 1) or (A[0] = 2) then
           Data := Char(2) + StringOfChar(#0, 7) + Le64(64) + Le64(0)
         else
         begin
@@ -366,6 +393,7 @@ begin
   H.Err := '';
   H.ExitCode := 0;
   H.Exited := False;
+  H.StdinPos := 0;
   Result := WasmLoad(Bytes, M);
   if Result <> '' then
     Exit;

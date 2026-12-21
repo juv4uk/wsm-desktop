@@ -21,8 +21,9 @@
   "preview": "preview1",
   "target_triple": "wasm32-wasip1",
   "runtime": {
-    "name": "wasmtime",
-    "version": "51.0.0"
+    "engine": "vy_wasm",
+    "wasi_host": "vy_wasi",
+    "runner": "tools/pascal/wsm_wasi_run.pas"
   },
   "evidence": "declared-from-source",
   "build_configurations": {
