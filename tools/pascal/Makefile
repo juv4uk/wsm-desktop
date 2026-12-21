@@ -14,7 +14,11 @@
 
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
-KISTOCHKA_FPCFLAGS ?= -Mfpc -Sh -O2 -vewn
+# -FcUTF8: кодова сторінка AnsiString-літералів. Кісточка тримає 24
+# повідомлення в PAnsiChar-сталях; без цього прапорця FPC 3.2.2 зашиває їх
+# через системну сторінку й під LC_ALL=C дає '?' замість українського тексту,
+# а tests/module_pool_limit.sh шукає саме текст.
+KISTOCHKA_FPCFLAGS ?= -Mfpc -Sh -O2 -vewn -FcUTF8
 BAZAR_CACHE_INDEX ?=
 TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install bazar
 
