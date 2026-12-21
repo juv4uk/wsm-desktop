@@ -104,8 +104,14 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
           actual=0; LC_ALL=$runtime_locale "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
           ;;
       esac
-      [ "$expected" = "$actual" ] ||
-        { echo "FAIL: $name - FPC повернув $expected, Кісточка $actual"; exit 1; }
+      [ "$expected" = "$actual" ] || {
+        echo "FAIL: $name - FPC повернув $expected, Кісточка $actual"
+        echo "  FPC stdout, перші 64 байти:"
+        od -An -tx1 -N64 "$work/$name.fpc.out"
+        echo "  Кісточка stdout, перші 64 байти:"
+        od -An -tx1 -N64 "$work/$name.k.out"
+        exit 1
+      }
       # Той самий код виходу - ще не той самий результат: програма, що друкує,
       # має друкувати байт у байт так само, як FPC.
       if ! cmp -s "$work/$name.fpc.out" "$work/$name.k.out"; then
