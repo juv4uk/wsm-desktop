@@ -120,7 +120,23 @@ for file in .github/workflows/*.yml .github/workflows/*.yaml; do
   inline_path_count=$(grep -F -c '>> "$GITHUB_PATH"' "$file" || true)
   inline_deny_count=$(grep -F -c 'exit 126' "$file" || true)
   no_checkout_jobs=$((runner_jobs - checkout_count))
-  if [[ "$checkout_count" -ne "$lock_count" || "$no_checkout_jobs" -ne "$inline_lock_count" ||
+  metadata_only_workflow=0
+  case "$file" in
+    .github/workflows/no-agent-app-attribution.yml|.github/workflows/public-app-attribution-guard.yml)
+      if [[ "$runner_jobs" -eq 1 && "$checkout_count" -eq 0 && "$lock_count" -eq 0 && "$inline_lock_count" -eq 0 ]] &&
+         grep -Fxq '# WSM-RUNNER: trusted-readonly-metadata-workflow' "$file" &&
+         grep -Eq '^permissions:[[:space:]]*$' "$file" &&
+         grep -Eq '^[[:space:]]+[a-z-]+:[[:space:]]+read[[:space:]]*$' "$file" &&
+         grep -Fq 'gh api ' "$file" &&
+         grep -Eq '^  (pull_request_target|issues|issue_comment|pull_request_review|pull_request_review_comment):' "$file" &&
+         ! grep -Eq '^  pull_request:[[:space:]]*$|^[[:space:]]+[a-z-]+:[[:space:]]+write[[:space:]]*$|^[[:space:]]*permissions:[[:space:]]*(write-all|read-all)[[:space:]]*$|^[[:space:]]*-[[:space:]]*uses:|actions/checkout@|(^|[[:space:]])(curl|wget|git)[[:space:]]' "$file"; then
+        metadata_only_workflow=1
+      fi
+      ;;
+  esac
+  if (( metadata_only_workflow )); then
+    printf 'RUNNER-METADATA-ONLY-PASS %s: single read-only GitHub API job; no checkout or untrusted code execution\n' "$file"
+  elif [[ "$checkout_count" -ne "$lock_count" || "$no_checkout_jobs" -ne "$inline_lock_count" ||
         "$inline_python_count" -ne "$inline_lock_count" || "$inline_pypy_count" -ne "$inline_lock_count" ||
         "$inline_pip_count" -ne "$inline_lock_count" || "$inline_path_count" -ne "$inline_lock_count" ||
         "$inline_deny_count" -ne "$inline_lock_count" ]]; then

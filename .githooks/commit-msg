@@ -10,9 +10,8 @@ fail() {
 message_file=$1
 [ -f "$message_file" ] || fail "commit message file does not exist"
 
-if grep -Eiq '^[[:space:]]*co-authored-by:' "$message_file"; then
-    fail "co-author trailers are not permitted"
-fi
+repo_root=$(git rev-parse --show-toplevel) || fail "cannot locate repository root"
+sh "$repo_root/scripts/clean-commit-message.sh" "$message_file" || fail "cannot clean commit message"
 
 if grep -Fq 'AHAPXICT' "$message_file"; then
     fail "code-only identifier is not permitted in commit messages"
