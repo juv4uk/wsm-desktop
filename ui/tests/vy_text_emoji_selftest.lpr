@@ -145,11 +145,13 @@ begin
   Check('bad continuation consumes only the lead byte', P = 2,
     Format('%d', [P]));
 
+  { Байтовий шлях KOI8-U тепер окремий: NextCodePoint - це UTF-8, а
+    клітинкова сітка читає байти через NextByteCodePoint. }
   Invalid := #$F0#$D2;
   SetCodePage(Invalid, 65001, False);
   P := 1;
-  Cp := NextCodePoint(Invalid, P);
-  Check('KOI8-U bytes remain KOI8-U even when tagged CP65001', Cp = Koi8UToUnicode($F0),
+  Cp := NextByteCodePoint(Invalid, P);
+  Check('KOI8-U bytes decode one byte at a time', Cp = Koi8UToUnicode($F0),
     Format('$%x', [Cp]));
   Check('KOI8-U advances by one byte', P = 2, Format('%d', [P]));
 
