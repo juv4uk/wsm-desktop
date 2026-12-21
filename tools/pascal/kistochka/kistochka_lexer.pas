@@ -73,8 +73,6 @@ function LexerNext(var L: TLexer): TToken;
 implementation
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
-var
-  I: LongInt;
 begin
   L.Source := Source;
   L.SourceLength := SourceLength;
@@ -88,11 +86,15 @@ begin
   L.AsmModeIntel := False;
   L.EnumSizeOne := False;
   L.IfDepth := 0;
-  for I := 0 to 15 do
-  begin
-    L.IfActive[I] := False;
-    L.IfElseSeen[I] := False;
-  end;
+  { IfActive та IfElseSeen тут не обнуляються: читаються вони лише за
+    індексом IfDepth - 1, коли IfDepth > 0, а кожен рівень пишеться
+    повністю в момент входу в нього (HandleConditional: IfActive[IfDepth]
+    := Defined; IfElseSeen[IfDepth] := False; Inc(IfDepth)). Тобто читання
+    завжди йде після запису того самого рівня, і початкові значення не
+    спостерігаються. Обнулення 32 байтів коштувало сталу роботу на кожен
+    LexerInit, а LexerInit кличеться не лише на файл: парсер виразів
+    запускає власний лексер на кожен найзовнішній вираз (122 виклики на
+    файл корпусу). }
   if (SourceLength < 0) or ((SourceLength > 0) and (Source = nil)) then
   begin
     L.Error := leInvalidSource;
