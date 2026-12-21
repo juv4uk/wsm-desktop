@@ -184,8 +184,10 @@ begin
 
   { виділення, вирізання, вставка }
   Fresh('один два'#10'три');
-  At(0, 5);
-  EditMoveTo(B, EditPos(1, 1), True);
+  { Колонка TEditPos - байтовий зсув UTF-8, не номер символа: 'один ' це
+    9 байтів, тож 'д' починається з 9, а 'т' займає байти 1..2. }
+  At(0, 9);
+  EditMoveTo(B, EditPos(1, 2), True);
   Check(EditSelectedText(B) = 'два'#10'т', 'виділення через рядки UTF-8');
   S := EditSelectedText(B);
   EditBackspace(B);
@@ -255,7 +257,7 @@ begin
   Fresh('  if їжак_1 then');
   EditEnd(B, False);
   EditWordLeft(B, False);
-  Check(EditColumn(B, B.Cursor) = 12, 'слово ліворуч');
+  Check(EditColumn(B, B.Cursor) = 16, 'слово ліворуч');
   EditWordLeft(B, False);
   Check(EditColumn(B, B.Cursor) = 5, 'кирилиця з підкресленням це одне слово');
   EditHome(B, False);
