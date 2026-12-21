@@ -191,6 +191,16 @@ grep -Fq 'UTF8_BOUNDARY_NON_UTF8 .hidden-corrupt.txt:1' "$tmp/out" || { cat "$tm
 git -C "$repo" rm --cached -q .hidden-corrupt.txt
 rm -f "$repo/.hidden-corrupt.txt"
 
+# Unicode filenames must survive Git tree listing without shell-quoted paths.
+printf '\\362\\305\\244\\323\\324\\322\\n' > "$repo/пошкоджене-кодування.opaque"
+git -C "$repo" add -- "пошкоджене-кодування.opaque"
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: damaged UTF-8 filename entry passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_BOUNDARY_NON_UTF8 пошкоджене-кодування.opaque:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q -- "пошкоджене-кодування.opaque"
+rm -f "$repo/пошкоджене-кодування.opaque"
+
 # Refuse a stale snapshot with unstaged tracked changes.
 printf 'modified\n' >> "$repo/good.opaque"
 if git -C "$repo" diff --quiet --; then
