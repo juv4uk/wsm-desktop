@@ -213,7 +213,9 @@ begin
     SetLength(S, 1);
     S[1] := AnsiChar(Koi8UBytes[I]);
     FrameInit(F, 8, FontCellH);
-    CursorX := DrawText(F, 0, 0, S, True);
+    { Байт KOI8-U малює байтовий шлях: DrawText тепер декодує UTF-8 і на
+      самотньому байті $80..$FF дає літеру-заміну. }
+    CursorX := DrawTextBytes(F, 0, 0, S, True);
     Check(LabelText + ': DrawText advances by expected glyph width',
       CursorX = GoldenWidths[I]);
 
