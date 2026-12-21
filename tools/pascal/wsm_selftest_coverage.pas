@@ -23,6 +23,10 @@ const
   TestDirs: array[0..2] of string = ('ui/tests', 'ui/src', 'ui/tools');
   Suffix = '_selftest.lpr';
   Workflow = '.github/workflows/ui-core.yml';
+  { Самотести, які через режим компіляції живуть в окремому workflow:
+    fpc_mode_hw_provider_selftest.lpr збирається лише з -Mfpc, тому його
+    місце - fpc-mode-hw-provider.yml, а не ui-core.yml. }
+  ExtraWorkflow = '.github/workflows/fpc-mode-hw-provider.yml';
 
 function ReadAll(const Path: string): string;
 var
@@ -453,7 +457,7 @@ begin
 end;
 
 var
-  Wf, Base, Missing: string;
+  Wf, WfAll, Base, Missing: string;
   Info: TSearchRec;
   rc: LongInt;
   Count, NotWired, Orphan, D, Dup: LongInt;
@@ -482,6 +486,10 @@ begin
     Halt(2);
   end;
 
+  { Досяжність перевіряємо по обох workflows: основний список і окремий
+    workflow для самотестів, які не збираються з -Mobjfpc. }
+  WfAll := Wf + LineEnding + ReadAll(ExtraWorkflow);
+
   HasUiTestGlob := WorkflowCoversVyTestGlob(Wf);
   Count := 0;
   NotWired := 0;
@@ -499,9 +507,9 @@ begin
         begin
           Inc(Count);
           Base := Copy(Info.Name, 1, Length(Info.Name) - Length(Suffix));
-          if (Pos(Info.Name, Wf) = 0) and
-             (Pos(Base, Wf) = 0) and
-             (Pos(Dashed(Base), Wf) = 0) and
+          if (Pos(Info.Name, WfAll) = 0) and
+             (Pos(Base, WfAll) = 0) and
+             (Pos(Dashed(Base), WfAll) = 0) and
              not ((TestDirs[D] = 'ui/tests') and
                   (Copy(Base, 1, 3) = 'vy_') and HasUiTestGlob) then
           begin
