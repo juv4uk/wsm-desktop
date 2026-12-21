@@ -133,6 +133,7 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 
 - [Архітектура](docs/ARCHITECTURE.md) і [дорожня карта](docs/ROADMAP.md)
 - [Реєстр рішень](docs/DECISIONS.md)
+- [Етичні принципи та розбір Другого закону робототехніки](docs/ETHICS.md)
 - [Інтерфейс "Вишні"](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
 - [Апаратний звіт](docs/hardware/HWCHECK.md): FPC read-only PCI report (`make -C tools/pascal wsm-hwcheck`)
 - [Перший фізичний запуск Вишні (20.12.2026)](docs/hardware/PHYSICAL-BOOT-2026-12-20.md): підтверджений запуск на Gigabyte H170; межі перевірки й відомий дефект зміни роздільної здатності.
