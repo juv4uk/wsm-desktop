@@ -103,6 +103,9 @@ fi
 axis='    x-axis ["16.12 17:40:46+02:00", "16.12 18:41:04+02:00", "16.12 18:41:13+02:00", "16.12 17:42:09", "16.12 17:43:10"]'
 grep -F "$axis" "$REPO/docs/complexity/chart.md" >/dev/null || {
   echo "COMPLEXITY_HISTORY_TEST_FAIL: chart labels lost seconds, timezone offsets or chronological order" >&2
+  printf 'expected: %s\\n' "$axis" >&2
+  printf 'actual:   ' >&2
+  grep -F '    x-axis ' "$REPO/docs/complexity/chart.md" >&2 || :
   exit 1
 }
 grep -F '    line [1, 2, 3, 4, 4]' "$REPO/docs/complexity/chart.md" >/dev/null || {
