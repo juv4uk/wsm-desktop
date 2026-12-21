@@ -84,10 +84,11 @@ CI читає `version`, `repository` і `commit` із
 KOI8-U policy джерел FPC. Потім виконує:
 
 ```sh
-make all OS_TARGET=wasip1 CPU_TARGET=wasm32 BINUTILSPREFIX= OPT="-O-" PP=fpc
+make compiler_cycle NoNativeBinaries=1 OS_TARGET=wasip1 CPU_TARGET=wasm32 \
+  BINUTILSPREFIX= OPT="-O-" PP=fpc
 ```
 
-Це створює cross-compiler для Linux host і WASI guest. CI перевіряє формат
+Цикл компілятора створює native cross-compiler для Linux host і збирає RTL для WASI guest. Пакети й утиліти FPC для цього не потрібні. Прапорець `NoNativeBinaries=1` не дозволяє будувати непотрібний гостьовий compiler у форматі `.wasm`. CI перевіряє формат
 ELF, версію 3.3.1 та наявність `units/wasm32-wasip1/rtl` перед будь-яким
 збиранням програм WSM. Джерело збірки — commit із lock-файла, а не плаваючий
 апстрімовий snapshot.
