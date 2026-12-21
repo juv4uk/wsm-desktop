@@ -99,6 +99,17 @@ begin
   Check('MakeMouse ставить X', E.X = 10);
   Check('MakeMouse ставить Y', E.Y = 20);
 
+  WriteLn('== Автоповтор ==');
+
+  Check('літера повторюється', KeyRepeats(Ord('a')));
+  Check('Escape не повторюється', not KeyRepeats(kEsc));
+  Check('налаштування темпу повтору приймаються', RepApply(1, 1));
+  Check('до затримки повтору ще немає', RepeatCount(RepDelayTab[1] - 1) = 0);
+  Check('на межі затримки належить перший додатковий повтор',
+    RepeatCount(RepDelayTab[1]) = 1);
+  Check('довше утримання дає наступні повтори',
+    RepeatCount(RepDelayTab[1] + 1000) > 1);
+
   WriteLn('== Розбір назв клавіш ==');
 
   Check('порожня назва відхиляється', not ParseKey('', Key));
