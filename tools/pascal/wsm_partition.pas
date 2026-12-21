@@ -21,7 +21,13 @@ program wsm_partition;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, cwstring;
+  SysUtils, Classes
+{$IFDEF WSM_WASI}
+  , fpwidestring
+{$ELSE}
+  , cwstring
+{$ENDIF}
+  , wsm_utf8_locale;
 
 const
   EspMib = 512;
