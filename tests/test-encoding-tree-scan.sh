@@ -182,7 +182,7 @@ git -C "$repo" rm --cached -q bad-lfs.txt
 rm -f "$repo/bad-lfs.txt"
 
 # A binary-looking filename does not make a Git LFS text pointer scan-safe.
-printf 'version https://git-lfs.github.com/spec/v1\\noid sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\nsize 12\\n' > "$repo/bad-lfs.png"
+printf 'version https://git-lfs.github.com/spec/v1\noid sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nsize 12\n' > "$repo/bad-lfs.png"
 git -C "$repo" add bad-lfs.png
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: binary-named Git LFS pointer was skipped" >&2; exit 1
@@ -202,7 +202,7 @@ git -C "$repo" rm --cached -q .hidden-corrupt.txt
 rm -f "$repo/.hidden-corrupt.txt"
 
 # Unicode filenames must survive Git tree listing without shell-quoted paths.
-printf '\\362\\305\\244\\323\\324\\322\\n' > "$repo/пошкоджене-кодування.opaque"
+printf '\362\305\244\323\324\322\n' > "$repo/пошкоджене-кодування.opaque"
 git -C "$repo" add -- "пошкоджене-кодування.opaque"
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: damaged UTF-8 filename entry passed" >&2; exit 1
