@@ -135,6 +135,55 @@ ASCII-відповідниками, тепер може бути написан�
 5. Перекодовувати файли лише через `scripts/migrate-koi8u-to-utf8.sh`
    (він зберігає біт виконуваності — на цьому вже був `exit 126` у CI).
 
+## Стан після мержу в `main` — виміряно 2026-12-21
+
+Гілку злито в `main` (PR #2852, merge-коміт `0ea3bfb0`). Нижче — те, що
+перевірено вже на `main`, а не на гілці.
+
+### Гейти кодування — 8 з 8 PASS
+
+```
+check-koi8u-display.sh        PASS   621 Pascal-джерело, усі UTF-8 із активною директивою
+check-koi8u-tree.sh           PASS   koi8u=0
+check-encoding-maps.sh        PASS   KOI8-U=256 ASCII-7=128 runtime=128
+check-encoding-identifiers.sh PASS   жодного забороненого ідентифікатора
+check-koi8u-names.sh          PASS   назв російської таблиці в дереві немає
+check-lf-line-endings.sh      PASS
+check-codepage-declared.sh    PASS
+check-python-budget.sh        PASS   0 файлів, бюджет 0
+```
+
+### CI на `main`
+
+- **`UI core` — зелений.** Це головний результат: до правок там було 78 FAIL
+  у `vy_text_encoding_render_selftest` і `ENoWideStringSupport`.
+- `Native runner guard`, `Desktop profile guard`, `UTF-8 locale on runner` — зелені.
+- Лишилися `Bazar` і `Free Pascal build`, обидва через фікстури Кісточки
+  (див. `docs/encoding/COORDINATION.md`).
+
+### Клас дефектів, якого не видно було на гілці
+
+Міграція лишила по собі не лише байти, а й **приховану залежність від локалі**:
+з `{$CODEPAGE UTF8}` кириличний літерал стає `UnicodeString`, і FPC конвертує
+його в `AnsiString` через **системну** кодову сторінку. Під `LC_ALL=C` це
+транслітерація: `вміст файла збережено` → `vmist fajla zberezheno`, а файли
+виходять іншими байтами. Тому:
+
+- `bazar test`: під `LANG=C.UTF-8` — 5 збоїв, під `LC_ALL=C` — 19;
+- генератор іконок під `LC_ALL=C` писав `.inc` з латинською транслітерацією.
+
+Лікується двома речами: unit `tools/pascal/wsm_utf8_locale.pas` (фіксує
+`DefaultSystemCodePage := CP_UTF8` в `initialization`) і явний `Length(AnsiString(...))`
+там, де рахуються байти. Підключати цей unit треба **останнім** у `uses`, бо
+`cwstring` перетирає кодову сторінку своєю ініціалізацією.
+
+### Межа, яку варто пам'ятати
+
+`Length()` літерала з `{$CODEPAGE UTF8}` рахує **символи**, а `Copy()` і
+`Length()` змінної — **байти**. Через це кілька тестів падали не через
+кодування, а через змішування одиниць. Правило: якщо порівнюєте з розміром
+файлу або зрізом байтів — пишіть `AnsiString` явно.
+
 ## Відкат
 
 Експеримент знімається так:
