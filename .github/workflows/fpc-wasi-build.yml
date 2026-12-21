@@ -230,6 +230,23 @@ jobs:
           set -euo pipefail
           mkdir -p build/wasi
           failed=0
+          # FPC під wasip1 лінкує зовнішнім wasm-ld, але шукає його під іменем
+          # із префіксом цілі (типово BINUTILSPREFIX = <target>-), тому в
+          # журналі видно «Util wasm32-wasip1-wasm-ld not found, switching to
+          # external linking», а далі Fatal. Пакет lld ставить звичайний
+          # wasm-ld, тож даємо FPC рівно те ім'я, яке він просить. Без
+          # зовнішнього лінкера smartlink (-XX) не вирізає невикористані
+          # функції RTL разом з їхніми імпортами, і профіль WASI не сходиться.
+          wasm_ld="$(command -v wasm-ld || true)"
+          if [ -z "$wasm_ld" ]; then
+            wasm_ld="$(ls -1 /usr/lib/llvm-*/bin/wasm-ld 2>/dev/null | head -1 || true)"
+          fi
+          if [ -z "$wasm_ld" ]; then
+            echo "::error::зовнішній wasm-ld не знайдено: пакет lld не дає лінкера"
+            exit 1
+          fi
+          sudo ln -sf "$wasm_ld" /usr/local/bin/wasm32-wasip1-wasm-ld
+          wasm32-wasip1-wasm-ld --version
           # Кожен модуль збирається окремо, і його результат пишеться в підсумок
           # кроку. Один збій не сміє сховати стан решти: інакше «гейт упав»
           # не відрізняється від «гейт упав на першому й не дійшов до інших».
