@@ -544,15 +544,35 @@ var
         $41: RdS32;
         $42: RdS64;
         $45..$5A, $67..$8A: ;
+        $FC:
+          begin
+            { bulk memory: RTL для wasip1 збирає memcpy/memset у memory.copy
+              і memory.fill. Формат: u32 під-код, далі іміденти за під-кодом.
+              trunc_sat (0..7) — float-перетворення, тож тіло позначаємо
+              float, як і на f32/f64.const: рушій його не виконує. }
+            K := LongInt(RdU32);
+            case K of
+              $08: begin RdU32; RdU32; end;   { memory.init data, mem }
+              $09: RdU32;                     { data.drop }
+              $0A: begin RdU32; RdU32; end;   { memory.copy dst, src }
+              $0B: RdU32;                     { memory.fill mem }
+            else
+              begin
+                Body.Float := True;
+                M.Bodies[Idx].Float := True;
+                Break;
+              end;
+            end;
+          end;
       else
         Fail('непідтримувана операція 0x' + IntStr(Op));
       end;
     end;
-    if (Bad = '') and (D <> 0) then
+    if (Bad = '') and (not Body.Float) and (D <> 0) then
       Fail('незакритий блок у тілі функції');
-    if (Bad = '') and (Body.Stop <= Body.Start) then
+    if (Bad = '') and (not Body.Float) and (Body.Stop <= Body.Start) then
       Fail('порожнє тіло функції');
-    if (Bad = '') and not FuncEnded then
+    if (Bad = '') and (not Body.Float) and (not FuncEnded) then
       Fail('тіло функції без end');
   end;
 
@@ -916,7 +936,7 @@ begin
     Exit(False);
   SetLength(Dest, Len);
   for K := 0 to Len - 1 do
-    Dest[K + 1] := Char(I.Mem[Addr + K]);
+    Dest[K + 1] := Char(I.Mem[Addr + K + 1]);
   Result := True;
 end;
 
@@ -927,7 +947,7 @@ begin
   if (Addr < 0) or (Int64(Addr) + Length(Src) > Length(I.Mem)) then
     Exit(False);
   for K := 1 to Length(Src) do
-    I.Mem[Addr + K - 1] := Byte(Src[K]);
+    I.Mem[Addr + K] := Byte(Src[K]);
   Result := True;
 end;
 
@@ -1321,15 +1341,15 @@ var
   begin
 {$IFDEF ENDIAN_LITTLE}
     case Size of
-      1: Exit(I.Mem[Ad]);
-      2: Exit(PWord(@I.Mem[Ad])^);
-      4: Exit(PLongWord(@I.Mem[Ad])^);
-      8: Exit(PQWord(@I.Mem[Ad])^);
+      1: Exit(I.Mem[Ad + 1]);
+      2: Exit(PWord(@I.Mem[Ad + 1])^);
+      4: Exit(PLongWord(@I.Mem[Ad + 1])^);
+      8: Exit(PQWord(@I.Mem[Ad + 1])^);
     end;
 {$ENDIF}
     Result := 0;
     for Kk := Size - 1 downto 0 do
-      Result := (Result shl 8) or I.Mem[Ad + Kk];
+      Result := (Result shl 8) or I.Mem[Ad + Kk + 1];
   end;
 
   procedure StoreN(Ad, Size: LongInt; V: QWord);
@@ -1338,15 +1358,15 @@ var
   begin
 {$IFDEF ENDIAN_LITTLE}
     case Size of
-      1: begin I.Mem[Ad] := Byte(V); Exit; end;
-      2: begin PWord(@I.Mem[Ad])^ := Word(V); Exit; end;
-      4: begin PLongWord(@I.Mem[Ad])^ := LongWord(V); Exit; end;
-      8: begin PQWord(@I.Mem[Ad])^ := V; Exit; end;
+      1: begin I.Mem[Ad + 1] := Byte(V); Exit; end;
+      2: begin PWord(@I.Mem[Ad + 1])^ := Word(V); Exit; end;
+      4: begin PLongWord(@I.Mem[Ad + 1])^ := LongWord(V); Exit; end;
+      8: begin PQWord(@I.Mem[Ad + 1])^ := V; Exit; end;
     end;
 {$ENDIF}
     for Kk := 0 to Size - 1 do
     begin
-      I.Mem[Ad + Kk] := Byte(V);
+      I.Mem[Ad + Kk + 1] := Byte(V);
       V := V shr 8;
     end;
   end;
@@ -1680,9 +1700,9 @@ begin
             begin
               Addr := LongInt((Stk[S - 1] and $FFFFFFFF) + Code[P - 1]);
               if Sz = 4 then
-                Stk[S - 1] := PLongWord(@I.Mem[Addr])^
+                Stk[S - 1] := PLongWord(@I.Mem[Addr + 1])^
               else
-                Stk[S - 1] := PQWord(@I.Mem[Addr])^;
+                Stk[S - 1] := PQWord(@I.Mem[Addr + 1])^;
             end;
           end;
         end;
@@ -1704,9 +1724,9 @@ begin
             begin
               Addr := LongInt((Stk[S - 2] and $FFFFFFFF) + Code[P - 1]);
               if Sz = 4 then
-                PLongWord(@I.Mem[Addr])^ := LongWord(Stk[S - 1])
+                PLongWord(@I.Mem[Addr + 1])^ := LongWord(Stk[S - 1])
               else
-                PQWord(@I.Mem[Addr])^ := Stk[S - 1];
+                PQWord(@I.Mem[Addr + 1])^ := Stk[S - 1];
               Dec(S, 2);
             end;
           end;
@@ -1971,6 +1991,51 @@ begin
               Push($FFFFFFFF);
           end;
         end;
+      $FC:
+        begin
+          { bulk memory: RTL для wasip1 будує memcpy/memset на memory.copy
+            і memory.fill. Порядок операндів на стеку — як у специфікації:
+            [dest, src, len] і [dest, value, len]. }
+          K := LongInt(U32);
+          case K of
+            $0A:
+              begin
+                { memory.copy dst, src: іміденти йдуть у потоці, тож Pc
+                  мусить переступити обидва, інакше наступний байт
+                  виконався б як опкод. }
+                Tgt := LongInt(U32);
+                Tgt := LongInt(U32);
+                N := LongInt(Pop);          { len }
+                Q := Pop;                   { src }
+                A := Pop;                   { dest }
+                if T = wtNone then
+                begin
+                  if (Int64(A) + N > Length(I.Mem)) or
+                     (Int64(Q) + N > Length(I.Mem)) then
+                    T := wtMemory
+                  else if N > 0 then
+                    Move(I.Mem[LongInt(Q) + 1], I.Mem[LongInt(A) + 1], N);
+                end;
+              end;
+            $0B:
+              begin
+                Tgt := LongInt(U32);        { mem }
+                N := LongInt(Pop);          { len }
+                B := Pop and $FF;           { значення байта }
+                A := Pop;                   { dest }
+                if T = wtNone then
+                begin
+                  if Int64(A) + N > Length(I.Mem) then
+                    T := wtMemory
+                  else if N > 0 then
+                    FillChar(I.Mem[LongInt(A) + 1], N, Byte(B));
+                end;
+              end;
+            $09: Tgt := LongInt(U32);       { data.drop: сегменти тримаємо }
+          else
+            T := wtUnreachable;
+          end;
+        end;
       $41:
         begin
           BT := Code[Pc];
@@ -2203,7 +2268,7 @@ begin
       if Int64(Seg.Off) + Seg.Len > Length(I.Mem) then
         Exit('сегмент даних виходить за пам''ять');
       for J := 0 to Seg.Len - 1 do
-        I.Mem[Seg.Off + J] := Byte(M.Data[Seg.Pos + J]);
+        I.Mem[Seg.Off + J + 1] := Byte(M.Data[Seg.Pos + J]);
     end;
   end;
   if M.StartFunc >= 0 then
