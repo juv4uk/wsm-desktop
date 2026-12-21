@@ -203,3 +203,19 @@ KOI8-U». Він більше не правдивий; варто виправи
 - Раннери: локаль `uk_UA.UTF-8` з відкатом на `C.UTF-8`, лог-потік не
   перекодовується, `apt-get install --no-upgrade` (це розблокувало CI).
 - Ціна різних кодувань і процедура відкату — `docs/UTF8-MIGRATION.md`.
+
+
+## Узгоджене взяття після переходу main на `8888c4ed` (2026-12-21)
+
+- **Віддалений агент (поточний письменник для цього набору):**
+  `tools/pascal/kistochka/tests/codegen.sh`,
+  `tools/pascal/kistochka/compat/codegen/kernel_const_shortstring_arg.pas`,
+  `tools/pascal/kistochka/compat/codegen/kernel_constarray_shortstring.pas`,
+  `tools/pascal/kistochka/compat/codegen/kernel_koi8u_literal.pas`,
+  `tools/pascal/kistochka/compat/codegen/kernel_koi8u_runtime.pas`,
+  `.github/workflows/fpc-build.yml`.
+- **Локальний агент:** не редагувати наведені файли до зняття цього взяття; зміни самого компілятора й інших модулів залишаються у його зоні.
+- **Мета:** відновити точний диференційний контракт FPC 3.2.2 / Кісточка та окрему збірку FPC 3.3.1. Не вимикати перевірки й не приймати однаковий ненульовий код як успіх для позитивних fixtures.
+- **Діагностика:** `kernel_const_shortstring_arg` уже проходить із кодом 42 після явного FPC-only `cwstring`. Наступне падіння `kernel_koi8u_runtime` — кодогенератор відхиляє порівняння `PChar[index]` з багатобайтовим UTF-8-символом, хоча джерело оголошене UTF-8. `kernel_koi8u_literal` має протилежну помилку: UTF-8 джерело перевіряється проти застарілих KOI8-U байтів і обидва компілятори виходять з кодом 1, що помилково зараховується диференційним harness.
+- **Рішення:** ці дві fixture-и мають перевіряти UTF-8 байти явно через `Ord(PChar[index])`; окремі KOI8-U fixtures та `koi8u_literals.sh` залишаються власним островом і не переписуються цим взяттям.
+- Після проходження обох позитивних fixtures і повного CI це взяття буде знято окремим `coord:` комітом.
