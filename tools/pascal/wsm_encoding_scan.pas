@@ -363,7 +363,19 @@ end;
 procedure ScanFile(const Full,Relative:string);
 var Data:RawByteString; HasRaw:Boolean; FailureKind:string;
 begin
- if BinaryExt(Relative) then begin Inc(Skipped); Exit; end;
+ if BinaryExt(Relative) then begin
+  { Even a binary-named path may be a Git LFS text pointer. It does not
+    contain the real content and must not be counted as a scanned binary. }
+  if ReadText(Full,Data,FailureKind) and IsGitLfsPointer(Data) then begin
+   Inc(Scanned);
+   Inc(Unscannable);
+   Issue('GIT_LFS_OBJECT_NOT_IN_GIT_BLOB',Relative,1);
+   Inc(BadFiles);
+   Exit;
+  end;
+  Inc(Skipped);
+  Exit;
+ end;
  Inc(Scanned);
  if not ReadText(Full,Data,FailureKind) then begin
   Inc(Unscannable);
