@@ -21,7 +21,7 @@ grep -Fq 'FORCE_NATIVE_BINARIES=1 EXEEXT= OS_TARGET=wasip1 CPU_TARGET=wasm32' "$
 grep -Fq 'FORCE_NATIVE_BINARIES prevents' "$workflow"
 grep -Fq "file \"\$cross\" | grep -q 'ELF'" "$workflow"
 grep -Fq 'test "$compiler_version" = "$source_version"' "$workflow"
-grep -Fq 'NoNativeBinaries prevents the extra guest-compiler binary (.wasm)' "$workflow"
+grep -Fq 'NoNativeBinaries still skips the unnecessary guest compiler (.wasm)' "$workflow"
 grep -Fq 'rtl/units/wasm32-wasip1' "$workflow"
 grep -Fq "-name '*.ppu'" "$workflow"
 grep -Fq 'Підсумувати причину збою' "$workflow"
