@@ -42,6 +42,7 @@ jobs:
         run: sh scripts/check-lf-line-endings.sh
       - name: Test push-guard history boundary
         run: |
+          sh -n .githooks/pre-commit
           sh -n .githooks/pre-push
           sh -n tests/test-pre-push-guard.sh
           sh tests/test-pre-push-guard.sh

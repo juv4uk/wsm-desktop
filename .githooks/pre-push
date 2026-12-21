@@ -7,23 +7,17 @@ fail() {
     exit 1
 }
 
-check_identity() {
-    ident=$(git var "$1") || fail "cannot read $1"
-    case "$ident" in
-        'AHAPXICT <'*) ;;
-        *) fail "$1 must use AHAPXICT and the account's GitHub noreply address" ;;
-    esac
+OWNER_EMAIL=85576956+juv4uk@users.noreply.github.com
 
-    remainder=${ident#*<}
-    email=${remainder%%>*}
-    case "$email" in
-        *@users.noreply.github.com) ;;
-        *) fail "$1 must use the account's GitHub noreply address" ;;
+check_committer_identity() {
+    ident=$(git var GIT_COMMITTER_IDENT) || fail "cannot read GIT_COMMITTER_IDENT"
+    case "$ident" in
+        "juv4uk <$OWNER_EMAIL>"*) ;;
+        *) fail "push must run under the owner's juv4uk GitHub account identity <$OWNER_EMAIL>" ;;
     esac
 }
 
-check_identity GIT_AUTHOR_IDENT
-check_identity GIT_COMMITTER_IDENT
+check_committer_identity
 
 check_message() {
     commit=$1
@@ -42,17 +36,31 @@ check_message() {
     IFS="$tab" read -r author_name author_email committer_name committer_email <<EOF
 $record
 EOF
-    if [ "$author_name" = "AHAPXICT" ]; then
-        case "$author_email" in
-            *@users.noreply.github.com) ;;
-            *) fail "commit $commit has invalid AHAPXICT author email" ;;
-        esac
+
+    # The owner's author identity is AHAPXICT, linked to the owner's GitHub account.
+    if [ "$author_name" = "AHAPXICT" ] && [ "$author_email" != "$OWNER_EMAIL" ]; then
+        fail "commit $commit has invalid AHAPXICT author email"
     fi
-    if [ "$committer_name" = "AHAPXICT" ]; then
-        case "$committer_email" in
-            *@users.noreply.github.com) ;;
-            *) fail "commit $commit has invalid AHAPXICT committer email" ;;
-        esac
+    if [ "$author_email" = "$OWNER_EMAIL" ] && [ "$author_name" != "AHAPXICT" ]; then
+        fail "commit $commit has the owner's email but author name is not AHAPXICT"
+    fi
+
+    # New commits use juv4uk as committer. AHAPXICT as committer is accepted only
+    # as legacy history; new local commits are blocked by pre-commit from doing so.
+    if [ "$committer_name" = "juv4uk" ] && [ "$committer_email" != "$OWNER_EMAIL" ]; then
+        fail "commit $commit has invalid juv4uk committer email"
+    fi
+    if [ "$committer_email" = "$OWNER_EMAIL" ] \
+        && [ "$committer_name" != "juv4uk" ] \
+        && [ "$committer_name" != "AHAPXICT" ]; then
+        fail "commit $commit has an unknown committer name for the owner's account"
+    fi
+
+    if [ "$author_name" = "AHAPXICT" ] && [ "$author_email" = "$OWNER_EMAIL" ]; then
+        if [ "$committer_email" != "$OWNER_EMAIL" ] \
+            || { [ "$committer_name" != "juv4uk" ] && [ "$committer_name" != "AHAPXICT" ]; }; then
+            fail "commit $commit authored by AHAPXICT was not committed through the owner's GitHub account"
+        fi
     fi
 }
 
