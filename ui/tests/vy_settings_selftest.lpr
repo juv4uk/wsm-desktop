@@ -118,6 +118,9 @@ begin
     'mouse.double=0' + LineEnding +
     'mouse.speed=0' + LineEnding +
     'clock.format=0' + LineEnding +
+    'dock.show=0' + LineEnding +
+    'dock.info=0' + LineEnding +
+    'dock.layout=0' + LineEnding +
     'desk.background=0' + LineEnding +
     'desk.negative=0' + LineEnding +
     'seed.value=0' + LineEnding +
@@ -139,6 +142,9 @@ begin
     'mouse.double=3' + LineEnding +
     'mouse.speed=3' + LineEnding +
     'clock.format=2' + LineEnding +
+    'dock.show=1' + LineEnding +
+    'dock.info=1' + LineEnding +
+    'dock.layout=1' + LineEnding +
     'desk.background=1' + LineEnding +
     'desk.negative=1' + LineEnding +
     'desk.icons=1' + LineEnding +
@@ -148,6 +154,9 @@ begin
   CheckAccepted('максимальні допустимі значення приймаються', Input, Cfg);
   Check('останній розмір полотна', Cfg.Screen.Canvas = 2);
   Check('найбільший масштаб', Cfg.Screen.ScaleSel = 4);
+  Check('видимість дока приймає верхню межу', Cfg.DockShow = 1);
+  Check('розташування годинника приймає верхню межу', Cfg.DockInfo = 1);
+  Check('розкладка дока приймає верхню межу', Cfg.DockLayout = 1);
   Check('найбільше зерно', Cfg.Seed = 2147483647);
   Check('стиль значків з дизерингом приймається', Cfg.DeskIcons = 1);
   Check('остання іконка на граничних координатах',
@@ -182,6 +191,10 @@ begin
   CheckRejected('подвійний клік вище межі', 'mouse.double=4', Cfg);
   CheckRejected('швидкість вказівника вище межі', 'mouse.speed=4', Cfg);
   CheckRejected('формат годинника вище межі', 'clock.format=3', Cfg);
+  CheckRejected('видимість дока вище межі', 'dock.show=2', Cfg);
+  CheckRejected('інформація дока вище межі', 'dock.info=2', Cfg);
+  CheckRejected('розкладка дока нижче межі', 'dock.layout=-1', Cfg);
+  CheckRejected('розкладка дока вище межі', 'dock.layout=2', Cfg);
   CheckRejected('режим фону вище межі', 'desk.background=4', Cfg);
   CheckRejected('стиль значків вище межі', 'desk.icons=2', Cfg);
   CheckRejected('нечисловий стиль значків', 'desk.icons=x', Cfg);
@@ -192,6 +205,10 @@ begin
   CheckRejected('координата іконки вище межі', 'icon.6.y=100001', Cfg);
   CheckRejected('номер іконки поза межами', 'icon.7.x=0', Cfg);
   CheckRejected('нечисловий номер іконки', 'icon.x=0', Cfg);
+
+  ErrorText := SettingsParse('theme.name=../escape' + LineEnding, Cfg);
+  Check('небезпечний шлях теми відхиляється до вбудованої теми',
+        (ErrorText = '') and (Cfg.Theme = ''), ErrorText);
 
   WriteLn('== Атомарність розбору ==');
   CheckRejected('помилка після коректного префікса',
