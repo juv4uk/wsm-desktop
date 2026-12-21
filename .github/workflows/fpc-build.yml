@@ -35,6 +35,7 @@ on:
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package_installer.sh"
       - "tools/pascal/Makefile"
+      - "tools/pascal/kistochka/**"
       - "tools/pascal/kistochka/tests/**"
       - "scripts/wasi-smoke.sh"
       - "scripts/check-runner-runtime.sh"
