@@ -10,6 +10,38 @@ program kistochka;
 uses
   kistochka_parser, kistochka_ast, kistochka_codegen;
 
+{ Повідомлення тримаємо явними AnsiString(UTF-8), а не літералами в Write.
+  Файл компілюється з {$H-}, тобто string тут — ShortString, і літерал із
+  {$CODEPAGE UTF8} перетворився б у нього через менеджер широких рядків.
+  Менеджера немає (cwstring не підключений свідомо: Кісточка компілює сама
+  себе й не має тягнути динамічне лінкування), тому кирилиця ставала '?'.
+  AnsiString(65001) тримає байти як є, і WriteLn пише їх без конверсії. }
+const
+  KMsgOpenFailed: AnsiString = 'kistochka: не вдалося відкрити файл, код = ';
+  KMsgReadFailed: AnsiString = 'kistochka: помилка читання файла, код = ';
+  KMsgFileTooBig: AnsiString = 'kistochka: файл більший за межу 1 MiB';
+  KMsgArenaPool: AnsiString = 'kistochka: арени не влізли в пул, збільш ArenaPoolBytes';
+  KMsgIncludeTooBig: AnsiString = 'kistochka: після включень текст більший за межу 1 MiB';
+  KMsgIncludeTooDeep: AnsiString = 'kistochka: включення вкладене глибше за межу 4';
+  KMsgIncludeNameLong: AnsiString = 'kistochka: ім''я включення довше за 255 байтів';
+  KMsgIncludeMissing: AnsiString = 'kistochka: не знайдено включення ';
+  KMsgRefusal: AnsiString = 'Kistochka: відмова, код помилки ';
+  KMsgLine: AnsiString = ', рядок ';
+  KMsgCol: AnsiString = ', стовпець ';
+  KMsgByte: AnsiString = ', байт ';
+  KMsgFile: AnsiString = ', файл ';
+  KMsgUsesTooDeep: AnsiString = 'kistochka: занадто глибокий ланцюг uses';
+  KMsgModuleNameLong: AnsiString = 'kistochka: задовге ім''я модуля у uses';
+  KMsgModuleMissing: AnsiString = 'kistochka: модуль не знайдено: ';
+  KMsgCycle: AnsiString = 'kistochka: цикл між модулями';
+  KMsgTooManyModules: AnsiString = 'kistochka: забагато модулів';
+  KMsgArenaFull: AnsiString = 'kistochka: забагато модулів для пулу арен';
+  KMsgUsage: AnsiString = 'Використання: kistochka [--diag] [--ast | -o ВИХІД [-Tlinux|-Tuefi] [-Fu ТЕКА]...] ФАЙЛ.pas';
+  KMsgNoOutput: AnsiString = 'Kistochka: коду не створено, причина ';
+  KMsgModule: AnsiString = ', модуль ';
+  KMsgCreateFailed: AnsiString = 'kistochka: не вдалося створити файл, код = ';
+  KMsgWriteFailed: AnsiString = 'kistochka: не вдалося записати файл, код = ';
+
 { Права доступу без BaseUnix: прямий syscall chmod (90 на x86-64).
   Аргументи вже лежать у rdi (шлях) і rsi (режим), тож тіло - це лише
   номер виклику. Так драйвер лишається в підмножині, яку Кісточка збирає
@@ -475,7 +507,7 @@ begin
   Fd := OpenSyscall(PathZ(Path), O_RDONLY, 0);
   if Fd < 0 then
   begin
-    Write('kistochka: не вдалося відкрити файл, код = ');
+    Write(KMsgOpenFailed);
     WriteLn(-Fd);
     Halt(2);
   end;
@@ -488,7 +520,7 @@ begin
     if Got < 0 then
     begin
       CloseSyscall(Fd);
-      Write('kistochka: помилка читання файла, код = ');
+      Write(KMsgReadFailed);
       WriteLn(-Got);
       Halt(2);
     end;
@@ -497,7 +529,7 @@ begin
   CloseSyscall(Fd);
   if Total > MaxSourceBytes then
 begin
-    WriteLn('kistochka: файл більший за межу 1 MiB');
+    WriteLn(KMsgFileTooBig);
     Halt(2);
   end;
   Buffer[Total] := #0;
@@ -511,7 +543,7 @@ function AllocArena: PAstArena;
 begin
   if ArenaUsed + SizeOf(TAstArena) > ArenaPoolBytes then
   begin
-    WriteLn('kistochka: арени не влізли в пул, збільш ArenaPoolBytes');
+    WriteLn(KMsgArenaPool);
     Halt(2);
   end;
   AllocArena := PAstArena(@ArenaPool[ArenaUsed]);
@@ -659,9 +691,9 @@ procedure AppendIncludeBytes(Dest: PChar; var DestLength: LongInt;
 begin
   if (Count < 0) or (DestLength < 0) or
      (DestLength > MaxSourceBytes) then
-    begin WriteLn('kistochka: після включень текст більший за межу 1 MiB'); Halt(2); end;
+    begin WriteLn(KMsgIncludeTooBig); Halt(2); end;
   if Count > MaxSourceBytes - DestLength then
-    begin WriteLn('kistochka: після включень текст більший за межу 1 MiB'); Halt(2); end;
+    begin WriteLn(KMsgIncludeTooBig); Halt(2); end;
   if Count = 1 then
     Dest[DestLength] := Data^
   else if Count > 0 then
@@ -674,7 +706,7 @@ end;
 procedure FinishIncludeBuffer(Dest: PChar; DestLength: LongInt);
 begin
   if (DestLength < 0) or (DestLength > MaxSourceBytes) then
-    begin WriteLn('kistochka: після включень текст більший за межу 1 MiB'); Halt(2); end;
+    begin WriteLn(KMsgIncludeTooBig); Halt(2); end;
   Dest[DestLength] := #0;
 end;
 
@@ -775,10 +807,10 @@ begin
         NameStart, NameLen, AfterDir) then
       begin
         if Depth >= MaxIncludeDepth then
-          begin WriteLn('kistochka: включення вкладене глибше за межу 4'); Halt(2); end;
+          begin WriteLn(KMsgIncludeTooDeep); Halt(2); end;
         { Name - ShortString: відхиляємо довший шлях до першого запису в нього. }
         if (NameLen <= 0) or (NameLen > 255) then
-          begin WriteLn('kistochka: ім''я включення довше за 255 байтів'); Halt(2); end;
+          begin WriteLn(KMsgIncludeNameLong); Halt(2); end;
         Name := '';
         K := 0;
         while K < NameLen do
@@ -789,7 +821,7 @@ begin
         Name[0] := Chr(NameLen);
         if not FindInclude(Name, BaseDir, Found) then
         begin
-          Write('kistochka: не знайдено включення ');
+          Write(KMsgIncludeMissing);
           WriteLn(Name);
           Halt(2);
         end;
@@ -842,17 +874,17 @@ begin
       WriteLn(ParseErrorText(Error.Code));
       Halt(1);
     end;
-    Write('Kistochka: відмова, код помилки ');
+    Write(KMsgRefusal);
     Write(Ord(Error.Code));
-    Write(', рядок ');
+    Write(KMsgLine);
     Write(Error.Line);
-    Write(', стовпець ');
+    Write(KMsgCol);
     Write(Error.Column);
-    Write(', байт ');
+    Write(KMsgByte);
     Write(Error.Offset);
     if ModuleCount + VisitingCount > 0 then
     begin
-      Write(', файл ');
+      Write(KMsgFile);
       Write(Path);
     end;
     WriteLn;
@@ -908,7 +940,7 @@ begin
   { Visiting[] має рівно KISTOCHKA_MAX_MODULES комірок: ланцюг uses, довший
     за це, раніше писав би за межу масиву. }
   if VisitingCount >= KISTOCHKA_MAX_MODULES then
-    begin WriteLn('kistochka: занадто глибокий ланцюг uses'); Halt(1); end;
+    begin WriteLn(KMsgUsesTooDeep); Halt(1); end;
   ParseModule(Path, Module);
   Visiting[VisitingCount] := Path;
   Inc(VisitingCount);
@@ -920,7 +952,7 @@ begin
       крапка в імені не робить його іншим. Межа на довжину лишається, бо
       Name - ShortString. }
     if NameLength > 60 then
-      begin WriteLn('kistochka: задовге ім''я модуля у uses'); Halt(1); end;
+      begin WriteLn(KMsgModuleNameLong); Halt(1); end;
     Name[0] := Chr(NameLength);
     for K := 1 to NameLength do
       Name[K] := Module.Source[NameOffset + K - 1];
@@ -933,19 +965,19 @@ begin
     UnitPath := FindUnitFile(Name);
     if Length(UnitPath) = 0 then
     begin
-      Write('kistochka: модуль не знайдено: ');
+      Write(KMsgModuleMissing);
       WriteLn(Name);
       Halt(1);
     end;
     for K := 0 to VisitingCount - 1 do
       if SameShortString(Visiting[K], UnitPath) then
-        begin WriteLn('kistochka: цикл між модулями'); Halt(1); end;
+        begin WriteLn(KMsgCycle); Halt(1); end;
     if ModuleCount >= KISTOCHKA_MAX_MODULES - 1 then
-      begin WriteLn('kistochka: забагато модулів'); Halt(1); end;
+      begin WriteLn(KMsgTooManyModules); Halt(1); end;
     { Арену вже взято кожним розібраним модулем і кожним, що зараз у стеку
       обходу, тож місце в пулі рахуємо як ModuleCount + VisitingCount. }
     if ModuleCount + VisitingCount >= ArenaCapacity then
-      begin WriteLn('kistochka: забагато модулів для пулу арен'); Halt(2); end;
+      begin WriteLn(KMsgArenaFull); Halt(2); end;
     LoadModule(UnitPath);
   end;
   Dec(VisitingCount);
@@ -1053,7 +1085,7 @@ begin
   end;
   if (Length(MainName) = 0) or (ShowAst and (Length(OutputName) <> 0)) then
   begin
-    WriteLn('Використання: kistochka [--diag] [--ast | -o ВИХІД [-Tlinux|-Tuefi] [-Fu ТЕКА]...] ФАЙЛ.pas');
+    WriteLn(KMsgUsage);
     Halt(2);
   end;
 
@@ -1090,13 +1122,13 @@ begin
       WriteLn(CodeErrorText(CodeError));
       Halt(1);
     end;
-    Write('Kistochka: коду не створено, причина ');
+    Write(KMsgNoOutput);
     Write(Ord(CodeError));
-    Write(', байт ');
+    Write(KMsgByte);
     Write(CodeOffset);
     if (CodeModule >= 0) and (CodeModule < ModuleCount) then
     begin
-      Write(', модуль ');
+      Write(KMsgModule);
       Write(ModuleNames[CodeModule]);
     end;
     WriteLn;
@@ -1107,7 +1139,7 @@ begin
   Fd := OpenSyscall(PathZ(OutputName), O_WRONLY or O_CREAT or O_TRUNC, 493);
   if Fd < 0 then
   begin
-    Write('kistochka: не вдалося створити файл, код = ');
+    Write(KMsgCreateFailed);
     WriteLn(-Fd);
     Halt(2);
   end;
@@ -1118,7 +1150,7 @@ begin
     if Got <= 0 then
     begin
       CloseSyscall(Fd);
-      Write('kistochka: не вдалося записати файл, код = ');
+      Write(KMsgWriteFailed);
       WriteLn(-Got);
       Halt(2);
     end;
