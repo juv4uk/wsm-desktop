@@ -70,7 +70,7 @@ jobs:
           build/fpc/wsm_wasi_run --help
           bash tests/test-wasi-smoke.sh
 
-      - name: Build a native FPC WASI cross compiler from the pinned source
+      - name: Build the native FPC WASI compiler and RTL from pinned source
         run: |
           set -euo pipefail
           lock=tools/pascal/fpc-trunk.lock
@@ -91,10 +91,11 @@ jobs:
           test "$(git -C "$source_dir" rev-parse HEAD)" = "$source_commit"
           sh scripts/check-fpc-encoding-policy.sh "$source_dir"
 
-          # PP is the native bootstrap compiler. OS_TARGET/CPU_TARGET select
-          # the guest code generator; the resulting ppcrosswasm32 must be ELF.
-          make -C "$source_dir" all OS_TARGET=wasip1 CPU_TARGET=wasm32 \
-            BINUTILSPREFIX= OPT="-O-" PP="$bootstrap_fpc"
+          # compiler_cycle builds the native cross compiler and its target RTL.
+          # NoNativeBinaries prevents the extra guest-compiler binary (.wasm).
+          make -C "$source_dir" compiler_cycle NoNativeBinaries=1 \
+            OS_TARGET=wasip1 CPU_TARGET=wasm32 BINUTILSPREFIX= \
+            OPT="-O-" PP="$bootstrap_fpc"
 
           cross="$(find "$source_dir/compiler" -maxdepth 1 -type f \
             -name 'ppcrosswasm32*' -print -quit)"
