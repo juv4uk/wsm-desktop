@@ -301,6 +301,17 @@ begin
  (E='.dll') or (E='.exe') or (E='.ttf') or (E='.otf') or (E='.woff') or (E='.woff2') or
  (E='.mp3') or (E='.mp4') or (E='.wav') or (E='.ico') or (E='.rom') or (E='.bin');
 end;
+function IsGitLfsPointer(const Data:RawByteString):Boolean;
+const
+ Header = 'version https://git-lfs.github.com/spec/v1';
+var
+ OidAt, SizeAt: SizeInt;
+begin
+ OidAt:=Pos(#10+'oid sha256:',Data);
+ SizeAt:=Pos(#10+'size ',Data);
+ Result:=(Copy(Data,1,Length(Header))=Header) and
+   (OidAt>0) and (SizeAt>OidAt);
+end;
 function ReadText(const Path:string; out Data:RawByteString;
   out FailureKind:string):Boolean;
 var F:TFileStream; I:SizeInt;
@@ -332,13 +343,21 @@ begin
   Inc(BadFiles);
   Exit;
  end;
+ if IsGitLfsPointer(Data) then begin
+  Inc(Unscannable);
+  Issue('GIT_LFS_OBJECT_NOT_IN_GIT_BLOB',Relative,1);
+  Inc(BadFiles);
+  Exit;
+ end;
  CheckLines(Relative,Data,HasRaw);
  if HasRaw then Inc(RawKoi);
 end;
 procedure ScanDir(const Dir,Relative:string);
 var R:TSearchRec; Code:LongInt; Full,Rel:string;
 begin
- Code:=FindFirst(IncludeTrailingPathDelimiter(Dir)+'*',faAnyFile,R); if Code<>0 then Exit;
+ Code:=FindFirst(IncludeTrailingPathDelimiter(Dir)+'*',faAnyFile,R);
+ if Code<>0 then
+  raise Exception.Create('cannot enumerate directory '+Dir+' (code '+IntToStr(Code)+')');
  try repeat
   if (R.Name='.') or (R.Name='..') then Continue;
   Full:=IncludeTrailingPathDelimiter(Dir)+R.Name;
