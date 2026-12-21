@@ -12,7 +12,8 @@ program kistochka_kernel_report;
 {$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, kistochka_ast, kistochka_parser, kistochka_codegen;
+  SysUtils, Classes, kistochka_ast, kistochka_parser, kistochka_codegen,
+  cwstring;   { хост-програма звіту: кириличні підписи потребують менеджера рядків }
 
 const
   { Нижня межа на main: 24/25 unit розбираються, 2/25 проходять backend.
