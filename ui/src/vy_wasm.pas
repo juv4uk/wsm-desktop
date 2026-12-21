@@ -48,7 +48,7 @@ const
 
 type
   TWasmTrap = (wtNone, wtUnreachable, wtStack, wtDivZero, wtOverflow, wtMemory, wtFuel,
-    wtDepth, wtHost, wtIndex, wtSig, wtFloat);
+    wtDepth, wtHost, wtIndex, wtSig, wtFloat, wtType);
 
   TWasmFuncType = record
     NP: LongInt;
@@ -78,6 +78,7 @@ type
     Mut: Boolean;
     Ty: Byte;
     Init: QWord;
+    Unsupported: Boolean;        { funcref/externref: читання й запис дають wtType }
   end;
 
   TWasmSeg = record
@@ -164,6 +165,7 @@ begin
     wtIndex: Result := 'хибний індекс';
     wtSig: Result := 'підпис виклику не збігається';
     wtFloat: Result := 'викликано функцію з float-типом (f32/f64)';
+    wtType: Result := 'глобал нечислового типу не виконується';
   end;
 end;
 
@@ -320,6 +322,7 @@ var
   function RdInitExpr: QWord;
   var
     Op: Byte;
+    Heap: LongWord;
   begin
     Result := 0;
     Op := RdByte;
@@ -327,6 +330,12 @@ var
       Result := QWord(LongWord(RdS32))
     else if Op = $42 then
       Result := QWord(RdS64)
+    else if Op = $D0 then
+    begin
+      { ref.null <heaptype>: FPC RTL тримає externref-глобал, значення не виконується }
+      Heap := RdU32;
+      Result := 0;
+    end
     else
     begin
       Fail('початкове значення: лише i32.const чи i64.const');
@@ -737,7 +746,8 @@ begin
           begin
             if Bad <> '' then
               Break;
-            M.Globals[K].Ty := ValType;
+            M.Globals[K].Ty := ValTypeTolerant(IsFloat);
+            M.Globals[K].Unsupported := IsFloat;
             M.Globals[K].Mut := RdByte = 1;
             M.Globals[K].Init := RdInitExpr;
           end;
@@ -1527,7 +1537,9 @@ begin
                 else
                   Stk[Base + K] := Stk[S - 1];
               $23:
-                if S >= WasmStackMax then
+                if I.M.Globals[K].Unsupported then
+                  T := wtType
+                else if S >= WasmStackMax then
                   T := wtStack
                 else
                 begin
@@ -1535,7 +1547,9 @@ begin
                   Inc(S);
                 end;
               $24:
-                if S <= OpBase then
+                if I.M.Globals[K].Unsupported then
+                  T := wtType
+                else if S <= OpBase then
                   T := wtStack
                 else
                 begin
