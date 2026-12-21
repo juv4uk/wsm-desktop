@@ -113,7 +113,7 @@ fi
 grep -Fq 'UNICODE_REPLACEMENT_CHARACTER bad-replacement.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 
 # NUL bytes in a text-looking file must be reported, never counted as a skip.
-printf 'text\\000with\\000NUL\\n' > "$repo/bad-nul.txt"
+printf 'text\000with\000NUL\n' > "$repo/bad-nul.txt"
 git -C "$repo" add bad-nul.txt
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: NUL-containing text file was skipped" >&2; exit 1
@@ -140,7 +140,7 @@ while [ "$question_count" -lt 8 ]; do
   printf '?' >> "$repo/bad-question-placeholder.txt"
   question_count=$((question_count + 1))
 done
-printf '\\n' >> "$repo/bad-question-placeholder.txt"
+printf '\n' >> "$repo/bad-question-placeholder.txt"
 git -C "$repo" add bad-question-placeholder.txt
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: replacement question marks passed" >&2; exit 1
@@ -150,7 +150,7 @@ git -C "$repo" rm --cached -q bad-question-placeholder.txt
 rm -f "$repo/bad-question-placeholder.txt"
 
 # Git stores a symlink target as a blob; its bytes must be checked as text.
-ln -s "$(printf '\\362\\305\\244\\323\\324\\322')" "$repo/bad-symlink"
+ln -s "$(printf '\362\305\244\323\324\322')" "$repo/bad-symlink"
 git -C "$repo" add bad-symlink
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: damaged symlink target was skipped" >&2; exit 1
