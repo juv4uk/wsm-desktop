@@ -34,6 +34,7 @@ jobs:
         run: bash scripts/check-runner-runtime.sh
       - name: Install distribution FPC 3.2.2
         run: |
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends fp-compiler
           test "$(fpc -iV)" = "3.2.2"
