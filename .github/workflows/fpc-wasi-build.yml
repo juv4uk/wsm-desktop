@@ -259,7 +259,12 @@ jobs:
             echo "::group::native ppcrosswasm32 $program"
             unit_args=("-Fu$FPCUNITROOT/wasm32-wasip1" \
               "-Fu$FPC_RTL_OBJPAS_UNITDIR" "-Fu$FPC_FCL_BASE_UNITDIR" "-Fu$FPC_JSON_UNITDIR")
+            # -XX просить smartlink, але з зовнішнім wasm-ld рішення ухвалює сам
+            # лінкер: без --gc-sections він тягне цілі об'єктні файли RTL разом
+            # з усіма їхніми імпортами, і профіль бачить 13 імпортів замість
+            # трьох оголошених. -k передає прапорець лінкеру без змін.
             unit_args+=("-Twasip1" "-Pwasm32" "-Mobjfpc" "-Sh" "-Xe" "-XX" "-O2" "-dWSM_WASI"
+              "-k--gc-sections"
               "-FEbuild/wasi" "-FUbuild/wasi" "tools/pascal/$program.pas")
             # PPCROSS is a native ELF cross compiler built from the pinned
             # FPC source above; wsm_wasi_run is reserved for the resulting guest
