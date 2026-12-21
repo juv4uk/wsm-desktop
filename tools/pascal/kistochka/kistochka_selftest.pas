@@ -253,6 +253,31 @@ const
   BadRealDivision: PChar =
     'program Bad; var A, B: LongInt; begin A := B / 2; end.';
 
+  BadTrailingSetComma: PChar =
+    'program BadTrailingSetComma;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin if A in [1,] then A := 1; end.';
+
+  GoodEmptySetMembership: PChar =
+    'program GoodEmptySetMembership;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin if A in [] then A := 1; end.';
+
+  GoodSingleSetMembership: PChar =
+    'program GoodSingleSetMembership;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin if A in [1] then A := 1; end.';
+
+  GoodMultiSetMembership: PChar =
+    'program GoodMultiSetMembership;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin if A in [1, 2] then A := 1; end.';
+
+  GoodRangeSetMembership: PChar =
+    'program GoodRangeSetMembership;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin if A in [1, 2..4] then A := 1; end.';
+
   BadStatementKind: PChar =
     'program BadStatement; begin 123; end.';
 
@@ -476,6 +501,70 @@ begin
     WriteLn('FAIL: ', Name);
     Failures := Failures + 1;
   end;
+end;
+
+procedure CheckValidSetMembership(Name, Text: PChar);
+var
+  Error: TParseError;
+  RootId: TAstNodeId;
+  Ok: Boolean;
+begin
+  LoadFixture(Text);
+  Ok := ParseSource(@Fixture[0], FixtureLength, Error);
+  if Ok then
+    Write('PASS: ')
+  else
+  begin
+    Write('FAIL: ');
+    Inc(Failures);
+  end;
+  Write(Name);
+  WriteLn(' accepted without AST');
+
+  LoadFixture(Text);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength,
+    AstArena, RootId, Error);
+  if Ok and (RootId <> KISTOCHKA_AST_NO_NODE) and AstValidate(AstArena) then
+    Write('PASS: ')
+  else
+  begin
+    Write('FAIL: ');
+    Inc(Failures);
+  end;
+  Write(Name);
+  WriteLn(' builds a valid AST');
+end;
+
+procedure TestSetMembershipTrailingComma;
+var
+  PlainError, AstError: TParseError;
+  PlainOk, AstOk: Boolean;
+begin
+  LoadFixture(BadTrailingSetComma);
+  PlainOk := ParseSource(@Fixture[0], FixtureLength, PlainError);
+  AstCheck('set membership rejects trailing comma without AST',
+    (not PlainOk) and (PlainError.Code = peUnexpectedToken));
+
+  LoadFixture(BadTrailingSetComma);
+  AstOk := ParseSourceWithAst(@Fixture[0], FixtureLength,
+    AstArena, AstRoot, AstError);
+  AstCheck('set membership rejects trailing comma with AST',
+    (not AstOk) and (AstError.Code = peUnexpectedToken));
+  AstCheck('set membership paths report identical diagnostics',
+    (PlainError.Code = AstError.Code) and
+    (PlainError.LexError = AstError.LexError) and
+    (PlainError.TokenKind = AstError.TokenKind) and
+    (PlainError.Offset = AstError.Offset) and
+    (PlainError.Line = AstError.Line) and
+    (PlainError.Column = AstError.Column));
+  AstCheck('failed set membership parse exposes no partial AST',
+    (AstRoot = KISTOCHKA_AST_NO_NODE) and
+    (AstArena.Count = 0) and AstValidate(AstArena));
+
+  CheckValidSetMembership('empty set membership', GoodEmptySetMembership);
+  CheckValidSetMembership('single-element set membership', GoodSingleSetMembership);
+  CheckValidSetMembership('multi-element set membership', GoodMultiSetMembership);
+  CheckValidSetMembership('range set membership', GoodRangeSetMembership);
 end;
 
 procedure TestNestingLimit;
@@ -968,6 +1057,7 @@ begin
   TestVariableInitializerAst;
   TestAssemblerAst;
   TestUnaryAndEmptyStatementAst;
+  TestSetMembershipTrailingComma;
   TestNestingLimit;
 
   if Failures <> 0 then
