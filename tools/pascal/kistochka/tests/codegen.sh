@@ -1,6 +1,7 @@
 #!/bin/sh
-# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
-# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Сценарій порівнює результати побайтно: grep, sed, od і cmp працюють у C locale.
+# Самі програми запускаються в локалі, яку вимагає їхня явна {$CODEPAGE ...}
+# директива: для UTF-8 це C.UTF-8, для KOI8-U сумісних fixture - C.
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Звірка генератора коду Кісточки з FPC: та сама програма, той самий код виходу.
@@ -79,14 +80,22 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       "$kistochka" -Fu"$fixtures/modules" -o "$work/$name.k" "$source" ||
         { echo "FAIL: Кісточка не зібрала $name"; exit 1; }
       k_ms=$(( $(now_ms) - t0 ))
+      # A source-level UTF-8 directive must govern runtime AnsiString conversion too.
+      # In LC_ALL=C, FPC 3.2.2 converts Unicode ShortString arguments to '?',
+      # while Kistochka correctly keeps the UTF-8 bytes. Keep shell byte tools in
+      # C locale, but run both executables in C.UTF-8 for explicitly UTF-8 sources.
+      runtime_locale=C
+      if LC_ALL=C grep -qiE '\{\$[[:space:]]*codepage[[:space:]]+UTF8\}' "$source"; then
+        runtime_locale=C.UTF-8
+      fi
       case $name in
         kernel_paramcount)
-          expected=0; "$work/$name.fpc" alpha beta >"$work/$name.fpc.out" 2>/dev/null || expected=$?
-          actual=0; "$work/$name.k" alpha beta >"$work/$name.k.out" 2>/dev/null || actual=$?
+          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" alpha beta >"$work/$name.fpc.out" 2>/dev/null || expected=$?
+          actual=0; LC_ALL=$runtime_locale "$work/$name.k" alpha beta >"$work/$name.k.out" 2>/dev/null || actual=$?
           ;;
         *)
-          expected=0; "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
-          actual=0; "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
+          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
+          actual=0; LC_ALL=$runtime_locale "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
           ;;
       esac
       [ "$expected" = "$actual" ] ||
