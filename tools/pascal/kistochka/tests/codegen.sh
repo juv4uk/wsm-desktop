@@ -134,6 +134,63 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       esac
       [ "$expected" = "$actual" ] || {
         echo "FAIL: $name - FPC повернув $expected, Кісточка $actual"
+        if [ "$name" = kernel_koi8u_literal ]; then
+          # З'ясувати, чи FPC втрачає вказівник на UTF-8 літерал через повторне
+          # використання теки .ppu, чи через правила PAnsiChar/кодову сторінку.
+          probe_dir=$work/pchar-oracle
+          mkdir -p "$probe_dir/units"
+          if LC_ALL=$runtime_locale "$fpc" "$@" ${fpc_codepage_flag:+$fpc_codepage_flag} \
+              -dWSM_FPC_RUNTIME -Fi"$fixtures" -Fu"$work/modules" \
+              -FU"$probe_dir/units" -FE"$probe_dir" \
+              -o"$probe_dir/isolated" "$source" >"$probe_dir/isolated.log" 2>&1; then
+            isolated=0
+            LC_ALL=$runtime_locale "$probe_dir/isolated" >"$probe_dir/isolated.out" 2>&1 || isolated=$?
+            echo "PCHAR_ORACLE isolated_fixture_exit=$isolated"
+          else
+            echo "PCHAR_ORACLE isolated_fixture_compile=FAIL"
+            cat "$probe_dir/isolated.log"
+          fi
+          cat >"$probe_dir/pchar-constants.pas" <<'PASCAL'
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
+program pchar_constants;
+const
+  AsciiAnsi: PAnsiChar = 'A';
+  Utf8Ansi: PAnsiChar = 'Україна';
+  Utf8Char: PChar = 'Україна';
+  EscapedAnsi: PAnsiChar = #$D1#$96;
+  ShortText: ShortString = 'Україна';
+var
+  RuntimeAnsi: PAnsiChar;
+function FirstByte(P: PAnsiChar): LongInt;
+begin
+  if P = nil then
+    Exit(-1);
+  FirstByte := Ord(P[0]);
+end;
+begin
+  RuntimeAnsi := 'Україна';
+  WriteLn('ascii=', FirstByte(AsciiAnsi),
+    ' pansi=', FirstByte(Utf8Ansi),
+    ' pchar=', FirstByte(Utf8Char),
+    ' escaped=', FirstByte(EscapedAnsi),
+    ' runtime=', FirstByte(RuntimeAnsi),
+    ' short=', Ord(ShortText[1]));
+end.
+PASCAL
+          if LC_ALL=$runtime_locale "$fpc" "$@" ${fpc_codepage_flag:+$fpc_codepage_flag} \
+              -dWSM_FPC_RUNTIME -FU"$probe_dir/units" -FE"$probe_dir" \
+              -opchar-constants "$probe_dir/pchar-constants.pas" \
+              >"$probe_dir/pchar-constants.log" 2>&1; then
+            probe_status=0
+            LC_ALL=$runtime_locale "$probe_dir/pchar-constants" \
+              >"$probe_dir/pchar-constants.out" 2>&1 || probe_status=$?
+            echo "PCHAR_ORACLE probe_exit=$probe_status"
+            cat "$probe_dir/pchar-constants.out"
+          else
+            echo "PCHAR_ORACLE probe_compile=FAIL"
+            cat "$probe_dir/pchar-constants.log"
+          fi
+        fi
         echo "  FPC stdout, перші 64 байти:"
         od -An -tx1 -N64 "$work/$name.fpc.out"
         echo "  Кісточка stdout, перші 64 байти:"
