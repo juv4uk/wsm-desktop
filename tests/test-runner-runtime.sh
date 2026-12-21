@@ -199,7 +199,7 @@ expect_rejected "$metadata_unlisted" "unlisted checkout-free workflow"
 
 metadata_untrusted_event="$TMP/metadata-untrusted-event"
 cp -a "$metadata_only" "$metadata_untrusted_event"
-sed -i '/  pull_request_target:/c\\  pull_request:' "$metadata_untrusted_event/.github/workflows/no-agent-app-attribution.yml"
+sed -i 's/pull_request_target:/pull_request:/' "$metadata_untrusted_event/.github/workflows/no-agent-app-attribution.yml"
 expect_rejected "$metadata_untrusted_event" "metadata workflow triggered by untrusted pull_request event"
 
 broken_inline_lock="$TMP/broken-inline-fpc-lock"
