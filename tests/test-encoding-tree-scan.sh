@@ -204,7 +204,7 @@ if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
 fi
 rm -f "$repo/new-source.opaque"
 
-# Opaque submodules are not blobs in this tree and must not be silently skipped.
+# Submodules are part of the repository: scan their exact pinned Git trees recursively.
 subrepo="$tmp/submodule"
 mkdir -p "$subrepo"
 git -C "$subrepo" init -q
@@ -215,9 +215,17 @@ git -C "$subrepo" add source.txt
 git -C "$subrepo" commit -qm "fixture"
 git -c protocol.file.allow=always -C "$repo" submodule add -q "$subrepo" external-submodule
 git -C "$repo" add .gitmodules external-submodule
-if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
-  echo "ENCODING_SCAN_TEST_FAIL: submodule tree was skipped" >&2; exit 1
-fi
-grep -Fq 'submodule requires a separate encoding scan: external-submodule' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+(cd "$repo" && sh scripts/check-encoding-tree.sh)
 
-echo "ENCODING_SCAN_TEST_PASS: UTF-8 boundaries, mixed lines, placeholders, NUL, size, LFS, symlinks, submodules, dirty and untracked trees"
+# Corruption inside the initialized submodule must be reported with its full path.
+printf '\362\305\244\323\324\322\n' > "$repo/external-submodule/bad-raw.opaque"
+git -C "$repo/external-submodule" add bad-raw.opaque
+git -C "$repo/external-submodule" commit -qm "damaged encoding fixture"
+git -C "$repo" add external-submodule
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: corrupted submodule content passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_BOUNDARY_NON_UTF8 external-submodule/bad-raw.opaque:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+
+echo "ENCODING_SCAN_TEST_PASS: UTF-8 boundaries, mixed lines, placeholders, NUL, size, LFS, symlinks, recursive submodules, dirty and untracked trees"
+
