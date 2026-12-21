@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест wsm.rtc: перетворення дв╕йково-десяткового байта CMOS у число.
-  Чиста арифметика, без порт╕в. }
+{ п║п╟п╪п╬я┌п╣я│я┌ wsm.rtc: п©п╣я─п╣я┌п╡п╬я─п╣п╫п╫я▐ п╢п╡я√п╧п╨п╬п╡п╬-п╢п╣я│я▐я┌п╨п╬п╡п╬пЁп╬ п╠п╟п╧я┌п╟ CMOS я┐ я┤п╦я│п╩п╬.
+  п╖п╦я│я┌п╟ п╟я─п╦я└п╪п╣я┌п╦п╨п╟, п╠п╣п╥ п©п╬я─я┌я√п╡. }
 program wsm_rtc_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.rtc;
@@ -27,12 +27,12 @@ begin
   Check(WsmRtcFromBcd($00) = 0, 'BCD 0x00 -> 0');
   Check(WsmRtcFromBcd($09) = 9, 'BCD 0x09 -> 9');
   Check(WsmRtcFromBcd($10) = 10, 'BCD 0x10 -> 10');
-  Check(WsmRtcFromBcd($23) = 23, 'BCD 0x23 -> 23 (година)');
-  Check(WsmRtcFromBcd($59) = 59, 'BCD 0x59 -> 59 (хвилина)');
+  Check(WsmRtcFromBcd($23) = 23, 'BCD 0x23 -> 23 (пЁп╬п╢п╦п╫п╟)');
+  Check(WsmRtcFromBcd($59) = 59, 'BCD 0x59 -> 59 (я┘п╡п╦п╩п╦п╫п╟)');
   Check(WsmRtcFromBcd($99) = 99, 'BCD 0x99 -> 99');
 
-  WriteLn('wsm.rtc selftest: ', Failures, ' збо╖в');
+  WriteLn('wsm.rtc selftest: ', Failures, ' п╥п╠п╬я≈п╡');
   if Failures = 0 then
-    WriteLn('ус╕ перев╕рки пройдено');
+    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(Failures);
 end.

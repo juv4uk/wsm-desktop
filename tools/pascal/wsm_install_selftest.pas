@@ -1,17 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест ╕нсталятора: коди виходу на простих шляхах.
+{ п║п╟п╪п╬я┌п╣я│я┌ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟: п╨п╬п╢п╦ п╡п╦я┘п╬п╢я┐ п╫п╟ п©я─п╬я│я┌п╦я┘ я┬п╩я▐я┘п╟я┘.
 
-  Запуска╓ сус╕дн╕й wsm-install ╕ перев╕ря╓, що в╕н НЕ пада╓
-  необробленим винятком ╕ не вда╓ усп╕х, коли працювати н╕чим.
+  п≈п╟п©я┐я│п╨п╟я■ я│я┐я│я√п╢п╫я√п╧ wsm-install я√ п©п╣я─п╣п╡я√я─я▐я■, я┴п╬ п╡я√п╫ п²п∙ п©п╟п╢п╟я■
+  п╫п╣п╬п╠я─п╬п╠п╩п╣п╫п╦п╪ п╡п╦п╫я▐я┌п╨п╬п╪ я√ п╫п╣ п╡п╢п╟я■ я┐я│п©я√я┘, п╨п╬п╩п╦ п©я─п╟я├я▌п╡п╟я┌п╦ п╫я√я┤п╦п╪.
 
-  Саме ц╕ два дефекти були: без аргумент╕в - EProcess, а в╕дсутн╕й
-  сус╕дн╕й ╕нструмент давав код 0.
+  п║п╟п╪п╣ я├я√ п╢п╡п╟ п╢п╣я└п╣п╨я┌п╦ п╠я┐п╩п╦: п╠п╣п╥ п╟я─пЁя┐п╪п╣п╫я┌я√п╡ - EProcess, п╟ п╡я√п╢я│я┐я┌п╫я√п╧
+  я│я┐я│я√п╢п╫я√п╧ я√п╫я│я┌я─я┐п╪п╣п╫я┌ п╢п╟п╡п╟п╡ п╨п╬п╢ 0.
 
-  Використання: wsm-install-selftest [шлях до wsm-install] }
+  п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: wsm-install-selftest [я┬п╩я▐я┘ п╢п╬ wsm-install] }
 
 program wsm_install_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Process;
@@ -40,8 +40,8 @@ begin
     P.Options := [poUsePipes, poStderrToOutPut, poWaitOnExit];
     try
       P.Execute;
-      { TProcess.ExitStatus на Linux - сирий статус оч╕кування:
-        код 2 приходить як 512. Беремо старший байт. }
+      { TProcess.ExitStatus п╫п╟ Linux - я│п╦я─п╦п╧ я│я┌п╟я┌я┐я│ п╬я┤я√п╨я┐п╡п╟п╫п╫я▐:
+        п╨п╬п╢ 2 п©я─п╦я┘п╬п╢п╦я┌я▄ я▐п╨ 512. п▒п╣я─п╣п╪п╬ я│я┌п╟я─я┬п╦п╧ п╠п╟п╧я┌. }
       Code := P.ExitStatus;
       if Code > 255 then
         Code := Code shr 8;
@@ -63,7 +63,7 @@ var
   Ran: Boolean;
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== Самотест ╕нсталятора ==');
+  WriteLn('== п║п╟п╪п╬я┌п╣я│я┌ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟ ==');
 
   if ParamCount >= 1 then
     Exe := ParamStr(1)
@@ -73,32 +73,32 @@ begin
 
   if not FileExists(Exe) then
   begin
-    WriteLn('  ПРОПУЩЕНО: нема╓ ', Exe);
-    WriteLn('  (збер╕ть wsm-install поруч або передайте шлях)');
+    WriteLn('  п÷п═п·п÷пёп╘п∙п²п·: п╫п╣п╪п╟я■ ', Exe);
+    WriteLn('  (п╥п╠п╣я─я√я┌я▄ wsm-install п©п╬я─я┐я┤ п╟п╠п╬ п©п╣я─п╣п╢п╟п╧я┌п╣ я┬п╩я▐я┘)');
     Halt(0);
   end;
 
   Ran := RunInstall([], C);
-  Check('без аргумент╕в не пада╓ винятком', Ran);
-  Check('без аргумент╕в код 2 (п╕дказка)', Ran and (C = 2),
+  Check('п╠п╣п╥ п╟я─пЁя┐п╪п╣п╫я┌я√п╡ п╫п╣ п©п╟п╢п╟я■ п╡п╦п╫я▐я┌п╨п╬п╪', Ran);
+  Check('п╠п╣п╥ п╟я─пЁя┐п╪п╣п╫я┌я√п╡ п╨п╬п╢ 2 (п©я√п╢п╨п╟п╥п╨п╟)', Ran and (C = 2),
     Format('%d', [C]));
 
-  Ran := RunInstall(['--вигаданий-прапорець'], C);
-  Check('нев╕домий аргумент код 2', Ran and (C = 2), Format('%d', [C]));
+  Ran := RunInstall(['--п╡п╦пЁп╟п╢п╟п╫п╦п╧-п©я─п╟п©п╬я─п╣я├я▄'], C);
+  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ п╟я─пЁя┐п╪п╣п╫я┌ п╨п╬п╢ 2', Ran and (C = 2), Format('%d', [C]));
 
   Ran := RunInstall(['--report', '/tmp/wsm-install-selftest.json'], C);
-  Check('в╕дсутн╕й ╕нструмент не да╓ 0', Ran and (C <> 0),
+  Check('п╡я√п╢я│я┐я┌п╫я√п╧ я√п╫я│я┌я─я┐п╪п╣п╫я┌ п╫п╣ п╢п╟я■ 0', Ran and (C <> 0),
     Format('%d', [C]));
-  Check('╕ не пада╓ винятком', Ran);
+  Check('я√ п╫п╣ п©п╟п╢п╟я■ п╡п╦п╫я▐я┌п╨п╬п╪', Ran);
 
   Ran := RunInstall(['--report', '/tmp/x.json', '--disk', ''], C);
-  Check('порожн╕й --disk - код 2', Ran and (C = 2), Format('%d', [C]));
+  Check('п©п╬я─п╬п╤п╫я√п╧ --disk - п╨п╬п╢ 2', Ran and (C = 2), Format('%d', [C]));
 
   Ran := RunInstall(['--report', '--disk'], C);
-  Check('прапорець як значення - код 2', Ran and (C = 2), Format('%d', [C]));
+  Check('п©я─п╟п©п╬я─п╣я├я▄ я▐п╨ п╥п╫п╟я┤п╣п╫п╫я▐ - п╨п╬п╢ 2', Ran and (C = 2), Format('%d', [C]));
 
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Fails]));
-  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Fails]));
+  if Fails > 0 then begin WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL'); Halt(1); end;
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.

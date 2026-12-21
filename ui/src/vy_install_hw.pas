@@ -1,20 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Джерело даних про обладнання для ╕нсталятора.
+{ п■п╤п╣я─п╣п╩п╬ п╢п╟п╫п╦я┘ п©я─п╬ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╢п╩я▐ я√п╫я│я┌п╟п╩я▐я┌п╬я─п╟.
 
-  Модель окремо в╕д джерела, як TFs у Командер╕: абстрактний
-  THwProvider ╕ конкретн╕ реал╕зац╕╖. ╤нсталятор не чита╓ файл╕в,
-  не запуска╓ wsm-hwcheck ╕ не парсить JSON - в╕н бере готовий
-  зн╕мок (THwSnapshot) ╕ показу╓ його.
+  п°п╬п╢п╣п╩я▄ п╬п╨я─п╣п╪п╬ п╡я√п╢ п╢п╤п╣я─п╣п╩п╟, я▐п╨ TFs я┐ п п╬п╪п╟п╫п╢п╣я─я√: п╟п╠я│я┌я─п╟п╨я┌п╫п╦п╧
+  THwProvider я√ п╨п╬п╫п╨я─п╣я┌п╫я√ я─п╣п╟п╩я√п╥п╟я├я√я≈. п├п╫я│я┌п╟п╩я▐я┌п╬я─ п╫п╣ я┤п╦я┌п╟я■ я└п╟п╧п╩я√п╡,
+  п╫п╣ п╥п╟п©я┐я│п╨п╟я■ wsm-hwcheck я√ п╫п╣ п©п╟я─я│п╦я┌я▄ JSON - п╡я√п╫ п╠п╣я─п╣ пЁп╬я┌п╬п╡п╦п╧
+  п╥п╫я√п╪п╬п╨ (THwSnapshot) я√ п©п╬п╨п╟п╥я┐я■ п╧п╬пЁп╬.
 
-  Достов╕рн╕сть зв╕ту й проф╕лю вир╕шу╓ Python (wsm_install:
-  profile.py, disk_identity.py). Тут лише те, що вже вир╕шено,
-  подане як дан╕.
+  п■п╬я│я┌п╬п╡я√я─п╫я√я│я┌я▄ п╥п╡я√я┌я┐ п╧ п©я─п╬я└я√п╩я▌ п╡п╦я─я√я┬я┐я■ Python (wsm_install:
+  profile.py, disk_identity.py). п╒я┐я┌ п╩п╦я┬п╣ я┌п╣, я┴п╬ п╡п╤п╣ п╡п╦я─я√я┬п╣п╫п╬,
+  п©п╬п╢п╟п╫п╣ я▐п╨ п╢п╟п╫я√.
 
   ADR 0017. }
 
 unit vy_install_hw;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -22,30 +22,30 @@ uses
   SysUtils;
 
 type
-  { Один диск у зн╕мку. Н╕чого не обчислю╓ться - усе приходить
-    в╕д системи вже перев╕реним. }
+  { п·п╢п╦п╫ п╢п╦я│п╨ я┐ п╥п╫я√п╪п╨я┐. п²я√я┤п╬пЁп╬ п╫п╣ п╬п╠я┤п╦я│п╩я▌я■я┌я▄я│я▐ - я┐я│п╣ п©я─п╦я┘п╬п╢п╦я┌я▄
+    п╡я√п╢ я│п╦я│я┌п╣п╪п╦ п╡п╤п╣ п©п╣я─п╣п╡я√я─п╣п╫п╦п╪. }
   THwDisk = record
     Name: string;          { /dev/sda, /dev/nvme0n1 }
     SizeBytes: Int64;
     Model: string;
     Removable: Boolean;
-    IdentityEvaluated: Boolean; { False означа╓ "не оц╕нено", а не mismatch/pass }
-    IdentityMatched: Boolean;  { чи зб╕гся з ╕дентиф╕кац╕╓ю проф╕лю }
-    HoldsKnown: Boolean;       { чи вдалося визначити, який диск трима╓ працюючу систему }
-    HoldsRunning: Boolean;     { диск трима╓ систему, з яко╖ ми працю╓мо; ц╕ллю бути не може }
+    IdentityEvaluated: Boolean; { False п╬п╥п╫п╟я┤п╟я■ "п╫п╣ п╬я├я√п╫п╣п╫п╬", п╟ п╫п╣ mismatch/pass }
+    IdentityMatched: Boolean;  { я┤п╦ п╥п╠я√пЁя│я▐ п╥ я√п╢п╣п╫я┌п╦я└я√п╨п╟я├я√я■я▌ п©я─п╬я└я√п╩я▌ }
+    HoldsKnown: Boolean;       { я┤п╦ п╡п╢п╟п╩п╬я│я▐ п╡п╦п╥п╫п╟я┤п╦я┌п╦, я▐п╨п╦п╧ п╢п╦я│п╨ я┌я─п╦п╪п╟я■ п©я─п╟я├я▌я▌я┤я┐ я│п╦я│я┌п╣п╪я┐ }
+    HoldsRunning: Boolean;     { п╢п╦я│п╨ я┌я─п╦п╪п╟я■ я│п╦я│я┌п╣п╪я┐, п╥ я▐п╨п╬я≈ п╪п╦ п©я─п╟я├я▌я■п╪п╬; я├я√п╩п╩я▌ п╠я┐я┌п╦ п╫п╣ п╪п╬п╤п╣ }
   end;
 
   THwDiskArray = array of THwDisk;
   THwTextArray = array of string;
 
-  { Стан зв╕ту wsm-hwcheck. }
+  { п║я┌п╟п╫ п╥п╡я√я┌я┐ wsm-hwcheck. }
   THwReportState = (
-    hrsMissing,    { зв╕ту нема╓ }
-    hrsStale,      { зв╕т ╓, але застар╕лий }
-    hrsFresh       { зв╕т ╓ ╕ св╕жий }
+    hrsMissing,    { п╥п╡я√я┌я┐ п╫п╣п╪п╟я■ }
+    hrsStale,      { п╥п╡я√я┌ я■, п╟п╩п╣ п╥п╟я│я┌п╟я─я√п╩п╦п╧ }
+    hrsFresh       { п╥п╡я√я┌ я■ я√ я│п╡я√п╤п╦п╧ }
   );
 
-  { Зн╕мок обладнання. Це ВСЕ, що ╕нсталятор зна╓ про зал╕зо. }
+  { п≈п╫я√п╪п╬п╨ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐. п╕п╣ п▓п║п∙, я┴п╬ я√п╫я│я┌п╟п╩я▐я┌п╬я─ п╥п╫п╟я■ п©я─п╬ п╥п╟п╩я√п╥п╬. }
   THwSnapshot = record
     Report: THwReportState;
     ReportId: string;
@@ -55,26 +55,26 @@ type
     MemoryMiB: LongInt;
     Firmware: string;      { uefi / bios }
     Disks: THwDiskArray;
-    SelectedDiskIndex: LongInt; { -1: ц╕ль ще не обрано }
-    { Проф╕ль: порожн╕й Slug означа╓ "не обрано". }
+    SelectedDiskIndex: LongInt; { -1: я├я√п╩я▄ я┴п╣ п╫п╣ п╬п╠я─п╟п╫п╬ }
+    { п÷я─п╬я└я√п╩я▄: п©п╬я─п╬п╤п╫я√п╧ Slug п╬п╥п╫п╟я┤п╟я■ "п╫п╣ п╬п╠я─п╟п╫п╬". }
     ProfileSlug: string;
     ProfileEvidenceSource: string; { provenance evidence bundle }
     ProfileHasEvidence: Boolean;
     ProfileMatchesReport: Boolean;
-    { Обмеження, в╕дом╕ з проф╕лю. Показуються як ╓. }
+    { п·п╠п╪п╣п╤п╣п╫п╫я▐, п╡я√п╢п╬п╪я√ п╥ п©я─п╬я└я√п╩я▌. п÷п╬п╨п╟п╥я┐я▌я┌я▄я│я▐ я▐п╨ я■. }
     KnownLimitations: THwTextArray;
-    { Що не оц╕нювалося взагал╕. }
+    { п╘п╬ п╫п╣ п╬я├я√п╫я▌п╡п╟п╩п╬я│я▐ п╡п╥п╟пЁп╟п╩я√. }
     NotAssessed: THwTextArray;
   end;
 
-  { Абстрактне джерело зн╕мка. }
+  { п░п╠я│я┌я─п╟п╨я┌п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╥п╫я√п╪п╨п╟. }
   THwProvider = class
   public
     function Snapshot: THwSnapshot; virtual; abstract;
   end;
 
-  { Джерело з готовим зн╕мком: для тест╕в ╕ для системи, яка вже
-    все з╕брала. }
+  { п■п╤п╣я─п╣п╩п╬ п╥ пЁп╬я┌п╬п╡п╦п╪ п╥п╫я√п╪п╨п╬п╪: п╢п╩я▐ я┌п╣я│я┌я√п╡ я√ п╢п╩я▐ я│п╦я│я┌п╣п╪п╦, я▐п╨п╟ п╡п╤п╣
+    п╡я│п╣ п╥я√п╠я─п╟п╩п╟. }
   TStaticHwProvider = class(THwProvider)
   private
     FSnapshot: THwSnapshot;
@@ -83,20 +83,20 @@ type
     function Snapshot: THwSnapshot; override;
   end;
 
-{ Синтетичн╕ машини для перев╕рок. Кожна - окремий випадок, який
-  ╕нсталятор мусить обробити правильно. }
-function SyntheticVerified: THwSnapshot;      { ╓ св╕жий зв╕т ╕ проф╕ль ╕з доказами }
-function SyntheticNoProfile: THwSnapshot;     { ╓ зв╕т, проф╕лю нема╓ }
+{ п║п╦п╫я┌п╣я┌п╦я┤п╫я√ п╪п╟я┬п╦п╫п╦ п╢п╩я▐ п©п╣я─п╣п╡я√я─п╬п╨. п п╬п╤п╫п╟ - п╬п╨я─п╣п╪п╦п╧ п╡п╦п©п╟п╢п╬п╨, я▐п╨п╦п╧
+  я√п╫я│я┌п╟п╩я▐я┌п╬я─ п╪я┐я│п╦я┌я▄ п╬п╠я─п╬п╠п╦я┌п╦ п©я─п╟п╡п╦п╩я▄п╫п╬. }
+function SyntheticVerified: THwSnapshot;      { я■ я│п╡я√п╤п╦п╧ п╥п╡я√я┌ я√ п©я─п╬я└я√п╩я▄ я√п╥ п╢п╬п╨п╟п╥п╟п╪п╦ }
+function SyntheticNoProfile: THwSnapshot;     { я■ п╥п╡я√я┌, п©я─п╬я└я√п╩я▌ п╫п╣п╪п╟я■ }
 function SyntheticNoReport: THwSnapshot;
-function SyntheticIdentityMismatch: THwSnapshot; { диск не зб╕га╓ться з ╕дентиф╕кац╕╓ю }
+function SyntheticIdentityMismatch: THwSnapshot; { п╢п╦я│п╨ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ я√п╢п╣п╫я┌п╦я└я√п╨п╟я├я√я■я▌ }
 
-{ Чи можна взагал╕ рухатися дал╕ кроку "Обладнання". }
+{ п╖п╦ п╪п╬п╤п╫п╟ п╡п╥п╟пЁп╟п╩я√ я─я┐я┘п╟я┌п╦я│я▐ п╢п╟п╩я√ п╨я─п╬п╨я┐ "п·п╠п╩п╟п╢п╫п╟п╫п╫я▐". }
 function HwAllowsProfile(const A: THwSnapshot): Boolean;
 
-{ Людська причина, чому не можна. Порожн╕й рядок - можна. }
+{ п⌡я▌п╢я│я▄п╨п╟ п©я─п╦я┤п╦п╫п╟, я┤п╬п╪я┐ п╫п╣ п╪п╬п╤п╫п╟. п÷п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ - п╪п╬п╤п╫п╟. }
 function HwBlockReason(const A: THwSnapshot): string;
 
-{ Ск╕льки диск╕в придатн╕ як ц╕ль. }
+{ п║п╨я√п╩я▄п╨п╦ п╢п╦я│п╨я√п╡ п©я─п╦п╢п╟я┌п╫я√ я▐п╨ я├я√п╩я▄. }
 function HwUsableDiskCount(const A: THwSnapshot): LongInt;
 function HwSelectedDiskAvailable(const A: THwSnapshot): Boolean;
 
@@ -153,8 +153,8 @@ begin
   Result := SyntheticVerified;
   Result.SelectedDiskIndex := -1;
 
-  { Без wsm-hwcheck нема╓ авторитетного inventory snapshot.
-    Нев╕дом╕ CPU/RAM/firmware/disks - "не оц╕нено", а не усп╕шна ╕нвентаризац╕я. }
+  { п▒п╣п╥ wsm-hwcheck п╫п╣п╪п╟я■ п╟п╡я┌п╬я─п╦я┌п╣я┌п╫п╬пЁп╬ inventory snapshot.
+    п²п╣п╡я√п╢п╬п╪я√ CPU/RAM/firmware/disks - "п╫п╣ п╬я├я√п╫п╣п╫п╬", п╟ п╫п╣ я┐я│п©я√я┬п╫п╟ я√п╫п╡п╣п╫я┌п╟я─п╦п╥п╟я├я√я▐. }
   Result.Report := hrsMissing;
   Result.ReportId := '';
   Result.SchemaVersion := '';
@@ -178,7 +178,7 @@ begin
   Result.Disks[0].IdentityMatched := False;
   Result.KnownLimitations := nil;
   SetLength(Result.KnownLimitations, 1);
-  Result.KnownLimitations[0] := '╤дентичн╕сть диска не зб╕га╓ться з проф╕лем';
+  Result.KnownLimitations[0] := 'п├п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╢п╦я│п╨п╟ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п©я─п╬я└я√п╩п╣п╪';
 end;
 
 function HwAllowsProfile(const A: THwSnapshot): Boolean;
@@ -191,12 +191,12 @@ begin
   Result := '';
   case A.Report of
     hrsMissing:
-      Result := 'Зв╕ту wsm-hwcheck нема╓ - обладнання не оц╕нено.';
+      Result := 'п≈п╡я√я┌я┐ wsm-hwcheck п╫п╣п╪п╟я■ - п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╫п╣ п╬я├я√п╫п╣п╫п╬.';
     hrsStale:
-      Result := 'Зв╕т wsm-hwcheck застар╕лий - потр╕бен новий.';
+      Result := 'п≈п╡я√я┌ wsm-hwcheck п╥п╟я│я┌п╟я─я√п╩п╦п╧ - п©п╬я┌я─я√п╠п╣п╫ п╫п╬п╡п╦п╧.';
     hrsFresh:
       if A.ReportId = '' then
-        Result := 'Зв╕т без ╕дентиф╕катора - прийняти не можна.';
+        Result := 'п≈п╡я√я┌ п╠п╣п╥ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─п╟ - п©я─п╦п╧п╫я▐я┌п╦ п╫п╣ п╪п╬п╤п╫п╟.';
   end;
 end;
 

@@ -1,14 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Рядков╕ л╕терали й стал╕ масиви в KOI8-U: К╕сточка мусить зберегти
-  байти джерела без перекодування. Кожен байт перев╕ря╓мо через Ord(),
-  тому програма не залежить в╕д того, чим кодували файл - вона ф╕ксу╓,
-  що байти д╕йшли до виконання незм╕неними. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ UTF-8-п╢п╤п╣я─п╣п╩п╬ п╥ я▐п╡п╫п╦п╪п╦ KOI8-U п╠п╟п╧я┌п╟п╪п╦ п╢п╟п╫п╦я┘. п я√я│я┌п╬я┤п╨п╟ п╪п╟я■ п╥п╠п╣я─п╣пЁя┌п╦ я≈я┘
+  п╠п╣п╥ п╢п╣п╨п╬п╢я┐п╡п╟п╫п╫я▐ я┌п╟ п©п╬п╡я┌п╬я─п╫п╬пЁп╬ п╨п╬п╢я┐п╡п╟п╫п╫я▐. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_koi8u_literal;
 
 const
-  Name: PChar = 'Укра╖на';
-  Parts: array[0..3] of PChar = ('╕', '╖', '╜', '╓');
+  Name: PChar = #$F5#$CB#$D2#$C1#$A7#$CE#$C1;
+  Parts: array[0..3] of PChar = (#$A6, #$A7, #$AD, #$A4);
 
 var
   Same: PChar;
@@ -22,6 +20,6 @@ begin
   if Ord(Parts[1][0]) <> $A7 then Halt(6);
   if Ord(Parts[2][0]) <> $AD then Halt(7);
   if Ord(Parts[3][0]) <> $A4 then Halt(8);
-  Same := 'Укра╖на';
+  Same := #$F5#$CB#$D2#$C1#$A7#$CE#$C1;
   if Ord(Same[4]) <> $A7 then Halt(9);
 end.

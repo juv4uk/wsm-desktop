@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Читання й запис файла для буфера редактора (#1472). Запис атомарний: спершу сус╕дн╕й
-  тимчасовий файл ╕з fsync, пот╕м перейменування. Окремо в╕д vy_editbuf, щоб буфер не
-  залежав в╕д файлово╖ системи.
+  п╖п╦я┌п╟п╫п╫я▐ п╧ п╥п╟п©п╦я│ я└п╟п╧п╩п╟ п╢п╩я▐ п╠я┐я└п╣я─п╟ я─п╣п╢п╟п╨я┌п╬я─п╟ (#1472). п≈п╟п©п╦я│ п╟я┌п╬п╪п╟я─п╫п╦п╧: я│п©п╣я─я┬я┐ я│я┐я│я√п╢п╫я√п╧
+  я┌п╦п╪я┤п╟я│п╬п╡п╦п╧ я└п╟п╧п╩ я√п╥ fsync, п©п╬я┌я√п╪ п©п╣я─п╣п╧п╪п╣п╫я┐п╡п╟п╫п╫я▐. п·п╨я─п╣п╪п╬ п╡я√п╢ vy_editbuf, я┴п╬п╠ п╠я┐я└п╣я─ п╫п╣
+  п╥п╟п╩п╣п╤п╟п╡ п╡я√п╢ я└п╟п╧п╩п╬п╡п╬я≈ я│п╦я│я┌п╣п╪п╦.
 }
 unit vy_editfile;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -16,9 +16,9 @@ uses
 const
   EditFileMax = 16 * 1024 * 1024;
 
-{ '' або причина; при помилц╕ буфер не зм╕ню╓ться. }
+{ '' п╟п╠п╬ п©я─п╦я┤п╦п╫п╟; п©я─п╦ п©п╬п╪п╦п╩я├я√ п╠я┐я└п╣я─ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐. }
 function EditLoadFile(const Path: string; var B: TEditBuf): string;
-{ '' або причина; при помилц╕ старий файл лиша╓ться ц╕лим. }
+{ '' п╟п╠п╬ п©я─п╦я┤п╦п╫п╟; п©я─п╦ п©п╬п╪п╦п╩я├я√ я│я┌п╟я─п╦п╧ я└п╟п╧п╩ п╩п╦я┬п╟я■я┌я▄я│я▐ я├я√п╩п╦п╪. }
 function EditSaveFile(const Path: string; var B: TEditBuf): string;
 
 implementation
@@ -36,16 +36,16 @@ var
 begin
   Result := '';
   {$IFDEF UNIX}
-  { канал чи пристр╕й зам╕сть файла п╕дв╕сив би систему }
+  { п╨п╟п╫п╟п╩ я┤п╦ п©я─п╦я│я┌я─я√п╧ п╥п╟п╪я√я│я┌я▄ я└п╟п╧п╩п╟ п©я√п╢п╡я√я│п╦п╡ п╠п╦ я│п╦я│я┌п╣п╪я┐ }
   if (FpStat(Path, St) <> 0) or not FpS_ISREG(St.st_mode) then
-    Exit('не звичайний файл: ' + Path);
+    Exit('п╫п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩: ' + Path);
   {$ENDIF}
   Text := '';
   try
     F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
     try
       if F.Size > EditFileMax then
-        Exit('файл завеликий: ' + Path);
+        Exit('я└п╟п╧п╩ п╥п╟п╡п╣п╩п╦п╨п╦п╧: ' + Path);
       SetLength(Text, F.Size);
       if F.Size > 0 then
         F.ReadBuffer(Text[1], F.Size);
@@ -54,7 +54,7 @@ begin
     end;
   except
     on E: Exception do
-      Exit('не вдалось прочитати ' + Path + ': ' + E.Message);
+      Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▄ п©я─п╬я┤п╦я┌п╟я┌п╦ ' + Path + ': ' + E.Message);
   end;
   EditSetText(B, Text);
 end;
@@ -72,7 +72,7 @@ var
 begin
   Target := Path;
   {$IFDEF UNIX}
-  { посилання лиша╓ться посиланням: пишемо в те, на що воно вказу╓ }
+  { п©п╬я│п╦п╩п╟п╫п╫я▐ п╩п╦я┬п╟я■я┌я▄я│я▐ п©п╬я│п╦п╩п╟п╫п╫я▐п╪: п©п╦я┬п╣п╪п╬ п╡ я┌п╣, п╫п╟ я┴п╬ п╡п╬п╫п╬ п╡п╨п╟п╥я┐я■ }
   for I := 1 to 16 do
   begin
     Link := FpReadLink(Target);
@@ -88,7 +88,7 @@ begin
   Tmp := Target + '.vy-tmp';
   H := FileCreate(Tmp);
   if H = THandle(-1) then
-    Exit('не вдалось створити ' + Tmp);
+    Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▄ я│я┌п╡п╬я─п╦я┌п╦ ' + Tmp);
   Done := 0;
   while Done < Length(Data) do
   begin
@@ -97,7 +97,7 @@ begin
     begin
       FileClose(H);
       DeleteFile(Tmp);
-      Exit('запис не завершено: ' + Target);
+      Exit('п╥п╟п©п╦я│ п╫п╣ п╥п╟п╡п╣я─я┬п╣п╫п╬: ' + Target);
     end;
     Inc(Done, N);
   end;
@@ -105,20 +105,20 @@ begin
   begin
     FileClose(H);
     DeleteFile(Tmp);
-    Exit('не вдалось скинути на диск: ' + Target);
+    Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▄ я│п╨п╦п╫я┐я┌п╦ п╫п╟ п╢п╦я│п╨: ' + Target);
   end;
   FileClose(H);
   {$IFDEF UNIX}
   if FpStat(Target, St) = 0 then
-    FpChmod(Tmp, St.st_mode and &7777);   { права старого файла лишаються }
+    FpChmod(Tmp, St.st_mode and &7777);   { п©я─п╟п╡п╟ я│я┌п╟я─п╬пЁп╬ я└п╟п╧п╩п╟ п╩п╦я┬п╟я▌я┌я▄я│я▐ }
   {$ENDIF}
   {$IFDEF WINDOWS}
-  DeleteFile(Target);      { Windows не п╕дм╕ня╓ наявний файл перейменуванням; лише для розробки }
+  DeleteFile(Target);      { Windows п╫п╣ п©я√п╢п╪я√п╫я▐я■ п╫п╟я▐п╡п╫п╦п╧ я└п╟п╧п╩ п©п╣я─п╣п╧п╪п╣п╫я┐п╡п╟п╫п╫я▐п╪; п╩п╦я┬п╣ п╢п╩я▐ я─п╬п╥я─п╬п╠п╨п╦ }
   {$ENDIF}
   if not RenameFile(Tmp, Target) then
   begin
     DeleteFile(Tmp);
-    Exit('не вдалось зам╕нити ' + Target);
+    Exit('п╫п╣ п╡п╢п╟п╩п╬я│я▄ п╥п╟п╪я√п╫п╦я┌п╦ ' + Target);
   end;
   EditMarkSaved(B);
   Result := '';

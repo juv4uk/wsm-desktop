@@ -17,10 +17,11 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-literals check-koi8u-names check-koi8u-converter check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-koi8u-display check-encoding-tree
+check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-names check-koi8u-converter check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-koi8u-display check-encoding-tree
 
 check-kernel-clock:
 	$(MAKE) --no-print-directory kernel-clock-source-policy
+# Історичний підрахунок UTF-8-літералів, не входить до чинного приймання.
 check-koi8u-literals:
 	mkdir -p build/fpc/koi8u
 	$(FPC) -O2 -Mobjfpc -Sh -Futools/pascal/kistochka -FUbuild/fpc/koi8u -FEbuild/fpc/koi8u -okistochka-koi8u-literals tools/pascal/kistochka/kistochka_koi8u_literals.pas
@@ -50,6 +51,7 @@ check-koi8u-display:
 	sh scripts/check-koi8u-display.sh
 
 check-encoding-tree:
+	sh tests/test-migrate-koi8u-to-utf8.sh
 	sh tests/test-encoding-tree-scan.sh
 	sh scripts/check-encoding-tree.sh
 

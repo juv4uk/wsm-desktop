@@ -1,17 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест Utf8SafeTruncate - сп╕льного обр╕зання рядк╕в.
+{ п║п╟п╪п╬я┌п╣я│я┌ Utf8SafeTruncate - я│п©я√п╩я▄п╫п╬пЁп╬ п╬п╠я─я√п╥п╟п╫п╫я▐ я─я▐п╢п╨я√п╡.
 
-  В╕д ц╕╓╖ функц╕╖ залежать vy_wm, vy_proto, vy_ctrl ╕
-  vy_shepherd: ус╕ вони кладуть текст у ShortString. Тест
-  перев╕ря╓, що межа завжди припада╓ на межу символа.
+  п▓я√п╢ я├я√я■я≈ я└я┐п╫п╨я├я√я≈ п╥п╟п╩п╣п╤п╟я┌я▄ vy_wm, vy_proto, vy_ctrl я√
+  vy_shepherd: я┐я│я√ п╡п╬п╫п╦ п╨п╩п╟п╢я┐я┌я▄ я┌п╣п╨я│я┌ я┐ ShortString. п╒п╣я│я┌
+  п©п╣я─п╣п╡я√я─я▐я■, я┴п╬ п╪п╣п╤п╟ п╥п╟п╡п╤п╢п╦ п©я─п╦п©п╟п╢п╟я■ п╫п╟ п╪п╣п╤я┐ я│п╦п╪п╡п╬п╩п╟.
 
-  Запуск: vy_text_utf8_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_text_utf8_selftest --selftest }
 
 program vy_text_utf8_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_text, vy_koi8u_text;
 
 var
@@ -30,7 +31,7 @@ begin
   end;
 end;
 
-{ Чи зак╕нчу╓ться рядок на меж╕ UTF-8 символа. }
+{ п╖п╦ п╥п╟п╨я√п╫я┤я┐я■я┌я▄я│я▐ я─я▐п╢п╬п╨ п╫п╟ п╪п╣п╤я√ UTF-8 я│п╦п╪п╡п╬п╩п╟. }
 function ValidEnd(const S: string): Boolean;
 var
   N, i: LongInt;
@@ -52,101 +53,98 @@ var
   TextValue, Suffix, ExpectedText: TKoi8UText;
   Buffer, SuffixBuffer, ExpectedBuffer: array[0..511] of Byte;
   ByteValue: Byte;
-  AllBytesOk, InitOk: Boolean;
+  AllBytesOk, AllBoundariesOk, InitOk: Boolean;
   i, N: LongInt;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: vy_text_utf8_selftest --selftest');
+    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_text_utf8_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== Короткий рядок не ч╕па╓ться ==');
+  WriteLn('== п п╬я─п╬я┌п╨п╦п╧ я─я▐п╢п╬п╨ п╫п╣ я┤я√п©п╟я■я┌я▄я│я▐ ==');
 
-  Check('порожн╕й', Utf8SafeTruncate('', 10) = '');
-  Check('коротший за межу', Utf8SafeTruncate('аб', 10) = 'аб');
-  Check('р╕вно по меж╕', Utf8SafeTruncate('аб', 4) = 'аб');
+  Check('п©п╬я─п╬п╤п╫я√п╧', Utf8SafeTruncate('', 10) = '');
+  Check('п╨п╬я─п╬я┌я┬п╦п╧ п╥п╟ п╪п╣п╤я┐', Utf8SafeTruncate('п╟п╠', 10) = 'п╟п╠');
+  Check('я─я√п╡п╫п╬ п©п╬ п╪п╣п╤я√', Utf8SafeTruncate('п╟п╠', 4) = 'п╟п╠');
 
-  WriteLn('== Кирилиця (один байт KOI8-U) ==');
+  WriteLn('== п п╦я─п╦п╩п╦я├я▐ UTF-8 ==');
 
-  { Внутр╕шн╕й текст системи - KOI8-U, тому одна л╕тера це один байт ╕
-    обр╕зання н╕коли не рве символ: межа припада╓ р╕вно на MaxBytes. }
-  S := 'абвгд';  { 5 байт╕в }
-  Check('межа 9 - усе', Utf8SafeTruncate(S, 9) = S);
-  Check('межа 5 - усе', Utf8SafeTruncate(S, 5) = S);
-  Check('межа 4 - чотири л╕тери', Utf8SafeTruncate(S, 4) = 'абвг',
+  S := 'п╟п╠п╡пЁп╢';  { 10 п╠п╟п╧я┌я√п╡, 5 п╨п╬п╢п╬п╡п╦я┘ я┌п╬я┤п╬п╨ }
+  Check('п╪п╣п╤п╟ 9 - я┤п╬я┌п╦я─п╦ п©п╬п╡п╫я√ п╩я√я┌п╣я─п╦', Utf8SafeTruncate(S, 9) = 'п╟п╠п╡пЁ',
+    Utf8SafeTruncate(S, 9));
+  Check('п╪п╣п╤п╟ 5 - п╢п╡я√ п©п╬п╡п╫я√ п╩я√я┌п╣я─п╦', Utf8SafeTruncate(S, 5) = 'п╟п╠',
+    Utf8SafeTruncate(S, 5));
+  Check('п╪п╣п╤п╟ 4 - п╢п╡я√ п©п╬п╡п╫я√ п╩я√я┌п╣я─п╦', Utf8SafeTruncate(S, 4) = 'п╟п╠',
     Utf8SafeTruncate(S, 4));
-  Check('межа 3 - три л╕тери', Utf8SafeTruncate(S, 3) = 'абв',
+  Check('п╪п╣п╤п╟ 3 - п╬п╢п╫п╟ п©п╬п╡п╫п╟ п╩я√я┌п╣я─п╟', Utf8SafeTruncate(S, 3) = 'п╟',
     Utf8SafeTruncate(S, 3));
-  Check('межа 1 - одна л╕тера', Utf8SafeTruncate(S, 1) = 'а',
+  Check('п╪п╣п╤п╟ 1 п╫п╣ п╡п╪я√я┴я┐я■ п╩я√я┌п╣я─я┐', Utf8SafeTruncate(S, 1) = '',
     '"' + Utf8SafeTruncate(S, 1) + '"');
-  Check('межа 0 - н╕чого', Utf8SafeTruncate(S, 0) = '');
+  Check('п╪п╣п╤п╟ 0 - п╫я√я┤п╬пЁп╬', Utf8SafeTruncate(S, 0) = '');
 
-  WriteLn('== Результат завжди преф╕кс т╕╓╖ само╖ довжини ==');
+  WriteLn('== п═п╣п╥я┐п╩я▄я┌п╟я┌ п╥п╟п╡п╤п╢п╦ п©я─п╣я└я√п╨я│ я┌я√я■я≈ я│п╟п╪п╬я≈ п╢п╬п╡п╤п╦п╫п╦ ==');
 
   S := '';
   for i := 1 to 40 do
-    S := S + 'Я';
+    S := S + 'п╞';
+  AllBoundariesOk := True;
   for N := 0 to Length(S) do
   begin
     T := Utf8SafeTruncate(S, N);
-    if (Length(T) <> N) or (Copy(S, 1, N) <> T) then
-    begin
-      Check(Format('межа %d да╓ преф╕кс', [N]), False,
-        Format('%d байт╕в', [Length(T)]));
-      Break;
-    end;
+    if (Length(T) > N) or (Copy(S, 1, Length(T)) <> T) or
+       (not ValidEnd(T)) then
+      AllBoundariesOk := False;
   end;
-  Check('ус╕ меж╕ в╕д 0 до 40 дають преф╕кс', True);
+  Check('я┐я│я√ п╪п╣п╤я√ п╢п╟я▌я┌я▄ п©п╬п╡п╫п╦п╧ UTF-8 п©я─п╣я└я√п╨я│', AllBoundariesOk);
 
 
-  WriteLn('== З╕псований вх╕д ==');
+  WriteLn('== п≈я√п©я│п╬п╡п╟п╫п╦п╧ п╡я┘я√п╢ ==');
 
-  { Об╕рвана посл╕довн╕сть: стартовий байт двобaйтового символа
-    без продовження. }
+  { п·п╠я√я─п╡п╟п╫п╟ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄: я│я┌п╟я─я┌п╬п╡п╦п╧ п╠п╟п╧я┌ п╢п╡п╬п╠aп╧я┌п╬п╡п╬пЁп╬ я│п╦п╪п╡п╬п╩п╟
+    п╠п╣п╥ п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐. }
   S := #$D0;
-  Check('об╕рваний стартовий байт не валить', True);
-  Check('об╕рваний не довший за межу', Length(Utf8SafeTruncate(S, 1)) <= 1);
-  Check('об╕рваний з межею 5 не довший за рядок',
+  Check('п╬п╠я√я─п╡п╟п╫п╦п╧ я│я┌п╟я─я┌п╬п╡п╦п╧ п╠п╟п╧я┌ п╫п╣ п╡п╟п╩п╦я┌я▄', True);
+  Check('п╬п╠я√я─п╡п╟п╫п╦п╧ п╫п╣ п╢п╬п╡я┬п╦п╧ п╥п╟ п╪п╣п╤я┐', Length(Utf8SafeTruncate(S, 1)) <= 1);
+  Check('п╬п╠я√я─п╡п╟п╫п╦п╧ п╥ п╪п╣п╤п╣я▌ 5 п╫п╣ п╢п╬п╡я┬п╦п╧ п╥п╟ я─я▐п╢п╬п╨',
     Length(Utf8SafeTruncate(S, 5)) = 1,
     Format('%d', [Length(Utf8SafeTruncate(S, 5))]));
 
-  { Самотн╕й байт-продовження без старту. }
+  { п║п╟п╪п╬я┌п╫я√п╧ п╠п╟п╧я┌-п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐ п╠п╣п╥ я│я┌п╟я─я┌я┐. }
   S := #$80#$80#$80;
-  Check('самотн╕ продовження не валять', True);
-  Check('самотн╕ продовження не довш╕ за межу',
+  Check('я│п╟п╪п╬я┌п╫я√ п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐ п╫п╣ п╡п╟п╩я▐я┌я▄', True);
+  Check('я│п╟п╪п╬я┌п╫я√ п©я─п╬п╢п╬п╡п╤п╣п╫п╫я▐ п╫п╣ п╢п╬п╡я┬я√ п╥п╟ п╪п╣п╤я┐',
     Length(Utf8SafeTruncate(S, 2)) <= 2);
 
-  { Порожн╕й стартовий байт 4-байтово╖ посл╕довност╕. }
+  { п÷п╬я─п╬п╤п╫я√п╧ я│я┌п╟я─я┌п╬п╡п╦п╧ п╠п╟п╧я┌ 4-п╠п╟п╧я┌п╬п╡п╬я≈ п©п╬я│п╩я√п╢п╬п╡п╫п╬я│я┌я√. }
   S := #$F0 + 'ab';
-  Check('об╕рваний 4-байтовий старт не валить', True);
-  Check('об╕рваний 4-байтовий не довший за рядок',
+  Check('п╬п╠я√я─п╡п╟п╫п╦п╧ 4-п╠п╟п╧я┌п╬п╡п╦п╧ я│я┌п╟я─я┌ п╫п╣ п╡п╟п╩п╦я┌я▄', True);
+  Check('п╬п╠я√я─п╡п╟п╫п╦п╧ 4-п╠п╟п╧я┌п╬п╡п╦п╧ п╫п╣ п╢п╬п╡я┬п╦п╧ п╥п╟ я─я▐п╢п╬п╨',
     Length(Utf8SafeTruncate(S, 10)) = 3);
 
-  WriteLn('== М╕шаний текст ==');
+  WriteLn('== п°я√я┬п╟п╫п╦п╧ я┌п╣п╨я│я┌ ==');
 
-  S := 'aЯbЮc╢';
+  S := 'aп╞bп╝cп└';
   for N := 0 to Length(S) do
     if not ValidEnd(Utf8SafeTruncate(S, N)) then
     begin
-      Check(Format('м╕шаний, межа %d', [N]), False, 'об╕рвано');
+      Check(Format('п╪я√я┬п╟п╫п╦п╧, п╪п╣п╤п╟ %d', [N]), False, 'п╬п╠я√я─п╡п╟п╫п╬');
       Break;
     end;
-  Check('м╕шаний текст обр╕за╓ться безпечно', True);
+  Check('п╪я√я┬п╟п╫п╦п╧ я┌п╣п╨я│я┌ п╬п╠я─я√п╥п╟я■я┌я▄я│я▐ п╠п╣п╥п©п╣я┤п╫п╬', True);
 
-  WriteLn('== Зр╕з внутр╕шнього тексту KOI8-U ==');
+  WriteLn('== п≈я─я√п╥ п╡п╫я┐я┌я─я√я┬п╫я▄п╬пЁп╬ я┌п╣п╨я│я┌я┐ KOI8-U ==');
 
-  { Зр╕з не волод╕╓ буфером ╕ не перекодову╓ його. Кожне значення
-    00..FF ма╓ лишитися точним байтом ╕ одн╕╓ю текстовою позиц╕╓ю. }
+  { п≈я─я√п╥ п╫п╣ п╡п╬п╩п╬п╢я√я■ п╠я┐я└п╣я─п╬п╪ я√ п╫п╣ п©п╣я─п╣п╨п╬п╢п╬п╡я┐я■ п╧п╬пЁп╬. п п╬п╤п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐
+    00..FF п╪п╟я■ п╩п╦я┬п╦я┌п╦я│я▐ я┌п╬я┤п╫п╦п╪ п╠п╟п╧я┌п╬п╪ я√ п╬п╢п╫я√я■я▌ я┌п╣п╨я│я┌п╬п╡п╬я▌ п©п╬п╥п╦я├я√я■я▌. }
   for i := 0 to 255 do
     Buffer[i] := i;
   InitOk := Koi8UTextInit(TextValue, @Buffer[0], 256, 512);
-  Check('╕н╕ц╕ал╕зац╕я зр╕зу над готовим KOI8-U буфером', InitOk);
-  Check('довжина зр╕зу дор╕вню╓ к╕лькост╕ байт╕в',
+  Check('я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я▐ п╥я─я√п╥я┐ п╫п╟п╢ пЁп╬я┌п╬п╡п╦п╪ KOI8-U п╠я┐я└п╣я─п╬п╪', InitOk);
+  Check('п╢п╬п╡п╤п╦п╫п╟ п╥я─я√п╥я┐ п╢п╬я─я√п╡п╫я▌я■ п╨я√п╩я▄п╨п╬я│я┌я√ п╠п╟п╧я┌я√п╡',
     TextValue.ByteLength = 256);
   AllBytesOk := InitOk;
   if InitOk then
@@ -154,53 +152,53 @@ begin
       if (not Koi8UTextByteAt(TextValue, i, ByteValue)) or
          (ByteValue <> i) or (TextValue.Data[i] <> i) then
         AllBytesOk := False;
-  Check('ус╕ байти 00..FF читаються без зм╕н', AllBytesOk);
+  Check('я┐я│я√ п╠п╟п╧я┌п╦ 00..FF я┤п╦я┌п╟я▌я┌я▄я│я▐ п╠п╣п╥ п╥п╪я√п╫', AllBytesOk);
 
   ByteValue := $FF;
-  Check('читання за к╕нцем в╕дхиля╓ться й поверта╓ нуль',
+  Check('я┤п╦я┌п╟п╫п╫я▐ п╥п╟ п╨я√п╫я├п╣п╪ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╧ п©п╬п╡п╣я─я┌п╟я■ п╫я┐п╩я▄',
     (not Koi8UTextByteAt(TextValue, 256, ByteValue)) and
     (ByteValue = 0));
-  Check('негативний ╕ндекс в╕дхиля╓ться',
+  Check('п╫п╣пЁп╟я┌п╦п╡п╫п╦п╧ я√п╫п╢п╣п╨я│ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not Koi8UTextByteAt(TextValue, -1, ByteValue));
 
-  { Контрольн╕ байти, NUL та append. }
+  { п п╬п╫я┌я─п╬п╩я▄п╫я√ п╠п╟п╧я┌п╦, NUL я┌п╟ append. }
   Buffer[0] := $00;
   Buffer[1] := $A4;
   Buffer[2] := $B4;
-  Check('перевстановлення довжини лиша╓ NUL/A4/B4',
+  Check('п©п╣я─п╣п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п╢п╬п╡п╤п╦п╫п╦ п╩п╦я┬п╟я■ NUL/A4/B4',
     Koi8UTextInit(TextValue, @Buffer[0], 3, 5));
-  Check('додавання $FF ма╓ усп╕х',
+  Check('п╢п╬п╢п╟п╡п╟п╫п╫я▐ $FF п╪п╟я■ я┐я│п©я√я┘',
     Koi8UTextAppendByte(TextValue, $FF));
   SuffixBuffer[0] := $A6;
-  Check('╕н╕ц╕ал╕зац╕я суф╕кса', Koi8UTextInit(Suffix, @SuffixBuffer[0], 1, 1));
-  Check('додавання суф╕кса ма╓ усп╕х', Koi8UTextAppend(TextValue, Suffix));
+  Check('я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я▐ я│я┐я└я√п╨я│п╟', Koi8UTextInit(Suffix, @SuffixBuffer[0], 1, 1));
+  Check('п╢п╬п╢п╟п╡п╟п╫п╫я▐ я│я┐я└я√п╨я│п╟ п╪п╟я■ я┐я│п©я√я┘', Koi8UTextAppend(TextValue, Suffix));
 
   ExpectedBuffer[0] := $00;
   ExpectedBuffer[1] := $A4;
   ExpectedBuffer[2] := $B4;
   ExpectedBuffer[3] := $FF;
   ExpectedBuffer[4] := $A6;
-  Check('оч╕куваний зр╕з ╕н╕ц╕ал╕зовано',
+  Check('п╬я┤я√п╨я┐п╡п╟п╫п╦п╧ п╥я─я√п╥ я√п╫я√я├я√п╟п╩я√п╥п╬п╡п╟п╫п╬',
     Koi8UTextInit(ExpectedText, @ExpectedBuffer[0], 5, 5));
-  Check('append збер╕г точн╕ байти та ╖хн╕й порядок',
+  Check('append п╥п╠п╣я─я√пЁ я┌п╬я┤п╫я√ п╠п╟п╧я┌п╦ я┌п╟ я≈я┘п╫я√п╧ п©п╬я─я▐п╢п╬п╨',
     Koi8UTextEqual(TextValue, ExpectedText));
 
-  { Переповнення ма╓ бути атомарним: ан╕ довжина, ан╕ байти не зм╕нюються. }
-  Check('переповнення append в╕дхиля╓ться',
+  { п÷п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ п╪п╟я■ п╠я┐я┌п╦ п╟я┌п╬п╪п╟я─п╫п╦п╪: п╟п╫я√ п╢п╬п╡п╤п╦п╫п╟, п╟п╫я√ п╠п╟п╧я┌п╦ п╫п╣ п╥п╪я√п╫я▌я▌я┌я▄я│я▐. }
+  Check('п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ append п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not Koi8UTextAppendByte(TextValue, $55));
-  Check('п╕сля в╕дмови буфер ╕ довжина не зм╕нилися',
+  Check('п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ п╠я┐я└п╣я─ я√ п╢п╬п╡п╤п╦п╫п╟ п╫п╣ п╥п╪я√п╫п╦п╩п╦я│я▐',
     Koi8UTextEqual(TextValue, ExpectedText) and (TextValue.ByteLength = 5));
-  Check('некоректний буфер в╕дхиля╓ться',
+  Check('п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ п╠я┐я└п╣я─ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not Koi8UTextInit(Suffix, nil, 1, 1));
   Koi8UTextClear(TextValue);
-  Check('очищення збер╕га╓ буфер ╕ скида╓ довжину',
+  Check('п╬я┤п╦я┴п╣п╫п╫я▐ п╥п╠п╣я─я√пЁп╟я■ п╠я┐я└п╣я─ я√ я│п╨п╦п╢п╟я■ п╢п╬п╡п╤п╦п╫я┐',
     (TextValue.Data = @Buffer[0]) and (TextValue.ByteLength = 0));
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.

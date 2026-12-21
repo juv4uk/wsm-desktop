@@ -1,2 +1,2 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Створено ui/tools/icon_workbench.pas; не редагувати вручну. }
+{ п║я┌п╡п╬я─п╣п╫п╬ ui/tools/icon_workbench.pas; п╫п╣ я─п╣п╢п╟пЁя┐п╡п╟я┌п╦ п╡я─я┐я┤п╫я┐. }

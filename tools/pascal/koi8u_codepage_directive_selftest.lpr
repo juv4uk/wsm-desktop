@@ -2,7 +2,7 @@
 program koi8u_codepage_directive_selftest;
 
 {$mode objfpc}{$H+}
-{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$CODEPAGE UTF8}
 
 uses
   cwstring;
@@ -18,8 +18,8 @@ var
   I: LongInt;
 
 begin
-  RawText := 'Прив╕т';
-  Utf8Text := 'Прив╕т';
+  RawText := 'п÷я─п╦п╡я√я┌';
+  Utf8Text := 'п÷я─п╦п╡я√я┌';
 
   if StringCodePage(RawText) <> 21866 then
     Halt(1);

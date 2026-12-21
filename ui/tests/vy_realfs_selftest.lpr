@@ -1,25 +1,25 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперев╕рка справжньо╖ файлово╖ системи (ui/src/vy_realfs.pas).
+  п║п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ я│п©я─п╟п╡п╤п╫я▄п╬я≈ я└п╟п╧п╩п╬п╡п╬я≈ я│п╦я│я┌п╣п╪п╦ (ui/src/vy_realfs.pas).
 
-  TRealFs показу╓ каталоги й файли п╕д заданим коренем ╕ Н╤ЧОГО не
-  зм╕ню╓: MakeDir, Copy, Move, Remove завжди в╕дмовляють. Це не
-  зручн╕сть, а межа безпеки - Командер не ма╓ права писати.
+  TRealFs п©п╬п╨п╟п╥я┐я■ п╨п╟я┌п╟п╩п╬пЁп╦ п╧ я└п╟п╧п╩п╦ п©я√п╢ п╥п╟п╢п╟п╫п╦п╪ п╨п╬я─п╣п╫п╣п╪ я√ п²п├п╖п·п⌠п· п╫п╣
+  п╥п╪я√п╫я▌я■: MakeDir, Copy, Move, Remove п╥п╟п╡п╤п╢п╦ п╡я√п╢п╪п╬п╡п╩я▐я▌я┌я▄. п╕п╣ п╫п╣
+  п╥я─я┐я┤п╫я√я│я┌я▄, п╟ п╪п╣п╤п╟ п╠п╣п╥п©п╣п╨п╦ - п п╬п╪п╟п╫п╢п╣я─ п╫п╣ п╪п╟я■ п©я─п╟п╡п╟ п©п╦я│п╟я┌п╦.
 
-  Перев╕ря╓мо саме межу, а не косметику:
+  п÷п╣я─п╣п╡я√я─я▐я■п╪п╬ я│п╟п╪п╣ п╪п╣п╤я┐, п╟ п╫п╣ п╨п╬я│п╪п╣я┌п╦п╨я┐:
 
-    - ReadOnly ╕стинний, а вс╕ чотири зм╕нювальн╕ операц╕╖ - False;
-    - '..' у шляху в╕дхиля╓ться;
-    - Exists/IsDir розр╕зняють файл, теку й в╕дсутн╓;
-    - List поверта╓ те, що ми створили;
-    - ReadHead чита╓ початок ╕ поважа╓ Max.
+    - ReadOnly я√я│я┌п╦п╫п╫п╦п╧, п╟ п╡я│я√ я┤п╬я┌п╦я─п╦ п╥п╪я√п╫я▌п╡п╟п╩я▄п╫я√ п╬п©п╣я─п╟я├я√я≈ - False;
+    - '..' я┐ я┬п╩я▐я┘я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐;
+    - Exists/IsDir я─п╬п╥я─я√п╥п╫я▐я▌я┌я▄ я└п╟п╧п╩, я┌п╣п╨я┐ п╧ п╡я√п╢я│я┐я┌п╫я■;
+    - List п©п╬п╡п╣я─я┌п╟я■ я┌п╣, я┴п╬ п╪п╦ я│я┌п╡п╬я─п╦п╩п╦;
+    - ReadHead я┤п╦я┌п╟я■ п©п╬я┤п╟я┌п╬п╨ я√ п©п╬п╡п╟п╤п╟я■ Max.
 
-  Тека для тесту створю╓ться в тимчасовому каталоз╕ й прибира╓ться.
+  п╒п╣п╨п╟ п╢п╩я▐ я┌п╣я│я┌я┐ я│я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╡ я┌п╦п╪я┤п╟я│п╬п╡п╬п╪я┐ п╨п╟я┌п╟п╩п╬п╥я√ п╧ п©я─п╦п╠п╦я─п╟я■я┌я▄я│я▐.
 }
 
 program vy_realfs_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, Classes, vy_fm, vy_realfs;
@@ -70,13 +70,13 @@ var
 begin
   Fs := TRealFs.Create(Root);
   try
-    Check('система позначена як read-only', Fs.ReadOnly);
-    Check('MakeDir в╕дмовля╓', not Fs.MakeDir('/newdir'));
-    Check('Copy в╕дмовля╓', not Fs.Copy('/a.txt', '/b.txt'));
-    Check('Move в╕дмовля╓', not Fs.Move('/a.txt', '/c.txt'));
-    Check('Remove в╕дмовля╓', not Fs.Remove('/a.txt'));
-    Check('п╕сля в╕дмов файл на м╕сц╕', FileExists(Root + '/a.txt'));
-    Check('п╕сля в╕дмов теки нема╓', not DirectoryExists(Root + '/newdir'));
+    Check('я│п╦я│я┌п╣п╪п╟ п©п╬п╥п╫п╟я┤п╣п╫п╟ я▐п╨ read-only', Fs.ReadOnly);
+    Check('MakeDir п╡я√п╢п╪п╬п╡п╩я▐я■', not Fs.MakeDir('/newdir'));
+    Check('Copy п╡я√п╢п╪п╬п╡п╩я▐я■', not Fs.Copy('/a.txt', '/b.txt'));
+    Check('Move п╡я√п╢п╪п╬п╡п╩я▐я■', not Fs.Move('/a.txt', '/c.txt'));
+    Check('Remove п╡я√п╢п╪п╬п╡п╩я▐я■', not Fs.Remove('/a.txt'));
+    Check('п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡ я└п╟п╧п╩ п╫п╟ п╪я√я│я├я√', FileExists(Root + '/a.txt'));
+    Check('п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡ я┌п╣п╨п╦ п╫п╣п╪п╟я■', not DirectoryExists(Root + '/newdir'));
   finally
     Fs.Free;
   end;
@@ -89,10 +89,10 @@ var
 begin
   Fs := TRealFs.Create(Root);
   try
-    Check('шлях з .. в╕дхиля╓ться',
+    Check('я┬п╩я▐я┘ п╥ .. п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       Fs.ReadHead('/../etc/passwd', 16, Text) <> '');
-    Check('шлях з .. н╕чого не прочитав', Text = '');
-    Check('.. у середин╕ теж в╕дхиля╓ться',
+    Check('я┬п╩я▐я┘ п╥ .. п╫я√я┤п╬пЁп╬ п╫п╣ п©я─п╬я┤п╦я┌п╟п╡', Text = '');
+    Check('.. я┐ я│п╣я─п╣п╢п╦п╫я√ я┌п╣п╤ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
       Fs.ReadHead('/sub/../../a.txt', 16, Text) <> '');
   finally
     Fs.Free;
@@ -105,12 +105,12 @@ var
 begin
   Fs := TRealFs.Create(Root);
   try
-    Check('наявний файл ╕сну╓', Fs.Exists('/a.txt'));
-    Check('наявна тека ╕сну╓', Fs.Exists('/sub'));
-    Check('в╕дсутн╓ не ╕сну╓', not Fs.Exists('/nope.txt'));
-    Check('тека - це тека', Fs.IsDir('/sub'));
-    Check('файл - не тека', not Fs.IsDir('/a.txt'));
-    Check('кор╕нь - це тека', Fs.IsDir('/'));
+    Check('п╫п╟я▐п╡п╫п╦п╧ я└п╟п╧п╩ я√я│п╫я┐я■', Fs.Exists('/a.txt'));
+    Check('п╫п╟я▐п╡п╫п╟ я┌п╣п╨п╟ я√я│п╫я┐я■', Fs.Exists('/sub'));
+    Check('п╡я√п╢я│я┐я┌п╫я■ п╫п╣ я√я│п╫я┐я■', not Fs.Exists('/nope.txt'));
+    Check('я┌п╣п╨п╟ - я├п╣ я┌п╣п╨п╟', Fs.IsDir('/sub'));
+    Check('я└п╟п╧п╩ - п╫п╣ я┌п╣п╨п╟', not Fs.IsDir('/a.txt'));
+    Check('п╨п╬я─я√п╫я▄ - я├п╣ я┌п╣п╨п╟', Fs.IsDir('/'));
   finally
     Fs.Free;
   end;
@@ -124,18 +124,18 @@ var
 begin
   Fs := TRealFs.Create(Root);
   try
-    Check('List кореня вда╓ться', Fs.List('/', E), IntToStr(Length(E)));
-    Check('у корен╕ ╓ a.txt', HasEntry(E, 'a.txt') >= 0);
-    Check('у корен╕ ╓ тека sub', HasEntry(E, 'sub') >= 0);
+    Check('List п╨п╬я─п╣п╫я▐ п╡п╢п╟я■я┌я▄я│я▐', Fs.List('/', E), IntToStr(Length(E)));
+    Check('я┐ п╨п╬я─п╣п╫я√ я■ a.txt', HasEntry(E, 'a.txt') >= 0);
+    Check('я┐ п╨п╬я─п╣п╫я√ я■ я┌п╣п╨п╟ sub', HasEntry(E, 'sub') >= 0);
 
     Idx := HasEntry(E, 'a.txt');
     if Idx >= 0 then
-      Check('a.txt не позначений текою', not E[Idx].IsDir);
+      Check('a.txt п╫п╣ п©п╬п╥п╫п╟я┤п╣п╫п╦п╧ я┌п╣п╨п╬я▌', not E[Idx].IsDir);
     Idx := HasEntry(E, 'sub');
     if Idx >= 0 then
-      Check('sub позначений текою', E[Idx].IsDir);
+      Check('sub п©п╬п╥п╫п╟я┤п╣п╫п╦п╧ я┌п╣п╨п╬я▌', E[Idx].IsDir);
 
-    Check('List не╕снуючо╖ теки не вда╓ться', not Fs.List('/nope', E));
+    Check('List п╫п╣я√я│п╫я┐я▌я┤п╬я≈ я┌п╣п╨п╦ п╫п╣ п╡п╢п╟я■я┌я▄я│я▐', not Fs.List('/nope', E));
   finally
     Fs.Free;
   end;
@@ -149,19 +149,19 @@ begin
   Fs := TRealFs.Create(Root);
   try
     Err := Fs.ReadHead('/a.txt', 5, Text);
-    Check('ReadHead без помилки', Err = '', Err);
-    Check('ReadHead в╕ддав не б╕льше Max', Length(Text) <= 5, IntToStr(Length(Text)));
-    Check('ReadHead в╕ддав початок', Copy(Text, 1, 5) = 'abcde', '"' + Text + '"');
+    Check('ReadHead п╠п╣п╥ п©п╬п╪п╦п╩п╨п╦', Err = '', Err);
+    Check('ReadHead п╡я√п╢п╢п╟п╡ п╫п╣ п╠я√п╩я▄я┬п╣ Max', Length(Text) <= 5, IntToStr(Length(Text)));
+    Check('ReadHead п╡я√п╢п╢п╟п╡ п©п╬я┤п╟я┌п╬п╨', Copy(Text, 1, 5) = 'abcde', '"' + Text + '"');
 
     Err := Fs.ReadHead('/nope.txt', 5, Text);
-    Check('ReadHead в╕дсутнього - помилка', Err <> '');
-    Check('ReadHead в╕дсутнього - порожньо', Text = '');
+    Check('ReadHead п╡я√п╢я│я┐я┌п╫я▄п╬пЁп╬ - п©п╬п╪п╦п╩п╨п╟', Err <> '');
+    Check('ReadHead п╡я√п╢я│я┐я┌п╫я▄п╬пЁп╬ - п©п╬я─п╬п╤п╫я▄п╬', Text = '');
   finally
     Fs.Free;
   end;
 end;
 
-{ Сво╓ рекурсивне прибирання: FileUtil це Lazarus, а нам досить SysUtils. }
+{ п║п╡п╬я■ я─п╣п╨я┐я─я│п╦п╡п╫п╣ п©я─п╦п╠п╦я─п╟п╫п╫я▐: FileUtil я├п╣ Lazarus, п╟ п╫п╟п╪ п╢п╬я│п╦я┌я▄ SysUtils. }
 procedure RemoveTree(const Dir: string);
 var
   R: TSearchRec;
@@ -192,10 +192,9 @@ begin
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
-  WriteLn('vy_realfs: самоперев╕рка');
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
+  WriteLn('vy_realfs: я│п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟');
   Setup;
   TestReadOnly;
   TestTraversal;
@@ -203,10 +202,10 @@ begin
   TestList;
   TestReadHead;
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('╢ невдач╕');
+    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
     Halt(1);
   end;
   WriteLn('WSM_REALFS_SELFTEST_OK');

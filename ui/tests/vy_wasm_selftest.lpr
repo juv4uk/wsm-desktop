@@ -1,13 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Самотест руш╕я WebAssembly (vy_wasm, ADR 0016/0032 K4). Модул╕ з╕брано вручну в байтах,
-  щоб тест не залежав в╕д жодного комп╕лятора. Запуск: vy_wasm_selftest --selftest
+  п║п╟п╪п╬я┌п╣я│я┌ я─я┐я┬я√я▐ WebAssembly (vy_wasm, ADR 0016/0032 K4). п°п╬п╢я┐п╩я√ п╥я√п╠я─п╟п╫п╬ п╡я─я┐я┤п╫я┐ п╡ п╠п╟п╧я┌п╟я┘,
+  я┴п╬п╠ я┌п╣я│я┌ п╫п╣ п╥п╟п╩п╣п╤п╟п╡ п╡я√п╢ п╤п╬п╢п╫п╬пЁп╬ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟. п≈п╟п©я┐я│п╨: vy_wasm_selftest --selftest
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program vy_wasm_selftest;
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_wasm;
 
 var
@@ -25,7 +26,7 @@ begin
   end;
 end;
 
-{ "00 61 73 6D" -> байти }
+{ "00 61 73 6D" -> п╠п╟п╧я┌п╦ }
 function Hx(const S: string): AnsiString;
 var
   K, V, N: LongInt;
@@ -85,7 +86,7 @@ begin
   Result := WasmLoad(Hx(Head + Hex), M);
 end;
 
-{ Створю╓ екземпляр з ус╕╓ю простотою; поверта╓ помилку або ''. }
+{ п║я┌п╡п╬я─я▌я■ п╣п╨п╥п╣п╪п©п╩я▐я─ п╥ я┐я│я√я■я▌ п©я─п╬я│я┌п╬я┌п╬я▌; п©п╬п╡п╣я─я┌п╟я■ п©п╬п╪п╦п╩п╨я┐ п╟п╠п╬ ''. }
 var
   Inst: TWasmInst;
 
@@ -143,7 +144,7 @@ begin
   Result := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [A], R, Has);
 end;
 
-{ Один експортований i64.const. Encoded - р╕вно десять байт╕в SLEB128. }
+{ п·п╢п╦п╫ п╣п╨я│п©п╬я─я┌п╬п╡п╟п╫п╦п╧ i64.const. Encoded - я─я√п╡п╫п╬ п╢п╣я│я▐я┌я▄ п╠п╟п╧я┌я√п╡ SLEB128. }
 function I64ConstModule(const Encoded: string): string;
 begin
   Result := '01 05 01 60 00 01 7E 03 02 01 00 07 05 01 01 66 00 00 ' +
@@ -160,9 +161,8 @@ var
   Disp: string;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('vy_wasm_selftest --selftest');
@@ -172,146 +172,146 @@ begin
   { add(a, b) }
   Err := Boot('01 07 01 60 02 7F 7F 01 7F 03 02 01 00 07 07 01 03 61 64 64 00 00 ' +
     '0A 09 01 07 00 20 00 20 01 6A 0B', 1000);
-  Check('add: модуль завантажу╓ться й створю╓ться', Err = '');
+  Check('add: п╪п╬п╢я┐п╩я▄ п╥п╟п╡п╟п╫я┌п╟п╤я┐я■я┌я▄я│я▐ п╧ я│я┌п╡п╬я─я▌я■я┌я▄я│я▐', Err = '');
   T := Run2('add', 40, 2, R);
   Check('add: 40+2=42', (T = wtNone) and (R = 42));
   T := Run2('add', $FFFFFFFF, 1, R);
-  Check('add: обгортання за 32 б╕ти', (T = wtNone) and (R = 0));
+  Check('add: п╬п╠пЁп╬я─я┌п╟п╫п╫я▐ п╥п╟ 32 п╠я√я┌п╦', (T = wtNone) and (R = 0));
   T := WasmInvoke(Inst, 99, [], R, Has);
-  Check('виклик не╕снуючо╖ функц╕╖: wtIndex', T = wtIndex);
+  Check('п╡п╦п╨п╩п╦п╨ п╫п╣я√я│п╫я┐я▌я┤п╬я≈ я└я┐п╫п╨я├я√я≈: wtIndex', T = wtIndex);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'add'), [1], R, Has);
-  Check('виклик з хибною к╕льк╕стю аргумент╕в: wtIndex', T = wtIndex);
+  Check('п╡п╦п╨п╩п╦п╨ п╥ я┘п╦п╠п╫п╬я▌ п╨я√п╩я▄п╨я√я│я┌я▌ п╟я─пЁя┐п╪п╣п╫я┌я√п╡: wtIndex', T = wtIndex);
 
-  { fib: рекурс╕я, if/else з результатом }
+  { fib: я─п╣п╨я┐я─я│я√я▐, if/else п╥ я─п╣п╥я┐п╩я▄я┌п╟я┌п╬п╪ }
   Err := Boot('01 06 01 60 01 7F 01 7F 03 02 01 00 07 07 01 03 66 69 62 00 00 ' +
     '0A 1E 01 1C 00 20 00 41 02 48 04 7F 20 00 05 20 00 41 01 6B 10 00 ' +
     '20 00 41 02 6B 10 00 6A 0B 0B', 1000000);
-  Check('fib: модуль створено', Err = '');
+  Check('fib: п╪п╬п╢я┐п╩я▄ я│я┌п╡п╬я─п╣п╫п╬', Err = '');
   T := Run1('fib', 10, R);
   Check('fib(10)=55', (T = wtNone) and (R = 55));
   T := Run1('fib', 1, R);
   Check('fib(1)=1', (T = wtNone) and (R = 1));
 
-  { сума 1..n: block, loop, br_if, br, локальна зм╕нна }
+  { я│я┐п╪п╟ 1..n: block, loop, br_if, br, п╩п╬п╨п╟п╩я▄п╫п╟ п╥п╪я√п╫п╫п╟ }
   Err := Boot('01 06 01 60 01 7F 01 7F 03 02 01 00 07 07 01 03 73 75 6D 00 00 ' +
     '0A 23 01 21 01 01 7F 02 40 03 40 20 00 45 0D 01 20 01 20 00 6A 21 01 ' +
     '20 00 41 01 6B 21 00 0C 00 0B 0B 20 01 0B', 1000000);
-  Check('sum: модуль створено', Err = '');
+  Check('sum: п╪п╬п╢я┐п╩я▄ я│я┌п╡п╬я─п╣п╫п╬', Err = '');
   T := Run1('sum', 100, R);
   Check('sum(100)=5050', (T = wtNone) and (R = 5050));
   T := Run1('sum', 0, R);
-  Check('sum(0)=0: вих╕д з циклу на першому кол╕', (T = wtNone) and (R = 0));
+  Check('sum(0)=0: п╡п╦я┘я√п╢ п╥ я├п╦п╨п╩я┐ п╫п╟ п©п╣я─я┬п╬п╪я┐ п╨п╬п╩я√', (T = wtNone) and (R = 0));
 
-  { неск╕нченний цикл зупиня╓ паливо }
+  { п╫п╣я│п╨я√п╫я┤п╣п╫п╫п╦п╧ я├п╦п╨п╩ п╥я┐п©п╦п╫я▐я■ п©п╟п╩п╦п╡п╬ }
   Err := Boot('01 04 01 60 00 00 03 02 01 00 07 08 01 04 73 70 69 6E 00 00 ' +
     '0A 09 01 07 00 03 40 0C 00 0B 0B', 10000);
-  Check('spin: модуль створено', Err = '');
+  Check('spin: п╪п╬п╢я┐п╩я▄ я│я┌п╡п╬я─п╣п╫п╬', Err = '');
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'spin'), [], R, Has);
-  Check('spin: паливо вичерпано, система дал╕ жива', T = wtFuel);
+  Check('spin: п©п╟п╩п╦п╡п╬ п╡п╦я┤п╣я─п©п╟п╫п╬, я│п╦я│я┌п╣п╪п╟ п╢п╟п╩я√ п╤п╦п╡п╟', T = wtFuel);
 
-  { unreachable й глибина }
+  { unreachable п╧ пЁп╩п╦п╠п╦п╫п╟ }
   Err := Boot('01 04 01 60 00 00 03 02 01 00 07 05 01 01 75 00 00 0A 05 01 03 00 00 0B', 1000);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'u'), [], R, Has);
   Check('unreachable: trap', (Err = '') and (T = wtUnreachable));
   Err := Boot('01 04 01 60 00 00 03 02 01 00 07 05 01 01 72 00 00 0A 06 01 04 00 10 00 0B', 1000000);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'r'), [], R, Has);
-  Check('рекурс╕я без к╕нця: wtDepth, а не крах', (Err = '') and (T = wtDepth));
+  Check('я─п╣п╨я┐я─я│я√я▐ п╠п╣п╥ п╨я√п╫я├я▐: wtDepth, п╟ п╫п╣ п╨я─п╟я┘', (Err = '') and (T = wtDepth));
 
-  { д╕лення }
+  { п╢я√п╩п╣п╫п╫я▐ }
   Err := Boot('01 07 01 60 02 7F 7F 01 7F 03 02 01 00 07 05 01 01 64 00 00 ' +
     '0A 09 01 07 00 20 00 20 01 6D 0B', 1000);
-  Check('div: модуль створено', Err = '');
+  Check('div: п╪п╬п╢я┐п╩я▄ я│я┌п╡п╬я─п╣п╫п╬', Err = '');
   T := Run2('d', 7, 2, R);
   Check('div_s: 7/2=3', (T = wtNone) and (R = 3));
   T := Run2('d', $FFFFFFF9, 2, R);
-  Check('div_s: -7/2=-3 (до нуля)', (T = wtNone) and (R = $FFFFFFFD));
+  Check('div_s: -7/2=-3 (п╢п╬ п╫я┐п╩я▐)', (T = wtNone) and (R = $FFFFFFFD));
   T := Run2('d', 1, 0, R);
-  Check('div_s: д╕лення на нуль', T = wtDivZero);
+  Check('div_s: п╢я√п╩п╣п╫п╫я▐ п╫п╟ п╫я┐п╩я▄', T = wtDivZero);
   T := Run2('d', $80000000, $FFFFFFFF, R);
-  Check('div_s: INT_MIN / -1 переповнення', T = wtOverflow);
+  Check('div_s: INT_MIN / -1 п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐', T = wtOverflow);
 
-  { пам'ять }
+  { п©п╟п╪'я▐я┌я▄ }
   Err := Boot('01 0B 02 60 01 7F 01 7F 60 02 7F 7F 00 03 03 02 00 01 05 03 01 00 01 ' +
     '07 0B 02 02 6C 64 00 00 02 73 74 00 01 ' +
     '0A 13 02 07 00 20 00 28 02 00 0B 09 00 20 00 20 01 36 02 00 0B ' +
     '0B 08 01 00 41 10 0B 02 48 69', 100000);
-  Check('пам''ять: модуль ╕з сегментом даних створено', Err = '');
+  Check('п©п╟п╪''я▐я┌я▄: п╪п╬п╢я┐п╩я▄ я√п╥ я│п╣пЁп╪п╣п╫я┌п╬п╪ п╢п╟п╫п╦я┘ я│я┌п╡п╬я─п╣п╫п╬', Err = '');
   T := Run1('ld', 16, R);
-  Check('сегмент даних "Hi" лежить за адресою 16', (T = wtNone) and (R = $6948));
+  Check('я│п╣пЁп╪п╣п╫я┌ п╢п╟п╫п╦я┘ "Hi" п╩п╣п╤п╦я┌я▄ п╥п╟ п╟п╢я─п╣я│п╬я▌ 16', (T = wtNone) and (R = $6948));
   T := Run2('st', 8, $DEADBEEF, R);
   T := Run1('ld', 8, R);
   Check('store/load: DEADBEEF', (T = wtNone) and (R = $DEADBEEF));
   T := Run1('ld', 65532, R);
-  Check('load на останн╕х 4 байтах стор╕нки дозволено', T = wtNone);
+  Check('load п╫п╟ п╬я│я┌п╟п╫п╫я√я┘ 4 п╠п╟п╧я┌п╟я┘ я│я┌п╬я─я√п╫п╨п╦ п╢п╬п╥п╡п╬п╩п╣п╫п╬', T = wtNone);
   T := Run1('ld', 65533, R);
-  Check('load через кордон стор╕нки: wtMemory', T = wtMemory);
+  Check('load я┤п╣я─п╣п╥ п╨п╬я─п╢п╬п╫ я│я┌п╬я─я√п╫п╨п╦: wtMemory', T = wtMemory);
   T := Run1('ld', 65536, R);
-  Check('load за межею пам''ят╕: wtMemory', T = wtMemory);
+  Check('load п╥п╟ п╪п╣п╤п╣я▌ п©п╟п╪''я▐я┌я√: wtMemory', T = wtMemory);
   T := Run1('ld', $FFFFFFFF, R);
-  Check('load за адресою 2^32-1: wtMemory, без переповнення', T = wtMemory);
-  Check('хост чита╓ пам''ять модуля', WasmMemRead(Inst, 16, 2, Back) and (Back = 'Hi'));
-  Check('хост не чита╓ поза пам''яттю', not WasmMemRead(Inst, 65535, 2, Back));
-  Check('хост пише в пам''ять модуля', WasmMemWrite(Inst, 20, 'ok'));
-  Check('хост не пише поза пам''яттю', not WasmMemWrite(Inst, 65535, 'xx'));
+  Check('load п╥п╟ п╟п╢я─п╣я│п╬я▌ 2^32-1: wtMemory, п╠п╣п╥ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐', T = wtMemory);
+  Check('я┘п╬я│я┌ я┤п╦я┌п╟я■ п©п╟п╪''я▐я┌я▄ п╪п╬п╢я┐п╩я▐', WasmMemRead(Inst, 16, 2, Back) and (Back = 'Hi'));
+  Check('я┘п╬я│я┌ п╫п╣ я┤п╦я┌п╟я■ п©п╬п╥п╟ п©п╟п╪''я▐я┌я┌я▌', not WasmMemRead(Inst, 65535, 2, Back));
+  Check('я┘п╬я│я┌ п©п╦я┬п╣ п╡ п©п╟п╪''я▐я┌я▄ п╪п╬п╢я┐п╩я▐', WasmMemWrite(Inst, 20, 'ok'));
+  Check('я┘п╬я│я┌ п╫п╣ п©п╦я┬п╣ п©п╬п╥п╟ п©п╟п╪''я▐я┌я┌я▌', not WasmMemWrite(Inst, 65535, 'xx'));
 
-  { ╕мпорти: що видано, те й працю╓ }
+  { я√п╪п©п╬я─я┌п╦: я┴п╬ п╡п╦п╢п╟п╫п╬, я┌п╣ п╧ п©я─п╟я├я▌я■ }
   AllowEnv := True;
   HostCalls := 0;
   Err := Boot('01 06 01 60 01 7F 01 7F 02 0D 01 03 65 6E 76 05 61 64 64 31 30 00 00 ' +
     '03 02 01 00 07 05 01 01 66 00 01 0A 08 01 06 00 20 00 10 00 0B', 1000);
-  Check('╕мпорт: модуль створено, коли хост видав env.add10', Err = '');
+  Check('я√п╪п©п╬я─я┌: п╪п╬п╢я┐п╩я▄ я│я┌п╡п╬я─п╣п╫п╬, п╨п╬п╩п╦ я┘п╬я│я┌ п╡п╦п╢п╟п╡ env.add10', Err = '');
   T := Run1('f', 5, R);
-  Check('╕мпорт: f(5)=15 через хост, один виклик', (T = wtNone) and (R = 15) and (HostCalls = 1));
+  Check('я√п╪п©п╬я─я┌: f(5)=15 я┤п╣я─п╣п╥ я┘п╬я│я┌, п╬п╢п╦п╫ п╡п╦п╨п╩п╦п╨', (T = wtNone) and (R = 15) and (HostCalls = 1));
   AllowEnv := False;
   Err := Boot('01 06 01 60 01 7F 01 7F 02 0D 01 03 65 6E 76 05 61 64 64 31 30 00 00 ' +
     '03 02 01 00 07 05 01 01 66 00 01 0A 08 01 06 00 20 00 10 00 0B', 1000);
-  Check('╕мпорт не видано: екземпляр не створю╓ться', Pos('env.add10', Err) > 0);
+  Check('я√п╪п©п╬я─я┌ п╫п╣ п╡п╦п╢п╟п╫п╬: п╣п╨п╥п╣п╪п©п╩я▐я─ п╫п╣ я│я┌п╡п╬я─я▌я■я┌я▄я│я▐', Pos('env.add10', Err) > 0);
   AllowEnv := True;
 
-  { в╕дхилення хибних модул╕в }
-  Check('не модуль: в╕дхилено', WasmLoad('hello world', M) <> '');
-  Check('об╕рваний модуль: в╕дхилено', WasmLoad(Hx(Head + '01 07 01 60'), M) <> '');
+  { п╡я√п╢я┘п╦п╩п╣п╫п╫я▐ я┘п╦п╠п╫п╦я┘ п╪п╬п╢я┐п╩я√п╡ }
+  Check('п╫п╣ п╪п╬п╢я┐п╩я▄: п╡я√п╢я┘п╦п╩п╣п╫п╬', WasmLoad('hello world', M) <> '');
+  Check('п╬п╠я√я─п╡п╟п╫п╦п╧ п╪п╬п╢я┐п╩я▄: п╡я√п╢я┘п╦п╩п╣п╫п╬', WasmLoad(Hx(Head + '01 07 01 60'), M) <> '');
   Err := Load('00 80 80 80 80 08', M);
-  Check('u32 довжина custom-секц╕╖ понад Int32 в╕дхилена', Err <> '');
+  Check('u32 п╢п╬п╡п╤п╦п╫п╟ custom-я│п╣п╨я├я√я≈ п©п╬п╫п╟п╢ Int32 п╡я√п╢я┘п╦п╩п╣п╫п╟', Err <> '');
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 07 01 80 80 80 80 08 00', M);
-  Check('u32 довжина т╕ла функц╕╖ перев╕ря╓ться без знакового обр╕зання',
-    Pos('т╕ло функц╕╖ виходить за секц╕ю', Err) > 0);
+  Check('u32 п╢п╬п╡п╤п╦п╫п╟ я┌я√п╩п╟ я└я┐п╫п╨я├я√я≈ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╠п╣п╥ п╥п╫п╟п╨п╬п╡п╬пЁп╬ п╬п╠я─я√п╥п╟п╫п╫я▐',
+    Pos('я┌я√п╩п╬ я└я┐п╫п╨я├я√я≈ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ я│п╣п╨я├я√я▌', Err) > 0);
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 05 01 03 00 FE 0B', M);
-  Check('нев╕дома операц╕я: в╕дхилено з причиною', Pos('неп╕дтримувана', Err) > 0);
+  Check('п╫п╣п╡я√п╢п╬п╪п╟ п╬п©п╣я─п╟я├я√я▐: п╡я√п╢я┘п╦п╩п╣п╫п╬ п╥ п©я─п╦я┤п╦п╫п╬я▌', Pos('п╫п╣п©я√п╢я┌я─п╦п╪я┐п╡п╟п╫п╟', Err) > 0);
   Err := Load('01 05 01 60 01 7D 00', M);
-  Check('f32 в╕дхилено з поясненням про i32/i64', Pos('i64', Err) > 0);
+  Check('f32 п╡я√п╢я┘п╦п╩п╣п╫п╬ п╥ п©п╬я▐я│п╫п╣п╫п╫я▐п╪ п©я─п╬ i32/i64', Pos('i64', Err) > 0);
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 06 01 04 00 02 40 0B', M);
-  Check('функц╕я без власного end в╕дхилена', Err <> '');
+  Check('я└я┐п╫п╨я├я√я▐ п╠п╣п╥ п╡п╩п╟я│п╫п╬пЁп╬ end п╡я√п╢я┘п╦п╩п╣п╫п╟', Err <> '');
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 07 01 05 00 0C 05 0B 0B', M);
-  Check('br на не╕снуючу м╕тку в╕дхилено', Err <> '');
+  Check('br п╫п╟ п╫п╣я√я│п╫я┐я▌я┤я┐ п╪я√я┌п╨я┐ п╡я√п╢я┘п╦п╩п╣п╫п╬', Err <> '');
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 05 01 03 00 20 00', M);
-  Check('локальна зм╕нна поза межами в╕дхилена', Err <> '');
+  Check('п╩п╬п╨п╟п╩я▄п╫п╟ п╥п╪я√п╫п╫п╟ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ п╡я√п╢я┘п╦п╩п╣п╫п╟', Err <> '');
 
   { ---- i64 ---- }
   T := Bin('7E', '7C', $FFFFFFFF, 1, R);
-  Check('i64.add: 2^32-1 + 1 = 2^32 (без обр╕зання)', (T = wtNone) and (R = $100000000));
+  Check('i64.add: 2^32-1 + 1 = 2^32 (п╠п╣п╥ п╬п╠я─я√п╥п╟п╫п╫я▐)', (T = wtNone) and (R = $100000000));
   T := Bin('7E', '7C', High(QWord), 1, R);
-  Check('i64.add: обгортання за 64 б╕ти', (T = wtNone) and (R = 0));
+  Check('i64.add: п╬п╠пЁп╬я─я┌п╟п╫п╫я▐ п╥п╟ 64 п╠я√я┌п╦', (T = wtNone) and (R = 0));
   T := Bin('7E', '7E', $100000001, $100000001, R);
-  Check('i64.mul: 64-б╕тний добуток', (T = wtNone) and (R = QWord($200000001)));
+  Check('i64.mul: 64-п╠я√я┌п╫п╦п╧ п╢п╬п╠я┐я┌п╬п╨', (T = wtNone) and (R = QWord($200000001)));
   T := Bin('7E', '7F', QWord(Int64(-7)), 2, R);
   Check('i64.div_s: -7/2=-3', (T = wtNone) and (Int64(R) = -3));
   T := Bin('7E', '7F', QWord(Low(Int64)), High(QWord), R);
-  Check('i64.div_s: MIN / -1 переповнення', T = wtOverflow);
+  Check('i64.div_s: MIN / -1 п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐', T = wtOverflow);
   T := Bin('7E', '7F', 1, 0, R);
-  Check('i64.div_s: д╕лення на нуль', T = wtDivZero);
+  Check('i64.div_s: п╢я√п╩п╣п╫п╫я▐ п╫п╟ п╫я┐п╩я▄', T = wtDivZero);
   T := Bin('7E', '80', High(QWord), 2, R);
-  Check('i64.div_u: беззнакове д╕лення', (T = wtNone) and (R = High(QWord) div 2));
+  Check('i64.div_u: п╠п╣п╥п╥п╫п╟п╨п╬п╡п╣ п╢я√п╩п╣п╫п╫я▐', (T = wtNone) and (R = High(QWord) div 2));
   T := Bin('7E', '81', QWord(Int64(-7)), 2, R);
   Check('i64.rem_s: -7%2=-1', (T = wtNone) and (Int64(R) = -1));
   T := Bin('7E', '86', 1, 63, R);
   Check('i64.shl: 1<<63', (T = wtNone) and (R = QWord($8000000000000000)));
   T := Bin('7E', '86', 1, 64, R);
-  Check('i64.shl: зсув береться за модулем 64', (T = wtNone) and (R = 1));
+  Check('i64.shl: п╥я│я┐п╡ п╠п╣я─п╣я┌я▄я│я▐ п╥п╟ п╪п╬п╢я┐п╩п╣п╪ 64', (T = wtNone) and (R = 1));
   T := Bin('7E', '87', QWord(Int64(-8)), 1, R);
-  Check('i64.shr_s: -8>>1=-4 (арифметичний)', (T = wtNone) and (Int64(R) = -4));
+  Check('i64.shr_s: -8>>1=-4 (п╟я─п╦я└п╪п╣я┌п╦я┤п╫п╦п╧)', (T = wtNone) and (Int64(R) = -4));
   T := Bin('7E', '88', QWord(Int64(-8)), 1, R);
-  Check('i64.shr_u: лог╕чний', (T = wtNone) and (R = QWord(Int64(-8)) shr 1));
+  Check('i64.shr_u: п╩п╬пЁя√я┤п╫п╦п╧', (T = wtNone) and (R = QWord(Int64(-8)) shr 1));
   T := Bin('7E', '89', QWord($8000000000000001), 1, R);
   Check('i64.rotl', (T = wtNone) and (R = 3));
   T := Bin('7E', '8A', 1, 1, R);
@@ -319,25 +319,25 @@ begin
   T := Bin('7E', '53', QWord(Int64(-1)), 1, R);
   Check('i64.lt_s: -1 < 1', (T = wtNone) and (R = 1));
   T := Bin('7E', '54', QWord(Int64(-1)), 1, R);
-  Check('i64.lt_u: -1 як 2^64-1 не менше 1', (T = wtNone) and (R = 0));
+  Check('i64.lt_u: -1 я▐п╨ 2^64-1 п╫п╣ п╪п╣п╫я┬п╣ 1', (T = wtNone) and (R = 0));
   T := Bin('7E', '51', $100000000, 0, R);
-  Check('i64.eq в╕др╕зня╓ 2^32 в╕д 0', (T = wtNone) and (R = 0));
+  Check('i64.eq п╡я√п╢я─я√п╥п╫я▐я■ 2^32 п╡я√п╢ 0', (T = wtNone) and (R = 0));
 
-  { ---- виправлен╕ й нов╕ i32-операц╕╖ ---- }
+  { ---- п╡п╦п©я─п╟п╡п╩п╣п╫я√ п╧ п╫п╬п╡я√ i32-п╬п©п╣я─п╟я├я√я≈ ---- }
   T := Bin('7F', '75', $FFFFFFF8, 1, R);
   Check('i32.shr_s: -8>>1=0xFFFFFFFC', (T = wtNone) and (R = $FFFFFFFC));
   T := Bin('7F', '74', $80000000, 1, R);
-  Check('i32.shl: старший б╕т в╕дс╕ка╓ться', (T = wtNone) and (R = 0));
+  Check('i32.shl: я│я┌п╟я─я┬п╦п╧ п╠я√я┌ п╡я√п╢я│я√п╨п╟я■я┌я▄я│я▐', (T = wtNone) and (R = 0));
   T := Bin('7F', '77', $80000001, 1, R);
   Check('i32.rotl', (T = wtNone) and (R = 3));
   T := Bin('7F', '78', 1, 1, R);
   Check('i32.rotr', (T = wtNone) and (R = $80000000));
 
-  { ---- перетворення ---- }
+  { ---- п©п╣я─п╣я┌п╡п╬я─п╣п╫п╫я▐ ---- }
   T := Conv('7E', '7F', 'A7', $100000005, R);
   Check('i32.wrap_i64', (T = wtNone) and (R = 5));
   T := Conv('7F', '7E', 'AC', $FFFFFFFF, R);
-  Check('i64.extend_i32_s: -1 лиша╓ться -1', (T = wtNone) and (R = High(QWord)));
+  Check('i64.extend_i32_s: -1 п╩п╦я┬п╟я■я┌я▄я│я▐ -1', (T = wtNone) and (R = High(QWord)));
   T := Conv('7F', '7E', 'AD', $FFFFFFFF, R);
   Check('i64.extend_i32_u: 0xFFFFFFFF', (T = wtNone) and (R = $FFFFFFFF));
   T := Conv('7F', '7F', 'C0', $80, R);
@@ -351,95 +351,95 @@ begin
   T := Conv('7F', '7F', '68', $100, R);
   Check('i32.ctz(0x100)=8', (T = wtNone) and (R = 8));
 
-  { i64.const ╕з 6-байтовим LEB: 2^40 }
+  { i64.const я√п╥ 6-п╠п╟п╧я┌п╬п╡п╦п╪ LEB: 2^40 }
   Err := Boot('01 05 01 60 00 01 7E 03 02 01 00 07 05 01 01 63 00 00 ' +
     '0A 0B 01 09 00 42 80 80 80 80 80 20 0B', 1000);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'c'), [], R, Has);
   Check('i64.const 2^40', (Err = '') and (T = wtNone) and (R = QWord(1) shl 40));
 
-  { Десятибайтов╕ padded SLEB128 дозволен╕, але десятий байт ма╓
-    м╕стити лише б╕т 63 ╕ його коректне знакове розширення. }
+  { п■п╣я│я▐я┌п╦п╠п╟п╧я┌п╬п╡я√ padded SLEB128 п╢п╬п╥п╡п╬п╩п╣п╫я√, п╟п╩п╣ п╢п╣я│я▐я┌п╦п╧ п╠п╟п╧я┌ п╪п╟я■
+    п╪я√я│я┌п╦я┌п╦ п╩п╦я┬п╣ п╠я√я┌ 63 я√ п╧п╬пЁп╬ п╨п╬я─п╣п╨я┌п╫п╣ п╥п╫п╟п╨п╬п╡п╣ я─п╬п╥я┬п╦я─п╣п╫п╫я▐. }
   Err := Boot(I64ConstModule('80 80 80 80 80 80 80 80 80 00'), 1000);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [], R, Has);
-  Check('i64.sleb64: padded positive zero дозволено',
+  Check('i64.sleb64: padded positive zero п╢п╬п╥п╡п╬п╩п╣п╫п╬',
     (Err = '') and (T = wtNone) and (R = 0));
   Err := Boot(I64ConstModule('FF FF FF FF FF FF FF FF FF 7F'), 1000);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [], R, Has);
-  Check('i64.sleb64: padded negative -1 дозволено',
+  Check('i64.sleb64: padded negative -1 п╢п╬п╥п╡п╬п╩п╣п╫п╬',
     (Err = '') and (T = wtNone) and (R = High(QWord)));
   Err := Load(I64ConstModule('80 80 80 80 80 80 80 80 80 01'), M);
-  Check('i64.sleb64: десятий байт з втратою знака в╕дхиля╓ться', Err <> '');
+  Check('i64.sleb64: п╢п╣я│я▐я┌п╦п╧ п╠п╟п╧я┌ п╥ п╡я┌я─п╟я┌п╬я▌ п╥п╫п╟п╨п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Err <> '');
   Err := Load(I64ConstModule('FF FF FF FF FF FF FF FF FF 7E'), M);
-  Check('i64.sleb64: суперечливе знакове розширення в╕дхиля╓ться', Err <> '');
+  Check('i64.sleb64: я│я┐п©п╣я─п╣я┤п╩п╦п╡п╣ п╥п╫п╟п╨п╬п╡п╣ я─п╬п╥я┬п╦я─п╣п╫п╫я▐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Err <> '');
   Err := Load(I64ConstModule('80 80 80 80 80 80 80 80 80 02'), M);
-  Check('i64.sleb64: зайв╕ старш╕ б╕ти в╕дхиляються', Err <> '');
+  Check('i64.sleb64: п╥п╟п╧п╡я√ я│я┌п╟я─я┬я√ п╠я√я┌п╦ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐', Err <> '');
 
-  { i64 у пам'ят╕: store, load, load32_s }
+  { i64 я┐ п©п╟п╪'я▐я┌я√: store, load, load32_s }
   Err := Boot('01 0B 02 60 02 7F 7E 00 60 01 7F 01 7E 03 04 03 00 01 01 05 03 01 00 01 ' +
     '07 10 03 02 73 74 00 00 02 6C 64 00 01 02 6C 73 00 02 ' +
     '0A 1B 03 09 00 20 00 20 01 37 03 00 0B 07 00 20 00 29 03 00 0B 07 00 20 00 34 02 00 0B', 1000);
-  Check('i64 пам''ять: модуль створено', Err = '');
+  Check('i64 п©п╟п╪''я▐я┌я▄: п╪п╬п╢я┐п╩я▄ я│я┌п╡п╬я─п╣п╫п╬', Err = '');
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'st'), [8, QWord($0123456789ABCDEF)], R, Has);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ld'), [8], R, Has);
   Check('i64.store/load: 0123456789ABCDEF', (T = wtNone) and (R = QWord($0123456789ABCDEF)));
-  Check('i64.store: порядок байт╕в little-endian', Inst.Mem[8] = $EF);
+  Check('i64.store: п©п╬я─я▐п╢п╬п╨ п╠п╟п╧я┌я√п╡ little-endian', Inst.Mem[8] = $EF);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'st'), [16, QWord($80000000)], R, Has);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ls'), [16], R, Has);
-  Check('i64.load32_s розширю╓ знак', (T = wtNone) and (R = QWord($FFFFFFFF80000000)));
+  Check('i64.load32_s я─п╬п╥я┬п╦я─я▌я■ п╥п╫п╟п╨', (T = wtNone) and (R = QWord($FFFFFFFF80000000)));
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ld'), [65529], R, Has);
-  Check('i64.load через кордон стор╕нки: wtMemory', T = wtMemory);
+  Check('i64.load я┤п╣я─п╣п╥ п╨п╬я─п╢п╬п╫ я│я┌п╬я─я√п╫п╨п╦: wtMemory', T = wtMemory);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ld'), [65528], R, Has);
-  Check('i64.load на останн╕х 8 байтах дозволено', T = wtNone);
+  Check('i64.load п╫п╟ п╬я│я┌п╟п╫п╫я√я┘ 8 п╠п╟п╧я┌п╟я┘ п╢п╬п╥п╡п╬п╩п╣п╫п╬', T = wtNone);
 
   { ---- call_indirect ---- }
   Disp := '01 0A 02 60 00 01 7F 60 01 7F 01 7F 03 05 04 00 00 01 01 04 04 01 70 00 04 ' +
     '07 05 01 01 64 00 03 09 09 01 00 41 00 0B 03 00 01 02 ' +
     '0A 1B 04 04 00 41 07 0B 04 00 41 09 0B 07 00 20 00 41 01 6A 0B 07 00 20 00 11 00 00 0B';
   Err := Boot(Disp, 1000);
-  Check('call_indirect: модуль ╕з таблицею створено', Err = '');
+  Check('call_indirect: п╪п╬п╢я┐п╩я▄ я√п╥ я┌п╟п╠п╩п╦я├п╣я▌ я│я┌п╡п╬я─п╣п╫п╬', Err = '');
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [0], R, Has);
-  Check('call_indirect: елемент 0 -> 7', (T = wtNone) and (R = 7));
+  Check('call_indirect: п╣п╩п╣п╪п╣п╫я┌ 0 -> 7', (T = wtNone) and (R = 7));
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [1], R, Has);
-  Check('call_indirect: елемент 1 -> 9', (T = wtNone) and (R = 9));
+  Check('call_indirect: п╣п╩п╣п╪п╣п╫я┌ 1 -> 9', (T = wtNone) and (R = 9));
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [2], R, Has);
-  Check('call_indirect: ╕нший п╕дпис -> wtSig', T = wtSig);
+  Check('call_indirect: я√п╫я┬п╦п╧ п©я√п╢п©п╦я│ -> wtSig', T = wtSig);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [3], R, Has);
-  Check('call_indirect: порожн╕й елемент -> wtIndex', T = wtIndex);
+  Check('call_indirect: п©п╬я─п╬п╤п╫я√п╧ п╣п╩п╣п╪п╣п╫я┌ -> wtIndex', T = wtIndex);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [4], R, Has);
-  Check('call_indirect: ╕ндекс поза таблицею -> wtIndex', T = wtIndex);
+  Check('call_indirect: я√п╫п╢п╣п╨я│ п©п╬п╥п╟ я┌п╟п╠п╩п╦я├п╣я▌ -> wtIndex', T = wtIndex);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [$FFFFFFFF], R, Has);
-  Check('call_indirect: ╕ндекс 2^32-1 -> wtIndex, не крах', T = wtIndex);
+  Check('call_indirect: я√п╫п╢п╣п╨я│ 2^32-1 -> wtIndex, п╫п╣ п╨я─п╟я┘', T = wtIndex);
   Err := Load(StringReplace(Disp, '04 04 01 70 00 04', '04 04 01 70 00 01', []), M);
-  Check('елемент поза таблицею в╕дхилено при завантаженн╕', Err <> '');
+  Check('п╣п╩п╣п╪п╣п╫я┌ п©п╬п╥п╟ я┌п╟п╠п╩п╦я├п╣я▌ п╡я√п╢я┘п╦п╩п╣п╫п╬ п©я─п╦ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╫я√', Err <> '');
   Err := Load('01 05 01 60 00 01 7F 03 02 01 00 0A 08 01 06 00 41 00 11 00 00 0B', M);
-  Check('call_indirect без таблиц╕ в╕дхилено', Err <> '');
+  Check('call_indirect п╠п╣п╥ я┌п╟п╠п╩п╦я├я√ п╡я√п╢я┘п╦п╩п╣п╫п╬', Err <> '');
 
-  { Гарячий цикл руш╕я: точна ц╕на палива, злит╕ ╕нструкц╕╖, швидк╕ шляхи пам'ят╕.
-    Числа 44 ╕ 1208 взято з першо╖ (пов╕льно╖) верс╕╖ руш╕я: розб╕жн╕сть означа╓,
-    що оптим╕зац╕я зм╕нила обл╕к палива або повед╕нку. }
+  { п⌠п╟я─я▐я┤п╦п╧ я├п╦п╨п╩ я─я┐я┬я√я▐: я┌п╬я┤п╫п╟ я├я√п╫п╟ п©п╟п╩п╦п╡п╟, п╥п╩п╦я┌я√ я√п╫я│я┌я─я┐п╨я├я√я≈, я┬п╡п╦п╢п╨я√ я┬п╩я▐я┘п╦ п©п╟п╪'я▐я┌я√.
+    п╖п╦я│п╩п╟ 44 я√ 1208 п╡п╥я▐я┌п╬ п╥ п©п╣я─я┬п╬я≈ (п©п╬п╡я√п╩я▄п╫п╬я≈) п╡п╣я─я│я√я≈ я─я┐я┬я√я▐: я─п╬п╥п╠я√п╤п╫я√я│я┌я▄ п╬п╥п╫п╟я┤п╟я■,
+    я┴п╬ п╬п©я┌п╦п╪я√п╥п╟я├я√я▐ п╥п╪я√п╫п╦п╩п╟ п╬п╠п╩я√п╨ п©п╟п╩п╦п╡п╟ п╟п╠п╬ п©п╬п╡п╣п╢я√п╫п╨я┐. }
   Err := Boot('01 06 01 60 01 7F 01 7F 03 02 01 00 07 05 01 01 66 00 00 0A 23 01 21 01 01 7F ' +
     '02 40 03 40 20 00 45 0D 01 20 01 20 00 6A 21 01 20 00 41 01 6B 21 00 0C 00 0B 0B 20 01 0B', 100000);
-  Check('цикл: модуль створено', Err = '');
+  Check('я├п╦п╨п╩: п╪п╬п╢я┐п╩я▄ я│я┌п╡п╬я─п╣п╫п╬', Err = '');
   Inst.Fuel := 100000;
   T := Run1('f', 100, R);
-  Check('цикл: сума 1..100 = 5050', (T = wtNone) and (R = 5050));
+  Check('я├п╦п╨п╩: я│я┐п╪п╟ 1..100 = 5050', (T = wtNone) and (R = 5050));
   Inst.Fuel := 1208;
   T := Run1('f', 100, R);
-  Check('цикл: на 100 ╕терац╕й вистача╓ 1208 палива', (T = wtNone) and (R = 5050));
+  Check('я├п╦п╨п╩: п╫п╟ 100 я√я┌п╣я─п╟я├я√п╧ п╡п╦я│я┌п╟я┤п╟я■ 1208 п©п╟п╩п╦п╡п╟', (T = wtNone) and (R = 5050));
   Inst.Fuel := 1207;
   T := Run1('f', 100, R);
-  Check('цикл: 1207 палива вже мало (обл╕к точний)', T = wtFuel);
+  Check('я├п╦п╨п╩: 1207 п©п╟п╩п╦п╡п╟ п╡п╤п╣ п╪п╟п╩п╬ (п╬п╠п╩я√п╨ я┌п╬я┤п╫п╦п╧)', T = wtFuel);
   Inst.Fuel := 44;
   T := Run1('f', 3, R);
-  Check('цикл: 3 ╕терац╕╖, р╕вно 44', (T = wtNone) and (R = 6));
+  Check('я├п╦п╨п╩: 3 я√я┌п╣я─п╟я├я√я≈, я─я√п╡п╫п╬ 44', (T = wtNone) and (R = 6));
   Inst.Fuel := 43;
   T := Run1('f', 3, R);
-  Check('цикл: 3 ╕терац╕╖, 43 мало', T = wtFuel);
+  Check('я├п╦п╨п╩: 3 я√я┌п╣я─п╟я├я√я≈, 43 п╪п╟п╩п╬', T = wtFuel);
   Err := Boot('01 06 01 60 01 7F 01 7F 03 02 01 00 07 05 01 01 66 00 00 0A 1D 01 1B 01 01 7F ' +
     '20 00 41 03 6C 41 E4 00 6A 20 00 73 20 00 41 FF 01 71 6B 21 01 20 01 0B', 1000);
   Inst.Fuel := 1000;
   T := Run1('f', 1000, R);
-  Check('арифметика з багатобайтовими сталими: 3852', (Err = '') and (T = wtNone) and (R = 3852));
+  Check('п╟я─п╦я└п╪п╣я┌п╦п╨п╟ п╥ п╠п╟пЁп╟я┌п╬п╠п╟п╧я┌п╬п╡п╦п╪п╦ я│я┌п╟п╩п╦п╪п╦: 3852', (Err = '') and (T = wtNone) and (R = 3852));
   Err := Boot('01 06 01 60 01 7F 01 7F 03 02 01 00 05 03 01 00 01 07 05 01 01 66 00 00 ' +
     '0A 13 01 11 00 41 08 20 00 36 02 00 41 08 28 02 00 41 01 6A 0B', 1000);
   Inst.Fuel := 1000;
@@ -449,15 +449,15 @@ begin
     '0A 0D 01 0B 00 20 00 41 07 36 02 00 41 00 0B', 1000);
   Inst.Fuel := 1000;
   T := Run1('f', 65532, R);
-  Check('i32.store в останн╕ чотири байти пам''ят╕', (Err = '') and (T = wtNone));
+  Check('i32.store п╡ п╬я│я┌п╟п╫п╫я√ я┤п╬я┌п╦я─п╦ п╠п╟п╧я┌п╦ п©п╟п╪''я▐я┌я√', (Err = '') and (T = wtNone));
   Inst.Fuel := 1000;
   T := Run1('f', 65533, R);
-  Check('i32.store за межею пам''ят╕ -> wtMemory', T = wtMemory);
+  Check('i32.store п╥п╟ п╪п╣п╤п╣я▌ п©п╟п╪''я▐я┌я√ -> wtMemory', T = wtMemory);
   Inst.Fuel := 1000;
   T := Run1('f', $FFFFFFFF, R);
-  Check('i32.store за адресою 2^32-1 -> wtMemory, не крах', T = wtMemory);
+  Check('i32.store п╥п╟ п╟п╢я─п╣я│п╬я▌ 2^32-1 -> wtMemory, п╫п╣ п╨я─п╟я┘', T = wtMemory);
 
-  WriteLn('Перев╕рок: ', Checks, '; помилок: ', Failures);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, '; п©п╬п╪п╦п╩п╬п╨: ', Failures);
   if Failures <> 0 then
     Halt(1);
   WriteLn('VY_WASM_SELFTEST_OK');

@@ -1,23 +1,23 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: платформа VirtIO 1.0 над PCI для wsm_virtio_blk.
+  K6: п©п╩п╟я┌я└п╬я─п╪п╟ VirtIO 1.0 п╫п╟п╢ PCI п╢п╩я▐ wsm_virtio_blk.
 
-  Що робить цей модуль: вмика╓ в PCI memory space ╕ bus mastering (з перев╕ркою зчитуванням),
-  проводить пристр╕й через ╕н╕ц╕ал╕зац╕ю VirtIO 1.0 (розд. 3.1) через common configuration
-  ╕ да╓ wsm_virtio_blk чотири колбеки: Negotiate, ConfigureQueue, Notify, Fence.
+  п╘п╬ я─п╬п╠п╦я┌я▄ я├п╣п╧ п╪п╬п╢я┐п╩я▄: п╡п╪п╦п╨п╟я■ п╡ PCI memory space я√ bus mastering (п╥ п©п╣я─п╣п╡я√я─п╨п╬я▌ п╥я┤п╦я┌я┐п╡п╟п╫п╫я▐п╪),
+  п©я─п╬п╡п╬п╢п╦я┌я▄ п©я─п╦я│я┌я─я√п╧ я┤п╣я─п╣п╥ я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я▌ VirtIO 1.0 (я─п╬п╥п╢. 3.1) я┤п╣я─п╣п╥ common configuration
+  я√ п╢п╟я■ wsm_virtio_blk я┤п╬я┌п╦я─п╦ п╨п╬п╩п╠п╣п╨п╦: Negotiate, ConfigureQueue, Notify, Fence.
 
-  Чого в╕н не робить: не зна╓, як в╕дображати BAR у пам'ять ╕ яка ╕нструкц╕я робить fence.
-  Доступ до MMIO, запис у конф╕гурац╕йний прост╕р PCI ╕ fence передаються колбеками (див.
-  TVirtioBlkPciEnv): на x86-64 це wsm_virtio_x86_64, у самотест╕ це модель пристрою.
+  п╖п╬пЁп╬ п╡я√п╫ п╫п╣ я─п╬п╠п╦я┌я▄: п╫п╣ п╥п╫п╟я■, я▐п╨ п╡я√п╢п╬п╠я─п╟п╤п╟я┌п╦ BAR я┐ п©п╟п╪'я▐я┌я▄ я√ я▐п╨п╟ я√п╫я│я┌я─я┐п╨я├я√я▐ я─п╬п╠п╦я┌я▄ fence.
+  п■п╬я│я┌я┐п© п╢п╬ MMIO, п╥п╟п©п╦я│ я┐ п╨п╬п╫я└я√пЁя┐я─п╟я├я√п╧п╫п╦п╧ п©я─п╬я│я┌я√я─ PCI я√ fence п©п╣я─п╣п╢п╟я▌я┌я▄я│я▐ п╨п╬п╩п╠п╣п╨п╟п╪п╦ (п╢п╦п╡.
+  TVirtioBlkPciEnv): п╫п╟ x86-64 я├п╣ wsm_virtio_x86_64, я┐ я│п╟п╪п╬я┌п╣я│я┌я√ я├п╣ п╪п╬п╢п╣п╩я▄ п©я─п╦я│я┌я─п╬я▌.
 
-  Приймаються лише б╕ти VIRTIO_F_VERSION_1 ╕ VIRTIO_BLK_F_FLUSH. Усе ╕нше, що пропону╓
-  пристр╕й (indirect, event idx, packed ring, multiqueue тощо), не п╕дтверджу╓ться.
+  п÷я─п╦п╧п╪п╟я▌я┌я▄я│я▐ п╩п╦я┬п╣ п╠я√я┌п╦ VIRTIO_F_VERSION_1 я√ VIRTIO_BLK_F_FLUSH. пёя│п╣ я√п╫я┬п╣, я┴п╬ п©я─п╬п©п╬п╫я┐я■
+  п©я─п╦я│я┌я─я√п╧ (indirect, event idx, packed ring, multiqueue я┌п╬я┴п╬), п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■я┌я▄я│я▐.
 
-  Reference: OASIS VIRTIO 1.0, розд. 2.1, 3.1.1, 4.1.4.3 (common cfg), 4.1.4.4 (notify).
-  Походження ╕де╖ посл╕довност╕: juv4uk/wsm-os-lisp @ f5b78005d448d91bb3f1e3688e49cd47bc49ea88,
-  src/runtime.s (M2 #82). Код тут новий на FPC, не перенесений.
+  Reference: OASIS VIRTIO 1.0, я─п╬п╥п╢. 2.1, 3.1.1, 4.1.4.3 (common cfg), 4.1.4.4 (notify).
+  п÷п╬я┘п╬п╢п╤п╣п╫п╫я▐ я√п╢п╣я≈ п©п╬я│п╩я√п╢п╬п╡п╫п╬я│я┌я√: juv4uk/wsm-os-lisp @ f5b78005d448d91bb3f1e3688e49cd47bc49ea88,
+  src/runtime.s (M2 #82). п п╬п╢ я┌я┐я┌ п╫п╬п╡п╦п╧ п╫п╟ FPC, п╫п╣ п©п╣я─п╣п╫п╣я│п╣п╫п╦п╧.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_virtio_blk_pci;
 
 interface
@@ -36,7 +36,7 @@ const
   WSM_VIRTIO_BLK_F_RO=QWord(1) shl 5;
   WSM_VIRTIO_BLK_F_FLUSH=QWord(1) shl 9;
 
-  { Зсуви у common configuration (VirtIO 1.0, 4.1.4.3). }
+  { п≈я│я┐п╡п╦ я┐ common configuration (VirtIO 1.0, 4.1.4.3). }
   WSM_VCC_DEVICE_FEATURE_SELECT=$00;
   WSM_VCC_DEVICE_FEATURE=$04;
   WSM_VCC_DRIVER_FEATURE_SELECT=$08;
@@ -51,7 +51,7 @@ const
   WSM_VCC_QUEUE_DRIVER=$28;
   WSM_VCC_QUEUE_DEVICE=$30;
 
-  { PCI command register (dword 0x04, молодша половина). }
+  { PCI command register (dword 0x04, п╪п╬п╩п╬п╢я┬п╟ п©п╬п╩п╬п╡п╦п╫п╟). }
   WSM_PCI_COMMAND_OFFSET=$04;
   WSM_PCI_CMD_MEMORY=$0002;
   WSM_PCI_CMD_BUS_MASTER=$0004;
@@ -62,7 +62,7 @@ const
 type
   TPCIWrite32=function(Context:Pointer; const Bdf:TPCIBdf;
     Offset:Word; Value:LongWord):Boolean; cdecl;
-  { Width = 1, 2 або 4 байти; адреса ф╕зична, в╕дображення зна╓ платформа. }
+  { Width = 1, 2 п╟п╠п╬ 4 п╠п╟п╧я┌п╦; п╟п╢я─п╣я│п╟ я└я√п╥п╦я┤п╫п╟, п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ п╥п╫п╟я■ п©п╩п╟я┌я└п╬я─п╪п╟. }
   TMmioRead=function(Context:Pointer; Physical:QWord; Width:Byte;
     out Value:LongWord):Boolean; cdecl;
   TMmioWrite=function(Context:Pointer; Physical:QWord; Width:Byte;
@@ -91,17 +91,17 @@ type
     NotifyAddress:QWord;
     NotifyReady:Boolean;
     PciEnabled:Boolean;
-    Status:LongWord;          { остання записана device_status }
+    Status:LongWord;          { п╬я│я┌п╟п╫п╫я▐ п╥п╟п©п╦я│п╟п╫п╟ device_status }
     LastError:TVirtioBlkPciError;
   end;
   PVirtioBlkPci=^TVirtioBlkPci;
 
-{ Вмика╓ memory space ╕ bus mastering, вимика╓ INTx (драйвер опиту╓, а не чека╓ переривань).
-  Усп╕х лише якщо б╕ти справд╕ встановились у зчитаному значенн╕. }
+{ п▓п╪п╦п╨п╟я■ memory space я√ bus mastering, п╡п╦п╪п╦п╨п╟я■ INTx (п╢я─п╟п╧п╡п╣я─ п╬п©п╦я┌я┐я■, п╟ п╫п╣ я┤п╣п╨п╟я■ п©п╣я─п╣я─п╦п╡п╟п╫я▄).
+  пёя│п©я√я┘ п╩п╦я┬п╣ я▐п╨я┴п╬ п╠я√я┌п╦ я│п©я─п╟п╡п╢я√ п╡я│я┌п╟п╫п╬п╡п╦п╩п╦я│я▄ я┐ п╥я┤п╦я┌п╟п╫п╬п╪я┐ п╥п╫п╟я┤п╣п╫п╫я√. }
 function WsmVirtioBlkPciBind(var Drv:TVirtioBlkPci; const Env:TVirtioBlkPciEnv;
   const Transport:TVirtioPciTransport; out Error:TVirtioBlkPciError):Boolean;
 
-{ Заповню╓ платформу для wsm_virtio_blk. Drv ма╓ жити ст╕льки ж, ск╕льки пристр╕й. }
+{ п≈п╟п©п╬п╡п╫я▌я■ п©п╩п╟я┌я└п╬я─п╪я┐ п╢п╩я▐ wsm_virtio_blk. Drv п╪п╟я■ п╤п╦я┌п╦ я│я┌я√п╩я▄п╨п╦ п╤, я│п╨я√п╩я▄п╨п╦ п©я─п╦я│я┌я─я√п╧. }
 procedure WsmVirtioBlkPciPlatform(var Drv:TVirtioBlkPci;
   const Dma:TDmaPageProof; PollBudget:LongWord; out Platform:TVirtioBlkPlatform);
 
@@ -125,8 +125,8 @@ begin
   if Result and (Offset=WSM_VCC_DEVICE_STATUS) then D.Status:=Value and $FF;
 end;
 
-{ Ф╕ксу╓ причину в╕дмови. Якщо пристр╕й уже пройшов скидання, лиша╓мо йому FAILED
-  (VirtIO 3.1.1 п.4/6): так хост бачить, що драйвер здався, а не завис. }
+{ п╓я√п╨я│я┐я■ п©я─п╦я┤п╦п╫я┐ п╡я√п╢п╪п╬п╡п╦. п╞п╨я┴п╬ п©я─п╦я│я┌я─я√п╧ я┐п╤п╣ п©я─п╬п╧я┬п╬п╡ я│п╨п╦п╢п╟п╫п╫я▐, п╩п╦я┬п╟я■п╪п╬ п╧п╬п╪я┐ FAILED
+  (VirtIO 3.1.1 п©.4/6): я┌п╟п╨ я┘п╬я│я┌ п╠п╟я┤п╦я┌я▄, я┴п╬ п╢я─п╟п╧п╡п╣я─ п╥п╢п╟п╡я│я▐, п╟ п╫п╣ п╥п╟п╡п╦я│. }
 function Bad(var D:TVirtioBlkPci; E:TVirtioBlkPciError):Boolean;
 begin
   D.LastError:=E; Result:=False;
@@ -153,7 +153,7 @@ begin
   begin Error:=vbpBadTransport; Drv.LastError:=Error; Exit; end;
   if not Env.PciRead32(Env.Context,Transport.Bdf,WSM_PCI_COMMAND_OFFSET,Raw) then
   begin Error:=vbpPciRead; Drv.LastError:=Error; Exit; end;
-  { Верхня половина слова це статус ╕з write-1-to-clear: пишемо там нул╕. }
+  { п▓п╣я─я┘п╫я▐ п©п╬п╩п╬п╡п╦п╫п╟ я│п╩п╬п╡п╟ я├п╣ я│я┌п╟я┌я┐я│ я√п╥ write-1-to-clear: п©п╦я┬п╣п╪п╬ я┌п╟п╪ п╫я┐п╩я√. }
   Want:=(Raw and $0000FFFF) or WSM_PCI_CMD_MEMORY or WSM_PCI_CMD_BUS_MASTER or
     WSM_PCI_CMD_INTX_DISABLE;
   if not Env.PciWrite32(Env.Context,Transport.Bdf,WSM_PCI_COMMAND_OFFSET,Want) then
@@ -193,7 +193,7 @@ begin
   if Context=nil then Exit;
   D:=PVirtioBlkPci(Context);
   if not D^.PciEnabled then begin Bad(D^,vbpPciNotEnabled); Exit; end;
-  { 3.1.1 п.1-2: скидання, чека╓мо нуль. Пристр╕й поверта╓ 0, коли скидання завершено. }
+  { 3.1.1 п©.1-2: я│п╨п╦п╢п╟п╫п╫я▐, я┤п╣п╨п╟я■п╪п╬ п╫я┐п╩я▄. п÷я─п╦я│я┌я─я√п╧ п©п╬п╡п╣я─я┌п╟я■ 0, п╨п╬п╩п╦ я│п╨п╦п╢п╟п╫п╫я▐ п╥п╟п╡п╣я─я┬п╣п╫п╬. }
   if not Wr(D^,WSM_VCC_DEVICE_STATUS,1,0) then begin Bad(D^,vbpMmio); Exit; end;
   I:=0; Status:=$FF;
   while I<WSM_VIRTIO_RESET_SPINS do
@@ -203,16 +203,16 @@ begin
     Inc(I);
   end;
   if Status<>0 then begin Bad(D^,vbpResetTimeout); Exit; end;
-  { п.3-4: ACKNOWLEDGE, DRIVER. }
+  { п©.3-4: ACKNOWLEDGE, DRIVER. }
   Status:=WSM_VIRTIO_STATUS_ACK or WSM_VIRTIO_STATUS_DRIVER;
   if not Wr(D^,WSM_VCC_DEVICE_STATUS,1,Status) then begin Bad(D^,vbpMmio); Exit; end;
-  { п.5: б╕ти ознак. }
+  { п©.5: п╠я√я┌п╦ п╬п╥п╫п╟п╨. }
   if not ReadFeatures(D^,D^.DeviceFeatures) then begin Bad(D^,vbpMmio); Exit; end;
   Version1:=(D^.DeviceFeatures and WSM_VIRTIO_F_VERSION_1)<>0;
   ReadOnly:=(D^.DeviceFeatures and WSM_VIRTIO_BLK_F_RO)<>0;
   FlushSupported:=(D^.DeviceFeatures and WSM_VIRTIO_BLK_F_FLUSH)<>0;
-  { Пристр╕й без VERSION_1 або FLUSH, чи лише для читання, нам непридатний: кажемо йому FAILED
-    ╕ поверта╓мо прапорц╕, щоб wsm_virtio_blk назвав точну причину. }
+  { п÷я─п╦я│я┌я─я√п╧ п╠п╣п╥ VERSION_1 п╟п╠п╬ FLUSH, я┤п╦ п╩п╦я┬п╣ п╢п╩я▐ я┤п╦я┌п╟п╫п╫я▐, п╫п╟п╪ п╫п╣п©я─п╦п╢п╟я┌п╫п╦п╧: п╨п╟п╤п╣п╪п╬ п╧п╬п╪я┐ FAILED
+    я√ п©п╬п╡п╣я─я┌п╟я■п╪п╬ п©я─п╟п©п╬я─я├я√, я┴п╬п╠ wsm_virtio_blk п╫п╟п╥п╡п╟п╡ я┌п╬я┤п╫я┐ п©я─п╦я┤п╦п╫я┐. }
   if (not Version1) or ReadOnly or (not FlushSupported) then
   begin
     Bad(D^,vbpUnsupportedDevice);
@@ -223,7 +223,7 @@ begin
   if FlushSupported then Accept:=Accept or WSM_VIRTIO_BLK_F_FLUSH;
   D^.DriverFeatures:=Accept;
   if not WriteFeatures(D^,Accept) then begin Bad(D^,vbpMmio); Exit; end;
-  { п.6-7: FEATURES_OK ╕ перев╕рка, що пристр╕й його не скинув. }
+  { п©.6-7: FEATURES_OK я√ п©п╣я─п╣п╡я√я─п╨п╟, я┴п╬ п©я─п╦я│я┌я─я√п╧ п╧п╬пЁп╬ п╫п╣ я│п╨п╦п╫я┐п╡. }
   Status:=Status or WSM_VIRTIO_STATUS_FEATURES_OK;
   if not Wr(D^,WSM_VCC_DEVICE_STATUS,1,Status) then begin Bad(D^,vbpMmio); Exit; end;
   if not Rd(D^,WSM_VCC_DEVICE_STATUS,1,Back) then begin Bad(D^,vbpMmio); Exit; end;
@@ -248,7 +248,7 @@ begin
   if not Rd(D^,WSM_VCC_QUEUE_SIZE,2,V) then begin Bad(D^,vbpMmio); Exit; end;
   if V=0 then begin Bad(D^,vbpQueueMissing); Exit; end;
   if V<QueueSize then begin Bad(D^,vbpQueueTooSmall); Exit; end;
-  { П╕сля скидання черга мусить бути вимкнена: ╕накше стан пристрою нам нев╕домий. }
+  { п÷я√я│п╩я▐ я│п╨п╦п╢п╟п╫п╫я▐ я┤п╣я─пЁп╟ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п╡п╦п╪п╨п╫п╣п╫п╟: я√п╫п╟п╨я┬п╣ я│я┌п╟п╫ п©я─п╦я│я┌я─п╬я▌ п╫п╟п╪ п╫п╣п╡я√п╢п╬п╪п╦п╧. }
   if not Rd(D^,WSM_VCC_QUEUE_ENABLE,2,V) then begin Bad(D^,vbpMmio); Exit; end;
   if V<>0 then begin Bad(D^,vbpQueueEnableRefused); Exit; end;
   if not Wr(D^,WSM_VCC_QUEUE_SIZE,2,QueueSize) then begin Bad(D^,vbpMmio); Exit; end;
@@ -261,18 +261,18 @@ begin
     Wr(D^,WSM_VCC_QUEUE_DEVICE,4,LongWord(UsedPhysical and $FFFFFFFF)) and
     Wr(D^,WSM_VCC_QUEUE_DEVICE+4,4,LongWord(UsedPhysical shr 32))) then
   begin Bad(D^,vbpMmio); Exit; end;
-  { Адреса спов╕щення: notify_base + queue_notify_off * multiplier (4.1.4.4). }
+  { п░п╢я─п╣я│п╟ я│п©п╬п╡я√я┴п╣п╫п╫я▐: notify_base + queue_notify_off * multiplier (4.1.4.4). }
   if not Rd(D^,WSM_VCC_QUEUE_NOTIFY_OFF,2,Off) then begin Bad(D^,vbpMmio); Exit; end;
   NotifyBytes:=QWord(Off)*QWord(D^.Transport.NotifyMultiplier);
   if NotifyBytes+2>QWord(D^.Transport.NotifyCfg.Length) then
   begin Bad(D^,vbpNotifyOffset); Exit; end;
   D^.NotifyAddress:=D^.Transport.NotifyCfg.Physical+NotifyBytes;
-  { 16-б╕тний запис спов╕щення вимага╓ вир╕внювання на 2. }
+  { 16-п╠я√я┌п╫п╦п╧ п╥п╟п©п╦я│ я│п©п╬п╡я√я┴п╣п╫п╫я▐ п╡п╦п╪п╟пЁп╟я■ п╡п╦я─я√п╡п╫я▌п╡п╟п╫п╫я▐ п╫п╟ 2. }
   if (D^.NotifyAddress and 1)<>0 then begin Bad(D^,vbpNotifyOffset); Exit; end;
   if not Wr(D^,WSM_VCC_QUEUE_ENABLE,2,1) then begin Bad(D^,vbpMmio); Exit; end;
   if not Rd(D^,WSM_VCC_QUEUE_ENABLE,2,V) then begin Bad(D^,vbpMmio); Exit; end;
   if V<>1 then begin Bad(D^,vbpQueueEnableRefused); Exit; end;
-  { п.8: DRIVER_OK, п╕сля чого пристр╕й ~живий~. }
+  { п©.8: DRIVER_OK, п©я√я│п╩я▐ я┤п╬пЁп╬ п©я─п╦я│я┌я─я√п╧ ~п╤п╦п╡п╦п╧~. }
   if not Rd(D^,WSM_VCC_DEVICE_STATUS,1,V) then begin Bad(D^,vbpMmio); Exit; end;
   V:=V or WSM_VIRTIO_STATUS_DRIVER_OK;
   if not Wr(D^,WSM_VCC_DEVICE_STATUS,1,V) then begin Bad(D^,vbpMmio); Exit; end;

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.bootinfo.pas; зм╕ни: декодер вим╕ряного GOP BootInfo. }
+{ п÷п╬я┘п╬п╢п╤п╣п╫п╫я▐: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.bootinfo.pas; п╥п╪я√п╫п╦: п╢п╣п╨п╬п╢п╣я─ п╡п╦п╪я√я─я▐п╫п╬пЁп╬ GOP BootInfo. }
 unit wsm.bootinfo;
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 interface
 type
   TWsmBootInfoStatus = type Byte;
@@ -43,11 +43,11 @@ function WsmBootInfoReadFramebuffer(
   BootInfo: Pointer; out Framebuffer: TWsmFramebufferInfo;
   out DiagnosticValue: QWord
 ): TWsmBootInfoStatus; cdecl;
-{ Ф╕зична адреса RSDP; False, якщо завантажувач ╖╖ не дав. }
+{ п╓я√п╥п╦я┤п╫п╟ п╟п╢я─п╣я│п╟ RSDP; False, я▐п╨я┴п╬ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤ я≈я≈ п╫п╣ п╢п╟п╡. }
 function WsmBootInfoReadRsdp(BootInfo: Pointer; out Rsdp: QWord): Boolean;
 implementation
 
-{ Обнулення без RTL: у freestanding-зб╕рц╕ FillChar не вбудову╓ться й не л╕нку╓ться. }
+{ п·п╠п╫я┐п╩п╣п╫п╫я▐ п╠п╣п╥ RTL: я┐ freestanding-п╥п╠я√я─я├я√ FillChar п╫п╣ п╡п╠я┐п╢п╬п╡я┐я■я┌я▄я│я▐ п╧ п╫п╣ п╩я√п╫п╨я┐я■я┌я▄я│я▐. }
 procedure WsmZeroBytes(P: Pointer; N: PtrUInt);
 var
   Idx: PtrUInt;

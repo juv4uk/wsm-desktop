@@ -17,28 +17,28 @@ __pycache__/
 /ui/src/*.ppu
 /ui/src/*.exe
 
-# ����������� ������ "Resolve the exact locked Guix profile" � fpc-trunk-build.yml.
-# ��� ����� ����� ���� "Record exact WSM, Guix and FPC source inputs" ����� ��
-# �������� � ���̦: test -z "$(git status --porcelain)".
+# Створюється кроком "Resolve the exact locked Guix profile" у fpc-trunk-build.yml.
+# Без цього рядка крок "Record exact WSM, Guix and FPC source inputs" падає на
+# власному ж файлі: test -z "$(git status --porcelain)".
 guix-pinned-version.txt
-# ����: ڦ���Φ ������ � ������Φ ����� �������������
+# ядро: зібрані образи й отримані файли завантажувача
 kernel/out/
 kernel/boot/
 
-# ����Ц�����Φ ��������� FPC � tools/pascal: ���������� Makefile, � git �� ͦ���
+# Скомпільовані артефакти FPC у tools/pascal: збираються Makefile, у git не місце
 /tools/pascal/*.o
 /tools/pascal/*.ppu
 /tools/pascal/wsm-*
 /tools/pascal/wsw-*
 /tools/pascal/koi8u-iconv
 
-# ����Ц�����Φ ��������� - �� � git
+# Скомпільовані артефакти - не в git
 tools/pascal/wsm-pascal-sources
 tools/pascal/wsw-pascal-sources
 
-# Артефакт самотесту проєкції ALGO (генерується під час прогону)
+# п░я─я┌п╣я└п╟п╨я┌ я│п╟п╪п╬я┌п╣я│я┌я┐ п©я─п╬я■п╨я├я√я≈ ALGO (пЁп╣пҐп╣я─я┐я■я┌я▄я│я▐ п©я√пЄ я┤п╟я│ п©я─п╬пЁп╬пҐя┐)
 tools/pascal/wsm_pascal_ua_smoke.generated.pas
 tools/pascal/21866.txt
 
-# Карта CP21866, яку кладе в поточний каталог обгортка FPC
+# п п╟я─я┌п╟ CP21866, я▐п╨я┐ п╨п╩п╟пЄп╣ п╡ п©п╬я┌п╬я┤пҐп╦п╧ п╨п╟я┌п╟п╩п╬пЁ п╬п╠пЁп╬я─я┌п╨п╟ FPC
 21866.txt

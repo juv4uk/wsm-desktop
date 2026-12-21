@@ -1,29 +1,30 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_icons: каталог, меж╕ ╕ндекс╕в ╕ двостильовий контракт.
-  Перев╕ря╓ кожну ╕конку 32x32 через публ╕чний API малювання.
-  Без диска й мереж╕. }
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_icons: п╨п╟я┌п╟п╩п╬пЁ, п╪п╣п╤я√ я√п╫п╢п╣п╨я│я√п╡ я√ п╢п╡п╬я│я┌п╦п╩я▄п╬п╡п╦п╧ п╨п╬п╫я┌я─п╟п╨я┌.
+  п÷п╣я─п╣п╡я√я─я▐я■ п╨п╬п╤п╫я┐ я√п╨п╬п╫п╨я┐ 32x32 я┤п╣я─п╣п╥ п©я┐п╠п╩я√я┤п╫п╦п╧ API п╪п╟п╩я▌п╡п╟п╫п╫я▐.
+  п▒п╣п╥ п╢п╦я│п╨п╟ п╧ п╪п╣я─п╣п╤я√. }
 
 program vy_icons_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_region, vy_frame, vy_icons;
 
 const
   ExpectedNames: array[0..6] of string = (
-    'Командер',
-    'Налаштування',
-    'Диспетчер',
-    'Зерно',
-    'Щиток',
-    '╤нсталятор',
-    'Вишня'
+    'п п╬п╪п╟п╫п╢п╣я─',
+    'п²п╟п╩п╟я┬я┌я┐п╡п╟п╫п╫я▐',
+    'п■п╦я│п©п╣я┌я┤п╣я─',
+    'п≈п╣я─п╫п╬',
+    'п╘п╦я┌п╬п╨',
+    'п├п╫я│я┌п╟п╩я▐я┌п╬я─',
+    'п▓п╦я┬п╫я▐'
   );
 
-  { Об'╓мний дизеринг допуска╓ться лише для шестерн╕, зерна та яг╕д.
-    Решта чотири п╕ктограми мають бути поб╕тово однаковими в обох стилях. }
+  { п·п╠'я■п╪п╫п╦п╧ п╢п╦п╥п╣я─п╦п╫пЁ п╢п╬п©я┐я│п╨п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п╢п╩я▐ я┬п╣я│я┌п╣я─п╫я√, п╥п╣я─п╫п╟ я┌п╟ я▐пЁя√п╢.
+    п═п╣я┬я┌п╟ я┤п╬я┌п╦я─п╦ п©я√п╨я┌п╬пЁя─п╟п╪п╦ п╪п╟я▌я┌я▄ п╠я┐я┌п╦ п©п╬п╠я√я┌п╬п╡п╬ п╬п╢п╫п╟п╨п╬п╡п╦п╪п╦ п╡ п╬п╠п╬я┘ я│я┌п╦п╩я▐я┘. }
   ExpectedDither: array[0..6] of Boolean = (
     False, True, False, True, False, False, True
   );
@@ -57,31 +58,31 @@ procedure TestCatalog;
 var
   I: LongInt;
 begin
-  Check(IconCount = Length(ExpectedNames), 'к╕льк╕сть ╕конок в╕дпов╕да╓ каталогу');
+  Check(IconCount = Length(ExpectedNames), 'п╨я√п╩я▄п╨я√я│я┌я▄ я√п╨п╬п╫п╬п╨ п╡я√п╢п©п╬п╡я√п╢п╟я■ п╨п╟я┌п╟п╩п╬пЁя┐');
 
   for I := 0 to IconCount - 1 do
   begin
     Check(IconName(I) = ExpectedNames[I],
-      'назва ╕конки ' + IntToStr(I) + ' в╕дпов╕да╓ каталогу');
+      'п╫п╟п╥п╡п╟ я√п╨п╬п╫п╨п╦ ' + IntToStr(I) + ' п╡я√п╢п©п╬п╡я√п╢п╟я■ п╨п╟я┌п╟п╩п╬пЁя┐');
     Check(IconInkCount(I) > 0,
-      '╕конка ' + ExpectedNames[I] + ' ма╓ чорн╕ п╕ксел╕');
+      'я√п╨п╬п╫п╨п╟ ' + ExpectedNames[I] + ' п╪п╟я■ я┤п╬я─п╫я√ п©я√п╨я│п╣п╩я√');
   end;
 
-  Check(IconName(-1) = '', '╕ндекс -1 -> порожня назва');
-  Check(IconName(IconCount) = '', '╕ндекс за межею -> порожня назва');
+  Check(IconName(-1) = '', 'я√п╫п╢п╣п╨я│ -1 -> п©п╬я─п╬п╤п╫я▐ п╫п╟п╥п╡п╟');
+  Check(IconName(IconCount) = '', 'я√п╫п╢п╣п╨я│ п╥п╟ п╪п╣п╤п╣я▌ -> п©п╬я─п╬п╤п╫я▐ п╫п╟п╥п╡п╟');
 end;
 
 procedure TestStyleSelection;
 begin
-  Check(IconStyleApply(0), 'стиль 0 прийма╓ться');
-  Check(not IconStyleApply(-1), 'в╕д''╓мний стиль в╕дхиля╓ться');
-  Check(not IconStyleApply(IconStyleCount), 'стиль за межею в╕дхиля╓ться');
+  Check(IconStyleApply(0), 'я│я┌п╦п╩я▄ 0 п©я─п╦п╧п╪п╟я■я┌я▄я│я▐');
+  Check(not IconStyleApply(-1), 'п╡я√п╢''я■п╪п╫п╦п╧ я│я┌п╦п╩я▄ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+  Check(not IconStyleApply(IconStyleCount), 'я│я┌п╦п╩я▄ п╥п╟ п╪п╣п╤п╣я▌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
 
-  { Невдалий виб╕р не повинен зм╕нити чинний стиль. }
-  Check(IconStyleApply(0), 'п╕сля в╕дмови стиль 0 лиша╓ться доступним');
-  Check(IconStyleApply(1), 'стиль 1 прийма╓ться');
-  Check(not IconStyleApply(99), 'дов╕льний нев╕домий стиль в╕дхиля╓ться');
-  Check(IconStyleApply(0), 'п╕сля перев╕рок стиль поверта╓ться до 0');
+  { п²п╣п╡п╢п╟п╩п╦п╧ п╡п╦п╠я√я─ п╫п╣ п©п╬п╡п╦п╫п╣п╫ п╥п╪я√п╫п╦я┌п╦ я┤п╦п╫п╫п╦п╧ я│я┌п╦п╩я▄. }
+  Check(IconStyleApply(0), 'п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ я│я┌п╦п╩я▄ 0 п╩п╦я┬п╟я■я┌я▄я│я▐ п╢п╬я│я┌я┐п©п╫п╦п╪');
+  Check(IconStyleApply(1), 'я│я┌п╦п╩я▄ 1 п©я─п╦п╧п╪п╟я■я┌я▄я│я▐');
+  Check(not IconStyleApply(99), 'п╢п╬п╡я√п╩я▄п╫п╦п╧ п╫п╣п╡я√п╢п╬п╪п╦п╧ я│я┌п╦п╩я▄ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+  Check(IconStyleApply(0), 'п©я√я│п╩я▐ п©п╣я─п╣п╡я√я─п╬п╨ я│я┌п╦п╩я▄ п©п╬п╡п╣я─я┌п╟я■я┌я▄я│я▐ п╢п╬ 0');
 end;
 
 procedure TestDitherContract;
@@ -95,20 +96,20 @@ begin
     Expected := ExpectedDither[I];
 
     FrameInit(Plain, IconSize, IconSize);
-    Check(IconStyleApply(0), 'виб╕р плаского стилю для ' + ExpectedNames[I]);
+    Check(IconStyleApply(0), 'п╡п╦п╠я√я─ п©п╩п╟я│п╨п╬пЁп╬ я│я┌п╦п╩я▌ п╢п╩я▐ ' + ExpectedNames[I]);
     DrawIcon(Plain, 0, 0, I, False);
     PlainCount := FrameBlackCount(Plain);
-    Check(PlainCount > 0, 'плаский рендер не порожн╕й: ' + ExpectedNames[I]);
+    Check(PlainCount > 0, 'п©п╩п╟я│п╨п╦п╧ я─п╣п╫п╢п╣я─ п╫п╣ п©п╬я─п╬п╤п╫я√п╧: ' + ExpectedNames[I]);
     Check(PlainCount = IconInkCount(I),
-      'IconInkCount узгоджений ╕з пласким кадром: ' + ExpectedNames[I]);
+      'IconInkCount я┐п╥пЁп╬п╢п╤п╣п╫п╦п╧ я√п╥ п©п╩п╟я│п╨п╦п╪ п╨п╟п╢я─п╬п╪: ' + ExpectedNames[I]);
 
     FrameInit(Mixed, IconSize, IconSize);
-    Check(IconStyleApply(1), 'виб╕р зм╕шаного стилю для ' + ExpectedNames[I]);
+    Check(IconStyleApply(1), 'п╡п╦п╠я√я─ п╥п╪я√я┬п╟п╫п╬пЁп╬ я│я┌п╦п╩я▌ п╢п╩я▐ ' + ExpectedNames[I]);
     DrawIcon(Mixed, 0, 0, I, False);
     MixedCount := FrameBlackCount(Mixed);
-    Check(MixedCount > 0, 'зм╕шаний рендер не порожн╕й: ' + ExpectedNames[I]);
+    Check(MixedCount > 0, 'п╥п╪я√я┬п╟п╫п╦п╧ я─п╣п╫п╢п╣я─ п╫п╣ п©п╬я─п╬п╤п╫я√п╧: ' + ExpectedNames[I]);
     Check(MixedCount = IconInkCount(I),
-      'IconInkCount узгоджений з╕ зм╕шаним кадром: ' + ExpectedNames[I]);
+      'IconInkCount я┐п╥пЁп╬п╢п╤п╣п╫п╦п╧ п╥я√ п╥п╪я√я┬п╟п╫п╦п╪ п╨п╟п╢я─п╬п╪: ' + ExpectedNames[I]);
 
     Different := 0;
     for Y := 0 to IconSize - 1 do
@@ -118,13 +119,13 @@ begin
 
     if Expected then
       Check(Different > 0,
-        'дизеринг зм╕ню╓ лише об''╓мну форму: ' + ExpectedNames[I])
+        'п╢п╦п╥п╣я─п╦п╫пЁ п╥п╪я√п╫я▌я■ п╩п╦я┬п╣ п╬п╠''я■п╪п╫я┐ я└п╬я─п╪я┐: ' + ExpectedNames[I])
     else
       Check(Different = 0,
-        'пласка п╕ктограма незм╕нна м╕ж стилями: ' + ExpectedNames[I]);
+        'п©п╩п╟я│п╨п╟ п©я√п╨я┌п╬пЁя─п╟п╪п╟ п╫п╣п╥п╪я√п╫п╫п╟ п╪я√п╤ я│я┌п╦п╩я▐п╪п╦: ' + ExpectedNames[I]);
   end;
 
-  Check(IconStyleApply(0), 'п╕сля пор╕вняння лиша╓ться плаский стиль');
+  Check(IconStyleApply(0), 'п©я√я│п╩я▐ п©п╬я─я√п╡п╫я▐п╫п╫я▐ п╩п╦я┬п╟я■я┌я▄я│я▐ п©п╩п╟я│п╨п╦п╧ я│я┌п╦п╩я▄');
 end;
 
 procedure TestInvalidDrawIsNoop;
@@ -135,7 +136,7 @@ var
 begin
   FrameInit(F, IconSize, IconSize);
 
-  { Початковий кадр повн╕стю чорний, тому будь-який запис стане пом╕тним. }
+  { п÷п╬я┤п╟я┌п╨п╬п╡п╦п╧ п╨п╟п╢я─ п©п╬п╡п╫я√я│я┌я▌ я┤п╬я─п╫п╦п╧, я┌п╬п╪я┐ п╠я┐п╢я▄-я▐п╨п╦п╧ п╥п╟п©п╦я│ я│я┌п╟п╫п╣ п©п╬п╪я√я┌п╫п╦п╪. }
   for Y := 0 to IconSize - 1 do
     for X := 0 to IconSize - 1 do
       FrameSet(F, X, Y, True);
@@ -149,7 +150,7 @@ begin
       if not FrameGet(F, X, Y) then
         Unchanged := False;
 
-  Check(Unchanged, 'нев╕дом╕ ╕ндекси DrawIcon не зм╕нюють кадр');
+  Check(Unchanged, 'п╫п╣п╡я√п╢п╬п╪я√ я√п╫п╢п╣п╨я│п╦ DrawIcon п╫п╣ п╥п╪я√п╫я▌я▌я┌я▄ п╨п╟п╢я─');
 end;
 
 procedure FillChecker(var F: TFrame);
@@ -175,7 +176,7 @@ begin
       FrameClone(Base, Normal);
       FrameClone(Base, Inverse);
 
-      Check(IconStyleApply(Style), 'стиль для ╕нверс╕╖ ' + ExpectedNames[I]);
+      Check(IconStyleApply(Style), 'я│я┌п╦п╩я▄ п╢п╩я▐ я√п╫п╡п╣я─я│я√я≈ ' + ExpectedNames[I]);
       DrawIcon(Normal, 0, 0, I, False);
       DrawIcon(Inverse, 0, 0, I, True);
 
@@ -192,23 +193,23 @@ begin
           begin
             Inc(SameCount);
             Check(A = Original,
-              'прозорий п╕ксель збер╕га╓ фон: ' + ExpectedNames[I]);
+              'п©я─п╬п╥п╬я─п╦п╧ п©я√п╨я│п╣п╩я▄ п╥п╠п╣я─я√пЁп╟я■ я└п╬п╫: ' + ExpectedNames[I]);
           end
           else
           begin
             Inc(DifferentCount);
             Check(A <> B,
-              'намальований п╕ксель точно ╕нверту╓ться: ' + ExpectedNames[I]);
+              'п╫п╟п╪п╟п╩я▄п╬п╡п╟п╫п╦п╧ п©я√п╨я│п╣п╩я▄ я┌п╬я┤п╫п╬ я√п╫п╡п╣я─я┌я┐я■я┌я▄я│я▐: ' + ExpectedNames[I]);
           end;
         end;
 
       Check(SameCount > 0,
-        '╕конка ма╓ прозор╕ п╕ксел╕: ' + ExpectedNames[I]);
+        'я√п╨п╬п╫п╨п╟ п╪п╟я■ п©я─п╬п╥п╬я─я√ п©я√п╨я│п╣п╩я√: ' + ExpectedNames[I]);
       Check(DifferentCount > 0,
-        '╕конка ма╓ видим╕ п╕ксел╕: ' + ExpectedNames[I]);
+        'я√п╨п╬п╫п╨п╟ п╪п╟я■ п╡п╦п╢п╦п╪я√ п©я√п╨я│п╣п╩я√: ' + ExpectedNames[I]);
     end;
 
-  Check(IconStyleApply(0), '╕нверс╕йний тест поверта╓ плаский стиль');
+  Check(IconStyleApply(0), 'я√п╫п╡п╣я─я│я√п╧п╫п╦п╧ я┌п╣я│я┌ п©п╬п╡п╣я─я┌п╟я■ п©п╩п╟я│п╨п╦п╧ я│я┌п╦п╩я▄');
 end;
 
 procedure TestClipping;
@@ -227,7 +228,7 @@ begin
     RgnAddRect(Clipped.Clip, MakeRect(8, 8, 24, 24));
     Clipped.ClipOn := True;
 
-    Check(IconStyleApply(0), 'стиль для clipping ' + ExpectedNames[I]);
+    Check(IconStyleApply(0), 'я│я┌п╦п╩я▄ п╢п╩я▐ clipping ' + ExpectedNames[I]);
     DrawIcon(Full, 0, 0, I, False);
     DrawIcon(Clipped, 0, 0, I, False);
 
@@ -244,27 +245,26 @@ begin
         begin
           Inc(InsideCount);
           Check(Actual = Expected,
-            'всередин╕ clip в╕дтворю╓ться повний рендер: ' + ExpectedNames[I]);
+            'п╡я│п╣я─п╣п╢п╦п╫я√ clip п╡я√п╢я┌п╡п╬я─я▌я■я┌я▄я│я▐ п©п╬п╡п╫п╦п╧ я─п╣п╫п╢п╣я─: ' + ExpectedNames[I]);
         end
         else
         begin
           Inc(OutsideCount);
           Check(Actual = Original,
-            'за межами clip фон не зм╕ню╓ться: ' + ExpectedNames[I]);
+            'п╥п╟ п╪п╣п╤п╟п╪п╦ clip я└п╬п╫ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐: ' + ExpectedNames[I]);
         end;
       end;
 
     Check(InsideCount = 16 * 16,
-      'clip ма╓ оч╕кувану площу 256 п╕ксел╕в: ' + ExpectedNames[I]);
+      'clip п╪п╟я■ п╬я┤я√п╨я┐п╡п╟п╫я┐ п©п╩п╬я┴я┐ 256 п©я√п╨я│п╣п╩я√п╡: ' + ExpectedNames[I]);
     Check(OutsideCount = IconSize * IconSize - 16 * 16,
-      'зовн╕шня область clip не порожня: ' + ExpectedNames[I]);
+      'п╥п╬п╡п╫я√я┬п╫я▐ п╬п╠п╩п╟я│я┌я▄ clip п╫п╣ п©п╬я─п╬п╤п╫я▐: ' + ExpectedNames[I]);
   end;
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   TestCatalog;
   TestStyleSelection;
   TestDitherContract;
@@ -272,8 +272,8 @@ begin
   TestInverseAndTransparency;
   TestClipping;
 
-  WriteLn('vy_icons selftest: ', Checks, ' перев╕рок, ', Failures, ' збо╖в');
+  WriteLn('vy_icons selftest: ', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨, ', Failures, ' п╥п╠п╬я≈п╡');
   if Failures = 0 then
-    WriteLn('ус╕ перев╕рки пройдено');
+    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(Failures);
 end.

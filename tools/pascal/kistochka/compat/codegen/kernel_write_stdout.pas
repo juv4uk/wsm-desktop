@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Вбудован╕ Write ╕ WriteLn пишуть у stdout той самий текст, що FPC:
-  рядок - сво╖ми байтами, ShortString - довжиною з байта [0], ц╕ле -
-  десятковим з╕ знаком, Char - одним байтом. tests/codegen.sh зв╕ря╓ ╕
-  код виходу, ╕ сам вив╕д. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ п▓п╠я┐п╢п╬п╡п╟п╫я√ Write я√ WriteLn п©п╦я┬я┐я┌я▄ я┐ stdout я┌п╬п╧ я│п╟п╪п╦п╧ я┌п╣п╨я│я┌, я┴п╬ FPC:
+  я─я▐п╢п╬п╨ - я│п╡п╬я≈п╪п╦ п╠п╟п╧я┌п╟п╪п╦, ShortString - п╢п╬п╡п╤п╦п╫п╬я▌ п╥ п╠п╟п╧я┌п╟ [0], я├я√п╩п╣ -
+  п╢п╣я│я▐я┌п╨п╬п╡п╦п╪ п╥я√ п╥п╫п╟п╨п╬п╪, Char - п╬п╢п╫п╦п╪ п╠п╟п╧я┌п╬п╪. tests/codegen.sh п╥п╡я√я─я▐я■ я√
+  п╨п╬п╢ п╡п╦я┘п╬п╢я┐, я√ я│п╟п╪ п╡п╦п╡я√п╢. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_write_stdout;
 
 var

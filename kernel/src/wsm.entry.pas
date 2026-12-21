@@ -9,7 +9,7 @@
 }
 unit wsm.entry;
 
-{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface

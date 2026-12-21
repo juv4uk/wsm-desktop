@@ -1,25 +1,30 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Детерміноване перекодування текстових джерел у KOI8-U (вказівка власника #2506).
+# Історичний планувальник старої міграції текстових джерел у KOI8-U.
+# Фактичний repo-wide запис вимкнено: джерела WSM мають залишатися UTF-8.
 #
 # KOI8-U — 8-бітне кодування, сумісне з ASCII: латинські літери, цифри, знаки
 # й переноси лишаються тими самими байтами, змінюються лише кириличні.
 # Тому перекодування — це iconv, а не місяць ручної роботи.
 #
-# Символи, яких KOI8-U не має, замінюються за конвенцією репозиторію:
+# Старий preview показував такі заміни для попереднього KOI8-U-треку; це
+# історична довідка, не чинна політика й не операція конвертера:
 #   « » -> ~   (так уже записано в kernel/wsm_block_info.pas)
 #   — – -> -   … -> ...   “ ” -> "   NBSP -> пробіл
 #   ‘ ’ ʼ (апостроф) -> ' поза літералом і '' усередині літерала
-# Файл, який не вдається перекодувати після цього, друкується як ПРОПУЩЕНО
-# і не змінюється: краще видима відмова, ніж тихо зіпсований байт.
+# Файл, який не вдавалося перекодувати, друкувався як ПРОПУЩЕНО; запис
+# вимкнений, бо джерела й документи тепер зберігаються в UTF-8.
 #
 # Використання:
-#   sh scripts/koi8u-convert.sh [--write] [шлях ...]
-# Без шляхів бере всі відстежені текстові джерела. Без --write лише показує.
+#   sh scripts/koi8u-convert.sh [шлях ...]
+# Це лише історичний preview; repo-wide --write вимкнено.
 set -eu
 
 write=0
-[ "${1:-}" = "--write" ] && { write=1; shift; }
+if [ "${1:-}" = "--write" ]; then
+  echo "KOI8U_CONVERT_REFUSED: repository-wide source conversion is retired; use the explicit legacy-data converter only for external data" >&2
+  exit 2
+fi
 
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
@@ -109,5 +114,5 @@ done
 if [ "$write" -eq 1 ]; then
   echo "KOI8U_CONVERT changed=$changed skipped=$skipped"
 else
-  echo "KOI8U_CONVERT dry-run changed=$changed skipped=$skipped (додай --write)"
+  echo "KOI8U_CONVERT_READ_ONLY changed=$changed skipped=$skipped (repo-wide --write вимкнено)"
 fi

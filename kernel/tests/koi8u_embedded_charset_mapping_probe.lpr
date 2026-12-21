@@ -4,7 +4,7 @@
   UnicodeString, local table or conversion implementation is used. }
 program koi8u_embedded_charset_mapping_probe;
 
-{$mode objfpc}{$H-}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   charset,
@@ -54,7 +54,7 @@ begin
       Fail(13);
   end;
 
-  { RFC 2319 Ukrainian letters, including B4 -> U+0404 (´). }
+  { RFC 2319 Ukrainian letters, including B4 -> U+0404 (Ð„). }
   if GetUnicode(AnsiChar($A4), Mapping) <> $0454 then Fail(20);
   if GetUnicode(AnsiChar($A6), Mapping) <> $0456 then Fail(21);
   if GetUnicode(AnsiChar($A7), Mapping) <> $0457 then Fail(22);

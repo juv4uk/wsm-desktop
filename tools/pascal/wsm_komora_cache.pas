@@ -1,17 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Пакети з кешу `bazar/` у розд╕л /bazar "Комори" (ADR 0044, P2; #1328, #1653).
+  п÷п╟п╨п╣я┌п╦ п╥ п╨п╣я┬я┐ `bazar/` я┐ я─п╬п╥п╢я√п╩ /bazar "п п╬п╪п╬я─п╦" (ADR 0044, P2; #1328, #1653).
 
-  Програми лежать у /bazar, а не лише в кеш╕: цей модуль бере теку кешу (index.txt, system.manifest,
-  <nix32>.narinfo, nar/*.nar.xz), нашим bazar_source перев╕ря╓ кожен пакет (FileHash, NarHash, NarSize,
-  картка, залежност╕, клас машини), розгорта╓ у тимчасове сховище поза кешем ╕ кладе кожен пакет у
-  "Комору" п╕д ключем SHA-256 його NAR. Тимчасове сховище завжди зн╕ма╓ться. Кеш лише чита╓ться.
+  п÷я─п╬пЁя─п╟п╪п╦ п╩п╣п╤п╟я┌я▄ я┐ /bazar, п╟ п╫п╣ п╩п╦я┬п╣ п╡ п╨п╣я┬я√: я├п╣п╧ п╪п╬п╢я┐п╩я▄ п╠п╣я─п╣ я┌п╣п╨я┐ п╨п╣я┬я┐ (index.txt, system.manifest,
+  <nix32>.narinfo, nar/*.nar.xz), п╫п╟я┬п╦п╪ bazar_source п©п╣я─п╣п╡я√я─я▐я■ п╨п╬п╤п╣п╫ п©п╟п╨п╣я┌ (FileHash, NarHash, NarSize,
+  п╨п╟я─я┌п╨п╟, п╥п╟п╩п╣п╤п╫п╬я│я┌я√, п╨п╩п╟я│ п╪п╟я┬п╦п╫п╦), я─п╬п╥пЁп╬я─я┌п╟я■ я┐ я┌п╦п╪я┤п╟я│п╬п╡п╣ я│я┘п╬п╡п╦я┴п╣ п©п╬п╥п╟ п╨п╣я┬п╣п╪ я√ п╨п╩п╟п╢п╣ п╨п╬п╤п╣п╫ п©п╟п╨п╣я┌ я┐
+  "п п╬п╪п╬я─я┐" п©я√п╢ п╨п╩я▌я┤п╣п╪ SHA-256 п╧п╬пЁп╬ NAR. п╒п╦п╪я┤п╟я│п╬п╡п╣ я│я┘п╬п╡п╦я┴п╣ п╥п╟п╡п╤п╢п╦ п╥п╫я√п╪п╟я■я┌я▄я│я▐. п п╣я┬ п╩п╦я┬п╣ я┤п╦я┌п╟я■я┌я▄я│я▐.
 
-  П╕дпис не вимага╓ться (так само, як в `bazar-source deploy`): дов╕ру до п╕дписанта цей модуль не
-  встановлю╓ (NOT_VERIFIED).
+  п÷я√п╢п©п╦я│ п╫п╣ п╡п╦п╪п╟пЁп╟я■я┌я▄я│я▐ (я┌п╟п╨ я│п╟п╪п╬, я▐п╨ п╡ `bazar-source deploy`): п╢п╬п╡я√я─я┐ п╢п╬ п©я√п╢п©п╦я│п╟п╫я┌п╟ я├п╣п╧ п╪п╬п╢я┐п╩я▄ п╫п╣
+  п╡я│я┌п╟п╫п╬п╡п╩я▌я■ (NOT_VERIFIED).
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_cache;
 
 interface
@@ -22,8 +22,8 @@ uses
 type
   TCacheIds = array of string;
 
-{ Ids порожн╕й: ус╕ пакети покол╕ння з CacheDir/system.manifest. ╤накше лише ц╕ точн╕ ID з index.txt.
-  CpuLevel 1..4 (x86-64-v1..v4). Packages поверта╓ те, що записано (ключ ╕ ID) для зв╕ту. }
+{ Ids п©п╬я─п╬п╤п╫я√п╧: я┐я│я√ п©п╟п╨п╣я┌п╦ п©п╬п╨п╬п╩я√п╫п╫я▐ п╥ CacheDir/system.manifest. п├п╫п╟п╨я┬п╣ п╩п╦я┬п╣ я├я√ я┌п╬я┤п╫я√ ID п╥ index.txt.
+  CpuLevel 1..4 (x86-64-v1..v4). Packages п©п╬п╡п╣я─я┌п╟я■ я┌п╣, я┴п╬ п╥п╟п©п╦я│п╟п╫п╬ (п╨п╩я▌я┤ я√ ID) п╢п╩я▐ п╥п╡я√я┌я┐. }
 function KomoraPopulateFromCache(const ImagePath, Seed, CacheDir: string; CpuLevel: Byte;
   const Ids: TCacheIds; out Place: TKomoraPlace; out Names: TCacheIds;
   out Err: string): Boolean;
@@ -54,7 +54,7 @@ begin
   end;
 end;
 
-{ Видаля╓ дерево, не йдучи за символьними посиланнями; права доповню╓, щоб вдалося зняти. }
+{ п▓п╦п╢п╟п╩я▐я■ п╢п╣я─п╣п╡п╬, п╫п╣ п╧п╢я┐я┤п╦ п╥п╟ я│п╦п╪п╡п╬п╩я▄п╫п╦п╪п╦ п©п╬я│п╦п╩п╟п╫п╫я▐п╪п╦; п©я─п╟п╡п╟ п╢п╬п©п╬п╡п╫я▌я■, я┴п╬п╠ п╡п╢п╟п╩п╬я│я▐ п╥п╫я▐я┌п╦. }
 procedure RemoveTree(const Dir: string; Depth: Integer);
 var
   Sr: TSearchRec;
@@ -100,14 +100,14 @@ begin
   Cache := IncludeTrailingPathDelimiter(CacheDir);
   if (CpuLevel < 1) or (CpuLevel > 4) then
   begin
-    Err := 'клас машини ма╓ бути 1..4';
+    Err := 'п╨п╩п╟я│ п╪п╟я┬п╦п╫п╦ п╪п╟я■ п╠я┐я┌п╦ 1..4';
     Exit;
   end;
   if Length(Ids) = 0 then
   begin
     if not ReadAll(Cache + 'system.manifest', Text) then
     begin
-      Err := 'у тец╕ кешу нема system.manifest: вкаж╕ть ID пакет╕в';
+      Err := 'я┐ я┌п╣я├я√ п╨п╣я┬я┐ п╫п╣п╪п╟ system.manifest: п╡п╨п╟п╤я√я┌я▄ ID п©п╟п╨п╣я┌я√п╡';
       Exit;
     end;
     if not BazarManifestParse(Text, Manifest, Err) then
@@ -120,7 +120,7 @@ begin
   begin
     if not ReadAll(Cache + 'index.txt', Text) then
     begin
-      Err := 'у тец╕ кешу нема index.txt';
+      Err := 'я┐ я┌п╣я├я√ п╨п╣я┬я┐ п╫п╣п╪п╟ index.txt';
       Exit;
     end;
     SetLength(Sel, Length(Ids));
@@ -128,7 +128,7 @@ begin
       Sel[I] := Ids[I];
     if not BazarManifestFromIndex(Text, 1, 'none', Sel, Manifest, Err) then
     begin
-      Err := 'манифест: ' + Err;
+      Err := 'п╪п╟п╫п╦я└п╣я│я┌: ' + Err;
       Exit;
     end;
   end;
@@ -139,19 +139,19 @@ begin
   Store := Work + PathDelim + 'store';
   if DirectoryExists(Work) or (not ForceDirectories(Scratch)) then
   begin
-    Err := 'не вдалося створити тимчасову теку ' + Work;
+    Err := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ я┌п╦п╪я┤п╟я│п╬п╡я┐ я┌п╣п╨я┐ ' + Work;
     Exit;
   end;
   try
     if not BazarSourceVerify(CacheDir, Manifest, CpuLevel, Scratch, Source, Err) then
     begin
-      Err := 'перев╕рка кешу: ' + Err;
+      Err := 'п©п╣я─п╣п╡я√я─п╨п╟ п╨п╣я┬я┐: ' + Err;
       Exit;
     end;
     Have := True;
     if not BazarSourceDeploy(Source, Store, '', False, CpuLevel, Installed, Err) then
     begin
-      Err := 'розгортання пакет╕в: ' + Err;
+      Err := 'я─п╬п╥пЁп╬я─я┌п╟п╫п╫я▐ п©п╟п╨п╣я┌я√п╡: ' + Err;
       Exit;
     end;
     SetLength(Pkgs, Source.Count);
@@ -160,7 +160,7 @@ begin
     begin
       if not KomoraKeyFromHex(Source.Packages[I].NarSha256, Pkgs[I].Key) then
       begin
-        Err := 'NarHash пакета ' + Source.Packages[I].Id + ' не ╓ 64 hex-л╕терами';
+        Err := 'NarHash п©п╟п╨п╣я┌п╟ ' + Source.Packages[I].Id + ' п╫п╣ я■ 64 hex-п╩я√я┌п╣я─п╟п╪п╦';
         Exit;
       end;
       Pkgs[I].Dir := Store + PathDelim + Source.Packages[I].Id;

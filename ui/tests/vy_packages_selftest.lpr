@@ -1,10 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Повед╕нковий самотест в╕кна Bazar: ус╕ д╕╖ викликаються реальними DlgClick. }
+{ п÷п╬п╡п╣п╢я√п╫п╨п╬п╡п╦п╧ я│п╟п╪п╬я┌п╣я│я┌ п╡я√п╨п╫п╟ Bazar: я┐я│я√ п╢я√я≈ п╡п╦п╨п╩п╦п╨п╟я▌я┌я▄я│я▐ я─п╣п╟п╩я▄п╫п╦п╪п╦ DlgClick. }
 program vy_packages_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_actions, vy_app, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
   vy_packages;
 
@@ -35,11 +36,11 @@ begin
   LastRoot := Root;
   SetLength(Items, 2);
   Items[0].Id := 'hello-1.0-abcdef0';
-  Items[0].Title := 'Прив╕т';
-  Items[0].Summary := 'Картка д╕йсна';
+  Items[0].Title := 'п÷я─п╦п╡я√я┌';
+  Items[0].Summary := 'п п╟я─я┌п╨п╟ п╢я√п╧я│п╫п╟';
   Items[1].Id := 'other-1.0-1234567';
-  Items[1].Title := '╤нший пакет';
-  Items[1].Summary := 'Другий запис для перев╕рки вибору';
+  Items[1].Title := 'п├п╫я┬п╦п╧ п©п╟п╨п╣я┌';
+  Items[1].Summary := 'п■я─я┐пЁп╦п╧ п╥п╟п©п╦я│ п╢п╩я▐ п©п╣я─п╣п╡я√я─п╨п╦ п╡п╦п╠п╬я─я┐';
   Truncated := False;
   ErrorText := '';
   Result := True;
@@ -67,7 +68,7 @@ begin
   for I := 0 to High(Items) do
   begin
     Items[I].Id := 'pkg-' + IntToStr(I) + '-1234567';
-    Items[I].Title := 'Пакет ' + IntToStr(I);
+    Items[I].Title := 'п÷п╟п╨п╣я┌ ' + IntToStr(I);
     Items[I].Summary := '';
   end;
   Truncated := False;
@@ -104,7 +105,7 @@ begin
   LastRoot := Root;
   LastPackage := PackageId;
   if FailRemove then
-    ErrorText := '╕м╕тац╕йна в╕дмова вилучення'
+    ErrorText := 'я√п╪я√я┌п╟я├я√п╧п╫п╟ п╡я√п╢п╪п╬п╡п╟ п╡п╦п╩я┐я┤п╣п╫п╫я▐'
   else
     ErrorText := '';
   Result := not FailRemove;
@@ -117,7 +118,7 @@ begin
   LastRoot := Root;
   LastPackage := PackageId;
   LastPath := ArchivePath;
-  Summary := 'NAR SHA-256 ╕ граф залежностей зб╕гаються';
+  Summary := 'NAR SHA-256 я√ пЁя─п╟я└ п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧ п╥п╠я√пЁп╟я▌я┌я▄я│я▐';
   SignerName := 'test-signer';
   SignerFingerprint := StringOfChar('a', 64);
   ErrorText := '';
@@ -128,7 +129,7 @@ function FakeGc(const Root: string; out Report, ErrorText: string): Boolean;
 begin
   Inc(GcCalls);
   LastRoot := Root;
-  Report := 'GC вимкнено: коренев╕ пакети не визначен╕.';
+  Report := 'GC п╡п╦п╪п╨п╫п╣п╫п╬: п╨п╬я─п╣п╫п╣п╡я√ п©п╟п╨п╣я┌п╦ п╫п╣ п╡п╦п╥п╫п╟я┤п╣п╫я√.';
   ErrorText := '';
   Result := False;
 end;
@@ -140,7 +141,7 @@ begin
   Result := nil;
   for I := 0 to Wm.Count - 1 do
     if Wm.Win[I].Dlg <> nil then
-      if Wm.Win[I].Title = 'Менеджер пакет╕в Bazar' then
+      if Wm.Win[I].Title = 'п°п╣п╫п╣п╢п╤п╣я─ п©п╟п╨п╣я┌я√п╡ Bazar' then
         Exit(Wm.Win[I].Dlg);
 end;
 
@@ -213,9 +214,8 @@ var
   Action: TActionSpec;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   Checks := 0;
   Failures := 0;
   ListCalls := 0;
@@ -235,257 +235,257 @@ begin
   PackagesSetRoot('/bazar');
   PackagesSetHandlers(@FakeList, @FakeInstall, @FakeRemove,
     @FakeVerify, @FakeGc);
-  Check('команди запуску й керування Базаром лежать у черз╕ програм',
+  Check('п╨п╬п╪п╟п╫п╢п╦ п╥п╟п©я┐я│п╨я┐ п╧ п╨п╣я─я┐п╡п╟п╫п╫я▐ п▒п╟п╥п╟я─п╬п╪ п╩п╣п╤п╟я┌я▄ я┐ я┤п╣я─п╥я√ п©я─п╬пЁя─п╟п╪',
     (PackagesCmdOpen >= CmdAppBase) and
     (PackagesCmdInstall > PackagesCmdOpen) and
     (PackagesCmdGcPreview > PackagesCmdOpen));
 
-  Check('Базар ╕ команда запуску ре╓струються в Крон╕',
+  Check('п▒п╟п╥п╟я─ я√ п╨п╬п╪п╟п╫п╢п╟ п╥п╟п©я┐я│п╨я┐ я─п╣я■я│я┌я─я┐я▌я┌я▄я│я▐ п╡ п я─п╬п╫я√',
     PackagesRegisterMenu(Wm, Damage));
-  Check('ст╕л ╓ джерелом Крони з назвою "Робочий ст╕л"',
-    AppDeclared(AppDesktop) and (AppTitle(AppDesktop) = 'Робочий ст╕л'));
-  Check('запуск Базара оголошений окремою д╕╓ю Крони',
+  Check('я│я┌я√п╩ я■ п╢п╤п╣я─п╣п╩п╬п╪ п я─п╬п╫п╦ п╥ п╫п╟п╥п╡п╬я▌ "п═п╬п╠п╬я┤п╦п╧ я│я┌я√п╩"',
+    AppDeclared(AppDesktop) and (AppTitle(AppDesktop) = 'п═п╬п╠п╬я┤п╦п╧ я│я┌я√п╩'));
+  Check('п╥п╟п©я┐я│п╨ п▒п╟п╥п╟я─п╟ п╬пЁп╬п╩п╬я┬п╣п╫п╦п╧ п╬п╨я─п╣п╪п╬я▌ п╢я√я■я▌ п я─п╬п╫п╦',
     AppActionSnapshot(AppDesktop, DesktopRegistry) and
     (DesktopRegistry.Count = 1) and
     (AppSearchHasAction('desktop.packages', 'desktop.packages')));
-  Check('пункт запуску сто╖ть у меню "Програми"',
-    (Wm.Apps[AppDesktop].MenuName[1] = 'Програми') and
+  Check('п©я┐п╫п╨я┌ п╥п╟п©я┐я│п╨я┐ я│я┌п╬я≈я┌я▄ я┐ п╪п╣п╫я▌ "п÷я─п╬пЁя─п╟п╪п╦"',
+    (Wm.Apps[AppDesktop].MenuName[1] = 'п÷я─п╬пЁя─п╟п╪п╦') and
     (Wm.Apps[AppDesktop].MenuCount[1] = 1) and
     (Wm.Apps[AppDesktop].MenuItems[1, 0].Cmd = PackagesCmdOpen) and
-    (Wm.Apps[AppDesktop].MenuItems[1, 0].Text = 'Менеджер пакет╕в...'));
+    (Wm.Apps[AppDesktop].MenuItems[1, 0].Text = 'п°п╣п╫п╣п╢п╤п╣я─ п©п╟п╨п╣я┌я√п╡...'));
 
-  { Запуск з╕ столу також проходить загальну чергу ╕ дозв╕л Крони. }
-  Check('пункт запуску надходить у чергу стола',
+  { п≈п╟п©я┐я│п╨ п╥я√ я│я┌п╬п╩я┐ я┌п╟п╨п╬п╤ п©я─п╬я┘п╬п╢п╦я┌я▄ п╥п╟пЁп╟п╩я▄п╫я┐ я┤п╣я─пЁя┐ я√ п╢п╬п╥п╡я√п╩ п я─п╬п╫п╦. }
+  Check('п©я┐п╫п╨я┌ п╥п╟п©я┐я│п╨я┐ п╫п╟п╢я┘п╬п╢п╦я┌я▄ я┐ я┤п╣я─пЁя┐ я│я┌п╬п╩п╟',
     WmPostAppCmd(Wm, AppDesktop, PackagesCmdOpen));
   QueueApp := -1;
   QueueCmd := -1;
-  Check('черга познача╓ власником запуску саме ст╕л',
+  Check('я┤п╣я─пЁп╟ п©п╬п╥п╫п╟я┤п╟я■ п╡п╩п╟я│п╫п╦п╨п╬п╪ п╥п╟п©я┐я│п╨я┐ я│п╟п╪п╣ я│я┌я√п╩',
     WmTakeAppCmd(Wm, QueueApp, QueueCmd) and
     (QueueApp = AppDesktop) and (QueueCmd = PackagesCmdOpen));
-  Check('Крона дозволя╓ заре╓стрований запуск Базара',
+  Check('п я─п╬п╫п╟ п╢п╬п╥п╡п╬п╩я▐я■ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╦п╧ п╥п╟п©я┐я│п╨ п▒п╟п╥п╟я─п╟',
     AppCommandDispatch(QueueApp, QueueCmd));
-  Check('власник стола переда╓ запуск менеджеру пакет╕в',
+  Check('п╡п╩п╟я│п╫п╦п╨ я│я┌п╬п╩п╟ п©п╣я─п╣п╢п╟я■ п╥п╟п©я┐я│п╨ п╪п╣п╫п╣п╢п╤п╣я─я┐ п©п╟п╨п╣я┌я√п╡',
     PackagesCommand(Wm, QueueApp, QueueCmd, Damage));
   D := Dialog(Wm);
-  Check('Bazar заре╓стровано як системну програму Крони',
+  Check('Bazar п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╬ я▐п╨ я│п╦я│я┌п╣п╪п╫я┐ п©я─п╬пЁя─п╟п╪я┐ п я─п╬п╫п╦',
     AppDeclared(AppPackages) and (AppTitle(AppPackages) = 'Bazar'));
-  Check('п''ять команд читаються без mutable pointer',
+  Check('п©''я▐я┌я▄ п╨п╬п╪п╟п╫п╢ я┤п╦я┌п╟я▌я┌я▄я│я▐ п╠п╣п╥ mutable pointer',
     AppActionSnapshot(AppPackages, Registry) and (Registry.Count = 5));
-  Check('в╕кно Bazar ма╓ власний AppId ╕ власне меню',
+  Check('п╡я√п╨п╫п╬ Bazar п╪п╟я■ п╡п╩п╟я│п╫п╦п╧ AppId я√ п╡п╩п╟я│п╫п╣ п╪п╣п╫я▌',
     (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].AppId = AppPackages) and
     (ActiveApp(Wm) = AppPackages));
-  Check('меню Крони м╕стить установлення й безпечний GC preview',
+  Check('п╪п╣п╫я▌ п я─п╬п╫п╦ п╪я√я│я┌п╦я┌я▄ я┐я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п╧ п╠п╣п╥п©п╣я┤п╫п╦п╧ GC preview',
     AppMenuHasCommand(Wm, PackagesCmdInstall) and
     AppMenuHasCommand(Wm, PackagesCmdGcPreview));
-  Check('глобальний пошук знаходить д╕ю за ID та укра╖нським п╕дписом',
+  Check('пЁп╩п╬п╠п╟п╩я▄п╫п╦п╧ п©п╬я┬я┐п╨ п╥п╫п╟я┘п╬п╢п╦я┌я▄ п╢я√я▌ п╥п╟ ID я┌п╟ я┐п╨я─п╟я≈п╫я│я▄п╨п╦п╪ п©я√п╢п©п╦я│п╬п╪',
     AppSearchHasAction('packages.install', 'packages.install') and
-    AppSearchHasAction('Встановити', 'packages.install'));
-  Check('встановлення в Крон╕ активне лише з host callback',
+    AppSearchHasAction('п▓я│я┌п╟п╫п╬п╡п╦я┌п╦', 'packages.install'));
+  Check('п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п╡ п я─п╬п╫я√ п╟п╨я┌п╦п╡п╫п╣ п╩п╦я┬п╣ п╥ host callback',
     AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.install'), Action) and
     (Action.Availability = aaEnabled));
-  Check('в╕дкрива╓ться саме д╕алог менеджера', D <> nil);
-  Check('заголовок показу╓ фактичний кор╕нь сховища', (D <> nil) and
+  Check('п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐ я│п╟п╪п╣ п╢я√п╟п╩п╬пЁ п╪п╣п╫п╣п╢п╤п╣я─п╟', D <> nil);
+  Check('п╥п╟пЁп╬п╩п╬п╡п╬п╨ п©п╬п╨п╟п╥я┐я■ я└п╟п╨я┌п╦я┤п╫п╦п╧ п╨п╬я─я√п╫я▄ я│я┘п╬п╡п╦я┴п╟', (D <> nil) and
     (Pos('/bazar', D^.Ctl[0].Text) > 0));
-  Check('список завантажено через host callback',
+  Check('я│п©п╦я│п╬п╨ п╥п╟п╡п╟п╫я┌п╟п╤п╣п╫п╬ я┤п╣я─п╣п╥ host callback',
     (ListCalls = 1) and (LastRoot = '/bazar'));
-  Check('пакет показано в списку', (D <> nil) and
+  Check('п©п╟п╨п╣я┌ п©п╬п╨п╟п╥п╟п╫п╬ п╡ я│п©п╦я│п╨я┐', (D <> nil) and
     (D^.Ctl[1].ItemCount = 2) and
     (Pos('hello-1.0', D^.Ctl[1].Items[0]) > 0));
 
-  { Емуляц╕я черги vy_run: Krona спершу перев╕ря╓ д╕ю, пот╕м власник
-    переводить ╖╖ до того самого PackagesTake, що й кнопка д╕алогу. }
-  Check('оновлення потрапля╓ в чергу окремого AppId Базара',
+  { п∙п╪я┐п╩я▐я├я√я▐ я┤п╣я─пЁп╦ vy_run: Krona я│п©п╣я─я┬я┐ п©п╣я─п╣п╡я√я─я▐я■ п╢я√я▌, п©п╬я┌я√п╪ п╡п╩п╟я│п╫п╦п╨
+    п©п╣я─п╣п╡п╬п╢п╦я┌я▄ я≈я≈ п╢п╬ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ PackagesTake, я┴п╬ п╧ п╨п╫п╬п©п╨п╟ п╢я√п╟п╩п╬пЁя┐. }
+  Check('п╬п╫п╬п╡п╩п╣п╫п╫я▐ п©п╬я┌я─п╟п©п╩я▐я■ п╡ я┤п╣я─пЁя┐ п╬п╨я─п╣п╪п╬пЁп╬ AppId п▒п╟п╥п╟я─п╟',
     WmPostAppCmd(Wm, AppPackages, PackagesCmdRefresh));
   QueueApp := -1;
   QueueCmd := -1;
-  Check('черга збер╕га╓ власника й команду',
+  Check('я┤п╣я─пЁп╟ п╥п╠п╣я─я√пЁп╟я■ п╡п╩п╟я│п╫п╦п╨п╟ п╧ п╨п╬п╪п╟п╫п╢я┐',
     WmTakeAppCmd(Wm, QueueApp, QueueCmd) and
     (QueueApp = AppPackages) and (QueueCmd = PackagesCmdRefresh));
-  Check('Крона дозволя╓ заре╓стровану д╕ю оновлення',
+  Check('п я─п╬п╫п╟ п╢п╬п╥п╡п╬п╩я▐я■ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫я┐ п╢я√я▌ п╬п╫п╬п╡п╩п╣п╫п╫я▐',
     AppCommandDispatch(QueueApp, QueueCmd));
-  Check('перев╕рена д╕я надходить до власника Bazar',
+  Check('п©п╣я─п╣п╡я√я─п╣п╫п╟ п╢я√я▐ п╫п╟п╢я┘п╬п╢п╦я┌я▄ п╢п╬ п╡п╩п╟я│п╫п╦п╨п╟ Bazar',
     PackagesCommand(Wm, QueueApp, QueueCmd, Damage));
   PackagesTake(Wm, Damage);
-  Check('меню й кнопки використовують той самий host callback',
+  Check('п╪п╣п╫я▌ п╧ п╨п╫п╬п©п╨п╦ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐я▌я┌я▄ я┌п╬п╧ я│п╟п╪п╦п╧ host callback',
     (ListCalls = 2) and (LastRoot = '/bazar'));
 
   { Reopening Bazar must raise the same dialog even when another dialog
     covers it, and restore it if the user minimized it. }
   DlgInit(OtherDialog);
-  Check('перекривний д╕алог в╕дкрива╓ться',
-    WmAddDialog(Wm, 20, 20, 100, 60, @OtherDialog, '╤нше в╕кно', 0));
-  Check('╕нше в╕кно справд╕ поверх Bazar',
+  Check('п©п╣я─п╣п╨я─п╦п╡п╫п╦п╧ п╢я√п╟п╩п╬пЁ п╡я√п╢п╨я─п╦п╡п╟я■я┌я▄я│я▐',
+    WmAddDialog(Wm, 20, 20, 100, 60, @OtherDialog, 'п├п╫я┬п╣ п╡я√п╨п╫п╬', 0));
+  Check('я√п╫я┬п╣ п╡я√п╨п╫п╬ я│п©я─п╟п╡п╢я√ п©п╬п╡п╣я─я┘ Bazar',
     (Wm.Count = 2) and (Wm.Win[Wm.Count - 1].Dlg = @OtherDialog));
   PackagesOpen(Wm, Damage);
-  Check('повторне в╕дкриття п╕дн╕ма╓ наявний Bazar над ╕ншими д╕алогами',
+  Check('п©п╬п╡я┌п╬я─п╫п╣ п╡я√п╢п╨я─п╦я┌я┌я▐ п©я√п╢п╫я√п╪п╟я■ п╫п╟я▐п╡п╫п╦п╧ Bazar п╫п╟п╢ я√п╫я┬п╦п╪п╦ п╢я√п╟п╩п╬пЁп╟п╪п╦',
     (Wm.Count = 2) and (Wm.Win[Wm.Count - 1].Dlg = D));
   WmMinimizeTop(Wm, Damage);
-  Check('Bazar можна згорнути перед повторним в╕дкриттям',
+  Check('Bazar п╪п╬п╤п╫п╟ п╥пЁп╬я─п╫я┐я┌п╦ п©п╣я─п╣п╢ п©п╬п╡я┌п╬я─п╫п╦п╪ п╡я√п╢п╨я─п╦я┌я┌я▐п╪',
     (Wm.Count = 2) and (Wm.Win[0].Dlg = D) and Wm.Win[0].Minimized);
   PackagesOpen(Wm, Damage);
-  Check('повторне в╕дкриття в╕дновлю╓ згорнуте в╕кно Bazar',
+  Check('п©п╬п╡я┌п╬я─п╫п╣ п╡я√п╢п╨я─п╦я┌я┌я▐ п╡я√п╢п╫п╬п╡п╩я▌я■ п╥пЁп╬я─п╫я┐я┌п╣ п╡я√п╨п╫п╬ Bazar',
     (Wm.Count = 2) and (Wm.Win[Wm.Count - 1].Dlg = D) and
     not Wm.Win[Wm.Count - 1].Minimized);
 
-  { Install: поле шляху та справжн╕й кл╕к у кнопку. }
+  { Install: п©п╬п╩п╣ я┬п╩я▐я┘я┐ я┌п╟ я│п©я─п╟п╡п╤п╫я√п╧ п╨п╩я√п╨ я┐ п╨п╫п╬п©п╨я┐. }
   D^.Ctl[3].Text := '/tmp/hello-1.0.nar';
-  Check('кл╕к по "Встановити" прийнято', Click(Wm, 10, 151));
+  Check('п╨п╩я√п╨ п©п╬ "п▓я│я┌п╟п╫п╬п╡п╦я┌п╦" п©я─п╦п╧п╫я▐я┌п╬', Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
-  Check('встановлення йде через наявний manager callback',
+  Check('п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п╧п╢п╣ я┤п╣я─п╣п╥ п╫п╟я▐п╡п╫п╦п╧ manager callback',
     (InstallCalls = 1) and
     (LastRoot = '/bazar') and
     (LastPath = '/tmp/hello-1.0.nar'));
-  Check('п╕сля install показано п╕дтвердженого п╕дписанта',
+  Check('п©я√я│п╩я▐ install п©п╬п╨п╟п╥п╟п╫п╬ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬пЁп╬ п©я√п╢п©п╦я│п╟п╫я┌п╟',
     StatusContains(Wm, 'test-signer'));
 
-  { Verify: зв╕рка ID/залежностей/receipt, з опц╕йним повним archive compare. }
+  { Verify: п╥п╡я√я─п╨п╟ ID/п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧/receipt, п╥ п╬п©я├я√п╧п╫п╦п╪ п©п╬п╡п╫п╦п╪ archive compare. }
   D := Dialog(Wm);
   D^.Ctl[5].Text := '/tmp/hello-1.0.nar';
-  Check('кл╕к по "Перев╕рити" прийнято', Click(Wm, 142, 151));
+  Check('п╨п╩я√п╨ п©п╬ "п÷п╣я─п╣п╡я√я─п╦я┌п╦" п©я─п╦п╧п╫я▐я┌п╬', Click(Wm, 142, 151));
   PackagesTake(Wm, Damage);
-  Check('перев╕рка отримала точний пакет ╕ арх╕в',
+  Check('п©п╣я─п╣п╡я√я─п╨п╟ п╬я┌я─п╦п╪п╟п╩п╟ я┌п╬я┤п╫п╦п╧ п©п╟п╨п╣я┌ я√ п╟я─я┘я√п╡',
     (VerifyCalls = 1) and
     (LastPackage = 'hello-1.0-abcdef0') and
     (LastPath = '/tmp/hello-1.0.nar'));
-  Check('показано результат перев╕рки', StatusContains(Wm, 'Перев╕рку пройдено'));
+  Check('п©п╬п╨п╟п╥п╟п╫п╬ я─п╣п╥я┐п╩я▄я┌п╟я┌ п©п╣я─п╣п╡я√я─п╨п╦', StatusContains(Wm, 'п÷п╣я─п╣п╡я√я─п╨я┐ п©я─п╬п╧п╢п╣п╫п╬'));
 
   { An unsigned local archive may be installed, but must never be shown as trusted. }
   FakeInstallTrusted := False;
   D := Dialog(Wm);
   D^.Ctl[3].Text := '/tmp/unsigned-hello.nar';
-  Check('кл╕к по встановленню неп╕дписаного NAR прийнято', Click(Wm, 10, 151));
+  Check('п╨п╩я√п╨ п©п╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▌ п╫п╣п©я√п╢п©п╦я│п╟п╫п╬пЁп╬ NAR п©я─п╦п╧п╫я▐я┌п╬', Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
-  Check('неп╕дписаний NAR не познача╓ться як дов╕рений',
+  Check('п╫п╣п©я√п╢п©п╦я│п╟п╫п╦п╧ NAR п╫п╣ п©п╬п╥п╫п╟я┤п╟я■я┌я▄я│я▐ я▐п╨ п╢п╬п╡я√я─п╣п╫п╦п╧',
     (InstallCalls = 2) and (LastPath = '/tmp/unsigned-hello.nar') and
-    StatusContains(Wm, 'Дов╕ру не п╕дтверджено'));
+    StatusContains(Wm, 'п■п╬п╡я√я─я┐ п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬'));
   FakeInstallTrusted := True;
 
   { NarInfo verification failures must reach the visible window status. }
-  FakeInstallError := 'narinfo не п╕дтверджу╓ арх╕в: NarHash не зб╕га╓ться';
+  FakeInstallError := 'narinfo п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■ п╟я─я┘я√п╡: NarHash п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐';
   D := Dialog(Wm);
   D^.Ctl[3].Text := '/tmp/hash-mismatch.nar';
-  Check('кл╕к по встановленню з хибним NarHash прийнято',
+  Check('п╨п╩я√п╨ п©п╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▌ п╥ я┘п╦п╠п╫п╦п╪ NarHash п©я─п╦п╧п╫я▐я┌п╬',
     Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
-  Check('помилку NarHash показано у в╕кн╕ Bazar',
+  Check('п©п╬п╪п╦п╩п╨я┐ NarHash п©п╬п╨п╟п╥п╟п╫п╬ я┐ п╡я√п╨п╫я√ Bazar',
     (InstallCalls = 3) and (LastPath = '/tmp/hash-mismatch.nar') and
-    StatusContains(Wm, 'Не вдалося встановити пакет') and
+    StatusContains(Wm, 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п©п╟п╨п╣я┌') and
     StatusContains(Wm, 'NarHash'));
 
-  FakeInstallError := 'narinfo не п╕дтверджу╓ арх╕в: NarSize не зб╕га╓ться';
+  FakeInstallError := 'narinfo п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤я┐я■ п╟я─я┘я√п╡: NarSize п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐';
   D := Dialog(Wm);
   D^.Ctl[3].Text := '/tmp/size-mismatch.nar';
-  Check('кл╕к по встановленню з хибним NarSize прийнято',
+  Check('п╨п╩я√п╨ п©п╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▌ п╥ я┘п╦п╠п╫п╦п╪ NarSize п©я─п╦п╧п╫я▐я┌п╬',
     Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
-  Check('помилку NarSize показано у в╕кн╕ Bazar',
+  Check('п©п╬п╪п╦п╩п╨я┐ NarSize п©п╬п╨п╟п╥п╟п╫п╬ я┐ п╡я√п╨п╫я√ Bazar',
     (InstallCalls = 4) and (LastPath = '/tmp/size-mismatch.nar') and
-    StatusContains(Wm, 'Не вдалося встановити пакет') and
+    StatusContains(Wm, 'п²п╣ п╡п╢п╟п╩п╬я│я▐ п╡я│я┌п╟п╫п╬п╡п╦я┌п╦ п©п╟п╨п╣я┌') and
     StatusContains(Wm, 'NarSize'));
   FakeInstallError := '';
 
   { Remove is guarded by a user-controlled checkbox. }
   D := Dialog(Wm);
   D^.Ctl[1].Sel := 0;
-  Check('без прапорця вилучення в╕дхиля╓ться', Click(Wm, 76, 151));
+  Check('п╠п╣п╥ п©я─п╟п©п╬я─я├я▐ п╡п╦п╩я┐я┤п╣п╫п╫я▐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', Click(Wm, 76, 151));
   PackagesTake(Wm, Damage);
-  Check('прапорець п╕дтвердження потр╕бен', RemoveCalls = 0);
+  Check('п©я─п╟п©п╬я─п╣я├я▄ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п©п╬я┌я─я√п╠п╣п╫', RemoveCalls = 0);
   D := Dialog(Wm);
-  Check('кл╕к по прапорцю прийнято', Click(Wm, 10, 136));
+  Check('п╨п╩я√п╨ п©п╬ п©я─п╟п©п╬я─я├я▌ п©я─п╦п╧п╫я▐я┌п╬', Click(Wm, 10, 136));
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check('прапорець прив''язано до першого пакета', DlgChecked(D^, 6));
+  Check('п©я─п╟п©п╬я─п╣я├я▄ п©я─п╦п╡''я▐п╥п╟п╫п╬ п╢п╬ п©п╣я─я┬п╬пЁп╬ п©п╟п╨п╣я┌п╟', DlgChecked(D^, 6));
   D^.Ctl[1].Sel := 1;
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check('зм╕на вибраного пакета скида╓ старе п╕дтвердження',
+  Check('п╥п╪я√п╫п╟ п╡п╦п╠я─п╟п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟ я│п╨п╦п╢п╟я■ я│я┌п╟я─п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐',
     not DlgChecked(D^, 6));
-  Check('зм╕на вибору не запуска╓ вилучення', RemoveCalls = 0);
+  Check('п╥п╪я√п╫п╟ п╡п╦п╠п╬я─я┐ п╫п╣ п╥п╟п©я┐я│п╨п╟я■ п╡п╦п╩я┐я┤п╣п╫п╫я▐', RemoveCalls = 0);
   D^.Ctl[1].Sel := 0;
-  Check('повторне п╕дтвердження прийнято', Click(Wm, 10, 136));
+  Check('п©п╬п╡я┌п╬я─п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п©я─п╦п╧п╫я▐я┌п╬', Click(Wm, 10, 136));
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check('п╕дтвердження знову прив''язано до вибраного пакета',
+  Check('п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╥п╫п╬п╡я┐ п©я─п╦п╡''я▐п╥п╟п╫п╬ п╢п╬ п╡п╦п╠я─п╟п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟',
     DlgChecked(D^, 6));
   FailRemove := True;
-  Check('кл╕к по "Вилучити" з п╕дтвердженням прийнято', Click(Wm, 76, 151));
+  Check('п╨п╩я√п╨ п©п╬ "п▓п╦п╩я┐я┤п╦я┌п╦" п╥ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐п╪ п©я─п╦п╧п╫я▐я┌п╬', Click(Wm, 76, 151));
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check('п╕сля невдало╖ спроби п╕дтвердження скинуто',
+  Check('п©я√я│п╩я▐ п╫п╣п╡п╢п╟п╩п╬я≈ я│п©я─п╬п╠п╦ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ я│п╨п╦п╫я┐я┌п╬',
     (RemoveCalls = 1) and (D <> nil) and not DlgChecked(D^, 6));
   FailRemove := False;
-  Check('повторне вилучення без нового прапорця обробля╓ться', Click(Wm, 76, 151));
+  Check('п©п╬п╡я┌п╬я─п╫п╣ п╡п╦п╩я┐я┤п╣п╫п╫я▐ п╠п╣п╥ п╫п╬п╡п╬пЁп╬ п©я─п╟п©п╬я─я├я▐ п╬п╠я─п╬п╠п╩я▐я■я┌я▄я│я▐', Click(Wm, 76, 151));
   PackagesTake(Wm, Damage);
-  Check('невикористане п╕дтвердження не дозволя╓ другу операц╕ю',
-    (RemoveCalls = 1) and StatusContains(Wm, 'Потр╕бне п╕дтвердження'));
+  Check('п╫п╣п╡п╦п╨п╬я─п╦я│я┌п╟п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╫п╣ п╢п╬п╥п╡п╬п╩я▐я■ п╢я─я┐пЁя┐ п╬п©п╣я─п╟я├я√я▌',
+    (RemoveCalls = 1) and StatusContains(Wm, 'п÷п╬я┌я─я√п╠п╫п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐'));
   D := Dialog(Wm);
-  Check('нове п╕дтвердження можна надати явно', Click(Wm, 10, 136));
-  Check('новий прапорець справд╕ встановлено', DlgChecked(D^, 6));
-  Check('п╕сля нового п╕дтвердження вилучення прийнято', Click(Wm, 76, 151));
+  Check('п╫п╬п╡п╣ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╪п╬п╤п╫п╟ п╫п╟п╢п╟я┌п╦ я▐п╡п╫п╬', Click(Wm, 10, 136));
+  Check('п╫п╬п╡п╦п╧ п©я─п╟п©п╬я─п╣я├я▄ я│п©я─п╟п╡п╢я√ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╬', DlgChecked(D^, 6));
+  Check('п©я√я│п╩я▐ п╫п╬п╡п╬пЁп╬ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐ п╡п╦п╩я┐я┤п╣п╫п╫я▐ п©я─п╦п╧п╫я▐я┌п╬', Click(Wm, 76, 151));
   PackagesTake(Wm, Damage);
-  Check('вилучено лише вибраний точний package ID',
+  Check('п╡п╦п╩я┐я┤п╣п╫п╬ п╩п╦я┬п╣ п╡п╦п╠я─п╟п╫п╦п╧ я┌п╬я┤п╫п╦п╧ package ID',
     (RemoveCalls = 2) and (LastPackage = 'hello-1.0-abcdef0'));
   D := Dialog(Wm);
-  Check('усп╕шне вилучення теж спожива╓ п╕дтвердження',
+  Check('я┐я│п©я√я┬п╫п╣ п╡п╦п╩я┐я┤п╣п╫п╫я▐ я┌п╣п╤ я│п©п╬п╤п╦п╡п╟я■ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╫я▐',
     (D <> nil) and not DlgChecked(D^, 6));
-  Check('усп╕шне вилучення показано в статус╕',
-    StatusContains(Wm, 'Вилучено'));
+  Check('я┐я│п©я√я┬п╫п╣ п╡п╦п╩я┐я┤п╣п╫п╫я▐ п©п╬п╨п╟п╥п╟п╫п╬ п╡ я│я┌п╟я┌я┐я│я√',
+    StatusContains(Wm, 'п▓п╦п╩я┐я┤п╣п╫п╬'));
 
   { GC: preview must not call uninstall and must say no package was removed. }
   D := Dialog(Wm);
-  Check('кл╕к по "GC dry-run" прийнято', Click(Wm, 274, 151));
+  Check('п╨п╩я√п╨ п©п╬ "GC dry-run" п©я─п╦п╧п╫я▐я┌п╬', Click(Wm, 274, 151));
   PackagesTake(Wm, Damage);
-  Check('GC dry-run не виклика╓ Remove',
+  Check('GC dry-run п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ Remove',
     (GcCalls = 1) and (RemoveCalls = 2));
-  Check('GC dry-run явно пов╕домля╓ про в╕дсутн╕сть видалень',
-    StatusContains(Wm, 'Жодного пакета не видалено'));
+  Check('GC dry-run я▐п╡п╫п╬ п©п╬п╡я√п╢п╬п╪п╩я▐я■ п©я─п╬ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п╡п╦п╢п╟п╩п╣п╫я▄',
+    StatusContains(Wm, 'п√п╬п╢п╫п╬пЁп╬ п©п╟п╨п╣я┌п╟ п╫п╣ п╡п╦п╢п╟п╩п╣п╫п╬'));
 
   { Refresh re-reads the host list; Close releases the dialog. }
   D := Dialog(Wm);
-  Check('кл╕к по "Оновити" прийнято', Click(Wm, 208, 151));
+  Check('п╨п╩я√п╨ п©п╬ "п·п╫п╬п╡п╦я┌п╦" п©я─п╦п╧п╫я▐я┌п╬', Click(Wm, 208, 151));
   PackagesTake(Wm, Damage);
-  Check('оновлення перезавантажу╓ список', ListCalls >= 3);
-  Check('кл╕к по "Закрити" прийнято', Click(Wm, 10, 168));
+  Check('п╬п╫п╬п╡п╩п╣п╫п╫я▐ п©п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤я┐я■ я│п©п╦я│п╬п╨', ListCalls >= 3);
+  Check('п╨п╩я√п╨ п©п╬ "п≈п╟п╨я─п╦я┌п╦" п©я─п╦п╧п╫я▐я┌п╬', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
-  Check('в╕кно Bazar закрито', (Dialog(Wm) = nil) and (Wm.Count = 1));
+  Check('п╡я√п╨п╫п╬ Bazar п╥п╟п╨я─п╦я┌п╬', (Dialog(Wm) = nil) and (Wm.Count = 1));
   WmCloseTop(Wm, Damage);
-  Check('перекривний д╕алог також закрито', Wm.Count = 0);
+  Check('п©п╣я─п╣п╨я─п╦п╡п╫п╦п╧ п╢я√п╟п╩п╬пЁ я┌п╟п╨п╬п╤ п╥п╟п╨я─п╦я┌п╬', Wm.Count = 0);
 
   { Reopening without a host backend must not retain stale package rows. }
   PackagesSetHandlers(nil, nil, nil, nil, nil);
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
-  Check('повторне в╕дкриття без host backend показу╓ його недоступн╕сть',
-    (D <> nil) and StatusContains(Wm, 'Bazar host backend не п╕дключено'));
-  Check('без host backend список не м╕стить застар╕лих пакет╕в',
+  Check('п©п╬п╡я┌п╬я─п╫п╣ п╡я√п╢п╨я─п╦я┌я┌я▐ п╠п╣п╥ host backend п©п╬п╨п╟п╥я┐я■ п╧п╬пЁп╬ п╫п╣п╢п╬я│я┌я┐п©п╫я√я│я┌я▄',
+    (D <> nil) and StatusContains(Wm, 'Bazar host backend п╫п╣ п©я√п╢п╨п╩я▌я┤п╣п╫п╬'));
+  Check('п╠п╣п╥ host backend я│п©п╦я│п╬п╨ п╫п╣ п╪я√я│я┌п╦я┌я▄ п╥п╟я│я┌п╟я─я√п╩п╦я┘ п©п╟п╨п╣я┌я√п╡',
     (D <> nil) and (D^.Ctl[1].ItemCount = 0));
-  Check('меню Крони показу╓ вимкнен╕ install та GC',
-    AppMenuHasDisabledCaption(Wm, 'Встановити') and
-    AppMenuHasDisabledCaption(Wm, 'GC: попередн╕й перегляд'));
-  Check('Крона збер╕га╓ пояснення вимкненого install',
+  Check('п╪п╣п╫я▌ п я─п╬п╫п╦ п©п╬п╨п╟п╥я┐я■ п╡п╦п╪п╨п╫п╣п╫я√ install я┌п╟ GC',
+    AppMenuHasDisabledCaption(Wm, 'п▓я│я┌п╟п╫п╬п╡п╦я┌п╦') and
+    AppMenuHasDisabledCaption(Wm, 'GC: п©п╬п©п╣я─п╣п╢п╫я√п╧ п©п╣я─п╣пЁп╩я▐п╢'));
+  Check('п я─п╬п╫п╟ п╥п╠п╣я─я√пЁп╟я■ п©п╬я▐я│п╫п╣п╫п╫я▐ п╡п╦п╪п╨п╫п╣п╫п╬пЁп╬ install',
     AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.install'), Action) and
     (Action.Availability = aaDisabled) and (Action.DisabledReason <> ''));
   BeforeDisabledInstallCalls := InstallCalls;
-  Check('Крона в╕дхиля╓ вимкнене встановлення',
+  Check('п я─п╬п╫п╟ п╡я√п╢я┘п╦п╩я▐я■ п╡п╦п╪п╨п╫п╣п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐',
     not AppCommandDispatch(AppPackages, PackagesCmdInstall));
-  Check('в╕дхилене встановлення не виклика╓ host callback',
+  Check('п╡я√п╢я┘п╦п╩п╣п╫п╣ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ host callback',
     InstallCalls = BeforeDisabledInstallCalls);
   BeforeDisabledListCalls := ListCalls;
-  Check('Крона в╕дхиля╓ вимкнене оновлення',
+  Check('п я─п╬п╫п╟ п╡я√п╢я┘п╦п╩я▐я■ п╡п╦п╪п╨п╫п╣п╫п╣ п╬п╫п╬п╡п╩п╣п╫п╫я▐',
     not AppCommandDispatch(AppPackages, PackagesCmdRefresh));
-  Check('в╕дхилене оновлення не виклика╓ host callback',
+  Check('п╡я√п╢я┘п╦п╩п╣п╫п╣ п╬п╫п╬п╡п╩п╣п╫п╫я▐ п╫п╣ п╡п╦п╨п╩п╦п╨п╟я■ host callback',
     ListCalls = BeforeDisabledListCalls);
   BeforeDisabledInstallCalls := InstallCalls;
-  Check('кнопку вимкненого встановлення не в╕дкида╓ д╕алоговий шар',
+  Check('п╨п╫п╬п©п╨я┐ п╡п╦п╪п╨п╫п╣п╫п╬пЁп╬ п╡я│я┌п╟п╫п╬п╡п╩п╣п╫п╫я▐ п╫п╣ п╡я√п╢п╨п╦п╢п╟я■ п╢я√п╟п╩п╬пЁп╬п╡п╦п╧ я┬п╟я─',
     Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
-  Check('натискання кнопки перев╕ря╓ться Кроною до host callback',
+  Check('п╫п╟я┌п╦я│п╨п╟п╫п╫я▐ п╨п╫п╬п©п╨п╦ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п я─п╬п╫п╬я▌ п╢п╬ host callback',
     InstallCalls = BeforeDisabledInstallCalls);
-  Check('кнопка показу╓ централ╕зоване пояснення в╕дмови',
-    StatusContains(Wm, 'Д╕я недоступна.'));
-  Check('д╕алог без host backend можна закрити', Click(Wm, 10, 168));
+  Check('п╨п╫п╬п©п╨п╟ п©п╬п╨п╟п╥я┐я■ я├п╣п╫я┌я─п╟п╩я√п╥п╬п╡п╟п╫п╣ п©п╬я▐я│п╫п╣п╫п╫я▐ п╡я√п╢п╪п╬п╡п╦',
+    StatusContains(Wm, 'п■я√я▐ п╫п╣п╢п╬я│я┌я┐п©п╫п╟.'));
+  Check('п╢я√п╟п╩п╬пЁ п╠п╣п╥ host backend п╪п╬п╤п╫п╟ п╥п╟п╨я─п╦я┌п╦', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
-  Check('д╕алог без host backend закрито',
+  Check('п╢я√п╟п╩п╬пЁ п╠п╣п╥ host backend п╥п╟п╨я─п╦я┌п╬',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   { An empty successful host response is distinct from a missing backend. }
@@ -493,14 +493,14 @@ begin
   PackagesSetHandlers(@FakeEmptyList, nil, nil, nil, nil);
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
-  Check('порожн╕й host list виклика╓ться р╕вно один раз',
+  Check('п©п╬я─п╬п╤п╫я√п╧ host list п╡п╦п╨п╩п╦п╨п╟я■я┌я▄я│я▐ я─я√п╡п╫п╬ п╬п╢п╦п╫ я─п╟п╥',
     (D <> nil) and (ListCalls = 1) and (LastRoot = '/bazar'));
-  Check('порожн╓ сховище показу╓ окремий empty state',
+  Check('п©п╬я─п╬п╤п╫я■ я│я┘п╬п╡п╦я┴п╣ п©п╬п╨п╟п╥я┐я■ п╬п╨я─п╣п╪п╦п╧ empty state',
     (D <> nil) and (D^.Ctl[1].ItemCount = 0) and
-    StatusContains(Wm, 'У сховищ╕ ще нема╓ пакет╕в'));
-  Check('д╕алог порожнього сховища можна закрити', Click(Wm, 10, 168));
+    StatusContains(Wm, 'пё я│я┘п╬п╡п╦я┴я√ я┴п╣ п╫п╣п╪п╟я■ п©п╟п╨п╣я┌я√п╡'));
+  Check('п╢я√п╟п╩п╬пЁ п©п╬я─п╬п╤п╫я▄п╬пЁп╬ я│я┘п╬п╡п╦я┴п╟ п╪п╬п╤п╫п╟ п╥п╟п╨я─п╦я┌п╦', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
-  Check('д╕алог порожнього сховища закрито',
+  Check('п╢я√п╟п╩п╬пЁ п©п╬я─п╬п╤п╫я▄п╬пЁп╬ я│я┘п╬п╡п╦я┴п╟ п╥п╟п╨я─п╦я┌п╬',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   { The window list has a hard 16-row control limit; overflow stays explicit. }
@@ -508,17 +508,17 @@ begin
   PackagesSetHandlers(@FakeManyList, nil, nil, nil, nil);
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
-  Check('великий перел╕к завантажу╓ться через host callback',
+  Check('п╡п╣п╩п╦п╨п╦п╧ п©п╣я─п╣п╩я√п╨ п╥п╟п╡п╟п╫я┌п╟п╤я┐я■я┌я▄я│я▐ я┤п╣я─п╣п╥ host callback',
     (D <> nil) and (ListCalls = 1) and (LastRoot = '/bazar'));
-  Check('список обмежено р╕вно 16 рядками',
+  Check('я│п©п╦я│п╬п╨ п╬п╠п╪п╣п╤п╣п╫п╬ я─я√п╡п╫п╬ 16 я─я▐п╢п╨п╟п╪п╦',
     (D <> nil) and (D^.Ctl[1].ItemCount = 16));
-  Check('остання видима позиц╕я в╕дпов╕да╓ ш╕стнадцятому запису',
+  Check('п╬я│я┌п╟п╫п╫я▐ п╡п╦п╢п╦п╪п╟ п©п╬п╥п╦я├я√я▐ п╡я√п╢п©п╬п╡я√п╢п╟я■ я┬я√я│я┌п╫п╟п╢я├я▐я┌п╬п╪я┐ п╥п╟п©п╦я│я┐',
     (D <> nil) and (Pos('pkg-15-', D^.Ctl[1].Items[15]) > 0));
-  Check('обр╕зання списку явно поясню╓ться користувачу',
-    StatusContains(Wm, 'Показано перш╕ 16 запис╕в'));
-  Check('д╕алог обр╕заного списку можна закрити', Click(Wm, 10, 168));
+  Check('п╬п╠я─я√п╥п╟п╫п╫я▐ я│п©п╦я│п╨я┐ я▐п╡п╫п╬ п©п╬я▐я│п╫я▌я■я┌я▄я│я▐ п╨п╬я─п╦я│я┌я┐п╡п╟я┤я┐',
+    StatusContains(Wm, 'п÷п╬п╨п╟п╥п╟п╫п╬ п©п╣я─я┬я√ 16 п╥п╟п©п╦я│я√п╡'));
+  Check('п╢я√п╟п╩п╬пЁ п╬п╠я─я√п╥п╟п╫п╬пЁп╬ я│п©п╦я│п╨я┐ п╪п╬п╤п╫п╟ п╥п╟п╨я─п╦я┌п╦', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
-  Check('д╕алог обр╕заного списку закрито',
+  Check('п╢я√п╟п╩п╬пЁ п╬п╠я─я√п╥п╟п╫п╬пЁп╬ я│п©п╦я│п╨я┐ п╥п╟п╨я─п╦я┌п╬',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   { Long configured roots must fit the visible dialog rather than overrun it. }
@@ -526,20 +526,20 @@ begin
   PackagesSetHandlers(@FakeEmptyList, nil, nil, nil, nil);
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
-  Check('довгий кор╕нь не розтягу╓ п╕дпис за меж╕ д╕алогу',
+  Check('п╢п╬п╡пЁп╦п╧ п╨п╬я─я√п╫я▄ п╫п╣ я─п╬п╥я┌я▐пЁя┐я■ п©я√п╢п©п╦я│ п╥п╟ п╪п╣п╤я√ п╢я√п╟п╩п╬пЁя┐',
     (D <> nil) and (D^.Ctl[0].W <= 336));
-  Check('довгий кор╕нь обр╕за╓ться з явною позначкою',
+  Check('п╢п╬п╡пЁп╦п╧ п╨п╬я─я√п╫я▄ п╬п╠я─я√п╥п╟я■я┌я▄я│я▐ п╥ я▐п╡п╫п╬я▌ п©п╬п╥п╫п╟я┤п╨п╬я▌',
     (D <> nil) and (Pos('...', D^.Ctl[0].Text) > 0));
-  Check('host отриму╓ повний кор╕нь, а не в╕зуальне скорочення',
+  Check('host п╬я┌я─п╦п╪я┐я■ п©п╬п╡п╫п╦п╧ п╨п╬я─я√п╫я▄, п╟ п╫п╣ п╡я√п╥я┐п╟п╩я▄п╫п╣ я│п╨п╬я─п╬я┤п╣п╫п╫я▐',
     LastRoot = '/' + StringOfChar('x', 100));
-  Check('д╕алог довгого кореня можна закрити', Click(Wm, 10, 168));
+  Check('п╢я√п╟п╩п╬пЁ п╢п╬п╡пЁп╬пЁп╬ п╨п╬я─п╣п╫я▐ п╪п╬п╤п╫п╟ п╥п╟п╨я─п╦я┌п╦', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
-  Check('д╕алог довгого кореня закрито',
+  Check('п╢я√п╟п╩п╬пЁ п╢п╬п╡пЁп╬пЁп╬ п╨п╬я─п╣п╫я▐ п╥п╟п╨я─п╦я┌п╬',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   PackagesSetHandlers(nil, nil, nil, nil, nil);
   WriteLn;
-  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Failures);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, ', п©я─п╬п╡п╟п╩я√п╡: ', Failures);
   if Failures > 0 then
     Halt(1);
 end.

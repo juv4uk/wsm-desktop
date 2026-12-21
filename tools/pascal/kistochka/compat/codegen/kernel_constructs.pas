@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Конструкц╕╖, на яких сто╖ть kernel/src: тип╕зован╕ const, PByte з ╕ндексами,
-  Inc/Dec для вказ╕вник╕в, const-параметри, AnsiChar, SizeInt. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ п п╬п╫я│я┌я─я┐п╨я├я√я≈, п╫п╟ я▐п╨п╦я┘ я│я┌п╬я≈я┌я▄ kernel/src: я┌п╦п©я√п╥п╬п╡п╟п╫я√ const, PByte п╥ я√п╫п╢п╣п╨я│п╟п╪п╦,
+  Inc/Dec п╢п╩я▐ п╡п╨п╟п╥я√п╡п╫п╦п╨я√п╡, const-п©п╟я─п╟п╪п╣я┌я─п╦, AnsiChar, SizeInt. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_constructs;
 const
   Mask: LongWord = $FF;

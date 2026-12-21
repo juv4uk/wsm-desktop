@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Scan every canonical Git text blob for known Ukrainian encoding corruption.
+# Scan canonical Git text blobs for valid UTF-8 and known corruption signatures.
 set -eu
 LC_ALL=C
 export LC_ALL
@@ -27,8 +27,7 @@ if [ -s "$tmp/untracked-paths" ]; then
 fi
 
 mkdir "$tmp/tree"
-# Scan raw Git blobs. git archive/checkout may apply working-tree-encoding and
-# would turn UTF-8 Markdown blobs into KOI8-U worktree bytes.
+# Scan raw Git blobs so the result covers the exact staged index contents.
 tree=$(git write-tree) || { echo "ENCODING_SCAN_ERROR: cannot snapshot Git index" >&2; exit 2; }
 git ls-tree -r "$tree" > "$tmp/tree-list" || {
   echo "ENCODING_SCAN_ERROR: cannot list Git tree" >&2
@@ -52,7 +51,22 @@ while IFS="$tab" read -r header relative; do
   }
 done < "$tmp/tree-list"
 
-fpc -B -Mobjfpc -Sh -O2 -vewn -FE"$tmp" -FU"$tmp" \
-  -o"$tmp/wsm-encoding-scan" tools/pascal/wsm_encoding_scan.pas
-"$tmp/wsm-encoding-scan" "$tmp/tree" tools/encoding/maps/koi8u-to-unicode.tsv \
+fpc_dir=$tmp
+scanner="$tmp/wsm-encoding-scan"
+fpc_output="$tmp/wsm-encoding-scan"
+case "$(uname -s 2>/dev/null || true)" in
+  MINGW*|MSYS*)
+    command -v cygpath >/dev/null 2>&1 || {
+      echo "ENCODING_SCAN_ERROR: cygpath is required under MSYS/MINGW" >&2
+      exit 2
+    }
+    fpc_dir=$(cygpath -w "$tmp")
+    fpc_output="$fpc_dir\\wsm-encoding-scan.exe"
+    scanner="$tmp/wsm-encoding-scan.exe"
+    ;;
+esac
+
+fpc -B -Mobjfpc -Sh -O2 -vewn -FE"$fpc_dir" -FU"$fpc_dir" \
+  -o"$fpc_output" tools/pascal/wsm_encoding_scan.pas
+"$scanner" "$tmp/tree" tools/encoding/maps/koi8u-to-unicode.tsv \
   tools/encoding/maps/koi8u-display-conflicts.tsv

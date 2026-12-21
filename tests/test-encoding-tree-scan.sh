@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Test clean UTF-8 and five distinct Ukrainian encoding-corruption classes.
+# Test UTF-8 boundaries, mixed encodings, corruption signatures, and stale trees.
 set -eu
 LC_ALL=C
 export LC_ALL
@@ -21,9 +21,19 @@ printf '21866.txt\ntools/pascal/21866.txt\n' > "$repo/.gitignore"
 printf '\320\237\321\200\320\270\320\262\321\226\321\202\n' > "$repo/good.opaque"
 printf 'good.md text eol=lf working-tree-encoding=KOI8-U\n' > "$repo/.gitattributes"
 printf '\360\305\322\305\327\246\322\313\301\040\125\124\106\055\070\040\325\040\115\141\162\153\144\157\167\156\n' > "$repo/good.md"
-printf '\362\305\244\323\324\322\n' > "$repo/good-koi8u.opaque"
+printf 'additional UTF-8 text\n' > "$repo/good-opaque.opaque"
 git -C "$repo" add .
 (cd "$repo" && sh scripts/check-encoding-tree.sh)
+
+# Every text blob must be UTF-8, even when its extension is not a known boundary.
+printf '\362\305\244\323\324\322\n' > "$repo/raw-koi8u.opaque"
+git -C "$repo" add raw-koi8u.opaque
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: raw KOI8-U in text file passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_BOUNDARY_NON_UTF8 raw-koi8u.opaque:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q raw-koi8u.opaque
+rm -f "$repo/raw-koi8u.opaque"
 
 # GitHub and interchange formats require UTF-8 blobs, never raw KOI8-U bytes.
 printf '\362\305\244\323\324\322\n' > "$repo/bad-boundary.json"
@@ -50,7 +60,7 @@ if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: mixed UTF-8/KOI8-U file passed" >&2; exit 1
 fi
 grep -Fq 'KOI8U_AS_LATIN1_MOJIBAKE mixed.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
-grep -Fq 'raw_non_utf8=2' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+grep -Fq 'raw_non_utf8=1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 git -C "$repo" rm --cached -q mixed.txt
 rm -f "$repo/mixed.txt"
 
@@ -123,4 +133,4 @@ printf 'untracked\n' > "$repo/new-source.opaque"
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: untracked file was not rejected" >&2; exit 1
 fi
-echo "ENCODING_SCAN_TEST_PASS: six corruption classes, UTF-8 boundary policy, mixed lines, dirty and untracked trees"
+echo "ENCODING_SCAN_TEST_PASS: UTF-8 boundaries, mixed lines, corruption signatures, dirty and untracked trees"

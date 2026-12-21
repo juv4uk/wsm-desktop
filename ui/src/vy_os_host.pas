@@ -1,19 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Хостова реал╕зац╕я шару vy_os: Linux, звичайна зб╕рка, тести.
+  п╔п╬я│я┌п╬п╡п╟ я─п╣п╟п╩я√п╥п╟я├я√я▐ я┬п╟я─я┐ vy_os: Linux, п╥п╡п╦я┤п╟п╧п╫п╟ п╥п╠я√я─п╨п╟, я┌п╣я│я┌п╦.
 
-  Тут можна SysUtils - це не ядро. Заборона на SysUtils стосу╓ться
-  vy_os_kernel.pas, ╕ саме тому обидв╕ реал╕зац╕╖ розведен╕ по р╕зних
-  юн╕тах: ╕накше одне $IFDEF всередин╕ сп╕льного файлу зробило б
-  неможливим перев╕рити, що ядрова г╕лка не тягне SysUtils.
+  п╒я┐я┌ п╪п╬п╤п╫п╟ SysUtils - я├п╣ п╫п╣ я▐п╢я─п╬. п≈п╟п╠п╬я─п╬п╫п╟ п╫п╟ SysUtils я│я┌п╬я│я┐я■я┌я▄я│я▐
+  vy_os_kernel.pas, я√ я│п╟п╪п╣ я┌п╬п╪я┐ п╬п╠п╦п╢п╡я√ я─п╣п╟п╩я√п╥п╟я├я√я≈ я─п╬п╥п╡п╣п╢п╣п╫я√ п©п╬ я─я√п╥п╫п╦я┘
+  я▌п╫я√я┌п╟я┘: я√п╫п╟п╨я┬п╣ п╬п╢п╫п╣ $IFDEF п╡я│п╣я─п╣п╢п╦п╫я√ я│п©я√п╩я▄п╫п╬пЁп╬ я└п╟п╧п╩я┐ п╥я─п╬п╠п╦п╩п╬ п╠
+  п╫п╣п╪п╬п╤п╩п╦п╡п╦п╪ п©п╣я─п╣п╡я√я─п╦я┌п╦, я┴п╬ я▐п╢я─п╬п╡п╟ пЁя√п╩п╨п╟ п╫п╣ я┌я▐пЁп╫п╣ SysUtils.
 
-  ╤мена з преф╕ксом Impl, щоб не з╕ткнутись ╕з SysUtils у тому самому
+  п├п╪п╣п╫п╟ п╥ п©я─п╣я└я√п╨я│п╬п╪ Impl, я┴п╬п╠ п╫п╣ п╥я√я┌п╨п╫я┐я┌п╦я│я▄ я√п╥ SysUtils я┐ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐
   `uses`.
 }
 
 unit vy_os_host;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -104,11 +104,85 @@ begin
   Result := SysUtils.UpperCase(S);
 end;
 
-{ Не делегу╓ SysUtils.Format навмисно: SysUtils кида╓ виняток на
-  нев╕домому специф╕катор╕, а контракт шару - лишити його видимим у
-  вивод╕. Дв╕ реал╕зац╕╖ мусять поводитись однаково, ╕накше шар не
-  шар, а два р╕зн╕ шари з╕ сп╕льним ╕м'ям. Тому алгоритм той самий, що
-  в ядров╕й верс╕╖. }
+{ п²п╣ п╢п╣п╩п╣пЁя┐я■ SysUtils.Format п╫п╟п╡п╪п╦я│п╫п╬: SysUtils п╨п╦п╢п╟я■ п╡п╦п╫я▐я┌п╬п╨ п╫п╟
+  п╫п╣п╡я√п╢п╬п╪п╬п╪я┐ я│п©п╣я├п╦я└я√п╨п╟я┌п╬я─я√, п╟ п╨п╬п╫я┌я─п╟п╨я┌ я┬п╟я─я┐ - п╩п╦я┬п╦я┌п╦ п╧п╬пЁп╬ п╡п╦п╢п╦п╪п╦п╪ я┐
+  п╡п╦п╡п╬п╢я√. п■п╡я√ я─п╣п╟п╩я√п╥п╟я├я√я≈ п╪я┐я│я▐я┌я▄ п©п╬п╡п╬п╢п╦я┌п╦я│я▄ п╬п╢п╫п╟п╨п╬п╡п╬, я√п╫п╟п╨я┬п╣ я┬п╟я─ п╫п╣
+  я┬п╟я─, п╟ п╢п╡п╟ я─я√п╥п╫я√ я┬п╟я─п╦ п╥я√ я│п©я√п╩я▄п╫п╦п╪ я√п╪'я▐п╪. п╒п╬п╪я┐ п╟п╩пЁп╬я─п╦я┌п╪ я┌п╬п╧ я│п╟п╪п╦п╧, я┴п╬
+  п╡ я▐п╢я─п╬п╡я√п╧ п╡п╣я─я│я√я≈. }
+procedure AppendUtf8CodePoint(var Dest: string; CodePoint: LongInt);
+var
+  Bytes: array[0..3] of AnsiChar;
+  Count, Start, I: LongInt;
+begin
+  if (CodePoint < 0) or (CodePoint > $10FFFF) or
+     ((CodePoint >= $D800) and (CodePoint <= $DFFF)) then
+    CodePoint := $FFFD;
+  if CodePoint <= $7F then
+  begin
+    Count := 1;
+    Bytes[0] := AnsiChar(CodePoint);
+  end
+  else if CodePoint <= $7FF then
+  begin
+    Count := 2;
+    Bytes[0] := AnsiChar($C0 or (CodePoint shr 6));
+    Bytes[1] := AnsiChar($80 or (CodePoint and $3F));
+  end
+  else if CodePoint <= $FFFF then
+  begin
+    Count := 3;
+    Bytes[0] := AnsiChar($E0 or (CodePoint shr 12));
+    Bytes[1] := AnsiChar($80 or ((CodePoint shr 6) and $3F));
+    Bytes[2] := AnsiChar($80 or (CodePoint and $3F));
+  end
+  else
+  begin
+    Count := 4;
+    Bytes[0] := AnsiChar($F0 or (CodePoint shr 18));
+    Bytes[1] := AnsiChar($80 or ((CodePoint shr 12) and $3F));
+    Bytes[2] := AnsiChar($80 or ((CodePoint shr 6) and $3F));
+    Bytes[3] := AnsiChar($80 or (CodePoint and $3F));
+  end;
+  Start := Length(Dest);
+  SetLength(Dest, Start + Count);
+  for I := 0 to Count - 1 do
+    Dest[Start + I + 1] := Bytes[I];
+end;
+
+{ п÷п╣я─п╣я┌п╡п╬я─я▌я■ UTF-16 п╫п╟ UTF-8 п╠п╣п╥ п╥п╟п╩п╣п╤п╫п╬я│я┌я√ п╡я√п╢ я│п╦я│я┌п╣п╪п╫п╬я≈ п╨п╬п╢п╬п╡п╬я≈ я│я┌п╬я─я√п╫п╨п╦. }
+function UnicodeStringToUtf8(const Value: UnicodeString): string;
+var
+  I, CodePoint, LowSurrogate: LongInt;
+begin
+  Result := '';
+  I := 1;
+  while I <= Length(Value) do
+  begin
+    CodePoint := Ord(Value[I]);
+    Inc(I);
+    if (CodePoint >= $D800) and (CodePoint <= $DBFF) then
+    begin
+      if I <= Length(Value) then
+      begin
+        LowSurrogate := Ord(Value[I]);
+        if (LowSurrogate >= $DC00) and (LowSurrogate <= $DFFF) then
+        begin
+          Inc(I);
+          CodePoint := $10000 + ((CodePoint - $D800) shl 10) +
+            (LowSurrogate - $DC00);
+        end
+        else
+          CodePoint := $FFFD;
+      end
+      else
+        CodePoint := $FFFD;
+    end
+    else if (CodePoint >= $DC00) and (CodePoint <= $DFFF) then
+      CodePoint := $FFFD;
+    AppendUtf8CodePoint(Result, CodePoint);
+  end;
+end;
+
 function ImplFormat(const Fmt: string; const Args: array of const): string;
 var
   I, A: LongInt;
@@ -132,6 +206,9 @@ begin
         begin
           if Args[A].VType = vtAnsiString then
             Result := Result + AnsiString(Args[A].VAnsiString)
+          else if Args[A].VType = vtUnicodeString then
+            Result := Result + UnicodeStringToUtf8(
+              UnicodeString(Args[A].VUnicodeString))
           else if Args[A].VType = vtString then
             Result := Result + AnsiString(Args[A].VString^)
           else if Args[A].VType = vtPChar then
@@ -250,8 +327,8 @@ begin
   if Size > High(LongInt) then
     Exit(osFailed);
   SetLength(Data, Size);
-  { Читання мусить бути повторюваним: без перемотування другий
-    виклик читав би з м╕сця, де спинився перший. }
+  { п╖п╦я┌п╟п╫п╫я▐ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п©п╬п╡я┌п╬я─я▌п╡п╟п╫п╦п╪: п╠п╣п╥ п©п╣я─п╣п╪п╬я┌я┐п╡п╟п╫п╫я▐ п╢я─я┐пЁп╦п╧
+    п╡п╦п╨п╩п╦п╨ я┤п╦я┌п╟п╡ п╠п╦ п╥ п╪я√я│я├я▐, п╢п╣ я│п©п╦п╫п╦п╡я│я▐ п©п╣я─я┬п╦п╧. }
   {$I-}
   Seek(H, 0);
   BlockRead(H, Data[1], Size, N);
@@ -273,8 +350,8 @@ begin
   {$I-}
   CloseFile(H);
   {$I+}
-  { IOResult треба зняти, ╕накше в╕н вплине на наступну перев╕рку
-    помилки в тому самому потоц╕. }
+  { IOResult я┌я─п╣п╠п╟ п╥п╫я▐я┌п╦, я√п╫п╟п╨я┬п╣ п╡я√п╫ п╡п©п╩п╦п╫п╣ п╫п╟ п╫п╟я│я┌я┐п©п╫я┐ п©п╣я─п╣п╡я√я─п╨я┐
+    п©п╬п╪п╦п╩п╨п╦ п╡ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐ п©п╬я┌п╬я├я√. }
   Ignored := IOResult;
 end;
 
@@ -296,17 +373,17 @@ begin
   Data := '';
   if Size <= 0 then
     Exit(osOk);
-  { Want мусить бути Int64: Max приходить як High(Int64), ╕ присво╓ння
-    його LongInt-у дало б -1, тобто "прочитати нуль байт╕в". Це вже
-    ловилось тестом ReadUpTo(over size). }
+  { Want п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ Int64: Max п©я─п╦я┘п╬п╢п╦я┌я▄ я▐п╨ High(Int64), я√ п©я─п╦я│п╡п╬я■п╫п╫я▐
+    п╧п╬пЁп╬ LongInt-я┐ п╢п╟п╩п╬ п╠ -1, я┌п╬п╠я┌п╬ "п©я─п╬я┤п╦я┌п╟я┌п╦ п╫я┐п╩я▄ п╠п╟п╧я┌я√п╡". п╕п╣ п╡п╤п╣
+    п╩п╬п╡п╦п╩п╬я│я▄ я┌п╣я│я┌п╬п╪ ReadUpTo(over size). }
   Want := Max;
   if Want > Size then
     Want := Size;
   if Want <= 0 then
     Exit(osOk);
   SetLength(Data, Want);
-  { Читання мусить бути повторюваним: без перемотування другий
-    виклик читав би з м╕сця, де спинився перший. }
+  { п╖п╦я┌п╟п╫п╫я▐ п╪я┐я│п╦я┌я▄ п╠я┐я┌п╦ п©п╬п╡я┌п╬я─я▌п╡п╟п╫п╦п╪: п╠п╣п╥ п©п╣я─п╣п╪п╬я┌я┐п╡п╟п╫п╫я▐ п╢я─я┐пЁп╦п╧
+    п╡п╦п╨п╩п╦п╨ я┤п╦я┌п╟п╡ п╠п╦ п╥ п╪я√я│я├я▐, п╢п╣ я│п©п╦п╫п╦п╡я│я▐ п©п╣я─я┬п╦п╧. }
   {$I-}
   Seek(H, 0);
   BlockRead(H, Data[1], LongInt(Want), N);
@@ -344,15 +421,15 @@ begin
     end;
 end;
 
-{ --- обх╕д теки --- }
+{ --- п╬п╠я┘я√п╢ я┌п╣п╨п╦ --- }
 
-{ SysUtils веде пошук у сво╓му TSearchRec, ╕ його не можна покласти в
-  сп╕льний тип: в╕н тягне SysUtils у ядро. Тому хост трима╓ невеликий
-  пул сво╖х запис╕в, а TOsSearchRec.Handle - це ╕ндекс у пул╕.
+{ SysUtils п╡п╣п╢п╣ п©п╬я┬я┐п╨ я┐ я│п╡п╬я■п╪я┐ TSearchRec, я√ п╧п╬пЁп╬ п╫п╣ п╪п╬п╤п╫п╟ п©п╬п╨п╩п╟я│я┌п╦ п╡
+  я│п©я√п╩я▄п╫п╦п╧ я┌п╦п©: п╡я√п╫ я┌я▐пЁп╫п╣ SysUtils я┐ я▐п╢я─п╬. п╒п╬п╪я┐ я┘п╬я│я┌ я┌я─п╦п╪п╟я■ п╫п╣п╡п╣п╩п╦п╨п╦п╧
+  п©я┐п╩ я│п╡п╬я≈я┘ п╥п╟п©п╦я│я√п╡, п╟ TOsSearchRec.Handle - я├п╣ я√п╫п╢п╣п╨я│ я┐ п©я┐п╩я√.
 
-  Чотири одночасн╕ пошуки - не дов╕льне число: vy_sysinfo в╕дкрива╓
-  один, vy_realfs один, ╕ б╕льше н╕де не потр╕бно. Хто спробу╓ п'ятий,
-  отрима╓ osFailed, а не тихо з╕псований перший. }
+  п╖п╬я┌п╦я─п╦ п╬п╢п╫п╬я┤п╟я│п╫я√ п©п╬я┬я┐п╨п╦ - п╫п╣ п╢п╬п╡я√п╩я▄п╫п╣ я┤п╦я│п╩п╬: vy_sysinfo п╡я√п╢п╨я─п╦п╡п╟я■
+  п╬п╢п╦п╫, vy_realfs п╬п╢п╦п╫, я√ п╠я√п╩я▄я┬п╣ п╫я√п╢п╣ п╫п╣ п©п╬я┌я─я√п╠п╫п╬. п╔я┌п╬ я│п©я─п╬п╠я┐я■ п©'я▐я┌п╦п╧,
+  п╬я┌я─п╦п╪п╟я■ osFailed, п╟ п╫п╣ я┌п╦я┘п╬ п╥я√п©я│п╬п╡п╟п╫п╦п╧ п©п╣я─я┬п╦п╧. }
 const
   OsFindSlots = 4;
 
@@ -434,8 +511,8 @@ end;
 
 procedure ImplSetClockHook(H: TOsClockHook);
 begin
-  { Хостов╕ хук не потр╕бен: у нього ╓ системний час. Але якщо його
-    поставили - поважа╓мо, бо так роблять перев╕рки з╕ сталим часом. }
+  { п╔п╬я│я┌п╬п╡я√ я┘я┐п╨ п╫п╣ п©п╬я┌я─я√п╠п╣п╫: я┐ п╫я▄п╬пЁп╬ я■ я│п╦я│я┌п╣п╪п╫п╦п╧ я┤п╟я│. п░п╩п╣ я▐п╨я┴п╬ п╧п╬пЁп╬
+    п©п╬я│я┌п╟п╡п╦п╩п╦ - п©п╬п╡п╟п╤п╟я■п╪п╬, п╠п╬ я┌п╟п╨ я─п╬п╠п╩я▐я┌я▄ п©п╣я─п╣п╡я√я─п╨п╦ п╥я√ я│я┌п╟п╩п╦п╪ я┤п╟я│п╬п╪. }
   ClockHook := H;
 end;
 
