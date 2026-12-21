@@ -3,6 +3,15 @@
 # (parse) і образ ELF64 (codegen). Числа лише зростають; зменшення блокує
 # kistochka-selftest. Підняти межу можна тим самим PR, що й додав модуль.
 #
+# 2026-12-21 звіт перестав звинувачувати кодогенерацію: числа ті самі
+#   14/16, але причина в kernel_report інша. ceUnsupported на
+#   kistochka_codegen.pas:3525 був не стіною кодогенерації, а станом
+#   таблиці Routines: Level і ParentRoutine ставив лише прохід тіл, тож
+#   forward-оголошення, до якого виклик дійшов раніше за тіло, читало
+#   рівень запису, який лишив попередній файл у тому самому процесі.
+#   Тепер рівень ставить той, хто народжує слот; NOT_YET називає справжню
+#   межу - ceUnknownName на рядку uses (SysUtils, Classes, cwstring).
+#   Стереже tests/report_repeat.sh, фікстура kernel_forward_above.
 # 2026-12-21 звіт читає все замикання uses: codegen 11/16 -> 14/16.
 #   kistochka_kernel_report.pas брав лише перший рівень uses, тож
 #   kistochka_parser лягав у Modules ПЕРЕД kistochka_expression_parser.
