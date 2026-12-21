@@ -52,19 +52,6 @@
     "wasi_snapshot_preview1.args_sizes_get",
     "wasi_snapshot_preview1.proc_exit"
   ],
-  "rtl_imports": [
-    "wasi_snapshot_preview1.clock_time_get",
-    "wasi_snapshot_preview1.environ_get",
-    "wasi_snapshot_preview1.environ_sizes_get",
-    "wasi_snapshot_preview1.fd_close",
-    "wasi_snapshot_preview1.fd_fdstat_get",
-    "wasi_snapshot_preview1.fd_filestat_set_size",
-    "wasi_snapshot_preview1.fd_prestat_dir_name",
-    "wasi_snapshot_preview1.fd_prestat_get",
-    "wasi_snapshot_preview1.fd_seek",
-    "wasi_snapshot_preview1.path_open"
-  ],
-  "_rtl_imports_comment": "Плюмбінг закріпленого FPC 3.3.1 під wasm32-wasip1: ці виклики тягне ініціалізація RTL (System), а не код програми. Вони однакові для кожного зібраного модуля і зняті з готових .wasm, тому в modules.<name>.imports вони продубльовані явно: перевіряч читає imports дослівно, а не через групи.",
   "stdin_imports": [
     "wasi_snapshot_preview1.fd_read"
   ],
@@ -242,21 +229,11 @@
         "proc_exit": true
       },
       "imports": [
-        "wasi_snapshot_preview1.clock_time_get",
-        "wasi_snapshot_preview1.environ_get",
-        "wasi_snapshot_preview1.environ_sizes_get",
-        "wasi_snapshot_preview1.fd_close",
-        "wasi_snapshot_preview1.fd_fdstat_get",
-        "wasi_snapshot_preview1.fd_filestat_set_size",
-        "wasi_snapshot_preview1.fd_prestat_dir_name",
-        "wasi_snapshot_preview1.fd_prestat_get",
         "wasi_snapshot_preview1.fd_read",
-        "wasi_snapshot_preview1.fd_seek",
         "wasi_snapshot_preview1.fd_write",
-        "wasi_snapshot_preview1.path_open",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_classify.pas:280 (EOF(Input)), stdin wsm_classify.pas:282 (ReadLn(Input, Line)); stdout wsm_classify.pas:217; stderr wsm_classify.pas:309 (WriteLn(StdErr, ...)); proc_exit wsm_classify.pas:310 (Halt(4)). Рядки 260-274 (ParamCount/ParamStr/LoadFromFile) лежать у {$else}, тому у WASI-модуль вони не входять і на args_get/path_open не тягнуть. Самотест RunSelfTest (рядки 202-228) викликається лише під {$ifndef WSM_WASI} (рядки 243-246), тому в WASI-збиранні його немає і жодного імпорту він не додає. Модуль зібрано в CI: ppcrosswasm32 з закріпленого джерела (FPC 3.3.1) зі smartlink, таблиця імпортів знята з готового build/wasi/*.wasm. Десять записів понад вихідні три — плюмбінг RTL, а не виклики програми: вони однакові в обох зібраних модулях і не мають рядка в .pas-джерелі, тому доказ для них — сам модуль, а не рядок.",
+      "evidence": "Source contract: stdin requires fd_read; stdout/stderr require fd_write; termination requires proc_exit. The WASI build asks the external wasm-ld to garbage-collect unused smartlink sections from FPC RTL. The exact-module CI gate inspects the final WASM and fails on every import beyond these three; the expected list is not a grant of wider host capabilities.",
       "evidence_lines": {
         "stdin": [
           "wsm_classify.pas:280"
@@ -333,21 +310,11 @@
         "proc_exit": true
       },
       "imports": [
-        "wasi_snapshot_preview1.clock_time_get",
-        "wasi_snapshot_preview1.environ_get",
-        "wasi_snapshot_preview1.environ_sizes_get",
-        "wasi_snapshot_preview1.fd_close",
-        "wasi_snapshot_preview1.fd_fdstat_get",
-        "wasi_snapshot_preview1.fd_filestat_set_size",
-        "wasi_snapshot_preview1.fd_prestat_dir_name",
-        "wasi_snapshot_preview1.fd_prestat_get",
         "wasi_snapshot_preview1.fd_read",
-        "wasi_snapshot_preview1.fd_seek",
         "wasi_snapshot_preview1.fd_write",
-        "wasi_snapshot_preview1.path_open",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_partition.pas:372 (EOF(Input)), stdin wsm_partition.pas:379 (ReadLn(ArgList)); stdout wsm_partition.pas:209; stderr wsm_partition.pas:374; proc_exit wsm_partition.pas:377. Гілка argv (wsm_partition.pas:381-419) лежить у {$else}, тому в WASI-модуль не входить. Модуль зібрано в CI: ppcrosswasm32 з закріпленого джерела (FPC 3.3.1) зі smartlink, таблиця імпортів знята з готового build/wasi/*.wasm. Десять записів понад вихідні три — плюмбінг RTL, а не виклики програми: вони однакові в обох зібраних модулях і не мають рядка в .pas-джерелі, тому доказ для них — сам модуль, а не рядок.",
+      "evidence": "Source contract: stdin requires fd_read; stdout/stderr require fd_write; termination requires proc_exit. The WASI build asks the external wasm-ld to garbage-collect unused smartlink sections from FPC RTL. The exact-module CI gate inspects the final WASM and fails on every import beyond these three; the expected list is not a grant of wider host capabilities.",
       "evidence_lines": {
         "stdin": [
           "wsm_partition.pas:372"
