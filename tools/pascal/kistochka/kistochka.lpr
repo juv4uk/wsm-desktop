@@ -399,32 +399,32 @@ end;
 function ParseErrorText(Code: TParseErrorCode): ShortString;
 begin
   case Code of
-    peLexical: ParseErrorText := 'лексична помилка (символ, літерал або директива поза підмножиною)';
-    peForbiddenConstruct: ParseErrorText := 'конструкція поза підмножиною Кісточки';
-    peUnexpectedToken: ParseErrorText := 'неочікуваний елемент';
-    peExpectedIdentifier: ParseErrorText := 'очікувався ідентифікатор';
-    peExpectedType: ParseErrorText := 'очікувався тип';
-    peExpectedStatement: ParseErrorText := 'очікувався оператор';
-    peTrailingInput: ParseErrorText := 'зайвий текст після програми';
-    peAstFailure: ParseErrorText := 'дерево програми завелике (межа вузлів)';
-    peNestingLimit: ParseErrorText := 'перевищено межу вкладеності';
+    peLexical: ParseErrorText := #$D0#$BB#$D0#$B5#$D0#$BA#$D1#$81#$D0#$B8#$D1#$87#$D0#$BD#$D0#$B0' '#$D0#$BF#$D0#$BE#$D0#$BC#$D0#$B8#$D0#$BB#$D0#$BA#$D0#$B0' ('#$D1#$81#$D0#$B8#$D0#$BC#$D0#$B2#$D0#$BE#$D0#$BB', '#$D0#$BB#$D1#$96#$D1#$82#$D0#$B5#$D1#$80#$D0#$B0#$D0#$BB' '#$D0#$B0#$D0#$B1#$D0#$BE' '#$D0#$B4#$D0#$B8#$D1#$80#$D0#$B5#$D0#$BA#$D1#$82#$D0#$B8#$D0#$B2#$D0#$B0' '#$D0#$BF#$D0#$BE#$D0#$B7#$D0#$B0' '#$D0#$BF#$D1#$96#$D0#$B4#$D0#$BC#$D0#$BD#$D0#$BE#$D0#$B6#$D0#$B8#$D0#$BD#$D0#$BE#$D1#$8E')';
+    peForbiddenConstruct: ParseErrorText := #$D0#$BA#$D0#$BE#$D0#$BD#$D1#$81#$D1#$82#$D1#$80#$D1#$83#$D0#$BA#$D1#$86#$D1#$96#$D1#$8F' '#$D0#$BF#$D0#$BE#$D0#$B7#$D0#$B0' '#$D0#$BF#$D1#$96#$D0#$B4#$D0#$BC#$D0#$BD#$D0#$BE#$D0#$B6#$D0#$B8#$D0#$BD#$D0#$BE#$D1#$8E' '#$D0#$9A#$D1#$96#$D1#$81#$D1#$82#$D0#$BE#$D1#$87#$D0#$BA#$D0#$B8;
+    peUnexpectedToken: ParseErrorText := #$D0#$BD#$D0#$B5#$D0#$BE#$D1#$87#$D1#$96#$D0#$BA#$D1#$83#$D0#$B2#$D0#$B0#$D0#$BD#$D0#$B8#$D0#$B9' '#$D0#$B5#$D0#$BB#$D0#$B5#$D0#$BC#$D0#$B5#$D0#$BD#$D1#$82;
+    peExpectedIdentifier: ParseErrorText := #$D0#$BE#$D1#$87#$D1#$96#$D0#$BA#$D1#$83#$D0#$B2#$D0#$B0#$D0#$B2#$D1#$81#$D1#$8F' '#$D1#$96#$D0#$B4#$D0#$B5#$D0#$BD#$D1#$82#$D0#$B8#$D1#$84#$D1#$96#$D0#$BA#$D0#$B0#$D1#$82#$D0#$BE#$D1#$80;
+    peExpectedType: ParseErrorText := #$D0#$BE#$D1#$87#$D1#$96#$D0#$BA#$D1#$83#$D0#$B2#$D0#$B0#$D0#$B2#$D1#$81#$D1#$8F' '#$D1#$82#$D0#$B8#$D0#$BF;
+    peExpectedStatement: ParseErrorText := #$D0#$BE#$D1#$87#$D1#$96#$D0#$BA#$D1#$83#$D0#$B2#$D0#$B0#$D0#$B2#$D1#$81#$D1#$8F' '#$D0#$BE#$D0#$BF#$D0#$B5#$D1#$80#$D0#$B0#$D1#$82#$D0#$BE#$D1#$80;
+    peTrailingInput: ParseErrorText := #$D0#$B7#$D0#$B0#$D0#$B9#$D0#$B2#$D0#$B8#$D0#$B9' '#$D1#$82#$D0#$B5#$D0#$BA#$D1#$81#$D1#$82' '#$D0#$BF#$D1#$96#$D1#$81#$D0#$BB#$D1#$8F' '#$D0#$BF#$D1#$80#$D0#$BE#$D0#$B3#$D1#$80#$D0#$B0#$D0#$BC#$D0#$B8;
+    peAstFailure: ParseErrorText := #$D0#$B4#$D0#$B5#$D1#$80#$D0#$B5#$D0#$B2#$D0#$BE' '#$D0#$BF#$D1#$80#$D0#$BE#$D0#$B3#$D1#$80#$D0#$B0#$D0#$BC#$D0#$B8' '#$D0#$B7#$D0#$B0#$D0#$B2#$D0#$B5#$D0#$BB#$D0#$B8#$D0#$BA#$D0#$B5' ('#$D0#$BC#$D0#$B5#$D0#$B6#$D0#$B0' '#$D0#$B2#$D1#$83#$D0#$B7#$D0#$BB#$D1#$96#$D0#$B2')';
+    peNestingLimit: ParseErrorText := #$D0#$BF#$D0#$B5#$D1#$80#$D0#$B5#$D0#$B2#$D0#$B8#$D1#$89#$D0#$B5#$D0#$BD#$D0#$BE' '#$D0#$BC#$D0#$B5#$D0#$B6#$D1#$83' '#$D0#$B2#$D0#$BA#$D0#$BB#$D0#$B0#$D0#$B4#$D0#$B5#$D0#$BD#$D0#$BE#$D1#$81#$D1#$82#$D1#$96;
   else
-    ParseErrorText := 'невідома відмова';
+    ParseErrorText := #$D0#$BD#$D0#$B5#$D0#$B2#$D1#$96#$D0#$B4#$D0#$BE#$D0#$BC#$D0#$B0' '#$D0#$B2#$D1#$96#$D0#$B4#$D0#$BC#$D0#$BE#$D0#$B2#$D0#$B0;
   end;
 end;
 
 function CodeErrorText(Code: TCodeError): ShortString;
 begin
   case Code of
-    ceNotProgram: CodeErrorText := 'це не програма: код створюється лише для program';
-    ceUnsupported: CodeErrorText := 'ця конструкція поки не підтримується генератором коду';
-    ceUnknownName: CodeErrorText := 'невідоме ім''я';
-    ceDuplicateName: CodeErrorText := 'ім''я вже оголошено';
-    ceTypeMismatch: CodeErrorText := 'типи не збігаються';
-    ceNumberRange: CodeErrorText := 'число поза межами типу';
-    ceTooLarge: CodeErrorText := 'надто великий зразок (кадр, масив або образ)';
+    ceNotProgram: CodeErrorText := #$D1#$86#$D0#$B5' '#$D0#$BD#$D0#$B5' '#$D0#$BF#$D1#$80#$D0#$BE#$D0#$B3#$D1#$80#$D0#$B0#$D0#$BC#$D0#$B0': '#$D0#$BA#$D0#$BE#$D0#$B4' '#$D1#$81#$D1#$82#$D0#$B2#$D0#$BE#$D1#$80#$D1#$8E#$D1#$94#$D1#$82#$D1#$8C#$D1#$81#$D1#$8F' '#$D0#$BB#$D0#$B8#$D1#$88#$D0#$B5' '#$D0#$B4#$D0#$BB#$D1#$8F' program';
+    ceUnsupported: CodeErrorText := #$D1#$86#$D1#$8F' '#$D0#$BA#$D0#$BE#$D0#$BD#$D1#$81#$D1#$82#$D1#$80#$D1#$83#$D0#$BA#$D1#$86#$D1#$96#$D1#$8F' '#$D0#$BF#$D0#$BE#$D0#$BA#$D0#$B8' '#$D0#$BD#$D0#$B5' '#$D0#$BF#$D1#$96#$D0#$B4#$D1#$82#$D1#$80#$D0#$B8#$D0#$BC#$D1#$83#$D1#$94#$D1#$82#$D1#$8C#$D1#$81#$D1#$8F' '#$D0#$B3#$D0#$B5#$D0#$BD#$D0#$B5#$D1#$80#$D0#$B0#$D1#$82#$D0#$BE#$D1#$80#$D0#$BE#$D0#$BC' '#$D0#$BA#$D0#$BE#$D0#$B4#$D1#$83;
+    ceUnknownName: CodeErrorText := #$D0#$BD#$D0#$B5#$D0#$B2#$D1#$96#$D0#$B4#$D0#$BE#$D0#$BC#$D0#$B5' '#$D1#$96#$D0#$BC#$27#$D1#$8F;
+    ceDuplicateName: CodeErrorText := #$D1#$96#$D0#$BC#$27#$D1#$8F' '#$D0#$B2#$D0#$B6#$D0#$B5' '#$D0#$BE#$D0#$B3#$D0#$BE#$D0#$BB#$D0#$BE#$D1#$88#$D0#$B5#$D0#$BD#$D0#$BE;
+    ceTypeMismatch: CodeErrorText := #$D1#$82#$D0#$B8#$D0#$BF#$D0#$B8' '#$D0#$BD#$D0#$B5' '#$D0#$B7#$D0#$B1#$D1#$96#$D0#$B3#$D0#$B0#$D1#$8E#$D1#$82#$D1#$8C#$D1#$81#$D1#$8F;
+    ceNumberRange: CodeErrorText := #$D1#$87#$D0#$B8#$D1#$81#$D0#$BB#$D0#$BE' '#$D0#$BF#$D0#$BE#$D0#$B7#$D0#$B0' '#$D0#$BC#$D0#$B5#$D0#$B6#$D0#$B0#$D0#$BC#$D0#$B8' '#$D1#$82#$D0#$B8#$D0#$BF#$D1#$83;
+    ceTooLarge: CodeErrorText := #$D0#$BD#$D0#$B0#$D0#$B4#$D1#$82#$D0#$BE' '#$D0#$B2#$D0#$B5#$D0#$BB#$D0#$B8#$D0#$BA#$D0#$B8#$D0#$B9' '#$D0#$B7#$D1#$80#$D0#$B0#$D0#$B7#$D0#$BE#$D0#$BA' ('#$D0#$BA#$D0#$B0#$D0#$B4#$D1#$80', '#$D0#$BC#$D0#$B0#$D1#$81#$D0#$B8#$D0#$B2' '#$D0#$B0#$D0#$B1#$D0#$BE' '#$D0#$BE#$D0#$B1#$D1#$80#$D0#$B0#$D0#$B7')';
   else
-    CodeErrorText := 'код не створено';
+    CodeErrorText := #$D0#$BA#$D0#$BE#$D0#$B4' '#$D0#$BD#$D0#$B5' '#$D1#$81#$D1#$82#$D0#$B2#$D0#$BE#$D1#$80#$D0#$B5#$D0#$BD#$D0#$BE;
   end;
 end;
 
