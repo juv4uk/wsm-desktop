@@ -90,10 +90,13 @@ type
   TDepArenas = array[0..KISTOCHKA_MAX_MODULES - 1] of TAstArena;
 
 var
-  { Поза стеком: кожна арена - 1,5 МБ. }
+  { Великі арени звіту мають жити поза стеком; одна використовується
+    для файла під тестом, друга - для синтетичної програми-споживача. }
   DepArenas: TDepArenas;
   DepRoots: array[0..KISTOCHKA_MAX_MODULES - 1] of TAstNodeId;
   DepSources: array[0..KISTOCHKA_MAX_MODULES - 1] of AnsiString;
+  ReportArena: TAstArena;
+  ProgramArena: TAstArena;
 
 { Імена з `uses` бере той самий сканер, що й драйвер (NextUsedUnit з
   кодогенератора): він іде лексером, а не пошуком слова в рядку. Старий
@@ -167,7 +170,6 @@ function ProbeCodegen(const Dir, SourcePath: string; Source: PChar;
   out ErrorSource: string; out ErrorLine: LongInt): Boolean;
 var
   Modules: TModuleList;
-  ProgramArena: TAstArena;
   ProgramRoot: TAstNodeId;
   ProgramError: TParseError;
   ProgramSource: AnsiString;
@@ -340,7 +342,6 @@ procedure OneFile(const Dir, Path: string);
 var
   F: TStringList;
   SourceText: AnsiString;
-  Arena: TAstArena;
   Root: TAstNodeId;
   ParseError: TParseError;
   CodeError: TCodeError;
@@ -352,7 +353,7 @@ begin
   try
     F.LoadFromFile(Path);
     SourceText := F.Text;
-    if not ParseSourceWithAst(PChar(SourceText), Length(SourceText), Arena,
+    if not ParseSourceWithAst(PChar(SourceText), Length(SourceText), ReportArena,
       Root, ParseError) then
     begin
       Inc(ParseBad);
@@ -366,8 +367,8 @@ begin
     DepFailedName := '';
     DepFailedLine := 0;
     MissingList.Clear;
-    if ProbeCodegen(Dir, Path, PChar(SourceText), Length(SourceText), Arena, Root,
-      (Arena.Nodes[Root].Kind = akProgram),
+    if ProbeCodegen(Dir, Path, PChar(SourceText), Length(SourceText), ReportArena, Root,
+      (ReportArena.Nodes[Root].Kind = akProgram),
       CodeError, ErrorOffset, ErrorModule, ErrorSource, ErrorLine) then
     begin
       Inc(CodegenOk);
