@@ -30,7 +30,8 @@ mkdir "$tmp/tree"
 tab=$(printf '\t')
 
 # Flatten each exact Git tree into one temporary scan tree. A gitlink is not
-# opaque: require its checkout to match the pinned object, then recurse.
+# opaque: its checkout must match the pinned object and be clean, but its bytes
+# belong to a foreign repository and are not scanned here.
 scan_git_tree() {
   repository=$1
   tree_sha=$2
@@ -97,10 +98,9 @@ scan_git_tree() {
         sed -n '1,80p' "$submodule_untracked" >&2
         exit 2
       fi
-      if ! (scan_git_tree "$submodule_dir" "$object_sha" "$full_relative"); then
-        echo "ENCODING_SCAN_ERROR: recursive submodule scan failed: $full_relative" >&2
-        exit 2
-      fi
+      # Foreign content is not ours to normalise: enforce the pin and the
+      # cleanliness of the checkout, then stop. Scanning another repository's
+      # bytes here would demand that upstream adopt our UTF-8 policy.
       continue
     fi
 
