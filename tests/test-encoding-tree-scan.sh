@@ -155,7 +155,7 @@ git -C "$repo" add bad-symlink.png
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: damaged symlink target was skipped" >&2; exit 1
 fi
-grep -Fq 'UTF8_BOUNDARY_NON_UTF8 .git-symlink-targets/bad-symlink.png.target.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+grep -Fq 'UTF8_BOUNDARY_NON_UTF8 wsm-symlink-targets/bad-symlink.png.target.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 git -C "$repo" rm --cached -q bad-symlink.png
 rm -f "$repo/bad-symlink.png"
 
