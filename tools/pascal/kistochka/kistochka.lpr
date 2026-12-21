@@ -743,12 +743,46 @@ var
   Name, Found, IncludeDir: ShortString;
   Inner, Expanded: PChar;
   C: Char;
-  InString, InLineComment: Boolean;
+  InString, InLineComment, IncludeFree: Boolean;
   BraceDepth, StarDepth: LongInt;
 begin
   { Один додатковий байт - лише під NUL; корисна межа не росте. }
   OutBuf := AllocateBuffer(MaxSourceBytes + 1);
   OutLen := 0;
+  { Якщо в джерелі немає жодної директиви включення, розгортання - це
+    тотожна копія входу: кожна гілка циклу нижче, крім гілки
+    MatchIncludeDirective, дописує байт як є, а лічильники глибини
+    впливають лише на те, чи буде викликана та гілка. Тому достатньо
+    переконатися, що жодна позиція не дає збігу, і скопіювати все одним
+    Move. Перевіряємо саме ті позиції, з яких директива взагалі може
+    початися - відкрита фігурна дужка, за якою йде знак долара, - а далі
+    питаємо ту саму MatchIncludeDirective, тож хибного "немає" бути не
+    може: якщо вона десь збігається, ми це побачимо й підемо повільним
+    шляхом.
+    На корпусі kernel/src це 28 файлів із 29; єдиний, що йде повільним
+    шляхом, - wsm.entry.pas із справжнім {$I bootloader_config.inc}. }
+  IncludeFree := True;
+  K := 0;
+  while K < SourceLength - 1 do
+  begin
+    if (Source[K] = '{') and (Source[K + 1] = '$') then
+      if MatchIncludeDirective(Source, SourceLength, K,
+        NameStart, NameLen, AfterDir) then
+      begin
+        IncludeFree := False;
+        Break;
+      end;
+    Inc(K);
+  end;
+  if IncludeFree then
+  begin
+    Move(Source^, OutBuf^, SourceLength);
+    OutLen := SourceLength;
+    FinishIncludeBuffer(OutBuf, OutLen);
+    OutLength := OutLen;
+    ExpandIncludes := OutBuf;
+    Exit;
+  end;
   I := 0;
   InString := False;
   InLineComment := False;
