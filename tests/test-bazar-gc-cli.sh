@@ -1,7 +1,9 @@
 #!/bin/sh
-# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
-# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
-LC_ALL=C; export LC_ALL
+# UTF-8, а не C: джерела вже UTF-8 (docs/encoding/KOI8U-MIGRATION-MAP.md),
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 set -eu
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -20,6 +22,8 @@ printf '%s\n' "$output"
 printf '%s\n' "$output" | grep -Fq 'Автоматичний GC заблоковано'
 printf '%s\n' "$output" | grep -Fq 'Жоден файл не змінено'
 test -f "$store/unreferenced-package/keep"
+echo "PASS: gc without --dry-run is rejected without touching the package"
+echo "PASS: explicit-root preview reports refusal and leaves package untouched"
 
 if "$bazar" gc --root "$store" >"$tmp_dir/missing-dry-run.log" 2>&1; then
   echo "FAIL: gc without --dry-run unexpectedly succeeded" >&2
@@ -33,6 +37,7 @@ if BAZAR_ROOT="$store" "$bazar" gc --dry-run --root >"$tmp_dir/missing-root.log"
   exit 1
 fi
 grep -Fq 'після --root немає значення' "$tmp_dir/missing-root.log"
+echo "PASS: missing --root value is rejected"
 test -f "$store/unreferenced-package/keep"
 
 if BAZAR_ROOT="$store" "$bazar" gc --dry-run --root "" >"$tmp_dir/empty-root.log" 2>&1; then
@@ -40,12 +45,14 @@ if BAZAR_ROOT="$store" "$bazar" gc --dry-run --root "" >"$tmp_dir/empty-root.log
   exit 1
 fi
 grep -Fq 'після --root немає шляху' "$tmp_dir/empty-root.log"
+echo "PASS: empty --root value is rejected"
 test -f "$store/unreferenced-package/keep"
 
 if "$bazar" gc --dry-run --hash deadbee --root "$store" >"$tmp_dir/unexpected-option.log" 2>&1; then
   echo "FAIL: gc silently accepted install-only --hash" >&2
   exit 1
 fi
+echo "PASS: install-only option is rejected for gc"
 test -f "$store/unreferenced-package/keep"
 
 ln -s "$store" "$tmp_dir/store-link"
@@ -54,6 +61,7 @@ if "$bazar" gc --dry-run --root "$tmp_dir/store-link" >"$tmp_dir/symlink.log" 2>
   exit 1
 fi
 grep -Fq 'не може бути символьним посиланням' "$tmp_dir/symlink.log"
+echo "PASS: symlink root is rejected"
 
 # A trailing separator must not hide the symlink from the root-path guard.
 if "$bazar" gc --dry-run --root "$tmp_dir/store-link/" >"$tmp_dir/symlink-trailing.log" 2>&1; then
@@ -61,6 +69,7 @@ if "$bazar" gc --dry-run --root "$tmp_dir/store-link/" >"$tmp_dir/symlink-traili
   exit 1
 fi
 grep -Fq 'не може бути символьним посиланням' "$tmp_dir/symlink-trailing.log"
+echo "PASS: symlink root with trailing slash is rejected"
 test -f "$store/unreferenced-package/keep"
 
 # BAZAR_ROOT is the default when --root is omitted.
@@ -72,11 +81,13 @@ output=$(BAZAR_ROOT="$env_store" "$bazar" gc --dry-run)
 printf '%s\n' "$output"
 printf '%s\n' "$output" | grep -Fq "Корінь: $env_store/"
 test -f "$env_store/keep-package/keep"
+echo "PASS: BAZAR_ROOT is used when --root is omitted"
 
 # An explicit --root overrides BAZAR_ROOT.
 output=$(BAZAR_ROOT="$env_store" "$bazar" gc --dry-run --root "$store")
 printf '%s\n' "$output" | grep -Fq "Корінь: $store/"
 test -f "$store/unreferenced-package/keep"
 test -f "$env_store/keep-package/keep"
+echo "PASS: explicit --root overrides BAZAR_ROOT and both stores remain untouched"
 
 echo "Bazar GC CLI: PASS (read-only, explicit dry-run, symlink roots rejected)"
