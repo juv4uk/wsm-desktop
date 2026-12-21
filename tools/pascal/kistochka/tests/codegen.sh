@@ -97,10 +97,10 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
           fi
           case $name in
             refuse_semantic_duplicate_casefold)
-              expected_line=6; expected_column=3
+              expected_line=7; expected_column=3
               expected_error="ім'я вже оголошено" ;;
             refuse_semantic_unknown_name)
-              expected_line=7; expected_column=12
+              expected_line=8; expected_column=12
               expected_error="невідоме ім'я" ;;
           esac
           grep -Fq "($expected_line,$expected_column) Error: $expected_error" "$work/$name.log" || {
