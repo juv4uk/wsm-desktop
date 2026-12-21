@@ -1070,19 +1070,6 @@ begin
     Expect(P, tkSemicolon);
   end;
 
-  { The first assembler profile admits only explicit FPC procedure modifiers. }
-  while not P.Failed and
-    (AsmTokenIsWord(P, P.Current, 'assembler') or
-     AsmTokenIsWord(P, P.Current, 'nostackframe')) do
-  begin
-    if not P.Lexer.AsmModeIntel then
-      SetFailure(P, peForbiddenConstruct)
-    else
-    begin
-      Advance(P);
-      Expect(P, tkSemicolon);
-    end;
-  end;
 
   if BodyAllowed and not IsExternal and not P.Failed then
   begin
