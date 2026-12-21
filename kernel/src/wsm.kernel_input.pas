@@ -10,6 +10,61 @@ interface
 uses
   wsm.input;
 
+function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
+function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
+{ Повертає пікселі під курсором: перед перемальовуванням частини екрана. }
+procedure WsmKernelInputHideCursor;
+procedure WsmKernelInputDrawCursor;
+procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
+procedure WsmKernelInputSetMouseScale(Num, Den: LongInt);
+procedure WsmKernelInputRepeatRestart;
+
+implementation
+
+uses
+  wsm.bootinfo,
+  wsm.gop_surface,
+  wsm.kernel_irq,
+  wsm.serial,
+  wsm.vmmouse,
+  vy_frame,
+  vy_wm,
+  vy_events;
+
+const
+  InputFrameWidth = 480;
+  InputFrameHeight = 270;
+
+  CursorBox = 12;
+
+type
+  { Курсор вміщується в CursorBox логічних пікселів; на екрані до 4 разів більший. }
+  TCursorSaved = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1, 0..3] of Byte;
+  TCursorValid = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1] of Boolean;
+
+var
+  GSurface: TWsmGopSurface;
+  GCursorSaved: TCursorSaved;
+  GCursorValid: TCursorValid;
+  GCursorVisible: Boolean = False;
+  GCursorX: LongInt = 0;
+  GCursorY: LongInt = 0;
+  GKeyIndicator: Boolean = False;
+  GFrameOriginX: LongInt = 0;
+  GFrameOriginY: LongInt = 0;
+  GFrameWidth: LongInt = InputFrameWidth;
+  GFrameHeight: LongInt = InputFrameHeight;
+  GScale: LongInt = 1;
+  GMouseSpeedNum: LongInt = 1;
+  GMouseSpeedDen: LongInt = 1;
+  GRepeatKey: LongInt = 0;
+  GRepeatScan: LongInt = -1;
+  GRepeatExtended: Boolean = False;
+  GRepeatSince: Int64 = 0;
+  GRepeatSent: LongInt = 0;
+  { Стрілка з vy_wm, намальована на білому й на чорному: що збіглося, те непрозоре. }
+  GCursorOnWhite, GCursorOnBlack: TFrame;
+
 procedure UpdateKeyboardRepeat(NowMs: Int64);
 var
   Key, Scan, Mods, Elapsed, Due: LongInt;
@@ -69,61 +124,6 @@ begin
     GMouseSpeedDen := Den;
   end;
 end;
-
-function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
-function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
-{ Повертає пікселі під курсором: перед перемальовуванням частини екрана. }
-procedure WsmKernelInputHideCursor;
-procedure WsmKernelInputDrawCursor;
-procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
-procedure WsmKernelInputSetMouseScale(Num, Den: LongInt);
-procedure WsmKernelInputRepeatRestart;
-
-implementation
-
-uses
-  wsm.bootinfo,
-  wsm.gop_surface,
-  wsm.kernel_irq,
-  wsm.serial,
-  wsm.vmmouse,
-  vy_frame,
-  vy_wm,
-  vy_events;
-
-const
-  InputFrameWidth = 480;
-  InputFrameHeight = 270;
-
-  CursorBox = 12;
-
-type
-  { Курсор вміщується в CursorBox логічних пікселів; на екрані до 4 разів більший. }
-  TCursorSaved = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1, 0..3] of Byte;
-  TCursorValid = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1] of Boolean;
-
-var
-  GSurface: TWsmGopSurface;
-  GCursorSaved: TCursorSaved;
-  GCursorValid: TCursorValid;
-  GCursorVisible: Boolean = False;
-  GCursorX: LongInt = 0;
-  GCursorY: LongInt = 0;
-  GKeyIndicator: Boolean = False;
-  GFrameOriginX: LongInt = 0;
-  GFrameOriginY: LongInt = 0;
-  GFrameWidth: LongInt = InputFrameWidth;
-  GFrameHeight: LongInt = InputFrameHeight;
-  GScale: LongInt = 1;
-  GMouseSpeedNum: LongInt = 1;
-  GMouseSpeedDen: LongInt = 1;
-  GRepeatKey: LongInt = 0;
-  GRepeatScan: LongInt = -1;
-  GRepeatExtended: Boolean = False;
-  GRepeatSince: Int64 = 0;
-  GRepeatSent: LongInt = 0;
-  { Стрілка з vy_wm, намальована на білому й на чорному: що збіглося, те непрозоре. }
-  GCursorOnWhite, GCursorOnBlack: TFrame;
 
 function PixelAddress(X, Y: LongInt): PByte;
 var
