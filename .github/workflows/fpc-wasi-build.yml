@@ -39,10 +39,9 @@ jobs:
 
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
-      - name: Install the pinned host compiler and a WASI runtime
+      - name: Install FPC tools and build the embedded WASI runner
         run: |
           set -euo pipefail
-          wasmtime_sha256=a18020674fac4107f329bc9ed720ea9c88e4b30a61e8a527787bcce051123d32
           scripts/apt-drop-microsoft.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils
@@ -52,22 +51,15 @@ jobs:
             -obuild/fpc/wsm_wasi_imports_check \
             tools/pascal/wsm_wasi_imports_check.pas
           build/fpc/wsm_wasi_imports_check --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -Fuui/src -Futools/pascal \
+            -FUbuild/fpc -FEbuild/fpc -obuild/fpc/vy_wasi_selftest \
+            ui/tests/vy_wasi_selftest.lpr
+          build/fpc/vy_wasi_selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -Fuui/src -Futools/pascal \
+            -FUbuild/fpc -FEbuild/fpc -obuild/fpc/wsm_wasi_run \
+            tools/pascal/wsm_wasi_run.pas
+          build/fpc/wsm_wasi_run --help
           bash tests/test-wasi-smoke.sh
-          wasmtime_url=https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz
-          timeout 180 curl -sSfL "$wasmtime_url" -o /tmp/wasmtime.tar.xz
-          printf '%s  %s\n' "$wasmtime_sha256" /tmp/wasmtime.tar.xz | sha256sum --check --status
-          tar -xJf /tmp/wasmtime.tar.xz -C /tmp
-          sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime
-          wasmtime --version
-          # `wasmtime --version` друкує не лише номер: «wasmtime 51.0.0 (32656dc48
-          # 2026-11-20)». Порівняння всього рядка відхиляло правильну інсталяцію,
-          # і саме на цьому впав перший прогін за розписом.
-          reported="$(wasmtime --version)"
-          echo "$reported"
-          case "$reported" in
-            "wasmtime 51.0.0"*|"wasmtime-cli 51.0.0"*) ;;
-            *) echo "::error::очікувався Wasmtime 51.0.0, отримано: $reported"; exit 1 ;;
-          esac
 
       - name: Fetch the FPC WASI cross compiler
         run: |
@@ -169,7 +161,7 @@ jobs:
           bash scripts/wasi-smoke.sh \
             --module build/wasi/wsm_partition.wasm \
             --expect tools/pascal/expected/wsm-partition-uefi.json \
-            --runtime wasmtime --runtime-version 51.0.0 \
+            --runner build/fpc/wsm_wasi_run \
             --stdin-text "$WASI_SMOKE_INPUT" \
             --output build/wasi/wsm_partition.witness.json
 

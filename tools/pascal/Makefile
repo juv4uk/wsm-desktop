@@ -9,8 +9,7 @@
 #   make wasi     wasm32-wasip1 modules           - what the ecosystem shares
 #
 # The WASI target needs FPC 3.3.1 or newer with the wasip1 cross compiler.
-# FPC 3.2 has no WASI runtime and will fail here; that is a hard version
-# requirement, not a flag to tweak.
+# FPC 3.2.2 does not provide this cross compiler; this is a toolchain requirement.
 
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
@@ -445,13 +444,9 @@ wasi-imports-preflight: wsm-preflight.wasm wsm-wasi-imports-check
 wasi-imports-install: wsm-install.wasm wsm-wasi-imports-check
 	../../build/fpc/wsm_wasi_imports_check --module wsm-install.wasm --name wsm-install --manifest wasi-capabilities.json --exact
 
-# Every enforced declaration at once. There is still no `wasi-smoke-profile`
-# target: a smoke needs a byte-exact expected fixture, and the only way to obtain
-# one is to run the module in a WASI runtime - which needs ppcrosswasm32, which
-# the scheduled FPC runner downloads and installs. The input shape is also different from
-# wsm-partition's (a JSON bundle on stdin, not an options line), so
-# WASI_SMOKE_INPUT is not reusable for it. wsm-preflight's input is a third
-# shape again (a "key value" host facts document), so it has no smoke either.
+# Every enforced declaration at once. A smoke needs a byte-exact expected
+# fixture and the repository's own vy_wasm/vy_wasi runner. Other readers use
+# different stdin shapes, so their fixtures remain separate when added.
 wasi-imports-all: wasi-imports wasi-imports-profile wasi-imports-preflight \
                   wasi-imports-install
 
@@ -459,31 +454,35 @@ wasi-imports-all: wasi-imports wasi-imports-profile wasi-imports-preflight \
 # only one of them would let the other branch rot unnoticed.
 WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios --ack /dev/nvme0n1
 
-# Each WASI build reads exactly one options line from guest stdin. Use the
-# runner's explicit --stdin-text option: piping into the witness process would
-# feed the runner, not the Wasmtime guest. The runner enforces that stdin and
-# argv are mutually exclusive transports, matching the module's WSM_WASI build.
+# Host launcher for the same interpreter and WASI host used by the kernel.
+wsm-wasi-run: wsm_wasi_run.pas ../../ui/src/vy_wasm.pas ../../ui/src/vy_wasi.pas wsm_wasi_files.pas wsm_wasi_sandbox.pas
+	mkdir -p ../../build/fpc
+	$(FPC) $(FPCFLAGS) -Fu. -Fu../../ui/src -FU../../build/fpc -FE../../build/fpc \
+	  -o../../build/fpc/wsm_wasi_run wsm_wasi_run.pas
+
+# Each WASI build reads one options line from guest stdin. The smoke wrapper
+# materializes that byte stream and passes it to the internal FPC runner.
 wasi-smoke: wasi-smoke-uefi wasi-smoke-bios
 
-wasi-smoke-uefi: wasi-imports
+wasi-smoke-uefi: wasi-imports wsm-wasi-run
 	bash ../../scripts/wasi-smoke.sh \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-uefi.json \
-	  --runtime wasmtime --runtime-version 51.0.0 \
+	  --runner ../../build/fpc/wsm_wasi_run \
 	  --stdin-text "$(WASI_SMOKE_INPUT)"
 
-wasi-smoke-bios: wasi-imports
+wasi-smoke-bios: wasi-imports wsm-wasi-run
 	bash ../../scripts/wasi-smoke.sh \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-bios.json \
-	  --runtime wasmtime --runtime-version 51.0.0 \
+	  --runner ../../build/fpc/wsm_wasi_run \
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
 	rm -f latunka-selftest-bin apchxi-selftest-bin text-profile-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
 
-.PHONY: all bazar-sign wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
-        wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
+.PHONY: all bazar-sign wsm-wasi-run wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
+        wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wsm-wasi-run wasi-smoke-uefi wasi-smoke-bios \
         wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest apchxi-selftest bazar-system-manifest-selftest clean
 	rm -f apchxi-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image
 	rm -f apchxi-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest bazar-cpu-isa-selftest bazar-cpu-build-selftest bazar-source-selftest bazar-xz-selftest bazar-source wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image
