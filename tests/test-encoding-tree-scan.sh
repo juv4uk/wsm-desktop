@@ -1,0 +1,126 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Test clean UTF-8 and five distinct Ukrainian encoding-corruption classes.
+set -eu
+LC_ALL=C
+export LC_ALL
+root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+repo="$tmp/repo"
+mkdir -p "$repo/scripts" "$repo/tools/pascal" "$repo/tools/encoding/maps"
+cp "$root/scripts/check-encoding-tree.sh" "$repo/scripts/"
+cp "$root/tools/pascal/wsm_encoding_scan.pas" "$repo/tools/pascal/"
+cp "$root/tools/encoding/maps/koi8u-to-unicode.tsv" "$repo/tools/encoding/maps/"
+cp "$root/tools/encoding/maps/koi8u-display-conflicts.tsv" "$repo/tools/encoding/maps/"
+git -C "$repo" init -q
+git -C "$repo" config user.name "WSM encoding test"
+git -C "$repo" config user.email "encoding-test@example.invalid"
+# The FPC KOI8-U wrapper materializes this compiler map in the current directory.
+printf '21866.txt\ntools/pascal/21866.txt\n' > "$repo/.gitignore"
+printf '\320\237\321\200\320\270\320\262\321\226\321\202\n' > "$repo/good.opaque"
+printf 'good.md text eol=lf working-tree-encoding=KOI8-U\n' > "$repo/.gitattributes"
+printf '\360\305\322\305\327\246\322\313\301\040\125\124\106\055\070\040\325\040\115\141\162\153\144\157\167\156\n' > "$repo/good.md"
+printf '\362\305\244\323\324\322\n' > "$repo/good-koi8u.opaque"
+git -C "$repo" add .
+(cd "$repo" && sh scripts/check-encoding-tree.sh)
+
+# GitHub and interchange formats require UTF-8 blobs, never raw KOI8-U bytes.
+printf '\362\305\244\323\324\322\n' > "$repo/bad-boundary.json"
+git -C "$repo" add bad-boundary.json
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: raw KOI8-U in JSON boundary passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_BOUNDARY_NON_UTF8 bad-boundary.json:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-boundary.json
+rm -f "$repo/bad-boundary.json"
+printf '\303\262\303\205\302\244\303\223\303\224\303\222\n' > "$repo/bad-mojibake.txt"
+git -C "$repo" add bad-mojibake.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: Latin-1 mojibake passed" >&2; exit 1
+fi
+grep -Fq 'KOI8U_AS_LATIN1_MOJIBAKE bad-mojibake.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-mojibake.txt
+rm -f "$repo/bad-mojibake.txt"
+
+# A mixed file must inspect UTF-8-mojibake and raw KOI8-U lines independently.
+printf '\303\262\303\205\302\244\303\223\303\224\303\222\n\362\305\244\323\324\322\n' > "$repo/mixed.txt"
+git -C "$repo" add mixed.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: mixed UTF-8/KOI8-U file passed" >&2; exit 1
+fi
+grep -Fq 'KOI8U_AS_LATIN1_MOJIBAKE mixed.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+grep -Fq 'raw_non_utf8=2' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q mixed.txt
+rm -f "$repo/mixed.txt"
+
+# UTF-8 Cyrillic embedded in a raw KOI8-U line must also be rejected.
+printf '\320\237\321\200\320\270\320\262\321\226\321\202\362\305\244\323\324\322\n' > "$repo/mixed-same-line.txt"
+git -C "$repo" add mixed-same-line.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: same-line UTF-8 fragment passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_FRAGMENT_IN_KOI8U_LINE mixed-same-line.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q mixed-same-line.txt
+rm -f "$repo/mixed-same-line.txt"
+
+# UTF-8 mojibake caused by decoding the original UTF-8 bytes as Windows-1252.
+printf '\303\220\342\200\235\303\220\302\276\303\220\302\262\303\220\302\276\303\220\302\264\303\220\302\270\303\220\302\274\303\220\302\276\n' > "$repo/bad-Windows1252.txt"
+git -C "$repo" add bad-Windows1252.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: Windows1252 mojibake passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_MOJIBAKE_AS_Windows1252 bad-Windows1252.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-Windows1252.txt
+rm -f "$repo/bad-Windows1252.txt"
+
+# UTF-8 mojibake caused by decoding the original UTF-8 bytes as Windows-1251.
+printf '\320\240\321\237\320\241\320\202\320\240\321\221\320\240\320\206\320\241\342\200\223\320\241\342\200\232\n' > "$repo/bad-Windows1251.txt"
+git -C "$repo" add bad-Windows1251.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: Windows1251 mojibake passed" >&2; exit 1
+fi
+grep -Fq 'UTF8_MOJIBAKE_AS_Windows1251 bad-Windows1251.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-Windows1251.txt
+rm -f "$repo/bad-Windows1251.txt"
+printf '\342\225\223\n\342\225\225\n\342\225\226\n\342\225\234\n\342\225\242\n\342\225\244\n\342\225\245\n\342\225\253\n' > "$repo/bad-glyph.txt"
+git -C "$repo" add bad-glyph.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: pseudo-graphic substitutions passed" >&2; exit 1
+fi
+grep -Fq 'KOI8U_PSEUDOGRAPHIC_SUBSTITUTE bad-glyph.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+grep -Fq 'KOI8U_PSEUDOGRAPHIC_SUBSTITUTE bad-glyph.txt:8' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+grep -Fq 'findings=8 finding_lines=8' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-glyph.txt
+rm -f "$repo/bad-glyph.txt"
+
+# U+FFFD replacement data is always rejected; keep the fixture as explicit bytes.
+printf '\357\277\275\n' > "$repo/bad-replacement.txt"
+git -C "$repo" add bad-replacement.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: replacement character passed" >&2; exit 1
+fi
+grep -Fq 'UNICODE_REPLACEMENT_CHARACTER bad-replacement.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+
+# Refuse a stale snapshot with unstaged tracked changes.
+printf 'modified\n' >> "$repo/good.opaque"
+if git -C "$repo" diff --quiet --; then
+  echo "ENCODING_SCAN_TEST_FAIL: tracked fixture was not dirty" >&2; exit 1
+fi
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: unstaged tracked change was not rejected" >&2; exit 1
+fi
+git -C "$repo" checkout -- good.opaque
+git -C "$repo" diff --quiet -- || {
+  echo "ENCODING_SCAN_TEST_FAIL: tracked fixture was not restored" >&2; exit 1
+}
+
+# Untracked source files must not silently disappear from the scan.
+printf 'untracked\n' > "$repo/new-source.opaque"
+[ -n "$(git -C "$repo" ls-files --others --exclude-standard)" ] || {
+  echo "ENCODING_SCAN_TEST_FAIL: untracked fixture is not visible to Git" >&2; exit 1
+}
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: untracked file was not rejected" >&2; exit 1
+fi
+echo "ENCODING_SCAN_TEST_PASS: six corruption classes, UTF-8 boundary policy, mixed lines, dirty and untracked trees"

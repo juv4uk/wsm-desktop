@@ -82,7 +82,7 @@ end;
 
 
 procedure AstEnter(var P: TParser; Kind: TAstNodeKind;
-  var NodeId, PreviousParent: TAstNodeId);
+  var NodeId, PreviousParent: TAstNodeId); inline;
 begin
   PreviousParent := P.AstParent;
   NodeId := KISTOCHKA_AST_NO_NODE;
@@ -113,7 +113,7 @@ begin
   P.AstParent := NodeId;
 end;
 
-procedure AstLeave(var P: TParser; NodeId, PreviousParent: TAstNodeId);
+procedure AstLeave(var P: TParser; NodeId, PreviousParent: TAstNodeId); inline;
 begin
   if (NodeId <> KISTOCHKA_AST_NO_NODE) and (P.Ast <> nil) then
     P.Ast^.Nodes[NodeId].EndOffset := P.Current.Offset;

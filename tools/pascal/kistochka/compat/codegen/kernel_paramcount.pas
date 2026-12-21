@@ -1,8 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ParamCount - це argc - 1, як у FPC: ╕м'я само╖ програми не раху╓ться.
-  tests/codegen.sh запуска╓ обидв╕ програми без аргумент╕в, тож число
-  мусить бути 0, а г╕лки "╓ аргументи" лишаються, щоб ф╕кстура не
-  залежала в╕д того, хто ╕ як ╖╖ запуска╓. }
+{ ParamCount = argc - 1. The codegen harness invokes both executables
+  with "alpha beta", so ParamCount must be 2. A second call checks that
+  the count is stable across repeated calls. }
 {$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
 program kernel_paramcount;
 
