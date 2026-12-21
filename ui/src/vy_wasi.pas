@@ -49,19 +49,6 @@ function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
 function WasiStdinRead(var H: TWasiHost; Count: LongInt;
   out Data: RawByteString): LongInt;
-var
-  Remaining: LongInt;
-begin
-  Data := '';
-  if Count <= 0 then Exit(0);
-  if (H.StdinPos < 0) or (H.StdinPos > Length(H.StdinBytes)) then Exit(-ErrBadF);
-  Remaining := Length(H.StdinBytes) - H.StdinPos;
-  if Count > Remaining then Count := Remaining;
-  if Count <= 0 then Exit(0);
-  Data := Copy(H.StdinBytes, H.StdinPos + 1, Count);
-  Inc(H.StdinPos, Count);
-  Result := Length(Data);
-end;
 
 function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
   NArgs: LongInt; out Res: QWord): TWasmTrap;
@@ -100,6 +87,26 @@ const
   ErrBadF = 8;
   ErrFault = 21;
   ErrNoSpc = 28;
+
+function WasiStdinRead(var H: TWasiHost; Count: LongInt;
+  out Data: RawByteString): LongInt;
+var
+  Remaining: LongInt;
+begin
+  Data := '';
+  if Count <= 0 then
+    Exit(0);
+  if (H.StdinPos < 0) or (H.StdinPos > Length(H.StdinBytes)) then
+    Exit(-ErrBadF);
+  Remaining := Length(H.StdinBytes) - H.StdinPos;
+  if Count > Remaining then
+    Count := Remaining;
+  if Count <= 0 then
+    Exit(0);
+  Data := Copy(H.StdinBytes, H.StdinPos + 1, Count);
+  Inc(H.StdinPos, Count);
+  Result := Length(Data);
+end;
 
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
 begin
