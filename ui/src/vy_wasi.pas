@@ -3,10 +3,11 @@
 {
   vy_wasi: хост WASI Preview 1 для рушія vy_wasm (ADR 0016, ADR 0032, етап K4).
 
-  Базові імпорти wasi_snapshot_preview1: fd_read (fd 0 = stdin), fd_write
-  (fd 1 = stdout, 2 = stderr), fd_fdstat_get і proc_exit. Якщо хост явно видав
+  Базові імпорти wasi_snapshot_preview1: args_sizes_get, args_get,
+  fd_read (fd 0 = stdin), fd_write (fd 1 = stdout, 2 = stderr),
+  fd_fdstat_get і proc_exit. Якщо хост явно видав
   теку через WasiHostGrantDir, додаються path_open, fd_seek, fd_tell і fd_close -
-  лише для файлів у цій теці. fd_fdstat_get описує stdout/stderr та відкриті
+  лише для файлів у цій теці. fd_fdstat_get описує stdin/stdout/stderr та відкриті
   файлові дескриптори, але не відкриває нових шляхів. Мережа, годинник
   і випадковість не видаються.
   Вивід збирається в буфери (з лімітом), а не пишеться кудись: куди його
