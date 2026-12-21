@@ -51,19 +51,26 @@ write_expression 'procedure ParseAlpha;'
 commit_at '2026-12-16T17:40:46+02:00' 'initial parser'
 sha1=$(git -C "$REPO" rev-parse HEAD)
 
-# The second commit is later in absolute time, despite its larger local clock.
+# Two commits in the same minute must keep distinct second-level labels.
 write_parser 'procedure ParseAlpha;
 procedure ParseBeta;'
-commit_at '2026-12-16T18:41:08+02:00' 'add beta'
+commit_at '2026-12-16T18:41:04+02:00' 'add beta'
 sha2=$(git -C "$REPO" rev-parse HEAD)
 
-# This UTC timestamp sorts before the previous local timestamp as plain text,
-# but is later as an absolute instant.
 write_parser 'procedure ParseAlpha;
 procedure ParseBeta;
 procedure ParseGamma;'
-commit_at '2026-12-16T17:42:09Z' 'add gamma'
+commit_at '2026-12-16T18:41:13+02:00' 'add gamma'
 sha3=$(git -C "$REPO" rev-parse HEAD)
+
+# The following UTC timestamp sorts before 18:41+02:00 as text, but is later
+# as an absolute instant. The generator must sort using the Unix timestamp.
+write_parser 'procedure ParseAlpha;
+procedure ParseBeta;
+procedure ParseGamma;
+procedure ParseDelta;'
+commit_at '2026-12-16T17:42:09Z' 'add delta'
+sha4=$(git -C "$REPO" rev-parse HEAD)
 
 # A non-parser HEAD must still appear as an explicit unchanged checkpoint.
 printf '%s\n' 'documentation-only head' > "$REPO/README.md"
@@ -75,6 +82,7 @@ sh "$REPO/$GENERATOR"
 ts1=$(git -C "$REPO" show -s --format=%cI "$sha1")
 ts2=$(git -C "$REPO" show -s --format=%cI "$sha2")
 ts3=$(git -C "$REPO" show -s --format=%cI "$sha3")
+ts4=$(git -C "$REPO" show -s --format=%cI "$sha4")
 ts_head=$(git -C "$REPO" show -s --format=%cI "$head_sha")
 {
   printf '%s\n' '# SPDX-License-Identifier: LicenseRef-VOLNOSTI'
@@ -82,7 +90,8 @@ ts_head=$(git -C "$REPO" show -s --format=%cI "$head_sha")
   printf '%s,%s,1\n' "$ts1" "$sha1"
   printf '%s,%s,2\n' "$ts2" "$sha2"
   printf '%s,%s,3\n' "$ts3" "$sha3"
-  printf '%s,%s,3\n' "$ts_head" "$head_sha"
+  printf '%s,%s,4\n' "$ts4" "$sha4"
+  printf '%s,%s,4\n' "$ts_head" "$head_sha"
 } > "$TMP/expected.csv"
 
 if ! cmp -s "$TMP/expected.csv" "$REPO/docs/complexity/history.csv"; then
@@ -91,12 +100,12 @@ if ! cmp -s "$TMP/expected.csv" "$REPO/docs/complexity/history.csv"; then
   exit 1
 fi
 
-axis='    x-axis ["16.12 17:40:46+02:00", "16.12 18:41:08+02:00", "16.12 17:42:09", "16.12 17:43:10"]'
+axis='    x-axis ["16.12 17:40:46+02:00", "16.12 18:41:04+02:00", "16.12 18:41:13+02:00", "16.12 17:42:09", "16.12 17:43:10"]'
 grep -F "$axis" "$REPO/docs/complexity/chart.md" >/dev/null || {
   echo "COMPLEXITY_HISTORY_TEST_FAIL: chart labels lost seconds, timezone offsets or chronological order" >&2
   exit 1
 }
-grep -F '    line [1, 2, 3, 3]' "$REPO/docs/complexity/chart.md" >/dev/null || {
+grep -F '    line [1, 2, 3, 4, 4]' "$REPO/docs/complexity/chart.md" >/dev/null || {
   echo "COMPLEXITY_HISTORY_TEST_FAIL: chart series differs from CSV" >&2
   exit 1
 }
