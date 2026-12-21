@@ -166,6 +166,9 @@ var
   CheckOnly: Boolean;
   FileCount, I, R: LongInt;
 begin
+  { CI and developer shells can start with a non-UTF-8 default code page. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   CheckOnly := False;
   if ParamCount > 1 then
     Fail('використання: wsm-gen-vyshneva-theme [--check]');
