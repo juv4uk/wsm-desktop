@@ -222,7 +222,7 @@ var P,NextP:SizeInt; C,PreviousC,CyrCount,PseudoCount,Alternations:LongInt;
     HavePrevious:Boolean;
 begin
  Result:=False;
- P:=1; HavePrevious:=False;
+ P:=1; HavePrevious:=False; PreviousC:=0;
  CyrCount:=0; PseudoCount:=0; Alternations:=0;
  while P<=Length(S) do begin
   NextP:=P;
