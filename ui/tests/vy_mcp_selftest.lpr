@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_mcp_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, BaseUnix, fpjson, jsonparser, vy_access, vy_mcp_host;
@@ -79,7 +79,7 @@ begin
   SettingsPath := TempDir + TempBase + '-settings';
   fpUnlink(PChar(SettingsPath));
 
-  Check('лише справд╕ в╕дсутн╕й конф╕г да╓ проф╕ль власника',
+  Check('п╩п╦я┬п╣ я│п©я─п╟п╡п╢я√ п╡я√п╢я│я┐я┌п╫я√п╧ п╨п╬п╫я└я√пЁ п╢п╟я■ п©я─п╬я└я√п╩я▄ п╡п╩п╟я│п╫п╦п╨п╟',
     McpLoadAccessProfile(MissingPath, Profile, Err) and
     (AccessDecide(Profile, arServices, False) = adAllow));
 
@@ -92,24 +92,24 @@ begin
       SettingsCreated := False;
     fpClose(FD);
   end;
-  Check('звичайний файл ╕з проф╕лем чита╓ться й застосову╓ться',
+  Check('п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩ я√п╥ п©я─п╬я└я√п╩п╣п╪ я┤п╦я┌п╟я■я┌я▄я│я▐ п╧ п╥п╟я│я┌п╬я│п╬п╡я┐я■я┌я▄я│я▐',
     SettingsCreated and McpLoadAccessProfile(SettingsPath, Profile, Err) and
     (AccessDecide(Profile, arServices, False) = adDeny));
   fpUnlink(PChar(SettingsPath));
 
-  Check('порожн╕й шлях конф╕гурац╕╖ закрива╓ доступ',
+  Check('п©п╬я─п╬п╤п╫я√п╧ я┬п╩я▐я┘ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╥п╟п╨я─п╦п╡п╟я■ п╢п╬я│я┌я┐п©',
     (not McpLoadAccessProfile('', Profile, Err)) and
     (AccessDecide(Profile, arServices, False) = adDeny));
 
-  Check('каталог зам╕сть конф╕гурац╕╖ закрива╓ доступ',
+  Check('п╨п╟я┌п╟п╩п╬пЁ п╥п╟п╪я√я│я┌я▄ п╨п╬п╫я└я√пЁя┐я─п╟я├я√я≈ п╥п╟п╨я─п╦п╡п╟я■ п╢п╬я│я┌я┐п©',
     (not McpLoadAccessProfile(GetTempDir(False), Profile, Err)) and
     (AccessDecide(Profile, arServices, False) = adDeny));
 
   DirCreated := fpMkdir(PChar(DeniedDir), &000) = 0;
-  Check('каталог без права проходу створено', DirCreated);
+  Check('п╨п╟я┌п╟п╩п╬пЁ п╠п╣п╥ п©я─п╟п╡п╟ п©я─п╬я┘п╬п╢я┐ я│я┌п╡п╬я─п╣п╫п╬', DirCreated);
   if DirCreated then
   begin
-    Check('EACCES не перетворю╓ться на повний проф╕ль',
+    Check('EACCES п╫п╣ п©п╣я─п╣я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╫п╟ п©п╬п╡п╫п╦п╧ п©я─п╬я└я√п╩я▄',
       (not McpLoadAccessProfile(DeniedDir + '/settings.conf', Profile, Err)) and
       (AccessDecide(Profile, arServices, False) = adDeny));
     fpChmod(PChar(DeniedDir), &700);
@@ -117,10 +117,10 @@ begin
   end;
 
   LinkCreated := fpSymlink(PChar(TargetPath), PChar(LinkPath)) = 0;
-  Check('тестовий битий symlink створено', LinkCreated);
+  Check('я┌п╣я│я┌п╬п╡п╦п╧ п╠п╦я┌п╦п╧ symlink я│я┌п╡п╬я─п╣п╫п╬', LinkCreated);
   if LinkCreated then
   begin
-    Check('symlink не маску╓ться п╕д в╕дсутн╕й конф╕г ╕ закрива╓ доступ',
+    Check('symlink п╫п╣ п╪п╟я│п╨я┐я■я┌я▄я│я▐ п©я√п╢ п╡я√п╢я│я┐я┌п╫я√п╧ п╨п╬п╫я└я√пЁ я√ п╥п╟п╨я─п╦п╡п╟я■ п╢п╬я│я┌я┐п©',
       (not McpLoadAccessProfile(LinkPath, Profile, Err)) and
       (AccessDecide(Profile, arServices, False) = adDeny));
     fpUnlink(PChar(LinkPath));
@@ -135,10 +135,10 @@ var
   Data, StructuredData: TJSONData;
   ExpectedServiceCode: string;
 begin
-  { Без WSM_MCP_EXPECT_SERVICE_CODE беремо те, що да╓ типовий прог╕н:
-    VY_SETTINGS не задано, штатного файла нема╓, ENOENT - це проф╕ль
-    власника, ╕ services.status в╕дпов╕да╓ unavailable. Заборонний
-    проф╕ль перев╕ря╓ться окремо, з явним WSM_MCP_EXPECT_SERVICE_CODE. }
+  { п▒п╣п╥ WSM_MCP_EXPECT_SERVICE_CODE п╠п╣я─п╣п╪п╬ я┌п╣, я┴п╬ п╢п╟я■ я┌п╦п©п╬п╡п╦п╧ п©я─п╬пЁя√п╫:
+    VY_SETTINGS п╫п╣ п╥п╟п╢п╟п╫п╬, я┬я┌п╟я┌п╫п╬пЁп╬ я└п╟п╧п╩п╟ п╫п╣п╪п╟я■, ENOENT - я├п╣ п©я─п╬я└я√п╩я▄
+    п╡п╩п╟я│п╫п╦п╨п╟, я√ services.status п╡я√п╢п©п╬п╡я√п╢п╟я■ unavailable. п≈п╟п╠п╬я─п╬п╫п╫п╦п╧
+    п©я─п╬я└я√п╩я▄ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╬, п╥ я▐п╡п╫п╦п╪ WSM_MCP_EXPECT_SERVICE_CODE. }
   ExpectedServiceCode := GetEnvironmentVariable('WSM_MCP_EXPECT_SERVICE_CODE');
   if ExpectedServiceCode = '' then
     ExpectedServiceCode := 'unavailable';
@@ -153,11 +153,11 @@ begin
     '"io.modelcontextprotocol/clientCapabilities":{}}}}';
   Reply := McpHandle(Request, Session);
   Root := ParseReply(Reply);
-  Check('сучасний server/discover поверта╓ JSON-RPC result', Root <> nil);
+  Check('я│я┐я┤п╟я│п╫п╦п╧ server/discover п©п╬п╡п╣я─я┌п╟я■ JSON-RPC result', Root <> nil);
   if Root <> nil then
   begin
     Data := Root.Find('result');
-    Check('discover вказу╓ resultType complete ╕ cache hints', (Data <> nil) and
+    Check('discover п╡п╨п╟п╥я┐я■ resultType complete я√ cache hints', (Data <> nil) and
       (Data.JSONType = jtObject) and
       (TJSONObject(Data).Get('resultType', '') = 'complete') and
       (TJSONObject(Data).Get('ttlMs', -1) = 0) and
@@ -166,7 +166,7 @@ begin
     begin
       ResultObj := TJSONObject(Data);
       Data := ResultObj.Find('supportedVersions');
-      Check('discover оголошу╓ лише сучасну stateless верс╕ю',
+      Check('discover п╬пЁп╬п╩п╬я┬я┐я■ п╩п╦я┬п╣ я│я┐я┤п╟я│п╫я┐ stateless п╡п╣я─я│я√я▌',
         (Data <> nil) and (Data.JSONType = jtArray) and
         (TJSONArray(Data).Count = 1) and
         (TJSONArray(Data).Strings[0] = McpProtocolCurrent));
@@ -181,19 +181,19 @@ begin
         if (Data <> nil) and (Data.JSONType = jtObject) then
           Info := TJSONObject(Data);
       end;
-      Check('discover поверта╓ serverInfo', Info <> nil);
-      Check('discover serverInfo ма╓ стаб╕льн╕ name ╕ version',
+      Check('discover п©п╬п╡п╣я─я┌п╟я■ serverInfo', Info <> nil);
+      Check('discover serverInfo п╪п╟я■ я│я┌п╟п╠я√п╩я▄п╫я√ name я√ version',
         (Info <> nil) and (Info.Get('name', '') = 'wsm-vyshnia-mcp') and
         (Info.Get('version', '') = '0.1.0'));
     end;
     Root.Free;
   end;
 
-  Check('server/discover вимага╓ params._meta',
+  Check('server/discover п╡п╦п╪п╟пЁп╟я■ params._meta',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":9,"method":"server/discover"}',
       Other)) = -32602);
-  Check('server/discover не прийма╓ top-level _meta зам╕сть params._meta',
+  Check('server/discover п╫п╣ п©я─п╦п╧п╪п╟я■ top-level _meta п╥п╟п╪я√я│я┌я▄ params._meta',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":10,"method":"server/discover",' +
       '"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}',
@@ -206,11 +206,11 @@ begin
     '"io.modelcontextprotocol/clientCapabilities":{}}}}',
     Session);
   Root := ParseReply(Reply);
-  Check('сучасний tools/list доступний з╕ stateless _meta', Root <> nil);
+  Check('я│я┐я┤п╟я│п╫п╦п╧ tools/list п╢п╬я│я┌я┐п©п╫п╦п╧ п╥я√ stateless _meta', Root <> nil);
   if Root <> nil then
   begin
     Data := Root.Find('result');
-    Check('каталог м╕стить один read-only ╕нструмент, complete ╕ приватно кешу╓ться',
+    Check('п╨п╟я┌п╟п╩п╬пЁ п╪я√я│я┌п╦я┌я▄ п╬п╢п╦п╫ read-only я√п╫я│я┌я─я┐п╪п╣п╫я┌, complete я√ п©я─п╦п╡п╟я┌п╫п╬ п╨п╣я┬я┐я■я┌я▄я│я▐',
       (Data <> nil) and (Data.JSONType = jtObject) and
       (TJSONObject(Data).Get('resultType', '') = 'complete') and
       (TJSONObject(Data).Get('ttlMs', -1) = 0) and
@@ -230,8 +230,8 @@ begin
       if Data.JSONType = jtObject then
         Info := TJSONObject(Data);
     end;
-    Check('tools/list поверта╓ serverInfo у result _meta', Info <> nil);
-    Check('tools/list serverInfo ма╓ т╕ сам╕ name ╕ version',
+    Check('tools/list п©п╬п╡п╣я─я┌п╟я■ serverInfo я┐ result _meta', Info <> nil);
+    Check('tools/list serverInfo п╪п╟я■ я┌я√ я│п╟п╪я√ name я√ version',
       (Info <> nil) and (Info.Get('name', '') = 'wsm-vyshnia-mcp') and
       (Info.Get('version', '') = '0.1.0'));
     if (ResultObj <> nil) and (ResultObj.Find('tools') <> nil) and
@@ -239,7 +239,7 @@ begin
     begin
       Tool := TJSONObject(TJSONArray(ResultObj.Find('tools')).Items[0]);
       Data := Tool.Find('inputSchema');
-      Check('services.status ма╓ порожню схему аргумент╕в ╕ забороня╓ зайв╕ поля',
+      Check('services.status п╪п╟я■ п©п╬я─п╬п╤п╫я▌ я│я┘п╣п╪я┐ п╟я─пЁя┐п╪п╣п╫я┌я√п╡ я√ п╥п╟п╠п╬я─п╬п╫я▐я■ п╥п╟п╧п╡я√ п©п╬п╩я▐',
         (Tool.Get('name', '') = 'services.status') and (Data <> nil) and
         (Data.JSONType = jtObject) and
         (TJSONObject(Data).Get('type', '') = 'object') and
@@ -250,21 +250,21 @@ begin
     Root.Free;
   end;
 
-  Check('modern ping вилучено з редакц╕╖ 2026-07-28',
+  Check('modern ping п╡п╦п╩я┐я┤п╣п╫п╬ п╥ я─п╣п╢п╟п╨я├я√я≈ 2026-07-28',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":13,"method":"ping","params":{"_meta":{' +
       '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
       '"io.modelcontextprotocol/clientCapabilities":{}}}}',
       Other)) = -32601);
-  Check('legacy ping доступний лише п╕сля initialize',
+  Check('legacy ping п╢п╬я│я┌я┐п©п╫п╦п╧ п╩п╦я┬п╣ п©я√я│п╩я▐ initialize',
     ErrorCode(McpHandle('{"jsonrpc":"2.0","id":14,"method":"ping"}', Other)) = -32601);
 
-  Check('legacy initialize в╕дхиля╓ в╕дсутн╕й clientInfo',
+  Check('legacy initialize п╡я√п╢я┘п╦п╩я▐я■ п╡я√п╢я│я┐я┌п╫я√п╧ clientInfo',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":15,"method":"initialize","params":{' +
       '"protocolVersion":"2025-11-25","capabilities":{}}}',
       Other)) = -32602);
-  Check('legacy initialize в╕дхиля╓ в╕дсутн╕й capabilities',
+  Check('legacy initialize п╡я√п╢я┘п╦п╩я▐я■ п╡я√п╢я│я┐я┌п╫я√п╧ capabilities',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":16,"method":"initialize","params":{' +
       '"protocolVersion":"2025-11-25",' +
@@ -276,55 +276,55 @@ begin
     '"clientInfo":{"name":"legacy-test","version":"1"},"capabilities":{}}}',
     Session);
   Root := ParseReply(Reply);
-  Check('legacy initialize 2025-11-25 працю╓', Root <> nil);
+  Check('legacy initialize 2025-11-25 п©я─п╟я├я▌я■', Root <> nil);
   if Root <> nil then
   begin
     Data := Root.Find('result');
-    Check('initialize узгоджу╓ protocolVersion',
+    Check('initialize я┐п╥пЁп╬п╢п╤я┐я■ protocolVersion',
       (Data <> nil) and (Data.JSONType = jtObject) and
       (TJSONObject(Data).Get('protocolVersion', '') = McpProtocolLegacy));
     Root.Free;
   end;
 
-  Check('legacy notifications/initialized не створю╓ в╕дпов╕д╕',
+  Check('legacy notifications/initialized п╫п╣ я│я┌п╡п╬я─я▌я■ п╡я√п╢п©п╬п╡я√п╢я√',
     McpHandle('{"jsonrpc":"2.0","method":"notifications/initialized"}', Session) = '');
   Reply := McpHandle('{"jsonrpc":"2.0","id":18,"method":"ping"}', Session);
   Root := ParseReply(Reply);
-  Check('legacy ping працю╓ п╕сля initialize', Root <> nil);
+  Check('legacy ping п©я─п╟я├я▌я■ п©я√я│п╩я▐ initialize', Root <> nil);
   if Root <> nil then
   begin
     Data := Root.Find('result');
-    Check('legacy ping поверта╓ порожн╕й result без modern resultType',
+    Check('legacy ping п©п╬п╡п╣я─я┌п╟я■ п©п╬я─п╬п╤п╫я√п╧ result п╠п╣п╥ modern resultType',
       (Data <> nil) and (Data.JSONType = jtObject) and
       (TJSONObject(Data).Count = 0));
     Root.Free;
   end;
 
   Reply := McpHandle('{"jsonrpc":"2.0","id":3,"method":"tools/list"}', Session);
-  Check('legacy session викону╓ tools/list без _meta', ErrorCode(Reply) = 0);
+  Check('legacy session п╡п╦п╨п╬п╫я┐я■ tools/list п╠п╣п╥ _meta', ErrorCode(Reply) = 0);
 
-  Check('╕нша сес╕я не успадкову╓ legacy initialize',
+  Check('я√п╫я┬п╟ я│п╣я│я√я▐ п╫п╣ я┐я│п©п╟п╢п╨п╬п╡я┐я■ legacy initialize',
     ErrorCode(McpHandle('{"jsonrpc":"2.0","id":4,"method":"tools/list"}', Other)) = -32600);
-  Check('сучасний запит дозволя╓ в╕дсутн╕й рекомендований clientInfo',
+  Check('я│я┐я┤п╟я│п╫п╦п╧ п╥п╟п©п╦я┌ п╢п╬п╥п╡п╬п╩я▐я■ п╡я√п╢я│я┐я┌п╫я√п╧ я─п╣п╨п╬п╪п╣п╫п╢п╬п╡п╟п╫п╦п╧ clientInfo',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":11,"method":"tools/list","params":{"_meta":{' +
       '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
       '"io.modelcontextprotocol/clientCapabilities":{}}}}',
       Other)) = 0);
-  Check('сучасний запит в╕дхиля╓ некоректний наявний clientInfo',
+  Check('я│я┐я┤п╟я│п╫п╦п╧ п╥п╟п©п╦я┌ п╡я√п╢я┘п╦п╩я▐я■ п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ п╫п╟я▐п╡п╫п╦п╧ clientInfo',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":17,"method":"tools/list","params":{"_meta":{' +
       '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
       '"io.modelcontextprotocol/clientInfo":"bad",' +
       '"io.modelcontextprotocol/clientCapabilities":{}}}}',
       Other)) = -32600);
-  Check('сучасний запит в╕дхиля╓ в╕дсутн╕й clientCapabilities',
+  Check('я│я┐я┤п╟я│п╫п╦п╧ п╥п╟п©п╦я┌ п╡я√п╢я┘п╦п╩я▐я■ п╡я√п╢я│я┐я┌п╫я√п╧ clientCapabilities',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":12,"method":"tools/list","params":{"_meta":{' +
       '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
       '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"}}}}',
       Other)) = -32600);
-  Check('нев╕дома верс╕я поверта╓ UnsupportedProtocolVersionError',
+  Check('п╫п╣п╡я√п╢п╬п╪п╟ п╡п╣я─я│я√я▐ п©п╬п╡п╣я─я┌п╟я■ UnsupportedProtocolVersionError',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":5,"method":"tools/list","params":{"_meta":{' +
       '"io.modelcontextprotocol/protocolVersion":"1900-01-01",' +
@@ -332,7 +332,7 @@ begin
       '"io.modelcontextprotocol/clientCapabilities":{}}}}',
       Session)) = -32022);
 
-  Check('services.status в╕дхиля╓ нев╕дом╕ аргументи',
+  Check('services.status п╡я√п╢я┘п╦п╩я▐я■ п╫п╣п╡я√п╢п╬п╪я√ п╟я─пЁя┐п╪п╣п╫я┌п╦',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":20,"method":"tools/call","params":{' +
       '"name":"services.status","arguments":{"unexpected":true},"_meta":{' +
@@ -349,7 +349,7 @@ begin
     '"io.modelcontextprotocol/clientCapabilities":{}}}}',
     Other);
   Root := ParseReply(Reply);
-  Check('services.status поверта╓ MCP tool result', (Root <> nil) and
+  Check('services.status п©п╬п╡п╣я─я┌п╟я■ MCP tool result', (Root <> nil) and
     (Root.Find('result') <> nil) and
     (TJSONObject(Root.Find('result')).Find('isError') <> nil));
   if Root <> nil then
@@ -358,7 +358,7 @@ begin
     StructuredData := nil;
     if (Data <> nil) and (Data.JSONType = jtObject) then
       StructuredData := TJSONObject(Data).Find('structuredContent');
-    Check('services.status поверта╓ оч╕куваний код доступу або стану',
+    Check('services.status п©п╬п╡п╣я─я┌п╟я■ п╬я┤я√п╨я┐п╡п╟п╫п╦п╧ п╨п╬п╢ п╢п╬я│я┌я┐п©я┐ п╟п╠п╬ я│я┌п╟п╫я┐',
       (Data <> nil) and (Data.JSONType = jtObject) and
       TJSONObject(Data).Get('isError', False) and
       (StructuredData <> nil) and (StructuredData.JSONType = jtObject) and
@@ -366,7 +366,7 @@ begin
     Root.Free;
   end;
 
-  Check('нев╕домий ╕нструмент поверта╓ Invalid params',
+  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ я√п╫я│я┌я─я┐п╪п╣п╫я┌ п©п╬п╡п╣я─я┌п╟я■ Invalid params',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":6,"method":"tools/call",' +
       '"params":{"name":"not-installed","arguments":{},"_meta":{' +
@@ -374,23 +374,23 @@ begin
       '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"},' +
       '"io.modelcontextprotocol/clientCapabilities":{}}}}',
       Other)) = -32602);
-  Check('нев╕домий метод поверта╓ Method not found',
+  Check('п╫п╣п╡я√п╢п╬п╪п╦п╧ п╪п╣я┌п╬п╢ п©п╬п╡п╣я─я┌п╟я■ Method not found',
     ErrorCode(McpHandle('{"jsonrpc":"2.0","id":7,"method":"eval"}', Other)) = -32601);
-  Check('некоректний JSON поверта╓ Parse error',
+  Check('п╫п╣п╨п╬я─п╣п╨я┌п╫п╦п╧ JSON п©п╬п╡п╣я─я┌п╟я■ Parse error',
     ErrorCode(McpHandle('{"jsonrpc":', Other)) = -32700);
-  Check('пов╕домлення понад межу в╕дхиля╓ться',
+  Check('п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╫я▐ п©п╬п╫п╟п╢ п╪п╣п╤я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     ErrorCode(McpHandle(StringOfChar(' ', McpMaxMessageBytes + 1), Other)) = -32700);
-  Check('надм╕рна вкладен╕сть в╕дхиля╓ться',
+  Check('п╫п╟п╢п╪я√я─п╫п╟ п╡п╨п╩п╟п╢п╣п╫я√я│я┌я▄ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     ErrorCode(McpHandle('{"jsonrpc":"2.0","id":8,"method":"ping","params":' +
       StringOfChar('[', McpMaxJsonDepth + 1) + '0' +
       StringOfChar(']', McpMaxJsonDepth + 1) + '}', Other)) = -32700);
-  Check('notification нев╕домого методу не отриму╓ в╕дпов╕д╕',
+  Check('notification п╫п╣п╡я√п╢п╬п╪п╬пЁп╬ п╪п╣я┌п╬п╢я┐ п╫п╣ п╬я┌я─п╦п╪я┐я■ п╡я√п╢п©п╬п╡я√п╢я√',
     McpHandle('{"jsonrpc":"2.0","method":"unknown/notification"}', Other) = '');
 end;
 
 begin
   Run;
-  WriteLn('Перев╕рок: ', Checks, '; помилок: ', Failures);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, '; п©п╬п╪п╦п╩п╬п╨: ', Failures);
   if Failures = 0 then
   begin
     WriteLn('VY_MCP_SELFTEST_OK');

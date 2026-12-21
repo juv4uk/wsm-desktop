@@ -24,6 +24,7 @@
 | Семантика verdict-ів сумісності | [#22](https://github.com/juv4uk/wsm-desktop/issues/22), [docs/HARDWARE-COMPATIBILITY-VERDICTS.md](HARDWARE-COMPATIBILITY-VERDICTS.md) |
 | Ліцензійна політика | [docs/LICENSING.md](LICENSING.md), [ADR 0003](decisions/0003-free-by-default.md) |
 | Вибір системного backend-а | [ADR 0004](decisions/0004-nix-guix-backend-strategy.md) |
+| Піни на сусідні репозиторії (SENS, WSM-Lazarus) | [ECOSYSTEM-PINS.md](ECOSYSTEM-PINS.md) |
 
 Правило просте: якщо виникає потреба в деталях - ідіть до власника теми, а не дописуйте їх тут.
 

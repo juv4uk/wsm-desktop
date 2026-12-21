@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ ðÏÒÔ summarize_report ¦Ú wsm_install/plan.py.
+{ ÐŸÐ¾Ñ€Ñ‚ summarize_report Ñ–Ð· wsm_install/plan.py.
 
-  âÕÄÕ¤ ÔÅËÓÔÏ×ÉÊ Ð¦ÄÓÕÍÏË Ú×¦ÔÕ ÐÒÏ ÚÁÌ¦ÚÏ. åÔÁÌÏÎÉ - ×É×¦Ä
-  ÓÐÒÁ×ÖÎØÏÇÏ Python ÎÁ Æ¦ËÓÔÕÒÁÈ tests/fixtures/hardware/.
+  Ð‘ÑƒÐ´ÑƒÑ” Ñ‚ÐµÐºÑÑ‚Ð¾Ð²Ð¸Ð¹ Ð¿Ñ–Ð´ÑÑƒÐ¼Ð¾Ðº Ð·Ð²Ñ–Ñ‚Ñƒ Ð¿Ñ€Ð¾ Ð·Ð°Ð»Ñ–Ð·Ð¾. Ð•Ñ‚Ð°Ð»Ð¾Ð½Ð¸ - Ð²Ð¸Ð²Ñ–Ð´
+  ÑÐ¿Ñ€Ð°Ð²Ð¶Ð½ÑŒÐ¾Ð³Ð¾ Python Ð½Ð° Ñ„Ñ–ÐºÑÑ‚ÑƒÑ€Ð°Ñ… tests/fixtures/hardware/.
 
-  ÷ÉËÏÒÉÓÔÁÎÎÑ: wsm-summarize-report ú÷¶ô.json }
+  Ð’Ð¸ÐºÐ¾Ñ€Ð¸ÑÑ‚Ð°Ð½Ð½Ñ: wsm-summarize-report Ð—Ð’Ð†Ð¢.json }
 
 program wsm_summarize_report;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser;
@@ -108,7 +108,7 @@ begin
       end;
 
       Result := Lines.Text;
-      { TStringList.Text ÄÏÄÁ¤ Ë¦ÎÃÅ×ÉÊ ÐÅÒÅ×¦Ä ÒÑÄËÁ - ÐÒÉÂÉÒÁ¤ÍÏ. }
+      { TStringList.Text Ð´Ð¾Ð´Ð°Ñ” ÐºÑ–Ð½Ñ†ÐµÐ²Ð¸Ð¹ Ð¿ÐµÑ€ÐµÐ²Ñ–Ð´ Ñ€ÑÐ´ÐºÐ° - Ð¿Ñ€Ð¸Ð±Ð¸Ñ€Ð°Ñ”Ð¼Ð¾. }
       while (Length(Result) > 0) and (Result[Length(Result)] = #10) do
         SetLength(Result, Length(Result) - 1);
     finally
@@ -124,7 +124,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('÷ÉËÏÒÉÓÔÁÎÎÑ: wsm-summarize-report ú÷¶ô.json');
+    WriteLn('Ð’Ð¸ÐºÐ¾Ñ€Ð¸ÑÑ‚Ð°Ð½Ð½Ñ: wsm-summarize-report Ð—Ð’Ð†Ð¢.json');
     Halt(2);
   end;
   F := TStringList.Create;

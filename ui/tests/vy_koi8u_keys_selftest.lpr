@@ -1,12 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест розкладки: скан-код клав╕ш╕ мусить давати р╕вно той байт, який
-  стандартна таблиця KOI8-U (RFC 2319) признача╓ в╕дпов╕дн╕й л╕тер╕. }
+{ п║п╟п╪п╬я┌п╣я│я┌ я─п╬п╥п╨п╩п╟п╢п╨п╦: я│п╨п╟п╫-п╨п╬п╢ п╨п╩п╟п╡я√я┬я√ п╪я┐я│п╦я┌я▄ п╢п╟п╡п╟я┌п╦ я─я√п╡п╫п╬ я┌п╬п╧ п╠п╟п╧я┌, я▐п╨п╦п╧
+  я│я┌п╟п╫п╢п╟я─я┌п╫п╟ я┌п╟п╠п╩п╦я├я▐ KOI8-U (RFC 2319) п©я─п╦п╥п╫п╟я┤п╟я■ п╡я√п╢п©п╬п╡я√п╢п╫я√п╧ п╩я√я┌п╣я─я√. }
 program vy_koi8u_keys_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   vy_koi8u_keys;
 
 var
@@ -19,66 +20,66 @@ begin
   Got := Koi8uLetter(Code, Shift);
   if Got <> Want then
   begin
-    WriteLn('FAIL: скан-код ', Code, ' (', Letter, ') - чекали $',
-      HexStr(Want, 2), ', отримали $', HexStr(Got, 2));
+    WriteLn('FAIL: я│п╨п╟п╫-п╨п╬п╢ ', Code, ' (', Letter, ') - я┤п╣п╨п╟п╩п╦ $',
+      HexStr(Want, 2), ', п╬я┌я─п╦п╪п╟п╩п╦ $', HexStr(Got, 2));
     Inc(Failures);
   end;
 end;
 
-{ Л╕тери укра╖нсько╖ абетки: позиц╕╖ клав╕ш з xkb ua(legacy), байти з KOI8-U. }
+{ п⌡я√я┌п╣я─п╦ я┐п╨я─п╟я≈п╫я│я▄п╨п╬я≈ п╟п╠п╣я┌п╨п╦: п©п╬п╥п╦я├я√я≈ п╨п╩п╟п╡я√я┬ п╥ xkb ua(legacy), п╠п╟п╧я┌п╦ п╥ KOI8-U. }
 procedure CheckLayout;
 begin
-  Expect(16, False, $CA, 'й'); Expect(16, True, $EA, 'Й');
-  Expect(17, False, $C3, 'ц'); Expect(17, True, $E3, 'Ц');
-  Expect(18, False, $D5, 'у'); Expect(18, True, $F5, 'У');
-  Expect(19, False, $CB, 'к'); Expect(19, True, $EB, 'К');
-  Expect(20, False, $C5, 'е'); Expect(20, True, $E5, 'Е');
-  Expect(21, False, $CE, 'н'); Expect(21, True, $EE, 'Н');
-  Expect(22, False, $C7, 'г'); Expect(22, True, $E7, 'Г');
-  Expect(23, False, $DB, 'ш'); Expect(23, True, $FB, 'Ш');
-  Expect(24, False, $DD, 'щ'); Expect(24, True, $FD, 'Щ');
-  Expect(25, False, $DA, 'з'); Expect(25, True, $FA, 'З');
-  Expect(26, False, $C8, 'х'); Expect(26, True, $E8, 'Х');
-  Expect(27, False, $A7, '╖'); Expect(27, True, $B7, '╥');
+  Expect(16, False, $CA, 'п╧'); Expect(16, True, $EA, 'п≥');
+  Expect(17, False, $C3, 'я├'); Expect(17, True, $E3, 'п╕');
+  Expect(18, False, $D5, 'я┐'); Expect(18, True, $F5, 'пё');
+  Expect(19, False, $CB, 'п╨'); Expect(19, True, $EB, 'п ');
+  Expect(20, False, $C5, 'п╣'); Expect(20, True, $E5, 'п∙');
+  Expect(21, False, $CE, 'п╫'); Expect(21, True, $EE, 'п²');
+  Expect(22, False, $C7, 'пЁ'); Expect(22, True, $E7, 'п⌠');
+  Expect(23, False, $DB, 'я┬'); Expect(23, True, $FB, 'п╗');
+  Expect(24, False, $DD, 'я┴'); Expect(24, True, $FD, 'п╘');
+  Expect(25, False, $DA, 'п╥'); Expect(25, True, $FA, 'п≈');
+  Expect(26, False, $C8, 'я┘'); Expect(26, True, $E8, 'п╔');
+  Expect(27, False, $A7, 'я≈'); Expect(27, True, $B7, 'п┤');
 
-  Expect(30, False, $C6, 'ф'); Expect(30, True, $E6, 'Ф');
-  Expect(31, False, $A6, '╕'); Expect(31, True, $B6, '╤');
-  Expect(32, False, $D7, 'в'); Expect(32, True, $F7, 'В');
-  Expect(33, False, $C1, 'а'); Expect(33, True, $E1, 'А');
-  Expect(34, False, $D0, 'п'); Expect(34, True, $F0, 'П');
-  Expect(35, False, $D2, 'р'); Expect(35, True, $F2, 'Р');
-  Expect(36, False, $CF, 'о'); Expect(36, True, $EF, 'О');
-  Expect(37, False, $CC, 'л'); Expect(37, True, $EC, 'Л');
-  Expect(38, False, $C4, 'д'); Expect(38, True, $E4, 'Д');
-  Expect(39, False, $D6, 'ж'); Expect(39, True, $F6, 'Ж');
-  Expect(40, False, $A4, '╓'); Expect(40, True, $B4, '╢');
+  Expect(30, False, $C6, 'я└'); Expect(30, True, $E6, 'п╓');
+  Expect(31, False, $A6, 'я√'); Expect(31, True, $B6, 'п├');
+  Expect(32, False, $D7, 'п╡'); Expect(32, True, $F7, 'п▓');
+  Expect(33, False, $C1, 'п╟'); Expect(33, True, $E1, 'п░');
+  Expect(34, False, $D0, 'п©'); Expect(34, True, $F0, 'п÷');
+  Expect(35, False, $D2, 'я─'); Expect(35, True, $F2, 'п═');
+  Expect(36, False, $CF, 'п╬'); Expect(36, True, $EF, 'п·');
+  Expect(37, False, $CC, 'п╩'); Expect(37, True, $EC, 'п⌡');
+  Expect(38, False, $C4, 'п╢'); Expect(38, True, $E4, 'п■');
+  Expect(39, False, $D6, 'п╤'); Expect(39, True, $F6, 'п√');
+  Expect(40, False, $A4, 'я■'); Expect(40, True, $B4, 'п└');
 
-  Expect(44, False, $D1, 'я'); Expect(44, True, $F1, 'Я');
-  Expect(45, False, $DE, 'ч'); Expect(45, True, $FE, 'Ч');
-  Expect(46, False, $D3, 'с'); Expect(46, True, $F3, 'С');
-  Expect(47, False, $CD, 'м'); Expect(47, True, $ED, 'М');
-  Expect(48, False, $C9, 'и'); Expect(48, True, $E9, 'И');
-  Expect(49, False, $D4, 'т'); Expect(49, True, $F4, 'Т');
-  Expect(50, False, $D8, 'ь'); Expect(50, True, $F8, 'Ь');
-  Expect(51, False, $C2, 'б'); Expect(51, True, $E2, 'Б');
-  Expect(52, False, $C0, 'ю'); Expect(52, True, $E0, 'Ю');
-  Expect(43, False, $AD, '╜'); Expect(43, True, $BD, '╫');
+  Expect(44, False, $D1, 'я▐'); Expect(44, True, $F1, 'п╞');
+  Expect(45, False, $DE, 'я┤'); Expect(45, True, $FE, 'п╖');
+  Expect(46, False, $D3, 'я│'); Expect(46, True, $F3, 'п║');
+  Expect(47, False, $CD, 'п╪'); Expect(47, True, $ED, 'п°');
+  Expect(48, False, $C9, 'п╦'); Expect(48, True, $E9, 'п≤');
+  Expect(49, False, $D4, 'я┌'); Expect(49, True, $F4, 'п╒');
+  Expect(50, False, $D8, 'я▄'); Expect(50, True, $F8, 'п╛');
+  Expect(51, False, $C2, 'п╠'); Expect(51, True, $E2, 'п▒');
+  Expect(52, False, $C0, 'я▌'); Expect(52, True, $E0, 'п╝');
+  Expect(43, False, $AD, 'р▒'); Expect(43, True, $BD, 'р░');
 end;
 
-{ Властивост╕ само╖ таблиц╕ KOI8-U, а не конкретних клав╕ш. }
+{ п▓п╩п╟я│я┌п╦п╡п╬я│я┌я√ я│п╟п╪п╬я≈ я┌п╟п╠п╩п╦я├я√ KOI8-U, п╟ п╫п╣ п╨п╬п╫п╨я─п╣я┌п╫п╦я┘ п╨п╩п╟п╡я√я┬. }
 procedure CheckTableProperties;
 var
   Code, Other: LongInt;
   Lo, Up: Byte;
   Seen: LongInt;
 begin
-  { Поза д╕апазоном ╕ на небуквених клав╕шах - 0, а не випадковий байт. }
+  { п÷п╬п╥п╟ п╢я√п╟п©п╟п╥п╬п╫п╬п╪ я√ п╫п╟ п╫п╣п╠я┐п╨п╡п╣п╫п╦я┘ п╨п╩п╟п╡я√я┬п╟я┘ - 0, п╟ п╫п╣ п╡п╦п©п╟п╢п╨п╬п╡п╦п╧ п╠п╟п╧я┌. }
   if Koi8uLetter(-1, False) <> 0 then
-  begin WriteLn('FAIL: в╕д''╓мний скан-код дав байт'); Inc(Failures); end;
+  begin WriteLn('FAIL: п╡я√п╢''я■п╪п╫п╦п╧ я│п╨п╟п╫-п╨п╬п╢ п╢п╟п╡ п╠п╟п╧я┌'); Inc(Failures); end;
   if Koi8uLetter(Koi8uKeyMax + 1, False) <> 0 then
-  begin WriteLn('FAIL: скан-код поза таблицею дав байт'); Inc(Failures); end;
+  begin WriteLn('FAIL: я│п╨п╟п╫-п╨п╬п╢ п©п╬п╥п╟ я┌п╟п╠п╩п╦я├п╣я▌ п╢п╟п╡ п╠п╟п╧я┌'); Inc(Failures); end;
   if Koi8uLetter(1, False) <> 0 then
-  begin WriteLn('FAIL: Esc дав л╕теру'); Inc(Failures); end;
+  begin WriteLn('FAIL: Esc п╢п╟п╡ п╩я√я┌п╣я─я┐'); Inc(Failures); end;
 
   Seen := 0;
   for Code := 0 to Koi8uKeyMax do
@@ -88,39 +89,39 @@ begin
     if Lo = 0 then
     begin
       if Up <> 0 then
-      begin WriteLn('FAIL: скан-код ', Code, ' ма╓ Shift-л╕теру без мало╖'); Inc(Failures); end;
+      begin WriteLn('FAIL: я│п╨п╟п╫-п╨п╬п╢ ', Code, ' п╪п╟я■ Shift-п╩я√я┌п╣я─я┐ п╠п╣п╥ п╪п╟п╩п╬я≈'); Inc(Failures); end;
       Continue;
     end;
     Inc(Seen);
-    { KOI8-U: нижн╕ 128 - ASCII identity, кирилиця лише у верхн╕й половин╕. }
+    { KOI8-U: п╫п╦п╤п╫я√ 128 - ASCII identity, п╨п╦я─п╦п╩п╦я├я▐ п╩п╦я┬п╣ я┐ п╡п╣я─я┘п╫я√п╧ п©п╬п╩п╬п╡п╦п╫я√. }
     if (Lo < $80) or (Up < $80) then
-    begin WriteLn('FAIL: скан-код ', Code, ' да╓ ASCII-байт'); Inc(Failures); end;
-    { Велика л╕тера в╕др╕зня╓ться р╕вно на $20, кр╕м чотирьох укра╖нських,
-      як╕ стандарт ставить у $A4/$A6/$A7/$AD ╕ $B4/$B6/$B7/$BD. }
+    begin WriteLn('FAIL: я│п╨п╟п╫-п╨п╬п╢ ', Code, ' п╢п╟я■ ASCII-п╠п╟п╧я┌'); Inc(Failures); end;
+    { п▓п╣п╩п╦п╨п╟ п╩я√я┌п╣я─п╟ п╡я√п╢я─я√п╥п╫я▐я■я┌я▄я│я▐ я─я√п╡п╫п╬ п╫п╟ $20, п╨я─я√п╪ я┤п╬я┌п╦я─я▄п╬я┘ я┐п╨я─п╟я≈п╫я│я▄п╨п╦я┘,
+      я▐п╨я√ я│я┌п╟п╫п╢п╟я─я┌ я│я┌п╟п╡п╦я┌я▄ я┐ $A4/$A6/$A7/$AD я√ $B4/$B6/$B7/$BD. }
     if (Up - Lo <> $20) and (Up - Lo <> $10) then
-    begin WriteLn('FAIL: скан-код ', Code, ' - р╕зниця рег╕стр╕в $',
+    begin WriteLn('FAIL: я│п╨п╟п╫-п╨п╬п╢ ', Code, ' - я─я√п╥п╫п╦я├я▐ я─п╣пЁя√я│я┌я─я√п╡ $',
       HexStr(Up - Lo, 2)); Inc(Failures); end;
     if not Koi8uIsLetterByte(Lo) or not Koi8uIsLetterByte(Up) then
-    begin WriteLn('FAIL: байт скан-коду ', Code, ' не розп╕знано як л╕теру'); Inc(Failures); end;
+    begin WriteLn('FAIL: п╠п╟п╧я┌ я│п╨п╟п╫-п╨п╬п╢я┐ ', Code, ' п╫п╣ я─п╬п╥п©я√п╥п╫п╟п╫п╬ я▐п╨ п╩я√я┌п╣я─я┐'); Inc(Failures); end;
     for Other := Code + 1 to Koi8uKeyMax do
       if Koi8uLetter(Other, False) = Lo then
-      begin WriteLn('FAIL: байт $', HexStr(Lo, 2), ' видають два скан-коди'); Inc(Failures); end;
+      begin WriteLn('FAIL: п╠п╟п╧я┌ $', HexStr(Lo, 2), ' п╡п╦п╢п╟я▌я┌я▄ п╢п╡п╟ я│п╨п╟п╫-п╨п╬п╢п╦'); Inc(Failures); end;
   end;
 
-  { Укра╖нська абетка - 33 л╕тери, ╕ кожна ма╓ свою клав╕шу. }
+  { пёп╨я─п╟я≈п╫я│я▄п╨п╟ п╟п╠п╣я┌п╨п╟ - 33 п╩я√я┌п╣я─п╦, я√ п╨п╬п╤п╫п╟ п╪п╟я■ я│п╡п╬я▌ п╨п╩п╟п╡я√я┬я┐. }
   if Seen <> 33 then
-  begin WriteLn('FAIL: л╕тер у розкладц╕ ', Seen, ', чекали 33'); Inc(Failures); end;
+  begin WriteLn('FAIL: п╩я√я┌п╣я─ я┐ я─п╬п╥п╨п╩п╟п╢я├я√ ', Seen, ', я┤п╣п╨п╟п╩п╦ 33'); Inc(Failures); end;
 
   if Koi8uIsLetterByte(Ord('A')) then
-  begin WriteLn('FAIL: ASCII-байт визнано л╕терою KOI8-U'); Inc(Failures); end;
+  begin WriteLn('FAIL: ASCII-п╠п╟п╧я┌ п╡п╦п╥п╫п╟п╫п╬ п╩я√я┌п╣я─п╬я▌ KOI8-U'); Inc(Failures); end;
   if Koi8uIsLetterByte(0) then
-  begin WriteLn('FAIL: нульовий байт визнано л╕терою'); Inc(Failures); end;
+  begin WriteLn('FAIL: п╫я┐п╩я▄п╬п╡п╦п╧ п╠п╟п╧я┌ п╡п╦п╥п╫п╟п╫п╬ п╩я√я┌п╣я─п╬я▌'); Inc(Failures); end;
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - UTF-8 (п╩я√я┌п╣я─п╟п╩п╦ CP65001); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
   CheckLayout;
   CheckTableProperties;
@@ -129,5 +130,5 @@ begin
     WriteLn('vy_koi8u_keys_selftest: FAIL ', Failures);
     Halt(1);
   end;
-  WriteLn('vy_koi8u_keys_selftest: PASS 33 л╕тери, таблиця KOI8-U');
+  WriteLn('vy_koi8u_keys_selftest: PASS 33 п╩я√я┌п╣я─п╦, я┌п╟п╠п╩п╦я├я▐ KOI8-U');
 end.

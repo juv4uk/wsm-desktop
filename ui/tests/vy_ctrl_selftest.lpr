@@ -1,17 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_ctrl: побудова д╕алогу, м╕стк╕сть, хибн╕ ╕ндекси.
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_ctrl: п©п╬п╠я┐п╢п╬п╡п╟ п╢я√п╟п╩п╬пЁя┐, п╪я√я│я┌п╨я√я│я┌я▄, я┘п╦п╠п╫я√ я√п╫п╢п╣п╨я│п╦.
 
-  Модуль керування не мав перев╕рок. Покрито порожн╕й д╕алог,
-  посл╕довн╕сть ╕ндекс╕в, межу CtlMax = 16, додавання в список
-  з хибним ╕ндексом ╕ порожн╕й список.
+  п°п╬п╢я┐п╩я▄ п╨п╣я─я┐п╡п╟п╫п╫я▐ п╫п╣ п╪п╟п╡ п©п╣я─п╣п╡я√я─п╬п╨. п÷п╬п╨я─п╦я┌п╬ п©п╬я─п╬п╤п╫я√п╧ п╢я√п╟п╩п╬пЁ,
+  п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ я√п╫п╢п╣п╨я│я√п╡, п╪п╣п╤я┐ CtlMax = 16, п╢п╬п╢п╟п╡п╟п╫п╫я▐ п╡ я│п©п╦я│п╬п╨
+  п╥ я┘п╦п╠п╫п╦п╪ я√п╫п╢п╣п╨я│п╬п╪ я√ п©п╬я─п╬п╤п╫я√п╧ я│п©п╦я│п╬п╨.
 
-  Запуск: vy_ctrl_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_ctrl_selftest --selftest }
 
 program vy_ctrl_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_events, vy_ctrl, vy_frame, vy_text;
 
 var
@@ -40,65 +41,65 @@ var
   D: TDialog;
   B, C, F, L: LongInt;
 begin
-  { Порожн╕й д╕алог не ма╓ реагувати на клав╕ш╕. }
+  { п÷п╬я─п╬п╤п╫я√п╧ п╢я√п╟п╩п╬пЁ п╫п╣ п╪п╟я■ я─п╣п╟пЁя┐п╡п╟я┌п╦ п╫п╟ п╨п╩п╟п╡я√я┬я√. }
   DlgInit(D);
-  Check('порожн╕й д╕алог ╕гнору╓ Tab', not DlgKey(D, kTab, 0));
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╢я√п╟п╩п╬пЁ я√пЁп╫п╬я─я┐я■ Tab', not DlgKey(D, kTab, 0));
 
   DlgInit(D);
-  B := DlgButton(D, 0, 0, 10, 'Гаразд', 7, True);
-  C := DlgCheck(D, 0, 2, 'Обрано', False);
+  B := DlgButton(D, 0, 0, 10, 'п⌠п╟я─п╟п╥п╢', 7, True);
+  C := DlgCheck(D, 0, 2, 'п·п╠я─п╟п╫п╬', False);
   L := DlgList(D, 0, 4, 20, 5);
-  DlgListAdd(D, L, 'перший');
-  DlgListAdd(D, L, 'другий');
+  DlgListAdd(D, L, 'п©п╣я─я┬п╦п╧');
+  DlgListAdd(D, L, 'п╢я─я┐пЁп╦п╧');
   D.CancelCmd := 99;
 
-  { Tab ходить по фокусу, Shift+Tab - назад. }
+  { Tab я┘п╬п╢п╦я┌я▄ п©п╬ я└п╬п╨я┐я│я┐, Shift+Tab - п╫п╟п╥п╟п╢. }
   D.Focus := 0;
   DlgKey(D, kTab, 0);
-  Check('Tab переводить фокус дал╕', D.Focus = 1, IntToStr(D.Focus));
+  Check('Tab п©п╣я─п╣п╡п╬п╢п╦я┌я▄ я└п╬п╨я┐я│ п╢п╟п╩я√', D.Focus = 1, IntToStr(D.Focus));
   DlgKey(D, kTab, modShift);
-  Check('Shift+Tab поверта╓ назад', D.Focus = 0, IntToStr(D.Focus));
+  Check('Shift+Tab п©п╬п╡п╣я─я┌п╟я■ п╫п╟п╥п╟п╢', D.Focus = 0, IntToStr(D.Focus));
 
-  { Esc поверта╓ команду скасування. }
+  { Esc п©п╬п╡п╣я─я┌п╟я■ п╨п╬п╪п╟п╫п╢я┐ я│п╨п╟я│я┐п╡п╟п╫п╫я▐. }
   D.Result := -1;
-  Check('Esc прийма╓ться', DlgKey(D, kEsc, 0));
-  Check('Esc да╓ команду скасування', D.Result = 99, IntToStr(D.Result));
+  Check('Esc п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', DlgKey(D, kEsc, 0));
+  Check('Esc п╢п╟я■ п╨п╬п╪п╟п╫п╢я┐ я│п╨п╟я│я┐п╡п╟п╫п╫я▐', D.Result = 99, IntToStr(D.Result));
 
-  { Без CancelCmd Esc н╕чого не робить. }
+  { п▒п╣п╥ CancelCmd Esc п╫я√я┤п╬пЁп╬ п╫п╣ я─п╬п╠п╦я┌я▄. }
   D.CancelCmd := -1;
   D.Result := -1;
-  Check('Esc без CancelCmd в╕дхиля╓ться', not DlgKey(D, kEsc, 0));
-  Check('Esc без CancelCmd не зм╕ню╓ результат', D.Result = -1, IntToStr(D.Result));
+  Check('Esc п╠п╣п╥ CancelCmd п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not DlgKey(D, kEsc, 0));
+  Check('Esc п╠п╣п╥ CancelCmd п╫п╣ п╥п╪я√п╫я▌я■ я─п╣п╥я┐п╩я▄я┌п╟я┌', D.Result = -1, IntToStr(D.Result));
 
-  { Ctrl ╕ Alt перехоплюються вище - д╕алог ╖х не бачить. }
+  { Ctrl я√ Alt п©п╣я─п╣я┘п╬п©п╩я▌я▌я┌я▄я│я▐ п╡п╦я┴п╣ - п╢я√п╟п╩п╬пЁ я≈я┘ п╫п╣ п╠п╟я┤п╦я┌я▄. }
   D.CancelCmd := 99;
-  Check('Ctrl+клав╕ша ╕гнору╓ться', not DlgKey(D, kEsc, modCtrl));
-  Check('Alt+клав╕ша ╕гнору╓ться', not DlgKey(D, kEsc, modAlt));
+  Check('Ctrl+п╨п╩п╟п╡я√я┬п╟ я√пЁп╫п╬я─я┐я■я┌я▄я│я▐', not DlgKey(D, kEsc, modCtrl));
+  Check('Alt+п╨п╩п╟п╡я√я┬п╟ я√пЁп╫п╬я─я┐я■я┌я▄я│я▐', not DlgKey(D, kEsc, modAlt));
 
-  { Enter на кнопц╕ у фокус╕ поверта╓ ╖╖ команду. }
+  { Enter п╫п╟ п╨п╫п╬п©я├я√ я┐ я└п╬п╨я┐я│я√ п©п╬п╡п╣я─я┌п╟я■ я≈я≈ п╨п╬п╪п╟п╫п╢я┐. }
   D.Focus := B;
   D.Result := -1;
   DlgKey(D, kEnter, 0);
-  Check('Enter на кнопц╕ да╓ ╖╖ команду', D.Result = 7, IntToStr(D.Result));
+  Check('Enter п╫п╟ п╨п╫п╬п©я├я√ п╢п╟я■ я≈я≈ п╨п╬п╪п╟п╫п╢я┐', D.Result = 7, IntToStr(D.Result));
 
-  { Проб╕л на прапорц╕ перемика╓ його. }
+  { п÷я─п╬п╠я√п╩ п╫п╟ п©я─п╟п©п╬я─я├я√ п©п╣я─п╣п╪п╦п╨п╟я■ п╧п╬пЁп╬. }
   D.Focus := C;
   D.Ctl[C].Checked := False;
   DlgKey(D, kSpace, 0);
-  Check('проб╕л ставить прапорець', D.Ctl[C].Checked);
+  Check('п©я─п╬п╠я√п╩ я│я┌п╟п╡п╦я┌я▄ п©я─п╟п©п╬я─п╣я├я▄', D.Ctl[C].Checked);
   DlgKey(D, kSpace, 0);
-  Check('проб╕л зн╕ма╓ прапорець', not D.Ctl[C].Checked);
+  Check('п©я─п╬п╠я√п╩ п╥п╫я√п╪п╟я■ п©я─п╟п©п╬я─п╣я├я▄', not D.Ctl[C].Checked);
 
-  { Стр╕лки ходять по списку. }
+  { п║я┌я─я√п╩п╨п╦ я┘п╬п╢я▐я┌я▄ п©п╬ я│п©п╦я│п╨я┐. }
   D.Focus := L;
   D.Ctl[L].Sel := 0;
   DlgKey(D, kDown, 0);
-  Check('стр╕лка вниз руха╓ виб╕р', D.Ctl[L].Sel = 1, IntToStr(D.Ctl[L].Sel));
+  Check('я│я┌я─я√п╩п╨п╟ п╡п╫п╦п╥ я─я┐я┘п╟я■ п╡п╦п╠я√я─', D.Ctl[L].Sel = 1, IntToStr(D.Ctl[L].Sel));
   DlgKey(D, kUp, 0);
-  Check('стр╕лка вгору поверта╓ виб╕р', D.Ctl[L].Sel = 0, IntToStr(D.Ctl[L].Sel));
-  { За межу не виходить. }
+  Check('я│я┌я─я√п╩п╨п╟ п╡пЁп╬я─я┐ п©п╬п╡п╣я─я┌п╟я■ п╡п╦п╠я√я─', D.Ctl[L].Sel = 0, IntToStr(D.Ctl[L].Sel));
+  { п≈п╟ п╪п╣п╤я┐ п╫п╣ п╡п╦я┘п╬п╢п╦я┌я▄. }
   DlgKey(D, kUp, 0);
-  Check('вище першого рядка не виходить', D.Ctl[L].Sel = 0, IntToStr(D.Ctl[L].Sel));
+  Check('п╡п╦я┴п╣ п©п╣я─я┬п╬пЁп╬ я─я▐п╢п╨п╟ п╫п╣ п╡п╦я┘п╬п╢п╦я┌я▄', D.Ctl[L].Sel = 0, IntToStr(D.Ctl[L].Sel));
 end;
 
 
@@ -107,38 +108,38 @@ var
   D: TDialog;
   L, B: LongInt;
 begin
-  { Кл╕к поза списком не ма╓ активувати кнопку. }
+  { п п╩я√п╨ п©п╬п╥п╟ я│п©п╦я│п╨п╬п╪ п╫п╣ п╪п╟я■ п╟п╨я┌п╦п╡я┐п╡п╟я┌п╦ п╨п╫п╬п©п╨я┐. }
   DlgInit(D);
-  B := DlgButton(D, 0, 20, 10, 'Гаразд', 5, True);
+  B := DlgButton(D, 0, 20, 10, 'п⌠п╟я─п╟п╥п╢', 5, True);
   L := DlgList(D, 0, 0, 20, 5);
-  DlgListAdd(D, L, 'перший');
+  DlgListAdd(D, L, 'п©п╣я─я┬п╦п╧');
   D.Result := -1;
-  Check('подв╕йний кл╕к поза списком н╕чого не робить',
+  Check('п©п╬п╢п╡я√п╧п╫п╦п╧ п╨п╩я√п╨ п©п╬п╥п╟ я│п©п╦я│п╨п╬п╪ п╫я√я┤п╬пЁп╬ п╫п╣ я─п╬п╠п╦я┌я▄',
     not DlgDouble(D, 15, 25));
-  Check('╕ результат не зм╕ню╓', D.Result = -1, IntToStr(D.Result));
+  Check('я√ я─п╣п╥я┐п╩я▄я┌п╟я┌ п╫п╣ п╥п╪я√п╫я▌я■', D.Result = -1, IntToStr(D.Result));
 
-  { Кл╕к усередин╕ списку активу╓ кнопку за замовчуванням. }
+  { п п╩я√п╨ я┐я│п╣я─п╣п╢п╦п╫я√ я│п©п╦я│п╨я┐ п╟п╨я┌п╦п╡я┐я■ п╨п╫п╬п©п╨я┐ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪. }
   D.Result := -1;
-  Check('подв╕йний кл╕к по списку прийнято', DlgDouble(D, 5, 2));
-  Check('результат - команда кнопки за замовчуванням', D.Result = 5,
+  Check('п©п╬п╢п╡я√п╧п╫п╦п╧ п╨п╩я√п╨ п©п╬ я│п©п╦я│п╨я┐ п©я─п╦п╧п╫я▐я┌п╬', DlgDouble(D, 5, 2));
+  Check('я─п╣п╥я┐п╩я▄я┌п╟я┌ - п╨п╬п╪п╟п╫п╢п╟ п╨п╫п╬п©п╨п╦ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪', D.Result = 5,
     IntToStr(D.Result));
 
-  { Без кнопки за замовчуванням подв╕йний кл╕к н╕чого не да╓. }
+  { п▒п╣п╥ п╨п╫п╬п©п╨п╦ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ п©п╬п╢п╡я√п╧п╫п╦п╧ п╨п╩я√п╨ п╫я√я┤п╬пЁп╬ п╫п╣ п╢п╟я■. }
   DlgInit(D);
   L := DlgList(D, 0, 0, 20, 5);
-  DlgListAdd(D, L, 'перший');
-  DlgButton(D, 0, 20, 10, 'Гаразд', 5, False);
+  DlgListAdd(D, L, 'п©п╣я─я┬п╦п╧');
+  DlgButton(D, 0, 20, 10, 'п⌠п╟я─п╟п╥п╢', 5, False);
   D.Result := -1;
-  Check('без кнопки за замовчуванням - в╕дмова', not DlgDouble(D, 5, 2));
-  Check('результат не зм╕нився', D.Result = -1, IntToStr(D.Result));
+  Check('п╠п╣п╥ п╨п╫п╬п©п╨п╦ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪ - п╡я√п╢п╪п╬п╡п╟', not DlgDouble(D, 5, 2));
+  Check('я─п╣п╥я┐п╩я▄я┌п╟я┌ п╫п╣ п╥п╪я√п╫п╦п╡я│я▐', D.Result = -1, IntToStr(D.Result));
 
-  { Межа: правий край списку не входить у нього. }
+  { п°п╣п╤п╟: п©я─п╟п╡п╦п╧ п╨я─п╟п╧ я│п©п╦я│п╨я┐ п╫п╣ п╡я┘п╬п╢п╦я┌я▄ я┐ п╫я▄п╬пЁп╬. }
   DlgInit(D);
   L := DlgList(D, 0, 0, 20, 5);
-  DlgListAdd(D, L, 'перший');
-  DlgButton(D, 0, 20, 10, 'Гаразд', 5, True);
-  Check('кл╕к на правому кра╖ поза списком', not DlgDouble(D, 20, 2));
-  Check('кл╕к на л╕вому кра╖ входить', DlgDouble(D, 0, 2));
+  DlgListAdd(D, L, 'п©п╣я─я┬п╦п╧');
+  DlgButton(D, 0, 20, 10, 'п⌠п╟я─п╟п╥п╢', 5, True);
+  Check('п╨п╩я√п╨ п╫п╟ п©я─п╟п╡п╬п╪я┐ п╨я─п╟я≈ п©п╬п╥п╟ я│п©п╦я│п╨п╬п╪', not DlgDouble(D, 20, 2));
+  Check('п╨п╩я√п╨ п╫п╟ п╩я√п╡п╬п╪я┐ п╨я─п╟я≈ п╡я┘п╬п╢п╦я┌я▄', DlgDouble(D, 0, 2));
 end;
 
 procedure TestTakeResult;
@@ -148,18 +149,18 @@ var
 begin
   DlgInit(D);
   D.Result := 42;
-  { Виклика╓мо р╕вно один раз: FPC обчислю╓ аргументи справа нал╕во, ╕
-    другий виклик у Detail з'╖в би значення ще до перев╕рки умови. }
+  { п▓п╦п╨п╩п╦п╨п╟я■п╪п╬ я─я√п╡п╫п╬ п╬п╢п╦п╫ я─п╟п╥: FPC п╬п╠я┤п╦я│п╩я▌я■ п╟я─пЁя┐п╪п╣п╫я┌п╦ я│п©я─п╟п╡п╟ п╫п╟п╩я√п╡п╬, я√
+    п╢я─я┐пЁп╦п╧ п╡п╦п╨п╩п╦п╨ я┐ Detail п╥'я≈п╡ п╠п╦ п╥п╫п╟я┤п╣п╫п╫я▐ я┴п╣ п╢п╬ п©п╣я─п╣п╡я√я─п╨п╦ я┐п╪п╬п╡п╦. }
   Got := DlgTakeResult(D);
-  Check('перший виклик в╕дда╓ результат', Got = 42, IntToStr(Got));
-  Check('другий виклик да╓ -1', DlgTakeResult(D) = -1);
+  Check('п©п╣я─я┬п╦п╧ п╡п╦п╨п╩п╦п╨ п╡я√п╢п╢п╟я■ я─п╣п╥я┐п╩я▄я┌п╟я┌', Got = 42, IntToStr(Got));
+  Check('п╢я─я┐пЁп╦п╧ п╡п╦п╨п╩п╦п╨ п╢п╟я■ -1', DlgTakeResult(D) = -1);
 
   D.Result := -1;
-  Check('порожн╕й результат лиша╓ться -1', DlgTakeResult(D) = -1);
+  Check('п©п╬я─п╬п╤п╫я√п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌ п╩п╦я┬п╟я■я┌я▄я│я▐ -1', DlgTakeResult(D) = -1);
 
   D.Result := 0;
   Got := DlgTakeResult(D);
-  Check('нуль в╕дда╓ться як нуль', Got = 0, IntToStr(Got));
+  Check('п╫я┐п╩я▄ п╡я√п╢п╢п╟я■я┌я▄я│я▐ я▐п╨ п╫я┐п╩я▄', Got = 0, IntToStr(Got));
 end;
 
 procedure TestFieldViewport;
@@ -172,63 +173,63 @@ begin
   Idx := DlgField(D, 1, 1, 18, '0123456789ABCDEFGHIJKLMNO');
   MaxW := D.Ctl[Idx].W - 6;
 
-  { До першого символу видимий фрагмент почина╓ться з початку рядка. }
+  { п■п╬ п©п╣я─я┬п╬пЁп╬ я│п╦п╪п╡п╬п╩я┐ п╡п╦п╢п╦п╪п╦п╧ я└я─п╟пЁп╪п╣п╫я┌ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╥ п©п╬я┤п╟я┌п╨я┐ я─я▐п╢п╨п╟. }
   D.Ctl[Idx].Caret := 0;
   DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
-  Check('каретка на початку збер╕га╓ початок рядка', FirstByte = 1);
-  Check('каретка на початку ма╓ нульовий зсув', CaretX = 0);
-  Check('видимий фрагмент не ширший за поле',
+  Check('п╨п╟я─п╣я┌п╨п╟ п╫п╟ п©п╬я┤п╟я┌п╨я┐ п╥п╠п╣я─я√пЁп╟я■ п©п╬я┤п╟я┌п╬п╨ я─я▐п╢п╨п╟', FirstByte = 1);
+  Check('п╨п╟я─п╣я┌п╨п╟ п╫п╟ п©п╬я┤п╟я┌п╨я┐ п╪п╟я■ п╫я┐п╩я▄п╬п╡п╦п╧ п╥я│я┐п╡', CaretX = 0);
+  Check('п╡п╦п╢п╦п╪п╦п╧ я└я─п╟пЁп╪п╣п╫я┌ п╫п╣ я┬п╦я─я┬п╦п╧ п╥п╟ п©п╬п╩п╣',
     TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW);
 
-  { Каретка всередин╕ видимого преф╕кса не прилипа╓ до правого краю. }
+  { п п╟я─п╣я┌п╨п╟ п╡я│п╣я─п╣п╢п╦п╫я√ п╡п╦п╢п╦п╪п╬пЁп╬ п©я─п╣я└я√п╨я│п╟ п╫п╣ п©я─п╦п╩п╦п©п╟я■ п╢п╬ п©я─п╟п╡п╬пЁп╬ п╨я─п╟я▌. }
   D.Ctl[Idx].Caret := 2;
   DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
-  Check('рання каретка не зсува╓ л╕вий край', FirstByte = 1);
-  Check('рання каретка лиша╓ться л╕в╕ше правого краю', CaretX < MaxW);
-  Check('зсув каретки дор╕вню╓ ширин╕ видимого преф╕кса',
+  Check('я─п╟п╫п╫я▐ п╨п╟я─п╣я┌п╨п╟ п╫п╣ п╥я│я┐п╡п╟я■ п╩я√п╡п╦п╧ п╨я─п╟п╧', FirstByte = 1);
+  Check('я─п╟п╫п╫я▐ п╨п╟я─п╣я┌п╨п╟ п╩п╦я┬п╟я■я┌я▄я│я▐ п╩я√п╡я√я┬п╣ п©я─п╟п╡п╬пЁп╬ п╨я─п╟я▌', CaretX < MaxW);
+  Check('п╥я│я┐п╡ п╨п╟я─п╣я┌п╨п╦ п╢п╬я─я√п╡п╫я▌я■ я┬п╦я─п╦п╫я√ п╡п╦п╢п╦п╪п╬пЁп╬ п©я─п╣я└я√п╨я│п╟',
     CaretX = TextWidth(Copy(D.Ctl[Idx].Text, FirstByte,
       D.Ctl[Idx].Caret - FirstByte + 1)));
 
-  { П╕зня каретка зсува╓ л╕вий край, але лиша╓ться у видимому фрагмент╕. }
+  { п÷я√п╥п╫я▐ п╨п╟я─п╣я┌п╨п╟ п╥я│я┐п╡п╟я■ п╩я√п╡п╦п╧ п╨я─п╟п╧, п╟п╩п╣ п╩п╦я┬п╟я■я┌я▄я│я▐ я┐ п╡п╦п╢п╦п╪п╬п╪я┐ я└я─п╟пЁп╪п╣п╫я┌я√. }
   D.Ctl[Idx].Caret := 12;
   DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
-  Check('середня каретка прокручу╓ л╕вий край', FirstByte > 1);
-  Check('середня каретка всередин╕ видимого фрагмента',
+  Check('я│п╣я─п╣п╢п╫я▐ п╨п╟я─п╣я┌п╨п╟ п©я─п╬п╨я─я┐я┤я┐я■ п╩я√п╡п╦п╧ п╨я─п╟п╧', FirstByte > 1);
+  Check('я│п╣я─п╣п╢п╫я▐ п╨п╟я─п╣я┌п╨п╟ п╡я│п╣я─п╣п╢п╦п╫я√ п╡п╦п╢п╦п╪п╬пЁп╬ я└я─п╟пЁп╪п╣п╫я┌п╟',
     (FirstByte - 1 <= D.Ctl[Idx].Caret) and
     (D.Ctl[Idx].Caret <= FirstByte + ByteCount - 1));
-  Check('зсув середньо╖ каретки зб╕га╓ться з преф╕ксом',
+  Check('п╥я│я┐п╡ я│п╣я─п╣п╢п╫я▄п╬я≈ п╨п╟я─п╣я┌п╨п╦ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п©я─п╣я└я√п╨я│п╬п╪',
     CaretX = TextWidth(Copy(D.Ctl[Idx].Text, FirstByte,
       D.Ctl[Idx].Caret - FirstByte + 1)));
-  Check('середн╕й фрагмент вм╕ща╓ться у поле',
+  Check('я│п╣я─п╣п╢п╫я√п╧ я└я─п╟пЁп╪п╣п╫я┌ п╡п╪я√я┴п╟я■я┌я▄я│я▐ я┐ п©п╬п╩п╣',
     TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW);
 
-  { Наприк╕нц╕ рядка показу╓ться суф╕кс, а не початок без каретки. }
+  { п²п╟п©я─п╦п╨я√п╫я├я√ я─я▐п╢п╨п╟ п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐ я│я┐я└я√п╨я│, п╟ п╫п╣ п©п╬я┤п╟я┌п╬п╨ п╠п╣п╥ п╨п╟я─п╣я┌п╨п╦. }
   D.Ctl[Idx].Caret := Length(D.Ctl[Idx].Text);
   DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
-  Check('к╕нцева каретка прокручу╓ до суф╕кса', FirstByte > 1);
-  Check('к╕нцевий байт лиша╓ться видимим',
+  Check('п╨я√п╫я├п╣п╡п╟ п╨п╟я─п╣я┌п╨п╟ п©я─п╬п╨я─я┐я┤я┐я■ п╢п╬ я│я┐я└я√п╨я│п╟', FirstByte > 1);
+  Check('п╨я√п╫я├п╣п╡п╦п╧ п╠п╟п╧я┌ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╦п╢п╦п╪п╦п╪',
     FirstByte + ByteCount = Length(D.Ctl[Idx].Text) + 1);
-  Check('к╕нцева каретка вм╕ща╓ться у поле', CaretX <= MaxW);
+  Check('п╨я√п╫я├п╣п╡п╟ п╨п╟я─п╣я┌п╨п╟ п╡п╪я√я┴п╟я■я┌я▄я│я▐ я┐ п©п╬п╩п╣', CaretX <= MaxW);
 
-  { Видимий UTF-8-фрагмент почина╓ться й зак╕нчу╓ться на межах символ╕в. }
-  D.Ctl[Idx].Text := 'абвгдежзийклмнопр';
+  { п▓п╦п╢п╦п╪п╦п╧ UTF-8-я└я─п╟пЁп╪п╣п╫я┌ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╧ п╥п╟п╨я√п╫я┤я┐я■я┌я▄я│я▐ п╫п╟ п╪п╣п╤п╟я┘ я│п╦п╪п╡п╬п╩я√п╡. }
+  D.Ctl[Idx].Text := 'п╟п╠п╡пЁп╢п╣п╤п╥п╦п╧п╨п╩п╪п╫п╬п©я─';
   D.Ctl[Idx].Caret := Length(D.Ctl[Idx].Text);
   DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
   P := 1;
   while P < FirstByte do
     NextCodePoint(D.Ctl[Idx].Text, P);
-  Check('UTF-8-фрагмент почина╓ться на меж╕ символу', P = FirstByte);
+  Check('UTF-8-я└я─п╟пЁп╪п╣п╫я┌ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╫п╟ п╪п╣п╤я√ я│п╦п╪п╡п╬п╩я┐', P = FirstByte);
   EndByte := FirstByte + ByteCount;
   while P < EndByte do
     NextCodePoint(D.Ctl[Idx].Text, P);
-  Check('UTF-8-фрагмент зак╕нчу╓ться на меж╕ символу', P = EndByte);
-  Check('UTF-8-фрагмент вм╕ща╓ться у поле',
+  Check('UTF-8-я└я─п╟пЁп╪п╣п╫я┌ п╥п╟п╨я√п╫я┤я┐я■я┌я▄я│я▐ п╫п╟ п╪п╣п╤я√ я│п╦п╪п╡п╬п╩я┐', P = EndByte);
+  Check('UTF-8-я└я─п╟пЁп╪п╣п╫я┌ п╡п╪я√я┴п╟я■я┌я▄я│я▐ я┐ п©п╬п╩п╣',
     TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW);
 
-  { Реальне малювання ставить каретку за т╕╓ю самою видимою координатою. }
+  { п═п╣п╟п╩я▄п╫п╣ п╪п╟п╩я▌п╡п╟п╫п╫я▐ я│я┌п╟п╡п╦я┌я▄ п╨п╟я─п╣я┌п╨я┐ п╥п╟ я┌я√я■я▌ я│п╟п╪п╬я▌ п╡п╦п╢п╦п╪п╬я▌ п╨п╬п╬я─п╢п╦п╫п╟я┌п╬я▌. }
   FrameInit(F, 32, 20);
   DlgPaint(F, 0, 0, D, True);
-  Check('кадр м╕стить каретку в координат╕ видимого фрагмента',
+  Check('п╨п╟п╢я─ п╪я√я│я┌п╦я┌я▄ п╨п╟я─п╣я┌п╨я┐ п╡ п╨п╬п╬я─п╢п╦п╫п╟я┌я√ п╡п╦п╢п╦п╪п╬пЁп╬ я└я─п╟пЁп╪п╣п╫я┌п╟',
     FrameGet(F, D.Ctl[Idx].X + 3 + CaretX, D.Ctl[Idx].Y + 2));
 end;
 
@@ -237,53 +238,53 @@ var
   C: TControl;
 begin
   FillChar(C, SizeOf(C), 0);
-  { М╕н╕мум один рядок за будь-яко╖ висоти. }
+  { п°я√п╫я√п╪я┐п╪ п╬п╢п╦п╫ я─я▐п╢п╬п╨ п╥п╟ п╠я┐п╢я▄-я▐п╨п╬я≈ п╡п╦я│п╬я┌п╦. }
   C.H := 0;
-  Check('нульова висота да╓ один рядок', VisibleRows(C) = 1,
+  Check('п╫я┐п╩я▄п╬п╡п╟ п╡п╦я│п╬я┌п╟ п╢п╟я■ п╬п╢п╦п╫ я─я▐п╢п╬п╨', VisibleRows(C) = 1,
     IntToStr(VisibleRows(C)));
   C.H := 2;
-  Check('висота 2 да╓ один рядок', VisibleRows(C) = 1, IntToStr(VisibleRows(C)));
+  Check('п╡п╦я│п╬я┌п╟ 2 п╢п╟я■ п╬п╢п╦п╫ я─я▐п╢п╬п╨', VisibleRows(C) = 1, IntToStr(VisibleRows(C)));
   C.H := 11;
-  Check('висота 11 да╓ один рядок', VisibleRows(C) = 1,
+  Check('п╡п╦я│п╬я┌п╟ 11 п╢п╟я■ п╬п╢п╦п╫ я─я▐п╢п╬п╨', VisibleRows(C) = 1,
     IntToStr(VisibleRows(C)));
 
-  { Дал╕ л╕н╕йно: (H - 2) div 10. }
-  { (12 - 2) div 10 = 1: другий рядок почина╓ться лише з висоти 22. }
+  { п■п╟п╩я√ п╩я√п╫я√п╧п╫п╬: (H - 2) div 10. }
+  { (12 - 2) div 10 = 1: п╢я─я┐пЁп╦п╧ я─я▐п╢п╬п╨ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п╩п╦я┬п╣ п╥ п╡п╦я│п╬я┌п╦ 22. }
   C.H := 12;
-  Check('висота 12 да╓ один рядок', VisibleRows(C) = 1,
+  Check('п╡п╦я│п╬я┌п╟ 12 п╢п╟я■ п╬п╢п╦п╫ я─я▐п╢п╬п╨', VisibleRows(C) = 1,
     IntToStr(VisibleRows(C)));
   C.H := 22;
-  Check('висота 22 да╓ два рядки', VisibleRows(C) = 2,
+  Check('п╡п╦я│п╬я┌п╟ 22 п╢п╟я■ п╢п╡п╟ я─я▐п╢п╨п╦', VisibleRows(C) = 2,
     IntToStr(VisibleRows(C)));
   C.H := 32;
-  Check('висота 32 да╓ три рядки', VisibleRows(C) = 3,
+  Check('п╡п╦я│п╬я┌п╟ 32 п╢п╟я■ я┌я─п╦ я─я▐п╢п╨п╦', VisibleRows(C) = 3,
     IntToStr(VisibleRows(C)));
   C.H := 102;
-  Check('висота 102 да╓ десять рядк╕в', VisibleRows(C) = 10,
+  Check('п╡п╦я│п╬я┌п╟ 102 п╢п╟я■ п╢п╣я│я▐я┌я▄ я─я▐п╢п╨я√п╡', VisibleRows(C) = 10,
     IntToStr(VisibleRows(C)));
 
-  { Рамка з'╖да╓ два п╕ксел╕, ╕ це не ма╓ зникати. }
+  { п═п╟п╪п╨п╟ п╥'я≈п╢п╟я■ п╢п╡п╟ п©я√п╨я│п╣п╩я√, я√ я├п╣ п╫п╣ п╪п╟я■ п╥п╫п╦п╨п╟я┌п╦. }
   C.H := 100;
-  Check('висота 100 да╓ дев''ять, а не десять', VisibleRows(C) = 9,
+  Check('п╡п╦я│п╬я┌п╟ 100 п╢п╟я■ п╢п╣п╡''я▐я┌я▄, п╟ п╫п╣ п╢п╣я│я▐я┌я▄', VisibleRows(C) = 9,
     IntToStr(VisibleRows(C)));
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - UTF-8 (п╩я√я┌п╣я─п╟п╩п╦ CP65001); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: vy_ctrl_selftest --selftest');
+    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_ctrl_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== Порожн╕й д╕алог ==');
+  WriteLn('== п÷п╬я─п╬п╤п╫я√п╧ п╢я√п╟п╩п╬пЁ ==');
 
   DlgInit(D);
-  Check('п╕сля ╕н╕ц╕ал╕зац╕╖ елемент╕в нема╓', D.Count = 0,
+  Check('п©я√я│п╩я▐ я√п╫я√я├я√п╟п╩я√п╥п╟я├я√я≈ п╣п╩п╣п╪п╣п╫я┌я√п╡ п╫п╣п╪п╟я■', D.Count = 0,
     Format('%d', [D.Count]));
-  Check('фокусу нема╓', D.Focus = -1, Format('%d', [D.Focus]));
+  Check('я└п╬п╨я┐я│я┐ п╫п╣п╪п╟я■', D.Focus = -1, Format('%d', [D.Focus]));
 
   TestKeys;
   TestDoubleClick;
@@ -291,55 +292,55 @@ begin
   TestFieldViewport;
   TestTakeResult;
 
-  WriteLn('== Посл╕довн╕сть ╕ндекс╕в ==');
+  WriteLn('== п÷п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ я√п╫п╢п╣п╨я│я√п╡ ==');
 
   DlgInit(D);
-  Check('напис да╓ ╕ндекс 0', DlgLabel(D, 1, 1, 'Напис') = 0);
-  Check('кнопка да╓ ╕ндекс 1', DlgButton(D, 1, 2, 10, 'Гаразд', 1, True) = 1);
-  Check('прапорець да╓ ╕ндекс 2', DlgCheck(D, 1, 3, 'Обрано', False) = 2);
-  Check('поле да╓ ╕ндекс 3', DlgField(D, 1, 4, 12, 'текст') = 3);
-  Check('список да╓ ╕ндекс 4', DlgList(D, 1, 5, 12, 4) = 4);
-  Check('л╕чильник дор╕вню╓ 5', D.Count = 5, Format('%d', [D.Count]));
+  Check('п╫п╟п©п╦я│ п╢п╟я■ я√п╫п╢п╣п╨я│ 0', DlgLabel(D, 1, 1, 'п²п╟п©п╦я│') = 0);
+  Check('п╨п╫п╬п©п╨п╟ п╢п╟я■ я√п╫п╢п╣п╨я│ 1', DlgButton(D, 1, 2, 10, 'п⌠п╟я─п╟п╥п╢', 1, True) = 1);
+  Check('п©я─п╟п©п╬я─п╣я├я▄ п╢п╟я■ я√п╫п╢п╣п╨я│ 2', DlgCheck(D, 1, 3, 'п·п╠я─п╟п╫п╬', False) = 2);
+  Check('п©п╬п╩п╣ п╢п╟я■ я√п╫п╢п╣п╨я│ 3', DlgField(D, 1, 4, 12, 'я┌п╣п╨я│я┌') = 3);
+  Check('я│п©п╦я│п╬п╨ п╢п╟я■ я√п╫п╢п╣п╨я│ 4', DlgList(D, 1, 5, 12, 4) = 4);
+  Check('п╩я√я┤п╦п╩я▄п╫п╦п╨ п╢п╬я─я√п╡п╫я▌я■ 5', D.Count = 5, Format('%d', [D.Count]));
 
-  WriteLn('== Межа CtlMax ==');
+  WriteLn('== п°п╣п╤п╟ CtlMax ==');
 
   DlgInit(D);
   Added := 0;
   for i := 1 to CtlMax + 5 do
-    if DlgLabel(D, 0, i, 'п' + IntToStr(i)) >= 0 then
+    if DlgLabel(D, 0, i, 'п©' + IntToStr(i)) >= 0 then
       Inc(Added);
-  Check('додано не б╕льше за CtlMax', Added <= CtlMax,
+  Check('п╢п╬п╢п╟п╫п╬ п╫п╣ п╠я√п╩я▄я┬п╣ п╥п╟ CtlMax', Added <= CtlMax,
     Format('%d > %d', [Added, CtlMax]));
-  Check('л╕чильник не перевищу╓ CtlMax', D.Count <= CtlMax,
+  Check('п╩я√я┤п╦п╩я▄п╫п╦п╨ п╫п╣ п©п╣я─п╣п╡п╦я┴я┐я■ CtlMax', D.Count <= CtlMax,
     Format('%d', [D.Count]));
-  Check('понад межу елемент не дода╓ться', DlgLabel(D, 0, 0, 'зайве') < 0);
+  Check('п©п╬п╫п╟п╢ п╪п╣п╤я┐ п╣п╩п╣п╪п╣п╫я┌ п╫п╣ п╢п╬п╢п╟я■я┌я▄я│я▐', DlgLabel(D, 0, 0, 'п╥п╟п╧п╡п╣') < 0);
 
-  WriteLn('== Список ==');
+  WriteLn('== п║п©п╦я│п╬п╨ ==');
 
   DlgInit(D);
   Idx := DlgList(D, 1, 1, 20, 5);
-  Check('список створено', Idx >= 0);
-  DlgListAdd(D, Idx, 'перший');
-  DlgListAdd(D, Idx, 'другий');
-  Check('додавання в список не валить програму', True);
+  Check('я│п©п╦я│п╬п╨ я│я┌п╡п╬я─п╣п╫п╬', Idx >= 0);
+  DlgListAdd(D, Idx, 'п©п╣я─я┬п╦п╧');
+  DlgListAdd(D, Idx, 'п╢я─я┐пЁп╦п╧');
+  Check('п╢п╬п╢п╟п╡п╟п╫п╫я▐ п╡ я│п©п╦я│п╬п╨ п╫п╣ п╡п╟п╩п╦я┌я▄ п©я─п╬пЁя─п╟п╪я┐', True);
 
   DlgInit(D);
   Idx := DlgList(D, 1, 1, 20, 5);
   DlgListAdd(D, Idx, '');
-  Check('порожн╕й елемент прийма╓ться', True);
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╣п╩п╣п╪п╣п╫я┌ п©я─п╦п╧п╪п╟я■я┌я▄я│я▐', True);
 
   DlgInit(D);
-  DlgListAdd(D, -1, 'хибний ╕ндекс');
-  Check('хибний ╕ндекс не валить програму', True);
-  DlgListAdd(D, 999, 'хибний ╕ндекс');
-  Check('╕ндекс поза межами не валить програму', True);
+  DlgListAdd(D, -1, 'я┘п╦п╠п╫п╦п╧ я√п╫п╢п╣п╨я│');
+  Check('я┘п╦п╠п╫п╦п╧ я√п╫п╢п╣п╨я│ п╫п╣ п╡п╟п╩п╦я┌я▄ п©я─п╬пЁя─п╟п╪я┐', True);
+  DlgListAdd(D, 999, 'я┘п╦п╠п╫п╦п╧ я√п╫п╢п╣п╨я│');
+  Check('я√п╫п╢п╣п╨я│ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ п╫п╣ п╡п╟п╩п╦я┌я▄ п©я─п╬пЁя─п╟п╪я┐', True);
 
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.

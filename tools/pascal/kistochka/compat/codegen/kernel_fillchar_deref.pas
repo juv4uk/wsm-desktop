@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ `FillChar(P^, N, V)` заповню╓ ц╕ль, а не зм╕нну-вказ╕вник. Дв╕ форми:
-  тип╕зований вказ╕вник ╕ голий `Pointer` (роз╕менування без типу, як у
-  `FillChar(Block^, SizeOf(Block^), 0)` у ядр╕). }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ `FillChar(P^, N, V)` п╥п╟п©п╬п╡п╫я▌я■ я├я√п╩я▄, п╟ п╫п╣ п╥п╪я√п╫п╫я┐-п╡п╨п╟п╥я√п╡п╫п╦п╨. п■п╡я√ я└п╬я─п╪п╦:
+  я┌п╦п©я√п╥п╬п╡п╟п╫п╦п╧ п╡п╨п╟п╥я√п╡п╫п╦п╨ я√ пЁп╬п╩п╦п╧ `Pointer` (я─п╬п╥я√п╪п╣п╫я┐п╡п╟п╫п╫я▐ п╠п╣п╥ я┌п╦п©я┐, я▐п╨ я┐
+  `FillChar(Block^, SizeOf(Block^), 0)` я┐ я▐п╢я─я√). }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_fillchar_deref;
 
 var

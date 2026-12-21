@@ -1,12 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_fontgen на справжньому джерел╕ шрифту ui/fonts/vyshneva.txt:
-  розб╕р не пада╓, л╕тера-зам╕на ╓, пошук за кодом працю╓, рендер да╓ текст. }
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_fontgen п╫п╟ я│п©я─п╟п╡п╤п╫я▄п╬п╪я┐ п╢п╤п╣я─п╣п╩я√ я┬я─п╦я└я┌я┐ ui/fonts/vyshneva.txt:
+  я─п╬п╥п╠я√я─ п╫п╣ п©п╟п╢п╟я■, п╩я√я┌п╣я─п╟-п╥п╟п╪я√п╫п╟ я■, п©п╬я┬я┐п╨ п╥п╟ п╨п╬п╢п╬п╪ п©я─п╟я├я▌я■, я─п╣п╫п╢п╣я─ п╢п╟я■ я┌п╣п╨я│я┌. }
 program fontgen_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, Classes, vy_fontgen;
 
 var
@@ -50,25 +51,25 @@ var
   Raised, Parsed: Boolean;
   ParseErr: string;
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - UTF-8 (п╩я√я┌п╣я─п╟п╩п╦ CP65001); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
 
-  { 1. Порожн╕й текст - виняток: без л╕тери-зам╕ни шрифт нед╕йсний. }
+  { 1. п÷п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌ - п╡п╦п╫я▐я┌п╬п╨: п╠п╣п╥ п╩я√я┌п╣я─п╦-п╥п╟п╪я√п╫п╦ я┬я─п╦я└я┌ п╫п╣п╢я√п╧я│п╫п╦п╧. }
   Raised := False;
   begin
     FontParse('', ParseErr);
     Raised := ParseErr <> '';
   end;
-  Check(Raised, 'порожн╕й текст да╓ помилку');
+  Check(Raised, 'п©п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌ п╢п╟я■ п©п╬п╪п╦п╩п╨я┐');
 
-  { 2. Справжн╓ джерело розбира╓ться без винятку. }
+  { 2. п║п©я─п╟п╡п╤п╫я■ п╢п╤п╣я─п╣п╩п╬ я─п╬п╥п╠п╦я─п╟я■я┌я▄я│я▐ п╠п╣п╥ п╡п╦п╫я▐я┌п╨я┐. }
   if not ReadAll(FontPath, Src) then
   begin
-    WriteLn('FAIL не вдалося прочитати ', FontPath);
+    WriteLn('FAIL п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ ', FontPath);
     Inc(Failures);
-    WriteLn('vy_fontgen selftest: ', Failures, ' збо╖в');
+    WriteLn('vy_fontgen selftest: ', Failures, ' п╥п╠п╬я≈п╡');
     Halt(Failures);
   end;
   Parsed := True;
@@ -77,30 +78,30 @@ begin
     if ParseErr <> '' then
     begin
       Parsed := False;
-      WriteLn('FAIL розб╕р справжнього джерела: ', ParseErr);
+      WriteLn('FAIL я─п╬п╥п╠я√я─ я│п©я─п╟п╡п╤п╫я▄п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟: ', ParseErr);
       Inc(Failures);
     end;
   end;
-  Check(Parsed, 'справжн╓ джерело розбира╓ться');
+  Check(Parsed, 'я│п©я─п╟п╡п╤п╫я■ п╢п╤п╣я─п╣п╩п╬ я─п╬п╥п╠п╦я─п╟я■я┌я▄я│я▐');
 
   if Parsed then
   begin
-    { 3. Л╕тера-зам╕на обов'язкова. }
-    Check(FontFind(G, $FFFD) >= 0, 'л╕тера-зам╕на U+FFFD присутня');
+    { 3. п⌡я√я┌п╣я─п╟-п╥п╟п╪я√п╫п╟ п╬п╠п╬п╡'я▐п╥п╨п╬п╡п╟. }
+    Check(FontFind(G, $FFFD) >= 0, 'п╩я√я┌п╣я─п╟-п╥п╟п╪я√п╫п╟ U+FFFD п©я─п╦я│я┐я┌п╫я▐');
 
-    { 4. Латинська A ╓ в шрифт╕. }
-    Check(FontFind(G, Ord('A')) >= 0, 'л╕тера A присутня');
+    { 4. п⌡п╟я┌п╦п╫я│я▄п╨п╟ A я■ п╡ я┬я─п╦я└я┌я√. }
+    Check(FontFind(G, Ord('A')) >= 0, 'п╩я√я┌п╣я─п╟ A п©я─п╦я│я┐я┌п╫я▐');
 
-    { 5. Не╕снуючий код да╓ -1, а не пад╕ння. }
-    Check(FontFind(G, $10FFFF) = -1, 'нев╕домий код -> -1');
+    { 5. п²п╣я√я│п╫я┐я▌я┤п╦п╧ п╨п╬п╢ п╢п╟я■ -1, п╟ п╫п╣ п©п╟п╢я√п╫п╫я▐. }
+    Check(FontFind(G, $10FFFF) = -1, 'п╫п╣п╡я√п╢п╬п╪п╦п╧ п╨п╬п╢ -> -1');
 
-    { 6. Рендер поверта╓ непорожн╕й текст. }
+    { 6. п═п╣п╫п╢п╣я─ п©п╬п╡п╣я─я┌п╟я■ п╫п╣п©п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌. }
     Rendered := FontRender(G);
-    Check(Length(Rendered) > 0, 'рендер да╓ непорожн╕й текст');
+    Check(Length(Rendered) > 0, 'я─п╣п╫п╢п╣я─ п╢п╟я■ п╫п╣п©п╬я─п╬п╤п╫я√п╧ я┌п╣п╨я│я┌');
   end;
 
-  WriteLn('vy_fontgen selftest: ', Failures, ' збо╖в');
+  WriteLn('vy_fontgen selftest: ', Failures, ' п╥п╠п╬я≈п╡');
   if Failures = 0 then
-    WriteLn('ус╕ перев╕рки пройдено');
+    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(Failures);
 end.

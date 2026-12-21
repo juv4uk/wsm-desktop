@@ -1,23 +1,24 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест атомарного перенесення: зб╕й на будь-якому кроц╕ лиша╓ вих╕дн╕
-  предмети ц╕лими, а ц╕ль без нап╕вготового.
+{ п║п╟п╪п╬я┌п╣я│я┌ п╟я┌п╬п╪п╟я─п╫п╬пЁп╬ п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐: п╥п╠я√п╧ п╫п╟ п╠я┐п╢я▄-я▐п╨п╬п╪я┐ п╨я─п╬я├я√ п╩п╦я┬п╟я■ п╡п╦я┘я√п╢п╫я√
+  п©я─п╣п╢п╪п╣я┌п╦ я├я√п╩п╦п╪п╦, п╟ я├я√п╩я▄ п╠п╣п╥ п╫п╟п©я√п╡пЁп╬я┌п╬п╡п╬пЁп╬.
 
-  Запуск: vy_transfer_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_transfer_selftest --selftest }
 program vy_transfer_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_fm, vy_transfer;
 
 type
-  { Система з уколами збо╖в: N-те коп╕ювання "лама╓ться" п╕сля того, як
-    уже створило ц╕льовий предмет (найг╕рший випадок: нап╕вготове). }
+  { п║п╦я│я┌п╣п╪п╟ п╥ я┐п╨п╬п╩п╟п╪п╦ п╥п╠п╬я≈п╡: N-я┌п╣ п╨п╬п©я√я▌п╡п╟п╫п╫я▐ "п╩п╟п╪п╟я■я┌я▄я│я▐" п©я√я│п╩я▐ я┌п╬пЁп╬, я▐п╨
+    я┐п╤п╣ я│я┌п╡п╬я─п╦п╩п╬ я├я√п╩я▄п╬п╡п╦п╧ п©я─п╣п╢п╪п╣я┌ (п╫п╟п╧пЁя√я─я┬п╦п╧ п╡п╦п©п╟п╢п╬п╨: п╫п╟п©я√п╡пЁп╬я┌п╬п╡п╣). }
   TFaultFs = class(TMemFs)
   public
     CopyCalls: LongInt;
-    FailCopyAt: LongInt;       { 0 - не ламати }
-    FailRemovePath: string;    { шлях, який не видаля╓ться }
+    FailCopyAt: LongInt;       { 0 - п╫п╣ п╩п╟п╪п╟я┌п╦ }
+    FailRemovePath: string;    { я┬п╩я▐я┘, я▐п╨п╦п╧ п╫п╣ п╡п╦п╢п╟п╩я▐я■я┌я▄я│я▐ }
     RO: Boolean;
     function ReadOnly: Boolean; override;
     function Copy(const Src, Dst: string): Boolean; override;
@@ -50,7 +51,7 @@ begin
   Inc(CopyCalls);
   Result := inherited Copy(Src, Dst);
   if Result and (FailCopyAt = CopyCalls) then
-    Result := False;           { створено, але пов╕домлено про зб╕й }
+    Result := False;           { я│я┌п╡п╬я─п╣п╫п╬, п╟п╩п╣ п©п╬п╡я√п╢п╬п╪п╩п╣п╫п╬ п©я─п╬ п╥п╠я√п╧ }
 end;
 
 function TFaultFs.Remove(const P: string): Boolean;
@@ -85,8 +86,8 @@ end;
 
 procedure TestRemoveTree;
 const
-  { Те саме число, що MaxTreeDepth у vy_transfer.pas:76 - воно там
-    не експортоване, тож трима╓мо коп╕ю й стежимо, щоб не роз╕йтись. }
+  { п╒п╣ я│п╟п╪п╣ я┤п╦я│п╩п╬, я┴п╬ MaxTreeDepth я┐ vy_transfer.pas:76 - п╡п╬п╫п╬ я┌п╟п╪
+    п╫п╣ п╣п╨я│п©п╬я─я┌п╬п╡п╟п╫п╣, я┌п╬п╤ я┌я─п╦п╪п╟я■п╪п╬ п╨п╬п©я√я▌ п╧ я│я┌п╣п╤п╦п╪п╬, я┴п╬п╠ п╫п╣ я─п╬п╥я√п╧я┌п╦я│я▄. }
   DepthLimit = 64;
 var
   Fs: TFaultFs;
@@ -95,27 +96,27 @@ var
 begin
   Fs := Fresh;
 
-  { В╕дсутн╕й шлях - не помилка: прибирати н╕чого. False тут означав би,
-    що "прибери, якщо ╓" зв╕ту╓ про зб╕й на порожньому м╕сц╕. }
-  Check('RemoveTree: в╕дсутн╕й шлях -> True', RemoveTree(Fs, '/нема/зовс╕м'));
+  { п▓я√п╢я│я┐я┌п╫я√п╧ я┬п╩я▐я┘ - п╫п╣ п©п╬п╪п╦п╩п╨п╟: п©я─п╦п╠п╦я─п╟я┌п╦ п╫я√я┤п╬пЁп╬. False я┌я┐я┌ п╬п╥п╫п╟я┤п╟п╡ п╠п╦,
+    я┴п╬ "п©я─п╦п╠п╣я─п╦, я▐п╨я┴п╬ я■" п╥п╡я√я┌я┐я■ п©я─п╬ п╥п╠я√п╧ п╫п╟ п©п╬я─п╬п╤п╫я▄п╬п╪я┐ п╪я√я│я├я√. }
+  Check('RemoveTree: п╡я√п╢я│я┐я┌п╫я√п╧ я┬п╩я▐я┘ -> True', RemoveTree(Fs, '/п╫п╣п╪п╟/п╥п╬п╡я│я√п╪'));
 
-  { Реальне дерево прибира╓ться повн╕стю. }
+  { п═п╣п╟п╩я▄п╫п╣ п╢п╣я─п╣п╡п╬ п©я─п╦п╠п╦я─п╟я■я┌я▄я│я▐ п©п╬п╡п╫я√я│я┌я▌. }
   Fs.MakeDir('/t');
   Fs.AddFile('/t/a.txt', 1);
   Fs.MakeDir('/t/sub');
   Fs.AddFile('/t/sub/b.txt', 1);
-  Check('RemoveTree: дерево прибрано', RemoveTree(Fs, '/t'));
-  Check('RemoveTree: теки б╕льше нема', not Fs.Exists('/t'));
+  Check('RemoveTree: п╢п╣я─п╣п╡п╬ п©я─п╦п╠я─п╟п╫п╬', RemoveTree(Fs, '/t'));
+  Check('RemoveTree: я┌п╣п╨п╦ п╠я√п╩я▄я┬п╣ п╫п╣п╪п╟', not Fs.Exists('/t'));
 
-  { Занадто глибоко - чесна в╕дмова, а не переповнення стека. }
-  Fs.MakeDir('/глибоко');
-  Cur := '/глибоко';
+  { п≈п╟п╫п╟п╢я┌п╬ пЁп╩п╦п╠п╬п╨п╬ - я┤п╣я│п╫п╟ п╡я√п╢п╪п╬п╡п╟, п╟ п╫п╣ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ я│я┌п╣п╨п╟. }
+  Fs.MakeDir('/пЁп╩п╦п╠п╬п╨п╬');
+  Cur := '/пЁп╩п╦п╠п╬п╨п╬';
   for I := 1 to DepthLimit + 2 do
   begin
     Cur := Cur + '/d';
     Fs.MakeDir(Cur);
   end;
-  Check('RemoveTree: понад глибину -> False', not RemoveTree(Fs, '/глибоко'));
+  Check('RemoveTree: п©п╬п╫п╟п╢ пЁп╩п╦п╠п╦п╫я┐ -> False', not RemoveTree(Fs, '/пЁп╩п╦п╠п╬п╨п╬'));
 end;
 
 procedure TestHappy;
@@ -125,21 +126,21 @@ var
 begin
   Fs := Fresh;
   R := Go(Fs, ['/src/a.txt', '/src/dir'], '/dst', tmCopy, 0, 0);
-  Check('коп╕ювання: результат Ok', R.Result = trOk);
-  Check('коп╕ювання: обидва предмети в ц╕л╕',
+  Check('п╨п╬п©я√я▌п╡п╟п╫п╫я▐: я─п╣п╥я┐п╩я▄я┌п╟я┌ Ok', R.Result = trOk);
+  Check('п╨п╬п©я√я▌п╡п╟п╫п╫я▐: п╬п╠п╦п╢п╡п╟ п©я─п╣п╢п╪п╣я┌п╦ п╡ я├я√п╩я√',
     Fs.Exists('/dst/a.txt') and Fs.Exists('/dst/dir/c.txt'));
-  Check('коп╕ювання: джерела на м╕сц╕',
+  Check('п╨п╬п©я√я▌п╡п╟п╫п╫я▐: п╢п╤п╣я─п╣п╩п╟ п╫п╟ п╪я√я│я├я√',
     Fs.Exists('/src/a.txt') and Fs.Exists('/src/dir/c.txt'));
   Fs.Free;
 
   Fs := Fresh;
   R := Go(Fs, ['/src/a.txt', '/src/dir'], '/dst', tmMove, 0, 0);
-  Check('перенесення: результат Ok', (R.Result = trOk) and (R.Done = 2));
-  Check('перенесення: джерел нема',
+  Check('п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐: я─п╣п╥я┐п╩я▄я┌п╟я┌ Ok', (R.Result = trOk) and (R.Done = 2));
+  Check('п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐: п╢п╤п╣я─п╣п╩ п╫п╣п╪п╟',
     (not Fs.Exists('/src/a.txt')) and (not Fs.Exists('/src/dir')));
-  Check('перенесення: усе в ц╕л╕',
+  Check('п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐: я┐я│п╣ п╡ я├я√п╩я√',
     Fs.Exists('/dst/a.txt') and Fs.Exists('/dst/dir/c.txt'));
-  Check('перенесення: сус╕дн╕й файл не зачеплено', Fs.Exists('/src/b.txt'));
+  Check('п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐: я│я┐я│я√п╢п╫я√п╧ я└п╟п╧п╩ п╫п╣ п╥п╟я┤п╣п©п╩п╣п╫п╬', Fs.Exists('/src/b.txt'));
   Fs.Free;
 end;
 
@@ -151,46 +152,46 @@ var
 begin
   Fs := Fresh;
   R := Go(Fs, [], '/dst', tmMove, 0, 0);
-  Check('порожн╕й наб╕р', R.Result = trNothingToDo);
-  { Верхня межа набору: б╕льше за TRANSFER_MAX_ITEMS - та сама
-    в╕дмова, що й порожн╕й наб╕р. Без ц╕╓╖ перев╕рки 65-й предмет
-    або мовчки губився, або переповнював масив. }
+  Check('п©п╬я─п╬п╤п╫я√п╧ п╫п╟п╠я√я─', R.Result = trNothingToDo);
+  { п▓п╣я─я┘п╫я▐ п╪п╣п╤п╟ п╫п╟п╠п╬я─я┐: п╠я√п╩я▄я┬п╣ п╥п╟ TRANSFER_MAX_ITEMS - я┌п╟ я│п╟п╪п╟
+    п╡я√п╢п╪п╬п╡п╟, я┴п╬ п╧ п©п╬я─п╬п╤п╫я√п╧ п╫п╟п╠я√я─. п▒п╣п╥ я├я√я■я≈ п©п╣я─п╣п╡я√я─п╨п╦ 65-п╧ п©я─п╣п╢п╪п╣я┌
+    п╟п╠п╬ п╪п╬п╡я┤п╨п╦ пЁя┐п╠п╦п╡я│я▐, п╟п╠п╬ п©п╣я─п╣п©п╬п╡п╫я▌п╡п╟п╡ п╪п╟я│п╦п╡. }
   R := TransferItems(Fs, P, TRANSFER_MAX_ITEMS + 1, '/dst', tmMove, 0, 0);
-  Check('понад межу набору', R.Result = trNothingToDo);
+  Check('п©п╬п╫п╟п╢ п╪п╣п╤я┐ п╫п╟п╠п╬я─я┐', R.Result = trNothingToDo);
 
-  R := Go(Fs, ['/src/a.txt'], '/нема', tmMove, 0, 0);
-  Check('ц╕л╕ нема', R.Result = trTargetMissing);
+  R := Go(Fs, ['/src/a.txt'], '/п╫п╣п╪п╟', tmMove, 0, 0);
+  Check('я├я√п╩я√ п╫п╣п╪п╟', R.Result = trTargetMissing);
   R := Go(Fs, ['/src/a.txt'], '/src/a.txt', tmMove, 0, 0);
-  Check('ц╕ль не каталог', R.Result = trTargetMissing);
-  R := Go(Fs, ['/src/a.txt', '/src/нема.txt'], '/dst', tmMove, 0, 0);
-  Check('другого джерела нема: в╕дмова до першого коп╕ювання',
+  Check('я├я√п╩я▄ п╫п╣ п╨п╟я┌п╟п╩п╬пЁ', R.Result = trTargetMissing);
+  R := Go(Fs, ['/src/a.txt', '/src/п╫п╣п╪п╟.txt'], '/dst', tmMove, 0, 0);
+  Check('п╢я─я┐пЁп╬пЁп╬ п╢п╤п╣я─п╣п╩п╟ п╫п╣п╪п╟: п╡я√п╢п╪п╬п╡п╟ п╢п╬ п©п╣я─я┬п╬пЁп╬ п╨п╬п©я√я▌п╡п╟п╫п╫я▐',
     (R.Result = trSourceMissing) and (R.Failed = 1) and
     (not Fs.Exists('/dst/a.txt')) and (Fs.CopyCalls = 0));
   Fs.AddFile('/dst/b.txt', 1);
   R := Go(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
-  Check('╕м''я вже ╓ в ц╕л╕: н╕чого не скоп╕йовано',
+  Check('я√п╪''я▐ п╡п╤п╣ я■ п╡ я├я√п╩я√: п╫я√я┤п╬пЁп╬ п╫п╣ я│п╨п╬п©я√п╧п╬п╡п╟п╫п╬',
     (R.Result = trTargetExists) and (R.Failed = 1) and
     (not Fs.Exists('/dst/a.txt')) and Fs.Exists('/src/a.txt'));
   Fs.AddDir('/other');
   Fs.AddFile('/other/a.txt', 5);
   R := Go(Fs, ['/src/a.txt', '/other/a.txt'], '/dst', tmCopy, 0, 0);
-  Check('два джерела з однаковим ╕менем', R.Result = trDuplicateName);
+  Check('п╢п╡п╟ п╢п╤п╣я─п╣п╩п╟ п╥ п╬п╢п╫п╟п╨п╬п╡п╦п╪ я√п╪п╣п╫п╣п╪', R.Result = trDuplicateName);
   R := Go(Fs, ['/src'], '/src/dir', tmMove, 0, 0);
-  Check('каталог у свого нащадка - петля', R.Result = trIntoSelf);
+  Check('п╨п╟я┌п╟п╩п╬пЁ я┐ я│п╡п╬пЁп╬ п╫п╟я┴п╟п╢п╨п╟ - п©п╣я┌п╩я▐', R.Result = trIntoSelf);
   R := Go(Fs, ['/src'], '/src', tmCopy, 0, 0);
-  Check('каталог сам у себе - петля', R.Result = trIntoSelf);
+  Check('п╨п╟я┌п╟п╩п╬пЁ я│п╟п╪ я┐ я│п╣п╠п╣ - п©п╣я┌п╩я▐', R.Result = trIntoSelf);
   R := Go(Fs, ['/src/a.txt'], '/dst', tmCopy, 100, 99);
-  Check('браку╓ м╕сця на один байт', R.Result = trNoSpace);
-  Check('п╕сля в╕дмови за м╕сцем н╕чого не створено',
+  Check('п╠я─п╟п╨я┐я■ п╪я√я│я├я▐ п╫п╟ п╬п╢п╦п╫ п╠п╟п╧я┌', R.Result = trNoSpace);
+  Check('п©я√я│п╩я▐ п╡я√п╢п╪п╬п╡п╦ п╥п╟ п╪я√я│я├п╣п╪ п╫я√я┤п╬пЁп╬ п╫п╣ я│я┌п╡п╬я─п╣п╫п╬',
     (not Fs.Exists('/dst/a.txt')) and (Fs.CopyCalls = 0));
   R := Go(Fs, ['/src/a.txt'], '/dst', tmCopy, 100, 100);
-  Check('м╕сця р╕вно ст╕льки, ск╕льки треба', R.Result = trOk);
+  Check('п╪я√я│я├я▐ я─я√п╡п╫п╬ я│я┌я√п╩я▄п╨п╦, я│п╨я√п╩я▄п╨п╦ я┌я─п╣п╠п╟', R.Result = trOk);
   Fs.Free;
 
   Fs := Fresh;
   Fs.RO := True;
   R := Go(Fs, ['/src/a.txt'], '/dst', tmMove, 0, 0);
-  Check('система лише для читання', (R.Result = trReadOnly) and
+  Check('я│п╦я│я┌п╣п╪п╟ п╩п╦я┬п╣ п╢п╩я▐ я┤п╦я┌п╟п╫п╫я▐', (R.Result = trReadOnly) and
     (Fs.CopyCalls = 0));
   Fs.Free;
 end;
@@ -200,54 +201,54 @@ var
   Fs: TFaultFs;
   R: TTransferReport;
 begin
-  { Зб╕й на третьому предмет╕: перш╕ два вже скоп╕йован╕ й мають зникнути. }
+  { п≈п╠я√п╧ п╫п╟ я┌я─п╣я┌я▄п╬п╪я┐ п©я─п╣п╢п╪п╣я┌я√: п©п╣я─я┬я√ п╢п╡п╟ п╡п╤п╣ я│п╨п╬п©я√п╧п╬п╡п╟п╫я√ п╧ п╪п╟я▌я┌я▄ п╥п╫п╦п╨п╫я┐я┌п╦. }
   Fs := Fresh;
   Fs.AddFile('/src/e.txt', 5);
   Fs.FailCopyAt := 3;
   R := Go(Fs, ['/src/a.txt', '/src/dir', '/src/e.txt'], '/dst',
     tmMove, 0, 0);
-  Check('зб╕й на третьому: результат "зроблене прибрано"',
+  Check('п╥п╠я√п╧ п╫п╟ я┌я─п╣я┌я▄п╬п╪я┐: я─п╣п╥я┐п╩я▄я┌п╟я┌ "п╥я─п╬п╠п╩п╣п╫п╣ п©я─п╦п╠я─п╟п╫п╬"',
     (R.Result = trCopyFailed) and (R.Failed = 2));
-  Check('зб╕й: у ц╕л╕ н╕чого не лишилося',
+  Check('п╥п╠я√п╧: я┐ я├я√п╩я√ п╫я√я┤п╬пЁп╬ п╫п╣ п╩п╦я┬п╦п╩п╬я│я▐',
     (not Fs.Exists('/dst/a.txt')) and (not Fs.Exists('/dst/dir')) and
     (not Fs.Exists('/dst/dir/c.txt')) and (not Fs.Exists('/dst/e.txt')));
-  Check('зб╕й: ус╕ джерела ц╕л╕',
+  Check('п╥п╠я√п╧: я┐я│я√ п╢п╤п╣я─п╣п╩п╟ я├я√п╩я√',
     Fs.Exists('/src/a.txt') and Fs.Exists('/src/dir/c.txt') and
     Fs.Exists('/src/e.txt'));
   Fs.Free;
 
-  { Зб╕й на першому: нап╕вготовий предмет теж прибира╓ться. }
+  { п≈п╠я√п╧ п╫п╟ п©п╣я─я┬п╬п╪я┐: п╫п╟п©я√п╡пЁп╬я┌п╬п╡п╦п╧ п©я─п╣п╢п╪п╣я┌ я┌п╣п╤ п©я─п╦п╠п╦я─п╟я■я┌я▄я│я▐. }
   Fs := Fresh;
   Fs.FailCopyAt := 1;
   R := Go(Fs, ['/src/dir'], '/dst', tmMove, 0, 0);
-  Check('зб╕й на першому: ц╕ль порожня',
+  Check('п╥п╠я√п╧ п╫п╟ п©п╣я─я┬п╬п╪я┐: я├я√п╩я▄ п©п╬я─п╬п╤п╫я▐',
     (R.Result = trCopyFailed) and (not Fs.Exists('/dst/dir')) and
     Fs.Exists('/src/dir/c.txt'));
   Fs.Free;
 
-  { Вже ╕снуюче в ц╕л╕ не ч╕па╓ться в╕дкотом. }
+  { п▓п╤п╣ я√я│п╫я┐я▌я┤п╣ п╡ я├я√п╩я√ п╫п╣ я┤я√п©п╟я■я┌я▄я│я▐ п╡я√п╢п╨п╬я┌п╬п╪. }
   Fs := Fresh;
   Fs.AddFile('/dst/mine.txt', 7);
   Fs.FailCopyAt := 2;
   R := Go(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
-  Check('в╕дк╕т не зач╕па╓ чужого в ц╕л╕',
+  Check('п╡я√п╢п╨я√я┌ п╫п╣ п╥п╟я┤я√п©п╟я■ я┤я┐п╤п╬пЁп╬ п╡ я├я√п╩я√',
     (R.Result = trCopyFailed) and Fs.Exists('/dst/mine.txt') and
     (not Fs.Exists('/dst/a.txt')));
   Fs.Free;
 
-  { В╕дк╕т сам не вда╓ться: це видно, а не мовчки ковта╓ться. }
+  { п▓я√п╢п╨я√я┌ я│п╟п╪ п╫п╣ п╡п╢п╟я■я┌я▄я│я▐: я├п╣ п╡п╦п╢п╫п╬, п╟ п╫п╣ п╪п╬п╡я┤п╨п╦ п╨п╬п╡я┌п╟я■я┌я▄я│я▐. }
   Fs := Fresh;
   Fs.FailCopyAt := 2;
   Fs.FailRemovePath := '/dst/a.txt';
   R := Go(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
-  Check('не вдалося прибрати частину: окремий результат ╕ л╕чильник',
+  Check('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╦п╠я─п╟я┌п╦ я┤п╟я│я┌п╦п╫я┐: п╬п╨я─п╣п╪п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌ я√ п╩я√я┤п╦п╩я▄п╫п╦п╨',
     (R.Result = trRollbackIncomplete) and (R.Leftovers = 1));
-  Check('при цьому джерела ц╕л╕', Fs.Exists('/src/a.txt') and
+  Check('п©я─п╦ я├я▄п╬п╪я┐ п╢п╤п╣я─п╣п╩п╟ я├я√п╩я√', Fs.Exists('/src/a.txt') and
     Fs.Exists('/src/b.txt'));
   Fs.Free;
 end;
 
-{ Перейменування в межах тому: швидко, ╕ в╕дк╕т - зворотне перейменування. }
+{ п÷п╣я─п╣п╧п╪п╣п╫я┐п╡п╟п╫п╫я▐ п╡ п╪п╣п╤п╟я┘ я┌п╬п╪я┐: я┬п╡п╦п╢п╨п╬, я√ п╡я√п╢п╨я√я┌ - п╥п╡п╬я─п╬я┌п╫п╣ п©п╣я─п╣п╧п╪п╣п╫я┐п╡п╟п╫п╫я▐. }
 procedure TestRename;
 var
   Fs: TFaultFs;
@@ -255,27 +256,27 @@ var
 begin
   Fs := Fresh;
   R := Go(Fs, ['/src/a.txt', '/src/dir'], '/dst', tmRename, 0, 0);
-  Check('перейменування: Ok без жодного коп╕ювання',
+  Check('п©п╣я─п╣п╧п╪п╣п╫я┐п╡п╟п╫п╫я▐: Ok п╠п╣п╥ п╤п╬п╢п╫п╬пЁп╬ п╨п╬п©я√я▌п╡п╟п╫п╫я▐',
     (R.Result = trOk) and (Fs.CopyCalls = 0));
-  Check('перейменування: предмети в ц╕л╕, джерел нема',
+  Check('п©п╣я─п╣п╧п╪п╣п╫я┐п╡п╟п╫п╫я▐: п©я─п╣п╢п╪п╣я┌п╦ п╡ я├я√п╩я√, п╢п╤п╣я─п╣п╩ п╫п╣п╪п╟',
     Fs.Exists('/dst/a.txt') and Fs.Exists('/dst/dir/c.txt') and
     (not Fs.Exists('/src/a.txt')) and (not Fs.Exists('/src/dir')));
   Fs.Free;
 
-  { Сус╕д у систем╕ збо╖в: трет╓ перейменування не вда╓ться - перш╕ два
-    повертаються на м╕сце. }
+  { п║я┐я│я√п╢ я┐ я│п╦я│я┌п╣п╪я√ п╥п╠п╬я≈п╡: я┌я─п╣я┌я■ п©п╣я─п╣п╧п╪п╣п╫я┐п╡п╟п╫п╫я▐ п╫п╣ п╡п╢п╟я■я┌я▄я│я▐ - п©п╣я─я┬я√ п╢п╡п╟
+    п©п╬п╡п╣я─я┌п╟я▌я┌я▄я│я▐ п╫п╟ п╪я√я│я├п╣. }
   Fs := TFaultFs.Create;
   Fs.AddDir('/s'); Fs.AddDir('/d');
   Fs.AddFile('/s/a', 1); Fs.AddFile('/s/b', 2); Fs.AddFile('/s/c', 3);
-  Fs.AddFile('/d/c', 9);       { ╕м'я зайняте - в╕дмова вже на план╕ }
+  Fs.AddFile('/d/c', 9);       { я√п╪'я▐ п╥п╟п╧п╫я▐я┌п╣ - п╡я√п╢п╪п╬п╡п╟ п╡п╤п╣ п╫п╟ п©п╩п╟п╫я√ }
   R := Go(Fs, ['/s/a', '/s/b', '/s/c'], '/d', tmRename, 0, 0);
-  Check('зайняте ╕м''я: перейменування не починалося',
+  Check('п╥п╟п╧п╫я▐я┌п╣ я√п╪''я▐: п©п╣я─п╣п╧п╪п╣п╫я┐п╡п╟п╫п╫я▐ п╫п╣ п©п╬я┤п╦п╫п╟п╩п╬я│я▐',
     (R.Result = trTargetExists) and Fs.Exists('/s/a') and
     Fs.Exists('/s/b') and (not Fs.Exists('/d/a')));
   Fs.Free;
 end;
 
-{ Те саме через Командер: зб╕й другого коп╕ювання не лиша╓ в ц╕л╕ н╕чого. }
+{ п╒п╣ я│п╟п╪п╣ я┤п╣я─п╣п╥ п п╬п╪п╟п╫п╢п╣я─: п╥п╠я√п╧ п╢я─я┐пЁп╬пЁп╬ п╨п╬п©я√я▌п╡п╟п╫п╫я▐ п╫п╣ п╩п╦я┬п╟я■ п╡ я├я√п╩я√ п╫я√я┤п╬пЁп╬. }
 procedure TestCommander;
 var
   Fs: TFaultFs;
@@ -284,54 +285,54 @@ var
   Undone: Boolean;
 begin
   Fs := TFaultFs.Create;
-  Fs.AddDir('/В╕д'); Fs.AddDir('/До');
-  Fs.AddFile('/В╕д/a.txt', 1);
-  Fs.AddFile('/В╕д/b.txt', 2);
-  Fs.AddFile('/В╕д/c.txt', 3);
-  Fs.AddFile('/До/b.txt', 9);   { вже ╓: пропуска╓ться, як ╕ ран╕ше }
+  Fs.AddDir('/п▓я√п╢'); Fs.AddDir('/п■п╬');
+  Fs.AddFile('/п▓я√п╢/a.txt', 1);
+  Fs.AddFile('/п▓я√п╢/b.txt', 2);
+  Fs.AddFile('/п▓я√п╢/c.txt', 3);
+  Fs.AddFile('/п■п╬/b.txt', 9);   { п╡п╤п╣ я■: п©я─п╬п©я┐я│п╨п╟я■я┌я▄я│я▐, я▐п╨ я√ я─п╟п╫я√я┬п╣ }
   C := TCommander.Create(Fs);
-  C.GoTo_(0, '/В╕д');
-  C.GoTo_(1, '/До');
+  C.GoTo_(0, '/п▓я√п╢');
+  C.GoTo_(1, '/п■п╬');
   C.Active := 0;
-  for I := 1 to 3 do         { 0 - це ".." }
+  for I := 1 to 3 do         { 0 - я├п╣ ".." }
   begin
     C.Panel[0].Cursor := I;
     C.ToggleMark(0);
   end;
-  Fs.FailCopyAt := 2;           { друге з двох коп╕ювань лама╓ться }
-  Check('запит коп╕ювання', C.RequestCopy and (C.Pend.N = 3));
+  Fs.FailCopyAt := 2;           { п╢я─я┐пЁп╣ п╥ п╢п╡п╬я┘ п╨п╬п©я√я▌п╡п╟п╫я▄ п╩п╟п╪п╟я■я┌я▄я│я▐ }
+  Check('п╥п╟п©п╦я┌ п╨п╬п©я√я▌п╡п╟п╫п╫я▐', C.RequestCopy and (C.Pend.N = 3));
   C.Confirm;
-  Check('Командер: зб╕й пакета - н╕чого не скоп╕йовано',
-    (not Fs.Exists('/До/a.txt')) and (not Fs.Exists('/До/c.txt')) and
+  Check('п п╬п╪п╟п╫п╢п╣я─: п╥п╠я√п╧ п©п╟п╨п╣я┌п╟ - п╫я√я┤п╬пЁп╬ п╫п╣ я│п╨п╬п©я√п╧п╬п╡п╟п╫п╬',
+    (not Fs.Exists('/п■п╬/a.txt')) and (not Fs.Exists('/п■п╬/c.txt')) and
     (C.LastDone = 0));
-  Check('Командер: ╕снуюче в ц╕л╕ не зачеплено', Fs.Exists('/До/b.txt'));
-  Check('Командер: джерела ц╕л╕',
-    Fs.Exists('/В╕д/a.txt') and Fs.Exists('/В╕д/b.txt') and
-    Fs.Exists('/В╕д/c.txt'));
-  Check('Командер: пропущен╕ вс╕ (конфл╕кт ╕ невиконаний пакет)',
+  Check('п п╬п╪п╟п╫п╢п╣я─: я√я│п╫я┐я▌я┤п╣ п╡ я├я√п╩я√ п╫п╣ п╥п╟я┤п╣п©п╩п╣п╫п╬', Fs.Exists('/п■п╬/b.txt'));
+  Check('п п╬п╪п╟п╫п╢п╣я─: п╢п╤п╣я─п╣п╩п╟ я├я√п╩я√',
+    Fs.Exists('/п▓я√п╢/a.txt') and Fs.Exists('/п▓я√п╢/b.txt') and
+    Fs.Exists('/п▓я√п╢/c.txt'));
+  Check('п п╬п╪п╟п╫п╢п╣я─: п©я─п╬п©я┐я┴п╣п╫я√ п╡я│я√ (п╨п╬п╫я└п╩я√п╨я┌ я√ п╫п╣п╡п╦п╨п╬п╫п╟п╫п╦п╧ п©п╟п╨п╣я┌)',
     C.LastSkipped = 3);
   Fs.FailCopyAt := 0;
-  for I := 1 to 3 do         { позначки п╕сля виконання скинут╕ }
+  for I := 1 to 3 do         { п©п╬п╥п╫п╟я┤п╨п╦ п©я√я│п╩я▐ п╡п╦п╨п╬п╫п╟п╫п╫я▐ я│п╨п╦п╫я┐я┌я√ }
   begin
     C.Panel[0].Cursor := I;
     C.ToggleMark(0);
   end;
-  Check('повторний запит без збою', C.RequestCopy);
+  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ п╥п╟п©п╦я┌ п╠п╣п╥ п╥п╠п╬я▌', C.RequestCopy);
   C.Confirm;
-  { Значення в самому п╕дпис╕: Check друку╓ лише PASS/FAIL, ╕ без них
-    не видно, ЩО саме роз╕йшлося - файл, LastDone чи LastSkipped. }
-  Check(Format('Командер: без збою коп╕юються два, конфл╕кт пропущено'
+  { п≈п╫п╟я┤п╣п╫п╫я▐ п╡ я│п╟п╪п╬п╪я┐ п©я√п╢п©п╦я│я√: Check п╢я─я┐п╨я┐я■ п╩п╦я┬п╣ PASS/FAIL, я√ п╠п╣п╥ п╫п╦я┘
+    п╫п╣ п╡п╦п╢п╫п╬, п╘п· я│п╟п╪п╣ я─п╬п╥я√п╧я┬п╩п╬я│я▐ - я└п╟п╧п╩, LastDone я┤п╦ LastSkipped. }
+  Check(Format('п п╬п╪п╟п╫п╢п╣я─: п╠п╣п╥ п╥п╠п╬я▌ п╨п╬п©я√я▌я▌я┌я▄я│я▐ п╢п╡п╟, п╨п╬п╫я└п╩я√п╨я┌ п©я─п╬п©я┐я┴п╣п╫п╬'
     + ' [a=%s c=%s Done=%d Skipped=%d]',
-    [BoolToStr(Fs.Exists('/До/a.txt'), True),
-     BoolToStr(Fs.Exists('/До/c.txt'), True),
+    [BoolToStr(Fs.Exists('/п■п╬/a.txt'), True),
+     BoolToStr(Fs.Exists('/п■п╬/c.txt'), True),
      C.LastDone, C.LastSkipped]),
-    Fs.Exists('/До/a.txt') and Fs.Exists('/До/c.txt') and (C.LastDone = 2) and
+    Fs.Exists('/п■п╬/a.txt') and Fs.Exists('/п■п╬/c.txt') and (C.LastDone = 2) and
     (C.LastSkipped = 1));
-  Check('Командер: Undo збер╕г обидва усп╕шн╕ коп╕ювання',
+  Check('п п╬п╪п╟п╫п╢п╣я─: Undo п╥п╠п╣я─я√пЁ п╬п╠п╦п╢п╡п╟ я┐я│п©я√я┬п╫я√ п╨п╬п©я√я▌п╡п╟п╫п╫я▐',
     (C.UndoN = 1) and (C.UndoStack[0].N = 2));
   Undone := C.Undo;
-  Check('Командер: Undo прибира╓ обидв╕ коп╕╖',
-    Undone and (not Fs.Exists('/До/a.txt')) and (not Fs.Exists('/До/c.txt')));
+  Check('п п╬п╪п╟п╫п╢п╣я─: Undo п©я─п╦п╠п╦я─п╟я■ п╬п╠п╦п╢п╡я√ п╨п╬п©я√я≈',
+    Undone and (not Fs.Exists('/п■п╬/a.txt')) and (not Fs.Exists('/п■п╬/c.txt')));
   C.Free;
   Fs.Free;
 end;
@@ -341,22 +342,22 @@ var
   Fs: TFaultFs;
   R: TTransferReport;
 begin
-  { Усе скоп╕йовано, але джерело не видаля╓ться: дан╕ в ц╕л╕ ╓, втрати нема. }
+  { пёя│п╣ я│п╨п╬п©я√п╧п╬п╡п╟п╫п╬, п╟п╩п╣ п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╡п╦п╢п╟п╩я▐я■я┌я▄я│я▐: п╢п╟п╫я√ п╡ я├я√п╩я√ я■, п╡я┌я─п╟я┌п╦ п╫п╣п╪п╟. }
   Fs := Fresh;
   Fs.FailRemovePath := '/src/a.txt';
   R := Go(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
-  Check('джерело не видалилося: "зроблено, лишилося прибрати"',
+  Check('п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╡п╦п╢п╟п╩п╦п╩п╬я│я▐: "п╥я─п╬п╠п╩п╣п╫п╬, п╩п╦я┬п╦п╩п╬я│я▐ п©я─п╦п╠я─п╟я┌п╦"',
     (R.Result = trCommittedLeftovers) and (R.Leftovers = 1));
-  Check('дан╕ ╓ ╕ в ц╕л╕, ╕ в джерел╕: н╕чого не втрачено',
+  Check('п╢п╟п╫я√ я■ я√ п╡ я├я√п╩я√, я√ п╡ п╢п╤п╣я─п╣п╩я√: п╫я√я┤п╬пЁп╬ п╫п╣ п╡я┌я─п╟я┤п╣п╫п╬',
     Fs.Exists('/dst/a.txt') and Fs.Exists('/src/a.txt') and
     Fs.Exists('/dst/b.txt') and (not Fs.Exists('/src/b.txt')));
   Fs.Free;
 
-  { Коп╕ювання не видаля╓ джерел, тож залишк╕в у ньому не бува╓. }
+  { п п╬п©я√я▌п╡п╟п╫п╫я▐ п╫п╣ п╡п╦п╢п╟п╩я▐я■ п╢п╤п╣я─п╣п╩, я┌п╬п╤ п╥п╟п╩п╦я┬п╨я√п╡ я┐ п╫я▄п╬п╪я┐ п╫п╣ п╠я┐п╡п╟я■. }
   Fs := Fresh;
   Fs.FailRemovePath := '/src/a.txt';
   R := Go(Fs, ['/src/a.txt'], '/dst', tmCopy, 0, 0);
-  Check('коп╕ювання не торка╓ться джерел', R.Result = trOk);
+  Check('п╨п╬п©я√я▌п╡п╟п╫п╫я▐ п╫п╣ я┌п╬я─п╨п╟я■я┌я▄я│я▐ п╢п╤п╣я─п╣п╩', R.Result = trOk);
   Fs.Free;
 end;
 
@@ -373,19 +374,19 @@ begin
     Seen[Ord(R)] := TransferResultName(R);
   for I := 0 to High(Seen) do
   begin
-    if (Seen[I] = '') or (Seen[I] = 'нев╕домий результат') then
+    if (Seen[I] = '') or (Seen[I] = 'п╫п╣п╡я√п╢п╬п╪п╦п╧ я─п╣п╥я┐п╩я▄я┌п╟я┌') then
       Dup := True;
     for J := I + 1 to High(Seen) do
       if Seen[I] = Seen[J] then Dup := True;
   end;
-  Check('кожен результат ма╓ власну назву', not Dup);
+  Check('п╨п╬п╤п╣п╫ я─п╣п╥я┐п╩я▄я┌п╟я┌ п╪п╟я■ п╡п╩п╟я│п╫я┐ п╫п╟п╥п╡я┐', not Dup);
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
-  WriteLn('== Атомарне перенесення ==');
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - UTF-8 (п╩я√я┌п╣я─п╟п╩п╦ CP65001); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
+  WriteLn('== п░я┌п╬п╪п╟я─п╫п╣ п©п╣я─п╣п╫п╣я│п╣п╫п╫я▐ ==');
   TestHappy;
   TestPlanRefusals;
   TestRollback;
@@ -395,6 +396,6 @@ begin
   TestLeftovers;
   TestNames;
   WriteLn;
-  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Failures);
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, ', п©я─п╬п╡п╟п╩я√п╡: ', Failures);
   if Failures <> 0 then Halt(1);
 end.

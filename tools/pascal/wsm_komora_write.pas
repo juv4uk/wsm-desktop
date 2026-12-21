@@ -1,28 +1,28 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  wsm_komora_write: потоковий записувач тому "Комори" на хост╕ (ADR 0044, P2).
+  wsm_komora_write: п©п╬я┌п╬п╨п╬п╡п╦п╧ п╥п╟п©п╦я│я┐п╡п╟я┤ я┌п╬п╪я┐ "п п╬п╪п╬я─п╦" п╫п╟ я┘п╬я│я┌я√ (ADR 0044, P2).
 
-  Бере к╕лька пакет╕в (ключ ╕ тека на хост╕) й формату╓ область TStream (файл-образ
-  з в╕дступом Base) у том "Комори" першого покол╕ння: кожен файл чита╓ться потоком
-  ╕ не трима╓ться в пам'ят╕ ц╕лком (у пам'ят╕ лише хеш╕ листк╕в, 32 байти на 4 К╕Б).
-  Результат детерм╕нований: ╕мена за зростанням байт╕в, без часових м╕ток, б╕т
-  виконання лише з режиму власника.
+  п▒п╣я─п╣ п╨я√п╩я▄п╨п╟ п©п╟п╨п╣я┌я√п╡ (п╨п╩я▌я┤ я√ я┌п╣п╨п╟ п╫п╟ я┘п╬я│я┌я√) п╧ я└п╬я─п╪п╟я┌я┐я■ п╬п╠п╩п╟я│я┌я▄ TStream (я└п╟п╧п╩-п╬п╠я─п╟п╥
+  п╥ п╡я√п╢я│я┌я┐п©п╬п╪ Base) я┐ я┌п╬п╪ "п п╬п╪п╬я─п╦" п©п╣я─я┬п╬пЁп╬ п©п╬п╨п╬п╩я√п╫п╫я▐: п╨п╬п╤п╣п╫ я└п╟п╧п╩ я┤п╦я┌п╟я■я┌я▄я│я▐ п©п╬я┌п╬п╨п╬п╪
+  я√ п╫п╣ я┌я─п╦п╪п╟я■я┌я▄я│я▐ п╡ п©п╟п╪'я▐я┌я√ я├я√п╩п╨п╬п╪ (я┐ п©п╟п╪'я▐я┌я√ п╩п╦я┬п╣ я┘п╣я┬я√ п╩п╦я│я┌п╨я√п╡, 32 п╠п╟п╧я┌п╦ п╫п╟ 4 п я√п▒).
+  п═п╣п╥я┐п╩я▄я┌п╟я┌ п╢п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫п╦п╧: я√п╪п╣п╫п╟ п╥п╟ п╥я─п╬я│я┌п╟п╫п╫я▐п╪ п╠п╟п╧я┌я√п╡, п╠п╣п╥ я┤п╟я│п╬п╡п╦я┘ п╪я√я┌п╬п╨, п╠я√я┌
+  п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╩п╦я┬п╣ п╥ я─п╣п╤п╦п╪я┐ п╡п╩п╟я│п╫п╦п╨п╟.
 
-  Межа безпеки: модуль пише лише у переданий пот╕к ╕ не в╕дкрива╓ пристро╖в; шлях
-  образу в╕дхиля╓ викликач (wsm_komora_image). Вих╕дн╕ дерева читаються через
-  lstat: символьн╕ посилання не розкриваються, пристро╖, сокети й канали
-  в╕дхиляються.
+  п°п╣п╤п╟ п╠п╣п╥п©п╣п╨п╦: п╪п╬п╢я┐п╩я▄ п©п╦я┬п╣ п╩п╦я┬п╣ я┐ п©п╣я─п╣п╢п╟п╫п╦п╧ п©п╬я┌я√п╨ я√ п╫п╣ п╡я√п╢п╨я─п╦п╡п╟я■ п©я─п╦я│я┌я─п╬я≈п╡; я┬п╩я▐я┘
+  п╬п╠я─п╟п╥я┐ п╡я√п╢я┘п╦п╩я▐я■ п╡п╦п╨п╩п╦п╨п╟я┤ (wsm_komora_image). п▓п╦я┘я√п╢п╫я√ п╢п╣я─п╣п╡п╟ я┤п╦я┌п╟я▌я┌я▄я│я▐ я┤п╣я─п╣п╥
+  lstat: я│п╦п╪п╡п╬п╩я▄п╫я√ п©п╬я│п╦п╩п╟п╫п╫я▐ п╫п╣ я─п╬п╥п╨я─п╦п╡п╟я▌я┌я▄я│я▐, п©я─п╦я│я┌я─п╬я≈, я│п╬п╨п╣я┌п╦ п╧ п╨п╟п╫п╟п╩п╦
+  п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐.
 
-  П╕сля запису KomoraVerify в╕дкрива╓ ТОЙ САМИЙ пот╕к читачем wsm_komora_read ╕
-  зв╕ря╓ кожен пакет з вих╕дною текою (╕мена, види, режими, розм╕ри, SHA-256).
+  п÷я√я│п╩я▐ п╥п╟п©п╦я│я┐ KomoraVerify п╡я√п╢п╨я─п╦п╡п╟я■ п╒п·п≥ п║п░п°п≤п≥ п©п╬я┌я√п╨ я┤п╦я┌п╟я┤п╣п╪ wsm_komora_read я√
+  п╥п╡я√я─я▐я■ п╨п╬п╤п╣п╫ п©п╟п╨п╣я┌ п╥ п╡п╦я┘я√п╢п╫п╬я▌ я┌п╣п╨п╬я▌ (я√п╪п╣п╫п╟, п╡п╦п╢п╦, я─п╣п╤п╦п╪п╦, я─п╬п╥п╪я√я─п╦, SHA-256).
 
-  Не робить: оновлення наявного тому (лише форматування з нуля), транзакц╕╖
-  ядра (P4), збирання см╕ття (P5). Публ╕кац╕я покол╕ння: дан╕, flush, м╕тки L0
-  ╕ L1, flush, м╕тки L2 ╕ L3, flush; доведення ст╕йкост╕ ця посл╕довн╕сть не да╓
+  п²п╣ я─п╬п╠п╦я┌я▄: п╬п╫п╬п╡п╩п╣п╫п╫я▐ п╫п╟я▐п╡п╫п╬пЁп╬ я┌п╬п╪я┐ (п╩п╦я┬п╣ я└п╬я─п╪п╟я┌я┐п╡п╟п╫п╫я▐ п╥ п╫я┐п╩я▐), я┌я─п╟п╫п╥п╟п╨я├я√я≈
+  я▐п╢я─п╟ (P4), п╥п╠п╦я─п╟п╫п╫я▐ я│п╪я√я┌я┌я▐ (P5). п÷я┐п╠п╩я√п╨п╟я├я√я▐ п©п╬п╨п╬п╩я√п╫п╫я▐: п╢п╟п╫я√, flush, п╪я√я┌п╨п╦ L0
+  я√ L1, flush, п╪я√я┌п╨п╦ L2 я√ L3, flush; п╢п╬п╡п╣п╢п╣п╫п╫я▐ я│я┌я√п╧п╨п╬я│я┌я√ я├я▐ п©п╬я│п╩я√п╢п╬п╡п╫я√я│я┌я▄ п╫п╣ п╢п╟я■
   (NOT_VERIFIED, ADR 0044).
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_write;
 
 interface
@@ -31,7 +31,7 @@ uses
   SysUtils, Classes, wsm_sha256, wsm_komora_types, wsm_komora_read;
 
 const
-  KwMaxFileSize = High(LongWord);        { Length вказ╕вника u32 }
+  KwMaxFileSize = High(LongWord);        { Length п╡п╨п╟п╥я√п╡п╫п╦п╨п╟ u32 }
   KwMaxDirEntries = 100000;
 
 type
@@ -41,18 +41,18 @@ type
   end;
   TKwPackages = array of TKwPackage;
 
-{ 64 hex-л╕тери в ключ. }
+{ 64 hex-п╩я√я┌п╣я─п╦ п╡ п╨п╩я▌я┤. }
 function KomoraKeyFromHex(const Hex: string; out Key: TKmHash): Boolean;
 
-{ Сформувати том у [Base, Base + Blocks*4096) потоку. Пише спершу нул╕ в м╕тки. }
+{ п║я└п╬я─п╪я┐п╡п╟я┌п╦ я┌п╬п╪ я┐ [Base, Base + Blocks*4096) п©п╬я┌п╬п╨я┐. п÷п╦я┬п╣ я│п©п╣я─я┬я┐ п╫я┐п╩я√ п╡ п╪я√я┌п╨п╦. }
 function KomoraFormat(S: TStream; Base: Int64; Blocks: QWord; const Seed: string;
   const Pkgs: TKwPackages; out Err: string): Boolean;
 
-{ В╕дкрити том читачем ╕ зв╕рити з вих╕дними теками. }
+{ п▓я√п╢п╨я─п╦я┌п╦ я┌п╬п╪ я┤п╦я┌п╟я┤п╣п╪ я√ п╥п╡я√я─п╦я┌п╦ п╥ п╡п╦я┘я√п╢п╫п╦п╪п╦ я┌п╣п╨п╟п╪п╦. }
 function KomoraVerify(S: TStream; Base: Int64; Blocks: QWord; const Pkgs: TKwPackages;
   out Generation: QWord; out Err: string): Boolean;
 
-{ Еталонний перел╕к теки (той самий формат, що й у wsm_komora_walk). }
+{ п∙я┌п╟п╩п╬п╫п╫п╦п╧ п©п╣я─п╣п╩я√п╨ я┌п╣п╨п╦ (я┌п╬п╧ я│п╟п╪п╦п╧ я└п╬я─п╪п╟я┌, я┴п╬ п╧ я┐ wsm_komora_walk). }
 function KomoraHostListing(const Dir: string; out Err: string): string;
 
 implementation
@@ -64,7 +64,7 @@ type
   EKw = class(Exception);
   TNames = array of string;
 
-{ ---------- обх╕д теки на хост╕ ---------- }
+{ ---------- п╬п╠я┘я√п╢ я┌п╣п╨п╦ п╫п╟ я┘п╬я│я┌я√ ---------- }
 
 function ByteCompare(const A, B: string): Integer;
 var
@@ -101,12 +101,12 @@ end;
 procedure CheckName(const Name, Where: string);
 begin
   if (Length(Name) < 1) or (Length(Name) > KmMaxNameLen) then
-    raise EKw.Create('╕м''я довшe за ' + IntToStr(KmMaxNameLen) + ' байт╕в або порожн╓: ' + Where);
+    raise EKw.Create('я√п╪''я▐ п╢п╬п╡я┬e п╥п╟ ' + IntToStr(KmMaxNameLen) + ' п╠п╟п╧я┌я√п╡ п╟п╠п╬ п©п╬я─п╬п╤п╫я■: ' + Where);
   if (Pos('/', Name) > 0) or (Pos(#0, Name) > 0) or (Name = '.') or (Name = '..') then
-    raise EKw.Create('недопустиме ╕м''я: ' + Where);
+    raise EKw.Create('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╣ я√п╪''я▐: ' + Where);
 end;
 
-{ ╤мена в тец╕ за зростанням байт╕в (без . ╕ ..). }
+{ п├п╪п╣п╫п╟ п╡ я┌п╣я├я√ п╥п╟ п╥я─п╬я│я┌п╟п╫п╫я▐п╪ п╠п╟п╧я┌я√п╡ (п╠п╣п╥ . я√ ..). }
 procedure ListDir(const Path: string; out Names: TNames);
 var
   Sr: TSearchRec;
@@ -126,7 +126,7 @@ begin
         if N > KwMaxDirEntries then
         begin
           FindClose(Sr);
-          raise EKw.Create('у тец╕ забагато запис╕в: ' + Path);
+          raise EKw.Create('я┐ я┌п╣я├я√ п╥п╟п╠п╟пЁп╟я┌п╬ п╥п╟п©п╦я│я√п╡: ' + Path);
         end;
       end;
     until FindNext(Sr) <> 0;
@@ -148,7 +148,7 @@ var
   St: Stat;
 begin
   if fpLstat(PChar(Path), St) <> 0 then
-    raise EKw.Create('не вдалося прочитати: ' + Path);
+    raise EKw.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦: ' + Path);
   Result.Size := St.st_size;
   Result.Exec := False;
   if fpS_ISDIR(St.st_mode) then
@@ -161,16 +161,16 @@ begin
   else if fpS_ISLNK(St.st_mode) then
     Result.Kind := KmKindSymlink
   else
-    raise EKw.Create('тип файла не п╕дтриму╓ться (лише звичайн╕ файли, теки, символьн╕ посилання): ' + Path);
+    raise EKw.Create('я┌п╦п© я└п╟п╧п╩п╟ п╫п╣ п©я√п╢я┌я─п╦п╪я┐я■я┌я▄я│я▐ (п╩п╦я┬п╣ п╥п╡п╦я┤п╟п╧п╫я√ я└п╟п╧п╩п╦, я┌п╣п╨п╦, я│п╦п╪п╡п╬п╩я▄п╫я√ п©п╬я│п╦п╩п╟п╫п╫я▐): ' + Path);
 end;
 
 function ReadLinkOf(const Path: string): string;
 begin
   Result := fpReadLink(Path);
   if Result = '' then
-    raise EKw.Create('не вдалося прочитати символьне посилання: ' + Path);
+    raise EKw.Create('п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ я│п╦п╪п╡п╬п╩я▄п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐: ' + Path);
   if Length(Result) > KmMaxInlineSymlink then
-    raise EKw.Create('ц╕ль символьного посилання довша за ' + IntToStr(KmMaxInlineSymlink) + ': ' + Path);
+    raise EKw.Create('я├я√п╩я▄ я│п╦п╪п╡п╬п╩я▄п╫п╬пЁп╬ п©п╬я│п╦п╩п╟п╫п╫я▐ п╢п╬п╡я┬п╟ п╥п╟ ' + IntToStr(KmMaxInlineSymlink) + ': ' + Path);
 end;
 
 function HashFile(const Path: string; Size: Int64): string;
@@ -192,14 +192,14 @@ begin
     begin
       N := F.Read(Buf[0], SizeOf(Buf));
       if N <= 0 then
-        raise EKw.Create('файл зм╕нився п╕д час читання: ' + Path);
+        raise EKw.Create('я└п╟п╧п╩ п╥п╪я√п╫п╦п╡я│я▐ п©я√п╢ я┤п╟я│ я┤п╦я┌п╟п╫п╫я▐: ' + Path);
       if N > Left then
-        raise EKw.Create('файл зм╕нився п╕д час читання: ' + Path);
+        raise EKw.Create('я└п╟п╧п╩ п╥п╪я√п╫п╦п╡я│я▐ п©я√п╢ я┤п╟я│ я┤п╦я┌п╟п╫п╫я▐: ' + Path);
       Sha256Update(C, @Buf[0], N);
       Left := Left - N;
     end;
     if F.Read(Buf[0], 1) <> 0 then
-      raise EKw.Create('файл зм╕нився п╕д час читання: ' + Path);
+      raise EKw.Create('я└п╟п╧п╩ п╥п╪я√п╫п╦п╡я│я▐ п©я√п╢ я┤п╟я│ я┤п╦я┌п╟п╫п╫я▐: ' + Path);
     Sha256Final(C, D);
     for I := 0 to 31 do
       Result := Result + LowerCase(IntToHex(D[I], 2));
@@ -220,7 +220,7 @@ var
   J: Integer;
 begin
   if Depth > KmMaxPathDepth then
-    raise EKw.Create('дерево глибше за ' + IntToStr(KmMaxPathDepth) + ' р╕вн╕в: ' + Dir);
+    raise EKw.Create('п╢п╣я─п╣п╡п╬ пЁп╩п╦п╠я┬п╣ п╥п╟ ' + IntToStr(KmMaxPathDepth) + ' я─я√п╡п╫я√п╡: ' + Dir);
   ListDir(Dir, Names);
   for I := 0 to High(Names) do
   begin
@@ -236,7 +236,7 @@ begin
       KmKindFile:
         begin
           if St.Size > KwMaxFileSize then
-            raise EKw.Create('файл б╕льший за 4 Г╕Б - 1: ' + P);
+            raise EKw.Create('я└п╟п╧п╩ п╠я√п╩я▄я┬п╦п╧ п╥п╟ 4 п⌠я√п▒ - 1: ' + P);
           Sha := HashFile(P, St.Size);
           Out_ := Out_ + Prefix + Names[I] + ' file ' + IntToStr(Ord(St.Exec)) + ' ' +
             IntToStr(St.Size) + ' ' + Sha + #10;
@@ -271,7 +271,7 @@ begin
   end;
 end;
 
-{ ---------- записувач ---------- }
+{ ---------- п╥п╟п©п╦я│я┐п╡п╟я┤ ---------- }
 
 type
   TKw = class
@@ -310,11 +310,11 @@ function TKw.Alloc(Blocks: QWord): QWord;
 begin
   Result := NextFree;
   if (Blocks > Total) or (NextFree + Blocks > Total - KmTailReservedBlocks) then
-    raise EKw.Create('недостатньо м╕сця у розд╕л╕ "Комори"');
+    raise EKw.Create('п╫п╣п╢п╬я│я┌п╟я┌п╫я▄п╬ п╪я√я│я├я▐ я┐ я─п╬п╥п╢я√п╩я√ "п п╬п╪п╬я─п╦"');
   NextFree := NextFree + Blocks;
 end;
 
-{ Записати дан╕, добит╕ нулями до ц╕лих блок╕в. }
+{ п≈п╟п©п╦я│п╟я┌п╦ п╢п╟п╫я√, п╢п╬п╠п╦я┌я√ п╫я┐п╩я▐п╪п╦ п╢п╬ я├я√п╩п╦я┘ п╠п╩п╬п╨я√п╡. }
 function TKw.WriteObject(const Data: AnsiString; Kind: Byte): TKmBlockPtr;
 var
   Blocks: QWord;
@@ -335,7 +335,7 @@ begin
   Result.Birth := Gen;
 end;
 
-{ Р╕вн╕ дерева хеш╕в: див. docs/KOMORA-FORMAT.md. Leaves.Length = DataBlocks >= 2. }
+{ п═я√п╡п╫я√ п╢п╣я─п╣п╡п╟ я┘п╣я┬я√п╡: п╢п╦п╡. docs/KOMORA-FORMAT.md. Leaves.Length = DataBlocks >= 2. }
 procedure TKw.WriteMerkle(const Leaves: array of TKmHash; DataBlocks: QWord;
   out TreeBlock: QWord; out Levels: LongWord; out Root: TKmHash);
 var
@@ -367,7 +367,7 @@ begin
     Next := nil;
   end;
   if Length(Lvl) > KmMaxTreeLevels then
-    raise EKw.Create('дерево хеш╕в глибше за допустиме');
+    raise EKw.Create('п╢п╣я─п╣п╡п╬ я┘п╣я┬я√п╡ пЁп╩п╦п╠я┬п╣ п╥п╟ п╢п╬п©я┐я│я┌п╦п╪п╣');
   Levels := Length(Lvl);
   TotalTree := 0;
   for I := 0 to High(Lvl) do
@@ -449,7 +449,7 @@ begin
       begin
         Rd := F.Read(Buf[1 + Got], N - Got);
         if Rd <= 0 then
-          raise EKw.Create('файл зм╕нився п╕д час читання: ' + Path);
+          raise EKw.Create('я└п╟п╧п╩ п╥п╪я√п╫п╦п╡я│я▐ п©я√п╢ я┤п╟я│ я┤п╦я┌п╟п╫п╫я▐: ' + Path);
         Got := Got + Rd;
       end;
       Left := Left - N;
@@ -457,7 +457,7 @@ begin
       S.WriteBuffer(Buf[1], KmBlockSize);
     end;
     if F.Read(Buf[1], 1) <> 0 then
-      raise EKw.Create('файл зм╕нився п╕д час читання: ' + Path);
+      raise EKw.Create('я└п╟п╧п╩ п╥п╪я√п╫п╦п╡я│я▐ п©я√п╢ я┤п╟я│ я┤п╦я┌п╟п╫п╫я▐: ' + Path);
   finally
     F.Free;
   end;
@@ -508,7 +508,7 @@ var
   Pad1: Byte;
 begin
   if Depth > KmMaxPathDepth then
-    raise EKw.Create('дерево глибше за ' + IntToStr(KmMaxPathDepth) + ' р╕вн╕в: ' + Dir);
+    raise EKw.Create('п╢п╣я─п╣п╡п╬ пЁп╩п╦п╠я┬п╣ п╥п╟ ' + IntToStr(KmMaxPathDepth) + ' я─я√п╡п╫я√п╡: ' + Dir);
   ListDir(Dir, Names);
   SetLength(Ents, Length(Names));
   for I := 0 to High(Names) do
@@ -522,7 +522,7 @@ begin
       KmKindFile:
         begin
           if St.Size > KwMaxFileSize then
-            raise EKw.Create('файл б╕льший за 4 Г╕Б - 1: ' + P);
+            raise EKw.Create('я└п╟п╧п╩ п╠я√п╩я▄я┬п╦п╧ п╥п╟ 4 п⌠я√п▒ - 1: ' + P);
           if St.Size <= KmMaxInlineBytes then
           begin
             SetLength(Content, St.Size);
@@ -531,9 +531,9 @@ begin
               Fs := TFileStream.Create(P, fmOpenRead or fmShareDenyNone);
               try
                 if Fs.Read(Content[1], St.Size) <> St.Size then
-                  raise EKw.Create('файл зм╕нився п╕д час читання: ' + P);
+                  raise EKw.Create('я└п╟п╧п╩ п╥п╪я√п╫п╦п╡я│я▐ п©я√п╢ я┤п╟я│ я┤п╦я┌п╟п╫п╫я▐: ' + P);
                 if Fs.Read(Pad1, 1) <> 0 then
-                  raise EKw.Create('файл зм╕нився п╕д час читання: ' + P);
+                  raise EKw.Create('я└п╟п╧п╩ п╥п╪я√п╫п╦п╡я│я▐ п©я√п╢ я┤п╟я│ я┤п╦я┌п╟п╫п╫я▐: ' + P);
               finally
                 Fs.Free;
               end;
@@ -622,7 +622,7 @@ begin
       Exit;
     end;
     if Lvl >= KmMaxIndexLevel then
-      raise EKw.Create('╕ндекс пакет╕в глибший за допустиме');
+      raise EKw.Create('я√п╫п╢п╣п╨я│ п©п╟п╨п╣я┌я√п╡ пЁп╩п╦п╠я┬п╦п╧ п╥п╟ п╢п╬п©я┐я│я┌п╦п╪п╣');
     Cur := Nxt;
     Inc(Lvl);
   end;
@@ -672,14 +672,14 @@ begin
   Err := '';
   if (S = nil) or (Base < 0) or (Blocks < KmMinTotalBlocks) then
   begin
-    Err := 'розд╕л замалий для "Комори" (м╕н╕мум ' + IntToStr(KmMinTotalBlocks) + ' блок╕в по 4 К╕Б)';
+    Err := 'я─п╬п╥п╢я√п╩ п╥п╟п╪п╟п╩п╦п╧ п╢п╩я▐ "п п╬п╪п╬я─п╦" (п╪я√п╫я√п╪я┐п╪ ' + IntToStr(KmMinTotalBlocks) + ' п╠п╩п╬п╨я√п╡ п©п╬ 4 п я√п▒)';
     Exit;
   end;
   for I := 0 to High(Pkgs) do
     for J := I + 1 to High(Pkgs) do
       if CompareByte(Pkgs[I].Key[0], Pkgs[J].Key[0], 32) = 0 then
       begin
-        Err := 'дв╕ч╕ той самий ключ пакета';
+        Err := 'п╢п╡я√я┤я√ я┌п╬п╧ я│п╟п╪п╦п╧ п╨п╩я▌я┤ п©п╟п╨п╣я┌п╟';
         Exit;
       end;
   W := TKw.Create;
@@ -690,7 +690,7 @@ begin
     W.NextFree := KmFirstDataBlock;
     W.Gen := 1;
     try
-      { м╕тки спершу нулями: старого слота не лиша╓ться }
+      { п╪я√я┌п╨п╦ я│п©п╣я─я┬я┐ п╫я┐п╩я▐п╪п╦: я│я┌п╟я─п╬пЁп╬ я│п╩п╬я┌п╟ п╫п╣ п╩п╦я┬п╟я■я┌я▄я│я▐ }
       SetLength(Zero, KmLabelBlocks * KmBlockSize);
       FillChar(Zero[1], Length(Zero), 0);
       W.Put(0, Zero);
@@ -698,7 +698,7 @@ begin
       W.Put(Blocks - 2 * KmLabelBlocks, Zero);
       W.Put(Blocks - KmLabelBlocks, Zero);
 
-      { пакети за зростанням ключа }
+      { п©п╟п╨п╣я┌п╦ п╥п╟ п╥я─п╬я│я┌п╟п╫п╫я▐п╪ п╨п╩я▌я┤п╟ }
       SetLength(Order, Length(Pkgs));
       for I := 0 to High(Order) do Order[I] := I;
       for I := 1 to High(Order) do
@@ -717,13 +717,13 @@ begin
       for I := 0 to High(Order) do
       begin
         if not DirectoryExists(Pkgs[Order[I]].Dir) then
-          raise EKw.Create('нема теки пакета: ' + Pkgs[Order[I]].Dir);
+          raise EKw.Create('п╫п╣п╪п╟ я┌п╣п╨п╦ п©п╟п╨п╣я┌п╟: ' + Pkgs[Order[I]].Dir);
         Keys[I] := Pkgs[Order[I]].Key;
         Ptrs[I] := W.WriteTree(Pkgs[Order[I]].Dir, 1);
       end;
       Idx := W.WriteIndex(Keys, Ptrs);
 
-      { к╕льця: одне, покол╕ння 1 }
+      { п╨я√п╩я▄я├я▐: п╬п╢п╫п╣, п©п╬п╨п╬п╩я√п╫п╫я▐ 1 }
       FillChar(Rec, SizeOf(Rec), 0);
       Rec.Generation := 1;
       Rec.IndexRoot := Idx;
@@ -735,7 +735,7 @@ begin
       Move(Data[1], Pad[1], KmRingRecordSize);
       At := W.Alloc(1);
       W.Put(At, Pad);
-      Sha256Buf(@Pad[1], KmBlockSize, Id);     { кор╕нь Меркла одного блока = SHA-256 блока }
+      Sha256Buf(@Pad[1], KmBlockSize, Id);     { п╨п╬я─я√п╫я▄ п°п╣я─п╨п╩п╟ п╬п╢п╫п╬пЁп╬ п╠п╩п╬п╨п╟ = SHA-256 п╠п╩п╬п╨п╟ }
       FillChar(Th, SizeOf(Th), 0);
       Move(KmTableMagic[0], Th.Magic[0], 8);
       Th.RecordSize := KmRingRecordSize;
@@ -801,7 +801,7 @@ begin
   Result := True;
 end;
 
-{ ---------- перев╕рка ---------- }
+{ ---------- п©п╣я─п╣п╡я√я─п╨п╟ ---------- }
 
 type
   TStreamCtx = record
@@ -845,21 +845,21 @@ begin
   Rc := KmOpen(V, @StreamRead, @Ctx, Blocks);
   if Rc <> KmOk then
   begin
-    Err := 'читач не в╕дкрив том: ' + StrPas(KmErrorName(Rc));
+    Err := 'я┤п╦я┌п╟я┤ п╫п╣ п╡я√п╢п╨я─п╦п╡ я┌п╬п╪: ' + StrPas(KmErrorName(Rc));
     Exit;
   end;
   Generation := V.Slot.Generation;
   Rc := KmRingCount(V, RingN);
   if Rc <> KmOk then
   begin
-    Err := 'к╕льця не читаються: ' + StrPas(KmErrorName(Rc));
+    Err := 'п╨я√п╩я▄я├я▐ п╫п╣ я┤п╦я┌п╟я▌я┌я▄я│я▐: ' + StrPas(KmErrorName(Rc));
     Exit;
   end;
   WalkErr := KmOk;
   Got := WalkIndex(V);
   if WalkErr <> KmOk then
   begin
-    Err := 'читач не пройшов дерево: ' + StrPas(KmErrorName(WalkErr));
+    Err := 'я┤п╦я┌п╟я┤ п╫п╣ п©я─п╬п╧я┬п╬п╡ п╢п╣я─п╣п╡п╬: ' + StrPas(KmErrorName(WalkErr));
     Exit;
   end;
   SetLength(Order, Length(Pkgs));
@@ -884,14 +884,14 @@ begin
     Listing := KomoraHostListing(Pkgs[Order[I]].Dir, E2);
     if E2 <> '' then
     begin
-      Err := 'вих╕дну теку не вдалося прочитати для зв╕рки: ' + E2;
+      Err := 'п╡п╦я┘я√п╢п╫я┐ я┌п╣п╨я┐ п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ п╢п╩я▐ п╥п╡я√я─п╨п╦: ' + E2;
       Exit;
     end;
     Want := Want + 'pkg ' + Hex + #10 + Listing;
   end;
   if Got <> Want then
   begin
-    Err := 'вм╕ст тому не зб╕га╓ться з вих╕дними теками';
+    Err := 'п╡п╪я√я│я┌ я┌п╬п╪я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╡п╦я┘я√п╢п╫п╦п╪п╦ я┌п╣п╨п╟п╪п╦';
     Exit;
   end;
   Result := True;

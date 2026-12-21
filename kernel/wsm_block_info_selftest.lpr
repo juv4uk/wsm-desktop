@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест тексту про диск для в╕кна ~Система~ (K6). Без зал╕за. }
+{ п║п╟п╪п╬я┌п╣я│я┌ я┌п╣п╨я│я┌я┐ п©я─п╬ п╢п╦я│п╨ п╢п╩я▐ п╡я√п╨п╫п╟ ~п║п╦я│я┌п╣п╪п╟~ (K6). п▒п╣п╥ п╥п╟п╩я√п╥п╟. }
 program wsm_block_info_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm_block_info;
@@ -23,7 +23,7 @@ end;
 function LineOf(const Info: TWsmKernelBlockInfo): string;
 begin
   if not WsmBlockInfoLine(Info, Result) then
-    Result := '<нема╓>';
+    Result := '<п╫п╣п╪п╟я■>';
 end;
 
 var
@@ -37,127 +37,127 @@ begin
   I.Bus := 0; I.Dev := 3; I.Func := 0;
 
   WsmBlockInfoReset;
-  Check('до проби в╕кно н╕чого не показу╓', not WsmBlockInfoStorageLine(L) and (L = ''));
+  Check('п╢п╬ п©я─п╬п╠п╦ п╡я√п╨п╫п╬ п╫я√я┤п╬пЁп╬ п╫п╣ п©п╬п╨п╟п╥я┐я■', not WsmBlockInfoStorageLine(L) and (L = ''));
 
   I.State := bpsAbsent;
-  Check('пристрою нема╓', LineOf(I) = 'Диск: VirtIO нема╓');
+  Check('п©я─п╦я│я┌я─п╬я▌ п╫п╣п╪п╟я■', LineOf(I) = 'п■п╦я│п╨: VirtIO п╫п╣п╪п╟я■');
   I.State := bpsSkipped;
-  Check('пропущено', LineOf(I) = 'Диск: пропущено');
+  Check('п©я─п╬п©я┐я┴п╣п╫п╬', LineOf(I) = 'п■п╦я│п╨: п©я─п╬п©я┐я┴п╣п╫п╬');
   I.State := bpsFailed;
-  Check('зб╕й назива╓ адресу', LineOf(I) = 'Диск 00:03.0: зб╕й');
+  Check('п╥п╠я√п╧ п╫п╟п╥п╦п╡п╟я■ п╟п╢я─п╣я│я┐', LineOf(I) = 'п■п╦я│п╨ 00:03.0: п╥п╠я√п╧');
 
   I.State := bpsReady;
-  Check('готовий, але не чита╓ться: не об╕ця╓ читання', LineOf(I) = 'Диск 00:03.0: не чита╓ться');
+  Check('пЁп╬я┌п╬п╡п╦п╧, п╟п╩п╣ п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐: п╫п╣ п╬п╠я√я├я▐я■ я┤п╦я┌п╟п╫п╫я▐', LineOf(I) = 'п■п╦я│п╨ 00:03.0: п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐');
   I.ReadOk := True;
-  Check('чита╓ться без кадру WSMB', LineOf(I) = 'Диск 00:03.0: без кадру WSMB');
+  Check('я┤п╦я┌п╟я■я┌я▄я│я▐ п╠п╣п╥ п╨п╟п╢я─я┐ WSMB', LineOf(I) = 'п■п╦я│п╨ 00:03.0: п╠п╣п╥ п╨п╟п╢я─я┐ WSMB');
   I.FrameOk := True;
-  Check('читання з кадром', LineOf(I) = 'Диск 00:03.0: читання');
-  Check('слово ~запис~ не з`явля╓ться без доказаного запису', Pos('запис', LineOf(I)) = 0);
+  Check('я┤п╦я┌п╟п╫п╫я▐ п╥ п╨п╟п╢я─п╬п╪', LineOf(I) = 'п■п╦я│п╨ 00:03.0: я┤п╦я┌п╟п╫п╫я▐');
+  Check('я│п╩п╬п╡п╬ ~п╥п╟п©п╦я│~ п╫п╣ п╥`я▐п╡п╩я▐я■я┌я▄я│я▐ п╠п╣п╥ п╢п╬п╨п╟п╥п╟п╫п╬пЁп╬ п╥п╟п©п╦я│я┐', Pos('п╥п╟п©п╦я│', LineOf(I)) = 0);
   I.WriteTested := True;
-  Check('запис доведений', LineOf(I) = 'Диск 00:03.0: читання, запис');
+  Check('п╥п╟п©п╦я│ п╢п╬п╡п╣п╢п╣п╫п╦п╧', LineOf(I) = 'п■п╦я│п╨ 00:03.0: я┤п╦я┌п╟п╫п╫я▐, п╥п╟п©п╦я│');
 
-  { Адреса: ш╕стнадцяткова, з нулями, функц╕я одна цифра. }
+  { п░п╢я─п╣я│п╟: я┬я√я│я┌п╫п╟п╢я├я▐я┌п╨п╬п╡п╟, п╥ п╫я┐п╩я▐п╪п╦, я└я┐п╫п╨я├я√я▐ п╬п╢п╫п╟ я├п╦я└я─п╟. }
   I.Bus := $1F; I.Dev := $0A; I.Func := 5;
-  Check('адреса пишеться ш╕стнадцятково', LineOf(I) = 'Диск 1f:0a.5: читання, запис');
+  Check('п╟п╢я─п╣я│п╟ п©п╦я┬п╣я┌я▄я│я▐ я┬я√я│я┌п╫п╟п╢я├я▐я┌п╨п╬п╡п╬', LineOf(I) = 'п■п╦я│п╨ 1f:0a.5: я┤п╦я┌п╟п╫п╫я▐, п╥п╟п©п╦я│');
   I.Func := 15;
-  Check('функц╕я PCI не виходить за 0..7', Pos('.7:', LineOf(I)) > 0);
+  Check('я└я┐п╫п╨я├я√я▐ PCI п╫п╣ п╡п╦я┘п╬п╢п╦я┌я▄ п╥п╟ 0..7', Pos('.7:', LineOf(I)) > 0);
 
-  { Жоден стан не да╓ рядка, довшого за межу в╕кна. }
+  { п√п╬п╢п╣п╫ я│я┌п╟п╫ п╫п╣ п╢п╟я■ я─я▐п╢п╨п╟, п╢п╬п╡я┬п╬пЁп╬ п╥п╟ п╪п╣п╤я┐ п╡я√п╨п╫п╟. }
   I.Bus := $FF; I.Dev := $1F; I.Func := 7;
   for S := Low(S) to High(S) do
   begin
     I.State := S;
     if WsmBlockInfoLine(I, L) then
-      Check('довжина рядка для стану ' + IntToStr(Ord(S)), Length(L) <= WsmBlockLineMax);
+      Check('п╢п╬п╡п╤п╦п╫п╟ я─я▐п╢п╨п╟ п╢п╩я▐ я│я┌п╟п╫я┐ ' + IntToStr(Ord(S)), Length(L) <= WsmBlockLineMax);
   end;
 
-  { Зн╕мок, який чита╓ хук. }
+  { п≈п╫я√п╪п╬п╨, я▐п╨п╦п╧ я┤п╦я┌п╟я■ я┘я┐п╨. }
   WsmBlockInfo := I;
   WsmBlockInfo.State := bpsReady;
-  Check('хук в╕дда╓ рядок з╕ зн╕мка', WsmBlockInfoStorageLine(L) and (Pos('Диск ff:1f.7', L) = 1));
+  Check('я┘я┐п╨ п╡я√п╢п╢п╟я■ я─я▐п╢п╬п╨ п╥я√ п╥п╫я√п╪п╨п╟', WsmBlockInfoStorageLine(L) and (Pos('п■п╦я│п╨ ff:1f.7', L) = 1));
   WsmBlockInfoReset;
-  Check('скидання поверта╓ ~не пробували~', not WsmBlockInfoStorageLine(L));
+  Check('я│п╨п╦п╢п╟п╫п╫я▐ п©п╬п╡п╣я─я┌п╟я■ ~п╫п╣ п©я─п╬п╠я┐п╡п╟п╩п╦~', not WsmBlockInfoStorageLine(L));
 
-  { SATA (K6): рядок не об╕ця╓ б╕льше, н╕ж дов╕в режим. }
+  { SATA (K6): я─я▐п╢п╬п╨ п╫п╣ п╬п╠я√я├я▐я■ п╠я√п╩я▄я┬п╣, п╫я√п╤ п╢п╬п╡я√п╡ я─п╣п╤п╦п╪. }
   WsmAhciInfoReset;
-  Check('SATA: проби не було, рядка нема', not WsmAhciInfoLine(WsmAhciInfo, L));
+  Check('SATA: п©я─п╬п╠п╦ п╫п╣ п╠я┐п╩п╬, я─я▐п╢п╨п╟ п╫п╣п╪п╟', not WsmAhciInfoLine(WsmAhciInfo, L));
   FillChar(A, SizeOf(A), 0);
   A.Bus := 0; A.Dev := $1F; A.Func := 2;
   A.State := bpsAbsent;
-  Check('SATA: контролера нема╓', WsmAhciInfoLine(A, L) and (L = 'SATA: контролера нема╓'));
+  Check('SATA: п╨п╬п╫я┌я─п╬п╩п╣я─п╟ п╫п╣п╪п╟я■', WsmAhciInfoLine(A, L) and (L = 'SATA: п╨п╬п╫я┌я─п╬п╩п╣я─п╟ п╫п╣п╪п╟я■'));
   A.State := bpsSkipped;
-  Check('SATA: пропущено', WsmAhciInfoLine(A, L) and (L = 'SATA: пропущено'));
+  Check('SATA: п©я─п╬п©я┐я┴п╣п╫п╬', WsmAhciInfoLine(A, L) and (L = 'SATA: п©я─п╬п©я┐я┴п╣п╫п╬'));
   A.State := bpsFailed;
-  Check('SATA: зб╕й назива╓ адресу', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: зб╕й'));
+  Check('SATA: п╥п╠я√п╧ п╫п╟п╥п╦п╡п╟я■ п╟п╢я─п╣я│я┐', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: п╥п╠я√п╧'));
   A.State := bpsReady;
   A.Inventory := True;
   A.SataDisks := 0;
-  Check('SATA: огляд без диск╕в', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: диск╕в нема (огляд)'));
+  Check('SATA: п╬пЁп╩я▐п╢ п╠п╣п╥ п╢п╦я│п╨я√п╡', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: п╢п╦я│п╨я√п╡ п╫п╣п╪п╟ (п╬пЁп╩я▐п╢)'));
   A.SataDisks := 3;
-  Check('SATA: огляд не об╕ця╓ читання', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: диск╕в 3 (огляд)') and
-    (Pos('читання', L) = 0));
+  Check('SATA: п╬пЁп╩я▐п╢ п╫п╣ п╬п╠я√я├я▐я■ я┤п╦я┌п╟п╫п╫я▐', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: п╢п╦я│п╨я√п╡ 3 (п╬пЁп╩я▐п╢)') and
+    (Pos('я┤п╦я┌п╟п╫п╫я▐', L) = 0));
   A.SataDisks := 12;
-  Check('SATA: двозначне число диск╕в', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: диск╕в 12 (огляд)'));
+  Check('SATA: п╢п╡п╬п╥п╫п╟я┤п╫п╣ я┤п╦я│п╩п╬ п╢п╦я│п╨я√п╡', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: п╢п╦я│п╨я√п╡ 12 (п╬пЁп╩я▐п╢)'));
   A.Inventory := False;
   A.SataDisks := 2;
   A.ReadOk := 0;
-  Check('SATA: активний режим без прочитаного диска не об╕ця╓ читання',
-    WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: не чита╓ться'));
+  Check('SATA: п╟п╨я┌п╦п╡п╫п╦п╧ я─п╣п╤п╦п╪ п╠п╣п╥ п©я─п╬я┤п╦я┌п╟п╫п╬пЁп╬ п╢п╦я│п╨п╟ п╫п╣ п╬п╠я√я├я▐я■ я┤п╦я┌п╟п╫п╫я▐',
+    WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐'));
   A.ReadOk := 2;
-  Check('SATA: прочитано два диски', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: диск 2, читання'));
+  Check('SATA: п©я─п╬я┤п╦я┌п╟п╫п╬ п╢п╡п╟ п╢п╦я│п╨п╦', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: п╢п╦я│п╨ 2, я┤п╦я┌п╟п╫п╫я▐'));
   A.Bus := $FF; A.Dev := $1F; A.Func := 7;
-  Check('SATA: найдовша адреса вм╕щу╓ться', WsmAhciInfoLine(A, L) and (Length(L) <= WsmBlockLineMax));
+  Check('SATA: п╫п╟п╧п╢п╬п╡я┬п╟ п╟п╢я─п╣я│п╟ п╡п╪я√я┴я┐я■я┌я▄я│я▐', WsmAhciInfoLine(A, L) and (Length(L) <= WsmBlockLineMax));
   A.State := bpsNotProbed;
-  Check('SATA: стан ~не пробували~ мовчить', not WsmAhciInfoLine(A, L));
+  Check('SATA: я│я┌п╟п╫ ~п╫п╣ п©я─п╬п╠я┐п╡п╟п╩п╦~ п╪п╬п╡я┤п╦я┌я▄', not WsmAhciInfoLine(A, L));
 
-  { ╤ндексований хук для в╕кна ~Система~. }
+  { п├п╫п╢п╣п╨я│п╬п╡п╟п╫п╦п╧ я┘я┐п╨ п╢п╩я▐ п╡я√п╨п╫п╟ ~п║п╦я│я┌п╣п╪п╟~. }
   WsmBlockInfoReset;
   WsmAhciInfoReset;
   WsmAhciInfo := A;
   WsmAhciInfo.State := bpsReady;
   WsmAhciInfo.Inventory := True;
-  Check('хук: ╕ндекс 0 мовчить без проби VirtIO', not WsmStorageLine(0, L));
-  Check('хук: ╕ндекс 1 в╕дда╓ SATA', WsmStorageLine(1, L) and (Pos('SATA ', L) = 1));
-  Check('хук: ╕ндекс поза межами мовчить', (not WsmStorageLine(3, L)) and (not WsmStorageLine(-1, L)) and
+  Check('я┘я┐п╨: я√п╫п╢п╣п╨я│ 0 п╪п╬п╡я┤п╦я┌я▄ п╠п╣п╥ п©я─п╬п╠п╦ VirtIO', not WsmStorageLine(0, L));
+  Check('я┘я┐п╨: я√п╫п╢п╣п╨я│ 1 п╡я√п╢п╢п╟я■ SATA', WsmStorageLine(1, L) and (Pos('SATA ', L) = 1));
+  Check('я┘я┐п╨: я√п╫п╢п╣п╨я│ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ п╪п╬п╡я┤п╦я┌я▄', (not WsmStorageLine(3, L)) and (not WsmStorageLine(-1, L)) and
     (L = ''));
   WsmAhciInfoReset;
 
-  { NVMe (K6): рядок не об╕ця╓ б╕льше, н╕ж дов╕в режим. }
+  { NVMe (K6): я─я▐п╢п╬п╨ п╫п╣ п╬п╠я√я├я▐я■ п╠я√п╩я▄я┬п╣, п╫я√п╤ п╢п╬п╡я√п╡ я─п╣п╤п╦п╪. }
   WsmNvmeInfoReset;
-  Check('NVMe: проби не було, рядка нема', not WsmNvmeInfoLine(WsmNvmeInfo, L));
+  Check('NVMe: п©я─п╬п╠п╦ п╫п╣ п╠я┐п╩п╬, я─я▐п╢п╨п╟ п╫п╣п╪п╟', not WsmNvmeInfoLine(WsmNvmeInfo, L));
   FillChar(N, SizeOf(N), 0);
   N.Bus := 3; N.Dev := 0; N.Func := 0;
   N.State := bpsAbsent;
-  Check('NVMe: контролера нема╓', WsmNvmeInfoLine(N, L) and (L = 'NVMe: контролера нема╓'));
+  Check('NVMe: п╨п╬п╫я┌я─п╬п╩п╣я─п╟ п╫п╣п╪п╟я■', WsmNvmeInfoLine(N, L) and (L = 'NVMe: п╨п╬п╫я┌я─п╬п╩п╣я─п╟ п╫п╣п╪п╟я■'));
   N.State := bpsSkipped;
-  Check('NVMe: пропущено', WsmNvmeInfoLine(N, L) and (L = 'NVMe: пропущено'));
+  Check('NVMe: п©я─п╬п©я┐я┴п╣п╫п╬', WsmNvmeInfoLine(N, L) and (L = 'NVMe: п©я─п╬п©я┐я┴п╣п╫п╬'));
   N.State := bpsFailed;
-  Check('NVMe: зб╕й назива╓ адресу', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: зб╕й'));
+  Check('NVMe: п╥п╠я√п╧ п╫п╟п╥п╦п╡п╟я■ п╟п╢я─п╣я│я┐', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: п╥п╠я√п╧'));
   N.State := bpsReady;
   N.Inventory := True;
   N.VsMajor := 1; N.VsMinor := 4;
-  Check('NVMe: огляд показу╓ верс╕ю й не об╕ця╓ читання', WsmNvmeInfoLine(N, L) and
-    (L = 'NVMe 03:00.0: v1.4 (огляд)') and (Pos('читання', L) = 0) and (Pos('диск', L) = 0));
+  Check('NVMe: п╬пЁп╩я▐п╢ п©п╬п╨п╟п╥я┐я■ п╡п╣я─я│я√я▌ п╧ п╫п╣ п╬п╠я√я├я▐я■ я┤п╦я┌п╟п╫п╫я▐', WsmNvmeInfoLine(N, L) and
+    (L = 'NVMe 03:00.0: v1.4 (п╬пЁп╩я▐п╢)') and (Pos('я┤п╦я┌п╟п╫п╫я▐', L) = 0) and (Pos('п╢п╦я│п╨', L) = 0));
   N.VsMajor := 2; N.VsMinor := 0;
-  Check('NVMe: верс╕я 2.0', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: v2.0 (огляд)'));
+  Check('NVMe: п╡п╣я─я│я√я▐ 2.0', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: v2.0 (п╬пЁп╩я▐п╢)'));
   N.Inventory := False;
   N.ReadOk := False;
-  Check('NVMe: активний режим без прочитаного сектора не об╕ця╓ читання',
-    WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: не чита╓ться'));
+  Check('NVMe: п╟п╨я┌п╦п╡п╫п╦п╧ я─п╣п╤п╦п╪ п╠п╣п╥ п©я─п╬я┤п╦я┌п╟п╫п╬пЁп╬ я│п╣п╨я┌п╬я─п╟ п╫п╣ п╬п╠я√я├я▐я■ я┤п╦я┌п╟п╫п╫я▐',
+    WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: п╫п╣ я┤п╦я┌п╟я■я┌я▄я│я▐'));
   N.ReadOk := True;
-  Check('NVMe: сектор прочитано', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: диск, читання'));
+  Check('NVMe: я│п╣п╨я┌п╬я─ п©я─п╬я┤п╦я┌п╟п╫п╬', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: п╢п╦я│п╨, я┤п╦я┌п╟п╫п╫я▐'));
   N.Bus := $FF; N.Dev := $1F; N.Func := 7;
   N.Inventory := True; N.VsMajor := 255; N.VsMinor := 255;
-  Check('NVMe: найдовший рядок вм╕щу╓ться', WsmNvmeInfoLine(N, L) and (Length(L) <= WsmBlockLineMax));
+  Check('NVMe: п╫п╟п╧п╢п╬п╡я┬п╦п╧ я─я▐п╢п╬п╨ п╡п╪я√я┴я┐я■я┌я▄я│я▐', WsmNvmeInfoLine(N, L) and (Length(L) <= WsmBlockLineMax));
   N.State := bpsNotProbed;
-  Check('NVMe: стан ~не пробували~ мовчить', not WsmNvmeInfoLine(N, L));
+  Check('NVMe: я│я┌п╟п╫ ~п╫п╣ п©я─п╬п╠я┐п╡п╟п╩п╦~ п╪п╬п╡я┤п╦я┌я▄', not WsmNvmeInfoLine(N, L));
 
   WsmNvmeInfoReset;
   WsmNvmeInfo := N;
   WsmNvmeInfo.State := bpsReady;
   WsmNvmeInfo.Inventory := False; WsmNvmeInfo.ReadOk := True;
-  Check('хук: ╕ндекс 2 в╕дда╓ NVMe', WsmStorageLine(2, L) and (Pos('NVMe ', L) = 1));
-  Check('хук: к╕льк╕сть рядк╕в 3', WsmStorageLines = 3);
+  Check('я┘я┐п╨: я√п╫п╢п╣п╨я│ 2 п╡я√п╢п╢п╟я■ NVMe', WsmStorageLine(2, L) and (Pos('NVMe ', L) = 1));
+  Check('я┘я┐п╨: п╨я√п╩я▄п╨я√я│я┌я▄ я─я▐п╢п╨я√п╡ 3', WsmStorageLines = 3);
   WsmNvmeInfoReset;
 
   WriteLn('checks=', Checks, ' failures=', Failures);

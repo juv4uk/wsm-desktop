@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode fpc}{$CODEPAGE UTF8}
 program inline_modifier;
-{ Дв╕ форми модиф╕катора: п╕сля крапки з комою ╕ перед нею. FPC прийма╓
-  обидв╕, тож К╕сточка теж мусить - ╕ так само ╕гнорувати його. }
+{ п■п╡я√ я└п╬я─п╪п╦ п╪п╬п╢п╦я└я√п╨п╟я┌п╬я─п╟: п©я√я│п╩я▐ п╨я─п╟п©п╨п╦ п╥ п╨п╬п╪п╬я▌ я√ п©п╣я─п╣п╢ п╫п╣я▌. FPC п©я─п╦п╧п╪п╟я■
+  п╬п╠п╦п╢п╡я√, я┌п╬п╤ п я√я│я┌п╬я┤п╨п╟ я┌п╣п╤ п╪я┐я│п╦я┌я▄ - я√ я┌п╟п╨ я│п╟п╪п╬ я√пЁп╫п╬я─я┐п╡п╟я┌п╦ п╧п╬пЁп╬. }
 function Twice(X: LongInt): LongInt inline;
 begin
   Twice := X + X;

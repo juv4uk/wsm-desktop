@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6 самотест wsm_virtio_blk_pci: модель пристрою VirtIO 1.0 (PCI command, common cfg, notify,
-  split queue) проводить повний шлях Bind -> Negotiate -> ConfigureQueue -> читання/запис/flush
-  сектора через справжн╕ wsm_virtio_blk ╕ wsm_dma. Модель в╕дтворю╓ правила специф╕кац╕╖:
-  скидання, FEATURES_OK, який пристр╕й може зняти, queue_enable, NEEDS_RESET. Для кожно╖
-  в╕дмови окремий негативний тест. Модель не ╓ доказом повед╕нки справжнього пристрою:
-  це робить QEMU-прог╕н ядра (kernel/qemu-virtio-blk.sh).
+  K6 я│п╟п╪п╬я┌п╣я│я┌ wsm_virtio_blk_pci: п╪п╬п╢п╣п╩я▄ п©я─п╦я│я┌я─п╬я▌ VirtIO 1.0 (PCI command, common cfg, notify,
+  split queue) п©я─п╬п╡п╬п╢п╦я┌я▄ п©п╬п╡п╫п╦п╧ я┬п╩я▐я┘ Bind -> Negotiate -> ConfigureQueue -> я┤п╦я┌п╟п╫п╫я▐/п╥п╟п©п╦я│/flush
+  я│п╣п╨я┌п╬я─п╟ я┤п╣я─п╣п╥ я│п©я─п╟п╡п╤п╫я√ wsm_virtio_blk я√ wsm_dma. п°п╬п╢п╣п╩я▄ п╡я√п╢я┌п╡п╬я─я▌я■ п©я─п╟п╡п╦п╩п╟ я│п©п╣я├п╦я└я√п╨п╟я├я√я≈:
+  я│п╨п╦п╢п╟п╫п╫я▐, FEATURES_OK, я▐п╨п╦п╧ п©я─п╦я│я┌я─я√п╧ п╪п╬п╤п╣ п╥п╫я▐я┌п╦, queue_enable, NEEDS_RESET. п■п╩я▐ п╨п╬п╤п╫п╬я≈
+  п╡я√п╢п╪п╬п╡п╦ п╬п╨я─п╣п╪п╦п╧ п╫п╣пЁп╟я┌п╦п╡п╫п╦п╧ я┌п╣я│я┌. п°п╬п╢п╣п╩я▄ п╫п╣ я■ п╢п╬п╨п╟п╥п╬п╪ п©п╬п╡п╣п╢я√п╫п╨п╦ я│п©я─п╟п╡п╤п╫я▄п╬пЁп╬ п©я─п╦я│я┌я─п╬я▌:
+  я├п╣ я─п╬п╠п╦я┌я▄ QEMU-п©я─п╬пЁя√п╫ я▐п╢я─п╟ (kernel/qemu-virtio-blk.sh).
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_virtio_blk_pci_selftest;
 uses wsm_block,wsm_dma,wsm_virtio_pci,wsm_virtio_blk,wsm_virtio_blk_pci;
 
@@ -119,7 +119,7 @@ begin
       else begin
         F^.Status:=Byte(V);
         if (V and 8)<>0 then
-          { Пристр╕й зн╕ма╓ FEATURES_OK, якщо драйвер попросив бодай один б╕т, якого в╕н не пропону╓. }
+          { п÷я─п╦я│я┌я─я√п╧ п╥п╫я√п╪п╟я■ FEATURES_OK, я▐п╨я┴п╬ п╢я─п╟п╧п╡п╣я─ п©п╬п©я─п╬я│п╦п╡ п╠п╬п╢п╟п╧ п╬п╢п╦п╫ п╠я√я┌, я▐п╨п╬пЁп╬ п╡я√п╫ п╫п╣ п©я─п╬п©п╬п╫я┐я■. }
           if F^.RejectFeatures or ((F^.DrvFeat and not F^.DevFeatures)<>0) then
             F^.Status:=F^.Status and not Byte(8);
         if ((V and 4)<>0) and F^.RefuseDriverOk then F^.Status:=F^.Status and not Byte(4);
@@ -144,7 +144,7 @@ begin V:=0; Result:=Mmio(PFake(C),P,W,False,V); end;
 function MmioWr(C:Pointer;P:QWord;W:Byte;V:LongWord):Boolean; cdecl;
 var T:LongWord;
 begin T:=V; Result:=Mmio(PFake(C),P,W,True,T);
-  { Запис у notify: пристр╕й обробля╓ запит у DMA-стор╕нц╕, як справжн╕й virtio-blk. }
+  { п≈п╟п©п╦я│ я┐ notify: п©я─п╦я│я┌я─я√п╧ п╬п╠я─п╬п╠п╩я▐я■ п╥п╟п©п╦я┌ я┐ DMA-я│я┌п╬я─я√п╫я├я√, я▐п╨ я│п©я─п╟п╡п╤п╫я√п╧ virtio-blk. }
   if Result and (P>=NOTIFY) and (P<NOTIFY+NOTIFY_LEN) then
     if PFake(C)^.Complete and (PFake(C)^.QEnable=1) then
     begin
@@ -192,8 +192,8 @@ begin
   FillChar(Storage,SizeOf(Storage),0);
   Page:=PByte((PtrUInt(@Storage[0])+$FFF) and not PtrUInt($FFF));
   FillChar(Fake,SizeOf(Fake),0); Fake.Page:=Page; Fake.Complete:=True;
-  Fake.PciCmd:=$0100;           { SERR# вже сто╖ть: Bind мусить його зберегти }
-  Fake.PciStatusHi:=$0010;      { б╕т ~╓ список можливостей~: не можна писати назад }
+  Fake.PciCmd:=$0100;           { SERR# п╡п╤п╣ я│я┌п╬я≈я┌я▄: Bind п╪я┐я│п╦я┌я▄ п╧п╬пЁп╬ п╥п╠п╣я─п╣пЁя┌п╦ }
+  Fake.PciStatusHi:=$0010;      { п╠я√я┌ ~я■ я│п©п╦я│п╬п╨ п╪п╬п╤п╩п╦п╡п╬я│я┌п╣п╧~: п╫п╣ п╪п╬п╤п╫п╟ п©п╦я│п╟я┌п╦ п╫п╟п╥п╟п╢ }
   Fake.DevFeatures:=WSM_VIRTIO_F_VERSION_1 or WSM_VIRTIO_BLK_F_FLUSH;
   Fake.QMax:=8; Fake.QSize:=8; Fake.QNotifyOff:=0;
   for I:=0 to WSM_BLOCK_SIZE-1 do Fake.Sector[I]:=Byte(I*7+3);
@@ -209,7 +209,7 @@ begin
   FillChar(Drv,SizeOf(Drv),0); FillChar(Dev,SizeOf(Dev),0);
 end;
 
-{ Повний ланцюг: Bind + Init. Поверта╓ результат Init ╕ помилки обох шар╕в. }
+{ п÷п╬п╡п╫п╦п╧ п╩п╟п╫я├я▌пЁ: Bind + Init. п÷п╬п╡п╣я─я┌п╟я■ я─п╣п╥я┐п╩я▄я┌п╟я┌ Init я√ п©п╬п╪п╦п╩п╨п╦ п╬п╠п╬я┘ я┬п╟я─я√п╡. }
 function Bring(out Bound:Boolean):Boolean;
 begin
   Bound:=WsmVirtioBlkPciBind(Drv,Env,Transport,PE);
@@ -223,7 +223,7 @@ var Ok,Bound:Boolean; Buf,Buf2:TBlockBuffer; I,Total:LongInt; Same:Boolean;
     Blk:TBlockDevice;
 
 begin
-  { ---------- нормальний шлях ---------- }
+  { ---------- п╫п╬я─п╪п╟п╩я▄п╫п╦п╧ я┬п╩я▐я┘ ---------- }
   Reset;
   Fake.DevFeatures:=Fake.DevFeatures or (QWord(1) shl 28) or (QWord(1) shl 29) or
     (QWord(1) shl 33) or (QWord(1) shl 34) or (QWord(1) shl 1) or (QWord(1) shl 6);
@@ -257,7 +257,7 @@ begin
   Check('block adapter is usable',Assigned(Blk.ReadBlock) and Blk.ReadBlock(Blk.Context,0,Buf));
   Check('fences were issued around queue publication',Fake.Fences>=2);
 
-  { ---------- пристр╕й в╕дхиля╓ або не вм╕╓ ---------- }
+  { ---------- п©я─п╦я│я┌я─я√п╧ п╡я√п╢я┘п╦п╩я▐я■ п╟п╠п╬ п╫п╣ п╡п╪я√я■ ---------- }
   Reset; Fake.DevFeatures:=WSM_VIRTIO_BLK_F_FLUSH;
   Ok:=Bring(Bound);
   Check('legacy-only device (no VERSION_1) is refused',Bound and not Ok and (BE=vbeVersion1));
@@ -281,7 +281,7 @@ begin
   Ok:=Bring(Bound);
   Check('device that never completes reset times out',Bound and not Ok and (Drv.LastError=vbpResetTimeout));
 
-  { ---------- черга ---------- }
+  { ---------- я┤п╣я─пЁп╟ ---------- }
   Reset; Fake.QMax:=0;
   Ok:=Bring(Bound);
   Check('missing queue 0 is refused',not Ok and (BE=vbeQueueConfig) and (Drv.LastError=vbpQueueMissing));
@@ -313,7 +313,7 @@ begin
   Ok:=Bring(Bound);
   Check('NEEDS_RESET after DRIVER_OK is refused',not Ok and (Drv.LastError=vbpNeedsReset));
 
-  { ---------- PCI та MMIO ---------- }
+  { ---------- PCI я┌п╟ MMIO ---------- }
   Reset; Fake.PciIgnoreWrite:=True;
   Ok:=Bring(Bound);
   Check('PCI command that does not stick is refused',(not Bound) and (PE=vbpPciNotEnabled));
@@ -346,7 +346,7 @@ begin
   end;
   Check('a failure at any single MMIO access never yields a ready device',Same);
 
-  { ---------- запити ---------- }
+  { ---------- п╥п╟п©п╦я┌п╦ ---------- }
   Reset; Fake.Complete:=False;
   Ok:=Bring(Bound);
   Check('init works while the device never completes requests',Ok);

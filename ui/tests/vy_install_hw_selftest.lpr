@@ -1,17 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самоперев╕рка зн╕мка обладнання ╕ побудови д╕алогу.
+{ п║п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ п╥п╫я√п╪п╨п╟ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ я√ п©п╬п╠я┐п╢п╬п╡п╦ п╢я√п╟п╩п╬пЁя┐.
 
-  Кожна перев╕рка ловить конкретну регрес╕ю: без виправлення вона
-  червона, з виправленням зелена.
+  п п╬п╤п╫п╟ п©п╣я─п╣п╡я√я─п╨п╟ п╩п╬п╡п╦я┌я▄ п╨п╬п╫п╨я─п╣я┌п╫я┐ я─п╣пЁя─п╣я│я√я▌: п╠п╣п╥ п╡п╦п©я─п╟п╡п╩п╣п╫п╫я▐ п╡п╬п╫п╟
+  я┤п╣я─п╡п╬п╫п╟, п╥ п╡п╦п©я─п╟п╡п╩п╣п╫п╫я▐п╪ п╥п╣п╩п╣п╫п╟.
 
-  Запуск: vy_install_hw_selftest --selftest
+  п≈п╟п©я┐я│п╨: vy_install_hw_selftest --selftest
   ADR 0017. }
 
 program vy_install_hw_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_ctrl, vy_install, vy_install_hw, vy_install_dlg;
 
 var
@@ -33,8 +34,8 @@ end;
 function MakeEv(const Snapshot: THwSnapshot): TInstallerEvidence;
 begin
   InstallerEvidenceClear(Result);
-  { Backend evidence мусить належати тому самому зв╕ту, схем╕,
-    проф╕лю та абсолютному ╕ндексу диска, що й апаратний зн╕мок. }
+  { Backend evidence п╪я┐я│п╦я┌я▄ п╫п╟п╩п╣п╤п╟я┌п╦ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐ п╥п╡я√я┌я┐, я│я┘п╣п╪я√,
+    п©я─п╬я└я√п╩я▌ я┌п╟ п╟п╠я│п╬п╩я▌я┌п╫п╬п╪я┐ я√п╫п╢п╣п╨я│я┐ п╢п╦я│п╨п╟, я┴п╬ п╧ п╟п©п╟я─п╟я┌п╫п╦п╧ п╥п╫я√п╪п╬п╨. }
   Result.ReportPresent := Snapshot.Report <> hrsMissing;
   Result.ReportFresh := Snapshot.Report = hrsFresh;
   Result.ReportId := Snapshot.ReportId;
@@ -71,112 +72,112 @@ var
   Step: TInstallerStep;
   AllOk: Boolean;
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - UTF-8 (п╩я√я┌п╣я─п╟п╩п╦ CP65001); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: vy_install_hw_selftest --selftest');
+    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_install_hw_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== Синтетичн╕ машини ==');
+  WriteLn('== п║п╦п╫я┌п╣я┌п╦я┤п╫я√ п╪п╟я┬п╦п╫п╦ ==');
 
   Hw := SyntheticVerified;
-  Check('╓ зв╕т ╕ проф╕ль: зв╕т св╕жий', Hw.Report = hrsFresh);
-  Check('╓ зв╕т ╕ проф╕ль: проф╕ль з доказами', Hw.ProfileHasEvidence);
-  Check('╓ зв╕т ╕ проф╕ль: придатний диск ╓', HwUsableDiskCount(Hw) = 1);
-  Check('╓ зв╕т ╕ проф╕ль: причина в╕дсутня', HwBlockReason(Hw) = '');
+  Check('я■ п╥п╡я√я┌ я√ п©я─п╬я└я√п╩я▄: п╥п╡я√я┌ я│п╡я√п╤п╦п╧', Hw.Report = hrsFresh);
+  Check('я■ п╥п╡я√я┌ я√ п©я─п╬я└я√п╩я▄: п©я─п╬я└я√п╩я▄ п╥ п╢п╬п╨п╟п╥п╟п╪п╦', Hw.ProfileHasEvidence);
+  Check('я■ п╥п╡я√я┌ я√ п©я─п╬я└я√п╩я▄: п©я─п╦п╢п╟я┌п╫п╦п╧ п╢п╦я│п╨ я■', HwUsableDiskCount(Hw) = 1);
+  Check('я■ п╥п╡я√я┌ я√ п©я─п╬я└я√п╩я▄: п©я─п╦я┤п╦п╫п╟ п╡я√п╢я│я┐я┌п╫я▐', HwBlockReason(Hw) = '');
 
   Hw := SyntheticNoProfile;
-  Check('без проф╕лю: проф╕ль не обрано', Hw.ProfileSlug = '');
-  Check('без проф╕лю: зв╕т усе ще св╕жий', Hw.Report = hrsFresh);
+  Check('п╠п╣п╥ п©я─п╬я└я√п╩я▌: п©я─п╬я└я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬', Hw.ProfileSlug = '');
+  Check('п╠п╣п╥ п©я─п╬я└я√п╩я▌: п╥п╡я√я┌ я┐я│п╣ я┴п╣ я│п╡я√п╤п╦п╧', Hw.Report = hrsFresh);
 
   Hw := SyntheticNoReport;
-  Check('без зв╕ту: стан "нема╓"', Hw.Report = hrsMissing);
-  Check('без зв╕ту: дал╕ не можна', not HwAllowsProfile(Hw));
-  Check('без зв╕ту: причина названа', Pos('нема╓', HwBlockReason(Hw)) > 0);
-  Check('без зв╕ту: придатних диск╕в нуль', HwUsableDiskCount(Hw) = 0);
-  Check('без зв╕ту: процесор не оц╕нено', Hw.CpuModel = '');
-  Check('без зв╕ту: пам''ять не оц╕нено', Hw.MemoryMiB = 0);
-  Check('без зв╕ту: прошивка не оц╕нено', Hw.Firmware = '');
-  Check('без зв╕ту: список диск╕в порожн╕й', Length(Hw.Disks) = 0);
+  Check('п╠п╣п╥ п╥п╡я√я┌я┐: я│я┌п╟п╫ "п╫п╣п╪п╟я■"', Hw.Report = hrsMissing);
+  Check('п╠п╣п╥ п╥п╡я√я┌я┐: п╢п╟п╩я√ п╫п╣ п╪п╬п╤п╫п╟', not HwAllowsProfile(Hw));
+  Check('п╠п╣п╥ п╥п╡я√я┌я┐: п©я─п╦я┤п╦п╫п╟ п╫п╟п╥п╡п╟п╫п╟', Pos('п╫п╣п╪п╟я■', HwBlockReason(Hw)) > 0);
+  Check('п╠п╣п╥ п╥п╡я√я┌я┐: п©я─п╦п╢п╟я┌п╫п╦я┘ п╢п╦я│п╨я√п╡ п╫я┐п╩я▄', HwUsableDiskCount(Hw) = 0);
+  Check('п╠п╣п╥ п╥п╡я√я┌я┐: п©я─п╬я├п╣я│п╬я─ п╫п╣ п╬я├я√п╫п╣п╫п╬', Hw.CpuModel = '');
+  Check('п╠п╣п╥ п╥п╡я√я┌я┐: п©п╟п╪''я▐я┌я▄ п╫п╣ п╬я├я√п╫п╣п╫п╬', Hw.MemoryMiB = 0);
+  Check('п╠п╣п╥ п╥п╡я√я┌я┐: п©я─п╬я┬п╦п╡п╨п╟ п╫п╣ п╬я├я√п╫п╣п╫п╬', Hw.Firmware = '');
+  Check('п╠п╣п╥ п╥п╡я√я┌я┐: я│п©п╦я│п╬п╨ п╢п╦я│п╨я√п╡ п©п╬я─п╬п╤п╫я√п╧', Length(Hw.Disks) = 0);
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
-  Check('без зв╕ту: ц╕льовий перегляд недоступний',
+  Check('п╠п╣п╥ п╥п╡я√я┌я┐: я├я√п╩я▄п╬п╡п╦п╧ п©п╣я─п╣пЁп╩я▐п╢ п╫п╣п╢п╬я│я┌я┐п©п╫п╦п╧',
     not InstallerStepAvailable(State, isTargetPreview));
-  Check('без зв╕ту: причина видима',
-    Pos('в╕дсутн╕й', InstallerStepDisabledReason(State, isTargetPreview)) > 0);
+  Check('п╠п╣п╥ п╥п╡я√я┌я┐: п©я─п╦я┤п╦п╫п╟ п╡п╦п╢п╦п╪п╟',
+    Pos('п╡я√п╢я│я┐я┌п╫я√п╧', InstallerStepDisabledReason(State, isTargetPreview)) > 0);
 
   Hw := SyntheticIdentityMismatch;
-  Check('диск не зб╕га╓ться: придатних нуль', HwUsableDiskCount(Hw) = 0);
-  Check('диск не зб╕га╓ться: обмеження названо',
+  Check('п╢п╦я│п╨ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐: п©я─п╦п╢п╟я┌п╫п╦я┘ п╫я┐п╩я▄', HwUsableDiskCount(Hw) = 0);
+  Check('п╢п╦я│п╨ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐: п╬п╠п╪п╣п╤п╣п╫п╫я▐ п╫п╟п╥п╡п╟п╫п╬',
     Length(Hw.KnownLimitations) > 0);
   Ev := MakeEv(Hw);
-  Check('диск не зб╕га╓ться: ц╕ль заблокована',
+  Check('п╢п╦я│п╨ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐: я├я√п╩я▄ п╥п╟п╠п╩п╬п╨п╬п╡п╟п╫п╟',
     not InstallerStepAllowsNext(isTarget, Hw, Ev));
 
   Hw := SyntheticVerified;
   Ev := MakeEv(Hw);
   Ev.SelectedDiskIndex := 1;
-  Check('доказ ╕ншого ╕ндексу диска: ц╕ль заблокована',
+  Check('п╢п╬п╨п╟п╥ я√п╫я┬п╬пЁп╬ я√п╫п╢п╣п╨я│я┐ п╢п╦я│п╨п╟: я├я√п╩я▄ п╥п╟п╠п╩п╬п╨п╬п╡п╟п╫п╟',
     not InstallerStepAllowsNext(isTarget, Hw, Ev));
 
-  WriteLn('== Провайдер ==');
+  WriteLn('== п÷я─п╬п╡п╟п╧п╢п╣я─ ==');
 
   Prov := TStaticHwProvider.Create(SyntheticVerified);
   Hw := Prov.Snapshot;
-  Check('провайдер в╕дда╓ зн╕мок', Hw.ReportId <> '');
+  Check('п©я─п╬п╡п╟п╧п╢п╣я─ п╡я√п╢п╢п╟я■ п╥п╫я√п╪п╬п╨', Hw.ReportId <> '');
   Prov.Free;
 
-  WriteLn('== Правило "без доказ╕в - лише перегляд" ==');
+  WriteLn('== п÷я─п╟п╡п╦п╩п╬ "п╠п╣п╥ п╢п╬п╨п╟п╥я√п╡ - п╩п╦я┬п╣ п©п╣я─п╣пЁп╩я▐п╢" ==');
 
   Hw := SyntheticNoProfile;
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
-  Check('без проф╕лю: Згода недосяжна',
+  Check('п╠п╣п╥ п©я─п╬я└я√п╩я▌: п≈пЁп╬п╢п╟ п╫п╣п╢п╬я│я▐п╤п╫п╟',
     not InstallerStepAvailable(State, isConsentPreview));
-  Check('без проф╕лю: причина названа',
-    Pos('проф╕ль не обрано',
+  Check('п╠п╣п╥ п©я─п╬я└я√п╩я▌: п©я─п╦я┤п╦п╫п╟ п╫п╟п╥п╡п╟п╫п╟',
+    Pos('п©я─п╬я└я√п╩я▄ п╫п╣ п╬п╠я─п╟п╫п╬',
       InstallerStepDisabledReason(State, isConsentPreview)) > 0);
-  Check('без проф╕лю: зв╕т дозволя╓ перегляд обладнання',
+  Check('п╠п╣п╥ п©я─п╬я└я√п╩я▌: п╥п╡я√я┌ п╢п╬п╥п╡п╬п╩я▐я■ п©п╣я─п╣пЁп╩я▐п╢ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐',
     InstallerStepAllowsNext(isHardware, Hw, Ev));
-  Check('без проф╕лю: перех╕д до проф╕лю заблоковано',
+  Check('п╠п╣п╥ п©я─п╬я└я√п╩я▌: п©п╣я─п╣я┘я√п╢ п╢п╬ п©я─п╬я└я√п╩я▌ п╥п╟п╠п╩п╬п╨п╬п╡п╟п╫п╬',
     not InstallerStepAllowsNext(isProfile, Hw, Ev));
 
   Hw := SyntheticVerified;
   Hw.ProfileHasEvidence := False;
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
-  Check('проф╕ль без доказ╕в: Згода недосяжна',
+  Check('п©я─п╬я└я√п╩я▄ п╠п╣п╥ п╢п╬п╨п╟п╥я√п╡: п≈пЁп╬п╢п╟ п╫п╣п╢п╬я│я▐п╤п╫п╟',
     not InstallerStepAvailable(State, isConsentPreview));
-  Check('проф╕ль без доказ╕в: причина названа',
+  Check('п©я─п╬я└я√п╩я▄ п╠п╣п╥ п╢п╬п╨п╟п╥я√п╡: п©я─п╦я┤п╦п╫п╟ п╫п╟п╥п╡п╟п╫п╟',
     Pos('evidence.json',
       InstallerStepDisabledReason(State, isConsentPreview)) > 0);
 
   Hw := SyntheticVerified;
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
-  Check('проф╕ль ╕з доказами: Згода досяжна',
+  Check('п©я─п╬я└я√п╩я▄ я√п╥ п╢п╬п╨п╟п╥п╟п╪п╦: п≈пЁп╬п╢п╟ п╢п╬я│я▐п╤п╫п╟',
     InstallerStepAvailable(State, isConsentPreview));
-  Check('проф╕ль ╕з доказами: report/profile identity приймаються',
+  Check('п©я─п╬я└я√п╩я▄ я√п╥ п╢п╬п╨п╟п╥п╟п╪п╦: report/profile identity п©я─п╦п╧п╪п╟я▌я┌я▄я│я▐',
     InstallerStepAllowsNext(isProfile, Hw, Ev));
 
-  { Чужий report ID або schema version не можна повторно використати. }
+  { п╖я┐п╤п╦п╧ report ID п╟п╠п╬ schema version п╫п╣ п╪п╬п╤п╫п╟ п©п╬п╡я┌п╬я─п╫п╬ п╡п╦п╨п╬я─п╦я│я┌п╟я┌п╦. }
   Ev.ReportId := 'other-report';
-  Check('чужий report ID: перех╕д до обладнання заблокований',
+  Check('я┤я┐п╤п╦п╧ report ID: п©п╣я─п╣я┘я√п╢ п╢п╬ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╥п╟п╠п╩п╬п╨п╬п╡п╟п╫п╦п╧',
     not InstallerStepAllowsNext(isHardware, Hw, Ev));
   Ev := MakeEv(Hw);
   Ev.ReportSchemaVersion := 'other-schema';
-  Check('чужа schema version: перех╕д до обладнання заблокований',
+  Check('я┤я┐п╤п╟ schema version: п©п╣я─п╣я┘я√п╢ п╢п╬ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐ п╥п╟п╠п╩п╬п╨п╬п╡п╟п╫п╦п╧',
     not InstallerStepAllowsNext(isHardware, Hw, Ev));
 
-  WriteLn('== Побудова д╕алогу ==');
+  WriteLn('== п÷п╬п╠я┐п╢п╬п╡п╟ п╢я√п╟п╩п╬пЁя┐ ==');
 
   Hw := SyntheticVerified;
   Ev := MakeEv(Hw);
 
-  { Кожен крок мусить дати непорожн╕й д╕алог ╕ вкластися в л╕м╕т. }
+  { п п╬п╤п╣п╫ п╨я─п╬п╨ п╪я┐я│п╦я┌я▄ п╢п╟я┌п╦ п╫п╣п©п╬я─п╬п╤п╫я√п╧ п╢я√п╟п╩п╬пЁ я√ п╡п╨п╩п╟я│я┌п╦я│я▐ п╡ п╩я√п╪я√я┌. }
   AllOk := True;
   for Step := Low(TInstallerStep) to High(TInstallerStep) do
   begin
@@ -184,36 +185,36 @@ begin
     if (N <= 0) or (Dlg.Count > 16) or (Dlg.Count < 1) then
       AllOk := False;
   end;
-  Check('кожен крок: д╕алог непорожн╕й ╕ в межах 16', AllOk);
+  Check('п╨п╬п╤п╣п╫ п╨я─п╬п╨: п╢я√п╟п╩п╬пЁ п╫п╣п©п╬я─п╬п╤п╫я√п╧ я√ п╡ п╪п╣п╤п╟я┘ 16', AllOk);
 
-  { Безпечне значення за замовчуванням: Esc веде на "Скасувати". }
+  { п▒п╣п╥п©п╣я┤п╫п╣ п╥п╫п╟я┤п╣п╫п╫я▐ п╥п╟ п╥п╟п╪п╬п╡я┤я┐п╡п╟п╫п╫я▐п╪: Esc п╡п╣п╢п╣ п╫п╟ "п║п╨п╟я│я┐п╡п╟я┌п╦". }
   N := InstallerBuildStep(Dlg, isHardware, Hw, Ev);
-  Check('Esc веде на Скасувати', Dlg.CancelCmd = InstCmdCancel);
+  Check('Esc п╡п╣п╢п╣ п╫п╟ п║п╨п╟я│я┐п╡п╟я┌п╦', Dlg.CancelCmd = InstCmdCancel);
 
-  { Крок "Обладнання" мусить показати стан зв╕ту. }
-  Check('крок обладнання: елемент╕в достатньо', N >= 5);
+  { п я─п╬п╨ "п·п╠п╩п╟п╢п╫п╟п╫п╫я▐" п╪я┐я│п╦я┌я▄ п©п╬п╨п╟п╥п╟я┌п╦ я│я┌п╟п╫ п╥п╡я√я┌я┐. }
+  Check('п╨я─п╬п╨ п╬п╠п╩п╟п╢п╫п╟п╫п╫я▐: п╣п╩п╣п╪п╣п╫я┌я√п╡ п╢п╬я│я┌п╟я┌п╫я▄п╬', N >= 5);
 
-  { Останн╕й крок не ма╓ "Дал╕". }
+  { п·я│я┌п╟п╫п╫я√п╧ п╨я─п╬п╨ п╫п╣ п╪п╟я■ "п■п╟п╩я√". }
   Hw := SyntheticVerified;
   Ev := MakeEv(Hw);
-  Check('п╕дсумок: дал╕ недоступне',
+  Check('п©я√п╢я│я┐п╪п╬п╨: п╢п╟п╩я√ п╫п╣п╢п╬я│я┌я┐п©п╫п╣',
     not InstallerStepAllowsNext(isSummary, Hw, Ev));
-  Check('п╕дсумок: причина названа',
-    Pos('останн╕й', InstallerNextBlockReason(isSummary, Hw, Ev)) > 0);
+  Check('п©я√п╢я│я┐п╪п╬п╨: п©я─п╦я┤п╦п╫п╟ п╫п╟п╥п╡п╟п╫п╟',
+    Pos('п╬я│я┌п╟п╫п╫я√п╧', InstallerNextBlockReason(isSummary, Hw, Ev)) > 0);
 
-  WriteLn('== Стор╕нки диск╕в ==');
+  WriteLn('== п║я┌п╬я─я√п╫п╨п╦ п╢п╦я│п╨я√п╡ ==');
 
   Hw := SyntheticVerified;
-  Check('один диск - одна стор╕нка', InstallerDiskPageCount(Hw) = 1);
+  Check('п╬п╢п╦п╫ п╢п╦я│п╨ - п╬п╢п╫п╟ я│я┌п╬я─я√п╫п╨п╟', InstallerDiskPageCount(Hw) = 1);
   SetLength(Hw.Disks, 0);
-  Check('без диск╕в - нуль стор╕нок', InstallerDiskPageCount(Hw) = 0);
+  Check('п╠п╣п╥ п╢п╦я│п╨я√п╡ - п╫я┐п╩я▄ я│я┌п╬я─я√п╫п╬п╨', InstallerDiskPageCount(Hw) = 0);
 
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.

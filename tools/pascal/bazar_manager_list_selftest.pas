@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Регрес╕йний тест ╕нвентаря: лише каталоги з канон╕чним ID ╓ пакетами. }
+{ п═п╣пЁя─п╣я│я√п╧п╫п╦п╧ я┌п╣я│я┌ я√п╫п╡п╣п╫я┌п╟я─я▐: п╩п╦я┬п╣ п╨п╟я┌п╟п╩п╬пЁп╦ п╥ п╨п╟п╫п╬п╫я√я┤п╫п╦п╪ ID я■ п©п╟п╨п╣я┌п╟п╪п╦. }
 program bazar_manager_list_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_manager;

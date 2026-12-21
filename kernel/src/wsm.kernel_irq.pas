@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   K1: IDT/PIC/PIT/PS2 primitives implemented only in FPC inline assembler.
-  Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88,
+  п÷п╬я┘п╬п╢п╤п╣п╫п╫я▐: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88,
   src/runtime.s (IDT/PIC/PIT/IRQ0) and src/drivers.s (i8042/PS2).
-  Перенесення: окрем╕ .s-коди зам╕нен╕ FPC asm-блоками зг╕дно ADR 0033/H5.
+  п÷п╣я─п╣п╫п╣я│п╣п╫п╫я▐: п╬п╨я─п╣п╪я√ .s-п╨п╬п╢п╦ п╥п╟п╪я√п╫п╣п╫я√ FPC asm-п╠п╩п╬п╨п╟п╪п╦ п╥пЁя√п╢п╫п╬ ADR 0033/H5.
 }
 unit wsm.kernel_irq;
 
-{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -115,8 +115,8 @@ asm
 end;
 
 var
-  { Зн╕мок кадру процесора. Його робить asm ДО вир╕внювання стека: п╕сля
-    and rsp,-16 вказ╕вник уже не той, ╕ RIP з RSP зв╕дти не д╕стати. }
+  { п≈п╫я√п╪п╬п╨ п╨п╟п╢я─я┐ п©я─п╬я├п╣я│п╬я─п╟. п≥п╬пЁп╬ я─п╬п╠п╦я┌я▄ asm п■п· п╡п╦я─я√п╡п╫я▌п╡п╟п╫п╫я▐ я│я┌п╣п╨п╟: п©я√я│п╩я▐
+    and rsp,-16 п╡п╨п╟п╥я√п╡п╫п╦п╨ я┐п╤п╣ п╫п╣ я┌п╬п╧, я√ RIP п╥ RSP п╥п╡я√п╢я┌п╦ п╫п╣ п╢я√я│я┌п╟я┌п╦. }
   WsmFaultRip: QWord = 0;
   WsmFaultRsp: QWord = 0;
   WsmFaultCr2: QWord = 0;
@@ -128,16 +128,16 @@ begin
   Say(' error=0x');
   SayHex(LongWord(ErrorCode), 8);
   Say(#10);
-  { Окремими рядками, а не в тому самому: kernel/run-qemu.sh шука╓ перший
-    рядок досл╕вно (wait_marker), ╕ в╕н мусить лишитися незм╕нним. }
+  { п·п╨я─п╣п╪п╦п╪п╦ я─я▐п╢п╨п╟п╪п╦, п╟ п╫п╣ п╡ я┌п╬п╪я┐ я│п╟п╪п╬п╪я┐: kernel/run-qemu.sh я┬я┐п╨п╟я■ п©п╣я─я┬п╦п╧
+    я─я▐п╢п╬п╨ п╢п╬я│п╩я√п╡п╫п╬ (wait_marker), я√ п╡я√п╫ п╪я┐я│п╦я┌я▄ п╩п╦я┬п╦я┌п╦я│я▐ п╫п╣п╥п╪я√п╫п╫п╦п╪. }
   Say('WSM-EXCEPTION rip=0x');
   SayHex64(WsmFaultRip, 16);
   Say(#10);
   Say('WSM-EXCEPTION rsp=0x');
   SayHex64(WsmFaultRsp, 16);
   Say(#10);
-  { CR2 - адреса, до яко╖ не було доступу. Для #PF (вектор 14) це головне
-    число; для ╕нших вектор╕в воно лиша╓ сл╕д останньо╖ тако╖ в╕дмови. }
+  { CR2 - п╟п╢я─п╣я│п╟, п╢п╬ я▐п╨п╬я≈ п╫п╣ п╠я┐п╩п╬ п╢п╬я│я┌я┐п©я┐. п■п╩я▐ #PF (п╡п╣п╨я┌п╬я─ 14) я├п╣ пЁп╬п╩п╬п╡п╫п╣
+    я┤п╦я│п╩п╬; п╢п╩я▐ я√п╫я┬п╦я┘ п╡п╣п╨я┌п╬я─я√п╡ п╡п╬п╫п╬ п╩п╦я┬п╟я■ я│п╩я√п╢ п╬я│я┌п╟п╫п╫я▄п╬я≈ я┌п╟п╨п╬я≈ п╡я√п╢п╪п╬п╡п╦. }
   Say('WSM-EXCEPTION cr2=0x');
   SayHex64(WsmFaultCr2, 16);
   Say(#10);
@@ -146,9 +146,9 @@ end;
 procedure WsmExceptionFatal; assembler; nostackframe; public name 'wsm_exception_fatal';
 asm
   cli
-  // Кадр п╕сля входу в обробник: [rsp]=RIP, +8=CS, +16=RFLAGS, +24=RSP, +32=SS.
-  // Ядро працю╓ лише в ring 0, тож кадр завжди п'ятисл╕вний; для вектор╕в ╕з
-  // кодом помилки заглушка вже зробила add rsp,8, тому [rsp] ╕ тут це RIP.
+  // п п╟п╢я─ п©я√я│п╩я▐ п╡я┘п╬п╢я┐ п╡ п╬п╠я─п╬п╠п╫п╦п╨: [rsp]=RIP, +8=CS, +16=RFLAGS, +24=RSP, +32=SS.
+  // п╞п╢я─п╬ п©я─п╟я├я▌я■ п╩п╦я┬п╣ п╡ ring 0, я┌п╬п╤ п╨п╟п╢я─ п╥п╟п╡п╤п╢п╦ п©'я▐я┌п╦я│п╩я√п╡п╫п╦п╧; п╢п╩я▐ п╡п╣п╨я┌п╬я─я√п╡ я√п╥
+  // п╨п╬п╢п╬п╪ п©п╬п╪п╦п╩п╨п╦ п╥п╟пЁп╩я┐я┬п╨п╟ п╡п╤п╣ п╥я─п╬п╠п╦п╩п╟ add rsp,8, я┌п╬п╪я┐ [rsp] я√ я┌я┐я┌ я├п╣ RIP.
   mov rax, qword ptr [rsp]
   mov qword ptr [rip + WsmFaultRip], rax
   mov rax, qword ptr [rsp + 24]

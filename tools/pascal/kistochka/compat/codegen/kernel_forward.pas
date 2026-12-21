@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ forward: вза╓мна рекурс╕я, виклик до т╕ла, функц╕я й процедура. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ forward: п╡п╥п╟я■п╪п╫п╟ я─п╣п╨я┐я─я│я√я▐, п╡п╦п╨п╩п╦п╨ п╢п╬ я┌я√п╩п╟, я└я┐п╫п╨я├я√я▐ п╧ п©я─п╬я├п╣п╢я┐я─п╟. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_forward;
 var
   Trace: LongInt;

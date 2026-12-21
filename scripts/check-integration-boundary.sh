@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Байти, а не локаль: джерела й документи - KOI8-U, ╕ grep у UTF-8
-# локал╕ вважав би ╖х дв╕йковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# п▒п╟п╧я┌п╦, п╟ п╫п╣ п╩п╬п╨п╟п╩я▄: п╢п╤п╣я─п╣п╩п╟ п╧ п╢п╬п╨я┐п╪п╣п╫я┌п╦ - KOI8-U, я√ grep я┐ UTF-8
+# п╩п╬п╨п╟п╩я√ п╡п╡п╟п╤п╟п╡ п╠п╦ я≈я┘ п╢п╡я√п╧п╨п╬п╡п╦п╪п╦ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Reject newly introduced legacy runner/build infrastructure before merge.
@@ -38,12 +38,12 @@ if ! git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
 fi
 
 WORKFLOW_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- .github/workflows)"
-# Перекодування ц╕лого дерева не дода╓ нових команд: рядок, який п╕сля
-# приведення до UTF-8 зб╕га╓ться з вилученим рядком того самого дифу, - це
-# той самий рядок в ╕ншому кодуванн╕, а не нова команда.
-# Рядок може бути вже UTF-8 (базова верс╕я файла) або KOI8-U (наша). Вал╕дний
-# UTF-8 лиша╓мо як ╓, ╕накше перекодову╓мо з KOI8-U - ╕накше базова сторона
-# дифу перетворилася б удруге й н╕коли не зб╕глася б ╕з нашою.
+# п÷п╣я─п╣п╨п╬п╢я┐п╡п╟п╫п╫я▐ я├я√п╩п╬пЁп╬ п╢п╣я─п╣п╡п╟ п╫п╣ п╢п╬п╢п╟я■ п╫п╬п╡п╦я┘ п╨п╬п╪п╟п╫п╢: я─я▐п╢п╬п╨, я▐п╨п╦п╧ п©я√я│п╩я▐
+# п©я─п╦п╡п╣п╢п╣п╫п╫я▐ п╢п╬ UTF-8 п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╡п╦п╩я┐я┤п╣п╫п╦п╪ я─я▐п╢п╨п╬п╪ я┌п╬пЁп╬ я│п╟п╪п╬пЁп╬ п╢п╦я└я┐, - я├п╣
+# я┌п╬п╧ я│п╟п╪п╦п╧ я─я▐п╢п╬п╨ п╡ я√п╫я┬п╬п╪я┐ п╨п╬п╢я┐п╡п╟п╫п╫я√, п╟ п╫п╣ п╫п╬п╡п╟ п╨п╬п╪п╟п╫п╢п╟.
+# п═я▐п╢п╬п╨ п╪п╬п╤п╣ п╠я┐я┌п╦ п╡п╤п╣ UTF-8 (п╠п╟п╥п╬п╡п╟ п╡п╣я─я│я√я▐ я└п╟п╧п╩п╟) п╟п╠п╬ KOI8-U (п╫п╟я┬п╟). п▓п╟п╩я√п╢п╫п╦п╧
+# UTF-8 п╩п╦я┬п╟я■п╪п╬ я▐п╨ я■, я√п╫п╟п╨я┬п╣ п©п╣я─п╣п╨п╬п╢п╬п╡я┐я■п╪п╬ п╥ KOI8-U - я√п╫п╟п╨я┬п╣ п╠п╟п╥п╬п╡п╟ я│я┌п╬я─п╬п╫п╟
+# п╢п╦я└я┐ п©п╣я─п╣я┌п╡п╬я─п╦п╩п╟я│я▐ п╠ я┐п╢я─я┐пЁп╣ п╧ п╫я√п╨п╬п╩п╦ п╫п╣ п╥п╠я√пЁп╩п╟я│я▐ п╠ я√п╥ п╫п╟я┬п╬я▌.
 to_utf8() {
   local s
   s=$(cat)
@@ -53,9 +53,9 @@ to_utf8() {
     printf '%s\n' "$s" | iconv -f KOI8-U -t UTF-8//TRANSLIT 2>/dev/null || printf '%s\n' "$s"
   fi
 }
-# Приведення рядка до ╓диного вигляду: типограф╕ку, якою перекодовування
-# зам╕ню╓ символи поза KOI8-U, поверта╓мо до т╕╓╖ само╖ ASCII-форми на обох
-# боках дифу. ╤накше кожен перекодований рядок виглядав би новим.
+# п÷я─п╦п╡п╣п╢п╣п╫п╫я▐ я─я▐п╢п╨п╟ п╢п╬ я■п╢п╦п╫п╬пЁп╬ п╡п╦пЁп╩я▐п╢я┐: я┌п╦п©п╬пЁя─п╟я└я√п╨я┐, я▐п╨п╬я▌ п©п╣я─п╣п╨п╬п╢п╬п╡я┐п╡п╟п╫п╫я▐
+# п╥п╟п╪я√п╫я▌я■ я│п╦п╪п╡п╬п╩п╦ п©п╬п╥п╟ KOI8-U, п©п╬п╡п╣я─я┌п╟я■п╪п╬ п╢п╬ я┌я√я■я≈ я│п╟п╪п╬я≈ ASCII-я└п╬я─п╪п╦ п╫п╟ п╬п╠п╬я┘
+# п╠п╬п╨п╟я┘ п╢п╦я└я┐. п├п╫п╟п╨я┬п╣ п╨п╬п╤п╣п╫ п©п╣я─п╣п╨п╬п╢п╬п╡п╟п╫п╦п╧ я─я▐п╢п╬п╨ п╡п╦пЁп╩я▐п╢п╟п╡ п╠п╦ п╫п╬п╡п╦п╪.
 normalize() {
   to_utf8 | sed \
     -e 's/\xe2\x80\x94/-/g' -e 's/\xe2\x80\x93/-/g' \
@@ -70,7 +70,7 @@ normalize() {
     -e 's/\xe2\x80\xa2/*/g' -e 's/\xc2\xb7/*/g' -e 's/\xe2\x88\xa9/\&/g' \
     -e 's/\xe2\x82\xac/EUR/g' -e 's/\xe2\x88\x92/-/g'
 }
-net_added() { # net_added "ДИФ"
+net_added() { # net_added "п■п≤п╓"
   local added removed
   added=$(printf '%s\n' "$1" | sed -n '/^+[^+]/s/^+//p' | normalize | sort || true)
   removed=$(printf '%s\n' "$1" | sed -n '/^-[^-]/s/^-//p' | normalize | sort || true)
@@ -199,10 +199,10 @@ if [[ -n "$legacy_names" ]]; then
 fi
 
 # Existing files may still carry historical labels; prevent new additions instead.
-if ! grep -Fq "Публ╕чне ╕м'я про╓кту - \`WSM Desktop\`" AGENTS.md; then
+if ! grep -Fq "п÷я┐п╠п╩я√я┤п╫п╣ я√п╪'я▐ п©я─п╬я■п╨я┌я┐ - \`WSM Desktop\`" AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must declare WSM Desktop as the public project identity.")
 fi
-if ! grep -Fq 'Активна л╕н╕я CI - FPC + Bazar' AGENTS.md; then
+if ! grep -Fq 'п░п╨я┌п╦п╡п╫п╟ п╩я√п╫я√я▐ CI - FPC + Bazar' AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
 fi
 

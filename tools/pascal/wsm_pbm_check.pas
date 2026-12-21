@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Перев╕ря╓ PBM досл╕дження ze16: заголовок P1, розм╕р 50x16, лише 0/1,
-  к╕льк╕сть п╕ксел╕в ╕ чорнило в трьох смугах. Зам╕ню╓ awk у раннер╕. }
+{ п÷п╣я─п╣п╡я√я─я▐я■ PBM п╢п╬я│п╩я√п╢п╤п╣п╫п╫я▐ ze16: п╥п╟пЁп╬п╩п╬п╡п╬п╨ P1, я─п╬п╥п╪я√я─ 50x16, п╩п╦я┬п╣ 0/1,
+  п╨я√п╩я▄п╨я√я│я┌я▄ п©я√п╨я│п╣п╩я√п╡ я√ я┤п╬я─п╫п╦п╩п╬ п╡ я┌я─я▄п╬я┘ я│п╪я┐пЁп╟я┘. п≈п╟п╪я√п╫я▌я■ awk я┐ я─п╟п╫п╫п╣я─я√. }
 program wsm_pbm_check;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes;
@@ -45,7 +45,7 @@ begin
     except
       on E: Exception do
       begin
-        WriteLn(StdErr, 'FAIL: не вдалося прочитати ', ParamStr(1), ': ', E.Message);
+        WriteLn(StdErr, 'FAIL: п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ ', ParamStr(1), ': ', E.Message);
         Halt(1);
       end;
     end;
@@ -67,7 +67,7 @@ begin
       begin
         if Row <> 'P1' then
         begin
-          Fail('заголовок ' + Row);
+          Fail('п╥п╟пЁп╬п╩п╬п╡п╬п╨ ' + Row);
           Break;
         end;
         Continue;
@@ -77,14 +77,14 @@ begin
         J := Pos(' ', Row);
         if J = 0 then
         begin
-          Fail('розм╕р ма╓ м╕стити ширину ╕ висоту');
+          Fail('я─п╬п╥п╪я√я─ п╪п╟я■ п╪я√я│я┌п╦я┌п╦ я┬п╦я─п╦п╫я┐ я√ п╡п╦я│п╬я┌я┐');
           Break;
         end;
         W := StrToIntDef(Copy(Row, 1, J - 1), -1);
         H := StrToIntDef(Trim(Copy(Row, J + 1, Length(Row))), -1);
         if (W <> WantW) or (H <> WantH) then
         begin
-          Fail(Format('розм╕р %dx%d', [W, H]));
+          Fail(Format('я─п╬п╥п╪я√я─ %dx%d', [W, H]));
           Break;
         end;
         Continue;
@@ -105,7 +105,7 @@ begin
           V := StrToIntDef(Copy(Row, TokenStart, K - TokenStart), -1);
           if (V <> 0) and (V <> 1) then
           begin
-            Fail('значення ' + IntToStr(V));
+            Fail('п╥п╫п╟я┤п╣п╫п╫я▐ ' + IntToStr(V));
             Break;
           end;
 
@@ -117,30 +117,30 @@ begin
           else if Column >= 34 then
             Inc(Ink[2], V)
           else if V <> 0 then
-            Fail('чорнило у пром╕жку, колонка ' + IntToStr(Column));
+            Fail('я┤п╬я─п╫п╦п╩п╬ я┐ п©я─п╬п╪я√п╤п╨я┐, п╨п╬п╩п╬п╫п╨п╟ ' + IntToStr(Column));
 
           Inc(Column);
         end;
       end;
 
       if Column <> WantW then
-        Fail(Format('п╕ксел╕в у рядку %d: %d зам╕сть %d',
+        Fail(Format('п©я√п╨я│п╣п╩я√п╡ я┐ я─я▐п╢п╨я┐ %d: %d п╥п╟п╪я√я│я┌я▄ %d',
           [Rows, Column, WantW]));
     end;
 
     if Rows <> WantH then
-      Fail('рядк╕в ' + IntToStr(Rows));
+      Fail('я─я▐п╢п╨я√п╡ ' + IntToStr(Rows));
     if Cells <> WantW * WantH then
-      Fail('п╕ксел╕в ' + IntToStr(Cells));
+      Fail('п©я√п╨я│п╣п╩я√п╡ ' + IntToStr(Cells));
     if (Ink[0] <> WantInk[0]) or (Ink[1] <> WantInk[1]) or (Ink[2] <> WantInk[2]) then
-      Fail(Format('чорнило %d,%d,%d', [Ink[0], Ink[1], Ink[2]]));
+      Fail(Format('я┤п╬я─п╫п╦п╩п╬ %d,%d,%d', [Ink[0], Ink[1], Ink[2]]));
   finally
     Lines.Free;
   end;
 
   if Fails = 0 then
-    WriteLn(Format('ZE_16X16_PBM_OK чорнило %d,%d,%d', [Ink[0], Ink[1], Ink[2]]))
+    WriteLn(Format('ZE_16X16_PBM_OK я┤п╬я─п╫п╦п╩п╬ %d,%d,%d', [Ink[0], Ink[1], Ink[2]]))
   else
-    WriteLn(StdErr, Fails, ' збо╖в');
+    WriteLn(StdErr, Fails, ' п╥п╠п╬я≈п╡');
   Halt(Fails);
 end.

@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ FitTextCells: обр╕зання в СИМВОЛАХ, а не в п╕кселях.
+{ FitTextCells: п╬п╠я─я√п╥п╟п╫п╫я▐ п╡ п║п≤п°п▓п·п⌡п░п╔, п╟ п╫п╣ п╡ п©я√п╨я│п╣п╩я▐я┘.
 
-  Дефект: редактор да╓ FitText бюджет Cols*CellW п╕ксел╕в, а кладе
-  результат у с╕тку кл╕тинок. У вузькому текст╕ туди вл╕за╓ б╕льше
-  символ╕в, н╕ж трима╓ с╕тка, ╕ GridPut в╕дкида╓ хв╕ст без трикрапки. }
+  п■п╣я└п╣п╨я┌: я─п╣п╢п╟п╨я┌п╬я─ п╢п╟я■ FitText п╠я▌п╢п╤п╣я┌ Cols*CellW п©я√п╨я│п╣п╩я√п╡, п╟ п╨п╩п╟п╢п╣
+  я─п╣п╥я┐п╩я▄я┌п╟я┌ я┐ я│я√я┌п╨я┐ п╨п╩я√я┌п╦п╫п╬п╨. пё п╡я┐п╥я▄п╨п╬п╪я┐ я┌п╣п╨я│я┌я√ я┌я┐п╢п╦ п╡п╩я√п╥п╟я■ п╠я√п╩я▄я┬п╣
+  я│п╦п╪п╡п╬п╩я√п╡, п╫я√п╤ я┌я─п╦п╪п╟я■ я│я√я┌п╨п╟, я√ GridPut п╡я√п╢п╨п╦п╢п╟я■ я┘п╡я√я│я┌ п╠п╣п╥ я┌я─п╦п╨я─п╟п©п╨п╦. }
 program vy_fittext_cells_selftest;
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
-uses vy_text;
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+uses {$IFDEF UNIX}cwstring,{$ENDIF} vy_text;
 
 var Fails, Checks: LongInt;
 
@@ -31,32 +31,32 @@ end;
 
 var S, R: string;
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - UTF-8 (п╩я√я┌п╣я─п╟п╩п╦ CP65001); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Fails := 0; Checks := 0;
   WriteLn('== FitTextCells ==');
 
   S := 'short';
-  Check('коротший за межу не зм╕ню╓ться', FitTextCells(S, 20) = S);
-  Check('р╕вно по меж╕ не зм╕ню╓ться', FitTextCells(S, 5) = S);
+  Check('п╨п╬я─п╬я┌я┬п╦п╧ п╥п╟ п╪п╣п╤я┐ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐', FitTextCells(S, 20) = S);
+  Check('я─я√п╡п╫п╬ п©п╬ п╪п╣п╤я√ п╫п╣ п╥п╪я√п╫я▌я■я┌я▄я│я▐', FitTextCells(S, 5) = S);
 
-  S := 'Збережено  /home/wsm/projects/vyshnia/hello.pas  12:34  *  UTF-8';
+  S := 'п≈п╠п╣я─п╣п╤п╣п╫п╬  /home/wsm/projects/vyshnia/hello.pas  12:34  *  UTF-8';
   R := FitTextCells(S, 20);
-  Check('довший обр╕зано до 20 символ╕в', Cells(R) = 20);
-  Check('обр╕зано з трикрапкою', Copy(R, Length(R) - 2, 3) = '...');
-  Check('початок ц╕лий', Copy(R, 1, Length('Збережено')) = 'Збережено');
+  Check('п╢п╬п╡я┬п╦п╧ п╬п╠я─я√п╥п╟п╫п╬ п╢п╬ 20 я│п╦п╪п╡п╬п╩я√п╡', Cells(R) = 20);
+  Check('п╬п╠я─я√п╥п╟п╫п╬ п╥ я┌я─п╦п╨я─п╟п©п╨п╬я▌', Copy(R, Length(R) - 2, 3) = '...');
+  Check('п©п╬я┤п╟я┌п╬п╨ я├я√п╩п╦п╧', Copy(R, 1, Length('п≈п╠п╣я─п╣п╤п╣п╫п╬')) = 'п≈п╠п╣я─п╣п╤п╣п╫п╬');
 
-  Check('межа 3 - не довше трьох', Cells(FitTextCells(S, 3)) <= 3);
-  Check('межа 1 - не довше одного', Cells(FitTextCells(S, 1)) <= 1);
-  Check('межа 0 - порожньо', FitTextCells(S, 0) = '');
+  Check('п╪п╣п╤п╟ 3 - п╫п╣ п╢п╬п╡я┬п╣ я┌я─я▄п╬я┘', Cells(FitTextCells(S, 3)) <= 3);
+  Check('п╪п╣п╤п╟ 1 - п╫п╣ п╢п╬п╡я┬п╣ п╬п╢п╫п╬пЁп╬', Cells(FitTextCells(S, 1)) <= 1);
+  Check('п╪п╣п╤п╟ 0 - п©п╬я─п╬п╤п╫я▄п╬', FitTextCells(S, 0) = '');
 
-  S := '╖╖╖╖╖╖╖╖╖╖';
-  Check('кирилиця: межа 10 - без зм╕н', FitTextCells(S, 10) = S);
-  Check('кирилиця: межа 6 да╓ 6 символ╕в', Cells(FitTextCells(S, 6)) = 6);
+  S := 'я≈я≈я≈я≈я≈я≈я≈я≈я≈я≈';
+  Check('п╨п╦я─п╦п╩п╦я├я▐: п╪п╣п╤п╟ 10 - п╠п╣п╥ п╥п╪я√п╫', FitTextCells(S, 10) = S);
+  Check('п╨п╦я─п╦п╩п╦я├я▐: п╪п╣п╤п╟ 6 п╢п╟я■ 6 я│п╦п╪п╡п╬п╩я√п╡', Cells(FitTextCells(S, 6)) = 6);
 
   WriteLn;
-  WriteLn('Перев╕рок: ', Checks, ', провал╕в: ', Fails);
-  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn('п÷п╣я─п╣п╡я√я─п╬п╨: ', Checks, ', п©я─п╬п╡п╟п╩я√п╡: ', Fails);
+  if Fails > 0 then begin WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL'); Halt(1); end;
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.

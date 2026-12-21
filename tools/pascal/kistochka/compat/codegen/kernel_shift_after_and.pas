@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Зсув п╕сля поб╕тового and: (Bus and $FF) shl 16, як у wsm.pci. Л╕вий
-  операнд - вузол and без власного TypeId, тож К╕сточка бере розрядн╕сть
-  ╕ знаков╕сть ╕з класу виразу, як FPC бере ╖х ╕з типу операнда. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ п≈я│я┐п╡ п©я√я│п╩я▐ п©п╬п╠я√я┌п╬п╡п╬пЁп╬ and: (Bus and $FF) shl 16, я▐п╨ я┐ wsm.pci. п⌡я√п╡п╦п╧
+  п╬п©п╣я─п╟п╫п╢ - п╡я┐п╥п╬п╩ and п╠п╣п╥ п╡п╩п╟я│п╫п╬пЁп╬ TypeId, я┌п╬п╤ п я√я│я┌п╬я┤п╨п╟ п╠п╣я─п╣ я─п╬п╥я─я▐п╢п╫я√я│я┌я▄
+  я√ п╥п╫п╟п╨п╬п╡я√я│я┌я▄ я√п╥ п╨п╩п╟я│я┐ п╡п╦я─п╟п╥я┐, я▐п╨ FPC п╠п╣я─п╣ я≈я┘ я√п╥ я┌п╦п©я┐ п╬п©п╣я─п╟п╫п╢п╟. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_shift_after_and;
 var
   Bus, Dev, Address, Low, High: LongWord;

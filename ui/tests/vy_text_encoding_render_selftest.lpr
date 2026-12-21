@@ -2,7 +2,7 @@
 { End-to-end KOI8-U byte -> Unicode -> glyph -> framebuffer regression test. }
 program vy_text_encoding_render_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, vy_frame, vy_text, vy_fontdata;
