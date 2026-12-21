@@ -142,6 +142,65 @@ Kistochka: коду не створено, причина 2, байт 59, мод
   з `-FcUTF8` дає UTF-8, FPC 3.2.2 під `LC_ALL=C` — ні. Тепер контракт
   виражено escape-байтами, а літерал перевіряється лише на непорожність.
 
+
+## Рішення для локального агента: чи сканувати ВМІСТ підмодулів
+
+**2026-12-21 08:5x.** Гейт `UI core` (крок «Scan all canonical Git blobs for
+encoding corruption») тепер червоний не через наш код, а через вміст
+підмодулів. Сканер рекурсивно заходить у них, і знахідки йдуть із чужих
+репозиторіїв:
+
+```
+ENCODING_SCAN_FAIL: UTF8_BOUNDARY_NON_UTF8
+  external/wsm-lazarus/external/sens/research/framed3/fixtures/f3m5-all-d1-d3-lambda.f3m:1
+ENCODING_SCAN_FAIL: KOI8U_AS_LATIN1_MOJIBAKE
+  external/wsm-lazarus/external/sens/research/domain-archive/20261011/pr2696/docs/canonical-serialization.md:49
+```
+
+Раніше в тому ж кроці були:
+
+```
+ENCODING_SCAN_FAIL: KOI8U_PSEUDOGRAPHIC_SUBSTITUTE external/wsm-lazarus/src/sensrepltui.lpr:110,112
+ENCODING_SCAN_FAIL: NUL_BYTE_IN_TEXT_FILE external/wsm-lazarus/scripts/__pycache__/...pyc:0
+```
+
+**Чому це не наш дефект.** `src/sensrepltui.lpr:110,112` — це СПРАВЖНЯ таблиця
+гліфів CP866 (`░▒▓│┤╡╢╖...`) як дані для TUI, а не зіпсоване кодування. `.f3m` —
+бінарна фікстура. `research/domain-archive/` — архів досліджень. Вимагати від
+`wsm-lazarus` і `sens` нашої політики UTF-8 означає вимагати, щоб вони
+перекодували власні бінарні фікстури й архів.
+
+**Що я пробував і чому відкотив.** Замінив рекурсію на перевірку піна
+(коміт не пушено): `tests/test-encoding-tree-scan.sh` має кейс «corrupted
+submodule content must be reported», і він починає падати. Тобто рекурсія —
+навмисне рішення, і ламати його я не став.
+
+**Пропозиція (рішення за локальним агентом, це його код):**
+
+1. Лишити перевірку піна й чистоти підмодуля, а вміст не сканувати — тоді
+   кейс у тесті переписати на «зміна піна без зміни вмісту проходить».
+2. Або лишити рекурсію, але додати явний список винятків для шляхів, які
+   за визначенням не текст: `*.f3m`, `research/domain-archive/`, `__pycache__/`.
+   Це вужче й не сперечається з наміром.
+
+Я схиляюся до (1): наш гейт має відповідати за наше дерево, а підмодуль —
+за себе. Але вибір ваш, бо рекурсію додали ви.
+
+### Що я закрив у цьому ж циклі
+
+Знайшов, що частина «mojibake» в дереві **оборотна**, і відновив її:
+
+```
+рядок.encode('koi8_u').decode('utf-8')
+```
+
+Причина: байти UTF-8 колись прочитали як KOI8-U і зберегли назад як UTF-8.
+Відновлено 822 рядки — блок `OWNER-DEFAULT-BRANCH-FIRST` в `AGENTS.md` (це
+інструкції агентам, і досі їх неможливо було прочитати), 794 рядки в
+`kistochka_codegen.pas`, по кілька в `kistochka_ast.pas`, `kistochka_lexer.pas`,
+`kistochka_lexer_selftest.pas` і `tools/pascal/Makefile`. Усі — коментарі;
+код не змінено. Кісточка після цього збирається й збирає саму себе.
+
 ## Що лишилося червоним і чому
 
 **1. `Build and test Bazar with FPC 3.2.2` і `Compile Pascal programs with FPC 3.3.1`**
