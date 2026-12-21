@@ -396,7 +396,10 @@ begin
     CloseSyscall(Fd);
 end;
 
-function ParseErrorText(Code: TParseErrorCode): ShortString;
+{ Діагностика віддається як PChar, а не ShortString: присвоєння літерала в
+  ShortString перекодовує його в систему кодову сторінку під час старту, і під
+  LC_ALL=C кирилиця стає '?'. PChar зберігає байти джерела як є. }
+function ParseErrorText(Code: TParseErrorCode): PChar;
 begin
   case Code of
     peLexical: ParseErrorText := 'лексична помилка (символ, літерал або директива поза підмножиною)';
@@ -413,7 +416,7 @@ begin
   end;
 end;
 
-function CodeErrorText(Code: TCodeError): ShortString;
+function CodeErrorText(Code: TCodeError): PChar;
 begin
   case Code of
     ceNotProgram: CodeErrorText := 'це не програма: код створюється лише для program';
