@@ -6,7 +6,8 @@ program kernel_koi8u_literal;
 
 const
   Name: PChar = 'Україна';
-  Parts: array[0..3] of PChar = ('і', 'ї', 'ґ', 'є');
+  Parts: array[0..3] of PChar =
+    (#$D1#$96, #$D1#$97, #$D2#$91, #$D1#$94);
 
 var
   Same: PChar;
