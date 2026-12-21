@@ -104,6 +104,275 @@ check_make_target() {
   done < "$file"
 }
 
+# Metadata-only workflows are deliberately checkout-free: they call GitHub's
+# read-only API and must never execute code supplied by an event or PR branch.
+# Keep this allowlist narrow; it is not a general exception to the FPC runner lock.
+is_trusted_readonly_metadata_workflow() {
+  local file="$1"
+  local read_scope_count
+
+  case "$file" in
+    .github/workflows/no-agent-app-attribution.yml|.github/workflows/public-app-attribution-guard.yml)
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+
+  grep -Fxq '# WSM-RUNNER: trusted-readonly-metadata-workflow' "$file" || return 1
+  grep -Eq '^permissions:[[:space:]]*
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+
+  # Every hosted job must either checkout and use the composite lock,
+  # or lock PATH inline when it intentionally has no checkout.
+  checkout_count=$(grep -c 'uses:[[:space:]]*actions/checkout@' "$file" || true)
+  lock_count=$(grep -c 'uses:[[:space:]]*./.github/actions/fpc-only-runner' "$file" || true)
+  runner_jobs=$(grep -c '^[[:space:]]*runs-on:' "$file" || true)
+  inline_lock_count=$(grep -c 'name: Set FPC-only command path' "$file" || true)
+  inline_python_count=$(grep -F -c "py=py''thon" "$file" || true)
+  inline_pypy_count=$(grep -F -c "pypy=py''py" "$file" || true)
+  inline_pip_count=$(grep -F -c "pip=p''ip" "$file" || true)
+  inline_path_count=$(grep -F -c '>> "$GITHUB_PATH"' "$file" || true)
+  inline_deny_count=$(grep -F -c 'exit 126' "$file" || true)
+  no_checkout_jobs=$((runner_jobs - checkout_count))
+  metadata_only_workflow=0
+  if [[ "$runner_jobs" -eq 1 && "$checkout_count" -eq 0 && "$lock_count" -eq 0 &&
+        "$inline_lock_count" -eq 0 ]] && is_trusted_readonly_metadata_workflow "$file"; then
+    metadata_only_workflow=1
+  fi
+
+  if (( metadata_only_workflow )); then
+    printf 'RUNNER-METADATA-ONLY-PASS %s: single read-only GitHub API job; no checkout or untrusted code execution\\n' "$file"
+  elif [[ "$checkout_count" -ne "$lock_count" || "$no_checkout_jobs" -ne "$inline_lock_count" ||
+        "$inline_python_count" -ne "$inline_lock_count" || "$inline_pypy_count" -ne "$inline_lock_count" ||
+        "$inline_pip_count" -ne "$inline_lock_count" || "$inline_path_count" -ne "$inline_lock_count" ||
+        "$inline_deny_count" -ne "$inline_lock_count" ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s: jobs=%s checkout=%s action-locks=%s no-checkout=%s inline-locks=%s python=%s pypy=%s pip=%s path=%s deny=%s\\n' "$file" "$runner_jobs" "$checkout_count" "$lock_count" "$no_checkout_jobs" "$inline_lock_count" "$inline_python_count" "$inline_pypy_count" "$inline_pip_count" "$inline_path_count" "$inline_deny_count" >&2
+    failures=$((failures + 1))
+  fi
+done
+
+# Scan the shell helpers actually invoked by hosted workflows, not just YAML.
+for file in \
+  .github/actions/fpc/action.yml \
+  .github/actions/fpc-only-runner/action.yml \
+  scripts/lock-fpc-only-runner.sh \
+  scripts/configure-koi8u-runner-logs.sh \
+  tests/test-koi8u-runner-log-boundary.sh \
+  scripts/check-lf-line-endings.sh \
+  scripts/check-koi8u-tree.sh \
+  kernel/build-uefi-image.sh \
+  kernel/fetch-bootloader.sh \
+  kernel/run-qemu.sh \
+  scripts/build-bazar-cache.sh \
+  scripts/apt-drop-microsoft.sh \
+  scripts/build-fpc-package.sh \
+  scripts/check-channel-auth.sh \
+  scripts/check-integration-boundary.sh \
+  scripts/check-runner-runtime.sh \
+  scripts/check-python-budget.sh \
+  scripts/desktop_profile_hash.sh \
+  scripts/install-fpc-package.sh \
+  scripts/test-icon-generator-cli.sh \
+  tests/test-bazar-nix-base32.sh \
+  scripts/wasi-smoke.sh \
+  tests/test-channel-auth.sh \
+  tests/test-apt-sources.sh \
+  tests/test_fpc_package_installer.sh \
+  tests/test-wasi-smoke.sh \
+  tests/test-wsm-hwcheck-json.sh; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+# Hosted workflows invoke these Makefiles directly. Their recipes are part of
+# the runner command graph and must obey the same runtime boundary.
+for file in tools/pascal/Makefile ui/Makefile; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+if [[ -f Makefile ]]; then
+  check_make_target Makefile check-ui-net
+fi
+
+if (( failures > 0 )); then
+  printf 'RUNNER-RUNTIME-FAIL total=%s\n' "$failures" >&2
+  exit 1
+fi
+
+echo 'RUNNER-RUNTIME-PASS workflows=FPC+Bazar runtime=FPC+Bash'
+ "$file" || return 1
+  read_scope_count=$(grep -Ec '^[[:space:]]+[a-z-]+:[[:space:]]+read[[:space:]]*
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+
+  # Every hosted job must either checkout and use the composite lock,
+  # or lock PATH inline when it intentionally has no checkout.
+  checkout_count=$(grep -c 'uses:[[:space:]]*actions/checkout@' "$file" || true)
+  lock_count=$(grep -c 'uses:[[:space:]]*./.github/actions/fpc-only-runner' "$file" || true)
+  runner_jobs=$(grep -c '^[[:space:]]*runs-on:' "$file" || true)
+  inline_lock_count=$(grep -c 'name: Set FPC-only command path' "$file" || true)
+  inline_python_count=$(grep -F -c "py=py''thon" "$file" || true)
+  inline_pypy_count=$(grep -F -c "pypy=py''py" "$file" || true)
+  inline_pip_count=$(grep -F -c "pip=p''ip" "$file" || true)
+  inline_path_count=$(grep -F -c '>> "$GITHUB_PATH"' "$file" || true)
+  inline_deny_count=$(grep -F -c 'exit 126' "$file" || true)
+  no_checkout_jobs=$((runner_jobs - checkout_count))
+  if [[ "$checkout_count" -ne "$lock_count" || "$no_checkout_jobs" -ne "$inline_lock_count" ||
+        "$inline_python_count" -ne "$inline_lock_count" || "$inline_pypy_count" -ne "$inline_lock_count" ||
+        "$inline_pip_count" -ne "$inline_lock_count" || "$inline_path_count" -ne "$inline_lock_count" ||
+        "$inline_deny_count" -ne "$inline_lock_count" ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s: jobs=%s checkout=%s action-locks=%s no-checkout=%s inline-locks=%s python=%s pypy=%s pip=%s path=%s deny=%s\n' "$file" "$runner_jobs" "$checkout_count" "$lock_count" "$no_checkout_jobs" "$inline_lock_count" "$inline_python_count" "$inline_pypy_count" "$inline_pip_count" "$inline_path_count" "$inline_deny_count" >&2
+    failures=$((failures + 1))
+  fi
+done
+
+# Scan the shell helpers actually invoked by hosted workflows, not just YAML.
+for file in \
+  .github/actions/fpc/action.yml \
+  .github/actions/fpc-only-runner/action.yml \
+  scripts/lock-fpc-only-runner.sh \
+  scripts/configure-koi8u-runner-logs.sh \
+  tests/test-koi8u-runner-log-boundary.sh \
+  scripts/check-lf-line-endings.sh \
+  scripts/check-koi8u-tree.sh \
+  kernel/build-uefi-image.sh \
+  kernel/fetch-bootloader.sh \
+  kernel/run-qemu.sh \
+  scripts/build-bazar-cache.sh \
+  scripts/apt-drop-microsoft.sh \
+  scripts/build-fpc-package.sh \
+  scripts/check-channel-auth.sh \
+  scripts/check-integration-boundary.sh \
+  scripts/check-runner-runtime.sh \
+  scripts/check-python-budget.sh \
+  scripts/desktop_profile_hash.sh \
+  scripts/install-fpc-package.sh \
+  scripts/test-icon-generator-cli.sh \
+  tests/test-bazar-nix-base32.sh \
+  scripts/wasi-smoke.sh \
+  tests/test-channel-auth.sh \
+  tests/test-apt-sources.sh \
+  tests/test_fpc_package_installer.sh \
+  tests/test-wasi-smoke.sh \
+  tests/test-wsm-hwcheck-json.sh; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+# Hosted workflows invoke these Makefiles directly. Their recipes are part of
+# the runner command graph and must obey the same runtime boundary.
+for file in tools/pascal/Makefile ui/Makefile; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+if [[ -f Makefile ]]; then
+  check_make_target Makefile check-ui-net
+fi
+
+if (( failures > 0 )); then
+  printf 'RUNNER-RUNTIME-FAIL total=%s\n' "$failures" >&2
+  exit 1
+fi
+
+echo 'RUNNER-RUNTIME-PASS workflows=FPC+Bazar runtime=FPC+Bash'
+ "$file" || true)
+  [[ "$read_scope_count" -gt 0 ]] || return 1
+
+  # No write token scope, external action, checkout, network client or shell
+  # downloader is permitted in this narrowly trusted workflow class.
+  if grep -Eq '^[[:space:]]*permissions:[[:space:]]*(write-all|read-all)[[:space:]]*$|^[[:space:]]+[a-z-]+:[[:space:]]+write[[:space:]]*$|^[[:space:]]*-[[:space:]]*uses:|actions/checkout@|(^|[[:space:]])(curl|wget|git)[[:space:]]' "$file"; then
+    return 1
+  fi
+
+  # It must use GitHub's API directly and only trusted metadata event types.
+  grep -Fq 'gh api ' "$file" || return 1
+  grep -Eq '^  (pull_request_target|issues|issue_comment|pull_request_review|pull_request_review_comment):' "$file" || return 1
+  if grep -Eq '^  pull_request:[[:space:]]*
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+
+  # Every hosted job must either checkout and use the composite lock,
+  # or lock PATH inline when it intentionally has no checkout.
+  checkout_count=$(grep -c 'uses:[[:space:]]*actions/checkout@' "$file" || true)
+  lock_count=$(grep -c 'uses:[[:space:]]*./.github/actions/fpc-only-runner' "$file" || true)
+  runner_jobs=$(grep -c '^[[:space:]]*runs-on:' "$file" || true)
+  inline_lock_count=$(grep -c 'name: Set FPC-only command path' "$file" || true)
+  inline_python_count=$(grep -F -c "py=py''thon" "$file" || true)
+  inline_pypy_count=$(grep -F -c "pypy=py''py" "$file" || true)
+  inline_pip_count=$(grep -F -c "pip=p''ip" "$file" || true)
+  inline_path_count=$(grep -F -c '>> "$GITHUB_PATH"' "$file" || true)
+  inline_deny_count=$(grep -F -c 'exit 126' "$file" || true)
+  no_checkout_jobs=$((runner_jobs - checkout_count))
+  if [[ "$checkout_count" -ne "$lock_count" || "$no_checkout_jobs" -ne "$inline_lock_count" ||
+        "$inline_python_count" -ne "$inline_lock_count" || "$inline_pypy_count" -ne "$inline_lock_count" ||
+        "$inline_pip_count" -ne "$inline_lock_count" || "$inline_path_count" -ne "$inline_lock_count" ||
+        "$inline_deny_count" -ne "$inline_lock_count" ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s: jobs=%s checkout=%s action-locks=%s no-checkout=%s inline-locks=%s python=%s pypy=%s pip=%s path=%s deny=%s\n' "$file" "$runner_jobs" "$checkout_count" "$lock_count" "$no_checkout_jobs" "$inline_lock_count" "$inline_python_count" "$inline_pypy_count" "$inline_pip_count" "$inline_path_count" "$inline_deny_count" >&2
+    failures=$((failures + 1))
+  fi
+done
+
+# Scan the shell helpers actually invoked by hosted workflows, not just YAML.
+for file in \
+  .github/actions/fpc/action.yml \
+  .github/actions/fpc-only-runner/action.yml \
+  scripts/lock-fpc-only-runner.sh \
+  scripts/configure-koi8u-runner-logs.sh \
+  tests/test-koi8u-runner-log-boundary.sh \
+  scripts/check-lf-line-endings.sh \
+  scripts/check-koi8u-tree.sh \
+  kernel/build-uefi-image.sh \
+  kernel/fetch-bootloader.sh \
+  kernel/run-qemu.sh \
+  scripts/build-bazar-cache.sh \
+  scripts/apt-drop-microsoft.sh \
+  scripts/build-fpc-package.sh \
+  scripts/check-channel-auth.sh \
+  scripts/check-integration-boundary.sh \
+  scripts/check-runner-runtime.sh \
+  scripts/check-python-budget.sh \
+  scripts/desktop_profile_hash.sh \
+  scripts/install-fpc-package.sh \
+  scripts/test-icon-generator-cli.sh \
+  tests/test-bazar-nix-base32.sh \
+  scripts/wasi-smoke.sh \
+  tests/test-channel-auth.sh \
+  tests/test-apt-sources.sh \
+  tests/test_fpc_package_installer.sh \
+  tests/test-wasi-smoke.sh \
+  tests/test-wsm-hwcheck-json.sh; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+# Hosted workflows invoke these Makefiles directly. Their recipes are part of
+# the runner command graph and must obey the same runtime boundary.
+for file in tools/pascal/Makefile ui/Makefile; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+if [[ -f Makefile ]]; then
+  check_make_target Makefile check-ui-net
+fi
+
+if (( failures > 0 )); then
+  printf 'RUNNER-RUNTIME-FAIL total=%s\n' "$failures" >&2
+  exit 1
+fi
+
+echo 'RUNNER-RUNTIME-PASS workflows=FPC+Bazar runtime=FPC+Bash'
+ "$file"; then
+    return 1
+  fi
+
+  return 0
+}
+
 for file in .github/workflows/*.yml .github/workflows/*.yaml; do
   [[ -f "$file" ]] || continue
   check_file "$file"

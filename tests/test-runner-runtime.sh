@@ -133,6 +133,75 @@ WSM_RUNNER_GUARD_ROOT="$valid_inline_lock" bash "$ROOT/scripts/check-runner-runt
 grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
 printf 'OK: accepts a complete no-checkout FPC-only bootstrap\n'
 
+# The only checkout-free exception is a tightly allowlisted, read-only
+# GitHub metadata workflow. Ordinary no-checkout jobs still need the FPC lock.
+metadata_only="$TMP/metadata-only"
+make_fixture "$metadata_only"
+rm "$metadata_only/.github/workflows/fpc-build.yml"
+cat > "$metadata_only/.github/workflows/no-agent-app-attribution.yml" <<'YAML'
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# WSM-RUNNER: trusted-readonly-metadata-workflow
+name: Required public app attribution gate
+on:
+  pull_request_target:
+    branches: [main]
+permissions:
+  pull-requests: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Read pull request metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/owner/repo/pulls/1"
+YAML
+cat > "$metadata_only/.github/workflows/public-app-attribution-guard.yml" <<'YAML'
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# WSM-RUNNER: trusted-readonly-metadata-workflow
+name: Public object attribution audit
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  pull_request_review_comment:
+    types: [created]
+permissions:
+  issues: read
+  pull-requests: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Read public object metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/owner/repo/issues/1"
+YAML
+WSM_RUNNER_GUARD_ROOT="$metadata_only" bash "$ROOT/scripts/check-runner-runtime.sh" >"$TMP/output"
+grep -q 'RUNNER-METADATA-ONLY-PASS .github/workflows/no-agent-app-attribution.yml' "$TMP/output"
+grep -q 'RUNNER-METADATA-ONLY-PASS .github/workflows/public-app-attribution-guard.yml' "$TMP/output"
+grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
+printf 'OK: accepts only the two read-only metadata workflow allowlist entries\\n'
+
+metadata_write="$TMP/metadata-write"
+cp -a "$metadata_only" "$metadata_write"
+sed -i 's/pull-requests: read/pull-requests: write/' "$metadata_write/.github/workflows/no-agent-app-attribution.yml"
+expect_rejected "$metadata_write" "metadata-only workflow with write permissions"
+
+metadata_unlisted="$TMP/metadata-unlisted"
+cp -a "$metadata_only" "$metadata_unlisted"
+cp "$metadata_unlisted/.github/workflows/no-agent-app-attribution.yml" "$metadata_unlisted/.github/workflows/other-no-checkout.yml"
+expect_rejected "$metadata_unlisted" "unlisted checkout-free workflow"
+
+metadata_untrusted_event="$TMP/metadata-untrusted-event"
+cp -a "$metadata_only" "$metadata_untrusted_event"
+sed -i '/  pull_request_target:/c\\  pull_request:' "$metadata_untrusted_event/.github/workflows/no-agent-app-attribution.yml"
+expect_rejected "$metadata_untrusted_event" "metadata workflow triggered by untrusted pull_request event"
+
 broken_inline_lock="$TMP/broken-inline-fpc-lock"
 cp -a "$valid_inline_lock" "$broken_inline_lock"
 sed -i '/pip=p/d' "$broken_inline_lock/.github/workflows/fpc-build.yml"

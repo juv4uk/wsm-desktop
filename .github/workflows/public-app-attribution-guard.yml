@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# WSM-RUNNER: trusted-readonly-metadata-workflow
 name: Public object attribution audit
 
 on:

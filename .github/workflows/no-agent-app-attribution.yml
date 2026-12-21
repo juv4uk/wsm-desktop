@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# WSM-RUNNER: trusted-readonly-metadata-workflow
 name: Required public app attribution gate
 
 on:
