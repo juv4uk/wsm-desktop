@@ -8,7 +8,9 @@
   Load і Instantiate повертають текст причини ('' = добре), виконання повертає TWasmTrap.
 
   Що вміє (свідомо вузько, розширюється, не ламаючись):
-    * типи i32 та i64 (f32/f64 відхиляються під час завантаження з причиною);
+    * типи i32 та i64; f32/f64 у таблиці типів чи в локалях не валять
+      завантаження (їх тягне FPC RTL), але тіло з float не перевіряється
+      і не виконується: виклик дає wtFloat;
     * call_indirect через таблицю 0 з перевіркою підпису (wtSig при невідповідності);
     * керування: block, loop, if/else, br, br_if, br_table, return, call, unreachable;
     * змінні: local.get/set/tee, global.get/set;
@@ -37,19 +39,23 @@ const
   WasmStackMax = 4096;
   WasmLabelMax = 1024;
   WasmDepthMax = 200;
-  WasmMaxParams = 8;
+  { FPC RTL для wasip1 має сигнатури до 10 параметрів (типи 42 і 43 у
+    зібраному wsm_partition.wasm), тому стеля 8 валила завантаження ще до
+    виконання: «параметрів забагато». 16 лишає запас і не міняє решти меж. }
+  WasmMaxParams = 16;
   WasmLocalsMax = 1024;
   WasmPagesCap = 256;            { стеля пам'яті програми: 16 МіБ }
 
 type
   TWasmTrap = (wtNone, wtUnreachable, wtStack, wtDivZero, wtOverflow, wtMemory, wtFuel,
-    wtDepth, wtHost, wtIndex, wtSig);
+    wtDepth, wtHost, wtIndex, wtSig, wtFloat);
 
   TWasmFuncType = record
     NP: LongInt;
     P: array[0..WasmMaxParams - 1] of Byte;
     NR: LongInt;
     RT: Byte;                    { тип результату: $7F i32, $7E i64 }
+    Float: Boolean;              { сигнатура містить f32/f64: тіло не виконується }
   end;
 
   TWasmImport = record
@@ -65,6 +71,7 @@ type
 
   TWasmBody = record
     Start, Stop, NLocals: LongInt;   { Start: перша інструкція; Stop: за останнім байтом }
+    Float: Boolean;                  { є float-тип або float-локаль: тіло не перевіряємо }
   end;
 
   TWasmGlobal = record
@@ -156,6 +163,7 @@ begin
     wtHost: Result := 'відмова хоста';
     wtIndex: Result := 'хибний індекс';
     wtSig: Result := 'підпис виклику не збігається';
+    wtFloat: Result := 'викликано функцію з float-типом (f32/f64)';
   end;
 end;
 
@@ -171,6 +179,7 @@ var
   P, N: LongInt;
   Bad: string;
   NLoc: LongInt;
+  IsFloat: Boolean;
 
   function Fail(const Why: string): Boolean;
   begin
@@ -335,6 +344,31 @@ var
     B := RdByte;
     Result := B;
     if (Bad = '') and (B <> $7F) and (B <> $7E) then
+    begin
+      Fail('підтримуються лише i32 та i64 (код типу ' + IntStr(B) + ')');
+      Result := 0;
+    end;
+  end;
+
+  { Той самий розбір, але f32/f64 не відмова: закріплений FPC RTL для
+    wasip1 тягне float-процедури, яких програма не викликає. Такий код
+    позначаємо IsFloat, тип лишається завантажуваним, а виклик такої
+    функції дає wtFloat — рушій виконує лише i32/i64. }
+  function ValTypeTolerant(out IsFloat: Boolean): Byte;
+  var
+    B: Byte;
+  begin
+    IsFloat := False;
+    B := RdByte;
+    Result := B;
+    if Bad <> '' then
+      Exit;
+    if (B = $7C) or (B = $7D) then
+    begin
+      IsFloat := True;
+      Result := 0;
+    end
+    else if (B <> $7F) and (B <> $7E) then
     begin
       Fail('підтримуються лише i32 та i64 (код типу ' + IntStr(B) + ')');
       Result := 0;
@@ -565,16 +599,25 @@ begin
             M.Types[K].NP := LongInt(RdU32);
             if (Bad = '') and ((M.Types[K].NP < 0) or (M.Types[K].NP > WasmMaxParams)) then
               Fail('параметрів забагато');
+            M.Types[K].Float := False;
             for J := 0 to M.Types[K].NP - 1 do
               if Bad = '' then
-              M.Types[K].P[J] := ValType;
+              begin
+                M.Types[K].P[J] := ValTypeTolerant(IsFloat);
+                if IsFloat then
+                  M.Types[K].Float := True;
+              end;
             M.Types[K].NR := LongInt(RdU32);
             if (Bad = '') and (M.Types[K].NR > 1) then
               Fail('v0: не більше одного результату');
             M.Types[K].RT := 0;
             for J := 0 to M.Types[K].NR - 1 do
               if Bad = '' then
-                M.Types[K].RT := ValType;
+              begin
+                M.Types[K].RT := ValTypeTolerant(IsFloat);
+                if IsFloat then
+                  M.Types[K].Float := True;
+              end;
           end;
         end;
       2:
@@ -737,12 +780,15 @@ begin
             T0 := P + LongInt(Sz);
             Cnt := LongInt(RdU32);
             NLoc := 0;
+            M.Bodies[K].Float := False;
             for J := 1 to Cnt do
             begin
               if Bad <> '' then
                 Break;
               Fl := RdU32;
-              ValType;
+              ValTypeTolerant(IsFloat);
+              if IsFloat then
+                M.Bodies[K].Float := True;
               NLoc := NLoc + LongInt(Fl);
               if (Bad = '') and ((NLoc < 0) or (NLoc > WasmLocalsMax)) then
                 Fail('локальних змінних забагато');
@@ -792,7 +838,14 @@ begin
   if Bad = '' then
     for K := 0 to High(M.Bodies) do
       if Bad = '' then
-        ScanBody(K);
+      begin
+        { Тіла з float-типом не перевіряємо: рушій їх не виконує, а виклик
+          такого тіла дає wtFloat ще до першої інструкції. }
+        if M.Types[M.Funcs[K]].Float then
+          M.Bodies[K].Float := True;
+        if not M.Bodies[K].Float then
+          ScanBody(K);
+      end;
   if (Bad = '') and (M.StartFunc >= Length(M.Imports) + Length(M.Funcs)) then
     Fail('start: функції нема');
   if Bad = '' then
@@ -1282,6 +1335,8 @@ begin
   if Fn < NImp then
   begin
     Ty := I.M.Types[I.M.Imports[Fn].TypeIdx];
+    if Ty.Float then
+      Exit(wtFloat);
     if I.SP < Ty.NP then
       Exit(wtStack);
     if not Assigned(I.HostCall) then
@@ -1304,6 +1359,8 @@ begin
   end;
   Body := I.M.Bodies[Fn - NImp];
   Ty := I.M.Types[I.M.Funcs[Fn - NImp]];
+  if Ty.Float or Body.Float then
+    Exit(wtFloat);
   if I.Depth >= WasmDepthMax then
     Exit(wtDepth);
   if I.SP < Ty.NP then
