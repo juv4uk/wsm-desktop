@@ -1,5 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ KOI8-U RFC 2319 letters, checked as Pascal Char values at runtime. }
+{ UTF-8 PChar literals are byte sequences, not Unicode Char values.
+  Check every encoded byte explicitly; a PChar index is a byte offset. }
 {$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 program kernel_koi8u_runtime;
 
@@ -7,14 +8,22 @@ const
   Ukrainian: PChar = 'ЄІЇҐєіїґ';
 
 begin
-  if Ukrainian[0] <> 'Є' then Halt(1);
-  if Ukrainian[1] <> 'І' then Halt(2);
-  if Ukrainian[2] <> 'Ї' then Halt(3);
-  if Ukrainian[3] <> 'Ґ' then Halt(4);
-  if Ukrainian[4] <> 'є' then Halt(5);
-  if Ukrainian[5] <> 'і' then Halt(6);
-  if Ukrainian[6] <> 'ї' then Halt(7);
-  if Ukrainian[7] <> 'ґ' then Halt(8);
-  if Ukrainian[8] <> #0 then Halt(9);
+  if Ord(Ukrainian[0]) <> $D0 then Halt(1);
+  if Ord(Ukrainian[1]) <> $84 then Halt(2);
+  if Ord(Ukrainian[2]) <> $D0 then Halt(3);
+  if Ord(Ukrainian[3]) <> $86 then Halt(4);
+  if Ord(Ukrainian[4]) <> $D0 then Halt(5);
+  if Ord(Ukrainian[5]) <> $87 then Halt(6);
+  if Ord(Ukrainian[6]) <> $D2 then Halt(7);
+  if Ord(Ukrainian[7]) <> $90 then Halt(8);
+  if Ord(Ukrainian[8]) <> $D1 then Halt(9);
+  if Ord(Ukrainian[9]) <> $94 then Halt(10);
+  if Ord(Ukrainian[10]) <> $D1 then Halt(11);
+  if Ord(Ukrainian[11]) <> $96 then Halt(12);
+  if Ord(Ukrainian[12]) <> $D1 then Halt(13);
+  if Ord(Ukrainian[13]) <> $97 then Halt(14);
+  if Ord(Ukrainian[14]) <> $D2 then Halt(15);
+  if Ord(Ukrainian[15]) <> $91 then Halt(16);
+  if Ord(Ukrainian[16]) <> 0 then Halt(17);
   Halt(0);
 end.
