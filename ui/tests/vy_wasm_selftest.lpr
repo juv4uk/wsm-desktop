@@ -291,6 +291,18 @@ begin
   Check('f32-функція: виклик дає wtFloat, а не виконується', T = wtFloat);
   Check('f32-функція: причина називає float',
     Pos('float', WasmTrapText(wtFloat)) > 0);
+  { Посилання (funcref $70, externref $6F) і ref.null у глобальній зміні —
+    та сама історія: їх тягне RTL, програма їх не викликає. Модуль мусить
+    завантажуватися, звичайна функція в ньому — працювати, а виклик
+    функції з reference-параметром — давати wtFloat. }
+  Err := Boot('01 09 02 60 01 6F 00 60 00 01 7F 03 03 02 00 01 ' +
+    '06 06 01 6F 01 D0 6F 0B 07 09 02 01 66 00 00 01 67 00 01 ' +
+    '0A 09 02 02 00 0B 04 00 41 01 0B', 1000);
+  Check('externref у типі й ref.null у глобальній: модуль створюється', Err = '');
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'g'), [], R, Has);
+  Check('reference-модуль: звичайна функція працює', (T = wtNone) and (R = 1));
+  T := Run1('f', 0, R);
+  Check('externref-функція: виклик дає wtFloat', T = wtFloat);
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 06 01 04 00 02 40 0B', M);
   Check('функція без власного end відхилена', Err <> '');
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 07 01 05 00 0C 05 0B 0B', M);
