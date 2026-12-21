@@ -98,13 +98,13 @@ while IFS=, read -r timestamp commit value; do
     Z|+00:00|-00:00) ;;
     *) label=$label$offset ;;
   esac
-  x_labels=$x_labels\"$label\",
-  series_values=$series_values$value,
+  x_labels=$x_labels\"$label\", 
+  series_values=$series_values$value, 
   if [ "$value" -gt "$maximum" ]; then
     maximum=$value
   fi
 done < "$TMP_CSV"
-x_labels=$(printf '%s' "$x_labels" | sed 's/,$//')
+x_labels=$(printf '%s' "$x_labels" | sed 's/, $//')
 series_values=$(printf '%s' "$series_values" | sed 's/,$//')
 y_max=$((maximum + 5))
 if [ "$y_max" -lt 10 ]; then y_max=10; fi
