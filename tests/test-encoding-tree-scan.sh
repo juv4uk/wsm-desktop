@@ -181,6 +181,16 @@ grep -Fq 'GIT_LFS_OBJECT_NOT_IN_GIT_BLOB bad-lfs.txt:1' "$tmp/out" || { cat "$tm
 git -C "$repo" rm --cached -q bad-lfs.txt
 rm -f "$repo/bad-lfs.txt"
 
+# Hidden text blobs are still text and must be scanned.
+printf '\\362\\305\\244\\323\\324\\322\\n' > "$repo/.hidden-corrupt.txt"
+git -C "$repo" add .hidden-corrupt.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: corrupted hidden text file was skipped" >&2; exit 1
+fi
+grep -Fq 'UTF8_BOUNDARY_NON_UTF8 .hidden-corrupt.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q .hidden-corrupt.txt
+rm -f "$repo/.hidden-corrupt.txt"
+
 # Refuse a stale snapshot with unstaged tracked changes.
 printf 'modified\n' >> "$repo/good.opaque"
 if git -C "$repo" diff --quiet --; then
