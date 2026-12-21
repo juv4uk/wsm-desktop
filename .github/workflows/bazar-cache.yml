@@ -252,9 +252,10 @@ jobs:
         if: steps.owner-token.outcome == 'success' && steps.owner-token.outputs.ready != 'true'
         run: |
           {
-            echo "### Bazar cache built; publication skipped"
-            echo "The validated `bazar-cache` artifact is available for 7 days."
-            echo "To publish from the owner's account, configure the Actions secret `WSM_OWNER_GITHUB_TOKEN` with Contents read/write access for juv4uk."
+            printf '%s\n' \
+              '### Bazar cache built; publication skipped' \
+              'The validated bazar-cache artifact is available for 7 days.' \
+              'To publish from the owner account, configure the Actions secret WSM_OWNER_GITHUB_TOKEN with Contents read/write access for juv4uk.'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Summarize publication failure
         if: failure()
