@@ -7058,6 +7058,16 @@ begin
     (Node >= 0) and (Tree^.Nodes[Node].Kind = akStringLiteral);
 end;
 
+{ Елемент стало╖ `array[..] of ShortString`: дозволений лише рядковий
+  л╕терал. Розкладку 256 байт╕в раху╓ пул (PoolAddShortString), тож перев╕рка
+  тут така сама, як у параметра `const ShortString`. }
+function IsShortStringLiteralElement(Node: TAstNodeId): Boolean;
+begin
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  Result := (Node >= 0) and (Tree^.Nodes[Node].Kind = akStringLiteral);
+end;
+
 { Сталий масив `C: array[a..b] of T = (e1, ...)`: статичне сховище в глобальн╕й
   област╕ (т╕льки для читання), заповню╓ться стартовим фрагментом. Локальний
   сталий масив теж статичний: значення не зм╕нюються м╕ж викликами. }
@@ -7065,15 +7075,21 @@ procedure DeclareConstArray(Name, TypeNode: TAstNodeId; D: LongInt);
 var
   Symbol: TSymbol;
   Item: TAstNodeId;
-  ElemDesc, Count, I, Skip, Start, Slots: LongInt;
+  ElemDesc, Count, I, Skip, Start, Slots, Offset, StrNode: LongInt;
   StoreType: TTypeId;
+  StrElements, Ok: Boolean;
 begin
   ElemDesc := Descs[D].Elem;
   Count := Descs[D].Hi - Descs[D].Lo + 1;
   StoreType := ScalarOf(ElemDesc);
   if IsPointerDesc(ElemDesc) then
     StoreType := ttInt64;
-  if (StoreType = ttNone) or (Count < 1) or (InitCount >= MaxInitThunks) then
+  { Елемент ShortString: скалярного типу в нього нема╓, але стала ма╓ ту саму
+    256-байтову розкладку, що зм╕нна, тож елемент коп╕ю╓ться з пулу ц╕лим
+    блоком. }
+  StrElements := Descs[ElemDesc].ShortStr;
+  if ((StoreType = ttNone) and not StrElements) or (Count < 1) or
+     (InitCount >= MaxInitThunks) then
   begin
     Fail(ceUnsupported, Name);
     Exit;
@@ -7084,7 +7100,11 @@ begin
   while Item >= 0 do
   begin
     Inc(I);
-    if not IsConstArrayElement(Item, ElemDesc) then
+    if StrElements then
+      Ok := IsShortStringLiteralElement(Item)
+    else
+      Ok := IsConstArrayElement(Item, ElemDesc);
+    if not Ok then
     begin
       { ╤накше локальна стала могла б читати параметр з не╕снуючого кадру
         п╕д час запуску програми, ще до першого виклику п╕дпрограми. }
@@ -7127,10 +7147,30 @@ begin
   while (Item >= 0) and (Failure = ceNone) do
   begin
     { Попередн╕й прох╕д уже дов╕в стал╕сть кожного елемента. }
-    ExpressionForDesc(Item, ElemDesc);
-    if Failure = ceNone then
-      EmitStore(StoreType, plGlobal,
-        Symbol.Displacement + I * Descs[ElemDesc].Size, 0);
+    if StrElements then
+    begin
+      { Коп╕я ц╕лого 256-байтового блока з пулу: довжина в [0], байти дал╕,
+        решта - нул╕. Той самий образ, що да╓ FPC для стало╖-масиву рядк╕в. }
+      StrNode := Item;
+      while (StrNode >= 0) and (Tree^.Nodes[StrNode].Kind = akExpression) do
+        StrNode := Tree^.Nodes[StrNode].LastChild;
+      EmitAddress(plGlobal, Symbol.Displacement + I * Descs[ElemDesc].Size, 0);
+      Emit3($48, $89, $C7);              { mov rdi, rax: адреса елемента }
+      Offset := PoolAddShortString(StrNode);
+      if Failure = ceNone then
+        LoadPoolAddress(Offset, StrNode);{ rax: блок стало╖ з пулу }
+      Emit3($48, $89, $C6);              { mov rsi, rax }
+      Emit($B9);                         { mov ecx, розм╕р елемента }
+      EmitNumber(Descs[ElemDesc].Size, 4);
+      Emit2($F3, $A4);                   { rep movsb }
+    end
+    else
+    begin
+      ExpressionForDesc(Item, ElemDesc);
+      if Failure = ceNone then
+        EmitStore(StoreType, plGlobal,
+          Symbol.Displacement + I * Descs[ElemDesc].Size, 0);
+    end;
     Inc(I);
     Item := Tree^.Nodes[Item].NextSibling;
   end;
