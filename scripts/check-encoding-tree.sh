@@ -41,7 +41,8 @@ while IFS="$tab" read -r header relative; do
   object_type=${rest%% *}
   object_sha=${rest#* }
   [ "$object_type" = blob ] || continue
-  [ "$mode" = 120000 ] && continue
+  # A Git symlink blob is its target path, not the target file. Scan those
+  # bytes as text too; otherwise a damaged path could hide from the guard.
   destination="$tmp/tree/$relative"
   directory=${destination%/*}
   mkdir -p "$directory"
