@@ -1,16 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Перекодовує KOI8-U (RFC 2319, CP21866) у UTF-8, не змінюючи вже UTF-8 рядки.
+# Перекодовує лише KOI8-U-рядки у відстежуваних текстових файлах.
 #
-# Мішані джерела обробляються построково: валідні UTF-8 рядки копіюються
-# побайтно, не-UTF-8 рядки конвертуються з KOI8-U. Якщо рядок не читається
-# ні як UTF-8, ні як KOI8-U, файл не змінюється взагалі.
+# Кодування визначається окремо для кожного рядка:
+#   - валідний UTF-8 зберігається побайтно;
+#   - лише не-UTF-8 рядок, який читається як KOI8-U, перекодовується;
+#   - невідомий рядок зупиняє міграцію без часткового запису файла.
 #
-# Режими:
-#   без аргументів          усі відстежувані Git файли;
-#   --dry-run               показати файли, що потребують конвертації;
-#   --verify-index PATH     конвертувати PATH лише якщо результат побайтно
-#                           збігається з уже staged blob у Git index.
+# --verify-index додатково вимагає точного збігу результату зі staged Git blob.
+# Тільки після такого збігу робочий файл можна замінити staged UTF-8 вмістом.
 set -eu
 LC_ALL=C
 export LC_ALL
@@ -20,135 +18,172 @@ cd "$root"
 
 dry=0
 verify_index=0
-verify_path=
-case "${1:-}" in
-  "")
-    [ "$#" -eq 0 ] || exit 2
-    ;;
-  --dry-run)
-    [ "$#" -eq 1 ] || { echo "usage: $0 [--dry-run | --verify-index PATH]" >&2; exit 2; }
-    dry=1
-    ;;
-  --verify-index)
-    [ "$#" -eq 2 ] || { echo "usage: $0 [--dry-run | --verify-index PATH]" >&2; exit 2; }
-    verify_index=1
-    verify_path=$2
-    git ls-files --error-unmatch -- "$verify_path" >/dev/null 2>&1 || {
-      echo "MIGRATE-KOI8U-UTF8_FAIL: PATH is not tracked in the Git index: $verify_path" >&2
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --dry-run)
+      dry=1
+      shift
+      ;;
+    --verify-index)
+      verify_index=1
+      shift
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -*)
+      echo "Використання: $0 [--dry-run | --verify-index] [ФАЙЛ ...]" >&2
+      exit 2
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+if [ "$dry" -eq 1 ] && [ "$verify_index" -eq 1 ]; then
+  echo "MIGRATE_ERROR: --dry-run і --verify-index несумісні" >&2
+  exit 2
+fi
+command -v iconv >/dev/null 2>&1 || {
+  echo "MIGRATE_ERROR: потрібен iconv" >&2
+  exit 2
+}
+command -v git >/dev/null 2>&1 || {
+  echo "MIGRATE_ERROR: потрібен git" >&2
+  exit 2
+}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+paths="$tmp/paths"
+: > "$paths"
+
+if [ "$#" -gt 0 ]; then
+  for file do
+    git ls-files --error-unmatch -- "$file" >/dev/null 2>&1 || {
+      echo "MIGRATE_ERROR: файл не відстежується Git: $file" >&2
       exit 2
     }
-    ;;
-  *)
-    echo "usage: $0 [--dry-run | --verify-index PATH]" >&2
-    exit 2
-    ;;
-esac
-
-file_list=$(mktemp)
-current_tmp=
-index_tmp=
-cleanup() {
-  [ -z "$current_tmp" ] || rm -f -- "$current_tmp"
-  [ -z "$index_tmp" ] || rm -f -- "$index_tmp"
-  rm -f -- "$file_list"
-}
-trap cleanup EXIT HUP INT TERM
-
-if [ "$verify_index" -eq 1 ]; then
-  printf '%s\n' "$verify_path" > "$file_list"
+    printf '%s\n' "$file" >> "$paths"
+  done
 else
-  git ls-files > "$file_list"
+  git ls-files > "$paths"
 fi
 
-converted=0
-skipped_binary=0
-skipped_unknown=0
+# Перекодовує рядки в окремий файл, не торкаючись джерела.
+# Повертає 0, якщо був хоча б один KOI8-U-рядок; 1 — якщо файл уже UTF-8;
+# 2 — якщо знайдено невідомий рядок.
+convert_lines() {
+  source_file=$1
+  output_file=$2
+  line_file="$tmp/line"
+  converted_line="$tmp/line.utf8"
+  changed=0
+  : > "$output_file"
 
-while IFS= read -r file || [ -n "$file" ]; do
-  [ -f "$file" ] || continue
-
-  # Бінарні пропускаємо: NUL у перших 8 КіБ.
-  if head -c 8192 "$file" | od -An -tx1 -v | grep -Eq '(^|[[:space:]])00([[:space:]]|$)'; then
-    skipped_binary=$((skipped_binary + 1))
-    continue
-  fi
-
-  current_tmp=$(mktemp "${file}.utf8.XXXXXX")
-  file_converted=0
-  bad_line=0
-  line_no=0
-
-  # read зберігає CR у CRLF та дає обробити останній рядок без LF.
   while :; do
     line=
     if IFS= read -r line; then
-      has_newline=1
+      had_newline=1
+    elif [ -n "$line" ]; then
+      had_newline=0
     else
-      has_newline=0
-      [ -n "$line" ] || break
-    fi
-    line_no=$((line_no + 1))
-
-    # Валідний UTF-8 (включно з ASCII) копіюємо без декодування/кодування.
-    if printf '%s' "$line" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1; then
-      printf '%s' "$line" >> "$current_tmp"
-    # Інакше пробуємо конвертувати лише цей рядок із KOI8-U.
-    elif printf '%s' "$line" | iconv -f KOI8-U -t UTF-8 >> "$current_tmp" 2>/dev/null; then
-      file_converted=$((file_converted + 1))
-    else
-      bad_line=$line_no
       break
     fi
 
-    if [ "$has_newline" -eq 1 ]; then
-      printf '\n' >> "$current_tmp"
+    printf '%s' "$line" > "$line_file"
+    if iconv -f UTF-8 -t UTF-8 "$line_file" >/dev/null 2>&1; then
+      cat "$line_file" >> "$output_file"
+    elif iconv -f KOI8-U -t UTF-8 "$line_file" > "$converted_line" 2>/dev/null; then
+      cat "$converted_line" >> "$output_file"
+      changed=1
+    else
+      return 2
     fi
-  done < "$file"
 
-  if [ "$bad_line" -ne 0 ]; then
-    echo "SKIP (рядок не є ні UTF-8, ні KOI8-U): $file:$bad_line" >&2
-    skipped_unknown=$((skipped_unknown + 1))
-    rm -f -- "$current_tmp"
-    current_tmp=
+    if [ "$had_newline" -eq 1 ]; then
+      printf '\n' >> "$output_file"
+    fi
+  done < "$source_file"
+
+  if [ "$changed" -eq 1 ]; then
+    return 0
+  fi
+  return 1
+}
+
+replace_file() {
+  source_file=$1
+  converted_file=$2
+  destination="$source_file.utf8"
+  cp "$converted_file" "$destination"
+  chmod --reference="$source_file" "$destination"
+  mv "$destination" "$source_file"
+}
+
+converted=0
+binary_skipped=0
+unchanged=0
+verified=0
+failed=0
+
+while IFS= read -r file || [ -n "$file" ]; do
+  [ -n "$file" ] || continue
+  [ -f "$file" ] || continue
+
+  # NUL у перших 8 КіБ — консервативна ознака бінарного файла.
+  if head -c 8192 "$file" | od -An -v -tx1 |
+      grep -Eq '(^|[[:space:]])00([[:space:]]|$)'; then
+    binary_skipped=$((binary_skipped + 1))
     continue
   fi
 
-  if [ "$file_converted" -eq 0 ]; then
-    rm -f -- "$current_tmp"
-    current_tmp=
+  status=0
+  convert_lines "$file" "$tmp/converted" || status=$?
+  if [ "$status" -eq 2 ]; then
+    echo "MIGRATE_ERROR: рядок не є валідним UTF-8 або KOI8-U: $file" >&2
+    failed=$((failed + 1))
+    continue
+  fi
+
+  if [ "$verify_index" -eq 1 ]; then
+    if ! git show ":$file" > "$tmp/index-blob" 2>/dev/null; then
+      echo "MIGRATE_ERROR: немає staged blob для --verify-index: $file" >&2
+      failed=$((failed + 1))
+      continue
+    fi
+    if ! cmp -s "$tmp/converted" "$tmp/index-blob"; then
+      echo "MIGRATE_INDEX_MISMATCH: перекодований результат не збігається зі staged blob: $file" >&2
+      failed=$((failed + 1))
+      continue
+    fi
+    if ! cmp -s "$tmp/converted" "$file"; then
+      replace_file "$file" "$tmp/converted"
+      verified=$((verified + 1))
+    else
+      unchanged=$((unchanged + 1))
+    fi
+    continue
+  fi
+
+  if [ "$status" -eq 1 ]; then
+    unchanged=$((unchanged + 1))
     continue
   fi
 
   if [ "$dry" -eq 1 ]; then
     echo "WOULD CONVERT: $file"
-    rm -f -- "$current_tmp"
-    current_tmp=
-    converted=$((converted + 1))
-    continue
+  else
+    replace_file "$file" "$tmp/converted"
   fi
-
-  # --verify-index: не публікуємо результат, якщо він відрізняється від
-  # очікуваного staged blob. Це захищає від невірного визначення кодування.
-  if [ "$verify_index" -eq 1 ]; then
-    index_tmp=$(mktemp "${file}.index.XXXXXX")
-    if ! git show ":$file" > "$index_tmp"; then
-      echo "MIGRATE-KOI8U-UTF8_FAIL: cannot read staged blob for $file" >&2
-      exit 2
-    fi
-    if ! cmp -s "$current_tmp" "$index_tmp"; then
-      echo "MIGRATE-KOI8U-UTF8_FAIL: converted output differs from staged blob: $file" >&2
-      exit 1
-    fi
-    rm -f -- "$index_tmp"
-    index_tmp=
-    echo "MIGRATE-KOI8U-UTF8_INDEX_MATCH: $file"
-  fi
-
-  # Зберігаємо executable bit та інші права перед атомарною заміною.
-  chmod --reference="$file" "$current_tmp"
-  mv "$current_tmp" "$file"
-  current_tmp=
   converted=$((converted + 1))
-done < "$file_list"
+done < "$paths"
 
-echo "MIGRATE-KOI8U-UTF8: converted=$converted binary_skipped=$skipped_binary unknown_skipped=$skipped_unknown dry_run=$dry"
+if [ "$failed" -gt 0 ]; then
+  echo "MIGRATE-KOI8U-UTF8: converted=$converted verified=$verified unchanged=$unchanged binary_skipped=$binary_skipped failed=$failed dry_run=$dry verify_index=$verify_index" >&2
+  exit 1
+fi
+
+echo "MIGRATE-KOI8U-UTF8: converted=$converted verified=$verified unchanged=$unchanged binary_skipped=$binary_skipped dry_run=$dry verify_index=$verify_index"
