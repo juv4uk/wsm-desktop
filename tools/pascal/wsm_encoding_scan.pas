@@ -323,11 +323,43 @@ function BinaryExt(const Path:string):Boolean;
 var E:string;
 begin
  E:=LowerCase(ExtractFileExt(Path));
+ { Known physical formats, not text encodings:
+   .sens is SENS T5M/T5 transport bytes (see the SENS physical-format contract);
+   .pbm is the repository's binary PBM image fixtures;
+   .binary is explicit binary payload, including archived FASL objects. }
  Result:=(E='.png') or (E='.jpg') or (E='.jpeg') or (E='.webp') or (E='.iso') or (E='.img') or
  (E='.qcow2') or (E='.nar') or (E='.xz') or (E='.gz') or (E='.zip') or (E='.7z') or
  (E='.pdf') or (E='.wasm') or (E='.elf') or (E='.o') or (E='.a') or (E='.so') or
  (E='.dll') or (E='.exe') or (E='.ttf') or (E='.otf') or (E='.woff') or (E='.woff2') or
- (E='.mp3') or (E='.mp4') or (E='.wav') or (E='.ico') or (E='.rom') or (E='.bin');
+ (E='.mp3') or (E='.mp4') or (E='.wav') or (E='.ico') or (E='.rom') or (E='.bin') or
+ (E='.sens') or (E='.pbm') or (E='.binary');
+end;
+function HasKnownBinaryMagic(const Path:string):Boolean;
+var F:TFileStream; B:array[0..7] of Byte; Got:LongInt;
+begin
+ Result:=False;
+ F:=nil;
+ try
+  F:=TFileStream.Create(Path,fmOpenRead or fmShareDenyNone);
+  Got:=F.Read(B,SizeOf(B));
+  if (Got>=4) and (B[0]=$7F) and (B[1]=Ord('E')) and
+     (B[2]=Ord('L')) and (B[3]=Ord('F')) then Exit(True);
+  if (Got>=2) and (B[0]=Ord('M')) and (B[1]=Ord('Z')) then Exit(True);
+  if Got>=4 then
+   if ((B[0]=$CE) and (B[1]=$FA) and (B[2]=$ED) and (B[3]=$FE)) or
+      ((B[0]=$FE) and (B[1]=$ED) and (B[2]=$FA) and (B[3]=$CE)) or
+      ((B[0]=$CF) and (B[1]=$FA) and (B[2]=$ED) and (B[3]=$FE)) or
+      ((B[0]=$FE) and (B[1]=$ED) and (B[2]=$FA) and (B[3]=$CF)) or
+      ((B[0]=$CA) and (B[1]=$FE) and (B[2]=$BA) and (B[3]=$BE)) or
+      ((B[0]=$BE) and (B[1]=$BA) and (B[2]=$FE) and (B[3]=$CA)) then
+     Exit(True);
+  { Binary PBM (P4): the image raster follows the ASCII header. }
+  if (Got>=3) and (B[0]=Ord('P')) and (B[1]=Ord('4')) and
+     ((B[2]=10) or (B[2]=13) or (B[2]=32) or (B[2]=9)) then
+   Exit(True);
+ finally
+  F.Free;
+ end;
 end;
 function IsGitLfsPointer(const Data:RawByteString):Boolean;
 const
@@ -373,6 +405,10 @@ begin
    Inc(BadFiles);
    Exit;
   end;
+  Inc(Skipped);
+  Exit;
+ end;
+ if HasKnownBinaryMagic(Full) then begin
   Inc(Skipped);
   Exit;
  end;
