@@ -1,7 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка налаштувань: текстовий контракт і модель PrefsApply/PrefsCollect.
-  Файлів не читає й не записує; для ThemeSelect використовується вбудована тема.
+  Самоперевірка налаштувань: текстовий контракт, PrefsApply/PrefsCollect і
+  файловий SettingsSave/SettingsLoad на одноразовому тимчасовому файлі.
+  Системний шлях налаштувань і блокові пристрої не відкриваються.
 }
 program vy_settings_selftest;
 
@@ -9,7 +10,7 @@ program vy_settings_selftest;
 
 uses
   {$ifdef unix}cwstring,{$endif}
-  SysUtils, vy_settings, vy_access;
+  SysUtils, Classes, vy_settings, vy_access;
 
 var
   Checks: LongInt = 0;
@@ -96,6 +97,60 @@ begin
   ErrorText := SettingsParse(Input, Cfg);
   Check(Name, ErrorText = '', ErrorText);
 end;
+
+procedure CheckFileStore(const Cfg: TPrefs);
+var
+  Path, ErrorText: string;
+  Decoded, Before: TPrefs;
+  S: TFileStream;
+  BadData: RawByteString;
+begin
+  Path := GetTempFileName(GetTempDir(True), 'wsm-settings-');
+  Check('тимчасовий шлях для SettingsSave отримано', Path <> '');
+  if Path = '' then
+    Exit;
+  try
+    ErrorText := SettingsSave(Path, Cfg);
+    Check('SettingsSave записує тимчасовий файл', ErrorText = '', ErrorText);
+
+    InitPrefs(Decoded);
+    ErrorText := SettingsLoad(Path, Decoded);
+    Check('SettingsLoad читає тимчасовий файл', ErrorText = '', ErrorText);
+    Check('файловий round-trip зберігає всі поля TPrefs',
+      SamePrefs(Cfg, Decoded));
+
+    BadData := 'version=invalid' + LineEnding +
+      'screen.canvas=99' + LineEnding;
+    S := TFileStream.Create(Path, fmCreate);
+    try
+      if Length(BadData) > 0 then
+        S.WriteBuffer(BadData[1], Length(BadData));
+    finally
+      S.Free;
+    end;
+
+    Before := Decoded;
+    ErrorText := SettingsLoad(Path, Decoded);
+    Check('пошкоджений файл повертає помилку', ErrorText <> '', ErrorText);
+    Check('помилковий файл не змінює активні параметри',
+      SamePrefs(Decoded, Before));
+
+    ErrorText := SettingsSave(Path, Cfg);
+    Check('SettingsSave замінює пошкоджений файл', ErrorText = '', ErrorText);
+    Check('пошкоджений запис збережено у .bad', FileExists(Path + '.bad'));
+
+    InitPrefs(Decoded);
+    ErrorText := SettingsLoad(Path, Decoded);
+    Check('відновлений файл читається', ErrorText = '', ErrorText);
+    Check('відновлений файл зберігає всі поля TPrefs',
+      SamePrefs(Cfg, Decoded));
+  finally
+    DeleteFile(Path + '.tmp');
+    DeleteFile(Path + '.bad');
+    DeleteFile(Path);
+  end;
+end;
+
 
 var
   Cfg, Decoded: TPrefs;
@@ -329,6 +384,9 @@ begin
   PrefsCollect(Decoded);
   Check('PrefsApply і PrefsCollect зберігають усі поля живого стану',
     SamePrefs(Cfg, Decoded));
+
+  WriteLn('== Файлове збереження у тимчасовій теці ==');
+  CheckFileStore(Cfg);
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
