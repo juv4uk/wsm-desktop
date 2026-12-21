@@ -283,19 +283,43 @@ jobs:
       - name: Check the modules against the shared profile
         run: |
           set -euo pipefail
+          failed=0
+          # Обидва модулі перевіряються завжди, і кожен результат іде в
+          # підсумок кроку: інакше перший розбіг ховає стан другого, і «гейт
+          # упав» не відрізняється від «гейт упав на першому й не дійшов до
+          # решти». Сам гейт лишається строгим: --exact і вихід 1 у кінці.
+          printf '| модуль | профіль | імпортів | зайвих | бракує |\n| :--- | :--- | ---: | ---: | ---: |\n' >> "$GITHUB_STEP_SUMMARY"
           check_imports() {
             local program="$1"
             local manifest_name="$2"
             local module="build/wasi/${program}.wasm"
-            test -s "$module" || { echo "::error::відсутній WASI module: $module"; exit 1; }
-            build/fpc/wsm_wasi_imports_check \
+            if [ ! -s "$module" ]; then
+              echo "::error::відсутній WASI module: $module"
+              failed=$((failed + 1))
+              return 0
+            fi
+            local out
+            if out="$(build/fpc/wsm_wasi_imports_check \
               --module "$module" \
               --name "$manifest_name" \
               --manifest tools/pascal/wasi-capabilities.json \
-              --exact
+              --exact)"; then
+              printf '| `%s` | збігається | %s | 0 | 0 |\n' "$program" \
+                "$(printf '%s' "$out" | jq '.observed | length')" >> "$GITHUB_STEP_SUMMARY"
+            else
+              printf '%s\n' "$out"
+              printf '| `%s` | **розбіг** | %s | %s | %s |\n' "$program" \
+                "$(printf '%s' "$out" | jq '.observed | length')" \
+                "$(printf '%s' "$out" | jq '.unexpected | length')" \
+                "$(printf '%s' "$out" | jq '.declared_but_absent | length')" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::$manifest_name: зайвих імпортів $(printf '%s' "$out" | jq -c '.unexpected'), бракує $(printf '%s' "$out" | jq -c '.declared_but_absent')"
+              failed=$((failed + 1))
+            fi
+            return 0
           }
           check_imports wsm_partition wsm-partition
           check_imports wsm_classify wsm-classify
+          [ "$failed" -eq 0 ] || exit 1
 
       - name: Run a byte-exact witness
         run: |
