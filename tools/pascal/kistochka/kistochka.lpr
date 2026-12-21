@@ -10,36 +10,10 @@ program kistochka;
 uses
   kistochka_parser, kistochka_ast, kistochka_codegen;
 
-{ Повідомлення — NUL-терміновані PAnsiChar-літерали у UTF-8. Write/WriteLn
-  виводять їх як байти, без проміжного ShortString і менеджера широких рядків.
-  cwstring не додаємо: Кісточка компілює сама себе й не має тягнути динамічне
-  лінкування. AnsiString-сталі не використовуємо: цей тип не входить до
-  підмножини, яку драйвер уже здатен сам зібрати. }
-const
-  KMsgOpenFailed: PAnsiChar = 'kistochka: не вдалося відкрити файл, код = ';
-  KMsgReadFailed: PAnsiChar = 'kistochka: помилка читання файла, код = ';
-  KMsgFileTooBig: PAnsiChar = 'kistochka: файл більший за межу 1 MiB';
-  KMsgArenaPool: PAnsiChar = 'kistochka: арени не влізли в пул, збільш ArenaPoolBytes';
-  KMsgIncludeTooBig: PAnsiChar = 'kistochka: після включень текст більший за межу 1 MiB';
-  KMsgIncludeTooDeep: PAnsiChar = 'kistochka: включення вкладене глибше за межу 4';
-  KMsgIncludeNameLong: PAnsiChar = 'kistochka: ім''я включення довше за 255 байтів';
-  KMsgIncludeMissing: PAnsiChar = 'kistochka: не знайдено включення ';
-  KMsgRefusal: PAnsiChar = 'Kistochka: відмова, код помилки ';
-  KMsgLine: PAnsiChar = ', рядок ';
-  KMsgCol: PAnsiChar = ', стовпець ';
-  KMsgByte: PAnsiChar = ', байт ';
-  KMsgFile: PAnsiChar = ', файл ';
-  KMsgUsesTooDeep: PAnsiChar = 'kistochka: занадто глибокий ланцюг uses';
-  KMsgModuleNameLong: PAnsiChar = 'kistochka: задовге ім''я модуля у uses';
-  KMsgModuleMissing: PAnsiChar = 'kistochka: модуль не знайдено: ';
-  KMsgCycle: PAnsiChar = 'kistochka: цикл між модулями';
-  KMsgTooManyModules: PAnsiChar = 'kistochka: забагато модулів';
-  KMsgArenaFull: PAnsiChar = 'kistochka: забагато модулів для пулу арен';
-  KMsgUsage: PAnsiChar = 'Використання: kistochka [--diag] [--ast | -o ВИХІД [-Tlinux|-Tuefi] [-Fu ТЕКА]...] ФАЙЛ.pas';
-  KMsgNoOutput: PAnsiChar = 'Kistochka: коду не створено, причина ';
-  KMsgModule: PAnsiChar = ', модуль ';
-  KMsgCreateFailed: PAnsiChar = 'kistochka: не вдалося створити файл, код = ';
-  KMsgWriteFailed: PAnsiChar = 'kistochka: не вдалося записати файл, код = ';
+{ Діагностику задаємо UTF-8 байтами через #$HH у самих літералах.
+  Це лишається звичайним рядковим літералом у підмножині ShortString:
+  Write/WriteLn друкують його байти напряму, без менеджера wide strings,
+  без AnsiString і без PAnsiChar-глобалів та їхніх init-thunks. }
 
 { Права доступу без BaseUnix: прямий syscall chmod (90 на x86-64).
   Аргументи вже лежать у rdi (шлях) і rsi (режим), тож тіло - це лише
@@ -506,7 +480,7 @@ begin
   Fd := OpenSyscall(PathZ(Path), O_RDONLY, 0);
   if Fd < 0 then
   begin
-    Write(KMsgOpenFailed);
+    Write('kistochka: '#$D0#$BD#$D0#$B5' '#$D0#$B2#$D0#$B4#$D0#$B0#$D0#$BB#$D0#$BE#$D1#$81#$D1#$8F' '#$D0#$B2#$D1#$96#$D0#$B4#$D0#$BA#$D1#$80#$D0#$B8#$D1#$82#$D0#$B8' '#$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB', '#$D0#$BA#$D0#$BE#$D0#$B4' = ');
     WriteLn(-Fd);
     Halt(2);
   end;
@@ -519,7 +493,7 @@ begin
     if Got < 0 then
     begin
       CloseSyscall(Fd);
-      Write(KMsgReadFailed);
+      Write('kistochka: '#$D0#$BF#$D0#$BE#$D0#$BC#$D0#$B8#$D0#$BB#$D0#$BA#$D0#$B0' '#$D1#$87#$D0#$B8#$D1#$82#$D0#$B0#$D0#$BD#$D0#$BD#$D1#$8F' '#$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB#$D0#$B0', '#$D0#$BA#$D0#$BE#$D0#$B4' = ');
       WriteLn(-Got);
       Halt(2);
     end;
@@ -528,7 +502,7 @@ begin
   CloseSyscall(Fd);
   if Total > MaxSourceBytes then
 begin
-    WriteLn(KMsgFileTooBig);
+    WriteLn('kistochka: '#$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB' '#$D0#$B1#$D1#$96#$D0#$BB#$D1#$8C#$D1#$88#$D0#$B8#$D0#$B9' '#$D0#$B7#$D0#$B0' '#$D0#$BC#$D0#$B5#$D0#$B6#$D1#$83' 1 MiB');
     Halt(2);
   end;
   Buffer[Total] := #0;
@@ -542,7 +516,7 @@ function AllocArena: PAstArena;
 begin
   if ArenaUsed + SizeOf(TAstArena) > ArenaPoolBytes then
   begin
-    WriteLn(KMsgArenaPool);
+    WriteLn('kistochka: '#$D0#$B0#$D1#$80#$D0#$B5#$D0#$BD#$D0#$B8' '#$D0#$BD#$D0#$B5' '#$D0#$B2#$D0#$BB#$D1#$96#$D0#$B7#$D0#$BB#$D0#$B8' '#$D0#$B2' '#$D0#$BF#$D1#$83#$D0#$BB', '#$D0#$B7#$D0#$B1#$D1#$96#$D0#$BB#$D1#$8C#$D1#$88' ArenaPoolBytes');
     Halt(2);
   end;
   AllocArena := PAstArena(@ArenaPool[ArenaUsed]);
@@ -690,9 +664,9 @@ procedure AppendIncludeBytes(Dest: PChar; var DestLength: LongInt;
 begin
   if (Count < 0) or (DestLength < 0) or
      (DestLength > MaxSourceBytes) then
-    begin WriteLn(KMsgIncludeTooBig); Halt(2); end;
+    begin WriteLn('kistochka: '#$D0#$BF#$D1#$96#$D1#$81#$D0#$BB#$D1#$8F' '#$D0#$B2#$D0#$BA#$D0#$BB#$D1#$8E#$D1#$87#$D0#$B5#$D0#$BD#$D1#$8C' '#$D1#$82#$D0#$B5#$D0#$BA#$D1#$81#$D1#$82' '#$D0#$B1#$D1#$96#$D0#$BB#$D1#$8C#$D1#$88#$D0#$B8#$D0#$B9' '#$D0#$B7#$D0#$B0' '#$D0#$BC#$D0#$B5#$D0#$B6#$D1#$83' 1 MiB'); Halt(2); end;
   if Count > MaxSourceBytes - DestLength then
-    begin WriteLn(KMsgIncludeTooBig); Halt(2); end;
+    begin WriteLn('kistochka: '#$D0#$BF#$D1#$96#$D1#$81#$D0#$BB#$D1#$8F' '#$D0#$B2#$D0#$BA#$D0#$BB#$D1#$8E#$D1#$87#$D0#$B5#$D0#$BD#$D1#$8C' '#$D1#$82#$D0#$B5#$D0#$BA#$D1#$81#$D1#$82' '#$D0#$B1#$D1#$96#$D0#$BB#$D1#$8C#$D1#$88#$D0#$B8#$D0#$B9' '#$D0#$B7#$D0#$B0' '#$D0#$BC#$D0#$B5#$D0#$B6#$D1#$83' 1 MiB'); Halt(2); end;
   if Count = 1 then
     Dest[DestLength] := Data^
   else if Count > 0 then
@@ -705,7 +679,7 @@ end;
 procedure FinishIncludeBuffer(Dest: PChar; DestLength: LongInt);
 begin
   if (DestLength < 0) or (DestLength > MaxSourceBytes) then
-    begin WriteLn(KMsgIncludeTooBig); Halt(2); end;
+    begin WriteLn('kistochka: '#$D0#$BF#$D1#$96#$D1#$81#$D0#$BB#$D1#$8F' '#$D0#$B2#$D0#$BA#$D0#$BB#$D1#$8E#$D1#$87#$D0#$B5#$D0#$BD#$D1#$8C' '#$D1#$82#$D0#$B5#$D0#$BA#$D1#$81#$D1#$82' '#$D0#$B1#$D1#$96#$D0#$BB#$D1#$8C#$D1#$88#$D0#$B8#$D0#$B9' '#$D0#$B7#$D0#$B0' '#$D0#$BC#$D0#$B5#$D0#$B6#$D1#$83' 1 MiB'); Halt(2); end;
   Dest[DestLength] := #0;
 end;
 
@@ -806,10 +780,10 @@ begin
         NameStart, NameLen, AfterDir) then
       begin
         if Depth >= MaxIncludeDepth then
-          begin WriteLn(KMsgIncludeTooDeep); Halt(2); end;
+          begin WriteLn('kistochka: '#$D0#$B2#$D0#$BA#$D0#$BB#$D1#$8E#$D1#$87#$D0#$B5#$D0#$BD#$D0#$BD#$D1#$8F' '#$D0#$B2#$D0#$BA#$D0#$BB#$D0#$B0#$D0#$B4#$D0#$B5#$D0#$BD#$D0#$B5' '#$D0#$B3#$D0#$BB#$D0#$B8#$D0#$B1#$D1#$88#$D0#$B5' '#$D0#$B7#$D0#$B0' '#$D0#$BC#$D0#$B5#$D0#$B6#$D1#$83' 4'); Halt(2); end;
         { Name - ShortString: відхиляємо довший шлях до першого запису в нього. }
         if (NameLen <= 0) or (NameLen > 255) then
-          begin WriteLn(KMsgIncludeNameLong); Halt(2); end;
+          begin WriteLn('kistochka: '#$D1#$96#$D0#$BC''''#$D1#$8F' '#$D0#$B2#$D0#$BA#$D0#$BB#$D1#$8E#$D1#$87#$D0#$B5#$D0#$BD#$D0#$BD#$D1#$8F' '#$D0#$B4#$D0#$BE#$D0#$B2#$D1#$88#$D0#$B5' '#$D0#$B7#$D0#$B0' 255 '#$D0#$B1#$D0#$B0#$D0#$B9#$D1#$82#$D1#$96#$D0#$B2); Halt(2); end;
         Name := '';
         K := 0;
         while K < NameLen do
@@ -820,7 +794,7 @@ begin
         Name[0] := Chr(NameLen);
         if not FindInclude(Name, BaseDir, Found) then
         begin
-          Write(KMsgIncludeMissing);
+          Write('kistochka: '#$D0#$BD#$D0#$B5' '#$D0#$B7#$D0#$BD#$D0#$B0#$D0#$B9#$D0#$B4#$D0#$B5#$D0#$BD#$D0#$BE' '#$D0#$B2#$D0#$BA#$D0#$BB#$D1#$8E#$D1#$87#$D0#$B5#$D0#$BD#$D0#$BD#$D1#$8F' ');
           WriteLn(Name);
           Halt(2);
         end;
@@ -873,17 +847,17 @@ begin
       WriteLn(ParseErrorText(Error.Code));
       Halt(1);
     end;
-    Write(KMsgRefusal);
+    Write('Kistochka: '#$D0#$B2#$D1#$96#$D0#$B4#$D0#$BC#$D0#$BE#$D0#$B2#$D0#$B0', '#$D0#$BA#$D0#$BE#$D0#$B4' '#$D0#$BF#$D0#$BE#$D0#$BC#$D0#$B8#$D0#$BB#$D0#$BA#$D0#$B8' ');
     Write(Ord(Error.Code));
-    Write(KMsgLine);
+    Write(', '#$D1#$80#$D1#$8F#$D0#$B4#$D0#$BE#$D0#$BA' ');
     Write(Error.Line);
-    Write(KMsgCol);
+    Write(', '#$D1#$81#$D1#$82#$D0#$BE#$D0#$B2#$D0#$BF#$D0#$B5#$D1#$86#$D1#$8C' ');
     Write(Error.Column);
-    Write(KMsgByte);
+    Write(', '#$D0#$B1#$D0#$B0#$D0#$B9#$D1#$82' ');
     Write(Error.Offset);
     if ModuleCount + VisitingCount > 0 then
     begin
-      Write(KMsgFile);
+      Write(', '#$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB' ');
       Write(Path);
     end;
     WriteLn;
@@ -939,7 +913,7 @@ begin
   { Visiting[] має рівно KISTOCHKA_MAX_MODULES комірок: ланцюг uses, довший
     за це, раніше писав би за межу масиву. }
   if VisitingCount >= KISTOCHKA_MAX_MODULES then
-    begin WriteLn(KMsgUsesTooDeep); Halt(1); end;
+    begin WriteLn('kistochka: '#$D0#$B7#$D0#$B0#$D0#$BD#$D0#$B0#$D0#$B4#$D1#$82#$D0#$BE' '#$D0#$B3#$D0#$BB#$D0#$B8#$D0#$B1#$D0#$BE#$D0#$BA#$D0#$B8#$D0#$B9' '#$D0#$BB#$D0#$B0#$D0#$BD#$D1#$86#$D1#$8E#$D0#$B3' uses'); Halt(1); end;
   ParseModule(Path, Module);
   Visiting[VisitingCount] := Path;
   Inc(VisitingCount);
@@ -951,7 +925,7 @@ begin
       крапка в імені не робить його іншим. Межа на довжину лишається, бо
       Name - ShortString. }
     if NameLength > 60 then
-      begin WriteLn(KMsgModuleNameLong); Halt(1); end;
+      begin WriteLn('kistochka: '#$D0#$B7#$D0#$B0#$D0#$B4#$D0#$BE#$D0#$B2#$D0#$B3#$D0#$B5' '#$D1#$96#$D0#$BC''''#$D1#$8F' '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$8F' '#$D1#$83' uses'); Halt(1); end;
     Name[0] := Chr(NameLength);
     for K := 1 to NameLength do
       Name[K] := Module.Source[NameOffset + K - 1];
@@ -964,19 +938,19 @@ begin
     UnitPath := FindUnitFile(Name);
     if Length(UnitPath) = 0 then
     begin
-      Write(KMsgModuleMissing);
+      Write('kistochka: '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$8C' '#$D0#$BD#$D0#$B5' '#$D0#$B7#$D0#$BD#$D0#$B0#$D0#$B9#$D0#$B4#$D0#$B5#$D0#$BD#$D0#$BE': ');
       WriteLn(Name);
       Halt(1);
     end;
     for K := 0 to VisitingCount - 1 do
       if SameShortString(Visiting[K], UnitPath) then
-        begin WriteLn(KMsgCycle); Halt(1); end;
+        begin WriteLn('kistochka: '#$D1#$86#$D0#$B8#$D0#$BA#$D0#$BB' '#$D0#$BC#$D1#$96#$D0#$B6' '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$8F#$D0#$BC#$D0#$B8); Halt(1); end;
     if ModuleCount >= KISTOCHKA_MAX_MODULES - 1 then
-      begin WriteLn(KMsgTooManyModules); Halt(1); end;
+      begin WriteLn('kistochka: '#$D0#$B7#$D0#$B0#$D0#$B1#$D0#$B0#$D0#$B3#$D0#$B0#$D1#$82#$D0#$BE' '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$96#$D0#$B2); Halt(1); end;
     { Арену вже взято кожним розібраним модулем і кожним, що зараз у стеку
       обходу, тож місце в пулі рахуємо як ModuleCount + VisitingCount. }
     if ModuleCount + VisitingCount >= ArenaCapacity then
-      begin WriteLn(KMsgArenaFull); Halt(2); end;
+      begin WriteLn('kistochka: '#$D0#$B7#$D0#$B0#$D0#$B1#$D0#$B0#$D0#$B3#$D0#$B0#$D1#$82#$D0#$BE' '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$96#$D0#$B2' '#$D0#$B4#$D0#$BB#$D1#$8F' '#$D0#$BF#$D1#$83#$D0#$BB#$D1#$83' '#$D0#$B0#$D1#$80#$D0#$B5#$D0#$BD); Halt(2); end;
     LoadModule(UnitPath);
   end;
   Dec(VisitingCount);
@@ -1084,7 +1058,7 @@ begin
   end;
   if (Length(MainName) = 0) or (ShowAst and (Length(OutputName) <> 0)) then
   begin
-    WriteLn(KMsgUsage);
+    WriteLn(#$D0#$92#$D0#$B8#$D0#$BA#$D0#$BE#$D1#$80#$D0#$B8#$D1#$81#$D1#$82#$D0#$B0#$D0#$BD#$D0#$BD#$D1#$8F': kistochka [--diag] [--ast | -o '#$D0#$92#$D0#$98#$D0#$A5#$D0#$86#$D0#$94' [-Tlinux|-Tuefi] [-Fu '#$D0#$A2#$D0#$95#$D0#$9A#$D0#$90']...] '#$D0#$A4#$D0#$90#$D0#$99#$D0#$9B'.pas');
     Halt(2);
   end;
 
@@ -1121,13 +1095,13 @@ begin
       WriteLn(CodeErrorText(CodeError));
       Halt(1);
     end;
-    Write(KMsgNoOutput);
+    Write('Kistochka: '#$D0#$BA#$D0#$BE#$D0#$B4#$D1#$83' '#$D0#$BD#$D0#$B5' '#$D1#$81#$D1#$82#$D0#$B2#$D0#$BE#$D1#$80#$D0#$B5#$D0#$BD#$D0#$BE', '#$D0#$BF#$D1#$80#$D0#$B8#$D1#$87#$D0#$B8#$D0#$BD#$D0#$B0' ');
     Write(Ord(CodeError));
-    Write(KMsgByte);
+    Write(', '#$D0#$B1#$D0#$B0#$D0#$B9#$D1#$82' ');
     Write(CodeOffset);
     if (CodeModule >= 0) and (CodeModule < ModuleCount) then
     begin
-      Write(KMsgModule);
+      Write(', '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$8C' ');
       Write(ModuleNames[CodeModule]);
     end;
     WriteLn;
@@ -1138,7 +1112,7 @@ begin
   Fd := OpenSyscall(PathZ(OutputName), O_WRONLY or O_CREAT or O_TRUNC, 493);
   if Fd < 0 then
   begin
-    Write(KMsgCreateFailed);
+    Write('kistochka: '#$D0#$BD#$D0#$B5' '#$D0#$B2#$D0#$B4#$D0#$B0#$D0#$BB#$D0#$BE#$D1#$81#$D1#$8F' '#$D1#$81#$D1#$82#$D0#$B2#$D0#$BE#$D1#$80#$D0#$B8#$D1#$82#$D0#$B8' '#$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB', '#$D0#$BA#$D0#$BE#$D0#$B4' = ');
     WriteLn(-Fd);
     Halt(2);
   end;
@@ -1149,7 +1123,7 @@ begin
     if Got <= 0 then
     begin
       CloseSyscall(Fd);
-      Write(KMsgWriteFailed);
+      Write('kistochka: '#$D0#$BD#$D0#$B5' '#$D0#$B2#$D0#$B4#$D0#$B0#$D0#$BB#$D0#$BE#$D1#$81#$D1#$8F' '#$D0#$B7#$D0#$B0#$D0#$BF#$D0#$B8#$D1#$81#$D0#$B0#$D1#$82#$D0#$B8' '#$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB', '#$D0#$BA#$D0#$BE#$D0#$B4' = ');
       WriteLn(-Got);
       Halt(2);
     end;
