@@ -252,7 +252,10 @@ jobs:
           # певним розширенням. Попередня версія шукала лише *.lpr, тоді як у
           # дереві п'ять *.pas — і крок друкував «No Pascal programs in the
           # tree yet», тобто зелений результат доводив рівно нічого.
-          mapfile -t sources < <(git ls-files '*.pas' '*.pp' '*.lpr' | grep -v '^third_party/' || true)
+          # Compatibility fixtures are compiled and executed by the dedicated Kistochka/FPC 3.2.2
+          # differential gate. They are not production programs for this FPC 3.3.1 sweep:
+          # the corpus intentionally captures version-specific compiler boundaries.
+          mapfile -t sources < <(git ls-files '*.pas' '*.pp' '*.lpr' | grep -v '^third_party/' | grep -v '^tools/pascal/kistochka/compat/codegen/' || true)
           programs=()
           skipped=()
           specialized=()

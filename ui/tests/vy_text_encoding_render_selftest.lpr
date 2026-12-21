@@ -176,6 +176,10 @@ var
   Expected, Actual: Boolean;
   LabelText: string;
 begin
+  { Текст тесту - UTF-8; без цього FPC конвертує літерали через системну
+    кодову сторінку, і розбір бачить замiсть кирилиці $FFFD. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount <> 1) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Usage: vy_text_encoding_render_selftest --selftest');
@@ -209,7 +213,9 @@ begin
     SetLength(S, 1);
     S[1] := AnsiChar(Koi8UBytes[I]);
     FrameInit(F, 8, FontCellH);
-    CursorX := DrawText(F, 0, 0, S, True);
+    { Байт KOI8-U малює байтовий шлях: DrawText тепер декодує UTF-8 і на
+      самотньому байті $80..$FF дає літеру-заміну. }
+    CursorX := DrawTextBytes(F, 0, 0, S, True);
     Check(LabelText + ': DrawText advances by expected glyph width',
       CursorX = GoldenWidths[I]);
 

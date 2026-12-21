@@ -1,9 +1,9 @@
 manifest=1
-generation=114
-previous=e83825fa47c6277116805bba77cfe938e8862574d88fa905806550312b6cdf77
+generation=117
+previous=98e0cfdda542b53b85c669b94a42479e4b579b97b0fae31b16e15a1eed423994
 package-count=6
-package.1=bazar-0.1.0-eb0b037
-narinfo.1=0gm2qmcm48r47if066gixfk05ywd9h78.narinfo
+package.1=bazar-0.1.0-aef45b4
+narinfo.1=1lnr750wzlzl19ynnd8i4a0i0nhrznp9.narinfo
 package.2=fpc-3.3.1-a1739be
 narinfo.2=0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo
 package.3=hodynnyk-1.0-feff48f

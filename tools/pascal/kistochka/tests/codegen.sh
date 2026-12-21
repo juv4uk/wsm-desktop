@@ -1,6 +1,7 @@
 #!/bin/sh
-# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
-# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Сценарій порівнює результати побайтно: grep, sed, od і cmp працюють у C locale.
+# Самі програми запускаються в локалі, яку вимагає їхня явна {$CODEPAGE ...}
+# директива: для UTF-8 це C.UTF-8, для KOI8-U сумісних fixture - C.
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Звірка генератора коду Кісточки з FPC: та сама програма, той самий код виходу.
@@ -72,25 +73,45 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
         fpc_src=$work/$name.fpc.pas
         LC_ALL=C sed -e 's/{$codepage KOI8-U}//' -e 's/{$codepage KOI8U}//' -e 's/{$codepage 21866}//' "$source" > "$fpc_src"
       fi
-      "$fpc" "$@" -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
+      # The explicit source code page controls compile-time ShortString conversion too.
+      # Under LC_ALL=C, FPC 3.2.2 bakes UTF-8 Unicode literals into ShortString as '?'.
+      runtime_locale=C
+      fpc_codepage_flag=
+      if LC_ALL=C grep -qiE '\{\$[[:space:]]*codepage[[:space:]]+UTF8\}' "$source"; then
+        runtime_locale=C.UTF-8
+        # {$CODEPAGE UTF8} identifies source bytes; -FcUTF8 also selects the
+        # default AnsiString/PChar encoding for the FPC 3.2.2 reference build.
+        fpc_codepage_flag=-FcUTF8
+      fi
+      LC_ALL=$runtime_locale "$fpc" "$@" ${fpc_codepage_flag:+$fpc_codepage_flag} -dWSM_FPC_RUNTIME -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
         { cat "$work/$name.log"; exit 1; }
       fpc_ms=$(( $(now_ms) - t0 ))
       t0=$(now_ms)
       "$kistochka" -Fu"$fixtures/modules" -o "$work/$name.k" "$source" ||
         { echo "FAIL: Кісточка не зібрала $name"; exit 1; }
       k_ms=$(( $(now_ms) - t0 ))
+      # A source-level UTF-8 directive must govern runtime AnsiString conversion too.
+      # In LC_ALL=C, FPC 3.2.2 converts Unicode ShortString arguments to '?',
+      # while Kistochka correctly keeps the UTF-8 bytes. Keep shell byte tools in
+      # C locale, but run both executables in C.UTF-8 for explicitly UTF-8 sources.
       case $name in
         kernel_paramcount)
-          expected=0; "$work/$name.fpc" alpha beta >"$work/$name.fpc.out" 2>/dev/null || expected=$?
-          actual=0; "$work/$name.k" alpha beta >"$work/$name.k.out" 2>/dev/null || actual=$?
+          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" alpha beta >"$work/$name.fpc.out" 2>/dev/null || expected=$?
+          actual=0; LC_ALL=$runtime_locale "$work/$name.k" alpha beta >"$work/$name.k.out" 2>/dev/null || actual=$?
           ;;
         *)
-          expected=0; "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
-          actual=0; "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
+          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
+          actual=0; LC_ALL=$runtime_locale "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
           ;;
       esac
-      [ "$expected" = "$actual" ] ||
-        { echo "FAIL: $name - FPC повернув $expected, Кісточка $actual"; exit 1; }
+      [ "$expected" = "$actual" ] || {
+        echo "FAIL: $name - FPC повернув $expected, Кісточка $actual"
+        echo "  FPC stdout, перші 64 байти:"
+        od -An -tx1 -N64 "$work/$name.fpc.out"
+        echo "  Кісточка stdout, перші 64 байти:"
+        od -An -tx1 -N64 "$work/$name.k.out"
+        exit 1
+      }
       # Той самий код виходу - ще не той самий результат: програма, що друкує,
       # має друкувати байт у байт так само, як FPC.
       if ! cmp -s "$work/$name.fpc.out" "$work/$name.k.out"; then

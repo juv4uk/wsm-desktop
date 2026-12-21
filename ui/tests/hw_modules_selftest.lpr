@@ -48,6 +48,33 @@ begin
     Result := Modules[0] = Expected;
 end;
 
+{ Видаляє теку з усім вмістом: залишок від попереднього прогону робив
+  перевірку «без бази модулів» хибною. }
+procedure RmTree(const Dir: string);
+var
+  SR: TSearchRec;
+  Path: string;
+begin
+  if FindFirst(Dir + PathDelim + '*', faAnyFile, SR) = 0 then
+  begin
+    try
+      repeat
+        if (SR.Name <> '.') and (SR.Name <> '..') then
+        begin
+          Path := Dir + PathDelim + SR.Name;
+          if (SR.Attr and faDirectory) <> 0 then
+            RmTree(Path)
+          else
+            DeleteFile(Path);
+        end;
+      until FindNext(SR) <> 0;
+    finally
+      FindClose(SR);
+    end;
+  end;
+  RemoveDir(Dir);
+end;
+
 procedure WriteFileText(const Path, Text: string);
 var
   F: Text;
@@ -154,7 +181,12 @@ begin
   { Ціле дерево: база модулів, один пристрій PCI і ознака EFI.
     Без бази модулів функція мусить відмовити з причиною, а не
     повернути порожній текст. }
+  { Тека мусить бути чистою: Random без Randomize дає той самий номер
+    щоразу, тож залишок від попереднього прогону робив «без бази модулів»
+    хибним. }
   SchemeBase := GetTempDir(False) + 'hwscheme-' + IntToStr(Random(1000000));
+  if DirectoryExists(SchemeBase) then
+    RmTree(SchemeBase);
   SchemeOk := HwBuildScheme(SchemeBase, SchemeText, SchemeErr);
   Check('без бази модулів відмова', not SchemeOk);
   Check('відмова має причину', SchemeErr <> '');
