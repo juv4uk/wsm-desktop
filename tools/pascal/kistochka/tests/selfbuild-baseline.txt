@@ -3,6 +3,17 @@
 # (parse) і образ ELF64 (codegen). Числа лише зростають; зменшення блокує
 # kistochka-selftest. Підняти межу можна тим самим PR, що й додав модуль.
 #
+# 2026-12-21 звіт читає все замикання uses: codegen 11/16 -> 14/16.
+#   kistochka_kernel_report.pas брав лише перший рівень uses, тож
+#   kistochka_parser лягав у Modules ПЕРЕД kistochka_expression_parser.
+#   Шлюз uses бачить лише попередні модулі й писав ceUnknownName - звіт
+#   показував відмову кодогенерації там, де її не було. Тепер залежності
+#   вкладаються, як у драйвері (LoadModule), а імена бере NextUsedUnit,
+#   а не пошук слова "uses" у рядку (той ловив `InUses := False`).
+#   Прозріли kistochka.lpr, kistochka_selftest.pas і
+#   kistochka_resolver_selftest.pas. Лишилися ті самі дві межі -
+#   SysUtils/Classes у kernel_report і koi8u_literals; рядок NOT_YET
+#   тепер називає їх, а не байт у чужому файлі.
 # 2026-12-20 після rdtsc: codegen 10/16 -> 11/16.
 #   kistochka_ast_selftest.pas більше не тягне SysUtils: замір іде
 #   молодшими 32 бітами TSC (фікстура kernel_asm_rdtsc), а ключ
@@ -34,7 +45,7 @@
 #   - вбудовані керування пам'яттю (GetMem/FreeMem/ReallocMem).
 driver=1
 parse=16
-codegen=11
+codegen=14
 #
 # Замикання uses від kistochka.lpr (обчислено з самого файла): саме ці
 # модулі - стіна самозбірки, решта (самотести, звіти) показується окремо.

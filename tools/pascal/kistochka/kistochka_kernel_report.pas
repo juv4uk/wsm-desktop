@@ -45,6 +45,10 @@ var
   DepBlockedModules: LongInt;
   DepFailedName: string;
   DepFailedLine: LongInt;
+  { Імена з uses, яких немає в дереві (SysUtils, Classes, BaseUnix...).
+    Збираються на один файл під тестом і друкуються в рядку NOT_YET, щоб
+    причина називалася словом, а не лише байтом у чужому файлі. }
+  MissingList: TStringList;
   Files: TStringList;
   MaskIndex: LongInt;
   { Межі на цей прогін. Корпус ядра і власні модулі Кісточки мають різні
@@ -91,51 +95,27 @@ var
   DepRoots: array[0..KISTOCHKA_MAX_MODULES - 1] of TAstNodeId;
   DepSources: array[0..KISTOCHKA_MAX_MODULES - 1] of AnsiString;
 
-{ Імена з `uses`. Текст беремо грубо, бо розділ uses стоїть на початку. }
-function UsesNames(const Text: AnsiString): TStringList;
+{ Імена з `uses` бере той самий сканер, що й драйвер (NextUsedUnit з
+  кодогенератора): він іде лексером, а не пошуком слова в рядку. Старий
+  спосіб ловив `uses` усередині `InUses := False` і додавав "модуль" InUses -
+  доки звіт читав лише перший рівень, це коштувало кількох хибних "не
+  знайдено", а з рекурсією дало б сміття на кожному модулі замикання. }
+procedure UsedNames(Source: PChar; SourceLength: LongInt; Names: TStringList);
 var
-  I, J: LongInt;
-  S, Line, Name, Part: AnsiString;
-  InUses: Boolean;
+  Cursor, NameOffset, NameLength, K: LongInt;
+  Qualified: Boolean;
+  Name: AnsiString;
 begin
-  Result := TStringList.Create;
-  S := Text;
-  InUses := False;
-  I := 1;
-  while I <= Length(S) do
+  Names.Clear;
+  Cursor := 0;
+  while NextUsedUnit(Source, SourceLength, Cursor, NameOffset, NameLength,
+    Qualified) do
   begin
-    J := I;
-    while (J <= Length(S)) and (S[J] <> #10) do Inc(J);
-    Line := Copy(S, I, J - I);
-    I := J + 1;
-    if Pos('uses', LowerCase(string(Line))) > 0 then InUses := True;
-    if InUses then
-    begin
-      if Pos(';', Line) > 0 then InUses := False;
-      Name := StringReplace(string(Line), 'uses', '', [rfReplaceAll]);
-      Name := StringReplace(Name, ';', '', [rfReplaceAll]);
-      Name := StringReplace(Name, '{', '', [rfReplaceAll]);
-      Name := StringReplace(Name, '}', '', [rfReplaceAll]);
-      { У рядку uses може бути кілька імен через кому: брати лише
-        перше означало б не довантажити решту залежностей, і батько
-        падав би з ceUnknownName на власному ж uses. }
-      while Name <> '' do
-      begin
-        J := Pos(',', Name);
-        if J > 0 then
-        begin
-          Part := Trim(Copy(Name, 1, J - 1));
-          Name := Copy(Name, J + 1, Length(Name) - J);
-        end
-        else
-        begin
-          Part := Trim(Name);
-          Name := '';
-        end;
-        if (Part <> '') and (Part[1] in ['a'..'z', 'A'..'Z']) then
-          Result.Add(LowerCase(Part));
-      end;
-    end;
+    Name := '';
+    for K := 1 to NameLength do
+      Name := Name + Source[NameOffset + K - 1];
+    if Name <> '' then
+      Names.Add(Name);
   end;
 end;
 
@@ -171,10 +151,91 @@ var
   ProgramSource: AnsiString;
   Image: TImage;
   ImageLength: LongInt;
-  Names: TStringList;
-  DepText: TStringList;
-  DepPath: string;
-  I, Count, Main: LongInt;
+  { Імена вже оброблених залежностей: без цього два модулі, що вживають
+    один третій, поклали б його двічі, і звіт зламався б на дублікаті. }
+  Loaded: array[0..KISTOCHKA_MAX_MODULES - 1] of AnsiString;
+  LoadedCount: LongInt;
+  Count, Main: LongInt;
+
+  { Залежності вкладаються. kistochka_parser уживає
+    kistochka_expression_parser, тож без цього кроку батько потрапляв у
+    Modules ПЕРЕД власним замиканням. Шлюз uses дивиться лише на попередні
+    модулі, не бачив імені й писав ceUnknownName - тобто звіт показував
+    відмову кодогенерації там, де бракувало лише порядку. Драйвер
+    (LoadModule) завантажує так само: спершу все, що потрібно модулю, потім
+    сам модуль. }
+  procedure LoadDeps(const Dir: string; const Text: AnsiString; Depth: LongInt);
+  var
+    Names: TStringList;
+    DepText: TStringList;
+    DepPath: string;
+    DepSource: AnsiString;
+    DepError: TParseError;
+    Name: AnsiString;
+    Known: Boolean;
+    I, J: LongInt;
+  begin
+    { Цикл uses (a вживає b, b вживає a) не має крутитися до кінця пам'яті. }
+    if Depth > KISTOCHKA_MAX_MODULES then Exit;
+    Names := TStringList.Create;
+    try
+      UsedNames(PChar(Text), Length(Text), Names);
+      for I := 0 to Names.Count - 1 do
+      begin
+        Name := AnsiString(Names[I]);
+        Known := False;
+        for J := 0 to LoadedCount - 1 do
+          if Loaded[J] = Name then Known := True;
+        if Known then Continue;
+        if LoadedCount >= KISTOCHKA_MAX_MODULES then Exit;
+        { Позначаємо ДО рекурсії - саме це й розриває цикл uses. }
+        Loaded[LoadedCount] := Name;
+        Inc(LoadedCount);
+        DepPath := DepFileFor(Dir, Names[I]);
+        if DepPath = '' then
+        begin
+          { SysUtils і Classes лежать поза деревом: це не помилка звіту, а
+            справжня межа. Запам'ятовуємо ім'я, щоб рядок NOT_YET назвав
+            причину. }
+          Inc(DepMissing);
+          if MissingList.IndexOf(Names[I]) < 0 then
+            MissingList.Add(Names[I]);
+          Continue;
+        end;
+        if Count >= KISTOCHKA_MAX_MODULES - 2 then Exit;
+        DepText := TStringList.Create;
+        try
+          DepText.LoadFromFile(DepPath);
+          DepSource := AnsiString(DepText.Text);
+        finally
+          DepText.Free;
+        end;
+        LoadDeps(Dir, DepSource, Depth + 1);
+        if Count >= KISTOCHKA_MAX_MODULES - 2 then Exit;
+        DepSources[Count] := DepSource;
+        if not ParseSourceWithAst(PChar(DepSources[Count]),
+          Length(DepSources[Count]), DepArenas[Count], DepRoots[Count],
+          DepError) then
+        begin
+          Inc(DepParseFailed);
+          if DepFailedName = '' then
+          begin
+            DepFailedName := ExtractFileName(DepPath);
+            DepFailedLine := DepError.Line;
+          end;
+          Continue;
+        end;
+        Modules[Count].Source := PChar(DepSources[Count]);
+        Modules[Count].SourceLength := Length(DepSources[Count]);
+        Modules[Count].Arena := @DepArenas[Count];
+        Modules[Count].Root := DepRoots[Count];
+        Inc(Count);
+      end;
+    finally
+      Names.Free;
+    end;
+  end;
+
 begin
   Result := False;
   Error := ceNone;
@@ -194,45 +255,8 @@ begin
     будь-яке ім'я в uses ставало "невідомим". Через це звіт показував
     ceUnknownName там, де його немає. }
   Count := 0;
-  Names := UsesNames(AnsiString(Source));
-  try
-    for I := 0 to Names.Count - 1 do
-    begin
-      if Count >= KISTOCHKA_MAX_MODULES - 2 then Break;
-      DepPath := DepFileFor(Dir, Names[I]);
-      if DepPath = '' then
-      begin
-        Inc(DepMissing);
-        Continue;
-      end;
-      DepText := TStringList.Create;
-      try
-        DepText.LoadFromFile(DepPath);
-        DepSources[Count] := AnsiString(DepText.Text);
-      finally
-        DepText.Free;
-      end;
-      if not ParseSourceWithAst(PChar(DepSources[Count]),
-        Length(DepSources[Count]), DepArenas[Count], DepRoots[Count],
-        ProgramError) then
-      begin
-        Inc(DepParseFailed);
-        if DepFailedName = '' then
-        begin
-          DepFailedName := ExtractFileName(DepPath);
-          DepFailedLine := ProgramError.Line;
-        end;
-        Continue;
-      end;
-      Modules[Count].Source := PChar(DepSources[Count]);
-      Modules[Count].SourceLength := Length(DepSources[Count]);
-      Modules[Count].Arena := @DepArenas[Count];
-      Modules[Count].Root := DepRoots[Count];
-      Inc(Count);
-    end;
-  finally
-    Names.Free;
-  end;
+  LoadedCount := 0;
+  LoadDeps(Dir, AnsiString(Source), 0);
 
   Main := Count;
   Modules[Main].Source := Source;
@@ -252,6 +276,22 @@ begin
 
   Result := GenerateElfModules(Modules, Count, Image, ImageLength, Error,
     ErrorOffset, ErrorModule);
+end;
+
+{ Хвіст до рядка NOT_YET: які імена з uses не знайшлися в дереві. }
+function MissingSuffix: string;
+var
+  I: LongInt;
+begin
+  Result := '';
+  if (MissingList = nil) or (MissingList.Count = 0) then Exit;
+  Result := ' (немає в дереві: ';
+  for I := 0 to MissingList.Count - 1 do
+  begin
+    if I > 0 then Result := Result + ', ';
+    Result := Result + MissingList[I];
+  end;
+  Result := Result + ')';
 end;
 
 procedure OneFile(const Dir, Path: string);
@@ -283,6 +323,7 @@ begin
     Inc(ParseOk);
     DepFailedName := '';
     DepFailedLine := 0;
+    MissingList.Clear;
     if ProbeCodegen(Dir, PChar(SourceText), Length(SourceText), Arena, Root,
       (Arena.Nodes[Root].Kind = akProgram),
       CodeError, ErrorOffset, ErrorModule) then
@@ -301,15 +342,17 @@ begin
           [Name, DepFailedName, DepFailedLine]));
       end
       else if ErrorModule = 0 then
-        WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d, модуль %d',
-          [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule]))
+        WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d, модуль %d%s',
+          [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule,
+           MissingSuffix]))
       else
         { Зсув належить модулю-залежності, а не файлу під тестом. Друкувати
           його як "байт" без позначки означало б посилати читача шукати
           місце в чужому файлі: саме так байт 8435 лягав за кінець
           wsm.kheap.pas. }
-        WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d у залежності %d',
-          [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule]));
+        WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d у залежності %d%s',
+          [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule,
+           MissingSuffix]));
     end;
   finally
     F.Free;
@@ -353,6 +396,7 @@ begin
   for I := Ord(Low(TCodeError)) to Ord(High(TCodeError)) do
     CodegenByCode[TCodeError(I)] := 0;
 
+  MissingList := TStringList.Create;
   Files := TStringList.Create;
   try
     { Не лише *.pas: драйвер Кісточки - kistochka.lpr, і саме він
