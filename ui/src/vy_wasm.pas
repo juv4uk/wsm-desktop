@@ -163,7 +163,7 @@ begin
     wtHost: Result := 'відмова хоста';
     wtIndex: Result := 'хибний індекс';
     wtSig: Result := 'підпис виклику не збігається';
-    wtFloat: Result := 'викликано функцію з float-типом (f32/f64)';
+    wtFloat: Result := 'викликано функцію з типом поза i32/i64 (float або reference)';
   end;
 end;
 
@@ -327,6 +327,10 @@ var
       Result := QWord(LongWord(RdS32))
     else if Op = $42 then
       Result := QWord(RdS64)
+    else if Op = $D0 then
+      { ref.null <heaptype>: глобальна зміна посилання, яку тягне RTL.
+        Програма її не читає, тож значення 0 безпечне. }
+      RdByte
     else
     begin
       Fail('початкове значення: лише i32.const чи i64.const');
@@ -496,7 +500,11 @@ var
             if (Bad = '') and not M.HasTable then
               Fail('call_indirect без таблиці');
           end;
-        $28, $29, $2C..$35, $36, $37, $3A..$3E:
+        { $2A/$2B — f32.load/f64.load, $36/$37 — f32.store/f64.store: той самий
+          memarg, що й у цілих, тож формат байтів сканер читає так само.
+          Тіло, де така інструкція справді є, все одно позначене float нижче
+          і не виконується. }
+        $28, $29, $2A, $2B, $2C..$35, $36, $37, $3A..$3E:
           begin
             RdU32;
             RdU32;
@@ -512,16 +520,26 @@ var
           end;
         $41: RdS32;
         $42: RdS64;
+        $43, $44:
+          begin
+            { f32/f64.const: тіло з float не перевіряємо і не виконуємо —
+              рушій тримає лише i32/i64, а float-іміденти він не розбирає.
+              Позначаємо тіло й лишаємо решту байтів без сканування:
+              виклик такої функції дає wtFloat ще до першої інструкції. }
+            Body.Float := True;
+            M.Bodies[Idx].Float := True;
+            Break;
+          end;
         $45..$5A, $67..$8A, $A7, $AC, $AD, $C0..$C4: ;
       else
         Fail('непідтримувана операція 0x' + IntStr(Op));
       end;
     end;
-    if (Bad = '') and (D <> 0) then
+    if (Bad = '') and (not Body.Float) and (D <> 0) then
       Fail('незакритий блок у тілі функції');
-    if (Bad = '') and (Body.Stop <= Body.Start) then
+    if (Bad = '') and (not Body.Float) and (Body.Stop <= Body.Start) then
       Fail('порожнє тіло функції');
-    if (Bad = '') and not FuncEnded then
+    if (Bad = '') and (not Body.Float) and (not FuncEnded) then
       Fail('тіло функції без end');
   end;
 
@@ -737,7 +755,7 @@ begin
           begin
             if Bad <> '' then
               Break;
-            M.Globals[K].Ty := ValType;
+            M.Globals[K].Ty := ValTypeTolerant(IsFloat);
             M.Globals[K].Mut := RdByte = 1;
             M.Globals[K].Init := RdInitExpr;
           end;
