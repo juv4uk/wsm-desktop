@@ -1,4 +1,4 @@
-bazar-0.1.0-eb0b037
+bazar-0.1.0-aef45b4
 vyshnia-0.1.0-82551fe
 vyshneva-theme-0.1.0-8cefce4
 hodynnyk-1.0-feff48f
