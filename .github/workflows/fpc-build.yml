@@ -40,6 +40,7 @@ on:
       - "scripts/check-runner-runtime.sh"
       - "tests/test-wasi-smoke.sh"
       - "tests/test-wsm-hwcheck-json.sh"
+      - "tests/test-complexity-history.sh"
       - "scripts/build-fpc-iso.sh"
       - "kernel/**"
   pull_request:
@@ -84,6 +85,9 @@ jobs:
         uses: ./.github/actions/fpc-only-runner
       - name: Enforce FPC/Bash-only hosted runner commands
         run: bash scripts/check-runner-runtime.sh
+
+      - name: Complexity history generator regression test
+        run: sh tests/test-complexity-history.sh
 
       - name: Install pinned Free Pascal toolchain
         uses: ./.github/actions/fpc
