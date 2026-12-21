@@ -12,7 +12,7 @@ program bazar_sign;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_guix_signature;
+  SysUtils, Classes, bazar_guix_signature, cwstring;
 
 procedure Usage;
 begin

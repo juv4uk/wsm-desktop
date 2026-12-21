@@ -7,7 +7,7 @@ program wsm_gen_vyshneva_theme;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   IconSource = '../../ui/src/vy_icons_data.inc';

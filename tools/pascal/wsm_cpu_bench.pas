@@ -17,8 +17,7 @@ uses
   SysUtils, Classes, bazar_cpu_isa, bazar_cpu_build, bazar_nar
 {$IFNDEF WSM_WASI}
   , Process, BaseUnix
-{$ENDIF}
-  ;
+{$ENDIF}, cwstring;
 
 const
   DefaultIterations = 100000000;

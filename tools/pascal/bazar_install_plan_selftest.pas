@@ -6,7 +6,7 @@ program bazar_install_plan_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, bazar_install_plan, bazar_sha256;
+  SysUtils, bazar_install_plan, bazar_sha256, cwstring;
 
 var
   Total, Failed: LongInt;

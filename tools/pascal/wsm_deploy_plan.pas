@@ -15,7 +15,7 @@ program wsm_deploy_plan;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, cwstring;
 
 function GetS(D: TJSONData; const Path: string): string;
 var

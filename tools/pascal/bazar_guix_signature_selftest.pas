@@ -7,7 +7,7 @@ program bazar_guix_signature_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, bazar_guix_signature;
+  SysUtils, bazar_guix_signature, cwstring;
 
 var
   Failures: LongInt;

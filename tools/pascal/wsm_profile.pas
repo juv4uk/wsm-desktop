@@ -46,7 +46,7 @@ program wsm_profile;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, cwstring;
 
 const
   SupportedSchema = 'wsm-profile-evidence/2';

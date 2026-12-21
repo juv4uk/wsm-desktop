@@ -18,7 +18,7 @@ program wsm_fpc_system_build_selftest;
 
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
-uses SysUtils, Classes, wsm_sens_package_model;
+uses SysUtils, Classes, wsm_sens_package_model, cwstring;
 
 var
   Fails, Checks: LongInt;

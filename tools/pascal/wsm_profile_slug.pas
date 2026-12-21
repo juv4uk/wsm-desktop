@@ -12,7 +12,7 @@ program wsm_profile_slug;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, cwstring;
 
 function RealPath(const P: string): string;
 begin

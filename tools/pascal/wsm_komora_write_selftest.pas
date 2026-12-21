@@ -12,7 +12,7 @@ program wsm_komora_write_selftest;
 
 uses
   SysUtils, Classes, BaseUnix, wsm_sha256, wsm_komora_types, wsm_komora_read,
-  wsm_komora_build, wsm_komora_write;
+  wsm_komora_build, wsm_komora_write, cwstring;
 
 var
   Total, Failed: LongInt;

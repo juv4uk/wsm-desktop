@@ -13,7 +13,7 @@
 program bazar_manifest_tool;
 
 uses
-  SysUtils, Classes, bazar_manifest, bazar_nar, bazar_sha256, bazar_narinfo;
+  SysUtils, Classes, bazar_manifest, bazar_nar, bazar_sha256, bazar_narinfo, cwstring;
 
 const
   InputMaxBytes = 1024 * 1024;

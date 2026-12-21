@@ -3,7 +3,7 @@
   а не вибірку. Вжиток: koi8_u_selftest ЕТАЛОН. }
 program koi8_u_selftest;
 {$mode objfpc}{$H-}{$CODEPAGE UTF8}
-uses koi8_u, SysUtils;
+uses koi8_u, SysUtils, cwstring;
 var
   F: Text;
   B, C: Word;
