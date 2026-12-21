@@ -56,10 +56,10 @@ program wsm_install;
 
 {$ifdef WSM_WASI}
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, fpwidestring, wsm_utf8_locale;
 {$else}
 uses
-  SysUtils, Classes, Process, cwstring;
+  SysUtils, Classes, Process, cwstring, wsm_utf8_locale;
 {$endif}
 
 const
