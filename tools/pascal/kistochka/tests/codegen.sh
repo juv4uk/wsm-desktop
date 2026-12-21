@@ -84,6 +84,12 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       echo "PASS: FPC і backend відхилили непідтримуваний тип у $name"
       ;;
     refuse_*)
+      case $name in
+        refuse_public_name_default_abi)
+          "$fpc" "$@" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1 ||
+            { cat "$work/$name.fpc.log"; echo "FAIL: FPC відхилив підтриманий public name fixture $name"; exit 1; }
+          ;;
+      esac
       "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
         { cat "$work/$name.parse.log"; echo "FAIL: frontend відхилив синтаксичний fixture $name"; exit 1; }
       if "$kistochka" --diag -o "$work/$name.k" "$source" >"$work/$name.log" 2>&1; then
@@ -144,6 +150,19 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       t0=$(now_ms)
       "$kistochka" -Fu"$fixtures/modules" -o "$work/$name.k" "$source" ||
         { echo "FAIL: Кісточка не зібрала $name"; exit 1; }
+      case $name in
+        kernel_public_name)
+          for executable in "$work/$name.fpc" "$work/$name.k"; do
+            readelf -sW "$executable" > "$work/$name.symbols" ||
+              { echo "FAIL: не вдалося прочитати ELF symbols для $name"; exit 1; }
+            for symbol in kistochka_public_alias kistochka_asm_alias; do
+              grep -Eq "GLOBAL[[:space:]]+DEFAULT[[:space:]]+[0-9]+[[:space:]]+$symbol\$" \
+                "$work/$name.symbols" ||
+                { cat "$work/$name.symbols"; echo "FAIL: відсутній глобальний alias $symbol у $executable"; exit 1; }
+            done
+          done
+          ;;
+      esac
       k_ms=$(( $(now_ms) - t0 ))
       # A source-level UTF-8 directive must govern runtime AnsiString conversion too.
       # In LC_ALL=C, FPC 3.2.2 converts Unicode ShortString arguments to '?',

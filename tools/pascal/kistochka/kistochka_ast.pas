@@ -24,6 +24,7 @@ const
   KISTOCHKA_ROUTINE_FORWARD = 32;     { forward; тіло далі в цьому ж модулі }
   KISTOCHKA_ROUTINE_EXTERNAL = 16;    { external name '...': тіла нема }
   KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': символ для лінкера }
+  KISTOCHKA_ROUTINE_PUBLIC_NAME = 64; { public name '...': явне ELF-ім'я }
   { Value вузла akParameter: параметр без типу (var X, const X, out X). }
   KISTOCHKA_PARAM_UNTYPED = 1;
   { Value вузла akVariableDeclaration: змінна з export/public name. }
@@ -110,6 +111,8 @@ type
     OperatorCode: LongInt;
     { Semantic binding for identifier leaves; -1 = unresolved, -2 = intrinsic. }
     ResolvedSymbolId: LongInt;
+    { Source span of the string literal in `public name '...'`, or -1/0. }
+    ExportNameOffset, ExportNameLength: LongInt;
   end;
 
   PAstArena = ^TAstArena;
@@ -201,6 +204,8 @@ begin
   Node^.Value := Value;
   Node^.OperatorCode := OperatorCode;
   Node^.ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
+  Node^.ExportNameOffset := -1;
+  Node^.ExportNameLength := 0;
 
   Arena.Count := Arena.Count + 1;
   AstNewNode := NodeId;
@@ -338,6 +343,18 @@ begin
     if (Arena.Nodes[I].StartOffset < 0) or
        (Arena.Nodes[I].EndOffset < Arena.Nodes[I].StartOffset) or
        (Arena.Nodes[I].EndOffset > Arena.SourceLength) then
+      Exit;
+
+    if Arena.Nodes[I].ExportNameOffset = -1 then
+    begin
+      if Arena.Nodes[I].ExportNameLength <> 0 then
+        Exit;
+    end
+    else if (Arena.Nodes[I].Kind <> akRoutineDeclaration) or
+            (Arena.Nodes[I].ExportNameOffset < 0) or
+            (Arena.Nodes[I].ExportNameLength < 2) or
+            (Arena.Nodes[I].ExportNameOffset > Arena.SourceLength -
+              Arena.Nodes[I].ExportNameLength) then
       Exit;
 
     if (Arena.Nodes[I].Parent <> KISTOCHKA_AST_NO_NODE) and

@@ -947,7 +947,7 @@ end;
 
 procedure ParseRoutine(var P: TParser; BodyAllowed: Boolean);
 var
-  IsFunction, IsExternal: Boolean;
+  IsFunction, IsExternal, IsPublic: Boolean;
   NodeId, PreviousParent: TAstNodeId;
 begin
   if P.Failed then
@@ -1053,7 +1053,7 @@ begin
     if AsmTokenIsWord(P, P.Current, 'public') or
        AsmTokenIsWord(P, P.Current, 'export') then
     begin
-      { public name 'sym': ім'я символу для лінкера; Кісточка його не видає. }
+      IsPublic := AsmTokenIsWord(P, P.Current, 'public');
       if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
         P.Ast^.Nodes[NodeId].Value :=
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_EXPORT;
@@ -1061,7 +1061,20 @@ begin
       if AsmTokenIsWord(P, P.Current, 'name') then
       begin
         Advance(P);
-        Expect(P, tkString);
+        if P.Current.Kind <> tkString then
+          SetFailure(P, peUnexpectedToken)
+        else
+        begin
+          if IsPublic and (P.Ast <> nil) and
+             (NodeId <> KISTOCHKA_AST_NO_NODE) then
+          begin
+            P.Ast^.Nodes[NodeId].Value :=
+              P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_PUBLIC_NAME;
+            P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
+            P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+          end;
+          Advance(P);
+        end;
       end;
       Expect(P, tkSemicolon);
       Continue;
