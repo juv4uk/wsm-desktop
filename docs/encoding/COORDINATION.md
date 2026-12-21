@@ -478,9 +478,24 @@ KOI8-U». Він більше не правдивий; варто виправи
   Це окремо від K6.
 - **Bazar cache закрито на цьому стані:** run #1657 (50749385410) —
   build/verify success та publish success.
-- **Редактор ще очікує CI:** коміт 3454be45 у
-  ui/tests/vy_editbuf_selftest.lpr виправив UTF-8 byte offsets:
-  виділення починається з col 9 і завершується на col 2;
-  початок слова then — col 16. UI Core #6994 (50750253813) під час
-  оновлення дійшов до golden-frame selftest без помилок; остаточно
-  закривати цей пункт лише після успішного кроку 24.
+- **Редактор закрито:** коміт 3454be45 у ui/tests/vy_editbuf_selftest.lpr
+  виправив UTF-8 byte offsets: виділення починається з col 9 і завершується
+  на col 2; початок слова then — col 16. UI Core #6994 (run 50750253813,
+  job 156605377482, checkout SHA 3454be45d0407fd3461ce176c407b9699a7311b4)
+  завершив крок 24 успішно; у журналі: vy_editbuf: усі 178 перевірок пройшли.
+
+
+## Підтверджений стан на main після виправлення editor offsets
+
+- Bazar workflow #2883 на поточному main (run 50750868690) — success,
+  27 кроків пройшли.
+- Native runner guard #3628, UTF-8 locale #118 та Desktop profile guard
+  #7109 — success на тому самому оновленому main.
+- UI Core #6994 — success на SHA 3454be45; крок нових модулів пройшов,
+  vy_editbuf selftest = 178/178.
+- Free Pascal Build #6103 — success на SHA 3fd8523; Kistochka selftest,
+  самозбірка драйвера, K6 43/43 та wsm_pascal_sources selftest пройшли.
+- FPC Build #6105 був скасований через concurrency; для найновішого main
+  уже поставлено новий FPC Build #6107 (run 50750868769), який на час
+  нотатки ще очікує виконання. Тому не називати найновіший main повністю
+  підтвердженим FPC Build до завершення #6107.
