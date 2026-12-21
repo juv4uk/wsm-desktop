@@ -1,7 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_hw_report: розбір звіту hwcheck і відмови на хибному вході.
-  Перевіряються лише чисті відмови - файлової системи не торкаємось.
+  Парсер тестується на хибному вході й санітизованій C-SKY fixture.
 
   Запуск: vy_hw_report_selftest --selftest }
 
@@ -11,7 +12,7 @@ program vy_hw_report_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_install_hw, vy_hw_report;
+  SysUtils, Classes, vy_install_hw, vy_hw_report;
 
 var
   Failures: Integer = 0;
@@ -93,6 +94,56 @@ var
   WantSelftest: Boolean;
   I: Integer;
 
+function FindCskyFixture: string;
+begin
+  Result := '../tests/fixtures/hardware/denys-gx3211-observed.json';
+  if FileExists(Result) then
+    Exit;
+  Result := 'tests/fixtures/hardware/denys-gx3211-observed.json';
+  if not FileExists(Result) then
+    Result := '';
+end;
+
+procedure TestCskyFixture;
+var
+  Info: THwReportInfo;
+  Snap: THwSnapshot;
+  Fixture: TStringList;
+  Path, Err: string;
+begin
+  Path := FindCskyFixture;
+  Check('знайдено C-SKY hardware fixture', Path <> '');
+  if Path = '' then
+    Exit;
+
+  Fixture := TStringList.Create;
+  try
+    Fixture.LoadFromFile(Path);
+    Err := HwReportCheck(Fixture.Text, Info);
+    Check('C-SKY fixture schema 1.1.0 приймається', Err = '');
+    if Err <> '' then
+      Exit;
+
+    Check('C-SKY architecture збережено', Info.Architecture = 'csky');
+    Check('CK610 kernel release збережено',
+      Info.KernelRelease = '2.6.27.55');
+    Check('невідомий boot mode лишається unknown',
+      Info.BootMode = 'unknown');
+    Check('невідома virtualization лишається unknown',
+      Info.Virtualization = 'unknown');
+    Check('fixture містить п’ять device records', Info.DeviceCount = 5);
+
+    FillChar(Snap, SizeOf(Snap), 0);
+    HwReportApply(Info, False, Snap);
+    Check('offline fixture не видається за звіт поточної сесії',
+      Snap.Report = hrsStale);
+    Check('джерело звіту не припускає PCI-шину',
+      Snap.ReportSource = 'hardware report, 5 device records');
+  finally
+    Fixture.Free;
+  end;
+end;
+
 procedure TestApply;
 var
   Info: THwReportInfo;
@@ -112,8 +163,8 @@ begin
   Check('ідентифікатор перенесено', Snap.ReportId = 'r-1', Snap.ReportId);
   Check('версія схеми перенесена', Snap.SchemaVersion = '1.0',
     Snap.SchemaVersion);
-  Check('джерело називає кількість PCI', Snap.ReportSource = 'hwcheck, 7 PCI',
-    Snap.ReportSource);
+  Check('джерело звіту рахує пристрої без припущення про PCI',
+    Snap.ReportSource = 'hardware report, 7 device records');
   Check('прошивка uefi перенесена', Snap.Firmware = 'uefi', Snap.Firmware);
 
   FillChar(Snap, SizeOf(Snap), 0);
@@ -154,6 +205,7 @@ begin
   TestMissingFields;
   TestVersion;
   TestInfoReset;
+  TestCskyFixture;
   TestApply;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));

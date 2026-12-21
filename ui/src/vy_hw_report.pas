@@ -1,6 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  Розбір звіту обладнання (схема 1.0.0, hardware-report) на чистому FPC, без Python.
+  Розбір звіту обладнання 1.x (зокрема 1.1.0) на чистому FPC, без Python.
 
   Чиста функція над рядком: файлів не читає, нічого не запускає. Перевіряє те, що вимагає
   docs/INSTALLER-HANDOFF.md #2.1: JSON читається повністю, major-версія схеми підтримана,
@@ -155,7 +156,7 @@ begin
     Snap.Report := hrsStale;
   Snap.ReportId := Info.ReportId;
   Snap.SchemaVersion := Info.SchemaVersion;
-  Snap.ReportSource := 'hwcheck, ' + IntToStr(Info.DeviceCount) + ' PCI';
+  Snap.ReportSource := 'hardware report, ' + IntToStr(Info.DeviceCount) + ' device records';
   if (Info.BootMode = 'uefi') or (Info.BootMode = 'bios') then
     Snap.Firmware := Info.BootMode;
 end;
