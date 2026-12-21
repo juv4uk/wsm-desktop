@@ -25,6 +25,7 @@ grep -Fq 'NoNativeBinaries prevents the extra guest-compiler binary (.wasm)' "$w
 grep -Fq 'rtl/units/wasm32-wasip1' "$workflow"
 grep -Fq "-name '*.ppu'" "$workflow"
 grep -Fq 'Підсумувати причину збою' "$workflow"
+grep -Fq 'echo "FPC_SOURCE_DIR=$source_dir" >> "$GITHUB_ENV"' "$workflow"
 grep -Fq 'tools/pascal/wsm_wasi_run.pas' "$workflow"
 grep -Fq 'build/fpc/wsm_wasi_run' "$workflow"
 grep -Fq -- '--runner build/fpc/wsm_wasi_run' "$workflow"

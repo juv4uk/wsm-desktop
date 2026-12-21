@@ -123,6 +123,7 @@ jobs:
           fi
           unitroot="$(dirname "$units")"
           echo "PPCROSS=$cross" >> "$GITHUB_ENV"
+          echo "FPC_SOURCE_DIR=$source_dir" >> "$GITHUB_ENV"
           echo "FPCUNITROOT=$unitroot" >> "$GITHUB_ENV"
           echo "FPC_SOURCE_COMMIT=$source_commit" >> "$GITHUB_ENV"
           echo "FPC_WASI_UNITS=$units"
