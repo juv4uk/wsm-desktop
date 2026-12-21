@@ -15,7 +15,7 @@ program koi8u_iconv;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  cpkoi8_u, fpwidestring, SysUtils;
+  cpkoi8_u, fpwidestring, SysUtils, cwstring;
 
 const
   KOI8UCodePage = 21866;

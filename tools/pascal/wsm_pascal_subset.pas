@@ -17,7 +17,7 @@ program wsm_pascal_subset;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   { Порядок і назви мусять збігатися з базовим переліком. }

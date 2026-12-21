@@ -15,7 +15,7 @@
 program wsm_cpu_bench_child;
 
 uses
-  SysUtils;
+  SysUtils, cwstring;
 
 {$IFDEF WSM_CPU_BENCH_V3}
 const

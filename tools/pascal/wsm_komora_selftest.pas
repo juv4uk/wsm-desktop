@@ -15,7 +15,7 @@ program wsm_komora_selftest;
 
 uses
   SysUtils, wsm_sha256, wsm_komora_types, wsm_komora_read, wsm_komora_build,
-  wsm_komora_walk, wsm_komora_fixture;
+  wsm_komora_walk, wsm_komora_fixture, cwstring;
 
 var
   Total, Failed: LongInt;

@@ -18,7 +18,7 @@ program bazar_cpu_build_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_cpu_build, bazar_sha256;
+  SysUtils, Classes, bazar_cpu_build, bazar_sha256, cwstring;
 
 const
   { Зняті з fpc 3.2.2 (x86_64-linux). }

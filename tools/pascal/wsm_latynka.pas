@@ -13,7 +13,7 @@ program wsm_latynka;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
-  SysUtils;
+  SysUtils, cwstring;
 
 type
   TMap = record

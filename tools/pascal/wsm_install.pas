@@ -56,7 +56,7 @@ program wsm_install;
 
 {$ifdef WSM_WASI}
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 {$else}
 uses
   SysUtils, Classes, Process;

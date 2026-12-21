@@ -12,7 +12,7 @@ program bazar_cpu_isa_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_cpu_isa;
+  SysUtils, Classes, bazar_cpu_isa, cwstring;
 
 const
   V1 = 'sse2 lm';

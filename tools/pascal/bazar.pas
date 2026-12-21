@@ -52,7 +52,7 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_cpu_build, bazar_cpu_isa, bazar_dependencies, bazar_narinfo, bazar_guix_signature, bazar_trust_store, bazar_manager, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_cpu_build, bazar_cpu_isa, bazar_dependencies, bazar_narinfo, bazar_guix_signature, bazar_trust_store, bazar_manager, vy_card, cwstring;
 
 { ---------- встановлення ---------- }
 

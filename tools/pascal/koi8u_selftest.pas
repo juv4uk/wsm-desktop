@@ -10,7 +10,7 @@ program koi8u_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, koi8u;
+  SysUtils, koi8u, cwstring;
 
 const
   { Еталон незалежно від таблиці в unit-і: якщо в koi8u.pas зіпсовано число,

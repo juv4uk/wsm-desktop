@@ -4,7 +4,7 @@ program wsm_branch_freshness;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  Classes, SysUtils, Process;
+  Classes, SysUtils, Process, cwstring;
 
 function RunGit(const Root: string; const Args: array of string): string;
 var

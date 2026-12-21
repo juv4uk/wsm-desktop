@@ -3,7 +3,7 @@
   таблицею - дати ConversionOk=False, а не тиху підміну. }
 program koi8_u_roundtrip;
 {$mode objfpc}{$H-}{$CODEPAGE UTF8}
-uses koi8_u;
+uses koi8_u, cwstring;
 var
   S, U, Back: RawByteString;
   Ok: Boolean;

@@ -18,7 +18,7 @@ program wsm_gen_icons;
 {$linklib m}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   N = 32;

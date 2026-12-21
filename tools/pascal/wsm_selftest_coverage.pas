@@ -17,7 +17,7 @@ program wsm_selftest_coverage;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   TestDirs: array[0..2] of string = ('ui/tests', 'ui/src', 'ui/tools');

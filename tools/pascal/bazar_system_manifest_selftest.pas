@@ -4,7 +4,7 @@
 program bazar_system_manifest_selftest;
 
 uses
-  SysUtils, Classes, bazar_system_manifest;
+  SysUtils, Classes, bazar_system_manifest, cwstring;
 
 const
   FixtureIndex =

@@ -21,7 +21,7 @@ program wsm_pascal_sources;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, Process;
+  SysUtils, Classes, Process, cwstring;
 
 const
   { Канонічна назва ліцензії - LicenseRef-VOLNOSTI (так зветься файл у

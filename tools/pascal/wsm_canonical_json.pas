@@ -17,7 +17,7 @@ program wsm_canonical_json;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, wsm_canonical;
+  SysUtils, wsm_canonical, cwstring;
 
 { --- Самотест: еталони з Python --- }
 
