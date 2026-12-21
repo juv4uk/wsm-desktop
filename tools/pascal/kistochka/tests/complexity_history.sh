@@ -24,7 +24,7 @@ parse_production_count() {
     tr -d '[:space:]'
 }
 
-HISTORY=$(git log --format='%cI%x09%H' -- "$PARSER" "$EXPRESSION" | LC_ALL=C sort)
+HISTORY=$(git log --date-order --reverse --format='%cI%x09%H' -- "$PARSER" "$EXPRESSION")
 if [ -z "$HISTORY" ]; then
   printf '%s\n' 'No parser history found.' >&2
   exit 1
