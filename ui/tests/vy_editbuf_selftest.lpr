@@ -6,7 +6,7 @@ program vy_editbuf_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, Classes, vy_editbuf, vy_editfile;
+  SysUtils, Classes, vy_utf8, vy_editbuf, vy_editfile;
 
 var
   Checks, Fails: LongInt;
