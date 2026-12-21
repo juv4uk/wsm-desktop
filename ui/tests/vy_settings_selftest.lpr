@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка парсера налаштувань. Перевіряє лише текстовий контракт:
-  жодного файлу не читає й не записує, глобальні налаштування не застосовує.
+  Самоперевірка налаштувань: текстовий контракт і модель PrefsApply/PrefsCollect.
+  Файлів не читає й не записує; для ThemeSelect використовується вбудована тема.
 }
 program vy_settings_selftest;
 
@@ -278,6 +278,40 @@ begin
   ErrorText := SettingsParse('# без ключів смітника' + LineEnding, Decoded);
   Check('Кошик: відсутні ключі лишають значення', (ErrorText = '') and
         (Decoded.TrashMode = 1));
+
+  WriteLn('== Застосування і збирання живих налаштувань ==');
+  InitPrefs(Cfg);
+  Cfg.Screen.Canvas := 1;
+  Cfg.Screen.ScaleSel := 2;
+  Cfg.KeyDelay := 2;
+  Cfg.KeyRate := 1;
+  Cfg.MouseDouble := 3;
+  Cfg.MouseSpeed := 2;
+  Cfg.ClockFmt := 1;
+  Cfg.DockShow := 1;
+  Cfg.DockInfo := 1;
+  Cfg.DockLayout := 1;
+  Cfg.DeskBg := 1;
+  Cfg.DeskNeg := 1;
+  Cfg.DeskIcons := 1;
+  Cfg.Seed := 2147483647;
+  Cfg.Access.Level[arScreen] := alRead;
+  Cfg.Access.Level[arFiles] := alNone;
+  Cfg.Access.Level[arNet] := alAsk;
+  Cfg.TrashMode := 2;
+  Cfg.TrashMaxMB := 250;
+  Cfg.TrashMaxItems := 40;
+  Cfg.EggFirst := 20261220;
+  Cfg.EggSeen := 20261221;
+  Cfg.Theme := ''; { вбудована тема: без файлового пошуку }
+  Cfg.IconX[2] := 50;
+  Cfg.IconY[2] := 75;
+  Cfg.IconX[6] := 100000;
+  Cfg.IconY[6] := 100000;
+  PrefsApply(Cfg);
+  PrefsCollect(Decoded);
+  Check('PrefsApply і PrefsCollect зберігають усі поля живого стану',
+    SamePrefs(Cfg, Decoded));
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
