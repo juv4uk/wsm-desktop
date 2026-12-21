@@ -26,6 +26,12 @@ jobs:
     name: WSMB v1 block framing self-test
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      # Самотести K5 порівнюють кириличні рядки (назви дисків, назви
+      # перевірок). Під C-локаллю cwstring транслітерує їх у латинку, і
+      # порівняння ламається: «інформація» стає «informacziya».
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
