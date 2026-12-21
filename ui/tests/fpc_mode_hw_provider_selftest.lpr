@@ -76,10 +76,17 @@ end;
 var
   Provider, ProviderCopy: THwProvider;
   HostProvider, HostCopy: THwProvider;
-  Input, Output: THwSnapshot;
+  Input, StaticOutput, Output: THwSnapshot;
 begin
   Checks := 0;
   Failures := 0;
+  Initialize(Provider);
+  Initialize(ProviderCopy);
+  Initialize(HostProvider);
+  Initialize(HostCopy);
+  Initialize(Input);
+  Initialize(StaticOutput);
+  Initialize(Output);
 
   Provider.ReadSnapshot := nil;
   Check('nil callback is representable', Provider.ReadSnapshot = nil);
@@ -92,12 +99,19 @@ begin
   Check('static callback is assigned', Provider.ReadSnapshot <> nil);
 
   ProviderCopy := Provider;
-  Output := ProviderCopy.ReadSnapshot(ProviderCopy.Context);
+  Finalize(Input);
+  StaticOutput := ProviderCopy.ReadSnapshot(ProviderCopy.Context);
   Check('record-held callback receives its var context',
-    Output.ReportSource = 'static-report');
+    StaticOutput.ReportSource = 'static-report');
   Check('returned record preserves dynamic-array values',
-    (Length(Output.Values) = 2) and
-    (Output.Values[0] = 17) and (Output.Values[1] = 29));
+    (Length(StaticOutput.Values) = 2) and
+    (StaticOutput.Values[0] = 17) and (StaticOutput.Values[1] = 29));
+  Finalize(Provider);
+  Finalize(ProviderCopy);
+  Check('managed result survives provider finalization',
+    (StaticOutput.ReportSource = 'static-report') and
+    (Length(StaticOutput.Values) = 2) and
+    (StaticOutput.Values[0] = 17) and (StaticOutput.Values[1] = 29));
 
   HwProviderInitHost(HostProvider, '/fixture/sys');
   HostCopy := HostProvider;
@@ -111,9 +125,9 @@ begin
   Check('copied context does not rewrite the original',
     HostProvider.Context.Root = '/fixture/sys');
 
-  Finalize(Provider);
-  Finalize(ProviderCopy);
-  Check('managed result survives provider finalization',
+  Finalize(HostProvider);
+  Finalize(HostCopy);
+  Check('host result survives provider finalization',
     (Output.ReportSource = '/copied/sys') and
     (Length(Output.Values) = 1) and
     (Output.Values[0] = Length('/copied/sys')));
