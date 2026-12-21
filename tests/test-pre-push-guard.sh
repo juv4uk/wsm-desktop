@@ -21,6 +21,24 @@ fi
 grep -Fq 'code-only identifier is not permitted' "$tmp/commit-msg.out"
 printf '%s\n' 'PASS commit-msg rejects code-only identifier in messages'
 
+# Automated co-author and promotional lines are removed before a new commit is stored.
+cat > "$tmp/automated-message" <<'EOF'
+fix: ordinary owner change
+
+Keep this useful explanation.
+Co-authored-by: Junie <junie@jetbrains.com>
+Generated with Junie
+Powered by JetBrains AI
+https://junie.jetbrains.com/session/example
+EOF
+sh "$commit_msg" "$tmp/automated-message"
+if grep -Eiq '^[[:space:]]*co-authored-by:|^[[:space:]]*(generated with|powered by)|^[[:space:]]*https?://' "$tmp/automated-message"; then
+  echo 'FAIL commit-msg left an automated trailer or promotional link' >&2
+  exit 1
+fi
+grep -Fq 'Keep this useful explanation.' "$tmp/automated-message"
+printf '%s\n' 'PASS commit-msg removes co-author and promotional lines; normal text remains'
+
 owner_email=85576956+juv4uk@users.noreply.github.com
 mkdir -p "$repo"
 git -C "$repo" init -q
@@ -166,10 +184,16 @@ git -C "$repo" add code-label-message.txt
 owner_commit commit -qm 'message contains AHAPXICT'
 expect_push_rejected code-label-message 'contains a code-only identifier in its message'
 
-# A new co-author trailer must still fail independently.
+# A legacy outgoing commit may contain automated trailers; pre-push must not block it.
 git -C "$repo" reset -q --hard "$good_head"
 printf '%s\n' trailer > "$repo/trailer.txt"
 git -C "$repo" add trailer.txt
-owner_commit commit -qm 'new co-author trailer' \
-  -m 'Co-authored-by: Another Person <other@example.invalid>'
-expect_push_rejected co-author-trailer 'contains a co-author trailer'
+owner_commit commit -qm 'legacy message with automated trailers' \
+  -m 'Co-authored-by: Another Person <other@example.invalid>' \
+  -m 'Generated with Junie' \
+  -m 'https://junie.jetbrains.com/session/example'
+trailer_head=$(git -C "$repo" rev-parse HEAD)
+printf '%s %s %s %s\n' refs/heads/feature "$trailer_head" \
+  refs/heads/feature "$base" |
+  (cd "$repo" && "$hook" origin https://example.invalid/repo.git)
+printf '%s\n' 'PASS push guard allows automated co-author and promo lines'
