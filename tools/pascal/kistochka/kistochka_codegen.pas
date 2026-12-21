@@ -3909,26 +3909,22 @@ begin
     Exit;
   end;
 
-  { Length(ShortString): байт довжини лежить першим, як у FPC. Expression на
-    масив╕ в╕дмовля╓, тож адресу бере Designator, а з не╖ - один байт. }
+  { Length(ShortString): байт довжини лежить першим, як у FPC. Тип беремо з
+    адреси м╕сця, а не з символа: `Length(M[K])` на елемент╕ масиву
+    ShortString - це той самий ShortString, ╕ Designator уже раху╓ адресу
+    елемента (╕ндекс, поле, роз╕менування). Стара перев╕рка вимагала, щоб
+    аргумент був р╕вно ╕менем, тож елемент масиву в╕дмовляв. }
   if NameIs(Callee, 'length') then
   begin
     Inner := Argument;
     while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
       Inner := Tree^.Nodes[Inner].LastChild;
-    D := -1;
-    FillChar(Symbol, SizeOf(Symbol), 0);
-    if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
-       FindSymbol(Inner, Symbol) then
-      D := Symbol.Desc;
-    if (D < 0) or not Descs[D].ShortStr then
-    begin
-      Fail(ceUnsupported, Node);
-      Exit;
-    end;
     Designator(Inner, D2, Writable);
     if Failure = ceNone then
-      Emit3($0F, $B6, $00);              { movzx eax, byte [rax] }
+      if (D2 < 0) or not Descs[D2].ShortStr then
+        Fail(ceUnsupported, Node)
+      else
+        Emit3($0F, $B6, $00);            { movzx eax, byte [rax] }
     Result := ExprOfType(ttLongInt);
     Result.IsConst := False;
     Exit;
