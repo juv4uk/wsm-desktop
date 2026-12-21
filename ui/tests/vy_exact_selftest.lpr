@@ -155,6 +155,28 @@ begin
   A := ExactParse('1/0', 12, E);
   Check('1/0 - eeDivZero', E = eeDivZero);
 
+  { 128-бітні проміжні результати: суми й порівняння з великими
+    знаменниками, які без них відмовляли б на добутку двох 40-бітних модулів. }
+  A := ExactMake(False, 1, QWord(1) shl 40, 48, E);
+  Check('1/2^40 у D48 приймається', E = eeNone);
+  B := ExactMake(False, 1, 3 * (QWord(1) shl 40), 48, E);
+  Check('1/(3*2^40) у D48 приймається', E = eeNone);
+  C := ExactAdd(A, B, E);
+  Check('1/2^40 + 1/(3*2^40) = 1/(3*2^38)', (E = eeNone) and (C.Num = 1)
+    and (C.Den = 3 * (QWord(1) shl 38)));
+  Check('сума з великими знаменниками лишається в D48', C.Width = 48);
+  K := ExactCompare(A, B, E);
+  Check('1/2^40 > 1/(3*2^40)', (E = eeNone) and (K = 1));
+  A := ExactMake(False, QWord(1) shl 40, 3, 48, E);
+  B := ExactMake(False, QWord(1) shl 40, 9, 48, E);
+  C := ExactDiv(A, B, E);
+  Check('(2^40/3)/(2^40/9) = 3', (E = eeNone) and (C.Num = 3) and (C.Den = 1));
+  A := ExactMake(False, QWord(1) shl 23, 1, 24, E);
+  C := ExactMul(A, A, E);
+  Check('2^23 * 2^23 = 2^46 у D48', (E = eeNone) and (C.Num = QWord(1) shl 46)
+    and (C.Width = 48));
+  Check('після множення gcd = 1', ExactGcd(C.Num, C.Den) = 1);
+
   WriteLn;
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures > 0 then
