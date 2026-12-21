@@ -173,8 +173,8 @@ begin
   { Внутрішній текст самотесту - KOI8-U (літерали CP21866). Локаль ранера дає
     CP_NONE, і тоді присвоєння літерала в RawByteString перекодовує байти, тож
     звірка з вмістом файлу хибно падає. Фіксуємо сторінку явно. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('vy_out: самоперевірка');
   TestFreshWrite;
   TestRefusesOverwrite;

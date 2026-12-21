@@ -61,8 +61,8 @@ begin
   { Внутрішній текст самотесту - KOI8-U (літерали CP21866). Локаль ранера дає
     CP_NONE, і текст, зібраний у рантаймі, перекодовувався інакше за літерали.
     Фіксуємо сторінку явно, щоб підписи меню збігалися побайтово. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   RegInit(Reg);
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);

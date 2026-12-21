@@ -2,7 +2,7 @@
 { Самотест геометрії камери: межі, відмови, round-trip, якір zoom. }
 program vy_space_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
-uses SysUtils, vy_space;
+uses {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, vy_space;
 var Fails, Checks: LongInt;
 
 procedure Check(const N: string; C: Boolean);
@@ -116,9 +116,9 @@ begin
 end;
 
 begin
-  { Внутрішній текст - KOI8-U (літерали CP21866); локаль ранера дає CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Fails := 0; Checks := 0;
   TestScaleBounds;
   TestMakeFailClosed;

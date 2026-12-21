@@ -109,6 +109,18 @@ end;
   виводі. Дві реалізації мусять поводитись однаково, інакше шар не
   шар, а два різні шари зі спільним ім'ям. Тому алгоритм той самий, що
   в ядровій версії. }
+{ Дописати рівно один БАЙТ. Fmt - UTF-8, і конкатенація Result + Char
+  перекодовує байт $D0 у два байти C3 90, тобто псує кожну кириличну
+  літеру: 'Вікно: %s.' перетворювалось на сміття ще до підстановки. }
+procedure AppendByte(var S: string; B: Byte);
+var
+  N: LongInt;
+begin
+  N := Length(S);
+  SetLength(S, N + 1);
+  S[N + 1] := AnsiChar(B);
+end;
+
 function ImplFormat(const Fmt: string; const Args: array of const): string;
 var
   I, A: LongInt;
@@ -132,6 +144,13 @@ begin
         begin
           if Args[A].VType = vtAnsiString then
             Result := Result + AnsiString(Args[A].VAnsiString)
+          { Кириличний літерал у {$CODEPAGE UTF8} компілятор кладе в
+            open array як UnicodeString, а не AnsiString: без цих двох
+            гілок підстановка мовчки зникала ('Вікно: %s.' -> 'Вікно: .'). }
+          else if Args[A].VType = vtUnicodeString then
+            Result := Result + UTF8Encode(UnicodeString(Args[A].VUnicodeString))
+          else if Args[A].VType = vtWideString then
+            Result := Result + UTF8Encode(WideString(Args[A].VWideString))
           else if Args[A].VType = vtString then
             Result := Result + AnsiString(Args[A].VString^)
           else if Args[A].VType = vtPChar then
@@ -162,7 +181,7 @@ begin
         Result := Result + '%' + C;
     end
     else
-      Result := Result + C;
+      AppendByte(Result, Ord(C));
     Inc(I);
   end;
 end;
