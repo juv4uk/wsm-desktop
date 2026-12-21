@@ -51,7 +51,7 @@ while IFS="$tab" read -r header relative; do
   # A Git symlink blob is its target path, not the target file. Put it under
   # a text suffix so even a link named *.png/*.bin is never binary-skipped.
   if [ "$mode" = 120000 ]; then
-    destination="$tmp/tree/.git-symlink-targets/$relative.target.txt"
+    destination="$tmp/tree/wsm-symlink-targets/$relative.target.txt"
   else
     destination="$tmp/tree/$relative"
   fi
