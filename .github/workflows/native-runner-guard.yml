@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: native-runner-guard-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
   guard:
     name: Runner runtime boundary (Bash)

@@ -12,12 +12,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # Новий пуш у PR скасовує застарілий запуск: агенти пушать часто, а черга раннерів одна.
-  # На main нічого не скасовується.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   ui:
     name: ui core (FPC)
@@ -299,7 +293,6 @@ jobs:
               ui/build/$name-selftest --selftest
             fi
           done
-
 
       - name: Clock self-test
         run: |
