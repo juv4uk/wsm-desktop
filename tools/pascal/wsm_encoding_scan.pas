@@ -325,14 +325,14 @@ begin
  E:=LowerCase(ExtractFileExt(Path));
  { Known physical formats, not text encodings:
    .sens is SENS T5M/T5 transport bytes (see the SENS physical-format contract);
-   .pbm is the repository's binary PBM image fixtures;
-   .binary is explicit binary payload, including archived FASL objects. }
+   .binary is explicit binary payload, including archived FASL objects.
+   PBM P4 is recognized by its magic/header below; ASCII PBM stays text. }
  Result:=(E='.png') or (E='.jpg') or (E='.jpeg') or (E='.webp') or (E='.iso') or (E='.img') or
  (E='.qcow2') or (E='.nar') or (E='.xz') or (E='.gz') or (E='.zip') or (E='.7z') or
  (E='.pdf') or (E='.wasm') or (E='.elf') or (E='.o') or (E='.a') or (E='.so') or
  (E='.dll') or (E='.exe') or (E='.ttf') or (E='.otf') or (E='.woff') or (E='.woff2') or
  (E='.mp3') or (E='.mp4') or (E='.wav') or (E='.ico') or (E='.rom') or (E='.bin') or
- (E='.sens') or (E='.pbm') or (E='.binary');
+ (E='.sens') or (E='.binary');
 end;
 function HasKnownBinaryMagic(const Path:string):Boolean;
 var F:TFileStream; B:array[0..7] of Byte; Got:LongInt;
