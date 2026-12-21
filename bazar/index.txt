@@ -1,4 +1,4 @@
-bazar-0.1.0-eb0b037 0gm2qmcm48r47if066gixfk05ywd9h78.narinfo
+bazar-0.1.0-aef45b4 1lnr750wzlzl19ynnd8i4a0i0nhrznp9.narinfo
 vyshnia-0.1.0-82551fe 0yf3abgkbs648anfk6xd3pcrwrdzsgga.narinfo
 vyshneva-theme-0.1.0-8cefce4 0vrh9fjjz0l9gb1x1yi3353av17rk4ap.narinfo
 hodynnyk-1.0-feff48f 0yy588lx6pz2isc0xii3r4ziixgk57hg.narinfo
