@@ -7230,6 +7230,75 @@ begin
 end;
 
 { const-я│п╣п╨я├я√я▐: п╩п╦я┬п╣ я│я┌п╟п╩я√ п╠п╣пЇ я┌п╦п©я┐, пЇпҐп╟я┤п╣пҐпҐя▐ я▐п╨п╦я┘ п╬п╠я┤п╦я│п╩я▌я■я┌я▄я│я▐ п©я─п╦ пЇп╠п╦я─п╟пҐпҐя√. }
+{ Стала-рядок: `const M = 'abc'` без типу і `const M: ShortString = 'abc'`.
+
+  Розкладка та сама, що в змінної ShortString (256 байтів: [0] - довжина,
+  [1..255] - байти), тож `Length`, `M[i]`, `WriteLn` і передача в
+  `const ShortString` працюють без окремих гілок: символ - звичайна глобальна
+  змінна, лише ReadOnly. Значення лягає тим самим init-записом, що копіює
+  блок сталої з пулу (`rep movsb`), - як елемент сталої-масиву рядків.
+
+  Межа: AnsiString-стала (`{$H+}` або явний тип) лишається відмовою - це
+  виключений тип підмножини (compat/excluded_ansistring.pas). }
+procedure DeclareConstShortString(Name: TAstNodeId; D: LongInt;
+  Value: TAstNodeId);
+var
+  Symbol: TSymbol;
+  StrNode: TAstNodeId;
+  Skip, Start, Slots, Offset: LongInt;
+begin
+  StrNode := Value;
+  while (StrNode >= 0) and (Tree^.Nodes[StrNode].Kind = akExpression) do
+    StrNode := Tree^.Nodes[StrNode].LastChild;
+  if (StrNode < 0) or (Tree^.Nodes[StrNode].Kind <> akStringLiteral) then
+  begin
+    Fail(ceTypeMismatch, Value);
+    Exit;
+  end;
+  if InitCount >= MaxInitThunks then
+  begin
+    Fail(ceTooLarge, Name);
+    Exit;
+  end;
+  if TakenInModule(Name) and (Current < 0) then
+  begin
+    Fail(ceDuplicateName, Name);
+    Exit;
+  end;
+  Slots := (Descs[D].Size + 7) div 8;
+  Inc(GlobalSlots, Slots);
+  if GlobalSlots * 8 > GlobalLimit then
+  begin
+    Fail(ceTooLarge, Name);
+    Exit;
+  end;
+  Symbol := BlankSymbol;
+  Symbol.TypeId := ttNone;
+  Symbol.Desc := D;
+  Symbol.Place := plGlobal;
+  Symbol.Displacement := -8 * GlobalSlots;
+  Symbol.ReadOnly := True;
+  if Current >= 0 then
+    AddLocal(Name, Symbol)
+  else
+    AddGlobal(Name, Symbol);
+  Skip := Jump($E9, 0);
+  Start := Size;
+  EmitAddress(plGlobal, Symbol.Displacement, 0);
+  Emit3($48, $89, $C7);                  { mov rdi, rax: адреса змінної }
+  Offset := PoolAddShortString(StrNode);
+  if Failure = ceNone then
+    LoadPoolAddress(Offset, StrNode);    { rax: блок сталої з пулу }
+  Emit3($48, $89, $C6);                  { mov rsi, rax }
+  Emit($B9);                             { mov ecx, розмір блоку }
+  EmitNumber(Descs[D].Size, 4);
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit($C3);                             { ret }
+  Land(Skip);
+  InitThunk[InitCount] := Start;
+  Inc(InitCount);
+end;
+
 procedure DeclareConstants(Section: TAstNodeId);
 var
   Declaration, Name, Value: TAstNodeId;
@@ -7249,6 +7318,14 @@ begin
        IsTypeNodeKind(Tree^.Nodes[Tree^.Nodes[Name].NextSibling].Kind) then
     begin
       D := ResolveType(Tree^.Nodes[Name].NextSibling);
+      { ShortString - теж dkArray (0..255 of Char), але стала в нього лягає
+        одним 256-байтовим блоком, а не списком із 256 елементів. }
+      if (D >= 0) and Descs[D].ShortStr then
+      begin
+        DeclareConstShortString(Name, D, Value);
+        Declaration := Tree^.Nodes[Declaration].NextSibling;
+        Continue;
+      end;
       if (D >= 0) and (Descs[D].Kind = dkArray) then
       begin
         DeclareConstArray(Name, Tree^.Nodes[Name].NextSibling, D);
@@ -7302,6 +7379,13 @@ begin
     begin
       Fail(ceUnsupported, Declaration);
       Exit;
+    end;
+    { Стала-рядок без типу: у FPC mode `const M = 'abc'` дає ShortString. }
+    if IsShortStringLiteralElement(Value) then
+    begin
+      DeclareConstShortString(Name, ShortStringDesc(Value), Value);
+      Declaration := Tree^.Nodes[Declaration].NextSibling;
+      Continue;
     end;
     if not TryConst(Value, E) then
     begin
