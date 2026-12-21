@@ -53,6 +53,7 @@
 ## Карта джерел
 
 - [tools/pascal/kistochka/README.md](tools/pascal/kistochka/README.md) - "Кісточка", власний розбір підмножини Pascal: стан і наступна ціль; одна гілка, без паралельних.
+- [docs/complexity/README.md](docs/complexity/README.md) - графік синтаксичної складності Кісточки в часі; методика, історичні точки та генератор.
 - [docs/benchmarks/README.md](docs/benchmarks/README.md) - машиночитний журнал вимірювань: індекс, схема запису, реєстр перевірених і відкинутих гіпотез. Читати перед будь-якою оптимізацією.
 - [CONTRIBUTING.md](CONTRIBUTING.md) - внесок, тестування, exact-head CI, merge policy та мовна політика.
 - [LESSONS-FROM-OMARCHY.md](docs/LESSONS-FROM-OMARCHY.md) - перевірені failure modes із Omarchy та наші запобіжники.
