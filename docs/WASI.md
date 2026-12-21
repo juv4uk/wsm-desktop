@@ -88,7 +88,7 @@ make compiler_cycle NoNativeBinaries=1 FORCE_NATIVE_BINARIES=1 EXEEXT= \
   OS_TARGET=wasip1 CPU_TARGET=wasm32 BINUTILSPREFIX= OPT="-O-" PP=fpc
 ```
 
-Цикл компілятора створює native cross-compiler для Linux host і збирає RTL для WASI guest. Пакети й утиліти FPC для цього не потрібні. `FORCE_NATIVE_BINARIES=1 EXEEXT=` зберігають нативні проміжні виконувані файли й не дають `NoNativeBinaries` автоматично вмикати `CROSSINSTALL`, який пропустив би цільовий RTL. Сам `NoNativeBinaries=1` лишається ввімкненим і не дозволяє будувати непотрібний гостьовий compiler у форматі `.wasm`. CI перевіряє формат ELF, версію 3.3.1 та наявність target RTL у `rtl/units/wasm32-wasip1`.
+Цикл компілятора створює native cross-compiler для Linux host і збирає RTL для WASI guest. Повна збірка всіх пакетів та утиліт FPC для цього не потрібна. `FORCE_NATIVE_BINARIES=1 EXEEXT=` зберігають нативні проміжні виконувані файли й не дають `NoNativeBinaries` автоматично вмикати `CROSSINSTALL`, який пропустив би цільовий RTL. Сам `NoNativeBinaries=1` лишається ввімкненим і не дозволяє будувати непотрібний гостьовий compiler у форматі `.wasm`. CI перевіряє формат ELF, версію 3.3.1 та наявність target RTL у `rtl/units/wasm32-wasip1`.
 
 Після цього CI збирає лише потрібний для WSM ланцюг залежностей: `rtl-objpas` (`variants`, `varutils`), `fcl-base` (`contnrs`) та чотири FCL JSON units (`fpjson`, `jsonscanner`, `jsonreader`, `jsonparser`). Повний пакет `fcl-fpcunit` та решта FCL не збираються: WSM JSON readers їх не використовують. Джерело компілятора — commit із lock-файла, а не плаваючий апстрімовий snapshot.
 
