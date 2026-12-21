@@ -1200,15 +1200,17 @@ var
   C: Char;
   StartAt, StartLine, StartColumn: LongInt;
 begin
-  LexerNext.Kind := tkInvalid;
-  LexerNext.Offset := L.Offset;
-  LexerNext.Length := 0;
-  LexerNext.Line := L.Line;
-  LexerNext.Column := L.Column;
-  LexerNext.NumberValue := 0;
+  { Поля результату записує кожна гілка, що повертає лексему, тож шість
+    присвоєнь, які стояли тут, були мертві на всьому гарячому шляху:
+    жодне з них ніхто не дочитував. Попередньо заповнений запис потрібен
+    лише чотирьом холодним виходам нижче. Поведінка та сама: на кожній
+    гілці, що повертає лексему, всі шість полів і раніше перезаписувалися. }
 
   if L.Error <> leNone then
   begin
+    LexerNext.Kind := tkInvalid;
+    LexerNext.Length := 0;
+    LexerNext.NumberValue := 0;
     LexerNext.Offset := L.ErrorOffset;
     LexerNext.Line := L.ErrorLine;
     LexerNext.Column := L.ErrorColumn;
@@ -1218,6 +1220,9 @@ begin
   SkipTrivia(L);
   if L.Error <> leNone then
   begin
+    LexerNext.Kind := tkInvalid;
+    LexerNext.Length := 0;
+    LexerNext.NumberValue := 0;
     LexerNext.Offset := L.ErrorOffset;
     LexerNext.Line := L.ErrorLine;
     LexerNext.Column := L.ErrorColumn;
@@ -1232,6 +1237,8 @@ begin
   if L.Error <> leNone then
   begin
     LexerNext.Kind := tkInvalid;
+    LexerNext.Length := 0;
+    LexerNext.NumberValue := 0;
     LexerNext.Offset := L.ErrorOffset;
     LexerNext.Line := L.ErrorLine;
     LexerNext.Column := L.ErrorColumn;
@@ -1240,6 +1247,8 @@ begin
   if L.Offset >= L.SourceLength then
   begin
     LexerNext.Kind := tkEof;
+    LexerNext.Length := 0;
+    LexerNext.NumberValue := 0;
     LexerNext.Offset := L.Offset;
     LexerNext.Line := L.Line;
     LexerNext.Column := L.Column;
