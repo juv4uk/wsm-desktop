@@ -112,6 +112,53 @@ if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
 fi
 grep -Fq 'UNICODE_REPLACEMENT_CHARACTER bad-replacement.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 
+# NUL bytes in a text-looking file must be reported, never counted as a skip.
+printf 'text\\000with\\000NUL\\n' > "$repo/bad-nul.txt"
+git -C "$repo" add bad-nul.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: NUL-containing text file was skipped" >&2; exit 1
+fi
+grep -Fq 'NUL_BYTE_IN_TEXT_FILE bad-nul.txt:0' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+grep -Fq 'unscannable=1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-nul.txt
+rm -f "$repo/bad-nul.txt"
+
+# An oversized text blob must fail closed instead of disappearing from the scan.
+dd if=/dev/zero of="$repo/oversized.txt" bs=1 count=0 seek=67108865 2>/dev/null
+git -C "$repo" add oversized.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: oversized text file was skipped" >&2; exit 1
+fi
+grep -Fq 'TEXT_FILE_TOO_LARGE oversized.txt:0' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q oversized.txt
+rm -f "$repo/oversized.txt"
+
+# A long replacement run must be detected in any text file, not only GRAMMAR.md.
+: > "$repo/bad-question-placeholder.txt"
+question_count=0
+while [ "$question_count" -lt 8 ]; do
+  printf '?' >> "$repo/bad-question-placeholder.txt"
+  question_count=$((question_count + 1))
+done
+printf '\\n' >> "$repo/bad-question-placeholder.txt"
+git -C "$repo" add bad-question-placeholder.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: replacement question marks passed" >&2; exit 1
+fi
+grep -Fq 'QUESTION_MARK_PLACEHOLDER bad-question-placeholder.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-question-placeholder.txt
+rm -f "$repo/bad-question-placeholder.txt"
+
+# Git stores a symlink target as a blob; its bytes must be checked as text.
+ln -s "$(printf '\\362\\305\\244\\323\\324\\322')" "$repo/bad-symlink"
+git -C "$repo" add bad-symlink
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: damaged symlink target was skipped" >&2; exit 1
+fi
+grep -Fq 'UTF8_BOUNDARY_NON_UTF8 bad-symlink:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-symlink
+rm -f "$repo/bad-symlink"
+
 # Refuse a stale snapshot with unstaged tracked changes.
 printf 'modified\n' >> "$repo/good.opaque"
 if git -C "$repo" diff --quiet --; then
