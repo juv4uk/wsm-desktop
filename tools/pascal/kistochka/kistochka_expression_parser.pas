@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Кісточка: expression parser, який будує справжнє AST.
+  Кісточка: parser виразів, який будує справжнє AST.
 
-  Це окремий завершений етап: один expression -> одне AST-дерево.
-  Повний parser програми поки лишається валідатором граматики.
+  Його можна викликати самостійно над окремим джерелом або продовжити з
+  активного лексера головного parser-а. Другий шлях не перечитує джерело.
 }
 unit kistochka_expression_parser;
 
@@ -43,6 +43,13 @@ function ParseExpressionAst(Source: PChar; SourceLength: LongInt;
   Арену ініціалізує викликач і перевіряє її цілісність після завершення. }
 function ParseExpressionAstInto(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; ParentId: TAstNodeId; BaseOffset: LongInt;
+  var Root: TAstNodeId; var Error: TExpressionError): Boolean;
+
+{ Продовжує розбір із чинного лексера основного parser-а.
+  Current - поточна вже прочитана лексема; Lexer.Offset стоїть після неї.
+  Парсер повертає наступну лексему та позицію того самого лексера. }
+function ParseExpressionAstFromLexer(var Lexer: TLexer; var Current: TToken;
+  var Arena: TAstArena; ParentId: TAstNodeId;
   var Root: TAstNodeId; var Error: TExpressionError): Boolean;
 
 implementation
@@ -811,6 +818,48 @@ function ParseExpressionAstInto(Source: PChar; SourceLength: LongInt;
 begin
   ParseExpressionAstInto := ParseExpressionAstInternal(Source, SourceLength, Arena,
     ParentId, BaseOffset, Root, Error);
+end;
+
+function ParseExpressionAstFromLexer(var Lexer: TLexer; var Current: TToken;
+  var Arena: TAstArena; ParentId: TAstNodeId;
+  var Root: TAstNodeId; var Error: TExpressionError): Boolean;
+var
+  P: TExpressionParser;
+begin
+  Root := KISTOCHKA_AST_NO_NODE;
+  Error.Code := epeNone;
+  Error.LexError := leNone;
+  Error.AstError := aeNone;
+  Error.TokenKind := Current.Kind;
+  Error.Offset := Current.Offset;
+  Error.Line := Current.Line;
+  Error.Column := Current.Column;
+
+  P.Failed := False;
+  P.Arena := @Arena;
+  P.BaseOffset := 0;
+  P.Depth := 0;
+  P.Error := Error;
+  P.Lexer := Lexer;
+  P.Current := Current;
+
+  if Arena.Error <> aeNone then
+    SetAstFailure(P)
+  else
+    Root := ParseExpression(P);
+
+  if not P.Failed and (Arena.Error <> aeNone) then
+    SetAstFailure(P);
+  if not P.Failed and (ParentId <> KISTOCHKA_AST_NO_NODE) then
+    if not AstAppendChild(Arena, ParentId, Root) then
+      SetAstFailure(P);
+  if P.Failed then
+    Root := KISTOCHKA_AST_NO_NODE;
+
+  Lexer := P.Lexer;
+  Current := P.Current;
+  Error := P.Error;
+  ParseExpressionAstFromLexer := not P.Failed;
 end;
 
 end.

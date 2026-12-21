@@ -1,4 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Справжнє джерело знімка обладнання для інсталятора Вишні (ADR 0017), лише читання.
 
@@ -117,6 +118,21 @@ begin
     Result := Trim(Copy(Result, 2, Length(Result)));
 end;
 
+{ x86 exposes "model name"; the C-SKY CK610 procfs format uses "CPU:" instead.
+  Do not use platform/hostname fields as a substitute for the processor identity. }
+function CpuModelOf(const CpuInfo: string): string;
+var
+  P: LongInt;
+begin
+  Result := KeyedValue(CpuInfo, 'model name');
+  if Result <> '' then
+    Exit;
+  Result := KeyedValue(CpuInfo, 'CPU:');
+  P := Pos('(0x', LowerCase(Result));
+  if P > 0 then
+    Result := Trim(Copy(Result, 1, P - 1));
+end;
+
 { Який із дисків тримає кореневу файлову систему. Береться major:minor кореня з mountinfo і
   порівнюється з файлами dev самого диска та його розділів у /sys/block. Якщо збігу нема (корінь на
   dm, loop, мережі або mountinfo недоступний), стан лишається "не відомо", а не "вільний": диск,
@@ -197,7 +213,7 @@ begin
   Result.Report := hrsMissing;
   Result.SelectedDiskIndex := -1;
   Result.ReportSource := 'sysfs, без звіту hwcheck';
-  Result.CpuModel := KeyedValue(ReadSmall(FRoot + '/proc/cpuinfo'), 'model name');
+  Result.CpuModel := CpuModelOf(ReadSmall(FRoot + '/proc/cpuinfo'));
   Mem := KeyedValue(ReadSmall(FRoot + '/proc/meminfo'), 'MemTotal:');
   Result.MemoryMiB := 0;
   if Mem <> '' then

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_hw_sysfs: які записи /sys/block вважаються справжніми дисками.
 
   Це запобіжник інсталятора: якщо loop чи ram потрапить у список цілей,
@@ -13,7 +13,7 @@ program vy_hw_sysfs_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_hw_sysfs;
+  SysUtils, Classes, vy_install_hw, vy_hw_sysfs;
 
 var
   Failures: Integer = 0;
@@ -64,6 +64,99 @@ begin
   Check('loop усередині імені не фільтрує', HostIsRealDisk('sdaloo'));
 end;
 
+procedure WriteTextFile(const Path, Value: string);
+var
+  Lines: TStringList;
+begin
+  Lines := TStringList.Create;
+  try
+    Lines.Text := Value;
+    Lines.SaveToFile(Path);
+  finally
+    Lines.Free;
+  end;
+end;
+
+procedure RemoveHwFixture(const Root: string);
+begin
+  DeleteFile(Root + '/proc/cpuinfo');
+  DeleteFile(Root + '/proc/meminfo');
+  RemoveDir(Root + '/proc');
+  RemoveDir(Root + '/sys/block');
+  RemoveDir(Root + '/sys');
+  RemoveDir(Root + '/etc/wsm/profiles/hardware');
+  RemoveDir(Root + '/etc/wsm/profiles');
+  RemoveDir(Root + '/etc/wsm');
+  RemoveDir(Root + '/etc');
+  RemoveDir(Root);
+end;
+
+procedure TestCpuInfoFormats;
+const
+  CskyCpuInfo =
+    'CPU: CK610MA(0x102816a2)' + LineEnding +
+    'FPU: none' + LineEnding +
+    'BogoMips: 593.10' + LineEnding +
+    'Platform: gx6602' + LineEnding;
+  X86CpuInfo =
+    'processor : 0' + LineEnding +
+    'model name : Intel(R) Core(TM) i5-6400 CPU @ 2.70GHz' + LineEnding +
+    'CPU: fallback must not override model name' + LineEnding;
+  UnrelatedCpuInfo =
+    'CPU architecture: 8' + LineEnding +
+    'FPU: none' + LineEnding;
+  MemInfo =
+    'MemTotal:       134612 kB' + LineEnding +
+    'MemFree:         50000 kB' + LineEnding;
+var
+  Root: string;
+  Provider: THostHwProvider;
+  Snap: THwSnapshot;
+begin
+  Root := GetTempFileName(GetTempDir(False), 'hws');
+  if Root = '' then
+  begin
+    Check('створено тимчасовий шлях для /proc fixture', False);
+    Exit;
+  end;
+  DeleteFile(Root);
+  Provider := nil;
+  try
+    Check('створено /proc fixture', ForceDirectories(Root + '/proc'));
+    Check('створено /sys/block fixture', ForceDirectories(Root + '/sys/block'));
+    Check('створено каталог профілів fixture',
+      ForceDirectories(Root + '/etc/wsm/profiles/hardware'));
+    if not DirectoryExists(Root + '/proc') or
+       not DirectoryExists(Root + '/sys/block') or
+       not DirectoryExists(Root + '/etc/wsm/profiles/hardware') then
+      Exit;
+
+    WriteTextFile(Root + '/proc/cpuinfo', CskyCpuInfo);
+    WriteTextFile(Root + '/proc/meminfo', MemInfo);
+    Provider := THostHwProvider.Create(Root);
+    Snap := Provider.Snapshot;
+    Check('C-SKY CPU: модель відокремлено від коду в дужках',
+      Snap.CpuModel = 'CK610MA', Snap.CpuModel);
+    Check('C-SKY CPU: hostname gx6602 не прийнято за модель',
+      Pos('gx6602', LowerCase(Snap.CpuModel)) = 0, Snap.CpuModel);
+    Check('C-SKY RAM: MemTotal 134612 kB перетворено на 131 MiB',
+      Snap.MemoryMiB = 131, IntToStr(Snap.MemoryMiB));
+
+    WriteTextFile(Root + '/proc/cpuinfo', X86CpuInfo);
+    Snap := Provider.Snapshot;
+    Check('x86: model name має пріоритет над fallback CPU',
+      Snap.CpuModel = 'Intel(R) Core(TM) i5-6400 CPU @ 2.70GHz', Snap.CpuModel);
+
+    WriteTextFile(Root + '/proc/cpuinfo', UnrelatedCpuInfo);
+    Snap := Provider.Snapshot;
+    Check('CPU architecture не помилково читається як модель',
+      Snap.CpuModel = '', Snap.CpuModel);
+  finally
+    Provider.Free;
+    RemoveHwFixture(Root);
+  end;
+end;
+
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -86,6 +179,7 @@ begin
   TestRealDisks;
   TestVirtualDisks;
   TestBrokenInput;
+  TestCpuInfoFormats;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then

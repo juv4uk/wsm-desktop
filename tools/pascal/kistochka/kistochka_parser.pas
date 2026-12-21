@@ -58,7 +58,6 @@ type
     Ast: PAstArena;
     AstParent: TAstNodeId;
     AstRoot: TAstNodeId;
-    ExpressionDepth: LongInt;
   end;
 
 procedure SetFailure(var P: TParser; Code: TParseErrorCode);
@@ -1070,19 +1069,6 @@ begin
     Expect(P, tkSemicolon);
   end;
 
-  { The first assembler profile admits only explicit FPC procedure modifiers. }
-  while not P.Failed and
-    (AsmTokenIsWord(P, P.Current, 'assembler') or
-     AsmTokenIsWord(P, P.Current, 'nostackframe')) do
-  begin
-    if not P.Lexer.AsmModeIntel then
-      SetFailure(P, peForbiddenConstruct)
-    else
-    begin
-      Advance(P);
-      Expect(P, tkSemicolon);
-    end;
-  end;
 
   if BodyAllowed and not IsExternal and not P.Failed then
   begin
@@ -1186,8 +1172,6 @@ end;
 procedure ParseFactorBody(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
-  SavedAst: PAstArena;
-  OuterSuppressed: Boolean;
 begin
   if P.Failed then
     Exit;
@@ -1195,23 +1179,9 @@ begin
   case P.Current.Kind of
     tkLBracket:
       begin
-        { Конструктор множини: [a, b, c], [lo..hi] або [].
-          Найзовнішній вираз дістане своє дерево з ParseExpressionAstInto,
-          тож грубий akSetLiteral тут був би дублем: літерал лежав в
-          арені двічі, по шість вузлів замість трьох. }
+        { Конструктор множини: [a, b, c], [lo..hi] або []. }
         PreviousParent := P.AstParent;
-        OuterSuppressed := (P.Ast <> nil) and (P.ExpressionDepth = 1);
-        if OuterSuppressed then
-        begin
-          { Найзовнішній вираз дістане своє дерево з ParseExpressionAstInto,
-            тож грубе піддерево тут - чистий дубль: літерал лежав в арені
-            двічі. Глушимо AST на час розбору вмісту дужок. }
-          SavedAst := P.Ast;
-          NodeId := KISTOCHKA_AST_NO_NODE;
-          P.Ast := nil;
-        end
-        else
-          AstEnter(P, akSetLiteral, NodeId, PreviousParent);
+        AstEnter(P, akSetLiteral, NodeId, PreviousParent);
         Advance(P);
         while not P.Failed and (P.Current.Kind <> tkRBracket) do
         begin
@@ -1221,14 +1191,16 @@ begin
             Advance(P);
             ParseExpression(P);
           end;
-          if P.Current.Kind = tkComma then
-            Advance(P)
-          else if P.Current.Kind <> tkRBracket then
+          if not P.Failed and (P.Current.Kind = tkComma) then
+          begin
+            Advance(P);
+            if not P.Failed and (P.Current.Kind = tkRBracket) then
+              SetFailure(P, peUnexpectedToken);
+          end
+          else if not P.Failed and (P.Current.Kind <> tkRBracket) then
             SetFailure(P, peUnexpectedToken);
         end;
         Expect(P, tkRBracket);
-        if OuterSuppressed then
-          P.Ast := SavedAst;
         AstLeave(P, NodeId, PreviousParent);
       end;
 
@@ -1343,89 +1315,89 @@ begin
   end;
 end;
 
+procedure SetExpressionFailure(var P: TParser;
+  const Error: TExpressionError);
+begin
+  if P.Failed then
+    Exit;
+  P.Failed := True;
+  case Error.Code of
+    epeLexical: P.Error.Code := peLexical;
+    epeAstFailure: P.Error.Code := peAstFailure;
+    epeNestingLimit: P.Error.Code := peNestingLimit;
+  else
+    P.Error.Code := peUnexpectedToken;
+  end;
+  P.Error.LexError := Error.LexError;
+  P.Error.TokenKind := Error.TokenKind;
+  P.Error.Offset := Error.Offset;
+  P.Error.Line := Error.Line;
+  P.Error.Column := Error.Column;
+end;
+
 procedure ParseExpression(var P: TParser);
 var
   NodeId, PreviousParent, ExpressionRoot: TAstNodeId;
-  StartOffset, ExpressionLength: LongInt;
   ExpressionError: TExpressionError;
 begin
   if P.Failed then
     Exit;
 
-  NodeId := KISTOCHKA_AST_NO_NODE;
-  PreviousParent := P.AstParent;
   if P.Ast <> nil then
   begin
-    Inc(P.ExpressionDepth);
-    if P.ExpressionDepth = 1 then
-    begin
-      StartOffset := P.Current.Offset;
-      AstEnter(P, akExpression, NodeId, PreviousParent);
-      { Обгортка виразу - не оператор: AstEnter записав би сюди поточну
-        лексему, і для `S := [a, b]` вона збіглася б із tkLBracket, тобто
-        з ознакою вузла-множини. Тоді згортка стала б читати нащадків
-        обгортки як елементи множини. }
-      if NodeId <> KISTOCHKA_AST_NO_NODE then
-        P.Ast^.Nodes[NodeId].OperatorCode := 0;
-    end;
+    { AST path: continue from the current lexer state. One pass creates the
+      expression tree; no source slice is lexed a second time. }
+    PreviousParent := P.AstParent;
+    AstEnter(P, akExpression, NodeId, PreviousParent);
+    if NodeId <> KISTOCHKA_AST_NO_NODE then
+      P.Ast^.Nodes[NodeId].OperatorCode := 0;
+    if not P.Failed and
+       not ParseExpressionAstFromLexer(P.Lexer, P.Current, P.Ast^,
+         NodeId, ExpressionRoot, ExpressionError) then
+      SetExpressionFailure(P, ExpressionError);
+    if NodeId <> KISTOCHKA_AST_NO_NODE then
+      AstLeave(P, NodeId, PreviousParent);
+    Exit;
   end;
 
-  if not P.Failed then
+  { Syntax-only path remains allocation-free. }
+  ParseSimpleExpression(P);
+  if not P.Failed and (P.Current.Kind = tkIn) then
   begin
-    ParseSimpleExpression(P);
-    if not P.Failed and (P.Current.Kind = tkIn) then
+    Advance(P);
+    if P.Current.Kind = tkLBracket then
     begin
-      { X in [a, b, lo..hi] або X in S (множина-значення). }
-      Advance(P);
-      if P.Current.Kind = tkLBracket then
+      Expect(P, tkLBracket);
+      while not P.Failed and (P.Current.Kind <> tkRBracket) do
       begin
-        Expect(P, tkLBracket);
-        while not P.Failed and (P.Current.Kind <> tkRBracket) do
-        begin
-          ParseSimpleExpression(P);
-          if not P.Failed and (P.Current.Kind = tkRange) then
-          begin
-            Advance(P);
-            ParseSimpleExpression(P);
-          end;
-          if not P.Failed and (P.Current.Kind = tkComma) then
-            Advance(P)
-          else if not P.Failed and (P.Current.Kind <> tkRBracket) then
-            SetFailure(P, peUnexpectedToken);
-        end;
-        Expect(P, tkRBracket);
-      end
-      else
         ParseSimpleExpression(P);
+        if not P.Failed and (P.Current.Kind = tkRange) then
+        begin
+          Advance(P);
+          ParseSimpleExpression(P);
+        end;
+        if not P.Failed and (P.Current.Kind = tkComma) then
+        begin
+          Advance(P);
+          if not P.Failed and (P.Current.Kind = tkRBracket) then
+            SetFailure(P, peUnexpectedToken);
+        end
+        else if not P.Failed and (P.Current.Kind <> tkRBracket) then
+          SetFailure(P, peUnexpectedToken);
+      end;
+      Expect(P, tkRBracket);
     end
-    else if not P.Failed and
-      ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
-       (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
-       (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual)) then
-    begin
-      Advance(P);
+    else
       ParseSimpleExpression(P);
-    end;
-  end;
-
-  { Build the actual operator/literal tree once for the outermost expression.
-    Nested expressions have already been included by the expression AST parser. }
-  if (P.Ast <> nil) and (P.ExpressionDepth = 1) and not P.Failed then
+  end
+  else if not P.Failed and
+    ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
+     (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
+     (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual)) then
   begin
-    ExpressionLength := P.Current.Offset - StartOffset;
-    if ExpressionLength < 0 then
-      SetFailure(P, peAstFailure)
-    else if not ParseExpressionAstInto(P.Lexer.Source + StartOffset,
-      ExpressionLength, P.Ast^, NodeId, StartOffset,
-      ExpressionRoot, ExpressionError) then
-      SetFailure(P, peAstFailure);
+    Advance(P);
+    ParseSimpleExpression(P);
   end;
-
-  if NodeId <> KISTOCHKA_AST_NO_NODE then
-    AstLeave(P, NodeId, PreviousParent);
-
-  if P.Ast <> nil then
-    Dec(P.ExpressionDepth);
 end;
 
 procedure ParseStatementSequence(var P: TParser; Terminator: TTokenKind);
@@ -1736,7 +1708,6 @@ begin
   P.Ast := Ast;
   P.AstParent := KISTOCHKA_AST_NO_NODE;
   P.AstRoot := KISTOCHKA_AST_NO_NODE;
-  P.ExpressionDepth := 0;
   P.Depth := 0;
   RootId := KISTOCHKA_AST_NO_NODE;
   P.Error.Code := peNone;
