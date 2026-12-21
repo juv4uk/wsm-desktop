@@ -248,9 +248,8 @@ type
     { Процедурний тип: індекс сигнатури в SigRoutines, інакше -1. Це вказівник
       (Target = -1) із підписом для непрямого виклику. }
     Sig: LongInt;
-    { ShortString: 256 байтів, [0] - довжина, [1..255] - байти. За
-      розкладкою це масив Char, але довжину треба знати окремо, інакше
-      Length(S) і S := 'літерал' не мали б звідки її взяти. }
+    { ShortString: Capacity + 1 байтів, [0] - довжина, [1..Capacity] - байти.
+      За розкладкою це масив Char, але довжину треба знати окремо. }
     ShortStr: Boolean;
   end;
 
@@ -893,23 +892,23 @@ begin
   end;
 end;
 
-{ ShortString - та сама розкладка, що в FPC: 256 байтів, байт [0] -
-  довжина, далі байти. Один опис на весь образ, щоб `S := T` і присвоєння
-  літерала бачили той самий тип. }
-function ShortStringDesc(Node: TAstNodeId): LongInt;
+{ ShortString - розкладка FPC: Capacity + 1 байтів, перший байт - довжина.
+  Окремий опис потрібен для кожної межі string[N]. }
+function ShortStringDesc(Node: TAstNodeId; Capacity: LongInt): LongInt;
 var
   I: LongInt;
 begin
   for I := 0 to DescCount - 1 do
-    if (Descs[I].Kind = dkArray) and Descs[I].ShortStr then
+    if (Descs[I].Kind = dkArray) and Descs[I].ShortStr and
+       (Descs[I].Hi = Capacity) then
       Exit(I);
   ShortStringDesc := NewDesc(dkArray, Node);
   if ShortStringDesc < 0 then
     Exit;
   Descs[ShortStringDesc].Elem := Ord(ttChar);
   Descs[ShortStringDesc].Lo := 0;
-  Descs[ShortStringDesc].Hi := 255;
-  Descs[ShortStringDesc].Size := 256;
+  Descs[ShortStringDesc].Hi := Capacity;
+  Descs[ShortStringDesc].Size := Capacity + 1;
   Descs[ShortStringDesc].Align := 1;
   Descs[ShortStringDesc].ShortStr := True;
 end;
@@ -1498,6 +1497,19 @@ begin
   Emit3($F3, $48, $AB);                  { rep stosq }
 end;
 
+{ rax указує на місце призначення; занулити рівно Bytes байтів. }
+procedure EmitZeroAddressBytes(Bytes: LongInt);
+begin
+  if Bytes <= 0 then
+    Exit;
+  Emit($FC);                             { cld }
+  Emit3($48, $89, $C7);                  { mov rdi, rax }
+  Emit($B9);                             { mov ecx, bytes }
+  EmitNumber(Bytes, 4);
+  Emit2($31, $C0);                       { xor eax, eax }
+  Emit2($F3, $AA);                       { rep stosb }
+end;
+
 { Прочитати значення за адресою в rax. }
 procedure EmitLoadAtRax(T: TTypeId);
 begin
@@ -1977,6 +1989,15 @@ begin
     Dec(Length);
   if TypeByName(Offset, Length) <> ttNone then
     Exit(Ord(TypeByName(Offset, Length)));
+  if Tree^.Nodes[Node].Value > 0 then
+  begin
+    if Tree^.Nodes[Node].Value > 255 then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit(-1);
+    end;
+    Exit(ShortStringDesc(Node, LongInt(Tree^.Nodes[Node].Value)));
+  end;
   { Стандартні вказівники FPC на скаляри: PByte = ^Byte тощо. }
   if WordIs(Offset, Length, 'pointer') then Exit(PointerTo(-1, Node));
   if WordIs(Offset, Length, 'pbyte') then Exit(PointerTo(Ord(ttByte), Node));
@@ -1988,7 +2009,8 @@ begin
   if WordIs(Offset, Length, 'pint64') then Exit(PointerTo(Ord(ttInt64), Node));
   if WordIs(Offset, Length, 'pansichar') then Exit(PointerTo(Ord(ttChar), Node));
   if WordIs(Offset, Length, 'pchar') then Exit(PointerTo(Ord(ttChar), Node));
-  if WordIs(Offset, Length, 'shortstring') then Exit(ShortStringDesc(Node));
+  if WordIs(Offset, Length, 'shortstring') then
+    Exit(ShortStringDesc(Node, 255));
   Index := FindUserType(Offset, Length);
   if Index < 0 then
   begin
@@ -2770,12 +2792,12 @@ begin
 end;
 
 { Стала ShortString для рядкового літерала: рівно та сама розкладка, що в
-  змінної ShortString - 256 байтів, [0] довжина, [1..255] байти, решта нулі.
+  змінної призначеного типу: Capacity + 1 байтів, [0] довжина, далі байти.
   Літерал спершу лягає в пул як звичайний рядок (байти плюс нуль), далі
   копіюється в сталу: так розбір літерала ('ab'#10'cd', подвоєні лапки)
   лишається в одному місці - у PoolAddLiteral. Повертає зсув сталої в пулі
-  або -1, якщо пул переповнився чи літерал довший за 255 байтів. }
-function PoolAddShortString(Node: TAstNodeId): LongInt;
+  або -1, якщо пул переповнився чи місткість поза межами ShortString. }
+function PoolAddShortString(Node: TAstNodeId; Capacity: LongInt): LongInt;
 var
   Start, Off, Len, I: LongInt;
 begin
@@ -2783,18 +2805,20 @@ begin
   Start := PoolAddLiteral(Node);
   if Failure <> ceNone then
     Exit;
-  Len := PoolLength - Start - 1;
-  if Len > 255 then
+  if (Capacity < 1) or (Capacity > 255) then
   begin
-    Fail(ceTooLarge, Node);
+    Fail(ceUnsupported, Node);
     Exit;
   end;
+  Len := PoolLength - Start - 1;
+  if Len > Capacity then
+    Len := Capacity;
   Off := PoolBegin;
   PoolByte(Len, Node);                   { [0] довжина }
   for I := 0 to Len - 1 do
     PoolByte(PoolData[Start + I], Node); { [1..Len] байти літерала }
-  for I := Len to 254 do
-    PoolByte(0, Node);                   { решта 256-байтового блока }
+  for I := Len to Capacity - 1 do
+    PoolByte(0, Node);                   { решта блока ShortString }
   PoolAddShortString := Off;
 end;
 
@@ -2870,13 +2894,13 @@ var
 begin
   while Tree^.Nodes[Node].Kind = akExpression do
     Node := Tree^.Nodes[Node].LastChild;
-  { Літерал як аргумент `const ShortString`: у пул кладеться стала тієї самої
-    розкладки, що змінна ShortString, і в rax лягає її адреса. FPC такий
-    виклик приймає; у `var` та `out` - ні, тому умова - саме AllowReadOnly. }
+  { Літерал як аргумент `const ShortString`: FPC передає сталу з повною
+    довжиною літерала, навіть якщо формальний тип має меншу межу. Створюємо
+    повну ShortString-розкладку; у `var` та `out` літерал не приймається. }
   if AllowReadOnly and Descs[D].ShortStr and
      (Tree^.Nodes[Node].Kind = akStringLiteral) then
   begin
-    Offset := PoolAddShortString(Node);
+    Offset := PoolAddShortString(Node, 255);
     if Failure = ceNone then
       LoadPoolAddress(Offset, Node);
     Exit;
@@ -3934,6 +3958,26 @@ begin
     Exit;
   end;
 
+  { Assigned для звичайних і процедурних вказівників: true тоді й лише тоді,
+    коли значення не nil. Method pointers тут не представлені backend-ом. }
+  if NameIs(Callee, 'assigned') then
+  begin
+    E := Expression(Argument);
+    if Failure <> ceNone then
+      Exit;
+    if E.Cls <> ecP then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    Emit3($48, $85, $C0);                 { test rax, rax }
+    Emit3($0F, $95, $C0);                 { setne al }
+    Emit3($0F, $B6, $C0);                 { movzx eax, al }
+    Result := ExprOfType(ttBoolean);
+    Result.IsConst := False;
+    Exit;
+  end;
+
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
@@ -4062,7 +4106,7 @@ begin
 end;
 
 { Copy(S, Index, Count) пише ПРЯМО в місце призначення: на вході rax -
-  адреса 256-байтового ShortString-призначення.
+  адреса ShortString-призначення.
 
   Окремого буфера під результат немає навмисно. Спільний буфер зробив би
   два Copy в одному виразі тихо залежними один від одного (`F(Copy(A,...),
@@ -4075,11 +4119,11 @@ end;
   Семантика - як у FPC: Index < 1 зводиться до 1, Count <= 0 або
   Index > Length(S) дають порожній рядок, довжина обрізається до
   Length(S) - Index + 1. }
-procedure EmitCopyToDest(Node: TAstNodeId);
+procedure EmitCopyToDest(Node: TAstNodeId; DestinationDesc: LongInt);
 var
   Callee, Source, IndexNode, CountNode, Inner: TAstNodeId;
   Symbol: TSymbol;
-  D, D2, ClampIndex, ClampCount, None, Empty, Done: LongInt;
+  D, D2, ClampIndex, ClampCount, ClampCapacity, None, Empty, Done: LongInt;
   Writable: Boolean;
   E: TExpr;
 begin
@@ -4150,6 +4194,12 @@ begin
   ClampCount := Jump($0F, $8E);          { jle: Count менший за лишок }
   Emit3($4C, $89, $C2);                  { mov rdx, r8 }
   Land(ClampCount);
+  Emit3($48, $81, $FA);                  { cmp rdx, межа призначення }
+  EmitNumber(Descs[DestinationDesc].Hi, 4);
+  ClampCapacity := Jump($0F, $8E);       { jle: уже вміщується }
+  Emit($BA);                             { mov edx, межа призначення }
+  EmitNumber(Descs[DestinationDesc].Hi, 4);
+  Land(ClampCapacity);
   Emit3($48, $85, $D2);                  { test rdx, rdx }
   None := Jump($0F, $8E);                { jle: Count <= 0 }
   Emit2($88, $17);                       { mov [rdi], dl: довжина }
@@ -4269,7 +4319,7 @@ begin
         end
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
            NameIs(Callee, 'low') or NameIs(Callee, 'high') or
-           NameIs(Callee, 'length') then
+           NameIs(Callee, 'length') or NameIs(Callee, 'assigned') then
           Result := Intrinsic(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
           NodeLength(Callee))) then
@@ -4884,7 +4934,7 @@ begin
         { Exit(Copy(...)): результат-ShortString повертається прихованим
           вказівником, тож Copy пише просто в нього. }
         EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount, 0);
-        EmitCopyToDest(ValueNode);
+        EmitCopyToDest(ValueNode, Routines[Current].ResultDesc);
         if Failure <> ceNone then
           Exit;
       end
@@ -4944,6 +4994,58 @@ begin
 end;
 
 function BlankSymbol: TSymbol; forward;
+
+{ FPC Default(TRecord) занулює весь запис. Підтримуємо лише присвоєння
+  запису точно того самого вже описаного record-типу. }
+function EmitDefaultRecordToAddress(Node, DestinationDesc: LongInt): Boolean;
+var
+  Callee, TypeNode, TypeIndex, TypeOffset, TypeLength, SourceDesc: LongInt;
+begin
+  EmitDefaultRecordToAddress := False;
+  if (Node < 0) or (Tree^.Nodes[Node].Kind <> akCallExpression) then
+    Exit;
+  Callee := Tree^.Nodes[Node].FirstChild;
+  if (Callee < 0) or not NameIs(Callee, 'default') then
+    Exit;
+  EmitDefaultRecordToAddress := True;
+  TypeNode := Tree^.Nodes[Callee].NextSibling;
+  if (TypeNode < 0) or (Tree^.Nodes[TypeNode].NextSibling >= 0) or
+     (Tree^.Nodes[TypeNode].Kind <> akIdentifier) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if DestinationDesc < 0 then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  if Descs[DestinationDesc].Kind <> dkRecord then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  TypeOffset := Tree^.Nodes[TypeNode].StartOffset;
+  TypeLength := NodeLength(TypeNode);
+  TypeIndex := FindUserType(TypeOffset, TypeLength);
+  if TypeIndex < 0 then
+  begin
+    Fail(ceTypeMismatch, TypeNode);
+    Exit;
+  end;
+  SourceDesc := UserTypes[TypeIndex].Desc;
+  if SourceDesc <> DestinationDesc then
+  begin
+    Fail(ceTypeMismatch, TypeNode);
+    Exit;
+  end;
+  if (SourceDesc < 0) or (Descs[SourceDesc].Kind <> dkRecord) then
+  begin
+    Fail(ceTypeMismatch, TypeNode);
+    Exit;
+  end;
+  EmitZeroAddressBytes(Descs[DestinationDesc].Size);
+end;
 
 { Присвоєння місцю, що задане індексами, полями чи вказівником. Дерево не
   зберігає порядок селекторів ліворуч, тому йдемо за текстом. }
@@ -5141,8 +5243,10 @@ begin
     ValueNode := Last;
     while Tree^.Nodes[ValueNode].Kind = akExpression do
       ValueNode := Tree^.Nodes[ValueNode].LastChild;
-    { ShortString приймає літерал: спершу байт довжини, далі самі байти.
-      Довжина - до 255 байтів, як у FPC; довший літерал - відмова. }
+    if EmitDefaultRecordToAddress(ValueNode, D) then
+      Exit;
+    { Короткий рядок приймає літерал: довжина й копія не перевищують
+      місткість його типу, як у FPC. }
     if (ValueNode >= 0) and Descs[D].ShortStr and
        (Tree^.Nodes[ValueNode].Kind = akStringLiteral) then
     begin
@@ -5150,11 +5254,13 @@ begin
       if Failure <> ceNone then
         Exit;
       StrLen := PoolLength - PoolOff - 1;
-      if (StrLen < 0) or (StrLen > 255) then
+      if StrLen < 0 then
       begin
         Fail(ceTooLarge, ValueNode);
         Exit;
       end;
+      if StrLen > Descs[D].Hi then
+        StrLen := Descs[D].Hi;
       Emit3($48, $89, $C7);              { mov rdi, rax: адреса призначення }
       Emit($C6); Emit($07); EmitNumber(StrLen, 1);  { mov byte [rdi], довжина }
       LoadPoolAddress(PoolOff, ValueNode);           { rax: байти літерала }
@@ -5180,7 +5286,7 @@ begin
     end;
     if (ValueNode >= 0) and Descs[D].ShortStr and IsCopyCall(ValueNode) then
     begin
-      EmitCopyToDest(ValueNode);
+      EmitCopyToDest(ValueNode, D);
       Exit;
     end;
     if not IsDesignatorNode(ValueNode) then
@@ -7156,7 +7262,7 @@ begin
         StrNode := Tree^.Nodes[StrNode].LastChild;
       EmitAddress(plGlobal, Symbol.Displacement + I * Descs[ElemDesc].Size, 0);
       Emit3($48, $89, $C7);              { mov rdi, rax: адреса елемента }
-      Offset := PoolAddShortString(StrNode);
+      Offset := PoolAddShortString(StrNode, LongInt(Descs[ElemDesc].Hi));
       if Failure = ceNone then
         LoadPoolAddress(Offset, StrNode);{ rax: блок сталої з пулу }
       Emit3($48, $89, $C6);              { mov rsi, rax }

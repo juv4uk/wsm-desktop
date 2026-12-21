@@ -44,12 +44,40 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
   case $name in
     reject_*)
       if "$fpc" "$@" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1; then
-        echo "FAIL: FPC accepted malformed conditional fixture $name"; exit 1
+        echo "FAIL: FPC accepted malformed syntax fixture $name"; exit 1
       fi
       if "$kistochka" "$source" >"$work/$name.parse.log" 2>&1; then
-        echo "FAIL: Кісточка прийняла некоректну умовну директиву $name"; exit 1
+        echo "FAIL: Кісточка прийняла некоректний синтаксичний fixture $name"; exit 1
       fi
-      echo "PASS: FPC і Кісточка відхилили некоректну умовну директиву $name"
+      echo "PASS: FPC і Кісточка відхилили некоректний синтаксичний fixture $name"
+      ;;
+    parse_*)
+      "$fpc" "$@" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1 ||
+        { cat "$work/$name.fpc.log"; echo "FAIL: FPC відхилив синтаксичний fixture $name"; exit 1; }
+      "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
+        { cat "$work/$name.parse.log"; echo "FAIL: Кісточка відхилила синтаксичний fixture $name"; exit 1; }
+      "$kistochka" --ast "$source" >"$work/$name.ast.log" 2>&1 ||
+        { cat "$work/$name.ast.log"; echo "FAIL: Кісточка не побудувала AST для $name"; exit 1; }
+      grep -q 'akNamedType .*value=95' "$work/$name.ast.log" ||
+        { cat "$work/$name.ast.log"; echo "FAIL: AST не зберіг довжину bounded string у $name"; exit 1; }
+      "$work/$name.fpc" || { echo "FAIL: FPC fixture $name завершився помилкою"; exit 1; }
+      if "$kistochka" -o "$work/$name.k" "$source" >"$work/$name.codegen.log" 2>&1; then
+        echo "FAIL: backend згенерував ELF для frontend-only fixture $name"; exit 1
+      fi
+      [ ! -e "$work/$name.k" ] || { echo "FAIL: після codegen-відмови лишився файл $name"; exit 1; }
+      echo "PASS: FPC виконав, frontend розібрав, backend безпечно відмовив для $name"
+      ;;
+    refuse_codegen_*)
+      if "$fpc" "$@" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1; then
+        echo "FAIL: FPC прийняв несумісні типи у $name"; exit 1
+      fi
+      "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
+        { cat "$work/$name.parse.log"; echo "FAIL: Кісточка відхилила синтаксис $name"; exit 1; }
+      if "$kistochka" -o "$work/$name.k" "$source" >"$work/$name.codegen.log" 2>&1; then
+        echo "FAIL: backend прийняв несумісні типи у $name"; exit 1
+      fi
+      [ ! -e "$work/$name.k" ] || { echo "FAIL: після відмови лишився файл $name"; exit 1; }
+      echo "PASS: FPC і backend відхилили різні record-типи у $name"
       ;;
     refuse_*)
       "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||

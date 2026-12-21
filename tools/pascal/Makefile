@@ -515,6 +515,11 @@ bazar-narinfo-route-selftest: bazar_narinfo_route_selftest.pas bazar_narinfo_rou
 	./bazar-narinfo-route-selftest
 
 KISTOCHKA_SIZE_FLAGS ?= -CX -XX -Xs
+KISTOCHKA_DDC_TRUSTED_BACKEND ?=
+KISTOCHKA_DDC_CONFIG_DIR ?= $(PPC_CONFIG_PATH)
+KISTOCHKA_DDC_CANDIDATE ?=
+KISTOCHKA_DDC_TRUST_RECORD ?=
+KISTOCHKA_DDC_FLAGS ?= $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS)
 
 kistochka-corpus-bench: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
@@ -650,6 +655,17 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	sh kistochka/tests/selfbuild_stage_chain.sh ../../build/fpc/kistochka-test/kistochka kistochka
 	$(FPC) $(FPCFLAGS) -owsw-koi8u-selftest koi8u_selftest.pas
 	./wsw-koi8u-selftest
+
+# DDC is separate from ordinary self-regeneration and remains not applicable
+# until an explicitly reviewed trust record, trusted FPC toolchain, and
+# candidate executable are provided.
+kistochka-ddc:
+	sh kistochka/tests/ddc_check.sh "$(FPC)" "$(KISTOCHKA_DDC_TRUSTED_BACKEND)" "$(KISTOCHKA_DDC_CONFIG_DIR)" "$(KISTOCHKA_DDC_CANDIDATE)" "$(KISTOCHKA_DDC_TRUST_RECORD)" kistochka "$(KISTOCHKA_DDC_FLAGS)"
+
+kistochka-ddc-selftest:
+	sh kistochka/tests/ddc_check_selftest.sh
+
+.PHONY: kistochka-ddc kistochka-ddc-selftest
 
 # Відстань до самозбірки: скільком ВЛАСНИМ модулям Кісточка дає AST і образ.
 # Міра простоти, а не швидкості: числа в tests/selfbuild-baseline.txt лише

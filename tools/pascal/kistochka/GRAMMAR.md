@@ -185,8 +185,10 @@
                      ├─ procedure ─ параметри ─────────────────────────────  │
                      ├─ function ─ параметри ─ : ─ тип ────────────────────   │
                      ├─ ім'я ──────────────────────────────────────────────  │
-                     └─ byte|word|longword|qword|longint|int64|boolean|      │
-                        char|pointer|ptruint|string ────────────────────────  │
+                     ├─ byte|word|longword|qword|longint|int64|boolean|      │
+                     │  char|pointer|ptruint ──────────────────────────────  │
+                     └─ string ─┬─────────────────────────────────────┬────  │
+                                └─ [ ─ цілий-літерал 1..255 ─ ] ──────┘
 ```
 
 ```
@@ -198,8 +200,14 @@
       | "procedure" параметри
       | "function" параметри ":" тип
       | ім'я
+      | "string" [ "[" цілий-літерал "]" ]
       | скалярне-слово )
+
+скалярне-слово = "byte" | "word" | "longword" | "qword" | "longint"
+              | "int64" | "boolean" | "char" | "pointer" | "ptruint"
 ```
+
+`string[N]` приймається лише для цілочисельного літерала `N` у межах 1..255; межа зберігається у `Value` вузла AST. Codegen має перевірене покриття bounded ShortString: розмір `N+1`, обрізання присвоєння літерала, `Length`, індексація, `Copy` у відоме місце призначення та const-параметр з літералом. Межі відповідають [FPC Reference Guide, Single-byte String types](https://www.freepascal.org/docs-html/current/ref/refsu9.html); вирази й іменовані константи як `N`, а також присвоєння між різними межами не підтримуються.
 
 **`packed` приймається лише перед `array` або `record`** (`:297`); інакше — `peExpectedType`. І він не губиться: `tkPacked` пишеться в `OperatorCode` вузла (`:328`), щоб споживач не сплутав упакований ABI-тип зі звичайним записом.
 

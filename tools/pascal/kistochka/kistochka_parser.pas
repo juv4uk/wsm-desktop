@@ -191,7 +191,7 @@ procedure ParseParameters(var P: TParser); forward;
 function AsmTokenIsWord(const P: TParser; const Token: TToken;
   Expected: PChar): Boolean; forward;
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean); forward;
-
+procedure ConsumeBuiltinTypeToken(var P: TParser; NodeId: TAstNodeId); forward;
 procedure ParseQualifiedName(var P: TParser);
 begin
   ExpectIdentifier(P);
@@ -422,7 +422,7 @@ begin
 
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt,
     tkInt64, tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType:
-      Advance(P);
+      ConsumeBuiltinTypeToken(P, NodeId);
   else
     SetFailure(P, peExpectedType);
   end;
@@ -1801,6 +1801,34 @@ function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
 begin
   AstInit(Arena, SourceLength);
   ParseSourceWithAst := ParseSourceInternal(Source, SourceLength, @Arena, RootId, Error);
+end;
+
+{ Keep the string bound in the AST; the backend must model its exact layout. }
+procedure ConsumeBuiltinTypeToken(var P: TParser; NodeId: TAstNodeId);
+begin
+  if (P.Current.Kind = tkStringType) and
+     AsmTokenIsWord(P, P.Current, 'string') then
+  begin
+    Advance(P);
+    if Accept(P, tkLBracket) then
+    begin
+      if (P.Current.Kind <> tkInteger) or
+         (P.Current.NumberValue < 1) or (P.Current.NumberValue > 255) then
+        SetFailure(P, peExpectedType)
+      else
+      begin
+        if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+          P.Ast^.Nodes[NodeId].Value := P.Current.NumberValue;
+        Advance(P);
+        if P.Current.Kind <> tkRBracket then
+          SetFailure(P, peUnexpectedToken)
+        else
+          Advance(P);
+      end;
+    end;
+  end
+  else
+    Advance(P);
 end;
 
 end.
