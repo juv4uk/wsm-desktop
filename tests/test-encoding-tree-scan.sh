@@ -190,6 +190,8 @@ printf 'untracked\n' > "$repo/new-source.opaque"
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: untracked file was not rejected" >&2; exit 1
 fi
+rm -f "$repo/new-source.opaque"
+
 # Opaque submodules are not blobs in this tree and must not be silently skipped.
 subrepo="$tmp/submodule"
 mkdir -p "$subrepo"
