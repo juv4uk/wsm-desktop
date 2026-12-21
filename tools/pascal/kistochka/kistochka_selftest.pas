@@ -605,6 +605,21 @@ begin
     (AstArena.Nodes[NodeId].Value = Value);
 end;
 
+function AstChildCount(NodeId: TAstNodeId): LongInt;
+var
+  ChildId: TAstNodeId;
+begin
+  AstChildCount := 0;
+  if (NodeId < 0) or (NodeId >= AstArena.Count) then
+    Exit;
+  ChildId := AstFirstChild(NodeId);
+  while ChildId <> KISTOCHKA_AST_NO_NODE do
+  begin
+    Inc(AstChildCount);
+    ChildId := AstNextSibling(ChildId);
+  end;
+end;
+
 procedure CheckValidSetMembership(Name, Text: PChar);
 var
   Error: TParseError;
@@ -682,6 +697,25 @@ begin
   for I := 1 to 160 do
     AppendFixtureText(')');
   AppendFixtureText('; end.');
+  LoadFixture('program DeepExpression; begin Value := ');
+  for I := 1 to 160 do
+    AppendFixtureText('(');
+  AppendFixtureText('1');
+  for I := 1 to 160 do
+    AppendFixtureText(')');
+  AppendFixtureText('; end.');
+  if (not ParseSourceWithAst(@Fixture[0], FixtureLength,
+       AstArena, AstRoot, Error)) and
+     (Error.Code = peNestingLimit) and
+     (AstRoot = KISTOCHKA_AST_NO_NODE) and (AstArena.Count = 0) then
+    WriteLn('PASS: AST expression nesting limit clears partial tree')
+  else
+  begin
+    Write('FAIL: AST expression nesting limit, code=', Ord(Error.Code));
+    WriteLn;
+    Inc(Failures);
+  end;
+
   if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
      (Error.Code = peNestingLimit) then
     WriteLn('PASS: expression nesting limit')
@@ -742,6 +776,35 @@ begin
   end;
 end;
 
+procedure CheckExpressionDiagnosticParity(Name, Text: PChar);
+var
+  PlainError, AstError: TParseError;
+  PlainOk, AstOk: Boolean;
+begin
+  LoadFixture(Text);
+  PlainOk := ParseSource(@Fixture[0], FixtureLength, PlainError);
+  LoadFixture(Text);
+  AstOk := ParseSourceWithAst(@Fixture[0], FixtureLength,
+    AstArena, AstRoot, AstError);
+  AstCheck(Name,
+    (not PlainOk) and (not AstOk) and
+    (PlainError.Code = AstError.Code) and
+    (PlainError.LexError = AstError.LexError) and
+    (PlainError.TokenKind = AstError.TokenKind) and
+    (PlainError.Offset = AstError.Offset) and
+    (PlainError.Line = AstError.Line) and
+    (PlainError.Column = AstError.Column) and
+    (AstRoot = KISTOCHKA_AST_NO_NODE) and (AstArena.Count = 0));
+end;
+
+procedure TestExpressionDiagnosticParity;
+begin
+  CheckExpressionDiagnosticParity('missing expression preserves syntax-only diagnostic',
+    BadExpression);
+  CheckExpressionDiagnosticParity('unsupported real division preserves diagnostic',
+    BadRealDivision);
+end;
+
 procedure TestProductionExpressionAst;
 var
   Error: TParseError;
@@ -784,6 +847,8 @@ begin
     AssignmentId := Assignments[0];
     LeftId := AstFirstChild(AssignmentId);
     WrapperId := AstNextSibling(LeftId);
+    AstCheck('production AST: expression wrapper has one tree, no duplicate scan',
+      AstChildCount(WrapperId) = 1);
     RootId := AstExpressionRoot(WrapperId);
     PlusId := AstFirstChild(RootId);
     StarId := AstNextSibling(AstFirstChild(PlusId));
@@ -862,6 +927,8 @@ begin
 
   { if A in [1, 3..5, 7]: перевіряємо, що множина живе саме в умові if. }
   ConditionId := AstFirstChild(IfId);
+  AstCheck('production AST: membership wrapper has one tree only',
+    AstChildCount(ConditionId) = 1);
   InId := AstExpressionRoot(ConditionId);
   SetId := AstNextSibling(AstFirstChild(InId));
   SetOneId := AstFirstChild(SetId);
@@ -1298,6 +1365,7 @@ begin
   TestInvalidSource;
   TestProgramAst;
   TestProductionExpressionAst;
+  TestExpressionDiagnosticParity;
   TestPackedTypeAst;
   TestVariableInitializerAst;
   TestAssemblerAst;
