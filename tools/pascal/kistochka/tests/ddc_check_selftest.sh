@@ -9,10 +9,29 @@ ddc_check=$here/ddc_check.sh
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 
+sha256_field() {
+  IFS=' ' read -r sha_value sha_name || return 1
+  case "$sha_value" in
+    *[!0-9a-f]*|'') return 1 ;;
+  esac
+  [ "${#sha_value}" -eq 64 ] || return 1
+  printf '%s\n' "$sha_value"
+}
+
 fail() {
   printf 'FAIL: %s\n' "$*" >&2
   exit 1
 }
+
+mkdir "$tmp_dir/no-awk"
+cat > "$tmp_dir/no-awk/awk" <<'NO_AWK'
+#!/bin/sh
+printf 'unexpected AWK invocation\n' >&2
+exit 127
+NO_AWK
+chmod +x "$tmp_dir/no-awk/awk"
+PATH="$tmp_dir/no-awk:${PATH:-/usr/bin:/bin}"
+export PATH
 
 if sh "$ddc_check" >"$tmp_dir/not-applicable.log" 2>&1; then
   fail 'DDC without inputs must not report success'
@@ -63,15 +82,15 @@ chmod +x "$tmp_dir/candidate"
 
 source_manifest_sha=$(cd "$tmp_dir/source" &&
   find . -type f \( -name '*.pas' -o -name '*.pp' -o -name '*.lpr' -o -name '*.inc' \) -print0 |
-    sort -z | xargs -0 sha256sum | sha256sum | awk '{ print $1 }')
+    sort -z | xargs -0 sha256sum | sha256sum | sha256_field)
 config_manifest_sha=$(cd "$tmp_dir/config" &&
   find . -type f -print0 | sort -z | xargs -0 sha256sum |
-    sha256sum | awk '{ print $1 }')
-driver_sha=$(sha256sum "$tmp_dir/fpc" | awk '{ print $1 }')
-backend_sha=$(sha256sum "$tmp_dir/ppcx64" | awk '{ print $1 }')
-candidate_sha=$(sha256sum "$tmp_dir/candidate" | awk '{ print $1 }')
+    sha256sum | sha256_field)
+driver_sha=$(sha256sum "$tmp_dir/fpc" | sha256_field)
+backend_sha=$(sha256sum "$tmp_dir/ppcx64" | sha256_field)
+candidate_sha=$(sha256sum "$tmp_dir/candidate" | sha256_field)
 flags='-Mfpc -Sh -O2'
-flags_sha=$(printf '%s\n' "$flags" | sha256sum | awk '{ print $1 }')
+flags_sha=$(printf '%s\n' "$flags" | sha256sum | sha256_field)
 zeros=0000000000000000000000000000000000000000000000000000000000000000
 cat > "$tmp_dir/trust-record" <<RECORD
 format=1
@@ -101,6 +120,20 @@ DDC_TEST_CANDIDATE="$tmp_dir/candidate" sh "$ddc_check" \
 grep -F 'KISTOCHKA-DDC-PASS ' "$tmp_dir/match.log" >/dev/null ||
   fail 'matching DDC run did not report PASS'
 
+cp "$tmp_dir/trust-record" "$tmp_dir/duplicate-record"
+printf 'candidate_sha256=%s\n' "$candidate_sha" >> "$tmp_dir/duplicate-record"
+if DDC_TEST_CANDIDATE="$tmp_dir/candidate" sh "$ddc_check" \
+  "$tmp_dir/fpc" "$tmp_dir/ppcx64" "$tmp_dir/config" "$tmp_dir/candidate" \
+  "$tmp_dir/duplicate-record" "$tmp_dir/source" "$flags" >"$tmp_dir/duplicate.log" 2>&1; then
+  fail 'duplicate trust-record fields must not be accepted'
+else
+  rc=$?
+  [ "$rc" -eq 2 ] || fail "duplicate trust-record field returned $rc instead of 2"
+fi
+grep -F 'KISTOCHKA-DDC-NOT_YET_APPLICABLE: trust record is incomplete or ambiguous: candidate_sha256' \
+  "$tmp_dir/duplicate.log" >/dev/null ||
+  fail 'duplicate candidate hash did not report an ambiguous trust record'
+
 if DDC_TEST_CANDIDATE="$tmp_dir/candidate" DDC_TEST_MISMATCH=1 sh "$ddc_check" \
   "$tmp_dir/fpc" "$tmp_dir/ppcx64" "$tmp_dir/config" "$tmp_dir/candidate" \
   "$tmp_dir/trust-record" "$tmp_dir/source" "$flags" >"$tmp_dir/mismatch.log" 2>&1; then
@@ -124,4 +157,4 @@ fi
 grep -F 'KISTOCHKA-DDC-FAIL: source manifest mismatch' "$tmp_dir/source-change.log" >/dev/null ||
   fail 'source-manifest mismatch did not produce the expected failure'
 
-printf 'KISTOCHKA-DDC-SELFTEST-PASS cases=4\n'
+printf 'KISTOCHKA-DDC-SELFTEST-PASS cases=5\n'

@@ -77,7 +77,7 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
         echo "FAIL: backend прийняв несумісні типи у $name"; exit 1
       fi
       [ ! -e "$work/$name.k" ] || { echo "FAIL: після відмови лишився файл $name"; exit 1; }
-      echo "PASS: FPC і backend відхилили різні record-типи у $name"
+      echo "PASS: FPC і backend відхилили непідтримуваний тип у $name"
       ;;
     refuse_*)
       "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
