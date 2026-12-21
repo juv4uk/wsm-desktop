@@ -77,7 +77,7 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       # Under LC_ALL=C, FPC 3.2.2 bakes UTF-8 Unicode literals into ShortString as '?'.
       runtime_locale=C
       fpc_codepage_flag=
-      if LC_ALL=C grep -qiE '\\{\\$[[:space:]]*codepage[[:space:]]+UTF8\\}' "$source"; then
+      if LC_ALL=C grep -qiE '\{\$[[:space:]]*codepage[[:space:]]+UTF8\}' "$source"; then
         runtime_locale=C.UTF-8
         # {$CODEPAGE UTF8} identifies source bytes; -FcUTF8 also selects the
         # default AnsiString/PChar encoding for the FPC 3.2.2 reference build.
