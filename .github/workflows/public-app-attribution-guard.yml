@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Public app attribution guard
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  issues:
+    types: [opened, reopened, edited]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review:
+    types: [submitted, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+
+permissions:
+  issues: read
+  pull-requests: read
+
+jobs:
+  no-agent-app-attribution:
+    name: no-agent-app-attribution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Reject GitHub App attribution on public repository objects
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_EVENT_NAME: ${{ github.event_name }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number || '' }}
+          COMMENT_ID: ${{ github.event.comment.id || '' }}
+          REVIEW_ID: ${{ github.event.review.id || '' }}
+        run: |
+          set -eu
+
+          case "$GH_EVENT_NAME" in
+            pull_request|issues)
+              [ -n "$ISSUE_NUMBER" ] || {
+                echo "::error::Missing issue or pull request number."
+                exit 1
+              }
+              endpoint="repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER"
+              ;;
+            issue_comment)
+              [ -n "$COMMENT_ID" ] || {
+                echo "::error::Missing comment identifier."
+                exit 1
+              }
+              endpoint="repos/$GH_REPOSITORY/issues/comments/$COMMENT_ID"
+              ;;
+            pull_request_review)
+              [ -n "$ISSUE_NUMBER" ] && [ -n "$REVIEW_ID" ] || {
+                echo "::error::Missing pull request review identifier."
+                exit 1
+              }
+              endpoint="repos/$GH_REPOSITORY/pulls/$ISSUE_NUMBER/reviews/$REVIEW_ID"
+              ;;
+            pull_request_review_comment)
+              [ -n "$COMMENT_ID" ] || {
+                echo "::error::Missing review comment identifier."
+                exit 1
+              }
+              endpoint="repos/$GH_REPOSITORY/pulls/comments/$COMMENT_ID"
+              ;;
+            *)
+              echo "::error::Unexpected event type: $GH_EVENT_NAME"
+              exit 1
+              ;;
+          esac
+
+          app_slug="$(gh api "$endpoint" --jq '.performed_via_github_app.slug // empty')"
+          if [ -n "$app_slug" ]; then
+            echo "::error title=Public app attribution blocked::This repository forbids public objects carrying GitHub App attribution. Do not merge or continue publishing through this route."
+            exit 1
+          fi
+
+          echo "No GitHub App attribution detected on this public object."
