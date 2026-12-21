@@ -104,9 +104,9 @@ need scratch 'WSM-K6 VIRTIO-BLK READ=PASS' 'sector 0 read through the virtqueue'
 need scratch 'WSM-K6 VIRTIO-BLK FRAME=PASS len=22 text=WSM-K6 SCRATCH INITIAL' 'sector 0 is a valid WSMB frame with the expected payload'
 need scratch 'WSM-K6 VIRTIO-BLK WRITE=PASS READBACK=PASS' 'write + flush + read back through the device'
 need scratch 'WSM-K1 INPUT=READY' 'kernel continued to the input loop after the probe'
-need_koi8u scratch 'WSM-K6 DISKS disk=[0-9] sectors=1 name=VirtIO 00:03\.0, лише сектор 0$' 'the VirtIO disk is listed with its sector-0 limit'
+need_koi8u scratch 'WSM-K6 DISKS disk=[0-9] sectors=2048 name=VirtIO 00:03\.0$' 'the VirtIO disk reports the disposable QEMU image capacity'
 need scratch 'WSM-K6 DISKWIN disk=[0-9] sector=0 row=5 text=0010: 57 53 4D 2D 4B 36 20 53 43 52 41 54 43 48 20 57 \|WSM-K6 SCRATCH W\|' 'the Disks window shows sector 0 as written by the probe'
-never scratch 'DISKWIN disk=0 sector=1 row=[0-9]+ text=[0-9A-F]{4}: ' 'VirtIO (disk 0, registered first) shows no bytes of any sector past 0'
+need scratch 'WSM-K6 VIRTIO-BLK READ-LBA1=PASS' 'the kernel reads and verifies data beyond sector zero'
 never scratch 'WSM-EXCEPTION' 'no CPU exception'
 "$DISKTOOL" verify "$OUT/scratch.disk" 'WSM-K6 SCRATCH WRITTEN' > "$OUT/scratch.host-verify.txt" \
   && pass "scratch: host re-reads the disk file and sees the written frame" \
