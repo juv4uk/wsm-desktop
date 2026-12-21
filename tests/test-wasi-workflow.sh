@@ -16,7 +16,7 @@ fi
 grep -Fq 'tools/pascal/fpc-trunk.lock' "$workflow"
 grep -Fq 'git -C "$source_dir" fetch --quiet --depth 1 "$source_repository" "$source_commit"' "$workflow"
 grep -Fq 'sh scripts/check-fpc-encoding-policy.sh "$source_dir"' "$workflow"
-grep -Fq 'make -C "$source_dir" compiler_cycle NoNativeBinaries=1 \\' "$workflow"
+grep -Fq 'make -C "$source_dir" compiler_cycle NoNativeBinaries=1' "$workflow"
 grep -Fq 'FORCE_NATIVE_BINARIES=1 EXEEXT= OS_TARGET=wasip1 CPU_TARGET=wasm32' "$workflow"
 grep -Fq 'FORCE_NATIVE_BINARIES prevents' "$workflow"
 grep -Fq "file \"\$cross\" | grep -q 'ELF'" "$workflow"
