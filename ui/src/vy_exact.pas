@@ -244,11 +244,14 @@ end;
 
 function U128Gcd(A, B: TU128): TU128;
 var
-  T: TU128;
+  T, Q: TU128;
 begin
   while not U128IsZero(B) do
   begin
-    T := U128DivMod(A, B, A);
+    { остача й частка - у різні змінні: передавати A одночасно як вхід і як
+      out-параметр не можна, інакше частка затирає вхід і gcd виходить хибним }
+    T := U128DivMod(A, B, Q);
+    A := B;
     B := T;
   end;
   Result := A;
