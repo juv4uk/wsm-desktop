@@ -6,7 +6,7 @@ name: FPC WASI build
 # Досі це було неможливо не тому, що FPC не вміє WASI, а тому, що в Ubuntu
 # лежить fp-compiler 3.2.2 без крос-компілятора. Апстрім публікує готовий
 # знімок: fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz у
-# downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/ — і саме він дає
+# downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasip1/ — і саме він дає
 # ppcrosswasm32.
 #
 # Гейт відповідає на питання, яке екосистема ставила тиждень: чи здатен FPC
@@ -75,7 +75,7 @@ jobs:
       - name: Fetch the FPC WASI cross compiler
         run: |
           set -euo pipefail
-          fpc_wasi_sha256=cc672814036883fe44942e0413b1c876b2bf09c062514fb85a7149b9b923182d
+          fpc_wasi_sha256=45a10cd070e517296bbed5fbf1772d9a69eb20e07cf22094c4d24bf1bece2f70
           # Апстрімовий знімок: 3.3.1 з ppcrosswasm32. Це не «свіжа інсталяція
           # на кожен пуш», а один завантажений інструментарій на прогін.
           url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
