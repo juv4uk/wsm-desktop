@@ -5,10 +5,22 @@ set -eu
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 hook="$root/.githooks/pre-push"
+commit_msg="$root/.githooks/commit-msg"
 pre_commit="$root/.githooks/pre-commit"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 repo="$tmp/repo"
+# The code-only identifier is rejected in the commit message before commit creation.
+printf '%s\\n' 'fix: ordinary owner change' > "$tmp/valid-message"
+sh "$commit_msg" "$tmp/valid-message"
+printf '%s\\n' 'fix: AHAPXICT' > "$tmp/invalid-message"
+if sh "$commit_msg" "$tmp/invalid-message" >"$tmp/commit-msg.out" 2>&1; then
+  echo 'FAIL commit-msg accepted the code-only identifier' >&2
+  exit 1
+fi
+grep -Fq 'code-only identifier is not permitted' "$tmp/commit-msg.out"
+printf '%s\\n' 'PASS commit-msg rejects code-only identifier in messages'
+
 owner_email=85576956+juv4uk@users.noreply.github.com
 mkdir -p "$repo"
 git -C "$repo" init -q
