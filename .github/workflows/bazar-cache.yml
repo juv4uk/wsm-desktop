@@ -186,35 +186,40 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Verify the owner's GitHub account token
+        id: owner-token
         env:
           GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::error::Set the WSM_OWNER_GITHUB_TOKEN Actions secret to a juv4uk token with Contents read/write access." >&2
-            exit 1
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::WSM_OWNER_GITHUB_TOKEN is not configured. The Bazar cache artifact was built successfully but was not published to main."
+            exit 0
           fi
           login="$(gh api user --jq .login)"
           if [ "$login" != "juv4uk" ]; then
             echo "::error::WSM_OWNER_GITHUB_TOKEN authenticated as '$login', expected 'juv4uk'." >&2
             exit 1
           fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: steps.owner-token.outputs.ready == 'true'
         with:
           ref: main
           token: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
       - name: Lock runner commands to FPC and shell
+        if: steps.owner-token.outputs.ready == 'true'
         uses: ./.github/actions/fpc-only-runner
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: steps.owner-token.outputs.ready == 'true'
         with:
           name: bazar-cache
           path: ${{ runner.temp }}/cache-new
       - name: Replace bazar/ on main with the fresh cache
-        env:
-          GH_TOKEN: ${{ github.token }}
+        if: steps.owner-token.outputs.ready == 'true'
         run: |
           set -euo pipefail
           # Кеш живе в дереві main (bazar/), а не в окремій гілці. Запуски на main
@@ -243,6 +248,14 @@ jobs:
           done
           echo "не вдалося запушити bazar/ у main" >&2
           exit 1
+      - name: Report cache artifact retained without publishing
+        if: steps.owner-token.outcome == 'success' && steps.owner-token.outputs.ready != 'true'
+        run: |
+          {
+            echo "### Bazar cache built; publication skipped"
+            echo "The validated `bazar-cache` artifact is available for 7 days."
+            echo "To publish from the owner's account, configure the Actions secret `WSM_OWNER_GITHUB_TOKEN` with Contents read/write access for juv4uk."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Summarize publication failure
         if: failure()
         run: echo "### Publishing the Bazar cache failed; see the step log." >> "$GITHUB_STEP_SUMMARY"
