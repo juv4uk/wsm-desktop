@@ -147,14 +147,13 @@ jobs:
             done
             unit_args+=("-Twasip1" "-Pwasm32" "-Mobjfpc" "-Sh" "-O2" "-dWSM_WASI"
               "-FEbuild/wasi" "-FUbuild/wasi" "tools/pascal/$program.pas")
-            runner_args=(--module "$PPCROSS" --dir "$GITHUB_WORKSPACE")
-            for arg in "${unit_args[@]}"; do
-              runner_args+=(--arg "$arg")
-            done
-            if build/fpc/wsm_wasi_run "${runner_args[@]}"; then
+            # PPCROSS is a native ELF cross compiler built from the pinned
+            # FPC source above; wsm_wasi_run is reserved for the resulting guest
+            # WASM modules and must not be used to launch the compiler itself.
+            if "$PPCROSS" "${unit_args[@]}"; then
               test -s "build/wasi/$program.wasm" || { echo "::error::не створено build/wasi/$program.wasm"; failed=$((failed + 1)); }
             else
-              echo "::error::внутрішній WSM WASI host не зміг запустити FPC для $program"
+              echo "::error::ppcrosswasm32 відмовився збирати $program під wasm32-wasip1"
               failed=$((failed + 1))
             fi
             echo "::endgroup::"
