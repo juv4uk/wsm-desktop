@@ -1,24 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { UTF-8 literals must reach the generated image byte for byte.
-  PChar is byte-oriented here: verify the UTF-8 representation explicitly. }
+  PAnsiChar makes this byte contract independent of FPC's UNICODERTL setting. }
 {$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_koi8u_literal;
 
 const
-  Name: PChar = 'Україна';
-  Parts: array[0..3] of PChar =
+  Name: PAnsiChar = 'Україна';
+  Parts: array[0..3] of PAnsiChar =
     (#$D1#$96, #$D1#$97, #$D2#$91, #$D1#$94);
 
 var
-  Same: PChar;
+  Same: PAnsiChar;
 
 begin
-  { Temporary byte report for FPC's actual UTF-8 PChar representation. }
-  WriteLn('NAME ', Ord(Name[0]), ' ', Ord(Name[1]), ' ', Ord(Name[2]), ' ',
-    Ord(Name[3]), ' ', Ord(Name[4]), ' ', Ord(Name[5]), ' ',
-    Ord(Name[6]), ' ', Ord(Name[7]), ' ', Ord(Name[8]), ' ',
-    Ord(Name[9]), ' ', Ord(Name[10]), ' ', Ord(Name[11]), ' ',
-    Ord(Name[12]), ' ', Ord(Name[13]), ' ', Ord(Name[14]));
   { "Україна": У D0 A3, к D0 BA, р D1 80, а D0 B0, ї D1 97, н D0 BD, а D0 B0. }
   if Ord(Name[0]) <> $D0 then Halt(1);
   if Ord(Name[1]) <> $A3 then Halt(2);
