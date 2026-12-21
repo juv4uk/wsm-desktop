@@ -44,32 +44,32 @@ SH
 #!/bin/sh
 set -eu
 budget=$(cat tools/python-budget.txt)
-printf '%s\\n' "$budget"
+printf '%s\n' "$budget"
 SH
   cat > "$target/scripts/test-icon-generator-cli.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "icon generator CLI helper"
+printf '%s\n' "icon generator CLI helper"
 SH
   cat > "$target/scripts/check-integration-boundary.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "integration boundary helper"
+printf '%s\n' "integration boundary helper"
 SH
   cat > "$target/scripts/check-runner-runtime.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "runner guard helper"
+printf '%s\n' "runner guard helper"
 SH
   cat > "$target/scripts/apt-drop-microsoft.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "apt source preparation helper"
+printf '%s\n' "apt source preparation helper"
 SH
   cat > "$target/tests/test-apt-sources.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "apt source test helper"
+printf '%s\n' "apt source test helper"
 SH
   cat > "$target/tests/test-bazar-nix-base32.sh" <<'SH'
 #!/bin/sh
@@ -185,7 +185,7 @@ WSM_RUNNER_GUARD_ROOT="$metadata_only" bash "$ROOT/scripts/check-runner-runtime.
 grep -q 'RUNNER-METADATA-ONLY-PASS .github/workflows/no-agent-app-attribution.yml' "$TMP/output"
 grep -q 'RUNNER-METADATA-ONLY-PASS .github/workflows/public-app-attribution-guard.yml' "$TMP/output"
 grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
-printf 'OK: accepts only the two read-only metadata workflow allowlist entries\\n'
+printf 'OK: accepts only the two read-only metadata workflow allowlist entries\n'
 
 metadata_write="$TMP/metadata-write"
 cp -a "$metadata_only" "$metadata_write"
@@ -209,23 +209,23 @@ expect_rejected "$broken_inline_lock" "no-checkout runner with an incomplete Pyt
 
 apt_helper_python="$TMP/apt-helper-python"
 make_fixture "$apt_helper_python"
-printf '%s\\n' 'python3 -m unittest' > "$apt_helper_python/scripts/apt-drop-microsoft.sh"
+printf '%s\n' 'python3 -m unittest' > "$apt_helper_python/scripts/apt-drop-microsoft.sh"
 expect_rejected "$apt_helper_python" "Python in apt source preparation helper"
 
 apt_test_awk="$TMP/apt-test-awk"
 make_fixture "$apt_test_awk"
-printf '%s\\n' 'awk "END { print NR }" sample' > "$apt_test_awk/tests/test-apt-sources.sh"
+printf '%s\n' 'awk "END { print NR }" sample' > "$apt_test_awk/tests/test-apt-sources.sh"
 expect_rejected "$apt_test_awk" "AWK in apt source test helper"
 
 
 integration_helper_python="$TMP/integration-helper-python"
 make_fixture "$integration_helper_python"
-printf '%s\\n' 'python3 -m unittest' > "$integration_helper_python/scripts/check-integration-boundary.sh"
+printf '%s\n' 'python3 -m unittest' > "$integration_helper_python/scripts/check-integration-boundary.sh"
 expect_rejected "$integration_helper_python" "Python in the profile-guard integration helper"
 
 runner_guard_helper_awk="$TMP/runner-guard-helper-awk"
 make_fixture "$runner_guard_helper_awk"
-printf '%s\\n' 'awk "END { print NR }" sample' > "$runner_guard_helper_awk/scripts/check-runner-runtime.sh"
+printf '%s\n' 'awk "END { print NR }" sample' > "$runner_guard_helper_awk/scripts/check-runner-runtime.sh"
 expect_rejected "$runner_guard_helper_awk" "AWK in the runner-guard helper"
 
 
@@ -374,12 +374,12 @@ expect_rejected "$root_make_awk" "AWK in the hosted root Makefile target"
 
 icon_python="$TMP/icon-python"
 make_fixture "$icon_python"
-printf '%s\\n' 'python3 -V' >> "$icon_python/scripts/test-icon-generator-cli.sh"
+printf '%s\n' 'python3 -V' >> "$icon_python/scripts/test-icon-generator-cli.sh"
 expect_rejected "$icon_python" "Python icon-generator helper command"
 
 icon_awk="$TMP/icon-awk"
 make_fixture "$icon_awk"
-printf '%s\\n' 'awk "END { print NR }" sample' >> "$icon_awk/scripts/test-icon-generator-cli.sh"
+printf '%s\n' 'awk "END { print NR }" sample' >> "$icon_awk/scripts/test-icon-generator-cli.sh"
 expect_rejected "$icon_awk" "AWK icon-generator helper command"
 
 nix32_python="$TMP/nix32-python"
