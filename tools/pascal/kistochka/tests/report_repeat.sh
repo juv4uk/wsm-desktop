@@ -6,8 +6,8 @@
 # наступного файлу: виклик підпрограми верхнього рівня йшов у гілку
 # статичної ланки й відмовляв ceUnsupported там, де FPC приймає.
 #
-# Пара фікстур навмисна. 01_nested_scope.pas кладе в слот 1 запис рівня 1;
-# 02_forward_above.pas читає слот 1 раніше, ніж його заповнить прохід тіл.
+# Пара фікстур навмисна. a_nested_scope.pas кладе в слот 1 запис рівня 1;
+# b_forward_above.pas читає слот 1 раніше, ніж його заповнить прохід тіл.
 # Окремо кожен файл збирається й без виправлення - стіна саме в тому, що
 # звіт робить це одним процесом. Тому перевірка тут одна: обидва файли
 # мусять дістати образ у спільному прогоні.
@@ -45,7 +45,7 @@ if ! KISTOCHKA_COVERAGE_MIN_PARSE=$count KISTOCHKA_COVERAGE_MIN_CODEGEN=$count \
   exit 1
 fi
 
-for name in 01_nested_scope.pas 02_forward_above.pas; do
+for name in a_nested_scope.pas b_forward_above.pas; do
   if ! grep -F "  codegen PASS    $name" "$out" >/dev/null; then
     cat "$out" >&2
     echo "REPORT-REPEAT-FAIL: $name не дістав образу в спільному прогоні" >&2

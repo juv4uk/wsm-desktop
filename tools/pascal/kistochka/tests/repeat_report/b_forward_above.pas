@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Другий файл пари: forward-оголошення в слоті 1, виклик із тіла, що стоїть
   вище за тіло викликаного. Звіт компілює файли в одному процесі, тому слот
-  ще тримає запис рівня 1 із 01_nested_scope.pas. Виклик підпрограми
+  ще тримає запис рівня 1 із a_nested_scope.pas. Виклик підпрограми
   верхнього рівня не має йти в гілку статичної ланки. }
 {$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
-program forward_above;
+program b_forward_above;
 
 function Twice(N: LongInt): LongInt; forward;
 function IsPart(N: LongInt): Boolean; forward;

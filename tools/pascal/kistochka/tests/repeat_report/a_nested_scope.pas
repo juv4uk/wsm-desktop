@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Перший файл пари для tests/report_repeat.sh. Він лише кладе в таблицю
   підпрограм запис рівня 1: слот 0 - Outer, слот 1 - вкладена Inner.
-  Числа навмисні: 02_forward_above.pas читає слот 1 раніше, ніж його
+  Числа навмисні: b_forward_above.pas читає слот 1 раніше, ніж його
   заповнить прохід тіл. }
 {$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
-program nested_scope;
+program a_nested_scope;
 
 procedure Outer(N: LongInt);
   procedure Inner(X: LongInt);
