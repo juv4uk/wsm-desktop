@@ -127,6 +127,40 @@ jobs:
           echo "FPC_SOURCE_COMMIT=$source_commit" >> "$GITHUB_ENV"
           echo "FPC_WASI_UNITS=$units"
 
+      - name: Build the minimal FCL JSON units used by WSM modules
+        run: |
+          set -euo pipefail
+          rtl_units="$FPCUNITROOT/wasm32-wasip1"
+          json_source="$FPC_SOURCE_DIR/packages/fcl-json/src"
+          json_units="$FPC_SOURCE_DIR/packages/fcl-json/units/wasm32-wasip1"
+          test -d "$rtl_units"
+          test -f "$json_source/fpjson.pp"
+          mkdir -p "$json_units"
+
+          compile_json_unit() {
+            local unit_source="$1"
+            echo "::group::FCL JSON $unit_source"
+            "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -Ur -Xs -O2 -n \
+              -Fu"$rtl_units" -Fu"$json_units" \
+              -Fi"$json_source" -FU"$json_units" \
+              "$json_source/$unit_source"
+            echo "::endgroup::"
+          }
+          # WSM uses fpjson + jsonparser. Build only their dependency chain:
+          # fpjson -> jsonscanner -> jsonreader -> jsonparser.
+          compile_json_unit fpjson.pp
+          compile_json_unit jsonscanner.pp
+          compile_json_unit jsonreader.pp
+          compile_json_unit jsonparser.pp
+          for unit in fpjson jsonscanner jsonreader jsonparser; do
+            test -s "$json_units/$unit.ppu" || {
+              echo "::error::FCL JSON unit was not produced: $unit.ppu"
+              exit 1
+            }
+          done
+          echo "FPC_JSON_UNITDIR=$json_units" >> "$GITHUB_ENV"
+          echo "FPC_JSON_UNITS=$json_units"
+
       - name: Build every module that is declared conformant
         run: |
           set -euo pipefail
@@ -142,11 +176,7 @@ jobs:
           printf '| модуль | результат |\n| :--- | :--- |\n' >> "$GITHUB_STEP_SUMMARY"
           for program in wsm_partition wsm_classify wsm_profile wsm_install; do
             echo "::group::native ppcrosswasm32 $program"
-            unit_args=()
-            for unit_dir in "$FPCUNITROOT"/*; do
-              [ -d "$unit_dir" ] || continue
-              unit_args+=("-Fu$unit_dir")
-            done
+            unit_args=("-Fu$FPCUNITROOT/wasm32-wasip1" "-Fu$FPC_JSON_UNITDIR")
             unit_args+=("-Twasip1" "-Pwasm32" "-Mobjfpc" "-Sh" "-O2" "-dWSM_WASI"
               "-FEbuild/wasi" "-FUbuild/wasi" "tools/pascal/$program.pas")
             # PPCROSS is a native ELF cross compiler built from the pinned
