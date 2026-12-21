@@ -140,9 +140,31 @@ begin
   end;
 end;
 
-function ProbeCodegen(const Dir: string; Source: PChar; SourceLength: LongInt;
+function SourceLineAt(Source: PChar; SourceLength, Offset: LongInt): LongInt;
+var
+  I, Limit: LongInt;
+begin
+  Result := 0;
+  if (Source = nil) or (Offset < 0) then
+    Exit;
+  Limit := Offset;
+  if Limit > SourceLength then
+    Limit := SourceLength;
+  Result := 1;
+  I := 0;
+  while I < Limit do
+  begin
+    if Source[I] = #10 then
+      Inc(Result);
+    Inc(I);
+  end;
+end;
+
+function ProbeCodegen(const Dir, SourcePath: string; Source: PChar;
+  SourceLength: LongInt;
   var Arena: TAstArena; Root: TAstNodeId; IsProgram: Boolean;
-  out Error: TCodeError; out ErrorOffset, ErrorModule: LongInt): Boolean;
+  out Error: TCodeError; out ErrorOffset, ErrorModule: LongInt;
+  out ErrorSource: string; out ErrorLine: LongInt): Boolean;
 var
   Modules: TModuleList;
   ProgramArena: TAstArena;
@@ -154,6 +176,9 @@ var
   { Імена вже оброблених залежностей: без цього два модулі, що вживають
     один третій, поклали б його двічі, і звіт зламався б на дублікаті. }
   Loaded: array[0..KISTOCHKA_MAX_MODULES - 1] of AnsiString;
+  ModuleSources: array[0..KISTOCHKA_MAX_MODULES - 1] of string;
+  ModuleTexts: array[0..KISTOCHKA_MAX_MODULES - 1] of PChar;
+  ModuleLengths: array[0..KISTOCHKA_MAX_MODULES - 1] of LongInt;
   LoadedCount: LongInt;
   Count, Main: LongInt;
 
@@ -229,6 +254,9 @@ var
         Modules[Count].SourceLength := Length(DepSources[Count]);
         Modules[Count].Arena := @DepArenas[Count];
         Modules[Count].Root := DepRoots[Count];
+        ModuleSources[Count] := DepPath;
+        ModuleTexts[Count] := Modules[Count].Source;
+        ModuleLengths[Count] := Modules[Count].SourceLength;
         Inc(Count);
       end;
     finally
@@ -241,6 +269,8 @@ begin
   Error := ceNone;
   ErrorOffset := 0;
   ErrorModule := -1;
+  ErrorSource := '';
+  ErrorLine := 0;
   { Для unit-а потрібна синтетична програма-споживач: сам unit програмою
     не є. Для .lpr навпаки - він уже програма, і обгортка зіпсувала б
     справжній заголовок. }
@@ -263,6 +293,9 @@ begin
   Modules[Main].SourceLength := SourceLength;
   Modules[Main].Arena := @Arena;
   Modules[Main].Root := Root;
+  ModuleSources[Main] := SourcePath;
+  ModuleTexts[Main] := Modules[Main].Source;
+  ModuleLengths[Main] := Modules[Main].SourceLength;
   Inc(Count);
 
   if not IsProgram then
@@ -271,11 +304,20 @@ begin
     Modules[Count].SourceLength := Length(ProgramSource);
     Modules[Count].Arena := @ProgramArena;
     Modules[Count].Root := ProgramRoot;
+    ModuleSources[Count] := '<synthetic probe>';
+    ModuleTexts[Count] := Modules[Count].Source;
+    ModuleLengths[Count] := Modules[Count].SourceLength;
     Inc(Count);
   end;
 
   Result := GenerateElfModules(Modules, Count, Image, ImageLength, Error,
     ErrorOffset, ErrorModule);
+  if (ErrorModule >= 0) and (ErrorModule < Count) then
+  begin
+    ErrorSource := ModuleSources[ErrorModule];
+    ErrorLine := SourceLineAt(ModuleTexts[ErrorModule],
+      ModuleLengths[ErrorModule], ErrorOffset);
+  end;
 end;
 
 { Хвіст до рядка NOT_YET: які імена з uses не знайшлися в дереві. }
@@ -302,8 +344,8 @@ var
   Root: TAstNodeId;
   ParseError: TParseError;
   CodeError: TCodeError;
-  ErrorOffset, ErrorModule: LongInt;
-  Name: string;
+  ErrorOffset, ErrorModule, ErrorLine: LongInt;
+  Name, ErrorSource: string;
 begin
   Name := ExtractFileName(Path);
   F := TStringList.Create;
@@ -324,9 +366,9 @@ begin
     DepFailedName := '';
     DepFailedLine := 0;
     MissingList.Clear;
-    if ProbeCodegen(Dir, PChar(SourceText), Length(SourceText), Arena, Root,
+    if ProbeCodegen(Dir, Path, PChar(SourceText), Length(SourceText), Arena, Root,
       (Arena.Nodes[Root].Kind = akProgram),
-      CodeError, ErrorOffset, ErrorModule) then
+      CodeError, ErrorOffset, ErrorModule, ErrorSource, ErrorLine) then
     begin
       Inc(CodegenOk);
       WriteLn(Format('  codegen PASS    %-24s', [Name]));
@@ -341,10 +383,10 @@ begin
         WriteLn(Format('  codegen DEP_BLOCKED %-20s залежність %s не розібрано, рядок %d',
           [Name, DepFailedName, DepFailedLine]));
       end
-      else if ErrorModule = 0 then
-        WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d, модуль %d%s',
-          [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule,
-           MissingSuffix]))
+      else if ErrorSource <> '' then
+        WriteLn(Format('  codegen NOT_YET %-24s %s, %s: рядок %d, байт %d (модуль %d)%s',
+          [Name, CodeErrorName(CodeError), ExtractFileName(ErrorSource),
+           ErrorLine, ErrorOffset, ErrorModule, MissingSuffix]))
       else
         { Зсув належить модулю-залежності, а не файлу під тестом. Друкувати
           його як "байт" без позначки означало б посилати читача шукати

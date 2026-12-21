@@ -59,6 +59,20 @@ KISTOCHKA_COVERAGE_MIN_PARSE=- KISTOCHKA_COVERAGE_MIN_CODEGEN=- \
     exit 1
   }
 
+for module in kistochka.lpr kistochka_selftest.pas kistochka_resolver_selftest.pas; do
+  if ! grep -Fq "codegen PASS    $module" "$log"; then
+    echo "FAIL: звіт не зібрав $module з його транзитивними залежностями"
+    cat "$log"
+    exit 1
+  fi
+done
+if ! grep -Fq 'codegen NOT_YET kistochka_koi8u_literals.pas ceUnknownName' "$log" ||
+   ! grep -Fq 'немає в дереві: SysUtils, Classes' "$log"; then
+  echo "FAIL: звіт не назвав відсутні SysUtils/Classes у залежностях"
+  cat "$log"
+  exit 1
+fi
+
 line=$(grep '^KISTOCHKA_KERNEL_COVERAGE ' "$log" | tail -1)
 if [ -z "$line" ]; then
   echo "FAIL: у звіті немає рядка KISTOCHKA_KERNEL_COVERAGE"
@@ -91,9 +105,9 @@ fi
 # Перелік того, що лишилося: саме він і є "що робити далі".
 # Спершу - модулі, без яких kistochka.lpr не збереться (замикання uses).
 # Самотести й звіти теж показуємо, але окремо: вони не стіна самозбірки.
-# .lpr показуємо лише в частині 1 (справжня спроба): у звіті по модулях
-# він виглядає як відмова через синтетичну обгортку, і це заплутує.
-not_yet=$(grep -E '^  (parse|codegen) NOT_YET' "$log" | sed 's/^  //' |
+# .lpr не повторюємо в переліку залишкових блокерів: його реальна збірка
+# окремо показана в частині 1, а успіх також перевіряє модульний звіт вище.
+not_yet=$(grep -E '^  (parse|codegen) (NOT_YET|DEP_BLOCKED)' "$log" | sed 's/^  //' |
   grep -v 'kistochka\.lpr ' || true)
 core=$(sed -n 's/^core=//p' "$baseline" 2>/dev/null)
 
