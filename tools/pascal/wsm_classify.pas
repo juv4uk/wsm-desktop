@@ -1,4 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   wsm-classify, FPC edition: the diagnostic subsystem summary as a native binary.
 
@@ -265,7 +266,7 @@ var
   { У WASI-збиранні звіт приходить на stdin, тому читаємо рядок за рядком. }
   Line: string;
   {$endif}
-  Parser: TJSONParser;
+  Parsed: TJSONData;
   Root: TJSONObject;
   Devices: TJSONArray;
   First: Boolean;
@@ -306,16 +307,16 @@ begin
     end;
     {$endif}
 
-    Parser := nil;
+    Parsed := nil;
     try
       try
-        Parser := TJSONParser.Create(Text.Text);
-        if not (Parser.Parse is TJSONObject) then
+        Parsed := GetJSON(Text.Text);
+        if not (Parsed is TJSONObject) then
         begin
           WriteLn(StdErr, 'wsm-classify: report is not a JSON object');
           Halt(4);
         end;
-        Root := TJSONObject(Parser.Parse);
+        Root := TJSONObject(Parsed);
       except
         on E: Exception do
         begin
@@ -351,7 +352,7 @@ begin
       Write('named capability. This summary does not authorise a plan."');
       WriteLn('}');
     finally
-      Parser.Free;
+      Parsed.Free;
     end;
   finally
     Text.Free;

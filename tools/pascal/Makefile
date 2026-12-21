@@ -180,9 +180,15 @@ wsm-partition-selftest: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 	./wsm-partition --selftest
 
-wsm-classify-selftest: wsm_classify.pas
+wsm-classify-selftest: wsm_classify.pas ../../tests/fixtures/hardware/denys-gx3211-observed.json
 	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
 	./wsm-classify --selftest
+	@set -eu; report=$$(mktemp); trap 'rm -f "$$report"' EXIT; \
+	  ./wsm-classify ../../tests/fixtures/hardware/denys-gx3211-observed.json > "$$report"; \
+	  grep -q '"CERTIFIED":0' "$$report"; \
+	  grep -q '"subsystem":"graphics","level":"UNKNOWN"' "$$report"; \
+	  grep -q '"subsystem":"input","level":"UNKNOWN"' "$$report"; \
+	  echo 'C-SKY fixture: CERTIFIED=0, graphics=UNKNOWN, input=UNKNOWN'
 
 # Самотест чистих функцій wsm-hwcheck (CategoryOf, JsonEscape, ArchitectureName):
 # жодного читання sysfs, тож він проходить і без PCI-шини.
