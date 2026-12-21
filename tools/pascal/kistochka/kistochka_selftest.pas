@@ -273,6 +273,31 @@ const
     'var A: LongInt;' + #10 +
     'begin if A in [1,] then A := 1; end.';
 
+  BadTrailingSetLiteralComma: PChar =
+    'program BadTrailingSetLiteralComma;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin A := [1,]; end.';
+
+  GoodEmptySetLiteral: PChar =
+    'program GoodEmptySetLiteral;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin A := []; end.';
+
+  GoodSingleSetLiteral: PChar =
+    'program GoodSingleSetLiteral;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin A := [1]; end.';
+
+  GoodMultiSetLiteral: PChar =
+    'program GoodMultiSetLiteral;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin A := [1, 2]; end.';
+
+  GoodRangeSetLiteral: PChar =
+    'program GoodRangeSetLiteral;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin A := [1, 2..4]; end.';
+
   GoodEmptySetMembership: PChar =
     'program GoodEmptySetMembership;' + #10 +
     'var A: LongInt;' + #10 +
@@ -620,7 +645,7 @@ begin
   end;
 end;
 
-procedure CheckValidSetMembership(Name, Text: PChar);
+procedure CheckValidSetExpression(Name, Text: PChar);
 var
   Error: TParseError;
   RootId: TAstNodeId;
@@ -678,10 +703,48 @@ begin
     (AstRoot = KISTOCHKA_AST_NO_NODE) and
     (AstArena.Count = 0) and AstValidate(AstArena));
 
-  CheckValidSetMembership('empty set membership', GoodEmptySetMembership);
-  CheckValidSetMembership('single-element set membership', GoodSingleSetMembership);
-  CheckValidSetMembership('multi-element set membership', GoodMultiSetMembership);
-  CheckValidSetMembership('range set membership', GoodRangeSetMembership);
+  CheckValidSetExpression('empty set membership', GoodEmptySetMembership);
+  CheckValidSetExpression('single-element set membership', GoodSingleSetMembership);
+  CheckValidSetExpression('multi-element set membership', GoodMultiSetMembership);
+  CheckValidSetExpression('range set membership', GoodRangeSetMembership);
+end;
+
+procedure TestSetLiteralTrailingComma;
+var
+  PlainError, AstError: TParseError;
+  PlainOk, AstOk: Boolean;
+begin
+  LoadFixture(BadTrailingSetLiteralComma);
+  PlainOk := ParseSource(@Fixture[0], FixtureLength, PlainError);
+  AstCheck('set literal rejects trailing comma without AST',
+    (not PlainOk) and (PlainError.Code = peUnexpectedToken) and
+    (PlainError.TokenKind = tkRBracket) and
+    (PlainError.Offset = 66) and
+    (PlainError.Line = 3) and (PlainError.Column = 15));
+
+  LoadFixture(BadTrailingSetLiteralComma);
+  AstOk := ParseSourceWithAst(@Fixture[0], FixtureLength,
+    AstArena, AstRoot, AstError);
+  AstCheck('set literal rejects trailing comma with AST',
+    (not AstOk) and (AstError.Code = peUnexpectedToken) and
+    (AstError.TokenKind = tkRBracket) and
+    (AstError.Offset = 66) and (AstError.Line = 3) and
+    (AstError.Column = 15));
+  AstCheck('set literal paths report identical diagnostics',
+    (PlainError.Code = AstError.Code) and
+    (PlainError.LexError = AstError.LexError) and
+    (PlainError.TokenKind = AstError.TokenKind) and
+    (PlainError.Offset = AstError.Offset) and
+    (PlainError.Line = AstError.Line) and
+    (PlainError.Column = AstError.Column));
+  AstCheck('failed set literal parse exposes no partial AST',
+    (AstRoot = KISTOCHKA_AST_NO_NODE) and
+    (AstArena.Count = 0) and AstValidate(AstArena));
+
+  CheckValidSetExpression('empty set literal', GoodEmptySetLiteral);
+  CheckValidSetExpression('single-element set literal', GoodSingleSetLiteral);
+  CheckValidSetExpression('multi-element set literal', GoodMultiSetLiteral);
+  CheckValidSetExpression('range set literal', GoodRangeSetLiteral);
 end;
 
 procedure TestNestingLimit;
@@ -1371,6 +1434,7 @@ begin
   TestAssemblerAst;
   TestUnaryAndEmptyStatementAst;
   TestSetMembershipTrailingComma;
+  TestSetLiteralTrailingComma;
   TestNestingLimit;
 
   if Failures <> 0 then
