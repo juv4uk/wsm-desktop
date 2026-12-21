@@ -1376,7 +1376,11 @@ begin
             ParseSimpleExpression(P);
           end;
           if not P.Failed and (P.Current.Kind = tkComma) then
-            Advance(P)
+          begin
+            Advance(P);
+            if not P.Failed and (P.Current.Kind = tkRBracket) then
+              SetFailure(P, peUnexpectedToken);
+          end
           else if not P.Failed and (P.Current.Kind <> tkRBracket) then
             SetFailure(P, peUnexpectedToken);
         end;
