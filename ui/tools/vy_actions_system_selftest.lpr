@@ -6,7 +6,7 @@
 
 program vy_actions_system_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
-uses SysUtils, vy_actions, vy_actions_system;
+uses SysUtils, vy_actions, vy_actions_system, cwstring;
 var
   R: TActionRegistry;
   E: TActionError;
