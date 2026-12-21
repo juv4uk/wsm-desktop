@@ -155,4 +155,23 @@ check_stats "$work/oversized.log" 1
 [ ! -e "$work/oversized.elf" ] || { echo "FAIL: після відмови на межі залишився ELF"; exit 1; }
 echo "PASS: oversize read звільняє raw buffer і не створює ELF"
 
-echo "Kistochka source buffer lifetime: 5 scenarios passed"
+# Читання каталогу на Linux відкривається, але read(2) повертає EISDIR.
+# Це проходить саме через гілку помилки читання вже виділеного буфера.
+mkdir "$work/source-directory"
+if "$kistochka" --buffer-stats -o "$work/directory.elf" "$work/source-directory" >"$work/directory.log" 2>&1; then
+  echo "FAIL: читання каталогу несподівано вдалося"
+  exit 1
+else
+  rc=$?
+  [ "$rc" -eq 2 ] || { cat "$work/directory.log"; echo "FAIL: очікували read exit 2, отримали $rc"; exit 1; }
+fi
+grep -F 'помилка читання файла' "$work/directory.log" >/dev/null || {
+  cat "$work/directory.log"
+  echo "FAIL: помилка read(2) не дійшла до діагностики"
+  exit 1
+}
+check_stats "$work/directory.log" 1
+[ ! -e "$work/directory.elf" ] || { echo "FAIL: після помилки читання створено ELF"; exit 1; }
+echo "PASS: read(2) failure (EISDIR) звільняє raw buffer"
+
+echo "Kistochka source buffer lifetime: 6 scenarios passed"
