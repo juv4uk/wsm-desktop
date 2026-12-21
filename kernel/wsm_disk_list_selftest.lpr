@@ -5,6 +5,7 @@ program wsm_disk_list_selftest;
 {$mode objfpc}{$J-}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   wsm_block, wsm_disk_list;
 
 var
@@ -37,6 +38,10 @@ var
   N: QWord;
   I: LongInt;
 begin
+  { The K5 runner uses LC_ALL=C; compare the UTF-8 ShortString name explicitly. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
+
   Check('порожній реєстр', (WsmDiskCount = 0) and (not WsmDiskInfo(0, Name, N)));
   FillChar(B, SizeOf(B), $77);
   Check('читання з порожнього: нема диска, нулі', (WsmDiskRead(0, 0, B) = wdrNone) and (B[0] = 0));
