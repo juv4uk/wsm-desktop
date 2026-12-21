@@ -94,8 +94,7 @@ var
 begin
   Header := LowerCaseAscii(HeadOf(Text, CodepageHeadLines));
   Result := (Pos('{$ifdef wsm_codepage_koi8u}{$CODEPAGE UTF8}{$endif}', Header) > 0) or
-            (Pos('{$codepage utf8}', Header) > 0) or
-            (Pos('{$codepage 21866}', Header) > 0);
+            (Pos('{$codepage utf8}', Header) > 0);
 end;
 
 { Ім'я з ключового слова program/unit/library, або порожній рядок. }
