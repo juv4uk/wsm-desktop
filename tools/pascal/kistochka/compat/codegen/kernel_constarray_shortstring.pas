@@ -15,8 +15,9 @@
   - елемент читається як звичайний ShortString: у `const`-параметр, у `WriteLn`,
     подвійною індексацією `M[K][J]`;
   - порожній літерал дає елемент з довжиною 0;
-  - кириличні байти літерала (KOI8-U) проходять без перекодування - так само,
-    як у FPC.
+  - ASCII-літерали зберігаються в ShortString без зміни розкладки.
+    UTF-8-літерал, переданий у const ShortString, перевіряє окрема
+    kernel_const_shortstring_arg: FPC там запускається з cwstring.
 
   Межі цього кроку: елементом може бути лише рядковий літерал (будь-що інше -
   `ceTypeMismatch`, бо стала не може читати змінну), і `Length(M[K])` просто
@@ -30,7 +31,7 @@ program kernel_constarray_shortstring;
 
 const
   Masks: array[0..2] of ShortString = ('*.pas', '', '*.lpr');
-  Words: array[0..1] of ShortString = ('Кісточка', 'ядро');
+  Words: array[0..1] of ShortString = ('kernel', 'image');
 
 procedure Show(const S: ShortString);
 begin
