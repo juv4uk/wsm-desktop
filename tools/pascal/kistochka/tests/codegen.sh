@@ -79,7 +79,7 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       if LC_ALL=C grep -qiE '\{\$[[:space:]]*codepage[[:space:]]+UTF8\}' "$source"; then
         runtime_locale=C.UTF-8
       fi
-      LC_ALL=$runtime_locale "$fpc" "$@" -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
+      LC_ALL=$runtime_locale "$fpc" "$@" -dWSM_FPC_RUNTIME -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
         { cat "$work/$name.log"; exit 1; }
       fpc_ms=$(( $(now_ms) - t0 ))
       t0=$(now_ms)
