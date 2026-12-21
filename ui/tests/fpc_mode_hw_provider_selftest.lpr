@@ -7,6 +7,7 @@
 program fpc_mode_hw_provider_selftest;
 
 {$H+}
+{$CODEPAGE UTF8}
 
 type
   THwValues = array of LongInt;
