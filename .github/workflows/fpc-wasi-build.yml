@@ -155,13 +155,23 @@ jobs:
             exit 1
           fi
           echo "Native fpmkunit bootstrap: $fpmkunit_ppu"
+          # `make bootstrap` writes fpmkunit.ppu and the paszlib units it
+          # depends on into units_bs/<sourcesuffix>, never into the source
+          # directory. The package Makefile compiles host fpmake.pp with -Fu on
+          # the dependency *source* directories only, so the unit is not found
+          # and the build dies with "Can't find unit fpmkunit used by fpmake".
+          # OPT is the last argument of that recipe, so appending -Fu there is
+          # additive and the package Makefile cannot override it.
+          fpmkunit_units="$(dirname "$fpmkunit_ppu")"
+          test -d "$fpmkunit_units"
 
           # variants/varutils are FPC's rtl-objpas package units. Use its
           # package Makefile so FPC controls their ordering and target options.
           make -C "$rtl_objpas" all \
             OS_TARGET=wasip1 CPU_TARGET=wasm32 \
             FPC="$PPCROSS" FPCDIR="$FPC_SOURCE_DIR" \
-            FPCFPMAKE="$FPC_SOURCE_DIR/compiler/ppc" BINUTILSPREFIX= OPT="-O-"
+            FPCFPMAKE="$FPC_SOURCE_DIR/compiler/ppc" BINUTILSPREFIX= \
+            OPT="-O- -Fu$fpmkunit_units"
           variants_ppu="$(find "$rtl_objpas" -type f \
             -path '*/wasm32-wasip1/variants.ppu' -print -quit)"
           varutils_ppu="$(find "$rtl_objpas" -type f \
