@@ -97,7 +97,10 @@ scan_git_tree() {
         sed -n '1,80p' "$submodule_untracked" >&2
         exit 2
       fi
-      scan_git_tree "$submodule_dir" "$object_sha" "$full_relative"
+      if ! (scan_git_tree "$submodule_dir" "$object_sha" "$full_relative"); then
+        echo "ENCODING_SCAN_ERROR: recursive submodule scan failed: $full_relative" >&2
+        exit 2
+      fi
       continue
     fi
 
