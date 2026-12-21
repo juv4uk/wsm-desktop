@@ -80,6 +80,10 @@ jobs:
           # на кожен пуш», а один завантажений інструментарій на прогін.
           url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
           timeout 600 curl -sSfL "$url" -o /tmp/fpc-wasi.tar.gz
+          # Print the observed digest before comparing it with the pinned archive.
+          # This makes an upstream snapshot rebuild diagnosable without weakening
+          # the integrity gate or silently accepting a changed binary.
+          sha256sum /tmp/fpc-wasi.tar.gz
           printf '%s  %s\n' "$fpc_wasi_sha256" /tmp/fpc-wasi.tar.gz | sha256sum --check --status
           ls -l /tmp/fpc-wasi.tar.gz
           mkdir -p /tmp/fpc-wasi
