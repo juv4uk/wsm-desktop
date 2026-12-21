@@ -64,6 +64,17 @@ begin
   end;
 end;
 
+procedure CheckIndexed(const Prefix: ShortString; Index: LongInt;
+  Ok: Boolean);
+begin
+  Inc(Checks);
+  if not Ok then
+  begin
+    Inc(Failures);
+    WriteLn(StdErr, 'FAIL: ', Prefix, Index);
+  end;
+end;
+
 var
   I: LongInt;
   B: Byte;
@@ -82,7 +93,7 @@ begin
   for I := 0 to 255 do
   begin
     B := Byte(I);
-    Check('таблиця байта ' + ShortString(IntToStr(I)),
+    CheckIndexed('таблиця байта ', I,
       Koi8uToCodepoint(B) = Expected[I]);
   end;
 
@@ -91,7 +102,7 @@ begin
   begin
     B := Byte(I);
     Cp := Koi8uToCodepoint(B);
-    Check('зворотне відображення ' + ShortString(IntToStr(I)),
+    CheckIndexed('зворотне відображення ', I,
       CodepointToKoi8u(Cp, B) and (B = Byte(I)));
   end;
 
@@ -120,7 +131,7 @@ begin
   Check('круг дає ті самі 256 байтів', BackWritten = 256);
   if BackWritten = 256 then
     for I := 0 to 255 do
-      Check('круг байта ' + ShortString(IntToStr(I)), Back[I] = Byte(I));
+      CheckIndexed('круг байта ', I, Back[I] = Byte(I));
 
   { 5. Українське слово через обидва боки. Джерело тепер у KOI8-U, тому
     UTF-8-байти слова задані явно: літерал у файлі вже не UTF-8. }
@@ -138,7 +149,7 @@ begin
   Check('текст збігається після круга', Written = Length(Text));
   if Written = Length(Text) then
     for I := 0 to Written - 1 do
-      Check('байт тексту ' + ShortString(IntToStr(I)), Utf[I] = Byte(Text[I + 1]));
+      CheckIndexed('байт тексту ', I, Utf[I] = Byte(Text[I + 1]));
 
   { 6. Відмови. }
   Src[0] := $C3; Src[1] := $28; { некоректне продовження }

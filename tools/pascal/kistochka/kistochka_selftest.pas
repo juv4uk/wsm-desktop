@@ -629,6 +629,7 @@ begin
       akForStatement: HasFor := True;
       akRepeatStatement: HasRepeat := True;
       akCaseStatement: HasCase := True;
+      else ;
     end;
   end;
 
@@ -727,6 +728,7 @@ begin
               (Fixture[StartAt + 2] = 'c') and (Fixture[StartAt + 3] = 'k') and
               (Fixture[StartAt + 4] = 'e') and (Fixture[StartAt + 5] = 'd');
           end;
+        else ;
       end;
     end;
   AstCheck('AST preserves the packed array modifier', HasPackedArray);
