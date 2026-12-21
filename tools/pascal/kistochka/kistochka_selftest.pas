@@ -570,25 +570,30 @@ end;
   range; find it by its source span instead of assuming it is the first child. }
 function AstExpressionRoot(WrapperId: TAstNodeId): TAstNodeId;
 var
-  ChildId: TAstNodeId;
+  ChildId, BestEnd: TAstNodeId;
 begin
   Result := KISTOCHKA_AST_NO_NODE;
   if not AstKindIs(WrapperId, akExpression) then
     Exit;
+  BestEnd := -1;
   ChildId := AstFirstChild(WrapperId);
   while ChildId <> KISTOCHKA_AST_NO_NODE do
   begin
     if (AstArena.Nodes[ChildId].StartOffset =
         AstArena.Nodes[WrapperId].StartOffset) and
-       (AstArena.Nodes[ChildId].EndOffset =
+       (AstArena.Nodes[ChildId].EndOffset <=
         AstArena.Nodes[WrapperId].EndOffset) then
     begin
-      if Result <> KISTOCHKA_AST_NO_NODE then
+      if AstArena.Nodes[ChildId].EndOffset > BestEnd then
+      begin
+        BestEnd := AstArena.Nodes[ChildId].EndOffset;
+        Result := ChildId;
+      end
+      else if AstArena.Nodes[ChildId].EndOffset = BestEnd then
       begin
         Result := KISTOCHKA_AST_NO_NODE;
         Exit;
       end;
-      Result := ChildId;
     end;
     ChildId := AstNextSibling(ChildId);
   end;
@@ -747,7 +752,6 @@ var
   IndexBaseId, IndexExprId, CastId, CastTypeId, CastArgId: TAstNodeId;
   FieldId, DerefId, FieldBaseId, ConditionId, InId, SetId: TAstNodeId;
   SetOneId, SetRangeId, SetSevenId, RangeLowId, RangeHighId: TAstNodeId;
-  DebugId: TAstNodeId;
 begin
   LoadFixture(ProductionExpressionAstProgram);
   AstCheck('production expression fixture builds an AST',
@@ -865,24 +869,6 @@ begin
   SetSevenId := AstNextSibling(SetRangeId);
   RangeLowId := AstFirstChild(SetRangeId);
   RangeHighId := AstNextSibling(RangeLowId);
-  if not (AstKindIs(ConditionId, akExpression) and
-          AstOperatorIs(InId, tkIn)) then
-  begin
-    WriteLn('DEBUG if=', IfId, ' condition=', ConditionId,
-      ' conditionKind=', Ord(AstArena.Nodes[ConditionId].Kind),
-      ' span=', AstArena.Nodes[ConditionId].StartOffset, '..',
-      AstArena.Nodes[ConditionId].EndOffset, ' root=', InId);
-    DebugId := AstFirstChild(ConditionId);
-    while DebugId <> KISTOCHKA_AST_NO_NODE do
-    begin
-      WriteLn('DEBUG child=', DebugId, ' kind=',
-        Ord(AstArena.Nodes[DebugId].Kind), ' op=',
-        AstArena.Nodes[DebugId].OperatorCode, ' span=',
-        AstArena.Nodes[DebugId].StartOffset, '..',
-        AstArena.Nodes[DebugId].EndOffset);
-      DebugId := AstNextSibling(DebugId);
-    end;
-  end;
   AstCheck('production AST: if condition is membership',
     AstKindIs(ConditionId, akExpression) and
     AstOperatorIs(InId, tkIn));
