@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           scripts/apt-drop-microsoft.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils git make gcc file
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils git make gcc file lld
           fpc -iV
           mkdir -p build/fpc
           fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc -FEbuild/fpc \
@@ -115,17 +115,17 @@ jobs:
           echo "Native cross compiler version: $compiler_version"
           test "$compiler_version" = "$source_version"
 
-          units="$(find "$source_dir" -type d \
-            -path '*/units/wasm32-wasip1/rtl' -print -quit)"
-          if [ -z "$units" ]; then
-            echo "::error::FPC build did not produce wasm32-wasip1 RTL units"
+          units="$source_dir/rtl/units/wasm32-wasip1"
+          if [ ! -d "$units" ] || ! find "$units" -maxdepth 1 -type f -name '*.ppu' -print -quit | grep -q .; then
+            echo "::error::FPC build did not produce compiled units in rtl/units/wasm32-wasip1"
+            find "$source_dir/rtl/units" -maxdepth 2 -type d -print | head -80
             exit 1
           fi
           unitroot="$(dirname "$units")"
           echo "PPCROSS=$cross" >> "$GITHUB_ENV"
           echo "FPCUNITROOT=$unitroot" >> "$GITHUB_ENV"
           echo "FPC_SOURCE_COMMIT=$source_commit" >> "$GITHUB_ENV"
-          echo "FPC_WASI_UNITS=$unitroot"
+          echo "FPC_WASI_UNITS=$units"
 
       - name: Build every module that is declared conformant
         run: |
