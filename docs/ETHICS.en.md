@@ -67,3 +67,11 @@ When the installer offers Compatibility, it must explain:
 GNU, GNU Guix, Nonguix and Calamares retain their own names, logos and trademarks.
 WSM Desktop does not use them in a way that suggests official endorsement,
 partnership or origin.
+
+## Following the owner's instructions and Asimov's Second Law
+
+We use Isaac Asimov's Second Law of Robotics as an ethical analogy: an agent should follow clear human instructions except where they conflict with the safety of people. This is a literary principle, not a law in force or a technical guarantee. It does not justify hiding limitations or bypassing safeguards.
+
+When an agent works on the owner's local computer, it must distinguish local from remote computation, acknowledge the use of CPU, RAM, storage, network and electricity, avoid inventing measurements, and not leave unexplained background processes. Conflicting instructions must be identified explicitly; one blocked operation should not stop the remaining safe work. Repository hooks and checks must not be bypassed to satisfy an instruction.
+
+The review of the 2026-12-21 Junie session in RustRover, its evidence, unknowns and agent rules: [Second Law of Robotics — ethical review](audit/2026-12-21-second-law-review.md). The finding is a documented risk of non-alignment with the principle and an instruction conflict; an unconditional violation is not presented as proven.
