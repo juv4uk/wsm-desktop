@@ -33,6 +33,10 @@ var
   L: string;
   S: TWsmBlockProbeState;
 begin
+  { CI may use LC_ALL=C; compare source literals in their declared UTF-8 code page. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
+
   FillChar(I, SizeOf(I), 0);
   I.Bus := 0; I.Dev := 3; I.Func := 0;
 
