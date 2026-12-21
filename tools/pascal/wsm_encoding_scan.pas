@@ -398,9 +398,13 @@ procedure ScanDirEntries(const Dir,Relative,Pattern:string;
 var R:TSearchRec; Code:LongInt; Full,Rel:string; IsHidden:Boolean;
 begin
  Code:=FindFirst(IncludeTrailingPathDelimiter(Dir)+Pattern,faAnyFile,R);
- if Code<>0 then
+ if Code<>0 then begin
+  { Error 2 means this pattern has no matches (common for .*). The directory
+    must still exist; other enumeration errors are fatal. }
+  if (Code=2) and DirectoryExists(Dir) then Exit;
   raise Exception.Create('cannot enumerate directory '+Dir+
    ' pattern '+Pattern+' (code '+IntToStr(Code)+')');
+ end;
  try repeat
   if (R.Name='.') or (R.Name='..') then Continue;
   IsHidden:=R.Name[1]='.';
