@@ -18,7 +18,7 @@ program bazar_source_tool;
 
 uses
   {$ifdef unix}cwstring,{$endif}
-  SysUtils, Classes, bazar_manifest, bazar_source;
+  SysUtils, Classes, bazar_manifest, bazar_source, wsm_utf8_locale;
 
 procedure Fail(const Msg: string; Code: Integer);
 begin

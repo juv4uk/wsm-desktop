@@ -10,7 +10,7 @@ program bazar_hex_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, bazar_hex, cwstring;
+  SysUtils, bazar_hex, cwstring, wsm_utf8_locale;
 
 var
   Checks, Failures: Integer;

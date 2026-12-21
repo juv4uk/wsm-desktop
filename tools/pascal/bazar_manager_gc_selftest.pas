@@ -5,7 +5,7 @@ program bazar_manager_gc_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, BaseUnix, bazar_manager, cwstring;
+  SysUtils, BaseUnix, bazar_manager, cwstring, wsm_utf8_locale;
 
 var
   Checks, Failures: LongInt;

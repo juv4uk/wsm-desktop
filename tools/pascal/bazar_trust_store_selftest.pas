@@ -4,7 +4,7 @@
 program bazar_trust_store_selftest;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_trust_store, cwstring;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_trust_store, cwstring, wsm_utf8_locale;
 
 const
   PackageId = 'demo-1.0-0123456';
