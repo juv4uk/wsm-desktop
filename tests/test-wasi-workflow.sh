@@ -15,11 +15,12 @@ if grep -qi "$forbidden" "$workflow" "$smoke" "$pascal_makefile" "$manifest"; th
 fi
 grep -Fq 'tools/pascal/fpc-trunk.lock' "$workflow"
 grep -Fq 'git -C "$source_dir" fetch --quiet --depth 1 "$source_repository" "$source_commit"' "$workflow"
-grep -Fq 'scripts/check-fpc-encoding-policy.sh "$source_dir"' "$workflow"
+grep -Fq 'sh scripts/check-fpc-encoding-policy.sh "$source_dir"' "$workflow"
 grep -Fq 'make -C "$source_dir" all OS_TARGET=wasip1 CPU_TARGET=wasm32' "$workflow"
 grep -Fq "file \"\$cross\" | grep -q 'ELF'" "$workflow"
 grep -Fq 'test "$compiler_version" = "$source_version"' "$workflow"
 grep -Fq 'units/wasm32-wasip1/rtl' "$workflow"
+grep -Fq 'Підсумувати причину збою' "$workflow"
 grep -Fq 'tools/pascal/wsm_wasi_run.pas' "$workflow"
 grep -Fq 'build/fpc/wsm_wasi_run' "$workflow"
 grep -Fq -- '--runner build/fpc/wsm_wasi_run' "$workflow"

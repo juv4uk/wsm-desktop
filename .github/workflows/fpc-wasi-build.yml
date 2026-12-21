@@ -89,7 +89,7 @@ jobs:
           git -C "$source_dir" fetch --quiet --depth 1 "$source_repository" "$source_commit"
           git -C "$source_dir" checkout --quiet --detach FETCH_HEAD
           test "$(git -C "$source_dir" rev-parse HEAD)" = "$source_commit"
-          scripts/check-fpc-encoding-policy.sh "$source_dir"
+          sh scripts/check-fpc-encoding-policy.sh "$source_dir"
 
           # PP is the native bootstrap compiler. OS_TARGET/CPU_TARGET select
           # the guest code generator; the resulting ppcrosswasm32 must be ELF.
@@ -207,24 +207,18 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-      - name: Повідомити причину збою
+      - name: Підсумувати причину збою
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          set -uo pipefail
-          BODY=$(mktemp)
           {
             echo "### FPC WASI build: збирання не завершилось"
             echo ""
-            echo "Commit: \`$GITHUB_SHA\`"
+            echo "Commit: $GITHUB_SHA"
             echo ""
-            echo "Найчастіші причини: знімок апстріму недоступний, ppcrosswasm32 не знайдено,"
-            echo "або компілятор відмовив на -Twasip1 -Pwasm32."
+            echo "Перегляньте перший невдалий крок вище. Цей звіт не виконує API-запитів"
+            echo "і не повинен маскувати початкову помилку правами GitHub token."
             echo ""
             echo '```'
             ls -la build/wasi 2>&1 || true
             echo '```'
-          } > "$BODY"
-          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" \
-            -F body=@"$BODY" >/dev/null && echo "причину записано коментарем"
+          } >> "$GITHUB_STEP_SUMMARY"
